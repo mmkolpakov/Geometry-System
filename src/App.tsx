@@ -27,6 +27,8 @@ export default function App() {
   const integrator = useObservatoryStore((s) => s.integrator);
   const perturbationVx = useObservatoryStore((s) => s.perturbationVx);
   const radioYear = useObservatoryStore((s) => s.radioYear);
+  const dropletView = useObservatoryStore((s) => s.dropletView);
+  const warpMode = useObservatoryStore((s) => s.warpMode);
 
   const physics = usePhysicsWorker();
 
@@ -39,7 +41,18 @@ export default function App() {
   useEffect(() => {
     const query = serializeObservatoryQuery(useObservatoryStore.getState());
     window.history.replaceState(null, "", `?${query}`);
-  }, [locale, act, depth, spoilerTier, triplePreset, integrator, perturbationVx, radioYear]);
+  }, [
+    locale,
+    act,
+    depth,
+    spoilerTier,
+    triplePreset,
+    integrator,
+    perturbationVx,
+    radioYear,
+    dropletView,
+    warpMode,
+  ]);
 
   // Load real pre-baked Gaia / NASA Exoplanet Archive / JPL Horizons metadata
   useEffect(() => {
@@ -166,6 +179,8 @@ export default function App() {
       else if (e.key === "2") st.setDepth("L2");
       else if (e.key === "3") st.setDepth("L3");
       else if (e.key.toLowerCase() === "h") st.togglePresentationMode();
+      else if (e.key.toLowerCase() === "m") st.toggleSagaMap();
+      else if (e.key === "Escape" && st.sagaMapOpen) st.toggleSagaMap();
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);

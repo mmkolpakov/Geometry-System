@@ -10,9 +10,13 @@ const ACT_BASE_HZ: Record<ActId, number> = {
   "red-coast": 55.0, // A1
   "three-suns": 65.41, // C2
   "surface-sky": 73.42, // D2
+  "droplet-qcd": 98.0, // G2
   "dark-forest": 48.99, // G1
+  "photoid-time": 87.31, // F2
   "geometry-cosmos": 61.74, // B1
   dimensions: 82.41, // E2
+  "pocket-universe": 58.27, // Bb1
+  "redemption-time": 110.0, // A2
 };
 
 export class CosmicAudioEngine {

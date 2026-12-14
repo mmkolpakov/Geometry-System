@@ -51,7 +51,7 @@ try {
     {
       name: "three-suns-l3.png",
       url: `${BASE_URL}/?lang=en&act=three-suns&depth=L3&preset=chaotic&dv=0.001`,
-      wait: 3200,
+      wait: 3000,
     },
     {
       name: "surface-sky.png",
@@ -59,9 +59,29 @@ try {
       wait: 2400,
     },
     {
+      name: "droplet-qcd.png",
+      url: `${BASE_URL}/?lang=ru&act=droplet-qcd&depth=L2`,
+      wait: 2000,
+    },
+    {
       name: "dark-forest-gaia.png",
       url: `${BASE_URL}/?lang=en&act=dark-forest&depth=L2&radio=2026`,
       wait: 2600,
+    },
+    {
+      name: "warp-2024.png",
+      url: `${BASE_URL}/?lang=en&act=geometry-cosmos&depth=L3&warp=1`,
+      wait: 2200,
+    },
+    {
+      name: "pocket-647.png",
+      url: `${BASE_URL}/?lang=ru&act=pocket-universe&depth=L2`,
+      wait: 2200,
+    },
+    {
+      name: "redemption-ccc.png",
+      url: `${BASE_URL}/?lang=zh-CN&act=redemption-time&depth=L3`,
+      wait: 2200,
     },
     {
       name: "dimensions-zh.png",

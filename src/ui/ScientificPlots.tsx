@@ -10,6 +10,12 @@ import {
   verifyNoCommunication,
   type CosmologyParams,
 } from "../domain/frontier";
+import { kelvinToHex } from "../domain/blackbody";
+import {
+  evaluateCCCStage,
+  evaluatePocketMassLedger,
+} from "../domain/sagaPhysics";
+import type { HRStarSample, LandmarkStar } from "../state/observatoryStore";
 
 export function EnergyDriftPlot({
   history,
@@ -373,6 +379,235 @@ export function NoCommPanel({
           </div>
         </div>
       </div>
+    </div>
+  );
+}
+
+/**
+ * Linked 2D Hertzsprung-Russell Diagram (ESA Gaia Sky pattern):
+ * Plots real catalog stars from stars.bin on inverted log-Teff vs luminosity scale,
+ * highlighting the selected 3D landmark star in real time.
+ */
+export function GaiaHRDiagram({
+  stars,
+  selectedLandmark,
+  title,
+}: {
+  stars: HRStarSample[];
+  selectedLandmark: LandmarkStar | null;
+  title: string;
+}) {
+  const toXY = (tempK: number, lumScale: number) => {
+    // Inverted astronomical T_eff axis: 14000 K (left) -> 2400 K (right)
+    const logT = Math.log10(Math.max(2400, Math.min(14000, tempK)));
+    const minL = Math.log10(2400);
+    const maxL = Math.log10(14000);
+    const x = 14 + ((maxL - logT) / (maxL - minL)) * 234;
+    // Higher lumScale -> brighter -> higher on chart
+    const y = 96 - (Math.max(0.2, Math.min(3.0, lumScale)) / 3.0) * 82;
+    return { x, y };
+  };
+
+  const lmLum = selectedLandmark
+    ? Math.max(0.28, Math.min(2.9, (13.0 - selectedLandmark.absMag) / 4.2))
+    : 1.5;
+  const lmPt = selectedLandmark ? toXY(selectedLandmark.tempK, lmLum) : null;
+  const sunPt = toXY(5778, (13.0 - 4.83) / 4.2);
+
+  return (
+    <div className="rounded-lg border border-white/10 bg-[#070b14]/80 p-2.5">
+      <div className="mb-1 flex items-center justify-between text-[11px] text-[#8a99b0]">
+        <span>{title}</span>
+        <span className="font-mono tabular-nums text-[#6ec4db]">
+          {stars.length} sample
+        </span>
+      </div>
+      <svg viewBox="0 0 260 108" className="h-[108px] w-full">
+        {/* Spectral class guides O B A F G K M */}
+        {[
+          { t: 10000, lbl: "A" },
+          { t: 6800, lbl: "F" },
+          { t: 5778, lbl: "G" },
+          { t: 4500, lbl: "K" },
+          { t: 3100, lbl: "M" },
+        ].map((sp) => {
+          const { x } = toXY(sp.t, 1);
+          return (
+            <g key={sp.lbl}>
+              <line
+                x1={x}
+                y1="8"
+                x2={x}
+                y2="96"
+                stroke="#ffffff"
+                strokeOpacity="0.07"
+                strokeDasharray="2 3"
+              />
+              <text
+                x={x}
+                y="105"
+                textAnchor="middle"
+                fill="#7a8ba3"
+                fontSize="8"
+                fontFamily="monospace"
+              >
+                {sp.lbl}
+              </text>
+            </g>
+          );
+        })}
+        {stars.map((st, i) => {
+          const { x, y } = toXY(st.tempK, st.lumScale);
+          return (
+            <circle
+              key={i}
+              cx={x}
+              cy={y}
+              r="1.15"
+              fill={kelvinToHex(st.tempK)}
+              fillOpacity="0.6"
+            />
+          );
+        })}
+        {/* Sun reference marker */}
+        <circle
+          cx={sunPt.x}
+          cy={sunPt.y}
+          r="3.2"
+          fill="none"
+          stroke="#e3b469"
+          strokeWidth="1.2"
+        />
+        <text
+          x={sunPt.x + 5}
+          y={sunPt.y + 3}
+          fill="#e3b469"
+          fontSize="7.5"
+          fontFamily="monospace"
+        >
+          ☉
+        </text>
+        {/* Selected 3D landmark reticle */}
+        {lmPt && selectedLandmark && !selectedLandmark.fictionalMarker && (
+          <g>
+            <circle
+              cx={lmPt.x}
+              cy={lmPt.y}
+              r="5"
+              fill="none"
+              stroke="#6ec4db"
+              strokeWidth="1.4"
+            />
+            <circle cx={lmPt.x} cy={lmPt.y} r="2" fill="#ffffff" />
+          </g>
+        )}
+      </svg>
+    </div>
+  );
+}
+
+export function PocketMassChart({
+  massWithdrawnPct,
+  title,
+  statusText,
+}: {
+  massWithdrawnPct: number;
+  title: string;
+  statusText: string;
+}) {
+  const { intact, current } = useMemo(
+    () => ({
+      intact: evaluatePocketMassLedger(0),
+      current: evaluatePocketMassLedger(massWithdrawnPct),
+    }),
+    [massWithdrawnPct],
+  );
+
+  const toPath = (pts: { tGyr: number; a: number }[]) =>
+    pts
+      .map((p, i) => {
+        const x = 12 + ((p.tGyr + 14) / 69) * 240;
+        const y = 84 - (Math.min(4.2, p.a) / 4.2) * 74;
+        return `${i === 0 ? "M" : "L"}${x.toFixed(1)},${y.toFixed(1)}`;
+      })
+      .join(" ");
+
+  return (
+    <div className="rounded-lg border border-white/10 bg-[#070b14]/80 p-2.5">
+      <div className="mb-1 flex items-center justify-between text-[11px] text-[#8a99b0]">
+        <span>{title}</span>
+        <span className="font-mono tabular-nums text-[#e3b469]">
+          Ω_m = {current.effectiveOmegaM.toFixed(2)}
+        </span>
+      </div>
+      <svg viewBox="0 0 260 92" className="h-[92px] w-full">
+        <path
+          d={toPath(intact.track.points)}
+          fill="none"
+          stroke="#7a8ba3"
+          strokeOpacity="0.45"
+          strokeWidth="1.2"
+          strokeDasharray="3 3"
+        />
+        <path
+          d={toPath(current.track.points)}
+          fill="none"
+          stroke={current.recollapsePreserved ? "#6ec4db" : "#ff8552"}
+          strokeWidth="2"
+        />
+      </svg>
+      <div
+        className={`mt-1 text-[10.5px] font-medium ${
+          current.recollapsePreserved ? "text-[#9de0f2]" : "text-[#ffb08f]"
+        }`}
+      >
+        {statusText}
+      </div>
+    </div>
+  );
+}
+
+export function CCCEntropyPlot({
+  progress,
+  title,
+}: {
+  progress: number;
+  title: string;
+}) {
+  const path = useMemo(() => {
+    const pts: string[] = [];
+    for (let i = 0; i <= 50; i++) {
+      const p = i / 50;
+      const st = evaluateCCCStage(p);
+      const x = 12 + p * 238;
+      const y = 80 - ((st.logEntropyS - 84) / 42) * 70;
+      pts.push(`${i === 0 ? "M" : "L"}${x.toFixed(1)},${y.toFixed(1)}`);
+    }
+    return pts.join(" ");
+  }, []);
+
+  const cur = evaluateCCCStage(progress);
+  const cx = 12 + progress * 238;
+  const cy = 80 - ((cur.logEntropyS - 84) / 42) * 70;
+
+  return (
+    <div className="rounded-lg border border-white/10 bg-[#070b14]/80 p-2.5">
+      <div className="mb-1 flex items-center justify-between text-[11px] text-[#8a99b0]">
+        <span>{title}</span>
+        <span className="font-mono tabular-nums text-[#e3b469]">
+          S ≈ 10^{cur.logEntropyS.toFixed(0)} k_B
+        </span>
+      </div>
+      <svg viewBox="0 0 260 92" className="h-[92px] w-full">
+        <path d={path} fill="none" stroke="#6ec4db" strokeWidth="1.8" />
+        <circle cx={cx} cy={cy} r="3.6" fill="#e3b469" />
+        <text x="12" y="90" fill="#7a8ba3" fontSize="8" fontFamily="monospace">
+          Big Bang (10^88)
+        </text>
+        <text x="172" y="90" fill="#7a8ba3" fontSize="8" fontFamily="monospace">
+          Crossover → N+1
+        </text>
+      </svg>
     </div>
   );
 }

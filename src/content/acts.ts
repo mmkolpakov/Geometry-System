@@ -1,4 +1,10 @@
 import type { ActId, Locale } from "../state/observatoryStore";
+import {
+  DROPLET_QCD_ACT,
+  PHOTOID_TIME_ACT,
+  POCKET_UNIVERSE_ACT,
+  REDEMPTION_TIME_ACT,
+} from "./sagaActsExtra";
 
 export type LText = Record<Locale, string>;
 
@@ -11,13 +17,15 @@ export interface CitationRef {
 export interface ObservatoryActSpec {
   id: ActId;
   index: string;
-  epistemic: "verified" | "frontier-2026" | "fiction-bridge";
+  book: 1 | 2 | 3 | 4;
+  epistemic: "verified" | "frontier-2026" | "fiction-bridge" | "book4-bridge";
   shortNav: LText;
   title: LText;
   storyMotif: {
     cosmos: LText;
     book1: LText;
     trilogy: LText;
+    redemption: LText;
   };
   l1: {
     hook: LText;
@@ -35,10 +43,14 @@ export interface ObservatoryActSpec {
   };
 }
 
-export const OBSERVATORY_ACTS: readonly ObservatoryActSpec[] = [
-  {
+const CORE_ACTS: Record<
+  "red-coast" | "three-suns" | "surface-sky" | "dark-forest" | "geometry-cosmos" | "dimensions",
+  ObservatoryActSpec
+> = {
+  "red-coast": {
     id: "red-coast",
     index: "01",
+    book: 1,
     epistemic: "verified",
     shortNav: {
       ru: "Красный берег",
@@ -65,6 +77,11 @@ export const OBSERVATORY_ACTS: readonly ObservatoryActSpec[] = [
         ru: "Первый сигнал с Земли запускает цепь событий на 400 лет вперёд — но даже свету нужны часы, чтобы покинуть Солнечную систему.",
         en: "Earth's first message sets four centuries of conflict in motion — yet even light takes hours just to exit our Solar System.",
         "zh-CN": "地球发出的第一束信号开启了跨越四百年的命运链条——但即便以光速飞行，离开太阳系仍需整整一天。",
+      },
+      redemption: {
+        ru: "От антенны «Красного берега» тянется нить через всю сагу — вплоть до конца времени и нового космического цикла.",
+        en: "From Red Coast's dish stretches the thread connecting humanity's first broadcast to the end of time itself.",
+        "zh-CN": "从红岸天线射出的第一道电波，最终串联起延续至时间尽头的全系列命运。",
       },
     },
     l1: {
@@ -119,9 +136,10 @@ export const OBSERVATORY_ACTS: readonly ObservatoryActSpec[] = [
       ],
     },
   },
-  {
+  "three-suns": {
     id: "three-suns",
     index: "02",
+    book: 1,
     epistemic: "frontier-2026",
     shortNav: {
       ru: "Три солнца",
@@ -148,6 +166,11 @@ export const OBSERVATORY_ACTS: readonly ObservatoryActSpec[] = [
         ru: "Непредсказуемость родной системы толкает Трисолярис к межзвёздной экспансии — хотя реальная Альфа Центавра устроена устойчивее.",
         en: "The unpredictability of their home suns drives Trisolaris to interstellar expansion — even though real Alpha Centauri is hierarchically stable.",
         "zh-CN": "母星系的不可预测迫使三体舰队远征星海——而真实的半人马座α凭借层级结构反而保持了长期稳定。",
+      },
+      redemption: {
+        ru: "Хаос трёх тел стал первым уроком цивилизации, которой позже предстоит столкнуться с самим пределом времени.",
+        en: "Three-body chaos forged a civilization that would eventually confront the very limits of time.",
+        "zh-CN": "三体混沌锤炼出这个文明的生存本能，并最终将其推向时间本身的边界。",
       },
     },
     l1: {
@@ -213,9 +236,10 @@ export const OBSERVATORY_ACTS: readonly ObservatoryActSpec[] = [
       ],
     },
   },
-  {
+  "surface-sky": {
     id: "surface-sky",
     index: "03",
+    book: 1,
     epistemic: "verified",
     shortNav: {
       ru: "Небо планеты",
@@ -242,6 +266,11 @@ export const OBSERVATORY_ACTS: readonly ObservatoryActSpec[] = [
         ru: "Жёсткий климат Эры Хаоса сформировал цивилизацию, готовую к мгновенному обезвоживанию и бескомпромиссному выживанию.",
         en: "Relentless Chaotic Eras forged a civilization built around dehydration and uncompromising survival.",
         "zh-CN": "极端反复的乱纪元塑造了一个以脱水休眠与绝对生存理性为核心的文明。",
+      },
+      redemption: {
+        ru: "В «Возрождении времени» Юнь Тяньмин впервые видит истинный облик трисоляриан под этим беспощадным тройным небом.",
+        en: "In The Redemption of Time, Yun Tianming confronts the Trisolarans' own fragility beneath this unforgiving triple sky.",
+        "zh-CN": "在《观想之宙》中，云天明在这片严酷的三日天穹下第一次窥见三体人真实的脆弱。",
       },
     },
     l1: {
@@ -295,9 +324,10 @@ export const OBSERVATORY_ACTS: readonly ObservatoryActSpec[] = [
       ],
     },
   },
-  {
+  "dark-forest": {
     id: "dark-forest",
-    index: "04",
+    index: "05",
+    book: 2,
     epistemic: "frontier-2026",
     shortNav: {
       ru: "Тёмный лес",
@@ -324,6 +354,11 @@ export const OBSERVATORY_ACTS: readonly ObservatoryActSpec[] = [
         ru: "Ло Цзи проверяет гипотезу Тёмного леса на звезде в 50 световых годах, а софоны пытаются обойти ограничение скорости света.",
         en: "Luo Ji tests the Dark Forest hypothesis on a star 50 light-years away, while sophons attempt to bypass light-speed isolation.",
         "zh-CN": "罗辑向50光年外施放“咒语”验证黑暗森林假说，而智子则试图绕开光速隔离。",
+      },
+      redemption: {
+        ru: "В «Возрождении времени» Тёмный лес переосмысляется как тень гораздо более древнего космологического конфликта.",
+        en: "In The Redemption of Time, the Dark Forest is reframed as collateral fallout from an even older cosmological struggle.",
+        "zh-CN": "在《观想之宙》中，黑暗森林被重新诠释为更古老宇宙冲突投下的阴影。",
       },
     },
     l1: {
@@ -382,19 +417,20 @@ export const OBSERVATORY_ACTS: readonly ObservatoryActSpec[] = [
       ],
     },
   },
-  {
+  "geometry-cosmos": {
     id: "geometry-cosmos",
-    index: "05",
+    index: "07",
+    book: 3,
     epistemic: "frontier-2026",
     shortNav: {
-      ru: "Кривизна и волны",
-      en: "Curvature & GW",
-      "zh-CN": "曲率与引力波",
+      ru: "Кривизна и варп",
+      en: "Curvature & Warp",
+      "zh-CN": "曲率与曲速",
     },
     title: {
-      ru: "Кривизна пространства, гравитационные волны и космология 2026",
-      en: "Curved Space, Gravitational Waves & 2026 Cosmology",
-      "zh-CN": "空间曲率、引力波与2026宇宙学",
+      ru: "Кривизна пространства, варп-метрика (2024), волны и космология 2026",
+      en: "Curvature, Physical Warp (2024), GW & 2026 Cosmology",
+      "zh-CN": "空间曲率、物理曲速（2024）、引力波与2026宇宙学",
     },
     storyMotif: {
       cosmos: {
@@ -408,9 +444,14 @@ export const OBSERVATORY_ACTS: readonly ObservatoryActSpec[] = [
         "zh-CN": "空间几何重新定义了何谓“直线”，也握着宇宙大尺度命运的钥匙。",
       },
       trilogy: {
-        ru: "В «Тёмном лесе» и «Вечной жизни» фигурируют гравитационное вещание («Гравитация») и вопрос: сожмётся ли Вселенная обратно?",
-        en: "The Dark Forest and Death's End center on gravitational-wave broadcasting ('Gravity') and the ultimate question: will the Universe recollapse?",
-        "zh-CN": "《黑暗森林》与《死神永生》聚焦引力波广播（“万有引力号”）与终极问题：宇宙最终会坍缩重启吗？",
+        ru: "В «Тёмном лесе» и «Вечной жизни» фигурируют гравитационное вещание («Гравитация»), кривизный двигатель и вопрос сжатия Вселенной.",
+        en: "The Dark Forest and Death's End center on gravitational-wave broadcasting ('Gravity'), curvature propulsion, and whether the Universe will recollapse.",
+        "zh-CN": "《黑暗森林》与《死神永生》聚焦引力波广播、曲率驱动飞船与宇宙是否坍缩的终极命题。",
+      },
+      redemption: {
+        ru: "Следы кривизных двигателей («линии смерти» и чёрные домены) становятся границей между эпохами вплоть до «Возрождения времени».",
+        en: "Curvature-drive wakes ('death lines' and black domains) carve boundaries across epochs into The Redemption of Time.",
+        "zh-CN": "曲率引擎留下的尾迹（死线与黑域）在时空深处划出纪元边界，一直延续至《观想之宙》。",
       },
     },
     l1: {
@@ -448,10 +489,15 @@ export const OBSERVATORY_ACTS: readonly ObservatoryActSpec[] = [
         "zh-CN": "**2026年12月前沿：** ① **DESI (2025–2026) + CMB + SNe** 给出了 3.1–4+ σ 的**动态演化暗能量**线索（CPL 模型 w₀ ≈ −0.75, wₐ ≈ −0.85），**ESA 欧几里得望远镜（2026年底 DR1-Foundation）**正独立仲裁 ΛCDM 与曲率 Ω_k；② **LVK** 已完成 O4 观测（**GWTC-5.0** 约390例事件，2027年1月启动 **IR1**），空间探测站 **LISA** 进入工程建造。下方可实时积分弗里德曼方程并对比飞船与双黑洞引力波应变。",
       },
       equations: [
-        String.raw`\frac{H^2(a)}{H_0^2} = \frac{\Omega_m}{a^3} + \frac{\Omega_k}{a^2} + \Omega_{\text{DE}}\,a^{-3(1+w_0+w_a)} e^{-3w_a(1-a)}`,
+        String.raw`\begin{aligned}\frac{H^2(a)}{H_0^2} &= \frac{\Omega_m}{a^3} + \frac{\Omega_k}{a^2} \\ &+ \Omega_{\text{DE}}\,a^{-3(1+w_0+w_a)} e^{-3w_a(1-a)}\end{aligned}`,
         String.raw`h \sim \frac{4 G^2 m_1 m_2}{c^4\, r\, a}`,
       ],
       citations: [
+        {
+          label: "Fuchs, Helmerich, Bobrick, Martire et al. — Constant Velocity Physical Warp Drive Solution (CQG 41, arXiv:2405.02709)",
+          url: "https://arxiv.org/abs/2405.02709",
+          year: "2024",
+        },
         {
           label: "DESI Collaboration — BAO & Dynamical Dark Energy Constraints (2025–2026)",
           url: "https://data.desi.lbl.gov/",
@@ -470,9 +516,10 @@ export const OBSERVATORY_ACTS: readonly ObservatoryActSpec[] = [
       ],
     },
   },
-  {
+  dimensions: {
     id: "dimensions",
-    index: "06",
+    index: "08",
+    book: 3,
     epistemic: "fiction-bridge",
     shortNav: {
       ru: "4D и 2D-лист",
@@ -499,6 +546,11 @@ export const OBSERVATORY_ACTS: readonly ObservatoryActSpec[] = [
         ru: "В «Вечной жизни» экипаж «Синего космоса» обезвреживает каплю изнутри через 4D-фрагмент, а позже Солнечную систему накрывает Двумерный лист.",
         en: "In Death's End, Blue Space disables a droplet from the inside via a 4D fragment — before a Dual-Vector Foil flattens the Solar System into 2D.",
         "zh-CN": "在《死神永生》中，“蓝色空间号”借四维碎块从内部摧毁水滴；随后二向箔将整个太阳系拉入二维平面。",
+      },
+      redemption: {
+        ru: "Падение Солнечной системы в 2D — лишь один шаг грандиозного каскада измерений, который в «Возрождении времени» доводится до финала.",
+        en: "The Solar System's fall into 2D is one step in a vast dimensional cascade carried to its conclusion in The Redemption of Time.",
+        "zh-CN": "太阳系跌落二维只是宏大维度跌落链中的一环，并在《观想之宙》中走向终极推演。",
       },
     },
     l1: {
@@ -558,6 +610,19 @@ export const OBSERVATORY_ACTS: readonly ObservatoryActSpec[] = [
       ],
     },
   },
+};
+
+export const OBSERVATORY_ACTS: readonly ObservatoryActSpec[] = [
+  CORE_ACTS["red-coast"],
+  CORE_ACTS["three-suns"],
+  CORE_ACTS["surface-sky"],
+  DROPLET_QCD_ACT,
+  CORE_ACTS["dark-forest"],
+  PHOTOID_TIME_ACT,
+  CORE_ACTS["geometry-cosmos"],
+  CORE_ACTS.dimensions,
+  POCKET_UNIVERSE_ACT,
+  REDEMPTION_TIME_ACT,
 ];
 
 export function getActSpec(id: ActId): ObservatoryActSpec {

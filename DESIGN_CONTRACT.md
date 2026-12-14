@@ -1,11 +1,11 @@
-# Kontur · Контур · 界线 — Design & Scientific Integrity Contract (v2)
+# Kontur · Контур · 界线 — Design & Scientific Integrity Contract (v3.0)
 
 This document defines the non-negotiable visual, scientific, and UX principles for **Kontur**. Any human contributor or AI agent modifying the project must uphold every rule below.
 
 ## 1. Spatial Canvas First (Zero Card-Portal UI)
-- The viewport (`100vw × 100vh`) is **always** a live, continuous 3D astronomical observatory canvas.
+- The viewport (`100vw × 100vh`) is **always** a live, continuous 3D astronomical observatory canvas spanning all **10 Acts (Books I–IV, through *The Redemption of Time*)**.
 - Never wrap scenes inside beige/white documentation cards, multi-tab LMS portals, radio-button quizzes, or modal spoiler walls.
-- All narrative acts and free exploration live on the **same spatial canvas**, connected via smooth camera transitions and instant `Take Control` interaction.
+- All narrative acts and free exploration live on the **same spatial canvas**, connected via smooth camera transitions, **3D raycast click-to-fly-to**, and an on-demand translucent **Saga Map (`M`)**.
 
 ## 2. Scientific Instrument Aesthetic (MIPT / Nature / Distill.pub Standard)
 - **Background:** deep astronomical obsidian (`#05070C` – `#090D16`), never acid neon or stock purple nebula soup.

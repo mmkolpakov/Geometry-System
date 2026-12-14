@@ -25,6 +25,13 @@ import {
   WAVE_SHELL_FRAGMENT,
   WAVE_SHELL_VERTEX,
 } from "./shaders";
+import {
+  DropletQCDScene,
+  PhotoidTimeScene,
+  PocketUniverseScene,
+  RedemptionCCCScene,
+  WarpMetricOverlay,
+} from "./sagaScenes";
 
 export interface ScreenLabel {
   id: string;
@@ -43,9 +50,13 @@ const CAMERA_PRESETS: Record<
   "red-coast": { pos: [0, 8.6, 15.8], target: [0, 0, 0] },
   "three-suns": { pos: [0, 4.4, 7.6], target: [0, 0, 0] },
   "surface-sky": { pos: [0, 1.15, 3.6], target: [0, 2.2, -6.0] },
+  "droplet-qcd": { pos: [2.4, 1.8, 4.4], target: [0, 0, 0] },
   "dark-forest": { pos: [34, 42, 112], target: [0, 0, 0] },
+  "photoid-time": { pos: [0.4, 2.5, 6.2], target: [0, 0, 0] },
   "geometry-cosmos": { pos: [0, 2.8, 5.2], target: [0, 0, 0] },
   dimensions: { pos: [3.2, 2.6, 5.6], target: [0, 0, 0] },
+  "pocket-universe": { pos: [3.6, 2.3, 4.8], target: [0, -0.35, 0] },
+  "redemption-time": { pos: [0.8, 2.6, 5.4], target: [0, 0, 0] },
 };
 
 const TRAIL_CAPACITY = 260;
@@ -146,6 +157,9 @@ export class ObservatoryEngine {
   );
   private lastAct: ActId = "red-coast";
   private lastCamReset = 0;
+  private lastFlyTo = 0;
+  private raycaster = new THREE.Raycaster();
+  private pointerDownPos = { x: 0, y: 0 };
 
   // Root groups per act
   private ambientStars: THREE.Points | null = null;
@@ -155,6 +169,11 @@ export class ObservatoryEngine {
   private darkForestGroup = new THREE.Group();
   private geometryGroup = new THREE.Group();
   private dimensionsGroup = new THREE.Group();
+  private dropletScene!: DropletQCDScene;
+  private photoidScene!: PhotoidTimeScene;
+  private warpOverlay!: WarpMetricOverlay;
+  private pocketScene!: PocketUniverseScene;
+  private redemptionScene!: RedemptionCCCScene;
 
   // Act 1 refs
   private solarMeshes = new Map<string, THREE.Mesh>();
@@ -263,6 +282,17 @@ export class ObservatoryEngine {
     this.buildGeometryAct();
     this.buildDimensionsAct();
 
+    this.dropletScene = new DropletQCDScene();
+    this.photoidScene = new PhotoidTimeScene(
+      this.createStarMaterial(5778),
+      this.createCoronaSprite(5778, 5.0),
+    );
+    this.warpOverlay = new WarpMetricOverlay();
+    this.warpOverlay.group.visible = false;
+    this.geometryGroup.add(this.warpOverlay.group);
+    this.pocketScene = new PocketUniverseScene();
+    this.redemptionScene = new RedemptionCCCScene();
+
     this.scene.add(
       this.solarGroup,
       this.tripleGroup,
@@ -270,6 +300,10 @@ export class ObservatoryEngine {
       this.darkForestGroup,
       this.geometryGroup,
       this.dimensionsGroup,
+      this.dropletScene.group,
+      this.photoidScene.group,
+      this.pocketScene.group,
+      this.redemptionScene.group,
     );
 
     const initialAct = useObservatoryStore.getState().act;
@@ -277,6 +311,8 @@ export class ObservatoryEngine {
 
     this.handleResize();
     window.addEventListener("resize", this.handleResize);
+    this.renderer.domElement.addEventListener("pointerdown", this.onPointerDown);
+    this.renderer.domElement.addEventListener("pointerup", this.onPointerUp);
     this.loadRealGaiaStarfield();
     this.animate();
   }
@@ -398,6 +434,19 @@ export class ObservatoryEngine {
 
       this.gaiaField = new THREE.Points(geo, mat);
       this.darkForestGroup.add(this.gaiaField);
+
+      // Extract ~1200 representative real stars for the linked 2D Hertzsprung-Russell diagram
+      const hrSamples: { tempK: number; lumScale: number; distLy: number }[] = [];
+      const step = Math.max(1, Math.floor(count / 1200));
+      for (let i = 0; i < count; i += step) {
+        const base = i * stride;
+        hrSamples.push({
+          tempK: f32[base + 3],
+          lumScale: f32[base + 4],
+          distLy: f32[base + 5],
+        });
+      }
+      useObservatoryStore.getState().setHrStars(hrSamples);
 
       // Also use real celestial directions on a distant sky sphere for all other acts!
       const skyPos = new Float32Array(count * 3);
@@ -878,6 +927,7 @@ export class ObservatoryEngine {
         }),
       );
       mesh.position.set(lm.position[0], lm.position[1], lm.position[2]);
+      mesh.userData = { landmarkId: lm.id };
       if (!lm.fictionalMarker) {
         mesh.add(this.createCoronaSprite(lm.tempK, 2.5));
       }
@@ -1146,13 +1196,65 @@ export class ObservatoryEngine {
     this.dimensionsGroup.add(this.slice4DGroup, this.flatten2DGroup);
   }
 
+  private onPointerDown = (e: PointerEvent): void => {
+    this.pointerDownPos = { x: e.clientX, y: e.clientY };
+  };
+
+  private onPointerUp = (e: PointerEvent): void => {
+    // Only treat short clicks (not camera orbit drags) as 3D raycast selection
+    const moved = Math.hypot(
+      e.clientX - this.pointerDownPos.x,
+      e.clientY - this.pointerDownPos.y,
+    );
+    if (moved > 6) return;
+
+    const rect = this.renderer.domElement.getBoundingClientRect();
+    const ndc = new THREE.Vector2(
+      ((e.clientX - rect.left) / rect.width) * 2 - 1,
+      -((e.clientY - rect.top) / rect.height) * 2 + 1,
+    );
+    this.raycaster.setFromCamera(ndc, this.camera);
+    const state = useObservatoryStore.getState();
+
+    if (state.act === "red-coast") {
+      const targets = Array.from(this.solarMeshes.values());
+      const hits = this.raycaster.intersectObjects(targets, false);
+      const bodyId = hits[0]?.object.userData?.bodyId as string | undefined;
+      if (bodyId) {
+        state.patch({ selectedSolarBody: bodyId });
+        this.flyToPoint(hits[0].object.position, bodyId === "sun" ? 4.5 : 2.6);
+      }
+    } else if (state.act === "dark-forest") {
+      const targets = Array.from(this.landmarkMarkers.values());
+      const hits = this.raycaster.intersectObjects(targets, false);
+      const lmId = hits[0]?.object.userData?.landmarkId as string | undefined;
+      if (lmId) {
+        state.patch({ selectedLandmarkId: lmId });
+        this.flyToPoint(hits[0].object.position, 14.0);
+      }
+    }
+  };
+
+  private flyToPoint(worldPos: THREE.Vector3, offsetDist: number): void {
+    this.targetCamLook.copy(worldPos);
+    const dir = this.camera.position.clone().sub(worldPos);
+    if (dir.lengthSq() < 0.01) dir.set(0.4, 0.35, 0.85);
+    dir.normalize().multiplyScalar(offsetDist);
+    this.targetCamPos.copy(worldPos).add(dir);
+    this.transitioningCamera = true;
+  }
+
   private applyActVisibility(act: ActId, instantCamera = false): void {
     this.solarGroup.visible = act === "red-coast";
     this.tripleGroup.visible = act === "three-suns";
     this.surfaceGroup.visible = act === "surface-sky";
+    this.dropletScene.group.visible = act === "droplet-qcd";
     this.darkForestGroup.visible = act === "dark-forest";
+    this.photoidScene.group.visible = act === "photoid-time";
     this.geometryGroup.visible = act === "geometry-cosmos";
     this.dimensionsGroup.visible = act === "dimensions";
+    this.pocketScene.group.visible = act === "pocket-universe";
+    this.redemptionScene.group.visible = act === "redemption-time";
     if (this.ambientStars) {
       this.ambientStars.visible = act !== "dark-forest" && act !== "surface-sky";
     }
@@ -1220,6 +1322,16 @@ export class ObservatoryEngine {
     if (state.cameraResetCounter !== this.lastCamReset) {
       this.lastCamReset = state.cameraResetCounter;
       this.applyActVisibility(state.act, false);
+    }
+    if (state.flyToCounter !== this.lastFlyTo) {
+      this.lastFlyTo = state.flyToCounter;
+      if (state.act === "red-coast") {
+        const m = this.solarMeshes.get(state.selectedSolarBody);
+        if (m) this.flyToPoint(m.position, state.selectedSolarBody === "sun" ? 4.5 : 2.6);
+      } else if (state.act === "dark-forest") {
+        const m = this.landmarkMarkers.get(state.selectedLandmarkId);
+        if (m) this.flyToPoint(m.position, 14.0);
+      }
     }
 
     if (this.transitioningCamera) {
@@ -1492,15 +1604,33 @@ export class ObservatoryEngine {
       }
     }
 
-    // --- ACT 5: CURVATURE, GW & COSMOLOGY ---
-    if (state.act === "geometry-cosmos") {
-      this.updateCurvatureGeometry(state.curvatureK, state.triangleScale);
-      this.curvatureMesh.rotation.y += dt * 0.08;
-      this.geodesicTriangleLine.rotation.y = this.curvatureMesh.rotation.y;
+    // --- ACT 4: STRONG FORCE, DROPLET & NUCLEAR PASTA ---
+    if (state.act === "droplet-qcd") {
+      this.dropletScene.update(dt, elapsed, state.dropletView, state.pastaLogDensity);
+    }
 
-      this.gwRingPoints.visible = state.gwRipples;
-      this.gwBinaryGroup.visible = state.gwRipples;
-      if (state.gwRipples) {
+    // --- ACT 6: RELATIVISTIC PHOTOID & TIME DILATION ---
+    if (state.act === "photoid-time") {
+      this.photoidScene.update(elapsed, state.photoidMassExp, state.photoidSpeedNines);
+    }
+
+    // --- ACT 7: CURVATURE, WARP DRIVE, GW & COSMOLOGY ---
+    if (state.act === "geometry-cosmos") {
+      this.curvatureMesh.visible = !state.warpMode;
+      this.geodesicTriangleLine.visible = !state.warpMode;
+      this.warpOverlay.group.visible = state.warpMode;
+
+      if (state.warpMode) {
+        this.warpOverlay.update(state.warpBeta, elapsed);
+      } else {
+        this.updateCurvatureGeometry(state.curvatureK, state.triangleScale);
+        this.curvatureMesh.rotation.y += dt * 0.08;
+        this.geodesicTriangleLine.rotation.y = this.curvatureMesh.rotation.y;
+      }
+
+      this.gwRingPoints.visible = state.gwRipples && !state.warpMode;
+      this.gwBinaryGroup.visible = state.gwRipples && !state.warpMode;
+      if (state.gwRipples && !state.warpMode) {
         this.gwBinaryGroup.rotation.z = elapsed * 2.4;
         const pts = this.gwRingPoints.geometry.attributes
           .position as THREE.BufferAttribute;
@@ -1517,6 +1647,20 @@ export class ObservatoryEngine {
         }
         pts.needsUpdate = true;
       }
+    }
+
+    // --- ACT 9: POCKET UNIVERSE 647 & WORMHOLE ---
+    if (state.act === "pocket-universe") {
+      this.pocketScene.update(
+        elapsed,
+        state.wormholeThroat,
+        state.pocketMassWithdrawnPct,
+      );
+    }
+
+    // --- ACT 10: REDEMPTION OF TIME — CALABI-YAU & PENROSE CCC ---
+    if (state.act === "redemption-time") {
+      this.redemptionScene.update(elapsed, state.cccProgress, state.calabiYauAlpha);
     }
 
     // --- ACT 6: 4D HYPERSLICE & 2D PROJECTION ---
@@ -1580,6 +1724,8 @@ export class ObservatoryEngine {
     this.disposed = true;
     cancelAnimationFrame(this.rafId);
     window.removeEventListener("resize", this.handleResize);
+    this.renderer.domElement.removeEventListener("pointerdown", this.onPointerDown);
+    this.renderer.domElement.removeEventListener("pointerup", this.onPointerUp);
     this.controls.dispose();
     this.coronaTex.dispose();
     this.renderer.dispose();

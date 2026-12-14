@@ -68,3 +68,14 @@ Eras are classified as Frozen ($T_{\text{eq}} < 215\,\text{K}$), Stable ($215\te
 
 - **Exact $\mathbb{R}^4 \to \mathbb{R}^3$ Geometry:** Orthogonal 4D rotation matrices in $XW, YW, ZW$ planes, perspective projection, and exact 4-sphere hyperplane slicing $r(w_0) = \sqrt{\max(0, R^2 - w_0^2)}$.
 - **Epistemic Boundary:** The 2D projection sweep $\pi(x, y, z) = (x, 0, z)$ illustrates information loss under projection, not a physical dimensional-collapse weapon. Real theoretical physics analogues (Coleman–De Luccia false vacuum decay, Bekenstein–Hawking / AdS-CFT holography, LVK extra-dimension damping bounds, and Schwarzschild radius scaling $r_s = 2GM/c^2$) are clearly tagged and cited in `L3`.
+
+---
+
+## 7. v3.0 Complete 4-Book Saga Models (`src/domain/sagaPhysics.ts`)
+
+- **Dense QCD Nuclear Pasta & Neutron Degeneracy Pressure (Act 04):** Maps neutron-star inner-crust baryon density $\rho \in [10^{11}, 3\times 10^{14}]\,\text{g/cm}^3$ across `gnocchi` → `spaghetti` → `lasagna` → `anti-lasagna` → `uniform-core` phases and evaluates degenerate neutron Fermi pressure $P_F = \frac{(3\pi^2)^{2/3}\hbar^2}{5m_n}n_n^{5/3} \sim 10^{33}\,\text{Pa}$, showing why zero-pressure macroscopic strong-interaction matter cannot remain bound without neutron-star gravity.
+- **Ultra-Relativistic Photoid & Combined SR/GR Time Dilation (Act 06):** Uses exact algebraic stabilization $1 - \beta^2 = \delta(2-\delta)$ ($\delta = 10^{-n}$) to compute Lorentz factor $\gamma$, kinetic energy $E_k = (\gamma-1)mc^2$ against solar gravitational binding energy $U_\odot = \frac{3GM_\odot^2}{5R_\odot} \approx 2.28\times 10^{41}\,\text{J}$, and combined proper-time dilation $d\tau/dt = \sqrt{1 - \beta^2 - r_s/r}$.
+- **Physical Warp Drive Metric Shaping (Act 07):** Evaluates the York expansion scalar $\theta(x,z) = v_s\frac{x}{r}\frac{df}{dr}$ (contraction ahead, expansion behind) and contrasts the **Fuchs–Helmerich–Bobrick–Martire (2024, *CQG* 41, `arXiv:2405.02709`)** subluminal positive-energy solution against superluminal Alcubierre NEC violations.
+- **Morris–Thorne Wormhole & Pocket Universe 647 Mass Ledger (Act 09):** Renders the Flamm paraboloid embedding $z(r) = \pm 2\sqrt{b_0(r - b_0)}$ and couples fractional matter withdrawal directly into `integrateCosmology` to demonstrate the critical density turnaround threshold.
+- **Calabi–Yau Quintic & Conformal Cyclic Cosmology (Act 10 · Book IV):** Parametric 3D projection of Fermat quintic patches $z_1^5 + z_2^5 = 1 \subset \mathbb{C}^2$ alongside the entropy evolution and conformal crossover framework of **Meissner & Penrose (2025, `arXiv:2503.24263`)**, explicitly tagged as a narrative bridge for Baoshu's authorized sequel *The Redemption of Time*.
+

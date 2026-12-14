@@ -3,11 +3,13 @@ import {
   ChevronLeft,
   ChevronRight,
   Compass,
+  Crosshair,
   Download,
   ExternalLink,
   Eye,
   EyeOff,
   Link2,
+  Map as MapIcon,
   Pause,
   Play,
   RotateCcw,
@@ -25,6 +27,14 @@ import {
   hypersphereSliceRadius,
   integrateCosmology,
 } from "../domain/frontier";
+import {
+  classifyWarpDrive,
+  computePhotoidImpact,
+  computeTimeDilation,
+  evaluateCCCStage,
+  evaluateNuclearPasta,
+  evaluatePocketMassLedger,
+} from "../domain/sagaPhysics";
 import { solarDate } from "../domain/systems";
 import type { PhysicsController } from "../hooks/usePhysicsWorker";
 import {
@@ -35,11 +45,15 @@ import {
   type SpoilerTier,
 } from "../state/observatoryStore";
 import { MathFormula } from "./MathFormula";
+import { SagaMapOverlay } from "./SagaMapOverlay";
 import {
+  CCCEntropyPlot,
   CosmologyPlot,
   EnergyDriftPlot,
+  GaiaHRDiagram,
   GWBenchmarkChart,
   NoCommPanel,
+  PocketMassChart,
   PoincarePlot,
   StoneLeighChart,
 } from "./ScientificPlots";
@@ -48,6 +62,7 @@ const EPISTEMIC_STYLE = {
   verified: "border-[#6ec4db]/40 bg-[#6ec4db]/12 text-[#9de0f2]",
   "frontier-2026": "border-[#e3b469]/45 bg-[#e3b469]/12 text-[#f4d498]",
   "fiction-bridge": "border-white/20 bg-white/8 text-[#c7d3e3]",
+  "book4-bridge": "border-[#a89cf2]/45 bg-[#a89cf2]/12 text-[#d6ceff]",
 } as const;
 
 /** Render lightweight inline markdown (**bold**, *italic*, `code`) cleanly without raw asterisks. */
@@ -150,6 +165,27 @@ export function ObservatoryHUD({
       ),
     [selectedLandmark, s.techDoublingYears],
   );
+  const pastaState = useMemo(
+    () => evaluateNuclearPasta(s.pastaLogDensity),
+    [s.pastaLogDensity],
+  );
+  const photoidMetrics = useMemo(
+    () => computePhotoidImpact(Math.pow(10, s.photoidMassExp), s.photoidSpeedNines),
+    [s.photoidMassExp, s.photoidSpeedNines],
+  );
+  const dilationMetrics = useMemo(
+    () => computeTimeDilation(s.photoidSpeedNines, s.dilationRsRatio),
+    [s.photoidSpeedNines, s.dilationRsRatio],
+  );
+  const warpClass = useMemo(() => classifyWarpDrive(s.warpBeta), [s.warpBeta]);
+  const pocketLedger = useMemo(
+    () => evaluatePocketMassLedger(s.pocketMassWithdrawnPct),
+    [s.pocketMassWithdrawnPct],
+  );
+  const cccStage = useMemo(
+    () => evaluateCCCStage(s.cccProgress),
+    [s.cccProgress],
+  );
 
   async function handleShare() {
     const url = `${location.origin}${location.pathname}?${serializeObservatoryQuery(s)}`;
@@ -211,11 +247,21 @@ export function ObservatoryHUD({
           ? `G = 1 · ${s.integrator.toUpperCase()} · t = ${s.sim.time.toFixed(2)}`
           : s.act === "surface-sky"
             ? `T_eq = ${Math.round(s.sim.sky.equilibriumTempK)} K · F = ${s.sim.sky.totalFluxSolar.toFixed(2)} S⊕`
-            : s.act === "geometry-cosmos"
-              ? `K = ${s.curvatureK >= 0 ? "+" : ""}${s.curvatureK.toFixed(2)} · Σ∠ = ${curvatureTri.angleSum.toFixed(1)}°`
-              : s.dimMode === "slice4d"
-                ? `w = ${s.sliceW >= 0 ? "+" : ""}${s.sliceW.toFixed(2)} · r = ${hypersphereSliceRadius(1.05, s.sliceW).toFixed(2)}`
-                : `π: ℝ³ → ℝ² · ${(s.flattenProgress * 100).toFixed(0)}%`;
+            : s.act === "droplet-qcd"
+              ? `ρ = 10^${pastaState.logDensityGcm3.toFixed(2)} g/cm³ · P_F = ${pastaState.fermiPressurePa.toExponential(1)} Pa`
+              : s.act === "photoid-time"
+                ? `γ = ${photoidMetrics.gamma.toExponential(2)} · E_k/U_☉ = ${photoidMetrics.ratioToSunBinding.toExponential(1)}`
+                : s.act === "geometry-cosmos"
+                  ? s.warpMode
+                    ? `Warp v_s = ${s.warpBeta.toFixed(2)} c`
+                    : `K = ${s.curvatureK >= 0 ? "+" : ""}${s.curvatureK.toFixed(2)} · Σ∠ = ${curvatureTri.angleSum.toFixed(1)}°`
+                  : s.act === "pocket-universe"
+                    ? `Ω_m = ${pocketLedger.effectiveOmegaM.toFixed(2)} · b₀ = ${s.wormholeThroat.toFixed(2)}`
+                    : s.act === "redemption-time"
+                      ? `D_eff ≈ ${cccStage.effectiveDimensions.toFixed(1)} · S ≈ 10^${cccStage.logEntropyS.toFixed(0)}`
+                      : s.dimMode === "slice4d"
+                        ? `w = ${s.sliceW >= 0 ? "+" : ""}${s.sliceW.toFixed(2)} · r = ${hypersphereSliceRadius(1.05, s.sliceW).toFixed(2)}`
+                        : `π: ℝ³ → ℝ² · ${(s.flattenProgress * 100).toFixed(0)}%`;
 
   return (
     <div className="pointer-events-none fixed inset-0 z-20 flex flex-col justify-between p-2.5 sm:p-4">
@@ -280,7 +326,22 @@ export function ObservatoryHUD({
             <option value="trilogy" className="bg-[#090d16]">
               {ui.spoilerLabels.trilogy}
             </option>
+            <option value="redemption" className="bg-[#090d16]">
+              {ui.spoilerLabels.redemption}
+            </option>
           </select>
+
+          {/* Saga Map Overlay Trigger (M) */}
+          <button
+            type="button"
+            data-testid="saga-map-button"
+            onClick={s.toggleSagaMap}
+            title={ui.sagaMap}
+            className="obs-glass flex items-center gap-1.5 rounded-full px-2.5 py-1.5 text-[11px] text-[#e3b469] transition hover:border-[#e3b469]/45"
+          >
+            <MapIcon size={13} />
+            <span className="hidden xl:inline">{ui.sagaMap}</span>
+          </button>
 
           {/* Language Switcher (RU / EN / 简体中文) */}
           <div
@@ -381,7 +442,7 @@ export function ObservatoryHUD({
             <div className="flex items-start justify-between gap-2">
               <div className="flex flex-wrap items-center gap-1.5">
                 <span className="font-mono-tabular text-[11px] text-[#e3b469]">
-                  {act.index} / 06
+                  {act.index} / 10
                 </span>
                 <span
                   className={`rounded-full border px-2 py-0.5 text-[10px] font-medium ${EPISTEMIC_STYLE[act.epistemic]}`}
@@ -489,6 +550,14 @@ export function ObservatoryHUD({
                     >
                       <Zap size={12} />
                       {ui.lightPulse}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={s.requestFlyToSelected}
+                      className="flex items-center gap-1 rounded-lg bg-white/10 px-2.5 py-1.5 text-xs text-[#e3b469] hover:bg-white/16"
+                    >
+                      <Crosshair size={12} />
+                      {ui.flyTo}
                     </button>
                   </div>
 
@@ -845,7 +914,80 @@ export function ObservatoryHUD({
                 </>
               )}
 
-              {/* ACT 4: DARK FOREST & GAIA NEIGHBORHOOD */}
+              {/* ACT 04: STRONG FORCE, DROPLET & NUCLEAR PASTA */}
+              {s.act === "droplet-qcd" && (
+                <>
+                  <div className="grid grid-cols-2 gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() => s.patch({ dropletView: "exterior" })}
+                      className={`rounded-lg px-2.5 py-1.5 text-xs ${
+                        s.dropletView === "exterior"
+                          ? "bg-[#e3b469] font-medium text-[#05070c]"
+                          : "bg-white/10 text-[#dce6f4]"
+                      }`}
+                    >
+                      {ui.dropletExterior}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => s.patch({ dropletView: "pasta" })}
+                      className={`rounded-lg px-2.5 py-1.5 text-xs ${
+                        s.dropletView === "pasta"
+                          ? "bg-[#6ec4db] font-medium text-[#05070c]"
+                          : "bg-white/10 text-[#dce6f4]"
+                      }`}
+                    >
+                      {ui.dropletPasta}
+                    </button>
+                  </div>
+
+                  <div>
+                    <div className="flex justify-between text-[11px] text-[#9fb1c9]">
+                      <span>{ui.pastaDensityLabel}</span>
+                      <span className="font-mono-tabular text-[#e3b469]">
+                        10^{pastaState.logDensityGcm3.toFixed(2)} g/cm³
+                      </span>
+                    </div>
+                    <input
+                      type="range"
+                      min={12.8}
+                      max={14.48}
+                      step={0.04}
+                      value={s.pastaLogDensity}
+                      onChange={(e) =>
+                        s.patch({
+                          pastaLogDensity: Number(e.target.value),
+                          dropletView: "pasta",
+                        })
+                      }
+                      className="obs-slider mt-1 w-full"
+                    />
+                  </div>
+
+                  <div className="rounded-xl border border-white/10 bg-[#070b14]/80 p-2.5">
+                    <div className="text-xs font-medium text-[#9de0f2]">
+                      {ui.pastaPhases[pastaState.phase]}
+                    </div>
+                    <div className="mt-1.5 grid grid-cols-2 gap-2 font-mono-tabular text-[10.5px]">
+                      <div>
+                        <span className="text-[#8a99b0]">P_Fermi: </span>
+                        <span className="text-[#e3b469]">
+                          {pastaState.fermiPressurePa.toExponential(1)} Pa
+                        </span>
+                      </div>
+                      <div>
+                        <span className="text-[#8a99b0]">n_B: </span>
+                        <span className="text-[#6ec4db]">
+                          {pastaState.baryonNumberDensityFm3.toFixed(3)} fm⁻³
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+                </>
+              )}
+
+              {/* ACT 05: DARK FOREST & GAIA NEIGHBORHOOD */}
               {s.act === "dark-forest" && (
                 <>
                   <div>
@@ -874,26 +1016,44 @@ export function ObservatoryHUD({
 
                   {s.landmarks.length > 0 && (
                     <div className="space-y-1.5">
-                      <select
-                        value={s.selectedLandmarkId}
-                        onChange={(e) =>
-                          s.patch({ selectedLandmarkId: e.target.value })
-                        }
-                        className="w-full rounded-lg border border-white/12 bg-[#070b14] px-2.5 py-1.5 text-xs text-[#e6ecf5]"
-                      >
-                        {s.landmarks.map((lm) => (
-                          <option key={lm.id} value={lm.id}>
-                            {lm.name[s.locale]} ({lm.distLy.toFixed(1)} ly ·{" "}
-                            {lm.spectral})
-                          </option>
-                        ))}
-                      </select>
+                      <div className="flex gap-1.5">
+                        <select
+                          value={s.selectedLandmarkId}
+                          onChange={(e) =>
+                            s.patch({ selectedLandmarkId: e.target.value })
+                          }
+                          className="min-w-0 flex-1 rounded-lg border border-white/12 bg-[#070b14] px-2.5 py-1.5 text-xs text-[#e6ecf5]"
+                        >
+                          {s.landmarks.map((lm) => (
+                            <option key={lm.id} value={lm.id}>
+                              {lm.name[s.locale]} ({lm.distLy.toFixed(1)} ly ·{" "}
+                              {lm.spectral})
+                            </option>
+                          ))}
+                        </select>
+                        <button
+                          type="button"
+                          onClick={s.requestFlyToSelected}
+                          title={ui.flyTo}
+                          className="flex items-center gap-1 rounded-lg bg-[#e3b469]/15 px-2.5 py-1.5 text-xs text-[#f4d498] hover:bg-[#e3b469]/25"
+                        >
+                          <Crosshair size={12} />
+                        </button>
+                      </div>
                       {selectedLandmark && (
                         <p className="rounded-lg bg-white/5 p-2 text-[11px] leading-relaxed text-[#cdd9ea]">
                           {selectedLandmark.note[s.locale]}
                         </p>
                       )}
                     </div>
+                  )}
+
+                  {s.depth !== "L1" && s.hrStars.length > 0 && (
+                    <GaiaHRDiagram
+                      stars={s.hrStars}
+                      selectedLandmark={selectedLandmark}
+                      title={ui.hrDiagramTitle}
+                    />
                   )}
 
                   {s.depth !== "L1" && (
@@ -928,26 +1088,24 @@ export function ObservatoryHUD({
                 </>
               )}
 
-              {/* ACT 5: CURVATURE, GW & COSMOLOGY 2026 */}
-              {s.act === "geometry-cosmos" && (
+              {/* ACT 06: RELATIVISTIC PHOTOID & TIME DILATION */}
+              {s.act === "photoid-time" && (
                 <>
                   <div>
                     <div className="flex justify-between text-[11px] text-[#9fb1c9]">
-                      <span>{ui.curvatureLabel}</span>
+                      <span>{ui.photoidMassLabel}</span>
                       <span className="font-mono-tabular text-[#e3b469]">
-                        K = {s.curvatureK >= 0 ? "+" : ""}
-                        {s.curvatureK.toFixed(2)} · {ui.angleSumLabel}{" "}
-                        {curvatureTri.angleSum.toFixed(1)}°
+                        10^{s.photoidMassExp} kg
                       </span>
                     </div>
                     <input
                       type="range"
-                      min={-1}
-                      max={1}
-                      step={0.05}
-                      value={s.curvatureK}
+                      min={3}
+                      max={20}
+                      step={1}
+                      value={s.photoidMassExp}
                       onChange={(e) =>
-                        s.patch({ curvatureK: Number(e.target.value) })
+                        s.patch({ photoidMassExp: Number(e.target.value) })
                       }
                       className="obs-slider mt-1 w-full"
                     />
@@ -955,35 +1113,168 @@ export function ObservatoryHUD({
 
                   <div>
                     <div className="flex justify-between text-[11px] text-[#9fb1c9]">
-                      <span>{ui.triangleSizeLabel}</span>
+                      <span>{ui.photoidSpeedLabel}</span>
                       <span className="font-mono-tabular text-[#6ec4db]">
-                        {(s.triangleScale * 100).toFixed(0)}%
+                        n = {s.photoidSpeedNines} · γ ={" "}
+                        {photoidMetrics.gamma.toExponential(2)}
                       </span>
                     </div>
                     <input
                       type="range"
-                      min={0.2}
-                      max={1.0}
-                      step={0.05}
-                      value={s.triangleScale}
+                      min={1}
+                      max={18}
+                      step={0.5}
+                      value={s.photoidSpeedNines}
                       onChange={(e) =>
-                        s.patch({ triangleScale: Number(e.target.value) })
+                        s.patch({ photoidSpeedNines: Number(e.target.value) })
                       }
                       className="obs-slider mt-1 w-full"
                     />
                   </div>
 
-                  <button
-                    type="button"
-                    onClick={() => s.patch({ gwRipples: !s.gwRipples })}
-                    className={`w-full rounded-lg px-3 py-1.5 text-xs transition ${
-                      s.gwRipples
-                        ? "bg-[#6ec4db] font-medium text-[#05070c]"
-                        : "bg-white/10 text-[#dce6f4] hover:bg-white/16"
+                  <div
+                    className={`rounded-xl border p-2.5 text-xs ${
+                      photoidMetrics.canUnbindSun
+                        ? "border-[#ff8552]/50 bg-[#2b120b]/80 text-[#ffc4a6]"
+                        : "border-white/12 bg-[#070b14]/80 text-[#cdd9ea]"
                     }`}
                   >
-                    {ui.gwToggle}
-                  </button>
+                    <div className="font-medium">
+                      {photoidMetrics.canUnbindSun
+                        ? ui.photoidUnbound
+                        : ui.photoidIntact}
+                    </div>
+                    <div className="mt-1 font-mono-tabular text-[10.5px]">
+                      E_k = {photoidMetrics.kineticEnergyJ.toExponential(2)} J ·{" "}
+                      {(photoidMetrics.ratioToSunBinding * 100).toExponential(1)}
+                      % U_☉
+                    </div>
+                  </div>
+
+                  <div className="rounded-lg border border-white/10 bg-[#070b14]/80 p-2.5">
+                    <div className="text-[11px] text-[#8a99b0]">
+                      {ui.timeDilationTitle}
+                    </div>
+                    <div className="mt-1 font-mono-tabular text-xs text-[#6ec4db]">
+                      Δt_ext ≈{" "}
+                      {dilationMetrics.externalYearsFor12ShipDays >= 1e6
+                        ? `${(dilationMetrics.externalYearsFor12ShipDays / 1e6).toFixed(2)} M yr`
+                        : `${dilationMetrics.externalYearsFor12ShipDays.toFixed(1)} yr`}
+                    </div>
+                  </div>
+                </>
+              )}
+
+              {/* ACT 07: CURVATURE, WARP DRIVE (2024), GW & COSMOLOGY 2026 */}
+              {s.act === "geometry-cosmos" && (
+                <>
+                  <div className="grid grid-cols-2 gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() =>
+                        s.patch({ gwRipples: !s.gwRipples, warpMode: false })
+                      }
+                      className={`rounded-lg px-2.5 py-1.5 text-xs transition ${
+                        s.gwRipples && !s.warpMode
+                          ? "bg-[#6ec4db] font-medium text-[#05070c]"
+                          : "bg-white/10 text-[#dce6f4] hover:bg-white/16"
+                      }`}
+                    >
+                      {ui.gwToggle}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        s.patch({ warpMode: !s.warpMode, gwRipples: false })
+                      }
+                      className={`rounded-lg px-2.5 py-1.5 text-xs transition ${
+                        s.warpMode
+                          ? "bg-[#e3b469] font-medium text-[#05070c]"
+                          : "bg-white/10 text-[#dce6f4] hover:bg-white/16"
+                      }`}
+                    >
+                      {ui.warpToggle}
+                    </button>
+                  </div>
+
+                  {s.warpMode ? (
+                    <div className="space-y-2">
+                      <div>
+                        <div className="flex justify-between text-[11px] text-[#9fb1c9]">
+                          <span>{ui.warpBetaLabel}</span>
+                          <span className="font-mono-tabular text-[#e3b469]">
+                            {s.warpBeta.toFixed(2)} c
+                          </span>
+                        </div>
+                        <input
+                          type="range"
+                          min={0.2}
+                          max={1.8}
+                          step={0.05}
+                          value={s.warpBeta}
+                          onChange={(e) =>
+                            s.patch({ warpBeta: Number(e.target.value) })
+                          }
+                          className="obs-slider mt-1 w-full"
+                        />
+                      </div>
+                      <div
+                        className={`rounded-lg border p-2 text-[11px] ${
+                          warpClass.satisfiesClassicalEnergyConditions
+                            ? "border-[#6ec4db]/40 bg-[#6ec4db]/10 text-[#b9e6f4]"
+                            : "border-[#ff8552]/45 bg-[#2b120b]/80 text-[#ffc4a6]"
+                        }`}
+                      >
+                        {warpClass.satisfiesClassicalEnergyConditions
+                          ? ui.warpSubluminalOk
+                          : ui.warpFtlWarning}
+                      </div>
+                    </div>
+                  ) : (
+                    <>
+                      <div>
+                        <div className="flex justify-between text-[11px] text-[#9fb1c9]">
+                          <span>{ui.curvatureLabel}</span>
+                          <span className="font-mono-tabular text-[#e3b469]">
+                            K = {s.curvatureK >= 0 ? "+" : ""}
+                            {s.curvatureK.toFixed(2)} · {ui.angleSumLabel}{" "}
+                            {curvatureTri.angleSum.toFixed(1)}°
+                          </span>
+                        </div>
+                        <input
+                          type="range"
+                          min={-1}
+                          max={1}
+                          step={0.05}
+                          value={s.curvatureK}
+                          onChange={(e) =>
+                            s.patch({ curvatureK: Number(e.target.value) })
+                          }
+                          className="obs-slider mt-1 w-full"
+                        />
+                      </div>
+
+                      <div>
+                        <div className="flex justify-between text-[11px] text-[#9fb1c9]">
+                          <span>{ui.triangleSizeLabel}</span>
+                          <span className="font-mono-tabular text-[#6ec4db]">
+                            {(s.triangleScale * 100).toFixed(0)}%
+                          </span>
+                        </div>
+                        <input
+                          type="range"
+                          min={0.2}
+                          max={1.0}
+                          step={0.05}
+                          value={s.triangleScale}
+                          onChange={(e) =>
+                            s.patch({ triangleScale: Number(e.target.value) })
+                          }
+                          className="obs-slider mt-1 w-full"
+                        />
+                      </div>
+                    </>
+                  )}
 
                   {s.depth !== "L1" && (
                     <div className="space-y-2 pt-1">
@@ -1098,6 +1389,117 @@ export function ObservatoryHUD({
                   )}
                 </>
               )}
+
+              {/* ACT 09: POCKET UNIVERSE 647 & COSMIC MASS LEDGER */}
+              {s.act === "pocket-universe" && (
+                <>
+                  <div>
+                    <div className="flex justify-between text-[11px] text-[#9fb1c9]">
+                      <span>{ui.pocketWithdrawnLabel}</span>
+                      <span className="font-mono-tabular text-[#e3b469]">
+                        {s.pocketMassWithdrawnPct}%
+                      </span>
+                    </div>
+                    <input
+                      type="range"
+                      min={0}
+                      max={44}
+                      step={1}
+                      value={s.pocketMassWithdrawnPct}
+                      onChange={(e) =>
+                        s.patch({ pocketMassWithdrawnPct: Number(e.target.value) })
+                      }
+                      className="obs-slider mt-1 w-full"
+                    />
+                  </div>
+
+                  <div>
+                    <div className="flex justify-between text-[11px] text-[#9fb1c9]">
+                      <span>{ui.wormholeThroatLabel}</span>
+                      <span className="font-mono-tabular text-[#6ec4db]">
+                        b₀ = {s.wormholeThroat.toFixed(2)}
+                      </span>
+                    </div>
+                    <input
+                      type="range"
+                      min={0.35}
+                      max={0.9}
+                      step={0.05}
+                      value={s.wormholeThroat}
+                      onChange={(e) =>
+                        s.patch({ wormholeThroat: Number(e.target.value) })
+                      }
+                      className="obs-slider mt-1 w-full"
+                    />
+                  </div>
+
+                  <PocketMassChart
+                    massWithdrawnPct={s.pocketMassWithdrawnPct}
+                    title={ui.cosmologyTitle}
+                    statusText={
+                      pocketLedger.recollapsePreserved
+                        ? ui.pocketRecollapseOk
+                        : ui.pocketHeatDeath
+                    }
+                  />
+                </>
+              )}
+
+              {/* ACT 10: REDEMPTION OF TIME — 10D CALABI-YAU & PENROSE CCC */}
+              {s.act === "redemption-time" && (
+                <>
+                  <div>
+                    <div className="flex justify-between text-[11px] text-[#9fb1c9]">
+                      <span>{ui.cccProgressLabel}</span>
+                      <span className="font-mono-tabular text-[#e3b469]">
+                        {(s.cccProgress * 100).toFixed(0)}% · D≈
+                        {cccStage.effectiveDimensions.toFixed(1)}
+                      </span>
+                    </div>
+                    <input
+                      type="range"
+                      min={0}
+                      max={1}
+                      step={0.02}
+                      value={s.cccProgress}
+                      onChange={(e) =>
+                        s.patch({ cccProgress: Number(e.target.value) })
+                      }
+                      className="obs-slider mt-1 w-full"
+                    />
+                    <div className="mt-1 text-[11px] font-medium text-[#d6ceff]">
+                      {ui.cccEras[cccStage.eraKey]}
+                    </div>
+                  </div>
+
+                  <div>
+                    <div className="flex justify-between text-[11px] text-[#9fb1c9]">
+                      <span>{ui.calabiYauAlphaLabel}</span>
+                      <span className="font-mono-tabular text-[#6ec4db]">
+                        α = {s.calabiYauAlpha.toFixed(2)} rad
+                      </span>
+                    </div>
+                    <input
+                      type="range"
+                      min={0}
+                      max={3.14}
+                      step={0.05}
+                      value={s.calabiYauAlpha}
+                      onChange={(e) =>
+                        s.patch({ calabiYauAlpha: Number(e.target.value) })
+                      }
+                      className="obs-slider mt-1 w-full"
+                    />
+                  </div>
+
+                  {s.depth !== "L1" && (
+                    <CCCEntropyPlot
+                      progress={s.cccProgress}
+                      title={ui.cccEntropyTitle}
+                    />
+                  )}
+                </>
+              )}
             </div>
 
             {/* L3 CITATIONS */}
@@ -1141,7 +1543,7 @@ export function ObservatoryHUD({
 
           <nav
             aria-label="Observatory Acts"
-            className="flex items-center gap-0.5 overflow-x-auto"
+            className="obs-scroll flex max-w-[70vw] items-center gap-0.5 overflow-x-auto lg:max-w-[56vw]"
           >
             {OBSERVATORY_ACTS.map((item) => {
               const active = item.id === s.act;
@@ -1151,8 +1553,9 @@ export function ObservatoryHUD({
                   type="button"
                   data-testid={`act-${item.id}`}
                   aria-current={active ? "step" : undefined}
+                  title={`${item.index} · ${item.title[s.locale]}`}
                   onClick={() => s.setAct(item.id)}
-                  className={`flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] whitespace-nowrap transition ${
+                  className={`flex items-center gap-1 rounded-full px-2 py-1 text-[11px] whitespace-nowrap transition ${
                     active
                       ? "bg-white/14 font-medium text-white"
                       : "text-[#8a99b0] hover:text-[#dce6f4]"
@@ -1165,9 +1568,11 @@ export function ObservatoryHUD({
                   >
                     {item.index}
                   </span>
-                  <span className="hidden md:inline">
-                    {item.shortNav[s.locale]}
-                  </span>
+                  {active && (
+                    <span className="hidden sm:inline">
+                      {item.shortNav[s.locale]}
+                    </span>
+                  )}
                 </button>
               );
             })}
@@ -1191,6 +1596,8 @@ export function ObservatoryHUD({
           <span>{ui.dragHint}</span>
         </div>
       </footer>
+
+      <SagaMapOverlay />
     </div>
   );
 }

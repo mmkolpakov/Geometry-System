@@ -11,9 +11,11 @@ import {
 const LOCALES: Locale[] = ["ru", "en", "zh-CN"];
 
 describe("Trilingual observatory content & cognitive budget", () => {
-  it("provides complete RU, EN, and ZH-CN localization for all 6 acts and all 3 depth layers", () => {
+  it("provides complete RU, EN, and ZH-CN localization for all 10 acts (Books I-IV) and all 3 depth layers", () => {
+    expect(OBSERVATORY_ACTS).toHaveLength(10);
     expect(OBSERVATORY_ACTS).toHaveLength(ACT_ORDER.length);
     for (const act of OBSERVATORY_ACTS) {
+      expect([1, 2, 3, 4]).toContain(act.book);
       for (const loc of LOCALES) {
         expect(act.shortNav[loc].trim().length).toBeGreaterThan(1);
         expect(act.title[loc].trim().length).toBeGreaterThan(4);
@@ -25,6 +27,7 @@ describe("Trilingual observatory content & cognitive budget", () => {
         expect(act.storyMotif.cosmos[loc].trim().length).toBeGreaterThan(10);
         expect(act.storyMotif.book1[loc].trim().length).toBeGreaterThan(10);
         expect(act.storyMotif.trilogy[loc].trim().length).toBeGreaterThan(10);
+        expect(act.storyMotif.redemption[loc].trim().length).toBeGreaterThan(10);
       }
       expect(act.l2.equations.length).toBeGreaterThan(0);
       expect(act.l3.equations.length).toBeGreaterThan(0);

@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 
-test.describe("Kontur v2 Observatory E2E", () => {
-  test("loads full-screen 3D observatory with zero console errors and zero legacy cards", async ({
+test.describe("Kontur v3 Observatory E2E (Full 4-Book Saga)", () => {
+  test("loads full-screen 3D observatory with zero console errors", async ({
     page,
   }) => {
     const errors: string[] = [];
@@ -12,7 +12,6 @@ test.describe("Kontur v2 Observatory E2E", () => {
     await expect(page.getByTestId("observatory-inspector")).toBeVisible();
     await expect(page.locator("h1")).toContainText("Солнечная система");
 
-    // Verify full-bleed viewport canvas (not a tiny card widget)
     const box = await page.getByTestId("observatory-canvas").boundingBox();
     expect(box?.width ?? 0).toBeGreaterThan(900);
     expect(box?.height ?? 0).toBeGreaterThan(600);
@@ -33,7 +32,7 @@ test.describe("Kontur v2 Observatory E2E", () => {
     await expect(page.locator("h1")).toContainText("Солнечная система");
   });
 
-  test("navigates all 6 acts and switches progressive depth layers L1 -> L2 -> L3 with KaTeX", async ({
+  test("navigates all 10 acts (Books I-IV), Saga Map (M), and L1 -> L2 -> L3 KaTeX layers", async ({
     page,
   }) => {
     await page.goto("/");
@@ -41,9 +40,13 @@ test.describe("Kontur v2 Observatory E2E", () => {
       "red-coast",
       "three-suns",
       "surface-sky",
+      "droplet-qcd",
       "dark-forest",
+      "photoid-time",
       "geometry-cosmos",
       "dimensions",
+      "pocket-universe",
+      "redemption-time",
     ] as const;
 
     for (const act of acts) {
@@ -54,28 +57,31 @@ test.describe("Kontur v2 Observatory E2E", () => {
       );
     }
 
-    // Check Three Suns L3 MIPT frontier controls (Yoshida-4, RK4, Stone-Leigh ensemble, KaTeX)
-    await page.getByTestId("act-three-suns").click();
+    // Verify Book IV (Redemption of Time) L3 Frontier KaTeX + Meissner-Penrose 2025
     await page.getByTestId("depth-L3").click();
     await expect(page.locator(".katex").first()).toBeVisible();
+    await expect(page.getByTestId("observatory-inspector")).toContainText(
+      "Meissner & Penrose",
+    );
 
-    // Check Dark Forest L3 No-Communication Theorem panel
-    await page.getByTestId("act-dark-forest").click();
-    await expect(page.getByTestId("observatory-inspector")).toContainText("Gaia");
+    // Verify Saga Map overlay via hotkey M
+    await page.keyboard.press("m");
+    await expect(page.getByTestId("saga-map-overlay")).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(page.getByTestId("saga-map-overlay")).toBeHidden();
 
-    // Check L1 returns clean concise Grade-8 layer without KaTeX formulas
+    // Verify L1 Intuition has zero KaTeX formulas
     await page.getByTestId("depth-L1").click();
     await expect(page.locator(".katex")).toHaveCount(0);
   });
 
-  test("restores deep link URL parameters and toggles clean presentation mode (H)", async ({
+  test("restores deep links (Warp 2024 / Nuclear Pasta) and toggles Presentation Mode (H)", async ({
     page,
   }) => {
-    await page.goto("/?lang=en&act=geometry-cosmos&depth=L3");
-    await expect(page.locator("h1")).toContainText("Curved Space");
-    await expect(page.getByTestId("depth-L3")).toHaveAttribute(
-      "aria-pressed",
-      "true",
+    await page.goto("/?lang=en&act=geometry-cosmos&depth=L3&warp=1");
+    await expect(page.locator("h1")).toContainText("Physical Warp");
+    await expect(page.getByTestId("observatory-inspector")).toContainText(
+      "Bobrick",
     );
 
     await page.keyboard.press("h");
