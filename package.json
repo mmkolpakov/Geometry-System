@@ -1,11 +1,12 @@
 {
-  "name": "kontur-universe-lab",
+  "name": "kontur-observatory",
   "private": true,
-  "version": "1.1.0",
+  "version": "2.0.0",
   "type": "module",
   "scripts": {
     "dev": "vite --host 0.0.0.0",
     "build": "node scripts/generate-notices.mjs && tsc --noEmit && vite build",
+    "bake:data": "python3 data-pipeline/bake_observatory_data.py",
     "preview": "vite preview --host 0.0.0.0",
     "test": "vitest run",
     "test:watch": "vitest",
@@ -16,23 +17,26 @@
   "dependencies": {
     "astronomy-engine": "2.1.19",
     "d3-geo": "3.1.1",
-    "gl-matrix": "3.4.4",
-    "i18next": "25.8.13",
+    "katex": "^0.19.1",
     "lucide-react": "^0.577.0",
     "odex": "3.0.0-rc.4",
     "react": "^19.2.0",
     "react-dom": "^19.2.0",
-    "three": "0.187.0"
+    "three": "0.187.0",
+    "zustand": "^5.1.0"
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.11.1",
     "@playwright/test": "1.65.1",
+    "@tailwindcss/vite": "^4.3.5",
     "@types/d3-geo": "^3.1.1",
+    "@types/katex": "^0.16.8",
     "@types/node": "^22.14.0",
     "@types/react": "^19.2.0",
     "@types/react-dom": "^19.2.0",
     "@types/three": "0.187.0",
     "@vitejs/plugin-react": "6.3.0",
+    "tailwindcss": "^4.3.5",
     "typescript": "^5.8.2",
     "vite": "8.3.8",
     "vitest": "5.1.0"

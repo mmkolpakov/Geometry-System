@@ -1,0 +1,3715 @@
+{
+  "landmarks": [
+    {
+      "id": "alpha-cen-a",
+      "name": {
+        "ru": "Альфа Центавра A (Ригиль Кентавр)",
+        "en": "Alpha Centauri A",
+        "zh-CN": "半人马座α星A（南门二A）"
+      },
+      "ra": 219.9021,
+      "dec": -60.834,
+      "distLy": 4.344,
+      "tempK": 5790,
+      "spectral": "G2V",
+      "absMag": 4.38,
+      "highlight": true,
+      "note": {
+        "ru": "Ближайшая солнцеподобная звезда. Кандидат газового гиганта C1/S1 по наблюдениям JWST MIRI (2025–2026).",
+        "en": "Nearest Sun-like star. Hosts gas-giant candidate C1/S1 observed with JWST MIRI (2025–2026).",
+        "zh-CN": "距离最近的类太阳恒星。2025–2026年 JWST MIRI 观测到气态巨行星候选体 C1/S1。"
+      },
+      "position": [
+        -1.624,
+        -3.7932,
+        1.358
+      ]
+    },
+    {
+      "id": "alpha-cen-b",
+      "name": {
+        "ru": "Альфа Центавра B (Толиман)",
+        "en": "Alpha Centauri B",
+        "zh-CN": "半人马座α星B（南门二B）"
+      },
+      "ra": 219.8961,
+      "dec": -60.8375,
+      "distLy": 4.344,
+      "tempK": 5260,
+      "spectral": "K1V",
+      "absMag": 5.71,
+      "highlight": false,
+      "note": {
+        "ru": "Оранжевый карлик в тесной паре с Альфа Центавра A (период 79,9 года).",
+        "en": "Orange dwarf in a 79.9-year binary orbit with Alpha Centauri A.",
+        "zh-CN": "与半人马座α星A组成周期79.9年双星系统的橙矮星。"
+      },
+      "position": [
+        -1.624,
+        -3.7934,
+        1.3577
+      ]
+    },
+    {
+      "id": "proxima-cen",
+      "name": {
+        "ru": "Проксима Центавра",
+        "en": "Proxima Centauri",
+        "zh-CN": "比邻星"
+      },
+      "ra": 217.4289,
+      "dec": -62.6795,
+      "distLy": 4.2465,
+      "tempK": 3042,
+      "spectral": "M5.5Ve",
+      "absMag": 15.6,
+      "highlight": true,
+      "note": {
+        "ru": "Ближайшая к Солнцу звезда; третий компонент иерархической тройной системы Альфа Центавра. Подтверждены экзопланеты b и d.",
+        "en": "Closest star to the Sun; third member of the hierarchical Alpha Centauri triple. Confirmed planets b and d.",
+        "zh-CN": "距离太阳最近的恒星，半人马座α层级三星系统的第三颗成员，已确认存在行星 b 与 d。"
+      },
+      "position": [
+        -1.5477,
+        -3.7728,
+        1.1846
+      ]
+    },
+    {
+      "id": "barnards-star",
+      "name": {
+        "ru": "Звезда Барнарда",
+        "en": "Barnard's Star",
+        "zh-CN": "巴纳德星"
+      },
+      "ra": 269.4521,
+      "dec": 4.6934,
+      "distLy": 5.963,
+      "tempK": 3134,
+      "spectral": "M4Ve",
+      "absMag": 13.22,
+      "highlight": true,
+      "note": {
+        "ru": "Рекордсмен по собственному движению на земном небе; подтверждённые субземли (VLT/ESPRESSO, 2024–2025).",
+        "en": "Highest proper motion of any star; hosts confirmed sub-Earth planets (VLT/ESPRESSO, 2024–2025).",
+        "zh-CN": "自行速度最快的恒星；2024–2025年由 VLT/ESPRESSO 确认存在亚地球质量行星。"
+      },
+      "position": [
+        -0.0568,
+        0.4879,
+        5.9427
+      ]
+    },
+    {
+      "id": "sirius",
+      "name": {
+        "ru": "Сириус A / B",
+        "en": "Sirius A / B",
+        "zh-CN": "天狼星 A / B"
+      },
+      "ra": 101.2872,
+      "dec": -16.7161,
+      "distLy": 8.6,
+      "tempK": 9940,
+      "spectral": "A1V+DA2",
+      "absMag": 1.42,
+      "highlight": true,
+      "note": {
+        "ru": "Ярчайшая звезда земного неба: горячий гигант главной последовательности и белый карлик.",
+        "en": "Brightest star in Earth's night sky: an A1V main-sequence star paired with a white dwarf.",
+        "zh-CN": "地球夜空中最亮的恒星，由一颗A1V主序星与一颗白矮星构成。"
+      },
+      "position": [
+        -1.6121,
+        -2.4736,
+        -8.0773
+      ]
+    },
+    {
+      "id": "epsilon-eridani",
+      "name": {
+        "ru": "Эпсилон Эридана",
+        "en": "Epsilon Eridani",
+        "zh-CN": "波江座ε（天苑四）"
+      },
+      "ra": 53.2327,
+      "dec": -9.4583,
+      "distLy": 10.475,
+      "tempK": 5084,
+      "spectral": "K2V",
+      "absMag": 6.19,
+      "highlight": true,
+      "note": {
+        "ru": "Молодой оранжевый карлик с газовым гигантом и поясом обломков; одна из первых целей SETI.",
+        "en": "Young K-dwarf with a confirmed gas giant and debris disk; historic target of early SETI searches.",
+        "zh-CN": "拥有已确认气态巨行星与碎屑盘的年轻橙矮星，早期 SETI 搜寻的经典目标。"
+      },
+      "position": [
+        6.1847,
+        -1.7214,
+        -8.2772
+      ]
+    },
+    {
+      "id": "61-cygni",
+      "name": {
+        "ru": "61 Лебедя A / B",
+        "en": "61 Cygni A / B",
+        "zh-CN": "天鹅座61 A / B"
+      },
+      "ra": 316.7248,
+      "dec": 38.7494,
+      "distLy": 11.404,
+      "tempK": 4526,
+      "spectral": "K5V+K7V",
+      "absMag": 7.49,
+      "highlight": false,
+      "note": {
+        "ru": "Первая звезда, до которой Бессель в 1838 году измерил тригонометрический параллакс.",
+        "en": "First star to have its trigonometric parallax measured (Friedrich Bessel, 1838).",
+        "zh-CN": "1838年贝塞尔首次通过三角视差测出距离的恒星。"
+      },
+      "position": [
+        6.4754,
+        7.1379,
+        6.0968
+      ]
+    },
+    {
+      "id": "procyon",
+      "name": {
+        "ru": "Процион A / B",
+        "en": "Procyon A / B",
+        "zh-CN": "南河三 A / B"
+      },
+      "ra": 114.8255,
+      "dec": 5.225,
+      "distLy": 11.46,
+      "tempK": 6530,
+      "spectral": "F5IV+DQZ",
+      "absMag": 2.66,
+      "highlight": false,
+      "note": {
+        "ru": "Двойная система из субгиганта класса F и белого карлика.",
+        "en": "Binary system of an F-type subgiant and a white dwarf companion.",
+        "zh-CN": "由F型亚巨星与白矮星组成的双星系统。"
+      },
+      "position": [
+        -4.7916,
+        1.0436,
+        -10.3578
+      ]
+    },
+    {
+      "id": "tau-ceti",
+      "name": {
+        "ru": "Тау Кита",
+        "en": "Tau Ceti",
+        "zh-CN": "鲸鱼座τ（天仓五）"
+      },
+      "ra": 26.017,
+      "dec": -15.9375,
+      "distLy": 11.912,
+      "tempK": 5344,
+      "spectral": "G8V",
+      "absMag": 5.69,
+      "highlight": true,
+      "note": {
+        "ru": "Ближайшая одиночная звезда класса G; классическая цель радиоастрономического поиска SETI.",
+        "en": "Nearest solitary G-type star; classic benchmark target for radio SETI.",
+        "zh-CN": "距离最近的孤立G型恒星，射电 SETI 搜索的经典标杆目标。"
+      },
+      "position": [
+        10.2934,
+        -3.2709,
+        -5.0242
+      ]
+    },
+    {
+      "id": "vega",
+      "name": {
+        "ru": "Вега (α Лиры)",
+        "en": "Vega",
+        "zh-CN": "织女星"
+      },
+      "ra": 279.2347,
+      "dec": 38.7837,
+      "distLy": 25.04,
+      "tempK": 9602,
+      "spectral": "A0V",
+      "absMag": 0.58,
+      "highlight": true,
+      "note": {
+        "ru": "Быстро вращающаяся звезда класса A0V — точка отсчёта шкалы звёздных величин.",
+        "en": "Rapidly rotating A0V star historically defining zero apparent magnitude.",
+        "zh-CN": "高速自转的A0V恒星，历史上视星等零点的基准。"
+      },
+      "position": [
+        3.1324,
+        15.6846,
+        19.2661
+      ]
+    },
+    {
+      "id": "altair",
+      "name": {
+        "ru": "Альтаир (α Орла)",
+        "en": "Altair",
+        "zh-CN": "牛郎星（河鼓二）"
+      },
+      "ra": 297.6958,
+      "dec": 8.8683,
+      "distLy": 16.73,
+      "tempK": 7550,
+      "spectral": "A7V",
+      "absMag": 2.22,
+      "highlight": false,
+      "note": {
+        "ru": "Одна из ближайших ярких звёзд; сплюснута у полюсов из-за 9-часового периода вращения.",
+        "en": "One of the nearest bright stars, noticeably oblate due to its 9-hour rotation.",
+        "zh-CN": "最近的亮星之一，因约9小时的高速自转而呈明显扁球形。"
+      },
+      "position": [
+        7.6828,
+        2.5792,
+        14.6361
+      ]
+    },
+    {
+      "id": "arcturus",
+      "name": {
+        "ru": "Арктур (α Волопаса)",
+        "en": "Arcturus",
+        "zh-CN": "大角星"
+      },
+      "ra": 213.9153,
+      "dec": 19.1824,
+      "distLy": 36.7,
+      "tempK": 4286,
+      "spectral": "K1.5III",
+      "absMag": -0.3,
+      "highlight": false,
+      "note": {
+        "ru": "Оранжевый гигант из толстого диска Галактики, пролетающий сквозь плоскость Млечного Пути.",
+        "en": "Orange giant from the Galactic thick disk plunging nearly perpendicularly through the Milky Way plane.",
+        "zh-CN": "来自银河系厚盘的橙巨星，正几乎垂直穿过银道面。"
+      },
+      "position": [
+        -28.765,
+        12.0588,
+        19.3404
+      ]
+    },
+    {
+      "id": "trappist-1",
+      "name": {
+        "ru": "TRAPPIST-1",
+        "en": "TRAPPIST-1",
+        "zh-CN": "TRAPPIST-1"
+      },
+      "ra": 346.6223,
+      "dec": -5.0414,
+      "distLy": 40.66,
+      "tempK": 2566,
+      "spectral": "M8V",
+      "absMag": 18.4,
+      "highlight": true,
+      "note": {
+        "ru": "Ультрахолодный красный карлик с 7 резонансными землеподобными планетами — ключевая цель JWST.",
+        "en": "Ultracool red dwarf with 7 resonant Earth-sized planets — flagship JWST atmospheric laboratory.",
+        "zh-CN": "拥有7颗共振类地行星的超冷红矮星，JWST 大气光谱研究的旗舰实验室。"
+      },
+      "position": [
+        39.4037,
+        -3.573,
+        9.3711
+      ]
+    },
+    {
+      "id": "187j3x1-ref",
+      "name": {
+        "ru": "50 св. лет · ориентир «187J3X1»",
+        "en": "50 ly · '187J3X1' Scale Marker",
+        "zh-CN": "50光年 · “187J3X1”尺度参照"
+      },
+      "ra": 192.0,
+      "dec": 27.0,
+      "distLy": 49.5,
+      "tempK": 5600,
+      "spectral": "G-ref",
+      "absMag": 4.9,
+      "highlight": true,
+      "fictionalMarker": true,
+      "note": {
+        "ru": "Художественный ориентир масштаба «Заклятия» Ло Цзи (~50 св. лет): реальные радиосигналы 1970-х уже пересекли эту сферу.",
+        "en": "Narrative scale marker for Luo Ji's 'spell' (~50 ly): real 1970s Earth radio waves have already crossed this sphere.",
+        "zh-CN": "罗辑“咒语”的约50光年尺度参照：地球1970年代发出的真实无线电波已经越过这一球面。"
+      },
+      "position": [
+        -43.141,
+        22.4725,
+        9.1699
+      ]
+    }
+  ],
+  "exoplanetHosts": [
+    {
+      "hostname": "Proxima Cen",
+      "distLy": 4.244,
+      "ra": 217.3935,
+      "dec": -62.6762,
+      "position": [
+        -1.5477,
+        -3.7704,
+        1.183
+      ],
+      "planets": [
+        {
+          "name": "Proxima Cen b",
+          "periodDays": 11.185,
+          "radiusEarth": null,
+          "massEarth": 1.05,
+          "eqTempK": 218,
+          "discYear": 2016,
+          "method": "Radial Velocity"
+        },
+        {
+          "name": "Proxima Cen d",
+          "periodDays": 5.123,
+          "radiusEarth": null,
+          "massEarth": 0.26,
+          "eqTempK": 282,
+          "discYear": 2025,
+          "method": "Radial Velocity"
+        }
+      ]
+    },
+    {
+      "hostname": "Barnard's star",
+      "distLy": 5.957,
+      "ra": 269.4486,
+      "dec": 4.738,
+      "position": [
+        -0.0571,
+        0.4921,
+        5.9368
+      ],
+      "planets": [
+        {
+          "name": "Barnard c",
+          "periodDays": 4.124,
+          "radiusEarth": null,
+          "massEarth": 0.34,
+          "eqTempK": 400,
+          "discYear": 2025,
+          "method": "Radial Velocity"
+        },
+        {
+          "name": "Barnard b",
+          "periodDays": 3.154,
+          "radiusEarth": null,
+          "massEarth": 0.3,
+          "eqTempK": 438,
+          "discYear": 2024,
+          "method": "Radial Velocity"
+        },
+        {
+          "name": "Barnard e",
+          "periodDays": 6.739,
+          "radiusEarth": null,
+          "massEarth": 0.19,
+          "eqTempK": 340,
+          "discYear": 2025,
+          "method": "Radial Velocity"
+        },
+        {
+          "name": "Barnard d",
+          "periodDays": 2.34,
+          "radiusEarth": null,
+          "massEarth": 0.26,
+          "eqTempK": 483,
+          "discYear": 2025,
+          "method": "Radial Velocity"
+        }
+      ]
+    },
+    {
+      "hostname": "eps Eri",
+      "distLy": 10.445,
+      "ra": 53.2284,
+      "dec": -9.4582,
+      "position": [
+        6.1679,
+        -1.7165,
+        -8.2534
+      ],
+      "planets": [
+        {
+          "name": "eps Eri b",
+          "periodDays": 2680.0,
+          "radiusEarth": null,
+          "massEarth": 317.83,
+          "eqTempK": null,
+          "discYear": 2000,
+          "method": "Radial Velocity"
+        }
+      ]
+    },
+    {
+      "hostname": "GJ 887",
+      "distLy": 10.72,
+      "ra": 346.5028,
+      "dec": -35.8473,
+      "position": [
+        8.4495,
+        -6.278,
+        2.0281
+      ],
+      "planets": [
+        {
+          "name": "GJ 887 b",
+          "periodDays": 9.262,
+          "radiusEarth": null,
+          "massEarth": 3.9,
+          "eqTempK": 426,
+          "discYear": 2020,
+          "method": "Radial Velocity"
+        },
+        {
+          "name": "GJ 887 e",
+          "periodDays": 4.425,
+          "radiusEarth": null,
+          "massEarth": 1.46,
+          "eqTempK": 544,
+          "discYear": 2026,
+          "method": "Radial Velocity"
+        },
+        {
+          "name": "GJ 887 c",
+          "periodDays": 21.784,
+          "radiusEarth": null,
+          "massEarth": 6.5,
+          "eqTempK": 320,
+          "discYear": 2020,
+          "method": "Radial Velocity"
+        },
+        {
+          "name": "GJ 887 d",
+          "periodDays": 50.77,
+          "radiusEarth": null,
+          "massEarth": 6.1,
+          "eqTempK": 241,
+          "discYear": 2026,
+          "method": "Radial Velocity"
+        }
+      ]
+    },
+    {
+      "hostname": "Ross 128",
+      "distLy": 11.006,
+      "ra": 176.9376,
+      "dec": 0.7993,
+      "position": [
+        -10.9895,
+        0.1535,
+        -0.5879
+      ],
+      "planets": [
+        {
+          "name": "Ross 128 b",
+          "periodDays": 9.866,
+          "radiusEarth": null,
+          "massEarth": 1.4,
+          "eqTempK": 301,
+          "discYear": 2017,
+          "method": "Radial Velocity"
+        }
+      ]
+    },
+    {
+      "hostname": "Gl 725 A",
+      "distLy": 11.485,
+      "ra": 280.6834,
+      "dec": 59.6381,
+      "position": [
+        1.0762,
+        9.9101,
+        5.7047
+      ],
+      "planets": [
+        {
+          "name": "Gl 725 A b",
+          "periodDays": 11.22,
+          "radiusEarth": null,
+          "massEarth": 2.78,
+          "eqTempK": null,
+          "discYear": 2025,
+          "method": "Radial Velocity"
+        }
+      ]
+    },
+    {
+      "hostname": "GJ 15 A",
+      "distLy": 11.619,
+      "ra": 4.6127,
+      "dec": 44.0247,
+      "position": [
+        8.3272,
+        8.0746,
+        -0.6718
+      ],
+      "planets": [
+        {
+          "name": "GJ 15 A b",
+          "periodDays": 11.441,
+          "radiusEarth": null,
+          "massEarth": 3.03,
+          "eqTempK": null,
+          "discYear": 2014,
+          "method": "Radial Velocity"
+        },
+        {
+          "name": "GJ 15 A c",
+          "periodDays": 7600.0,
+          "radiusEarth": null,
+          "massEarth": 36.0,
+          "eqTempK": null,
+          "discYear": 2018,
+          "method": "Radial Velocity"
+        }
+      ]
+    },
+    {
+      "hostname": "tau Cet",
+      "distLy": 11.752,
+      "ra": 26.0093,
+      "dec": -15.9338,
+      "position": [
+        10.1556,
+        -3.2261,
+        -4.9553
+      ],
+      "planets": [
+        {
+          "name": "tau Cet g",
+          "periodDays": 20.0,
+          "radiusEarth": null,
+          "massEarth": 1.75,
+          "eqTempK": null,
+          "discYear": 2017,
+          "method": "Radial Velocity"
+        },
+        {
+          "name": "tau Cet f",
+          "periodDays": 636.13,
+          "radiusEarth": null,
+          "massEarth": 3.93,
+          "eqTempK": null,
+          "discYear": 2017,
+          "method": "Radial Velocity"
+        },
+        {
+          "name": "tau Cet h",
+          "periodDays": 49.41,
+          "radiusEarth": null,
+          "massEarth": 1.83,
+          "eqTempK": null,
+          "discYear": 2017,
+          "method": "Radial Velocity"
+        }
+      ]
+    },
+    {
+      "hostname": "eps Ind A",
+      "distLy": 11.867,
+      "ra": 330.8714,
+      "dec": -56.7969,
+      "position": [
+        5.6768,
+        -9.9299,
+        3.1634
+      ],
+      "planets": [
+        {
+          "name": "eps Ind A b",
+          "periodDays": 25450.0,
+          "radiusEarth": null,
+          "massEarth": 2065.88,
+          "eqTempK": null,
+          "discYear": 2019,
+          "method": "Radial Velocity"
+        }
+      ]
+    },
+    {
+      "hostname": "GJ 1061",
+      "distLy": 11.979,
+      "ra": 54.0032,
+      "dec": -44.5143,
+      "position": [
+        5.0204,
+        -8.3983,
+        -6.9109
+      ],
+      "planets": [
+        {
+          "name": "GJ 1061 c",
+          "periodDays": 6.682,
+          "radiusEarth": null,
+          "massEarth": 1.81,
+          "eqTempK": null,
+          "discYear": 2020,
+          "method": "Radial Velocity"
+        },
+        {
+          "name": "GJ 1061 d",
+          "periodDays": 13.066,
+          "radiusEarth": null,
+          "massEarth": 1.67,
+          "eqTempK": null,
+          "discYear": 2020,
+          "method": "Radial Velocity"
+        },
+        {
+          "name": "GJ 1061 b",
+          "periodDays": 3.207,
+          "radiusEarth": null,
+          "massEarth": 1.11,
+          "eqTempK": null,
+          "discYear": 2020,
+          "method": "Radial Velocity"
+        }
+      ]
+    },
+    {
+      "hostname": "YZ Cet",
+      "distLy": 12.107,
+      "ra": 18.1331,
+      "dec": -16.9962,
+      "position": [
+        11.0033,
+        -3.539,
+        -3.6035
+      ],
+      "planets": [
+        {
+          "name": "YZ Cet b",
+          "periodDays": 2.021,
+          "radiusEarth": null,
+          "massEarth": 0.7,
+          "eqTempK": 471,
+          "discYear": 2017,
+          "method": "Radial Velocity"
+        },
+        {
+          "name": "YZ Cet c",
+          "periodDays": 3.06,
+          "radiusEarth": null,
+          "massEarth": 1.14,
+          "eqTempK": 410,
+          "discYear": 2017,
+          "method": "Radial Velocity"
+        },
+        {
+          "name": "YZ Cet d",
+          "periodDays": 4.656,
+          "radiusEarth": null,
+          "massEarth": 1.09,
+          "eqTempK": 357,
+          "discYear": 2017,
+          "method": "Radial Velocity"
+        }
+      ]
+    },
+    {
+      "hostname": "Teegarden's Star",
+      "distLy": 12.494,
+      "ra": 43.2691,
+      "dec": 16.8649,
+      "position": [
+        8.7064,
+        3.6248,
+        -8.1956
+      ],
+      "planets": [
+        {
+          "name": "Teegarden's Star d",
+          "periodDays": 26.13,
+          "radiusEarth": null,
+          "massEarth": 0.82,
+          "eqTempK": 159,
+          "discYear": 2024,
+          "method": "Radial Velocity"
+        },
+        {
+          "name": "Teegarden's Star b",
+          "periodDays": 4.906,
+          "radiusEarth": null,
+          "massEarth": 1.16,
+          "eqTempK": 277,
+          "discYear": 2019,
+          "method": "Radial Velocity"
+        },
+        {
+          "name": "Teegarden's Star c",
+          "periodDays": 11.416,
+          "radiusEarth": null,
+          "massEarth": 1.05,
+          "eqTempK": 209,
+          "discYear": 2019,
+          "method": "Radial Velocity"
+        }
+      ]
+    },
+    {
+      "hostname": "Kapteyn",
+      "distLy": 12.828,
+      "ra": 77.9587,
+      "dec": -45.043,
+      "position": [
+        1.8909,
+        -9.0775,
+        -8.8644
+      ],
+      "planets": [
+        {
+          "name": "Kapteyn c",
+          "periodDays": 121.54,
+          "radiusEarth": null,
+          "massEarth": 7.0,
+          "eqTempK": null,
+          "discYear": 2014,
+          "method": "Radial Velocity"
+        }
+      ]
+    },
+    {
+      "hostname": "Wolf 1061",
+      "distLy": 14.044,
+      "ra": 247.5748,
+      "dec": -12.6677,
+      "position": [
+        -5.2271,
+        -3.0798,
+        12.666
+      ],
+      "planets": [
+        {
+          "name": "Wolf 1061 c",
+          "periodDays": 17.872,
+          "radiusEarth": null,
+          "massEarth": 3.41,
+          "eqTempK": null,
+          "discYear": 2015,
+          "method": "Radial Velocity"
+        },
+        {
+          "name": "Wolf 1061 d",
+          "periodDays": 217.21,
+          "radiusEarth": null,
+          "massEarth": 7.7,
+          "eqTempK": null,
+          "discYear": 2015,
+          "method": "Radial Velocity"
+        },
+        {
+          "name": "Wolf 1061 b",
+          "periodDays": 4.887,
+          "radiusEarth": null,
+          "massEarth": 1.91,
+          "eqTempK": null,
+          "discYear": 2015,
+          "method": "Radial Velocity"
+        }
+      ]
+    },
+    {
+      "hostname": "GJ 9066",
+      "distLy": 14.582,
+      "ra": 30.0588,
+      "dec": 13.0443,
+      "position": [
+        12.2956,
+        3.2913,
+        -7.1157
+      ],
+      "planets": [
+        {
+          "name": "GJ 9066 c",
+          "periodDays": 771.36,
+          "radiusEarth": null,
+          "massEarth": 66.74,
+          "eqTempK": null,
+          "discYear": 2020,
+          "method": "Radial Velocity"
+        }
+      ]
+    },
+    {
+      "hostname": "GJ 674",
+      "distLy": 14.837,
+      "ra": 262.17,
+      "dec": -46.899,
+      "position": [
+        -1.3811,
+        -10.833,
+        10.0432
+      ],
+      "planets": [
+        {
+          "name": "GJ 674 b",
+          "periodDays": 4.694,
+          "radiusEarth": null,
+          "massEarth": 11.09,
+          "eqTempK": null,
+          "discYear": 2007,
+          "method": "Radial Velocity"
+        }
+      ]
+    },
+    {
+      "hostname": "GJ 687",
+      "distLy": 14.838,
+      "ra": 264.1042,
+      "dec": 68.3337,
+      "position": [
+        -0.5627,
+        13.7898,
+        5.4493
+      ],
+      "planets": [
+        {
+          "name": "GJ 687 b",
+          "periodDays": 38.142,
+          "radiusEarth": null,
+          "massEarth": 17.2,
+          "eqTempK": null,
+          "discYear": 2014,
+          "method": "Radial Velocity"
+        },
+        {
+          "name": "GJ 687 c",
+          "periodDays": 727.562,
+          "radiusEarth": null,
+          "massEarth": 16.0,
+          "eqTempK": null,
+          "discYear": 2020,
+          "method": "Radial Velocity"
+        }
+      ]
+    },
+    {
+      "hostname": "GJ 876",
+      "distLy": 15.248,
+      "ra": 343.324,
+      "dec": -14.2666,
+      "position": [
+        14.1566,
+        -3.7577,
+        4.2407
+      ],
+      "planets": [
+        {
+          "name": "GJ 876 b",
+          "periodDays": 61.117,
+          "radiusEarth": null,
+          "massEarth": 723.22,
+          "eqTempK": null,
+          "discYear": 1998,
+          "method": "Radial Velocity"
+        },
+        {
+          "name": "GJ 876 d",
+          "periodDays": 1.938,
+          "radiusEarth": null,
+          "massEarth": 6.83,
+          "eqTempK": null,
+          "discYear": 2005,
+          "method": "Radial Velocity"
+        },
+        {
+          "name": "GJ 876 e",
+          "periodDays": 124.26,
+          "radiusEarth": null,
+          "massEarth": 14.6,
+          "eqTempK": null,
+          "discYear": 2010,
+          "method": "Radial Velocity"
+        },
+        {
+          "name": "GJ 876 c",
+          "periodDays": 30.088,
+          "radiusEarth": null,
+          "massEarth": 226.98,
+          "eqTempK": null,
+          "discYear": 2000,
+          "method": "Radial Velocity"
+        }
+      ]
+    },
+    {
+      "hostname": "GJ 1002",
+      "distLy": 15.814,
+      "ra": 1.6765,
+      "dec": -7.5462,
+      "position": [
+        15.6706,
+        -2.0768,
+        -0.4586
+      ],
+      "planets": [
+        {
+          "name": "GJ 1002 c",
+          "periodDays": 21.202,
+          "radiusEarth": null,
+          "massEarth": 1.36,
+          "eqTempK": 182,
+          "discYear": 2022,
+          "method": "Radial Velocity"
+        },
+        {
+          "name": "GJ 1002 b",
+          "periodDays": 10.347,
+          "radiusEarth": null,
+          "massEarth": 1.08,
+          "eqTempK": 231,
+          "discYear": 2022,
+          "method": "Radial Velocity"
+        }
+      ]
+    },
+    {
+      "hostname": "GJ 832",
+      "distLy": 16.192,
+      "ra": 323.3913,
+      "dec": -49.0125,
+      "position": [
+        8.5249,
+        -12.2222,
+        6.3332
+      ],
+      "planets": [
+        {
+          "name": "GJ 832 b",
+          "periodDays": 3853.0,
+          "radiusEarth": null,
+          "massEarth": 314.65,
+          "eqTempK": null,
+          "discYear": 2008,
+          "method": "Radial Velocity"
+        }
+      ]
+    },
+    {
+      "hostname": "GJ 682",
+      "distLy": 16.33,
+      "ra": 264.261,
+      "dec": -44.3233,
+      "position": [
+        -1.1682,
+        -11.4097,
+        11.6239
+      ],
+      "planets": [
+        {
+          "name": "GJ 682 b",
+          "periodDays": 17.478,
+          "radiusEarth": null,
+          "massEarth": 4.4,
+          "eqTempK": null,
+          "discYear": 2014,
+          "method": "Radial Velocity"
+        },
+        {
+          "name": "GJ 682 c",
+          "periodDays": 57.32,
+          "radiusEarth": null,
+          "massEarth": 8.7,
+          "eqTempK": null,
+          "discYear": 2014,
+          "method": "Radial Velocity"
+        }
+      ]
+    },
+    {
+      "hostname": "GJ 3323",
+      "distLy": 17.53,
+      "ra": 75.4869,
+      "dec": -6.9485,
+      "position": [
+        4.3609,
+        -2.1208,
+        -16.8463
+      ],
+      "planets": [
+        {
+          "name": "GJ 3323 c",
+          "periodDays": 40.54,
+          "radiusEarth": null,
+          "massEarth": 2.31,
+          "eqTempK": null,
+          "discYear": 2017,
+          "method": "Radial Velocity"
+        },
+        {
+          "name": "GJ 3323 b",
+          "periodDays": 5.364,
+          "radiusEarth": null,
+          "massEarth": 2.02,
+          "eqTempK": null,
+          "discYear": 2017,
+          "method": "Radial Velocity"
+        }
+      ]
+    },
+    {
+      "hostname": "GJ 251",
+      "distLy": 18.201,
+      "ra": 103.7002,
+      "dec": 33.2665,
+      "position": [
+        -3.6044,
+        9.9841,
+        -14.7857
+      ],
+      "planets": [
+        {
+          "name": "GJ 251 c",
+          "periodDays": 53.647,
+          "radiusEarth": null,
+          "massEarth": 3.88,
+          "eqTempK": 216,
+          "discYear": 2025,
+          "method": "Radial Velocity"
+        },
+        {
+          "name": "GJ 251 b",
+          "periodDays": 14.237,
+          "radiusEarth": null,
+          "massEarth": 3.85,
+          "eqTempK": 336,
+          "discYear": 2020,
+          "method": "Radial Velocity"
+        }
+      ]
+    },
+    {
+      "hostname": "GJ 411",
+      "distLy": 18.512,
+      "ra": 165.8345,
+      "dec": 35.9723,
+      "position": [
+        -14.5261,
+        10.8738,
+        -3.6664
+      ],
+      "planets": [
+        {
+          "name": "GJ 411 b",
+          "periodDays": 12.939,
+          "radiusEarth": null,
+          "massEarth": 2.69,
+          "eqTempK": null,
+          "discYear": 2019,
+          "method": "Radial Velocity"
+        },
+        {
+          "name": "HD 95735 c",
+          "periodDays": 2946.0,
+          "radiusEarth": null,
+          "massEarth": 13.6,
+          "eqTempK": null,
+          "discYear": 2021,
+          "method": "Radial Velocity"
+        }
+      ]
+    },
+    {
+      "hostname": "GJ 229",
+      "distLy": 18.774,
+      "ra": 92.6436,
+      "dec": -21.8677,
+      "position": [
+        -0.8036,
+        -6.9928,
+        -17.4049
+      ],
+      "planets": [
+        {
+          "name": "GJ 229 b",
+          "periodDays": 579.475,
+          "radiusEarth": null,
+          "massEarth": 14.94,
+          "eqTempK": null,
+          "discYear": 2014,
+          "method": "Radial Velocity"
+        },
+        {
+          "name": "GJ 229 A c",
+          "periodDays": 121.933,
+          "radiusEarth": null,
+          "massEarth": 8.58,
+          "eqTempK": null,
+          "discYear": 2020,
+          "method": "Radial Velocity"
+        }
+      ]
+    },
+    {
+      "hostname": "HD 180617",
+      "distLy": 19.278,
+      "ra": 289.2277,
+      "dec": 5.1632,
+      "position": [
+        6.3229,
+        1.7348,
+        18.1285
+      ],
+      "planets": [
+        {
+          "name": "HD 180617 b",
+          "periodDays": 105.911,
+          "radiusEarth": null,
+          "massEarth": 12.21,
+          "eqTempK": null,
+          "discYear": 2018,
+          "method": "Radial Velocity"
+        }
+      ]
+    },
+    {
+      "hostname": "GJ 273",
+      "distLy": 19.313,
+      "ra": 111.8521,
+      "dec": 5.2258,
+      "position": [
+        -7.1588,
+        1.7591,
+        -17.8512
+      ],
+      "planets": [
+        {
+          "name": "GJ 273 b",
+          "periodDays": 18.65,
+          "radiusEarth": null,
+          "massEarth": 2.89,
+          "eqTempK": null,
+          "discYear": 2017,
+          "method": "Radial Velocity"
+        },
+        {
+          "name": "GJ 273 c",
+          "periodDays": 4.723,
+          "radiusEarth": null,
+          "massEarth": 1.18,
+          "eqTempK": null,
+          "discYear": 2017,
+          "method": "Radial Velocity"
+        }
+      ]
+    },
+    {
+      "hostname": "HD 20794",
+      "distLy": 19.578,
+      "ra": 49.9998,
+      "dec": -43.0667,
+      "position": [
+        9.194,
+        -13.3691,
+        -10.9569
+      ],
+      "planets": [
+        {
+          "name": "HD 20794 d",
+          "periodDays": 89.68,
+          "radiusEarth": null,
+          "massEarth": 2.98,
+          "eqTempK": null,
+          "discYear": 2011,
+          "method": "Radial Velocity"
+        },
+        {
+          "name": "HD 20794 b",
+          "periodDays": 18.314,
+          "radiusEarth": null,
+          "massEarth": 2.15,
+          "eqTempK": null,
+          "discYear": 2011,
+          "method": "Radial Velocity"
+        },
+        {
+          "name": "HD 20794 e",
+          "periodDays": 147.02,
+          "radiusEarth": null,
+          "massEarth": 4.77,
+          "eqTempK": null,
+          "discYear": 2017,
+          "method": "Radial Velocity"
+        },
+        {
+          "name": "HD 20794 f",
+          "periodDays": 647.6,
+          "radiusEarth": null,
+          "massEarth": 5.82,
+          "eqTempK": null,
+          "discYear": 2025,
+          "method": "Radial Velocity"
+        }
+      ]
+    },
+    {
+      "hostname": "HN Lib",
+      "distLy": 20.367,
+      "ra": 218.5685,
+      "dec": -12.517,
+      "position": [
+        -15.5454,
+        -4.414,
+        12.3957
+      ],
+      "planets": [
+        {
+          "name": "HN Lib b",
+          "periodDays": 36.116,
+          "radiusEarth": null,
+          "massEarth": 5.46,
+          "eqTempK": 234,
+          "discYear": 2023,
+          "method": "Radial Velocity"
+        }
+      ]
+    },
+    {
+      "hostname": "GJ 896 A",
+      "distLy": 20.418,
+      "ra": 352.97,
+      "dec": 19.937,
+      "position": [
+        19.0501,
+        6.9623,
+        2.3492
+      ],
+      "planets": [
+        {
+          "name": "GJ 896 A b",
+          "periodDays": 284.39,
+          "radiusEarth": null,
+          "massEarth": 718.29,
+          "eqTempK": null,
+          "discYear": 2022,
+          "method": "Astrometry"
+        }
+      ]
+    },
+    {
+      "hostname": "GJ 581",
+      "distLy": 20.542,
+      "ra": 229.8565,
+      "dec": -7.7227,
+      "position": [
+        -13.1232,
+        -2.7604,
+        15.5603
+      ],
+      "planets": [
+        {
+          "name": "GJ 581 e",
+          "periodDays": 3.148,
+          "radiusEarth": null,
+          "massEarth": 2.48,
+          "eqTempK": null,
+          "discYear": 2009,
+          "method": "Radial Velocity"
+        },
+        {
+          "name": "GJ 581 b",
+          "periodDays": 5.369,
+          "radiusEarth": null,
+          "massEarth": 20.5,
+          "eqTempK": null,
+          "discYear": 2005,
+          "method": "Radial Velocity"
+        },
+        {
+          "name": "GJ 581 c",
+          "periodDays": 12.921,
+          "radiusEarth": null,
+          "massEarth": 6.81,
+          "eqTempK": null,
+          "discYear": 2007,
+          "method": "Radial Velocity"
+        }
+      ]
+    },
+    {
+      "hostname": "GJ 338 B",
+      "distLy": 20.654,
+      "ra": 138.5917,
+      "dec": 52.6835,
+      "position": [
+        -9.3908,
+        16.4261,
+        -8.2815
+      ],
+      "planets": [
+        {
+          "name": "GJ 338 B b",
+          "periodDays": 24.422,
+          "radiusEarth": null,
+          "massEarth": 10.6,
+          "eqTempK": null,
+          "discYear": 2020,
+          "method": "Radial Velocity"
+        }
+      ]
+    },
+    {
+      "hostname": "GJ 625",
+      "distLy": 21.11,
+      "ra": 246.3558,
+      "dec": 54.3034,
+      "position": [
+        -4.9401,
+        17.1442,
+        11.2838
+      ],
+      "planets": [
+        {
+          "name": "GJ 625 b",
+          "periodDays": 14.628,
+          "radiusEarth": null,
+          "massEarth": 2.82,
+          "eqTempK": null,
+          "discYear": 2017,
+          "method": "Radial Velocity"
+        }
+      ]
+    },
+    {
+      "hostname": "HD 219134",
+      "distLy": 21.302,
+      "ra": 348.3372,
+      "dec": 57.1696,
+      "position": [
+        11.3106,
+        17.8998,
+        2.3347
+      ],
+      "planets": [
+        {
+          "name": "HD 219134 c",
+          "periodDays": 6.765,
+          "radiusEarth": 1.47,
+          "massEarth": 4.24,
+          "eqTempK": null,
+          "discYear": 2015,
+          "method": "Radial Velocity"
+        },
+        {
+          "name": "HD 219134 f",
+          "periodDays": 22.717,
+          "radiusEarth": 1.26,
+          "massEarth": 7.12,
+          "eqTempK": null,
+          "discYear": 2015,
+          "method": "Radial Velocity"
+        },
+        {
+          "name": "HD 219134 b",
+          "periodDays": 3.093,
+          "radiusEarth": 1.55,
+          "massEarth": 4.61,
+          "eqTempK": null,
+          "discYear": 2015,
+          "method": "Radial Velocity"
+        },
+        {
+          "name": "HD 219134 d",
+          "periodDays": 46.859,
+          "radiusEarth": 1.55,
+          "massEarth": 15.78,
+          "eqTempK": null,
+          "discYear": 2015,
+          "method": "Radial Velocity"
+        },
+        {
+          "name": "HD 219134 g",
+          "periodDays": 94.2,
+          "radiusEarth": null,
+          "massEarth": 10.81,
+          "eqTempK": null,
+          "discYear": 2015,
+          "method": "Radial Velocity"
+        },
+        {
+          "name": "HD 219134 h",
+          "periodDays": 2247.0,
+          "radiusEarth": null,
+          "massEarth": 108.06,
+          "eqTempK": null,
+          "discYear": 2015,
+          "method": "Radial Velocity"
+        }
+      ]
+    },
+    {
+      "hostname": "Gl 725 B",
+      "distLy": 22.317,
+      "ra": 280.6954,
+      "dec": 59.6271,
+      "position": [
+        2.0942,
+        19.2539,
+        11.0879
+      ],
+      "planets": [
+        {
+          "name": "Gl 725 B c",
+          "periodDays": 37.9,
+          "radiusEarth": null,
+          "massEarth": 3.4,
+          "eqTempK": 215,
+          "discYear": 2026,
+          "method": "Radial Velocity"
+        }
+      ]
+    },
+    {
+      "hostname": "LTT 1445 A",
+      "distLy": 22.405,
+      "ra": 45.4625,
+      "dec": -16.5945,
+      "position": [
+        15.0596,
+        -6.3987,
+        -15.3047
+      ],
+      "planets": [
+        {
+          "name": "LTT 1445 A b",
+          "periodDays": 5.359,
+          "radiusEarth": 1.34,
+          "massEarth": 2.73,
+          "eqTempK": 431,
+          "discYear": 2019,
+          "method": "Transit"
+        },
+        {
+          "name": "LTT 1445 A c",
+          "periodDays": 3.124,
+          "radiusEarth": 1.15,
+          "massEarth": 1.54,
+          "eqTempK": 508,
+          "discYear": 2022,
+          "method": "Transit"
+        }
+      ]
+    },
+    {
+      "hostname": "GJ 393",
+      "distLy": 22.934,
+      "ra": 157.2289,
+      "dec": 0.8378,
+      "position": [
+        -21.1439,
+        0.3354,
+        -8.8755
+      ],
+      "planets": [
+        {
+          "name": "GJ 393 b",
+          "periodDays": 7.027,
+          "radiusEarth": null,
+          "massEarth": 1.71,
+          "eqTempK": 485,
+          "discYear": 2021,
+          "method": "Radial Velocity"
+        }
+      ]
+    },
+    {
+      "hostname": "GJ 4274",
+      "distLy": 23.599,
+      "ra": 335.7805,
+      "dec": -17.6104,
+      "position": [
+        20.5134,
+        -7.1398,
+        9.2275
+      ],
+      "planets": [
+        {
+          "name": "GJ 4274 c",
+          "periodDays": 69.57,
+          "radiusEarth": null,
+          "massEarth": 8.39,
+          "eqTempK": null,
+          "discYear": 2026,
+          "method": "Radial Velocity"
+        },
+        {
+          "name": "GJ 4274 b",
+          "periodDays": 1.634,
+          "radiusEarth": null,
+          "massEarth": 2.97,
+          "eqTempK": null,
+          "discYear": 2026,
+          "method": "Radial Velocity"
+        }
+      ]
+    },
+    {
+      "hostname": "GJ 667 C",
+      "distLy": 23.627,
+      "ra": 259.7511,
+      "dec": -34.9978,
+      "position": [
+        -3.4436,
+        -13.5509,
+        19.0455
+      ],
+      "planets": [
+        {
+          "name": "GJ 667 C g",
+          "periodDays": 256.2,
+          "radiusEarth": null,
+          "massEarth": 4.6,
+          "eqTempK": null,
+          "discYear": 2013,
+          "method": "Radial Velocity"
+        },
+        {
+          "name": "GJ 667 C e",
+          "periodDays": 62.24,
+          "radiusEarth": null,
+          "massEarth": 2.7,
+          "eqTempK": null,
+          "discYear": 2013,
+          "method": "Radial Velocity"
+        },
+        {
+          "name": "GJ 667 C b",
+          "periodDays": 7.203,
+          "radiusEarth": null,
+          "massEarth": null,
+          "eqTempK": null,
+          "discYear": 2012,
+          "method": "Radial Velocity"
+        },
+        {
+          "name": "GJ 667 C c",
+          "periodDays": 28.14,
+          "radiusEarth": null,
+          "massEarth": 3.8,
+          "eqTempK": null,
+          "discYear": 2013,
+          "method": "Radial Velocity"
+        },
+        {
+          "name": "GJ 667 C f",
+          "periodDays": 39.026,
+          "radiusEarth": null,
+          "massEarth": 2.7,
+          "eqTempK": null,
+          "discYear": 2013,
+          "method": "Radial Velocity"
+        }
+      ]
+    },
+    {
+      "hostname": "GJ 514",
+      "distLy": 24.846,
+      "ra": 202.504,
+      "dec": 10.3725,
+      "position": [
+        -22.5788,
+        4.4734,
+        9.3543
+      ],
+      "planets": [
+        {
+          "name": "GJ 514 b",
+          "periodDays": 140.43,
+          "radiusEarth": null,
+          "massEarth": 5.2,
+          "eqTempK": 202,
+          "discYear": 2022,
+          "method": "Radial Velocity"
+        }
+      ]
+    },
+    {
+      "hostname": "GJ 3378",
+      "distLy": 25.188,
+      "ra": 90.2951,
+      "dec": 59.5932,
+      "position": [
+        -0.0657,
+        21.7237,
+        -12.7485
+      ],
+      "planets": [
+        {
+          "name": "GJ 3378 b",
+          "periodDays": 21.45,
+          "radiusEarth": null,
+          "massEarth": 2.3,
+          "eqTempK": 272,
+          "discYear": 2026,
+          "method": "Radial Velocity"
+        }
+      ]
+    },
+    {
+      "hostname": "GJ 1151",
+      "distLy": 26.211,
+      "ra": 177.7305,
+      "dec": 48.3732,
+      "position": [
+        -17.3975,
+        19.5922,
+        -0.6895
+      ],
+      "planets": [
+        {
+          "name": "GJ 1151 c",
+          "periodDays": 389.7,
+          "radiusEarth": null,
+          "massEarth": 10.62,
+          "eqTempK": null,
+          "discYear": 2023,
+          "method": "Radial Velocity"
+        }
+      ]
+    },
+    {
+      "hostname": "GJ 486",
+      "distLy": 26.335,
+      "ra": 191.9815,
+      "dec": 9.7494,
+      "position": [
+        -25.389,
+        4.4595,
+        5.388
+      ],
+      "planets": [
+        {
+          "name": "GJ 486 b",
+          "periodDays": 1.467,
+          "radiusEarth": 1.29,
+          "massEarth": 2.77,
+          "eqTempK": 696,
+          "discYear": 2021,
+          "method": "Radial Velocity"
+        }
+      ]
+    },
+    {
+      "hostname": "Gl 686",
+      "distLy": 26.605,
+      "ra": 264.4765,
+      "dec": 18.596,
+      "position": [
+        -2.4272,
+        8.4843,
+        25.0994
+      ],
+      "planets": [
+        {
+          "name": "Gl 686 b",
+          "periodDays": 15.53,
+          "radiusEarth": null,
+          "massEarth": 6.62,
+          "eqTempK": null,
+          "discYear": 2018,
+          "method": "Radial Velocity"
+        }
+      ]
+    },
+    {
+      "hostname": "GJ 1289",
+      "distLy": 27.239,
+      "ra": 355.7813,
+      "dec": 36.5363,
+      "position": [
+        21.8266,
+        16.2162,
+        1.61
+      ],
+      "planets": [
+        {
+          "name": "GJ 1289 b",
+          "periodDays": 111.74,
+          "radiusEarth": null,
+          "massEarth": 6.27,
+          "eqTempK": 150,
+          "discYear": 2024,
+          "method": "Radial Velocity"
+        }
+      ]
+    },
+    {
+      "hostname": "61 Vir",
+      "distLy": 27.734,
+      "ra": 199.5965,
+      "dec": -18.3158,
+      "position": [
+        -24.8041,
+        -8.7156,
+        8.8306
+      ],
+      "planets": [
+        {
+          "name": "61 Vir c",
+          "periodDays": 38.021,
+          "radiusEarth": null,
+          "massEarth": 18.2,
+          "eqTempK": null,
+          "discYear": 2009,
+          "method": "Radial Velocity"
+        },
+        {
+          "name": "61 Vir d",
+          "periodDays": 123.01,
+          "radiusEarth": null,
+          "massEarth": 22.9,
+          "eqTempK": null,
+          "discYear": 2009,
+          "method": "Radial Velocity"
+        },
+        {
+          "name": "61 Vir b",
+          "periodDays": 4.215,
+          "radiusEarth": null,
+          "massEarth": 5.1,
+          "eqTempK": null,
+          "discYear": 2009,
+          "method": "Radial Velocity"
+        }
+      ]
+    },
+    {
+      "hostname": "CD Cet",
+      "distLy": 28.073,
+      "ra": 48.353,
+      "dec": 4.7752,
+      "position": [
+        18.5907,
+        2.337,
+        -20.9047
+      ],
+      "planets": [
+        {
+          "name": "CD Cet b",
+          "periodDays": 2.291,
+          "radiusEarth": null,
+          "massEarth": 3.95,
+          "eqTempK": 464,
+          "discYear": 2020,
+          "method": "Radial Velocity"
+        }
+      ]
+    },
+    {
+      "hostname": "HD 192310",
+      "distLy": 28.692,
+      "ra": 303.8285,
+      "dec": -27.0338,
+      "position": [
+        14.2276,
+        -13.0408,
+        21.2301
+      ],
+      "planets": [
+        {
+          "name": "HD 192310 b",
+          "periodDays": 74.72,
+          "radiusEarth": null,
+          "massEarth": 16.9,
+          "eqTempK": 355,
+          "discYear": 2011,
+          "method": "Radial Velocity"
+        },
+        {
+          "name": "HD 192310 c",
+          "periodDays": 525.8,
+          "radiusEarth": null,
+          "massEarth": 24.0,
+          "eqTempK": 185,
+          "discYear": 2011,
+          "method": "Radial Velocity"
+        }
+      ]
+    },
+    {
+      "hostname": "GJ 849",
+      "distLy": 28.704,
+      "ra": 332.423,
+      "dec": -4.6408,
+      "position": [
+        25.3592,
+        -2.3224,
+        13.2445
+      ],
+      "planets": [
+        {
+          "name": "GJ 849 c",
+          "periodDays": 5990.0,
+          "radiusEarth": null,
+          "massEarth": 314.65,
+          "eqTempK": null,
+          "discYear": 2014,
+          "method": "Radial Velocity"
+        },
+        {
+          "name": "GJ 849 b",
+          "periodDays": 1925.31,
+          "radiusEarth": null,
+          "massEarth": 283.82,
+          "eqTempK": null,
+          "discYear": 2006,
+          "method": "Radial Velocity"
+        }
+      ]
+    },
+    {
+      "hostname": "GJ 433",
+      "distLy": 29.565,
+      "ra": 173.8619,
+      "dec": -32.5436,
+      "position": [
+        -24.7796,
+        -15.9041,
+        -2.6648
+      ],
+      "planets": [
+        {
+          "name": "GJ 433 b",
+          "periodDays": 7.37,
+          "radiusEarth": null,
+          "massEarth": 6.04,
+          "eqTempK": null,
+          "discYear": 2013,
+          "method": "Radial Velocity"
+        },
+        {
+          "name": "GJ 433 d",
+          "periodDays": 36.059,
+          "radiusEarth": null,
+          "massEarth": 5.22,
+          "eqTempK": null,
+          "discYear": 2020,
+          "method": "Radial Velocity"
+        },
+        {
+          "name": "GJ 433 c",
+          "periodDays": 5094.105,
+          "radiusEarth": null,
+          "massEarth": 32.42,
+          "eqTempK": null,
+          "discYear": 2014,
+          "method": "Radial Velocity"
+        }
+      ]
+    },
+    {
+      "hostname": "GJ 367",
+      "distLy": 30.7,
+      "ra": 146.1215,
+      "dec": -45.779,
+      "position": [
+        -17.7758,
+        -22.0012,
+        -11.9352
+      ],
+      "planets": [
+        {
+          "name": "GJ 367 b",
+          "periodDays": 0.322,
+          "radiusEarth": 0.74,
+          "massEarth": 0.5,
+          "eqTempK": 1329,
+          "discYear": 2021,
+          "method": "Transit"
+        },
+        {
+          "name": "GJ 367 c",
+          "periodDays": 11.53,
+          "radiusEarth": null,
+          "massEarth": 4.13,
+          "eqTempK": null,
+          "discYear": 2023,
+          "method": "Radial Velocity"
+        },
+        {
+          "name": "GJ 367 d",
+          "periodDays": 34.369,
+          "radiusEarth": null,
+          "massEarth": 6.03,
+          "eqTempK": null,
+          "discYear": 2023,
+          "method": "Radial Velocity"
+        }
+      ]
+    },
+    {
+      "hostname": "GJ 357",
+      "distLy": 30.795,
+      "ra": 144.0075,
+      "dec": -21.6651,
+      "position": [
+        -23.156,
+        -11.3689,
+        -16.8192
+      ],
+      "planets": [
+        {
+          "name": "GJ 357 d",
+          "periodDays": 55.661,
+          "radiusEarth": null,
+          "massEarth": 6.1,
+          "eqTempK": 220,
+          "discYear": 2019,
+          "method": "Radial Velocity"
+        },
+        {
+          "name": "GJ 357 b",
+          "periodDays": 3.931,
+          "radiusEarth": 1.2,
+          "massEarth": null,
+          "eqTempK": 518,
+          "discYear": 2019,
+          "method": "Transit"
+        },
+        {
+          "name": "GJ 357 c",
+          "periodDays": 9.125,
+          "radiusEarth": null,
+          "massEarth": 3.4,
+          "eqTempK": 401,
+          "discYear": 2019,
+          "method": "Radial Velocity"
+        }
+      ]
+    },
+    {
+      "hostname": "HD 285968",
+      "distLy": 30.888,
+      "ra": 70.7354,
+      "dec": 18.9534,
+      "position": [
+        9.6386,
+        10.0325,
+        -27.578
+      ],
+      "planets": [
+        {
+          "name": "HD 285968 b",
+          "periodDays": 8.784,
+          "radiusEarth": null,
+          "massEarth": 8.4,
+          "eqTempK": 450,
+          "discYear": 2008,
+          "method": "Radial Velocity"
+        }
+      ]
+    },
+    {
+      "hostname": "GJ 3512",
+      "distLy": 30.94,
+      "ra": 130.3317,
+      "dec": 59.4918,
+      "position": [
+        -10.1659,
+        26.6569,
+        -11.9738
+      ],
+      "planets": [
+        {
+          "name": "GJ 3512 c",
+          "periodDays": 2354.0,
+          "radiusEarth": null,
+          "massEarth": 143.98,
+          "eqTempK": null,
+          "discYear": 2020,
+          "method": "Radial Velocity"
+        },
+        {
+          "name": "GJ 3512 b",
+          "periodDays": 203.109,
+          "radiusEarth": null,
+          "massEarth": 146.52,
+          "eqTempK": null,
+          "discYear": 2019,
+          "method": "Radial Velocity"
+        }
+      ]
+    },
+    {
+      "hostname": "G 192-15",
+      "distLy": 31.086,
+      "ra": 90.6221,
+      "dec": 49.8619,
+      "position": [
+        -0.2176,
+        23.7654,
+        -20.0381
+      ],
+      "planets": [
+        {
+          "name": "G 192-15 b",
+          "periodDays": 2.275,
+          "radiusEarth": null,
+          "massEarth": 1.03,
+          "eqTempK": 454,
+          "discYear": 2025,
+          "method": "Radial Velocity"
+        },
+        {
+          "name": "G 192-15 c",
+          "periodDays": 1219.0,
+          "radiusEarth": null,
+          "massEarth": 14.3,
+          "eqTempK": 56,
+          "discYear": 2025,
+          "method": "Radial Velocity"
+        }
+      ]
+    },
+    {
+      "hostname": "Wolf 1069",
+      "distLy": 31.257,
+      "ra": 306.5242,
+      "dec": 58.5753,
+      "position": [
+        9.6992,
+        26.6723,
+        13.0961
+      ],
+      "planets": [
+        {
+          "name": "Wolf 1069 b",
+          "periodDays": 15.564,
+          "radiusEarth": null,
+          "massEarth": 1.26,
+          "eqTempK": 250,
+          "discYear": 2023,
+          "method": "Radial Velocity"
+        }
+      ]
+    },
+    {
+      "hostname": "GJ 680",
+      "distLy": 31.55,
+      "ra": 263.8072,
+      "dec": -48.6788,
+      "position": [
+        -2.2472,
+        -23.6944,
+        20.71
+      ],
+      "planets": [
+        {
+          "name": "GJ 680 b",
+          "periodDays": 17281.665,
+          "radiusEarth": null,
+          "massEarth": 7977.49,
+          "eqTempK": null,
+          "discYear": 2022,
+          "method": "Radial Velocity"
+        }
+      ]
+    },
+    {
+      "hostname": "AU Mic",
+      "distLy": 31.709,
+      "ra": 311.2911,
+      "dec": -31.3424,
+      "position": [
+        17.871,
+        -16.4936,
+        20.3485
+      ],
+      "planets": [
+        {
+          "name": "AU Mic c",
+          "periodDays": 18.859,
+          "radiusEarth": 2.79,
+          "massEarth": 14.46,
+          "eqTempK": 425,
+          "discYear": 2021,
+          "method": "Transit"
+        },
+        {
+          "name": "AU Mic b",
+          "periodDays": 8.463,
+          "radiusEarth": 4.79,
+          "massEarth": 8.99,
+          "eqTempK": 555,
+          "discYear": 2020,
+          "method": "Transit"
+        },
+        {
+          "name": "AU Mic d",
+          "periodDays": 12.736,
+          "radiusEarth": null,
+          "massEarth": 1.05,
+          "eqTempK": null,
+          "discYear": 2023,
+          "method": "Transit Timing Variations"
+        },
+        {
+          "name": "AU Mic e",
+          "periodDays": 33.11,
+          "radiusEarth": null,
+          "massEarth": 21.1,
+          "eqTempK": null,
+          "discYear": 2025,
+          "method": "Radial Velocity"
+        }
+      ]
+    },
+    {
+      "hostname": "GJ 436",
+      "distLy": 31.811,
+      "ra": 175.5505,
+      "dec": 26.7031,
+      "position": [
+        -28.3324,
+        14.2947,
+        -2.2047
+      ],
+      "planets": [
+        {
+          "name": "GJ 436 b",
+          "periodDays": 2.644,
+          "radiusEarth": 4.17,
+          "massEarth": 22.1,
+          "eqTempK": null,
+          "discYear": 2004,
+          "method": "Radial Velocity"
+        }
+      ]
+    },
+    {
+      "hostname": "Gl 49",
+      "distLy": 32.136,
+      "ra": 15.6687,
+      "dec": 62.3454,
+      "position": [
+        14.3611,
+        28.4644,
+        -4.0283
+      ],
+      "planets": [
+        {
+          "name": "Gl 49 b",
+          "periodDays": 13.851,
+          "radiusEarth": null,
+          "massEarth": 5.63,
+          "eqTempK": null,
+          "discYear": 2019,
+          "method": "Radial Velocity"
+        }
+      ]
+    },
+    {
+      "hostname": "GJ 3988",
+      "distLy": 32.324,
+      "ra": 255.8504,
+      "dec": 51.409,
+      "position": [
+        -4.9287,
+        25.2648,
+        19.5504
+      ],
+      "planets": [
+        {
+          "name": "GJ 3988 b",
+          "periodDays": 6.944,
+          "radiusEarth": null,
+          "massEarth": 3.69,
+          "eqTempK": 348,
+          "discYear": 2023,
+          "method": "Radial Velocity"
+        }
+      ]
+    },
+    {
+      "hostname": "HD 260655",
+      "distLy": 32.634,
+      "ra": 99.2915,
+      "dec": 17.5663,
+      "position": [
+        -5.0233,
+        9.8491,
+        -30.7036
+      ],
+      "planets": [
+        {
+          "name": "HD 260655 c",
+          "periodDays": 5.706,
+          "radiusEarth": 1.53,
+          "massEarth": 3.09,
+          "eqTempK": 557,
+          "discYear": 2022,
+          "method": "Transit"
+        },
+        {
+          "name": "HD 260655 b",
+          "periodDays": 2.77,
+          "radiusEarth": 1.24,
+          "massEarth": 2.14,
+          "eqTempK": 709,
+          "discYear": 2022,
+          "method": "Transit"
+        }
+      ]
+    },
+    {
+      "hostname": "L 363-38",
+      "distLy": 33.364,
+      "ra": 10.8555,
+      "dec": -41.2953,
+      "position": [
+        24.6185,
+        -22.0183,
+        -4.721
+      ],
+      "planets": [
+        {
+          "name": "L 363-38 b",
+          "periodDays": 8.781,
+          "radiusEarth": null,
+          "massEarth": 4.67,
+          "eqTempK": 330,
+          "discYear": 2023,
+          "method": "Radial Velocity"
+        }
+      ]
+    },
+    {
+      "hostname": "GJ 1265",
+      "distLy": 33.439,
+      "ra": 333.4325,
+      "dec": -17.6871,
+      "position": [
+        28.4945,
+        -10.1594,
+        14.2488
+      ],
+      "planets": [
+        {
+          "name": "GJ 1265 b",
+          "periodDays": 3.651,
+          "radiusEarth": null,
+          "massEarth": 7.4,
+          "eqTempK": null,
+          "discYear": 2018,
+          "method": "Radial Velocity"
+        }
+      ]
+    },
+    {
+      "hostname": "GJ 649",
+      "distLy": 33.854,
+      "ra": 254.5363,
+      "dec": 25.742,
+      "position": [
+        -8.1306,
+        14.7033,
+        29.3902
+      ],
+      "planets": [
+        {
+          "name": "GJ 649 b",
+          "periodDays": 600.1,
+          "radiusEarth": null,
+          "massEarth": 82.0,
+          "eqTempK": null,
+          "discYear": 2009,
+          "method": "Radial Velocity"
+        }
+      ]
+    },
+    {
+      "hostname": "GJ 536",
+      "distLy": 33.95,
+      "ra": 210.2597,
+      "dec": -2.6523,
+      "position": [
+        -29.2931,
+        -1.571,
+        17.0899
+      ],
+      "planets": [
+        {
+          "name": "GJ 536 b",
+          "periodDays": 8.709,
+          "radiusEarth": null,
+          "massEarth": 6.37,
+          "eqTempK": 451,
+          "discYear": 2016,
+          "method": "Radial Velocity"
+        },
+        {
+          "name": "GJ 536 c",
+          "periodDays": 32.761,
+          "radiusEarth": null,
+          "massEarth": 5.89,
+          "eqTempK": 290,
+          "discYear": 2025,
+          "method": "Radial Velocity"
+        }
+      ]
+    },
+    {
+      "hostname": "GJ 341",
+      "distLy": 34.096,
+      "ra": 140.3994,
+      "dec": -60.2812,
+      "position": [
+        -13.0239,
+        -29.6116,
+        -10.7746
+      ],
+      "planets": [
+        {
+          "name": "GJ 341 b",
+          "periodDays": 7.577,
+          "radiusEarth": 0.88,
+          "massEarth": 4.0,
+          "eqTempK": null,
+          "discYear": 2025,
+          "method": "Transit"
+        }
+      ]
+    },
+    {
+      "hostname": "HIP 48714",
+      "distLy": 34.344,
+      "ra": 149.0333,
+      "dec": 62.786,
+      "position": [
+        -13.4673,
+        30.5419,
+        -8.0813
+      ],
+      "planets": [
+        {
+          "name": "HIP 48714 b",
+          "periodDays": 17.818,
+          "radiusEarth": null,
+          "massEarth": 22.9,
+          "eqTempK": null,
+          "discYear": 2020,
+          "method": "Radial Velocity"
+        }
+      ]
+    },
+    {
+      "hostname": "L 98-59",
+      "distLy": 34.636,
+      "ra": 124.5329,
+      "dec": -68.3145,
+      "position": [
+        -7.2551,
+        -32.1845,
+        -10.5433
+      ],
+      "planets": [
+        {
+          "name": "L 98-59 f",
+          "periodDays": 23.064,
+          "radiusEarth": null,
+          "massEarth": 2.8,
+          "eqTempK": 285,
+          "discYear": 2025,
+          "method": "Radial Velocity"
+        },
+        {
+          "name": "L 98-59 d",
+          "periodDays": 7.451,
+          "radiusEarth": 1.63,
+          "massEarth": 1.64,
+          "eqTempK": 416,
+          "discYear": 2019,
+          "method": "Transit"
+        },
+        {
+          "name": "L 98-59 b",
+          "periodDays": 2.253,
+          "radiusEarth": 0.84,
+          "massEarth": 0.46,
+          "eqTempK": 620,
+          "discYear": 2019,
+          "method": "Transit"
+        },
+        {
+          "name": "L 98-59 c",
+          "periodDays": 3.691,
+          "radiusEarth": 1.33,
+          "massEarth": 2.0,
+          "eqTempK": 526,
+          "discYear": 2019,
+          "method": "Transit"
+        },
+        {
+          "name": "L 98-59 e",
+          "periodDays": 12.828,
+          "radiusEarth": null,
+          "massEarth": 2.82,
+          "eqTempK": 347,
+          "discYear": 2021,
+          "method": "Radial Velocity"
+        }
+      ]
+    },
+    {
+      "hostname": "G 261-6",
+      "distLy": 34.66,
+      "ra": 291.0743,
+      "dec": 75.5558,
+      "position": [
+        3.1087,
+        33.5641,
+        8.0671
+      ],
+      "planets": [
+        {
+          "name": "G 261-6 b",
+          "periodDays": 5.454,
+          "radiusEarth": null,
+          "massEarth": 1.37,
+          "eqTempK": 322,
+          "discYear": 2025,
+          "method": "Radial Velocity"
+        }
+      ]
+    },
+    {
+      "hostname": "HD 147379",
+      "distLy": 35.108,
+      "ra": 244.1726,
+      "dec": 67.2392,
+      "position": [
+        -5.9176,
+        32.3745,
+        12.2261
+      ],
+      "planets": [
+        {
+          "name": "HD 147379 b",
+          "periodDays": 86.58,
+          "radiusEarth": null,
+          "massEarth": 21.6,
+          "eqTempK": null,
+          "discYear": 2017,
+          "method": "Radial Velocity"
+        }
+      ]
+    },
+    {
+      "hostname": "GJ 86",
+      "distLy": 35.171,
+      "ra": 32.6225,
+      "dec": -50.821,
+      "position": [
+        18.7141,
+        -27.264,
+        -11.9785
+      ],
+      "planets": [
+        {
+          "name": "GJ 86 b",
+          "periodDays": 15.765,
+          "radiusEarth": null,
+          "massEarth": 1404.81,
+          "eqTempK": null,
+          "discYear": 1999,
+          "method": "Radial Velocity"
+        }
+      ]
+    },
+    {
+      "hostname": "COCONUTS-2 A",
+      "distLy": 35.507,
+      "ra": 117.3009,
+      "dec": -76.7027,
+      "position": [
+        -3.7458,
+        -34.5547,
+        -7.257
+      ],
+      "planets": [
+        {
+          "name": "COCONUTS-2 b",
+          "periodDays": null,
+          "radiusEarth": 12.58,
+          "massEarth": 2383.71,
+          "eqTempK": 493,
+          "discYear": 2021,
+          "method": "Imaging"
+        }
+      ]
+    },
+    {
+      "hostname": "HD 115404 A",
+      "distLy": 35.817,
+      "ra": 199.2156,
+      "dec": 17.016,
+      "position": [
+        -32.3411,
+        10.4815,
+        11.2722
+      ],
+      "planets": [
+        {
+          "name": "HD 115404 A c",
+          "periodDays": 15319.225,
+          "radiusEarth": null,
+          "massEarth": 3279.67,
+          "eqTempK": null,
+          "discYear": 2022,
+          "method": "Radial Velocity"
+        },
+        {
+          "name": "HD 115404 A b",
+          "periodDays": 10.495,
+          "radiusEarth": null,
+          "massEarth": 30.83,
+          "eqTempK": null,
+          "discYear": 2022,
+          "method": "Radial Velocity"
+        }
+      ]
+    },
+    {
+      "hostname": "GJ 1148",
+      "distLy": 35.924,
+      "ra": 175.4326,
+      "dec": 42.7516,
+      "position": [
+        -26.2952,
+        24.3859,
+        -2.1006
+      ],
+      "planets": [
+        {
+          "name": "GJ 1148 b",
+          "periodDays": 41.38,
+          "radiusEarth": null,
+          "massEarth": 96.7,
+          "eqTempK": null,
+          "discYear": 2010,
+          "method": "Radial Velocity"
+        },
+        {
+          "name": "GJ 1148 c",
+          "periodDays": 532.58,
+          "radiusEarth": null,
+          "massEarth": 68.06,
+          "eqTempK": null,
+          "discYear": 2017,
+          "method": "Radial Velocity"
+        }
+      ]
+    },
+    {
+      "hostname": "GJ 740",
+      "distLy": 36.209,
+      "ra": 284.4997,
+      "dec": 5.9029,
+      "position": [
+        9.0177,
+        3.7238,
+        34.8697
+      ],
+      "planets": [
+        {
+          "name": "GJ 740 b",
+          "periodDays": 2.378,
+          "radiusEarth": null,
+          "massEarth": 2.96,
+          "eqTempK": 829,
+          "discYear": 2021,
+          "method": "Radial Velocity"
+        }
+      ]
+    },
+    {
+      "hostname": "HD 3651",
+      "distLy": 36.313,
+      "ra": 9.8387,
+      "dec": 21.2489,
+      "position": [
+        33.3464,
+        13.1605,
+        -5.7831
+      ],
+      "planets": [
+        {
+          "name": "HD 3651 b",
+          "periodDays": 62.25,
+          "radiusEarth": null,
+          "massEarth": 72.47,
+          "eqTempK": null,
+          "discYear": 2003,
+          "method": "Radial Velocity"
+        }
+      ]
+    },
+    {
+      "hostname": "Ross 508",
+      "distLy": 36.563,
+      "ra": 230.9613,
+      "dec": 17.4605,
+      "position": [
+        -21.968,
+        10.9707,
+        27.0908
+      ],
+      "planets": [
+        {
+          "name": "Ross 508 b",
+          "periodDays": 10.77,
+          "radiusEarth": null,
+          "massEarth": 4.0,
+          "eqTempK": null,
+          "discYear": 2022,
+          "method": "Radial Velocity"
+        }
+      ]
+    },
+    {
+      "hostname": "HD 222237",
+      "distLy": 37.335,
+      "ra": 354.9079,
+      "dec": -72.7253,
+      "position": [
+        11.0429,
+        -35.6507,
+        0.984
+      ],
+      "planets": [
+        {
+          "name": "HD 222237 b",
+          "periodDays": 14892.0,
+          "radiusEarth": null,
+          "massEarth": 1649.53,
+          "eqTempK": null,
+          "discYear": 2024,
+          "method": "Radial Velocity"
+        }
+      ]
+    },
+    {
+      "hostname": "Ross 458",
+      "distLy": 37.539,
+      "ra": 195.1912,
+      "dec": 12.3756,
+      "position": [
+        -35.3851,
+        8.0453,
+        9.6081
+      ],
+      "planets": [
+        {
+          "name": "Ross 458 c",
+          "periodDays": null,
+          "radiusEarth": 14.01,
+          "massEarth": 1906.98,
+          "eqTempK": null,
+          "discYear": 2010,
+          "method": "Imaging"
+        }
+      ]
+    },
+    {
+      "hostname": "HD 141004",
+      "distLy": 38.535,
+      "ra": 236.6099,
+      "dec": 7.3528,
+      "position": [
+        -21.0327,
+        4.9316,
+        31.9097
+      ],
+      "planets": [
+        {
+          "name": "HD 141004 b",
+          "periodDays": 15.508,
+          "radiusEarth": null,
+          "massEarth": 13.63,
+          "eqTempK": null,
+          "discYear": 2021,
+          "method": "Radial Velocity"
+        }
+      ]
+    },
+    {
+      "hostname": "GJ 414 A",
+      "distLy": 38.778,
+      "ra": 167.7745,
+      "dec": 30.4452,
+      "position": [
+        -32.6727,
+        19.6492,
+        -7.0793
+      ],
+      "planets": [
+        {
+          "name": "GJ 414 A c",
+          "periodDays": 749.83,
+          "radiusEarth": 8.4,
+          "massEarth": 53.83,
+          "eqTempK": 125,
+          "discYear": 2021,
+          "method": "Radial Velocity"
+        },
+        {
+          "name": "GJ 414 A b",
+          "periodDays": 50.8,
+          "radiusEarth": 2.63,
+          "massEarth": 7.6,
+          "eqTempK": 309,
+          "discYear": 2021,
+          "method": "Radial Velocity"
+        }
+      ]
+    },
+    {
+      "hostname": "GJ 96",
+      "distLy": 38.915,
+      "ra": 35.5624,
+      "dec": 47.8802,
+      "position": [
+        21.2318,
+        28.8652,
+        -15.1794
+      ],
+      "planets": [
+        {
+          "name": "GJ 96 b",
+          "periodDays": 73.94,
+          "radiusEarth": null,
+          "massEarth": 19.66,
+          "eqTempK": null,
+          "discYear": 2018,
+          "method": "Radial Velocity"
+        }
+      ]
+    },
+    {
+      "hostname": "Gl 410",
+      "distLy": 38.918,
+      "ra": 165.6604,
+      "dec": 21.9669,
+      "position": [
+        -34.9683,
+        14.5582,
+        -8.939
+      ],
+      "planets": [
+        {
+          "name": "Gl 410 b",
+          "periodDays": 6.02,
+          "radiusEarth": null,
+          "massEarth": 8.4,
+          "eqTempK": null,
+          "discYear": 2025,
+          "method": "Radial Velocity"
+        }
+      ]
+    },
+    {
+      "hostname": "GJ 180",
+      "distLy": 38.945,
+      "ra": 73.4601,
+      "dec": -17.7762,
+      "position": [
+        10.5577,
+        -11.89,
+        -35.5514
+      ],
+      "planets": [
+        {
+          "name": "GJ 180 d",
+          "periodDays": 106.3,
+          "radiusEarth": null,
+          "massEarth": 7.56,
+          "eqTempK": null,
+          "discYear": 2020,
+          "method": "Radial Velocity"
+        },
+        {
+          "name": "GJ 180 c",
+          "periodDays": 24.329,
+          "radiusEarth": null,
+          "massEarth": 6.4,
+          "eqTempK": null,
+          "discYear": 2014,
+          "method": "Radial Velocity"
+        },
+        {
+          "name": "GJ 180 b",
+          "periodDays": 17.133,
+          "radiusEarth": null,
+          "massEarth": 6.49,
+          "eqTempK": null,
+          "discYear": 2014,
+          "method": "Radial Velocity"
+        }
+      ]
+    },
+    {
+      "hostname": "GJ 806",
+      "distLy": 39.284,
+      "ra": 311.2697,
+      "dec": 44.5002,
+      "position": [
+        18.4816,
+        27.5346,
+        21.0596
+      ],
+      "planets": [
+        {
+          "name": "GJ 806 c",
+          "periodDays": 6.641,
+          "radiusEarth": null,
+          "massEarth": 5.8,
+          "eqTempK": 490,
+          "discYear": 2023,
+          "method": "Radial Velocity"
+        },
+        {
+          "name": "GJ 806 b",
+          "periodDays": 0.926,
+          "radiusEarth": 1.33,
+          "massEarth": 1.9,
+          "eqTempK": 940,
+          "discYear": 2023,
+          "method": "Transit"
+        }
+      ]
+    },
+    {
+      "hostname": "Gliese 12",
+      "distLy": 39.824,
+      "ra": 3.9579,
+      "dec": 13.5576,
+      "position": [
+        38.6217,
+        9.3356,
+        -2.6722
+      ],
+      "planets": [
+        {
+          "name": "Gliese 12 b",
+          "periodDays": 12.761,
+          "radiusEarth": 0.93,
+          "massEarth": 0.95,
+          "eqTempK": null,
+          "discYear": 2024,
+          "method": "Transit"
+        }
+      ]
+    },
+    {
+      "hostname": "GJ 179",
+      "distLy": 40.3,
+      "ra": 73.0245,
+      "dec": 6.4752,
+      "position": [
+        11.691,
+        4.5448,
+        -38.2981
+      ],
+      "planets": [
+        {
+          "name": "GJ 179 b",
+          "periodDays": 2288.0,
+          "radiusEarth": null,
+          "massEarth": 260.61,
+          "eqTempK": null,
+          "discYear": 2009,
+          "method": "Radial Velocity"
+        }
+      ]
+    },
+    {
+      "hostname": "55 Cnc B",
+      "distLy": 40.696,
+      "ra": 133.1679,
+      "dec": 28.3153,
+      "position": [
+        -24.5102,
+        19.3028,
+        -26.13
+      ],
+      "planets": [
+        {
+          "name": "55 Cnc B c",
+          "periodDays": 33.747,
+          "radiusEarth": null,
+          "massEarth": 5.3,
+          "eqTempK": null,
+          "discYear": 2025,
+          "method": "Radial Velocity"
+        },
+        {
+          "name": "55 Cnc B b",
+          "periodDays": 6.799,
+          "radiusEarth": null,
+          "massEarth": 3.5,
+          "eqTempK": null,
+          "discYear": 2025,
+          "method": "Radial Velocity"
+        }
+      ]
+    },
+    {
+      "hostname": "LHS 475",
+      "distLy": 40.709,
+      "ra": 290.2379,
+      "dec": -82.5598,
+      "position": [
+        1.8235,
+        -40.3661,
+        4.946
+      ],
+      "planets": [
+        {
+          "name": "LHS 475 b",
+          "periodDays": 2.029,
+          "radiusEarth": 0.99,
+          "massEarth": null,
+          "eqTempK": 586,
+          "discYear": 2023,
+          "method": "Transit"
+        }
+      ]
+    },
+    {
+      "hostname": "HD 69830",
+      "distLy": 40.962,
+      "ra": 124.601,
+      "dec": -12.6364,
+      "position": [
+        -22.6974,
+        -8.9611,
+        -32.9005
+      ],
+      "planets": [
+        {
+          "name": "HD 69830 d",
+          "periodDays": 197.0,
+          "radiusEarth": null,
+          "massEarth": 18.1,
+          "eqTempK": null,
+          "discYear": 2006,
+          "method": "Radial Velocity"
+        },
+        {
+          "name": "HD 69830 b",
+          "periodDays": 8.667,
+          "radiusEarth": null,
+          "massEarth": 10.2,
+          "eqTempK": null,
+          "discYear": 2006,
+          "method": "Radial Velocity"
+        },
+        {
+          "name": "HD 69830 c",
+          "periodDays": 31.56,
+          "radiusEarth": null,
+          "massEarth": 11.8,
+          "eqTempK": null,
+          "discYear": 2006,
+          "method": "Radial Velocity"
+        }
+      ]
+    },
+    {
+      "hostname": "55 Cnc",
+      "distLy": 41.048,
+      "ra": 133.1468,
+      "dec": 28.3298,
+      "position": [
+        -24.7097,
+        19.4794,
+        -26.3621
+      ],
+      "planets": [
+        {
+          "name": "55 Cnc b",
+          "periodDays": 14.652,
+          "radiusEarth": null,
+          "massEarth": 276.0,
+          "eqTempK": null,
+          "discYear": 1996,
+          "method": "Radial Velocity"
+        },
+        {
+          "name": "55 Cnc f",
+          "periodDays": 260.58,
+          "radiusEarth": null,
+          "massEarth": 48.5,
+          "eqTempK": null,
+          "discYear": 2007,
+          "method": "Radial Velocity"
+        },
+        {
+          "name": "55 Cnc e",
+          "periodDays": 0.737,
+          "radiusEarth": 1.88,
+          "massEarth": 7.99,
+          "eqTempK": null,
+          "discYear": 2004,
+          "method": "Radial Velocity"
+        },
+        {
+          "name": "55 Cnc d",
+          "periodDays": 4799.0,
+          "radiusEarth": null,
+          "massEarth": 1214.1,
+          "eqTempK": null,
+          "discYear": 2002,
+          "method": "Radial Velocity"
+        },
+        {
+          "name": "55 Cnc c",
+          "periodDays": 44.394,
+          "radiusEarth": null,
+          "massEarth": 56.6,
+          "eqTempK": null,
+          "discYear": 2004,
+          "method": "Radial Velocity"
+        }
+      ]
+    },
+    {
+      "hostname": "GJ 1132",
+      "distLy": 41.138,
+      "ra": 153.7091,
+      "dec": -47.1549,
+      "position": [
+        -25.0809,
+        -30.1623,
+        -12.3908
+      ],
+      "planets": [
+        {
+          "name": "GJ 1132 b",
+          "periodDays": 1.629,
+          "radiusEarth": 1.19,
+          "massEarth": 1.84,
+          "eqTempK": 584,
+          "discYear": 2015,
+          "method": "Transit"
+        },
+        {
+          "name": "GJ 1132 c",
+          "periodDays": 8.929,
+          "radiusEarth": null,
+          "massEarth": 2.91,
+          "eqTempK": null,
+          "discYear": 2018,
+          "method": "Radial Velocity"
+        }
+      ]
+    },
+    {
+      "hostname": "GJ 422",
+      "distLy": 41.302,
+      "ra": 168.981,
+      "dec": -57.5426,
+      "position": [
+        -21.7568,
+        -34.8498,
+        -4.2366
+      ],
+      "planets": [
+        {
+          "name": "GJ 422 b",
+          "periodDays": 20.129,
+          "radiusEarth": null,
+          "massEarth": 11.07,
+          "eqTempK": null,
+          "discYear": 2014,
+          "method": "Radial Velocity"
+        }
+      ]
+    },
+    {
+      "hostname": "HD 190007",
+      "distLy": 41.468,
+      "ra": 300.6956,
+      "dec": 3.3267,
+      "position": [
+        21.1327,
+        2.4063,
+        35.5977
+      ],
+      "planets": [
+        {
+          "name": "HD 190007 b",
+          "periodDays": 11.724,
+          "radiusEarth": null,
+          "massEarth": 15.5,
+          "eqTempK": null,
+          "discYear": 2020,
+          "method": "Radial Velocity"
+        }
+      ]
+    },
+    {
+      "hostname": "HIP 56998",
+      "distLy": 41.677,
+      "ra": 175.2563,
+      "dec": -44.4041,
+      "position": [
+        -29.6727,
+        -29.1617,
+        -2.4623
+      ],
+      "planets": [
+        {
+          "name": "HD 101581 c",
+          "periodDays": 6.204,
+          "radiusEarth": 0.99,
+          "massEarth": null,
+          "eqTempK": 747,
+          "discYear": 2025,
+          "method": "Transit"
+        },
+        {
+          "name": "HD 101581 b",
+          "periodDays": 4.466,
+          "radiusEarth": 0.96,
+          "massEarth": null,
+          "eqTempK": 834,
+          "discYear": 2025,
+          "method": "Transit"
+        }
+      ]
+    },
+    {
+      "hostname": "HD 147513",
+      "distLy": 42.085,
+      "ra": 246.0058,
+      "dec": -39.193,
+      "position": [
+        -13.2633,
+        -26.5947,
+        29.798
+      ],
+      "planets": [
+        {
+          "name": "HD 147513 b",
+          "periodDays": 528.4,
+          "radiusEarth": null,
+          "massEarth": 385.0,
+          "eqTempK": null,
+          "discYear": 2003,
+          "method": "Radial Velocity"
+        }
+      ]
+    },
+    {
+      "hostname": "HD 40307",
+      "distLy": 42.193,
+      "ra": 88.5172,
+      "dec": -60.0237,
+      "position": [
+        0.5455,
+        -36.5486,
+        -21.0741
+      ],
+      "planets": [
+        {
+          "name": "HD 40307 f",
+          "periodDays": 51.76,
+          "radiusEarth": null,
+          "massEarth": 5.2,
+          "eqTempK": null,
+          "discYear": 2013,
+          "method": "Radial Velocity"
+        },
+        {
+          "name": "HD 40307 b",
+          "periodDays": 4.312,
+          "radiusEarth": null,
+          "massEarth": 4.0,
+          "eqTempK": null,
+          "discYear": 2009,
+          "method": "Radial Velocity"
+        },
+        {
+          "name": "HD 40307 g",
+          "periodDays": 197.8,
+          "radiusEarth": null,
+          "massEarth": 7.1,
+          "eqTempK": null,
+          "discYear": 2013,
+          "method": "Radial Velocity"
+        },
+        {
+          "name": "HD 40307 c",
+          "periodDays": 9.618,
+          "radiusEarth": null,
+          "massEarth": 6.6,
+          "eqTempK": null,
+          "discYear": 2009,
+          "method": "Radial Velocity"
+        },
+        {
+          "name": "HD 40307 d",
+          "periodDays": 20.432,
+          "radiusEarth": null,
+          "massEarth": 9.5,
+          "eqTempK": null,
+          "discYear": 2009,
+          "method": "Radial Velocity"
+        }
+      ]
+    },
+    {
+      "hostname": "HD 211970",
+      "distLy": 42.817,
+      "ra": 335.5662,
+      "dec": -54.5596,
+      "position": [
+        22.604,
+        -34.8837,
+        10.2697
+      ],
+      "planets": [
+        {
+          "name": "HD 211970 b",
+          "periodDays": 25.201,
+          "radiusEarth": null,
+          "massEarth": 13.0,
+          "eqTempK": null,
+          "discYear": 2019,
+          "method": "Radial Velocity"
+        }
+      ]
+    },
+    {
+      "hostname": "ups And",
+      "distLy": 43.723,
+      "ra": 24.1984,
+      "dec": 41.4038,
+      "position": [
+        29.9132,
+        28.9164,
+        -13.4425
+      ],
+      "planets": [
+        {
+          "name": "ups And d",
+          "periodDays": 1276.46,
+          "radiusEarth": null,
+          "massEarth": 1313.22,
+          "eqTempK": null,
+          "discYear": 1999,
+          "method": "Radial Velocity"
+        },
+        {
+          "name": "ups And b",
+          "periodDays": 4.617,
+          "radiusEarth": null,
+          "massEarth": 218.53,
+          "eqTempK": null,
+          "discYear": 1996,
+          "method": "Radial Velocity"
+        },
+        {
+          "name": "ups And c",
+          "periodDays": 241.258,
+          "radiusEarth": null,
+          "massEarth": 629.6,
+          "eqTempK": null,
+          "discYear": 1999,
+          "method": "Radial Velocity"
+        }
+      ]
+    },
+    {
+      "hostname": "HD 22496",
+      "distLy": 44.343,
+      "ra": 53.7565,
+      "dec": -48.4178,
+      "position": [
+        17.3996,
+        -33.1687,
+        -23.7357
+      ],
+      "planets": [
+        {
+          "name": "HD 22496 b",
+          "periodDays": 5.091,
+          "radiusEarth": null,
+          "massEarth": 5.57,
+          "eqTempK": 573,
+          "discYear": 2021,
+          "method": "Radial Velocity"
+        }
+      ]
+    },
+    {
+      "hostname": "GJ 3779",
+      "distLy": 44.824,
+      "ra": 200.7335,
+      "dec": 24.4639,
+      "position": [
+        -38.1572,
+        18.5624,
+        14.4439
+      ],
+      "planets": [
+        {
+          "name": "GJ 3779 b",
+          "periodDays": 3.023,
+          "radiusEarth": null,
+          "massEarth": 8.0,
+          "eqTempK": null,
+          "discYear": 2018,
+          "method": "Radial Velocity"
+        }
+      ]
+    },
+    {
+      "hostname": "47 UMa",
+      "distLy": 44.999,
+      "ra": 164.8648,
+      "dec": 40.4305,
+      "position": [
+        -33.0646,
+        29.1829,
+        -8.9433
+      ],
+      "planets": [
+        {
+          "name": "47 UMa c",
+          "periodDays": 2391.0,
+          "radiusEarth": null,
+          "massEarth": 171.62,
+          "eqTempK": null,
+          "discYear": 2001,
+          "method": "Radial Velocity"
+        },
+        {
+          "name": "47 UMa d",
+          "periodDays": 14002.0,
+          "radiusEarth": null,
+          "massEarth": 521.22,
+          "eqTempK": null,
+          "discYear": 2009,
+          "method": "Radial Velocity"
+        },
+        {
+          "name": "47 UMa b",
+          "periodDays": 1078.0,
+          "radiusEarth": null,
+          "massEarth": 804.08,
+          "eqTempK": null,
+          "discYear": 1996,
+          "method": "Radial Velocity"
+        }
+      ]
+    },
+    {
+      "hostname": "TOI-540",
+      "distLy": 45.669,
+      "ra": 76.3097,
+      "dec": -47.9375,
+      "position": [
+        7.2412,
+        -33.9054,
+        -29.7263
+      ],
+      "planets": [
+        {
+          "name": "TOI-540 b",
+          "periodDays": 1.239,
+          "radiusEarth": 0.9,
+          "massEarth": null,
+          "eqTempK": 611,
+          "discYear": 2020,
+          "method": "Transit"
+        }
+      ]
+    },
+    {
+      "hostname": "gam Cep",
+      "distLy": 45.996,
+      "ra": 354.8358,
+      "dec": 77.6331,
+      "position": [
+        9.811,
+        44.9286,
+        0.8867
+      ],
+      "planets": [
+        {
+          "name": "gam Cep b",
+          "periodDays": 904.0,
+          "radiusEarth": null,
+          "massEarth": 514.88,
+          "eqTempK": null,
+          "discYear": 2003,
+          "method": "Radial Velocity"
+        }
+      ]
+    },
+    {
+      "hostname": "GJ 480",
+      "distLy": 46.431,
+      "ra": 189.7134,
+      "dec": 11.6951,
+      "position": [
+        -44.8153,
+        9.4117,
+        7.6712
+      ],
+      "planets": [
+        {
+          "name": "GJ 480 b",
+          "periodDays": 9.554,
+          "radiusEarth": null,
+          "massEarth": 8.8,
+          "eqTempK": 406,
+          "discYear": 2020,
+          "method": "Radial Velocity"
+        }
+      ]
+    },
+    {
+      "hostname": "GJ 685",
+      "distLy": 46.691,
+      "ra": 263.896,
+      "dec": 61.6793,
+      "position": [
+        -2.3553,
+        41.1023,
+        22.0248
+      ],
+      "planets": [
+        {
+          "name": "GJ 685 b",
+          "periodDays": 24.16,
+          "radiusEarth": null,
+          "massEarth": 9.0,
+          "eqTempK": null,
+          "discYear": 2019,
+          "method": "Radial Velocity"
+        }
+      ]
+    },
+    {
+      "hostname": "CWISEP J193518.59-154620.3",
+      "distLy": 47.064,
+      "ra": 293.8262,
+      "dec": -15.7726,
+      "position": [
+        18.2965,
+        -12.793,
+        41.4323
+      ],
+      "planets": [
+        {
+          "name": "CWISEP J193518.59-154620.3 b",
+          "periodDays": null,
+          "radiusEarth": null,
+          "massEarth": 4926.34,
+          "eqTempK": 390,
+          "discYear": 2025,
+          "method": "Imaging"
+        }
+      ]
+    },
+    {
+      "hostname": "HIP 79431",
+      "distLy": 47.398,
+      "ra": 243.1742,
+      "dec": -18.8764,
+      "position": [
+        -20.2395,
+        -15.3347,
+        40.0227
+      ],
+      "planets": [
+        {
+          "name": "HIP 79431 b",
+          "periodDays": 111.7,
+          "radiusEarth": null,
+          "massEarth": 667.41,
+          "eqTempK": null,
+          "discYear": 2009,
+          "method": "Radial Velocity"
+        }
+      ]
+    },
+    {
+      "hostname": "GJ 1214",
+      "distLy": 47.758,
+      "ra": 258.8314,
+      "dec": 4.9607,
+      "position": [
+        -9.2159,
+        4.1297,
+        46.6781
+      ],
+      "planets": [
+        {
+          "name": "GJ 1214 b",
+          "periodDays": 1.58,
+          "radiusEarth": 2.73,
+          "massEarth": 8.41,
+          "eqTempK": 567,
+          "discYear": 2009,
+          "method": "Transit"
+        }
+      ]
+    },
+    {
+      "hostname": "HD 136352",
+      "distLy": 47.886,
+      "ra": 230.4401,
+      "dec": -48.3188,
+      "position": [
+        -20.2807,
+        -35.7642,
+        24.5502
+      ],
+      "planets": [
+        {
+          "name": "HD 136352 d",
+          "periodDays": 107.245,
+          "radiusEarth": 2.56,
+          "massEarth": 8.82,
+          "eqTempK": 431,
+          "discYear": 2019,
+          "method": "Radial Velocity"
+        },
+        {
+          "name": "HD 136352 b",
+          "periodDays": 11.578,
+          "radiusEarth": 1.66,
+          "massEarth": 4.72,
+          "eqTempK": 905,
+          "discYear": 2019,
+          "method": "Radial Velocity"
+        },
+        {
+          "name": "HD 136352 c",
+          "periodDays": 27.592,
+          "radiusEarth": 2.92,
+          "massEarth": 11.24,
+          "eqTempK": 677,
+          "discYear": 2019,
+          "method": "Radial Velocity"
+        }
+      ]
+    },
+    {
+      "hostname": "LHS 3844",
+      "distLy": 48.547,
+      "ra": 340.4962,
+      "dec": -69.1721,
+      "position": [
+        16.271,
+        -45.3747,
+        5.7631
+      ],
+      "planets": [
+        {
+          "name": "LHS 3844 b",
+          "periodDays": 0.463,
+          "radiusEarth": 1.29,
+          "massEarth": 2.37,
+          "eqTempK": 816,
+          "discYear": 2019,
+          "method": "Transit"
+        }
+      ]
+    },
+    {
+      "hostname": "HD 86728",
+      "distLy": 48.663,
+      "ra": 150.2501,
+      "dec": 31.9218,
+      "position": [
+        -35.86,
+        25.7312,
+        -20.4956
+      ],
+      "planets": [
+        {
+          "name": "HD 86728 b",
+          "periodDays": 31.151,
+          "radiusEarth": null,
+          "massEarth": 9.43,
+          "eqTempK": null,
+          "discYear": 2025,
+          "method": "Radial Velocity"
+        }
+      ]
+    },
+    {
+      "hostname": "Gl 378",
+      "distLy": 48.775,
+      "ra": 150.5866,
+      "dec": 48.0825,
+      "position": [
+        -28.3845,
+        36.2939,
+        -16.0026
+      ],
+      "planets": [
+        {
+          "name": "Gl 378 b",
+          "periodDays": 3.822,
+          "radiusEarth": null,
+          "massEarth": 13.02,
+          "eqTempK": 830,
+          "discYear": 2019,
+          "method": "Radial Velocity"
+        }
+      ]
+    },
+    {
+      "hostname": "LHS 1140",
+      "distLy": 48.878,
+      "ra": 11.2486,
+      "dec": -15.2741,
+      "position": [
+        46.2458,
+        -12.8763,
+        -9.1977
+      ],
+      "planets": [
+        {
+          "name": "LHS 1140 b",
+          "periodDays": 24.737,
+          "radiusEarth": 1.73,
+          "massEarth": 5.6,
+          "eqTempK": 226,
+          "discYear": 2017,
+          "method": "Transit"
+        },
+        {
+          "name": "LHS 1140 c",
+          "periodDays": 3.778,
+          "radiusEarth": 1.27,
+          "massEarth": 1.91,
+          "eqTempK": 422,
+          "discYear": 2018,
+          "method": "Transit"
+        }
+      ]
+    }
+  ]
+}

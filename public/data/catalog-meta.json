@@ -1,0 +1,12 @@
+{
+  "generatedAt": "2026-12-14T18:32:28Z",
+  "starCatalogSource": "Caltech IRSA Gaia DR3 TAP (gaia_dr3_source)",
+  "starCount": 18657,
+  "nearbyStarsUnder130Ly": 11205,
+  "exoplanetSource": "NASA Exoplanet Archive TAP (ps, default_flag=1, sy_dist < 15 pc)",
+  "exoplanetSystemCount": 115,
+  "exoplanetCount": 207,
+  "spacecraftSource": "NASA/JPL Horizons API (ICRF Ecliptic, 2026-12-14)",
+  "binaryFormat": "Float32LE stride=6 [x_ly, y_ly, z_ly, temp_K, lum_scale, dist_ly]",
+  "notes": "Gaia saturates on brightest naked-eye stars (G<3); Alpha Cen A/B, Sirius, Procyon, Vega, Altair, Arcturus are supplemented from Hipparcos/SIMBAD ICRS astrometry."
+}

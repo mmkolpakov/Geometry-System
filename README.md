@@ -1,37 +1,69 @@
 # Kontur · Контур · 界线
 
-Explore the Solar System and a world with three suns. Rotate the view, follow a planet, or walk through twelve scenes from Liu Cixin’s trilogy. Six experiments connect the story to geometry, gravity and the limits of prediction.
+**An interactive 3D astrophysical observatory interwoven with Liu Cixin’s *Remembrance of Earth’s Past* trilogy.**
 
-The interface is available in **Russian and Simplified Chinese**. This README and the [model notes](docs/models.md) are in English.
+One continuous full-viewport 3D cosmos (`100vw × 100vh`) built for **two audiences at once** through a live **Progressive Cognitive Layering (`L1` / `L2` / `L3`)** lens:
 
-[Open the live demo](https://mmkolpakov.github.io/Geometry-System/) · [Download a release](https://github.com/mmkolpakov/Geometry-System/releases)
+- **`L1 · Intuition` (Grade 8):** direct physical manipulation, light-travel time, planetary sky & Era climate, concise plain-language questions (≤ 65 words), zero intimidating formulas.
+- **`L2 · Model` (High School / Undergrad):** explicit Newtonian/radiative/geometric equations rendered in KaTeX, perturbation $\Delta v_x$, velocity vectors, orbital scales, Friedmann expansion plots.
+- **`L3 · Frontier` (MIPT / December 2026):** symplectic **Yoshida-4** vs non-symplectic **RK4** live energy-drift comparison, phase-space **Poincaré sections**, **Stone–Leigh–Kol–Ginat–Perets** chaotic 3-body decay ensemble vs $f(e) = 2e$, real **Gaia** 3D starfield & **NASA Exoplanet Archive** hosts, **JWST MIRI Alpha Centauri A (C1/S1)** context, **DESI 2025–2026 ($w_0, w_a$) + ESA Euclid**, **LVK GWTC-5.0 / LISA** quadrupole strain benchmarks, exact **Quantum No-Communication** partial-trace check, primary arXiv/NASA/ESA links, and CSV export.
 
-## A look inside
+Available in **Russian (`RU`), English (`EN`), and Simplified Chinese (`简体中文`)**.  
+Runs **100% client-side at \$0/month** — zero backend, zero runtime API keys, zero tracking.
 
-<img src="docs/images/solar-system.png" alt="Solar System overview with the Sun, eight planets, orbit paths and Earth measurements" width="820">
+[Live Observatory (GitHub Pages)](https://mmkolpakov.github.io/Geometry-System/) · [Design & Scientific Contract](DESIGN_CONTRACT.md) · [Mathematical & Astrophysical Models](docs/models.md)
 
-*The Solar System: select a planet and follow its orbit.*
+---
 
-<img src="docs/images/three-suns.png" alt="Three glowing stars, a planet trail, distances and playback controls" width="820">
+## Inside the Observatory (v2.0)
 
-*Three suns and a moving planet: follow its path and the changing light.*
+<img src="docs/images/red-coast-l1.png" alt="Act 01: Solar System ephemerides, real JPL Horizons Voyager 1/2 positions, and expanding light-speed pulse in Russian L1 Intuition mode" width="860">
 
-<img src="docs/images/first-signal.png" alt="The first signal from Earth through the Sun, with three selectable stages and a linked explanation" width="820">
+*Act 01 (`L1 · Intuition`, RU): Real Solar System VSOP87 ephemerides, JPL Horizons positions of Voyager 1, Voyager 2 & New Horizons (Dec 14, 2026), and an expanding speed-of-light sphere.*
 
-*The story begins with the first signal from Earth. Later scenes include spoilers for all three books.*
+<img src="docs/images/three-suns-l3.png" alt="Act 02: 3D chaotic three-body system with twin ghost perturbation, Yoshida-4 energy drift, Poincare section, and KaTeX equations in English L3 Frontier mode" width="860">
 
-## Explore
+*Act 02 (`L3 · Frontier`, EN): True 3D N-body simulation running in a Web Worker with twin-trajectory butterfly divergence, symplectic Yoshida-4 vs RK4 drift telemetry, Poincaré section, and Stone–Leigh decay ensemble.*
 
-- **Curious about space?** Start with the Solar System. Select a date, compare overview and 1:1 scales, follow a planet or show the gravity grid. The three-sun view follows a planet in the combined field of three stars.
-- **Coming from the books or series?** Follow the twelve-scene story from the first signal to fleet battles and the destruction of both systems. Each scene has three stages, sources and a scientific question; the full-story route opens after a spoiler warning.
-- **Preparing a lesson?** Ask for a prediction, change one parameter, and discuss the result. The three-body lab supports pause, step and reset; a shared URL reproduces the selected parameters and frame.
-- **Reviewing the code?** Read the [equations, assumptions and sources](docs/models.md), then inspect `src/domain/` and its tests. The plots and numerical readouts use the same model data.
+<img src="docs/images/surface-sky.png" alt="Act 03: Trisolaris planetary surface horizon with three suns and dynamic Stefan-Boltzmann atmospheric scattering" width="860">
 
-The six experiments cover shortest paths, a spherical triangle with three right angles, the Poincaré disk and projection, the Lagrange triangle, the figure-eight orbit, and nearby initial states. Geometry describes two-dimensional spaces; orbital motion uses Newtonian point masses. These are educational models, not reconstructions of a fictional planetary system.
+*Act 03 (`L1 · Intuition`, RU): Descending onto the test planet's horizon — three suns arc across a physically shaded sky driven by live irradiance $F(t)$ and Stefan–Boltzmann equilibrium temperature $T_{\text{eq}}$.*
 
-## Run locally
+<img src="docs/images/dark-forest-gaia.png" alt="Act 04: Real 18,657-star 3D Gaia neighborhood with expanding Earth Radio Sphere and landmark stars" width="860">
 
-Use **Node.js 22.12 or newer**; `.nvmrc` selects Node 22.
+*Act 04 (`L2 · Model`, EN): 18,657 real 3D stars with Planckian blackbody colors, 207 confirmed nearby exoplanets (< 15 pc), and Earth's expanding 1936–2026 radio sphere.*
+
+<img src="docs/images/dimensions-zh.png" alt="Act 06: 4D tesseract projection and 4-sphere vault hyperslicing in Simplified Chinese" width="860">
+
+*Act 06 (`L2 · Model`, 简体中文): Exact $\mathbb{R}^4 \to \mathbb{R}^3$ tesseract rotation, 4-sphere hyperplane vault slicing ($w_0$), and live 3D $\to$ 2D Solar System projection sweep.*
+
+---
+
+## Six Continuous Acts
+
+| Act | Domain & Interactive Physics | Epistemic Layer |
+| --- | --- | --- |
+| **01. Red Coast & Scale** | Live VSOP87 Solar System, 1:1 physical scale toggle, real JPL Horizons Voyager 1/2 & New Horizons, expanding light-pulse $c$, Solar Gravitational Lens ($548\text{ AU}$) | Verified Physics |
+| **02. Three Suns & Chaos** | 3D N-body Web Worker (Chaotic Triple, real Alpha Centauri A/B/Proxima mass ratios, Figure-Eight, Lagrange, Šuvakov–Dmitrašinović Butterfly I), Yoshida-4 vs RK4, twin $\Delta v_x$, Poincaré section, Stone–Leigh 160-run decay ensemble | Science Frontier · 2026 |
+| **03. Planetary Surface Sky** | 3D horizon & atmospheric scattering driven by real-time 3-sun altitudes, flux $F = \sum L_i/r_i^2$, and Stefan–Boltzmann $T_{\text{eq}}$ (Frozen / Stable / Scorching Eras) | Verified Physics |
+| **04. Solar Neighborhood & Dark Forest** | 18,657 real 3D stars (Gaia + Hipparcos bright-star supplementation), 207 NASA Exoplanet Archive planets (< 15 pc), Earth 1936–2100 Radio Sphere, relativistic game-theory latency $2d/c$, exact 2-qubit No-Communication partial trace | Science Frontier · 2026 |
+| **05. Curvature, GW & Cosmology 2026** | Continuous 3D curvature manifold ($K \in [-1, +1]$) & Gauss–Bonnet geodesics, quadrupole $h_+$ gravitational-wave test ring, LVK GWTC-5.0 / LISA strain benchmarks, Friedmann CPL integrator (DESI $w_0$–$w_a$ & Euclid 2026) | Science Frontier · 2026 |
+| **06. 4D Slice & 2D Projection** | Rotating 4D tesseract, 4-sphere vault hyperslice $r(w_0)=\sqrt{R^2-w_0^2}$, 3D $\to$ 2D Solar System projection sweep, contrasted strictly with QFT false vacuum decay, AdS/CFT holography & LVK extra-dimension bounds | Narrative Bridge |
+
+---
+
+## Architecture & Tech Stack (Dec 2026)
+
+- **3D Engine & Shaders:** Three.js `0.187` with custom GLSL shaders (Gaia Airy-disk PSF starfield, limb-darkened plasma photospheres, volumetric Fresnel wave shells, physical 3-sun atmospheric sky dome) in a single full-bleed `ObservatoryEngine`.
+- **Physics Worker:** Dedicated Web Worker (`src/workers/physics.worker.ts`) executing 3D symplectic Yoshida-4 / RK4 integration and Stone–Leigh statistical decay ensembles off the UI thread.
+- **UI & State:** React 19 + TypeScript 5.8 + Tailwind CSS v4 + Zustand (zero-re-render 60fps 3D coupling + shareable URL state) + KaTeX + zero-asset procedural Web Audio synthesizer.
+- **Build-Time Data Bake (`data-pipeline/bake_observatory_data.py`):** Fetches real public astronomical catalogs at build time (ESA Gaia DR4 / Caltech IRSA Gaia DR3 TAP, NASA Exoplanet Archive TAP, NASA/JPL Horizons API) into compact static files (`public/data/`, 532 KB total) — **zero runtime API latency, zero CORS failures, \$0/month hosting**.
+
+---
+
+## Local Development, Data Baking & Verification
+
+Requires **Node.js 22.12+** (`.nvmrc`) and **Python 3.12+** (optional, for refreshing baked astronomical catalogs).
 
 ```sh
 git clone https://github.com/mmkolpakov/Geometry-System.git
@@ -40,32 +72,30 @@ npm ci
 npm run dev
 ```
 
-Open [localhost:3000](http://localhost:3000). No account, API key, backend or database is required.
+Refresh real Gaia / NASA Exoplanet Archive / JPL Horizons catalogs locally:
 
-The browser saves which lesson questions you answered correctly. Shared links contain model settings, language and frame, but no answer history or completion marks. Story disclosure is local to the current view and is not saved or shared. The app contains no analytics tracker.
+```sh
+npm run bake:data
+```
 
-## Build and test
+Run the full verification gate (TypeScript strict check, 51 Vitest physics & content tests, production Vite build, Playwright E2E):
 
 ```sh
 npx playwright install chromium
 npm run check
 ```
 
-`check` runs TypeScript, unit tests, a production build and end-to-end tests. On Linux, use `npx playwright install --with-deps chromium` to install browser system libraries as well. An existing Chromium executable can be selected with `PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH`.
+Keyboard shortcuts inside the observatory:
+- `←` / `→` — switch acts
+- `1` / `2` / `3` — switch depth lens (`L1 Intuition` / `L2 Model` / `L3 Frontier`)
+- `H` — toggle clean Presentation Mode (for seminars and classroom projectors)
 
-To serve the production build locally:
+## Hosting (\$0/month)
 
-```sh
-npm run build
-npm run preview -- --port 4173
-```
+The production bundle (`dist/`) is 100% static:
+- **GitHub Pages:** automated via [.github/workflows/deploy.yml](.github/workflows/deploy.yml) on push to `main`.
+- **Cloudflare Pages (recommended primary mirror, unlimited bandwidth):** connect this repo with build command `npm run build` and output directory `dist`.
 
-Static files are written to `dist/`. They can be hosted on a static web server, including under a subdirectory. End-to-end tests use the production preview on port 4173.
+## License & Credits
 
-## Code and models
-
-`src/domain/` contains calculations, `src/features/` the interactive views, `src/content/` lessons and translations, and `src/state/` URL validation and local storage. Three.js and OrbitControls render the system views. Astronomy Engine calculates planetary positions; NASA maps provide surface and star textures. ODEX supplies numerical integration, d3-geo spherical operations, gl-matrix rotations and i18next translation lookup.
-
-The [model notes](docs/models.md) explain the equations, units, numerical stopping conditions and scientific limits. Changes to a model should include a reproducible numerical check; changes to navigation should preserve shared links, keyboard controls and the choice to reveal story details.
-
-Licensed under [MIT](LICENSE). The build includes dependency licenses in `dist/THIRD_PARTY_NOTICES.txt`. Kontur is an independent educational project, not an official adaptation of the books or television series.
+MIT License — see [LICENSE](LICENSE). Planetary maps and star credits are documented in [public/textures/CREDITS.txt](public/textures/CREDITS.txt) and [public/THIRD_PARTY_NOTICES.txt](public/THIRD_PARTY_NOTICES.txt).
