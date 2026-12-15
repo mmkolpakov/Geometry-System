@@ -42,6 +42,8 @@ export interface ActEnvironmentConfig {
   showAmbientStars?: boolean;
   showMilkyWay?: boolean;
   bloomStrength?: number;
+  bloomThreshold?: number;
+  toneMappingExposure?: number;
   shadowMapEnabled?: boolean;
   fog?: THREE.FogExp2 | null;
 }
@@ -50,6 +52,8 @@ export interface EngineContext {
   readonly renderer: THREE.WebGLRenderer;
   readonly scene: THREE.Scene;
   readonly assets: EngineAssetRegistry;
+  readonly isSoftwareRenderer: boolean;
+  readonly uGlobalTime: { value: number };
   projectToScreen(pos: THREE.Vector3): ProjectedPoint;
   flyToPoint(worldPos: THREE.Vector3, offsetDist: number): void;
   flyToSolarTarget?(
@@ -59,6 +63,7 @@ export interface EngineContext {
     bias?: "bunker" | "pluto" | "default",
   ): void;
   createStarMaterial(tempK: number): THREE.ShaderMaterial;
+  createCoronaShell(tempK: number, scale?: number): THREE.Mesh;
   createCoronaSprite(
     tempK: number,
     scale: number,
@@ -73,6 +78,7 @@ export interface ISceneController {
   readonly camera: CameraPreset;
   getEnvironment?(state: ObservatoryState): ActEnvironmentConfig;
   onEnter?(ctx: EngineContext, state: ObservatoryState): void;
+  onExit?(ctx: EngineContext): void;
   update(
     dt: number,
     elapsed: number,

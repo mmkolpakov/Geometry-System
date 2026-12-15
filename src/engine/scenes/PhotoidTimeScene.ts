@@ -27,8 +27,8 @@ export class PhotoidTimeScene implements ISceneController {
   readonly actId = "photoid-time" as const;
   readonly group = new THREE.Group();
   readonly camera: CameraPreset = {
-    pos: [0.4, 2.6, 6.4],
-    target: [0, 0, 0],
+    pos: [-0.85, 3.2, 10.8],
+    target: [-0.85, 0, 0],
     fov: 44,
     near: 0.1,
     far: 1400,
@@ -36,12 +36,14 @@ export class PhotoidTimeScene implements ISceneController {
     maxDistance: 85,
   };
 
+  private starRoot = new THREE.Group();
   private starMesh: THREE.Mesh;
   private starCorona: THREE.Sprite;
   private photoidGroup = new THREE.Group();
   private wakeCone: THREE.Mesh;
   private shockShell: THREE.Mesh;
   private debrisStream: THREE.Points;
+  private debrisMat: THREE.ShaderMaterial;
   private ejectaMesh: THREE.InstancedMesh;
   private ejectaDummy = new THREE.Object3D();
   private ejectaDirs: THREE.Vector3[] = [];
@@ -54,25 +56,29 @@ export class PhotoidTimeScene implements ISceneController {
   }[] = [];
   private clockOuterPivot = new THREE.Group();
   private clockInnerPivot = new THREE.Group();
+  private innerClockAngle = 0;
   private gargantuaHandle: GargantuaHandle;
   private gargantuaGroup = new THREE.Group();
 
   constructor(ctx: EngineContext) {
     const { assets } = ctx;
+    this.starRoot.position.set(-2.2, 0, 0);
+    this.group.add(this.starRoot);
+
     this.starCorona = ctx.createCoronaSprite(ASTRO.SOLAR_TEFF_K, 3.6);
     this.starMesh = new THREE.Mesh(
-      new THREE.SphereGeometry(0.84, 42, 26),
+      new THREE.SphereGeometry(0.62, 42, 26),
       ctx.createStarMaterial(ASTRO.SOLAR_TEFF_K),
     );
     this.starMesh.add(this.starCorona);
-    this.group.add(this.starMesh);
+    this.starRoot.add(this.starMesh);
 
-    this.group.add(new THREE.PointLight("#fff2d6", 3.8, 18, 0.35));
+    this.starRoot.add(new THREE.PointLight("#fff2d6", 3.8, 20, 0.35));
 
     const pSpecs = [
-      { radius: 1.24, size: 0.072, tex: "mars.jpg", speed: 1.35, phase: 0.4, hasRing: false, hasAtmo: false },
-      { radius: 1.72, size: 0.095, tex: "earth.png", speed: 0.88, phase: 2.2, hasRing: false, hasAtmo: true },
-      { radius: 2.22, size: 0.115, tex: "saturn.jpg", speed: 0.54, phase: 4.5, hasRing: true, hasAtmo: false },
+      { radius: 1.42, size: 0.068, tex: "mars.jpg", speed: 1.18, phase: 0.4, hasRing: false, hasAtmo: false },
+      { radius: 1.88, size: 0.09, tex: "earth.png", speed: 0.78, phase: 2.2, hasRing: false, hasAtmo: true },
+      { radius: 2.34, size: 0.11, tex: "saturn.jpg", speed: 0.49, phase: 4.5, hasRing: true, hasAtmo: false },
     ];
     for (const ps of pSpecs) {
       const tex = assets.loadImageTexture(`./textures/${ps.tex}`);
@@ -99,6 +105,7 @@ export class PhotoidTimeScene implements ISceneController {
               fragmentShader: ATMOSPHERE_RIM_FRAGMENT,
               uniforms: {
                 uColor: { value: new THREE.Color(0.35, 0.72, 1.35) },
+                uSunWorldPos: { value: new THREE.Vector3(-2.2, 0, 0) },
                 uIntensity: { value: 1.25 },
               },
               transparent: true,
@@ -130,7 +137,7 @@ export class PhotoidTimeScene implements ISceneController {
         new THREE.BufferGeometry().setFromPoints(pts),
         new THREE.LineBasicMaterial({ color: "#8ca4c8", transparent: true, opacity: 0.22 }),
       );
-      this.group.add(pMesh, pOrbit);
+      this.starRoot.add(pMesh, pOrbit);
       this.systemPlanets.push({
         mesh: pMesh,
         orbit: pOrbit,
@@ -164,7 +171,7 @@ export class PhotoidTimeScene implements ISceneController {
       ejCount,
     );
     this.ejectaMesh.visible = false;
-    this.group.add(this.ejectaMesh);
+    this.starRoot.add(this.ejectaMesh);
 
     this.shockShell = new THREE.Mesh(
       new THREE.SphereGeometry(1, 32, 20),
@@ -182,7 +189,7 @@ export class PhotoidTimeScene implements ISceneController {
       }),
     );
     this.shockShell.visible = false;
-    this.group.add(this.shockShell);
+    this.starRoot.add(this.shockShell);
 
     const core = new THREE.Mesh(
       new THREE.SphereGeometry(0.105, 16, 12),
@@ -206,61 +213,98 @@ export class PhotoidTimeScene implements ISceneController {
     this.wakeCone.rotation.z = -Math.PI / 2;
     this.wakeCone.position.x = -1.32;
     this.photoidGroup.add(core, this.wakeCone);
-    this.group.add(this.photoidGroup);
+    this.starRoot.add(this.photoidGroup);
 
     const debCount = 120;
+    const debSeeds = new Float32Array(debCount * 4);
+    for (let i = 0; i < debCount; i++) {
+      debSeeds[4 * i] = i / debCount;
+      debSeeds[4 * i + 1] = ((i * 7) % 19) * 0.08;
+      debSeeds[4 * i + 2] = i * 0.31;
+      debSeeds[4 * i + 3] = i * 1.3;
+    }
     const debGeo = new THREE.BufferGeometry();
     debGeo.setAttribute("position", new THREE.BufferAttribute(new Float32Array(debCount * 3), 3));
-    this.debrisStream = new THREE.Points(
-      debGeo,
-      new THREE.PointsMaterial({
-        color: new THREE.Color(1.35, 0.82, 0.42),
-        map: assets.coronaTex,
-        size: 0.14,
-        transparent: true,
-        opacity: 0.55,
-        blending: THREE.AdditiveBlending,
-        depthWrite: false,
-      }),
-    );
-    this.group.add(this.debrisStream);
+    debGeo.setAttribute("aSeed", new THREE.BufferAttribute(debSeeds, 4));
+    this.debrisMat = new THREE.ShaderMaterial({
+      vertexShader: /* glsl */ `
+        attribute vec4 aSeed;
+        uniform float uTime;
+        uniform float uPostCycle;
+        varying float vAlpha;
+        void main() {
+          float ph = fract(aSeed.x + uTime * 0.18);
+          float a = ph * 6.2831853 + aSeed.z;
+          float rad = 0.72 + aSeed.y + uPostCycle * 1.45 + sin(ph * 3.14159) * 0.22;
+          vec3 pos = vec3(cos(a) * rad, sin(aSeed.w + uTime * 0.6) * 0.14, sin(a) * rad);
+          vAlpha = smoothstep(0.0, 0.15, uPostCycle) * (1.0 - smoothstep(0.7, 1.0, uPostCycle));
+          vec4 mv = modelViewMatrix * vec4(pos, 1.0);
+          gl_PointSize = clamp(24.0 / max(1.0, -mv.z), 2.0, 11.0);
+          gl_Position = projectionMatrix * mv;
+        }
+      `,
+      fragmentShader: /* glsl */ `
+        varying float vAlpha;
+        void main() {
+          vec2 uv = gl_PointCoord - 0.5;
+          float r = length(uv);
+          if (r > 0.5 || vAlpha < 0.01) discard;
+          float core = exp(-r * r * 20.0);
+          gl_FragColor = vec4(1.35, 0.82, 0.42, core * vAlpha * 0.72);
+        }
+      `,
+      uniforms: {
+        uTime: { value: 0 },
+        uPostCycle: { value: 0 },
+      },
+      transparent: true,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+    });
+    this.debrisStream = new THREE.Points(debGeo, this.debrisMat);
+    this.debrisStream.frustumCulled = false;
+    this.starRoot.add(this.debrisStream);
 
-    this.gargantuaHandle = createGargantuaBlackHole(2.55);
+    this.gargantuaHandle = createGargantuaBlackHole(2.5, ctx.isSoftwareRenderer);
     this.gargantuaGroup.add(this.gargantuaHandle.mesh);
-    this.gargantuaGroup.position.set(2.95, 0.15, -0.75);
+    this.gargantuaGroup.position.set(3.8, 0.15, -0.5);
     this.gargantuaGroup.rotation.z = -0.14;
-    this.gargantuaGroup.scale.setScalar(0.84);
+    this.gargantuaGroup.scale.setScalar(0.68);
     this.group.add(this.gargantuaGroup);
 
+    const clockRoot = new THREE.Group();
+    clockRoot.position.copy(this.starRoot.position);
+    this.group.add(clockRoot);
+
     const outerRing = new THREE.Mesh(
-      new THREE.TorusGeometry(1.92, 0.01, 10, 96),
+      new THREE.TorusGeometry(2.58, 0.01, 10, 96),
       new THREE.MeshBasicMaterial({ color: PALETTE.amber, transparent: true, opacity: 0.3 }),
     );
     outerRing.rotation.x = Math.PI / 2;
-    this.group.add(outerRing);
+    clockRoot.add(outerRing);
 
     const innerRing = new THREE.Mesh(
-      new THREE.TorusGeometry(1.48, 0.009, 10, 96),
+      new THREE.TorusGeometry(2.04, 0.009, 10, 96),
       new THREE.MeshBasicMaterial({ color: PALETTE.cyan, transparent: true, opacity: 0.36 }),
     );
     innerRing.rotation.x = Math.PI / 2;
-    this.group.add(innerRing);
+    clockRoot.add(innerRing);
 
     const tickPts: number[] = [];
     for (let i = 0; i < 12; i++) {
       const a = (i / 12) * Math.PI * 2;
       tickPts.push(
-        Math.cos(a) * 1.82,
+        Math.cos(a) * 2.48,
         0,
-        Math.sin(a) * 1.82,
-        Math.cos(a) * 2.02,
+        Math.sin(a) * 2.48,
+        Math.cos(a) * 2.68,
         0,
-        Math.sin(a) * 2.02,
+        Math.sin(a) * 2.68,
       );
     }
     const tickGeo = new THREE.BufferGeometry();
     tickGeo.setAttribute("position", new THREE.Float32BufferAttribute(tickPts, 3));
-    this.group.add(
+    clockRoot.add(
       new THREE.LineSegments(
         tickGeo,
         new THREE.LineBasicMaterial({ color: PALETTE.amber, transparent: true, opacity: 0.28 }),
@@ -271,17 +315,17 @@ export class PhotoidTimeScene implements ISceneController {
       new THREE.SphereGeometry(0.078, 16, 12),
       new THREE.MeshBasicMaterial({ color: new THREE.Color(1.35, 1.05, 0.52) }),
     );
-    outerHand.position.set(1.92, 0, 0);
+    outerHand.position.set(2.58, 0, 0);
     this.clockOuterPivot.add(outerHand);
 
     const innerHand = new THREE.Mesh(
       new THREE.SphereGeometry(0.068, 16, 12),
       new THREE.MeshBasicMaterial({ color: new THREE.Color(0.58, 1.18, 1.42) }),
     );
-    innerHand.position.set(1.48, 0, 0);
+    innerHand.position.set(2.04, 0, 0);
     this.clockInnerPivot.add(innerHand);
 
-    this.group.add(this.clockOuterPivot, this.clockInnerPivot);
+    clockRoot.add(this.clockOuterPivot, this.clockInnerPivot);
   }
 
   getEnvironment(): ActEnvironmentConfig {
@@ -297,14 +341,15 @@ export class PhotoidTimeScene implements ISceneController {
     };
   }
 
-  update(_dt: number, elapsed: number, state: ObservatoryState): void {
+  update(dt: number, elapsed: number, state: ObservatoryState): void {
     const metrics = computePhotoidImpact(
       Math.pow(10, state.photoidMassExp),
       state.photoidSpeedNines,
     );
-    const cycle = (elapsed / 4.8) % 1;
-    const approachFrac = Math.min(1, cycle / 0.62);
-    this.photoidGroup.visible = cycle < 0.64;
+    const period = 4.8;
+    const cycle = (elapsed / period) % 1;
+    const approachFrac = Math.min(1, cycle / 0.52);
+    this.photoidGroup.visible = cycle < 0.58;
     this.photoidGroup.position.set(-5.2 + approachFrac * 5.2, 0, 0);
 
     const beamWidth = Math.max(
@@ -313,14 +358,14 @@ export class PhotoidTimeScene implements ISceneController {
     );
     this.wakeCone.scale.set(beamWidth, 1, beamWidth);
 
-    const postCycle = (cycle - 0.58) / 0.4;
+    const postCycle = Math.max(0, (cycle - 0.52) / 0.45);
     const strength = Math.min(
       1,
       Math.log10(metrics.ratioToSunBinding * 100 + 1) / 3,
     );
     this.shockShell.visible = postCycle > 0 && postCycle < 1 && strength > 0.12;
     if (this.shockShell.visible) {
-      this.shockShell.scale.setScalar(0.85 + postCycle * (1.1 + strength * 0.9));
+      this.shockShell.scale.setScalar(0.65 + postCycle * (1.25 + strength * 0.95));
       const sm = this.shockShell.material as THREE.ShaderMaterial;
       (sm.uniforms.uColor.value as THREE.Color).setRGB(
         metrics.canUnbindSun ? 1.55 : 1.15,
@@ -332,19 +377,19 @@ export class PhotoidTimeScene implements ISceneController {
 
     const unboundPhase =
       metrics.canUnbindSun && postCycle > 0
-        ? THREE.MathUtils.smoothstep(postCycle, 0.0, 0.82) *
-          (1 - THREE.MathUtils.smoothstep(postCycle, 0.82, 1.0))
+        ? Math.min(1, postCycle)
         : 0;
-    this.starMesh.scale.setScalar(1 + unboundPhase * 0.42);
+    const flash = unboundPhase > 0 ? Math.sin(Math.min(1, unboundPhase) * Math.PI) : 0;
+    this.starMesh.scale.setScalar(1 + flash * 0.42);
     (this.starCorona.material as THREE.SpriteMaterial).opacity =
-      0.56 * (1 - unboundPhase * 0.55);
+      0.56 * (1 - flash * 0.55);
 
-    this.ejectaMesh.visible = unboundPhase > 0.02;
+    this.ejectaMesh.visible = unboundPhase > 0.02 && unboundPhase < 0.96;
     if (this.ejectaMesh.visible) {
       const d = this.ejectaDummy;
       for (let i = 0; i < this.ejectaDirs.length; i++) {
         const dir = this.ejectaDirs[i];
-        const dist = 0.72 + unboundPhase * (1.65 + (i % 7) * 0.35);
+        const dist = 0.65 + unboundPhase * (1.85 + (i % 7) * 0.35);
         d.position.set(dir.x * dist, dir.y * dist, dir.z * dist);
         d.rotation.set(elapsed + i, elapsed * 0.7 + i, 0);
         d.scale.setScalar(Math.max(0.15, 1 - unboundPhase * 0.65));
@@ -353,35 +398,39 @@ export class PhotoidTimeScene implements ISceneController {
       }
       this.ejectaMesh.instanceMatrix.needsUpdate = true;
       (this.ejectaMesh.material as THREE.MeshBasicMaterial).opacity =
-        0.9 * (1 - unboundPhase * 0.4);
+        0.9 * (1 - unboundPhase * 0.5);
     }
 
+    const cycleIndex = Math.floor(elapsed / period);
+    const impactElapsed = (cycleIndex + 0.52) * period;
     for (let i = 0; i < this.systemPlanets.length; i++) {
       const sp = this.systemPlanets[i];
-      const ang = elapsed * sp.speed + sp.phase;
-      const ox = Math.cos(ang) * sp.radius;
-      const oz = Math.sin(ang) * sp.radius;
-      const escapeDist = unboundPhase * (1.55 + i * 0.65);
-      sp.mesh.position.set(ox + -Math.sin(ang) * escapeDist, 0, oz + Math.cos(ang) * escapeDist);
-      (sp.orbit.material as THREE.LineBasicMaterial).opacity =
-        0.24 * (1 - unboundPhase * 0.85);
+      if (metrics.canUnbindSun && cycle > 0.52) {
+        // Straight inertial tangent departure (v ~ r^(-1/2)) from exact impact anomaly
+        const theta0 = impactElapsed * sp.speed + sp.phase;
+        const ox = Math.cos(theta0) * sp.radius;
+        const oz = Math.sin(theta0) * sp.radius;
+        const vMag = Math.sqrt(1.65 / sp.radius) * 1.35;
+        const escapeDist = (cycle - 0.52) * period * vMag;
+        const resetFade = postCycle > 0.84 ? (1 - postCycle) / 0.16 : 1;
+        sp.mesh.position.set(
+          ox - Math.sin(theta0) * escapeDist,
+          0,
+          oz + Math.cos(theta0) * escapeDist,
+        );
+        sp.mesh.scale.setScalar(Math.max(0.05, resetFade));
+        (sp.orbit.material as THREE.LineBasicMaterial).opacity = 0.06;
+      } else {
+        const ang = elapsed * sp.speed + sp.phase;
+        sp.mesh.position.set(Math.cos(ang) * sp.radius, 0, Math.sin(ang) * sp.radius);
+        sp.mesh.scale.setScalar(1);
+        (sp.orbit.material as THREE.LineBasicMaterial).opacity = 0.24;
+      }
     }
 
-    const debAttr = this.debrisStream.geometry.getAttribute(
-      "position",
-    ) as THREE.BufferAttribute;
-    for (let i = 0; i < debAttr.count; i++) {
-      const ph = (i / debAttr.count + elapsed * 0.18) % 1;
-      const a = ph * Math.PI * 2 + i * 0.31;
-      const rad = 1.05 + ((i * 7) % 19) * 0.08 + Math.sin(ph * Math.PI) * 0.25;
-      debAttr.setXYZ(
-        i,
-        Math.cos(a) * rad,
-        Math.sin(i * 1.3 + elapsed * 0.6) * 0.14,
-        Math.sin(a) * rad,
-      );
-    }
-    debAttr.needsUpdate = true;
+    this.debrisStream.visible = postCycle > 0.01 && postCycle < 0.98;
+    this.debrisMat.uniforms.uTime.value = elapsed;
+    this.debrisMat.uniforms.uPostCycle.value = postCycle;
 
     const rs = state.dilationRsRatio;
     this.gargantuaGroup.visible = rs > 0.02;
@@ -389,14 +438,15 @@ export class PhotoidTimeScene implements ISceneController {
       this.gargantuaHandle.material.uniforms.uTime.value = elapsed;
       this.gargantuaHandle.material.uniforms.uBetaMax.value = 0.35 + rs * 0.55;
       this.gargantuaHandle.material.uniforms.uOpacity.value = Math.min(0.98, 0.55 + rs * 0.55);
-      this.gargantuaGroup.scale.setScalar(0.58 + rs * 0.42);
+      this.gargantuaGroup.scale.setScalar(0.42 + rs * 0.30);
     }
 
     const totalDilation =
       Math.min(24, Math.max(1, metrics.gamma)) /
       Math.sqrt(Math.max(0.02, 1 - rs));
     this.clockOuterPivot.rotation.y = -elapsed * 0.85;
-    this.clockInnerPivot.rotation.y = -elapsed * (0.85 / totalDilation);
+    this.innerClockAngle -= dt * (0.85 / totalDilation);
+    this.clockInnerPivot.rotation.y = this.innerClockAngle;
   }
 
   dispose(ctx: EngineContext): void {

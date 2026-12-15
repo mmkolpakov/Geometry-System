@@ -234,7 +234,7 @@ export class TripleSunsScene implements ISceneController {
       ),
     );
 
-    const potGeo = new THREE.PlaneGeometry(28, 28, 72, 72);
+    const potGeo = new THREE.PlaneGeometry(40, 40, 96, 96);
     potGeo.rotateX(-Math.PI / 2);
     this.potentialMesh = new THREE.Mesh(
       potGeo,
@@ -242,7 +242,7 @@ export class TripleSunsScene implements ISceneController {
         vertexShader: POTENTIAL_WELL_VERTEX,
         fragmentShader: POTENTIAL_WELL_FRAGMENT,
         uniforms: {
-          uMaxRadius: { value: 13.8 },
+          uMaxRadius: { value: 19.5 },
           uWellStars: {
             value: [
               new THREE.Vector4(-1.75, 0.28, -0.35, 1.08),
@@ -383,6 +383,12 @@ export class TripleSunsScene implements ISceneController {
       comZ /= mSum;
     }
 
+    let minBodyY = 0;
+    for (let i = 0; i < Math.min(bodies.length, this.tripleMeshes.length); i++) {
+      minBodyY = Math.min(minBodyY, bodies[i].pos[1] - comY - bodies[i].visualRadius);
+    }
+    this.potentialMesh.position.y = Math.min(-1.25, minBodyY - 0.7);
+
     const stemAttr = this.potentialDropStems.geometry.getAttribute(
       "position",
     ) as THREE.BufferAttribute;
@@ -454,17 +460,23 @@ export class TripleSunsScene implements ISceneController {
         gTrail.line.visible = false;
       }
 
+      const inGrid = Math.hypot(rx, rz) <= 18.8;
       const wellWorldY =
         this.potentialMesh.position.y +
         evaluatePotentialY(rx, rz, bodies, comX, comY, comZ);
-      stemAttr.setXYZ(2 * i, rx, ry, rz);
-      stemAttr.setXYZ(2 * i + 1, rx, wellWorldY, rz);
+      if (inGrid) {
+        stemAttr.setXYZ(2 * i, rx, ry, rz);
+        stemAttr.setXYZ(2 * i + 1, rx, wellWorldY, rz);
+      } else {
+        stemAttr.setXYZ(2 * i, 0, -999, 0);
+        stemAttr.setXYZ(2 * i + 1, 0, -999, 0);
+      }
       stemColAttr.setXYZ(2 * i, lr, lg, lb);
       stemColAttr.setXYZ(2 * i + 1, lr * 0.85, lg * 0.85, lb * 0.85);
 
       const fp = this.potentialFootprints[i];
       if (fp) {
-        fp.visible = state.showPotentialGrid;
+        fp.visible = state.showPotentialGrid && inGrid;
         fp.position.set(rx, wellWorldY + 0.025, rz);
         (fp.material as THREE.MeshBasicMaterial).color.setRGB(lr, lg, lb);
       }

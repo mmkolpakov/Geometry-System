@@ -1,4 +1,4 @@
-# Kontur · Контур · 界线 (v4.0)
+# Kontur · Контур · 界线 (v5.0)
 
 **English** · [Русский](README.ru.md) · [简体中文](README.zh-CN.md)
 
@@ -10,13 +10,13 @@
 
 ---
 
-## Architecture & Visual Pipeline (v4.0)
+## Architecture, Ephemerides & Photorealism (v5.0)
 
-- **10 Modular `ISceneController` Scenes & Asset Registry:** Every act runs as an isolated controller under `src/engine/scenes/` backed by a central `EngineAssetRegistry` and a thin `438`-line `ObservatoryEngine`.
-- **Official NASA 3D `.glb` Spacecraft + Trim-Sheet PBR Fleet:** Act 01 loads normalized NASA 3D Resources models (`iss.glb`, `jwst.glb`, `voyager.glb`, `cassini.glb`, `juno.glb`, `parker.glb`) merged cleanly with procedurally framed detail; Act 04 pairs a throttled live `THREE.CubeCamera` (`WebGLCubeRenderTarget`) reflection on the mirror Droplet with multi-part dreadnought hulls textured by generated metallic trim-sheets.
-- **Volumetric 3D Geometry:** Geodesic triangles use real `TubeGeometry` ribbons (`Curvature` Act 07), and the 4D tesseract (`Dimensions` Act 08) uses instanced metallic cylindrical struts rather than hairline 1px primitives.
-- **Synchronous Web Audio Synthesizer:** Unlocks synchronously from the user gesture via exported singleton `cosmicAudio` across three motif families (*Solaris 80s*, *Kino Post-Punk Pulse*, *Interstellar Organ*), cleanly frees graph nodes on voice end, and exposes real-time `AnalyserNode` telemetry via `window.__konturAudioDiag()`.
-- **Design System & Slim Bundle:** Built on Tailwind v4 semantic `@theme` tokens (`#05070c` obsidian canvas), modular `src/ui/acts/` controls, strict `tsconfig.app.json` + `tsconfig.node.json` checks, lazy-loaded `.woff2`-only KaTeX (`L1` ships 0 bytes of KaTeX), and separate `three-core` / `three-addons` vendor chunks.
+- **Physical Ephemerides, Zero-Overlap Solar System & 16 Major Moons:** In Act 01, planets, dwarf planet Ceres, Pluto, and **16 major moons** (Moon, Phobos/Deimos, Io/Europa/Ganymede/Callisto, Enceladus/Rhea/Titan/Iapetus, Titania/Oberon, Triton, Charon) propagate without overlaps along real ecliptic inclinations using DE440/VSOP87 ephemerides, 23.439° equatorial-to-ecliptic rotation, and osculating heliocentric propagation (`Tesla Roadster`, `Europa Clipper`, `JWST L2`), paired with Dec 2026 IAU confirmed moon counts (`Saturn 285`, `Jupiter 101`, `Uranus 29`, `Neptune 16`).
+- **Photorealistic GLSL & GPU/Memory Hygiene:** Custom shaders render Earth's twilight terminator, ocean specular glint, drifting cloud shadow, and RedFormat city lights; analytical bidirectional Saturn ring/globe shadows across Cassini/Encke/Keeler gaps; Voronoi solar granulation + coronal shells; Sun-gated Rayleigh+Mie atmospheric limbs; Gargantua adaptive raymarching (`24` SwiftShader / `44` hardware steps) with Einstein-lensed starfield; plus merged static Ziggurat geometry, lazy texture loading, and `VIGNETTE_DITHER_SHADER` post-processing.
+- **Complete 4-Book Canon Scenarios:** Act 01 adds the Crisis Earth GW Array, *Gravity* & *Blue Space* pair, Staircase solar radiation sail silhouette, and 4 Bunker Shadow Cities with analytical umbra cones; Act 04 introduces the **Swordholder Handover (orbital GW-antenna strike)** alongside Doomsday Battle; Act 08 features **Blue Space's 4D Droplet cutaway ambush** and an off-center Dual-Vector Foil painting collapse with miniature *Halo* escape; Act 09 houses the **5-kg Ecological Sphere** inside Pocket Universe #647.
+- **Hans Zimmer–Grade Procedural Orchestral Audio:** Synchronously unlocks `cosmicAudio` across **6 persistent stem buses** into a **4.2 s cathedral `ConvolverNode` IR** and IMAX mastering chain, synthesizing **Contrabass Brass "Braaam"** climaxes, multi-stop cathedral pipe organ, **3-voice bowed strings**, unison felt piano + 3+3+2 spiccato ostinato, and 3-layer relativistic horological clocks alongside *Kino* and *Solaris 80s* motifs.
+- **Progressive Depth & Dec 2026 Science:** Switch cleanly between `Basics` (Grade 8, 0 bytes KaTeX), `Models` (undergrad physics + plots), and `Research` (Yoshida-4 vs RK4, Stone–Leigh decay ensembles, Voyager 1 Nov 18 One-Light-Day milestone, Europa Clipper Dec 3 Earth flyby, Gaia DR4 / BH21, Euclid DR1-Foundation Nov 12, Bobrick–Fuchs 2024 warp bubble, LVK GWTC-5.0, Meissner–Penrose 2025 CCC).
 
 ---
 
@@ -30,7 +30,7 @@ Every one of the 10 acts shares the same live 3D scene while switching explanati
 
 ---
 
-## Inside the Observatory (v4.0)
+## Inside the Observatory (v5.0)
 
 <img src="docs/images/red-coast-l1.png" alt="Act 01: Solar System in Real 2026 Epoch with ISS, JWST, Europa Clipper, and Deep-Space Probes" width="860">
 

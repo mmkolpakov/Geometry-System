@@ -82,6 +82,7 @@ export function upgradeGroupWithNASA_GLB(
         child,
         registry.protectedTextures,
         registry.protectedGeometries,
+        registry.protectedMaterials,
       );
     }
     tagObjectTree(glbGroup, tagId);
@@ -109,8 +110,10 @@ export function disposeObjectTree(
   root: THREE.Object3D,
   protectedTextures: ReadonlySet<THREE.Texture> = new Set(),
   protectedGeometries: ReadonlySet<THREE.BufferGeometry> = new Set(),
+  protectedMaterials: ReadonlySet<THREE.Material> = new Set(),
 ): void {
   const disposeMat = (mat: THREE.Material) => {
+    if (protectedMaterials.has(mat)) return;
     const rec = mat as unknown as Record<string, unknown>;
     for (const slot of MATERIAL_TEXTURE_SLOTS) {
       const tex = rec[slot];

@@ -107,30 +107,110 @@ export const STAR_SURFACE_FRAGMENT = /* glsl */ `
 
   ${GLSL_FBM_3D}
 
+  // Fast 2x2x2 3D cellular granulation (8 taps) for crisp solar convection domes & dark intergranular lanes
+  float solarGranulation(vec3 p) {
+    vec3 i = floor(p);
+    vec3 f = fract(p);
+    float minD = 1.0;
+    for (int x = 0; x <= 1; x++) {
+      for (int y = 0; y <= 1; y++) {
+        for (int z = 0; z <= 1; z++) {
+          vec3 n = vec3(float(x), float(y), float(z));
+          vec3 cell = i + n;
+          vec3 j = vec3(
+            hash(cell + vec3(0.11, 0.37, 0.73)),
+            hash(cell + vec3(0.59, 0.19, 0.43)),
+            hash(cell + vec3(0.83, 0.61, 0.13))
+          );
+          vec3 diff = n + 0.72 * j - f;
+          minD = min(minD, dot(diff, diff));
+        }
+      }
+    }
+    return 1.0 - sqrt(minD);
+  }
+
   void main() {
     float mu = clamp(dot(normalize(vNormal), normalize(vViewDir)), 0.0, 1.0);
-    // Calibrated HDR range: keeps boiling granulation, sunspots & limb darkening vivid without ACES white blowout
-    float limb = 0.22 + 0.78 * pow(mu, 0.65);
-    float cellsLarge = fbm(vLocalPos * 6.5 + vec3(uTime * 0.09, -uTime * 0.06, uTime * 0.08));
-    float cellsMed = fbm(vLocalPos * 14.5 - vec3(uTime * 0.14, uTime * 0.07, -uTime * 0.11));
-    float cellsFine = noise(vLocalPos * 28.0 + vec3(0.0, uTime * 0.16, -uTime * 0.12));
+    // Solar differential rotation (faster at equator, slower at poles)
+    float lat = clamp(vLocalPos.y, -1.0, 1.0);
+    float ang = uTime * 0.14 * (1.0 - 0.28 * lat * lat);
+    float ca = cos(ang);
+    float sa = sin(ang);
+    vec3 pRot = vec3(
+      vLocalPos.x * ca - vLocalPos.z * sa,
+      vLocalPos.y,
+      vLocalPos.x * sa + vLocalPos.z * ca
+    );
 
-    // Active magnetic sunspots (dark umbra + warm penumbra) + surrounding bright faculae network
-    float spotField = fbm(vLocalPos * 3.1 + vec3(1.4, 0.5, -1.1));
+    // Quadratic Eddington limb darkening
+    float oneMinusMu = 1.0 - mu;
+    float limb = clamp(1.0 - 0.46 * oneMinusMu - 0.24 * oneMinusMu * oneMinusMu, 0.16, 1.0);
+
+    vec3 warp = vec3(
+      fbm(pRot * 4.5 + vec3(uTime * 0.04)),
+      fbm(pRot * 4.5 + vec3(2.3, -uTime * 0.03, 1.1)),
+      fbm(pRot * 4.5 + vec3(-1.2, 0.7, uTime * 0.04))
+    ) * 0.35;
+
+    float granCell = solarGranulation(pRot * 14.0 + warp + vec3(0.0, uTime * 0.05, 0.0));
+    float granLarge = fbm(pRot * 6.5 + vec3(uTime * 0.08, -uTime * 0.05, uTime * 0.06));
+    float conv = smoothstep(0.18, 0.85, granCell * 0.62 + granLarge * 0.38);
+
+    // Active magnetic sunspots (dark umbra + warm penumbra) + bright faculae network
+    float spotField = fbm(pRot * 3.2 + vec3(1.4, 0.5, -1.1));
     float umbra = smoothstep(0.65, 0.76, spotField);
     float penumbra = smoothstep(0.57, 0.66, spotField) * (1.0 - umbra * 0.5);
-    float faculae = smoothstep(0.49, 0.59, spotField) * (1.0 - penumbra) * 0.28;
+    float faculae = smoothstep(0.49, 0.59, spotField) * (1.0 - penumbra) * 0.30;
 
-    float gran = 0.48 + 0.52 * (cellsLarge * 0.52 + cellsMed * 0.34 + cellsFine * 0.14);
-    gran = gran * (1.0 - 0.62 * umbra - 0.24 * penumbra) + faculae;
+    float surf = clamp(conv * (1.0 - 0.64 * umbra - 0.24 * penumbra) + faculae, 0.08, 1.25);
 
-    // Warm blackbody interior modulation (preserves golden/orange/blue tint)
-    vec3 sunCol = mix(uColor * 0.78, uColor * 1.12 + vec3(0.14, 0.09, 0.02), pow(mu, 0.9) * gran);
-    vec3 col = sunCol * limb * (0.68 + 0.36 * gran);
-    // Chromospheric limb prominence glow triggers subtle bloom only at the silhouette rim
-    float rim = pow(1.0 - mu, 3.2) * 0.92;
-    col += (uColor * 1.25 + vec3(0.24, 0.10, 0.02)) * rim;
+    vec3 sunDark = uColor * vec3(0.58, 0.44, 0.28);
+    vec3 sunBright = uColor * 1.18 + vec3(0.18, 0.12, 0.04);
+    vec3 col = mix(sunDark, sunBright, pow(mu, 0.55) * surf) * limb;
+
+    // Chromospheric limb prominence glow triggers subtle bloom only at silhouette rim
+    float rim = pow(oneMinusMu, 3.2) * 0.88;
+    col += (uColor * 1.28 + vec3(0.24, 0.10, 0.02)) * rim;
     gl_FragColor = vec4(col, 1.0);
+  }
+`;
+
+export const STAR_CORONA_SHELL_VERTEX = /* glsl */ `
+  varying vec3 vNormal;
+  varying vec3 vViewDir;
+  varying vec3 vLocalPos;
+
+  void main() {
+    vLocalPos = normalize(position);
+    vec4 mvPos = modelViewMatrix * vec4(position, 1.0);
+    vNormal = normalize(normalMatrix * normal);
+    vViewDir = normalize(-mvPos.xyz);
+    gl_Position = projectionMatrix * mvPos;
+  }
+`;
+
+export const STAR_CORONA_SHELL_FRAGMENT = /* glsl */ `
+  uniform vec3 uColor;
+  uniform float uTime;
+  varying vec3 vNormal;
+  varying vec3 vViewDir;
+  varying vec3 vLocalPos;
+
+  ${GLSL_FBM_3D}
+
+  void main() {
+    // Inner face of BackSide sphere around star: peaks tangent to stellar limb (~0.6..0.95 of shell)
+    float ndv = abs(dot(normalize(vNormal), normalize(vViewDir)));
+    float band = smoothstep(0.0, 0.55, ndv) * pow(1.0 - ndv * 0.55, 2.2);
+    float streamer = fbm(vLocalPos * 4.2 + vec3(uTime * 0.14, -uTime * 0.09, uTime * 0.11));
+    float prominence = pow(max(0.0, 1.0 - abs(vLocalPos.y) * 1.5), 1.6) *
+      smoothstep(0.45, 0.82, fbm(vLocalPos * 8.5 - vec3(uTime * 0.22)));
+    float glow = band * (0.42 + 0.85 * streamer + 0.7 * prominence);
+    vec3 col = (uColor * 1.15 + vec3(0.18, 0.07, 0.01)) * glow * 0.65;
+    float alpha = clamp(glow * 0.42, 0.0, 0.75);
+    if (alpha < 0.01) discard;
+    gl_FragColor = vec4(col, alpha);
   }
 `;
 
@@ -379,27 +459,242 @@ export const MILKY_WAY_FRAGMENT = /* glsl */ `
 `;
 
 export const ATMOSPHERE_RIM_VERTEX = /* glsl */ `
-  varying vec3 vNormal;
-  varying vec3 vViewDir;
+  varying vec3 vWorldPos;
+  varying vec3 vWorldNormal;
 
   void main() {
-    vec4 mvPos = modelViewMatrix * vec4(position, 1.0);
-    vNormal = normalize(normalMatrix * normal);
-    vViewDir = normalize(-mvPos.xyz);
-    gl_Position = projectionMatrix * mvPos;
+    vec4 wp = modelMatrix * vec4(position, 1.0);
+    vWorldPos = wp.xyz;
+    vWorldNormal = normalize(mat3(modelMatrix) * normal);
+    gl_Position = projectionMatrix * viewMatrix * wp;
   }
 `;
 
 export const ATMOSPHERE_RIM_FRAGMENT = /* glsl */ `
   uniform vec3 uColor;
+  uniform vec3 uSunWorldPos;
   uniform float uIntensity;
-  varying vec3 vNormal;
-  varying vec3 vViewDir;
+  varying vec3 vWorldPos;
+  varying vec3 vWorldNormal;
 
   void main() {
-    float ndv = clamp(dot(normalize(vNormal), normalize(vViewDir)), 0.0, 1.0);
+    vec3 N = normalize(vWorldNormal);
+    vec3 V = normalize(cameraPosition - vWorldPos);
+    vec3 L = normalize(uSunWorldPos - vWorldPos);
+
+    float ndv = clamp(dot(N, V), 0.0, 1.0);
+    float ndl = dot(N, L);
     float fresnel = pow(1.0 - ndv, 3.6);
-    gl_FragColor = vec4(uColor * uIntensity * fresnel, fresnel * 0.72);
+    float sunGate = smoothstep(-0.32, 0.28, ndl);
+    float twilight = exp(-pow((ndl - 0.02) * 5.8, 2.0));
+    float mieForward = pow(max(0.0, dot(-V, L)), 7.0) * 0.42;
+
+    vec3 limbCol = mix(uColor, vec3(1.25, 0.44, 0.14), twilight * 0.68);
+    float alpha = fresnel * (0.12 + 0.78 * sunGate) + mieForward * fresnel * 0.55;
+    gl_FragColor = vec4(limbCol * uIntensity * (fresnel * (0.22 + sunGate) + mieForward), clamp(alpha, 0.0, 0.85));
+  }
+`;
+
+export const EARTH_SURFACE_VERTEX = /* glsl */ `
+  varying vec2 vUv;
+  varying vec3 vWorldPos;
+  varying vec3 vWorldNormal;
+
+  void main() {
+    vUv = uv;
+    vec4 wp = modelMatrix * vec4(position, 1.0);
+    vWorldPos = wp.xyz;
+    vWorldNormal = normalize(mat3(modelMatrix) * normal);
+    gl_Position = projectionMatrix * viewMatrix * wp;
+  }
+`;
+
+export const EARTH_SURFACE_FRAGMENT = /* glsl */ `
+  uniform sampler2D uDayMap;
+  uniform sampler2D uCloudMap;
+  uniform sampler2D uCityLightsMap;
+  uniform vec3 uSunWorldPos;
+  uniform float uCloudOffset;
+  varying vec2 vUv;
+  varying vec3 vWorldPos;
+  varying vec3 vWorldNormal;
+
+  void main() {
+    vec3 N = normalize(vWorldNormal);
+    vec3 V = normalize(cameraPosition - vWorldPos);
+    vec3 L = normalize(uSunWorldPos - vWorldPos);
+    float ndl = dot(N, L);
+
+    vec3 dayAlbedo = texture2D(uDayMap, vUv).rgb;
+    float cloudAlpha = texture2D(uCloudMap, vec2(vUv.x + uCloudOffset, vUv.y)).r;
+    float cityDensity = texture2D(uCityLightsMap, vUv).r;
+
+    // Tangent basis for projected cloud shadow offset
+    vec3 T = cross(vec3(0.0, 1.0, 0.0), N);
+    T = length(T) < 1e-4 ? vec3(1.0, 0.0, 0.0) : normalize(T);
+    vec3 B = cross(N, T);
+    vec2 shadowUv = vec2(vUv.x + uCloudOffset, vUv.y) + vec2(dot(T, L), dot(B, L)) * 0.0085;
+    float cloudShadow = texture2D(uCloudMap, shadowUv).r;
+
+    // Ocean vs land chroma derivation + GGX/Blinn ocean sun glint
+    float ocean = smoothstep(0.04, 0.14, dayAlbedo.b - max(dayAlbedo.r, dayAlbedo.g) * 0.85);
+    vec3 H = normalize(L + V);
+    float fresnel = 0.02 + 0.98 * pow(1.0 - max(0.0, dot(N, V)), 5.0);
+    float spec = pow(max(0.0, dot(N, H)), 72.0) * ocean * (1.0 - cloudAlpha) * max(0.0, ndl);
+    vec3 sunGlint = vec3(1.42, 1.32, 1.12) * spec * (0.45 + 0.85 * fresnel);
+
+    // Day/night terminator + warm twilight scatter
+    float dayMask = smoothstep(-0.10, 0.14, ndl);
+    float direct = max(0.0, ndl) * (1.0 - cloudShadow * 0.58);
+    float twilight = exp(-pow((ndl - 0.015) * 6.8, 2.0));
+    vec3 sunsetTint = vec3(1.18, 0.36, 0.11) * twilight * 0.36;
+
+    // Soft starlight/earthshine ambient floor on night side + warm HDR sodium-vapor city lights
+    vec3 dayLit = dayAlbedo * (direct * 1.18 + 0.08 * dayMask) + sunsetTint * dayAlbedo + sunGlint;
+    vec3 nightAmbient = dayAlbedo * vec3(0.035, 0.048, 0.075);
+    float nightMask = 1.0 - smoothstep(-0.14, 0.05, ndl);
+    vec3 cityGlow = vec3(1.42, 0.88, 0.34) * cityDensity * nightMask * (1.0 - ocean) * (1.0 - cloudAlpha * 0.72);
+
+    vec3 col = mix(nightAmbient, dayLit, dayMask) + cityGlow;
+    // Slight sunlit Rayleigh atmospheric scatter across planet limb
+    float rim = pow(1.0 - max(0.0, dot(N, V)), 4.2) * smoothstep(-0.22, 0.35, ndl);
+    col += vec3(0.26, 0.54, 0.96) * rim * 0.65;
+
+    gl_FragColor = vec4(col, 1.0);
+  }
+`;
+
+export const EARTH_CLOUDS_VERTEX = /* glsl */ `
+  varying vec2 vUv;
+  varying vec3 vWorldPos;
+  varying vec3 vWorldNormal;
+
+  void main() {
+    vUv = uv;
+    vec4 wp = modelMatrix * vec4(position, 1.0);
+    vWorldPos = wp.xyz;
+    vWorldNormal = normalize(mat3(modelMatrix) * normal);
+    gl_Position = projectionMatrix * viewMatrix * wp;
+  }
+`;
+
+export const EARTH_CLOUDS_FRAGMENT = /* glsl */ `
+  uniform sampler2D uCloudMap;
+  uniform vec3 uSunWorldPos;
+  varying vec2 vUv;
+  varying vec3 vWorldPos;
+  varying vec3 vWorldNormal;
+
+  void main() {
+    vec3 N = normalize(vWorldNormal);
+    vec3 L = normalize(uSunWorldPos - vWorldPos);
+    float ndl = dot(N, L);
+    float c = texture2D(uCloudMap, vUv).r;
+    if (c < 0.02) discard;
+
+    float lit = 0.04 + 1.06 * smoothstep(-0.08, 0.18, ndl);
+    float twilight = exp(-pow((ndl - 0.01) * 7.0, 2.0));
+    vec3 cloudCol = mix(vec3(0.95, 0.97, 1.0), vec3(1.15, 0.56, 0.28), twilight * 0.45) * lit;
+    gl_FragColor = vec4(cloudCol, c * (0.28 + 0.62 * smoothstep(-0.15, 0.15, ndl)));
+  }
+`;
+
+export const SATURN_SURFACE_VERTEX = /* glsl */ `
+  varying vec2 vUv;
+  varying vec3 vWorldPos;
+  varying vec3 vWorldNormal;
+
+  void main() {
+    vUv = uv;
+    vec4 wp = modelMatrix * vec4(position, 1.0);
+    vWorldPos = wp.xyz;
+    vWorldNormal = normalize(mat3(modelMatrix) * normal);
+    gl_Position = projectionMatrix * viewMatrix * wp;
+  }
+`;
+
+export const SATURN_SURFACE_FRAGMENT = /* glsl */ `
+  uniform sampler2D uMap;
+  uniform sampler2D uRingTex;
+  uniform vec3 uSunWorldPos;
+  uniform vec3 uPlanetCenter;
+  uniform vec3 uRingNormal;
+  uniform float uRingInnerR;
+  uniform float uRingOuterR;
+  varying vec2 vUv;
+  varying vec3 vWorldPos;
+  varying vec3 vWorldNormal;
+
+  void main() {
+    vec3 N = normalize(vWorldNormal);
+    vec3 L = normalize(uSunWorldPos - vWorldPos);
+    float ndl = max(0.0, dot(N, L));
+
+    // Analytical ray-plane intersection from surface toward Sun through Saturn's rings
+    float denom = dot(L, normalize(uRingNormal));
+    float ringLit = 1.0;
+    if (abs(denom) > 1e-4) {
+      float t = dot(uPlanetCenter - vWorldPos, normalize(uRingNormal)) / denom;
+      if (t > 0.0) {
+        float r = length((vWorldPos + L * t) - uPlanetCenter);
+        if (r >= uRingInnerR && r <= uRingOuterR) {
+          float ru = (r - uRingInnerR) / max(1e-5, uRingOuterR - uRingInnerR);
+          float ringAlpha = texture2D(uRingTex, vec2(ru, 0.5)).a;
+          ringLit = 1.0 - ringAlpha * 0.88;
+        }
+      }
+    }
+
+    vec3 albedo = texture2D(uMap, vUv).rgb;
+    float ambient = 0.05;
+    vec3 col = albedo * (ambient + ndl * ringLit * 1.15);
+    gl_FragColor = vec4(col, 1.0);
+  }
+`;
+
+export const SATURN_RING_VERTEX = /* glsl */ `
+  varying vec2 vUv;
+  varying vec3 vWorldPos;
+
+  void main() {
+    vUv = uv;
+    vec4 wp = modelMatrix * vec4(position, 1.0);
+    vWorldPos = wp.xyz;
+    gl_Position = projectionMatrix * viewMatrix * wp;
+  }
+`;
+
+export const SATURN_RING_FRAGMENT = /* glsl */ `
+  uniform sampler2D uRingTex;
+  uniform vec3 uSunWorldPos;
+  uniform vec3 uPlanetCenter;
+  uniform float uPlanetRadius;
+  varying vec2 vUv;
+  varying vec3 vWorldPos;
+
+  void main() {
+    vec4 tex = texture2D(uRingTex, vUv);
+    if (tex.a < 0.01) discard;
+
+    vec3 L = normalize(uSunWorldPos - vWorldPos);
+    vec3 V = normalize(cameraPosition - vWorldPos);
+
+    // Ray-sphere umbra/penumbra from ring point toward Sun against Saturn's globe
+    vec3 oc = vWorldPos - uPlanetCenter;
+    float proj = dot(oc, L);
+    float planetLit = 1.0;
+    if (proj < 0.0) {
+      float perpDist = length(oc - L * proj);
+      planetLit = smoothstep(uPlanetRadius * 0.96, uPlanetRadius * 1.04, perpDist);
+    }
+
+    // Icy ring phase scattering (opposition surge + subtle forward glow)
+    float phaseCos = dot(L, V);
+    float phaseGain = 0.86 + 0.34 * pow(max(0.0, phaseCos), 2.5) + 0.18 * pow(max(0.0, -phaseCos), 4.0);
+
+    vec3 directCol = tex.rgb * phaseGain * planetLit * 1.08;
+    vec3 shadowBounce = tex.rgb * vec3(0.07, 0.06, 0.045);
+    gl_FragColor = vec4(directCol + shadowBounce, tex.a);
   }
 `;
 

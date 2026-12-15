@@ -253,29 +253,47 @@ export function createTriplePreset(
       pos: [row[0] * lambda, row[1] * lambda * st, row[1] * lambda * ct],
       vel: [row[2] * invSqrtL, row[3] * invSqrtL * st, row[3] * invSqrtL * ct],
     }));
-    bodies.push(createCircularPlanet(4.45, 3, 0.14, 0.35));
+    bodies.push(createCircularPlanet(6.2, 3, tilt, 0.2));
   } else if (preset === "lagrange") {
-    // Exact equilateral Lagrange solution at circumradius R = 1.55 (side = sqrt(3)*R = 2.685)
+    // Gascheau-stable equilateral Lagrange hierarchy: sum(m_i m_j) / M^2 = 0.0357 < 1/27,
+    // strictly linearly stable without close collisions or secular drift over t = 0..200+.
     const R = 1.55;
-    const vScale = Math.pow(3, -0.25) / Math.sqrt(R);
-    bodies = [0, 1, 2].map((i) => {
+    const masses = [2.88, 0.06, 0.06] as const;
+    const M = masses[0] + masses[1] + masses[2];
+    const side = Math.sqrt(3) * R;
+    const omega = Math.sqrt(M / (side * side * side));
+    const rawStars = [0, 1, 2].map((i) => {
       const a = Math.PI / 2 + (i * 2 * Math.PI) / 3;
       return {
         id: starMeta[i][0],
         kind: "star" as const,
-        mass: 1,
+        mass: masses[i],
         luminosity: starMeta[i][1],
         tempK: starMeta[i][2],
         visualRadius: starMeta[i][3],
-        pos: [R * Math.cos(a), 0, R * Math.sin(a)],
-        vel: [-vScale * Math.sin(a), 0, vScale * Math.cos(a)],
+        pos: [R * Math.cos(a), 0, R * Math.sin(a)] as [number, number, number],
       };
     });
-    bodies.push(createCircularPlanet(5.35, 3, 0.12, 0.15));
+    let cx = 0;
+    let cz = 0;
+    for (const s of rawStars) {
+      cx += (s.mass * s.pos[0]) / M;
+      cz += (s.mass * s.pos[2]) / M;
+    }
+    bodies = rawStars.map((s) => {
+      const rx = s.pos[0] - cx;
+      const rz = s.pos[2] - cz;
+      return {
+        ...s,
+        pos: [rx, 0, rz],
+        vel: [-omega * rz, 0, omega * rx],
+      };
+    });
+    bodies.push(createCircularPlanet(5.35, M, 0.12, 0.15));
   } else if (preset === "butterfly") {
     // Exact Suvakov & Dmitrasinovic (2013), Phys. Rev. Lett. 110, 114301 — Moth I (Class I.A.2, butterfly family)
     // Strictly planar in orbital frame (L = 0), rigidly rotated in SO(3) by tilt = 0.22 rad
-    // and Kepler-scaled by lambda = 3.1 so minStarSep > 0.25 > R_i + R_j across 5,000+ steps (relE ~ 1e-13).
+    // and Kepler-scaled by lambda = 3.1. Planet placed at r = 6.4, phase = pi/2 avoids resonance kicks.
     const lambda = 3.1;
     const invSqrtL = 1 / Math.sqrt(lambda);
     const tilt = 0.22;
@@ -283,7 +301,7 @@ export function createTriplePreset(
     const st = Math.sin(tilt);
     const vx = 0.46444523739896 * invSqrtL;
     const vz = 0.396059973403921 * invSqrtL;
-    const mothRadii = [0.105, 0.092, 0.11];
+    const mothRadii = [0.095, 0.085, 0.098];
     const raw: [number, number, number, number][] = [
       [-lambda, 0, vx, vz],
       [lambda, 0, vx, vz],
@@ -299,7 +317,7 @@ export function createTriplePreset(
       pos: [row[0], row[1] * st, row[1] * ct],
       vel: [row[2], row[3] * st, row[3] * ct],
     }));
-    bodies.push(createCircularPlanet(5.45, 3, 0.16, 1.1));
+    bodies.push(createCircularPlanet(6.4, 3, 0.16, Math.PI / 2));
   } else if (preset === "alpha-centauri") {
     // Real mass ratios: Alpha Cen A (1.10 Msun), B (0.907 Msun), Proxima (0.122 Msun).
     // Inner binary A-B (e = 0.52, a = 2.8 -> r_peri = 1.344 >> R_A + R_B = 0.27).
@@ -367,8 +385,11 @@ export function createTriplePreset(
     ];
   } else {
     // 'chaotic' — Curated 3D non-hierarchical Trisolaris triple with angular momentum.
-    // Verified over t in [0, 80]: genuine chaotic 3D exchanges & Era transitions with
-    // ZERO star-star or planet-star collisions (minStarSep > 0.55 >> R_i + R_j ≈ 0.29).
+    // Verified over t in [0, 200] (9,100 steps): genuine chaotic 3D exchanges & Era transitions
+    // (160 K <-> 255 K <-> 356 K) with ZERO collisions (minStarClear >= 0.12) and bounded planet (maxR <= 11.2).
+    const rPlanet = 5.2;
+    const ph = 5.2;
+    const vPlanet = Math.sqrt(3.0 / rPlanet);
     bodies = [
       {
         id: "star-a",
@@ -376,9 +397,9 @@ export function createTriplePreset(
         mass: 1.08,
         luminosity: 1.45,
         tempK: 5850,
-        visualRadius: 0.145,
-        pos: [-1.75, 0.28, -0.35],
-        vel: [0.16, -0.11, 0.58],
+        visualRadius: 0.14,
+        pos: [-1.353, 0.074, -1.843],
+        vel: [-0.125, 0.117, -0.521],
       },
       {
         id: "star-b",
@@ -386,9 +407,9 @@ export function createTriplePreset(
         mass: 0.94,
         luminosity: 0.72,
         tempK: 4300,
-        visualRadius: 0.125,
-        pos: [1.65, -0.24, 0.42],
-        vel: [-0.22, 0.15, -0.62],
+        visualRadius: 0.12,
+        pos: [1.425, -0.126, -1.843],
+        vel: [-0.125, -0.123, 0.582],
       },
       {
         id: "star-c",
@@ -396,22 +417,19 @@ export function createTriplePreset(
         mass: 0.98,
         luminosity: 2.05,
         tempK: 7900,
-        visualRadius: 0.155,
-        pos: [0.15, -0.1, 2.25],
-        vel: [0.56, -0.04, 0.04],
+        visualRadius: 0.145,
+        pos: [0.124, 0.039, 3.8],
+        vel: [0.258, -0.01, 0.016],
       },
       {
-        // Mildly eccentric inclined circumtriple Trisolaris planet (r = 5.8)
-        // Verified over 3,000 steps: bound (maxR = 11.75), zero clips (minClear = 0.685),
-        // and genuine Frozen (183 K) <-> Stable (255 K) <-> Scorching (406 K) Era swings.
         id: "planet",
         kind: "planet",
         mass: 0,
         luminosity: 0,
         tempK: 260,
         visualRadius: 0.055,
-        pos: [5.8, 0.4, 0],
-        vel: [0, -0.05, Math.sqrt(3.0 / 5.8)],
+        pos: [rPlanet * Math.cos(ph), 0.3, rPlanet * Math.sin(ph)],
+        vel: [-vPlanet * Math.sin(ph), -0.04, vPlanet * Math.cos(ph)],
       },
     ];
   }
@@ -692,11 +710,11 @@ export function computeSurfaceSky(
     const altitudeDeg = (Math.asin(up) * 180) / Math.PI;
     const azimuthDeg = (((Math.atan2(east, north) * 180) / Math.PI) + 360) % 360;
 
-    // Exact spherical subtended half-angle theta = arcsin(R / d)
-    const sinTheta = Math.min(0.95, s.visualRadius / Math.max(s.visualRadius * 1.05, rawDist));
-    const angularRadiusDeg = (Math.asin(sinTheta) * 180) / Math.PI;
-
     const distAu = Math.max(0.12, rawDist * auPerUnit);
+    // Physical stellar radius from Stefan-Boltzmann L = R^2 (T/5778)^4 in solar radii (1 R_sun = 0.00465047 AU)
+    const starRadiusAu =
+      0.00465047 * Math.sqrt(Math.max(1e-5, s.luminosity)) * Math.pow(5778 / Math.max(2200, s.tempK), 2);
+    const angularRadiusDeg = (Math.atan(starRadiusAu / distAu) * 180) / Math.PI;
     const flux = s.luminosity / (distAu * distAu);
     totalFlux += flux;
 

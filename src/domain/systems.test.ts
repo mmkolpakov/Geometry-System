@@ -1,5 +1,14 @@
 import { describe, expect, it } from "vitest";
+import { ASTRO } from "./constants";
+import { solveEccentricAnomaly } from "./kepler";
 import {
+  ceresPositionAu,
+  earthMoonPositionAu,
+  galileanMoonsAu,
+  MAJOR_KEPLER_MOONS,
+  majorMoonUnitDirectionEcl,
+  plutoPositionAu,
+  propagateOsculatingHeliocentric,
   solarDate,
   SYSTEM_BODIES,
   systemSnapshot,
@@ -74,5 +83,57 @@ describe("solar ephemeris system", () => {
       );
     }
     expect(() => systemSnapshot("solar", NaN)).toThrow(/finite/);
+  });
+
+  it("computes bounded Pluto (29-50 AU), GeoMoon, Galilean moons, Ceres, and osculating ellipses", () => {
+    for (let yr = 0; yr <= 100; yr += 5) {
+      const p = plutoPositionAu(yr);
+      const r = Math.hypot(p.x, p.y, p.z);
+      expect(r).toBeGreaterThan(29.0);
+      expect(r).toBeLessThan(50.0);
+    }
+
+    const moon = earthMoonPositionAu(ASTRO.SOLAR_DEFAULT_YEARS);
+    const moonR = Math.hypot(moon.x, moon.y, moon.z);
+    expect(moonR).toBeGreaterThan(0.0023);
+    expect(moonR).toBeLessThan(0.0029);
+
+    const jm = galileanMoonsAu(ASTRO.SOLAR_DEFAULT_YEARS);
+    expect(Math.hypot(jm.io.x, jm.io.y, jm.io.z)).toBeGreaterThan(0.002);
+    expect(Math.hypot(jm.callisto.x, jm.callisto.y, jm.callisto.z)).toBeGreaterThan(
+      Math.hypot(jm.io.x, jm.io.y, jm.io.z),
+    );
+
+    const ceresR = Math.hypot(
+      ceresPositionAu(26.95).x,
+      ceresPositionAu(26.95).y,
+      ceresPositionAu(26.95).z,
+    );
+    expect(ceresR).toBeGreaterThan(2.5);
+    expect(ceresR).toBeLessThan(3.05);
+
+    for (const spec of MAJOR_KEPLER_MOONS) {
+      const dir = majorMoonUnitDirectionEcl(spec, 26.95);
+      expect(Math.hypot(dir.x, dir.y, dir.z)).toBeCloseTo(1.0, 6);
+    }
+
+    // Check high-eccentricity Kepler solver (e = 0.75) converges < 1e-6 rad
+    const M = 1.42;
+    const e = 0.75;
+    const E = solveEccentricAnomaly(M, e);
+    expect(Math.abs(E - e * Math.sin(E) - M)).toBeLessThan(1e-6);
+
+    // Check osculating propagation stays bound over 25 years for a circular Earth-like probe
+    const r0 = { x: 1.0, y: 0, z: 0 };
+    const vCircularAuDay = 0.01720209895;
+    const osc = propagateOsculatingHeliocentric(
+      {
+        epoch: ASTRO.J2000_ISO,
+        positionAu: r0,
+        velocityAuDay: { x: 0, y: vCircularAuDay, z: 0 },
+      },
+      12.5,
+    );
+    expect(osc.distanceAu).toBeCloseTo(1.0, 2);
   });
 });

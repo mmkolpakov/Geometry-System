@@ -2,7 +2,11 @@ import { Play, Pause, Radio } from "lucide-react";
 import { useShallow } from "zustand/react/shallow";
 import { UI_STRINGS } from "../../content/uiStrings";
 import { ASTRO } from "../../domain/constants";
-import { propagateDeepSpaceProbe, SYSTEM_BODIES } from "../../domain/systems";
+import {
+  PLANET_MOON_COUNTS_2026,
+  propagateDeepSpaceProbe,
+  SYSTEM_BODIES,
+} from "../../domain/systems";
 import type { PulseSoundKind } from "../../engine/cosmicAudio";
 import {
   SOLAR_ERA_IDS,
@@ -18,10 +22,23 @@ const SOLAR_ERAS_META = SOLAR_ERA_IDS.map((id) => ({
 
 const TARGET_ORDER: readonly string[] = [
   ...SYSTEM_BODIES.solar.map((b) => b.id),
+  "ceres",
   "pluto",
   "moon",
+  "phobos",
+  "deimos",
+  "io",
   "europa",
+  "ganymede",
+  "callisto",
+  "enceladus",
+  "rhea",
   "titan",
+  "iapetus",
+  "titania",
+  "oberon",
+  "triton",
+  "charon",
   "voyager-1",
   "voyager-2",
   "new-horizons",
@@ -33,8 +50,19 @@ const TARGET_ORDER: readonly string[] = [
   "europa-clipper",
 ];
 
-const CRISIS_TARGETS = ["space-elevator", "staircase-probe"] as const;
-const BUNKER_TARGETS = ["bunker-jupiter", "halo-city", "pluto-vault"] as const;
+const CRISIS_TARGETS = [
+  "space-elevator",
+  "gw-earth",
+  "staircase-probe",
+  "gravity-bluespace",
+] as const;
+const BUNKER_TARGETS = [
+  "bunker-jupiter",
+  "halo-city",
+  "bunker-uranus",
+  "bunker-neptune",
+  "pluto-vault",
+] as const;
 
 export function RedCoastControls({
   depth,
@@ -182,6 +210,15 @@ export function RedCoastControls({
           {ui.flyTo}
         </button>
       </div>
+
+      {depth !== "L1" && selectedSolarBody in PLANET_MOON_COUNTS_2026 && (
+        <div className="obs-card flex items-center justify-between rounded-xl px-3 py-1.5 text-xs">
+          <span className="text-ink-secondary">{ui.planetMoonsLabel}</span>
+          <span className="font-mono-tabular font-semibold text-cyan-bright">
+            {PLANET_MOON_COUNTS_2026[selectedSolarBody as keyof typeof PLANET_MOON_COUNTS_2026]}
+          </span>
+        </div>
+      )}
 
       <div className="flex flex-wrap items-center gap-1.5">
         <button

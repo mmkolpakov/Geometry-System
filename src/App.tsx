@@ -41,21 +41,63 @@ function measureHudBounds(vw: number, vh: number, st: ObservatoryState): HudBoun
   return { inspectorRight, headerBottom, footerTop };
 }
 
+let lastBraaamMs = 0;
+
+function maybeTriggerClimaxBraaam(key: string): void {
+  const now = performance.now();
+  if (now - lastBraaamMs < 4500) return;
+  lastBraaamMs = now;
+  if (key) cosmicAudio.triggerPulse("braaam");
+}
+
+let prevClimaxKey = "";
+
 function syncAudioFromState(state: ObservatoryState): void {
   let dilationFactor = 1;
-  let tension = state.act === "three-suns" ? 0.55 : 0.25;
-  if (state.act === "photoid-time") {
+  let tension = 0.28;
+  let climaxKey = "";
+
+  if (state.act === "three-suns") {
+    tension = state.triplePreset === "chaotic" ? 0.68 : 0.44;
+  } else if (state.act === "surface-sky") {
+    tension = surfaceTension(state);
+  } else if (state.act === "droplet-qcd") {
+    if (state.dropletView === "pasta") {
+      tension = 0.65;
+    } else if (state.dropletScenario === "battle" || state.dropletScenario === "swordholder") {
+      tension = 0.86;
+      climaxKey = `droplet-${state.dropletScenario}`;
+    } else {
+      tension = 0.35;
+    }
+  } else if (state.act === "photoid-time") {
     const massKg = Math.pow(10, state.photoidMassExp);
     const impact = computePhotoidImpact(massKg, state.photoidSpeedNines);
     const dil = computeTimeDilation(state.photoidSpeedNines, state.dilationRsRatio);
     dilationFactor = 1 / Math.max(1e-6, dil.properTimeRate);
-    tension = Math.min(1, Math.log10(impact.gamma + 1) / 8 + state.dilationRsRatio * 0.4);
-  } else if (state.act === "droplet-qcd") {
-    tension = state.dropletView === "pasta" ? 0.65 : 0.35;
+    tension = Math.min(1, Math.log10(impact.gamma + 1) / 7 + state.dilationRsRatio * 0.45);
+    if (impact.canUnbindSun) climaxKey = "photoid-unbind";
+  } else if (state.act === "dimensions") {
+    tension = state.dimMode === "flatten2d" ? 0.25 + state.flattenProgress * 0.72 : 0.52;
+    if (state.dimMode === "flatten2d" && state.flattenProgress > 0.65) {
+      climaxKey = "dim-flatten";
+    }
   } else if (state.act === "pocket-universe") {
-    tension = 0.2 + state.pocketMassWithdrawnPct / 60;
+    tension = 0.2 + state.pocketMassWithdrawnPct / 50;
   }
+
   cosmicAudio.update(state.act, tension, dilationFactor);
+  if (climaxKey && climaxKey !== prevClimaxKey) {
+    prevClimaxKey = climaxKey;
+    maybeTriggerClimaxBraaam(climaxKey);
+  } else if (!climaxKey) {
+    prevClimaxKey = "";
+  }
+}
+
+function surfaceTension(state: ObservatoryState): number {
+  const teq = state.sim?.sky?.equilibriumTempK ?? 285;
+  return teq > 340 || teq < 210 ? 0.78 : 0.48;
 }
 
 export default function App() {

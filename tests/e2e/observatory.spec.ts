@@ -61,8 +61,10 @@ test.describe("Kontur v4.0 Observatory E2E (Full 4-Book Saga)", () => {
     // Verify Solar System epoch switcher & live 2026 orbital station telemetry
     await page.getByTestId("era-crisis-deterrence").click();
     await expect(page.getByTestId("observatory-inspector")).toContainText("Космолифты");
+    await expect(page.locator('option[value="gw-earth"]')).toBeAttached();
     await page.getByTestId("era-bunker-era").click();
     await expect(page.getByTestId("observatory-inspector")).toContainText("Плутон");
+    await expect(page.locator('option[value="bunker-uranus"]')).toBeAttached();
     await page.getByTestId("era-real-2026").click();
     await expect(page.getByTestId("orbital-btn-iss")).toBeVisible();
     await page.getByTestId("orbital-btn-iss").click();
@@ -95,7 +97,7 @@ test.describe("Kontur v4.0 Observatory E2E (Full 4-Book Saga)", () => {
     expect(diag?.enabled).toBe(true);
     expect(diag?.state).toBe("running");
     expect(diag?.volume ?? 0).toBeGreaterThanOrEqual(0.7);
-    expect(diag?.rms ?? 0).toBeGreaterThan(0.0005);
+    expect(diag?.rms ?? 0).toBeGreaterThan(0.001);
 
     // Switch motif theme cleanly & toggle off
     const themeSelect = page.getByRole("combobox", { name: /Мотив|Theme|主题/i });
@@ -193,8 +195,13 @@ test.describe("Kontur v4.0 Observatory E2E (Full 4-Book Saga)", () => {
     await page.keyboard.press("h");
     await expect(page.getByTestId("observatory-inspector")).toBeVisible();
 
-    // Verify Act 04 Doomsday Battle / 3.5m Inspect toggle works cleanly
+    // Verify Act 04 Doomsday Battle / Swordholder Strike / 3.5m Inspect toggle works cleanly
     await page.getByTestId("act-droplet-qcd").click();
+    await page.getByTestId("droplet-swordholder-btn").click();
+    await expect(page.getByTestId("droplet-swordholder-btn")).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
     await page.getByTestId("droplet-inspect-btn").click();
     await expect(page.getByTestId("droplet-inspect-btn")).toHaveAttribute(
       "aria-pressed",

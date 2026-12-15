@@ -10,8 +10,27 @@ export interface KeplerPoint3 {
   z: number;
 }
 
+const EARTH_OBLIQUITY_RAD = (23.439291 * Math.PI) / 180;
+
+/** Solve Kepler's equation M = E - e sin(E) to < 1e-7 rad for e in [0, 0.99). */
+export function solveEccentricAnomaly(meanAnomalyRad: number, eccentricity: number): number {
+  const twoPi = Math.PI * 2;
+  const m = ((meanAnomalyRad % twoPi) + twoPi) % twoPi;
+  const e = Math.min(0.985, Math.max(0, eccentricity));
+  let E = e < 0.8 ? m + e * Math.sin(m) : Math.PI;
+  for (let iter = 0; iter < 6; iter++) {
+    const f = E - e * Math.sin(E) - m;
+    const fp = 1 - e * Math.cos(E);
+    const dE = f / Math.max(1e-8, fp);
+    E -= dE;
+    if (Math.abs(dE) < 1e-7) break;
+  }
+  return E;
+}
+
 /**
  * Evaluates a 3D orbital point in scene coordinates (X, Z_ecl, -Y_ecl) at phase offset `phaseShiftRad`.
+ * By default rotates TEME equatorial elements into the J2000 ecliptic plane via Earth's obliquity.
  */
 export function evaluateKeplerPoint(
   el: Pick<
@@ -21,17 +40,16 @@ export function evaluateKeplerPoint(
   semiMajor: number,
   phaseShiftRad: number,
   out: KeplerPoint3 = { x: 0, y: 0, z: 0 },
+  obliquityRad: number = EARTH_OBLIQUITY_RAD,
 ): KeplerPoint3 {
   const deg2rad = Math.PI / 180;
   const i = el.inclinationDeg * deg2rad;
   const om = el.raanDeg * deg2rad;
   const w = el.argPericenterDeg * deg2rad;
   const m0 = el.meanAnomalyDeg * deg2rad + phaseShiftRad;
-  const e = Math.min(0.76, Math.max(0, el.eccentricity));
+  const e = Math.min(0.95, Math.max(0, el.eccentricity));
 
-  let E = m0 + e * Math.sin(m0);
-  E -= (E - e * Math.sin(E) - m0) / (1 - e * Math.cos(E));
-
+  const E = solveEccentricAnomaly(m0, e);
   const xp = semiMajor * (Math.cos(E) - e);
   const yp = semiMajor * Math.sqrt(1 - e * e) * Math.sin(E);
 
@@ -45,13 +63,19 @@ export function evaluateKeplerPoint(
   const px =
     (cosO * cosW - sinO * sinW * cosI) * xp +
     (-cosO * sinW - sinO * cosW * cosI) * yp;
-  const py =
+  const pyEq =
     (sinO * cosW + cosO * sinW * cosI) * xp +
     (-sinO * sinW + cosO * cosW * cosI) * yp;
-  const pz = sinW * sinI * xp + cosW * sinI * yp;
+  const pzEq = sinW * sinI * xp + cosW * sinI * yp;
+
+  // Rotate TEME equatorial -> Ecliptic J2000 around +X by obliquityRad
+  const cosEps = Math.cos(obliquityRad);
+  const sinEps = Math.sin(obliquityRad);
+  const pyEcl = pyEq * cosEps + pzEq * sinEps;
+  const pzEcl = -pyEq * sinEps + pzEq * cosEps;
 
   out.x = px;
-  out.y = pz;
-  out.z = -py;
+  out.y = pzEcl;
+  out.z = -pyEcl;
   return out;
 }

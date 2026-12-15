@@ -69,9 +69,9 @@ const CORE_ACTS: Record<
     },
     l2: {
       copy: {
-        ru: "Гелиоцентрические орбиты планет соответствуют эфемеридам (VSOP87 / DE440), а «Вояджер-1», «Вояджер-2» и New Horizons отслеживаются в реальном времени по векторам траектории эпохи 14 декабря 2026 г. Плотность потока радиосигнала убывает с расстоянием как $1/r^2$.",
-        en: "Heliocentric planet orbits follow modern ephemerides, while Voyager 1, Voyager 2, and New Horizons propagate forward from their Dec 14, 2026 state vectors. Free-space radio flux falls off inversely with the square of distance ($1/r^2$).",
-        "zh-CN": "行星日心轨道基于精密历表，“旅行者1号”、“旅行者2号”与“新视野号”从2026年12月14日实测状态矢量实时外推。自由空间射电通量按平方反比（$1/r^2$）衰减。",
+        ru: "Гелиоцентрические орбиты планет, карликовой планеты Церера, Плутона и главных спутников (МАС дек. 2026: Сатурн — 285, Юпитер — 101, Уран — 29, Нептун — 16) соответствуют эфемеридам (VSOP87 / DE440). «Вояджер-1» (18 ноября 2026 преодолел **1 световой день** — свыше 173,1 а.е.), «Вояджер-2», New Horizons и Europa Clipper (пролёт Земли 3 декабря 2026) отслеживаются по векторам JPL Horizons от 14 декабря 2026 г. Поток падает как $1/r^2$.",
+        en: "Heliocentric orbits for planets, dwarf planet Ceres, Pluto, and major moons (IAU Dec 2026 confirmed totals: Saturn 285, Jupiter 101, Uranus 29, Neptune 16) follow modern ephemerides. Voyager 1 (passed **1 light-day** on Nov 18, 2026, >173.1 AU), Voyager 2, New Horizons, and Europa Clipper (Dec 3, 2026 Earth gravity-assist flyby) propagate live from Dec 14, 2026 JPL Horizons vectors; free-space flux decays as $1/r^2$.",
+        "zh-CN": "行星、矮行星谷神星、冥王星与主卫星群（IAU 2026年12月确认卫星总数：土星285、木星101、天王星29、海王星16）遵循精密历表；旅行者1号（2026年11月18日突破**1光日**，超173.1 AU）、旅行者2号、新视野号与木卫二快船号（12月3日掠地引力弹弓）均从2026年12月14日 JPL Horizons 历元矢量实时外推。自由空间通量按 $1/r^2$ 衰减。",
       },
       equations: [
         String.raw`t_{\text{light}} = \frac{r}{c}, \qquad 1\,\text{AU}/c \approx 499.0\,\text{s} \approx 8.32\,\text{min}`,
@@ -356,9 +356,9 @@ const CORE_ACTS: Record<
     },
     l3: {
       copy: {
-        ru: "**Астрофизика дек. 2026:** В декабре 2026 опубликован каталог **ESA Gaia DR4** (2,8 млрд объектов, 66 месяцев астрометрии и 23 спящие чёрные дыры). **Теория игр и КМ:** 1) Релятивистская задержка $2d/c$ нарушает классическое сотрудничество при технологическом взрыве. 2) **Теорема о запрете сверхсветовой связи** строго доказывает, что запутанность «софонов» не передаёт бит: редуцированная матрица Боба $\\rho_B$ инвариантна к любым локальным унитарным операциям Алисы $U_A$.",
-        en: "**Dec 2026 Astrophysics:** **ESA Gaia DR4** (Dec 2026) maps 2.8B sources across 66 months with 23 dormant black holes. **Game Theory & QM:** (1) Light-speed latency $2d/c$ destabilizes repeated-game trust under rapid technological explosions. (2) The **No-Communication Theorem** proves entanglement cannot signal FTL: Bob's reduced density matrix $\\rho_B$ is invariant under any local unitary $U_A$ chosen by Alice.",
-        "zh-CN": "**2026年12月天体物理：** **ESA Gaia DR4** 正式公布28亿颗天体、66个月历元测量与23个休眠黑洞。**博弈论与量子力学：** ① 光速往返时延 $2d/c$ 在技术爆炸下瓦解重复博弈信任；② **量子不可通讯定理**证明纠缠无法超光速传信：爱丽丝的任何局域幺正变换 $U_A$ 都不改变鲍勃的约化密度矩阵 $\\rho_B$。",
+        ru: "**Астрофизика дек. 2026:** В декабре 2026 опубликован каталог **ESA Gaia DR4** (2,8 млрд объектов, 66 месяцев астрометрии, ~550 новых экзопланет и 23 спящие чёрные дыры, включая Gaia BH21). **Теория игр и КМ:** 1) Релятивистская задержка $2d/c$ нарушает классическое сотрудничество при технологическом взрыве. 2) **Теорема о запрете сверхсветовой связи** строго доказывает, что запутанность «софонов» не передаёт бит: редуцированная матрица Боба $\\rho_B$ инвариантна к любым локальным унитарным операциям Алисы $U_A$.",
+        en: "**Dec 2026 Astrophysics:** **ESA Gaia DR4** (Dec 2026) maps 2.8B sources across 66 months, adding ~550 exoplanet candidates and 23 dormant black holes including Gaia BH21. **Game Theory & QM:** (1) Light-speed latency $2d/c$ destabilizes repeated-game trust under rapid technological explosions. (2) The **No-Communication Theorem** proves entanglement cannot signal FTL: Bob's reduced density matrix $\\rho_B$ is invariant under any local unitary $U_A$ chosen by Alice.",
+        "zh-CN": "**2026年12月天体物理：** **ESA Gaia DR4** 正式公布28亿颗天体、66个月历元测量、约550个系外行星候选体及含 Gaia BH21 在内的23个休眠黑洞。**博弈论与量子力学：** ① 光速往返时延 $2d/c$ 在技术爆炸下瓦解重复博弈信任；② **量子不可通讯定理**证明纠缠无法超光速传信：爱丽丝的任何局域幺正变换 $U_A$ 都不改变鲍勃的约化密度矩阵 $\\rho_B$。",
       },
       equations: [
         String.raw`\rho_B' = \operatorname{Tr}_A\!\left[(U_A \otimes I)\,\rho_{AB}\,(U_A^\dagger \otimes I)\right] = \operatorname{Tr}_A(\rho_{AB}) = \tfrac{1}{2}I`,
@@ -450,9 +450,9 @@ const CORE_ACTS: Record<
     },
     l3: {
       copy: {
-        ru: "**Фронтир декабря 2026:** 1) **DESI (2025–2026) + CMB + SNe** дают указания ($3{,}1\\text{–}4+\\,\\sigma$) на эволюционирующую тёмную энергию ($w_0 \\approx -0{,}75,\\, w_a \\approx -0{,}85$), а обзор **ESA Euclid (DR1, конец 2026)** проверяет $\\Lambda\\text{CDM}$ и пространственную кривизну $\\Omega_k$. 2) **LVK** завершил цикл O4 (каталог **GWTC-5.0** $\\approx 390$ событий; старт **IR1** в январе 2027), тогда как корабль «Гравитация» излучал бы амплитуду всего $h \\sim 10^{-60}$.",
-        en: "**December 2026 Frontier:** (1) **DESI (2025–2026) + CMB + SNe** show $3.1\\text{–}4+\\,\\sigma$ preference for dynamical dark energy ($w_0 \\approx -0.75,\\, w_a \\approx -0.85$), with **ESA Euclid (DR1, late 2026)** testing $\\Lambda\\text{CDM}$ and spatial curvature $\\Omega_k$. (2) **LVK** completed O4 (**GWTC-5.0** $\\approx 390$ events, **IR1** Jan 2027), whereas a mega-starship drive would emit only $h \\sim 10^{-60}$.",
-        "zh-CN": "**2026年12月前沿：** ① **DESI (2025–2026) + CMB + SNe** 显示演化暗能量线索（$w_0 \\approx -0.75, w_a \\approx -0.85$），**ESA 欧几里得（2026年底 DR1）**正仲裁 $\\Lambda\\text{CDM}$ 与曲率 $\\Omega_k$；② **LVK** 完成 O4（**GWTC-5.0** 约390例事件，2027年1月启动 **IR1**），而百万吨飞船引力辐射应变仅为 $h \\sim 10^{-60}$。",
+        ru: "**Фронтир декабря 2026:** 1) **DESI (2025–2026) + CMB + SNe** дают указания ($3{,}1\\text{–}4+\\,\\sigma$) на эволюционирующую тёмную энергию ($w_0 \\approx -0{,}75,\\, w_a \\approx -0{,}85$), а первый открытый релиз **ESA Euclid DR1-Foundation (12 ноября 2026)** уточняет $\\Lambda\\text{CDM}$ и кривизну $\\Omega_k$. 2) **LVK** завершил цикл O4 (каталог **GWTC-5.0** $\\approx 390$ событий; старт **IR1** в январе 2027), тогда как корабль «Гравитация» излучал бы амплитуду всего $h \\sim 10^{-60}$.",
+        en: "**December 2026 Frontier:** (1) **DESI (2025–2026) + CMB + SNe** show $3.1\\text{–}4+\\,\\sigma$ preference for dynamical dark energy ($w_0 \\approx -0.75,\\, w_a \\approx -0.85$), while **ESA Euclid DR1-Foundation (released Nov 12, 2026)** sharpens constraints on $\\Lambda\\text{CDM}$ and spatial curvature $\\Omega_k$. (2) **LVK** completed O4 (**GWTC-5.0** $\\approx 390$ events, **IR1** Jan 2027), whereas a mega-starship drive would emit only $h \\sim 10^{-60}$.",
+        "zh-CN": "**2026年12月前沿：** ① **DESI (2025–2026) + CMB + SNe** 显示演化暗能量线索（$w_0 \\approx -0.75, w_a \\approx -0.85$），**ESA 欧几里得 DR1-Foundation（2026年11月12日发布）**正精准检验 $\\Lambda\\text{CDM}$ 与曲率 $\\Omega_k$；② **LVK** 完成 O4（**GWTC-5.0** 约390例事件，2027年1月启动 **IR1**），而百万吨飞船引力辐射应变仅为 $h \\sim 10^{-60}$。",
       },
       equations: [
         String.raw`\begin{aligned}\frac{H^2(a)}{H_0^2} &= \frac{\Omega_m}{a^3} + \frac{\Omega_k}{a^2} \\ &+ \Omega_{\text{DE}}\,a^{-3(1+w_0+w_a)} e^{-3w_a(1-a)}\end{aligned}`,
@@ -531,16 +531,16 @@ const CORE_ACTS: Record<
         "zh-CN": "对纸面上的二维人而言，闭合圆圈是打不开的保险箱，但三维的你一眼就能看见中心！同理，沿第四维坐标轴滑动三维球体的切片，外壳会收缩消隐，无需破壁便能直达核心。",
       },
       tryAction: {
-        ru: "Сдвиньте четвёртую координату, а затем переключитесь на «Проекция в 2D» и сплющите систему в плоский лист.",
-        en: "Sweep the 4th coordinate, then switch to '3D → 2D Projection' and flatten the planetary orbits onto one sheet.",
-        "zh-CN": "滑动第四维坐标，再切换至“三维 → 二维投影”，观察行星轨道如何被压平至二维平面。",
+        ru: "Вскройте 4D-срезом броню «Капли» («Синий космос»), а затем запустите Двумерный лист и наблюдайте уход «Ореола».",
+        en: "Slice open the Droplet hull in 4D (Blue Space ambush), then trigger the Dual-Vector Foil painting collapse as Halo escapes.",
+        "zh-CN": "用四维切片剖析水滴外壳（“蓝色空间号”伏击），再展开二向箔观察太阳系二维化与“星环号”曲率逃逸。",
       },
     },
     l2: {
       copy: {
-        ru: "Гиперплоскость $w = w_0$ пересекает 4-сферу радиуса $R$ по 3D-сфере радиуса $r(w_0) = \\sqrt{R^2 - w_0^2}$: при $|w_0| > R$ внешняя стенка исчезает (обобщение теоремы Жордана–Брауэра). Двумерная проекция $\\pi(x, y, z) = (x, 0, z)$ демонстрирует необратимую потерю координаты глубины.",
-        en: "A hyperplane $w = w_0$ slices a 4-sphere of radius $R$ into a 3D sphere of radius $r(w_0) = \\sqrt{R^2 - w_0^2}$: once $|w_0| > R$ the outer wall vanishes (generalized Jordan–Brouwer separation). Orthogonal projection $\\pi(x, y, z) = (x, 0, z)$ illustrates irreversible depth loss.",
-        "zh-CN": "超平面 $w = w_0$ 截半径为 $R$ 的四维球，得到半径为 $r(w_0) = \\sqrt{R^2 - w_0^2}$ 的三维球面：当 $|w_0| > R$ 时外壳完全消失（广义若尔当-布劳威尔定理）。二维投影 $\\pi(x, y, z) = (x, 0, z)$ 演示空间深度信息的丢失。",
+        ru: "Гиперплоскость $w = w_0$ пересекает 4-сферу и зеркальную оболочку Капли (засада «Синего космоса») по 3D-сечению радиуса $r(w_0) = \\sqrt{R^2 - w_0^2}$: при $|w_0| > R$ защитная стена исчезает (обобщение теоремы Жордана–Брауэра). Двумерная проекция от краевого Двумерного листа разворачивает Солнце и планеты в плоскую картину, пока корабль «Ореол» уходит на кривизной тяге.",
+        en: "A hyperplane $w = w_0$ slices a 4-sphere — and the Droplet's mirror hull during Blue Space's 4D ambush — into radius $r(w_0) = \\sqrt{R^2 - w_0^2}$: once $|w_0| > R$ the outer wall vanishes (generalized Jordan–Brouwer separation). Orthogonal projection from an off-center Dual-Vector Foil unrolls planets into a flat spiral painting while Halo departs at curvature velocity.",
+        "zh-CN": "超平面 $w = w_0$ 截四维球及“蓝色空间号”伏击中的水滴镜面外壳，截面半径 $r(w_0) = \\sqrt{R^2 - w_0^2}$：当 $|w_0| > R$ 时封闭外壳消失（广义若尔当-布劳威尔定理）。外缘二向箔将太阳系展开为二维画卷，而曲率飞船“星环号”趁机逃离。",
       },
       equations: [
         String.raw`r_{\text{slice}}(w_0) = \sqrt{\max\!\left(0,\, R^2 - w_0^2\right)}`,

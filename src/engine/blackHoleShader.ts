@@ -12,6 +12,18 @@ export const GARGANTUA_RAYMARCH_VERTEX = /* glsl */ `
   varying vec3 vLocalPos;
   varying vec3 vLocalCam;
 
+  vec3 sampleBackgroundStars(vec3 d) {
+    vec3 p = normalize(d) * 58.0;
+    vec3 cell = floor(p);
+    vec3 f = fract(p) - 0.5;
+    float h = fract(sin(dot(cell, vec3(127.1, 311.7, 74.7))) * 43758.5453);
+    if (h < 0.88) return vec3(0.0);
+    float r = length(f);
+    float star = exp(-r * r * 36.0) * smoothstep(0.88, 1.0, h);
+    vec3 starTint = mix(vec3(0.75, 0.88, 1.15), vec3(1.18, 0.92, 0.68), fract(h * 17.3));
+    return starTint * star * 1.1;
+  }
+
   void main() {
     vLocalPos = position;
     // Exact inverse of translation + rotation + uniform scale (WebGL2 GLSL)
@@ -53,7 +65,7 @@ export const GARGANTUA_RAYMARCH_FRAGMENT = /* glsl */ `
     float omega = 1.65 / pow(max(0.45, r), 1.35);
     float shear = ang + omega * uTime * 1.15 - r * 4.4;
 
-    float ringBand = noise(vec2(r * 9.5, shear * 1.5));
+    float ringBand = noise(vec2(r * 9.5, shear * 1.5)) * 0.65 + noise(vec2(r * 22.0, shear * 3.1)) * 0.35;
     float spiral = 0.5 + 0.5 * sin(shear * 3.0 + r * 6.5 + ringBand * 2.2);
     float streak = 0.34 + 0.66 * (ringBand * 0.58 + spiral * 0.42);
 
@@ -87,6 +99,18 @@ export const GARGANTUA_RAYMARCH_FRAGMENT = /* glsl */ `
     return vec4(col * (streak + iscoPeak) * beam, alpha);
   }
 
+  vec3 sampleBackgroundStars(vec3 d) {
+    vec3 p = normalize(d) * 58.0;
+    vec3 cell = floor(p);
+    vec3 f = fract(p) - 0.5;
+    float h = fract(sin(dot(cell, vec3(127.1, 311.7, 74.7))) * 43758.5453);
+    if (h < 0.88) return vec3(0.0);
+    float r = length(f);
+    float star = exp(-r * r * 36.0) * smoothstep(0.88, 1.0, h);
+    vec3 starTint = mix(vec3(0.75, 0.88, 1.15), vec3(1.18, 0.92, 0.68), fract(h * 17.3));
+    return starTint * star * 1.1;
+  }
+
   void main() {
     vec3 rd = normalize(vLocalPos - vLocalCam);
     // Entry point onto bounding sphere
@@ -118,14 +142,15 @@ export const GARGANTUA_RAYMARCH_FRAGMENT = /* glsl */ `
     bool captured = false;
     float minR = 10.0;
 
-    for (int i = 0; i < 30; i++) {
+    vec3 deflectedCol = vec3(0.0);
+    for (int i = 0; i < MAX_STEPS; i++) {
       float r = length(pos);
       minR = min(minR, r);
       if (r < rs) {
         captured = true;
         break;
       }
-      if (r > uProxyRadius + 0.08 && dot(pos, dir) > 0.0) {
+      if (r > uProxyRadius + 0.06 && dot(pos, dir) > 0.0) {
         break;
       }
 
@@ -163,8 +188,11 @@ export const GARGANTUA_RAYMARCH_FRAGMENT = /* glsl */ `
       vec3 finalCol = accumCol + ringCol;
       gl_FragColor = vec4(finalCol * uOpacity, uOpacity);
     } else {
-      vec3 finalCol = accumCol + ringCol;
-      float alpha = clamp((1.0 - trans) + photonRing * 0.65, 0.0, 1.0) * uOpacity;
+      float deflection = length(dir - diskRot * rd);
+      float lensBoost = smoothstep(0.04, 0.28, deflection);
+      deflectedCol = sampleBackgroundStars(dir) * lensBoost * trans;
+      vec3 finalCol = accumCol + ringCol + deflectedCol;
+      float alpha = clamp((1.0 - trans) + photonRing * 0.65 + length(deflectedCol) * 0.8, 0.0, 1.0) * uOpacity;
       if (alpha < 0.008) discard;
       gl_FragColor = vec4(finalCol * uOpacity, alpha);
     }
@@ -176,10 +204,14 @@ export interface GargantuaHandle {
   material: THREE.ShaderMaterial;
 }
 
-export function createGargantuaBlackHole(proxyRadius = 2.65): GargantuaHandle {
+export function createGargantuaBlackHole(
+  proxyRadius = 2.65,
+  isSoftware = false,
+): GargantuaHandle {
+  const stepDefine = isSoftware ? "#define MAX_STEPS 24\n" : "#define MAX_STEPS 44\n";
   const mat = new THREE.ShaderMaterial({
     vertexShader: GARGANTUA_RAYMARCH_VERTEX,
-    fragmentShader: GARGANTUA_RAYMARCH_FRAGMENT,
+    fragmentShader: stepDefine + GARGANTUA_RAYMARCH_FRAGMENT,
     uniforms: {
       uTime: { value: 0 },
       uBetaMax: { value: 0.58 },

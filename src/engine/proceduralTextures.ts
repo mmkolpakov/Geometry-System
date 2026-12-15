@@ -86,6 +86,7 @@ function configureRepeatTexture(
   tex.wrapT = THREE.RepeatWrapping;
   tex.repeat.set(repX, repY);
   tex.anisotropy = anisotropy;
+  tex.unpackAlignment = 1;
   tex.generateMipmaps = true;
   tex.minFilter = THREE.LinearMipmapLinearFilter;
   tex.magFilter = THREE.LinearFilter;
@@ -199,35 +200,60 @@ export function createWaterNormalTexture(maxAnisotropy: number): THREE.DataTextu
 }
 
 /**
- * Swirling translucent atmospheric cloud layer for Earth (Act 01).
+ * Single-channel (R8 RedFormat) swirling atmospheric cloud map for Earth (Act 01) — 4x VRAM savings.
  */
 export function createEarthCloudsTexture(maxAnisotropy: number): THREE.DataTexture {
-  const w = 256;
-  const h = 128;
-  const data = new Uint8Array(w * h * 4);
+  const w = 512;
+  const h = 256;
+  const data = new Uint8Array(w * h);
   for (let y = 0; y < h; y++) {
     const v = y / h;
-    // Polar taper so UV pole pinching isn't glaring
     const latMask = Math.sin(v * Math.PI);
     for (let x = 0; x < w; x++) {
       const u = x / w;
-      const swirl = tileFbm(u + Math.sin(v * Math.PI * 3) * 0.08, v, 5, 4, 307);
-      const wisps = tileNoise(u, v, 14, 409);
-      const density = Math.max(0, (swirl * 0.72 + wisps * 0.28 - 0.44) * 2.35) * (0.45 + 0.55 * latMask);
-      const alpha = Math.min(235, Math.round(density * 230));
-      const idx = (y * w + x) * 4;
-      data[idx] = 244;
-      data[idx + 1] = 248;
-      data[idx + 2] = 255;
-      data[idx + 3] = alpha;
+      const swirl = tileFbm(u + Math.sin(v * Math.PI * 3) * 0.085, v, 6, 4, 307);
+      const wisps = tileNoise(u, v, 18, 409);
+      const density =
+        Math.max(0, (swirl * 0.72 + wisps * 0.28 - 0.43) * 2.4) *
+        (0.42 + 0.58 * latMask);
+      data[y * w + x] = Math.min(245, Math.round(density * 240));
     }
   }
   return configureRepeatTexture(
-    new THREE.DataTexture(data, w, h, THREE.RGBAFormat),
+    new THREE.DataTexture(data, w, h, THREE.RedFormat),
     1,
     1,
     Math.min(4, maxAnisotropy),
-    true,
+  );
+}
+
+/**
+ * Single-channel (R8 RedFormat) planetary urban night-lights network seeded along temperate corridors.
+ */
+export function createEarthCityLightsTexture(maxAnisotropy: number): THREE.DataTexture {
+  const w = 512;
+  const h = 256;
+  const data = new Uint8Array(w * h);
+  for (let y = 0; y < h; y++) {
+    const v = y / h;
+    const latDeg = Math.abs((v - 0.5) * 180);
+    // Concentrate population belts in 10..56 deg latitude bands
+    const latBand = Math.exp(-Math.pow((latDeg - 34) / 22, 2));
+    for (let x = 0; x < w; x++) {
+      const u = x / w;
+      const cluster = tileFbm(u, v, 8, 3, 991);
+      const arterial = 1.0 - Math.abs(tileNoise(u, v, 24, 1213) * 2 - 1);
+      const core = Math.pow(Math.max(0, (cluster - 0.56) * 2.4), 1.6);
+      const road = arterial * Math.max(0, cluster - 0.48) * 1.4;
+      const val = Math.min(255, Math.round((core * 0.85 + road * 0.55) * latBand * 255));
+      data[y * w + x] = val;
+    }
+  }
+  return configureRepeatTexture(
+    new THREE.DataTexture(data, w, h, THREE.RedFormat),
+    1,
+    1,
+    Math.min(4, maxAnisotropy),
   );
 }
 
@@ -355,7 +381,7 @@ export function createSciFiHullTrimTextures(
 }
 
 /**
- * Subtle cratered or zonal-banded grayscale bump map for rocky planets / gas giants.
+ * Single-channel (RedFormat) cratered or zonal-banded bump map for rocky planets / gas giants.
  */
 export function createPlanetBumpTexture(
   seed: number,
@@ -364,7 +390,7 @@ export function createPlanetBumpTexture(
 ): THREE.DataTexture {
   const w = 256;
   const h = 128;
-  const data = new Uint8Array(w * h * 4);
+  const data = new Uint8Array(w * h);
   for (let y = 0; y < h; y++) {
     const v = y / h;
     for (let x = 0; x < w; x++) {
@@ -373,16 +399,11 @@ export function createPlanetBumpTexture(
       const bands = banded
         ? 0.5 + 0.5 * Math.sin((v * 9 + fbm * 0.75) * Math.PI * 2)
         : 1 - Math.abs(tileNoise(u, v, 12, seed + 19) * 2 - 1);
-      const val = Math.max(0, Math.min(255, Math.round((fbm * 0.55 + bands * 0.45) * 255)));
-      const idx = (y * w + x) * 4;
-      data[idx] = val;
-      data[idx + 1] = val;
-      data[idx + 2] = val;
-      data[idx + 3] = 255;
+      data[y * w + x] = Math.max(0, Math.min(255, Math.round((fbm * 0.55 + bands * 0.45) * 255)));
     }
   }
   return configureRepeatTexture(
-    new THREE.DataTexture(data, w, h, THREE.RGBAFormat),
+    new THREE.DataTexture(data, w, h, THREE.RedFormat),
     1,
     1,
     Math.min(4, maxAnisotropy),

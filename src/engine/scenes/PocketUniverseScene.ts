@@ -164,7 +164,38 @@ export class PocketUniverseScene implements ISceneController {
         depthWrite: false,
       }),
     );
-    this.pocketCoreGroup.add(bulb, spiralCluster, shell);
+
+    // 5-kg Ecological Sphere (Cheng Xin / Sophon biosphere orb inside Pocket Universe 647)
+    const ecoGroup = new THREE.Group();
+    ecoGroup.position.set(0.95, 0.22, 0.25);
+    const ecoShell = new THREE.Mesh(
+      new THREE.SphereGeometry(0.135, 24, 16),
+      new THREE.MeshPhysicalMaterial({
+        color: "#bcecff",
+        transparent: true,
+        opacity: 0.44,
+        roughness: 0.08,
+        metalness: 0.1,
+        transmission: 0.45,
+      }),
+    );
+    const ecoBiosphere = new THREE.Mesh(
+      new THREE.SphereGeometry(0.082, 16, 12),
+      new THREE.MeshStandardMaterial({
+        color: "#4da86a",
+        emissive: "#1c5432",
+        emissiveIntensity: 0.55,
+        roughness: 0.65,
+      }),
+    );
+    const ecoSun = new THREE.Mesh(
+      new THREE.SphereGeometry(0.02, 10, 8),
+      new THREE.MeshBasicMaterial({ color: new THREE.Color(1.75, 1.35, 0.65) }),
+    );
+    ecoSun.position.set(0.095, 0.04, 0.02);
+    ecoGroup.add(ecoShell, ecoBiosphere, ecoSun);
+
+    this.pocketCoreGroup.add(bulb, spiralCluster, shell, ecoGroup);
     this.group.add(this.pocketCoreGroup);
 
     const pGeo = new THREE.BufferGeometry();

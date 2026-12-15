@@ -24,8 +24,10 @@ export const UI_STRINGS: Record<
     audioThemeLabel: string;
     audioThemes: Record<AudioThemeId, string>;
     dropletBattleLabel: string;
+    dropletSwordholderLabel: string;
     dropletInspectLabel: string;
     dropletSpecCardL1: string;
+    planetMoonsLabel: string;
     ninesWord: string;
     probeEpochBadge: string;
     photoidPresetSafeL1: string;
@@ -233,7 +235,10 @@ export const UI_STRINGS: Record<
       starmanShort: string;
       europaClipperShort: string;
       staircaseProbe: string;
+      gravityBluespaceShort: string;
       bunkerJupiter: string;
+      bunkerUranus: string;
+      bunkerNeptune: string;
       haloCity: string;
       calabiYau6D: string;
       cccAeonRings: string;
@@ -248,9 +253,22 @@ export const UI_STRINGS: Record<
       | "saturn"
       | "uranus"
       | "neptune"
+      | "ceres"
       | "moon"
+      | "phobos"
+      | "deimos"
+      | "io"
       | "europa"
+      | "ganymede"
+      | "callisto"
+      | "enceladus"
+      | "rhea"
       | "titan"
+      | "iapetus"
+      | "titania"
+      | "oberon"
+      | "triton"
+      | "charon"
       | "voyager-1"
       | "voyager-2"
       | "new-horizons"
@@ -262,8 +280,12 @@ export const UI_STRINGS: Record<
       | "tesla-roadster"
       | "europa-clipper"
       | "space-elevator"
+      | "gw-earth"
       | "staircase-probe"
+      | "gravity-bluespace"
       | "bunker-jupiter"
+      | "bunker-uranus"
+      | "bunker-neptune"
       | "halo-city"
       | "pluto-vault",
       string
@@ -297,10 +319,12 @@ export const UI_STRINGS: Record<
       "solaris-80s": "Солярис · 80-е",
     },
     dropletBattleLabel: "Бой Судного дня",
+    dropletSwordholderLabel: "Срыв антенн ГВ",
     dropletInspectLabel: "Осмотр 3,5 м",
     dropletSpecCardL1: "~3,5 м · сверхсильная зеркальная оболочка",
+    planetMoonsLabel: "Подтв. спутники (МАС · дек. 2026)",
     ninesWord: "«9»",
-    probeEpochBadge: "Телеметрия JPL Horizons · старт 14.12.2026 (прогноз по векторам скорости)",
+    probeEpochBadge: "JPL Horizons · 14.12.2026 · Вояджер-1 > 1 св. дня (18.11) · пролёт Clipper (03.12)",
     photoidPresetSafeL1: "Слабый удар (звезда цела)",
     photoidPresetUnbindL1: "Разрушить звезду",
     photoidUnboundL1: "Звезда разрушается от удара",
@@ -587,7 +611,10 @@ export const UI_STRINGS: Record<
       starmanShort: "Starman",
       europaClipperShort: "Europa Clipper",
       staircaseProbe: "Зонд «Лестница»",
+      gravityBluespaceShort: "«Гравитация» / «Синее пространство»",
       bunkerJupiter: "Бункер-сити (Юпитер)",
+      bunkerUranus: "Бункер-сити (Уран)",
+      bunkerNeptune: "Бункер-сити (Нептун)",
       haloCity: "«Звёздное кольцо»",
       calabiYau6D: "6 скрытых измерений (Калаби–Яу)",
       cccAeonRings: "Кольца циклов Вселенной (эоны)",
@@ -602,9 +629,22 @@ export const UI_STRINGS: Record<
       saturn: "Сатурн",
       uranus: "Уран",
       neptune: "Нептун",
+      ceres: "Церера (Пояс астероидов)",
       moon: "Луна (спутник Земли)",
+      phobos: "Фобос (Марс)",
+      deimos: "Деймос (Марс)",
+      io: "Ио (Юпитер)",
       europa: "Европа (Юпитер)",
+      ganymede: "Ганимед (Юпитер)",
+      callisto: "Каллисто (Юпитер)",
+      enceladus: "Энцелад (Сатурн)",
+      rhea: "Рея (Сатурн)",
       titan: "Титан (Сатурн)",
+      iapetus: "Япет (Сатурн)",
+      titania: "Титания (Уран)",
+      oberon: "Оберон (Уран)",
+      triton: "Тритон (Нептун)",
+      charon: "Харон (Плутон)",
       "voyager-1": "КА «Вояджер-1»",
       "voyager-2": "КА «Вояджер-2»",
       "new-horizons": "КА «Новые горизонты»",
@@ -616,8 +656,12 @@ export const UI_STRINGS: Record<
       "tesla-roadster": "SpaceX Roadster / Starman",
       "europa-clipper": "Europa Clipper (НАСА)",
       "space-elevator": "Орбитальные лифты (экв.)",
+      "gw-earth": "Земной ретранслятор ГВ",
       "staircase-probe": "Зонд «Лестница» (Юнь Тяньмин)",
+      "gravity-bluespace": "«Гравитация» и «Синее пространство»",
       "bunker-jupiter": "Бункер-сити в тени Юпитера",
+      "bunker-uranus": "Бункер-сити в тени Урана",
+      "bunker-neptune": "Бункер-сити в тени Нептуна",
       "halo-city": "«Звёздное кольцо» у Сатурна",
       "pluto-vault": "Хранилище цивилизации (Плутон)",
     },
@@ -660,10 +704,12 @@ export const UI_STRINGS: Record<
       "solaris-80s": "Solaris · 80s",
     },
     dropletBattleLabel: "Doomsday Battle",
+    dropletSwordholderLabel: "GW-Relay Strike",
     dropletInspectLabel: "Inspect 3.5 m",
     dropletSpecCardL1: "~3.5 m · mirror strong-force shell",
+    planetMoonsLabel: "Confirmed moons (IAU · Dec 2026)",
     ninesWord: "nines",
-    probeEpochBadge: "NASA JPL Horizons · Dec 14, 2026 epoch (live velocity propagation)",
+    probeEpochBadge: "NASA JPL Horizons · Dec 14, 2026 · Voyager 1 >1 light-day (Nov 18) · Clipper flyby (Dec 3)",
     photoidPresetSafeL1: "Survivable strike",
     photoidPresetUnbindL1: "Shatter the star",
     photoidUnboundL1: "Impact destroys the star",
@@ -950,7 +996,10 @@ export const UI_STRINGS: Record<
       starmanShort: "Starman",
       europaClipperShort: "Europa Clipper",
       staircaseProbe: "Staircase Probe",
+      gravityBluespaceShort: "Gravity / Blue Space",
       bunkerJupiter: "Jupiter Bunker Cities",
+      bunkerUranus: "Uranus Bunker Cities",
+      bunkerNeptune: "Neptune Bunker Cities",
       haloCity: "Halo City (Saturn)",
       calabiYau6D: "6 Curled Dimensions (Calabi–Yau)",
       cccAeonRings: "Cosmic Aeon Cycle Rings",
@@ -965,9 +1014,22 @@ export const UI_STRINGS: Record<
       saturn: "Saturn",
       uranus: "Uranus",
       neptune: "Neptune",
+      ceres: "Ceres (Asteroid Belt)",
       moon: "The Moon (Earth)",
+      phobos: "Phobos (Mars)",
+      deimos: "Deimos (Mars)",
+      io: "Io (Jupiter)",
       europa: "Europa (Jupiter)",
+      ganymede: "Ganymede (Jupiter)",
+      callisto: "Callisto (Jupiter)",
+      enceladus: "Enceladus (Saturn)",
+      rhea: "Rhea (Saturn)",
       titan: "Titan (Saturn)",
+      iapetus: "Iapetus (Saturn)",
+      titania: "Titania (Uranus)",
+      oberon: "Oberon (Uranus)",
+      triton: "Triton (Neptune)",
+      charon: "Charon (Pluto)",
       "voyager-1": "Voyager 1 Probe",
       "voyager-2": "Voyager 2 Probe",
       "new-horizons": "New Horizons Probe",
@@ -979,8 +1041,12 @@ export const UI_STRINGS: Record<
       "tesla-roadster": "SpaceX Tesla Roadster (Starman)",
       "europa-clipper": "NASA Europa Clipper",
       "space-elevator": "Equatorial Space Elevators",
+      "gw-earth": "Earth GW Deterrence Relay",
       "staircase-probe": "Staircase Radiation Sail Probe",
+      "gravity-bluespace": "Gravity & Blue Space (Oort)",
       "bunker-jupiter": "Jupiter Shadow Bunker Cities",
+      "bunker-uranus": "Uranus Shadow Bunker Cities",
+      "bunker-neptune": "Neptune Shadow Bunker Cities",
       "halo-city": "Halo City (Saturn Shadow)",
       "pluto-vault": "Pluto Heritage Museum Vault",
     },
@@ -1023,10 +1089,12 @@ export const UI_STRINGS: Record<
       "solaris-80s": "飞向太空 · 八十年代",
     },
     dropletBattleLabel: "末日战役",
+    dropletSwordholderLabel: "摧毁引力波天线",
     dropletInspectLabel: "3.5米微距检视",
     dropletSpecCardL1: "约3.5米 · 强互作用力镜面外壳",
+    planetMoonsLabel: "已知卫星总数（IAU · 2026年12月）",
     ninesWord: "个9",
-    probeEpochBadge: "NASA JPL Horizons · 2026年12月14日历元（按速度矢量外推）",
+    probeEpochBadge: "JPL Horizons · 2026.12.14 · 旅行者1号超1光日 (11.18) · 快船号掠地 (12.03)",
     photoidPresetSafeL1: "恒星未解体",
     photoidPresetUnbindL1: "击碎恒星",
     photoidUnboundL1: "撞击能量足以瓦解恒星",
@@ -1313,7 +1381,10 @@ export const UI_STRINGS: Record<
       starmanShort: "Starman",
       europaClipperShort: "Europa Clipper",
       staircaseProbe: "阶梯计划探测器",
+      gravityBluespaceShort: "“万有引力号” / “蓝色空间号”",
       bunkerJupiter: "木星掩体城",
+      bunkerUranus: "天王星掩体城",
+      bunkerNeptune: "海王星掩体城",
       haloCity: "星环城（土星）",
       calabiYau6D: "六个隐藏维度（卡拉比-丘）",
       cccAeonRings: "宇宙世代循环环（CCC）",
@@ -1328,9 +1399,22 @@ export const UI_STRINGS: Record<
       saturn: "土星",
       uranus: "天王星",
       neptune: "海王星",
+      ceres: "谷神星（小行星带）",
       moon: "月球（地球卫星）",
+      phobos: "火卫一 · 福波斯",
+      deimos: "火卫二 · 戴摩斯",
+      io: "木卫一 · 伊奥",
       europa: "木卫二 · 欧罗巴",
+      ganymede: "木卫三 · 盖尼米得",
+      callisto: "木卫四 · 卡里斯托",
+      enceladus: "土卫二 · 恩克拉多斯",
+      rhea: "土卫五 · 瑞亚",
       titan: "土卫六 · 泰坦",
+      iapetus: "土卫八 · 伊阿珀托斯",
+      titania: "天卫三 · 泰坦妮娅",
+      oberon: "天卫四 · 奥伯龙",
+      triton: "海卫一 · 特里同",
+      charon: "冥卫一 · 卡戎",
       "voyager-1": "旅行者1号探测器",
       "voyager-2": "旅行者2号探测器",
       "new-horizons": "新视野号探测器",
@@ -1342,8 +1426,12 @@ export const UI_STRINGS: Record<
       "tesla-roadster": "SpaceX 特斯拉跑车 (Starman)",
       "europa-clipper": "木卫二快船号 (NASA)",
       "space-elevator": "赤道太空电梯群（飞刃）",
+      "gw-earth": "地球引力波威慑发射阵",
       "staircase-probe": "阶梯计划辐射帆探测器",
+      "gravity-bluespace": "“万有引力号”与“蓝色空间号”",
       "bunker-jupiter": "木星背阳面掩体城市群",
+      "bunker-uranus": "天王星背阳面掩体城",
+      "bunker-neptune": "海王星背阳面掩体城",
       "halo-city": "土星背阳面“星环城”",
       "pluto-vault": "冥王星地球文明博物馆",
     },

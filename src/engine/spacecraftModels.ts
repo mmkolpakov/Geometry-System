@@ -361,7 +361,7 @@ function buildStellarDreadnought(
     ship.add(fin);
 
     const pipeEdge = new THREE.Mesh(pipeGeo, heatPipeMat);
-    pipeEdge.position.set(-0.46, sgn * 0.042, sgn * 0.59);
+    pipeEdge.position.set(-0.46, -0.041, sgn * 0.597);
     ship.add(pipeEdge);
   }
 
@@ -461,9 +461,10 @@ export function buildDoomsdayFleet(
 
   // 2) 180 Distant Batched Fleet Warships arranged in the canonical rectangular 3D grid wall
   const count = 180;
-  const hullGeo = new THREE.BoxGeometry(0.28, 0.038, 0.046);
-  const superstructureGeo = new THREE.BoxGeometry(0.11, 0.028, 0.068);
-  const torchGeo = new THREE.ConeGeometry(0.02, 0.12, 8);
+  const hullGeo = new THREE.BoxGeometry(0.32, 0.044, 0.052);
+  const superstructureGeo = new THREE.BoxGeometry(0.13, 0.032, 0.076);
+  superstructureGeo.translate(-0.02, 0.024, 0);
+  const torchGeo = new THREE.ConeGeometry(0.022, 0.14, 8);
   torchGeo.rotateZ(Math.PI / 2);
 
   const fleetHulls = new THREE.InstancedMesh(hullGeo, hullMat, count);
@@ -478,6 +479,8 @@ export function buildDoomsdayFleet(
     count,
   );
 
+  const shipEuler = new THREE.Euler(0.04, 0.22, -0.03);
+  const aftUnitOffset = new THREE.Vector3(-0.205, 0, 0).applyEuler(shipEuler);
   const dummy = new THREE.Object3D();
   const torchDummy = new THREE.Object3D();
   for (let i = 0; i < count; i++) {
@@ -492,10 +495,10 @@ export function buildDoomsdayFleet(
     const sx = -1.65 + col * 0.62 * depthFactor + (h1 - 0.5) * 0.22;
     const sy = -0.95 + row * 0.42 * depthFactor + (h2 - 0.5) * 0.18 + layer * 0.15;
     const sz = -6.0 - layer * 2.6 - (col % 3) * 0.42 - h1 * 0.4;
-    const sc = (0.85 + (i % 3) * 0.16) / (1 + layer * 0.18);
+    const sc = (0.98 + (i % 3) * 0.18) / (1 + layer * 0.18);
 
     dummy.position.set(sx, sy, sz);
-    dummy.rotation.set(0.04, 0.22, -0.03);
+    dummy.rotation.copy(shipEuler);
     dummy.scale.setScalar(sc);
     dummy.updateMatrix();
     fleetHulls.setMatrixAt(i, dummy.matrix);
@@ -505,8 +508,12 @@ export function buildDoomsdayFleet(
       shipAnchors.push(new THREE.Vector3(sx, sy, sz));
     }
 
-    torchDummy.position.set(sx - 0.17 * sc, sy - 0.005 * sc, sz + 0.038 * sc);
-    torchDummy.rotation.set(0.04, 0.22, -0.03);
+    torchDummy.position.set(
+      sx + aftUnitOffset.x * sc,
+      sy + aftUnitOffset.y * sc,
+      sz + aftUnitOffset.z * sc,
+    );
+    torchDummy.rotation.copy(shipEuler);
     torchDummy.scale.setScalar(sc);
     torchDummy.updateMatrix();
     fleetTorches.setMatrixAt(i, torchDummy.matrix);
@@ -517,6 +524,74 @@ export function buildDoomsdayFleet(
   group.add(fleetHulls, fleetSuper, fleetTorches);
 
   return { group, shipAnchors };
+}
+
+/**
+ * Gravity & Blue Space Deep-Space Expedition Pair (Book II-III Crisis/Deterrence Era, Act 01).
+ */
+export function buildGravityBlueSpacePair(
+  metalNormalTex: THREE.Texture | null,
+  envMap: THREE.Texture | null,
+  hullPBR?: HullTrimPBRTextures | null,
+  tagId?: string,
+): THREE.Group {
+  const root = new THREE.Group();
+  const hullMat = createMetalMaterial(
+    hullPBR ? "#cfd9e8" : PALETTE.hullAlloy,
+    0.82,
+    0.34,
+    hullPBR ? hullPBR.normalMap : metalNormalTex,
+    envMap,
+    {
+      map: hullPBR?.map ?? null,
+      roughnessMap: hullPBR?.roughnessMap ?? null,
+      normalScale: hullPBR ? 0.85 : 0.35,
+    },
+  );
+  const darkArmor = createMetalMaterial(PALETTE.darkArmor, 0.72, 0.42, metalNormalTex, envMap);
+  const radiatorMat = createMetalMaterial(PALETTE.radiator, 0.55, 0.48, metalNormalTex, envMap, {
+    doubleSide: true,
+  });
+  const plumeMat = new THREE.ShaderMaterial({
+    vertexShader: WAVE_SHELL_VERTEX,
+    fragmentShader: WAVE_SHELL_FRAGMENT,
+    uniforms: {
+      uColor: { value: new THREE.Color(0.55, 1.35, 1.95) },
+      uOpacity: { value: 0.72 },
+    },
+    transparent: true,
+    depthWrite: false,
+    side: THREE.DoubleSide,
+    blending: THREE.AdditiveBlending,
+  });
+
+  // Lead ship: Gravity (with dorsal quadrupole GW transmitter dish mast)
+  const gravity = buildStellarDreadnought(hullMat, darkArmor, radiatorMat, plumeMat);
+  gravity.scale.setScalar(0.32);
+  gravity.position.set(0, 0.08, 0.22);
+  const gwBeacon = new THREE.Mesh(
+    new THREE.TorusGeometry(0.18, 0.014, 8, 28),
+    new THREE.MeshBasicMaterial({ color: "#f0b458", transparent: true, opacity: 0.78 }),
+  );
+  gwBeacon.rotation.x = Math.PI / 2;
+  gwBeacon.position.y = 0.28;
+  gravity.add(gwBeacon);
+  root.add(gravity);
+
+  // Consort ship: Blue Space (with faint 4D fragment refraction halo)
+  const blueSpace = buildStellarDreadnought(hullMat, darkArmor, radiatorMat, plumeMat);
+  blueSpace.scale.setScalar(0.28);
+  blueSpace.position.set(-0.22, -0.09, -0.24);
+  blueSpace.rotation.y = 0.14;
+  const halo4D = new THREE.Mesh(
+    new THREE.TorusGeometry(0.24, 0.01, 8, 28),
+    new THREE.MeshBasicMaterial({ color: "#6ec4db", transparent: true, opacity: 0.55 }),
+  );
+  blueSpace.add(halo4D);
+  root.add(blueSpace);
+
+  tagObjectTree(root, tagId);
+  return root;
 }
 
 /**

@@ -8,6 +8,7 @@ import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { EffectComposer } from "three/addons/postprocessing/EffectComposer.js";
 import { RenderPass } from "three/addons/postprocessing/RenderPass.js";
+import { ShaderPass } from "three/addons/postprocessing/ShaderPass.js";
 import { UnrealBloomPass } from "three/addons/postprocessing/UnrealBloomPass.js";
 import { OutputPass } from "three/addons/postprocessing/OutputPass.js";
 import { kelvinToLinearRgb } from "../domain/blackbody";
@@ -21,6 +22,8 @@ import {
   GAIA_STAR_VERTEX,
   MILKY_WAY_FRAGMENT,
   MILKY_WAY_VERTEX,
+  STAR_CORONA_SHELL_FRAGMENT,
+  STAR_CORONA_SHELL_VERTEX,
   STAR_SURFACE_FRAGMENT,
   STAR_SURFACE_VERTEX,
 } from "./shaders";
@@ -44,6 +47,31 @@ import type {
 export type { ScreenLabel };
 
 const MAX_DPR = 1.75;
+
+const VIGNETTE_DITHER_SHADER = {
+  uniforms: {
+    tDiffuse: { value: null },
+  },
+  vertexShader: /* glsl */ `
+    varying vec2 vUv;
+    void main() {
+      vUv = uv;
+      gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+    }
+  `,
+  fragmentShader: /* glsl */ `
+    uniform sampler2D tDiffuse;
+    varying vec2 vUv;
+    void main() {
+      vec4 tex = texture2D(tDiffuse, vUv);
+      vec2 d = vUv - 0.5;
+      float vignette = 1.0 - 0.14 * dot(d, d);
+      float n = fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453);
+      float dither = (n - 0.5) * (1.0 / 255.0);
+      gl_FragColor = vec4(max(vec3(0.0), tex.rgb * vignette + dither), tex.a);
+    }
+  `,
+};
 
 const SCENE_FACTORIES: Record<ActId, (ctx: EngineContext) => ISceneController> = {
   "red-coast": (ctx) => new SolarSystemScene(ctx),
@@ -70,6 +98,7 @@ export class ObservatoryEngine {
 
   private composer: EffectComposer | null = null;
   private bloomPass: UnrealBloomPass | null = null;
+  private finishPass: ShaderPass | null = null;
   private composerTarget: THREE.WebGLRenderTarget | null = null;
   private resizeObserver: ResizeObserver | null = null;
 
@@ -77,7 +106,8 @@ export class ObservatoryEngine {
   private keyLight: THREE.DirectionalLight;
   private milkyWayDome: THREE.Mesh;
   private ambientStars: THREE.Points | null = null;
-  private starShaders: THREE.ShaderMaterial[] = [];
+  private readonly uGlobalTime = { value: 0 };
+  private readonly tmpNdc = new THREE.Vector2();
 
   private controllers = new Map<ActId, ISceneController>();
   private pendingGaiaPoints: THREE.Points | null = null;
@@ -108,6 +138,9 @@ export class ObservatoryEngine {
   private pointerDownButton = 0;
   private tmpVec = new THREE.Vector3();
   private tmpVec2 = new THREE.Vector3();
+  private lastTrackedPos = new THREE.Vector3();
+  private hasLastTrackedPos = false;
+  private tmpDelta = new THREE.Vector3();
 
   constructor(
     container: HTMLElement,
@@ -119,7 +152,7 @@ export class ObservatoryEngine {
 
     try {
       this.renderer = new THREE.WebGLRenderer({
-        antialias: true,
+        antialias: false,
         alpha: false,
         powerPreference: "high-performance",
       });
@@ -135,7 +168,7 @@ export class ObservatoryEngine {
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
     this.renderer.toneMappingExposure = 1.08;
     this.renderer.shadowMap.enabled = false;
-    this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    this.renderer.shadowMap.type = THREE.PCFShadowMap;
     this.renderer.domElement.className = "block w-full h-full";
     this.container.appendChild(this.renderer.domElement);
 
@@ -146,7 +179,6 @@ export class ObservatoryEngine {
     this.controls.dampingFactor = 0.06;
     this.controls.addEventListener("start", () => {
       this.transitioningCamera = false;
-      this.flyToTrackedId = null;
     });
 
     this.assets = new EngineAssetRegistry(this.renderer);
@@ -170,34 +202,58 @@ export class ObservatoryEngine {
     this.buildAmbientFallbackStars(dpr);
     void this.loadRealGaiaStarfield(dpr);
 
+    const glCtx = this.renderer.getContext();
+    let glRendererName = "";
+    try {
+      glRendererName = String(glCtx.getParameter(glCtx.RENDERER) ?? "");
+    } catch {
+      glRendererName = "";
+    }
+    const isSw =
+      /SwiftShader|llvmpipe|software/i.test(navigator.userAgent) ||
+      /SwiftShader|llvmpipe|software/i.test(glRendererName) ||
+      typeof (globalThis as { navigator?: { webdriver?: boolean } }).navigator?.webdriver === "boolean";
+
     this.ctx = {
       renderer: this.renderer,
       scene: this.scene,
       assets: this.assets,
+      isSoftwareRenderer: isSw,
+      uGlobalTime: this.uGlobalTime,
       projectToScreen: (pos) => this.projectToScreen(pos),
       flyToPoint: (worldPos, offsetDist) => this.flyToPoint(worldPos, offsetDist),
       flyToSolarTarget: (worldPos, bodyId, offsetDist, bias) =>
         this.flyToSolarTarget(worldPos, bodyId, offsetDist, bias),
       createStarMaterial: (tempK) => this.createStarMaterial(tempK),
+      createCoronaShell: (tempK, scale) => this.createCoronaShell(tempK, scale),
       createCoronaSprite: (tempK, scale, opacity) =>
         this.createCoronaSprite(tempK, scale, opacity),
-      registerStarShader: (mat) => this.starShaders.push(mat),
+      registerStarShader: (mat) => {
+        mat.uniforms.uTime = this.uGlobalTime;
+      },
     };
 
     try {
       const w = Math.max(1, this.container.clientWidth || window.innerWidth);
       const h = Math.max(1, this.container.clientHeight || window.innerHeight);
-      const isSw = /SwiftShader|llvmpipe|software/i.test(navigator.userAgent) ||
-        typeof (globalThis as { navigator?: { webdriver?: boolean } }).navigator?.webdriver === "boolean";
+      const maxSamples = Math.min(4, this.renderer.capabilities.maxSamples || 4);
       this.composerTarget = new THREE.WebGLRenderTarget(w, h, {
         type: THREE.HalfFloatType,
-        samples: isSw ? 0 : 4,
+        samples: isSw ? 0 : maxSamples,
       });
       this.composer = new EffectComposer(this.renderer, this.composerTarget);
       this.composer.setPixelRatio(dpr);
       this.composer.addPass(new RenderPass(this.scene, this.camera));
-      this.bloomPass = new UnrealBloomPass(new THREE.Vector2(w, h), 0.28, 0.46, 1.02);
+      // Half-resolution bloom saves ~65% fragment fill-rate with smoother halo spread
+      this.bloomPass = new UnrealBloomPass(
+        new THREE.Vector2(Math.max(1, Math.floor(w * 0.5)), Math.max(1, Math.floor(h * 0.5))),
+        0.30,
+        0.54,
+        0.96,
+      );
       this.composer.addPass(this.bloomPass);
+      this.finishPass = new ShaderPass(VIGNETTE_DITHER_SHADER);
+      this.composer.addPass(this.finishPass);
       this.composer.addPass(new OutputPass());
     } catch (err) {
       console.warn("[Kontur] Falling back from HDR EffectComposer:", err);
@@ -205,6 +261,7 @@ export class ObservatoryEngine {
       this.composerTarget = null;
       this.composer = null;
       this.bloomPass = null;
+      this.finishPass = null;
     }
 
     const initialState = useObservatoryStore.getState();
@@ -227,16 +284,35 @@ export class ObservatoryEngine {
 
   private createStarMaterial(tempK: number): THREE.ShaderMaterial {
     const [r, g, b] = kelvinToLinearRgb(tempK);
-    const mat = new THREE.ShaderMaterial({
+    return new THREE.ShaderMaterial({
       vertexShader: STAR_SURFACE_VERTEX,
       fragmentShader: STAR_SURFACE_FRAGMENT,
       uniforms: {
         uColor: { value: new THREE.Color(r, g, b) },
-        uTime: { value: 0 },
+        uTime: this.uGlobalTime,
       },
     });
-    this.starShaders.push(mat);
-    return mat;
+  }
+
+  private createCoronaShell(tempK: number, scale = 1.42): THREE.Mesh {
+    const [r, g, b] = kelvinToLinearRgb(tempK);
+    const mesh = new THREE.Mesh(
+      this.assets.sphereMed,
+      new THREE.ShaderMaterial({
+        vertexShader: STAR_CORONA_SHELL_VERTEX,
+        fragmentShader: STAR_CORONA_SHELL_FRAGMENT,
+        uniforms: {
+          uColor: { value: new THREE.Color(r, g, b) },
+          uTime: this.uGlobalTime,
+        },
+        transparent: true,
+        depthWrite: false,
+        side: THREE.BackSide,
+        blending: THREE.AdditiveBlending,
+      }),
+    );
+    mesh.scale.setScalar(scale);
+    return mesh;
   }
 
   private createCoronaSprite(
@@ -253,6 +329,7 @@ export class ObservatoryEngine {
         opacity,
         blending: THREE.AdditiveBlending,
         depthWrite: false,
+        fog: false,
       }),
     );
     sp.scale.setScalar(scale);
@@ -324,10 +401,13 @@ export class ObservatoryEngine {
         sizes[i] = Math.max(0.45, Math.min(3.2, f32[base + 4]));
       }
 
+      const colorAttr = new THREE.BufferAttribute(colors, 3);
+      const sizeAttr = new THREE.BufferAttribute(sizes, 1);
+
       const geo = new THREE.BufferGeometry();
       geo.setAttribute("position", new THREE.BufferAttribute(positions, 3));
-      geo.setAttribute("aColor", new THREE.BufferAttribute(colors, 3));
-      geo.setAttribute("aSize", new THREE.BufferAttribute(sizes, 1));
+      geo.setAttribute("aColor", colorAttr);
+      geo.setAttribute("aSize", sizeAttr);
 
       const gaiaPoints = new THREE.Points(
         geo,
@@ -373,8 +453,8 @@ export class ObservatoryEngine {
       }
       if (this.ambientStars) {
         this.ambientStars.geometry.setAttribute("position", new THREE.BufferAttribute(skyPos, 3));
-        this.ambientStars.geometry.setAttribute("aColor", new THREE.BufferAttribute(colors.slice(), 3));
-        this.ambientStars.geometry.setAttribute("aSize", new THREE.BufferAttribute(sizes.slice(), 1));
+        this.ambientStars.geometry.setAttribute("aColor", colorAttr);
+        this.ambientStars.geometry.setAttribute("aSize", sizeAttr);
         this.ambientStars.geometry.computeBoundingSphere();
       }
     } catch (err) {
@@ -406,7 +486,11 @@ export class ObservatoryEngine {
     const env = active.getEnvironment?.(state) ?? {};
     if (this.ambientStars) this.ambientStars.visible = env.showAmbientStars ?? true;
     this.milkyWayDome.visible = env.showMilkyWay ?? true;
-    if (this.bloomPass) this.bloomPass.strength = env.bloomStrength ?? 0.28;
+    this.renderer.toneMappingExposure = env.toneMappingExposure ?? 1.08;
+    if (this.bloomPass) {
+      this.bloomPass.strength = env.bloomStrength ?? 0.30;
+      this.bloomPass.threshold = env.bloomThreshold ?? 0.96;
+    }
     this.keyLight.intensity = env.keyIntensity ?? (env.selfLit ? 0 : 1.35);
     this.ambientLight.intensity = env.ambientIntensity ?? (env.selfLit ? 0.24 : 0.48);
     this.renderer.shadowMap.enabled = env.shadowMapEnabled ?? false;
@@ -419,6 +503,7 @@ export class ObservatoryEngine {
     this.camera.updateProjectionMatrix();
 
     this.flyToTrackedId = null;
+    this.hasLastTrackedPos = false;
     this.targetCamPos.set(...cam.pos);
     this.targetCamLook.set(...cam.target);
     if (instantCamera) {
@@ -455,6 +540,10 @@ export class ObservatoryEngine {
     this.renderer.setSize(w, h, false);
     this.composer?.setPixelRatio(dpr);
     this.composer?.setSize(w, h);
+    this.bloomPass?.resolution.set(
+      Math.max(1, Math.floor(w * 0.5)),
+      Math.max(1, Math.floor(h * 0.5)),
+    );
 
     if (this.ambientStars) {
       (this.ambientStars.material as THREE.ShaderMaterial).uniforms.uPixelRatio.value = dpr;
@@ -480,6 +569,7 @@ export class ObservatoryEngine {
 
   private flyToPoint(worldPos: THREE.Vector3, offsetDist: number): void {
     this.flyToTrackedId = null;
+    this.hasLastTrackedPos = false;
     this.targetCamLook.copy(worldPos);
     const dir = this.camera.position.clone().sub(worldPos);
     if (dir.lengthSq() < 0.01) dir.set(0.4, 0.35, 0.85);
@@ -516,6 +606,8 @@ export class ObservatoryEngine {
     this.flyToTrackedId = bodyId;
     this.flyToOffsetDir.copy(dir);
     this.flyToOffsetDist = offsetDist;
+    this.lastTrackedPos.copy(worldPos);
+    this.hasLastTrackedPos = true;
     this.targetCamLook.copy(worldPos);
     this.targetCamPos.copy(worldPos).addScaledVector(dir, offsetDist);
     this.transitioningCamera = true;
@@ -536,11 +628,11 @@ export class ObservatoryEngine {
     );
     if (moved > 6 || performance.now() - this.pointerDownTime > 340) return;
 
-    const ndc = new THREE.Vector2(
+    this.tmpNdc.set(
       ((e.clientX - this.canvasLeft) / this.viewportW) * 2 - 1,
       -((e.clientY - this.canvasTop) / this.viewportH) * 2 + 1,
     );
-    this.raycaster.setFromCamera(ndc, this.camera);
+    this.raycaster.setFromCamera(this.tmpNdc, this.camera);
     const state = useObservatoryStore.getState();
     const active = this.controllers.get(state.act);
     const hit3DTarget = active?.onPick?.(this.raycaster, state, this.ctx) ?? false;
@@ -584,11 +676,10 @@ export class ObservatoryEngine {
     this.elapsedSec += dt;
 
     const state = useObservatoryStore.getState();
-    for (const sh of this.starShaders) {
-      sh.uniforms.uTime.value = this.elapsedSec;
-    }
+    this.uGlobalTime.value = this.elapsedSec;
 
     if (state.act !== this.lastAct) {
+      this.controllers.get(this.lastAct)?.onExit?.(this.ctx);
       this.lastAct = state.act;
       this.activateAct(state.act, false);
     }
@@ -608,6 +699,8 @@ export class ObservatoryEngine {
         this.flyToTrackedId &&
         active.getTrackedTargetPosition?.(this.flyToTrackedId, state, this.tmpVec2)
       ) {
+        this.lastTrackedPos.copy(this.tmpVec2);
+        this.hasLastTrackedPos = true;
         this.targetCamLook.copy(this.tmpVec2);
         this.targetCamPos
           .copy(this.tmpVec2)
@@ -621,8 +714,18 @@ export class ObservatoryEngine {
         this.controls.target.distanceTo(this.targetCamLook) < 0.04
       ) {
         this.transitioningCamera = false;
-        this.flyToTrackedId = null;
       }
+    } else if (
+      this.flyToTrackedId &&
+      active.getTrackedTargetPosition?.(this.flyToTrackedId, state, this.tmpVec2)
+    ) {
+      if (this.hasLastTrackedPos) {
+        this.tmpDelta.copy(this.tmpVec2).sub(this.lastTrackedPos);
+        this.camera.position.add(this.tmpDelta);
+        this.controls.target.add(this.tmpDelta);
+      }
+      this.lastTrackedPos.copy(this.tmpVec2);
+      this.hasLastTrackedPos = true;
     }
     this.controls.update();
 
@@ -670,6 +773,7 @@ export class ObservatoryEngine {
       this.assets.protectedGeometries,
     );
 
+    this.finishPass?.dispose();
     this.bloomPass?.dispose();
     this.composer?.dispose();
     this.composerTarget?.dispose();

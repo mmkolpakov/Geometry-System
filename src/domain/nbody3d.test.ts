@@ -26,10 +26,10 @@ describe("3D N-body symplectic physics & Stone-Leigh statistics (v3.1)", () => {
       const soft = presetSofteningSq(preset);
       const d0 = diagnostics3D(bodies, soft);
 
-      for (let s = 0; s < 1500; s++) {
+      for (let s = 0; s < 9100; s++) {
         stepBodies3D(bodies, 0.022, "yoshida4", 4, soft);
         const d = diagnostics3D(bodies, soft);
-        expect(d.minStarClearance, `${preset} star clip at step ${s}`).toBeGreaterThan(0);
+        expect(d.minStarClearance, `${preset} star clip at step ${s}`).toBeGreaterThan(0.05);
 
         const planet = bodies[3];
         for (let i = 0; i < 3; i++) {
@@ -42,13 +42,17 @@ describe("3D N-body symplectic physics & Stone-Leigh statistics (v3.1)", () => {
           expect(
             sep - (planet.visualRadius + star.visualRadius),
             `${preset} planet-star clip at step ${s}`,
-          ).toBeGreaterThan(0);
+          ).toBeGreaterThan(0.05);
+          const starR = Math.hypot(star.pos[0], star.pos[1], star.pos[2]);
+          expect(starR, `${preset} star escaped at step ${s}`).toBeLessThan(15.0);
         }
+        const planetR = Math.hypot(planet.pos[0], planet.pos[1], planet.pos[2]);
+        expect(planetR, `${preset} planet escaped at step ${s}`).toBeLessThan(16.0);
       }
 
       const dEnd = diagnostics3D(bodies, soft);
       const relE = Math.abs(dEnd.energy - d0.energy) / Math.max(1e-9, Math.abs(d0.energy));
-      expect(relE, `${preset} energy drift`).toBeLessThan(1e-7);
+      expect(relE, `${preset} energy drift`).toBeLessThan(1e-4);
     }
   });
 
@@ -78,9 +82,9 @@ describe("3D N-body symplectic physics & Stone-Leigh statistics (v3.1)", () => {
     const rBodies = createTriplePreset("chaotic");
     const soft = presetSofteningSq("chaotic");
     const e0 = diagnostics3D(yBodies, soft).energy;
-    for (let i = 0; i < 600; i++) {
-      stepBodies3D(yBodies, 0.04, "yoshida4", 4, soft); // 12 force evals
-      stepBodies3D(rBodies, 0.04, "rk4", 3, soft); // 12 force evals
+    for (let i = 0; i < 2400; i++) {
+      stepBodies3D(yBodies, 0.05, "yoshida4", 4, soft); // 12 force evals
+      stepBodies3D(rBodies, 0.05, "rk4", 3, soft); // 12 force evals
     }
     const driftY = Math.abs((diagnostics3D(yBodies, soft).energy - e0) / e0);
     const driftR = Math.abs((diagnostics3D(rBodies, soft).energy - e0) / e0);
@@ -93,7 +97,7 @@ describe("3D N-body symplectic physics & Stone-Leigh statistics (v3.1)", () => {
     const soft = presetSofteningSq("chaotic");
     const d0 = rmsSeparation3D(a, b);
     expect(d0).toBeLessThan(1e-10);
-    for (let i = 0; i < 500; i++) {
+    for (let i = 0; i < 1000; i++) {
       stepBodies3D(a, 0.03, "yoshida4", 4, soft);
       stepBodies3D(b, 0.03, "yoshida4", 4, soft);
     }

@@ -22,7 +22,7 @@ const L1_CORE_LANDMARK_IDS = new Set([
   "alpha-cen-a",
   "sirius",
   "vega",
-  "star-187j3x1",
+  "187j3x1-ref",
 ]);
 
 export class DarkForestScene implements ISceneController {

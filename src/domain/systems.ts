@@ -1,10 +1,14 @@
 import {
   Body as AstronomyBody,
+  GeoMoon,
   HelioVector,
+  JupiterMoons,
   RotateVector,
   Rotation_EQJ_ECL,
+  Vector,
 } from "astronomy-engine";
 import { ASTRO } from "./constants";
+import { solveEccentricAnomaly } from "./kepler";
 
 export type SystemId = "solar";
 
@@ -36,6 +40,19 @@ export const SYSTEM_DURATION: Record<SystemId, number> = {
 };
 
 export const SOLAR_EPOCH = ASTRO.J2000_ISO;
+
+/** Official IAU / MPC confirmed moon counts as of Dec 2026. */
+export const PLANET_MOON_COUNTS_2026: Record<string, number> = {
+  mercury: 0,
+  venus: 0,
+  earth: 1,
+  mars: 2,
+  jupiter: 101,
+  saturn: 285,
+  uranus: 29,
+  neptune: 16,
+  pluto: 5,
+};
 
 export function solarDate(years: number): Date {
   if (!Number.isFinite(years))
@@ -77,6 +94,126 @@ function solarPosition(index: number, years: number): SystemVector {
   return { x: v.x, y: v.y, z: v.z };
 }
 
+/** Exact VSOP87/JPL Pluto heliocentric ecliptic J2000 coordinates in AU. */
+export function plutoPositionAu(years: number): SystemVector {
+  const v = RotateVector(
+    equatorialToEcliptic,
+    HelioVector(AstronomyBody.Pluto, years * ASTRO.JULIAN_YEAR_DAYS),
+  );
+  return { x: v.x, y: v.y, z: v.z };
+}
+
+export function plutoTrailAu(): SystemVector[] {
+  // Pluto period ~247.94 Julian years
+  return Array.from({ length: 241 }, (_, i) =>
+    plutoPositionAu((247.94 * i) / 240),
+  );
+}
+
+/** Exact geocentric ecliptic position of Earth's Moon in AU. */
+export function earthMoonPositionAu(years: number): SystemVector {
+  const v = RotateVector(
+    equatorialToEcliptic,
+    GeoMoon(years * ASTRO.JULIAN_YEAR_DAYS),
+  );
+  return { x: v.x, y: v.y, z: v.z };
+}
+
+/** Exact Jovicentric ecliptic offsets (in AU) of Io, Europa, Ganymede & Callisto in 1:2:4 Laplace resonance. */
+export function galileanMoonsAu(years: number): {
+  io: SystemVector;
+  europa: SystemVector;
+  ganymede: SystemVector;
+  callisto: SystemVector;
+} {
+  const jm = JupiterMoons(years * ASTRO.JULIAN_YEAR_DAYS);
+  const rotSV = (sv: { x: number; y: number; z: number; t: typeof jm.io.t }): SystemVector => {
+    const v = RotateVector(equatorialToEcliptic, new Vector(sv.x, sv.y, sv.z, sv.t));
+    return { x: v.x, y: v.y, z: v.z };
+  };
+  return {
+    io: rotSV(jm.io),
+    europa: rotSV(jm.europa),
+    ganymede: rotSV(jm.ganymede),
+    callisto: rotSV(jm.callisto),
+  };
+}
+
+export interface MoonKeplerSpec {
+  id: string;
+  parentId: string;
+  periodDays: number; // Negative = retrograde
+  inclinationDeg: number; // Relative to ecliptic
+  raanDeg: number;
+  meanAnomalyJ2000Deg: number;
+}
+
+/** Major non-Galilean planetary moons using real J2000 sidereal periods & inclinations. */
+export const MAJOR_KEPLER_MOONS: readonly MoonKeplerSpec[] = [
+  { id: "phobos", parentId: "mars", periodDays: 0.31891, inclinationDeg: 26.0, raanDeg: 47.0, meanAnomalyJ2000Deg: 90 },
+  { id: "deimos", parentId: "mars", periodDays: 1.26244, inclinationDeg: 27.6, raanDeg: 47.0, meanAnomalyJ2000Deg: 210 },
+  { id: "enceladus", parentId: "saturn", periodDays: 1.37022, inclinationDeg: 26.73, raanDeg: 169.5, meanAnomalyJ2000Deg: 65 },
+  { id: "rhea", parentId: "saturn", periodDays: 4.51821, inclinationDeg: 26.9, raanDeg: 169.5, meanAnomalyJ2000Deg: 175 },
+  { id: "titan", parentId: "saturn", periodDays: 15.94542, inclinationDeg: 26.7, raanDeg: 169.5, meanAnomalyJ2000Deg: 300 },
+  { id: "iapetus", parentId: "saturn", periodDays: 79.3215, inclinationDeg: 17.28, raanDeg: 140.0, meanAnomalyJ2000Deg: 22 },
+  // Uranus has 97.77 deg axial tilt -> regular moons orbit nearly perpendicular to ecliptic
+  { id: "titania", parentId: "uranus", periodDays: 8.70623, inclinationDeg: 97.8, raanDeg: 167.0, meanAnomalyJ2000Deg: 50 },
+  { id: "oberon", parentId: "uranus", periodDays: 13.46324, inclinationDeg: 97.8, raanDeg: 167.0, meanAnomalyJ2000Deg: 220 },
+  // Triton orbits Neptune retrograde at 156.87 deg ecliptic inclination
+  { id: "triton", parentId: "neptune", periodDays: -5.87685, inclinationDeg: 156.87, raanDeg: 220.0, meanAnomalyJ2000Deg: 135 },
+  // Charon binary partner around Pluto at ~119.6 deg obliquity
+  { id: "charon", parentId: "pluto", periodDays: 6.38723, inclinationDeg: 119.6, raanDeg: 223.0, meanAnomalyJ2000Deg: 45 },
+];
+
+/** Evaluates a unit direction vector in ecliptic coordinates for a Keplerian moon spec at `years`. */
+export function majorMoonUnitDirectionEcl(
+  spec: MoonKeplerSpec,
+  years: number,
+): SystemVector {
+  const days = years * ASTRO.JULIAN_YEAR_DAYS;
+  const deg2rad = Math.PI / 180;
+  const phase =
+    spec.meanAnomalyJ2000Deg * deg2rad +
+    (2 * Math.PI * days) / spec.periodDays;
+  const i = spec.inclinationDeg * deg2rad;
+  const om = spec.raanDeg * deg2rad;
+  const xp = Math.cos(phase);
+  const yp = Math.sin(phase);
+  const cosO = Math.cos(om);
+  const sinO = Math.sin(om);
+  const cosI = Math.cos(i);
+  const sinI = Math.sin(i);
+  return {
+    x: cosO * xp - sinO * cosI * yp,
+    y: sinO * xp + cosO * cosI * yp,
+    z: sinI * yp,
+  };
+}
+
+/** 1 Ceres heliocentric ecliptic position in AU (J2000 mean Keplerian orbit in the main belt). */
+export function ceresPositionAu(years: number): SystemVector {
+  const days = years * ASTRO.JULIAN_YEAR_DAYS;
+  const a = 2.7675;
+  const e = 0.0758;
+  const deg = Math.PI / 180;
+  const i = 10.593 * deg;
+  const om = 80.329 * deg;
+  const w = 73.597 * deg;
+  const periodDays = 1681.63;
+  const m = 95.989 * deg + (2 * Math.PI * days) / periodDays;
+  const E = solveEccentricAnomaly(m, e);
+  const xp = a * (Math.cos(E) - e);
+  const yp = a * Math.sqrt(1 - e * e) * Math.sin(E);
+  const cO = Math.cos(om), sO = Math.sin(om);
+  const cW = Math.cos(w), sW = Math.sin(w);
+  const cI = Math.cos(i), sI = Math.sin(i);
+  return {
+    x: (cO * cW - sO * sW * cI) * xp + (-cO * sW - sO * cW * cI) * yp,
+    y: (sO * cW + cO * sW * cI) * xp + (-sO * sW + cO * cW * cI) * yp,
+    z: sW * sI * xp + cW * sI * yp,
+  };
+}
+
 export const SYSTEM_BODIES: Record<SystemId, readonly SystemBody[]> = {
   solar: [
     {
@@ -110,17 +247,99 @@ export interface PropagatedProbeState {
   lightHours: number;
 }
 
-/** Shared linear velocity propagation around JPL Horizons epoch for both 3D labels and HUD cards. */
+/** Shared linear velocity propagation around JPL Horizons epoch for hyperbolic escape probes (Voyager 1/2, New Horizons). */
 export function propagateDeepSpaceProbe(
   probe: EphemerisProbeInput,
   solarYears: number,
 ): PropagatedProbeState {
   const epochMs = Date.parse(probe.epoch);
-  const currentMs = ASTRO.J2000_MS + solarYears * ASTRO.JULIAN_YEAR_DAYS * ASTRO.MS_PER_DAY;
-  const dtDays = (currentMs - (Number.isFinite(epochMs) ? epochMs : ASTRO.J2000_MS)) / ASTRO.MS_PER_DAY;
+  const currentMs =
+    ASTRO.J2000_MS + solarYears * ASTRO.JULIAN_YEAR_DAYS * ASTRO.MS_PER_DAY;
+  const dtDays =
+    (currentMs - (Number.isFinite(epochMs) ? epochMs : ASTRO.J2000_MS)) /
+    ASTRO.MS_PER_DAY;
   const x = probe.positionAu.x + probe.velocityAuDay.x * dtDays;
   const y = probe.positionAu.y + probe.velocityAuDay.y * dtDays;
   const z = probe.positionAu.z + probe.velocityAuDay.z * dtDays;
+  const distanceAu = Math.hypot(x, y, z);
+  return {
+    positionAu: { x, y, z },
+    distanceAu,
+    lightHours: distanceAu / ASTRO.AU_PER_LIGHT_HOUR,
+  };
+}
+
+const MU_SUN_AU3_DAY2 = 2.959122082855911e-4;
+
+/**
+ * Propagates bound heliocentric spacecraft (Tesla Roadster, Europa Clipper cruise) along their exact
+ * osculating 2-body Keplerian ellipse around the Sun from a Horizons (r, v) epoch state vector.
+ */
+export function propagateOsculatingHeliocentric(
+  probe: EphemerisProbeInput,
+  solarYears: number,
+): PropagatedProbeState {
+  const r0 = probe.positionAu;
+  const v0 = probe.velocityAuDay;
+  const rMag = Math.hypot(r0.x, r0.y, r0.z);
+  const vSq = v0.x * v0.x + v0.y * v0.y + v0.z * v0.z;
+  const invA = 2 / Math.max(1e-6, rMag) - vSq / MU_SUN_AU3_DAY2;
+
+  // Fallback to linear if unbound / hyperbolic
+  if (invA <= 1e-4) {
+    return propagateDeepSpaceProbe(probe, solarYears);
+  }
+
+  const a = 1 / invA;
+  const hVec = {
+    x: r0.y * v0.z - r0.z * v0.y,
+    y: r0.z * v0.x - r0.x * v0.z,
+    z: r0.x * v0.y - r0.y * v0.x,
+  };
+  const hMag = Math.hypot(hVec.x, hVec.y, hVec.z);
+  if (hMag < 1e-8) return propagateDeepSpaceProbe(probe, solarYears);
+
+  const rdota = r0.x * v0.x + r0.y * v0.y + r0.z * v0.z;
+  const eVec = {
+    x: (vSq / MU_SUN_AU3_DAY2 - 1 / rMag) * r0.x - (rdota / MU_SUN_AU3_DAY2) * v0.x,
+    y: (vSq / MU_SUN_AU3_DAY2 - 1 / rMag) * r0.y - (rdota / MU_SUN_AU3_DAY2) * v0.y,
+    z: (vSq / MU_SUN_AU3_DAY2 - 1 / rMag) * r0.z - (rdota / MU_SUN_AU3_DAY2) * v0.z,
+  };
+  const e = Math.min(0.95, Math.hypot(eVec.x, eVec.y, eVec.z));
+
+  // Perifocal basis P (toward perihelion), W (angular momentum), Q = W x P
+  const wHat = { x: hVec.x / hMag, y: hVec.y / hMag, z: hVec.z / hMag };
+  const pHat =
+    e > 1e-6
+      ? { x: eVec.x / e, y: eVec.y / e, z: eVec.z / e }
+      : { x: r0.x / rMag, y: r0.y / rMag, z: r0.z / rMag };
+  const qHat = {
+    x: wHat.y * pHat.z - wHat.z * pHat.y,
+    y: wHat.z * pHat.x - wHat.x * pHat.z,
+    z: wHat.x * pHat.y - wHat.y * pHat.x,
+  };
+
+  // Initial eccentric anomaly E0 & mean anomaly M0 at probe.epoch
+  const cosE0 = (1 - rMag / a) / Math.max(1e-6, e);
+  const sinE0 = rdota / Math.max(1e-6, e * Math.sqrt(MU_SUN_AU3_DAY2 * a));
+  const E0 = Math.atan2(sinE0, cosE0);
+  const M0 = E0 - e * Math.sin(E0);
+
+  const n = Math.sqrt(MU_SUN_AU3_DAY2 / (a * a * a));
+  const epochMs = Date.parse(probe.epoch);
+  const currentMs =
+    ASTRO.J2000_MS + solarYears * ASTRO.JULIAN_YEAR_DAYS * ASTRO.MS_PER_DAY;
+  const dtDays =
+    (currentMs - (Number.isFinite(epochMs) ? epochMs : ASTRO.J2000_MS)) /
+    ASTRO.MS_PER_DAY;
+
+  const E = solveEccentricAnomaly(M0 + n * dtDays, e);
+  const xp = a * (Math.cos(E) - e);
+  const yp = a * Math.sqrt(1 - e * e) * Math.sin(E);
+
+  const x = xp * pHat.x + yp * qHat.x;
+  const y = xp * pHat.y + yp * qHat.y;
+  const z = xp * pHat.z + yp * qHat.z;
   const distanceAu = Math.hypot(x, y, z);
   return {
     positionAu: { x, y, z },

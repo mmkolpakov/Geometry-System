@@ -313,6 +313,7 @@ export function buildSpaceElevators(
 
 /**
  * Death's End Bunker Era: Rotating O'Neill dual-cylinder habitation torus behind Gas Giant shadow.
+ * Oriented along +Z so `lookAt(planetPos)` aims the forward Whipple thermal shield directly toward the planet.
  */
 export function buildBunkerCity(
   metalNormalTex: THREE.Texture | null,
@@ -321,43 +322,95 @@ export function buildBunkerCity(
   accentHex = "#f5bd6e",
 ): THREE.Group {
   const g = new THREE.Group();
+  const spinner = new THREE.Group();
+  g.add(spinner);
+  g.userData.spinner = spinner;
+
   const armor = createMetalMaterial("#74879f", 0.8, 0.3, metalNormalTex, envMap);
   const darkShield = createMetalMaterial(PALETTE.darkArmor, 0.72, 0.4, metalNormalTex, envMap);
 
   const spine = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.026, 0.34, 12), darkShield);
-  spine.rotation.z = Math.PI / 2;
+  spine.rotation.x = Math.PI / 2;
   g.add(spine);
 
-  // Dual counter-rotating illuminated O'Neill torus habitats
+  // Dual coaxial O'Neill torus habitats around Z axis
   const spokeGeo = new THREE.CylinderGeometry(0.004, 0.004, 0.17, 6);
-  for (const xOff of [-0.075, 0.075]) {
+  for (const zOff of [-0.075, 0.075]) {
     const rim = new THREE.Mesh(new THREE.TorusGeometry(0.095, 0.016, 10, 28), armor);
-    rim.rotation.y = Math.PI / 2;
-    rim.position.x = xOff;
-    g.add(rim);
+    rim.position.z = zOff;
+    spinner.add(rim);
 
-    // Warm city window ring on inner habitat rim
     const glow = new THREE.Mesh(
       new THREE.TorusGeometry(0.082, 0.005, 8, 28),
       new THREE.MeshBasicMaterial({ color: accentHex }),
     );
-    glow.rotation.y = Math.PI / 2;
-    glow.position.x = xOff;
-    g.add(glow);
+    glow.position.z = zOff;
+    spinner.add(glow);
 
     for (let s = 0; s < 3; s++) {
       const spoke = new THREE.Mesh(spokeGeo, darkShield);
-      spoke.position.x = xOff;
-      spoke.rotation.x = (s * Math.PI) / 3;
-      g.add(spoke);
+      spoke.position.z = zOff;
+      spoke.rotation.z = (s * Math.PI) / 3;
+      spinner.add(spoke);
     }
   }
 
-  // Forward heavy Whipple/thermal shield cap toward giant planet
-  const cap = new THREE.Mesh(new THREE.ConeGeometry(0.062, 0.045, 16), darkShield);
-  cap.rotation.z = -Math.PI / 2;
-  cap.position.x = 0.18;
+  // Forward heavy Whipple/thermal shield cap pointing +Z toward parent giant planet
+  const cap = new THREE.Mesh(new THREE.ConeGeometry(0.068, 0.048, 16), darkShield);
+  cap.rotation.x = Math.PI / 2;
+  cap.position.z = 0.185;
   g.add(cap);
+
+  tagTree(g, tagId);
+  return g;
+}
+
+/**
+ * Death's End Crisis/Deterrence Era: Swordholder Gravitational-Wave Transmitter Array.
+ * Rotating high-mass quadrupole dumbbell arms + toroidal resonator + amber GW broadcast ring.
+ */
+export function buildGWTransmitter(
+  metalNormalTex: THREE.Texture | null,
+  envMap: THREE.Texture | null,
+  tagId?: string,
+): THREE.Group {
+  const g = new THREE.Group();
+  const hull = createMetalMaterial(PALETTE.titanium, 0.78, 0.3, metalNormalTex, envMap);
+  const denseCore = createMetalMaterial(PALETTE.darkArmor, 0.85, 0.25, metalNormalTex, envMap);
+  const gold = createMetalMaterial(PALETTE.amberGold, 0.9, 0.2, metalNormalTex, envMap);
+
+  const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 0.14, 14), denseCore);
+  hub.rotation.x = Math.PI / 2;
+  g.add(hub);
+
+  const rotor = new THREE.Group();
+  g.userData.rotor = rotor;
+  g.add(rotor);
+
+  const arm = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.44, 8), hull);
+  rotor.add(arm);
+
+  for (const sy of [-0.22, 0.22]) {
+    const massCyl = new THREE.Mesh(new THREE.CylinderGeometry(0.036, 0.036, 0.08, 12), denseCore);
+    massCyl.position.y = sy;
+    massCyl.rotation.z = Math.PI / 2;
+    rotor.add(massCyl);
+  }
+
+  const torus = new THREE.Mesh(new THREE.TorusGeometry(0.11, 0.014, 10, 28), gold);
+  g.add(torus);
+
+  const waveRing = new THREE.Mesh(
+    new THREE.TorusGeometry(0.26, 0.006, 8, 42),
+    new THREE.MeshBasicMaterial({
+      color: new THREE.Color(1.45, 0.98, 0.38),
+      transparent: true,
+      opacity: 0.72,
+    }),
+  );
+  waveRing.rotation.x = Math.PI / 2;
+  g.userData.waveRing = waveRing;
+  g.add(waveRing);
 
   tagTree(g, tagId);
   return g;
@@ -407,7 +460,7 @@ export function buildPlutoVaultBeacon(
 }
 
 /**
- * Death's End Crisis/Deterrence Era: Yun Tianming's Staircase Probe (huge gossamer radiation sail + tethered capsule).
+ * Death's End Crisis/Deterrence Era: Yun Tianming's Staircase Probe (gossamer radiation sail facing +Z Sun + trailing capsule at -Z).
  */
 export function buildStaircaseProbe(
   metalNormalTex: THREE.Texture | null,
@@ -418,17 +471,17 @@ export function buildStaircaseProbe(
   const foil = createMetalMaterial("#e8c882", 0.92, 0.18, metalNormalTex, envMap, { doubleSide: true });
   const capsuleMat = createMetalMaterial("#ced8e6", 0.7, 0.32, metalNormalTex, envMap);
 
-  // Broad concave octagonal radiation sail facing the Sun (-Z / radial)
+  // Broad concave octagonal radiation sail receiving +Z solar radiation / nuclear pulse push
   const sail = new THREE.Mesh(new THREE.ConeGeometry(0.28, 0.045, 8, 1, true), foil);
-  sail.rotation.x = Math.PI / 2;
+  sail.rotation.x = -Math.PI / 2;
   g.add(sail);
 
-  // Shroud tethers converging aft to the lightweight micro-capsule
+  // Shroud tethers converging aft (-Z) to the micro-capsule
   const wireGeo = new THREE.CylinderGeometry(0.002, 0.002, 1, 4);
   for (let k = 0; k < 4; k++) {
     const a = (k / 4) * Math.PI * 2;
     const s = new THREE.Vector3(Math.cos(a) * 0.25, Math.sin(a) * 0.25, 0);
-    const e = new THREE.Vector3(0, 0, 0.26);
+    const e = new THREE.Vector3(0, 0, -0.26);
     const d = e.clone().sub(s);
     const len = d.length();
     const wire = new THREE.Mesh(wireGeo, capsuleMat);
@@ -439,7 +492,7 @@ export function buildStaircaseProbe(
   }
 
   const capsule = new THREE.Mesh(new THREE.SphereGeometry(0.022, 12, 10), capsuleMat);
-  capsule.position.z = 0.27;
+  capsule.position.z = -0.27;
   g.add(capsule);
 
   tagTree(g, tagId);

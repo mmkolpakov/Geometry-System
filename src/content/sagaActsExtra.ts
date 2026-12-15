@@ -49,9 +49,9 @@ export const DROPLET_QCD_ACT: ObservatoryActSpec = {
       "zh-CN": "这艘仅3.5米长的“水滴”正在穿过公里级人类战舰方阵（不同于单质子展开的“智子”）。在现实宇宙中，强核力致密物质仅存在于中子星内部——那里一茶匙物质的重量就堪比整座珠穆朗玛峰。",
     },
     tryAction: {
-      ru: "Сравните «Бой Судного дня» с макро-осмотром, а затем загляните внутрь вещества нейтронной звезды и подвигайте ползунок плотности.",
-      en: "Compare the live Doomsday Battle with macro inspection, then switch inside neutron-star crust matter and drag the density slider.",
-      "zh-CN": "在“末日战役”与静态微距检视间切换，然后进入中子星内壳物质并拖动密度滑块。",
+      ru: "Сравните «Бой Судного дня», «Срыв антенн ГВ» (смену Держателя меча) и осмотр 3,5 м, а затем изучите ядерную пасту внутри звезды.",
+      en: "Compare the Doomsday Battle, the Swordholder GW-antenna strike, and macro inspection, then inspect neutron-star nuclear pasta.",
+      "zh-CN": "切换“末日战役”、“摧毁引力波天线”（执剑人交接）与微距检视，随后探入中子星核面食。",
     },
   },
   l2: {
@@ -236,9 +236,9 @@ export const POCKET_UNIVERSE_ACT: ObservatoryActSpec = {
   },
   l2: {
     copy: {
-      ru: "Диаграмма погружения проходимой горловины Морриса–Торна $z(r) = \\pm 2\\sqrt{b_0(r - b_0)}$ соединяет большой космос с мини-вселенной. Критическая плотность Вселенной $\\rho_c = 3H_0^2/(8\\pi G) \\approx 8{,}5 \\times 10^{-27}\\text{ кг/м}^3$ (примерно 5 протонов на кубометр).",
-      en: "The Morris–Thorne traversable wormhole embedding $z(r) = \\pm 2\\sqrt{b_0(r - b_0)}$ links the parent cosmos to Pocket #647. Critical cosmic density is $\\rho_c = 3H_0^2/(8\\pi G) \\approx 8.5 \\times 10^{-27}\\text{ kg/m}^3$ (only ~5 protons per cubic meter!).",
-      "zh-CN": "可穿越的莫里斯-索恩虫洞嵌入曲面 $z(r) = \\pm 2\\sqrt{b_0(r - b_0)}$ 将大宇宙与647号小宇宙相连。宇宙临界密度仅为 $\\rho_c = 3H_0^2/(8\\pi G) \\approx 8.5 \\times 10^{-27}\\text{ kg/m}^3$（每立方米仅约5个质子）。",
+      ru: "Диаграмма погружения проходимой горловины Морриса–Торна $z(r) = \\pm 2\\sqrt{b_0(r - b_0)}$ соединяет большой космос с мини-вселенной № 647 (где в недрах светится оставленная 5-килограммовая экосфера). Критическая плотность Вселенной $\\rho_c = 3H_0^2/(8\\pi G) \\approx 8{,}5 \\times 10^{-27}\\text{ кг/м}^3$ (примерно 5 протонов на кубометр).",
+      en: "The Morris–Thorne traversable wormhole embedding $z(r) = \\pm 2\\sqrt{b_0(r - b_0)}$ links the parent cosmos to Pocket #647 (housing the glowing 5-kg ecological sphere left behind). Critical cosmic density is $\\rho_c = 3H_0^2/(8\\pi G) \\approx 8.5 \\times 10^{-27}\\text{ kg/m}^3$ (only ~5 protons per cubic meter!).",
+      "zh-CN": "可穿越的莫里斯-索恩虫洞嵌入曲面 $z(r) = \\pm 2\\sqrt{b_0(r - b_0)}$ 将大宇宙与647号小宇宙（内部留有发光的5公斤生态球）相连。宇宙临界密度仅为 $\\rho_c = 3H_0^2/(8\\pi G) \\approx 8.5 \\times 10^{-27}\\text{ kg/m}^3$（每立方米仅约5个质子）。",
     },
     equations: [
       String.raw`z(r) = \pm 2\sqrt{b_0(r - b_0)} \quad (r \ge b_0)`,

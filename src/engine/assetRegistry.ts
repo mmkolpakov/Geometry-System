@@ -1,15 +1,18 @@
 /**
- * Centralized GPU resource, texture, IBL environment, and NASA GLB model registry.
- * Eliminates duplicate TextureLoaders, triple-regenerated procedural maps, and premature disposal.
+ * Centralized GPU resource, texture, shared geometry pool, IBL environment, and NASA GLB registry.
+ * Fixes shared GLB material disposal, shares RedFormat bump maps & unit spheres, and lazy-builds
+ * heavy procedural textures for Act 03 / Act 04 so startup has minimal main-thread latency.
  */
 
 import * as THREE from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { mulberry32 } from "../domain/random";
 import {
+  createEarthCityLightsTexture,
   createEarthCloudsTexture,
   createMercuryTexture,
   createMetalNormalTexture,
+  createPlanetBumpTexture,
   createSciFiHullTrimTextures,
   createTerrainPBRTextures,
   createUranusTexture,
@@ -43,34 +46,55 @@ function buildCoronaTexture(): THREE.CanvasTexture {
   return tex;
 }
 
+/** 1024x4 Saturn radial ring optical depth profile (D, C, multi-ringlet B, Cassini Division, A, Encke Gap, F). */
 function buildSaturnRingTexture(): THREE.CanvasTexture {
+  const w = 1024;
+  const h = 4;
   const c = document.createElement("canvas");
-  c.width = 512;
-  c.height = 16;
+  c.width = w;
+  c.height = h;
   const ctx = c.getContext("2d")!;
-  for (let x = 0; x < 512; x++) {
-    const u = x / 511;
+  for (let x = 0; x < w; x++) {
+    const u = x / (w - 1);
     let alpha = 0;
     let luma = 180;
-    if (u < 0.16) {
-      alpha = 0.08 + u * 0.4;
-      luma = 115;
+    let warm = 1.0;
+    if (u < 0.04) {
+      alpha = 0.03 * (u / 0.04); // D ring
+      luma = 105;
+    } else if (u < 0.19) {
+      // C (Crepe) ring
+      alpha = 0.09 + 0.05 * Math.sin(u * 210);
+      luma = 128;
     } else if (u < 0.56) {
-      alpha = 0.65 + 0.28 * Math.sin(u * 95) * Math.sin(u * 23);
-      luma = 215 + 25 * Math.sin(u * 60);
-    } else if (u < 0.62) {
-      alpha = 0.03; // Cassini Division
-      luma = 70;
-    } else if (u < 0.94) {
-      alpha = 0.48 + 0.2 * Math.sin(u * 70);
-      luma = 185;
+      // Dense B ring ringlets
+      const fine = 0.5 + 0.5 * Math.sin(u * 340) * Math.sin(u * 67);
+      alpha = 0.62 + 0.34 * fine;
+      luma = 212 + 32 * fine;
+      warm = 0.96;
+    } else if (u < 0.618) {
+      // Crisp Cassini Division
+      alpha = 0.02;
+      luma = 65;
+    } else if (u < 0.915) {
+      // A ring + Encke & Keeler gaps
+      const encke = Math.abs(u - 0.855) < 0.007 ? 0.08 : 1.0;
+      const keeler = Math.abs(u - 0.908) < 0.0025 ? 0.12 : 1.0;
+      const ripple = 0.5 + 0.5 * Math.sin(u * 220);
+      alpha = (0.46 + 0.24 * ripple) * encke * keeler;
+      luma = 186 + 18 * ripple;
+    } else if (u < 0.945) {
+      // Roche Division gap
+      alpha = 0.025;
+      luma = 85;
     } else {
-      alpha = 0.12 * (1 - (u - 0.94) / 0.06);
-      luma = 155;
+      // Narrow bright braided F ring
+      const fPeak = Math.exp(-Math.pow((u - 0.968) / 0.014, 2));
+      alpha = 0.42 * fPeak;
+      luma = 205;
     }
-    if (Math.abs(u - 0.855) < 0.008) alpha *= 0.15;
-    ctx.fillStyle = `rgba(${Math.round(luma)}, ${Math.round(luma * 0.92)}, ${Math.round(luma * 0.78)}, ${alpha.toFixed(3)})`;
-    ctx.fillRect(x, 0, 1, 16);
+    ctx.fillStyle = `rgba(${Math.round(luma)}, ${Math.round(luma * 0.92 * warm)}, ${Math.round(luma * 0.78 * warm)}, ${alpha.toFixed(3)})`;
+    ctx.fillRect(x, 0, 1, h);
   }
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
@@ -158,15 +182,26 @@ export class EngineAssetRegistry {
   readonly coronaTex: THREE.CanvasTexture;
   readonly saturnRingTex: THREE.CanvasTexture;
   readonly metalNormalTex: THREE.DataTexture;
-  readonly waterNormalTex: THREE.DataTexture;
-  readonly terrainPBR: TerrainPBRTextures;
-  readonly hullPBR: HullTrimPBRTextures;
+  readonly rockyBumpTex: THREE.DataTexture;
+  readonly gasBandBumpTex: THREE.DataTexture;
   readonly earthCloudsTex: THREE.DataTexture;
-  readonly mercuryTex: THREE.DataTexture;
-  readonly uranusTex: THREE.DataTexture;
+  readonly earthCityLightsTex: THREE.DataTexture;
   readonly envMap: THREE.Texture | null;
+
+  // Shared unit sphere geometries (scaled on meshes to avoid 25+ duplicate sphere VBOs)
+  readonly sphereHigh: THREE.SphereGeometry;
+  readonly sphereMed: THREE.SphereGeometry;
+  readonly sphereLow: THREE.SphereGeometry;
+
   readonly protectedTextures: Set<THREE.Texture>;
-  readonly protectedGeometries = new Set<THREE.BufferGeometry>();
+  readonly protectedGeometries: Set<THREE.BufferGeometry>;
+  readonly protectedMaterials = new Set<THREE.Material>();
+
+  private _mercuryTex: THREE.DataTexture | null = null;
+  private _uranusTex: THREE.DataTexture | null = null;
+  private _waterNormalTex: THREE.DataTexture | null = null;
+  private _terrainPBR: TerrainPBRTextures | null = null;
+  private _hullPBR: HullTrimPBRTextures | null = null;
 
   private readonly texLoader = new THREE.TextureLoader();
   private readonly gltfLoader = new GLTFLoader();
@@ -179,31 +214,77 @@ export class EngineAssetRegistry {
     this.coronaTex = buildCoronaTexture();
     this.saturnRingTex = buildSaturnRingTexture();
     this.metalNormalTex = createMetalNormalTexture(this.maxAnisotropy);
-    this.waterNormalTex = createWaterNormalTexture(this.maxAnisotropy);
-    this.terrainPBR = createTerrainPBRTextures(this.maxAnisotropy);
-    this.hullPBR = createSciFiHullTrimTextures(this.maxAnisotropy);
+    this.rockyBumpTex = createPlanetBumpTexture(137, false, this.maxAnisotropy);
+    this.gasBandBumpTex = createPlanetBumpTexture(251, true, this.maxAnisotropy);
     this.earthCloudsTex = createEarthCloudsTexture(this.maxAnisotropy);
-    this.mercuryTex = createMercuryTexture(this.maxAnisotropy);
-    this.uranusTex = createUranusTexture(this.maxAnisotropy);
+    this.earthCityLightsTex = createEarthCityLightsTexture(this.maxAnisotropy);
     this.envMap = buildCosmicEnvMap(renderer);
+
+    this.sphereHigh = new THREE.SphereGeometry(1, 48, 28);
+    this.sphereMed = new THREE.SphereGeometry(1, 28, 18);
+    this.sphereLow = new THREE.SphereGeometry(1, 16, 12);
 
     this.protectedTextures = new Set<THREE.Texture>([
       this.coronaTex,
       this.saturnRingTex,
       this.metalNormalTex,
-      this.waterNormalTex,
-      this.terrainPBR.map,
-      this.terrainPBR.normalMap,
-      this.terrainPBR.roughnessMap,
-      this.hullPBR.map,
-      this.hullPBR.normalMap,
-      this.hullPBR.roughnessMap,
-      this.hullPBR.emissiveMap,
+      this.rockyBumpTex,
+      this.gasBandBumpTex,
       this.earthCloudsTex,
-      this.mercuryTex,
-      this.uranusTex,
+      this.earthCityLightsTex,
     ]);
     if (this.envMap) this.protectedTextures.add(this.envMap);
+
+    this.protectedGeometries = new Set<THREE.BufferGeometry>([
+      this.sphereHigh,
+      this.sphereMed,
+      this.sphereLow,
+    ]);
+  }
+
+  get mercuryTex(): THREE.DataTexture {
+    if (!this._mercuryTex) {
+      this._mercuryTex = createMercuryTexture(this.maxAnisotropy);
+      this.protectedTextures.add(this._mercuryTex);
+    }
+    return this._mercuryTex;
+  }
+
+  get uranusTex(): THREE.DataTexture {
+    if (!this._uranusTex) {
+      this._uranusTex = createUranusTexture(this.maxAnisotropy);
+      this.protectedTextures.add(this._uranusTex);
+    }
+    return this._uranusTex;
+  }
+
+  get waterNormalTex(): THREE.DataTexture {
+    if (!this._waterNormalTex) {
+      this._waterNormalTex = createWaterNormalTexture(this.maxAnisotropy);
+      this.protectedTextures.add(this._waterNormalTex);
+    }
+    return this._waterNormalTex;
+  }
+
+  get terrainPBR(): TerrainPBRTextures {
+    if (!this._terrainPBR) {
+      this._terrainPBR = createTerrainPBRTextures(this.maxAnisotropy);
+      this.protectedTextures.add(this._terrainPBR.map);
+      this.protectedTextures.add(this._terrainPBR.normalMap);
+      this.protectedTextures.add(this._terrainPBR.roughnessMap);
+    }
+    return this._terrainPBR;
+  }
+
+  get hullPBR(): HullTrimPBRTextures {
+    if (!this._hullPBR) {
+      this._hullPBR = createSciFiHullTrimTextures(this.maxAnisotropy);
+      this.protectedTextures.add(this._hullPBR.map);
+      this.protectedTextures.add(this._hullPBR.normalMap);
+      this.protectedTextures.add(this._hullPBR.roughnessMap);
+      this.protectedTextures.add(this._hullPBR.emissiveMap);
+    }
+    return this._hullPBR;
   }
 
   /**
@@ -224,7 +305,7 @@ export class EngineAssetRegistry {
 
   /**
    * Loads an official public-domain `.glb` spacecraft model, normalizes its bounding box
-   * to `targetExtent`, registers shared geometries/textures as protected, and returns clones.
+   * to `targetExtent`, registers shared geometries/materials/textures as protected, and returns clones.
    */
   async loadNormalizedGLB(url: string, targetExtent: number): Promise<THREE.Group | null> {
     let promise = this.glbTemplatePromises.get(url);
@@ -247,6 +328,9 @@ export class EngineAssetRegistry {
               this.protectedGeometries.add(obj.geometry);
               const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
               for (const m of mats) {
+                if (m instanceof THREE.Material) {
+                  this.protectedMaterials.add(m);
+                }
                 if (m instanceof THREE.MeshStandardMaterial) {
                   m.envMap = this.envMap;
                   m.envMapIntensity = 1.25;
@@ -282,16 +366,12 @@ export class EngineAssetRegistry {
     for (const geo of this.protectedGeometries) {
       geo.dispose();
     }
-    for (const tpl of this.glbTemplates) {
-      tpl.traverse((obj) => {
-        if (obj instanceof THREE.Mesh) {
-          const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
-          mats.forEach((m) => {
-            if (m instanceof THREE.Material) m.dispose();
-          });
-        }
-      });
+    for (const mat of this.protectedMaterials) {
+      mat.dispose();
     }
+    this.protectedTextures.clear();
+    this.protectedGeometries.clear();
+    this.protectedMaterials.clear();
     this.loadedImageTextures.clear();
     this.glbTemplatePromises.clear();
     this.glbTemplates.length = 0;

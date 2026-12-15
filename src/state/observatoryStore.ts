@@ -62,6 +62,9 @@ export const COSMOLOGY_PRESET_IDS = [
 ] as const;
 export type CosmologyPresetId = (typeof COSMOLOGY_PRESET_IDS)[number];
 
+export const DROPLET_SCENARIOS = ["battle", "swordholder", "inspect"] as const;
+export type DropletScenario = (typeof DROPLET_SCENARIOS)[number];
+
 export type ActiveModal = "none" | "saga-map" | "help";
 
 const TOUR_STORAGE_KEY = "kontur:tour:v1:done";
@@ -243,8 +246,9 @@ export interface ObservatoryState {
   ensembleResult: StoneLeighEnsembleResult | null;
   ensembleRunning: boolean;
 
-  // Act 04: Strong Force, The Droplet & Nuclear Pasta
+  // Act 04: Strong Force, The Droplet, Swordholder Strike & Nuclear Pasta
   dropletView: "exterior" | "pasta";
+  dropletScenario: DropletScenario;
   dropletBattleActive: boolean;
   pastaLogDensity: number;
 
@@ -551,6 +555,7 @@ export const useObservatoryStore = create<ObservatoryState>((set, get) => ({
   ensembleRunning: false,
 
   dropletView: urlInit.dropletView ?? DEFAULT_OBSERVATORY_PARAMS.dropletView,
+  dropletScenario: "battle" as DropletScenario,
   dropletBattleActive: true,
   pastaLogDensity: 13.75,
 

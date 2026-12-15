@@ -3,6 +3,7 @@
  */
 
 import * as THREE from "three";
+import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { kelvinToLinearRgb } from "../../domain/blackbody";
 import { hashIndex } from "../../domain/random";
 import { UI_STRINGS } from "../../content/uiStrings";
@@ -96,6 +97,8 @@ export class SurfaceSkyScene implements ISceneController {
   private surfaceYawOffsetRad = 0;
   private surfaceYawInitialized = false;
   private surfaceLastPreset = "";
+  private lastSimTime = 0;
+  private shadowCaster: THREE.DirectionalLight | null = null;
 
   private tmpDir = new THREE.Vector3();
   private tmpPos = new THREE.Vector3();
@@ -148,7 +151,12 @@ export class SurfaceSkyScene implements ISceneController {
       depthWrite: false,
       side: THREE.BackSide,
     });
-    this.group.add(new THREE.Mesh(new THREE.SphereGeometry(126, 40, 20), this.cloudDomeMat));
+    const cloudDome = new THREE.Mesh(
+      new THREE.SphereGeometry(120, 40, 20),
+      this.cloudDomeMat,
+    );
+    cloudDome.renderOrder = 4;
+    this.group.add(cloudDome);
 
     const planeGeo = new THREE.PlaneGeometry(140, 140, 88, 88);
     planeGeo.rotateX(-Math.PI / 2);
@@ -248,25 +256,7 @@ export class SurfaceSkyScene implements ISceneController {
     rocksInst.instanceMatrix.needsUpdate = true;
     this.group.add(rocksInst);
 
-    const spireMat = new THREE.MeshStandardMaterial({
-      color: "#222934",
-      normalMap: assets.metalNormalTex,
-      roughness: 0.68,
-      metalness: 0.25,
-    });
-    const spireSpecs: [number, number, number][] = [
-      [-18, -36, 4.2],
-      [21, -38, 4.8],
-      [-32, -26, 3.6],
-      [34, -22, 3.9],
-    ];
-    for (const [sx, sz, sh] of spireSpecs) {
-      const spire = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.58, sh, 6), spireMat);
-      spire.position.set(sx, terrainHeightAt(sx, sz) + sh * 0.44, sz);
-      this.group.add(spire);
-    }
-
-    // 5-Tier Stepped Obsidian Giant Pendulum Ziggurat Pyramid + 4 Flanking Pendulums
+    // 5-Tier Stepped Obsidian Giant Pendulum Ziggurat Pyramid + 4 Flanking Pendulums (merged static draw calls)
     const pyramidGroup = new THREE.Group();
     const pyrZ = -13.2;
     pyramidGroup.position.set(0, terrainHeightAt(0, pyrZ) - 0.15, pyrZ);
@@ -284,77 +274,130 @@ export class SurfaceSkyScene implements ISceneController {
       roughness: 0.28,
     });
 
+    const obsParts: THREE.BufferGeometry[] = [];
+    const brzParts: THREE.BufferGeometry[] = [];
+    const tmpObj = new THREE.Object3D();
+    const pushPart = (
+      dst: THREE.BufferGeometry[],
+      geo: THREE.BufferGeometry,
+      px: number,
+      py: number,
+      pz: number,
+      rx = 0,
+      ry = 0,
+      rz = 0,
+    ) => {
+      const nonIdx = geo.index ? geo.toNonIndexed() : geo.clone();
+      tmpObj.position.set(px, py, pz);
+      tmpObj.rotation.set(rx, ry, rz);
+      tmpObj.scale.set(1, 1, 1);
+      tmpObj.updateMatrix();
+      nonIdx.applyMatrix4(tmpObj.matrix);
+      dst.push(nonIdx);
+    };
+
+    const spireSpecs: [number, number, number][] = [
+      [-18, -36, 4.2],
+      [21, -38, 4.8],
+      [-32, -26, 3.6],
+      [34, -22, 3.9],
+    ];
+    for (const [sx, sz, sh] of spireSpecs) {
+      const spireGeo = new THREE.CylinderGeometry(0.14, 0.58, sh, 6);
+      pushPart(obsParts, spireGeo, sx, terrainHeightAt(sx, sz) + sh * 0.44 - pyramidGroup.position.y, sz - pyrZ);
+      spireGeo.dispose();
+    }
+
     const tierWidths = [5.6, 4.5, 3.4, 2.35, 1.35];
     const tierHeights = [0.68, 0.66, 0.64, 0.62, 0.58];
     let curY = 0;
     for (let t = 0; t < tierWidths.length; t++) {
       const w = tierWidths[t];
       const h = tierHeights[t];
-      const stepMesh = new THREE.Mesh(
-        new THREE.CylinderGeometry(w * 0.66, w * 0.72, h, 4),
-        obsidianMat,
-      );
-      stepMesh.rotation.y = Math.PI / 4;
-      stepMesh.position.y = curY + h * 0.5;
-      stepMesh.castShadow = true;
-      stepMesh.receiveShadow = true;
-      pyramidGroup.add(stepMesh);
+      const stepGeo = new THREE.CylinderGeometry(w * 0.66, w * 0.72, h, 4);
+      pushPart(obsParts, stepGeo, 0, curY + h * 0.5, 0, 0, Math.PI / 4, 0);
+      stepGeo.dispose();
 
-      const trim = new THREE.Mesh(
-        new THREE.CylinderGeometry(w * 0.67, w * 0.67, 0.045, 4),
-        bronzeMat,
-      );
-      trim.rotation.y = Math.PI / 4;
-      trim.position.y = curY + h - 0.02;
-      pyramidGroup.add(trim);
+      const trimGeo = new THREE.CylinderGeometry(w * 0.67, w * 0.67, 0.045, 4);
+      pushPart(brzParts, trimGeo, 0, curY + h - 0.02, 0, 0, Math.PI / 4, 0);
+      trimGeo.dispose();
       curY += h;
     }
 
-    const compassInlay = new THREE.Mesh(new THREE.RingGeometry(0.42, 0.48, 36), bronzeMat);
-    compassInlay.rotation.x = -Math.PI / 2;
-    compassInlay.position.y = curY + 0.01;
-    const apexSpire = new THREE.Mesh(new THREE.ConeGeometry(0.24, 0.78, 4), bronzeMat);
-    apexSpire.rotation.y = Math.PI / 4;
-    apexSpire.position.y = curY + 0.38;
-    apexSpire.castShadow = true;
-    pyramidGroup.add(compassInlay, apexSpire);
+    const compassGeo = new THREE.RingGeometry(0.42, 0.48, 36);
+    pushPart(brzParts, compassGeo, 0, curY + 0.01, 0, -Math.PI / 2, 0, 0);
+    compassGeo.dispose();
 
-    const gantryDist = 2.05;
-    const gantryHeight = 3.85;
+    const apexGeo = new THREE.ConeGeometry(0.24, 0.78, 4);
+    pushPart(brzParts, apexGeo, 0, curY + 0.38, 0, 0, Math.PI / 4, 0);
+    apexGeo.dispose();
+
+    const gantryDist = 3.25;
+    const gantryHeight = 4.35;
     const pillarGeo = new THREE.CylinderGeometry(0.085, 0.14, gantryHeight, 6);
-    const crownGeo = new THREE.BoxGeometry(2.05, 0.14, 0.24);
-    const cableGeo = new THREE.CylinderGeometry(0.016, 0.016, 2.55, 8);
+    const crownGeo = new THREE.BoxGeometry(2.15, 0.14, 0.24);
+    const cableGeo = new THREE.CylinderGeometry(0.016, 0.016, 2.85, 8);
     const bobGeo = new THREE.OctahedronGeometry(0.24, 1);
 
+    const rotMatY = new THREE.Matrix4();
+    const bakeRotated = (
+      dst: THREE.BufferGeometry[],
+      geo: THREE.BufferGeometry,
+      sideAngle: number,
+      px: number,
+      py: number,
+      pz: number,
+      rx = 0,
+    ) => {
+      const nonIdx = geo.index ? geo.toNonIndexed() : geo.clone();
+      tmpObj.position.set(px, py, pz);
+      tmpObj.rotation.set(rx, 0, 0);
+      tmpObj.scale.set(1, 1, 1);
+      tmpObj.updateMatrix();
+      rotMatY.makeRotationY(sideAngle);
+      nonIdx.applyMatrix4(tmpObj.matrix).applyMatrix4(rotMatY);
+      dst.push(nonIdx);
+    };
+
     for (let side = 0; side < 4; side++) {
+      const sideAngle = (side * Math.PI) / 2;
+      bakeRotated(obsParts, pillarGeo, sideAngle, -0.95, gantryHeight * 0.48, gantryDist, -0.14);
+      bakeRotated(obsParts, pillarGeo, sideAngle, 0.95, gantryHeight * 0.48, gantryDist, -0.14);
+      bakeRotated(brzParts, crownGeo, sideAngle, 0, gantryHeight * 0.94, gantryDist - 0.34);
+
       const flank = new THREE.Group();
-      flank.rotation.y = (side * Math.PI) / 2;
-
-      const pL = new THREE.Mesh(pillarGeo, obsidianMat);
-      pL.position.set(-0.92, gantryHeight * 0.48, gantryDist);
-      pL.rotation.x = -0.18;
-      pL.castShadow = true;
-      const pR = new THREE.Mesh(pillarGeo, obsidianMat);
-      pR.position.set(0.92, gantryHeight * 0.48, gantryDist);
-      pR.rotation.x = -0.18;
-      pR.castShadow = true;
-
-      const crown = new THREE.Mesh(crownGeo, bronzeMat);
-      crown.position.set(0, gantryHeight * 0.94, gantryDist - 0.34);
-      crown.castShadow = true;
-
+      flank.rotation.y = sideAngle;
       const pivot = new THREE.Group();
       pivot.position.set(0, gantryHeight * 0.92, gantryDist - 0.28);
       const cable = new THREE.Mesh(cableGeo, bronzeMat);
-      cable.position.y = -1.275;
+      cable.position.y = -1.425;
       const bob = new THREE.Mesh(bobGeo, bronzeMat);
-      bob.position.y = -2.55;
+      bob.position.y = -2.85;
       bob.castShadow = true;
       pivot.add(cable, bob);
 
       this.surfacePendulumPivots.push(pivot);
-      flank.add(pL, pR, crown, pivot);
+      flank.add(pivot);
       pyramidGroup.add(flank);
+    }
+    pillarGeo.dispose();
+    crownGeo.dispose();
+
+    const mergedObsGeo = mergeGeometries(obsParts, false);
+    for (const g of obsParts) g.dispose();
+    if (mergedObsGeo) {
+      const obsMesh = new THREE.Mesh(mergedObsGeo, obsidianMat);
+      obsMesh.castShadow = true;
+      obsMesh.receiveShadow = true;
+      pyramidGroup.add(obsMesh);
+    }
+    const mergedBrzGeo = mergeGeometries(brzParts, false);
+    for (const g of brzParts) g.dispose();
+    if (mergedBrzGeo) {
+      const brzMesh = new THREE.Mesh(mergedBrzGeo, bronzeMat);
+      brzMesh.castShadow = true;
+      brzMesh.receiveShadow = true;
+      pyramidGroup.add(brzMesh);
     }
 
     this.group.add(pyramidGroup);
@@ -363,25 +406,27 @@ export class SurfaceSkyScene implements ISceneController {
     this.group.add(this.surfaceHemiLight);
 
     const temps = [5850, 4300, 7900];
-    const unitStarGeo = new THREE.SphereGeometry(1, 32, 20);
+    const shadowSize = ctx.isSoftwareRenderer ? 512 : 1024;
     for (let i = 0; i < 3; i++) {
       const [lr, lg, lb] = kelvinToLinearRgb(temps[i]);
       const dLight = new THREE.DirectionalLight(new THREE.Color(lr, lg, lb), 1.4);
       dLight.castShadow = i === 0;
-      dLight.shadow.mapSize.set(512, 512);
+      dLight.shadow.mapSize.set(shadowSize, shadowSize);
       dLight.shadow.camera.near = 1;
-      dLight.shadow.camera.far = 90;
-      dLight.shadow.camera.left = -28;
-      dLight.shadow.camera.right = 28;
-      dLight.shadow.camera.top = 28;
-      dLight.shadow.camera.bottom = -28;
+      dLight.shadow.camera.far = 70;
+      dLight.shadow.camera.left = -18;
+      dLight.shadow.camera.right = 18;
+      dLight.shadow.camera.top = 18;
+      dLight.shadow.camera.bottom = -18;
       dLight.shadow.bias = -0.0004;
       dLight.shadow.normalBias = 0.05;
-      this.group.add(dLight);
+      dLight.target.position.set(0, 0, pyrZ * 0.65);
+      this.group.add(dLight, dLight.target);
       this.surfaceSunLights.push(dLight);
+      if (i === 0) this.shadowCaster = dLight;
 
-      const mesh = new THREE.Mesh(unitStarGeo, ctx.createStarMaterial(temps[i]));
-      mesh.renderOrder = 3;
+      const mesh = new THREE.Mesh(assets.sphereMed, ctx.createStarMaterial(temps[i]));
+      mesh.renderOrder = 2;
       const corona = ctx.createCoronaSprite(temps[i], 3.2, 0.46);
       mesh.add(corona);
       this.group.add(mesh);
@@ -403,9 +448,16 @@ export class SurfaceSkyScene implements ISceneController {
     };
   }
 
-  onEnter(): void {
-    this.surfaceYawInitialized = false;
-  }
+    onEnter(): void {
+      this.surfaceYawInitialized = false;
+    }
+
+    onExit(): void {
+      if (this.shadowCaster?.shadow?.map) {
+        this.shadowCaster.shadow.map.dispose();
+        this.shadowCaster.shadow.map = null;
+      }
+    }
 
   update(
     dt: number,
@@ -418,7 +470,10 @@ export class SurfaceSkyScene implements ISceneController {
     const tempNorm = Math.max(0, Math.min(1, (sky.equilibriumTempK - 165) / 210));
     this.skyDomeMat.uniforms.uTempNorm.value = tempNorm;
 
-    if (!this.surfaceYawInitialized || this.surfaceLastPreset !== state.triplePreset) {
+    const simReset = state.sim.time < this.lastSimTime - 0.4;
+    this.lastSimTime = state.sim.time;
+
+    if (!this.surfaceYawInitialized || this.surfaceLastPreset !== state.triplePreset || simReset) {
       this.surfaceLastPreset = state.triplePreset;
       this.surfaceYawInitialized = true;
       let sumSin = 0;
@@ -500,9 +555,9 @@ export class SurfaceSkyScene implements ISceneController {
         dominantSunIdx = i;
       }
 
-      const domeR = 78;
+      const domeR = 132;
       mesh.position.set(dir.x * domeR, dir.y * domeR, dir.z * domeR);
-      const clampedDeg = THREE.MathUtils.clamp(s.angularRadiusDeg * 1.15, 1.1, 4.6);
+      const clampedDeg = THREE.MathUtils.clamp(s.angularRadiusDeg * 1.15, 0.25, 4.6);
       const discR = domeR * Math.sin(THREE.MathUtils.degToRad(clampedDeg));
       mesh.scale.setScalar(discR);
       const horizonFade = THREE.MathUtils.smoothstep(dir.y, -0.04, 0.08);
