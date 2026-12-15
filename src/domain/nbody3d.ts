@@ -647,7 +647,7 @@ export function computeSurfaceSky(
 ): SurfaceSkyState {
   const planet = bodies.find((b) => b.kind === "planet") ?? bodies[bodies.length - 1];
   const stars = bodies.filter((b) => b.kind === "star");
-  const spinRad = Math.PI * 0.62 + simTime * 0.22; // calm, sunlit initial hemisphere rotation
+  const spinRad = Math.PI * 0.57 + simTime * 0.22; // calm, sunlit initial hemisphere facing 3 suns
   const cosS = Math.cos(spinRad);
   const sinS = Math.sin(spinRad);
 

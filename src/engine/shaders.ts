@@ -102,13 +102,19 @@ export const STAR_SURFACE_FRAGMENT = /* glsl */ `
 
   void main() {
     float mu = clamp(dot(normalize(vNormal), normalize(vViewDir)), 0.0, 1.0);
-    float limb = 0.45 + 0.55 * pow(mu, 0.62);
-    float gran = fbm(vLocalPos * 5.6 + vec3(uTime * 0.14, -uTime * 0.08, uTime * 0.11));
-    vec3 hotCore = mix(uColor, vec3(1.0, 0.99, 0.96), 0.55 * pow(mu, 1.35));
-    // Linear HDR radiance > 1.0 triggers realistic optical bloom around stellar discs
-    vec3 col = hotCore * limb * (1.55 + 0.65 * gran);
-    float rim = pow(1.0 - mu, 2.8) * 0.85;
-    col += uColor * rim;
+    // Eddington limb darkening + multi-scale photospheric granulation + magnetic sunspots
+    float limb = 0.34 + 0.66 * pow(mu, 0.58);
+    float cellsLarge = fbm(vLocalPos * 7.8 + vec3(uTime * 0.12, -uTime * 0.08, uTime * 0.10));
+    float cellsFine = noise(vLocalPos * 19.0 - vec3(uTime * 0.18, uTime * 0.09, -uTime * 0.14));
+    float spotNoise = fbm(vLocalPos * 3.4 + vec3(1.7, 0.4, -0.9));
+    float sunspot = 1.0 - 0.48 * smoothstep(0.64, 0.78, spotNoise);
+
+    float gran = 0.72 + 0.46 * cellsLarge + 0.22 * cellsFine;
+    vec3 saturatedCore = mix(uColor * 1.18, uColor * 0.92 + vec3(0.32, 0.28, 0.22), 0.38 * pow(mu, 1.5));
+    vec3 col = saturatedCore * limb * gran * sunspot;
+    // Chromospheric limb prominence glow triggers optical bloom only on solar rim
+    float rim = pow(1.0 - mu, 2.5) * 1.18;
+    col += (uColor * 1.35 + vec3(0.18, 0.12, 0.04)) * rim;
     gl_FragColor = vec4(col, 1.0);
   }
 `;
@@ -624,5 +630,159 @@ export const CALABI_YAU_FRAGMENT = /* glsl */ `
     vec3 col = vColor * (0.45 + 0.95 * fresnel) + vec3(1.25, 1.15, 0.95) * spec * 0.7;
     float alpha = 0.28 + 0.58 * fresnel;
     gl_FragColor = vec4(col, clamp(alpha, 0.0, 0.92));
+  }
+`;
+
+export const NUCLEAR_PASTA_VERTEX = /* glsl */ `
+  varying vec3 vNormal;
+  varying vec3 vViewDir;
+  varying vec3 vWorldPos;
+
+  void main() {
+    vec4 wp = modelMatrix * vec4(position, 1.0);
+    vWorldPos = wp.xyz;
+    vec4 mvPos = viewMatrix * wp;
+    vNormal = normalize(normalMatrix * normal);
+    vViewDir = normalize(-mvPos.xyz);
+    gl_Position = projectionMatrix * mvPos;
+  }
+`;
+
+export const NUCLEAR_PASTA_FRAGMENT = /* glsl */ `
+  uniform vec3 uColor;
+  uniform vec3 uEdgeColor;
+  uniform float uTime;
+  varying vec3 vNormal;
+  varying vec3 vViewDir;
+  varying vec3 vWorldPos;
+
+  void main() {
+    vec3 n = normalize(vNormal);
+    vec3 v = normalize(vViewDir);
+    float ndv = clamp(dot(n, v), 0.0, 1.0);
+    float fresnel = pow(1.0 - ndv, 2.1);
+
+    // Directional nuclear-density illumination + subsurface scatter warmth
+    float key = max(0.15, dot(n, normalize(vec3(0.55, 0.75, 0.35))));
+    float micro = 0.90 + 0.10 * sin(vWorldPos.x * 9.0 + uTime * 0.4) * cos(vWorldPos.y * 9.0 - uTime * 0.3) * sin(vWorldPos.z * 9.0);
+    float spec = pow(max(0.0, dot(reflect(-v, n), normalize(vec3(0.45, 0.75, 0.5)))), 22.0);
+
+    vec3 core = uColor * (0.48 + 0.72 * key) * micro;
+    vec3 col = mix(core, uEdgeColor * 1.15, fresnel * 0.78) + vec3(1.1, 0.95, 0.85) * spec * 0.35;
+    gl_FragColor = vec4(col, 1.0);
+  }
+`;
+
+export const EINSTEIN_HALO_VERTEX = /* glsl */ `
+  varying vec2 vUv;
+
+  void main() {
+    vUv = uv;
+    gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+  }
+`;
+
+export const EINSTEIN_HALO_FRAGMENT = /* glsl */ `
+  uniform float uOpacity;
+  varying vec2 vUv;
+
+  void main() {
+    vec2 p = vUv * 2.0 - 1.0;
+    float r = length(p);
+    // Smooth photon-sphere ring peaking around r = 0.56 with zero polygon seams
+    float primary = exp(-pow((r - 0.56) * 14.0, 2.0));
+    float outer = exp(-pow((r - 0.66) * 8.0, 2.0)) * 0.42;
+    float asym = 0.82 + 0.32 * clamp(-p.x, -1.0, 1.0);
+    float intensity = (primary + outer) * asym;
+    vec3 col = mix(vec3(1.2, 0.58, 0.22), vec3(1.75, 1.38, 0.78), primary);
+    float alpha = clamp(intensity * uOpacity, 0.0, 0.95);
+    gl_FragColor = vec4(col * intensity, alpha);
+  }
+`;
+
+export const CURVATURE_SURFACE_VERTEX = /* glsl */ `
+  varying vec2 vUv;
+  varying vec3 vNormal;
+  varying vec3 vViewDir;
+  varying float vHeight;
+
+  void main() {
+    vUv = uv;
+    vHeight = position.y;
+    vec4 mvPos = modelViewMatrix * vec4(position, 1.0);
+    vNormal = normalize(normalMatrix * normal);
+    vViewDir = normalize(-mvPos.xyz);
+    gl_Position = projectionMatrix * mvPos;
+  }
+`;
+
+export const CURVATURE_SURFACE_FRAGMENT = /* glsl */ `
+  uniform float uCurvatureK;
+  uniform float uGwActive;
+  varying vec2 vUv;
+  varying vec3 vNormal;
+  varying vec3 vViewDir;
+  varying float vHeight;
+
+  void main() {
+    vec3 n = normalize(vNormal);
+    if (!gl_FrontFacing) n = -n;
+    vec3 v = normalize(vViewDir);
+    float key = 0.35 + 0.65 * max(0.0, dot(n, normalize(vec3(0.4, 0.85, 0.5))));
+    float fresnel = pow(1.0 - max(0.0, dot(n, v)), 2.6);
+
+    // Crisp high-visibility analytic grid lines + bold major every-4-cells divisions
+    vec2 grid = abs(fract(vUv * 18.0 - 0.5) - 0.5) / max(fwidth(vUv * 18.0), vec2(1e-4));
+    float line = 1.0 - min(min(grid.x, grid.y), 1.0);
+    vec2 major = abs(fract(vUv * 4.5 - 0.5) - 0.5) / max(fwidth(vUv * 4.5), vec2(1e-4));
+    float majorLine = 1.0 - min(min(major.x, major.y), 1.0);
+
+    vec3 baseNeg = vec3(0.09, 0.22, 0.34);
+    vec3 baseFlat = vec3(0.11, 0.14, 0.21);
+    vec3 basePos = vec3(0.28, 0.20, 0.11);
+    vec3 surfCol = uCurvatureK >= 0.0
+      ? mix(baseFlat, basePos, abs(uCurvatureK))
+      : mix(baseFlat, baseNeg, abs(uCurvatureK));
+    if (uGwActive > 0.5) {
+      surfCol = mix(baseNeg, basePos, smoothstep(-0.18, 0.18, vHeight));
+    }
+
+    vec3 lineCol = mix(vec3(0.55, 0.88, 1.0), vec3(1.0, 0.78, 0.44), clamp(uCurvatureK * 0.5 + 0.5, 0.0, 1.0));
+    vec3 col = surfCol * key + lineCol * (line * 0.88 + majorLine * 0.45 + fresnel * 0.28);
+    gl_FragColor = vec4(col, 0.90);
+  }
+`;
+
+export const DUAL_VECTOR_FOIL_VERTEX = /* glsl */ `
+  varying vec2 vUv;
+
+  void main() {
+    vUv = uv;
+    gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+  }
+`;
+
+export const DUAL_VECTOR_FOIL_FRAGMENT = /* glsl */ `
+  uniform float uProgress;
+  uniform float uTime;
+  varying vec2 vUv;
+
+  void main() {
+    vec2 p = vUv * 2.0 - 1.0;
+    float r = length(p);
+    float sweepR = 0.2 + uProgress * 0.95;
+    float inside = 1.0 - smoothstep(sweepR - 0.06, sweepR + 0.02, r);
+    float edge = exp(-pow((r - sweepR) * 26.0, 2.0));
+
+    vec2 grid = abs(fract(vUv * 20.0 - 0.5) - 0.5) / max(fwidth(vUv * 20.0), vec2(1e-4));
+    float gLine = 1.0 - min(min(grid.x, grid.y), 1.0);
+
+    float wave = 0.5 + 0.5 * sin(r * 22.0 - uTime * 2.4);
+    vec3 foil = mix(vec3(0.06, 0.14, 0.22), vec3(0.24, 0.58, 0.74), wave * 0.35 + gLine * 0.45);
+    vec3 rim = vec3(1.35, 0.98, 0.48) * edge;
+
+    vec3 col = foil * inside + rim;
+    float alpha = clamp(inside * (0.20 + gLine * 0.24) + edge * 0.75 + 0.05, 0.0, 0.88);
+    gl_FragColor = vec4(col, alpha);
   }
 `;

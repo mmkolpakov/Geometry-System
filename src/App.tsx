@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
+import { computePhotoidImpact, computeTimeDilation } from "./domain/sagaPhysics";
 import { UI_STRINGS } from "./content/uiStrings";
-import { CosmicAudioEngine } from "./engine/cosmicAudio";
+import { CosmicAudioEngine, type PulseSoundKind } from "./engine/cosmicAudio";
 import { ObservatoryEngine, type ScreenLabel } from "./engine/ObservatoryEngine";
 import { usePhysicsWorker } from "./hooks/usePhysicsWorker";
 import {
@@ -36,6 +37,8 @@ export default function App() {
     (s) => s.pocketMassWithdrawnPct,
   );
   const cccProgress = useObservatoryStore((s) => s.cccProgress);
+  const photoidSpeedNines = useObservatoryStore((s) => s.photoidSpeedNines);
+  const dilationRsRatio = useObservatoryStore((s) => s.dilationRsRatio);
 
   const physics = usePhysicsWorker();
 
@@ -118,22 +121,23 @@ export default function App() {
       const seen = new Set<string>();
       const placed: { x: number; y: number }[] = [];
 
-      for (const lbl of labels) {
+      const sorted = labels.slice().sort((a, b) => a.id.localeCompare(b.id));
+      for (const lbl of sorted) {
         if (!lbl.visible) continue;
-        // Skip labels behind the floating left frosted-glass HUD inspector
-        if (hudOccludesLeft && lbl.x < 490 && lbl.y > 56 && lbl.y < vh - 58) {
+        // Skip labels behind the floating left inspector panel (430px wide + label half-width buffer)
+        if (hudOccludesLeft && lbl.x < 520 && lbl.y > 56 && lbl.y < vh - 58) {
           continue;
         }
         const lx = Math.max(48, Math.min(vw - 48, lbl.x));
         let ly = Math.max(66, Math.min(vh - 72, lbl.y));
 
-        // Up to 3 passes of non-overlapping vertical separation
+        // Up to 3 passes of deterministic non-overlapping vertical separation
         for (let pass = 0; pass < 3; pass++) {
           let adjusted = false;
           for (const prev of placed) {
-            if (Math.abs(lx - prev.x) < 135 && Math.abs(ly - prev.y) < 22) {
-              ly = prev.y - 22;
-              if (ly < 66) ly = prev.y + 22;
+            if (Math.abs(lx - prev.x) < 135 && Math.abs(ly - prev.y) < 24) {
+              ly = prev.y - 24;
+              if (ly < 66) ly = prev.y + 24;
               adjusted = true;
             }
           }
@@ -148,17 +152,27 @@ export default function App() {
           el = document.createElement("div");
           el.dataset.lid = lbl.id;
           el.className =
-            "pointer-events-none absolute -translate-x-1/2 -translate-y-1/2 whitespace-nowrap rounded px-1.5 py-0.5 text-[10px] font-medium tracking-wide";
+            "pointer-events-none absolute -translate-x-1/2 -translate-y-1/2 whitespace-nowrap rounded-md px-2 py-0.5 text-[11px] font-medium tracking-wide";
+          el.dataset.px = "-999";
+          el.dataset.py = "-999";
           container.appendChild(el);
         }
-        el.style.left = `${lx.toFixed(1)}px`;
-        el.style.top = `${ly.toFixed(1)}px`;
-        el.style.color = lbl.accent ? "#f5d79b" : "#c5d4e8";
-        el.style.background = "rgba(5, 7, 12, 0.68)";
+        const prevX = Number(el.dataset.px);
+        const prevY = Number(el.dataset.py);
+        // Sub-pixel hysteresis prevents label micro-jitter
+        if (Math.abs(lx - prevX) > 0.75 || Math.abs(ly - prevY) > 0.75) {
+          el.dataset.px = lx.toFixed(1);
+          el.dataset.py = ly.toFixed(1);
+          el.style.left = `${lx.toFixed(1)}px`;
+          el.style.top = `${ly.toFixed(1)}px`;
+        }
+        el.style.color = lbl.accent ? "#f5d79b" : "#eef2f8";
+        el.style.background = "rgba(12, 15, 21, 0.88)";
         el.style.border = lbl.accent
-          ? "1px solid rgba(227, 180, 105, 0.4)"
-          : "1px solid rgba(255,255,255,0.1)";
-        el.textContent = lbl.subtext ? `${lbl.text} · ${lbl.subtext}` : lbl.text;
+          ? "1px solid rgba(223, 168, 84, 0.52)"
+          : "1px solid rgba(255, 255, 255, 0.16)";
+        const nextText = lbl.subtext ? `${lbl.text} · ${lbl.subtext}` : lbl.text;
+        if (el.textContent !== nextText) el.textContent = nextText;
       }
       for (const [id, el] of existing) {
         if (!seen.has(id)) el.remove();
@@ -185,8 +199,20 @@ export default function App() {
   }, [audioEnabled]);
 
   useEffect(() => {
-    audioRef.current?.update(act, act === "three-suns" ? 0.6 : 0.25);
-  }, [act]);
+    let dilationFactor = 1;
+    let tension = act === "three-suns" ? 0.55 : 0.25;
+    if (act === "photoid-time") {
+      const impact = computePhotoidImpact(1e12, photoidSpeedNines);
+      const dil = computeTimeDilation(photoidSpeedNines, dilationRsRatio);
+      dilationFactor = 1 / Math.max(1e-6, dil.properTimeRate);
+      tension = Math.min(1, Math.log10(impact.gamma + 1) / 8 + dilationRsRatio * 0.4);
+    } else if (act === "droplet-qcd") {
+      tension = dropletView === "pasta" ? 0.65 : 0.35;
+    } else if (act === "pocket-universe") {
+      tension = 0.2 + pocketMassWithdrawnPct / 60;
+    }
+    audioRef.current?.update(act, tension, dilationFactor);
+  }, [act, dropletView, pocketMassWithdrawnPct, photoidSpeedNines, dilationRsRatio]);
 
   useEffect(() => {
     return () => {
@@ -230,7 +256,7 @@ export default function App() {
   const ui = UI_STRINGS[locale];
 
   return (
-    <main className="relative h-screen w-screen overflow-hidden bg-[#05070c]">
+    <main className="relative h-screen w-screen overflow-hidden bg-[#0a0c10]">
       {/* Full-Bleed Continuous 3D Space Canvas */}
       <div
         ref={hostRef}
@@ -257,10 +283,12 @@ export default function App() {
         </div>
       )}
 
-      {/* Floating Frosted-Glass Scientific Observatory HUD */}
+      {/* Floating Matte Scientific Observatory HUD */}
       <ObservatoryHUD
         physics={physics}
-        onPulseSound={() => audioRef.current?.triggerPulse()}
+        onPulseSound={(kind?: PulseSoundKind) =>
+          audioRef.current?.triggerPulse(kind)
+        }
       />
     </main>
   );

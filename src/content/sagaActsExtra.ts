@@ -39,14 +39,14 @@ export const DROPLET_QCD_ACT: ObservatoryActSpec = {
   },
   l1: {
     hook: {
-      ru: "Существует ли во Вселенной «материал сильного взаимодействия» на самом деле?",
-      en: "Does real 'strong-interaction material' actually exist in the Universe?",
-      "zh-CN": "宇宙中真的存在“强互作用力材料”吗？",
+      ru: "Как устроен зонд «Капля» (и чем он отличается от софона) — и бывает ли такое вещество на самом деле?",
+      en: "What is the Droplet probe (vs. a sophon) — and does strong-force matter actually exist?",
+      "zh-CN": "“水滴”探测器与“智子”有何不同？宇宙中真的存在强核力材料吗？",
     },
     copy: {
-      ru: "Да, но только внутри нейтронных звёзд. Там огромная гравитация сжимает ядра атомов так плотно, что они сливаются в вытянутые нити, капли и слои — физики называют эту структуру «ядерной пастой». Без внешнего давления звезды такой фрагмент мгновенно разлетелся бы.",
-      en: "Yes — but only inside neutron stars! Crushing gravity squeezes atomic nuclei so tightly that they merge into bizarre droplets, rods, and sheets that astrophysicists call 'nuclear pasta'. Without a star's weight holding it together, a chunk would explode instantly!",
-      "zh-CN": "存在——但只在中子星内部！恐怖的引力把原子核压得紧密相贴，融合成球团、长棒与薄层，天体物理学家称之为“核面食”。若失去中子星的巨压，这样的材料会在瞬间炸裂！",
+      ru: "Перед вами модель боевого зонда «Капля» (не софона — софон это развёрнутый в компьютер одиночный протон). В реальной Вселенной «материал сильного взаимодействия» существует только внутри нейтронных звёзд: гравитация сжимает ядра в нити и слои «ядерной пасты», которые без звезды взорвались бы.",
+      en: "Shown here is the Trisolaran Droplet warship probe (distinct from a sophon, which is an unfolded proton computer). Real strong-interaction matter exists only inside neutron stars, where gravity squeezes nuclei into 'nuclear pasta' sheets and rods that would explode without stellar weight.",
+      "zh-CN": "画面中是三体舰队的“水滴”探测器（不同于由单颗质子展开的微观计算机“智子”）。现实宇宙中的强核力致密物质仅存在于中子星内壳：巨压将原子核挤成团簇与薄层“核面食”，一旦失去引力束缚便会瞬间爆裂。",
     },
     tryAction: {
       ru: "Переключитесь на «Ядерная паста КХД» и потяните ползунок плотности — увидите переход от капель к стержням и листам.",
@@ -157,9 +157,9 @@ export const PHOTOID_TIME_ACT: ObservatoryActSpec = {
   },
   l3: {
     copy: {
-      ru: "**Релятивистская астрофизика и предел ГЗК (GZK):** при сверхвысоких γ частица в межзвёздном пространстве неизбежно тормозится на фотонах реликтового излучения (CMB) и межзвёздном газе (фоторождение пионов / пар e⁺e⁻) — макроскопический «фотоид» при γ ≫ 10⁴ испарится в столкновении с водородом ISM задолго до цели. А в модели **замедления времени** объединены СТО и ОТО (метрика Шварцшильда для локальной скорости $\\beta_{\\text{loc}}$): $d\\tau/dt = \\sqrt{(1 - r_s/r)(1 - \\beta_{\\text{loc}}^2)}$, что честно воспроизводит эффект «18,9 млн лет за 12 суток» без нарушения локальной инвариантности $c$.",
-      en: "**Relativistic Astrophysics & GZK Drag:** At extreme γ, any macroscopic projectile suffers catastrophic ablation against interstellar hydrogen and CMB photons (pair & pion production). Our **time-dilation clock** combines exact SR + Schwarzschild GR for local shell velocity $\\beta_{\\text{loc}}$: $d\\tau/dt = \\sqrt{(1 - r_s/r)(1 - \\beta_{\\text{loc}}^2)}$, showing how extreme velocity or proximity to $r_s$ genuinely produces an 18.9-million-year external jump in 12 proper days without violating local invariance of $c$.",
-      "zh-CN": "**相对论天体物理与 GZK 阻滞：** 在超高 γ 下，任何宏观弹丸都会与星际介质氢原子及微波背景光子剧烈碰撞（产生电子对与π介子）而迅速烧蚀。本模型结合狭义与史瓦西广义相对论（局域速度 $\\beta_{\\text{loc}}$）：$d\\tau/dt = \\sqrt{(1 - r_s/r)(1 - \\beta_{\\text{loc}}^2)}$，在不违背局域光速不变的前提下精确演示“船内12天、外界千万年”。",
+      ru: "**Релятивистская астрофизика и канон:** при сверхвысоких γ макроскопический «фотоид» в межзвёздном газе испаряется на реликтовом фоне (предел ГЗК). *Разграничение с Книгой III:* в «Вечной жизни» скачок на 18,9 млн лет за 12 дней у Чэн Синь и АА происходит в «линии смерти» со сниженной скоростью света $c$, а в точной физике тот же фактор даёт комбинация СТО и метрики Шварцшильда $d\\tau/dt = \\sqrt{(1 - r_s/r)(1 - \\beta_{\\text{loc}}^2)}$ без изменения локальной $c$.",
+      en: "**Relativistic Astrophysics & Canon Boundary:** At extreme γ, any macroscopic projectile ablates against ISM hydrogen and CMB photons (GZK drag). *Book III distinction:* Cheng Xin & AA's 12-day → 18.9M-year jump at Planet Blue comes from a fictional reduced-$c$ Death Line, whereas real physics reproduces that exact factor via SR + Schwarzschild GR $d\\tau/dt = \\sqrt{(1 - r_s/r)(1 - \\beta_{\\text{loc}}^2)}$ without altering local $c$.",
+      "zh-CN": "**相对论天体物理与原著边界：** 在超高 γ 下宏观弹丸会与微波背景及星际氢碰撞烧蚀（GZK 极限）。*第三部对照：* 程心与艾AA在蓝星的12天→1890万年跳跃源于低光速“死线”黑域；真实物理则通过狭义与史瓦西广义相对论 $d\\tau/dt = \\sqrt{(1 - r_s/r)(1 - \\beta_{\\text{loc}}^2)}$ 在保持局域 $c$ 不变下实现相同效应。",
     },
     equations: [
       String.raw`\frac{d\tau}{dt} = \sqrt{\left(1 - \frac{r_s}{r}\right)\left(1 - \beta_{\text{loc}}^2\right)}`,
@@ -314,9 +314,9 @@ export const REDEMPTION_TIME_ACT: ObservatoryActSpec = {
       "zh-CN": "我们宇宙冰冷的终结，能否成为下一个宇宙的开端？多余的维度又藏在哪里？",
     },
     copy: {
-      ru: "В теории струн 6 дополнительных измерений не исчезли, а свёрнуты в микроскопические многообразия Калаби–Яу в каждой точке пространства. А в циклической модели Роджера Пенроуза остывшая безмассовая Вселенная теряет физический масштаб и конформно переходит в новый Большой взрыв.",
-      en: "In string theory, 6 extra dimensions weren't destroyed in a war — they are curled into tiny intricate shapes (Calabi–Yau manifolds) at every point in space. Meanwhile, Nobel laureate Roger Penrose proposed that a cold, massless far future loses all sense of scale and smoothly becomes the next Big Bang!",
-      "zh-CN": "在弦论中，多余的六个维度并非毁于战争，而是蜷缩在空间每一点的精巧几何（卡拉比-丘流形）里。诺奖得主罗杰·彭罗斯更提出：遥远冰冷的无质量未来会失去尺度概念，平滑衔接成下一次大爆炸！",
+      ru: "Сложенная фигура в центре — 3D-срезы шести лишних измерений, свёрнутых по теории струн в каждой точке космоса (многообразие Калаби–Яу). Кольца вокруг изображают эоны времени в циклической модели Роджера Пенроуза, где конец остывшей Вселенной становится новым Большим взрывом.",
+      en: "The folded crystal in the center shows 3D slices of the 6 extra dimensions curled up everywhere in string theory (a Calabi–Yau manifold). The surrounding rings trace aeons in Roger Penrose's cyclic model, where a cold far future smoothly reboots into the next Big Bang.",
+      "zh-CN": "中央的折叠几何是弦论中蜷缩在空间每一点的六个额外维度（卡拉比-丘流形）的三维切片；外围光环代表罗杰·彭罗斯循环宇宙中的世代更替——冰冷终局将重燃下一次大爆炸。",
     },
     tryAction: {
       ru: "Проведите ползунок «Эволюция эона» до конца (переход к новому эону) и покрутите угол проекции Калаби–Яу α.",

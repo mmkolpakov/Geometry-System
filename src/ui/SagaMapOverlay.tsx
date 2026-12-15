@@ -19,11 +19,11 @@ export function SagaMapOverlay() {
       role="dialog"
       aria-modal="true"
       aria-labelledby="saga-map-title"
-      className="pointer-events-auto fixed inset-0 z-30 flex items-center justify-center bg-[#05070c]/75 p-4 backdrop-blur-md"
+      className="pointer-events-auto fixed inset-0 z-30 flex items-center justify-center bg-[#06080c]/80 p-4"
       onClick={toggleSagaMap}
     >
       <div
-        className="obs-glass obs-scroll max-h-[86vh] w-full max-w-4xl overflow-y-auto rounded-2xl p-5"
+        className="obs-panel obs-scroll max-h-[86vh] w-full max-w-4xl overflow-y-auto rounded-2xl p-6"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="mb-4 flex items-center justify-between border-b border-white/10 pb-3">
@@ -68,18 +68,18 @@ export function SagaMapOverlay() {
                             : "border-white/10 bg-white/4 hover:border-white/25 hover:bg-white/8"
                         }`}
                       >
-                        <div className="flex w-full items-center justify-between text-[10px]">
-                          <span className="font-mono-tabular text-[#e3b469]">
+                        <div className="flex w-full items-center justify-between text-xs">
+                          <span className="font-mono-tabular text-[#dfa854]">
                             {item.index}
                           </span>
-                          <span className="text-[#9fb1c9]">
+                          <span className="text-[#b0becf]">
                             {ui.epistemic[item.epistemic]}
                           </span>
                         </div>
-                        <div className="mt-1 text-xs font-medium text-[#f2f6fc]">
+                        <div className="mt-1.5 text-sm font-medium text-[#f4f7fb]">
                           {item.title[locale]}
                         </div>
-                        <div className="mt-1 line-clamp-2 text-[11px] text-[#aebdd2]">
+                        <div className="mt-1 line-clamp-2 text-xs text-[#b8c6d8]">
                           {item.l1.hook[locale]}
                         </div>
                       </button>

@@ -8,19 +8,37 @@ export default defineConfig({
   server: { host: "0.0.0.0", port: 3000 },
   build: {
     target: "es2022",
-    rollupOptions: {
+    chunkSizeWarningLimit: 700,
+    rolldownOptions: {
       output: {
-        manualChunks(id) {
-          if (id.includes("node_modules/three")) return "three";
-          if (id.includes("node_modules/katex")) return "katex";
-          if (
-            id.includes("node_modules/astronomy-engine") ||
-            id.includes("node_modules/d3-geo") ||
-            id.includes("node_modules/odex")
-          ) {
-            return "astro-math";
-          }
-          return undefined;
+        codeSplitting: {
+          groups: [
+            {
+              name: "three-addons",
+              test: /node_modules\/three\/examples\//,
+              priority: 20,
+            },
+            {
+              name: "three-core",
+              test: /node_modules\/three\//,
+              priority: 10,
+            },
+            {
+              name: "katex",
+              test: /node_modules\/katex\//,
+              priority: 15,
+            },
+            {
+              name: "react-vendor",
+              test: /node_modules\/(react|react-dom|scheduler|zustand)\//,
+              priority: 15,
+            },
+            {
+              name: "astro-math",
+              test: /node_modules\/(astronomy-engine|d3-geo)\//,
+              priority: 15,
+            },
+          ],
         },
       },
     },

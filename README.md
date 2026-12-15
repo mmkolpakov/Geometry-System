@@ -1,4 +1,4 @@
-# Kontur · Контур · 界线 (v3.1)
+# Kontur · Контур · 界线 (v3.2)
 
 **English** · [Русский](README.ru.md) · [简体中文](README.zh-CN.md)
 
@@ -14,13 +14,13 @@
 
 Every one of the 10 acts uses the same live 3D scene while switching explanation density and telemetry:
 
-- **`L1 · Intuition` (Grade 8):** Direct manipulation of solar scale, three-body perturbations, three-sun horizon climate, nuclear pasta phases, and cosmic mass balance without equations.
-- **`L2 · Model` (High School / Undergrad):** KaTeX equations for Newtonian gravity, radiative equilibrium, Schwarzschild dilation, Gauss–Bonnet curvature, Morris–Thorne wormholes, plus a linked 2D Gaia Hertzsprung–Russell diagram and Friedmann plots.
-- **`L3 · Frontier` (Research · Dec 2026):** Symplectic **Yoshida-4** vs **RK4** at equal force-evaluation cost, Poincaré sections, **Stone–Leigh–Kol–Ginat–Perets** 160-run chaotic decay statistics against $f(e) = 2e$, **Gaia DR3/Hipparcos** 3D starfield & **NASA Exoplanet Archive** hosts, **JWST MIRI Alpha Centauri A (C1/S1)** context, relativistic QCD nuclear pasta EOS, **Bobrick–Martire–Fuchs (2024, `arXiv:2405.02709`)** physical warp bubble, **DESI 2025–2026 ($w_0, w_a$) + ESA Euclid** 2nd-order Friedmann RK4 integrator, **LVK GWTC-5.0 / LISA** strain benchmarks, exact **Quantum No-Communication** partial trace, **Meissner & Penrose (2025, `arXiv:2503.24263`)** Conformal Cyclic Cosmology, and CSV export.
+- **`Basics` (Grade 8):** Direct manipulation of solar scale, three-body perturbations, free-look three-sun horizon climate, Droplet vs. nuclear pasta phases, and cosmic mass balance without equations.
+- **`Models` (High School / Undergrad):** KaTeX equations for Newtonian gravity, radiative equilibrium, Schwarzschild dilation, Gauss–Bonnet curvature, Morris–Thorne wormholes, plus a linked 2D Gaia Hertzsprung–Russell diagram and Friedmann plots.
+- **`Research` (Research · Dec 2026):** Symplectic **Yoshida-4** vs **RK4** at equal force-evaluation cost, Poincaré sections, **Stone–Leigh–Kol–Ginat–Perets** 160-run chaotic decay statistics against $f(e) = 2e$, **Gaia DR3/Hipparcos** 3D starfield & **NASA Exoplanet Archive** hosts, **JWST MIRI Alpha Centauri A (C1/S1)** context, relativistic QCD nuclear pasta EOS, **Bobrick–Martire–Fuchs (2024, `arXiv:2405.02709`)** physical warp bubble, **DESI 2025–2026 ($w_0, w_a$) + ESA Euclid** 2nd-order Friedmann RK4 integrator, **LVK GWTC-5.0 / LISA** strain benchmarks, exact **Quantum No-Communication** partial trace, **Meissner & Penrose (2025, `arXiv:2503.24263`)** Conformal Cyclic Cosmology, and CSV export.
 
 ---
 
-## Inside the Observatory (v3.1)
+## Inside the Observatory (v3.2)
 
 <img src="docs/images/three-suns-l3.png" alt="Act 02: 3D chaotic three-body system with correlated gravitational potential wells, Yoshida-4 drift, and Poincare section" width="860">
 
@@ -60,12 +60,12 @@ Every one of the 10 acts uses the same live 3D scene while switching explanation
 
 | Act | Book | Physics & Interactive Models | Tag |
 | --- | --- | --- | --- |
-| **01. Red Coast & Scale** | I | Live VSOP87 Solar System, click-to-fly-to bodies, `1:1` scale toggle, JPL Horizons Voyager 1/2 & New Horizons, light sphere $c$, Solar Gravitational Lens ($548\text{ AU}$) | Verified Physics |
+| **01. Red Coast & Scale** | I | Live VSOP87 Solar System with Earth clouds & Asteroid Belt, 3D Voyager/New Horizons dishes, `1:1` scale toggle, light sphere $c$, Solar Gravitational Lens ($548\text{ AU}$) | Verified Physics |
 | **02. Three Suns & Chaos** | I | 3D N-body Worker (Chaotic, Alpha Cen A/B/Proxima + JWST C1/S1, Figure-Eight, Lagrange, Moth I Class I.A.2), correlated $\Phi(x,z)$, Yoshida-4 vs RK4, twin $\Delta v_x$, Poincaré section, Stone–Leigh ensemble | Science Frontier · 2026 |
-| **03. Planetary Surface Sky** | I | 3D mountainous basin, reflective lake, 3-sun atmospheric scattering, flux $F$, and Stefan–Boltzmann $T_{\text{eq}}$ | Verified Physics |
-| **04. Droplet & Dense QCD** | II | IBL chrome droplet + neutron-star **Nuclear Pasta** phases (`gnocchi` → `spaghetti` → `lasagna` → `anti-lasagna` → `core`) & relativistic Fermi pressure $P_F$ | Science Frontier · 2026 |
+| **03. Planetary Surface Sky** | I | Free-look sky camera framing all 3 suns above PBR basalt ridges, rippled basin lake & architectural Foucault pendulum; live Stefan–Boltzmann $T_{\text{eq}}$ | Verified Physics |
+| **04. Droplet & Dense QCD** | II | IBL chrome Droplet + fleet silhouettes, plus organic & perforated **Nuclear Pasta** phases (`gnocchi` → `spaghetti` → `lasagna` → `anti-lasagna` → `core`) & relativistic Fermi pressure $P_F$ | Science Frontier · 2026 |
 | **05. Solar Neighborhood & Dark Forest** | II | 18,657 Gaia/Hipparcos stars, 207 NASA exoplanets, 1936–2100 Radio Sphere, linked **Gaia H–R diagram**, $2d/c$ latency & Quantum No-Communication partial trace | Science Frontier · 2026 |
-| **06. Relativistic Photoid & Time** | III | Cherenkov impactor wake, exact $\gamma$ vs solar binding energy $U_\odot$, Doppler-beamed accretion disk & combined SR + GR proper-time clock | Verified Physics |
+| **06. Relativistic Photoid & Time** | III | Cherenkov wake, visual stellar & planetary system unbinding ($E_k \ge U_\odot$), Doppler-beamed accretion disk with Einstein halo & combined SR + GR clock | Verified Physics |
 | **07. Curvature, Warp (2024), GW & Cosmology** | II–III | Continuous $K \in [-1, +1]$ surface, **Bobrick–Martire–Fuchs (2024)** warp metric, quadrupole $h_+$, LVK GWTC-5.0 / LISA benchmarks, 2nd-order Friedmann RK4 integrator | Science Frontier · 2026 |
 | **08. 4D Fragment & 2D Foil** | III | Rotating 4D tesseract, 4-sphere slice $r(w_0)$, 3D → 2D projection sweep, QFT false vacuum decay & AdS/CFT holography parallels | Narrative Bridge |
 | **09. Pocket Universe 647** | III–IV | **Morris–Thorne wormhole throat** + gravitational portal wired live into the cosmic recollapse threshold | Narrative Bridge |

@@ -1,7 +1,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
 
-test.describe("Kontur v3.1 Observatory E2E (Full 4-Book Saga)", () => {
+test.describe("Kontur v3.2 Observatory E2E (Full 4-Book Saga)", () => {
   test("loads full-screen 3D observatory with zero page/console errors and passes axe critical checks", async ({
     page,
   }) => {
@@ -107,10 +107,28 @@ test.describe("Kontur v3.1 Observatory E2E (Full 4-Book Saga)", () => {
       "Bobrick",
     );
 
+    // Verify explicit 3-mode switch lets user exit Warp (2024) back to Curvature K cleanly
+    await page.getByTestId("geom-mode-curvature").click();
+    await expect(page.getByTestId("observatory-inspector")).toContainText(
+      "Space curvature K",
+    );
+
+    // Verify Act 06 1-click Star Disruption trigger flips threshold to unbound
+    await page.getByTestId("act-photoid-time").click();
+    await page.getByTestId("photoid-unbind-btn").click();
+    await expect(page.getByTestId("observatory-inspector")).toContainText(
+      "Star unbound",
+    );
+
     await page.keyboard.press("h");
     await expect(page.getByTestId("observatory-inspector")).toBeHidden();
     await page.keyboard.press("h");
     await expect(page.getByTestId("observatory-inspector")).toBeVisible();
+
+    await page.getByTestId("help-button").click();
+    await expect(page.getByTestId("help-dialog")).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(page.getByTestId("help-dialog")).toBeHidden();
   });
 
   test("auto-collapses HUD on mobile viewport so 3D space is visible on load", async ({

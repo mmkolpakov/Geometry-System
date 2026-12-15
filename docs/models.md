@@ -1,6 +1,6 @@
-# Mathematical, Numerical & Astrophysical Models (Kontur v3.1)
+# Mathematical, Numerical & Astrophysical Models (Kontur v3.2)
 
-This technical note documents the physical equations, numerical integrators, astronomical datasets, and epistemic boundaries used in **Kontur v3.1** (December 2026). All domain models live under `src/domain/` and are verified by Vitest unit tests (`npm test`) and Python cross-checks (`scripts/validate_nbody.py`).
+This technical note documents the physical equations, numerical integrators, astronomical datasets, and epistemic boundaries used in **Kontur v3.2** (December 2026). All domain models live under `src/domain/` and are verified by Vitest unit tests (`npm test`) and Python cross-checks (`scripts/validate_nbody.py`).
 
 ---
 
@@ -39,7 +39,7 @@ Following **Stone & Leigh (*Nature*, 2019)**, **Kol (2021)**, and **Ginat & Pere
 
 ## 3. Planetary Surface Sky & Radiative Balance (`computeSurfaceSky`)
 
-From the test planet's spinning tangent frame (`spinRad = 0.62π + 0.22 t`, ~26° N latitude), each star's altitude, azimuth, subtended angular radius $\arcsin(R/d)$, and flux $F_i = L_i / d_{\text{AU},i}^2$ are evaluated live. Radiative equilibrium temperature (Bond albedo $A = 0.3$, neglecting greenhouse thermal inertia) uses the exact Stefan–Boltzmann constant at 1 AU ($T_{\text{BB,1AU}} = 278.33\,\text{K} \implies 254.58\,\text{K}$ at $A=0.3, F=1$):
+From the test planet's spinning tangent frame (`spinRad = 0.57π + 0.22 t`, ~26° N latitude), each star's altitude, azimuth, subtended angular radius $\arcsin(R/d)$, and flux $F_i = L_i / d_{\text{AU},i}^2$ are evaluated live. Radiative equilibrium temperature (Bond albedo $A = 0.3$, neglecting greenhouse thermal inertia) uses the exact Stefan–Boltzmann constant at 1 AU ($T_{\text{BB,1AU}} = 278.33\,\text{K} \implies 254.58\,\text{K}$ at $A=0.3, F=1$):
 $$T_{\text{eq}}(t) = 278.33 \left((1-A) \sum_{i=1}^3 F_i(t)\right)^{1/4}\,\text{K}.$$
 Eras are classified as Frozen ($T_{\text{eq}} < 205\,\text{K}$), Stable ($205\text{–}285\,\text{K}$), or Scorching ($> 285\,\text{K}$).
 

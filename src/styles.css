@@ -17,8 +17,8 @@
     margin: 0;
     padding: 0;
     overflow: hidden;
-    background-color: #05070c;
-    color: #e6ecf5;
+    background-color: #0a0c10;
+    color: #e6ebf2;
     font-family: var(--font-sans);
   }
 
@@ -26,7 +26,7 @@
   select:focus-visible,
   a:focus-visible,
   input[type="checkbox"]:focus-visible {
-    outline: 2px solid #e3b469;
+    outline: 2px solid #dfa854;
     outline-offset: 2px;
   }
 }
@@ -40,64 +40,76 @@
   font-variant-numeric: tabular-nums;
 }
 
+/* High-contrast matte instrument panel — zero WebGL-under-blur compositor flicker */
+.obs-panel {
+  background: rgba(13, 16, 22, 0.94);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  box-shadow: 0 18px 42px rgba(0, 0, 0, 0.45);
+}
+
+.obs-bar {
+  background: rgba(12, 15, 21, 0.91);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  border: 1px solid rgba(255, 255, 255, 0.13);
+}
+
 .obs-glass {
-  background: rgba(8, 12, 20, 0.78);
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
-  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: rgba(13, 16, 22, 0.93);
+  border: 1px solid rgba(255, 255, 255, 0.14);
 }
 
 .obs-scroll {
   scrollbar-width: thin;
-  scrollbar-color: rgba(110, 196, 219, 0.25) transparent;
+  scrollbar-color: rgba(140, 170, 200, 0.35) transparent;
 }
 
 .obs-scroll::-webkit-scrollbar {
-  width: 5px;
-  height: 5px;
+  width: 6px;
+  height: 6px;
 }
 
 .obs-scroll::-webkit-scrollbar-thumb {
-  background: rgba(110, 196, 219, 0.28);
+  background: rgba(140, 170, 200, 0.35);
   border-radius: 999px;
 }
 
 .obs-slider {
   -webkit-appearance: none;
   appearance: none;
-  height: 4px;
+  height: 5px;
   border-radius: 999px;
-  background: rgba(255, 255, 255, 0.16);
+  background: rgba(255, 255, 255, 0.22);
 }
 
 .obs-slider:focus-visible {
-  outline: 2px solid #6ec4db;
+  outline: 2px solid #72c4dc;
   outline-offset: 4px;
 }
 
 .obs-slider::-webkit-slider-thumb {
   -webkit-appearance: none;
   appearance: none;
-  width: 13px;
-  height: 13px;
+  width: 15px;
+  height: 15px;
   border-radius: 999px;
-  background: #e3b469;
-  border: 2px solid #05070c;
+  background: #dfa854;
+  border: 2px solid #0a0c10;
   cursor: pointer;
 }
 
 .obs-slider::-moz-range-thumb {
-  width: 13px;
-  height: 13px;
+  width: 15px;
+  height: 15px;
   border-radius: 999px;
-  background: #e3b469;
-  border: 2px solid #05070c;
+  background: #dfa854;
+  border: 2px solid #0a0c10;
   cursor: pointer;
 }
 
 .katex-display {
-  margin: 0.35rem 0 !important;
-  font-size: 0.92rem;
+  margin: 0.4rem 0 !important;
+  font-size: 0.98rem;
 }
 
 @media (prefers-reduced-motion: reduce) {

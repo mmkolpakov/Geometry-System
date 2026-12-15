@@ -69,9 +69,9 @@ const CORE_ACTS: Record<
         "zh-CN": "实时 VSOP87 行星历表与旅行者1/2号真实位置（JPL Horizons，2026年12月14日）。",
       },
       book1: {
-        ru: "База «Красный берег»: Е Вэньцзе направляет радиосигнал к Солнцу, впервые вступая в контакт с космосом.",
-        en: "Red Coast Base: Ye Wenjie aims a radio transmission toward the Sun, initiating contact across interstellar emptiness.",
-        "zh-CN": "红岸基地：叶文洁将无线电信号射向太阳，人类首次向深空发出主动呼叫。",
+        ru: "База «Красный берег» (1971): Е Вэньцзе направляет сигнал через Солнце — и спустя 8 лет (1979) приходит предупреждение с Альфы Центавра.",
+        en: "Red Coast Base (1971): Ye Wenjie bounces a signal off the Sun — and 8 years later (1979) the warning returns from Alpha Centauri.",
+        "zh-CN": "红岸基地（1971年）：叶文洁借太阳发射信号——8年后（1979年）来自半人马座α的警告抵达地球。",
       },
       trilogy: {
         ru: "Первый сигнал с Земли запускает события на четыре столетия вперёд, хотя даже свету нужны часы, чтобы выйти за пределы Солнечной системы.",

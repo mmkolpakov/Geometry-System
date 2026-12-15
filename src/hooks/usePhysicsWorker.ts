@@ -73,9 +73,9 @@ export function usePhysicsWorker(): PhysicsController {
       workerRef.current = null;
     }
 
-    // Backpressure-gated step driver (never queues unbounded step bursts!)
+    // Backpressure-gated step driver (never queues unbounded step bursts or steps while tab is hidden)
     const timer = window.setInterval(() => {
-      if (inFlightRef.current || !workerRef.current) return;
+      if (document.hidden || inFlightRef.current || !workerRef.current) return;
       const st = useObservatoryStore.getState();
       if (
         (st.act === "three-suns" || st.act === "surface-sky") &&

@@ -43,7 +43,7 @@ export function EnergyDriftPlot({
 
   return (
     <div className="rounded-lg border border-white/10 bg-[#070b14]/85 p-2.5">
-      <div className="mb-1 flex items-center justify-between text-[11px] text-[#9fb1c9]">
+      <div className="mb-1 flex items-center justify-between text-xs text-[#b8c6d8]">
         <span>{label}</span>
         <span className="font-mono tabular-nums text-[#6ec4db]">
           log₁₀|ΔE/E₀|
@@ -98,7 +98,7 @@ export function PoincarePlot({
 }) {
   return (
     <div className="rounded-lg border border-white/10 bg-[#070b14]/85 p-2.5">
-      <div className="mb-1 flex items-center justify-between text-[11px] text-[#9fb1c9]">
+      <div className="mb-1 flex items-center justify-between text-xs text-[#b8c6d8]">
         <span>{title}</span>
         <span className="font-mono tabular-nums text-[#e3b469]">
           n = {points.length}
@@ -149,7 +149,7 @@ export function StoneLeighChart({
   );
   return (
     <div className="rounded-lg border border-white/10 bg-[#070b14]/85 p-2.5">
-      <div className="mb-1 flex items-center justify-between text-[11px] text-[#9fb1c9]">
+      <div className="mb-1 flex items-center justify-between text-xs text-[#b8c6d8]">
         <span>{title}</span>
         <span className="font-mono tabular-nums text-[#e3b469]">
           ⟨e⟩={result.meanEccentricity.toFixed(2)} (2/3≈0.67)
@@ -195,7 +195,7 @@ export function StoneLeighChart({
           1.0
         </text>
       </svg>
-      <div className="mt-1 flex justify-between font-mono text-[10px] tabular-nums text-[#9fb1c9]">
+      <div className="mt-1 flex justify-between font-mono text-xs tabular-nums text-[#b0becf]">
         <span>
           {ui.escapedLabel} {result.escapedRuns}/{result.totalRuns}
         </span>
@@ -241,7 +241,7 @@ export function CosmologyPlot({
 
   return (
     <div className="rounded-lg border border-white/10 bg-[#070b14]/85 p-2.5">
-      <div className="mb-1 flex items-center justify-between text-[11px] text-[#9fb1c9]">
+      <div className="mb-1 flex items-center justify-between text-xs text-[#b8c6d8]">
         <span>{title}</span>
         <span className="font-mono tabular-nums text-[#e3b469]">
           Ω_k = {active.omegaK >= 0 ? "+" : ""}
@@ -289,7 +289,7 @@ export function CosmologyPlot({
           +55 {ui.cosmoGyrUnit}
         </text>
       </svg>
-      <div className="mt-1 flex justify-between font-mono text-[10px] tabular-nums text-[#aebdd2]">
+      <div className="mt-1 flex justify-between font-mono text-xs tabular-nums text-[#b8c6d8]">
         <span>
           w₀={params.w0.toFixed(2)} · wₐ={params.wa.toFixed(2)}
         </span>
@@ -309,14 +309,14 @@ export function GWBenchmarkChart({
   const ui = UI_STRINGS[locale];
   return (
     <div className="rounded-lg border border-white/10 bg-[#070b14]/85 p-2.5">
-      <div className="mb-1.5 text-[11px] text-[#9fb1c9]">{title}</div>
+      <div className="mb-1.5 text-xs text-[#b8c6d8]">{title}</div>
       <div className="space-y-1.5">
         {GW_BENCHMARKS.map((b) => {
           const logH = Math.log10(Math.max(1e-70, b.strainH));
           const pct = Math.max(4, Math.min(100, ((logH + 66) / 48) * 100));
           return (
             <div key={b.id} className="space-y-0.5">
-              <div className="flex justify-between text-[10.5px]">
+              <div className="flex justify-between text-xs">
                 <span className="text-[#cdd9ea]">{ui.gwLabels[b.id] ?? b.id}</span>
                 <span className="font-mono tabular-nums text-[#6ec4db]">
                   h ≈ 10^{logH.toFixed(1)}
@@ -358,10 +358,10 @@ export function NoCommPanel({
   );
   return (
     <div className="rounded-lg border border-white/10 bg-[#070b14]/85 p-2.5">
-      <div className="mb-1.5 text-[11px] text-[#9fb1c9]">{title}</div>
+      <div className="mb-1.5 text-xs text-[#b8c6d8]">{title}</div>
       <label
         htmlFor="no-comm-alice-slider"
-        className="flex items-center justify-between text-[11px] text-[#cdd9ea]"
+        className="flex items-center justify-between text-xs text-[#cdd9ea]"
       >
         <span>{ui.noCommAlice}</span>
         <span className="font-mono tabular-nums text-[#e3b469]">
@@ -379,16 +379,16 @@ export function NoCommPanel({
         onChange={(e) => onChangeAngle(Number(e.target.value))}
         className="obs-slider mt-1 w-full"
       />
-      <div className="mt-2 grid grid-cols-2 gap-2 font-mono text-[10.5px] tabular-nums">
-        <div className="rounded bg-white/5 p-1.5">
-          <div className="text-[10px] text-[#9fb1c9]">{ui.noCommBob}</div>
-          <div className="text-[#6ec4db]">
+      <div className="mt-2 grid grid-cols-2 gap-2 font-mono text-xs tabular-nums">
+        <div className="rounded bg-white/5 p-2">
+          <div className="text-xs text-[#b0becf]">{ui.noCommBob}</div>
+          <div className="text-[#72c4dc]">
             {check.bobProbUp.toFixed(4)} / {check.bobProbDown.toFixed(4)}
           </div>
         </div>
-        <div className="rounded bg-white/5 p-1.5">
-          <div className="text-[10px] text-[#9fb1c9]">D(ρ_B, ½I)</div>
-          <div className="text-[#e3b469]">
+        <div className="rounded bg-white/5 p-2">
+          <div className="text-xs text-[#b0becf]">D(ρ_B, ½I)</div>
+          <div className="text-[#dfa854]">
             {check.traceDistanceFromMaximallyMixed.toExponential(1)}
           </div>
         </div>
@@ -429,7 +429,7 @@ export function GaiaHRDiagram({
 
   return (
     <div className="rounded-lg border border-white/10 bg-[#070b14]/85 p-2.5">
-      <div className="mb-1 flex items-center justify-between text-[11px] text-[#9fb1c9]">
+      <div className="mb-1 flex items-center justify-between text-xs text-[#b8c6d8]">
         <span>{title}</span>
         <span className="font-mono tabular-nums text-[#6ec4db]">
           {stars.length} {ui.hrSampleLabel}
@@ -544,7 +544,7 @@ export function PocketMassChart({
 
   return (
     <div className="rounded-lg border border-white/10 bg-[#070b14]/85 p-2.5">
-      <div className="mb-1 flex items-center justify-between text-[11px] text-[#9fb1c9]">
+      <div className="mb-1 flex items-center justify-between text-xs text-[#b8c6d8]">
         <span>{title}</span>
         <span className="font-mono tabular-nums text-[#e3b469]">
           Ω_m = {current.effectiveOmegaM.toFixed(2)}
@@ -567,7 +567,7 @@ export function PocketMassChart({
         />
       </svg>
       <div
-        className={`mt-1 text-[10.5px] font-medium ${
+        className={`mt-1 text-xs font-medium ${
           current.recollapsePreserved ? "text-[#9de0f2]" : "text-[#ffb08f]"
         }`}
       >
@@ -605,7 +605,7 @@ export function CCCEntropyPlot({
 
   return (
     <div className="rounded-lg border border-white/10 bg-[#070b14]/85 p-2.5">
-      <div className="mb-1 flex items-center justify-between text-[11px] text-[#9fb1c9]">
+      <div className="mb-1 flex items-center justify-between text-xs text-[#b8c6d8]">
         <span>{title}</span>
         <span className="font-mono tabular-nums text-[#e3b469]">
           S ≈ 10^{cur.logEntropyS.toFixed(0)} k_B
