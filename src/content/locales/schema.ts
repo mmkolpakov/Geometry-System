@@ -82,6 +82,7 @@ export interface UIStringsSchema {
   planetMoonsLabel: string;
   ninesWord: string;
   probeEpochBadge: string;
+  voyagerOneLightDayBadge: string;
   photoidPresetSafeL1: string;
   photoidPresetUnbindL1: string;
   photoidUnboundL1: string;
@@ -197,6 +198,9 @@ export interface UIStringsSchema {
   radioReached: string;
   landmarksCrossed: string;
   darkForestScaleFmt: (starsFormatted: string) => string;
+  gaiaDr4Title: string;
+  gaiaDr4Summary: string;
+  gaiaBh21Beacon: string;
   hrDiagramTitle: string;
   hrSampleLabel: string;
   photoidMassLabel: string;
@@ -216,6 +220,12 @@ export interface UIStringsSchema {
   warpBetaLabel: string;
   warpSubluminalOk: string;
   warpFtlWarning: string;
+  warpAdmMassLabel: string;
+  warpEnergyCondLabel: string;
+  warpPositiveMatter: string;
+  warpExoticRequired: string;
+  warpWecSatisfied: string;
+  warpWecViolated: string;
   slice4dLabel: string;
   flatten2dLabel: string;
   wCoordLabel: string;

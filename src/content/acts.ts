@@ -169,9 +169,9 @@ const CORE_ACTS: Record<
     },
     l3: {
       copy: {
-        ru: "**Фронтир 2025–2026:** 1) Даже Солнечная система имеет время Ляпунова $\\tau_L \\approx 5\\text{ млн лет}$ (Laskar & Gastineau 2009: ~1% вероятность дестабилизации Меркурия за 5 млрд лет), но иерархия сохраняет Землю миллиарды лет. 2) У реальной **Alpha Centauri A** телескоп JWST/MIRI выявил кандидата **C1/S1** (*ApJL*, 2025). 3) **Stone & Leigh (2019), Kol (2021), Ginat & Perets (2024)** решили хаотический распад статистически ($f(e) = 2e$).",
-        en: "**2025–2026 Frontier:** (1) Even our Solar System has Lyapunov time $\\tau_L \\approx 5\\text{ Myr}$ (Laskar & Gastineau 2009: ~1% Mercury instability over 5 Gyr), yet mass hierarchy keeps Earth stable for billions of years. (2) JWST/MIRI spotted giant-planet candidate **C1/S1** around **Alpha Centauri A** (*ApJL*, 2025). (3) **Stone & Leigh (2019)** and **Ginat & Perets (2024)** derived exact ergodic decay statistics $f(e) = 2e$.",
-        "zh-CN": "**2025–2026前沿：** ① 即便太阳系也有约 $\\tau_L \\approx 500\\text{万年}$ 的李雅普诺夫时标（50亿年内水星失稳概率约1%），但层级结构保住了数十亿年稳定；② JWST/MIRI 在**半人马座α星A**旁发现候选行星 **C1/S1**；③ **Stone & Leigh (2019)** 与 **Ginat & Perets (2024)** 给出非层级三体衰变的精确统计分布 $f(e)=2e$。",
+        ru: "**Фронтир 2025–2026:** 1) Даже Солнечная система имеет время Ляпунова $\\tau_L \\approx 5\\text{ млн лет}$ (Laskar & Gastineau 2009), но иерархия держит Землю. 2) **Li & Liao (2025/2026, arXiv:2508.08568)** открыли **10 059 новых 3D периодических орбит**, включая 21 хореографию и 273 «пиано-трио» (пресет в пульте). 3) У **Alpha Cen A** телескоп JWST/MIRI (`arXiv:2508.03814`) выявил кандидата **C1/S1**, а **Stone & Leigh (2019)** и **Ginat & Perets (2024)** решили распад статистически ($f(e) = 2e$).",
+        en: "**2025–2026 Frontier:** (1) Even our Solar System has Lyapunov time $\\tau_L \\approx 5\\text{ Myr}$ (Laskar & Gastineau 2009), stabilized by mass hierarchy. (2) **Li & Liao (2025/2026, arXiv:2508.08568)** uncovered **10,059 new 3D periodic orbits**, including 21 choreographies and 273 spatial 'piano-trio' orbits (live preset included). (3) JWST/MIRI (`arXiv:2508.03814`) imaged temperate giant candidate **C1/S1** at **Alpha Cen A**, while **Ginat & Perets (2024)** refined ergodic decay $f(e)=2e$.",
+        "zh-CN": "**2025–2026前沿：** ① 太阳系李雅普诺夫时标约 $\\tau_L \\approx 500\\text{万年}$，依靠质量层级稳住数十亿年；② **Li & Liao（2025/2026，arXiv:2508.08568）** 发现 **10,059 条全新三维周期轨道**（含21条编舞轨与273条“钢琴三重奏”轨道，已在左侧预设中实装）；③ JWST/MIRI（`arXiv:2508.03814`）在半人马座α星A宜居带发现巨行星候选体 **C1/S1**。",
       },
       equations: [
         String.raw`H(\mathbf{q},\mathbf{p}) = \sum_i \frac{|\mathbf{p}_i|^2}{2m_i} - \sum_{i<j} \frac{G m_i m_j}{|\mathbf{q}_i - \mathbf{q}_j|}`,
@@ -180,7 +180,17 @@ const CORE_ACTS: Record<
       ],
       citations: [
         {
-          label: "Stone & Leigh — A statistical solution to the chaotic, non-hierarchical three-body problem (Nature 576)",
+          label: "Li & Liao — 10,059 New 3D Periodic Orbits of the General Three-Body Problem (SCPMA, arXiv:2508.08568)",
+          url: "https://arxiv.org/abs/2508.08568",
+          year: "2026",
+        },
+        {
+          label: "Beichman, Sanghi, Mawet et al. — JWST MIRI Planet Candidate around Alpha Cen A (ApJL, arXiv:2508.03814)",
+          url: "https://arxiv.org/abs/2508.03814",
+          year: "2025",
+        },
+        {
+          label: "Stone & Leigh — A statistical solution to the chaotic three-body problem (Nature 576)",
           url: "https://arxiv.org/abs/1909.05272",
           year: "2019",
         },
@@ -188,16 +198,6 @@ const CORE_ACTS: Record<
           label: "Ginat & Perets — Three-body binary formation & statistical mechanics (MNRAS)",
           url: "https://arxiv.org/abs/2402.07980",
           year: "2024",
-        },
-        {
-          label: "Beichman et al. — JWST MIRI Planet Candidate around Alpha Centauri A (ApJL)",
-          url: "https://www.nasa.gov/missions/webb/nasas-webb-finds-new-evidence-for-planet-around-closest-solar-twin/",
-          year: "2025",
-        },
-        {
-          label: "Šuvakov & Dmitrašinović — Three Classes of Newtonian Three-Body Planar Periodic Orbits (PRL 110)",
-          url: "https://arxiv.org/abs/1303.0181",
-          year: "2013",
         },
       ],
     },
@@ -450,9 +450,9 @@ const CORE_ACTS: Record<
     },
     l3: {
       copy: {
-        ru: "**Фронтир декабря 2026:** 1) **DESI (2025–2026) + CMB + SNe** дают указания ($3{,}1\\text{–}4+\\,\\sigma$) на эволюционирующую тёмную энергию ($w_0 \\approx -0{,}75,\\, w_a \\approx -0{,}85$), а первый открытый релиз **ESA Euclid DR1-Foundation (12 ноября 2026)** уточняет $\\Lambda\\text{CDM}$ и кривизну $\\Omega_k$. 2) **LVK** завершил цикл O4 (каталог **GWTC-5.0** $\\approx 390$ событий; старт **IR1** в январе 2027), тогда как корабль «Гравитация» излучал бы амплитуду всего $h \\sim 10^{-60}$.",
-        en: "**December 2026 Frontier:** (1) **DESI (2025–2026) + CMB + SNe** show $3.1\\text{–}4+\\,\\sigma$ preference for dynamical dark energy ($w_0 \\approx -0.75,\\, w_a \\approx -0.85$), while **ESA Euclid DR1-Foundation (released Nov 12, 2026)** sharpens constraints on $\\Lambda\\text{CDM}$ and spatial curvature $\\Omega_k$. (2) **LVK** completed O4 (**GWTC-5.0** $\\approx 390$ events, **IR1** Jan 2027), whereas a mega-starship drive would emit only $h \\sim 10^{-60}$.",
-        "zh-CN": "**2026年12月前沿：** ① **DESI (2025–2026) + CMB + SNe** 显示演化暗能量线索（$w_0 \\approx -0.75, w_a \\approx -0.85$），**ESA 欧几里得 DR1-Foundation（2026年11月12日发布）**正精准检验 $\\Lambda\\text{CDM}$ 与曲率 $\\Omega_k$；② **LVK** 完成 O4（**GWTC-5.0** 约390例事件，2027年1月启动 **IR1**），而百万吨飞船引力辐射应变仅为 $h \\sim 10^{-60}$。",
+        ru: "**Фронтир декабря 2026:** 1) **DESI DR2 (arXiv:2503.14738) + CMB + SNe** дают указания ($3{,}1\\text{–}4+\\,\\sigma$) на эволюционирующую тёмную энергию ($w_0 \\approx -0{,}75,\\, w_a \\approx -0{,}85$), а первый открытый релиз **ESA Euclid DR1-Foundation (12 ноября 2026)** уточняет $\\Lambda\\text{CDM}$ и кривизну $\\Omega_k$. 2) В космической гравволновой астрономии **ESA LISA** перешла в фазу постройки (контракт с OHB, июнь 2025), проект **TianQin-2** выходит на межспутниковую интерферометрию (2026), а **LVK** завершил цикл O4 (**GWTC-5.0** $\\approx 390$ событий; корабль «Гравитация» излучал бы всего $h \\sim 10^{-60}$).",
+        en: "**December 2026 Frontier:** (1) **DESI DR2 (arXiv:2503.14738) + CMB + SNe** show $3.1\\text{–}4+\\,\\sigma$ preference for dynamical dark energy ($w_0 \\approx -0.75,\\, w_a \\approx -0.85$), while **ESA Euclid DR1-Foundation (Nov 12, 2026)** sharpens $\\Lambda\\text{CDM}$ and $\\Omega_k$ bounds. (2) In space-borne GW astronomy, **ESA LISA** entered industrial construction (June 2025 OHB contract) and **TianQin-2** prepares 2026 inter-satellite laser interferometry alongside **LVK GWTC-5.0**, whereas a starship drive would emit only $h \\sim 10^{-60}$.",
+        "zh-CN": "**2026年12月前沿：** ① **DESI DR2（arXiv:2503.14738）+ CMB + SNe** 给出演化暗能量信号（$w_0 \\approx -0.75, w_a \\approx -0.85$），**ESA 欧几里得 DR1-Foundation（2026年11月12日）**精准约束 $\\Lambda\\text{CDM}$ 与曲率；② 空间引力波探测方面，**ESA LISA** 于2025年6月签署 OHB 工程建造合同，中国**天琴二号（TianQin-2）**迈向2026年星间激光干涉验证，而百万吨飞船引力波应变仅 $h \\sim 10^{-60}$。",
       },
       equations: [
         String.raw`\begin{aligned}\frac{H^2(a)}{H_0^2} &= \frac{\Omega_m}{a^3} + \frac{\Omega_k}{a^2} \\ &+ \Omega_{\text{DE}}\,a^{-3(1+w_0+w_a)} e^{-3w_a(1-a)}\end{aligned}`,
@@ -460,23 +460,23 @@ const CORE_ACTS: Record<
       ],
       citations: [
         {
+          label: "DESI Collaboration — DR2 BAO & Dynamical Dark Energy Constraints (arXiv:2503.14738)",
+          url: "https://arxiv.org/abs/2503.14738",
+          year: "2025",
+        },
+        {
           label: "Fuchs, Helmerich, Bobrick, Martire et al. — Constant Velocity Physical Warp Drive Solution (CQG 41, arXiv:2405.02709)",
           url: "https://arxiv.org/abs/2405.02709",
           year: "2024",
         },
         {
-          label: "DESI Collaboration — BAO & Dynamical Dark Energy Constraints (2025–2026)",
-          url: "https://data.desi.lbl.gov/",
+          label: "ESA LISA Mission Adoption & Hardware Construction (ESA / OHB) + TianQin Roadmap",
+          url: "https://www.esa.int/Science_Exploration/Space_Science/LISA",
           year: "2026",
         },
         {
-          label: "ESA Euclid Mission — DR1 Foundation & Cosmology Survey",
+          label: "ESA Euclid DR1-Foundation & LVK GWTC-5.0 Observing Plans",
           url: "https://www.cosmos.esa.int/web/euclid",
-          year: "2026",
-        },
-        {
-          label: "LVK Collaboration — GWTC-5.0 Catalog & O4/IR1 Observing Plans",
-          url: "https://observing.docs.ligo.org/plan/",
           year: "2026",
         },
       ],

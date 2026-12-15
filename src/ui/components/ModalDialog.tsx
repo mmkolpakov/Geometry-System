@@ -15,71 +15,55 @@ export function ModalDialog({
   maxWidthClass?: string;
   children: ReactNode;
 }) {
-  const panelRef = useRef<HTMLDivElement>(null);
+  const dialogRef = useRef<HTMLDialogElement>(null);
 
   useEffect(() => {
-    if (!open) return;
-    const prevFocus = document.activeElement as HTMLElement | null;
+    const dialog = dialogRef.current;
+    if (!dialog) return;
 
-    const getFocusable = () => {
-      if (!panelRef.current) return [];
-      return Array.from(
-        panelRef.current.querySelectorAll<HTMLElement>(
-          'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), summary, [tabindex]:not([tabindex="-1"])',
-        ),
+    if (open) {
+      const prevFocus = document.activeElement as HTMLElement | null;
+      if (!dialog.open) {
+        dialog.showModal();
+      }
+      const focusable = dialog.querySelector<HTMLElement>(
+        'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), summary, [tabindex]:not([tabindex="-1"])',
       );
-    };
+      focusable?.focus();
+      return () => {
+        if (dialog.open) dialog.close();
+        prevFocus?.focus?.();
+      };
+    }
 
-    // Focus first focusable element on modal open
-    const focusables = getFocusable();
-    focusables[0]?.focus();
-
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") {
-        e.preventDefault();
-        onClose();
-        return;
-      }
-      if (e.key === "Tab" && panelRef.current) {
-        const items = getFocusable();
-        if (items.length === 0) return;
-        const first = items[0];
-        const last = items[items.length - 1];
-        if (e.shiftKey && document.activeElement === first) {
-          e.preventDefault();
-          last.focus();
-        } else if (!e.shiftKey && document.activeElement === last) {
-          e.preventDefault();
-          first.focus();
-        }
-      }
-    };
-
-    window.addEventListener("keydown", onKeyDown);
-    return () => {
-      window.removeEventListener("keydown", onKeyDown);
-      prevFocus?.focus?.();
-    };
-  }, [open, onClose]);
-
-  if (!open) return null;
+    if (dialog.open) {
+      dialog.close();
+    }
+    return undefined;
+  }, [open]);
 
   return (
-    <div
+    <dialog
+      ref={dialogRef}
       data-testid={testId}
-      role="dialog"
-      aria-modal="true"
       aria-labelledby={titleId}
-      className="pointer-events-auto fixed inset-0 z-30 flex items-center justify-center bg-canvas/80 p-4"
-      onClick={onClose}
+      onCancel={(e) => {
+        e.preventDefault();
+        onClose();
+      }}
+      onClick={(e) => {
+        if (e.target === dialogRef.current) onClose();
+      }}
+      className={`obs-modal pointer-events-auto w-full ${maxWidthClass} text-ink-secondary`}
     >
-      <div
-        ref={panelRef}
-        className={`obs-panel obs-scroll max-h-[86vh] w-full ${maxWidthClass} overflow-y-auto rounded-2xl p-6 text-ink-secondary`}
-        onClick={(e) => e.stopPropagation()}
-      >
-        {children}
-      </div>
-    </div>
+      {open && (
+        <div
+          className="obs-panel obs-scroll max-h-[86vh] w-full overflow-y-auto rounded-2xl p-6 text-ink-secondary"
+          onClick={(e) => e.stopPropagation()}
+        >
+          {children}
+        </div>
+      )}
+    </dialog>
   );
 }

@@ -100,6 +100,10 @@ export function DarkForestControls({ depth }: { depth: DepthLevel }) {
 
       {depth !== "L1" && (
         <>
+          <div className="obs-card space-y-1 rounded-xl border-violet/35 px-3 py-2 text-xs">
+            <div className="font-semibold text-violet">{ui.gaiaDr4Title}</div>
+            <p className="leading-relaxed text-ink-secondary">{ui.gaiaDr4Summary}</p>
+          </div>
           <GaiaHRDiagram
             stars={hrStars}
             selectedLandmark={selectedLandmark}

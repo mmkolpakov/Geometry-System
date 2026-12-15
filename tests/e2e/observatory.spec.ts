@@ -19,7 +19,7 @@ test.afterEach(({ page }) => {
   expect(errors).toEqual([]);
 });
 
-test.describe("Ephemeris v6.0 Observatory E2E (Full 4-Book Saga)", () => {
+test.describe("Ephemeris v7.0 Observatory E2E (Full 4-Book Saga)", () => {
   test("loads full-screen 3D observatory with non-blocking tour, click-outside collapse, framing & zero axe/console errors", async ({
     page,
   }) => {
@@ -30,11 +30,24 @@ test.describe("Ephemeris v6.0 Observatory E2E (Full 4-Book Saga)", () => {
     await expect(page.locator("header")).toContainText("ЭФЕМЕРИДА");
     await expect(page.locator("h1")).toContainText("Солнечная система");
 
-    // Non-blocking first-visit tour opens on clean entry and lets user click HUD or step through
+    // Non-blocking first-visit tour opens on clean entry without occluding HudCanvasDock
     const tour = page.getByTestId("onboarding-tour");
     await expect(tour).toBeVisible();
+    const tourBox = await tour.boundingBox();
+    const zoomBox = await page.getByTestId("zoom-in-button").boundingBox();
+    expect(tourBox).toBeTruthy();
+    expect(zoomBox).toBeTruthy();
+    if (tourBox && zoomBox) {
+      const overlaps =
+        tourBox.x < zoomBox.x + zoomBox.width &&
+        tourBox.x + tourBox.width > zoomBox.x &&
+        tourBox.y < zoomBox.y + zoomBox.height &&
+        tourBox.y + tourBox.height > zoomBox.y;
+      expect(overlaps).toBe(false);
+    }
 
-    // Verify clicking Voyager 1 telemetry card works immediately without closing/being blocked by tour
+    // Verify Voyager 1 card shows the > 1 light-day Nov 18, 2026 milestone badge and opens without blocking tour
+    await expect(page.getByTestId("voyager-1ld-badge")).toBeVisible();
     await page.getByTestId("sc-card-voyager-1").click();
     await expect(page.getByTestId("sc-card-voyager-1")).toHaveAttribute(
       "aria-pressed",
@@ -182,9 +195,10 @@ test.describe("Ephemeris v6.0 Observatory E2E (Full 4-Book Saga)", () => {
       expect(inspectorText).not.toMatch(/\$[^$]+\$/);
     }
 
-    // Verify Velocity Vectors, Broucke A2 preset & Shape Sphere S^2 plot in Act 02
+    // Verify Velocity Vectors, Broucke A2, Li-Liao 3D Piano-Trio preset & Shape Sphere S^2 plot in Act 02
     await page.getByTestId("act-three-suns").click();
     await expect(page.getByTestId("shape-sphere-plot")).toBeVisible();
+    await page.getByRole("button", { name: /3D Пиано-трио|3D Piano-Trio|三维钢琴三重奏/i }).click();
     await page.getByRole("button", { name: /Брук A2|Broucke A2|布鲁克 A2/i }).click();
     const vecCheckbox = page.getByTestId("velocity-vectors-checkbox");
     await expect(vecCheckbox).not.toBeChecked();
@@ -196,12 +210,16 @@ test.describe("Ephemeris v6.0 Observatory E2E (Full 4-Book Saga)", () => {
     await page.getByTestId("aim-sun-0").click();
     await expect(page.getByTestId("observatory-inspector")).toContainText("38°");
 
-    // Verify Saga Map overlay via hotkey M & accessible dialog role
+    // Verify Saga Map native <dialog> via hotkey M & backdrop light-dismiss
     await page.keyboard.press("m");
     const dialog = page.getByTestId("saga-map-overlay");
     await expect(dialog).toBeVisible();
-    await expect(dialog).toHaveAttribute("role", "dialog");
-    await page.keyboard.press("Escape");
+    await expect(page.getByRole("dialog")).toBeVisible();
+    const isNativeModal = await dialog.evaluate(
+      (el) => el.tagName === "DIALOG" && (el as HTMLDialogElement).open,
+    );
+    expect(isNativeModal).toBe(true);
+    await dialog.click({ position: { x: 4, y: 4 } });
     await expect(dialog).toBeHidden();
 
     // Verify L1 Intuition has zero KaTeX formulas

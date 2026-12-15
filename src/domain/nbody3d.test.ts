@@ -14,8 +14,8 @@ import {
 } from "./nbody3d";
 import { kelvinToHex, kelvinToLinearRgb, kelvinToRgb } from "./blackbody";
 
-describe("3D N-body symplectic physics & Stone-Leigh statistics (v6.0)", () => {
-  it("keeps ZERO star-star or planet-star clipping across all 8 presets over 9100 steps", () => {
+describe("3D N-body symplectic physics & Stone-Leigh statistics (v7.0)", () => {
+  it("keeps ZERO star-star or planet-star clipping across all 9 presets over 9100 steps", () => {
     const presets: TriplePresetId[] = [
       "chaotic",
       "alpha-centauri",
@@ -25,6 +25,7 @@ describe("3D N-body symplectic physics & Stone-Leigh statistics (v6.0)", () => {
       "broucke-a2",
       "broucke-rosette",
       "kozai-lidov",
+      "piano-trio-3d",
     ];
     for (const preset of presets) {
       const bodies = createTriplePreset(preset);
@@ -189,5 +190,48 @@ describe("3D N-body symplectic physics & Stone-Leigh statistics (v6.0)", () => {
     const pCol = computeMontgomeryShapePoint(colStars);
     expect(Math.hypot(...pCol)).toBeCloseTo(1, 6);
     expect(Math.abs(pCol[2])).toBeLessThan(1e-9);
+  });
+
+  it("maintains exact 3D non-planar periodicity & energy conservation for Li-Liao piano-trio-3d", () => {
+    const bodies = createTriplePreset("piano-trio-3d");
+    const initStars = bodies.slice(0, 3).map((b) => ({
+      pos: [...b.pos] as [number, number, number],
+      vel: [...b.vel] as [number, number, number],
+    }));
+    const d0 = diagnostics3D(bodies, 0);
+    let maxAbsY3 = 0;
+    let minClear = Infinity;
+
+    for (let s = 0; s < 9100; s++) {
+      stepBodies3D(bodies, 0.008, "yoshida4", 4, 0);
+      maxAbsY3 = Math.max(maxAbsY3, Math.abs(bodies[2].pos[1]));
+      const d = diagnostics3D(bodies, 0);
+      minClear = Math.min(minClear, d.minStarClearance);
+    }
+
+    const dEnd = diagnostics3D(bodies, 0);
+    const relE = Math.abs(dEnd.energy - d0.energy) / Math.max(1e-9, Math.abs(d0.energy));
+    expect(minClear).toBeGreaterThan(0.5);
+    expect(maxAbsY3).toBeGreaterThan(2.0);
+    expect(relE).toBeLessThan(1e-6);
+
+    // Verify exact return to initial 3D phase-space point after period T = 24.059498131296692
+    const closureBodies = createTriplePreset("piano-trio-3d");
+    const periodT = 24.059498131296692;
+    const nSteps = 2000;
+    for (let s = 0; s < nSteps; s++) {
+      stepBodies3D(closureBodies, periodT / nSteps, "yoshida4", 4, 0);
+    }
+    let closureErr = 0;
+    for (let i = 0; i < 3; i++) {
+      for (let k = 0; k < 3; k++) {
+        closureErr = Math.max(
+          closureErr,
+          Math.abs(closureBodies[i].pos[k] - initStars[i].pos[k]),
+          Math.abs(closureBodies[i].vel[k] - initStars[i].vel[k]),
+        );
+      }
+    }
+    expect(closureErr).toBeLessThan(1e-6);
   });
 });

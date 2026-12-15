@@ -1,5 +1,5 @@
 /**
- * Frontier 2026 physics domain models for Kontur Observatory:
+ * Frontier 2026 physics domain models for Ephemeris Observatory:
  *  1. Cosmological expansion & curvature integrator with CPL evolving dark energy (w0, wa)
  *     using true 4th-order Runge-Kutta on the 2nd-order Friedmann acceleration ODE.
  *     Aligned with DESI (2025-2026) and Euclid DR1-Foundation (late 2026).

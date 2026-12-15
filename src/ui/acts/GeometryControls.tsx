@@ -142,6 +142,26 @@ export function GeometryControls({ depth }: { depth: DepthLevel }) {
               ? ui.warpSubluminalOk
               : ui.warpFtlWarning}
           </div>
+          {depth !== "L1" && (
+            <div className="grid grid-cols-2 gap-1.5 font-mono-tabular text-xs">
+              <div className="obs-card rounded-xl px-2.5 py-1.5">
+                <div className="text-[11px] text-ink-muted">{ui.warpAdmMassLabel}</div>
+                <div className={warp.requiresExoticNegativeEnergy ? "text-danger" : "text-ok"}>
+                  {warp.requiresExoticNegativeEnergy
+                    ? ui.warpExoticRequired
+                    : ui.warpPositiveMatter}
+                </div>
+              </div>
+              <div className="obs-card rounded-xl px-2.5 py-1.5">
+                <div className="text-[11px] text-ink-muted">{ui.warpEnergyCondLabel}</div>
+                <div className={warp.satisfiesClassicalEnergyConditions ? "text-ok" : "text-danger"}>
+                  {warp.satisfiesClassicalEnergyConditions
+                    ? ui.warpWecSatisfied
+                    : ui.warpWecViolated}
+                </div>
+              </div>
+            </div>
+          )}
         </div>
       )}
 

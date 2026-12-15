@@ -42,6 +42,8 @@ export class DarkForestScene implements ISceneController {
   private radioEquatorRing: THREE.Mesh;
   private gaiaField: THREE.Points | null = null;
   private landmarkMarkers = new Map<string, THREE.Mesh>();
+  private bh21BeaconGroup: THREE.Group;
+  private bh21Pos = new THREE.Vector3();
   private landmarksBuilt = false;
   private tmpPos = new THREE.Vector3();
 
@@ -98,6 +100,47 @@ export class DarkForestScene implements ISceneController {
     );
     this.radioEquatorRing.rotation.x = Math.PI / 2;
     this.group.add(this.radioEquatorRing);
+
+    // Gaia DR4 (Dec 2, 2026) directional outer-shell beacon toward Gaia BH21 in Fornax (~650 ly; RA 42°, Dec −31°)
+    const raRad = THREE.MathUtils.degToRad(42);
+    const decRad = THREE.MathUtils.degToRad(-31);
+    const rShell = 112;
+    this.bh21Pos.set(
+      rShell * Math.cos(decRad) * Math.cos(raRad),
+      rShell * Math.sin(decRad),
+      -rShell * Math.cos(decRad) * Math.sin(raRad),
+    );
+    this.bh21BeaconGroup = new THREE.Group();
+    const bhCore = new THREE.Mesh(
+      new THREE.SphereGeometry(0.55, 16, 12),
+      new THREE.MeshBasicMaterial({ color: 0x05070c }),
+    );
+    bhCore.position.copy(this.bh21Pos);
+    const bhRing = new THREE.Mesh(
+      new THREE.TorusGeometry(1.15, 0.06, 10, 48),
+      new THREE.MeshBasicMaterial({
+        color: PALETTE.violet,
+        transparent: true,
+        opacity: 0.85,
+      }),
+    );
+    bhRing.position.copy(this.bh21Pos);
+    bhRing.lookAt(0, 0, 0);
+    const rayGeo = new THREE.BufferGeometry().setFromPoints([
+      this.bh21Pos.clone().multiplyScalar(0.84),
+      this.bh21Pos,
+    ]);
+    const bhRay = new THREE.Line(
+      rayGeo,
+      new THREE.LineBasicMaterial({
+        color: PALETTE.violet,
+        transparent: true,
+        opacity: 0.42,
+      }),
+    );
+    this.bh21BeaconGroup.add(bhCore, bhRing, bhRay);
+    this.bh21BeaconGroup.visible = false;
+    this.group.add(this.bh21BeaconGroup);
   }
 
   getEnvironment(): ActEnvironmentConfig {
@@ -211,6 +254,7 @@ export class DarkForestScene implements ISceneController {
     const radioRadius = Math.max(0.5, state.radioYear - 1936);
     this.radioSphereMesh.scale.setScalar(radioRadius);
     this.radioEquatorRing.scale.setScalar(radioRadius);
+    this.bh21BeaconGroup.visible = state.depth !== "L1";
     const unitLy = UI_STRINGS[state.locale].units.ly;
 
     for (const lm of state.landmarks) {
@@ -231,6 +275,19 @@ export class DarkForestScene implements ISceneController {
         y: scr.y,
         visible: scr.visible,
         accent: lm.id === state.selectedLandmarkId || Boolean(lm.fictionalMarker),
+      });
+    }
+
+    if (state.depth !== "L1") {
+      this.tmpPos.copy(this.bh21Pos).setY(this.bh21Pos.y + 1.8);
+      const scrBh = ctx.projectToScreen(this.tmpPos);
+      labelsOut.push({
+        id: "gaia-bh21-beacon",
+        text: UI_STRINGS[state.locale].gaiaBh21Beacon,
+        x: scrBh.x,
+        y: scrBh.y,
+        visible: scrBh.visible,
+        accent: false,
       });
     }
   }

@@ -15,9 +15,9 @@
       "absMag": 4.38,
       "highlight": true,
       "note": {
-        "ru": "Ближайшая солнцеподобная звезда. Кандидат газового гиганта C1/S1 по наблюдениям JWST MIRI (2025–2026).",
-        "en": "Nearest Sun-like star. Hosts gas-giant candidate C1/S1 observed with JWST MIRI (2025–2026).",
-        "zh-CN": "距离最近的类太阳恒星。2025–2026年 JWST MIRI 观测到气态巨行星候选体 C1/S1。"
+        "ru": "Ближайшая солнцеподобная звезда. Коронограф JWST MIRI (15,5 мкм, arXiv:2508.03814) выявил кандидата C1/S1 (T ≈ 225–250 K) в зоне обитаемости.",
+        "en": "Nearest Sun-like star. JWST MIRI 15.5 μm coronagraphy (arXiv:2508.03814) spotted temperate giant candidate C1/S1 (~225–250 K) in the habitable zone.",
+        "zh-CN": "距离最近的类太阳恒星。JWST MIRI 15.5 μm 日冕仪（arXiv:2508.03814）在宜居带观测到温带巨行星候选体 C1/S1（约 225–250 K）。"
       },
       "position": [
         -1.624,

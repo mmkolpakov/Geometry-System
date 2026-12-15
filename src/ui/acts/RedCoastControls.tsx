@@ -6,6 +6,7 @@ import {
   PLANET_MOON_COUNTS_2026,
   propagateDeepSpaceProbe,
   SYSTEM_BODIES,
+  systemSnapshot,
 } from "../../domain/systems";
 import type { PulseSoundKind } from "../../engine/cosmicAudio";
 import {
@@ -115,14 +116,17 @@ export function RedCoastControls({
     ...(solarEra === "crisis-deterrence" ? CRISIS_TARGETS : []),
     ...(solarEra === "bunker-era" ? BUNKER_TARGETS : []),
   ];
+  const earthSnap = systemSnapshot("solar", solarYears).bodies.find(
+    (b) => b.id === "earth",
+  );
 
   return (
     <div className="space-y-3">
       {/* Solar System Era Switcher */}
       <div className="obs-card space-y-1.5 rounded-xl p-2.5">
-        <div className="flex items-center justify-between text-xs text-ink-secondary">
+        <div className="flex flex-col gap-0.5 text-xs text-ink-secondary">
           <span>{ui.solarEraLabel}</span>
-          <span className="truncate font-mono-tabular text-[11px] text-amber">
+          <span className="font-mono-tabular text-[11px] leading-snug text-amber">
             {ui.solarEras[solarEra].badge}
           </span>
         </div>
@@ -151,7 +155,7 @@ export function RedCoastControls({
 
       {/* Real 2026 Orbital Strip */}
       {solarEra === "real-2026" && (
-        <div className="grid grid-cols-5 gap-1">
+        <div className="flex flex-wrap gap-1">
           {(
             [
               { id: "iss", target: "iss", tone: "cyan" },
@@ -178,7 +182,7 @@ export function RedCoastControls({
                   patch({ selectedSolarBody: item.target });
                   requestFlyToSelected();
                 }}
-                className={`rounded-lg border px-1.5 py-1.5 text-[11px] font-medium transition ${
+                className={`min-w-[60px] flex-1 whitespace-nowrap rounded-lg border px-2 py-1.5 text-center text-[11px] font-medium transition ${
                   selected
                     ? activeCls
                     : "border-white/12 bg-white/4 text-ink-secondary hover:border-white/25 hover:text-ink-primary"
@@ -324,6 +328,15 @@ export function RedCoastControls({
           <div className="grid grid-cols-3 gap-1.5">
             {spacecraft.map((sc) => {
               const prop = propagateDeepSpaceProbe(sc, solarYears);
+              const earthPos = earthSnap?.position;
+              const earthLightHours = earthPos
+                ? Math.hypot(
+                    prop.positionAu.x - earthPos.x,
+                    prop.positionAu.y - earthPos.y,
+                    prop.positionAu.z - earthPos.z,
+                  ) / ASTRO.AU_PER_LIGHT_HOUR
+                : prop.lightHours;
+              const isOneLightDay = sc.id === "voyager-1" && earthLightHours >= 24;
               const selected = selectedSolarBody === sc.id;
               return (
                 <button
@@ -347,8 +360,19 @@ export function RedCoastControls({
                   <div className="mt-0.5 font-mono-tabular text-xs text-cyan">
                     {prop.distanceAu.toFixed(1)} {ui.units.au}
                   </div>
-                  <div className="font-mono-tabular text-[11px] text-ink-muted">
-                    {prop.lightHours.toFixed(1)} {ui.units.lh}
+                  <div className="flex items-center justify-between gap-1 font-mono-tabular text-[11px] text-ink-muted">
+                    <span>
+                      {prop.lightHours.toFixed(1)} {ui.units.lh}
+                    </span>
+                    {isOneLightDay && (
+                      <span
+                        data-testid="voyager-1ld-badge"
+                        title={ui.probeEpochBadge}
+                        className="rounded bg-amber/20 px-1 py-0.5 text-[9.5px] font-semibold leading-none text-amber-bright"
+                      >
+                        {ui.voyagerOneLightDayBadge}
+                      </span>
+                    )}
                   </div>
                 </button>
               );

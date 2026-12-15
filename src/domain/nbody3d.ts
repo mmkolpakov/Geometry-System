@@ -1,5 +1,5 @@
 /**
- * Full 3D gravitational N-body physics engine for Kontur Observatory (v3.1).
+ * Full 3D gravitational N-body physics engine for Ephemeris Observatory.
  *
  * Features:
  *  - Selectable equal-cost integrators (12 force evaluations per step at defaults):
@@ -30,6 +30,7 @@ export const TRIPLE_PRESET_IDS = [
   "broucke-a2",
   "broucke-rosette",
   "kozai-lidov",
+  "piano-trio-3d",
 ] as const;
 export type TriplePresetId = (typeof TRIPLE_PRESET_IDS)[number];
 
@@ -110,6 +111,7 @@ export function presetSofteningSq(preset: TriplePresetId): number {
 export function presetModelAuPerUnit(preset: TriplePresetId): number {
   if (preset === "alpha-centauri") return 3.85;
   if (preset === "kozai-lidov") return 2.1;
+  if (preset === "piano-trio-3d") return 0.55;
   return 0.45;
 }
 
@@ -419,6 +421,48 @@ export function createTriplePreset(
         pos: [0, aOut * Math.sin(inc), aOut * Math.cos(inc) + 0.52],
         vel: [-vOut + Math.sqrt(mC / 0.52), 0, 0],
       },
+    ];
+  } else if (preset === "piano-trio-3d") {
+    // Li & Liao (2025/2026, arXiv:2508.08568) spatial 3D "piano-trio" periodic family (m1=m2=1, m3=0.35):
+    // Symmetric binary orbits in the equatorial xz-plane while the third star plunges vertically through
+    // the binary center in a resonant spatial Sitnikov/piano-trio figure (period T ≈ 24.0595, closure < 4e-8).
+    const a = 1.55;
+    const vb = 0.4938682527836;
+    const y0 = 3.332746180702212;
+    const m3 = 0.35;
+    const cy = (m3 * y0) / (2 + m3);
+    bodies = [
+      {
+        id: starMeta[0][0],
+        kind: "star",
+        mass: 1,
+        luminosity: 1.25,
+        tempK: 5800,
+        visualRadius: 0.115,
+        pos: [-a, -cy, 0],
+        vel: [0, 0, vb],
+      },
+      {
+        id: starMeta[1][0],
+        kind: "star",
+        mass: 1,
+        luminosity: 1.25,
+        tempK: 5800,
+        visualRadius: 0.115,
+        pos: [a, -cy, 0],
+        vel: [0, 0, -vb],
+      },
+      {
+        id: starMeta[2][0],
+        kind: "star",
+        mass: m3,
+        luminosity: 0.55,
+        tempK: 4250,
+        visualRadius: 0.085,
+        pos: [0, y0 - cy, 0],
+        vel: [0, 0, 0],
+      },
+      createCircularPlanet(6.5, 2 + m3, 0.25, 0.2),
     ];
   } else if (preset === "alpha-centauri") {
     // Real mass ratios: Alpha Cen A (1.10 Msun), B (0.907 Msun), Proxima (0.122 Msun).
