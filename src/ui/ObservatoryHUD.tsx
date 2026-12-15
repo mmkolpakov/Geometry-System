@@ -47,6 +47,7 @@ import {
   useObservatoryStore,
   type DepthLevel,
   type Locale,
+  type SolarEra,
   type SpoilerTier,
 } from "../state/observatoryStore";
 import { HelpPopover } from "./HelpPopover";
@@ -141,8 +142,10 @@ export function ObservatoryHUD({
       catalogMeta: st.catalogMeta,
       landmarks: st.landmarks,
       spacecraft: st.spacecraft,
+      orbitals: st.orbitals,
       hrStars: st.hrStars,
 
+      solarEra: st.solarEra,
       solarYears: st.act === "red-coast" ? st.solarYears : 26.952,
       solarPhysicalScale: st.solarPhysicalScale,
       solarPlaying: st.solarPlaying,
@@ -368,9 +371,9 @@ export function ObservatoryHUD({
 
   const scaleReadout =
     s.act === "red-coast"
-      ? s.solarPhysicalScale
-        ? ui.scalePhysical
-        : ui.scaleOverview
+      ? `${ui.solarEras[s.solarEra].short} · ${
+          s.solarPhysicalScale ? ui.scalePhysical : ui.scaleOverview
+        }`
       : s.act === "dark-forest"
         ? ui.darkForestScaleFmt(
             (s.catalogMeta?.starCount ?? 18657).toLocaleString(numLocale),
@@ -701,9 +704,42 @@ export function ObservatoryHUD({
               <div className="text-xs font-semibold tracking-wider uppercase text-[#9eb0c4]">
                 {ui.controlsSectionTitle}
               </div>
-              {/* ACT 1: RED COAST & SOLAR SYSTEM */}
+              {/* ACT 1: RED COAST, REAL 2026 ORBITALS & SOLAR SYSTEM EPOCHS */}
               {s.act === "red-coast" && (
                 <>
+                  <div>
+                    <div className="mb-1 text-xs text-[#b8c6d8]">
+                      {ui.solarEraLabel}
+                    </div>
+                    <div className="grid grid-cols-3 gap-1">
+                      {(
+                        [
+                          "real-2026",
+                          "crisis-deterrence",
+                          "bunker-era",
+                        ] as const satisfies readonly SolarEra[]
+                      ).map((era) => (
+                        <button
+                          key={era}
+                          type="button"
+                          data-testid={`era-${era}`}
+                          aria-pressed={s.solarEra === era}
+                          onClick={() => s.patch({ solarEra: era })}
+                          className={`rounded-lg px-1.5 py-1.5 text-xs leading-tight transition ${
+                            s.solarEra === era
+                              ? "bg-[#e3b469] font-medium text-[#05070c]"
+                              : "bg-white/10 text-[#dce6f4] hover:bg-white/16"
+                          }`}
+                        >
+                          {ui.solarEras[era].short}
+                        </button>
+                      ))}
+                    </div>
+                    <p className="mt-1 text-xs text-[#9eb0c4]">
+                      {ui.solarEras[s.solarEra].badge}
+                    </p>
+                  </div>
+
                   <div className="flex flex-wrap gap-1.5">
                     <button
                       type="button"
@@ -772,9 +808,27 @@ export function ObservatoryHUD({
                       ))}
                       {(
                         [
+                          "pluto",
                           "moon",
                           "europa",
                           "titan",
+                          ...(s.solarEra === "real-2026"
+                            ? ([
+                                "iss",
+                                "tiangong",
+                                "arktika-m1",
+                                "jwst",
+                                "tesla-roadster",
+                                "europa-clipper",
+                              ] as const)
+                            : s.solarEra === "crisis-deterrence"
+                              ? (["space-elevator", "staircase-probe"] as const)
+                              : ([
+                                  "space-elevator",
+                                  "bunker-jupiter",
+                                  "halo-city",
+                                  "pluto-vault",
+                                ] as const)),
                           "voyager-1",
                           "voyager-2",
                           "new-horizons",
@@ -851,6 +905,42 @@ export function ObservatoryHUD({
                           </button>
                         );
                       })}
+                    </div>
+                  )}
+
+                  {s.solarEra === "real-2026" && s.orbitals && (
+                    <div className="flex flex-wrap items-center gap-1.5 rounded-xl border border-white/10 bg-[#070b14]/85 p-2 text-xs">
+                      {(["iss", "tiangong", "arktika-m1"] as const).map((stId, i) => {
+                        const lbl =
+                          i === 0
+                            ? ui.orbitalStripLabels.iss
+                            : i === 1
+                              ? ui.orbitalStripLabels.tiangong
+                              : ui.orbitalStripLabels.arktika;
+                        return (
+                          <button
+                            key={stId}
+                            type="button"
+                            data-testid={`orbital-btn-${stId}`}
+                            onClick={() => {
+                              s.patch({ selectedSolarBody: stId });
+                              s.requestFlyToSelected();
+                            }}
+                            className={`rounded-md px-2 py-1 font-medium transition ${
+                              s.selectedSolarBody === stId
+                                ? "bg-[#6ec4db] text-[#05070c]"
+                                : "bg-white/10 text-[#b4e8f8] hover:bg-white/18"
+                            }`}
+                          >
+                            {lbl}
+                          </button>
+                        );
+                      })}
+                      <span className="ml-auto font-mono-tabular text-xs text-[#9eb0c4]">
+                        {ui.orbitalStripLabels.glonass} {s.orbitals.glonass.length} ·{" "}
+                        {ui.orbitalStripLabels.starlink}{" "}
+                        {s.orbitals.starlinkTotalCount.toLocaleString(numLocale)}
+                      </span>
                     </div>
                   )}
                 </>

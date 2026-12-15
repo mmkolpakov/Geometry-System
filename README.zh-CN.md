@@ -1,4 +1,4 @@
-# Kontur · Контур · 界线 (v3.3)
+# Kontur · Контур · 界线 (v3.4)
 
 [English](README.md) · [Русский](README.ru.md) · **简体中文**
 
@@ -18,7 +18,7 @@
 
 ---
 
-## 观测站实景截图 (v3.3)
+## 观测站实景截图 (v3.4)
 
 <img src="docs/images/three-suns-l3.png" alt="第02幕：三维混沌三体系统、引力势阱、Yoshida-4 与庞加莱截面" width="860">
 
@@ -58,7 +58,7 @@
 
 | 幕次 | 卷册 | 物理内核与三维交互 | 科学边界 |
 | --- | --- | --- | --- |
-| **01. 红岸尺度** | 第一部 | 实时 VSOP87 太阳系（全行星与月球/木卫/土卫六 NASA 贴图、主小行星带与柯伊伯带）、旅行者1/2号与新视野号工程CAD模型、`1:1` 真实比例切换、光脉冲 $c$、太阳引力透镜 ($548\text{ AU}$) | 已验证物理 |
+| **01. 红岸尺度** | 第一至三部 | 实时 VSOP87 太阳系（全行星、卫星与冥王星 NASA 贴图、主小行星带与柯伊伯带）、**2026年12月 NORAD/CelesTrak 与 JPL Horizons 实测轨道**（`ISS`、`天宫空间站`、`北极-M`、`格洛纳斯`、`星链`、`JWST`、`Starman`、`Europa Clipper`、`旅行者1/2号`、`新视野号`），并支持切换**危机/掩体纪元**（赤道太空电梯、阶梯帆、木星/土星背阳面掩体城、冥王星博物馆） | 已验证物理 |
 | **02. 三体混沌** | 第一部 | Web Worker 三维 N 体（混沌三星、半人马座α A/B/比邻星 + JWST C1/S1、8字解、拉格朗日解、飞蛾一号 I.A.2）、关联势阱 $\Phi(x,z)$、Yoshida-4 vs RK4、双星 $\Delta v_x$、庞加莱截面、Stone–Leigh 系综 | 2026 科学前沿 |
 | **03. 行星天穹** | 第一部 | 自由视角三日天穹、PBR 玄武岩山脊、微风湖泊与摆动傅科摆纪念碑、实时斯特藩-玻尔兹曼 $T_{\text{eq}}$ | 已验证物理 |
 | **04. 水滴与强核力** | 第二部 | 真实深空反射“水滴”、木星庞大弧形边缘与180艘星舰末日阵型（含“自然选择号”级主力舰） + 多孔穿孔与波动**核面食**相变及 $P_F$ | 2026 科学前沿 |
@@ -80,7 +80,8 @@ git clone https://github.com/mmkolpakov/Geometry-System.git
 cd Geometry-System
 npm ci
 npm run dev          # 启动本地观测站 http://localhost:3000
-npm run bake:data    # 更新 Gaia / NASA Exoplanet Archive / JPL Horizons 数据集
+npm run bake:data     # 更新 Gaia / NASA Exoplanet Archive / JPL Horizons 数据集
+npm run bake:orbitals # 更新 ISS / 天宫 / 格洛纳斯 / 星链 / JWST 实时轨道数据
 npm run check        # TypeScript 类型检查 + 44 项 Vitest 单测 + Vite 打包 + 5 项 Playwright 端到端测试
 ```
 

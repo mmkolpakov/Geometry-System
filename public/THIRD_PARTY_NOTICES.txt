@@ -415,6 +415,7 @@ Ganymede: https://raw.githubusercontent.com/nasa/NASA-3D-Resources/master/Images
 Callisto: https://raw.githubusercontent.com/nasa/NASA-3D-Resources/master/Images%20and%20Textures/Jupiter%20-%20Callisto/Jupiter%20-%20Callisto.jpg
 Titan: https://raw.githubusercontent.com/nasa/NASA-3D-Resources/master/Images%20and%20Textures/Saturn%20-%20Titan/Saturn%20-%20Titan.jpg
 Enceladus: https://raw.githubusercontent.com/nasa/NASA-3D-Resources/master/Images%20and%20Textures/Saturn%20-%20Enceladus/Saturn%20-%20Enceladus.jpg
+Pluto: https://raw.githubusercontent.com/nasa/NASA-3D-Resources/master/Images%20and%20Textures/Pluto/Pluto.jpg
 
 Earth: Blue Marble - A Seamless Image Mosaic of the Earth.
 NASA/Goddard Space Flight Center Scientific Visualization Studio.

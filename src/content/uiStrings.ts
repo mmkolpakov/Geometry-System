@@ -57,6 +57,18 @@ export const UI_STRINGS: Record<
     scaleOverview: string;
     scalePhysical: string;
     lightPulse: string;
+    solarEraLabel: string;
+    solarEras: Record<
+      "real-2026" | "crisis-deterrence" | "bunker-era",
+      { short: string; badge: string }
+    >;
+    orbitalStripLabels: {
+      iss: string;
+      tiangong: string;
+      arktika: string;
+      glonass: string;
+      starlink: string;
+    };
     play: string;
     pause: string;
     reset: string;
@@ -255,6 +267,28 @@ export const UI_STRINGS: Record<
     scaleOverview: "Обзорный масштаб (log)",
     scalePhysical: "Физический масштаб 1:1",
     lightPulse: "Импульс света c",
+    solarEraLabel: "Эпоха системы:",
+    solarEras: {
+      "real-2026": {
+        short: "2026 · Реальность",
+        badge: "NORAD / CelesTrak + JPL Horizons · 15.12.2026",
+      },
+      "crisis-deterrence": {
+        short: "Эра Кризиса",
+        badge: "Книги I–II · Космолифты, «Лестница» и флот у Юпитера",
+      },
+      "bunker-era": {
+        short: "Эра Бункеров",
+        badge: "Книга III · Города в тени гигантов и Хранилище на Плутоне",
+      },
+    },
+    orbitalStripLabels: {
+      iss: "МКС",
+      tiangong: "Тяньгун",
+      arktika: "Арктика-М",
+      glonass: "ГЛОНАСС",
+      starlink: "Starlink",
+    },
     play: "Пуск",
     pause: "Пауза",
     reset: "Сброс",
@@ -425,6 +459,18 @@ export const UI_STRINGS: Record<
       "voyager-1": "КА «Вояджер-1» (172,6 а.е.)",
       "voyager-2": "КА «Вояджер-2» (144,7 а.е.)",
       "new-horizons": "КА «Новые горизонты» (66,3 а.е.)",
+      pluto: "Плутон (35,7 а.е.)",
+      iss: "МКС (Заря / Наука · 51,6°)",
+      tiangong: "Станция «Тяньгун» (КНР · 41,5°)",
+      "arktika-m1": "Роскосмос «Арктика-М 1» (Молния)",
+      jwst: "Телескоп «Джеймс Уэбб» (L2)",
+      "tesla-roadster": "SpaceX Roadster / Starman",
+      "europa-clipper": "Europa Clipper (НАСА)",
+      "space-elevator": "Орбитальные лифты (экв.)",
+      "staircase-probe": "Зонд «Лестница» (Юнь Тяньмин)",
+      "bunker-jupiter": "Бункер-сити в тени Юпитера",
+      "halo-city": "«Звёздное кольцо» у Сатурна",
+      "pluto-vault": "Хранилище цивилизации (Плутон)",
     },
     presets: {
       chaotic: "Хаотическая тройка",
@@ -511,6 +557,28 @@ export const UI_STRINGS: Record<
     scaleOverview: "Logarithmic overview",
     scalePhysical: "Physical 1:1 scale",
     lightPulse: "Light pulse c",
+    solarEraLabel: "System Era:",
+    solarEras: {
+      "real-2026": {
+        short: "2026 · Live",
+        badge: "NORAD / CelesTrak + JPL Horizons · Dec 15, 2026",
+      },
+      "crisis-deterrence": {
+        short: "Crisis Era",
+        badge: "Books I–II · Space Elevators, Staircase Sail & Jupiter Fleet",
+      },
+      "bunker-era": {
+        short: "Bunker Era",
+        badge: "Book III · Gas-Giant Shadow Cities & Pluto Heritage Vault",
+      },
+    },
+    orbitalStripLabels: {
+      iss: "ISS",
+      tiangong: "Tiangong",
+      arktika: "Arktika-M",
+      glonass: "GLONASS",
+      starlink: "Starlink",
+    },
     play: "Play",
     pause: "Pause",
     reset: "Reset",
@@ -681,6 +749,18 @@ export const UI_STRINGS: Record<
       "voyager-1": "Voyager 1 Probe (172.6 AU)",
       "voyager-2": "Voyager 2 Probe (144.7 AU)",
       "new-horizons": "New Horizons Probe (66.3 AU)",
+      pluto: "Pluto (35.7 AU)",
+      iss: "ISS Station (51.6° LEO)",
+      tiangong: "Tiangong CSS Station (41.5° LEO)",
+      "arktika-m1": "Roscosmos Arktika-M 1 (Molniya HEO)",
+      jwst: "James Webb Telescope (Sun–Earth L2)",
+      "tesla-roadster": "SpaceX Tesla Roadster (Starman)",
+      "europa-clipper": "NASA Europa Clipper",
+      "space-elevator": "Equatorial Space Elevators",
+      "staircase-probe": "Staircase Radiation Sail Probe",
+      "bunker-jupiter": "Jupiter Shadow Bunker Cities",
+      "halo-city": "Halo City (Saturn Shadow)",
+      "pluto-vault": "Pluto Heritage Museum Vault",
     },
     presets: {
       chaotic: "Chaotic Triple",
@@ -767,6 +847,28 @@ export const UI_STRINGS: Record<
     scaleOverview: "对数总览尺度",
     scalePhysical: "1:1 真实尺度",
     lightPulse: "光速脉冲 c",
+    solarEraLabel: "太阳系纪元:",
+    solarEras: {
+      "real-2026": {
+        short: "2026 · 现实",
+        badge: "NORAD / CelesTrak + JPL Horizons · 2026年12月15日",
+      },
+      "crisis-deterrence": {
+        short: "危机纪元",
+        badge: "第一至二部 · 太空电梯、阶梯计划与木星轨道舰队",
+      },
+      "bunker-era": {
+        short: "掩体纪元",
+        badge: "第三部 · 巨行星背面掩体城与冥王星文明博物馆",
+      },
+    },
+    orbitalStripLabels: {
+      iss: "国际空间站",
+      tiangong: "天宫空间站",
+      arktika: "北极-M",
+      glonass: "格洛纳斯",
+      starlink: "星链",
+    },
     play: "运行",
     pause: "暂停",
     reset: "重置",
@@ -937,6 +1039,18 @@ export const UI_STRINGS: Record<
       "voyager-1": "旅行者1号探测器 (172.6 AU)",
       "voyager-2": "旅行者2号探测器 (144.7 AU)",
       "new-horizons": "新视野号探测器 (66.3 AU)",
+      pluto: "冥王星 (35.7 AU)",
+      iss: "国际空间站 ISS (51.6°)",
+      tiangong: "中国天宫空间站 CSS (41.5°)",
+      "arktika-m1": "俄罗斯北极-M 1号 (大椭圆轨道)",
+      jwst: "詹姆斯·韦布望远镜 (L2)",
+      "tesla-roadster": "SpaceX 特斯拉跑车 (Starman)",
+      "europa-clipper": "木卫二快船号 (NASA)",
+      "space-elevator": "赤道太空电梯群（飞刃）",
+      "staircase-probe": "阶梯计划辐射帆探测器",
+      "bunker-jupiter": "木星背阳面掩体城市群",
+      "halo-city": "土星背阳面“星环城”",
+      "pluto-vault": "冥王星地球文明博物馆",
     },
     presets: {
       chaotic: "混沌三星",

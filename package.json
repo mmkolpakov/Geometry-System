@@ -1,12 +1,13 @@
 {
   "name": "kontur-observatory",
   "private": true,
-  "version": "3.3.0",
+  "version": "3.4.0",
   "type": "module",
   "scripts": {
     "dev": "vite --host 0.0.0.0",
     "build": "node scripts/generate-notices.mjs && tsc --noEmit && vite build",
     "bake:data": "python3 data-pipeline/bake_observatory_data.py",
+    "bake:orbitals": "node scripts/bake-orbitals.mjs",
     "preview": "vite preview --host 0.0.0.0",
     "test": "vitest run",
     "test:watch": "vitest",

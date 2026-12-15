@@ -10,7 +10,13 @@
 import * as THREE from "three";
 import { SYSTEM_BODIES, systemSnapshot, systemTrails } from "../domain/systems";
 import { kelvinToLinearRgb } from "../domain/blackbody";
-import type { Locale, SpacecraftEntry } from "../state/observatoryStore";
+import type {
+  Locale,
+  OrbitalCatalog,
+  OrbitalElement,
+  SolarEra,
+  SpacecraftEntry,
+} from "../state/observatoryStore";
 import {
   createEarthCloudsTexture,
   createMercuryTexture,
@@ -27,6 +33,18 @@ import {
   buildNewHorizonsProbe,
   buildVoyagerProbe,
 } from "./spacecraftModels";
+import {
+  buildArktikaSatellite,
+  buildBunkerCity,
+  buildEuropaClipper,
+  buildISSStation,
+  buildJWSTObservatory,
+  buildPlutoVaultBeacon,
+  buildSpaceElevators,
+  buildStaircaseProbe,
+  buildStarmanRoadster,
+  buildTiangongStation,
+} from "./orbitalModels";
 import { disposeObjectTree } from "./sagaScenes";
 
 export interface ScreenLabelItem {
@@ -73,7 +91,7 @@ const MAJOR_MOONS: MoonSpec[] = [
     parentId: "earth",
     texFile: "moon.jpg",
     radius: 0.068,
-    orbitRadius: 0.46,
+    orbitRadius: 0.72,
     speed: 2.2,
     phase: 0.7,
     inclination: 0.09,
@@ -156,6 +174,7 @@ export class SolarSystemScene {
   private solarMeshes = new Map<string, THREE.Mesh>();
   private moonMeshes = new Map<string, { mesh: THREE.Mesh; spec: MoonSpec }>();
   private earthCloudsMesh: THREE.Mesh | null = null;
+  private plutoMesh: THREE.Mesh | null = null;
   private asteroidBeltMesh: THREE.InstancedMesh | null = null;
   private kuiperBeltMesh: THREE.InstancedMesh | null = null;
   private asteroidSeeds: { aAu: number; angle: number; yOff: number; scale: number }[] = [];
@@ -167,6 +186,33 @@ export class SolarSystemScene {
   private lastPhysical = false;
   private dummy = new THREE.Object3D();
   private tmpPos = new THREE.Vector3();
+  private tmpDir = new THREE.Vector3();
+
+  // Real 2026 Orbital & Deep-Space Telemetry Layers
+  private earthInertialGroup = new THREE.Group();
+  private earthRealOrbitGroup = new THREE.Group();
+  private stationMeshes = new Map<string, THREE.Group>();
+  private stationData = new Map<string, OrbitalElement>();
+  private glonassMesh: THREE.InstancedMesh | null = null;
+  private glonassData: OrbitalElement[] = [];
+  private starlinkMesh: THREE.InstancedMesh | null = null;
+  private starlinkData: OrbitalElement[] = [];
+  private orbitalsBuilt = false;
+  private deepSpaceGroup = new THREE.Group();
+  private deepSpaceMarkers = new Map<string, THREE.Group>();
+
+  // Three-Body Crisis & Bunker Solar System Epoch Layers
+  private crisisEarthElevators: {
+    group: THREE.Group;
+    climbers: THREE.Mesh[];
+    topRadius: number;
+  } | null = null;
+  private crisisSpaceGroup = new THREE.Group();
+  private staircaseProbe: THREE.Group;
+  private bunkerGroup = new THREE.Group();
+  private bunkerJupiterRoot = new THREE.Group();
+  private bunkerSaturnHalo: THREE.Group;
+  private plutoVaultGroup: THREE.Group;
 
   constructor(deps: SolarDeps) {
     this.deps = deps;
@@ -424,6 +470,81 @@ export class SolarSystemScene {
 
     this.rebuildOrbits(false);
 
+    // Textured Pluto in Kuiper region (positioned via JPL Horizons on catalog load)
+    const plutoTex = loader.load("./textures/pluto.jpg");
+    plutoTex.colorSpace = THREE.SRGBColorSpace;
+    this.plutoMesh = new THREE.Mesh(
+      new THREE.SphereGeometry(0.15, 28, 18),
+      new THREE.MeshStandardMaterial({
+        map: plutoTex,
+        bumpMap: createPlanetBumpTexture(999, false, deps.maxAnisotropy),
+        bumpScale: 0.015,
+        roughness: 0.88,
+        metalness: 0.04,
+      }),
+    );
+    this.plutoMesh.userData = { bodyId: "pluto", baseRadius: 0.15 };
+    this.plutoMesh.position.set(11.2, -0.8, 7.6);
+    this.group.add(this.plutoMesh);
+
+    // Earth inertial orbital anchor (follows Earth translation, holds ISS/Tiangong/GLONASS/Starlink planes)
+    this.earthInertialGroup.add(this.earthRealOrbitGroup);
+    this.group.add(this.earthInertialGroup, this.deepSpaceGroup);
+
+    // Crisis & Deterrence Era assemblies: Equatorial Space Elevators on Earth + Staircase Probe
+    const earthMesh = this.solarMeshes.get("earth");
+    if (earthMesh) {
+      this.crisisEarthElevators = buildSpaceElevators(
+        0.24,
+        deps.metalNormalTex,
+        "space-elevator",
+      );
+      this.crisisEarthElevators.group.visible = false;
+      earthMesh.add(this.crisisEarthElevators.group);
+    }
+    this.staircaseProbe = buildStaircaseProbe(
+      deps.metalNormalTex,
+      deps.envMap,
+      "staircase-probe",
+    );
+    this.staircaseProbe.position.set(4.8, 0.28, -4.4);
+    this.crisisSpaceGroup.add(this.staircaseProbe);
+    this.crisisSpaceGroup.visible = false;
+    this.group.add(this.crisisSpaceGroup);
+
+    // Bunker Era assemblies: 3 O'Neill Bunker Cities behind Jupiter, Halo City behind Saturn, Heritage Vault on Pluto
+    const jupOffsets: [number, number, number][] = [
+      [0, 0.14, 0],
+      [-0.28, -0.1, 0.24],
+      [0.28, -0.08, -0.22],
+    ];
+    for (let i = 0; i < 3; i++) {
+      const city = buildBunkerCity(
+        deps.metalNormalTex,
+        deps.envMap,
+        "bunker-jupiter",
+        i === 0 ? "#ffd480" : "#80d8f8",
+      );
+      city.position.set(...jupOffsets[i]);
+      this.bunkerJupiterRoot.add(city);
+    }
+    this.bunkerSaturnHalo = buildBunkerCity(
+      deps.metalNormalTex,
+      deps.envMap,
+      "halo-city",
+      "#9ce4ff",
+    );
+    this.plutoVaultGroup = buildPlutoVaultBeacon(
+      deps.metalNormalTex,
+      deps.envMap,
+      "pluto-vault",
+    );
+    this.plutoVaultGroup.position.set(0, 0.145, 0);
+    this.plutoMesh.add(this.plutoVaultGroup);
+    this.bunkerGroup.add(this.bunkerJupiterRoot, this.bunkerSaturnHalo);
+    this.bunkerGroup.visible = false;
+    this.group.add(this.bunkerGroup);
+
     this.lightPulseShell = new THREE.Mesh(
       new THREE.SphereGeometry(1, 48, 32),
       new THREE.ShaderMaterial({
@@ -578,6 +699,43 @@ export class SolarSystemScene {
   }
 
   getTargetWorldPosition(id: string, out: THREE.Vector3): boolean {
+    const st = this.stationMeshes.get(id);
+    if (st) {
+      st.getWorldPosition(out);
+      return true;
+    }
+    const ds = this.deepSpaceMarkers.get(id);
+    if (ds) {
+      ds.getWorldPosition(out);
+      return true;
+    }
+    if (id === "space-elevator" && this.crisisEarthElevators) {
+      const e = this.solarMeshes.get("earth");
+      if (e) {
+        e.getWorldPosition(out);
+        return true;
+      }
+    }
+    if (id === "staircase-probe") {
+      this.staircaseProbe.getWorldPosition(out);
+      return true;
+    }
+    if (id === "bunker-jupiter") {
+      this.bunkerJupiterRoot.getWorldPosition(out);
+      return true;
+    }
+    if (id === "halo-city") {
+      this.bunkerSaturnHalo.getWorldPosition(out);
+      return true;
+    }
+    if (id === "pluto-vault") {
+      this.plutoVaultGroup.getWorldPosition(out);
+      return true;
+    }
+    if (id === "pluto" && this.plutoMesh) {
+      this.plutoMesh.getWorldPosition(out);
+      return true;
+    }
     const sc = this.spacecraftMarkers.get(id);
     if (sc) {
       sc.getWorldPosition(out);
@@ -597,6 +755,12 @@ export class SolarSystemScene {
   }
 
   getTargetFlyDistance(id: string, physical: boolean): number {
+    if (this.stationMeshes.has(id)) return 0.48;
+    if (this.deepSpaceMarkers.has(id)) return 0.68;
+    if (id === "space-elevator") return 1.15;
+    if (id === "bunker-jupiter" || id === "halo-city" || id === "staircase-probe") return 1.28;
+    if (id === "pluto-vault") return 0.62;
+    if (id === "pluto") return physical ? 0.25 : 0.65;
     if (this.spacecraftMarkers.has(id)) return 0.92;
     if (this.moonMeshes.has(id)) return physical ? 0.25 : 0.42;
     const planet = this.solarMeshes.get(id);
@@ -611,8 +775,123 @@ export class SolarSystemScene {
   getRaycastTargets(): THREE.Object3D[] {
     return [
       ...Array.from(this.solarMeshes.values()),
+      ...(this.plutoMesh ? [this.plutoMesh] : []),
       ...Array.from(this.spacecraftMarkers.values()),
+      ...Array.from(this.stationMeshes.values()),
+      ...Array.from(this.deepSpaceMarkers.values()),
+      this.bunkerJupiterRoot,
+      this.bunkerSaturnHalo,
+      this.staircaseProbe,
     ];
+  }
+
+  private evaluateKeplerPoint(
+    el: OrbitalElement,
+    semiMajor: number,
+    phaseShiftRad: number,
+    out: THREE.Vector3,
+  ): THREE.Vector3 {
+    const deg2rad = Math.PI / 180;
+    const i = el.inclinationDeg * deg2rad;
+    const om = el.raanDeg * deg2rad;
+    const w = el.argPericenterDeg * deg2rad;
+    const m0 = el.meanAnomalyDeg * deg2rad + phaseShiftRad;
+    const e = Math.min(0.76, Math.max(0, el.eccentricity));
+    // 2 Newton iterations for Kepler's equation E - e sin E = M
+    let E = m0 + e * Math.sin(m0);
+    E -= (E - e * Math.sin(E) - m0) / (1 - e * Math.cos(E));
+
+    const xp = semiMajor * (Math.cos(E) - e);
+    const yp = semiMajor * Math.sqrt(1 - e * e) * Math.sin(E);
+
+    const cosO = Math.cos(om);
+    const sinO = Math.sin(om);
+    const cosW = Math.cos(w);
+    const sinW = Math.sin(w);
+    const cosI = Math.cos(i);
+    const sinI = Math.sin(i);
+
+    const px =
+      (cosO * cosW - sinO * sinW * cosI) * xp +
+      (-cosO * sinW - sinO * cosW * cosI) * yp;
+    const py =
+      (sinO * cosW + cosO * sinW * cosI) * xp +
+      (-sinO * sinW + cosO * cosW * cosI) * yp;
+    const pz = sinW * sinI * xp + cosW * sinI * yp;
+
+    return out.set(px, pz, -py);
+  }
+
+  private initOrbitals(orbitals: OrbitalCatalog): void {
+    if (this.orbitalsBuilt) return;
+    this.orbitalsBuilt = true;
+
+    const addLoop = (el: OrbitalElement, a: number, color: string, opacity: number) => {
+      const pts: THREE.Vector3[] = [];
+      const v = new THREE.Vector3();
+      for (let k = 0; k <= 72; k++) {
+        this.evaluateKeplerPoint(el, a, (k / 72) * Math.PI * 2, v);
+        pts.push(v.clone());
+      }
+      this.earthRealOrbitGroup.add(
+        new THREE.Line(
+          new THREE.BufferGeometry().setFromPoints(pts),
+          new THREE.LineBasicMaterial({ color, transparent: true, opacity }),
+        ),
+      );
+    };
+
+    for (const st of orbitals.stations) {
+      this.stationData.set(st.id, st);
+      let mesh: THREE.Group;
+      if (st.id === "iss") {
+        mesh = buildISSStation(this.deps.metalNormalTex, this.deps.envMap, st.id);
+        addLoop(st, 0.34, "#6ec4db", 0.58);
+      } else if (st.id === "tiangong") {
+        mesh = buildTiangongStation(this.deps.metalNormalTex, this.deps.envMap, st.id);
+        addLoop(st, 0.355, "#e3b469", 0.55);
+      } else {
+        mesh = buildArktikaSatellite(this.deps.metalNormalTex, this.deps.envMap, st.id);
+        const aMolniya = 0.31 / (1 - Math.min(0.75, st.eccentricity));
+        addLoop(st, aMolniya, "#988ef2", 0.45);
+      }
+      this.stationMeshes.set(st.id, mesh);
+      this.earthRealOrbitGroup.add(mesh);
+    }
+
+    // Roscosmos GLONASS MEO constellation (gold-teal diamonds at ~0.52 radius)
+    this.glonassData = orbitals.glonass;
+    if (this.glonassData.length > 0) {
+      this.glonassMesh = new THREE.InstancedMesh(
+        new THREE.OctahedronGeometry(0.011, 0),
+        new THREE.MeshBasicMaterial({ color: "#dfa854" }),
+        this.glonassData.length,
+      );
+      this.earthRealOrbitGroup.add(this.glonassMesh);
+    }
+
+    // SpaceX Starlink LEO shells (200 real GP points in crisp cyan)
+    this.starlinkData = orbitals.starlinkSample;
+    if (this.starlinkData.length > 0) {
+      this.starlinkMesh = new THREE.InstancedMesh(
+        new THREE.BoxGeometry(0.009, 0.004, 0.009),
+        new THREE.MeshBasicMaterial({ color: "#72d4f0" }),
+        this.starlinkData.length,
+      );
+      this.earthRealOrbitGroup.add(this.starlinkMesh);
+    }
+
+    // Deep-space real 2026 heliocentric craft (JWST, Tesla Roadster / Starman, Europa Clipper)
+    for (const p of orbitals.deepSpace) {
+      const m =
+        p.id === "jwst"
+          ? buildJWSTObservatory(this.deps.metalNormalTex, this.deps.envMap, p.id)
+          : p.id === "tesla-roadster"
+            ? buildStarmanRoadster(this.deps.metalNormalTex, this.deps.envMap, p.id)
+            : buildEuropaClipper(this.deps.metalNormalTex, this.deps.envMap, p.id);
+      this.deepSpaceMarkers.set(p.id, m);
+      this.deepSpaceGroup.add(m);
+    }
   }
 
   update(
@@ -623,6 +902,8 @@ export class SolarSystemScene {
     lightPulseActive: boolean,
     lightPulseHours: number,
     spacecraft: SpacecraftEntry[],
+    orbitals: OrbitalCatalog | null,
+    solarEra: SolarEra,
     locale: Locale,
     selectedId: string,
     projectToScreen: (v: THREE.Vector3) => { x: number; y: number; visible: boolean },
@@ -630,6 +911,9 @@ export class SolarSystemScene {
   ): void {
     if (physical !== this.lastPhysical) {
       this.rebuildOrbits(physical);
+    }
+    if (orbitals && !this.orbitalsBuilt) {
+      this.initOrbitals(orbitals);
     }
 
     const snap = systemSnapshot("solar", solarYears);
@@ -644,6 +928,11 @@ export class SolarSystemScene {
     if (this.earthCloudsMesh) {
       this.earthCloudsMesh.rotation.y += dt * 0.085;
     }
+    if (this.plutoMesh && orbitals?.pluto) {
+      const pp = orbitals.pluto.positionAu;
+      solarScalePoint(pp.x, pp.y, pp.z, physical, this.plutoMesh.position);
+      this.plutoMesh.rotation.y += dt * 0.14;
+    }
 
     // Orbit planetary moons around their parents
     for (const { mesh, spec } of this.moonMeshes.values()) {
@@ -654,6 +943,148 @@ export class SolarSystemScene {
         Math.sin(a) * spec.orbitRadius * Math.cos(spec.inclination),
       );
       mesh.rotation.y = -a;
+    }
+
+    // Toggle Solar System Epoch visibility cleanly
+    const isReal = solarEra === "real-2026";
+    const hasElevators = solarEra === "crisis-deterrence" || solarEra === "bunker-era";
+    this.earthRealOrbitGroup.visible = isReal && !physical;
+    this.deepSpaceGroup.visible = isReal;
+    if (this.crisisEarthElevators) {
+      this.crisisEarthElevators.group.visible = hasElevators && !physical;
+    }
+    this.crisisSpaceGroup.visible = solarEra === "crisis-deterrence";
+    this.bunkerGroup.visible = solarEra === "bunker-era";
+    this.plutoVaultGroup.visible = solarEra === "bunker-era";
+
+    const earthMesh = this.solarMeshes.get("earth");
+    if (earthMesh) {
+      this.earthInertialGroup.position.copy(earthMesh.position);
+    }
+
+    // Real 2026 Earth-orbiting propagation (ISS, Tiangong, Arktika-M, GLONASS, Starlink)
+    if (isReal && orbitals) {
+      for (const [stId, mesh] of this.stationMeshes.entries()) {
+        const el = this.stationData.get(stId);
+        if (!el) continue;
+        const a =
+          stId === "iss"
+            ? 0.34
+            : stId === "tiangong"
+              ? 0.355
+              : 0.31 / (1 - Math.min(0.75, el.eccentricity));
+        const speed = el.meanMotion * 0.04;
+        this.evaluateKeplerPoint(el, a, elapsed * speed, mesh.position);
+        mesh.lookAt(0, 0, 0);
+      }
+
+      if (this.glonassMesh) {
+        const d = this.dummy;
+        for (let i = 0; i < this.glonassData.length; i++) {
+          const el = this.glonassData[i];
+          this.evaluateKeplerPoint(el, 0.52, elapsed * 0.14, d.position);
+          d.rotation.set(elapsed + i, i, 0);
+          d.scale.setScalar(1);
+          d.updateMatrix();
+          this.glonassMesh.setMatrixAt(i, d.matrix);
+        }
+        this.glonassMesh.instanceMatrix.needsUpdate = true;
+      }
+
+      if (this.starlinkMesh) {
+        const d = this.dummy;
+        for (let i = 0; i < this.starlinkData.length; i++) {
+          const el = this.starlinkData[i];
+          this.evaluateKeplerPoint(
+            el,
+            0.375 + (i % 4) * 0.008,
+            elapsed * 0.38,
+            d.position,
+          );
+          d.rotation.set(0, elapsed + i, 0);
+          d.scale.setScalar(1);
+          d.updateMatrix();
+          this.starlinkMesh.setMatrixAt(i, d.matrix);
+        }
+        this.starlinkMesh.instanceMatrix.needsUpdate = true;
+      }
+
+      for (const p of orbitals.deepSpace) {
+        const marker = this.deepSpaceMarkers.get(p.id);
+        if (!marker) continue;
+        solarScalePoint(
+          p.positionAu.x,
+          p.positionAu.y,
+          p.positionAu.z,
+          physical,
+          marker.position,
+        );
+        // Prevent logarithmic-overview overlap with Earth globe and between JWST / Europa Clipper
+        if (!physical && earthMesh) {
+          const earthDir = this.tmpDir.copy(earthMesh.position).normalize();
+          if (p.id === "jwst") {
+            marker.position.copy(earthMesh.position).addScaledVector(earthDir, 0.90);
+            marker.position.y += 0.05;
+          } else if (p.id === "europa-clipper") {
+            const jwstMarker = this.deepSpaceMarkers.get("jwst");
+            const tooCloseEarth = marker.position.distanceTo(earthMesh.position) < 0.85;
+            const tooCloseJwst = jwstMarker
+              ? marker.position.distanceTo(jwstMarker.position) < 0.55
+              : false;
+            if (tooCloseEarth || tooCloseJwst) {
+              const tx = -earthDir.z;
+              const tz = earthDir.x;
+              const tLen = Math.hypot(tx, tz) || 1;
+              marker.position
+                .copy(earthMesh.position)
+                .addScaledVector(earthDir, 0.15);
+              marker.position.x += (tx / tLen) * 1.25;
+              marker.position.z += (tz / tLen) * 1.25;
+              marker.position.y += 0.12;
+            }
+          } else if (marker.position.distanceTo(earthMesh.position) < 0.56) {
+            marker.position.copy(earthMesh.position).addScaledVector(earthDir, 0.72);
+          }
+        }
+        marker.lookAt(0, 0, 0);
+      }
+    }
+
+    // Crisis Era climbers along equatorial nanofilament tethers
+    if (hasElevators && this.crisisEarthElevators) {
+      const { climbers, topRadius } = this.crisisEarthElevators;
+      for (let i = 0; i < climbers.length; i++) {
+        const cyc = (elapsed * 0.28 + i * 0.33) % 1;
+        const tri = 1 - Math.abs(cyc * 2 - 1);
+        climbers[i].position.x = THREE.MathUtils.lerp(0.255, topRadius * 0.94, tri);
+      }
+      if (this.staircaseProbe.visible) {
+        this.staircaseProbe.lookAt(0, 0, 0);
+      }
+    }
+
+    // Bunker Era dynamic shadow alignment behind Jupiter & Saturn (always shields from photoids!)
+    if (solarEra === "bunker-era") {
+      const jup = this.solarMeshes.get("jupiter");
+      if (jup) {
+        this.tmpDir.copy(jup.position).normalize();
+        this.bunkerJupiterRoot.position
+          .copy(jup.position)
+          .addScaledVector(this.tmpDir, 0.96);
+        this.bunkerJupiterRoot.lookAt(jup.position);
+        for (const c of this.bunkerJupiterRoot.children) {
+          c.rotation.x += dt * 0.45;
+        }
+      }
+      const sat = this.solarMeshes.get("saturn");
+      if (sat) {
+        this.tmpDir.copy(sat.position).normalize();
+        this.bunkerSaturnHalo.position
+          .copy(sat.position)
+          .addScaledVector(this.tmpDir, 1.22);
+        this.bunkerSaturnHalo.lookAt(sat.position);
+        this.bunkerSaturnHalo.rotation.x += dt * 0.4;
+      }
     }
 
     // Single-uniform GPU precession for asteroid & Kuiper belts (eliminates 1,350 CPU matrix updates/frame)
@@ -677,7 +1108,7 @@ export class SolarSystemScene {
       this.lightPulseShell.visible = false;
     }
 
-    // Labels for key Solar planets, moons, and spacecraft
+    // Labels for key Solar planets, stations & book-epoch targets
     for (const id of ["earth", "mars", "jupiter", "saturn", "neptune"]) {
       const m = this.solarMeshes.get(id);
       if (!m) continue;
@@ -697,6 +1128,131 @@ export class SolarSystemScene {
         y: scr.y,
         visible: scr.visible,
         accent: selectedId === id,
+      });
+    }
+
+    if (this.plutoMesh) {
+      this.tmpPos.copy(this.plutoMesh.position);
+      this.tmpPos.y += 0.28;
+      const scr = projectToScreen(this.tmpPos);
+      labels.push({
+        id: "solar-pluto",
+        text:
+          solarEra === "bunker-era"
+            ? locale === "ru"
+              ? "Плутон · Музей Земли"
+              : locale === "zh-CN"
+                ? "冥王星 · 人类博物馆"
+                : "Pluto · Heritage Vault"
+            : locale === "ru"
+              ? "Плутон"
+              : locale === "zh-CN"
+                ? "冥王星"
+                : "Pluto",
+        x: scr.x,
+        y: scr.y,
+        visible: scr.visible,
+        accent: selectedId === "pluto" || selectedId === "pluto-vault",
+      });
+    }
+
+    if (isReal && orbitals) {
+      for (const p of orbitals.deepSpace) {
+        const m = this.deepSpaceMarkers.get(p.id);
+        if (!m) continue;
+        this.tmpPos.copy(m.position);
+        this.tmpPos.y += 0.28;
+        const scr = projectToScreen(this.tmpPos);
+        labels.push({
+          id: `ds-${p.id}`,
+          text:
+            p.id === "jwst"
+              ? "JWST (L2)"
+              : p.id === "tesla-roadster"
+                ? "Starman"
+                : "Europa Clipper",
+          x: scr.x,
+          y: scr.y,
+          visible: scr.visible,
+          accent: selectedId === p.id,
+        });
+      }
+      if (
+        (selectedId === "iss" || selectedId === "tiangong" || selectedId === "arktika-m1") &&
+        this.stationMeshes.has(selectedId)
+      ) {
+        this.stationMeshes.get(selectedId)!.getWorldPosition(this.tmpPos);
+        this.tmpPos.y += 0.14;
+        const scr = projectToScreen(this.tmpPos);
+        labels.push({
+          id: `orb-${selectedId}`,
+          text:
+            selectedId === "iss"
+              ? locale === "ru"
+                ? "МКС"
+                : "ISS"
+              : selectedId === "tiangong"
+                ? locale === "ru"
+                  ? "Тяньгун"
+                  : locale === "zh-CN"
+                    ? "天宫空间站"
+                    : "Tiangong CSS"
+                : "Arktika-M 1",
+          x: scr.x,
+          y: scr.y,
+          visible: scr.visible,
+          accent: true,
+        });
+      }
+    } else if (solarEra === "crisis-deterrence") {
+      this.tmpPos.copy(this.staircaseProbe.position);
+      this.tmpPos.y += 0.36;
+      const scr = projectToScreen(this.tmpPos);
+      labels.push({
+        id: "era-staircase",
+        text:
+          locale === "ru"
+            ? "Зонд «Лестница»"
+            : locale === "zh-CN"
+              ? "阶梯计划探测器"
+              : "Staircase Probe",
+        x: scr.x,
+        y: scr.y,
+        visible: scr.visible,
+        accent: selectedId === "staircase-probe",
+      });
+    } else if (solarEra === "bunker-era") {
+      this.tmpPos.copy(this.bunkerJupiterRoot.position);
+      this.tmpPos.y += 0.36;
+      const scr = projectToScreen(this.tmpPos);
+      labels.push({
+        id: "era-bunker-jup",
+        text:
+          locale === "ru"
+            ? "Бункер-сити (Юпитер)"
+            : locale === "zh-CN"
+              ? "木星掩体城"
+              : "Jupiter Bunker Cities",
+        x: scr.x,
+        y: scr.y,
+        visible: scr.visible,
+        accent: selectedId === "bunker-jupiter",
+      });
+      this.tmpPos.copy(this.bunkerSaturnHalo.position);
+      this.tmpPos.y += 0.3;
+      const scrS = projectToScreen(this.tmpPos);
+      labels.push({
+        id: "era-halo",
+        text:
+          locale === "ru"
+            ? "«Звёздное кольцо»"
+            : locale === "zh-CN"
+              ? "星环城（土星）"
+              : "Halo City (Saturn)",
+        x: scrS.x,
+        y: scrS.y,
+        visible: scrS.visible,
+        accent: selectedId === "halo-city",
       });
     }
 

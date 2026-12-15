@@ -20,6 +20,7 @@ import { COSMOLOGY_PRESETS } from "../domain/frontier";
 export type Locale = "ru" | "en" | "zh-CN";
 export type DepthLevel = "L1" | "L2" | "L3";
 export type SpoilerTier = "cosmos" | "book1" | "trilogy" | "redemption";
+export type SolarEra = "real-2026" | "crisis-deterrence" | "bunker-era";
 export type ActId =
   | "red-coast"
   | "three-suns"
@@ -89,6 +90,41 @@ export interface SpacecraftEntry {
   oneWayLightHours: number;
 }
 
+export interface OrbitalElement {
+  id: string;
+  name: string;
+  noradId: number;
+  epoch: string;
+  meanMotion: number;
+  eccentricity: number;
+  inclinationDeg: number;
+  raanDeg: number;
+  argPericenterDeg: number;
+  meanAnomalyDeg: number;
+}
+
+export interface DeepSpaceProbe {
+  id: string;
+  command: string;
+  epoch: string;
+  name: Record<Locale, string>;
+  positionAu: { x: number; y: number; z: number };
+  velocityAuDay: { x: number; y: number; z: number };
+  distanceAu: number;
+}
+
+export interface OrbitalCatalog {
+  generatedAt: string;
+  epoch: string;
+  sources: { gp: string; ephemeris: string };
+  stations: OrbitalElement[];
+  glonass: OrbitalElement[];
+  starlinkTotalCount: number;
+  starlinkSample: OrbitalElement[];
+  pluto: DeepSpaceProbe;
+  deepSpace: DeepSpaceProbe[];
+}
+
 export interface SimTelemetry {
   time: number;
   bodies: Body3D[];
@@ -119,9 +155,11 @@ export interface ObservatoryState {
   catalogMeta: CatalogMeta | null;
   landmarks: LandmarkStar[];
   spacecraft: SpacecraftEntry[];
+  orbitals: OrbitalCatalog | null;
   hrStars: HRStarSample[];
 
-  // Act 01: Solar System & Red Coast
+  // Act 01: Solar System, Real 2026 Orbitals & Three-Body Solar Epochs
+  solarEra: SolarEra;
   solarYears: number;
   solarPhysicalScale: boolean;
   solarPlaying: boolean;
@@ -201,6 +239,7 @@ export interface ObservatoryState {
     landmarks: LandmarkStar[],
     spacecraft: SpacecraftEntry[],
   ) => void;
+  setOrbitals: (orbitals: OrbitalCatalog) => void;
   setHrStars: (hrStars: HRStarSample[]) => void;
   patch: (partial: Partial<ObservatoryState>) => void;
   pushSimState: (
@@ -232,6 +271,10 @@ function parseUrlDefaults(): Partial<ObservatoryState> {
   }
   const act = q.get("act") as ActId | null;
   if (act && (ACT_ORDER as readonly string[]).includes(act)) out.act = act;
+  const era = q.get("era");
+  if (era === "real-2026" || era === "crisis-deterrence" || era === "bunker-era") {
+    out.solarEra = era;
+  }
   const preset = q.get("preset") as TriplePresetId | null;
   if (
     preset &&
@@ -283,6 +326,9 @@ export function serializeObservatoryQuery(state: ObservatoryState): string {
   q.set("act", state.act);
   q.set("depth", state.depth);
   if (state.spoilerTier !== "redemption") q.set("story", state.spoilerTier);
+  if (state.act === "red-coast" && state.solarEra !== "real-2026") {
+    q.set("era", state.solarEra);
+  }
   if (state.act === "three-suns" || state.act === "surface-sky") {
     q.set("preset", state.triplePreset);
     if (state.integrator !== "yoshida4") q.set("int", state.integrator);
@@ -337,8 +383,10 @@ export const useObservatoryStore = create<ObservatoryState>((set, get) => ({
   catalogMeta: null,
   landmarks: [],
   spacecraft: [],
+  orbitals: null,
   hrStars: [],
 
+  solarEra: urlInit.solarEra ?? "real-2026",
   solarYears: 26.952,
   solarPhysicalScale: false,
   solarPlaying: true,
@@ -428,6 +476,7 @@ export const useObservatoryStore = create<ObservatoryState>((set, get) => ({
     set((s) => ({ flyToCounter: s.flyToCounter + 1 })),
   setCatalogData: (catalogMeta, landmarks, spacecraft) =>
     set({ catalogMeta, landmarks, spacecraft }),
+  setOrbitals: (orbitals) => set({ orbitals }),
   setHrStars: (hrStars) => set({ hrStars }),
   patch: (partial) => set(partial),
   pushSimState: (next, poincare, resetHistory = false) =>

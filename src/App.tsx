@@ -9,6 +9,7 @@ import {
   useObservatoryStore,
   type CatalogMeta,
   type LandmarkStar,
+  type OrbitalCatalog,
   type SpacecraftEntry,
 } from "./state/observatoryStore";
 import { ObservatoryHUD } from "./ui/ObservatoryHUD";
@@ -29,6 +30,7 @@ export default function App() {
   const perturbationVx = useObservatoryStore((s) => s.perturbationVx);
   const radioYear = useObservatoryStore((s) => s.radioYear);
   const dropletView = useObservatoryStore((s) => s.dropletView);
+  const solarEra = useObservatoryStore((s) => s.solarEra);
   const warpMode = useObservatoryStore((s) => s.warpMode);
   const curvatureK = useObservatoryStore((s) => s.curvatureK);
   const cosmologyPreset = useObservatoryStore((s) => s.cosmologyPreset);
@@ -61,6 +63,7 @@ export default function App() {
     perturbationVx,
     radioYear,
     dropletView,
+    solarEra,
     warpMode,
     curvatureK,
     cosmologyPreset,
@@ -74,18 +77,22 @@ export default function App() {
     let cancelled = false;
     async function loadCatalogs() {
       try {
-        const [metaRes, lmRes, scRes] = await Promise.all([
+        const [metaRes, lmRes, scRes, orbRes] = await Promise.all([
           fetch("./data/catalog-meta.json"),
           fetch("./data/landmarks.json"),
           fetch("./data/spacecraft.json"),
+          fetch("./data/orbitals.json"),
         ]);
         if (cancelled) return;
         const meta = (await metaRes.json()) as CatalogMeta;
         const lm = (await lmRes.json()) as { landmarks: LandmarkStar[] };
         const sc = (await scRes.json()) as { spacecraft: SpacecraftEntry[] };
-        useObservatoryStore
-          .getState()
-          .setCatalogData(meta, lm.landmarks ?? [], sc.spacecraft ?? []);
+        const st = useObservatoryStore.getState();
+        st.setCatalogData(meta, lm.landmarks ?? [], sc.spacecraft ?? []);
+        if (orbRes.ok) {
+          const orb = (await orbRes.json()) as OrbitalCatalog;
+          st.setOrbitals(orb);
+        }
       } catch {
         // Offline / minimal fallback cleanly handled
       }

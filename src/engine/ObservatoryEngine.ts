@@ -216,6 +216,9 @@ export class ObservatoryEngine {
 
   // Camera transition state
   private transitioningCamera = false;
+  private flyToSolarBodyId: string | null = null;
+  private flyToOffsetDir = new THREE.Vector3(0.45, 0.35, 0.82).normalize();
+  private flyToOffsetDist = 1.0;
   private targetCamPos = new THREE.Vector3(...CAMERA_PRESETS["red-coast"].pos);
   private targetCamLook = new THREE.Vector3(
     ...CAMERA_PRESETS["red-coast"].target,
@@ -380,6 +383,7 @@ export class ObservatoryEngine {
     this.controls.maxDistance = 420;
     this.controls.addEventListener("start", () => {
       this.transitioningCamera = false;
+      this.flyToSolarBodyId = null;
     });
 
     this.coronaTex = createCoronaTexture();
@@ -1766,10 +1770,7 @@ export class ObservatoryEngine {
       const bodyId = hits[0]?.object.userData?.bodyId as string | undefined;
       if (bodyId && this.solarScene.getTargetWorldPosition(bodyId, this.tmpVec2)) {
         state.patch({ selectedSolarBody: bodyId });
-        this.flyToPoint(
-          this.tmpVec2,
-          this.solarScene.getTargetFlyDistance(bodyId, state.solarPhysicalScale),
-        );
+        this.flyToSolarBody(bodyId, state.solarPhysicalScale);
       }
     } else if (state.act === "dark-forest") {
       const targets = Array.from(this.landmarkMarkers.values());
@@ -1783,11 +1784,64 @@ export class ObservatoryEngine {
   };
 
   private flyToPoint(worldPos: THREE.Vector3, offsetDist: number): void {
+    this.flyToSolarBodyId = null;
     this.targetCamLook.copy(worldPos);
     const dir = this.camera.position.clone().sub(worldPos);
     if (dir.lengthSq() < 0.01) dir.set(0.4, 0.35, 0.85);
     dir.normalize().multiplyScalar(offsetDist);
     this.targetCamPos.copy(worldPos).add(dir);
+    this.transitioningCamera = true;
+  }
+
+  private flyToSolarBody(bodyId: string, physical: boolean): void {
+    if (
+      !this.solarScene ||
+      !this.solarScene.getTargetWorldPosition(bodyId, this.tmpVec2)
+    ) {
+      return;
+    }
+    const offsetDist = this.solarScene.getTargetFlyDistance(bodyId, physical);
+    const sunDir = this.tmpVec2.clone().negate();
+    if (sunDir.lengthSq() < 0.01) {
+      sunDir.set(0.4, 0.35, 0.85);
+    }
+    sunDir.normalize();
+
+    const side = new THREE.Vector3(-sunDir.z, 0, sunDir.x);
+    if (side.lengthSq() < 1e-4) {
+      side.set(1, 0, 0);
+    } else {
+      side.normalize();
+    }
+    const up = new THREE.Vector3(0, 1, 0);
+    const dir = new THREE.Vector3();
+
+    if (bodyId === "bunker-jupiter" || bodyId === "halo-city") {
+      dir
+        .copy(side)
+        .multiplyScalar(0.82)
+        .addScaledVector(up, 0.34)
+        .addScaledVector(sunDir, -0.42);
+    } else if (bodyId === "pluto" || bodyId === "pluto-vault") {
+      dir
+        .copy(sunDir)
+        .multiplyScalar(0.65)
+        .addScaledVector(side, 0.55)
+        .addScaledVector(up, 0.45);
+    } else {
+      dir
+        .copy(sunDir)
+        .multiplyScalar(0.55)
+        .addScaledVector(side, 0.58)
+        .addScaledVector(up, 0.45);
+    }
+    dir.normalize();
+
+    this.flyToSolarBodyId = bodyId;
+    this.flyToOffsetDir.copy(dir);
+    this.flyToOffsetDist = offsetDist;
+    this.targetCamLook.copy(this.tmpVec2);
+    this.targetCamPos.copy(this.tmpVec2).addScaledVector(dir, offsetDist);
     this.transitioningCamera = true;
   }
 
@@ -1902,6 +1956,7 @@ export class ObservatoryEngine {
     this.camera.updateProjectionMatrix();
 
     const preset = CAMERA_PRESETS[act];
+    this.flyToSolarBodyId = null;
     this.targetCamPos.set(...preset.pos);
     this.targetCamLook.set(...preset.target);
     if (instantCamera) {
@@ -1995,7 +2050,9 @@ export class ObservatoryEngine {
     this.rafId = requestAnimationFrame(this.animate);
     if (document.hidden || this.contextLost) return;
 
-    const dt = Math.min(this.clock.getDelta(), 0.05);
+    const rawDt = this.clock.getDelta();
+    const dt = Math.min(rawDt, 0.05);
+    const camDt = Math.min(rawDt, 0.35);
     const elapsed = this.clock.elapsedTime;
     const state = useObservatoryStore.getState();
 
@@ -2018,12 +2075,9 @@ export class ObservatoryEngine {
         this.solarScene &&
         this.solarScene.getTargetWorldPosition(state.selectedSolarBody, this.tmpVec2)
       ) {
-        this.flyToPoint(
-          this.tmpVec2,
-          this.solarScene.getTargetFlyDistance(
-            state.selectedSolarBody,
-            state.solarPhysicalScale,
-          ),
+        this.flyToSolarBody(
+          state.selectedSolarBody,
+          state.solarPhysicalScale,
         );
       } else if (state.act === "dark-forest") {
         const m = this.landmarkMarkers.get(state.selectedLandmarkId);
@@ -2032,7 +2086,18 @@ export class ObservatoryEngine {
     }
 
     if (this.transitioningCamera) {
-      const alpha = 1 - Math.exp(-dt * 4.5);
+      if (
+        this.flyToSolarBodyId &&
+        state.act === "red-coast" &&
+        this.solarScene &&
+        this.solarScene.getTargetWorldPosition(this.flyToSolarBodyId, this.tmpVec2)
+      ) {
+        this.targetCamLook.copy(this.tmpVec2);
+        this.targetCamPos
+          .copy(this.tmpVec2)
+          .addScaledVector(this.flyToOffsetDir, this.flyToOffsetDist);
+      }
+      const alpha = 1 - Math.exp(-camDt * 6.5);
       this.camera.position.lerp(this.targetCamPos, alpha);
       this.controls.target.lerp(this.targetCamLook, alpha);
       if (
@@ -2040,6 +2105,7 @@ export class ObservatoryEngine {
         this.controls.target.distanceTo(this.targetCamLook) < 0.04
       ) {
         this.transitioningCamera = false;
+        this.flyToSolarBodyId = null;
       }
     }
     this.controls.update();
@@ -2085,6 +2151,8 @@ export class ObservatoryEngine {
         state.lightPulseActive,
         this.localLightPulseHours,
         state.spacecraft,
+        state.orbitals,
+        state.solarEra,
         state.locale,
         state.selectedSolarBody,
         (v) => this.projectToScreen(v),

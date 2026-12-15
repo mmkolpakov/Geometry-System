@@ -1,4 +1,4 @@
-# Kontur · Контур · 界线 (v3.3)
+# Kontur · Контур · 界线 (v3.4)
 
 **English** · [Русский](README.ru.md) · [简体中文](README.zh-CN.md)
 
@@ -20,7 +20,7 @@ Every one of the 10 acts uses the same live 3D scene while switching explanation
 
 ---
 
-## Inside the Observatory (v3.3)
+## Inside the Observatory (v3.4)
 
 <img src="docs/images/three-suns-l3.png" alt="Act 02: 3D chaotic three-body system with correlated gravitational potential wells, Yoshida-4 drift, and Poincare section" width="860">
 
@@ -60,7 +60,7 @@ Every one of the 10 acts uses the same live 3D scene while switching explanation
 
 | Act | Book | Physics & Interactive Models | Tag |
 | --- | --- | --- | --- |
-| **01. Red Coast & Scale** | I | Live VSOP87 Solar System with NASA maps for all planets & major moons (Moon, Galilean, Titan, Enceladus), Main & Kuiper belts, CAD Voyager/New Horizons probes, `1:1` scale, light sphere $c$, Solar Gravitational Lens ($548\text{ AU}$) | Verified Physics |
+| **01. Red Coast & Scale** | I–III | Live VSOP87 Solar System with NASA maps for all planets, moons & Pluto, Main & Kuiper belts, **Dec 2026 NORAD/CelesTrak & JPL Horizons** orbitals (`ISS`, `Tiangong`, `Arktika-M`, `GLONASS`, `Starlink`, `JWST`, `Starman`, `Europa Clipper`, `Voyager 1/2`, `New Horizons`), plus interactive **Crisis & Bunker Era** toggles (Space Elevators, Staircase Sail, Jupiter/Saturn shadow cities, Pluto Vault) | Verified Physics |
 | **02. Three Suns & Chaos** | I | 3D N-body Worker (Chaotic, Alpha Cen A/B/Proxima + JWST C1/S1, Figure-Eight, Lagrange, Moth I Class I.A.2), correlated $\Phi(x,z)$, Yoshida-4 vs RK4, twin $\Delta v_x$, Poincaré section, Stone–Leigh ensemble | Science Frontier · 2026 |
 | **03. Planetary Surface Sky** | I | Free-look sky camera framing all 3 suns above PBR basalt ridges, rippled basin lake & architectural Foucault pendulum; live Stefan–Boltzmann $T_{\text{eq}}$ | Verified Physics |
 | **04. Droplet & Dense QCD** | II | Deep-space IBL chrome Droplet + curved Jupiter limb + Hero Dreadnought & 180-ship battle fleet, plus organic & perforated **Nuclear Pasta** & $P_F$ | Science Frontier · 2026 |
@@ -83,6 +83,7 @@ cd Geometry-System
 npm ci
 npm run dev          # Local server at http://localhost:3000
 npm run bake:data    # Refresh Gaia / NASA Exoplanet Archive / JPL Horizons catalogs
+npm run bake:orbitals # Refresh CelesTrak GP (ISS/Tiangong/GLONASS/Starlink) & Horizons probes
 npm run check        # TypeScript + 44 Vitest tests + Vite build + 5 Playwright E2E
 ```
 

@@ -1,7 +1,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
 
-test.describe("Kontur v3.3 Observatory E2E (Full 4-Book Saga)", () => {
+test.describe("Kontur v3.4 Observatory E2E (Full 4-Book Saga)", () => {
   test("loads full-screen 3D observatory with zero page/console errors and passes axe critical checks", async ({
     page,
   }) => {
@@ -19,6 +19,15 @@ test.describe("Kontur v3.3 Observatory E2E (Full 4-Book Saga)", () => {
     // Verify clicking Voyager 1 telemetry card flies camera & selects probe cleanly
     await page.getByTestId("sc-card-voyager-1").click();
     await expect(page.getByTestId("sc-card-voyager-1")).toHaveClass(/border-\[#e3b469\]/);
+
+    // Verify Solar System epoch switcher & live 2026 orbital station telemetry
+    await page.getByTestId("era-crisis-deterrence").click();
+    await expect(page.getByTestId("observatory-inspector")).toContainText("Космолифты");
+    await page.getByTestId("era-bunker-era").click();
+    await expect(page.getByTestId("observatory-inspector")).toContainText("Плутон");
+    await page.getByTestId("era-real-2026").click();
+    await expect(page.getByTestId("orbital-btn-iss")).toBeVisible();
+    await page.getByTestId("orbital-btn-iss").click();
 
     const box = await page.getByTestId("observatory-canvas").boundingBox();
     expect(box?.width ?? 0).toBeGreaterThan(900);
