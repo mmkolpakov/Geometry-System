@@ -44,6 +44,7 @@ try {
     viewport: { width: 1440, height: 900 },
   });
   await context.addInitScript(() => {
+    window.localStorage.setItem("ephemeris:tour:v1:done", "1");
     window.localStorage.setItem("kontur:tour:v1:done", "1");
   });
   const page = await context.newPage();
@@ -104,7 +105,11 @@ try {
   for (const shot of shots) {
     await page.goto(shot.url, { waitUntil: "networkidle" });
     await page.waitForTimeout(shot.wait);
-    await page.screenshot({ path: `${OUT_DIR}/${shot.name}` });
+    await page.screenshot({
+      path: `${OUT_DIR}/${shot.name}`,
+      animations: "allow",
+      timeout: 60000,
+    });
     console.log(`Captured ${OUT_DIR}/${shot.name}`);
   }
 

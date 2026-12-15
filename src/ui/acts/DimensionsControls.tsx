@@ -1,3 +1,4 @@
+import { Pause, Play } from "lucide-react";
 import { useShallow } from "zustand/react/shallow";
 import { UI_STRINGS } from "../../content/uiStrings";
 import { useObservatoryStore, type DepthLevel } from "../../state/observatoryStore";
@@ -5,7 +6,7 @@ import { SegmentedControl } from "../components/SegmentedControl";
 import { SliderControl } from "../components/SliderControl";
 
 export function DimensionsControls({ depth }: { depth: DepthLevel }) {
-  const { locale, dimMode, sliceW, rotXW, rotYW, flattenProgress, patch } =
+  const { locale, dimMode, sliceW, rotXW, rotYW, flattenProgress, flattenAnimating, patch } =
     useObservatoryStore(
       useShallow((s) => ({
         locale: s.locale,
@@ -14,6 +15,7 @@ export function DimensionsControls({ depth }: { depth: DepthLevel }) {
         rotXW: s.rotXW,
         rotYW: s.rotYW,
         flattenProgress: s.flattenProgress,
+        flattenAnimating: s.flattenAnimating,
         patch: s.patch,
       })),
     );
@@ -78,17 +80,29 @@ export function DimensionsControls({ depth }: { depth: DepthLevel }) {
             hint={depth === "L1" ? undefined : ui.controlHints.flatten}
             onChange={(v) => patch({ flattenProgress: v })}
           />
-          <div className="grid grid-cols-2 gap-1.5">
+          <div className="grid grid-cols-3 gap-1.5">
             <button
               type="button"
-              onClick={() => patch({ flattenProgress: 0 })}
+              onClick={() => patch({ flattenAnimating: !flattenAnimating })}
+              className={`flex items-center justify-center gap-1 rounded-lg border px-2 py-1.5 text-xs font-medium transition ${
+                flattenAnimating
+                  ? "border-amber/60 bg-amber/15 text-amber-bright"
+                  : "border-white/12 bg-white/5 text-ink-primary hover:bg-white/10"
+              }`}
+            >
+              {flattenAnimating ? <Pause size={12} /> : <Play size={12} />}
+              <span>{flattenAnimating ? ui.pauseCollapse : ui.animateCollapse}</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => patch({ flattenProgress: 0, flattenAnimating: false })}
               className="rounded-lg border border-white/12 bg-white/4 px-2.5 py-1.5 text-xs text-ink-secondary transition hover:bg-white/10"
             >
               {ui.flattenSnapZero}
             </button>
             <button
               type="button"
-              onClick={() => patch({ flattenProgress: 1 })}
+              onClick={() => patch({ flattenProgress: 1, flattenAnimating: false })}
               className="rounded-lg border border-cyan/40 bg-cyan/12 px-2.5 py-1.5 text-xs text-cyan-bright transition hover:bg-cyan/22"
             >
               {ui.flattenSnapFull}

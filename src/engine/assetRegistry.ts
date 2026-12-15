@@ -46,6 +46,49 @@ function buildCoronaTexture(): THREE.CanvasTexture {
   return tex;
 }
 
+/** 256x128 cinematic anamorphic lens flare streak + Airy core texture. */
+function buildAnamorphicFlareTexture(): THREE.CanvasTexture {
+  const w = 256;
+  const h = 128;
+  const c = document.createElement("canvas");
+  c.width = w;
+  c.height = h;
+  const ctx = c.getContext("2d")!;
+  ctx.clearRect(0, 0, w, h);
+
+  // Horizontal anamorphic streak
+  const streakGrad = ctx.createLinearGradient(0, 0, w, 0);
+  streakGrad.addColorStop(0.0, "rgba(120, 190, 255, 0.0)");
+  streakGrad.addColorStop(0.32, "rgba(145, 210, 255, 0.14)");
+  streakGrad.addColorStop(0.5, "rgba(255, 250, 240, 0.85)");
+  streakGrad.addColorStop(0.68, "rgba(145, 210, 255, 0.14)");
+  streakGrad.addColorStop(1.0, "rgba(120, 190, 255, 0.0)");
+  const vertMask = ctx.createLinearGradient(0, 0, 0, h);
+  vertMask.addColorStop(0.0, "rgba(255,255,255,0)");
+  vertMask.addColorStop(0.42, "rgba(255,255,255,0.22)");
+  vertMask.addColorStop(0.5, "rgba(255,255,255,1.0)");
+  vertMask.addColorStop(0.58, "rgba(255,255,255,0.22)");
+  vertMask.addColorStop(1.0, "rgba(255,255,255,0)");
+  ctx.fillStyle = streakGrad;
+  ctx.fillRect(0, h * 0.34, w, h * 0.32);
+  ctx.globalCompositeOperation = "destination-in";
+  ctx.fillStyle = vertMask;
+  ctx.fillRect(0, 0, w, h);
+
+  // Soft isotropic central core
+  ctx.globalCompositeOperation = "lighter";
+  const core = ctx.createRadialGradient(w / 2, h / 2, 1, w / 2, h / 2, h * 0.42);
+  core.addColorStop(0.0, "rgba(255, 255, 255, 0.92)");
+  core.addColorStop(0.35, "rgba(255, 225, 185, 0.28)");
+  core.addColorStop(1.0, "rgba(0, 0, 0, 0.0)");
+  ctx.fillStyle = core;
+  ctx.fillRect(0, 0, w, h);
+
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
 /** 1024x4 Saturn radial ring optical depth profile (D, C, multi-ringlet B, Cassini Division, A, Encke Gap, F). */
 function buildSaturnRingTexture(): THREE.CanvasTexture {
   const w = 1024;
@@ -163,7 +206,7 @@ function buildCosmicEnvMap(renderer: THREE.WebGLRenderer): THREE.Texture | null 
     const rt = pmrem.fromScene(envScene, 0.03);
     return rt.texture;
   } catch (err) {
-    console.warn("[Kontur] Failed to generate cosmic PMREM environment map:", err);
+    console.warn("[Ephemeris] Failed to generate cosmic PMREM environment map:", err);
     return null;
   } finally {
     envScene.traverse((o) => {
@@ -180,6 +223,7 @@ function buildCosmicEnvMap(renderer: THREE.WebGLRenderer): THREE.Texture | null 
 export class EngineAssetRegistry {
   readonly maxAnisotropy: number;
   readonly coronaTex: THREE.CanvasTexture;
+  readonly anamorphicFlareTex: THREE.CanvasTexture;
   readonly saturnRingTex: THREE.CanvasTexture;
   readonly metalNormalTex: THREE.DataTexture;
   readonly rockyBumpTex: THREE.DataTexture;
@@ -212,6 +256,7 @@ export class EngineAssetRegistry {
   constructor(renderer: THREE.WebGLRenderer) {
     this.maxAnisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
     this.coronaTex = buildCoronaTexture();
+    this.anamorphicFlareTex = buildAnamorphicFlareTexture();
     this.saturnRingTex = buildSaturnRingTexture();
     this.metalNormalTex = createMetalNormalTexture(this.maxAnisotropy);
     this.rockyBumpTex = createPlanetBumpTexture(137, false, this.maxAnisotropy);
@@ -226,6 +271,7 @@ export class EngineAssetRegistry {
 
     this.protectedTextures = new Set<THREE.Texture>([
       this.coronaTex,
+      this.anamorphicFlareTex,
       this.saturnRingTex,
       this.metalNormalTex,
       this.rockyBumpTex,
@@ -346,7 +392,7 @@ export class EngineAssetRegistry {
           return wrapper;
         })
         .catch((err) => {
-          console.warn(`[Kontur] Failed to load GLB "${url}":`, err);
+          console.warn(`[Ephemeris] Failed to load GLB "${url}":`, err);
           return null;
         });
       this.glbTemplatePromises.set(url, promise);

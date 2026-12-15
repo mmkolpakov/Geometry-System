@@ -19,14 +19,15 @@ test.afterEach(({ page }) => {
   expect(errors).toEqual([]);
 });
 
-test.describe("Kontur v4.0 Observatory E2E (Full 4-Book Saga)", () => {
-  test("loads full-screen 3D observatory with non-blocking tour, click-outside collapse, and zero axe/console errors", async ({
+test.describe("Ephemeris v6.0 Observatory E2E (Full 4-Book Saga)", () => {
+  test("loads full-screen 3D observatory with non-blocking tour, click-outside collapse, framing & zero axe/console errors", async ({
     page,
   }) => {
     test.setTimeout(60_000);
     await page.goto("/");
     await expect(page.getByTestId("observatory-canvas")).toBeVisible();
     await expect(page.getByTestId("observatory-inspector")).toBeVisible();
+    await expect(page.locator("header")).toContainText("ЭФЕМЕРИДА");
     await expect(page.locator("h1")).toContainText("Солнечная система");
 
     // Non-blocking first-visit tour opens on clean entry and lets user click HUD or step through
@@ -68,6 +69,20 @@ test.describe("Kontur v4.0 Observatory E2E (Full 4-Book Saga)", () => {
     await page.getByTestId("era-real-2026").click();
     await expect(page.getByTestId("orbital-btn-iss")).toBeVisible();
     await page.getByTestId("orbital-btn-iss").click();
+    await page.getByTestId("solar-frame-earth").click();
+
+    // Verify Physical 1:1 scale toggle keeps ISS & Framing accessible
+    await page.getByTestId("solar-scale-toggle").click();
+    await expect(page.getByTestId("solar-scale-toggle")).toHaveAttribute("aria-pressed", "true");
+    await page.getByTestId("solar-frame-earth").click();
+
+    // Verify bottom-right Canvas Micro-Dock & Theory Collapse toggle
+    await page.getByTestId("zoom-in-button").click();
+    await page.getByTestId("zoom-out-button").click();
+    await page.getByTestId("theory-toggle-button").click();
+    await expect(page.getByTestId("theory-toggle-button")).toHaveAttribute("aria-expanded", "false");
+    await page.getByTestId("theory-toggle-button").click();
+    await expect(page.getByTestId("theory-toggle-button")).toHaveAttribute("aria-expanded", "true");
 
     const axe = await new AxeBuilder({ page })
       .withTags(["wcag2a", "wcag2aa"])
@@ -79,7 +94,7 @@ test.describe("Kontur v4.0 Observatory E2E (Full 4-Book Saga)", () => {
     expect(critical).toEqual([]);
   });
 
-  test("unlocks Web Audio from user click and produces live non-zero waveform output", async ({
+  test("unlocks Web Audio and switches cleanly across all 6 soundtrack profiles", async ({
     page,
   }) => {
     await page.goto("/");
@@ -90,30 +105,50 @@ test.describe("Kontur v4.0 Observatory E2E (Full 4-Book Saga)", () => {
     await expect(audioBtn).toHaveAttribute("aria-pressed", "true");
     await page.waitForTimeout(450);
 
-    const diag = await page.evaluate(() =>
-      (window as unknown as { __konturAudioDiag?: () => AudioDiagnostics }).__konturAudioDiag?.(),
-    );
-    expect(diag).toBeDefined();
-    expect(diag?.enabled).toBe(true);
-    expect(diag?.state).toBe("running");
-    expect(diag?.volume ?? 0).toBeGreaterThanOrEqual(0.7);
-    expect(diag?.rms ?? 0).toBeGreaterThan(0.001);
+    const diag = await page.evaluate(() => {
+      const w = window as unknown as {
+        __ephemerisAudioDiag?: () => AudioDiagnostics;
+        __konturAudioDiag?: () => AudioDiagnostics;
+      };
+      return { ep: w.__ephemerisAudioDiag?.(), kt: w.__konturAudioDiag?.() };
+    });
+    expect(diag.ep).toBeDefined();
+    expect(diag.kt).toBeDefined();
+    expect(diag.ep?.enabled).toBe(true);
+    expect(diag.ep?.state).toBe("running");
+    expect(diag.ep?.volume ?? 0).toBeGreaterThanOrEqual(0.7);
+    expect(diag.ep?.rms ?? 0).toBeGreaterThan(0.001);
 
-    // Switch motif theme cleanly & toggle off
-    const themeSelect = page.getByRole("combobox", { name: /Мотив|Theme|主题/i });
-    await themeSelect.selectOption("interstellar");
-    await page.waitForTimeout(150);
-    const afterTheme = await page.evaluate(() =>
-      (window as unknown as { __konturAudioDiag?: () => AudioDiagnostics }).__konturAudioDiag?.(),
-    );
-    expect(afterTheme?.theme).toBe("interstellar");
+    // Open Music Deck and cycle all 6 themes
+    await page.getByTestId("music-deck-button").click();
+    await expect(page.getByTestId("music-deck-popover")).toBeVisible();
+
+    for (const themeId of [
+      "interstellar",
+      "vangelis-cosmos",
+      "kino-pulse",
+      "solaris-80s",
+      "glass-minimal",
+      "auto",
+    ] as const) {
+      await page.getByTestId(`audio-track-${themeId}`).click();
+      await page.waitForTimeout(180);
+      const afterTheme = await page.evaluate(() =>
+        (window as unknown as { __ephemerisAudioDiag?: () => AudioDiagnostics }).__ephemerisAudioDiag?.(),
+      );
+      expect(afterTheme?.theme).toBe(themeId);
+      expect(afterTheme?.enabled).toBe(true);
+    }
 
     await audioBtn.click();
     await expect(audioBtn).toHaveAttribute("aria-pressed", "false");
   });
 
-  test("switches cleanly across RU, EN, and ZH-CN languages", async ({ page }) => {
+  test("switches cleanly across RU, EN, and ZH-CN via Settings Popover", async ({ page }) => {
     await page.goto("/");
+    await page.getByTestId("settings-button").click();
+    await expect(page.getByTestId("settings-popover")).toBeVisible();
+
     await page.getByTestId("lang-en").click();
     await expect(page.locator("h1")).toContainText("Solar System");
     await expect(page.locator("html")).toHaveAttribute("lang", "en");
@@ -147,12 +182,19 @@ test.describe("Kontur v4.0 Observatory E2E (Full 4-Book Saga)", () => {
       expect(inspectorText).not.toMatch(/\$[^$]+\$/);
     }
 
-    // Verify Velocity Vectors checkbox in Act 02 toggles cleanly
+    // Verify Velocity Vectors, Broucke A2 preset & Shape Sphere S^2 plot in Act 02
     await page.getByTestId("act-three-suns").click();
+    await expect(page.getByTestId("shape-sphere-plot")).toBeVisible();
+    await page.getByRole("button", { name: /Брук A2|Broucke A2|布鲁克 A2/i }).click();
     const vecCheckbox = page.getByTestId("velocity-vectors-checkbox");
     await expect(vecCheckbox).not.toBeChecked();
     await vecCheckbox.check();
     await expect(vecCheckbox).toBeChecked();
+
+    // Verify Act 03 Surface Optical Telephoto Zoom & Aim buttons
+    await page.getByTestId("act-surface-sky").click();
+    await page.getByTestId("aim-sun-0").click();
+    await expect(page.getByTestId("observatory-inspector")).toContainText("38°");
 
     // Verify Saga Map overlay via hotkey M & accessible dialog role
     await page.keyboard.press("m");

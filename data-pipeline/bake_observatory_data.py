@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Build-time astronomical data pipeline for Kontur v2 Observatory.
+Build-time astronomical data pipeline for Ephemeris Observatory (v6.0).
 
 Fetches real public scientific datasets (zero runtime API cost, zero CORS issues):
   1. Nearby 3D star catalog from ESA Gaia DR4 (or Caltech IRSA Gaia DR3 mirror when ESA TAP is unavailable)
@@ -220,7 +220,7 @@ def bprp_to_temp_k(bp_rp: float | None) -> float:
 
 
 def http_get_text(url: str, timeout: int = 35) -> str:
-    req = urllib.request.Request(url, headers={"User-Agent": "Kontur-Observatory-Pipeline/2.0"})
+    req = urllib.request.Request(url, headers={"User-Agent": "Ephemeris-Observatory-Pipeline/6.0"})
     with urllib.request.urlopen(req, timeout=timeout) as resp:
         return resp.read().decode("utf-8", errors="replace")
 

@@ -1,4 +1,5 @@
-import { Volume2, VolumeX } from "lucide-react";
+import { ChevronDown, Music, Volume2, VolumeX } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
 import { UI_STRINGS } from "../../content/uiStrings";
 import { cosmicAudio } from "../../engine/cosmicAudio";
 import {
@@ -8,14 +9,10 @@ import {
 } from "../../state/observatoryStore";
 
 /**
- * Shared sound toggle, volume slider, and motif selector used in both TopBar and HelpPopover.
- * Calls cosmicAudio synchronously inside click/change handlers so browsers unlock AudioContext cleanly.
+ * Sound toggle, volume slider, and 6-track Music Deck popover shared between TopBar & HelpPopover.
+ * Synchronously invokes cosmicAudio inside user click/change events so browsers unlock AudioContext cleanly.
  */
-export function AudioControls({
-  compact = false,
-}: {
-  compact?: boolean;
-}) {
+export function AudioControls({ compact = false }: { compact?: boolean }) {
   const locale = useObservatoryStore((s) => s.locale);
   const act = useObservatoryStore((s) => s.act);
   const audioEnabled = useObservatoryStore((s) => s.audioEnabled);
@@ -25,7 +22,27 @@ export function AudioControls({
   const setAudioVolume = useObservatoryStore((s) => s.setAudioVolume);
   const setAudioTheme = useObservatoryStore((s) => s.setAudioTheme);
 
+  const [deckOpen, setDeckOpen] = useState(false);
+  const wrapRef = useRef<HTMLDivElement | null>(null);
   const ui = UI_STRINGS[locale];
+
+  useEffect(() => {
+    if (!deckOpen) return;
+    const onDown = (e: PointerEvent) => {
+      if (wrapRef.current && !wrapRef.current.contains(e.target as Node)) {
+        setDeckOpen(false);
+      }
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setDeckOpen(false);
+    };
+    window.addEventListener("pointerdown", onDown);
+    window.addEventListener("keydown", onKey);
+    return () => {
+      window.removeEventListener("pointerdown", onDown);
+      window.removeEventListener("keydown", onKey);
+    };
+  }, [deckOpen]);
 
   const handleToggle = () => {
     const next = !audioEnabled;
@@ -38,104 +55,175 @@ export function AudioControls({
     cosmicAudio.setVolume(v);
   };
 
-  const handleTheme = (t: AudioThemeId) => {
+  const handleThemeSelect = (t: AudioThemeId) => {
     setAudioTheme(t);
-    cosmicAudio.setTheme(t);
+    if (!audioEnabled) {
+      cosmicAudio.toggleFromUserGesture(true, act, audioVolume, t);
+      toggleAudio();
+    } else {
+      cosmicAudio.setTheme(t);
+    }
   };
 
   if (compact) {
     return (
-      <div className="obs-bar flex items-center gap-1.5 rounded-xl px-2 py-1 text-xs">
-        <button
-          type="button"
-          data-testid="audio-toggle-button"
-          onClick={handleToggle}
-          title={audioEnabled ? ui.audioOn : ui.audioOff}
-          aria-pressed={audioEnabled}
-          className={`flex items-center gap-1 rounded-lg px-2 py-1 transition ${
-            audioEnabled
-              ? "bg-amber font-semibold text-canvas"
-              : "text-ink-secondary hover:bg-white/10 hover:text-white"
-          }`}
-        >
-          {audioEnabled ? <Volume2 size={14} /> : <VolumeX size={14} />}
-          <span className="hidden lg:inline">
-            {audioEnabled ? ui.audioShortOn : ui.audioShortOff}
-          </span>
-        </button>
-        {audioEnabled && (
-          <>
-            <input
-              type="range"
-              min={0}
-              max={1}
-              step={0.02}
-              value={audioVolume}
-              onChange={(e) => handleVolume(parseFloat(e.target.value))}
-              aria-label={ui.audioVolumeLabel}
-              className="obs-slider hidden w-16 md:block"
-            />
-            <select
-              value={audioTheme}
-              onChange={(e) => handleTheme(e.target.value as AudioThemeId)}
-              aria-label={ui.audioThemeLabel}
-              className="hidden rounded-lg border border-white/12 bg-inset px-1.5 py-0.5 text-xs text-ink-primary lg:block"
-            >
-              {AUDIO_THEME_IDS.map((id) => (
-                <option key={id} value={id}>
-                  {ui.audioThemes[id]}
-                </option>
-              ))}
-            </select>
-          </>
+      <div ref={wrapRef} className="relative flex items-center">
+        <div className="obs-bar flex items-center gap-0.5 rounded-xl p-0.5 text-xs">
+          <button
+            type="button"
+            data-testid="audio-toggle-button"
+            onClick={handleToggle}
+            title={audioEnabled ? ui.audioOn : ui.audioOff}
+            aria-pressed={audioEnabled}
+            className={`flex items-center gap-1 rounded-lg px-2 py-1.5 transition ${
+              audioEnabled
+                ? "bg-amber font-semibold text-canvas"
+                : "text-ink-secondary hover:bg-white/10 hover:text-white"
+            }`}
+          >
+            {audioEnabled ? <Volume2 size={14} /> : <VolumeX size={14} />}
+            <span className="hidden lg:inline">
+              {audioEnabled ? ui.audioShortOn : ui.audioShortOff}
+            </span>
+          </button>
+          <button
+            type="button"
+            data-testid="music-deck-button"
+            onClick={() => setDeckOpen((v) => !v)}
+            aria-expanded={deckOpen}
+            aria-label={ui.audioDeckTitle}
+            title={ui.audioThemes[audioTheme]}
+            className={`flex items-center gap-1 rounded-lg px-1.5 py-1.5 transition ${
+              deckOpen
+                ? "bg-white/14 text-white"
+                : "text-ink-secondary hover:bg-white/10 hover:text-white"
+            }`}
+          >
+            <Music size={13} className="text-amber" />
+            <ChevronDown size={12} />
+          </button>
+        </div>
+
+        {deckOpen && (
+          <div
+            role="dialog"
+            data-testid="music-deck-popover"
+            aria-label={ui.audioDeckTitle}
+            className="obs-panel absolute right-0 top-full z-40 mt-2 w-72 space-y-2.5 rounded-2xl p-3.5 text-xs text-ink-primary shadow-2xl"
+          >
+            <div className="flex items-center justify-between">
+              <span className="font-semibold tracking-wider uppercase text-amber">
+                {ui.audioDeckTitle}
+              </span>
+              <span className="font-mono-tabular text-[11px] text-cyan">
+                {ui.audioThemes[audioTheme]}
+              </span>
+            </div>
+
+            <div className="grid grid-cols-1 gap-1">
+              {AUDIO_THEME_IDS.map((id) => {
+                const active = audioTheme === id;
+                return (
+                  <button
+                    key={id}
+                    type="button"
+                    data-testid={`audio-track-${id}`}
+                    aria-pressed={active}
+                    onClick={() => handleThemeSelect(id)}
+                    className={`flex items-center justify-between rounded-xl border px-2.5 py-1.5 text-left transition ${
+                      active
+                        ? "border-amber/70 bg-amber/16 font-semibold text-amber-bright"
+                        : "border-white/10 bg-white/4 text-ink-secondary hover:bg-white/10 hover:text-white"
+                    }`}
+                  >
+                    <span>{ui.audioThemes[id]}</span>
+                    {active && <span className="h-1.5 w-1.5 rounded-full bg-amber" />}
+                  </button>
+                );
+              })}
+            </div>
+
+            <div className="space-y-1.5 border-t border-white/10 pt-2">
+              <label className="flex items-center justify-between gap-2 text-ink-secondary">
+                <span>{ui.audioVolumeLabel}</span>
+                <input
+                  type="range"
+                  min={0}
+                  max={1}
+                  step={0.02}
+                  value={audioVolume}
+                  onChange={(e) => handleVolume(parseFloat(e.target.value))}
+                  aria-label={ui.audioVolumeLabel}
+                  className="obs-slider w-32"
+                />
+              </label>
+
+              <select
+                value={audioTheme}
+                onChange={(e) => handleThemeSelect(e.target.value as AudioThemeId)}
+                aria-label={ui.audioThemeLabel}
+                className="w-full rounded-xl border border-white/12 bg-inset px-2.5 py-1 text-xs text-ink-primary"
+              >
+                {AUDIO_THEME_IDS.map((id) => (
+                  <option key={id} value={id} className="bg-surface">
+                    {ui.audioThemes[id]}
+                  </option>
+                ))}
+              </select>
+            </div>
+          </div>
         )}
       </div>
     );
   }
 
   return (
-    <div className="flex flex-wrap items-center gap-3 rounded-xl border border-white/10 bg-white/5 px-3 py-2 text-xs">
-      <button
-        type="button"
-        onClick={handleToggle}
-        aria-pressed={audioEnabled}
-        className={`flex items-center gap-1 rounded-lg px-2 py-1 font-medium transition ${
-          audioEnabled
-            ? "bg-amber text-canvas"
-            : "bg-white/10 text-ink-primary hover:bg-white/16"
-        }`}
-      >
-        <Volume2 size={13} />
-        <span>{audioEnabled ? ui.audioShortOn : ui.audioShortOff}</span>
-      </button>
-      <label className="flex items-center gap-2 text-ink-secondary">
-        <span>{ui.audioVolumeLabel}</span>
-        <input
-          type="range"
-          min={0}
-          max={1}
-          step={0.02}
-          value={audioVolume}
-          onChange={(e) => handleVolume(parseFloat(e.target.value))}
-          aria-label={ui.audioVolumeLabel}
-          className="obs-slider w-24"
-        />
-      </label>
-      <label className="flex items-center gap-1.5 text-ink-secondary">
-        <span>{ui.audioThemeLabel}</span>
-        <select
-          value={audioTheme}
-          onChange={(e) => handleTheme(e.target.value as AudioThemeId)}
-          aria-label={ui.audioThemeLabel}
-          className="rounded-lg border border-white/15 bg-elevated px-2 py-0.5 text-xs text-ink-primary"
+    <div className="space-y-2.5 rounded-xl border border-white/10 bg-white/5 p-3 text-xs">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <button
+          type="button"
+          onClick={handleToggle}
+          aria-pressed={audioEnabled}
+          className={`flex items-center gap-1 rounded-lg px-2.5 py-1 font-medium transition ${
+            audioEnabled
+              ? "bg-amber text-canvas"
+              : "bg-white/10 text-ink-primary hover:bg-white/16"
+          }`}
         >
-          {AUDIO_THEME_IDS.map((id) => (
-            <option key={id} value={id}>
-              {ui.audioThemes[id]}
-            </option>
-          ))}
-        </select>
-      </label>
+          <Volume2 size={13} />
+          <span>{audioEnabled ? ui.audioShortOn : ui.audioShortOff}</span>
+        </button>
+        <label className="flex items-center gap-2 text-ink-secondary">
+          <span>{ui.audioVolumeLabel}</span>
+          <input
+            type="range"
+            min={0}
+            max={1}
+            step={0.02}
+            value={audioVolume}
+            onChange={(e) => handleVolume(parseFloat(e.target.value))}
+            aria-label={ui.audioVolumeLabel}
+            className="obs-slider w-24"
+          />
+        </label>
+      </div>
+      <div className="grid grid-cols-2 gap-1.5">
+        {AUDIO_THEME_IDS.map((id) => (
+          <button
+            key={id}
+            type="button"
+            aria-pressed={audioTheme === id}
+            onClick={() => handleThemeSelect(id)}
+            className={`rounded-lg border px-2 py-1 text-left transition ${
+              audioTheme === id
+                ? "border-amber/65 bg-amber/15 font-semibold text-amber-bright"
+                : "border-white/10 bg-white/4 text-ink-secondary hover:bg-white/10"
+            }`}
+          >
+            {ui.audioThemes[id]}
+          </button>
+        ))}
+      </div>
     </div>
   );
 }

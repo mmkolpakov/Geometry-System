@@ -6,6 +6,7 @@
 
 import {
   cloneBodies,
+  computeMontgomeryShapePoint,
   computeSurfaceSky,
   createTriplePreset,
   diagnostics3D,
@@ -51,6 +52,7 @@ export type WorkerEvent =
       twinRms: number;
       lyapunovEst: number;
       sky: SurfaceSkyState;
+      shapePoint: [number, number, number];
       poincare: PoincarePoint | null;
     }
   | {
@@ -157,6 +159,7 @@ function emitState(poincare: PoincarePoint | null = null): void {
     twinRms,
     lyapunovEst,
     sky: computeSurfaceSky(bodies, simTime, 0.3, auPerUnit),
+    shapePoint: computeMontgomeryShapePoint(bodies),
     poincare,
   };
   self.postMessage(msg);

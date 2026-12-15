@@ -584,3 +584,90 @@ export function CCCEntropyPlot({
     </PlotCard>
   );
 }
+
+/** Orthographic projection of Montgomery's Shape Sphere S^2 for 3-body configuration ratios. */
+export function ShapeSpherePlot({
+  trace,
+  title,
+  hint,
+}: {
+  trace: readonly [number, number, number][];
+  title: string;
+  hint?: string;
+}) {
+  const path = useMemo(() => {
+    if (trace.length < 2) return "";
+    const cx = 64;
+    const cy = 48;
+    const r = 38;
+    const tilt = 0.36;
+    const ct = Math.cos(tilt);
+    const st = Math.sin(tilt);
+    return trace
+      .map(([sx, sy, sz], i) => {
+        const py = sy * ct - sz * st;
+        const x = cx + sx * r;
+        const y = cy - py * r;
+        return `${i === 0 ? "M" : "L"}${x.toFixed(1)},${y.toFixed(1)}`;
+      })
+      .join(" ");
+  }, [trace]);
+
+  const head = trace.length > 0 ? trace[trace.length - 1] : [0, 0, 1];
+  const tilt = 0.36;
+  const hx = 64 + head[0] * 38;
+  const hy = 48 - (head[1] * Math.cos(tilt) - head[2] * Math.sin(tilt)) * 38;
+
+  return (
+    <PlotCard title={title} meta="S²" metaTone="cyan">
+      <div data-testid="shape-sphere-plot" className="flex items-center gap-3">
+        <svg viewBox="0 0 128 96" className="h-[92px] w-32 shrink-0">
+          <circle
+            cx="64"
+            cy="48"
+            r="38"
+            fill="rgba(16, 26, 44, 0.45)"
+            stroke="var(--color-cyan)"
+            strokeOpacity="0.32"
+            strokeWidth="1"
+          />
+          <ellipse
+            cx="64"
+            cy="48"
+            rx="38"
+            ry="13.5"
+            fill="none"
+            stroke="var(--color-amber)"
+            strokeOpacity="0.32"
+            strokeWidth="0.9"
+            strokeDasharray="2 2"
+          />
+          {[0, 120, 240].map((deg) => {
+            const rad = (deg * Math.PI) / 180;
+            return (
+              <circle
+                key={deg}
+                cx={64 + Math.cos(rad) * 38}
+                cy={48 + Math.sin(rad) * 13.5}
+                r="2.2"
+                fill="var(--color-amber)"
+                opacity="0.7"
+              />
+            );
+          })}
+          {path && (
+            <path
+              d={path}
+              fill="none"
+              stroke="var(--color-cyan)"
+              strokeWidth="1.5"
+              strokeLinecap="round"
+            />
+          )}
+          <circle cx={hx} cy={hy} r="3" fill="var(--color-amber-bright)" />
+        </svg>
+        {hint && <p className="text-[11px] leading-snug text-ink-secondary">{hint}</p>}
+      </div>
+    </PlotCard>
+  );
+}

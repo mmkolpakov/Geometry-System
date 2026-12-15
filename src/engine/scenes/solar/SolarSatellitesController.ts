@@ -1,0 +1,414 @@
+/**
+ * Earth real-2026 LEO/MEO/HEO orbitals (ISS, Tiangong, Arktika-M1, GLONASS, Starlink),
+ * heliocentric deep-space missions (JWST, Europa Clipper, Tesla Roadster) + transfer arc,
+ * and Voyager-1 / Voyager-2 / New Horizons interstellar probes.
+ */
+
+import * as THREE from "three";
+import { ASTRO } from "../../../domain/constants";
+import { evaluateKeplerPoint } from "../../../domain/kepler";
+import {
+  propagateDeepSpaceProbe,
+  propagateOsculatingHeliocentric,
+} from "../../../domain/systems";
+import type {
+  ObservatoryState,
+  OrbitalCatalog,
+  OrbitalElement,
+  SpacecraftEntry,
+} from "../../../state/observatoryStore";
+import { upgradeGroupWithNASA_GLB } from "../../modelUtils";
+import {
+  buildArktikaSatellite,
+  buildEuropaClipper,
+  buildISSStation,
+  buildJWSTObservatory,
+  buildStarmanRoadster,
+  buildTiangongStation,
+} from "../../orbitalModels";
+import { PALETTE } from "../../palette";
+import {
+  buildNewHorizonsProbe,
+  buildVoyagerProbe,
+} from "../../spacecraftModels";
+import type { EngineContext } from "../../types";
+import { solarScalePoint, type TargetEntry } from "./solarConfig";
+
+export class SolarSatellitesController {
+  readonly earthRealOrbitGroup = new THREE.Group();
+  readonly deepSpaceGroup = new THREE.Group();
+  readonly stationMeshes = new Map<string, THREE.Group>();
+  readonly deepSpaceMarkers = new Map<string, THREE.Group>();
+  readonly spacecraftMarkers = new Map<string, THREE.Group>();
+
+  private readonly group: THREE.Group;
+  private readonly ctx: EngineContext;
+  private readonly targets: Map<string, TargetEntry>;
+  private readonly stationData = new Map<string, OrbitalElement>();
+  private readonly stationEpochOffsetDays = new Map<string, number>();
+  private readonly deepSpaceSpecs = new Map<string, OrbitalCatalog["deepSpace"][number]>();
+  private readonly spacecraftStems = new Map<string, THREE.Line>();
+
+  private glonassMesh: THREE.InstancedMesh | null = null;
+  private glonassData: OrbitalElement[] = [];
+  private starlinkMesh: THREE.InstancedMesh | null = null;
+  private starlinkData: OrbitalElement[] = [];
+  private europaTransferArc: THREE.Line | null = null;
+  private orbitalsBuilt = false;
+
+  private lastSpacecraftYears = Number.NaN;
+  private lastSpacecraftPhysical: boolean | null = null;
+  private lastOrbitalsUpdateMs = 0;
+
+  private readonly dummy = new THREE.Object3D();
+  private readonly tmpPos = new THREE.Vector3();
+  private readonly tmpDir = new THREE.Vector3();
+  private readonly tmpCam = new THREE.Vector3();
+  private readonly tmpKepler = { x: 0, y: 0, z: 0 };
+
+  constructor(
+    group: THREE.Group,
+    earthInertialGroup: THREE.Group,
+    ctx: EngineContext,
+    targets: Map<string, TargetEntry>,
+  ) {
+    this.group = group;
+    this.ctx = ctx;
+    this.targets = targets;
+    earthInertialGroup.add(this.earthRealOrbitGroup);
+    this.group.add(this.deepSpaceGroup);
+  }
+
+  ensureOrbitalsBuilt(orbitals: OrbitalCatalog | null, physical: boolean): void {
+    if (!orbitals || this.orbitalsBuilt) return;
+    this.orbitalsBuilt = true;
+    const { assets } = this.ctx;
+    const catEpochMs = Date.parse(orbitals.epoch);
+
+    const addLoop = (el: OrbitalElement, a: number, maxE: number, color: string, opacity: number) => {
+      const clampedEl = { ...el, eccentricity: Math.min(maxE, el.eccentricity) };
+      const pts: THREE.Vector3[] = [];
+      for (let k = 0; k <= 72; k++) {
+        evaluateKeplerPoint(clampedEl, a, (k / 72) * Math.PI * 2, this.tmpKepler);
+        pts.push(new THREE.Vector3(this.tmpKepler.x, this.tmpKepler.y, this.tmpKepler.z));
+      }
+      this.earthRealOrbitGroup.add(
+        new THREE.Line(
+          new THREE.BufferGeometry().setFromPoints(pts),
+          new THREE.LineBasicMaterial({ color, transparent: true, opacity }),
+        ),
+      );
+    };
+
+    for (const st of orbitals.stations) {
+      this.stationData.set(st.id, st);
+      const stEpochMs = Date.parse(st.epoch);
+      const deltaDays =
+        Number.isFinite(stEpochMs) && Number.isFinite(catEpochMs)
+          ? (catEpochMs - stEpochMs) / ASTRO.MS_PER_DAY
+          : 0;
+      this.stationEpochOffsetDays.set(st.id, deltaDays);
+
+      let mesh: THREE.Group;
+      if (st.id === "iss") {
+        mesh = buildISSStation(assets.metalNormalTex, assets.envMap, st.id);
+        mesh.scale.setScalar(0.28);
+        upgradeGroupWithNASA_GLB(mesh, "./models/iss.glb", 0.036, assets, st.id);
+        addLoop(st, 0.194, 0.05, PALETTE.cyan, 0.56);
+      } else if (st.id === "tiangong") {
+        mesh = buildTiangongStation(assets.metalNormalTex, assets.envMap, st.id);
+        mesh.scale.setScalar(0.25);
+        addLoop(st, 0.172, 0.05, PALETTE.amber, 0.52);
+      } else {
+        mesh = buildArktikaSatellite(assets.metalNormalTex, assets.envMap, st.id);
+        mesh.scale.setScalar(0.28);
+        const clampedEl = { ...st, eccentricity: Math.min(0.24, st.eccentricity) };
+        this.stationData.set(st.id, clampedEl);
+        addLoop(clampedEl, 0.215, 0.24, "#988ef2", 0.45);
+      }
+      this.stationMeshes.set(st.id, mesh);
+      this.earthRealOrbitGroup.add(mesh);
+      this.targets.set(st.id, {
+        object: mesh,
+        flyDist: (phys) => (phys ? 0.016 : 0.24),
+        bias: "default",
+      });
+    }
+
+    this.glonassData = orbitals.glonass;
+    if (this.glonassData.length > 0) {
+      this.glonassMesh = new THREE.InstancedMesh(
+        new THREE.OctahedronGeometry(0.0028, 0),
+        new THREE.MeshBasicMaterial({ color: "#dfa854" }),
+        this.glonassData.length,
+      );
+      this.glonassMesh.frustumCulled = false;
+      this.earthRealOrbitGroup.add(this.glonassMesh);
+    }
+
+    this.starlinkData = orbitals.starlinkSample;
+    if (this.starlinkData.length > 0) {
+      this.starlinkMesh = new THREE.InstancedMesh(
+        new THREE.BoxGeometry(0.0022, 0.001, 0.0022),
+        new THREE.MeshBasicMaterial({ color: "#72d4f0" }),
+        this.starlinkData.length,
+      );
+      this.starlinkMesh.frustumCulled = false;
+      this.earthRealOrbitGroup.add(this.starlinkMesh);
+    }
+
+    for (const p of orbitals.deepSpace) {
+      this.deepSpaceSpecs.set(p.id, p);
+      const m =
+        p.id === "jwst"
+          ? buildJWSTObservatory(assets.metalNormalTex, assets.envMap, p.id)
+          : p.id === "tesla-roadster"
+            ? buildStarmanRoadster(assets.metalNormalTex, assets.envMap, p.id)
+            : buildEuropaClipper(assets.metalNormalTex, assets.envMap, p.id);
+      if (p.id === "jwst") {
+        upgradeGroupWithNASA_GLB(m, "./models/jwst.glb", 0.24, assets, p.id);
+      } else if (p.id === "europa-clipper") {
+        upgradeGroupWithNASA_GLB(m, "./models/juno.glb", 0.22, assets, p.id);
+      }
+      this.deepSpaceMarkers.set(p.id, m);
+      this.deepSpaceGroup.add(m);
+      this.targets.set(p.id, {
+        object: m,
+        flyDist: (phys) => (phys ? 0.045 : 0.62),
+        bias: "default",
+      });
+    }
+
+    this.rebuildEuropaTransferArc(physical);
+  }
+
+  rebuildEuropaTransferArc(physical: boolean): void {
+    const clipper = this.deepSpaceSpecs.get("europa-clipper");
+    if (!clipper) return;
+    if (this.europaTransferArc) {
+      this.deepSpaceGroup.remove(this.europaTransferArc);
+      this.europaTransferArc.geometry.dispose();
+      (this.europaTransferArc.material as THREE.Material).dispose();
+      this.europaTransferArc = null;
+    }
+    const arcPts: THREE.Vector3[] = [];
+    const pTmp = new THREE.Vector3();
+    for (let k = 0; k <= 40; k++) {
+      const yr = ASTRO.SOLAR_DEFAULT_YEARS + (k / 40) * 3.35;
+      const pr = propagateOsculatingHeliocentric(clipper, yr);
+      arcPts.push(solarScalePoint(pr.positionAu.x, pr.positionAu.y, pr.positionAu.z, physical, pTmp).clone());
+    }
+    this.europaTransferArc = new THREE.Line(
+      new THREE.BufferGeometry().setFromPoints(arcPts),
+      new THREE.LineBasicMaterial({ color: "#6ec4db", transparent: true, opacity: 0.28 }),
+    );
+    this.deepSpaceGroup.add(this.europaTransferArc);
+  }
+
+  update(
+    elapsed: number,
+    solarYears: number,
+    physical: boolean,
+    scaleChanged: boolean,
+    needSolarPosUpdate: boolean,
+    earthRoot: THREE.Group | undefined,
+    earthPhysRadius: number,
+    state: ObservatoryState,
+  ): void {
+    this.ensureOrbitalsBuilt(state.orbitals, physical);
+    if (scaleChanged && this.orbitalsBuilt) {
+      this.rebuildEuropaTransferArc(physical);
+    }
+
+    const isReal = state.solarEra === "real-2026";
+    // Stay visible across Overview AND 1:1 Physical scale (parent earthInertialGroup scales cleanly!)
+    this.earthRealOrbitGroup.visible = isReal;
+    this.deepSpaceGroup.visible = isReal;
+    if (this.europaTransferArc) this.europaTransferArc.visible = isReal;
+
+    if (isReal && state.orbitals && this.earthRealOrbitGroup.visible && earthRoot) {
+      const nowMs = performance.now();
+      const camDistEarth = this.ctx
+        .getCameraPosition(this.tmpCam)
+        .distanceTo(earthRoot.position);
+      const closeThreshold = physical ? 0.25 : 3.5;
+      const updateRateMs = camDistEarth > closeThreshold ? 45 : 0;
+
+      for (const [stId, mesh] of this.stationMeshes.entries()) {
+        const el = this.stationData.get(stId);
+        if (!el) continue;
+        const a = stId === "iss" ? 0.194 : stId === "tiangong" ? 0.172 : 0.215;
+        const epShiftDays = this.stationEpochOffsetDays.get(stId) ?? 0;
+        const meanMotionRadPerDay = el.meanMotion * Math.PI * 2;
+        const phase =
+          epShiftDays * meanMotionRadPerDay + elapsed * el.meanMotion * 0.04;
+        evaluateKeplerPoint(el, a, phase, this.tmpKepler);
+        mesh.position.set(this.tmpKepler.x, this.tmpKepler.y, this.tmpKepler.z);
+        mesh.lookAt(earthRoot.position);
+      }
+
+      if (nowMs - this.lastOrbitalsUpdateMs >= updateRateMs) {
+        this.lastOrbitalsUpdateMs = nowMs;
+        if (this.glonassMesh) {
+          const d = this.dummy;
+          for (let i = 0; i < this.glonassData.length; i++) {
+            const el = this.glonassData[i];
+            evaluateKeplerPoint(el, 0.22, elapsed * el.meanMotion * 0.04, this.tmpKepler);
+            d.position.set(this.tmpKepler.x, this.tmpKepler.y, this.tmpKepler.z);
+            d.rotation.set(elapsed + i, i, 0);
+            d.scale.setScalar(1);
+            d.updateMatrix();
+            this.glonassMesh.setMatrixAt(i, d.matrix);
+          }
+          this.glonassMesh.instanceMatrix.needsUpdate = true;
+        }
+
+        if (this.starlinkMesh) {
+          const d = this.dummy;
+          for (let i = 0; i < this.starlinkData.length; i++) {
+            const el = this.starlinkData[i];
+            evaluateKeplerPoint(
+              el,
+              0.204 + (i % 4) * 0.0025,
+              elapsed * el.meanMotion * 0.04,
+              this.tmpKepler,
+            );
+            d.position.set(this.tmpKepler.x, this.tmpKepler.y, this.tmpKepler.z);
+            d.rotation.set(0, elapsed + i, 0);
+            d.scale.setScalar(1);
+            d.updateMatrix();
+            this.starlinkMesh.setMatrixAt(i, d.matrix);
+          }
+          this.starlinkMesh.instanceMatrix.needsUpdate = true;
+        }
+      }
+    }
+
+    if (isReal && state.orbitals && (needSolarPosUpdate || scaleChanged)) {
+      for (const p of state.orbitals.deepSpace) {
+        const marker = this.deepSpaceMarkers.get(p.id);
+        if (!marker) continue;
+        marker.scale.setScalar(physical ? 0.085 : 1.0);
+        if (p.id === "jwst" && earthRoot) {
+          const earthDir = this.tmpDir.copy(earthRoot.position).normalize();
+          const l2Offset = physical ? Math.max(earthPhysRadius * 4.2, 0.036) : 0.355;
+          marker.position
+            .copy(earthRoot.position)
+            .addScaledVector(earthDir, l2Offset);
+          marker.position.y += physical ? 0.004 : 0.03;
+          marker.lookAt(earthRoot.position);
+        } else {
+          const prop = propagateOsculatingHeliocentric(p, solarYears);
+          solarScalePoint(
+            prop.positionAu.x,
+            prop.positionAu.y,
+            prop.positionAu.z,
+            physical,
+            marker.position,
+          );
+          if (earthRoot && p.id === "europa-clipper") {
+            const minSep = physical ? earthPhysRadius * 2.4 : 0.42;
+            const sep = marker.position.distanceTo(earthRoot.position);
+            if (sep < minSep) {
+              const earthDir = this.tmpDir.copy(earthRoot.position).normalize();
+              const nudge = physical ? 0.025 : 0.38;
+              marker.position.x -= earthDir.z * nudge;
+              marker.position.z += earthDir.x * nudge;
+              marker.position.y += physical ? 0.005 : 0.06;
+            }
+          }
+          marker.lookAt(0, 0, 0);
+        }
+      }
+    }
+
+    if (
+      this.lastSpacecraftPhysical !== physical ||
+      !Number.isFinite(this.lastSpacecraftYears) ||
+      Math.abs(solarYears - this.lastSpacecraftYears) > 0.02 ||
+      this.spacecraftMarkers.size !== state.spacecraft.length
+    ) {
+      this.syncSpacecraftMarkers(state.spacecraft, physical, solarYears);
+      this.lastSpacecraftPhysical = physical;
+      this.lastSpacecraftYears = solarYears;
+    }
+  }
+
+  private syncSpacecraftMarkers(
+    spacecraft: SpacecraftEntry[],
+    physical: boolean,
+    solarYears: number,
+  ): void {
+    const { assets } = this.ctx;
+    for (const sc of spacecraft) {
+      let markerGroup = this.spacecraftMarkers.get(sc.id);
+      let stem = this.spacecraftStems.get(sc.id);
+      if (!markerGroup) {
+        markerGroup =
+          sc.id === "new-horizons"
+            ? buildNewHorizonsProbe(assets.metalNormalTex, assets.envMap, sc.id)
+            : buildVoyagerProbe(assets.metalNormalTex, assets.envMap, sc.id);
+        const glbUrl = sc.id === "new-horizons" ? "./models/cassini.glb" : "./models/voyager.glb";
+        upgradeGroupWithNASA_GLB(markerGroup, glbUrl, 0.45, assets, sc.id);
+
+        this.group.add(markerGroup);
+        this.spacecraftMarkers.set(sc.id, markerGroup);
+        this.targets.set(sc.id, {
+          object: markerGroup,
+          flyDist: (phys) => (phys ? 0.25 : 0.86),
+          bias: "default",
+        });
+
+        stem = new THREE.Line(
+          new THREE.BufferGeometry().setFromPoints([
+            new THREE.Vector3(),
+            new THREE.Vector3(),
+          ]),
+          new THREE.LineBasicMaterial({
+            color: PALETTE.amber,
+            transparent: true,
+            opacity: 0.32,
+          }),
+        );
+        stem.frustumCulled = false;
+        this.group.add(stem);
+        this.spacecraftStems.set(sc.id, stem);
+      }
+
+      const launchedYears = Math.max(0, sc.launchYear - 2000);
+      if (solarYears < launchedYears) {
+        markerGroup.visible = false;
+        if (stem) stem.visible = false;
+        continue;
+      }
+      markerGroup.visible = true;
+      markerGroup.scale.setScalar(physical ? 0.25 : 1.0);
+
+      const prop = propagateDeepSpaceProbe(sc, solarYears);
+      solarScalePoint(
+        prop.positionAu.x,
+        prop.positionAu.y,
+        prop.positionAu.z,
+        physical,
+        this.tmpPos,
+      );
+      markerGroup.position.copy(this.tmpPos);
+      markerGroup.lookAt(0, 0, 0);
+      if (stem) {
+        stem.visible = true;
+        const attr = stem.geometry.getAttribute("position") as THREE.BufferAttribute;
+        attr.setXYZ(0, this.tmpPos.x, this.tmpPos.y, this.tmpPos.z);
+        attr.setXYZ(1, this.tmpPos.x, 0, this.tmpPos.z);
+        attr.needsUpdate = true;
+      }
+    }
+  }
+
+  getPickCandidates(): THREE.Object3D[] {
+    return [
+      ...Array.from(this.spacecraftMarkers.values()),
+      ...Array.from(this.stationMeshes.values()),
+      ...Array.from(this.deepSpaceMarkers.values()),
+    ];
+  }
+}

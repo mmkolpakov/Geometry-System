@@ -13,13 +13,12 @@ export function DropletControls({
   depth: DepthLevel;
   onPulseSound: (kind?: PulseSoundKind) => void;
 }) {
-  const { locale, dropletView, dropletScenario, dropletBattleActive, pastaLogDensity, patch } =
+  const { locale, dropletView, dropletScenario, pastaLogDensity, patch } =
     useObservatoryStore(
       useShallow((s) => ({
         locale: s.locale,
         dropletView: s.dropletView,
         dropletScenario: s.dropletScenario,
-        dropletBattleActive: s.dropletBattleActive,
         pastaLogDensity: s.pastaLogDensity,
         patch: s.patch,
       })),
@@ -27,12 +26,7 @@ export function DropletControls({
 
   const ui = UI_STRINGS[locale];
   const pasta = evaluateNuclearPasta(pastaLogDensity);
-  const activeScenario =
-    dropletView === "exterior"
-      ? dropletScenario === "battle" && !dropletBattleActive
-        ? "inspect"
-        : dropletScenario
-      : null;
+  const activeScenario = dropletView === "exterior" ? dropletScenario : null;
 
   return (
     <div className="space-y-3">
@@ -42,11 +36,7 @@ export function DropletControls({
           data-testid="droplet-battle-btn"
           aria-pressed={activeScenario === "battle"}
           onClick={() => {
-            patch({
-              dropletView: "exterior",
-              dropletScenario: "battle",
-              dropletBattleActive: true,
-            });
+            patch({ dropletView: "exterior", dropletScenario: "battle" });
             onPulseSound("braaam");
           }}
           className={`rounded-lg px-2 py-1.5 text-[11px] leading-tight transition ${
@@ -63,11 +53,7 @@ export function DropletControls({
           data-testid="droplet-swordholder-btn"
           aria-pressed={activeScenario === "swordholder"}
           onClick={() => {
-            patch({
-              dropletView: "exterior",
-              dropletScenario: "swordholder",
-              dropletBattleActive: false,
-            });
+            patch({ dropletView: "exterior", dropletScenario: "swordholder" });
             onPulseSound("braaam");
           }}
           className={`rounded-lg px-2 py-1.5 text-[11px] leading-tight transition ${
@@ -84,11 +70,7 @@ export function DropletControls({
           data-testid="droplet-inspect-btn"
           aria-pressed={activeScenario === "inspect"}
           onClick={() => {
-            patch({
-              dropletView: "exterior",
-              dropletScenario: "inspect",
-              dropletBattleActive: false,
-            });
+            patch({ dropletView: "exterior", dropletScenario: "inspect" });
             onPulseSound("chime");
           }}
           className={`rounded-lg px-2 py-1.5 text-[11px] leading-tight transition ${

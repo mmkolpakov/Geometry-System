@@ -11,14 +11,19 @@ import {
   rotate4D,
   type Vec4,
 } from "../../domain/frontier";
-import type { ObservatoryState } from "../../state/observatoryStore";
-import { disposeObjectTree } from "../modelUtils";
+import {
+  useObservatoryStore,
+  type ObservatoryState,
+} from "../../state/observatoryStore";
 import { PALETTE } from "../palette";
 import {
   DUAL_VECTOR_FOIL_FRAGMENT,
   DUAL_VECTOR_FOIL_VERTEX,
-  WAVE_SHELL_FRAGMENT,
-  WAVE_SHELL_VERTEX,
+  MACH_WAKE_FRAGMENT,
+  MACH_WAKE_VERTEX,
+  SOAP_FILM_4D_FRAGMENT,
+  SOAP_FILM_4D_VERTEX,
+  createWaveShellMaterial,
 } from "../shaders";
 import type {
   ActEnvironmentConfig,
@@ -51,8 +56,8 @@ export class DimensionsScene implements ISceneController {
     fov: 44,
     near: 0.1,
     far: 1400,
-    minDistance: 0.6,
-    maxDistance: 85,
+    minDistance: 0.25,
+    maxDistance: 55,
   };
 
   private slice4DGroup = new THREE.Group();
@@ -63,10 +68,14 @@ export class DimensionsScene implements ISceneController {
   private droplet4DHull: THREE.Mesh;
   private vaultCore = new THREE.Group();
   private vaultSliceRing: THREE.Mesh;
+  private sliceMotes: THREE.Points;
   private flatSunMesh: THREE.Mesh;
   private haloEscapeShip = new THREE.Group();
   private flattenPlane: THREE.Mesh;
   private flattenPlaneMat: THREE.ShaderMaterial;
+  private localFlatten = useObservatoryStore.getState().flattenProgress;
+  private lastStoreFlatten = this.localFlatten;
+  private lastFlattenSyncMs = 0;
   private flattenPlanets: {
     mesh: THREE.Mesh;
     orbit: THREE.Line;
@@ -113,17 +122,44 @@ export class DimensionsScene implements ISceneController {
 
     this.vaultOuterShell = new THREE.Mesh(
       new THREE.SphereGeometry(1, 36, 24),
-      new THREE.MeshStandardMaterial({
-        color: "#33587a",
+      new THREE.ShaderMaterial({
+        vertexShader: SOAP_FILM_4D_VERTEX,
+        fragmentShader: SOAP_FILM_4D_FRAGMENT,
+        uniforms: {
+          uTime: ctx.uGlobalTime,
+          uOpacity: { value: 0.85 },
+        },
         transparent: true,
-        opacity: 0.18,
-        roughness: 0.35,
-        metalness: 0.25,
         side: THREE.DoubleSide,
         depthWrite: false,
       }),
     );
     this.slice4DGroup.add(this.vaultOuterShell);
+
+    const mCount = 96;
+    const mPos = new Float32Array(mCount * 3);
+    for (let i = 0; i < mCount; i++) {
+      const a = (i / mCount) * Math.PI * 2;
+      const r = 0.88 + (i % 5) * 0.06;
+      mPos[3 * i] = Math.cos(a) * r;
+      mPos[3 * i + 1] = ((i % 7) - 3) * 0.06;
+      mPos[3 * i + 2] = Math.sin(a) * r;
+    }
+    const mGeo = new THREE.BufferGeometry();
+    mGeo.setAttribute("position", new THREE.BufferAttribute(mPos, 3));
+    this.sliceMotes = new THREE.Points(
+      mGeo,
+      new THREE.PointsMaterial({
+        color: "#8ce2ff",
+        map: assets.coronaTex,
+        size: 0.09,
+        transparent: true,
+        opacity: 0.58,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+      }),
+    );
+    this.slice4DGroup.add(this.sliceMotes);
 
     // Blue Space 4D Droplet Ambush cutaway chrome-mirror hull exposing the strong-force interior core
     const dropPts: THREE.Vector2[] = [];
@@ -177,17 +213,7 @@ export class DimensionsScene implements ISceneController {
     this.vaultCore.add(
       new THREE.Mesh(
         new THREE.SphereGeometry(0.115, 24, 18),
-        new THREE.ShaderMaterial({
-          vertexShader: WAVE_SHELL_VERTEX,
-          fragmentShader: WAVE_SHELL_FRAGMENT,
-          uniforms: {
-            uColor: { value: new THREE.Color(0.55, 1.25, 1.65) },
-            uOpacity: { value: 0.85 },
-          },
-          transparent: true,
-          depthWrite: false,
-          blending: THREE.AdditiveBlending,
-        }),
+        createWaveShellMaterial(new THREE.Color(0.55, 1.25, 1.65), 0.85),
       ),
     );
     this.slice4DGroup.add(this.vaultCore);
@@ -299,7 +325,25 @@ export class DimensionsScene implements ISceneController {
     );
     haloWarpRing.rotation.y = Math.PI / 2;
     haloWarpRing.position.x = -0.04;
-    this.haloEscapeShip.add(haloHull, haloWarpRing);
+    const haloWake = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.02, 0.14, 0.68, 16, 1, true),
+      new THREE.ShaderMaterial({
+        vertexShader: MACH_WAKE_VERTEX,
+        fragmentShader: MACH_WAKE_FRAGMENT,
+        uniforms: {
+          uTime: ctx.uGlobalTime,
+          uColor: { value: new THREE.Color(0.45, 1.25, 1.85) },
+          uOpacity: { value: 0.72 },
+        },
+        transparent: true,
+        side: THREE.DoubleSide,
+        depthWrite: false,
+        blending: THREE.AdditiveBlending,
+      }),
+    );
+    haloWake.rotation.z = Math.PI / 2;
+    haloWake.position.x = -0.44;
+    this.haloEscapeShip.add(haloHull, haloWarpRing, haloWake);
     this.haloEscapeShip.position.set(2.1, 0.45, 1.35);
     this.haloEscapeShip.rotation.y = -0.45;
     this.flatten2DGroup.add(this.haloEscapeShip);
@@ -320,9 +364,23 @@ export class DimensionsScene implements ISceneController {
     };
   }
 
-  update(_dt: number, elapsed: number, state: ObservatoryState): void {
+  update(dt: number, elapsed: number, state: ObservatoryState): void {
     this.slice4DGroup.visible = state.dimMode === "slice4d";
     this.flatten2DGroup.visible = state.dimMode === "flatten2d";
+
+    if (Math.abs(state.flattenProgress - this.lastStoreFlatten) > 0.015) {
+      this.localFlatten = state.flattenProgress;
+      this.lastStoreFlatten = state.flattenProgress;
+    }
+    if (state.dimMode === "flatten2d" && state.flattenAnimating) {
+      this.localFlatten = (this.localFlatten + dt * 0.12) % 1;
+      const nowMs = performance.now();
+      if (nowMs - this.lastFlattenSyncMs > 90) {
+        this.lastFlattenSyncMs = nowMs;
+        this.lastStoreFlatten = this.localFlatten;
+        useObservatoryStore.setState({ flattenProgress: this.localFlatten });
+      }
+    }
 
     if (state.dimMode === "slice4d") {
       const autoRot = elapsed * 0.28;
@@ -377,10 +435,13 @@ export class DimensionsScene implements ISceneController {
       const sliceR = hypersphereSliceRadius(1.05, state.sliceW);
       this.vaultOuterShell.visible = sliceR > 0.02;
       this.vaultSliceRing.visible = sliceR > 0.02;
+      this.sliceMotes.visible = sliceR > 0.02;
       this.droplet4DHull.visible = sliceR > 0.12;
       if (sliceR > 0.02) {
         this.vaultOuterShell.scale.setScalar(sliceR);
         this.vaultSliceRing.scale.setScalar(sliceR);
+        this.sliceMotes.scale.setScalar(sliceR);
+        this.sliceMotes.rotation.y = -elapsed * 0.25;
         this.droplet4DHull.scale.setScalar(0.75 + sliceR * 0.28);
         this.droplet4DHull.rotation.y = elapsed * 0.35;
         this.droplet4DHull.rotation.x = 0.25 + state.sliceW * 0.6;
@@ -388,19 +449,22 @@ export class DimensionsScene implements ISceneController {
       this.vaultCore.rotation.y = elapsed * 0.7;
       this.vaultCore.rotation.x = elapsed * 0.45;
     } else {
-      const f = state.flattenProgress;
+      const f = this.localFlatten;
       this.flattenPlane.position.set(
-        THREE.MathUtils.lerp(3.6, 0.4, f),
+        THREE.MathUtils.lerp(3.6, 0.2, f),
         -0.02,
         0,
       );
       this.flattenPlaneMat.uniforms.uProgress.value = f;
       this.flattenPlaneMat.uniforms.uTime.value = elapsed;
 
-      const sunSpread = 1 + f * 1.4;
+      const waveWorldR = (0.06 + f * 0.96) * 4.8;
+      const distSun = this.flattenPlane.position.length();
+      const sunCollapse = THREE.MathUtils.smoothstep(waveWorldR - distSun, -0.35, 0.55);
+      const sunSpread = 1 + sunCollapse * 1.4;
       this.flatSunMesh.scale.set(
         sunSpread,
-        Math.max(0.004, 1 - f * 0.996),
+        Math.max(0.004, 1 - sunCollapse * 0.996),
         sunSpread,
       );
 
@@ -409,7 +473,11 @@ export class DimensionsScene implements ISceneController {
         const x = Math.cos(angle) * p.radius;
         const y3d = Math.sin(angle) * p.radius * Math.sin(p.incl);
         const z = Math.sin(angle) * p.radius * Math.cos(p.incl);
-        const collapse = Math.min(1, Math.max(0, f * 1.35 - (p.radius - 1) * 0.08));
+        const dWave = Math.hypot(
+          x - this.flattenPlane.position.x,
+          z - this.flattenPlane.position.z,
+        );
+        const collapse = THREE.MathUtils.smoothstep(waveWorldR - dWave, -0.35, 0.45);
         const spread = 1 + collapse * 1.4;
         p.mesh.position.set(x, y3d * (1 - collapse), z);
         p.mesh.scale.set(
@@ -431,10 +499,6 @@ export class DimensionsScene implements ISceneController {
   }
 
   dispose(ctx: EngineContext): void {
-    disposeObjectTree(
-      this.group,
-      ctx.assets.protectedTextures,
-      ctx.assets.protectedGeometries,
-    );
+    ctx.disposeTree(this.group);
   }
 }

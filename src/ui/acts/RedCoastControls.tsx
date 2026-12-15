@@ -13,7 +13,9 @@ import {
   useObservatoryStore,
   type DepthLevel,
   type SolarEra,
+  type SolarFramePreset,
 } from "../../state/observatoryStore";
+import { SliderControl } from "../components/SliderControl";
 
 const SOLAR_ERAS_META = SOLAR_ERA_IDS.map((id) => ({
   id,
@@ -77,6 +79,8 @@ export function RedCoastControls({
     solarYears,
     solarPhysicalScale,
     solarPlaying,
+    solarSpeed,
+    solarFramePreset,
     selectedSolarBody,
     lightPulseActive,
     lightPulseHours,
@@ -84,6 +88,7 @@ export function RedCoastControls({
     orbitals,
     patch,
     requestFlyToSelected,
+    requestSolarFrame,
   } = useObservatoryStore(
     useShallow((s) => ({
       locale: s.locale,
@@ -91,6 +96,8 @@ export function RedCoastControls({
       solarYears: s.solarYears,
       solarPhysicalScale: s.solarPhysicalScale,
       solarPlaying: s.solarPlaying,
+      solarSpeed: s.solarSpeed,
+      solarFramePreset: s.solarFramePreset,
       selectedSolarBody: s.selectedSolarBody,
       lightPulseActive: s.lightPulseActive,
       lightPulseHours: s.lightPulseHours,
@@ -98,6 +105,7 @@ export function RedCoastControls({
       orbitals: s.orbitals,
       patch: s.patch,
       requestFlyToSelected: s.requestFlyToSelected,
+      requestSolarFrame: s.requestSolarFrame,
     })),
   );
 
@@ -154,7 +162,8 @@ export function RedCoastControls({
             ] as const
           ).map((item) => {
             const selected =
-              selectedSolarBody === item.target && item.id === item.target;
+              selectedSolarBody === item.target &&
+              (item.id === item.target || item.target === "earth");
             const activeCls =
               item.tone === "amber"
                 ? "border-amber bg-amber/15 text-amber-bright"
@@ -190,7 +199,7 @@ export function RedCoastControls({
             aria-label={ui.solarTargetLabel}
             value={selectedSolarBody}
             onChange={(e) => {
-              patch({ selectedSolarBody: e.target.value });
+              patch({ selectedSolarBody: e.target.value, solarFramePreset: null });
               requestFlyToSelected();
             }}
             className="min-w-0 flex-1 cursor-pointer bg-transparent text-xs font-medium text-ink-primary"
@@ -248,6 +257,7 @@ export function RedCoastControls({
 
         <button
           type="button"
+          data-testid="solar-scale-toggle"
           aria-pressed={solarPhysicalScale}
           onClick={() => patch({ solarPhysicalScale: !solarPhysicalScale })}
           className={`rounded-lg border px-2.5 py-1.5 text-xs transition ${
@@ -259,6 +269,42 @@ export function RedCoastControls({
           {solarPhysicalScale ? ui.scalePhysical : ui.scaleOverview}
         </button>
       </div>
+
+      {/* Framing Presets */}
+      <div className="grid grid-cols-4 gap-1">
+        {(
+          [
+            { id: "inner", label: ui.frameInner },
+            { id: "earth", label: ui.frameEarth },
+            { id: "outer", label: ui.frameOuter },
+            { id: "full", label: ui.frameFull },
+          ] as { id: SolarFramePreset; label: string }[]
+        ).map((fr) => (
+          <button
+            key={fr.id}
+            type="button"
+            data-testid={`solar-frame-${fr.id}`}
+            onClick={() => requestSolarFrame(fr.id)}
+            className={`rounded-lg border px-2 py-1 text-[11px] font-medium transition ${
+              solarFramePreset === fr.id
+                ? "border-cyan/60 bg-cyan/15 text-cyan-bright"
+                : "border-white/12 bg-white/4 text-ink-secondary hover:bg-white/10 hover:text-white"
+            }`}
+          >
+            {fr.label}
+          </button>
+        ))}
+      </div>
+
+      <SliderControl
+        label={ui.solarSpeedLabel}
+        valueText={`${solarSpeed.toFixed(2)}×`}
+        min={0.05}
+        max={3.0}
+        step={0.05}
+        value={solarSpeed}
+        onChange={(v) => patch({ solarSpeed: v })}
+      />
 
       {lightPulseActive && (
         <div className="obs-card flex items-center justify-between rounded-xl px-3 py-1.5 font-mono-tabular text-xs">

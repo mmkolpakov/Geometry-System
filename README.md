@@ -1,22 +1,22 @@
-# Kontur · Контур · 界线 (v5.0)
+# EPHEMERIS · ЭФЕМЕРИДА · 星历 (v6.0)
 
 **English** · [Русский](README.ru.md) · [简体中文](README.zh-CN.md)
 
-**EN:** Client-side 3D astrophysical observatory interwoven with the four-book *Three-Body* saga (Three.js HDR pipeline, real NASA GLB models, synchronous Web Audio synthesizer, and Web Worker dynamics).  
-**RU:** Клиентская 3D-обсерватория астрофизики и космологии по мотивам тетралогии «Задача трёх тел» (HDR-конвейер Three.js, модели NASA GLB, процедурный синтезатор Web Audio и расчёты в Web Worker).  
-**ZH:** 基于 Three.js HDR 管线、NASA 官方 GLB 三维模型、程序化 Web Audio 合成器与 Web Worker 的纯前端三维天体物理与宇宙学观测站。
+**EN:** Client-side 3D astrophysical observatory interwoven with the four-book *Three-Body* saga (modular Three.js HDR shader pipeline, official NASA `.glb` spacecraft, 6-track procedural Web Audio synthesizer, and Web Worker dynamics).  
+**RU:** Клиентская 3D-обсерватория астрофизики и космологии по мотивам тетралогии «Задача трёх тел» (модульный HDR-конвейер Three.js, модели NASA GLB, 6-трековый синтезатор Web Audio и расчёты в Web Worker).  
+**ZH:** 基于模块化 Three.js HDR 管线、NASA 官方 GLB 三维模型、六音轨程序化 Web Audio 合成器与 Web Worker 的纯前端三维天体物理与宇宙学观测站。
 
 [Live Observatory (GitHub Pages)](https://mmkolpakov.github.io/Geometry-System/) · [Design & Scientific Contract](DESIGN_CONTRACT.md) · [Mathematical Models](docs/models.md)
 
 ---
 
-## Architecture, Ephemerides & Photorealism (v5.0)
+## Architecture, Scale & Photorealism (v6.0)
 
-- **Physical Ephemerides, Zero-Overlap Solar System & 16 Major Moons:** In Act 01, planets, dwarf planet Ceres, Pluto, and **16 major moons** (Moon, Phobos/Deimos, Io/Europa/Ganymede/Callisto, Enceladus/Rhea/Titan/Iapetus, Titania/Oberon, Triton, Charon) propagate without overlaps along real ecliptic inclinations using DE440/VSOP87 ephemerides, 23.439° equatorial-to-ecliptic rotation, and osculating heliocentric propagation (`Tesla Roadster`, `Europa Clipper`, `JWST L2`), paired with Dec 2026 IAU confirmed moon counts (`Saturn 285`, `Jupiter 101`, `Uranus 29`, `Neptune 16`).
-- **Photorealistic GLSL & GPU/Memory Hygiene:** Custom shaders render Earth's twilight terminator, ocean specular glint, drifting cloud shadow, and RedFormat city lights; analytical bidirectional Saturn ring/globe shadows across Cassini/Encke/Keeler gaps; Voronoi solar granulation + coronal shells; Sun-gated Rayleigh+Mie atmospheric limbs; Gargantua adaptive raymarching (`24` SwiftShader / `44` hardware steps) with Einstein-lensed starfield; plus merged static Ziggurat geometry, lazy texture loading, and `VIGNETTE_DITHER_SHADER` post-processing.
-- **Complete 4-Book Canon Scenarios:** Act 01 adds the Crisis Earth GW Array, *Gravity* & *Blue Space* pair, Staircase solar radiation sail silhouette, and 4 Bunker Shadow Cities with analytical umbra cones; Act 04 introduces the **Swordholder Handover (orbital GW-antenna strike)** alongside Doomsday Battle; Act 08 features **Blue Space's 4D Droplet cutaway ambush** and an off-center Dual-Vector Foil painting collapse with miniature *Halo* escape; Act 09 houses the **5-kg Ecological Sphere** inside Pocket Universe #647.
-- **Hans Zimmer–Grade Procedural Orchestral Audio:** Synchronously unlocks `cosmicAudio` across **6 persistent stem buses** into a **4.2 s cathedral `ConvolverNode` IR** and IMAX mastering chain, synthesizing **Contrabass Brass "Braaam"** climaxes, multi-stop cathedral pipe organ, **3-voice bowed strings**, unison felt piano + 3+3+2 spiccato ostinato, and 3-layer relativistic horological clocks alongside *Kino* and *Solaris 80s* motifs.
-- **Progressive Depth & Dec 2026 Science:** Switch cleanly between `Basics` (Grade 8, 0 bytes KaTeX), `Models` (undergrad physics + plots), and `Research` (Yoshida-4 vs RK4, Stone–Leigh decay ensembles, Voyager 1 Nov 18 One-Light-Day milestone, Europa Clipper Dec 3 Earth flyby, Gaia DR4 / BH21, Euclid DR1-Foundation Nov 12, Bobrick–Fuchs 2024 warp bubble, LVK GWTC-5.0, Meissner–Penrose 2025 CCC).
+- **Physical 1:1 & Overview Scale Parity (12 Bug Fixes):** In Act 01, Sun physical radius (`0.068` < Mercury perihelion `0.129`), Saturn globe/ring shadow uniforms, Uranus & 15 moon orbit lines, ring clearances, JWST L2 offset, Moon/Saturn moon distances, Pluto vault anchor, Bunker city shadow cones, and LEO constellations (`ISS`, `Tiangong`, `Arktika-M`, `GLONASS`, `Starlink`) plus Crisis elevators & GW array all rescale and remain visible across both `Overview` and `1:1 Physical` views, backed by dynamic camera limits (`minDistance = 0.004`, `near = 0.001`) and inner/Earth/outer/full framing presets.
+- **Verified Periodic Triples & Montgomery Shape Sphere ($S^2$):** Act 02 features 8 numerically verified 3D presets including **Broucke A2 (1975)**, **Broucke–Hénon Rosette**, and **Kozai–Lidov (62°)** — tested clip-free (`relE < 1e-4`) over 9,100 Yoshida-4 steps — alongside a live orthographic **Montgomery Shape Sphere $S^2$** configuration-space plot.
+- **True Optical Telephoto Zoom & Atmospheric Optics:** Act 03 switches from physical dolly to optical FOV zoom (`14°`–`80°`) with proportional drag rotation, quick aim presets (Ziggurat & Suns A/B/C), `22°` hexagonal ice halo, horizon heat-shimmer, and GPU ice/ember era particles.
+- **Cinema Shaders & Clean Module Split:** Shaders (`src/engine/shaders/`), solar builders (`src/engine/scenes/solar/`), camera rig & starfield loader, HUD inspector/top-bar/settings/music deck (`src/ui/hud/`), and Web Audio (`src/engine/audio/`) are cleanly decoupled; Earth adds polar aurora + 2-tap cloud relief + polar ocean glint, Act 04 adds swirling plasma fireballs + blast rings + Mach wake, Act 06 adds turbulent photoid detonation + Gargantua photon-ring caustic shimmer, and Act 08 adds iridescent 4D thin-film interference (`SOAP_FILM_4D`) + circular 2D-foil collapse sweep.
+- **6 Distinct Web Audio Soundtracks & Instant Switching:** Choose **Adaptive** (`auto`), **Interstellar (Pipe Organ)**, **Vangelis Cosmos (CS-80)**, **Kino (Pulse 112 BPM)**, **Solaris / 1980s**, or **Minimalism (Piano + Spiccato)** inside the Music Deck with immediate ramp-free voice handoff.
 
 ---
 
@@ -30,7 +30,7 @@ Every one of the 10 acts shares the same live 3D scene while switching explanati
 
 ---
 
-## Inside the Observatory (v5.0)
+## Inside the Observatory (v6.0)
 
 <img src="docs/images/red-coast-l1.png" alt="Act 01: Solar System in Real 2026 Epoch with ISS, JWST, Europa Clipper, and Deep-Space Probes" width="860">
 
@@ -98,7 +98,7 @@ npm ci
 npm run dev           # Local server at http://localhost:3000
 npm run bake:data     # Refresh Gaia / NASA Exoplanet Archive / JPL Horizons catalogs
 npm run bake:orbitals # Refresh CelesTrak GP (ISS/Tiangong/GLONASS/Starlink) & Horizons probes
-npm run check         # TypeScript (app + node) + 48 Vitest tests + Vite build + 6 Playwright E2E
+npm run check         # TypeScript (app + node) + 51 Vitest tests + Vite build + 6 Playwright E2E
 ```
 
 Static output (`dist/`) deploys automatically to **GitHub Pages** ([deploy.yml](.github/workflows/deploy.yml)) and works out of the box on **Cloudflare Pages** (`npm run build`, output `dist`).

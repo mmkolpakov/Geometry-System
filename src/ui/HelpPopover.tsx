@@ -14,6 +14,7 @@ export function HelpPopover({
 }) {
   const locale = useObservatoryStore((s) => s.locale);
   const act = useObservatoryStore((s) => s.act);
+  const audioTheme = useObservatoryStore((s) => s.audioTheme);
   const startTour = useObservatoryStore((s) => s.startTour);
 
   const ui = UI_STRINGS[locale];
@@ -74,7 +75,12 @@ export function HelpPopover({
           <h3 className="text-xs font-semibold tracking-wider uppercase text-amber">
             {g.audioHeading}
           </h3>
-          <p className="mt-1 text-ink-secondary">{ui.audioCurrentTrackLabel}</p>
+          <p className="mt-1 text-ink-secondary">
+            {ui.audioCurrentTrackLabel}:{" "}
+            <span className="font-semibold text-amber-bright">
+              {ui.audioThemes[audioTheme]}
+            </span>
+          </p>
           <p className="mt-0.5 mb-2.5 text-cyan">{ui.audioActHint[act]}</p>
           <AudioControls />
         </section>

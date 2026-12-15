@@ -8,14 +8,11 @@ import {
   useObservatoryStore,
   type ObservatoryState,
 } from "../../state/observatoryStore";
-import { disposeObjectTree } from "../modelUtils";
 import { PALETTE } from "../palette";
-import { createPlanetBumpTexture } from "../proceduralTextures";
 import {
-  ATMOSPHERE_RIM_FRAGMENT,
-  ATMOSPHERE_RIM_VERTEX,
   POTENTIAL_WELL_FRAGMENT,
   POTENTIAL_WELL_VERTEX,
+  createAtmosphereRimMaterial,
 } from "../shaders";
 import type {
   ActEnvironmentConfig,
@@ -61,13 +58,16 @@ export class TripleSunsScene implements ISceneController {
     fov: 44,
     near: 0.1,
     far: 1400,
-    minDistance: 0.6,
+    minDistance: 0.25,
     maxDistance: 85,
   };
 
   private tripleMeshes: THREE.Mesh[] = [];
   private tripleCoronas: (THREE.Sprite | null)[] = [];
+  private tripleFlares: (THREE.Sprite | null)[] = [];
+  private tripleCoronaShells: (THREE.Mesh | null)[] = [];
   private tripleLights: (THREE.PointLight | null)[] = [];
+  private planetAtmoMat: THREE.ShaderMaterial | null = null;
   private tripleGhostMeshes: THREE.Mesh[] = [];
   private tripleTrails: {
     line: THREE.Line;
@@ -104,7 +104,7 @@ export class TripleSunsScene implements ISceneController {
         ? ctx.createStarMaterial(b.tempK)
         : new THREE.MeshStandardMaterial({
             map: earthTex,
-            bumpMap: createPlanetBumpTexture(701, false, ctx.assets.maxAnisotropy),
+            bumpMap: ctx.assets.rockyBumpTex,
             bumpScale: 0.015,
             roughness: 0.78,
             metalness: 0.08,
@@ -113,33 +113,29 @@ export class TripleSunsScene implements ISceneController {
       mesh.scale.setScalar(b.visualRadius);
 
       let corona: THREE.Sprite | null = null;
+      let flare: THREE.Sprite | null = null;
+      let coronaShell: THREE.Mesh | null = null;
       let ptLight: THREE.PointLight | null = null;
       if (isStar) {
         corona = ctx.createCoronaSprite(b.tempK, 3.2, 0.56);
-        mesh.add(corona);
+        flare = ctx.createAnamorphicFlare(b.tempK, 3.8, 0.85, 0.24);
+        coronaShell = ctx.createCoronaShell(b.tempK, 1.42);
+        mesh.add(corona, flare, coronaShell);
         ptLight = new THREE.PointLight(new THREE.Color(lr, lg, lb), 2.1, 36, 0.45);
         mesh.add(ptLight);
       } else {
-        mesh.add(
-          new THREE.Mesh(
-            new THREE.SphereGeometry(1.18, 24, 16),
-            new THREE.ShaderMaterial({
-              vertexShader: ATMOSPHERE_RIM_VERTEX,
-              fragmentShader: ATMOSPHERE_RIM_FRAGMENT,
-              uniforms: {
-                uColor: { value: new THREE.Color(0.38, 0.78, 1.35) },
-                uIntensity: { value: 1.35 },
-              },
-              transparent: true,
-              depthWrite: false,
-              blending: THREE.AdditiveBlending,
-            }),
-          ),
+        this.planetAtmoMat = createAtmosphereRimMaterial(
+          new THREE.Color(0.38, 0.78, 1.35),
+          1.35,
         );
+        this.planetAtmoMat.side = THREE.FrontSide;
+        mesh.add(new THREE.Mesh(new THREE.SphereGeometry(1.18, 24, 16), this.planetAtmoMat));
       }
       this.group.add(mesh);
       this.tripleMeshes.push(mesh);
       this.tripleCoronas.push(corona);
+      this.tripleFlares.push(flare);
+      this.tripleCoronaShells.push(coronaShell);
       this.tripleLights.push(ptLight);
 
       const ghost = new THREE.Mesh(
@@ -416,10 +412,20 @@ export class TripleSunsScene implements ISceneController {
         if (corona) {
           (corona.material as THREE.SpriteMaterial).color.setRGB(lr, lg, lb);
         }
+        const flare = this.tripleFlares[i];
+        if (flare) {
+          (flare.material as THREE.SpriteMaterial).color.setRGB(lr, lg, lb);
+        }
+        const coronaShell = this.tripleCoronaShells[i];
+        if (coronaShell && coronaShell.material instanceof THREE.ShaderMaterial) {
+          (coronaShell.material.uniforms.uColor.value as THREE.Color).setRGB(lr, lg, lb);
+        }
         const ptLight = this.tripleLights[i];
         if (ptLight) {
           ptLight.color.setRGB(lr, lg, lb);
         }
+      } else if (this.planetAtmoMat && this.tripleMeshes[0]) {
+        this.planetAtmoMat.uniforms.uSunWorldPos.value.copy(this.tripleMeshes[0].position);
       }
 
       if (advanced) {
@@ -506,10 +512,6 @@ export class TripleSunsScene implements ISceneController {
   }
 
   dispose(ctx: EngineContext): void {
-    disposeObjectTree(
-      this.group,
-      ctx.assets.protectedTextures,
-      ctx.assets.protectedGeometries,
-    );
+    ctx.disposeTree(this.group);
   }
 }

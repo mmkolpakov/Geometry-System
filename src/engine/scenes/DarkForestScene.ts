@@ -34,7 +34,7 @@ export class DarkForestScene implements ISceneController {
     fov: 44,
     near: 0.5,
     far: 3000,
-    minDistance: 0.6,
+    minDistance: 0.25,
     maxDistance: 360,
   };
 
@@ -111,6 +111,14 @@ export class DarkForestScene implements ISceneController {
       shadowMapEnabled: false,
       fog: null,
     };
+  }
+
+  onGaiaLoaded(points: THREE.Points): void {
+    this.attachGaiaPoints(points);
+  }
+
+  onResize(dpr: number): void {
+    this.setPixelRatio(dpr);
   }
 
   attachGaiaPoints(points: THREE.Points): void {

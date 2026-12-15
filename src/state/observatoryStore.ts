@@ -10,6 +10,7 @@ import type {
   TriplePresetId,
 } from "../domain/nbody3d";
 import {
+  computeMontgomeryShapePoint,
   computeSurfaceSky,
   createTriplePreset,
   diagnostics3D,
@@ -50,8 +51,10 @@ export type SolarEra = (typeof SOLAR_ERA_IDS)[number];
 export const AUDIO_THEME_IDS = [
   "auto",
   "interstellar",
+  "vangelis-cosmos",
   "kino-pulse",
   "solaris-80s",
+  "glass-minimal",
 ] as const;
 export type AudioThemeId = (typeof AUDIO_THEME_IDS)[number];
 
@@ -67,9 +70,12 @@ export type DropletScenario = (typeof DROPLET_SCENARIOS)[number];
 
 export type ActiveModal = "none" | "saga-map" | "help";
 
-const TOUR_STORAGE_KEY = "kontur:tour:v1:done";
-const AUDIO_VOL_KEY = "kontur:audio:vol";
-const AUDIO_THEME_KEY = "kontur:audio:theme";
+const TOUR_STORAGE_KEY = "ephemeris:tour:v1:done";
+const LEGACY_TOUR_STORAGE_KEY = "kontur:tour:v1:done";
+const AUDIO_VOL_KEY = "ephemeris:audio:vol";
+const LEGACY_AUDIO_VOL_KEY = "kontur:audio:vol";
+const AUDIO_THEME_KEY = "ephemeris:audio:theme";
+const LEGACY_AUDIO_THEME_KEY = "kontur:audio:theme";
 
 export const ACT_ORDER = [
   "red-coast",
@@ -83,6 +89,9 @@ export const ACT_ORDER = [
   "pocket-universe",
   "redemption-time",
 ] as const;
+
+export type SolarFramePreset = "inner" | "earth" | "outer" | "full";
+export type SurfaceAimTarget = "ziggurat" | "sun-0" | "sun-1" | "sun-2";
 
 export type ActId = (typeof ACT_ORDER)[number];
 
@@ -199,6 +208,7 @@ export interface SimTelemetry {
   sky: SurfaceSkyState;
   energyHistory: { t: number; logDrift: number }[];
   poincarePoints: PoincarePoint[];
+  shapeTrace: [number, number, number][];
 }
 
 export interface ObservatoryState {
@@ -208,14 +218,16 @@ export interface ObservatoryState {
   act: ActId;
   presentationMode: boolean;
   activeModal: ActiveModal;
-  sagaMapOpen: boolean;
   audioEnabled: boolean;
   audioVolume: number;
   audioTheme: AudioThemeId;
   hudCollapsed: boolean;
+  theoryCollapsed: boolean;
   tourOpen: boolean;
   tourStep: number;
   cameraResetCounter: number;
+  cameraZoomDelta: number;
+  cameraZoomCounter: number;
   flyToCounter: number;
 
   catalogMeta: CatalogMeta | null;
@@ -231,6 +243,8 @@ export interface ObservatoryState {
   solarPlaying: boolean;
   solarSpeed: number;
   selectedSolarBody: string;
+  solarFramePreset: "inner" | "earth" | "outer" | "full" | null;
+  solarFrameCounter: number;
   lightPulseActive: boolean;
   lightPulseHours: number;
 
@@ -242,6 +256,9 @@ export interface ObservatoryState {
   perturbationVx: number;
   showPotentialGrid: boolean;
   showVectors: boolean;
+  surfaceFov: number;
+  surfaceAimTarget: "ziggurat" | "sun-0" | "sun-1" | "sun-2" | null;
+  surfaceAimCounter: number;
   sim: SimTelemetry;
   ensembleResult: StoneLeighEnsembleResult | null;
   ensembleRunning: boolean;
@@ -249,7 +266,6 @@ export interface ObservatoryState {
   // Act 04: Strong Force, The Droplet, Swordholder Strike & Nuclear Pasta
   dropletView: "exterior" | "pasta";
   dropletScenario: DropletScenario;
-  dropletBattleActive: boolean;
   pastaLogDensity: number;
 
   // Act 05: Dark Forest & Gaia Neighborhood
@@ -262,6 +278,9 @@ export interface ObservatoryState {
   photoidMassExp: number;
   photoidSpeedNines: number;
   dilationRsRatio: number;
+  photoidFocus: "system" | "gargantua";
+  photoidFocusCounter: number;
+  photoidReplayCounter: number;
 
   // Act 07: Curvature, Warp Drive, GW & Cosmology 2026
   curvatureK: number;
@@ -281,6 +300,7 @@ export interface ObservatoryState {
   rotXW: number;
   rotYW: number;
   flattenProgress: number;
+  flattenAnimating: boolean;
 
   // Act 09: Pocket Universes & Cosmic Mass Ledger
   pocketMassWithdrawnPct: number;
@@ -309,7 +329,12 @@ export interface ObservatoryState {
   closeTour: (markDone?: boolean) => void;
   setTourStep: (step: number) => void;
   requestCameraReset: () => void;
+  requestCameraZoom: (delta: number) => void;
   requestFlyToSelected: () => void;
+  requestSolarFrame: (preset: "inner" | "earth" | "outer" | "full") => void;
+  requestSurfaceAim: (target: "ziggurat" | "sun-0" | "sun-1" | "sun-2") => void;
+  requestPhotoidFocus: (focus: "system" | "gargantua") => void;
+  requestPhotoidReplay: () => void;
   setCatalogData: (
     meta: CatalogMeta,
     landmarks: LandmarkStar[],
@@ -319,8 +344,9 @@ export interface ObservatoryState {
   setHrStars: (hrStars: HRStarSample[]) => void;
   patch: (partial: Partial<ObservatoryState>) => void;
   pushSimState: (
-    next: Omit<SimTelemetry, "energyHistory" | "poincarePoints">,
+    next: Omit<SimTelemetry, "energyHistory" | "poincarePoints" | "shapeTrace">,
     poincare: PoincarePoint | null,
+    shapePoint: [number, number, number] | null,
     resetHistory?: boolean,
   ) => void;
   setCosmologyPreset: (preset: CosmologyPresetId) => void;
@@ -475,11 +501,13 @@ const initialAudioVol = readNumberStorage(
   DEFAULT_OBSERVATORY_PARAMS.audioVolume,
   0,
   1,
+  LEGACY_AUDIO_VOL_KEY,
 );
 const initialAudioTheme = readEnumStorage(
   AUDIO_THEME_KEY,
   AUDIO_THEME_IDS,
   DEFAULT_OBSERVATORY_PARAMS.audioTheme,
+  LEGACY_AUDIO_THEME_KEY,
 );
 const hasExplicitDeepLink =
   (urlInit.act !== undefined && urlInit.act !== DEFAULT_OBSERVATORY_PARAMS.act) ||
@@ -491,7 +519,7 @@ const hasExplicitDeepLink =
 const shouldAutoOpenTour =
   typeof globalThis.document !== "undefined" &&
   !hasExplicitDeepLink &&
-  readStringStorage(TOUR_STORAGE_KEY) !== "1";
+  readStringStorage(TOUR_STORAGE_KEY, LEGACY_TOUR_STORAGE_KEY) !== "1";
 
 export const useObservatoryStore = create<ObservatoryState>((set, get) => ({
   locale: urlInit.locale ?? DEFAULT_OBSERVATORY_PARAMS.locale,
@@ -500,14 +528,16 @@ export const useObservatoryStore = create<ObservatoryState>((set, get) => ({
   act: urlInit.act ?? DEFAULT_OBSERVATORY_PARAMS.act,
   presentationMode: false,
   activeModal: "none",
-  sagaMapOpen: false,
   audioEnabled: false,
   audioVolume: initialAudioVol,
   audioTheme: initialAudioTheme,
   hudCollapsed: isMobileInitial,
+  theoryCollapsed: false,
   tourOpen: shouldAutoOpenTour,
   tourStep: 0,
   cameraResetCounter: 0,
+  cameraZoomDelta: 0,
+  cameraZoomCounter: 0,
   flyToCounter: 0,
 
   catalogMeta: null,
@@ -522,6 +552,8 @@ export const useObservatoryStore = create<ObservatoryState>((set, get) => ({
   solarPlaying: true,
   solarSpeed: 0.15,
   selectedSolarBody: "earth",
+  solarFramePreset: null,
+  solarFrameCounter: 0,
   lightPulseActive: false,
   lightPulseHours: 0.0,
 
@@ -532,6 +564,9 @@ export const useObservatoryStore = create<ObservatoryState>((set, get) => ({
   perturbationVx: initDv,
   showPotentialGrid: true,
   showVectors: false,
+  surfaceFov: 58,
+  surfaceAimTarget: null,
+  surfaceAimCounter: 0,
   sim: {
     time: 0,
     bodies: initialBodies,
@@ -550,13 +585,13 @@ export const useObservatoryStore = create<ObservatoryState>((set, get) => ({
     ),
     energyHistory: [{ t: 0, logDrift: -12 }],
     poincarePoints: [],
+    shapeTrace: [computeMontgomeryShapePoint(initialBodies)],
   },
   ensembleResult: null,
   ensembleRunning: false,
 
   dropletView: urlInit.dropletView ?? DEFAULT_OBSERVATORY_PARAMS.dropletView,
   dropletScenario: "battle" as DropletScenario,
-  dropletBattleActive: true,
   pastaLogDensity: 13.75,
 
   radioYear: urlInit.radioYear ?? DEFAULT_OBSERVATORY_PARAMS.radioYear,
@@ -567,6 +602,9 @@ export const useObservatoryStore = create<ObservatoryState>((set, get) => ({
   photoidMassExp: 18,
   photoidSpeedNines: 10,
   dilationRsRatio: 0.35,
+  photoidFocus: "system",
+  photoidFocusCounter: 0,
+  photoidReplayCounter: 0,
 
   curvatureK: urlInit.curvatureK ?? DEFAULT_OBSERVATORY_PARAMS.curvatureK,
   triangleScale: 0.85,
@@ -581,6 +619,7 @@ export const useObservatoryStore = create<ObservatoryState>((set, get) => ({
   rotXW: 0.55,
   rotYW: 0.35,
   flattenProgress: 0.0,
+  flattenAnimating: false,
 
   pocketMassWithdrawnPct:
     urlInit.pocketMassWithdrawnPct ??
@@ -593,31 +632,27 @@ export const useObservatoryStore = create<ObservatoryState>((set, get) => ({
   setLocale: (locale) => set({ locale }),
   setDepth: (depth) => set({ depth }),
   setSpoilerTier: (spoilerTier) => set({ spoilerTier }),
-  setAct: (act) => set({ act, activeModal: "none", sagaMapOpen: false }),
+  setAct: (act) => set({ act, activeModal: "none" }),
   stepAct: (delta) => {
     const idx = ACT_ORDER.indexOf(get().act);
     const nextIdx = Math.max(0, Math.min(ACT_ORDER.length - 1, idx + delta));
-    set({ act: ACT_ORDER[nextIdx], activeModal: "none", sagaMapOpen: false });
+    set({ act: ACT_ORDER[nextIdx], activeModal: "none" });
   },
   togglePresentationMode: () =>
     set((s) => ({
       presentationMode: !s.presentationMode,
       activeModal: "none",
-      sagaMapOpen: false,
     })),
-  setActiveModal: (activeModal) =>
-    set({ activeModal, sagaMapOpen: activeModal === "saga-map" }),
+  setActiveModal: (activeModal) => set({ activeModal }),
   toggleSagaMap: () =>
-    set((s) => {
-      const next: ActiveModal = s.activeModal === "saga-map" ? "none" : "saga-map";
-      return { activeModal: next, sagaMapOpen: next === "saga-map" };
-    }),
+    set((s) => ({
+      activeModal: s.activeModal === "saga-map" ? "none" : "saga-map",
+    })),
   toggleHelp: () =>
-    set((s) => {
-      const next: ActiveModal = s.activeModal === "help" ? "none" : "help";
-      return { activeModal: next, sagaMapOpen: false };
-    }),
-  closeModal: () => set({ activeModal: "none", sagaMapOpen: false }),
+    set((s) => ({
+      activeModal: s.activeModal === "help" ? "none" : "help",
+    })),
+  closeModal: () => set({ activeModal: "none" }),
   toggleAudio: () => set((s) => ({ audioEnabled: !s.audioEnabled })),
   setAudioVolume: (v) => {
     const clamped = Math.max(0, Math.min(1, v));
@@ -637,14 +672,36 @@ export const useObservatoryStore = create<ObservatoryState>((set, get) => ({
   setTourStep: (step) => set({ tourStep: Math.max(0, Math.min(3, step)) }),
   requestCameraReset: () =>
     set((s) => ({ cameraResetCounter: s.cameraResetCounter + 1 })),
+  requestCameraZoom: (delta) =>
+    set((s) => ({
+      cameraZoomDelta: delta,
+      cameraZoomCounter: s.cameraZoomCounter + 1,
+    })),
   requestFlyToSelected: () =>
     set((s) => ({ flyToCounter: s.flyToCounter + 1 })),
+  requestSolarFrame: (preset) =>
+    set((s) => ({
+      solarFramePreset: preset,
+      solarFrameCounter: s.solarFrameCounter + 1,
+    })),
+  requestSurfaceAim: (target) =>
+    set((s) => ({
+      surfaceAimTarget: target,
+      surfaceAimCounter: s.surfaceAimCounter + 1,
+    })),
+  requestPhotoidFocus: (focus) =>
+    set((s) => ({
+      photoidFocus: focus,
+      photoidFocusCounter: s.photoidFocusCounter + 1,
+    })),
+  requestPhotoidReplay: () =>
+    set((s) => ({ photoidReplayCounter: s.photoidReplayCounter + 1 })),
   setCatalogData: (catalogMeta, landmarks, spacecraft) =>
     set({ catalogMeta, landmarks, spacecraft }),
   setOrbitals: (orbitals) => set({ orbitals }),
   setHrStars: (hrStars) => set({ hrStars }),
   patch: (partial) => set(partial),
-  pushSimState: (next, poincare, resetHistory = false) =>
+  pushSimState: (next, poincare, shapePoint, resetHistory = false) =>
     set((s) => {
       const logDrift = Math.log10(Math.max(1e-12, Math.abs(next.energyDrift)));
       const energyHistory = resetHistory
@@ -657,11 +714,19 @@ export const useObservatoryStore = create<ObservatoryState>((set, get) => ({
         : poincare
           ? [...s.sim.poincarePoints.slice(-180), poincare]
           : s.sim.poincarePoints;
+      const shapeTrace = resetHistory
+        ? shapePoint
+          ? [shapePoint]
+          : []
+        : shapePoint
+          ? [...s.sim.shapeTrace.slice(-139), shapePoint]
+          : s.sim.shapeTrace;
       return {
         sim: {
           ...next,
           energyHistory,
           poincarePoints,
+          shapeTrace,
         },
       };
     }),

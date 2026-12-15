@@ -5,7 +5,6 @@
 import * as THREE from "three";
 import { morrisThorneEmbeddingZ } from "../../domain/sagaPhysics";
 import type { ObservatoryState } from "../../state/observatoryStore";
-import { disposeObjectTree } from "../modelUtils";
 import { PALETTE } from "../palette";
 import { WORMHOLE_ORB_FRAGMENT, WORMHOLE_ORB_VERTEX } from "../shaders";
 import type {
@@ -29,7 +28,7 @@ export class PocketUniverseScene implements ISceneController {
     fov: 44,
     near: 0.1,
     far: 1400,
-    minDistance: 0.6,
+    minDistance: 0.25,
     maxDistance: 85,
   };
 
@@ -281,10 +280,6 @@ export class PocketUniverseScene implements ISceneController {
   }
 
   dispose(ctx: EngineContext): void {
-    disposeObjectTree(
-      this.group,
-      ctx.assets.protectedTextures,
-      ctx.assets.protectedGeometries,
-    );
+    ctx.disposeTree(this.group);
   }
 }

@@ -1,0 +1,325 @@
+import type { TriplePresetId } from "../../domain/nbody3d";
+import type {
+  ActId,
+  AudioThemeId,
+  CosmologyPresetId,
+  DepthLevel,
+  SpoilerTier,
+} from "../../state/observatoryStore";
+
+export type SolarBodyId =
+  | "sun"
+  | "mercury"
+  | "venus"
+  | "earth"
+  | "mars"
+  | "jupiter"
+  | "saturn"
+  | "uranus"
+  | "neptune"
+  | "ceres"
+  | "moon"
+  | "phobos"
+  | "deimos"
+  | "io"
+  | "europa"
+  | "ganymede"
+  | "callisto"
+  | "enceladus"
+  | "rhea"
+  | "titan"
+  | "iapetus"
+  | "titania"
+  | "oberon"
+  | "triton"
+  | "charon"
+  | "voyager-1"
+  | "voyager-2"
+  | "new-horizons"
+  | "pluto"
+  | "iss"
+  | "tiangong"
+  | "arktika-m1"
+  | "jwst"
+  | "tesla-roadster"
+  | "europa-clipper"
+  | "space-elevator"
+  | "gw-earth"
+  | "staircase-probe"
+  | "gravity-bluespace"
+  | "bunker-jupiter"
+  | "bunker-uranus"
+  | "bunker-neptune"
+  | "halo-city"
+  | "pluto-vault";
+
+export interface UIStringsSchema {
+  brand: string;
+  subtitle: string;
+  languageLabel: string;
+  depthGroupLabel: string;
+  spoilerGroupLabel: string;
+  controlsSectionTitle: string;
+  tabControls: string;
+  tabTheory: string;
+  settingsButton: string;
+  settingsTitle: string;
+  zoomIn: string;
+  zoomOut: string;
+  helpButton: string;
+  helpDialogTitle: string;
+  audioShortOn: string;
+  audioShortOff: string;
+  audioDeckTitle: string;
+  audioCurrentTrackLabel: string;
+  audioVolumeLabel: string;
+  audioThemeLabel: string;
+  audioThemes: Record<AudioThemeId, string>;
+  dropletBattleLabel: string;
+  dropletSwordholderLabel: string;
+  dropletInspectLabel: string;
+  dropletSpecCardL1: string;
+  planetMoonsLabel: string;
+  ninesWord: string;
+  probeEpochBadge: string;
+  photoidPresetSafeL1: string;
+  photoidPresetUnbindL1: string;
+  photoidUnboundL1: string;
+  photoidIntactL1: string;
+  photoidMassL1Label: string;
+  photoidSpeedL1Label: string;
+  focusStarStrike: string;
+  focusGargantua: string;
+  replayImpact: string;
+  perturbationL1Label: string;
+  pastaDensityL1Label: string;
+  gwToggleL1: string;
+  sliceWL1Label: string;
+  flattenL1Label: string;
+  animateCollapse: string;
+  pauseCollapse: string;
+  pocketWithdrawnL1Label: string;
+  wormholeThroatL1Label: string;
+  pocketRecollapseOkL1: string;
+  pocketHeatDeathL1: string;
+  tourRegionLabel: string;
+  tourBack: string;
+  tourNext: string;
+  tourFinish: string;
+  tourSkip: string;
+  replayTourButton: string;
+  tourSteps: readonly { title: string; body: string }[];
+  depthLabels: Record<DepthLevel, { short: string; hint: string }>;
+  spoilerLabels: Record<SpoilerTier, string>;
+  bookNames: Record<1 | 2 | 3 | 4, string>;
+  epistemic: Record<
+    "verified" | "frontier-2026" | "fiction-bridge" | "book4-bridge",
+    string
+  >;
+  sagaMap: string;
+  sagaMapTitle: string;
+  close: string;
+  flyTo: string;
+  solarTargetLabel: string;
+  solarSpeedLabel: string;
+  frameInner: string;
+  frameEarth: string;
+  frameOuter: string;
+  frameFull: string;
+  click3dHint: string;
+  share: string;
+  copied: string;
+  resetView: string;
+  presentation: string;
+  exitPresentation: string;
+  audioOn: string;
+  audioOff: string;
+  hidePanel: string;
+  showPanel: string;
+  prevAct: string;
+  nextAct: string;
+  dragHint: string;
+  surfaceDragHint: string;
+  surfaceZoomLabel: string;
+  aimZiggurat: string;
+  aimSunA: string;
+  aimSunB: string;
+  aimSunC: string;
+  dropletSpecCard: string;
+  dropletInspectPastaCta: string;
+  photoidPresetSafe: string;
+  photoidPresetUnbind: string;
+  curvatureModeLabel: string;
+  gwShortLabel: string;
+  warpShortLabel: string;
+  flattenSnapZero: string;
+  flattenSnapFull: string;
+  pocketChartTitle: string;
+  scaleOverview: string;
+  scalePhysical: string;
+  lightPulse: string;
+  solarEraLabel: string;
+  solarEras: Record<
+    "real-2026" | "crisis-deterrence" | "bunker-era",
+    { short: string; badge: string }
+  >;
+  orbitalStripLabels: {
+    iss: string;
+    tiangong: string;
+    "arktika-m1": string;
+    glonass: string;
+    starlink: string;
+  };
+  play: string;
+  pause: string;
+  reset: string;
+  kickStar: string;
+  exportCsv: string;
+  runEnsemble: string;
+  runningEnsemble: string;
+  integratorLabel: string;
+  yoshidaSympLabel: string;
+  perturbationLabel: string;
+  perturbationOff: string;
+  tripleSpeedLabel: string;
+  potentialGrid: string;
+  velocityVectors: string;
+  shapeSphereTitle: string;
+  shapeSphereHint: string;
+  dropletExterior: string;
+  dropletPasta: string;
+  pastaDensityLabel: string;
+  pastaPhases: Record<
+    "gnocchi" | "spaghetti" | "lasagna" | "anti-lasagna" | "uniform-core",
+    string
+  >;
+  radioYearLabel: string;
+  radioReached: string;
+  landmarksCrossed: string;
+  darkForestScaleFmt: (starsFormatted: string) => string;
+  hrDiagramTitle: string;
+  hrSampleLabel: string;
+  photoidMassLabel: string;
+  photoidSpeedLabel: string;
+  dilationRsLabel: string;
+  photoidUnbound: string;
+  photoidIntact: string;
+  timeDilationTitle: string;
+  eraFrozen: string;
+  eraStable: string;
+  eraScorching: string;
+  sunWord: string;
+  altShort: string;
+  minClearanceLabel: string;
+  fluxLabel: string;
+  tempLabel: string;
+  warpBetaLabel: string;
+  warpSubluminalOk: string;
+  warpFtlWarning: string;
+  slice4dLabel: string;
+  flatten2dLabel: string;
+  wCoordLabel: string;
+  flattenLabel: string;
+  curvatureLabel: string;
+  triangleSizeLabel: string;
+  angleSumLabel: string;
+  pocketWithdrawnLabel: string;
+  wormholeThroatLabel: string;
+  pocketRecollapseOk: string;
+  pocketHeatDeath: string;
+  cccProgressLabel: string;
+  calabiYauAlphaLabel: string;
+  cccEras: Record<
+    "high-dim" | "matter-3d" | "dark-energy-far-future" | "conformal-crossover",
+    string
+  >;
+  cccEntropyTitle: string;
+  cccBigBangLabel: string;
+  cccCrossoverLabel: string;
+  energyDriftLabel: string;
+  angMomDriftLabel: string;
+  twinRmsLabel: string;
+  lyapunovLabel: string;
+  poincareTitle: string;
+  stoneLeighTitle: string;
+  escapedLabel: string;
+  medianTescLabel: string;
+  cosmologyTitle: string;
+  cosmoTodayLabel: string;
+  cosmoGyrUnit: string;
+  gwBenchTitle: string;
+  gwLabels: Record<
+    "starship-gravity" | "jupiter-orbit" | "lisa-smbh" | "lvk-bbh",
+    string
+  >;
+  noCommTitle: string;
+  noCommAlice: string;
+  noCommBob: string;
+  darkForestGameTitle: string;
+  rttLabel: string;
+  techDoublingsLabel: string;
+  citationsTitle: string;
+  webglFallbackTitle: string;
+  webglFallbackBody: string;
+  controlHints: {
+    perturbation: string;
+    integrator: string;
+    curvatureK: string;
+    dilationRs: string;
+    sliceW: string;
+    flatten: string;
+    wormhole: string;
+    calabiYau: string;
+  };
+  act10Legend: readonly [string, string, string];
+  audioActHint: Record<ActId, string>;
+  helpGuide: {
+    depthHeading: string;
+    depthItems: readonly string[];
+    storyHeading: string;
+    storyBody: string;
+    audioHeading: string;
+    shortcutsHeading: string;
+    shortcutsBody: string;
+    techHeading: string;
+    techItems: readonly string[];
+  };
+  units: {
+    au: string;
+    ly: string;
+    lh: string;
+    h: string;
+    kms: string;
+    rad: string;
+    yr: string;
+    myr: string;
+    kg: string;
+    stars: string;
+  };
+  sceneLabels: {
+    lightWaveFront: string;
+    plutoHeritage: string;
+    issShort: string;
+    tiangongShort: string;
+    arktikaShort: string;
+    jwstShort: string;
+    starmanShort: string;
+    europaClipperShort: string;
+    staircaseProbe: string;
+    gravityBluespaceShort: string;
+    bunkerJupiter: string;
+    bunkerUranus: string;
+    bunkerNeptune: string;
+    haloCity: string;
+    calabiYau6D: string;
+    cccAeonRings: string;
+  };
+  solarBodyNames: Record<SolarBodyId, string>;
+  presets: Record<TriplePresetId, string>;
+  cosmoPresets: Record<CosmologyPresetId, string>;
+  fateLabels: {
+    accelerating: string;
+    coasting: string;
+    recollapsing: string;
+  };
+}

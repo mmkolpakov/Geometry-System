@@ -1,20 +1,28 @@
-import { Play, Pause } from "lucide-react";
+import { Compass } from "lucide-react";
 import { useShallow } from "zustand/react/shallow";
 import { UI_STRINGS } from "../../content/uiStrings";
 import { TRIPLE_PRESET_IDS } from "../../domain/nbody3d";
-import { useObservatoryStore, type DepthLevel } from "../../state/observatoryStore";
+import {
+  useObservatoryStore,
+  type DepthLevel,
+  type SurfaceAimTarget,
+} from "../../state/observatoryStore";
 import { SegmentedControl } from "../components/SegmentedControl";
+import { SliderControl } from "../components/SliderControl";
 
 export function SurfaceSkyControls({ depth }: { depth: DepthLevel }) {
-  const { locale, triplePreset, triplePlaying, sim, patch } = useObservatoryStore(
-    useShallow((s) => ({
-      locale: s.locale,
-      triplePreset: s.triplePreset,
-      triplePlaying: s.triplePlaying,
-      sim: s.sim,
-      patch: s.patch,
-    })),
-  );
+  const { locale, triplePreset, triplePlaying, surfaceFov, sim, requestSurfaceAim, patch } =
+    useObservatoryStore(
+      useShallow((s) => ({
+        locale: s.locale,
+        triplePreset: s.triplePreset,
+        triplePlaying: s.triplePlaying,
+        surfaceFov: s.surfaceFov,
+        sim: s.sim,
+        requestSurfaceAim: s.requestSurfaceAim,
+        patch: s.patch,
+      })),
+    );
 
   const ui = UI_STRINGS[locale];
   const sky = sim.sky;
@@ -47,13 +55,45 @@ export function SurfaceSkyControls({ depth }: { depth: DepthLevel }) {
         }))}
       />
 
-      <div className="flex items-center gap-2">
+      <div className="space-y-2 rounded-xl border border-white/10 bg-white/4 p-2.5">
+        <SliderControl
+          label={ui.surfaceZoomLabel}
+          valueText={`${(58 / Math.max(14, surfaceFov)).toFixed(1)}× (${surfaceFov.toFixed(0)}°)`}
+          tone="cyan"
+          min={1.0}
+          max={4.0}
+          step={0.1}
+          value={Math.min(4.0, Math.max(1.0, 58 / Math.max(14, surfaceFov)))}
+          onChange={(mag) => patch({ surfaceFov: Math.max(14, Math.min(80, Math.round((58 / mag) * 10) / 10)) })}
+        />
+
+        <div className="grid grid-cols-4 gap-1">
+          {(
+            [
+              { id: "ziggurat", label: ui.aimZiggurat },
+              { id: "sun-0", label: ui.aimSunA },
+              { id: "sun-1", label: ui.aimSunB },
+              { id: "sun-2", label: ui.aimSunC },
+            ] as { id: SurfaceAimTarget; label: string }[]
+          ).map((item) => (
+            <button
+              key={item.id}
+              type="button"
+              data-testid={`aim-${item.id}`}
+              onClick={() => requestSurfaceAim(item.id)}
+              className="flex items-center justify-center gap-1 rounded-lg border border-white/12 bg-white/5 px-1.5 py-1 text-[11px] text-ink-secondary transition hover:border-amber/50 hover:text-amber-bright"
+            >
+              <Compass size={11} />
+              <span>{item.label}</span>
+            </button>
+          ))}
+        </div>
+
         <button
           type="button"
           onClick={() => patch({ triplePlaying: !triplePlaying })}
-          className="flex items-center gap-1.5 rounded-lg border border-white/15 bg-white/6 px-3 py-1.5 text-xs font-medium text-ink-primary transition hover:bg-white/12"
+          className="flex items-center gap-1.5 rounded-lg border border-white/15 bg-white/6 px-3 py-1 text-xs font-medium text-ink-primary transition hover:bg-white/12"
         >
-          {triplePlaying ? <Pause size={13} /> : <Play size={13} />}
           <span>{triplePlaying ? ui.pause : ui.play}</span>
         </button>
       </div>

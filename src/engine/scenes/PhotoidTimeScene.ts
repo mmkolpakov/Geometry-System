@@ -8,13 +8,15 @@ import { hashIndex } from "../../domain/random";
 import { computePhotoidImpact } from "../../domain/sagaPhysics";
 import type { ObservatoryState } from "../../state/observatoryStore";
 import { createGargantuaBlackHole, type GargantuaHandle } from "../blackHoleShader";
-import { disposeObjectTree } from "../modelUtils";
 import { PALETTE } from "../palette";
 import {
-  ATMOSPHERE_RIM_FRAGMENT,
-  ATMOSPHERE_RIM_VERTEX,
-  WAVE_SHELL_FRAGMENT,
-  WAVE_SHELL_VERTEX,
+  MACH_WAKE_FRAGMENT,
+  MACH_WAKE_VERTEX,
+  PHOTOID_DEBRIS_FRAGMENT,
+  PHOTOID_DEBRIS_VERTEX,
+  PLASMA_DETONATION_FRAGMENT,
+  PLASMA_DETONATION_VERTEX,
+  createAtmosphereRimMaterial,
 } from "../shaders";
 import type {
   ActEnvironmentConfig,
@@ -32,16 +34,19 @@ export class PhotoidTimeScene implements ISceneController {
     fov: 44,
     near: 0.1,
     far: 1400,
-    minDistance: 0.6,
-    maxDistance: 85,
+    minDistance: 0.25,
+    maxDistance: 65,
   };
 
   private starRoot = new THREE.Group();
   private starMesh: THREE.Mesh;
   private starCorona: THREE.Sprite;
+  private starCoronaShell: THREE.Mesh;
   private photoidGroup = new THREE.Group();
   private wakeCone: THREE.Mesh;
   private shockShell: THREE.Mesh;
+  private plasmaShell: THREE.Mesh;
+  private plasmaMat: THREE.ShaderMaterial;
   private debrisStream: THREE.Points;
   private debrisMat: THREE.ShaderMaterial;
   private ejectaMesh: THREE.InstancedMesh;
@@ -59,6 +64,10 @@ export class PhotoidTimeScene implements ISceneController {
   private innerClockAngle = 0;
   private gargantuaHandle: GargantuaHandle;
   private gargantuaGroup = new THREE.Group();
+  private lastFocusCounter = 0;
+  private lastReplayCounter = 0;
+  private replayOffset = 0;
+  private lastElapsed = 0;
 
   constructor(ctx: EngineContext) {
     const { assets } = ctx;
@@ -66,11 +75,13 @@ export class PhotoidTimeScene implements ISceneController {
     this.group.add(this.starRoot);
 
     this.starCorona = ctx.createCoronaSprite(ASTRO.SOLAR_TEFF_K, 3.6);
+    this.starCoronaShell = ctx.createCoronaShell(ASTRO.SOLAR_TEFF_K, 1.42);
+    const starFlare = ctx.createAnamorphicFlare(ASTRO.SOLAR_TEFF_K, 4.8, 1.1, 0.30);
     this.starMesh = new THREE.Mesh(
       new THREE.SphereGeometry(0.62, 42, 26),
       ctx.createStarMaterial(ASTRO.SOLAR_TEFF_K),
     );
-    this.starMesh.add(this.starCorona);
+    this.starMesh.add(this.starCorona, this.starCoronaShell, starFlare);
     this.starRoot.add(this.starMesh);
 
     this.starRoot.add(new THREE.PointLight("#fff2d6", 3.8, 20, 0.35));
@@ -100,18 +111,11 @@ export class PhotoidTimeScene implements ISceneController {
         pMesh.add(
           new THREE.Mesh(
             new THREE.SphereGeometry(ps.size * 1.12, 20, 14),
-            new THREE.ShaderMaterial({
-              vertexShader: ATMOSPHERE_RIM_VERTEX,
-              fragmentShader: ATMOSPHERE_RIM_FRAGMENT,
-              uniforms: {
-                uColor: { value: new THREE.Color(0.35, 0.72, 1.35) },
-                uSunWorldPos: { value: new THREE.Vector3(-2.2, 0, 0) },
-                uIntensity: { value: 1.25 },
-              },
-              transparent: true,
-              depthWrite: false,
-              blending: THREE.AdditiveBlending,
-            }),
+            createAtmosphereRimMaterial(
+              new THREE.Color(0.35, 0.72, 1.35),
+              1.25,
+              new THREE.Vector3(-2.2, 0, 0),
+            ),
           ),
         );
       }
@@ -176,11 +180,11 @@ export class PhotoidTimeScene implements ISceneController {
     this.shockShell = new THREE.Mesh(
       new THREE.SphereGeometry(1, 32, 20),
       new THREE.ShaderMaterial({
-        vertexShader: WAVE_SHELL_VERTEX,
-        fragmentShader: WAVE_SHELL_FRAGMENT,
+        vertexShader: PHOTOID_DEBRIS_VERTEX,
+        fragmentShader: PHOTOID_DEBRIS_FRAGMENT,
         uniforms: {
-          uColor: { value: new THREE.Color(1.4, 0.72, 0.3) },
-          uOpacity: { value: 0.22 },
+          uTime: ctx.uGlobalTime,
+          uOpacity: { value: 0.48 },
         },
         transparent: true,
         depthWrite: false,
@@ -191,18 +195,38 @@ export class PhotoidTimeScene implements ISceneController {
     this.shockShell.visible = false;
     this.starRoot.add(this.shockShell);
 
+    this.plasmaMat = new THREE.ShaderMaterial({
+      vertexShader: PLASMA_DETONATION_VERTEX,
+      fragmentShader: PLASMA_DETONATION_FRAGMENT,
+      uniforms: {
+        uTime: ctx.uGlobalTime,
+        uProgress: { value: 0 },
+        uCoreColor: { value: new THREE.Color(1.9, 1.65, 1.05) },
+        uOuterColor: { value: new THREE.Color(1.35, 0.42, 0.08) },
+        uOpacity: { value: 0 },
+      },
+      transparent: true,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+    });
+    this.plasmaShell = new THREE.Mesh(new THREE.SphereGeometry(0.95, 28, 18), this.plasmaMat);
+    this.plasmaShell.visible = false;
+    this.starRoot.add(this.plasmaShell);
+
     const core = new THREE.Mesh(
       new THREE.SphereGeometry(0.105, 16, 12),
       new THREE.MeshBasicMaterial({ color: new THREE.Color(1.4, 1.9, 2.4) }),
     );
+    const photoidFlare = ctx.createAnamorphicFlare(11000, 1.6, 0.36, 0.45);
     this.wakeCone = new THREE.Mesh(
-      new THREE.ConeGeometry(0.46, 2.6, 32, 1, true),
+      new THREE.CylinderGeometry(0.08, 0.48, 2.8, 32, 1, true),
       new THREE.ShaderMaterial({
-        vertexShader: WAVE_SHELL_VERTEX,
-        fragmentShader: WAVE_SHELL_FRAGMENT,
+        vertexShader: MACH_WAKE_VERTEX,
+        fragmentShader: MACH_WAKE_FRAGMENT,
         uniforms: {
-          uColor: { value: new THREE.Color(0.55, 1.25, 1.65) },
-          uOpacity: { value: 0.58 },
+          uTime: ctx.uGlobalTime,
+          uColor: { value: new THREE.Color(0.55, 1.32, 1.85) },
+          uOpacity: { value: 0.72 },
         },
         transparent: true,
         side: THREE.DoubleSide,
@@ -211,8 +235,8 @@ export class PhotoidTimeScene implements ISceneController {
       }),
     );
     this.wakeCone.rotation.z = -Math.PI / 2;
-    this.wakeCone.position.x = -1.32;
-    this.photoidGroup.add(core, this.wakeCone);
+    this.wakeCone.position.x = -1.42;
+    this.photoidGroup.add(core, photoidFlare, this.wakeCone);
     this.starRoot.add(this.photoidGroup);
 
     const debCount = 120;
@@ -341,13 +365,28 @@ export class PhotoidTimeScene implements ISceneController {
     };
   }
 
-  update(dt: number, elapsed: number, state: ObservatoryState): void {
+  update(dt: number, elapsed: number, state: ObservatoryState, ctx: EngineContext): void {
+    this.lastElapsed = elapsed;
+    if (state.photoidReplayCounter !== this.lastReplayCounter) {
+      this.lastReplayCounter = state.photoidReplayCounter;
+      this.replayOffset = this.lastElapsed;
+    }
+    if (state.photoidFocusCounter !== this.lastFocusCounter) {
+      this.lastFocusCounter = state.photoidFocusCounter;
+      if (state.photoidFocus === "gargantua") {
+        ctx.flyToPoint(this.gargantuaGroup.position, 4.4);
+      } else {
+        ctx.flyToPoint(new THREE.Vector3(-1.8, 0, 0), 7.2);
+      }
+    }
+
+    const simElapsed = Math.max(0, elapsed - this.replayOffset);
     const metrics = computePhotoidImpact(
       Math.pow(10, state.photoidMassExp),
       state.photoidSpeedNines,
     );
     const period = 4.8;
-    const cycle = (elapsed / period) % 1;
+    const cycle = (simElapsed / period) % 1;
     const approachFrac = Math.min(1, cycle / 0.52);
     this.photoidGroup.visible = cycle < 0.58;
     this.photoidGroup.position.set(-5.2 + approachFrac * 5.2, 0, 0);
@@ -365,14 +404,17 @@ export class PhotoidTimeScene implements ISceneController {
     );
     this.shockShell.visible = postCycle > 0 && postCycle < 1 && strength > 0.12;
     if (this.shockShell.visible) {
-      this.shockShell.scale.setScalar(0.65 + postCycle * (1.25 + strength * 0.95));
+      this.shockShell.scale.setScalar(0.65 + postCycle * (1.45 + strength * 1.15));
       const sm = this.shockShell.material as THREE.ShaderMaterial;
-      (sm.uniforms.uColor.value as THREE.Color).setRGB(
-        metrics.canUnbindSun ? 1.55 : 1.15,
-        metrics.canUnbindSun ? 0.65 : 0.88,
-        0.28,
-      );
-      sm.uniforms.uOpacity.value = Math.sin(postCycle * Math.PI) * 0.24;
+      sm.uniforms.uOpacity.value = Math.sin(postCycle * Math.PI) * 0.58;
+    }
+
+    this.plasmaShell.visible = postCycle > 0 && postCycle < 0.85 && metrics.canUnbindSun;
+    if (this.plasmaShell.visible) {
+      const pProg = postCycle / 0.85;
+      this.plasmaShell.scale.setScalar(0.75 + pProg * 1.65);
+      this.plasmaMat.uniforms.uProgress.value = pProg;
+      this.plasmaMat.uniforms.uOpacity.value = Math.sin(pProg * Math.PI) * 0.86;
     }
 
     const unboundPhase =
@@ -401,12 +443,11 @@ export class PhotoidTimeScene implements ISceneController {
         0.9 * (1 - unboundPhase * 0.5);
     }
 
-    const cycleIndex = Math.floor(elapsed / period);
+    const cycleIndex = Math.floor(simElapsed / period);
     const impactElapsed = (cycleIndex + 0.52) * period;
     for (let i = 0; i < this.systemPlanets.length; i++) {
       const sp = this.systemPlanets[i];
       if (metrics.canUnbindSun && cycle > 0.52) {
-        // Straight inertial tangent departure (v ~ r^(-1/2)) from exact impact anomaly
         const theta0 = impactElapsed * sp.speed + sp.phase;
         const ox = Math.cos(theta0) * sp.radius;
         const oz = Math.sin(theta0) * sp.radius;
@@ -421,7 +462,7 @@ export class PhotoidTimeScene implements ISceneController {
         sp.mesh.scale.setScalar(Math.max(0.05, resetFade));
         (sp.orbit.material as THREE.LineBasicMaterial).opacity = 0.06;
       } else {
-        const ang = elapsed * sp.speed + sp.phase;
+        const ang = simElapsed * sp.speed + sp.phase;
         sp.mesh.position.set(Math.cos(ang) * sp.radius, 0, Math.sin(ang) * sp.radius);
         sp.mesh.scale.setScalar(1);
         (sp.orbit.material as THREE.LineBasicMaterial).opacity = 0.24;
@@ -450,10 +491,6 @@ export class PhotoidTimeScene implements ISceneController {
   }
 
   dispose(ctx: EngineContext): void {
-    disposeObjectTree(
-      this.group,
-      ctx.assets.protectedTextures,
-      ctx.assets.protectedGeometries,
-    );
+    ctx.disposeTree(this.group);
   }
 }

@@ -1,6 +1,6 @@
-# Kontur · Контур · 界线 — Design & Scientific Integrity Contract (v3.0)
+# EPHEMERIS · ЭФЕМЕРИДА · 星历 — Design & Scientific Integrity Contract (v6.0)
 
-This document defines the non-negotiable visual, scientific, and UX principles for **Kontur**. Any human contributor or AI agent modifying the project must uphold every rule below.
+This document defines the non-negotiable visual, scientific, and UX principles for **EPHEMERIS**. Any human contributor or AI agent modifying the project must uphold every rule below.
 
 ## 1. Spatial Canvas First (Zero Card-Portal UI)
 - The viewport (`100vw × 100vh`) is **always** a live, continuous 3D astronomical observatory canvas spanning all **10 Acts (Books I–IV, through *The Redemption of Time*)**.

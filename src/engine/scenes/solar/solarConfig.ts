@@ -1,0 +1,154 @@
+/**
+ * Authoritative configuration, scaling laws, physical moon/ring clearances, and framing presets
+ * for Act 01 (Solar System & Three-Body Cosmic Eras).
+ */
+
+import * as THREE from "three";
+import { MAJOR_KEPLER_MOONS, type MoonKeplerSpec } from "../../../domain/systems";
+import type { SolarFramePreset } from "../../../state/observatoryStore";
+
+export const DEG2RAD = Math.PI / 180;
+export const SUN_PHYS_RADIUS = 0.068;
+
+export function solarScaleRadius(rAu: number, physical: boolean): number {
+  if (physical) return rAu * 0.42;
+  return rAu > 1e-6 ? 1.55 + 3.15 * Math.log1p(rAu * 1.35) : 0;
+}
+
+export function solarScalePoint(
+  x: number,
+  y: number,
+  z: number,
+  physical: boolean,
+  out: THREE.Vector3,
+): THREE.Vector3 {
+  const r = Math.hypot(x, y, z);
+  if (r <= 1e-6) return out.set(0, 0, 0);
+  const scale = solarScaleRadius(r, physical) / r;
+  return out.set(x * scale, z * scale, -y * scale);
+}
+
+export function getPlanetVisualRadius(
+  bodyId: string,
+  radiusKm: number | undefined,
+  overviewRadius: number,
+  physical: boolean,
+): number {
+  if (!physical) return overviewRadius;
+  if (bodyId === "sun") return SUN_PHYS_RADIUS;
+  return Math.max(
+    0.0085,
+    SUN_PHYS_RADIUS * Math.cbrt((radiusKm ?? 6371) / 695700) * 0.55,
+  );
+}
+
+export interface PlanetVisualConfig {
+  radius: number;
+  obliquityRad: number;
+  texFile?: string;
+  isGas?: boolean;
+  roughness: number;
+  atmo?: { radiusMult: number; rgb: [number, number, number]; intensity: number };
+}
+
+export const PLANET_VISUALS: Record<string, PlanetVisualConfig> = {
+  sun: { radius: 0.78, obliquityRad: 7.25 * DEG2RAD, roughness: 1 },
+  mercury: { radius: 0.09, obliquityRad: 0.03 * DEG2RAD, roughness: 0.86 },
+  venus: {
+    radius: 0.135,
+    obliquityRad: 177.4 * DEG2RAD,
+    texFile: "venus.jpg",
+    roughness: 0.84,
+    atmo: { radiusMult: 1.09, rgb: [0.95, 0.78, 0.45], intensity: 0.92 },
+  },
+  earth: {
+    radius: 0.145,
+    obliquityRad: 23.44 * DEG2RAD,
+    texFile: "earth.png",
+    roughness: 0.72,
+    atmo: { radiusMult: 1.11, rgb: [0.35, 0.72, 1.35], intensity: 1.25 },
+  },
+  mars: {
+    radius: 0.105,
+    obliquityRad: 25.19 * DEG2RAD,
+    texFile: "mars.jpg",
+    roughness: 0.84,
+    atmo: { radiusMult: 1.08, rgb: [0.92, 0.48, 0.28], intensity: 0.62 },
+  },
+  jupiter: { radius: 0.34, obliquityRad: 3.13 * DEG2RAD, texFile: "jupiter.jpg", isGas: true, roughness: 0.82 },
+  saturn: { radius: 0.28, obliquityRad: 26.73 * DEG2RAD, texFile: "saturn.jpg", isGas: true, roughness: 0.82 },
+  uranus: { radius: 0.20, obliquityRad: 97.77 * DEG2RAD, isGas: true, roughness: 0.84 },
+  neptune: { radius: 0.20, obliquityRad: 28.32 * DEG2RAD, texFile: "neptune.jpg", isGas: true, roughness: 0.84 },
+};
+
+export interface MoonVisualSpec {
+  id: string;
+  parentId: string;
+  texFile: string;
+  radius: number;
+  orbitRadius: number;
+  physicalOrbitRadius: number;
+  physicalAu: number;
+  keplerSpec?: MoonKeplerSpec;
+  hazeColor?: [number, number, number];
+}
+
+export const MAJOR_MOONS: MoonVisualSpec[] = [
+  { id: "moon", parentId: "earth", texFile: "moon.jpg", radius: 0.036, orbitRadius: 0.31, physicalOrbitRadius: 0.029, physicalAu: 0.00257 },
+  { id: "phobos", parentId: "mars", texFile: "moon.jpg", radius: 0.015, orbitRadius: 0.19, physicalOrbitRadius: 0.0145, physicalAu: 0.000063, keplerSpec: MAJOR_KEPLER_MOONS[0] },
+  { id: "deimos", parentId: "mars", texFile: "moon.jpg", radius: 0.012, orbitRadius: 0.25, physicalOrbitRadius: 0.0205, physicalAu: 0.000157, keplerSpec: MAJOR_KEPLER_MOONS[1] },
+  { id: "io", parentId: "jupiter", texFile: "io.jpg", radius: 0.038, orbitRadius: 0.46, physicalOrbitRadius: 0.034, physicalAu: 0.00282 },
+  { id: "europa", parentId: "jupiter", texFile: "europa.jpg", radius: 0.036, orbitRadius: 0.56, physicalOrbitRadius: 0.044, physicalAu: 0.00449 },
+  { id: "ganymede", parentId: "jupiter", texFile: "ganymede.jpg", radius: 0.050, orbitRadius: 0.68, physicalOrbitRadius: 0.056, physicalAu: 0.00716 },
+  { id: "callisto", parentId: "jupiter", texFile: "callisto.jpg", radius: 0.044, orbitRadius: 0.80, physicalOrbitRadius: 0.076, physicalAu: 0.01259 },
+  { id: "enceladus", parentId: "saturn", texFile: "enceladus.jpg", radius: 0.025, orbitRadius: 0.72, physicalOrbitRadius: 0.046, physicalAu: 0.00159, keplerSpec: MAJOR_KEPLER_MOONS[2] },
+  { id: "rhea", parentId: "saturn", texFile: "moon.jpg", radius: 0.031, orbitRadius: 0.82, physicalOrbitRadius: 0.056, physicalAu: 0.00352, keplerSpec: MAJOR_KEPLER_MOONS[3] },
+  { id: "titan", parentId: "saturn", texFile: "titan.jpg", radius: 0.052, orbitRadius: 0.94, physicalOrbitRadius: 0.072, physicalAu: 0.00817, keplerSpec: MAJOR_KEPLER_MOONS[4], hazeColor: [0.95, 0.68, 0.28] },
+  { id: "iapetus", parentId: "saturn", texFile: "callisto.jpg", radius: 0.029, orbitRadius: 1.07, physicalOrbitRadius: 0.115, physicalAu: 0.0238, keplerSpec: MAJOR_KEPLER_MOONS[5] },
+  { id: "titania", parentId: "uranus", texFile: "europa.jpg", radius: 0.028, orbitRadius: 0.42, physicalOrbitRadius: 0.032, physicalAu: 0.00291, keplerSpec: MAJOR_KEPLER_MOONS[6] },
+  { id: "oberon", parentId: "uranus", texFile: "callisto.jpg", radius: 0.026, orbitRadius: 0.52, physicalOrbitRadius: 0.041, physicalAu: 0.0039, keplerSpec: MAJOR_KEPLER_MOONS[7] },
+  { id: "triton", parentId: "neptune", texFile: "enceladus.jpg", radius: 0.038, orbitRadius: 0.42, physicalOrbitRadius: 0.029, physicalAu: 0.00237, keplerSpec: MAJOR_KEPLER_MOONS[8] },
+  { id: "charon", parentId: "pluto", texFile: "moon.jpg", radius: 0.036, orbitRadius: 0.22, physicalOrbitRadius: 0.019, physicalAu: 0.00013, keplerSpec: MAJOR_KEPLER_MOONS[9] },
+];
+
+export interface TargetEntry {
+  object: THREE.Object3D;
+  flyDist: (physical: boolean) => number;
+  bias: "bunker" | "pluto" | "default";
+}
+
+export const SOLAR_FRAME_CONFIG: Record<
+  SolarFramePreset,
+  { bodyId?: string; pos: [number, number, number]; target: [number, number, number]; offset: (physical: boolean) => number }
+> = {
+  inner: {
+    pos: [0, 3.8, 7.2],
+    target: [0, 0, 0],
+    offset: (physical) => (physical ? 1.4 : 8.2),
+  },
+  earth: {
+    bodyId: "earth",
+    pos: [0, 1.4, 2.2],
+    target: [0, 0, 0],
+    offset: (physical) => (physical ? 0.048 : 0.72),
+  },
+  outer: {
+    pos: [0, 11.5, 22.5],
+    target: [0, 0, 0],
+    offset: (physical) => (physical ? 12 : 25),
+  },
+  full: {
+    pos: [0, 19, 38],
+    target: [0, 0, 0],
+    offset: (physical) => (physical ? 24 : 42),
+  },
+};
+
+export function isObjectTreeVisible(obj: THREE.Object3D): boolean {
+  let cur: THREE.Object3D | null = obj;
+  while (cur) {
+    if (!cur.visible) return false;
+    cur = cur.parent;
+  }
+  return true;
+}

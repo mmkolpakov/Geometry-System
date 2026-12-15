@@ -1,0 +1,187 @@
+/**
+ * Screen-space projection labels for Act 01 Solar System bodies, probes, satellites & era bases.
+ */
+
+import * as THREE from "three";
+import { UI_STRINGS } from "../../../content/uiStrings";
+import { propagateDeepSpaceProbe } from "../../../domain/systems";
+import type { ObservatoryState } from "../../../state/observatoryStore";
+import type { EngineContext, ScreenLabel } from "../../types";
+import { isObjectTreeVisible } from "./solarConfig";
+import type { SolarEraStructures } from "./SolarEraStructures";
+import type { SolarPlanetBuilder } from "./SolarPlanetBuilder";
+import type { SolarSatellitesController } from "./SolarSatellitesController";
+
+const tmpPos = new THREE.Vector3();
+
+export function emitSolarLabels(
+  state: ObservatoryState,
+  ctx: EngineContext,
+  solarYears: number,
+  lightPulseRadius: number,
+  lightPulseVisible: boolean,
+  lightPulseHours: number,
+  planets: SolarPlanetBuilder,
+  satellites: SolarSatellitesController,
+  eras: SolarEraStructures,
+  labelsOut: ScreenLabel[],
+): void {
+  const ui = UI_STRINGS[state.locale];
+  const selectedId = state.selectedSolarBody;
+  const isReal = state.solarEra === "real-2026";
+
+  if (lightPulseVisible) {
+    const scrWave = ctx.projectToScreen(tmpPos.set(lightPulseRadius * 0.88, 0.35, 0));
+    labelsOut.push({
+      id: "solar-light-wave",
+      text: ui.sceneLabels.lightWaveFront,
+      subtext: `${lightPulseHours.toFixed(1)} ${ui.units.h}`,
+      x: scrWave.x,
+      y: scrWave.y,
+      visible: scrWave.visible,
+      accent: true,
+    });
+  }
+
+  for (const id of ["earth", "mars", "jupiter", "saturn", "neptune"] as const) {
+    const root = planets.planetRoots.get(id);
+    const surf = planets.planetSurfaces.get(id);
+    if (!root || !surf) continue;
+    tmpPos.copy(root.position);
+    tmpPos.y += surf.scale.y * 1.45;
+    const scr = ctx.projectToScreen(tmpPos);
+    labelsOut.push({
+      id: `solar-${id}`,
+      text: ui.solarBodyNames[id],
+      x: scr.x,
+      y: scr.y,
+      visible: scr.visible,
+      accent: selectedId === id,
+    });
+  }
+
+  if (planets.plutoSurface) {
+    tmpPos.copy(planets.plutoRoot.position);
+    tmpPos.y += planets.plutoSurface.scale.y * 1.8 + (state.solarPhysicalScale ? 0.014 : 0.08);
+    const scr = ctx.projectToScreen(tmpPos);
+    labelsOut.push({
+      id: "solar-pluto",
+      text:
+        state.solarEra === "bunker-era"
+          ? ui.sceneLabels.plutoHeritage
+          : ui.solarBodyNames.pluto,
+      x: scr.x,
+      y: scr.y,
+      visible: scr.visible,
+      accent: selectedId === "pluto" || selectedId === "pluto-vault",
+    });
+  }
+
+  if (isReal && state.orbitals) {
+    for (const p of state.orbitals.deepSpace) {
+      const m = satellites.deepSpaceMarkers.get(p.id);
+      if (!m || !isObjectTreeVisible(m)) continue;
+      tmpPos.copy(m.position);
+      tmpPos.y += 0.24 * m.scale.y;
+      const scr = ctx.projectToScreen(tmpPos);
+      labelsOut.push({
+        id: `ds-${p.id}`,
+        text:
+          p.id === "jwst"
+            ? ui.sceneLabels.jwstShort
+            : p.id === "tesla-roadster"
+              ? ui.sceneLabels.starmanShort
+              : ui.sceneLabels.europaClipperShort,
+        x: scr.x,
+        y: scr.y,
+        visible: scr.visible,
+        accent: selectedId === p.id,
+      });
+    }
+    if (
+      (selectedId === "iss" || selectedId === "tiangong" || selectedId === "arktika-m1") &&
+      satellites.stationMeshes.has(selectedId)
+    ) {
+      const stMesh = satellites.stationMeshes.get(selectedId)!;
+      if (isObjectTreeVisible(stMesh)) {
+        stMesh.getWorldPosition(tmpPos);
+        tmpPos.y += state.solarPhysicalScale ? 0.012 : 0.09;
+        const scr = ctx.projectToScreen(tmpPos);
+        labelsOut.push({
+          id: `orb-${selectedId}`,
+          text:
+            selectedId === "iss"
+              ? ui.sceneLabels.issShort
+              : selectedId === "tiangong"
+                ? ui.sceneLabels.tiangongShort
+                : ui.sceneLabels.arktikaShort,
+          x: scr.x,
+          y: scr.y,
+          visible: scr.visible,
+          accent: true,
+        });
+      }
+    }
+  } else if (state.solarEra === "crisis-deterrence") {
+    tmpPos.copy(eras.staircaseProbe.position);
+    tmpPos.y += state.solarPhysicalScale ? 0.04 : 0.34;
+    const scr = ctx.projectToScreen(tmpPos);
+    labelsOut.push({
+      id: "era-staircase",
+      text: ui.sceneLabels.staircaseProbe,
+      x: scr.x,
+      y: scr.y,
+      visible: scr.visible,
+      accent: selectedId === "staircase-probe",
+    });
+
+    tmpPos.copy(eras.gravityBlueSpace.position);
+    tmpPos.y += state.solarPhysicalScale ? 0.04 : 0.34;
+    const scrGb = ctx.projectToScreen(tmpPos);
+    labelsOut.push({
+      id: "era-gravity-bluespace",
+      text: ui.sceneLabels.gravityBluespaceShort,
+      x: scrGb.x,
+      y: scrGb.y,
+      visible: scrGb.visible,
+      accent: selectedId === "gravity-bluespace",
+    });
+  } else if (state.solarEra === "bunker-era") {
+    for (const [id, root, lbl] of [
+      ["bunker-jupiter", eras.bunkerJupiterRoot, ui.sceneLabels.bunkerJupiter],
+      ["halo-city", eras.bunkerSaturnRoot, ui.sceneLabels.haloCity],
+      ["bunker-uranus", eras.bunkerUranusRoot, ui.sceneLabels.bunkerUranus],
+      ["bunker-neptune", eras.bunkerNeptuneRoot, ui.sceneLabels.bunkerNeptune],
+    ] as const) {
+      tmpPos.copy(root.position);
+      tmpPos.y += state.solarPhysicalScale ? 0.032 : 0.32;
+      const scrB = ctx.projectToScreen(tmpPos);
+      labelsOut.push({
+        id: `era-${id}`,
+        text: lbl,
+        x: scrB.x,
+        y: scrB.y,
+        visible: scrB.visible,
+        accent: selectedId === id,
+      });
+    }
+  }
+
+  for (const sc of state.spacecraft) {
+    const marker = satellites.spacecraftMarkers.get(sc.id);
+    if (!marker || !marker.visible) continue;
+    const prop = propagateDeepSpaceProbe(sc, solarYears);
+    tmpPos.copy(marker.position);
+    tmpPos.y += 0.32 * marker.scale.y;
+    const scr = ctx.projectToScreen(tmpPos);
+    labelsOut.push({
+      id: `sc-${sc.id}`,
+      text: sc.name[state.locale],
+      subtext: `${prop.distanceAu.toFixed(1)} ${ui.units.au}`,
+      x: scr.x,
+      y: scr.y,
+      visible: scr.visible,
+      accent: selectedId === sc.id,
+    });
+  }
+}

@@ -1,3 +1,4 @@
+import { RotateCcw } from "lucide-react";
 import { useShallow } from "zustand/react/shallow";
 import { UI_STRINGS } from "../../content/uiStrings";
 import { ASTRO } from "../../domain/constants";
@@ -17,16 +18,27 @@ export function PhotoidControls({
   depth: DepthLevel;
   onPulseSound: (kind?: PulseSoundKind) => void;
 }) {
-  const { locale, photoidMassExp, photoidSpeedNines, dilationRsRatio, patch } =
-    useObservatoryStore(
-      useShallow((s) => ({
-        locale: s.locale,
-        photoidMassExp: s.photoidMassExp,
-        photoidSpeedNines: s.photoidSpeedNines,
-        dilationRsRatio: s.dilationRsRatio,
-        patch: s.patch,
-      })),
-    );
+  const {
+    locale,
+    photoidMassExp,
+    photoidSpeedNines,
+    dilationRsRatio,
+    photoidFocus,
+    requestPhotoidFocus,
+    requestPhotoidReplay,
+    patch,
+  } = useObservatoryStore(
+    useShallow((s) => ({
+      locale: s.locale,
+      photoidMassExp: s.photoidMassExp,
+      photoidSpeedNines: s.photoidSpeedNines,
+      dilationRsRatio: s.dilationRsRatio,
+      photoidFocus: s.photoidFocus,
+      requestPhotoidFocus: s.requestPhotoidFocus,
+      requestPhotoidReplay: s.requestPhotoidReplay,
+      patch: s.patch,
+    })),
+  );
 
   const ui = UI_STRINGS[locale];
   const massKg = Math.pow(10, photoidMassExp);
@@ -66,6 +78,44 @@ export function PhotoidControls({
           }`}
         >
           {depth === "L1" ? ui.photoidPresetUnbindL1 : ui.photoidPresetUnbind}
+        </button>
+      </div>
+
+      <div className="grid grid-cols-3 gap-1">
+        <button
+          type="button"
+          onClick={() => requestPhotoidFocus("system")}
+          aria-pressed={photoidFocus === "system"}
+          className={`rounded-lg border px-2 py-1 text-[11px] font-medium transition ${
+            photoidFocus === "system"
+              ? "border-amber/60 bg-amber/15 text-amber-bright"
+              : "border-white/12 bg-white/4 text-ink-secondary hover:bg-white/10"
+          }`}
+        >
+          {ui.focusStarStrike}
+        </button>
+        <button
+          type="button"
+          onClick={() => requestPhotoidFocus("gargantua")}
+          aria-pressed={photoidFocus === "gargantua"}
+          className={`rounded-lg border px-2 py-1 text-[11px] font-medium transition ${
+            photoidFocus === "gargantua"
+              ? "border-cyan/60 bg-cyan/15 text-cyan-bright"
+              : "border-white/12 bg-white/4 text-ink-secondary hover:bg-white/10"
+          }`}
+        >
+          {ui.focusGargantua}
+        </button>
+        <button
+          type="button"
+          onClick={() => {
+            requestPhotoidReplay();
+            onPulseSound("chirp");
+          }}
+          className="flex items-center justify-center gap-1 rounded-lg border border-white/12 bg-white/4 px-2 py-1 text-[11px] text-ink-secondary transition hover:border-amber/45 hover:text-white"
+        >
+          <RotateCcw size={11} />
+          <span>{ui.replayImpact}</span>
         </button>
       </div>
 

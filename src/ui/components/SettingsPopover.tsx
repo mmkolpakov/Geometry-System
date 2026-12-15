@@ -1,0 +1,173 @@
+import { Check, EyeOff, RotateCcw, Settings, Share2 } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { useShallow } from "zustand/react/shallow";
+import { UI_STRINGS } from "../../content/uiStrings";
+import {
+  LOCALES,
+  SPOILER_TIERS,
+  useObservatoryStore,
+  type Locale,
+  type SpoilerTier,
+} from "../../state/observatoryStore";
+
+const LOCALE_LABELS: Record<Locale, string> = {
+  ru: "RU",
+  en: "EN",
+  "zh-CN": "中文",
+};
+
+export function SettingsPopover() {
+  const { locale, spoilerTier, setLocale, setSpoilerTier, requestCameraReset, togglePresentationMode } =
+    useObservatoryStore(
+      useShallow((s) => ({
+        locale: s.locale,
+        spoilerTier: s.spoilerTier,
+        setLocale: s.setLocale,
+        setSpoilerTier: s.setSpoilerTier,
+        requestCameraReset: s.requestCameraReset,
+        togglePresentationMode: s.togglePresentationMode,
+      })),
+    );
+
+  const [open, setOpen] = useState(false);
+  const [copied, setCopied] = useState(false);
+  const wrapRef = useRef<HTMLDivElement | null>(null);
+  const ui = UI_STRINGS[locale];
+
+  useEffect(() => {
+    if (!open) return;
+    const onDown = (e: PointerEvent) => {
+      if (wrapRef.current && !wrapRef.current.contains(e.target as Node)) {
+        setOpen(false);
+      }
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setOpen(false);
+    };
+    window.addEventListener("pointerdown", onDown);
+    window.addEventListener("keydown", onKey);
+    return () => {
+      window.removeEventListener("pointerdown", onDown);
+      window.removeEventListener("keydown", onKey);
+    };
+  }, [open]);
+
+  useEffect(() => {
+    if (!copied) return;
+    const t = window.setTimeout(() => setCopied(false), 1800);
+    return () => window.clearTimeout(t);
+  }, [copied]);
+
+  const handleCopyShare = () => {
+    void navigator.clipboard?.writeText(window.location.href);
+    setCopied(true);
+  };
+
+  return (
+    <div ref={wrapRef} className="relative">
+      <button
+        type="button"
+        data-testid="settings-button"
+        onClick={() => setOpen((v) => !v)}
+        aria-expanded={open}
+        aria-label={ui.settingsButton}
+        title={ui.settingsTitle}
+        className={`obs-bar flex items-center gap-1.5 rounded-xl px-2.5 py-2 text-xs font-medium transition ${
+          open ? "border-amber/55 text-white" : "text-ink-secondary hover:text-white"
+        }`}
+      >
+        <Settings size={14} className="text-amber" />
+        <span className="font-mono-tabular uppercase">{LOCALE_LABELS[locale]}</span>
+      </button>
+
+      {open && (
+        <div
+          role="dialog"
+          data-testid="settings-popover"
+          aria-label={ui.settingsTitle}
+          className="obs-panel absolute right-0 top-full z-40 mt-2 w-64 space-y-3 rounded-2xl p-3.5 text-xs text-ink-primary shadow-2xl"
+        >
+          <div className="font-semibold tracking-wider uppercase text-amber">
+            {ui.settingsTitle}
+          </div>
+
+          <div className="space-y-1">
+            <div className="text-ink-muted">{ui.languageLabel}</div>
+            <div
+              className="grid grid-cols-3 gap-1 rounded-xl border border-white/10 bg-white/4 p-1"
+              role="group"
+              aria-label={ui.languageLabel}
+            >
+              {LOCALES.map((loc) => (
+                <button
+                  key={loc}
+                  type="button"
+                  data-testid={`lang-${loc}`}
+                  aria-pressed={locale === loc}
+                  onClick={() => setLocale(loc)}
+                  className={`rounded-lg px-2 py-1.5 font-medium transition ${
+                    locale === loc
+                      ? "bg-amber font-semibold text-canvas"
+                      : "text-ink-secondary hover:bg-white/8 hover:text-white"
+                  }`}
+                >
+                  {LOCALE_LABELS[loc]}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <label className="block space-y-1">
+            <span className="text-ink-muted">{ui.spoilerGroupLabel}</span>
+            <select
+              aria-label={ui.spoilerGroupLabel}
+              data-testid="spoiler-select"
+              value={spoilerTier}
+              onChange={(e) => setSpoilerTier(e.target.value as SpoilerTier)}
+              className="w-full cursor-pointer rounded-xl border border-white/12 bg-inset px-2.5 py-1.5 text-xs font-medium text-ink-primary"
+            >
+              {SPOILER_TIERS.map((tier) => (
+                <option key={tier} value={tier} className="bg-surface">
+                  {ui.spoilerLabels[tier]}
+                </option>
+              ))}
+            </select>
+          </label>
+
+          <div className="grid grid-cols-3 gap-1 border-t border-white/10 pt-2.5">
+            <button
+              type="button"
+              onClick={() => {
+                requestCameraReset();
+                setOpen(false);
+              }}
+              className="flex items-center justify-center gap-1 rounded-lg border border-white/10 bg-white/5 px-2 py-1.5 text-ink-secondary transition hover:bg-white/12 hover:text-white"
+              title={ui.resetView}
+            >
+              <RotateCcw size={12} />
+            </button>
+            <button
+              type="button"
+              onClick={handleCopyShare}
+              className="flex items-center justify-center gap-1 rounded-lg border border-white/10 bg-white/5 px-2 py-1.5 text-ink-secondary transition hover:bg-white/12 hover:text-white"
+              title={ui.share}
+            >
+              {copied ? <Check size={12} className="text-ok" /> : <Share2 size={12} />}
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                togglePresentationMode();
+                setOpen(false);
+              }}
+              className="flex items-center justify-center gap-1 rounded-lg border border-white/10 bg-white/5 px-2 py-1.5 text-ink-secondary transition hover:bg-white/12 hover:text-white"
+              title={ui.presentation}
+            >
+              <EyeOff size={12} />
+            </button>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

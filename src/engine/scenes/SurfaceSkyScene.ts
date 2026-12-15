@@ -8,7 +8,6 @@ import { kelvinToLinearRgb } from "../../domain/blackbody";
 import { hashIndex } from "../../domain/random";
 import { UI_STRINGS } from "../../content/uiStrings";
 import type { ObservatoryState } from "../../state/observatoryStore";
-import { disposeObjectTree } from "../modelUtils";
 import {
   SURFACE_CLOUDS_FRAGMENT,
   SURFACE_CLOUDS_VERTEX,
@@ -72,20 +71,26 @@ export class SurfaceSkyScene implements ISceneController {
     fov: 58,
     near: 0.1,
     far: 420,
-    minDistance: 0.12,
-    maxDistance: 1.2,
-    minPolarAngle: Math.PI * 0.42,
-    maxPolarAngle: Math.PI * 0.96,
+    minDistance: 0.15,
+    maxDistance: 0.15,
+    minPolarAngle: Math.PI * 0.28,
+    maxPolarAngle: Math.PI * 0.97,
     enablePan: false,
+    zoomMode: "fov",
+    minFov: 14,
+    maxFov: 80,
+    rotateSpeed: 0.85,
   };
 
   private readonly fog = new THREE.FogExp2("#141c2a", 0.0115);
   private skyDomeMat: THREE.ShaderMaterial;
   private cloudDomeMat: THREE.ShaderMaterial;
+  private eraParticleMat: THREE.ShaderMaterial;
   private surfaceBasinMat: THREE.MeshStandardMaterial;
   private surfacePendulumPivots: THREE.Group[] = [];
   private surfaceStarMeshes: THREE.Mesh[] = [];
   private surfaceStarCoronas: THREE.Sprite[] = [];
+  private surfaceStarFlares: THREE.Sprite[] = [];
   private surfaceSunLights: THREE.DirectionalLight[] = [];
   private surfaceHemiLight: THREE.HemisphereLight;
   private surfaceTerrainMat: THREE.MeshStandardMaterial;
@@ -98,7 +103,7 @@ export class SurfaceSkyScene implements ISceneController {
   private surfaceYawInitialized = false;
   private surfaceLastPreset = "";
   private lastSimTime = 0;
-  private shadowCaster: THREE.DirectionalLight | null = null;
+  private lastAimCounter = 0;
 
   private tmpDir = new THREE.Vector3();
   private tmpPos = new THREE.Vector3();
@@ -130,6 +135,7 @@ export class SurfaceSkyScene implements ISceneController {
         uStarFlux: { value: [0.6, 0.35, 0.8] },
         uTempNorm: { value: 0.45 },
         uDaylight: { value: 0.7 },
+        uTime: ctx.uGlobalTime,
       },
       side: THREE.BackSide,
       depthWrite: false,
@@ -423,16 +429,76 @@ export class SurfaceSkyScene implements ISceneController {
       dLight.target.position.set(0, 0, pyrZ * 0.65);
       this.group.add(dLight, dLight.target);
       this.surfaceSunLights.push(dLight);
-      if (i === 0) this.shadowCaster = dLight;
 
       const mesh = new THREE.Mesh(assets.sphereMed, ctx.createStarMaterial(temps[i]));
       mesh.renderOrder = 2;
       const corona = ctx.createCoronaSprite(temps[i], 3.2, 0.46);
-      mesh.add(corona);
+      const flare = ctx.createAnamorphicFlare(temps[i], 6.4, 1.4, 0.26);
+      mesh.add(corona, flare);
       this.group.add(mesh);
       this.surfaceStarMeshes.push(mesh);
       this.surfaceStarCoronas.push(corona);
+      this.surfaceStarFlares.push(flare);
     }
+
+    // GPU Era Atmosphere Particles: crystalline ice flakes in cold eras -> drifting embers in scorch eras
+    const pCount = 180;
+    const pPos = new Float32Array(pCount * 3);
+    const pSeed = new Float32Array(pCount * 3);
+    for (let i = 0; i < pCount; i++) {
+      const u = hashIndex(i, 21);
+      const v = hashIndex(i, 22);
+      const w = hashIndex(i, 23);
+      pSeed[3 * i] = (u - 0.5) * 32;
+      pSeed[3 * i + 1] = v * 12;
+      pSeed[3 * i + 2] = (w - 0.5) * 32;
+    }
+    const pGeo = new THREE.BufferGeometry();
+    pGeo.setAttribute("position", new THREE.BufferAttribute(pPos, 3));
+    pGeo.setAttribute("aSeed", new THREE.BufferAttribute(pSeed, 3));
+    this.eraParticleMat = new THREE.ShaderMaterial({
+      vertexShader: /* glsl */ `
+        attribute vec3 aSeed;
+        uniform float uTime;
+        uniform float uTempNorm;
+        varying float vAlpha;
+        void main() {
+          float dirY = uTempNorm > 0.55 ? 0.55 : -0.65;
+          float py = mod(aSeed.y + uTime * dirY, 12.0);
+          float px = aSeed.x + sin(uTime * 0.6 + aSeed.z) * 0.85;
+          float pz = aSeed.z + cos(uTime * 0.5 + aSeed.x) * 0.85;
+          vAlpha = smoothstep(0.0, 2.0, py) * (1.0 - smoothstep(9.5, 12.0, py));
+          vec4 mv = modelViewMatrix * vec4(px, py, pz, 1.0);
+          gl_PointSize = clamp(24.0 / max(1.0, -mv.z), 1.5, 6.5);
+          gl_Position = projectionMatrix * mv;
+        }
+      `,
+      fragmentShader: /* glsl */ `
+        uniform float uTempNorm;
+        varying float vAlpha;
+        void main() {
+          vec2 uv = gl_PointCoord - 0.5;
+          float r = length(uv);
+          if (r > 0.5) discard;
+          float soft = exp(-r * r * 14.0);
+          vec3 iceCol = vec3(0.75, 0.90, 1.15);
+          vec3 emberCol = vec3(1.45, 0.58, 0.16);
+          vec3 col = mix(iceCol, emberCol, smoothstep(0.32, 0.78, uTempNorm));
+          float eraGate = abs(uTempNorm - 0.45) * 1.45;
+          gl_FragColor = vec4(col, soft * vAlpha * clamp(eraGate, 0.18, 0.65));
+        }
+      `,
+      uniforms: {
+        uTime: ctx.uGlobalTime,
+        uTempNorm: { value: 0.45 },
+      },
+      transparent: true,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+    });
+    const eraParticles = new THREE.Points(pGeo, this.eraParticleMat);
+    eraParticles.frustumCulled = false;
+    this.group.add(eraParticles);
   }
 
   getEnvironment(): ActEnvironmentConfig {
@@ -448,14 +514,17 @@ export class SurfaceSkyScene implements ISceneController {
     };
   }
 
-    onEnter(): void {
+    onEnter(_ctx: EngineContext, state: ObservatoryState): void {
       this.surfaceYawInitialized = false;
+      this.lastAimCounter = state.surfaceAimCounter;
     }
 
     onExit(): void {
-      if (this.shadowCaster?.shadow?.map) {
-        this.shadowCaster.shadow.map.dispose();
-        this.shadowCaster.shadow.map = null;
+      for (const light of this.surfaceSunLights) {
+        if (light.shadow?.map) {
+          light.shadow.map.dispose();
+          light.shadow.map = null;
+        }
       }
     }
 
@@ -527,6 +596,7 @@ export class SurfaceSkyScene implements ISceneController {
       const s = sky.stars[i];
       const mesh = this.surfaceStarMeshes[i];
       const corona = this.surfaceStarCoronas[i];
+      const flare = this.surfaceStarFlares[i];
       const dLight = this.surfaceSunLights[i];
       if (!s || !mesh) continue;
 
@@ -569,6 +639,10 @@ export class SurfaceSkyScene implements ISceneController {
         (corona.material as THREE.SpriteMaterial).color.setRGB(lr, lg, lb);
         (corona.material as THREE.SpriteMaterial).opacity = 0.44 * horizonFade;
       }
+      if (flare) {
+        (flare.material as THREE.SpriteMaterial).color.setRGB(lr, lg, lb);
+        (flare.material as THREE.SpriteMaterial).opacity = 0.26 * horizonFade;
+      }
 
       if (dLight) {
         dLight.position.set(dir.x * 45, Math.max(2, dir.y * 45), dir.z * 45);
@@ -607,6 +681,25 @@ export class SurfaceSkyScene implements ISceneController {
     this.cloudDomeMat.uniforms.uTime.value = elapsed;
     this.cloudDomeMat.uniforms.uTempNorm.value = tempNorm;
     this.cloudDomeMat.uniforms.uDaylight.value = daylight;
+    this.eraParticleMat.uniforms.uTempNorm.value = tempNorm;
+
+    if (state.surfaceAimCounter !== this.lastAimCounter && state.surfaceAimTarget) {
+      this.lastAimCounter = state.surfaceAimCounter;
+      if (state.surfaceAimTarget === "ziggurat") {
+        ctx.aimCameraAtDirection(this.tmpPos.set(0, 0.08, -1).normalize(), 58);
+      } else {
+        const sunIdx = state.surfaceAimTarget === "sun-0" ? 0 : state.surfaceAimTarget === "sun-1" ? 1 : 2;
+        const targetDir = this.smoothSkyDirs[sunIdx];
+        if (targetDir) {
+          this.tmpPos.copy(targetDir);
+          if (this.tmpPos.y < 0.04) {
+            this.tmpPos.y = 0.04;
+            this.tmpPos.normalize();
+          }
+          ctx.aimCameraAtDirection(this.tmpPos, 38);
+        }
+      }
+    }
 
     this.tmpColA.setRGB(0.055, 0.095, 0.165);
     this.tmpColB.setRGB(0.11, 0.17, 0.26);
@@ -646,10 +739,6 @@ export class SurfaceSkyScene implements ISceneController {
   }
 
   dispose(ctx: EngineContext): void {
-    disposeObjectTree(
-      this.group,
-      ctx.assets.protectedTextures,
-      ctx.assets.protectedGeometries,
-    );
+    ctx.disposeTree(this.group);
   }
 }

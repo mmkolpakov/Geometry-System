@@ -7,7 +7,6 @@ import * as THREE from "three";
 import { calabiYauQuinticPoint } from "../../domain/sagaPhysics";
 import { UI_STRINGS } from "../../content/uiStrings";
 import type { ObservatoryState } from "../../state/observatoryStore";
-import { disposeObjectTree } from "../modelUtils";
 import { PALETTE } from "../palette";
 import { CALABI_YAU_FRAGMENT, CALABI_YAU_VERTEX } from "../shaders";
 import type {
@@ -37,7 +36,7 @@ export class RedemptionCCCScene implements ISceneController {
     fov: 44,
     near: 0.1,
     far: 1400,
-    minDistance: 0.6,
+    minDistance: 0.25,
     maxDistance: 85,
   };
 
@@ -270,10 +269,6 @@ export class RedemptionCCCScene implements ISceneController {
   }
 
   dispose(ctx: EngineContext): void {
-    disposeObjectTree(
-      this.group,
-      ctx.assets.protectedTextures,
-      ctx.assets.protectedGeometries,
-    );
+    ctx.disposeTree(this.group);
   }
 }

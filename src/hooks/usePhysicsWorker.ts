@@ -59,6 +59,7 @@ export function usePhysicsWorker(): PhysicsController {
               sky: msg.sky,
             },
             msg.poincare,
+            msg.shapePoint,
             msg.time === 0,
           );
         } else if (msg.type === "ensemble") {
@@ -70,11 +71,11 @@ export function usePhysicsWorker(): PhysicsController {
       };
       worker.onerror = (err) => {
         inFlightRef.current = false;
-        console.warn("[Kontur] Physics worker error:", err.message || err);
+        console.warn("[Ephemeris] Physics worker error:", err.message || err);
       };
       workerRef.current = worker;
     } catch (err) {
-      console.warn("[Kontur] Failed to initialize physics worker:", err);
+      console.warn("[Ephemeris] Failed to initialize physics worker:", err);
       workerRef.current = null;
     }
 
@@ -151,7 +152,7 @@ export function usePhysicsWorker(): PhysicsController {
           }
         };
         ew.onerror = (err) => {
-          console.warn("[Kontur] Ensemble worker error, falling back to main thread:", err.message || err);
+          console.warn("[Ephemeris] Ensemble worker error, falling back to main thread:", err.message || err);
           ew.terminate();
           if (ensembleWorkerRef.current === ew) ensembleWorkerRef.current = null;
           const res = runStoneLeighEnsemble(160, 20261214);
@@ -163,7 +164,7 @@ export function usePhysicsWorker(): PhysicsController {
           seed: 20261214,
         } satisfies WorkerCommand);
       } catch (err) {
-        console.warn("[Kontur] Falling back to inline ensemble:", err);
+        console.warn("[Ephemeris] Falling back to inline ensemble:", err);
         const res = runStoneLeighEnsemble(160, 20261214);
         useObservatoryStore.setState({
           ensembleResult: res,

@@ -5,13 +5,29 @@ import {
   serializeObservatoryQuery,
   useObservatoryStore,
 } from "./observatoryStore";
-import { readEnumStorage, readNumberStorage } from "./storage";
+import { readEnumStorage, readNumberStorage, readStringStorage } from "./storage";
 
 describe("observatory storage & URL query parsing", () => {
   it("keeps default audio volume 0.72 when storage key is missing or empty", () => {
-    expect(readNumberStorage("kontur:missing-key", 0.72, 0, 1)).toBe(0.72);
-    expect(readEnumStorage("kontur:missing-enum", ["auto", "interstellar"], "auto")).toBe("auto");
+    expect(readNumberStorage("ephemeris:missing-key", 0.72, 0, 1)).toBe(0.72);
+    expect(readEnumStorage("ephemeris:missing-enum", ["auto", "interstellar"], "auto")).toBe("auto");
     expect(useObservatoryStore.getState().audioVolume).toBe(0.72);
+  });
+
+  it("falls back seamlessly from legacy kontur:* storage keys", () => {
+    const store = new Map<string, string>([["kontur:tour:v1:done", "1"]]);
+    const origWin = globalThis.window;
+    Object.defineProperty(globalThis, "window", {
+      value: {
+        localStorage: {
+          getItem: (k: string) => store.get(k) ?? null,
+          setItem: (k: string, v: string) => store.set(k, v),
+        },
+      },
+      configurable: true,
+    });
+    expect(readStringStorage("ephemeris:tour:v1:done", "kontur:tour:v1:done")).toBe("1");
+    Object.defineProperty(globalThis, "window", { value: origWin, configurable: true });
   });
 
   it("ignores empty or out-of-range numeric URL params rather than coercing '' to 0", () => {

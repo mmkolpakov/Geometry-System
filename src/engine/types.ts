@@ -1,5 +1,5 @@
 /**
- * Authoritative 3D engine & scene controller contracts for Kontur Observatory (v4.0).
+ * Authoritative 3D engine & scene controller contracts for Ephemeris Observatory (v6.0).
  */
 
 import type * as THREE from "three";
@@ -33,6 +33,10 @@ export interface CameraPreset {
   minPolarAngle?: number;
   maxPolarAngle?: number;
   enablePan?: boolean;
+  zoomMode?: "distance" | "fov";
+  minFov?: number;
+  maxFov?: number;
+  rotateSpeed?: number;
 }
 
 export interface ActEnvironmentConfig {
@@ -69,7 +73,16 @@ export interface EngineContext {
     scale: number,
     opacity?: number,
   ): THREE.Sprite;
-  registerStarShader(mat: THREE.ShaderMaterial): void;
+  createAnamorphicFlare(
+    tempK: number,
+    scaleX?: number,
+    scaleY?: number,
+    opacity?: number,
+  ): THREE.Sprite;
+  setCameraLimits(minDistance: number, maxDistance: number, near?: number): void;
+  getCameraPosition(out: THREE.Vector3): THREE.Vector3;
+  aimCameraAtDirection(dir: THREE.Vector3, fov?: number): void;
+  disposeTree(root: THREE.Group): void;
 }
 
 export interface ISceneController {
@@ -79,6 +92,8 @@ export interface ISceneController {
   getEnvironment?(state: ObservatoryState): ActEnvironmentConfig;
   onEnter?(ctx: EngineContext, state: ObservatoryState): void;
   onExit?(ctx: EngineContext): void;
+  onResize?(dpr: number): void;
+  onGaiaLoaded?(points: THREE.Points): void;
   update(
     dt: number,
     elapsed: number,

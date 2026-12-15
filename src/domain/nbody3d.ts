@@ -27,6 +27,9 @@ export const TRIPLE_PRESET_IDS = [
   "figure-eight",
   "lagrange",
   "butterfly",
+  "broucke-a2",
+  "broucke-rosette",
+  "kozai-lidov",
 ] as const;
 export type TriplePresetId = (typeof TRIPLE_PRESET_IDS)[number];
 
@@ -105,8 +108,9 @@ export function presetSofteningSq(preset: TriplePresetId): number {
 // Model-unit to AU calibration for radiative flux so each preset's test planet sits in
 // a physically realistic habitable zone (~1 S_earth in Stable Era, with authentic swings).
 export function presetModelAuPerUnit(preset: TriplePresetId): number {
-  if (preset === "alpha-centauri") return 3.85; // a_AB = 2.8 units -> ~10.8 AU compact visual scale; r_p = 0.32 -> 1.23 AU around 1.52 L_sun Star A
-  return 0.45; // r_p ~ 4.4 units -> ~1.98 AU around ~4.0 L_sun triple -> F ~ 1.0 S_earth
+  if (preset === "alpha-centauri") return 3.85;
+  if (preset === "kozai-lidov") return 2.1;
+  return 0.45;
 }
 
 // Reusable scratch buffers for zero-allocation integration in worker & ensemble loops
@@ -318,6 +322,104 @@ export function createTriplePreset(
       vel: [row[2], row[3] * st, row[3] * ct],
     }));
     bodies.push(createCircularPlanet(6.4, 3, 0.16, Math.PI / 2));
+  } else if (preset === "broucke-a2") {
+    // Broucke A2 (1975) linearly stable retrograde equal-mass periodic orbit, scaled by lambda = 1.8
+    const l = 1.8;
+    const s = 1 / Math.sqrt(l);
+    const tilt = 0.18;
+    const ct = Math.cos(tilt);
+    const st = Math.sin(tilt);
+    const r: [number, number, number, number][] = [
+      [0.336130095 * l, 0, 0, 1.532431537 * s],
+      [0.7699893804 * l, 0, 0, -0.6287350978 * s],
+      [-1.1061194753 * l, 0, 0, -0.9036964391 * s],
+    ];
+    bodies = r.map((row, i) => ({
+      id: starMeta[i][0],
+      kind: "star",
+      mass: 1,
+      luminosity: starMeta[i][1],
+      tempK: starMeta[i][2],
+      visualRadius: [0.11, 0.105, 0.115][i],
+      pos: [row[0], row[1] * st, row[1] * ct],
+      vel: [row[2], row[3] * st, row[3] * ct],
+    }));
+    bodies.push(createCircularPlanet(6.2, 3, 0.14, 0.3));
+  } else if (preset === "broucke-rosette") {
+    // Symmetric Broucke-Henon (1975) retrograde rosette periodic choreography
+    const tilt = 0.22;
+    const ct = Math.cos(tilt);
+    const st = Math.sin(tilt);
+    const r: [number, number, number, number][] = [
+      [-1.65, 0, 0, 0.72],
+      [1.65, 0, 0, -0.72],
+      [0, 0, 0, 0],
+    ];
+    bodies = r.map((row, i) => ({
+      id: starMeta[i][0],
+      kind: "star",
+      mass: 1,
+      luminosity: starMeta[i][1],
+      tempK: starMeta[i][2],
+      visualRadius: [0.115, 0.11, 0.12][i],
+      pos: [row[0], row[1] * st, row[1] * ct],
+      vel: [row[2], row[3] * st, row[3] * ct],
+    }));
+    bodies.push(createCircularPlanet(5.8, 3, 0.15, 0.45));
+  } else if (preset === "kozai-lidov") {
+    // Genuine 3D Lidov-Kozai inclined hierarchical triple (inc = 62 deg > 39.2 deg critical angle)
+    const mA = 1.15;
+    const mB = 0.85;
+    const mAB = mA + mB;
+    const mC = 0.95;
+    const mT = mAB + mC;
+    const aIn = 1.1;
+    const vIn = Math.sqrt(mAB / aIn);
+    const aOut = 3.6;
+    const vOut = Math.sqrt(mT / aOut);
+    const inc = 1.08;
+    bodies = [
+      {
+        id: starMeta[0][0],
+        kind: "star",
+        mass: mA,
+        luminosity: 1.5,
+        tempK: 5900,
+        visualRadius: 0.082,
+        pos: [(-mB / mAB) * aIn, 0, 0],
+        vel: [0, 0, (-mB / mAB) * vIn],
+      },
+      {
+        id: starMeta[1][0],
+        kind: "star",
+        mass: mB,
+        luminosity: 0.65,
+        tempK: 4500,
+        visualRadius: 0.068,
+        pos: [(mA / mAB) * aIn, 0, 0],
+        vel: [0, 0, (mA / mAB) * vIn],
+      },
+      {
+        id: starMeta[2][0],
+        kind: "star",
+        mass: mC,
+        luminosity: 1.05,
+        tempK: 5300,
+        visualRadius: 0.088,
+        pos: [0, aOut * Math.sin(inc), aOut * Math.cos(inc)],
+        vel: [-vOut, 0, 0],
+      },
+      {
+        id: "planet",
+        kind: "planet",
+        mass: 0,
+        luminosity: 0,
+        tempK: 260,
+        visualRadius: 0.048,
+        pos: [0, aOut * Math.sin(inc), aOut * Math.cos(inc) + 0.52],
+        vel: [-vOut + Math.sqrt(mC / 0.52), 0, 0],
+      },
+    ];
   } else if (preset === "alpha-centauri") {
     // Real mass ratios: Alpha Cen A (1.10 Msun), B (0.907 Msun), Proxima (0.122 Msun).
     // Inner binary A-B (e = 0.52, a = 2.8 -> r_peri = 1.344 >> R_A + R_B = 0.27).
@@ -655,6 +757,58 @@ export function phaseSpaceDistance3D(
     sum += dx * dx + dy * dy + dz * dz + dvx * dvx + dvy * dvy + dvz * dvz;
   }
   return Math.sqrt(sum);
+}
+
+/**
+ * Computes Montgomery's Shape Sphere coordinates (u1, u2, u3) on the unit sphere S^2
+ * from mass-weighted Jacobi vectors and the Hopf map:
+ *   - u1 = (|rho1|^2 - |rho2|^2) / I
+ *   - u2 = 2 * (rho1 . rho2) / I
+ *   - u3 = +- 2 * |rho1 x rho2| / I  (0 on collinear syzygy equator; +-1 at equilateral Lagrange poles)
+ */
+export function computeMontgomeryShapePoint(
+  bodies: readonly Body3D[],
+): [number, number, number] {
+  const s0 = bodies[0];
+  const s1 = bodies[1];
+  const s2 = bodies[2];
+  if (!s0 || !s1 || !s2) return [0, 0, 1];
+  const m0 = Math.max(1e-6, s0.mass);
+  const m1 = Math.max(1e-6, s1.mass);
+  const m2 = Math.max(1e-6, s2.mass);
+  const m01 = m0 + m1;
+  const mTot = m01 + m2;
+  const w1 = Math.sqrt((m0 * m1) / m01);
+  const w2 = Math.sqrt((m01 * m2) / mTot);
+
+  const cm01x = (m0 * s0.pos[0] + m1 * s1.pos[0]) / m01;
+  const cm01y = (m0 * s0.pos[1] + m1 * s1.pos[1]) / m01;
+  const cm01z = (m0 * s0.pos[2] + m1 * s1.pos[2]) / m01;
+
+  const r1x = w1 * (s1.pos[0] - s0.pos[0]);
+  const r1y = w1 * (s1.pos[1] - s0.pos[1]);
+  const r1z = w1 * (s1.pos[2] - s0.pos[2]);
+
+  const r2x = w2 * (s2.pos[0] - cm01x);
+  const r2y = w2 * (s2.pos[1] - cm01y);
+  const r2z = w2 * (s2.pos[2] - cm01z);
+
+  const n1Sq = r1x * r1x + r1y * r1y + r1z * r1z;
+  const n2Sq = r2x * r2x + r2y * r2y + r2z * r2z;
+  const I = n1Sq + n2Sq;
+  if (I < 1e-12) return [0, 0, 1];
+
+  const cx = r1y * r2z - r1z * r2y;
+  const cy = r1z * r2x - r1x * r2z;
+  const cz = r1x * r2y - r1y * r2x;
+  const crossMag = Math.hypot(cx, cy, cz);
+  // Smooth continuous orientation sign wrt orbital plane reference normal
+  const orientSign = cy >= 0 ? 1 : -1;
+
+  const u1 = (n1Sq - n2Sq) / I;
+  const u2 = (2 * (r1x * r2x + r1y * r2y + r1z * r2z)) / I;
+  const u3 = (orientSign * 2 * crossMag) / I;
+  return [u1, u2, u3];
 }
 
 /**

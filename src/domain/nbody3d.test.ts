@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  computeMontgomeryShapePoint,
   computeSurfaceSky,
   createTriplePreset,
   diagnostics3D,
@@ -8,18 +9,22 @@ import {
   rmsSeparation3D,
   runStoneLeighEnsemble,
   stepBodies3D,
+  type Body3D,
   type TriplePresetId,
 } from "./nbody3d";
 import { kelvinToHex, kelvinToLinearRgb, kelvinToRgb } from "./blackbody";
 
-describe("3D N-body symplectic physics & Stone-Leigh statistics (v3.1)", () => {
-  it("keeps ZERO star-star or planet-star clipping across all 5 presets over 1500 steps", () => {
+describe("3D N-body symplectic physics & Stone-Leigh statistics (v6.0)", () => {
+  it("keeps ZERO star-star or planet-star clipping across all 8 presets over 9100 steps", () => {
     const presets: TriplePresetId[] = [
       "chaotic",
       "alpha-centauri",
       "figure-eight",
       "lagrange",
       "butterfly",
+      "broucke-a2",
+      "broucke-rosette",
+      "kozai-lidov",
     ];
     for (const preset of presets) {
       const bodies = createTriplePreset(preset);
@@ -83,8 +88,8 @@ describe("3D N-body symplectic physics & Stone-Leigh statistics (v3.1)", () => {
     const soft = presetSofteningSq("chaotic");
     const e0 = diagnostics3D(yBodies, soft).energy;
     for (let i = 0; i < 2400; i++) {
-      stepBodies3D(yBodies, 0.05, "yoshida4", 4, soft); // 12 force evals
-      stepBodies3D(rBodies, 0.05, "rk4", 3, soft); // 12 force evals
+      stepBodies3D(yBodies, 0.05, "yoshida4", 4, soft);
+      stepBodies3D(rBodies, 0.05, "rk4", 3, soft);
     }
     const driftY = Math.abs((diagnostics3D(yBodies, soft).energy - e0) / e0);
     const driftR = Math.abs((diagnostics3D(rBodies, soft).energy - e0) / e0);
@@ -106,7 +111,6 @@ describe("3D N-body symplectic physics & Stone-Leigh statistics (v3.1)", () => {
   });
 
   it("computes exact Stefan-Boltzmann T_eq (254.58 K at A=0.3, F=1) and smooth continuous sky motion", () => {
-    // Single 1 L_sun star at d = 1 AU with auPerUnit = 1 -> F = 1.0, T_eq(A=0.3) = 254.78 K
     const singleSun = [
       {
         id: "s0",
@@ -133,7 +137,6 @@ describe("3D N-body symplectic physics & Stone-Leigh statistics (v3.1)", () => {
     expect(eqCheck.totalFluxSolar).toBeCloseTo(1.0, 6);
     expect(eqCheck.equilibriumTempK).toBeCloseTo(254.58, 1);
 
-    // Check smooth continuous 3D sky trajectories (no single-step jumps > 3 deg)
     const bodies = createTriplePreset("chaotic");
     const soft = presetSofteningSq("chaotic");
     const au = presetModelAuPerUnit("chaotic");
@@ -169,6 +172,22 @@ describe("3D N-body symplectic physics & Stone-Leigh statistics (v3.1)", () => {
     expect(kelvinToHex(Number.NaN)).toMatch(/^#[0-9a-f]{6}$/);
     expect(sun[0]).toBeGreaterThan(0.9);
     const linSun = kelvinToLinearRgb(5780);
-    expect(linSun[1]).toBeLessThan(sun[1]); // linear-sRGB is darker midtone than encoded sRGB
+    expect(linSun[1]).toBeLessThan(sun[1]);
+  });
+
+  it("maps triple configurations accurately onto the unit Montgomery Shape Sphere S^2", () => {
+    const eq = createTriplePreset("lagrange");
+    const pEq = computeMontgomeryShapePoint(eq);
+    expect(Math.hypot(...pEq)).toBeCloseTo(1, 5);
+    expect(Math.abs(pEq[2])).toBeGreaterThan(0.5);
+
+    const colStars: Body3D[] = [
+      { id: "a", kind: "star", mass: 1, luminosity: 1, tempK: 5800, visualRadius: 0.1, pos: [-1, 0, 0], vel: [0, 0, 0] },
+      { id: "b", kind: "star", mass: 1, luminosity: 1, tempK: 5800, visualRadius: 0.1, pos: [1, 0, 0], vel: [0, 0, 0] },
+      { id: "c", kind: "star", mass: 1, luminosity: 1, tempK: 5800, visualRadius: 0.1, pos: [0, 0, 0], vel: [0, 0, 0] },
+    ];
+    const pCol = computeMontgomeryShapePoint(colStars);
+    expect(Math.hypot(...pCol)).toBeCloseTo(1, 6);
+    expect(Math.abs(pCol[2])).toBeLessThan(1e-9);
   });
 });

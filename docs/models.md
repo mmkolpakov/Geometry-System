@@ -1,6 +1,6 @@
-# Mathematical, Numerical & Astrophysical Models (Kontur v3.2)
+# Mathematical, Numerical & Astrophysical Models (EPHEMERIS v6.0)
 
-This technical note documents the physical equations, numerical integrators, astronomical datasets, and epistemic boundaries used in **Kontur v3.2** (December 2026). All domain models live under `src/domain/` and are verified by Vitest unit tests (`npm test`) and Python cross-checks (`scripts/validate_nbody.py`).
+This technical note documents the physical equations, numerical integrators, astronomical datasets, and epistemic boundaries used in **EPHEMERIS v6.0** (December 2026). All domain models live under `src/domain/` and are verified by Vitest unit tests (`npm test`, 51 assertions across 7 suites).
 
 ---
 
@@ -8,7 +8,7 @@ This technical note documents the physical equations, numerical integrators, ast
 
 - **Planets:** Heliocentric J2000 ecliptic coordinates $(x, y, z)$ in AU are evaluated client-side using [`astronomy-engine`](https://github.com/cosinekitty/astronomy) (VSOP87 analytical theory via `HelioVector` + `Rotation_EQJ_ECL`). Reference epoch positions of Mercury, Earth, and Neptune are validated against NASA/JPL Horizons vectors in `src/domain/systems.test.ts`.
 - **Interstellar Spacecraft:** Heliocentric ICRF ecliptic state vectors for **Voyager 1 (`-31`)**, **Voyager 2 (`-32`)**, and **New Horizons (`-98`)** at epoch `2026-12-14T00:00:00Z` are fetched at build time from the NASA/JPL Horizons API (`data-pipeline/bake_observatory_data.py`).
-- **Scale Indicator:** Overview mode applies logarithmic radial compression $r_{\text{vis}} = 1.35 + 2.65 \ln(1 + r_{\text{AU}})$ for legibility; toggling **Physical 1:1 Scale** switches to linear distance scaling.
+- **Scale Indicator:** Overview mode applies logarithmic radial compression $r_{\text{vis}} = 1.55 + 3.15 \ln(1 + 1.35\,r_{\text{AU}})$ for legibility; toggling **Physical 1:1 Scale** switches to linear distance scaling ($0.42\,\text{u/AU}$ with $R_{\odot,\text{phys}} = 0.068 < q_{\text{Mercury}} = 0.129$), scaling moons, Saturn rings, Earth LEO constellations, JWST L2, Space Elevators, Bunkers, and dynamic camera near-limits in lockstep.
 - **Solar Gravitational Lens (L3 Context):** While Liu Cixin's solar plasma radio amplifier is fictional, General Relativity predicts a real solar gravitational focus beginning at:
   $$r_{\text{SGL}} = \frac{R_\odot^2}{2 r_s} = \frac{R_\odot^2 c^2}{4 G M_\odot} \approx 548\,\text{AU}.$$
 
@@ -25,12 +25,17 @@ $$\ddot{\mathbf{r}}_i = -\sum_{j \neq i} \frac{m_j (\mathbf{r}_i - \mathbf{r}_j)
 - **Classical RK4 (`rk4`):** 4th-order Runge–Kutta with 3 fixed substeps per step (matching the exact 12 force evaluations per step) so students and physicists can compare secular non-symplectic drift side by side in $\log_{10}|\Delta E/E_0|$ and 3D vector angular-momentum drift $\Delta \mathbf{L}/|\mathbf{L}_0|$.
 - **Tangent-vector Lyapunov & Linearly Interpolated Poincaré Section:** The Web Worker evolves twin initial conditions ($\Delta v_x$) with Benettin phase-space renormalization to estimate $\lambda$ cleanly, and linearly interpolates exact $z=0, v_z>0$ crossings onto the Poincaré section.
 
-### Presets
-1. **Chaotic Triple:** Non-hierarchical 3D bound system with an inclined circumtriple planet (`minClearance > 0`, zero clipping over 3,000+ steps).
+### Presets & Montgomery Shape Sphere ($S^2$)
+1. **Chaotic Triple:** Non-hierarchical 3D bound system with an inclined circumtriple planet (`minClearance > 0`, zero clipping over 9,100+ steps).
 2. **Alpha Centauri A/B/Proxima:** Real mass ratios ($1.10 : 0.907 : 0.122\,M_\odot$) in a hierarchical binary + distant red-dwarf orbit (reflecting the JWST MIRI C1/S1 candidate context around Alpha Cen A and confirmed Proxima b/d).
 3. **Chenciner–Montgomery Figure-Eight (2000):** Exact published initial conditions inclined into 3D with an outer test planet.
 4. **Lagrange Equilateral (1772):** Rigid rotating equilateral triangle with outer test planet.
 5. **Moth I (Šuvakov & Dmitrašinović, *PRL* 2013):** Class I.A.2 periodic three-body orbit verified clip-free with bounded circumbinary/circumtriple test planet.
+6. **Broucke A2 (1975):** Periodic rectilinear/curvilinear three-body orbit verified clip-free (`relE < 1e-4` over 9,100 Yoshida-4 steps).
+7. **Broucke–Hénon Rosette:** Planar/3D symmetric triple rosette with outer test planet.
+8. **Lidov–Kozai 3D (62°):** Inclined circumstellar planet around component C (`a_p = 0.52`, $62^\circ$ inclination) showcasing secular eccentricity-inclination oscillations.
+
+- **Montgomery Shape Sphere (`computeMontgomeryShapePoint`):** Maps normalized Jacobi relative coordinates $(\boldsymbol{\rho}_1, \boldsymbol{\rho}_2)$ onto the unit $S^2$ shape sphere $(S_x, S_y, S_z) = \frac{(|\boldsymbol{\rho}_1|^2 - |\boldsymbol{\rho}_2|^2,\, 2\boldsymbol{\rho}_1\cdot\boldsymbol{\rho}_2,\, 2|\boldsymbol{\rho}_1 \times \boldsymbol{\rho}_2|)}{|\boldsymbol{\rho}_1|^2 + |\boldsymbol{\rho}_2|^2}$, with collinear configurations along the equator and 2-body collisions at three equidistant equatorial points.
 
 ### Statistical Theory of Non-Hierarchical Decay (`runStoneLeighEnsemble`)
 Following **Stone & Leigh (*Nature*, 2019)**, **Kol (2021)**, and **Ginat & Perets (*MNRAS*, 2024)**, the `L3` ensemble worker integrates 160 randomized bound 3D equal-mass triples (`ensSofteningSq = 5e-4`, `dt = 0.025`, 4 Yoshida-4 substeps) until dynamical ejection ($r_{\text{dist}} \ge \max(5.0, 5a_{\text{bin}})$, $E_{\text{esc}} > 0$, $\mathbf{r}\cdot\mathbf{v} > 0$), computes the surviving binary's eccentricity via the Laplace–Runge–Lenz vector, and overlays the empirical density histogram against $f_{\text{thermal}}(e) = 2e$ ($\langle e \rangle = 2/3$).

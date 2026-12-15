@@ -1,0 +1,351 @@
+/**
+ * Unified OrbitControls camera rig with transition-safe clamping bypass, tracked target follow,
+ * distance fly-to framing, micro-dock zoom, and true optical telephoto FOV zoom for surface scenes.
+ */
+
+import * as THREE from "three";
+import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+import { useObservatoryStore, type ObservatoryState } from "../state/observatoryStore";
+import type { CameraPreset, ISceneController } from "./types";
+
+export class ObservatoryCameraRig {
+  readonly controls: OrbitControls;
+
+  private readonly camera: THREE.PerspectiveCamera;
+  private readonly domElement: HTMLElement;
+
+  private transitioningCamera = false;
+  private flyToTrackedId: string | null = null;
+  private readonly flyToOffsetDir = new THREE.Vector3(0.45, 0.35, 0.82).normalize();
+  private flyToOffsetDist = 1.0;
+  private readonly targetCamPos = new THREE.Vector3(0, 8.6, 15.8);
+  private readonly targetCamLook = new THREE.Vector3(0, 0, 0);
+  private readonly lastTrackedPos = new THREE.Vector3();
+  private hasLastTrackedPos = false;
+  private readonly tmpDelta = new THREE.Vector3();
+  private readonly tmpVec = new THREE.Vector3();
+  private readonly tmpVec2 = new THREE.Vector3();
+
+  private zoomMode: "distance" | "fov" = "distance";
+  private baseFov = 44;
+  private minFov = 14;
+  private maxFov = 80;
+  private targetFov = 44;
+  private baseRotateSpeed = 0.85;
+  private lastSyncedStoreFov = 58;
+
+  private activeMinDist = 0.6;
+  private activeMaxDist = 85;
+  private activeMinPolar = 0.05;
+  private activeMaxPolar = Math.PI * 0.96;
+  private activeEnablePan = true;
+
+  private pinchStartDist = 0;
+
+  constructor(camera: THREE.PerspectiveCamera, domElement: HTMLElement) {
+    this.camera = camera;
+    this.domElement = domElement;
+    this.controls = new OrbitControls(camera, domElement);
+    this.controls.enableDamping = true;
+    this.controls.dampingFactor = 0.06;
+    this.controls.addEventListener("start", () => {
+      this.transitioningCamera = false;
+    });
+
+    this.domElement.addEventListener("wheel", this.onWheel, { passive: false });
+    this.domElement.addEventListener("touchstart", this.onTouchStart, { passive: true });
+    this.domElement.addEventListener("touchmove", this.onTouchMove, { passive: false });
+  }
+
+  private applyActiveConstraints(): void {
+    this.controls.enablePan = this.activeEnablePan;
+    this.controls.enableZoom = this.zoomMode !== "fov";
+    this.controls.minPolarAngle = this.activeMinPolar;
+    this.controls.maxPolarAngle = this.activeMaxPolar;
+    this.controls.minDistance = this.activeMinDist;
+    this.controls.maxDistance = this.activeMaxDist;
+  }
+
+  private relaxConstraintsDuringTransition(): void {
+    this.controls.enablePan = false;
+    this.controls.enableZoom = false;
+    this.controls.minPolarAngle = 0;
+    this.controls.maxPolarAngle = Math.PI;
+    this.controls.minDistance = 0.001;
+    this.controls.maxDistance = 1200;
+  }
+
+  applyPreset(cam: CameraPreset, instant: boolean): void {
+    this.zoomMode = cam.zoomMode ?? "distance";
+    this.baseFov = cam.fov ?? 44;
+    this.minFov = cam.minFov ?? 14;
+    this.maxFov = cam.maxFov ?? 80;
+    this.baseRotateSpeed = cam.rotateSpeed ?? 0.9;
+    this.targetFov = this.baseFov;
+
+    if (this.zoomMode === "fov") {
+      this.lastSyncedStoreFov = this.baseFov;
+      useObservatoryStore.getState().patch({ surfaceFov: this.baseFov });
+    }
+
+    this.camera.fov = this.baseFov;
+    this.camera.near = cam.near ?? 0.1;
+    this.camera.far = cam.far ?? 1400;
+    this.camera.updateProjectionMatrix();
+
+    this.activeEnablePan = cam.enablePan ?? true;
+    this.activeMinPolar = cam.minPolarAngle ?? 0.05;
+    this.activeMaxPolar = cam.maxPolarAngle ?? Math.PI * 0.96;
+    this.activeMinDist = cam.minDistance ?? 0.6;
+    this.activeMaxDist = cam.maxDistance ?? 85;
+    this.controls.rotateSpeed = this.baseRotateSpeed;
+
+    this.flyToTrackedId = null;
+    this.hasLastTrackedPos = false;
+    this.targetCamPos.set(...cam.pos);
+    this.targetCamLook.set(...cam.target);
+
+    if (instant) {
+      this.camera.position.copy(this.targetCamPos);
+      this.controls.target.copy(this.targetCamLook);
+      this.applyActiveConstraints();
+      this.controls.update();
+      this.transitioningCamera = false;
+    } else {
+      this.transitioningCamera = true;
+      this.relaxConstraintsDuringTransition();
+    }
+  }
+
+  setLimits(minDistance: number, maxDistance: number, near?: number): void {
+    this.activeMinDist = minDistance;
+    this.activeMaxDist = maxDistance;
+    if (!this.transitioningCamera) {
+      this.controls.minDistance = minDistance;
+      this.controls.maxDistance = maxDistance;
+    }
+    if (near !== undefined && Math.abs(this.camera.near - near) > 1e-4) {
+      this.camera.near = near;
+      this.camera.updateProjectionMatrix();
+    }
+  }
+
+  flyToPoint(worldPos: THREE.Vector3, offsetDist: number): void {
+    this.flyToTrackedId = null;
+    this.hasLastTrackedPos = false;
+    this.targetCamLook.copy(worldPos);
+    const dir = this.tmpVec.copy(this.camera.position).sub(worldPos);
+    if (dir.lengthSq() < 0.01) dir.set(0.4, 0.35, 0.85);
+    dir.normalize().multiplyScalar(offsetDist);
+    this.targetCamPos.copy(worldPos).add(dir);
+    this.transitioningCamera = true;
+    this.relaxConstraintsDuringTransition();
+  }
+
+  flyToSolarTarget(
+    worldPos: THREE.Vector3,
+    bodyId: string,
+    offsetDist: number,
+    bias: "bunker" | "pluto" | "default" = "default",
+  ): void {
+    const sunDir = this.tmpVec2.copy(worldPos).negate();
+    if (sunDir.lengthSq() < 0.01) sunDir.set(0.4, 0.35, 0.85);
+    sunDir.normalize();
+
+    const side = new THREE.Vector3(-sunDir.z, 0, sunDir.x);
+    if (side.lengthSq() < 1e-4) side.set(1, 0, 0);
+    else side.normalize();
+    const up = new THREE.Vector3(0, 1, 0);
+    const dir = new THREE.Vector3();
+
+    if (bias === "bunker") {
+      dir.copy(side).multiplyScalar(0.82).addScaledVector(up, 0.34).addScaledVector(sunDir, -0.42);
+    } else if (bias === "pluto") {
+      dir.copy(sunDir).multiplyScalar(0.65).addScaledVector(side, 0.55).addScaledVector(up, 0.45);
+    } else {
+      dir.copy(sunDir).multiplyScalar(0.55).addScaledVector(side, 0.58).addScaledVector(up, 0.45);
+    }
+    dir.normalize();
+
+    this.flyToTrackedId = bodyId;
+    this.flyToOffsetDir.copy(dir);
+    this.flyToOffsetDist = offsetDist;
+    this.lastTrackedPos.copy(worldPos);
+    this.hasLastTrackedPos = true;
+    this.targetCamLook.copy(worldPos);
+    this.targetCamPos.copy(worldPos).addScaledVector(dir, offsetDist);
+    this.transitioningCamera = true;
+    this.relaxConstraintsDuringTransition();
+  }
+
+  reframeTrackedDistance(offsetDist: number): void {
+    this.flyToOffsetDist = THREE.MathUtils.clamp(
+      offsetDist,
+      this.activeMinDist,
+      this.activeMaxDist,
+    );
+    if (this.hasLastTrackedPos) {
+      this.targetCamLook.copy(this.lastTrackedPos);
+      this.targetCamPos
+        .copy(this.lastTrackedPos)
+        .addScaledVector(this.flyToOffsetDir, this.flyToOffsetDist);
+      this.transitioningCamera = true;
+      this.relaxConstraintsDuringTransition();
+    }
+  }
+
+  aimAtDirection(dir: THREE.Vector3, fov?: number): void {
+    const lookDir = this.tmpVec.copy(dir);
+    if (lookDir.lengthSq() < 1e-6) lookDir.set(0, 0.25, -1);
+    lookDir.normalize();
+    const orbitRadius = Math.max(0.08, this.activeMinDist);
+    this.targetCamLook.copy(this.controls.target);
+    this.targetCamPos.copy(this.targetCamLook).addScaledVector(lookDir, -orbitRadius);
+    this.transitioningCamera = true;
+    this.relaxConstraintsDuringTransition();
+
+    if (fov !== undefined && this.zoomMode === "fov") {
+      this.setOpticalFov(fov, true);
+    }
+  }
+
+  /** Zooms in (delta > 0) or out (delta < 0) via optical FOV or camera distance. */
+  zoomBy(delta: number): void {
+    if (this.zoomMode === "fov") {
+      const step = delta > 0 ? -9 : 9;
+      this.setOpticalFov(this.targetFov + step, true);
+      return;
+    }
+    const baseLook = this.transitioningCamera ? this.targetCamLook : this.controls.target;
+    const basePos = this.transitioningCamera ? this.targetCamPos : this.camera.position;
+    const offset = this.tmpVec.copy(basePos).sub(baseLook);
+    let dist = offset.length();
+    if (dist < 1e-4) {
+      offset.set(0, 0, 1);
+      dist = 1;
+    }
+    const factor = delta > 0 ? 0.72 : 1.38;
+    const nextDist = THREE.MathUtils.clamp(
+      dist * factor,
+      this.activeMinDist,
+      this.activeMaxDist,
+    );
+    offset.normalize().multiplyScalar(nextDist);
+    this.targetCamLook.copy(baseLook);
+    this.targetCamPos.copy(baseLook).add(offset);
+    if (this.flyToTrackedId) {
+      this.flyToOffsetDir.copy(offset).normalize();
+      this.flyToOffsetDist = nextDist;
+    }
+    this.transitioningCamera = true;
+    this.relaxConstraintsDuringTransition();
+  }
+
+  private setOpticalFov(nextFov: number, syncStore: boolean): void {
+    const clamped = Math.round(
+      THREE.MathUtils.clamp(nextFov, this.minFov, this.maxFov) * 10,
+    ) / 10;
+    this.targetFov = clamped;
+    if (syncStore && Math.abs(clamped - this.lastSyncedStoreFov) > 0.1) {
+      this.lastSyncedStoreFov = clamped;
+      useObservatoryStore.getState().patch({ surfaceFov: clamped });
+    }
+  }
+
+  private onWheel = (e: WheelEvent): void => {
+    if (this.zoomMode !== "fov") return;
+    e.preventDefault();
+    const dir = Math.sign(e.deltaY);
+    if (dir === 0) return;
+    const step = dir * Math.min(8, Math.max(2.2, Math.abs(e.deltaY) * 0.04));
+    this.setOpticalFov(this.targetFov + step, true);
+  };
+
+  private onTouchStart = (e: TouchEvent): void => {
+    if (this.zoomMode !== "fov" || e.touches.length !== 2) return;
+    const a = e.touches[0];
+    const b = e.touches[1];
+    this.pinchStartDist = Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY);
+  };
+
+  private onTouchMove = (e: TouchEvent): void => {
+    if (this.zoomMode !== "fov" || e.touches.length !== 2 || this.pinchStartDist <= 1) return;
+    e.preventDefault();
+    const a = e.touches[0];
+    const b = e.touches[1];
+    const dist = Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY);
+    const ratio = this.pinchStartDist / Math.max(8, dist);
+    this.pinchStartDist = dist;
+    this.setOpticalFov(this.targetFov * Math.pow(ratio, 0.9), true);
+  };
+
+  update(
+    camDt: number,
+    active: ISceneController,
+    state: ObservatoryState,
+  ): void {
+    if (this.zoomMode === "fov") {
+      if (Math.abs(state.surfaceFov - this.lastSyncedStoreFov) > 0.15) {
+        this.lastSyncedStoreFov = state.surfaceFov;
+        this.targetFov = THREE.MathUtils.clamp(
+          state.surfaceFov,
+          this.minFov,
+          this.maxFov,
+        );
+      }
+      if (Math.abs(this.camera.fov - this.targetFov) > 0.04) {
+        const fovAlpha = 1 - Math.exp(-camDt * 12);
+        this.camera.fov = THREE.MathUtils.lerp(this.camera.fov, this.targetFov, fovAlpha);
+        this.camera.updateProjectionMatrix();
+      }
+      this.controls.rotateSpeed =
+        this.baseRotateSpeed * (this.camera.fov / Math.max(10, this.baseFov));
+    }
+
+    if (this.transitioningCamera) {
+      if (
+        this.flyToTrackedId &&
+        active.getTrackedTargetPosition?.(this.flyToTrackedId, state, this.tmpVec2)
+      ) {
+        this.lastTrackedPos.copy(this.tmpVec2);
+        this.hasLastTrackedPos = true;
+        this.targetCamLook.copy(this.tmpVec2);
+        this.targetCamPos
+          .copy(this.tmpVec2)
+          .addScaledVector(this.flyToOffsetDir, this.flyToOffsetDist);
+      }
+      const alpha = 1 - Math.exp(-camDt * 6.5);
+      this.camera.position.lerp(this.targetCamPos, alpha);
+      this.controls.target.lerp(this.targetCamLook, alpha);
+      if (
+        this.camera.position.distanceTo(this.targetCamPos) < 0.035 &&
+        this.controls.target.distanceTo(this.targetCamLook) < 0.035
+      ) {
+        this.camera.position.copy(this.targetCamPos);
+        this.controls.target.copy(this.targetCamLook);
+        this.transitioningCamera = false;
+        this.applyActiveConstraints();
+      }
+    } else if (
+      this.flyToTrackedId &&
+      active.getTrackedTargetPosition?.(this.flyToTrackedId, state, this.tmpVec2)
+    ) {
+      if (this.hasLastTrackedPos) {
+        this.tmpDelta.copy(this.tmpVec2).sub(this.lastTrackedPos);
+        this.camera.position.add(this.tmpDelta);
+        this.controls.target.add(this.tmpDelta);
+      }
+      this.lastTrackedPos.copy(this.tmpVec2);
+      this.hasLastTrackedPos = true;
+    }
+
+    this.controls.update();
+  }
+
+  dispose(): void {
+    this.domElement.removeEventListener("wheel", this.onWheel);
+    this.domElement.removeEventListener("touchstart", this.onTouchStart);
+    this.domElement.removeEventListener("touchmove", this.onTouchMove);
+    this.controls.dispose();
+  }
+}

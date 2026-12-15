@@ -7,7 +7,7 @@ import type { PhysicsController } from "../../hooks/usePhysicsWorker";
 import { useObservatoryStore, type DepthLevel } from "../../state/observatoryStore";
 import { SegmentedControl } from "../components/SegmentedControl";
 import { SliderControl } from "../components/SliderControl";
-import { EnergyDriftPlot, PoincarePlot, StoneLeighChart } from "../ScientificPlots";
+import { EnergyDriftPlot, PoincarePlot, ShapeSpherePlot, StoneLeighChart } from "../ScientificPlots";
 
 export function ThreeSunsControls({
   depth,
@@ -60,7 +60,7 @@ export function ThreeSunsControls({
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
-    a.download = `kontur-${triplePreset}-${integrator}.csv`;
+    a.download = `ephemeris-${triplePreset}-${integrator}.csv`;
     a.click();
     URL.revokeObjectURL(url);
   };
@@ -209,6 +209,12 @@ export function ThreeSunsControls({
           </div>
 
           <EnergyDriftPlot history={sim.energyHistory} label={ui.energyDriftLabel} />
+
+          <ShapeSpherePlot
+            trace={sim.shapeTrace}
+            title={ui.shapeSphereTitle}
+            hint={ui.shapeSphereHint}
+          />
 
           {depth === "L3" && (
             <>
