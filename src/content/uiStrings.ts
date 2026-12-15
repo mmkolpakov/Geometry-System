@@ -1,5 +1,6 @@
 import type {
   ActId,
+  AudioThemeId,
   DepthLevel,
   Locale,
   SpoilerTier,
@@ -18,6 +19,34 @@ export const UI_STRINGS: Record<
     audioShortOn: string;
     audioShortOff: string;
     audioCurrentTrackLabel: string;
+    audioVolumeLabel: string;
+    audioThemeLabel: string;
+    audioThemes: Record<AudioThemeId, string>;
+    dropletBattleLabel: string;
+    dropletInspectLabel: string;
+    probeEpochBadge: string;
+    photoidPresetSafeL1: string;
+    photoidPresetUnbindL1: string;
+    photoidUnboundL1: string;
+    photoidIntactL1: string;
+    photoidMassL1Label: string;
+    photoidSpeedL1Label: string;
+    perturbationL1Label: string;
+    pastaDensityL1Label: string;
+    gwToggleL1: string;
+    sliceWL1Label: string;
+    flattenL1Label: string;
+    pocketWithdrawnL1Label: string;
+    wormholeThroatL1Label: string;
+    pocketRecollapseOkL1: string;
+    pocketHeatDeathL1: string;
+    tourRegionLabel: string;
+    tourBack: string;
+    tourNext: string;
+    tourFinish: string;
+    tourSkip: string;
+    replayTourButton: string;
+    tourSteps: readonly { title: string; body: string }[];
     depthLabels: Record<DepthLevel, { short: string; hint: string }>;
     spoilerLabels: Record<SpoilerTier, string>;
     bookNames: Record<1 | 2 | 3 | 4, string>;
@@ -178,6 +207,8 @@ export const UI_STRINGS: Record<
       audioHeading: string;
       shortcutsHeading: string;
       shortcutsBody: string;
+      techHeading: string;
+      techItems: readonly string[];
     };
     units: {
       au: string;
@@ -211,6 +242,56 @@ export const UI_STRINGS: Record<
     audioShortOn: "Музыка вкл",
     audioShortOff: "Музыка",
     audioCurrentTrackLabel: "Звучание этой сцены:",
+    audioVolumeLabel: "Громкость",
+    audioThemeLabel: "Мотив:",
+    audioThemes: {
+      auto: "Авто · по акту",
+      interstellar: "Интерстеллар (Орган)",
+      "kino-pulse": "Кино · Пост-панк",
+      "solaris-80s": "Солярис · 80-е",
+    },
+    dropletBattleLabel: "Бой Судного дня",
+    dropletInspectLabel: "Осмотр 3,5 м",
+    probeEpochBadge: "Телеметрия JPL Horizons · старт 14.12.2026 (прогноз по векторам скорости)",
+    photoidPresetSafeL1: "Слабый удар (звезда цела)",
+    photoidPresetUnbindL1: "Разрушить звезду",
+    photoidUnboundL1: "Звезда разрушается от удара",
+    photoidIntactL1: "Звезда выдерживает удар",
+    photoidMassL1Label: "Масса камня/тела (порядок)",
+    photoidSpeedL1Label: "Близость к скорости света",
+    perturbationL1Label: "Сдвиг двойника",
+    pastaDensityL1Label: "Сжатие в глубине нейтронной звезды",
+    gwToggleL1: "Волна пространства",
+    sliceWL1Label: "Сдвиг по 4-й оси w",
+    flattenL1Label: "Сплющивание в 2D",
+    pocketWithdrawnL1Label: "Доля спрятанной материи (%)",
+    wormholeThroatL1Label: "Ширина тоннеля (кротовой норы)",
+    pocketRecollapseOkL1: "Вещества хватает · цикл перезапуска сохранён",
+    pocketHeatDeathL1: "Вещества не хватает · вечное остывание",
+    tourRegionLabel: "Знакомство с обсерваторией",
+    tourBack: "Назад",
+    tourNext: "Далее",
+    tourFinish: "Понятно, поехали!",
+    tourSkip: "Пропустить",
+    replayTourButton: "Пройти экскурсию заново",
+    tourSteps: [
+      {
+        title: "Добро пожаловать в «Контур»",
+        body: "Это живой 3D-планетарий по трилогии Лю Цысиня «Задача трёх тел» (включая книгу «Возрождение времени»). Все планеты, звёзды и орбиты построены по реальным астрофизическим данным.",
+      },
+      {
+        title: "10 режимов и управление 3D",
+        body: "Снизу переключаются 10 глав-сцен (или нажмите клавишу M для карты). Вращайте космос мышью, приближайте колесом, а быстрый клик по пустому месту закроет левую карточку теории.",
+      },
+      {
+        title: "Три уровня сложности: 1 / 2 / 3",
+        body: "Сверху выберите «Основы» (простым языком, без формул — идеально для старта и школы), «Модели» (ключевые законы и графики) или «Наука» (современные исследования до декабря 2026 г.).",
+      },
+      {
+        title: "Сюжет, музыка и детали",
+        body: "Кнопка «Сюжет» скроет книжные спойлеры, а «Музыка» включит живые мотивы для каждой сцены (орган, пост-панк пульс, ретро-электроника). Удачного путешествия!",
+      },
+    ],
     depthLabels: {
       L1: { short: "Основы", hint: "Без формул · наглядные опыты" },
       L2: { short: "Модели", hint: "Законы физики и живые графики" },
@@ -296,15 +377,15 @@ export const UI_STRINGS: Record<
     exportCsv: "Экспорт CSV",
     runEnsemble: "Запустить ансамбль (160 прогонов)",
     runningEnsemble: "Считаем распад…",
-    integratorLabel: "Интегратор (12 выч. сил)",
+    integratorLabel: "Численный интегратор",
     yoshidaSympLabel: "Yoshida-4 (симпл.)",
     perturbationLabel: "Возмущение двойника Δvₓ",
     perturbationOff: "выкл",
     tripleSpeedLabel: "Скорость времени",
-    potentialGrid: "Потенциал Φ(x,z)",
-    velocityVectors: "Векторы скорости v",
-    dropletExterior: "Зонд «Капля»",
-    dropletPasta: "Ядерная паста КХД",
+    potentialGrid: "Глубина притяжения (сетка)",
+    velocityVectors: "Векторы скорости",
+    dropletExterior: "3D · Капля и Флот",
+    dropletPasta: "Внутри нейтронной звезды",
     pastaDensityLabel: "Плотность коры (log₁₀ г/см³)",
     pastaPhases: {
       gnocchi: "Ньокки (ядерные капли)",
@@ -405,31 +486,38 @@ export const UI_STRINGS: Record<
       "Первый ползунок сжимает 10D → 3D и показывает переход в новый эон",
     ],
     audioActHint: {
-      "red-coast": "Спокойный фоновый аккорд + мягкий двухтоновый сигнал при запуске световой сферы c.",
-      "three-suns": "Гармонический аккорд, фильтр которого реагирует на сближения и хаос трёх солнц.",
-      "surface-sky": "Тёплый открытый квинтовый аккорд, меняющий тембр в зависимости от температуры Эры.",
-      "droplet-qcd": "Кристальный высокий обертон для Капли и плотный басовый тон внутри ядерной пасты.",
-      "dark-forest": "Широкий низкий аккорд глубокого космоса для масштаба 100 световых лет.",
-      "photoid-time": "Метроном релятивистских часов: тикает тем реже, чем сильнее замедлено время у горизонта.",
-      "geometry-cosmos": "Сдержанный аккорд + короткий волновой «чирп» при включении гравитационной волны h₊.",
-      dimensions: "Высокая прозрачная гармония, сменяющаяся при переходе между 4D и 2D.",
-      "pocket-universe": "Глубокий бас горловины кротовой норы, реагирующий на долю уведённой массы.",
-      "redemption-time": "Светлый аккорд верхней квинты, сопровождающий переход между эонами Вселенной.",
+      "red-coast": "Мотив «Солярис / Прекрасное далёко»: светлая челеста и космическая реверберация + сигнал c.",
+      "three-suns": "Мотив «Звезда по имени…»: ритмичный пост-панк бас, хорус-гитара и органный фон.",
+      "surface-sky": "«Между небом и землёй»: атмосферный пульс трёх солнц на горизонте Трисоляриса.",
+      "droplet-qcd": "«Стеклянный шторм»: кристальные обертоны зеркальной Капли и глубокий суб-бас.",
+      "dark-forest": "«Тихий космос»: медитативный соборный орган среди 18 657 звёзд Gaia.",
+      "photoid-time": "Мотив «Гаргантюа» (в духе Interstellar): органные аккорды, фортепиано и часы горизонта.",
+      "geometry-cosmos": "Восходящий хорал кривизны и акустический «чирп» гравитационной волны h₊.",
+      dimensions: "Полиритмия тессеракта 4D и хрустальное затухание при схлопывании в 2D.",
+      "pocket-universe": "Камерное фортепиано и глубокий резонанс горловины мини-вселенной 647.",
+      "redemption-time": "Торжественный финал «Возрождения времени» в лидийском ладу органа.",
     },
     helpGuide: {
       depthHeading: "Уровни объяснения (3D-сцена при этом одна и та же)",
       depthItems: [
-        "Основы — физика своими словами и наглядные эксперименты без формул.",
-        "Модели — точные уравнения в KaTeX, HR-диаграмма и кривые расширения.",
-        "Наука — численные методы (Yoshida-4 vs RK4, Пуанкаре), обзоры 2024–2026 гг. и ссылки на arXiv.",
+        "Основы — физика простыми словами и наглядные опыты без формул.",
+        "Модели — точные физические уравнения, HR-диаграмма и графики.",
+        "Наука — численные эксперименты, обзоры 2024–2026 гг. и первоисточники arXiv.",
       ],
       storyHeading: "Фильтр сюжета",
       storyBody:
         "Переключатель «Сюжет» скрывает спойлеры к книгам, оставляя только выбранную глубину контекста — от чистой астрофизики («Только космос») до четвёртой книги «Возрождение времени».",
-      audioHeading: "Звук и сонификация",
+      audioHeading: "Звук и матрица мотивов",
       shortcutsHeading: "Навигация в 3D и с клавиатуры",
       shortcutsBody:
-        "Вращение — левая кнопка мыши, приближение — колесо, перелёт — клик по планете или звезде. Клавиши: ← / → смена акта · 1 / 2 / 3 уровень сложности · M карта всех актов · H чистый экран.",
+        "Вращение — левая кнопка мыши, приближение — колесо, перелёт — клик по планете или звезде, клик по пустому фону закрывает панель теории. Клавиши: ← / → смена акта · 1 / 2 / 3 уровень · M карта · H чистый экран.",
+      techHeading: "Как устроен проект и источники данных",
+      techItems: [
+        "Эфемериды Солнечной системы: аналитическая модель VSOP87 (библиотека astronomy-engine), сверенная с NASA JPL DE440.",
+        "Космические аппараты и орбиты (дек. 2026): NASA JPL Horizons («Вояджер-1/2», New Horizons, Плутон, JWST L2, Europa Clipper, Roadster/Starman) + NORAD GP / CelesTrak (МКС, Тяньгун, Арктика-М, 28 ГЛОНАСС, 12 354 Starlink).",
+        "Звёздное небо (Акт 05): предрасчитанный бинарный каталог stars.bin на 18 657 звёзд Gaia DR3 + Hipparcos (Caltech IRSA) и 207 экзопланет NASA Exoplanet Archive.",
+        "Движок и расчёты: N-body симуляция (симплектический интегратор 4-го порядка Yoshida-4 vs RK4, 12 вычислений сил/шаг) вынесена в отдельный Web Worker; 3D-графика на Three.js WebGL2, формулы на KaTeX, музыка генерируется процедурно на Web Audio API со стерео-ревербератором ConvolverNode.",
+      ],
     },
     units: {
       au: "а.е.",
@@ -501,6 +589,56 @@ export const UI_STRINGS: Record<
     audioShortOn: "Music on",
     audioShortOff: "Music",
     audioCurrentTrackLabel: "Audio in this act:",
+    audioVolumeLabel: "Volume",
+    audioThemeLabel: "Theme:",
+    audioThemes: {
+      auto: "Auto · Per Act",
+      interstellar: "Interstellar (Organ)",
+      "kino-pulse": "Kino · Post-Punk",
+      "solaris-80s": "Solaris · 80s",
+    },
+    dropletBattleLabel: "Doomsday Battle",
+    dropletInspectLabel: "Inspect 3.5 m",
+    probeEpochBadge: "NASA JPL Horizons · Dec 14, 2026 epoch (live velocity propagation)",
+    photoidPresetSafeL1: "Survivable strike",
+    photoidPresetUnbindL1: "Shatter the star",
+    photoidUnboundL1: "Impact destroys the star",
+    photoidIntactL1: "Star survives impact",
+    photoidMassL1Label: "Impactor mass scale",
+    photoidSpeedL1Label: "Fraction of light speed",
+    perturbationL1Label: "Twin nudge",
+    pastaDensityL1Label: "Neutron-star crust pressure",
+    gwToggleL1: "Space ripple",
+    sliceWL1Label: "4th axis w shift",
+    flattenL1Label: "Flatten into 2D",
+    pocketWithdrawnL1Label: "Matter hidden away (%)",
+    wormholeThroatL1Label: "Tunnel throat width",
+    pocketRecollapseOkL1: "Enough matter · Universe still reboots",
+    pocketHeatDeathL1: "Too little matter · Eternal expansion",
+    tourRegionLabel: "Observatory quick tour",
+    tourBack: "Back",
+    tourNext: "Next",
+    tourFinish: "Start exploring",
+    tourSkip: "Skip",
+    replayTourButton: "Replay Quick Tour",
+    tourSteps: [
+      {
+        title: "Welcome to Kontur Observatory",
+        body: "An interactive 3D astrophysics observatory built around Liu Cixin's Three-Body trilogy (through The Redemption of Time). Every orbit, star field, and curvature surface runs live.",
+      },
+      {
+        title: "10 Acts & 3D Navigation",
+        body: "Use the bottom timeline (or press M for the Saga Map) to switch acts. Drag to orbit, scroll to zoom, click a planet/star to fly there, or quick-click empty space to fold the left card.",
+      },
+      {
+        title: "Three Depth Tracks: 1 / 2 / 3",
+        body: "Switch anytime between Basics (intuitive Grade-8 view, zero equations), Models (laws and live charts), and Research (Dec 2026 frontier physics & numerical diagnostics).",
+      },
+      {
+        title: "Spoiler Filter, Music & Guide",
+        body: "Filter book plot spoilers under Story, turn on the procedural WebAudio soundtrack (with Interstellar, Kino post-punk, and 80s space synth motifs), or reopen Guide anytime.",
+      },
+    ],
     depthLabels: {
       L1: { short: "Basics", hint: "No equations · intuitive experiments" },
       L2: { short: "Models", hint: "Physics equations & live plots" },
@@ -586,15 +724,15 @@ export const UI_STRINGS: Record<
     exportCsv: "Export CSV",
     runEnsemble: "Run decay ensemble (160 runs)",
     runningEnsemble: "Integrating decays…",
-    integratorLabel: "Integrator (12 evals)",
+    integratorLabel: "Numerical integrator",
     yoshidaSympLabel: "Yoshida-4 (symp.)",
     perturbationLabel: "Twin perturbation Δvₓ",
     perturbationOff: "off",
     tripleSpeedLabel: "Time speed",
-    potentialGrid: "Potential Φ(x,z)",
-    velocityVectors: "Velocity vectors v",
-    dropletExterior: "Droplet Probe",
-    dropletPasta: "QCD Nuclear Pasta",
+    potentialGrid: "Gravity well grid",
+    velocityVectors: "Velocity vectors",
+    dropletExterior: "3D · Droplet & Fleet",
+    dropletPasta: "Inside Neutron Star",
     pastaDensityLabel: "Crust density (log₁₀ g/cm³)",
     pastaPhases: {
       gnocchi: "Gnocchi (nuclear droplets)",
@@ -695,31 +833,38 @@ export const UI_STRINGS: Record<
       "Top slider evolves the universe from 10D compactification to the next aeon",
     ],
     audioActHint: {
-      "red-coast": "Warm harmonic pad + gentle two-tone beacon when triggering the light sphere c.",
-      "three-suns": "Open-fifth ambient chord whose low-pass brightness responds to chaotic chaos.",
-      "surface-sky": "Warm harmonic tone shifting subtly with Trisolaris Era temperature.",
-      "droplet-qcd": "Crisp high harmonic for the mirror Droplet and deeper resonance for nuclear pasta.",
-      "dark-forest": "Deep low harmonic register calibrated for the 100-light-year Gaia stellar field.",
-      "photoid-time": "Relativistic clock pulse: ticks slower as combined SR+GR time dilation deepens.",
-      "geometry-cosmos": "Sustained cosmic chord + soft rising chirp when toggling h₊ gravitational waves.",
-      dimensions: "Clean high fifth harmonic distinguishing 4D slicing from flat 2D projection.",
-      "pocket-universe": "Deep throat resonance modulated by the mass withdrawn into Pocket 647.",
-      "redemption-time": "Airy upper-ninth harmonic accompanying the conformal crossover between aeons.",
+      "red-coast": "Solaris 80s space motif: luminous celesta & warm reverb + two-tone light-front beacon.",
+      "three-suns": "Post-punk bass pulse & chorused guitar answering chaotic gravitational swings.",
+      "surface-sky": "Aeolian desert horizon pulse modulated by Trisolaris Era temperature.",
+      "droplet-qcd": "Mirror-glass high harmonics in battle mode; deep strong-force sub-organ inside neutron crust.",
+      "dark-forest": "Cathedral pipe organ & sparse sonar bells across 18,657 Gaia stars.",
+      "photoid-time": "Interstellar-inspired cathedral organ, felt piano ostinato & horizon clock dilated by SR+GR.",
+      "geometry-cosmos": "Rising metric chorale + quadrupole wave chirp when toggling gravitational ripples.",
+      dimensions: "Shimmering polyrhythmic chimes contrasting 4D slicing and 2D projection.",
+      "pocket-universe": "Intimate solo felt piano and warm throat resonance for Pocket Universe 647.",
+      "redemption-time": "Radiant Lydian organ chorale spanning the conformal transition between cosmic aeons.",
     },
     helpGuide: {
       depthHeading: "Explanation Levels (shared 3D scene)",
       depthItems: [
         "Basics — intuitive physics without equations (Grade 8 level).",
-        "Models — explicit KaTeX laws, H–R diagram, and expansion plots.",
-        "Research — numerical integrators (Yoshida-4 vs RK4, Poincaré), 2024–2026 papers & arXiv links.",
+        "Models — explicit laws, H–R diagram, and live expansion plots.",
+        "Research — numerical diagnostics, 2024–2026 frontier surveys & arXiv links.",
       ],
       storyHeading: "Story Spoiler Filter",
       storyBody:
         "Use Story to hide book plot points—from pure astrophysics ('Cosmos only') through Book IV ('The Redemption of Time').",
-      audioHeading: "Audio & Sonification",
+      audioHeading: "Audio & Motif Matrix",
       shortcutsHeading: "3D & Keyboard Controls",
       shortcutsBody:
-        "Drag to orbit, scroll to zoom, click any planet or star to fly there. Keys: ← / → step acts · 1 / 2 / 3 level · M Saga Map · H clean view.",
+        "Drag to orbit, scroll to zoom, click any body to fly there, quick-click empty space to fold the theory card. Keys: ← / → acts · 1 / 2 / 3 level · M Saga Map · H clean view.",
+      techHeading: "How It's Built & Data Sources",
+      techItems: [
+        "Solar System Ephemerides: VSOP87 orbital model (astronomy-engine) verified against NASA JPL DE440.",
+        "Spacecraft & Orbits (Dec 2026): NASA JPL Horizons (Voyager 1/2, New Horizons, Pluto, JWST L2, Europa Clipper, Starman) + CelesTrak NORAD GP (ISS, Tiangong, Arktika-M, 28 GLONASS, 12,354 Starlink).",
+        "Stellar Catalog (Act 05): pre-baked stars.bin containing 18,657 Gaia DR3 + Hipparcos bright stars (Caltech IRSA) and 207 exoplanets from the NASA Exoplanet Archive.",
+        "Engine & Numerical Stack: Off-thread Web Worker N-body integrator (4th-order symplectic Yoshida-4 vs RK4, 12 force evals/step), Three.js WebGL2 HDR rendering, KaTeX typesetting, and zero-asset Web Audio synthesis with ConvolverNode hall reverb.",
+      ],
     },
     units: {
       au: "AU",
@@ -791,6 +936,56 @@ export const UI_STRINGS: Record<
     audioShortOn: "音乐开",
     audioShortOff: "音乐",
     audioCurrentTrackLabel: "当前幕音效：",
+    audioVolumeLabel: "音量",
+    audioThemeLabel: "曲风:",
+    audioThemes: {
+      auto: "自动 · 随幕切换",
+      interstellar: "星际穿越（管风琴）",
+      "kino-pulse": "Kino · 后朋克脉冲",
+      "solaris-80s": "飞向太空 · 八十年代",
+    },
+    dropletBattleLabel: "末日战役",
+    dropletInspectLabel: "3.5米微距检视",
+    probeEpochBadge: "NASA JPL Horizons · 2026年12月14日历元（按速度矢量外推）",
+    photoidPresetSafeL1: "恒星未解体",
+    photoidPresetUnbindL1: "击碎恒星",
+    photoidUnboundL1: "撞击能量足以瓦解恒星",
+    photoidIntactL1: "恒星在撞击中幸存",
+    photoidMassL1Label: "炮弹质量量级",
+    photoidSpeedL1Label: "接近光速程度",
+    perturbationL1Label: "孪生初速微调",
+    pastaDensityL1Label: "中子星内部挤压深度",
+    gwToggleL1: "空间引力涟漪",
+    sliceWL1Label: "第四维坐标 w",
+    flattenL1Label: "压平至二维",
+    pocketWithdrawnL1Label: "隐藏的质量比例 (%)",
+    wormholeThroatL1Label: "虫洞通道宽度",
+    pocketRecollapseOkL1: "物质足够 · 宇宙可坍缩重启",
+    pocketHeatDeathL1: "物质不足 · 走向永恒膨胀",
+    tourRegionLabel: "快速导览",
+    tourBack: "上一步",
+    tourNext: "下一步",
+    tourFinish: "开始探索",
+    tourSkip: "跳过",
+    replayTourButton: "重新播放引导导览",
+    tourSteps: [
+      {
+        title: "欢迎来到「界线 · KONTUR」",
+        body: "这是一座基于《三体》全系列构建的交互式三维天体物理天文台。星图、轨道与相对论几何均实时演算。",
+      },
+      {
+        title: "十大幕次与三维操控",
+        body: "点击底部时间轴（或按 M 打开图谱）切换场景。鼠标拖拽旋转、滚轮缩放、点击天体飞近，点击空白宇宙可自动收起左侧面板。",
+      },
+      {
+        title: "三种深度阅读：1 / 2 / 3",
+        body: "随时在“基础”（零公式直觉实验）、“模型”（规律与实时图表）和“前沿”（2026年12月最新论文）间切换。",
+      },
+      {
+        title: "剧透过滤与多曲风配乐",
+        body: "顶部“剧情”按钮可隐藏不想看到的小说剧透，“音乐”为每幕匹配了管风琴、后朋克或太空合成器乐章。",
+      },
+    ],
     depthLabels: {
       L1: { short: "基础", hint: "无公式 · 直观物理实验" },
       L2: { short: "模型", hint: "物理定律与实时图表" },
@@ -876,15 +1071,15 @@ export const UI_STRINGS: Record<
     exportCsv: "导出 CSV",
     runEnsemble: "运行衰变系综（160次）",
     runningEnsemble: "正在积分统计…",
-    integratorLabel: "积分器（12次力计算）",
+    integratorLabel: "数值积分器",
     yoshidaSympLabel: "Yoshida-4（辛积分）",
     perturbationLabel: "孪生初速微扰 Δvₓ",
     perturbationOff: "关闭",
     tripleSpeedLabel: "时间流速",
-    potentialGrid: "引力势面 Φ(x,z)",
-    velocityVectors: "速度矢量 v",
-    dropletExterior: "水滴探测器",
-    dropletPasta: "QCD 核面食相",
+    potentialGrid: "引力势网格",
+    velocityVectors: "速度矢量",
+    dropletExterior: "3D · 水滴与舰队",
+    dropletPasta: "中子星内部",
     pastaDensityLabel: "星壳密度（log₁₀ g/cm³）",
     pastaPhases: {
       gnocchi: "核团相（Gnocchi）",
@@ -985,31 +1180,38 @@ export const UI_STRINGS: Record<
       "上方滑块展示从10D紧致化演化至下一个宇宙世代",
     ],
     audioActHint: {
-      "red-coast": "温暖和弦底噪 + 启动光脉冲 c 时的双音信标。",
-      "three-suns": "五度开放和弦，滤波随三星引力混乱度平滑变化。",
-      "surface-sky": "随三体行星纪元表面温度变化音色的环境长音。",
-      "droplet-qcd": "镜面水滴高频泛音，切换至核面食后转为致密低频共鸣。",
-      "dark-forest": "契合百光年盖亚星图尺度的深空低频和弦。",
-      "photoid-time": "相对论时钟节拍：时间膨胀越强，钟声间隔越慢。",
-      "geometry-cosmos": "引力波开关开启时伴随柔和上升的时空啁啾声。",
-      dimensions: "清澈高音和弦区分四维切片与二维降维投影。",
-      "pocket-universe": "虫洞喉部低频共鸣随 647 号小宇宙藏匿质量比例调节。",
-      "redemption-time": "伴随世代共形跨越的空灵九度泛音。",
+      "red-coast": "《飞向太空》80年代合成器风格与光速脉冲提示音。",
+      "three-suns": "Kino 风格后朋克低音脉冲与合唱吉他呼应三星引力混沌。",
+      "surface-sky": "随三体行星纪元表面温度变化音色的风沙地平线长音。",
+      "droplet-qcd": "水滴末日战役空灵金属泛音；进入中子星内壳转为深沉低频。",
+      "dark-forest": "契合18,657颗盖亚恒星的深空教堂管风琴与声呐钟声。",
+      "photoid-time": "《星际穿越》风格管风琴、钢琴循环与受相对论延缓的时钟节拍。",
+      "geometry-cosmos": "度规曲率合唱与开启引力波时的时空啁啾。",
+      dimensions: "四维切片多节奏清脆钟声与二维坍缩投影。",
+      "pocket-universe": "647号小宇宙宁静独奏钢琴与虫洞喉部共鸣。",
+      "redemption-time": "跨越大宇宙世代重启的明亮管风琴圣咏。",
     },
     helpGuide: {
       depthHeading: "阅读深度（同一套实时三维场景）",
       depthItems: [
         "基础 — 零公式语言与直观交互实验。",
-        "模型 — KaTeX 核心方程、赫罗图与弗里德曼演化曲线。",
-        "前沿 — Yoshida-4 vs RK4 数值实验、庞加莱截面及 2024–2026 论文索引。",
+        "模型 — 核心物理方程、赫罗图与演化曲线。",
+        "前沿 — 数值实验对比、2024–2026 最新论文与 arXiv 索引。",
       ],
       storyHeading: "剧情剧透过滤",
       storyBody:
         "通过“剧情”下拉框隐藏不希望提前看到的小说剧透（从“仅看宇宙”到“全系列”）。",
-      audioHeading: "声音与物理听觉化",
+      audioHeading: "声音与曲风矩阵",
       shortcutsHeading: "三维操作与快捷键",
       shortcutsBody:
-        "鼠标左键拖拽旋转、滚轮缩放、点击天体飞近。快捷键：← / → 切换幕次 · 1 / 2 / 3 切换深度 · M 宇宙图谱 · H 纯净视图。",
+        "左键拖拽旋转、滚轮缩放、点击天体飞近、轻击空白宇宙折叠理论卡片。快捷键：← / → 切换幕次 · 1 / 2 / 3 深度 · M 图谱 · H 纯净视图。",
+      techHeading: "项目架构与数据来源",
+      techItems: [
+        "太阳系星历：VSOP87 轨道模型，与 NASA JPL DE440 核对。",
+        "探测器与人造卫星（2026年12月）：NASA JPL Horizons（旅行者1/2、新视野、冥王星、JWST、Europa Clipper、Roadster）+ CelesTrak NORAD（国际空间站、天宫、北极-M、28 颗格洛纳斯、12,354 颗星链）。",
+        "恒星与系外行星星图：预烘焙 Gaia DR3 + Hipparcos（18,657 颗恒星）及 NASA 系外行星档案馆 207 颗系外行星。",
+        "渲染与计算：Web Worker 多体积分（Yoshida-4 vs RK4），Three.js WebGL2 HDR 渲染，KaTeX 公式排版与 ConvolverNode 立体声合成音乐。",
+      ],
     },
     units: {
       au: "天文单位",

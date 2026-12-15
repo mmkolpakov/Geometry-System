@@ -60,13 +60,26 @@ export class DropletQCDScene {
   readonly group = new THREE.Group();
   private exteriorGroup = new THREE.Group();
   private pastaGroup = new THREE.Group();
+  private dropletGroup = new THREE.Group();
   private dropletMesh: THREE.Mesh;
+  private dropletTail: THREE.Mesh;
   private jupiterLimb: THREE.Mesh;
   private fleetGroup: THREE.Group;
+  private shipAnchors: THREE.Vector3[] = [];
+  private attackWaypoints: THREE.Vector3[] = [];
+  private interceptorMesh: THREE.InstancedMesh;
+  private explosionMesh: THREE.InstancedMesh;
   private pastaMeshes: Record<NuclearPastaPhase, THREE.Group>;
   private pastaShaders: THREE.ShaderMaterial[] = [];
   private neutronGas: THREE.Points;
   private lastPhase: NuclearPastaPhase | "" = "";
+  private tmpDropletPos = new THREE.Vector3();
+  private tmpNextPos = new THREE.Vector3();
+  private tmpDir = new THREE.Vector3(1, 0, 0);
+  private tmpQuat = new THREE.Quaternion();
+  private tmpAxisX = new THREE.Vector3(1, 0, 0);
+  private tmpDummy = new THREE.Object3D();
+  private battleDummy = new THREE.Object3D();
 
   constructor(
     envMap: THREE.Texture | null,
@@ -85,16 +98,38 @@ export class DropletQCDScene {
       pts.push(new THREE.Vector2(r, y));
     }
     const dropGeo = new THREE.LatheGeometry(pts, 84);
+    // Point sharp tail aft (-X) and rounded mirror nose forward (+X)
     dropGeo.rotateZ(-Math.PI / 2);
+    dropGeo.scale(0.54, 0.54, 0.54);
     const dropMat = new THREE.MeshStandardMaterial({
-      color: "#edf3fc",
-      metalness: 0.99,
-      roughness: 0.035,
+      color: "#f2f7ff",
+      metalness: 1.0,
+      roughness: 0.018,
       envMap,
-      envMapIntensity: 1.85,
+      envMapIntensity: 2.15,
     });
     this.dropletMesh = new THREE.Mesh(dropGeo, dropMat);
-    this.exteriorGroup.add(this.dropletMesh);
+
+    // Subtle plasma drive halo trailing the sharp tail during maneuvers
+    this.dropletTail = new THREE.Mesh(
+      new THREE.ConeGeometry(0.16, 1.05, 16, 1, true),
+      new THREE.ShaderMaterial({
+        vertexShader: WAVE_SHELL_VERTEX,
+        fragmentShader: WAVE_SHELL_FRAGMENT,
+        uniforms: {
+          uColor: { value: new THREE.Color(0.55, 1.35, 1.95) },
+          uOpacity: { value: 0.58 },
+        },
+        transparent: true,
+        depthWrite: false,
+        side: THREE.DoubleSide,
+        blending: THREE.AdditiveBlending,
+      }),
+    );
+    this.dropletTail.rotation.z = Math.PI / 2;
+    this.dropletTail.position.x = -1.05;
+    this.dropletGroup.add(this.dropletMesh, this.dropletTail);
+    this.exteriorGroup.add(this.dropletGroup);
 
     // Book II canon (Doomsday Battle near Jupiter's orbit): huge sunlit curved Jupiter limb in deep background
     const loader = new THREE.TextureLoader();
@@ -128,9 +163,45 @@ export class DropletQCDScene {
     );
     this.exteriorGroup.add(this.jupiterLimb);
 
-    // Multi-part Hero Dreadnought + 180-ship 3D perspective Solar System Battle Fleet
-    this.fleetGroup = buildDoomsdayFleet(metalNormalTex, envMap);
+    // Industrial Stellar-Class Dreadnoughts + 180-ship rectangular wall fleet
+    const builtFleet = buildDoomsdayFleet(metalNormalTex, envMap);
+    this.fleetGroup = builtFleet.group;
+    this.shipAnchors = builtFleet.shipAnchors;
+    this.attackWaypoints = [
+      new THREE.Vector3(-0.35, 0.1, 0.2),
+      this.shipAnchors[1]?.clone() ?? new THREE.Vector3(-1.15, -0.58, -4.45),
+      this.shipAnchors[0]?.clone() ?? new THREE.Vector3(1.75, 0.62, -3.55),
+      this.shipAnchors[5]?.clone() ?? new THREE.Vector3(2.2, 0.9, -6.0),
+      this.shipAnchors[10]?.clone() ?? new THREE.Vector3(-0.6, 0.5, -6.0),
+      this.shipAnchors[18]?.clone() ?? new THREE.Vector3(1.1, -0.3, -6.2),
+    ];
     this.exteriorGroup.add(this.fleetGroup);
+
+    // Synchronized interceptor missiles launching from live ships & homing directly onto the Droplet
+    const mGeo = new THREE.CylinderGeometry(0.012, 0.018, 0.24, 6);
+    mGeo.rotateZ(-Math.PI / 2);
+    this.interceptorMesh = new THREE.InstancedMesh(
+      mGeo,
+      new THREE.MeshBasicMaterial({ color: new THREE.Color(1.45, 0.92, 0.44) }),
+      24,
+    );
+    this.interceptorMesh.frustumCulled = false;
+    this.exteriorGroup.add(this.interceptorMesh);
+
+    // Synchronized secondary hull detonation fireballs triggered at exact Droplet piercing moments
+    this.explosionMesh = new THREE.InstancedMesh(
+      new THREE.IcosahedronGeometry(0.32, 2),
+      new THREE.MeshBasicMaterial({
+        color: new THREE.Color(1.85, 0.88, 0.32),
+        transparent: true,
+        opacity: 0.78,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+      }),
+      6,
+    );
+    this.explosionMesh.frustumCulled = false;
+    this.exteriorGroup.add(this.explosionMesh);
 
     const sunRim = new THREE.DirectionalLight("#fff1d6", 2.6);
     sunRim.position.set(-6, 5, 4);
@@ -355,6 +426,7 @@ export class DropletQCDScene {
     elapsed: number,
     view: "exterior" | "pasta",
     logDensity: number,
+    battleActive = true,
   ): void {
     this.exteriorGroup.visible = view === "exterior";
     this.pastaGroup.visible = view === "pasta";
@@ -363,9 +435,71 @@ export class DropletQCDScene {
     }
 
     if (view === "exterior") {
-      this.dropletMesh.rotation.y += dt * 0.22;
-      this.dropletMesh.position.y = Math.sin(elapsed * 1.1) * 0.04;
       this.jupiterLimb.rotation.y += dt * 0.015;
+      if (battleActive && this.attackWaypoints.length >= 2) {
+        // Sharp piecewise-linear Doomsday piercing trajectory across the Solar Fleet
+        const n = this.attackWaypoints.length;
+        const cycle = (elapsed * 0.68) % n;
+        const segIdx = Math.floor(cycle);
+        const segFrac = cycle - segIdx;
+        const a = this.attackWaypoints[segIdx];
+        const b = this.attackWaypoints[(segIdx + 1) % n];
+
+        this.tmpDropletPos.copy(a).lerp(b, segFrac);
+        this.dropletGroup.position.copy(this.tmpDropletPos);
+        this.tmpNextPos.copy(b).sub(a);
+        if (this.tmpNextPos.lengthSq() > 1e-6) {
+          this.tmpDir.copy(this.tmpNextPos).normalize();
+          this.tmpQuat.setFromUnitVectors(this.tmpAxisX, this.tmpDir);
+          this.dropletGroup.quaternion.copy(this.tmpQuat);
+        }
+        this.dropletTail.visible = true;
+
+        // 24 Interceptors launching from fleet ships and dynamically homing onto the Droplet's live position
+        this.interceptorMesh.visible = true;
+        const anchLen = Math.max(1, this.shipAnchors.length);
+        for (let i = 0; i < 24; i++) {
+          const origin = this.shipAnchors[(i * 3) % anchLen];
+          const phase = (elapsed * 0.95 + i * 0.13) % 1;
+          this.tmpDummy.position.copy(origin).lerp(this.tmpDropletPos, phase);
+          this.tmpNextPos.copy(this.tmpDropletPos).sub(origin);
+          if (this.tmpNextPos.lengthSq() > 1e-6) {
+            this.tmpNextPos.normalize();
+            this.tmpQuat.setFromUnitVectors(this.tmpAxisX, this.tmpNextPos);
+            this.tmpDummy.quaternion.copy(this.tmpQuat);
+          }
+          const s = phase > 0.94 ? 0.01 : 0.92;
+          this.tmpDummy.scale.setScalar(s);
+          this.tmpDummy.updateMatrix();
+          this.interceptorMesh.setMatrixAt(i, this.tmpDummy.matrix);
+        }
+        this.interceptorMesh.instanceMatrix.needsUpdate = true;
+
+        // Synchronized hull detonations triggered exactly when the Droplet pierces each waypoint
+        this.explosionMesh.visible = true;
+        for (let k = 0; k < 6; k++) {
+          const wp = this.attackWaypoints[k % n];
+          const age = ((cycle - k) % n + n) % n;
+          if (age < 1.15 && k > 0) {
+            const p = age / 1.15;
+            const radius = 0.25 + Math.sin(p * Math.PI) * 1.45;
+            this.battleDummy.position.copy(wp);
+            this.battleDummy.scale.setScalar(radius);
+          } else {
+            this.battleDummy.position.set(0, -999, 0);
+            this.battleDummy.scale.setScalar(0.001);
+          }
+          this.battleDummy.updateMatrix();
+          this.explosionMesh.setMatrixAt(k, this.battleDummy.matrix);
+        }
+        this.explosionMesh.instanceMatrix.needsUpdate = true;
+      } else {
+        this.dropletGroup.position.set(0, Math.sin(elapsed * 1.1) * 0.04, 0);
+        this.dropletGroup.rotation.set(0, elapsed * 0.28, 0);
+        this.dropletTail.visible = false;
+        this.interceptorMesh.visible = false;
+        this.explosionMesh.visible = false;
+      }
     } else {
       const st = evaluateNuclearPasta(logDensity);
       if (st.phase !== this.lastPhase) {
@@ -543,7 +677,7 @@ export class PhotoidTimeScene {
     this.shockShell.visible = false;
     this.group.add(this.shockShell);
 
-    // Incoming HDR photoid + Cherenkov Fresnel wake cone
+    // Incoming HDR photoid + relativistic coronal shock & forward aberration wake cone (theta ~ 1/gamma)
     const core = new THREE.Mesh(
       new THREE.SphereGeometry(0.105, 16, 12),
       new THREE.MeshBasicMaterial({ color: new THREE.Color(1.4, 1.9, 2.4) }),

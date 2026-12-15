@@ -21,6 +21,26 @@ export type Locale = "ru" | "en" | "zh-CN";
 export type DepthLevel = "L1" | "L2" | "L3";
 export type SpoilerTier = "cosmos" | "book1" | "trilogy" | "redemption";
 export type SolarEra = "real-2026" | "crisis-deterrence" | "bunker-era";
+export type AudioThemeId = "auto" | "interstellar" | "kino-pulse" | "solaris-80s";
+
+const TOUR_STORAGE_KEY = "kontur:tour:v1:done";
+const AUDIO_VOL_KEY = "kontur:audio:vol";
+
+function safeGetStorage(key: string): string | null {
+  try {
+    return typeof window !== "undefined" ? window.localStorage.getItem(key) : null;
+  } catch {
+    return null;
+  }
+}
+
+function safeSetStorage(key: string, val: string): void {
+  try {
+    if (typeof window !== "undefined") window.localStorage.setItem(key, val);
+  } catch {
+    // Ignore storage quota or private-browsing restrictions
+  }
+}
 export type ActId =
   | "red-coast"
   | "three-suns"
@@ -148,7 +168,11 @@ export interface ObservatoryState {
   presentationMode: boolean;
   sagaMapOpen: boolean;
   audioEnabled: boolean;
+  audioVolume: number;
+  audioTheme: AudioThemeId;
   hudCollapsed: boolean;
+  tourOpen: boolean;
+  tourStep: number;
   cameraResetCounter: number;
   flyToCounter: number;
 
@@ -182,6 +206,7 @@ export interface ObservatoryState {
 
   // Act 04: Strong Force, The Droplet & Nuclear Pasta
   dropletView: "exterior" | "pasta";
+  dropletBattleActive: boolean;
   pastaLogDensity: number;
 
   // Act 05: Dark Forest & Gaia Neighborhood
@@ -231,7 +256,12 @@ export interface ObservatoryState {
   togglePresentationMode: () => void;
   toggleSagaMap: () => void;
   toggleAudio: () => void;
+  setAudioVolume: (v: number) => void;
+  setAudioTheme: (theme: AudioThemeId) => void;
   toggleHudCollapsed: () => void;
+  startTour: () => void;
+  closeTour: (markDone?: boolean) => void;
+  setTourStep: (step: number) => void;
   requestCameraReset: () => void;
   requestFlyToSelected: () => void;
   setCatalogData: (
@@ -367,6 +397,13 @@ const initialDiag = diagnostics3D(initialBodies, initialSoftSq);
 const initCosmoPreset = urlInit.cosmologyPreset ?? "desi-2026";
 const isMobileInitial =
   typeof window !== "undefined" ? window.innerWidth < 768 : false;
+const storedVol = Number(safeGetStorage(AUDIO_VOL_KEY));
+const initialAudioVol =
+  Number.isFinite(storedVol) && storedVol >= 0 && storedVol <= 1 ? storedVol : 0.72;
+const shouldAutoOpenTour =
+  typeof window !== "undefined" &&
+  window.location.search === "" &&
+  safeGetStorage(TOUR_STORAGE_KEY) !== "1";
 
 export const useObservatoryStore = create<ObservatoryState>((set, get) => ({
   locale: urlInit.locale ?? "ru",
@@ -376,7 +413,11 @@ export const useObservatoryStore = create<ObservatoryState>((set, get) => ({
   presentationMode: false,
   sagaMapOpen: false,
   audioEnabled: false,
+  audioVolume: initialAudioVol,
+  audioTheme: "auto",
   hudCollapsed: isMobileInitial,
+  tourOpen: shouldAutoOpenTour,
+  tourStep: 0,
   cameraResetCounter: 0,
   flyToCounter: 0,
 
@@ -392,8 +433,8 @@ export const useObservatoryStore = create<ObservatoryState>((set, get) => ({
   solarPlaying: true,
   solarSpeed: 0.15,
   selectedSolarBody: "earth",
-  lightPulseActive: true,
-  lightPulseHours: 0.14,
+  lightPulseActive: false,
+  lightPulseHours: 0.0,
 
   triplePreset: initPreset,
   integrator: urlInit.integrator ?? "yoshida4",
@@ -425,6 +466,7 @@ export const useObservatoryStore = create<ObservatoryState>((set, get) => ({
   ensembleRunning: false,
 
   dropletView: urlInit.dropletView ?? "exterior",
+  dropletBattleActive: true,
   pastaLogDensity: 13.75,
 
   radioYear: urlInit.radioYear ?? 2026,
@@ -469,7 +511,19 @@ export const useObservatoryStore = create<ObservatoryState>((set, get) => ({
     set((s) => ({ presentationMode: !s.presentationMode, sagaMapOpen: false })),
   toggleSagaMap: () => set((s) => ({ sagaMapOpen: !s.sagaMapOpen })),
   toggleAudio: () => set((s) => ({ audioEnabled: !s.audioEnabled })),
+  setAudioVolume: (v) => {
+    const clamped = Math.max(0, Math.min(1, v));
+    safeSetStorage(AUDIO_VOL_KEY, clamped.toFixed(2));
+    set({ audioVolume: clamped });
+  },
+  setAudioTheme: (audioTheme) => set({ audioTheme }),
   toggleHudCollapsed: () => set((s) => ({ hudCollapsed: !s.hudCollapsed })),
+  startTour: () => set({ tourOpen: true, tourStep: 0 }),
+  closeTour: (markDone = true) => {
+    if (markDone) safeSetStorage(TOUR_STORAGE_KEY, "1");
+    set({ tourOpen: false });
+  },
+  setTourStep: (step) => set({ tourStep: Math.max(0, Math.min(3, step)) }),
   requestCameraReset: () =>
     set((s) => ({ cameraResetCounter: s.cameraResetCounter + 1 })),
   requestFlyToSelected: () =>

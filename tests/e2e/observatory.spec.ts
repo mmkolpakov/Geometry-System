@@ -1,10 +1,11 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
 
-test.describe("Kontur v3.4 Observatory E2E (Full 4-Book Saga)", () => {
-  test("loads full-screen 3D observatory with zero page/console errors and passes axe critical checks", async ({
+test.describe("Kontur v3.5 Observatory E2E (Full 4-Book Saga)", () => {
+  test("loads full-screen 3D observatory with non-blocking tour, click-outside collapse, and zero axe/console errors", async ({
     page,
   }) => {
+    test.setTimeout(60_000);
     const errors: string[] = [];
     page.on("pageerror", (err) => errors.push(err.message));
     page.on("console", (msg) => {
@@ -16,9 +17,26 @@ test.describe("Kontur v3.4 Observatory E2E (Full 4-Book Saga)", () => {
     await expect(page.getByTestId("observatory-inspector")).toBeVisible();
     await expect(page.locator("h1")).toContainText("Солнечная система");
 
-    // Verify clicking Voyager 1 telemetry card flies camera & selects probe cleanly
+    // Non-blocking first-visit tour opens on clean entry and lets user click HUD or step through
+    const tour = page.getByTestId("onboarding-tour");
+    await expect(tour).toBeVisible();
+
+    // Verify clicking Voyager 1 telemetry card works immediately without closing/being blocked by tour
     await page.getByTestId("sc-card-voyager-1").click();
     await expect(page.getByTestId("sc-card-voyager-1")).toHaveClass(/border-\[#e3b469\]/);
+
+    // Complete tour steps cleanly
+    await page.getByTestId("tour-next-button").click();
+    await page.getByTestId("tour-next-button").click();
+    await page.getByTestId("tour-next-button").click();
+    await page.getByTestId("tour-finish-button").click();
+    await expect(tour).toBeHidden();
+
+    // Verify quick click on empty 3D space collapses the theory card cleanly
+    await page.mouse.click(1080, 260);
+    await expect(page.getByTestId("hud-expand-button")).toBeVisible();
+    await page.getByTestId("hud-expand-button").click();
+    await expect(page.getByTestId("observatory-inspector")).toBeVisible();
 
     // Verify Solar System epoch switcher & live 2026 orbital station telemetry
     await page.getByTestId("era-crisis-deterrence").click();
@@ -114,6 +132,7 @@ test.describe("Kontur v3.4 Observatory E2E (Full 4-Book Saga)", () => {
   test("restores deep links (Warp 2024) and toggles Presentation Mode (H)", async ({
     page,
   }) => {
+    test.setTimeout(60_000);
     await page.goto("/?lang=en&act=geometry-cosmos&depth=L3&warp=1");
     await expect(page.locator("h1")).toContainText("Physical Warp");
     await expect(page.getByTestId("observatory-inspector")).toContainText(
@@ -138,10 +157,28 @@ test.describe("Kontur v3.4 Observatory E2E (Full 4-Book Saga)", () => {
     await page.keyboard.press("h");
     await expect(page.getByTestId("observatory-inspector")).toBeVisible();
 
+    // Verify Act 04 Doomsday Battle / 3.5m Inspect toggle works cleanly
+    await page.getByTestId("act-droplet-qcd").click();
+    await page.getByTestId("droplet-inspect-btn").click();
+    await expect(page.getByTestId("droplet-inspect-btn")).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+    await page.getByTestId("droplet-battle-btn").click();
+    await expect(page.getByTestId("droplet-battle-btn")).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+
+    // Verify Help dialog shows How It's Built & replays onboarding tour cleanly
     await page.getByTestId("help-button").click();
     await expect(page.getByTestId("help-dialog")).toBeVisible();
-    await page.keyboard.press("Escape");
+    await expect(page.getByTestId("help-dialog")).toContainText("How It's Built");
+    await page.getByTestId("replay-tour-button").click();
     await expect(page.getByTestId("help-dialog")).toBeHidden();
+    await expect(page.getByTestId("onboarding-tour")).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(page.getByTestId("onboarding-tour")).toBeHidden();
   });
 
   test("auto-collapses HUD on mobile viewport so 3D space is visible on load", async ({

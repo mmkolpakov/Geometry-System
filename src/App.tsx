@@ -2,7 +2,8 @@ import { useEffect, useRef, useState } from "react";
 import { computePhotoidImpact, computeTimeDilation } from "./domain/sagaPhysics";
 import { UI_STRINGS } from "./content/uiStrings";
 import { CosmicAudioEngine, type PulseSoundKind } from "./engine/cosmicAudio";
-import { ObservatoryEngine, type ScreenLabel } from "./engine/ObservatoryEngine";
+import { ObservatoryEngine } from "./engine/ObservatoryEngine";
+import type { ScreenLabel } from "./engine/types";
 import { usePhysicsWorker } from "./hooks/usePhysicsWorker";
 import {
   serializeObservatoryQuery,
@@ -25,6 +26,8 @@ export default function App() {
   const depth = useObservatoryStore((s) => s.depth);
   const spoilerTier = useObservatoryStore((s) => s.spoilerTier);
   const audioEnabled = useObservatoryStore((s) => s.audioEnabled);
+  const audioVolume = useObservatoryStore((s) => s.audioVolume);
+  const audioTheme = useObservatoryStore((s) => s.audioTheme);
   const triplePreset = useObservatoryStore((s) => s.triplePreset);
   const integrator = useObservatoryStore((s) => s.integrator);
   const perturbationVx = useObservatoryStore((s) => s.perturbationVx);
@@ -202,8 +205,18 @@ export default function App() {
   // Procedural Web Audio engine
   useEffect(() => {
     if (!audioRef.current) audioRef.current = new CosmicAudioEngine();
+    audioRef.current.setVolume(audioVolume);
+    audioRef.current.setTheme(audioTheme);
     audioRef.current.setEnabled(audioEnabled, useObservatoryStore.getState().act);
   }, [audioEnabled]);
+
+  useEffect(() => {
+    audioRef.current?.setVolume(audioVolume);
+  }, [audioVolume]);
+
+  useEffect(() => {
+    audioRef.current?.setTheme(audioTheme);
+  }, [audioTheme]);
 
   useEffect(() => {
     let dilationFactor = 1;

@@ -75,9 +75,13 @@ export const GARGANTUA_RAYMARCH_FRAGMENT = /* glsl */ `
     // Keplerian tangent velocity in XZ disk plane: counter-clockwise
     vec3 tanDir = normalize(vec3(-hitPos.z, 0.0, hitPos.x));
     float radialBeta = uBetaMax * sqrt(rIn / max(rIn, r));
-    // Photons emitted along +tanDir traveling toward observer (-rayDir)
-    float doppler = clamp(dot(tanDir, -rayDir), -1.0, 1.0) * radialBeta;
-    float beam = pow(clamp(1.0 + doppler * 0.58, 0.36, 1.92), 2.5);
+    // Exact SR Lorentz + Doppler factor D and Schwarzschild gravitational redshift sqrt(1 - rs/r)
+    float gammaD = inversesqrt(max(0.05, 1.0 - radialBeta * radialBeta));
+    float cosTheta = clamp(dot(tanDir, -rayDir), -1.0, 1.0);
+    float dopplerD = 1.0 / (gammaD * max(0.25, 1.0 - cosTheta * radialBeta));
+    float gravRedshift = sqrt(max(0.08, 1.0 - 0.42 / max(r, 0.48)));
+    float gFactor = clamp(dopplerD * gravRedshift, 0.28, 2.15);
+    float beam = clamp(pow(gFactor, 3.0), 0.15, 2.45);
 
     vec3 cIsco = vec3(1.65, 1.48, 1.18);
     vec3 cMid = vec3(1.28, 0.62, 0.16);
@@ -85,7 +89,10 @@ export const GARGANTUA_RAYMARCH_FRAGMENT = /* glsl */ `
     vec3 col = t < 0.28
       ? mix(cIsco, cMid, t / 0.28)
       : mix(cMid, cEdge, (t - 0.28) / 0.72);
-    col = mix(col, col * vec3(0.86, 0.99, 1.24), max(0.0, doppler));
+    // Approaching blueshift vs receding gravitational+Doppler redshift
+    col = gFactor >= 1.0
+      ? mix(col, col * vec3(0.84, 0.99, 1.28), clamp((gFactor - 1.0) * 1.1, 0.0, 1.0))
+      : mix(col, col * vec3(1.18, 0.66, 0.42), clamp((1.0 - gFactor) * 1.1, 0.0, 1.0));
 
     float alpha = clamp((radialMask * streak + iscoPeak * 0.45) * 0.88, 0.0, 0.94);
     return vec4(col * (streak + iscoPeak) * beam, alpha);

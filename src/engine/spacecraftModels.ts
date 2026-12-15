@@ -5,6 +5,7 @@
  */
 
 import * as THREE from "three";
+import { createMetalMaterial, tagObjectTree } from "./modelUtils";
 import { WAVE_SHELL_FRAGMENT, WAVE_SHELL_VERTEX } from "./shaders";
 
 function makeStandardMat(
@@ -15,15 +16,10 @@ function makeStandardMat(
   envMap: THREE.Texture | null,
   doubleSide = false,
 ): THREE.MeshStandardMaterial {
-  return new THREE.MeshStandardMaterial({
-    color,
-    metalness,
-    roughness,
-    normalMap: metalNormalTex,
-    normalScale: new THREE.Vector2(0.35, 0.35),
-    envMap,
+  return createMetalMaterial(color, metalness, roughness, metalNormalTex, envMap, {
+    doubleSide,
+    normalScale: 0.35,
     envMapIntensity: 1.25,
-    side: doubleSide ? THREE.DoubleSide : THREE.FrontSide,
   });
 }
 
@@ -273,25 +269,164 @@ export function buildNewHorizonsProbe(
   );
   root.add(locator);
 
-  if (tagBodyId) {
-    root.userData = { bodyId: tagBodyId };
-    root.traverse((obj) => {
-      obj.userData = { bodyId: tagBodyId };
-    });
-  }
+  tagObjectTree(root, tagBodyId);
   return root;
 }
 
 /**
+ * Detailed industrial Stellar-Class Dreadnought ("Natural Selection" / "Blue Space" class):
+ *  - Multi-section octagonal paneled hull, layered bow armor wedge, twin railgun turrets
+ *  - Structural dorsal keel truss, recessed lit bridge citadel windows, quad magnetic fusion bells
+ *  - Radiating dark-carbon thermal fins with faint glowing heat-pipe edge strips
+ */
+function buildStellarDreadnought(
+  metalNormalTex: THREE.Texture | null,
+  envMap: THREE.Texture | null,
+  hullMat: THREE.MeshStandardMaterial,
+  darkArmor: THREE.MeshStandardMaterial,
+  radiatorMat: THREE.MeshStandardMaterial,
+  plumeMat: THREE.ShaderMaterial,
+): THREE.Group {
+  const ship = new THREE.Group();
+  const heatPipeMat = new THREE.MeshBasicMaterial({ color: "#c85224" });
+  const bridgeGlow = new THREE.MeshBasicMaterial({ color: "#ffd990" });
+
+  // Tapered octagonal primary engineering hull
+  const mainHull = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.115, 0.145, 1.55, 8),
+    hullMat,
+  );
+  mainHull.rotation.z = Math.PI / 2;
+  ship.add(mainHull);
+
+  // Stepped armored bow prow & dorsal/ventral strakes
+  const bowWedge = new THREE.Mesh(
+    new THREE.ConeGeometry(0.118, 0.46, 8),
+    darkArmor,
+  );
+  bowWedge.rotation.z = -Math.PI / 2;
+  bowWedge.position.x = 0.99;
+  ship.add(bowWedge);
+
+  for (const sgn of [-1, 1]) {
+    const cheekArmor = new THREE.Mesh(
+      new THREE.BoxGeometry(0.92, 0.065, 0.085),
+      darkArmor,
+    );
+    cheekArmor.position.set(0.24, 0, sgn * 0.125);
+    ship.add(cheekArmor);
+  }
+
+  // Heavy structural frame rings + equipment trench spine
+  for (const rx of [-0.56, -0.22, 0.14, 0.52]) {
+    const collar = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.156, 0.156, 0.055, 8),
+      darkArmor,
+    );
+    collar.rotation.z = Math.PI / 2;
+    collar.position.x = rx;
+    ship.add(collar);
+  }
+
+  // Elevated command bridge citadel + illuminated command viewport slit + sensor mast
+  const bridge = new THREE.Mesh(
+    new THREE.BoxGeometry(0.32, 0.09, 0.14),
+    hullMat,
+  );
+  bridge.position.set(-0.18, 0.155, 0);
+  ship.add(bridge);
+  const slit = new THREE.Mesh(
+    new THREE.BoxGeometry(0.015, 0.018, 0.105),
+    bridgeGlow,
+  );
+  slit.position.set(-0.02, 0.165, 0);
+  ship.add(slit);
+  const mast = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.005, 0.009, 0.16, 6),
+    darkArmor,
+  );
+  mast.position.set(-0.24, 0.25, 0);
+  ship.add(mast);
+
+  // Twin dorsal electromagnetic railgun turrets
+  for (const tx of [0.36, 0.58]) {
+    const turretBase = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.036, 0.046, 0.032, 8),
+      darkArmor,
+    );
+    turretBase.position.set(tx, 0.13, 0);
+    ship.add(turretBase);
+    for (const tz of [-0.014, 0.014]) {
+      const barrel = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.006, 0.007, 0.16, 6),
+        hullMat,
+      );
+      barrel.rotation.z = -Math.PI / 2 + 0.12;
+      barrel.position.set(tx + 0.07, 0.145, tz);
+      ship.add(barrel);
+    }
+  }
+
+  // Dual lateral heat-rejection radiator arrays + cherry-orange heat-pipe edge strips
+  for (const sgn of [-1, 1]) {
+    const fin = new THREE.Mesh(
+      new THREE.BoxGeometry(0.48, 0.01, 0.52),
+      radiatorMat,
+    );
+    fin.position.set(-0.46, 0, sgn * 0.34);
+    fin.rotation.x = sgn * 0.16;
+    ship.add(fin);
+
+    const pipeEdge = new THREE.Mesh(
+      new THREE.BoxGeometry(0.46, 0.012, 0.014),
+      heatPipeMat,
+    );
+    pipeEdge.position.set(-0.46, sgn * 0.042, sgn * 0.59);
+    ship.add(pipeEdge);
+  }
+
+  // Aft quad magnetic fusion bell cluster (2x2 recessed nozzles + 4 plasma plumes)
+  const aftBlock = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.145, 0.125, 0.18, 8),
+    darkArmor,
+  );
+  aftBlock.rotation.z = Math.PI / 2;
+  aftBlock.position.x = -0.82;
+  ship.add(aftBlock);
+
+  for (const dy of [-0.055, 0.055]) {
+    for (const dz of [-0.055, 0.055]) {
+      const bell = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.032, 0.052, 0.11, 10, 1, true),
+        darkArmor,
+      );
+      bell.rotation.z = Math.PI / 2;
+      bell.position.set(-0.94, dy, dz);
+      ship.add(bell);
+
+      const plume = new THREE.Mesh(
+        new THREE.ConeGeometry(0.042, 0.36, 12, 1, true),
+        plumeMat,
+      );
+      plume.rotation.z = Math.PI / 2;
+      plume.position.set(-1.14, dy, dz);
+      ship.add(plume);
+    }
+  }
+
+  return ship;
+}
+
+/**
  * The Dark Forest Doomsday-Battle Solar System Fleet:
- *  - Detailed foreground/midrange Hero Dreadnought ("Natural Selection" / "Blue Space" class)
- *    with armor spine ribs, railgun prow, centrifugal habitation torus + spokes, radiator wings, and fusion bell plume
- *  - 180 distant batched warship silhouettes + centrifugal rings + stern fusion-torch plumes distributed in 3D perspective depth
+ *  - Two detailed foreground/midrange Stellar-Class Dreadnoughts flanking the Droplet attack corridor
+ *  - 180 distant multi-part warship hulls + thruster plumes arranged in the iconic rectangular 3D grid wall
+ *    returning live world hull anchor coordinates so interceptors & explosions synchronize with the battle!
  */
 export function buildDoomsdayFleet(
   metalNormalTex: THREE.Texture | null,
   envMap: THREE.Texture | null,
-): THREE.Group {
+): { group: THREE.Group; shipAnchors: THREE.Vector3[] } {
   const group = new THREE.Group();
   const hullMat = makeStandardMat("#899db5", 0.78, 0.32, metalNormalTex, envMap);
   const darkArmor = makeStandardMat("#293444", 0.7, 0.42, metalNormalTex, envMap);
@@ -309,69 +444,46 @@ export function buildDoomsdayFleet(
     blending: THREE.AdditiveBlending,
   });
 
-  // 1) Hero Mid-Distance Dreadnought oriented heading slightly forward-left in background
-  const hero = new THREE.Group();
-  hero.position.set(1.85, 0.58, -3.95);
-  hero.rotation.set(0.08, 0.24, -0.04);
+  const shipAnchors: THREE.Vector3[] = [];
 
-  const spine = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.11, 1.15, 12), hullMat);
-  spine.rotation.z = Math.PI / 2;
-  hero.add(spine);
+  // 1) Two Hero Mid-Distance Stellar Dreadnoughts (Natural Selection / Blue Space class)
+  const heroA = buildStellarDreadnought(
+    metalNormalTex,
+    envMap,
+    hullMat,
+    darkArmor,
+    radiatorMat,
+    plumeMat,
+  );
+  heroA.position.set(1.75, 0.62, -3.55);
+  heroA.rotation.set(0.06, 0.28, -0.04);
+  heroA.scale.setScalar(1.05);
+  group.add(heroA);
+  shipAnchors.push(heroA.position.clone());
 
-  const prow = new THREE.Mesh(new THREE.ConeGeometry(0.078, 0.32, 10), darkArmor);
-  prow.rotation.z = -Math.PI / 2;
-  prow.position.x = 0.72;
-  hero.add(prow);
+  const heroB = buildStellarDreadnought(
+    metalNormalTex,
+    envMap,
+    hullMat,
+    darkArmor,
+    radiatorMat,
+    plumeMat,
+  );
+  heroB.position.set(-1.15, -0.58, -4.45);
+  heroB.rotation.set(-0.04, 0.16, 0.05);
+  heroB.scale.setScalar(0.88);
+  group.add(heroB);
+  shipAnchors.push(heroB.position.clone());
 
-  // Armored structural hull ribs
-  for (const rx of [-0.36, -0.1, 0.24, 0.46]) {
-    const rib = new THREE.Mesh(new THREE.TorusGeometry(0.115, 0.014, 8, 20), darkArmor);
-    rib.rotation.y = Math.PI / 2;
-    rib.position.x = rx;
-    hero.add(rib);
-  }
-
-  // Centrifugal habitation torus + 4 spokes
-  const habRing = new THREE.Mesh(new THREE.TorusGeometry(0.22, 0.022, 10, 28), hullMat);
-  habRing.rotation.y = Math.PI / 2;
-  habRing.position.x = 0.06;
-  hero.add(habRing);
-  for (let s = 0; s < 4; s++) {
-    const spoke = new THREE.Mesh(new THREE.CylinderGeometry(0.007, 0.007, 0.42, 6), darkArmor);
-    spoke.position.x = 0.06;
-    spoke.rotation.x = (s * Math.PI) / 4;
-    hero.add(spoke);
-  }
-
-  // Aft heat-rejection radiator fins + recessed magnetic fusion bell + glowing torch plume
-  for (const sgn of [-1, 1]) {
-    const wing = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.008, 0.38), radiatorMat);
-    wing.position.set(-0.34, 0, sgn * 0.22);
-    wing.rotation.x = sgn * 0.18;
-    hero.add(wing);
-  }
-  const bell = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.125, 0.16, 12, 1, true), darkArmor);
-  bell.rotation.z = Math.PI / 2;
-  bell.position.x = -0.62;
-  hero.add(bell);
-
-  const plume = new THREE.Mesh(new THREE.ConeGeometry(0.095, 0.56, 16, 1, true), plumeMat);
-  plume.rotation.z = Math.PI / 2;
-  plume.position.x = -0.94;
-  hero.add(plume);
-  group.add(hero);
-
-  // 2) 180 Distant Batched Fleet Warships arranged in genuine 3D perspective formation
+  // 2) 180 Distant Batched Fleet Warships arranged in the canonical 20x10-like rectangular grid wall
   const count = 180;
-  const hullGeo = new THREE.CylinderGeometry(0.016, 0.024, 0.24, 8);
-  hullGeo.rotateZ(Math.PI / 2);
-  const ringGeo = new THREE.TorusGeometry(0.038, 0.005, 6, 14);
-  ringGeo.rotateY(Math.PI / 2);
-  const torchGeo = new THREE.ConeGeometry(0.018, 0.11, 8);
+  const hullGeo = new THREE.BoxGeometry(0.28, 0.038, 0.046);
+  const superstructureGeo = new THREE.BoxGeometry(0.11, 0.028, 0.068);
+  const torchGeo = new THREE.ConeGeometry(0.02, 0.12, 8);
   torchGeo.rotateZ(Math.PI / 2);
 
   const fleetHulls = new THREE.InstancedMesh(hullGeo, hullMat, count);
-  const fleetRings = new THREE.InstancedMesh(ringGeo, darkArmor, count);
+  const fleetSuper = new THREE.InstancedMesh(superstructureGeo, darkArmor, count);
   const fleetTorches = new THREE.InstancedMesh(
     torchGeo,
     new THREE.MeshBasicMaterial({
@@ -385,40 +497,42 @@ export function buildDoomsdayFleet(
   const dummy = new THREE.Object3D();
   const torchDummy = new THREE.Object3D();
   for (let i = 0; i < count; i++) {
-    // 3D wedge converging slightly into deep background near Jupiter's limb
-    const layer = Math.floor(i / 60); // 0, 1, 2
+    const layer = Math.floor(i / 60);
     const idx = i % 60;
     const col = idx % 10;
     const row = Math.floor(idx / 10);
     const h1 = ((i * 2654435761) >>> 0) / 4294967296;
     const h2 = ((i * 2246822519) >>> 0) / 4294967296;
 
-    const depthFactor = 1 + layer * 0.45;
-    const sx = 0.45 + col * 0.52 * depthFactor + (h1 - 0.5) * 0.35;
-    const sy = -0.35 + row * 0.38 * depthFactor + (h2 - 0.5) * 0.24 + layer * 0.12;
-    const sz = -6.2 - layer * 2.8 - (col % 3) * 0.48 - h1 * 0.6;
-    const sc = (0.72 + (i % 4) * 0.14) / (1 + layer * 0.22);
+    const depthFactor = 1 + layer * 0.42;
+    const sx = -1.65 + col * 0.62 * depthFactor + (h1 - 0.5) * 0.22;
+    const sy = -0.95 + row * 0.42 * depthFactor + (h2 - 0.5) * 0.18 + layer * 0.15;
+    const sz = -6.0 - layer * 2.6 - (col % 3) * 0.42 - h1 * 0.4;
+    const sc = (0.85 + (i % 3) * 0.16) / (1 + layer * 0.18);
 
     dummy.position.set(sx, sy, sz);
     dummy.rotation.set(0.04, 0.22, -0.03);
     dummy.scale.setScalar(sc);
     dummy.updateMatrix();
     fleetHulls.setMatrixAt(i, dummy.matrix);
-    fleetRings.setMatrixAt(i, dummy.matrix);
+    fleetSuper.setMatrixAt(i, dummy.matrix);
 
-    // Exhaust plume anchored cleanly behind each hull stern (-X in hull frame)
-    torchDummy.position.set(sx - 0.15 * sc, sy - 0.005 * sc, sz + 0.035 * sc);
+    if (layer === 0 && i % 2 === 0) {
+      shipAnchors.push(new THREE.Vector3(sx, sy, sz));
+    }
+
+    torchDummy.position.set(sx - 0.17 * sc, sy - 0.005 * sc, sz + 0.038 * sc);
     torchDummy.rotation.set(0.04, 0.22, -0.03);
     torchDummy.scale.setScalar(sc);
     torchDummy.updateMatrix();
     fleetTorches.setMatrixAt(i, torchDummy.matrix);
   }
   fleetHulls.instanceMatrix.needsUpdate = true;
-  fleetRings.instanceMatrix.needsUpdate = true;
+  fleetSuper.instanceMatrix.needsUpdate = true;
   fleetTorches.instanceMatrix.needsUpdate = true;
-  group.add(fleetHulls, fleetRings, fleetTorches);
+  group.add(fleetHulls, fleetSuper, fleetTorches);
 
-  return group;
+  return { group, shipAnchors };
 }
 
 /**

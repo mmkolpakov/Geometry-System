@@ -67,12 +67,10 @@ let ghostBodies: Body3D[] | null = null;
 let tangentBodies: Body3D[] | null = null;
 let integrator: IntegratorId = "yoshida4";
 let simTime = 0;
-let initialEnergy = diagnostics3D(bodies, softeningSq).energy;
-let initialLVec: [number, number, number] = diagnostics3D(
-  bodies,
-  softeningSq,
-).angularMomentumVec;
-let initialCharL = diagnostics3D(bodies, softeningSq).charAngularMomentum;
+const initialDiag = diagnostics3D(bodies, softeningSq);
+let initialEnergy = initialDiag.energy;
+let initialLVec: [number, number, number] = initialDiag.angularMomentumVec;
+let initialCharL = initialDiag.charAngularMomentum;
 
 // Benettin 6N tangent-vector renormalization state for dimensionally valid finite-time Lyapunov exponent
 const BENETTIN_DELTA0 = 1e-6;
@@ -151,8 +149,8 @@ function emitState(poincare: PoincarePoint | null = null): void {
     type: "state",
     epoch: currentEpoch,
     time: simTime,
-    bodies: cloneBodies(bodies),
-    ghostBodies: ghostBodies ? cloneBodies(ghostBodies) : null,
+    bodies,
+    ghostBodies,
     diagnostics: diag,
     initialEnergy,
     energyDrift,

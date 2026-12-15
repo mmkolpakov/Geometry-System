@@ -154,16 +154,40 @@ export const WAVE_SHELL_FRAGMENT = /* glsl */ `
 `;
 
 export const POTENTIAL_WELL_VERTEX = /* glsl */ `
+  uniform vec4 uWellStars[3];
   varying vec2 vXZ;
   varying float vY;
   varying vec3 vNormal;
   varying vec3 vViewDir;
 
+  float evalPotentialY(vec2 xz) {
+    float yRef = -0.35;
+    float phi = 0.0;
+    for (int i = 0; i < 3; i++) {
+      vec4 st = uWellStars[i];
+      if (st.w > 0.0) {
+        vec2 d2 = xz - st.xz;
+        float dy = st.y - yRef;
+        float dist = sqrt(dot(d2, d2) + dy * dy * 0.35 + 0.24);
+        phi -= st.w / dist;
+      }
+    }
+    return max(-2.35, phi * 0.62);
+  }
+
   void main() {
-    vXZ = position.xz;
-    vY = position.y;
-    vec4 mvPos = modelViewMatrix * vec4(position, 1.0);
-    vNormal = normalize(normalMatrix * normal);
+    vec2 xz = position.xz;
+    float y = evalPotentialY(xz);
+    float eps = 0.08;
+    float dydx = (evalPotentialY(xz + vec2(eps, 0.0)) - evalPotentialY(xz - vec2(eps, 0.0))) / (2.0 * eps);
+    float dydz = (evalPotentialY(xz + vec2(0.0, eps)) - evalPotentialY(xz - vec2(0.0, eps))) / (2.0 * eps);
+    vec3 displaced = vec3(xz.x, y, xz.y);
+    vec3 analyticN = normalize(vec3(-dydx, 1.0, -dydz));
+
+    vXZ = xz;
+    vY = y;
+    vec4 mvPos = modelViewMatrix * vec4(displaced, 1.0);
+    vNormal = normalize(normalMatrix * analyticN);
     vViewDir = normalize(-mvPos.xyz);
     gl_Position = projectionMatrix * mvPos;
   }
@@ -478,75 +502,6 @@ export const SURFACE_CLOUDS_FRAGMENT = /* glsl */ `
   }
 `;
 
-export const GARGANTUA_DISK_VERTEX = /* glsl */ `
-  varying vec2 vLocal;
-  void main() {
-    vLocal = position.xz;
-    gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
-  }
-`;
-
-export const GARGANTUA_DISK_FRAGMENT = /* glsl */ `
-  uniform float uTime;
-  uniform float uBetaMax;
-  uniform float uOpacity;
-  varying vec2 vLocal;
-
-  float hash(vec2 p) {
-    return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453123);
-  }
-
-  float noise(vec2 p) {
-    vec2 i = floor(p);
-    vec2 f = fract(p);
-    f = f * f * (3.0 - 2.0 * f);
-    return mix(
-      mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x),
-      mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), f.x),
-      f.y
-    );
-  }
-
-  void main() {
-    float r = length(vLocal);
-    float rIn = 0.68;
-    float rOut = 2.45;
-    if (r < rIn || r > rOut) discard;
-
-    float t = (r - rIn) / (rOut - rIn);
-    float angle = atan(vLocal.y, vLocal.x);
-    // Differential Keplerian orbital shear
-    float omega = 1.65 / pow(max(0.3, r), 1.35);
-    float spiralAngle = angle + omega * uTime * 1.4 - r * 3.8;
-
-    float ring1 = noise(vec2(r * 7.5, spiralAngle * 3.0));
-    float ring2 = noise(vec2(r * 16.0 - uTime * 0.4, spiralAngle * 6.0));
-    float streak = 0.45 + 0.55 * (ring1 * 0.65 + ring2 * 0.35);
-
-    // Inner ISCO ring temperature glow fading at outer edge
-    float edgeMask = smoothstep(0.0, 0.09, t) * (1.0 - smoothstep(0.55, 1.0, t));
-
-    // Relativistic Doppler beaming: left (-X) side approaches camera (+Z), right side recedes
-    float radialBeta = uBetaMax * sqrt(rIn / r);
-    float doppler = clamp(-vLocal.x / max(0.01, r), -1.0, 1.0) * radialBeta;
-    float beam = pow(clamp(1.0 + doppler * 0.55, 0.35, 1.85), 2.8);
-
-    vec3 cHot = vec3(1.9, 1.72, 1.35);
-    vec3 cMid = vec3(1.35, 0.64, 0.16);
-    vec3 cCool = vec3(0.45, 0.11, 0.03);
-    vec3 tempCol = t < 0.32
-      ? mix(cHot, cMid, t / 0.32)
-      : mix(cMid, cCool, (t - 0.32) / 0.68);
-
-    // Subtle relativistic blueshift on approaching limb
-    tempCol = mix(tempCol, tempCol * vec3(0.88, 1.0, 1.24), max(0.0, doppler));
-
-    vec3 finalCol = tempCol * streak * beam;
-    float alpha = clamp(edgeMask * streak * 0.92 * uOpacity, 0.0, 0.96);
-    gl_FragColor = vec4(finalCol, alpha);
-  }
-`;
-
 export const WORMHOLE_ORB_VERTEX = /* glsl */ `
   varying vec3 vNormal;
   varying vec3 vViewDir;
@@ -681,33 +636,6 @@ export const NUCLEAR_PASTA_FRAGMENT = /* glsl */ `
   }
 `;
 
-export const EINSTEIN_HALO_VERTEX = /* glsl */ `
-  varying vec2 vUv;
-
-  void main() {
-    vUv = uv;
-    gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
-  }
-`;
-
-export const EINSTEIN_HALO_FRAGMENT = /* glsl */ `
-  uniform float uOpacity;
-  varying vec2 vUv;
-
-  void main() {
-    vec2 p = vUv * 2.0 - 1.0;
-    float r = length(p);
-    // Smooth photon-sphere ring peaking around r = 0.56 with zero polygon seams
-    float primary = exp(-pow((r - 0.56) * 14.0, 2.0));
-    float outer = exp(-pow((r - 0.66) * 8.0, 2.0)) * 0.42;
-    float asym = 0.82 + 0.32 * clamp(-p.x, -1.0, 1.0);
-    float intensity = (primary + outer) * asym;
-    vec3 col = mix(vec3(1.2, 0.58, 0.22), vec3(1.75, 1.38, 0.78), primary);
-    float alpha = clamp(intensity * uOpacity, 0.0, 0.95);
-    gl_FragColor = vec4(col * intensity, alpha);
-  }
-`;
-
 export const CURVATURE_SURFACE_VERTEX = /* glsl */ `
   varying vec2 vUv;
   varying vec3 vNormal;
@@ -736,27 +664,35 @@ export const CURVATURE_SURFACE_FRAGMENT = /* glsl */ `
     vec3 n = normalize(vNormal);
     if (!gl_FrontFacing) n = -n;
     vec3 v = normalize(vViewDir);
-    float key = 0.35 + 0.65 * max(0.0, dot(n, normalize(vec3(0.4, 0.85, 0.5))));
-    float fresnel = pow(1.0 - max(0.0, dot(n, v)), 2.6);
+    float key = 0.36 + 0.64 * max(0.0, dot(n, normalize(vec3(0.4, 0.85, 0.5))));
+    float fresnel = pow(1.0 - max(0.0, dot(n, v)), 2.5);
 
-    // Crisp high-visibility analytic grid lines + bold major every-4-cells divisions
-    vec2 grid = abs(fract(vUv * 18.0 - 0.5) - 0.5) / max(fwidth(vUv * 18.0), vec2(1e-4));
-    float line = 1.0 - min(min(grid.x, grid.y), 1.0);
-    vec2 major = abs(fract(vUv * 4.5 - 0.5) - 0.5) / max(fwidth(vUv * 4.5), vec2(1e-4));
-    float majorLine = 1.0 - min(min(major.x, major.y), 1.0);
+    // Polar UV grid: vUv.x = az/2pi (wrapped seamlessly), vUv.y = radial norm [0, 1]
+    float radLines = 12.0;
+    float azLines = 24.0;
+    float radialCoord = vUv.y * radLines;
+    float rDist = abs(fract(radialCoord - 0.5) - 0.5) / max(fwidth(radialCoord), 1e-4);
+    float rLine = 1.0 - min(rDist, 1.0);
 
-    vec3 baseNeg = vec3(0.09, 0.22, 0.34);
-    vec3 baseFlat = vec3(0.11, 0.14, 0.21);
-    vec3 basePos = vec3(0.28, 0.20, 0.11);
-    vec3 surfCol = uCurvatureK >= 0.0
-      ? mix(baseFlat, basePos, abs(uCurvatureK))
-      : mix(baseFlat, baseNeg, abs(uCurvatureK));
+    // Seamless periodic azimuth grid line via sin(azLines * pi * u) — zero UV wrap derivative spike at seam
+    float azSin = abs(sin(vUv.x * 3.14159265359 * azLines));
+    float azWidth = max(fwidth(vUv.x * 3.14159265359 * azLines), 1e-4);
+    float azLine = (1.0 - smoothstep(0.0, azWidth * 1.4, azSin)) * smoothstep(0.03, 0.14, vUv.y);
+
+    float line = max(rLine, azLine);
+    float majorR = 1.0 - min(abs(fract(vUv.y * 4.0 - 0.5) - 0.5) / max(fwidth(vUv.y * 4.0), 1e-4), 1.0);
+
+    // Constant pure sapphire geometry palette across ALL curvatures (does not shift hue with K)
+    vec3 surfCol = vec3(0.08, 0.13, 0.21);
+    vec3 lineCol = vec3(0.48, 0.84, 0.98);
+
     if (uGwActive > 0.5) {
-      surfCol = mix(baseNeg, basePos, smoothstep(-0.18, 0.18, vHeight));
+      vec3 gwNeg = vec3(0.08, 0.20, 0.34);
+      vec3 gwPos = vec3(0.32, 0.20, 0.09);
+      surfCol = mix(gwNeg, gwPos, smoothstep(-0.18, 0.18, vHeight));
     }
 
-    vec3 lineCol = mix(vec3(0.55, 0.88, 1.0), vec3(1.0, 0.78, 0.44), clamp(uCurvatureK * 0.5 + 0.5, 0.0, 1.0));
-    vec3 col = surfCol * key + lineCol * (line * 0.88 + majorLine * 0.45 + fresnel * 0.28);
+    vec3 col = surfCol * key + lineCol * (line * 0.82 + majorR * 0.42 + fresnel * 0.26);
     gl_FragColor = vec4(col, 0.90);
   }
 `;

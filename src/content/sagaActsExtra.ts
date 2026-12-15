@@ -44,14 +44,14 @@ export const DROPLET_QCD_ACT: ObservatoryActSpec = {
       "zh-CN": "“水滴”探测器与“智子”有何不同？宇宙中真的存在强核力材料吗？",
     },
     copy: {
-      ru: "Перед вами модель боевого зонда «Капля» (не софона — софон это развёрнутый в компьютер одиночный протон). В реальной Вселенной «материал сильного взаимодействия» существует только внутри нейтронных звёзд: гравитация сжимает ядра в нити и слои «ядерной пасты», которые без звезды взорвались бы.",
-      en: "Shown here is the Trisolaran Droplet warship probe (distinct from a sophon, which is an unfolded proton computer). Real strong-interaction matter exists only inside neutron stars, where gravity squeezes nuclei into 'nuclear pasta' sheets and rods that would explode without stellar weight.",
-      "zh-CN": "画面中是三体舰队的“水滴”探测器（不同于由单颗质子展开的微观计算机“智子”）。现实宇宙中的强核力致密物质仅存在于中子星内壳：巨压将原子核挤成团簇与薄层“核面食”，一旦失去引力束缚便会瞬间爆裂。",
+      ru: "Это боевой зонд «Капля» длиной 3,5 метра рядом с гигантскими крейсерами земного флота (не софон — софон это одиночный протон). В реальной Вселенной сверхплотное ядерное вещество бывает только в недрах нейтронных звёзд, где чайная ложка материи весит как гора Эверест.",
+      en: "This 3.5 m Trisolaran Droplet glides past kilometer-scale human warships (distinct from a micro-sophon). In reality, strong-force matter exists only inside neutron stars under colossal gravity, where a single teaspoon of crust material weighs as much as Mount Everest.",
+      "zh-CN": "这艘仅3.5米长的“水滴”正在穿过公里级人类战舰方阵（不同于单质子展开的“智子”）。在现实宇宙中，强核力致密物质仅存在于中子星内部——那里一茶匙物质的重量就堪比整座珠穆朗玛峰。",
     },
     tryAction: {
-      ru: "Переключитесь на «Ядерная паста КХД» и потяните ползунок плотности — увидите переход от капель к стержням и листам.",
-      en: "Switch to 'QCD Nuclear Pasta' and sweep the density slider from droplets (gnocchi) to rods (spaghetti) and sheets (lasagna).",
-      "zh-CN": "切换至“QCD 核面食相”并拖动密度滑块，亲眼观察核团、长棒与千层面相变。",
+      ru: "Сравните «Бой Судного дня» с макро-осмотром, а затем загляните внутрь вещества нейтронной звезды и подвигайте ползунок плотности.",
+      en: "Compare the live Doomsday Battle with macro inspection, then switch inside neutron-star crust matter and drag the density slider.",
+      "zh-CN": "在“末日战役”与静态微距检视间切换，然后进入中子星内壳物质并拖动密度滑块。",
     },
   },
   l2: {
@@ -139,16 +139,16 @@ export const PHOTOID_TIME_ACT: ObservatoryActSpec = {
       "zh-CN": "速度越逼近光速 c，动能增长越恐怖——哪怕多加一个“9”（99.999% → 99.9999%），撞击能量就会猛增三倍以上！同时，飞船时钟会慢到船内仅过12天，外界便已流逝数百万年。",
     },
     tryAction: {
-      ru: "Меняйте массу и «девятки скорости», чтобы превысить энергию гравитационной связи Солнца E_k ≥ U_☉.",
-      en: "Sweep impactor mass and speed 'nines' until kinetic energy crosses the Sun's binding threshold E_k ≥ U_☉!",
-      "zh-CN": "拖动质量与“光速九位数”滑块，直到动能跨越瓦解太阳的引力束缚阈值 E_k ≥ U_☉！",
+      ru: "Увеличьте массу снаряда и «девятки скорости», чтобы энергии удара хватило для полного разрушения звезды.",
+      en: "Increase projectile mass and speed 'nines' until kinetic impact shatters the entire star!",
+      "zh-CN": "增大光粒质量与“速度九位数”，直到撞击动能足以彻底瓦解整颗恒星！",
     },
   },
   l2: {
     copy: {
-      ru: "Гравитационная энергия связи Солнца составляет U_☉ = 3GM_☉² / (5R_☉) ≈ 2.28 × 10⁴¹ Дж. Чтобы разрушить звезду фотоидом массы m, требуется лоренц-фактор γ > 1 + U_☉/(mc²): для «капли» массой 1000 тонн нужно ~35 девяток после запятой, а для астероида 10¹⁸ кг достаточно ~10 девяток (γ ≈ 7 × 10⁴).",
-      en: "The Sun's gravitational binding energy is U_☉ = 3GM_☉² / (5R_☉) ≈ 2.28 × 10⁴¹ J. Unbinding it requires γ > 1 + U_☉/(mc²): a 1,000-ton projectile would need ~35 nines of c, whereas a 10¹⁸ kg dwarf-asteroid needs ~10 nines (γ ≈ 7 × 10⁴).",
-      "zh-CN": "太阳的引力束缚能约为 U_☉ = 3GM_☉² / (5R_☉) ≈ 2.28 × 10⁴¹ 焦耳。要瓦解恒星需要 γ > 1 + U_☉/(mc²)：千吨弹丸需要小数点后约35个9，而 10¹⁸ kg 小行星级质量只需约10个9（γ ≈ 7 × 10⁴）。",
+      ru: "Гравитационная энергия связи Солнца составляет $U_\\odot = 3GM_\\odot^2 / (5R_\\odot) \\approx 2{,}28 \\times 10^{41}\\text{ Дж}$. Чтобы разрушить звезду фотоидом массы $m$, требуется лоренц-фактор $\\gamma > 1 + U_\\odot/(mc^2)$: для тела $10^{18}\\text{ кг}$ нужно ~10 девяток ($\\gamma \\approx 7 \\times 10^4$).",
+      en: "The Sun's gravitational binding energy is $U_\\odot = 3GM_\\odot^2 / (5R_\\odot) \\approx 2.28 \\times 10^{41}\\text{ J}$. Unbinding it takes $\\gamma > 1 + U_\\odot/(mc^2)$: a $10^{18}\\text{ kg}$ dwarf asteroid requires ~10 nines ($\\gamma \\approx 7 \\times 10^4$).",
+      "zh-CN": "太阳引力束缚能为 $U_\\odot = 3GM_\\odot^2 / (5R_\\odot) \\approx 2.28 \\times 10^{41}\\text{ J}$。瓦解恒星需 $\\gamma > 1 + U_\\odot/(mc^2)$：一颗 $10^{18}\\text{ kg}$ 小行星约需10个9（$\\gamma \\approx 7 \\times 10^4$）。",
     },
     equations: [
       String.raw`\gamma = \frac{1}{\sqrt{1 - \beta^2}}, \qquad E_k = (\gamma - 1)\, m c^2`,
@@ -236,9 +236,9 @@ export const POCKET_UNIVERSE_ACT: ObservatoryActSpec = {
   },
   l2: {
     copy: {
-      ru: "3D-поверхность показывает диаграмму погружения проходимой кротовой норы Морриса–Торна z(r) = 2√(b₀(r − b₀)), соединяющей большой космос с мини-вселенной. Критическая плотность Вселенной ρ_c = 3H₀²/(8πG) ≈ 8.5 × 10⁻²⁷ кг/м³ (примерно 5 протонов на кубометр).",
-      en: "The 3D mesh renders a Morris–Thorne traversable wormhole embedding z(r) = 2√(b₀(r − b₀)) linking the parent cosmos to Pocket #647. Critical cosmic density is ρ_c = 3H₀²/(8πG) ≈ 8.5 × 10⁻²⁷ kg/m³ (only ~5 protons per cubic meter!).",
-      "zh-CN": "三维曲面展示连接大宇宙与647号小宇宙的莫里斯-索恩虫洞嵌入图 z(r) = 2√(b₀(r − b₀))。宇宙临界密度仅为 ρ_c = 3H₀²/(8πG) ≈ 8.5 × 10⁻²⁷ kg/m³（每立方米约5个质子）。",
+      ru: "Диаграмма погружения проходимой горловины Морриса–Торна $z(r) = \\pm 2\\sqrt{b_0(r - b_0)}$ соединяет большой космос с мини-вселенной. Критическая плотность Вселенной $\\rho_c = 3H_0^2/(8\\pi G) \\approx 8{,}5 \\times 10^{-27}\\text{ кг/м}^3$ (примерно 5 протонов на кубометр).",
+      en: "The Morris–Thorne traversable wormhole embedding $z(r) = \\pm 2\\sqrt{b_0(r - b_0)}$ links the parent cosmos to Pocket #647. Critical cosmic density is $\\rho_c = 3H_0^2/(8\\pi G) \\approx 8.5 \\times 10^{-27}\\text{ kg/m}^3$ (only ~5 protons per cubic meter!).",
+      "zh-CN": "可穿越的莫里斯-索恩虫洞嵌入曲面 $z(r) = \\pm 2\\sqrt{b_0(r - b_0)}$ 将大宇宙与647号小宇宙相连。宇宙临界密度仅为 $\\rho_c = 3H_0^2/(8\\pi G) \\approx 8.5 \\times 10^{-27}\\text{ kg/m}^3$（每立方米仅约5个质子）。",
     },
     equations: [
       String.raw`z(r) = \pm 2\sqrt{b_0(r - b_0)} \quad (r \ge b_0)`,
@@ -314,21 +314,21 @@ export const REDEMPTION_TIME_ACT: ObservatoryActSpec = {
       "zh-CN": "我们宇宙冰冷的终结，能否成为下一个宇宙的开端？多余的维度又藏在哪里？",
     },
     copy: {
-      ru: "Сложенная фигура в центре — 3D-срезы шести лишних измерений, свёрнутых по теории струн в каждой точке космоса (многообразие Калаби–Яу). Кольца вокруг изображают эоны времени в циклической модели Роджера Пенроуза, где конец остывшей Вселенной становится новым Большим взрывом.",
-      en: "The folded crystal in the center shows 3D slices of the 6 extra dimensions curled up everywhere in string theory (a Calabi–Yau manifold). The surrounding rings trace aeons in Roger Penrose's cyclic model, where a cold far future smoothly reboots into the next Big Bang.",
-      "zh-CN": "中央的折叠几何是弦论中蜷缩在空间每一点的六个额外维度（卡拉比-丘流形）的三维切片；外围光环代表罗杰·彭罗斯循环宇宙中的世代更替——冰冷终局将重燃下一次大爆炸。",
+      ru: "Посмотрите на садовый шланг: издалека он кажется плоской линией, но вблизи это объёмная трубка. Физики предполагают, что так же в каждой точке космоса свёрнуты ещё 6 крошечных измерений (фигура в центре), а кольца вокруг показывают рождение новых эонов из остывшего старого.",
+      en: "A garden hose looks like a 1D line from far away, yet up close it curls into a round tube. String theory imagines 6 tiny dimensions curled like that inside every point (center crystal), while the rings trace cosmic aeons rebooting from one cold Universe into the next.",
+      "zh-CN": "远看花园水管像一根一维细线，走近才见它卷曲成三维圆管。中心晶体象征在空间每点卷缩的6个微小额外维，外围光环则展示旧宇宙在冰冷终局后重启新世代的循环模型。",
     },
     tryAction: {
-      ru: "Проведите ползунок «Эволюция эона» до конца (переход к новому эону) и покрутите угол проекции Калаби–Яу α.",
-      en: "Drag 'Aeon evolution' all the way to the Conformal Crossover and rotate the Calabi–Yau projection angle α.",
-      "zh-CN": "将“世代演化”滑块拉至共形跨越点，并旋转卡拉比-丘流形投影角 α。",
+      ru: "Проведите ползунок «Эволюция эона» до конца (переход к новому циклу) и поверните угол проекции.",
+      en: "Drag 'Aeon evolution' all the way to the Conformal Crossover and rotate the projection angle.",
+      "zh-CN": "将“世代演化”滑块拉至共形跨越点，并旋转额外维投影角。",
     },
   },
   l2: {
     copy: {
-      ru: "На экране — точная 3D-проекция комплексной квинтики Калаби–Яу z₁⁵ + z₂⁵ = 1 (модель 6 свёрнутых измерений 10D-теории струн). Ползунок «Эволюция эона» сопоставляет рост энтропии Вселенной (от ~10⁸⁸ в начале до ~10¹²² на горизонте де Ситтера) с гипотезой конформного перехода в следующий эон.",
-      en: "Shown live is a 3D projection of the Fermat Calabi–Yau quintic z₁⁵ + z₂⁵ = 1 (visualizing 6 compactified dimensions of 10D string theory). The Aeon slider tracks cosmic entropy from ~10⁸⁸ (early radiation) to ~10¹²² (de Sitter horizon) and Penrose's conformal crossover.",
-      "zh-CN": "画面实时渲染费马卡拉比-丘五次流形 z₁⁵ + z₂⁵ = 1 的三维投影（展示十维弦论中紧致化的六个额外维）。世代滑块对照宇宙熵从 10⁸⁸ 增至德西特视界 10¹²² 与彭罗斯共形跨越。",
+      ru: "Трёхмерное сечение комплексной квинтики Калаби–Яу $z_1^5 + z_2^5 = 1$ иллюстрирует компактификацию шести измерений. Циклическая эволюция сопоставляет рост космической энтропии от $\\sim 10^{88}$ в начале излучения до $\\sim 10^{122}$ на горизонте де Ситтера и конформный переход в следующий эон.",
+      en: "A 3D cross-section of the Fermat Calabi–Yau quintic $z_1^5 + z_2^5 = 1$ illustrates six compactified extra dimensions. Conformal cyclic evolution tracks entropy growth from $\\sim 10^{88}$ in early radiation to $\\sim 10^{122}$ at the de Sitter horizon.",
+      "zh-CN": "费马卡拉比-丘五次流形 $z_1^5 + z_2^5 = 1$ 的三维截面展示六个紧致化额外维。共形循环演化刻画宇宙熵从早期辐射 $\\sim 10^{88}$ 升至德西特视界 $\\sim 10^{122}$ 后的世代跨越。",
     },
     equations: [
       String.raw`z_1^5 + z_2^5 = 1 \subset \mathbb{C}^2 \quad (\text{Calabi–Yau quintic slice})`,

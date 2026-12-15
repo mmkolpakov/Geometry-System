@@ -64,9 +64,9 @@ const CORE_ACTS: Record<
     },
     storyMotif: {
       cosmos: {
-        ru: "Реальные эфемериды VSOP87 и зонды Вояджер-1/2 (JPL Horizons, 14.12.2026).",
-        en: "Live VSOP87 planetary ephemerides & Voyager 1/2 real positions (JPL Horizons, Dec 14, 2026).",
-        "zh-CN": "实时 VSOP87 行星历表与旅行者1/2号真实位置（JPL Horizons，2026年12月14日）。",
+        ru: "Движение планет и далёких зондов «Вояджер-1/2» в масштабах Солнечной системы.",
+        en: "Live positions of planets and deep-space probes Voyager 1/2 across the Solar System.",
+        "zh-CN": "太阳系行星与旅行者1/2号深空探测器的真实位置与光速尺度。",
       },
       book1: {
         ru: "База «Красный берег» (1971): Е Вэньцзе направляет сигнал через Солнце — и спустя 8 лет (1979) приходит предупреждение с Альфы Центавра.",
@@ -96,16 +96,16 @@ const CORE_ACTS: Record<
         "zh-CN": "光是宇宙中最快的信使（每秒30万公里）。但宇宙空旷得惊人：光从地球到太阳需8分20秒，到海王星需4小时，而到最近的恒星则超过4年。",
       },
       tryAction: {
-        ru: "Переключите «1:1» и проследите, как голубая сфера света догоняет планеты и «Вояджер-1».",
-        en: "Toggle 1:1 scale and watch the expanding light sphere cross the planets and Voyager 1.",
-        "zh-CN": "切换至“1:1 真实尺度”，观察蓝色光球如何依次掠过行星与旅行者1号。",
+        ru: "Нажмите «Импульс света c» или переключите «Масштаб 1:1», чтобы проследить, как свет догоняет планеты и «Вояджер-1».",
+        en: "Click 'Light pulse c' or toggle 1:1 scale to watch an expanding light wave cross the planets and Voyager 1.",
+        "zh-CN": "点击“光速脉冲 c”或切换“1:1 真实尺度”，观察光球如何依次掠过行星与旅行者1号。",
       },
     },
     l2: {
       copy: {
-        ru: "Гелиоцентрические координаты рассчитаны локально по теории VSOP87 (`astronomy-engine`), а позиции Вояджер-1 (172,6 а.е.), Вояджер-2 (144,7 а.е.) и New Horizons (66,3 а.е.) взяты из JPL Horizons на 14 декабря 2026. Поток радиосигнала в свободном пространстве спадает как 1/r².",
-        en: "Heliocentric planet vectors are computed locally via VSOP87 (`astronomy-engine`), while Voyager 1 (172.6 AU), Voyager 2 (144.7 AU), and New Horizons (66.3 AU) use real JPL Horizons vectors for Dec 14, 2026. Free-space flux falls as 1/r².",
-        "zh-CN": "行星日心坐标由 VSOP87 模型（`astronomy-engine`）本地实时计算，旅行者1号（172.6 AU）、旅行者2号（144.7 AU）与新视野号（66.3 AU）取自2026年12月14日 JPL Horizons 真实矢量。自由空间射电通量按 1/r² 衰减。",
+        ru: "Гелиоцентрические орбиты планет соответствуют эфемеридам (VSOP87 / DE440), а «Вояджер-1», «Вояджер-2» и New Horizons отслеживаются в реальном времени по векторам траектории эпохи 14 декабря 2026 г. Плотность потока радиосигнала убывает с расстоянием как $1/r^2$.",
+        en: "Heliocentric planet orbits follow modern ephemerides, while Voyager 1, Voyager 2, and New Horizons propagate forward from their Dec 14, 2026 state vectors. Free-space radio flux falls off inversely with the square of distance ($1/r^2$).",
+        "zh-CN": "行星日心轨道基于精密历表，“旅行者1号”、“旅行者2号”与“新视野号”从2026年12月14日实测状态矢量实时外推。自由空间射电通量按平方反比（$1/r^2$）衰减。",
       },
       equations: [
         String.raw`t_{\text{light}} = \frac{r}{c}, \qquad 1\,\text{AU}/c \approx 499.0\,\text{s} \approx 8.32\,\text{min}`,
@@ -114,9 +114,9 @@ const CORE_ACTS: Record<
     },
     l3: {
       copy: {
-        ru: "Вымышленный «плазменный радиоусилитель» Солнца из романа не имеет физического механизма в короне, однако в реальной ОТО Солнце действительно работает как колоссальный усилитель — **Солнечная гравитационная линза (SGL)** с фокусом начиная с r_f ≈ 548 а.е. (усиление до 10¹¹). Позиции планет сверены с JPL Horizons DE440.",
-        en: "The novel's solar plasma radio amplifier is fictional, yet General Relativity provides a real solar amplifier: the **Solar Gravitational Lens (SGL)** focusing radiation beyond r_f ≈ 548 AU with amplification up to 10¹¹. Ephemerides are benchmarked against JPL Horizons DE440.",
-        "zh-CN": "小说中的“太阳等离子体放大器”属虚构设定，但在广义相对论中太阳确实可充当巨型放大器——**太阳引力透镜（SGL）**，焦距始于 r_f ≈ 548 AU，增益可达 10¹¹。星历精度已与 JPL Horizons DE440 核对。",
+        ru: "Вымышленный «плазменный радиоусилитель» Солнца не имеет механизма в короне, однако Общая теория относительности даёт реальный усилитель — **Солнечную гравитационную линзу (SGL)** с фокусом за $r_f \\approx 548\\text{ а.е.}$ и оптическим усилением до $10^{11}$.",
+        en: "The novel's solar plasma radio amplifier has no coronal mechanism, yet General Relativity provides a genuine amplifier: the **Solar Gravitational Lens (SGL)** focusing rays beyond $r_f \\approx 548\\text{ AU}$ with amplification up to $10^{11}$.",
+        "zh-CN": "小说中的“太阳等离子体放大器”缺乏物理机制，但广义相对论确有真实的放大器——**太阳引力透镜（SGL）**，焦距始于 $r_f \\approx 548\\text{ AU}$，光学增益可达 $10^{11}$。",
       },
       equations: [
         String.raw`r_{\text{SGL}} = \frac{R_\odot^2}{2 r_s} = \frac{R_\odot^2 c^2}{4 G M_\odot} \approx 548\,\text{AU}`,
@@ -153,9 +153,9 @@ const CORE_ACTS: Record<
     },
     storyMotif: {
       cosmos: {
-        ru: "3D гравитационная динамика в Web Worker: от реальной иерархической Альфы Центавра до хаотического распада.",
-        en: "Live 3D N-body dynamics in a Web Worker: from real hierarchical Alpha Centauri to chaotic triple decay.",
-        "zh-CN": "Web Worker 中的实时三维 N 体力学：从真实的半人马座α层级三星到非层级混沌衰变。",
+        ru: "Движение трёх звёзд под взаимным притяжением: от иерархической Альфы Центавра до хаотического распада.",
+        en: "3D gravitational dynamics: from hierarchical Alpha Centauri to chaotic three-body decay.",
+        "zh-CN": "三维引力动力学：从稳定的半人马座α层级三星到非层级混沌衰变。",
       },
       book1: {
         ru: "Цивилизация Трисоляриса раз за разом гибнет, пытаясь вычислить движение трёх солнц, но надёжного календаря не существует.",
@@ -180,21 +180,21 @@ const CORE_ACTS: Record<
         "zh-CN": "万有引力定律如此简洁，为何三颗太阳却无法长期预测？",
       },
       copy: {
-        ru: "Две звезды спокойно кружатся по аккуратным овалам. Но стоит добавить третью — и малейший сдвиг скорости на долю миллиметра через несколько оборотов меняет всю картину до неузнаваемости.",
-        en: "Two stars orbit cleanly in repeating ovals. Add a third equal star, and changing one star's speed by a hair's breadth completely scrambles the future within a few orbits.",
-        "zh-CN": "两颗恒星会沿着优雅的椭圆周而复始。一旦加入第三颗，哪怕初始速度只差毫厘，几圈之后整套系统的命运便会彻底分道扬镳。",
+        ru: "Земля, Луна и Солнце не разлетаются, потому что массы не равны: Солнце в 333 000 раз тяжелее Земли и держит порядок, а Луна лишь плавно отдаляется на 3,8 см в год из-за приливов. Хаос наступает, когда встречаются три почти одинаковых солнца.",
+        en: "The Sun, Earth, and Moon do not scatter because one star dominates: the Sun is 333,000× heavier than Earth, while tides merely push the Moon outward 3.8 cm/yr. True three-body chaos erupts when three nearly equal suns wrestle each other.",
+        "zh-CN": "太阳、地球与月球之所以稳定，是因为质量极不对称：太阳比地球重33万倍，潮汐仅使月球每年远离3.8厘米。只有当三颗质量相近的恒星互相拉扯时，才会爆发三体混沌。",
       },
       tryAction: {
-        ru: "Включите двойника (Δvₓ) или нажмите «Импульс звезде», чтобы увидеть, как голубая копия системы расходится с оригиналом.",
-        en: "Increase twin Δvₓ or click 'Perturb star' and watch the cyan twin system diverge from the original.",
-        "zh-CN": "调大孪生微扰 Δvₓ 或点击“微扰恒星”，观察青色孪生系统如何迅速与原系统分离。",
+        ru: "Добавьте сдвиг двойнику или нажмите «Импульс звезде», чтобы увидеть, как голубая копия быстро расходится с оригиналом.",
+        en: "Add a tiny twin nudge or click 'Perturb star' and watch the cyan copy rapidly diverge from the original.",
+        "zh-CN": "为青色孪生系统添加微扰或点击“微扰恒星”，观察它如何迅速偏离原轨迹。",
       },
     },
     l2: {
       copy: {
-        ru: "Уравнения Ньютона полностью детерминированы, но нелинейное взаимодействие трёх масс приводит к положительному показателю Ляпунова λ > 0: расстояние между близкими траекториями растёт экспоненциально. Сетка внизу показывает ньютонов эффективный потенциал Φ(x, z), а не метрику ОТО.",
-        en: "Newton's equations are 100% deterministic, yet three-body coupling yields a positive Lyapunov exponent λ > 0: nearby trajectories diverge exponentially. The wireframe surface shows the Newtonian gravitational potential Φ(x, z), not spacetime curvature.",
-        "zh-CN": "牛顿方程完全确定，但三体非线性耦合导致正李雅普诺夫指数 λ > 0，邻近轨线呈指数级分离。下方网格表示牛顿引力势 Φ(x, z)，而非广义相对论时空度规。",
+        ru: "Земля и Луна устойчивы из-за иерархии масс ($333\\,000:1$ и $81:1$): Луна обращается глубоко внутри сферы Хилла Земли ($R_H \\approx 1{,}5\\times 10^6\\text{ км}$). Для трёх близких по массе звёзд нелинейное притяжение даёт показатель Ляпунова $\\lambda > 0$ и экспоненциальный рост ошибок на фоне ямы ньютонова потенциала $\\Phi(x, z)$.",
+        en: "The Sun–Earth–Moon triple avoids chaos via extreme mass ratios ($333{,}000:1$ and $81:1$), keeping the Moon deep inside Earth's Hill sphere ($R_H \\approx 1.5\\times 10^6\\text{ km}$). Equal-mass stars instead yield a positive Lyapunov exponent $\\lambda > 0$ over the Newtonian potential surface $\\Phi(x,z)$.",
+        "zh-CN": "日-地-月系统凭借悬殊质量比（$333{,}000:1$ 与 $81:1$）将月球稳稳锁在地球希尔球内（$R_H \\approx 1.5\\times 10^6\\text{ km}$）。而三颗等质量恒星会产生正李雅普诺夫指数 $\\lambda > 0$ 与指数级发散。",
       },
       equations: [
         String.raw`\ddot{\mathbf{r}}_i = -G \sum_{j \neq i} \frac{m_j (\mathbf{r}_i - \mathbf{r}_j)}{\left(|\mathbf{r}_i - \mathbf{r}_j|^2 + \varepsilon^2\right)^{3/2}}`,
@@ -203,9 +203,9 @@ const CORE_ACTS: Record<
     },
     l3: {
       copy: {
-        ru: "**Фронтир 2025–2026:** 1) У реальной **Alpha Centauri A** телескоп JWST/MIRI обнаружил кандидата в газовые гиганты **C1/S1** (*ApJL*, авг. 2025; окна повторных наблюдений 2026), при этом иерархия пары A–B с далёкой Проксимой стабильна. 2) Для неиерархического хаоса **Stone & Leigh (2019), Kol (2021), Ginat & Perets (2024)** построили **аналитическую статистическую теорию** распада через эргодический фазовый объём. Ниже можно сравнить **симплектический Yoshida-4** с **RK4**, увидеть сечение Пуанкаре и прогнать 160 распадов против теплового распределения f(e) = 2e.",
-        en: "**2025–2026 Frontier:** (1) JWST/MIRI detected gas-giant candidate **C1/S1** around real **Alpha Centauri A** (*ApJL*, Aug 2025; 2026 re-imaging windows), while the A–B + distant Proxima hierarchy remains long-term stable. (2) For non-hierarchical chaos, **Stone & Leigh (2019), Kol (2021), and Ginat & Perets (2024)** derived closed-form **statistical decay distributions** via ergodic phase-space volume. Toggle **symplectic Yoshida-4 vs RK4**, inspect the live Poincaré section, and run a 160-trial decay ensemble against f(e) = 2e!",
-        "zh-CN": "**2025–2026前沿进展：** ① JWST/MIRI 在真实**半人马座α星A**附近发现气态巨行星候选体 **C1/S1**（*ApJL*，2025年8月；2026年复测窗口），A–B 双星与远距比邻星的层级结构长期稳定；② 针对非层级混沌，**Stone & Leigh (2019)、Kol (2021)、Ginat & Perets (2024)** 通过遍历相空间体积给出了衰变结果的**解析统计解**。可在下方实时对比**辛算法 Yoshida-4 与 RK4**的能量漂移、查看庞加莱截面，并运行160次衰变系综对照热分布 f(e) = 2e。",
+        ru: "**Фронтир 2025–2026:** 1) Даже Солнечная система имеет время Ляпунова $\\tau_L \\approx 5\\text{ млн лет}$ (Laskar & Gastineau 2009: ~1% вероятность дестабилизации Меркурия за 5 млрд лет), но иерархия сохраняет Землю миллиарды лет. 2) У реальной **Alpha Centauri A** телескоп JWST/MIRI выявил кандидата **C1/S1** (*ApJL*, 2025). 3) **Stone & Leigh (2019), Kol (2021), Ginat & Perets (2024)** решили хаотический распад статистически ($f(e) = 2e$).",
+        en: "**2025–2026 Frontier:** (1) Even our Solar System has Lyapunov time $\\tau_L \\approx 5\\text{ Myr}$ (Laskar & Gastineau 2009: ~1% Mercury instability over 5 Gyr), yet mass hierarchy keeps Earth stable for billions of years. (2) JWST/MIRI spotted giant-planet candidate **C1/S1** around **Alpha Centauri A** (*ApJL*, 2025). (3) **Stone & Leigh (2019)** and **Ginat & Perets (2024)** derived exact ergodic decay statistics $f(e) = 2e$.",
+        "zh-CN": "**2025–2026前沿：** ① 即便太阳系也有约 $\\tau_L \\approx 500\\text{万年}$ 的李雅普诺夫时标（50亿年内水星失稳概率约1%），但层级结构保住了数十亿年稳定；② JWST/MIRI 在**半人马座α星A**旁发现候选行星 **C1/S1**；③ **Stone & Leigh (2019)** 与 **Ginat & Perets (2024)** 给出非层级三体衰变的精确统计分布 $f(e)=2e$。",
       },
       equations: [
         String.raw`H(\mathbf{q},\mathbf{p}) = \sum_i \frac{|\mathbf{p}_i|^2}{2m_i} - \sum_{i<j} \frac{G m_i m_j}{|\mathbf{q}_i - \mathbf{q}_j|}`,
@@ -390,9 +390,9 @@ const CORE_ACTS: Record<
     },
     l3: {
       copy: {
-        ru: "**Астрофизика дек. 2026:** 2 декабря 2026 вышел **ESA Gaia DR4** (2,8 млрд объектов, 66 месяцев эпохальной астрометрии, 23 новые спящие чёрные дыры звёздной массы). *Текущий запечённый буфер `stars.bin` (18 657 звёзд) выгружен с зеркала Caltech IRSA Gaia DR3 + Hipparcos (для ярких звёзд G<3, где Gaia насыщается).* **Теория игр и КМ:** 1) Релятивистская задержка 2d/c ломает народную теорему повторяющихся игр при росте дисперсии «технологического взрыва». 2) **Теорема о запрете сверхсветовой связи** строго доказывает, что запутанность «софонов» не передаёт бит: редуцированная матрица плотности Боба ρ_B инвариантна к любым локальным унитарным операциям Алисы U_A (проверьте интерактивный расчёт ниже).",
-        en: "**Dec 2026 Astrophysics:** **ESA Gaia DR4** launched Dec 2, 2026 (2.8B sources, 66-month epoch astrometry, 23 new dormant stellar-mass black holes). *The baked `stars.bin` (18,657 stars) comes from Caltech IRSA Gaia DR3 + Hipparcos bright-star supplementation (G<3).* **Game Theory & QM:** (1) Relativistic latency 2d/c breaks repeated-game folk-theorem cooperation under technological explosion uncertainty. (2) The **No-Communication Theorem** proves sophon-style entanglement cannot transmit signals: Bob's reduced density matrix ρ_B is strictly invariant under any local unitary U_A by Alice (verified to <10⁻¹⁴ below).",
-        "zh-CN": "**2026年12月天体物理进展：** **ESA Gaia DR4** 于2026年12月2日正式发布（28亿天体、66个月历元天体测量、23个新发现休眠恒星级黑洞）。*当前预烘焙的 `stars.bin`（18,657颗恒星）采自 Caltech IRSA Gaia DR3 镜像并补全 Hipparcos 亮星（G<3）。* **博弈论与量子力学：** ① 相对论通信延迟 2d/c 在技术爆炸不确定性下瓦解重复博弈合作均衡；② **量子不可通讯定理**严格证明纠缠无法实现“智子”超光速传信：爱丽丝的任何局域幺正操作 U_A 都不改变鲍勃的约化密度矩阵 ρ_B。",
+        ru: "**Астрофизика дек. 2026:** В декабре 2026 опубликован каталог **ESA Gaia DR4** (2,8 млрд объектов, 66 месяцев астрометрии и 23 спящие чёрные дыры). **Теория игр и КМ:** 1) Релятивистская задержка $2d/c$ нарушает классическое сотрудничество при технологическом взрыве. 2) **Теорема о запрете сверхсветовой связи** строго доказывает, что запутанность «софонов» не передаёт бит: редуцированная матрица Боба $\\rho_B$ инвариантна к любым локальным унитарным операциям Алисы $U_A$.",
+        en: "**Dec 2026 Astrophysics:** **ESA Gaia DR4** (Dec 2026) maps 2.8B sources across 66 months with 23 dormant black holes. **Game Theory & QM:** (1) Light-speed latency $2d/c$ destabilizes repeated-game trust under rapid technological explosions. (2) The **No-Communication Theorem** proves entanglement cannot signal FTL: Bob's reduced density matrix $\\rho_B$ is invariant under any local unitary $U_A$ chosen by Alice.",
+        "zh-CN": "**2026年12月天体物理：** **ESA Gaia DR4** 正式公布28亿颗天体、66个月历元测量与23个休眠黑洞。**博弈论与量子力学：** ① 光速往返时延 $2d/c$ 在技术爆炸下瓦解重复博弈信任；② **量子不可通讯定理**证明纠缠无法超光速传信：爱丽丝的任何局域幺正变换 $U_A$ 都不改变鲍勃的约化密度矩阵 $\\rho_B$。",
       },
       equations: [
         String.raw`\rho_B' = \operatorname{Tr}_A\!\left[(U_A \otimes I)\,\rho_{AB}\,(U_A^\dagger \otimes I)\right] = \operatorname{Tr}_A(\rho_{AB}) = \tfrac{1}{2}I`,
@@ -466,16 +466,16 @@ const CORE_ACTS: Record<
         "zh-CN": "在平纸上三角形内角和恒为180°；在球面上可达270°；在马鞍面上则小于180°。天文学家正是用跨越亿万光年的“宇宙巨型三角形”来测量宇宙的形状。",
       },
       tryAction: {
-        ru: "Покрутите ползунок «Кривизна K» от −1 до +1 и включите «Квадрупольную волну h₊».",
-        en: "Drag Curvature K from −1 to +1 and toggle the quadrupole h₊ gravitational-wave ring.",
-        "zh-CN": "将“空间曲率 K”从 −1 拖至 +1，并开启“四极引力波 h₊”观察时空拉伸。",
+        ru: "Плавно сдвиньте «Кривизну» до максимума — плоская сетка замкнётся в шар — или включите «Волну пространства».",
+        en: "Drag Curvature up to +1 to watch the flat sheet close into a full sphere, or toggle 'Gravitational wave'.",
+        "zh-CN": "将“空间曲率”拖至 +1，观察平面如何闭合为完整球面，或开启“四极引力波”。",
       },
     },
     l2: {
       copy: {
-        ru: "Теорема Гаусса–Бонне связывает избыток углов с кривизной и площадью: α + β + γ − π = K·A. А гравитационная волна (включите тумблер) сжимает пространство вдоль одной оси и одновременно растягивает вдоль перпендикулярной — это квадрупольная мода h₊.",
-        en: "The Gauss–Bonnet theorem links angle excess to Gaussian curvature and area: α + β + γ − π = K·A. Meanwhile, a gravitational wave (toggle above) stretches one transverse axis while compressing the perpendicular axis — a quadrupole h₊ mode.",
-        "zh-CN": "高斯-博内定理将内角超量与曲率和面积精确相连：α + β + γ − π = K·A。引力波则沿一个横向轴拉伸、同时沿垂直轴压缩空间（四极偏振 h₊）。",
+        ru: "Теорема Гаусса–Бонне связывает избыток углов треугольника с гауссовой кривизной и площадью: $\\alpha + \\beta + \\gamma - \\pi = K A$. Поперечная гравитационная волна ($h_+$) попеременно сжимает пространство вдоль одной оси и растягивает вдоль перпендикулярной.",
+        en: "The Gauss–Bonnet theorem links a triangle's angle excess to Gaussian curvature and area: $\\alpha + \\beta + \\gamma - \\pi = K A$. Transverse gravitational waves ($h_+$) alternately compress space along one axis while stretching the orthogonal axis.",
+        "zh-CN": "高斯-博内定理将三角形内角超量与高斯曲率和面积精确相连：$\\alpha + \\beta + \\gamma - \\pi = K A$。横波引力辐射（$h_+$）则沿一个轴压缩同时沿正交轴拉伸空间。",
       },
       equations: [
         String.raw`\alpha + \beta + \gamma - \pi = K A`,
@@ -484,9 +484,9 @@ const CORE_ACTS: Record<
     },
     l3: {
       copy: {
-        ru: "**Фронтир декабря 2026:** 1) **DESI (2025–2026) + CMB + SNe** дают указания (3.1–4+ σ) на **ослабевающую тёмную энергию** (CPL-модель w₀ ≈ −0.75, wₐ ≈ −0.85), а телескоп **ESA Euclid (DR1-Foundation, конец 2026)** выступает независимым арбитром ΛCDM и кривизны Ω_k. 2) **LVK (LIGO–Virgo–KAGRA)** завершил O4 (нояб. 2025, каталог **GWTC-5.0** ≈ 390 событий, старт **IR1** в январе 2027), а **LISA** строится OHB/ESA. Ниже — интерактивный интегратор Фридмана (w₀, wₐ, Ω_k) и честный расчёт, почему корабль «Гравитация» излучал бы h ~ 10⁻⁶⁰ (на 40 порядков слабее слияния чёрных дыр).",
-        en: "**December 2026 Frontier:** (1) **DESI (2025–2026) + CMB + SNe** show persistent 3.1–4+ σ preference for **evolving dark energy** (CPL w₀ ≈ −0.75, wₐ ≈ −0.85), with **ESA Euclid (DR1-Foundation, late 2026)** serving as independent arbiter of ΛCDM and curvature Ω_k. (2) **LVK** completed O4 (Nov 2025, **GWTC-5.0** ≈ 390 events, **IR1** scheduled Jan 2027) while **LISA** is in construction with OHB/ESA. Explore the Friedmann integrator (w₀, wₐ, Ω_k) and compare real LVK/LISA strain against a starship transmitter below.",
-        "zh-CN": "**2026年12月前沿：** ① **DESI (2025–2026) + CMB + SNe** 给出了 3.1–4+ σ 的**动态演化暗能量**线索（CPL 模型 w₀ ≈ −0.75, wₐ ≈ −0.85），**ESA 欧几里得望远镜（2026年底 DR1-Foundation）**正独立仲裁 ΛCDM 与曲率 Ω_k；② **LVK** 已完成 O4 观测（**GWTC-5.0** 约390例事件，2027年1月启动 **IR1**），空间探测站 **LISA** 进入工程建造。下方可实时积分弗里德曼方程并对比飞船与双黑洞引力波应变。",
+        ru: "**Фронтир декабря 2026:** 1) **DESI (2025–2026) + CMB + SNe** дают указания ($3{,}1\\text{–}4+\\,\\sigma$) на эволюционирующую тёмную энергию ($w_0 \\approx -0{,}75,\\, w_a \\approx -0{,}85$), а обзор **ESA Euclid (DR1, конец 2026)** проверяет $\\Lambda\\text{CDM}$ и пространственную кривизну $\\Omega_k$. 2) **LVK** завершил цикл O4 (каталог **GWTC-5.0** $\\approx 390$ событий; старт **IR1** в январе 2027), тогда как корабль «Гравитация» излучал бы амплитуду всего $h \\sim 10^{-60}$.",
+        en: "**December 2026 Frontier:** (1) **DESI (2025–2026) + CMB + SNe** show $3.1\\text{–}4+\\,\\sigma$ preference for dynamical dark energy ($w_0 \\approx -0.75,\\, w_a \\approx -0.85$), with **ESA Euclid (DR1, late 2026)** testing $\\Lambda\\text{CDM}$ and spatial curvature $\\Omega_k$. (2) **LVK** completed O4 (**GWTC-5.0** $\\approx 390$ events, **IR1** Jan 2027), whereas a mega-starship drive would emit only $h \\sim 10^{-60}$.",
+        "zh-CN": "**2026年12月前沿：** ① **DESI (2025–2026) + CMB + SNe** 显示演化暗能量线索（$w_0 \\approx -0.75, w_a \\approx -0.85$），**ESA 欧几里得（2026年底 DR1）**正仲裁 $\\Lambda\\text{CDM}$ 与曲率 $\\Omega_k$；② **LVK** 完成 O4（**GWTC-5.0** 约390例事件，2027年1月启动 **IR1**），而百万吨飞船引力辐射应变仅为 $h \\sim 10^{-60}$。",
       },
       equations: [
         String.raw`\begin{aligned}\frac{H^2(a)}{H_0^2} &= \frac{\Omega_m}{a^3} + \frac{\Omega_k}{a^2} \\ &+ \Omega_{\text{DE}}\,a^{-3(1+w_0+w_a)} e^{-3w_a(1-a)}\end{aligned}`,
@@ -560,21 +560,21 @@ const CORE_ACTS: Record<
         "zh-CN": "不破开外壳，怎样直接触及封闭三维保险箱的内部？",
       },
       copy: {
-        ru: "Для плоского существа на листе замкнутая окружность — глухая стена, хотя сверху внутрь легко дотянуться. В четырёхмерном пространстве точно так же открыта вдоль оси w замкнутая 3D-сфера. Сдвиньте ползунок w, чтобы увидеть, как срез оболочки сжимается и исчезает.",
-        en: "To a flat drawing on paper, a closed circle is an unbreakable vault — yet you see right inside from above! In 4D, a sealed 3D sphere is just as open along the 4th axis w. Drag the w slider to watch the shell shrink away from its core!",
-        "zh-CN": "对纸面上的二维人而言，闭合圆圈是坚不可摧的堡垒，但三维的你一眼就能看到圆心！同理，在四维空间里，封闭的三维球壳沿第四轴 w 完全敞开。拖动 w 滑块看看外壳如何“消融”！",
+        ru: "Представьте плоского человечка на листе бумаги: замкнутый круг для него — глухой сейф, хотя вы сверху легко видите середину. Для нас так же работает четвёртое измерение: двигая срез шара по 4-й оси, мы видим, как оболочка сжимается в кольцо и открывает центр без взлома стен.",
+        en: "To a flat drawing on paper, a closed circle is a locked vault — yet from above you can reach straight inside! A 4th dimension works the exact same way for a 3D sphere: sliding the cross-section along the 4th axis shrinks its walls open to expose the core.",
+        "zh-CN": "对纸面上的二维人而言，闭合圆圈是打不开的保险箱，但三维的你一眼就能看见中心！同理，沿第四维坐标轴滑动三维球体的切片，外壳会收缩消隐，无需破壁便能直达核心。",
       },
       tryAction: {
-        ru: "Двигайте 4-ю координату w, а затем переключитесь на «Проекция 3D → 2D» и проведите фронт π через планеты.",
-        en: "Sweep the 4th coordinate w, then switch to '3D → 2D Projection' and drag the π sweep across the planets.",
-        "zh-CN": "拖动第四维坐标 w，随后切换至“三维 → 二维投影”，亲自推动投影前沿 π 扫过太阳系。",
+        ru: "Сдвиньте четвёртую координату, а затем переключитесь на «Проекция в 2D» и сплющите систему в плоский лист.",
+        en: "Sweep the 4th coordinate, then switch to '3D → 2D Projection' and flatten the planetary orbits onto one sheet.",
+        "zh-CN": "滑动第四维坐标，再切换至“三维 → 二维投影”，观察行星轨道如何被压平至二维平面。",
       },
     },
     l2: {
       copy: {
-        ru: "Гиперплоскость w = w₀ пересекает 4-сферу радиуса R по 3D-сфере радиуса r(w₀) = √(R² − w₀²): при |w₀| > R замкнутая 3D-стенка исчезает, открывая внутреннюю точку (обобщение теоремы Жордана–Брауэра). В режиме «2D» показана математическая проекция π(x, y, z) = (x, 0, z), теряющая координату глубины.",
-        en: "A hyperplane w = w₀ slices a 4-sphere of radius R into a 3D sphere of radius r(w₀) = √(R² − w₀²): once |w₀| > R the 3D shell vanishes, exposing the interior (generalized Jordan–Brouwer separation). In '2D' mode, π(x, y, z) = (x, 0, z) shows loss of depth under projection.",
-        "zh-CN": "超平面 w = w₀ 截半径为 R 的四维球，得到半径为 r(w₀) = √(R² − w₀²) 的三维球面：当 |w₀| > R 时外壳完全消失（广义若尔当-布劳威尔定理）。二维模式展示投影 π(x, y, z) = (x, 0, z) 造成的深度信息丢失。",
+        ru: "Гиперплоскость $w = w_0$ пересекает 4-сферу радиуса $R$ по 3D-сфере радиуса $r(w_0) = \\sqrt{R^2 - w_0^2}$: при $|w_0| > R$ внешняя стенка исчезает (обобщение теоремы Жордана–Брауэра). Двумерная проекция $\\pi(x, y, z) = (x, 0, z)$ демонстрирует необратимую потерю координаты глубины.",
+        en: "A hyperplane $w = w_0$ slices a 4-sphere of radius $R$ into a 3D sphere of radius $r(w_0) = \\sqrt{R^2 - w_0^2}$: once $|w_0| > R$ the outer wall vanishes (generalized Jordan–Brouwer separation). Orthogonal projection $\\pi(x, y, z) = (x, 0, z)$ illustrates irreversible depth loss.",
+        "zh-CN": "超平面 $w = w_0$ 截半径为 $R$ 的四维球，得到半径为 $r(w_0) = \\sqrt{R^2 - w_0^2}$ 的三维球面：当 $|w_0| > R$ 时外壳完全消失（广义若尔当-布劳威尔定理）。二维投影 $\\pi(x, y, z) = (x, 0, z)$ 演示空间深度信息的丢失。",
       },
       equations: [
         String.raw`r_{\text{slice}}(w_0) = \sqrt{\max\!\left(0,\, R^2 - w_0^2\right)}`,
@@ -583,9 +583,9 @@ const CORE_ACTS: Record<
     },
     l3: {
       copy: {
-        ru: "**Параллели в теоретической физике (отдельно от вымысла романа):** 1) **Распад ложного вакуума (Coleman & De Luccia)** — механизм в квантовой теории поля (метастабильность хиггсовского вакуума), при котором пузырь нового состояния расширяется почти со скоростью c и меняет физические параметры внутри. 2) **Голографический принцип (AdS/CFT, Бекенштейн–Хокинг):** предельная энтропия 3D-объёма пропорциональна площади 2D-границы S = k_B c³ A / (4ℏG). 3) **Наблюдательные ограничения:** сравнение светимостных расстояний d_L^GW и d_L^EM в событиях LVK ограничивает число макроскопических измерений значением D = 4. 4) **Чёрный домен:** уменьшение эффективного c эквивалентно росту радиуса Шварцшильда r_s = 2GM/c².",
-        en: "**Real Theoretical Physics Parallels (strictly distinguished from the novel's foil):** (1) **False Vacuum Decay (Coleman–De Luccia)** — the real QFT mechanism (Higgs vacuum metastability) in which a bubble of lower-energy vacuum expands near c, rewriting physical laws inside. (2) **Holographic Principle (AdS/CFT & Bekenstein–Hawking):** maximal entropy of a 3D volume scales with its 2D boundary area S = k_B c³ A / (4ℏG). (3) **Observational Bounds:** LVK standard sirens constrain gravitational-wave leakage into large extra dimensions (D = 4 on cosmic scales). (4) **Black Domain:** lowering c inflates the Schwarzschild radius r_s = 2GM/c².",
-        "zh-CN": "**理论物理中的真实对应（严格区分于小说二向箔）：** ① **伪真空衰变（Coleman–De Luccia 瞬子，希格斯真空亚稳态）**——量子场论中唯一真正以近光速扩张并改写内部物理常数的空间相变泡；② **全息原理（AdS/CFT 与贝肯斯坦-霍金熵）**：三维体积的最大信息熵正比于其二维边界面积 S = k_B c³ A / (4ℏG)；③ **观测限制**：LVK 引力波标准汽笛对比电磁光度距离，在宇宙尺度上严格约束大额外维（D = 4）；④ **黑域**：局域光速降低等价于史瓦西半径 r_s = 2GM/c² 膨胀。",
+        ru: "**Физика без вымысла (дек. 2026):** 1) Реальный механизм перестройки вакуума в КТП — **распад ложного вакуума (Coleman–De Luccia)** при метастабильности поля Хиггса. 2) **Экспериментальные границы доп. измерений:** на **LHC Run 3** и крутильных весах **Eöt-Wash** закон $1/r^2$ проверен до $\\lambda \\lesssim 38\\,\\mu\\text{m}$, а стандартные сирены **LVK** дают $D = 4{,}02^{+0{,}07}_{-0{,}10}$ на космологических масштабах. 3) Голографический предел Бекенштейна–Хокинга связывает энтропию объёма с 2D-площадью $S = k_B c^3 A / (4\\hbar G)$.",
+        en: "**Real Physics vs. Fiction (Dec 2026):** (1) In QFT, the closest physical transition is **False Vacuum Decay (Coleman–De Luccia)** of a metastable Higgs vacuum, not dimensional collapse. (2) **Extra-dimension bounds:** **Eöt-Wash** sub-mm gravity tests verify Newton's $1/r^2$ down to $\\lambda \\lesssim 38\\,\\mu\\text{m}$, LHC Run 3 excludes TeV-scale ADD states, and **LVK** sirens yield $D = 4.02^{+0.07}_{-0.10}$. (3) **Bekenstein–Hawking / AdS-CFT holography** bounds 3D entropy by 2D boundary area $S = k_B c^3 A / (4\\hbar G)$.",
+        "zh-CN": "**真实物理界线（2026年12月）：** ① 量子场论中最接近的现象是**伪真空衰变（Coleman–De Luccia）**，而非空间降维；② **额外维实验上限：** Eöt-Wash 微米扭秤在 $\\lambda \\lesssim 38\\,\\mu\\text{m}$ 验证了牛顿平方反比律，LHC Run 3 排除了 TeV 能区大额外维，LVK 引力波限制大尺度维数 $D = 4.02^{+0.07}_{-0.10}$；③ 全息原理给出三维体积最大熵 $S = k_B c^3 A / (4\\hbar G)$。",
       },
       equations: [
         String.raw`S_{\text{BH}} = \frac{k_B c^3 A}{4 \hbar G}, \qquad r_s = \frac{2GM}{c^2}`,

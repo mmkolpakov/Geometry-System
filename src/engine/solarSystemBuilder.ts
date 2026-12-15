@@ -46,16 +46,9 @@ import {
   buildTiangongStation,
 } from "./orbitalModels";
 import { disposeObjectTree } from "./sagaScenes";
+import type { ScreenLabel } from "./types";
 
-export interface ScreenLabelItem {
-  id: string;
-  text: string;
-  subtext?: string;
-  x: number;
-  y: number;
-  visible: boolean;
-  accent?: boolean;
-}
+export type ScreenLabelItem = ScreenLabel;
 
 export function solarScalePoint(
   x: number,
@@ -184,6 +177,8 @@ export class SolarSystemScene {
   private spacecraftStems = new Map<string, THREE.Line>();
   private lightPulseShell: THREE.Mesh;
   private lastPhysical = false;
+  private lastSolarYears = Number.NaN;
+  private lastSpacecraftPhysical: boolean | null = null;
   private dummy = new THREE.Object3D();
   private tmpPos = new THREE.Vector3();
   private tmpDir = new THREE.Vector3();
@@ -381,21 +376,6 @@ export class SolarSystemScene {
       );
       parent.add(mOrbit);
     }
-
-    // Subtle zodiacal ecliptic band
-    const zodiacal = new THREE.Mesh(
-      new THREE.RingGeometry(1.1, 14.8, 96),
-      new THREE.MeshBasicMaterial({
-        color: "#6ec4db",
-        transparent: true,
-        opacity: 0.038,
-        side: THREE.DoubleSide,
-        depthWrite: false,
-      }),
-    );
-    zodiacal.rotation.x = -Math.PI / 2;
-    zodiacal.position.y = -0.025;
-    this.group.add(zodiacal);
 
     // Main Asteroid Belt: 900 irregular C/S-type faceted rock bodies between Mars (2.15 AU) & Jupiter (3.25 AU)
     const beltGeo = new THREE.DodecahedronGeometry(1, 0);
@@ -916,21 +896,32 @@ export class SolarSystemScene {
       this.initOrbitals(orbitals);
     }
 
-    const snap = systemSnapshot("solar", solarYears);
-    for (const b of snap.bodies) {
-      const m = this.solarMeshes.get(b.id);
-      if (!m) continue;
-      solarScalePoint(b.position.x, b.position.y, b.position.z, physical, m.position);
-      if (b.id !== "sun") {
-        m.rotation.y += dt * (b.id === "jupiter" || b.id === "saturn" ? 0.35 : 0.22);
+    const needSolarPosUpdate =
+      !Number.isFinite(this.lastSolarYears) ||
+      Math.abs(solarYears - this.lastSolarYears) > 1e-6 ||
+      physical !== this.lastPhysical;
+    if (needSolarPosUpdate) {
+      this.lastSolarYears = solarYears;
+      const snap = systemSnapshot("solar", solarYears);
+      for (const b of snap.bodies) {
+        const m = this.solarMeshes.get(b.id);
+        if (!m) continue;
+        solarScalePoint(b.position.x, b.position.y, b.position.z, physical, m.position);
+      }
+    }
+    for (const [id, m] of this.solarMeshes.entries()) {
+      if (id !== "sun") {
+        m.rotation.y += dt * (id === "jupiter" || id === "saturn" ? 0.35 : 0.22);
       }
     }
     if (this.earthCloudsMesh) {
       this.earthCloudsMesh.rotation.y += dt * 0.085;
     }
     if (this.plutoMesh && orbitals?.pluto) {
-      const pp = orbitals.pluto.positionAu;
-      solarScalePoint(pp.x, pp.y, pp.z, physical, this.plutoMesh.position);
+      if (needSolarPosUpdate) {
+        const pp = orbitals.pluto.positionAu;
+        solarScalePoint(pp.x, pp.y, pp.z, physical, this.plutoMesh.position);
+      }
       this.plutoMesh.rotation.y += dt * 0.14;
     }
 
@@ -963,7 +954,7 @@ export class SolarSystemScene {
     }
 
     // Real 2026 Earth-orbiting propagation (ISS, Tiangong, Arktika-M, GLONASS, Starlink)
-    if (isReal && orbitals) {
+    if (isReal && orbitals && this.earthRealOrbitGroup.visible) {
       for (const [stId, mesh] of this.stationMeshes.entries()) {
         const el = this.stationData.get(stId);
         if (!el) continue;
@@ -1008,7 +999,9 @@ export class SolarSystemScene {
         }
         this.starlinkMesh.instanceMatrix.needsUpdate = true;
       }
+    }
 
+    if (isReal && orbitals) {
       for (const p of orbitals.deepSpace) {
         const marker = this.deepSpaceMarkers.get(p.id);
         if (!marker) continue;
@@ -1091,7 +1084,10 @@ export class SolarSystemScene {
     if (this.asteroidBeltMesh) this.asteroidBeltMesh.rotation.y = elapsed * 0.015;
     if (this.kuiperBeltMesh) this.kuiperBeltMesh.rotation.y = elapsed * 0.004;
 
-    this.syncSpacecraftMarkers(spacecraft, physical);
+    if (this.lastSpacecraftPhysical !== physical || this.spacecraftMarkers.size !== spacecraft.length) {
+      this.syncSpacecraftMarkers(spacecraft, physical);
+      this.lastSpacecraftPhysical = physical;
+    }
 
     if (lightPulseActive) {
       const cAu = lightPulseHours * 7.214;
@@ -1103,7 +1099,28 @@ export class SolarSystemScene {
       this.lightPulseShell.visible = fadeOut > 0.01;
       this.lightPulseShell.scale.setScalar(rVis);
       const mat = this.lightPulseShell.material as THREE.ShaderMaterial;
-      mat.uniforms.uOpacity.value = 0.28 * fadeIn * fadeOut;
+      mat.uniforms.uOpacity.value = 0.24 * fadeIn * fadeOut;
+
+      if (this.lightPulseShell.visible) {
+        this.tmpPos.set(rVis * 0.88, 0.35, 0);
+        const scrWave = projectToScreen(this.tmpPos);
+        const hUnit = locale === "ru" ? "ч" : locale === "zh-CN" ? "小时" : "h";
+        const waveTxt =
+          locale === "ru"
+            ? "Фронт света c"
+            : locale === "zh-CN"
+              ? "光速波前 c"
+              : "Light front c";
+        labels.push({
+          id: "solar-light-wave",
+          text: waveTxt,
+          subtext: `${lightPulseHours.toFixed(1)} ${hUnit}`,
+          x: scrWave.x,
+          y: scrWave.y,
+          visible: scrWave.visible,
+          accent: true,
+        });
+      }
     } else {
       this.lightPulseShell.visible = false;
     }

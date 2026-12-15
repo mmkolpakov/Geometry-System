@@ -1,4 +1,4 @@
-# Kontur · Контур · 界线 (v3.4)
+# Kontur · Контур · 界线 (v3.5)
 
 **English** · [Русский](README.ru.md) · [简体中文](README.zh-CN.md)
 
@@ -20,7 +20,7 @@ Every one of the 10 acts uses the same live 3D scene while switching explanation
 
 ---
 
-## Inside the Observatory (v3.4)
+## Inside the Observatory (v3.5)
 
 <img src="docs/images/three-suns-l3.png" alt="Act 02: 3D chaotic three-body system with correlated gravitational potential wells, Yoshida-4 drift, and Poincare section" width="860">
 
@@ -38,9 +38,9 @@ Every one of the 10 acts uses the same live 3D scene while switching explanation
 
 *Act 05 (`L2`, EN): 18,657 real 3D Gaia/Hipparcos stars, click-to-fly-to landmarks, expanding 1936–2026 Radio Sphere, and linked 2D Hertzsprung–Russell diagram.*
 
-<img src="docs/images/photoid-time.png" alt="Act 06: Relativistic photoid Cherenkov wake, Gargantua Doppler accretion disk, and SR/GR clock" width="860">
+<img src="docs/images/photoid-time.png" alt="Act 06: Relativistic photoid coronal wake, Gargantua Doppler accretion disk, and SR/GR clock" width="860">
 
-*Act 06 (`L2`, EN): Relativistic photoid Cherenkov cone alongside a Doppler-beamed Schwarzschild accretion disk and combined SR + GR time-dilation clock.*
+*Act 06 (`L2`, EN): Relativistic photoid aberration cone ($1/\gamma$) alongside a Doppler- and gravitationally-shifted Schwarzschild accretion disk and combined SR + GR time-dilation clock.*
 
 <img src="docs/images/warp-2024.png" alt="Act 07: Bobrick-Martire-Fuchs 2024 physical warp bubble metric and DESI 2026 cosmology" width="860">
 

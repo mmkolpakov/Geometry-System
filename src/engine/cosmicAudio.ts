@@ -1,71 +1,300 @@
 /**
- * Procedural Interstellar-inspired Pipe Organ & Celesta Soundtrack + Sonification (v3.2).
+ * Procedural Multi-Motif Cosmic Soundtrack & Sonification Engine for Kontur (v3.5).
  *
- * Original zero-asset procedural Web Audio composition:
- *  - Cathedral Pipe Organ Progression: warm layered drawbar harmonics (fundamental + octave + twelfth)
- *    moving gently through an emotional A-minor cosmic progression (F -> G -> Am -> Em)
- *    shifted gently per act and fed into stereo cathedral delay reverb + compressor.
- *  - Minimalist Polyrhythmic Piano/Celesta Arpeggio: soft E4–A4–B4–C5 motif ticking cleanly
- *    through the cosmic soundscape (paused automatically when tab is hidden).
- *  - Act 06 Relativistic Clock: low wooden pulse whose tempo slows down with SR+GR time dilation.
- *  - Tactile scientific audio cues ("radio" beacon, "chirp" GW sweep, "chime" fifth bell).
+ * Zero external MP3/WAV files — 100% Web Audio synthesis with:
+ *  - Procedural 3.6 s stereo hall ConvolverNode impulse response + dry/wet bus + dynamics compressor
+ *  - Jitter-free lookahead Web Audio clock scheduler
+ *  - Rich instruments:
+ *      1. Cathedral Pipe Organ (custom 16'/8'/4'/2-2/3'/2' PeriodicWave drawbars + ±3 cent chorus pair)
+ *      2. Felt Piano / Glass Celesta (harmonic overtones + filtered hammer-felt transient + stereo pan)
+ *      3. Chorus Post-Punk Guitar & Driving Bass Pulse (inspired by late-Soviet rock energy)
+ *      4. Relativistic Horizon Clock (Act 06 tick whose interval reflects SR+GR dilation)
+ *  - 10-Act Cultural Leitmotif Matrix ("auto" follows act; selectable override for Interstellar / Kino / Solaris 80s vibes).
  */
 
-import type { ActId } from "../state/observatoryStore";
-
-// Contemplative Am -> F -> C -> G pipe-organ progression anchored gently by act semitone offset
-const ACT_SEMITONE_SHIFT: Record<ActId, number> = {
-  "red-coast": 0, // A minor
-  "three-suns": -2, // G minor
-  "surface-sky": 2, // B minor
-  "droplet-qcd": 5, // D minor
-  "dark-forest": -5, // E minor
-  "photoid-time": -3, // F# minor
-  "geometry-cosmos": 0,
-  dimensions: 3, // C minor
-  "pocket-universe": -4, // F minor
-  "redemption-time": 7, // E minor bright
-};
-
-// Base bass roots (Hz) for the 4-bar cathedral organ cycle around A2
-const ORGAN_PROGRESSION = [110.0, 87.31, 130.81, 98.0]; // A2 -> F2 -> C3 -> G2
-// Contemplative upper-register ostinato triad/ninth intervals relative to bar root
-const ARP_STEPS = [
-  [2.0, 3.0, 3.375, 3.56, 3.375, 3.0], // Am / add9 color
-  [2.0, 3.0, 3.75, 4.0, 3.75, 3.0], // Fmaj7 color
-  [1.5, 2.25, 2.5, 3.0, 2.5, 2.25], // Cmaj7 color
-  [2.0, 3.0, 3.375, 4.0, 3.375, 3.0], // Gsus4 / G6 color
-];
+import type { ActId, AudioThemeId } from "../state/observatoryStore";
 
 export type PulseSoundKind = "radio" | "chirp" | "chime";
+
+interface MotifProfile {
+  labelKey: "interstellar" | "kino-pulse" | "solaris-80s";
+  stepMs: number;
+  bars: readonly number[]; // root Hz per bar
+  pattern: readonly (readonly number[])[]; // frequency multipliers per step
+  organLevel: number;
+  pianoLevel: number;
+  guitarLevel: number;
+  bassPulseLevel: number;
+  cutoffBase: number;
+}
+
+// Original evocative progressions honoring the cultural touchstones requested by listeners:
+//  - "solaris-80s": warm crystalline retro-future synth/celesta reminiscent of Artemyev / Krylatov cosmic wonder
+//  - "kino-pulse": driving Am–F–C–G eighth-note bass + chorused clean post-punk guitar pulse
+//  - "interstellar": cathedral 16' organ + contemplative cyclical felt-piano ostinato + clock
+const ACT_MOTIFS: Record<ActId, MotifProfile> = {
+  "red-coast": {
+    labelKey: "solaris-80s",
+    stepMs: 360,
+    bars: [110.0, 87.31, 130.81, 98.0], // Am -> F -> C -> G
+    pattern: [
+      [2.0, 3.0, 3.375, 4.0, 3.375, 3.0, 2.4, 3.0],
+      [2.0, 3.0, 3.75, 4.5, 4.0, 3.75, 3.0, 2.5],
+      [1.5, 2.25, 2.5, 3.0, 3.375, 3.0, 2.5, 2.25],
+      [2.0, 3.0, 3.375, 4.0, 3.375, 3.0, 2.5, 2.25],
+    ],
+    organLevel: 0.22,
+    pianoLevel: 0.34,
+    guitarLevel: 0.08,
+    bassPulseLevel: 0.14,
+    cutoffBase: 760,
+  },
+  "three-suns": {
+    labelKey: "kino-pulse",
+    stepMs: 255, // crisp driving post-punk pulse (~117 BPM eighths)
+    bars: [110.0, 87.31, 130.81, 98.0], // Am -> F -> C -> G
+    pattern: [
+      [2.0, 2.4, 3.0, 2.4, 4.0, 3.0, 3.375, 3.0],
+      [2.0, 2.5, 3.0, 2.5, 3.75, 3.0, 4.0, 3.0],
+      [2.0, 2.5, 3.0, 2.5, 4.0, 3.0, 3.375, 3.0],
+      [2.0, 2.5, 3.0, 2.5, 3.375, 3.0, 3.75, 3.0],
+    ],
+    organLevel: 0.16,
+    pianoLevel: 0.12,
+    guitarLevel: 0.34,
+    bassPulseLevel: 0.38,
+    cutoffBase: 920,
+  },
+  "surface-sky": {
+    labelKey: "kino-pulse",
+    stepMs: 280,
+    bars: [82.41, 98.0, 73.42, 92.5], // Em -> G -> D -> F#m dark desert horizon
+    pattern: [
+      [2.0, 3.0, 3.375, 2.4, 4.0, 3.375, 3.0, 2.4],
+      [2.0, 2.5, 3.0, 2.5, 3.75, 3.0, 2.5, 2.0],
+      [2.0, 3.0, 3.75, 3.0, 4.5, 3.75, 3.0, 2.5],
+      [2.0, 2.4, 3.0, 2.4, 3.375, 3.0, 2.4, 2.0],
+    ],
+    organLevel: 0.2,
+    pianoLevel: 0.14,
+    guitarLevel: 0.3,
+    bassPulseLevel: 0.32,
+    cutoffBase: 820,
+  },
+  "droplet-qcd": {
+    labelKey: "interstellar",
+    stepMs: 320,
+    bars: [146.83, 130.81, 116.54, 110.0], // Dm -> C -> Bb -> A mirror tension
+    pattern: [
+      [2.0, 3.0, 4.0, 3.56, 3.0, 4.0, 4.75, 4.0],
+      [2.0, 3.0, 3.75, 3.0, 4.0, 3.75, 3.0, 2.5],
+      [2.0, 3.0, 3.75, 4.0, 3.75, 3.0, 2.5, 3.0],
+      [2.0, 3.0, 3.375, 4.0, 3.375, 3.0, 2.4, 3.0],
+    ],
+    organLevel: 0.32,
+    pianoLevel: 0.28,
+    guitarLevel: 0.06,
+    bassPulseLevel: 0.18,
+    cutoffBase: 680,
+  },
+  "dark-forest": {
+    labelKey: "solaris-80s",
+    stepMs: 440,
+    bars: [82.41, 73.42, 65.41, 73.42], // deep E2 -> D2 -> C2 -> D2 cold void
+    pattern: [
+      [2.0, 3.0, 3.56, 3.0, 4.0, 3.0, 2.4, 3.0],
+      [2.0, 3.0, 3.75, 3.0, 4.5, 3.0, 2.5, 3.0],
+      [2.0, 3.0, 3.75, 4.0, 3.75, 3.0, 2.5, 2.0],
+      [2.0, 3.0, 3.375, 3.0, 4.0, 3.375, 3.0, 2.5],
+    ],
+    organLevel: 0.34,
+    pianoLevel: 0.26,
+    guitarLevel: 0.0,
+    bassPulseLevel: 0.1,
+    cutoffBase: 540,
+  },
+  "photoid-time": {
+    labelKey: "interstellar",
+    stepMs: 340,
+    bars: [110.0, 98.0, 87.31, 98.0], // Am -> G -> F -> G cathedral organ + cyclical felt piano
+    pattern: [
+      [2.0, 3.0, 3.56, 3.0, 4.0, 3.0, 3.56, 3.0],
+      [2.0, 3.0, 3.75, 3.0, 4.0, 3.0, 3.75, 3.0],
+      [2.0, 3.0, 3.75, 3.0, 4.5, 3.0, 3.75, 3.0],
+      [2.0, 3.0, 3.56, 3.0, 4.0, 3.0, 3.375, 3.0],
+    ],
+    organLevel: 0.38,
+    pianoLevel: 0.36,
+    guitarLevel: 0.0,
+    bassPulseLevel: 0.12,
+    cutoffBase: 760,
+  },
+  "geometry-cosmos": {
+    labelKey: "interstellar",
+    stepMs: 310,
+    bars: [98.0, 110.0, 130.81, 146.83], // soaring G -> Am -> C -> Dm
+    pattern: [
+      [2.0, 3.0, 3.375, 4.0, 4.5, 4.0, 3.375, 3.0],
+      [2.0, 2.4, 3.0, 3.56, 4.0, 3.56, 3.0, 2.4],
+      [1.5, 2.5, 3.0, 3.75, 4.0, 3.75, 3.0, 2.5],
+      [1.5, 2.25, 3.0, 3.375, 4.0, 3.375, 3.0, 2.25],
+    ],
+    organLevel: 0.34,
+    pianoLevel: 0.34,
+    guitarLevel: 0.08,
+    bassPulseLevel: 0.16,
+    cutoffBase: 860,
+  },
+  dimensions: {
+    labelKey: "solaris-80s",
+    stepMs: 295,
+    bars: [130.81, 116.54, 103.83, 123.47], // crystalline C -> Bb -> Ab -> B7
+    pattern: [
+      [2.0, 3.0, 3.375, 4.5, 3.375, 3.0, 4.0, 3.0],
+      [2.0, 3.0, 3.75, 4.5, 3.75, 3.0, 4.0, 2.5],
+      [2.0, 2.5, 3.75, 4.5, 3.75, 2.5, 3.0, 2.5],
+      [2.0, 3.0, 3.56, 4.0, 3.56, 3.0, 2.5, 3.0],
+    ],
+    organLevel: 0.24,
+    pianoLevel: 0.36,
+    guitarLevel: 0.06,
+    bassPulseLevel: 0.1,
+    cutoffBase: 920,
+  },
+  "pocket-universe": {
+    labelKey: "interstellar",
+    stepMs: 420,
+    bars: [87.31, 98.0, 110.0, 73.42], // intimate Fmaj -> G6 -> Am -> Dm
+    pattern: [
+      [2.0, 2.5, 3.0, 3.75, 3.0, 2.5, 2.0, 2.5],
+      [2.0, 3.0, 3.375, 4.0, 3.375, 3.0, 2.5, 3.0],
+      [2.0, 2.4, 3.0, 3.56, 3.0, 2.4, 2.0, 2.4],
+      [2.0, 3.0, 3.75, 4.0, 3.75, 3.0, 2.5, 2.0],
+    ],
+    organLevel: 0.22,
+    pianoLevel: 0.4,
+    guitarLevel: 0.0,
+    bassPulseLevel: 0.0,
+    cutoffBase: 640,
+  },
+  "redemption-time": {
+    labelKey: "interstellar",
+    stepMs: 360,
+    bars: [82.41, 98.0, 110.0, 123.47], // luminous E -> G -> A -> B Lydian chorale
+    pattern: [
+      [2.0, 3.0, 3.75, 4.5, 5.0, 4.5, 3.75, 3.0],
+      [2.0, 3.0, 3.75, 4.0, 4.5, 4.0, 3.75, 3.0],
+      [2.0, 3.0, 3.75, 4.5, 4.0, 3.75, 3.0, 2.5],
+      [1.5, 2.5, 3.0, 3.75, 4.0, 3.75, 3.0, 2.5],
+    ],
+    organLevel: 0.4,
+    pianoLevel: 0.34,
+    guitarLevel: 0.1,
+    bassPulseLevel: 0.12,
+    cutoffBase: 980,
+  },
+};
+
+const THEME_OVERRIDE_MAP: Record<Exclude<AudioThemeId, "auto">, ActId> = {
+  interstellar: "photoid-time",
+  "kino-pulse": "three-suns",
+  "solaris-80s": "red-coast",
+};
+
+function createHallImpulse(ctx: AudioContext, durationSec = 3.5): AudioBuffer {
+  const rate = ctx.sampleRate;
+  const length = Math.floor(rate * durationSec);
+  const impulse = ctx.createBuffer(2, length, rate);
+  let seedL = 0x9e3779b9;
+  let seedR = 0x85ebca6b;
+  const rand = (s: number) => {
+    const x = (s ^ (s >>> 13)) * 1274126177;
+    return [((x ^ (x >>> 16)) >>> 0) / 2147483648 - 1, x >>> 0];
+  };
+
+  for (let ch = 0; ch < 2; ch++) {
+    const data = impulse.getChannelData(ch);
+    let seed = ch === 0 ? seedL : seedR;
+    let lp = 0;
+    for (let i = 0; i < length; i++) {
+      const t = i / rate;
+      const env =
+        (i < rate * 0.025 ? i / (rate * 0.025) : 1) * Math.exp(-t * 1.45);
+      // Warm early reflections between 18 ms and 78 ms
+      const early =
+        Math.abs(t - 0.021) < 0.001 ||
+        Math.abs(t - 0.043) < 0.001 ||
+        Math.abs(t - 0.067) < 0.001
+          ? 1.55
+          : 1.0;
+      const [n, nextSeed] = rand(seed);
+      seed = nextSeed;
+      lp = lp * 0.62 + n * 0.38;
+      data[i] = lp * env * early * 0.32;
+    }
+    if (ch === 0) seedL = seed;
+    else seedR = seed;
+  }
+  return impulse;
+}
+
+function createOrganWave(ctx: AudioContext): PeriodicWave {
+  // 16' + 8' + 4' + 2-2/3' + 2' + subtle reed partials
+  const real = new Float32Array(9);
+  const imag = new Float32Array([0, 1.0, 0.52, 0.24, 0.32, 0.08, 0.14, 0.04, 0.08]);
+  return ctx.createPeriodicWave(real, imag, { disableNormalization: false });
+}
 
 export class CosmicAudioEngine {
   private ctx: AudioContext | null = null;
   private masterGain: GainNode | null = null;
-  private wetBus: GainNode | null = null;
-  private organFund: OscillatorNode | null = null;
-  private organOct: OscillatorNode | null = null;
-  private organTwelfth: OscillatorNode | null = null;
+  private dryBus: GainNode | null = null;
+  private wetSend: GainNode | null = null;
+  private organOscA: OscillatorNode | null = null;
+  private organOscB: OscillatorNode | null = null;
+  private organSub: OscillatorNode | null = null;
   private organFilter: BiquadFilterNode | null = null;
-  private arpTimer: number | null = null;
-  private clockTimer: number | null = null;
+  private organGain: GainNode | null = null;
+
+  private schedulerTimer: number | null = null;
   private enabled = false;
   private currentAct: ActId = "red-coast";
-  private clockIntervalMs = 1100;
+  private theme: AudioThemeId = "auto";
+  private volume = 0.72;
+  private tension01 = 0.25;
+  private clockIntervalSec = 1.1;
+  private nextNoteTime = 0;
+  private nextClockTime = 0;
   private stepCount = 0;
+
+  private targetGain(): number {
+    if (!this.enabled || (typeof document !== "undefined" && document.hidden)) {
+      return 0.0001;
+    }
+    return Math.max(0.0001, Math.pow(this.volume, 1.45) * 0.56);
+  }
+
+  private activeProfile(): MotifProfile {
+    if (this.theme !== "auto") {
+      return ACT_MOTIFS[THEME_OVERRIDE_MAP[this.theme]];
+    }
+    return ACT_MOTIFS[this.currentAct];
+  }
 
   private onVisibilityChange = (): void => {
     if (!this.ctx || !this.masterGain) return;
     const now = this.ctx.currentTime;
     if (document.hidden || !this.enabled) {
       this.masterGain.gain.cancelScheduledValues(now);
-      this.masterGain.gain.setTargetAtTime(0.0001, now, 0.16);
+      this.masterGain.gain.setTargetAtTime(0.0001, now, 0.14);
     } else {
       if (this.ctx.state === "suspended") {
         void this.ctx.resume();
       }
+      this.nextNoteTime = now + 0.05;
+      this.nextClockTime = now + 0.08;
       this.masterGain.gain.cancelScheduledValues(now);
-      this.masterGain.gain.setTargetAtTime(0.11, now, 0.65);
+      this.masterGain.gain.setTargetAtTime(this.targetGain(), now, 0.45);
     }
   };
 
@@ -78,21 +307,43 @@ export class CosmicAudioEngine {
         void this.ctx.resume();
       }
       if (this.masterGain && this.ctx && !document.hidden) {
-        this.masterGain.gain.cancelScheduledValues(this.ctx.currentTime);
-        this.masterGain.gain.setTargetAtTime(0.11, this.ctx.currentTime, 0.65);
+        const now = this.ctx.currentTime;
+        this.nextNoteTime = now + 0.04;
+        this.nextClockTime = now + 0.06;
+        this.masterGain.gain.cancelScheduledValues(now);
+        this.masterGain.gain.setTargetAtTime(this.targetGain(), now, 0.45);
       }
-      this.startSchedulers();
+      this.startScheduler();
     } else {
       if (this.masterGain && this.ctx) {
         this.masterGain.gain.cancelScheduledValues(this.ctx.currentTime);
-        this.masterGain.gain.setTargetAtTime(0.0001, this.ctx.currentTime, 0.25);
+        this.masterGain.gain.setTargetAtTime(0.0001, this.ctx.currentTime, 0.22);
       }
-      this.stopSchedulers();
+      this.stopScheduler();
     }
   }
 
-  private shiftedHz(baseHz: number, act: ActId): number {
-    return baseHz * Math.pow(2, ACT_SEMITONE_SHIFT[act] / 12);
+  setVolume(volume01: number): void {
+    this.volume = Math.max(0, Math.min(1, volume01));
+    if (this.ctx && this.masterGain && this.enabled && !document.hidden) {
+      const now = this.ctx.currentTime;
+      this.masterGain.gain.cancelScheduledValues(now);
+      this.masterGain.gain.setTargetAtTime(this.targetGain(), now, 0.08);
+    }
+  }
+
+  setTheme(theme: AudioThemeId): void {
+    this.theme = theme;
+    if (this.ctx && this.organFilter && this.organGain && this.enabled) {
+      const prof = this.activeProfile();
+      const now = this.ctx.currentTime;
+      this.organFilter.frequency.setTargetAtTime(
+        prof.cutoffBase + this.tension01 * 560,
+        now,
+        0.5,
+      );
+      this.organGain.gain.setTargetAtTime(prof.organLevel * 0.55, now, 0.45);
+    }
   }
 
   private ensureInitialized(act: ActId): void {
@@ -105,228 +356,357 @@ export class CosmicAudioEngine {
 
     const ctx = new AudioCtx();
     const compressor = ctx.createDynamicsCompressor();
-    compressor.threshold.value = -16;
-    compressor.ratio.value = 3.5;
+    compressor.threshold.value = -14;
+    compressor.knee.value = 12;
+    compressor.ratio.value = 3;
+    compressor.attack.value = 0.015;
+    compressor.release.value = 0.25;
 
     const masterGain = ctx.createGain();
     masterGain.gain.value = 0.0001;
 
-    // Cathedral stereo delay reverb bus (shared by pipe organ & celesta ostinato)
-    const wetBus = ctx.createGain();
-    wetBus.gain.value = 0.72;
-    const delayA = ctx.createDelay(1.2);
-    delayA.delayTime.value = 0.38;
-    const delayB = ctx.createDelay(1.2);
-    delayB.delayTime.value = 0.57;
-    const damp = ctx.createBiquadFilter();
-    damp.type = "lowpass";
-    damp.frequency.value = 1450;
-    const fb = ctx.createGain();
-    fb.gain.value = 0.38;
+    const dryBus = ctx.createGain();
+    dryBus.gain.value = 0.85;
 
-    wetBus.connect(masterGain);
-    wetBus.connect(delayA);
-    delayA.connect(damp);
-    damp.connect(delayB);
-    delayB.connect(fb);
-    fb.connect(delayA);
-    damp.connect(masterGain);
+    const wetSend = ctx.createGain();
+    wetSend.gain.value = 0.65;
+
+    const convolver = ctx.createConvolver();
+    convolver.buffer = createHallImpulse(ctx, 3.6);
+    const wetHPF = ctx.createBiquadFilter();
+    wetHPF.type = "highpass";
+    wetHPF.frequency.value = 120;
+
+    dryBus.connect(masterGain);
+    wetSend.connect(convolver);
+    convolver.connect(wetHPF);
+    wetHPF.connect(masterGain);
+
     masterGain.connect(compressor);
     compressor.connect(ctx.destination);
 
-    // Pipe organ drawbars (Fundamental 8' + Octave 4' + Nazard 2-2/3')
+    // Rich Cathedral Pipe Organ voice (custom PeriodicWave + ±3c chorus pair + 16' sub pedal)
+    const organWave = createOrganWave(ctx);
+    const prof = ACT_MOTIFS[act];
+    const rootHz = prof.bars[0];
+
     const organFilter = ctx.createBiquadFilter();
     organFilter.type = "lowpass";
-    organFilter.frequency.value = 420;
-    organFilter.Q.value = 0.9;
+    organFilter.frequency.value = prof.cutoffBase;
+    organFilter.Q.value = 0.8;
 
-    const rootHz = this.shiftedHz(ORGAN_PROGRESSION[0], act);
-    const organFund = ctx.createOscillator();
-    organFund.type = "triangle";
-    organFund.frequency.value = rootHz;
+    const organOscA = ctx.createOscillator();
+    organOscA.setPeriodicWave(organWave);
+    organOscA.frequency.value = rootHz;
+    organOscA.detune.value = -3;
 
-    const organOct = ctx.createOscillator();
-    organOct.type = "sine";
-    organOct.frequency.value = rootHz * 2.0;
-    const gOct = ctx.createGain();
-    gOct.gain.value = 0.36;
+    const organOscB = ctx.createOscillator();
+    organOscB.setPeriodicWave(organWave);
+    organOscB.frequency.value = rootHz * 1.5; // cathedral fifth harmonic voice
+    organOscB.detune.value = 3;
+    const gFifth = ctx.createGain();
+    gFifth.gain.value = 0.42;
 
-    const organTwelfth = ctx.createOscillator();
-    organTwelfth.type = "sine";
-    organTwelfth.frequency.value = rootHz * 2.996;
-    const gTwelfth = ctx.createGain();
-    gTwelfth.gain.value = 0.14;
+    const organSub = ctx.createOscillator();
+    organSub.type = "sine";
+    organSub.frequency.value = rootHz * 0.5;
+    const gSub = ctx.createGain();
+    gSub.gain.value = 0.48;
 
-    organFund.connect(organFilter);
-    organOct.connect(gOct);
-    gOct.connect(organFilter);
-    organTwelfth.connect(gTwelfth);
-    gTwelfth.connect(organFilter);
+    organOscA.connect(organFilter);
+    organOscB.connect(gFifth);
+    gFifth.connect(organFilter);
+    organSub.connect(gSub);
+    gSub.connect(organFilter);
 
     const organGain = ctx.createGain();
-    organGain.gain.value = 0.34;
+    organGain.gain.value = prof.organLevel * 0.55;
     organFilter.connect(organGain);
-    organGain.connect(wetBus);
+    organGain.connect(dryBus);
+    organGain.connect(wetSend);
 
-    organFund.start();
-    organOct.start();
-    organTwelfth.start();
+    organOscA.start();
+    organOscB.start();
+    organSub.start();
 
     document.addEventListener("visibilitychange", this.onVisibilityChange);
 
     this.ctx = ctx;
     this.masterGain = masterGain;
-    this.wetBus = wetBus;
-    this.organFund = organFund;
-    this.organOct = organOct;
-    this.organTwelfth = organTwelfth;
+    this.dryBus = dryBus;
+    this.wetSend = wetSend;
+    this.organOscA = organOscA;
+    this.organOscB = organOscB;
+    this.organSub = organSub;
     this.organFilter = organFilter;
+    this.organGain = organGain;
   }
 
-  private startSchedulers(): void {
-    this.stopSchedulers();
-    if (!this.enabled) return;
+  private startScheduler(): void {
+    this.stopScheduler();
+    if (!this.enabled || !this.ctx) return;
+    if (this.nextNoteTime < this.ctx.currentTime) {
+      this.nextNoteTime = this.ctx.currentTime + 0.04;
+    }
+    this.schedulerTimer = window.setInterval(() => {
+      if (!this.enabled || document.hidden || !this.ctx) return;
+      const horizon = this.ctx.currentTime + 0.14;
+      while (this.nextNoteTime < horizon) {
+        this.scheduleStepAt(this.nextNoteTime);
+        const prof = this.activeProfile();
+        this.nextNoteTime += prof.stepMs / 1000;
+      }
+      if (this.currentAct === "photoid-time") {
+        while (this.nextClockTime < horizon) {
+          this.scheduleClockAt(this.nextClockTime);
+          this.nextClockTime += this.clockIntervalSec;
+        }
+      }
+    }, 45);
+  }
 
-    this.arpTimer = window.setInterval(() => {
-      if (!this.enabled || document.hidden) return;
-      this.playOstinatoStep();
-    }, 420);
-
-    if (this.currentAct === "photoid-time") {
-      this.clockTimer = window.setInterval(() => {
-        if (!this.enabled || document.hidden) return;
-        this.triggerRelativisticTick();
-      }, this.clockIntervalMs);
+  private stopScheduler(): void {
+    if (this.schedulerTimer !== null) {
+      window.clearInterval(this.schedulerTimer);
+      this.schedulerTimer = null;
     }
   }
 
-  private stopSchedulers(): void {
-    if (this.arpTimer !== null) {
-      window.clearInterval(this.arpTimer);
-      this.arpTimer = null;
-    }
-    if (this.clockTimer !== null) {
-      window.clearInterval(this.clockTimer);
-      this.clockTimer = null;
-    }
-  }
-
-  private playOstinatoStep(): void {
+  private scheduleStepAt(t: number): void {
     if (
       !this.ctx ||
-      !this.wetBus ||
-      !this.organFund ||
-      !this.organOct ||
-      !this.organTwelfth
+      !this.dryBus ||
+      !this.wetSend ||
+      !this.organOscA ||
+      !this.organOscB ||
+      !this.organSub ||
+      !this.organGain
     ) {
       return;
     }
-    const barIdx = Math.floor(this.stepCount / 12) % ORGAN_PROGRESSION.length;
-    const arpIdx = this.stepCount % 6;
-    const chordChange = this.stepCount % 12 === 0;
-    this.stepCount++;
 
-    const now = this.ctx.currentTime;
-    const baseRoot = this.shiftedHz(ORGAN_PROGRESSION[barIdx], this.currentAct);
+    const prof = this.activeProfile();
+    const barIdx = Math.floor(this.stepCount / 8) % prof.bars.length;
+    const stepInBar = this.stepCount % prof.pattern[barIdx].length;
+    const isBarStart = stepInBar === 0;
+    const stepIdx = this.stepCount++;
 
-    if (chordChange) {
-      this.organFund.frequency.setTargetAtTime(baseRoot, now, 0.55);
-      this.organOct.frequency.setTargetAtTime(baseRoot * 2.0, now, 0.55);
-      this.organTwelfth.frequency.setTargetAtTime(baseRoot * 2.996, now, 0.55);
+    const rootHz = prof.bars[barIdx];
+    if (isBarStart) {
+      this.organOscA.frequency.setTargetAtTime(rootHz, t, 0.35);
+      this.organOscB.frequency.setTargetAtTime(rootHz * 1.5, t, 0.35);
+      this.organSub.frequency.setTargetAtTime(rootHz * 0.5, t, 0.35);
+      this.organGain.gain.setTargetAtTime(prof.organLevel * 0.55, t, 0.35);
     }
 
-    // Soft glass-piano / celesta note above the pipe organ
-    const mult = ARP_STEPS[barIdx][arpIdx];
-    const noteHz = baseRoot * mult * 1.0;
-    const osc = this.ctx.createOscillator();
-    const env = this.ctx.createGain();
-    osc.type = "sine";
-    osc.frequency.setValueAtTime(noteHz, now);
+    const mult = prof.pattern[barIdx][stepInBar];
+    const leadHz = rootHz * mult;
 
-    env.gain.setValueAtTime(0.0001, now);
-    env.gain.linearRampToValueAtTime(0.095, now + 0.018);
-    env.gain.exponentialRampToValueAtTime(0.0001, now + 0.72);
+    // 1. Felt Piano / Celesta voice (harmonic overtones + warm hammer softness)
+    if (prof.pianoLevel > 0.04) {
+      this.triggerFeltPiano(leadHz, t, prof.pianoLevel * 0.28, (stepIdx % 5 - 2) * 0.16);
+    }
+
+    // 2. Post-punk chorused guitar chime (beats 0, 2, 3, 5, 6 in Kinetics/Kino tracks)
+    if (prof.guitarLevel > 0.05 && [0, 2, 3, 5, 6].includes(stepInBar)) {
+      this.triggerChorusGuitar(leadHz * 0.5, t, prof.guitarLevel * 0.22);
+    }
+
+    // 3. Steady 8th-note root bass pulse (Kino heartbeat drive)
+    if (prof.bassPulseLevel > 0.05) {
+      const accent = isBarStart || stepInBar === 4 ? 1.15 : 0.82;
+      this.triggerBassPulse(rootHz * 0.5, t, prof.bassPulseLevel * 0.24 * accent);
+    }
+  }
+
+  private triggerFeltPiano(hz: number, t: number, amp: number, panVal: number): void {
+    if (!this.ctx || !this.dryBus || !this.wetSend) return;
+    const osc1 = this.ctx.createOscillator();
+    const osc2 = this.ctx.createOscillator();
+    const env = this.ctx.createGain();
+    const h2 = this.ctx.createGain();
+    const lp = this.ctx.createBiquadFilter();
+
+    osc1.type = "triangle";
+    osc1.frequency.setValueAtTime(hz, t);
+    osc2.type = "sine";
+    osc2.frequency.setValueAtTime(hz * 2.0, t);
+    h2.gain.setValueAtTime(0.32, t);
+    h2.gain.exponentialRampToValueAtTime(0.04, t + 0.55);
+
+    lp.type = "lowpass";
+    lp.frequency.setValueAtTime(Math.min(4800, hz * 5.5), t);
+    lp.frequency.exponentialRampToValueAtTime(Math.max(420, hz * 1.8), t + 1.2);
+
+    env.gain.setValueAtTime(0.0001, t);
+    env.gain.linearRampToValueAtTime(amp, t + 0.014);
+    env.gain.exponentialRampToValueAtTime(0.0001, t + 1.75);
+
+    osc1.connect(lp);
+    osc2.connect(h2);
+    h2.connect(lp);
+    lp.connect(env);
+
+    this.routeDryWetPan(env, panVal, 0.45, 0.82);
+    osc1.onended = () => {
+      osc1.disconnect();
+      osc2.disconnect();
+      h2.disconnect();
+      lp.disconnect();
+      env.disconnect();
+    };
+    osc1.start(t);
+    osc2.start(t);
+    osc1.stop(t + 1.8);
+    osc2.stop(t + 1.8);
+  }
+
+  private triggerChorusGuitar(hz: number, t: number, amp: number): void {
+    if (!this.ctx || !this.dryBus || !this.wetSend) return;
+    const oL = this.ctx.createOscillator();
+    const oR = this.ctx.createOscillator();
+    const bp = this.ctx.createBiquadFilter();
+    const env = this.ctx.createGain();
+
+    oL.type = "sawtooth";
+    oR.type = "triangle";
+    oL.frequency.setValueAtTime(hz, t);
+    oR.frequency.setValueAtTime(hz * 1.0045, t); // rich chorus detune
+
+    bp.type = "bandpass";
+    bp.frequency.setValueAtTime(Math.min(3400, hz * 3.8), t);
+    bp.Q.value = 1.1;
+
+    env.gain.setValueAtTime(0.0001, t);
+    env.gain.linearRampToValueAtTime(amp, t + 0.01);
+    env.gain.exponentialRampToValueAtTime(0.0001, t + 0.46);
+
+    oL.connect(bp);
+    oR.connect(bp);
+    bp.connect(env);
+    this.routeDryWetPan(env, 0.24, 0.58, 0.7);
+    oL.onended = () => {
+      oL.disconnect();
+      oR.disconnect();
+      bp.disconnect();
+      env.disconnect();
+    };
+    oL.start(t);
+    oR.start(t);
+    oL.stop(t + 0.5);
+    oR.stop(t + 0.5);
+  }
+
+  private triggerBassPulse(hz: number, t: number, amp: number): void {
+    if (!this.ctx || !this.dryBus || !this.wetSend) return;
+    const osc = this.ctx.createOscillator();
+    const lp = this.ctx.createBiquadFilter();
+    const env = this.ctx.createGain();
+
+    osc.type = "sawtooth";
+    osc.frequency.setValueAtTime(hz, t);
+    lp.type = "lowpass";
+    lp.frequency.setValueAtTime(420, t);
+    lp.frequency.exponentialRampToValueAtTime(160, t + 0.19);
+    lp.Q.value = 2.0;
+
+    env.gain.setValueAtTime(0.0001, t);
+    env.gain.linearRampToValueAtTime(amp, t + 0.01);
+    env.gain.exponentialRampToValueAtTime(0.0001, t + 0.24);
+
+    osc.connect(lp);
+    lp.connect(env);
+    env.connect(this.dryBus);
+    osc.onended = () => {
+      osc.disconnect();
+      lp.disconnect();
+      env.disconnect();
+    };
+    osc.start(t);
+    osc.stop(t + 0.26);
+  }
+
+  private routeDryWetPan(
+    node: AudioNode,
+    panVal: number,
+    dryAmt: number,
+    wetAmt: number,
+  ): void {
+    if (!this.ctx || !this.dryBus || !this.wetSend) return;
+    const dryG = this.ctx.createGain();
+    const wetG = this.ctx.createGain();
+    dryG.gain.value = dryAmt;
+    wetG.gain.value = wetAmt;
 
     if (typeof this.ctx.createStereoPanner === "function") {
       const pan = this.ctx.createStereoPanner();
-      pan.pan.value = Math.sin(this.stepCount * 0.75) * 0.38;
-      osc.connect(env);
-      env.connect(pan);
-      pan.connect(this.wetBus);
-      osc.onended = () => {
-        osc.disconnect();
-        env.disconnect();
-        pan.disconnect();
-      };
+      pan.pan.value = Math.max(-0.8, Math.min(0.8, panVal));
+      node.connect(pan);
+      pan.connect(dryG);
+      pan.connect(wetG);
     } else {
-      osc.connect(env);
-      env.connect(this.wetBus);
-      osc.onended = () => {
-        osc.disconnect();
-        env.disconnect();
-      };
+      node.connect(dryG);
+      node.connect(wetG);
     }
-
-    osc.start(now);
-    osc.stop(now + 0.75);
+    dryG.connect(this.dryBus);
+    wetG.connect(this.wetSend);
   }
 
-  update(act: ActId, tension01 = 0.25, dilationFactor = 1): void {
-    const actChanged = this.currentAct !== act;
-    this.currentAct = act;
-    const nextInterval = Math.round(
-      Math.max(
-        750,
-        Math.min(3200, 750 + Math.log10(Math.max(1, dilationFactor)) * 320),
-      ),
-    );
-    const intervalChanged = Math.abs(nextInterval - this.clockIntervalMs) > 90;
-    this.clockIntervalMs = nextInterval;
-
-    if (this.enabled && (actChanged || intervalChanged)) {
-      this.startSchedulers();
-    }
-
-    if (!this.enabled || !this.ctx || !this.organFilter) {
-      return;
-    }
-
-    const now = this.ctx.currentTime;
-    const tClamp = Math.max(0, Math.min(1, tension01));
-    this.organFilter.frequency.setTargetAtTime(340 + tClamp * 480, now, 0.7);
-  }
-
-  private triggerRelativisticTick(): void {
-    if (!this.enabled || !this.ctx || !this.wetBus) return;
-    const now = this.ctx.currentTime;
+  private scheduleClockAt(t: number): void {
+    if (!this.enabled || !this.ctx || !this.dryBus || !this.wetSend) return;
     const osc = this.ctx.createOscillator();
     const bp = this.ctx.createBiquadFilter();
     const g = this.ctx.createGain();
     osc.type = "triangle";
-    osc.frequency.setValueAtTime(520, now);
-    osc.frequency.exponentialRampToValueAtTime(165, now + 0.05);
+    osc.frequency.setValueAtTime(620, t);
+    osc.frequency.exponentialRampToValueAtTime(185, t + 0.045);
     bp.type = "bandpass";
-    bp.frequency.value = 480;
-    bp.Q.value = 2.8;
+    bp.frequency.value = 540;
+    bp.Q.value = 3.0;
 
-    g.gain.setValueAtTime(0.0001, now);
-    g.gain.linearRampToValueAtTime(0.24, now + 0.008);
-    g.gain.exponentialRampToValueAtTime(0.0001, now + 0.14);
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.linearRampToValueAtTime(0.28, t + 0.006);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + 0.12);
 
     osc.connect(bp);
     bp.connect(g);
-    g.connect(this.wetBus);
+    g.connect(this.dryBus);
+    g.connect(this.wetSend);
     osc.onended = () => {
       osc.disconnect();
       bp.disconnect();
       g.disconnect();
     };
-    osc.start(now);
-    osc.stop(now + 0.16);
+    osc.start(t);
+    osc.stop(t + 0.14);
+  }
+
+  update(act: ActId, tension01 = 0.25, dilationFactor = 1): void {
+    const actChanged = this.currentAct !== act;
+    this.currentAct = act;
+    this.tension01 = Math.max(0, Math.min(1, tension01));
+    this.clockIntervalSec =
+      Math.max(0.75, Math.min(3.2, 0.75 + Math.log10(Math.max(1, dilationFactor)) * 0.32));
+
+    if (!this.enabled || !this.ctx || !this.organFilter || !this.organGain) {
+      return;
+    }
+
+    const prof = this.activeProfile();
+    const now = this.ctx.currentTime;
+    this.organFilter.frequency.setTargetAtTime(
+      prof.cutoffBase + this.tension01 * 560,
+      now,
+      0.6,
+    );
+    if (actChanged) {
+      this.organGain.gain.setTargetAtTime(prof.organLevel * 0.55, now, 0.55);
+      this.nextClockTime = Math.max(this.nextClockTime, now + 0.1);
+    }
   }
 
   triggerPulse(kind: PulseSoundKind = "chime"): void {
-    if (!this.enabled || !this.ctx || !this.wetBus || document.hidden) return;
+    if (!this.enabled || !this.ctx || !this.dryBus || !this.wetSend || document.hidden) return;
     const now = this.ctx.currentTime;
 
     if (kind === "radio") {
@@ -336,16 +716,17 @@ export class CosmicAudioEngine {
       osc.frequency.setValueAtTime(587.33, now);
       osc.frequency.setValueAtTime(880.0, now + 0.14);
       g.gain.setValueAtTime(0.0001, now);
-      g.gain.linearRampToValueAtTime(0.18, now + 0.018);
-      g.gain.exponentialRampToValueAtTime(0.0001, now + 0.42);
+      g.gain.linearRampToValueAtTime(0.22, now + 0.015);
+      g.gain.exponentialRampToValueAtTime(0.0001, now + 0.44);
       osc.connect(g);
-      g.connect(this.wetBus);
+      g.connect(this.dryBus);
+      g.connect(this.wetSend);
       osc.onended = () => {
         osc.disconnect();
         g.disconnect();
       };
       osc.start(now);
-      osc.stop(now + 0.45);
+      osc.stop(now + 0.48);
       return;
     }
 
@@ -356,40 +737,27 @@ export class CosmicAudioEngine {
       osc.frequency.setValueAtTime(110, now);
       osc.frequency.exponentialRampToValueAtTime(260, now + 0.34);
       g.gain.setValueAtTime(0.0001, now);
-      g.gain.linearRampToValueAtTime(0.22, now + 0.04);
-      g.gain.exponentialRampToValueAtTime(0.0001, now + 0.46);
+      g.gain.linearRampToValueAtTime(0.24, now + 0.03);
+      g.gain.exponentialRampToValueAtTime(0.0001, now + 0.48);
       osc.connect(g);
-      g.connect(this.wetBus);
+      g.connect(this.dryBus);
+      g.connect(this.wetSend);
       osc.onended = () => {
         osc.disconnect();
         g.disconnect();
       };
       osc.start(now);
-      osc.stop(now + 0.48);
+      osc.stop(now + 0.52);
       return;
     }
 
     for (const freq of [440, 659.25]) {
-      const osc = this.ctx.createOscillator();
-      const g = this.ctx.createGain();
-      osc.type = "sine";
-      osc.frequency.setValueAtTime(freq, now);
-      g.gain.setValueAtTime(0.0001, now);
-      g.gain.linearRampToValueAtTime(0.14, now + 0.015);
-      g.gain.exponentialRampToValueAtTime(0.0001, now + 0.45);
-      osc.connect(g);
-      g.connect(this.wetBus);
-      osc.onended = () => {
-        osc.disconnect();
-        g.disconnect();
-      };
-      osc.start(now);
-      osc.stop(now + 0.48);
+      this.triggerFeltPiano(freq, now, 0.2, 0);
     }
   }
 
   dispose(): void {
-    this.stopSchedulers();
+    this.stopScheduler();
     if (typeof document !== "undefined") {
       document.removeEventListener("visibilitychange", this.onVisibilityChange);
     }
@@ -397,11 +765,13 @@ export class CosmicAudioEngine {
       void this.ctx.close();
       this.ctx = null;
       this.masterGain = null;
-      this.wetBus = null;
-      this.organFund = null;
-      this.organOct = null;
-      this.organTwelfth = null;
+      this.dryBus = null;
+      this.wetSend = null;
+      this.organOscA = null;
+      this.organOscB = null;
+      this.organSub = null;
       this.organFilter = null;
+      this.organGain = null;
     }
   }
 }

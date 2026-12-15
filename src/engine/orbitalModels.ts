@@ -5,6 +5,7 @@
  */
 
 import * as THREE from "three";
+import { createMetalMaterial, tagObjectTree as tagTree } from "./modelUtils";
 
 function pbr(
   color: string,
@@ -14,23 +15,10 @@ function pbr(
   envMap: THREE.Texture | null,
   doubleSide = false,
 ): THREE.MeshStandardMaterial {
-  return new THREE.MeshStandardMaterial({
-    color,
-    metalness,
-    roughness,
-    normalMap: metalNormalTex,
-    normalScale: new THREE.Vector2(0.3, 0.3),
-    envMap,
+  return createMetalMaterial(color, metalness, roughness, metalNormalTex, envMap, {
+    doubleSide,
+    normalScale: 0.3,
     envMapIntensity: 1.2,
-    side: doubleSide ? THREE.DoubleSide : THREE.FrontSide,
-  });
-}
-
-function tagTree(root: THREE.Object3D, tagId?: string): void {
-  if (!tagId) return;
-  root.userData = { bodyId: tagId };
-  root.traverse((obj) => {
-    obj.userData = { bodyId: tagId };
   });
 }
 

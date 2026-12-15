@@ -57,23 +57,16 @@ import {
   WarpMetricOverlay,
 } from "./sagaScenes";
 import { SolarSystemScene } from "./solarSystemBuilder";
+import type { ScreenLabel } from "./types";
 
-export interface ScreenLabel {
-  id: string;
-  text: string;
-  subtext?: string;
-  x: number;
-  y: number;
-  visible: boolean;
-  accent?: boolean;
-}
+export type { ScreenLabel };
 
 const CAMERA_PRESETS: Record<
   ActId,
   { pos: [number, number, number]; target: [number, number, number] }
 > = {
   "red-coast": { pos: [0, 8.6, 15.8], target: [0, 0, 0] },
-  "three-suns": { pos: [0, 5.4, 9.8], target: [0, -0.35, 0] },
+  "three-suns": { pos: [0, 6.2, 11.4], target: [0, -0.35, 0] },
   "surface-sky": { pos: [0, 1.855, 0.15], target: [0, 1.9, 0] },
   "droplet-qcd": { pos: [2.4, 1.8, 4.4], target: [0, 0, 0] },
   "dark-forest": { pos: [54, 64, 168], target: [0, 0, 0] },
@@ -85,6 +78,18 @@ const CAMERA_PRESETS: Record<
 };
 
 const TRAIL_CAPACITY = 260;
+const TRAIL_FADE_FULL = Float32Array.from(
+  { length: TRAIL_CAPACITY },
+  (_, i) => 0.08 + 1.07 * Math.pow((i + 1) / TRAIL_CAPACITY, 1.8),
+);
+const L1_CORE_LANDMARK_IDS = new Set([
+  "alpha-cen-a",
+  "sirius",
+  "vega",
+  "star-187j3x1",
+]);
+const CURVATURE_RAD_SEGS = 40;
+const CURVATURE_ANG_SEGS = 64;
 
 // Tesseract 16 vertices & 32 edges in R^4
 const TESSERACT_VERTS: Vec4[] = Array.from({ length: 16 }, (_, i) => [
@@ -228,6 +233,8 @@ export class ObservatoryEngine {
   private lastFlyTo = 0;
   private raycaster = new THREE.Raycaster();
   private pointerDownPos = { x: 0, y: 0 };
+  private pointerDownTime = 0;
+  private pointerDownButton = 0;
 
   // Throttled store sync for Act 01 (eliminates 120 Hz Zustand churn)
   private localSolarYears = useObservatoryStore.getState().solarYears;
@@ -279,8 +286,6 @@ export class ObservatoryEngine {
   private lastTriplePreset = "";
   private lastTriplePerturbation = 0;
   private lastTripleSimTime = -1;
-  private lastPotentialTime = -999;
-  private lastPotentialPreset = "";
 
   // Act 3 refs (Surface Sky + directional 3-sun lit rocky terrain + clouds + reflective basin)
   private terrainPBR: TerrainPBRTextures | null = null;
@@ -289,7 +294,10 @@ export class ObservatoryEngine {
   private skyDomeMat!: THREE.ShaderMaterial;
   private cloudDomeMat!: THREE.ShaderMaterial;
   private surfaceBasinMat!: THREE.MeshStandardMaterial;
-  private surfacePendulumPivot: THREE.Group | null = null;
+  private surfacePendulumPivots: THREE.Group[] = [];
+  private tmpCurvVec = new THREE.Vector3();
+  private tmpRot4: Vec4[] = Array.from({ length: 16 }, () => [0, 0, 0, 0]);
+  private tmpProj3: [number, number, number][] = Array.from({ length: 16 }, () => [0, 0, 0]);
   private surfaceStarMeshes: THREE.Mesh[] = [];
   private surfaceStarCoronas: THREE.Sprite[] = [];
   private surfaceSunLights: THREE.DirectionalLight[] = [];
@@ -466,7 +474,6 @@ export class ObservatoryEngine {
     );
     this.renderer.domElement.addEventListener("pointerdown", this.onPointerDown);
     this.renderer.domElement.addEventListener("pointerup", this.onPointerUp);
-    this.loadRealGaiaStarfield();
     this.animate();
   }
 
@@ -870,11 +877,11 @@ export class ObservatoryEngine {
       this.potentialFootprints.push(fp);
     }
 
-    // Equatorial orbital reference circle (r = 5.0 at y = 0)
+    // Equatorial orbital reference circle (r = 6.5 at y = 0)
     const eqPts: THREE.Vector3[] = [];
     for (let i = 0; i <= 128; i++) {
       const a = (i / 128) * Math.PI * 2;
-      eqPts.push(new THREE.Vector3(Math.cos(a) * 5.0, 0, Math.sin(a) * 5.0));
+      eqPts.push(new THREE.Vector3(Math.cos(a) * 6.5, 0, Math.sin(a) * 6.5));
     }
     this.tripleGroup.add(
       new THREE.Line(
@@ -887,8 +894,8 @@ export class ObservatoryEngine {
       ),
     );
 
-    // Correlated 3D Gravitational Potential Surface Phi(x, y_ref, z) with equipotential contours & depth color
-    const potGeo = new THREE.PlaneGeometry(18, 18, 68, 68);
+    // Correlated 3D Gravitational Potential Surface Phi(x, y_ref, z) displaced on GPU
+    const potGeo = new THREE.PlaneGeometry(28, 28, 72, 72);
     potGeo.rotateX(-Math.PI / 2);
     this.potentialMesh = new THREE.Mesh(
       potGeo,
@@ -896,7 +903,7 @@ export class ObservatoryEngine {
         vertexShader: POTENTIAL_WELL_VERTEX,
         fragmentShader: POTENTIAL_WELL_FRAGMENT,
         uniforms: {
-          uMaxRadius: { value: 9.0 },
+          uMaxRadius: { value: 13.8 },
           uWellStars: {
             value: [
               new THREE.Vector4(-1.75, 0.28, -0.35, 1.08),
@@ -972,9 +979,11 @@ export class ObservatoryEngine {
     }
     if (trail.cols) {
       const n = trail.count;
+      const isFull = n === TRAIL_CAPACITY;
       for (let i = 0; i < n; i++) {
-        // Taper gracefully from faint tail (0.08) to bright HDR head (1.15)
-        const fade = 0.08 + 1.07 * Math.pow((i + 1) / Math.max(1, n), 1.8);
+        const fade = isFull
+          ? TRAIL_FADE_FULL[i]
+          : 0.08 + 1.07 * Math.pow((i + 1) / Math.max(1, n), 1.8);
         const ci = i * 3;
         trail.cols[ci] = r * fade;
         trail.cols[ci + 1] = g * fade;
@@ -1168,18 +1177,19 @@ export class ObservatoryEngine {
       this.surfaceGroup.add(spire);
     }
 
-    // Architectural Trisolaris Meridian Pendulum Monument: stepped obsidian plinth + inlaid brass ring + moving Foucault pendulum
-    const archGroup = new THREE.Group();
-    const archX = 0;
-    const archZ = -11.5;
-    const baseH = terrainHeightAt(archX, archZ);
-    archGroup.position.set(archX, baseH, archZ);
+    // Architectural Trisolaris Ziggurat Pendulum Pyramid (Tencent / Three-Body Canon):
+    // 5-tier stepped obsidian pyramid + 4 monumental side-flank pendulum gantries swinging across terraces
+    const pyramidGroup = new THREE.Group();
+    const pyrX = 0;
+    const pyrZ = -13.2;
+    const baseH = terrainHeightAt(pyrX, pyrZ);
+    pyramidGroup.position.set(pyrX, baseH - 0.15, pyrZ);
 
     const obsidianMat = new THREE.MeshStandardMaterial({
-      color: "#232b36",
+      color: "#222934",
       normalMap: this.metalNormalTex,
       normalScale: new THREE.Vector2(0.45, 0.45),
-      metalness: 0.1,
+      metalness: 0.12,
       roughness: 0.88,
     });
     const bronzeMat = new THREE.MeshStandardMaterial({
@@ -1188,60 +1198,97 @@ export class ObservatoryEngine {
       roughness: 0.28,
     });
 
-    // 3-tier octagonal stepped platform (natural matte obsidian + bronze dial inlay — zero glare)
-    for (const [rTop, rBot, hTier, yOff] of [
-      [1.72, 1.88, 0.14, 0.07],
-      [1.46, 1.58, 0.12, 0.19],
-      [1.18, 1.26, 0.1, 0.29],
-    ]) {
-      const tier = new THREE.Mesh(new THREE.CylinderGeometry(rTop, rBot, hTier, 8), obsidianMat);
-      tier.position.y = yOff;
-      tier.receiveShadow = true;
-      tier.castShadow = true;
-      archGroup.add(tier);
+    // 5-tier stepped obsidian ziggurat pyramid + bronze trim cornices
+    const tierWidths = [5.6, 4.5, 3.4, 2.35, 1.35];
+    const tierHeights = [0.68, 0.66, 0.64, 0.62, 0.58];
+    let curY = 0;
+    for (let t = 0; t < tierWidths.length; t++) {
+      const w = tierWidths[t];
+      const h = tierHeights[t];
+      const stepMesh = new THREE.Mesh(
+        new THREE.CylinderGeometry(w * 0.66, w * 0.72, h, 4),
+        obsidianMat,
+      );
+      stepMesh.rotation.y = Math.PI / 4;
+      stepMesh.position.y = curY + h * 0.5;
+      stepMesh.castShadow = true;
+      stepMesh.receiveShadow = true;
+      pyramidGroup.add(stepMesh);
+
+      const trim = new THREE.Mesh(
+        new THREE.CylinderGeometry(w * 0.67, w * 0.67, 0.045, 4),
+        bronzeMat,
+      );
+      trim.rotation.y = Math.PI / 4;
+      trim.position.y = curY + h - 0.02;
+      pyramidGroup.add(trim);
+      curY += h;
     }
+
+    // Summit bronze sun-compass dais + ceremonial obelisk apex
     const compassInlay = new THREE.Mesh(
-      new THREE.RingGeometry(0.88, 0.94, 48),
+      new THREE.RingGeometry(0.42, 0.48, 36),
       bronzeMat,
     );
     compassInlay.rotation.x = -Math.PI / 2;
-    compassInlay.position.y = 0.345;
-    archGroup.add(compassInlay);
-
-    // Tapered fluted obelisk piers + cross-collar + chamfered arch lintel
-    const pierGeo = new THREE.CylinderGeometry(0.11, 0.2, 2.7, 8);
-    const leftP = new THREE.Mesh(pierGeo, obsidianMat);
-    leftP.position.set(-0.96, 1.62, 0);
-    leftP.rotation.z = -0.14;
-    leftP.castShadow = true;
-    const rightP = new THREE.Mesh(pierGeo, obsidianMat);
-    rightP.position.set(0.96, 1.62, 0);
-    rightP.rotation.z = 0.14;
-    rightP.castShadow = true;
-
-    const beam = new THREE.Mesh(new THREE.BoxGeometry(1.78, 0.14, 0.26), obsidianMat);
-    beam.position.set(0, 2.9, 0);
-    beam.castShadow = true;
-    const capTrim = new THREE.Mesh(new THREE.BoxGeometry(1.86, 0.045, 0.28), bronzeMat);
-    capTrim.position.set(0, 2.99, 0);
-
-    // Animated gently swinging Foucault pendulum suspended from crown beam
-    this.surfacePendulumPivot = new THREE.Group();
-    this.surfacePendulumPivot.position.set(0, 2.86, 0);
-    const cable = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.012, 0.012, 1.75, 8),
+    compassInlay.position.y = curY + 0.01;
+    const apexSpire = new THREE.Mesh(
+      new THREE.ConeGeometry(0.24, 0.78, 4),
       bronzeMat,
     );
-    cable.position.y = -0.875;
-    const bob = new THREE.Mesh(new THREE.OctahedronGeometry(0.17, 1), bronzeMat);
-    bob.position.y = -1.78;
-    bob.castShadow = true;
-    this.surfacePendulumPivot.add(cable, bob);
+    apexSpire.rotation.y = Math.PI / 4;
+    apexSpire.position.y = curY + 0.38;
+    apexSpire.castShadow = true;
+    pyramidGroup.add(compassInlay, apexSpire);
 
-    archGroup.add(leftP, rightP, beam, capTrim, this.surfacePendulumPivot);
-    this.surfaceGroup.add(archGroup);
+    // 4 Giant flanking pendulum frames leaning along each face of the stepped pyramid (front, left, right, back)
+    this.surfacePendulumPivots = [];
+    for (let side = 0; side < 4; side++) {
+      const flank = new THREE.Group();
+      flank.rotation.y = (side * Math.PI) / 2;
 
-    // Hemisphere atmospheric bounce light + 3 real-time DirectionalLights synced to the 3 Suns
+      const gantryDist = 2.05;
+      const gantryHeight = 3.85;
+      const pillarGeo = new THREE.CylinderGeometry(0.085, 0.14, gantryHeight, 6);
+      const pL = new THREE.Mesh(pillarGeo, obsidianMat);
+      pL.position.set(-0.92, gantryHeight * 0.48, gantryDist);
+      pL.rotation.x = -0.18;
+      pL.castShadow = true;
+      const pR = new THREE.Mesh(pillarGeo, obsidianMat);
+      pR.position.set(0.92, gantryHeight * 0.48, gantryDist);
+      pR.rotation.x = -0.18;
+      pR.castShadow = true;
+
+      const crown = new THREE.Mesh(
+        new THREE.BoxGeometry(2.05, 0.14, 0.24),
+        bronzeMat,
+      );
+      crown.position.set(0, gantryHeight * 0.94, gantryDist - 0.34);
+      crown.castShadow = true;
+
+      const pivot = new THREE.Group();
+      pivot.position.set(0, gantryHeight * 0.92, gantryDist - 0.28);
+      const cable = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.016, 0.016, 2.55, 8),
+        bronzeMat,
+      );
+      cable.position.y = -1.275;
+      const bob = new THREE.Mesh(
+        new THREE.OctahedronGeometry(0.24, 1),
+        bronzeMat,
+      );
+      bob.position.y = -2.55;
+      bob.castShadow = true;
+      pivot.add(cable, bob);
+
+      this.surfacePendulumPivots.push(pivot);
+      flank.add(pL, pR, crown, pivot);
+      pyramidGroup.add(flank);
+    }
+
+    this.surfaceGroup.add(pyramidGroup);
+
+    // Hemisphere atmospheric bounce light + 3 real-time DirectionalLights synced to the 3 Suns (active shadow shifts dynamically)
     this.surfaceHemiLight = new THREE.HemisphereLight("#6a8eb8", "#1f2630", 0.55);
     this.surfaceGroup.add(this.surfaceHemiLight);
 
@@ -1249,18 +1296,16 @@ export class ObservatoryEngine {
     for (let i = 0; i < 3; i++) {
       const [lr, lg, lb] = kelvinToLinearRgb(temps[i]);
       const dLight = new THREE.DirectionalLight(new THREE.Color(lr, lg, lb), 1.4);
-      if (i === 0) {
-        dLight.castShadow = true;
-        dLight.shadow.mapSize.set(512, 512);
-        dLight.shadow.camera.near = 1;
-        dLight.shadow.camera.far = 90;
-        dLight.shadow.camera.left = -28;
-        dLight.shadow.camera.right = 28;
-        dLight.shadow.camera.top = 28;
-        dLight.shadow.camera.bottom = -28;
-        dLight.shadow.bias = -0.0004;
-        dLight.shadow.normalBias = 0.05;
-      }
+      dLight.castShadow = i === 0;
+      dLight.shadow.mapSize.set(512, 512);
+      dLight.shadow.camera.near = 1;
+      dLight.shadow.camera.far = 90;
+      dLight.shadow.camera.left = -28;
+      dLight.shadow.camera.right = 28;
+      dLight.shadow.camera.top = 28;
+      dLight.shadow.camera.bottom = -28;
+      dLight.shadow.bias = -0.0004;
+      dLight.shadow.normalBias = 0.05;
       this.surfaceGroup.add(dLight);
       this.surfaceSunLights.push(dLight);
 
@@ -1381,7 +1426,41 @@ export class ObservatoryEngine {
   }
 
   private buildGeometryAct(): void {
-    const geo = new THREE.PlaneGeometry(3.4, 3.4, 48, 48);
+    // Polar azimuthal mesh (40 radial rings x 64 angular segments) that folds seamlessly into closed S^2 at K = +1
+    const radSegs = CURVATURE_RAD_SEGS;
+    const angSegs = CURVATURE_ANG_SEGS;
+    const vertCount = (radSegs + 1) * (angSegs + 1);
+    const positions = new Float32Array(vertCount * 3);
+    const uvs = new Float32Array(vertCount * 2);
+    const indices: number[] = [];
+
+    let vIdx = 0;
+    for (let ir = 0; ir <= radSegs; ir++) {
+      const rNorm = ir / radSegs;
+      for (let ia = 0; ia <= angSegs; ia++) {
+        const u = ia / angSegs;
+        uvs[vIdx * 2] = u;
+        uvs[vIdx * 2 + 1] = rNorm;
+        vIdx++;
+      }
+    }
+    const stride = angSegs + 1;
+    for (let ir = 0; ir < radSegs; ir++) {
+      for (let ia = 0; ia < angSegs; ia++) {
+        const a = ir * stride + ia;
+        const b = a + stride;
+        const c = b + 1;
+        const d = a + 1;
+        indices.push(a, b, d, b, c, d);
+      }
+    }
+
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute("position", new THREE.BufferAttribute(positions, 3));
+    geo.setAttribute("uv", new THREE.BufferAttribute(uvs, 2));
+    geo.setIndex(indices);
+    geo.computeVertexNormals();
+
     this.curvatureMat = new THREE.ShaderMaterial({
       vertexShader: CURVATURE_SURFACE_VERTEX,
       fragmentShader: CURVATURE_SURFACE_FRAGMENT,
@@ -1453,42 +1532,55 @@ export class ObservatoryEngine {
     this.geometryGroup.add(this.gwBinaryGroup);
   }
 
+  private mapPolarCurvature(
+    rNorm: number,
+    az: number,
+    K: number,
+    out: THREE.Vector3,
+    surfaceLift = 0,
+  ): THREE.Vector3 {
+    const flatRadius = 2.05;
+    if (K > 1e-4) {
+      // Smooth family of spherical caps closing at K = +1 into exact closed sphere S^2 (R = 1.42)
+      const rClosed = THREE.MathUtils.lerp(flatRadius / Math.PI, 1.42, K);
+      const rCap = rClosed / K;
+      const theta = K * Math.PI * rNorm;
+      const rho = rCap * Math.sin(theta);
+      const y = rCap * (Math.cos(theta) - 1) + K * rClosed;
+      const x = rho * Math.cos(az);
+      const z = rho * Math.sin(az);
+      out.set(x, y, z);
+      if (surfaceLift > 0) {
+        const len = Math.max(1e-5, Math.hypot(x, y - (K * rClosed - rCap), z));
+        out.x += (x / len) * surfaceLift;
+        out.y += ((y - (K * rClosed - rCap)) / len) * surfaceLift;
+        out.z += (z / len) * surfaceLift;
+      }
+      return out;
+    }
+    const px = flatRadius * rNorm * Math.cos(az);
+    const pz = flatRadius * rNorm * Math.sin(az);
+    const py = (-K) * 0.32 * (px * px - pz * pz) + surfaceLift;
+    return out.set(px, py, pz);
+  }
+
   private mapDiskPointToCurvatureSurface(
     x: number,
     y: number,
     K: number,
+    out = new THREE.Vector3(),
   ): THREE.Vector3 {
-    // Map normalized planar coordinate (x, y) smoothly using the exact same parameterization as curvatureMesh
-    const R = 1.65;
-    const px = x * 1.65;
-    const pz = y * 1.65;
-    if (K >= 0) {
-      // Polar disk -> sphere cap projection
-      const u = THREE.MathUtils.clamp(px / 3.6 + 0.5, 0, 1);
-      const v = THREE.MathUtils.clamp(pz / 3.6 + 0.5, 0, 1);
-      const phi = (u - 0.5) * Math.PI * 1.95;
-      const theta = (0.08 + v * 0.84) * Math.PI;
-      const sx = (R + 0.03) * Math.sin(theta) * Math.sin(phi);
-      const sy = (R + 0.03) * Math.cos(theta);
-      const sz = (R + 0.03) * Math.sin(theta) * Math.cos(phi);
-      return new THREE.Vector3(
-        THREE.MathUtils.lerp(px, sx, K),
-        THREE.MathUtils.lerp(0.04, sy, K),
-        THREE.MathUtils.lerp(pz, sz, K),
-      );
-    } else {
-      const t = -K;
-      const sy = t * 0.36 * (px * px - pz * pz) * 0.42 + 0.04;
-      return new THREE.Vector3(px, sy, pz);
-    }
+    const rNorm = Math.min(0.95, Math.hypot(x, y));
+    const az = Math.atan2(y, x);
+    return this.mapPolarCurvature(rNorm, az, K, out, 0.028);
   }
 
   private updateCurvatureGeometry(K: number, scale: number, elapsed: number, gwActive: boolean): void {
     const key = `${K.toFixed(2)}:${scale.toFixed(2)}:${gwActive ? 1 : 0}`;
     const geo = this.curvatureMesh.geometry;
     const pos = geo.attributes.position as THREE.BufferAttribute;
-    const segs = 48;
-    const R = 1.65;
+    const radSegs = CURVATURE_RAD_SEGS;
+    const angSegs = CURVATURE_ANG_SEGS;
 
     this.curvatureMat.uniforms.uCurvatureK.value = K;
     this.curvatureMat.uniforms.uGwActive.value = gwActive ? 1.0 : 0.0;
@@ -1496,35 +1588,21 @@ export class ObservatoryEngine {
     if (gwActive || key !== this.lastCurvKey) {
       this.lastCurvKey = key;
       let idx = 0;
-      for (let iy = 0; iy <= segs; iy++) {
-        const v = iy / segs;
-        for (let ix = 0; ix <= segs; ix++) {
-          const u = ix / segs;
-          const px = (u - 0.5) * 3.6;
-          const pz = (v - 0.5) * 3.6;
+      for (let ir = 0; ir <= radSegs; ir++) {
+        const rNorm = ir / radSegs;
+        for (let ia = 0; ia <= angSegs; ia++) {
+          const az = (ia / angSegs) * Math.PI * 2;
           if (gwActive) {
+            const px = 2.05 * rNorm * Math.cos(az);
+            const pz = 2.05 * rNorm * Math.sin(az);
             const r = Math.hypot(px, pz);
-            const phi = Math.atan2(pz, px);
             const ripple =
-              (0.22 * Math.cos(2 * phi) * Math.sin(r * 5.2 - elapsed * 6.0)) /
+              (0.22 * Math.cos(2 * az) * Math.sin(r * 5.2 - elapsed * 6.0)) /
               (1 + r * 0.45);
             pos.setXYZ(idx, px, ripple, pz);
-          } else if (K >= 0) {
-            const phi = (u - 0.5) * Math.PI * 1.95;
-            const theta = (0.08 + v * 0.84) * Math.PI;
-            const sx = R * Math.sin(theta) * Math.sin(phi);
-            const sy = R * Math.cos(theta);
-            const sz = R * Math.sin(theta) * Math.cos(phi);
-            pos.setXYZ(
-              idx,
-              THREE.MathUtils.lerp(px, sx, K),
-              THREE.MathUtils.lerp(0, sy, K),
-              THREE.MathUtils.lerp(pz, sz, K),
-            );
           } else {
-            const t = -K;
-            const sy = t * 0.36 * (px * px - pz * pz) * 0.42;
-            pos.setXYZ(idx, px, sy, pz);
+            this.mapPolarCurvature(rNorm, az, K, this.tmpCurvVec, 0);
+            pos.setXYZ(idx, this.tmpCurvVec.x, this.tmpCurvVec.y, this.tmpCurvVec.z);
           }
           idx++;
         }
@@ -1533,31 +1611,41 @@ export class ObservatoryEngine {
       geo.computeVertexNormals();
       geo.computeBoundingSphere();
 
-      // Update preallocated geodesic triangle buffer & corner vertex pins (zero GC allocations)
-      const kind = K > 0.25 ? "sphere" : K < -0.25 ? "hyperbolic" : "flat";
-      const tri = createTriangle(kind, scale);
-      const triPts: THREE.Vector3[] = [];
-      for (const edge of tri.paths) {
-        for (const p of edge) {
-          triPts.push(this.mapDiskPointToCurvatureSurface(p.x, p.y, K));
+      // Update geodesic triangle buffer & corner vertex pins only when not in GW mode
+      if (!gwActive) {
+        const kind = K > 0.25 ? "sphere" : K < -0.25 ? "hyperbolic" : "flat";
+        const tri = createTriangle(kind, scale);
+        const lineGeo = this.geodesicTriangleLine.geometry;
+        const lineAttr = lineGeo.getAttribute("position") as THREE.BufferAttribute;
+        let count = 0;
+        let firstX = 0;
+        let firstY = 0;
+        let hasFirst = false;
+        for (const edge of tri.paths) {
+          for (const p of edge) {
+            if (count >= lineAttr.count - 1) break;
+            if (!hasFirst) {
+              firstX = p.x;
+              firstY = p.y;
+              hasFirst = true;
+            }
+            this.mapDiskPointToCurvatureSurface(p.x, p.y, K, this.tmpCurvVec);
+            lineAttr.setXYZ(count++, this.tmpCurvVec.x, this.tmpCurvVec.y, this.tmpCurvVec.z);
+          }
         }
-      }
-      if (triPts.length > 0) triPts.push(triPts[0]);
-      const lineGeo = this.geodesicTriangleLine.geometry;
-      const lineAttr = lineGeo.getAttribute("position") as THREE.BufferAttribute;
-      const count = Math.min(triPts.length, lineAttr.count);
-      for (let i = 0; i < count; i++) {
-        lineAttr.setXYZ(i, triPts[i].x, triPts[i].y, triPts[i].z);
-      }
-      lineAttr.needsUpdate = true;
-      lineGeo.setDrawRange(0, count);
+        if (hasFirst && count < lineAttr.count) {
+          this.mapDiskPointToCurvatureSurface(firstX, firstY, K, this.tmpCurvVec);
+          lineAttr.setXYZ(count++, this.tmpCurvVec.x, this.tmpCurvVec.y, this.tmpCurvVec.z);
+        }
+        lineAttr.needsUpdate = true;
+        lineGeo.setDrawRange(0, count);
 
-      for (let c = 0; c < 3; c++) {
-        const edgeStart = tri.paths[c]?.[0];
-        if (edgeStart && this.curvaturePins[c]) {
-          this.curvaturePins[c].position.copy(
-            this.mapDiskPointToCurvatureSurface(edgeStart.x, edgeStart.y, K),
-          );
+        for (let c = 0; c < 3; c++) {
+          const edgeStart = tri.paths[c]?.[0];
+          if (edgeStart && this.curvaturePins[c]) {
+            this.mapDiskPointToCurvatureSurface(edgeStart.x, edgeStart.y, K, this.tmpCurvVec);
+            this.curvaturePins[c].position.copy(this.tmpCurvVec);
+          }
         }
       }
     }
@@ -1745,14 +1833,18 @@ export class ObservatoryEngine {
 
   private onPointerDown = (e: PointerEvent): void => {
     this.pointerDownPos = { x: e.clientX, y: e.clientY };
+    this.pointerDownTime = performance.now();
+    this.pointerDownButton = e.button;
   };
 
   private onPointerUp = (e: PointerEvent): void => {
+    if (this.pointerDownButton !== 0) return;
     const moved = Math.hypot(
       e.clientX - this.pointerDownPos.x,
       e.clientY - this.pointerDownPos.y,
     );
-    if (moved > 6) return;
+    const heldMs = performance.now() - this.pointerDownTime;
+    if (moved > 6 || heldMs > 340) return;
 
     const rect = this.renderer.domElement.getBoundingClientRect();
     const ndc = new THREE.Vector2(
@@ -1761,6 +1853,7 @@ export class ObservatoryEngine {
     );
     this.raycaster.setFromCamera(ndc, this.camera);
     const state = useObservatoryStore.getState();
+    let hit3DTarget = false;
 
     if (state.act === "red-coast" && this.solarScene) {
       const hits = this.raycaster.intersectObjects(
@@ -1769,6 +1862,7 @@ export class ObservatoryEngine {
       );
       const bodyId = hits[0]?.object.userData?.bodyId as string | undefined;
       if (bodyId && this.solarScene.getTargetWorldPosition(bodyId, this.tmpVec2)) {
+        hit3DTarget = true;
         state.patch({ selectedSolarBody: bodyId });
         this.flyToSolarBody(bodyId, state.solarPhysicalScale);
       }
@@ -1777,9 +1871,20 @@ export class ObservatoryEngine {
       const hits = this.raycaster.intersectObjects(targets, false);
       const lmId = hits[0]?.object.userData?.landmarkId as string | undefined;
       if (lmId) {
+        hit3DTarget = true;
         state.patch({ selectedLandmarkId: lmId });
         this.flyToPoint(hits[0].object.position, 14.0);
       }
+    }
+
+    // Quick click on empty 3D space collapses the theory card across ALL 10 acts
+    if (
+      !hit3DTarget &&
+      !state.hudCollapsed &&
+      !state.presentationMode &&
+      !state.sagaMapOpen
+    ) {
+      state.patch({ hudCollapsed: true });
     }
   };
 
@@ -2030,15 +2135,18 @@ export class ObservatoryEngine {
     x: number,
     z: number,
     bodies: readonly { mass: number; pos: [number, number, number] }[],
+    comX = 0,
+    comY = 0,
+    comZ = 0,
   ): number {
     const yRef = -0.35;
     let phi = 0;
     for (let i = 0; i < 3; i++) {
       const b = bodies[i];
       if (!b || b.mass <= 0) continue;
-      const dx = x - b.pos[0];
-      const dz = z - b.pos[2];
-      const dy = b.pos[1] - yRef;
+      const dx = x - (b.pos[0] - comX);
+      const dz = z - (b.pos[2] - comZ);
+      const dy = b.pos[1] - comY - yRef;
       const d = Math.sqrt(dx * dx + dz * dz + dy * dy * 0.35 + 0.24);
       phi -= b.mass / d;
     }
@@ -2179,6 +2287,24 @@ export class ObservatoryEngine {
 
       const bodies = state.sim.bodies;
       const ghosts = state.sim.ghostBodies;
+      // Render in instantaneous 3-star barycenter frame so chaos/kicks NEVER drift off the potential grid
+      let mSum = 0;
+      let comX = 0;
+      let comY = 0;
+      let comZ = 0;
+      for (const b of bodies) {
+        if (b.mass <= 0) continue;
+        mSum += b.mass;
+        comX += b.mass * b.pos[0];
+        comY += b.mass * b.pos[1];
+        comZ += b.mass * b.pos[2];
+      }
+      if (mSum > 0) {
+        comX /= mSum;
+        comY /= mSum;
+        comZ /= mSum;
+      }
+
       const stemAttr = this.potentialDropStems.geometry.getAttribute(
         "position",
       ) as THREE.BufferAttribute;
@@ -2188,8 +2314,11 @@ export class ObservatoryEngine {
 
       for (let i = 0; i < Math.min(bodies.length, this.tripleMeshes.length); i++) {
         const b = bodies[i];
+        const rx = b.pos[0] - comX;
+        const ry = b.pos[1] - comY;
+        const rz = b.pos[2] - comZ;
         const mesh = this.tripleMeshes[i];
-        mesh.position.set(b.pos[0], b.pos[1], b.pos[2]);
+        mesh.position.set(rx, ry, rz);
         mesh.scale.setScalar(b.visualRadius);
 
         const [lr, lg, lb] =
@@ -2217,9 +2346,9 @@ export class ObservatoryEngine {
         if (advanced) {
           this.appendTrailPoint(
             this.tripleTrails[i],
-            b.pos[0],
-            b.pos[1],
-            b.pos[2],
+            rx,
+            ry,
+            rz,
             lr,
             lg,
             lb,
@@ -2234,9 +2363,9 @@ export class ObservatoryEngine {
           if (speed > 1e-4) {
             this.tmpVec2.set(b.vel[0], b.vel[1], b.vel[2]).normalize();
             arrow.position.set(
-              b.pos[0] + this.tmpVec2.x * (b.visualRadius + 0.04),
-              b.pos[1] + this.tmpVec2.y * (b.visualRadius + 0.04),
-              b.pos[2] + this.tmpVec2.z * (b.visualRadius + 0.04),
+              rx + this.tmpVec2.x * (b.visualRadius + 0.04),
+              ry + this.tmpVec2.y * (b.visualRadius + 0.04),
+              rz + this.tmpVec2.z * (b.visualRadius + 0.04),
             );
             arrow.setDirection(this.tmpVec2);
             arrow.setLength(Math.min(1.65, speed * 0.75), 0.16, 0.08);
@@ -2246,21 +2375,15 @@ export class ObservatoryEngine {
         const gMesh = this.tripleGhostMeshes[i];
         const gTrail = this.tripleGhostTrails[i];
         if (ghosts && ghosts[i] && state.perturbationVx > 0) {
+          const grx = ghosts[i].pos[0] - comX;
+          const gry = ghosts[i].pos[1] - comY;
+          const grz = ghosts[i].pos[2] - comZ;
           gMesh.visible = true;
           gTrail.line.visible = true;
           gMesh.scale.setScalar(b.visualRadius);
-          gMesh.position.set(
-            ghosts[i].pos[0],
-            ghosts[i].pos[1],
-            ghosts[i].pos[2],
-          );
+          gMesh.position.set(grx, gry, grz);
           if (advanced) {
-            this.appendTrailPoint(
-              gTrail,
-              ghosts[i].pos[0],
-              ghosts[i].pos[1],
-              ghosts[i].pos[2],
-            );
+            this.appendTrailPoint(gTrail, grx, gry, grz);
           }
         } else {
           gMesh.visible = false;
@@ -2270,16 +2393,16 @@ export class ObservatoryEngine {
         // Update correlated potential drop-stems & footprint rings directly beneath every 3D body
         const wellWorldY =
           this.potentialMesh.position.y +
-          this.evaluatePotentialY(b.pos[0], b.pos[2], bodies);
-        stemAttr.setXYZ(2 * i, b.pos[0], b.pos[1], b.pos[2]);
-        stemAttr.setXYZ(2 * i + 1, b.pos[0], wellWorldY, b.pos[2]);
+          this.evaluatePotentialY(rx, rz, bodies, comX, comY, comZ);
+        stemAttr.setXYZ(2 * i, rx, ry, rz);
+        stemAttr.setXYZ(2 * i + 1, rx, wellWorldY, rz);
         stemColAttr.setXYZ(2 * i, lr, lg, lb);
         stemColAttr.setXYZ(2 * i + 1, lr * 0.85, lg * 0.85, lb * 0.85);
 
         const fp = this.potentialFootprints[i];
         if (fp) {
           fp.visible = state.showPotentialGrid;
-          fp.position.set(b.pos[0], wellWorldY + 0.025, b.pos[2]);
+          fp.position.set(rx, wellWorldY + 0.025, rz);
           (fp.material as THREE.MeshBasicMaterial).color.setRGB(lr, lg, lb);
         }
       }
@@ -2290,31 +2413,21 @@ export class ObservatoryEngine {
 
       this.potentialMesh.visible = state.showPotentialGrid;
       if (state.showPotentialGrid) {
+        // Potential surface vertex displacement & analytic normals run 100% on GPU via uWellStars
         const potMat = this.potentialMesh.material as THREE.ShaderMaterial;
         const uStars = potMat.uniforms.uWellStars.value as THREE.Vector4[];
         for (let i = 0; i < 3; i++) {
           const b = bodies[i];
           if (b && b.kind === "star") {
-            uStars[i].set(b.pos[0], b.pos[1], b.pos[2], b.mass);
+            uStars[i].set(
+              b.pos[0] - comX,
+              b.pos[1] - comY,
+              b.pos[2] - comZ,
+              b.mass,
+            );
           } else {
             uStars[i].set(0, 0, 0, 0);
           }
-        }
-        const potNeedsMeshUpdate =
-          Math.abs(state.sim.time - this.lastPotentialTime) > 1e-6 ||
-          state.triplePreset !== this.lastPotentialPreset;
-        if (potNeedsMeshUpdate) {
-          this.lastPotentialTime = state.sim.time;
-          this.lastPotentialPreset = state.triplePreset;
-          const potGeo = this.potentialMesh.geometry;
-          const pos = potGeo.attributes.position as THREE.BufferAttribute;
-          for (let k = 0; k < pos.count; k++) {
-            const x = pos.getX(k);
-            const z = pos.getZ(k);
-            pos.setY(k, this.evaluatePotentialY(x, z, bodies));
-          }
-          pos.needsUpdate = true;
-          potGeo.computeVertexNormals();
         }
       }
     }
@@ -2376,6 +2489,8 @@ export class ObservatoryEngine {
       const fluxes = this.skyDomeMat.uniforms.uStarFlux.value as number[];
 
       let daylightAccum = 0;
+      let dominantSunIdx = 0;
+      let dominantWeight = -1;
       const dirAlpha = 1 - Math.exp(-dt * 9.0);
 
       for (let i = 0; i < 3; i++) {
@@ -2403,15 +2518,18 @@ export class ObservatoryEngine {
         fluxes[i] = s.flux;
 
         const elev = Math.max(0, dir.y);
-        daylightAccum += elev * Math.min(2.2, s.flux + 0.15);
+        const w = elev * Math.min(2.2, s.flux + 0.15);
+        daylightAccum += w;
+        if (w > dominantWeight) {
+          dominantWeight = w;
+          dominantSunIdx = i;
+        }
 
         const domeR = 78;
         mesh.position.set(dir.x * domeR, dir.y * domeR, dir.z * domeR);
-        // True spherical angular radius clamped gently for sharp readable discs
         const clampedDeg = THREE.MathUtils.clamp(s.angularRadiusDeg * 1.15, 1.1, 4.6);
         const discR = domeR * Math.sin(THREE.MathUtils.degToRad(clampedDeg));
         mesh.scale.setScalar(discR);
-        // Suns genuinely rise and set behind distant mountain ridge (~ +1.5 deg horizon)
         const horizonFade = THREE.MathUtils.smoothstep(dir.y, -0.04, 0.08);
         mesh.visible = horizonFade > 0.01;
         if (mesh.material instanceof THREE.ShaderMaterial) {
@@ -2454,14 +2572,18 @@ export class ObservatoryEngine {
           });
         }
       }
+      for (let i = 0; i < this.surfaceSunLights.length; i++) {
+        this.surfaceSunLights[i].castShadow =
+          i === dominantSunIdx && this.surfaceSunLights[i].intensity > 0.06;
+      }
 
-      const daylight = THREE.MathUtils.clamp(daylightAccum * 1.1, 0.05, 1.0);
+      const daylight = THREE.MathUtils.clamp(daylightAccum * 1.1, 0.015, 1.0);
       this.skyDomeMat.uniforms.uDaylight.value = daylight;
       this.cloudDomeMat.uniforms.uTime.value = elapsed;
       this.cloudDomeMat.uniforms.uTempNorm.value = tempNorm;
       this.cloudDomeMat.uniforms.uDaylight.value = daylight;
 
-      // Sync atmospheric haze fog & Era terrain / reflective basin shading smoothly
+      // Authentic day/night transition: true deep night when all 3 suns dip below the mountain horizon
       this.tmpColA.setRGB(0.055, 0.095, 0.165);
       this.tmpColB.setRGB(0.11, 0.17, 0.26);
       this.tmpColC.setRGB(0.32, 0.14, 0.065);
@@ -2472,8 +2594,8 @@ export class ObservatoryEngine {
           .copy(this.tmpColB)
           .lerp(this.tmpColC, (tempNorm - 0.5) * 2);
       }
-      this.surfaceFog.color.multiplyScalar(0.28 + 0.72 * daylight);
-      this.surfaceHemiLight.intensity = 0.28 + 0.62 * daylight;
+      this.surfaceFog.color.multiplyScalar(0.10 + 0.90 * daylight);
+      this.surfaceHemiLight.intensity = 0.06 + 0.86 * daylight;
       this.surfaceHemiLight.color.copy(this.surfaceFog.color).lerp(this.tmpColB, 0.4);
 
       this.tmpColA.set("#7b9ec4");
@@ -2493,8 +2615,9 @@ export class ObservatoryEngine {
         this.waterNormalTex.offset.x = (this.waterNormalTex.offset.x + dt * 0.015) % 1;
         this.waterNormalTex.offset.y = (this.waterNormalTex.offset.y + dt * 0.01) % 1;
       }
-      if (this.surfacePendulumPivot) {
-        this.surfacePendulumPivot.rotation.z = Math.sin(elapsed * 0.85) * 0.24;
+      for (let i = 0; i < this.surfacePendulumPivots.length; i++) {
+        this.surfacePendulumPivots[i].rotation.z =
+          Math.sin(elapsed * 0.82 + i * 0.65) * 0.28;
       }
     }
 
@@ -2505,6 +2628,7 @@ export class ObservatoryEngine {
         elapsed,
         state.dropletView,
         state.pastaLogDensity,
+        state.dropletBattleActive,
       );
     }
 
@@ -2521,16 +2645,11 @@ export class ObservatoryEngine {
             ? "光年"
             : "ly";
 
-      const l1CoreIds = new Set([
-        "alpha-cen-a",
-        "sirius",
-        "vega",
-        "star-187j3x1",
-        state.selectedLandmarkId,
-      ]);
       for (const lm of state.landmarks) {
         if (state.depth === "L1") {
-          if (!l1CoreIds.has(lm.id)) continue;
+          if (!L1_CORE_LANDMARK_IDS.has(lm.id) && lm.id !== state.selectedLandmarkId) {
+            continue;
+          }
         } else if (!lm.highlight && lm.id !== state.selectedLandmarkId) {
           continue;
         }
@@ -2606,10 +2725,17 @@ export class ObservatoryEngine {
 
       if (state.dimMode === "slice4d") {
         const autoRot = elapsed * 0.28;
-        const rot4 = TESSERACT_VERTS.map((v) =>
-          rotate4D(v, state.rotXW + autoRot, state.rotYW + autoRot * 0.6, 0.35),
-        );
-        const proj3 = rot4.map((v) => project4Dto3D(v, 3.3));
+        const rot4 = this.tmpRot4;
+        const proj3 = this.tmpProj3;
+        for (let i = 0; i < 16; i++) {
+          rot4[i] = rotate4D(
+            TESSERACT_VERTS[i],
+            state.rotXW + autoRot,
+            state.rotYW + autoRot * 0.6,
+            0.35,
+          );
+          proj3[i] = project4Dto3D(rot4[i], 3.3);
+        }
         const posAttr = this.tesseractLines.geometry.attributes
           .position as THREE.BufferAttribute;
         const colAttr = this.tesseractLines.geometry.attributes
