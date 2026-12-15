@@ -1,17 +1,29 @@
 import AxeBuilder from "@axe-core/playwright";
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
+import type { AudioDiagnostics } from "../../src/engine/cosmicAudio";
+import { ACT_ORDER } from "../../src/state/observatoryStore";
 
-test.describe("Kontur v3.5 Observatory E2E (Full 4-Book Saga)", () => {
+const pageErrors = new WeakMap<Page, string[]>();
+
+test.beforeEach(({ page }) => {
+  const errors: string[] = [];
+  pageErrors.set(page, errors);
+  page.on("pageerror", (err) => errors.push(err.message));
+  page.on("console", (msg) => {
+    if (msg.type() === "error") errors.push(msg.text());
+  });
+});
+
+test.afterEach(({ page }) => {
+  const errors = pageErrors.get(page) ?? [];
+  expect(errors).toEqual([]);
+});
+
+test.describe("Kontur v4.0 Observatory E2E (Full 4-Book Saga)", () => {
   test("loads full-screen 3D observatory with non-blocking tour, click-outside collapse, and zero axe/console errors", async ({
     page,
   }) => {
     test.setTimeout(60_000);
-    const errors: string[] = [];
-    page.on("pageerror", (err) => errors.push(err.message));
-    page.on("console", (msg) => {
-      if (msg.type() === "error") errors.push(msg.text());
-    });
-
     await page.goto("/");
     await expect(page.getByTestId("observatory-canvas")).toBeVisible();
     await expect(page.getByTestId("observatory-inspector")).toBeVisible();
@@ -23,7 +35,10 @@ test.describe("Kontur v3.5 Observatory E2E (Full 4-Book Saga)", () => {
 
     // Verify clicking Voyager 1 telemetry card works immediately without closing/being blocked by tour
     await page.getByTestId("sc-card-voyager-1").click();
-    await expect(page.getByTestId("sc-card-voyager-1")).toHaveClass(/border-\[#e3b469\]/);
+    await expect(page.getByTestId("sc-card-voyager-1")).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
 
     // Complete tour steps cleanly
     await page.getByTestId("tour-next-button").click();
@@ -32,8 +47,13 @@ test.describe("Kontur v3.5 Observatory E2E (Full 4-Book Saga)", () => {
     await page.getByTestId("tour-finish-button").click();
     await expect(tour).toBeHidden();
 
-    // Verify quick click on empty 3D space collapses the theory card cleanly
-    await page.mouse.click(1080, 260);
+    // Verify quick click on empty 3D space collapses the inspector card cleanly
+    const box = await page.getByTestId("observatory-canvas").boundingBox();
+    expect(box?.width ?? 0).toBeGreaterThan(900);
+    expect(box?.height ?? 0).toBeGreaterThan(600);
+    if (box) {
+      await page.mouse.click(box.x + box.width * 0.78, box.y + box.height * 0.32);
+    }
     await expect(page.getByTestId("hud-expand-button")).toBeVisible();
     await page.getByTestId("hud-expand-button").click();
     await expect(page.getByTestId("observatory-inspector")).toBeVisible();
@@ -47,19 +67,47 @@ test.describe("Kontur v3.5 Observatory E2E (Full 4-Book Saga)", () => {
     await expect(page.getByTestId("orbital-btn-iss")).toBeVisible();
     await page.getByTestId("orbital-btn-iss").click();
 
-    const box = await page.getByTestId("observatory-canvas").boundingBox();
-    expect(box?.width ?? 0).toBeGreaterThan(900);
-    expect(box?.height ?? 0).toBeGreaterThan(600);
-
     const axe = await new AxeBuilder({ page })
       .withTags(["wcag2a", "wcag2aa"])
-      .disableRules(["color-contrast"]) // atmospheric glass overlay contrast tested visually
+      .disableRules(["color-contrast"]) // atmospheric glass overlay over live WebGL canvas verified separately
       .analyze();
     const critical = axe.violations.filter(
       (v) => v.impact === "critical" || v.impact === "serious",
     );
     expect(critical).toEqual([]);
-    expect(errors).toEqual([]);
+  });
+
+  test("unlocks Web Audio from user click and produces live non-zero waveform output", async ({
+    page,
+  }) => {
+    await page.goto("/");
+    const audioBtn = page.getByTestId("audio-toggle-button");
+    await expect(audioBtn).toHaveAttribute("aria-pressed", "false");
+
+    await audioBtn.click();
+    await expect(audioBtn).toHaveAttribute("aria-pressed", "true");
+    await page.waitForTimeout(450);
+
+    const diag = await page.evaluate(() =>
+      (window as unknown as { __konturAudioDiag?: () => AudioDiagnostics }).__konturAudioDiag?.(),
+    );
+    expect(diag).toBeDefined();
+    expect(diag?.enabled).toBe(true);
+    expect(diag?.state).toBe("running");
+    expect(diag?.volume ?? 0).toBeGreaterThanOrEqual(0.7);
+    expect(diag?.rms ?? 0).toBeGreaterThan(0.0005);
+
+    // Switch motif theme cleanly & toggle off
+    const themeSelect = page.getByRole("combobox", { name: /Мотив|Theme|主题/i });
+    await themeSelect.selectOption("interstellar");
+    await page.waitForTimeout(150);
+    const afterTheme = await page.evaluate(() =>
+      (window as unknown as { __konturAudioDiag?: () => AudioDiagnostics }).__konturAudioDiag?.(),
+    );
+    expect(afterTheme?.theme).toBe("interstellar");
+
+    await audioBtn.click();
+    await expect(audioBtn).toHaveAttribute("aria-pressed", "false");
   });
 
   test("switches cleanly across RU, EN, and ZH-CN languages", async ({ page }) => {
@@ -76,40 +124,28 @@ test.describe("Kontur v3.5 Observatory E2E (Full 4-Book Saga)", () => {
     await expect(page.locator("h1")).toContainText("Солнечная система");
   });
 
-  test("navigates all 10 acts, renders inline L3 KaTeX with zero raw '$', and toggles velocity vectors", async ({
+  test("navigates all 10 acts, lazy-loads L3 KaTeX with zero raw '$', and keeps L1 formula-free", async ({
     page,
   }) => {
     test.setTimeout(90_000);
     await page.goto("/");
-    const acts = [
-      "red-coast",
-      "three-suns",
-      "surface-sky",
-      "droplet-qcd",
-      "dark-forest",
-      "photoid-time",
-      "geometry-cosmos",
-      "dimensions",
-      "pocket-universe",
-      "redemption-time",
-    ] as const;
+    await expect(page.locator(".katex")).toHaveCount(0);
 
     await page.getByTestId("depth-L3").click();
-    for (const act of acts) {
+    for (const act of ACT_ORDER) {
       await page.getByTestId(`act-${act}`).click();
       await expect(page.getByTestId(`act-${act}`)).toHaveAttribute(
         "aria-current",
         "step",
       );
       await expect(page.locator(".katex").first()).toBeVisible();
-      // Ensure zero unrendered raw '$...$' LaTeX leaks into prose
       const inspectorText = await page
         .getByTestId("observatory-inspector")
         .innerText();
       expect(inspectorText).not.toMatch(/\$[^$]+\$/);
     }
 
-    // Verify Velocity Vectors checkbox in Act 02 actually toggles cleanly
+    // Verify Velocity Vectors checkbox in Act 02 toggles cleanly
     await page.getByTestId("act-three-suns").click();
     const vecCheckbox = page.getByTestId("velocity-vectors-checkbox");
     await expect(vecCheckbox).not.toBeChecked();

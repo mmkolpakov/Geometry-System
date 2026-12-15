@@ -6,21 +6,7 @@
 
 import * as THREE from "three";
 import { createMetalMaterial, tagObjectTree as tagTree } from "./modelUtils";
-
-function pbr(
-  color: string,
-  metalness: number,
-  roughness: number,
-  metalNormalTex: THREE.Texture | null,
-  envMap: THREE.Texture | null,
-  doubleSide = false,
-): THREE.MeshStandardMaterial {
-  return createMetalMaterial(color, metalness, roughness, metalNormalTex, envMap, {
-    doubleSide,
-    normalScale: 0.3,
-    envMapIntensity: 1.2,
-  });
-}
+import { PALETTE } from "./palette";
 
 /**
  * International Space Station (ISS): Integrated truss + 4 paired solar wing arrays + pressurized Zarya/Zvezda/Nauka/Destiny core.
@@ -31,9 +17,9 @@ export function buildISSStation(
   tagId?: string,
 ): THREE.Group {
   const g = new THREE.Group();
-  const hull = pbr("#dce4ef", 0.65, 0.36, metalNormalTex, envMap);
-  const solar = pbr("#b67a26", 0.78, 0.28, metalNormalTex, envMap, true);
-  const radiator = pbr("#e8edf4", 0.3, 0.45, metalNormalTex, envMap, true);
+  const hull = createMetalMaterial(PALETTE.titanium, 0.65, 0.36, metalNormalTex, envMap);
+  const solar = createMetalMaterial("#b67a26", 0.78, 0.28, metalNormalTex, envMap, { doubleSide: true });
+  const radiator = createMetalMaterial("#e8edf4", 0.3, 0.45, metalNormalTex, envMap, { doubleSide: true });
 
   // Main ITS truss spine (along X)
   const truss = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.01, 0.01), hull);
@@ -78,9 +64,9 @@ export function buildTiangongStation(
   tagId?: string,
 ): THREE.Group {
   const g = new THREE.Group();
-  const hull = pbr("#eef3fa", 0.58, 0.34, metalNormalTex, envMap);
-  const solar = pbr("#284e7e", 0.65, 0.3, metalNormalTex, envMap, true);
-  const goldTrim = pbr("#dfa854", 0.8, 0.25, metalNormalTex, envMap);
+  const hull = createMetalMaterial("#eef3fa", 0.58, 0.34, metalNormalTex, envMap);
+  const solar = createMetalMaterial("#284e7e", 0.65, 0.3, metalNormalTex, envMap, { doubleSide: true });
+  const goldTrim = createMetalMaterial(PALETTE.amber, 0.8, 0.25, metalNormalTex, envMap);
 
   const tianhe = new THREE.Mesh(new THREE.CylinderGeometry(0.01, 0.011, 0.085, 12), hull);
   tianhe.rotation.x = Math.PI / 2;
@@ -118,8 +104,8 @@ export function buildArktikaSatellite(
   tagId?: string,
 ): THREE.Group {
   const g = new THREE.Group();
-  const bodyMat = pbr("#c7d4e6", 0.72, 0.32, metalNormalTex, envMap);
-  const solar = pbr("#264a78", 0.68, 0.3, metalNormalTex, envMap, true);
+  const bodyMat = createMetalMaterial("#c7d4e6", 0.72, 0.32, metalNormalTex, envMap);
+  const solar = createMetalMaterial("#264a78", 0.68, 0.3, metalNormalTex, envMap, { doubleSide: true });
 
   const bus = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.014, 0.042, 8), bodyMat);
   g.add(bus);
@@ -141,9 +127,9 @@ export function buildJWSTObservatory(
   tagId?: string,
 ): THREE.Group {
   const g = new THREE.Group();
-  const kapton = pbr("#c5b6df", 0.85, 0.25, metalNormalTex, envMap, true);
-  const gold = pbr("#ebb54b", 0.92, 0.16, metalNormalTex, envMap, true);
-  const carbon = pbr("#242b35", 0.6, 0.45, metalNormalTex, envMap);
+  const kapton = createMetalMaterial("#c5b6df", 0.85, 0.25, metalNormalTex, envMap, { doubleSide: true });
+  const gold = createMetalMaterial("#ebb54b", 0.92, 0.16, metalNormalTex, envMap, { doubleSide: true });
+  const carbon = createMetalMaterial(PALETTE.darkCarbon, 0.6, 0.45, metalNormalTex, envMap);
 
   // 5-layer kite-shaped sunshield
   const kite = new THREE.Shape();
@@ -181,8 +167,9 @@ export function buildJWSTObservatory(
   sec.position.z = 0.09;
   mirrorGroup.add(sec);
 
+  const legGeo = new THREE.CylinderGeometry(0.0025, 0.0025, 0.11, 5);
   for (const ang of [Math.PI / 2, -Math.PI / 6, (-5 * Math.PI) / 6]) {
-    const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.0025, 0.0025, 0.11, 5), carbon);
+    const leg = new THREE.Mesh(legGeo, carbon);
     leg.position.set(Math.cos(ang) * 0.028, Math.sin(ang) * 0.028, 0.045);
     leg.lookAt(0, 0, 0.09);
     leg.rotateX(Math.PI / 2);
@@ -193,12 +180,13 @@ export function buildJWSTObservatory(
   const locator = new THREE.Mesh(
     new THREE.RingGeometry(0.22, 0.245, 32),
     new THREE.MeshBasicMaterial({
-      color: "#e3b469",
+      color: PALETTE.amber,
       transparent: true,
       opacity: 0.36,
       side: THREE.DoubleSide,
     }),
   );
+  locator.name = "probe-locator";
   locator.rotation.x = Math.PI / 2;
   g.add(locator);
 
@@ -215,9 +203,9 @@ export function buildStarmanRoadster(
   tagId?: string,
 ): THREE.Group {
   const g = new THREE.Group();
-  const stageWhite = pbr("#e6edf5", 0.35, 0.42, metalNormalTex, envMap);
-  const crimson = pbr("#d93b3b", 0.72, 0.22, metalNormalTex, envMap);
-  const carbon = pbr("#1c2026", 0.5, 0.5, metalNormalTex, envMap);
+  const stageWhite = createMetalMaterial("#e6edf5", 0.35, 0.42, metalNormalTex, envMap);
+  const crimson = createMetalMaterial("#d93b3b", 0.72, 0.22, metalNormalTex, envMap);
+  const carbon = createMetalMaterial("#1c2026", 0.5, 0.5, metalNormalTex, envMap);
 
   const stage2 = new THREE.Mesh(new THREE.CylinderGeometry(0.042, 0.042, 0.14, 16), stageWhite);
   stage2.rotation.z = Math.PI / 2;
@@ -247,8 +235,8 @@ export function buildEuropaClipper(
   tagId?: string,
 ): THREE.Group {
   const g = new THREE.Group();
-  const body = pbr("#d6dee8", 0.65, 0.35, metalNormalTex, envMap);
-  const solar = pbr("#20497d", 0.72, 0.28, metalNormalTex, envMap, true);
+  const body = createMetalMaterial("#d6dee8", 0.65, 0.35, metalNormalTex, envMap);
+  const solar = createMetalMaterial("#20497d", 0.72, 0.28, metalNormalTex, envMap, { doubleSide: true });
 
   const vault = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.034, 0.09, 10), body);
   vault.rotation.x = Math.PI / 2;
@@ -283,7 +271,7 @@ export function buildSpaceElevators(
     transparent: true,
     opacity: 0.72,
   });
-  const anchorMat = pbr("#e3b469", 0.82, 0.26, metalNormalTex, null);
+  const anchorMat = createMetalMaterial(PALETTE.amber, 0.82, 0.26, metalNormalTex, null);
   const climberMat = new THREE.MeshBasicMaterial({ color: "#ffd98e" });
 
   const topRadius = earthRadius * 2.25;
@@ -333,14 +321,15 @@ export function buildBunkerCity(
   accentHex = "#f5bd6e",
 ): THREE.Group {
   const g = new THREE.Group();
-  const armor = pbr("#74879f", 0.8, 0.3, metalNormalTex, envMap);
-  const darkShield = pbr("#242e3b", 0.72, 0.4, metalNormalTex, envMap);
+  const armor = createMetalMaterial("#74879f", 0.8, 0.3, metalNormalTex, envMap);
+  const darkShield = createMetalMaterial(PALETTE.darkArmor, 0.72, 0.4, metalNormalTex, envMap);
 
   const spine = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.026, 0.34, 12), darkShield);
   spine.rotation.z = Math.PI / 2;
   g.add(spine);
 
   // Dual counter-rotating illuminated O'Neill torus habitats
+  const spokeGeo = new THREE.CylinderGeometry(0.004, 0.004, 0.17, 6);
   for (const xOff of [-0.075, 0.075]) {
     const rim = new THREE.Mesh(new THREE.TorusGeometry(0.095, 0.016, 10, 28), armor);
     rim.rotation.y = Math.PI / 2;
@@ -357,7 +346,7 @@ export function buildBunkerCity(
     g.add(glow);
 
     for (let s = 0; s < 3; s++) {
-      const spoke = new THREE.Mesh(new THREE.CylinderGeometry(0.004, 0.004, 0.17, 6), darkShield);
+      const spoke = new THREE.Mesh(spokeGeo, darkShield);
       spoke.position.x = xOff;
       spoke.rotation.x = (s * Math.PI) / 3;
       g.add(spoke);
@@ -383,8 +372,8 @@ export function buildPlutoVaultBeacon(
   tagId?: string,
 ): THREE.Group {
   const g = new THREE.Group();
-  const obsidian = pbr("#202733", 0.55, 0.45, metalNormalTex, envMap);
-  const gold = pbr("#e5b254", 0.88, 0.22, metalNormalTex, envMap);
+  const obsidian = createMetalMaterial("#202733", 0.55, 0.45, metalNormalTex, envMap);
+  const gold = createMetalMaterial(PALETTE.amber, 0.88, 0.22, metalNormalTex, envMap);
 
   const plinth = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.078, 0.045, 8), obsidian);
   plinth.position.y = 0.022;
@@ -426,8 +415,8 @@ export function buildStaircaseProbe(
   tagId?: string,
 ): THREE.Group {
   const g = new THREE.Group();
-  const foil = pbr("#e8c882", 0.92, 0.18, metalNormalTex, envMap, true);
-  const capsuleMat = pbr("#ced8e6", 0.7, 0.32, metalNormalTex, envMap);
+  const foil = createMetalMaterial("#e8c882", 0.92, 0.18, metalNormalTex, envMap, { doubleSide: true });
+  const capsuleMat = createMetalMaterial("#ced8e6", 0.7, 0.32, metalNormalTex, envMap);
 
   // Broad concave octagonal radiation sail facing the Sun (-Z / radial)
   const sail = new THREE.Mesh(new THREE.ConeGeometry(0.28, 0.045, 8, 1, true), foil);
@@ -435,15 +424,15 @@ export function buildStaircaseProbe(
   g.add(sail);
 
   // Shroud tethers converging aft to the lightweight micro-capsule
+  const wireGeo = new THREE.CylinderGeometry(0.002, 0.002, 1, 4);
   for (let k = 0; k < 4; k++) {
     const a = (k / 4) * Math.PI * 2;
     const s = new THREE.Vector3(Math.cos(a) * 0.25, Math.sin(a) * 0.25, 0);
     const e = new THREE.Vector3(0, 0, 0.26);
     const d = e.clone().sub(s);
-    const wire = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.002, 0.002, d.length(), 4),
-      capsuleMat,
-    );
+    const len = d.length();
+    const wire = new THREE.Mesh(wireGeo, capsuleMat);
+    wire.scale.y = len;
     wire.position.copy(s).addScaledVector(d, 0.5);
     wire.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize());
     g.add(wire);

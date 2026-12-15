@@ -1,5 +1,21 @@
 @import "tailwindcss";
-@import "katex/dist/katex.min.css";
+
+@theme {
+  --color-canvas: #05070c;
+  --color-surface: #0d1016;
+  --color-elevated: #141923;
+  --color-inset: #070b14;
+  --color-ink-primary: #eef2f8;
+  --color-ink-secondary: #b8c6d8;
+  --color-ink-muted: #8ca0b8;
+  --color-amber: #e3b469;
+  --color-amber-bright: #f4d498;
+  --color-cyan: #6ec4db;
+  --color-cyan-bright: #a5e1f4;
+  --color-violet: #a78bfa;
+  --color-danger: #ff8552;
+  --color-ok: #4ade80;
+}
 
 @layer base {
   :root {
@@ -7,6 +23,10 @@
     --font-serif: "Newsreader", "Source Serif 4", "Georgia", "Noto Serif SC", serif;
     --font-sans: "Inter", "IBM Plex Sans", system-ui, -apple-system, "PingFang SC", "Noto Sans SC", sans-serif;
     --font-mono: "JetBrains Mono", "IBM Plex Mono", ui-monospace, SFMono-Regular, monospace;
+    --z-labels: 10;
+    --z-hud: 20;
+    --z-tour: 25;
+    --z-modal: 30;
   }
 
   html,
@@ -17,94 +37,118 @@
     margin: 0;
     padding: 0;
     overflow: hidden;
-    background-color: #0a0c10;
-    color: #e6ebf2;
+    background-color: var(--color-canvas);
+    color: var(--color-ink-primary);
     font-family: var(--font-sans);
   }
 
   button:focus-visible,
   select:focus-visible,
   a:focus-visible,
+  summary:focus-visible,
   input[type="checkbox"]:focus-visible {
-    outline: 2px solid #dfa854;
+    outline: 2px solid var(--color-amber);
     outline-offset: 2px;
   }
 }
 
-.font-editorial {
-  font-family: var(--font-serif);
-}
+@layer components {
+  .font-editorial {
+    font-family: var(--font-serif);
+  }
 
-.font-mono-tabular {
-  font-family: var(--font-mono);
-  font-variant-numeric: tabular-nums;
-}
+  .font-mono-tabular {
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+  }
 
-/* High-contrast matte instrument panel — zero WebGL-under-blur compositor flicker */
-.obs-panel {
-  background: rgba(13, 16, 22, 0.94);
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  box-shadow: 0 18px 42px rgba(0, 0, 0, 0.45);
-}
+  /* Matte high-contrast instrument drawer */
+  .obs-panel {
+    background: rgba(13, 16, 22, 0.94);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    box-shadow: 0 18px 42px rgba(0, 0, 0, 0.48);
+  }
 
-.obs-bar {
-  background: rgba(12, 15, 21, 0.91);
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
-  border: 1px solid rgba(255, 255, 255, 0.13);
-}
+  .obs-bar {
+    background: rgba(12, 15, 21, 0.91);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+  }
 
-.obs-glass {
-  background: rgba(13, 16, 22, 0.93);
-  border: 1px solid rgba(255, 255, 255, 0.14);
-}
+  .obs-card {
+    background: rgba(7, 11, 20, 0.86);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+  }
 
-.obs-scroll {
-  scrollbar-width: thin;
-  scrollbar-color: rgba(140, 170, 200, 0.35) transparent;
-}
+  .obs-label {
+    position: absolute;
+    pointer-events: none;
+    user-select: none;
+    border-radius: 0.25rem;
+    padding: 0.125rem 0.375rem;
+    font-size: 0.75rem;
+    font-weight: 500;
+    line-height: 1.25;
+    white-space: nowrap;
+    color: var(--color-ink-primary);
+    background: rgba(12, 15, 21, 0.88);
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    will-change: transform;
+  }
 
-.obs-scroll::-webkit-scrollbar {
-  width: 6px;
-  height: 6px;
-}
+  .obs-label[data-accent="true"] {
+    color: var(--color-amber-bright);
+    border-color: rgba(227, 180, 105, 0.55);
+  }
 
-.obs-scroll::-webkit-scrollbar-thumb {
-  background: rgba(140, 170, 200, 0.35);
-  border-radius: 999px;
-}
+  .obs-scroll {
+    scrollbar-width: thin;
+    scrollbar-color: rgba(140, 170, 200, 0.35) transparent;
+  }
 
-.obs-slider {
-  -webkit-appearance: none;
-  appearance: none;
-  height: 5px;
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.22);
-}
+  .obs-scroll::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
 
-.obs-slider:focus-visible {
-  outline: 2px solid #72c4dc;
-  outline-offset: 4px;
-}
+  .obs-scroll::-webkit-scrollbar-thumb {
+    background: rgba(140, 170, 200, 0.35);
+    border-radius: 999px;
+  }
 
-.obs-slider::-webkit-slider-thumb {
-  -webkit-appearance: none;
-  appearance: none;
-  width: 15px;
-  height: 15px;
-  border-radius: 999px;
-  background: #dfa854;
-  border: 2px solid #0a0c10;
-  cursor: pointer;
-}
+  .obs-slider {
+    -webkit-appearance: none;
+    appearance: none;
+    height: 5px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.22);
+  }
 
-.obs-slider::-moz-range-thumb {
-  width: 15px;
-  height: 15px;
-  border-radius: 999px;
-  background: #dfa854;
-  border: 2px solid #0a0c10;
-  cursor: pointer;
+  .obs-slider:focus-visible {
+    outline: 2px solid var(--color-cyan);
+    outline-offset: 4px;
+  }
+
+  .obs-slider::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 15px;
+    height: 15px;
+    border-radius: 999px;
+    background: var(--color-amber);
+    border: 2px solid var(--color-canvas);
+    cursor: pointer;
+  }
+
+  .obs-slider::-moz-range-thumb {
+    width: 15px;
+    height: 15px;
+    border-radius: 999px;
+    background: var(--color-amber);
+    border: 2px solid var(--color-canvas);
+    cursor: pointer;
+  }
 }
 
 .katex-display {

@@ -1,8 +1,7 @@
 import { existsSync } from "node:fs";
 import { defineConfig } from "@playwright/test";
 
-const chromiumPath =
-  process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH || "/usr/bin/chromium";
+const chromiumPath = process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH;
 
 export default defineConfig({
   testDir: "./tests/e2e",
@@ -17,7 +16,9 @@ export default defineConfig({
     viewport: { width: 1440, height: 900 },
     browserName: "chromium",
     launchOptions: {
-      ...(existsSync(chromiumPath) ? { executablePath: chromiumPath } : {}),
+      ...(chromiumPath && existsSync(chromiumPath)
+        ? { executablePath: chromiumPath }
+        : {}),
       args: [
         "--use-gl=angle",
         "--use-angle=swiftshader",

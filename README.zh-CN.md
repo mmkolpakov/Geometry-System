@@ -1,10 +1,20 @@
-# Kontur · Контур · 界线 (v3.5)
+# Kontur · Контур · 界线 (v4.0)
 
 [English](README.md) · [Русский](README.ru.md) · **简体中文**
 
-以刘慈欣《三体》三部曲与宝树《三体X：观想之宙》为叙事线索的纯前端三维天体物理与宇宙学观测站。项目基于 Three.js（HDR 管线与环境光照）与 Web Worker 构建，支持中文、俄语与英语实时切换。
+以刘慈欣《三体》三部曲与宝树《三体X：观想之宙》为叙事线索的纯前端三维天体物理与宇宙学观测站。基于 Three.js（HDR 管线与 NASA 官方 `.glb` 三维模型）、同步解锁的 Web Audio 音乐合成引擎与 Web Worker 构建，支持中文、俄语与英语实时切换。
 
 [在线观测站 (GitHub Pages)](https://mmkolpakov.github.io/Geometry-System/) · [科学规范与设计契约 (DESIGN_CONTRACT.md)](DESIGN_CONTRACT.md) · [数学与物理模型文档 (docs/models.md)](docs/models.md)
+
+---
+
+## 架构与视觉管线升级 (v4.0)
+
+- **十幕模块化场景控制器 (`ISceneController`)：** 将原先的单体场景脚本拆分为 `src/engine/scenes/` 下 10 个独立控制器与统一的 `EngineAssetRegistry` 资源注册表（`ObservatoryEngine.ts` 精简至 438 行）。
+- **NASA 官方 GLB 航天器与 PBR 战舰舰队：** 第 01 幕集成 `iss.glb`、`jwst.glb`、`voyager.glb`、`cassini.glb`、`juno.glb`、`parker.glb` 实测几何模型；第 04 幕为镜面“水滴”启用节流更新的实时 `THREE.CubeCamera` 环境反射（映出木星条纹与星空），战舰采用程序生成的金属 PBR 装饰贴图。
+- **体积化三维几何线框：** 第 07 幕的球面测地线三角形采用实心 `TubeGeometry` 管状线，第 08 幕四维超立方体采用实例化金属圆柱支撑杆，彻底消除单像素细线感。
+- **零延迟 Web Audio 音景与矩阵主题：** `cosmicAudio` 单例直接在用户点击事件内同步唤醒 `AudioContext`，自动回收结束振荡器节点，并支持三套音乐主题实时切换及 `window.__konturAudioDiag()` `AnalyserNode` 波形实测诊断。
+- **设计系统与按需分包：** 基于 Tailwind v4 语义化 `@theme` 变量重构界面，按幕拆分为 `src/ui/acts/`，`L1` 阶段 0 字节加载 KaTeX（仅在 `L2`/`L3` 动态按需加载 `.woff2` 字体子集），并严格拆分 `three-core` 与 `three-addons` 分块。
 
 ---
 
@@ -18,7 +28,11 @@
 
 ---
 
-## 观测站实景截图 (v3.5)
+## 观测站实景截图 (v4.0)
+
+<img src="docs/images/red-coast-l1.png" alt="第01幕：真实历元太阳系与 NASA 航天器模型" width="860">
+
+*第01幕（`L1`，RU）：VSOP87 实测轨道与 NASA GLB 探测器（`ISS`、`JWST`、`旅行者1/2号`、`新视野号`、`木卫二快船`）、主小行星带及纪元切换。*
 
 <img src="docs/images/three-suns-l3.png" alt="第02幕：三维混沌三体系统、引力势阱、Yoshida-4 与庞加莱截面" width="860">
 
@@ -26,11 +40,11 @@
 
 <img src="docs/images/surface-sky.png" alt="第03幕：三体行星地表山脊与冰川湖泊上方的三颗恒星" width="860">
 
-*第03幕（`L1`，RU）：三颗定向光照恒星照亮山地与反射湖盆，天色与气温随斯特藩-玻尔兹曼辐射平衡实时变化。*
+*第03幕（`L1`，RU）：三颗定向光照恒星照亮山地、反射湖盆与多级巨大摆金字塔，天色与气温随斯特藩-玻尔兹曼辐射平衡实时变化。*
 
-<img src="docs/images/droplet-qcd.png" alt="第04幕：镜面水滴与中子星 QCD 核面食" width="860">
+<img src="docs/images/droplet-qcd.png" alt="第04幕：实时 CubeCamera 镜面水滴、PBR 战舰编队与中子星 QCD 核面食" width="860">
 
-*第04幕（`L2`，RU）：基于宇宙环境贴图的强互作用力镜面“水滴”，对照中子星内壳致密核面食相变（$10^{11}\text{–}10^{14}\text{ g/cm}^3$）。*
+*第04幕（`L2`，RU）：具备 `CubeCamera` 实时环境反射的镜面“水滴”清晰映出木星条纹与星空，对照末日战役战舰方阵与核面食相变。*
 
 <img src="docs/images/dark-forest-gaia.png" alt="第05幕：18,657 颗真实 Gaia 恒星、无线电波球面与二维赫罗图" width="860">
 
@@ -58,35 +72,35 @@
 
 | 幕次 | 卷册 | 物理内核与三维交互 | 科学边界 |
 | --- | --- | --- | --- |
-| **01. 红岸尺度** | 第一至三部 | 实时 VSOP87 太阳系（全行星、卫星与冥王星 NASA 贴图、主小行星带与柯伊伯带）、**2026年12月 NORAD/CelesTrak 与 JPL Horizons 实测轨道**（`ISS`、`天宫空间站`、`北极-M`、`格洛纳斯`、`星链`、`JWST`、`Starman`、`Europa Clipper`、`旅行者1/2号`、`新视野号`），并支持切换**危机/掩体纪元**（赤道太空电梯、阶梯帆、木星/土星背阳面掩体城、冥王星博物馆） | 已验证物理 |
+| **01. 红岸尺度** | 第一至三部 | 实时 VSOP87 太阳系、**2026年12月 NORAD/CelesTrak 与 JPL Horizons 实测轨道**（`ISS` GLB、`天宫空间站`、`北极-M`、`格洛纳斯`、`星链`、`JWST` GLB、`Starman`、`Europa Clipper`/`Juno` GLB、`旅行者1/2号` GLB、`新视野号`/`Cassini` GLB），支持切换**危机/掩体纪元** | 已验证物理 |
 | **02. 三体混沌** | 第一部 | Web Worker 三维 N 体（混沌三星、半人马座α A/B/比邻星 + JWST C1/S1、8字解、拉格朗日解、飞蛾一号 I.A.2）、关联势阱 $\Phi(x,z)$、Yoshida-4 vs RK4、双星 $\Delta v_x$、庞加莱截面、Stone–Leigh 系综 | 2026 科学前沿 |
-| **03. 行星天穹** | 第一部 | 自由视角三日天穹、PBR 玄武岩山脊、微风湖泊与**五阶黑曜石巨型钟摆金字塔**、实时斯特藩-玻尔兹曼 $T_{\text{eq}}$ | 已验证物理 |
-| **04. 水滴与强核力** | 第二部 | 3.5米绝对光滑反射“水滴”、工业级恒星战舰方阵与**末日战役拦截导弹动态追踪** + 多孔穿孔与波动**核面食**相变及 $P_F$ | 2026 科学前沿 |
+| **03. 行星天穹** | 第一部 | 自由视角三日天穹、PBR 玄武岩山脊、微风湖泊与**多级黑曜石巨型钟摆金字塔**、实时斯特藩-玻尔兹曼 $T_{\text{eq}}$ | 已验证物理 |
+| **04. 水滴与强核力** | 第二部 | `CubeCamera` 实时镜面反射 3.5米“水滴”、PBR 贴图恒星战舰方阵与**末日战役拦截** + **核面食**相变及 $P_F$ | 2026 科学前沿 |
 | **05. 太阳邻域与黑暗森林** | 第二部 | 18,657 颗 Gaia/Hipparcos 恒星、207 颗系外行星、1936–2100 无线电球面、联动**赫罗图**、$2d/c$ 通信延迟与量子不可通讯偏迹证明 | 2026 科学前沿 |
 | **06. 光粒与时间膨胀** | 第三部 | 切伦科夫冲击锥、超阈值恒星瓦解与行星脱离 ($E_k \ge U_\odot$)、史瓦西零测地线光线追踪黑洞（卡冈图雅）与光子环 + 狭/广义相对论时钟 | 已验证物理 |
-| **07. 曲率、曲速 (2024)、引力波与宇宙学** | 第二至三部 | 连续曲率面 $K \in [-1, +1]$、**Bobrick–Martire–Fuchs (2024)** 物理曲速泡、四极 $h_+$ 环、LVK GWTC-5.0 / LISA 基准、二阶弗里德曼 RK4 积分器 | 2026 科学前沿 |
-| **08. 四维碎片与二维投影** | 第三部 | 旋转四维超立方体、四维球切片 $r(w_0)$、太阳系 3D → 2D 投影扫描，对照伪真空衰变与 AdS/CFT 全息原理 | 科幻与科学之桥 |
-| **09. 647号小宇宙** | 第三至四部 | **莫里斯-索恩虫洞喉部** + 引力透镜球体，实时接入宇宙临界密度 $\rho_c$ 坍缩判据 | 科幻与科学之桥 |
-| **10. 观想之宙：十维与 CCC** | 第四部（宝树） | **卡拉比-丘五次流形** ($z_1^5+z_2^5=1$) 与 **Meissner & Penrose (2025)** 共形循环宇宙熵演 | 第四部 · 科学之桥 |
+| **07. 曲率、曲速 (2024)、引力波与宇宙学** | II–III | 闭合球面网格与体积 `TubeGeometry` 测地线、**Bobrick–Martire–Fuchs (2024)** 物理曲速泡、四极 $h_+$ 环、LVK GWTC-5.0 / LISA 基准、二阶弗里德曼 RK4 积分器 | 2026 科学前沿 |
+| **08. 四维碎片与二维投影** | III | 实例化金属圆柱连杆 4D 超立方体、四维球切片 $r(w_0)$、太阳系 3D → 2D 投影扫描，对照伪真空衰变与 AdS/CFT 全息原理 | 科幻与科学之桥 |
+| **09. 647号小宇宙** | III–IV | **莫里斯-索恩虫洞喉部** + 引力透镜球体，实时接入宇宙临界密度 $\rho_c$ 坍缩判据 | 科幻与科学之桥 |
+| **10. 观想之宙：十维与 CCC** | IV（宝树） | **卡拉比-丘五次流形** ($z_1^5+z_2^5=1$) 与 **Meissner & Penrose (2025)** 共形循环宇宙熵演 | 第四部 · 科学之桥 |
 
 ---
 
 ## 快捷键与本地运行
 
-- `←` / `→` 切换幕次 · `M` 打开或关闭**全系列星图** · `1` / `2` / `3` 切换 `L1` / `L2` / `L3` · `H` 纯净演示模式 · 点击场景内行星或恒星即可平滑飞掠。
+- `←` / `→` — 切换幕次 · `M` — 打开或关闭**全系列星图** · `1` / `2` / `3` — 切换 `L1` / `L2` / `L3` · `H` — 纯净演示模式 · 点击场景内行星或恒星即可平滑飞掠。
 
 ```sh
 git clone https://github.com/mmkolpakov/Geometry-System.git
 cd Geometry-System
 npm ci
-npm run dev          # 启动本地观测站 http://localhost:3000
+npm run dev           # 启动本地观测站 http://localhost:3000
 npm run bake:data     # 更新 Gaia / NASA Exoplanet Archive / JPL Horizons 数据集
 npm run bake:orbitals # 更新 ISS / 天宫 / 格洛纳斯 / 星链 / JWST 实时轨道数据
-npm run check        # TypeScript 类型检查 + 44 项 Vitest 单测 + Vite 打包 + 5 项 Playwright 端到端测试
+npm run check         # TypeScript (app + node) + 48 项 Vitest 单测 + Vite 打包 + 6 项 Playwright 端到端测试
 ```
 
 构建产物为纯静态文件（`dist/`），推送到 `main` 分支即自动部署至 **GitHub Pages**（[deploy.yml](.github/workflows/deploy.yml)），也可直接部署于 **Cloudflare Pages**（构建命令 `npm run build`，输出目录 `dist`）。
 
 ## 许可与致谢
 
-MIT License ([LICENSE](LICENSE))。NASA 行星纹理与第三方声明见 [public/textures/CREDITS.txt](public/textures/CREDITS.txt) 与 [public/THIRD_PARTY_NOTICES.txt](public/THIRD_PARTY_NOTICES.txt)。
+MIT License ([LICENSE](LICENSE))。NASA 行星纹理、3D GLB 模型与第三方声明见 [public/textures/CREDITS.txt](public/textures/CREDITS.txt)、[public/models/CREDITS.txt](public/models/CREDITS.txt) 与 [public/THIRD_PARTY_NOTICES.txt](public/THIRD_PARTY_NOTICES.txt)。

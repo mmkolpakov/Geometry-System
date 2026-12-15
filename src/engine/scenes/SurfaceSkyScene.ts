@@ -1,0 +1,600 @@
+/**
+ * Act 03 — Trisolaris Planetary Surface Sky, Multi-Sun Lighting & Giant Pendulum Ziggurat.
+ */
+
+import * as THREE from "three";
+import { kelvinToLinearRgb } from "../../domain/blackbody";
+import { hashIndex } from "../../domain/random";
+import { UI_STRINGS } from "../../content/uiStrings";
+import type { ObservatoryState } from "../../state/observatoryStore";
+import { disposeObjectTree } from "../modelUtils";
+import {
+  SURFACE_CLOUDS_FRAGMENT,
+  SURFACE_CLOUDS_VERTEX,
+  SURFACE_SKY_FRAGMENT,
+  SURFACE_SKY_VERTEX,
+} from "../shaders";
+import type {
+  ActEnvironmentConfig,
+  CameraPreset,
+  EngineContext,
+  ISceneController,
+  ScreenLabel,
+} from "../types";
+
+function terrainHeightAt(x: number, z: number): number {
+  const dist = Math.hypot(x, z);
+  const basinBlend = THREE.MathUtils.smoothstep(dist, 9.5, 22.0);
+  const micro =
+    (Math.sin(x * 0.63 + 0.4) * Math.cos(z * 0.59 - 0.2) * 0.06 +
+      Math.sin(x * 1.37 - z * 1.11) * 0.025) *
+    THREE.MathUtils.smoothstep(dist, 7.5, 12.0);
+
+  const oct1 = Math.sin(x * 0.085 + 0.7) * Math.cos(z * 0.075 - 0.4) * 2.4;
+  const oct2 = Math.sin(x * 0.21 - z * 0.18 + 1.3) * 0.85;
+  const oct3 = Math.cos(x * 0.47 + z * 0.41) * 0.32;
+  const ridgeCrease =
+    (1 - Math.abs(Math.sin(x * 0.09 + Math.cos(z * 0.07) * 1.4))) * 2.1;
+  const bowl = Math.max(0, dist - 14) * 0.055;
+  const lakeBowl = 0.28 * (1 - THREE.MathUtils.smoothstep(dist, 6.2, 9.6));
+  let h = micro + basinBlend * (oct1 + oct2 + oct3 + ridgeCrease + bowl) - lakeBowl;
+
+  const craters: [number, number, number, number][] = [
+    [-16, -24, 5.2, 0.85],
+    [22, -28, 6.5, 1.05],
+    [-28, 12, 5.8, 0.9],
+    [18, 19, 4.4, 0.7],
+    [34, -10, 7.2, 1.15],
+    [-8, -38, 6.0, 0.95],
+  ];
+  for (const [cx, cz, cr, depth] of craters) {
+    const dc = Math.hypot(x - cx, z - cz) / cr;
+    if (dc < 1.45) {
+      if (dc < 0.82) {
+        const bowlT = dc / 0.82;
+        h -= depth * (1 - bowlT * bowlT);
+      } else {
+        const rimT = (dc - 0.82) / 0.63;
+        h += depth * 0.38 * Math.sin(rimT * Math.PI);
+      }
+    }
+  }
+  return h - 0.14;
+}
+
+export class SurfaceSkyScene implements ISceneController {
+  readonly actId = "surface-sky" as const;
+  readonly group = new THREE.Group();
+  readonly camera: CameraPreset = {
+    pos: [0, 1.855, 0.15],
+    target: [0, 1.9, 0],
+    fov: 58,
+    near: 0.1,
+    far: 420,
+    minDistance: 0.12,
+    maxDistance: 1.2,
+    minPolarAngle: Math.PI * 0.42,
+    maxPolarAngle: Math.PI * 0.96,
+    enablePan: false,
+  };
+
+  private readonly fog = new THREE.FogExp2("#141c2a", 0.0115);
+  private skyDomeMat: THREE.ShaderMaterial;
+  private cloudDomeMat: THREE.ShaderMaterial;
+  private surfaceBasinMat: THREE.MeshStandardMaterial;
+  private surfacePendulumPivots: THREE.Group[] = [];
+  private surfaceStarMeshes: THREE.Mesh[] = [];
+  private surfaceStarCoronas: THREE.Sprite[] = [];
+  private surfaceSunLights: THREE.DirectionalLight[] = [];
+  private surfaceHemiLight: THREE.HemisphereLight;
+  private surfaceTerrainMat: THREE.MeshStandardMaterial;
+  private smoothSkyDirs: THREE.Vector3[] = [
+    new THREE.Vector3(0.4, 0.3, -0.85),
+    new THREE.Vector3(-0.35, 0.25, -0.9),
+    new THREE.Vector3(0.1, 0.45, -0.88),
+  ];
+  private surfaceYawOffsetRad = 0;
+  private surfaceYawInitialized = false;
+  private surfaceLastPreset = "";
+
+  private tmpDir = new THREE.Vector3();
+  private tmpPos = new THREE.Vector3();
+  private tmpColA = new THREE.Color();
+  private tmpColB = new THREE.Color();
+  private tmpColC = new THREE.Color();
+
+  constructor(ctx: EngineContext) {
+    const { assets } = ctx;
+
+    this.skyDomeMat = new THREE.ShaderMaterial({
+      vertexShader: SURFACE_SKY_VERTEX,
+      fragmentShader: SURFACE_SKY_FRAGMENT,
+      uniforms: {
+        uStarDirs: {
+          value: [
+            new THREE.Vector3(0.4, 0.35, -0.84),
+            new THREE.Vector3(-0.35, 0.22, -0.91),
+            new THREE.Vector3(0.12, 0.48, -0.87),
+          ],
+        },
+        uStarColors: {
+          value: [
+            new THREE.Color(...kelvinToLinearRgb(5850)),
+            new THREE.Color(...kelvinToLinearRgb(4300)),
+            new THREE.Color(...kelvinToLinearRgb(7900)),
+          ],
+        },
+        uStarFlux: { value: [0.6, 0.35, 0.8] },
+        uTempNorm: { value: 0.45 },
+        uDaylight: { value: 0.7 },
+      },
+      side: THREE.BackSide,
+      depthWrite: false,
+    });
+    this.group.add(new THREE.Mesh(new THREE.SphereGeometry(140, 48, 28), this.skyDomeMat));
+
+    this.cloudDomeMat = new THREE.ShaderMaterial({
+      vertexShader: SURFACE_CLOUDS_VERTEX,
+      fragmentShader: SURFACE_CLOUDS_FRAGMENT,
+      uniforms: {
+        uTime: { value: 0 },
+        uStarDirs: this.skyDomeMat.uniforms.uStarDirs,
+        uStarColors: this.skyDomeMat.uniforms.uStarColors,
+        uStarFlux: this.skyDomeMat.uniforms.uStarFlux,
+        uTempNorm: { value: 0.45 },
+        uDaylight: { value: 0.7 },
+      },
+      transparent: true,
+      depthWrite: false,
+      side: THREE.BackSide,
+    });
+    this.group.add(new THREE.Mesh(new THREE.SphereGeometry(126, 40, 20), this.cloudDomeMat));
+
+    const planeGeo = new THREE.PlaneGeometry(140, 140, 88, 88);
+    planeGeo.rotateX(-Math.PI / 2);
+    const posAttr = planeGeo.attributes.position as THREE.BufferAttribute;
+    const colArr = new Float32Array(posAttr.count * 3);
+    const cBasin = new THREE.Color("#26303d");
+    const cSlope = new THREE.Color("#3b4452");
+    const cRidge = new THREE.Color("#5c6370");
+    const cTmp = new THREE.Color();
+
+    for (let i = 0; i < posAttr.count; i++) {
+      const x = posAttr.getX(i);
+      const z = posAttr.getZ(i);
+      const h = terrainHeightAt(x, z);
+      posAttr.setY(i, h);
+      const t = THREE.MathUtils.clamp((h + 0.5) / 5.5, 0, 1);
+      if (t < 0.4) cTmp.copy(cBasin).lerp(cSlope, t / 0.4);
+      else cTmp.copy(cSlope).lerp(cRidge, (t - 0.4) / 0.6);
+      colArr[3 * i] = cTmp.r;
+      colArr[3 * i + 1] = cTmp.g;
+      colArr[3 * i + 2] = cTmp.b;
+    }
+    planeGeo.setAttribute("color", new THREE.BufferAttribute(colArr, 3));
+    planeGeo.computeVertexNormals();
+
+    this.surfaceTerrainMat = new THREE.MeshStandardMaterial({
+      color: "#c8d2de",
+      map: assets.terrainPBR.map,
+      normalMap: assets.terrainPBR.normalMap,
+      normalScale: new THREE.Vector2(0.85, 0.85),
+      roughnessMap: assets.terrainPBR.roughnessMap,
+      vertexColors: true,
+      roughness: 0.96,
+      metalness: 0.06,
+    });
+    const terrain = new THREE.Mesh(planeGeo, this.surfaceTerrainMat);
+    terrain.receiveShadow = true;
+    this.group.add(terrain);
+
+    this.surfaceBasinMat = new THREE.MeshStandardMaterial({
+      color: "#2b3c4f",
+      normalMap: assets.waterNormalTex,
+      normalScale: new THREE.Vector2(0.32, 0.32),
+      roughness: 0.1,
+      metalness: 0.56,
+      envMap: assets.envMap,
+      envMapIntensity: 1.05,
+      transparent: true,
+      opacity: 0.78,
+    });
+    const basinMirror = new THREE.Mesh(new THREE.CircleGeometry(9.0, 64), this.surfaceBasinMat);
+    basinMirror.rotation.x = -Math.PI / 2;
+    basinMirror.position.y = -0.22;
+    basinMirror.receiveShadow = true;
+    this.group.add(basinMirror);
+
+    const rockGeo = new THREE.DodecahedronGeometry(0.45, 1);
+    const rockPos = rockGeo.attributes.position as THREE.BufferAttribute;
+    for (let i = 0; i < rockPos.count; i++) {
+      const rx = rockPos.getX(i);
+      const ry = rockPos.getY(i);
+      const rz = rockPos.getZ(i);
+      const disp = 0.82 + 0.32 * Math.sin(rx * 5.7 + ry * 7.1) * Math.cos(rz * 6.3);
+      rockPos.setXYZ(i, rx * disp, ry * disp * 0.72, rz * disp);
+    }
+    rockGeo.computeVertexNormals();
+
+    const rocksInst = new THREE.InstancedMesh(
+      rockGeo,
+      new THREE.MeshStandardMaterial({
+        color: "#434c59",
+        normalMap: assets.terrainPBR.normalMap,
+        normalScale: new THREE.Vector2(0.55, 0.55),
+        roughness: 0.92,
+        metalness: 0.06,
+      }),
+      84,
+    );
+    rocksInst.castShadow = true;
+    rocksInst.receiveShadow = true;
+    const rockDummy = new THREE.Object3D();
+    for (let i = 0; i < 84; i++) {
+      const u = hashIndex(i, 1);
+      const v = hashIndex(i, 2);
+      const dist = 10.6 + u * 22.0;
+      const ang = v * Math.PI * 2;
+      const rx = Math.cos(ang) * dist;
+      const rz = Math.sin(ang) * dist;
+      const gy = terrainHeightAt(rx, rz);
+      const s = 0.45 + ((i * 19) % 11) * 0.14;
+      rockDummy.position.set(rx, gy + s * 0.16, rz);
+      rockDummy.rotation.set(u * 0.4, ang + v * 3.1, (u - 0.5) * 0.3);
+      rockDummy.scale.set(s * 1.35, s * 0.68, s);
+      rockDummy.updateMatrix();
+      rocksInst.setMatrixAt(i, rockDummy.matrix);
+    }
+    rocksInst.instanceMatrix.needsUpdate = true;
+    this.group.add(rocksInst);
+
+    const spireMat = new THREE.MeshStandardMaterial({
+      color: "#222934",
+      normalMap: assets.metalNormalTex,
+      roughness: 0.68,
+      metalness: 0.25,
+    });
+    const spireSpecs: [number, number, number][] = [
+      [-18, -36, 4.2],
+      [21, -38, 4.8],
+      [-32, -26, 3.6],
+      [34, -22, 3.9],
+    ];
+    for (const [sx, sz, sh] of spireSpecs) {
+      const spire = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.58, sh, 6), spireMat);
+      spire.position.set(sx, terrainHeightAt(sx, sz) + sh * 0.44, sz);
+      this.group.add(spire);
+    }
+
+    // 5-Tier Stepped Obsidian Giant Pendulum Ziggurat Pyramid + 4 Flanking Pendulums
+    const pyramidGroup = new THREE.Group();
+    const pyrZ = -13.2;
+    pyramidGroup.position.set(0, terrainHeightAt(0, pyrZ) - 0.15, pyrZ);
+
+    const obsidianMat = new THREE.MeshStandardMaterial({
+      color: "#222934",
+      normalMap: assets.metalNormalTex,
+      normalScale: new THREE.Vector2(0.45, 0.45),
+      metalness: 0.12,
+      roughness: 0.88,
+    });
+    const bronzeMat = new THREE.MeshStandardMaterial({
+      color: "#c99a52",
+      metalness: 0.78,
+      roughness: 0.28,
+    });
+
+    const tierWidths = [5.6, 4.5, 3.4, 2.35, 1.35];
+    const tierHeights = [0.68, 0.66, 0.64, 0.62, 0.58];
+    let curY = 0;
+    for (let t = 0; t < tierWidths.length; t++) {
+      const w = tierWidths[t];
+      const h = tierHeights[t];
+      const stepMesh = new THREE.Mesh(
+        new THREE.CylinderGeometry(w * 0.66, w * 0.72, h, 4),
+        obsidianMat,
+      );
+      stepMesh.rotation.y = Math.PI / 4;
+      stepMesh.position.y = curY + h * 0.5;
+      stepMesh.castShadow = true;
+      stepMesh.receiveShadow = true;
+      pyramidGroup.add(stepMesh);
+
+      const trim = new THREE.Mesh(
+        new THREE.CylinderGeometry(w * 0.67, w * 0.67, 0.045, 4),
+        bronzeMat,
+      );
+      trim.rotation.y = Math.PI / 4;
+      trim.position.y = curY + h - 0.02;
+      pyramidGroup.add(trim);
+      curY += h;
+    }
+
+    const compassInlay = new THREE.Mesh(new THREE.RingGeometry(0.42, 0.48, 36), bronzeMat);
+    compassInlay.rotation.x = -Math.PI / 2;
+    compassInlay.position.y = curY + 0.01;
+    const apexSpire = new THREE.Mesh(new THREE.ConeGeometry(0.24, 0.78, 4), bronzeMat);
+    apexSpire.rotation.y = Math.PI / 4;
+    apexSpire.position.y = curY + 0.38;
+    apexSpire.castShadow = true;
+    pyramidGroup.add(compassInlay, apexSpire);
+
+    const gantryDist = 2.05;
+    const gantryHeight = 3.85;
+    const pillarGeo = new THREE.CylinderGeometry(0.085, 0.14, gantryHeight, 6);
+    const crownGeo = new THREE.BoxGeometry(2.05, 0.14, 0.24);
+    const cableGeo = new THREE.CylinderGeometry(0.016, 0.016, 2.55, 8);
+    const bobGeo = new THREE.OctahedronGeometry(0.24, 1);
+
+    for (let side = 0; side < 4; side++) {
+      const flank = new THREE.Group();
+      flank.rotation.y = (side * Math.PI) / 2;
+
+      const pL = new THREE.Mesh(pillarGeo, obsidianMat);
+      pL.position.set(-0.92, gantryHeight * 0.48, gantryDist);
+      pL.rotation.x = -0.18;
+      pL.castShadow = true;
+      const pR = new THREE.Mesh(pillarGeo, obsidianMat);
+      pR.position.set(0.92, gantryHeight * 0.48, gantryDist);
+      pR.rotation.x = -0.18;
+      pR.castShadow = true;
+
+      const crown = new THREE.Mesh(crownGeo, bronzeMat);
+      crown.position.set(0, gantryHeight * 0.94, gantryDist - 0.34);
+      crown.castShadow = true;
+
+      const pivot = new THREE.Group();
+      pivot.position.set(0, gantryHeight * 0.92, gantryDist - 0.28);
+      const cable = new THREE.Mesh(cableGeo, bronzeMat);
+      cable.position.y = -1.275;
+      const bob = new THREE.Mesh(bobGeo, bronzeMat);
+      bob.position.y = -2.55;
+      bob.castShadow = true;
+      pivot.add(cable, bob);
+
+      this.surfacePendulumPivots.push(pivot);
+      flank.add(pL, pR, crown, pivot);
+      pyramidGroup.add(flank);
+    }
+
+    this.group.add(pyramidGroup);
+
+    this.surfaceHemiLight = new THREE.HemisphereLight("#6a8eb8", "#1f2630", 0.55);
+    this.group.add(this.surfaceHemiLight);
+
+    const temps = [5850, 4300, 7900];
+    const unitStarGeo = new THREE.SphereGeometry(1, 32, 20);
+    for (let i = 0; i < 3; i++) {
+      const [lr, lg, lb] = kelvinToLinearRgb(temps[i]);
+      const dLight = new THREE.DirectionalLight(new THREE.Color(lr, lg, lb), 1.4);
+      dLight.castShadow = i === 0;
+      dLight.shadow.mapSize.set(512, 512);
+      dLight.shadow.camera.near = 1;
+      dLight.shadow.camera.far = 90;
+      dLight.shadow.camera.left = -28;
+      dLight.shadow.camera.right = 28;
+      dLight.shadow.camera.top = 28;
+      dLight.shadow.camera.bottom = -28;
+      dLight.shadow.bias = -0.0004;
+      dLight.shadow.normalBias = 0.05;
+      this.group.add(dLight);
+      this.surfaceSunLights.push(dLight);
+
+      const mesh = new THREE.Mesh(unitStarGeo, ctx.createStarMaterial(temps[i]));
+      mesh.renderOrder = 3;
+      const corona = ctx.createCoronaSprite(temps[i], 3.2, 0.46);
+      mesh.add(corona);
+      this.group.add(mesh);
+      this.surfaceStarMeshes.push(mesh);
+      this.surfaceStarCoronas.push(corona);
+    }
+  }
+
+  getEnvironment(): ActEnvironmentConfig {
+    return {
+      selfLit: true,
+      ambientIntensity: 0.16,
+      keyIntensity: 0,
+      showAmbientStars: false,
+      showMilkyWay: false,
+      bloomStrength: 0.22,
+      shadowMapEnabled: true,
+      fog: this.fog,
+    };
+  }
+
+  onEnter(): void {
+    this.surfaceYawInitialized = false;
+  }
+
+  update(
+    dt: number,
+    elapsed: number,
+    state: ObservatoryState,
+    ctx: EngineContext,
+    labelsOut: ScreenLabel[],
+  ): void {
+    const sky = state.sim.sky;
+    const tempNorm = Math.max(0, Math.min(1, (sky.equilibriumTempK - 165) / 210));
+    this.skyDomeMat.uniforms.uTempNorm.value = tempNorm;
+
+    if (!this.surfaceYawInitialized || this.surfaceLastPreset !== state.triplePreset) {
+      this.surfaceLastPreset = state.triplePreset;
+      this.surfaceYawInitialized = true;
+      let sumSin = 0;
+      let sumCos = 0;
+      let countAbove = 0;
+      for (const s of sky.stars) {
+        if (s.altitudeDeg > -5) {
+          const r = THREE.MathUtils.degToRad(s.azimuthDeg);
+          sumSin += Math.sin(r);
+          sumCos += Math.cos(r);
+          countAbove++;
+        }
+      }
+      if (countAbove > 0 && Math.hypot(sumSin, sumCos) > 1e-4) {
+        this.surfaceYawOffsetRad = Math.atan2(sumSin, sumCos);
+      } else {
+        let best = sky.stars[0];
+        for (const s of sky.stars) {
+          if (s.altitudeDeg > (best?.altitudeDeg ?? -90)) best = s;
+        }
+        this.surfaceYawOffsetRad = best
+          ? THREE.MathUtils.degToRad(best.azimuthDeg)
+          : 0;
+      }
+      for (let i = 0; i < 3; i++) {
+        const s = sky.stars[i];
+        if (!s) continue;
+        const alt = THREE.MathUtils.degToRad(s.altitudeDeg);
+        const az = THREE.MathUtils.degToRad(s.azimuthDeg) - this.surfaceYawOffsetRad;
+        this.smoothSkyDirs[i]
+          .set(
+            Math.cos(alt) * Math.sin(az),
+            Math.sin(alt),
+            -Math.cos(alt) * Math.cos(az),
+          )
+          .normalize();
+      }
+    }
+
+    const dirs = this.skyDomeMat.uniforms.uStarDirs.value as THREE.Vector3[];
+    const cols = this.skyDomeMat.uniforms.uStarColors.value as THREE.Color[];
+    const fluxes = this.skyDomeMat.uniforms.uStarFlux.value as number[];
+
+    let daylightAccum = 0;
+    let dominantSunIdx = 0;
+    let dominantWeight = -1;
+    const dirAlpha = 1 - Math.exp(-dt * 9.0);
+    const ui = UI_STRINGS[state.locale];
+
+    for (let i = 0; i < 3; i++) {
+      const s = sky.stars[i];
+      const mesh = this.surfaceStarMeshes[i];
+      const corona = this.surfaceStarCoronas[i];
+      const dLight = this.surfaceSunLights[i];
+      if (!s || !mesh) continue;
+
+      const alt = THREE.MathUtils.degToRad(s.altitudeDeg);
+      const az = THREE.MathUtils.degToRad(s.azimuthDeg) - this.surfaceYawOffsetRad;
+      this.tmpDir
+        .set(
+          Math.cos(alt) * Math.sin(az),
+          Math.sin(alt),
+          -Math.cos(alt) * Math.cos(az),
+        )
+        .normalize();
+      this.smoothSkyDirs[i].lerp(this.tmpDir, dirAlpha).normalize();
+      const dir = this.smoothSkyDirs[i];
+
+      dirs[i].copy(dir);
+      const [lr, lg, lb] = kelvinToLinearRgb(s.tempK);
+      cols[i].setRGB(lr, lg, lb);
+      fluxes[i] = s.flux;
+
+      const elev = Math.max(0, dir.y);
+      const w = elev * Math.min(2.2, s.flux + 0.15);
+      daylightAccum += w;
+      if (w > dominantWeight) {
+        dominantWeight = w;
+        dominantSunIdx = i;
+      }
+
+      const domeR = 78;
+      mesh.position.set(dir.x * domeR, dir.y * domeR, dir.z * domeR);
+      const clampedDeg = THREE.MathUtils.clamp(s.angularRadiusDeg * 1.15, 1.1, 4.6);
+      const discR = domeR * Math.sin(THREE.MathUtils.degToRad(clampedDeg));
+      mesh.scale.setScalar(discR);
+      const horizonFade = THREE.MathUtils.smoothstep(dir.y, -0.04, 0.08);
+      mesh.visible = horizonFade > 0.01;
+      if (mesh.material instanceof THREE.ShaderMaterial) {
+        (mesh.material.uniforms.uColor.value as THREE.Color).setRGB(lr, lg, lb);
+      }
+      if (corona) {
+        (corona.material as THREE.SpriteMaterial).color.setRGB(lr, lg, lb);
+        (corona.material as THREE.SpriteMaterial).opacity = 0.44 * horizonFade;
+      }
+
+      if (dLight) {
+        dLight.position.set(dir.x * 45, Math.max(2, dir.y * 45), dir.z * 45);
+        dLight.color.setRGB(lr, lg, lb);
+        dLight.intensity =
+          elev > 0.01
+            ? THREE.MathUtils.clamp(0.45 + Math.sqrt(s.flux) * 1.4, 0.4, 2.8) *
+              THREE.MathUtils.smoothstep(dir.y, 0.0, 0.25)
+            : 0;
+      }
+
+      if (mesh.visible && dir.y > 0.03) {
+        this.tmpPos.copy(mesh.position);
+        this.tmpPos.y -= discR * 1.15;
+        const scr = ctx.projectToScreen(this.tmpPos);
+        const sunLetter = String.fromCharCode(65 + i);
+        labelsOut.push({
+          id: `sky-sun-${i}`,
+          text: `${ui.sunWord} ${sunLetter}`,
+          subtext: `${s.tempK} K`,
+          x: scr.x,
+          y: scr.y,
+          visible: scr.visible,
+          accent: i === 0,
+        });
+      }
+    }
+
+    for (let i = 0; i < this.surfaceSunLights.length; i++) {
+      this.surfaceSunLights[i].castShadow =
+        i === dominantSunIdx && this.surfaceSunLights[i].intensity > 0.06;
+    }
+
+    const daylight = THREE.MathUtils.clamp(daylightAccum * 1.1, 0.015, 1.0);
+    this.skyDomeMat.uniforms.uDaylight.value = daylight;
+    this.cloudDomeMat.uniforms.uTime.value = elapsed;
+    this.cloudDomeMat.uniforms.uTempNorm.value = tempNorm;
+    this.cloudDomeMat.uniforms.uDaylight.value = daylight;
+
+    this.tmpColA.setRGB(0.055, 0.095, 0.165);
+    this.tmpColB.setRGB(0.11, 0.17, 0.26);
+    this.tmpColC.setRGB(0.32, 0.14, 0.065);
+    if (tempNorm < 0.5) {
+      this.fog.color.copy(this.tmpColA).lerp(this.tmpColB, tempNorm * 2);
+    } else {
+      this.fog.color.copy(this.tmpColB).lerp(this.tmpColC, (tempNorm - 0.5) * 2);
+    }
+    this.fog.color.multiplyScalar(0.1 + 0.9 * daylight);
+    this.surfaceHemiLight.intensity = 0.06 + 0.86 * daylight;
+    this.surfaceHemiLight.color.copy(this.fog.color).lerp(this.tmpColB, 0.4);
+
+    this.tmpColA.set("#7b9ec4");
+    this.tmpColB.set("#8f9aa8");
+    this.tmpColC.set("#c77858");
+    this.surfaceTerrainMat.color.copy(
+      tempNorm < 0.5
+        ? this.tmpColA.lerp(this.tmpColB, tempNorm * 2)
+        : this.tmpColB.lerp(this.tmpColC, (tempNorm - 0.5) * 2),
+    );
+    this.surfaceTerrainMat.roughness =
+      tempNorm < 0.35 ? 0.55 + tempNorm * 0.9 : 0.88;
+    this.surfaceBasinMat.opacity =
+      tempNorm < 0.4 ? 0.85 : Math.max(0.15, 0.78 - (tempNorm - 0.4) * 1.1);
+    this.surfaceBasinMat.color.copy(this.fog.color).lerp(this.tmpColB, 0.35);
+
+    ctx.assets.waterNormalTex.offset.x =
+      (ctx.assets.waterNormalTex.offset.x + dt * 0.015) % 1;
+    ctx.assets.waterNormalTex.offset.y =
+      (ctx.assets.waterNormalTex.offset.y + dt * 0.01) % 1;
+
+    for (let i = 0; i < this.surfacePendulumPivots.length; i++) {
+      this.surfacePendulumPivots[i].rotation.z =
+        Math.sin(elapsed * 0.82 + i * 0.65) * 0.28;
+    }
+  }
+
+  dispose(ctx: EngineContext): void {
+    disposeObjectTree(
+      this.group,
+      ctx.assets.protectedTextures,
+      ctx.assets.protectedGeometries,
+    );
+  }
+}

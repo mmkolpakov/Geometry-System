@@ -188,11 +188,13 @@ export interface GWSourceMetrics {
   detectableBy: "lvk" | "lisa" | "undetectable";
 }
 
-const G_SI = 6.6743e-11;
-const C_SI = 299792458;
-const LY_M = 9.4607304725808e15;
-const MSUN_KG = 1.98847e30;
-const MJUP_KG = 1.89813e27;
+import { ASTRO, SI } from "./constants";
+
+const G_SI = SI.G;
+const C_SI = SI.C;
+const LY_M = ASTRO.LY_M;
+const MSUN_KG = ASTRO.M_SUN_KG;
+const MJUP_KG = ASTRO.M_JUP_KG;
 
 export function computeGWMetrics(
   id: string,
@@ -261,6 +263,7 @@ export function rotate4D(
   xw: number,
   yw: number,
   zw: number,
+  out: Vec4 = [0, 0, 0, 0],
 ): Vec4 {
   let [x, y, z, w] = v;
   const cx = Math.cos(xw),
@@ -275,16 +278,24 @@ export function rotate4D(
     sz = Math.sin(zw);
   [z, w] = [z * cz - w * sz, z * sz + w * cz];
 
-  return [x, y, z, w];
+  out[0] = x;
+  out[1] = y;
+  out[2] = z;
+  out[3] = w;
+  return out;
 }
 
 export function project4Dto3D(
   v: Vec4,
   cameraW = 3.2,
+  out: [number, number, number] = [0, 0, 0],
 ): [number, number, number] {
   const denom = Math.max(0.45, cameraW - v[3]);
   const scale = cameraW / denom;
-  return [v[0] * scale, v[1] * scale, v[2] * scale];
+  out[0] = v[0] * scale;
+  out[1] = v[1] * scale;
+  out[2] = v[2] * scale;
+  return out;
 }
 
 /**

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
-import { computePhotoidImpact, computeTimeDilation } from "./domain/sagaPhysics";
 import { UI_STRINGS } from "./content/uiStrings";
-import { CosmicAudioEngine, type PulseSoundKind } from "./engine/cosmicAudio";
+import { computePhotoidImpact, computeTimeDilation } from "./domain/sagaPhysics";
+import { cosmicAudio, type PulseSoundKind } from "./engine/cosmicAudio";
 import { ObservatoryEngine } from "./engine/ObservatoryEngine";
 import type { ScreenLabel } from "./engine/types";
 import { usePhysicsWorker } from "./hooks/usePhysicsWorker";
@@ -10,41 +10,60 @@ import {
   useObservatoryStore,
   type CatalogMeta,
   type LandmarkStar,
+  type ObservatoryState,
   type OrbitalCatalog,
   type SpacecraftEntry,
 } from "./state/observatoryStore";
 import { ObservatoryHUD } from "./ui/ObservatoryHUD";
 
+interface HudBounds {
+  inspectorRight: number;
+  headerBottom: number;
+  footerTop: number;
+}
+
+function measureHudBounds(vw: number, vh: number, st: ObservatoryState): HudBounds {
+  if (st.hudCollapsed || vw < 768) {
+    return { inspectorRight: 0, headerBottom: 60, footerTop: vh - 68 };
+  }
+  const inspector = document.querySelector<HTMLElement>('[data-hud-role="inspector"]');
+  const header = document.querySelector<HTMLElement>('[data-hud-role="topbar"]');
+  const footer = document.querySelector<HTMLElement>('[data-hud-role="footer"]');
+  const inspectorRight = inspector
+    ? Math.ceil(inspector.getBoundingClientRect().right) + 56
+    : 480;
+  const headerBottom = header
+    ? Math.ceil(header.getBoundingClientRect().bottom) + 12
+    : 64;
+  const footerTop = footer
+    ? Math.floor(footer.getBoundingClientRect().top) - 14
+    : vh - 72;
+  return { inspectorRight, headerBottom, footerTop };
+}
+
+function syncAudioFromState(state: ObservatoryState): void {
+  let dilationFactor = 1;
+  let tension = state.act === "three-suns" ? 0.55 : 0.25;
+  if (state.act === "photoid-time") {
+    const massKg = Math.pow(10, state.photoidMassExp);
+    const impact = computePhotoidImpact(massKg, state.photoidSpeedNines);
+    const dil = computeTimeDilation(state.photoidSpeedNines, state.dilationRsRatio);
+    dilationFactor = 1 / Math.max(1e-6, dil.properTimeRate);
+    tension = Math.min(1, Math.log10(impact.gamma + 1) / 8 + state.dilationRsRatio * 0.4);
+  } else if (state.act === "droplet-qcd") {
+    tension = state.dropletView === "pasta" ? 0.65 : 0.35;
+  } else if (state.act === "pocket-universe") {
+    tension = 0.2 + state.pocketMassWithdrawnPct / 60;
+  }
+  cosmicAudio.update(state.act, tension, dilationFactor);
+}
+
 export default function App() {
   const hostRef = useRef<HTMLDivElement | null>(null);
   const labelLayerRef = useRef<HTMLDivElement | null>(null);
-  const audioRef = useRef<CosmicAudioEngine | null>(null);
   const [webglUnavailable, setWebglUnavailable] = useState(false);
 
   const locale = useObservatoryStore((s) => s.locale);
-  const act = useObservatoryStore((s) => s.act);
-  const depth = useObservatoryStore((s) => s.depth);
-  const spoilerTier = useObservatoryStore((s) => s.spoilerTier);
-  const audioEnabled = useObservatoryStore((s) => s.audioEnabled);
-  const audioVolume = useObservatoryStore((s) => s.audioVolume);
-  const audioTheme = useObservatoryStore((s) => s.audioTheme);
-  const triplePreset = useObservatoryStore((s) => s.triplePreset);
-  const integrator = useObservatoryStore((s) => s.integrator);
-  const perturbationVx = useObservatoryStore((s) => s.perturbationVx);
-  const radioYear = useObservatoryStore((s) => s.radioYear);
-  const dropletView = useObservatoryStore((s) => s.dropletView);
-  const solarEra = useObservatoryStore((s) => s.solarEra);
-  const warpMode = useObservatoryStore((s) => s.warpMode);
-  const curvatureK = useObservatoryStore((s) => s.curvatureK);
-  const cosmologyPreset = useObservatoryStore((s) => s.cosmologyPreset);
-  const dimMode = useObservatoryStore((s) => s.dimMode);
-  const pocketMassWithdrawnPct = useObservatoryStore(
-    (s) => s.pocketMassWithdrawnPct,
-  );
-  const cccProgress = useObservatoryStore((s) => s.cccProgress);
-  const photoidSpeedNines = useObservatoryStore((s) => s.photoidSpeedNines);
-  const dilationRsRatio = useObservatoryStore((s) => s.dilationRsRatio);
-
   const physics = usePhysicsWorker();
 
   // Sync HTML lang attribute
@@ -52,30 +71,30 @@ export default function App() {
     document.documentElement.lang = locale;
   }, [locale]);
 
-  // Sync compact URL state while preserving existing #hash
+  // Subscribe to store outside React render cycle for URL sync & continuous audio modulation
   useEffect(() => {
-    const query = serializeObservatoryQuery(useObservatoryStore.getState());
-    window.history.replaceState(null, "", `?${query}${window.location.hash}`);
-  }, [
-    locale,
-    act,
-    depth,
-    spoilerTier,
-    triplePreset,
-    integrator,
-    perturbationVx,
-    radioYear,
-    dropletView,
-    solarEra,
-    warpMode,
-    curvatureK,
-    cosmologyPreset,
-    dimMode,
-    pocketMassWithdrawnPct,
-    cccProgress,
-  ]);
+    let lastQuery = "";
+    const syncState = (st: ObservatoryState) => {
+      const q = serializeObservatoryQuery(st);
+      if (q !== lastQuery) {
+        lastQuery = q;
+        const target = q
+          ? `?${q}${window.location.hash}`
+          : `${window.location.pathname}${window.location.hash}`;
+        window.history.replaceState(null, "", target);
+      }
+      syncAudioFromState(st);
+    };
 
-  // Load real pre-baked Gaia / NASA Exoplanet Archive / JPL Horizons metadata
+    syncState(useObservatoryStore.getState());
+    const unsub = useObservatoryStore.subscribe(syncState);
+    return () => {
+      unsub();
+      cosmicAudio.dispose();
+    };
+  }, []);
+
+  // Load pre-baked Gaia DR3 / NASA Exoplanet Archive / JPL Horizons metadata
   useEffect(() => {
     let cancelled = false;
     async function loadCatalogs() {
@@ -96,8 +115,8 @@ export default function App() {
           const orb = (await orbRes.json()) as OrbitalCatalog;
           st.setOrbitals(orb);
         }
-      } catch {
-        // Offline / minimal fallback cleanly handled
+      } catch (err) {
+        console.warn("[Kontur] Catalog load fallback:", err);
       }
     }
     void loadCatalogs();
@@ -106,22 +125,52 @@ export default function App() {
     };
   }, []);
 
-  // Mount unified 100vw x 100vh 3D Observatory Engine
+  // Mount unified 100vw x 100vh 3D Observatory Engine + measured HUD occlusion for 3D labels
   useEffect(() => {
-    if (!hostRef.current) return;
+    const host = hostRef.current;
+    if (!host) return;
     let engine: ObservatoryEngine | null = null;
+    let cachedBounds = measureHudBounds(
+      window.innerWidth,
+      window.innerHeight,
+      useObservatoryStore.getState(),
+    );
+
+    const refreshBounds = () => {
+      cachedBounds = measureHudBounds(
+        window.innerWidth,
+        window.innerHeight,
+        useObservatoryStore.getState(),
+      );
+    };
+
+    const hudResizeObserver =
+      typeof ResizeObserver !== "undefined" ? new ResizeObserver(refreshBounds) : null;
+    const hudNodes = document.querySelectorAll<HTMLElement>("[data-hud-role]");
+    hudNodes.forEach((n) => hudResizeObserver?.observe(n));
+    window.addEventListener("resize", refreshBounds);
+    const unsubLayout = useObservatoryStore.subscribe((next, prev) => {
+      if (
+        next.hudCollapsed !== prev.hudCollapsed ||
+        next.depth !== prev.depth ||
+        next.act !== prev.act ||
+        next.locale !== prev.locale
+      ) {
+        requestAnimationFrame(refreshBounds);
+      }
+    });
+
     const renderLabels = (labels: ScreenLabel[]) => {
       const container = labelLayerRef.current;
       if (!container) return;
       const st = useObservatoryStore.getState();
-      if (st.presentationMode || st.sagaMapOpen || labels.length === 0) {
+      if (st.presentationMode || st.activeModal !== "none" || labels.length === 0) {
         if (container.childElementCount > 0) container.textContent = "";
         return;
       }
 
       const vw = window.innerWidth;
-      const vh = window.innerHeight;
-      const hudOccludesLeft = !st.hudCollapsed && vw >= 768;
+      const { inspectorRight, headerBottom, footerTop } = cachedBounds;
 
       const existing = new Map<string, HTMLElement>();
       for (const el of Array.from(container.children) as HTMLElement[]) {
@@ -134,26 +183,29 @@ export default function App() {
       const sorted = labels.slice().sort((a, b) => a.id.localeCompare(b.id));
       for (const lbl of sorted) {
         if (!lbl.visible) continue;
-        // Skip labels behind the floating left inspector panel (430px wide + label half-width buffer)
-        if (hudOccludesLeft && lbl.x < 520 && lbl.y > 56 && lbl.y < vh - 58) {
+        if (
+          inspectorRight > 0 &&
+          lbl.x < inspectorRight &&
+          lbl.y > headerBottom - 16 &&
+          lbl.y < footerTop + 16
+        ) {
           continue;
         }
         const lx = Math.max(48, Math.min(vw - 48, lbl.x));
-        let ly = Math.max(66, Math.min(vh - 72, lbl.y));
+        let ly = Math.max(headerBottom, Math.min(footerTop, lbl.y));
 
-        // Up to 3 passes of deterministic non-overlapping vertical separation
         for (let pass = 0; pass < 3; pass++) {
           let adjusted = false;
           for (const prev of placed) {
             if (Math.abs(lx - prev.x) < 135 && Math.abs(ly - prev.y) < 24) {
               ly = prev.y - 24;
-              if (ly < 66) ly = prev.y + 24;
+              if (ly < headerBottom) ly = prev.y + 24;
               adjusted = true;
             }
           }
           if (!adjusted) break;
         }
-        ly = Math.max(66, Math.min(vh - 72, ly));
+        ly = Math.max(headerBottom, Math.min(footerTop, ly));
 
         placed.push({ x: lx, y: ly });
         seen.add(lbl.id);
@@ -161,26 +213,19 @@ export default function App() {
         if (!el) {
           el = document.createElement("div");
           el.dataset.lid = lbl.id;
-          el.className =
-            "pointer-events-none absolute -translate-x-1/2 -translate-y-1/2 whitespace-nowrap rounded-md px-2 py-0.5 text-[11px] font-medium tracking-wide";
+          el.className = "obs-label pointer-events-none absolute top-0 left-0 whitespace-nowrap";
           el.dataset.px = "-999";
           el.dataset.py = "-999";
           container.appendChild(el);
         }
         const prevX = Number(el.dataset.px);
         const prevY = Number(el.dataset.py);
-        // Sub-pixel hysteresis prevents label micro-jitter
         if (Math.abs(lx - prevX) > 0.75 || Math.abs(ly - prevY) > 0.75) {
           el.dataset.px = lx.toFixed(1);
           el.dataset.py = ly.toFixed(1);
-          el.style.left = `${lx.toFixed(1)}px`;
-          el.style.top = `${ly.toFixed(1)}px`;
+          el.style.transform = `translate3d(${lx.toFixed(1)}px, ${ly.toFixed(1)}px, 0) translate(-50%, -50%)`;
         }
-        el.style.color = lbl.accent ? "#f5d79b" : "#eef2f8";
-        el.style.background = "rgba(12, 15, 21, 0.88)";
-        el.style.border = lbl.accent
-          ? "1px solid rgba(223, 168, 84, 0.52)"
-          : "1px solid rgba(255, 255, 255, 0.16)";
+        el.dataset.accent = lbl.accent ? "true" : "false";
         const nextText = lbl.subtext ? `${lbl.text} · ${lbl.subtext}` : lbl.text;
         if (el.textContent !== nextText) el.textContent = nextText;
       }
@@ -190,7 +235,7 @@ export default function App() {
     };
 
     try {
-      engine = new ObservatoryEngine(hostRef.current, renderLabels, () =>
+      engine = new ObservatoryEngine(host, renderLabels, () =>
         setWebglUnavailable(true),
       );
       setWebglUnavailable(false);
@@ -198,49 +243,14 @@ export default function App() {
       setWebglUnavailable(true);
     }
     return () => {
+      unsubLayout();
+      window.removeEventListener("resize", refreshBounds);
+      hudResizeObserver?.disconnect();
       engine?.dispose();
     };
   }, []);
 
-  // Procedural Web Audio engine
-  useEffect(() => {
-    if (!audioRef.current) audioRef.current = new CosmicAudioEngine();
-    audioRef.current.setVolume(audioVolume);
-    audioRef.current.setTheme(audioTheme);
-    audioRef.current.setEnabled(audioEnabled, useObservatoryStore.getState().act);
-  }, [audioEnabled]);
-
-  useEffect(() => {
-    audioRef.current?.setVolume(audioVolume);
-  }, [audioVolume]);
-
-  useEffect(() => {
-    audioRef.current?.setTheme(audioTheme);
-  }, [audioTheme]);
-
-  useEffect(() => {
-    let dilationFactor = 1;
-    let tension = act === "three-suns" ? 0.55 : 0.25;
-    if (act === "photoid-time") {
-      const impact = computePhotoidImpact(1e12, photoidSpeedNines);
-      const dil = computeTimeDilation(photoidSpeedNines, dilationRsRatio);
-      dilationFactor = 1 / Math.max(1e-6, dil.properTimeRate);
-      tension = Math.min(1, Math.log10(impact.gamma + 1) / 8 + dilationRsRatio * 0.4);
-    } else if (act === "droplet-qcd") {
-      tension = dropletView === "pasta" ? 0.65 : 0.35;
-    } else if (act === "pocket-universe") {
-      tension = 0.2 + pocketMassWithdrawnPct / 60;
-    }
-    audioRef.current?.update(act, tension, dilationFactor);
-  }, [act, dropletView, pocketMassWithdrawnPct, photoidSpeedNines, dilationRsRatio]);
-
-  useEffect(() => {
-    return () => {
-      audioRef.current?.dispose();
-    };
-  }, []);
-
-  // Global keyboard shortcuts using layout-independent e.code (works on RU/ZH/EN keyboards)
+  // Global keyboard shortcuts using layout-independent e.code
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.ctrlKey || e.metaKey || e.altKey) return;
@@ -256,8 +266,9 @@ export default function App() {
       if (isTextInput) return;
 
       const st = useObservatoryStore.getState();
-      if (st.sagaMapOpen) {
-        if (e.key === "Escape" || e.code === "KeyM") st.toggleSagaMap();
+      if (st.activeModal !== "none") {
+        if (e.key === "Escape") st.closeModal();
+        else if (e.code === "KeyM" && st.activeModal === "saga-map") st.closeModal();
         return;
       }
 
@@ -276,39 +287,33 @@ export default function App() {
   const ui = UI_STRINGS[locale];
 
   return (
-    <main className="relative h-screen w-screen overflow-hidden bg-[#0a0c10]">
-      {/* Full-Bleed Continuous 3D Space Canvas */}
+    <main className="relative h-screen w-screen overflow-hidden bg-canvas">
       <div
         ref={hostRef}
         data-testid="observatory-canvas"
         className="absolute inset-0 h-full w-full"
       />
 
-      {/* Crisp 3D-Projected Astronomical Labels */}
       <div
         ref={labelLayerRef}
         aria-hidden="true"
         className="pointer-events-none fixed inset-0 z-10 overflow-hidden"
       />
 
-      {/* Graceful WebGL Fallback Notice */}
       {webglUnavailable && (
         <div className="pointer-events-none fixed inset-0 z-10 flex items-center justify-center p-6">
-          <div className="obs-glass max-w-md rounded-2xl p-5 text-center">
-            <h2 className="font-editorial text-lg text-[#f5f8fd]">
+          <div className="obs-panel max-w-md rounded-2xl p-5 text-center">
+            <h2 className="font-editorial text-lg text-ink-primary">
               {ui.webglFallbackTitle}
             </h2>
-            <p className="mt-2 text-xs text-[#9fb1c9]">{ui.webglFallbackBody}</p>
+            <p className="mt-2 text-xs text-ink-secondary">{ui.webglFallbackBody}</p>
           </div>
         </div>
       )}
 
-      {/* Floating Matte Scientific Observatory HUD */}
       <ObservatoryHUD
         physics={physics}
-        onPulseSound={(kind?: PulseSoundKind) =>
-          audioRef.current?.triggerPulse(kind)
-        }
+        onPulseSound={(kind?: PulseSoundKind) => cosmicAudio.triggerPulse(kind)}
       />
     </main>
   );

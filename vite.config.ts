@@ -1,27 +1,45 @@
-import { defineConfig } from "vite";
+import { defineConfig, type Plugin } from "vite";
 import react from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
 
+function katexWoff2OnlyPlugin(): Plugin {
+  return {
+    name: "katex-woff2-only",
+    enforce: "pre",
+    transform(code, id) {
+      const cleanId = id.split("?")[0];
+      if (!/katex.*\.css$/.test(cleanId)) return null;
+      return {
+        code: code.replace(
+          /,\s*url\([^)]+\.(?:woff|ttf)\)\s*format\("(?:woff|truetype)"\)/g,
+          "",
+        ),
+        map: null,
+      };
+    },
+  };
+}
+
 export default defineConfig({
   base: "./",
-  plugins: [react(), tailwindcss()],
+  plugins: [katexWoff2OnlyPlugin(), react(), tailwindcss()],
   server: { host: "0.0.0.0", port: 3000 },
   build: {
     target: "es2022",
-    chunkSizeWarningLimit: 700,
+    chunkSizeWarningLimit: 650,
     rolldownOptions: {
       output: {
         codeSplitting: {
           groups: [
             {
-              name: "three-addons",
-              test: /node_modules\/three\/examples\//,
-              priority: 20,
+              name: "three-core",
+              test: /node_modules\/three\/build\//,
+              priority: 25,
             },
             {
-              name: "three-core",
-              test: /node_modules\/three\//,
-              priority: 10,
+              name: "three-addons",
+              test: /node_modules\/three\/examples\/jsm\//,
+              priority: 20,
             },
             {
               name: "katex",
@@ -35,7 +53,7 @@ export default defineConfig({
             },
             {
               name: "astro-math",
-              test: /node_modules\/(astronomy-engine|d3-geo)\//,
+              test: /node_modules\/astronomy-engine\//,
               priority: 15,
             },
           ],

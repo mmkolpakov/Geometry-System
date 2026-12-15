@@ -1,0 +1,503 @@
+/**
+ * Act 02 — Three Suns Barycentric 3D N-Body Chaos & Potential Well.
+ */
+
+import * as THREE from "three";
+import { kelvinToLinearRgb } from "../../domain/blackbody";
+import {
+  useObservatoryStore,
+  type ObservatoryState,
+} from "../../state/observatoryStore";
+import { disposeObjectTree } from "../modelUtils";
+import { PALETTE } from "../palette";
+import { createPlanetBumpTexture } from "../proceduralTextures";
+import {
+  ATMOSPHERE_RIM_FRAGMENT,
+  ATMOSPHERE_RIM_VERTEX,
+  POTENTIAL_WELL_FRAGMENT,
+  POTENTIAL_WELL_VERTEX,
+} from "../shaders";
+import type {
+  ActEnvironmentConfig,
+  CameraPreset,
+  EngineContext,
+  ISceneController,
+} from "../types";
+
+const TRAIL_CAPACITY = 260;
+const TRAIL_FADE_FULL = Float32Array.from(
+  { length: TRAIL_CAPACITY },
+  (_, i) => 0.08 + 1.07 * Math.pow((i + 1) / TRAIL_CAPACITY, 1.8),
+);
+
+function evaluatePotentialY(
+  x: number,
+  z: number,
+  bodies: readonly { mass: number; pos: [number, number, number] }[],
+  comX: number,
+  comY: number,
+  comZ: number,
+): number {
+  const yRef = -0.35;
+  let phi = 0;
+  for (let i = 0; i < 3; i++) {
+    const b = bodies[i];
+    if (!b || b.mass <= 0) continue;
+    const dx = x - (b.pos[0] - comX);
+    const dz = z - (b.pos[2] - comZ);
+    const dy = b.pos[1] - comY - yRef;
+    const d = Math.sqrt(dx * dx + dz * dz + dy * dy * 0.35 + 0.24);
+    phi -= b.mass / d;
+  }
+  return Math.max(-2.35, phi * 0.62);
+}
+
+export class TripleSunsScene implements ISceneController {
+  readonly actId = "three-suns" as const;
+  readonly group = new THREE.Group();
+  readonly camera: CameraPreset = {
+    pos: [0, 6.2, 11.4],
+    target: [0, -0.35, 0],
+    fov: 44,
+    near: 0.1,
+    far: 1400,
+    minDistance: 0.6,
+    maxDistance: 85,
+  };
+
+  private tripleMeshes: THREE.Mesh[] = [];
+  private tripleCoronas: (THREE.Sprite | null)[] = [];
+  private tripleLights: (THREE.PointLight | null)[] = [];
+  private tripleGhostMeshes: THREE.Mesh[] = [];
+  private tripleTrails: {
+    line: THREE.Line;
+    ring: Float32Array;
+    cols: Float32Array;
+    count: number;
+  }[] = [];
+  private tripleGhostTrails: {
+    line: THREE.Line;
+    ring: Float32Array;
+    count: number;
+  }[] = [];
+  private potentialMesh: THREE.Mesh;
+  private potentialDropStems: THREE.LineSegments;
+  private potentialFootprints: THREE.Mesh[] = [];
+  private velocityArrows: THREE.ArrowHelper[] = [];
+  private lastTriplePreset = "";
+  private lastTriplePerturbation = 0;
+  private lastTripleSimTime = -1;
+  private tmpDir = new THREE.Vector3();
+
+  constructor(ctx: EngineContext) {
+    const bodies = useObservatoryStore.getState().sim.bodies;
+    const unitSphere = new THREE.SphereGeometry(1, 36, 22);
+    const ghostSphere = new THREE.SphereGeometry(0.92, 16, 12);
+    const earthTex = ctx.assets.loadImageTexture("./textures/earth.png");
+
+    for (let i = 0; i < bodies.length; i++) {
+      const b = bodies[i];
+      const isStar = b.kind === "star";
+      const [lr, lg, lb] = isStar ? kelvinToLinearRgb(b.tempK) : [0.18, 0.44, 0.62];
+
+      const mat = isStar
+        ? ctx.createStarMaterial(b.tempK)
+        : new THREE.MeshStandardMaterial({
+            map: earthTex,
+            bumpMap: createPlanetBumpTexture(701, false, ctx.assets.maxAnisotropy),
+            bumpScale: 0.015,
+            roughness: 0.78,
+            metalness: 0.08,
+          });
+      const mesh = new THREE.Mesh(unitSphere, mat);
+      mesh.scale.setScalar(b.visualRadius);
+
+      let corona: THREE.Sprite | null = null;
+      let ptLight: THREE.PointLight | null = null;
+      if (isStar) {
+        corona = ctx.createCoronaSprite(b.tempK, 3.2, 0.56);
+        mesh.add(corona);
+        ptLight = new THREE.PointLight(new THREE.Color(lr, lg, lb), 2.1, 36, 0.45);
+        mesh.add(ptLight);
+      } else {
+        mesh.add(
+          new THREE.Mesh(
+            new THREE.SphereGeometry(1.18, 24, 16),
+            new THREE.ShaderMaterial({
+              vertexShader: ATMOSPHERE_RIM_VERTEX,
+              fragmentShader: ATMOSPHERE_RIM_FRAGMENT,
+              uniforms: {
+                uColor: { value: new THREE.Color(0.38, 0.78, 1.35) },
+                uIntensity: { value: 1.35 },
+              },
+              transparent: true,
+              depthWrite: false,
+              blending: THREE.AdditiveBlending,
+            }),
+          ),
+        );
+      }
+      this.group.add(mesh);
+      this.tripleMeshes.push(mesh);
+      this.tripleCoronas.push(corona);
+      this.tripleLights.push(ptLight);
+
+      const ghost = new THREE.Mesh(
+        ghostSphere,
+        new THREE.MeshBasicMaterial({
+          color: PALETTE.cyan,
+          wireframe: true,
+          transparent: true,
+          opacity: 0.52,
+        }),
+      );
+      ghost.scale.setScalar(b.visualRadius);
+      ghost.visible = false;
+      this.group.add(ghost);
+      this.tripleGhostMeshes.push(ghost);
+
+      const ring = new Float32Array(TRAIL_CAPACITY * 3);
+      const cols = new Float32Array(TRAIL_CAPACITY * 3);
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute("position", new THREE.BufferAttribute(ring, 3));
+      geo.setAttribute("color", new THREE.BufferAttribute(cols, 3));
+      geo.setDrawRange(0, 0);
+      // White base material color so per-vertex trail fade colors are never squared!
+      const line = new THREE.Line(
+        geo,
+        new THREE.LineBasicMaterial({
+          color: 0xffffff,
+          vertexColors: true,
+          transparent: true,
+          opacity: isStar ? 0.82 : 0.92,
+        }),
+      );
+      this.group.add(line);
+      this.tripleTrails.push({ line, ring, cols, count: 0 });
+
+      const gRing = new Float32Array(TRAIL_CAPACITY * 3);
+      const gGeo = new THREE.BufferGeometry();
+      gGeo.setAttribute("position", new THREE.BufferAttribute(gRing, 3));
+      gGeo.setDrawRange(0, 0);
+      const gLine = new THREE.Line(
+        gGeo,
+        new THREE.LineBasicMaterial({
+          color: PALETTE.cyan,
+          transparent: true,
+          opacity: 0.36,
+        }),
+      );
+      gLine.visible = false;
+      this.group.add(gLine);
+      this.tripleGhostTrails.push({ line: gLine, ring: gRing, count: 0 });
+
+      const arrow = new THREE.ArrowHelper(
+        new THREE.Vector3(1, 0, 0),
+        new THREE.Vector3(),
+        0.8,
+        isStar ? 0xe3b469 : 0x6ec4db,
+        0.16,
+        0.09,
+      );
+      arrow.visible = false;
+      this.group.add(arrow);
+      this.velocityArrows.push(arrow);
+
+      const fp = new THREE.Mesh(
+        new THREE.RingGeometry(isStar ? 0.14 : 0.08, isStar ? 0.22 : 0.13, 32),
+        new THREE.MeshBasicMaterial({
+          color: new THREE.Color(lr, lg, lb),
+          side: THREE.DoubleSide,
+          transparent: true,
+          opacity: 0.88,
+          depthWrite: false,
+        }),
+      );
+      fp.rotation.x = -Math.PI / 2;
+      this.group.add(fp);
+      this.potentialFootprints.push(fp);
+    }
+
+    const eqPts: THREE.Vector3[] = [];
+    for (let i = 0; i <= 128; i++) {
+      const a = (i / 128) * Math.PI * 2;
+      eqPts.push(new THREE.Vector3(Math.cos(a) * 6.5, 0, Math.sin(a) * 6.5));
+    }
+    this.group.add(
+      new THREE.Line(
+        new THREE.BufferGeometry().setFromPoints(eqPts),
+        new THREE.LineBasicMaterial({
+          color: PALETTE.cyan,
+          transparent: true,
+          opacity: 0.14,
+        }),
+      ),
+    );
+
+    const potGeo = new THREE.PlaneGeometry(28, 28, 72, 72);
+    potGeo.rotateX(-Math.PI / 2);
+    this.potentialMesh = new THREE.Mesh(
+      potGeo,
+      new THREE.ShaderMaterial({
+        vertexShader: POTENTIAL_WELL_VERTEX,
+        fragmentShader: POTENTIAL_WELL_FRAGMENT,
+        uniforms: {
+          uMaxRadius: { value: 13.8 },
+          uWellStars: {
+            value: [
+              new THREE.Vector4(-1.75, 0.28, -0.35, 1.08),
+              new THREE.Vector4(1.65, -0.24, 0.42, 0.94),
+              new THREE.Vector4(0.15, -0.1, 2.25, 0.98),
+            ],
+          },
+        },
+        transparent: true,
+        depthWrite: false,
+        side: THREE.DoubleSide,
+      }),
+    );
+    this.potentialMesh.position.y = -1.25;
+    this.potentialMesh.frustumCulled = false;
+    this.group.add(this.potentialMesh);
+
+    const stemPos = new Float32Array(bodies.length * 2 * 3);
+    const stemCol = new Float32Array(bodies.length * 2 * 3);
+    const stemGeo = new THREE.BufferGeometry();
+    stemGeo.setAttribute("position", new THREE.BufferAttribute(stemPos, 3));
+    stemGeo.setAttribute("color", new THREE.BufferAttribute(stemCol, 3));
+    this.potentialDropStems = new THREE.LineSegments(
+      stemGeo,
+      new THREE.LineBasicMaterial({
+        vertexColors: true,
+        transparent: true,
+        opacity: 0.65,
+      }),
+    );
+    this.potentialDropStems.frustumCulled = false;
+    this.group.add(this.potentialDropStems);
+  }
+
+  getEnvironment(): ActEnvironmentConfig {
+    return {
+      selfLit: true,
+      ambientIntensity: 0.24,
+      keyIntensity: 0,
+      showAmbientStars: true,
+      showMilkyWay: true,
+      bloomStrength: 0.28,
+      shadowMapEnabled: false,
+      fog: null,
+    };
+  }
+
+  private resetTrails(): void {
+    for (const t of this.tripleTrails) {
+      t.count = 0;
+      t.line.geometry.setDrawRange(0, 0);
+    }
+    for (const t of this.tripleGhostTrails) {
+      t.count = 0;
+      t.line.geometry.setDrawRange(0, 0);
+    }
+  }
+
+  private appendTrailPoint(
+    trail: {
+      line: THREE.Line;
+      ring: Float32Array;
+      cols?: Float32Array;
+      count: number;
+    },
+    x: number,
+    y: number,
+    z: number,
+    r = 1,
+    g = 1,
+    b = 1,
+  ): void {
+    if (trail.count < TRAIL_CAPACITY) {
+      const idx = trail.count * 3;
+      trail.ring[idx] = x;
+      trail.ring[idx + 1] = y;
+      trail.ring[idx + 2] = z;
+      trail.count++;
+    } else {
+      trail.ring.copyWithin(0, 3);
+      const idx = (TRAIL_CAPACITY - 1) * 3;
+      trail.ring[idx] = x;
+      trail.ring[idx + 1] = y;
+      trail.ring[idx + 2] = z;
+    }
+    if (trail.cols) {
+      const n = trail.count;
+      const isFull = n === TRAIL_CAPACITY;
+      for (let i = 0; i < n; i++) {
+        const fade = isFull
+          ? TRAIL_FADE_FULL[i]
+          : 0.08 + 1.07 * Math.pow((i + 1) / Math.max(1, n), 1.8);
+        const ci = i * 3;
+        trail.cols[ci] = r * fade;
+        trail.cols[ci + 1] = g * fade;
+        trail.cols[ci + 2] = b * fade;
+      }
+      (trail.line.geometry.getAttribute("color") as THREE.BufferAttribute).needsUpdate =
+        true;
+    }
+    const attr = trail.line.geometry.getAttribute("position") as THREE.BufferAttribute;
+    attr.needsUpdate = true;
+    trail.line.geometry.setDrawRange(0, trail.count);
+  }
+
+  update(_dt: number, _elapsed: number, state: ObservatoryState): void {
+    const timeJumped =
+      state.sim.time < this.lastTripleSimTime ||
+      Math.abs(state.sim.time - this.lastTripleSimTime) > 0.6;
+    if (
+      state.triplePreset !== this.lastTriplePreset ||
+      state.perturbationVx !== this.lastTriplePerturbation ||
+      timeJumped
+    ) {
+      this.lastTriplePreset = state.triplePreset;
+      this.lastTriplePerturbation = state.perturbationVx;
+      this.resetTrails();
+    }
+    const advanced = state.sim.time > this.lastTripleSimTime + 1e-6;
+    this.lastTripleSimTime = state.sim.time;
+
+    const bodies = state.sim.bodies;
+    const ghosts = state.sim.ghostBodies;
+    let mSum = 0;
+    let comX = 0;
+    let comY = 0;
+    let comZ = 0;
+    for (const b of bodies) {
+      if (b.mass <= 0) continue;
+      mSum += b.mass;
+      comX += b.mass * b.pos[0];
+      comY += b.mass * b.pos[1];
+      comZ += b.mass * b.pos[2];
+    }
+    if (mSum > 0) {
+      comX /= mSum;
+      comY /= mSum;
+      comZ /= mSum;
+    }
+
+    const stemAttr = this.potentialDropStems.geometry.getAttribute(
+      "position",
+    ) as THREE.BufferAttribute;
+    const stemColAttr = this.potentialDropStems.geometry.getAttribute(
+      "color",
+    ) as THREE.BufferAttribute;
+
+    for (let i = 0; i < Math.min(bodies.length, this.tripleMeshes.length); i++) {
+      const b = bodies[i];
+      const rx = b.pos[0] - comX;
+      const ry = b.pos[1] - comY;
+      const rz = b.pos[2] - comZ;
+      const mesh = this.tripleMeshes[i];
+      mesh.position.set(rx, ry, rz);
+      mesh.scale.setScalar(b.visualRadius);
+
+      const [lr, lg, lb] =
+        b.kind === "star" ? kelvinToLinearRgb(b.tempK) : [0.3, 0.72, 0.9];
+
+      if (b.kind === "star") {
+        if (mesh.material instanceof THREE.ShaderMaterial) {
+          (mesh.material.uniforms.uColor.value as THREE.Color).setRGB(lr, lg, lb);
+        }
+        const corona = this.tripleCoronas[i];
+        if (corona) {
+          (corona.material as THREE.SpriteMaterial).color.setRGB(lr, lg, lb);
+        }
+        const ptLight = this.tripleLights[i];
+        if (ptLight) {
+          ptLight.color.setRGB(lr, lg, lb);
+        }
+      }
+
+      if (advanced) {
+        this.appendTrailPoint(this.tripleTrails[i], rx, ry, rz, lr, lg, lb);
+      }
+
+      const arrow = this.velocityArrows[i];
+      arrow.visible = state.showVectors;
+      if (arrow.visible) {
+        const speed = Math.hypot(b.vel[0], b.vel[1], b.vel[2]);
+        if (speed > 1e-4) {
+          this.tmpDir.set(b.vel[0], b.vel[1], b.vel[2]).normalize();
+          arrow.position.set(
+            rx + this.tmpDir.x * (b.visualRadius + 0.04),
+            ry + this.tmpDir.y * (b.visualRadius + 0.04),
+            rz + this.tmpDir.z * (b.visualRadius + 0.04),
+          );
+          arrow.setDirection(this.tmpDir);
+          arrow.setLength(Math.min(1.65, speed * 0.75), 0.16, 0.08);
+        }
+      }
+
+      const gMesh = this.tripleGhostMeshes[i];
+      const gTrail = this.tripleGhostTrails[i];
+      if (ghosts && ghosts[i] && state.perturbationVx > 0) {
+        const grx = ghosts[i].pos[0] - comX;
+        const gry = ghosts[i].pos[1] - comY;
+        const grz = ghosts[i].pos[2] - comZ;
+        gMesh.visible = true;
+        gTrail.line.visible = true;
+        gMesh.scale.setScalar(b.visualRadius);
+        gMesh.position.set(grx, gry, grz);
+        if (advanced) {
+          this.appendTrailPoint(gTrail, grx, gry, grz);
+        }
+      } else {
+        gMesh.visible = false;
+        gTrail.line.visible = false;
+      }
+
+      const wellWorldY =
+        this.potentialMesh.position.y +
+        evaluatePotentialY(rx, rz, bodies, comX, comY, comZ);
+      stemAttr.setXYZ(2 * i, rx, ry, rz);
+      stemAttr.setXYZ(2 * i + 1, rx, wellWorldY, rz);
+      stemColAttr.setXYZ(2 * i, lr, lg, lb);
+      stemColAttr.setXYZ(2 * i + 1, lr * 0.85, lg * 0.85, lb * 0.85);
+
+      const fp = this.potentialFootprints[i];
+      if (fp) {
+        fp.visible = state.showPotentialGrid;
+        fp.position.set(rx, wellWorldY + 0.025, rz);
+        (fp.material as THREE.MeshBasicMaterial).color.setRGB(lr, lg, lb);
+      }
+    }
+
+    stemAttr.needsUpdate = true;
+    stemColAttr.needsUpdate = true;
+    this.potentialDropStems.visible = state.showPotentialGrid;
+    this.potentialMesh.visible = state.showPotentialGrid;
+    if (state.showPotentialGrid) {
+      const potMat = this.potentialMesh.material as THREE.ShaderMaterial;
+      const uStars = potMat.uniforms.uWellStars.value as THREE.Vector4[];
+      for (let i = 0; i < 3; i++) {
+        const b = bodies[i];
+        if (b && b.kind === "star") {
+          uStars[i].set(
+            b.pos[0] - comX,
+            b.pos[1] - comY,
+            b.pos[2] - comZ,
+            b.mass,
+          );
+        } else {
+          uStars[i].set(0, 0, 0, 0);
+        }
+      }
+    }
+  }
+
+  dispose(ctx: EngineContext): void {
+    disposeObjectTree(
+      this.group,
+      ctx.assets.protectedTextures,
+      ctx.assets.protectedGeometries,
+    );
+  }
+}

@@ -14,7 +14,7 @@ export const GARGANTUA_RAYMARCH_VERTEX = /* glsl */ `
 
   void main() {
     vLocalPos = position;
-    // Exact inverse of translation + rotation + uniform scale in GLSL ES 1.00
+    // Exact inverse of translation + rotation + uniform scale (WebGL2 GLSL)
     vec3 delta = cameraPosition - modelMatrix[3].xyz;
     float s2 = max(1e-6, dot(modelMatrix[0].xyz, modelMatrix[0].xyz));
     vLocalCam = (transpose(mat3(modelMatrix)) * delta) / s2;
@@ -43,17 +43,6 @@ export const GARGANTUA_RAYMARCH_FRAGMENT = /* glsl */ `
       mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), f.x),
       f.y
     );
-  }
-
-  float fbm(vec2 p) {
-    float v = 0.0;
-    float a = 0.5;
-    for (int i = 0; i < 3; i++) {
-      v += a * noise(p);
-      p *= 2.07;
-      a *= 0.5;
-    }
-    return v;
   }
 
   vec4 sampleAccretionDisk(vec3 hitPos, vec3 rayDir, float r) {

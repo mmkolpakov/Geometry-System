@@ -5,23 +5,11 @@
  */
 
 import * as THREE from "three";
+import { hashIndex } from "../domain/random";
 import { createMetalMaterial, tagObjectTree } from "./modelUtils";
+import { PALETTE } from "./palette";
+import type { HullTrimPBRTextures } from "./proceduralTextures";
 import { WAVE_SHELL_FRAGMENT, WAVE_SHELL_VERTEX } from "./shaders";
-
-function makeStandardMat(
-  color: string,
-  metalness: number,
-  roughness: number,
-  metalNormalTex: THREE.Texture | null,
-  envMap: THREE.Texture | null,
-  doubleSide = false,
-): THREE.MeshStandardMaterial {
-  return createMetalMaterial(color, metalness, roughness, metalNormalTex, envMap, {
-    doubleSide,
-    normalScale: 0.35,
-    envMapIntensity: 1.25,
-  });
-}
 
 /**
  * Voyager 1 / 2 scale CAD assembly:
@@ -36,10 +24,10 @@ export function buildVoyagerProbe(
   tagBodyId?: string,
 ): THREE.Group {
   const root = new THREE.Group();
-  const whitePaint = makeStandardMat("#e2e8f0", 0.25, 0.42, metalNormalTex, envMap, true);
-  const darkCarbon = makeStandardMat("#1e242d", 0.55, 0.52, metalNormalTex, envMap);
-  const goldKapton = makeStandardMat("#d9a441", 0.85, 0.26, metalNormalTex, envMap);
-  const strutAlloy = makeStandardMat("#9aa8b8", 0.8, 0.3, metalNormalTex, envMap);
+  const whitePaint = createMetalMaterial("#e2e8f0", 0.25, 0.42, metalNormalTex, envMap, { doubleSide: true });
+  const darkCarbon = createMetalMaterial(PALETTE.darkCarbon, 0.55, 0.52, metalNormalTex, envMap);
+  const goldKapton = createMetalMaterial(PALETTE.amberGold, 0.85, 0.26, metalNormalTex, envMap);
+  const strutAlloy = createMetalMaterial("#9aa8b8", 0.8, 0.3, metalNormalTex, envMap);
 
   // Curved parabolic High-Gain Antenna facing +Z (looks toward Sun)
   const dishProfile: THREE.Vector2[] = [];
@@ -63,15 +51,15 @@ export function buildVoyagerProbe(
   subRef.position.z = 0.145;
   root.add(subRef);
 
+  const strutGeo = new THREE.CylinderGeometry(0.004, 0.004, 1, 6);
   for (let k = 0; k < 3; k++) {
     const a = (k / 3) * Math.PI * 2;
     const start = new THREE.Vector3(Math.cos(a) * 0.15, Math.sin(a) * 0.15, 0.032);
     const end = new THREE.Vector3(Math.cos(a) * 0.025, Math.sin(a) * 0.025, 0.142);
     const dir = end.clone().sub(start);
-    const strut = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.004, 0.004, dir.length(), 6),
-      strutAlloy,
-    );
+    const len = dir.length();
+    const strut = new THREE.Mesh(strutGeo, strutAlloy);
+    strut.scale.y = len;
     strut.position.copy(start).addScaledVector(dir, 0.5);
     strut.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir.normalize());
     root.add(strut);
@@ -164,24 +152,19 @@ export function buildVoyagerProbe(
     root.add(whip);
   }
 
-  // Subtle golden locator halo for solar-overview readability
   const locator = new THREE.Mesh(
     new THREE.RingGeometry(0.32, 0.35, 36),
     new THREE.MeshBasicMaterial({
-      color: "#e3b469",
+      color: PALETTE.amber,
       transparent: true,
       opacity: 0.42,
       side: THREE.DoubleSide,
     }),
   );
+  locator.name = "probe-locator";
   root.add(locator);
 
-  if (tagBodyId) {
-    root.userData = { bodyId: tagBodyId };
-    root.traverse((obj) => {
-      obj.userData = { bodyId: tagBodyId };
-    });
-  }
+  tagObjectTree(root, tagBodyId);
   return root;
 }
 
@@ -196,10 +179,10 @@ export function buildNewHorizonsProbe(
   tagBodyId?: string,
 ): THREE.Group {
   const root = new THREE.Group();
-  const whitePaint = makeStandardMat("#e5ecf4", 0.28, 0.4, metalNormalTex, envMap, true);
-  const goldKapton = makeStandardMat("#dfb04b", 0.86, 0.24, metalNormalTex, envMap);
-  const darkCarbon = makeStandardMat("#202630", 0.58, 0.5, metalNormalTex, envMap);
-  const alloy = makeStandardMat("#9fb0c4", 0.82, 0.28, metalNormalTex, envMap);
+  const whitePaint = createMetalMaterial("#e5ecf4", 0.28, 0.4, metalNormalTex, envMap, { doubleSide: true });
+  const goldKapton = createMetalMaterial("#dfb04b", 0.86, 0.24, metalNormalTex, envMap);
+  const darkCarbon = createMetalMaterial("#202630", 0.58, 0.5, metalNormalTex, envMap);
+  const alloy = createMetalMaterial("#9fb0c4", 0.82, 0.28, metalNormalTex, envMap);
 
   const shape = new THREE.Shape();
   shape.moveTo(0, 0.15);
@@ -261,12 +244,13 @@ export function buildNewHorizonsProbe(
   const locator = new THREE.Mesh(
     new THREE.RingGeometry(0.28, 0.31, 32),
     new THREE.MeshBasicMaterial({
-      color: "#6ec4db",
+      color: PALETTE.cyan,
       transparent: true,
       opacity: 0.42,
       side: THREE.DoubleSide,
     }),
   );
+  locator.name = "probe-locator";
   root.add(locator);
 
   tagObjectTree(root, tagBodyId);
@@ -274,14 +258,12 @@ export function buildNewHorizonsProbe(
 }
 
 /**
- * Detailed industrial Stellar-Class Dreadnought ("Natural Selection" / "Blue Space" class):
- *  - Multi-section octagonal paneled hull, layered bow armor wedge, twin railgun turrets
+ * Industrial Stellar-Class Dreadnought ("Natural Selection" / "Blue Space" class):
+ *  - Sci-fi armor trim-sheet PBR hull + sculpted beveled prow wedge + twin railgun turrets
  *  - Structural dorsal keel truss, recessed lit bridge citadel windows, quad magnetic fusion bells
  *  - Radiating dark-carbon thermal fins with faint glowing heat-pipe edge strips
  */
 function buildStellarDreadnought(
-  metalNormalTex: THREE.Texture | null,
-  envMap: THREE.Texture | null,
   hullMat: THREE.MeshStandardMaterial,
   darkArmor: THREE.MeshStandardMaterial,
   radiatorMat: THREE.MeshStandardMaterial,
@@ -289,7 +271,7 @@ function buildStellarDreadnought(
 ): THREE.Group {
   const ship = new THREE.Group();
   const heatPipeMat = new THREE.MeshBasicMaterial({ color: "#c85224" });
-  const bridgeGlow = new THREE.MeshBasicMaterial({ color: "#ffd990" });
+  const bridgeGlow = new THREE.MeshBasicMaterial({ color: PALETTE.amberBright });
 
   // Tapered octagonal primary engineering hull
   const mainHull = new THREE.Mesh(
@@ -299,14 +281,22 @@ function buildStellarDreadnought(
   mainHull.rotation.z = Math.PI / 2;
   ship.add(mainHull);
 
-  // Stepped armored bow prow & dorsal/ventral strakes
-  const bowWedge = new THREE.Mesh(
-    new THREE.ConeGeometry(0.118, 0.46, 8),
-    darkArmor,
-  );
-  bowWedge.rotation.z = -Math.PI / 2;
-  bowWedge.position.x = 0.99;
-  ship.add(bowWedge);
+  // Beveled industrial prow ram / armored bow wedge
+  const prowShape = new THREE.Shape();
+  prowShape.moveTo(0, -0.09);
+  prowShape.lineTo(0.46, -0.025);
+  prowShape.lineTo(0.52, 0.015);
+  prowShape.lineTo(0, 0.09);
+  prowShape.closePath();
+  const bowGeo = new THREE.ExtrudeGeometry(prowShape, {
+    depth: 0.16,
+    bevelEnabled: true,
+    bevelThickness: 0.024,
+    bevelSize: 0.022,
+    bevelSegments: 2,
+  });
+  bowGeo.translate(0.75, 0, -0.08);
+  ship.add(new THREE.Mesh(bowGeo, darkArmor));
 
   for (const sgn of [-1, 1]) {
     const cheekArmor = new THREE.Mesh(
@@ -318,12 +308,10 @@ function buildStellarDreadnought(
   }
 
   // Heavy structural frame rings + equipment trench spine
+  const collarGeo = new THREE.CylinderGeometry(0.156, 0.156, 0.055, 8);
+  collarGeo.rotateZ(Math.PI / 2);
   for (const rx of [-0.56, -0.22, 0.14, 0.52]) {
-    const collar = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.156, 0.156, 0.055, 8),
-      darkArmor,
-    );
-    collar.rotation.z = Math.PI / 2;
+    const collar = new THREE.Mesh(collarGeo, darkArmor);
     collar.position.x = rx;
     ship.add(collar);
   }
@@ -349,18 +337,14 @@ function buildStellarDreadnought(
   ship.add(mast);
 
   // Twin dorsal electromagnetic railgun turrets
+  const turretBaseGeo = new THREE.CylinderGeometry(0.036, 0.046, 0.032, 8);
+  const barrelGeo = new THREE.CylinderGeometry(0.006, 0.007, 0.16, 6);
   for (const tx of [0.36, 0.58]) {
-    const turretBase = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.036, 0.046, 0.032, 8),
-      darkArmor,
-    );
+    const turretBase = new THREE.Mesh(turretBaseGeo, darkArmor);
     turretBase.position.set(tx, 0.13, 0);
     ship.add(turretBase);
     for (const tz of [-0.014, 0.014]) {
-      const barrel = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.006, 0.007, 0.16, 6),
-        hullMat,
-      );
+      const barrel = new THREE.Mesh(barrelGeo, hullMat);
       barrel.rotation.z = -Math.PI / 2 + 0.12;
       barrel.position.set(tx + 0.07, 0.145, tz);
       ship.add(barrel);
@@ -368,19 +352,15 @@ function buildStellarDreadnought(
   }
 
   // Dual lateral heat-rejection radiator arrays + cherry-orange heat-pipe edge strips
+  const finGeo = new THREE.BoxGeometry(0.48, 0.01, 0.52);
+  const pipeGeo = new THREE.BoxGeometry(0.46, 0.012, 0.014);
   for (const sgn of [-1, 1]) {
-    const fin = new THREE.Mesh(
-      new THREE.BoxGeometry(0.48, 0.01, 0.52),
-      radiatorMat,
-    );
+    const fin = new THREE.Mesh(finGeo, radiatorMat);
     fin.position.set(-0.46, 0, sgn * 0.34);
     fin.rotation.x = sgn * 0.16;
     ship.add(fin);
 
-    const pipeEdge = new THREE.Mesh(
-      new THREE.BoxGeometry(0.46, 0.012, 0.014),
-      heatPipeMat,
-    );
+    const pipeEdge = new THREE.Mesh(pipeGeo, heatPipeMat);
     pipeEdge.position.set(-0.46, sgn * 0.042, sgn * 0.59);
     ship.add(pipeEdge);
   }
@@ -394,21 +374,18 @@ function buildStellarDreadnought(
   aftBlock.position.x = -0.82;
   ship.add(aftBlock);
 
+  const bellGeo = new THREE.CylinderGeometry(0.032, 0.052, 0.11, 10, 1, true);
+  bellGeo.rotateZ(Math.PI / 2);
+  const plumeGeo = new THREE.ConeGeometry(0.042, 0.36, 12, 1, true);
+  plumeGeo.rotateZ(Math.PI / 2);
+
   for (const dy of [-0.055, 0.055]) {
     for (const dz of [-0.055, 0.055]) {
-      const bell = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.032, 0.052, 0.11, 10, 1, true),
-        darkArmor,
-      );
-      bell.rotation.z = Math.PI / 2;
+      const bell = new THREE.Mesh(bellGeo, darkArmor);
       bell.position.set(-0.94, dy, dz);
       ship.add(bell);
 
-      const plume = new THREE.Mesh(
-        new THREE.ConeGeometry(0.042, 0.36, 12, 1, true),
-        plumeMat,
-      );
-      plume.rotation.z = Math.PI / 2;
+      const plume = new THREE.Mesh(plumeGeo, plumeMat);
       plume.position.set(-1.14, dy, dz);
       ship.add(plume);
     }
@@ -426,11 +403,32 @@ function buildStellarDreadnought(
 export function buildDoomsdayFleet(
   metalNormalTex: THREE.Texture | null,
   envMap: THREE.Texture | null,
+  hullPBR?: HullTrimPBRTextures | null,
 ): { group: THREE.Group; shipAnchors: THREE.Vector3[] } {
   const group = new THREE.Group();
-  const hullMat = makeStandardMat("#899db5", 0.78, 0.32, metalNormalTex, envMap);
-  const darkArmor = makeStandardMat("#293444", 0.7, 0.42, metalNormalTex, envMap);
-  const radiatorMat = makeStandardMat("#3f4e63", 0.55, 0.48, metalNormalTex, envMap, true);
+  const hullMat = createMetalMaterial(
+    hullPBR ? "#cdd8e8" : PALETTE.hullAlloy,
+    0.82,
+    0.34,
+    hullPBR ? hullPBR.normalMap : metalNormalTex,
+    envMap,
+    {
+      map: hullPBR?.map ?? null,
+      roughnessMap: hullPBR?.roughnessMap ?? null,
+      ...(hullPBR
+        ? {
+            emissive: "#ffcf85",
+            emissiveMap: hullPBR.emissiveMap,
+            emissiveIntensity: 1.15,
+          }
+        : {}),
+      normalScale: hullPBR ? 0.85 : 0.35,
+    },
+  );
+  const darkArmor = createMetalMaterial(PALETTE.darkArmor, 0.72, 0.42, metalNormalTex, envMap);
+  const radiatorMat = createMetalMaterial(PALETTE.radiator, 0.55, 0.48, metalNormalTex, envMap, {
+    doubleSide: true,
+  });
   const plumeMat = new THREE.ShaderMaterial({
     vertexShader: WAVE_SHELL_VERTEX,
     fragmentShader: WAVE_SHELL_FRAGMENT,
@@ -447,35 +445,21 @@ export function buildDoomsdayFleet(
   const shipAnchors: THREE.Vector3[] = [];
 
   // 1) Two Hero Mid-Distance Stellar Dreadnoughts (Natural Selection / Blue Space class)
-  const heroA = buildStellarDreadnought(
-    metalNormalTex,
-    envMap,
-    hullMat,
-    darkArmor,
-    radiatorMat,
-    plumeMat,
-  );
+  const heroA = buildStellarDreadnought(hullMat, darkArmor, radiatorMat, plumeMat);
   heroA.position.set(1.75, 0.62, -3.55);
   heroA.rotation.set(0.06, 0.28, -0.04);
   heroA.scale.setScalar(1.05);
   group.add(heroA);
   shipAnchors.push(heroA.position.clone());
 
-  const heroB = buildStellarDreadnought(
-    metalNormalTex,
-    envMap,
-    hullMat,
-    darkArmor,
-    radiatorMat,
-    plumeMat,
-  );
+  const heroB = buildStellarDreadnought(hullMat, darkArmor, radiatorMat, plumeMat);
   heroB.position.set(-1.15, -0.58, -4.45);
   heroB.rotation.set(-0.04, 0.16, 0.05);
   heroB.scale.setScalar(0.88);
   group.add(heroB);
   shipAnchors.push(heroB.position.clone());
 
-  // 2) 180 Distant Batched Fleet Warships arranged in the canonical 20x10-like rectangular grid wall
+  // 2) 180 Distant Batched Fleet Warships arranged in the canonical rectangular 3D grid wall
   const count = 180;
   const hullGeo = new THREE.BoxGeometry(0.28, 0.038, 0.046);
   const superstructureGeo = new THREE.BoxGeometry(0.11, 0.028, 0.068);
@@ -501,8 +485,8 @@ export function buildDoomsdayFleet(
     const idx = i % 60;
     const col = idx % 10;
     const row = Math.floor(idx / 10);
-    const h1 = ((i * 2654435761) >>> 0) / 4294967296;
-    const h2 = ((i * 2246822519) >>> 0) / 4294967296;
+    const h1 = hashIndex(i, 1);
+    const h2 = hashIndex(i, 2);
 
     const depthFactor = 1 + layer * 0.42;
     const sx = -1.65 + col * 0.62 * depthFactor + (h1 - 0.5) * 0.22;
@@ -550,9 +534,9 @@ export function buildCurvatureStarship(
   plumeMaterial: THREE.ShaderMaterial;
 } {
   const ship = new THREE.Group();
-  const titanium = makeStandardMat("#dce4f0", 0.84, 0.22, metalNormalTex, envMap);
-  const darkSpine = makeStandardMat("#2b3646", 0.72, 0.36, metalNormalTex, envMap);
-  const radiator = makeStandardMat("#4e5e75", 0.6, 0.4, metalNormalTex, envMap, true);
+  const titanium = createMetalMaterial(PALETTE.titanium, 0.84, 0.22, metalNormalTex, envMap);
+  const darkSpine = createMetalMaterial("#2b3646", 0.72, 0.36, metalNormalTex, envMap);
+  const radiator = createMetalMaterial("#4e5e75", 0.6, 0.4, metalNormalTex, envMap, { doubleSide: true });
 
   // Main multi-stage profiled fuselage (aligned along +X forward)
   const pts = [

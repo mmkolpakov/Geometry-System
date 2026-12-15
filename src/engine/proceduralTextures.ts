@@ -5,6 +5,7 @@
  */
 
 import * as THREE from "three";
+import { hashIndex } from "../domain/random";
 
 function hash2D(ix: number, iy: number, period: number, seed: number): number {
   const x = ((ix % period) + period) % period;
@@ -230,6 +231,129 @@ export function createEarthCloudsTexture(maxAnisotropy: number): THREE.DataTextu
   );
 }
 
+export interface HullTrimPBRTextures {
+  map: THREE.DataTexture;
+  normalMap: THREE.DataTexture;
+  roughnessMap: THREE.DataTexture;
+  emissiveMap: THREE.DataTexture;
+  dispose: () => void;
+}
+
+/**
+ * 512x512 industrial sci-fi hull armor trim-sheet (panel seams, bevel normals,
+ * specular wear mask, and micro viewport/sensor light strips) for capital dreadnoughts.
+ */
+export function createSciFiHullTrimTextures(
+  maxAnisotropy: number,
+): HullTrimPBRTextures {
+  const size = 256;
+  const height = new Float32Array(size * size);
+  const albedo = new Uint8Array(size * size * 4);
+  const rough = new Uint8Array(size * size * 4);
+  const emissive = new Uint8Array(size * size * 4);
+
+  for (let y = 0; y < size; y++) {
+    const v = y / size;
+    for (let x = 0; x < size; x++) {
+      const u = x / size;
+      // Macro armor grid + sub-panel hatches + riveted seam trenches
+      const gx = (u * 8) % 1;
+      const gy = (v * 6) % 1;
+      const sx = (u * 24) % 1;
+      const sy = (v * 18) % 1;
+      const majorSeam = gx < 0.04 || gy < 0.045;
+      const minorSeam = sx < 0.035 || sy < 0.04;
+      const panelHash = hashIndex(
+        Math.floor(u * 8) + Math.floor(v * 6) * 19,
+        77,
+      );
+      const microWear = tileFbm(u, v, 14, 3, 401);
+
+      const hVal = majorSeam
+        ? 0.14
+        : minorSeam
+          ? 0.34
+          : 0.62 + (panelHash - 0.5) * 0.12 + (microWear - 0.5) * 0.08;
+      height[y * size + x] = hVal;
+
+      const shade = majorSeam
+        ? 0.32
+        : minorSeam
+          ? 0.56
+          : 0.8 + (panelHash - 0.5) * 0.18 + (microWear - 0.5) * 0.09;
+      const idx = (y * size + x) * 4;
+      albedo[idx] = Math.round(165 * shade);
+      albedo[idx + 1] = Math.round(182 * shade);
+      albedo[idx + 2] = Math.round(204 * shade);
+      albedo[idx + 3] = 255;
+
+      const rVal = majorSeam
+        ? 215
+        : Math.round((0.24 + (1 - panelHash) * 0.22 + microWear * 0.14) * 255);
+      rough[idx] = rVal;
+      rough[idx + 1] = rVal;
+      rough[idx + 2] = rVal;
+      rough[idx + 3] = 255;
+
+      // Occasional warm viewport / status sensor slits inside specific armor cells
+      const isLitRow = Math.abs(gy - 0.52) < 0.032 && gx > 0.16 && gx < 0.84;
+      const cellLit = panelHash > 0.84 && isLitRow && ((Math.floor(u * 64) % 3) !== 0);
+      if (cellLit) {
+        emissive[idx] = 240;
+        emissive[idx + 1] = 195;
+        emissive[idx + 2] = 115;
+      } else {
+        emissive[idx] = 0;
+        emissive[idx + 1] = 0;
+        emissive[idx + 2] = 0;
+      }
+      emissive[idx + 3] = 255;
+    }
+  }
+
+  const normalBytes = heightToNormalData(height, size, 2.4);
+  const aniso = Math.min(8, maxAnisotropy);
+  const map = configureRepeatTexture(
+    new THREE.DataTexture(albedo, size, size, THREE.RGBAFormat),
+    2,
+    2,
+    aniso,
+    true,
+  );
+  const normalMap = configureRepeatTexture(
+    new THREE.DataTexture(normalBytes, size, size, THREE.RGBAFormat),
+    2,
+    2,
+    aniso,
+  );
+  const roughnessMap = configureRepeatTexture(
+    new THREE.DataTexture(rough, size, size, THREE.RGBAFormat),
+    2,
+    2,
+    aniso,
+  );
+  const emissiveMap = configureRepeatTexture(
+    new THREE.DataTexture(emissive, size, size, THREE.RGBAFormat),
+    2,
+    2,
+    aniso,
+    true,
+  );
+
+  return {
+    map,
+    normalMap,
+    roughnessMap,
+    emissiveMap,
+    dispose: () => {
+      map.dispose();
+      normalMap.dispose();
+      roughnessMap.dispose();
+      emissiveMap.dispose();
+    },
+  };
+}
+
 /**
  * Subtle cratered or zonal-banded grayscale bump map for rocky planets / gas giants.
  */
@@ -298,8 +422,8 @@ export function createMercuryTexture(maxAnisotropy: number): THREE.DataTexture {
   // Deterministic catalog of major craters & bright ejecta-ray basins
   const craters: [number, number, number, boolean][] = [];
   for (let i = 0; i < 64; i++) {
-    const cu = ((i * 2654435761) >>> 0) / 4294967296;
-    const cv = 0.14 + ((((i * 2246822519) >>> 0) / 4294967296) * 0.72);
+    const cu = hashIndex(i, 1);
+    const cv = 0.14 + hashIndex(i, 2) * 0.72;
     const rad = i < 6 ? 0.048 + (i % 3) * 0.015 : 0.012 + (i % 5) * 0.0055;
     craters.push([cu, cv, rad, i < 10]);
   }

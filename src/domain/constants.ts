@@ -1,0 +1,34 @@
+/**
+ * Authoritative SI, astronomical, and observatory constants for Kontur (Dec 2026).
+ * Single source of truth shared across physics, ephemeris, geometry, and HUD layers.
+ */
+
+export const SI = {
+  G: 6.6743e-11, // m^3 / (kg * s^2)
+  C: 299_792_458, // m / s
+  HBAR: 1.054571817e-34, // J * s
+  M_NEUTRON: 1.674927498e-27, // kg
+  M_ELECTRON: 9.1093837015e-31, // kg
+} as const;
+
+export const ASTRO = {
+  AU_KM: 149_597_870.7,
+  AU_M: 149_597_870_700,
+  LY_M: 9.4607304725808e15,
+  M_SUN_KG: 1.98847e30,
+  R_SUN_M: 6.957e8,
+  M_JUP_KG: 1.89813e27,
+  SOLAR_TEFF_K: 5778,
+  JULIAN_YEAR_DAYS: 365.25,
+  MS_PER_DAY: 86_400_000,
+  /** c * 3600 s / AU_m = 299792458 * 3600 / 149597870700 */
+  AU_PER_LIGHT_HOUR: 7.2143597,
+  ALPHA_CEN_DISTANCE_LY: 4.37,
+  GAIA_CATALOG_COUNT: 18_657,
+  J2000_ISO: "2000-01-01T12:00:00Z",
+  J2000_MS: Date.parse("2000-01-01T12:00:00Z"),
+  /** Julian years from J2000.0 to Dec 14, 2026 epoch */
+  SOLAR_DEFAULT_YEARS: 26.952,
+} as const;
+
+export const DEGREES_PER_RADIAN = 180 / Math.PI;

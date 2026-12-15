@@ -1,4 +1,5 @@
 import { create } from "zustand";
+import { ASTRO } from "../domain/constants";
 import type {
   Body3D,
   Diagnostics3D,
@@ -12,48 +13,62 @@ import {
   computeSurfaceSky,
   createTriplePreset,
   diagnostics3D,
+  INTEGRATOR_IDS,
   presetModelAuPerUnit,
   presetSofteningSq,
+  TRIPLE_PRESET_IDS,
 } from "../domain/nbody3d";
 import { COSMOLOGY_PRESETS } from "../domain/frontier";
+import {
+  readEnumStorage,
+  readNumberStorage,
+  readStringStorage,
+  writeStringStorage,
+} from "./storage";
 
-export type Locale = "ru" | "en" | "zh-CN";
-export type DepthLevel = "L1" | "L2" | "L3";
-export type SpoilerTier = "cosmos" | "book1" | "trilogy" | "redemption";
-export type SolarEra = "real-2026" | "crisis-deterrence" | "bunker-era";
-export type AudioThemeId = "auto" | "interstellar" | "kino-pulse" | "solaris-80s";
+export const LOCALES = ["ru", "en", "zh-CN"] as const;
+export type Locale = (typeof LOCALES)[number];
+
+export const DEPTH_LEVELS = ["L1", "L2", "L3"] as const;
+export type DepthLevel = (typeof DEPTH_LEVELS)[number];
+
+export const SPOILER_TIERS = [
+  "cosmos",
+  "book1",
+  "trilogy",
+  "redemption",
+] as const;
+export type SpoilerTier = (typeof SPOILER_TIERS)[number];
+
+export const SOLAR_ERA_IDS = [
+  "real-2026",
+  "crisis-deterrence",
+  "bunker-era",
+] as const;
+export type SolarEra = (typeof SOLAR_ERA_IDS)[number];
+
+export const AUDIO_THEME_IDS = [
+  "auto",
+  "interstellar",
+  "kino-pulse",
+  "solaris-80s",
+] as const;
+export type AudioThemeId = (typeof AUDIO_THEME_IDS)[number];
+
+export const COSMOLOGY_PRESET_IDS = [
+  "lcdm",
+  "desi-2026",
+  "closed-recollapse",
+] as const;
+export type CosmologyPresetId = (typeof COSMOLOGY_PRESET_IDS)[number];
+
+export type ActiveModal = "none" | "saga-map" | "help";
 
 const TOUR_STORAGE_KEY = "kontur:tour:v1:done";
 const AUDIO_VOL_KEY = "kontur:audio:vol";
+const AUDIO_THEME_KEY = "kontur:audio:theme";
 
-function safeGetStorage(key: string): string | null {
-  try {
-    return typeof window !== "undefined" ? window.localStorage.getItem(key) : null;
-  } catch {
-    return null;
-  }
-}
-
-function safeSetStorage(key: string, val: string): void {
-  try {
-    if (typeof window !== "undefined") window.localStorage.setItem(key, val);
-  } catch {
-    // Ignore storage quota or private-browsing restrictions
-  }
-}
-export type ActId =
-  | "red-coast"
-  | "three-suns"
-  | "surface-sky"
-  | "droplet-qcd"
-  | "dark-forest"
-  | "photoid-time"
-  | "geometry-cosmos"
-  | "dimensions"
-  | "pocket-universe"
-  | "redemption-time";
-
-export const ACT_ORDER: readonly ActId[] = [
+export const ACT_ORDER = [
   "red-coast",
   "three-suns",
   "surface-sky",
@@ -64,7 +79,30 @@ export const ACT_ORDER: readonly ActId[] = [
   "dimensions",
   "pocket-universe",
   "redemption-time",
-];
+] as const;
+
+export type ActId = (typeof ACT_ORDER)[number];
+
+export const DEFAULT_OBSERVATORY_PARAMS = {
+  locale: "ru" as Locale,
+  depth: "L1" as DepthLevel,
+  spoilerTier: "redemption" as SpoilerTier,
+  act: "red-coast" as ActId,
+  solarEra: "real-2026" as SolarEra,
+  triplePreset: "chaotic" as TriplePresetId,
+  integrator: "yoshida4" as IntegratorId,
+  perturbationVx: 0,
+  radioYear: 2026,
+  dropletView: "exterior" as const,
+  warpMode: false,
+  dimMode: "slice4d" as const,
+  cosmologyPreset: "desi-2026" as CosmologyPresetId,
+  curvatureK: 1.0,
+  pocketMassWithdrawnPct: 14,
+  cccProgress: 0.32,
+  audioVolume: 0.72,
+  audioTheme: "auto" as AudioThemeId,
+} as const;
 
 export interface CatalogMeta {
   generatedAt: string;
@@ -166,6 +204,7 @@ export interface ObservatoryState {
   spoilerTier: SpoilerTier;
   act: ActId;
   presentationMode: boolean;
+  activeModal: ActiveModal;
   sagaMapOpen: boolean;
   audioEnabled: boolean;
   audioVolume: number;
@@ -226,7 +265,7 @@ export interface ObservatoryState {
   gwRipples: boolean;
   warpMode: boolean;
   warpBeta: number;
-  cosmologyPreset: "lcdm" | "desi-2026" | "closed-recollapse";
+  cosmologyPreset: CosmologyPresetId;
   w0: number;
   wa: number;
   omegaM: number;
@@ -254,7 +293,10 @@ export interface ObservatoryState {
   setAct: (act: ActId) => void;
   stepAct: (delta: -1 | 1) => void;
   togglePresentationMode: () => void;
+  setActiveModal: (modal: ActiveModal) => void;
   toggleSagaMap: () => void;
+  toggleHelp: () => void;
+  closeModal: () => void;
   toggleAudio: () => void;
   setAudioVolume: (v: number) => void;
   setAudioTheme: (theme: AudioThemeId) => void;
@@ -277,94 +319,107 @@ export interface ObservatoryState {
     poincare: PoincarePoint | null,
     resetHistory?: boolean,
   ) => void;
-  setCosmologyPreset: (
-    preset: "lcdm" | "desi-2026" | "closed-recollapse",
-  ) => void;
+  setCosmologyPreset: (preset: CosmologyPresetId) => void;
 }
 
-function parseUrlDefaults(): Partial<ObservatoryState> {
-  if (typeof window === "undefined") return {};
-  const q = new URLSearchParams(window.location.search);
-  const out: Partial<ObservatoryState> = {};
-  const lang = q.get("lang");
-  if (lang === "ru" || lang === "en" || lang === "zh-CN") out.locale = lang;
-  const depth = q.get("depth");
-  if (depth === "L1" || depth === "L2" || depth === "L3") out.depth = depth;
-  const tier = q.get("story");
-  if (
-    tier === "cosmos" ||
-    tier === "book1" ||
-    tier === "trilogy" ||
-    tier === "redemption"
-  ) {
-    out.spoilerTier = tier;
-  }
-  const act = q.get("act") as ActId | null;
-  if (act && (ACT_ORDER as readonly string[]).includes(act)) out.act = act;
-  const era = q.get("era");
-  if (era === "real-2026" || era === "crisis-deterrence" || era === "bunker-era") {
-    out.solarEra = era;
-  }
-  const preset = q.get("preset") as TriplePresetId | null;
-  if (
-    preset &&
-    ["chaotic", "alpha-centauri", "figure-eight", "lagrange", "butterfly"].includes(
-      preset,
-    )
-  ) {
-    out.triplePreset = preset;
-  }
-  const intg = q.get("int");
-  if (intg === "yoshida4" || intg === "rk4") out.integrator = intg;
+function parseFiniteParam(
+  q: URLSearchParams,
+  key: string,
+  min: number,
+  max: number,
+): number | null {
+  const raw = q.get(key);
+  if (raw === null || raw.trim() === "") return null;
+  const num = Number(raw);
+  if (!Number.isFinite(num) || num < min || num > max) return null;
+  return num;
+}
 
-  if (q.has("dv")) {
-    const dv = Number(q.get("dv"));
-    if (Number.isFinite(dv) && dv >= 0 && dv <= 0.2) out.perturbationVx = dv;
-  }
-  if (q.has("radio")) {
-    const radio = Number(q.get("radio"));
-    if (Number.isFinite(radio) && radio >= 1936 && radio <= 2100) {
-      out.radioYear = Math.round(radio);
-    }
-  }
+function isOneOf<T extends string>(
+  raw: string | null,
+  allowed: readonly T[],
+): raw is T {
+  return raw !== null && (allowed as readonly string[]).includes(raw);
+}
+
+export function parseObservatoryQuery(search: string): Partial<ObservatoryState> {
+  if (!search) return {};
+  const q = new URLSearchParams(search);
+  const out: Partial<ObservatoryState> = {};
+
+  const lang = q.get("lang");
+  if (isOneOf(lang, LOCALES)) out.locale = lang;
+
+  const depth = q.get("depth");
+  if (isOneOf(depth, DEPTH_LEVELS)) out.depth = depth;
+
+  const tier = q.get("story");
+  if (isOneOf(tier, SPOILER_TIERS)) out.spoilerTier = tier;
+
+  const act = q.get("act");
+  if (isOneOf(act, ACT_ORDER)) out.act = act;
+
+  const era = q.get("era");
+  if (isOneOf(era, SOLAR_ERA_IDS)) out.solarEra = era;
+
+  const preset = q.get("preset");
+  if (isOneOf(preset, TRIPLE_PRESET_IDS)) out.triplePreset = preset;
+
+  const intg = q.get("int");
+  if (isOneOf(intg, INTEGRATOR_IDS)) out.integrator = intg;
+
+  const dv = parseFiniteParam(q, "dv", 0, 0.2);
+  if (dv !== null) out.perturbationVx = dv;
+
+  const radio = parseFiniteParam(q, "radio", 1936, 2100);
+  if (radio !== null) out.radioYear = Math.round(radio);
+
   if (q.get("pasta") === "1") out.dropletView = "pasta";
   if (q.get("warp") === "1") out.warpMode = true;
   if (q.get("dim") === "flatten2d") out.dimMode = "flatten2d";
+
   const cosmo = q.get("cosmo");
-  if (cosmo === "lcdm" || cosmo === "desi-2026" || cosmo === "closed-recollapse") {
-    out.cosmologyPreset = cosmo;
-  }
-  if (q.has("k")) {
-    const k = Number(q.get("k"));
-    if (Number.isFinite(k) && k >= -1 && k <= 1) out.curvatureK = k;
-  }
-  if (q.has("wd")) {
-    const wd = Number(q.get("wd"));
-    if (Number.isFinite(wd) && wd >= 0 && wd <= 44)
-      out.pocketMassWithdrawnPct = Math.round(wd);
-  }
-  if (q.has("ccc")) {
-    const ccc = Number(q.get("ccc"));
-    if (Number.isFinite(ccc) && ccc >= 0 && ccc <= 1) out.cccProgress = ccc;
-  }
+  if (isOneOf(cosmo, COSMOLOGY_PRESET_IDS)) out.cosmologyPreset = cosmo;
+
+  const k = parseFiniteParam(q, "k", -1, 1);
+  if (k !== null) out.curvatureK = k;
+
+  const wd = parseFiniteParam(q, "wd", 0, 44);
+  if (wd !== null) out.pocketMassWithdrawnPct = Math.round(wd);
+
+  const ccc = parseFiniteParam(q, "ccc", 0, 1);
+  if (ccc !== null) out.cccProgress = ccc;
+
   return out;
 }
 
 export function serializeObservatoryQuery(state: ObservatoryState): string {
   const q = new URLSearchParams();
-  q.set("lang", state.locale);
-  q.set("act", state.act);
-  q.set("depth", state.depth);
-  if (state.spoilerTier !== "redemption") q.set("story", state.spoilerTier);
-  if (state.act === "red-coast" && state.solarEra !== "real-2026") {
+  if (state.locale !== DEFAULT_OBSERVATORY_PARAMS.locale) q.set("lang", state.locale);
+  if (state.act !== DEFAULT_OBSERVATORY_PARAMS.act) q.set("act", state.act);
+  if (state.depth !== DEFAULT_OBSERVATORY_PARAMS.depth) q.set("depth", state.depth);
+  if (state.spoilerTier !== DEFAULT_OBSERVATORY_PARAMS.spoilerTier) {
+    q.set("story", state.spoilerTier);
+  }
+  if (
+    state.act === "red-coast" &&
+    state.solarEra !== DEFAULT_OBSERVATORY_PARAMS.solarEra
+  ) {
     q.set("era", state.solarEra);
   }
   if (state.act === "three-suns" || state.act === "surface-sky") {
-    q.set("preset", state.triplePreset);
-    if (state.integrator !== "yoshida4") q.set("int", state.integrator);
+    if (state.triplePreset !== DEFAULT_OBSERVATORY_PARAMS.triplePreset) {
+      q.set("preset", state.triplePreset);
+    }
+    if (state.integrator !== DEFAULT_OBSERVATORY_PARAMS.integrator) {
+      q.set("int", state.integrator);
+    }
     if (state.perturbationVx > 0) q.set("dv", String(state.perturbationVx));
   }
-  if (state.act === "dark-forest" && state.radioYear !== 2026) {
+  if (
+    state.act === "dark-forest" &&
+    state.radioYear !== DEFAULT_OBSERVATORY_PARAMS.radioYear
+  ) {
     q.set("radio", String(state.radioYear));
   }
   if (state.act === "droplet-qcd" && state.dropletView === "pasta") {
@@ -372,49 +427,79 @@ export function serializeObservatoryQuery(state: ObservatoryState): string {
   }
   if (state.act === "geometry-cosmos") {
     if (state.warpMode) q.set("warp", "1");
-    if (Math.abs(state.curvatureK - 1) > 0.01) q.set("k", state.curvatureK.toFixed(2));
-    if (state.cosmologyPreset !== "desi-2026") q.set("cosmo", state.cosmologyPreset);
+    if (Math.abs(state.curvatureK - DEFAULT_OBSERVATORY_PARAMS.curvatureK) > 0.01) {
+      q.set("k", state.curvatureK.toFixed(2));
+    }
+    if (state.cosmologyPreset !== DEFAULT_OBSERVATORY_PARAMS.cosmologyPreset) {
+      q.set("cosmo", state.cosmologyPreset);
+    }
   }
   if (state.act === "dimensions" && state.dimMode === "flatten2d") {
     q.set("dim", "flatten2d");
   }
-  if (state.act === "pocket-universe" && state.pocketMassWithdrawnPct !== 14) {
+  if (
+    state.act === "pocket-universe" &&
+    state.pocketMassWithdrawnPct !== DEFAULT_OBSERVATORY_PARAMS.pocketMassWithdrawnPct
+  ) {
     q.set("wd", String(state.pocketMassWithdrawnPct));
   }
-  if (state.act === "redemption-time" && Math.abs(state.cccProgress - 0.32) > 0.01) {
+  if (
+    state.act === "redemption-time" &&
+    Math.abs(state.cccProgress - DEFAULT_OBSERVATORY_PARAMS.cccProgress) > 0.01
+  ) {
     q.set("ccc", state.cccProgress.toFixed(2));
   }
   return q.toString();
 }
 
-const urlInit = parseUrlDefaults();
-const initPreset: TriplePresetId = urlInit.triplePreset ?? "chaotic";
-const initDv = urlInit.perturbationVx ?? 0;
+const initialSearch =
+  typeof globalThis.location !== "undefined" ? globalThis.location.search : "";
+const urlInit = parseObservatoryQuery(initialSearch);
+const initPreset: TriplePresetId =
+  urlInit.triplePreset ?? DEFAULT_OBSERVATORY_PARAMS.triplePreset;
+const initDv = urlInit.perturbationVx ?? DEFAULT_OBSERVATORY_PARAMS.perturbationVx;
 const initialBodies = createTriplePreset(initPreset, 0);
 const initialGhostBodies = initDv > 0 ? createTriplePreset(initPreset, initDv) : null;
 const initialSoftSq = presetSofteningSq(initPreset);
 const initialDiag = diagnostics3D(initialBodies, initialSoftSq);
-const initCosmoPreset = urlInit.cosmologyPreset ?? "desi-2026";
+const initCosmoPreset =
+  urlInit.cosmologyPreset ?? DEFAULT_OBSERVATORY_PARAMS.cosmologyPreset;
 const isMobileInitial =
-  typeof window !== "undefined" ? window.innerWidth < 768 : false;
-const storedVol = Number(safeGetStorage(AUDIO_VOL_KEY));
-const initialAudioVol =
-  Number.isFinite(storedVol) && storedVol >= 0 && storedVol <= 1 ? storedVol : 0.72;
+  typeof globalThis.innerWidth === "number" ? globalThis.innerWidth < 768 : false;
+const initialAudioVol = readNumberStorage(
+  AUDIO_VOL_KEY,
+  DEFAULT_OBSERVATORY_PARAMS.audioVolume,
+  0,
+  1,
+);
+const initialAudioTheme = readEnumStorage(
+  AUDIO_THEME_KEY,
+  AUDIO_THEME_IDS,
+  DEFAULT_OBSERVATORY_PARAMS.audioTheme,
+);
+const hasExplicitDeepLink =
+  (urlInit.act !== undefined && urlInit.act !== DEFAULT_OBSERVATORY_PARAMS.act) ||
+  Boolean(urlInit.warpMode) ||
+  urlInit.dropletView === "pasta" ||
+  urlInit.dimMode === "flatten2d" ||
+  urlInit.cosmologyPreset !== undefined ||
+  urlInit.curvatureK !== undefined;
 const shouldAutoOpenTour =
-  typeof window !== "undefined" &&
-  window.location.search === "" &&
-  safeGetStorage(TOUR_STORAGE_KEY) !== "1";
+  typeof globalThis.document !== "undefined" &&
+  !hasExplicitDeepLink &&
+  readStringStorage(TOUR_STORAGE_KEY) !== "1";
 
 export const useObservatoryStore = create<ObservatoryState>((set, get) => ({
-  locale: urlInit.locale ?? "ru",
-  depth: urlInit.depth ?? "L1",
-  spoilerTier: urlInit.spoilerTier ?? "redemption",
-  act: urlInit.act ?? "red-coast",
+  locale: urlInit.locale ?? DEFAULT_OBSERVATORY_PARAMS.locale,
+  depth: urlInit.depth ?? DEFAULT_OBSERVATORY_PARAMS.depth,
+  spoilerTier: urlInit.spoilerTier ?? DEFAULT_OBSERVATORY_PARAMS.spoilerTier,
+  act: urlInit.act ?? DEFAULT_OBSERVATORY_PARAMS.act,
   presentationMode: false,
+  activeModal: "none",
   sagaMapOpen: false,
   audioEnabled: false,
   audioVolume: initialAudioVol,
-  audioTheme: "auto",
+  audioTheme: initialAudioTheme,
   hudCollapsed: isMobileInitial,
   tourOpen: shouldAutoOpenTour,
   tourStep: 0,
@@ -427,8 +512,8 @@ export const useObservatoryStore = create<ObservatoryState>((set, get) => ({
   orbitals: null,
   hrStars: [],
 
-  solarEra: urlInit.solarEra ?? "real-2026",
-  solarYears: 26.952,
+  solarEra: urlInit.solarEra ?? DEFAULT_OBSERVATORY_PARAMS.solarEra,
+  solarYears: ASTRO.SOLAR_DEFAULT_YEARS,
   solarPhysicalScale: false,
   solarPlaying: true,
   solarSpeed: 0.15,
@@ -437,7 +522,7 @@ export const useObservatoryStore = create<ObservatoryState>((set, get) => ({
   lightPulseHours: 0.0,
 
   triplePreset: initPreset,
-  integrator: urlInit.integrator ?? "yoshida4",
+  integrator: urlInit.integrator ?? DEFAULT_OBSERVATORY_PARAMS.integrator,
   triplePlaying: true,
   tripleSpeed: 1.0,
   perturbationVx: initDv,
@@ -465,11 +550,11 @@ export const useObservatoryStore = create<ObservatoryState>((set, get) => ({
   ensembleResult: null,
   ensembleRunning: false,
 
-  dropletView: urlInit.dropletView ?? "exterior",
+  dropletView: urlInit.dropletView ?? DEFAULT_OBSERVATORY_PARAMS.dropletView,
   dropletBattleActive: true,
   pastaLogDensity: 13.75,
 
-  radioYear: urlInit.radioYear ?? 2026,
+  radioYear: urlInit.radioYear ?? DEFAULT_OBSERVATORY_PARAMS.radioYear,
   selectedLandmarkId: "alpha-cen-a",
   techDoublingYears: 25,
   aliceAngleDeg: 45,
@@ -478,49 +563,70 @@ export const useObservatoryStore = create<ObservatoryState>((set, get) => ({
   photoidSpeedNines: 10,
   dilationRsRatio: 0.35,
 
-  curvatureK: urlInit.curvatureK ?? 1.0,
+  curvatureK: urlInit.curvatureK ?? DEFAULT_OBSERVATORY_PARAMS.curvatureK,
   triangleScale: 0.85,
   gwRipples: false,
-  warpMode: urlInit.warpMode ?? false,
+  warpMode: urlInit.warpMode ?? DEFAULT_OBSERVATORY_PARAMS.warpMode,
   warpBeta: 0.65,
   cosmologyPreset: initCosmoPreset,
   ...COSMOLOGY_PRESETS[initCosmoPreset],
 
-  dimMode: urlInit.dimMode ?? "slice4d",
+  dimMode: urlInit.dimMode ?? DEFAULT_OBSERVATORY_PARAMS.dimMode,
   sliceW: 0.0,
   rotXW: 0.55,
   rotYW: 0.35,
   flattenProgress: 0.0,
 
-  pocketMassWithdrawnPct: urlInit.pocketMassWithdrawnPct ?? 14,
+  pocketMassWithdrawnPct:
+    urlInit.pocketMassWithdrawnPct ??
+    DEFAULT_OBSERVATORY_PARAMS.pocketMassWithdrawnPct,
   wormholeThroat: 0.55,
 
-  cccProgress: urlInit.cccProgress ?? 0.32,
+  cccProgress: urlInit.cccProgress ?? DEFAULT_OBSERVATORY_PARAMS.cccProgress,
   calabiYauAlpha: 0.55,
 
   setLocale: (locale) => set({ locale }),
   setDepth: (depth) => set({ depth }),
   setSpoilerTier: (spoilerTier) => set({ spoilerTier }),
-  setAct: (act) => set({ act, sagaMapOpen: false }),
+  setAct: (act) => set({ act, activeModal: "none", sagaMapOpen: false }),
   stepAct: (delta) => {
     const idx = ACT_ORDER.indexOf(get().act);
     const nextIdx = Math.max(0, Math.min(ACT_ORDER.length - 1, idx + delta));
-    set({ act: ACT_ORDER[nextIdx], sagaMapOpen: false });
+    set({ act: ACT_ORDER[nextIdx], activeModal: "none", sagaMapOpen: false });
   },
   togglePresentationMode: () =>
-    set((s) => ({ presentationMode: !s.presentationMode, sagaMapOpen: false })),
-  toggleSagaMap: () => set((s) => ({ sagaMapOpen: !s.sagaMapOpen })),
+    set((s) => ({
+      presentationMode: !s.presentationMode,
+      activeModal: "none",
+      sagaMapOpen: false,
+    })),
+  setActiveModal: (activeModal) =>
+    set({ activeModal, sagaMapOpen: activeModal === "saga-map" }),
+  toggleSagaMap: () =>
+    set((s) => {
+      const next: ActiveModal = s.activeModal === "saga-map" ? "none" : "saga-map";
+      return { activeModal: next, sagaMapOpen: next === "saga-map" };
+    }),
+  toggleHelp: () =>
+    set((s) => {
+      const next: ActiveModal = s.activeModal === "help" ? "none" : "help";
+      return { activeModal: next, sagaMapOpen: false };
+    }),
+  closeModal: () => set({ activeModal: "none", sagaMapOpen: false }),
   toggleAudio: () => set((s) => ({ audioEnabled: !s.audioEnabled })),
   setAudioVolume: (v) => {
     const clamped = Math.max(0, Math.min(1, v));
-    safeSetStorage(AUDIO_VOL_KEY, clamped.toFixed(2));
+    writeStringStorage(AUDIO_VOL_KEY, clamped.toFixed(2));
     set({ audioVolume: clamped });
   },
-  setAudioTheme: (audioTheme) => set({ audioTheme }),
+  setAudioTheme: (audioTheme) => {
+    writeStringStorage(AUDIO_THEME_KEY, audioTheme);
+    set({ audioTheme });
+  },
   toggleHudCollapsed: () => set((s) => ({ hudCollapsed: !s.hudCollapsed })),
   startTour: () => set({ tourOpen: true, tourStep: 0 }),
   closeTour: (markDone = true) => {
-    if (markDone) safeSetStorage(TOUR_STORAGE_KEY, "1");
+    if (markDone) writeStringStorage(TOUR_STORAGE_KEY, "1");
     set({ tourOpen: false });
   },
   setTourStep: (step) => set({ tourStep: Math.max(0, Math.min(3, step)) }),

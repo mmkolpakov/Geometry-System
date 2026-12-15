@@ -40,7 +40,13 @@ try {
     ],
   });
 
-  const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+  const context = await browser.newContext({
+    viewport: { width: 1440, height: 900 },
+  });
+  await context.addInitScript(() => {
+    window.localStorage.setItem("kontur:tour:v1:done", "1");
+  });
+  const page = await context.newPage();
 
   const shots = [
     {
@@ -61,7 +67,7 @@ try {
     {
       name: "droplet-qcd.png",
       url: `${BASE_URL}/?lang=ru&act=droplet-qcd&depth=L2`,
-      wait: 2000,
+      wait: 2200,
     },
     {
       name: "dark-forest-gaia.png",

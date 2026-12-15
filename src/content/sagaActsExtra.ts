@@ -1,4 +1,4 @@
-import type { ObservatoryActSpec } from "./acts";
+import type { ObservatoryActSpec } from "./types";
 
 export const DROPLET_QCD_ACT: ObservatoryActSpec = {
   id: "droplet-qcd",

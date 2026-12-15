@@ -1,8 +1,9 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
 import { OBSERVATORY_ACTS } from "./acts";
 import { UI_STRINGS } from "./uiStrings";
 import {
   ACT_ORDER,
+  DEFAULT_OBSERVATORY_PARAMS,
   serializeObservatoryQuery,
   useObservatoryStore,
   type Locale,
@@ -10,7 +11,39 @@ import {
 
 const LOCALES: Locale[] = ["ru", "en", "zh-CN"];
 
+function assertNonEmptyStringsRecursive(node: unknown, path: string): void {
+  if (typeof node === "string") {
+    expect(node.trim().length, `Empty UI string at ${path}`).toBeGreaterThan(0);
+    return;
+  }
+  if (typeof node === "function") {
+    const out = (node as (v: string) => string)("18,657");
+    expect(out.trim().length, `Empty UI formatter at ${path}`).toBeGreaterThan(0);
+    return;
+  }
+  if (Array.isArray(node)) {
+    expect(node.length, `Empty UI array at ${path}`).toBeGreaterThan(0);
+    node.forEach((item, idx) =>
+      assertNonEmptyStringsRecursive(item, `${path}[${idx}]`),
+    );
+    return;
+  }
+  if (node && typeof node === "object") {
+    for (const [key, val] of Object.entries(node)) {
+      assertNonEmptyStringsRecursive(val, `${path}.${key}`);
+    }
+    return;
+  }
+  throw new Error(`Unexpected value type at ${path}: ${typeof node}`);
+}
+
 describe("Trilingual observatory content & cognitive budget", () => {
+  afterEach(() => {
+    useObservatoryStore.setState({
+      ...DEFAULT_OBSERVATORY_PARAMS,
+    });
+  });
+
   it("provides complete RU, EN, and ZH-CN localization for all 10 acts (Books I-IV) and all 3 depth layers", () => {
     expect(OBSERVATORY_ACTS).toHaveLength(10);
     expect(OBSERVATORY_ACTS).toHaveLength(ACT_ORDER.length);
@@ -44,11 +77,9 @@ describe("Trilingual observatory content & cognitive budget", () => {
     }
   });
 
-  it("provides complete UI string bundles for RU, EN, and ZH-CN", () => {
+  it("provides complete non-empty UI string bundles for RU, EN, and ZH-CN", () => {
     for (const loc of LOCALES) {
-      expect(UI_STRINGS[loc].brand.length).toBeGreaterThan(2);
-      expect(UI_STRINGS[loc].depthLabels.L1.short.length).toBeGreaterThan(1);
-      expect(UI_STRINGS[loc].depthLabels.L3.short.length).toBeGreaterThan(1);
+      assertNonEmptyStringsRecursive(UI_STRINGS[loc], `UI_STRINGS.${loc}`);
     }
   });
 

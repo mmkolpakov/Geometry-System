@@ -1,0 +1,240 @@
+import { Play, Pause, RotateCcw, Zap, Download, BarChart3 } from "lucide-react";
+import { useShallow } from "zustand/react/shallow";
+import { UI_STRINGS } from "../../content/uiStrings";
+import { INTEGRATOR_IDS, TRIPLE_PRESET_IDS } from "../../domain/nbody3d";
+import type { PulseSoundKind } from "../../engine/cosmicAudio";
+import type { PhysicsController } from "../../hooks/usePhysicsWorker";
+import { useObservatoryStore, type DepthLevel } from "../../state/observatoryStore";
+import { SegmentedControl } from "../components/SegmentedControl";
+import { SliderControl } from "../components/SliderControl";
+import { EnergyDriftPlot, PoincarePlot, StoneLeighChart } from "../ScientificPlots";
+
+export function ThreeSunsControls({
+  depth,
+  physics,
+  onPulseSound,
+}: {
+  depth: DepthLevel;
+  physics: PhysicsController;
+  onPulseSound: (kind?: PulseSoundKind) => void;
+}) {
+  const {
+    locale,
+    triplePreset,
+    integrator,
+    triplePlaying,
+    tripleSpeed,
+    perturbationVx,
+    showPotentialGrid,
+    showVectors,
+    sim,
+    ensembleResult,
+    ensembleRunning,
+    patch,
+  } = useObservatoryStore(
+    useShallow((s) => ({
+      locale: s.locale,
+      triplePreset: s.triplePreset,
+      integrator: s.integrator,
+      triplePlaying: s.triplePlaying,
+      tripleSpeed: s.tripleSpeed,
+      perturbationVx: s.perturbationVx,
+      showPotentialGrid: s.showPotentialGrid,
+      showVectors: s.showVectors,
+      sim: s.sim,
+      ensembleResult: s.ensembleResult,
+      ensembleRunning: s.ensembleRunning,
+      patch: s.patch,
+    })),
+  );
+
+  const ui = UI_STRINGS[locale];
+
+  const handleExportCsv = () => {
+    const header = "time,energy_drift,angular_drift,twin_rms,lyapunov\n";
+    const row = `${sim.time.toFixed(4)},${sim.energyDrift.toExponential(6)},${sim.angularDrift.toExponential(6)},${sim.twinRms.toExponential(6)},${sim.lyapunovEst.toFixed(4)}\n`;
+    const hist = sim.energyHistory
+      .map((pt) => `# hist t=${pt.t.toFixed(3)} log10_drift=${pt.logDrift.toFixed(4)}`)
+      .join("\n");
+    const blob = new Blob([header, row, hist], { type: "text/csv;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `kontur-${triplePreset}-${integrator}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
+  return (
+    <div className="space-y-3">
+      <SegmentedControl
+        colsClass="grid-cols-2"
+        value={triplePreset}
+        onChange={(id) => {
+          patch({ triplePreset: id });
+          onPulseSound("chime");
+        }}
+        options={TRIPLE_PRESET_IDS.map((id) => ({
+          id,
+          label: ui.presets[id],
+        }))}
+      />
+
+      <div className="flex flex-wrap items-center gap-1.5">
+        <button
+          type="button"
+          onClick={() => patch({ triplePlaying: !triplePlaying })}
+          className="flex items-center gap-1.5 rounded-lg border border-white/15 bg-white/6 px-3 py-1.5 text-xs font-medium text-ink-primary transition hover:bg-white/12"
+        >
+          {triplePlaying ? <Pause size={13} /> : <Play size={13} />}
+          <span>{triplePlaying ? ui.pause : ui.play}</span>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => physics.reset()}
+          className="flex items-center gap-1 rounded-lg border border-white/12 bg-white/4 px-2.5 py-1.5 text-xs text-ink-secondary transition hover:bg-white/10"
+        >
+          <RotateCcw size={13} />
+          <span>{ui.reset}</span>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => {
+            physics.kickStar();
+            onPulseSound("chirp");
+          }}
+          className="flex items-center gap-1 rounded-lg border border-amber/40 bg-amber/12 px-2.5 py-1.5 text-xs font-medium text-amber-bright transition hover:bg-amber/22"
+        >
+          <Zap size={13} />
+          <span>{ui.kickStar}</span>
+        </button>
+
+        {depth !== "L1" && (
+          <button
+            type="button"
+            onClick={handleExportCsv}
+            className="flex items-center gap-1 rounded-lg border border-white/12 bg-white/4 px-2.5 py-1.5 text-xs text-ink-secondary transition hover:bg-white/10"
+          >
+            <Download size={13} />
+            <span>{ui.exportCsv}</span>
+          </button>
+        )}
+      </div>
+
+      <SliderControl
+        label={ui.tripleSpeedLabel}
+        valueText={`${tripleSpeed.toFixed(1)}×`}
+        min={0.2}
+        max={3.0}
+        step={0.1}
+        value={tripleSpeed}
+        onChange={(v) => patch({ tripleSpeed: v })}
+      />
+
+      <SliderControl
+        label={depth === "L1" ? ui.perturbationL1Label : ui.perturbationLabel}
+        valueText={
+          perturbationVx === 0
+            ? ui.perturbationOff
+            : `Δvₓ = ${perturbationVx.toFixed(4)}`
+        }
+        tone="cyan"
+        min={0}
+        max={0.05}
+        step={0.001}
+        value={perturbationVx}
+        hint={depth === "L1" ? undefined : ui.controlHints.perturbation}
+        onChange={(v) => patch({ perturbationVx: v })}
+      />
+
+      <div className="flex flex-wrap items-center gap-3 text-xs text-ink-secondary">
+        <label className="flex cursor-pointer items-center gap-1.5">
+          <input
+            type="checkbox"
+            checked={showPotentialGrid}
+            onChange={(e) => patch({ showPotentialGrid: e.target.checked })}
+            className="accent-amber"
+          />
+          <span>{ui.potentialGrid}</span>
+        </label>
+        <label className="flex cursor-pointer items-center gap-1.5">
+          <input
+            type="checkbox"
+            data-testid="velocity-vectors-checkbox"
+            checked={showVectors}
+            onChange={(e) => patch({ showVectors: e.target.checked })}
+            className="accent-cyan"
+          />
+          <span>{ui.velocityVectors}</span>
+        </label>
+      </div>
+
+      {depth !== "L1" && (
+        <>
+          <div className="space-y-1">
+            <div className="text-xs text-ink-muted">{ui.integratorLabel}</div>
+            <SegmentedControl
+              tone="cyan"
+              value={integrator}
+              onChange={(id) => patch({ integrator: id })}
+              options={INTEGRATOR_IDS.map((id) => ({
+                id,
+                label: id === "yoshida4" ? ui.yoshidaSympLabel : "RK4",
+              }))}
+            />
+            {depth === "L3" && (
+              <p className="text-xs text-ink-muted">{ui.controlHints.integrator}</p>
+            )}
+          </div>
+
+          <div className="grid grid-cols-2 gap-1.5 font-mono-tabular text-xs">
+            <div className="obs-card rounded-xl px-2.5 py-1.5">
+              <div className="text-[11px] text-ink-muted">{ui.energyDriftLabel}</div>
+              <div className="text-cyan">{sim.energyDrift.toExponential(2)}</div>
+            </div>
+            <div className="obs-card rounded-xl px-2.5 py-1.5">
+              <div className="text-[11px] text-ink-muted">{ui.twinRmsLabel}</div>
+              <div className="text-amber">{sim.twinRms.toFixed(3)}</div>
+            </div>
+            <div className="obs-card rounded-xl px-2.5 py-1.5">
+              <div className="text-[11px] text-ink-muted">{ui.angMomDriftLabel}</div>
+              <div className="text-cyan">{sim.angularDrift.toExponential(2)}</div>
+            </div>
+            <div className="obs-card rounded-xl px-2.5 py-1.5">
+              <div className="text-[11px] text-ink-muted">{ui.lyapunovLabel}</div>
+              <div className="text-amber">{sim.lyapunovEst.toFixed(3)}</div>
+            </div>
+          </div>
+
+          <EnergyDriftPlot history={sim.energyHistory} label={ui.energyDriftLabel} />
+
+          {depth === "L3" && (
+            <>
+              <PoincarePlot points={sim.poincarePoints} title={ui.poincareTitle} />
+              <button
+                type="button"
+                disabled={ensembleRunning}
+                onClick={() => physics.runEnsemble()}
+                className="flex w-full items-center justify-center gap-1.5 rounded-xl border border-amber/40 bg-amber/12 px-3 py-2 text-xs font-medium text-amber-bright transition hover:bg-amber/22 disabled:opacity-50"
+              >
+                <BarChart3 size={14} />
+                <span>
+                  {ensembleRunning ? ui.runningEnsemble : ui.runEnsemble}
+                </span>
+              </button>
+              {ensembleResult && (
+                <StoneLeighChart
+                  result={ensembleResult}
+                  title={ui.stoneLeighTitle}
+                  locale={locale}
+                />
+              )}
+            </>
+          )}
+        </>
+      )}
+    </div>
+  );
+}

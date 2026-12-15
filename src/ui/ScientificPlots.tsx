@@ -1,9 +1,7 @@
 import { useMemo } from "react";
 import { UI_STRINGS } from "../content/uiStrings";
-import type {
-  PoincarePoint,
-  StoneLeighEnsembleResult,
-} from "../domain/nbody3d";
+import { ASTRO } from "../domain/constants";
+import { kelvinToHex } from "../domain/blackbody";
 import {
   COSMOLOGY_PRESETS,
   GW_BENCHMARKS,
@@ -11,12 +9,17 @@ import {
   verifyNoCommunication,
   type CosmologyParams,
 } from "../domain/frontier";
-import { kelvinToHex } from "../domain/blackbody";
+import type {
+  PoincarePoint,
+  StoneLeighEnsembleResult,
+} from "../domain/nbody3d";
 import {
   evaluateCCCStage,
   evaluatePocketMassLedger,
 } from "../domain/sagaPhysics";
 import type { HRStarSample, LandmarkStar, Locale } from "../state/observatoryStore";
+import { PlotCard } from "./components/PlotCard";
+import { SliderControl } from "./components/SliderControl";
 
 export function EnergyDriftPlot({
   history,
@@ -42,13 +45,7 @@ export function EnergyDriftPlot({
   }, [history]);
 
   return (
-    <div className="rounded-lg border border-white/10 bg-[#070b14]/85 p-2.5">
-      <div className="mb-1 flex items-center justify-between text-xs text-[#b8c6d8]">
-        <span>{label}</span>
-        <span className="font-mono tabular-nums text-[#6ec4db]">
-          log₁₀|ΔE/E₀|
-        </span>
-      </div>
+    <PlotCard title={label} meta="log₁₀|ΔE/E₀|" metaTone="cyan">
       <svg viewBox="0 0 260 68" className="h-[68px] w-full">
         {[-10, -6, -2].map((lvl) => {
           const y = 68 - ((lvl + 12) / 12) * 60 - 4;
@@ -59,16 +56,16 @@ export function EnergyDriftPlot({
                 y1={y}
                 x2="260"
                 y2={y}
-                stroke="#ffffff"
-                strokeOpacity="0.08"
+                stroke="currentColor"
+                className="text-white/10"
                 strokeDasharray="2 3"
               />
               <text
                 x="3"
                 y={y - 2}
-                fill="#8ca0b8"
+                fill="var(--color-ink-muted)"
                 fontSize="8.5"
-                fontFamily="monospace"
+                className="font-mono-tabular"
               >
                 10^{lvl}
               </text>
@@ -79,13 +76,13 @@ export function EnergyDriftPlot({
           <path
             d={path}
             fill="none"
-            stroke="#6ec4db"
+            stroke="var(--color-cyan)"
             strokeWidth="1.6"
             strokeLinejoin="round"
           />
         )}
       </svg>
-    </div>
+    </PlotCard>
   );
 }
 
@@ -97,39 +94,34 @@ export function PoincarePlot({
   title: string;
 }) {
   return (
-    <div className="rounded-lg border border-white/10 bg-[#070b14]/85 p-2.5">
-      <div className="mb-1 flex items-center justify-between text-xs text-[#b8c6d8]">
-        <span>{title}</span>
-        <span className="font-mono tabular-nums text-[#e3b469]">
-          n = {points.length}
-        </span>
-      </div>
+    <PlotCard title={title} meta={`n = ${points.length}`} metaTone="amber">
       <svg viewBox="0 0 260 110" className="h-[110px] w-full">
         <line x1="130" y1="4" x2="130" y2="106" stroke="#fff" strokeOpacity="0.1" />
         <line x1="6" y1="55" x2="254" y2="55" stroke="#fff" strokeOpacity="0.1" />
-        <text x="240" y="51" fill="#8ca0b8" fontSize="8.5" fontFamily="monospace">
+        <text x="240" y="51" fill="var(--color-ink-muted)" fontSize="8.5" className="font-mono-tabular">
           x₁
         </text>
-        <text x="134" y="12" fill="#8ca0b8" fontSize="8.5" fontFamily="monospace">
+        <text x="134" y="12" fill="var(--color-ink-muted)" fontSize="8.5" className="font-mono-tabular">
           vₓ₁
         </text>
         {points.map((p, i) => {
           const cx = Math.max(8, Math.min(252, 130 + p.x * 38));
           const cy = Math.max(8, Math.min(102, 55 - p.vx * 36));
           const alpha = 0.25 + (0.75 * (i + 1)) / Math.max(1, points.length);
+          const isLast = i === points.length - 1;
           return (
             <circle
               key={`${i}-${p.time.toFixed(2)}`}
               cx={cx}
               cy={cy}
-              r={i === points.length - 1 ? 2.8 : 1.7}
-              fill={i === points.length - 1 ? "#e3b469" : "#6ec4db"}
+              r={isLast ? 2.8 : 1.7}
+              fill={isLast ? "var(--color-amber)" : "var(--color-cyan)"}
               fillOpacity={alpha}
             />
           );
         })}
       </svg>
-    </div>
+    </PlotCard>
   );
 }
 
@@ -148,13 +140,11 @@ export function StoneLeighChart({
     ...result.bins.map((b) => Math.max(b.empiricalDensity, b.thermalDensity)),
   );
   return (
-    <div className="rounded-lg border border-white/10 bg-[#070b14]/85 p-2.5">
-      <div className="mb-1 flex items-center justify-between text-xs text-[#b8c6d8]">
-        <span>{title}</span>
-        <span className="font-mono tabular-nums text-[#e3b469]">
-          ⟨e⟩={result.meanEccentricity.toFixed(2)} (2/3≈0.67)
-        </span>
-      </div>
+    <PlotCard
+      title={title}
+      meta={`⟨e⟩=${result.meanEccentricity.toFixed(2)} (2/3≈0.67)`}
+      metaTone="amber"
+    >
       <svg viewBox="0 0 260 96" className="h-[96px] w-full">
         {result.bins.map((b, i) => {
           const bw = 22;
@@ -168,9 +158,9 @@ export function StoneLeighChart({
               width={bw - 3}
               height={bh}
               rx="1.5"
-              fill="#6ec4db"
+              fill="var(--color-cyan)"
               fillOpacity="0.48"
-              stroke="#6ec4db"
+              stroke="var(--color-cyan)"
               strokeOpacity="0.8"
               strokeWidth="0.6"
             />
@@ -181,21 +171,21 @@ export function StoneLeighChart({
           y1="80"
           x2="251"
           y2={80 - (2 / maxY) * 72}
-          stroke="#e3b469"
+          stroke="var(--color-amber)"
           strokeWidth="1.8"
           strokeDasharray="4 3"
         />
-        <text x="16" y="92" fill="#8ca0b8" fontSize="8.5" fontFamily="monospace">
+        <text x="16" y="92" fill="var(--color-ink-muted)" fontSize="8.5" className="font-mono-tabular">
           e=0
         </text>
-        <text x="122" y="92" fill="#8ca0b8" fontSize="8.5" fontFamily="monospace">
+        <text x="122" y="92" fill="var(--color-ink-muted)" fontSize="8.5" className="font-mono-tabular">
           0.5
         </text>
-        <text x="234" y="92" fill="#8ca0b8" fontSize="8.5" fontFamily="monospace">
+        <text x="234" y="92" fill="var(--color-ink-muted)" fontSize="8.5" className="font-mono-tabular">
           1.0
         </text>
       </svg>
-      <div className="mt-1 flex justify-between font-mono text-xs tabular-nums text-[#b0becf]">
+      <div className="mt-1 flex justify-between font-mono-tabular text-xs text-ink-secondary">
         <span>
           {ui.escapedLabel} {result.escapedRuns}/{result.totalRuns}
         </span>
@@ -203,7 +193,7 @@ export function StoneLeighChart({
           {ui.medianTescLabel} {result.medianEscapeTime.toFixed(1)}
         </span>
       </div>
-    </div>
+    </PlotCard>
   );
 }
 
@@ -240,14 +230,11 @@ export function CosmologyPlot({
   const todayY = 88 - (1 / 5) * 78;
 
   return (
-    <div className="rounded-lg border border-white/10 bg-[#070b14]/85 p-2.5">
-      <div className="mb-1 flex items-center justify-between text-xs text-[#b8c6d8]">
-        <span>{title}</span>
-        <span className="font-mono tabular-nums text-[#e3b469]">
-          Ω_k = {active.omegaK >= 0 ? "+" : ""}
-          {active.omegaK.toFixed(2)}
-        </span>
-      </div>
+    <PlotCard
+      title={title}
+      meta={`Ω_k = ${active.omegaK >= 0 ? "+" : ""}${active.omegaK.toFixed(2)}`}
+      metaTone="amber"
+    >
       <svg viewBox="0 0 260 100" className="h-[100px] w-full">
         <line
           x1={todayX}
@@ -261,7 +248,7 @@ export function CosmologyPlot({
         <path
           d={toPath(lcdm.points)}
           fill="none"
-          stroke="#9fb1c9"
+          stroke="var(--color-ink-muted)"
           strokeOpacity="0.5"
           strokeWidth="1.2"
           strokeDasharray="3 3"
@@ -269,33 +256,33 @@ export function CosmologyPlot({
         <path
           d={toPath(active.points)}
           fill="none"
-          stroke="#e3b469"
+          stroke="var(--color-amber)"
           strokeWidth="2"
         />
-        <circle cx={todayX} cy={todayY} r="3" fill="#6ec4db" />
+        <circle cx={todayX} cy={todayY} r="3" fill="var(--color-cyan)" />
         <text
           x={todayX + 4}
           y={todayY - 4}
-          fill="#6ec4db"
+          fill="var(--color-cyan)"
           fontSize="8.5"
-          fontFamily="monospace"
+          className="font-mono-tabular"
         >
           {ui.cosmoTodayLabel}
         </text>
-        <text x="12" y="98" fill="#8ca0b8" fontSize="8" fontFamily="monospace">
+        <text x="12" y="98" fill="var(--color-ink-muted)" fontSize="8" className="font-mono-tabular">
           −14 {ui.cosmoGyrUnit}
         </text>
-        <text x="200" y="98" fill="#8ca0b8" fontSize="8" fontFamily="monospace">
+        <text x="200" y="98" fill="var(--color-ink-muted)" fontSize="8" className="font-mono-tabular">
           +55 {ui.cosmoGyrUnit}
         </text>
       </svg>
-      <div className="mt-1 flex justify-between font-mono text-xs tabular-nums text-[#b8c6d8]">
+      <div className="mt-1 flex justify-between font-mono-tabular text-xs text-ink-secondary">
         <span>
           w₀={params.w0.toFixed(2)} · wₐ={params.wa.toFixed(2)}
         </span>
-        <span className="text-[#e3b469]">{fateLabel}</span>
+        <span className="text-amber">{fateLabel}</span>
       </div>
-    </div>
+    </PlotCard>
   );
 }
 
@@ -308,35 +295,33 @@ export function GWBenchmarkChart({
 }) {
   const ui = UI_STRINGS[locale];
   return (
-    <div className="rounded-lg border border-white/10 bg-[#070b14]/85 p-2.5">
-      <div className="mb-1.5 text-xs text-[#b8c6d8]">{title}</div>
+    <PlotCard title={title}>
       <div className="space-y-1.5">
         {GW_BENCHMARKS.map((b) => {
           const logH = Math.log10(Math.max(1e-70, b.strainH));
           const pct = Math.max(4, Math.min(100, ((logH + 66) / 48) * 100));
+          const lbl = ui.gwLabels[b.id as keyof typeof ui.gwLabels] ?? b.id;
           return (
             <div key={b.id} className="space-y-0.5">
               <div className="flex justify-between text-xs">
-                <span className="text-[#cdd9ea]">{ui.gwLabels[b.id] ?? b.id}</span>
-                <span className="font-mono tabular-nums text-[#6ec4db]">
+                <span className="text-ink-primary">{lbl}</span>
+                <span className="font-mono-tabular text-cyan">
                   h ≈ 10^{logH.toFixed(1)}
                 </span>
               </div>
               <div className="h-1.5 w-full overflow-hidden rounded bg-white/10">
                 <div
-                  className="h-full rounded"
-                  style={{
-                    width: `${pct}%`,
-                    backgroundColor:
-                      b.detectableBy === "undetectable" ? "#6c7a8e" : "#e3b469",
-                  }}
+                  className={`h-full rounded ${
+                    b.detectableBy === "undetectable" ? "bg-ink-muted" : "bg-amber"
+                  }`}
+                  style={{ width: `${pct}%` }}
                 />
               </div>
             </div>
           );
         })}
       </div>
-    </div>
+    </PlotCard>
   );
 }
 
@@ -357,49 +342,34 @@ export function NoCommPanel({
     [aliceAngleDeg],
   );
   return (
-    <div className="rounded-lg border border-white/10 bg-[#070b14]/85 p-2.5">
-      <div className="mb-1.5 text-xs text-[#b8c6d8]">{title}</div>
-      <label
-        htmlFor="no-comm-alice-slider"
-        className="flex items-center justify-between text-xs text-[#cdd9ea]"
-      >
-        <span>{ui.noCommAlice}</span>
-        <span className="font-mono tabular-nums text-[#e3b469]">
-          {aliceAngleDeg}°
-        </span>
-      </label>
-      <input
-        id="no-comm-alice-slider"
-        type="range"
+    <PlotCard title={title}>
+      <SliderControl
+        label={ui.noCommAlice}
+        valueText={`${aliceAngleDeg}°`}
         min={0}
         max={180}
         step={1}
-        aria-label={ui.noCommAlice}
         value={aliceAngleDeg}
-        onChange={(e) => onChangeAngle(Number(e.target.value))}
-        className="obs-slider mt-1 w-full"
+        onChange={onChangeAngle}
       />
-      <div className="mt-2 grid grid-cols-2 gap-2 font-mono text-xs tabular-nums">
-        <div className="rounded bg-white/5 p-2">
-          <div className="text-xs text-[#b0becf]">{ui.noCommBob}</div>
-          <div className="text-[#72c4dc]">
+      <div className="mt-2 grid grid-cols-2 gap-2 font-mono-tabular text-xs">
+        <div className="rounded-lg bg-white/5 p-2">
+          <div className="text-xs text-ink-muted">{ui.noCommBob}</div>
+          <div className="text-cyan">
             {check.bobProbUp.toFixed(4)} / {check.bobProbDown.toFixed(4)}
           </div>
         </div>
-        <div className="rounded bg-white/5 p-2">
-          <div className="text-xs text-[#b0becf]">D(ρ_B, ½I)</div>
-          <div className="text-[#dfa854]">
+        <div className="rounded-lg bg-white/5 p-2">
+          <div className="text-xs text-ink-muted">D(ρ_B, ½I)</div>
+          <div className="text-amber">
             {check.traceDistanceFromMaximallyMixed.toExponential(1)}
           </div>
         </div>
       </div>
-    </div>
+    </PlotCard>
   );
 }
 
-/**
- * Linked 2D Hertzsprung-Russell Diagram (ESA Gaia Sky pattern)
- */
 export function GaiaHRDiagram({
   stars,
   selectedLandmark,
@@ -425,21 +395,19 @@ export function GaiaHRDiagram({
     ? Math.max(0.28, Math.min(2.9, (13.0 - selectedLandmark.absMag) / 4.2))
     : 1.5;
   const lmPt = selectedLandmark ? toXY(selectedLandmark.tempK, lmLum) : null;
-  const sunPt = toXY(5778, (13.0 - 4.83) / 4.2);
+  const sunPt = toXY(ASTRO.SOLAR_TEFF_K, (13.0 - 4.83) / 4.2);
 
   return (
-    <div className="rounded-lg border border-white/10 bg-[#070b14]/85 p-2.5">
-      <div className="mb-1 flex items-center justify-between text-xs text-[#b8c6d8]">
-        <span>{title}</span>
-        <span className="font-mono tabular-nums text-[#6ec4db]">
-          {stars.length} {ui.hrSampleLabel}
-        </span>
-      </div>
+    <PlotCard
+      title={title}
+      meta={`${stars.length} ${ui.hrSampleLabel}`}
+      metaTone="cyan"
+    >
       <svg viewBox="0 0 260 108" className="h-[108px] w-full">
         {[
           { t: 10000, lbl: "A" },
           { t: 6800, lbl: "F" },
-          { t: 5778, lbl: "G" },
+          { t: ASTRO.SOLAR_TEFF_K, lbl: "G" },
           { t: 4500, lbl: "K" },
           { t: 3100, lbl: "M" },
         ].map((sp) => {
@@ -459,9 +427,9 @@ export function GaiaHRDiagram({
                 x={x}
                 y="105"
                 textAnchor="middle"
-                fill="#8ca0b8"
+                fill="var(--color-ink-muted)"
                 fontSize="8"
-                fontFamily="monospace"
+                className="font-mono-tabular"
               >
                 {sp.lbl}
               </text>
@@ -486,15 +454,15 @@ export function GaiaHRDiagram({
           cy={sunPt.y}
           r="3.2"
           fill="none"
-          stroke="#e3b469"
+          stroke="var(--color-amber)"
           strokeWidth="1.2"
         />
         <text
           x={sunPt.x + 5}
           y={sunPt.y + 3}
-          fill="#e3b469"
+          fill="var(--color-amber)"
           fontSize="8"
-          fontFamily="monospace"
+          className="font-mono-tabular"
         >
           ☉
         </text>
@@ -505,14 +473,14 @@ export function GaiaHRDiagram({
               cy={lmPt.y}
               r="5"
               fill="none"
-              stroke="#6ec4db"
+              stroke="var(--color-cyan)"
               strokeWidth="1.4"
             />
             <circle cx={lmPt.x} cy={lmPt.y} r="2" fill="#ffffff" />
           </g>
         )}
       </svg>
-    </div>
+    </PlotCard>
   );
 }
 
@@ -543,18 +511,16 @@ export function PocketMassChart({
       .join(" ");
 
   return (
-    <div className="rounded-lg border border-white/10 bg-[#070b14]/85 p-2.5">
-      <div className="mb-1 flex items-center justify-between text-xs text-[#b8c6d8]">
-        <span>{title}</span>
-        <span className="font-mono tabular-nums text-[#e3b469]">
-          Ω_m = {current.effectiveOmegaM.toFixed(2)}
-        </span>
-      </div>
+    <PlotCard
+      title={title}
+      meta={`Ω_m = ${current.effectiveOmegaM.toFixed(2)}`}
+      metaTone="amber"
+    >
       <svg viewBox="0 0 260 92" className="h-[92px] w-full">
         <path
           d={toPath(intact.track.points)}
           fill="none"
-          stroke="#8ca0b8"
+          stroke="var(--color-ink-muted)"
           strokeOpacity="0.45"
           strokeWidth="1.2"
           strokeDasharray="3 3"
@@ -562,18 +528,18 @@ export function PocketMassChart({
         <path
           d={toPath(current.track.points)}
           fill="none"
-          stroke={current.recollapsePreserved ? "#6ec4db" : "#ff8552"}
+          stroke={current.recollapsePreserved ? "var(--color-cyan)" : "var(--color-danger)"}
           strokeWidth="2"
         />
       </svg>
       <div
         className={`mt-1 text-xs font-medium ${
-          current.recollapsePreserved ? "text-[#9de0f2]" : "text-[#ffb08f]"
+          current.recollapsePreserved ? "text-cyan-bright" : "text-danger"
         }`}
       >
         {statusText}
       </div>
-    </div>
+    </PlotCard>
   );
 }
 
@@ -604,23 +570,17 @@ export function CCCEntropyPlot({
   const cy = 80 - ((cur.logEntropyS - 84) / 42) * 70;
 
   return (
-    <div className="rounded-lg border border-white/10 bg-[#070b14]/85 p-2.5">
-      <div className="mb-1 flex items-center justify-between text-xs text-[#b8c6d8]">
-        <span>{title}</span>
-        <span className="font-mono tabular-nums text-[#e3b469]">
-          S ≈ 10^{cur.logEntropyS.toFixed(0)} k_B
-        </span>
-      </div>
+    <PlotCard title={title} meta={`S ≈ 10^${cur.logEntropyS.toFixed(0)} k_B`} metaTone="amber">
       <svg viewBox="0 0 260 92" className="h-[92px] w-full">
-        <path d={path} fill="none" stroke="#6ec4db" strokeWidth="1.8" />
-        <circle cx={cx} cy={cy} r="3.6" fill="#e3b469" />
-        <text x="12" y="90" fill="#8ca0b8" fontSize="8" fontFamily="monospace">
+        <path d={path} fill="none" stroke="var(--color-cyan)" strokeWidth="1.8" />
+        <circle cx={cx} cy={cy} r="3.6" fill="var(--color-amber)" />
+        <text x="12" y="90" fill="var(--color-ink-muted)" fontSize="8" className="font-mono-tabular">
           {ui.cccBigBangLabel}
         </text>
-        <text x="166" y="90" fill="#8ca0b8" fontSize="8" fontFamily="monospace">
+        <text x="166" y="90" fill="var(--color-ink-muted)" fontSize="8" className="font-mono-tabular">
           {ui.cccCrossoverLabel}
         </text>
       </svg>
-    </div>
+    </PlotCard>
   );
 }

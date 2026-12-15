@@ -62,24 +62,23 @@ let currentEpoch = 0;
 let currentPreset: TriplePresetId = "chaotic";
 let softeningSq = presetSofteningSq(currentPreset);
 let auPerUnit = presetModelAuPerUnit(currentPreset);
-let bodies: Body3D[] = createTriplePreset("chaotic", 0);
+let bodies: Body3D[] = [];
 let ghostBodies: Body3D[] | null = null;
 let tangentBodies: Body3D[] | null = null;
 let integrator: IntegratorId = "yoshida4";
 let simTime = 0;
-const initialDiag = diagnostics3D(bodies, softeningSq);
-let initialEnergy = initialDiag.energy;
-let initialLVec: [number, number, number] = initialDiag.angularMomentumVec;
-let initialCharL = initialDiag.charAngularMomentum;
+let initialEnergy = 0;
+let initialLVec: [number, number, number] = [0, 0, 0];
+let initialCharL = 1e-6;
 
 // Benettin 6N tangent-vector renormalization state for dimensionally valid finite-time Lyapunov exponent
 const BENETTIN_DELTA0 = 1e-6;
 let benettinLogSum = 0;
 let benettinTime = 0;
 
-let prevX0 = bodies[0].pos[0];
-let prevVx0 = bodies[0].vel[0];
-let prevZ0 = bodies[0].pos[2];
+let prevX0 = 0;
+let prevVx0 = 0;
+let prevZ0 = 0;
 
 function createTangentShadow(base: readonly Body3D[]): Body3D[] {
   const shadow = cloneBodies(base);

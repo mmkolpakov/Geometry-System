@@ -11,6 +11,7 @@ export const UI_STRINGS: Record<
   {
     brand: string;
     subtitle: string;
+    languageLabel: string;
     depthGroupLabel: string;
     spoilerGroupLabel: string;
     controlsSectionTitle: string;
@@ -24,6 +25,8 @@ export const UI_STRINGS: Record<
     audioThemes: Record<AudioThemeId, string>;
     dropletBattleLabel: string;
     dropletInspectLabel: string;
+    dropletSpecCardL1: string;
+    ninesWord: string;
     probeEpochBadge: string;
     photoidPresetSafeL1: string;
     photoidPresetUnbindL1: string;
@@ -94,7 +97,7 @@ export const UI_STRINGS: Record<
     orbitalStripLabels: {
       iss: string;
       tiangong: string;
-      arktika: string;
+      "arktika-m1": string;
       glonass: string;
       starlink: string;
     };
@@ -139,8 +142,6 @@ export const UI_STRINGS: Record<
     minClearanceLabel: string;
     fluxLabel: string;
     tempLabel: string;
-    gwToggle: string;
-    warpToggle: string;
     warpReadout: string;
     warpBetaLabel: string;
     warpSubluminalOk: string;
@@ -177,7 +178,7 @@ export const UI_STRINGS: Record<
     cosmoTodayLabel: string;
     cosmoGyrUnit: string;
     gwBenchTitle: string;
-    gwLabels: Record<string, string>;
+    gwLabels: Record<"starship-gravity" | "jupiter-orbit" | "lisa-smbh" | "lvk-bbh", string>;
     noCommTitle: string;
     noCommAlice: string;
     noCommBob: string;
@@ -222,7 +223,51 @@ export const UI_STRINGS: Record<
       kg: string;
       stars: string;
     };
-    solarBodyNames: Record<string, string>;
+    sceneLabels: {
+      lightWaveFront: string;
+      plutoHeritage: string;
+      issShort: string;
+      tiangongShort: string;
+      arktikaShort: string;
+      jwstShort: string;
+      starmanShort: string;
+      europaClipperShort: string;
+      staircaseProbe: string;
+      bunkerJupiter: string;
+      haloCity: string;
+      calabiYau6D: string;
+      cccAeonRings: string;
+    };
+    solarBodyNames: Record<
+      | "sun"
+      | "mercury"
+      | "venus"
+      | "earth"
+      | "mars"
+      | "jupiter"
+      | "saturn"
+      | "uranus"
+      | "neptune"
+      | "moon"
+      | "europa"
+      | "titan"
+      | "voyager-1"
+      | "voyager-2"
+      | "new-horizons"
+      | "pluto"
+      | "iss"
+      | "tiangong"
+      | "arktika-m1"
+      | "jwst"
+      | "tesla-roadster"
+      | "europa-clipper"
+      | "space-elevator"
+      | "staircase-probe"
+      | "bunker-jupiter"
+      | "halo-city"
+      | "pluto-vault",
+      string
+    >;
     presets: Record<
       "chaotic" | "alpha-centauri" | "figure-eight" | "lagrange" | "butterfly",
       string
@@ -234,6 +279,7 @@ export const UI_STRINGS: Record<
   ru: {
     brand: "КОНТУР",
     subtitle: "Обсерватория Вселенной трёх тел",
+    languageLabel: "Язык интерфейса",
     depthGroupLabel: "Уровень:",
     spoilerGroupLabel: "Сюжет:",
     controlsSectionTitle: "Управление сценой",
@@ -252,6 +298,8 @@ export const UI_STRINGS: Record<
     },
     dropletBattleLabel: "Бой Судного дня",
     dropletInspectLabel: "Осмотр 3,5 м",
+    dropletSpecCardL1: "~3,5 м · сверхсильная зеркальная оболочка",
+    ninesWord: "«9»",
     probeEpochBadge: "Телеметрия JPL Horizons · старт 14.12.2026 (прогноз по векторам скорости)",
     photoidPresetSafeL1: "Слабый удар (звезда цела)",
     photoidPresetUnbindL1: "Разрушить звезду",
@@ -366,7 +414,7 @@ export const UI_STRINGS: Record<
     orbitalStripLabels: {
       iss: "МКС",
       tiangong: "Тяньгун",
-      arktika: "Арктика-М",
+      "arktika-m1": "Арктика-М",
       glonass: "ГЛОНАСС",
       starlink: "Starlink",
     },
@@ -414,8 +462,6 @@ export const UI_STRINGS: Record<
     minClearanceLabel: "Мин. зазор звёзд",
     fluxLabel: "Поток F",
     tempLabel: "Равновесная T_eq",
-    gwToggle: "Квадрупольная волна h₊",
-    warpToggle: "Пузырь варпа (2024)",
     warpReadout: "Варп",
     warpBetaLabel: "Скорость пузыря v_s / c",
     warpSubluminalOk: "v < c · Положительная энергия (Bobrick–Fuchs 2024)",
@@ -531,6 +577,21 @@ export const UI_STRINGS: Record<
       kg: "кг",
       stars: "звёзд",
     },
+    sceneLabels: {
+      lightWaveFront: "Фронт света c",
+      plutoHeritage: "Плутон · Музей Земли",
+      issShort: "МКС",
+      tiangongShort: "Тяньгун",
+      arktikaShort: "Арктика-М 1",
+      jwstShort: "JWST (L2)",
+      starmanShort: "Starman",
+      europaClipperShort: "Europa Clipper",
+      staircaseProbe: "Зонд «Лестница»",
+      bunkerJupiter: "Бункер-сити (Юпитер)",
+      haloCity: "«Звёздное кольцо»",
+      calabiYau6D: "6 скрытых измерений (Калаби–Яу)",
+      cccAeonRings: "Кольца циклов Вселенной (эоны)",
+    },
     solarBodyNames: {
       sun: "Солнце",
       mercury: "Меркурий",
@@ -544,10 +605,10 @@ export const UI_STRINGS: Record<
       moon: "Луна (спутник Земли)",
       europa: "Европа (Юпитер)",
       titan: "Титан (Сатурн)",
-      "voyager-1": "КА «Вояджер-1» (172,6 а.е.)",
-      "voyager-2": "КА «Вояджер-2» (144,7 а.е.)",
-      "new-horizons": "КА «Новые горизонты» (66,3 а.е.)",
-      pluto: "Плутон (35,7 а.е.)",
+      "voyager-1": "КА «Вояджер-1»",
+      "voyager-2": "КА «Вояджер-2»",
+      "new-horizons": "КА «Новые горизонты»",
+      pluto: "Плутон",
       iss: "МКС (Заря / Наука · 51,6°)",
       tiangong: "Станция «Тяньгун» (КНР · 41,5°)",
       "arktika-m1": "Роскосмос «Арктика-М 1» (Молния)",
@@ -581,6 +642,7 @@ export const UI_STRINGS: Record<
   en: {
     brand: "KONTUR",
     subtitle: "Observatory of the Three-Body Universe",
+    languageLabel: "Language",
     depthGroupLabel: "Level:",
     spoilerGroupLabel: "Story:",
     controlsSectionTitle: "Scene Controls",
@@ -599,6 +661,8 @@ export const UI_STRINGS: Record<
     },
     dropletBattleLabel: "Doomsday Battle",
     dropletInspectLabel: "Inspect 3.5 m",
+    dropletSpecCardL1: "~3.5 m · mirror strong-force shell",
+    ninesWord: "nines",
     probeEpochBadge: "NASA JPL Horizons · Dec 14, 2026 epoch (live velocity propagation)",
     photoidPresetSafeL1: "Survivable strike",
     photoidPresetUnbindL1: "Shatter the star",
@@ -713,7 +777,7 @@ export const UI_STRINGS: Record<
     orbitalStripLabels: {
       iss: "ISS",
       tiangong: "Tiangong",
-      arktika: "Arktika-M",
+      "arktika-m1": "Arktika-M",
       glonass: "GLONASS",
       starlink: "Starlink",
     },
@@ -761,8 +825,6 @@ export const UI_STRINGS: Record<
     minClearanceLabel: "Min star gap",
     fluxLabel: "Irradiance F",
     tempLabel: "Equilibrium T_eq",
-    gwToggle: "Quadrupole h₊ ring",
-    warpToggle: "Warp Bubble (2024)",
     warpReadout: "Warp",
     warpBetaLabel: "Bubble velocity v_s / c",
     warpSubluminalOk: "v < c · Positive energy (Bobrick–Fuchs 2024)",
@@ -878,6 +940,21 @@ export const UI_STRINGS: Record<
       kg: "kg",
       stars: "stars",
     },
+    sceneLabels: {
+      lightWaveFront: "Light front c",
+      plutoHeritage: "Pluto · Heritage Vault",
+      issShort: "ISS",
+      tiangongShort: "Tiangong CSS",
+      arktikaShort: "Arktika-M 1",
+      jwstShort: "JWST (L2)",
+      starmanShort: "Starman",
+      europaClipperShort: "Europa Clipper",
+      staircaseProbe: "Staircase Probe",
+      bunkerJupiter: "Jupiter Bunker Cities",
+      haloCity: "Halo City (Saturn)",
+      calabiYau6D: "6 Curled Dimensions (Calabi–Yau)",
+      cccAeonRings: "Cosmic Aeon Cycle Rings",
+    },
     solarBodyNames: {
       sun: "Sun",
       mercury: "Mercury",
@@ -891,10 +968,10 @@ export const UI_STRINGS: Record<
       moon: "The Moon (Earth)",
       europa: "Europa (Jupiter)",
       titan: "Titan (Saturn)",
-      "voyager-1": "Voyager 1 Probe (172.6 AU)",
-      "voyager-2": "Voyager 2 Probe (144.7 AU)",
-      "new-horizons": "New Horizons Probe (66.3 AU)",
-      pluto: "Pluto (35.7 AU)",
+      "voyager-1": "Voyager 1 Probe",
+      "voyager-2": "Voyager 2 Probe",
+      "new-horizons": "New Horizons Probe",
+      pluto: "Pluto",
       iss: "ISS Station (51.6° LEO)",
       tiangong: "Tiangong CSS Station (41.5° LEO)",
       "arktika-m1": "Roscosmos Arktika-M 1 (Molniya HEO)",
@@ -928,6 +1005,7 @@ export const UI_STRINGS: Record<
   "zh-CN": {
     brand: "界线 · KONTUR",
     subtitle: "三体宇宙天体物理观测台",
+    languageLabel: "界面语言",
     depthGroupLabel: "深度:",
     spoilerGroupLabel: "剧情:",
     controlsSectionTitle: "场景控制",
@@ -946,6 +1024,8 @@ export const UI_STRINGS: Record<
     },
     dropletBattleLabel: "末日战役",
     dropletInspectLabel: "3.5米微距检视",
+    dropletSpecCardL1: "约3.5米 · 强互作用力镜面外壳",
+    ninesWord: "个9",
     probeEpochBadge: "NASA JPL Horizons · 2026年12月14日历元（按速度矢量外推）",
     photoidPresetSafeL1: "恒星未解体",
     photoidPresetUnbindL1: "击碎恒星",
@@ -1060,7 +1140,7 @@ export const UI_STRINGS: Record<
     orbitalStripLabels: {
       iss: "国际空间站",
       tiangong: "天宫空间站",
-      arktika: "北极-M",
+      "arktika-m1": "北极-M",
       glonass: "格洛纳斯",
       starlink: "星链",
     },
@@ -1108,8 +1188,6 @@ export const UI_STRINGS: Record<
     minClearanceLabel: "恒星最小间隙",
     fluxLabel: "辐射通量 F",
     tempLabel: "平衡温度 T_eq",
-    gwToggle: "四极引力波 h₊",
-    warpToggle: "曲率泡（2024）",
     warpReadout: "曲率驱动",
     warpBetaLabel: "曲率泡速度 v_s / c",
     warpSubluminalOk: "v < c · 满足正能量条件（Bobrick–Fuchs 2024）",
@@ -1225,6 +1303,21 @@ export const UI_STRINGS: Record<
       kg: "kg",
       stars: "颗恒星",
     },
+    sceneLabels: {
+      lightWaveFront: "光速波前 c",
+      plutoHeritage: "冥王星 · 人类博物馆",
+      issShort: "国际空间站",
+      tiangongShort: "天宫空间站",
+      arktikaShort: "北极-M 1",
+      jwstShort: "JWST (L2)",
+      starmanShort: "Starman",
+      europaClipperShort: "Europa Clipper",
+      staircaseProbe: "阶梯计划探测器",
+      bunkerJupiter: "木星掩体城",
+      haloCity: "星环城（土星）",
+      calabiYau6D: "六个隐藏维度（卡拉比-丘）",
+      cccAeonRings: "宇宙世代循环环（CCC）",
+    },
     solarBodyNames: {
       sun: "太阳",
       mercury: "水星",
@@ -1238,10 +1331,10 @@ export const UI_STRINGS: Record<
       moon: "月球（地球卫星）",
       europa: "木卫二 · 欧罗巴",
       titan: "土卫六 · 泰坦",
-      "voyager-1": "旅行者1号探测器 (172.6 AU)",
-      "voyager-2": "旅行者2号探测器 (144.7 AU)",
-      "new-horizons": "新视野号探测器 (66.3 AU)",
-      pluto: "冥王星 (35.7 AU)",
+      "voyager-1": "旅行者1号探测器",
+      "voyager-2": "旅行者2号探测器",
+      "new-horizons": "新视野号探测器",
+      pluto: "冥王星",
       iss: "国际空间站 ISS (51.6°)",
       tiangong: "中国天宫空间站 CSS (41.5°)",
       "arktika-m1": "俄罗斯北极-M 1号 (大椭圆轨道)",

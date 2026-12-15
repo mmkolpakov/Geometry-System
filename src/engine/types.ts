@@ -1,9 +1,10 @@
 /**
- * Shared 3D engine & scene controller contracts for Kontur Observatory.
+ * Authoritative 3D engine & scene controller contracts for Kontur Observatory (v4.0).
  */
 
 import type * as THREE from "three";
 import type { ActId, ObservatoryState } from "../state/observatoryStore";
+import type { EngineAssetRegistry } from "./assetRegistry";
 
 export interface ScreenLabel {
   id: string;
@@ -13,6 +14,12 @@ export interface ScreenLabel {
   y: number;
   visible: boolean;
   accent?: boolean;
+}
+
+export interface ProjectedPoint {
+  x: number;
+  y: number;
+  visible: boolean;
 }
 
 export interface CameraPreset {
@@ -30,23 +37,59 @@ export interface CameraPreset {
 
 export interface ActEnvironmentConfig {
   selfLit?: boolean;
+  ambientIntensity?: number;
+  keyIntensity?: number;
   showAmbientStars?: boolean;
   showMilkyWay?: boolean;
   bloomStrength?: number;
+  shadowMapEnabled?: boolean;
   fog?: THREE.FogExp2 | null;
 }
 
-export interface ActSceneController {
+export interface EngineContext {
+  readonly renderer: THREE.WebGLRenderer;
+  readonly scene: THREE.Scene;
+  readonly assets: EngineAssetRegistry;
+  projectToScreen(pos: THREE.Vector3): ProjectedPoint;
+  flyToPoint(worldPos: THREE.Vector3, offsetDist: number): void;
+  flyToSolarTarget?(
+    worldPos: THREE.Vector3,
+    bodyId: string,
+    offsetDist: number,
+    bias?: "bunker" | "pluto" | "default",
+  ): void;
+  createStarMaterial(tempK: number): THREE.ShaderMaterial;
+  createCoronaSprite(
+    tempK: number,
+    scale: number,
+    opacity?: number,
+  ): THREE.Sprite;
+  registerStarShader(mat: THREE.ShaderMaterial): void;
+}
+
+export interface ISceneController {
   readonly actId: ActId;
   readonly group: THREE.Group;
-  getCameraPreset(): CameraPreset;
-  getEnvironment?(): ActEnvironmentConfig;
+  readonly camera: CameraPreset;
+  getEnvironment?(state: ObservatoryState): ActEnvironmentConfig;
+  onEnter?(ctx: EngineContext, state: ObservatoryState): void;
   update(
     dt: number,
     elapsed: number,
     state: ObservatoryState,
+    ctx: EngineContext,
     labelsOut: ScreenLabel[],
   ): void;
-  getRaycastTargets?(): THREE.Object3D[];
-  dispose(): void;
+  onPick?(
+    raycaster: THREE.Raycaster,
+    state: ObservatoryState,
+    ctx: EngineContext,
+  ): boolean;
+  onFlyToSelected?(state: ObservatoryState, ctx: EngineContext): void;
+  getTrackedTargetPosition?(
+    targetId: string,
+    state: ObservatoryState,
+    out: THREE.Vector3,
+  ): boolean;
+  dispose(ctx: EngineContext): void;
 }

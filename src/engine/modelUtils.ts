@@ -1,8 +1,9 @@
 /**
- * Shared procedural PBR material and hierarchy helpers for Kontur CAD assemblies.
+ * Shared procedural PBR material, tagging, and GPU resource disposal helpers.
  */
 
 import * as THREE from "three";
+import type { EngineAssetRegistry } from "./assetRegistry";
 
 export function createMetalMaterial(
   color: string,
@@ -14,7 +15,10 @@ export function createMetalMaterial(
     doubleSide?: boolean;
     normalScale?: number;
     envMapIntensity?: number;
+    roughnessMap?: THREE.Texture | null;
+    map?: THREE.Texture | null;
     emissive?: string;
+    emissiveMap?: THREE.Texture | null;
     emissiveIntensity?: number;
   } = {},
 ): THREE.MeshStandardMaterial {
@@ -23,6 +27,8 @@ export function createMetalMaterial(
     color,
     metalness,
     roughness,
+    map: options.map ?? null,
+    roughnessMap: options.roughnessMap ?? null,
     normalMap: metalNormalTex,
     normalScale: new THREE.Vector2(ns, ns),
     envMap,
@@ -31,6 +37,7 @@ export function createMetalMaterial(
     ...(options.emissive
       ? {
           emissive: options.emissive,
+          emissiveMap: options.emissiveMap ?? null,
           emissiveIntensity: options.emissiveIntensity ?? 0.85,
         }
       : {}),
@@ -39,8 +46,106 @@ export function createMetalMaterial(
 
 export function tagObjectTree(root: THREE.Object3D, tagId?: string): void {
   if (!tagId) return;
-  root.userData = { bodyId: tagId };
+  root.userData = { ...root.userData, bodyId: tagId };
   root.traverse((obj) => {
-    obj.userData = { bodyId: tagId };
+    obj.userData = { ...obj.userData, bodyId: tagId };
+  });
+}
+
+/**
+ * Replaces synchronous fallback CAD meshes inside `root` (except any child named `"probe-locator"`)
+ * with an official normalized NASA `.glb` assembly once loaded, preserving raycast bodyId tags.
+ */
+export function upgradeGroupWithNASA_GLB(
+  root: THREE.Group,
+  glbUrl: string,
+  targetExtent: number,
+  registry: EngineAssetRegistry | null | undefined,
+  tagId?: string,
+  rotationOffset?: [number, number, number],
+): void {
+  if (!registry) return;
+  void registry.loadNormalizedGLB(glbUrl, targetExtent).then((glbGroup) => {
+    if (!glbGroup) return;
+    if (rotationOffset) {
+      glbGroup.rotation.set(rotationOffset[0], rotationOffset[1], rotationOffset[2]);
+    }
+    const toRemove: THREE.Object3D[] = [];
+    for (const child of root.children) {
+      if (child.name !== "probe-locator") {
+        toRemove.push(child);
+      }
+    }
+    for (const child of toRemove) {
+      root.remove(child);
+      disposeObjectTree(
+        child,
+        registry.protectedTextures,
+        registry.protectedGeometries,
+      );
+    }
+    tagObjectTree(glbGroup, tagId);
+    root.add(glbGroup);
+  });
+}
+
+const MATERIAL_TEXTURE_SLOTS = [
+  "map",
+  "emissiveMap",
+  "normalMap",
+  "bumpMap",
+  "roughnessMap",
+  "metalnessMap",
+  "alphaMap",
+  "aoMap",
+  "displacementMap",
+] as const;
+
+/**
+ * Disposes geometries, materials, InstancedMesh buffers, and non-shared textures
+ * across an object subtree while skipping shared registry textures/geometries.
+ */
+export function disposeObjectTree(
+  root: THREE.Object3D,
+  protectedTextures: ReadonlySet<THREE.Texture> = new Set(),
+  protectedGeometries: ReadonlySet<THREE.BufferGeometry> = new Set(),
+): void {
+  const disposeMat = (mat: THREE.Material) => {
+    const rec = mat as unknown as Record<string, unknown>;
+    for (const slot of MATERIAL_TEXTURE_SLOTS) {
+      const tex = rec[slot];
+      if (tex instanceof THREE.Texture && !protectedTextures.has(tex)) {
+        tex.dispose();
+      }
+    }
+    if (mat instanceof THREE.ShaderMaterial) {
+      for (const uniform of Object.values(mat.uniforms)) {
+        if (
+          uniform.value instanceof THREE.Texture &&
+          !protectedTextures.has(uniform.value)
+        ) {
+          uniform.value.dispose();
+        }
+      }
+    }
+    mat.dispose();
+  };
+
+  root.traverse((obj) => {
+    if (obj instanceof THREE.InstancedMesh) {
+      obj.dispose();
+    }
+    const geo = (obj as { geometry?: unknown }).geometry;
+    if (geo instanceof THREE.BufferGeometry && !protectedGeometries.has(geo)) {
+      geo.dispose();
+    }
+    const mat = (obj as { material?: unknown }).material;
+    if (Array.isArray(mat)) {
+      for (const m of mat) {
+        if (m instanceof THREE.Material) disposeMat(m);
+      }
+    } else if (mat instanceof THREE.Material) {
+      disposeMat(mat);
+    }
   });
 }

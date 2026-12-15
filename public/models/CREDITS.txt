@@ -1,0 +1,10 @@
+NASA 3D Resources — Public Domain Spacecraft Models (.glb)
+Source repository: https://github.com/nasa/NASA-3D-Resources
+License: Public Domain (U.S. Government / NASA Open Source & Media Guidelines)
+
+- iss.glb: International Space Station (ISS) (B) — Earth LEO stations (ISS & Tiangong reference craft) (3D Models/International Space Station (ISS) (B)/International Space Station (ISS) (B).glb)
+- jwst.glb: James Webb Space Telescope (B) — Sun-Earth L2 James Webb Space Telescope (3D Models/James Webb Space Telescope (B)/James Webb Space Telescope (B).glb)
+- voyager.glb: Voyager Probe (A) — Voyager 1 & Voyager 2 interstellar probes (3D Models/Voyager Probe (A)/Voyager Probe (A).glb)
+- cassini.glb: Cassini-Huygens (B) — Deep-space probe (New Horizons / outer-system craft) (3D Models/Cassini-Huygens (B)/Cassini-Huygens (B).glb)
+- juno.glb: Juno (B) — Outer-planet probe (Europa Clipper / Jupiter explorer) (3D Models/Juno (B)/Juno (B).glb)
+- parker.glb: Parker Solar Probe — Inner Heliosphere / Staircase radiation-shield probe (3D Models/Parker Solar Probe/Parker Solar Probe.glb)

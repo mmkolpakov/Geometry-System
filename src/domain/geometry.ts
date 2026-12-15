@@ -3,9 +3,9 @@
  *
  * Curvature radius R = 1. Angles are returned in degrees, lengths in R units,
  * areas in R². Hyperbolic normalization: ds² = 4 |dz|² / (1 - |z|²)².
- * See docs/models.md for definitions, sources and model boundaries.
+ * Closed-form spherical trigonometry / SLERP / van Oosterom–Strackee solid angle.
  */
-import { geoArea, geoDistance, geoInterpolate } from 'd3-geo';
+import { DEGREES_PER_RADIAN } from './constants';
 
 export type GeometryKind = 'flat' | 'sphere' | 'hyperbolic';
 export type Point2 = { x: number; y: number };
@@ -28,7 +28,7 @@ export interface TriangleGeometry {
   outline?: Point2[];
 }
 
-const DEGREES = 180 / Math.PI;
+const DEGREES = DEGREES_PER_RADIAN;
 const SEGMENTS = 64;
 const SQRT3 = Math.sqrt(3);
 
@@ -36,21 +36,47 @@ function clampCos(value: number): number {
   return Math.max(-1, Math.min(1, value));
 }
 
-/** d3-geo takes longitude/latitude in degrees, not Cartesian unit vectors. */
-function geographic(point: Point3): [number, number] {
-  return [Math.atan2(point.y, point.x) * DEGREES, Math.asin(clampCos(point.z)) * DEGREES];
+function dot3(a: Point3, b: Point3): number {
+  return a.x * b.x + a.y * b.y + a.z * b.z;
 }
 
-function cartesian([longitude, latitude]: [number, number]): Point3 {
-  const lambda = longitude / DEGREES;
-  const phi = latitude / DEGREES;
-  return { x: Math.cos(phi) * Math.cos(lambda), y: Math.cos(phi) * Math.sin(lambda), z: Math.sin(phi) };
+function cross3(a: Point3, b: Point3): Point3 {
+  return {
+    x: a.y * b.z - a.z * b.y,
+    y: a.z * b.x - a.x * b.z,
+    z: a.x * b.y - a.y * b.x,
+  };
 }
 
-/** Delegate great-circle interpolation to d3-geo; preserve exact endpoints. */
+/** Great-circle angular distance between two unit vectors on S^2. */
+function sphereDistance(a: Point3, b: Point3): number {
+  const c = cross3(a, b);
+  return Math.atan2(Math.hypot(c.x, c.y, c.z), dot3(a, b));
+}
+
+/** Exact van Oosterom–Strackee solid angle (spherical excess) on unit sphere S^2. */
+function sphereTriangleArea(a: Point3, b: Point3, c: Point3): number {
+  const det = Math.abs(dot3(a, cross3(b, c)));
+  const denom = 1 + dot3(a, b) + dot3(b, c) + dot3(c, a);
+  return 2 * Math.atan2(det, Math.max(1e-15, denom));
+}
+
+/** Exact unit-sphere great-circle SLERP preserving exact endpoints. */
 function sphereArc(a: Point3, b: Point3): (fraction: number) => Point3 {
-  const interpolate = geoInterpolate(geographic(a), geographic(b));
-  return fraction => fraction === 0 ? { ...a } : fraction === 1 ? { ...b } : cartesian(interpolate(fraction));
+  const omega = sphereDistance(a, b);
+  const sinOmega = Math.sin(omega);
+  return (fraction) => {
+    if (fraction === 0) return { ...a };
+    if (fraction === 1) return { ...b };
+    if (sinOmega < 1e-12) return { ...a };
+    const w0 = Math.sin((1 - fraction) * omega) / sinOmega;
+    const w1 = Math.sin(fraction * omega) / sinOmega;
+    return {
+      x: a.x * w0 + b.x * w1,
+      y: a.y * w0 + b.y * w1,
+      z: a.z * w0 + b.z * w1,
+    };
+  };
 }
 
 /** Orthographic view along (1,1,1), an orthonormal screen basis. */
@@ -132,8 +158,7 @@ export function createTriangle(kind: GeometryKind, size: number): TriangleGeomet
       { x: 0, y: 1, z: 0 },
     ];
     const vertices = axes.map(axis => sphereArc(center, axis)(boundedSize));
-    const coordinates = vertices.map(geographic);
-    const sideLengths = coordinates.map((point, index) => geoDistance(point, coordinates[(index + 1) % 3]));
+    const sideLengths = vertices.map((point, index) => sphereDistance(point, vertices[(index + 1) % 3]));
     const radians = vertices.map((_, index) => {
       const adjacentA = sideLengths[index];
       const adjacentB = sideLengths[(index + 2) % 3];
@@ -142,10 +167,7 @@ export function createTriangle(kind: GeometryKind, size: number): TriangleGeomet
         / (Math.sin(adjacentA) * Math.sin(adjacentB))));
     });
     const angles = radians.map(angle => angle * DEGREES);
-    const orientedArea = geoArea({ type: 'Polygon', coordinates: [[...coordinates, coordinates[0]]] });
-    // This preset always bounds a small convex region inside a hemisphere.
-    // d3 respects ring winding, so choose that region rather than its complement.
-    const area = Math.min(orientedArea, 4 * Math.PI - orientedArea);
+    const area = sphereTriangleArea(vertices[0], vertices[1], vertices[2]);
     return {
       kind,
       vertices,

@@ -16,13 +16,19 @@
  *  - Stone-Leigh (2019) / Kol (2021) / Ginat-Perets (2024) statistical 3-body decay ensemble.
  */
 
-export type IntegratorId = "yoshida4" | "rk4";
-export type TriplePresetId =
-  | "chaotic"
-  | "alpha-centauri"
-  | "figure-eight"
-  | "lagrange"
-  | "butterfly";
+import { mulberry32 } from "./random";
+
+export const INTEGRATOR_IDS = ["yoshida4", "rk4"] as const;
+export type IntegratorId = (typeof INTEGRATOR_IDS)[number];
+
+export const TRIPLE_PRESET_IDS = [
+  "chaotic",
+  "alpha-centauri",
+  "figure-eight",
+  "lagrange",
+  "butterfly",
+] as const;
+export type TriplePresetId = (typeof TRIPLE_PRESET_IDS)[number];
 
 export interface Body3D {
   id: string;
@@ -554,9 +560,9 @@ export function diagnostics3D(
   let minSep = Infinity;
   let minClearance = Infinity;
 
-  const massive = bodies.filter((b) => b.mass > 0);
-  for (let i = 0; i < massive.length; i++) {
-    const a = massive[i];
+  for (let i = 0; i < bodies.length; i++) {
+    const a = bodies[i];
+    if (a.mass <= 0) continue;
     const v2 = a.vel[0] ** 2 + a.vel[1] ** 2 + a.vel[2] ** 2;
     const rMag = Math.hypot(a.pos[0], a.pos[1], a.pos[2]);
     const vMag = Math.sqrt(v2);
@@ -569,8 +575,9 @@ export function diagnostics3D(
     ly += a.mass * (a.pos[2] * a.vel[0] - a.pos[0] * a.vel[2]);
     lz += a.mass * (a.pos[0] * a.vel[1] - a.pos[1] * a.vel[0]);
 
-    for (let j = i + 1; j < massive.length; j++) {
-      const b = massive[j];
+    for (let j = i + 1; j < bodies.length; j++) {
+      const b = bodies[j];
+      if (b.mass <= 0) continue;
       const dx = b.pos[0] - a.pos[0];
       const dy = b.pos[1] - a.pos[1];
       const dz = b.pos[2] - a.pos[2];
@@ -721,25 +728,6 @@ export function computeSurfaceSky(
   };
 }
 
-/**
- * Deterministic PRNG (Mulberry32) so Stone-Leigh ensemble statistics are reproducible in tests & UI.
- */
-function mulberry32(seed: number): () => number {
-  let a = seed >>> 0;
-  return () => {
-    a |= 0;
-    a = (a + 0x6d2b79f5) | 0;
-    let t = Math.imul(a ^ (a >>> 15), 1 | a);
-    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-}
-
-/**
- * Statistical ensemble of non-hierarchical bound 3-body decays to compare empirical
- * surviving-binary eccentricity distribution against the ergodic thermal law
- * f(e) = 2e (Stone & Leigh, Nature 2019; Kol 2021; Ginat & Perets 2024).
- */
 export function runStoneLeighEnsemble(
   runs = 160,
   seed = 20261214,

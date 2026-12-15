@@ -8,14 +8,15 @@
  */
 
 import { integrateCosmology, type CosmologyTrack } from "./frontier";
+import { ASTRO, SI } from "./constants";
 
-const HBAR_SI = 1.054571817e-34; // J*s
-const M_NEUTRON_KG = 1.674927498e-27; // kg
-const M_ELECTRON_KG = 9.1093837015e-31; // kg
-const C_SI = 299792458; // m/s
-const G_SI = 6.6743e-11; // m^3/(kg*s^2)
-const M_SUN_KG = 1.98847e30; // kg
-const R_SUN_M = 6.957e8; // m
+const HBAR_SI = SI.HBAR;
+const M_NEUTRON_KG = SI.M_NEUTRON;
+const M_ELECTRON_KG = SI.M_ELECTRON;
+const C_SI = SI.C;
+const G_SI = SI.G;
+const M_SUN_KG = ASTRO.M_SUN_KG;
+const R_SUN_M = ASTRO.R_SUN_M;
 
 // Sun's uniform-sphere gravitational binding energy lower bound: U_sun = 3 G M^2 / (5 R) ≈ 2.276e41 J
 // (A centrally condensed n=3 solar polytrope is ~3x higher, ~6.87e41 J.)
@@ -161,7 +162,7 @@ export function computeTimeDilation(
   const grav = Math.max(0, Math.min(0.999999999, rsOverR));
   const rad = Math.max(1e-300, delta * (2 - delta) * (1 - grav));
   const properTimeRate = Math.sqrt(rad);
-  const externalYearsPerShipDay = 1 / (365.25 * properTimeRate);
+  const externalYearsPerShipDay = 1 / (ASTRO.JULIAN_YEAR_DAYS * properTimeRate);
   return {
     beta,
     rsOverR: grav,

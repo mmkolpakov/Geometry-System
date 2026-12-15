@@ -1,0 +1,286 @@
+import { Play, Pause, Radio } from "lucide-react";
+import { useShallow } from "zustand/react/shallow";
+import { UI_STRINGS } from "../../content/uiStrings";
+import { ASTRO } from "../../domain/constants";
+import { propagateDeepSpaceProbe, SYSTEM_BODIES } from "../../domain/systems";
+import type { PulseSoundKind } from "../../engine/cosmicAudio";
+import {
+  SOLAR_ERA_IDS,
+  useObservatoryStore,
+  type DepthLevel,
+  type SolarEra,
+} from "../../state/observatoryStore";
+
+const SOLAR_ERAS_META = SOLAR_ERA_IDS.map((id) => ({
+  id,
+  testId: `era-${id}`,
+}));
+
+const TARGET_ORDER: readonly string[] = [
+  ...SYSTEM_BODIES.solar.map((b) => b.id),
+  "pluto",
+  "moon",
+  "europa",
+  "titan",
+  "voyager-1",
+  "voyager-2",
+  "new-horizons",
+  "iss",
+  "tiangong",
+  "arktika-m1",
+  "jwst",
+  "tesla-roadster",
+  "europa-clipper",
+];
+
+const CRISIS_TARGETS = ["space-elevator", "staircase-probe"] as const;
+const BUNKER_TARGETS = ["bunker-jupiter", "halo-city", "pluto-vault"] as const;
+
+export function RedCoastControls({
+  depth,
+  onPulseSound,
+}: {
+  depth: DepthLevel;
+  onPulseSound: (kind?: PulseSoundKind) => void;
+}) {
+  const {
+    locale,
+    solarEra,
+    solarYears,
+    solarPhysicalScale,
+    solarPlaying,
+    selectedSolarBody,
+    lightPulseActive,
+    lightPulseHours,
+    spacecraft,
+    orbitals,
+    patch,
+    requestFlyToSelected,
+  } = useObservatoryStore(
+    useShallow((s) => ({
+      locale: s.locale,
+      solarEra: s.solarEra,
+      solarYears: s.solarYears,
+      solarPhysicalScale: s.solarPhysicalScale,
+      solarPlaying: s.solarPlaying,
+      selectedSolarBody: s.selectedSolarBody,
+      lightPulseActive: s.lightPulseActive,
+      lightPulseHours: s.lightPulseHours,
+      spacecraft: s.spacecraft,
+      orbitals: s.orbitals,
+      patch: s.patch,
+      requestFlyToSelected: s.requestFlyToSelected,
+    })),
+  );
+
+  const ui = UI_STRINGS[locale];
+  const eraTargets: readonly string[] = [
+    ...TARGET_ORDER,
+    ...(solarEra === "crisis-deterrence" ? CRISIS_TARGETS : []),
+    ...(solarEra === "bunker-era" ? BUNKER_TARGETS : []),
+  ];
+
+  return (
+    <div className="space-y-3">
+      {/* Solar System Era Switcher */}
+      <div className="obs-card space-y-1.5 rounded-xl p-2.5">
+        <div className="flex items-center justify-between text-xs text-ink-secondary">
+          <span>{ui.solarEraLabel}</span>
+          <span className="truncate font-mono-tabular text-[11px] text-amber">
+            {ui.solarEras[solarEra].badge}
+          </span>
+        </div>
+        <div className="grid grid-cols-3 gap-1">
+          {SOLAR_ERAS_META.map(({ id, testId }) => {
+            const active = solarEra === id;
+            return (
+              <button
+                key={id}
+                type="button"
+                data-testid={testId}
+                aria-pressed={active}
+                onClick={() => patch({ solarEra: id as SolarEra })}
+                className={`rounded-lg px-2 py-1.5 text-xs transition ${
+                  active
+                    ? "bg-amber font-semibold text-canvas"
+                    : "bg-white/6 text-ink-secondary hover:bg-white/12 hover:text-ink-primary"
+                }`}
+              >
+                {ui.solarEras[id].short}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      {/* Real 2026 Orbital Strip */}
+      {solarEra === "real-2026" && (
+        <div className="grid grid-cols-5 gap-1">
+          {(
+            [
+              { id: "iss", target: "iss", tone: "cyan" },
+              { id: "tiangong", target: "tiangong", tone: "amber" },
+              { id: "arktika-m1", target: "arktika-m1", tone: "amber" },
+              { id: "glonass", target: "earth", tone: "cyan" },
+              { id: "starlink", target: "earth", tone: "cyan" },
+            ] as const
+          ).map((item) => {
+            const selected =
+              selectedSolarBody === item.target && item.id === item.target;
+            const activeCls =
+              item.tone === "amber"
+                ? "border-amber bg-amber/15 text-amber-bright"
+                : "border-cyan bg-cyan/15 text-cyan-bright";
+            return (
+              <button
+                key={item.id}
+                type="button"
+                data-testid={`orbital-btn-${item.id}`}
+                aria-pressed={selected}
+                onClick={() => {
+                  patch({ selectedSolarBody: item.target });
+                  requestFlyToSelected();
+                }}
+                className={`rounded-lg border px-1.5 py-1.5 text-[11px] font-medium transition ${
+                  selected
+                    ? activeCls
+                    : "border-white/12 bg-white/4 text-ink-secondary hover:border-white/25 hover:text-ink-primary"
+                }`}
+              >
+                {ui.orbitalStripLabels[item.id]}
+              </button>
+            );
+          })}
+        </div>
+      )}
+
+      {/* Target Fly-To Selector & Play Controls */}
+      <div className="flex flex-wrap items-center gap-1.5">
+        <label className="flex min-w-0 flex-1 items-center gap-1.5 rounded-lg border border-white/12 bg-white/5 px-2.5 py-1.5 text-xs text-ink-secondary">
+          <span className="shrink-0 text-ink-muted">{ui.solarTargetLabel}:</span>
+          <select
+            aria-label={ui.solarTargetLabel}
+            value={selectedSolarBody}
+            onChange={(e) => {
+              patch({ selectedSolarBody: e.target.value });
+              requestFlyToSelected();
+            }}
+            className="min-w-0 flex-1 cursor-pointer bg-transparent text-xs font-medium text-ink-primary"
+          >
+            {eraTargets.map((id) => (
+              <option key={id} value={id} className="bg-surface">
+                {ui.solarBodyNames[id as keyof typeof ui.solarBodyNames] ?? id}
+              </option>
+            ))}
+          </select>
+        </label>
+        <button
+          type="button"
+          onClick={() => requestFlyToSelected()}
+          className="rounded-lg border border-amber/40 bg-amber/12 px-2.5 py-1.5 text-xs font-medium text-amber-bright transition hover:bg-amber/22"
+        >
+          {ui.flyTo}
+        </button>
+      </div>
+
+      <div className="flex flex-wrap items-center gap-1.5">
+        <button
+          type="button"
+          onClick={() => patch({ solarPlaying: !solarPlaying })}
+          className="flex items-center gap-1.5 rounded-lg border border-white/15 bg-white/6 px-3 py-1.5 text-xs font-medium text-ink-primary transition hover:bg-white/12"
+        >
+          {solarPlaying ? <Pause size={13} /> : <Play size={13} />}
+          <span>{solarPlaying ? ui.pause : ui.play}</span>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => {
+            patch({ lightPulseActive: true, lightPulseHours: 0.05 });
+            onPulseSound("radio");
+          }}
+          className={`flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-medium transition ${
+            lightPulseActive
+              ? "border-cyan/60 bg-cyan/16 text-cyan-bright"
+              : "border-white/15 bg-white/6 text-ink-secondary hover:bg-white/12"
+          }`}
+        >
+          <Radio size={13} />
+          <span>{ui.lightPulse}</span>
+        </button>
+
+        <button
+          type="button"
+          aria-pressed={solarPhysicalScale}
+          onClick={() => patch({ solarPhysicalScale: !solarPhysicalScale })}
+          className={`rounded-lg border px-2.5 py-1.5 text-xs transition ${
+            solarPhysicalScale
+              ? "border-amber/60 bg-amber/16 text-amber-bright"
+              : "border-white/12 bg-white/4 text-ink-secondary hover:bg-white/10"
+          }`}
+        >
+          {solarPhysicalScale ? ui.scalePhysical : ui.scaleOverview}
+        </button>
+      </div>
+
+      {lightPulseActive && (
+        <div className="obs-card flex items-center justify-between rounded-xl px-3 py-1.5 font-mono-tabular text-xs">
+          <span className="text-cyan">c · Δt = {lightPulseHours.toFixed(1)} {ui.units.h}</span>
+          <span className="text-amber">
+            {(lightPulseHours * ASTRO.AU_PER_LIGHT_HOUR).toFixed(1)} {ui.units.au}
+          </span>
+        </div>
+      )}
+
+      {/* Voyager 1 / 2 & New Horizons Deep-Space Probe Cards (synchronized propagation) */}
+      {spacecraft.length > 0 && (
+        <div className="space-y-1.5">
+          {depth !== "L1" && (
+            <div className="text-[11px] text-ink-muted">{ui.probeEpochBadge}</div>
+          )}
+          <div className="grid grid-cols-3 gap-1.5">
+            {spacecraft.map((sc) => {
+              const prop = propagateDeepSpaceProbe(sc, solarYears);
+              const selected = selectedSolarBody === sc.id;
+              return (
+                <button
+                  key={sc.id}
+                  type="button"
+                  data-testid={`sc-card-${sc.id}`}
+                  aria-pressed={selected}
+                  onClick={() => {
+                    patch({ selectedSolarBody: sc.id });
+                    requestFlyToSelected();
+                  }}
+                  className={`rounded-xl border px-2 py-1.5 text-left transition ${
+                    selected
+                      ? "border-amber/75 bg-amber/12"
+                      : "border-white/10 bg-white/4 hover:border-white/25 hover:bg-white/8"
+                  }`}
+                >
+                  <div className="truncate text-[11px] font-medium text-ink-primary">
+                    {sc.name[locale]}
+                  </div>
+                  <div className="mt-0.5 font-mono-tabular text-xs text-cyan">
+                    {prop.distanceAu.toFixed(1)} {ui.units.au}
+                  </div>
+                  <div className="font-mono-tabular text-[11px] text-ink-muted">
+                    {prop.lightHours.toFixed(1)} {ui.units.lh}
+                  </div>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
+      {orbitals && depth === "L3" && (
+        <div className="obs-card rounded-xl px-3 py-2 text-xs text-ink-secondary">
+          <span className="font-mono-tabular text-cyan">
+            {orbitals.sources.gp} · {orbitals.sources.ephemeris}
+          </span>
+        </div>
+      )}
+    </div>
+  );
+}

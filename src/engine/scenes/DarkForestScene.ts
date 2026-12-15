@@ -1,0 +1,237 @@
+/**
+ * Act 05 — Dark Forest, Broadcast Radiosphere & 18,657 Gaia DR3 Starfield.
+ */
+
+import * as THREE from "three";
+import { kelvinToLinearRgb } from "../../domain/blackbody";
+import { ASTRO } from "../../domain/constants";
+import { UI_STRINGS } from "../../content/uiStrings";
+import type { LandmarkStar, ObservatoryState } from "../../state/observatoryStore";
+import { disposeObjectTree } from "../modelUtils";
+import { PALETTE } from "../palette";
+import { WAVE_SHELL_FRAGMENT, WAVE_SHELL_VERTEX } from "../shaders";
+import type {
+  ActEnvironmentConfig,
+  CameraPreset,
+  EngineContext,
+  ISceneController,
+  ScreenLabel,
+} from "../types";
+
+const L1_CORE_LANDMARK_IDS = new Set([
+  "alpha-cen-a",
+  "sirius",
+  "vega",
+  "star-187j3x1",
+]);
+
+export class DarkForestScene implements ISceneController {
+  readonly actId = "dark-forest" as const;
+  readonly group = new THREE.Group();
+  readonly camera: CameraPreset = {
+    pos: [54, 64, 168],
+    target: [0, 0, 0],
+    fov: 44,
+    near: 0.5,
+    far: 3000,
+    minDistance: 0.6,
+    maxDistance: 360,
+  };
+
+  private radioSphereMesh: THREE.Mesh;
+  private radioEquatorRing: THREE.Mesh;
+  private gaiaField: THREE.Points | null = null;
+  private landmarkMarkers = new Map<string, THREE.Mesh>();
+  private landmarksBuilt = false;
+  private tmpPos = new THREE.Vector3();
+
+  constructor(ctx: EngineContext) {
+    const sunBeacon = new THREE.Mesh(
+      new THREE.SphereGeometry(0.45, 24, 16),
+      ctx.createStarMaterial(ASTRO.SOLAR_TEFF_K),
+    );
+    sunBeacon.add(ctx.createCoronaSprite(ASTRO.SOLAR_TEFF_K, 3.4, 0.56));
+    this.group.add(sunBeacon);
+
+    for (const r of [10, 25, 50, 100]) {
+      const pts: THREE.Vector3[] = [];
+      for (let i = 0; i <= 128; i++) {
+        const a = (i / 128) * Math.PI * 2;
+        pts.push(new THREE.Vector3(Math.cos(a) * r, 0, Math.sin(a) * r));
+      }
+      this.group.add(
+        new THREE.Line(
+          new THREE.BufferGeometry().setFromPoints(pts),
+          new THREE.LineBasicMaterial({
+            color: r === 50 ? PALETTE.amber : PALETTE.cyan,
+            transparent: true,
+            opacity: r === 50 ? 0.3 : 0.14,
+          }),
+        ),
+      );
+    }
+
+    this.radioSphereMesh = new THREE.Mesh(
+      new THREE.SphereGeometry(1, 48, 32),
+      new THREE.ShaderMaterial({
+        vertexShader: WAVE_SHELL_VERTEX,
+        fragmentShader: WAVE_SHELL_FRAGMENT,
+        uniforms: {
+          uColor: { value: new THREE.Color(...kelvinToLinearRgb(9200)) },
+          uOpacity: { value: 0.58 },
+        },
+        transparent: true,
+        depthWrite: false,
+        side: THREE.DoubleSide,
+        blending: THREE.AdditiveBlending,
+      }),
+    );
+    this.group.add(this.radioSphereMesh);
+
+    this.radioEquatorRing = new THREE.Mesh(
+      new THREE.TorusGeometry(1, 0.007, 8, 128),
+      new THREE.MeshBasicMaterial({
+        color: PALETTE.cyan,
+        transparent: true,
+        opacity: 0.42,
+      }),
+    );
+    this.radioEquatorRing.rotation.x = Math.PI / 2;
+    this.group.add(this.radioEquatorRing);
+  }
+
+  getEnvironment(): ActEnvironmentConfig {
+    return {
+      selfLit: false,
+      ambientIntensity: 0.48,
+      keyIntensity: 1.35,
+      showAmbientStars: false,
+      showMilkyWay: true,
+      bloomStrength: 0.28,
+      shadowMapEnabled: false,
+      fog: null,
+    };
+  }
+
+  attachGaiaPoints(points: THREE.Points): void {
+    this.gaiaField = points;
+    this.group.add(points);
+  }
+
+  setPixelRatio(dpr: number): void {
+    if (this.gaiaField) {
+      (this.gaiaField.material as THREE.ShaderMaterial).uniforms.uPixelRatio.value = dpr;
+    }
+  }
+
+  private syncLandmarks(landmarks: LandmarkStar[], ctx: EngineContext): void {
+    if (this.landmarksBuilt || landmarks.length === 0) return;
+    this.landmarksBuilt = true;
+    const stemVerts: number[] = [];
+
+    for (const lm of landmarks) {
+      const [r, g, b] = kelvinToLinearRgb(lm.tempK);
+      const mesh = new THREE.Mesh(
+        new THREE.SphereGeometry(lm.fictionalMarker ? 0.46 : 0.38, 18, 12),
+        new THREE.MeshBasicMaterial({
+          color: lm.fictionalMarker ? PALETTE.amber : new THREE.Color(r, g, b),
+        }),
+      );
+      mesh.position.set(lm.position[0], lm.position[1], lm.position[2]);
+      mesh.userData = { landmarkId: lm.id };
+      if (!lm.fictionalMarker) {
+        mesh.add(ctx.createCoronaSprite(lm.tempK, 2.6, 0.52));
+      }
+      this.group.add(mesh);
+      this.landmarkMarkers.set(lm.id, mesh);
+
+      if (lm.highlight) {
+        stemVerts.push(
+          lm.position[0],
+          lm.position[1],
+          lm.position[2],
+          lm.position[0],
+          0,
+          lm.position[2],
+        );
+      }
+    }
+
+    if (stemVerts.length > 0) {
+      const sGeo = new THREE.BufferGeometry();
+      sGeo.setAttribute("position", new THREE.Float32BufferAttribute(stemVerts, 3));
+      this.group.add(
+        new THREE.LineSegments(
+          sGeo,
+          new THREE.LineBasicMaterial({
+            color: PALETTE.cyan,
+            transparent: true,
+            opacity: 0.25,
+          }),
+        ),
+      );
+    }
+  }
+
+  onPick(
+    raycaster: THREE.Raycaster,
+    state: ObservatoryState,
+    ctx: EngineContext,
+  ): boolean {
+    const targets = Array.from(this.landmarkMarkers.values());
+    const hits = raycaster.intersectObjects(targets, false);
+    const lmId = hits[0]?.object.userData?.landmarkId as string | undefined;
+    if (!lmId) return false;
+    state.patch({ selectedLandmarkId: lmId });
+    ctx.flyToPoint(hits[0].object.position, 14.0);
+    return true;
+  }
+
+  onFlyToSelected(state: ObservatoryState, ctx: EngineContext): void {
+    const m = this.landmarkMarkers.get(state.selectedLandmarkId);
+    if (m) ctx.flyToPoint(m.position, 14.0);
+  }
+
+  update(
+    _dt: number,
+    _elapsed: number,
+    state: ObservatoryState,
+    ctx: EngineContext,
+    labelsOut: ScreenLabel[],
+  ): void {
+    this.syncLandmarks(state.landmarks, ctx);
+    const radioRadius = Math.max(0.5, state.radioYear - 1936);
+    this.radioSphereMesh.scale.setScalar(radioRadius);
+    this.radioEquatorRing.scale.setScalar(radioRadius);
+    const unitLy = UI_STRINGS[state.locale].units.ly;
+
+    for (const lm of state.landmarks) {
+      if (state.depth === "L1") {
+        if (!L1_CORE_LANDMARK_IDS.has(lm.id) && lm.id !== state.selectedLandmarkId) {
+          continue;
+        }
+      } else if (!lm.highlight && lm.id !== state.selectedLandmarkId) {
+        continue;
+      }
+      this.tmpPos.set(lm.position[0], lm.position[1] + 1.15, lm.position[2]);
+      const scr = ctx.projectToScreen(this.tmpPos);
+      labelsOut.push({
+        id: `lm-${lm.id}`,
+        text: lm.name[state.locale],
+        subtext: `${lm.distLy.toFixed(1)} ${unitLy}`,
+        x: scr.x,
+        y: scr.y,
+        visible: scr.visible,
+        accent: lm.id === state.selectedLandmarkId || Boolean(lm.fictionalMarker),
+      });
+    }
+  }
+
+  dispose(ctx: EngineContext): void {
+    disposeObjectTree(
+      this.group,
+      ctx.assets.protectedTextures,
+      ctx.assets.protectedGeometries,
+    );
+  }
+}

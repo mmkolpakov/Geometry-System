@@ -8,20 +8,20 @@ export function OnboardingTour() {
   const tourOpen = useObservatoryStore((s) => s.tourOpen);
   const tourStep = useObservatoryStore((s) => s.tourStep);
   const presentationMode = useObservatoryStore((s) => s.presentationMode);
-  const sagaMapOpen = useObservatoryStore((s) => s.sagaMapOpen);
+  const activeModal = useObservatoryStore((s) => s.activeModal);
   const closeTour = useObservatoryStore((s) => s.closeTour);
   const setTourStep = useObservatoryStore((s) => s.setTourStep);
 
   useEffect(() => {
-    if (!tourOpen) return;
+    if (!tourOpen || activeModal !== "none") return;
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") closeTour(true);
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [tourOpen, closeTour]);
+  }, [tourOpen, activeModal, closeTour]);
 
-  if (!tourOpen || presentationMode || sagaMapOpen) return null;
+  if (!tourOpen || presentationMode || activeModal !== "none") return null;
 
   const ui = UI_STRINGS[locale];
   const steps = ui.tourSteps;
@@ -30,17 +30,17 @@ export function OnboardingTour() {
   const isLast = idx === steps.length - 1;
 
   return (
-    <div className="pointer-events-none fixed inset-x-3 bottom-14 z-[25] flex justify-center sm:inset-x-auto sm:right-4 sm:bottom-14 sm:justify-end">
+    <div className="pointer-events-none fixed inset-x-3 bottom-16 z-25 flex justify-center md:inset-x-auto md:right-4 md:bottom-16 md:justify-end">
       <div
         role="region"
         data-testid="onboarding-tour"
         aria-label={ui.tourRegionLabel}
-        className="obs-panel pointer-events-auto w-full max-w-[330px] rounded-xl border border-[#dfa854]/45 bg-[#0d1119]/92 p-3.5 text-[#dce4ef] shadow-2xl"
+        className="obs-panel pointer-events-auto w-full max-w-[330px] rounded-2xl border-amber/45 p-3.5 text-ink-primary"
       >
         <div className="mb-1.5 flex items-center justify-between gap-2">
-          <div className="flex items-center gap-1.5 text-[11px] font-semibold text-[#dfa854]">
+          <div className="flex items-center gap-1.5 text-xs font-semibold text-amber">
             <Sparkles size={13} />
-            <span>
+            <span className="font-mono-tabular">
               {idx + 1} / {steps.length}
             </span>
           </div>
@@ -49,23 +49,23 @@ export function OnboardingTour() {
             data-testid="tour-close-button"
             onClick={() => closeTour(true)}
             aria-label={ui.tourSkip}
-            className="rounded-md p-1 text-[#9fb0c7] hover:bg-white/10 hover:text-white"
+            className="rounded-lg p-1 text-ink-muted transition hover:bg-white/10 hover:text-white"
           >
             <X size={14} />
           </button>
         </div>
 
-        <h2 className="font-editorial text-sm font-semibold text-[#f5f8fc]">
+        <h2 className="font-editorial text-sm font-semibold text-ink-primary">
           {step.title}
         </h2>
-        <p className="mt-1 text-xs leading-relaxed text-[#c9d4e3]">{step.body}</p>
+        <p className="mt-1 text-xs leading-relaxed text-ink-secondary">{step.body}</p>
 
         <div className="mt-3 flex items-center justify-between gap-2">
           <button
             type="button"
             data-testid="tour-skip-button"
             onClick={() => closeTour(true)}
-            className="text-[11px] text-[#9fb0c7] underline-offset-2 hover:text-white hover:underline"
+            className="text-xs text-ink-muted underline-offset-2 hover:text-white hover:underline"
           >
             {ui.tourSkip}
           </button>
@@ -76,7 +76,7 @@ export function OnboardingTour() {
                 type="button"
                 data-testid="tour-prev-button"
                 onClick={() => setTourStep(idx - 1)}
-                className="flex items-center gap-0.5 rounded-lg bg-white/8 px-2 py-1 text-[11px] text-[#d8e1ed] hover:bg-white/16"
+                className="flex items-center gap-0.5 rounded-lg bg-white/8 px-2 py-1 text-xs text-ink-secondary hover:bg-white/16 hover:text-white"
               >
                 <ChevronLeft size={13} />
                 {ui.tourBack}
@@ -86,7 +86,7 @@ export function OnboardingTour() {
               type="button"
               data-testid={isLast ? "tour-finish-button" : "tour-next-button"}
               onClick={() => (isLast ? closeTour(true) : setTourStep(idx + 1))}
-              className="flex items-center gap-0.5 rounded-lg bg-[#dfa854] px-2.5 py-1 text-[11px] font-semibold text-[#0b0e14] hover:bg-[#eab86a]"
+              className="flex items-center gap-0.5 rounded-lg bg-amber px-2.5 py-1 text-xs font-semibold text-canvas transition hover:bg-amber-bright"
             >
               {isLast ? ui.tourFinish : ui.tourNext}
               {!isLast && <ChevronRight size={13} />}

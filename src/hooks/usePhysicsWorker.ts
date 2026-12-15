@@ -68,8 +68,13 @@ export function usePhysicsWorker(): PhysicsController {
           });
         }
       };
+      worker.onerror = (err) => {
+        inFlightRef.current = false;
+        console.warn("[Kontur] Physics worker error:", err.message || err);
+      };
       workerRef.current = worker;
-    } catch {
+    } catch (err) {
+      console.warn("[Kontur] Failed to initialize physics worker:", err);
       workerRef.current = null;
     }
 
@@ -86,8 +91,6 @@ export function usePhysicsWorker(): PhysicsController {
           type: "step",
           epoch: epochRef.current,
           dt: 0.022 * st.tripleSpeed,
-          // Honest equal force-evaluation cost: yoshida4 (4x3=12) vs rk4 (3x4=12)
-          substeps: st.integrator === "rk4" ? 3 : 4,
         } satisfies WorkerCommand);
       }
     }, 24);
@@ -147,12 +150,20 @@ export function usePhysicsWorker(): PhysicsController {
             if (ensembleWorkerRef.current === ew) ensembleWorkerRef.current = null;
           }
         };
+        ew.onerror = (err) => {
+          console.warn("[Kontur] Ensemble worker error, falling back to main thread:", err.message || err);
+          ew.terminate();
+          if (ensembleWorkerRef.current === ew) ensembleWorkerRef.current = null;
+          const res = runStoneLeighEnsemble(160, 20261214);
+          useObservatoryStore.setState({ ensembleResult: res, ensembleRunning: false });
+        };
         ew.postMessage({
           type: "runEnsemble",
           runs: 160,
           seed: 20261214,
         } satisfies WorkerCommand);
-      } catch {
+      } catch (err) {
+        console.warn("[Kontur] Falling back to inline ensemble:", err);
         const res = runStoneLeighEnsemble(160, 20261214);
         useObservatoryStore.setState({
           ensembleResult: res,

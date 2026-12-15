@@ -73,6 +73,6 @@ describe("solar ephemeris system", () => {
         expect(Math.abs(value - position[i])).toBeLessThan(tolerance),
       );
     }
-    expect(() => systemSnapshot("solar", NaN)).toThrow(/конечным/);
+    expect(() => systemSnapshot("solar", NaN)).toThrow(/finite/);
   });
 });

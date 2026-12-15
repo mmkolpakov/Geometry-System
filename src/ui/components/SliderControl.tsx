@@ -1,29 +1,36 @@
 export function SliderControl({
   label,
   valueText,
-  valueColorClass = "text-[#dfa854]",
+  tone = "amber",
   min,
   max,
   step,
   value,
   onChange,
   hint,
+  testId,
+  valueClassName = "",
 }: {
   label: string;
   valueText: string;
-  valueColorClass?: string;
+  tone?: "amber" | "cyan" | undefined;
   min: number;
   max: number;
   step: number;
   value: number;
   onChange: (value: number) => void;
-  hint?: string;
+  hint?: string | undefined;
+  testId?: string | undefined;
+  valueClassName?: string | undefined;
 }) {
+  const valColor = tone === "cyan" ? "text-cyan" : "text-amber";
   return (
     <div>
-      <div className="mb-1 flex justify-between text-[11px] text-[#b4c2d4]">
+      <div className="mb-1 flex justify-between text-xs text-ink-secondary">
         <span>{label}</span>
-        <span className={`font-mono ${valueColorClass}`}>{valueText}</span>
+        <span className={`font-mono-tabular ${valColor} ${valueClassName}`}>
+          {valueText}
+        </span>
       </div>
       <input
         type="range"
@@ -31,11 +38,12 @@ export function SliderControl({
         max={max}
         step={step}
         value={value}
+        data-testid={testId}
         onChange={(e) => onChange(parseFloat(e.target.value))}
-        className="w-full accent-[#dfa854]"
+        className="obs-slider w-full"
         aria-label={label}
       />
-      {hint && <p className="mt-0.5 text-[10px] text-[#7c8ca1]">{hint}</p>}
+      {hint && <p className="mt-0.5 text-xs text-ink-muted">{hint}</p>}
     </div>
   );
 }
