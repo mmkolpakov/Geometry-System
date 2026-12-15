@@ -770,6 +770,20 @@ export function ObservatoryHUD({
                           {ui.solarBodyNames[body.id] ?? body.name}
                         </option>
                       ))}
+                      {(
+                        [
+                          "moon",
+                          "europa",
+                          "titan",
+                          "voyager-1",
+                          "voyager-2",
+                          "new-horizons",
+                        ] as const
+                      ).map((extraId) => (
+                        <option key={extraId} value={extraId}>
+                          {ui.solarBodyNames[extraId] ?? extraId}
+                        </option>
+                      ))}
                     </select>
                     <button
                       type="button"
@@ -808,22 +822,35 @@ export function ObservatoryHUD({
 
                   {s.spacecraft.length > 0 && (
                     <div className="grid grid-cols-3 gap-1.5 font-mono-tabular text-xs">
-                      {s.spacecraft.map((sc) => (
-                        <div
-                          key={sc.id}
-                          className="rounded-lg border border-white/10 bg-white/[0.04] p-2"
-                        >
-                          <div className="leading-tight font-medium text-[#dfa854]">
-                            {sc.name[s.locale]}
-                          </div>
-                          <div className="text-[#e6ecf5]">
-                            {sc.distanceAu.toFixed(1)} {ui.units.au}
-                          </div>
-                          <div className="text-[#b0becf]">
-                            {sc.oneWayLightHours.toFixed(1)} {ui.units.h}
-                          </div>
-                        </div>
-                      ))}
+                      {s.spacecraft.map((sc) => {
+                        const isSel = s.selectedSolarBody === sc.id;
+                        return (
+                          <button
+                            key={sc.id}
+                            type="button"
+                            data-testid={`sc-card-${sc.id}`}
+                            onClick={() => {
+                              s.patch({ selectedSolarBody: sc.id });
+                              s.requestFlyToSelected();
+                            }}
+                            className={`rounded-lg border p-2 text-left transition ${
+                              isSel
+                                ? "border-[#e3b469]/70 bg-[#e3b469]/14"
+                                : "border-white/10 bg-white/[0.04] hover:border-white/25 hover:bg-white/[0.08]"
+                            }`}
+                          >
+                            <div className="leading-tight font-medium text-[#dfa854]">
+                              {sc.name[s.locale]}
+                            </div>
+                            <div className="text-[#e6ecf5]">
+                              {sc.distanceAu.toFixed(1)} {ui.units.au}
+                            </div>
+                            <div className="text-[#b0becf]">
+                              {sc.oneWayLightHours.toFixed(1)} {ui.units.h}
+                            </div>
+                          </button>
+                        );
+                      })}
                     </div>
                   )}
                 </>

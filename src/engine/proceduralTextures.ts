@@ -287,3 +287,97 @@ export function createMetalNormalTexture(maxAnisotropy: number): THREE.DataTextu
     Math.min(4, maxAnisotropy),
   );
 }
+
+/**
+ * High-detail 512x256 MESSENGER-inspired cratered regolith map with impact basins & bright ejecta rays for Mercury.
+ */
+export function createMercuryTexture(maxAnisotropy: number): THREE.DataTexture {
+  const w = 512;
+  const h = 256;
+  const data = new Uint8Array(w * h * 4);
+  // Deterministic catalog of major craters & bright ejecta-ray basins
+  const craters: [number, number, number, boolean][] = [];
+  for (let i = 0; i < 64; i++) {
+    const cu = ((i * 2654435761) >>> 0) / 4294967296;
+    const cv = 0.14 + ((((i * 2246822519) >>> 0) / 4294967296) * 0.72);
+    const rad = i < 6 ? 0.048 + (i % 3) * 0.015 : 0.012 + (i % 5) * 0.0055;
+    craters.push([cu, cv, rad, i < 10]);
+  }
+
+  for (let y = 0; y < h; y++) {
+    const v = y / h;
+    const latCos = Math.max(0.22, Math.sin(v * Math.PI));
+    for (let x = 0; x < w; x++) {
+      const u = x / w;
+      const mare = tileFbm(u, v, 5, 4, 809);
+      const regolith = tileFbm(u, v, 14, 3, 911);
+      let shade = 0.44 + mare * 0.34 + regolith * 0.16;
+
+      for (const [cu, cv, cr, brightRays] of craters) {
+        let du = Math.abs(u - cu);
+        if (du > 0.5) du = 1 - du;
+        du *= latCos;
+        const dv = v - cv;
+        const d = Math.hypot(du, dv) / cr;
+        if (d < 1.35) {
+          if (d < 0.78) {
+            shade -= 0.13 * (1 - (d / 0.78) ** 2);
+          } else {
+            const rim = Math.sin(((d - 0.78) / 0.57) * Math.PI);
+            shade += 0.16 * rim;
+          }
+        } else if (brightRays && d < 3.6) {
+          const ang = Math.atan2(dv, du);
+          const ray = Math.max(0, Math.sin(ang * 9 + cu * 24)) * Math.exp(-(d - 1.2) * 1.15);
+          shade += 0.14 * ray;
+        }
+      }
+
+      const t = Math.max(0.18, Math.min(1.0, shade));
+      const idx = (y * w + x) * 4;
+      data[idx] = Math.round(142 * t + 14);
+      data[idx + 1] = Math.round(134 * t + 12);
+      data[idx + 2] = Math.round(126 * t + 11);
+      data[idx + 3] = 255;
+    }
+  }
+  return configureRepeatTexture(
+    new THREE.DataTexture(data, w, h, THREE.RGBAFormat),
+    1,
+    1,
+    Math.min(4, maxAnisotropy),
+    true,
+  );
+}
+
+/**
+ * Pale-cyan methane zonal cloud bands with bright north/south polar collar for Uranus.
+ */
+export function createUranusTexture(maxAnisotropy: number): THREE.DataTexture {
+  const w = 512;
+  const h = 256;
+  const data = new Uint8Array(w * h * 4);
+  for (let y = 0; y < h; y++) {
+    const v = y / h;
+    const polarHood = Math.exp(-Math.pow((v - 0.12) * 5.2, 2)) + 0.65 * Math.exp(-Math.pow((v - 0.88) * 5.2, 2));
+    for (let x = 0; x < w; x++) {
+      const u = x / w;
+      const wisp = tileFbm(u, v, 6, 3, 733);
+      const band = Math.sin(v * Math.PI * 10 + wisp * 1.2) * 0.045;
+      const collar = Math.exp(-Math.pow((v - 0.25) * 18, 2)) * 0.08;
+      const luma = 0.84 + band + polarHood * 0.14 + collar + (wisp - 0.5) * 0.06;
+      const idx = (y * w + x) * 4;
+      data[idx] = Math.min(255, Math.round(138 * luma));
+      data[idx + 1] = Math.min(255, Math.round(212 * luma));
+      data[idx + 2] = Math.min(255, Math.round(224 * luma));
+      data[idx + 3] = 255;
+    }
+  }
+  return configureRepeatTexture(
+    new THREE.DataTexture(data, w, h, THREE.RGBAFormat),
+    1,
+    1,
+    Math.min(4, maxAnisotropy),
+    true,
+  );
+}

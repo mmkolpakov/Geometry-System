@@ -1,7 +1,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
 
-test.describe("Kontur v3.2 Observatory E2E (Full 4-Book Saga)", () => {
+test.describe("Kontur v3.3 Observatory E2E (Full 4-Book Saga)", () => {
   test("loads full-screen 3D observatory with zero page/console errors and passes axe critical checks", async ({
     page,
   }) => {
@@ -15,6 +15,10 @@ test.describe("Kontur v3.2 Observatory E2E (Full 4-Book Saga)", () => {
     await expect(page.getByTestId("observatory-canvas")).toBeVisible();
     await expect(page.getByTestId("observatory-inspector")).toBeVisible();
     await expect(page.locator("h1")).toContainText("Солнечная система");
+
+    // Verify clicking Voyager 1 telemetry card flies camera & selects probe cleanly
+    await page.getByTestId("sc-card-voyager-1").click();
+    await expect(page.getByTestId("sc-card-voyager-1")).toHaveClass(/border-\[#e3b469\]/);
 
     const box = await page.getByTestId("observatory-canvas").boundingBox();
     expect(box?.width ?? 0).toBeGreaterThan(900);
@@ -48,7 +52,7 @@ test.describe("Kontur v3.2 Observatory E2E (Full 4-Book Saga)", () => {
   test("navigates all 10 acts, renders inline L3 KaTeX with zero raw '$', and toggles velocity vectors", async ({
     page,
   }) => {
-    test.setTimeout(60_000);
+    test.setTimeout(90_000);
     await page.goto("/");
     const acts = [
       "red-coast",

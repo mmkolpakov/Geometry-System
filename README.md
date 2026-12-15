@@ -1,4 +1,4 @@
-# Kontur · Контур · 界线 (v3.2)
+# Kontur · Контур · 界线 (v3.3)
 
 **English** · [Русский](README.ru.md) · [简体中文](README.zh-CN.md)
 
@@ -20,7 +20,7 @@ Every one of the 10 acts uses the same live 3D scene while switching explanation
 
 ---
 
-## Inside the Observatory (v3.2)
+## Inside the Observatory (v3.3)
 
 <img src="docs/images/three-suns-l3.png" alt="Act 02: 3D chaotic three-body system with correlated gravitational potential wells, Yoshida-4 drift, and Poincare section" width="860">
 
@@ -60,12 +60,12 @@ Every one of the 10 acts uses the same live 3D scene while switching explanation
 
 | Act | Book | Physics & Interactive Models | Tag |
 | --- | --- | --- | --- |
-| **01. Red Coast & Scale** | I | Live VSOP87 Solar System with Earth clouds & Asteroid Belt, 3D Voyager/New Horizons dishes, `1:1` scale toggle, light sphere $c$, Solar Gravitational Lens ($548\text{ AU}$) | Verified Physics |
+| **01. Red Coast & Scale** | I | Live VSOP87 Solar System with NASA maps for all planets & major moons (Moon, Galilean, Titan, Enceladus), Main & Kuiper belts, CAD Voyager/New Horizons probes, `1:1` scale, light sphere $c$, Solar Gravitational Lens ($548\text{ AU}$) | Verified Physics |
 | **02. Three Suns & Chaos** | I | 3D N-body Worker (Chaotic, Alpha Cen A/B/Proxima + JWST C1/S1, Figure-Eight, Lagrange, Moth I Class I.A.2), correlated $\Phi(x,z)$, Yoshida-4 vs RK4, twin $\Delta v_x$, Poincaré section, Stone–Leigh ensemble | Science Frontier · 2026 |
 | **03. Planetary Surface Sky** | I | Free-look sky camera framing all 3 suns above PBR basalt ridges, rippled basin lake & architectural Foucault pendulum; live Stefan–Boltzmann $T_{\text{eq}}$ | Verified Physics |
-| **04. Droplet & Dense QCD** | II | IBL chrome Droplet + fleet silhouettes, plus organic & perforated **Nuclear Pasta** phases (`gnocchi` → `spaghetti` → `lasagna` → `anti-lasagna` → `core`) & relativistic Fermi pressure $P_F$ | Science Frontier · 2026 |
+| **04. Droplet & Dense QCD** | II | Deep-space IBL chrome Droplet + curved Jupiter limb + Hero Dreadnought & 180-ship battle fleet, plus organic & perforated **Nuclear Pasta** & $P_F$ | Science Frontier · 2026 |
 | **05. Solar Neighborhood & Dark Forest** | II | 18,657 Gaia/Hipparcos stars, 207 NASA exoplanets, 1936–2100 Radio Sphere, linked **Gaia H–R diagram**, $2d/c$ latency & Quantum No-Communication partial trace | Science Frontier · 2026 |
-| **06. Relativistic Photoid & Time** | III | Cherenkov wake, visual stellar & planetary system unbinding ($E_k \ge U_\odot$), Doppler-beamed accretion disk with Einstein halo & combined SR + GR clock | Verified Physics |
+| **06. Relativistic Photoid & Time** | III | Cherenkov wake, visual stellar & planetary system unbinding ($E_k \ge U_\odot$), geodesic ray-marched Schwarzschild Gargantua disk & photon ring + SR/GR clock | Verified Physics |
 | **07. Curvature, Warp (2024), GW & Cosmology** | II–III | Continuous $K \in [-1, +1]$ surface, **Bobrick–Martire–Fuchs (2024)** warp metric, quadrupole $h_+$, LVK GWTC-5.0 / LISA benchmarks, 2nd-order Friedmann RK4 integrator | Science Frontier · 2026 |
 | **08. 4D Fragment & 2D Foil** | III | Rotating 4D tesseract, 4-sphere slice $r(w_0)$, 3D → 2D projection sweep, QFT false vacuum decay & AdS/CFT holography parallels | Narrative Bridge |
 | **09. Pocket Universe 647** | III–IV | **Morris–Thorne wormhole throat** + gravitational portal wired live into the cosmic recollapse threshold | Narrative Bridge |

@@ -12,12 +12,10 @@ import {
   rotate4D,
   type Vec4,
 } from "../domain/frontier";
-import { SYSTEM_BODIES, systemSnapshot, systemTrails } from "../domain/systems";
 import {
   useObservatoryStore,
   type ActId,
   type LandmarkStar,
-  type SpacecraftEntry,
 } from "../state/observatoryStore";
 import {
   ATMOSPHERE_RIM_FRAGMENT,
@@ -43,6 +41,7 @@ import {
 } from "./shaders";
 import {
   createEarthCloudsTexture,
+  createMercuryTexture,
   createMetalNormalTexture,
   createPlanetBumpTexture,
   createTerrainPBRTextures,
@@ -57,6 +56,7 @@ import {
   RedemptionCCCScene,
   WarpMetricOverlay,
 } from "./sagaScenes";
+import { SolarSystemScene } from "./solarSystemBuilder";
 
 export interface ScreenLabel {
   id: string;
@@ -135,53 +135,6 @@ function createSaturnRingTexture(): THREE.CanvasTexture {
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
   return tex;
-}
-
-function createProceduralPlanetTexture(
-  baseHex: string,
-  accentHex: string,
-  banded = false,
-): THREE.CanvasTexture {
-  const c = document.createElement("canvas");
-  c.width = 256;
-  c.height = 128;
-  const ctx = c.getContext("2d")!;
-  ctx.fillStyle = baseHex;
-  ctx.fillRect(0, 0, 256, 128);
-  if (banded) {
-    for (let y = 0; y < 128; y += 6) {
-      ctx.fillStyle = accentHex;
-      ctx.globalAlpha = 0.08 + 0.1 * Math.sin(y * 0.25);
-      ctx.fillRect(0, y, 256, 3);
-    }
-  } else {
-    ctx.fillStyle = accentHex;
-    ctx.globalAlpha = 0.18;
-    for (let i = 0; i < 55; i++) {
-      ctx.beginPath();
-      ctx.arc((i * 73) % 256, (i * 41) % 128, 2 + (i % 6), 0, Math.PI * 2);
-      ctx.fill();
-    }
-  }
-  const tex = new THREE.CanvasTexture(c);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  return tex;
-}
-
-function solarScalePoint(
-  x: number,
-  y: number,
-  z: number,
-  physical: boolean,
-  out: THREE.Vector3,
-): THREE.Vector3 {
-  const r = Math.hypot(x, y, z);
-  const scale = physical
-    ? 0.42
-    : r > 1e-6
-      ? (1.35 + 2.65 * Math.log1p(r)) / r
-      : 1;
-  return out.set(x * scale, z * scale, -y * scale);
 }
 
 /** Deterministic fBM height helper for Trisolaris terrain & craters */
@@ -297,16 +250,8 @@ export class ObservatoryEngine {
   private pocketScene: PocketUniverseScene | null = null;
   private redemptionScene: RedemptionCCCScene | null = null;
 
-  // Act 1 refs
-  private solarMeshes = new Map<string, THREE.Mesh>();
-  private earthCloudsMesh: THREE.Mesh | null = null;
-  private asteroidBeltMesh: THREE.InstancedMesh | null = null;
-  private asteroidSeeds: { aAu: number; angle: number; yOff: number; scale: number }[] = [];
-  private solarOrbits = new Map<string, THREE.Line>();
-  private spacecraftMarkers = new Map<string, THREE.Group>();
-  private spacecraftStems = new Map<string, THREE.Line>();
-  private lightPulseShell!: THREE.Mesh;
-  private lastSolarPhysical = false;
+  // Act 1 modular builder
+  private solarScene: SolarSystemScene | null = null;
 
   // Act 2 refs (Three Suns + correlated 3D gravitational well)
   private tripleMeshes: THREE.Mesh[] = [];
@@ -380,7 +325,7 @@ export class ObservatoryEngine {
   private tesseractBeads!: THREE.InstancedMesh;
   private beadDummy = new THREE.Object3D();
   private vaultOuterShell!: THREE.Mesh;
-  private vaultCore!: THREE.Mesh;
+  private vaultCore!: THREE.Group;
   private vaultSliceRing!: THREE.Mesh;
   private flatSunMesh!: THREE.Mesh;
   private flattenPlane!: THREE.Mesh;
@@ -439,6 +384,7 @@ export class ObservatoryEngine {
 
     this.coronaTex = createCoronaTexture();
     this.saturnRingTex = createSaturnRingTexture();
+    this.metalNormalTex = createMetalNormalTexture(this.maxAnisotropy);
     this.buildCosmicEnvMap();
 
     // Global studio lighting (automatically attenuated in astronomical acts)
@@ -521,63 +467,85 @@ export class ObservatoryEngine {
   }
 
   private buildCosmicEnvMap(): void {
-    // Rich HDR cosmic starfield + glowing Milky Way band for mirror chrome reflections & frozen basin glints
+    // Authentic deep-space IBL: real Milky Way dust lane + pinpoint HDR starfield + distant Jupiter + warm solar limb
+    // (zero fake studio neon rings — mirror Droplet reflects genuine cosmos!)
     try {
       const envScene = new THREE.Scene();
-      envScene.background = new THREE.Color("#070e1c");
+      envScene.background = new THREE.Color("#02050b");
 
-      const nebula = new THREE.Mesh(
-        new THREE.SphereGeometry(18, 24, 16),
-        new THREE.MeshBasicMaterial({
-          color: "#1a385c",
+      const sky = new THREE.Mesh(
+        new THREE.SphereGeometry(28, 32, 20),
+        new THREE.ShaderMaterial({
+          vertexShader: MILKY_WAY_VERTEX,
+          fragmentShader: MILKY_WAY_FRAGMENT,
           side: THREE.BackSide,
-          transparent: true,
-          opacity: 0.78,
+          depthWrite: false,
         }),
       );
-      envScene.add(nebula);
+      envScene.add(sky);
 
-      const starGeo = new THREE.SphereGeometry(0.22, 8, 6);
-      for (let i = 0; i < 85; i++) {
-        const u = ((i * 2654435761) >>> 0) / 4294967296;
-        const v = ((i * 2246822519) >>> 0) / 4294967296;
-        const theta = u * Math.PI * 2;
-        const phi = Math.acos(2 * v - 1);
-        const rad = 11 + (i % 4);
-        const [r, g, b] = kelvinToLinearRgb(3400 + ((i * 199) % 9000));
-        const mat = new THREE.MeshBasicMaterial({
-          color: new THREE.Color(r * 3.0, g * 3.0, b * 3.0),
-        });
-        const st = new THREE.Mesh(starGeo, mat);
-        st.position.set(
-          rad * Math.sin(phi) * Math.cos(theta),
-          rad * Math.cos(phi),
-          rad * Math.sin(phi) * Math.sin(theta),
-        );
-        st.scale.setScalar(0.8 + (i % 3) * 0.65);
-        envScene.add(st);
+      // Uncorrelated mulberry32 PRNG stars (eliminates LCG lattice stripes on liquid-metal Droplet reflections)
+      const sCount = 650;
+      const sPos = new Float32Array(sCount * 3);
+      const sCol = new Float32Array(sCount * 3);
+      const sSizes = new Float32Array(sCount);
+      let seed = 0x9e3779b9;
+      const rand = () => {
+        seed = (seed + 0x6d2b79f5) | 0;
+        let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+        t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+        return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+      };
+      for (let i = 0; i < sCount; i++) {
+        const theta = rand() * Math.PI * 2;
+        const phi = Math.acos(2 * rand() - 1);
+        const rad = 22;
+        sPos[3 * i] = rad * Math.sin(phi) * Math.cos(theta);
+        sPos[3 * i + 1] = rad * Math.cos(phi);
+        sPos[3 * i + 2] = rad * Math.sin(phi) * Math.sin(theta);
+        const [r, g, b] = kelvinToLinearRgb(3400 + rand() * 8800);
+        const boost = rand() > 0.92 ? 2.1 : 0.95;
+        sCol[3 * i] = r * boost;
+        sCol[3 * i + 1] = g * boost;
+        sCol[3 * i + 2] = b * boost;
+        sSizes[i] = 0.28 + rand() * 0.42;
       }
-
-      // Luminous golden-sapphire Milky Way reflection ribbons for liquid-metal Droplet glints
-      const band = new THREE.Mesh(
-        new THREE.TorusGeometry(13, 1.35, 10, 64),
-        new THREE.MeshBasicMaterial({ color: "#5886ba" }),
+      const sGeo = new THREE.BufferGeometry();
+      sGeo.setAttribute("position", new THREE.BufferAttribute(sPos, 3));
+      sGeo.setAttribute("aColor", new THREE.BufferAttribute(sCol, 3));
+      sGeo.setAttribute("aSize", new THREE.BufferAttribute(sSizes, 1));
+      envScene.add(
+        new THREE.Points(
+          sGeo,
+          new THREE.ShaderMaterial({
+            vertexShader: GAIA_STAR_VERTEX,
+            fragmentShader: GAIA_STAR_FRAGMENT,
+            uniforms: { uPixelRatio: { value: 1 }, uScale: { value: 0.72 } },
+            transparent: true,
+            depthWrite: false,
+            blending: THREE.AdditiveBlending,
+          }),
+        ),
       );
-      band.rotation.x = 0.62;
-      band.rotation.y = 0.42;
-      envScene.add(band);
 
-      const warmArc = new THREE.Mesh(
-        new THREE.TorusGeometry(12.2, 0.55, 8, 64),
-        new THREE.MeshBasicMaterial({ color: "#eab86d" }),
+      // Soft warm solar point & amber-ochre Jupiter crescent for natural orbital reflection
+      const sunGlint = new THREE.Mesh(
+        new THREE.SphereGeometry(0.65, 16, 12),
+        new THREE.MeshBasicMaterial({ color: new THREE.Color(2.2, 1.85, 1.3) }),
       );
-      warmArc.rotation.x = -0.5;
-      warmArc.rotation.y = 0.85;
-      envScene.add(warmArc);
+      sunGlint.position.set(-15, 8, 9);
+      envScene.add(sunGlint);
+
+      const jupReflect = new THREE.Mesh(
+        new THREE.SphereGeometry(4.2, 24, 16),
+        new THREE.MeshBasicMaterial({ color: "#9b7854" }),
+      );
+      jupReflect.position.set(11, -7, -11);
+      envScene.add(jupReflect);
 
       const pmrem = new THREE.PMREMGenerator(this.renderer);
       pmrem.compileEquirectangularShader();
-      this.envRenderTarget = pmrem.fromScene(envScene, 0.02);
+      this.envRenderTarget = pmrem.fromScene(envScene, 0.015);
       this.envMap = this.envRenderTarget.texture;
       pmrem.dispose();
       disposeObjectTree(envScene);
@@ -751,313 +719,16 @@ export class ObservatoryEngine {
   }
 
   private buildSolarAct(): void {
-    const loader = new THREE.TextureLoader();
-    const texFiles: Partial<Record<string, string>> = {
-      earth: "earth.png",
-      mars: "mars.jpg",
-      jupiter: "jupiter.jpg",
-      saturn: "saturn.jpg",
-    };
-
-    // High-range radial sunlight so planets carry authentic Sun-lit day/night terminators
-    const sunLight = new THREE.PointLight("#fff2d6", 4.2, 0, 0.25);
-    this.solarGroup.add(sunLight);
-
-    for (let idx = 0; idx < SYSTEM_BODIES.solar.length; idx++) {
-      const body = SYSTEM_BODIES.solar[idx];
-      const isStar = body.kind === "star";
-      const radius = isStar
-        ? 0.82
-        : body.id === "jupiter"
-          ? 0.44
-          : body.id === "saturn"
-            ? 0.37
-            : ["uranus", "neptune"].includes(body.id)
-              ? 0.28
-              : body.id === "earth"
-                ? 0.24
-                : 0.19;
-
-      let mat: THREE.Material;
-      if (isStar) {
-        mat = this.createStarMaterial(5778);
-      } else {
-        const file = texFiles[body.id];
-        const map = file
-          ? loader.load(`./textures/${file}`)
-          : createProceduralPlanetTexture(
-              body.color,
-              body.id === "venus" ? "#f4dfc2" : "#7892b0",
-              body.id === "uranus" || body.id === "neptune",
-            );
-        map.colorSpace = THREE.SRGBColorSpace;
-        map.anisotropy = this.maxAnisotropy;
-        const bumpMap = createPlanetBumpTexture(
-          101 + idx * 37,
-          ["jupiter", "saturn", "uranus", "neptune"].includes(body.id),
-          this.maxAnisotropy,
-        );
-        mat = new THREE.MeshStandardMaterial({
-          map,
-          bumpMap,
-          bumpScale: 0.015,
-          roughness: 0.84,
-          metalness: 0.05,
-        });
-      }
-
-      const mesh = new THREE.Mesh(new THREE.SphereGeometry(radius, 40, 24), mat);
-      mesh.userData = { bodyId: body.id, baseRadius: radius };
-      if (isStar) {
-        mesh.add(this.createCoronaSprite(5778, radius * 4.2, 0.48));
-      } else if (body.id === "earth") {
-        // Rotating Earth atmospheric cloud shell + Rayleigh blue atmosphere limb
-        const cloudTex = createEarthCloudsTexture(this.maxAnisotropy);
-        this.earthCloudsMesh = new THREE.Mesh(
-          new THREE.SphereGeometry(radius * 1.03, 32, 20),
-          new THREE.MeshStandardMaterial({
-            map: cloudTex,
-            transparent: true,
-            depthWrite: false,
-            roughness: 0.92,
-          }),
-        );
-        mesh.add(this.earthCloudsMesh);
-
-        const atmo = new THREE.Mesh(
-          new THREE.SphereGeometry(radius * 1.11, 32, 20),
-          new THREE.ShaderMaterial({
-            vertexShader: ATMOSPHERE_RIM_VERTEX,
-            fragmentShader: ATMOSPHERE_RIM_FRAGMENT,
-            uniforms: {
-              uColor: { value: new THREE.Color(0.35, 0.72, 1.35) },
-              uIntensity: { value: 1.35 },
-            },
-            transparent: true,
-            depthWrite: false,
-            blending: THREE.AdditiveBlending,
-            side: THREE.FrontSide,
-          }),
-        );
-        mesh.add(atmo);
-      } else if (body.id === "saturn") {
-        const ringGeo = new THREE.RingGeometry(radius * 1.38, radius * 2.32, 64);
-        // Remap UV radially so radial texture draws Cassini & Encke gaps cleanly
-        const pos = ringGeo.attributes.position as THREE.BufferAttribute;
-        const uv = ringGeo.attributes.uv as THREE.BufferAttribute;
-        const rIn = radius * 1.38;
-        const rOut = radius * 2.32;
-        for (let k = 0; k < pos.count; k++) {
-          const r = Math.hypot(pos.getX(k), pos.getY(k));
-          uv.setXY(k, (r - rIn) / (rOut - rIn), 0.5);
-        }
-        const ring = new THREE.Mesh(
-          ringGeo,
-          new THREE.MeshStandardMaterial({
-            map: this.saturnRingTex,
-            side: THREE.DoubleSide,
-            transparent: true,
-            roughness: 0.8,
-          }),
-        );
-        ring.rotation.x = Math.PI / 2 - 0.44;
-        mesh.add(ring);
-      }
-      this.solarGroup.add(mesh);
-      this.solarMeshes.set(body.id, mesh);
-    }
-
-    // Subtle warm zodiacal / ecliptic dust disc for depth anchoring
-    const zodiacal = new THREE.Mesh(
-      new THREE.RingGeometry(1.1, 14.2, 96),
-      new THREE.MeshBasicMaterial({
-        color: "#6ec4db",
-        transparent: true,
-        opacity: 0.045,
-        side: THREE.DoubleSide,
-        depthWrite: false,
-      }),
-    );
-    zodiacal.rotation.x = -Math.PI / 2;
-    zodiacal.position.y = -0.02;
-    this.solarGroup.add(zodiacal);
-
-    // Main Asteroid Belt (420 instanced basalt grains between Mars 2.25 AU and Jupiter 2.95 AU)
-    const beltCount = 420;
-    this.asteroidSeeds = [];
-    for (let i = 0; i < beltCount; i++) {
-      const h1 = ((i * 2654435761) >>> 0) / 4294967296;
-      const h2 = ((i * 2246822519) >>> 0) / 4294967296;
-      const h3 = ((i * 3266489917) >>> 0) / 4294967296;
-      this.asteroidSeeds.push({
-        aAu: 2.22 + h1 * 0.78,
-        angle: h2 * Math.PI * 2,
-        yOff: (h3 - 0.5) * 0.16,
-        scale: 0.018 + (i % 5) * 0.006,
-      });
-    }
-    this.asteroidBeltMesh = new THREE.InstancedMesh(
-      new THREE.DodecahedronGeometry(1, 0),
-      new THREE.MeshStandardMaterial({
-        color: "#6b7380",
-        roughness: 0.92,
-        metalness: 0.08,
-      }),
-      beltCount,
-    );
-    this.solarGroup.add(this.asteroidBeltMesh);
-
-    this.rebuildSolarOrbits(false);
-
-    this.lightPulseShell = new THREE.Mesh(
-      new THREE.SphereGeometry(1, 48, 32),
-      new THREE.ShaderMaterial({
-        vertexShader: WAVE_SHELL_VERTEX,
-        fragmentShader: WAVE_SHELL_FRAGMENT,
-        uniforms: {
-          uColor: { value: new THREE.Color(...kelvinToLinearRgb(9000)) },
-          uOpacity: { value: 0.17 },
-        },
-        transparent: true,
-        depthWrite: false,
-        side: THREE.DoubleSide,
-        blending: THREE.AdditiveBlending,
-      }),
-    );
-    this.solarGroup.add(this.lightPulseShell);
-  }
-
-  private rebuildSolarOrbits(physical: boolean): void {
-    for (const line of this.solarOrbits.values()) {
-      this.solarGroup.remove(line);
-      line.geometry.dispose();
-      (line.material as THREE.Material).dispose();
-    }
-    this.solarOrbits.clear();
-
-    const pTmp = new THREE.Vector3();
-    for (const trail of systemTrails("solar")) {
-      const pts = trail.points.map((p) =>
-        solarScalePoint(p.x, p.y, p.z, physical, pTmp).clone(),
-      );
-      const geo = new THREE.BufferGeometry().setFromPoints(pts);
-      const body = SYSTEM_BODIES.solar.find((b) => b.id === trail.id);
-      const mat = new THREE.LineBasicMaterial({
-        color: body?.color ?? "#8ca4c8",
-        transparent: true,
-        opacity: trail.id === "earth" ? 0.42 : 0.18,
-      });
-      const line = new THREE.Line(geo, mat);
-      this.solarGroup.add(line);
-      this.solarOrbits.set(trail.id, line);
-    }
-
-    for (const body of SYSTEM_BODIES.solar) {
-      const mesh = this.solarMeshes.get(body.id);
-      if (!mesh) continue;
-      if (physical) {
-        const physR = Math.max(
-          0.025,
-          ((body.radiusKm ?? 6371) / 149597870.7) * 0.42 * 24,
-        );
-        mesh.scale.setScalar(physR / (mesh.userData.baseRadius as number));
-      } else {
-        mesh.scale.setScalar(1);
-      }
-    }
-    this.controls.minDistance = physical ? 0.15 : 0.6;
-
-    if (this.asteroidBeltMesh && this.asteroidSeeds.length > 0) {
-      const d = this.beadDummy;
-      for (let i = 0; i < this.asteroidSeeds.length; i++) {
-        const s = this.asteroidSeeds[i];
-        const rAu = s.aAu;
-        const rVis = physical ? rAu * 0.42 : 1.35 + 2.65 * Math.log1p(rAu);
-        d.position.set(Math.cos(s.angle) * rVis, s.yOff, Math.sin(s.angle) * rVis);
-        d.rotation.set(i * 0.5, s.angle, i * 0.3);
-        d.scale.set(s.scale, s.scale * 0.72, s.scale * 1.15);
-        d.updateMatrix();
-        this.asteroidBeltMesh.setMatrixAt(i, d.matrix);
-      }
-      this.asteroidBeltMesh.instanceMatrix.needsUpdate = true;
-    }
-  }
-
-  private syncSpacecraftMarkers(
-    spacecraft: SpacecraftEntry[],
-    physical: boolean,
-  ): void {
-    const pTmp = new THREE.Vector3();
-    for (const sc of spacecraft) {
-      let group = this.spacecraftMarkers.get(sc.id);
-      let stem = this.spacecraftStems.get(sc.id);
-      if (!group) {
-        group = new THREE.Group();
-        const goldMat = new THREE.MeshStandardMaterial({
-          color: "#dfa854",
-          metalness: 0.78,
-          roughness: 0.28,
-        });
-        const dishMat = new THREE.MeshStandardMaterial({
-          color: "#d8e2ef",
-          metalness: 0.45,
-          roughness: 0.38,
-          side: THREE.DoubleSide,
-        });
-        // High-gain parabolic dish + hexagonal instrument bus + magnetometer boom
-        const dish = new THREE.Mesh(
-          new THREE.ConeGeometry(0.14, 0.06, 16, 1, true),
-          dishMat,
-        );
-        dish.rotation.x = Math.PI / 2;
-        const bus = new THREE.Mesh(
-          new THREE.CylinderGeometry(0.055, 0.055, 0.09, 6),
-          goldMat,
-        );
-        bus.position.z = -0.04;
-        bus.rotation.x = Math.PI / 2;
-        const boom = new THREE.Mesh(
-          new THREE.CylinderGeometry(0.008, 0.008, 0.32, 6),
-          dishMat,
-        );
-        boom.position.set(0.14, 0.04, -0.05);
-        boom.rotation.z = -Math.PI / 2.4;
-        group.add(dish, bus, boom);
-        group.lookAt(0, 0, 0);
-        this.solarGroup.add(group);
-        this.spacecraftMarkers.set(sc.id, group);
-
-        const sGeo = new THREE.BufferGeometry().setFromPoints([
-          new THREE.Vector3(),
-          new THREE.Vector3(),
-        ]);
-        stem = new THREE.Line(
-          sGeo,
-          new THREE.LineBasicMaterial({
-            color: "#e3b469",
-            transparent: true,
-            opacity: 0.35,
-          }),
-        );
-        this.solarGroup.add(stem);
-        this.spacecraftStems.set(sc.id, stem);
-      }
-      solarScalePoint(
-        sc.positionAu.x,
-        sc.positionAu.y,
-        sc.positionAu.z,
-        physical,
-        pTmp,
-      );
-      group.position.copy(pTmp);
-      group.lookAt(0, 0, 0);
-      if (stem) {
-        const attr = stem.geometry.getAttribute("position") as THREE.BufferAttribute;
-        attr.setXYZ(0, pTmp.x, pTmp.y, pTmp.z);
-        attr.setXYZ(1, pTmp.x, 0, pTmp.z);
-        attr.needsUpdate = true;
-      }
-    }
+    this.solarScene = new SolarSystemScene({
+      createStarMaterial: (tempK) => this.createStarMaterial(tempK),
+      createCoronaSprite: (tempK, scale, opacity) =>
+        this.createCoronaSprite(tempK, scale, opacity),
+      saturnRingTex: this.saturnRingTex,
+      metalNormalTex: this.metalNormalTex,
+      envMap: this.envMap,
+      maxAnisotropy: this.maxAnisotropy,
+    });
+    this.solarGroup.add(this.solarScene.group);
   }
 
   private buildTripleAct(): void {
@@ -1074,7 +745,9 @@ export class ObservatoryEngine {
       const mat = isStar
         ? this.createStarMaterial(b.tempK)
         : new THREE.MeshStandardMaterial({
-            map: createProceduralPlanetTexture("#3b6d8c", "#588c6f", false),
+            map: new THREE.TextureLoader().load("./textures/earth.png"),
+            bumpMap: createPlanetBumpTexture(701, false, this.maxAnisotropy),
+            bumpScale: 0.015,
             roughness: 0.78,
             metalness: 0.08,
           });
@@ -1395,7 +1068,6 @@ export class ObservatoryEngine {
 
     this.terrainPBR = createTerrainPBRTextures(this.maxAnisotropy);
     this.waterNormalTex = createWaterNormalTexture(this.maxAnisotropy);
-    this.metalNormalTex = createMetalNormalTexture(this.maxAnisotropy);
 
     this.surfaceTerrainMat = new THREE.MeshStandardMaterial({
       color: "#c8d2de",
@@ -1905,18 +1577,18 @@ export class ObservatoryEngine {
     this.slice4DGroup.add(this.tesseractLines);
 
     this.tesseractBeads = new THREE.InstancedMesh(
-      new THREE.SphereGeometry(0.052, 12, 10),
+      new THREE.SphereGeometry(0.032, 12, 10),
       new THREE.MeshBasicMaterial({ color: "#ffffff" }),
       16,
     );
     this.slice4DGroup.add(this.tesseractBeads);
 
     this.vaultOuterShell = new THREE.Mesh(
-      new THREE.SphereGeometry(1, 32, 20),
+      new THREE.SphereGeometry(1, 36, 24),
       new THREE.MeshStandardMaterial({
         color: "#33587a",
         transparent: true,
-        opacity: 0.24,
+        opacity: 0.22,
         roughness: 0.35,
         metalness: 0.25,
         side: THREE.DoubleSide,
@@ -1926,49 +1598,82 @@ export class ObservatoryEngine {
     this.slice4DGroup.add(this.vaultOuterShell);
 
     this.vaultSliceRing = new THREE.Mesh(
-      new THREE.TorusGeometry(1, 0.018, 12, 64),
+      new THREE.TorusGeometry(1, 0.015, 12, 72),
       new THREE.MeshBasicMaterial({ color: "#e3b469" }),
     );
     this.vaultSliceRing.rotation.x = Math.PI / 2;
     this.slice4DGroup.add(this.vaultSliceRing);
 
-    this.vaultCore = new THREE.Mesh(
-      new THREE.OctahedronGeometry(0.24, 1),
-      new THREE.MeshStandardMaterial({
-        color: "#e3b469",
-        emissive: "#8a5a18",
-        roughness: 0.25,
-        metalness: 0.65,
-      }),
+    // Book III 4D "Ring / Tomb" crystalline artifact: nested counter-rotating meridian rings + Fresnel core
+    this.vaultCore = new THREE.Group();
+    const ringMat = new THREE.MeshStandardMaterial({
+      color: "#d9a650",
+      normalMap: this.metalNormalTex,
+      roughness: 0.26,
+      metalness: 0.85,
+      envMap: this.envMap,
+    });
+    for (let i = 0; i < 3; i++) {
+      const mRing = new THREE.Mesh(
+        new THREE.TorusGeometry(0.24 - i * 0.045, 0.012, 12, 48),
+        ringMat,
+      );
+      mRing.rotation.set(i * 0.85, i * 0.65, 0);
+      this.vaultCore.add(mRing);
+    }
+    this.vaultCore.add(
+      new THREE.Mesh(
+        new THREE.SphereGeometry(0.115, 24, 18),
+        new THREE.ShaderMaterial({
+          vertexShader: WAVE_SHELL_VERTEX,
+          fragmentShader: WAVE_SHELL_FRAGMENT,
+          uniforms: {
+            uColor: { value: new THREE.Color(0.55, 1.25, 1.65) },
+            uOpacity: { value: 0.85 },
+          },
+          transparent: true,
+          depthWrite: false,
+          blending: THREE.AdditiveBlending,
+        }),
+      ),
     );
     this.slice4DGroup.add(this.vaultCore);
 
-    // 2) 2D Projection Collapse group
+    // 2) 2D Projection Collapse group with real NASA / procedural planet maps
     this.flatSunMesh = new THREE.Mesh(
       new THREE.SphereGeometry(0.48, 32, 20),
       this.createStarMaterial(5778),
     );
     this.flatten2DGroup.add(this.flatSunMesh);
 
+    const flatLoader = new THREE.TextureLoader();
+    const earthCloudTex = createEarthCloudsTexture(this.maxAnisotropy);
     const spec = [
-      { r: 1.05, size: 0.12, color: "#b8b0a3", speed: 1.8, incl: 0.28, phase: 0.2 },
-      { r: 1.55, size: 0.16, color: "#62a7e8", speed: 1.15, incl: -0.22, phase: 1.4 },
-      { r: 2.15, size: 0.14, color: "#da7956", speed: 0.78, incl: 0.34, phase: 2.7 },
-      { r: 2.85, size: 0.28, color: "#d6b592", speed: 0.45, incl: -0.18, phase: 4.1 },
-      { r: 3.55, size: 0.23, color: "#edce8f", speed: 0.29, incl: 0.25, phase: 5.2 },
+      { r: 1.05, size: 0.12, color: "#b8b0a3", texFile: null, speed: 1.8, incl: 0.28, phase: 0.2 },
+      { r: 1.55, size: 0.16, color: "#62a7e8", texFile: "earth.png", speed: 1.15, incl: -0.22, phase: 1.4 },
+      { r: 2.15, size: 0.14, color: "#da7956", texFile: "mars.jpg", speed: 0.78, incl: 0.34, phase: 2.7 },
+      { r: 2.85, size: 0.28, color: "#d6b592", texFile: "jupiter.jpg", speed: 0.45, incl: -0.18, phase: 4.1 },
+      { r: 3.55, size: 0.23, color: "#edce8f", texFile: "saturn.jpg", speed: 0.29, incl: 0.25, phase: 5.2 },
     ];
     for (let i = 0; i < spec.length; i++) {
       const s = spec[i];
-      const map = createProceduralPlanetTexture(
-        s.color,
-        i % 2 === 0 ? "#889cb8" : "#f0d4a4",
-        i >= 3,
-      );
+      const map = s.texFile
+        ? flatLoader.load(`./textures/${s.texFile}`)
+        : createMercuryTexture(this.maxAnisotropy);
+      map.colorSpace = THREE.SRGBColorSpace;
       map.anisotropy = this.maxAnisotropy;
       const mesh = new THREE.Mesh(
-        new THREE.SphereGeometry(s.size, 24, 16),
-        new THREE.MeshStandardMaterial({ map, roughness: 0.72, metalness: 0.05 }),
+        new THREE.SphereGeometry(s.size, 28, 18),
+        new THREE.MeshStandardMaterial({ map, roughness: 0.78, metalness: 0.05 }),
       );
+      if (i === 1) {
+        mesh.add(
+          new THREE.Mesh(
+            new THREE.SphereGeometry(s.size * 1.03, 22, 14),
+            new THREE.MeshStandardMaterial({ map: earthCloudTex, transparent: true, depthWrite: false }),
+          ),
+        );
+      }
       if (i === 4) {
         const sRing = new THREE.Mesh(
           new THREE.RingGeometry(s.size * 1.4, s.size * 2.25, 48),
@@ -2053,13 +1758,18 @@ export class ObservatoryEngine {
     this.raycaster.setFromCamera(ndc, this.camera);
     const state = useObservatoryStore.getState();
 
-    if (state.act === "red-coast") {
-      const targets = Array.from(this.solarMeshes.values());
-      const hits = this.raycaster.intersectObjects(targets, false);
+    if (state.act === "red-coast" && this.solarScene) {
+      const hits = this.raycaster.intersectObjects(
+        this.solarScene.getRaycastTargets(),
+        true,
+      );
       const bodyId = hits[0]?.object.userData?.bodyId as string | undefined;
-      if (bodyId) {
+      if (bodyId && this.solarScene.getTargetWorldPosition(bodyId, this.tmpVec2)) {
         state.patch({ selectedSolarBody: bodyId });
-        this.flyToPoint(hits[0].object.position, bodyId === "sun" ? 4.5 : 2.6);
+        this.flyToPoint(
+          this.tmpVec2,
+          this.solarScene.getTargetFlyDistance(bodyId, state.solarPhysicalScale),
+        );
       }
     } else if (state.act === "dark-forest") {
       const targets = Array.from(this.landmarkMarkers.values());
@@ -2109,7 +1819,11 @@ export class ObservatoryEngine {
     } else if (act === "surface-sky") {
       this.buildSurfaceAct();
     } else if (act === "droplet-qcd") {
-      this.dropletScene = new DropletQCDScene(this.envMap, this.coronaTex);
+      this.dropletScene = new DropletQCDScene(
+        this.envMap,
+        this.coronaTex,
+        this.metalNormalTex,
+      );
       this.scene.add(this.dropletScene.group);
     } else if (act === "dark-forest") {
       this.buildDarkForestAct();
@@ -2122,7 +1836,7 @@ export class ObservatoryEngine {
       this.scene.add(this.photoidScene.group);
     } else if (act === "geometry-cosmos") {
       this.buildGeometryAct();
-      this.warpOverlay = new WarpMetricOverlay();
+      this.warpOverlay = new WarpMetricOverlay(this.metalNormalTex, this.envMap);
       this.warpOverlay.group.visible = false;
       this.geometryGroup.add(this.warpOverlay.group);
     } else if (act === "dimensions") {
@@ -2207,8 +1921,8 @@ export class ObservatoryEngine {
     this.controls.minDistance =
       act === "surface-sky"
         ? 0.12
-        : act === "red-coast" && useObservatoryStore.getState().solarPhysicalScale
-          ? 0.15
+        : act === "red-coast"
+          ? 0.22
           : 0.6;
     this.controls.maxDistance =
       act === "dark-forest" ? 360 : act === "surface-sky" ? 1.2 : 85;
@@ -2299,13 +2013,18 @@ export class ObservatoryEngine {
     }
     if (state.flyToCounter !== this.lastFlyTo) {
       this.lastFlyTo = state.flyToCounter;
-      if (state.act === "red-coast") {
-        const m = this.solarMeshes.get(state.selectedSolarBody);
-        if (m)
-          this.flyToPoint(
-            m.position,
-            state.selectedSolarBody === "sun" ? 4.5 : 2.6,
-          );
+      if (
+        state.act === "red-coast" &&
+        this.solarScene &&
+        this.solarScene.getTargetWorldPosition(state.selectedSolarBody, this.tmpVec2)
+      ) {
+        this.flyToPoint(
+          this.tmpVec2,
+          this.solarScene.getTargetFlyDistance(
+            state.selectedSolarBody,
+            state.solarPhysicalScale,
+          ),
+        );
       } else if (state.act === "dark-forest") {
         const m = this.landmarkMarkers.get(state.selectedLandmarkId);
         if (m) this.flyToPoint(m.position, 14.0);
@@ -2328,12 +2047,7 @@ export class ObservatoryEngine {
     const labels: ScreenLabel[] = [];
 
     // --- ACT 1: SOLAR SYSTEM & RED COAST ---
-    if (state.act === "red-coast") {
-      if (state.solarPhysicalScale !== this.lastSolarPhysical) {
-        this.lastSolarPhysical = state.solarPhysicalScale;
-        this.rebuildSolarOrbits(state.solarPhysicalScale);
-      }
-
+    if (state.act === "red-coast" && this.solarScene) {
       // Detect external slider scrub cleanly while keeping local 60fps progress without spamming Zustand
       if (Math.abs(state.solarYears - this.lastSolarStoreYears) > 0.02) {
         this.localSolarYears = state.solarYears;
@@ -2363,88 +2077,19 @@ export class ObservatoryEngine {
         }
       }
 
-      const snap = systemSnapshot("solar", this.localSolarYears);
-      for (const b of snap.bodies) {
-        const mesh = this.solarMeshes.get(b.id);
-        if (!mesh) continue;
-        solarScalePoint(
-          b.position.x,
-          b.position.y,
-          b.position.z,
-          state.solarPhysicalScale,
-          this.tmpVec2,
-        );
-        mesh.position.copy(this.tmpVec2);
-        mesh.rotation.y += dt * 0.25;
-        if (b.id === "earth" && this.earthCloudsMesh) {
-          this.earthCloudsMesh.rotation.y += dt * 0.09;
-        }
-
-        if (
-          b.id === state.selectedSolarBody ||
-          b.id === "earth" ||
-          b.id === "jupiter" ||
-          b.id === "neptune"
-        ) {
-          this.tmpVec2.y += 0.45;
-          const scr = this.projectToScreen(this.tmpVec2);
-          labels.push({
-            id: `solar-${b.id}`,
-            text:
-              state.locale === "zh-CN"
-                ? ({
-                    sun: "太阳",
-                    mercury: "水星",
-                    venus: "金星",
-                    earth: "地球",
-                    mars: "火星",
-                    jupiter: "木星",
-                    saturn: "土星",
-                    uranus: "天王星",
-                    neptune: "海王星",
-                  }[b.id] ?? b.name)
-                : state.locale === "en"
-                  ? b.id[0].toUpperCase() + b.id.slice(1)
-                  : b.name,
-            x: scr.x,
-            y: scr.y,
-            visible: scr.visible,
-            accent: b.id === state.selectedSolarBody,
-          });
-        }
-      }
-
-      this.syncSpacecraftMarkers(state.spacecraft, state.solarPhysicalScale);
-      const unitAu =
-        state.locale === "ru" ? "а.е." : state.locale === "zh-CN" ? "天文单位" : "AU";
-      for (const sc of state.spacecraft) {
-        const m = this.spacecraftMarkers.get(sc.id);
-        if (!m) continue;
-        this.tmpVec2.copy(m.position);
-        this.tmpVec2.y += 0.35;
-        const scr = this.projectToScreen(this.tmpVec2);
-        labels.push({
-          id: `sc-${sc.id}`,
-          text: sc.name[state.locale],
-          subtext: `${sc.distanceAu.toFixed(1)} ${unitAu}`,
-          x: scr.x,
-          y: scr.y,
-          visible: scr.visible,
-          accent: true,
-        });
-      }
-
-      const pulseAu = this.localLightPulseHours * 7.21436;
-      const visualPulseR = state.solarPhysicalScale
-        ? pulseAu * 0.42
-        : 1.35 + 2.65 * Math.log1p(pulseAu);
-      const envelope =
-        Math.min(1, this.localLightPulseHours / 1.4) *
-        Math.min(1, Math.max(0, (26 - this.localLightPulseHours) / 3.5));
-      this.lightPulseShell.visible = state.lightPulseActive && envelope > 0.01;
-      this.lightPulseShell.scale.setScalar(Math.max(0.2, visualPulseR));
-      (this.lightPulseShell.material as THREE.ShaderMaterial).uniforms.uOpacity.value =
-        0.2 * envelope;
+      this.solarScene.update(
+        dt,
+        elapsed,
+        this.localSolarYears,
+        state.solarPhysicalScale,
+        state.lightPulseActive,
+        this.localLightPulseHours,
+        state.spacecraft,
+        state.locale,
+        state.selectedSolarBody,
+        (v) => this.projectToScreen(v),
+        labels,
+      );
     }
 
     // --- ACT 2: THREE SUNS 3D N-BODY ---
@@ -3044,6 +2689,7 @@ export class ObservatoryEngine {
     this.renderer.domElement.removeEventListener("pointerup", this.onPointerUp);
     this.controls.dispose();
 
+    this.solarScene?.dispose();
     this.dropletScene?.dispose();
     this.photoidScene?.dispose();
     this.warpOverlay?.dispose();

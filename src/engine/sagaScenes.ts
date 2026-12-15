@@ -16,13 +16,13 @@ import {
   warpExpansionField,
   type NuclearPastaPhase,
 } from "../domain/sagaPhysics";
+import { createGargantuaBlackHole, type GargantuaHandle } from "./blackHoleShader";
+import { createEarthCloudsTexture } from "./proceduralTextures";
 import {
+  ATMOSPHERE_RIM_FRAGMENT,
+  ATMOSPHERE_RIM_VERTEX,
   CALABI_YAU_FRAGMENT,
   CALABI_YAU_VERTEX,
-  EINSTEIN_HALO_FRAGMENT,
-  EINSTEIN_HALO_VERTEX,
-  GARGANTUA_DISK_FRAGMENT,
-  GARGANTUA_DISK_VERTEX,
   NUCLEAR_PASTA_FRAGMENT,
   NUCLEAR_PASTA_VERTEX,
   WAVE_SHELL_FRAGMENT,
@@ -30,6 +30,10 @@ import {
   WORMHOLE_ORB_FRAGMENT,
   WORMHOLE_ORB_VERTEX,
 } from "./shaders";
+import {
+  buildCurvatureStarship,
+  buildDoomsdayFleet,
+} from "./spacecraftModels";
 
 export function disposeObjectTree(root: THREE.Object3D): void {
   root.traverse((obj) => {
@@ -57,15 +61,20 @@ export class DropletQCDScene {
   private exteriorGroup = new THREE.Group();
   private pastaGroup = new THREE.Group();
   private dropletMesh: THREE.Mesh;
-  private fleetMesh: THREE.InstancedMesh;
+  private jupiterLimb: THREE.Mesh;
+  private fleetGroup: THREE.Group;
   private pastaMeshes: Record<NuclearPastaPhase, THREE.Group>;
   private pastaShaders: THREE.ShaderMaterial[] = [];
   private neutronGas: THREE.Points;
   private lastPhase: NuclearPastaPhase | "" = "";
 
-  constructor(envMap: THREE.Texture | null, softParticleTex: THREE.Texture) {
+  constructor(
+    envMap: THREE.Texture | null,
+    softParticleTex: THREE.Texture,
+    metalNormalTex: THREE.Texture | null = null,
+  ) {
     const pts: THREE.Vector2[] = [];
-    const segs = 64;
+    const segs = 72;
     for (let i = 0; i <= segs; i++) {
       const t = (i / segs) * Math.PI;
       const r =
@@ -75,75 +84,59 @@ export class DropletQCDScene {
       const y = -Math.cos(t) * 1.28 + 0.15;
       pts.push(new THREE.Vector2(r, y));
     }
-    const dropGeo = new THREE.LatheGeometry(pts, 72);
+    const dropGeo = new THREE.LatheGeometry(pts, 84);
     dropGeo.rotateZ(-Math.PI / 2);
     const dropMat = new THREE.MeshStandardMaterial({
-      color: "#eff5ff",
-      metalness: 0.98,
-      roughness: 0.03,
+      color: "#edf3fc",
+      metalness: 0.99,
+      roughness: 0.035,
       envMap,
-      envMapIntensity: 2.25,
+      envMapIntensity: 1.85,
     });
     this.dropletMesh = new THREE.Mesh(dropGeo, dropMat);
     this.exteriorGroup.add(this.dropletMesh);
 
-    const halo = new THREE.Mesh(
-      new THREE.TorusGeometry(1.62, 0.008, 12, 96),
-      new THREE.MeshBasicMaterial({
-        color: new THREE.Color(0.42, 0.95, 1.25),
-        transparent: true,
-        opacity: 0.32,
+    // Book II canon (Doomsday Battle near Jupiter's orbit): huge sunlit curved Jupiter limb in deep background
+    const loader = new THREE.TextureLoader();
+    const jupTex = loader.load("./textures/jupiter.jpg");
+    jupTex.colorSpace = THREE.SRGBColorSpace;
+    this.jupiterLimb = new THREE.Mesh(
+      new THREE.SphereGeometry(9.6, 56, 36),
+      new THREE.MeshStandardMaterial({
+        map: jupTex,
+        roughness: 0.84,
+        metalness: 0.02,
       }),
     );
-    halo.rotation.y = Math.PI / 2;
-    this.exteriorGroup.add(halo);
+    this.jupiterLimb.position.set(5.4, -7.8, -13.2);
+    this.jupiterLimb.rotation.z = 0.22;
+    this.jupiterLimb.add(
+      new THREE.Mesh(
+        new THREE.SphereGeometry(9.88, 48, 32),
+        new THREE.ShaderMaterial({
+          vertexShader: ATMOSPHERE_RIM_VERTEX,
+          fragmentShader: ATMOSPHERE_RIM_FRAGMENT,
+          uniforms: {
+            uColor: { value: new THREE.Color(0.88, 0.72, 0.52) },
+            uIntensity: { value: 0.85 },
+          },
+          transparent: true,
+          depthWrite: false,
+          blending: THREE.AdditiveBlending,
+        }),
+      ),
+    );
+    this.exteriorGroup.add(this.jupiterLimb);
 
-    // Distant Doomsday-Battle Earth fleet silhouettes framed in the upper-right background for scale
-    const hullGeo = new THREE.ConeGeometry(0.036, 0.28, 6);
-    hullGeo.rotateZ(Math.PI / 2);
-    const hullMat = new THREE.MeshBasicMaterial({
-      color: "#8ea8c7",
-      transparent: true,
-      opacity: 0.85,
-    });
-    this.fleetMesh = new THREE.InstancedMesh(hullGeo, hullMat, 36);
-    const driveGeo = new THREE.SphereGeometry(0.022, 6, 6);
-    const driveMat = new THREE.MeshBasicMaterial({
-      color: "#f4c57a",
-      transparent: true,
-      opacity: 0.9,
-    });
-    const fleetDrives = new THREE.InstancedMesh(driveGeo, driveMat, 36);
-    const dummy = new THREE.Object3D();
-    const driveDummy = new THREE.Object3D();
-    for (let i = 0; i < 36; i++) {
-      const row = Math.floor(i / 6);
-      const col = i % 6;
-      const sx = 0.25 + col * 0.44 + (row % 2) * 0.14;
-      const sy = -0.55 + row * 0.34;
-      const sz = -5.4 - ((col + row) % 3) * 0.55;
-      const sc = 0.85 + (i % 4) * 0.15;
-      dummy.position.set(sx, sy, sz);
-      dummy.rotation.set(0, -0.35, 0.08);
-      dummy.scale.setScalar(sc);
-      dummy.updateMatrix();
-      this.fleetMesh.setMatrixAt(i, dummy.matrix);
+    // Multi-part Hero Dreadnought + 180-ship 3D perspective Solar System Battle Fleet
+    this.fleetGroup = buildDoomsdayFleet(metalNormalTex, envMap);
+    this.exteriorGroup.add(this.fleetGroup);
 
-      // Warm stern drive glow behind each warship hull
-      driveDummy.position.set(sx - 0.15 * sc, sy - 0.01 * sc, sz - 0.05 * sc);
-      driveDummy.scale.setScalar(sc);
-      driveDummy.updateMatrix();
-      fleetDrives.setMatrixAt(i, driveDummy.matrix);
-    }
-    this.fleetMesh.instanceMatrix.needsUpdate = true;
-    fleetDrives.instanceMatrix.needsUpdate = true;
-    this.exteriorGroup.add(this.fleetMesh, fleetDrives);
-
-    const rimA = new THREE.PointLight("#ffd89b", 7.2, 20);
-    rimA.position.set(3.5, 2.5, 3.2);
-    const rimB = new THREE.PointLight("#7fd8f0", 6.4, 20);
-    rimB.position.set(-3.2, -1.8, 3.4);
-    this.exteriorGroup.add(rimA, rimB);
+    const sunRim = new THREE.DirectionalLight("#fff1d6", 2.6);
+    sunRim.position.set(-6, 5, 4);
+    const fillRim = new THREE.PointLight("#86d0eb", 3.2, 22);
+    fillRim.position.set(4.5, -2.2, 3.8);
+    this.exteriorGroup.add(sunRim, fillRim);
 
     this.pastaMeshes = {
       gnocchi: this.buildGnocchi(),
@@ -370,8 +363,9 @@ export class DropletQCDScene {
     }
 
     if (view === "exterior") {
-      this.dropletMesh.rotation.y += dt * 0.32;
-      this.dropletMesh.position.y = Math.sin(elapsed * 1.35) * 0.06;
+      this.dropletMesh.rotation.y += dt * 0.22;
+      this.dropletMesh.position.y = Math.sin(elapsed * 1.1) * 0.04;
+      this.jupiterLimb.rotation.y += dt * 0.015;
     } else {
       const st = evaluateNuclearPasta(logDensity);
       if (st.phase !== this.lastPhase) {
@@ -412,11 +406,9 @@ export class PhotoidTimeScene {
   private clockOuterPivot = new THREE.Group();
   private clockInnerPivot = new THREE.Group();
 
-  // Interstellar-style Gargantua black-hole accretion disk & smooth Einstein halo
+  // Interstellar-style Kip-Thorne geodesic ray-marched Gargantua black hole
+  private gargantuaHandle: GargantuaHandle;
   private gargantuaGroup = new THREE.Group();
-  private diskMat: THREE.ShaderMaterial;
-  private haloMat: THREE.ShaderMaterial;
-  private eventHorizon: THREE.Mesh;
 
   constructor(
     starMat: THREE.Material,
@@ -424,21 +416,65 @@ export class PhotoidTimeScene {
     softParticleTex: THREE.Texture,
   ) {
     this.starCorona = coronaSprite;
-    this.starMesh = new THREE.Mesh(new THREE.SphereGeometry(0.84, 40, 24), starMat);
+    this.starMesh = new THREE.Mesh(new THREE.SphereGeometry(0.84, 42, 26), starMat);
     this.starMesh.add(coronaSprite);
     this.group.add(this.starMesh);
 
-    // 3 planetary companions in circular orbits around the star (visually unbind along escape tangents when E_k >= U_sun!)
+    const starLight = new THREE.PointLight("#fff2d6", 3.8, 18, 0.35);
+    this.group.add(starLight);
+
+    // 3 real-textured planetary companions around the star (unbind along escape tangents when E_k >= U_sun)
+    const loader = new THREE.TextureLoader();
     const pSpecs = [
-      { radius: 1.32, size: 0.068, color: "#c29268", speed: 1.35, phase: 0.4 },
-      { radius: 1.98, size: 0.088, color: "#589cd6", speed: 0.88, phase: 2.3 },
-      { radius: 2.72, size: 0.11, color: "#dbb479", speed: 0.54, phase: 4.5 },
+      { radius: 1.24, size: 0.072, tex: "mars.jpg", speed: 1.35, phase: 0.4, hasRing: false, hasAtmo: false },
+      { radius: 1.72, size: 0.095, tex: "earth.png", speed: 0.88, phase: 2.2, hasRing: false, hasAtmo: true },
+      { radius: 2.22, size: 0.115, tex: "saturn.jpg", speed: 0.54, phase: 4.5, hasRing: true, hasAtmo: false },
     ];
+    const cloudTex = createEarthCloudsTexture(4);
     for (const ps of pSpecs) {
+      const tex = loader.load(`./textures/${ps.tex}`);
+      tex.colorSpace = THREE.SRGBColorSpace;
       const pMesh = new THREE.Mesh(
-        new THREE.SphereGeometry(ps.size, 18, 12),
-        new THREE.MeshStandardMaterial({ color: ps.color, roughness: 0.72 }),
+        new THREE.SphereGeometry(ps.size, 24, 16),
+        new THREE.MeshStandardMaterial({ map: tex, roughness: 0.78, metalness: 0.04 }),
       );
+      if (ps.hasAtmo) {
+        pMesh.add(
+          new THREE.Mesh(
+            new THREE.SphereGeometry(ps.size * 1.035, 20, 14),
+            new THREE.MeshStandardMaterial({ map: cloudTex, transparent: true, depthWrite: false }),
+          ),
+        );
+        pMesh.add(
+          new THREE.Mesh(
+            new THREE.SphereGeometry(ps.size * 1.12, 20, 14),
+            new THREE.ShaderMaterial({
+              vertexShader: ATMOSPHERE_RIM_VERTEX,
+              fragmentShader: ATMOSPHERE_RIM_FRAGMENT,
+              uniforms: {
+                uColor: { value: new THREE.Color(0.35, 0.72, 1.35) },
+                uIntensity: { value: 1.25 },
+              },
+              transparent: true,
+              depthWrite: false,
+              blending: THREE.AdditiveBlending,
+            }),
+          ),
+        );
+      }
+      if (ps.hasRing) {
+        const sRing = new THREE.Mesh(
+          new THREE.RingGeometry(ps.size * 1.35, ps.size * 2.15, 42),
+          new THREE.MeshBasicMaterial({
+            color: "#d4ba8b",
+            side: THREE.DoubleSide,
+            transparent: true,
+            opacity: 0.58,
+          }),
+        );
+        sRing.rotation.x = Math.PI / 2 - 0.42;
+        pMesh.add(sRing);
+      }
       const pts: THREE.Vector3[] = [];
       for (let i = 0; i <= 72; i++) {
         const a = (i / 72) * Math.PI * 2;
@@ -449,7 +485,7 @@ export class PhotoidTimeScene {
         new THREE.LineBasicMaterial({
           color: "#8ca4c8",
           transparent: true,
-          opacity: 0.24,
+          opacity: 0.22,
         }),
       );
       this.group.add(pMesh, pOrbit);
@@ -551,69 +587,32 @@ export class PhotoidTimeScene {
     );
     this.group.add(this.debrisStream);
 
-    // Gargantua relativistic black hole companion / Schwarzschild time-dilation horizon
-    this.eventHorizon = new THREE.Mesh(
-      new THREE.SphereGeometry(0.52, 32, 24),
-      new THREE.MeshBasicMaterial({ color: "#000000" }),
-    );
-
-    const diskGeo = new THREE.PlaneGeometry(5.2, 5.2, 1, 1);
-    diskGeo.rotateX(-Math.PI / 2);
-    this.diskMat = new THREE.ShaderMaterial({
-      vertexShader: GARGANTUA_DISK_VERTEX,
-      fragmentShader: GARGANTUA_DISK_FRAGMENT,
-      uniforms: {
-        uTime: { value: 0 },
-        uBetaMax: { value: 0.58 },
-        uOpacity: { value: 0.92 },
-      },
-      transparent: true,
-      depthWrite: false,
-      side: THREE.DoubleSide,
-      blending: THREE.AdditiveBlending,
-    });
-    const diskMesh = new THREE.Mesh(diskGeo, this.diskMat);
-    diskMesh.rotation.x = 0.14;
-
-    // Smooth analytic gravitationally lensed photon halo (replaces segmented half-tori!)
-    this.haloMat = new THREE.ShaderMaterial({
-      vertexShader: EINSTEIN_HALO_VERTEX,
-      fragmentShader: EINSTEIN_HALO_FRAGMENT,
-      uniforms: { uOpacity: { value: 0.72 } },
-      transparent: true,
-      depthWrite: false,
-      side: THREE.DoubleSide,
-      blending: THREE.AdditiveBlending,
-    });
-    const einsteinHalo = new THREE.Mesh(
-      new THREE.PlaneGeometry(2.05, 2.05, 1, 1),
-      this.haloMat,
-    );
-    einsteinHalo.rotation.y = -0.25;
-
-    this.gargantuaGroup.add(this.eventHorizon, diskMesh, einsteinHalo);
-    this.gargantuaGroup.position.set(2.15, -0.15, 0.75);
-    this.gargantuaGroup.scale.setScalar(0.78);
+    // Gargantua geodesic ray-marched Schwarzschild black hole offset cleanly right so rings never intersect it
+    this.gargantuaHandle = createGargantuaBlackHole(2.55);
+    this.gargantuaGroup.add(this.gargantuaHandle.mesh);
+    this.gargantuaGroup.position.set(2.95, 0.15, -0.75);
+    this.gargantuaGroup.rotation.z = -0.14;
+    this.gargantuaGroup.scale.setScalar(0.84);
     this.group.add(this.gargantuaGroup);
 
-    // Twin-clock dials around the scene
+    // Twin-clock dials centered cleanly around the star inside Gargantua offset
     const outerRing = new THREE.Mesh(
-      new THREE.TorusGeometry(2.35, 0.012, 10, 96),
+      new THREE.TorusGeometry(1.92, 0.01, 10, 96),
       new THREE.MeshBasicMaterial({
         color: "#e3b469",
         transparent: true,
-        opacity: 0.34,
+        opacity: 0.3,
       }),
     );
     outerRing.rotation.x = Math.PI / 2;
     this.group.add(outerRing);
 
     const innerRing = new THREE.Mesh(
-      new THREE.TorusGeometry(1.72, 0.011, 10, 96),
+      new THREE.TorusGeometry(1.48, 0.009, 10, 96),
       new THREE.MeshBasicMaterial({
         color: "#6ec4db",
         transparent: true,
-        opacity: 0.4,
+        opacity: 0.36,
       }),
     );
     innerRing.rotation.x = Math.PI / 2;
@@ -623,12 +622,12 @@ export class PhotoidTimeScene {
     for (let i = 0; i < 12; i++) {
       const a = (i / 12) * Math.PI * 2;
       tickPts.push(
-        Math.cos(a) * 2.22,
+        Math.cos(a) * 1.82,
         0,
-        Math.sin(a) * 2.22,
-        Math.cos(a) * 2.48,
+        Math.sin(a) * 1.82,
+        Math.cos(a) * 2.02,
         0,
-        Math.sin(a) * 2.48,
+        Math.sin(a) * 2.02,
       );
     }
     const tickGeo = new THREE.BufferGeometry();
@@ -639,23 +638,23 @@ export class PhotoidTimeScene {
         new THREE.LineBasicMaterial({
           color: "#e3b469",
           transparent: true,
-          opacity: 0.32,
+          opacity: 0.28,
         }),
       ),
     );
 
     const outerHand = new THREE.Mesh(
-      new THREE.SphereGeometry(0.082, 16, 12),
-      new THREE.MeshBasicMaterial({ color: new THREE.Color(1.45, 1.12, 0.56) }),
+      new THREE.SphereGeometry(0.078, 16, 12),
+      new THREE.MeshBasicMaterial({ color: new THREE.Color(1.35, 1.05, 0.52) }),
     );
-    outerHand.position.set(2.35, 0, 0);
+    outerHand.position.set(1.92, 0, 0);
     this.clockOuterPivot.add(outerHand);
 
     const innerHand = new THREE.Mesh(
-      new THREE.SphereGeometry(0.074, 16, 12),
-      new THREE.MeshBasicMaterial({ color: new THREE.Color(0.62, 1.25, 1.48) }),
+      new THREE.SphereGeometry(0.068, 16, 12),
+      new THREE.MeshBasicMaterial({ color: new THREE.Color(0.58, 1.18, 1.42) }),
     );
-    innerHand.position.set(1.72, 0, 0);
+    innerHand.position.set(1.48, 0, 0);
     this.clockInnerPivot.add(innerHand);
 
     this.group.add(this.clockOuterPivot, this.clockInnerPivot);
@@ -759,17 +758,13 @@ export class PhotoidTimeScene {
 
     this.gargantuaGroup.visible = dilationRsRatio > 0.02;
     if (this.gargantuaGroup.visible) {
-      this.diskMat.uniforms.uTime.value = elapsed;
-      this.diskMat.uniforms.uBetaMax.value = 0.35 + dilationRsRatio * 0.55;
-      this.diskMat.uniforms.uOpacity.value = Math.min(
-        0.92,
-        0.35 + dilationRsRatio * 0.78,
+      this.gargantuaHandle.material.uniforms.uTime.value = elapsed;
+      this.gargantuaHandle.material.uniforms.uBetaMax.value = 0.35 + dilationRsRatio * 0.55;
+      this.gargantuaHandle.material.uniforms.uOpacity.value = Math.min(
+        0.98,
+        0.55 + dilationRsRatio * 0.55,
       );
-      this.haloMat.uniforms.uOpacity.value = Math.min(
-        0.82,
-        0.35 + dilationRsRatio * 0.6,
-      );
-      this.gargantuaGroup.scale.setScalar(0.55 + dilationRsRatio * 0.42);
+      this.gargantuaGroup.scale.setScalar(0.58 + dilationRsRatio * 0.42);
     }
 
     const totalDilation =
@@ -790,14 +785,18 @@ export class WarpMetricOverlay {
   private wireMesh: THREE.Mesh;
   private shipGroup = new THREE.Group();
   private bubbleMat: THREE.ShaderMaterial;
-  private fieldRingsMat: THREE.MeshBasicMaterial;
+  private fieldRingsMat: THREE.MeshBasicMaterial[] = [];
+  private drivePlumeMat: THREE.ShaderMaterial;
   private lastKey = "";
   private cContract = new THREE.Color("#6ec4db");
   private cFlat = new THREE.Color("#1f2f47");
   private cExpand = new THREE.Color("#e3b469");
   private cTmp = new THREE.Color();
 
-  constructor() {
+  constructor(
+    metalNormalTex: THREE.Texture | null = null,
+    envMap: THREE.Texture | null = null,
+  ) {
     const geo = new THREE.PlaneGeometry(5.6, 5.6, 56, 56);
     geo.rotateX(-Math.PI / 2);
     const colors = new Float32Array(geo.attributes.position.count * 3);
@@ -829,61 +828,11 @@ export class WarpMetricOverlay {
     );
     this.group.add(this.solidMesh, this.wireMesh);
 
-    // Sculpted multi-part starship: Lathe fuselage + swept radiator fins + dual warp field rings + ion glow
-    const hullPts = [
-      new THREE.Vector2(0.001, -0.42),
-      new THREE.Vector2(0.072, -0.35),
-      new THREE.Vector2(0.095, -0.1),
-      new THREE.Vector2(0.068, 0.2),
-      new THREE.Vector2(0.001, 0.48),
-    ];
-    const fuselageGeo = new THREE.LatheGeometry(hullPts, 20);
-    fuselageGeo.rotateZ(-Math.PI / 2);
-    const hullMat = new THREE.MeshStandardMaterial({
-      color: "#dfe7f2",
-      metalness: 0.82,
-      roughness: 0.22,
-    });
-    const fuselage = new THREE.Mesh(fuselageGeo, hullMat);
-
-    const finGeo = new THREE.BoxGeometry(0.24, 0.012, 0.46);
-    const fin = new THREE.Mesh(
-      finGeo,
-      new THREE.MeshStandardMaterial({
-        color: "#6b7d94",
-        metalness: 0.72,
-        roughness: 0.34,
-      }),
-    );
-    fin.position.x = -0.16;
-
-    this.fieldRingsMat = new THREE.MeshBasicMaterial({
-      color: new THREE.Color(0.58, 1.18, 1.48),
-      transparent: true,
-      opacity: 0.82,
-    });
-    for (const rx of [-0.14, 0.12]) {
-      const fRing = new THREE.Mesh(
-        new THREE.TorusGeometry(0.22, 0.014, 12, 48),
-        this.fieldRingsMat,
-      );
-      fRing.rotation.y = Math.PI / 2;
-      fRing.position.x = rx;
-      this.shipGroup.add(fRing);
-    }
-
-    const thruster = new THREE.Mesh(
-      new THREE.ConeGeometry(0.055, 0.18, 16),
-      new THREE.MeshBasicMaterial({
-        color: new THREE.Color(0.65, 1.3, 1.75),
-        transparent: true,
-        opacity: 0.72,
-      }),
-    );
-    thruster.rotation.z = -Math.PI / 2;
-    thruster.position.x = -0.49;
-
-    this.shipGroup.add(fuselage, fin, thruster);
+    // Hard-sci-fi multi-module CAD curvature vessel with pylon-mounted superconducting coils
+    const built = buildCurvatureStarship(metalNormalTex, envMap);
+    this.fieldRingsMat = built.coilMaterials;
+    this.drivePlumeMat = built.plumeMaterial;
+    this.shipGroup.add(built.ship);
 
     this.bubbleMat = new THREE.ShaderMaterial({
       vertexShader: WAVE_SHELL_VERTEX,
@@ -908,7 +857,7 @@ export class WarpMetricOverlay {
       new THREE.MeshBasicMaterial({
         color: new THREE.Color(0.55, 1.15, 1.48),
         transparent: true,
-        opacity: 0.45,
+        opacity: 0.42,
       }),
     );
     bubbleRing.rotation.x = Math.PI / 2;
@@ -948,10 +897,12 @@ export class WarpMetricOverlay {
 
     if (Math.abs(beta) < 1) {
       (this.bubbleMat.uniforms.uColor.value as THREE.Color).setRGB(0.55, 1.25, 1.65);
-      this.fieldRingsMat.color.setRGB(0.58, 1.18, 1.48);
+      (this.drivePlumeMat.uniforms.uColor.value as THREE.Color).setRGB(0.55, 1.25, 1.75);
+      for (const m of this.fieldRingsMat) m.color.setRGB(0.58, 1.18, 1.48);
     } else {
       (this.bubbleMat.uniforms.uColor.value as THREE.Color).setRGB(1.65, 0.72, 0.35);
-      this.fieldRingsMat.color.setRGB(1.55, 0.68, 0.32);
+      (this.drivePlumeMat.uniforms.uColor.value as THREE.Color).setRGB(1.65, 0.72, 0.32);
+      for (const m of this.fieldRingsMat) m.color.setRGB(1.55, 0.68, 0.32);
     }
   }
 
@@ -1218,7 +1169,7 @@ export class RedemptionCCCScene {
       new THREE.LineBasicMaterial({
         color: new THREE.Color(0.55, 0.98, 1.25),
         transparent: true,
-        opacity: 0.45,
+        opacity: 0.22,
       }),
     );
     this.cyGroup.add(this.cyMesh, this.cyLines);
@@ -1264,8 +1215,8 @@ export class RedemptionCCCScene {
 
   private rebuildCalabiYau(alpha: number): void {
     const n = 5;
-    const uSteps = 12;
-    const vSteps = 12;
+    const uSteps = 18;
+    const vSteps = 18;
     const surfVerts: number[] = [];
     const surfCols: number[] = [];
     const surfIndices: number[] = [];

@@ -102,19 +102,27 @@ export const STAR_SURFACE_FRAGMENT = /* glsl */ `
 
   void main() {
     float mu = clamp(dot(normalize(vNormal), normalize(vViewDir)), 0.0, 1.0);
-    // Eddington limb darkening + multi-scale photospheric granulation + magnetic sunspots
-    float limb = 0.34 + 0.66 * pow(mu, 0.58);
-    float cellsLarge = fbm(vLocalPos * 7.8 + vec3(uTime * 0.12, -uTime * 0.08, uTime * 0.10));
-    float cellsFine = noise(vLocalPos * 19.0 - vec3(uTime * 0.18, uTime * 0.09, -uTime * 0.14));
-    float spotNoise = fbm(vLocalPos * 3.4 + vec3(1.7, 0.4, -0.9));
-    float sunspot = 1.0 - 0.48 * smoothstep(0.64, 0.78, spotNoise);
+    // Calibrated HDR range: keeps boiling granulation, sunspots & limb darkening vivid without ACES white blowout
+    float limb = 0.22 + 0.78 * pow(mu, 0.65);
+    float cellsLarge = fbm(vLocalPos * 6.5 + vec3(uTime * 0.09, -uTime * 0.06, uTime * 0.08));
+    float cellsMed = fbm(vLocalPos * 14.5 - vec3(uTime * 0.14, uTime * 0.07, -uTime * 0.11));
+    float cellsFine = noise(vLocalPos * 28.0 + vec3(0.0, uTime * 0.16, -uTime * 0.12));
 
-    float gran = 0.72 + 0.46 * cellsLarge + 0.22 * cellsFine;
-    vec3 saturatedCore = mix(uColor * 1.18, uColor * 0.92 + vec3(0.32, 0.28, 0.22), 0.38 * pow(mu, 1.5));
-    vec3 col = saturatedCore * limb * gran * sunspot;
-    // Chromospheric limb prominence glow triggers optical bloom only on solar rim
-    float rim = pow(1.0 - mu, 2.5) * 1.18;
-    col += (uColor * 1.35 + vec3(0.18, 0.12, 0.04)) * rim;
+    // Active magnetic sunspots (dark umbra + warm penumbra) + surrounding bright faculae network
+    float spotField = fbm(vLocalPos * 3.1 + vec3(1.4, 0.5, -1.1));
+    float umbra = smoothstep(0.65, 0.76, spotField);
+    float penumbra = smoothstep(0.57, 0.66, spotField) * (1.0 - umbra * 0.5);
+    float faculae = smoothstep(0.49, 0.59, spotField) * (1.0 - penumbra) * 0.28;
+
+    float gran = 0.48 + 0.52 * (cellsLarge * 0.52 + cellsMed * 0.34 + cellsFine * 0.14);
+    gran = gran * (1.0 - 0.62 * umbra - 0.24 * penumbra) + faculae;
+
+    // Warm blackbody interior modulation (preserves golden/orange/blue tint)
+    vec3 sunCol = mix(uColor * 0.78, uColor * 1.12 + vec3(0.14, 0.09, 0.02), pow(mu, 0.9) * gran);
+    vec3 col = sunCol * limb * (0.68 + 0.36 * gran);
+    // Chromospheric limb prominence glow triggers subtle bloom only at the silhouette rim
+    float rim = pow(1.0 - mu, 3.2) * 0.92;
+    col += (uColor * 1.25 + vec3(0.24, 0.10, 0.02)) * rim;
     gl_FragColor = vec4(col, 1.0);
   }
 `;
