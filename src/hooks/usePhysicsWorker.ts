@@ -11,12 +11,25 @@ export interface PhysicsController {
 
 export function usePhysicsWorker(): PhysicsController {
   const workerRef = useRef<Worker | null>(null);
+  const ensembleWorkerRef = useRef<Worker | null>(null);
+  const epochRef = useRef<number>(1);
+  const inFlightRef = useRef<boolean>(false);
+
   const triplePreset = useObservatoryStore((s) => s.triplePreset);
   const integrator = useObservatoryStore((s) => s.integrator);
   const perturbationVx = useObservatoryStore((s) => s.perturbationVx);
 
-  const post = (cmd: WorkerCommand) => {
-    workerRef.current?.postMessage(cmd);
+  const sendInit = () => {
+    const s = useObservatoryStore.getState();
+    const nextEpoch = ++epochRef.current;
+    inFlightRef.current = false;
+    workerRef.current?.postMessage({
+      type: "init",
+      epoch: nextEpoch,
+      preset: s.triplePreset,
+      integrator: s.integrator,
+      perturbationVx: s.perturbationVx,
+    } satisfies WorkerCommand);
   };
 
   useEffect(() => {
@@ -29,6 +42,9 @@ export function usePhysicsWorker(): PhysicsController {
       worker.onmessage = (event: MessageEvent<WorkerEvent>) => {
         const msg = event.data;
         if (msg.type === "state") {
+          // Drop stale messages from a previous preset/reset epoch
+          if (msg.epoch !== epochRef.current) return;
+          inFlightRef.current = false;
           useObservatoryStore.getState().pushSimState(
             {
               time: msg.time,
@@ -57,25 +73,21 @@ export function usePhysicsWorker(): PhysicsController {
       workerRef.current = null;
     }
 
-    const s = useObservatoryStore.getState();
-    worker?.postMessage({
-      type: "init",
-      preset: s.triplePreset,
-      integrator: s.integrator,
-      perturbationVx: s.perturbationVx,
-    } satisfies WorkerCommand);
-
-    // Fixed-cadence step driver when viewing Act 2 (Three Suns) or Act 3 (Surface Sky)
+    // Backpressure-gated step driver (never queues unbounded step bursts!)
     const timer = window.setInterval(() => {
+      if (inFlightRef.current || !workerRef.current) return;
       const st = useObservatoryStore.getState();
       if (
         (st.act === "three-suns" || st.act === "surface-sky") &&
         st.triplePlaying
       ) {
-        worker?.postMessage({
+        inFlightRef.current = true;
+        workerRef.current.postMessage({
           type: "step",
+          epoch: epochRef.current,
           dt: 0.022 * st.tripleSpeed,
-          substeps: st.integrator === "rk4" ? 1 : 4,
+          // Honest equal force-evaluation cost: yoshida4 (4x3=12) vs rk4 (3x4=12)
+          substeps: st.integrator === "rk4" ? 3 : 4,
         } satisfies WorkerCommand);
       }
     }, 24);
@@ -84,46 +96,63 @@ export function usePhysicsWorker(): PhysicsController {
       window.clearInterval(timer);
       worker?.terminate();
       workerRef.current = null;
+      ensembleWorkerRef.current?.terminate();
+      ensembleWorkerRef.current = null;
     };
   }, []);
 
-  // Re-initialize when preset or perturbation changes
+  // Single authoritative init effect (fires on mount and whenever preset or perturbation changes)
   useEffect(() => {
-    post({
-      type: "init",
-      preset: triplePreset,
-      integrator,
-      perturbationVx,
-    });
+    sendInit();
   }, [triplePreset, perturbationVx]);
 
-  // Live integrator toggle (Yoshida-4 <-> RK4) without resetting orbit!
+  // Live integrator toggle (Yoshida-4 <-> RK4) without resetting orbit
   useEffect(() => {
-    post({ type: "setIntegrator", integrator });
+    workerRef.current?.postMessage({
+      type: "setIntegrator",
+      epoch: epochRef.current,
+      integrator,
+    } satisfies WorkerCommand);
   }, [integrator]);
 
   return {
     reset: () => {
-      const s = useObservatoryStore.getState();
-      post({
-        type: "init",
-        preset: s.triplePreset,
-        integrator: s.integrator,
-        perturbationVx: s.perturbationVx,
-      });
+      sendInit();
     },
     kickStar: () => {
-      post({
+      workerRef.current?.postMessage({
         type: "kick",
+        epoch: epochRef.current,
         bodyIndex: 0,
-        dv: [0.08, -0.04, 0.05],
-      });
+        dv: [0.06, -0.03, 0.04],
+      } satisfies WorkerCommand);
     },
     runEnsemble: () => {
       useObservatoryStore.setState({ ensembleRunning: true });
-      if (workerRef.current) {
-        post({ type: "runEnsemble", runs: 160, seed: 20261214 });
-      } else {
+      // Spawn dedicated ephemeral worker so live 3D N-body stepping is never blocked!
+      try {
+        ensembleWorkerRef.current?.terminate();
+        const ew = new Worker(
+          new URL("../workers/physics.worker.ts", import.meta.url),
+          { type: "module" },
+        );
+        ensembleWorkerRef.current = ew;
+        ew.onmessage = (event: MessageEvent<WorkerEvent>) => {
+          if (event.data.type === "ensemble") {
+            useObservatoryStore.setState({
+              ensembleResult: event.data.result,
+              ensembleRunning: false,
+            });
+            ew.terminate();
+            if (ensembleWorkerRef.current === ew) ensembleWorkerRef.current = null;
+          }
+        };
+        ew.postMessage({
+          type: "runEnsemble",
+          runs: 160,
+          seed: 20261214,
+        } satisfies WorkerCommand);
+      } catch {
         const res = runStoneLeighEnsemble(160, 20261214);
         useObservatoryStore.setState({
           ensembleResult: res,

@@ -1,0 +1,91 @@
+# Kontur · Контур · 界线 (v3.1)
+
+[English](README.md) · [Русский](README.ru.md) · **简体中文**
+
+以刘慈欣《三体》三部曲与宝树《三体X：观想之宙》为叙事线索的纯前端三维天体物理与宇宙学观测站。项目基于 Three.js（HDR 管线与环境光照）与 Web Worker 构建，支持中文、俄语与英语实时切换。
+
+[在线观测站 (GitHub Pages)](https://mmkolpakov.github.io/Geometry-System/) · [科学规范与设计契约 (DESIGN_CONTRACT.md)](DESIGN_CONTRACT.md) · [数学与物理模型文档 (docs/models.md)](docs/models.md)
+
+---
+
+## 渐进式认知分层 (`L1` / `L2` / `L3`)
+
+十个幕次共用同一套实时三维场景，只随层级切换推导深度与科学遥测数据：
+
+- **`L1 · 直观`（初中科普）：** 无公式直接交互——太阳系真实光速尺度、三体微扰、三星地平线气候、中子星核面食相变与宇宙总质量账本。
+- **`L2 · 模型`（高中 / 本科物理）：** KaTeX 展示牛顿引力、辐射平衡、史瓦西时间膨胀、高斯-博内曲率与莫里斯-索恩虫洞方程，配合实时二维 Gaia 赫罗图与弗里德曼演化曲线。
+- **`L3 · 前沿`（科研级 · 2026年12月）：** 等力计算成本下的辛算法 **Yoshida-4** 对比 **RK4**、庞加莱截面、**Stone–Leigh–Kol–Ginat–Perets** 160次混沌衰变统计对比 $f(e)=2e$、**Gaia DR3/Hipparcos** 三维星表与 **NASA 系外行星档案馆**、**JWST MIRI 半人马座α星 A (C1/S1)**、相对论核面食状态方程、**Bobrick–Martire–Fuchs (2024, `arXiv:2405.02709`)** 物理曲速壳层、**DESI 2025–2026 ($w_0, w_a$) + ESA Euclid** 二阶弗里德曼 RK4 积分器、**LVK GWTC-5.0 / LISA** 引力波应变基准、**量子不可通讯定理**偏迹验算、**Meissner & Penrose (2025, `arXiv:2503.24263`)** 共形循环宇宙学（CCC）及 CSV 导出。
+
+---
+
+## 观测站实景截图 (v3.1)
+
+<img src="docs/images/three-suns-l3.png" alt="第02幕：三维混沌三体系统、引力势阱、Yoshida-4 与庞加莱截面" width="860">
+
+*第02幕（`L3`，EN）：三颗无相互穿插的黑体恒星与对应的三维引力势阱 $\Phi(x,z)$，下方实时对比 Yoshida-4 与 RK4 漂移及衰变统计。*
+
+<img src="docs/images/surface-sky.png" alt="第03幕：三体行星地表山脊与冰川湖泊上方的三颗恒星" width="860">
+
+*第03幕（`L1`，RU）：三颗定向光照恒星照亮山地与反射湖盆，天色与气温随斯特藩-玻尔兹曼辐射平衡实时变化。*
+
+<img src="docs/images/droplet-qcd.png" alt="第04幕：镜面水滴与中子星 QCD 核面食" width="860">
+
+*第04幕（`L2`，RU）：基于宇宙环境贴图的强互作用力镜面“水滴”，对照中子星内壳致密核面食相变（$10^{11}\text{–}10^{14}\text{ g/cm}^3$）。*
+
+<img src="docs/images/dark-forest-gaia.png" alt="第05幕：18,657 颗真实 Gaia 恒星、无线电波球面与二维赫罗图" width="860">
+
+*第05幕（`L2`，EN）：18,657 颗 Gaia/Hipparcos 真实三维恒星、1936–2026 年向外扩散的地球无线电波球面与联动二维赫罗图。*
+
+<img src="docs/images/photoid-time.png" alt="第06幕：相对论光粒切伦科夫尾迹、卡冈图雅吸积盘与双时钟" width="860">
+
+*第06幕（`L2`，EN）：相对论光粒切伦科夫激波锥、多普勒增亮的卡冈图雅黑洞吸积盘，以及狭义与广义相对论联合时间膨胀时钟。*
+
+<img src="docs/images/warp-2024.png" alt="第07幕：Bobrick-Martire-Fuchs 2024 物理曲速泡度规与 DESI 2026 宇宙学" width="860">
+
+*第07幕（`L3`，EN）：三维曲速压缩/膨胀壳层对比 Bobrick–Martire–Fuchs (2024) 正能量亚光速解与超光速 NEC 破缺，附 DESI/Euclid 宇宙学与 LVK/LISA 应变对照。*
+
+<img src="docs/images/pocket-647.png" alt="第09幕：通往647号小宇宙的莫里斯-索恩虫洞与宇宙质量账本" width="860">
+
+*第09幕（`L2`，RU）：莫里斯-索恩虫洞嵌入曲面与引力透镜入口，滑块直接联动弗里德曼宇宙坍缩重启阈值。*
+
+<img src="docs/images/redemption-ccc.png" alt="第10幕：十维卡拉比-丘流形投影与 Meissner-Penrose 2025 共形循环宇宙" width="860">
+
+*第10幕（`L3`，简体中文 · 第四部）：卡拉比-丘五次流形（$z_1^5 + z_2^5 = 1$）参数投影，以及 Meissner & Penrose (2025) 世代熵增演化。*
+
+---
+
+## 跨越四部曲的十个幕次
+
+| 幕次 | 卷册 | 物理内核与三维交互 | 科学边界 |
+| --- | --- | --- | --- |
+| **01. 红岸尺度** | 第一部 | 实时 VSOP87 太阳系历表、点击飞向天体、`1:1` 真实比例切换、JPL Horizons 旅行者1/2号与新视野号矢量、光脉冲 $c$、太阳引力透镜焦点 ($548\text{ AU}$) | 已验证物理 |
+| **02. 三体混沌** | 第一部 | Web Worker 三维 N 体（混沌三星、半人马座α A/B/比邻星 + JWST C1/S1、8字解、拉格朗日解、飞蛾一号 I.A.2）、关联势阱 $\Phi(x,z)$、Yoshida-4 vs RK4、双星 $\Delta v_x$、庞加莱截面、Stone–Leigh 系综 | 2026 科学前沿 |
+| **03. 行星天穹** | 第一部 | 三日地平线、大气瑞利散射、冰川湖盆倒影与实时斯特藩-玻尔兹曼 $T_{\text{eq}}$ | 已验证物理 |
+| **04. 水滴与强核力** | 第二部 | 镜面反射“水滴” + 中子星内壳**核面食**几何相变（`gnocchi` → `spaghetti` → `lasagna` → `anti-lasagna` → `core`）与相对论中子简并压 $P_F$ | 2026 科学前沿 |
+| **05. 太阳邻域与黑暗森林** | 第二部 | 18,657 颗 Gaia/Hipparcos 恒星、207 颗系外行星、1936–2100 无线电球面、联动**赫罗图**、$2d/c$ 通信延迟与量子不可通讯偏迹证明 | 2026 科学前沿 |
+| **06. 光粒与时间膨胀** | 第三部 | 切伦科夫冲击锥、精确 $\gamma$ 对比太阳引力束缚能 $U_\odot$、多普勒吸积盘与联合狭义/广义相对论时钟 | 已验证物理 |
+| **07. 曲率、曲速 (2024)、引力波与宇宙学** | 第二至三部 | 连续曲率面 $K \in [-1, +1]$、**Bobrick–Martire–Fuchs (2024)** 物理曲速泡、四极 $h_+$ 环、LVK GWTC-5.0 / LISA 基准、二阶弗里德曼 RK4 积分器 | 2026 科学前沿 |
+| **08. 四维碎片与二维投影** | 第三部 | 旋转四维超立方体、四维球切片 $r(w_0)$、太阳系 3D → 2D 投影扫描，对照伪真空衰变与 AdS/CFT 全息原理 | 科幻与科学之桥 |
+| **09. 647号小宇宙** | 第三至四部 | **莫里斯-索恩虫洞喉部** + 引力透镜球体，实时接入宇宙临界密度 $\rho_c$ 坍缩判据 | 科幻与科学之桥 |
+| **10. 观想之宙：十维与 CCC** | 第四部（宝树） | **卡拉比-丘五次流形** ($z_1^5+z_2^5=1$) 与 **Meissner & Penrose (2025)** 共形循环宇宙熵演 | 第四部 · 科学之桥 |
+
+---
+
+## 快捷键与本地运行
+
+- `←` / `→` 切换幕次 · `M` 打开或关闭**全系列星图** · `1` / `2` / `3` 切换 `L1` / `L2` / `L3` · `H` 纯净演示模式 · 点击场景内行星或恒星即可平滑飞掠。
+
+```sh
+git clone https://github.com/mmkolpakov/Geometry-System.git
+cd Geometry-System
+npm ci
+npm run dev          # 启动本地观测站 http://localhost:3000
+npm run bake:data    # 更新 Gaia / NASA Exoplanet Archive / JPL Horizons 数据集
+npm run check        # TypeScript 类型检查 + 44 项 Vitest 单测 + Vite 打包 + 5 项 Playwright 端到端测试
+```
+
+构建产物为纯静态文件（`dist/`），推送到 `main` 分支即自动部署至 **GitHub Pages**（[deploy.yml](.github/workflows/deploy.yml)），也可直接部署于 **Cloudflare Pages**（构建命令 `npm run build`，输出目录 `dist`）。
+
+## 许可与致谢
+
+MIT License ([LICENSE](LICENSE))。NASA 行星纹理与第三方声明见 [public/textures/CREDITS.txt](public/textures/CREDITS.txt) 与 [public/THIRD_PARTY_NOTICES.txt](public/THIRD_PARTY_NOTICES.txt)。

@@ -1,4 +1,5 @@
 import { useMemo } from "react";
+import { UI_STRINGS } from "../content/uiStrings";
 import type {
   PoincarePoint,
   StoneLeighEnsembleResult,
@@ -15,7 +16,7 @@ import {
   evaluateCCCStage,
   evaluatePocketMassLedger,
 } from "../domain/sagaPhysics";
-import type { HRStarSample, LandmarkStar } from "../state/observatoryStore";
+import type { HRStarSample, LandmarkStar, Locale } from "../state/observatoryStore";
 
 export function EnergyDriftPlot({
   history,
@@ -33,7 +34,6 @@ export function EnergyDriftPlot({
     return history
       .map((pt, i) => {
         const x = ((pt.t - minT) / (maxT - minT)) * w;
-        // Map log10(|dE/E|) from -12 (bottom) to 0 (top)
         const clamped = Math.max(-12, Math.min(0, pt.logDrift));
         const y = h - ((clamped + 12) / 12) * (h - 8) - 4;
         return `${i === 0 ? "M" : "L"}${x.toFixed(1)},${y.toFixed(1)}`;
@@ -42,8 +42,8 @@ export function EnergyDriftPlot({
   }, [history]);
 
   return (
-    <div className="rounded-lg border border-white/10 bg-[#070b14]/80 p-2.5">
-      <div className="mb-1 flex items-center justify-between text-[11px] text-[#8a99b0]">
+    <div className="rounded-lg border border-white/10 bg-[#070b14]/85 p-2.5">
+      <div className="mb-1 flex items-center justify-between text-[11px] text-[#9fb1c9]">
         <span>{label}</span>
         <span className="font-mono tabular-nums text-[#6ec4db]">
           log₁₀|ΔE/E₀|
@@ -66,7 +66,7 @@ export function EnergyDriftPlot({
               <text
                 x="3"
                 y={y - 2}
-                fill="#7a8ba3"
+                fill="#8ca0b8"
                 fontSize="8.5"
                 fontFamily="monospace"
               >
@@ -97,8 +97,8 @@ export function PoincarePlot({
   title: string;
 }) {
   return (
-    <div className="rounded-lg border border-white/10 bg-[#070b14]/80 p-2.5">
-      <div className="mb-1 flex items-center justify-between text-[11px] text-[#8a99b0]">
+    <div className="rounded-lg border border-white/10 bg-[#070b14]/85 p-2.5">
+      <div className="mb-1 flex items-center justify-between text-[11px] text-[#9fb1c9]">
         <span>{title}</span>
         <span className="font-mono tabular-nums text-[#e3b469]">
           n = {points.length}
@@ -107,14 +107,14 @@ export function PoincarePlot({
       <svg viewBox="0 0 260 110" className="h-[110px] w-full">
         <line x1="130" y1="4" x2="130" y2="106" stroke="#fff" strokeOpacity="0.1" />
         <line x1="6" y1="55" x2="254" y2="55" stroke="#fff" strokeOpacity="0.1" />
-        <text x="240" y="51" fill="#7a8ba3" fontSize="8.5" fontFamily="monospace">
+        <text x="240" y="51" fill="#8ca0b8" fontSize="8.5" fontFamily="monospace">
           x₁
         </text>
-        <text x="134" y="12" fill="#7a8ba3" fontSize="8.5" fontFamily="monospace">
+        <text x="134" y="12" fill="#8ca0b8" fontSize="8.5" fontFamily="monospace">
           vₓ₁
         </text>
         {points.map((p, i) => {
-          const cx = Math.max(8, Math.min(252, 130 + p.x * 48));
+          const cx = Math.max(8, Math.min(252, 130 + p.x * 38));
           const cy = Math.max(8, Math.min(102, 55 - p.vx * 36));
           const alpha = 0.25 + (0.75 * (i + 1)) / Math.max(1, points.length);
           return (
@@ -136,17 +136,20 @@ export function PoincarePlot({
 export function StoneLeighChart({
   result,
   title,
+  locale,
 }: {
   result: StoneLeighEnsembleResult;
   title: string;
+  locale: Locale;
 }) {
+  const ui = UI_STRINGS[locale];
   const maxY = Math.max(
     2.2,
     ...result.bins.map((b) => Math.max(b.empiricalDensity, b.thermalDensity)),
   );
   return (
-    <div className="rounded-lg border border-white/10 bg-[#070b14]/80 p-2.5">
-      <div className="mb-1 flex items-center justify-between text-[11px] text-[#8a99b0]">
+    <div className="rounded-lg border border-white/10 bg-[#070b14]/85 p-2.5">
+      <div className="mb-1 flex items-center justify-between text-[11px] text-[#9fb1c9]">
         <span>{title}</span>
         <span className="font-mono tabular-nums text-[#e3b469]">
           ⟨e⟩={result.meanEccentricity.toFixed(2)} (2/3≈0.67)
@@ -173,7 +176,6 @@ export function StoneLeighChart({
             />
           );
         })}
-        {/* Theoretical thermal ergodic line f(e) = 2e */}
         <line
           x1="16"
           y1="80"
@@ -183,21 +185,23 @@ export function StoneLeighChart({
           strokeWidth="1.8"
           strokeDasharray="4 3"
         />
-        <text x="16" y="92" fill="#7a8ba3" fontSize="8.5" fontFamily="monospace">
+        <text x="16" y="92" fill="#8ca0b8" fontSize="8.5" fontFamily="monospace">
           e=0
         </text>
-        <text x="122" y="92" fill="#7a8ba3" fontSize="8.5" fontFamily="monospace">
+        <text x="122" y="92" fill="#8ca0b8" fontSize="8.5" fontFamily="monospace">
           0.5
         </text>
-        <text x="234" y="92" fill="#7a8ba3" fontSize="8.5" fontFamily="monospace">
+        <text x="234" y="92" fill="#8ca0b8" fontSize="8.5" fontFamily="monospace">
           1.0
         </text>
       </svg>
-      <div className="mt-1 flex justify-between font-mono text-[10px] tabular-nums text-[#8a99b0]">
+      <div className="mt-1 flex justify-between font-mono text-[10px] tabular-nums text-[#9fb1c9]">
         <span>
-          escaped: {result.escapedRuns}/{result.totalRuns}
+          {ui.escapedLabel} {result.escapedRuns}/{result.totalRuns}
         </span>
-        <span>median t_esc: {result.medianEscapeTime.toFixed(1)}</span>
+        <span>
+          {ui.medianTescLabel} {result.medianEscapeTime.toFixed(1)}
+        </span>
       </div>
     </div>
   );
@@ -207,11 +211,14 @@ export function CosmologyPlot({
   params,
   title,
   fateLabel,
+  locale,
 }: {
   params: CosmologyParams;
   title: string;
   fateLabel: string;
+  locale: Locale;
 }) {
+  const ui = UI_STRINGS[locale];
   const { active, lcdm } = useMemo(
     () => ({
       active: integrateCosmology(params),
@@ -223,7 +230,6 @@ export function CosmologyPlot({
   const toPath = (pts: { tGyr: number; a: number }[]) =>
     pts
       .map((p, i) => {
-        // t in [-14, +55] Gyr -> x in [12, 252]; a in [0, 5] -> y in [88, 10]
         const x = 12 + ((p.tGyr + 14) / 69) * 240;
         const y = 88 - (Math.min(5, p.a) / 5) * 78;
         return `${i === 0 ? "M" : "L"}${x.toFixed(1)},${y.toFixed(1)}`;
@@ -234,8 +240,8 @@ export function CosmologyPlot({
   const todayY = 88 - (1 / 5) * 78;
 
   return (
-    <div className="rounded-lg border border-white/10 bg-[#070b14]/80 p-2.5">
-      <div className="mb-1 flex items-center justify-between text-[11px] text-[#8a99b0]">
+    <div className="rounded-lg border border-white/10 bg-[#070b14]/85 p-2.5">
+      <div className="mb-1 flex items-center justify-between text-[11px] text-[#9fb1c9]">
         <span>{title}</span>
         <span className="font-mono tabular-nums text-[#e3b469]">
           Ω_k = {active.omegaK >= 0 ? "+" : ""}
@@ -255,7 +261,7 @@ export function CosmologyPlot({
         <path
           d={toPath(lcdm.points)}
           fill="none"
-          stroke="#8a99b0"
+          stroke="#9fb1c9"
           strokeOpacity="0.5"
           strokeWidth="1.2"
           strokeDasharray="3 3"
@@ -274,16 +280,16 @@ export function CosmologyPlot({
           fontSize="8.5"
           fontFamily="monospace"
         >
-          today (a=1)
+          {ui.cosmoTodayLabel}
         </text>
-        <text x="12" y="98" fill="#7a8ba3" fontSize="8" fontFamily="monospace">
-          −14 Gyr
+        <text x="12" y="98" fill="#8ca0b8" fontSize="8" fontFamily="monospace">
+          −14 {ui.cosmoGyrUnit}
         </text>
-        <text x="218" y="98" fill="#7a8ba3" fontSize="8" fontFamily="monospace">
-          +55 Gyr
+        <text x="200" y="98" fill="#8ca0b8" fontSize="8" fontFamily="monospace">
+          +55 {ui.cosmoGyrUnit}
         </text>
       </svg>
-      <div className="mt-1 flex justify-between font-mono text-[10px] tabular-nums text-[#9fb1c9]">
+      <div className="mt-1 flex justify-between font-mono text-[10px] tabular-nums text-[#aebdd2]">
         <span>
           w₀={params.w0.toFixed(2)} · wₐ={params.wa.toFixed(2)}
         </span>
@@ -293,25 +299,25 @@ export function CosmologyPlot({
   );
 }
 
-export function GWBenchmarkChart({ title }: { title: string }) {
-  const labels: Record<string, string> = {
-    "starship-gravity": "Starship (10⁶ t, 4.4 ly)",
-    "jupiter-orbit": "Jupiter pair (4.4 ly)",
-    "lisa-smbh": "LISA SMBH (10⁶ M☉)",
-    "lvk-bbh": "LVK BBH (30+30 M☉)",
-  };
+export function GWBenchmarkChart({
+  title,
+  locale,
+}: {
+  title: string;
+  locale: Locale;
+}) {
+  const ui = UI_STRINGS[locale];
   return (
-    <div className="rounded-lg border border-white/10 bg-[#070b14]/80 p-2.5">
-      <div className="mb-1.5 text-[11px] text-[#8a99b0]">{title}</div>
+    <div className="rounded-lg border border-white/10 bg-[#070b14]/85 p-2.5">
+      <div className="mb-1.5 text-[11px] text-[#9fb1c9]">{title}</div>
       <div className="space-y-1.5">
         {GW_BENCHMARKS.map((b) => {
           const logH = Math.log10(Math.max(1e-70, b.strainH));
-          // Map [-65, -18] -> 5% .. 100%
           const pct = Math.max(4, Math.min(100, ((logH + 66) / 48) * 100));
           return (
             <div key={b.id} className="space-y-0.5">
               <div className="flex justify-between text-[10.5px]">
-                <span className="text-[#cdd9ea]">{labels[b.id] ?? b.id}</span>
+                <span className="text-[#cdd9ea]">{ui.gwLabels[b.id] ?? b.id}</span>
                 <span className="font-mono tabular-nums text-[#6ec4db]">
                   h ≈ 10^{logH.toFixed(1)}
                 </span>
@@ -338,42 +344,50 @@ export function NoCommPanel({
   aliceAngleDeg,
   onChangeAngle,
   title,
+  locale,
 }: {
   aliceAngleDeg: number;
   onChangeAngle: (deg: number) => void;
   title: string;
+  locale: Locale;
 }) {
+  const ui = UI_STRINGS[locale];
   const check = useMemo(
     () => verifyNoCommunication((aliceAngleDeg * Math.PI) / 180, 0),
     [aliceAngleDeg],
   );
   return (
-    <div className="rounded-lg border border-white/10 bg-[#070b14]/80 p-2.5">
-      <div className="mb-1.5 text-[11px] text-[#8a99b0]">{title}</div>
-      <label className="flex items-center justify-between text-[11px] text-[#cdd9ea]">
-        <span>Alice U_A(θ)</span>
+    <div className="rounded-lg border border-white/10 bg-[#070b14]/85 p-2.5">
+      <div className="mb-1.5 text-[11px] text-[#9fb1c9]">{title}</div>
+      <label
+        htmlFor="no-comm-alice-slider"
+        className="flex items-center justify-between text-[11px] text-[#cdd9ea]"
+      >
+        <span>{ui.noCommAlice}</span>
         <span className="font-mono tabular-nums text-[#e3b469]">
           {aliceAngleDeg}°
         </span>
       </label>
       <input
+        id="no-comm-alice-slider"
         type="range"
         min={0}
         max={180}
         step={1}
+        aria-label={ui.noCommAlice}
         value={aliceAngleDeg}
         onChange={(e) => onChangeAngle(Number(e.target.value))}
         className="obs-slider mt-1 w-full"
       />
       <div className="mt-2 grid grid-cols-2 gap-2 font-mono text-[10.5px] tabular-nums">
         <div className="rounded bg-white/5 p-1.5">
-          <div className="text-[9.5px] text-[#8a99b0]">Bob P(↑) / P(↓)</div>
+          <div className="text-[10px] text-[#9fb1c9]">{ui.noCommBob}</div>
           <div className="text-[#6ec4db]">
             {check.bobProbUp.toFixed(4)} / {check.bobProbDown.toFixed(4)}
           </div>
         </div>
         <div className="rounded bg-white/5 p-1.5">
-          <div className="text-[9.5px] text-[#8a99b0]">‖ρ_B − ½I‖₁</div>
+          <div className="text-[10px] text-[#9fb1c9]">D(ρ_B, ½I)</div>
           <div className="text-[#e3b469]">
             {check.traceDistanceFromMaximallyMixed.toExponential(1)}
           </div>
@@ -384,26 +398,25 @@ export function NoCommPanel({
 }
 
 /**
- * Linked 2D Hertzsprung-Russell Diagram (ESA Gaia Sky pattern):
- * Plots real catalog stars from stars.bin on inverted log-Teff vs luminosity scale,
- * highlighting the selected 3D landmark star in real time.
+ * Linked 2D Hertzsprung-Russell Diagram (ESA Gaia Sky pattern)
  */
 export function GaiaHRDiagram({
   stars,
   selectedLandmark,
   title,
+  locale,
 }: {
   stars: HRStarSample[];
   selectedLandmark: LandmarkStar | null;
   title: string;
+  locale: Locale;
 }) {
+  const ui = UI_STRINGS[locale];
   const toXY = (tempK: number, lumScale: number) => {
-    // Inverted astronomical T_eff axis: 14000 K (left) -> 2400 K (right)
     const logT = Math.log10(Math.max(2400, Math.min(14000, tempK)));
     const minL = Math.log10(2400);
     const maxL = Math.log10(14000);
     const x = 14 + ((maxL - logT) / (maxL - minL)) * 234;
-    // Higher lumScale -> brighter -> higher on chart
     const y = 96 - (Math.max(0.2, Math.min(3.0, lumScale)) / 3.0) * 82;
     return { x, y };
   };
@@ -415,15 +428,14 @@ export function GaiaHRDiagram({
   const sunPt = toXY(5778, (13.0 - 4.83) / 4.2);
 
   return (
-    <div className="rounded-lg border border-white/10 bg-[#070b14]/80 p-2.5">
-      <div className="mb-1 flex items-center justify-between text-[11px] text-[#8a99b0]">
+    <div className="rounded-lg border border-white/10 bg-[#070b14]/85 p-2.5">
+      <div className="mb-1 flex items-center justify-between text-[11px] text-[#9fb1c9]">
         <span>{title}</span>
         <span className="font-mono tabular-nums text-[#6ec4db]">
-          {stars.length} sample
+          {stars.length} {ui.hrSampleLabel}
         </span>
       </div>
       <svg viewBox="0 0 260 108" className="h-[108px] w-full">
-        {/* Spectral class guides O B A F G K M */}
         {[
           { t: 10000, lbl: "A" },
           { t: 6800, lbl: "F" },
@@ -447,7 +459,7 @@ export function GaiaHRDiagram({
                 x={x}
                 y="105"
                 textAnchor="middle"
-                fill="#7a8ba3"
+                fill="#8ca0b8"
                 fontSize="8"
                 fontFamily="monospace"
               >
@@ -469,7 +481,6 @@ export function GaiaHRDiagram({
             />
           );
         })}
-        {/* Sun reference marker */}
         <circle
           cx={sunPt.x}
           cy={sunPt.y}
@@ -482,12 +493,11 @@ export function GaiaHRDiagram({
           x={sunPt.x + 5}
           y={sunPt.y + 3}
           fill="#e3b469"
-          fontSize="7.5"
+          fontSize="8"
           fontFamily="monospace"
         >
           ☉
         </text>
-        {/* Selected 3D landmark reticle */}
         {lmPt && selectedLandmark && !selectedLandmark.fictionalMarker && (
           <g>
             <circle
@@ -533,8 +543,8 @@ export function PocketMassChart({
       .join(" ");
 
   return (
-    <div className="rounded-lg border border-white/10 bg-[#070b14]/80 p-2.5">
-      <div className="mb-1 flex items-center justify-between text-[11px] text-[#8a99b0]">
+    <div className="rounded-lg border border-white/10 bg-[#070b14]/85 p-2.5">
+      <div className="mb-1 flex items-center justify-between text-[11px] text-[#9fb1c9]">
         <span>{title}</span>
         <span className="font-mono tabular-nums text-[#e3b469]">
           Ω_m = {current.effectiveOmegaM.toFixed(2)}
@@ -544,7 +554,7 @@ export function PocketMassChart({
         <path
           d={toPath(intact.track.points)}
           fill="none"
-          stroke="#7a8ba3"
+          stroke="#8ca0b8"
           strokeOpacity="0.45"
           strokeWidth="1.2"
           strokeDasharray="3 3"
@@ -570,10 +580,13 @@ export function PocketMassChart({
 export function CCCEntropyPlot({
   progress,
   title,
+  locale,
 }: {
   progress: number;
   title: string;
+  locale: Locale;
 }) {
+  const ui = UI_STRINGS[locale];
   const path = useMemo(() => {
     const pts: string[] = [];
     for (let i = 0; i <= 50; i++) {
@@ -591,8 +604,8 @@ export function CCCEntropyPlot({
   const cy = 80 - ((cur.logEntropyS - 84) / 42) * 70;
 
   return (
-    <div className="rounded-lg border border-white/10 bg-[#070b14]/80 p-2.5">
-      <div className="mb-1 flex items-center justify-between text-[11px] text-[#8a99b0]">
+    <div className="rounded-lg border border-white/10 bg-[#070b14]/85 p-2.5">
+      <div className="mb-1 flex items-center justify-between text-[11px] text-[#9fb1c9]">
         <span>{title}</span>
         <span className="font-mono tabular-nums text-[#e3b469]">
           S ≈ 10^{cur.logEntropyS.toFixed(0)} k_B
@@ -601,11 +614,11 @@ export function CCCEntropyPlot({
       <svg viewBox="0 0 260 92" className="h-[92px] w-full">
         <path d={path} fill="none" stroke="#6ec4db" strokeWidth="1.8" />
         <circle cx={cx} cy={cy} r="3.6" fill="#e3b469" />
-        <text x="12" y="90" fill="#7a8ba3" fontSize="8" fontFamily="monospace">
-          Big Bang (10^88)
+        <text x="12" y="90" fill="#8ca0b8" fontSize="8" fontFamily="monospace">
+          {ui.cccBigBangLabel}
         </text>
-        <text x="172" y="90" fill="#7a8ba3" fontSize="8" fontFamily="monospace">
-          Crossover → N+1
+        <text x="166" y="90" fill="#8ca0b8" fontSize="8" fontFamily="monospace">
+          {ui.cccCrossoverLabel}
         </text>
       </svg>
     </div>

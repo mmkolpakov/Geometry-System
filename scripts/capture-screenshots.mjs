@@ -69,6 +69,11 @@ try {
       wait: 2600,
     },
     {
+      name: "photoid-time.png",
+      url: `${BASE_URL}/?lang=ru&act=photoid-time&depth=L2`,
+      wait: 2400,
+    },
+    {
       name: "warp-2024.png",
       url: `${BASE_URL}/?lang=en&act=geometry-cosmos&depth=L3&warp=1`,
       wait: 2200,

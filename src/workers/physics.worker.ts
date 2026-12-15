@@ -1,7 +1,7 @@
 /**
- * Dedicated Web Worker for 3D gravitational N-body simulation, twin ghost divergence,
- * Poincaré section recording, and Stone-Leigh statistical decay ensembles.
- * Keeps the main UI & 60fps Three.js render thread completely unobstructed.
+ * Dedicated Web Worker for 3D gravitational N-body simulation, Benettin 6N Lyapunov
+ * renormalization, interpolated Poincaré section recording, and Stone-Leigh ensembles.
+ * Keeps the main UI & 60fps Three.js render thread unobstructed and race-free via monotonic epochs.
  */
 
 import {
@@ -9,6 +9,9 @@ import {
   computeSurfaceSky,
   createTriplePreset,
   diagnostics3D,
+  phaseSpaceDistance3D,
+  presetModelAuPerUnit,
+  presetSofteningSq,
   rmsSeparation3D,
   runStoneLeighEnsemble,
   stepBodies3D,
@@ -24,24 +27,25 @@ import {
 export type WorkerCommand =
   | {
       type: "init";
+      epoch: number;
       preset: TriplePresetId;
       integrator: IntegratorId;
       perturbationVx: number;
     }
-  | { type: "setIntegrator"; integrator: IntegratorId }
-  | { type: "step"; dt: number; substeps?: number }
-  | { type: "kick"; bodyIndex: number; dv: [number, number, number] }
+  | { type: "setIntegrator"; epoch: number; integrator: IntegratorId }
+  | { type: "step"; epoch: number; dt: number; substeps?: number }
+  | { type: "kick"; epoch: number; bodyIndex: number; dv: [number, number, number] }
   | { type: "runEnsemble"; runs: number; seed?: number };
 
 export type WorkerEvent =
   | {
       type: "state";
+      epoch: number;
       time: number;
       bodies: Body3D[];
       ghostBodies: Body3D[] | null;
       diagnostics: Diagnostics3D;
       initialEnergy: number;
-      initialAngularMomentum: number;
       energyDrift: number;
       angularDrift: number;
       twinRms: number;
@@ -54,40 +58,108 @@ export type WorkerEvent =
       result: StoneLeighEnsembleResult;
     };
 
+let currentEpoch = 0;
+let currentPreset: TriplePresetId = "chaotic";
+let softeningSq = presetSofteningSq(currentPreset);
+let auPerUnit = presetModelAuPerUnit(currentPreset);
 let bodies: Body3D[] = createTriplePreset("chaotic", 0);
 let ghostBodies: Body3D[] | null = null;
+let tangentBodies: Body3D[] | null = null;
 let integrator: IntegratorId = "yoshida4";
 let simTime = 0;
-let initialEnergy = diagnostics3D(bodies).energy;
-let initialL = diagnostics3D(bodies).angularMomentum;
-let initialDelta = 0;
+let initialEnergy = diagnostics3D(bodies, softeningSq).energy;
+let initialLVec: [number, number, number] = diagnostics3D(
+  bodies,
+  softeningSq,
+).angularMomentumVec;
+let initialCharL = diagnostics3D(bodies, softeningSq).charAngularMomentum;
+
+// Benettin 6N tangent-vector renormalization state for dimensionally valid finite-time Lyapunov exponent
+const BENETTIN_DELTA0 = 1e-6;
+let benettinLogSum = 0;
+let benettinTime = 0;
+
+let prevX0 = bodies[0].pos[0];
+let prevVx0 = bodies[0].vel[0];
 let prevZ0 = bodies[0].pos[2];
 
+function createTangentShadow(base: readonly Body3D[]): Body3D[] {
+  const shadow = cloneBodies(base);
+  // Apply small dimensionless 6N perturbation with zero net linear momentum
+  if (shadow.length >= 2 && shadow[0].mass > 0 && shadow[1].mass > 0) {
+    const dv0 = BENETTIN_DELTA0;
+    const dv1 = -(shadow[0].mass / shadow[1].mass) * dv0;
+    shadow[0].vel[0] += dv0;
+    shadow[1].vel[0] += dv1;
+    // Normalize exact 6N distance to BENETTIN_DELTA0
+    const d = phaseSpaceDistance3D(base, shadow);
+    if (d > 0) {
+      const scale = BENETTIN_DELTA0 / d;
+      for (let i = 0; i < shadow.length; i++) {
+        if (shadow[i].mass <= 0) continue;
+        for (let k = 0; k < 3; k++) {
+          shadow[i].pos[k] = base[i].pos[k] + (shadow[i].pos[k] - base[i].pos[k]) * scale;
+          shadow[i].vel[k] = base[i].vel[k] + (shadow[i].vel[k] - base[i].vel[k]) * scale;
+        }
+      }
+    }
+  }
+  return shadow;
+}
+
+function renormalizeTangent(): void {
+  if (!tangentBodies) return;
+  const dist = phaseSpaceDistance3D(bodies, tangentBodies);
+  if (dist <= 1e-18 || !Number.isFinite(dist)) return;
+  // Renormalize whenever tangent stretches beyond 10*delta0 or shrinks below 0.1*delta0
+  if (dist > BENETTIN_DELTA0 * 10 || dist < BENETTIN_DELTA0 * 0.1) {
+    benettinLogSum += Math.log(dist / BENETTIN_DELTA0);
+    const scale = BENETTIN_DELTA0 / dist;
+    for (let i = 0; i < tangentBodies.length; i++) {
+      if (tangentBodies[i].mass <= 0) continue;
+      for (let k = 0; k < 3; k++) {
+        tangentBodies[i].pos[k] =
+          bodies[i].pos[k] + (tangentBodies[i].pos[k] - bodies[i].pos[k]) * scale;
+        tangentBodies[i].vel[k] =
+          bodies[i].vel[k] + (tangentBodies[i].vel[k] - bodies[i].vel[k]) * scale;
+      }
+    }
+  }
+}
+
+function currentLyapunov(): number {
+  if (!tangentBodies || benettinTime < 0.25) return 0;
+  const dist = phaseSpaceDistance3D(bodies, tangentBodies);
+  const residual = dist > 1e-18 ? Math.log(dist / BENETTIN_DELTA0) : 0;
+  return (benettinLogSum + residual) / benettinTime;
+}
+
 function emitState(poincare: PoincarePoint | null = null): void {
-  const diag = diagnostics3D(bodies);
+  const diag = diagnostics3D(bodies, softeningSq);
   const energyDrift =
     (diag.energy - initialEnergy) / Math.max(1e-12, Math.abs(initialEnergy));
-  const angularDrift =
-    (diag.angularMomentum - initialL) / Math.max(1e-12, Math.abs(initialL));
+  const dlx = diag.angularMomentumVec[0] - initialLVec[0];
+  const dly = diag.angularMomentumVec[1] - initialLVec[1];
+  const dlz = diag.angularMomentumVec[2] - initialLVec[2];
+  const lScale = Math.max(initialCharL, Math.hypot(...initialLVec), 1e-6);
+  const angularDrift = Math.hypot(dlx, dly, dlz) / lScale;
+
   const twinRms = ghostBodies ? rmsSeparation3D(bodies, ghostBodies) : 0;
-  const lyapunovEst =
-    ghostBodies && simTime > 0.25 && initialDelta > 0 && twinRms > 1e-12
-      ? Math.log(twinRms / initialDelta) / simTime
-      : 0;
+  const lyapunovEst = currentLyapunov();
 
   const msg: WorkerEvent = {
     type: "state",
+    epoch: currentEpoch,
     time: simTime,
     bodies: cloneBodies(bodies),
     ghostBodies: ghostBodies ? cloneBodies(ghostBodies) : null,
     diagnostics: diag,
     initialEnergy,
-    initialAngularMomentum: initialL,
     energyDrift,
     angularDrift,
     twinRms,
     lyapunovEst,
-    sky: computeSurfaceSky(bodies, simTime),
+    sky: computeSurfaceSky(bodies, simTime, 0.3, auPerUnit),
     poincare,
   };
   self.postMessage(msg);
@@ -95,20 +167,41 @@ function emitState(poincare: PoincarePoint | null = null): void {
 
 self.onmessage = (event: MessageEvent<WorkerCommand>) => {
   const cmd = event.data;
+
+  if (cmd.type === "runEnsemble") {
+    const result = runStoneLeighEnsemble(cmd.runs, cmd.seed);
+    const msg: WorkerEvent = { type: "ensemble", result };
+    self.postMessage(msg);
+    return;
+  }
+
   if (cmd.type === "init") {
+    currentEpoch = cmd.epoch;
+    currentPreset = cmd.preset;
+    softeningSq = presetSofteningSq(currentPreset);
+    auPerUnit = presetModelAuPerUnit(currentPreset);
     integrator = cmd.integrator;
     bodies = createTriplePreset(cmd.preset, 0);
-    initialDelta = Math.abs(cmd.perturbationVx);
     ghostBodies =
-      initialDelta > 0 ? createTriplePreset(cmd.preset, cmd.perturbationVx) : null;
+      Math.abs(cmd.perturbationVx) > 0
+        ? createTriplePreset(cmd.preset, cmd.perturbationVx)
+        : null;
+    tangentBodies = createTangentShadow(bodies);
+    benettinLogSum = 0;
+    benettinTime = 0;
     simTime = 0;
-    const d = diagnostics3D(bodies);
+    const d = diagnostics3D(bodies, softeningSq);
     initialEnergy = d.energy;
-    initialL = d.angularMomentum;
+    initialLVec = d.angularMomentumVec;
+    initialCharL = d.charAngularMomentum;
+    prevX0 = bodies[0].pos[0];
+    prevVx0 = bodies[0].vel[0];
     prevZ0 = bodies[0].pos[2];
     emitState(null);
     return;
   }
+
+  if (cmd.epoch !== currentEpoch) return;
 
   if (cmd.type === "setIntegrator") {
     integrator = cmd.integrator;
@@ -117,13 +210,33 @@ self.onmessage = (event: MessageEvent<WorkerCommand>) => {
 
   if (cmd.type === "kick") {
     const target = bodies[cmd.bodyIndex];
-    if (target) {
+    if (target && target.mass > 0) {
+      // Conserve barycentric rest frame: compensate recoil across remaining massive bodies
+      let otherMass = 0;
+      for (let i = 0; i < bodies.length; i++) {
+        if (i !== cmd.bodyIndex && bodies[i].mass > 0) otherMass += bodies[i].mass;
+      }
       target.vel[0] += cmd.dv[0];
       target.vel[1] += cmd.dv[1];
       target.vel[2] += cmd.dv[2];
-      const d = diagnostics3D(bodies);
+      if (otherMass > 0) {
+        const recoil = target.mass / otherMass;
+        for (let i = 0; i < bodies.length; i++) {
+          if (i !== cmd.bodyIndex && bodies[i].mass > 0) {
+            bodies[i].vel[0] -= recoil * cmd.dv[0];
+            bodies[i].vel[1] -= recoil * cmd.dv[1];
+            bodies[i].vel[2] -= recoil * cmd.dv[2];
+          }
+        }
+      }
+      // Reset Lyapunov shadow and baseline diagnostics after external impulse
+      tangentBodies = createTangentShadow(bodies);
+      benettinLogSum = 0;
+      benettinTime = 0;
+      const d = diagnostics3D(bodies, softeningSq);
       initialEnergy = d.energy;
-      initialL = d.angularMomentum;
+      initialLVec = d.angularMomentumVec;
+      initialCharL = d.charAngularMomentum;
       emitState(null);
     }
     return;
@@ -131,30 +244,36 @@ self.onmessage = (event: MessageEvent<WorkerCommand>) => {
 
   if (cmd.type === "step") {
     const dt = Math.max(0.001, Math.min(0.08, cmd.dt));
-    const substeps = cmd.substeps ?? (integrator === "rk4" ? 1 : 4);
-    stepBodies3D(bodies, dt, integrator, substeps);
+    // Equal force-evaluation cost: Yoshida-4 (4 substeps x 3 = 12 evals) vs RK4 (3 substeps x 4 = 12 evals)
+    const substeps = cmd.substeps ?? (integrator === "rk4" ? 3 : 4);
+    stepBodies3D(bodies, dt, integrator, substeps, softeningSq);
     if (ghostBodies) {
-      stepBodies3D(ghostBodies, dt, integrator, substeps);
+      stepBodies3D(ghostBodies, dt, integrator, substeps, softeningSq);
+    }
+    if (tangentBodies) {
+      stepBodies3D(tangentBodies, dt, integrator, substeps, softeningSq);
+      benettinTime += dt;
+      renormalizeTangent();
     }
     simTime += dt;
 
+    // Linearly interpolated Poincaré section crossing at z = 0 with vz > 0
     let poincare: PoincarePoint | null = null;
+    const xNow = bodies[0].pos[0];
+    const vxNow = bodies[0].vel[0];
     const zNow = bodies[0].pos[2];
     if (prevZ0 < 0 && zNow >= 0 && bodies[0].vel[2] > 0) {
+      const denom = zNow - prevZ0;
+      const alpha = denom > 1e-12 ? -prevZ0 / denom : 1;
       poincare = {
-        x: bodies[0].pos[0],
-        vx: bodies[0].vel[0],
-        time: simTime,
+        x: prevX0 + (xNow - prevX0) * alpha,
+        vx: prevVx0 + (vxNow - prevVx0) * alpha,
+        time: simTime - dt * (1 - alpha),
       };
     }
+    prevX0 = xNow;
+    prevVx0 = vxNow;
     prevZ0 = zNow;
     emitState(poincare);
-    return;
-  }
-
-  if (cmd.type === "runEnsemble") {
-    const result = runStoneLeighEnsemble(cmd.runs, cmd.seed);
-    const msg: WorkerEvent = { type: "ensemble", result };
-    self.postMessage(msg);
   }
 };

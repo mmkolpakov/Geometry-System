@@ -29,6 +29,13 @@ export default function App() {
   const radioYear = useObservatoryStore((s) => s.radioYear);
   const dropletView = useObservatoryStore((s) => s.dropletView);
   const warpMode = useObservatoryStore((s) => s.warpMode);
+  const curvatureK = useObservatoryStore((s) => s.curvatureK);
+  const cosmologyPreset = useObservatoryStore((s) => s.cosmologyPreset);
+  const dimMode = useObservatoryStore((s) => s.dimMode);
+  const pocketMassWithdrawnPct = useObservatoryStore(
+    (s) => s.pocketMassWithdrawnPct,
+  );
+  const cccProgress = useObservatoryStore((s) => s.cccProgress);
 
   const physics = usePhysicsWorker();
 
@@ -37,10 +44,10 @@ export default function App() {
     document.documentElement.lang = locale;
   }, [locale]);
 
-  // Sync compact URL state without polluting browser history stack
+  // Sync compact URL state while preserving existing #hash
   useEffect(() => {
     const query = serializeObservatoryQuery(useObservatoryStore.getState());
-    window.history.replaceState(null, "", `?${query}`);
+    window.history.replaceState(null, "", `?${query}${window.location.hash}`);
   }, [
     locale,
     act,
@@ -52,6 +59,11 @@ export default function App() {
     radioYear,
     dropletView,
     warpMode,
+    curvatureK,
+    cosmologyPreset,
+    dimMode,
+    pocketMassWithdrawnPct,
+    cccProgress,
   ]);
 
   // Load real pre-baked Gaia / NASA Exoplanet Archive / JPL Horizons metadata
@@ -88,12 +100,16 @@ export default function App() {
     const renderLabels = (labels: ScreenLabel[]) => {
       const container = labelLayerRef.current;
       if (!container) return;
-      const pres = useObservatoryStore.getState().presentationMode;
-      if (pres || labels.length === 0) {
+      const st = useObservatoryStore.getState();
+      if (st.presentationMode || st.sagaMapOpen || labels.length === 0) {
         if (container.childElementCount > 0) container.textContent = "";
         return;
       }
-      // Imperative minimal DOM sync avoids 60fps React reconciliation
+
+      const vw = window.innerWidth;
+      const vh = window.innerHeight;
+      const hudOccludesLeft = !st.hudCollapsed && vw >= 768;
+
       const existing = new Map<string, HTMLElement>();
       for (const el of Array.from(container.children) as HTMLElement[]) {
         const id = el.dataset.lid;
@@ -101,16 +117,30 @@ export default function App() {
       }
       const seen = new Set<string>();
       const placed: { x: number; y: number }[] = [];
+
       for (const lbl of labels) {
         if (!lbl.visible) continue;
-        // Avoid overlapping adjacent star labels (e.g. Alpha Cen A & Proxima Cen)
-        let lx = lbl.x;
-        let ly = lbl.y;
-        for (const prev of placed) {
-          if (Math.abs(lx - prev.x) < 135 && Math.abs(ly - prev.y) < 22) {
-            ly = prev.y - 22;
-          }
+        // Skip labels behind the floating left frosted-glass HUD inspector
+        if (hudOccludesLeft && lbl.x < 490 && lbl.y > 56 && lbl.y < vh - 58) {
+          continue;
         }
+        const lx = Math.max(48, Math.min(vw - 48, lbl.x));
+        let ly = Math.max(66, Math.min(vh - 72, lbl.y));
+
+        // Up to 3 passes of non-overlapping vertical separation
+        for (let pass = 0; pass < 3; pass++) {
+          let adjusted = false;
+          for (const prev of placed) {
+            if (Math.abs(lx - prev.x) < 135 && Math.abs(ly - prev.y) < 22) {
+              ly = prev.y - 22;
+              if (ly < 66) ly = prev.y + 22;
+              adjusted = true;
+            }
+          }
+          if (!adjusted) break;
+        }
+        ly = Math.max(66, Math.min(vh - 72, ly));
+
         placed.push({ x: lx, y: ly });
         seen.add(lbl.id);
         let el = existing.get(lbl.id);
@@ -124,10 +154,10 @@ export default function App() {
         el.style.left = `${lx.toFixed(1)}px`;
         el.style.top = `${ly.toFixed(1)}px`;
         el.style.color = lbl.accent ? "#f5d79b" : "#c5d4e8";
-        el.style.background = "rgba(5, 7, 12, 0.55)";
+        el.style.background = "rgba(5, 7, 12, 0.68)";
         el.style.border = lbl.accent
-          ? "1px solid rgba(227, 180, 105, 0.35)"
-          : "1px solid rgba(255,255,255,0.08)";
+          ? "1px solid rgba(227, 180, 105, 0.4)"
+          : "1px solid rgba(255,255,255,0.1)";
         el.textContent = lbl.subtext ? `${lbl.text} · ${lbl.subtext}` : lbl.text;
       }
       for (const [id, el] of existing) {
@@ -151,10 +181,7 @@ export default function App() {
   // Procedural Web Audio engine
   useEffect(() => {
     if (!audioRef.current) audioRef.current = new CosmicAudioEngine();
-    audioRef.current.setEnabled(audioEnabled, act);
-    return () => {
-      // Keep audio alive across act changes; dispose on unmount only
-    };
+    audioRef.current.setEnabled(audioEnabled, useObservatoryStore.getState().act);
   }, [audioEnabled]);
 
   useEffect(() => {
@@ -167,20 +194,34 @@ export default function App() {
     };
   }, []);
 
-  // Global keyboard shortcuts: ArrowLeft / ArrowRight (acts), 1/2/3 (depth), H (clean screen)
+  // Global keyboard shortcuts using layout-independent e.code (works on RU/ZH/EN keyboards)
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
-      const tag = (e.target as HTMLElement | null)?.tagName;
-      if (tag === "INPUT" || tag === "SELECT" || tag === "TEXTAREA") return;
+      if (e.ctrlKey || e.metaKey || e.altKey) return;
+      const el = e.target as HTMLElement | null;
+      const tag = el?.tagName;
+      const isTextInput =
+        tag === "TEXTAREA" ||
+        tag === "SELECT" ||
+        (tag === "INPUT" &&
+          !["checkbox", "radio", "range", "button"].includes(
+            (el as HTMLInputElement).type,
+          ));
+      if (isTextInput) return;
+
       const st = useObservatoryStore.getState();
+      if (st.sagaMapOpen) {
+        if (e.key === "Escape" || e.code === "KeyM") st.toggleSagaMap();
+        return;
+      }
+
       if (e.key === "ArrowRight") st.stepAct(1);
       else if (e.key === "ArrowLeft") st.stepAct(-1);
       else if (e.key === "1") st.setDepth("L1");
       else if (e.key === "2") st.setDepth("L2");
       else if (e.key === "3") st.setDepth("L3");
-      else if (e.key.toLowerCase() === "h") st.togglePresentationMode();
-      else if (e.key.toLowerCase() === "m") st.toggleSagaMap();
-      else if (e.key === "Escape" && st.sagaMapOpen) st.toggleSagaMap();
+      else if (e.code === "KeyH") st.togglePresentationMode();
+      else if (e.code === "KeyM") st.toggleSagaMap();
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);

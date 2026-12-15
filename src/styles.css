@@ -21,6 +21,14 @@
     color: #e6ecf5;
     font-family: var(--font-sans);
   }
+
+  button:focus-visible,
+  select:focus-visible,
+  a:focus-visible,
+  input[type="checkbox"]:focus-visible {
+    outline: 2px solid #e3b469;
+    outline-offset: 2px;
+  }
 }
 
 .font-editorial {
@@ -33,10 +41,10 @@
 }
 
 .obs-glass {
-  background: rgba(8, 12, 20, 0.76);
+  background: rgba(8, 12, 20, 0.78);
   backdrop-filter: blur(14px);
   -webkit-backdrop-filter: blur(14px);
-  border: 1px solid rgba(255, 255, 255, 0.09);
+  border: 1px solid rgba(255, 255, 255, 0.1);
 }
 
 .obs-scroll {
@@ -59,8 +67,12 @@
   appearance: none;
   height: 4px;
   border-radius: 999px;
-  background: rgba(255, 255, 255, 0.14);
-  outline: none;
+  background: rgba(255, 255, 255, 0.16);
+}
+
+.obs-slider:focus-visible {
+  outline: 2px solid #6ec4db;
+  outline-offset: 4px;
 }
 
 .obs-slider::-webkit-slider-thumb {

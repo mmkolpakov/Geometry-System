@@ -7,16 +7,16 @@
 import type { ActId } from "../state/observatoryStore";
 
 const ACT_BASE_HZ: Record<ActId, number> = {
-  "red-coast": 55.0, // A1
-  "three-suns": 65.41, // C2
-  "surface-sky": 73.42, // D2
-  "droplet-qcd": 98.0, // G2
-  "dark-forest": 48.99, // G1
-  "photoid-time": 87.31, // F2
-  "geometry-cosmos": 61.74, // B1
-  dimensions: 82.41, // E2
-  "pocket-universe": 58.27, // Bb1
-  "redemption-time": 110.0, // A2
+  "red-coast": 55.0,
+  "three-suns": 65.41,
+  "surface-sky": 73.42,
+  "droplet-qcd": 98.0,
+  "dark-forest": 48.99,
+  "photoid-time": 87.31,
+  "geometry-cosmos": 61.74,
+  dimensions: 82.41,
+  "pocket-universe": 58.27,
+  "redemption-time": 110.0,
 };
 
 export class CosmicAudioEngine {
@@ -68,7 +68,7 @@ export class CosmicAudioEngine {
 
     const oscB = ctx.createOscillator();
     oscB.type = "triangle";
-    oscB.frequency.value = base * 1.498; // gentle fifth
+    oscB.frequency.value = base * 1.498;
 
     const subGain = ctx.createGain();
     subGain.gain.value = 0.35;
@@ -111,10 +111,14 @@ export class CosmicAudioEngine {
     osc.type = "sine";
     osc.frequency.setValueAtTime(528, now);
     osc.frequency.exponentialRampToValueAtTime(264, now + 0.65);
-    g.gain.setValueAtTime(0.06, now);
+    g.gain.setValueAtTime(0.4, now);
     g.gain.exponentialRampToValueAtTime(0.0001, now + 0.7);
     osc.connect(g);
-    g.connect(this.ctx.destination);
+    g.connect(this.masterGain);
+    osc.onended = () => {
+      osc.disconnect();
+      g.disconnect();
+    };
     osc.start(now);
     osc.stop(now + 0.72);
   }
@@ -123,6 +127,10 @@ export class CosmicAudioEngine {
     if (this.ctx) {
       void this.ctx.close();
       this.ctx = null;
+      this.masterGain = null;
+      this.oscA = null;
+      this.oscB = null;
+      this.filter = null;
     }
   }
 }

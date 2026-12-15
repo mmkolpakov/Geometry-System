@@ -22,7 +22,7 @@ export const DROPLET_QCD_ACT: ObservatoryActSpec = {
       "zh-CN": "中子星内壳中真实存在的强相互作用宏观物质（10¹¹–10¹⁴ g/cm³）。",
     },
     book1: {
-      ru: "Почему атомное ядро в сто раз прочнее химических связей — и можно ли сделать из него броню?",
+      ru: "Почему атомное ядро в миллионы раз прочнее химических связей — и можно ли сделать из него броню?",
       en: "Why are atomic nuclei millions of times tougher than chemical bonds — and could you build armor from them?",
       "zh-CN": "为什么原子核比化学键坚固百万倍——真的能用它造出战舰装甲吗？",
     },
@@ -32,7 +32,7 @@ export const DROPLET_QCD_ACT: ObservatoryActSpec = {
       "zh-CN": "末日战役：一颗镜面般绝对光滑的强互作用力探测器“水滴”，独自摧毁了人类太空舰队。",
     },
     redemption: {
-      ru: "Капля — символ технологического разрыва между химическими материалами и материей, скреплённой сильным ядерным взаимодействием.",
+      ru: "Капля наглядно показывает разрыв между обычной химией и веществом, которое удерживает сильное ядерное взаимодействие.",
       en: "The Droplet embodies the chasm between electromagnetic chemistry and matter bound by the strong nuclear force.",
       "zh-CN": "水滴象征着电磁化学材料与强核力束缚物质之间难以逾越的技术鸿沟。",
     },
@@ -44,7 +44,7 @@ export const DROPLET_QCD_ACT: ObservatoryActSpec = {
       "zh-CN": "宇宙中真的存在“强互作用力材料”吗？",
     },
     copy: {
-      ru: "Да — но только внутри нейтронных звёзд! Там чудовищная гравитация сжимает ядра атомов так тесно, что они сливаются в причудливые формы: капли, стержни и листы — астрофизики называют это «ядерной пастой». В космосе без сжатия звезды такой кусок мгновенно взорвался бы!",
+      ru: "Да, но только внутри нейтронных звёзд. Там огромная гравитация сжимает ядра атомов так плотно, что они сливаются в вытянутые нити, капли и слои — физики называют эту структуру «ядерной пастой». Без внешнего давления звезды такой фрагмент мгновенно разлетелся бы.",
       en: "Yes — but only inside neutron stars! Crushing gravity squeezes atomic nuclei so tightly that they merge into bizarre droplets, rods, and sheets that astrophysicists call 'nuclear pasta'. Without a star's weight holding it together, a chunk would explode instantly!",
       "zh-CN": "存在——但只在中子星内部！恐怖的引力把原子核压得紧密相贴，融合成球团、长棒与薄层，天体物理学家称之为“核面食”。若失去中子星的巨压，这样的材料会在瞬间炸裂！",
     },
@@ -134,12 +134,12 @@ export const PHOTOID_TIME_ACT: ObservatoryActSpec = {
       "zh-CN": "一颗光粒要多接近光速，才能彻底摧毁一整颗恒星？",
     },
     copy: {
-      ru: "Чем ближе скорость к скорости света c, тем быстрее растёт энергия — и в какой-то момент даже добавление «одной девятки» (99,999% → 99,9999%) утраивает энергию удара! Одновременно часы на таком корабле замедляются настолько, что за 12 дней снаружи могут пройти миллионы лет.",
+      ru: "Чем ближе скорость к скорости света c, тем круче растёт кинетическая энергия: добавление одной девятки (99,999% → 99,9999%) увеличивает энергию более чем втрое. Одновременно часы на быстром корабле замедляются так сильно, что за 12 дней на борту снаружи проходят миллионы лет.",
       en: "As speed nears light speed c, kinetic energy skyrockets — adding just one more '9' (99.999% → 99.9999%) more than triples the punch! At the same time, onboard clocks slow so drastically that millions of years can pass outside in 12 ship days.",
       "zh-CN": "速度越逼近光速 c，动能增长越恐怖——哪怕多加一个“9”（99.999% → 99.9999%），撞击能量就会猛增三倍以上！同时，飞船时钟会慢到船内仅过12天，外界便已流逝数百万年。",
     },
     tryAction: {
-      ru: "Двигайте ползунки массы и «девяток скорости», чтобы достичь порога разрушения Солнца E_k ≥ U_☉!",
+      ru: "Меняйте массу и «девятки скорости», чтобы превысить энергию гравитационной связи Солнца E_k ≥ U_☉.",
       en: "Sweep impactor mass and speed 'nines' until kinetic energy crosses the Sun's binding threshold E_k ≥ U_☉!",
       "zh-CN": "拖动质量与“光速九位数”滑块，直到动能跨越瓦解太阳的引力束缚阈值 E_k ≥ U_☉！",
     },
@@ -157,13 +157,13 @@ export const PHOTOID_TIME_ACT: ObservatoryActSpec = {
   },
   l3: {
     copy: {
-      ru: "**Релятивистская астрофизика и предел ГЗК (GZK):** при сверхвысоких γ частица в межзвёздном пространстве неизбежно тормозится на фотонах реликтового излучения (CMB) и межзвёздном газе (фоторождение пионов / пар e⁺e⁻) — макроскопический «фотоид» при γ ≫ 10⁴ испарится в столкновении с водородом ISM задолго до цели. А в модели **замедления времени** объединены СТО и ОТО (метрика Шварцшильда): $d\tau/dt = \sqrt{1 - \beta^2 - r_s/r}$, что честно воспроизводит эффект «18,9 млн лет за 12 суток» без нарушения локальной инвариантности $c$.",
-      en: "**Relativistic Astrophysics & GZK Drag:** At extreme γ, any macroscopic projectile suffers catastrophic ablation against interstellar hydrogen and CMB photons (pair & pion production). Our **time-dilation clock** combines exact SR + Schwarzschild GR ($d\tau/dt = \sqrt{1 - \beta^2 - r_s/r}$), showing how extreme velocity or proximity to $r_s$ genuinely produces an 18.9-million-year external jump in 12 proper days without violating local invariance of $c$.",
-      "zh-CN": "**相对论天体物理与 GZK 阻滞：** 在超高 γ 下，任何宏观弹丸都会与星际介质氢原子及微波背景光子剧烈碰撞（产生电子对与π介子）而迅速烧蚀。本模型结合狭义与史瓦西广义相对论（$d\tau/dt = \sqrt{1 - \beta^2 - r_s/r}$），在不违背局域光速不变的前提下精确演示“船内12天、外界千万年”。",
+      ru: "**Релятивистская астрофизика и предел ГЗК (GZK):** при сверхвысоких γ частица в межзвёздном пространстве неизбежно тормозится на фотонах реликтового излучения (CMB) и межзвёздном газе (фоторождение пионов / пар e⁺e⁻) — макроскопический «фотоид» при γ ≫ 10⁴ испарится в столкновении с водородом ISM задолго до цели. А в модели **замедления времени** объединены СТО и ОТО (метрика Шварцшильда для локальной скорости $\\beta_{\\text{loc}}$): $d\\tau/dt = \\sqrt{(1 - r_s/r)(1 - \\beta_{\\text{loc}}^2)}$, что честно воспроизводит эффект «18,9 млн лет за 12 суток» без нарушения локальной инвариантности $c$.",
+      en: "**Relativistic Astrophysics & GZK Drag:** At extreme γ, any macroscopic projectile suffers catastrophic ablation against interstellar hydrogen and CMB photons (pair & pion production). Our **time-dilation clock** combines exact SR + Schwarzschild GR for local shell velocity $\\beta_{\\text{loc}}$: $d\\tau/dt = \\sqrt{(1 - r_s/r)(1 - \\beta_{\\text{loc}}^2)}$, showing how extreme velocity or proximity to $r_s$ genuinely produces an 18.9-million-year external jump in 12 proper days without violating local invariance of $c$.",
+      "zh-CN": "**相对论天体物理与 GZK 阻滞：** 在超高 γ 下，任何宏观弹丸都会与星际介质氢原子及微波背景光子剧烈碰撞（产生电子对与π介子）而迅速烧蚀。本模型结合狭义与史瓦西广义相对论（局域速度 $\\beta_{\\text{loc}}$）：$d\\tau/dt = \\sqrt{(1 - r_s/r)(1 - \\beta_{\\text{loc}}^2)}$，在不违背局域光速不变的前提下精确演示“船内12天、外界千万年”。",
     },
     equations: [
-      String.raw`\frac{d\tau}{dt} = \sqrt{\,1 - \frac{v^2}{c^2} - \frac{2GM}{r c^2}\,}`,
-      String.raw`\Delta t_{\text{ext}} = \frac{\Delta \tau}{\sqrt{1-\beta^2 - r_s/r}}`,
+      String.raw`\frac{d\tau}{dt} = \sqrt{\left(1 - \frac{r_s}{r}\right)\left(1 - \beta_{\text{loc}}^2\right)}`,
+      String.raw`\Delta t_{\text{ext}} = \frac{\Delta \tau}{\sqrt{(1 - r_s/r)(1 - \beta_{\text{loc}}^2)}}`,
     ],
     citations: [
       {
@@ -212,7 +212,7 @@ export const POCKET_UNIVERSE_ACT: ObservatoryActSpec = {
       "zh-CN": "《死神永生》终章：归零者广播呼吁所有文明归还藏匿在647号等小宇宙中的质量，否则大宇宙将无法坍缩重启。",
     },
     redemption: {
-      ru: "В «Возрождении времени» архитектура мини-вселенных и оставленная в 647-й пятиграммовая экосистема становятся поворотным узлом перезапуска цикла.",
+      ru: "В «Возрождении времени» устройство мини-вселенных и оставленная в 647-й пятикилограммовая экосистема решают, хватит ли массе Вселенной на новый цикл.",
       en: "In The Redemption of Time, pocket-universe architecture and the 5-kilogram ecosystem left behind become the pivot of cosmic renewal.",
       "zh-CN": "在《观想之宙》中，小宇宙架构与647号留下的五公斤生态球成为宇宙循环重启的关键节点。",
     },
@@ -224,19 +224,19 @@ export const POCKET_UNIVERSE_ACT: ObservatoryActSpec = {
       "zh-CN": "把物质藏进“小宇宙”，为什么会改变整个大宇宙的命运？",
     },
     copy: {
-      ru: "Гравитация тянет галактики назад, как тормоз. Если вещества достаточно — расширение остановится и начнётся сжатие. Но если цивилизации уведут слишком много массы в «карманные» мини-вселенные, тормоз ослабнет, и космос будет расширяться вечно, пока не остынет!",
+      ru: "Гравитация тормозит разлёт галактик. Если вещества достаточно, расширение со временем сменится сжатием. Но если заметная доля массы уведена в обособленные «мини-вселенные», притяжения не хватит, и космос продолжит расширяться и остывать без конца.",
       en: "Gravity acts like a brake pulling galaxies back together. With enough matter, expansion halts and reverses. Hide too much mass inside pocket universes, and the brake fails — the cosmos expands forever into a cold, dark future!",
       "zh-CN": "引力就像拉住星系的刹车。物质足够多时，膨胀会停下并重新坍缩；若文明把过多质量藏进“口袋小宇宙”，刹车就会失效，宇宙将永远膨胀直至寒冷热寂！",
     },
     tryAction: {
-      ru: "Потяните ползунок «Масса в мини-вселенных» и посмотрите, в какой момент график судьбы Вселенной ломается!",
+      ru: "Сдвигайте ползунок «Масса в мини-вселенных» и найдите порог, после которого сжатие сменяется бесконечным расширением.",
       en: "Drag the 'Mass hidden in pocket universes' slider and find the exact tipping point where recollapse flips to Heat Death!",
       "zh-CN": "拖动“被小宇宙藏匿的质量”滑块，寻找宇宙从坍缩重启翻转为永恒热寂的临界点！",
     },
   },
   l2: {
     copy: {
-      ru: "3D-поверхность показывает диаграмму погружения проходимой кротовой норы Морриса–Торна z(r) = 2√(b₀(r − b₀)), соединяющей большой космос с мини-вселенной. Критическая плотность Вселенной ρ_c = 3H₀²/(8πG) ≈ 8.5 × 10⁻²⁷ кг/м³ (всего ~5 протонов на кубометр!).",
+      ru: "3D-поверхность показывает диаграмму погружения проходимой кротовой норы Морриса–Торна z(r) = 2√(b₀(r − b₀)), соединяющей большой космос с мини-вселенной. Критическая плотность Вселенной ρ_c = 3H₀²/(8πG) ≈ 8.5 × 10⁻²⁷ кг/м³ (примерно 5 протонов на кубометр).",
       en: "The 3D mesh renders a Morris–Thorne traversable wormhole embedding z(r) = 2√(b₀(r − b₀)) linking the parent cosmos to Pocket #647. Critical cosmic density is ρ_c = 3H₀²/(8πG) ≈ 8.5 × 10⁻²⁷ kg/m³ (only ~5 protons per cubic meter!).",
       "zh-CN": "三维曲面展示连接大宇宙与647号小宇宙的莫里斯-索恩虫洞嵌入图 z(r) = 2√(b₀(r − b₀))。宇宙临界密度仅为 ρ_c = 3H₀²/(8πG) ≈ 8.5 × 10⁻²⁷ kg/m³（每立方米约5个质子）。",
     },
@@ -314,7 +314,7 @@ export const REDEMPTION_TIME_ACT: ObservatoryActSpec = {
       "zh-CN": "我们宇宙冰冷的终结，能否成为下一个宇宙的开端？多余的维度又藏在哪里？",
     },
     copy: {
-      ru: "В теории струн 6 дополнительных измерений не исчезли в «войне», а свёрнуты в крошечные сложные фигуры (многообразия Калаби–Яу) в каждой точке космоса. А нобелевский лауреат Роджер Пенроуз предположил, что в далёком будущем без массы Вселенная «забывает масштаб» и плавно становится новым Большим взрывом!",
+      ru: "В теории струн 6 дополнительных измерений не исчезли, а свёрнуты в микроскопические многообразия Калаби–Яу в каждой точке пространства. А в циклической модели Роджера Пенроуза остывшая безмассовая Вселенная теряет физический масштаб и конформно переходит в новый Большой взрыв.",
       en: "In string theory, 6 extra dimensions weren't destroyed in a war — they are curled into tiny intricate shapes (Calabi–Yau manifolds) at every point in space. Meanwhile, Nobel laureate Roger Penrose proposed that a cold, massless far future loses all sense of scale and smoothly becomes the next Big Bang!",
       "zh-CN": "在弦论中，多余的六个维度并非毁于战争，而是蜷缩在空间每一点的精巧几何（卡拉比-丘流形）里。诺奖得主罗杰·彭罗斯更提出：遥远冰冷的无质量未来会失去尺度概念，平滑衔接成下一次大爆炸！",
     },
@@ -337,9 +337,9 @@ export const REDEMPTION_TIME_ACT: ObservatoryActSpec = {
   },
   l3: {
     copy: {
-      ru: "**Фронтир теоретической космологии (2025–2026):** В статье **Meissner & Penrose (2025, `arXiv:2503.24263`)** уточнён физический механизм конформной сшивки эонов в **CCC** через «эпоху гравитационных волн» (GWE) и закон сохранения массы-энергии на границе, связывающий гипотетические «точки Хокинга» в CMB с испарением сверхмассивных чёрных дыр предыдущего эона. *Важное разграничение:* мифологическая борьба «Хозяина и Соглядатая» у Баошу — художественная аллегория; в реальной физике конкурируют **CCC**, **петлевой Большой отскок (LQC)** и **вечная инфляция**, а стрелу времени задаёт низкая начальная энтропия тензора Вейля (Гипотеза Прошлого).",
-      en: "**2025–2026 Theoretical Cosmology Frontier:** **Meissner & Penrose (2025, `arXiv:2503.24263`)** formalized the **CCC** aeon crossover via a Gravitational Wave Epoch (GWE) and boundary mass-energy conservation linking putative CMB 'Hawking points' to evaporated SMBHs of the prior aeon. *Epistemic distinction:* Baoshu's Master vs. Lurker war is mythic fiction; real physics compares **CCC**, **Loop Quantum Big Bounce**, and **Eternal Inflation**, with the thermodynamic arrow of time anchored by the low-entropy Weyl Curvature / Past Hypothesis.",
-      "zh-CN": "**2025–2026 理论宇宙学前沿：** **Meissner & Penrose（2025，`arXiv:2503.24263`）** 通过“引力波纪元（GWE）”与边界质能守恒，形式化了**共形循环宇宙（CCC）**的世代衔接，将微波背景中的假想“霍金点”与上一世代超大质量黑洞蒸发相连。*科学界线：* 宝树笔下的“主宰 vs 潜伏者”属于神话隐喻；真实物理学正检验 **CCC**、**圈量子大反弹（LQC）**与**永恒暴胀**，时间之箭源于低熵外尔曲率（过去假说）。",
+      ru: "**Фронтир теоретической космологии (2025–2026):** В статье **Meissner & Penrose (2025)** (`arXiv:2503.24263`) уточнён физический механизм конформной сшивки эонов в **CCC** через «эпоху гравитационных волн» (GWE) и закон сохранения массы-энергии на границе, связывающий гипотетические «точки Хокинга» в CMB с испарением сверхмассивных чёрных дыр предыдущего эона. *Важное разграничение:* мифологическая борьба «Хозяина и Соглядатая» у Баошу — художественная аллегория; в реальной физике конкурируют **CCC**, **петлевой Большой отскок (LQC)** и **вечная инфляция**, а стрелу времени задаёт низкая начальная энтропия тензора Вейля (Гипотеза Прошлого).",
+      en: "**2025–2026 Theoretical Cosmology Frontier:** **Meissner & Penrose (2025)** (`arXiv:2503.24263`) formalized the **CCC** aeon crossover via a Gravitational Wave Epoch (GWE) and boundary mass-energy conservation linking putative CMB 'Hawking points' to evaporated SMBHs of the prior aeon. *Epistemic distinction:* Baoshu's Master vs. Lurker war is mythic fiction; real physics compares **CCC**, **Loop Quantum Big Bounce**, and **Eternal Inflation**, with the thermodynamic arrow of time anchored by the low-entropy Weyl Curvature / Past Hypothesis.",
+      "zh-CN": "**2025–2026 理论宇宙学前沿：** **Meissner & Penrose（2025）**（`arXiv:2503.24263`）通过“引力波纪元（GWE）”与边界质能守恒，形式化了**共形循环宇宙（CCC）**的世代衔接，将微波背景中的假想“霍金点”与上一世代超大质量黑洞蒸发相连。*科学界线：* 宝树笔下的“主宰 vs 潜伏者”属于神话隐喻；真实物理学正检验 **CCC**、**圈量子大反弹（LQC）**与**永恒暴胀**，时间之箭源于低熵外尔曲率（过去假说）。",
     },
     equations: [
       String.raw`C_{\alpha\beta\gamma\delta}\big|_{\mathcal{B}} = 0 \quad \text{(Weyl Curvature Hypothesis)}`,

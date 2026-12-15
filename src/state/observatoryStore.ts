@@ -12,6 +12,8 @@ import {
   computeSurfaceSky,
   createTriplePreset,
   diagnostics3D,
+  presetModelAuPerUnit,
+  presetSofteningSq,
 } from "../domain/nbody3d";
 import { COSMOLOGY_PRESETS } from "../domain/frontier";
 
@@ -103,7 +105,6 @@ export interface SimTelemetry {
 }
 
 export interface ObservatoryState {
-  // Global observatory controls
   locale: Locale;
   depth: DepthLevel;
   spoilerTier: SpoilerTier;
@@ -115,7 +116,6 @@ export interface ObservatoryState {
   cameraResetCounter: number;
   flyToCounter: number;
 
-  // Real astronomical catalog data
   catalogMeta: CatalogMeta | null;
   landmarks: LandmarkStar[];
   spacecraft: SpacecraftEntry[];
@@ -144,7 +144,7 @@ export interface ObservatoryState {
 
   // Act 04: Strong Force, The Droplet & Nuclear Pasta
   dropletView: "exterior" | "pasta";
-  pastaLogDensity: number; // 12.8 .. 14.48 log10(g/cm^3)
+  pastaLogDensity: number;
 
   // Act 05: Dark Forest & Gaia Neighborhood
   radioYear: number;
@@ -153,16 +153,16 @@ export interface ObservatoryState {
   aliceAngleDeg: number;
 
   // Act 06: Relativistic Photoid & Time Dilation
-  photoidMassExp: number; // 10^x kg (3 .. 20)
-  photoidSpeedNines: number; // beta = 1 - 10^(-x) (1 .. 18)
-  dilationRsRatio: number; // r_s / r (0 .. 0.99)
+  photoidMassExp: number;
+  photoidSpeedNines: number;
+  dilationRsRatio: number;
 
   // Act 07: Curvature, Warp Drive, GW & Cosmology 2026
   curvatureK: number;
   triangleScale: number;
   gwRipples: boolean;
   warpMode: boolean;
-  warpBeta: number; // 0.2 .. 1.8
+  warpBeta: number;
   cosmologyPreset: "lcdm" | "desi-2026" | "closed-recollapse";
   w0: number;
   wa: number;
@@ -177,12 +177,12 @@ export interface ObservatoryState {
   flattenProgress: number;
 
   // Act 09: Pocket Universes & Cosmic Mass Ledger
-  pocketMassWithdrawnPct: number; // 0 .. 44%
-  wormholeThroat: number; // 0.35 .. 0.9
+  pocketMassWithdrawnPct: number;
+  wormholeThroat: number;
 
   // Act 10: Redemption of Time — 10D Calabi-Yau & Penrose CCC
-  cccProgress: number; // 0 .. 1
-  calabiYauAlpha: number; // 0 .. 3.14
+  cccProgress: number;
+  calabiYauAlpha: number;
 
   // Actions
   setLocale: (locale: Locale) => void;
@@ -212,9 +212,6 @@ export interface ObservatoryState {
     preset: "lcdm" | "desi-2026" | "closed-recollapse",
   ) => void;
 }
-
-const initialBodies = createTriplePreset("chaotic", 0);
-const initialDiag = diagnostics3D(initialBodies);
 
 function parseUrlDefaults(): Partial<ObservatoryState> {
   if (typeof window === "undefined") return {};
@@ -246,15 +243,37 @@ function parseUrlDefaults(): Partial<ObservatoryState> {
   }
   const intg = q.get("int");
   if (intg === "yoshida4" || intg === "rk4") out.integrator = intg;
-  const dv = Number(q.get("dv"));
-  if (Number.isFinite(dv) && dv >= 0 && dv <= 0.2) out.perturbationVx = dv;
-  const radio = Number(q.get("radio"));
-  if (Number.isFinite(radio) && radio >= 1936 && radio <= 2120)
-    out.radioYear = Math.round(radio);
-  const pasta = q.get("pasta");
-  if (pasta === "1") out.dropletView = "pasta";
-  const warp = q.get("warp");
-  if (warp === "1") out.warpMode = true;
+
+  if (q.has("dv")) {
+    const dv = Number(q.get("dv"));
+    if (Number.isFinite(dv) && dv >= 0 && dv <= 0.2) out.perturbationVx = dv;
+  }
+  if (q.has("radio")) {
+    const radio = Number(q.get("radio"));
+    if (Number.isFinite(radio) && radio >= 1936 && radio <= 2100) {
+      out.radioYear = Math.round(radio);
+    }
+  }
+  if (q.get("pasta") === "1") out.dropletView = "pasta";
+  if (q.get("warp") === "1") out.warpMode = true;
+  if (q.get("dim") === "flatten2d") out.dimMode = "flatten2d";
+  const cosmo = q.get("cosmo");
+  if (cosmo === "lcdm" || cosmo === "desi-2026" || cosmo === "closed-recollapse") {
+    out.cosmologyPreset = cosmo;
+  }
+  if (q.has("k")) {
+    const k = Number(q.get("k"));
+    if (Number.isFinite(k) && k >= -1 && k <= 1) out.curvatureK = k;
+  }
+  if (q.has("wd")) {
+    const wd = Number(q.get("wd"));
+    if (Number.isFinite(wd) && wd >= 0 && wd <= 44)
+      out.pocketMassWithdrawnPct = Math.round(wd);
+  }
+  if (q.has("ccc")) {
+    const ccc = Number(q.get("ccc"));
+    if (Number.isFinite(ccc) && ccc >= 0 && ccc <= 1) out.cccProgress = ccc;
+  }
   return out;
 }
 
@@ -275,13 +294,33 @@ export function serializeObservatoryQuery(state: ObservatoryState): string {
   if (state.act === "droplet-qcd" && state.dropletView === "pasta") {
     q.set("pasta", "1");
   }
-  if (state.act === "geometry-cosmos" && state.warpMode) {
-    q.set("warp", "1");
+  if (state.act === "geometry-cosmos") {
+    if (state.warpMode) q.set("warp", "1");
+    if (Math.abs(state.curvatureK - 1) > 0.01) q.set("k", state.curvatureK.toFixed(2));
+    if (state.cosmologyPreset !== "desi-2026") q.set("cosmo", state.cosmologyPreset);
+  }
+  if (state.act === "dimensions" && state.dimMode === "flatten2d") {
+    q.set("dim", "flatten2d");
+  }
+  if (state.act === "pocket-universe" && state.pocketMassWithdrawnPct !== 14) {
+    q.set("wd", String(state.pocketMassWithdrawnPct));
+  }
+  if (state.act === "redemption-time" && Math.abs(state.cccProgress - 0.32) > 0.01) {
+    q.set("ccc", state.cccProgress.toFixed(2));
   }
   return q.toString();
 }
 
 const urlInit = parseUrlDefaults();
+const initPreset: TriplePresetId = urlInit.triplePreset ?? "chaotic";
+const initDv = urlInit.perturbationVx ?? 0;
+const initialBodies = createTriplePreset(initPreset, 0);
+const initialGhostBodies = initDv > 0 ? createTriplePreset(initPreset, initDv) : null;
+const initialSoftSq = presetSofteningSq(initPreset);
+const initialDiag = diagnostics3D(initialBodies, initialSoftSq);
+const initCosmoPreset = urlInit.cosmologyPreset ?? "desi-2026";
+const isMobileInitial =
+  typeof window !== "undefined" ? window.innerWidth < 768 : false;
 
 export const useObservatoryStore = create<ObservatoryState>((set, get) => ({
   locale: urlInit.locale ?? "ru",
@@ -291,7 +330,7 @@ export const useObservatoryStore = create<ObservatoryState>((set, get) => ({
   presentationMode: false,
   sagaMapOpen: false,
   audioEnabled: false,
-  hudCollapsed: false,
+  hudCollapsed: isMobileInitial,
   cameraResetCounter: 0,
   flyToCounter: 0,
 
@@ -308,24 +347,29 @@ export const useObservatoryStore = create<ObservatoryState>((set, get) => ({
   lightPulseActive: true,
   lightPulseHours: 0.14,
 
-  triplePreset: urlInit.triplePreset ?? "chaotic",
+  triplePreset: initPreset,
   integrator: urlInit.integrator ?? "yoshida4",
   triplePlaying: true,
   tripleSpeed: 1.0,
-  perturbationVx: urlInit.perturbationVx ?? 0,
+  perturbationVx: initDv,
   showPotentialGrid: true,
   showVectors: false,
   sim: {
     time: 0,
     bodies: initialBodies,
-    ghostBodies: null,
+    ghostBodies: initialGhostBodies,
     diagnostics: initialDiag,
     initialEnergy: initialDiag.energy,
     energyDrift: 0,
     angularDrift: 0,
     twinRms: 0,
     lyapunovEst: 0,
-    sky: computeSurfaceSky(initialBodies, 0),
+    sky: computeSurfaceSky(
+      initialBodies,
+      0,
+      0.3,
+      presetModelAuPerUnit(initPreset),
+    ),
     energyHistory: [{ t: 0, logDrift: -12 }],
     poincarePoints: [],
   },
@@ -342,26 +386,26 @@ export const useObservatoryStore = create<ObservatoryState>((set, get) => ({
 
   photoidMassExp: 18,
   photoidSpeedNines: 10,
-  dilationRsRatio: 0.0,
+  dilationRsRatio: 0.35,
 
-  curvatureK: 1.0,
+  curvatureK: urlInit.curvatureK ?? 1.0,
   triangleScale: 0.85,
   gwRipples: false,
   warpMode: urlInit.warpMode ?? false,
   warpBeta: 0.65,
-  cosmologyPreset: "desi-2026",
-  ...COSMOLOGY_PRESETS["desi-2026"],
+  cosmologyPreset: initCosmoPreset,
+  ...COSMOLOGY_PRESETS[initCosmoPreset],
 
-  dimMode: "slice4d",
+  dimMode: urlInit.dimMode ?? "slice4d",
   sliceW: 0.0,
   rotXW: 0.55,
   rotYW: 0.35,
   flattenProgress: 0.0,
 
-  pocketMassWithdrawnPct: 14,
+  pocketMassWithdrawnPct: urlInit.pocketMassWithdrawnPct ?? 14,
   wormholeThroat: 0.55,
 
-  cccProgress: 0.32,
+  cccProgress: urlInit.cccProgress ?? 0.32,
   calabiYauAlpha: 0.55,
 
   setLocale: (locale) => set({ locale }),

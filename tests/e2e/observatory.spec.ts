@@ -1,11 +1,15 @@
+import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
 
-test.describe("Kontur v3 Observatory E2E (Full 4-Book Saga)", () => {
-  test("loads full-screen 3D observatory with zero console errors", async ({
+test.describe("Kontur v3.1 Observatory E2E (Full 4-Book Saga)", () => {
+  test("loads full-screen 3D observatory with zero page/console errors and passes axe critical checks", async ({
     page,
   }) => {
     const errors: string[] = [];
     page.on("pageerror", (err) => errors.push(err.message));
+    page.on("console", (msg) => {
+      if (msg.type() === "error") errors.push(msg.text());
+    });
 
     await page.goto("/");
     await expect(page.getByTestId("observatory-canvas")).toBeVisible();
@@ -15,6 +19,15 @@ test.describe("Kontur v3 Observatory E2E (Full 4-Book Saga)", () => {
     const box = await page.getByTestId("observatory-canvas").boundingBox();
     expect(box?.width ?? 0).toBeGreaterThan(900);
     expect(box?.height ?? 0).toBeGreaterThan(600);
+
+    const axe = await new AxeBuilder({ page })
+      .withTags(["wcag2a", "wcag2aa"])
+      .disableRules(["color-contrast"]) // atmospheric glass overlay contrast tested visually
+      .analyze();
+    const critical = axe.violations.filter(
+      (v) => v.impact === "critical" || v.impact === "serious",
+    );
+    expect(critical).toEqual([]);
     expect(errors).toEqual([]);
   });
 
@@ -32,9 +45,10 @@ test.describe("Kontur v3 Observatory E2E (Full 4-Book Saga)", () => {
     await expect(page.locator("h1")).toContainText("Солнечная система");
   });
 
-  test("navigates all 10 acts (Books I-IV), Saga Map (M), and L1 -> L2 -> L3 KaTeX layers", async ({
+  test("navigates all 10 acts, renders inline L3 KaTeX with zero raw '$', and toggles velocity vectors", async ({
     page,
   }) => {
+    test.setTimeout(60_000);
     await page.goto("/");
     const acts = [
       "red-coast",
@@ -49,33 +63,42 @@ test.describe("Kontur v3 Observatory E2E (Full 4-Book Saga)", () => {
       "redemption-time",
     ] as const;
 
+    await page.getByTestId("depth-L3").click();
     for (const act of acts) {
       await page.getByTestId(`act-${act}`).click();
       await expect(page.getByTestId(`act-${act}`)).toHaveAttribute(
         "aria-current",
         "step",
       );
+      await expect(page.locator(".katex").first()).toBeVisible();
+      // Ensure zero unrendered raw '$...$' LaTeX leaks into prose
+      const inspectorText = await page
+        .getByTestId("observatory-inspector")
+        .innerText();
+      expect(inspectorText).not.toMatch(/\$[^$]+\$/);
     }
 
-    // Verify Book IV (Redemption of Time) L3 Frontier KaTeX + Meissner-Penrose 2025
-    await page.getByTestId("depth-L3").click();
-    await expect(page.locator(".katex").first()).toBeVisible();
-    await expect(page.getByTestId("observatory-inspector")).toContainText(
-      "Meissner & Penrose",
-    );
+    // Verify Velocity Vectors checkbox in Act 02 actually toggles cleanly
+    await page.getByTestId("act-three-suns").click();
+    const vecCheckbox = page.getByTestId("velocity-vectors-checkbox");
+    await expect(vecCheckbox).not.toBeChecked();
+    await vecCheckbox.check();
+    await expect(vecCheckbox).toBeChecked();
 
-    // Verify Saga Map overlay via hotkey M
+    // Verify Saga Map overlay via hotkey M & accessible dialog role
     await page.keyboard.press("m");
-    await expect(page.getByTestId("saga-map-overlay")).toBeVisible();
+    const dialog = page.getByTestId("saga-map-overlay");
+    await expect(dialog).toBeVisible();
+    await expect(dialog).toHaveAttribute("role", "dialog");
     await page.keyboard.press("Escape");
-    await expect(page.getByTestId("saga-map-overlay")).toBeHidden();
+    await expect(dialog).toBeHidden();
 
     // Verify L1 Intuition has zero KaTeX formulas
     await page.getByTestId("depth-L1").click();
     await expect(page.locator(".katex")).toHaveCount(0);
   });
 
-  test("restores deep links (Warp 2024 / Nuclear Pasta) and toggles Presentation Mode (H)", async ({
+  test("restores deep links (Warp 2024) and toggles Presentation Mode (H)", async ({
     page,
   }) => {
     await page.goto("/?lang=en&act=geometry-cosmos&depth=L3&warp=1");
@@ -87,6 +110,16 @@ test.describe("Kontur v3 Observatory E2E (Full 4-Book Saga)", () => {
     await page.keyboard.press("h");
     await expect(page.getByTestId("observatory-inspector")).toBeHidden();
     await page.keyboard.press("h");
+    await expect(page.getByTestId("observatory-inspector")).toBeVisible();
+  });
+
+  test("auto-collapses HUD on mobile viewport so 3D space is visible on load", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto("/");
+    await expect(page.getByTestId("hud-expand-button")).toBeVisible();
+    await page.getByTestId("hud-expand-button").click();
     await expect(page.getByTestId("observatory-inspector")).toBeVisible();
   });
 });

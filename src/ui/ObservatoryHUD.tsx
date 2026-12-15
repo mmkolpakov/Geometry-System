@@ -1,4 +1,6 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import katex from "katex";
+import { useShallow } from "zustand/react/shallow";
 import {
   ChevronLeft,
   ChevronRight,
@@ -16,6 +18,7 @@ import {
   Sparkles,
   Volume2,
   VolumeX,
+  X,
   Zap,
 } from "lucide-react";
 import { getActSpec, OBSERVATORY_ACTS } from "../content/acts";
@@ -35,7 +38,7 @@ import {
   evaluateNuclearPasta,
   evaluatePocketMassLedger,
 } from "../domain/sagaPhysics";
-import { solarDate } from "../domain/systems";
+import { solarDate, SYSTEM_BODIES } from "../domain/systems";
 import type { PhysicsController } from "../hooks/usePhysicsWorker";
 import {
   serializeObservatoryQuery,
@@ -65,12 +68,27 @@ const EPISTEMIC_STYLE = {
   "book4-bridge": "border-[#a89cf2]/45 bg-[#a89cf2]/12 text-[#d6ceff]",
 } as const;
 
-/** Render lightweight inline markdown (**bold**, *italic*, `code`) cleanly without raw asterisks. */
+/** Render inline markdown (**bold**, *italic*, `code`) AND inline KaTeX ($...$) cleanly. */
 function RichInline({ text }: { text: string }) {
-  const parts = text.split(/(\*\*[^*]+\*\*|\*[^*]+\*|`[^`]+`)/g);
+  const parts = text.split(/(\$[^$]+\$|\*\*[^*]+\*\*|\*[^*]+\*|`[^`]+`)/g);
   return (
     <>
       {parts.map((part, i) => {
+        if (part.startsWith("$") && part.endsWith("$") && part.length > 2) {
+          const math = part.slice(1, -1);
+          const html = katex.renderToString(math, {
+            displayMode: false,
+            throwOnError: false,
+            strict: false,
+          });
+          return (
+            <span
+              key={i}
+              className="mx-0.5 inline-block align-baseline text-[#f3f7fd]"
+              dangerouslySetInnerHTML={{ __html: html }}
+            />
+          );
+        }
         if (part.startsWith("**") && part.endsWith("**")) {
           return (
             <strong key={i} className="font-semibold text-[#f3f7fd]">
@@ -108,10 +126,109 @@ export function ObservatoryHUD({
   physics: PhysicsController;
   onPulseSound: () => void;
 }) {
-  const s = useObservatoryStore();
+  const s = useObservatoryStore(
+    useShallow((st) => ({
+      locale: st.locale,
+      depth: st.depth,
+      spoilerTier: st.spoilerTier,
+      act: st.act,
+      presentationMode: st.presentationMode,
+      audioEnabled: st.audioEnabled,
+      hudCollapsed: st.hudCollapsed,
+      catalogMeta: st.catalogMeta,
+      landmarks: st.landmarks,
+      spacecraft: st.spacecraft,
+      hrStars: st.hrStars,
+
+      solarYears: st.act === "red-coast" ? st.solarYears : 26.952,
+      solarPhysicalScale: st.solarPhysicalScale,
+      solarPlaying: st.solarPlaying,
+      selectedSolarBody: st.selectedSolarBody,
+      lightPulseActive: st.lightPulseActive,
+      lightPulseHours: st.act === "red-coast" ? st.lightPulseHours : 0.14,
+
+      triplePreset: st.triplePreset,
+      integrator: st.integrator,
+      triplePlaying: st.triplePlaying,
+      tripleSpeed: st.tripleSpeed,
+      perturbationVx: st.perturbationVx,
+      showPotentialGrid: st.showPotentialGrid,
+      showVectors: st.showVectors,
+      sim:
+        st.act === "three-suns" || st.act === "surface-sky" ? st.sim : null,
+      ensembleResult: st.ensembleResult,
+      ensembleRunning: st.ensembleRunning,
+
+      dropletView: st.dropletView,
+      pastaLogDensity: st.pastaLogDensity,
+
+      radioYear: st.radioYear,
+      selectedLandmarkId: st.selectedLandmarkId,
+      techDoublingYears: st.techDoublingYears,
+      aliceAngleDeg: st.aliceAngleDeg,
+
+      photoidMassExp: st.photoidMassExp,
+      photoidSpeedNines: st.photoidSpeedNines,
+      dilationRsRatio: st.dilationRsRatio,
+
+      curvatureK: st.curvatureK,
+      triangleScale: st.triangleScale,
+      gwRipples: st.gwRipples,
+      warpMode: st.warpMode,
+      warpBeta: st.warpBeta,
+      cosmologyPreset: st.cosmologyPreset,
+      w0: st.w0,
+      wa: st.wa,
+      omegaM: st.omegaM,
+      omegaL: st.omegaL,
+
+      dimMode: st.dimMode,
+      sliceW: st.sliceW,
+      flattenProgress: st.flattenProgress,
+
+      pocketMassWithdrawnPct: st.pocketMassWithdrawnPct,
+      wormholeThroat: st.wormholeThroat,
+
+      cccProgress: st.cccProgress,
+      calabiYauAlpha: st.calabiYauAlpha,
+
+      setLocale: st.setLocale,
+      setDepth: st.setDepth,
+      setSpoilerTier: st.setSpoilerTier,
+      setAct: st.setAct,
+      stepAct: st.stepAct,
+      togglePresentationMode: st.togglePresentationMode,
+      toggleSagaMap: st.toggleSagaMap,
+      toggleAudio: st.toggleAudio,
+      toggleHudCollapsed: st.toggleHudCollapsed,
+      requestCameraReset: st.requestCameraReset,
+      requestFlyToSelected: st.requestFlyToSelected,
+      patch: st.patch,
+      setCosmologyPreset: st.setCosmologyPreset,
+    })),
+  );
+
   const ui = UI_STRINGS[s.locale];
   const act = getActSpec(s.act);
   const [copied, setCopied] = useState(false);
+  const copiedTimerRef = useRef<number | null>(null);
+  const activeNavRef = useRef<HTMLButtonElement | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (copiedTimerRef.current !== null) {
+        window.clearTimeout(copiedTimerRef.current);
+      }
+    };
+  }, []);
+
+  useEffect(() => {
+    activeNavRef.current?.scrollIntoView({
+      behavior: "auto",
+      inline: "center",
+      block: "nearest",
+    });
+  }, [s.act]);
 
   const actIdx = OBSERVATORY_ACTS.findIndex((a) => a.id === s.act);
 
@@ -127,14 +244,14 @@ export function ObservatoryHUD({
     });
   }, [s.solarYears, s.locale]);
 
-  const curvatureTri = useMemo(() => {
-    const kind =
-      s.curvatureK > 0.35
-        ? "sphere"
-        : s.curvatureK < -0.35
-          ? "hyperbolic"
-          : "flat";
-    return createTriangle(kind, s.triangleScale);
+  // Continuous angle sum across K in [-1, +1] matching the continuous 3D surface morph
+  const continuousAngleSumDeg = useMemo(() => {
+    if (s.curvatureK >= 0) {
+      const sph = createTriangle("sphere", s.triangleScale);
+      return 180 + s.curvatureK * (sph.angleSum - 180);
+    }
+    const hyp = createTriangle("hyperbolic", s.triangleScale);
+    return 180 + -s.curvatureK * (hyp.angleSum - 180);
   }, [s.curvatureK, s.triangleScale]);
 
   const cosmoTrack = useMemo(
@@ -170,7 +287,8 @@ export function ObservatoryHUD({
     [s.pastaLogDensity],
   );
   const photoidMetrics = useMemo(
-    () => computePhotoidImpact(Math.pow(10, s.photoidMassExp), s.photoidSpeedNines),
+    () =>
+      computePhotoidImpact(Math.pow(10, s.photoidMassExp), s.photoidSpeedNines),
     [s.photoidMassExp, s.photoidSpeedNines],
   );
   const dilationMetrics = useMemo(
@@ -188,33 +306,37 @@ export function ObservatoryHUD({
   );
 
   async function handleShare() {
-    const url = `${location.origin}${location.pathname}?${serializeObservatoryQuery(s)}`;
+    const url = `${location.origin}${location.pathname}?${serializeObservatoryQuery(useObservatoryStore.getState())}`;
     try {
       await navigator.clipboard.writeText(url);
       setCopied(true);
-      setTimeout(() => setCopied(false), 2000);
+      if (copiedTimerRef.current !== null) {
+        window.clearTimeout(copiedTimerRef.current);
+      }
+      copiedTimerRef.current = window.setTimeout(() => setCopied(false), 2000);
     } catch {
       window.prompt(ui.share, url);
     }
   }
 
   function handleExportCsv() {
+    const sim = useObservatoryStore.getState().sim;
     const rows = [
       "id,kind,mass,x,y,z,vx,vy,vz",
-      ...s.sim.bodies.map(
+      ...sim.bodies.map(
         (b) =>
           `${b.id},${b.kind},${b.mass},${b.pos.join(",")},${b.vel.join(",")}`,
       ),
     ];
     const blob = new Blob([rows.join("\n")], { type: "text/csv;charset=utf-8" });
+    const objectUrl = URL.createObjectURL(blob);
     const a = document.createElement("a");
-    a.href = URL.createObjectURL(blob);
-    a.download = `kontur-${s.triplePreset}-t${s.sim.time.toFixed(2)}.csv`;
+    a.href = objectUrl;
+    a.download = `kontur-${s.triplePreset}-t${sim.time.toFixed(2)}.csv`;
     a.click();
-    URL.revokeObjectURL(a.href);
+    window.setTimeout(() => URL.revokeObjectURL(objectUrl), 1000);
   }
 
-  // Clean Presentation Mode (hotkey H) for MIPT seminars & classroom projectors
   if (s.presentationMode) {
     return (
       <div className="pointer-events-none fixed inset-0 z-20 flex items-end justify-end p-4">
@@ -236,25 +358,31 @@ export function ObservatoryHUD({
     (l) => !l.fictionalMarker && l.distLy <= radioRadiusLy,
   ).length;
 
+  const numLocale =
+    s.locale === "zh-CN" ? "zh-CN" : s.locale === "en" ? "en-US" : "ru-RU";
+  const simSnapshot = s.sim;
+
   const scaleReadout =
     s.act === "red-coast"
       ? s.solarPhysicalScale
         ? ui.scalePhysical
         : ui.scaleOverview
       : s.act === "dark-forest"
-        ? `1 unit = 1 ly · ${s.catalogMeta?.starCount.toLocaleString() ?? "18,657"} stars`
-        : s.act === "three-suns"
-          ? `G = 1 · ${s.integrator.toUpperCase()} · t = ${s.sim.time.toFixed(2)}`
-          : s.act === "surface-sky"
-            ? `T_eq = ${Math.round(s.sim.sky.equilibriumTempK)} K · F = ${s.sim.sky.totalFluxSolar.toFixed(2)} S⊕`
+        ? ui.darkForestScaleFmt(
+            (s.catalogMeta?.starCount ?? 18657).toLocaleString(numLocale),
+          )
+        : s.act === "three-suns" && simSnapshot
+          ? `G = 1 · ${s.integrator.toUpperCase()} · t = ${simSnapshot.time.toFixed(2)}`
+          : s.act === "surface-sky" && simSnapshot
+            ? `T_eq = ${Math.round(simSnapshot.sky.equilibriumTempK)} K · F = ${simSnapshot.sky.totalFluxSolar.toFixed(2)} S⊕`
             : s.act === "droplet-qcd"
               ? `ρ = 10^${pastaState.logDensityGcm3.toFixed(2)} g/cm³ · P_F = ${pastaState.fermiPressurePa.toExponential(1)} Pa`
               : s.act === "photoid-time"
                 ? `γ = ${photoidMetrics.gamma.toExponential(2)} · E_k/U_☉ = ${photoidMetrics.ratioToSunBinding.toExponential(1)}`
                 : s.act === "geometry-cosmos"
                   ? s.warpMode
-                    ? `Warp v_s = ${s.warpBeta.toFixed(2)} c`
-                    : `K = ${s.curvatureK >= 0 ? "+" : ""}${s.curvatureK.toFixed(2)} · Σ∠ = ${curvatureTri.angleSum.toFixed(1)}°`
+                    ? `${ui.warpReadout} v_s = ${s.warpBeta.toFixed(2)} c`
+                    : `K = ${s.curvatureK >= 0 ? "+" : ""}${s.curvatureK.toFixed(2)} · Σ∠ = ${continuousAngleSumDeg.toFixed(1)}°`
                   : s.act === "pocket-universe"
                     ? `Ω_m = ${pocketLedger.effectiveOmegaM.toFixed(2)} · b₀ = ${s.wormholeThroat.toFixed(2)}`
                     : s.act === "redemption-time"
@@ -267,22 +395,20 @@ export function ObservatoryHUD({
     <div className="pointer-events-none fixed inset-0 z-20 flex flex-col justify-between p-2.5 sm:p-4">
       {/* TOP INSTRUMENT BAR */}
       <header className="pointer-events-auto flex flex-wrap items-center justify-between gap-2">
-        {/* Brand */}
-        <div className="obs-glass flex items-center gap-2.5 rounded-full px-3.5 py-1.5">
-          <img src="./favicon.svg" alt="" className="h-5 w-5" />
+        <div className="obs-glass flex items-center gap-2 rounded-full px-3 py-1.5">
+          <img src="./favicon.svg" alt="" className="h-4 w-4 sm:h-5 sm:w-5" />
           <span className="text-xs font-semibold tracking-[0.18em] text-[#f2f6fc]">
             {ui.brand}
           </span>
-          <span className="hidden text-[11px] text-[#8a99b0] xl:inline">
+          <span className="hidden text-[11px] text-[#9fb1c9] xl:inline">
             · {ui.subtitle}
           </span>
         </div>
 
-        {/* Depth Lens Switcher (L1 / L2 / L3) */}
         <div
           className="obs-glass flex items-center gap-0.5 rounded-full p-1"
           role="group"
-          aria-label="Cognitive Depth Level"
+          aria-label={ui.depthLabels[s.depth].short}
         >
           {(["L1", "L2", "L3"] as const).map((lvl: DepthLevel) => {
             const active = s.depth === lvl;
@@ -294,7 +420,7 @@ export function ObservatoryHUD({
                 aria-pressed={active}
                 title={ui.depthLabels[lvl].hint}
                 onClick={() => s.setDepth(lvl)}
-                className={`rounded-full px-2.5 py-1 text-[11px] font-medium transition sm:px-3 ${
+                className={`rounded-full px-2 py-1 text-[11px] font-medium transition sm:px-3 ${
                   active
                     ? "bg-[#e3b469] text-[#05070c]"
                     : "text-[#aebdd2] hover:text-white"
@@ -307,15 +433,13 @@ export function ObservatoryHUD({
           })}
         </div>
 
-        {/* Right Controls: Spoiler Depth, Language, Utility Icons */}
         <div className="flex flex-wrap items-center gap-1.5">
-          {/* Soft Spoiler Tier */}
           <select
-            aria-label="Narrative depth"
+            aria-label={ui.spoilerLabels[s.spoilerTier]}
             data-testid="spoiler-select"
             value={s.spoilerTier}
             onChange={(e) => s.setSpoilerTier(e.target.value as SpoilerTier)}
-            className="obs-glass hidden cursor-pointer rounded-full px-3 py-1.5 text-[11px] text-[#cdd9ea] outline-none hover:border-white/25 md:block"
+            className="obs-glass hidden cursor-pointer rounded-full px-3 py-1.5 text-[11px] text-[#cdd9ea] hover:border-white/25 md:block"
           >
             <option value="cosmos" className="bg-[#090d16]">
               {ui.spoilerLabels.cosmos}
@@ -331,19 +455,18 @@ export function ObservatoryHUD({
             </option>
           </select>
 
-          {/* Saga Map Overlay Trigger (M) */}
           <button
             type="button"
             data-testid="saga-map-button"
             onClick={s.toggleSagaMap}
             title={ui.sagaMap}
+            aria-label={ui.sagaMap}
             className="obs-glass flex items-center gap-1.5 rounded-full px-2.5 py-1.5 text-[11px] text-[#e3b469] transition hover:border-[#e3b469]/45"
           >
             <MapIcon size={13} />
             <span className="hidden xl:inline">{ui.sagaMap}</span>
           </button>
 
-          {/* Language Switcher (RU / EN / 简体中文) */}
           <div
             className="obs-glass flex items-center gap-0.5 rounded-full p-0.5"
             role="group"
@@ -365,7 +488,7 @@ export function ObservatoryHUD({
                 className={`rounded-full px-2 py-1 text-[11px] font-medium transition ${
                   s.locale === lang.id
                     ? "bg-white/15 text-white"
-                    : "text-[#8a99b0] hover:text-white"
+                    : "text-[#9fb1c9] hover:text-white"
                 }`}
               >
                 {lang.label}
@@ -373,10 +496,10 @@ export function ObservatoryHUD({
             ))}
           </div>
 
-          {/* Utility Buttons */}
           <button
             type="button"
             onClick={s.toggleAudio}
+            aria-pressed={s.audioEnabled}
             title={s.audioEnabled ? ui.audioOn : ui.audioOff}
             aria-label={s.audioEnabled ? ui.audioOn : ui.audioOff}
             className={`obs-glass rounded-full p-2 transition ${
@@ -423,11 +546,12 @@ export function ObservatoryHUD({
         </div>
       </header>
 
-      {/* MIDDLE AREA: FLOATING GLASS ACT INSPECTOR (LEFT) + OPEN 3D SPACE */}
+      {/* MIDDLE AREA: FLOATING GLASS ACT INSPECTOR */}
       <div className="relative my-2 flex min-h-0 flex-1 items-start justify-between">
         {s.hudCollapsed ? (
           <button
             type="button"
+            data-testid="hud-expand-button"
             onClick={s.toggleHudCollapsed}
             className="obs-glass pointer-events-auto rounded-full px-3.5 py-1.5 text-xs text-[#e6ecf5] hover:border-white/25"
           >
@@ -452,11 +576,36 @@ export function ObservatoryHUD({
               </div>
               <button
                 type="button"
+                data-testid="hud-collapse-button"
                 onClick={s.toggleHudCollapsed}
                 title={ui.hidePanel}
-                className="text-[11px] text-[#8a99b0] hover:text-white"
+                aria-label={ui.hidePanel}
+                className="rounded-md p-1 text-[#9fb1c9] hover:bg-white/10 hover:text-white"
               >
-                ×
+                <X size={14} />
+              </button>
+            </div>
+
+            {/* Mobile fallback for Spoiler Tier & Presentation toggle */}
+            <div className="flex items-center gap-1.5 md:hidden">
+              <select
+                aria-label={ui.spoilerLabels[s.spoilerTier]}
+                value={s.spoilerTier}
+                onChange={(e) => s.setSpoilerTier(e.target.value as SpoilerTier)}
+                className="flex-1 rounded-lg border border-white/12 bg-[#070b14] px-2.5 py-1 text-[11px] text-[#cdd9ea]"
+              >
+                <option value="cosmos">{ui.spoilerLabels.cosmos}</option>
+                <option value="book1">{ui.spoilerLabels.book1}</option>
+                <option value="trilogy">{ui.spoilerLabels.trilogy}</option>
+                <option value="redemption">{ui.spoilerLabels.redemption}</option>
+              </select>
+              <button
+                type="button"
+                onClick={s.togglePresentationMode}
+                aria-label={ui.presentation}
+                className="rounded-lg border border-white/12 bg-white/8 px-2.5 py-1 text-[11px] text-[#cdd9ea]"
+              >
+                <EyeOff size={13} />
               </button>
             </div>
 
@@ -464,12 +613,12 @@ export function ObservatoryHUD({
               <h1 className="font-editorial text-xl leading-snug font-medium text-[#f5f8fd]">
                 {act.title[s.locale]}
               </h1>
-              <p className="mt-1.5 text-xs leading-relaxed text-[#9fb1c9]">
+              <p className="mt-1.5 text-xs leading-relaxed text-[#a8bad0]">
                 {storyText}
               </p>
             </div>
 
-            {/* PROGRESSIVE COGNITIVE LAYER CONTENT (L1 / L2 / L3) */}
+            {/* PROGRESSIVE COGNITIVE LAYER CONTENT */}
             {s.depth === "L1" && (
               <div className="space-y-2.5 border-t border-white/10 pt-2.5">
                 <p className="text-[13px] font-medium text-[#f2d69d]">
@@ -519,6 +668,7 @@ export function ObservatoryHUD({
                   <div className="flex flex-wrap gap-1.5">
                     <button
                       type="button"
+                      aria-pressed={s.solarPlaying}
                       onClick={() => s.patch({ solarPlaying: !s.solarPlaying })}
                       className="flex items-center gap-1 rounded-lg bg-white/10 px-2.5 py-1.5 text-xs text-white hover:bg-white/16"
                     >
@@ -527,12 +677,13 @@ export function ObservatoryHUD({
                     </button>
                     <button
                       type="button"
+                      aria-pressed={s.solarPhysicalScale}
                       onClick={() =>
                         s.patch({ solarPhysicalScale: !s.solarPhysicalScale })
                       }
                       className={`rounded-lg px-2.5 py-1.5 text-xs transition ${
                         s.solarPhysicalScale
-                          ? "bg-[#e3b469] text-[#05070c]"
+                          ? "bg-[#e3b469] font-medium text-[#05070c]"
                           : "bg-white/10 text-[#dce6f4] hover:bg-white/16"
                       }`}
                     >
@@ -542,19 +693,49 @@ export function ObservatoryHUD({
                     </button>
                     <button
                       type="button"
+                      aria-pressed={s.lightPulseActive}
                       onClick={() => {
-                        s.patch({ lightPulseActive: true, lightPulseHours: 0.05 });
-                        onPulseSound();
+                        if (s.lightPulseActive) {
+                          s.patch({ lightPulseActive: false });
+                        } else {
+                          s.patch({
+                            lightPulseActive: true,
+                            lightPulseHours: 0.05,
+                          });
+                          onPulseSound();
+                        }
                       }}
-                      className="flex items-center gap-1 rounded-lg border border-[#6ec4db]/40 bg-[#6ec4db]/12 px-2.5 py-1.5 text-xs text-[#9de0f2] hover:bg-[#6ec4db]/22"
+                      className={`flex items-center gap-1 rounded-lg border px-2.5 py-1.5 text-xs transition ${
+                        s.lightPulseActive
+                          ? "border-[#6ec4db]/55 bg-[#6ec4db]/18 text-[#b4ecfc]"
+                          : "border-white/12 bg-white/8 text-[#9fb1c9]"
+                      }`}
                     >
                       <Zap size={12} />
                       {ui.lightPulse}
                     </button>
+                  </div>
+
+                  {/* Explicit Solar body picker + Fly-To */}
+                  <div className="flex items-center gap-1.5">
+                    <select
+                      aria-label={ui.solarTargetLabel}
+                      value={s.selectedSolarBody}
+                      onChange={(e) =>
+                        s.patch({ selectedSolarBody: e.target.value })
+                      }
+                      className="min-w-0 flex-1 rounded-lg border border-white/12 bg-[#070b14] px-2.5 py-1.5 text-xs text-[#e6ecf5]"
+                    >
+                      {SYSTEM_BODIES.solar.map((body) => (
+                        <option key={body.id} value={body.id}>
+                          {ui.solarBodyNames[body.id] ?? body.name}
+                        </option>
+                      ))}
+                    </select>
                     <button
                       type="button"
                       onClick={s.requestFlyToSelected}
-                      className="flex items-center gap-1 rounded-lg bg-white/10 px-2.5 py-1.5 text-xs text-[#e3b469] hover:bg-white/16"
+                      className="flex items-center gap-1 rounded-lg bg-[#e3b469]/15 px-2.5 py-1.5 text-xs text-[#f4d498] hover:bg-[#e3b469]/25"
                     >
                       <Crosshair size={12} />
                       {ui.flyTo}
@@ -562,15 +743,16 @@ export function ObservatoryHUD({
                   </div>
 
                   <div>
-                    <div className="flex justify-between text-[11px] text-[#9fb1c9]">
+                    <div className="flex justify-between text-[11px] text-[#a8bad0]">
                       <span>{solarDateLabel}</span>
                       <span className="font-mono-tabular text-[#6ec4db]">
-                        c·t = {s.lightPulseHours.toFixed(2)} lh (
-                        {(s.lightPulseHours * 7.214).toFixed(1)} AU)
+                        c·t = {s.lightPulseHours.toFixed(2)} {ui.units.lh} (
+                        {(s.lightPulseHours * 7.214).toFixed(1)} {ui.units.au})
                       </span>
                     </div>
                     <input
                       type="range"
+                      aria-label={solarDateLabel}
                       min={0}
                       max={100}
                       step={0.1}
@@ -596,10 +778,11 @@ export function ObservatoryHUD({
                             {sc.name[s.locale]}
                           </div>
                           <div className="text-[#dce6f4]">
-                            {sc.distanceAu.toFixed(1)} AU
+                            {sc.distanceAu.toFixed(1)} {ui.units.au}
                           </div>
-                          <div className="text-[#8a99b0]">
-                            {sc.oneWayLightHours.toFixed(1)} h · {sc.speedKmS} km/s
+                          <div className="text-[#9fb1c9]">
+                            {sc.oneWayLightHours.toFixed(1)} {ui.units.h} ·{" "}
+                            {sc.speedKmS} {ui.units.kms}
                           </div>
                         </div>
                       ))}
@@ -609,7 +792,7 @@ export function ObservatoryHUD({
               )}
 
               {/* ACT 2: THREE SUNS 3D CHAOS */}
-              {s.act === "three-suns" && (
+              {s.act === "three-suns" && simSnapshot && (
                 <>
                   <div className="flex flex-wrap gap-1">
                     {(
@@ -624,6 +807,7 @@ export function ObservatoryHUD({
                       <button
                         key={preset}
                         type="button"
+                        aria-pressed={s.triplePreset === preset}
                         onClick={() => s.patch({ triplePreset: preset })}
                         className={`rounded-lg px-2 py-1 text-[11px] transition ${
                           s.triplePreset === preset
@@ -639,7 +823,10 @@ export function ObservatoryHUD({
                   <div className="flex flex-wrap gap-1.5">
                     <button
                       type="button"
-                      onClick={() => s.patch({ triplePlaying: !s.triplePlaying })}
+                      aria-pressed={s.triplePlaying}
+                      onClick={() =>
+                        s.patch({ triplePlaying: !s.triplePlaying })
+                      }
                       className="flex items-center gap-1 rounded-lg bg-white/10 px-2.5 py-1.5 text-xs text-white hover:bg-white/16"
                     >
                       {s.triplePlaying ? <Pause size={13} /> : <Play size={13} />}
@@ -663,45 +850,68 @@ export function ObservatoryHUD({
                     </button>
                   </div>
 
-                  {/* Butterfly Effect Twin Perturbation Slider */}
-                  <div>
-                    <div className="flex justify-between text-[11px] text-[#9fb1c9]">
-                      <span>{ui.perturbationLabel}</span>
-                      <span className="font-mono-tabular text-[#6ec4db]">
-                        {s.perturbationVx === 0
-                          ? "off"
-                          : s.perturbationVx.toExponential(1)}
-                      </span>
+                  {/* Speed & Twin Perturbation Sliders */}
+                  <div className="grid grid-cols-2 gap-2">
+                    <div>
+                      <div className="flex justify-between text-[11px] text-[#a8bad0]">
+                        <span>{ui.tripleSpeedLabel}</span>
+                        <span className="font-mono-tabular text-[#e3b469]">
+                          {s.tripleSpeed.toFixed(2)}×
+                        </span>
+                      </div>
+                      <input
+                        type="range"
+                        aria-label={ui.tripleSpeedLabel}
+                        min={0.25}
+                        max={2.5}
+                        step={0.25}
+                        value={s.tripleSpeed}
+                        onChange={(e) =>
+                          s.patch({ tripleSpeed: Number(e.target.value) })
+                        }
+                        className="obs-slider mt-1 w-full"
+                      />
                     </div>
-                    <input
-                      type="range"
-                      min={0}
-                      max={4}
-                      step={1}
-                      value={
-                        s.perturbationVx === 0
-                          ? 0
-                          : s.perturbationVx <= 1e-4
-                            ? 1
-                            : s.perturbationVx <= 1e-3
-                              ? 2
-                              : s.perturbationVx <= 1e-2
-                                ? 3
-                                : 4
-                      }
-                      onChange={(e) => {
-                        const map = [0, 1e-4, 1e-3, 1e-2, 5e-2];
-                        s.patch({ perturbationVx: map[Number(e.target.value)] });
-                      }}
-                      className="obs-slider mt-1 w-full"
-                    />
+                    <div>
+                      <div className="flex justify-between text-[11px] text-[#a8bad0]">
+                        <span>{ui.perturbationLabel}</span>
+                        <span className="font-mono-tabular text-[#6ec4db]">
+                          {s.perturbationVx === 0
+                            ? ui.perturbationOff
+                            : s.perturbationVx.toExponential(1)}
+                        </span>
+                      </div>
+                      <input
+                        type="range"
+                        aria-label={ui.perturbationLabel}
+                        min={0}
+                        max={4}
+                        step={1}
+                        value={
+                          s.perturbationVx === 0
+                            ? 0
+                            : s.perturbationVx <= 1e-4
+                              ? 1
+                              : s.perturbationVx <= 1e-3
+                                ? 2
+                                : s.perturbationVx <= 1e-2
+                                  ? 3
+                                  : 4
+                        }
+                        onChange={(e) => {
+                          const map = [0, 1e-4, 1e-3, 1e-2, 5e-2];
+                          s.patch({ perturbationVx: map[Number(e.target.value)] });
+                        }}
+                        className="obs-slider mt-1 w-full"
+                      />
+                    </div>
                   </div>
 
                   {/* L2 / L3 Integrator, Overlays & Live Telemetry */}
                   {s.depth !== "L1" && (
                     <div className="space-y-2">
                       <div className="flex flex-wrap items-center justify-between gap-2">
-                        <span className="text-[11px] text-[#9fb1c9]">
+                        <span className="text-[11px] text-[#a8bad0]">
                           {ui.integratorLabel}
                         </span>
                         <div className="flex gap-1">
@@ -709,21 +919,22 @@ export function ObservatoryHUD({
                             <button
                               key={intg}
                               type="button"
+                              aria-pressed={s.integrator === intg}
                               onClick={() => s.patch({ integrator: intg })}
                               className={`rounded-md px-2 py-0.5 font-mono text-[10.5px] ${
                                 s.integrator === intg
-                                  ? "bg-[#6ec4db] text-[#05070c]"
+                                  ? "bg-[#6ec4db] font-medium text-[#05070c]"
                                   : "bg-white/10 text-[#cdd9ea]"
                               }`}
                             >
-                              {intg === "yoshida4" ? "Yoshida-4 (symp)" : "RK4"}
+                              {intg === "yoshida4" ? ui.yoshidaSympLabel : "RK4"}
                             </button>
                           ))}
                         </div>
                       </div>
 
-                      <div className="flex gap-2">
-                        <label className="flex items-center gap-1.5 text-[11px] text-[#cdd9ea]">
+                      <div className="flex gap-3">
+                        <label className="flex cursor-pointer items-center gap-1.5 text-[11px] text-[#cdd9ea]">
                           <input
                             type="checkbox"
                             checked={s.showPotentialGrid}
@@ -733,8 +944,9 @@ export function ObservatoryHUD({
                           />
                           {ui.potentialGrid}
                         </label>
-                        <label className="flex items-center gap-1.5 text-[11px] text-[#cdd9ea]">
+                        <label className="flex cursor-pointer items-center gap-1.5 text-[11px] text-[#cdd9ea]">
                           <input
+                            data-testid="velocity-vectors-checkbox"
                             type="checkbox"
                             checked={s.showVectors}
                             onChange={(e) =>
@@ -747,40 +959,52 @@ export function ObservatoryHUD({
 
                       <div className="grid grid-cols-2 gap-1.5 font-mono-tabular text-[10.5px]">
                         <div className="rounded-lg bg-white/5 p-1.5">
-                          <div className="text-[9.5px] text-[#8a99b0]">
+                          <div className="text-[10px] text-[#9fb1c9]">
                             {ui.energyDriftLabel}
                           </div>
                           <div className="text-[#6ec4db]">
-                            {Math.abs(s.sim.energyDrift).toExponential(2)}
+                            {Math.abs(simSnapshot.energyDrift).toExponential(2)}
                           </div>
                         </div>
                         <div className="rounded-lg bg-white/5 p-1.5">
-                          <div className="text-[9.5px] text-[#8a99b0]">
+                          <div className="text-[10px] text-[#9fb1c9]">
+                            {ui.minClearanceLabel}
+                          </div>
+                          <div
+                            className={
+                              simSnapshot.diagnostics.minStarClearance > 0
+                                ? "text-[#9de0f2]"
+                                : "text-[#ff8552]"
+                            }
+                          >
+                            +{simSnapshot.diagnostics.minStarClearance.toFixed(3)}
+                          </div>
+                        </div>
+                        <div className="rounded-lg bg-white/5 p-1.5">
+                          <div className="text-[10px] text-[#9fb1c9]">
                             {ui.angMomDriftLabel}
                           </div>
                           <div className="text-[#6ec4db]">
-                            {Math.abs(s.sim.angularDrift).toExponential(2)}
+                            {Math.abs(simSnapshot.angularDrift).toExponential(2)}
+                          </div>
+                        </div>
+                        <div className="rounded-lg bg-white/5 p-1.5">
+                          <div className="text-[10px] text-[#9fb1c9]">
+                            {ui.lyapunovLabel}
+                          </div>
+                          <div className="text-[#e3b469]">
+                            {simSnapshot.lyapunovEst.toFixed(3)}
                           </div>
                         </div>
                         {s.perturbationVx > 0 && (
-                          <>
-                            <div className="rounded-lg bg-white/5 p-1.5">
-                              <div className="text-[9.5px] text-[#8a99b0]">
-                                {ui.twinRmsLabel}
-                              </div>
-                              <div className="text-[#e3b469]">
-                                {s.sim.twinRms.toFixed(4)}
-                              </div>
+                          <div className="col-span-2 rounded-lg bg-white/5 p-1.5">
+                            <div className="text-[10px] text-[#9fb1c9]">
+                              {ui.twinRmsLabel}
                             </div>
-                            <div className="rounded-lg bg-white/5 p-1.5">
-                              <div className="text-[9.5px] text-[#8a99b0]">
-                                {ui.lyapunovLabel}
-                              </div>
-                              <div className="text-[#e3b469]">
-                                {s.sim.lyapunovEst.toFixed(3)}
-                              </div>
+                            <div className="text-[#e3b469]">
+                              {simSnapshot.twinRms.toFixed(4)}
                             </div>
-                          </>
+                          </div>
                         )}
                       </div>
                     </div>
@@ -790,11 +1014,11 @@ export function ObservatoryHUD({
                   {s.depth === "L3" && (
                     <div className="space-y-2 pt-1">
                       <EnergyDriftPlot
-                        history={s.sim.energyHistory}
+                        history={simSnapshot.energyHistory}
                         label={ui.energyDriftLabel}
                       />
                       <PoincarePlot
-                        points={s.sim.poincarePoints}
+                        points={simSnapshot.poincarePoints}
                         title={ui.poincareTitle}
                       />
                       <div className="flex flex-wrap gap-1.5">
@@ -821,6 +1045,7 @@ export function ObservatoryHUD({
                         <StoneLeighChart
                           result={s.ensembleResult}
                           title={ui.stoneLeighTitle}
+                          locale={s.locale}
                         />
                       )}
                     </div>
@@ -829,40 +1054,41 @@ export function ObservatoryHUD({
               )}
 
               {/* ACT 3: PLANETARY SURFACE SKY */}
-              {s.act === "surface-sky" && (
+              {s.act === "surface-sky" && simSnapshot && (
                 <>
                   <div
                     className={`rounded-xl border p-2.5 ${
-                      s.sim.sky.era === "frozen"
+                      simSnapshot.sky.era === "frozen"
                         ? "border-[#6ec4db]/40 bg-[#0b1b2b]/80 text-[#a5e1f4]"
-                        : s.sim.sky.era === "scorching"
+                        : simSnapshot.sky.era === "scorching"
                           ? "border-[#e37d52]/50 bg-[#2b120b]/80 text-[#ffc4a6]"
                           : "border-[#7ecba3]/40 bg-[#0d2219]/80 text-[#b7edd0]"
                     }`}
                   >
                     <div className="text-xs font-semibold">
-                      {s.sim.sky.era === "frozen"
+                      {simSnapshot.sky.era === "frozen"
                         ? ui.eraFrozen
-                        : s.sim.sky.era === "scorching"
+                        : simSnapshot.sky.era === "scorching"
                           ? ui.eraScorching
                           : ui.eraStable}
                     </div>
                     <div className="mt-1.5 grid grid-cols-2 gap-2 font-mono-tabular text-[11px]">
                       <div>
-                        <span className="text-[10px] opacity-70">
+                        <span className="text-[10px] opacity-80">
                           {ui.tempLabel}:{" "}
                         </span>
                         <strong>
-                          {Math.round(s.sim.sky.equilibriumTempK)} K (
-                          {Math.round(s.sim.sky.equilibriumTempK - 273.15)}°C)
+                          {Math.round(simSnapshot.sky.equilibriumTempK)} K (
+                          {Math.round(simSnapshot.sky.equilibriumTempK - 273.15)}
+                          °C)
                         </strong>
                       </div>
                       <div>
-                        <span className="text-[10px] opacity-70">
+                        <span className="text-[10px] opacity-80">
                           {ui.fluxLabel}:{" "}
                         </span>
                         <strong>
-                          {s.sim.sky.totalFluxSolar.toFixed(2)} S⊕
+                          {simSnapshot.sky.totalFluxSolar.toFixed(2)} S⊕
                         </strong>
                       </div>
                     </div>
@@ -871,7 +1097,10 @@ export function ObservatoryHUD({
                   <div className="flex flex-wrap gap-1.5">
                     <button
                       type="button"
-                      onClick={() => s.patch({ triplePlaying: !s.triplePlaying })}
+                      aria-pressed={s.triplePlaying}
+                      onClick={() =>
+                        s.patch({ triplePlaying: !s.triplePlaying })
+                      }
                       className="flex items-center gap-1 rounded-lg bg-white/10 px-2.5 py-1.5 text-xs text-white"
                     >
                       {s.triplePlaying ? <Pause size={13} /> : <Play size={13} />}
@@ -882,10 +1111,11 @@ export function ObservatoryHUD({
                         <button
                           key={p}
                           type="button"
+                          aria-pressed={s.triplePreset === p}
                           onClick={() => s.patch({ triplePreset: p })}
                           className={`rounded-lg px-2 py-1 text-[11px] ${
                             s.triplePreset === p
-                              ? "bg-[#e3b469] text-[#05070c]"
+                              ? "bg-[#e3b469] font-medium text-[#05070c]"
                               : "bg-white/8 text-[#cdd9ea]"
                           }`}
                         >
@@ -896,16 +1126,18 @@ export function ObservatoryHUD({
                   </div>
 
                   <div className="grid grid-cols-3 gap-1.5 font-mono-tabular text-[10px]">
-                    {s.sim.sky.stars.map((st, idx) => (
+                    {simSnapshot.sky.stars.map((st, idx) => (
                       <div
                         key={st.id}
                         className="rounded-lg border border-white/8 bg-white/4 p-1.5"
                       >
                         <div className="text-[#e3b469]">
-                          Sun {String.fromCharCode(65 + idx)}
+                          {ui.sunWord} {String.fromCharCode(65 + idx)}
                         </div>
-                        <div>alt {st.altitudeDeg.toFixed(0)}°</div>
-                        <div className="text-[#8a99b0]">
+                        <div>
+                          {ui.altShort} {st.altitudeDeg.toFixed(0)}°
+                        </div>
+                        <div className="text-[#9fb1c9]">
                           {st.tempK} K · {st.flux.toFixed(2)}
                         </div>
                       </div>
@@ -920,6 +1152,7 @@ export function ObservatoryHUD({
                   <div className="grid grid-cols-2 gap-1.5">
                     <button
                       type="button"
+                      aria-pressed={s.dropletView === "exterior"}
                       onClick={() => s.patch({ dropletView: "exterior" })}
                       className={`rounded-lg px-2.5 py-1.5 text-xs ${
                         s.dropletView === "exterior"
@@ -931,6 +1164,7 @@ export function ObservatoryHUD({
                     </button>
                     <button
                       type="button"
+                      aria-pressed={s.dropletView === "pasta"}
                       onClick={() => s.patch({ dropletView: "pasta" })}
                       className={`rounded-lg px-2.5 py-1.5 text-xs ${
                         s.dropletView === "pasta"
@@ -943,7 +1177,7 @@ export function ObservatoryHUD({
                   </div>
 
                   <div>
-                    <div className="flex justify-between text-[11px] text-[#9fb1c9]">
+                    <div className="flex justify-between text-[11px] text-[#a8bad0]">
                       <span>{ui.pastaDensityLabel}</span>
                       <span className="font-mono-tabular text-[#e3b469]">
                         10^{pastaState.logDensityGcm3.toFixed(2)} g/cm³
@@ -951,6 +1185,7 @@ export function ObservatoryHUD({
                     </div>
                     <input
                       type="range"
+                      aria-label={ui.pastaDensityLabel}
                       min={12.8}
                       max={14.48}
                       step={0.04}
@@ -965,19 +1200,19 @@ export function ObservatoryHUD({
                     />
                   </div>
 
-                  <div className="rounded-xl border border-white/10 bg-[#070b14]/80 p-2.5">
+                  <div className="rounded-xl border border-white/10 bg-[#070b14]/85 p-2.5">
                     <div className="text-xs font-medium text-[#9de0f2]">
                       {ui.pastaPhases[pastaState.phase]}
                     </div>
                     <div className="mt-1.5 grid grid-cols-2 gap-2 font-mono-tabular text-[10.5px]">
                       <div>
-                        <span className="text-[#8a99b0]">P_Fermi: </span>
+                        <span className="text-[#9fb1c9]">P_Fermi: </span>
                         <span className="text-[#e3b469]">
                           {pastaState.fermiPressurePa.toExponential(1)} Pa
                         </span>
                       </div>
                       <div>
-                        <span className="text-[#8a99b0]">n_B: </span>
+                        <span className="text-[#9fb1c9]">n_B: </span>
                         <span className="text-[#6ec4db]">
                           {pastaState.baryonNumberDensityFm3.toFixed(3)} fm⁻³
                         </span>
@@ -991,14 +1226,15 @@ export function ObservatoryHUD({
               {s.act === "dark-forest" && (
                 <>
                   <div>
-                    <div className="flex justify-between text-[11px] text-[#9fb1c9]">
+                    <div className="flex justify-between text-[11px] text-[#a8bad0]">
                       <span>{ui.radioYearLabel}</span>
                       <span className="font-mono-tabular text-[#6ec4db]">
-                        {s.radioYear} · r = {radioRadiusLy} ly
+                        {s.radioYear} · r = {radioRadiusLy} {ui.units.ly}
                       </span>
                     </div>
                     <input
                       type="range"
+                      aria-label={ui.radioYearLabel}
                       min={1936}
                       max={2100}
                       step={1}
@@ -1008,9 +1244,9 @@ export function ObservatoryHUD({
                       }
                       className="obs-slider mt-1 w-full"
                     />
-                    <div className="mt-1 font-mono-tabular text-[10.5px] text-[#8a99b0]">
-                      {ui.radioReached}: {radioRadiusLy} ly · {reachedLandmarks}{" "}
-                      landmarks crossed
+                    <div className="mt-1 font-mono-tabular text-[10.5px] text-[#9fb1c9]">
+                      {ui.radioReached}: {radioRadiusLy} {ui.units.ly} ·{" "}
+                      {reachedLandmarks} {ui.landmarksCrossed}
                     </div>
                   </div>
 
@@ -1018,6 +1254,7 @@ export function ObservatoryHUD({
                     <div className="space-y-1.5">
                       <div className="flex gap-1.5">
                         <select
+                          aria-label={ui.solarTargetLabel}
                           value={s.selectedLandmarkId}
                           onChange={(e) =>
                             s.patch({ selectedLandmarkId: e.target.value })
@@ -1026,8 +1263,8 @@ export function ObservatoryHUD({
                         >
                           {s.landmarks.map((lm) => (
                             <option key={lm.id} value={lm.id}>
-                              {lm.name[s.locale]} ({lm.distLy.toFixed(1)} ly ·{" "}
-                              {lm.spectral})
+                              {lm.name[s.locale]} ({lm.distLy.toFixed(1)}{" "}
+                              {ui.units.ly} · {lm.spectral})
                             </option>
                           ))}
                         </select>
@@ -1035,6 +1272,7 @@ export function ObservatoryHUD({
                           type="button"
                           onClick={s.requestFlyToSelected}
                           title={ui.flyTo}
+                          aria-label={ui.flyTo}
                           className="flex items-center gap-1 rounded-lg bg-[#e3b469]/15 px-2.5 py-1.5 text-xs text-[#f4d498] hover:bg-[#e3b469]/25"
                         >
                           <Crosshair size={12} />
@@ -1053,23 +1291,24 @@ export function ObservatoryHUD({
                       stars={s.hrStars}
                       selectedLandmark={selectedLandmark}
                       title={ui.hrDiagramTitle}
+                      locale={s.locale}
                     />
                   )}
 
                   {s.depth !== "L1" && (
-                    <div className="rounded-lg border border-white/10 bg-[#070b14]/80 p-2.5">
-                      <div className="text-[11px] text-[#8a99b0]">
+                    <div className="rounded-lg border border-white/10 bg-[#070b14]/85 p-2.5">
+                      <div className="text-[11px] text-[#9fb1c9]">
                         {ui.darkForestGameTitle}
                       </div>
                       <div className="mt-1.5 grid grid-cols-2 gap-2 font-mono-tabular text-[10.5px]">
                         <div>
-                          RTT (2d/c):{" "}
+                          {ui.rttLabel}{" "}
                           <span className="text-[#e3b469]">
-                            {dfGame.roundTripYears.toFixed(1)} yr
+                            {dfGame.roundTripYears.toFixed(1)} {ui.units.yr}
                           </span>
                         </div>
                         <div>
-                          Tech doublings:{" "}
+                          {ui.techDoublingsLabel}{" "}
                           <span className="text-[#6ec4db]">
                             {dfGame.techDoublingsDuringReply.toFixed(1)}×
                           </span>
@@ -1083,6 +1322,7 @@ export function ObservatoryHUD({
                       aliceAngleDeg={s.aliceAngleDeg}
                       onChangeAngle={(deg) => s.patch({ aliceAngleDeg: deg })}
                       title={ui.noCommTitle}
+                      locale={s.locale}
                     />
                   )}
                 </>
@@ -1092,14 +1332,15 @@ export function ObservatoryHUD({
               {s.act === "photoid-time" && (
                 <>
                   <div>
-                    <div className="flex justify-between text-[11px] text-[#9fb1c9]">
+                    <div className="flex justify-between text-[11px] text-[#a8bad0]">
                       <span>{ui.photoidMassLabel}</span>
                       <span className="font-mono-tabular text-[#e3b469]">
-                        10^{s.photoidMassExp} kg
+                        10^{s.photoidMassExp} {ui.units.kg}
                       </span>
                     </div>
                     <input
                       type="range"
+                      aria-label={ui.photoidMassLabel}
                       min={3}
                       max={20}
                       step={1}
@@ -1112,7 +1353,7 @@ export function ObservatoryHUD({
                   </div>
 
                   <div>
-                    <div className="flex justify-between text-[11px] text-[#9fb1c9]">
+                    <div className="flex justify-between text-[11px] text-[#a8bad0]">
                       <span>{ui.photoidSpeedLabel}</span>
                       <span className="font-mono-tabular text-[#6ec4db]">
                         n = {s.photoidSpeedNines} · γ ={" "}
@@ -1121,6 +1362,7 @@ export function ObservatoryHUD({
                     </div>
                     <input
                       type="range"
+                      aria-label={ui.photoidSpeedLabel}
                       min={1}
                       max={18}
                       step={0.5}
@@ -1131,6 +1373,29 @@ export function ObservatoryHUD({
                       className="obs-slider mt-1 w-full"
                     />
                   </div>
+
+                  {s.depth !== "L1" && (
+                    <div>
+                      <div className="flex justify-between text-[11px] text-[#a8bad0]">
+                        <span>{ui.dilationRsLabel}</span>
+                        <span className="font-mono-tabular text-[#e3b469]">
+                          {s.dilationRsRatio.toFixed(2)}
+                        </span>
+                      </div>
+                      <input
+                        type="range"
+                        aria-label={ui.dilationRsLabel}
+                        min={0}
+                        max={0.98}
+                        step={0.02}
+                        value={s.dilationRsRatio}
+                        onChange={(e) =>
+                          s.patch({ dilationRsRatio: Number(e.target.value) })
+                        }
+                        className="obs-slider mt-1 w-full"
+                      />
+                    </div>
+                  )}
 
                   <div
                     className={`rounded-xl border p-2.5 text-xs ${
@@ -1151,15 +1416,15 @@ export function ObservatoryHUD({
                     </div>
                   </div>
 
-                  <div className="rounded-lg border border-white/10 bg-[#070b14]/80 p-2.5">
-                    <div className="text-[11px] text-[#8a99b0]">
+                  <div className="rounded-lg border border-white/10 bg-[#070b14]/85 p-2.5">
+                    <div className="text-[11px] text-[#9fb1c9]">
                       {ui.timeDilationTitle}
                     </div>
                     <div className="mt-1 font-mono-tabular text-xs text-[#6ec4db]">
                       Δt_ext ≈{" "}
                       {dilationMetrics.externalYearsFor12ShipDays >= 1e6
-                        ? `${(dilationMetrics.externalYearsFor12ShipDays / 1e6).toFixed(2)} M yr`
-                        : `${dilationMetrics.externalYearsFor12ShipDays.toFixed(1)} yr`}
+                        ? `${(dilationMetrics.externalYearsFor12ShipDays / 1e6).toFixed(2)} ${ui.units.myr}`
+                        : `${dilationMetrics.externalYearsFor12ShipDays.toFixed(1)} ${ui.units.yr}`}
                     </div>
                   </div>
                 </>
@@ -1171,6 +1436,7 @@ export function ObservatoryHUD({
                   <div className="grid grid-cols-2 gap-1.5">
                     <button
                       type="button"
+                      aria-pressed={s.gwRipples && !s.warpMode}
                       onClick={() =>
                         s.patch({ gwRipples: !s.gwRipples, warpMode: false })
                       }
@@ -1184,6 +1450,7 @@ export function ObservatoryHUD({
                     </button>
                     <button
                       type="button"
+                      aria-pressed={s.warpMode}
                       onClick={() =>
                         s.patch({ warpMode: !s.warpMode, gwRipples: false })
                       }
@@ -1200,7 +1467,7 @@ export function ObservatoryHUD({
                   {s.warpMode ? (
                     <div className="space-y-2">
                       <div>
-                        <div className="flex justify-between text-[11px] text-[#9fb1c9]">
+                        <div className="flex justify-between text-[11px] text-[#a8bad0]">
                           <span>{ui.warpBetaLabel}</span>
                           <span className="font-mono-tabular text-[#e3b469]">
                             {s.warpBeta.toFixed(2)} c
@@ -1208,6 +1475,7 @@ export function ObservatoryHUD({
                         </div>
                         <input
                           type="range"
+                          aria-label={ui.warpBetaLabel}
                           min={0.2}
                           max={1.8}
                           step={0.05}
@@ -1233,16 +1501,17 @@ export function ObservatoryHUD({
                   ) : (
                     <>
                       <div>
-                        <div className="flex justify-between text-[11px] text-[#9fb1c9]">
+                        <div className="flex justify-between text-[11px] text-[#a8bad0]">
                           <span>{ui.curvatureLabel}</span>
                           <span className="font-mono-tabular text-[#e3b469]">
                             K = {s.curvatureK >= 0 ? "+" : ""}
                             {s.curvatureK.toFixed(2)} · {ui.angleSumLabel}{" "}
-                            {curvatureTri.angleSum.toFixed(1)}°
+                            {continuousAngleSumDeg.toFixed(1)}°
                           </span>
                         </div>
                         <input
                           type="range"
+                          aria-label={ui.curvatureLabel}
                           min={-1}
                           max={1}
                           step={0.05}
@@ -1255,7 +1524,7 @@ export function ObservatoryHUD({
                       </div>
 
                       <div>
-                        <div className="flex justify-between text-[11px] text-[#9fb1c9]">
+                        <div className="flex justify-between text-[11px] text-[#a8bad0]">
                           <span>{ui.triangleSizeLabel}</span>
                           <span className="font-mono-tabular text-[#6ec4db]">
                             {(s.triangleScale * 100).toFixed(0)}%
@@ -1263,7 +1532,8 @@ export function ObservatoryHUD({
                         </div>
                         <input
                           type="range"
-                          min={0.2}
+                          aria-label={ui.triangleSizeLabel}
+                          min={0.25}
                           max={1.0}
                           step={0.05}
                           value={s.triangleScale}
@@ -1285,10 +1555,11 @@ export function ObservatoryHUD({
                           <button
                             key={cp}
                             type="button"
+                            aria-pressed={s.cosmologyPreset === cp}
                             onClick={() => s.setCosmologyPreset(cp)}
                             className={`rounded-md px-2 py-1 text-[10.5px] ${
                               s.cosmologyPreset === cp
-                                ? "bg-[#e3b469] text-[#05070c]"
+                                ? "bg-[#e3b469] font-medium text-[#05070c]"
                                 : "bg-white/8 text-[#cdd9ea]"
                             }`}
                           >
@@ -1306,22 +1577,24 @@ export function ObservatoryHUD({
                         }}
                         title={ui.cosmologyTitle}
                         fateLabel={ui.fateLabels[cosmoTrack.fate]}
+                        locale={s.locale}
                       />
                     </div>
                   )}
 
                   {s.depth === "L3" && (
-                    <GWBenchmarkChart title={ui.gwBenchTitle} />
+                    <GWBenchmarkChart title={ui.gwBenchTitle} locale={s.locale} />
                   )}
                 </>
               )}
 
-              {/* ACT 6: 4D SLICE & 2D PROJECTION */}
+              {/* ACT 08: 4D SLICE & 2D PROJECTION */}
               {s.act === "dimensions" && (
                 <>
                   <div className="grid grid-cols-2 gap-1.5">
                     <button
                       type="button"
+                      aria-pressed={s.dimMode === "slice4d"}
                       onClick={() => s.patch({ dimMode: "slice4d" })}
                       className={`rounded-lg px-2.5 py-1.5 text-xs ${
                         s.dimMode === "slice4d"
@@ -1333,6 +1606,7 @@ export function ObservatoryHUD({
                     </button>
                     <button
                       type="button"
+                      aria-pressed={s.dimMode === "flatten2d"}
                       onClick={() => s.patch({ dimMode: "flatten2d" })}
                       className={`rounded-lg px-2.5 py-1.5 text-xs ${
                         s.dimMode === "flatten2d"
@@ -1346,7 +1620,7 @@ export function ObservatoryHUD({
 
                   {s.dimMode === "slice4d" ? (
                     <div>
-                      <div className="flex justify-between text-[11px] text-[#9fb1c9]">
+                      <div className="flex justify-between text-[11px] text-[#a8bad0]">
                         <span>{ui.wCoordLabel}</span>
                         <span className="font-mono-tabular text-[#e3b469]">
                           w = {s.sliceW >= 0 ? "+" : ""}
@@ -1356,6 +1630,7 @@ export function ObservatoryHUD({
                       </div>
                       <input
                         type="range"
+                        aria-label={ui.wCoordLabel}
                         min={-1.15}
                         max={1.15}
                         step={0.02}
@@ -1368,7 +1643,7 @@ export function ObservatoryHUD({
                     </div>
                   ) : (
                     <div>
-                      <div className="flex justify-between text-[11px] text-[#9fb1c9]">
+                      <div className="flex justify-between text-[11px] text-[#a8bad0]">
                         <span>{ui.flattenLabel}</span>
                         <span className="font-mono-tabular text-[#6ec4db]">
                           {(s.flattenProgress * 100).toFixed(0)}%
@@ -1376,6 +1651,7 @@ export function ObservatoryHUD({
                       </div>
                       <input
                         type="range"
+                        aria-label={ui.flattenLabel}
                         min={0}
                         max={1}
                         step={0.01}
@@ -1394,7 +1670,7 @@ export function ObservatoryHUD({
               {s.act === "pocket-universe" && (
                 <>
                   <div>
-                    <div className="flex justify-between text-[11px] text-[#9fb1c9]">
+                    <div className="flex justify-between text-[11px] text-[#a8bad0]">
                       <span>{ui.pocketWithdrawnLabel}</span>
                       <span className="font-mono-tabular text-[#e3b469]">
                         {s.pocketMassWithdrawnPct}%
@@ -1402,6 +1678,7 @@ export function ObservatoryHUD({
                     </div>
                     <input
                       type="range"
+                      aria-label={ui.pocketWithdrawnLabel}
                       min={0}
                       max={44}
                       step={1}
@@ -1414,7 +1691,7 @@ export function ObservatoryHUD({
                   </div>
 
                   <div>
-                    <div className="flex justify-between text-[11px] text-[#9fb1c9]">
+                    <div className="flex justify-between text-[11px] text-[#a8bad0]">
                       <span>{ui.wormholeThroatLabel}</span>
                       <span className="font-mono-tabular text-[#6ec4db]">
                         b₀ = {s.wormholeThroat.toFixed(2)}
@@ -1422,6 +1699,7 @@ export function ObservatoryHUD({
                     </div>
                     <input
                       type="range"
+                      aria-label={ui.wormholeThroatLabel}
                       min={0.35}
                       max={0.9}
                       step={0.05}
@@ -1449,7 +1727,7 @@ export function ObservatoryHUD({
               {s.act === "redemption-time" && (
                 <>
                   <div>
-                    <div className="flex justify-between text-[11px] text-[#9fb1c9]">
+                    <div className="flex justify-between text-[11px] text-[#a8bad0]">
                       <span>{ui.cccProgressLabel}</span>
                       <span className="font-mono-tabular text-[#e3b469]">
                         {(s.cccProgress * 100).toFixed(0)}% · D≈
@@ -1458,6 +1736,7 @@ export function ObservatoryHUD({
                     </div>
                     <input
                       type="range"
+                      aria-label={ui.cccProgressLabel}
                       min={0}
                       max={1}
                       step={0.02}
@@ -1473,14 +1752,15 @@ export function ObservatoryHUD({
                   </div>
 
                   <div>
-                    <div className="flex justify-between text-[11px] text-[#9fb1c9]">
+                    <div className="flex justify-between text-[11px] text-[#a8bad0]">
                       <span>{ui.calabiYauAlphaLabel}</span>
                       <span className="font-mono-tabular text-[#6ec4db]">
-                        α = {s.calabiYauAlpha.toFixed(2)} rad
+                        α = {s.calabiYauAlpha.toFixed(2)} {ui.units.rad}
                       </span>
                     </div>
                     <input
                       type="range"
+                      aria-label={ui.calabiYauAlphaLabel}
                       min={0}
                       max={3.14}
                       step={0.05}
@@ -1496,6 +1776,7 @@ export function ObservatoryHUD({
                     <CCCEntropyPlot
                       progress={s.cccProgress}
                       title={ui.cccEntropyTitle}
+                      locale={s.locale}
                     />
                   )}
                 </>
@@ -1505,7 +1786,7 @@ export function ObservatoryHUD({
             {/* L3 CITATIONS */}
             {s.depth === "L3" && act.l3.citations.length > 0 && (
               <div className="space-y-1 border-t border-white/10 pt-2">
-                <div className="text-[10px] font-medium tracking-wider uppercase text-[#8a99b0]">
+                <div className="text-[10px] font-medium tracking-wider uppercase text-[#9fb1c9]">
                   {ui.citationsTitle}
                 </div>
                 {act.l3.citations.map((c) => (
@@ -1542,7 +1823,7 @@ export function ObservatoryHUD({
           </button>
 
           <nav
-            aria-label="Observatory Acts"
+            aria-label={ui.sagaMapTitle}
             className="obs-scroll flex max-w-[70vw] items-center gap-0.5 overflow-x-auto lg:max-w-[56vw]"
           >
             {OBSERVATORY_ACTS.map((item) => {
@@ -1550,6 +1831,7 @@ export function ObservatoryHUD({
               return (
                 <button
                   key={item.id}
+                  ref={active ? activeNavRef : undefined}
                   type="button"
                   data-testid={`act-${item.id}`}
                   aria-current={active ? "step" : undefined}
@@ -1558,12 +1840,12 @@ export function ObservatoryHUD({
                   className={`flex items-center gap-1 rounded-full px-2 py-1 text-[11px] whitespace-nowrap transition ${
                     active
                       ? "bg-white/14 font-medium text-white"
-                      : "text-[#8a99b0] hover:text-[#dce6f4]"
+                      : "text-[#9fb1c9] hover:text-[#dce6f4]"
                   }`}
                 >
                   <span
                     className={`font-mono-tabular text-[10px] ${
-                      active ? "text-[#e3b469]" : "opacity-65"
+                      active ? "text-[#e3b469]" : "opacity-75"
                     }`}
                   >
                     {item.index}
@@ -1589,7 +1871,6 @@ export function ObservatoryHUD({
           </button>
         </div>
 
-        {/* Scale Bar & Mouse Hint */}
         <div className="obs-glass hidden items-center gap-3 rounded-full px-3.5 py-1.5 text-[11px] text-[#9fb1c9] lg:flex">
           <span className="font-mono-tabular text-[#dce6f4]">{scaleReadout}</span>
           <span className="opacity-35">|</span>

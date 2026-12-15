@@ -74,12 +74,12 @@ const CORE_ACTS: Record<
         "zh-CN": "红岸基地：叶文洁将无线电信号射向太阳，人类首次向深空发出主动呼叫。",
       },
       trilogy: {
-        ru: "Первый сигнал с Земли запускает цепь событий на 400 лет вперёд — но даже свету нужны часы, чтобы покинуть Солнечную систему.",
+        ru: "Первый сигнал с Земли запускает события на четыре столетия вперёд, хотя даже свету нужны часы, чтобы выйти за пределы Солнечной системы.",
         en: "Earth's first message sets four centuries of conflict in motion — yet even light takes hours just to exit our Solar System.",
-        "zh-CN": "地球发出的第一束信号开启了跨越四百年的命运链条——但即便以光速飞行，离开太阳系仍需整整一天。",
+        "zh-CN": "地球发出的第一束信号开启了跨越四百年的命运链条——但即便以光速飞行，离开太阳系仍需数小时之久。",
       },
       redemption: {
-        ru: "От антенны «Красного берега» тянется нить через всю сагу — вплоть до конца времени и нового космического цикла.",
+        ru: "С этого сигнала начинается история, доходящая в четвёртой книге до вопроса о перезапуске Вселенной.",
         en: "From Red Coast's dish stretches the thread connecting humanity's first broadcast to the end of time itself.",
         "zh-CN": "从红岸天线射出的第一道电波，最终串联起延续至时间尽头的全系列命运。",
       },
@@ -105,7 +105,7 @@ const CORE_ACTS: Record<
       copy: {
         ru: "Гелиоцентрические координаты рассчитаны локально по теории VSOP87 (`astronomy-engine`), а позиции Вояджер-1 (172,6 а.е.), Вояджер-2 (144,7 а.е.) и New Horizons (66,3 а.е.) взяты из JPL Horizons на 14 декабря 2026. Поток радиосигнала в свободном пространстве спадает как 1/r².",
         en: "Heliocentric planet vectors are computed locally via VSOP87 (`astronomy-engine`), while Voyager 1 (172.6 AU), Voyager 2 (144.7 AU), and New Horizons (66.3 AU) use real JPL Horizons vectors for Dec 14, 2026. Free-space flux falls as 1/r².",
-        "zh-CN": "行星日心坐标由 VSOP87 模型（`astronomy-engine`）本地实时计算，旅行者1号（172.6 AU）、旅行者2号（144.7 AU）与新视野号（66.3 AU）取自2026年12月14日 JPL Horizons 真实矢量。",
+        "zh-CN": "行星日心坐标由 VSOP87 模型（`astronomy-engine`）本地实时计算，旅行者1号（172.6 AU）、旅行者2号（144.7 AU）与新视野号（66.3 AU）取自2026年12月14日 JPL Horizons 真实矢量。自由空间射电通量按 1/r² 衰减。",
       },
       equations: [
         String.raw`t_{\text{light}} = \frac{r}{c}, \qquad 1\,\text{AU}/c \approx 499.0\,\text{s} \approx 8.32\,\text{min}`,
@@ -158,7 +158,7 @@ const CORE_ACTS: Record<
         "zh-CN": "Web Worker 中的实时三维 N 体力学：从真实的半人马座α层级三星到非层级混沌衰变。",
       },
       book1: {
-        ru: "Цивилизация Трисоляриса гибнет и возрождается, пытаясь предсказать танец трёх светил — но точного календаря не существует.",
+        ru: "Цивилизация Трисоляриса раз за разом гибнет, пытаясь вычислить движение трёх солнц, но надёжного календаря не существует.",
         en: "Trisolaris rises and perishes trying to predict the dance of three suns — yet no universal closed-form calendar exists.",
         "zh-CN": "三体文明在毁灭与重生中苦苦推演三颗太阳的运行规律，却始终无法建立永恒的历法。",
       },
@@ -185,7 +185,7 @@ const CORE_ACTS: Record<
         "zh-CN": "两颗恒星会沿着优雅的椭圆周而复始。一旦加入第三颗，哪怕初始速度只差毫厘，几圈之后整套系统的命运便会彻底分道扬镳。",
       },
       tryAction: {
-        ru: "Включите двойника (Δvₓ) или нажмите «Толчок звезды» — посмотрите, как голубая копия системы разбегается с оригиналом.",
+        ru: "Включите двойника (Δvₓ) или нажмите «Импульс звезде», чтобы увидеть, как голубая копия системы расходится с оригиналом.",
         en: "Increase twin Δvₓ or click 'Perturb star' and watch the cyan twin system diverge from the original.",
         "zh-CN": "调大孪生微扰 Δvₓ 或点击“微扰恒星”，观察青色孪生系统如何迅速与原系统分离。",
       },
@@ -203,7 +203,7 @@ const CORE_ACTS: Record<
     },
     l3: {
       copy: {
-        ru: "**Фронтир 2025–2026:** 1) У реальной **Alpha Centauri A** телескоп JWST/MIRI обнаружил кандидата газового гиганта **C1/S1** (*ApJL*, авг. 2025; окна перенаблюдения 2026), при этом иерархия пары A–B + далёкой Проксимы стабильна. 2) Для неиерархического хаоса **Stone & Leigh (2019), Kol (2021), Ginat & Perets (2024)** построили **аналитическую статистическую теорию** распада через эргодический фазовый объём. Ниже можно сравнить **симплектический Yoshida-4** с несимплектическим **RK4**, увидеть сечение Пуанкаре и прогнать ансамбль из 160 распадов против теплового закона f(e) = 2e!",
+        ru: "**Фронтир 2025–2026:** 1) У реальной **Alpha Centauri A** телескоп JWST/MIRI обнаружил кандидата в газовые гиганты **C1/S1** (*ApJL*, авг. 2025; окна повторных наблюдений 2026), при этом иерархия пары A–B с далёкой Проксимой стабильна. 2) Для неиерархического хаоса **Stone & Leigh (2019), Kol (2021), Ginat & Perets (2024)** построили **аналитическую статистическую теорию** распада через эргодический фазовый объём. Ниже можно сравнить **симплектический Yoshida-4** с **RK4**, увидеть сечение Пуанкаре и прогнать 160 распадов против теплового распределения f(e) = 2e.",
         en: "**2025–2026 Frontier:** (1) JWST/MIRI detected gas-giant candidate **C1/S1** around real **Alpha Centauri A** (*ApJL*, Aug 2025; 2026 re-imaging windows), while the A–B + distant Proxima hierarchy remains long-term stable. (2) For non-hierarchical chaos, **Stone & Leigh (2019), Kol (2021), and Ginat & Perets (2024)** derived closed-form **statistical decay distributions** via ergodic phase-space volume. Toggle **symplectic Yoshida-4 vs RK4**, inspect the live Poincaré section, and run a 160-trial decay ensemble against f(e) = 2e!",
         "zh-CN": "**2025–2026前沿进展：** ① JWST/MIRI 在真实**半人马座α星A**附近发现气态巨行星候选体 **C1/S1**（*ApJL*，2025年8月；2026年复测窗口），A–B 双星与远距比邻星的层级结构长期稳定；② 针对非层级混沌，**Stone & Leigh (2019)、Kol (2021)、Ginat & Perets (2024)** 通过遍历相空间体积给出了衰变结果的**解析统计解**。可在下方实时对比**辛算法 Yoshida-4 与 RK4**的能量漂移、查看庞加莱截面，并运行160次衰变系综对照热分布 f(e) = 2e。",
       },
@@ -268,7 +268,7 @@ const CORE_ACTS: Record<
         "zh-CN": "极端反复的乱纪元塑造了一个以脱水休眠与绝对生存理性为核心的文明。",
       },
       redemption: {
-        ru: "В «Возрождении времени» Юнь Тяньмин впервые видит истинный облик трисоляриан под этим беспощадным тройным небом.",
+        ru: "В «Возрождении времени» Юнь Тяньмин видит подлинную уязвимость трисоляриан на планете под тремя солнцами.",
         en: "In The Redemption of Time, Yun Tianming confronts the Trisolarans' own fragility beneath this unforgiving triple sky.",
         "zh-CN": "在《观想之宙》中，云天明在这片严酷的三日天穹下第一次窥见三体人真实的脆弱。",
       },
@@ -280,7 +280,7 @@ const CORE_ACTS: Record<
         "zh-CN": "当头顶同时挂着三颗太阳时，天空究竟是什么模样？",
       },
       copy: {
-        ru: "Чем ближе звезда к планете, тем она больше на небе и тем сильнее греет: сблизились вдвое — тепла стало в 4 раза больше! Стоит планете улететь далеко — все три солнца превращаются в далёкие звёздочки, и океан замерзает.",
+        ru: "Чем ближе звезда к планете, тем она больше на небе и тем сильнее греет: расстояние уменьшилось вдвое — поток тепла вырос вчетверо. Если планету уносит далеко в сторону, все три солнца сжимаются в яркие точки, и поверхность быстро остывает.",
         en: "Closer stars look huge and heat the ground intensely: half the distance means 4× the heat! When the planet swings far away, all three suns shrink to bright dots and the world freezes solid.",
         "zh-CN": "恒星越近，在天空中就越大且炙烤越烈：距离减半，热量变为四倍！当行星被甩向远方，三颗太阳缩成“飞星”，大地迅速冰封。",
       },
@@ -382,7 +382,7 @@ const CORE_ACTS: Record<
       copy: {
         ru: "Координаты звёзд преобразованы из небесных (RA, Dec, параллакс ϖ → d = 1000/ϖ пк) в 3D, а цвета вычислены по температуре Планка из индекса Gaia BP−RP. На расстояниях 10–50 св. лет задержка ответа 2d/c составляет 20–100 лет — за это время технологии соперника могут удвоиться несколько раз.",
         en: "Star positions convert ICRS (RA, Dec, parallax ϖ → d = 1000/ϖ pc) into 3D light-years, with Planckian blackbody colors from Gaia BP−RP. Across 10–50 ly, round-trip latency 2d/c spans 20–100 years — multiple technological doubling cycles.",
-        "zh-CN": "恒星三维坐标由 ICRS 赤经、赤纬与视差（d = 1000/ϖ 秒差距）换算，色温按盖亚 BP−RP 普朗克黑体辐射着色。在10–50光年尺度，往返通信延迟 2d/c 长达20–100年。",
+        "zh-CN": "恒星三维坐标由 ICRS 赤经、赤纬与视差（d = 1000/ϖ 秒差距）换算，色温按盖亚 BP−RP 普朗克黑体辐射着色。在10–50光年尺度，往返通信延迟 2d/c 长达20–100年——足够对手完成多轮技术倍增。",
       },
       equations: [
         String.raw`d\,[\text{ly}] = \frac{3261.56}{\varpi\,[\text{mas}]}, \qquad \Delta t_{\text{RTT}} = \frac{2d}{c}`,
@@ -461,7 +461,7 @@ const CORE_ACTS: Record<
         "zh-CN": "三角形能有三个直角吗？天文学家又如何借此丈量宇宙？",
       },
       copy: {
-        ru: "На листе бумаги сумма углов треугольника всегда 180°. На глобусе (сфере) она больше — доходит до 270°! А на седле — меньше 180°. Астрономы строят гигантские «космические треугольники» между древними галактиками, чтобы узнать форму всей Вселенной.",
+        ru: "На листе бумаги сумма углов треугольника равна 180°, на сфере доходит до 270°, а на седле оказывается меньше 180°. Астрономы измеряют гигантские треугольники между далёкими галактиками и реликтовым фоном, чтобы определить кривизну нашей Вселенной.",
         en: "On flat paper, a triangle's angles always add to 180°. On a sphere they exceed 180° — reaching 270°! On a saddle they fall below 180°. Astronomers measure giant cosmic triangles across ancient galaxies to test the shape of our Universe.",
         "zh-CN": "在平纸上三角形内角和恒为180°；在球面上可达270°；在马鞍面上则小于180°。天文学家正是用跨越亿万光年的“宇宙巨型三角形”来测量宇宙的形状。",
       },
@@ -548,19 +548,19 @@ const CORE_ACTS: Record<
         "zh-CN": "在《死神永生》中，“蓝色空间号”借四维碎块从内部摧毁水滴；随后二向箔将整个太阳系拉入二维平面。",
       },
       redemption: {
-        ru: "Падение Солнечной системы в 2D — лишь один шаг грандиозного каскада измерений, который в «Возрождении времени» доводится до финала.",
+        ru: "Переход Солнечной системы в 2D — одна из ступеней цепочки снижений размерности, доведённой до конца в «Возрождении времени».",
         en: "The Solar System's fall into 2D is one step in a vast dimensional cascade carried to its conclusion in The Redemption of Time.",
         "zh-CN": "太阳系跌落二维只是宏大维度跌落链中的一环，并在《观想之宙》中走向终极推演。",
       },
     },
     l1: {
       hook: {
-        ru: "Как вытащить сокровище из закрытого сейфа, не открывая дверцу?",
+        ru: "Как вытащить предмет из закрытого сейфа, не вскрывая стенки?",
         en: "How can you reach inside a sealed 3D vault without breaking its walls?",
         "zh-CN": "不破开外壳，怎样直接触及封闭三维保险箱的内部？",
       },
       copy: {
-        ru: "Для нарисованного на бумаге человечка замкнутый круг — неприступная крепость. Но вы видите его целиком сверху! Точно так же в 4D замкнутая 3D-сфера полностью открыта вдоль 4-й оси w. Потяните ползунок w и посмотрите, как оболочка «тает» вокруг ядра!",
+        ru: "Для плоского существа на листе замкнутая окружность — глухая стена, хотя сверху внутрь легко дотянуться. В четырёхмерном пространстве точно так же открыта вдоль оси w замкнутая 3D-сфера. Сдвиньте ползунок w, чтобы увидеть, как срез оболочки сжимается и исчезает.",
         en: "To a flat drawing on paper, a closed circle is an unbreakable vault — yet you see right inside from above! In 4D, a sealed 3D sphere is just as open along the 4th axis w. Drag the w slider to watch the shell shrink away from its core!",
         "zh-CN": "对纸面上的二维人而言，闭合圆圈是坚不可摧的堡垒，但三维的你一眼就能看到圆心！同理，在四维空间里，封闭的三维球壳沿第四轴 w 完全敞开。拖动 w 滑块看看外壳如何“消融”！",
       },
@@ -583,7 +583,7 @@ const CORE_ACTS: Record<
     },
     l3: {
       copy: {
-        ru: "**Реальные параллели в теоретической физике (строго отделены от вымысла романа):** 1) **Распад ложного вакуума (Coleman & De Luccia)** — единственное известное в КТП явление (метастабильность вакуума Хиггса), где пузырь нового состояния пространства действительно расширяется почти со скоростью c, переписывая физические константы внутри! 2) **Голографический принцип (AdS/CFT, Бекенштейн–Хокинг):** максимальная энтропия 3D-объёма пропорциональна площади 2D-границы S = k_B c³ A / (4ℏG). 3) **Наблюдательные тесты:** отсутствие «утечки» гравитационных волн в большие доп. измерения (сравнение d_L^GW и d_L^EM в LVK) жёстко ограничивает D = 4 на космологических масштабах. 4) **Чёрный домен:** снижение c эквивалентно раздуванию горизонта Шварцшильда r_s = 2GM/c².",
+        ru: "**Параллели в теоретической физике (отдельно от вымысла романа):** 1) **Распад ложного вакуума (Coleman & De Luccia)** — механизм в квантовой теории поля (метастабильность хиггсовского вакуума), при котором пузырь нового состояния расширяется почти со скоростью c и меняет физические параметры внутри. 2) **Голографический принцип (AdS/CFT, Бекенштейн–Хокинг):** предельная энтропия 3D-объёма пропорциональна площади 2D-границы S = k_B c³ A / (4ℏG). 3) **Наблюдательные ограничения:** сравнение светимостных расстояний d_L^GW и d_L^EM в событиях LVK ограничивает число макроскопических измерений значением D = 4. 4) **Чёрный домен:** уменьшение эффективного c эквивалентно росту радиуса Шварцшильда r_s = 2GM/c².",
         en: "**Real Theoretical Physics Parallels (strictly distinguished from the novel's foil):** (1) **False Vacuum Decay (Coleman–De Luccia)** — the real QFT mechanism (Higgs vacuum metastability) in which a bubble of lower-energy vacuum expands near c, rewriting physical laws inside. (2) **Holographic Principle (AdS/CFT & Bekenstein–Hawking):** maximal entropy of a 3D volume scales with its 2D boundary area S = k_B c³ A / (4ℏG). (3) **Observational Bounds:** LVK standard sirens constrain gravitational-wave leakage into large extra dimensions (D = 4 on cosmic scales). (4) **Black Domain:** lowering c inflates the Schwarzschild radius r_s = 2GM/c².",
         "zh-CN": "**理论物理中的真实对应（严格区分于小说二向箔）：** ① **伪真空衰变（Coleman–De Luccia 瞬子，希格斯真空亚稳态）**——量子场论中唯一真正以近光速扩张并改写内部物理常数的空间相变泡；② **全息原理（AdS/CFT 与贝肯斯坦-霍金熵）**：三维体积的最大信息熵正比于其二维边界面积 S = k_B c³ A / (4ℏG)；③ **观测限制**：LVK 引力波标准汽笛对比电磁光度距离，在宇宙尺度上严格约束大额外维（D = 4）；④ **黑域**：局域光速降低等价于史瓦西半径 r_s = 2GM/c² 膨胀。",
       },

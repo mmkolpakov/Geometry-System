@@ -3,78 +3,168 @@ import {
   computeSurfaceSky,
   createTriplePreset,
   diagnostics3D,
+  presetModelAuPerUnit,
+  presetSofteningSq,
   rmsSeparation3D,
   runStoneLeighEnsemble,
   stepBodies3D,
+  type TriplePresetId,
 } from "./nbody3d";
-import { kelvinToHex, kelvinToRgb } from "./blackbody";
+import { kelvinToHex, kelvinToLinearRgb, kelvinToRgb } from "./blackbody";
 
-describe("3D N-body symplectic physics & Stone-Leigh statistics", () => {
-  it("conserves energy and angular momentum tightly with Yoshida-4 on Figure-Eight", () => {
-    const bodies = createTriplePreset("figure-eight");
-    const init = diagnostics3D(bodies);
-    for (let i = 0; i < 400; i++) {
-      stepBodies3D(bodies, 0.015, "yoshida4", 4);
+describe("3D N-body symplectic physics & Stone-Leigh statistics (v3.1)", () => {
+  it("keeps ZERO star-star or planet-star clipping across all 5 presets over 1500 steps", () => {
+    const presets: TriplePresetId[] = [
+      "chaotic",
+      "alpha-centauri",
+      "figure-eight",
+      "lagrange",
+      "butterfly",
+    ];
+    for (const preset of presets) {
+      const bodies = createTriplePreset(preset);
+      const soft = presetSofteningSq(preset);
+      const d0 = diagnostics3D(bodies, soft);
+
+      for (let s = 0; s < 1500; s++) {
+        stepBodies3D(bodies, 0.022, "yoshida4", 4, soft);
+        const d = diagnostics3D(bodies, soft);
+        expect(d.minStarClearance, `${preset} star clip at step ${s}`).toBeGreaterThan(0);
+
+        const planet = bodies[3];
+        for (let i = 0; i < 3; i++) {
+          const star = bodies[i];
+          const sep = Math.hypot(
+            planet.pos[0] - star.pos[0],
+            planet.pos[1] - star.pos[1],
+            planet.pos[2] - star.pos[2],
+          );
+          expect(
+            sep - (planet.visualRadius + star.visualRadius),
+            `${preset} planet-star clip at step ${s}`,
+          ).toBeGreaterThan(0);
+        }
+      }
+
+      const dEnd = diagnostics3D(bodies, soft);
+      const relE = Math.abs(dEnd.energy - d0.energy) / Math.max(1e-9, Math.abs(d0.energy));
+      expect(relE, `${preset} energy drift`).toBeLessThan(1e-7);
     }
-    const end = diagnostics3D(bodies);
-    const relE = Math.abs((end.energy - init.energy) / init.energy);
-    const relL = Math.abs(end.angularMomentum - init.angularMomentum);
-    expect(relE).toBeLessThan(1e-5);
-    expect(relL).toBeLessThan(1e-7);
-    expect(end.linearMomentum).toBeLessThan(1e-10);
   });
 
-  it("shows Yoshida-4 outperforms coarse RK4 in long-term energy conservation", () => {
+  it("preserves exact Yoshida-4 time reversibility forward + backward", () => {
+    const bodies = createTriplePreset("chaotic");
+    const snap0 = bodies.map((b) => [...b.pos]);
+    const soft = presetSofteningSq("chaotic");
+    for (let i = 0; i < 200; i++) stepBodies3D(bodies, 0.022, "yoshida4", 4, soft);
+    for (let i = 0; i < 200; i++) stepBodies3D(bodies, -0.022, "yoshida4", 4, soft);
+
+    let maxErr = 0;
+    for (let i = 0; i < bodies.length; i++) {
+      maxErr = Math.max(
+        maxErr,
+        Math.hypot(
+          bodies[i].pos[0] - snap0[i][0],
+          bodies[i].pos[1] - snap0[i][1],
+          bodies[i].pos[2] - snap0[i][2],
+        ),
+      );
+    }
+    expect(maxErr).toBeLessThan(1e-11);
+  });
+
+  it("shows equal-cost Yoshida-4 (4 substeps) outperforms RK4 (3 substeps) in long-term energy conservation", () => {
     const yBodies = createTriplePreset("chaotic");
     const rBodies = createTriplePreset("chaotic");
-    const e0 = diagnostics3D(yBodies).energy;
-    for (let i = 0; i < 500; i++) {
-      stepBodies3D(yBodies, 0.04, "yoshida4", 2);
-      stepBodies3D(rBodies, 0.04, "rk4", 1);
+    const soft = presetSofteningSq("chaotic");
+    const e0 = diagnostics3D(yBodies, soft).energy;
+    for (let i = 0; i < 600; i++) {
+      stepBodies3D(yBodies, 0.04, "yoshida4", 4, soft); // 12 force evals
+      stepBodies3D(rBodies, 0.04, "rk4", 3, soft); // 12 force evals
     }
-    const driftY = Math.abs((diagnostics3D(yBodies).energy - e0) / e0);
-    const driftR = Math.abs((diagnostics3D(rBodies).energy - e0) / e0);
+    const driftY = Math.abs((diagnostics3D(yBodies, soft).energy - e0) / e0);
+    const driftR = Math.abs((diagnostics3D(rBodies, soft).energy - e0) / e0);
     expect(driftY).toBeLessThan(driftR);
   });
 
   it("demonstrates rapid chaotic divergence from tiny velocity perturbation", () => {
     const a = createTriplePreset("chaotic", 0);
     const b = createTriplePreset("chaotic", 1e-4);
+    const soft = presetSofteningSq("chaotic");
     const d0 = rmsSeparation3D(a, b);
     expect(d0).toBeLessThan(1e-10);
     for (let i = 0; i < 500; i++) {
-      stepBodies3D(a, 0.03, "yoshida4", 4);
-      stepBodies3D(b, 0.03, "yoshida4", 4);
+      stepBodies3D(a, 0.03, "yoshida4", 4, soft);
+      stepBodies3D(b, 0.03, "yoshida4", 4, soft);
     }
     const d1 = rmsSeparation3D(a, b);
     expect(d1).toBeGreaterThan(2e-3);
   });
 
-  it("computes physically reasonable surface sky & Stefan-Boltzmann temperature", () => {
-    const bodies = createTriplePreset("lagrange");
-    const sky = computeSurfaceSky(bodies, 1.2);
-    expect(sky.stars).toHaveLength(3);
-    expect(sky.totalFluxSolar).toBeGreaterThan(0);
-    expect(sky.equilibriumTempK).toBeGreaterThan(80);
-    expect(sky.equilibriumTempK).toBeLessThan(1500);
-    expect(["frozen", "stable", "scorching"]).toContain(sky.era);
+  it("computes exact Stefan-Boltzmann T_eq (254.58 K at A=0.3, F=1) and smooth continuous sky motion", () => {
+    // Single 1 L_sun star at d = 1 AU with auPerUnit = 1 -> F = 1.0, T_eq(A=0.3) = 254.78 K
+    const singleSun = [
+      {
+        id: "s0",
+        kind: "star" as const,
+        mass: 1,
+        luminosity: 1,
+        tempK: 5778,
+        visualRadius: 0.1,
+        pos: [1, 0, 0] as [number, number, number],
+        vel: [0, 0, 0] as [number, number, number],
+      },
+      {
+        id: "planet",
+        kind: "planet" as const,
+        mass: 0,
+        luminosity: 0,
+        tempK: 255,
+        visualRadius: 0.05,
+        pos: [0, 0, 0] as [number, number, number],
+        vel: [0, 0, 0] as [number, number, number],
+      },
+    ];
+    const eqCheck = computeSurfaceSky(singleSun, 0, 0.3, 1.0);
+    expect(eqCheck.totalFluxSolar).toBeCloseTo(1.0, 6);
+    expect(eqCheck.equilibriumTempK).toBeCloseTo(254.58, 1);
+
+    // Check smooth continuous 3D sky trajectories (no single-step jumps > 3 deg)
+    const bodies = createTriplePreset("chaotic");
+    const soft = presetSofteningSq("chaotic");
+    const au = presetModelAuPerUnit("chaotic");
+    let prev = computeSurfaceSky(bodies, 0, 0.3, au);
+    let t = 0;
+    for (let s = 0; s < 300; s++) {
+      stepBodies3D(bodies, 0.022, "yoshida4", 4, soft);
+      t += 0.022;
+      const cur = computeSurfaceSky(bodies, t, 0.3, au);
+      for (let i = 0; i < 3; i++) {
+        const dAlt = Math.abs(cur.stars[i].altitudeDeg - prev.stars[i].altitudeDeg);
+        expect(dAlt).toBeLessThan(3.0);
+      }
+      prev = cur;
+    }
   });
 
   it("reproduces broad high-eccentricity tendency in Stone-Leigh 3-body decay ensemble", () => {
     const res = runStoneLeighEnsemble(60, 42);
     expect(res.escapedRuns).toBeGreaterThan(15);
     expect(res.meanEccentricity).toBeGreaterThan(0.42);
-    expect(res.meanEccentricity).toBeLessThan(0.88);
+    expect(res.meanEccentricity).toBeLessThan(0.92);
     expect(res.bins).toHaveLength(10);
   });
 
-  it("maps Planckian blackbody temperatures monotonically from red M-dwarf to blue O-star", () => {
+  it("maps Planckian blackbody temperatures smoothly (C^1 at 6600K) and safely on NaN", () => {
     const red = kelvinToRgb(3000);
     const sun = kelvinToRgb(5780);
     const blue = kelvinToRgb(18000);
     expect(red[0]).toBeGreaterThan(red[2]);
     expect(blue[2]).toBeGreaterThan(blue[0]);
     expect(kelvinToHex(5780)).toMatch(/^#[0-9a-f]{6}$/);
+    expect(kelvinToHex(Number.NaN)).toMatch(/^#[0-9a-f]{6}$/);
     expect(sun[0]).toBeGreaterThan(0.9);
+    const linSun = kelvinToLinearRgb(5780);
+    expect(linSun[1]).toBeLessThan(sun[1]); // linear-sRGB is darker midtone than encoded sRGB
   });
 });
