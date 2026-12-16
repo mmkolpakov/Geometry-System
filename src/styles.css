@@ -70,9 +70,7 @@
   }
 
   .obs-bar {
-    background: rgba(12, 15, 21, 0.91);
-    backdrop-filter: blur(8px);
-    -webkit-backdrop-filter: blur(8px);
+    background: rgba(11, 17, 29, 0.88);
     border: 1px solid rgba(255, 255, 255, 0.14);
   }
 
@@ -84,10 +82,11 @@
   dialog.obs-modal {
     background: transparent;
     border: 0;
-    padding: 1rem;
+    padding: max(0.75rem, env(safe-area-inset-top)) max(0.75rem, env(safe-area-inset-right))
+      max(0.75rem, env(safe-area-inset-bottom)) max(0.75rem, env(safe-area-inset-left));
     margin: auto;
     max-width: 100vw;
-    max-height: 100vh;
+    max-height: 100dvh;
     overflow: visible;
   }
 
@@ -140,21 +139,34 @@
   .obs-slider {
     -webkit-appearance: none;
     appearance: none;
+    min-height: 36px;
+    background: transparent;
+    cursor: pointer;
+  }
+
+  .obs-slider:focus-visible {
+    outline: 2px solid var(--color-cyan);
+    outline-offset: 2px;
+  }
+
+  .obs-slider::-webkit-slider-runnable-track {
     height: 5px;
     border-radius: 999px;
     background: rgba(255, 255, 255, 0.22);
   }
 
-  .obs-slider:focus-visible {
-    outline: 2px solid var(--color-cyan);
-    outline-offset: 4px;
+  .obs-slider::-moz-range-track {
+    height: 5px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.22);
   }
 
   .obs-slider::-webkit-slider-thumb {
     -webkit-appearance: none;
     appearance: none;
-    width: 15px;
-    height: 15px;
+    width: 16px;
+    height: 16px;
+    margin-top: -5.5px;
     border-radius: 999px;
     background: var(--color-amber);
     border: 2px solid var(--color-canvas);
@@ -162,12 +174,34 @@
   }
 
   .obs-slider::-moz-range-thumb {
-    width: 15px;
-    height: 15px;
+    width: 16px;
+    height: 16px;
     border-radius: 999px;
     background: var(--color-amber);
     border: 2px solid var(--color-canvas);
     cursor: pointer;
+  }
+
+  @media (pointer: coarse) {
+    .obs-slider {
+      min-height: 44px;
+    }
+
+    .obs-slider::-webkit-slider-thumb {
+      width: 20px;
+      height: 20px;
+      margin-top: -7.5px;
+    }
+
+    .obs-slider::-moz-range-thumb {
+      width: 20px;
+      height: 20px;
+    }
+
+    .obs-touch-target {
+      min-height: 44px;
+      min-width: 44px;
+    }
   }
 }
 

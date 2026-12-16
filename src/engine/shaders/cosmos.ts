@@ -2,7 +2,7 @@
  * Deep-space cosmology, 4D soap film, 2D foil, phase-faded orbits, plasma bursts, and Mach wake shaders.
  */
 
-import { GLSL_FBM_3D, GLSL_NOISE_3D } from "./common";
+import { GLSL_FBM_3D, GLSL_NOISE_3D, GLSL_SAFE_MATH } from "./common";
 
 export const MILKY_WAY_VERTEX = /* glsl */ `
   varying vec3 vDir;
@@ -47,10 +47,12 @@ export const WORMHOLE_ORB_VERTEX = /* glsl */ `
   varying vec3 vNormal;
   varying vec3 vViewDir;
 
+  ${GLSL_SAFE_MATH}
+
   void main() {
     vec4 mvPos = modelViewMatrix * vec4(position, 1.0);
-    vNormal = normalize(normalMatrix * normal);
-    vViewDir = normalize(-mvPos.xyz);
+    vNormal = safeNormalize(normalMatrix * normal, vec3(0.0, 0.0, 1.0));
+    vViewDir = safeNormalize(-mvPos.xyz, vec3(0.0, 0.0, 1.0));
     gl_Position = projectionMatrix * mvPos;
   }
 `;
@@ -60,17 +62,18 @@ export const WORMHOLE_ORB_FRAGMENT = /* glsl */ `
   varying vec3 vNormal;
   varying vec3 vViewDir;
 
+  ${GLSL_SAFE_MATH}
   ${GLSL_NOISE_3D}
 
   void main() {
-    vec3 n = normalize(vNormal);
-    vec3 v = normalize(vViewDir);
+    vec3 n = safeNormalize(vNormal, vec3(0.0, 0.0, 1.0));
+    vec3 v = safeNormalize(vViewDir, vec3(0.0, 0.0, 1.0));
     float ndv = clamp(dot(n, v), 0.0, 1.0);
 
     // Gravitational deflection bends light tangentially near the photon sphere (ndv -> 0)
-    vec3 refracted = normalize(reflect(-v, n) + n * (1.0 - ndv) * 1.45);
+    vec3 refracted = safeNormalize(reflect(-v, n) + n * (1.0 - ndv) * 1.45, v);
     float swirl = noise(refracted * 4.5 + vec3(uTime * 0.08, -uTime * 0.05, 0.0));
-    float stars = pow(noise(refracted * 32.0), 9.0) * 3.8;
+    float stars = safePow(max(0.0, noise(refracted * 32.0)), 9.0) * 3.8;
     float band = exp(-pow(refracted.y * 2.6 + swirl * 0.4, 2.0));
 
     // Pocket Universe warm amber core seen through center, cyan parent rim, HDR Einstein ring
@@ -78,7 +81,7 @@ export const WORMHOLE_ORB_FRAGMENT = /* glsl */ `
     vec3 col = pocketNebula * 0.85 + vec3(1.4, 1.35, 1.2) * stars;
 
     // Razor-sharp golden-cyan Einstein photon ring at the limb
-    float photonRing = pow(1.0 - ndv, 4.2);
+    float photonRing = safePow(1.0 - ndv, 4.2);
     vec3 einsteinCol = mix(vec3(0.55, 1.35, 1.75), vec3(1.85, 1.35, 0.55), 0.65);
     col += einsteinCol * photonRing * 1.45;
 
@@ -91,11 +94,13 @@ export const CALABI_YAU_VERTEX = /* glsl */ `
   varying vec3 vViewDir;
   varying vec3 vColor;
 
+  ${GLSL_SAFE_MATH}
+
   void main() {
     vColor = color;
     vec4 mvPos = modelViewMatrix * vec4(position, 1.0);
-    vNormal = normalize(normalMatrix * normal);
-    vViewDir = normalize(-mvPos.xyz);
+    vNormal = safeNormalize(normalMatrix * normal, vec3(0.0, 0.0, 1.0));
+    vViewDir = safeNormalize(-mvPos.xyz, vec3(0.0, 0.0, 1.0));
     gl_Position = projectionMatrix * mvPos;
   }
 `;
@@ -105,12 +110,14 @@ export const CALABI_YAU_FRAGMENT = /* glsl */ `
   varying vec3 vViewDir;
   varying vec3 vColor;
 
+  ${GLSL_SAFE_MATH}
+
   void main() {
-    vec3 n = normalize(vNormal);
-    vec3 v = normalize(vViewDir);
-    float ndv = abs(dot(n, v));
-    float fresnel = pow(1.0 - ndv, 2.4);
-    float spec = pow(max(0.0, dot(reflect(-v, n), normalize(vec3(0.4, 0.8, 0.5)))), 18.0);
+    vec3 n = safeNormalize(vNormal, vec3(0.0, 0.0, 1.0));
+    vec3 v = safeNormalize(vViewDir, vec3(0.0, 0.0, 1.0));
+    float ndv = clamp(abs(dot(n, v)), 0.0, 1.0);
+    float fresnel = safePow(1.0 - ndv, 2.4);
+    float spec = safePow(max(0.0, dot(reflect(-v, n), normalize(vec3(0.4, 0.8, 0.5)))), 18.0);
     vec3 col = vColor * (0.45 + 0.95 * fresnel) + vec3(1.25, 1.15, 0.95) * spec * 0.7;
     float alpha = 0.28 + 0.58 * fresnel;
     gl_FragColor = vec4(col, clamp(alpha, 0.0, 0.92));
@@ -122,12 +129,14 @@ export const NUCLEAR_PASTA_VERTEX = /* glsl */ `
   varying vec3 vViewDir;
   varying vec3 vWorldPos;
 
+  ${GLSL_SAFE_MATH}
+
   void main() {
     vec4 wp = modelMatrix * vec4(position, 1.0);
     vWorldPos = wp.xyz;
     vec4 mvPos = viewMatrix * wp;
-    vNormal = normalize(normalMatrix * normal);
-    vViewDir = normalize(-mvPos.xyz);
+    vNormal = safeNormalize(normalMatrix * normal, vec3(0.0, 0.0, 1.0));
+    vViewDir = safeNormalize(-mvPos.xyz, vec3(0.0, 0.0, 1.0));
     gl_Position = projectionMatrix * mvPos;
   }
 `;
@@ -140,16 +149,18 @@ export const NUCLEAR_PASTA_FRAGMENT = /* glsl */ `
   varying vec3 vViewDir;
   varying vec3 vWorldPos;
 
+  ${GLSL_SAFE_MATH}
+
   void main() {
-    vec3 n = normalize(vNormal);
-    vec3 v = normalize(vViewDir);
+    vec3 n = safeNormalize(vNormal, vec3(0.0, 0.0, 1.0));
+    vec3 v = safeNormalize(vViewDir, vec3(0.0, 0.0, 1.0));
     float ndv = clamp(dot(n, v), 0.0, 1.0);
-    float fresnel = pow(1.0 - ndv, 2.1);
+    float fresnel = safePow(1.0 - ndv, 2.1);
 
     // Directional nuclear-density illumination + subsurface scatter warmth
     float key = max(0.15, dot(n, normalize(vec3(0.55, 0.75, 0.35))));
     float micro = 0.90 + 0.10 * sin(vWorldPos.x * 9.0 + uTime * 0.4) * cos(vWorldPos.y * 9.0 - uTime * 0.3) * sin(vWorldPos.z * 9.0);
-    float spec = pow(max(0.0, dot(reflect(-v, n), normalize(vec3(0.45, 0.75, 0.5)))), 22.0);
+    float spec = safePow(max(0.0, dot(reflect(-v, n), normalize(vec3(0.45, 0.75, 0.5)))), 22.0);
 
     vec3 core = uColor * (0.48 + 0.72 * key) * micro;
     vec3 col = mix(core, uEdgeColor * 1.15, fresnel * 0.78) + vec3(1.1, 0.95, 0.85) * spec * 0.35;
@@ -163,12 +174,14 @@ export const CURVATURE_SURFACE_VERTEX = /* glsl */ `
   varying vec3 vViewDir;
   varying float vHeight;
 
+  ${GLSL_SAFE_MATH}
+
   void main() {
     vUv = uv;
     vHeight = position.y;
     vec4 mvPos = modelViewMatrix * vec4(position, 1.0);
-    vNormal = normalize(normalMatrix * normal);
-    vViewDir = normalize(-mvPos.xyz);
+    vNormal = safeNormalize(normalMatrix * normal, vec3(0.0, 1.0, 0.0));
+    vViewDir = safeNormalize(-mvPos.xyz, vec3(0.0, 0.0, 1.0));
     gl_Position = projectionMatrix * mvPos;
   }
 `;
@@ -180,12 +193,15 @@ export const CURVATURE_SURFACE_FRAGMENT = /* glsl */ `
   varying vec3 vViewDir;
   varying float vHeight;
 
+  ${GLSL_SAFE_MATH}
+
   void main() {
-    vec3 n = normalize(vNormal);
+    vec3 n = safeNormalize(vNormal, vec3(0.0, 1.0, 0.0));
     if (!gl_FrontFacing) n = -n;
-    vec3 v = normalize(vViewDir);
+    vec3 v = safeNormalize(vViewDir, vec3(0.0, 0.0, 1.0));
     float key = 0.36 + 0.64 * max(0.0, dot(n, normalize(vec3(0.4, 0.85, 0.5))));
-    float fresnel = pow(1.0 - max(0.0, dot(n, v)), 2.5);
+    float ndv = clamp(dot(n, v), 0.0, 1.0);
+    float fresnel = safePow(1.0 - ndv, 2.5);
 
     // Polar UV grid: vUv.x = az/2pi (wrapped seamlessly), vUv.y = radial norm [0, 1]
     float radLines = 12.0;
@@ -252,7 +268,8 @@ export const DUAL_VECTOR_FOIL_FRAGMENT = /* glsl */ `
     vec3 rim = mix(vec3(0.62, 1.25, 1.55), vec3(1.65, 1.08, 0.52), 0.65) * edge;
 
     vec3 col = foil * inside + rim;
-    float alpha = clamp(inside * (0.20 + gLine * 0.28) + edge * 0.86 + 0.04, 0.0, 0.92);
+    float alpha = clamp(inside * (0.20 + gLine * 0.28) + edge * 0.86, 0.0, 0.92);
+    if (alpha < 0.005) discard;
     gl_FragColor = vec4(col, alpha);
   }
 `;
@@ -291,11 +308,12 @@ export const UMBRA_CONE_VERTEX = /* glsl */ `
   varying vec3 vNormal;
   varying vec3 vViewDir;
   varying vec2 vUv;
+  ${GLSL_SAFE_MATH}
   void main() {
     vUv = uv;
     vec4 mvPos = modelViewMatrix * vec4(position, 1.0);
-    vNormal = normalize(normalMatrix * normal);
-    vViewDir = normalize(-mvPos.xyz);
+    vNormal = safeNormalize(normalMatrix * normal, vec3(0.0, 0.0, 1.0));
+    vViewDir = safeNormalize(-mvPos.xyz, vec3(0.0, 0.0, 1.0));
     gl_Position = projectionMatrix * mvPos;
   }
 `;
@@ -307,10 +325,12 @@ export const UMBRA_CONE_FRAGMENT = /* glsl */ `
   varying vec3 vViewDir;
   varying vec2 vUv;
 
+  ${GLSL_SAFE_MATH}
+
   void main() {
-    float ndv = abs(dot(normalize(vNormal), normalize(vViewDir)));
-    float softEdge = pow(ndv, 0.85);
-    float axialFade = smoothstep(0.0, 0.18, vUv.y) * (1.0 - smoothstep(0.65, 1.0, vUv.y));
+    float ndv = clamp(abs(dot(safeNormalize(vNormal, vec3(0.0, 0.0, 1.0)), safeNormalize(vViewDir, vec3(0.0, 0.0, 1.0)))), 0.0, 1.0);
+    float softEdge = safePow(ndv, 0.85);
+    float axialFade = smoothstep(0.0, 0.14, vUv.y) * (1.0 - smoothstep(0.55, 1.0, vUv.y));
     float alpha = softEdge * axialFade * uOpacity;
     if (alpha < 0.004) discard;
     gl_FragColor = vec4(uColor, alpha);
@@ -331,10 +351,12 @@ export const RIBBON_TRAIL_FRAGMENT = /* glsl */ `
   uniform float uOpacity;
   varying vec2 vUv;
 
+  ${GLSL_SAFE_MATH}
+
   void main() {
-    float headFade = pow(clamp(vUv.x, 0.0, 1.0), 1.65);
-    float widthShape = sin(clamp(vUv.y, 0.0, 1.0) * 3.14159265);
-    float alpha = headFade * pow(widthShape, 0.9) * uOpacity;
+    float headFade = safePow(clamp(vUv.x, 0.0, 1.0), 1.65);
+    float widthShape = max(0.0, sin(clamp(vUv.y, 0.0, 1.0) * 3.14159265));
+    float alpha = headFade * safePow(widthShape, 0.9) * uOpacity;
     if (alpha < 0.008) discard;
     vec3 col = mix(uColor, vec3(1.4, 1.35, 1.25), headFade * 0.45);
     gl_FragColor = vec4(col, alpha);
@@ -347,11 +369,13 @@ export const PLASMA_DETONATION_VERTEX = /* glsl */ `
   varying vec3 vNormal;
   varying vec3 vViewDir;
 
+  ${GLSL_SAFE_MATH}
+
   void main() {
-    vLocalPos = normalize(position);
+    vLocalPos = safeNormalize(position, vec3(0.0, 1.0, 0.0));
     vec4 mvPos = modelViewMatrix * vec4(position, 1.0);
-    vNormal = normalize(normalMatrix * normal);
-    vViewDir = normalize(-mvPos.xyz);
+    vNormal = safeNormalize(normalMatrix * normal, vec3(0.0, 0.0, 1.0));
+    vViewDir = safeNormalize(-mvPos.xyz, vec3(0.0, 0.0, 1.0));
     gl_Position = projectionMatrix * mvPos;
   }
 `;
@@ -366,17 +390,18 @@ export const PLASMA_DETONATION_FRAGMENT = /* glsl */ `
   varying vec3 vNormal;
   varying vec3 vViewDir;
 
+  ${GLSL_SAFE_MATH}
   ${GLSL_FBM_3D}
 
   void main() {
-    float ndv = abs(dot(normalize(vNormal), normalize(vViewDir)));
+    float ndv = clamp(abs(dot(safeNormalize(vNormal, vec3(0.0, 0.0, 1.0)), safeNormalize(vViewDir, vec3(0.0, 0.0, 1.0)))), 0.0, 1.0);
     float n1 = fbm(vLocalPos * 4.5 + vec3(uTime * 0.55, -uTime * 0.42, uTime * 0.38));
     float n2 = fbm(vLocalPos * 9.5 - vec3(uTime * 0.85, uTime * 0.6, -uTime * 0.5));
     float filament = smoothstep(0.28, 0.88, n1 * 0.65 + n2 * 0.35);
 
     float heat = clamp(ndv * 0.72 + filament * 0.62 - uProgress * 0.35, 0.0, 1.3);
     vec3 col = mix(uOuterColor, uCoreColor, smoothstep(0.2, 0.95, heat));
-    col += vec3(1.45, 1.32, 1.05) * pow(max(0.0, heat - 0.55), 2.0) * 1.4;
+    col += vec3(1.45, 1.32, 1.05) * safePow(max(0.0, heat - 0.55), 2.0) * 1.4;
 
     float fresnelFade = smoothstep(0.02, 0.42, ndv);
     float alpha = clamp((0.35 + 0.65 * filament) * fresnelFade * uOpacity, 0.0, 0.95);
@@ -399,9 +424,11 @@ export const SHOCK_RING_FRAGMENT = /* glsl */ `
   uniform float uOpacity;
   varying vec2 vUv;
 
+  ${GLSL_SAFE_MATH}
+
   void main() {
     float radial = 1.0 - abs(vUv.y - 0.5) * 2.0;
-    float sharp = pow(clamp(radial, 0.0, 1.0), 2.8);
+    float sharp = safePow(clamp(radial, 0.0, 1.0), 2.8);
     float alpha = sharp * uOpacity;
     if (alpha < 0.008) discard;
     gl_FragColor = vec4(uColor * (1.2 + sharp * 0.9), alpha);
@@ -414,11 +441,13 @@ export const MACH_WAKE_VERTEX = /* glsl */ `
   varying vec3 vNormal;
   varying vec3 vViewDir;
 
+  ${GLSL_SAFE_MATH}
+
   void main() {
     vUv = uv;
     vec4 mvPos = modelViewMatrix * vec4(position, 1.0);
-    vNormal = normalize(normalMatrix * normal);
-    vViewDir = normalize(-mvPos.xyz);
+    vNormal = safeNormalize(normalMatrix * normal, vec3(0.0, 0.0, 1.0));
+    vViewDir = safeNormalize(-mvPos.xyz, vec3(0.0, 0.0, 1.0));
     gl_Position = projectionMatrix * mvPos;
   }
 `;
@@ -431,11 +460,14 @@ export const MACH_WAKE_FRAGMENT = /* glsl */ `
   varying vec3 vNormal;
   varying vec3 vViewDir;
 
+  ${GLSL_SAFE_MATH}
+
   void main() {
-    float ndv = abs(dot(normalize(vNormal), normalize(vViewDir)));
-    float rim = pow(1.0 - ndv, 1.9);
-    float axial = pow(clamp(1.0 - vUv.y, 0.0, 1.0), 1.45) * smoothstep(0.0, 0.14, vUv.y);
-    float streak = 0.6 + 0.4 * sin(vUv.x * 37.699 + vUv.y * 18.0 - uTime * 9.5);
+    float ndv = clamp(abs(dot(safeNormalize(vNormal, vec3(0.0, 0.0, 1.0)), safeNormalize(vViewDir, vec3(0.0, 0.0, 1.0)))), 0.0, 1.0);
+    float rim = safePow(1.0 - ndv, 1.9);
+    // vUv.y = 1 at the wide/forward end when rotated -pi/2 or nose-oriented; fade smoothly at both ends with brightest sheath near tip
+    float axial = safePow(clamp(vUv.y, 0.0, 1.0), 1.35) * smoothstep(1.0, 0.84, vUv.y);
+    float streak = 0.6 + 0.4 * sin(vUv.x * 37.699 - vUv.y * 18.0 - uTime * 9.5);
     float alpha = (0.14 + 0.86 * rim) * axial * streak * uOpacity;
     if (alpha < 0.01) discard;
     vec3 col = mix(uColor, vec3(1.5, 1.65, 1.95), rim * 0.55);
@@ -449,11 +481,13 @@ export const SOAP_FILM_4D_VERTEX = /* glsl */ `
   varying vec3 vViewDir;
   varying vec3 vLocalPos;
 
+  ${GLSL_SAFE_MATH}
+
   void main() {
-    vLocalPos = normalize(position);
+    vLocalPos = safeNormalize(position, vec3(0.0, 1.0, 0.0));
     vec4 mvPos = modelViewMatrix * vec4(position, 1.0);
-    vNormal = normalize(normalMatrix * normal);
-    vViewDir = normalize(-mvPos.xyz);
+    vNormal = safeNormalize(normalMatrix * normal, vec3(0.0, 0.0, 1.0));
+    vViewDir = safeNormalize(-mvPos.xyz, vec3(0.0, 0.0, 1.0));
     gl_Position = projectionMatrix * mvPos;
   }
 `;
@@ -465,19 +499,20 @@ export const SOAP_FILM_4D_FRAGMENT = /* glsl */ `
   varying vec3 vViewDir;
   varying vec3 vLocalPos;
 
+  ${GLSL_SAFE_MATH}
   ${GLSL_NOISE_3D}
 
   void main() {
-    vec3 n = normalize(vNormal);
-    vec3 v = normalize(vViewDir);
+    vec3 n = safeNormalize(vNormal, vec3(0.0, 0.0, 1.0));
+    vec3 v = safeNormalize(vViewDir, vec3(0.0, 0.0, 1.0));
     float ndv = clamp(abs(dot(n, v)), 0.0, 1.0);
-    float fresnel = pow(1.0 - ndv, 2.2);
+    float fresnel = safePow(1.0 - ndv, 2.2);
 
     float flow = noise(vLocalPos * 3.6 + vec3(uTime * 0.18, -uTime * 0.14, uTime * 0.11));
     float opd = (1.0 - ndv) * 6.5 + flow * 3.8 + uTime * 0.35;
     vec3 irid = 0.52 + 0.48 * cos(opd + vec3(0.0, 2.094, 4.188));
     vec3 rimCol = mix(vec3(0.38, 0.92, 1.25), irid * 1.45, 0.68);
-    float spec = pow(max(0.0, dot(reflect(-v, n), normalize(vec3(0.45, 0.82, 0.35)))), 28.0);
+    float spec = safePow(max(0.0, dot(reflect(-v, n), normalize(vec3(0.45, 0.82, 0.35)))), 28.0);
 
     vec3 col = rimCol * (0.25 + 1.05 * fresnel) + vec3(1.3, 1.35, 1.45) * spec * 0.55;
     float alpha = (0.08 + 0.62 * fresnel + spec * 0.25) * uOpacity;
@@ -492,11 +527,13 @@ export const PHOTOID_DEBRIS_VERTEX = /* glsl */ `
   varying vec3 vNormal;
   varying vec3 vViewDir;
 
+  ${GLSL_SAFE_MATH}
+
   void main() {
-    vLocalPos = normalize(position);
+    vLocalPos = safeNormalize(position, vec3(0.0, 1.0, 0.0));
     vec4 mvPos = modelViewMatrix * vec4(position, 1.0);
-    vNormal = normalize(normalMatrix * normal);
-    vViewDir = normalize(-mvPos.xyz);
+    vNormal = safeNormalize(normalMatrix * normal, vec3(0.0, 0.0, 1.0));
+    vViewDir = safeNormalize(-mvPos.xyz, vec3(0.0, 0.0, 1.0));
     gl_Position = projectionMatrix * mvPos;
   }
 `;
@@ -508,13 +545,14 @@ export const PHOTOID_DEBRIS_FRAGMENT = /* glsl */ `
   varying vec3 vNormal;
   varying vec3 vViewDir;
 
+  ${GLSL_SAFE_MATH}
   ${GLSL_FBM_3D}
 
   void main() {
-    float ndv = abs(dot(normalize(vNormal), normalize(vViewDir)));
+    float ndv = clamp(abs(dot(safeNormalize(vNormal, vec3(0.0, 0.0, 1.0)), safeNormalize(vViewDir, vec3(0.0, 0.0, 1.0)))), 0.0, 1.0);
     float streaks = fbm(vLocalPos * 6.0 - vec3(uTime * 0.45));
     float tendrils = smoothstep(0.38, 0.82, streaks);
-    float limb = pow(1.0 - ndv * 0.65, 1.8);
+    float limb = safePow(clamp(1.0 - ndv * 0.65, 0.0, 1.0), 1.8);
     vec3 hotCol = mix(vec3(1.15, 0.38, 0.08), vec3(1.65, 1.18, 0.55), tendrils);
     float alpha = tendrils * limb * uOpacity;
     if (alpha < 0.01) discard;

@@ -151,24 +151,24 @@ function buildCosmicEnvMap(renderer: THREE.WebGLRenderer): THREE.Texture | null 
 
   const keyGlow = new THREE.Mesh(
     new THREE.SphereGeometry(2.6, 16, 12),
-    new THREE.MeshBasicMaterial({ color: new THREE.Color(2.4, 2.0, 1.45) }),
+    new THREE.MeshBasicMaterial({ color: new THREE.Color(7.5, 6.2, 4.4) }),
   );
   keyGlow.position.set(14, 9, 10);
   envScene.add(keyGlow);
 
   const rimGlow = new THREE.Mesh(
     new THREE.SphereGeometry(3.4, 16, 12),
-    new THREE.MeshBasicMaterial({ color: new THREE.Color(0.55, 1.35, 2.05) }),
+    new THREE.MeshBasicMaterial({ color: new THREE.Color(0.95, 2.25, 3.6) }),
   );
   rimGlow.position.set(-15, -5, -12);
   envScene.add(rimGlow);
 
   const bandMesh = new THREE.Mesh(
-    new THREE.TorusGeometry(22, 2.8, 12, 48),
+    new THREE.TorusGeometry(22, 3.2, 12, 48),
     new THREE.MeshBasicMaterial({
-      color: new THREE.Color(0.32, 0.48, 0.75),
+      color: new THREE.Color(0.48, 0.72, 1.15),
       transparent: true,
-      opacity: 0.45,
+      opacity: 0.62,
       side: THREE.BackSide,
     }),
   );
@@ -341,6 +341,8 @@ export class EngineAssetRegistry {
     if (existing) return existing;
     const tex = this.texLoader.load(url);
     tex.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace;
+    tex.wrapS = THREE.RepeatWrapping;
+    tex.wrapT = THREE.ClampToEdgeWrapping;
     tex.anisotropy = this.maxAnisotropy;
     tex.generateMipmaps = true;
     tex.minFilter = THREE.LinearMipmapLinearFilter;
@@ -350,8 +352,9 @@ export class EngineAssetRegistry {
   }
 
   /**
-   * Loads an official public-domain `.glb` spacecraft model, normalizes its bounding box
-   * to `targetExtent`, registers shared geometries/materials/textures as protected, and returns clones.
+   * Loads an official public-domain `.glb` spacecraft model, prunes detached far-outlier stray sub-meshes
+   * (e.g. iss.glb stray `bendedtru*` / `pCylinder*`), upgrades matte PBR materials for crisp cosmic reflections,
+   * normalizes its bounding box to `targetExtent`, registers shared assets as protected, and returns clones.
    */
   async loadNormalizedGLB(url: string, targetExtent: number): Promise<THREE.Group | null> {
     let promise = this.glbTemplatePromises.get(url);
@@ -360,6 +363,33 @@ export class EngineAssetRegistry {
         .loadAsync(url)
         .then((gltf) => {
           const raw = gltf.scene;
+          raw.updateMatrixWorld(true);
+
+          // Prune detached far-outlier stray sub-meshes (e.g. in iss.glb)
+          const meshInfos: { mesh: THREE.Mesh; center: THREE.Vector3 }[] = [];
+          const tmpBox = new THREE.Box3();
+          raw.traverse((obj) => {
+            if (obj instanceof THREE.Mesh) {
+              tmpBox.setFromObject(obj);
+              meshInfos.push({ mesh: obj, center: tmpBox.getCenter(new THREE.Vector3()) });
+            }
+          });
+          if (meshInfos.length > 4) {
+            const xs = meshInfos.map((m) => m.center.x).sort((a, b) => a - b);
+            const ys = meshInfos.map((m) => m.center.y).sort((a, b) => a - b);
+            const zs = meshInfos.map((m) => m.center.z).sort((a, b) => a - b);
+            const mid = Math.floor(meshInfos.length / 2);
+            const median = new THREE.Vector3(xs[mid], ys[mid], zs[mid]);
+            const dists = meshInfos.map((m) => m.center.distanceTo(median)).sort((a, b) => a - b);
+            const medRadius = Math.max(2.0, dists[Math.floor(dists.length * 0.75)]);
+            for (const info of meshInfos) {
+              if (info.center.distanceTo(median) > medRadius * 2.2) {
+                info.mesh.visible = false;
+                info.mesh.parent?.remove(info.mesh);
+              }
+            }
+          }
+
           const wrapper = new THREE.Group();
           const box = new THREE.Box3().setFromObject(raw);
           const center = box.getCenter(new THREE.Vector3());
@@ -378,8 +408,27 @@ export class EngineAssetRegistry {
                   this.protectedMaterials.add(m);
                 }
                 if (m instanceof THREE.MeshStandardMaterial) {
+                  const tag = `${obj.name} ${m.name}`.toLowerCase();
+                  if (!m.map && m.metalness < 0.15) {
+                    if (/mirror|gold|kapton|foil|mylar/.test(tag)) {
+                      m.metalness = 0.92;
+                      m.roughness = 0.18;
+                      if (/mirror/.test(tag)) m.color.set("#ecc055");
+                    } else if (/solar|array|cell|panel/.test(tag)) {
+                      m.metalness = 0.45;
+                      m.roughness = 0.24;
+                    } else {
+                      m.metalness = 0.72;
+                      m.roughness = 0.34;
+                      m.color.lerp(new THREE.Color("#cfd9e6"), 0.35);
+                    }
+                  }
+                  if (!m.normalMap) {
+                    m.normalMap = this.metalNormalTex;
+                    m.normalScale.set(0.24, 0.24);
+                  }
                   m.envMap = this.envMap;
-                  m.envMapIntensity = 1.25;
+                  m.envMapIntensity = 1.45;
                   for (const tex of [m.map, m.normalMap, m.roughnessMap, m.metalnessMap, m.emissiveMap, m.aoMap]) {
                     if (tex) this.protectedTextures.add(tex);
                   }

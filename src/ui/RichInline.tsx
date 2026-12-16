@@ -44,7 +44,11 @@ export function RichInline({ text }: { text: string }) {
             return (
               <span
                 key={i}
-                className={isDisplay ? "my-1 block overflow-x-auto" : "inline-block align-baseline"}
+                className={
+                  isDisplay
+                    ? "obs-scroll my-1 block max-w-full overflow-x-auto"
+                    : "obs-scroll inline-block max-w-full overflow-x-auto align-bottom"
+                }
                 dangerouslySetInnerHTML={{ __html: html }}
               />
             );

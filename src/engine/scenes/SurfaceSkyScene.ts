@@ -92,6 +92,7 @@ export class SurfaceSkyScene implements ISceneController {
   private surfaceStarCoronas: THREE.Sprite[] = [];
   private surfaceStarFlares: THREE.Sprite[] = [];
   private surfaceSunLights: THREE.DirectionalLight[] = [];
+  private shadowKeyLight: THREE.DirectionalLight;
   private surfaceHemiLight: THREE.HemisphereLight;
   private surfaceTerrainMat: THREE.MeshStandardMaterial;
   private smoothSkyDirs: THREE.Vector3[] = [
@@ -164,7 +165,7 @@ export class SurfaceSkyScene implements ISceneController {
     cloudDome.renderOrder = 4;
     this.group.add(cloudDome);
 
-    const planeGeo = new THREE.PlaneGeometry(140, 140, 88, 88);
+    const planeGeo = new THREE.PlaneGeometry(240, 240, 112, 112);
     planeGeo.rotateX(-Math.PI / 2);
     const posAttr = planeGeo.attributes.position as THREE.BufferAttribute;
     const colArr = new Float32Array(posAttr.count * 3);
@@ -203,15 +204,15 @@ export class SurfaceSkyScene implements ISceneController {
     this.group.add(terrain);
 
     this.surfaceBasinMat = new THREE.MeshStandardMaterial({
-      color: "#2b3c4f",
+      color: "#1b2b3d",
       normalMap: assets.waterNormalTex,
-      normalScale: new THREE.Vector2(0.32, 0.32),
-      roughness: 0.1,
-      metalness: 0.56,
+      normalScale: new THREE.Vector2(0.28, 0.28),
+      roughness: 0.08,
+      metalness: 0.04,
       envMap: assets.envMap,
-      envMapIntensity: 1.05,
+      envMapIntensity: 0.85,
       transparent: true,
-      opacity: 0.78,
+      opacity: 0.76,
     });
     const basinMirror = new THREE.Mesh(new THREE.CircleGeometry(9.0, 64), this.surfaceBasinMat);
     basinMirror.rotation.x = -Math.PI / 2;
@@ -412,20 +413,26 @@ export class SurfaceSkyScene implements ISceneController {
     this.group.add(this.surfaceHemiLight);
 
     const temps = [5850, 4300, 7900];
-    const shadowSize = ctx.isSoftwareRenderer ? 512 : 1024;
+    const shadowSize = ctx.isSoftwareRenderer ? 512 : 2048;
+
+    this.shadowKeyLight = new THREE.DirectionalLight("#ffffff", 0);
+    this.shadowKeyLight.castShadow = true;
+    this.shadowKeyLight.shadow.mapSize.set(shadowSize, shadowSize);
+    this.shadowKeyLight.shadow.camera.near = 1;
+    this.shadowKeyLight.shadow.camera.far = 70;
+    this.shadowKeyLight.shadow.camera.left = -18;
+    this.shadowKeyLight.shadow.camera.right = 18;
+    this.shadowKeyLight.shadow.camera.top = 18;
+    this.shadowKeyLight.shadow.camera.bottom = -18;
+    this.shadowKeyLight.shadow.bias = -0.0004;
+    this.shadowKeyLight.shadow.normalBias = 0.05;
+    this.shadowKeyLight.target.position.set(0, 0, pyrZ * 0.65);
+    this.group.add(this.shadowKeyLight, this.shadowKeyLight.target);
+
     for (let i = 0; i < 3; i++) {
       const [lr, lg, lb] = kelvinToLinearRgb(temps[i]);
       const dLight = new THREE.DirectionalLight(new THREE.Color(lr, lg, lb), 1.4);
-      dLight.castShadow = i === 0;
-      dLight.shadow.mapSize.set(shadowSize, shadowSize);
-      dLight.shadow.camera.near = 1;
-      dLight.shadow.camera.far = 70;
-      dLight.shadow.camera.left = -18;
-      dLight.shadow.camera.right = 18;
-      dLight.shadow.camera.top = 18;
-      dLight.shadow.camera.bottom = -18;
-      dLight.shadow.bias = -0.0004;
-      dLight.shadow.normalBias = 0.05;
+      dLight.castShadow = false;
       dLight.target.position.set(0, 0, pyrZ * 0.65);
       this.group.add(dLight, dLight.target);
       this.surfaceSunLights.push(dLight);
@@ -656,7 +663,7 @@ export class SurfaceSkyScene implements ISceneController {
 
       if (mesh.visible && dir.y > 0.03) {
         this.tmpPos.copy(mesh.position);
-        this.tmpPos.y -= discR * 1.15;
+        this.tmpPos.y = Math.max(1.5, this.tmpPos.y - discR * 1.15);
         const scr = ctx.projectToScreen(this.tmpPos);
         const sunLetter = String.fromCharCode(65 + i);
         labelsOut.push({
@@ -671,9 +678,20 @@ export class SurfaceSkyScene implements ISceneController {
       }
     }
 
-    for (let i = 0; i < this.surfaceSunLights.length; i++) {
-      this.surfaceSunLights[i].castShadow =
-        i === dominantSunIdx && this.surfaceSunLights[i].intensity > 0.06;
+    // Route the dominant sky sun through one constant shadow-casting DirectionalLight
+    // to eliminate shader-recompilation flicker and avoid double-lighting.
+    const domLight = this.surfaceSunLights[dominantSunIdx];
+    if (domLight) {
+      this.shadowKeyLight.position.set(
+        domLight.position.x,
+        Math.max(8, domLight.position.y),
+        domLight.position.z,
+      );
+      this.shadowKeyLight.color.copy(domLight.color);
+      this.shadowKeyLight.intensity = domLight.intensity;
+      domLight.intensity = 0;
+    } else {
+      this.shadowKeyLight.intensity = 0;
     }
 
     const daylight = THREE.MathUtils.clamp(daylightAccum * 1.1, 0.015, 1.0);

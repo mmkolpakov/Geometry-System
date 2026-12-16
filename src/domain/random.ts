@@ -20,9 +20,13 @@ export function hashIndex(index: number, salt = 0): number {
   return (mixed >>> 0) / 4294967296;
 }
 
-/** Deterministic integer xorshift hash returning [normalized in [-1, 1], nextSeed]. */
+/** Deterministic 32-bit integer xorshift hash returning [normalized in [-1, 1], nextSeed]. */
 export function xorshiftNoise(seed: number): [number, number] {
-  const x = (seed ^ (seed >>> 13)) * 1274126177;
-  const next = x >>> 0;
-  return [((x ^ (x >>> 16)) >>> 0) / 2147483648 - 1, next];
+  let s = (seed | 0) || 0x6d2b79f5;
+  s ^= s << 13;
+  s ^= s >>> 17;
+  s ^= s << 5;
+  s = Math.imul(s, 1597334677) || 0x9e3779b9;
+  const next = s >>> 0;
+  return [next / 2147483648 - 1, next];
 }

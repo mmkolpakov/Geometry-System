@@ -7,6 +7,7 @@ export function HudCanvasDock() {
   const {
     locale,
     act,
+    hudCollapsed,
     solarPlaying,
     triplePlaying,
     dimMode,
@@ -18,6 +19,7 @@ export function HudCanvasDock() {
     useShallow((s) => ({
       locale: s.locale,
       act: s.act,
+      hudCollapsed: s.hudCollapsed,
       solarPlaying: s.solarPlaying,
       triplePlaying: s.triplePlaying,
       dimMode: s.dimMode,
@@ -49,14 +51,18 @@ export function HudCanvasDock() {
   };
 
   return (
-    <div className="obs-bar pointer-events-auto mb-1 flex items-center gap-0.5 self-end rounded-xl p-1 text-xs shadow-lg">
+    <div
+      className={`obs-bar pointer-events-auto mb-1 items-center gap-0.5 self-end rounded-xl p-1 text-xs shadow-lg ${
+        !hudCollapsed ? "hidden md:flex" : "flex"
+      }`}
+    >
       {hasPlayToggle && (
         <button
           type="button"
           onClick={togglePlay}
           title={isPlaying ? ui.pause : ui.play}
           aria-label={isPlaying ? ui.pause : ui.play}
-          className="rounded-lg p-1.5 text-amber-bright transition hover:bg-white/10"
+          className="obs-touch-target flex items-center justify-center rounded-lg p-1.5 text-amber-bright transition hover:bg-white/10"
         >
           {isPlaying ? <Pause size={14} /> : <Play size={14} />}
         </button>
@@ -67,7 +73,7 @@ export function HudCanvasDock() {
         onClick={() => requestCameraZoom(1)}
         title={ui.zoomIn}
         aria-label={ui.zoomIn}
-        className="rounded-lg p-1.5 text-ink-secondary transition hover:bg-white/10 hover:text-white"
+        className="obs-touch-target flex items-center justify-center rounded-lg p-1.5 text-ink-secondary transition hover:bg-white/10 hover:text-white"
       >
         <ZoomIn size={14} />
       </button>
@@ -77,7 +83,7 @@ export function HudCanvasDock() {
         onClick={() => requestCameraZoom(-1)}
         title={ui.zoomOut}
         aria-label={ui.zoomOut}
-        className="rounded-lg p-1.5 text-ink-secondary transition hover:bg-white/10 hover:text-white"
+        className="obs-touch-target flex items-center justify-center rounded-lg p-1.5 text-ink-secondary transition hover:bg-white/10 hover:text-white"
       >
         <ZoomOut size={14} />
       </button>
@@ -86,7 +92,7 @@ export function HudCanvasDock() {
         onClick={requestCameraReset}
         title={ui.resetView}
         aria-label={ui.resetView}
-        className="rounded-lg p-1.5 text-ink-secondary transition hover:bg-white/10 hover:text-white"
+        className="obs-touch-target flex items-center justify-center rounded-lg p-1.5 text-ink-secondary transition hover:bg-white/10 hover:text-white"
       >
         <RotateCcw size={14} />
       </button>

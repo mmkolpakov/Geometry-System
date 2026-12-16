@@ -67,7 +67,7 @@ export function AudioControls({ compact = false }: { compact?: boolean }) {
 
   if (compact) {
     return (
-      <div ref={wrapRef} className="relative flex items-center">
+      <div ref={wrapRef} className="flex items-center sm:relative">
         <div className="obs-bar flex items-center gap-0.5 rounded-xl p-0.5 text-xs">
           <button
             type="button"
@@ -75,7 +75,7 @@ export function AudioControls({ compact = false }: { compact?: boolean }) {
             onClick={handleToggle}
             title={audioEnabled ? ui.audioOn : ui.audioOff}
             aria-pressed={audioEnabled}
-            className={`flex items-center gap-1 rounded-lg px-2 py-1.5 transition ${
+            className={`obs-touch-target flex items-center justify-center gap-1 rounded-lg px-2 py-1.5 transition ${
               audioEnabled
                 ? "bg-amber font-semibold text-canvas"
                 : "text-ink-secondary hover:bg-white/10 hover:text-white"
@@ -93,7 +93,7 @@ export function AudioControls({ compact = false }: { compact?: boolean }) {
             aria-expanded={deckOpen}
             aria-label={ui.audioDeckTitle}
             title={ui.audioThemes[audioTheme]}
-            className={`flex items-center gap-1 rounded-lg px-1.5 py-1.5 transition ${
+            className={`obs-touch-target flex items-center justify-center gap-1 rounded-lg px-1.5 py-1.5 transition ${
               deckOpen
                 ? "bg-white/14 text-white"
                 : "text-ink-secondary hover:bg-white/10 hover:text-white"
@@ -109,7 +109,7 @@ export function AudioControls({ compact = false }: { compact?: boolean }) {
             role="dialog"
             data-testid="music-deck-popover"
             aria-label={ui.audioDeckTitle}
-            className="obs-panel absolute right-0 top-full z-40 mt-2 w-72 space-y-2.5 rounded-2xl p-3.5 text-xs text-ink-primary shadow-2xl"
+            className="obs-panel obs-scroll absolute inset-x-0 top-full z-40 mt-2 max-h-[68dvh] w-auto space-y-2.5 overflow-y-auto rounded-2xl p-3.5 text-xs text-ink-primary shadow-2xl sm:left-auto sm:right-0 sm:w-72"
           >
             <div className="flex items-center justify-between">
               <span className="font-semibold tracking-wider uppercase text-amber">
@@ -130,7 +130,7 @@ export function AudioControls({ compact = false }: { compact?: boolean }) {
                     data-testid={`audio-track-${id}`}
                     aria-pressed={active}
                     onClick={() => handleThemeSelect(id)}
-                    className={`flex items-center justify-between rounded-xl border px-2.5 py-1.5 text-left transition ${
+                    className={`flex min-h-[38px] items-center justify-between rounded-xl border px-3 py-2 text-left transition ${
                       active
                         ? "border-amber/70 bg-amber/16 font-semibold text-amber-bright"
                         : "border-white/10 bg-white/4 text-ink-secondary hover:bg-white/10 hover:text-white"
@@ -143,7 +143,7 @@ export function AudioControls({ compact = false }: { compact?: boolean }) {
               })}
             </div>
 
-            <div className="space-y-1.5 border-t border-white/10 pt-2">
+            <div className="border-t border-white/10 pt-2">
               <label className="flex items-center justify-between gap-2 text-ink-secondary">
                 <span>{ui.audioVolumeLabel}</span>
                 <input
@@ -154,22 +154,9 @@ export function AudioControls({ compact = false }: { compact?: boolean }) {
                   value={audioVolume}
                   onChange={(e) => handleVolume(parseFloat(e.target.value))}
                   aria-label={ui.audioVolumeLabel}
-                  className="obs-slider w-32"
+                  className="obs-slider w-36"
                 />
               </label>
-
-              <select
-                value={audioTheme}
-                onChange={(e) => handleThemeSelect(e.target.value as AudioThemeId)}
-                aria-label={ui.audioThemeLabel}
-                className="w-full rounded-xl border border-white/12 bg-inset px-2.5 py-1 text-xs text-ink-primary"
-              >
-                {AUDIO_THEME_IDS.map((id) => (
-                  <option key={id} value={id} className="bg-surface">
-                    {ui.audioThemes[id]}
-                  </option>
-                ))}
-              </select>
             </div>
           </div>
         )}

@@ -1,7 +1,8 @@
 /**
- * Procedural 6-Track Web Audio Synthesizer & Mastering Chain for Ephemeris v6.0.
- * Fixes theme-switching ramp lags, scheduler catch-up bursts, and dispose resets,
- * exposing `window.__ephemerisAudioDiag` (+ `window.__konturAudioDiag` alias).
+ * Procedural 6-Track Web Audio Synthesizer & Mastering Chain for Ephemeris v8.0.
+ * Features dual-slot instant crossfade track switching, proper AudioContext.resume() chaining,
+ * stereo ping-pong tape delay, warmth EQ -> compressor -> brickwall limiter mastering,
+ * and active-voice shutdown hooks exposing `window.__ephemerisAudioDiag`.
  */
 
 import type { ActId, AudioThemeId } from "../state/observatoryStore";
@@ -19,6 +20,7 @@ import {
   playCs80BrassPad,
   playFeltPiano,
   playGlassBellArp,
+  playSingingLead,
   playSpiccato,
   playStringsChord,
   type VoiceHost,
@@ -37,7 +39,20 @@ export interface AudioDiagnostics {
   rms: number;
 }
 
-const MAX_ACTIVE_VOICES = 28;
+interface TrackSlot {
+  master: GainNode;
+  brassBus: GainNode;
+  stringsBus: GainNode;
+  pianoBus: GainNode;
+  guitarBassBus: GainNode;
+  leadBellBus: GainNode;
+  drumBus: GainNode;
+  organTap: GainNode;
+  stopFns: Set<() => void>;
+  cleanupTimer: number | null;
+}
+
+const MAX_ACTIVE_VOICES = 36;
 
 export class CosmicAudioEngine implements VoiceHost {
   ctx!: AudioContext;
@@ -49,11 +64,10 @@ export class CosmicAudioEngine implements VoiceHost {
   private analyser: AnalyserNode | null = null;
   private analyserBins: Float32Array<ArrayBuffer> | null = null;
 
-  private brassBus: GainNode | null = null;
-  private stringsBus: GainNode | null = null;
-  private pianoBus: GainNode | null = null;
-  private guitarBassBus: GainNode | null = null;
   private clockFxBus: GainNode | null = null;
+
+  private trackSlots: [TrackSlot, TrackSlot] | null = null;
+  private activeSlotIdx: 0 | 1 = 0;
 
   private organOscA: OscillatorNode | null = null;
   private organOscB: OscillatorNode | null = null;
@@ -72,12 +86,14 @@ export class CosmicAudioEngine implements VoiceHost {
   private nextClockTime = 0;
   private stepCount = 0;
   private activeVoices = 0;
+  private prevLeadHz = 0;
+  private switchEpoch = 0;
 
   private targetGain(): number {
     if (!this.enabled || document.hidden) {
       return 0.0001;
     }
-    return Math.max(0.0001, Math.pow(this.volume, 1.32) * 0.76);
+    return Math.max(0.0001, Math.pow(this.volume, 1.32) * 0.78);
   }
 
   private activeProfile(): MotifProfile {
@@ -85,6 +101,10 @@ export class CosmicAudioEngine implements VoiceHost {
       return THEME_MOTIFS[this.theme];
     }
     return ACT_MOTIFS[this.currentAct];
+  }
+
+  private activeSlot(): TrackSlot | null {
+    return this.trackSlots ? this.trackSlots[this.activeSlotIdx] : null;
   }
 
   getDiagnostics(): AudioDiagnostics {
@@ -118,18 +138,29 @@ export class CosmicAudioEngine implements VoiceHost {
     if (document.hidden || !this.enabled) {
       this.stopScheduler();
       this.masterGain.gain.cancelScheduledValues(now);
-      this.masterGain.gain.setTargetAtTime(0.0001, now, 0.14);
+      this.masterGain.gain.setTargetAtTime(0.0001, now, 0.12);
     } else {
       if (this.audioCtx.state === "suspended") {
-        void this.audioCtx.resume();
+        void this.audioCtx.resume().then(() => {
+          if (!this.enabled || document.hidden || !this.audioCtx || !this.masterGain) return;
+          this.fadeMasterIn();
+          this.startScheduler();
+        });
       }
-      this.nextNoteTime = now + 0.03;
+      this.nextNoteTime = now + 0.025;
       this.nextClockTime = now + 0.05;
-      this.masterGain.gain.cancelScheduledValues(now);
-      this.masterGain.gain.setTargetAtTime(this.targetGain(), now, 0.25);
+      this.fadeMasterIn();
       this.startScheduler();
     }
   };
+
+  private fadeMasterIn(): void {
+    if (!this.audioCtx || !this.masterGain || !this.enabled || document.hidden) return;
+    const now = this.audioCtx.currentTime;
+    this.masterGain.gain.cancelScheduledValues(now);
+    this.masterGain.gain.setValueAtTime(Math.max(0.002, this.masterGain.gain.value), now);
+    this.masterGain.gain.setTargetAtTime(this.targetGain(), now, 0.14);
+  }
 
   toggleFromUserGesture(
     next: boolean,
@@ -147,24 +178,26 @@ export class CosmicAudioEngine implements VoiceHost {
     this.currentAct = act;
     if (next) {
       this.ensureInitialized();
-      if (this.audioCtx?.state === "suspended") {
-        void this.audioCtx.resume();
+      const ctx = this.audioCtx;
+      if (!ctx) return;
+
+      if (ctx.state === "suspended") {
+        void ctx.resume().then(() => {
+          if (!this.enabled || this.audioCtx !== ctx || document.hidden) return;
+          this.applyProfileImmediate(true, false);
+          this.fadeMasterIn();
+          this.startScheduler();
+        });
+      } else if (!document.hidden) {
+        this.applyProfileImmediate(true, false);
+        this.fadeMasterIn();
+        this.startScheduler();
       }
-      if (this.masterGain && this.audioCtx && !document.hidden) {
-        const now = this.audioCtx.currentTime;
-        this.applyProfileImmediate(true);
-        this.masterGain.gain.cancelScheduledValues(now);
-        this.masterGain.gain.setValueAtTime(
-          Math.max(0.002, this.masterGain.gain.value),
-          now,
-        );
-        this.masterGain.gain.setTargetAtTime(this.targetGain(), now, 0.22);
-      }
-      this.startScheduler();
     } else {
       if (this.masterGain && this.audioCtx) {
-        this.masterGain.gain.cancelScheduledValues(this.audioCtx.currentTime);
-        this.masterGain.gain.setTargetAtTime(0.0001, this.audioCtx.currentTime, 0.2);
+        const now = this.audioCtx.currentTime;
+        this.masterGain.gain.cancelScheduledValues(now);
+        this.masterGain.gain.setTargetAtTime(0.0001, now, 0.06);
       }
       this.stopScheduler();
     }
@@ -175,32 +208,93 @@ export class CosmicAudioEngine implements VoiceHost {
     if (this.audioCtx && this.masterGain && this.enabled && !document.hidden) {
       const now = this.audioCtx.currentTime;
       this.masterGain.gain.cancelScheduledValues(now);
-      this.masterGain.gain.setTargetAtTime(this.targetGain(), now, 0.08);
+      this.masterGain.gain.setTargetAtTime(this.targetGain(), now, 0.06);
     }
   }
 
   setTheme(theme: AudioThemeId): void {
     const changed = this.theme !== theme;
     this.theme = theme;
-    if (this.audioCtx && this.enabled && changed) {
-      this.applyProfileImmediate(true);
+    if (!this.enabled) return;
+    this.ensureInitialized();
+    const ctx = this.audioCtx;
+    if (!ctx) return;
+    if (ctx.state === "suspended") {
+      void ctx.resume().then(() => {
+        if (!this.enabled || this.audioCtx !== ctx) return;
+        this.applyProfileImmediate(true, changed);
+        this.fadeMasterIn();
+      });
+    } else if (changed) {
+      this.applyProfileImmediate(true, true);
     }
   }
 
-  private applyProfileImmediate(resetBar: boolean): void {
+  private swapTrackSlot(fadeSec = 0.035): void {
+    if (!this.audioCtx || !this.trackSlots) return;
+    const now = this.audioCtx.currentTime;
+    const oldSlot = this.trackSlots[this.activeSlotIdx];
+    const nextIdx: 0 | 1 = this.activeSlotIdx === 0 ? 1 : 0;
+    const newSlot = this.trackSlots[nextIdx];
+    const epoch = ++this.switchEpoch;
+
+    if (oldSlot.cleanupTimer !== null) {
+      window.clearTimeout(oldSlot.cleanupTimer);
+      oldSlot.cleanupTimer = null;
+    }
+
+    oldSlot.master.gain.cancelScheduledValues(now);
+    oldSlot.master.gain.setValueAtTime(Math.max(0.001, oldSlot.master.gain.value), now);
+    oldSlot.master.gain.exponentialRampToValueAtTime(0.0001, now + fadeSec);
+
+    oldSlot.organTap.gain.cancelScheduledValues(now);
+    oldSlot.organTap.gain.setTargetAtTime(0.0001, now, 0.012);
+
+    const fnsToStop = Array.from(oldSlot.stopFns);
+    oldSlot.stopFns.clear();
+    oldSlot.cleanupTimer = window.setTimeout(() => {
+      oldSlot.cleanupTimer = null;
+      for (const stop of fnsToStop) stop();
+      if (this.switchEpoch === epoch) {
+        oldSlot.master.gain.setValueAtTime(0.0001, this.audioCtx?.currentTime ?? 0);
+      }
+    }, Math.round(fadeSec * 1000) + 12);
+
+    if (newSlot.cleanupTimer !== null) {
+      window.clearTimeout(newSlot.cleanupTimer);
+      newSlot.cleanupTimer = null;
+    }
+    newSlot.master.gain.cancelScheduledValues(now);
+    newSlot.master.gain.setValueAtTime(0.001, now);
+    newSlot.master.gain.exponentialRampToValueAtTime(1.0, now + fadeSec);
+
+    newSlot.organTap.gain.cancelScheduledValues(now);
+    newSlot.organTap.gain.setTargetAtTime(1.0, now, 0.018);
+
+    this.activeSlotIdx = nextIdx;
+  }
+
+  private applyProfileImmediate(resetBar: boolean, crossfade: boolean): void {
     const ctx = this.audioCtx;
     if (!ctx) return;
     const prof = this.activeProfile();
     const now = ctx.currentTime;
 
+    if (crossfade) {
+      this.swapTrackSlot(0.035);
+    }
+
     if (resetBar) {
       this.stepCount = 0;
-      this.nextNoteTime = now + 0.02;
+      this.prevLeadHz = 0;
+      this.nextNoteTime = now + 0.015;
       this.nextClockTime = now + 0.04;
     }
 
     if (this.organOscA && this.organOscB && this.organSub && this.organFilter && this.organGain) {
-      const barIdx = resetBar ? 0 : Math.floor(this.stepCount / 8) % prof.bars.length;
+      const barIdx = resetBar
+        ? 0
+        : Math.floor(this.stepCount / prof.meterSteps) % prof.bars.length;
       const rootHz = prof.bars[barIdx];
       this.organOscA.frequency.cancelScheduledValues(now);
       this.organOscB.frequency.cancelScheduledValues(now);
@@ -208,26 +302,127 @@ export class CosmicAudioEngine implements VoiceHost {
       this.organFilter.frequency.cancelScheduledValues(now);
       this.organGain.gain.cancelScheduledValues(now);
 
-      this.organOscA.frequency.setTargetAtTime(rootHz, now, 0.05);
-      this.organOscB.frequency.setTargetAtTime(rootHz * 1.5, now, 0.05);
-      this.organSub.frequency.setTargetAtTime(rootHz * 0.5, now, 0.05);
+      this.organOscA.frequency.setTargetAtTime(rootHz, now, 0.025);
+      this.organOscB.frequency.setTargetAtTime(rootHz * 1.5, now, 0.025);
+      this.organSub.frequency.setTargetAtTime(rootHz * 0.5, now, 0.025);
       this.organFilter.frequency.setTargetAtTime(
         prof.cutoffBase + this.tension01 * 640,
         now,
-        0.08,
+        0.04,
       );
-      this.organGain.gain.setTargetAtTime(
-        prof.organLevel * (0.48 + this.tension01 * 0.25),
-        now,
-        0.06,
-      );
+      const organTarget =
+        prof.organLevel > 0.01
+          ? prof.organLevel * (0.48 + this.tension01 * 0.25)
+          : 0.0001;
+      this.organGain.gain.setTargetAtTime(organTarget, now, 0.025);
     }
 
     if (this.enabled && !document.hidden && resetBar) {
-      this.scheduleStepAt(now + 0.02);
-      this.nextNoteTime = now + 0.02 + prof.stepMs / 1000;
+      this.scheduleStepAt(now + 0.015);
+      this.nextNoteTime = now + 0.015 + prof.stepMs / 1000;
       this.startScheduler();
     }
+  }
+
+  private buildTrackSlot(
+    ctx: AudioContext,
+    drySumBus: GainNode,
+    wetSendBus: GainNode,
+    tapeDelaySendBus: GainNode,
+    organGainNode: GainNode,
+    initialGain: number,
+  ): TrackSlot {
+    const master = ctx.createGain();
+    master.gain.value = initialGain;
+
+    const wetMaster = ctx.createGain();
+    wetMaster.gain.value = initialGain;
+    wetMaster.connect(wetSendBus);
+
+    const delayMaster = ctx.createGain();
+    delayMaster.gain.value = initialGain;
+    delayMaster.connect(tapeDelaySendBus);
+
+    master.connect(drySumBus);
+
+    const makeStem = (dryAmt: number, wetAmt: number, delayAmt = 0): GainNode => {
+      const bus = ctx.createGain();
+      const d = ctx.createGain();
+      const w = ctx.createGain();
+      d.gain.value = dryAmt;
+      w.gain.value = wetAmt;
+      bus.connect(d);
+      bus.connect(w);
+      d.connect(master);
+      w.connect(wetMaster);
+      if (delayAmt > 0) {
+        const dl = ctx.createGain();
+        dl.gain.value = delayAmt;
+        bus.connect(dl);
+        dl.connect(delayMaster);
+      }
+      return bus;
+    };
+
+    const organTap = ctx.createGain();
+    organTap.gain.value = initialGain;
+    organGainNode.connect(organTap);
+    const organStem = makeStem(0.74, 0.68, 0.0);
+    organTap.connect(organStem);
+
+    // Synchronize wetMaster/delayMaster gain automation with slot.master cleanly
+    const origMaster = master;
+    const slotProxyMaster = new Proxy(origMaster, {
+      get(target, prop, receiver) {
+        if (prop === "gain") {
+          const g = target.gain;
+          return {
+            get value() {
+              return g.value;
+            },
+            set value(v: number) {
+              g.value = v;
+              wetMaster.gain.value = v;
+              delayMaster.gain.value = v;
+            },
+            cancelScheduledValues(t: number) {
+              g.cancelScheduledValues(t);
+              wetMaster.gain.cancelScheduledValues(t);
+              delayMaster.gain.cancelScheduledValues(t);
+            },
+            setValueAtTime(v: number, t: number) {
+              g.setValueAtTime(v, t);
+              wetMaster.gain.setValueAtTime(v, t);
+              delayMaster.gain.setValueAtTime(v, t);
+            },
+            setTargetAtTime(v: number, t: number, tc: number) {
+              g.setTargetAtTime(v, t, tc);
+              wetMaster.gain.setTargetAtTime(v, t, tc);
+              delayMaster.gain.setTargetAtTime(v, t, tc);
+            },
+            exponentialRampToValueAtTime(v: number, t: number) {
+              g.exponentialRampToValueAtTime(v, t);
+              wetMaster.gain.exponentialRampToValueAtTime(v, t);
+              delayMaster.gain.exponentialRampToValueAtTime(v, t);
+            },
+          };
+        }
+        return Reflect.get(target, prop, receiver);
+      },
+    });
+
+    return {
+      master: slotProxyMaster,
+      brassBus: makeStem(0.78, 0.58, 0.14),
+      stringsBus: makeStem(0.62, 0.82, 0.08),
+      pianoBus: makeStem(0.7, 0.72, 0.22),
+      guitarBassBus: makeStem(0.86, 0.36, 0.24),
+      leadBellBus: makeStem(0.74, 0.56, 0.38),
+      drumBus: makeStem(0.92, 0.12, 0.0),
+      organTap,
+      stopFns: new Set(),
+      cleanupTimer: null,
+    };
   }
 
   private ensureInitialized(): void {
@@ -236,16 +431,29 @@ export class CosmicAudioEngine implements VoiceHost {
     if (!AudioCtx) return;
 
     const ctx = new AudioCtx();
-    const softClip = ctx.createWaveShaper();
-    softClip.curve = createSoftClipCurve(1.38);
-    softClip.oversample = "2x";
+
+    // Warmth mastering EQ -> gentle compressor -> brickwall soft-clip limiter -> analyser
+    const warmthShelf = ctx.createBiquadFilter();
+    warmthShelf.type = "lowshelf";
+    warmthShelf.frequency.value = 140;
+    warmthShelf.gain.value = 2.5;
+
+    const mudCut = ctx.createBiquadFilter();
+    mudCut.type = "peaking";
+    mudCut.frequency.value = 280;
+    mudCut.Q.value = 1.2;
+    mudCut.gain.value = -1.5;
 
     const compressor = ctx.createDynamicsCompressor();
-    compressor.threshold.value = -14;
-    compressor.knee.value = 18;
-    compressor.ratio.value = 4;
-    compressor.attack.value = 0.008;
-    compressor.release.value = 0.24;
+    compressor.threshold.value = -15;
+    compressor.knee.value = 16;
+    compressor.ratio.value = 3.6;
+    compressor.attack.value = 0.01;
+    compressor.release.value = 0.22;
+
+    const softClip = ctx.createWaveShaper();
+    softClip.curve = createSoftClipCurve(1.28);
+    softClip.oversample = "2x";
 
     const analyser = ctx.createAnalyser();
     analyser.fftSize = 256;
@@ -254,48 +462,72 @@ export class CosmicAudioEngine implements VoiceHost {
     const masterGain = ctx.createGain();
     masterGain.gain.value = 0.0001;
 
-    const dryBus = ctx.createGain();
-    dryBus.gain.value = 0.88;
+    const drySumBus = ctx.createGain();
+    drySumBus.gain.value = 0.88;
 
-    const wetSend = ctx.createGain();
-    wetSend.gain.value = 0.72;
+    const wetSendBus = ctx.createGain();
+    wetSendBus.gain.value = 0.68;
 
     const convolver = ctx.createConvolver();
     convolver.buffer = createCathedralImpulse(ctx, 4.2);
     const wetHPF = ctx.createBiquadFilter();
     wetHPF.type = "highpass";
-    wetHPF.frequency.value = 115;
+    wetHPF.frequency.value = 120;
 
-    dryBus.connect(masterGain);
-    wetSend.connect(convolver);
+    drySumBus.connect(masterGain);
+    wetSendBus.connect(convolver);
     convolver.connect(wetHPF);
     wetHPF.connect(masterGain);
 
-    masterGain.connect(softClip);
-    softClip.connect(compressor);
-    compressor.connect(analyser);
+    // Stereo ping-pong tape delay (310ms L / 465ms R, LP 1900Hz, feedback 0.24)
+    const tapeDelaySendBus = ctx.createGain();
+    tapeDelaySendBus.gain.value = 0.55;
+    const delayL = ctx.createDelay(1.0);
+    const delayR = ctx.createDelay(1.0);
+    delayL.delayTime.value = 0.31;
+    delayR.delayTime.value = 0.465;
+    const delayLp = ctx.createBiquadFilter();
+    delayLp.type = "lowpass";
+    delayLp.frequency.value = 1900;
+    const fbL = ctx.createGain();
+    const fbR = ctx.createGain();
+    fbL.gain.value = 0.24;
+    fbR.gain.value = 0.24;
+    const panDelayL = ctx.createStereoPanner();
+    const panDelayR = ctx.createStereoPanner();
+    panDelayL.pan.value = -0.62;
+    panDelayR.pan.value = 0.62;
+
+    tapeDelaySendBus.connect(delayL);
+    delayL.connect(delayLp);
+    delayLp.connect(panDelayL);
+    panDelayL.connect(masterGain);
+    delayLp.connect(fbR);
+    fbR.connect(delayR);
+    delayR.connect(panDelayR);
+    panDelayR.connect(masterGain);
+    delayR.connect(fbL);
+    fbL.connect(delayL);
+
+    masterGain.connect(warmthShelf);
+    warmthShelf.connect(mudCut);
+    mudCut.connect(compressor);
+    compressor.connect(softClip);
+    softClip.connect(analyser);
     analyser.connect(ctx.destination);
 
-    const makeStem = (dryAmt: number, wetAmt: number): GainNode => {
-      const bus = ctx.createGain();
-      const d = ctx.createGain();
-      const w = ctx.createGain();
-      d.gain.value = dryAmt;
-      w.gain.value = wetAmt;
-      bus.connect(d);
-      bus.connect(w);
-      d.connect(dryBus);
-      w.connect(wetSend);
-      return bus;
-    };
+    // Clock FX bus (dry/wet directly into master)
+    const clockFxBus = ctx.createGain();
+    const clockDry = ctx.createGain();
+    const clockWet = ctx.createGain();
+    clockDry.gain.value = 0.84;
+    clockWet.gain.value = 0.44;
+    clockFxBus.connect(clockDry);
+    clockFxBus.connect(clockWet);
+    clockDry.connect(drySumBus);
+    clockWet.connect(wetSendBus);
 
-    const subOrganBus = makeStem(0.74, 0.68);
-    const brassBus = makeStem(0.76, 0.62);
-    const stringsBus = makeStem(0.62, 0.82);
-    const pianoBus = makeStem(0.68, 0.78);
-    const guitarBassBus = makeStem(0.84, 0.42);
-    const clockFxBus = makeStem(0.82, 0.48);
-
+    // Continuous organ voice feeding active TrackSlot
     const organWave = createOrganWave(ctx);
     const prof = this.activeProfile();
     const rootHz = prof.bars[0];
@@ -339,14 +571,30 @@ export class CosmicAudioEngine implements VoiceHost {
     gSub.connect(organFilter);
 
     const organGain = ctx.createGain();
-    organGain.gain.value = prof.organLevel * 0.55;
+    organGain.gain.value = prof.organLevel > 0.01 ? prof.organLevel * 0.55 : 0.0001;
     organFilter.connect(organGain);
-    organGain.connect(subOrganBus);
 
     organOscA.start();
     organOscB.start();
     organSub.start();
     organDriftLfo.start();
+
+    const slot0 = this.buildTrackSlot(
+      ctx,
+      drySumBus,
+      wetSendBus,
+      tapeDelaySendBus,
+      organGain,
+      1.0,
+    );
+    const slot1 = this.buildTrackSlot(
+      ctx,
+      drySumBus,
+      wetSendBus,
+      tapeDelaySendBus,
+      organGain,
+      0.0001,
+    );
 
     document.addEventListener("visibilitychange", this.onVisibilityChange);
 
@@ -355,11 +603,9 @@ export class CosmicAudioEngine implements VoiceHost {
     this.masterGain = masterGain;
     this.analyser = analyser;
     this.analyserBins = analyserBins;
-    this.brassBus = brassBus;
-    this.stringsBus = stringsBus;
-    this.pianoBus = pianoBus;
-    this.guitarBassBus = guitarBassBus;
     this.clockFxBus = clockFxBus;
+    this.trackSlots = [slot0, slot1];
+    this.activeSlotIdx = 0;
     this.organOscA = organOscA;
     this.organOscB = organOscB;
     this.organSub = organSub;
@@ -373,19 +619,18 @@ export class CosmicAudioEngine implements VoiceHost {
     this.stopScheduler();
     if (!this.enabled || !this.audioCtx) return;
     if (this.nextNoteTime < this.audioCtx.currentTime) {
-      this.nextNoteTime = this.audioCtx.currentTime + 0.03;
+      this.nextNoteTime = this.audioCtx.currentTime + 0.025;
     }
     this.schedulerTimer = window.setInterval(() => {
       if (!this.enabled || document.hidden || !this.audioCtx) return;
       const now = this.audioCtx.currentTime;
-      // Guard against browser timer catch-up bursts after tab throttling
       if (this.nextNoteTime < now - 0.15) {
-        this.nextNoteTime = now + 0.025;
+        this.nextNoteTime = now + 0.02;
       }
       if (this.nextClockTime < now - 0.15) {
         this.nextClockTime = now + 0.04;
       }
-      const horizon = now + 0.14;
+      const horizon = now + 0.12;
       while (this.nextNoteTime < horizon) {
         this.scheduleStepAt(this.nextNoteTime);
         const prof = this.activeProfile();
@@ -397,7 +642,7 @@ export class CosmicAudioEngine implements VoiceHost {
           this.nextClockTime += this.clockIntervalSec;
         }
       }
-    }, 45);
+    }, 40);
   }
 
   private stopScheduler(): void {
@@ -407,19 +652,29 @@ export class CosmicAudioEngine implements VoiceHost {
     }
   }
 
-  acquireVoice(): boolean {
+  acquireVoice(onForceStop?: () => void): boolean {
     if (this.activeVoices >= MAX_ACTIVE_VOICES) return false;
     this.activeVoices++;
+    const slot = this.activeSlot();
+    if (onForceStop && slot) {
+      slot.stopFns.add(onForceStop);
+    }
     return true;
   }
 
-  releaseVoice = (): void => {
+  releaseVoice = (onForceStop?: () => void): void => {
     this.activeVoices = Math.max(0, this.activeVoices - 1);
+    if (onForceStop && this.trackSlots) {
+      this.trackSlots[0].stopFns.delete(onForceStop);
+      this.trackSlots[1].stopFns.delete(onForceStop);
+    }
   };
 
   private scheduleStepAt(t: number): void {
+    const slot = this.activeSlot();
     if (
       !this.audioCtx ||
+      !slot ||
       !this.organOscA ||
       !this.organOscB ||
       !this.organSub ||
@@ -429,9 +684,11 @@ export class CosmicAudioEngine implements VoiceHost {
     }
 
     const prof = this.activeProfile();
-    const barNumber = Math.floor(this.stepCount / 8);
+    const stepsPerBar = prof.meterSteps;
+    const barNumber = Math.floor(this.stepCount / stepsPerBar);
     const barIdx = barNumber % prof.bars.length;
-    const stepInBar = this.stepCount % prof.pattern[barIdx].length;
+    const row = prof.pattern[barIdx];
+    const stepInBar = this.stepCount % row.length;
     const isBarStart = stepInBar === 0;
     const stepIdx = this.stepCount++;
 
@@ -442,32 +699,46 @@ export class CosmicAudioEngine implements VoiceHost {
       this.organOscA.frequency.setTargetAtTime(rootHz, t, 0.35);
       this.organOscB.frequency.setTargetAtTime(rootHz * 1.5, t, 0.35);
       this.organSub.frequency.setTargetAtTime(rootHz * 0.5, t, 0.35);
-      this.organGain.gain.setTargetAtTime(
-        prof.organLevel * (0.48 + this.tension01 * 0.25),
-        t,
-        0.35,
-      );
+      const organTarget =
+        prof.organLevel > 0.01
+          ? prof.organLevel * (0.48 + this.tension01 * 0.25)
+          : 0.0001;
+      this.organGain.gain.setTargetAtTime(organTarget, t, 0.28);
 
-      if (this.stringsBus && prof.stringsLevel > 0.08 && barNumber % 2 === 0) {
-        playStringsChord(this, this.stringsBus, rootHz * 2, third, this.tension01, t, prof.stringsLevel * 0.16);
+      if (prof.stringsLevel > 0.08 && barNumber % 2 === 0) {
+        playStringsChord(
+          this,
+          slot.stringsBus,
+          rootHz * 2,
+          third,
+          this.tension01,
+          t,
+          prof.stringsLevel * 0.16,
+        );
       }
 
-      if (this.brassBus && prof.cs80Level > 0.15) {
-        playCs80BrassPad(this, this.brassBus, rootHz * 2, third, t, prof.cs80Level * 0.15);
+      if (prof.cs80Level > 0.15) {
+        playCs80BrassPad(this, slot.brassBus, rootHz * 2, third, t, prof.cs80Level * 0.15);
       }
 
-      if (this.brassBus && this.tension01 >= 0.72 && barIdx === 0 && prof.brassLevel > 0.12) {
-        playBraaam(this, this.brassBus, rootHz, t, prof.brassLevel * (0.34 + this.tension01 * 0.16));
+      if (this.tension01 >= 0.72 && barIdx === 0 && prof.brassLevel > 0.12) {
+        playBraaam(
+          this,
+          slot.brassBus,
+          rootHz,
+          t,
+          prof.brassLevel * (0.34 + this.tension01 * 0.16),
+        );
       }
     }
 
-    const mult = prof.pattern[barIdx][stepInBar];
+    const mult = row[stepInBar];
     const leadHz = rootHz * mult;
 
-    if (this.pianoBus && prof.pianoLevel > 0.04) {
+    if (prof.pianoLevel > 0.04) {
       playFeltPiano(
         this,
-        this.pianoBus,
+        slot.pianoBus,
         leadHz,
         t,
         prof.pianoLevel * 0.26,
@@ -475,10 +746,10 @@ export class CosmicAudioEngine implements VoiceHost {
       );
     }
 
-    if (this.pianoBus && prof.bellArpLevel > 0.05) {
+    if (prof.bellArpLevel > 0.05) {
       playGlassBellArp(
         this,
-        this.pianoBus,
+        slot.leadBellBus,
         leadHz * 2.0,
         t,
         prof.bellArpLevel * 0.18,
@@ -486,35 +757,50 @@ export class CosmicAudioEngine implements VoiceHost {
       );
     }
 
+    if (prof.leadLevel > 0.08 && (stepInBar === 0 || stepInBar === 3 || stepInBar === 5)) {
+      const melodyHz = leadHz * (prof.flavor === "kino-pulse" ? 1.0 : 2.0);
+      playSingingLead(
+        this,
+        slot.leadBellBus,
+        melodyHz,
+        this.prevLeadHz || melodyHz * 0.96,
+        t,
+        (prof.stepMs / 1000) * 1.9,
+        prof.leadLevel * 0.14,
+        stepInBar === 3 ? -0.18 : 0.18,
+      );
+      this.prevLeadHz = melodyHz;
+    }
+
     if (
-      this.stringsBus &&
       (prof.flavor === "glass-minimal" || this.tension01 > 0.52) &&
+      prof.stringsLevel > 0.12 &&
       (stepInBar === 0 || stepInBar === 3 || stepInBar === 6)
     ) {
       const spiccAmp =
         prof.flavor === "glass-minimal"
           ? 0.12
           : 0.07 + (this.tension01 - 0.52) * 0.22;
-      playSpiccato(
+      playSpiccato(this, slot.stringsBus, rootHz * (stepInBar === 6 ? 1.5 : 1.0), t, spiccAmp);
+    }
+
+    if (prof.guitarLevel > 0.05 && [0, 2, 3, 5, 6].includes(stepInBar)) {
+      playChorusGuitar(this, slot.guitarBassBus, leadHz * 0.5, t, prof.guitarLevel * 0.24);
+    }
+
+    if (prof.bassPulseLevel > 0.05) {
+      const accent = isBarStart || stepInBar === 4 ? 1.15 : 0.82;
+      playBassPulse(
         this,
-        this.stringsBus,
-        rootHz * (stepInBar === 6 ? 1.5 : 1.0),
+        slot.guitarBassBus,
+        rootHz * 0.5,
         t,
-        spiccAmp,
+        prof.bassPulseLevel * 0.24 * accent,
       );
     }
 
-    if (this.guitarBassBus && prof.guitarLevel > 0.05 && [0, 2, 3, 5, 6].includes(stepInBar)) {
-      playChorusGuitar(this, this.guitarBassBus, leadHz * 0.5, t, prof.guitarLevel * 0.22);
-    }
-
-    if (this.guitarBassBus && prof.bassPulseLevel > 0.05) {
-      const accent = isBarStart || stepInBar === 4 ? 1.15 : 0.82;
-      playBassPulse(this, this.guitarBassBus, rootHz * 0.5, t, prof.bassPulseLevel * 0.24 * accent);
-    }
-
-    if (this.guitarBassBus && prof.drumLevel > 0.05) {
-      playAnalogDrumStep(this, this.guitarBassBus, stepInBar, t, prof.drumLevel);
+    if (prof.drumLevel > 0.05 && prof.drumStyle !== "none") {
+      playAnalogDrumStep(this, slot.drumBus, stepInBar, t, prof.drumLevel, prof.drumStyle);
     }
   }
 
@@ -532,7 +818,7 @@ export class CosmicAudioEngine implements VoiceHost {
     }
 
     if (actChanged && this.theme === "auto") {
-      this.applyProfileImmediate(true);
+      this.applyProfileImmediate(true, true);
     } else {
       const prof = this.activeProfile();
       const now = this.audioCtx.currentTime;
@@ -545,12 +831,13 @@ export class CosmicAudioEngine implements VoiceHost {
   }
 
   triggerPulse(kind: PulseSoundKind = "chime"): void {
+    const slot = this.activeSlot();
     if (!this.enabled || !this.audioCtx || !this.clockFxBus || document.hidden) return;
     const now = this.audioCtx.currentTime;
 
     if (kind === "braaam") {
-      if (this.brassBus) {
-        playBraaam(this, this.brassBus, this.activeProfile().bars[0], now, 0.38);
+      if (slot) {
+        playBraaam(this, slot.brassBus, this.activeProfile().bars[0], now, 0.38);
       }
       return;
     }
@@ -595,9 +882,9 @@ export class CosmicAudioEngine implements VoiceHost {
       return;
     }
 
-    if (this.pianoBus) {
+    if (slot) {
       for (const freq of [440, 659.25]) {
-        playFeltPiano(this, this.pianoBus, freq, now, 0.2, 0);
+        playFeltPiano(this, slot.pianoBus, freq, now, 0.2, 0);
       }
     }
   }
@@ -605,9 +892,21 @@ export class CosmicAudioEngine implements VoiceHost {
   dispose(): void {
     this.enabled = false;
     this.stepCount = 0;
+    this.prevLeadHz = 0;
     this.nextNoteTime = 0;
     this.nextClockTime = 0;
     this.stopScheduler();
+    if (this.trackSlots) {
+      for (const slot of this.trackSlots) {
+        if (slot.cleanupTimer !== null) {
+          window.clearTimeout(slot.cleanupTimer);
+          slot.cleanupTimer = null;
+        }
+        for (const stop of slot.stopFns) stop();
+        slot.stopFns.clear();
+      }
+      this.trackSlots = null;
+    }
     if (typeof document !== "undefined") {
       document.removeEventListener("visibilitychange", this.onVisibilityChange);
     }
@@ -617,10 +916,6 @@ export class CosmicAudioEngine implements VoiceHost {
       this.masterGain = null;
       this.analyser = null;
       this.analyserBins = null;
-      this.brassBus = null;
-      this.stringsBus = null;
-      this.pianoBus = null;
-      this.guitarBassBus = null;
       this.clockFxBus = null;
       this.organOscA = null;
       this.organOscB = null;

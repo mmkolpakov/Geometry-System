@@ -2,12 +2,13 @@
  * Planetary sky dome, atmosphere rim, Earth surface (aurora + ocean glint), clouds, and Saturn ring shaders.
  */
 
-import { GLSL_NOISE_2D } from "./common";
+import { GLSL_NOISE_2D, GLSL_SAFE_MATH } from "./common";
 
 export const SURFACE_SKY_VERTEX = /* glsl */ `
   varying vec3 vDir;
+  ${GLSL_SAFE_MATH}
   void main() {
-    vDir = normalize(position);
+    vDir = safeNormalize(position, vec3(0.0, 1.0, 0.0));
     gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
   }
 `;
@@ -21,6 +22,8 @@ export const SURFACE_SKY_FRAGMENT = /* glsl */ `
   uniform float uTime;
   varying vec3 vDir;
 
+  ${GLSL_SAFE_MATH}
+
   float hash31(vec3 p) {
     p = fract(p * 0.1031);
     p += dot(p, p.yzx + 33.33);
@@ -28,9 +31,9 @@ export const SURFACE_SKY_FRAGMENT = /* glsl */ `
   }
 
   void main() {
-    vec3 d = normalize(vDir);
+    vec3 d = safeNormalize(vDir, vec3(0.0, 1.0, 0.0));
     float elev = clamp(d.y, 0.0, 1.0);
-    float horizonBand = pow(1.0 - elev, 4.2);
+    float horizonBand = safePow(1.0 - elev, 4.2);
 
     vec3 nightZenith = vec3(0.003, 0.006, 0.016);
     vec3 nightHorizon = vec3(0.012, 0.022, 0.042);
@@ -51,24 +54,29 @@ export const SURFACE_SKY_FRAGMENT = /* glsl */ `
 
     vec3 zenith = mix(nightZenith, dayZenith, uDaylight);
     vec3 horizon = mix(nightHorizon, dayHorizon, uDaylight);
-    vec3 sky = mix(zenith, horizon, pow(1.0 - elev, 2.3));
+    vec3 sky = mix(zenith, horizon, safePow(1.0 - elev, 2.3));
 
     for (int i = 0; i < 3; i++) {
-      vec3 sDir = normalize(uStarDirs[i]);
+      vec3 sDir = safeNormalize(uStarDirs[i], vec3(0.0, 1.0, 0.0));
       float starElev = sDir.y;
       float twilight = smoothstep(-0.18, 0.14, starElev);
       float aboveHor = smoothstep(-0.04, 0.06, starElev);
-      float cosTheta = max(0.0, dot(d, sDir));
+      float cosTheta = clamp(dot(d, sDir), 0.0, 1.0);
 
       float lowSun = 1.0 - smoothstep(0.0, 0.36, max(0.0, starElev));
       vec3 sunTint = mix(uStarColors[i], vec3(1.0, 0.38, 0.12), lowSun * 0.68);
-      float weight = clamp(pow(max(0.02, uStarFlux[i]), 0.45) * 0.72, 0.08, 1.35);
+      float weight = clamp(safePow(max(0.02, uStarFlux[i]), 0.45) * 0.72, 0.08, 1.35);
 
-      float azGlow = pow(max(0.0, dot(normalize(vec3(d.x, 0.0, d.z)), normalize(vec3(sDir.x, 0.0, sDir.z)))), 4.0);
+      float dHorLen2 = dot(d.xz, d.xz);
+      float sHorLen2 = dot(sDir.xz, sDir.xz);
+      float azCos = (dHorLen2 > 1e-8 && sHorLen2 > 1e-8)
+        ? clamp(dot(d.xz * inversesqrt(dHorLen2), sDir.xz * inversesqrt(sHorLen2)), 0.0, 1.0)
+        : 0.0;
+      float azGlow = safePow(azCos, 4.0);
       sky += sunTint * horizonBand * azGlow * twilight * (0.28 + 0.35 * lowSun) * weight;
 
-      float mieBroad = pow(cosTheta, 10.0) * 0.16;
-      float mieTight = pow(cosTheta, 140.0) * 0.72;
+      float mieBroad = safePow(cosTheta, 10.0) * 0.16;
+      float mieTight = safePow(cosTheta, 140.0) * 0.72;
       // 22-degree hexagonal ice crystal halo around visible stars during cool/stable air
       float halo22 = exp(-pow((cosTheta - 0.92718) * 34.0, 2.0)) * (1.0 - uTempNorm * 0.55) * 0.13;
       sky += sunTint * (mieBroad + mieTight + halo22) * aboveHor * weight;
@@ -123,21 +131,25 @@ export const ATMOSPHERE_RIM_FRAGMENT = /* glsl */ `
   varying vec3 vWorldPos;
   varying vec3 vWorldNormal;
 
+  ${GLSL_SAFE_MATH}
+
   void main() {
-    vec3 N = normalize(vWorldNormal);
-    vec3 V = normalize(cameraPosition - vWorldPos);
-    vec3 L = normalize(uSunWorldPos - vWorldPos);
+    vec3 N = safeNormalize(vWorldNormal, vec3(0.0, 1.0, 0.0));
+    vec3 V = safeNormalize(cameraPosition - vWorldPos, vec3(0.0, 0.0, 1.0));
+    vec3 L = safeNormalize(uSunWorldPos - vWorldPos, vec3(1.0, 0.0, 0.0));
 
     float ndv = clamp(dot(N, V), 0.0, 1.0);
     float ndl = dot(N, L);
-    float fresnel = pow(1.0 - ndv, 3.6);
-    float sunGate = smoothstep(-0.32, 0.28, ndl);
+    // Peaks smoothly near the planetary limb and decays softly to 0 at the outer atmosphere edge
+    float limbCurve = smoothstep(0.02, 0.34, ndv) * safePow(clamp(1.0 - ndv, 0.0, 1.0), 2.4);
+    float sunGate = smoothstep(-0.28, 0.32, ndl);
     float twilight = exp(-pow((ndl - 0.02) * 5.8, 2.0));
-    float mieForward = pow(max(0.0, dot(-V, L)), 7.0) * 0.42;
+    float mieForward = safePow(max(0.0, dot(-V, L)), 7.0) * 0.35;
 
-    vec3 limbCol = mix(uColor, vec3(1.25, 0.44, 0.14), twilight * 0.68);
-    float alpha = fresnel * (0.12 + 0.78 * sunGate) + mieForward * fresnel * 0.55;
-    gl_FragColor = vec4(limbCol * uIntensity * (fresnel * (0.22 + sunGate) + mieForward), clamp(alpha, 0.0, 0.85));
+    vec3 limbCol = mix(uColor, vec3(1.22, 0.44, 0.14), twilight * 0.65);
+    float alpha = limbCurve * (0.14 + 0.86 * sunGate + mieForward * 0.45);
+    if (alpha < 0.005) discard;
+    gl_FragColor = vec4(limbCol * uIntensity * (0.28 + 0.92 * sunGate + mieForward) * limbCurve, clamp(alpha, 0.0, 0.82));
   }
 `;
 
@@ -146,11 +158,13 @@ export const EARTH_SURFACE_VERTEX = /* glsl */ `
   varying vec3 vWorldPos;
   varying vec3 vWorldNormal;
 
+  ${GLSL_SAFE_MATH}
+
   void main() {
     vUv = uv;
     vec4 wp = modelMatrix * vec4(position, 1.0);
     vWorldPos = wp.xyz;
-    vWorldNormal = normalize(mat3(modelMatrix) * normal);
+    vWorldNormal = safeNormalize(mat3(modelMatrix) * normal, vec3(0.0, 1.0, 0.0));
     gl_Position = projectionMatrix * viewMatrix * wp;
   }
 `;
@@ -166,28 +180,31 @@ export const EARTH_SURFACE_FRAGMENT = /* glsl */ `
   varying vec3 vWorldPos;
   varying vec3 vWorldNormal;
 
+  ${GLSL_SAFE_MATH}
+
   void main() {
-    vec3 N = normalize(vWorldNormal);
-    vec3 V = normalize(cameraPosition - vWorldPos);
-    vec3 L = normalize(uSunWorldPos - vWorldPos);
+    vec3 N = safeNormalize(vWorldNormal, vec3(0.0, 1.0, 0.0));
+    vec3 V = safeNormalize(cameraPosition - vWorldPos, vec3(0.0, 0.0, 1.0));
+    vec3 L = safeNormalize(uSunWorldPos - vWorldPos, vec3(1.0, 0.0, 0.0));
     float ndl = dot(N, L);
 
     vec3 dayAlbedo = texture2D(uDayMap, vUv).rgb;
-    float cloudAlpha = texture2D(uCloudMap, vec2(vUv.x + uCloudOffset, vUv.y)).r;
+    float cloudAlpha = texture2D(uCloudMap, vec2(vUv.x + uCloudOffset, vUv.y)).a;
     float cityDensity = texture2D(uCityLightsMap, vUv).r;
 
     // Tangent basis for projected cloud shadow offset
     vec3 T = cross(vec3(0.0, 1.0, 0.0), N);
-    T = length(T) < 1e-4 ? vec3(1.0, 0.0, 0.0) : normalize(T);
+    T = dot(T, T) < 1e-8 ? vec3(1.0, 0.0, 0.0) : normalize(T);
     vec3 B = cross(N, T);
     vec2 shadowUv = vec2(vUv.x + uCloudOffset, vUv.y) + vec2(dot(T, L), dot(B, L)) * 0.0085;
-    float cloudShadow = texture2D(uCloudMap, shadowUv).r;
+    float cloudShadow = texture2D(uCloudMap, shadowUv).a;
 
     // Ocean vs land chroma derivation + crisp GGX-like orbital ocean sun glint
     float ocean = smoothstep(0.04, 0.14, dayAlbedo.b - max(dayAlbedo.r, dayAlbedo.g) * 0.85);
-    vec3 H = normalize(L + V);
-    float fresnel = 0.02 + 0.98 * pow(1.0 - max(0.0, dot(N, V)), 5.0);
-    float spec = pow(max(0.0, dot(N, H)), 96.0) * ocean * (1.0 - cloudAlpha) * max(0.0, ndl);
+    vec3 H = safeNormalize(L + V, N);
+    float ndv = clamp(dot(N, V), 0.0, 1.0);
+    float fresnel = 0.02 + 0.98 * safePow(1.0 - ndv, 5.0);
+    float spec = safePow(max(0.0, dot(N, H)), 96.0) * ocean * (1.0 - cloudAlpha) * max(0.0, ndl);
     vec3 sunGlint = vec3(1.48, 1.36, 1.14) * spec * (0.48 + 0.88 * fresnel);
 
     // Day/night terminator + warm twilight scatter
@@ -210,7 +227,7 @@ export const EARTH_SURFACE_FRAGMENT = /* glsl */ `
 
     vec3 col = mix(nightAmbient, dayLit, dayMask) + cityGlow + auroraCol;
     // Slight sunlit Rayleigh atmospheric scatter across planet limb
-    float rim = pow(1.0 - max(0.0, dot(N, V)), 4.2) * smoothstep(-0.22, 0.35, ndl);
+    float rim = safePow(1.0 - ndv, 4.2) * smoothstep(-0.22, 0.35, ndl);
     col += vec3(0.26, 0.54, 0.96) * rim * 0.65;
 
     gl_FragColor = vec4(col, 1.0);
@@ -242,7 +259,7 @@ export const EARTH_CLOUDS_FRAGMENT = /* glsl */ `
     vec3 N = normalize(vWorldNormal);
     vec3 L = normalize(uSunWorldPos - vWorldPos);
     float ndl = dot(N, L);
-    float c = texture2D(uCloudMap, vUv).r;
+    float c = texture2D(uCloudMap, vUv).a;
     if (c < 0.02) discard;
 
     // 2-tap tangent sunward relief so storm crests catch directional light
@@ -250,7 +267,7 @@ export const EARTH_CLOUDS_FRAGMENT = /* glsl */ `
     T = length(T) < 1e-4 ? vec3(1.0, 0.0, 0.0) : normalize(T);
     vec3 B = cross(N, T);
     vec2 sunStep = vec2(dot(T, L), dot(B, L)) * 0.0045;
-    float cSun = texture2D(uCloudMap, vUv + sunStep).r;
+    float cSun = texture2D(uCloudMap, vUv + sunStep).a;
     float relief = clamp(0.86 + (c - cSun) * 2.1, 0.55, 1.28);
 
     float lit = 0.04 + 1.06 * smoothstep(-0.08, 0.18, ndl);
@@ -333,12 +350,14 @@ export const SATURN_RING_FRAGMENT = /* glsl */ `
   varying vec2 vUv;
   varying vec3 vWorldPos;
 
+  ${GLSL_SAFE_MATH}
+
   void main() {
     vec4 tex = texture2D(uRingTex, vUv);
     if (tex.a < 0.01) discard;
 
-    vec3 L = normalize(uSunWorldPos - vWorldPos);
-    vec3 V = normalize(cameraPosition - vWorldPos);
+    vec3 L = safeNormalize(uSunWorldPos - vWorldPos, vec3(1.0, 0.0, 0.0));
+    vec3 V = safeNormalize(cameraPosition - vWorldPos, vec3(0.0, 0.0, 1.0));
 
     // Ray-sphere umbra/penumbra from ring point toward Sun against Saturn's globe
     vec3 oc = vWorldPos - uPlanetCenter;
@@ -351,7 +370,7 @@ export const SATURN_RING_FRAGMENT = /* glsl */ `
 
     // Icy ring phase scattering (opposition surge + subtle forward glow)
     float phaseCos = dot(L, V);
-    float phaseGain = 0.86 + 0.34 * pow(max(0.0, phaseCos), 2.5) + 0.18 * pow(max(0.0, -phaseCos), 4.0);
+    float phaseGain = 0.86 + 0.34 * safePow(max(0.0, phaseCos), 2.5) + 0.18 * safePow(max(0.0, -phaseCos), 4.0);
 
     vec3 directCol = tex.rgb * phaseGain * planetLit * 1.08;
     vec3 shadowBounce = tex.rgb * vec3(0.07, 0.06, 0.045);
@@ -361,8 +380,9 @@ export const SATURN_RING_FRAGMENT = /* glsl */ `
 
 export const SURFACE_CLOUDS_VERTEX = /* glsl */ `
   varying vec3 vDir;
+  ${GLSL_SAFE_MATH}
   void main() {
-    vDir = normalize(position);
+    vDir = safeNormalize(position, vec3(0.0, 1.0, 0.0));
     gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
   }
 `;
@@ -376,10 +396,11 @@ export const SURFACE_CLOUDS_FRAGMENT = /* glsl */ `
   uniform float uDaylight;
   varying vec3 vDir;
 
+  ${GLSL_SAFE_MATH}
   ${GLSL_NOISE_2D}
 
   void main() {
-    vec3 d = normalize(vDir);
+    vec3 d = safeNormalize(vDir, vec3(0.0, 1.0, 0.0));
     if (d.y < 0.025) discard;
 
     // Project sphere direction onto high-altitude cloud plane
@@ -400,11 +421,11 @@ export const SURFACE_CLOUDS_FRAGMENT = /* glsl */ `
 
     vec3 cloudLit = mix(vec3(0.02, 0.03, 0.05), vec3(0.16, 0.22, 0.31), uDaylight);
     for (int i = 0; i < 3; i++) {
-      vec3 sDir = normalize(uStarDirs[i]);
+      vec3 sDir = safeNormalize(uStarDirs[i], vec3(0.0, 1.0, 0.0));
       float above = smoothstep(-0.08, 0.08, sDir.y);
       float lowSun = 1.0 - smoothstep(0.0, 0.35, max(0.0, sDir.y));
       vec3 rimCol = mix(uStarColors[i], vec3(1.0, 0.42, 0.16), lowSun * 0.7);
-      float forward = pow(max(0.0, dot(d, sDir)), 5.0);
+      float forward = safePow(max(0.0, dot(d, sDir)), 5.0);
       float w = clamp(uStarFlux[i] * 0.5, 0.06, 1.1);
       cloudLit += rimCol * (0.14 + 0.85 * forward + silverEdge * 0.35) * above * w;
     }

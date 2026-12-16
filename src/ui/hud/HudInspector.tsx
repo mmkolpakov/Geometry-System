@@ -8,13 +8,12 @@ import { useObservatoryStore } from "../../state/observatoryStore";
 import { ActControls } from "../acts/actRegistry";
 import { MathFormula } from "../MathFormula";
 import { RichInline } from "../RichInline";
+import { CompactScaleReadout } from "./CompactScaleReadout";
 
 export function HudInspector({
-  scaleReadout,
   physics,
   onPulseSound,
 }: {
-  scaleReadout: string;
   physics: PhysicsController;
   onPulseSound: (kind?: PulseSoundKind) => void;
 }) {
@@ -51,7 +50,7 @@ export function HudInspector({
           type="button"
           data-testid="hud-expand-button"
           onClick={toggleHudCollapsed}
-          className="obs-panel flex items-center gap-2 rounded-xl px-3.5 py-2 text-xs font-medium text-amber-bright transition hover:border-amber/60"
+          className="obs-panel obs-touch-target flex items-center gap-2 rounded-xl px-3.5 py-2 text-xs font-medium text-amber-bright transition hover:border-amber/60"
         >
           <Maximize2 size={14} />
           <span>{ui.showPanel}</span>
@@ -60,7 +59,7 @@ export function HudInspector({
           </span>
         </button>
         <span className="obs-bar rounded-xl px-2.5 py-2 font-mono-tabular text-xs text-cyan md:hidden">
-          {scaleReadout}
+          <CompactScaleReadout />
         </span>
       </div>
     );
@@ -70,7 +69,7 @@ export function HudInspector({
     <aside
       data-hud-role="inspector"
       data-testid="observatory-inspector"
-      className="obs-panel pointer-events-auto flex max-h-full w-full max-w-[420px] flex-col overflow-hidden rounded-2xl p-4 text-ink-primary"
+      className="obs-panel pointer-events-auto flex max-h-[58dvh] w-full max-w-full flex-col overflow-hidden rounded-2xl p-3.5 text-ink-primary md:max-h-full md:w-[388px] md:max-w-[420px] md:p-4"
     >
       {/* Inspector Header */}
       <div className="flex shrink-0 items-start justify-between gap-2">
@@ -94,7 +93,7 @@ export function HudInspector({
           onClick={toggleHudCollapsed}
           title={ui.hidePanel}
           aria-label={ui.hidePanel}
-          className="shrink-0 rounded-lg p-1.5 text-ink-muted transition hover:bg-white/10 hover:text-white"
+          className="obs-touch-target shrink-0 flex items-center justify-center rounded-lg p-1.5 text-ink-muted transition hover:bg-white/10 hover:text-white"
         >
           <Minimize2 size={14} />
         </button>
@@ -194,9 +193,7 @@ export function HudInspector({
       <div className="obs-scroll mt-2.5 min-h-0 flex-1 overflow-y-auto border-t border-white/10 pt-2.5 pr-1">
         <div className="mb-2 flex items-center justify-between text-xs font-semibold tracking-wider uppercase text-ink-muted">
           <span>{ui.controlsSectionTitle}</span>
-          <span className="font-mono-tabular text-[11px] font-normal normal-case text-cyan lg:hidden">
-            {scaleReadout}
-          </span>
+          <CompactScaleReadout className="font-mono-tabular text-[11px] font-normal normal-case text-cyan lg:hidden" />
         </div>
         <ActControls
           actId={currentAct.id}

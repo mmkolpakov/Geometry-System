@@ -158,8 +158,8 @@ export class SolarEraStructures {
       ["uranus", 0.20],
       ["neptune", 0.20],
     ] as const) {
-      const coneGeo = new THREE.ConeGeometry(rad * 1.15, 2.2, 24, 1, true);
-      coneGeo.translate(0, -1.1, 0);
+      const coneGeo = new THREE.CylinderGeometry(0.12 * rad, rad * 1.02, 2.2, 24, 1, true);
+      coneGeo.translate(0, 1.1, 0);
       coneGeo.rotateX(Math.PI / 2);
       const umbra = new THREE.Mesh(
         coneGeo,
@@ -315,7 +315,7 @@ export class SolarEraStructures {
       }
 
       this.plutoVaultGroup.position.set(0, physical ? 0.0085 : 0.08, 0);
-      this.plutoVaultGroup.scale.setScalar(physical ? 0.14 : 1.0);
+      this.plutoVaultGroup.scale.setScalar(physical ? 0.106 : 0.72);
     }
   }
 

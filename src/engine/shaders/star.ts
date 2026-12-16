@@ -2,7 +2,7 @@
  * Stellar photosphere, corona, Gaia PSF starfield, radio wave shell, and gravitational potential well shaders.
  */
 
-import { GLSL_FBM_3D } from "./common";
+import { GLSL_FBM_3D, GLSL_SAFE_MATH } from "./common";
 
 export const GAIA_STAR_VERTEX = /* glsl */ `
   attribute vec3 aColor;
@@ -44,11 +44,13 @@ export const STAR_SURFACE_VERTEX = /* glsl */ `
   varying vec3 vViewDir;
   varying vec3 vLocalPos;
 
+  ${GLSL_SAFE_MATH}
+
   void main() {
-    vLocalPos = normalize(position);
+    vLocalPos = safeNormalize(position, vec3(0.0, 1.0, 0.0));
     vec4 mvPos = modelViewMatrix * vec4(position, 1.0);
-    vNormal = normalize(normalMatrix * normal);
-    vViewDir = normalize(-mvPos.xyz);
+    vNormal = safeNormalize(normalMatrix * normal, vec3(0.0, 0.0, 1.0));
+    vViewDir = safeNormalize(-mvPos.xyz, vec3(0.0, 0.0, 1.0));
     gl_Position = projectionMatrix * mvPos;
   }
 `;
@@ -60,6 +62,7 @@ export const STAR_SURFACE_FRAGMENT = /* glsl */ `
   varying vec3 vViewDir;
   varying vec3 vLocalPos;
 
+  ${GLSL_SAFE_MATH}
   ${GLSL_FBM_3D}
 
   // Fast 2x2x2 3D cellular granulation (8 taps) for crisp solar convection domes & dark intergranular lanes
@@ -86,7 +89,7 @@ export const STAR_SURFACE_FRAGMENT = /* glsl */ `
   }
 
   void main() {
-    float mu = clamp(dot(normalize(vNormal), normalize(vViewDir)), 0.0, 1.0);
+    float mu = clamp(dot(safeNormalize(vNormal, vec3(0.0, 0.0, 1.0)), safeNormalize(vViewDir, vec3(0.0, 0.0, 1.0))), 0.0, 1.0);
     // Solar differential rotation (faster at equator, slower at poles)
     float lat = clamp(vLocalPos.y, -1.0, 1.0);
     float ang = uTime * 0.14 * (1.0 - 0.28 * lat * lat);
@@ -122,10 +125,10 @@ export const STAR_SURFACE_FRAGMENT = /* glsl */ `
 
     vec3 sunDark = uColor * vec3(0.58, 0.44, 0.28);
     vec3 sunBright = uColor * 1.18 + vec3(0.18, 0.12, 0.04);
-    vec3 col = mix(sunDark, sunBright, pow(mu, 0.55) * surf) * limb;
+    vec3 col = mix(sunDark, sunBright, safePow(mu, 0.55) * surf) * limb;
 
     // Chromospheric limb prominence glow triggers subtle bloom only at silhouette rim
-    float rim = pow(oneMinusMu, 3.2) * 0.88;
+    float rim = safePow(oneMinusMu, 3.2) * 0.88;
     col += (uColor * 1.28 + vec3(0.24, 0.10, 0.02)) * rim;
     gl_FragColor = vec4(col, 1.0);
   }
@@ -136,11 +139,13 @@ export const STAR_CORONA_SHELL_VERTEX = /* glsl */ `
   varying vec3 vViewDir;
   varying vec3 vLocalPos;
 
+  ${GLSL_SAFE_MATH}
+
   void main() {
-    vLocalPos = normalize(position);
+    vLocalPos = safeNormalize(position, vec3(0.0, 1.0, 0.0));
     vec4 mvPos = modelViewMatrix * vec4(position, 1.0);
-    vNormal = normalize(normalMatrix * normal);
-    vViewDir = normalize(-mvPos.xyz);
+    vNormal = safeNormalize(normalMatrix * normal, vec3(0.0, 0.0, 1.0));
+    vViewDir = safeNormalize(-mvPos.xyz, vec3(0.0, 0.0, 1.0));
     gl_Position = projectionMatrix * mvPos;
   }
 `;
@@ -152,14 +157,15 @@ export const STAR_CORONA_SHELL_FRAGMENT = /* glsl */ `
   varying vec3 vViewDir;
   varying vec3 vLocalPos;
 
+  ${GLSL_SAFE_MATH}
   ${GLSL_FBM_3D}
 
   void main() {
     // Inner face of BackSide sphere around star: peaks tangent to stellar limb (~0.6..0.95 of shell)
-    float ndv = abs(dot(normalize(vNormal), normalize(vViewDir)));
-    float band = smoothstep(0.0, 0.55, ndv) * pow(1.0 - ndv * 0.55, 2.2);
+    float ndv = clamp(abs(dot(safeNormalize(vNormal, vec3(0.0, 0.0, 1.0)), safeNormalize(vViewDir, vec3(0.0, 0.0, 1.0)))), 0.0, 1.0);
+    float band = smoothstep(0.0, 0.55, ndv) * safePow(clamp(1.0 - ndv * 0.55, 0.0, 1.0), 2.2);
     float streamer = fbm(vLocalPos * 4.2 + vec3(uTime * 0.14, -uTime * 0.09, uTime * 0.11));
-    float prominence = pow(max(0.0, 1.0 - abs(vLocalPos.y) * 1.5), 1.6) *
+    float prominence = safePow(max(0.0, 1.0 - abs(vLocalPos.y) * 1.5), 1.6) *
       smoothstep(0.45, 0.82, fbm(vLocalPos * 8.5 - vec3(uTime * 0.22)));
     float glow = band * (0.42 + 0.85 * streamer + 0.7 * prominence);
     vec3 col = (uColor * 1.15 + vec3(0.18, 0.07, 0.01)) * glow * 0.65;
@@ -173,10 +179,12 @@ export const WAVE_SHELL_VERTEX = /* glsl */ `
   varying vec3 vNormal;
   varying vec3 vViewDir;
 
+  ${GLSL_SAFE_MATH}
+
   void main() {
     vec4 mvPos = modelViewMatrix * vec4(position, 1.0);
-    vNormal = normalize(normalMatrix * normal);
-    vViewDir = normalize(-mvPos.xyz);
+    vNormal = safeNormalize(normalMatrix * normal, vec3(0.0, 0.0, 1.0));
+    vViewDir = safeNormalize(-mvPos.xyz, vec3(0.0, 0.0, 1.0));
     gl_Position = projectionMatrix * mvPos;
   }
 `;
@@ -187,9 +195,11 @@ export const WAVE_SHELL_FRAGMENT = /* glsl */ `
   varying vec3 vNormal;
   varying vec3 vViewDir;
 
+  ${GLSL_SAFE_MATH}
+
   void main() {
-    float ndv = abs(dot(normalize(vNormal), normalize(vViewDir)));
-    float fresnel = pow(1.0 - ndv, 3.2);
+    float ndv = clamp(abs(dot(safeNormalize(vNormal, vec3(0.0, 0.0, 1.0)), safeNormalize(vViewDir, vec3(0.0, 0.0, 1.0)))), 0.0, 1.0);
+    float fresnel = safePow(1.0 - ndv, 3.2);
     float alpha = (0.03 + 0.68 * fresnel) * uOpacity;
     gl_FragColor = vec4(uColor * (1.05 + 0.85 * fresnel), alpha);
   }

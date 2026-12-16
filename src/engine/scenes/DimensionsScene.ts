@@ -326,7 +326,7 @@ export class DimensionsScene implements ISceneController {
     haloWarpRing.rotation.y = Math.PI / 2;
     haloWarpRing.position.x = -0.04;
     const haloWake = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.02, 0.14, 0.68, 16, 1, true),
+      new THREE.CylinderGeometry(0.015, 0.092, 0.68, 16, 1, true),
       new THREE.ShaderMaterial({
         vertexShader: MACH_WAKE_VERTEX,
         fragmentShader: MACH_WAKE_FRAGMENT,
@@ -342,7 +342,7 @@ export class DimensionsScene implements ISceneController {
       }),
     );
     haloWake.rotation.z = Math.PI / 2;
-    haloWake.position.x = -0.44;
+    haloWake.position.x = -0.39;
     this.haloEscapeShip.add(haloHull, haloWarpRing, haloWake);
     this.haloEscapeShip.position.set(2.1, 0.45, 1.35);
     this.haloEscapeShip.rotation.y = -0.45;

@@ -31,6 +31,7 @@ export class ObservatoryCameraRig {
   private minFov = 14;
   private maxFov = 80;
   private targetFov = 44;
+  private presetBaseNear = 0.1;
   private baseRotateSpeed = 0.85;
   private lastSyncedStoreFov = 58;
 
@@ -50,11 +51,29 @@ export class ObservatoryCameraRig {
     this.controls.dampingFactor = 0.06;
     this.controls.addEventListener("start", () => {
       this.transitioningCamera = false;
+      this.applyActiveConstraints();
     });
 
     this.domElement.addEventListener("wheel", this.onWheel, { passive: false });
     this.domElement.addEventListener("touchstart", this.onTouchStart, { passive: true });
     this.domElement.addEventListener("touchmove", this.onTouchMove, { passive: false });
+    this.domElement.addEventListener("touchend", this.onTouchEnd, { passive: true });
+    this.domElement.addEventListener("touchcancel", this.onTouchEnd, { passive: true });
+  }
+
+  private clearDampingInertia(): void {
+    const prevDamp = this.controls.enableDamping;
+    this.controls.enableDamping = false;
+    this.controls.update();
+    this.controls.enableDamping = prevDamp;
+  }
+
+  private beginTransition(): void {
+    if (!this.transitioningCamera) {
+      this.clearDampingInertia();
+    }
+    this.transitioningCamera = true;
+    this.relaxConstraintsDuringTransition();
   }
 
   private applyActiveConstraints(): void {
@@ -82,15 +101,18 @@ export class ObservatoryCameraRig {
     this.maxFov = cam.maxFov ?? 80;
     this.baseRotateSpeed = cam.rotateSpeed ?? 0.9;
     this.targetFov = this.baseFov;
+    this.presetBaseNear = cam.near ?? 0.1;
 
     if (this.zoomMode === "fov") {
       this.lastSyncedStoreFov = this.baseFov;
       useObservatoryStore.getState().patch({ surfaceFov: this.baseFov });
     }
 
-    this.camera.fov = this.baseFov;
-    this.camera.near = cam.near ?? 0.1;
+    this.camera.near = this.presetBaseNear;
     this.camera.far = cam.far ?? 1400;
+    if (instant) {
+      this.camera.fov = this.baseFov;
+    }
     this.camera.updateProjectionMatrix();
 
     this.activeEnablePan = cam.enablePan ?? true;
@@ -109,11 +131,10 @@ export class ObservatoryCameraRig {
       this.camera.position.copy(this.targetCamPos);
       this.controls.target.copy(this.targetCamLook);
       this.applyActiveConstraints();
-      this.controls.update();
+      this.clearDampingInertia();
       this.transitioningCamera = false;
     } else {
-      this.transitioningCamera = true;
-      this.relaxConstraintsDuringTransition();
+      this.beginTransition();
     }
   }
 
@@ -124,9 +145,12 @@ export class ObservatoryCameraRig {
       this.controls.minDistance = minDistance;
       this.controls.maxDistance = maxDistance;
     }
-    if (near !== undefined && Math.abs(this.camera.near - near) > 1e-4) {
-      this.camera.near = near;
-      this.camera.updateProjectionMatrix();
+    if (near !== undefined) {
+      this.presetBaseNear = near;
+      if (Math.abs(this.camera.near - near) > 1e-4) {
+        this.camera.near = near;
+        this.camera.updateProjectionMatrix();
+      }
     }
   }
 
@@ -138,8 +162,7 @@ export class ObservatoryCameraRig {
     if (dir.lengthSq() < 0.01) dir.set(0.4, 0.35, 0.85);
     dir.normalize().multiplyScalar(offsetDist);
     this.targetCamPos.copy(worldPos).add(dir);
-    this.transitioningCamera = true;
-    this.relaxConstraintsDuringTransition();
+    this.beginTransition();
   }
 
   flyToSolarTarget(
@@ -174,8 +197,7 @@ export class ObservatoryCameraRig {
     this.hasLastTrackedPos = true;
     this.targetCamLook.copy(worldPos);
     this.targetCamPos.copy(worldPos).addScaledVector(dir, offsetDist);
-    this.transitioningCamera = true;
-    this.relaxConstraintsDuringTransition();
+    this.beginTransition();
   }
 
   reframeTrackedDistance(offsetDist: number): void {
@@ -189,8 +211,7 @@ export class ObservatoryCameraRig {
       this.targetCamPos
         .copy(this.lastTrackedPos)
         .addScaledVector(this.flyToOffsetDir, this.flyToOffsetDist);
-      this.transitioningCamera = true;
-      this.relaxConstraintsDuringTransition();
+      this.beginTransition();
     }
   }
 
@@ -201,8 +222,7 @@ export class ObservatoryCameraRig {
     const orbitRadius = Math.max(0.08, this.activeMinDist);
     this.targetCamLook.copy(this.controls.target);
     this.targetCamPos.copy(this.targetCamLook).addScaledVector(lookDir, -orbitRadius);
-    this.transitioningCamera = true;
-    this.relaxConstraintsDuringTransition();
+    this.beginTransition();
 
     if (fov !== undefined && this.zoomMode === "fov") {
       this.setOpticalFov(fov, true);
@@ -237,8 +257,7 @@ export class ObservatoryCameraRig {
       this.flyToOffsetDir.copy(offset).normalize();
       this.flyToOffsetDist = nextDist;
     }
-    this.transitioningCamera = true;
-    this.relaxConstraintsDuringTransition();
+    this.beginTransition();
   }
 
   private setOpticalFov(nextFov: number, syncStore: boolean): void {
@@ -279,11 +298,16 @@ export class ObservatoryCameraRig {
     this.setOpticalFov(this.targetFov * Math.pow(ratio, 0.9), true);
   };
 
+  private onTouchEnd = (): void => {
+    this.pinchStartDist = 0;
+  };
+
   update(
     camDt: number,
     active: ISceneController,
     state: ObservatoryState,
   ): void {
+    let projDirty = false;
     if (this.zoomMode === "fov") {
       if (Math.abs(state.surfaceFov - this.lastSyncedStoreFov) > 0.15) {
         this.lastSyncedStoreFov = state.surfaceFov;
@@ -296,10 +320,14 @@ export class ObservatoryCameraRig {
       if (Math.abs(this.camera.fov - this.targetFov) > 0.04) {
         const fovAlpha = 1 - Math.exp(-camDt * 12);
         this.camera.fov = THREE.MathUtils.lerp(this.camera.fov, this.targetFov, fovAlpha);
-        this.camera.updateProjectionMatrix();
+        projDirty = true;
       }
       this.controls.rotateSpeed =
         this.baseRotateSpeed * (this.camera.fov / Math.max(10, this.baseFov));
+    } else if (Math.abs(this.camera.fov - this.baseFov) > 0.04) {
+      const fovAlpha = 1 - Math.exp(-camDt * 8);
+      this.camera.fov = THREE.MathUtils.lerp(this.camera.fov, this.baseFov, fovAlpha);
+      projDirty = true;
     }
 
     if (this.transitioningCamera) {
@@ -314,38 +342,89 @@ export class ObservatoryCameraRig {
           .copy(this.tmpVec2)
           .addScaledVector(this.flyToOffsetDir, this.flyToOffsetDist);
       }
+
       const alpha = 1 - Math.exp(-camDt * 6.5);
-      this.camera.position.lerp(this.targetCamPos, alpha);
+      // Interpolate target + spherical offset direction/radius to avoid chord gimbal collapse
+      const curOff = this.tmpVec.copy(this.camera.position).sub(this.controls.target);
+      const tgtOff = this.tmpVec2.copy(this.targetCamPos).sub(this.targetCamLook);
+      const curDist = Math.max(1e-4, curOff.length());
+      const tgtDist = Math.max(1e-4, tgtOff.length());
+      const curDir = curOff.divideScalar(curDist);
+      const tgtDir = tgtOff.divideScalar(tgtDist);
+
+      // Smooth normalized slerp-like spherical interpolation on unit sphere
+      const dotD = curDir.dot(tgtDir);
+      let nextDir: THREE.Vector3;
+      if (dotD > 0.9999) {
+        nextDir = tgtDir;
+      } else if (dotD < -0.9995) {
+        const q = new THREE.Quaternion().setFromAxisAngle(
+          new THREE.Vector3(0, 1, 0),
+          Math.PI * alpha,
+        );
+        nextDir = curDir.clone().applyQuaternion(q);
+      } else {
+        const omega = Math.acos(THREE.MathUtils.clamp(dotD, -1, 1));
+        const sinO = Math.sin(omega);
+        const s0 = Math.sin((1 - alpha) * omega) / sinO;
+        const s1 = Math.sin(alpha * omega) / sinO;
+        nextDir = curDir.multiplyScalar(s0).addScaledVector(tgtDir, s1).normalize();
+      }
+      const nextDist = THREE.MathUtils.lerp(curDist, tgtDist, alpha);
+
       this.controls.target.lerp(this.targetCamLook, alpha);
+      this.camera.position.copy(this.controls.target).addScaledVector(nextDir, nextDist);
+      this.camera.lookAt(this.controls.target);
+
+      const eps = Math.max(1e-4, tgtDist * 0.005);
       if (
-        this.camera.position.distanceTo(this.targetCamPos) < 0.035 &&
-        this.controls.target.distanceTo(this.targetCamLook) < 0.035
+        this.camera.position.distanceTo(this.targetCamPos) < eps &&
+        this.controls.target.distanceTo(this.targetCamLook) < eps
       ) {
         this.camera.position.copy(this.targetCamPos);
         this.controls.target.copy(this.targetCamLook);
         this.transitioningCamera = false;
         this.applyActiveConstraints();
+        this.clearDampingInertia();
       }
-    } else if (
-      this.flyToTrackedId &&
-      active.getTrackedTargetPosition?.(this.flyToTrackedId, state, this.tmpVec2)
-    ) {
-      if (this.hasLastTrackedPos) {
-        this.tmpDelta.copy(this.tmpVec2).sub(this.lastTrackedPos);
-        this.camera.position.add(this.tmpDelta);
-        this.controls.target.add(this.tmpDelta);
+    } else {
+      if (
+        this.flyToTrackedId &&
+        active.getTrackedTargetPosition?.(this.flyToTrackedId, state, this.tmpVec2)
+      ) {
+        if (this.hasLastTrackedPos) {
+          this.tmpDelta.copy(this.tmpVec2).sub(this.lastTrackedPos);
+          this.camera.position.add(this.tmpDelta);
+          this.controls.target.add(this.tmpDelta);
+        }
+        this.lastTrackedPos.copy(this.tmpVec2);
+        this.hasLastTrackedPos = true;
       }
-      this.lastTrackedPos.copy(this.tmpVec2);
-      this.hasLastTrackedPos = true;
+      this.controls.update();
     }
 
-    this.controls.update();
+    // Dynamic near plane preserves crisp z-buffer depth at both micro zoom and solar overview
+    const camDist = this.camera.position.distanceTo(this.controls.target);
+    const dynNear = THREE.MathUtils.clamp(
+      Math.max(this.presetBaseNear, camDist * 0.04),
+      this.presetBaseNear,
+      Math.min(this.camera.far * 0.01, 2.5),
+    );
+    if (Math.abs(this.camera.near - dynNear) > Math.max(1e-4, this.camera.near * 0.15)) {
+      this.camera.near = dynNear;
+      projDirty = true;
+    }
+    if (projDirty) {
+      this.camera.updateProjectionMatrix();
+    }
   }
 
   dispose(): void {
     this.domElement.removeEventListener("wheel", this.onWheel);
     this.domElement.removeEventListener("touchstart", this.onTouchStart);
     this.domElement.removeEventListener("touchmove", this.onTouchMove);
+    this.domElement.removeEventListener("touchend", this.onTouchEnd);
+    this.domElement.removeEventListener("touchcancel", this.onTouchEnd);
     this.controls.dispose();
   }
 }

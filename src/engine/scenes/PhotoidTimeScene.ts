@@ -297,7 +297,7 @@ export class PhotoidTimeScene implements ISceneController {
     this.group.add(this.gargantuaGroup);
 
     const clockRoot = new THREE.Group();
-    clockRoot.position.copy(this.starRoot.position);
+    clockRoot.position.copy(this.gargantuaGroup.position);
     this.group.add(clockRoot);
 
     const outerRing = new THREE.Mesh(

@@ -1,6 +1,6 @@
 /**
- * Procedural Web Audio synthesis voices & impulse builders for Ephemeris v6.0.
- * Shared buffers and curves prevent per-note allocations and keep GC paused-free.
+ * Procedural Web Audio synthesis voices & impulse builders for Ephemeris v8.0.
+ * Shared buffers, zero-buzz PRNG noise, active-voice shutdown hooks, and stereo richness.
  */
 
 import { xorshiftNoise } from "../../domain/random";
@@ -77,8 +77,8 @@ export function createPinkNoiseBuffer(ctx: AudioContext, seconds = 0.5): AudioBu
 
 export interface VoiceHost {
   ctx: AudioContext;
-  acquireVoice(): boolean;
-  releaseVoice(): void;
+  acquireVoice(onForceStop?: () => void): boolean;
+  releaseVoice(onForceStop?: () => void): void;
   pinkNoiseBuffer: AudioBuffer | null;
   brassDriveCurve: Float32Array<ArrayBuffer> | null;
 }
@@ -90,7 +90,7 @@ export function playBraaam(
   t: number,
   amp: number,
 ): void {
-  if (!host.brassDriveCurve || !host.acquireVoice()) return;
+  let cleaned = false;
   const { ctx } = host;
   const o1 = ctx.createOscillator();
   const o2 = ctx.createOscillator();
@@ -98,6 +98,30 @@ export function playBraaam(
   const shaper = ctx.createWaveShaper();
   const lp = ctx.createBiquadFilter();
   const env = ctx.createGain();
+
+  const stopQuick = () => {
+    if (cleaned) return;
+    const now = ctx.currentTime;
+    try {
+      env.gain.cancelScheduledValues(now);
+      env.gain.setTargetAtTime(0.0001, now, 0.015);
+      o1.stop(now + 0.05);
+      o2.stop(now + 0.05);
+      oSub.stop(now + 0.05);
+    } catch {
+      // already stopped
+    }
+  };
+
+  if (!host.brassDriveCurve || !host.acquireVoice(stopQuick)) {
+    o1.disconnect();
+    o2.disconnect();
+    oSub.disconnect();
+    shaper.disconnect();
+    lp.disconnect();
+    env.disconnect();
+    return;
+  }
 
   o1.type = "sawtooth";
   o2.type = "sawtooth";
@@ -127,7 +151,9 @@ export function playBraaam(
   env.connect(bus);
 
   o1.onended = () => {
-    host.releaseVoice();
+    if (cleaned) return;
+    cleaned = true;
+    host.releaseVoice(stopQuick);
     o1.disconnect();
     o2.disconnect();
     oSub.disconnect();
@@ -152,7 +178,7 @@ export function playStringsChord(
   t: number,
   amp: number,
 ): void {
-  if (!host.acquireVoice()) return;
+  let cleaned = false;
   const { ctx } = host;
   const ratios = [1.0, thirdRatio, 1.5];
   const formant = ctx.createBiquadFilter();
@@ -166,19 +192,42 @@ export function playStringsChord(
   lp.frequency.value = 2850 + tension01 * 1100;
 
   const env = ctx.createGain();
+  const vibLfo = ctx.createOscillator();
+  const vibGain = ctx.createGain();
+  const oscs: OscillatorNode[] = [];
+
+  const stopQuick = () => {
+    if (cleaned) return;
+    const now = ctx.currentTime;
+    try {
+      env.gain.cancelScheduledValues(now);
+      env.gain.setTargetAtTime(0.0001, now, 0.015);
+      vibLfo.stop(now + 0.05);
+      for (const o of oscs) o.stop(now + 0.05);
+    } catch {
+      // already stopped
+    }
+  };
+
+  if (!host.acquireVoice(stopQuick)) {
+    formant.disconnect();
+    lp.disconnect();
+    env.disconnect();
+    vibLfo.disconnect();
+    vibGain.disconnect();
+    return;
+  }
+
   env.gain.setValueAtTime(0.0001, t);
   env.gain.linearRampToValueAtTime(amp, t + 0.65);
   env.gain.setValueAtTime(amp * 0.86, t + 2.1);
   env.gain.exponentialRampToValueAtTime(0.0001, t + 3.4);
 
-  const vibLfo = ctx.createOscillator();
   vibLfo.frequency.value = 5.1;
-  const vibGain = ctx.createGain();
   vibGain.gain.setValueAtTime(0, t);
   vibGain.gain.linearRampToValueAtTime(6.0, t + 0.45);
   vibLfo.connect(vibGain);
 
-  const oscs: OscillatorNode[] = [];
   for (let i = 0; i < ratios.length; i++) {
     const o = ctx.createOscillator();
     o.type = "sawtooth";
@@ -193,7 +242,9 @@ export function playStringsChord(
   env.connect(bus);
 
   oscs[0].onended = () => {
-    host.releaseVoice();
+    if (cleaned) return;
+    cleaned = true;
+    host.releaseVoice(stopQuick);
     for (const o of oscs) o.disconnect();
     vibLfo.disconnect();
     vibGain.disconnect();
@@ -217,43 +268,88 @@ export function playCs80BrassPad(
   t: number,
   amp: number,
 ): void {
-  if (!host.acquireVoice()) return;
+  let cleaned = false;
   const { ctx } = host;
   const lp = ctx.createBiquadFilter();
   lp.type = "lowpass";
-  lp.Q.value = 2.8;
-  lp.frequency.setValueAtTime(240, t);
-  lp.frequency.exponentialRampToValueAtTime(1650, t + 0.72);
+  lp.Q.value = 2.6;
+  lp.frequency.setValueAtTime(220, t);
+  lp.frequency.exponentialRampToValueAtTime(1720, t + 0.68);
   lp.frequency.exponentialRampToValueAtTime(520, t + 3.2);
 
   const env = ctx.createGain();
+  const vibLfo = ctx.createOscillator();
+  const vibDepth = ctx.createGain();
+  const panL = ctx.createStereoPanner();
+  const panR = ctx.createStereoPanner();
+  panL.pan.value = -0.26;
+  panR.pan.value = 0.26;
+  const oscs: OscillatorNode[] = [];
+
+  const stopQuick = () => {
+    if (cleaned) return;
+    const now = ctx.currentTime;
+    try {
+      env.gain.cancelScheduledValues(now);
+      env.gain.setTargetAtTime(0.0001, now, 0.015);
+      vibLfo.stop(now + 0.05);
+      for (const o of oscs) o.stop(now + 0.05);
+    } catch {
+      // already stopped
+    }
+  };
+
+  if (!host.acquireVoice(stopQuick)) {
+    lp.disconnect();
+    env.disconnect();
+    vibLfo.disconnect();
+    vibDepth.disconnect();
+    panL.disconnect();
+    panR.disconnect();
+    return;
+  }
+
   env.gain.setValueAtTime(0.0001, t);
-  env.gain.linearRampToValueAtTime(amp, t + 0.48);
-  env.gain.setValueAtTime(amp * 0.82, t + 2.0);
+  env.gain.linearRampToValueAtTime(amp, t + 0.44);
+  env.gain.setValueAtTime(amp * 0.84, t + 2.0);
   env.gain.exponentialRampToValueAtTime(0.0001, t + 3.45);
 
+  vibLfo.frequency.value = 4.8;
+  vibDepth.gain.setValueAtTime(0, t);
+  vibDepth.gain.linearRampToValueAtTime(8.0, t + 0.55);
+  vibLfo.connect(vibDepth);
+
   const ratios = [1.0, thirdRatio, 1.5, 2.0];
-  const oscs: OscillatorNode[] = [];
   for (let i = 0; i < ratios.length; i++) {
     const o = ctx.createOscillator();
     o.type = "sawtooth";
     const f = rootHz * ratios[i];
-    // Classic Vangelis CS-80 expressive pitch glide up into pitch
-    o.frequency.setValueAtTime(f * 0.988, t);
+    o.frequency.setValueAtTime(f * 0.986, t);
     o.frequency.exponentialRampToValueAtTime(f, t + 0.16);
-    o.detune.value = (i - 1.5) * 6.5;
-    o.connect(lp);
+    o.detune.value = (i - 1.5) * 7.0;
+    vibDepth.connect(o.detune);
+    o.connect(i % 2 === 0 ? panL : panR);
     oscs.push(o);
   }
+  panL.connect(lp);
+  panR.connect(lp);
   lp.connect(env);
   env.connect(bus);
 
   oscs[0].onended = () => {
-    host.releaseVoice();
+    if (cleaned) return;
+    cleaned = true;
+    host.releaseVoice(stopQuick);
     for (const o of oscs) o.disconnect();
+    vibLfo.disconnect();
+    vibDepth.disconnect();
+    panL.disconnect();
+    panR.disconnect();
     lp.disconnect();
     env.disconnect();
   };
+  vibLfo.start(t);
+  vibLfo.stop(t + 3.5);
   for (const o of oscs) {
     o.start(t);
     o.stop(t + 3.5);
@@ -268,7 +364,7 @@ export function playFeltPiano(
   amp: number,
   panVal: number,
 ): void {
-  if (!host.acquireVoice()) return;
+  let cleaned = false;
   const { ctx } = host;
   const osc1 = ctx.createOscillator();
   const osc2 = ctx.createOscillator();
@@ -278,6 +374,36 @@ export function playFeltPiano(
   const lp = ctx.createBiquadFilter();
   const pan = ctx.createStereoPanner();
   pan.pan.value = Math.max(-0.8, Math.min(0.8, panVal));
+
+  let hammerSrc: AudioBufferSourceNode | null = null;
+  let hammerLp: BiquadFilterNode | null = null;
+  let hammerGain: GainNode | null = null;
+
+  const stopQuick = () => {
+    if (cleaned) return;
+    const now = ctx.currentTime;
+    try {
+      env.gain.cancelScheduledValues(now);
+      env.gain.setTargetAtTime(0.0001, now, 0.012);
+      osc1.stop(now + 0.04);
+      oscUnison.stop(now + 0.04);
+      osc2.stop(now + 0.04);
+      hammerSrc?.stop(now + 0.02);
+    } catch {
+      // already stopped
+    }
+  };
+
+  if (!host.acquireVoice(stopQuick)) {
+    osc1.disconnect();
+    oscUnison.disconnect();
+    osc2.disconnect();
+    env.disconnect();
+    h2.disconnect();
+    lp.disconnect();
+    pan.disconnect();
+    return;
+  }
 
   osc1.type = "triangle";
   osc1.frequency.setValueAtTime(hz, t);
@@ -291,8 +417,8 @@ export function playFeltPiano(
   h2.gain.exponentialRampToValueAtTime(0.035, t + 0.55);
 
   lp.type = "lowpass";
-  lp.frequency.setValueAtTime(Math.min(4400, hz * 5.2), t);
-  lp.frequency.exponentialRampToValueAtTime(Math.max(400, hz * 1.7), t + 1.2);
+  lp.frequency.setValueAtTime(Math.min(3800, hz * 4.8), t);
+  lp.frequency.exponentialRampToValueAtTime(Math.max(380, hz * 1.6), t + 1.15);
 
   env.gain.setValueAtTime(0.0001, t);
   env.gain.linearRampToValueAtTime(amp, t + 0.015);
@@ -306,21 +432,25 @@ export function playFeltPiano(
   env.connect(pan);
   pan.connect(bus);
 
-  let hammerSrc: AudioBufferSourceNode | null = null;
-  let hammerGain: GainNode | null = null;
   if (host.pinkNoiseBuffer) {
     hammerSrc = ctx.createBufferSource();
     hammerSrc.buffer = host.pinkNoiseBuffer;
+    hammerLp = ctx.createBiquadFilter();
+    hammerLp.type = "lowpass";
+    hammerLp.frequency.setValueAtTime(1400, t);
     hammerGain = ctx.createGain();
-    hammerGain.gain.setValueAtTime(amp * 0.16, t);
-    hammerGain.gain.exponentialRampToValueAtTime(0.0001, t + 0.025);
-    hammerSrc.connect(hammerGain);
+    hammerGain.gain.setValueAtTime(amp * 0.14, t);
+    hammerGain.gain.exponentialRampToValueAtTime(0.0001, t + 0.024);
+    hammerSrc.connect(hammerLp);
+    hammerLp.connect(hammerGain);
     hammerGain.connect(pan);
     hammerSrc.start(t, 0, 0.03);
   }
 
   osc1.onended = () => {
-    host.releaseVoice();
+    if (cleaned) return;
+    cleaned = true;
+    host.releaseVoice(stopQuick);
     osc1.disconnect();
     oscUnison.disconnect();
     osc2.disconnect();
@@ -329,6 +459,7 @@ export function playFeltPiano(
     env.disconnect();
     pan.disconnect();
     hammerSrc?.disconnect();
+    hammerLp?.disconnect();
     hammerGain?.disconnect();
   };
   osc1.start(t);
@@ -347,9 +478,9 @@ export function playGlassBellArp(
   amp: number,
   panVal: number,
 ): void {
-  if (!host.acquireVoice()) return;
+  let cleaned = false;
   const { ctx } = host;
-  // FM crystalline glass bell with gentle Soviet-era tape drift
+  // Inharmonic 1 : 2.756 FM tubular/glass bell with Soviet tape drift
   const mod = ctx.createOscillator();
   const modGain = ctx.createGain();
   const carrier = ctx.createOscillator();
@@ -357,19 +488,41 @@ export function playGlassBellArp(
   const pan = ctx.createStereoPanner();
   pan.pan.value = Math.max(-0.8, Math.min(0.8, panVal));
 
+  const stopQuick = () => {
+    if (cleaned) return;
+    const now = ctx.currentTime;
+    try {
+      env.gain.cancelScheduledValues(now);
+      env.gain.setTargetAtTime(0.0001, now, 0.012);
+      mod.stop(now + 0.04);
+      carrier.stop(now + 0.04);
+    } catch {
+      // already stopped
+    }
+  };
+
+  if (!host.acquireVoice(stopQuick)) {
+    mod.disconnect();
+    modGain.disconnect();
+    carrier.disconnect();
+    env.disconnect();
+    pan.disconnect();
+    return;
+  }
+
   carrier.type = "sine";
   carrier.frequency.setValueAtTime(hz, t);
   carrier.detune.setValueAtTime(-3, t);
   carrier.detune.linearRampToValueAtTime(4, t + 0.65);
 
   mod.type = "sine";
-  mod.frequency.setValueAtTime(hz * 2.005, t);
-  modGain.gain.setValueAtTime(hz * 0.55, t);
-  modGain.gain.exponentialRampToValueAtTime(1.0, t + 0.45);
+  mod.frequency.setValueAtTime(hz * 2.756, t);
+  modGain.gain.setValueAtTime(hz * 0.85, t);
+  modGain.gain.exponentialRampToValueAtTime(1.5, t + 0.48);
 
   env.gain.setValueAtTime(0.0001, t);
-  env.gain.linearRampToValueAtTime(amp, t + 0.014);
-  env.gain.exponentialRampToValueAtTime(0.0001, t + 1.35);
+  env.gain.linearRampToValueAtTime(amp, t + 0.012);
+  env.gain.exponentialRampToValueAtTime(0.0001, t + 1.45);
 
   mod.connect(modGain);
   modGain.connect(carrier.frequency);
@@ -378,7 +531,9 @@ export function playGlassBellArp(
   pan.connect(bus);
 
   carrier.onended = () => {
-    host.releaseVoice();
+    if (cleaned) return;
+    cleaned = true;
+    host.releaseVoice(stopQuick);
     mod.disconnect();
     modGain.disconnect();
     carrier.disconnect();
@@ -387,8 +542,105 @@ export function playGlassBellArp(
   };
   mod.start(t);
   carrier.start(t);
-  mod.stop(t + 1.4);
-  carrier.stop(t + 1.4);
+  mod.stop(t + 1.5);
+  carrier.stop(t + 1.5);
+}
+
+export function playSingingLead(
+  host: VoiceHost,
+  bus: GainNode,
+  hz: number,
+  prevHz: number,
+  t: number,
+  durSec: number,
+  amp: number,
+  panVal: number,
+): void {
+  let cleaned = false;
+  const { ctx } = host;
+  const o1 = ctx.createOscillator();
+  const o2 = ctx.createOscillator();
+  const lp = ctx.createBiquadFilter();
+  const env = ctx.createGain();
+  const vibLfo = ctx.createOscillator();
+  const vibGain = ctx.createGain();
+  const pan = ctx.createStereoPanner();
+  pan.pan.value = Math.max(-0.7, Math.min(0.7, panVal));
+
+  const stopQuick = () => {
+    if (cleaned) return;
+    const now = ctx.currentTime;
+    try {
+      env.gain.cancelScheduledValues(now);
+      env.gain.setTargetAtTime(0.0001, now, 0.015);
+      o1.stop(now + 0.04);
+      o2.stop(now + 0.04);
+      vibLfo.stop(now + 0.04);
+    } catch {
+      // already stopped
+    }
+  };
+
+  if (!host.acquireVoice(stopQuick)) {
+    o1.disconnect();
+    o2.disconnect();
+    lp.disconnect();
+    env.disconnect();
+    vibLfo.disconnect();
+    vibGain.disconnect();
+    pan.disconnect();
+    return;
+  }
+
+  const glideFrom = prevHz > 30 ? prevHz : hz * 0.98;
+  o1.type = "triangle";
+  o2.type = "sawtooth";
+  o1.frequency.setValueAtTime(glideFrom, t);
+  o1.frequency.exponentialRampToValueAtTime(hz, t + 0.055);
+  o2.frequency.setValueAtTime(glideFrom * 1.003, t);
+  o2.frequency.exponentialRampToValueAtTime(hz * 1.003, t + 0.055);
+
+  lp.type = "lowpass";
+  lp.frequency.setValueAtTime(Math.min(3400, hz * 3.8), t);
+  lp.Q.value = 1.6;
+
+  vibLfo.frequency.value = 5.4;
+  vibGain.gain.setValueAtTime(0, t);
+  vibGain.gain.linearRampToValueAtTime(9.5, t + Math.min(0.28, durSec * 0.4));
+  vibLfo.connect(vibGain);
+  vibGain.connect(o1.detune);
+  vibGain.connect(o2.detune);
+
+  const rel = Math.max(0.25, durSec);
+  env.gain.setValueAtTime(0.0001, t);
+  env.gain.linearRampToValueAtTime(amp, t + 0.04);
+  env.gain.setValueAtTime(amp * 0.8, t + rel * 0.65);
+  env.gain.exponentialRampToValueAtTime(0.0001, t + rel);
+
+  o1.connect(lp);
+  o2.connect(lp);
+  lp.connect(env);
+  env.connect(pan);
+  pan.connect(bus);
+
+  o1.onended = () => {
+    if (cleaned) return;
+    cleaned = true;
+    host.releaseVoice(stopQuick);
+    o1.disconnect();
+    o2.disconnect();
+    lp.disconnect();
+    env.disconnect();
+    vibLfo.disconnect();
+    vibGain.disconnect();
+    pan.disconnect();
+  };
+  vibLfo.start(t);
+  o1.start(t);
+  o2.start(t);
+  vibLfo.stop(t + rel + 0.05);
+  o1.stop(t + rel + 0.05);
+  o2.stop(t + rel + 0.05);
 }
 
 export function playSpiccato(
@@ -398,11 +650,31 @@ export function playSpiccato(
   t: number,
   amp: number,
 ): void {
-  if (!host.acquireVoice()) return;
+  let cleaned = false;
   const { ctx } = host;
   const o1 = ctx.createOscillator();
   const bp = ctx.createBiquadFilter();
   const env = ctx.createGain();
+
+  const stopQuick = () => {
+    if (cleaned) return;
+    const now = ctx.currentTime;
+    try {
+      env.gain.cancelScheduledValues(now);
+      env.gain.setTargetAtTime(0.0001, now, 0.01);
+      o1.stop(now + 0.03);
+    } catch {
+      // already stopped
+    }
+  };
+
+  if (!host.acquireVoice(stopQuick)) {
+    o1.disconnect();
+    bp.disconnect();
+    env.disconnect();
+    return;
+  }
+
   o1.type = "sawtooth";
   o1.frequency.setValueAtTime(hz, t);
   bp.type = "bandpass";
@@ -416,7 +688,9 @@ export function playSpiccato(
   bp.connect(env);
   env.connect(bus);
   o1.onended = () => {
-    host.releaseVoice();
+    if (cleaned) return;
+    cleaned = true;
+    host.releaseVoice(stopQuick);
     o1.disconnect();
     bp.disconnect();
     env.disconnect();
@@ -432,7 +706,7 @@ export function playChorusGuitar(
   t: number,
   amp: number,
 ): void {
-  if (!host.acquireVoice()) return;
+  let cleaned = false;
   const { ctx } = host;
   const oL = ctx.createOscillator();
   const oR = ctx.createOscillator();
@@ -440,6 +714,28 @@ export function playChorusGuitar(
   const env = ctx.createGain();
   const pan = ctx.createStereoPanner();
   pan.pan.value = 0.24;
+
+  const stopQuick = () => {
+    if (cleaned) return;
+    const now = ctx.currentTime;
+    try {
+      env.gain.cancelScheduledValues(now);
+      env.gain.setTargetAtTime(0.0001, now, 0.012);
+      oL.stop(now + 0.04);
+      oR.stop(now + 0.04);
+    } catch {
+      // already stopped
+    }
+  };
+
+  if (!host.acquireVoice(stopQuick)) {
+    oL.disconnect();
+    oR.disconnect();
+    bp.disconnect();
+    env.disconnect();
+    pan.disconnect();
+    return;
+  }
 
   oL.type = "sawtooth";
   oR.type = "triangle";
@@ -460,7 +756,9 @@ export function playChorusGuitar(
   env.connect(pan);
   pan.connect(bus);
   oL.onended = () => {
-    host.releaseVoice();
+    if (cleaned) return;
+    cleaned = true;
+    host.releaseVoice(stopQuick);
     oL.disconnect();
     oR.disconnect();
     bp.disconnect();
@@ -480,11 +778,30 @@ export function playBassPulse(
   t: number,
   amp: number,
 ): void {
-  if (!host.acquireVoice()) return;
+  let cleaned = false;
   const { ctx } = host;
   const osc = ctx.createOscillator();
   const lp = ctx.createBiquadFilter();
   const env = ctx.createGain();
+
+  const stopQuick = () => {
+    if (cleaned) return;
+    const now = ctx.currentTime;
+    try {
+      env.gain.cancelScheduledValues(now);
+      env.gain.setTargetAtTime(0.0001, now, 0.01);
+      osc.stop(now + 0.03);
+    } catch {
+      // already stopped
+    }
+  };
+
+  if (!host.acquireVoice(stopQuick)) {
+    osc.disconnect();
+    lp.disconnect();
+    env.disconnect();
+    return;
+  }
 
   osc.type = "sawtooth";
   osc.frequency.setValueAtTime(hz, t);
@@ -501,7 +818,9 @@ export function playBassPulse(
   lp.connect(env);
   env.connect(bus);
   osc.onended = () => {
-    host.releaseVoice();
+    if (cleaned) return;
+    cleaned = true;
+    host.releaseVoice(stopQuick);
     osc.disconnect();
     lp.disconnect();
     env.disconnect();
@@ -516,29 +835,71 @@ export function playAnalogDrumStep(
   stepInBar: number,
   t: number,
   amp: number,
+  style: "postpunk" | "tight" | "none" = "postpunk",
 ): void {
+  if (style === "none" || amp <= 0.02) return;
   const { ctx } = host;
+
+  if (style === "tight") {
+    if ((stepInBar === 0 || stepInBar === 3) && host.acquireVoice()) {
+      const osc = ctx.createOscillator();
+      const g = ctx.createGain();
+      osc.type = "sine";
+      osc.frequency.setValueAtTime(108, t);
+      osc.frequency.exponentialRampToValueAtTime(48, t + 0.07);
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.linearRampToValueAtTime(amp * 0.26, t + 0.005);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + 0.14);
+      osc.connect(g);
+      g.connect(bus);
+      osc.onended = () => {
+        host.releaseVoice();
+        osc.disconnect();
+        g.disconnect();
+      };
+      osc.start(t);
+      osc.stop(t + 0.16);
+    }
+    return;
+  }
+
   // Kick on 0, 4
-  if ((stepInBar === 0 || stepInBar === 4) && host.acquireVoice()) {
+  if (stepInBar === 0 || stepInBar === 4) {
+    let cleaned = false;
     const osc = ctx.createOscillator();
     const g = ctx.createGain();
-    osc.type = "sine";
-    osc.frequency.setValueAtTime(125, t);
-    osc.frequency.exponentialRampToValueAtTime(44, t + 0.09);
-    g.gain.setValueAtTime(0.0001, t);
-    g.gain.linearRampToValueAtTime(amp * 0.42, t + 0.006);
-    g.gain.exponentialRampToValueAtTime(0.0001, t + 0.2);
-    osc.connect(g);
-    g.connect(bus);
-    osc.onended = () => {
-      host.releaseVoice();
+    const stopQuick = () => {
+      if (cleaned) return;
+      try {
+        osc.stop(ctx.currentTime + 0.02);
+      } catch {
+        // already stopped
+      }
+    };
+    if (host.acquireVoice(stopQuick)) {
+      osc.type = "sine";
+      osc.frequency.setValueAtTime(125, t);
+      osc.frequency.exponentialRampToValueAtTime(44, t + 0.09);
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.linearRampToValueAtTime(amp * 0.44, t + 0.006);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + 0.2);
+      osc.connect(g);
+      g.connect(bus);
+      osc.onended = () => {
+        if (cleaned) return;
+        cleaned = true;
+        host.releaseVoice(stopQuick);
+        osc.disconnect();
+        g.disconnect();
+      };
+      osc.start(t);
+      osc.stop(t + 0.22);
+    } else {
       osc.disconnect();
       g.disconnect();
-    };
-    osc.start(t);
-    osc.stop(t + 0.22);
+    }
   }
-  // Post-punk tight snare/hat on 2, 6 + light 8th hat
+  // Post-punk tight snare on 2, 6 + crisp 8th hi-hat
   if (host.pinkNoiseBuffer && host.acquireVoice()) {
     const isSnare = stepInBar === 2 || stepInBar === 6;
     const src = ctx.createBufferSource();
@@ -548,7 +909,7 @@ export function playAnalogDrumStep(
     filt.frequency.value = isSnare ? 1450 : 6200;
     filt.Q.value = isSnare ? 1.2 : 0.7;
     const g = ctx.createGain();
-    const level = isSnare ? amp * 0.22 : amp * 0.085;
+    const level = isSnare ? amp * 0.24 : amp * 0.09;
     const dur = isSnare ? 0.14 : 0.045;
     g.gain.setValueAtTime(level, t);
     g.gain.exponentialRampToValueAtTime(0.0001, t + dur);

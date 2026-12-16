@@ -172,10 +172,10 @@ export class PocketUniverseScene implements ISceneController {
       new THREE.MeshPhysicalMaterial({
         color: "#bcecff",
         transparent: true,
-        opacity: 0.44,
+        opacity: 0.36,
         roughness: 0.08,
-        metalness: 0.1,
-        transmission: 0.45,
+        metalness: 0.15,
+        envMap: ctx.assets.envMap,
       }),
     );
     const ecoBiosphere = new THREE.Mesh(

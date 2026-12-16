@@ -112,8 +112,7 @@ export class SolarSatellitesController {
       let mesh: THREE.Group;
       if (st.id === "iss") {
         mesh = buildISSStation(assets.metalNormalTex, assets.envMap, st.id);
-        mesh.scale.setScalar(0.28);
-        upgradeGroupWithNASA_GLB(mesh, "./models/iss.glb", 0.036, assets, st.id);
+        upgradeGroupWithNASA_GLB(mesh, "./models/iss.glb", 0.055, assets, st.id);
         addLoop(st, 0.194, 0.05, PALETTE.cyan, 0.56);
       } else if (st.id === "tiangong") {
         mesh = buildTiangongStation(assets.metalNormalTex, assets.envMap, st.id);
@@ -166,9 +165,9 @@ export class SolarSatellitesController {
             ? buildStarmanRoadster(assets.metalNormalTex, assets.envMap, p.id)
             : buildEuropaClipper(assets.metalNormalTex, assets.envMap, p.id);
       if (p.id === "jwst") {
-        upgradeGroupWithNASA_GLB(m, "./models/jwst.glb", 0.24, assets, p.id);
+        upgradeGroupWithNASA_GLB(m, "./models/jwst.glb", 0.24, assets, p.id, [0, Math.PI, 0]);
       } else if (p.id === "europa-clipper") {
-        upgradeGroupWithNASA_GLB(m, "./models/juno.glb", 0.22, assets, p.id);
+        upgradeGroupWithNASA_GLB(m, "./models/juno.glb", 0.22, assets, p.id, [Math.PI / 2, 0, 0]);
       }
       this.deepSpaceMarkers.set(p.id, m);
       this.deepSpaceGroup.add(m);
@@ -322,7 +321,13 @@ export class SolarSatellitesController {
       }
     }
 
+    const trackingDeepSpace =
+      state.selectedSolarBody === "voyager-1" ||
+      state.selectedSolarBody === "voyager-2" ||
+      state.selectedSolarBody === "new-horizons";
+
     if (
+      trackingDeepSpace ||
       this.lastSpacecraftPhysical !== physical ||
       !Number.isFinite(this.lastSpacecraftYears) ||
       Math.abs(solarYears - this.lastSpacecraftYears) > 0.02 ||
@@ -349,7 +354,9 @@ export class SolarSatellitesController {
             ? buildNewHorizonsProbe(assets.metalNormalTex, assets.envMap, sc.id)
             : buildVoyagerProbe(assets.metalNormalTex, assets.envMap, sc.id);
         const glbUrl = sc.id === "new-horizons" ? "./models/cassini.glb" : "./models/voyager.glb";
-        upgradeGroupWithNASA_GLB(markerGroup, glbUrl, 0.45, assets, sc.id);
+        const rotOffset: [number, number, number] =
+          sc.id === "new-horizons" ? [0, 0, 0] : [-Math.PI / 2, 0, 0];
+        upgradeGroupWithNASA_GLB(markerGroup, glbUrl, 0.45, assets, sc.id, rotOffset);
 
         this.group.add(markerGroup);
         this.spacecraftMarkers.set(sc.id, markerGroup);

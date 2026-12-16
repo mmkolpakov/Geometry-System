@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { UI_STRINGS } from "./content/uiStrings";
 import { cosmicAudio, type PulseSoundKind } from "./engine/cosmicAudio";
-import { syncAudioFromState } from "./engine/audioSync";
+import { resetAudioSyncCache, syncAudioFromState } from "./engine/audioSync";
 import { ObservatoryEngine } from "./engine/ObservatoryEngine";
 import type { ScreenLabel } from "./engine/types";
 import { usePhysicsWorker } from "./hooks/usePhysicsWorker";
@@ -32,15 +32,20 @@ export default function App() {
 
   // Subscribe to store outside React render cycle for URL sync & continuous audio modulation
   useEffect(() => {
-    let lastQuery = "";
+    let lastQuery = serializeObservatoryQuery(useObservatoryStore.getState());
+    let urlSyncTimer: number | null = null;
     const syncState = (st: ObservatoryState) => {
       const q = serializeObservatoryQuery(st);
       if (q !== lastQuery) {
         lastQuery = q;
-        const target = q
-          ? `?${q}${window.location.hash}`
-          : `${window.location.pathname}${window.location.hash}`;
-        window.history.replaceState(null, "", target);
+        if (urlSyncTimer !== null) window.clearTimeout(urlSyncTimer);
+        urlSyncTimer = window.setTimeout(() => {
+          urlSyncTimer = null;
+          const target = q
+            ? `?${q}${window.location.hash}`
+            : `${window.location.pathname}${window.location.hash}`;
+          window.history.replaceState(null, "", target);
+        }, 550);
       }
       syncAudioFromState(st);
     };
@@ -48,8 +53,10 @@ export default function App() {
     syncState(useObservatoryStore.getState());
     const unsub = useObservatoryStore.subscribe(syncState);
     return () => {
+      if (urlSyncTimer !== null) window.clearTimeout(urlSyncTimer);
       unsub();
       cosmicAudio.dispose();
+      resetAudioSyncCache();
     };
   }, []);
 
@@ -191,7 +198,7 @@ export default function App() {
   const ui = UI_STRINGS[locale];
 
   return (
-    <main className="relative h-screen w-screen overflow-hidden bg-canvas">
+    <main className="relative h-dvh w-full overflow-hidden bg-canvas">
       <div
         ref={hostRef}
         data-testid="observatory-canvas"

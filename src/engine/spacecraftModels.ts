@@ -65,13 +65,13 @@ export function buildVoyagerProbe(
     root.add(strut);
   }
 
-  // Decagonal electronics bus + bay trim + Golden Record plaque on +X bay
+  // Decagonal electronics bus flush to dish + Golden Record plaque on +X face
   const bus = new THREE.Mesh(
     new THREE.CylinderGeometry(0.11, 0.11, 0.09, 10),
     darkCarbon,
   );
   bus.rotation.x = Math.PI / 2;
-  bus.position.z = -0.055;
+  bus.position.z = -0.045;
   root.add(bus);
 
   const goldenRecord = new THREE.Mesh(
@@ -79,7 +79,7 @@ export function buildVoyagerProbe(
     goldKapton,
   );
   goldenRecord.rotation.z = Math.PI / 2;
-  goldenRecord.position.set(0.113, 0, -0.055);
+  goldenRecord.position.set(0.104, 0, -0.045);
   root.add(goldenRecord);
 
   // MHW-RTG nuclear boom (-X/-Y diagonal)
@@ -140,15 +140,15 @@ export function buildVoyagerProbe(
   scanHead.position.set(0.03, 0.25, -0.045);
   root.add(scanArm, scanHead);
 
-  // Twin V-angled PRA/PWS whip antennas
+  // Twin V-angled PRA/PWS whip antennas anchored into bus corners
   for (const side of [-1, 1]) {
     const whip = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.0022, 0.0035, 0.42, 5),
+      new THREE.CylinderGeometry(0.0022, 0.0035, 0.36, 5),
       strutAlloy,
     );
-    whip.position.set(side * 0.14, -0.17, -0.08);
-    whip.rotation.z = side * 0.72;
-    whip.rotation.x = -0.25;
+    whip.position.set(side * 0.125, -0.14, -0.065);
+    whip.rotation.z = -side * 0.65;
+    whip.rotation.x = -0.22;
     root.add(whip);
   }
 
@@ -235,10 +235,10 @@ export function buildNewHorizonsProbe(
   rtg.position.set(0.15, -0.09, -0.05);
   root.add(rtg);
 
-  // LORRI long-range telescope tube
+  // LORRI long-range telescope tube mounted onto triangular bus edge
   const lorri = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.024, 0.12, 12), alloy);
-  lorri.position.set(-0.08, 0.09, -0.05);
-  lorri.rotation.z = 0.55;
+  lorri.position.set(-0.048, 0.068, -0.05);
+  lorri.rotation.z = 0.52;
   root.add(lorri);
 
   const locator = new THREE.Mesh(
@@ -375,9 +375,9 @@ function buildStellarDreadnought(
   ship.add(aftBlock);
 
   const bellGeo = new THREE.CylinderGeometry(0.032, 0.052, 0.11, 10, 1, true);
-  bellGeo.rotateZ(Math.PI / 2);
+  bellGeo.rotateZ(-Math.PI / 2);
   const plumeGeo = new THREE.ConeGeometry(0.042, 0.36, 12, 1, true);
-  plumeGeo.rotateZ(Math.PI / 2);
+  plumeGeo.rotateZ(-Math.PI / 2);
 
   for (const dy of [-0.055, 0.055]) {
     for (const dz of [-0.055, 0.055]) {
@@ -459,13 +459,14 @@ export function buildDoomsdayFleet(
   group.add(heroB);
   shipAnchors.push(heroB.position.clone());
 
-  // 2) 180 Distant Batched Fleet Warships arranged in the canonical rectangular 3D grid wall
+  // 2) 180 Distant Batched Fleet Warships (tapered needle hulls + dual stabilizer wings + thruster torches)
   const count = 180;
-  const hullGeo = new THREE.BoxGeometry(0.32, 0.044, 0.052);
-  const superstructureGeo = new THREE.BoxGeometry(0.13, 0.032, 0.076);
-  superstructureGeo.translate(-0.02, 0.024, 0);
+  const hullGeo = new THREE.CylinderGeometry(0.016, 0.034, 0.34, 6);
+  hullGeo.rotateZ(-Math.PI / 2);
+  const superstructureGeo = new THREE.BoxGeometry(0.11, 0.026, 0.11);
+  superstructureGeo.translate(-0.04, 0.012, 0);
   const torchGeo = new THREE.ConeGeometry(0.022, 0.14, 8);
-  torchGeo.rotateZ(Math.PI / 2);
+  torchGeo.rotateZ(-Math.PI / 2);
 
   const fleetHulls = new THREE.InstancedMesh(hullGeo, hullMat, count);
   const fleetSuper = new THREE.InstancedMesh(superstructureGeo, darkArmor, count);
@@ -565,17 +566,22 @@ export function buildGravityBlueSpacePair(
     blending: THREE.AdditiveBlending,
   });
 
-  // Lead ship: Gravity (with dorsal quadrupole GW transmitter dish mast)
+  // Lead ship: Gravity (with structural pylon + dorsal quadrupole GW transmitter dish)
   const gravity = buildStellarDreadnought(hullMat, darkArmor, radiatorMat, plumeMat);
   gravity.scale.setScalar(0.32);
   gravity.position.set(0, 0.08, 0.22);
+  const gwPylon = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.016, 0.022, 0.14, 6),
+    darkArmor,
+  );
+  gwPylon.position.set(-0.08, 0.16, 0);
   const gwBeacon = new THREE.Mesh(
-    new THREE.TorusGeometry(0.18, 0.014, 8, 28),
+    new THREE.TorusGeometry(0.16, 0.014, 8, 28),
     new THREE.MeshBasicMaterial({ color: "#f0b458", transparent: true, opacity: 0.78 }),
   );
   gwBeacon.rotation.x = Math.PI / 2;
-  gwBeacon.position.y = 0.28;
-  gravity.add(gwBeacon);
+  gwBeacon.position.set(-0.08, 0.23, 0);
+  gravity.add(gwPylon, gwBeacon);
   root.add(gravity);
 
   // Consort ship: Blue Space (with faint 4D fragment refraction halo)
@@ -679,12 +685,12 @@ export function buildCurvatureStarship(
     }
   }
 
-  // Recessed engine nozzle + smoothly blended Fresnel exhaust plume (seated directly in bell!)
+  // Recessed engine nozzle (narrow throat forward, wide flared bell aft) + smoothly blended Fresnel exhaust plume
   const nozzle = new THREE.Mesh(
     new THREE.CylinderGeometry(0.048, 0.072, 0.09, 16, 1, true),
     darkSpine,
   );
-  nozzle.rotation.z = Math.PI / 2;
+  nozzle.rotation.z = -Math.PI / 2;
   nozzle.position.x = -0.47;
   ship.add(nozzle);
 
@@ -701,11 +707,11 @@ export function buildCurvatureStarship(
     blending: THREE.AdditiveBlending,
   });
   const plume = new THREE.Mesh(
-    new THREE.ConeGeometry(0.068, 0.34, 18, 1, true),
+    new THREE.ConeGeometry(0.044, 0.34, 18, 1, true),
     plumeMaterial,
   );
-  // Tip at aft end (-0.64), wide mouth seated inside engine bell (-0.47)
-  plume.rotation.z = Math.PI / 2;
+  // Tip expands aft (-0.64) while narrow origin seats cleanly inside the nozzle bell (-0.47)
+  plume.rotation.z = -Math.PI / 2;
   plume.position.x = -0.63;
   ship.add(plume);
 

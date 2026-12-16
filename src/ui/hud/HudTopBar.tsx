@@ -23,12 +23,12 @@ export function HudTopBar() {
   return (
     <header
       data-hud-role="topbar"
-      className="flex flex-wrap items-center justify-between gap-2"
+      className="relative flex flex-wrap items-center justify-between gap-1.5 sm:gap-2"
     >
       {/* Group 1 & 2: Brand + Saga Map + Explanation Depth (L1 / L2 / L3) */}
-      <div className="pointer-events-auto flex flex-wrap items-center gap-2">
-        <div className="obs-bar flex items-center gap-2.5 rounded-xl px-3 py-1.5">
-          <span className="font-editorial text-base font-semibold tracking-widest text-amber">
+      <div className="pointer-events-auto flex flex-wrap items-center gap-1.5 sm:gap-2">
+        <div className="obs-bar flex items-center gap-2 rounded-xl px-2.5 py-1.5 sm:px-3">
+          <span className="font-editorial text-sm font-semibold tracking-widest text-amber sm:text-base">
             {ui.brand}
           </span>
           <span className="hidden h-3.5 w-px bg-white/15 xl:inline-block" />
@@ -44,7 +44,7 @@ export function HudTopBar() {
           title={ui.sagaMap}
           aria-label={ui.sagaMap}
           aria-pressed={activeModal === "saga-map"}
-          className="obs-bar flex items-center gap-1.5 rounded-xl px-2.5 py-2 text-xs font-medium text-amber-bright transition hover:border-amber/50"
+          className="obs-bar obs-touch-target flex items-center justify-center gap-1.5 rounded-xl px-2.5 py-2 text-xs font-medium text-amber-bright transition hover:border-amber/50"
         >
           <MapIcon size={14} />
           <span className="hidden xl:inline">{ui.sagaMap}</span>
@@ -90,7 +90,7 @@ export function HudTopBar() {
           title={ui.helpButton}
           aria-label={ui.helpButton}
           aria-pressed={activeModal === "help"}
-          className="obs-bar flex items-center gap-1.5 rounded-xl px-2.5 py-2 text-xs font-medium text-ink-secondary transition hover:border-amber/45 hover:text-white"
+          className="obs-bar obs-touch-target flex items-center justify-center gap-1.5 rounded-xl px-2.5 py-2 text-xs font-medium text-ink-secondary transition hover:border-amber/45 hover:text-white"
         >
           <HelpCircle size={14} className="text-amber" />
           <span className="hidden xl:inline">{ui.helpButton}</span>

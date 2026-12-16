@@ -35,20 +35,22 @@ export function buildISSStation(
   labCross.position.z = 0.022;
   g.add(labCross);
 
-  // 4 paired double solar wing arrays on outer truss
+  // 4 paired double solar wing arrays flush against the outer truss
   for (const xOff of [-0.056, -0.042, 0.042, 0.056]) {
     for (const zDir of [-1, 1]) {
-      const wing = new THREE.Mesh(new THREE.BoxGeometry(0.011, 0.002, 0.048), solar);
-      wing.position.set(xOff, 0, zDir * 0.03);
+      const wing = new THREE.Mesh(new THREE.BoxGeometry(0.011, 0.002, 0.052), solar);
+      wing.position.set(xOff, 0, zDir * 0.031);
       g.add(wing);
     }
   }
 
-  // Thermal radiator panels
+  // Thermal radiator panels with support masts mounted on the truss
   for (const xOff of [-0.022, 0.022]) {
+    const mast = new THREE.Mesh(new THREE.BoxGeometry(0.003, 0.012, 0.003), hull);
+    mast.position.set(xOff, 0.008, -0.004);
     const rad = new THREE.Mesh(new THREE.BoxGeometry(0.009, 0.032, 0.002), radiator);
-    rad.position.set(xOff, 0.022, -0.01);
-    g.add(rad);
+    rad.position.set(xOff, 0.024, -0.004);
+    g.add(mast, rad);
   }
 
   tagTree(g, tagId);
@@ -148,6 +150,11 @@ export function buildJWSTObservatory(
     g.add(layer);
   }
 
+  // Deployable tower assembly uniting sunshield to Optical Telescope Element backplane
+  const tower = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.011, 0.068, 8), carbon);
+  tower.position.set(0, 0.042, -0.016);
+  g.add(tower);
+
   // Segmented hexagonal golden primary mirror (central hex + 6 perimeter hexes)
   const hexGeo = new THREE.CylinderGeometry(0.022, 0.022, 0.008, 6);
   hexGeo.rotateX(Math.PI / 2);
@@ -243,7 +250,7 @@ export function buildEuropaClipper(
   g.add(vault);
 
   const dish = new THREE.Mesh(new THREE.ConeGeometry(0.065, 0.025, 18, 1, true), body);
-  dish.rotation.x = Math.PI / 2;
+  dish.rotation.x = -Math.PI / 2;
   dish.position.z = 0.055;
   g.add(dish);
 
@@ -397,8 +404,11 @@ export function buildGWTransmitter(
     rotor.add(massCyl);
   }
 
-  const torus = new THREE.Mesh(new THREE.TorusGeometry(0.11, 0.014, 10, 28), gold);
-  g.add(torus);
+  for (const zOff of [-0.042, 0.042]) {
+    const torus = new THREE.Mesh(new THREE.TorusGeometry(0.11, 0.012, 10, 28), gold);
+    torus.position.z = zOff;
+    g.add(torus);
+  }
 
   const waveRing = new THREE.Mesh(
     new THREE.TorusGeometry(0.26, 0.006, 8, 42),
@@ -428,12 +438,12 @@ export function buildPlutoVaultBeacon(
   const obsidian = createMetalMaterial("#202733", 0.55, 0.45, metalNormalTex, envMap);
   const gold = createMetalMaterial(PALETTE.amber, 0.88, 0.22, metalNormalTex, envMap);
 
-  const plinth = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.078, 0.045, 8), obsidian);
-  plinth.position.y = 0.022;
+  const plinth = new THREE.Mesh(new THREE.CylinderGeometry(0.034, 0.046, 0.028, 8), obsidian);
+  plinth.position.y = 0.014;
   g.add(plinth);
 
   const dome = new THREE.Mesh(
-    new THREE.SphereGeometry(0.046, 20, 14, 0, Math.PI * 2, 0, Math.PI * 0.55),
+    new THREE.SphereGeometry(0.03, 20, 14, 0, Math.PI * 2, 0, Math.PI * 0.55),
     new THREE.MeshBasicMaterial({
       color: "#7dd6f2",
       transparent: true,
@@ -441,18 +451,18 @@ export function buildPlutoVaultBeacon(
       wireframe: false,
     }),
   );
-  dome.position.y = 0.042;
+  dome.position.y = 0.026;
   g.add(dome);
 
-  const spire = new THREE.Mesh(new THREE.CylinderGeometry(0.004, 0.012, 0.11, 8), gold);
-  spire.position.y = 0.09;
+  const spire = new THREE.Mesh(new THREE.CylinderGeometry(0.003, 0.008, 0.068, 8), gold);
+  spire.position.y = 0.056;
   g.add(spire);
 
   const beacon = new THREE.Mesh(
-    new THREE.SphereGeometry(0.016, 10, 10),
+    new THREE.SphereGeometry(0.011, 10, 10),
     new THREE.MeshBasicMaterial({ color: new THREE.Color(1.5, 1.15, 0.52) }),
   );
-  beacon.position.y = 0.15;
+  beacon.position.y = 0.092;
   g.add(beacon);
 
   tagTree(g, tagId);
@@ -476,11 +486,11 @@ export function buildStaircaseProbe(
   sail.rotation.x = -Math.PI / 2;
   g.add(sail);
 
-  // Shroud tethers converging aft (-Z) to the micro-capsule
+  // Shroud tethers converging aft (-Z) directly from the angled sail rim to the micro-capsule
   const wireGeo = new THREE.CylinderGeometry(0.002, 0.002, 1, 4);
   for (let k = 0; k < 4; k++) {
     const a = (k / 4) * Math.PI * 2;
-    const s = new THREE.Vector3(Math.cos(a) * 0.25, Math.sin(a) * 0.25, 0);
+    const s = new THREE.Vector3(Math.cos(a) * 0.25, Math.sin(a) * 0.25, 0.016);
     const e = new THREE.Vector3(0, 0, -0.26);
     const d = e.clone().sub(s);
     const len = d.length();

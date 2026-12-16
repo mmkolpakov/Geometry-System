@@ -64,7 +64,7 @@ export function SettingsPopover() {
   };
 
   return (
-    <div ref={wrapRef} className="relative">
+    <div ref={wrapRef} className="sm:relative">
       <button
         type="button"
         data-testid="settings-button"
@@ -72,7 +72,7 @@ export function SettingsPopover() {
         aria-expanded={open}
         aria-label={ui.settingsButton}
         title={ui.settingsTitle}
-        className={`obs-bar flex items-center gap-1.5 rounded-xl px-2.5 py-2 text-xs font-medium transition ${
+        className={`obs-bar obs-touch-target flex items-center justify-center gap-1.5 rounded-xl px-2.5 py-2 text-xs font-medium transition ${
           open ? "border-amber/55 text-white" : "text-ink-secondary hover:text-white"
         }`}
       >
@@ -85,7 +85,7 @@ export function SettingsPopover() {
           role="dialog"
           data-testid="settings-popover"
           aria-label={ui.settingsTitle}
-          className="obs-panel absolute right-0 top-full z-40 mt-2 w-64 space-y-3 rounded-2xl p-3.5 text-xs text-ink-primary shadow-2xl"
+          className="obs-panel obs-scroll absolute inset-x-0 top-full z-40 mt-2 max-h-[68dvh] w-auto space-y-3 overflow-y-auto rounded-2xl p-3.5 text-xs text-ink-primary shadow-2xl sm:left-auto sm:right-0 sm:w-64"
         >
           <div className="font-semibold tracking-wider uppercase text-amber">
             {ui.settingsTitle}
@@ -134,25 +134,25 @@ export function SettingsPopover() {
             </select>
           </label>
 
-          <div className="grid grid-cols-3 gap-1 border-t border-white/10 pt-2.5">
+          <div className="grid grid-cols-3 gap-1.5 border-t border-white/10 pt-2.5">
             <button
               type="button"
               onClick={() => {
                 requestCameraReset();
                 setOpen(false);
               }}
-              className="flex items-center justify-center gap-1 rounded-lg border border-white/10 bg-white/5 px-2 py-1.5 text-ink-secondary transition hover:bg-white/12 hover:text-white"
+              className="obs-touch-target flex items-center justify-center gap-1 rounded-lg border border-white/10 bg-white/5 px-2 py-2 text-ink-secondary transition hover:bg-white/12 hover:text-white"
               title={ui.resetView}
             >
-              <RotateCcw size={12} />
+              <RotateCcw size={13} />
             </button>
             <button
               type="button"
               onClick={handleCopyShare}
-              className="flex items-center justify-center gap-1 rounded-lg border border-white/10 bg-white/5 px-2 py-1.5 text-ink-secondary transition hover:bg-white/12 hover:text-white"
+              className="obs-touch-target flex items-center justify-center gap-1 rounded-lg border border-white/10 bg-white/5 px-2 py-2 text-ink-secondary transition hover:bg-white/12 hover:text-white"
               title={ui.share}
             >
-              {copied ? <Check size={12} className="text-ok" /> : <Share2 size={12} />}
+              {copied ? <Check size={13} className="text-ok" /> : <Share2 size={13} />}
             </button>
             <button
               type="button"
@@ -160,10 +160,10 @@ export function SettingsPopover() {
                 togglePresentationMode();
                 setOpen(false);
               }}
-              className="flex items-center justify-center gap-1 rounded-lg border border-white/10 bg-white/5 px-2 py-1.5 text-ink-secondary transition hover:bg-white/12 hover:text-white"
+              className="obs-touch-target flex items-center justify-center gap-1 rounded-lg border border-white/10 bg-white/5 px-2 py-2 text-ink-secondary transition hover:bg-white/12 hover:text-white"
               title={ui.presentation}
             >
-              <EyeOff size={12} />
+              <EyeOff size={13} />
             </button>
           </div>
         </div>

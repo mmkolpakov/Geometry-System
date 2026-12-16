@@ -1,10 +1,12 @@
 import { ChevronLeft, ChevronRight } from "lucide-react";
+import { useEffect, useRef } from "react";
 import { useShallow } from "zustand/react/shallow";
 import { OBSERVATORY_ACTS } from "../../content/acts";
 import { UI_STRINGS } from "../../content/uiStrings";
 import { ACT_ORDER, useObservatoryStore } from "../../state/observatoryStore";
+import { CompactScaleReadout } from "./CompactScaleReadout";
 
-export function HudActStepper({ scaleReadout }: { scaleReadout: string }) {
+export function HudActStepper() {
   const { locale, act, setAct, stepAct } = useObservatoryStore(
     useShallow((s) => ({
       locale: s.locale,
@@ -14,8 +16,14 @@ export function HudActStepper({ scaleReadout }: { scaleReadout: string }) {
     })),
   );
 
+  const navRef = useRef<HTMLElement | null>(null);
   const ui = UI_STRINGS[locale];
   const currentIdx = ACT_ORDER.indexOf(act);
+
+  useEffect(() => {
+    const activeBtn = navRef.current?.querySelector<HTMLElement>('[aria-current="step"]');
+    activeBtn?.scrollIntoView({ block: "nearest", inline: "center", behavior: "smooth" });
+  }, [act]);
 
   return (
     <footer
@@ -29,12 +37,13 @@ export function HudActStepper({ scaleReadout }: { scaleReadout: string }) {
           disabled={currentIdx <= 0}
           title={ui.prevAct}
           aria-label={ui.prevAct}
-          className="obs-bar shrink-0 rounded-xl p-2 text-ink-secondary transition hover:text-white disabled:opacity-35"
+          className="obs-bar obs-touch-target flex shrink-0 items-center justify-center rounded-xl p-2 text-ink-secondary transition hover:text-white disabled:opacity-35"
         >
           <ChevronLeft size={15} />
         </button>
 
         <nav
+          ref={navRef}
           aria-label={ui.sagaMapTitle}
           className="obs-bar obs-scroll flex min-w-0 flex-1 items-center gap-1 overflow-x-auto rounded-xl p-1"
         >
@@ -72,14 +81,14 @@ export function HudActStepper({ scaleReadout }: { scaleReadout: string }) {
           disabled={currentIdx >= ACT_ORDER.length - 1}
           title={ui.nextAct}
           aria-label={ui.nextAct}
-          className="obs-bar shrink-0 rounded-xl p-2 text-ink-secondary transition hover:text-white disabled:opacity-35"
+          className="obs-bar obs-touch-target flex shrink-0 items-center justify-center rounded-xl p-2 text-ink-secondary transition hover:text-white disabled:opacity-35"
         >
           <ChevronRight size={15} />
         </button>
       </div>
 
       <div className="obs-bar pointer-events-auto hidden items-center gap-2 rounded-xl px-3 py-1.5 text-xs lg:flex">
-        <span className="font-mono-tabular text-cyan">{scaleReadout}</span>
+        <CompactScaleReadout className="font-mono-tabular text-cyan" />
         <span className="text-ink-muted">·</span>
         <span className="text-ink-muted">
           {act === "surface-sky" ? ui.surfaceDragHint : ui.dragHint}

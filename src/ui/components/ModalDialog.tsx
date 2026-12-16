@@ -47,9 +47,13 @@ export function ModalDialog({
       ref={dialogRef}
       data-testid={testId}
       aria-labelledby={titleId}
+      {...({ closedby: "any" } as Record<string, string>)}
       onCancel={(e) => {
         e.preventDefault();
         onClose();
+      }}
+      onPointerDown={(e) => {
+        if (e.target === dialogRef.current) onClose();
       }}
       onClick={(e) => {
         if (e.target === dialogRef.current) onClose();
@@ -58,7 +62,8 @@ export function ModalDialog({
     >
       {open && (
         <div
-          className="obs-panel obs-scroll max-h-[86vh] w-full overflow-y-auto rounded-2xl p-6 text-ink-secondary"
+          className="obs-panel obs-scroll max-h-[86dvh] w-full overflow-y-auto rounded-2xl p-5 sm:p-6 text-ink-secondary"
+          onPointerDown={(e) => e.stopPropagation()}
           onClick={(e) => e.stopPropagation()}
         >
           {children}

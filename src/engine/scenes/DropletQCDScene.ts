@@ -123,7 +123,7 @@ export class DropletQCDScene implements ISceneController {
     this.dropletMesh = new THREE.Mesh(dropGeo, this.dropletMat);
 
     this.dropletTail = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.06, 0.34, 1.35, 24, 1, true),
+      new THREE.CylinderGeometry(0.045, 0.24, 1.25, 24, 1, true),
       new THREE.ShaderMaterial({
         vertexShader: MACH_WAKE_VERTEX,
         fragmentShader: MACH_WAKE_FRAGMENT,
@@ -139,7 +139,7 @@ export class DropletQCDScene implements ISceneController {
       }),
     );
     this.dropletTail.rotation.z = Math.PI / 2;
-    this.dropletTail.position.x = -1.16;
+    this.dropletTail.position.x = -1.04;
     this.dropletGroup.add(this.dropletMesh, this.dropletTail);
     this.exteriorGroup.add(this.dropletGroup);
 
@@ -228,8 +228,10 @@ export class DropletQCDScene implements ISceneController {
       this.gwArrays.push(gw);
       this.swordholderGroup.add(gw);
 
+      const beamGeo = new THREE.CylinderGeometry(0.42, 0.04, 3.2, 16, 1, true);
+      beamGeo.translate(0, 1.6, 0);
       const beam = new THREE.Mesh(
-        new THREE.ConeGeometry(0.28, 3.2, 16, 1, true),
+        beamGeo,
         new THREE.MeshBasicMaterial({
           color: "#6ad4f5",
           transparent: true,
@@ -239,8 +241,8 @@ export class DropletQCDScene implements ISceneController {
           side: THREE.DoubleSide,
         }),
       );
-      beam.position.set(gwPositions[i][0], gwPositions[i][1] + 1.4, gwPositions[i][2] - 0.6);
-      beam.rotation.x = -0.35;
+      beam.position.set(gwPositions[i][0], gwPositions[i][1] + 0.08, gwPositions[i][2]);
+      beam.rotation.x = -0.32;
       this.gwBeams.push(beam);
       this.swordholderGroup.add(beam);
     }
@@ -549,8 +551,9 @@ export class DropletQCDScene implements ISceneController {
       minFilter: THREE.LinearMipmapLinearFilter,
       type: THREE.HalfFloatType,
     });
-    this.cubeCamera = new THREE.CubeCamera(0.15, 220, this.cubeRenderTarget);
+    this.cubeCamera = new THREE.CubeCamera(0.15, 2500, this.cubeRenderTarget);
     if (this.dropletMat) {
+      this.cubeRenderTarget.texture.needsPMREMUpdate = false;
       this.dropletMat.envMap = this.cubeRenderTarget.texture;
       this.dropletMat.needsUpdate = true;
     }
@@ -602,12 +605,15 @@ export class DropletQCDScene implements ISceneController {
 
   onEnter(ctx: EngineContext, state: ObservatoryState): void {
     this.ensureCubeProbe();
-    if (state.dropletView === "exterior" && this.cubeCamera) {
+    if (state.dropletView === "exterior" && this.cubeCamera && this.cubeRenderTarget) {
+      const wasTailVisible = this.dropletTail.visible;
       this.dropletMesh.visible = false;
       this.dropletTail.visible = false;
       this.cubeCamera.position.copy(this.dropletGroup.position);
       this.cubeCamera.update(ctx.renderer, ctx.scene);
+      this.cubeRenderTarget.texture.needsPMREMUpdate = true;
       this.dropletMesh.visible = true;
+      this.dropletTail.visible = wasTailVisible;
     }
   }
 
@@ -732,6 +738,8 @@ export class DropletQCDScene implements ISceneController {
             if (gw) {
               gw.visible = intact;
               gw.rotation.y = elapsed * 0.4 + k;
+              const rotor = gw.userData.rotor as THREE.Group | undefined;
+              if (rotor) rotor.rotation.z += dt * 1.4;
             }
             if (beam) beam.visible = intact;
             if (age < 1.2) {
@@ -760,15 +768,16 @@ export class DropletQCDScene implements ISceneController {
         for (const det of this.detonations) det.root.visible = false;
       }
 
-      // Throttled live reflection capture (keep SwiftShader light so screenshots & main thread stay responsive)
+      // Throttled live reflection capture (only when cubeRenderTarget exists; avoid extra mid-pass PMREM thrashing)
       this.frameCounter++;
-      const mod = this.isSoftware ? 45 : isBattle || isSword ? 6 : 45;
-      if (this.frameCounter % mod === 1 && this.cubeCamera) {
+      const mod = this.isSoftware ? 60 : isBattle || isSword ? 14 : 60;
+      if (this.frameCounter % mod === 1 && this.cubeCamera && this.cubeRenderTarget) {
         const wasTailVisible = this.dropletTail.visible;
         this.dropletMesh.visible = false;
         this.dropletTail.visible = false;
         this.cubeCamera.position.copy(this.dropletGroup.position);
         this.cubeCamera.update(ctx.renderer, ctx.scene);
+        this.cubeRenderTarget.texture.needsPMREMUpdate = true;
         this.dropletMesh.visible = true;
         this.dropletTail.visible = wasTailVisible;
       }

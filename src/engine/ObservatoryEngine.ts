@@ -73,6 +73,10 @@ export class ObservatoryEngine {
 
   private viewportW = 1280;
   private viewportH = 720;
+  private lastRenderW = 0;
+  private lastRenderH = 0;
+  private lastRenderDpr = 0;
+  private resizeDirty = true;
   private canvasLeft = 0;
   private canvasTop = 0;
   private prevFrameMs = performance.now();
@@ -87,6 +91,15 @@ export class ObservatoryEngine {
   private pointerDownPos = { x: 0, y: 0 };
   private pointerDownTime = 0;
   private pointerDownButton = 0;
+  private activePointers = new Set<number>();
+  private hadMultiTouch = false;
+  private frameProjectedAnchors: {
+    x: number;
+    y: number;
+    wx: number;
+    wy: number;
+    wz: number;
+  }[] = [];
 
   constructor(
     container: HTMLElement,
@@ -101,6 +114,7 @@ export class ObservatoryEngine {
         antialias: false,
         alpha: false,
         powerPreference: "high-performance",
+        reversedDepthBuffer: true,
       });
     } catch {
       onUnavailable();
@@ -111,8 +125,8 @@ export class ObservatoryEngine {
     this.renderer.setPixelRatio(dpr);
     this.renderer.setClearColor(PALETTE.obsidianBg, 1);
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
-    this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    this.renderer.toneMappingExposure = 1.08;
+    this.renderer.toneMapping = THREE.AgXToneMapping;
+    this.renderer.toneMappingExposure = 1.04;
     this.renderer.shadowMap.enabled = false;
     this.renderer.shadowMap.type = THREE.PCFShadowMap;
     this.renderer.domElement.className = "block w-full h-full";
@@ -152,7 +166,7 @@ export class ObservatoryEngine {
     const isSw =
       /SwiftShader|llvmpipe|software/i.test(navigator.userAgent) ||
       /SwiftShader|llvmpipe|software/i.test(glRendererName) ||
-      typeof (globalThis as { navigator?: { webdriver?: boolean } }).navigator?.webdriver === "boolean";
+      Boolean((globalThis as { navigator?: { webdriver?: boolean } }).navigator?.webdriver);
 
     this.ctx = {
       renderer: this.renderer,
@@ -204,14 +218,14 @@ export class ObservatoryEngine {
       this.composer.addPass(new RenderPass(this.scene, this.camera));
       this.bloomPass = new UnrealBloomPass(
         new THREE.Vector2(Math.max(1, Math.floor(w * 0.5)), Math.max(1, Math.floor(h * 0.5))),
-        0.30,
+        0.26,
         0.54,
-        0.96,
+        0.98,
       );
       this.composer.addPass(this.bloomPass);
+      this.composer.addPass(new OutputPass());
       this.finishPass = new ShaderPass(VIGNETTE_DITHER_SHADER);
       this.composer.addPass(this.finishPass);
-      this.composer.addPass(new OutputPass());
     } catch (err) {
       console.warn("[Ephemeris] Falling back from HDR EffectComposer:", err);
       this.composerTarget?.dispose();
@@ -227,6 +241,7 @@ export class ObservatoryEngine {
     this.activateAct(initialState.act, true);
 
     this.updateViewportMetrics();
+    this.applyPendingResize();
     this.resizeObserver = new ResizeObserver(() => this.updateViewportMetrics());
     this.resizeObserver.observe(this.container);
     window.addEventListener("resize", this.updateViewportMetrics);
@@ -235,6 +250,7 @@ export class ObservatoryEngine {
     this.renderer.domElement.addEventListener("webglcontextrestored", this.onContextRestored);
     this.renderer.domElement.addEventListener("pointerdown", this.onPointerDown);
     this.renderer.domElement.addEventListener("pointerup", this.onPointerUp);
+    this.renderer.domElement.addEventListener("pointercancel", this.onPointerCancel);
 
     this.prevFrameMs = performance.now();
     this.renderer.setAnimationLoop(this.tick);
@@ -355,24 +371,46 @@ export class ObservatoryEngine {
   }
 
   private updateViewportMetrics = (): void => {
-    const w = Math.max(1, this.container.clientWidth || window.innerWidth);
-    const h = Math.max(1, this.container.clientHeight || window.innerHeight);
+    const w = Math.max(1, Math.round(this.container.clientWidth || window.innerWidth));
+    const h = Math.max(1, Math.round(this.container.clientHeight || window.innerHeight));
     const rect = this.renderer.domElement.getBoundingClientRect();
     this.viewportW = w;
     this.viewportH = h;
     this.canvasLeft = rect.left;
     this.canvasTop = rect.top;
+    this.resizeDirty = true;
+  };
 
+  private applyPendingResize(): void {
+    if (!this.resizeDirty) return;
+    this.resizeDirty = false;
+    const w = this.viewportW;
+    const h = this.viewportH;
     const dpr = Math.min(window.devicePixelRatio || 1, MAX_DPR);
-    this.renderer.setPixelRatio(dpr);
+    if (
+      w === this.lastRenderW &&
+      h === this.lastRenderH &&
+      Math.abs(dpr - this.lastRenderDpr) < 1e-4
+    ) {
+      return;
+    }
+    this.lastRenderW = w;
+    this.lastRenderH = h;
+    this.lastRenderDpr = dpr;
+
     this.camera.aspect = w / h;
     this.camera.updateProjectionMatrix();
+    if (Math.abs(this.renderer.getPixelRatio() - dpr) > 1e-4) {
+      this.renderer.setPixelRatio(dpr);
+    }
     this.renderer.setSize(w, h, false);
-    this.composer?.setPixelRatio(dpr);
-    this.composer?.setSize(w, h);
+    if (this.composer) {
+      (this.composer as unknown as { _pixelRatio: number })._pixelRatio = dpr;
+      this.composer.setSize(w, h);
+    }
     this.bloomPass?.resolution.set(
-      Math.max(1, Math.floor(w * 0.5)),
-      Math.max(1, Math.floor(h * 0.5)),
+      Math.max(1, Math.floor(w * dpr * 0.5)),
+      Math.max(1, Math.floor(h * dpr * 0.5)),
     );
 
     if (this.ambientStars) {
@@ -381,11 +419,11 @@ export class ObservatoryEngine {
     for (const ctrl of this.controllers.values()) {
       ctrl.onResize?.(dpr);
     }
-  };
+  }
 
   private projectToScreen(pos: THREE.Vector3): ProjectedPoint {
     this.tmpVec.copy(pos).project(this.camera);
-    return {
+    const pt: ProjectedPoint = {
       x: (this.tmpVec.x * 0.5 + 0.5) * this.viewportW,
       y: (-this.tmpVec.y * 0.5 + 0.5) * this.viewportH,
       visible:
@@ -396,17 +434,41 @@ export class ObservatoryEngine {
         this.tmpVec.y > -0.98 &&
         this.tmpVec.y < 0.98,
     };
+    this.frameProjectedAnchors.push({
+      x: pt.x,
+      y: pt.y,
+      wx: pos.x,
+      wy: pos.y,
+      wz: pos.z,
+    });
+    return pt;
   }
 
   private onPointerDown = (e: PointerEvent): void => {
+    this.activePointers.add(e.pointerId);
+    if (this.activePointers.size > 1) {
+      this.hadMultiTouch = true;
+    }
     this.pointerDownPos.x = e.clientX;
     this.pointerDownPos.y = e.clientY;
     this.pointerDownTime = performance.now();
     this.pointerDownButton = e.button;
   };
 
+  private onPointerCancel = (e: PointerEvent): void => {
+    this.activePointers.delete(e.pointerId);
+    if (this.activePointers.size === 0) {
+      this.hadMultiTouch = false;
+    }
+  };
+
   private onPointerUp = (e: PointerEvent): void => {
-    if (this.pointerDownButton !== 0) return;
+    const wasMulti = this.hadMultiTouch || this.activePointers.size > 1;
+    this.activePointers.delete(e.pointerId);
+    if (this.activePointers.size === 0) {
+      this.hadMultiTouch = false;
+    }
+    if (wasMulti || this.pointerDownButton !== 0) return;
     const moved = Math.hypot(
       e.clientX - this.pointerDownPos.x,
       e.clientY - this.pointerDownPos.y,
@@ -454,10 +516,12 @@ export class ObservatoryEngine {
       return;
     }
 
+    this.applyPendingResize();
+
     const rawDt = Math.max(0, (nowMs - this.prevFrameMs) / 1000);
     this.prevFrameMs = nowMs;
     const dt = Math.min(rawDt, 0.05);
-    const camDt = Math.min(rawDt, 0.35);
+    const camDt = dt;
     this.elapsedSec += dt;
 
     const state = useObservatoryStore.getState();
@@ -483,10 +547,34 @@ export class ObservatoryEngine {
       active.onFlyToSelected?.(state, this.ctx);
     }
 
-    this.cameraRig.update(camDt, active, state);
-
     const labels: ScreenLabel[] = [];
+    this.frameProjectedAnchors.length = 0;
     active.update(dt, this.elapsedSec, state, this.ctx, labels);
+
+    this.cameraRig.update(camDt, active, state);
+    this.milkyWayDome.position.copy(this.camera.position);
+
+    // Sync projected label screen coordinates with the exact current-frame camera matrix
+    if (labels.length > 0 && this.frameProjectedAnchors.length > 0) {
+      this.camera.updateMatrixWorld();
+      for (let i = 0; i < labels.length; i++) {
+        const lbl = labels[i];
+        const anchor = this.frameProjectedAnchors.find(
+          (a) => a.x === lbl.x && a.y === lbl.y,
+        );
+        if (!anchor) continue;
+        this.tmpVec.set(anchor.wx, anchor.wy, anchor.wz).project(this.camera);
+        lbl.x = (this.tmpVec.x * 0.5 + 0.5) * this.viewportW;
+        lbl.y = (-this.tmpVec.y * 0.5 + 0.5) * this.viewportH;
+        lbl.visible =
+          this.tmpVec.z > -1 &&
+          this.tmpVec.z < 1 &&
+          this.tmpVec.x > -0.98 &&
+          this.tmpVec.x < 0.98 &&
+          this.tmpVec.y > -0.98 &&
+          this.tmpVec.y < 0.98;
+      }
+    }
 
     if (this.composer) {
       this.composer.render();
@@ -510,6 +598,7 @@ export class ObservatoryEngine {
     this.renderer.domElement.removeEventListener("webglcontextrestored", this.onContextRestored);
     this.renderer.domElement.removeEventListener("pointerdown", this.onPointerDown);
     this.renderer.domElement.removeEventListener("pointerup", this.onPointerUp);
+    this.renderer.domElement.removeEventListener("pointercancel", this.onPointerCancel);
     this.cameraRig.dispose();
 
     for (const ctrl of this.controllers.values()) {

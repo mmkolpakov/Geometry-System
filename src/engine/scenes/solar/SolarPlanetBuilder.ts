@@ -42,6 +42,7 @@ import {
 
 export class SolarPlanetBuilder {
   readonly planetRoots = new Map<string, THREE.Group>();
+  private readonly planetTiltPivots = new Map<string, THREE.Group>();
   readonly planetSurfaces = new Map<string, THREE.Mesh>();
   readonly moonMeshes = new Map<string, { mesh: THREE.Mesh; spec: MoonVisualSpec }>();
   readonly moonOrbitLines = new Map<string, THREE.Line>();
@@ -96,6 +97,12 @@ export class SolarPlanetBuilder {
       this.group.add(root);
       this.planetRoots.set(body.id, root);
 
+      const tiltPivot = new THREE.Group();
+      tiltPivot.rotation.z = cfg.obliquityRad;
+      tiltPivot.userData = { isTiltPivot: true };
+      root.add(tiltPivot);
+      this.planetTiltPivots.set(body.id, tiltPivot);
+
       let mat: THREE.Material;
       if (isStar) {
         mat = this.ctx.createStarMaterial(ASTRO.SOLAR_TEFF_K);
@@ -147,9 +154,8 @@ export class SolarPlanetBuilder {
 
       const surfaceMesh = new THREE.Mesh(assets.sphereHigh, mat);
       surfaceMesh.scale.setScalar(cfg.radius);
-      surfaceMesh.rotation.z = cfg.obliquityRad;
       surfaceMesh.userData = { bodyId: body.id, baseRadius: cfg.radius, radiusKm: body.radiusKm };
-      root.add(surfaceMesh);
+      tiltPivot.add(surfaceMesh);
       this.planetSurfaces.set(body.id, surfaceMesh);
 
       if (isStar) {
@@ -176,11 +182,13 @@ export class SolarPlanetBuilder {
               },
               transparent: true,
               depthWrite: false,
+              polygonOffset: true,
+              polygonOffsetFactor: -1,
+              polygonOffsetUnits: -1,
             }),
           );
           this.earthCloudsMesh.scale.setScalar(cfg.radius * 1.03);
-          this.earthCloudsMesh.rotation.z = cfg.obliquityRad;
-          root.add(this.earthCloudsMesh);
+          tiltPivot.add(this.earthCloudsMesh);
         }
         const rim = new THREE.Mesh(
           assets.sphereMed,
@@ -214,8 +222,8 @@ export class SolarPlanetBuilder {
           transparent: true,
         });
         this.saturnRingMesh = new THREE.Mesh(ringGeo, this.saturnRingMat);
-        this.saturnRingMesh.rotation.set(Math.PI / 2 - cfg.obliquityRad, 0, 0);
-        root.add(this.saturnRingMesh);
+        this.saturnRingMesh.rotation.set(Math.PI / 2, 0, 0);
+        tiltPivot.add(this.saturnRingMesh);
       } else if (body.id === "uranus") {
         this.uranusRingMesh = new THREE.Mesh(
           new THREE.RingGeometry(cfg.radius * 1.48, cfg.radius * 1.64, 56),
@@ -226,8 +234,8 @@ export class SolarPlanetBuilder {
             opacity: 0.36,
           }),
         );
-        this.uranusRingMesh.rotation.set(0.18, Math.PI / 2 - cfg.obliquityRad, 0);
-        root.add(this.uranusRingMesh);
+        this.uranusRingMesh.rotation.set(Math.PI / 2, 0, 0);
+        tiltPivot.add(this.uranusRingMesh);
       }
 
       this.targets.set(body.id, {
@@ -478,8 +486,10 @@ export class SolarPlanetBuilder {
       surface.scale.setScalar(propR);
       root.scale.setScalar(1);
 
-      for (const ch of root.children) {
-        if (ch === surface) continue;
+      const tiltPivot = this.planetTiltPivots.get(body.id);
+      const children = tiltPivot ? [...root.children, ...tiltPivot.children] : root.children;
+      for (const ch of children) {
+        if (ch === surface || ch === tiltPivot) continue;
         if (ch instanceof THREE.Mesh && ch.material instanceof THREE.ShaderMaterial) {
           if ("uIntensity" in ch.material.uniforms) {
             const cfg = PLANET_VISUALS[body.id];

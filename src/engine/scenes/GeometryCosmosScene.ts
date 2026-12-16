@@ -363,16 +363,38 @@ export class GeometryCosmosScene implements ISceneController {
       }
       pos.needsUpdate = true;
       geo.computeVertexNormals();
+      // Clamp central zenith vertex normals cleanly upward so poles stay pinch-free
+      const nrmAttr = geo.attributes.normal as THREE.BufferAttribute;
+      for (let ia = 0; ia <= CURVATURE_ANG_SEGS; ia++) {
+        nrmAttr.setXYZ(ia, 0, 1, 0);
+      }
+      nrmAttr.needsUpdate = true;
       geo.computeBoundingSphere();
 
       if (!gwActive) {
         const kind = K > 0.25 ? "sphere" : K < -0.25 ? "hyperbolic" : "flat";
         const tri = createTriangle(kind, scale);
         const curvePts: THREE.Vector3[] = [];
+        const tmpA = new THREE.Vector2();
+        const tmpB = new THREE.Vector2();
         for (const edge of tri.paths) {
           for (let i = 0; i < edge.length - 1; i++) {
-            const p = edge[i];
-            curvePts.push(this.mapDiskPoint(p.x, p.y, K, new THREE.Vector3()));
+            const p0 = edge[i];
+            const p1 = edge[i + 1];
+            const subSteps = edge.length <= 2 ? 6 : 1;
+            tmpA.set(p0.x, p0.y);
+            tmpB.set(p1.x, p1.y);
+            for (let s = 0; s < subSteps; s++) {
+              const t = s / subSteps;
+              curvePts.push(
+                this.mapDiskPoint(
+                  THREE.MathUtils.lerp(tmpA.x, tmpB.x, t),
+                  THREE.MathUtils.lerp(tmpA.y, tmpB.y, t),
+                  K,
+                  new THREE.Vector3(),
+                ),
+              );
+            }
           }
         }
         if (curvePts.length >= 3) {

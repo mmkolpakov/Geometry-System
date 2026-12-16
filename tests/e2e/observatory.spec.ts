@@ -19,7 +19,7 @@ test.afterEach(({ page }) => {
   expect(errors).toEqual([]);
 });
 
-test.describe("Ephemeris v7.0 Observatory E2E (Full 4-Book Saga)", () => {
+test.describe("Ephemeris v8.0 Observatory E2E (Full 4-Book Saga)", () => {
   test("loads full-screen 3D observatory with non-blocking tour, click-outside collapse, framing & zero axe/console errors", async ({
     page,
   }) => {
@@ -284,13 +284,86 @@ test.describe("Ephemeris v7.0 Observatory E2E (Full 4-Book Saga)", () => {
     await expect(page.getByTestId("onboarding-tour")).toBeHidden();
   });
 
-  test("auto-collapses HUD on mobile viewport so 3D space is visible on load", async ({
+  test("starts audio directly on off -> track click with distinct track BPM & non-zero RMS", async ({
+    page,
+  }) => {
+    await page.goto("/");
+    const audioBtn = page.getByTestId("audio-toggle-button");
+    await expect(audioBtn).toHaveAttribute("aria-pressed", "false");
+
+    await page.getByTestId("music-deck-button").click();
+    await expect(page.getByTestId("music-deck-popover")).toBeVisible();
+    await page.getByTestId("audio-track-kino-pulse").click();
+    await page.waitForTimeout(450);
+
+    await expect(audioBtn).toHaveAttribute("aria-pressed", "true");
+    const kinoDiag = await page.evaluate(() =>
+      (window as unknown as { __ephemerisAudioDiag?: () => AudioDiagnostics }).__ephemerisAudioDiag?.(),
+    );
+    expect(kinoDiag?.enabled).toBe(true);
+    expect(kinoDiag?.state).toBe("running");
+    expect(kinoDiag?.theme).toBe("kino-pulse");
+    expect(kinoDiag?.bpm).toBe(124);
+    expect(kinoDiag?.rms ?? 0).toBeGreaterThan(0.001);
+
+    await page.getByTestId("audio-track-interstellar").click();
+    await page.waitForTimeout(220);
+    const interDiag = await page.evaluate(() =>
+      (window as unknown as { __ephemerisAudioDiag?: () => AudioDiagnostics }).__ephemerisAudioDiag?.(),
+    );
+    expect(interDiag?.theme).toBe("interstellar");
+    expect(interDiag?.bpm).toBe(94);
+    expect(interDiag?.enabled).toBe(true);
+  });
+
+  test("fits mobile 390x844 popovers, expanded inspector >= 330px & L3 KaTeX with zero overflow", async ({
     page,
   }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto("/");
     await expect(page.getByTestId("hud-expand-button")).toBeVisible();
+
+    // Music Deck popover must stay strictly within [0, 390]
+    await page.getByTestId("music-deck-button").click();
+    const musicPopover = page.getByTestId("music-deck-popover");
+    await expect(musicPopover).toBeVisible();
+    const musicBox = await musicPopover.boundingBox();
+    expect(musicBox).toBeTruthy();
+    if (musicBox) {
+      expect(musicBox.x).toBeGreaterThanOrEqual(0);
+      expect(musicBox.x + musicBox.width).toBeLessThanOrEqual(390);
+      expect(musicBox.width).toBeGreaterThanOrEqual(300);
+    }
+    await page.getByTestId("music-deck-button").click();
+
+    // Settings popover must stay strictly within [0, 390]
+    await page.getByTestId("settings-button").click();
+    const settingsPopover = page.getByTestId("settings-popover");
+    await expect(settingsPopover).toBeVisible();
+    const settingsBox = await settingsPopover.boundingBox();
+    expect(settingsBox).toBeTruthy();
+    if (settingsBox) {
+      expect(settingsBox.x).toBeGreaterThanOrEqual(0);
+      expect(settingsBox.x + settingsBox.width).toBeLessThanOrEqual(390);
+      expect(settingsBox.width).toBeGreaterThanOrEqual(300);
+    }
+    await page.getByTestId("settings-button").click();
+
+    // Expanded mobile inspector gets full width (>= 330px) & hides horizontal page overflow even on L3 KaTeX
     await page.getByTestId("hud-expand-button").click();
-    await expect(page.getByTestId("observatory-inspector")).toBeVisible();
+    const inspector = page.getByTestId("observatory-inspector");
+    await expect(inspector).toBeVisible();
+    const inspBox = await inspector.boundingBox();
+    expect(inspBox).toBeTruthy();
+    if (inspBox) {
+      expect(inspBox.x).toBeGreaterThanOrEqual(0);
+      expect(inspBox.x + inspBox.width).toBeLessThanOrEqual(390);
+      expect(inspBox.width).toBeGreaterThanOrEqual(330);
+    }
+
+    await page.getByTestId("depth-L3").click();
+    await expect(page.locator(".katex").first()).toBeVisible();
+    const overflowWidth = await page.evaluate(() => document.documentElement.scrollWidth);
+    expect(overflowWidth).toBeLessThanOrEqual(390);
   });
 });

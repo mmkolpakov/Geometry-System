@@ -1,6 +1,17 @@
 /**
- * Shared procedural GLSL noise and FBM blocks for Ephemeris shaders.
+ * Shared procedural GLSL noise, FBM, and NaN-safe math helpers for Ephemeris shaders.
  */
+
+export const GLSL_SAFE_MATH = /* glsl */ `
+  vec3 safeNormalize(vec3 v, vec3 fallback) {
+    float l2 = dot(v, v);
+    return l2 > 1e-10 ? v * inversesqrt(l2) : fallback;
+  }
+
+  float safePow(float base, float exponent) {
+    return base > 1e-5 ? pow(base, exponent) : 0.0;
+  }
+`;
 
 export const GLSL_NOISE_2D = /* glsl */ `
   float hash2(vec2 p) {

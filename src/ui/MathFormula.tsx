@@ -25,7 +25,7 @@ export function MathFormula({
 
   if (!html) {
     return (
-      <div className={`overflow-x-auto py-1 font-mono-tabular text-xs text-ink-primary ${className}`}>
+      <div className={`obs-scroll max-w-full overflow-x-auto py-1 font-mono-tabular text-xs text-ink-primary ${className}`}>
         {latex}
       </div>
     );
@@ -33,7 +33,7 @@ export function MathFormula({
 
   return (
     <div
-      className={`overflow-x-auto py-1 text-ink-primary ${className}`}
+      className={`obs-scroll max-w-full overflow-x-auto py-1 text-ink-primary ${className}`}
       dangerouslySetInnerHTML={{ __html: html }}
     />
   );

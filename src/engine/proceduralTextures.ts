@@ -200,12 +200,13 @@ export function createWaterNormalTexture(maxAnisotropy: number): THREE.DataTextu
 }
 
 /**
- * Single-channel (R8 RedFormat) swirling atmospheric cloud map for Earth (Act 01) — 4x VRAM savings.
+ * Four-channel RGBA cloud texture (grayscale alpha + white RGB) so both GLSL `.r` and Three.js `map + transparent`
+ * render crisp white atmospheric cloud bands instead of single-channel red shaders.
  */
 export function createEarthCloudsTexture(maxAnisotropy: number): THREE.DataTexture {
   const w = 512;
   const h = 256;
-  const data = new Uint8Array(w * h);
+  const data = new Uint8Array(w * h * 4);
   for (let y = 0; y < h; y++) {
     const v = y / h;
     const latMask = Math.sin(v * Math.PI);
@@ -216,11 +217,16 @@ export function createEarthCloudsTexture(maxAnisotropy: number): THREE.DataTextu
       const density =
         Math.max(0, (swirl * 0.72 + wisps * 0.28 - 0.43) * 2.4) *
         (0.42 + 0.58 * latMask);
-      data[y * w + x] = Math.min(245, Math.round(density * 240));
+      const val = Math.min(245, Math.round(density * 240));
+      const idx = (y * w + x) * 4;
+      data[idx] = 255;
+      data[idx + 1] = 255;
+      data[idx + 2] = 255;
+      data[idx + 3] = val;
     }
   }
   return configureRepeatTexture(
-    new THREE.DataTexture(data, w, h, THREE.RedFormat),
+    new THREE.DataTexture(data, w, h, THREE.RGBAFormat),
     1,
     1,
     Math.min(4, maxAnisotropy),
