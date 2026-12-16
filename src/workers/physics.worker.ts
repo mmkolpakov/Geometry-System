@@ -34,7 +34,7 @@ export type WorkerCommand =
       perturbationVx: number;
     }
   | { type: "setIntegrator"; epoch: number; integrator: IntegratorId }
-  | { type: "step"; epoch: number; dt: number; substeps?: number }
+  | { type: "step"; epoch: number; dt: number; substeps?: number; needSky?: boolean }
   | { type: "kick"; epoch: number; bodyIndex: number; dv: [number, number, number] }
   | { type: "runEnsemble"; runs: number; seed?: number };
 
@@ -81,6 +81,7 @@ let benettinTime = 0;
 let prevX0 = 0;
 let prevVx0 = 0;
 let prevZ0 = 0;
+let lastSkyState: SurfaceSkyState | null = null;
 
 function createTangentShadow(base: readonly Body3D[]): Body3D[] {
   const shadow = cloneBodies(base);
@@ -133,7 +134,7 @@ function currentLyapunov(): number {
   return (benettinLogSum + residual) / benettinTime;
 }
 
-function emitState(poincare: PoincarePoint | null = null): void {
+function emitState(poincare: PoincarePoint | null = null, needSky = true): void {
   const diag = diagnostics3D(bodies, softeningSq);
   const energyDrift =
     (diag.energy - initialEnergy) / Math.max(1e-12, Math.abs(initialEnergy));
@@ -145,6 +146,9 @@ function emitState(poincare: PoincarePoint | null = null): void {
 
   const twinRms = ghostBodies ? rmsSeparation3D(bodies, ghostBodies) : 0;
   const lyapunovEst = currentLyapunov();
+  if (needSky || !lastSkyState) {
+    lastSkyState = computeSurfaceSky(bodies, simTime, 0.3, auPerUnit);
+  }
 
   const msg: WorkerEvent = {
     type: "state",
@@ -158,7 +162,7 @@ function emitState(poincare: PoincarePoint | null = null): void {
     angularDrift,
     twinRms,
     lyapunovEst,
-    sky: computeSurfaceSky(bodies, simTime, 0.3, auPerUnit),
+    sky: lastSkyState,
     shapePoint: computeMontgomeryShapePoint(bodies),
     poincare,
   };
@@ -274,6 +278,6 @@ self.onmessage = (event: MessageEvent<WorkerCommand>) => {
     prevX0 = xNow;
     prevVx0 = vxNow;
     prevZ0 = zNow;
-    emitState(poincare);
+    emitState(poincare, cmd.needSky ?? true);
   }
 };

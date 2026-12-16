@@ -47,20 +47,27 @@ export const GARGANTUA_RAYMARCH_FRAGMENT = /* glsl */ `
   }
 
   vec4 sampleAccretionDisk(vec3 hitPos, vec3 rayDir, float r) {
-    float rIn = 1.18;
-    float rOut = 2.46;
+    float rIn = 1.26;
+    float rOut = 2.85;
     float t = clamp((r - rIn) / (rOut - rIn), 0.0, 1.0);
     float ang = atan(hitPos.z, hitPos.x);
-    float omega = 1.75 / safePow(max(0.5, r), 1.45);
-    float shear = ang + omega * uTime * 1.18 - r * 4.2;
+    float omega = 1.85 / safePow(max(0.48, r), 1.48);
+    float shear = ang + omega * uTime * 1.18 - r * 4.8;
 
-    float ringBand = noise(vec2(r * 10.5, shear * 1.4)) * 0.62 + noise(vec2(r * 24.0, shear * 3.0)) * 0.38;
-    float spiral = 0.5 + 0.5 * sin(shear * 3.0 + r * 6.8 + ringBand * 2.4);
-    float streak = 0.30 + 0.70 * (ringBand * 0.56 + spiral * 0.44);
+    // Periodic angular coordinates eliminate any atan(z, x) ±pi seam
+    vec2 ringAz = vec2(cos(shear), sin(shear));
+    float f1 = noise(vec2(r * 10.5, 0.0) + ringAz * 1.6);
+    float f2 = noise(vec2(r * 22.0, 4.3) + ringAz * 2.4);
+    float f3 = noise(vec2(r * 42.0, 9.1) + vec2(cos(shear * 2.0), sin(shear * 2.0)) * 2.6);
+    float f4 = noise(vec2(r * 58.0, 15.7) + vec2(cos(shear * 3.0), sin(shear * 3.0)) * 2.8);
+    float filament = f1 * 0.34 + f2 * 0.28 + f3 * 0.22 + f4 * 0.16;
+    float spiral = 0.5 + 0.5 * sin(shear * 3.0 + r * 7.2 + filament * 2.8);
+    float streak = 0.24 + 0.76 * (filament * 0.62 + spiral * 0.38);
 
-    float radialMask = smoothstep(0.0, 0.09, t) * (1.0 - smoothstep(0.38, 1.0, t));
-    // Hot inner ISCO (~3 rs) plunge-region brightening
-    float iscoPeak = exp(-pow((r - (rIn + 0.09)) * 8.5, 2.0)) * 0.85;
+    float radialMask = smoothstep(0.0, 0.08, t) * (1.0 - smoothstep(0.36, 1.0, t));
+    // Hot inner ISCO (3 rs = 1.26) plunge-region brightening
+    float dIsco = (r - (rIn + 0.06)) * 9.5;
+    float iscoPeak = exp(-(dIsco * dIsco)) * 0.95;
 
     // Keplerian tangent velocity in XZ disk plane: counter-clockwise
     vec3 tanDir = safeNormalize(vec3(-hitPos.z, 0.0, hitPos.x), vec3(1.0, 0.0, 0.0));
@@ -68,43 +75,47 @@ export const GARGANTUA_RAYMARCH_FRAGMENT = /* glsl */ `
     // Exact SR Lorentz + Doppler factor D and Schwarzschild gravitational redshift sqrt(1 - rs/r)
     float gammaD = inversesqrt(max(0.05, 1.0 - radialBeta * radialBeta));
     float cosTheta = clamp(dot(tanDir, -rayDir), -1.0, 1.0);
-    float dopplerD = 1.0 / (gammaD * max(0.22, 1.0 - cosTheta * radialBeta));
-    float gravRedshift = sqrt(max(0.08, 1.0 - 0.42 / max(r, 0.50)));
-    float gFactor = clamp(dopplerD * gravRedshift, 0.25, 2.35);
-    float beam = clamp(safePow(gFactor, 3.3), 0.12, 2.85);
+    float dopplerD = 1.0 / (gammaD * max(0.20, 1.0 - cosTheta * radialBeta));
+    float gravRedshift = sqrt(max(0.08, 1.0 - 0.42 / max(r, 0.48)));
+    float gFactor = clamp(dopplerD * gravRedshift, 0.24, 2.48);
+    float beam = clamp(safePow(gFactor, 3.6), 0.08, 3.4);
 
-    vec3 cIsco = vec3(1.85, 1.62, 1.26);
-    vec3 cMid = vec3(1.34, 0.64, 0.16);
-    vec3 cEdge = vec3(0.45, 0.11, 0.025);
+    vec3 cIsco = vec3(1.95, 1.72, 1.36);
+    vec3 cMid = vec3(1.38, 0.66, 0.17);
+    vec3 cEdge = vec3(0.42, 0.10, 0.022);
     vec3 col = t < 0.26
       ? mix(cIsco, cMid, t / 0.26)
       : mix(cMid, cEdge, (t - 0.26) / 0.74);
     // Approaching blueshift vs receding gravitational+Doppler redshift
     col = gFactor >= 1.0
-      ? mix(col, col * vec3(0.82, 0.99, 1.32), clamp((gFactor - 1.0) * 1.15, 0.0, 1.0))
-      : mix(col, col * vec3(1.20, 0.62, 0.38), clamp((1.0 - gFactor) * 1.15, 0.0, 1.0));
+      ? mix(col, col * vec3(0.76, 0.98, 1.42), clamp((gFactor - 1.0) * 1.28, 0.0, 1.0))
+      : mix(col, col * vec3(1.24, 0.56, 0.34), clamp((1.0 - gFactor) * 1.22, 0.0, 1.0));
 
-    float alpha = clamp((radialMask * streak + iscoPeak * 0.48) * 0.92, 0.0, 0.96);
+    float alpha = clamp((radialMask * streak + iscoPeak * 0.52) * 0.94, 0.0, 0.97);
     return vec4(col * (streak + iscoPeak) * beam, alpha);
   }
 
-  vec3 sampleBackgroundLensed(vec3 d) {
+  vec3 sampleBackgroundLensed(vec3 d, float deflection) {
     vec3 nd = safeNormalize(d, vec3(0.0, 0.0, 1.0));
-    vec3 p = nd * 58.0;
+    // Tangential Einstein-arc shear near strong gravitational deflection
+    vec3 arcCoord = vec3(nd.x * (1.0 - deflection * 0.45), nd.y, nd.z * (1.0 + deflection * 0.45));
+    vec3 p = arcCoord * 60.0;
     vec3 cell = floor(p);
     vec3 f = fract(p) - 0.5;
     float h = fract(sin(dot(cell, vec3(127.1, 311.7, 74.7))) * 43758.5453);
     float starTerm = 0.0;
     vec3 starTint = vec3(0.0);
-    if (h >= 0.86) {
-      float r = length(f);
-      starTerm = exp(-r * r * 36.0) * smoothstep(0.86, 1.0, h);
-      starTint = mix(vec3(0.75, 0.88, 1.15), vec3(1.18, 0.92, 0.68), fract(h * 17.3));
+    if (h >= 0.85) {
+      vec3 fArc = vec3(f.x, f.y * (1.0 + deflection * 3.8), f.z);
+      float r = length(fArc);
+      starTerm = exp(-r * r * 34.0) * smoothstep(0.85, 1.0, h);
+      starTint = mix(vec3(0.75, 0.90, 1.22), vec3(1.22, 0.92, 0.66), fract(h * 17.3));
     }
-    // Lensed galactic band wrap around the Einstein ring
-    float gal = exp(-pow(nd.y * 2.8 + nd.x * 0.6, 2.0) * 4.5);
-    vec3 mw = vec3(0.045, 0.075, 0.145) * gal;
-    return starTint * starTerm * 1.25 + mw;
+    // Aligned galactic plane with MILKY_WAY_FRAGMENT normal (0.45, 0.49, -0.74)
+    float bCoord = dot(nd, normalize(vec3(0.45, 0.49, -0.74)));
+    float gal = exp(-bCoord * bCoord * 12.0);
+    vec3 mw = vec3(0.055, 0.088, 0.165) * gal;
+    return starTint * starTerm * (1.35 + deflection * 0.85) + mw;
   }
 
   void main() {
@@ -136,6 +147,7 @@ export const GARGANTUA_RAYMARCH_FRAGMENT = /* glsl */ `
     vec3 accumCol = vec3(0.0);
     float trans = 1.0;
     bool captured = false;
+    bool escaped = false;
     float minR = 10.0;
     float lastAz = 0.0;
 
@@ -148,11 +160,12 @@ export const GARGANTUA_RAYMARCH_FRAGMENT = /* glsl */ `
         break;
       }
       if (r > uProxyRadius + 0.06 && dot(pos, dir) > 0.0) {
+        escaped = true;
         break;
       }
 
       // Adaptive null-geodesic integration step
-      float stepSize = clamp(r * 0.14, 0.042, 0.15);
+      float stepSize = clamp((r - rs * 0.88) * 0.125, MIN_STEP, MAX_STEP);
       float denomR = max(r, 0.24);
       vec3 accel = -1.5 * rs * h2 * pos / (denomR * denomR * denomR * denomR * denomR);
       vec3 nextDir = safeNormalize(dir + accel * stepSize, dir);
@@ -164,7 +177,7 @@ export const GARGANTUA_RAYMARCH_FRAGMENT = /* glsl */ `
         float frac = denom > 1e-5 ? abs(pos.y) / denom : 0.5;
         vec3 hit = mix(pos, nextPos, frac);
         float hr = length(hit);
-        if (hr >= 1.18 && hr <= 2.46) {
+        if (hr >= 1.26 && hr <= 2.85) {
           vec4 dSample = sampleAccretionDisk(hit, nextDir, hr);
           accumCol += trans * dSample.rgb * dSample.a;
           trans *= (1.0 - dSample.a * 0.88);
@@ -176,20 +189,25 @@ export const GARGANTUA_RAYMARCH_FRAGMENT = /* glsl */ `
       dir = nextDir;
     }
 
-    // Photon sphere ring around critical Schwarzschild impact parameter (b_crit = 2.598 * rs)
+    // Photon sphere ring at Schwarzschild r_ph = 1.52*rs and critical impact parameter (b_crit = 2.598*rs)
+    float rPh = 1.52 * rs;
     float bCrit = 2.598 * rs;
-    float photonRing = exp(-pow((minR - bCrit) * 14.0, 2.0)) * (captured ? 0.35 : 1.0);
-    float caustic = 0.86 + 0.24 * sin(lastAz * 6.0 - uTime * 2.2) * cos(uTime * 1.3 + minR * 8.0);
-    vec3 ringCol = vec3(1.58, 1.18, 0.64) * photonRing * caustic * 0.72;
+    float dPh = (minR - rPh) * 44.0;
+    float dCrit = (h - bCrit) * 26.0;
+    float photonRing =
+      exp(-(dPh * dPh)) * (captured ? 0.25 : 1.15) +
+      exp(-(dCrit * dCrit)) * 0.45;
+    float caustic = 0.88 + 0.22 * sin(lastAz * 6.0 - uTime * 2.2) * cos(uTime * 1.3 + minR * 8.0);
+    vec3 ringCol = vec3(1.65, 1.24, 0.68) * photonRing * caustic * 0.72;
 
-    if (captured) {
+    if (captured || (!escaped && trans < 0.05)) {
       // Event horizon shadow is 100% pitch-black opaque behind foreground accretion emission
       vec3 finalCol = accumCol + ringCol;
       gl_FragColor = vec4(finalCol, 1.0);
     } else {
       float deflection = length(dir - diskRot * rd);
-      float lensBoost = smoothstep(0.04, 0.28, deflection);
-      vec3 deflectedCol = sampleBackgroundLensed(dir) * lensBoost * trans;
+      float lensBoost = smoothstep(0.01, 0.22, deflection);
+      vec3 deflectedCol = sampleBackgroundLensed(dir, deflection) * lensBoost * trans;
       vec3 finalCol = accumCol + ringCol + deflectedCol;
       float alpha = clamp((1.0 - trans) + photonRing * 0.72 + length(deflectedCol) * 0.85, 0.0, 1.0) * uOpacity;
       if (alpha < 0.008) discard;
@@ -204,10 +222,12 @@ export interface GargantuaHandle {
 }
 
 export function createGargantuaBlackHole(
-  proxyRadius = 2.65,
+  proxyRadius = 2.95,
   isSoftware = false,
 ): GargantuaHandle {
-  const stepDefine = isSoftware ? "#define MAX_STEPS 26\n" : "#define MAX_STEPS 56\n";
+  const stepDefine = isSoftware
+    ? "#define MAX_STEPS 34\n#define MIN_STEP 0.045\n#define MAX_STEP 0.19\n"
+    : "#define MAX_STEPS 72\n#define MIN_STEP 0.018\n#define MAX_STEP 0.16\n";
   const mat = new THREE.ShaderMaterial({
     vertexShader: GARGANTUA_RAYMARCH_VERTEX,
     fragmentShader: stepDefine + GARGANTUA_RAYMARCH_FRAGMENT,

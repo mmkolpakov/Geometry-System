@@ -2,7 +2,18 @@
  * Pure analytical 2-body Keplerian orbital element evaluation.
  */
 
-import type { OrbitalElement } from "../state/observatoryStore";
+export interface OrbitalElement {
+  id: string;
+  name: string;
+  noradId: number;
+  epoch: string;
+  meanMotion: number;
+  eccentricity: number;
+  inclinationDeg: number;
+  raanDeg: number;
+  argPericenterDeg: number;
+  meanAnomalyDeg: number;
+}
 
 export interface KeplerPoint3 {
   x: number;

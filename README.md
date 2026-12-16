@@ -1,4 +1,4 @@
-# EPHEMERIS · ЭФЕМЕРИДА · 星历 (v6.0)
+# EPHEMERIS · ЭФЕМЕРИДА · 星历 (v9.0)
 
 **English** · [Русский](README.ru.md) · [简体中文](README.zh-CN.md)
 
@@ -10,12 +10,12 @@
 
 ---
 
-## Architecture, Scale & Photorealism (v6.0)
+## Architecture, Cinema Shaders & Engineering (v9.0)
 
-- **Physical 1:1 & Overview Scale Parity (12 Bug Fixes):** In Act 01, Sun physical radius (`0.068` < Mercury perihelion `0.129`), Saturn globe/ring shadow uniforms, Uranus & 15 moon orbit lines, ring clearances, JWST L2 offset, Moon/Saturn moon distances, Pluto vault anchor, Bunker city shadow cones, and LEO constellations (`ISS`, `Tiangong`, `Arktika-M`, `GLONASS`, `Starlink`) plus Crisis elevators & GW array all rescale and remain visible across both `Overview` and `1:1 Physical` views, backed by dynamic camera limits (`minDistance = 0.004`, `near = 0.001`) and inner/Earth/outer/full framing presets.
-- **Verified Periodic Triples & Montgomery Shape Sphere ($S^2$):** Act 02 features 8 numerically verified 3D presets including **Broucke A2 (1975)**, **Broucke–Hénon Rosette**, and **Kozai–Lidov (62°)** — tested clip-free (`relE < 1e-4`) over 9,100 Yoshida-4 steps — alongside a live orthographic **Montgomery Shape Sphere $S^2$** configuration-space plot.
-- **True Optical Telephoto Zoom & Atmospheric Optics:** Act 03 switches from physical dolly to optical FOV zoom (`14°`–`80°`) with proportional drag rotation, quick aim presets (Ziggurat & Suns A/B/C), `22°` hexagonal ice halo, horizon heat-shimmer, and GPU ice/ember era particles.
-- **Cinema Shaders & Clean Module Split:** Shaders (`src/engine/shaders/`), solar builders (`src/engine/scenes/solar/`), camera rig & starfield loader, HUD inspector/top-bar/settings/music deck (`src/ui/hud/`), and Web Audio (`src/engine/audio/`) are cleanly decoupled; Earth adds polar aurora + 2-tap cloud relief + polar ocean glint, Act 04 adds swirling plasma fireballs + blast rings + Mach wake, Act 06 adds turbulent photoid detonation + Gargantua photon-ring caustic shimmer, and Act 08 adds iridescent 4D thin-film interference (`SOAP_FILM_4D`) + circular 2D-foil collapse sweep.
+- **Physical 1:1 & Overview Scale Parity:** In Act 01, Sun physical radius (`0.068` < Mercury perihelion `0.129`), Saturn globe/ring shadow uniforms, Uranus & 15 moon orbit lines, ring clearances, JWST L2 offset, Moon/Saturn moon distances, Pluto vault anchor, Bunker city shadow cones, and LEO constellations (`ISS`, `Tiangong`, `Arktika-M`, `GLONASS`, `Starlink`) plus Crisis elevators & GW array all rescale dynamically and remain legible across both `Overview` and `1:1 Physical` views (`minDistance = 0.004`, `near = 0.001`), surrounded by a subtle additive zodiacal dust disk.
+- **Verified Periodic Triples & Montgomery Shape Sphere ($S^2$):** Act 02 features 9 numerically verified 3D presets including **Broucke A2 (1975)**, **Broucke–Hénon Rosette**, **Kozai–Lidov (62°)**, and **Li & Liao 3D Piano-Trio (`arXiv:2508.08568`)** — tested clip-free (`relE < 1e-4`) over 9,100 Yoshida-4 steps — alongside a live orthographic **Montgomery Shape Sphere $S^2$** configuration-space plot.
+- **Wallpaper-Grade Cinema Shaders & 4K Photo Mode:** Upgraded domain-warped **Milky Way** dust rift, DPR-scaled diffraction spikes on **18,657 Gaia stars**, solar magnetic plage filaments, **Rayleigh + Mie + Belt of Venus** trisolar skyscattering with rocky strata and shrinking scorching lake basin, physical **CubeCamera mirror Droplet** with battle laser ricochets & Swordholder Earth cloud rim, **72-step geodesic Gargantua** (`r_ph = 1.52 r_s`, 4-octave Keplerian Planckian disk, tangential Einstein-arc background), and Van Gogh *Starry Night* swirling curl-vortex **2D Foil**. Press `H` or `P` for clean Presentation Mode and export crisp **4K PNG** renders directly from the WebGL2 framebuffer.
+- **Lazy Code-Splitting & Zero-Flicker Pipeline:** Acts 02–10 controllers and control panels are code-split via dynamic `import()` and `React.lazy`, shadow maps update on-demand, GPU curvature waves run purely in vertex shaders, and mobile headers fit cleanly in two `≤ 92 px` rows with zero-clipping screen labels.
 - **6 Distinct Web Audio Soundtracks & Instant Switching:** Choose **Adaptive** (`auto`), **Interstellar (Pipe Organ)**, **Vangelis Cosmos (CS-80)**, **Kino (Pulse 112 BPM)**, **Solaris / 1980s**, or **Minimalism (Piano + Spiccato)** inside the Music Deck with immediate ramp-free voice handoff.
 
 ---
@@ -30,7 +30,7 @@ Every one of the 10 acts shares the same live 3D scene while switching explanati
 
 ---
 
-## Inside the Observatory (v6.0)
+## Inside the Observatory (v9.0)
 
 <img src="docs/images/red-coast-l1.png" alt="Act 01: Solar System in Real 2026 Epoch with ISS, JWST, Europa Clipper, and Deep-Space Probes" width="860">
 
@@ -59,6 +59,10 @@ Every one of the 10 acts shares the same live 3D scene while switching explanati
 <img src="docs/images/warp-2024.png" alt="Act 07: Bobrick-Martire-Fuchs 2024 physical warp bubble metric and DESI 2026 cosmology" width="860">
 
 *Act 07 (`L3`, EN): 3D warp-drive contraction/expansion shell comparing Bobrick–Martire–Fuchs (2024) positive-energy solutions against FTL NEC violation, plus DESI/Euclid cosmology and LVK/LISA strain.*
+
+<img src="docs/images/dimensions-zh.png" alt="Act 08: 4D hypercube slice, Blue Space Droplet ambush, and Dual-Vector Foil 2D flattening" width="860">
+
+*Act 08 (`L2`, 简体中文 · Book III): Instanced 4D tesseract struts and 4-sphere cross-section revealing the sealed Droplet vault, alongside the Van Gogh-inspired 2D Dual-Vector Foil projection sweep and escaping starship Halo.*
 
 <img src="docs/images/pocket-647.png" alt="Act 09: Morris-Thorne wormhole throat with gravitational-lens orb coupled to Friedmann mass ledger" width="860">
 
@@ -89,7 +93,7 @@ Every one of the 10 acts shares the same live 3D scene while switching explanati
 
 ## Controls & Local Development
 
-- `←` / `→` — switch acts · `M` — Saga Map · `1` / `2` / `3` — `L1` / `L2` / `L3` · `H` — clean Presentation Mode · click any planet or landmark star in 3D to fly there.
+- `←` / `→` — switch acts · `M` — Saga Map · `1` / `2` / `3` — `L1` / `L2` / `L3` · `H` / `P` — clean Presentation Mode & 4K PNG Wallpaper capture · click any planet or landmark star in 3D to fly there.
 
 ```sh
 git clone https://github.com/mmkolpakov/Geometry-System.git
@@ -98,7 +102,7 @@ npm ci
 npm run dev           # Local server at http://localhost:3000
 npm run bake:data     # Refresh Gaia / NASA Exoplanet Archive / JPL Horizons catalogs
 npm run bake:orbitals # Refresh CelesTrak GP (ISS/Tiangong/GLONASS/Starlink) & Horizons probes
-npm run check         # TypeScript (app + node) + 51 Vitest tests + Vite build + 6 Playwright E2E
+npm run check         # TypeScript (app + node) + 54 Vitest tests (8 suites) + Vite build + 7 Playwright E2E
 ```
 
 Static output (`dist/`) deploys automatically to **GitHub Pages** ([deploy.yml](.github/workflows/deploy.yml)) and works out of the box on **Cloudflare Pages** (`npm run build`, output `dist`).

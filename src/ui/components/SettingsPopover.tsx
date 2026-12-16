@@ -72,7 +72,7 @@ export function SettingsPopover() {
         aria-expanded={open}
         aria-label={ui.settingsButton}
         title={ui.settingsTitle}
-        className={`obs-bar obs-touch-target flex items-center justify-center gap-1.5 rounded-xl px-2.5 py-2 text-xs font-medium transition ${
+        className={`obs-bar obs-topbar-btn flex items-center justify-center gap-1 rounded-xl px-2 py-1.5 text-xs font-medium transition sm:gap-1.5 sm:px-2.5 sm:py-2 ${
           open ? "border-amber/55 text-white" : "text-ink-secondary hover:text-white"
         }`}
       >

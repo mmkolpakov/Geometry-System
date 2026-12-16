@@ -1,7 +1,7 @@
 import { RotateCcw } from "lucide-react";
 import { useShallow } from "zustand/react/shallow";
 import { UI_STRINGS } from "../../content/uiStrings";
-import { ASTRO } from "../../domain/constants";
+import { SI } from "../../domain/constants";
 import {
   computePhotoidImpact,
   computeTimeDilation,
@@ -199,8 +199,17 @@ export function PhotoidControls({
           </span>
         </div>
         {depth === "L3" && (
-          <div className="font-mono-tabular text-[11px] text-ink-muted">
-            v ≈ {((1 - Math.pow(10, -photoidSpeedNines)) * (ASTRO.AU_KM / 499.005)).toFixed(0)} km/s
+          <div className="space-y-0.5 font-mono-tabular text-[11px] text-ink-muted">
+            <div>
+              v ≈{" "}
+              {(((1 - Math.pow(10, -photoidSpeedNines)) * SI.C) / 1000).toFixed(0)}{" "}
+              {ui.units.kms}
+            </div>
+            <div>
+              {ui.deltaSpeedLabel}{" "}
+              {(Math.pow(10, -photoidSpeedNines) * SI.C).toExponential(2)}{" "}
+              {ui.units.ms}
+            </div>
           </div>
         )}
       </div>

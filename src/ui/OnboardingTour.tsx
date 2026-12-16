@@ -8,7 +8,6 @@ export function OnboardingTour() {
   const tourOpen = useObservatoryStore((s) => s.tourOpen);
   const tourStep = useObservatoryStore((s) => s.tourStep);
   const presentationMode = useObservatoryStore((s) => s.presentationMode);
-  const hudCollapsed = useObservatoryStore((s) => s.hudCollapsed);
   const activeModal = useObservatoryStore((s) => s.activeModal);
   const closeTour = useObservatoryStore((s) => s.closeTour);
   const setTourStep = useObservatoryStore((s) => s.setTourStep);
@@ -32,9 +31,7 @@ export function OnboardingTour() {
 
   return (
     <div
-      className={`pointer-events-none fixed inset-x-3 bottom-20 z-25 justify-center md:inset-x-auto md:right-4 md:bottom-28 md:flex md:justify-end ${
-        !hudCollapsed ? "hidden" : "flex"
-      }`}
+      className="pointer-events-none fixed inset-x-3 bottom-20 z-25 flex justify-center md:inset-x-auto md:right-4 md:bottom-28 md:justify-end"
     >
       <div
         role="region"

@@ -4,6 +4,7 @@
  */
 
 import * as THREE from "three";
+import { UI_STRINGS } from "../../content/uiStrings";
 import { ASTRO } from "../../domain/constants";
 import {
   hypersphereSliceRadius,
@@ -30,6 +31,7 @@ import type {
   CameraPreset,
   EngineContext,
   ISceneController,
+  ScreenLabel,
 } from "../types";
 
 const TESSERACT_VERTS: Vec4[] = Array.from({ length: 16 }, (_, i) => [
@@ -223,7 +225,8 @@ export class DimensionsScene implements ISceneController {
       new THREE.SphereGeometry(0.48, 32, 20),
       ctx.createStarMaterial(ASTRO.SOLAR_TEFF_K),
     );
-    this.flatten2DGroup.add(this.flatSunMesh);
+    const flatSunLight = new THREE.PointLight("#fff2d6", 3.6, 18, 0.3);
+    this.flatten2DGroup.add(this.flatSunMesh, flatSunLight);
 
     const spec = [
       { r: 1.05, size: 0.12, color: "#b8b0a3", texFile: null, speed: 1.8, incl: 0.28, phase: 0.2 },
@@ -353,18 +356,25 @@ export class DimensionsScene implements ISceneController {
 
   getEnvironment(): ActEnvironmentConfig {
     return {
-      selfLit: false,
-      ambientIntensity: 0.48,
-      keyIntensity: 1.35,
+      selfLit: true,
+      ambientIntensity: 0.36,
+      keyIntensity: 0,
       showAmbientStars: true,
       showMilkyWay: true,
-      bloomStrength: 0.28,
+      bloomStrength: 0.32,
       shadowMapEnabled: false,
       fog: null,
     };
   }
 
-  update(dt: number, elapsed: number, state: ObservatoryState): void {
+  update(
+    dt: number,
+    elapsed: number,
+    state: ObservatoryState,
+    ctx: EngineContext,
+    labelsOut: ScreenLabel[],
+  ): void {
+    const ui = UI_STRINGS[state.locale];
     this.slice4DGroup.visible = state.dimMode === "slice4d";
     this.flatten2DGroup.visible = state.dimMode === "flatten2d";
 
@@ -448,6 +458,17 @@ export class DimensionsScene implements ISceneController {
       }
       this.vaultCore.rotation.y = elapsed * 0.7;
       this.vaultCore.rotation.x = elapsed * 0.45;
+      if (this.droplet4DHull.visible) {
+        const pt = ctx.projectToScreen(this.vaultCore.position);
+        labelsOut.push({
+          id: "dim-droplet-4d",
+          text: ui.sceneLabels.droplet4DInterior,
+          x: pt.x,
+          y: pt.y,
+          visible: pt.visible,
+          accent: true,
+        });
+      }
     } else {
       const f = this.localFlatten;
       this.flattenPlane.position.set(
@@ -495,6 +516,17 @@ export class DimensionsScene implements ISceneController {
         0.42 + escapeShift * 0.32,
         1.25 + escapeShift * 0.65,
       );
+      if (this.haloEscapeShip.visible) {
+        const pt = ctx.projectToScreen(this.haloEscapeShip.position);
+        labelsOut.push({
+          id: "dim-halo-ship",
+          text: ui.sceneLabels.haloEscapeShip,
+          x: pt.x,
+          y: pt.y,
+          visible: pt.visible,
+          accent: true,
+        });
+      }
     }
   }
 

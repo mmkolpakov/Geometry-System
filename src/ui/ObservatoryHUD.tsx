@@ -1,53 +1,157 @@
-import { Eye } from "lucide-react";
+import { Camera, Check, Eye, Tag } from "lucide-react";
+import { Suspense, lazy, useEffect, useState } from "react";
 import { useShallow } from "zustand/react/shallow";
 import { UI_STRINGS } from "../content/uiStrings";
 import type { PulseSoundKind } from "../engine/cosmicAudio";
 import type { PhysicsController } from "../hooks/usePhysicsWorker";
 import { useObservatoryStore } from "../state/observatoryStore";
-import { HelpPopover } from "./HelpPopover";
 import { CompactScaleReadout } from "./hud/CompactScaleReadout";
 import { HudActStepper } from "./hud/HudActStepper";
 import { HudCanvasDock } from "./hud/HudCanvasDock";
 import { HudInspector } from "./hud/HudInspector";
 import { HudTopBar } from "./hud/HudTopBar";
 import { OnboardingTour } from "./OnboardingTour";
-import { SagaMapOverlay } from "./SagaMapOverlay";
+
+const HelpPopover = lazy(() =>
+  import("./HelpPopover").then((m) => ({ default: m.HelpPopover })),
+);
+const SagaMapOverlay = lazy(() =>
+  import("./SagaMapOverlay").then((m) => ({ default: m.SagaMapOverlay })),
+);
 
 export function ObservatoryHUD({
   physics,
+  onCaptureWallpaper,
   onPulseSound,
 }: {
   physics: PhysicsController;
+  onCaptureWallpaper?: () => Promise<Blob | null>;
   onPulseSound: (kind?: PulseSoundKind) => void;
 }) {
-  const { locale, presentationMode, activeModal, togglePresentationMode, closeModal } =
-    useObservatoryStore(
-      useShallow((s) => ({
-        locale: s.locale,
-        presentationMode: s.presentationMode,
-        activeModal: s.activeModal,
-        togglePresentationMode: s.togglePresentationMode,
-        closeModal: s.closeModal,
-      })),
-    );
+  const {
+    locale,
+    act,
+    presentationMode,
+    presentationCaptions,
+    activeModal,
+    togglePresentationMode,
+    togglePresentationCaptions,
+    closeModal,
+  } = useObservatoryStore(
+    useShallow((s) => ({
+      locale: s.locale,
+      act: s.act,
+      presentationMode: s.presentationMode,
+      presentationCaptions: s.presentationCaptions,
+      activeModal: s.activeModal,
+      togglePresentationMode: s.togglePresentationMode,
+      togglePresentationCaptions: s.togglePresentationCaptions,
+      closeModal: s.closeModal,
+    })),
+  );
+
+  const [barVisible, setBarVisible] = useState(true);
+  const [capturing, setCapturing] = useState(false);
+  const [savedFlash, setSavedFlash] = useState(false);
+
+  useEffect(() => {
+    if (!presentationMode) return;
+    setBarVisible(true);
+    let fadeTimer = window.setTimeout(() => setBarVisible(false), 3600);
+    const poke = () => {
+      setBarVisible(true);
+      window.clearTimeout(fadeTimer);
+      fadeTimer = window.setTimeout(() => setBarVisible(false), 3600);
+    };
+    window.addEventListener("pointermove", poke, { passive: true });
+    window.addEventListener("pointerdown", poke, { passive: true });
+    window.addEventListener("keydown", poke);
+    return () => {
+      window.clearTimeout(fadeTimer);
+      window.removeEventListener("pointermove", poke);
+      window.removeEventListener("pointerdown", poke);
+      window.removeEventListener("keydown", poke);
+    };
+  }, [presentationMode]);
+
+  useEffect(() => {
+    if (!savedFlash) return;
+    const t = window.setTimeout(() => setSavedFlash(false), 2000);
+    return () => window.clearTimeout(t);
+  }, [savedFlash]);
+
+  const handleSaveWallpaper = async () => {
+    if (capturing || !onCaptureWallpaper) return;
+    setCapturing(true);
+    try {
+      const blob = await onCaptureWallpaper();
+      if (!blob) return;
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `ephemeris-${act}-4k.png`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+      setSavedFlash(true);
+    } finally {
+      setCapturing(false);
+    }
+  };
 
   const ui = UI_STRINGS[locale];
 
   if (presentationMode) {
     return (
-      <div className="pointer-events-none fixed inset-0 z-20 flex flex-col justify-between pt-[max(1rem,env(safe-area-inset-top))] pr-[max(1rem,env(safe-area-inset-right))] pb-[max(1rem,env(safe-area-inset-bottom))] pl-[max(1rem,env(safe-area-inset-left))]">
-        <div className="flex justify-end">
-          <button
-            type="button"
-            onClick={togglePresentationMode}
-            className="obs-bar obs-touch-target pointer-events-auto flex items-center gap-1.5 rounded-xl px-3 py-2 text-xs text-ink-primary transition hover:border-amber/50"
-          >
-            <Eye size={14} className="text-amber" />
-            <span>{ui.exitPresentation}</span>
-          </button>
-        </div>
-        <div className="flex justify-end">
-          <span className="obs-bar rounded-xl px-2.5 py-1 font-mono-tabular text-xs text-ink-secondary">
+      <div className="pointer-events-none fixed inset-0 z-20 flex flex-col justify-end pt-[max(1rem,env(safe-area-inset-top))] pr-[max(1rem,env(safe-area-inset-right))] pb-[max(1rem,env(safe-area-inset-bottom))] pl-[max(1rem,env(safe-area-inset-left))]">
+        <div
+          data-testid="presentation-toolbar"
+          onFocus={() => setBarVisible(true)}
+          onMouseEnter={() => setBarVisible(true)}
+          className={`flex flex-wrap items-center justify-between gap-2 transition-opacity duration-500 ${
+            barVisible || capturing || savedFlash ? "opacity-95" : "opacity-35 hover:opacity-100"
+          }`}
+        >
+          <div className="pointer-events-auto flex flex-wrap items-center gap-1.5">
+            <button
+              type="button"
+              data-testid="save-wallpaper-4k-button"
+              disabled={capturing}
+              onClick={() => void handleSaveWallpaper()}
+              className="obs-bar obs-touch-target flex items-center gap-1.5 rounded-xl border-amber/40 px-3 py-2 text-xs font-medium text-amber-bright transition hover:border-amber disabled:opacity-60"
+            >
+              {savedFlash ? <Check size={14} className="text-ok" /> : <Camera size={14} />}
+              <span>{savedFlash ? ui.wallpaperSaved : ui.saveWallpaper}</span>
+            </button>
+
+            <button
+              type="button"
+              data-testid="presentation-caption-toggle"
+              aria-pressed={presentationCaptions}
+              onClick={togglePresentationCaptions}
+              className={`obs-bar obs-touch-target flex items-center gap-1.5 rounded-xl px-3 py-2 text-xs transition ${
+                presentationCaptions
+                  ? "border-cyan/50 text-cyan-bright"
+                  : "text-ink-secondary hover:text-white"
+              }`}
+            >
+              <Tag size={13} />
+              <span>{presentationCaptions ? ui.hideCaptions : ui.showCaptions}</span>
+            </button>
+
+            <button
+              type="button"
+              data-testid="exit-presentation-button"
+              onClick={togglePresentationMode}
+              className="obs-bar obs-touch-target flex items-center gap-1.5 rounded-xl px-3 py-2 text-xs text-ink-primary transition hover:border-amber/50"
+            >
+              <Eye size={14} className="text-amber" />
+              <span>{ui.exitPresentation}</span>
+            </button>
+          </div>
+
+          <span className="obs-bar rounded-xl px-2.5 py-1.5 font-mono-tabular text-xs text-ink-secondary">
             <CompactScaleReadout />
           </span>
         </div>
@@ -67,8 +171,16 @@ export function ObservatoryHUD({
       <HudActStepper />
 
       <OnboardingTour />
-      <SagaMapOverlay />
-      <HelpPopover open={activeModal === "help"} onClose={closeModal} />
+      {activeModal === "saga-map" && (
+        <Suspense fallback={null}>
+          <SagaMapOverlay />
+        </Suspense>
+      )}
+      {activeModal === "help" && (
+        <Suspense fallback={null}>
+          <HelpPopover open onClose={closeModal} />
+        </Suspense>
+      )}
     </div>
   );
 }

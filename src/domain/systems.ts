@@ -39,8 +39,6 @@ export const SYSTEM_DURATION: Record<SystemId, number> = {
   solar: 165,
 };
 
-export const SOLAR_EPOCH = ASTRO.J2000_ISO;
-
 /** Official IAU / MPC confirmed moon counts as of Dec 2026. */
 export const PLANET_MOON_COUNTS_2026: Record<string, number> = {
   mercury: 0,

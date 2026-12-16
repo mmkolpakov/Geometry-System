@@ -133,6 +133,14 @@ export interface UIStringsSchema {
   resetView: string;
   presentation: string;
   exitPresentation: string;
+  saveWallpaper: string;
+  wallpaperSaved: string;
+  showCaptions: string;
+  hideCaptions: string;
+  thetaXWLabel: string;
+  thetaYWLabel: string;
+  thetaXWL1Label: string;
+  deltaSpeedLabel: string;
   audioOn: string;
   audioOff: string;
   hidePanel: string;
@@ -300,10 +308,14 @@ export interface UIStringsSchema {
     lh: string;
     h: string;
     kms: string;
+    ms: string;
     rad: string;
     yr: string;
     myr: string;
     kg: string;
+    gcm3: string;
+    fm3: string;
+    pa: string;
     stars: string;
   };
   sceneLabels: {
@@ -323,6 +335,9 @@ export interface UIStringsSchema {
     haloCity: string;
     calabiYau6D: string;
     cccAeonRings: string;
+    droplet4DInterior: string;
+    haloEscapeShip: string;
+    pocketEcoSphere: string;
   };
   solarBodyNames: Record<SolarBodyId, string>;
   presets: Record<TriplePresetId, string>;

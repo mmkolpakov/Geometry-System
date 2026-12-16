@@ -25,6 +25,8 @@ export class ObservatoryCameraRig {
   private readonly tmpDelta = new THREE.Vector3();
   private readonly tmpVec = new THREE.Vector3();
   private readonly tmpVec2 = new THREE.Vector3();
+  private readonly tmpAxis = new THREE.Vector3();
+  private readonly tmpQuat = new THREE.Quaternion();
 
   private zoomMode: "distance" | "fov" = "distance";
   private baseFov = 44;
@@ -358,11 +360,10 @@ export class ObservatoryCameraRig {
       if (dotD > 0.9999) {
         nextDir = tgtDir;
       } else if (dotD < -0.9995) {
-        const q = new THREE.Quaternion().setFromAxisAngle(
-          new THREE.Vector3(0, 1, 0),
-          Math.PI * alpha,
-        );
-        nextDir = curDir.clone().applyQuaternion(q);
+        if (Math.abs(curDir.y) > 0.9) this.tmpAxis.set(1, 0, 0);
+        else this.tmpAxis.set(0, 1, 0);
+        this.tmpQuat.setFromAxisAngle(this.tmpAxis, Math.PI * alpha);
+        nextDir = curDir.applyQuaternion(this.tmpQuat).normalize();
       } else {
         const omega = Math.acos(THREE.MathUtils.clamp(dotD, -1, 1));
         const sinO = Math.sin(omega);

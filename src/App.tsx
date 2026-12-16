@@ -20,6 +20,7 @@ import { ObservatoryHUD } from "./ui/ObservatoryHUD";
 export default function App() {
   const hostRef = useRef<HTMLDivElement | null>(null);
   const labelLayerRef = useRef<HTMLDivElement | null>(null);
+  const engineRef = useRef<ObservatoryEngine | null>(null);
   const [webglUnavailable, setWebglUnavailable] = useState(false);
 
   const locale = useObservatoryStore((s) => s.locale);
@@ -124,6 +125,8 @@ export default function App() {
       if (
         next.hudCollapsed !== prev.hudCollapsed ||
         next.theoryCollapsed !== prev.theoryCollapsed ||
+        next.presentationMode !== prev.presentationMode ||
+        next.presentationCaptions !== prev.presentationCaptions ||
         next.depth !== prev.depth ||
         next.act !== prev.act ||
         next.locale !== prev.locale
@@ -149,6 +152,7 @@ export default function App() {
       engine = new ObservatoryEngine(host, renderLabels, () =>
         setWebglUnavailable(true),
       );
+      engineRef.current = engine;
       setWebglUnavailable(false);
     } catch {
       setWebglUnavailable(true);
@@ -157,6 +161,7 @@ export default function App() {
       unsubLayout();
       window.removeEventListener("resize", refreshBounds);
       hudResizeObserver?.disconnect();
+      engineRef.current = null;
       engine?.dispose();
     };
   }, []);
@@ -182,14 +187,24 @@ export default function App() {
         else if (e.code === "KeyM" && st.activeModal === "saga-map") st.closeModal();
         return;
       }
+      if (
+        document.querySelector('[data-testid="settings-popover"], [data-testid="music-deck-popover"]') !==
+        null
+      ) {
+        return;
+      }
+      if (e.key === "Escape" && st.presentationMode) {
+        st.togglePresentationMode();
+        return;
+      }
 
       if (e.key === "ArrowRight") st.stepAct(1);
       else if (e.key === "ArrowLeft") st.stepAct(-1);
       else if (e.key === "1") st.setDepth("L1");
       else if (e.key === "2") st.setDepth("L2");
       else if (e.key === "3") st.setDepth("L3");
-      else if (e.code === "KeyH") st.togglePresentationMode();
-      else if (e.code === "KeyM") st.toggleSagaMap();
+      else if (e.code === "KeyH" || e.code === "KeyP") st.togglePresentationMode();
+      else if (e.code === "KeyM" && !st.presentationMode) st.toggleSagaMap();
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
@@ -224,6 +239,9 @@ export default function App() {
 
       <ObservatoryHUD
         physics={physics}
+        onCaptureWallpaper={() =>
+          engineRef.current ? engineRef.current.captureWallpaperPng() : Promise.resolve(null)
+        }
         onPulseSound={(kind?: PulseSoundKind) => cosmicAudio.triggerPulse(kind)}
       />
     </main>

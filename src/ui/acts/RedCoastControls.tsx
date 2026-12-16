@@ -45,13 +45,15 @@ const TARGET_ORDER: readonly string[] = [
   "voyager-1",
   "voyager-2",
   "new-horizons",
+];
+const REAL_2026_TARGETS = [
   "iss",
   "tiangong",
   "arktika-m1",
   "jwst",
   "tesla-roadster",
   "europa-clipper",
-];
+] as const;
 
 const CRISIS_TARGETS = [
   "space-elevator",
@@ -113,6 +115,7 @@ export function RedCoastControls({
   const ui = UI_STRINGS[locale];
   const eraTargets: readonly string[] = [
     ...TARGET_ORDER,
+    ...(solarEra === "real-2026" ? REAL_2026_TARGETS : []),
     ...(solarEra === "crisis-deterrence" ? CRISIS_TARGETS : []),
     ...(solarEra === "bunker-era" ? BUNKER_TARGETS : []),
   ];
@@ -139,7 +142,30 @@ export function RedCoastControls({
                 type="button"
                 data-testid={testId}
                 aria-pressed={active}
-                onClick={() => patch({ solarEra: id as SolarEra })}
+                onClick={() => {
+                  const nextEra = id as SolarEra;
+                  const nextAllowed: readonly string[] = [
+                    ...TARGET_ORDER,
+                    ...(nextEra === "real-2026" ? REAL_2026_TARGETS : []),
+                    ...(nextEra === "crisis-deterrence" ? CRISIS_TARGETS : []),
+                    ...(nextEra === "bunker-era" ? BUNKER_TARGETS : []),
+                  ];
+                  if (!nextAllowed.includes(selectedSolarBody)) {
+                    const fallbackBody =
+                      nextEra === "bunker-era"
+                        ? "bunker-jupiter"
+                        : nextEra === "crisis-deterrence"
+                          ? "space-elevator"
+                          : "earth";
+                    patch({
+                      solarEra: nextEra,
+                      selectedSolarBody: fallbackBody,
+                      solarFramePreset: null,
+                    });
+                  } else {
+                    patch({ solarEra: nextEra });
+                  }
+                }}
                 className={`rounded-lg px-2 py-1.5 text-xs transition ${
                   active
                     ? "bg-amber font-semibold text-canvas"

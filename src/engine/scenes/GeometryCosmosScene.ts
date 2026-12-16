@@ -7,7 +7,6 @@ import * as THREE from "three";
 import { createTriangle } from "../../domain/geometry";
 import { warpExpansionField } from "../../domain/sagaPhysics";
 import type { ObservatoryState } from "../../state/observatoryStore";
-import { disposeObjectTree } from "../modelUtils";
 import { PALETTE } from "../palette";
 import {
   CURVATURE_SURFACE_FRAGMENT,
@@ -208,7 +207,10 @@ export class GeometryCosmosScene implements ISceneController {
     this.curvatureMat = new THREE.ShaderMaterial({
       vertexShader: CURVATURE_SURFACE_VERTEX,
       fragmentShader: CURVATURE_SURFACE_FRAGMENT,
-      uniforms: { uGwActive: { value: 0 } },
+      uniforms: {
+        uGwActive: { value: 0 },
+        uTime: { value: 0 },
+      },
       transparent: true,
       side: THREE.DoubleSide,
     });
@@ -330,7 +332,6 @@ export class GeometryCosmosScene implements ISceneController {
   private updateCurvatureGeometry(
     K: number,
     scale: number,
-    elapsed: number,
     gwActive: boolean,
   ): void {
     const key = `${K.toFixed(2)}:${scale.toFixed(2)}:${gwActive ? 1 : 0}`;
@@ -339,7 +340,7 @@ export class GeometryCosmosScene implements ISceneController {
 
     this.curvatureMat.uniforms.uGwActive.value = gwActive ? 1.0 : 0.0;
 
-    if (gwActive || key !== this.lastCurvKey) {
+    if (key !== this.lastCurvKey) {
       this.lastCurvKey = key;
       let idx = 0;
       for (let ir = 0; ir <= CURVATURE_RAD_SEGS; ir++) {
@@ -349,11 +350,7 @@ export class GeometryCosmosScene implements ISceneController {
           if (gwActive) {
             const px = 2.05 * rNorm * Math.cos(az);
             const pz = 2.05 * rNorm * Math.sin(az);
-            const r = Math.hypot(px, pz);
-            const ripple =
-              (0.22 * Math.cos(2 * az) * Math.sin(r * 5.2 - elapsed * 6.0)) /
-              (1 + r * 0.45);
-            pos.setXYZ(idx, px, ripple, pz);
+            pos.setXYZ(idx, px, 0, pz);
           } else {
             this.mapPolarCurvature(rNorm, az, K, this.tmpVec, 0);
             pos.setXYZ(idx, this.tmpVec.x, this.tmpVec.y, this.tmpVec.z);
@@ -429,13 +426,13 @@ export class GeometryCosmosScene implements ISceneController {
     this.geodesicGroup.visible = !state.warpMode && !state.gwRipples;
     this.warpOverlay.group.visible = state.warpMode;
 
+    this.curvatureMat.uniforms.uTime.value = elapsed;
     if (state.warpMode) {
       this.warpOverlay.update(state.warpBeta, elapsed);
     } else {
       this.updateCurvatureGeometry(
         state.curvatureK,
         state.triangleScale,
-        elapsed,
         state.gwRipples,
       );
       this.curvatureMesh.rotation.y += dt * 0.08;
@@ -458,10 +455,6 @@ export class GeometryCosmosScene implements ISceneController {
   }
 
   dispose(ctx: EngineContext): void {
-    disposeObjectTree(
-      this.group,
-      ctx.assets.protectedTextures,
-      ctx.assets.protectedGeometries,
-    );
+    ctx.disposeTree(this.group);
   }
 }

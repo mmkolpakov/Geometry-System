@@ -11,7 +11,7 @@ import { ShaderPass } from "three/addons/postprocessing/ShaderPass.js";
 import { UnrealBloomPass } from "three/addons/postprocessing/UnrealBloomPass.js";
 import { OutputPass } from "three/addons/postprocessing/OutputPass.js";
 import { kelvinToLinearRgb } from "../domain/blackbody";
-import { useObservatoryStore, type ActId } from "../state/observatoryStore";
+import { ACT_ORDER, useObservatoryStore, type ActId } from "../state/observatoryStore";
 import { EngineAssetRegistry } from "./assetRegistry";
 import { ObservatoryCameraRig } from "./cameraRig";
 import { PALETTE } from "./palette";
@@ -26,7 +26,7 @@ import {
   STAR_SURFACE_VERTEX,
   VIGNETTE_DITHER_SHADER,
 } from "./shaders";
-import { SCENE_FACTORIES } from "./scenes/registry";
+import { SCENE_LOADERS, createStartupController } from "./scenes/registry";
 import {
   buildAmbientFallbackStars,
   loadRealGaiaStarfield,
@@ -37,8 +37,6 @@ import type {
   ProjectedPoint,
   ScreenLabel,
 } from "./types";
-
-export type { ScreenLabel };
 
 const MAX_DPR = 1.75;
 
@@ -54,6 +52,7 @@ export class ObservatoryEngine {
 
   private composer: EffectComposer | null = null;
   private bloomPass: UnrealBloomPass | null = null;
+  private outputPass: OutputPass | null = null;
   private finishPass: ShaderPass | null = null;
   private composerTarget: THREE.WebGLRenderTarget | null = null;
   private resizeObserver: ResizeObserver | null = null;
@@ -67,9 +66,12 @@ export class ObservatoryEngine {
   private readonly tmpVec = new THREE.Vector3();
 
   private controllers = new Map<ActId, ISceneController>();
+  private loadingActs = new Map<ActId, Promise<ISceneController>>();
+  private preloadTimer: number | null = null;
   private pendingGaiaPoints: THREE.Points | null = null;
   private disposed = false;
   private contextLost = false;
+  private capturingWallpaper = false;
 
   private viewportW = 1280;
   private viewportH = 720;
@@ -89,6 +91,8 @@ export class ObservatoryEngine {
   private lastCamZoomCounter = 0;
   private raycaster = new THREE.Raycaster();
   private pointerDownPos = { x: 0, y: 0 };
+  private maxPointerDrift = 0;
+  private popoverOpenOnDown = false;
   private pointerDownTime = 0;
   private pointerDownButton = 0;
   private activePointers = new Set<number>();
@@ -135,7 +139,20 @@ export class ObservatoryEngine {
     this.scene = new THREE.Scene();
     this.camera = new THREE.PerspectiveCamera(44, 1, 0.1, 1600);
     this.cameraRig = new ObservatoryCameraRig(this.camera, this.renderer.domElement);
-    this.assets = new EngineAssetRegistry(this.renderer);
+
+    const glCtx = this.renderer.getContext();
+    let glRendererName = "";
+    try {
+      glRendererName = String(glCtx.getParameter(glCtx.RENDERER) ?? "");
+    } catch {
+      glRendererName = "";
+    }
+    const isSw =
+      /SwiftShader|llvmpipe|software/i.test(navigator.userAgent) ||
+      /SwiftShader|llvmpipe|software/i.test(glRendererName) ||
+      Boolean((globalThis as { navigator?: { webdriver?: boolean } }).navigator?.webdriver);
+
+    this.assets = new EngineAssetRegistry(this.renderer, isSw);
 
     this.ambientLight = new THREE.AmbientLight("#8ca4c8", 0.34);
     this.keyLight = new THREE.DirectionalLight("#fff5e6", 1.35);
@@ -155,18 +172,6 @@ export class ObservatoryEngine {
 
     this.ambientStars = buildAmbientFallbackStars(dpr);
     this.scene.add(this.ambientStars);
-
-    const glCtx = this.renderer.getContext();
-    let glRendererName = "";
-    try {
-      glRendererName = String(glCtx.getParameter(glCtx.RENDERER) ?? "");
-    } catch {
-      glRendererName = "";
-    }
-    const isSw =
-      /SwiftShader|llvmpipe|software/i.test(navigator.userAgent) ||
-      /SwiftShader|llvmpipe|software/i.test(glRendererName) ||
-      Boolean((globalThis as { navigator?: { webdriver?: boolean } }).navigator?.webdriver);
 
     this.ctx = {
       renderer: this.renderer,
@@ -216,14 +221,19 @@ export class ObservatoryEngine {
       this.composer = new EffectComposer(this.renderer, this.composerTarget);
       this.composer.setPixelRatio(dpr);
       this.composer.addPass(new RenderPass(this.scene, this.camera));
+      const bloomScale = isSw ? 0.25 : 0.5;
       this.bloomPass = new UnrealBloomPass(
-        new THREE.Vector2(Math.max(1, Math.floor(w * 0.5)), Math.max(1, Math.floor(h * 0.5))),
+        new THREE.Vector2(
+          Math.max(1, Math.floor(w * bloomScale)),
+          Math.max(1, Math.floor(h * bloomScale)),
+        ),
         0.26,
         0.54,
         0.98,
       );
       this.composer.addPass(this.bloomPass);
-      this.composer.addPass(new OutputPass());
+      this.outputPass = new OutputPass();
+      this.composer.addPass(this.outputPass);
       this.finishPass = new ShaderPass(VIGNETTE_DITHER_SHADER);
       this.composer.addPass(this.finishPass);
     } catch (err) {
@@ -249,6 +259,7 @@ export class ObservatoryEngine {
     this.renderer.domElement.addEventListener("webglcontextlost", this.onContextLost);
     this.renderer.domElement.addEventListener("webglcontextrestored", this.onContextRestored);
     this.renderer.domElement.addEventListener("pointerdown", this.onPointerDown);
+    this.renderer.domElement.addEventListener("pointermove", this.onPointerMove);
     this.renderer.domElement.addEventListener("pointerup", this.onPointerUp);
     this.renderer.domElement.addEventListener("pointercancel", this.onPointerCancel);
 
@@ -332,22 +343,61 @@ export class ObservatoryEngine {
     return sp;
   }
 
-  private getOrCreateController(act: ActId): ISceneController {
-    let ctrl = this.controllers.get(act);
-    if (!ctrl) {
-      ctrl = SCENE_FACTORIES[act](this.ctx);
-      if (this.pendingGaiaPoints && ctrl.onGaiaLoaded) {
-        ctrl.onGaiaLoaded(this.pendingGaiaPoints);
-        this.pendingGaiaPoints = null;
-      }
-      this.scene.add(ctrl.group);
-      this.controllers.set(act, ctrl);
+  private registerController(act: ActId, ctrl: ISceneController): ISceneController {
+    const existing = this.controllers.get(act);
+    if (existing) return existing;
+    if (this.pendingGaiaPoints && ctrl.onGaiaLoaded) {
+      ctrl.onGaiaLoaded(this.pendingGaiaPoints);
+      this.pendingGaiaPoints = null;
     }
+    ctrl.group.visible = false;
+    this.scene.add(ctrl.group);
+    this.controllers.set(act, ctrl);
     return ctrl;
   }
 
-  private activateAct(act: ActId, instantCamera: boolean): void {
-    const active = this.getOrCreateController(act);
+  private preloadAct(act: ActId): Promise<ISceneController> {
+    const existing = this.controllers.get(act);
+    if (existing) return Promise.resolve(existing);
+    const pending = this.loadingActs.get(act);
+    if (pending) return pending;
+
+    const syncCtrl = createStartupController(act, this.ctx);
+    if (syncCtrl) {
+      return Promise.resolve(this.registerController(act, syncCtrl));
+    }
+
+    const promise = SCENE_LOADERS[act](this.ctx)
+      .then((ctrl) => {
+        if (this.disposed) {
+          ctrl.dispose(this.ctx);
+          return ctrl;
+        }
+        return this.registerController(act, ctrl);
+      })
+      .finally(() => {
+        this.loadingActs.delete(act);
+      });
+    this.loadingActs.set(act, promise);
+    return promise;
+  }
+
+  private scheduleNeighborPreload(act: ActId): void {
+    const idx = ACT_ORDER.indexOf(act);
+    const nextAct = idx >= 0 ? ACT_ORDER[(idx + 1) % ACT_ORDER.length] : null;
+    if (!nextAct || this.controllers.has(nextAct) || this.loadingActs.has(nextAct)) return;
+    if (this.preloadTimer !== null) window.clearTimeout(this.preloadTimer);
+    this.preloadTimer = window.setTimeout(() => {
+      this.preloadTimer = null;
+      if (!this.disposed) void this.preloadAct(nextAct).catch(() => {});
+    }, 900);
+  }
+
+  private applyActiveEnvironment(
+    act: ActId,
+    active: ISceneController,
+    instantCamera: boolean,
+  ): void {
     for (const [id, ctrl] of this.controllers.entries()) {
       ctrl.group.visible = id === act;
     }
@@ -368,6 +418,29 @@ export class ObservatoryEngine {
 
     this.cameraRig.applyPreset(active.camera, instantCamera);
     active.onEnter?.(this.ctx, state);
+    this.scheduleNeighborPreload(act);
+  }
+
+  private activateAct(act: ActId, instantCamera: boolean): void {
+    const cached = this.controllers.get(act) ?? createStartupController(act, this.ctx);
+    if (cached) {
+      const active = this.registerController(act, cached);
+      this.applyActiveEnvironment(act, active, instantCamera);
+      return;
+    }
+
+    for (const ctrl of this.controllers.values()) {
+      ctrl.group.visible = false;
+    }
+    void this.preloadAct(act)
+      .then((loaded) => {
+        if (!this.disposed && this.lastAct === act) {
+          this.applyActiveEnvironment(act, loaded, instantCamera);
+        }
+      })
+      .catch((err) => {
+        console.warn(`[Ephemeris] Failed to load act "${act}":`, err);
+      });
   }
 
   private updateViewportMetrics = (): void => {
@@ -394,6 +467,7 @@ export class ObservatoryEngine {
     ) {
       return;
     }
+    const dprChanged = Math.abs(dpr - this.lastRenderDpr) > 1e-4;
     this.lastRenderW = w;
     this.lastRenderH = h;
     this.lastRenderDpr = dpr;
@@ -405,12 +479,13 @@ export class ObservatoryEngine {
     }
     this.renderer.setSize(w, h, false);
     if (this.composer) {
-      (this.composer as unknown as { _pixelRatio: number })._pixelRatio = dpr;
+      if (dprChanged) this.composer.setPixelRatio(dpr);
       this.composer.setSize(w, h);
     }
+    const bloomScale = this.ctx.isSoftwareRenderer ? 0.25 : 0.5;
     this.bloomPass?.resolution.set(
-      Math.max(1, Math.floor(w * dpr * 0.5)),
-      Math.max(1, Math.floor(h * dpr * 0.5)),
+      Math.max(1, Math.floor(w * dpr * bloomScale)),
+      Math.max(1, Math.floor(h * dpr * bloomScale)),
     );
 
     if (this.ambientStars) {
@@ -451,8 +526,22 @@ export class ObservatoryEngine {
     }
     this.pointerDownPos.x = e.clientX;
     this.pointerDownPos.y = e.clientY;
+    this.maxPointerDrift = 0;
+    this.popoverOpenOnDown =
+      document.querySelector('[data-testid="settings-popover"], [data-testid="music-deck-popover"]') !==
+      null;
     this.pointerDownTime = performance.now();
     this.pointerDownButton = e.button;
+  };
+
+  private onPointerMove = (e: PointerEvent): void => {
+    if (this.activePointers.has(e.pointerId)) {
+      const d = Math.hypot(
+        e.clientX - this.pointerDownPos.x,
+        e.clientY - this.pointerDownPos.y,
+      );
+      if (d > this.maxPointerDrift) this.maxPointerDrift = d;
+    }
   };
 
   private onPointerCancel = (e: PointerEvent): void => {
@@ -469,9 +558,12 @@ export class ObservatoryEngine {
       this.hadMultiTouch = false;
     }
     if (wasMulti || this.pointerDownButton !== 0) return;
-    const moved = Math.hypot(
-      e.clientX - this.pointerDownPos.x,
-      e.clientY - this.pointerDownPos.y,
+    const moved = Math.max(
+      this.maxPointerDrift,
+      Math.hypot(
+        e.clientX - this.pointerDownPos.x,
+        e.clientY - this.pointerDownPos.y,
+      ),
     );
     if (moved > 6 || performance.now() - this.pointerDownTime > 340) return;
 
@@ -486,6 +578,7 @@ export class ObservatoryEngine {
 
     if (
       !hit3DTarget &&
+      !this.popoverOpenOnDown &&
       !state.hudCollapsed &&
       !state.presentationMode &&
       state.activeModal === "none"
@@ -534,24 +627,26 @@ export class ObservatoryEngine {
     }
     if (state.cameraResetCounter !== this.lastCamReset) {
       this.lastCamReset = state.cameraResetCounter;
-      this.activateAct(state.act, false);
+      const resetTarget = this.controllers.get(state.act);
+      if (resetTarget) this.cameraRig.applyPreset(resetTarget.camera, false);
     }
     if (state.cameraZoomCounter !== this.lastCamZoomCounter) {
       this.lastCamZoomCounter = state.cameraZoomCounter;
       this.cameraRig.zoomBy(state.cameraZoomDelta);
     }
 
-    const active = this.getOrCreateController(state.act);
-    if (state.flyToCounter !== this.lastFlyTo) {
+    const active = this.controllers.get(state.act);
+    if (active && state.flyToCounter !== this.lastFlyTo) {
       this.lastFlyTo = state.flyToCounter;
       active.onFlyToSelected?.(state, this.ctx);
     }
 
     const labels: ScreenLabel[] = [];
     this.frameProjectedAnchors.length = 0;
-    active.update(dt, this.elapsedSec, state, this.ctx, labels);
-
-    this.cameraRig.update(camDt, active, state);
+    if (active) {
+      active.update(dt, this.elapsedSec, state, this.ctx, labels);
+      this.cameraRig.update(camDt, active, state);
+    }
     this.milkyWayDome.position.copy(this.camera.position);
 
     // Sync projected label screen coordinates with the exact current-frame camera matrix
@@ -588,8 +683,100 @@ export class ObservatoryEngine {
     }
   };
 
+  async captureWallpaperPng(maxWidth = 3840, maxHeight = 2160): Promise<Blob | null> {
+    if (this.capturingWallpaper || this.disposed || this.contextLost) return null;
+    this.capturingWallpaper = true;
+    const w = Math.max(1, this.viewportW);
+    const h = Math.max(1, this.viewportH);
+    const hwCap = this.ctx.isSoftwareRenderer ? 1920 : maxWidth;
+    const hwCapH = this.ctx.isSoftwareRenderer ? 1080 : maxHeight;
+    const maxRb = Math.min(this.renderer.capabilities.maxTextureSize || 4096, 4096);
+    const capW = Math.min(hwCap, maxRb);
+    const capH = Math.min(hwCapH, maxRb);
+    const aspect = Math.max(0.25, w / h);
+    let outW = capW;
+    let outH = Math.round(outW / aspect);
+    if (outH > capH) {
+      outH = capH;
+      outW = Math.round(outH * aspect);
+    }
+
+    const exportDpr = Math.max(1, outW / w);
+    try {
+      this.camera.aspect = outW / outH;
+      this.camera.updateProjectionMatrix();
+      this.renderer.setPixelRatio(1);
+      this.renderer.setSize(outW, outH, false);
+      if (this.composer) {
+        this.composer.setPixelRatio(1);
+        this.composer.setSize(outW, outH);
+      }
+      this.bloomPass?.resolution.set(
+        Math.max(1, Math.floor(outW * 0.5)),
+        Math.max(1, Math.floor(outH * 0.5)),
+      );
+      if (this.ambientStars) {
+        (this.ambientStars.material as THREE.ShaderMaterial).uniforms.uPixelRatio.value =
+          exportDpr;
+      }
+      for (const ctrl of this.controllers.values()) {
+        ctrl.onResize?.(exportDpr);
+      }
+
+      if (this.composer) {
+        this.composer.render();
+      } else {
+        this.renderer.render(this.scene, this.camera);
+      }
+
+      return await new Promise<Blob | null>((resolve) => {
+        this.renderer.domElement.toBlob((result) => resolve(result), "image/png");
+      });
+    } finally {
+      this.capturingWallpaper = false;
+      const rw = Math.max(1, this.viewportW);
+      const rh = Math.max(1, this.viewportH);
+      const restoreDpr = Math.min(window.devicePixelRatio || 1, MAX_DPR);
+      this.lastRenderW = rw;
+      this.lastRenderH = rh;
+      this.lastRenderDpr = restoreDpr;
+      this.resizeDirty = false;
+      this.camera.aspect = rw / rh;
+      this.camera.updateProjectionMatrix();
+      this.renderer.setPixelRatio(restoreDpr);
+      this.renderer.setSize(rw, rh, false);
+      if (this.composer) {
+        this.composer.setPixelRatio(restoreDpr);
+        this.composer.setSize(rw, rh);
+      }
+      const rwScale = this.ctx.isSoftwareRenderer ? 0.25 : 0.5;
+      this.bloomPass?.resolution.set(
+        Math.max(1, Math.floor(rw * restoreDpr * rwScale)),
+        Math.max(1, Math.floor(rh * restoreDpr * rwScale)),
+      );
+      if (this.ambientStars) {
+        (this.ambientStars.material as THREE.ShaderMaterial).uniforms.uPixelRatio.value =
+          restoreDpr;
+      }
+      for (const ctrl of this.controllers.values()) {
+        ctrl.onResize?.(restoreDpr);
+      }
+      if (!this.disposed && !this.contextLost) {
+        if (this.composer) {
+          this.composer.render();
+        } else {
+          this.renderer.render(this.scene, this.camera);
+        }
+      }
+    }
+  }
+
   dispose(): void {
     this.disposed = true;
+    if (this.preloadTimer !== null) {
+      window.clearTimeout(this.preloadTimer);
+      this.preloadTimer = null;
+    }
     this.renderer.setAnimationLoop(null);
     this.resizeObserver?.disconnect();
     window.removeEventListener("resize", this.updateViewportMetrics);
@@ -597,6 +784,7 @@ export class ObservatoryEngine {
     this.renderer.domElement.removeEventListener("webglcontextlost", this.onContextLost);
     this.renderer.domElement.removeEventListener("webglcontextrestored", this.onContextRestored);
     this.renderer.domElement.removeEventListener("pointerdown", this.onPointerDown);
+    this.renderer.domElement.removeEventListener("pointermove", this.onPointerMove);
     this.renderer.domElement.removeEventListener("pointerup", this.onPointerUp);
     this.renderer.domElement.removeEventListener("pointercancel", this.onPointerCancel);
     this.cameraRig.dispose();
@@ -621,6 +809,7 @@ export class ObservatoryEngine {
     );
 
     this.finishPass?.dispose();
+    this.outputPass?.dispose();
     this.bloomPass?.dispose();
     this.composer?.dispose();
     this.composerTarget?.dispose();

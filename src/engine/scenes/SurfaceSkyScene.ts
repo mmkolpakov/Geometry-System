@@ -87,6 +87,7 @@ export class SurfaceSkyScene implements ISceneController {
   private cloudDomeMat: THREE.ShaderMaterial;
   private eraParticleMat: THREE.ShaderMaterial;
   private surfaceBasinMat: THREE.MeshStandardMaterial;
+  private basinMirror: THREE.Mesh;
   private surfacePendulumPivots: THREE.Group[] = [];
   private surfaceStarMeshes: THREE.Mesh[] = [];
   private surfaceStarCoronas: THREE.Sprite[] = [];
@@ -105,6 +106,10 @@ export class SurfaceSkyScene implements ISceneController {
   private surfaceLastPreset = "";
   private lastSimTime = 0;
   private lastAimCounter = 0;
+  private lastShadowX = 0;
+  private lastShadowY = 0;
+  private lastShadowZ = 0;
+  private lastShadowI = -1;
 
   private tmpDir = new THREE.Vector3();
   private tmpPos = new THREE.Vector3();
@@ -175,13 +180,25 @@ export class SurfaceSkyScene implements ISceneController {
     const cTmp = new THREE.Color();
 
     for (let i = 0; i < posAttr.count; i++) {
-      const x = posAttr.getX(i);
-      const z = posAttr.getZ(i);
+      let x = posAttr.getX(i);
+      let z = posAttr.getZ(i);
+      const lenXZ = Math.hypot(x, z);
+      if (lenXZ > 1e-4) {
+        const rMax = 120;
+        const rNorm = Math.min(1, lenXZ / rMax);
+        const rNew = Math.pow(rNorm, 1.55) * rMax;
+        x *= rNew / lenXZ;
+        z *= rNew / lenXZ;
+        posAttr.setX(i, x);
+        posAttr.setZ(i, z);
+      }
       const h = terrainHeightAt(x, z);
       posAttr.setY(i, h);
       const t = THREE.MathUtils.clamp((h + 0.5) / 5.5, 0, 1);
+      const strata = 0.90 + 0.14 * Math.sin(h * 6.0 + x * 0.25);
       if (t < 0.4) cTmp.copy(cBasin).lerp(cSlope, t / 0.4);
       else cTmp.copy(cSlope).lerp(cRidge, (t - 0.4) / 0.6);
+      cTmp.multiplyScalar(strata);
       colArr[3 * i] = cTmp.r;
       colArr[3 * i + 1] = cTmp.g;
       colArr[3 * i + 2] = cTmp.b;
@@ -214,11 +231,11 @@ export class SurfaceSkyScene implements ISceneController {
       transparent: true,
       opacity: 0.76,
     });
-    const basinMirror = new THREE.Mesh(new THREE.CircleGeometry(9.0, 64), this.surfaceBasinMat);
-    basinMirror.rotation.x = -Math.PI / 2;
-    basinMirror.position.y = -0.22;
-    basinMirror.receiveShadow = true;
-    this.group.add(basinMirror);
+    this.basinMirror = new THREE.Mesh(new THREE.CircleGeometry(9.0, 64), this.surfaceBasinMat);
+    this.basinMirror.rotation.x = -Math.PI / 2;
+    this.basinMirror.position.y = -0.22;
+    this.basinMirror.receiveShadow = true;
+    this.group.add(this.basinMirror);
 
     const rockGeo = new THREE.DodecahedronGeometry(0.45, 1);
     const rockPos = rockGeo.attributes.position as THREE.BufferAttribute;
@@ -521,17 +538,18 @@ export class SurfaceSkyScene implements ISceneController {
     };
   }
 
-    onEnter(_ctx: EngineContext, state: ObservatoryState): void {
+    onEnter(ctx: EngineContext, state: ObservatoryState): void {
       this.surfaceYawInitialized = false;
       this.lastAimCounter = state.surfaceAimCounter;
+      this.lastShadowI = -1;
+      ctx.renderer.shadowMap.autoUpdate = false;
     }
 
-    onExit(): void {
-      for (const light of this.surfaceSunLights) {
-        if (light.shadow?.map) {
-          light.shadow.map.dispose();
-          light.shadow.map = null;
-        }
+    onExit(ctx: EngineContext): void {
+      ctx.renderer.shadowMap.autoUpdate = true;
+      if (this.shadowKeyLight.shadow.map) {
+        this.shadowKeyLight.shadow.map.dispose();
+        this.shadowKeyLight.shadow.map = null;
       }
     }
 
@@ -694,6 +712,21 @@ export class SurfaceSkyScene implements ISceneController {
       this.shadowKeyLight.intensity = 0;
     }
 
+    const sk = this.shadowKeyLight;
+    if (
+      state.triplePlaying ||
+      Math.abs(sk.position.x - this.lastShadowX) > 1e-4 ||
+      Math.abs(sk.position.y - this.lastShadowY) > 1e-4 ||
+      Math.abs(sk.position.z - this.lastShadowZ) > 1e-4 ||
+      Math.abs(sk.intensity - this.lastShadowI) > 1e-4
+    ) {
+      this.lastShadowX = sk.position.x;
+      this.lastShadowY = sk.position.y;
+      this.lastShadowZ = sk.position.z;
+      this.lastShadowI = sk.intensity;
+      ctx.renderer.shadowMap.needsUpdate = true;
+    }
+
     const daylight = THREE.MathUtils.clamp(daylightAccum * 1.1, 0.015, 1.0);
     this.skyDomeMat.uniforms.uDaylight.value = daylight;
     this.cloudDomeMat.uniforms.uTime.value = elapsed;
@@ -744,6 +777,9 @@ export class SurfaceSkyScene implements ISceneController {
     this.surfaceBasinMat.opacity =
       tempNorm < 0.4 ? 0.85 : Math.max(0.15, 0.78 - (tempNorm - 0.4) * 1.1);
     this.surfaceBasinMat.color.copy(this.fog.color).lerp(this.tmpColB, 0.35);
+    this.basinMirror.scale.setScalar(
+      THREE.MathUtils.lerp(1.0, 0.28, THREE.MathUtils.smoothstep(tempNorm, 0.45, 0.85)),
+    );
 
     ctx.assets.waterNormalTex.offset.x =
       (ctx.assets.waterNormalTex.offset.x + dt * 0.015) % 1;
@@ -757,6 +793,11 @@ export class SurfaceSkyScene implements ISceneController {
   }
 
   dispose(ctx: EngineContext): void {
+    ctx.renderer.shadowMap.autoUpdate = true;
+    if (this.shadowKeyLight.shadow.map) {
+      this.shadowKeyLight.shadow.map.dispose();
+      this.shadowKeyLight.shadow.map = null;
+    }
     ctx.disposeTree(this.group);
   }
 }

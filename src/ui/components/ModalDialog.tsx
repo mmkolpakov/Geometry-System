@@ -52,9 +52,6 @@ export function ModalDialog({
         e.preventDefault();
         onClose();
       }}
-      onPointerDown={(e) => {
-        if (e.target === dialogRef.current) onClose();
-      }}
       onClick={(e) => {
         if (e.target === dialogRef.current) onClose();
       }}

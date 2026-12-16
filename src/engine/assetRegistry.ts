@@ -5,8 +5,8 @@
  */
 
 import * as THREE from "three";
-import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { mulberry32 } from "../domain/random";
+import { disposeObjectTree } from "./modelUtils";
 import {
   createEarthCityLightsTexture,
   createEarthCloudsTexture,
@@ -22,7 +22,7 @@ import {
 } from "./proceduralTextures";
 
 function buildCoronaTexture(): THREE.CanvasTexture {
-  const size = 128;
+  const size = 256;
   const c = document.createElement("canvas");
   c.width = size;
   c.height = size;
@@ -35,10 +35,13 @@ function buildCoronaTexture(): THREE.CanvasTexture {
     size / 2,
     size / 2,
   );
-  grad.addColorStop(0.0, "rgba(255, 255, 255, 1.0)");
-  grad.addColorStop(0.22, "rgba(255, 240, 200, 0.72)");
-  grad.addColorStop(0.55, "rgba(255, 190, 110, 0.22)");
-  grad.addColorStop(1.0, "rgba(0, 0, 0, 0.0)");
+  for (let i = 0; i <= 11; i++) {
+    const t = i / 11;
+    const alpha = Math.pow(Math.max(0, 1 - t), 2.5);
+    const g = Math.round(255 - t * 65);
+    const b = Math.round(255 - t * 155);
+    grad.addColorStop(t, `rgba(255, ${g}, ${b}, ${alpha.toFixed(3)})`);
+  }
   ctx.fillStyle = grad;
   ctx.fillRect(0, 0, size, size);
   const tex = new THREE.CanvasTexture(c);
@@ -144,7 +147,7 @@ function buildSaturnRingTexture(): THREE.CanvasTexture {
   return tex;
 }
 
-function buildCosmicEnvMap(renderer: THREE.WebGLRenderer): THREE.Texture | null {
+function buildCosmicEnvMap(renderer: THREE.WebGLRenderer): THREE.WebGLRenderTarget | null {
   const pmrem = new THREE.PMREMGenerator(renderer);
   const envScene = new THREE.Scene();
   envScene.background = new THREE.Color("#070b14");
@@ -203,8 +206,7 @@ function buildCosmicEnvMap(renderer: THREE.WebGLRenderer): THREE.Texture | null 
   );
 
   try {
-    const rt = pmrem.fromScene(envScene, 0.03);
-    return rt.texture;
+    return pmrem.fromScene(envScene, 0.03);
   } catch (err) {
     console.warn("[Ephemeris] Failed to generate cosmic PMREM environment map:", err);
     return null;
@@ -247,13 +249,15 @@ export class EngineAssetRegistry {
   private _terrainPBR: TerrainPBRTextures | null = null;
   private _hullPBR: HullTrimPBRTextures | null = null;
 
+  private readonly envRenderTarget: THREE.WebGLRenderTarget | null;
+  private disposed = false;
   private readonly texLoader = new THREE.TextureLoader();
-  private readonly gltfLoader = new GLTFLoader();
+  private gltfLoaderPromise: Promise<{ loadAsync(url: string): Promise<{ scene: THREE.Group }> }> | null = null;
   private readonly loadedImageTextures = new Map<string, THREE.Texture>();
   private readonly glbTemplatePromises = new Map<string, Promise<THREE.Group | null>>();
   private readonly glbTemplates: THREE.Group[] = [];
 
-  constructor(renderer: THREE.WebGLRenderer) {
+  constructor(renderer: THREE.WebGLRenderer, isSoftware = false) {
     this.maxAnisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
     this.coronaTex = buildCoronaTexture();
     this.anamorphicFlareTex = buildAnamorphicFlareTexture();
@@ -261,9 +265,10 @@ export class EngineAssetRegistry {
     this.metalNormalTex = createMetalNormalTexture(this.maxAnisotropy);
     this.rockyBumpTex = createPlanetBumpTexture(137, false, this.maxAnisotropy);
     this.gasBandBumpTex = createPlanetBumpTexture(251, true, this.maxAnisotropy);
-    this.earthCloudsTex = createEarthCloudsTexture(this.maxAnisotropy);
+    this.earthCloudsTex = createEarthCloudsTexture(this.maxAnisotropy, isSoftware);
     this.earthCityLightsTex = createEarthCityLightsTexture(this.maxAnisotropy);
-    this.envMap = buildCosmicEnvMap(renderer);
+    this.envRenderTarget = buildCosmicEnvMap(renderer);
+    this.envMap = this.envRenderTarget?.texture ?? null;
 
     this.sphereHigh = new THREE.SphereGeometry(1, 48, 28);
     this.sphereMed = new THREE.SphereGeometry(1, 28, 18);
@@ -357,12 +362,22 @@ export class EngineAssetRegistry {
    * normalizes its bounding box to `targetExtent`, registers shared assets as protected, and returns clones.
    */
   async loadNormalizedGLB(url: string, targetExtent: number): Promise<THREE.Group | null> {
+    if (this.disposed) return null;
     let promise = this.glbTemplatePromises.get(url);
     if (!promise) {
-      promise = this.gltfLoader
-        .loadAsync(url)
+      if (!this.gltfLoaderPromise) {
+        this.gltfLoaderPromise = import("three/addons/loaders/GLTFLoader.js").then(
+          ({ GLTFLoader }) => new GLTFLoader(),
+        );
+      }
+      promise = this.gltfLoaderPromise
+        .then((loader) => loader.loadAsync(url))
         .then((gltf) => {
           const raw = gltf.scene;
+          if (this.disposed) {
+            disposeObjectTree(raw);
+            return null;
+          }
           raw.updateMatrixWorld(true);
 
           // Prune detached far-outlier stray sub-meshes (e.g. in iss.glb)
@@ -455,6 +470,8 @@ export class EngineAssetRegistry {
   }
 
   dispose(): void {
+    this.disposed = true;
+    this.envRenderTarget?.dispose();
     for (const tex of this.protectedTextures) {
       tex.dispose();
     }

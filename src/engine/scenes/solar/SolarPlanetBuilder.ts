@@ -153,7 +153,11 @@ export class SolarPlanetBuilder {
       }
 
       const surfaceMesh = new THREE.Mesh(assets.sphereHigh, mat);
-      surfaceMesh.scale.setScalar(cfg.radius);
+      surfaceMesh.scale.set(
+        cfg.radius,
+        body.id === "saturn" ? cfg.radius * 0.905 : cfg.radius,
+        cfg.radius,
+      );
       surfaceMesh.userData = { bodyId: body.id, baseRadius: cfg.radius, radiusKm: body.radiusKm };
       tiltPivot.add(surfaceMesh);
       this.planetSurfaces.set(body.id, surfaceMesh);
@@ -172,7 +176,7 @@ export class SolarPlanetBuilder {
       } else if (cfg.atmo) {
         if (body.id === "earth") {
           this.earthCloudsMesh = new THREE.Mesh(
-            assets.sphereMed,
+            assets.sphereHigh,
             new THREE.ShaderMaterial({
               vertexShader: EARTH_CLOUDS_VERTEX,
               fragmentShader: EARTH_CLOUDS_FRAGMENT,
@@ -483,7 +487,11 @@ export class SolarPlanetBuilder {
       if (!surface || !root) continue;
       const baseR = (surface.userData.baseRadius as number) || 0.15;
       const propR = getPlanetVisualRadius(body.id, body.radiusKm, baseR, physical);
-      surface.scale.setScalar(propR);
+      surface.scale.set(
+        propR,
+        body.id === "saturn" ? propR * 0.905 : propR,
+        propR,
+      );
       root.scale.setScalar(1);
 
       const tiltPivot = this.planetTiltPivots.get(body.id);

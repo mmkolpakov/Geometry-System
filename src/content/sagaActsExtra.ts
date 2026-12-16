@@ -67,9 +67,9 @@ export const DROPLET_QCD_ACT: ObservatoryActSpec = {
   },
   l3: {
     copy: {
-      ru: "**КХД плотной материи (2024–2026):** 3D-квантовые симуляции показывают, что слой ядерной пасты составляет до ~25% массы внутренней коры нейтронной звезды (управляя её упругостью и магнито-тепловой эволюцией), а наклон энергии симметрии $L$ определяет набор фаз. Почему **Капля Лю Цысиня невозможна при нулевом внешнем давлении**: принцип запрета Паули создаёт колоссальное давление вырождения нейтронов $P_F \sim 10^{33}\text{ Па}$ — без гравитации $\sim 1.4 M_\odot$ (или гипотетической самосвязанной странной кварковой материи Бодмера–Виттена) ядерное вещество декомпрессируется со взрывом.",
-      en: "**Dense QCD (2024–2026):** Large-scale 3D quantum simulations show nuclear pasta occupies up to ~25% of a neutron star's inner-crust mass, governed by the nuclear symmetry-energy slope $L$. Why **Liu Cixin's zero-pressure Droplet fails**: Pauli exclusion generates enormous neutron degeneracy pressure $P_F \sim 10^{33}\,\text{Pa}$ — without $\sim 1.4 M_\odot$ gravity (or speculative Bodmer–Witten strange quark matter), bulk nuclear matter violently decompresses.",
-      "zh-CN": "**致密 QCD 前沿（2024–2026）：** 大规模三维量子模拟表明，核面食可占中子星内壳质量约25%，其相序受核对称能斜率 $L$ 控制。**零压水滴为何在现实中不可能：** 泡利不相容原理产生高达 $P_F \sim 10^{33}\,\text{Pa}$ 的中子简并压——若没有约 $1.4 M_\odot$ 引力束缚（或尚未证实的奇异夸克物质），宏观核物质会瞬间剧烈解压爆炸。",
+      ru: "**КХД плотной материи (2024–2026):** 3D-квантовые симуляции показывают, что слой ядерной пасты составляет до ~25% массы внутренней коры нейтронной звезды (управляя её упругостью и магнито-тепловой эволюцией), а наклон энергии симметрии $L$ определяет набор фаз. Почему **Капля Лю Цысиня невозможна при нулевом внешнем давлении**: принцип запрета Паули создаёт колоссальное давление вырождения нейтронов $P_F \\sim 10^{33}\\text{ Па}$ — без гравитации $\\sim 1.4 M_\\odot$ (или гипотетической самосвязанной странной кварковой материи Бодмера–Виттена) ядерное вещество декомпрессируется со взрывом.",
+      en: "**Dense QCD (2024–2026):** Large-scale 3D quantum simulations show nuclear pasta occupies up to ~25% of a neutron star's inner-crust mass, governed by the nuclear symmetry-energy slope $L$. Why **Liu Cixin's zero-pressure Droplet fails**: Pauli exclusion generates enormous neutron degeneracy pressure $P_F \\sim 10^{33}\\,\\text{Pa}$ — without $\\sim 1.4 M_\\odot$ gravity (or speculative Bodmer–Witten strange quark matter), bulk nuclear matter violently decompresses.",
+      "zh-CN": "**致密 QCD 前沿（2024–2026）：** 大规模三维量子模拟表明，核面食可占中子星内壳质量约25%，其相序受核对称能斜率 $L$ 控制。**零压水滴为何在现实中不可能：** 泡利不相容原理产生高达 $P_F \\sim 10^{33}\\,\\text{Pa}$ 的中子简并压——若没有约 $1.4 M_\\odot$ 引力束缚（或尚未证实的奇异夸克物质），宏观核物质会瞬间剧烈解压爆炸。",
     },
     equations: [
       String.raw`\mathcal{L}_{\text{QCD}} = \sum_f \bar{\psi}_f(i\gamma^\mu D_\mu - m_f)\psi_f - \tfrac{1}{4}G_{\mu\nu}^a G^{a\mu\nu}`,
@@ -82,8 +82,8 @@ export const DROPLET_QCD_ACT: ObservatoryActSpec = {
         year: "2017",
       },
       {
-        label: "3D Quantum Simulations of Neutron Star Nuclear Pasta & Symmetry Energy Constraints (arXiv)",
-        url: "https://arxiv.org/abs/2311.01105",
+        label: "Xia, Maruyama, Yasutake et al. — Elastic Properties of 3D Nuclear Pasta (arXiv:2411.19013)",
+        url: "https://arxiv.org/abs/2411.19013",
         year: "2024",
       },
     ],
@@ -343,7 +343,7 @@ export const REDEMPTION_TIME_ACT: ObservatoryActSpec = {
     },
     equations: [
       String.raw`C_{\alpha\beta\gamma\delta}\big|_{\mathcal{B}} = 0 \quad \text{(Weyl Curvature Hypothesis)}`,
-      String.raw`S_{\text{dS}} = \frac{\pi c^3}{\hbar G H^2} \approx 10^{122}\,k_B`,
+      String.raw`S_{\text{dS}} = \frac{\pi c^5}{\hbar G H^2} \approx 10^{122}\,k_B`,
     ],
     citations: [
       {

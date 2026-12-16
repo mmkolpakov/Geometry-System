@@ -123,29 +123,33 @@ export function emitSolarLabels(
       }
     }
   } else if (state.solarEra === "crisis-deterrence") {
-    tmpPos.copy(eras.staircaseProbe.position);
-    tmpPos.y += state.solarPhysicalScale ? 0.04 : 0.34;
-    const scr = ctx.projectToScreen(tmpPos);
-    labelsOut.push({
-      id: "era-staircase",
-      text: ui.sceneLabels.staircaseProbe,
-      x: scr.x,
-      y: scr.y,
-      visible: scr.visible,
-      accent: selectedId === "staircase-probe",
-    });
+    if (eras.staircaseProbe) {
+      tmpPos.copy(eras.staircaseProbe.position);
+      tmpPos.y += state.solarPhysicalScale ? 0.04 : 0.34;
+      const scr = ctx.projectToScreen(tmpPos);
+      labelsOut.push({
+        id: "era-staircase",
+        text: ui.sceneLabels.staircaseProbe,
+        x: scr.x,
+        y: scr.y,
+        visible: scr.visible,
+        accent: selectedId === "staircase-probe",
+      });
+    }
 
-    tmpPos.copy(eras.gravityBlueSpace.position);
-    tmpPos.y += state.solarPhysicalScale ? 0.04 : 0.34;
-    const scrGb = ctx.projectToScreen(tmpPos);
-    labelsOut.push({
-      id: "era-gravity-bluespace",
-      text: ui.sceneLabels.gravityBluespaceShort,
-      x: scrGb.x,
-      y: scrGb.y,
-      visible: scrGb.visible,
-      accent: selectedId === "gravity-bluespace",
-    });
+    if (eras.gravityBlueSpace) {
+      tmpPos.copy(eras.gravityBlueSpace.position);
+      tmpPos.y += state.solarPhysicalScale ? 0.04 : 0.34;
+      const scrGb = ctx.projectToScreen(tmpPos);
+      labelsOut.push({
+        id: "era-gravity-bluespace",
+        text: ui.sceneLabels.gravityBluespaceShort,
+        x: scrGb.x,
+        y: scrGb.y,
+        visible: scrGb.visible,
+        accent: selectedId === "gravity-bluespace",
+      });
+    }
   } else if (state.solarEra === "bunker-era") {
     for (const [id, root, lbl] of [
       ["bunker-jupiter", eras.bunkerJupiterRoot, ui.sceneLabels.bunkerJupiter],

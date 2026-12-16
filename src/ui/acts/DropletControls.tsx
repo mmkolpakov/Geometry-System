@@ -112,7 +112,7 @@ export function DropletControls({
         <div className="space-y-2.5">
           <SliderControl
             label={depth === "L1" ? ui.pastaDensityL1Label : ui.pastaDensityLabel}
-            valueText={`10^${pasta.logDensityGcm3.toFixed(2)} g/cm³`}
+            valueText={`10^${pasta.logDensityGcm3.toFixed(2)} ${ui.units.gcm3}`}
             tone="cyan"
             min={11.0}
             max={14.55}
@@ -126,8 +126,8 @@ export function DropletControls({
             </div>
             {depth !== "L1" && (
               <div className="flex justify-between font-mono-tabular text-ink-muted">
-                <span>n_b = {pasta.baryonNumberDensityFm3.toFixed(3)} fm⁻³</span>
-                <span>P_F = {pasta.fermiPressurePa.toExponential(2)} Pa</span>
+                <span>n_b = {pasta.baryonNumberDensityFm3.toFixed(3)} {ui.units.fm3}</span>
+                <span>P_F = {pasta.fermiPressurePa.toExponential(2)} {ui.units.pa}</span>
               </div>
             )}
           </div>

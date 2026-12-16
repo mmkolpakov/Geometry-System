@@ -9,6 +9,7 @@ export const GAIA_STAR_VERTEX = /* glsl */ `
   attribute float aSize;
   varying vec3 vColor;
   varying float vAlpha;
+  varying float vSpikeGain;
   uniform float uPixelRatio;
   uniform float uScale;
 
@@ -16,8 +17,10 @@ export const GAIA_STAR_VERTEX = /* glsl */ `
     vColor = aColor;
     vec4 mvPos = modelViewMatrix * vec4(position, 1.0);
     float dist = max(1.5, -mvPos.z);
-    float ptSize = aSize * uScale * uPixelRatio * (115.0 / pow(dist, 0.72));
-    gl_PointSize = clamp(ptSize, 1.35, 18.0);
+    float px = max(1.0, uPixelRatio);
+    float ptSize = aSize * uScale * px * (115.0 / pow(dist, 0.72));
+    gl_PointSize = clamp(ptSize, 1.35 * px, 18.0 * px);
+    vSpikeGain = smoothstep(6.5 * px, 13.0 * px, gl_PointSize);
     vAlpha = clamp(1.35 / pow(dist * 0.015 + 1.0, 0.42), 0.28, 1.0);
     gl_Position = projectionMatrix * mvPos;
   }
@@ -26,6 +29,7 @@ export const GAIA_STAR_VERTEX = /* glsl */ `
 export const GAIA_STAR_FRAGMENT = /* glsl */ `
   varying vec3 vColor;
   varying float vAlpha;
+  varying float vSpikeGain;
 
   void main() {
     vec2 uv = gl_PointCoord - vec2(0.5);
@@ -33,8 +37,11 @@ export const GAIA_STAR_FRAGMENT = /* glsl */ `
     if (r > 0.5) discard;
     float core = exp(-r * r * 30.0);
     float halo = exp(-r * 6.8) * 0.38;
-    float intensity = core + halo;
-    vec3 col = mix(vColor, vec3(1.0), core * 0.48) * intensity * 1.55;
+    float spikeH = exp(-abs(uv.y) * 28.0) * exp(-abs(uv.x) * 6.5);
+    float spikeV = exp(-abs(uv.x) * 28.0) * exp(-abs(uv.y) * 6.5);
+    float diffraction = (spikeH + spikeV) * 0.34 * vSpikeGain;
+    float intensity = core + halo + diffraction;
+    vec3 col = mix(vColor, vec3(1.0), core * 0.52) * intensity * 1.58;
     gl_FragColor = vec4(col, intensity * vAlpha);
   }
 `;
@@ -115,17 +122,18 @@ export const STAR_SURFACE_FRAGMENT = /* glsl */ `
     float granLarge = fbm(pRot * 6.5 + vec3(uTime * 0.08, -uTime * 0.05, uTime * 0.06));
     float conv = smoothstep(0.18, 0.85, granCell * 0.62 + granLarge * 0.38);
 
-    // Active magnetic sunspots (dark umbra + warm penumbra) + bright faculae network
+    // Active magnetic sunspots (dark umbra + warm penumbra) + bright HDR magnetic plage ribbons
     float spotField = fbm(pRot * 3.2 + vec3(1.4, 0.5, -1.1));
     float umbra = smoothstep(0.65, 0.76, spotField);
     float penumbra = smoothstep(0.57, 0.66, spotField) * (1.0 - umbra * 0.5);
-    float faculae = smoothstep(0.49, 0.59, spotField) * (1.0 - penumbra) * 0.30;
+    float faculae = smoothstep(0.50, 0.60, spotField) * (1.0 - penumbra) * 0.46;
 
-    float surf = clamp(conv * (1.0 - 0.64 * umbra - 0.24 * penumbra) + faculae, 0.08, 1.25);
+    float surf = clamp(conv * (1.0 - 0.68 * umbra - 0.26 * penumbra) + faculae, 0.06, 1.45);
 
-    vec3 sunDark = uColor * vec3(0.58, 0.44, 0.28);
-    vec3 sunBright = uColor * 1.18 + vec3(0.18, 0.12, 0.04);
+    vec3 sunDark = uColor * vec3(0.46, 0.33, 0.19);
+    vec3 sunBright = uColor * 1.24 + vec3(0.22, 0.14, 0.04);
     vec3 col = mix(sunDark, sunBright, safePow(mu, 0.55) * surf) * limb;
+    col += (uColor * 1.65 + vec3(0.35, 0.24, 0.08)) * smoothstep(0.54, 0.61, spotField) * (1.0 - umbra) * 0.42 * limb;
 
     // Chromospheric limb prominence glow triggers subtle bloom only at silhouette rim
     float rim = safePow(oneMinusMu, 3.2) * 0.88;
@@ -161,15 +169,17 @@ export const STAR_CORONA_SHELL_FRAGMENT = /* glsl */ `
   ${GLSL_FBM_3D}
 
   void main() {
-    // Inner face of BackSide sphere around star: peaks tangent to stellar limb (~0.6..0.95 of shell)
+    // Inner face of BackSide sphere: clears solar center cleanly while framing tangent K-corona streamers
     float ndv = clamp(abs(dot(safeNormalize(vNormal, vec3(0.0, 0.0, 1.0)), safeNormalize(vViewDir, vec3(0.0, 0.0, 1.0)))), 0.0, 1.0);
-    float band = smoothstep(0.0, 0.55, ndv) * safePow(clamp(1.0 - ndv * 0.55, 0.0, 1.0), 2.2);
+    float band = smoothstep(0.0, 0.42, ndv) * safePow(clamp(1.0 - smoothstep(0.32, 0.96, ndv), 0.0, 1.0), 2.4);
+    float eqStreamer = safePow(max(0.0, 1.0 - abs(vLocalPos.y)), 2.2) *
+      fbm(vec3(atan(vLocalPos.z, vLocalPos.x) * 4.0, vLocalPos.y * 6.0, uTime * 0.08));
     float streamer = fbm(vLocalPos * 4.2 + vec3(uTime * 0.14, -uTime * 0.09, uTime * 0.11));
     float prominence = safePow(max(0.0, 1.0 - abs(vLocalPos.y) * 1.5), 1.6) *
       smoothstep(0.45, 0.82, fbm(vLocalPos * 8.5 - vec3(uTime * 0.22)));
-    float glow = band * (0.42 + 0.85 * streamer + 0.7 * prominence);
-    vec3 col = (uColor * 1.15 + vec3(0.18, 0.07, 0.01)) * glow * 0.65;
-    float alpha = clamp(glow * 0.42, 0.0, 0.75);
+    float glow = band * (0.35 + 0.72 * streamer + 0.9 * eqStreamer + 0.7 * prominence);
+    vec3 col = (uColor * 1.18 + vec3(0.2, 0.08, 0.01)) * glow * 0.68;
+    float alpha = clamp(glow * 0.44, 0.0, 0.76);
     if (alpha < 0.01) discard;
     gl_FragColor = vec4(col, alpha);
   }

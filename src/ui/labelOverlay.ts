@@ -13,11 +13,14 @@ export interface HudBounds {
 }
 
 export function measureHudBounds(vw: number, vh: number, st: ObservatoryState): HudBounds {
+  if (st.presentationMode) {
+    return { inspectorRight: 0, headerBottom: 18, footerTop: vh - 72 };
+  }
   const inspector = document.querySelector<HTMLElement>('[data-hud-role="inspector"]');
   const header = document.querySelector<HTMLElement>('[data-hud-role="topbar"]');
   const footer = document.querySelector<HTMLElement>('[data-hud-role="footer"]');
 
-  const headerBottom = header
+  const headerBottomRaw = header
     ? Math.ceil(header.getBoundingClientRect().bottom) + 12
     : vw < 768
       ? 96
@@ -26,15 +29,35 @@ export function measureHudBounds(vw: number, vh: number, st: ObservatoryState): 
     ? Math.floor(footer.getBoundingClientRect().top) - 14
     : vh - 72;
 
-  if (st.hudCollapsed || vw < 768) {
-    return { inspectorRight: 0, headerBottom, footerTop };
+  if (vw < 768) {
+    const mobileHeaderBottom =
+      !st.hudCollapsed && inspector
+        ? Math.max(headerBottomRaw, Math.ceil(inspector.getBoundingClientRect().bottom) + 10)
+        : headerBottomRaw;
+    return { inspectorRight: 0, headerBottom: mobileHeaderBottom, footerTop };
+  }
+
+  if (st.hudCollapsed) {
+    return { inspectorRight: 0, headerBottom: headerBottomRaw, footerTop };
   }
 
   const inspectorRight = inspector
     ? Math.ceil(inspector.getBoundingClientRect().right) + 56
     : 480;
-  return { inspectorRight, headerBottom, footerTop };
+  return { inspectorRight, headerBottom: headerBottomRaw, footerTop };
 }
+
+interface PlacedBox {
+  x: number;
+  y: number;
+  halfW: number;
+}
+
+const existingById = new Map<string, HTMLElement>();
+const seenIds = new Set<string>();
+const halfWidthCache = new Map<string, number>();
+const placedBoxes: PlacedBox[] = [];
+const sortedLabels: ScreenLabel[] = [];
 
 export function renderScreenLabels(
   container: HTMLDivElement | null,
@@ -44,7 +67,8 @@ export function renderScreenLabels(
   vw: number,
 ): void {
   if (!container) return;
-  if (state.presentationMode || state.activeModal !== "none" || labels.length === 0) {
+  const hideInPres = state.presentationMode && !state.presentationCaptions;
+  if (hideInPres || state.activeModal !== "none" || labels.length === 0) {
     if (container.childElementCount > 0) container.textContent = "";
     return;
   }
@@ -52,25 +76,31 @@ export function renderScreenLabels(
   const isNarrow = vw < 640;
   const isCompactText = vw < 480;
   const { inspectorRight, headerBottom, footerTop } = bounds;
-  const existing = new Map<string, HTMLElement>();
-  for (const el of Array.from(container.children) as HTMLElement[]) {
+
+  existingById.clear();
+  for (let i = 0; i < container.children.length; i++) {
+    const el = container.children[i] as HTMLElement;
     const id = el.dataset.lid;
-    if (id) existing.set(id, el);
+    if (id) existingById.set(id, el);
   }
-  const seen = new Set<string>();
-  const placed: { x: number; y: number }[] = [];
+  seenIds.clear();
+  placedBoxes.length = 0;
 
-  const sorted = labels
-    .slice()
-    .sort((a, b) => Number(Boolean(b.accent)) - Number(Boolean(a.accent)) || a.id.localeCompare(b.id));
+  sortedLabels.length = 0;
+  for (let i = 0; i < labels.length; i++) {
+    sortedLabels.push(labels[i]);
+  }
+  sortedLabels.sort(
+    (a, b) => Number(Boolean(b.accent)) - Number(Boolean(a.accent)) || a.id.localeCompare(b.id),
+  );
 
-  const maxVisible = isNarrow ? 8 : sorted.length;
-  const xPad = isNarrow ? 36 : 48;
+  const maxVisible = isNarrow ? 8 : sortedLabels.length;
   const deadband = isNarrow ? 1.5 : 0.75;
 
-  for (const lbl of sorted) {
+  for (let idx = 0; idx < sortedLabels.length; idx++) {
+    const lbl = sortedLabels[idx];
     if (!lbl.visible) continue;
-    if (placed.length >= maxVisible) break;
+    if (placedBoxes.length >= maxVisible) break;
     if (
       inspectorRight > 0 &&
       lbl.x < inspectorRight &&
@@ -79,13 +109,48 @@ export function renderScreenLabels(
     ) {
       continue;
     }
+
+    const nextText =
+      lbl.subtext && !isCompactText ? `${lbl.text} · ${lbl.subtext}` : lbl.text;
+    const cacheKey = `${lbl.id}|${nextText}`;
+
+    let el = existingById.get(lbl.id);
+    let textUpdated = false;
+    if (!el) {
+      el = document.createElement("div");
+      el.dataset.lid = lbl.id;
+      el.className = "obs-label pointer-events-none absolute top-0 left-0 whitespace-nowrap";
+      el.dataset.px = "-999";
+      el.dataset.py = "-999";
+      container.appendChild(el);
+      textUpdated = true;
+    }
+
+    el.dataset.accent = lbl.accent ? "true" : "false";
+    if (el.textContent !== nextText) {
+      el.textContent = nextText;
+      textUpdated = true;
+    }
+
+    let halfW = halfWidthCache.get(cacheKey);
+    if (textUpdated || halfW === undefined) {
+      const measuredHalf = Math.ceil(el.offsetWidth * 0.5);
+      halfW =
+        measuredHalf > 0
+          ? measuredHalf
+          : Math.min(vw * 0.42, Math.max(24, Math.ceil(nextText.length * 4.2 + 10)));
+      if (measuredHalf > 0) halfWidthCache.set(cacheKey, measuredHalf);
+    }
+
+    const xPad = Math.min(vw * 0.48, halfW + 8);
     const lx = Math.max(xPad, Math.min(vw - xPad, lbl.x));
     let ly = Math.max(headerBottom, Math.min(footerTop, lbl.y));
 
     for (let pass = 0; pass < 3; pass++) {
       let adjusted = false;
-      for (const prev of placed) {
-        if (Math.abs(lx - prev.x) < (isNarrow ? 118 : 135) && Math.abs(ly - prev.y) < 26) {
+      for (let pIdx = 0; pIdx < placedBoxes.length; pIdx++) {
+        const prev = placedBoxes[pIdx];
+        if (Math.abs(lx - prev.x) < halfW + prev.halfW + 10 && Math.abs(ly - prev.y) < 26) {
           ly = prev.y - 26;
           if (ly < headerBottom) ly = prev.y + 26;
           adjusted = true;
@@ -95,17 +160,18 @@ export function renderScreenLabels(
     }
     ly = Math.max(headerBottom, Math.min(footerTop, ly));
 
-    placed.push({ x: lx, y: ly });
-    seen.add(lbl.id);
-    let el = existing.get(lbl.id);
-    if (!el) {
-      el = document.createElement("div");
-      el.dataset.lid = lbl.id;
-      el.className = "obs-label pointer-events-none absolute top-0 left-0 whitespace-nowrap";
-      el.dataset.px = "-999";
-      el.dataset.py = "-999";
-      container.appendChild(el);
+    let stillColliding = false;
+    for (let pIdx = 0; pIdx < placedBoxes.length; pIdx++) {
+      const prev = placedBoxes[pIdx];
+      if (Math.abs(lx - prev.x) < halfW + prev.halfW + 6 && Math.abs(ly - prev.y) < 22) {
+        stillColliding = true;
+        break;
+      }
     }
+    if (stillColliding || ly > footerTop || ly < headerBottom) continue;
+
+    placedBoxes.push({ x: lx, y: ly, halfW });
+    seenIds.add(lbl.id);
 
     const prevX = Number(el.dataset.px);
     const prevY = Number(el.dataset.py);
@@ -114,13 +180,9 @@ export function renderScreenLabels(
       el.dataset.py = ly.toFixed(1);
       el.style.transform = `translate3d(${lx.toFixed(1)}px, ${ly.toFixed(1)}px, 0) translate(-50%, -50%)`;
     }
-    el.dataset.accent = lbl.accent ? "true" : "false";
-    const nextText =
-      lbl.subtext && !isCompactText ? `${lbl.text} · ${lbl.subtext}` : lbl.text;
-    if (el.textContent !== nextText) el.textContent = nextText;
   }
 
-  for (const [id, el] of existing) {
-    if (!seen.has(id)) el.remove();
+  for (const [id, el] of existingById) {
+    if (!seenIds.has(id)) el.remove();
   }
 }

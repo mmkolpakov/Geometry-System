@@ -123,13 +123,13 @@ export async function loadRealGaiaStarfield(
         skyPos[3 * i + 1] = (y / d) * shell;
         skyPos[3 * i + 2] = (z / d) * shell;
       }
-      ambientStars.geometry.setAttribute(
-        "position",
-        new THREE.BufferAttribute(skyPos, 3),
-      );
-      ambientStars.geometry.setAttribute("aColor", colorAttr);
-      ambientStars.geometry.setAttribute("aSize", sizeAttr);
-      ambientStars.geometry.computeBoundingSphere();
+      const skyGeo = new THREE.BufferGeometry();
+      skyGeo.setAttribute("position", new THREE.BufferAttribute(skyPos, 3));
+      skyGeo.setAttribute("aColor", new THREE.BufferAttribute(colors.slice(), 3));
+      skyGeo.setAttribute("aSize", new THREE.BufferAttribute(sizes.slice(), 1));
+      skyGeo.computeBoundingSphere();
+      ambientStars.geometry.dispose();
+      ambientStars.geometry = skyGeo;
     }
   } catch (err) {
     console.warn("[Ephemeris] Failed to load Gaia stars.bin; using fallback starfield:", err);

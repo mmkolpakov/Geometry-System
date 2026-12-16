@@ -202,10 +202,18 @@
       min-height: 44px;
       min-width: 44px;
     }
+
+    .obs-topbar-btn {
+      min-height: 36px;
+      min-width: 36px;
+    }
   }
 }
 
 .katex-display {
+  max-width: 100%;
+  overflow-x: auto;
+  overflow-y: hidden;
   margin: 0.4rem 0 !important;
   font-size: 0.98rem;
 }

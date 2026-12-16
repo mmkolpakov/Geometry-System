@@ -1,7 +1,7 @@
 /**
  * Book II-III Crisis/Deterrence Era (Space Elevators, GW Transmitter Array, Staircase Probe,
  * Gravity & Blue Space) and Bunker Era (4 Shadow Bunker City clusters + soft volumetric umbra cones
- * + Pluto Heritage Vault). All assemblies scale cleanly across Overview and 1:1 Physical views.
+ * + Pluto Heritage Vault). Built lazily on first non-real era entry so startup skips unused Sobel PBRs.
  */
 
 import * as THREE from "three";
@@ -17,25 +17,43 @@ import {
 import { UMBRA_CONE_FRAGMENT, UMBRA_CONE_VERTEX } from "../../shaders";
 import { buildGravityBlueSpacePair } from "../../spacecraftModels";
 import type { EngineContext } from "../../types";
-import { getPlanetVisualRadius, PLANET_VISUALS, solarScalePoint, type TargetEntry } from "./solarConfig";
+import {
+  getPlanetVisualRadius,
+  PLANET_VISUALS,
+  solarScalePoint,
+  type TargetEntry,
+} from "./solarConfig";
+
+const SOLAR_BODY_RADIUS_KM = new Map(
+  SYSTEM_BODIES.solar.map((b) => [b.id, b.radiusKm] as const),
+);
 
 export class SolarEraStructures {
-  readonly crisisEarthElevators: {
+  private readonly group: THREE.Group;
+  private readonly earthInertialGroup: THREE.Group;
+  private readonly plutoRoot: THREE.Group;
+  private readonly ctx: EngineContext;
+  private readonly targets: Map<string, TargetEntry>;
+
+  private crisisEarthElevators: {
     group: THREE.Group;
     climbers: THREE.Mesh[];
     topRadius: number;
-  };
-  readonly crisisGWArray: THREE.Group;
-  readonly crisisSpaceGroup = new THREE.Group();
-  readonly staircaseProbe: THREE.Group;
-  readonly gravityBlueSpace: THREE.Group;
+  } | null = null;
+  private crisisGWArray: THREE.Group | null = null;
+  private readonly crisisSpaceGroup = new THREE.Group();
+  staircaseProbe: THREE.Group | null = null;
+  gravityBlueSpace: THREE.Group | null = null;
 
-  readonly bunkerGroup = new THREE.Group();
+  private readonly bunkerGroup = new THREE.Group();
   readonly bunkerJupiterRoot = new THREE.Group();
   readonly bunkerSaturnRoot = new THREE.Group();
   readonly bunkerUranusRoot = new THREE.Group();
   readonly bunkerNeptuneRoot = new THREE.Group();
-  readonly plutoVaultGroup: THREE.Group;
+  private plutoVaultGroup: THREE.Group | null = null;
+
+  private crisisBuilt = false;
+  private bunkerBuilt = false;
 
   private readonly umbraCones = new Map<string, { mesh: THREE.Mesh; baseRadius: number }>();
   private readonly tmpDir = new THREE.Vector3();
@@ -48,20 +66,38 @@ export class SolarEraStructures {
     ctx: EngineContext,
     targets: Map<string, TargetEntry>,
   ) {
-    const { assets } = ctx;
+    this.group = group;
+    this.earthInertialGroup = earthInertialGroup;
+    this.plutoRoot = plutoRoot;
+    this.ctx = ctx;
+    this.targets = targets;
+    this.crisisSpaceGroup.visible = false;
+    this.bunkerGroup.visible = false;
+    this.group.add(this.crisisSpaceGroup, this.bunkerGroup);
+  }
 
+  private ensureElevatorsBuilt(): void {
+    if (this.crisisEarthElevators) return;
+    const { assets } = this.ctx;
     this.crisisEarthElevators = buildSpaceElevators(
       0.145,
       assets.metalNormalTex,
       "space-elevator",
     );
     this.crisisEarthElevators.group.visible = false;
-    earthInertialGroup.add(this.crisisEarthElevators.group);
-    targets.set("space-elevator", {
-      object: earthInertialGroup,
+    this.earthInertialGroup.add(this.crisisEarthElevators.group);
+    this.targets.set("space-elevator", {
+      object: this.earthInertialGroup,
       flyDist: (physical) => (physical ? 0.045 : 0.82),
       bias: "default",
     });
+  }
+
+  private ensureCrisisBuilt(): void {
+    this.ensureElevatorsBuilt();
+    if (this.crisisBuilt) return;
+    this.crisisBuilt = true;
+    const { assets } = this.ctx;
 
     this.crisisGWArray = buildGWTransmitter(
       assets.metalNormalTex,
@@ -71,8 +107,8 @@ export class SolarEraStructures {
     this.crisisGWArray.scale.setScalar(0.18);
     this.crisisGWArray.position.set(0.24, 0.08, 0.1);
     this.crisisGWArray.visible = false;
-    earthInertialGroup.add(this.crisisGWArray);
-    targets.set("gw-earth", {
+    this.earthInertialGroup.add(this.crisisGWArray);
+    this.targets.set("gw-earth", {
       object: this.crisisGWArray,
       flyDist: (physical) => (physical ? 0.032 : 0.58),
       bias: "default",
@@ -95,18 +131,23 @@ export class SolarEraStructures {
     this.gravityBlueSpace.userData.baseAu = { x: -4.2, y: 5.8, z: -0.35 };
     this.crisisSpaceGroup.add(this.gravityBlueSpace);
 
-    this.crisisSpaceGroup.visible = false;
-    group.add(this.crisisSpaceGroup);
-    targets.set("staircase-probe", {
+    this.targets.set("staircase-probe", {
       object: this.staircaseProbe,
       flyDist: (physical) => (physical ? 0.07 : 0.92),
       bias: "default",
     });
-    targets.set("gravity-bluespace", {
+    this.targets.set("gravity-bluespace", {
       object: this.gravityBlueSpace,
       flyDist: (physical) => (physical ? 0.085 : 1.05),
       bias: "default",
     });
+  }
+
+  private ensureBunkerBuilt(): void {
+    this.ensureElevatorsBuilt();
+    if (this.bunkerBuilt) return;
+    this.bunkerBuilt = true;
+    const { assets } = this.ctx;
 
     const jupOffsets: [number, number, number][] = [
       [0, 0.12, 0],
@@ -185,41 +226,45 @@ export class SolarEraStructures {
       "pluto-vault",
     );
     this.plutoVaultGroup.position.set(0, 0.08, 0);
-    plutoRoot.add(this.plutoVaultGroup);
+    this.plutoVaultGroup.visible = false;
+    this.plutoRoot.add(this.plutoVaultGroup);
     this.bunkerGroup.add(
       this.bunkerJupiterRoot,
       this.bunkerSaturnRoot,
       this.bunkerUranusRoot,
       this.bunkerNeptuneRoot,
     );
-    this.bunkerGroup.visible = false;
-    group.add(this.bunkerGroup);
 
-    targets.set("bunker-jupiter", {
+    this.targets.set("bunker-jupiter", {
       object: this.bunkerJupiterRoot,
       flyDist: (physical) => (physical ? 0.068 : 0.95),
       bias: "bunker",
     });
-    targets.set("halo-city", {
+    this.targets.set("halo-city", {
       object: this.bunkerSaturnRoot,
       flyDist: (physical) => (physical ? 0.068 : 0.95),
       bias: "bunker",
     });
-    targets.set("bunker-uranus", {
+    this.targets.set("bunker-uranus", {
       object: this.bunkerUranusRoot,
       flyDist: (physical) => (physical ? 0.055 : 0.85),
       bias: "bunker",
     });
-    targets.set("bunker-neptune", {
+    this.targets.set("bunker-neptune", {
       object: this.bunkerNeptuneRoot,
       flyDist: (physical) => (physical ? 0.055 : 0.85),
       bias: "bunker",
     });
-    targets.set("pluto-vault", {
+    this.targets.set("pluto-vault", {
       object: this.plutoVaultGroup,
       flyDist: (physical) => (physical ? 0.032 : 0.5),
       bias: "pluto",
     });
+  }
+
+  ensureForEra(era: ObservatoryState["solarEra"]): void {
+    if (era === "crisis-deterrence") this.ensureCrisisBuilt();
+    else if (era === "bunker-era") this.ensureBunkerBuilt();
   }
 
   update(
@@ -229,37 +274,45 @@ export class SolarEraStructures {
     planetRoots: Map<string, THREE.Group>,
     state: ObservatoryState,
   ): void {
-    const hasElevators =
-      state.solarEra === "crisis-deterrence" || state.solarEra === "bunker-era";
-    this.crisisEarthElevators.group.visible = hasElevators;
-    this.crisisGWArray.visible = state.solarEra === "crisis-deterrence";
+    const isCrisis = state.solarEra === "crisis-deterrence";
+    const isBunker = state.solarEra === "bunker-era";
+    const hasElevators = isCrisis || isBunker;
 
-    if (this.crisisGWArray.visible) {
-      const rotor = this.crisisGWArray.userData.rotor as THREE.Group | undefined;
-      const ring = this.crisisGWArray.userData.waveRing as THREE.Mesh | undefined;
-      if (rotor) rotor.rotation.z += dt * 1.4;
-      if (ring) {
-        const pulse = 1 + 0.35 * ((elapsed * 0.9) % 1);
-        ring.scale.setScalar(pulse);
-        (ring.material as THREE.MeshBasicMaterial).opacity =
-          0.72 * (1 - ((elapsed * 0.9) % 1));
+    if (isCrisis) this.ensureCrisisBuilt();
+    else if (isBunker) this.ensureBunkerBuilt();
+
+    if (this.crisisEarthElevators) {
+      this.crisisEarthElevators.group.visible = hasElevators;
+      if (hasElevators) {
+        const { climbers, topRadius } = this.crisisEarthElevators;
+        for (let i = 0; i < climbers.length; i++) {
+          const cyc = (elapsed * 0.28 + i * 0.33) % 1;
+          const tri = 1 - Math.abs(cyc * 2 - 1);
+          climbers[i].position.x = THREE.MathUtils.lerp(0.155, topRadius * 0.94, tri);
+        }
       }
     }
 
-    this.crisisSpaceGroup.visible = state.solarEra === "crisis-deterrence";
-    this.bunkerGroup.visible = state.solarEra === "bunker-era";
-    this.plutoVaultGroup.visible = state.solarEra === "bunker-era";
-
-    if (hasElevators) {
-      const { climbers, topRadius } = this.crisisEarthElevators;
-      for (let i = 0; i < climbers.length; i++) {
-        const cyc = (elapsed * 0.28 + i * 0.33) % 1;
-        const tri = 1 - Math.abs(cyc * 2 - 1);
-        climbers[i].position.x = THREE.MathUtils.lerp(0.155, topRadius * 0.94, tri);
+    if (this.crisisGWArray) {
+      this.crisisGWArray.visible = isCrisis;
+      if (isCrisis) {
+        const rotor = this.crisisGWArray.userData.rotor as THREE.Group | undefined;
+        const ring = this.crisisGWArray.userData.waveRing as THREE.Mesh | undefined;
+        if (rotor) rotor.rotation.z += dt * 1.4;
+        if (ring) {
+          const pulse = 1 + 0.35 * ((elapsed * 0.9) % 1);
+          ring.scale.setScalar(pulse);
+          (ring.material as THREE.MeshBasicMaterial).opacity =
+            0.72 * (1 - ((elapsed * 0.9) % 1));
+        }
       }
     }
 
-    if (state.solarEra === "crisis-deterrence") {
+    this.crisisSpaceGroup.visible = isCrisis;
+    this.bunkerGroup.visible = isBunker;
+    if (this.plutoVaultGroup) this.plutoVaultGroup.visible = isBunker;
+
+    if (isCrisis && this.staircaseProbe && this.gravityBlueSpace) {
       const spAu = this.staircaseProbe.userData.baseAu as { x: number; y: number; z: number };
       solarScalePoint(spAu.x, spAu.y, spAu.z, physical, this.staircaseProbe.position);
       this.staircaseProbe.scale.setScalar(physical ? 0.08 : 1.0);
@@ -271,7 +324,7 @@ export class SolarEraStructures {
       this.gravityBlueSpace.lookAt(0, 0, 0);
     }
 
-    if (state.solarEra === "bunker-era") {
+    if (isBunker) {
       const bunkerPlacements: [string, THREE.Group][] = [
         ["jupiter", this.bunkerJupiterRoot],
         ["saturn", this.bunkerSaturnRoot],
@@ -281,9 +334,9 @@ export class SolarEraStructures {
       for (const [id, root] of bunkerPlacements) {
         const planet = planetRoots.get(id);
         if (!planet) continue;
-        const body = SYSTEM_BODIES.solar.find((b) => b.id === id);
+        const radiusKm = SOLAR_BODY_RADIUS_KM.get(id);
         const baseR = PLANET_VISUALS[id]?.radius ?? 0.25;
-        const propR = getPlanetVisualRadius(id, body?.radiusKm, baseR, physical);
+        const propR = getPlanetVisualRadius(id, radiusKm, baseR, physical);
         const relScale = propR / baseR;
         const overviewOffset =
           id === "saturn" ? 1.28 : id === "jupiter" ? 1.12 : id === "uranus" ? 0.82 : 0.78;
@@ -314,22 +367,28 @@ export class SolarEraStructures {
         }
       }
 
-      this.plutoVaultGroup.position.set(0, physical ? 0.0085 : 0.08, 0);
-      this.plutoVaultGroup.scale.setScalar(physical ? 0.106 : 0.72);
+      if (this.plutoVaultGroup) {
+        this.plutoVaultGroup.position.set(0, physical ? 0.0085 : 0.08, 0);
+        this.plutoVaultGroup.scale.setScalar(physical ? 0.106 : 0.72);
+      }
     }
   }
 
   getPickCandidates(): THREE.Object3D[] {
-    return [
-      this.crisisEarthElevators.group,
-      this.crisisGWArray,
-      this.staircaseProbe,
-      this.gravityBlueSpace,
-      this.bunkerJupiterRoot,
-      this.bunkerSaturnRoot,
-      this.bunkerUranusRoot,
-      this.bunkerNeptuneRoot,
-      this.plutoVaultGroup,
-    ];
+    const list: THREE.Object3D[] = [];
+    if (this.crisisEarthElevators) list.push(this.crisisEarthElevators.group);
+    if (this.crisisGWArray) list.push(this.crisisGWArray);
+    if (this.staircaseProbe) list.push(this.staircaseProbe);
+    if (this.gravityBlueSpace) list.push(this.gravityBlueSpace);
+    if (this.bunkerBuilt) {
+      list.push(
+        this.bunkerJupiterRoot,
+        this.bunkerSaturnRoot,
+        this.bunkerUranusRoot,
+        this.bunkerNeptuneRoot,
+      );
+      if (this.plutoVaultGroup) list.push(this.plutoVaultGroup);
+    }
+    return list;
   }
 }

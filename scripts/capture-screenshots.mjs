@@ -103,7 +103,8 @@ try {
   ];
 
   for (const shot of shots) {
-    await page.goto(shot.url, { waitUntil: "networkidle" });
+    await page.goto(shot.url, { waitUntil: "load", timeout: 90000 });
+    await page.waitForSelector('[data-testid="observatory-canvas"]', { timeout: 30000 });
     await page.waitForTimeout(shot.wait);
     await page.screenshot({
       path: `${OUT_DIR}/${shot.name}`,

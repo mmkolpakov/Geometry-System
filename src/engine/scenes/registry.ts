@@ -1,29 +1,58 @@
 /**
- * Lazy-instantiated ISceneController factory registry indexed by ActId.
+ * Scene controller factory registry: keeps startup Act 01 static for 0 ms first paint
+ * and dynamically code-splits Acts 02-10 + shaders + orbital CAD chunks on demand.
  */
 
 import type { ActId } from "../../state/observatoryStore";
 import type { EngineContext, ISceneController } from "../types";
-import { DarkForestScene } from "./DarkForestScene";
-import { DimensionsScene } from "./DimensionsScene";
-import { DropletQCDScene } from "./DropletQCDScene";
-import { GeometryCosmosScene } from "./GeometryCosmosScene";
-import { PhotoidTimeScene } from "./PhotoidTimeScene";
-import { PocketUniverseScene } from "./PocketUniverseScene";
-import { RedemptionCCCScene } from "./RedemptionCCCScene";
 import { SolarSystemScene } from "./SolarSystemScene";
-import { SurfaceSkyScene } from "./SurfaceSkyScene";
-import { TripleSunsScene } from "./TripleSunsScene";
 
-export const SCENE_FACTORIES: Record<ActId, (ctx: EngineContext) => ISceneController> = {
-  "red-coast": (ctx) => new SolarSystemScene(ctx),
-  "three-suns": (ctx) => new TripleSunsScene(ctx),
-  "surface-sky": (ctx) => new SurfaceSkyScene(ctx),
-  "droplet-qcd": (ctx) => new DropletQCDScene(ctx),
-  "dark-forest": (ctx) => new DarkForestScene(ctx),
-  "photoid-time": (ctx) => new PhotoidTimeScene(ctx),
-  "geometry-cosmos": (ctx) => new GeometryCosmosScene(ctx),
-  dimensions: (ctx) => new DimensionsScene(ctx),
-  "pocket-universe": (ctx) => new PocketUniverseScene(ctx),
-  "redemption-time": () => new RedemptionCCCScene(),
+export function createStartupController(
+  act: ActId,
+  ctx: EngineContext,
+): ISceneController | null {
+  return act === "red-coast" ? new SolarSystemScene(ctx) : null;
+}
+
+export const SCENE_LOADERS: Record<
+  ActId,
+  (ctx: EngineContext) => Promise<ISceneController>
+> = {
+  "red-coast": async (ctx) => new SolarSystemScene(ctx),
+  "three-suns": async (ctx) => {
+    const { TripleSunsScene } = await import("./TripleSunsScene");
+    return new TripleSunsScene(ctx);
+  },
+  "surface-sky": async (ctx) => {
+    const { SurfaceSkyScene } = await import("./SurfaceSkyScene");
+    return new SurfaceSkyScene(ctx);
+  },
+  "droplet-qcd": async (ctx) => {
+    const { DropletQCDScene } = await import("./DropletQCDScene");
+    return new DropletQCDScene(ctx);
+  },
+  "dark-forest": async (ctx) => {
+    const { DarkForestScene } = await import("./DarkForestScene");
+    return new DarkForestScene(ctx);
+  },
+  "photoid-time": async (ctx) => {
+    const { PhotoidTimeScene } = await import("./PhotoidTimeScene");
+    return new PhotoidTimeScene(ctx);
+  },
+  "geometry-cosmos": async (ctx) => {
+    const { GeometryCosmosScene } = await import("./GeometryCosmosScene");
+    return new GeometryCosmosScene(ctx);
+  },
+  dimensions: async (ctx) => {
+    const { DimensionsScene } = await import("./DimensionsScene");
+    return new DimensionsScene(ctx);
+  },
+  "pocket-universe": async (ctx) => {
+    const { PocketUniverseScene } = await import("./PocketUniverseScene");
+    return new PocketUniverseScene(ctx);
+  },
+  "redemption-time": async () => {
+    const { RedemptionCCCScene } = await import("./RedemptionCCCScene");
+    return new RedemptionCCCScene();
+  },
 };

@@ -25,10 +25,10 @@ export function HudTopBar() {
       data-hud-role="topbar"
       className="relative flex flex-wrap items-center justify-between gap-1.5 sm:gap-2"
     >
-      {/* Group 1 & 2: Brand + Saga Map + Explanation Depth (L1 / L2 / L3) */}
-      <div className="pointer-events-auto flex flex-wrap items-center gap-1.5 sm:gap-2">
+      {/* Order 1: Brand + Saga Map */}
+      <div className="pointer-events-auto order-1 flex items-center gap-1.5 sm:gap-2">
         <div className="obs-bar flex items-center gap-2 rounded-xl px-2.5 py-1.5 sm:px-3">
-          <span className="font-editorial text-sm font-semibold tracking-widest text-amber sm:text-base">
+          <span className="font-editorial text-xs font-semibold tracking-wider text-amber sm:text-base sm:tracking-widest">
             {ui.brand}
           </span>
           <span className="hidden h-3.5 w-px bg-white/15 xl:inline-block" />
@@ -44,16 +44,19 @@ export function HudTopBar() {
           title={ui.sagaMap}
           aria-label={ui.sagaMap}
           aria-pressed={activeModal === "saga-map"}
-          className="obs-bar obs-touch-target flex items-center justify-center gap-1.5 rounded-xl px-2.5 py-2 text-xs font-medium text-amber-bright transition hover:border-amber/50"
+          className="obs-bar obs-topbar-btn flex items-center justify-center gap-1.5 rounded-xl px-2 py-1.5 text-xs font-medium text-amber-bright transition hover:border-amber/50 sm:px-2.5 sm:py-2"
         >
           <MapIcon size={14} />
           <span className="hidden xl:inline">{ui.sagaMap}</span>
         </button>
+      </div>
 
+      {/* Order 3 (mobile Row 2) / Order 2 (sm+): Explanation Depth (L1 / L2 / L3) */}
+      <div className="pointer-events-auto order-3 flex w-full items-center sm:order-2 sm:w-auto">
         <div
           role="group"
           aria-label={ui.depthGroupLabel}
-          className="obs-bar flex items-center gap-0.5 rounded-xl p-0.5"
+          className="obs-bar grid w-full grid-cols-3 items-center gap-0.5 rounded-xl p-0.5 sm:flex sm:w-auto"
         >
           {DEPTH_LEVELS.map((lvl) => {
             const active = depth === lvl;
@@ -65,7 +68,7 @@ export function HudTopBar() {
                 aria-pressed={active}
                 title={ui.depthLabels[lvl].hint}
                 onClick={() => setDepth(lvl)}
-                className={`rounded-lg px-2.5 py-1.5 text-xs font-medium transition ${
+                className={`rounded-lg px-2 py-1.5 text-center text-[11px] font-medium transition sm:px-2.5 sm:text-xs ${
                   active
                     ? "bg-amber font-semibold text-canvas"
                     : "text-ink-secondary hover:bg-white/8 hover:text-white"
@@ -78,8 +81,8 @@ export function HudTopBar() {
         </div>
       </div>
 
-      {/* Group 3, 4 & 5: Music Deck + Settings Popover + Help */}
-      <div className="pointer-events-auto flex flex-wrap items-center gap-1.5">
+      {/* Order 2 (mobile Row 1 right) / Order 3 (sm+): Single Music Deck + Settings + Help */}
+      <div className="pointer-events-auto order-2 flex items-center gap-1 sm:order-3 sm:gap-1.5">
         <AudioControls compact />
         <SettingsPopover />
 
@@ -90,7 +93,7 @@ export function HudTopBar() {
           title={ui.helpButton}
           aria-label={ui.helpButton}
           aria-pressed={activeModal === "help"}
-          className="obs-bar obs-touch-target flex items-center justify-center gap-1.5 rounded-xl px-2.5 py-2 text-xs font-medium text-ink-secondary transition hover:border-amber/45 hover:text-white"
+          className="obs-bar obs-topbar-btn flex items-center justify-center gap-1.5 rounded-xl px-2 py-1.5 text-xs font-medium text-ink-secondary transition hover:border-amber/45 hover:text-white sm:px-2.5 sm:py-2"
         >
           <HelpCircle size={14} className="text-amber" />
           <span className="hidden xl:inline">{ui.helpButton}</span>

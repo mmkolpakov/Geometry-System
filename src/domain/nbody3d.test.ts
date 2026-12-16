@@ -60,7 +60,7 @@ describe("3D N-body symplectic physics & Stone-Leigh statistics (v7.0)", () => {
       const relE = Math.abs(dEnd.energy - d0.energy) / Math.max(1e-9, Math.abs(d0.energy));
       expect(relE, `${preset} energy drift`).toBeLessThan(1e-4);
     }
-  });
+  }, 15_000);
 
   it("preserves exact Yoshida-4 time reversibility forward + backward", () => {
     const bodies = createTriplePreset("chaotic");

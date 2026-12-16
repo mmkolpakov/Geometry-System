@@ -113,7 +113,10 @@ export function HudInspector({
         </button>
 
         {!theoryCollapsed && (
-          <div className="obs-scroll mt-2 max-h-[34vh] space-y-2.5 overflow-y-auto pr-1 text-sm leading-relaxed">
+          <div
+            tabIndex={0}
+            className="obs-scroll mt-2 max-h-[21dvh] md:max-h-[28dvh] space-y-2.5 overflow-y-auto rounded-lg pr-1 text-sm leading-relaxed focus-visible:outline-2 focus-visible:outline-amber"
+          >
             <p className="rounded-xl border border-white/8 bg-white/4 px-3 py-2 text-xs leading-relaxed text-ink-secondary">
               {currentAct.storyMotif[spoilerTier][locale]}
             </p>

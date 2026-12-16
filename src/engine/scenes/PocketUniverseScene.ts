@@ -3,6 +3,7 @@
  */
 
 import * as THREE from "three";
+import { UI_STRINGS } from "../../content/uiStrings";
 import { morrisThorneEmbeddingZ } from "../../domain/sagaPhysics";
 import type { ObservatoryState } from "../../state/observatoryStore";
 import { PALETTE } from "../palette";
@@ -12,6 +13,7 @@ import type {
   CameraPreset,
   EngineContext,
   ISceneController,
+  ScreenLabel,
 } from "../types";
 
 const RADIAL_SEGS = 28;
@@ -39,6 +41,8 @@ export class PocketUniverseScene implements ISceneController {
   private einsteinRing: THREE.Mesh;
   private pocketCoreGroup = new THREE.Group();
   private matterStream: THREE.Points;
+  private ecoGroup: THREE.Group;
+  private ecoWorldPos = new THREE.Vector3();
   private lastThroat = -1;
   private readonly rMax = 2.75;
 
@@ -165,8 +169,8 @@ export class PocketUniverseScene implements ISceneController {
     );
 
     // 5-kg Ecological Sphere (Cheng Xin / Sophon biosphere orb inside Pocket Universe 647)
-    const ecoGroup = new THREE.Group();
-    ecoGroup.position.set(0.95, 0.22, 0.25);
+    this.ecoGroup = new THREE.Group();
+    this.ecoGroup.position.set(0.95, 0.22, 0.25);
     const ecoShell = new THREE.Mesh(
       new THREE.SphereGeometry(0.135, 24, 16),
       new THREE.MeshPhysicalMaterial({
@@ -192,9 +196,9 @@ export class PocketUniverseScene implements ISceneController {
       new THREE.MeshBasicMaterial({ color: new THREE.Color(1.75, 1.35, 0.65) }),
     );
     ecoSun.position.set(0.095, 0.04, 0.02);
-    ecoGroup.add(ecoShell, ecoBiosphere, ecoSun);
+    this.ecoGroup.add(ecoShell, ecoBiosphere, ecoSun);
 
-    this.pocketCoreGroup.add(bulb, spiralCluster, shell, ecoGroup);
+    this.pocketCoreGroup.add(bulb, spiralCluster, shell, this.ecoGroup);
     this.group.add(this.pocketCoreGroup);
 
     const pGeo = new THREE.BufferGeometry();
@@ -252,7 +256,13 @@ export class PocketUniverseScene implements ISceneController {
     this.pocketCoreGroup.position.y = -Math.max(1.25, lowerZ * 0.78);
   }
 
-  update(_dt: number, elapsed: number, state: ObservatoryState): void {
+  update(
+    _dt: number,
+    elapsed: number,
+    state: ObservatoryState,
+    ctx: EngineContext,
+    labelsOut: ScreenLabel[],
+  ): void {
     const b0 = state.wormholeThroat;
     if (Math.abs(b0 - this.lastThroat) > 0.01) {
       this.lastThroat = b0;
@@ -277,6 +287,17 @@ export class PocketUniverseScene implements ISceneController {
       attr.setXYZ(i, Math.cos(angle) * r, y, Math.sin(angle) * r);
     }
     attr.needsUpdate = true;
+
+    this.ecoGroup.getWorldPosition(this.ecoWorldPos);
+    const pt = ctx.projectToScreen(this.ecoWorldPos);
+    labelsOut.push({
+      id: "pocket-eco-sphere",
+      text: UI_STRINGS[state.locale].sceneLabels.pocketEcoSphere,
+      x: pt.x,
+      y: pt.y,
+      visible: pt.visible,
+      accent: true,
+    });
   }
 
   dispose(ctx: EngineContext): void {

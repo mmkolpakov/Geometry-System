@@ -47,7 +47,7 @@ export function DimensionsControls({ depth }: { depth: DepthLevel }) {
             onChange={(v) => patch({ sliceW: v })}
           />
           <SliderControl
-            label="θ_XW"
+            label={depth === "L1" ? ui.thetaXWL1Label : ui.thetaXWLabel}
             valueText={`${rotXW.toFixed(2)} ${ui.units.rad}`}
             min={0}
             max={6.28}
@@ -57,7 +57,7 @@ export function DimensionsControls({ depth }: { depth: DepthLevel }) {
           />
           {depth !== "L1" && (
             <SliderControl
-              label="θ_YW"
+              label={ui.thetaYWLabel}
               valueText={`${rotYW.toFixed(2)} ${ui.units.rad}`}
               min={0}
               max={6.28}

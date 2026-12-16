@@ -7,7 +7,7 @@ import { ASTRO } from "../../domain/constants";
 import { hashIndex } from "../../domain/random";
 import { computePhotoidImpact } from "../../domain/sagaPhysics";
 import type { ObservatoryState } from "../../state/observatoryStore";
-import { createGargantuaBlackHole, type GargantuaHandle } from "../blackHoleShader";
+import { createGargantuaBlackHole, type GargantuaHandle } from "../shaders/blackHole";
 import { PALETTE } from "../palette";
 import {
   MACH_WAKE_FRAGMENT,
@@ -166,7 +166,7 @@ export class PhotoidTimeScene implements ISceneController {
       );
     }
     this.ejectaMesh = new THREE.InstancedMesh(
-      new THREE.DodecahedronGeometry(0.065, 0),
+      new THREE.ConeGeometry(0.028, 0.34, 8).rotateX(Math.PI / 2),
       new THREE.MeshBasicMaterial({
         color: new THREE.Color(1.45, 0.76, 0.28),
         transparent: true,
@@ -289,7 +289,7 @@ export class PhotoidTimeScene implements ISceneController {
     this.debrisStream.frustumCulled = false;
     this.starRoot.add(this.debrisStream);
 
-    this.gargantuaHandle = createGargantuaBlackHole(2.5, ctx.isSoftwareRenderer);
+    this.gargantuaHandle = createGargantuaBlackHole(2.95, ctx.isSoftwareRenderer);
     this.gargantuaGroup.add(this.gargantuaHandle.mesh);
     this.gargantuaGroup.position.set(3.8, 0.15, -0.5);
     this.gargantuaGroup.rotation.z = -0.14;
@@ -301,15 +301,15 @@ export class PhotoidTimeScene implements ISceneController {
     this.group.add(clockRoot);
 
     const outerRing = new THREE.Mesh(
-      new THREE.TorusGeometry(2.58, 0.01, 10, 96),
-      new THREE.MeshBasicMaterial({ color: PALETTE.amber, transparent: true, opacity: 0.3 }),
+      new THREE.TorusGeometry(2.58, 0.005, 10, 96),
+      new THREE.MeshBasicMaterial({ color: PALETTE.amber, transparent: true, opacity: 0.22 }),
     );
     outerRing.rotation.x = Math.PI / 2;
     clockRoot.add(outerRing);
 
     const innerRing = new THREE.Mesh(
-      new THREE.TorusGeometry(2.04, 0.009, 10, 96),
-      new THREE.MeshBasicMaterial({ color: PALETTE.cyan, transparent: true, opacity: 0.36 }),
+      new THREE.TorusGeometry(2.04, 0.005, 10, 96),
+      new THREE.MeshBasicMaterial({ color: PALETTE.cyan, transparent: true, opacity: 0.24 }),
     );
     innerRing.rotation.x = Math.PI / 2;
     clockRoot.add(innerRing);
@@ -331,7 +331,7 @@ export class PhotoidTimeScene implements ISceneController {
     clockRoot.add(
       new THREE.LineSegments(
         tickGeo,
-        new THREE.LineBasicMaterial({ color: PALETTE.amber, transparent: true, opacity: 0.28 }),
+        new THREE.LineBasicMaterial({ color: PALETTE.amber, transparent: true, opacity: 0.22 }),
       ),
     );
 
@@ -354,12 +354,12 @@ export class PhotoidTimeScene implements ISceneController {
 
   getEnvironment(): ActEnvironmentConfig {
     return {
-      selfLit: false,
-      ambientIntensity: 0.48,
-      keyIntensity: 1.35,
+      selfLit: true,
+      ambientIntensity: 0.24,
+      keyIntensity: 0,
       showAmbientStars: true,
       showMilkyWay: true,
-      bloomStrength: 0.28,
+      bloomStrength: 0.34,
       shadowMapEnabled: false,
       fog: null,
     };
@@ -433,8 +433,9 @@ export class PhotoidTimeScene implements ISceneController {
         const dir = this.ejectaDirs[i];
         const dist = 0.65 + unboundPhase * (1.85 + (i % 7) * 0.35);
         d.position.set(dir.x * dist, dir.y * dist, dir.z * dist);
-        d.rotation.set(elapsed + i, elapsed * 0.7 + i, 0);
-        d.scale.setScalar(Math.max(0.15, 1 - unboundPhase * 0.65));
+        d.lookAt(dir.x * (dist + 1.0), dir.y * (dist + 1.0), dir.z * (dist + 1.0));
+        const s = Math.max(0.18, 1 - unboundPhase * 0.65);
+        d.scale.set(s, s, s * (1.1 + unboundPhase * 1.4));
         d.updateMatrix();
         this.ejectaMesh.setMatrixAt(i, d.matrix);
       }

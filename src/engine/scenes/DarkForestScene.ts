@@ -7,7 +7,6 @@ import { kelvinToLinearRgb } from "../../domain/blackbody";
 import { ASTRO } from "../../domain/constants";
 import { UI_STRINGS } from "../../content/uiStrings";
 import type { LandmarkStar, ObservatoryState } from "../../state/observatoryStore";
-import { disposeObjectTree } from "../modelUtils";
 import { PALETTE } from "../palette";
 import { WAVE_SHELL_FRAGMENT, WAVE_SHELL_VERTEX } from "../shaders";
 import type {
@@ -293,10 +292,6 @@ export class DarkForestScene implements ISceneController {
   }
 
   dispose(ctx: EngineContext): void {
-    disposeObjectTree(
-      this.group,
-      ctx.assets.protectedTextures,
-      ctx.assets.protectedGeometries,
-    );
+    ctx.disposeTree(this.group);
   }
 }

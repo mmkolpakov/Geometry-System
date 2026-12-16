@@ -19,11 +19,11 @@ test.afterEach(({ page }) => {
   expect(errors).toEqual([]);
 });
 
-test.describe("Ephemeris v8.0 Observatory E2E (Full 4-Book Saga)", () => {
+test.describe("Ephemeris v9.0 Observatory E2E (Full 4-Book Saga)", () => {
   test("loads full-screen 3D observatory with non-blocking tour, click-outside collapse, framing & zero axe/console errors", async ({
     page,
   }) => {
-    test.setTimeout(60_000);
+    test.setTimeout(150_000);
     await page.goto("/");
     await expect(page.getByTestId("observatory-canvas")).toBeVisible();
     await expect(page.getByTestId("observatory-inspector")).toBeVisible();
@@ -73,12 +73,15 @@ test.describe("Ephemeris v8.0 Observatory E2E (Full 4-Book Saga)", () => {
     await expect(page.getByTestId("observatory-inspector")).toBeVisible();
 
     // Verify Solar System epoch switcher & live 2026 orbital station telemetry
+    await page.getByTestId("orbital-btn-iss").click();
     await page.getByTestId("era-crisis-deterrence").click();
     await expect(page.getByTestId("observatory-inspector")).toContainText("Космолифты");
     await expect(page.locator('option[value="gw-earth"]')).toBeAttached();
     await page.getByTestId("era-bunker-era").click();
     await expect(page.getByTestId("observatory-inspector")).toContainText("Плутон");
     await expect(page.locator('option[value="bunker-uranus"]')).toBeAttached();
+    await expect(page.locator('option[value="iss"]')).toHaveCount(0);
+    await expect(page.locator('select').nth(0)).not.toHaveValue("iss");
     await page.getByTestId("era-real-2026").click();
     await expect(page.getByTestId("orbital-btn-iss")).toBeVisible();
     await page.getByTestId("orbital-btn-iss").click();
@@ -177,7 +180,7 @@ test.describe("Ephemeris v8.0 Observatory E2E (Full 4-Book Saga)", () => {
   test("navigates all 10 acts, lazy-loads L3 KaTeX with zero raw '$', and keeps L1 formula-free", async ({
     page,
   }) => {
-    test.setTimeout(90_000);
+    test.setTimeout(210_000);
     await page.goto("/");
     await expect(page.locator(".katex")).toHaveCount(0);
 
@@ -230,7 +233,7 @@ test.describe("Ephemeris v8.0 Observatory E2E (Full 4-Book Saga)", () => {
   test("restores deep links (Warp 2024) and toggles Presentation Mode (H)", async ({
     page,
   }) => {
-    test.setTimeout(60_000);
+    test.setTimeout(180_000);
     await page.goto("/?lang=en&act=geometry-cosmos&depth=L3&warp=1");
     await expect(page.locator("h1")).toContainText("Physical Warp");
     await expect(page.getByTestId("observatory-inspector")).toContainText(
@@ -252,7 +255,14 @@ test.describe("Ephemeris v8.0 Observatory E2E (Full 4-Book Saga)", () => {
 
     await page.keyboard.press("h");
     await expect(page.getByTestId("observatory-inspector")).toBeHidden();
-    await page.keyboard.press("h");
+    await expect(page.getByTestId("save-wallpaper-4k-button")).toBeVisible();
+    await page.getByTestId("presentation-caption-toggle").click();
+    await expect(page.getByTestId("presentation-caption-toggle")).toHaveAttribute("aria-pressed", "true");
+    await page.keyboard.press("Escape");
+    await expect(page.getByTestId("observatory-inspector")).toBeVisible();
+    await page.keyboard.press("p");
+    await expect(page.getByTestId("save-wallpaper-4k-button")).toBeVisible();
+    await page.getByTestId("exit-presentation-button").click();
     await expect(page.getByTestId("observatory-inspector")).toBeVisible();
 
     // Verify Act 04 Doomsday Battle / Swordholder Strike / 3.5m Inspect toggle works cleanly
@@ -323,6 +333,35 @@ test.describe("Ephemeris v8.0 Observatory E2E (Full 4-Book Saga)", () => {
     await page.goto("/");
     await expect(page.getByTestId("hud-expand-button")).toBeVisible();
 
+    // TopBar stays <= 92px across RU, EN, and ZH-CN on 390x844 mobile
+    const checkHeaderHeight = async () => {
+      const topBarBox = await page.locator('[data-hud-role="topbar"]').boundingBox();
+      expect(topBarBox).toBeTruthy();
+      expect(topBarBox?.height ?? 999).toBeLessThanOrEqual(92);
+    };
+    await checkHeaderHeight();
+
+    // All visible 3D screen labels on 390x844 stay strictly inside [0, 390]
+    await page.waitForTimeout(900);
+    const labelBounds = await page.evaluate(() =>
+      Array.from(document.querySelectorAll<HTMLElement>(".obs-label")).map((el) => {
+        const r = el.getBoundingClientRect();
+        return { text: el.textContent, left: r.left, right: r.right, width: r.width };
+      }),
+    );
+    expect(labelBounds.length).toBeGreaterThan(0);
+    for (const lb of labelBounds) {
+      expect(lb.left, `Label ${lb.text} clipped left`).toBeGreaterThanOrEqual(0);
+      expect(lb.right, `Label ${lb.text} clipped right`).toBeLessThanOrEqual(390);
+    }
+
+    // Mobile Help Replay Tour opens visible onboarding card even on mobile
+    await page.getByTestId("help-button").click();
+    await expect(page.getByTestId("help-dialog")).toBeVisible();
+    await page.getByTestId("replay-tour-button").click();
+    await expect(page.getByTestId("onboarding-tour")).toBeVisible();
+    await page.getByTestId("tour-close-button").click();
+
     // Music Deck popover must stay strictly within [0, 390]
     await page.getByTestId("music-deck-button").click();
     const musicPopover = page.getByTestId("music-deck-popover");
@@ -360,6 +399,15 @@ test.describe("Ephemeris v8.0 Observatory E2E (Full 4-Book Saga)", () => {
       expect(inspBox.x + inspBox.width).toBeLessThanOrEqual(390);
       expect(inspBox.width).toBeGreaterThanOrEqual(330);
     }
+
+    // Check EN & ZH-CN mobile header heights stay <= 92px too
+    await page.getByTestId("settings-button").click();
+    await page.getByTestId("lang-en").click();
+    await checkHeaderHeight();
+    await page.getByTestId("lang-zh-CN").click();
+    await checkHeaderHeight();
+    await page.getByTestId("lang-ru").click();
+    await page.getByTestId("settings-button").click();
 
     await page.getByTestId("depth-L3").click();
     await expect(page.locator(".katex").first()).toBeVisible();

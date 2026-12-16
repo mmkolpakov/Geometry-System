@@ -9,6 +9,116 @@ import { SegmentedControl } from "../components/SegmentedControl";
 import { SliderControl } from "../components/SliderControl";
 import { EnergyDriftPlot, PoincarePlot, ShapeSpherePlot, StoneLeighChart } from "../ScientificPlots";
 
+function ThreeSunsCsvButton({
+  triplePreset,
+  integrator,
+  label,
+}: {
+  triplePreset: string;
+  integrator: string;
+  label: string;
+}) {
+  const sim = useObservatoryStore((s) => s.sim);
+  const handleExportCsv = () => {
+    const header = "time,energy_drift,angular_drift,twin_rms,lyapunov\n";
+    const row = `${sim.time.toFixed(4)},${sim.energyDrift.toExponential(6)},${sim.angularDrift.toExponential(6)},${sim.twinRms.toExponential(6)},${sim.lyapunovEst.toFixed(4)}\n`;
+    const hist = sim.energyHistory
+      .map((pt) => `# hist t=${pt.t.toFixed(3)} log10_drift=${pt.logDrift.toFixed(4)}`)
+      .join("\n");
+    const blob = new Blob([header, row, hist], { type: "text/csv;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `ephemeris-${triplePreset}-${integrator}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
+  return (
+    <button
+      type="button"
+      onClick={handleExportCsv}
+      className="flex items-center gap-1 rounded-lg border border-white/12 bg-white/4 px-2.5 py-1.5 text-xs text-ink-secondary transition hover:bg-white/10"
+    >
+      <Download size={13} />
+      <span>{label}</span>
+    </button>
+  );
+}
+
+function ThreeSunsTelemetry({
+  depth,
+  physics,
+}: {
+  depth: DepthLevel;
+  physics: PhysicsController;
+}) {
+  const { locale, sim, ensembleResult, ensembleRunning } = useObservatoryStore(
+    useShallow((s) => ({
+      locale: s.locale,
+      sim: s.sim,
+      ensembleResult: s.ensembleResult,
+      ensembleRunning: s.ensembleRunning,
+    })),
+  );
+  const ui = UI_STRINGS[locale];
+
+  return (
+    <>
+      <div className="grid grid-cols-2 gap-1.5 font-mono-tabular text-xs">
+        <div className="obs-card rounded-xl px-2.5 py-1.5">
+          <div className="text-[11px] text-ink-muted">{ui.energyDriftLabel}</div>
+          <div className="text-cyan">{sim.energyDrift.toExponential(2)}</div>
+        </div>
+        <div className="obs-card rounded-xl px-2.5 py-1.5">
+          <div className="text-[11px] text-ink-muted">{ui.twinRmsLabel}</div>
+          <div className="text-amber">{sim.twinRms.toFixed(3)}</div>
+        </div>
+        <div className="obs-card rounded-xl px-2.5 py-1.5">
+          <div className="text-[11px] text-ink-muted">{ui.angMomDriftLabel}</div>
+          <div className="text-cyan">{sim.angularDrift.toExponential(2)}</div>
+        </div>
+        <div className="obs-card rounded-xl px-2.5 py-1.5">
+          <div className="text-[11px] text-ink-muted">{ui.lyapunovLabel}</div>
+          <div className="text-amber">{sim.lyapunovEst.toFixed(3)}</div>
+        </div>
+      </div>
+
+      <EnergyDriftPlot history={sim.energyHistory} label={ui.energyDriftLabel} />
+
+      <ShapeSpherePlot
+        trace={sim.shapeTrace}
+        title={ui.shapeSphereTitle}
+        hint={ui.shapeSphereHint}
+      />
+
+      {depth === "L3" && (
+        <>
+          <PoincarePlot points={sim.poincarePoints} title={ui.poincareTitle} />
+          <button
+            type="button"
+            disabled={ensembleRunning}
+            onClick={() => physics.runEnsemble()}
+            className="flex w-full items-center justify-center gap-1.5 rounded-xl border border-amber/40 bg-amber/12 px-3 py-2 text-xs font-medium text-amber-bright transition hover:bg-amber/22 disabled:opacity-50"
+          >
+            <BarChart3 size={14} />
+            <span>
+              {ensembleRunning ? ui.runningEnsemble : ui.runEnsemble}
+            </span>
+          </button>
+          {ensembleResult && (
+            <StoneLeighChart
+              result={ensembleResult}
+              title={ui.stoneLeighTitle}
+              locale={locale}
+            />
+          )}
+        </>
+      )}
+    </>
+  );
+}
+
 export function ThreeSunsControls({
   depth,
   physics,
@@ -27,9 +137,6 @@ export function ThreeSunsControls({
     perturbationVx,
     showPotentialGrid,
     showVectors,
-    sim,
-    ensembleResult,
-    ensembleRunning,
     patch,
   } = useObservatoryStore(
     useShallow((s) => ({
@@ -41,29 +148,11 @@ export function ThreeSunsControls({
       perturbationVx: s.perturbationVx,
       showPotentialGrid: s.showPotentialGrid,
       showVectors: s.showVectors,
-      sim: s.sim,
-      ensembleResult: s.ensembleResult,
-      ensembleRunning: s.ensembleRunning,
       patch: s.patch,
     })),
   );
 
   const ui = UI_STRINGS[locale];
-
-  const handleExportCsv = () => {
-    const header = "time,energy_drift,angular_drift,twin_rms,lyapunov\n";
-    const row = `${sim.time.toFixed(4)},${sim.energyDrift.toExponential(6)},${sim.angularDrift.toExponential(6)},${sim.twinRms.toExponential(6)},${sim.lyapunovEst.toFixed(4)}\n`;
-    const hist = sim.energyHistory
-      .map((pt) => `# hist t=${pt.t.toFixed(3)} log10_drift=${pt.logDrift.toFixed(4)}`)
-      .join("\n");
-    const blob = new Blob([header, row, hist], { type: "text/csv;charset=utf-8" });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = `ephemeris-${triplePreset}-${integrator}.csv`;
-    a.click();
-    URL.revokeObjectURL(url);
-  };
 
   return (
     <div className="space-y-3">
@@ -112,14 +201,11 @@ export function ThreeSunsControls({
         </button>
 
         {depth !== "L1" && (
-          <button
-            type="button"
-            onClick={handleExportCsv}
-            className="flex items-center gap-1 rounded-lg border border-white/12 bg-white/4 px-2.5 py-1.5 text-xs text-ink-secondary transition hover:bg-white/10"
-          >
-            <Download size={13} />
-            <span>{ui.exportCsv}</span>
-          </button>
+          <ThreeSunsCsvButton
+            triplePreset={triplePreset}
+            integrator={integrator}
+            label={ui.exportCsv}
+          />
         )}
       </div>
 
@@ -189,56 +275,7 @@ export function ThreeSunsControls({
             )}
           </div>
 
-          <div className="grid grid-cols-2 gap-1.5 font-mono-tabular text-xs">
-            <div className="obs-card rounded-xl px-2.5 py-1.5">
-              <div className="text-[11px] text-ink-muted">{ui.energyDriftLabel}</div>
-              <div className="text-cyan">{sim.energyDrift.toExponential(2)}</div>
-            </div>
-            <div className="obs-card rounded-xl px-2.5 py-1.5">
-              <div className="text-[11px] text-ink-muted">{ui.twinRmsLabel}</div>
-              <div className="text-amber">{sim.twinRms.toFixed(3)}</div>
-            </div>
-            <div className="obs-card rounded-xl px-2.5 py-1.5">
-              <div className="text-[11px] text-ink-muted">{ui.angMomDriftLabel}</div>
-              <div className="text-cyan">{sim.angularDrift.toExponential(2)}</div>
-            </div>
-            <div className="obs-card rounded-xl px-2.5 py-1.5">
-              <div className="text-[11px] text-ink-muted">{ui.lyapunovLabel}</div>
-              <div className="text-amber">{sim.lyapunovEst.toFixed(3)}</div>
-            </div>
-          </div>
-
-          <EnergyDriftPlot history={sim.energyHistory} label={ui.energyDriftLabel} />
-
-          <ShapeSpherePlot
-            trace={sim.shapeTrace}
-            title={ui.shapeSphereTitle}
-            hint={ui.shapeSphereHint}
-          />
-
-          {depth === "L3" && (
-            <>
-              <PoincarePlot points={sim.poincarePoints} title={ui.poincareTitle} />
-              <button
-                type="button"
-                disabled={ensembleRunning}
-                onClick={() => physics.runEnsemble()}
-                className="flex w-full items-center justify-center gap-1.5 rounded-xl border border-amber/40 bg-amber/12 px-3 py-2 text-xs font-medium text-amber-bright transition hover:bg-amber/22 disabled:opacity-50"
-              >
-                <BarChart3 size={14} />
-                <span>
-                  {ensembleRunning ? ui.runningEnsemble : ui.runEnsemble}
-                </span>
-              </button>
-              {ensembleResult && (
-                <StoneLeighChart
-                  result={ensembleResult}
-                  title={ui.stoneLeighTitle}
-                  locale={locale}
-                />
-              )}
-            </>
-          )}
+          <ThreeSunsTelemetry depth={depth} physics={physics} />
         </>
       )}
     </div>

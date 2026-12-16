@@ -1,5 +1,6 @@
 import { create } from "zustand";
 import { ASTRO } from "../domain/constants";
+import type { OrbitalElement } from "../domain/kepler";
 import type {
   Body3D,
   Diagnostics3D,
@@ -160,18 +161,7 @@ export interface SpacecraftEntry {
   oneWayLightHours: number;
 }
 
-export interface OrbitalElement {
-  id: string;
-  name: string;
-  noradId: number;
-  epoch: string;
-  meanMotion: number;
-  eccentricity: number;
-  inclinationDeg: number;
-  raanDeg: number;
-  argPericenterDeg: number;
-  meanAnomalyDeg: number;
-}
+export type { OrbitalElement };
 
 export interface DeepSpaceProbe {
   id: string;
@@ -217,6 +207,7 @@ export interface ObservatoryState {
   spoilerTier: SpoilerTier;
   act: ActId;
   presentationMode: boolean;
+  presentationCaptions: boolean;
   activeModal: ActiveModal;
   audioEnabled: boolean;
   audioVolume: number;
@@ -317,6 +308,7 @@ export interface ObservatoryState {
   setAct: (act: ActId) => void;
   stepAct: (delta: -1 | 1) => void;
   togglePresentationMode: () => void;
+  togglePresentationCaptions: () => void;
   setActiveModal: (modal: ActiveModal) => void;
   toggleSagaMap: () => void;
   toggleHelp: () => void;
@@ -391,6 +383,7 @@ export function parseObservatoryQuery(search: string): Partial<ObservatoryState>
 
   const era = q.get("era");
   if (isOneOf(era, SOLAR_ERA_IDS)) out.solarEra = era;
+  if (q.get("phys") === "1") out.solarPhysicalScale = true;
 
   const preset = q.get("preset");
   if (isOneOf(preset, TRIPLE_PRESET_IDS)) out.triplePreset = preset;
@@ -405,6 +398,7 @@ export function parseObservatoryQuery(search: string): Partial<ObservatoryState>
   if (radio !== null) out.radioYear = Math.round(radio);
 
   if (q.get("pasta") === "1") out.dropletView = "pasta";
+  if (q.get("gw") === "1") out.gwRipples = true;
   if (q.get("warp") === "1") out.warpMode = true;
   if (q.get("dim") === "flatten2d") out.dimMode = "flatten2d";
 
@@ -437,6 +431,9 @@ export function serializeObservatoryQuery(state: ObservatoryState): string {
   ) {
     q.set("era", state.solarEra);
   }
+  if (state.act === "red-coast" && state.solarPhysicalScale) {
+    q.set("phys", "1");
+  }
   if (state.act === "three-suns" || state.act === "surface-sky") {
     if (state.triplePreset !== DEFAULT_OBSERVATORY_PARAMS.triplePreset) {
       q.set("preset", state.triplePreset);
@@ -456,6 +453,7 @@ export function serializeObservatoryQuery(state: ObservatoryState): string {
     q.set("pasta", "1");
   }
   if (state.act === "geometry-cosmos") {
+    if (state.gwRipples) q.set("gw", "1");
     if (state.warpMode) q.set("warp", "1");
     if (Math.abs(state.curvatureK - DEFAULT_OBSERVATORY_PARAMS.curvatureK) > 0.01) {
       q.set("k", state.curvatureK.toFixed(2));
@@ -511,6 +509,8 @@ const initialAudioTheme = readEnumStorage(
 );
 const hasExplicitDeepLink =
   (urlInit.act !== undefined && urlInit.act !== DEFAULT_OBSERVATORY_PARAMS.act) ||
+  Boolean(urlInit.solarPhysicalScale) ||
+  Boolean(urlInit.gwRipples) ||
   Boolean(urlInit.warpMode) ||
   urlInit.dropletView === "pasta" ||
   urlInit.dimMode === "flatten2d" ||
@@ -527,6 +527,7 @@ export const useObservatoryStore = create<ObservatoryState>((set, get) => ({
   spoilerTier: urlInit.spoilerTier ?? DEFAULT_OBSERVATORY_PARAMS.spoilerTier,
   act: urlInit.act ?? DEFAULT_OBSERVATORY_PARAMS.act,
   presentationMode: false,
+  presentationCaptions: false,
   activeModal: "none",
   audioEnabled: false,
   audioVolume: initialAudioVol,
@@ -548,7 +549,7 @@ export const useObservatoryStore = create<ObservatoryState>((set, get) => ({
 
   solarEra: urlInit.solarEra ?? DEFAULT_OBSERVATORY_PARAMS.solarEra,
   solarYears: ASTRO.SOLAR_DEFAULT_YEARS,
-  solarPhysicalScale: false,
+  solarPhysicalScale: urlInit.solarPhysicalScale ?? false,
   solarPlaying: true,
   solarSpeed: 0.15,
   selectedSolarBody: "earth",
@@ -608,7 +609,7 @@ export const useObservatoryStore = create<ObservatoryState>((set, get) => ({
 
   curvatureK: urlInit.curvatureK ?? DEFAULT_OBSERVATORY_PARAMS.curvatureK,
   triangleScale: 0.85,
-  gwRipples: false,
+  gwRipples: urlInit.gwRipples ?? false,
   warpMode: urlInit.warpMode ?? DEFAULT_OBSERVATORY_PARAMS.warpMode,
   warpBeta: 0.65,
   cosmologyPreset: initCosmoPreset,
@@ -643,6 +644,10 @@ export const useObservatoryStore = create<ObservatoryState>((set, get) => ({
       presentationMode: !s.presentationMode,
       activeModal: "none",
     })),
+  togglePresentationCaptions: () =>
+    set((s) => ({
+      presentationCaptions: !s.presentationCaptions,
+    })),
   setActiveModal: (activeModal) => set({ activeModal }),
   toggleSagaMap: () =>
     set((s) => ({
@@ -664,14 +669,25 @@ export const useObservatoryStore = create<ObservatoryState>((set, get) => ({
     set({ audioTheme });
   },
   toggleHudCollapsed: () => set((s) => ({ hudCollapsed: !s.hudCollapsed })),
-  startTour: () => set({ tourOpen: true, tourStep: 0 }),
+  startTour: () =>
+    set((s) => ({
+      tourOpen: true,
+      tourStep: 0,
+      hudCollapsed:
+        typeof globalThis.innerWidth === "number" && globalThis.innerWidth < 768
+          ? true
+          : s.hudCollapsed,
+    })),
   closeTour: (markDone = true) => {
     if (markDone) writeStringStorage(TOUR_STORAGE_KEY, "1");
     set({ tourOpen: false });
   },
   setTourStep: (step) => set({ tourStep: Math.max(0, Math.min(3, step)) }),
   requestCameraReset: () =>
-    set((s) => ({ cameraResetCounter: s.cameraResetCounter + 1 })),
+    set((s) => ({
+      cameraResetCounter: s.cameraResetCounter + 1,
+      solarFramePreset: null,
+    })),
   requestCameraZoom: (delta) =>
     set((s) => ({
       cameraZoomDelta: delta,

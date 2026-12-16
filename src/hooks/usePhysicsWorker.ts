@@ -15,34 +15,21 @@ export function usePhysicsWorker(): PhysicsController {
   const epochRef = useRef<number>(1);
   const inFlightRef = useRef<boolean>(false);
 
+  const act = useObservatoryStore((s) => s.act);
   const triplePreset = useObservatoryStore((s) => s.triplePreset);
   const integrator = useObservatoryStore((s) => s.integrator);
   const perturbationVx = useObservatoryStore((s) => s.perturbationVx);
 
-  const sendInit = () => {
-    const s = useObservatoryStore.getState();
-    const nextEpoch = ++epochRef.current;
-    inFlightRef.current = false;
-    workerRef.current?.postMessage({
-      type: "init",
-      epoch: nextEpoch,
-      preset: s.triplePreset,
-      integrator: s.integrator,
-      perturbationVx: s.perturbationVx,
-    } satisfies WorkerCommand);
-  };
-
-  useEffect(() => {
-    let worker: Worker | null = null;
+  const ensureWorker = (): Worker | null => {
+    if (workerRef.current) return workerRef.current;
     try {
-      worker = new Worker(
+      const worker = new Worker(
         new URL("../workers/physics.worker.ts", import.meta.url),
         { type: "module" },
       );
       worker.onmessage = (event: MessageEvent<WorkerEvent>) => {
         const msg = event.data;
         if (msg.type === "state") {
-          // Drop stale messages from a previous preset/reset epoch
           if (msg.epoch !== epochRef.current) return;
           inFlightRef.current = false;
           useObservatoryStore.getState().pushSimState(
@@ -74,9 +61,35 @@ export function usePhysicsWorker(): PhysicsController {
         console.warn("[Ephemeris] Physics worker error:", err.message || err);
       };
       workerRef.current = worker;
+      return worker;
     } catch (err) {
       console.warn("[Ephemeris] Failed to initialize physics worker:", err);
       workerRef.current = null;
+      return null;
+    }
+  };
+
+  const sendInit = () => {
+    const w = workerRef.current;
+    if (!w) return;
+    const s = useObservatoryStore.getState();
+    const nextEpoch = ++epochRef.current;
+    inFlightRef.current = false;
+    w.postMessage({
+      type: "init",
+      epoch: nextEpoch,
+      preset: s.triplePreset,
+      integrator: s.integrator,
+      perturbationVx: s.perturbationVx,
+    } satisfies WorkerCommand);
+  };
+
+  useEffect(() => {
+    // Lazy-spawn simulation worker only when viewing 3-body / surface scenes
+    if (act === "three-suns" || act === "surface-sky") {
+      const wasNull = !workerRef.current;
+      const w = ensureWorker();
+      if (w && wasNull) sendInit();
     }
 
     // Backpressure-gated step driver (never queues unbounded step bursts or steps while tab is hidden)
@@ -92,20 +105,26 @@ export function usePhysicsWorker(): PhysicsController {
           type: "step",
           epoch: epochRef.current,
           dt: 0.022 * st.tripleSpeed,
+          needSky: st.act === "surface-sky",
         } satisfies WorkerCommand);
       }
     }, 24);
 
     return () => {
       window.clearInterval(timer);
-      worker?.terminate();
+    };
+  }, [act]);
+
+  useEffect(() => {
+    return () => {
+      workerRef.current?.terminate();
       workerRef.current = null;
       ensembleWorkerRef.current?.terminate();
       ensembleWorkerRef.current = null;
     };
   }, []);
 
-  // Single authoritative init effect (fires on mount and whenever preset or perturbation changes)
+  // Re-init whenever preset or perturbation changes while worker is active
   useEffect(() => {
     sendInit();
   }, [triplePreset, perturbationVx]);
@@ -121,10 +140,11 @@ export function usePhysicsWorker(): PhysicsController {
 
   return {
     reset: () => {
+      ensureWorker();
       sendInit();
     },
     kickStar: () => {
-      workerRef.current?.postMessage({
+      ensureWorker()?.postMessage({
         type: "kick",
         epoch: epochRef.current,
         bodyIndex: 0,

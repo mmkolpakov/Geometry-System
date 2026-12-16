@@ -25,11 +25,8 @@ import {
   isObjectTreeVisible,
   SOLAR_FRAME_CONFIG,
   solarScaleRadius,
-  solarScalePoint,
   type TargetEntry,
 } from "./solar/solarConfig";
-
-export { solarScalePoint, solarScaleRadius };
 
 export class SolarSystemScene implements ISceneController {
   readonly actId = "red-coast" as const;
@@ -93,6 +90,36 @@ export class SolarSystemScene implements ISceneController {
       ),
     );
     this.group.add(this.lightPulseShell);
+
+    const zodiacalRing = new THREE.Mesh(
+      new THREE.RingGeometry(0.95, 19.5, 96, 1),
+      new THREE.ShaderMaterial({
+        vertexShader: `
+          varying vec2 vPosXZ;
+          void main() {
+            vPosXZ = position.xy;
+            gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+          }
+        `,
+        fragmentShader: `
+          varying vec2 vPosXZ;
+          void main() {
+            float r = length(vPosXZ);
+            float t = clamp((r - 0.95) / (19.5 - 0.95), 0.0, 1.0);
+            float radialFade = smoothstep(0.0, 0.14, t) * pow(max(0.0, 1.0 - t), 2.15);
+            vec3 col = mix(vec3(0.92, 0.80, 0.62), vec3(0.45, 0.62, 0.88), t);
+            gl_FragColor = vec4(col, radialFade * 0.055);
+          }
+        `,
+        transparent: true,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+        side: THREE.DoubleSide,
+      }),
+    );
+    zodiacalRing.rotation.x = -Math.PI / 2;
+    zodiacalRing.position.y = -0.025;
+    this.group.add(zodiacalRing);
   }
 
   getEnvironment(): ActEnvironmentConfig {
@@ -110,6 +137,7 @@ export class SolarSystemScene implements ISceneController {
 
   onEnter(ctx: EngineContext, state: ObservatoryState): void {
     this.applyCameraScaleLimits(ctx, state.solarPhysicalScale);
+    this.eras.ensureForEra(state.solarEra);
   }
 
   private applyCameraScaleLimits(ctx: EngineContext, physical: boolean): void {
@@ -132,6 +160,7 @@ export class SolarSystemScene implements ISceneController {
   }
 
   onFlyToSelected(state: ObservatoryState, ctx: EngineContext): void {
+    this.eras.ensureForEra(state.solarEra);
     const entry = this.targets.get(state.selectedSolarBody);
     if (!entry) return;
     entry.object.getWorldPosition(this.tmpPos);
@@ -162,7 +191,7 @@ export class SolarSystemScene implements ISceneController {
     if (!bodyId) return false;
     const entry = this.targets.get(bodyId);
     if (!entry) return false;
-    state.patch({ selectedSolarBody: bodyId });
+    state.patch({ selectedSolarBody: bodyId, solarFramePreset: null });
     entry.object.getWorldPosition(this.tmpPos);
     ctx.flyToSolarTarget?.(
       this.tmpPos,

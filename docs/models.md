@@ -1,6 +1,6 @@
-# Mathematical, Numerical & Astrophysical Models (EPHEMERIS v6.0)
+# Mathematical, Numerical & Astrophysical Models (EPHEMERIS v9.0)
 
-This technical note documents the physical equations, numerical integrators, astronomical datasets, and epistemic boundaries used in **EPHEMERIS v6.0** (December 2026). All domain models live under `src/domain/` and are verified by Vitest unit tests (`npm test`, 51 assertions across 7 suites).
+This technical note documents the physical equations, numerical integrators, astronomical datasets, and epistemic boundaries used in **EPHEMERIS v9.0** (December 2026). All domain models live under `src/domain/` and are verified by Vitest unit tests (`npm test`, 54 assertions across 8 suites).
 
 ---
 
@@ -38,7 +38,7 @@ $$\ddot{\mathbf{r}}_i = -\sum_{j \neq i} \frac{m_j (\mathbf{r}_i - \mathbf{r}_j)
 - **Montgomery Shape Sphere (`computeMontgomeryShapePoint`):** Maps normalized Jacobi relative coordinates $(\boldsymbol{\rho}_1, \boldsymbol{\rho}_2)$ onto the unit $S^2$ shape sphere $(S_x, S_y, S_z) = \frac{(|\boldsymbol{\rho}_1|^2 - |\boldsymbol{\rho}_2|^2,\, 2\boldsymbol{\rho}_1\cdot\boldsymbol{\rho}_2,\, 2|\boldsymbol{\rho}_1 \times \boldsymbol{\rho}_2|)}{|\boldsymbol{\rho}_1|^2 + |\boldsymbol{\rho}_2|^2}$, with collinear configurations along the equator and 2-body collisions at three equidistant equatorial points.
 
 ### Statistical Theory of Non-Hierarchical Decay (`runStoneLeighEnsemble`)
-Following **Stone & Leigh (*Nature*, 2019)**, **Kol (2021)**, and **Ginat & Perets (*MNRAS*, 2024)**, the `L3` ensemble worker integrates 160 randomized bound 3D equal-mass triples (`ensSofteningSq = 5e-4`, `dt = 0.025`, 4 Yoshida-4 substeps) until dynamical ejection ($r_{\text{dist}} \ge \max(5.0, 5a_{\text{bin}})$, $E_{\text{esc}} > 0$, $\mathbf{r}\cdot\mathbf{v} > 0$), computes the surviving binary's eccentricity via the Laplace–Runge–Lenz vector, and overlays the empirical density histogram against $f_{\text{thermal}}(e) = 2e$ ($\langle e \rangle = 2/3$).
+Following **Stone & Leigh (*Nature*, 2019)**, **Kol (2021)**, and **Ginat & Perets (*MNRAS*, 2024, `arXiv:2404.08040`)**, the `L3` ensemble worker integrates 160 randomized bound 3D equal-mass triples (`ensSofteningSq = 5e-4`, `dt = 0.025`, 4 Yoshida-4 substeps) until dynamical ejection ($r_{\text{dist}} \ge \max(5.0, 5a_{\text{bin}})$, $E_{\text{esc}} > 0$, $\mathbf{r}\cdot\mathbf{v} > 0$), computes the surviving binary's eccentricity via the Laplace–Runge–Lenz vector, and overlays the empirical density histogram against $f_{\text{thermal}}(e) = 2e$ ($\langle e \rangle = 2/3$).
 
 ---
 

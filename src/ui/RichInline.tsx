@@ -46,8 +46,8 @@ export function RichInline({ text }: { text: string }) {
                 key={i}
                 className={
                   isDisplay
-                    ? "obs-scroll my-1 block max-w-full overflow-x-auto"
-                    : "obs-scroll inline-block max-w-full overflow-x-auto align-bottom"
+                    ? "obs-scroll my-1 block max-w-full overflow-x-auto overflow-y-hidden"
+                    : "obs-scroll inline-block max-w-full overflow-x-auto overflow-y-visible py-0.5 align-middle"
                 }
                 dangerouslySetInnerHTML={{ __html: html }}
               />

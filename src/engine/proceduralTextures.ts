@@ -203,9 +203,12 @@ export function createWaterNormalTexture(maxAnisotropy: number): THREE.DataTextu
  * Four-channel RGBA cloud texture (grayscale alpha + white RGB) so both GLSL `.r` and Three.js `map + transparent`
  * render crisp white atmospheric cloud bands instead of single-channel red shaders.
  */
-export function createEarthCloudsTexture(maxAnisotropy: number): THREE.DataTexture {
-  const w = 512;
-  const h = 256;
+export function createEarthCloudsTexture(
+  maxAnisotropy: number,
+  isSoftware = false,
+): THREE.DataTexture {
+  const w = isSoftware ? 512 : 1024;
+  const h = isSoftware ? 256 : 512;
   const data = new Uint8Array(w * h * 4);
   for (let y = 0; y < h; y++) {
     const v = y / h;

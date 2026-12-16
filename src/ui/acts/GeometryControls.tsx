@@ -1,6 +1,8 @@
+import { useMemo } from "react";
 import { useShallow } from "zustand/react/shallow";
 import { UI_STRINGS } from "../../content/uiStrings";
 import { createTriangle } from "../../domain/geometry";
+import { COSMOLOGY_PRESETS, integrateCosmology } from "../../domain/frontier";
 import { classifyWarpDrive } from "../../domain/sagaPhysics";
 import {
   COSMOLOGY_PRESET_IDS,
@@ -50,15 +52,24 @@ export function GeometryControls({ depth }: { depth: DepthLevel }) {
   const ui = UI_STRINGS[locale];
   const mode: GeomMode = warpMode ? "warp" : gwRipples ? "gw" : "curvature";
 
-  const triSphere = createTriangle("sphere", triangleScale);
-  const triHyp = createTriangle("hyperbolic", triangleScale);
-  const angleSumDeg =
-    curvatureK >= 0
-      ? 180 + curvatureK * (triSphere.angleSum - 180)
-      : 180 + Math.abs(curvatureK) * (triHyp.angleSum - 180);
+  const angleSumDeg = useMemo(() => {
+    if (mode !== "curvature") return 180;
+    const tri = createTriangle(curvatureK >= 0 ? "sphere" : "hyperbolic", triangleScale);
+    return 180 + Math.abs(curvatureK) * (tri.angleSum - 180);
+  }, [mode, curvatureK, triangleScale]);
 
   const warp = classifyWarpDrive(warpBeta);
-  const cosmoParams = { omegaM, omegaL, w0, wa, h0KmSMpc: 67.4 };
+  const cosmoParams = {
+    omegaM,
+    omegaL,
+    w0,
+    wa,
+    h0KmSMpc: COSMOLOGY_PRESETS[cosmologyPreset].h0KmSMpc,
+  };
+  const cosmoTrack = useMemo(
+    () => integrateCosmology(cosmoParams),
+    [omegaM, omegaL, w0, wa, cosmologyPreset],
+  );
 
   return (
     <div className="space-y-3">
@@ -180,11 +191,7 @@ export function GeometryControls({ depth }: { depth: DepthLevel }) {
           <CosmologyPlot
             params={cosmoParams}
             title={ui.cosmologyTitle}
-            fateLabel={
-              cosmologyPreset === "closed-recollapse"
-                ? ui.fateLabels.recollapsing
-                : ui.fateLabels.accelerating
-            }
+            fateLabel={ui.fateLabels[cosmoTrack.fate]}
             locale={locale}
           />
           {depth === "L3" && (
