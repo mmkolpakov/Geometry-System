@@ -13,16 +13,25 @@ export function DropletControls({
   depth: DepthLevel;
   onPulseSound: (kind?: PulseSoundKind) => void;
 }) {
-  const { locale, dropletView, dropletScenario, pastaLogDensity, patch } =
-    useObservatoryStore(
-      useShallow((s) => ({
-        locale: s.locale,
-        dropletView: s.dropletView,
-        dropletScenario: s.dropletScenario,
-        pastaLogDensity: s.pastaLogDensity,
-        patch: s.patch,
-      })),
-    );
+  const {
+    locale,
+    dropletView,
+    dropletScenario,
+    pastaLogDensity,
+    patch,
+    setAct,
+    requestFlyToSelected,
+  } = useObservatoryStore(
+    useShallow((s) => ({
+      locale: s.locale,
+      dropletView: s.dropletView,
+      dropletScenario: s.dropletScenario,
+      pastaLogDensity: s.pastaLogDensity,
+      patch: s.patch,
+      setAct: s.setAct,
+      requestFlyToSelected: s.requestFlyToSelected,
+    })),
+  );
 
   const ui = UI_STRINGS[locale];
   const pasta = evaluateNuclearPasta(pastaLogDensity);
@@ -39,7 +48,7 @@ export function DropletControls({
             patch({ dropletView: "exterior", dropletScenario: "battle" });
             onPulseSound("braaam");
           }}
-          className={`rounded-lg px-2 py-1.5 text-[11px] leading-tight transition ${
+          className={`min-w-0 rounded-lg px-2 py-1.5 text-[11px] leading-tight break-words transition ${
             activeScenario === "battle"
               ? "bg-amber font-semibold text-canvas"
               : "bg-white/6 text-ink-secondary hover:bg-white/12 hover:text-ink-primary"
@@ -56,7 +65,7 @@ export function DropletControls({
             patch({ dropletView: "exterior", dropletScenario: "swordholder" });
             onPulseSound("braaam");
           }}
-          className={`rounded-lg px-2 py-1.5 text-[11px] leading-tight transition ${
+          className={`min-w-0 rounded-lg px-2 py-1.5 text-[11px] leading-tight break-words transition ${
             activeScenario === "swordholder"
               ? "bg-amber font-semibold text-canvas"
               : "bg-white/6 text-ink-secondary hover:bg-white/12 hover:text-ink-primary"
@@ -73,7 +82,7 @@ export function DropletControls({
             patch({ dropletView: "exterior", dropletScenario: "inspect" });
             onPulseSound("chime");
           }}
-          className={`rounded-lg px-2 py-1.5 text-[11px] leading-tight transition ${
+          className={`min-w-0 rounded-lg px-2 py-1.5 text-[11px] leading-tight break-words transition ${
             activeScenario === "inspect"
               ? "bg-cyan font-semibold text-canvas"
               : "bg-white/6 text-ink-secondary hover:bg-white/12 hover:text-ink-primary"
@@ -101,18 +110,39 @@ export function DropletControls({
       </div>
 
       {dropletView === "exterior" ? (
-        <button
-          type="button"
-          onClick={() => patch({ dropletView: "pasta" })}
-          className="w-full rounded-xl border border-cyan/35 bg-cyan/10 px-3 py-1.5 text-xs text-cyan-bright transition hover:bg-cyan/18"
-        >
-          {ui.dropletInspectPastaCta}
-        </button>
+        <div className="space-y-2">
+          <button
+            type="button"
+            onClick={() => patch({ dropletView: "pasta" })}
+            className="w-full rounded-xl border border-cyan/35 bg-cyan/10 px-3 py-1.5 text-xs text-cyan-bright transition hover:bg-cyan/18"
+          >
+            {ui.dropletInspectPastaCta}
+          </button>
+          <button
+            type="button"
+            data-testid="jump-to-solar-jupiter-btn"
+            onClick={() => {
+              setAct("red-coast");
+              patch({
+                solarEra: "crisis-deterrence",
+                selectedSolarBody: "doomsday-fleet",
+              });
+              requestFlyToSelected();
+            }}
+            className="w-full rounded-xl border border-amber/35 bg-amber/10 px-3 py-1.5 text-xs font-medium text-amber-bright transition hover:bg-amber/20"
+          >
+            {ui.jumpToSolarJupiterBtn}
+          </button>
+        </div>
       ) : (
         <div className="space-y-2.5">
           <SliderControl
             label={depth === "L1" ? ui.pastaDensityL1Label : ui.pastaDensityLabel}
-            valueText={`10^${pasta.logDensityGcm3.toFixed(2)} ${ui.units.gcm3}`}
+            valueText={
+              <>
+                10<sup>{pasta.logDensityGcm3.toFixed(2)}</sup> {ui.units.gcm3}
+              </>
+            }
             tone="cyan"
             min={11.0}
             max={14.55}
@@ -125,9 +155,13 @@ export function DropletControls({
               {ui.pastaPhases[pasta.phase]}
             </div>
             {depth !== "L1" && (
-              <div className="flex justify-between font-mono-tabular text-ink-muted">
-                <span>n_b = {pasta.baryonNumberDensityFm3.toFixed(3)} {ui.units.fm3}</span>
-                <span>P_F = {pasta.fermiPressurePa.toExponential(2)} {ui.units.pa}</span>
+              <div className="flex flex-wrap justify-between gap-x-2 gap-y-0.5 font-mono-tabular text-ink-muted">
+                <span>
+                  n<sub>b</sub> = {pasta.baryonNumberDensityFm3.toFixed(3)} {ui.units.fm3}
+                </span>
+                <span>
+                  P<sub>F</sub> = {pasta.fermiPressurePa.toExponential(2)} {ui.units.pa}
+                </span>
               </div>
             )}
           </div>

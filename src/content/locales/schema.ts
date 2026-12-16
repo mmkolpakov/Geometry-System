@@ -51,7 +51,8 @@ export type SolarBodyId =
   | "bunker-uranus"
   | "bunker-neptune"
   | "halo-city"
-  | "pluto-vault";
+  | "pluto-vault"
+  | "doomsday-fleet";
 
 export interface UIStringsSchema {
   brand: string;
@@ -79,6 +80,11 @@ export interface UIStringsSchema {
   dropletSwordholderLabel: string;
   dropletInspectLabel: string;
   dropletSpecCardL1: string;
+  jumpToDoomsdayBtn: string;
+  jumpToSolarJupiterBtn: string;
+  dropletScalePasta: string;
+  dropletScaleExterior: string;
+  scaleUnitLabel: string;
   planetMoonsLabel: string;
   ninesWord: string;
   probeEpochBadge: string;
@@ -338,6 +344,7 @@ export interface UIStringsSchema {
     droplet4DInterior: string;
     haloEscapeShip: string;
     pocketEcoSphere: string;
+    doomsdayFleet: string;
   };
   solarBodyNames: Record<SolarBodyId, string>;
   presets: Record<TriplePresetId, string>;

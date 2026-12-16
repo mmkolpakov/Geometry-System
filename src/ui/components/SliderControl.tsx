@@ -1,3 +1,5 @@
+import type { ReactNode } from "react";
+
 export function SliderControl({
   label,
   valueText,
@@ -12,7 +14,7 @@ export function SliderControl({
   valueClassName = "",
 }: {
   label: string;
-  valueText: string;
+  valueText: ReactNode;
   tone?: "amber" | "cyan" | undefined;
   min: number;
   max: number;
@@ -26,9 +28,9 @@ export function SliderControl({
   const valColor = tone === "cyan" ? "text-cyan" : "text-amber";
   return (
     <div>
-      <div className="mb-1 flex justify-between text-xs text-ink-secondary">
-        <span>{label}</span>
-        <span className={`font-mono-tabular ${valColor} ${valueClassName}`}>
+      <div className="mb-1 flex items-baseline justify-between gap-2 text-xs text-ink-secondary">
+        <span className="min-w-0 leading-snug">{label}</span>
+        <span className={`shrink-0 font-mono-tabular ${valColor} ${valueClassName}`}>
           {valueText}
         </span>
       </div>

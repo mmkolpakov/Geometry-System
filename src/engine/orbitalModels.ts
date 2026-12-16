@@ -1,12 +1,44 @@
 /**
- * Modular CAD assemblies for Kontur v3.4:
+ * Modular CAD assemblies for Ephemeris Observatory:
  *  - Real 2026 Spacecraft & Stations: ISS (Zarya/Nauka), Tiangong (CSS), Arktika-M, JWST, Starman Roadster, Europa Clipper
  *  - Three-Body Crisis & Bunker Eras: Equatorial Space Elevators ("Flying Blade"), Staircase Sail, O'Neill Bunker Cities, Pluto Heritage Vault
  */
 
 import * as THREE from "three";
+import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { createMetalMaterial, tagObjectTree as tagTree } from "./modelUtils";
 import { PALETTE } from "./palette";
+
+function mergeStaticParts(parts: THREE.BufferGeometry[]): THREE.BufferGeometry {
+  const nonIndexed = parts.map((p) => (p.index ? p.toNonIndexed() : p));
+  const merged = mergeGeometries(nonIndexed, false);
+  for (const p of parts) p.dispose();
+  for (const n of nonIndexed) n.dispose();
+  return merged ?? new THREE.BoxGeometry(0.01, 0.01, 0.01);
+}
+
+function addOrientedPart(
+  dst: THREE.BufferGeometry[],
+  geo: THREE.BufferGeometry,
+  px: number,
+  py: number,
+  pz: number,
+  rx = 0,
+  ry = 0,
+  rz = 0,
+  sx = 1,
+  sy = 1,
+  sz = 1,
+): void {
+  const g = geo.index ? geo.toNonIndexed() : geo.clone();
+  const m = new THREE.Matrix4().compose(
+    new THREE.Vector3(px, py, pz),
+    new THREE.Quaternion().setFromEuler(new THREE.Euler(rx, ry, rz)),
+    new THREE.Vector3(sx, sy, sz),
+  );
+  g.applyMatrix4(m);
+  dst.push(g);
+}
 
 /**
  * International Space Station (ISS): Integrated truss + 4 paired solar wing arrays + pressurized Zarya/Zvezda/Nauka/Destiny core.
@@ -84,21 +116,28 @@ export function buildTiangongStation(
   labs.position.z = 0.032;
   g.add(labs);
 
-  // Twin flexible solar arrays at tips of Wentian & Mengtian
+  // Twin flexible solar arrays at tips of Wentian & Mengtian + aft thermal radiator + docking shroud
   for (const sx of [-0.05, 0.05]) {
+    const boom = new THREE.Mesh(new THREE.CylinderGeometry(0.002, 0.002, 0.068, 6), hull);
+    boom.rotation.x = Math.PI / 2;
+    boom.position.set(sx, 0.004, 0.032);
+    g.add(boom);
     for (const sz of [-1, 1]) {
-      const wing = new THREE.Mesh(new THREE.BoxGeometry(0.012, 0.002, 0.044), solar);
-      wing.position.set(sx, 0.004, 0.032 + sz * 0.028);
+      const wing = new THREE.Mesh(new THREE.BoxGeometry(0.014, 0.002, 0.048), solar);
+      wing.position.set(sx, 0.004, 0.032 + sz * 0.03);
       g.add(wing);
     }
   }
+  const rad = new THREE.Mesh(new THREE.BoxGeometry(0.022, 0.002, 0.032), hull);
+  rad.position.set(0, 0.013, -0.018);
+  g.add(rad);
 
   tagTree(g, tagId);
   return g;
 }
 
 /**
- * Roscosmos Arktika-M 1 (Molniya HEO meteorological satellite).
+ * Roscosmos Arktika-M 1 (Molniya HEO meteorological satellite with nadir imager & HGA dish).
  */
 export function buildArktikaSatellite(
   metalNormalTex: THREE.Texture | null,
@@ -108,12 +147,24 @@ export function buildArktikaSatellite(
   const g = new THREE.Group();
   const bodyMat = createMetalMaterial("#c7d4e6", 0.72, 0.32, metalNormalTex, envMap);
   const solar = createMetalMaterial("#264a78", 0.68, 0.3, metalNormalTex, envMap, { doubleSide: true });
+  const gold = createMetalMaterial(PALETTE.amberGold, 0.88, 0.22, metalNormalTex, envMap, { doubleSide: true });
 
-  const bus = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.014, 0.042, 8), bodyMat);
-  g.add(bus);
+  const bodyParts: THREE.BufferGeometry[] = [];
+  const busGeo = new THREE.CylinderGeometry(0.013, 0.015, 0.044, 8);
+  const dishGeo = new THREE.ConeGeometry(0.014, 0.007, 12, 1, true);
+  addOrientedPart(bodyParts, busGeo, 0, 0, 0);
+  addOrientedPart(bodyParts, dishGeo, 0, 0.026, 0.012, Math.PI * 0.35, 0, 0);
+  busGeo.dispose();
+  dishGeo.dispose();
+  g.add(new THREE.Mesh(mergeStaticParts(bodyParts), bodyMat));
+
+  const lens = new THREE.Mesh(new THREE.CylinderGeometry(0.007, 0.007, 0.008, 10), gold);
+  lens.position.set(0, -0.024, 0);
+  g.add(lens);
+
   for (const sx of [-1, 1]) {
-    const wing = new THREE.Mesh(new THREE.BoxGeometry(0.048, 0.018, 0.002), solar);
-    wing.position.set(sx * 0.036, 0, 0);
+    const wing = new THREE.Mesh(new THREE.BoxGeometry(0.056, 0.02, 0.002), solar);
+    wing.position.set(sx * 0.04, 0, 0);
     g.add(wing);
   }
   tagTree(g, tagId);
@@ -211,21 +262,51 @@ export function buildStarmanRoadster(
 ): THREE.Group {
   const g = new THREE.Group();
   const stageWhite = createMetalMaterial("#e6edf5", 0.35, 0.42, metalNormalTex, envMap);
-  const crimson = createMetalMaterial("#d93b3b", 0.72, 0.22, metalNormalTex, envMap);
+  const crimson = createMetalMaterial("#d93b3b", 0.72, 0.18, metalNormalTex, envMap);
   const carbon = createMetalMaterial("#1c2026", 0.5, 0.5, metalNormalTex, envMap);
 
-  const stage2 = new THREE.Mesh(new THREE.CylinderGeometry(0.042, 0.042, 0.14, 16), stageWhite);
-  stage2.rotation.z = Math.PI / 2;
-  g.add(stage2);
+  const stageParts: THREE.BufferGeometry[] = [];
+  const tankGeo = new THREE.CylinderGeometry(0.04, 0.04, 0.13, 18);
+  const collarGeo = new THREE.CylinderGeometry(0.028, 0.04, 0.024, 16);
+  addOrientedPart(stageParts, tankGeo, 0, 0, 0, 0, 0, Math.PI / 2);
+  addOrientedPart(stageParts, collarGeo, 0.076, 0, 0, 0, 0, -Math.PI / 2);
+  tankGeo.dispose();
+  collarGeo.dispose();
+  g.add(new THREE.Mesh(mergeStaticParts(stageParts), stageWhite));
 
-  const bell = new THREE.Mesh(new THREE.ConeGeometry(0.032, 0.05, 14, 1, true), carbon);
-  bell.rotation.z = -Math.PI / 2;
-  bell.position.x = -0.095;
-  g.add(bell);
+  const darkParts: THREE.BufferGeometry[] = [];
+  const bellGeo = new THREE.ConeGeometry(0.032, 0.052, 16, 1, true);
+  const wheelGeo = new THREE.CylinderGeometry(0.007, 0.007, 0.005, 10);
+  addOrientedPart(darkParts, bellGeo, -0.092, 0, 0, 0, 0, -Math.PI / 2);
+  for (const wx of [0.086, 0.122]) {
+    for (const wz of [-0.015, 0.015]) {
+      addOrientedPart(darkParts, wheelGeo, wx, 0.002 + (wx - 0.086) * 0.28, wz, Math.PI / 2, 0, 0);
+    }
+  }
+  bellGeo.dispose();
+  wheelGeo.dispose();
+  g.add(new THREE.Mesh(mergeStaticParts(darkParts), carbon));
 
-  // Roadster chassis tilted on adapter
-  const car = new THREE.Mesh(new THREE.BoxGeometry(0.072, 0.02, 0.034), crimson);
-  car.position.set(0.1, 0.012, 0);
+  // Sculpted coupe silhouette tilted on payload adapter
+  const coupe = new THREE.Shape();
+  coupe.moveTo(-0.036, 0);
+  coupe.lineTo(0.036, 0);
+  coupe.lineTo(0.038, 0.009);
+  coupe.lineTo(0.014, 0.014);
+  coupe.lineTo(0.002, 0.023);
+  coupe.lineTo(-0.018, 0.018);
+  coupe.lineTo(-0.035, 0.013);
+  coupe.closePath();
+  const coupeGeo = new THREE.ExtrudeGeometry(coupe, {
+    depth: 0.028,
+    bevelEnabled: true,
+    bevelThickness: 0.0025,
+    bevelSize: 0.0025,
+    bevelSegments: 2,
+  });
+  coupeGeo.translate(0, 0, -0.014);
+  const car = new THREE.Mesh(coupeGeo, crimson);
+  car.position.set(0.104, 0.005, 0);
   car.rotation.z = 0.28;
   g.add(car);
 
@@ -265,7 +346,8 @@ export function buildEuropaClipper(
 }
 
 /**
- * Crisis Era: 3 equatorial carbon-nanotube "Flying Blade" Space Elevators + GEO counterweight anchors + climbers.
+ * Crisis Era: 3 equatorial carbon-nanotube "Flying Blade" Space Elevators + harbor collars,
+ * multi-tier GEO Counterweight Citadels + beveled laser-sail climber pods (merged PBR draw calls).
  */
 export function buildSpaceElevators(
   earthRadius: number,
@@ -273,54 +355,103 @@ export function buildSpaceElevators(
   tagId?: string,
 ): { group: THREE.Group; climbers: THREE.Mesh[]; topRadius: number } {
   const group = new THREE.Group();
-  const cableMat = new THREE.MeshBasicMaterial({
-    color: "#7ad5f0",
-    transparent: true,
-    opacity: 0.72,
+  const carbonRibbon = createMetalMaterial("#74c8e6", 0.75, 0.28, metalNormalTex, null);
+  carbonRibbon.emissive = new THREE.Color("#1f6082");
+  carbonRibbon.emissiveIntensity = 0.55;
+  const titaniumMat = createMetalMaterial("#c2cedd", 0.82, 0.28, metalNormalTex, null);
+  const anchorGold = createMetalMaterial(PALETTE.amber, 0.85, 0.24, metalNormalTex, null);
+  const climberMat = new THREE.MeshStandardMaterial({
+    color: "#ffd98e",
+    emissive: "#b87424",
+    emissiveIntensity: 0.65,
+    metalness: 0.72,
+    roughness: 0.25,
   });
-  const anchorMat = createMetalMaterial(PALETTE.amber, 0.82, 0.26, metalNormalTex, null);
-  const climberMat = new THREE.MeshBasicMaterial({ color: "#ffd98e" });
 
-  const topRadius = earthRadius * 2.25;
-  const len = topRadius - earthRadius * 0.98;
+  const topRadius = earthRadius * 1.72;
+  const anchorR = earthRadius * 0.992;
+  const len = topRadius - anchorR;
   const climbers: THREE.Mesh[] = [];
+
+  const structParts: THREE.BufferGeometry[] = [];
+  const goldParts: THREE.BufferGeometry[] = [];
+  const ribbonParts: THREE.BufferGeometry[] = [];
+
+  const tetherGeo = new THREE.CylinderGeometry(0.0014, 0.0024, len, 8);
+  const harborCollarGeo = new THREE.TorusGeometry(0.0095, 0.0022, 8, 16);
+  const harborPylonGeo = new THREE.CylinderGeometry(0.0022, 0.0042, 0.014, 6);
+  const geoSpineGeo = new THREE.CylinderGeometry(0.0038, 0.0038, 0.036, 8);
+  const geoHubGeo = new THREE.CylinderGeometry(0.011, 0.011, 0.008, 6);
+  const geoBallastGeo = new THREE.CylinderGeometry(0.0065, 0.008, 0.012, 8);
+  const geoRadGeo = new THREE.BoxGeometry(0.0015, 0.022, 0.016);
+
+  const podGeo = new THREE.CylinderGeometry(0.0055, 0.0085, 0.009, 8);
+  podGeo.rotateZ(-Math.PI / 2);
 
   for (let i = 0; i < 3; i++) {
     const ang = (i / 3) * Math.PI * 2;
+    const armQuat = new THREE.Quaternion().setFromEuler(new THREE.Euler(0, ang, 0));
+    const pushArm = (
+      dst: THREE.BufferGeometry[],
+      geo: THREE.BufferGeometry,
+      lx: number,
+      ly: number,
+      lz: number,
+      rx = 0,
+      ry = 0,
+      rz = 0,
+    ) => {
+      const g = geo.index ? geo.toNonIndexed() : geo.clone();
+      const localM = new THREE.Matrix4().compose(
+        new THREE.Vector3(lx, ly, lz),
+        new THREE.Quaternion().setFromEuler(new THREE.Euler(rx, ry, rz)),
+        new THREE.Vector3(1, 1, 1),
+      );
+      const worldM = new THREE.Matrix4().makeRotationFromQuaternion(armQuat).multiply(localM);
+      g.applyMatrix4(worldM);
+      dst.push(g);
+    };
+
+    // Tapered CNT ribbon
+    pushArm(ribbonParts, tetherGeo, anchorR + len * 0.5, 0, 0, 0, 0, -Math.PI / 2);
+    // Equatorial sea-platform / harbor collar flush on surface
+    pushArm(structParts, harborCollarGeo, anchorR, 0, 0, 0, Math.PI / 2, 0);
+    pushArm(goldParts, harborPylonGeo, anchorR + 0.005, 0, 0, 0, 0, -Math.PI / 2);
+
+    // Multi-part GEO Counterweight Citadel Station (hub + ballast + twin radiators)
+    pushArm(structParts, geoSpineGeo, topRadius + 0.012, 0, 0, 0, 0, -Math.PI / 2);
+    pushArm(goldParts, geoHubGeo, topRadius, 0, 0, 0, 0, -Math.PI / 2);
+    pushArm(structParts, geoBallastGeo, topRadius + 0.024, 0, 0, 0, 0, -Math.PI / 2);
+    pushArm(structParts, geoRadGeo, topRadius + 0.004, 0.014, 0);
+    pushArm(structParts, geoRadGeo, topRadius + 0.004, -0.014, 0);
+
+    // Climber arm with single movable beveled carriage pod
     const arm = new THREE.Group();
     arm.rotation.y = ang;
-
-    const cable = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.004, 0.004, len, 6),
-      cableMat,
-    );
-    cable.rotation.z = Math.PI / 2;
-    cable.position.x = earthRadius * 0.98 + len * 0.5;
-    arm.add(cable);
-
-    // GEO Counterweight Citadel Station
-    const station = new THREE.Mesh(
-      new THREE.OctahedronGeometry(0.042, 0),
-      anchorMat,
-    );
-    station.position.x = topRadius;
-    arm.add(station);
-
-    const climber = new THREE.Mesh(new THREE.SphereGeometry(0.016, 8, 8), climberMat);
-    climber.position.x = earthRadius * 1.4;
+    const climber = new THREE.Mesh(podGeo, climberMat);
+    climber.position.x = earthRadius * 1.15;
     arm.add(climber);
     climbers.push(climber);
-
     group.add(arm);
   }
+
+  for (const g of [tetherGeo, harborCollarGeo, harborPylonGeo, geoSpineGeo, geoHubGeo, geoBallastGeo, geoRadGeo]) {
+    g.dispose();
+  }
+
+  group.add(
+    new THREE.Mesh(mergeStaticParts(ribbonParts), carbonRibbon),
+    new THREE.Mesh(mergeStaticParts(structParts), titaniumMat),
+    new THREE.Mesh(mergeStaticParts(goldParts), anchorGold),
+  );
 
   tagTree(group, tagId);
   return { group, climbers, topRadius };
 }
 
 /**
- * Death's End Bunker Era: Rotating O'Neill dual-cylinder habitation torus behind Gas Giant shadow.
- * Oriented along +Z so `lookAt(planetPos)` aims the forward Whipple thermal shield directly toward the planet.
+ * Death's End Bunker Era: O'Neill Dual-Cylinder Arcology + stepped parabolic thermal shields + radiators.
+ * Oriented along +Z so `lookAt(planetPos)` aims the multi-layer shield directly toward the gas giant.
  */
 export function buildBunkerCity(
   metalNormalTex: THREE.Texture | null,
@@ -333,48 +464,61 @@ export function buildBunkerCity(
   g.add(spinner);
   g.userData.spinner = spinner;
 
-  const armor = createMetalMaterial("#74879f", 0.8, 0.3, metalNormalTex, envMap);
-  const darkShield = createMetalMaterial(PALETTE.darkArmor, 0.72, 0.4, metalNormalTex, envMap);
+  const armor = createMetalMaterial("#8597ad", 0.82, 0.3, metalNormalTex, envMap);
+  const darkShield = createMetalMaterial(PALETTE.darkArmor, 0.72, 0.42, metalNormalTex, envMap);
 
-  const spine = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.026, 0.34, 12), darkShield);
-  spine.rotation.x = Math.PI / 2;
-  g.add(spine);
+  const staticShieldParts: THREE.BufferGeometry[] = [];
+  const spineGeo = new THREE.CylinderGeometry(0.02, 0.024, 0.36, 12);
+  addOrientedPart(staticShieldParts, spineGeo, 0, 0, -0.01, Math.PI / 2, 0, 0);
+  // 3-tier stepped parabolic Whipple thermal shield forward (+Z)
+  for (let b = 0; b < 3; b++) {
+    const r = 0.088 - b * 0.014;
+    const shieldDisk = new THREE.CylinderGeometry(r * 0.82, r, 0.016, 12);
+    addOrientedPart(staticShieldParts, shieldDisk, 0, 0, 0.145 + b * 0.024, Math.PI / 2, 0, 0);
+    shieldDisk.dispose();
+  }
+  // 4 aft dark-carbon thermal radiator vanes radiating waste heat into deep shadow
+  const radFin = new THREE.BoxGeometry(0.004, 0.075, 0.085);
+  for (let rIdx = 0; rIdx < 4; rIdx++) {
+    const a = (rIdx / 4) * Math.PI * 2;
+    addOrientedPart(staticShieldParts, radFin, Math.cos(a) * 0.052, Math.sin(a) * 0.052, -0.15, 0, 0, a);
+  }
+  spineGeo.dispose();
+  radFin.dispose();
+  g.add(new THREE.Mesh(mergeStaticParts(staticShieldParts), darkShield));
 
-  // Dual coaxial O'Neill torus habitats around Z axis
-  const spokeGeo = new THREE.CylinderGeometry(0.004, 0.004, 0.17, 6);
-  for (const zOff of [-0.075, 0.075]) {
-    const rim = new THREE.Mesh(new THREE.TorusGeometry(0.095, 0.016, 10, 28), armor);
-    rim.position.z = zOff;
-    spinner.add(rim);
+  // Coaxial O'Neill spinning cylinders + docking hub + lit habitation window bands
+  const rimParts: THREE.BufferGeometry[] = [];
+  const glowParts: THREE.BufferGeometry[] = [];
+  const spokeGeo = new THREE.CylinderGeometry(0.004, 0.004, 0.18, 6);
+  const torusGeo = new THREE.TorusGeometry(0.092, 0.015, 10, 28);
+  const bandGeo = new THREE.CylinderGeometry(0.086, 0.086, 0.024, 20, 1, true);
+  const windowGeo = new THREE.TorusGeometry(0.081, 0.0045, 8, 28);
 
-    const glow = new THREE.Mesh(
-      new THREE.TorusGeometry(0.082, 0.005, 8, 28),
-      new THREE.MeshBasicMaterial({ color: accentHex }),
-    );
-    glow.position.z = zOff;
-    spinner.add(glow);
-
+  for (const zOff of [-0.072, 0.072]) {
+    addOrientedPart(rimParts, torusGeo, 0, 0, zOff);
+    addOrientedPart(rimParts, bandGeo, 0, 0, zOff, Math.PI / 2, 0, 0);
+    addOrientedPart(glowParts, windowGeo, 0, 0, zOff);
     for (let s = 0; s < 3; s++) {
-      const spoke = new THREE.Mesh(spokeGeo, darkShield);
-      spoke.position.z = zOff;
-      spoke.rotation.z = (s * Math.PI) / 3;
-      spinner.add(spoke);
+      addOrientedPart(rimParts, spokeGeo, 0, 0, zOff, 0, 0, (s * Math.PI) / 3);
     }
   }
+  spokeGeo.dispose();
+  torusGeo.dispose();
+  bandGeo.dispose();
+  windowGeo.dispose();
 
-  // Forward heavy Whipple/thermal shield cap pointing +Z toward parent giant planet
-  const cap = new THREE.Mesh(new THREE.ConeGeometry(0.068, 0.048, 16), darkShield);
-  cap.rotation.x = Math.PI / 2;
-  cap.position.z = 0.185;
-  g.add(cap);
+  spinner.add(
+    new THREE.Mesh(mergeStaticParts(rimParts), armor),
+    new THREE.Mesh(mergeStaticParts(glowParts), new THREE.MeshBasicMaterial({ color: accentHex })),
+  );
 
   tagTree(g, tagId);
   return g;
 }
 
 /**
- * Death's End Crisis/Deterrence Era: Swordholder Gravitational-Wave Transmitter Array.
- * Rotating high-mass quadrupole dumbbell arms + toroidal resonator + amber GW broadcast ring.
+ * Death's End Crisis/Deterrence Era: Swordholder Gravitational-Wave Superconducting Quadrupole Array.
  */
 export function buildGWTransmitter(
   metalNormalTex: THREE.Texture | null,
@@ -386,36 +530,49 @@ export function buildGWTransmitter(
   const denseCore = createMetalMaterial(PALETTE.darkArmor, 0.85, 0.25, metalNormalTex, envMap);
   const gold = createMetalMaterial(PALETTE.amberGold, 0.9, 0.2, metalNormalTex, envMap);
 
-  const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 0.14, 14), denseCore);
-  hub.rotation.x = Math.PI / 2;
-  g.add(hub);
+  const coreParts: THREE.BufferGeometry[] = [];
+  const hubGeo = new THREE.CylinderGeometry(0.048, 0.048, 0.14, 8);
+  const wingGeo = new THREE.BoxGeometry(0.24, 0.005, 0.065);
+  addOrientedPart(coreParts, hubGeo, 0, 0, 0, Math.PI / 2, 0, 0);
+  addOrientedPart(coreParts, wingGeo, 0, 0, -0.055);
+  hubGeo.dispose();
+  wingGeo.dispose();
+  g.add(new THREE.Mesh(mergeStaticParts(coreParts), denseCore));
+
+  const goldParts: THREE.BufferGeometry[] = [];
+  const torusGeo = new THREE.TorusGeometry(0.115, 0.011, 10, 28);
+  for (const zOff of [-0.045, 0.045]) {
+    addOrientedPart(goldParts, torusGeo, 0, 0, zOff);
+  }
+  torusGeo.dispose();
+  g.add(new THREE.Mesh(mergeStaticParts(goldParts), gold));
 
   const rotor = new THREE.Group();
   g.userData.rotor = rotor;
   g.add(rotor);
 
-  const arm = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.44, 8), hull);
-  rotor.add(arm);
-
-  for (const sy of [-0.22, 0.22]) {
-    const massCyl = new THREE.Mesh(new THREE.CylinderGeometry(0.036, 0.036, 0.08, 12), denseCore);
-    massCyl.position.y = sy;
-    massCyl.rotation.z = Math.PI / 2;
-    rotor.add(massCyl);
+  const rotorArmParts: THREE.BufferGeometry[] = [];
+  const strutGeo = new THREE.CylinderGeometry(0.007, 0.007, 0.45, 8);
+  for (const offsetX of [-0.014, 0.014]) {
+    addOrientedPart(rotorArmParts, strutGeo, offsetX, 0, 0);
   }
+  strutGeo.dispose();
+  rotor.add(new THREE.Mesh(mergeStaticParts(rotorArmParts), hull));
 
-  for (const zOff of [-0.042, 0.042]) {
-    const torus = new THREE.Mesh(new THREE.TorusGeometry(0.11, 0.012, 10, 28), gold);
-    torus.position.z = zOff;
-    g.add(torus);
+  const massParts: THREE.BufferGeometry[] = [];
+  const drumGeo = new THREE.CylinderGeometry(0.036, 0.036, 0.088, 12);
+  for (const sy of [-0.225, 0.225]) {
+    addOrientedPart(massParts, drumGeo, 0, sy, 0, 0, 0, Math.PI / 2);
   }
+  drumGeo.dispose();
+  rotor.add(new THREE.Mesh(mergeStaticParts(massParts), denseCore));
 
   const waveRing = new THREE.Mesh(
-    new THREE.TorusGeometry(0.26, 0.006, 8, 42),
+    new THREE.TorusGeometry(0.26, 0.0055, 8, 48),
     new THREE.MeshBasicMaterial({
       color: new THREE.Color(1.45, 0.98, 0.38),
       transparent: true,
-      opacity: 0.72,
+      opacity: 0.65,
     }),
   );
   waveRing.rotation.x = Math.PI / 2;
@@ -427,7 +584,7 @@ export function buildGWTransmitter(
 }
 
 /**
- * Death's End: Pluto Earth Civilization Heritage Museum Vault (obsidian citadel + crystal dome + memorial beacon).
+ * Death's End: Pluto Earth Civilization Heritage Museum Vault (skirted obsidian terrace + geodesic frame + glass dome + internal stele).
  */
 export function buildPlutoVaultBeacon(
   metalNormalTex: THREE.Texture | null,
@@ -435,34 +592,53 @@ export function buildPlutoVaultBeacon(
   tagId?: string,
 ): THREE.Group {
   const g = new THREE.Group();
-  const obsidian = createMetalMaterial("#202733", 0.55, 0.45, metalNormalTex, envMap);
+  const obsidian = createMetalMaterial("#222a38", 0.58, 0.44, metalNormalTex, envMap);
   const gold = createMetalMaterial(PALETTE.amber, 0.88, 0.22, metalNormalTex, envMap);
 
-  const plinth = new THREE.Mesh(new THREE.CylinderGeometry(0.034, 0.046, 0.028, 8), obsidian);
-  plinth.position.y = 0.014;
-  g.add(plinth);
+  const obsParts: THREE.BufferGeometry[] = [];
+  // Subterranean basalt skirt (-0.012) prevents polar floating gap against Pluto limb
+  const plinthA = new THREE.CylinderGeometry(0.042, 0.056, 0.026, 8);
+  const plinthB = new THREE.CylinderGeometry(0.033, 0.04, 0.014, 8);
+  addOrientedPart(obsParts, plinthA, 0, 0.001, 0);
+  addOrientedPart(obsParts, plinthB, 0, 0.02, 0);
+  plinthA.dispose();
+  plinthB.dispose();
+  g.add(new THREE.Mesh(mergeStaticParts(obsParts), obsidian));
 
   const dome = new THREE.Mesh(
-    new THREE.SphereGeometry(0.03, 20, 14, 0, Math.PI * 2, 0, Math.PI * 0.55),
-    new THREE.MeshBasicMaterial({
-      color: "#7dd6f2",
+    new THREE.SphereGeometry(0.031, 24, 16, 0, Math.PI * 2, 0, Math.PI * 0.56),
+    new THREE.MeshPhysicalMaterial({
+      color: "#8de0f8",
+      metalness: 0.1,
+      roughness: 0.08,
+      clearcoat: 1.0,
       transparent: true,
-      opacity: 0.48,
-      wireframe: false,
+      opacity: 0.44,
+      envMap,
     }),
   );
-  dome.position.y = 0.026;
+  dome.position.y = 0.025;
   g.add(dome);
 
-  const spire = new THREE.Mesh(new THREE.CylinderGeometry(0.003, 0.008, 0.068, 8), gold);
-  spire.position.y = 0.056;
-  g.add(spire);
+  const goldParts: THREE.BufferGeometry[] = [];
+  const arcGeo = new THREE.TorusGeometry(0.0315, 0.0014, 6, 20, Math.PI);
+  for (let r = 0; r < 3; r++) {
+    addOrientedPart(goldParts, arcGeo, 0, 0.025, 0, 0, (r * Math.PI) / 3, 0);
+  }
+  const steleGeo = new THREE.BoxGeometry(0.009, 0.024, 0.004);
+  const spireGeo = new THREE.CylinderGeometry(0.0022, 0.006, 0.056, 8);
+  addOrientedPart(goldParts, steleGeo, 0, 0.034, 0);
+  addOrientedPart(goldParts, spireGeo, 0, 0.068, 0);
+  arcGeo.dispose();
+  steleGeo.dispose();
+  spireGeo.dispose();
+  g.add(new THREE.Mesh(mergeStaticParts(goldParts), gold));
 
   const beacon = new THREE.Mesh(
-    new THREE.SphereGeometry(0.011, 10, 10),
+    new THREE.SphereGeometry(0.0085, 10, 10),
     new THREE.MeshBasicMaterial({ color: new THREE.Color(1.5, 1.15, 0.52) }),
   );
-  beacon.position.y = 0.092;
+  beacon.position.y = 0.098;
   g.add(beacon);
 
   tagTree(g, tagId);
@@ -470,7 +646,7 @@ export function buildPlutoVaultBeacon(
 }
 
 /**
- * Death's End Crisis/Deterrence Era: Yun Tianming's Staircase Probe (gossamer radiation sail facing +Z Sun + trailing capsule at -Z).
+ * Death's End Crisis/Deterrence Era: Yun Tianming's Staircase Probe (12-rib concave gold Kapton sail + 12 shroud lines + cryo-pod).
  */
 export function buildStaircaseProbe(
   metalNormalTex: THREE.Texture | null,
@@ -478,32 +654,63 @@ export function buildStaircaseProbe(
   tagId?: string,
 ): THREE.Group {
   const g = new THREE.Group();
-  const foil = createMetalMaterial("#e8c882", 0.92, 0.18, metalNormalTex, envMap, { doubleSide: true });
-  const capsuleMat = createMetalMaterial("#ced8e6", 0.7, 0.32, metalNormalTex, envMap);
+  const foil = new THREE.MeshPhysicalMaterial({
+    color: "#ebb868",
+    metalness: 0.92,
+    roughness: 0.22,
+    clearcoat: 0.45,
+    normalMap: metalNormalTex,
+    normalScale: new THREE.Vector2(0.35, 0.35),
+    envMap,
+    side: THREE.DoubleSide,
+  });
+  const capsuleMat = createMetalMaterial("#d2dce8", 0.72, 0.3, metalNormalTex, envMap);
 
-  // Broad concave octagonal radiation sail receiving +Z solar radiation / nuclear pulse push
-  const sail = new THREE.Mesh(new THREE.ConeGeometry(0.28, 0.045, 8, 1, true), foil);
-  sail.rotation.x = -Math.PI / 2;
-  g.add(sail);
+  // Broad multi-rib concave parabolic Kapton radiation sail facing +Z Sun
+  const sailGeo = new THREE.LatheGeometry(
+    [
+      new THREE.Vector2(0.02, 0.045),
+      new THREE.Vector2(0.11, 0.024),
+      new THREE.Vector2(0.22, -0.006),
+      new THREE.Vector2(0.31, -0.045),
+    ],
+    12,
+  );
+  sailGeo.rotateX(Math.PI / 2);
+  g.add(new THREE.Mesh(sailGeo, foil));
 
-  // Shroud tethers converging aft (-Z) directly from the angled sail rim to the micro-capsule
-  const wireGeo = new THREE.CylinderGeometry(0.002, 0.002, 1, 4);
-  for (let k = 0; k < 4; k++) {
-    const a = (k / 4) * Math.PI * 2;
-    const s = new THREE.Vector3(Math.cos(a) * 0.25, Math.sin(a) * 0.25, 0.016);
-    const e = new THREE.Vector3(0, 0, -0.26);
-    const d = e.clone().sub(s);
+  // Merged 12 carbon-nanotube shroud lines + ablative pusher plate + brain-cryo capsule + radiator fins
+  const shroudParts: THREE.BufferGeometry[] = [];
+  const wireGeo = new THREE.CylinderGeometry(0.0014, 0.0014, 1, 4);
+  const up = new THREE.Vector3(0, 1, 0);
+  const end = new THREE.Vector3(0, 0, -0.27);
+  for (let k = 0; k < 12; k++) {
+    const a = (k / 12) * Math.PI * 2;
+    const s = new THREE.Vector3(Math.cos(a) * 0.295, Math.sin(a) * 0.295, -0.042);
+    const d = end.clone().sub(s);
     const len = d.length();
-    const wire = new THREE.Mesh(wireGeo, capsuleMat);
-    wire.scale.y = len;
-    wire.position.copy(s).addScaledVector(d, 0.5);
-    wire.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize());
-    g.add(wire);
+    const w = wireGeo.toNonIndexed();
+    const q = new THREE.Quaternion().setFromUnitVectors(up, d.normalize());
+    w.applyMatrix4(
+      new THREE.Matrix4().compose(
+        s.clone().lerp(end, 0.5),
+        q,
+        new THREE.Vector3(1, len, 1),
+      ),
+    );
+    shroudParts.push(w);
   }
-
-  const capsule = new THREE.Mesh(new THREE.SphereGeometry(0.022, 12, 10), capsuleMat);
-  capsule.position.z = -0.27;
-  g.add(capsule);
+  const ringRib = new THREE.TorusGeometry(0.19, 0.0022, 5, 12);
+  addOrientedPart(shroudParts, ringRib, 0, 0, 0);
+  const pusherGeo = new THREE.CylinderGeometry(0.036, 0.018, 0.022, 12);
+  addOrientedPart(shroudParts, pusherGeo, 0, 0, -0.255, Math.PI / 2, 0, 0);
+  const podBody = new THREE.CylinderGeometry(0.018, 0.015, 0.056, 12);
+  addOrientedPart(shroudParts, podBody, 0, 0, -0.288, Math.PI / 2, 0, 0);
+  wireGeo.dispose();
+  ringRib.dispose();
+  pusherGeo.dispose();
+  podBody.dispose();
+  g.add(new THREE.Mesh(mergeStaticParts(shroudParts), capsuleMat));
 
   tagTree(g, tagId);
   return g;

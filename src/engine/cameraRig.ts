@@ -262,14 +262,32 @@ export class ObservatoryCameraRig {
     this.beginTransition();
   }
 
+  private fovSyncTimer: number | null = null;
+  private lastFovSyncMs = 0;
+
   private setOpticalFov(nextFov: number, syncStore: boolean): void {
     const clamped = Math.round(
       THREE.MathUtils.clamp(nextFov, this.minFov, this.maxFov) * 10,
     ) / 10;
     this.targetFov = clamped;
     if (syncStore && Math.abs(clamped - this.lastSyncedStoreFov) > 0.1) {
-      this.lastSyncedStoreFov = clamped;
-      useObservatoryStore.getState().patch({ surfaceFov: clamped });
+      const now = performance.now();
+      if (now - this.lastFovSyncMs >= 60) {
+        this.lastFovSyncMs = now;
+        this.lastSyncedStoreFov = clamped;
+        if (this.fovSyncTimer !== null) {
+          window.clearTimeout(this.fovSyncTimer);
+          this.fovSyncTimer = null;
+        }
+        useObservatoryStore.getState().patch({ surfaceFov: clamped });
+      } else if (this.fovSyncTimer === null) {
+        this.fovSyncTimer = window.setTimeout(() => {
+          this.fovSyncTimer = null;
+          this.lastFovSyncMs = performance.now();
+          this.lastSyncedStoreFov = this.targetFov;
+          useObservatoryStore.getState().patch({ surfaceFov: this.targetFov });
+        }, 65);
+      }
     }
   }
 
@@ -421,6 +439,10 @@ export class ObservatoryCameraRig {
   }
 
   dispose(): void {
+    if (this.fovSyncTimer !== null) {
+      window.clearTimeout(this.fovSyncTimer);
+      this.fovSyncTimer = null;
+    }
     this.domElement.removeEventListener("wheel", this.onWheel);
     this.domElement.removeEventListener("touchstart", this.onTouchStart);
     this.domElement.removeEventListener("touchmove", this.onTouchMove);

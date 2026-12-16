@@ -67,7 +67,7 @@ export const DROPLET_QCD_ACT: ObservatoryActSpec = {
   },
   l3: {
     copy: {
-      ru: "**КХД плотной материи (2024–2026):** 3D-квантовые симуляции показывают, что слой ядерной пасты составляет до ~25% массы внутренней коры нейтронной звезды (управляя её упругостью и магнито-тепловой эволюцией), а наклон энергии симметрии $L$ определяет набор фаз. Почему **Капля Лю Цысиня невозможна при нулевом внешнем давлении**: принцип запрета Паули создаёт колоссальное давление вырождения нейтронов $P_F \\sim 10^{33}\\text{ Па}$ — без гравитации $\\sim 1.4 M_\\odot$ (или гипотетической самосвязанной странной кварковой материи Бодмера–Виттена) ядерное вещество декомпрессируется со взрывом.",
+      ru: "**КХД плотной материи (2024–2026):** 3D-квантовые симуляции показывают, что слой ядерной пасты составляет до ~25% массы внутренней коры нейтронной звезды (управляя её упругостью и магнито-тепловой эволюцией), а наклон энергии симметрии $L$ определяет набор фаз. Почему **Капля Лю Цысиня невозможна при нулевом внешнем давлении**: принцип запрета Паули создаёт колоссальное давление вырождения нейтронов $P_F \\sim 10^{33}\\text{ Па}$ — без гравитации $\\sim 1.4 M_\\odot$ (или гипотетической самосвязанной странной кварковой материи Бодмера–Виттена) ядерное вещество мгновенно разлетается.",
       en: "**Dense QCD (2024–2026):** Large-scale 3D quantum simulations show nuclear pasta occupies up to ~25% of a neutron star's inner-crust mass, governed by the nuclear symmetry-energy slope $L$. Why **Liu Cixin's zero-pressure Droplet fails**: Pauli exclusion generates enormous neutron degeneracy pressure $P_F \\sim 10^{33}\\,\\text{Pa}$ — without $\\sim 1.4 M_\\odot$ gravity (or speculative Bodmer–Witten strange quark matter), bulk nuclear matter violently decompresses.",
       "zh-CN": "**致密 QCD 前沿（2024–2026）：** 大规模三维量子模拟表明，核面食可占中子星内壳质量约25%，其相序受核对称能斜率 $L$ 控制。**零压水滴为何在现实中不可能：** 泡利不相容原理产生高达 $P_F \\sim 10^{33}\\,\\text{Pa}$ 的中子简并压——若没有约 $1.4 M_\\odot$ 引力束缚（或尚未证实的奇异夸克物质），宏观核物质会瞬间剧烈解压爆炸。",
     },
@@ -107,9 +107,9 @@ export const PHOTOID_TIME_ACT: ObservatoryActSpec = {
   },
   storyMotif: {
     cosmos: {
-      ru: "Точная кинематика СТО/ОТО: лоренц-фактор γ, разрушение звезды энергией E_k ≥ U_☉ и замедление часов на миллионы лет.",
-      en: "Exact SR/GR kinematics: Lorentz factor γ, stellar unbinding E_k ≥ U_☉, and multi-million-year relativistic clock dilation.",
-      "zh-CN": "精确狭义/广义相对论动力学：洛伦兹因子 γ、瓦解恒星的动能阈值 E_k ≥ U_☉ 与跨越千万年的时间膨胀。",
+      ru: "Точная кинематика СТО/ОТО: лоренц-фактор γ, разрушение звезды при Eₖ ≥ U☉ и замедление часов на миллионы лет.",
+      en: "Exact SR/GR kinematics: Lorentz factor γ, stellar unbinding Eₖ ≥ U☉, and multi-million-year relativistic clock dilation.",
+      "zh-CN": "精确狭义/广义相对论动力学：洛伦兹因子 γ、瓦解恒星的动能阈值 Eₖ ≥ U☉ 与跨越千万年的时间膨胀。",
     },
     book1: {
       ru: "Как крошечная частица, разогнанная почти до скорости света, несёт энергию целого астероида — и почему время на летящем корабле течёт медленнее.",
@@ -117,9 +117,9 @@ export const PHOTOID_TIME_ACT: ObservatoryActSpec = {
       "zh-CN": "极小质量接近光速时如何携带着毁天灭地的动能，以及高速飞船上的时间为何骤然变慢。",
     },
     trilogy: {
-      ru: "Световой снаряд уничтожает звезду Трисоляриса; позже Чэн Синь и АА у планеты Синяя переживают 12 дней, пока снаружи проходят 18,9 миллиона лет.",
-      en: "A relativistic photoid shatters Trisolaris's star; later, Cheng Xin and AA experience 12 days inside a death-line bubble while 18.9 million years pass outside.",
-      "zh-CN": "光粒摧毁三体母恒星；随后程心与艾AA在蓝星死线中仅度过十余天，外界却已沧海桑田1890万年。",
+      ru: "Световой снаряд уничтожает одно из трёх солнц Трисоляриса; позже Чэн Синь и Гуань Ифань у планеты Синяя переживают 12 дней, пока снаружи проходят 18,9 миллиона лет.",
+      en: "A relativistic photoid shatters one of Trisolaris's three suns; later, Cheng Xin and Guan Yifan spend 12 days inside a death-line bubble near Planet Blue while 18.9 million years pass outside.",
+      "zh-CN": "光粒摧毁三体三颗恒星之一；随后程心与关一帆在蓝星死线中仅度过12天，外界却已流逝1890万年。",
     },
     redemption: {
       ru: "Релятивистское замедление времени и «лестничная» миссия Юнь Тяньмина связывают человеческую жизнь с геологическими и космологическими эпохами.",
@@ -157,9 +157,9 @@ export const PHOTOID_TIME_ACT: ObservatoryActSpec = {
   },
   l3: {
     copy: {
-      ru: "**Релятивистская астрофизика и канон:** при сверхвысоких γ макроскопический «фотоид» в межзвёздном газе испаряется на реликтовом фоне (предел ГЗК). *Разграничение с Книгой III:* в «Вечной жизни» скачок на 18,9 млн лет за 12 дней у Чэн Синь и АА происходит в «линии смерти» со сниженной скоростью света $c$, а в точной физике тот же фактор даёт комбинация СТО и метрики Шварцшильда $d\\tau/dt = \\sqrt{(1 - r_s/r)(1 - \\beta_{\\text{loc}}^2)}$ без изменения локальной $c$.",
-      en: "**Relativistic Astrophysics & Canon Boundary:** At extreme γ, any macroscopic projectile ablates against ISM hydrogen and CMB photons (GZK drag). *Book III distinction:* Cheng Xin & AA's 12-day → 18.9M-year jump at Planet Blue comes from a fictional reduced-$c$ Death Line, whereas real physics reproduces that exact factor via SR + Schwarzschild GR $d\\tau/dt = \\sqrt{(1 - r_s/r)(1 - \\beta_{\\text{loc}}^2)}$ without altering local $c$.",
-      "zh-CN": "**相对论天体物理与原著边界：** 在超高 γ 下宏观弹丸会与微波背景及星际氢碰撞烧蚀（GZK 极限）。*第三部对照：* 程心与艾AA在蓝星的12天→1890万年跳跃源于低光速“死线”黑域；真实物理则通过狭义与史瓦西广义相对论 $d\\tau/dt = \\sqrt{(1 - r_s/r)(1 - \\beta_{\\text{loc}}^2)}$ 在保持局域 $c$ 不变下实现相同效应。",
+      ru: "**Релятивистская астрофизика и канон:** при сверхвысоких $\\gamma$ любой снаряд разрушается столкновениями с межзвёздным газом и фотонами реликта (аналог порога ГЗК ~ $5\\times 10^{19}\\text{ эВ}$ для протонов). *Разграничение с Книгой III:* в «Вечной жизни Смерти» скачок на 18,9 млн лет за 12 дней у Чэн Синь и Гуань Ифаня происходит в «линии смерти» со сниженной скоростью света $c$, а в точной физике тот же фактор даёт комбинация СТО и метрики Шварцшильда $d\\tau/dt = \\sqrt{(1 - r_s/r)(1 - \\beta_{\\text{loc}}^2)}$ без изменения локальной $c$.",
+      en: "**Relativistic Astrophysics & Canon Boundary:** At extreme $\\gamma$, any projectile ablates rapidly against ISM gas and CMB photons (analogous to the GZK cutoff near $5\\times 10^{19}\\text{ eV}$ for cosmic-ray protons). *Book III distinction:* Cheng Xin & Guan Yifan's 12-day → 18.9M-year jump near Planet Blue arises in a fictional reduced-$c$ Death Line, whereas real physics reproduces that exact factor via SR + Schwarzschild GR $d\\tau/dt = \\sqrt{(1 - r_s/r)(1 - \\beta_{\\text{loc}}^2)}$ without altering local $c$.",
+      "zh-CN": "**相对论天体物理与原著边界：** 在超高 $\\gamma$ 下弹丸会与微波背景光子及星际气体剧烈碰撞烧蚀（类比宇宙线质子约 $5\\times 10^{19}\\text{ eV}$ 的 GZK 截断）。*第三部对照：* 程心与关一帆在蓝星的12天→1890万年跳跃源于低光速“死线”黑域；真实物理则通过狭义与史瓦西广义相对论 $d\\tau/dt = \\sqrt{(1 - r_s/r)(1 - \\beta_{\\text{loc}}^2)}$ 在保持局域 $c$ 不变下实现相同效应。",
     },
     equations: [
       String.raw`\frac{d\tau}{dt} = \sqrt{\left(1 - \frac{r_s}{r}\right)\left(1 - \beta_{\text{loc}}^2\right)}`,
@@ -197,9 +197,9 @@ export const POCKET_UNIVERSE_ACT: ObservatoryActSpec = {
   },
   storyMotif: {
     cosmos: {
-      ru: "Геометрия горловины Морриса–Торна и критическая плотность Вселенной ρ_c: сколько вещества решает судьбу расширения.",
-      en: "Morris–Thorne wormhole throat geometry & critical cosmic density ρ_c: how total mass decides expansion vs recollapse.",
-      "zh-CN": "莫里斯-索恩虫洞喉部几何与宇宙临界密度 ρ_c：总质量如何决定宇宙膨胀或坍缩。",
+      ru: "Геометрия горловины Морриса–Торна и критическая плотность Вселенной ρc: сколько вещества решает судьбу расширения.",
+      en: "Morris–Thorne wormhole throat geometry & critical cosmic density ρc: how total mass decides expansion vs recollapse.",
+      "zh-CN": "莫里斯-索恩虫洞喉部几何与宇宙临界密度 ρc：总质量如何决定宇宙膨胀或坍缩。",
     },
     book1: {
       ru: "Может ли Вселенная сжаться обратно, если в ней окажется слишком мало вещества?",
@@ -207,12 +207,12 @@ export const POCKET_UNIVERSE_ACT: ObservatoryActSpec = {
       "zh-CN": "如果宇宙中的物质减少到临界值以下，它还会重新坍缩吗？",
     },
     trilogy: {
-      ru: "Финал «Вечной жизни»: «Возвращенцы» просят цивилизации вернуть массу из мини-вселенных (как 647-я), иначе космос не сможет перезапуститься.",
+      ru: "Финал «Вечной жизни Смерти»: «Возвращенцы» просят цивилизации вернуть массу из мини-вселенных (как 647-я), иначе космос не сможет перезапуститься.",
       en: "Climax of Death's End: the Returners broadcast a plea to return mass hidden inside pocket universes like #647 so the cosmos can recollapse and reboot.",
       "zh-CN": "《死神永生》终章：归零者广播呼吁所有文明归还藏匿在647号等小宇宙中的质量，否则大宇宙将无法坍缩重启。",
     },
     redemption: {
-      ru: "В «Возрождении времени» устройство мини-вселенных и оставленная в 647-й пятикилограммовая экосистема решают, хватит ли массе Вселенной на новый цикл.",
+      ru: "В «Возрождении времени» устройство мини-вселенных и оставленная в 647-й пятикилограммовая экосистема решают, хватит ли массы Вселенной на новый цикл.",
       en: "In The Redemption of Time, pocket-universe architecture and the 5-kilogram ecosystem left behind become the pivot of cosmic renewal.",
       "zh-CN": "在《观想之宙》中，小宇宙架构与647号留下的五公斤生态球成为宇宙循环重启的关键节点。",
     },
@@ -247,9 +247,9 @@ export const POCKET_UNIVERSE_ACT: ObservatoryActSpec = {
   },
   l3: {
     copy: {
-      ru: "**ОТО и космология 2026:** 1) Проходимая горловина Морриса–Торна требует нарушения усреднённого нулевого энергетического условия (ANEC) — хотя в квантовой гравитации (Maldacena–Milekhin–Popov; ER=EPR) изучаются микроскопические проходимые кротовые норы за счёт эффекта Казимира фермионов. 2) В нашей реальной Вселенной (Planck + DESI 2025–2026) Ω_m ≈ 0.31 и Ω_Λ ≈ 0.69 — её судьба зависит не от «недостающих 5 кг», а от того, ослабевает ли тёмная энергия (w₀, wₐ) до отрицательных значений потенциала.",
-      en: "**GR & 2026 Cosmology:** (1) Macroscopic Morris–Thorne wormholes violate the Averaged Null Energy Condition (ANEC), though quantum-gravity work (Maldacena–Milekhin–Popov; ER=EPR) explores Casimir-supported traversable throats. (2) In our actual Universe (Planck + DESI 2025–2026), Ω_m ≈ 0.31 and Ω_DE ≈ 0.69 — cosmic fate hinges on whether dynamical dark energy ($w_0, w_a$) decays toward negative potential rather than a few kilograms of matter.",
-      "zh-CN": "**广义相对论与2026宇宙学：** ① 宏观可穿越虫洞违反平均零能量条件（ANEC），而量子引力（Maldacena–Milekhin–Popov；ER=EPR）正研究费米子卡西米尔效应支撑的微观虫洞；② 在真实宇宙（Planck + DESI 2025–2026）中 Ω_m ≈ 0.31、Ω_DE ≈ 0.69，宇宙终局取决于演化暗能量（$w_0, w_a$）的势能符号而非区区几公斤物质。",
+      ru: "**ОТО и космология 2026:** 1) Проходимая горловина Морриса–Торна требует нарушения усреднённого нулевого энергетического условия (ANEC) — хотя в квантовой гравитации (Maldacena–Milekhin–Popov; ER=EPR) изучаются микроскопические проходимые кротовые норы за счёт эффекта Казимира фермионов. 2) В нашей реальной Вселенной (Planck + DESI 2025–2026) $\\Omega_m \\approx 0{,}31$ и $\\Omega_\\Lambda \\approx 0{,}69$ — её судьба зависит не от «недостающих 5 кг», а от того, ослабевает ли тёмная энергия ($w_0, w_a$) до отрицательных значений потенциала.",
+      en: "**GR & 2026 Cosmology:** (1) Macroscopic Morris–Thorne wormholes violate the Averaged Null Energy Condition (ANEC), though quantum-gravity work (Maldacena–Milekhin–Popov; ER=EPR) explores Casimir-supported traversable throats. (2) In our actual Universe (Planck + DESI 2025–2026), $\\Omega_m \\approx 0.31$ and $\\Omega_{\\text{DE}} \\approx 0.69$ — cosmic fate hinges on whether dynamical dark energy ($w_0, w_a$) decays toward negative potential rather than a few kilograms of matter.",
+      "zh-CN": "**广义相对论与2026宇宙学：** ① 宏观可穿越虫洞违反平均零能量条件（ANEC），而量子引力（Maldacena–Milekhin–Popov；ER=EPR）正研究费米子卡西米尔效应支撑的微观虫洞；② 在真实宇宙（Planck + DESI 2025–2026）中 $\\Omega_m \\approx 0.31$、$\\Omega_{\\text{DE}} \\approx 0.69$，宇宙终局取决于演化暗能量（$w_0, w_a$）的势能符号而非区区几公斤物质。",
     },
     equations: [
       String.raw`ds^2 = -c^2 dt^2 + \frac{dr^2}{1 - b(r)/r} + r^2 d\Omega^2`,
@@ -326,9 +326,9 @@ export const REDEMPTION_TIME_ACT: ObservatoryActSpec = {
   },
   l2: {
     copy: {
-      ru: "Трёхмерное сечение комплексной квинтики Калаби–Яу $z_1^5 + z_2^5 = 1$ иллюстрирует компактификацию шести измерений. Циклическая эволюция сопоставляет рост космической энтропии от $\\sim 10^{88}$ в начале излучения до $\\sim 10^{122}$ на горизонте де Ситтера и конформный переход в следующий эон.",
-      en: "A 3D cross-section of the Fermat Calabi–Yau quintic $z_1^5 + z_2^5 = 1$ illustrates six compactified extra dimensions. Conformal cyclic evolution tracks entropy growth from $\\sim 10^{88}$ in early radiation to $\\sim 10^{122}$ at the de Sitter horizon.",
-      "zh-CN": "费马卡拉比-丘五次流形 $z_1^5 + z_2^5 = 1$ 的三维截面展示六个紧致化额外维。共形循环演化刻画宇宙熵从早期辐射 $\\sim 10^{88}$ 升至德西特视界 $\\sim 10^{122}$ 后的世代跨越。",
+      ru: "Проекция комплексной кривой $z_1^5 + z_2^5 = 1 \\subset \\mathbb{C}^2$ (сечение шестимерной квинтики Калаби–Яу) иллюстрирует компактификацию шести скрытых измерений. Циклическая эволюция сопоставляет рост космической энтропии от $\\sim 10^{88}$ в эпоху излучения до $\\sim 10^{122}$ на горизонте де Ситтера и конформный переход в следующий эон.",
+      en: "Projecting the complex curve $z_1^5 + z_2^5 = 1 \\subset \\mathbb{C}^2$ (a patch of the 6D Fermat Calabi–Yau quintic) illustrates six compactified extra dimensions. Conformal cyclic evolution tracks entropy growth from $\\sim 10^{88}$ in early radiation to $\\sim 10^{122}$ at the de Sitter horizon.",
+      "zh-CN": "复曲线 $z_1^5 + z_2^5 = 1 \\subset \\mathbb{C}^2$（卡拉比-丘五次三维流形的二维截面投影）展示六个紧致化额外维。共形循环演化刻画宇宙熵从早期辐射 $\\sim 10^{88}$ 升至德西特视界 $\\sim 10^{122}$ 后的世代跨越。",
     },
     equations: [
       String.raw`z_1^5 + z_2^5 = 1 \subset \mathbb{C}^2 \quad (\text{Calabi–Yau quintic slice})`,

@@ -81,12 +81,12 @@ export function PhotoidControls({
         </button>
       </div>
 
-      <div className="grid grid-cols-3 gap-1">
+      <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-3">
         <button
           type="button"
           onClick={() => requestPhotoidFocus("system")}
           aria-pressed={photoidFocus === "system"}
-          className={`rounded-lg border px-2 py-1 text-[11px] font-medium transition ${
+          className={`min-w-0 rounded-lg border px-2 py-1 text-[11px] leading-snug font-medium transition ${
             photoidFocus === "system"
               ? "border-amber/60 bg-amber/15 text-amber-bright"
               : "border-white/12 bg-white/4 text-ink-secondary hover:bg-white/10"
@@ -98,7 +98,7 @@ export function PhotoidControls({
           type="button"
           onClick={() => requestPhotoidFocus("gargantua")}
           aria-pressed={photoidFocus === "gargantua"}
-          className={`rounded-lg border px-2 py-1 text-[11px] font-medium transition ${
+          className={`min-w-0 rounded-lg border px-2 py-1 text-[11px] leading-snug font-medium transition ${
             photoidFocus === "gargantua"
               ? "border-cyan/60 bg-cyan/15 text-cyan-bright"
               : "border-white/12 bg-white/4 text-ink-secondary hover:bg-white/10"
@@ -112,16 +112,20 @@ export function PhotoidControls({
             requestPhotoidReplay();
             onPulseSound("chirp");
           }}
-          className="flex items-center justify-center gap-1 rounded-lg border border-white/12 bg-white/4 px-2 py-1 text-[11px] text-ink-secondary transition hover:border-amber/45 hover:text-white"
+          className="col-span-2 flex min-w-0 items-center justify-center gap-1 rounded-lg border border-white/12 bg-white/4 px-2 py-1 text-[11px] leading-snug text-ink-secondary transition hover:border-amber/45 hover:text-white sm:col-span-1"
         >
-          <RotateCcw size={11} />
+          <RotateCcw size={11} className="shrink-0" />
           <span>{ui.replayImpact}</span>
         </button>
       </div>
 
       <SliderControl
         label={depth === "L1" ? ui.photoidMassL1Label : ui.photoidMassLabel}
-        valueText={`10^${photoidMassExp.toFixed(1)} ${ui.units.kg}`}
+        valueText={
+          <>
+            10<sup>{photoidMassExp.toFixed(1)}</sup> {ui.units.kg}
+          </>
+        }
         min={8}
         max={24}
         step={0.5}
@@ -132,9 +136,13 @@ export function PhotoidControls({
       <SliderControl
         label={depth === "L1" ? ui.photoidSpeedL1Label : ui.photoidSpeedLabel}
         valueText={
-          depth === "L1"
-            ? `${photoidSpeedNines} ${ui.ninesWord}`
-            : `1 − 10⁻${photoidSpeedNines} c`
+          depth === "L1" ? (
+            `${photoidSpeedNines} ${ui.ninesWord}`
+          ) : (
+            <>
+              1 − 10<sup>−{photoidSpeedNines}</sup> c
+            </>
+          )
         }
         tone="cyan"
         min={1}
@@ -167,7 +175,9 @@ export function PhotoidControls({
             <div className="text-cyan">{impact.gamma.toExponential(2)}</div>
           </div>
           <div className="obs-card rounded-xl px-2.5 py-1.5">
-            <div className="text-[11px] text-ink-muted">E_k / U_☉</div>
+            <div className="text-[11px] text-ink-muted">
+              E<sub>k</sub> / U<sub>☉</sub>
+            </div>
             <div className={impact.canUnbindSun ? "text-danger" : "text-amber"}>
               {(impact.kineticEnergyJ / SUN_BINDING_ENERGY_J).toExponential(2)}
             </div>
@@ -177,7 +187,11 @@ export function PhotoidControls({
 
       <SliderControl
         label={ui.dilationRsLabel}
-        valueText={`r_s/r = ${dilationRsRatio.toFixed(2)}`}
+        valueText={
+          <>
+            r<sub>s</sub>/r = {dilationRsRatio.toFixed(2)}
+          </>
+        }
         min={0}
         max={0.98}
         step={0.02}
@@ -188,7 +202,7 @@ export function PhotoidControls({
 
       <div className="obs-card space-y-1 rounded-xl px-3 py-2 text-xs">
         <div className="text-ink-secondary">{ui.timeDilationTitle}</div>
-        <div className="flex justify-between font-mono-tabular">
+        <div className="flex flex-wrap justify-between gap-x-2 gap-y-0.5 font-mono-tabular">
           <span className="text-cyan">dτ/dt = {dil.properTimeRate.toExponential(2)}</span>
           <span className="text-amber">
             {(dil.externalYearsFor12ShipDays >= 1000

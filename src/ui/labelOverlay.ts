@@ -1,6 +1,6 @@
 /**
  * HUD collision bounds measurement and DOM screen-label projection helper for App.tsx.
- * Separates imperative HUD-label DOM updates from React render cycles with smart mobile culling.
+ * Separates imperative HUD-label DOM updates from React render cycles with batched layout passes.
  */
 
 import type { ScreenLabel } from "../engine/types";
@@ -53,11 +53,28 @@ interface PlacedBox {
   halfW: number;
 }
 
-const existingById = new Map<string, HTMLElement>();
+interface DomLabelState {
+  el: HTMLElement;
+  text: string;
+  accent: boolean;
+  px: number;
+  py: number;
+}
+
+interface PendingLabel {
+  lbl: ScreenLabel;
+  nextText: string;
+  cacheKey: string;
+  entry: DomLabelState;
+  halfW: number;
+}
+
+const domCache = new Map<string, DomLabelState>();
 const seenIds = new Set<string>();
 const halfWidthCache = new Map<string, number>();
 const placedBoxes: PlacedBox[] = [];
 const sortedLabels: ScreenLabel[] = [];
+const candidates: PendingLabel[] = [];
 
 export function renderScreenLabels(
   container: HTMLDivElement | null,
@@ -69,7 +86,10 @@ export function renderScreenLabels(
   if (!container) return;
   const hideInPres = state.presentationMode && !state.presentationCaptions;
   if (hideInPres || state.activeModal !== "none" || labels.length === 0) {
-    if (container.childElementCount > 0) container.textContent = "";
+    if (container.childElementCount > 0) {
+      container.textContent = "";
+      domCache.clear();
+    }
     return;
   }
 
@@ -77,30 +97,28 @@ export function renderScreenLabels(
   const isCompactText = vw < 480;
   const { inspectorRight, headerBottom, footerTop } = bounds;
 
-  existingById.clear();
-  for (let i = 0; i < container.children.length; i++) {
-    const el = container.children[i] as HTMLElement;
-    const id = el.dataset.lid;
-    if (id) existingById.set(id, el);
-  }
   seenIds.clear();
   placedBoxes.length = 0;
+  candidates.length = 0;
 
   sortedLabels.length = 0;
   for (let i = 0; i < labels.length; i++) {
     sortedLabels.push(labels[i]);
   }
-  sortedLabels.sort(
-    (a, b) => Number(Boolean(b.accent)) - Number(Boolean(a.accent)) || a.id.localeCompare(b.id),
-  );
+  sortedLabels.sort((a, b) => {
+    const accDiff = (b.accent ? 1 : 0) - (a.accent ? 1 : 0);
+    if (accDiff !== 0) return accDiff;
+    return a.id < b.id ? -1 : a.id > b.id ? 1 : 0;
+  });
 
   const maxVisible = isNarrow ? 8 : sortedLabels.length;
   const deadband = isNarrow ? 1.5 : 0.75;
 
+  // PASS 1 (DOM Writes only): filter bounds, create nodes, update changed text/accent
   for (let idx = 0; idx < sortedLabels.length; idx++) {
     const lbl = sortedLabels[idx];
     if (!lbl.visible) continue;
-    if (placedBoxes.length >= maxVisible) break;
+    if (candidates.length >= maxVisible) break;
     if (
       inspectorRight > 0 &&
       lbl.x < inspectorRight &&
@@ -114,34 +132,56 @@ export function renderScreenLabels(
       lbl.subtext && !isCompactText ? `${lbl.text} · ${lbl.subtext}` : lbl.text;
     const cacheKey = `${lbl.id}|${nextText}`;
 
-    let el = existingById.get(lbl.id);
-    let textUpdated = false;
-    if (!el) {
-      el = document.createElement("div");
+    let entry = domCache.get(lbl.id);
+    if (!entry || entry.el.parentElement !== container) {
+      const el = document.createElement("div");
       el.dataset.lid = lbl.id;
       el.className = "obs-label pointer-events-none absolute top-0 left-0 whitespace-nowrap";
-      el.dataset.px = "-999";
-      el.dataset.py = "-999";
-      container.appendChild(el);
-      textUpdated = true;
-    }
-
-    el.dataset.accent = lbl.accent ? "true" : "false";
-    if (el.textContent !== nextText) {
       el.textContent = nextText;
-      textUpdated = true;
+      const isAcc = Boolean(lbl.accent);
+      el.dataset.accent = isAcc ? "true" : "false";
+      container.appendChild(el);
+      entry = { el, text: nextText, accent: isAcc, px: -999, py: -999 };
+      domCache.set(lbl.id, entry);
+    } else {
+      const isAcc = Boolean(lbl.accent);
+      if (entry.accent !== isAcc) {
+        entry.accent = isAcc;
+        entry.el.dataset.accent = isAcc ? "true" : "false";
+      }
+      if (entry.text !== nextText) {
+        entry.text = nextText;
+        entry.el.textContent = nextText;
+      }
     }
 
-    let halfW = halfWidthCache.get(cacheKey);
-    if (textUpdated || halfW === undefined) {
-      const measuredHalf = Math.ceil(el.offsetWidth * 0.5);
-      halfW =
-        measuredHalf > 0
-          ? measuredHalf
-          : Math.min(vw * 0.42, Math.max(24, Math.ceil(nextText.length * 4.2 + 10)));
-      if (measuredHalf > 0) halfWidthCache.set(cacheKey, measuredHalf);
-    }
+    const cachedHalf = halfWidthCache.get(cacheKey);
+    candidates.push({
+      lbl,
+      nextText,
+      cacheKey,
+      entry,
+      halfW: cachedHalf ?? -1,
+    });
+  }
 
+  // PASS 2 (Batched Layout Reads): measure uncached offsetWidths once after all DOM text writes
+  for (let i = 0; i < candidates.length; i++) {
+    const c = candidates[i];
+    if (c.halfW > 0) continue;
+    const measuredHalf = Math.ceil(c.entry.el.offsetWidth * 0.5);
+    if (measuredHalf > 0) {
+      halfWidthCache.set(c.cacheKey, measuredHalf);
+      c.halfW = measuredHalf;
+    } else {
+      c.halfW = Math.min(vw * 0.42, Math.max(24, Math.ceil(c.nextText.length * 4.2 + 10)));
+    }
+  }
+
+  // PASS 3 (Pure Math Collision Resolve + Transform Writes)
+  for (let i = 0; i < candidates.length; i++) {
+    const c = candidates[i];
+    const { lbl, entry, halfW } = c;
     const xPad = Math.min(vw * 0.48, halfW + 8);
     const lx = Math.max(xPad, Math.min(vw - xPad, lbl.x));
     let ly = Math.max(headerBottom, Math.min(footerTop, lbl.y));
@@ -173,16 +213,17 @@ export function renderScreenLabels(
     placedBoxes.push({ x: lx, y: ly, halfW });
     seenIds.add(lbl.id);
 
-    const prevX = Number(el.dataset.px);
-    const prevY = Number(el.dataset.py);
-    if (Math.abs(lx - prevX) > deadband || Math.abs(ly - prevY) > deadband) {
-      el.dataset.px = lx.toFixed(1);
-      el.dataset.py = ly.toFixed(1);
-      el.style.transform = `translate3d(${lx.toFixed(1)}px, ${ly.toFixed(1)}px, 0) translate(-50%, -50%)`;
+    if (Math.abs(lx - entry.px) > deadband || Math.abs(ly - entry.py) > deadband) {
+      entry.px = lx;
+      entry.py = ly;
+      entry.el.style.transform = `translate3d(${lx.toFixed(1)}px, ${ly.toFixed(1)}px, 0) translate(-50%, -50%)`;
     }
   }
 
-  for (const [id, el] of existingById) {
-    if (!seenIds.has(id)) el.remove();
+  for (const [id, entry] of domCache) {
+    if (!seenIds.has(id)) {
+      entry.el.remove();
+      domCache.delete(id);
+    }
   }
 }

@@ -7,7 +7,11 @@ import { UI_STRINGS } from "../../content/uiStrings";
 import { morrisThorneEmbeddingZ } from "../../domain/sagaPhysics";
 import type { ObservatoryState } from "../../state/observatoryStore";
 import { PALETTE } from "../palette";
-import { WORMHOLE_ORB_FRAGMENT, WORMHOLE_ORB_VERTEX } from "../shaders";
+import {
+  createWaveShellMaterial,
+  WORMHOLE_ORB_FRAGMENT,
+  WORMHOLE_ORB_VERTEX,
+} from "../shaders";
 import type {
   ActEnvironmentConfig,
   CameraPreset,
@@ -44,6 +48,7 @@ export class PocketUniverseScene implements ISceneController {
   private ecoGroup: THREE.Group;
   private ecoWorldPos = new THREE.Vector3();
   private lastThroat = -1;
+  private streamPhase = 0;
   private readonly rMax = 2.75;
 
   constructor(ctx: EngineContext) {
@@ -159,13 +164,7 @@ export class PocketUniverseScene implements ISceneController {
     );
     const shell = new THREE.Mesh(
       new THREE.IcosahedronGeometry(0.74, 2),
-      new THREE.MeshStandardMaterial({
-        color: PALETTE.cyan,
-        transparent: true,
-        opacity: 0.12,
-        wireframe: true,
-        depthWrite: false,
-      }),
+      createWaveShellMaterial(new THREE.Color(0.42, 0.85, 1.15), 0.14),
     );
 
     // 5-kg Ecological Sphere (Cheng Xin / Sophon biosphere orb inside Pocket Universe 647)
@@ -183,12 +182,12 @@ export class PocketUniverseScene implements ISceneController {
       }),
     );
     const ecoBiosphere = new THREE.Mesh(
-      new THREE.SphereGeometry(0.082, 16, 12),
+      new THREE.SphereGeometry(0.082, 20, 14),
       new THREE.MeshStandardMaterial({
-        color: "#4da86a",
+        map: ctx.assets.loadImageTexture("./textures/earth.png"),
         emissive: "#1c5432",
-        emissiveIntensity: 0.55,
-        roughness: 0.65,
+        emissiveIntensity: 0.45,
+        roughness: 0.58,
       }),
     );
     const ecoSun = new THREE.Mesh(
@@ -257,7 +256,7 @@ export class PocketUniverseScene implements ISceneController {
   }
 
   update(
-    _dt: number,
+    dt: number,
     elapsed: number,
     state: ObservatoryState,
     ctx: EngineContext,
@@ -276,9 +275,10 @@ export class PocketUniverseScene implements ISceneController {
     this.pocketCoreGroup.scale.setScalar(0.65 + (withdrawnPct / 45) * 0.65);
     this.pocketCoreGroup.rotation.y = elapsed * 0.35;
 
+    this.streamPhase = (this.streamPhase + dt * (0.075 + withdrawnPct * 0.0035)) % 1;
     const attr = this.matterStream.geometry.getAttribute("position") as THREE.BufferAttribute;
     for (let i = 0; i < attr.count; i++) {
-      const phase = (i / attr.count + elapsed * (0.075 + withdrawnPct * 0.0035)) % 1;
+      const phase = (i / attr.count + this.streamPhase) % 1;
       const signed = 1 - phase * 2;
       const t = Math.abs(signed);
       const r = b0 + (2.55 - b0) * t * t;

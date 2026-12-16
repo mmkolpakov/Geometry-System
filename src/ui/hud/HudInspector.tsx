@@ -69,7 +69,7 @@ export function HudInspector({
     <aside
       data-hud-role="inspector"
       data-testid="observatory-inspector"
-      className="obs-panel pointer-events-auto flex max-h-[58dvh] w-full max-w-full flex-col overflow-hidden rounded-2xl p-3.5 text-ink-primary md:max-h-full md:w-[388px] md:max-w-[420px] md:p-4"
+      className="obs-panel pointer-events-auto flex max-h-[58dvh] w-full max-w-full flex-col overflow-hidden rounded-2xl p-3.5 text-ink-primary md:max-h-full md:w-[404px] md:max-w-[432px] md:p-4"
     >
       {/* Inspector Header */}
       <div className="flex shrink-0 items-start justify-between gap-2">
@@ -194,7 +194,7 @@ export function HudInspector({
 
       {/* Interactive Controls Section (always stays accessible) */}
       <div className="obs-scroll mt-2.5 min-h-0 flex-1 overflow-y-auto border-t border-white/10 pt-2.5 pr-1">
-        <div className="mb-2 flex items-center justify-between text-xs font-semibold tracking-wider uppercase text-ink-muted">
+        <div className="mb-2 flex items-center justify-between gap-2 text-xs font-semibold tracking-wider uppercase text-ink-muted">
           <span>{ui.controlsSectionTitle}</span>
           <CompactScaleReadout className="font-mono-tabular text-[11px] font-normal normal-case text-cyan lg:hidden" />
         </div>

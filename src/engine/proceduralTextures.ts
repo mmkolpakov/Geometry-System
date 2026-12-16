@@ -1,5 +1,5 @@
 /**
- * Deterministic procedural PBR texture synthesis for Kontur Observatory (v3.2).
+ * Deterministic procedural PBR texture synthesis for Ephemeris Observatory.
  * Zero external image dependencies — generates tileable normal, roughness,
  * bump, cloud-canopy, and geological regolith textures once per engine instance.
  */
@@ -125,14 +125,14 @@ export function createTerrainPBRTextures(maxAnisotropy: number): TerrainPBRTextu
       height[y * size + x] = h;
 
       const idx = (y * size + x) * 4;
-      const shade = 0.72 + 0.34 * h + 0.08 * strata;
-      albedoData[idx] = Math.min(255, Math.round(168 * shade));
-      albedoData[idx + 1] = Math.min(255, Math.round(174 * shade));
-      albedoData[idx + 2] = Math.min(255, Math.round(184 * shade));
+      const shade = 0.78 + 0.26 * h + 0.07 * strata;
+      albedoData[idx] = Math.min(255, Math.round(202 * shade));
+      albedoData[idx + 1] = Math.min(255, Math.round(206 * shade));
+      albedoData[idx + 2] = Math.min(255, Math.round(212 * shade));
       albedoData[idx + 3] = 255;
 
-      // Basalt regolith rough (205..238), crystalline fracture veins smoother (165)
-      const rVal = Math.round(230 - strata * 34 - grit * 18);
+      // Strictly matte dry basalt regolith & dust (228..252 => roughness ~0.89..0.99)
+      const rVal = Math.max(226, Math.min(252, Math.round(248 - strata * 12 - grit * 10)));
       roughData[idx] = rVal;
       roughData[idx + 1] = rVal;
       roughData[idx + 2] = rVal;
@@ -140,7 +140,7 @@ export function createTerrainPBRTextures(maxAnisotropy: number): TerrainPBRTextu
     }
   }
 
-  const normalBytes = heightToNormalData(height, size, 3.8);
+  const normalBytes = heightToNormalData(height, size, 1.65);
   const aniso = Math.min(8, maxAnisotropy);
   const map = configureRepeatTexture(
     new THREE.DataTexture(albedoData, size, size, THREE.RGBAFormat),

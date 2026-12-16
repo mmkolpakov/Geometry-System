@@ -235,10 +235,11 @@ export class ObservatoryEngine {
     try {
       const w = Math.max(1, this.container.clientWidth || window.innerWidth);
       const h = Math.max(1, this.container.clientHeight || window.innerHeight);
-      const maxSamples = Math.min(4, this.renderer.capabilities.maxSamples ?? 0);
+      const maxSamples = Math.min(2, this.renderer.capabilities.maxSamples ?? 0);
+      const msaaSamples = isSw || dpr >= 1.75 ? 0 : maxSamples;
       this.composerTarget = new THREE.WebGLRenderTarget(w, h, {
         type: THREE.HalfFloatType,
-        samples: isSw ? 0 : maxSamples,
+        samples: msaaSamples,
       });
       this.composer = new EffectComposer(this.renderer, this.composerTarget);
       this.composer.setPixelRatio(dpr);
@@ -258,7 +259,7 @@ export class ObservatoryEngine {
       this.composer.addPass(this.vignettePass);
       this.outputPass = new OutputPass();
       this.composer.addPass(this.outputPass);
-      if (!isSw && maxSamples === 0) {
+      if (!isSw && msaaSamples === 0) {
         this.fxaaPass = new ShaderPass(FXAAShader);
         this.fxaaPass.material.uniforms.resolution.value.set(
           1 / (w * dpr),
@@ -438,7 +439,10 @@ export class ObservatoryEngine {
 
     const state = useObservatoryStore.getState();
     const env = active.getEnvironment?.(state) ?? {};
-    if (this.ambientStars) this.ambientStars.visible = env.showAmbientStars ?? true;
+    if (this.ambientStars) {
+      this.ambientStars.visible = env.showAmbientStars ?? true;
+      this.ambientStars.geometry.setDrawRange(0, act === "dark-forest" ? Infinity : 2800);
+    }
     this.milkyWayDome.visible = env.showMilkyWay ?? true;
     this.renderer.toneMappingExposure = env.toneMappingExposure ?? 1.08;
     if (this.bloomPass) {
@@ -687,15 +691,22 @@ export class ObservatoryEngine {
       this.cameraRig.update(camDt, active, state);
     }
     this.milkyWayDome.position.copy(this.camera.position);
+    if (this.ambientStars) this.ambientStars.position.copy(this.camera.position);
 
     // Sync projected label screen coordinates with the exact current-frame camera matrix
     if (labels.length > 0 && this.frameProjectedAnchors.length > 0) {
       this.camera.updateMatrixWorld();
+      const anchors = this.frameProjectedAnchors;
       for (let i = 0; i < labels.length; i++) {
         const lbl = labels[i];
-        const anchor = this.frameProjectedAnchors.find(
-          (a) => a.x === lbl.x && a.y === lbl.y,
-        );
+        let anchor: (typeof anchors)[number] | undefined;
+        for (let j = 0; j < anchors.length; j++) {
+          const cand = anchors[j];
+          if (cand.x === lbl.x && cand.y === lbl.y) {
+            anchor = cand;
+            break;
+          }
+        }
         if (!anchor) continue;
         this.tmpVec.set(anchor.wx, anchor.wy, anchor.wz).project(this.camera);
         lbl.x = (this.tmpVec.x * 0.5 + 0.5) * this.viewportW;

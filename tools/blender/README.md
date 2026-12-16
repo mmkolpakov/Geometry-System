@@ -13,7 +13,7 @@
 ## 2. Пошаговый запуск
 
 ```bash
-# 1. Сложить исходные модели NASA / авторские .blend в originals/
+# 1. Сложить исходные 6 моделей NASA (`.glb` / `.fbx` / `.obj`) в originals/
 mkdir -p originals staging public/models
 cp public/models/*.glb originals/
 

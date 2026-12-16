@@ -59,16 +59,19 @@ export function GeometryControls({ depth }: { depth: DepthLevel }) {
   }, [mode, curvatureK, triangleScale]);
 
   const warp = classifyWarpDrive(warpBeta);
-  const cosmoParams = {
-    omegaM,
-    omegaL,
-    w0,
-    wa,
-    h0KmSMpc: COSMOLOGY_PRESETS[cosmologyPreset].h0KmSMpc,
-  };
+  const cosmoParams = useMemo(
+    () => ({
+      omegaM,
+      omegaL,
+      w0,
+      wa,
+      h0KmSMpc: COSMOLOGY_PRESETS[cosmologyPreset].h0KmSMpc,
+    }),
+    [omegaM, omegaL, w0, wa, cosmologyPreset],
+  );
   const cosmoTrack = useMemo(
     () => integrateCosmology(cosmoParams),
-    [omegaM, omegaL, w0, wa, cosmologyPreset],
+    [cosmoParams],
   );
 
   return (
@@ -179,7 +182,7 @@ export function GeometryControls({ depth }: { depth: DepthLevel }) {
       {depth !== "L1" && (
         <>
           <SegmentedControl
-            colsClass="grid-cols-3"
+            colsClass="grid-cols-1 sm:grid-cols-3"
             tone="cyan"
             value={cosmologyPreset}
             onChange={(id) => setCosmologyPreset(id as CosmologyPresetId)}

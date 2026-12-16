@@ -13,6 +13,8 @@ import {
   SURFACE_CLOUDS_VERTEX,
   SURFACE_SKY_FRAGMENT,
   SURFACE_SKY_VERTEX,
+  SURFACE_WATER_FRAGMENT,
+  SURFACE_WATER_VERTEX,
 } from "../shaders";
 import type {
   ActEnvironmentConfig,
@@ -86,7 +88,7 @@ export class SurfaceSkyScene implements ISceneController {
   private skyDomeMat: THREE.ShaderMaterial;
   private cloudDomeMat: THREE.ShaderMaterial;
   private eraParticleMat: THREE.ShaderMaterial;
-  private surfaceBasinMat: THREE.MeshStandardMaterial;
+  private surfaceWaterMat: THREE.ShaderMaterial;
   private basinMirror: THREE.Mesh;
   private surfacePendulumPivots: THREE.Group[] = [];
   private surfaceStarMeshes: THREE.Mesh[] = [];
@@ -95,7 +97,13 @@ export class SurfaceSkyScene implements ISceneController {
   private surfaceSunLights: THREE.DirectionalLight[] = [];
   private shadowKeyLight: THREE.DirectionalLight;
   private surfaceHemiLight: THREE.HemisphereLight;
-  private surfaceTerrainMat: THREE.MeshStandardMaterial;
+  private surfaceTerrainMat: THREE.MeshPhysicalMaterial;
+  private cachedStarTemps = [0, 0, 0];
+  private cachedStarRgb: [number, number, number][] = [
+    [1, 1, 1],
+    [1, 1, 1],
+    [1, 1, 1],
+  ];
   private smoothSkyDirs: THREE.Vector3[] = [
     new THREE.Vector3(0.4, 0.3, -0.85),
     new THREE.Vector3(-0.35, 0.25, -0.9),
@@ -153,6 +161,7 @@ export class SurfaceSkyScene implements ISceneController {
       fragmentShader: SURFACE_CLOUDS_FRAGMENT,
       uniforms: {
         uTime: { value: 0 },
+        uCloudTex: { value: assets.earthCloudsTex },
         uStarDirs: this.skyDomeMat.uniforms.uStarDirs,
         uStarColors: this.skyDomeMat.uniforms.uStarColors,
         uStarFlux: this.skyDomeMat.uniforms.uStarFlux,
@@ -173,10 +182,11 @@ export class SurfaceSkyScene implements ISceneController {
     const planeGeo = new THREE.PlaneGeometry(240, 240, 112, 112);
     planeGeo.rotateX(-Math.PI / 2);
     const posAttr = planeGeo.attributes.position as THREE.BufferAttribute;
+    const uvAttr = planeGeo.attributes.uv as THREE.BufferAttribute;
     const colArr = new Float32Array(posAttr.count * 3);
-    const cBasin = new THREE.Color("#26303d");
-    const cSlope = new THREE.Color("#3b4452");
-    const cRidge = new THREE.Color("#5c6370");
+    const cBasin = new THREE.Color("#525d6b");
+    const cSlope = new THREE.Color("#717d8c");
+    const cRidge = new THREE.Color("#98a2ae");
     const cTmp = new THREE.Color();
 
     for (let i = 0; i < posAttr.count; i++) {
@@ -192,6 +202,8 @@ export class SurfaceSkyScene implements ISceneController {
         posAttr.setX(i, x);
         posAttr.setZ(i, z);
       }
+      // Match planar UV to warped XZ so foreground basalt grains have uniform texel scale
+      uvAttr.setXY(i, x / 11.0, z / 11.0);
       const h = terrainHeightAt(x, z);
       posAttr.setY(i, h);
       const t = THREE.MathUtils.clamp((h + 0.5) / 5.5, 0, 1);
@@ -206,35 +218,43 @@ export class SurfaceSkyScene implements ISceneController {
     planeGeo.setAttribute("color", new THREE.BufferAttribute(colArr, 3));
     planeGeo.computeVertexNormals();
 
-    this.surfaceTerrainMat = new THREE.MeshStandardMaterial({
-      color: "#c8d2de",
+    this.surfaceTerrainMat = new THREE.MeshPhysicalMaterial({
+      color: "#e4e8ee",
       map: assets.terrainPBR.map,
       normalMap: assets.terrainPBR.normalMap,
-      normalScale: new THREE.Vector2(0.85, 0.85),
+      normalScale: new THREE.Vector2(0.48, 0.48),
       roughnessMap: assets.terrainPBR.roughnessMap,
       vertexColors: true,
-      roughness: 0.96,
-      metalness: 0.06,
+      roughness: 0.97,
+      metalness: 0.0,
+      specularIntensity: 0.22,
+      ior: 1.38,
+      envMapIntensity: 0.0,
     });
     const terrain = new THREE.Mesh(planeGeo, this.surfaceTerrainMat);
     terrain.receiveShadow = true;
     this.group.add(terrain);
 
-    this.surfaceBasinMat = new THREE.MeshStandardMaterial({
-      color: "#1b2b3d",
-      normalMap: assets.waterNormalTex,
-      normalScale: new THREE.Vector2(0.28, 0.28),
-      roughness: 0.08,
-      metalness: 0.04,
-      envMap: assets.envMap,
-      envMapIntensity: 0.85,
+    this.surfaceWaterMat = new THREE.ShaderMaterial({
+      vertexShader: SURFACE_WATER_VERTEX,
+      fragmentShader: SURFACE_WATER_FRAGMENT,
+      uniforms: {
+        uNormalMap: { value: assets.waterNormalTex },
+        uRippleOffset: { value: new THREE.Vector2() },
+        uStarDirs: this.skyDomeMat.uniforms.uStarDirs,
+        uStarColors: this.skyDomeMat.uniforms.uStarColors,
+        uStarFlux: this.skyDomeMat.uniforms.uStarFlux,
+        uHorizonColor: { value: new THREE.Color("#26384d") },
+        uDaylight: { value: 0.7 },
+        uOpacity: { value: 0.84 },
+        uShoreRadius: { value: 9.0 },
+      },
       transparent: true,
-      opacity: 0.76,
+      depthWrite: false,
     });
-    this.basinMirror = new THREE.Mesh(new THREE.CircleGeometry(9.0, 64), this.surfaceBasinMat);
+    this.basinMirror = new THREE.Mesh(new THREE.CircleGeometry(9.2, 64), this.surfaceWaterMat);
     this.basinMirror.rotation.x = -Math.PI / 2;
-    this.basinMirror.position.y = -0.22;
-    this.basinMirror.receiveShadow = true;
+    this.basinMirror.position.y = -0.21;
     this.group.add(this.basinMirror);
 
     const rockGeo = new THREE.DodecahedronGeometry(0.45, 1);
@@ -250,18 +270,22 @@ export class SurfaceSkyScene implements ISceneController {
 
     const rocksInst = new THREE.InstancedMesh(
       rockGeo,
-      new THREE.MeshStandardMaterial({
-        color: "#434c59",
+      new THREE.MeshPhysicalMaterial({
+        color: "#808b9a",
+        map: assets.terrainPBR.map,
         normalMap: assets.terrainPBR.normalMap,
-        normalScale: new THREE.Vector2(0.55, 0.55),
-        roughness: 0.92,
-        metalness: 0.06,
+        normalScale: new THREE.Vector2(0.45, 0.45),
+        roughness: 0.95,
+        metalness: 0.0,
+        specularIntensity: 0.22,
+        envMapIntensity: 0.0,
       }),
       84,
     );
     rocksInst.castShadow = true;
     rocksInst.receiveShadow = true;
     const rockDummy = new THREE.Object3D();
+    const rockCol = new THREE.Color();
     for (let i = 0; i < 84; i++) {
       const u = hashIndex(i, 1);
       const v = hashIndex(i, 2);
@@ -276,8 +300,12 @@ export class SurfaceSkyScene implements ISceneController {
       rockDummy.scale.set(s * 1.35, s * 0.68, s);
       rockDummy.updateMatrix();
       rocksInst.setMatrixAt(i, rockDummy.matrix);
+      const shade = 0.78 + hashIndex(i, 9) * 0.42;
+      rockCol.setRGB(shade, shade * 0.98, shade * 0.96);
+      rocksInst.setColorAt(i, rockCol);
     }
     rocksInst.instanceMatrix.needsUpdate = true;
+    if (rocksInst.instanceColor) rocksInst.instanceColor.needsUpdate = true;
     this.group.add(rocksInst);
 
     // 5-Tier Stepped Obsidian Giant Pendulum Ziggurat Pyramid + 4 Flanking Pendulums (merged static draw calls)
@@ -326,9 +354,30 @@ export class SurfaceSkyScene implements ISceneController {
       [-32, -26, 3.6],
       [34, -22, 3.9],
     ];
-    for (const [sx, sz, sh] of spireSpecs) {
-      const spireGeo = new THREE.CylinderGeometry(0.14, 0.58, sh, 6);
-      pushPart(obsParts, spireGeo, sx, terrainHeightAt(sx, sz) + sh * 0.44 - pyramidGroup.position.y, sz - pyrZ);
+    for (let si = 0; si < spireSpecs.length; si++) {
+      const [sx, sz, sh] = spireSpecs[si];
+      // Jagged displaced volcanic basalt monoliths instead of schematic 6-sided cones
+      const spireGeo = new THREE.DodecahedronGeometry(1.0, 1);
+      const spPos = spireGeo.attributes.position as THREE.BufferAttribute;
+      for (let v = 0; v < spPos.count; v++) {
+        const vx = spPos.getX(v);
+        const vy = spPos.getY(v);
+        const vz = spPos.getZ(v);
+        const taper = THREE.MathUtils.clamp(0.75 - vy * 0.45, 0.22, 1.25);
+        const crag = 0.78 + 0.36 * Math.sin(vx * 4.7 + si * 2.1) * Math.cos(vz * 5.3 + vy * 3.2);
+        spPos.setXYZ(v, vx * 0.85 * taper * crag, (vy + 1.0) * 0.5 * sh, vz * 0.78 * taper * crag);
+      }
+      spireGeo.computeVertexNormals();
+      pushPart(
+        obsParts,
+        spireGeo,
+        sx,
+        terrainHeightAt(sx, sz) - 0.35 - pyramidGroup.position.y,
+        sz - pyrZ,
+        0.04 * (si % 2 === 0 ? 1 : -1),
+        si * 1.2,
+        0.06 * (si - 1.5),
+      );
       spireGeo.dispose();
     }
 
@@ -430,7 +479,7 @@ export class SurfaceSkyScene implements ISceneController {
     this.group.add(this.surfaceHemiLight);
 
     const temps = [5850, 4300, 7900];
-    const shadowSize = ctx.isSoftwareRenderer ? 512 : 2048;
+    const shadowSize = ctx.isSoftwareRenderer ? 512 : 1024;
 
     this.shadowKeyLight = new THREE.DirectionalLight("#ffffff", 0);
     this.shadowKeyLight.castShadow = true;
@@ -441,23 +490,29 @@ export class SurfaceSkyScene implements ISceneController {
     this.shadowKeyLight.shadow.camera.right = 18;
     this.shadowKeyLight.shadow.camera.top = 18;
     this.shadowKeyLight.shadow.camera.bottom = -18;
-    this.shadowKeyLight.shadow.bias = -0.0004;
+    this.shadowKeyLight.shadow.bias = -0.0005;
     this.shadowKeyLight.shadow.normalBias = 0.05;
     this.shadowKeyLight.target.position.set(0, 0, pyrZ * 0.65);
     this.group.add(this.shadowKeyLight, this.shadowKeyLight.target);
 
     for (let i = 0; i < 3; i++) {
       const [lr, lg, lb] = kelvinToLinearRgb(temps[i]);
+      this.cachedStarTemps[i] = temps[i];
+      this.cachedStarRgb[i] = [lr, lg, lb];
       const dLight = new THREE.DirectionalLight(new THREE.Color(lr, lg, lb), 1.4);
       dLight.castShadow = false;
       dLight.target.position.set(0, 0, pyrZ * 0.65);
       this.group.add(dLight, dLight.target);
       this.surfaceSunLights.push(dLight);
 
-      const mesh = new THREE.Mesh(assets.sphereMed, ctx.createStarMaterial(temps[i]));
-      mesh.renderOrder = 2;
-      const corona = ctx.createCoronaSprite(temps[i], 3.2, 0.46);
-      const flare = ctx.createAnamorphicFlare(temps[i], 6.4, 1.4, 0.26);
+      const starMat = ctx.createStarMaterial(temps[i]);
+      starMat.depthWrite = false;
+      const mesh = new THREE.Mesh(assets.sphereMed, starMat);
+      mesh.renderOrder = 1;
+      const corona = ctx.createCoronaSprite(temps[i], 3.4, 0.44);
+      corona.renderOrder = 2;
+      const flare = ctx.createAnamorphicFlare(temps[i], 6.0, 1.25, 0.24);
+      flare.renderOrder = 2;
       mesh.add(corona, flare);
       this.group.add(mesh);
       this.surfaceStarMeshes.push(mesh);
@@ -530,7 +585,8 @@ export class SurfaceSkyScene implements ISceneController {
       selfLit: true,
       ambientIntensity: 0.16,
       keyIntensity: 0,
-      environmentIntensity: 0.35,
+      // Zero out cosmic space PMREM reflection leakage on planetary rock & lake
+      environmentIntensity: 0.0,
       showAmbientStars: false,
       showMilkyWay: false,
       bloomStrength: 0.22,
@@ -638,7 +694,11 @@ export class SurfaceSkyScene implements ISceneController {
       const dir = this.smoothSkyDirs[i];
 
       dirs[i].copy(dir);
-      const [lr, lg, lb] = kelvinToLinearRgb(s.tempK);
+      if (this.cachedStarTemps[i] !== s.tempK) {
+        this.cachedStarTemps[i] = s.tempK;
+        this.cachedStarRgb[i] = kelvinToLinearRgb(s.tempK);
+      }
+      const [lr, lg, lb] = this.cachedStarRgb[i];
       cols[i].setRGB(lr, lg, lb);
       fluxes[i] = s.flux;
 
@@ -650,6 +710,12 @@ export class SurfaceSkyScene implements ISceneController {
         dominantSunIdx = i;
       }
 
+      // Beer-Lambert atmospheric extinction warms low-horizon suns naturally
+      const airMass = 1 / (Math.max(0.015, dir.y) + 0.065);
+      const extR = Math.exp(-(0.1044 * 0.42 + 0.099 * 0.28) * airMass);
+      const extG = Math.exp(-(0.243 * 0.42 + 0.114 * 0.28) * airMass);
+      const extB = Math.exp(-(0.596 * 0.42 + 0.146 * 0.28) * airMass);
+
       const domeR = 132;
       mesh.position.set(dir.x * domeR, dir.y * domeR, dir.z * domeR);
       const clampedDeg = THREE.MathUtils.clamp(s.angularRadiusDeg * 1.15, 0.25, 4.6);
@@ -658,20 +724,32 @@ export class SurfaceSkyScene implements ISceneController {
       const horizonFade = THREE.MathUtils.smoothstep(dir.y, -0.04, 0.08);
       mesh.visible = horizonFade > 0.01;
       if (mesh.material instanceof THREE.ShaderMaterial) {
-        (mesh.material.uniforms.uColor.value as THREE.Color).setRGB(lr, lg, lb);
+        (mesh.material.uniforms.uColor.value as THREE.Color).setRGB(
+          lr * extR,
+          lg * extG,
+          lb * extB,
+        );
       }
       if (corona) {
-        (corona.material as THREE.SpriteMaterial).color.setRGB(lr, lg, lb);
-        (corona.material as THREE.SpriteMaterial).opacity = 0.44 * horizonFade;
+        (corona.material as THREE.SpriteMaterial).color.setRGB(
+          lr * extR,
+          lg * extG,
+          lb * extB,
+        );
+        (corona.material as THREE.SpriteMaterial).opacity = 0.42 * horizonFade;
       }
       if (flare) {
-        (flare.material as THREE.SpriteMaterial).color.setRGB(lr, lg, lb);
-        (flare.material as THREE.SpriteMaterial).opacity = 0.26 * horizonFade;
+        (flare.material as THREE.SpriteMaterial).color.setRGB(
+          lr * extR,
+          lg * extG,
+          lb * extB,
+        );
+        (flare.material as THREE.SpriteMaterial).opacity = 0.22 * horizonFade;
       }
 
       if (dLight) {
         dLight.position.set(dir.x * 45, Math.max(2, dir.y * 45), dir.z * 45);
-        dLight.color.setRGB(lr, lg, lb);
+        dLight.color.setRGB(lr * (0.35 + 0.65 * extR), lg * (0.35 + 0.65 * extG), lb * (0.35 + 0.65 * extB));
         dLight.intensity =
           elev > 0.01
             ? THREE.MathUtils.clamp(0.45 + Math.sqrt(s.flux) * 1.4, 0.4, 2.8) *
@@ -714,11 +792,10 @@ export class SurfaceSkyScene implements ISceneController {
 
     const sk = this.shadowKeyLight;
     if (
-      state.triplePlaying ||
-      Math.abs(sk.position.x - this.lastShadowX) > 1e-4 ||
-      Math.abs(sk.position.y - this.lastShadowY) > 1e-4 ||
-      Math.abs(sk.position.z - this.lastShadowZ) > 1e-4 ||
-      Math.abs(sk.intensity - this.lastShadowI) > 1e-4
+      Math.abs(sk.position.x - this.lastShadowX) > 0.045 ||
+      Math.abs(sk.position.y - this.lastShadowY) > 0.045 ||
+      Math.abs(sk.position.z - this.lastShadowZ) > 0.045 ||
+      Math.abs(sk.intensity - this.lastShadowI) > 0.02
     ) {
       this.lastShadowX = sk.position.x;
       this.lastShadowY = sk.position.y;
@@ -764,27 +841,29 @@ export class SurfaceSkyScene implements ISceneController {
     this.surfaceHemiLight.intensity = 0.06 + 0.86 * daylight;
     this.surfaceHemiLight.color.copy(this.fog.color).lerp(this.tmpColB, 0.4);
 
-    this.tmpColA.set("#7b9ec4");
-    this.tmpColB.set("#8f9aa8");
-    this.tmpColC.set("#c77858");
+    this.tmpColA.set("#cad8e8");
+    this.tmpColB.set("#e2e7ee");
+    this.tmpColC.set("#dfb49c");
     this.surfaceTerrainMat.color.copy(
       tempNorm < 0.5
         ? this.tmpColA.lerp(this.tmpColB, tempNorm * 2)
         : this.tmpColB.lerp(this.tmpColC, (tempNorm - 0.5) * 2),
     );
-    this.surfaceTerrainMat.roughness =
-      tempNorm < 0.35 ? 0.55 + tempNorm * 0.9 : 0.88;
-    this.surfaceBasinMat.opacity =
-      tempNorm < 0.4 ? 0.85 : Math.max(0.15, 0.78 - (tempNorm - 0.4) * 1.1);
-    this.surfaceBasinMat.color.copy(this.fog.color).lerp(this.tmpColB, 0.35);
-    this.basinMirror.scale.setScalar(
-      THREE.MathUtils.lerp(1.0, 0.28, THREE.MathUtils.smoothstep(tempNorm, 0.45, 0.85)),
-    );
+    // Keep mineral basalt strictly matte (never drop below 0.90)
+    this.surfaceTerrainMat.roughness = tempNorm < 0.35 ? 0.92 + tempNorm * 0.14 : 0.98;
 
-    ctx.assets.waterNormalTex.offset.x =
-      (ctx.assets.waterNormalTex.offset.x + dt * 0.015) % 1;
-    ctx.assets.waterNormalTex.offset.y =
-      (ctx.assets.waterNormalTex.offset.y + dt * 0.01) % 1;
+    const waterEvap = THREE.MathUtils.smoothstep(tempNorm, 0.42, 0.90);
+    const wOpacity = tempNorm < 0.4 ? 0.86 : Math.max(0.0, 0.86 - waterEvap * 0.86);
+    this.basinMirror.visible = wOpacity > 0.015;
+    // Recede shoreline naturally along bowl depth rather than shrinking a hard flat disc
+    this.basinMirror.position.y = THREE.MathUtils.lerp(-0.21, -0.52, waterEvap);
+    this.surfaceWaterMat.uniforms.uDaylight.value = daylight;
+    this.surfaceWaterMat.uniforms.uOpacity.value = wOpacity;
+    this.surfaceWaterMat.uniforms.uShoreRadius.value = THREE.MathUtils.lerp(9.0, 5.4, waterEvap);
+    (this.surfaceWaterMat.uniforms.uHorizonColor.value as THREE.Color).copy(this.fog.color);
+    const ripple = this.surfaceWaterMat.uniforms.uRippleOffset.value as THREE.Vector2;
+    ripple.x = (ripple.x + dt * 0.015) % 1;
+    ripple.y = (ripple.y + dt * 0.01) % 1;
 
     for (let i = 0; i < this.surfacePendulumPivots.length; i++) {
       this.surfacePendulumPivots[i].rotation.z =

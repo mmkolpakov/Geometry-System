@@ -95,9 +95,7 @@
   }
 
   dialog.obs-modal::backdrop {
-    background: rgba(5, 7, 12, 0.82);
-    backdrop-filter: blur(4px);
-    -webkit-backdrop-filter: blur(4px);
+    background: rgba(5, 7, 12, 0.86);
   }
 
   .obs-label {
@@ -109,6 +107,9 @@
     font-size: 0.75rem;
     font-weight: 500;
     line-height: 1.25;
+    max-width: min(220px, 58vw);
+    overflow: hidden;
+    text-overflow: ellipsis;
     white-space: nowrap;
     color: var(--color-ink-primary);
     background: rgba(12, 15, 21, 0.88);

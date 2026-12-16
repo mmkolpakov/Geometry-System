@@ -4,13 +4,14 @@
  */
 
 import * as THREE from "three";
+import { UI_STRINGS } from "../../content/uiStrings";
+import { ASTRO } from "../../domain/constants";
 import { hashIndex } from "../../domain/random";
 import {
   evaluateNuclearPasta,
   type NuclearPastaPhase,
 } from "../../domain/sagaPhysics";
 import type { ObservatoryState } from "../../state/observatoryStore";
-import { PALETTE } from "../palette";
 import {
   EARTH_CLOUDS_FRAGMENT,
   EARTH_CLOUDS_VERTEX,
@@ -33,6 +34,7 @@ import type {
   CameraPreset,
   EngineContext,
   ISceneController,
+  ScreenLabel,
 } from "../types";
 
 export class DropletQCDScene implements ISceneController {
@@ -56,6 +58,18 @@ export class DropletQCDScene implements ISceneController {
   private dropletMat: THREE.MeshPhysicalMaterial;
   private dropletTail: THREE.Mesh;
   private jupiterLimb: THREE.Mesh;
+  private jupiterMoonEntries: {
+    id: "io" | "europa" | "ganymede" | "callisto";
+    mesh: THREE.Mesh;
+    radius: number;
+    angle0: number;
+    speed: number;
+    inclination: number;
+  }[] = [];
+  private distantSun: THREE.Group;
+  private distantSaturn: THREE.Group;
+  private jupiterOrbitArc: THREE.Line;
+  private swordMoonMesh: THREE.Mesh;
   private fleetGroup: THREE.Group;
   private shipAnchors: THREE.Vector3[] = [];
   private attackWaypoints: THREE.Vector3[] = [];
@@ -176,6 +190,94 @@ export class DropletQCDScene implements ISceneController {
     );
     this.exteriorGroup.add(this.jupiterLimb);
 
+    // Solar System Continuity Backdrop: Sun along key light, 4 Galilean Moons, distant Saturn & faint ecliptic arc
+    const sunDir = new THREE.Vector3(-60, 45, 35).normalize();
+    this.distantSun = new THREE.Group();
+    this.distantSun.position.copy(sunDir).multiplyScalar(320);
+    const sunCore = new THREE.Mesh(assets.sphereMed, ctx.createStarMaterial(ASTRO.SOLAR_TEFF_K));
+    sunCore.scale.setScalar(5.8);
+    this.distantSun.add(
+      sunCore,
+      ctx.createCoronaSprite(ASTRO.SOLAR_TEFF_K, 26, 0.52),
+    );
+    this.exteriorGroup.add(this.distantSun);
+
+    const galileanSpecs: {
+      id: "io" | "europa" | "ganymede" | "callisto";
+      tex: string;
+      size: number;
+      orbitR: number;
+      angle0: number;
+      speed: number;
+      inclination: number;
+    }[] = [
+      { id: "io", tex: "./textures/io.jpg", size: 0.42, orbitR: 15.2, angle0: -0.45, speed: 0.045, inclination: 0.06 },
+      { id: "europa", tex: "./textures/europa.jpg", size: 0.38, orbitR: 18.8, angle0: 0.35, speed: 0.032, inclination: -0.05 },
+      { id: "ganymede", tex: "./textures/ganymede.jpg", size: 0.58, orbitR: 23.6, angle0: 2.35, speed: 0.022, inclination: 0.04 },
+      { id: "callisto", tex: "./textures/callisto.jpg", size: 0.52, orbitR: 28.4, angle0: 3.1, speed: 0.015, inclination: -0.03 },
+    ];
+    for (const gm of galileanSpecs) {
+      const mesh = new THREE.Mesh(
+        assets.sphereLow,
+        new THREE.MeshStandardMaterial({
+          map: assets.loadImageTexture(gm.tex),
+          roughness: 0.86,
+          metalness: 0.04,
+        }),
+      );
+      mesh.scale.setScalar(gm.size);
+      this.exteriorGroup.add(mesh);
+      this.jupiterMoonEntries.push({
+        id: gm.id,
+        mesh,
+        radius: gm.orbitR,
+        angle0: gm.angle0,
+        speed: gm.speed,
+        inclination: gm.inclination,
+      });
+    }
+
+    this.distantSaturn = new THREE.Group();
+    this.distantSaturn.position.set(-72, 14, -155);
+    this.distantSaturn.rotation.z = 0.46;
+    const satBall = new THREE.Mesh(
+      assets.sphereMed,
+      new THREE.MeshStandardMaterial({
+        map: assets.loadImageTexture("./textures/saturn.jpg"),
+        roughness: 0.84,
+      }),
+    );
+    satBall.scale.set(2.4, 2.18, 2.4);
+    const satRing = new THREE.Mesh(
+      new THREE.RingGeometry(3.2, 5.5, 48),
+      new THREE.MeshBasicMaterial({
+        color: "#d4c2a2",
+        side: THREE.DoubleSide,
+        transparent: true,
+        opacity: 0.45,
+      }),
+    );
+    satRing.rotation.x = Math.PI / 2;
+    this.distantSaturn.add(satBall, satRing);
+    this.exteriorGroup.add(this.distantSaturn);
+
+    const eclPts: THREE.Vector3[] = [];
+    for (let i = -20; i <= 20; i++) {
+      const a = i * 0.03;
+      eclPts.push(
+        new THREE.Vector3(
+          7.5 + Math.sin(a) * 95,
+          -11.5 + Math.sin(a * 0.5) * 2.5,
+          -20.5 - (1 - Math.cos(a)) * 85,
+        ),
+      );
+    }
+    this.jupiterOrbitArc = new THREE.Line(
+      new THREE.BufferGeometry().setFromPoints(eclPts),
+      new THREE.LineBasicMaterial({ color: "#79a8d8", transparent: true, opacity: 0.14 }),
+    );
+    this.exteriorGroup.add(this.jupiterOrbitArc);
+
     const builtFleet = buildDoomsdayFleet(
       assets.metalNormalTex,
       assets.envMap,
@@ -241,6 +343,19 @@ export class DropletQCDScene implements ISceneController {
       ),
     );
     this.swordholderGroup.add(earthLimb);
+
+    this.swordMoonMesh = new THREE.Mesh(
+      assets.sphereLow,
+      new THREE.MeshStandardMaterial({
+        map: assets.loadImageTexture("./textures/moon.webp"),
+        normalMap: assets.loadImageTexture("./textures/moon-normal.webp", false),
+        normalScale: new THREE.Vector2(0.55, 0.55),
+        roughness: 0.9,
+      }),
+    );
+    this.swordMoonMesh.scale.setScalar(0.82);
+    this.swordMoonMesh.position.set(-13.5, 4.2, -23.0);
+    this.swordholderGroup.add(this.swordMoonMesh);
 
     const gwPositions: [number, number, number][] = [
       [-1.85, 0.45, -1.6],
@@ -420,16 +535,6 @@ export class DropletQCDScene implements ISceneController {
       }),
     );
     this.pastaGroup.add(this.neutronGas);
-
-    const boxEdges = new THREE.LineSegments(
-      new THREE.EdgesGeometry(new THREE.BoxGeometry(2.8, 2.8, 2.8)),
-      new THREE.LineBasicMaterial({
-        color: PALETTE.cyan,
-        transparent: true,
-        opacity: 0.28,
-      }),
-    );
-    this.pastaGroup.add(boxEdges);
 
     this.group.add(this.exteriorGroup, this.pastaGroup);
   }
@@ -611,10 +716,10 @@ export class DropletQCDScene implements ISceneController {
 
   private ensureCubeProbe(): void {
     if (this.cubeRenderTarget && this.cubeCamera) return;
-    const res = this.isSoftware ? 96 : 256;
+    const res = this.isSoftware ? 96 : 128;
     this.cubeRenderTarget = new THREE.WebGLCubeRenderTarget(res, {
-      generateMipmaps: true,
-      minFilter: THREE.LinearMipmapLinearFilter,
+      generateMipmaps: false,
+      minFilter: THREE.LinearFilter,
       type: THREE.HalfFloatType,
     });
     this.cubeCamera = new THREE.CubeCamera(0.15, 2500, this.cubeRenderTarget);
@@ -693,7 +798,9 @@ export class DropletQCDScene implements ISceneController {
     elapsed: number,
     state: ObservatoryState,
     ctx: EngineContext,
+    labelsOut: ScreenLabel[],
   ): void {
+    const ui = UI_STRINGS[state.locale];
     const view = state.dropletView;
     const scenario = view === "exterior" ? state.dropletScenario : "inspect";
 
@@ -708,10 +815,23 @@ export class DropletQCDScene implements ISceneController {
       const isBattle = scenario === "battle";
       this.fleetGroup.visible = !isSword;
       this.jupiterLimb.visible = !isSword;
+      this.distantSaturn.visible = !isSword;
+      this.jupiterOrbitArc.visible = !isSword;
+      for (const gm of this.jupiterMoonEntries) gm.mesh.visible = !isSword;
       this.swordholderGroup.visible = isSword;
 
       if (!isSword) {
         this.jupiterLimb.rotation.y += dt * 0.015;
+        const jPos = this.jupiterLimb.position;
+        for (const gm of this.jupiterMoonEntries) {
+          const ang = gm.angle0 + elapsed * gm.speed;
+          gm.mesh.position.set(
+            jPos.x + Math.cos(ang) * gm.radius,
+            jPos.y + Math.sin(ang) * gm.radius * gm.inclination + 9.2,
+            jPos.z + Math.sin(ang) * gm.radius,
+          );
+          gm.mesh.rotation.y = -ang;
+        }
       }
 
       if (isBattle && this.attackWaypoints.length >= 2) {
@@ -874,7 +994,7 @@ export class DropletQCDScene implements ISceneController {
       }
 
       // Throttled live reflection capture without PMREM thrashing; skip static inspect re-captures
-      const mod = this.isSoftware ? 60 : isBattle || isSword ? 20 : 0;
+      const mod = this.isSoftware ? 75 : isBattle || isSword ? 30 : 0;
       const shouldCaptureInspect = !isBattle && !isSword && !this.inspectCubeCaptured;
       const shouldCaptureBattle = mod > 0 && (++this.frameCounter % mod === 1);
       if ((shouldCaptureInspect || shouldCaptureBattle) && this.cubeCamera) {
@@ -889,6 +1009,71 @@ export class DropletQCDScene implements ISceneController {
       } else if (isBattle || isSword) {
         this.inspectCubeCaptured = false;
       }
+
+      if (isBattle) {
+        const fleetScr = ctx.projectToScreen(this.tmpLeadPos.set(0.6, 1.35, -3.9));
+        labelsOut.push({
+          id: "droplet-fleet",
+          text: ui.sceneLabels.doomsdayFleet,
+          x: fleetScr.x,
+          y: fleetScr.y,
+          visible: fleetScr.visible,
+          accent: true,
+        });
+        const jupScr = ctx.projectToScreen(this.tmpLeadPos.set(7.5, -0.4, -19.0));
+        labelsOut.push({
+          id: "droplet-jupiter",
+          text: ui.solarBodyNames.jupiter,
+          x: jupScr.x,
+          y: jupScr.y,
+          visible: jupScr.visible,
+        });
+        const satScr = ctx.projectToScreen(this.distantSaturn.position);
+        labelsOut.push({
+          id: "droplet-saturn",
+          text: ui.solarBodyNames.saturn,
+          x: satScr.x,
+          y: satScr.y,
+          visible: satScr.visible,
+        });
+        for (const gm of this.jupiterMoonEntries) {
+          if (gm.id === "io" || gm.id === "europa") {
+            const scrM = ctx.projectToScreen(gm.mesh.position);
+            labelsOut.push({
+              id: `droplet-${gm.id}`,
+              text: ui.solarBodyNames[gm.id],
+              x: scrM.x,
+              y: scrM.y,
+              visible: scrM.visible,
+            });
+          }
+        }
+      } else if (isSword) {
+        const earthScr = ctx.projectToScreen(this.tmpLeadPos.set(1.2, -1.0, -5.8));
+        labelsOut.push({
+          id: "droplet-earth",
+          text: ui.solarBodyNames.earth,
+          x: earthScr.x,
+          y: earthScr.y,
+          visible: earthScr.visible,
+        });
+        const moonScr = ctx.projectToScreen(this.swordMoonMesh.position);
+        labelsOut.push({
+          id: "droplet-moon",
+          text: ui.solarBodyNames.moon,
+          x: moonScr.x,
+          y: moonScr.y,
+          visible: moonScr.visible,
+        });
+      }
+      const sunScr = ctx.projectToScreen(this.distantSun.position);
+      labelsOut.push({
+        id: "droplet-sun",
+        text: ui.solarBodyNames.sun,
+        x: sunScr.x,
+        y: sunScr.y,
+        visible: sunScr.visible,
+      });
     } else {
       const st = evaluateNuclearPasta(state.pastaLogDensity);
       if (st.phase !== this.lastPhase) {

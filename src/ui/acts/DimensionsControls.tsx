@@ -80,17 +80,17 @@ export function DimensionsControls({ depth }: { depth: DepthLevel }) {
             hint={depth === "L1" ? undefined : ui.controlHints.flatten}
             onChange={(v) => patch({ flattenProgress: v })}
           />
-          <div className="grid grid-cols-3 gap-1.5">
+          <div className="flex flex-wrap gap-1.5">
             <button
               type="button"
               onClick={() => patch({ flattenAnimating: !flattenAnimating })}
-              className={`flex items-center justify-center gap-1 rounded-lg border px-2 py-1.5 text-xs font-medium transition ${
+              className={`flex min-w-[140px] flex-1 items-center justify-center gap-1 rounded-lg border px-2.5 py-1.5 text-xs font-medium transition ${
                 flattenAnimating
                   ? "border-amber/60 bg-amber/15 text-amber-bright"
                   : "border-white/12 bg-white/5 text-ink-primary hover:bg-white/10"
               }`}
             >
-              {flattenAnimating ? <Pause size={12} /> : <Play size={12} />}
+              {flattenAnimating ? <Pause size={12} className="shrink-0" /> : <Play size={12} className="shrink-0" />}
               <span>{flattenAnimating ? ui.pauseCollapse : ui.animateCollapse}</span>
             </button>
             <button

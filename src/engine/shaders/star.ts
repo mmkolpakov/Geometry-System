@@ -130,14 +130,16 @@ export const STAR_SURFACE_FRAGMENT = /* glsl */ `
 
     float surf = clamp(conv * (1.0 - 0.68 * umbra - 0.26 * penumbra) + faculae, 0.06, 1.45);
 
-    vec3 sunDark = uColor * vec3(0.48, 0.34, 0.19);
-    vec3 sunBright = uColor * 1.62 + vec3(0.32, 0.19, 0.05);
-    vec3 col = mix(sunDark, sunBright, safePow(mu, 0.55) * surf) * limb;
-    col += (uColor * 2.15 + vec3(0.44, 0.28, 0.09)) * smoothstep(0.54, 0.61, spotField) * (1.0 - umbra) * 0.48 * limb;
+    // Planckian-faithful cooling in intergranular lanes/sunspots & balanced HDR core preserving spectral hue under AgX
+    vec3 coolHue = pow(clamp(uColor, vec3(0.02), vec3(1.0)), vec3(1.38));
+    vec3 sunDark = mix(coolHue * 0.42, uColor * 0.34, 0.35);
+    vec3 sunBright = uColor * 1.38;
+    vec3 col = mix(sunDark, sunBright, safePow(mu, 0.55) * clamp(surf, 0.06, 1.25)) * limb;
+    col += uColor * 1.62 * smoothstep(0.54, 0.61, spotField) * (1.0 - umbra) * 0.38 * limb;
 
-    // Chromospheric limb prominence glow triggers subtle bloom only at silhouette rim
-    float rim = safePow(oneMinusMu, 3.2) * 1.15;
-    col += (uColor * 1.48 + vec3(0.28, 0.12, 0.02)) * rim;
+    // Chromospheric limb prominence glow in star's true spectral band
+    float rim = safePow(oneMinusMu, 3.2) * 1.05;
+    col += uColor * 1.22 * rim;
     gl_FragColor = vec4(col, 1.0);
   }
 `;
@@ -179,8 +181,8 @@ export const STAR_CORONA_SHELL_FRAGMENT = /* glsl */ `
     float prominence = safePow(max(0.0, 1.0 - abs(vLocalPos.y) * 1.5), 1.6) *
       smoothstep(0.45, 0.82, fbm(vLocalPos * 8.5 - vec3(uTime * 0.22)));
     float glow = band * (0.35 + 0.72 * streamer + 0.9 * eqStreamer + 0.7 * prominence);
-    vec3 col = (uColor * 1.18 + vec3(0.2, 0.08, 0.01)) * glow * 0.68;
-    float alpha = clamp(glow * 0.44, 0.0, 0.76);
+    vec3 col = uColor * 1.12 * glow * 0.66;
+    float alpha = clamp(glow * 0.42, 0.0, 0.74);
     if (alpha < 0.01) discard;
     gl_FragColor = vec4(col, alpha);
   }

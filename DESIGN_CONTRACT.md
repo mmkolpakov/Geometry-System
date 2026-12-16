@@ -1,9 +1,9 @@
-# EPHEMERIS · ЭФЕМЕРИДА · 星历 — Design & Scientific Integrity Contract (v6.0)
+# EPHEMERIS · ЭФЕМЕРИДЫ · 星历 — Design & Scientific Integrity Contract (v11.0)
 
 This document defines the non-negotiable visual, scientific, and UX principles for **EPHEMERIS**. Any human contributor or AI agent modifying the project must uphold every rule below.
 
 ## 1. Spatial Canvas First (Zero Card-Portal UI)
-- The viewport (`100vw × 100vh`) is **always** a live, continuous 3D astronomical observatory canvas spanning all **10 Acts (Books I–IV, through *The Redemption of Time*)**.
+- The viewport (`100vw × 100vh`) is **always** a live, continuous 3D astronomical observatory canvas spanning all **10 Acts across Liu Cixin's trilogy and Baoshu's authorized sequel *The Redemption of Time***.
 - Never wrap scenes inside beige/white documentation cards, multi-tab LMS portals, radio-button quizzes, or modal spoiler walls.
 - All narrative acts and free exploration live on the **same spatial canvas**, connected via smooth camera transitions, **3D raycast click-to-fly-to**, and an on-demand translucent **Saga Map (`M`)**.
 
@@ -12,7 +12,7 @@ This document defines the non-negotiable visual, scientific, and UX principles f
 - **Physically grounded colors:**
   - Star colors follow Planckian blackbody emission derived from real effective temperature $T_{\text{eff}}$ / Gaia $G_{\text{BP}} - G_{\text{RP}}$.
   - Scalar fields, potentials, and chaos heatmaps use perceptually uniform, color-blind-safe palettes (Cividis / Inferno / Viridis).
-  - UI HUD uses restrained frosted instrument glass (`rgba(8, 12, 20, 0.76)`, hairline `1px` borders, solar amber `#E3B469` & instrument cyan `#6EC4DB` accents).
+  - UI HUD uses restrained matte obsidian instrument panels (`rgba(13, 16, 22, 0.94)`, hairline `1px` borders, zero backdrop-blur flicker, solar amber `#E3B469` & instrument cyan `#6EC4DB` accents).
 - **Typography:** editorial serif for narrative titles, clean sans for prose, and monospace with `font-variant-numeric: tabular-nums` for **all** live coordinates, energies, distances, and timestamps.
 - **Equations:** real KaTeX rendering on `L2` / `L3` — never crude Unicode hacks for frontier equations.
 

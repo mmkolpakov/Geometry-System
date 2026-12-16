@@ -87,6 +87,7 @@ export class RedemptionCCCScene implements ISceneController {
     sGeo.setAttribute("position", new THREE.BufferAttribute(surfPos, 3));
     sGeo.setAttribute("color", new THREE.BufferAttribute(surfCols, 3));
     sGeo.setIndex(surfIndices);
+    sGeo.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 2.4);
 
     this.cyMesh = new THREE.Mesh(
       sGeo,
@@ -105,6 +106,7 @@ export class RedemptionCCCScene implements ISceneController {
       "position",
       new THREE.BufferAttribute(new Float32Array(LINE_VERT_COUNT * 3), 3),
     );
+    lGeo.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 2.4);
     this.cyLines = new THREE.LineSegments(
       lGeo,
       new THREE.LineBasicMaterial({
@@ -216,10 +218,8 @@ export class RedemptionCCCScene implements ISceneController {
 
     sPos.needsUpdate = true;
     sGeo.computeVertexNormals();
-    sGeo.computeBoundingSphere();
 
     lPos.needsUpdate = true;
-    lGeo.computeBoundingSphere();
   }
 
   update(
@@ -230,7 +230,7 @@ export class RedemptionCCCScene implements ISceneController {
     labelsOut: ScreenLabel[],
   ): void {
     const alpha = state.calabiYauAlpha;
-    if (Math.abs(alpha - this.lastAlpha) > 0.02) {
+    if (Math.abs(alpha - this.lastAlpha) > 0.03) {
       this.lastAlpha = alpha;
       this.updateCalabiYauInPlace(alpha);
     }

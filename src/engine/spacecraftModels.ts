@@ -1,5 +1,5 @@
 /**
- * Procedural engineering CAD models for Kontur Observatory (v3.3).
+ * Procedural engineering CAD models for Ephemeris Observatory.
  * Zero external GLTF/OBJ assets — builds multi-part spacecraft, warships, and
  * curvature vessels cleanly from brushed-metal/Kapton PBR materials and custom shaders.
  */
@@ -459,12 +459,13 @@ export function buildDoomsdayFleet(
   group.add(heroB);
   shipAnchors.push(heroB.position.clone());
 
-  // 2) 180 Distant Batched Fleet Warships (tapered needle hulls + dual stabilizer wings + thruster torches)
+  // 2) 180 Distant Batched Fleet Warships (beveled wedge hulls + superstructure wings)
   const count = 180;
-  const hullGeo = new THREE.CylinderGeometry(0.016, 0.034, 0.34, 6);
+  const hullGeo = new THREE.ConeGeometry(0.032, 0.36, 6);
   hullGeo.rotateZ(-Math.PI / 2);
-  const superstructureGeo = new THREE.BoxGeometry(0.11, 0.026, 0.11);
-  superstructureGeo.translate(-0.04, 0.012, 0);
+  hullGeo.scale(1, 0.56, 1.35);
+  const superstructureGeo = new THREE.BoxGeometry(0.12, 0.016, 0.14);
+  superstructureGeo.translate(-0.05, 0.01, 0);
   const torchGeo = new THREE.ConeGeometry(0.022, 0.14, 8);
   torchGeo.rotateZ(-Math.PI / 2);
 

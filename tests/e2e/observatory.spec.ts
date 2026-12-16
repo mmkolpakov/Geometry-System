@@ -19,7 +19,7 @@ test.afterEach(({ page }) => {
   expect(errors).toEqual([]);
 });
 
-test.describe("Ephemeris v9.0 Observatory E2E (Full 4-Book Saga)", () => {
+test.describe("Ephemeris v11.0 Observatory E2E (Trilogy + Sequel)", () => {
   test("loads full-screen 3D observatory with non-blocking tour, click-outside collapse, framing & zero axe/console errors", async ({
     page,
   }) => {
@@ -27,7 +27,7 @@ test.describe("Ephemeris v9.0 Observatory E2E (Full 4-Book Saga)", () => {
     await page.goto("/");
     await expect(page.getByTestId("observatory-canvas")).toBeVisible();
     await expect(page.getByTestId("observatory-inspector")).toBeVisible();
-    await expect(page.locator("header")).toContainText("ЭФЕМЕРИДА");
+    await expect(page.locator("header")).toContainText("ЭФЕМЕРИДЫ");
     await expect(page.locator("h1")).toContainText("Солнечная система");
 
     // Non-blocking first-visit tour opens on clean entry without occluding HudCanvasDock
@@ -77,6 +77,12 @@ test.describe("Ephemeris v9.0 Observatory E2E (Full 4-Book Saga)", () => {
     await page.getByTestId("era-crisis-deterrence").click();
     await expect(page.getByTestId("observatory-inspector")).toContainText("Космолифты");
     await expect(page.locator('option[value="gw-earth"]')).toBeAttached();
+    await expect(page.locator('option[value="doomsday-fleet"]')).toBeAttached();
+    await page.getByTestId("jump-to-doomsday-btn").click();
+    await expect(page.locator("h1")).toContainText("Капля");
+    await expect(page.getByTestId("jump-to-solar-jupiter-btn")).toBeVisible();
+    await page.getByTestId("jump-to-solar-jupiter-btn").click();
+    await expect(page.locator("h1")).toContainText("Солнечная система");
     await page.getByTestId("era-bunker-era").click();
     await expect(page.getByTestId("observatory-inspector")).toContainText("Плутон");
     await expect(page.locator('option[value="bunker-uranus"]')).toBeAttached();

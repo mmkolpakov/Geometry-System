@@ -86,11 +86,12 @@ export function usePhysicsWorker(): PhysicsController {
 
   useEffect(() => {
     // Lazy-spawn simulation worker only when viewing 3-body / surface scenes
-    if (act === "three-suns" || act === "surface-sky") {
-      const wasNull = !workerRef.current;
-      const w = ensureWorker();
-      if (w && wasNull) sendInit();
+    if (act !== "three-suns" && act !== "surface-sky") {
+      return;
     }
+    const wasNull = !workerRef.current;
+    const w = ensureWorker();
+    if (w && wasNull) sendInit();
 
     // Backpressure-gated step driver (never queues unbounded step bursts or steps while tab is hidden)
     const timer = window.setInterval(() => {

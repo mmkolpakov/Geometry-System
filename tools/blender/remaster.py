@@ -2,7 +2,7 @@
 """
 Blender 4.5 LTS Offline Remastering Pipeline for Ephemeris (Pure Static GitHub Pages).
 
-Processes public-domain NASA sources and hero Three-Body meshes on the author's desktop GPU:
+Processes public-domain NASA `.glb` sources (`iss`, `jwst`, `voyager`, `cassini`, `juno`, `parker`) on the author's desktop GPU:
 1. Preserves articulated pivots/hierarchies and removes manifest-listed stray outlier meshes.
 2. Merges compatible static sub-meshes by material class (<= 40 primitives, <= 80 for ISS).
 3. Authors calibrated Principled BSDF materials (Kapton gold, GaAs solar, Ti truss, carbon radiator).
@@ -33,7 +33,7 @@ def parse_args() -> argparse.Namespace:
     argv = sys.argv[sys.argv.index("--") + 1 :] if "--" in sys.argv else []
     parser = argparse.ArgumentParser(description="Ephemeris Blender 4.5 LTS Remastering Pipeline")
     parser.add_argument("--manifest", required=True, help="Path to tools/blender/manifest.json")
-    parser.add_argument("--input", required=True, help="Directory with raw source .glb/.blend files")
+    parser.add_argument("--input", required=True, help="Directory with raw source .glb/.gltf/.fbx/.obj files")
     parser.add_argument("--output", required=True, help="Directory for uncompressed intermediate .glb files")
     parser.add_argument("--only", default="", help="Optional comma-separated asset ids to process")
     return parser.parse_args(argv)

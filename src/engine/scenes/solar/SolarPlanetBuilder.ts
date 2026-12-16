@@ -369,14 +369,14 @@ export class SolarPlanetBuilder {
       bias: "default",
     });
 
-    const beltGeo = new THREE.DodecahedronGeometry(1, 0);
+    const beltGeo = new THREE.IcosahedronGeometry(1, 1);
     const bPos = beltGeo.attributes.position as THREE.BufferAttribute;
     for (let i = 0; i < bPos.count; i++) {
       const vx = bPos.getX(i);
       const vy = bPos.getY(i);
       const vz = bPos.getZ(i);
-      const disp = 0.8 + 0.34 * Math.sin(vx * 5.2 + vy * 6.7) * Math.cos(vz * 4.9);
-      bPos.setXYZ(i, vx * disp, vy * disp * 0.72, vz * disp);
+      const crater = 0.84 + 0.26 * Math.sin(vx * 5.2 + vy * 6.7) * Math.cos(vz * 4.9) + 0.1 * Math.sin(vz * 11.3);
+      bPos.setXYZ(i, vx * crater * 1.15, vy * crater * 0.68, vz * crater * 0.92);
     }
     beltGeo.computeVertexNormals();
 
@@ -544,7 +544,7 @@ export class SolarPlanetBuilder {
       this.plutoSurface.scale.setScalar(physical ? 0.0085 : 0.08);
     }
     if (this.ceresMesh) {
-      this.ceresMesh.scale.setScalar(physical ? 0.0065 : 0.052);
+      this.ceresMesh.scale.setScalar(physical ? 0.0038 : 0.052);
     }
     for (const { mesh, spec } of this.moonMeshes.values()) {
       mesh.scale.setScalar(
@@ -591,6 +591,7 @@ export class SolarPlanetBuilder {
     snapBodies: readonly { id: string; position: { x: number; y: number; z: number } }[],
     solarYears: number,
     physical: boolean,
+    solarSpeed = 0.25,
   ): void {
     for (const b of snapBodies) {
       const root = this.planetRoots.get(b.id);
@@ -614,8 +615,18 @@ export class SolarPlanetBuilder {
       solarScalePoint(cp.x, cp.y, cp.z, physical, this.ceresMesh.position);
     }
 
-    const earthMoonAu = earthMoonPositionAu(solarYears);
-    const gmAu = galileanMoonsAu(solarYears);
+    const deltaYr = solarYears - ASTRO.SOLAR_DEFAULT_YEARS;
+    // Exact ephemeris coordinates at initial epoch or slow Physical 1:1 inspection; prevent Nyquist aliasing at high speeds
+    const useExactMoonEpoch =
+      Math.abs(deltaYr) < 1e-5 || (physical && solarSpeed <= 0.12);
+    const moonScale = useExactMoonEpoch ? 1 : Math.min(1, 0.0022 * Math.max(1, 0.25 / Math.max(0.05, solarSpeed)));
+    const marsScale = useExactMoonEpoch ? 1 : Math.min(1, 0.0005 * Math.max(1, 0.25 / Math.max(0.05, solarSpeed)));
+    const outerScale = useExactMoonEpoch ? 1 : Math.min(1, 0.0025 * Math.max(1, 0.25 / Math.max(0.05, solarSpeed)));
+    const moonYears = ASTRO.SOLAR_DEFAULT_YEARS + deltaYr * moonScale;
+    const marsMoonYears = ASTRO.SOLAR_DEFAULT_YEARS + deltaYr * marsScale;
+    const outerMoonYears = ASTRO.SOLAR_DEFAULT_YEARS + deltaYr * outerScale;
+    const earthMoonAu = earthMoonPositionAu(moonYears);
+    const gmAu = galileanMoonsAu(outerMoonYears);
     for (const { mesh, spec } of this.moonMeshes.values()) {
       const r = physical ? spec.physicalOrbitRadius : spec.orbitRadius;
       if (spec.id === "moon") {
@@ -630,27 +641,34 @@ export class SolarPlanetBuilder {
         const gLen = Math.hypot(gv.x, gv.y, gv.z) || 1;
         mesh.position.set((gv.x / gLen) * r, (gv.z / gLen) * r, (-gv.y / gLen) * r);
       } else if (spec.keplerSpec) {
-        const dir = majorMoonUnitDirectionEcl(spec.keplerSpec, solarYears);
+        const mYr = spec.parentId === "mars" ? marsMoonYears : outerMoonYears;
+        const dir = majorMoonUnitDirectionEcl(spec.keplerSpec, mYr);
         mesh.position.set(dir.x * r, dir.z * r, -dir.y * r);
       }
     }
   }
 
-  updateSpinAndUniforms(dt: number, elapsed: number): void {
+  updateSpinAndUniforms(
+    dt: number,
+    solarYears: number,
+    playing: boolean,
+    speed: number,
+  ): void {
+    const spinDt = playing ? dt * speed : 0;
     for (const [id, surface] of this.planetSurfaces.entries()) {
       if (id !== "sun") {
-        surface.rotation.y += dt * (id === "jupiter" || id === "saturn" ? 0.35 : 0.22);
+        surface.rotation.y += spinDt * (id === "jupiter" || id === "saturn" ? 0.35 : 0.22);
       }
     }
     if (this.earthCloudsMesh) {
-      this.earthCloudsMesh.rotation.y += dt * 0.085;
+      this.earthCloudsMesh.rotation.y += spinDt * 0.085;
       if (this.earthSurfaceMat) {
         const surf = this.planetSurfaces.get("earth");
         this.earthSurfaceMat.uniforms.uCloudOffset.value =
           (this.earthCloudsMesh.rotation.y - (surf?.rotation.y ?? 0)) / (Math.PI * 2);
       }
     }
-    if (this.plutoSurface) this.plutoSurface.rotation.y += dt * 0.14;
+    if (this.plutoSurface) this.plutoSurface.rotation.y += spinDt * 0.14;
 
     const saturnRoot = this.planetRoots.get("saturn");
     if (saturnRoot && this.saturnSurfaceMat && this.saturnRingMat && this.saturnRingMesh) {
@@ -662,8 +680,9 @@ export class SolarPlanetBuilder {
       this.saturnSurfaceMat.uniforms.uRingNormal.value.copy(this.tmpRingNorm);
     }
 
-    if (this.asteroidBeltMesh) this.asteroidBeltMesh.rotation.y = elapsed * 0.015;
-    if (this.kuiperBeltMesh) this.kuiperBeltMesh.rotation.y = elapsed * 0.004;
+    const deltaYr = solarYears - ASTRO.SOLAR_DEFAULT_YEARS;
+    if (this.asteroidBeltMesh) this.asteroidBeltMesh.rotation.y = deltaYr * 0.28;
+    if (this.kuiperBeltMesh) this.kuiperBeltMesh.rotation.y = deltaYr * 0.025;
   }
 
   getPickCandidates(): THREE.Object3D[] {

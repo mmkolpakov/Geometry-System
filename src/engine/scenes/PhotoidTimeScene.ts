@@ -68,6 +68,9 @@ export class PhotoidTimeScene implements ISceneController {
   private lastReplayCounter = 0;
   private replayOffset = 0;
   private lastElapsed = 0;
+  private cachedMassExp = Number.NaN;
+  private cachedSpeedNines = Number.NaN;
+  private cachedMetrics = computePhotoidImpact(Math.pow(10, 18), 10);
 
   constructor(ctx: EngineContext) {
     const { assets } = ctx;
@@ -385,10 +388,18 @@ export class PhotoidTimeScene implements ISceneController {
     }
 
     const simElapsed = Math.max(0, elapsed - this.replayOffset);
-    const metrics = computePhotoidImpact(
-      Math.pow(10, state.photoidMassExp),
-      state.photoidSpeedNines,
-    );
+    if (
+      state.photoidMassExp !== this.cachedMassExp ||
+      state.photoidSpeedNines !== this.cachedSpeedNines
+    ) {
+      this.cachedMassExp = state.photoidMassExp;
+      this.cachedSpeedNines = state.photoidSpeedNines;
+      this.cachedMetrics = computePhotoidImpact(
+        Math.pow(10, state.photoidMassExp),
+        state.photoidSpeedNines,
+      );
+    }
+    const metrics = this.cachedMetrics;
     const period = 4.8;
     const cycle = (simElapsed / period) % 1;
     const approachFrac = Math.min(1, cycle / 0.52);
@@ -475,7 +486,7 @@ export class PhotoidTimeScene implements ISceneController {
     }
 
     this.debrisStream.visible = postCycle > 0.01 && postCycle < 0.98;
-    this.debrisMat.uniforms.uTime.value = elapsed;
+    this.debrisMat.uniforms.uTime.value = simElapsed;
     this.debrisMat.uniforms.uPostCycle.value = postCycle;
 
     const rs = state.dilationRsRatio;

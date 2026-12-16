@@ -150,10 +150,24 @@ export function emitSolarLabels(
         accent: selectedId === "gravity-bluespace",
       });
     }
+
+    if (eras.crisisDoomsdayFleet) {
+      tmpPos.copy(eras.crisisDoomsdayFleet.position);
+      tmpPos.y += state.solarPhysicalScale ? 0.025 : 0.28;
+      const scrDf = ctx.projectToScreen(tmpPos);
+      labelsOut.push({
+        id: "era-doomsday-fleet",
+        text: ui.sceneLabels.doomsdayFleet,
+        x: scrDf.x,
+        y: scrDf.y,
+        visible: scrDf.visible,
+        accent: selectedId === "doomsday-fleet",
+      });
+    }
   } else if (state.solarEra === "bunker-era") {
     for (const [id, root, lbl] of [
       ["bunker-jupiter", eras.bunkerJupiterRoot, ui.sceneLabels.bunkerJupiter],
-      ["halo-city", eras.bunkerSaturnRoot, ui.sceneLabels.haloCity],
+      ["halo-city", eras.haloCityRoot, ui.sceneLabels.haloCity],
       ["bunker-uranus", eras.bunkerUranusRoot, ui.sceneLabels.bunkerUranus],
       ["bunker-neptune", eras.bunkerNeptuneRoot, ui.sceneLabels.bunkerNeptune],
     ] as const) {

@@ -1,4 +1,4 @@
-import { useMemo } from "react";
+import { memo, useMemo } from "react";
 import { UI_STRINGS } from "../content/uiStrings";
 import { ASTRO } from "../domain/constants";
 import { kelvinToHex } from "../domain/blackbody";
@@ -67,7 +67,7 @@ export function EnergyDriftPlot({
                 fontSize="8.5"
                 className="font-mono-tabular"
               >
-                10^{lvl}
+                10<tspan dy="-3" fontSize="6">{lvl}</tspan>
               </text>
             </g>
           );
@@ -197,7 +197,7 @@ export function StoneLeighChart({
   );
 }
 
-export function CosmologyPlot({
+export const CosmologyPlot = memo(function CosmologyPlot({
   params,
   title,
   fateLabel,
@@ -232,7 +232,12 @@ export function CosmologyPlot({
   return (
     <PlotCard
       title={title}
-      meta={`Ω_k = ${active.omegaK >= 0 ? "+" : ""}${active.omegaK.toFixed(2)}`}
+      meta={
+        <>
+          Ω<sub>k</sub> = {active.omegaK >= 0 ? "+" : ""}
+          {active.omegaK.toFixed(2)}
+        </>
+      }
       metaTone="amber"
     >
       <svg viewBox="0 0 260 100" className="h-[100px] w-full">
@@ -284,9 +289,9 @@ export function CosmologyPlot({
       </div>
     </PlotCard>
   );
-}
+});
 
-export function GWBenchmarkChart({
+export const GWBenchmarkChart = memo(function GWBenchmarkChart({
   title,
   locale,
 }: {
@@ -303,10 +308,10 @@ export function GWBenchmarkChart({
           const lbl = ui.gwLabels[b.id as keyof typeof ui.gwLabels] ?? b.id;
           return (
             <div key={b.id} className="space-y-0.5">
-              <div className="flex justify-between text-xs">
-                <span className="text-ink-primary">{lbl}</span>
-                <span className="font-mono-tabular text-cyan">
-                  h ≈ 10^{logH.toFixed(1)}
+              <div className="flex items-baseline justify-between gap-2 text-xs">
+                <span className="min-w-0 leading-snug text-ink-primary">{lbl}</span>
+                <span className="shrink-0 font-mono-tabular text-cyan">
+                  h ≈ 10<sup>{logH.toFixed(1)}</sup>
                 </span>
               </div>
               <div className="h-1.5 w-full overflow-hidden rounded bg-white/10">
@@ -323,7 +328,7 @@ export function GWBenchmarkChart({
       </div>
     </PlotCard>
   );
-}
+});
 
 export function NoCommPanel({
   aliceAngleDeg,
@@ -360,7 +365,9 @@ export function NoCommPanel({
           </div>
         </div>
         <div className="rounded-lg bg-white/5 p-2">
-          <div className="text-xs text-ink-muted">D(ρ_B, ½I)</div>
+          <div className="text-xs text-ink-muted">
+            D(ρ<sub>B</sub>, ½I)
+          </div>
           <div className="text-amber">
             {check.traceDistanceFromMaximallyMixed.toExponential(1)}
           </div>
@@ -370,7 +377,7 @@ export function NoCommPanel({
   );
 }
 
-export function GaiaHRDiagram({
+export const GaiaHRDiagram = memo(function GaiaHRDiagram({
   stars,
   selectedLandmark,
   title,
@@ -390,6 +397,24 @@ export function GaiaHRDiagram({
     const y = 96 - (Math.max(0.2, Math.min(3.0, lumScale)) / 3.0) * 82;
     return { x, y };
   };
+
+  const starCircles = useMemo(
+    () =>
+      stars.map((st, i) => {
+        const { x, y } = toXY(st.tempK, st.lumScale);
+        return (
+          <circle
+            key={i}
+            cx={x}
+            cy={y}
+            r="1.15"
+            fill={kelvinToHex(st.tempK)}
+            fillOpacity="0.6"
+          />
+        );
+      }),
+    [stars],
+  );
 
   const lmLum = selectedLandmark
     ? Math.max(0.28, Math.min(2.9, (13.0 - selectedLandmark.absMag) / 4.2))
@@ -436,19 +461,7 @@ export function GaiaHRDiagram({
             </g>
           );
         })}
-        {stars.map((st, i) => {
-          const { x, y } = toXY(st.tempK, st.lumScale);
-          return (
-            <circle
-              key={i}
-              cx={x}
-              cy={y}
-              r="1.15"
-              fill={kelvinToHex(st.tempK)}
-              fillOpacity="0.6"
-            />
-          );
-        })}
+        {starCircles}
         <circle
           cx={sunPt.x}
           cy={sunPt.y}
@@ -482,7 +495,7 @@ export function GaiaHRDiagram({
       </svg>
     </PlotCard>
   );
-}
+});
 
 export function PocketMassChart({
   massWithdrawnPct,
@@ -513,7 +526,11 @@ export function PocketMassChart({
   return (
     <PlotCard
       title={title}
-      meta={`Ω_m = ${current.effectiveOmegaM.toFixed(2)}`}
+      meta={
+        <>
+          Ω<sub>m</sub> = {current.effectiveOmegaM.toFixed(2)}
+        </>
+      }
       metaTone="amber"
     >
       <svg viewBox="0 0 260 92" className="h-[92px] w-full">
@@ -570,7 +587,15 @@ export function CCCEntropyPlot({
   const cy = 80 - ((cur.logEntropyS - 84) / 42) * 70;
 
   return (
-    <PlotCard title={title} meta={`S ≈ 10^${cur.logEntropyS.toFixed(0)} k_B`} metaTone="amber">
+    <PlotCard
+      title={title}
+      meta={
+        <>
+          S ≈ 10<sup>{cur.logEntropyS.toFixed(0)}</sup> k<sub>B</sub>
+        </>
+      }
+      metaTone="amber"
+    >
       <svg viewBox="0 0 260 92" className="h-[92px] w-full">
         <path d={path} fill="none" stroke="var(--color-cyan)" strokeWidth="1.8" />
         <circle cx={cx} cy={cy} r="3.6" fill="var(--color-amber)" />

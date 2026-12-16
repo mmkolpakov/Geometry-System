@@ -58,7 +58,10 @@ export class SolarSatellitesController {
 
   private lastSpacecraftYears = Number.NaN;
   private lastSpacecraftPhysical: boolean | null = null;
+  private lastStationsYears = Number.NaN;
+  private lastStationsPhysical: boolean | null = null;
   private lastOrbitalsUpdateMs = 0;
+  private simElapsedSec = 0;
 
   private readonly dummy = new THREE.Object3D();
   private readonly tmpPos = new THREE.Vector3();
@@ -137,8 +140,14 @@ export class SolarSatellitesController {
     this.glonassData = orbitals.glonass;
     if (this.glonassData.length > 0) {
       this.glonassMesh = new THREE.InstancedMesh(
-        new THREE.OctahedronGeometry(0.0028, 0),
-        new THREE.MeshBasicMaterial({ color: "#dfa854" }),
+        new THREE.CylinderGeometry(0.0022, 0.0022, 0.006, 6),
+        new THREE.MeshStandardMaterial({
+          color: "#dfa854",
+          emissive: "#6b4814",
+          emissiveIntensity: 0.45,
+          metalness: 0.8,
+          roughness: 0.25,
+        }),
         this.glonassData.length,
       );
       this.glonassMesh.frustumCulled = false;
@@ -148,8 +157,14 @@ export class SolarSatellitesController {
     this.starlinkData = orbitals.starlinkSample;
     if (this.starlinkData.length > 0) {
       this.starlinkMesh = new THREE.InstancedMesh(
-        new THREE.BoxGeometry(0.0022, 0.001, 0.0022),
-        new THREE.MeshBasicMaterial({ color: "#72d4f0" }),
+        new THREE.BoxGeometry(0.0026, 0.0008, 0.0044),
+        new THREE.MeshStandardMaterial({
+          color: "#7ad8f4",
+          emissive: "#1f5a74",
+          emissiveIntensity: 0.45,
+          metalness: 0.72,
+          roughness: 0.28,
+        }),
         this.starlinkData.length,
       );
       this.starlinkMesh.frustumCulled = false;
@@ -205,7 +220,7 @@ export class SolarSatellitesController {
   }
 
   update(
-    elapsed: number,
+    dt: number,
     solarYears: number,
     physical: boolean,
     scaleChanged: boolean,
@@ -214,6 +229,10 @@ export class SolarSatellitesController {
     earthPhysRadius: number,
     state: ObservatoryState,
   ): void {
+    if (state.solarPlaying) {
+      this.simElapsedSec += dt * state.solarSpeed;
+    }
+    const satSimSec = this.simElapsedSec;
     this.ensureOrbitalsBuilt(state.orbitals, physical);
     if (scaleChanged && this.orbitalsBuilt) {
       this.rebuildEuropaTransferArc(physical);
@@ -225,7 +244,22 @@ export class SolarSatellitesController {
     this.deepSpaceGroup.visible = isReal;
     if (this.europaTransferArc) this.europaTransferArc.visible = isReal;
 
-    if (isReal && state.orbitals && this.earthRealOrbitGroup.visible && earthRoot) {
+    const needKeplerSatellites =
+      state.solarPlaying ||
+      scaleChanged ||
+      !Number.isFinite(this.lastStationsYears) ||
+      Math.abs(solarYears - this.lastStationsYears) > 1e-6 ||
+      this.lastStationsPhysical !== physical;
+
+    if (
+      isReal &&
+      state.orbitals &&
+      this.earthRealOrbitGroup.visible &&
+      earthRoot &&
+      needKeplerSatellites
+    ) {
+      this.lastStationsYears = solarYears;
+      this.lastStationsPhysical = physical;
       const nowMs = performance.now();
       const camDistEarth = this.ctx
         .getCameraPosition(this.tmpCam)
@@ -240,7 +274,7 @@ export class SolarSatellitesController {
         const epShiftDays = this.stationEpochOffsetDays.get(stId) ?? 0;
         const meanMotionRadPerDay = el.meanMotion * Math.PI * 2;
         const phase =
-          epShiftDays * meanMotionRadPerDay + elapsed * el.meanMotion * 0.04;
+          epShiftDays * meanMotionRadPerDay + satSimSec * el.meanMotion * 0.16;
         evaluateKeplerPoint(el, a, phase, this.tmpKepler);
         mesh.position.set(this.tmpKepler.x, this.tmpKepler.y, this.tmpKepler.z);
         mesh.lookAt(earthRoot.position);
@@ -252,9 +286,9 @@ export class SolarSatellitesController {
           const d = this.dummy;
           for (let i = 0; i < this.glonassData.length; i++) {
             const el = this.glonassData[i];
-            evaluateKeplerPoint(el, 0.22, elapsed * el.meanMotion * 0.04, this.tmpKepler);
+            evaluateKeplerPoint(el, 0.255, satSimSec * el.meanMotion * 0.16, this.tmpKepler);
             d.position.set(this.tmpKepler.x, this.tmpKepler.y, this.tmpKepler.z);
-            d.rotation.set(elapsed + i, i, 0);
+            d.rotation.set(satSimSec + i, i, 0);
             d.scale.setScalar(1);
             d.updateMatrix();
             this.glonassMesh.setMatrixAt(i, d.matrix);
@@ -269,11 +303,11 @@ export class SolarSatellitesController {
             evaluateKeplerPoint(
               el,
               0.204 + (i % 4) * 0.0025,
-              elapsed * el.meanMotion * 0.04,
+              satSimSec * el.meanMotion * 0.16,
               this.tmpKepler,
             );
             d.position.set(this.tmpKepler.x, this.tmpKepler.y, this.tmpKepler.z);
-            d.rotation.set(0, elapsed + i, 0);
+            d.rotation.set(0, satSimSec + i, 0);
             d.scale.setScalar(1);
             d.updateMatrix();
             this.starlinkMesh.setMatrixAt(i, d.matrix);
@@ -287,7 +321,7 @@ export class SolarSatellitesController {
       for (const p of state.orbitals.deepSpace) {
         const marker = this.deepSpaceMarkers.get(p.id);
         if (!marker) continue;
-        marker.scale.setScalar(physical ? 0.085 : 1.0);
+        marker.scale.setScalar(physical ? 0.035 : 0.72);
         if (p.id === "jwst" && earthRoot) {
           const earthDir = this.tmpDir.copy(earthRoot.position).normalize();
           const l2Offset = physical ? Math.max(earthPhysRadius * 4.2, 0.036) : 0.355;
@@ -389,7 +423,7 @@ export class SolarSatellitesController {
         continue;
       }
       markerGroup.visible = true;
-      markerGroup.scale.setScalar(physical ? 0.25 : 1.0);
+      markerGroup.scale.setScalar(physical ? 0.10 : 0.90);
 
       const prop = propagateDeepSpaceProbe(sc, solarYears);
       solarScalePoint(

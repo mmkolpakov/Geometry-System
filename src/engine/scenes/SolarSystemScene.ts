@@ -138,7 +138,21 @@ export class SolarSystemScene implements ISceneController {
 
   onEnter(ctx: EngineContext, state: ObservatoryState): void {
     this.applyCameraScaleLimits(ctx, state.solarPhysicalScale);
-    this.eras.ensureForEra(state.solarEra);
+    const snap = systemSnapshot("solar", state.solarYears);
+    this.planets.updatePositions(
+      snap.bodies,
+      state.solarYears,
+      state.solarPhysicalScale,
+      state.solarSpeed,
+    );
+    this.eras.update(
+      0,
+      0,
+      state.solarPhysicalScale,
+      this.planets.planetRoots,
+      this.planets.planetSurfaces,
+      state,
+    );
   }
 
   private applyCameraScaleLimits(ctx: EngineContext, physical: boolean): void {
@@ -161,7 +175,14 @@ export class SolarSystemScene implements ISceneController {
   }
 
   onFlyToSelected(state: ObservatoryState, ctx: EngineContext): void {
-    this.eras.ensureForEra(state.solarEra);
+    this.eras.update(
+      0,
+      0,
+      state.solarPhysicalScale,
+      this.planets.planetRoots,
+      this.planets.planetSurfaces,
+      state,
+    );
     const entry = this.targets.get(state.selectedSolarBody);
     if (!entry) return;
     entry.object.getWorldPosition(this.tmpPos);
@@ -276,10 +297,15 @@ export class SolarSystemScene implements ISceneController {
     if (needSolarPosUpdate) {
       this.lastSolarYears = solarYears;
       const snap = systemSnapshot("solar", solarYears);
-      this.planets.updatePositions(snap.bodies, solarYears, physical);
+      this.planets.updatePositions(snap.bodies, solarYears, physical, state.solarSpeed);
     }
 
-    this.planets.updateSpinAndUniforms(dt, elapsed);
+    this.planets.updateSpinAndUniforms(
+      dt,
+      solarYears,
+      state.solarPlaying,
+      state.solarSpeed,
+    );
 
     const earthRoot = this.planets.planetRoots.get("earth");
     const earthRelScale = this.planets.getPlanetPhysicalScale("earth", physical);
@@ -290,7 +316,7 @@ export class SolarSystemScene implements ISceneController {
     }
 
     this.satellites.update(
-      elapsed,
+      dt,
       solarYears,
       physical,
       scaleChanged,
@@ -299,7 +325,14 @@ export class SolarSystemScene implements ISceneController {
       earthPhysRadius,
       state,
     );
-    this.eras.update(dt, elapsed, physical, this.planets.planetRoots, state);
+    this.eras.update(
+      dt,
+      elapsed,
+      physical,
+      this.planets.planetRoots,
+      this.planets.planetSurfaces,
+      state,
+    );
 
     // If scale toggled while inspecting a target up close, proportionally reframe so it doesn't vanish
     if (scaleChanged) {

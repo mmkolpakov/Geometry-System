@@ -20,12 +20,11 @@ import { PALETTE } from "../palette";
 import {
   DUAL_VECTOR_FOIL_FRAGMENT,
   DUAL_VECTOR_FOIL_VERTEX,
-  MACH_WAKE_FRAGMENT,
-  MACH_WAKE_VERTEX,
   SOAP_FILM_4D_FRAGMENT,
   SOAP_FILM_4D_VERTEX,
   createWaveShellMaterial,
 } from "../shaders";
+import { buildCurvatureStarship } from "../spacecraftModels";
 import type {
   ActEnvironmentConfig,
   CameraPreset,
@@ -312,41 +311,9 @@ export class DimensionsScene implements ISceneController {
     this.flatten2DGroup.add(this.flattenPlane);
 
     // Miniature Halo curvature-drive escape ship departing the collapsing 2D painting
-    const haloHull = new THREE.Mesh(
-      new THREE.ConeGeometry(0.055, 0.26, 12),
-      new THREE.MeshStandardMaterial({
-        color: "#dce8f5",
-        metalness: 0.85,
-        roughness: 0.22,
-        envMap: assets.envMap,
-      }),
-    );
-    haloHull.rotation.z = -Math.PI / 2;
-    const haloWarpRing = new THREE.Mesh(
-      new THREE.TorusGeometry(0.095, 0.012, 8, 28),
-      new THREE.MeshBasicMaterial({ color: PALETTE.cyan }),
-    );
-    haloWarpRing.rotation.y = Math.PI / 2;
-    haloWarpRing.position.x = -0.04;
-    const haloWake = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.015, 0.092, 0.68, 16, 1, true),
-      new THREE.ShaderMaterial({
-        vertexShader: MACH_WAKE_VERTEX,
-        fragmentShader: MACH_WAKE_FRAGMENT,
-        uniforms: {
-          uTime: ctx.uGlobalTime,
-          uColor: { value: new THREE.Color(0.45, 1.25, 1.85) },
-          uOpacity: { value: 0.72 },
-        },
-        transparent: true,
-        side: THREE.DoubleSide,
-        depthWrite: false,
-        blending: THREE.AdditiveBlending,
-      }),
-    );
-    haloWake.rotation.z = Math.PI / 2;
-    haloWake.position.x = -0.39;
-    this.haloEscapeShip.add(haloHull, haloWarpRing, haloWake);
+    const { ship: haloCraft } = buildCurvatureStarship(assets.metalNormalTex, assets.envMap);
+    haloCraft.scale.setScalar(0.32);
+    this.haloEscapeShip.add(haloCraft);
     this.haloEscapeShip.position.set(2.1, 0.45, 1.35);
     this.haloEscapeShip.rotation.y = -0.45;
     this.flatten2DGroup.add(this.haloEscapeShip);
@@ -383,12 +350,18 @@ export class DimensionsScene implements ISceneController {
       this.lastStoreFlatten = state.flattenProgress;
     }
     if (state.dimMode === "flatten2d" && state.flattenAnimating) {
-      this.localFlatten = (this.localFlatten + dt * 0.12) % 1;
+      if (this.localFlatten >= 0.999) this.localFlatten = 0;
+      const next = Math.min(1, this.localFlatten + dt * 0.12);
+      this.localFlatten = next;
+      const finished = next >= 0.999;
       const nowMs = performance.now();
-      if (nowMs - this.lastFlattenSyncMs > 90) {
+      if (finished || nowMs - this.lastFlattenSyncMs > 90) {
         this.lastFlattenSyncMs = nowMs;
         this.lastStoreFlatten = this.localFlatten;
-        useObservatoryStore.setState({ flattenProgress: this.localFlatten });
+        useObservatoryStore.setState({
+          flattenProgress: this.localFlatten,
+          ...(finished ? { flattenAnimating: false } : {}),
+        });
       }
     }
 

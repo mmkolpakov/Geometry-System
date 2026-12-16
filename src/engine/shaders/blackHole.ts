@@ -159,12 +159,10 @@ export const GARGANTUA_RAYMARCH_FRAGMENT = /* glsl */ `
     bool captured = false;
     bool escaped = false;
     float minR = 10.0;
-    float lastAz = 0.0;
 
     for (int i = 0; i < MAX_STEPS; i++) {
       float r = length(pos);
       minR = min(minR, r);
-      lastAz = atan(pos.z, pos.x);
       if (r < rs) {
         captured = true;
         break;
@@ -199,6 +197,7 @@ export const GARGANTUA_RAYMARCH_FRAGMENT = /* glsl */ `
       dir = nextDir;
     }
 
+    float lastAz = atan(pos.z, pos.x);
     // Photon sphere ring at Schwarzschild r_ph = 1.52*rs and critical impact parameter (b_crit = 2.598*rs)
     float rPh = 1.52 * rs;
     float bCrit = 2.598 * rs;
@@ -241,7 +240,7 @@ export function createGargantuaBlackHole(
 ): GargantuaHandle {
   const stepDefine = isSoftware
     ? "#define MAX_STEPS 34\n#define MIN_STEP 0.045\n#define MAX_STEP 0.19\n"
-    : "#define MAX_STEPS 72\n#define MIN_STEP 0.018\n#define MAX_STEP 0.16\n";
+    : "#define MAX_STEPS 52\n#define MIN_STEP 0.022\n#define MAX_STEP 0.17\n";
   const mat = new THREE.ShaderMaterial({
     vertexShader: GARGANTUA_RAYMARCH_VERTEX,
     fragmentShader: stepDefine + GARGANTUA_RAYMARCH_FRAGMENT,

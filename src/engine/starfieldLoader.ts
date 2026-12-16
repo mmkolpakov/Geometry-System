@@ -112,21 +112,32 @@ export async function loadRealGaiaStarfield(
     useObservatoryStore.getState().setHrStars(hrSamples);
 
     if (ambientStars) {
+      const order = new Uint32Array(count);
+      for (let i = 0; i < count; i++) order[i] = i;
+      order.sort((a, b) => sizes[b] - sizes[a]);
+
       const skyPos = new Float32Array(count * 3);
+      const skyCol = new Float32Array(count * 3);
+      const skySize = new Float32Array(count);
       const shell = 900;
-      for (let i = 0; i < count; i++) {
+      for (let k = 0; k < count; k++) {
+        const i = order[k];
         const x = positions[3 * i];
         const y = positions[3 * i + 1];
         const z = positions[3 * i + 2];
         const d = Math.hypot(x, y, z) || 1;
-        skyPos[3 * i] = (x / d) * shell;
-        skyPos[3 * i + 1] = (y / d) * shell;
-        skyPos[3 * i + 2] = (z / d) * shell;
+        skyPos[3 * k] = (x / d) * shell;
+        skyPos[3 * k + 1] = (y / d) * shell;
+        skyPos[3 * k + 2] = (z / d) * shell;
+        skyCol[3 * k] = colors[3 * i];
+        skyCol[3 * k + 1] = colors[3 * i + 1];
+        skyCol[3 * k + 2] = colors[3 * i + 2];
+        skySize[k] = sizes[i];
       }
       const skyGeo = new THREE.BufferGeometry();
       skyGeo.setAttribute("position", new THREE.BufferAttribute(skyPos, 3));
-      skyGeo.setAttribute("aColor", new THREE.BufferAttribute(colors.slice(), 3));
-      skyGeo.setAttribute("aSize", new THREE.BufferAttribute(sizes.slice(), 1));
+      skyGeo.setAttribute("aColor", new THREE.BufferAttribute(skyCol, 3));
+      skyGeo.setAttribute("aSize", new THREE.BufferAttribute(skySize, 1));
       skyGeo.computeBoundingSphere();
       ambientStars.geometry.dispose();
       ambientStars.geometry = skyGeo;

@@ -7,7 +7,7 @@ export function PlotCard({
   children,
 }: {
   title: string;
-  meta?: string;
+  meta?: ReactNode;
   metaTone?: "amber" | "cyan" | "muted" | "danger";
   children: ReactNode;
 }) {
@@ -22,9 +22,9 @@ export function PlotCard({
 
   return (
     <div className="obs-card rounded-xl p-2.5">
-      <div className="mb-1 flex items-center justify-between gap-2 text-xs">
-        <span className="font-medium text-ink-secondary">{title}</span>
-        {meta && <span className={`font-mono-tabular ${metaCls}`}>{meta}</span>}
+      <div className="mb-1 flex flex-wrap items-baseline justify-between gap-x-2 gap-y-0.5 text-xs">
+        <span className="min-w-0 font-medium leading-snug text-ink-secondary">{title}</span>
+        {meta && <span className={`shrink-0 font-mono-tabular ${metaCls}`}>{meta}</span>}
       </div>
       {children}
     </div>

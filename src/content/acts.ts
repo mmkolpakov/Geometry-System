@@ -34,9 +34,9 @@ const CORE_ACTS: Record<
         "zh-CN": "太阳系行星与旅行者1/2号深空探测器的真实位置与光速尺度。",
       },
       book1: {
-        ru: "База «Красный берег» (1971): Е Вэньцзе направляет сигнал через Солнце — и спустя 8 лет (1979) приходит предупреждение с Альфы Центавра.",
-        en: "Red Coast Base (1971): Ye Wenjie bounces a signal off the Sun — and 8 years later (1979) the warning returns from Alpha Centauri.",
-        "zh-CN": "红岸基地（1971年）：叶文洁借太阳发射信号——8年后（1979年）来自半人马座α的警告抵达地球。",
+        ru: "База «Красный берег» (1971): Е Вэньцзе усиливает сигнал через Солнце — и через 8 лет (1979) приходит предупреждение от Альфы Центавра.",
+        en: "Red Coast Base (1971): Ye Wenjie amplifies a message through the Sun — and 8 years later (1979) the warning returns from Alpha Centauri.",
+        "zh-CN": "红岸基地（1971年）：叶文洁利用太阳放大信号——8年后（1979年）来自半人马座α的警告抵达地球。",
       },
       trilogy: {
         ru: "Первый сигнал с Земли запускает события на четыре столетия вперёд, хотя даже свету нужны часы, чтобы выйти за пределы Солнечной системы.",
@@ -44,21 +44,21 @@ const CORE_ACTS: Record<
         "zh-CN": "地球发出的第一束信号开启了跨越四百年的命运链条——但即便以光速飞行，离开太阳系仍需数小时之久。",
       },
       redemption: {
-        ru: "С этого сигнала начинается история, доходящая в четвёртой книге до вопроса о перезапуске Вселенной.",
-        en: "From Red Coast's dish stretches the thread connecting humanity's first broadcast to the end of time itself.",
-        "zh-CN": "从红岸天线射出的第一道电波，最终串联起延续至时间尽头的全系列命运。",
+        ru: "От антенны «Красного берега» тянется нить к финальной борьбе за судьбу Вселенной.",
+        en: "From Red Coast's dish stretches the thread connecting humanity's first broadcast to the ultimate fate of the cosmos.",
+        "zh-CN": "从红岸天线射出的第一道电波，最终串联起延展至时间尽头的宇宙命运。",
       },
     },
     l1: {
       hook: {
-        ru: "Почему сигнал до «Вояджера-1» летит почти сутки?",
+        ru: "Почему радиосигнал до «Вояджера-1» летит почти сутки?",
         en: "Why does light take nearly a full day just to reach Voyager 1?",
         "zh-CN": "为什么光飞到“旅行者1号”就要将近一整天？",
       },
       copy: {
-        ru: "Свет — самое быстрое, что есть во Вселенной (300 000 км/с). Но космос настолько пуст, что до Солнца луч идёт 8 минут 20 секунд, до Нептуна — 4 часа, а до ближайшей звезды — больше 4 лет.",
-        en: "Light is the fastest thing in the Universe (300,000 km/s). Yet space is so vast that light takes 8 min 20 s to reach the Sun, 4 hours to Neptune, and over 4 years to the nearest star.",
-        "zh-CN": "光是宇宙中最快的信使（每秒30万公里）。但宇宙空旷得惊人：光从地球到太阳需8分20秒，到海王星需4小时，而到最近的恒星则超过4年。",
+        ru: "Свет — самое быстрое, что есть во Вселенной (300 000 км/с). Но космос настолько пуст, что до Солнца луч идёт 8 минут 20 секунд, до Нептуна — 4 часа, а до ближайшей звезды после Солнца — больше 4 лет.",
+        en: "Light is the fastest thing in the Universe (300,000 km/s). Yet space is so vast that light takes 8 min 20 s to reach the Sun, 4 hours to Neptune, and over 4 years to the nearest star beyond the Sun.",
+        "zh-CN": "光是宇宙中最快的信使（每秒30万公里）。但宇宙空旷得惊人：光从地球到太阳需8分20秒，到海王星需4小时，而到太阳之外最近的恒星则超过4年。",
       },
       tryAction: {
         ru: "Нажмите «Импульс света c» или переключите «Масштаб 1:1», чтобы проследить, как свет догоняет планеты и «Вояджер-1».",
@@ -168,7 +168,7 @@ const CORE_ACTS: Record<
     },
     l3: {
       copy: {
-        ru: "**Фронтир 2025–2026:** 1) Даже Солнечная система имеет время Ляпунова $\\tau_L \\approx 5\\text{ млн лет}$ (Laskar & Gastineau 2009), но иерархия держит Землю. 2) **Li & Liao (2025/2026, arXiv:2508.08568)** открыли **10 059 новых 3D периодических орбит**, включая 21 хореографию и 273 «пиано-трио» (пресет в пульте). 3) У **Alpha Cen A** телескоп JWST/MIRI (`arXiv:2508.03814`) выявил кандидата **C1/S1**, а **Stone & Leigh (2019)** и **Ginat & Perets (2024)** решили распад статистически ($f(e) = 2e$).",
+        ru: "**Фронтир 2025–2026:** 1) Даже Солнечная система имеет время Ляпунова $\\tau_L \\approx 5\\text{ млн лет}$ (Laskar & Gastineau 2009), но иерархия держит Землю. 2) **Li & Liao (2025/2026, arXiv:2508.08568)** открыли **10 059 новых 3D периодических орбит**, включая 21 хореографию и 273 «пиано-трио» (пример в пульте). 3) У **Alpha Cen A** телескоп JWST/MIRI (`arXiv:2508.03814`) выявил кандидата **C1/S1**, а **Stone & Leigh (2019)** и **Ginat & Perets (2024)** решили распад статистически ($f(e) = 2e$).",
         en: "**2025–2026 Frontier:** (1) Even our Solar System has Lyapunov time $\\tau_L \\approx 5\\text{ Myr}$ (Laskar & Gastineau 2009), stabilized by mass hierarchy. (2) **Li & Liao (2025/2026, arXiv:2508.08568)** uncovered **10,059 new 3D periodic orbits**, including 21 choreographies and 273 spatial 'piano-trio' orbits (live preset included). (3) JWST/MIRI (`arXiv:2508.03814`) imaged temperate giant candidate **C1/S1** at **Alpha Cen A**, while **Ginat & Perets (2024)** refined ergodic decay $f(e)=2e$.",
         "zh-CN": "**2025–2026前沿：** ① 太阳系李雅普诺夫时标约 $\\tau_L \\approx 500\\text{万年}$，依靠质量层级稳住数十亿年；② **Li & Liao（2025/2026，arXiv:2508.08568）** 发现 **10,059 条全新三维周期轨道**（含21条编舞轨与273条“钢琴三重奏”轨道，已在左侧预设中实装）；③ JWST/MIRI（`arXiv:2508.03814`）在半人马座α星A宜居带发现巨行星候选体 **C1/S1**。",
       },
@@ -250,16 +250,16 @@ const CORE_ACTS: Record<
         "zh-CN": "恒星越近，在天空中就越大且炙烤越烈：距离减半，热量变为四倍！当行星被甩向远方，三颗太阳缩成“飞星”，大地迅速冰封。",
       },
       tryAction: {
-        ru: "Оглядитесь по сторонам мышью и переключите пресет (Хаос ↔ Лагранж) — сравните климат и цвет неба.",
-        en: "Look around the horizon with your mouse and switch Chaotic ↔ Lagrange presets to compare sky color and temperature.",
+        ru: "Оглядитесь по сторонам мышью и переключите орбиты (Хаос ↔ Лагранж) — сравните климат и цвет неба.",
+        en: "Look around the horizon with your mouse and switch Chaotic ↔ Lagrange regimes to compare sky color and temperature.",
         "zh-CN": "拖动鼠标环视地平线，并切换“混沌三星 ↔ 拉格朗日”，对比天色与温度剧变。",
       },
     },
     l2: {
       copy: {
-        ru: "Высота и азимут каждого светила вычисляются в локальной касательной системе вращающейся планеты. Суммарная инсоляция F = Σ Lᵢ / (4π rᵢ²) задаёт равновесную температуру T_eq по закону Стефана–Больцмана (альбедо A = 0,3, без учёта парниковой инерции атмосферы).",
-        en: "Each star's altitude, azimuth, and angular radius are transformed into the spinning planet's local tangent frame. Combined irradiance F = Σ Lᵢ / (4π rᵢ²) drives Stefan–Boltzmann equilibrium temperature T_eq (albedo A = 0.3, neglecting atmospheric thermal inertia).",
-        "zh-CN": "每颗恒星的地平高度、方位角与视半径实时转换至自转行星的局地切平面。总辐照度 F = Σ Lᵢ / (4π rᵢ²) 按斯特藩-玻尔兹曼定律决定平衡温度 T_eq（反照率 A = 0.3，忽略大气热惯性）。",
+        ru: "Высота и азимут каждого светила вычисляются в локальной касательной системе вращающейся планеты. Суммарная инсоляция $F = \\sum L_i / (4\\pi r_i^2)$ задаёт равновесную температуру $T_{\\text{eq}}$ по закону Стефана–Больцмана (альбедо $A = 0{,}3$, без учёта парниковой инерции атмосферы).",
+        en: "Each star's altitude, azimuth, and angular radius are transformed into the spinning planet's local tangent frame. Combined irradiance $F = \\sum L_i / (4\\pi r_i^2)$ drives Stefan–Boltzmann equilibrium temperature $T_{\\text{eq}}$ (albedo $A = 0.3$, neglecting atmospheric thermal inertia).",
+        "zh-CN": "每颗恒星的地平高度、方位角与视半径实时转换至自转行星的局地切平面。总辐照度 $F = \\sum L_i / (4\\pi r_i^2)$ 按斯特藩-玻尔兹曼定律决定平衡温度 $T_{\\text{eq}}$（反照率 $A = 0.3$，忽略大气热惯性）。",
       },
       equations: [
         String.raw`F(t) = \sum_{i=1}^{3} \frac{L_i}{4\pi\,|\mathbf{r}_p(t)-\mathbf{r}_i(t)|^2}`,
@@ -268,9 +268,9 @@ const CORE_ACTS: Record<
     },
     l3: {
       copy: {
-        ru: "В реальной экзопланетной климатологии (Kopparapu et al.; циркумбинарные миры Kepler-16b/47) тепловая инерция океанов и карбонатно-силикатный цикл сглаживают короткие пики F(t), но вековые хаотические выбросы в неиерархических тройках выводят планету за пределы границы парникового разгона (runaway greenhouse, F ≳ 1.1 S_⊕) и снежного кома (snowball Earth, F ≲ 0.35 S_⊕).",
-        en: "In real exoplanet climatology (Kopparapu et al.; circumbinary Kepler-16b/47), ocean thermal inertia buffers short flux spikes, yet secular excursions in non-hierarchical triples rapidly push planets past the runaway greenhouse (~1.1 S_⊕) and snowball-glaciation (~0.35 S_⊕) boundaries.",
-        "zh-CN": "在真实的系外行星气候学（Kopparapu 等；开普勒环双星行星）中，海洋热惯性可缓冲短期通量尖峰，但非层级三体中的长期偏心率剧变会迅速将行星推过失控温室（≳1.1 S_⊕）或雪球冰封（≲0.35 S_⊕）边界。",
+        ru: "В реальной экзопланетной климатологии (Kopparapu et al.; циркумбинарные миры Kepler-16b/47) тепловая инерция океанов и карбонатно-силикатный цикл сглаживают короткие пики $F(t)$, но вековые хаотические выбросы в неиерархических тройках выводят планету за пределы границы парникового разгона ($F \\gtrsim 1{,}1\\,S_\\oplus$) и снежного кома ($F \\lesssim 0{,}35\\,S_\\oplus$).",
+        en: "In real exoplanet climatology (Kopparapu et al.; circumbinary Kepler-16b/47), ocean thermal inertia buffers short flux spikes, yet secular excursions in non-hierarchical triples rapidly push planets past the runaway greenhouse ($F \\gtrsim 1.1\\,S_\\oplus$) and snowball-glaciation ($F \\lesssim 0.35\\,S_\\oplus$) boundaries.",
+        "zh-CN": "在真实的系外行星气候学（Kopparapu 等；开普勒环双星行星）中，海洋热惯性可缓冲短期通量尖峰，但非层级三体中的长期偏心率剧变会迅速将行星推过失控温室（$F \\gtrsim 1.1\\,S_\\oplus$）或雪球冰封（$F \\lesssim 0.35\\,S_\\oplus$）边界。",
       },
       equations: [
         String.raw`C_{\text{surf}}\frac{dT}{dt} = \frac{1-A(T)}{4}F(t) - \varepsilon(T)\sigma T^4`,
@@ -345,9 +345,9 @@ const CORE_ACTS: Record<
     },
     l2: {
       copy: {
-        ru: "Координаты звёзд преобразованы из небесных (RA, Dec, параллакс ϖ → d = 1000/ϖ пк) в 3D, а цвета вычислены по температуре Планка из индекса Gaia BP−RP. На расстояниях 10–50 св. лет задержка ответа 2d/c составляет 20–100 лет — за это время технологии соперника могут удвоиться несколько раз.",
-        en: "Star positions convert ICRS (RA, Dec, parallax ϖ → d = 1000/ϖ pc) into 3D light-years, with Planckian blackbody colors from Gaia BP−RP. Across 10–50 ly, round-trip latency 2d/c spans 20–100 years — multiple technological doubling cycles.",
-        "zh-CN": "恒星三维坐标由 ICRS 赤经、赤纬与视差（d = 1000/ϖ 秒差距）换算，色温按盖亚 BP−RP 普朗克黑体辐射着色。在10–50光年尺度，往返通信延迟 2d/c 长达20–100年——足够对手完成多轮技术倍增。",
+        ru: "Координаты звёзд пересчитаны из небесных ($\\text{RA}, \\text{Dec}$, параллакс $\\varpi \\to d = 1000/\\varpi\\text{ пк}$) в 3D, а цвета оценены по эффективной температуре $T_{\\text{eff}}$ из индекса Gaia $BP-RP$. На дистанциях $10\\text{–}50\\text{ св. лет}$ задержка ответа $2d/c$ достигает $20\\text{–}100\\text{ лет}$ — за это время техника соперника способна удвоиться несколько раз.",
+        en: "Star positions convert ICRS ($\\text{RA}, \\text{Dec}$, parallax $\\varpi \\to d = 1000/\\varpi\\text{ pc}$) into 3D light-years, with colors calibrated from effective temperature $T_{\\text{eff}}$ via Gaia $BP-RP$. Across $10\\text{–}50\\text{ ly}$, round-trip latency $2d/c$ spans $20\\text{–}100\\text{ years}$ — multiple technological doubling cycles.",
+        "zh-CN": "恒星三维坐标由 ICRS 赤经、赤纬与视差（$d = 1000/\\varpi\\text{ pc}$）换算，色温按盖亚 $BP-RP$ 色指数对应的有效温度 $T_{\\text{eff}}$ 着色。在 $10\\text{–}50\\text{ 光年}$ 尺度，往返时延 $2d/c$ 长达 $20\\text{–}100\\text{ 年}$——足够对手完成多轮技术倍增。",
       },
       equations: [
         String.raw`d\,[\text{ly}] = \frac{3261.56}{\varpi\,[\text{mas}]}, \qquad \Delta t_{\text{RTT}} = \frac{2d}{c}`,
@@ -426,9 +426,9 @@ const CORE_ACTS: Record<
         "zh-CN": "三角形能有三个直角吗？天文学家又如何借此丈量宇宙？",
       },
       copy: {
-        ru: "На листе бумаги сумма углов треугольника равна 180°, на сфере доходит до 270°, а на седле оказывается меньше 180°. Астрономы измеряют гигантские треугольники между далёкими галактиками и реликтовым фоном, чтобы определить кривизну нашей Вселенной.",
-        en: "On flat paper, a triangle's angles always add to 180°. On a sphere they exceed 180° — reaching 270°! On a saddle they fall below 180°. Astronomers measure giant cosmic triangles across ancient galaxies to test the shape of our Universe.",
-        "zh-CN": "在平纸上三角形内角和恒为180°；在球面上可达270°；在马鞍面上则小于180°。天文学家正是用跨越亿万光年的“宇宙巨型三角形”来测量宇宙的形状。",
+        ru: "На листе бумаги сумма углов треугольника равна 180°, на сфере превышает 180° (например, 270° и больше), а на седле оказывается меньше 180°. Астрономы измеряют гигантские треугольники между далёкими галактиками и реликтовым фоном, чтобы определить кривизну нашей Вселенной.",
+        en: "On flat paper, a triangle's angles always add to 180°. On a sphere they exceed 180° (reaching 270° and beyond); on a saddle they fall below 180°. Astronomers measure giant cosmic triangles across ancient galaxies to test the shape of our Universe.",
+        "zh-CN": "在平纸上三角形内角和恒为180°；在球面上超过180°（可达270°甚至更高）；在马鞍面上则小于180°。天文学家正是用跨越亿万光年的“宇宙巨型三角形”来测量宇宙的形状。",
       },
       tryAction: {
         ru: "Плавно сдвиньте «Кривизну» до максимума — плоская сетка замкнётся в шар — или включите «Волну пространства».",
@@ -438,9 +438,9 @@ const CORE_ACTS: Record<
     },
     l2: {
       copy: {
-        ru: "Теорема Гаусса–Бонне связывает избыток углов треугольника с гауссовой кривизной и площадью: $\\alpha + \\beta + \\gamma - \\pi = K A$. Поперечная гравитационная волна ($h_+$) попеременно сжимает пространство вдоль одной оси и растягивает вдоль перпендикулярной.",
-        en: "The Gauss–Bonnet theorem links a triangle's angle excess to Gaussian curvature and area: $\\alpha + \\beta + \\gamma - \\pi = K A$. Transverse gravitational waves ($h_+$) alternately compress space along one axis while stretching the orthogonal axis.",
-        "zh-CN": "高斯-博内定理将三角形内角超量与高斯曲率和面积精确相连：$\\alpha + \\beta + \\gamma - \\pi = K A$。横波引力辐射（$h_+$）则沿一个轴压缩同时沿正交轴拉伸空间。",
+        ru: "Для поверхности постоянной гауссовой кривизны $K$ теорема Гаусса–Бонне связывает угловой избыток треугольника с его площадью: $\\alpha + \\beta + \\gamma - \\pi = K A$. Поперечная гравитационная волна ($h_+$) поочерёдно сжимает пространство по одной оси и растягивает по перпендикулярной.",
+        en: "On a surface of constant Gaussian curvature $K$, the Gauss–Bonnet theorem links a triangle's angle excess to its area: $\\alpha + \\beta + \\gamma - \\pi = K A$. Transverse gravitational waves ($h_+$) alternately compress space along one axis while stretching the orthogonal axis.",
+        "zh-CN": "对于常高斯曲率 $K$ 的曲面，高斯-博内定理将三角形内角超量与面积精确相连：$\\alpha + \\beta + \\gamma - \\pi = K A$。横波引力辐射（$h_+$）则沿一个轴压缩同时沿正交轴拉伸空间。",
       },
       equations: [
         String.raw`\alpha + \beta + \gamma - \pi = K A`,
@@ -537,9 +537,9 @@ const CORE_ACTS: Record<
     },
     l2: {
       copy: {
-        ru: "Гиперплоскость $w = w_0$ пересекает 4-сферу и зеркальную оболочку Капли (засада «Синего пространства») по 3D-сечению радиуса $r(w_0) = \\sqrt{R^2 - w_0^2}$: при $|w_0| > R$ защитная стена исчезает (обобщение теоремы Жордана–Брауэра). Двумерная проекция от краевого Двумерного листа разворачивает Солнце и планеты в плоскую картину (Музей цивилизации на Плутоне в стороне), пока корабль «Звёздное кольцо» уходит на кривизной тяге.",
-        en: "A hyperplane $w = w_0$ slices a 4-sphere — and the Droplet's mirror hull during Blue Space's 4D ambush — into radius $r(w_0) = \\sqrt{R^2 - w_0^2}$: once $|w_0| > R$ the outer wall vanishes (generalized Jordan–Brouwer separation). Orthogonal projection from an off-center Dual-Vector Foil unrolls planets into a flat spiral painting while Halo departs at curvature velocity.",
-        "zh-CN": "超平面 $w = w_0$ 截四维球及“蓝色空间号”伏击中的水滴镜面外壳，截面半径 $r(w_0) = \\sqrt{R^2 - w_0^2}$：当 $|w_0| > R$ 时封闭外壳消失（广义若尔当-布劳威尔定理）。外缘二向箔将太阳系展开为二维画卷，而曲率飞船“星环号”趁机逃离。",
+        ru: "Гиперплоскость $w = w_0$ пересекает 3-сферу $S^3 \\subset \\mathbb{R}^4$ (и броню Капли в засаде «Синего пространства») по сфере радиуса $r(w_0) = \\sqrt{R^2 - w_0^2}$: при $|w_0| > R$ стена исчезает. Плоская проекция от краевого Двумерного листа разворачивает систему в картину (Плутон с музеем в стороне), пока «Звёздное кольцо» уходит на сверхсветовой тяге.",
+        en: "A hyperplane $w = w_0$ slices a 3-sphere $S^3 \\subset \\mathbb{R}^4$ — and the Droplet's mirror hull during Blue Space's 4D ambush — into radius $r(w_0) = \\sqrt{R^2 - w_0^2}$: once $|w_0| > R$ the outer wall vanishes (Jordan–Brouwer separation). Orthogonal projection from an off-center Dual-Vector Foil unrolls planets into a flat spiral painting while Halo departs at curvature velocity.",
+        "zh-CN": "超平面 $w = w_0$ 截三维超球 $S^3 \\subset \\mathbb{R}^4$ 及“蓝色空间号”伏击中的水滴镜面外壳，截面半径 $r(w_0) = \\sqrt{R^2 - w_0^2}$：当 $|w_0| > R$ 时封闭外壳消失。外缘二向箔将太阳系展开为二维画卷，而曲率飞船“星环号”趁机逃离。",
       },
       equations: [
         String.raw`r_{\text{slice}}(w_0) = \sqrt{\max\!\left(0,\, R^2 - w_0^2\right)}`,

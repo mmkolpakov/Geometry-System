@@ -33,7 +33,7 @@ export function SegmentedControl<T extends string>({
             data-testid={opt.testId}
             aria-pressed={active}
             onClick={() => onChange(opt.id)}
-            className={`rounded-lg px-2 py-1.5 text-xs transition ${
+            className={`min-w-0 rounded-lg px-2 py-1.5 text-center text-xs leading-snug break-words transition ${
               active
                 ? activeCls
                 : "bg-white/6 text-ink-secondary hover:bg-white/12 hover:text-ink-primary"

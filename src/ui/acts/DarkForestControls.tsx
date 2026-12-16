@@ -52,7 +52,7 @@ export function DarkForestControls({ depth }: { depth: DepthLevel }) {
         onChange={(v) => patch({ radioYear: Math.round(v) })}
       />
 
-      <div className="obs-card flex items-center justify-between rounded-xl px-3 py-2 font-mono-tabular text-xs">
+      <div className="obs-card flex flex-wrap items-center justify-between gap-1.5 rounded-xl px-3 py-2 font-mono-tabular text-xs">
         <span className="text-ink-secondary">{ui.radioReached}</span>
         <span className="text-amber">
           {reached.length}/{landmarks.length} {ui.landmarksCrossed}
@@ -79,7 +79,7 @@ export function DarkForestControls({ depth }: { depth: DepthLevel }) {
           <button
             type="button"
             onClick={() => requestFlyToSelected()}
-            className="rounded-lg border border-amber/40 bg-amber/12 px-2.5 py-1.5 text-xs font-medium text-amber-bright transition hover:bg-amber/22"
+            className="shrink-0 rounded-lg border border-amber/40 bg-amber/12 px-2.5 py-1.5 text-xs font-medium text-amber-bright transition hover:bg-amber/22"
           >
             {ui.flyTo}
           </button>
@@ -114,7 +114,7 @@ export function DarkForestControls({ depth }: { depth: DepthLevel }) {
             <div className="text-xs font-medium text-ink-secondary">
               {ui.darkForestGameTitle}
             </div>
-            <div className="flex justify-between font-mono-tabular text-xs">
+            <div className="flex flex-wrap justify-between gap-1.5 font-mono-tabular text-xs">
               <span className="text-cyan">
                 {ui.rttLabel} {game.roundTripYears.toFixed(1)} {ui.units.yr}
               </span>

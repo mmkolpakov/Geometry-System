@@ -38,9 +38,7 @@ function buildCoronaTexture(): THREE.CanvasTexture {
   for (let i = 0; i <= 11; i++) {
     const t = i / 11;
     const alpha = Math.pow(Math.max(0, 1 - t), 2.5);
-    const g = Math.round(255 - t * 65);
-    const b = Math.round(255 - t * 155);
-    grad.addColorStop(t, `rgba(255, ${g}, ${b}, ${alpha.toFixed(3)})`);
+    grad.addColorStop(t, `rgba(255, 255, 255, ${alpha.toFixed(3)})`);
   }
   ctx.fillStyle = grad;
   ctx.fillRect(0, 0, size, size);
@@ -59,13 +57,13 @@ function buildAnamorphicFlareTexture(): THREE.CanvasTexture {
   const ctx = c.getContext("2d")!;
   ctx.clearRect(0, 0, w, h);
 
-  // Horizontal anamorphic streak
+  // Neutral achromatic anamorphic streak (tinted solely by SpriteMaterial.color)
   const streakGrad = ctx.createLinearGradient(0, 0, w, 0);
-  streakGrad.addColorStop(0.0, "rgba(120, 190, 255, 0.0)");
-  streakGrad.addColorStop(0.32, "rgba(145, 210, 255, 0.14)");
-  streakGrad.addColorStop(0.5, "rgba(255, 250, 240, 0.85)");
-  streakGrad.addColorStop(0.68, "rgba(145, 210, 255, 0.14)");
-  streakGrad.addColorStop(1.0, "rgba(120, 190, 255, 0.0)");
+  streakGrad.addColorStop(0.0, "rgba(255, 255, 255, 0.0)");
+  streakGrad.addColorStop(0.32, "rgba(255, 255, 255, 0.16)");
+  streakGrad.addColorStop(0.5, "rgba(255, 255, 255, 0.90)");
+  streakGrad.addColorStop(0.68, "rgba(255, 255, 255, 0.16)");
+  streakGrad.addColorStop(1.0, "rgba(255, 255, 255, 0.0)");
   const vertMask = ctx.createLinearGradient(0, 0, 0, h);
   vertMask.addColorStop(0.0, "rgba(255,255,255,0)");
   vertMask.addColorStop(0.42, "rgba(255,255,255,0.22)");
@@ -81,9 +79,9 @@ function buildAnamorphicFlareTexture(): THREE.CanvasTexture {
   // Soft isotropic central core
   ctx.globalCompositeOperation = "lighter";
   const core = ctx.createRadialGradient(w / 2, h / 2, 1, w / 2, h / 2, h * 0.42);
-  core.addColorStop(0.0, "rgba(255, 255, 255, 0.92)");
-  core.addColorStop(0.35, "rgba(255, 225, 185, 0.28)");
-  core.addColorStop(1.0, "rgba(0, 0, 0, 0.0)");
+  core.addColorStop(0.0, "rgba(255, 255, 255, 0.95)");
+  core.addColorStop(0.35, "rgba(255, 255, 255, 0.28)");
+  core.addColorStop(1.0, "rgba(255, 255, 255, 0.0)");
   ctx.fillStyle = core;
   ctx.fillRect(0, 0, w, h);
 

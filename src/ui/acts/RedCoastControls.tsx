@@ -1,4 +1,5 @@
 import { Play, Pause, Radio } from "lucide-react";
+import { useMemo } from "react";
 import { useShallow } from "zustand/react/shallow";
 import { UI_STRINGS } from "../../content/uiStrings";
 import { ASTRO } from "../../domain/constants";
@@ -60,6 +61,7 @@ const CRISIS_TARGETS = [
   "gw-earth",
   "staircase-probe",
   "gravity-bluespace",
+  "doomsday-fleet",
 ] as const;
 const BUNKER_TARGETS = [
   "bunker-jupiter",
@@ -119,8 +121,13 @@ export function RedCoastControls({
     ...(solarEra === "crisis-deterrence" ? CRISIS_TARGETS : []),
     ...(solarEra === "bunker-era" ? BUNKER_TARGETS : []),
   ];
-  const earthSnap = systemSnapshot("solar", solarYears).bodies.find(
-    (b) => b.id === "earth",
+  const quantizedSolarYears = Math.round(solarYears * 20) / 20;
+  const earthSnap = useMemo(
+    () =>
+      systemSnapshot("solar", quantizedSolarYears).bodies.find(
+        (b) => b.id === "earth",
+      ),
+    [quantizedSolarYears],
   );
 
   return (
@@ -208,7 +215,7 @@ export function RedCoastControls({
                   patch({ selectedSolarBody: item.target });
                   requestFlyToSelected();
                 }}
-                className={`min-w-[60px] flex-1 whitespace-nowrap rounded-lg border px-2 py-1.5 text-center text-[11px] font-medium transition ${
+                className={`flex-auto whitespace-nowrap rounded-lg border px-2.5 py-1.5 text-center text-[11px] leading-snug font-medium transition ${
                   selected
                     ? activeCls
                     : "border-white/12 bg-white/4 text-ink-secondary hover:border-white/25 hover:text-ink-primary"
@@ -301,7 +308,7 @@ export function RedCoastControls({
       </div>
 
       {/* Framing Presets */}
-      <div className="grid grid-cols-4 gap-1">
+      <div className="grid grid-cols-2 gap-1 sm:grid-cols-4">
         {(
           [
             { id: "inner", label: ui.frameInner },
@@ -315,7 +322,7 @@ export function RedCoastControls({
             type="button"
             data-testid={`solar-frame-${fr.id}`}
             onClick={() => requestSolarFrame(fr.id)}
-            className={`rounded-lg border px-2 py-1 text-[11px] font-medium transition ${
+            className={`min-w-0 rounded-lg border px-2 py-1 text-[11px] leading-snug font-medium transition ${
               solarFramePreset === fr.id
                 ? "border-cyan/60 bg-cyan/15 text-cyan-bright"
                 : "border-white/12 bg-white/4 text-ink-secondary hover:bg-white/10 hover:text-white"
@@ -325,6 +332,23 @@ export function RedCoastControls({
           </button>
         ))}
       </div>
+
+      {solarEra === "crisis-deterrence" && (
+        <button
+          type="button"
+          data-testid="jump-to-doomsday-btn"
+          onClick={() =>
+            patch({
+              act: "droplet-qcd",
+              dropletView: "exterior",
+              dropletScenario: "battle",
+            })
+          }
+          className="w-full rounded-xl border border-amber/40 bg-amber/12 px-3 py-1.5 text-xs font-medium text-amber-bright transition hover:bg-amber/22"
+        >
+          {ui.jumpToDoomsdayBtn}
+        </button>
+      )}
 
       <SliderControl
         label={ui.solarSpeedLabel}
@@ -374,7 +398,7 @@ export function RedCoastControls({
                     patch({ selectedSolarBody: sc.id });
                     requestFlyToSelected();
                   }}
-                  className={`rounded-xl border px-2 py-1.5 text-left transition ${
+                  className={`min-w-0 overflow-hidden rounded-xl border px-2 py-1.5 text-left transition ${
                     selected
                       ? "border-amber/75 bg-amber/12"
                       : "border-white/10 bg-white/4 hover:border-white/25 hover:bg-white/8"
@@ -386,7 +410,7 @@ export function RedCoastControls({
                   <div className="mt-0.5 font-mono-tabular text-xs text-cyan">
                     {prop.distanceAu.toFixed(1)} {ui.units.au}
                   </div>
-                  <div className="flex items-center justify-between gap-1 font-mono-tabular text-[11px] text-ink-muted">
+                  <div className="flex flex-wrap items-center justify-between gap-x-1 gap-y-0.5 font-mono-tabular text-[11px] text-ink-muted">
                     <span>
                       {prop.lightHours.toFixed(1)} {ui.units.lh}
                     </span>
@@ -394,7 +418,7 @@ export function RedCoastControls({
                       <span
                         data-testid="voyager-1ld-badge"
                         title={ui.probeEpochBadge}
-                        className="rounded bg-amber/20 px-1 py-0.5 text-[9.5px] font-semibold leading-none text-amber-bright"
+                        className="whitespace-nowrap rounded bg-amber/20 px-1 py-0.5 text-[9.5px] font-semibold leading-none text-amber-bright"
                       >
                         {ui.voyagerOneLightDayBadge}
                       </span>

@@ -1,13 +1,13 @@
-# Mathematical, Numerical & Astrophysical Models (EPHEMERIS v10.0)
+# Mathematical, Numerical & Astrophysical Models (EPHEMERIS v11.0)
 
-This technical note documents the physical equations, numerical integrators, astronomical datasets, and epistemic boundaries used in **EPHEMERIS v10.0** (December 2026). All domain models live under `src/domain/` and are verified by Vitest unit tests (`npm test`, 54 assertions across 8 suites), alongside asset validation (`npm run validate:assets`) enforcing the `<= 15 MB` pure-GitHub-Pages budget.
+This technical note documents the physical equations, numerical integrators, astronomical datasets, and epistemic boundaries used in **EPHEMERIS v11.0** (December 2026). All domain models live under `src/domain/` and are verified by Vitest unit tests (`npm test`, 54 assertions across 8 suites), alongside asset validation (`npm run validate:assets`) enforcing the `<= 15 MB` pure-GitHub-Pages budget.
 
 ---
 
 ## 1. Solar System Ephemerides & Spacecraft Vectors (`src/domain/systems.ts`, `public/data/spacecraft.json`)
 
 - **Planets:** Heliocentric J2000 ecliptic coordinates $(x, y, z)$ in AU are evaluated client-side using [`astronomy-engine`](https://github.com/cosinekitty/astronomy) (VSOP87 analytical theory via `HelioVector` + `Rotation_EQJ_ECL`). Reference epoch positions of Mercury, Earth, and Neptune are validated against NASA/JPL Horizons vectors in `src/domain/systems.test.ts`.
-- **Interstellar Spacecraft:** Heliocentric ICRF ecliptic state vectors for **Voyager 1 (`-31`)**, **Voyager 2 (`-32`)**, and **New Horizons (`-98`)** at epoch `2026-12-14T00:00:00Z` are fetched at build time from the NASA/JPL Horizons API (`data-pipeline/bake_observatory_data.py`).
+- **Interstellar Spacecraft & Earth Orbitals (`public/data/orbitals.json`):** Heliocentric ICRF ecliptic state vectors for **Voyager 1 (`-31`)**, **Voyager 2 (`-32`)**, **New Horizons (`-98`)**, Pluto, **JWST (L2)**, **Europa Clipper**, and **SpaceX Roadster/Starman** at epoch `2026-12-14T00:00:00Z` are fetched from NASA/JPL Horizons alongside **NORAD GP / CelesTrak** orbital elements for **ISS**, **Tiangong**, **Arktika-M 1**, **28 GLONASS**, and **Starlink** (`scripts/bake-orbitals.mjs`, `data-pipeline/bake_observatory_data.py`). Moons and satellites run under synchronized Keplerian sub-timescales (`Satellites > Earth Spin > Moon`) tied cleanly to `solarPlaying` and `solarSpeed` without Nyquist aliasing.
 - **Scale Indicator:** Overview mode applies logarithmic radial compression $r_{\text{vis}} = 1.55 + 3.15 \ln(1 + 1.35\,r_{\text{AU}})$ for legibility; toggling **Physical 1:1 Scale** switches to linear distance scaling ($0.42\,\text{u/AU}$ with $R_{\odot,\text{phys}} = 0.068 < q_{\text{Mercury}} = 0.129$), scaling moons, Saturn rings, Earth LEO constellations, JWST L2, Space Elevators, Bunkers, and dynamic camera near-limits in lockstep.
 - **Solar Gravitational Lens (L3 Context):** While Liu Cixin's solar plasma radio amplifier is fictional, General Relativity predicts a real solar gravitational focus beginning at:
   $$r_{\text{SGL}} = \frac{R_\odot^2}{2 r_s} = \frac{R_\odot^2 c^2}{4 G M_\odot} \approx 548\,\text{AU}.$$
@@ -17,7 +17,7 @@ This technical note documents the physical equations, numerical integrators, ast
 ## 2. 3D Three-Body Dynamics, Integrators & Statistical Decay (`src/domain/nbody3d.ts`, `src/workers/physics.worker.ts`)
 
 ### Equations of Motion
-Three gravitating stars ($m_i > 0$) and a massless test planet ($m_4 = 0$) evolve in $\mathbb{R}^3$ ($G = 1$, preset-dependent Plummer softening $\varepsilon^2$ down to $10^{-6}$ for exact periodic orbits and $8 \times 10^{-3}$ for chaotic triples):
+Three gravitating stars ($m_i > 0$) and a massless test planet ($m_4 = 0$) evolve in $\mathbb{R}^3$ ($G = 1$, preset-dependent Plummer softening $\varepsilon^2 = 0$ for exact choreographies and hierarchical triples, and $10^{-5}$ by default / chaotic triples):
 $$\ddot{\mathbf{r}}_i = -\sum_{j \neq i} \frac{m_j (\mathbf{r}_i - \mathbf{r}_j)}{\left(|\mathbf{r}_i - \mathbf{r}_j|^2 + \varepsilon^2\right)^{3/2}}.$$
 
 ### Equal-Cost Integrator Comparison (`L3`)
@@ -34,6 +34,7 @@ $$\ddot{\mathbf{r}}_i = -\sum_{j \neq i} \frac{m_j (\mathbf{r}_i - \mathbf{r}_j)
 6. **Broucke A2 (1975):** Periodic rectilinear/curvilinear three-body orbit verified clip-free (`relE < 1e-4` over 9,100 Yoshida-4 steps).
 7. **Broucke–Hénon Rosette:** Planar/3D symmetric triple rosette with outer test planet.
 8. **Lidov–Kozai 3D (62°):** Inclined circumstellar planet around component C (`a_p = 0.52`, $62^\circ$ inclination) showcasing secular eccentricity-inclination oscillations.
+9. **Li & Liao 3D Piano-Trio (`arXiv:2508.08568`, 2025):** Spatial 3D periodic solution verified clip-free (`relE < 1e-4` over 9,100 Yoshida-4 steps) alongside a circumtriple test planet.
 
 - **Montgomery Shape Sphere (`computeMontgomeryShapePoint`):** Maps normalized Jacobi relative coordinates $(\boldsymbol{\rho}_1, \boldsymbol{\rho}_2)$ onto the unit $S^2$ shape sphere $(S_x, S_y, S_z) = \frac{(|\boldsymbol{\rho}_1|^2 - |\boldsymbol{\rho}_2|^2,\, 2\boldsymbol{\rho}_1\cdot\boldsymbol{\rho}_2,\, 2|\boldsymbol{\rho}_1 \times \boldsymbol{\rho}_2|)}{|\boldsymbol{\rho}_1|^2 + |\boldsymbol{\rho}_2|^2}$, with collinear configurations along the equator and 2-body collisions at three equidistant equatorial points.
 
@@ -76,7 +77,7 @@ Eras are classified as Frozen ($T_{\text{eq}} < 205\,\text{K}$), Stable ($205\te
 
 ---
 
-## 7. Complete 4-Book Saga Physics (`src/domain/sagaPhysics.ts`)
+## 7. Trilogy + Sequel Bridge Physics (`src/domain/sagaPhysics.ts`)
 
 - **Dense QCD Nuclear Pasta & Relativistic Neutron Fermi Gas EOS (Act 04):** Maps inner-crust baryon density $\rho \in [10^{11}, 3\times 10^{14}]\,\text{g/cm}^3$ across `gnocchi` → `spaghetti` → `lasagna` → `anti-lasagna` → `uniform-core` with smooth neutron-drip free-neutron fraction $X_n(\rho)$ and exact relativistic Fermi pressure ($x_F = p_F / (m_n c)$):
   $$P_F = \frac{m_n^4 c^5}{24\pi^2 \hbar^3}\left[x_F(2x_F^2 - 3)\sqrt{1 + x_F^2} + 3\operatorname{arsinh}(x_F)\right].$$
@@ -84,4 +85,4 @@ Eras are classified as Frozen ($T_{\text{eq}} < 205\,\text{K}$), Stable ($205\te
   $$\frac{d\tau}{dt} = \sqrt{\left(1 - \frac{r_s}{r}\right)\left(1 - \beta_{\text{loc}}^2\right)}.$$
 - **Physical Warp Drive Metric Shaping (Act 07):** Evaluates the York expansion scalar $\theta(x,z) = v_s\frac{x}{r}\frac{df}{dr}$ and contrasts the **Fuchs–Helmerich–Bobrick–Martire (2024, *CQG* 41, `arXiv:2405.02709`)** subluminal positive-energy solution against superluminal Alcubierre NEC violations.
 - **Morris–Thorne Wormhole & Pocket Universe 647 Mass Ledger (Act 09):** Renders the Flamm paraboloid embedding $z(r) = \pm 2\sqrt{b_0(r - b_0)}$ and couples fractional matter withdrawal directly into the 2nd-order Friedmann RK4 integrator.
-- **Calabi–Yau Quintic & Conformal Cyclic Cosmology (Act 10 · Book IV):** Parametric 3D projection of Fermat quintic patches $z_1^5 + z_2^5 = 1 \subset \mathbb{C}^2$ alongside the entropy evolution and conformal crossover framework of **Meissner & Penrose (2025, `arXiv:2503.24263`)**, explicitly tagged as a narrative bridge for Baoshu's authorized sequel *The Redemption of Time*.
+- **Calabi–Yau Quintic & Conformal Cyclic Cosmology (Act 10 · *The Redemption of Time*):** Parametric 2D/3D complex curve projection $z_1^5 + z_2^5 = 1 \subset \mathbb{C}^2$ (a section of the 6D Fermat Calabi–Yau quintic in $\mathbb{CP}^4$) alongside the entropy evolution and conformal crossover framework of **Meissner & Penrose (2025, `arXiv:2503.24263`)**, explicitly tagged as a narrative bridge for Baoshu's authorized sequel *The Redemption of Time*.

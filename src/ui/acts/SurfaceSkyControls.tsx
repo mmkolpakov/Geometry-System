@@ -67,7 +67,7 @@ export function SurfaceSkyControls({ depth }: { depth: DepthLevel }) {
           onChange={(mag) => patch({ surfaceFov: Math.max(14, Math.min(80, Math.round((58 / mag) * 10) / 10)) })}
         />
 
-        <div className="grid grid-cols-4 gap-1">
+        <div className="grid grid-cols-2 gap-1.5">
           {(
             [
               { id: "ziggurat", label: ui.aimZiggurat },
@@ -81,10 +81,10 @@ export function SurfaceSkyControls({ depth }: { depth: DepthLevel }) {
               type="button"
               data-testid={`aim-${item.id}`}
               onClick={() => requestSurfaceAim(item.id)}
-              className="flex items-center justify-center gap-1 rounded-lg border border-white/12 bg-white/5 px-1.5 py-1 text-[11px] text-ink-secondary transition hover:border-amber/50 hover:text-amber-bright"
+              className="flex min-w-0 items-center justify-center gap-1 rounded-lg border border-white/12 bg-white/5 px-2 py-1.5 text-[11px] leading-snug text-ink-secondary transition hover:border-amber/50 hover:text-amber-bright"
             >
-              <Compass size={11} />
-              <span>{item.label}</span>
+              <Compass size={11} className="shrink-0" />
+              <span className="truncate">{item.label}</span>
             </button>
           ))}
         </div>
@@ -101,7 +101,9 @@ export function SurfaceSkyControls({ depth }: { depth: DepthLevel }) {
       <div className="grid grid-cols-2 gap-1.5 font-mono-tabular text-xs">
         <div className="obs-card rounded-xl px-2.5 py-1.5">
           <div className="text-[11px] text-ink-muted">{ui.fluxLabel}</div>
-          <div className="text-amber">{sky.totalFluxSolar.toFixed(2)} S₀</div>
+          <div className="text-amber">
+            {sky.totalFluxSolar.toFixed(2)} S<sub>☉</sub>
+          </div>
         </div>
         <div className="obs-card rounded-xl px-2.5 py-1.5">
           <div className="text-[11px] text-ink-muted">{ui.tempLabel}</div>
@@ -114,21 +116,21 @@ export function SurfaceSkyControls({ depth }: { depth: DepthLevel }) {
 
       {depth !== "L1" && (
         <div className="space-y-1 font-mono-tabular text-xs">
-          <div className="obs-card flex justify-between rounded-xl px-2.5 py-1.5">
+          <div className="obs-card flex flex-wrap justify-between gap-2 rounded-xl px-2.5 py-1.5">
             <span className="text-ink-muted">{ui.minClearanceLabel}</span>
-            <span className="text-ink-primary">
+            <span className="shrink-0 text-ink-primary">
               {sim.diagnostics.minStarClearance.toFixed(2)}
             </span>
           </div>
           {sky.stars.map((star, idx) => (
             <div
               key={star.id}
-              className="obs-card flex items-center justify-between rounded-xl px-2.5 py-1.5 text-ink-secondary"
+              className="obs-card flex flex-wrap items-center justify-between gap-2 rounded-xl px-2.5 py-1.5 text-ink-secondary"
             >
               <span>
                 {ui.sunWord} {idx + 1} · {star.tempK.toFixed(0)} K
               </span>
-              <span className="text-amber">
+              <span className="shrink-0 text-amber">
                 {ui.altShort} {star.altitudeDeg.toFixed(1)}° · F={star.flux.toFixed(2)}
               </span>
             </div>

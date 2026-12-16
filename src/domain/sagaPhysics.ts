@@ -1,5 +1,5 @@
 /**
- * Complete 4-Book Saga Physics Domain Models (Kontur v3.1, December 2026):
+ * Saga Physics Domain Models for Ephemeris Observatory (December 2026):
  *  1. Dense QCD Nuclear Pasta & Relativistic Electron/Neutron Degeneracy EOS (Act 04 — The Droplet)
  *  2. Relativistic Photoid Impactor & SR/GR Local-Shell Time Dilation (Act 06 — Photoid & DX3906)
  *  3. Warp Drive Metric Shaping & Bobrick-Martire-Fuchs (2024) vs Alcubierre (1994) Energy Conditions (Act 07)

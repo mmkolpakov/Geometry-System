@@ -1,5 +1,5 @@
 /**
- * Authoritative SI, astronomical, and observatory constants for Kontur (Dec 2026).
+ * Authoritative SI, astronomical, and observatory constants for Ephemeris (Dec 2026).
  * Single source of truth shared across physics, ephemeris, geometry, and HUD layers.
  */
 
