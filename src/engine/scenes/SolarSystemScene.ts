@@ -47,6 +47,7 @@ export class SolarSystemScene implements ISceneController {
   private readonly eras: SolarEraStructures;
   private readonly earthInertialGroup = new THREE.Group();
   private readonly lightPulseShell: THREE.Mesh;
+  private readonly zodiacalRing: THREE.Mesh;
 
   private lastPhysical = false;
   private lastSolarYears = Number.NaN;
@@ -91,7 +92,7 @@ export class SolarSystemScene implements ISceneController {
     );
     this.group.add(this.lightPulseShell);
 
-    const zodiacalRing = new THREE.Mesh(
+    this.zodiacalRing = new THREE.Mesh(
       new THREE.RingGeometry(0.95, 19.5, 96, 1),
       new THREE.ShaderMaterial({
         vertexShader: `
@@ -117,9 +118,9 @@ export class SolarSystemScene implements ISceneController {
         side: THREE.DoubleSide,
       }),
     );
-    zodiacalRing.rotation.x = -Math.PI / 2;
-    zodiacalRing.position.y = -0.025;
-    this.group.add(zodiacalRing);
+    this.zodiacalRing.rotation.x = -Math.PI / 2;
+    this.zodiacalRing.position.y = -0.025;
+    this.group.add(this.zodiacalRing);
   }
 
   getEnvironment(): ActEnvironmentConfig {
@@ -158,8 +159,8 @@ export class SolarSystemScene implements ISceneController {
   private applyCameraScaleLimits(ctx: EngineContext, physical: boolean): void {
     ctx.setCameraLimits(
       physical ? 0.004 : 0.14,
-      260,
-      physical ? 0.001 : 0.02,
+      physical ? 150 : 260,
+      physical ? 0.0025 : 0.02,
     );
   }
 
@@ -286,6 +287,9 @@ export class SolarSystemScene implements ISceneController {
     if (scaleChanged) {
       this.lastPhysical = physical;
       this.planets.applyScaleAndRebuildOrbits(physical);
+      this.zodiacalRing.scale.setScalar(
+        physical ? solarScaleRadius(4.2, true) / 19.5 : 1.0,
+      );
       this.applyCameraScaleLimits(ctx, physical);
     }
 

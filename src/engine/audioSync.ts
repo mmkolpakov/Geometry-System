@@ -8,57 +8,28 @@ const clamp = (v: number, lo: number, hi: number): number =>
 let prevTension = 0.25;
 let lastClimaxMs = -Infinity;
 let prevAct: ActId | null = null;
-let prevDropletCombat = false;
-let prevLightPulse = false;
 
 export function resetAudioSyncCache(): void {
   prevTension = 0.25;
   lastClimaxMs = -Infinity;
   prevAct = null;
-  prevDropletCombat = false;
-  prevLightPulse = false;
 }
 
 function maybeTriggerClimax(
   act: ActId,
   tension: number,
   key: string,
-  state: ObservatoryState,
 ): void {
   const now = performance.now();
   const actSwitched = prevAct !== null && prevAct !== act;
   prevAct = act;
 
-  const isCombat =
-    state.dropletScenario === "battle" || state.dropletScenario === "swordholder";
-
   if (!cosmicAudio.isEnabled()) {
-    prevDropletCombat = isCombat;
-    prevLightPulse = state.lightPulseActive;
     return;
   }
 
-  // Trigger Red Coast Radio Beacon chime on fresh light-pulse activation
-  if (state.lightPulseActive && !prevLightPulse && now - lastClimaxMs > 1800) {
-    lastClimaxMs = now;
-    cosmicAudio.triggerPulse("radio");
-  }
-  prevLightPulse = state.lightPulseActive;
-
-  // Trigger deep Braaam when entering Droplet attack/swordholder state
-  if (
-    state.act === "droplet-qcd" &&
-    isCombat &&
-    !prevDropletCombat &&
-    now - lastClimaxMs > 2500
-  ) {
-    lastClimaxMs = now;
-    cosmicAudio.triggerPulse("braaam");
-  }
-  prevDropletCombat = isCombat;
-
-  // Trigger dramatic tension swell only on rising edge without interrupting act change
-  if (tension >= 0.84 && prevTension < 0.84 && now - lastClimaxMs > 4500 && !actSwitched) {
+  // Trigger dramatic tension swell only on rising edge without duplicating explicit UI triggers
+  if (tension >= 0.86 && prevTension < 0.86 && now - lastClimaxMs > 5000 && !actSwitched) {
     lastClimaxMs = now;
     if (key) cosmicAudio.triggerPulse("braaam");
   }
@@ -99,7 +70,7 @@ export function syncAudioFromState(state: ObservatoryState): void {
       const combat =
         state.dropletScenario === "battle" || state.dropletScenario === "swordholder";
       tension = combat ? 0.92 : 0.34;
-      climaxKey = combat ? "droplet" : "";
+      climaxKey = "";
       break;
     }
     case "dark-forest": {
@@ -129,8 +100,12 @@ export function syncAudioFromState(state: ObservatoryState): void {
       );
       break;
     case "dimensions":
-      tension = state.dimMode === "flatten2d" ? clamp(0.5 + state.flattenProgress * 0.42, 0.36, 0.92) : 0.36;
-      climaxKey = state.dimMode === "flatten2d" && state.flattenProgress > 0.7 ? "foil" : "";
+      tension =
+        state.dimMode === "flatten2d"
+          ? clamp(0.5 + state.flattenProgress * 0.42, 0.36, 0.92)
+          : 0.36;
+      climaxKey =
+        state.dimMode === "flatten2d" && state.flattenProgress > 0.7 ? "foil" : "";
       break;
     case "pocket-universe":
       tension = state.pocketMassWithdrawnPct > 50 ? 0.62 : 0.32;
@@ -152,7 +127,7 @@ export function syncAudioFromState(state: ObservatoryState): void {
     redCoastTransmitting: state.lightPulseActive,
   };
 
-  maybeTriggerClimax(state.act, tension, climaxKey, state);
+  maybeTriggerClimax(state.act, tension, climaxKey);
   prevTension = tension;
 
   cosmicAudio.update(state.act, tension, dilationFactor, context);

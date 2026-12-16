@@ -827,7 +827,7 @@ export class DropletQCDScene implements ISceneController {
           const ang = gm.angle0 + elapsed * gm.speed;
           gm.mesh.position.set(
             jPos.x + Math.cos(ang) * gm.radius,
-            jPos.y + Math.sin(ang) * gm.radius * gm.inclination + 9.2,
+            jPos.y + Math.sin(ang) * gm.radius * gm.inclination,
             jPos.z + Math.sin(ang) * gm.radius,
           );
           gm.mesh.rotation.y = -ang;

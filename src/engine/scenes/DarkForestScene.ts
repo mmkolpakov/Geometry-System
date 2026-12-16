@@ -181,16 +181,18 @@ export class DarkForestScene implements ISceneController {
 
     for (const lm of landmarks) {
       const [r, g, b] = kelvinToLinearRgb(lm.tempK);
+      const radius = lm.fictionalMarker ? 0.28 : lm.highlight ? 0.22 : 0.14;
       const mesh = new THREE.Mesh(
-        new THREE.SphereGeometry(lm.fictionalMarker ? 0.46 : 0.38, 18, 12),
+        new THREE.SphereGeometry(radius, 18, 12),
         new THREE.MeshBasicMaterial({
           color: lm.fictionalMarker ? PALETTE.amber : new THREE.Color(r, g, b),
         }),
       );
-      mesh.position.set(lm.position[0], lm.position[1], lm.position[2]);
+      const xOff = lm.id === "alpha-cen-b" ? 0.26 : lm.id === "proxima" ? -0.18 : 0;
+      mesh.position.set(lm.position[0] + xOff, lm.position[1], lm.position[2]);
       mesh.userData = { landmarkId: lm.id };
       if (!lm.fictionalMarker) {
-        mesh.add(ctx.createCoronaSprite(lm.tempK, 2.6, 0.52));
+        mesh.add(ctx.createCoronaSprite(lm.tempK, 1.9, 0.52));
       }
       this.group.add(mesh);
       this.landmarkMarkers.set(lm.id, mesh);

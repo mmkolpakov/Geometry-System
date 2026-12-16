@@ -36,10 +36,31 @@ export function getPlanetVisualRadius(
 ): number {
   if (!physical) return overviewRadius;
   if (bodyId === "sun") return SUN_PHYS_RADIUS;
-  return Math.max(
-    0.0085,
-    SUN_PHYS_RADIUS * Math.cbrt((radiusKm ?? 6371) / 695700) * 0.55,
-  );
+  switch (bodyId) {
+    case "jupiter":
+      return 0.024;
+    case "saturn":
+      return 0.020;
+    case "uranus":
+      return 0.0125;
+    case "neptune":
+      return 0.0122;
+    case "earth":
+      return 0.0085;
+    case "venus":
+      return 0.0081;
+    case "mars":
+      return 0.0048;
+    case "mercury":
+      return 0.0036;
+    case "pluto":
+      return 0.0028;
+    default:
+      return Math.max(
+        0.0028,
+        SUN_PHYS_RADIUS * Math.cbrt((radiusKm ?? 6371) / 695700) * 0.42,
+      );
+  }
 }
 
 export interface PlanetVisualConfig {
@@ -89,6 +110,7 @@ export interface MoonVisualSpec {
   texFile: string;
   normalFile?: string;
   radius: number;
+  physicalRadius: number;
   orbitRadius: number;
   physicalOrbitRadius: number;
   physicalAu: number;
@@ -97,21 +119,21 @@ export interface MoonVisualSpec {
 }
 
 export const MAJOR_MOONS: MoonVisualSpec[] = [
-  { id: "moon", parentId: "earth", texFile: "moon.webp", normalFile: "moon-normal.webp", radius: 0.036, orbitRadius: 0.31, physicalOrbitRadius: 0.029, physicalAu: 0.00257 },
-  { id: "phobos", parentId: "mars", texFile: "phobos.webp", radius: 0.015, orbitRadius: 0.19, physicalOrbitRadius: 0.0145, physicalAu: 0.000063, keplerSpec: MAJOR_KEPLER_MOONS[0] },
-  { id: "deimos", parentId: "mars", texFile: "deimos.webp", radius: 0.012, orbitRadius: 0.25, physicalOrbitRadius: 0.0205, physicalAu: 0.000157, keplerSpec: MAJOR_KEPLER_MOONS[1] },
-  { id: "io", parentId: "jupiter", texFile: "io.jpg", radius: 0.038, orbitRadius: 0.46, physicalOrbitRadius: 0.034, physicalAu: 0.00282 },
-  { id: "europa", parentId: "jupiter", texFile: "europa.jpg", radius: 0.036, orbitRadius: 0.56, physicalOrbitRadius: 0.044, physicalAu: 0.00449 },
-  { id: "ganymede", parentId: "jupiter", texFile: "ganymede.jpg", radius: 0.050, orbitRadius: 0.68, physicalOrbitRadius: 0.056, physicalAu: 0.00716 },
-  { id: "callisto", parentId: "jupiter", texFile: "callisto.jpg", radius: 0.044, orbitRadius: 0.80, physicalOrbitRadius: 0.076, physicalAu: 0.01259 },
-  { id: "enceladus", parentId: "saturn", texFile: "enceladus.jpg", radius: 0.025, orbitRadius: 0.72, physicalOrbitRadius: 0.046, physicalAu: 0.00159, keplerSpec: MAJOR_KEPLER_MOONS[2] },
-  { id: "rhea", parentId: "saturn", texFile: "rhea.webp", radius: 0.031, orbitRadius: 0.82, physicalOrbitRadius: 0.056, physicalAu: 0.00352, keplerSpec: MAJOR_KEPLER_MOONS[3] },
-  { id: "titan", parentId: "saturn", texFile: "titan.jpg", radius: 0.052, orbitRadius: 0.94, physicalOrbitRadius: 0.072, physicalAu: 0.00817, keplerSpec: MAJOR_KEPLER_MOONS[4], hazeColor: [0.95, 0.68, 0.28] },
-  { id: "iapetus", parentId: "saturn", texFile: "iapetus.webp", radius: 0.029, orbitRadius: 1.07, physicalOrbitRadius: 0.115, physicalAu: 0.0238, keplerSpec: MAJOR_KEPLER_MOONS[5] },
-  { id: "titania", parentId: "uranus", texFile: "titania.webp", radius: 0.028, orbitRadius: 0.42, physicalOrbitRadius: 0.032, physicalAu: 0.00291, keplerSpec: MAJOR_KEPLER_MOONS[6] },
-  { id: "oberon", parentId: "uranus", texFile: "oberon.webp", radius: 0.026, orbitRadius: 0.52, physicalOrbitRadius: 0.041, physicalAu: 0.0039, keplerSpec: MAJOR_KEPLER_MOONS[7] },
-  { id: "triton", parentId: "neptune", texFile: "enceladus.jpg", radius: 0.038, orbitRadius: 0.42, physicalOrbitRadius: 0.029, physicalAu: 0.00237, keplerSpec: MAJOR_KEPLER_MOONS[8] },
-  { id: "charon", parentId: "pluto", texFile: "moon.webp", radius: 0.036, orbitRadius: 0.22, physicalOrbitRadius: 0.019, physicalAu: 0.00013, keplerSpec: MAJOR_KEPLER_MOONS[9] },
+  { id: "moon", parentId: "earth", texFile: "moon.webp", normalFile: "moon-normal.webp", radius: 0.036, physicalRadius: 0.0023, orbitRadius: 0.44, physicalOrbitRadius: 0.042, physicalAu: 0.00257 },
+  { id: "phobos", parentId: "mars", texFile: "phobos.webp", radius: 0.014, physicalRadius: 0.0009, orbitRadius: 0.19, physicalOrbitRadius: 0.011, physicalAu: 0.000063, keplerSpec: MAJOR_KEPLER_MOONS[0] },
+  { id: "deimos", parentId: "mars", texFile: "deimos.webp", radius: 0.012, physicalRadius: 0.0008, orbitRadius: 0.26, physicalOrbitRadius: 0.017, physicalAu: 0.000157, keplerSpec: MAJOR_KEPLER_MOONS[1] },
+  { id: "io", parentId: "jupiter", texFile: "io.jpg", radius: 0.036, physicalRadius: 0.0021, orbitRadius: 0.56, physicalOrbitRadius: 0.042, physicalAu: 0.00282 },
+  { id: "europa", parentId: "jupiter", texFile: "europa.jpg", radius: 0.034, physicalRadius: 0.0019, orbitRadius: 0.68, physicalOrbitRadius: 0.054, physicalAu: 0.00449 },
+  { id: "ganymede", parentId: "jupiter", texFile: "ganymede.jpg", radius: 0.048, physicalRadius: 0.0030, orbitRadius: 0.82, physicalOrbitRadius: 0.068, physicalAu: 0.00716 },
+  { id: "callisto", parentId: "jupiter", texFile: "callisto.jpg", radius: 0.042, physicalRadius: 0.0027, orbitRadius: 0.98, physicalOrbitRadius: 0.088, physicalAu: 0.01259 },
+  { id: "enceladus", parentId: "saturn", texFile: "enceladus.jpg", radius: 0.024, physicalRadius: 0.0011, orbitRadius: 0.74, physicalOrbitRadius: 0.056, physicalAu: 0.00159, keplerSpec: MAJOR_KEPLER_MOONS[2] },
+  { id: "rhea", parentId: "saturn", texFile: "rhea.webp", radius: 0.030, physicalRadius: 0.0014, orbitRadius: 0.85, physicalOrbitRadius: 0.068, physicalAu: 0.00352, keplerSpec: MAJOR_KEPLER_MOONS[3] },
+  { id: "titan", parentId: "saturn", texFile: "titan.jpg", radius: 0.050, physicalRadius: 0.0030, orbitRadius: 0.98, physicalOrbitRadius: 0.084, physicalAu: 0.00817, keplerSpec: MAJOR_KEPLER_MOONS[4], hazeColor: [0.95, 0.68, 0.28] },
+  { id: "iapetus", parentId: "saturn", texFile: "iapetus.webp", radius: 0.028, physicalRadius: 0.0014, orbitRadius: 1.14, physicalOrbitRadius: 0.120, physicalAu: 0.0238, keplerSpec: MAJOR_KEPLER_MOONS[5] },
+  { id: "titania", parentId: "uranus", texFile: "titania.webp", radius: 0.026, physicalRadius: 0.0014, orbitRadius: 0.44, physicalOrbitRadius: 0.036, physicalAu: 0.00291, keplerSpec: MAJOR_KEPLER_MOONS[6] },
+  { id: "oberon", parentId: "uranus", texFile: "oberon.webp", radius: 0.024, physicalRadius: 0.0013, orbitRadius: 0.56, physicalOrbitRadius: 0.048, physicalAu: 0.0039, keplerSpec: MAJOR_KEPLER_MOONS[7] },
+  { id: "triton", parentId: "neptune", texFile: "enceladus.jpg", radius: 0.036, physicalRadius: 0.0020, orbitRadius: 0.44, physicalOrbitRadius: 0.036, physicalAu: 0.00237, keplerSpec: MAJOR_KEPLER_MOONS[8] },
+  { id: "charon", parentId: "pluto", texFile: "moon.webp", radius: 0.030, physicalRadius: 0.0013, orbitRadius: 0.22, physicalOrbitRadius: 0.014, physicalAu: 0.00013, keplerSpec: MAJOR_KEPLER_MOONS[9] },
 ];
 
 export interface TargetEntry {

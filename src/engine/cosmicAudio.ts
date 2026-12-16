@@ -73,11 +73,10 @@ interface TrackSlot {
   drumBus: GainNode;
   organTap: GainNode;
   stopFns: Set<() => void>;
-  disposeFns: (() => void)[];
   cleanupTimer: number | null;
 }
 
-const MAX_ACTIVE_VOICES = 48;
+const MAX_ACTIVE_VOICES = 30;
 
 export class CosmicAudioEngine implements VoiceHost {
   private audioCtx: AudioContext | null = null;
@@ -98,6 +97,8 @@ export class CosmicAudioEngine implements VoiceHost {
   private organOscA: OscillatorNode | null = null;
   private organOscB: OscillatorNode | null = null;
   private organSub: OscillatorNode | null = null;
+  private organDriftLfo: OscillatorNode | null = null;
+  private chorusLfo: OscillatorNode | null = null;
   private organFilter: BiquadFilterNode | null = null;
   private organGain: GainNode | null = null;
 
@@ -110,6 +111,7 @@ export class CosmicAudioEngine implements VoiceHost {
   private narrativeContext: AudioNarrativeContext | null = null;
 
   private schedulerTimer: number | null = null;
+  private disableTimer: number | null = null;
   private nextNoteTime = 0;
   private nextClockTime = 0;
   private stepCount = 0;
@@ -117,6 +119,7 @@ export class CosmicAudioEngine implements VoiceHost {
   private activeVoices = 0;
   private prevLeadHz = 0;
   private prevCounterHz = 0;
+  private lastOrganFilterHz = -1;
 
   private readonly onVisibilityChange = () => {
     if (!this.audioCtx || !this.enabled || !this.masterGain) return;
@@ -141,6 +144,16 @@ export class CosmicAudioEngine implements VoiceHost {
   isEnabled(): boolean {
     return this.enabled;
   }
+
+  private voiceCapForPriority(priority: VoicePriority): number {
+    if (priority === "critical") return MAX_ACTIVE_VOICES + 4;
+    if (priority === "high") return MAX_ACTIVE_VOICES;
+    if (priority === "normal") return MAX_ACTIVE_VOICES - 4;
+    return MAX_ACTIVE_VOICES - 10;
+  }
+
+  canAcquireVoice = (priority: VoicePriority = "normal"): boolean =>
+    this.activeVoices < this.voiceCapForPriority(priority);
 
   private activeProfile(): MotifProfile {
     if (this.theme !== "auto") {
@@ -189,6 +202,11 @@ export class CosmicAudioEngine implements VoiceHost {
     this.volume = Math.max(0, Math.min(1, volume));
     this.theme = theme;
 
+    if (this.disableTimer !== null) {
+      window.clearTimeout(this.disableTimer);
+      this.disableTimer = null;
+    }
+
     if (enabled) {
       this.ensureInitialized();
       if (!this.audioCtx || !this.masterGain) return;
@@ -201,7 +219,17 @@ export class CosmicAudioEngine implements VoiceHost {
       const now = this.audioCtx.currentTime;
       this.stopScheduler();
       this.masterGain.gain.cancelScheduledValues(now);
-      this.masterGain.gain.setTargetAtTime(0.0001, now, 0.04);
+      this.masterGain.gain.setTargetAtTime(0.0001, now, 0.025);
+      this.disableTimer = window.setTimeout(() => {
+        this.disableTimer = null;
+        if (this.enabled || !this.trackSlots) return;
+        for (const slot of this.trackSlots) {
+          const fns = Array.from(slot.stopFns);
+          for (const stop of fns) stop();
+          slot.stopFns.clear();
+        }
+        this.activeVoices = 0;
+      }, 65);
     }
   }
 
@@ -301,11 +329,9 @@ export class CosmicAudioEngine implements VoiceHost {
       this.organOscA.frequency.setTargetAtTime(rootHz, now, 0.025);
       this.organOscB.frequency.setTargetAtTime(rootHz * 1.5, now, 0.025);
       this.organSub.frequency.setTargetAtTime(rootHz * 0.5, now, 0.025);
-      this.organFilter.frequency.setTargetAtTime(
-        prof.cutoffBase + this.tension01 * 680,
-        now,
-        0.04,
-      );
+      const filterHz = prof.cutoffBase + this.tension01 * 680;
+      this.lastOrganFilterHz = filterHz;
+      this.organFilter.frequency.setTargetAtTime(filterHz, now, 0.04);
       const organTarget =
         prof.organLevel > 0.01
           ? prof.organLevel * (0.44 + this.tension01 * 0.24)
@@ -322,10 +348,11 @@ export class CosmicAudioEngine implements VoiceHost {
 
   private buildTrackSlot(
     ctx: AudioContext,
-    waveBank: AudioWaveBank,
     drySumBus: GainNode,
     wetSendBus: GainNode,
     tapeDelaySendBus: GainNode,
+    chorusSendBus: GainNode,
+    roomSendBus: GainNode,
     organGainNode: GainNode,
     initialGain: number,
   ): TrackSlot {
@@ -339,6 +366,14 @@ export class CosmicAudioEngine implements VoiceHost {
     const delayMaster = ctx.createGain();
     delayMaster.gain.value = initialGain;
     delayMaster.connect(tapeDelaySendBus);
+
+    const chorusMaster = ctx.createGain();
+    chorusMaster.gain.value = initialGain;
+    chorusMaster.connect(chorusSendBus);
+
+    const roomMaster = ctx.createGain();
+    roomMaster.gain.value = initialGain;
+    roomMaster.connect(roomSendBus);
 
     master.connect(drySumBus);
 
@@ -367,50 +402,21 @@ export class CosmicAudioEngine implements VoiceHost {
     const organStem = makeStem(0.72, 0.72, 0.0);
     organTap.connect(organStem);
 
-    // BBD Stereo Chorus for Russian post-punk clean guitar (Kino shimmer)
-    const guitarStem = makeStem(0.76, 0.42, 0.28);
-    const guitarBus = ctx.createGain();
-    const gDry = ctx.createGain();
-    gDry.gain.value = 0.72;
-    const gDelayL = ctx.createDelay(0.05);
-    const gDelayR = ctx.createDelay(0.05);
-    gDelayL.delayTime.value = 0.014;
-    gDelayR.delayTime.value = 0.021;
-    const gPanL = ctx.createStereoPanner();
-    const gPanR = ctx.createStereoPanner();
-    gPanL.pan.value = -0.68;
-    gPanR.pan.value = 0.68;
-    const gChorusLfo = ctx.createOscillator();
-    gChorusLfo.frequency.value = 0.48;
-    const gDepthL = ctx.createGain();
-    const gDepthR = ctx.createGain();
-    gDepthL.gain.value = 0.0038;
-    gDepthR.gain.value = -0.0038;
-    gChorusLfo.connect(gDepthL);
-    gChorusLfo.connect(gDepthR);
-    gDepthL.connect(gDelayL.delayTime);
-    gDepthR.connect(gDelayR.delayTime);
-    gChorusLfo.start();
-    guitarBus.connect(gDry);
-    gDry.connect(guitarStem);
-    guitarBus.connect(gDelayL);
-    guitarBus.connect(gDelayR);
-    gDelayL.connect(gPanL);
-    gDelayR.connect(gPanR);
-    gPanL.connect(guitarStem);
-    gPanR.connect(guitarStem);
+    // Route guitar into shared BBD chorus & drums into shared gated live-room (scaled by slot gain!)
+    const guitarBus = makeStem(0.72, 0.42, 0.28);
+    const guitarChorusSend = ctx.createGain();
+    guitarChorusSend.gain.value = 0.65;
+    guitarBus.connect(guitarChorusSend);
+    guitarChorusSend.connect(chorusMaster);
 
-    // Tight 80s Gated Live-Room Convolver on Drum Bus
     const drumBus = makeStem(0.88, 0.14, 0.0);
     const drumRoomSend = ctx.createGain();
     drumRoomSend.gain.value = 0.28;
-    const roomConv = ctx.createConvolver();
-    roomConv.buffer = waveBank.roomImpulse;
     drumBus.connect(drumRoomSend);
-    drumRoomSend.connect(roomConv);
-    roomConv.connect(master);
+    drumRoomSend.connect(roomMaster);
 
     const origMaster = master;
+    const syncSlotGains = [wetMaster.gain, delayMaster.gain, chorusMaster.gain, roomMaster.gain];
     const slotProxyMaster = new Proxy(origMaster, {
       get(target, prop, receiver) {
         if (prop === "gain") {
@@ -421,28 +427,23 @@ export class CosmicAudioEngine implements VoiceHost {
             },
             set value(v: number) {
               g.value = v;
-              wetMaster.gain.value = v;
-              delayMaster.gain.value = v;
+              for (const sg of syncSlotGains) sg.value = v;
             },
             cancelScheduledValues(t: number) {
               g.cancelScheduledValues(t);
-              wetMaster.gain.cancelScheduledValues(t);
-              delayMaster.gain.cancelScheduledValues(t);
+              for (const sg of syncSlotGains) sg.cancelScheduledValues(t);
             },
             setValueAtTime(v: number, t: number) {
               g.setValueAtTime(v, t);
-              wetMaster.gain.setValueAtTime(v, t);
-              delayMaster.gain.setValueAtTime(v, t);
+              for (const sg of syncSlotGains) sg.setValueAtTime(v, t);
             },
             setTargetAtTime(v: number, t: number, tc: number) {
               g.setTargetAtTime(v, t, tc);
-              wetMaster.gain.setTargetAtTime(v, t, tc);
-              delayMaster.gain.setTargetAtTime(v, t, tc);
+              for (const sg of syncSlotGains) sg.setTargetAtTime(v, t, tc);
             },
             exponentialRampToValueAtTime(v: number, t: number) {
               g.exponentialRampToValueAtTime(v, t);
-              wetMaster.gain.exponentialRampToValueAtTime(v, t);
-              delayMaster.gain.exponentialRampToValueAtTime(v, t);
+              for (const sg of syncSlotGains) sg.exponentialRampToValueAtTime(v, t);
             },
           };
         }
@@ -463,16 +464,6 @@ export class CosmicAudioEngine implements VoiceHost {
       drumBus,
       organTap,
       stopFns: new Set(),
-      disposeFns: [
-        () => {
-          try {
-            gChorusLfo.stop();
-            gChorusLfo.disconnect();
-          } catch {
-            // ignore
-          }
-        },
-      ],
       cleanupTimer: null,
     };
   }
@@ -537,6 +528,43 @@ export class CosmicAudioEngine implements VoiceHost {
     convolver.connect(wetHPF);
     wetHPF.connect(masterGain);
 
+    // Shared 80s Gated Live-Room Convolver (one instance across the entire engine)
+    const roomSendBus = ctx.createGain();
+    roomSendBus.gain.value = 1.0;
+    const roomConv = ctx.createConvolver();
+    roomConv.buffer = waveBank.roomImpulse;
+    roomSendBus.connect(roomConv);
+    roomConv.connect(masterGain);
+
+    // Shared BBD Stereo Chorus (one LFO + two delay lines across the entire engine)
+    const chorusSendBus = ctx.createGain();
+    chorusSendBus.gain.value = 1.0;
+    const gDelayL = ctx.createDelay(0.05);
+    const gDelayR = ctx.createDelay(0.05);
+    gDelayL.delayTime.value = 0.014;
+    gDelayR.delayTime.value = 0.021;
+    const gPanL = ctx.createStereoPanner();
+    const gPanR = ctx.createStereoPanner();
+    gPanL.pan.value = -0.68;
+    gPanR.pan.value = 0.68;
+    const chorusLfo = ctx.createOscillator();
+    chorusLfo.frequency.value = 0.48;
+    const gDepthL = ctx.createGain();
+    const gDepthR = ctx.createGain();
+    gDepthL.gain.value = 0.0038;
+    gDepthR.gain.value = -0.0038;
+    chorusLfo.connect(gDepthL);
+    chorusLfo.connect(gDepthR);
+    gDepthL.connect(gDelayL.delayTime);
+    gDepthR.connect(gDelayR.delayTime);
+    chorusLfo.start();
+    chorusSendBus.connect(gDelayL);
+    chorusSendBus.connect(gDelayR);
+    gDelayL.connect(gPanL);
+    gDelayR.connect(gPanR);
+    gPanL.connect(masterGain);
+    gPanR.connect(masterGain);
+
     // Ping-pong warm analog tape delay
     const tapeDelaySendBus = ctx.createGain();
     tapeDelaySendBus.gain.value = 0.52;
@@ -598,6 +626,7 @@ export class CosmicAudioEngine implements VoiceHost {
     organFilter.type = "lowpass";
     organFilter.frequency.value = prof.cutoffBase;
     organFilter.Q.value = 0.85;
+    this.lastOrganFilterHz = prof.cutoffBase;
 
     const organOscA = ctx.createOscillator();
     organOscA.setPeriodicWave(waveBank.organFoundationWave);
@@ -643,19 +672,21 @@ export class CosmicAudioEngine implements VoiceHost {
 
     const slot0 = this.buildTrackSlot(
       ctx,
-      waveBank,
       drySumBus,
       wetSendBus,
       tapeDelaySendBus,
+      chorusSendBus,
+      roomSendBus,
       organGain,
       1.0,
     );
     const slot1 = this.buildTrackSlot(
       ctx,
-      waveBank,
       drySumBus,
       wetSendBus,
       tapeDelaySendBus,
+      chorusSendBus,
+      roomSendBus,
       organGain,
       0.0001,
     );
@@ -676,6 +707,8 @@ export class CosmicAudioEngine implements VoiceHost {
     this.organOscA = organOscA;
     this.organOscB = organOscB;
     this.organSub = organSub;
+    this.organDriftLfo = organDriftLfo;
+    this.chorusLfo = chorusLfo;
     this.organFilter = organFilter;
     this.organGain = organGain;
   }
@@ -689,14 +722,14 @@ export class CosmicAudioEngine implements VoiceHost {
     this.schedulerTimer = window.setInterval(() => {
       if (!this.enabled || document.hidden || !this.audioCtx) return;
       const now = this.audioCtx.currentTime;
-      // Tight lag clamp prevents stacked multi-step bursts after frame stalls
-      if (this.nextNoteTime < now - 0.04) {
-        this.nextNoteTime = now + 0.018;
+      // Only reset after severe background stalls (>350ms), letting 220ms horizon absorb WebGL GC jitter cleanly
+      if (this.nextNoteTime < now - 0.35) {
+        this.nextNoteTime = now + 0.02;
       }
-      if (this.nextClockTime < now - 0.04) {
+      if (this.nextClockTime < now - 0.35) {
         this.nextClockTime = now + 0.04;
       }
-      const horizon = now + 0.11;
+      const horizon = now + 0.22;
       const prof = this.activeProfile();
       while (this.nextNoteTime < horizon) {
         this.scheduleStepAt(this.nextNoteTime);
@@ -715,7 +748,7 @@ export class CosmicAudioEngine implements VoiceHost {
           this.nextClockTime += this.clockIntervalSec;
         }
       }
-    }, 36);
+    }, 25);
   }
 
   private stopScheduler(): void {
@@ -726,15 +759,7 @@ export class CosmicAudioEngine implements VoiceHost {
   }
 
   acquireVoice(onForceStop?: () => void, priority: VoicePriority = "normal"): boolean {
-    const cap =
-      priority === "critical"
-        ? MAX_ACTIVE_VOICES + 6
-        : priority === "high"
-          ? MAX_ACTIVE_VOICES
-          : priority === "normal"
-            ? MAX_ACTIVE_VOICES - 4
-            : MAX_ACTIVE_VOICES - 10;
-    if (this.activeVoices >= cap) return false;
+    if (!this.canAcquireVoice(priority)) return false;
     this.activeVoices++;
     const slot = this.activeSlot();
     if (onForceStop && slot) {
@@ -813,7 +838,6 @@ export class CosmicAudioEngine implements VoiceHost {
     const stepDurSec = prof.stepMs / 1000;
     const barDurSec = stepDurSec * stepsPerBar;
 
-    // Slight humanization on interior steps; keep step 0 crisp on bar boundary
     const t =
       stepInBar === 0
         ? rawT
@@ -831,15 +855,25 @@ export class CosmicAudioEngine implements VoiceHost {
     const droneRootHz = midiToHz(bar.rootMidi - 12);
     const bassHz = midiToHz(bar.bassMidi);
 
-    // Narrative tension modulation in Dark Forest / Droplet / Photoid
     const climaxBoost =
-      section === "climax" ? 1.18 : section === "development" ? 1.08 : section === "coda" ? 0.72 : 1.0;
+      section === "climax"
+        ? 1.18
+        : section === "development"
+          ? 1.08
+          : section === "coda"
+            ? 0.72
+            : 1.0;
 
-    // === LANE 1: BAR DOWNBEAT HARMONY (Organ + Strings + CS-80 Brass + Choir + Braaam) ===
+    // === LANE 1: BAR DOWNBEAT HARMONY ===
     if (isBarStart) {
       if (prof.flavor === "glass-minimal" && barInForm > 0 && barInForm % 2 === 0) {
         this.phaseShift = (this.phaseShift + 1) % 6;
       }
+
+      this.organOscA.frequency.cancelScheduledValues(t);
+      this.organOscB.frequency.cancelScheduledValues(t);
+      this.organSub.frequency.cancelScheduledValues(t);
+      this.organGain.gain.cancelScheduledValues(t);
 
       this.organOscA.frequency.setTargetAtTime(droneRootHz, t, 0.35);
       this.organOscB.frequency.setTargetAtTime(droneRootHz * 1.5, t, 0.35);
@@ -850,7 +884,6 @@ export class CosmicAudioEngine implements VoiceHost {
           : 0.0001;
       this.organGain.gain.setTargetAtTime(organTarget, t, 0.28);
 
-      // Polyphonic Cathedral Pipe Organ chord on strong bars
       if (prof.organLevel > 0.28 && (barInForm % 2 === 0 || section === "climax")) {
         const chordHz = bar.chordOffsets.map((off) => midiToHz(bar.rootMidi - 12 + off));
         const reg =
@@ -962,7 +995,7 @@ export class CosmicAudioEngine implements VoiceHost {
       }
     }
 
-    // === LANE 3: INDEPENDENT LYRICAL MELODY (HORN / LEAD / CELLO) ===
+    // === LANE 3: INDEPENDENT LYRICAL MELODY ===
     const melCell = bar.melody[stepInBar % bar.melody.length] ?? null;
     if (melCell) {
       const layer = melCell.layer ?? "lead";
@@ -1101,15 +1134,16 @@ export class CosmicAudioEngine implements VoiceHost {
     if (actChanged && this.theme === "auto") {
       this.applyProfileImmediate(true, true);
     } else {
-      const now = this.audioCtx.currentTime;
       const chaosBrightness = this.narrativeContext?.threeBodyChaos
         ? this.narrativeContext.threeBodyChaos * 320
         : 0;
-      this.organFilter.frequency.setTargetAtTime(
-        prof.cutoffBase + this.tension01 * 680 + chaosBrightness,
-        now,
-        0.55,
-      );
+      const targetHz = prof.cutoffBase + this.tension01 * 680 + chaosBrightness;
+      if (Math.abs(targetHz - this.lastOrganFilterHz) > 4) {
+        this.lastOrganFilterHz = targetHz;
+        const now = this.audioCtx.currentTime;
+        this.organFilter.frequency.cancelScheduledValues(now);
+        this.organFilter.frequency.setTargetAtTime(targetHz, now, 0.55);
+      }
     }
   }
 
@@ -1132,9 +1166,27 @@ export class CosmicAudioEngine implements VoiceHost {
     }
 
     if (kind === "radio") {
-      // Iconic 2-tone Red Coast / Trisolaran Beacon call (D5 - A5 open fifth)
+      if (!this.canAcquireVoice("high")) return;
+      let cleaned = false;
       const osc = this.audioCtx.createOscillator();
       const g = this.audioCtx.createGain();
+      const stopQuick = () => {
+        if (cleaned) return;
+        cleaned = true;
+        this.releaseVoice(stopQuick);
+        try {
+          g.gain.cancelScheduledValues(now);
+          g.gain.setTargetAtTime(0.0001, this.audioCtx?.currentTime ?? now, 0.01);
+          osc.stop((this.audioCtx?.currentTime ?? now) + 0.03);
+        } catch {
+          // already ended
+        }
+      };
+      if (!this.acquireVoice(stopQuick, "high")) {
+        osc.disconnect();
+        g.disconnect();
+        return;
+      }
       osc.type = "sine";
       osc.frequency.setValueAtTime(587.33, now);
       osc.frequency.setValueAtTime(880.0, now + 0.14);
@@ -1144,6 +1196,10 @@ export class CosmicAudioEngine implements VoiceHost {
       osc.connect(g);
       g.connect(this.clockFxBus);
       osc.onended = () => {
+        if (!cleaned) {
+          cleaned = true;
+          this.releaseVoice(stopQuick);
+        }
         osc.disconnect();
         g.disconnect();
       };
@@ -1153,8 +1209,27 @@ export class CosmicAudioEngine implements VoiceHost {
     }
 
     if (kind === "chirp") {
+      if (!this.canAcquireVoice("high")) return;
+      let cleaned = false;
       const osc = this.audioCtx.createOscillator();
       const g = this.audioCtx.createGain();
+      const stopQuick = () => {
+        if (cleaned) return;
+        cleaned = true;
+        this.releaseVoice(stopQuick);
+        try {
+          g.gain.cancelScheduledValues(now);
+          g.gain.setTargetAtTime(0.0001, this.audioCtx?.currentTime ?? now, 0.01);
+          osc.stop((this.audioCtx?.currentTime ?? now) + 0.03);
+        } catch {
+          // already ended
+        }
+      };
+      if (!this.acquireVoice(stopQuick, "high")) {
+        osc.disconnect();
+        g.disconnect();
+        return;
+      }
       osc.type = "sine";
       osc.frequency.setValueAtTime(110, now);
       osc.frequency.exponentialRampToValueAtTime(260, now + 0.34);
@@ -1164,6 +1239,10 @@ export class CosmicAudioEngine implements VoiceHost {
       osc.connect(g);
       g.connect(this.clockFxBus);
       osc.onended = () => {
+        if (!cleaned) {
+          cleaned = true;
+          this.releaseVoice(stopQuick);
+        }
         osc.disconnect();
         g.disconnect();
       };
@@ -1185,9 +1264,14 @@ export class CosmicAudioEngine implements VoiceHost {
     this.phaseShift = 0;
     this.prevLeadHz = 0;
     this.prevCounterHz = 0;
+    this.lastOrganFilterHz = -1;
     this.nextNoteTime = 0;
     this.nextClockTime = 0;
     this.stopScheduler();
+    if (this.disableTimer !== null) {
+      window.clearTimeout(this.disableTimer);
+      this.disableTimer = null;
+    }
     if (this.trackSlots) {
       for (const slot of this.trackSlots) {
         if (slot.cleanupTimer !== null) {
@@ -1196,10 +1280,22 @@ export class CosmicAudioEngine implements VoiceHost {
         }
         for (const stop of slot.stopFns) stop();
         slot.stopFns.clear();
-        for (const cleanup of slot.disposeFns) cleanup();
-        slot.disposeFns.length = 0;
       }
       this.trackSlots = null;
+    }
+    for (const node of [
+      this.organOscA,
+      this.organOscB,
+      this.organSub,
+      this.organDriftLfo,
+      this.chorusLfo,
+    ]) {
+      try {
+        node?.stop();
+        node?.disconnect();
+      } catch {
+        // already stopped
+      }
     }
     if (typeof document !== "undefined") {
       document.removeEventListener("visibilitychange", this.onVisibilityChange);
@@ -1214,6 +1310,8 @@ export class CosmicAudioEngine implements VoiceHost {
       this.organOscA = null;
       this.organOscB = null;
       this.organSub = null;
+      this.organDriftLfo = null;
+      this.chorusLfo = null;
       this.organFilter = null;
       this.organGain = null;
       this.brassDriveCurve = null;

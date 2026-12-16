@@ -15,6 +15,7 @@ export interface VoiceHost {
   waveBank: AudioWaveBank;
   brassDriveCurve: Float32Array<ArrayBuffer> | null;
   pinkNoiseBuffer: AudioBuffer | null;
+  canAcquireVoice: (priority?: VoicePriority) => boolean;
   acquireVoice: (onForceStop?: () => void, priority?: VoicePriority) => boolean;
   releaseVoice: (onForceStop?: () => void) => void;
 }
@@ -51,7 +52,9 @@ export function playBraaam(
   t: number,
   amp: number,
 ): void {
+  if (!host.canAcquireVoice("high")) return;
   let cleaned = false;
+  let released = false;
   const { ctx } = host;
   const o1 = ctx.createOscillator();
   const o2 = ctx.createOscillator();
@@ -61,7 +64,9 @@ export function playBraaam(
   const env = ctx.createGain();
 
   const stopQuick = () => {
-    if (cleaned) return;
+    if (released) return;
+    released = true;
+    host.releaseVoice(stopQuick);
     safeQuickStop(ctx, t, env, [o1, o2, oSub], 0.018);
   };
 
@@ -106,7 +111,10 @@ export function playBraaam(
   o1.onended = () => {
     if (cleaned) return;
     cleaned = true;
-    host.releaseVoice(stopQuick);
+    if (!released) {
+      released = true;
+      host.releaseVoice(stopQuick);
+    }
     o1.disconnect();
     o2.disconnect();
     oSub.disconnect();
@@ -131,8 +139,9 @@ export function playPipeOrganChord(
   amp: number,
   register: "foundation" | "full" | "cathedral" | "muted" = "full",
 ): void {
-  if (amp <= 0.015 || chordHz.length === 0) return;
+  if (amp <= 0.015 || chordHz.length === 0 || !host.canAcquireVoice("high")) return;
   let cleaned = false;
+  let released = false;
   const { ctx, waveBank } = host;
 
   const lp = ctx.createBiquadFilter();
@@ -163,7 +172,9 @@ export function playPipeOrganChord(
   let chiffGain: GainNode | null = null;
 
   const stopQuick = () => {
-    if (cleaned) return;
+    if (released) return;
+    released = true;
+    host.releaseVoice(stopQuick);
     safeQuickStop(ctx, t, env, [...oscs, chiffSrc], 0.02);
   };
 
@@ -212,7 +223,10 @@ export function playPipeOrganChord(
   oscs[0].onended = () => {
     if (cleaned) return;
     cleaned = true;
-    host.releaseVoice(stopQuick);
+    if (!released) {
+      released = true;
+      host.releaseVoice(stopQuick);
+    }
     for (const o of oscs) o.disconnect();
     for (const p of pans) p.disconnect();
     lp.disconnect();
@@ -235,8 +249,9 @@ export function playSpaceChoir(
   durSec: number,
   amp: number,
 ): void {
-  if (amp <= 0.015) return;
+  if (amp <= 0.015 || !host.canAcquireVoice("high")) return;
   let cleaned = false;
+  let released = false;
   const { ctx } = host;
 
   const f1 = ctx.createBiquadFilter();
@@ -268,7 +283,9 @@ export function playSpaceChoir(
   const vibG = ctx.createGain();
 
   const stopQuick = () => {
-    if (cleaned) return;
+    if (released) return;
+    released = true;
+    host.releaseVoice(stopQuick);
     safeQuickStop(ctx, t, env, [...oscs, vib], 0.02);
   };
 
@@ -310,7 +327,10 @@ export function playSpaceChoir(
   oscs[0].onended = () => {
     if (cleaned) return;
     cleaned = true;
-    host.releaseVoice(stopQuick);
+    if (!released) {
+      released = true;
+      host.releaseVoice(stopQuick);
+    }
     for (const o of oscs) o.disconnect();
     vib.disconnect();
     vibG.disconnect();
@@ -338,8 +358,9 @@ export function playFrenchHornLead(
   amp: number,
   panVal = -0.14,
 ): void {
-  if (amp <= 0.015) return;
+  if (amp <= 0.015 || !host.canAcquireVoice("critical")) return;
   let cleaned = false;
+  let released = false;
   const { ctx } = host;
 
   const o1 = ctx.createOscillator();
@@ -361,7 +382,9 @@ export function playFrenchHornLead(
   pan.pan.value = Math.max(-0.65, Math.min(0.65, panVal));
 
   const stopQuick = () => {
-    if (cleaned) return;
+    if (released) return;
+    released = true;
+    host.releaseVoice(stopQuick);
     safeQuickStop(ctx, t, env, [o1, o2, vib], 0.016);
   };
 
@@ -413,7 +436,10 @@ export function playFrenchHornLead(
   o1.onended = () => {
     if (cleaned) return;
     cleaned = true;
-    host.releaseVoice(stopQuick);
+    if (!released) {
+      released = true;
+      host.releaseVoice(stopQuick);
+    }
     o1.disconnect();
     o2.disconnect();
     bellFormant.disconnect();
@@ -441,8 +467,9 @@ export function playCelloCounter(
   amp: number,
   panVal = -0.26,
 ): void {
-  if (amp <= 0.015) return;
+  if (amp <= 0.015 || !host.canAcquireVoice("high")) return;
   let cleaned = false;
+  let released = false;
   const { ctx } = host;
 
   const o1 = ctx.createOscillator();
@@ -465,7 +492,9 @@ export function playCelloCounter(
   pan.pan.value = Math.max(-0.7, Math.min(0.7, panVal));
 
   const stopQuick = () => {
-    if (cleaned) return;
+    if (released) return;
+    released = true;
+    host.releaseVoice(stopQuick);
     safeQuickStop(ctx, t, env, [o1, o2, vib], 0.016);
   };
 
@@ -513,7 +542,10 @@ export function playCelloCounter(
   o1.onended = () => {
     if (cleaned) return;
     cleaned = true;
-    host.releaseVoice(stopQuick);
+    if (!released) {
+      released = true;
+      host.releaseVoice(stopQuick);
+    }
     o1.disconnect();
     o2.disconnect();
     body.disconnect();
@@ -541,7 +573,9 @@ export function playStringsChord(
   amp: number,
   durSec = 3.4,
 ): void {
+  if (!host.canAcquireVoice("high")) return;
   let cleaned = false;
+  let released = false;
   const { ctx } = host;
   const ratios = [1.0, thirdRatio, 1.5, 2.0];
   const formant = ctx.createBiquadFilter();
@@ -561,7 +595,9 @@ export function playStringsChord(
   const pans: StereoPannerNode[] = [];
 
   const stopQuick = () => {
-    if (cleaned) return;
+    if (released) return;
+    released = true;
+    host.releaseVoice(stopQuick);
     safeQuickStop(ctx, t, env, [vibLfo, ...oscs], 0.016);
   };
 
@@ -605,7 +641,10 @@ export function playStringsChord(
   oscs[0].onended = () => {
     if (cleaned) return;
     cleaned = true;
-    host.releaseVoice(stopQuick);
+    if (!released) {
+      released = true;
+      host.releaseVoice(stopQuick);
+    }
     for (const o of oscs) o.disconnect();
     for (const p of pans) p.disconnect();
     vibLfo.disconnect();
@@ -631,7 +670,9 @@ export function playCs80BrassPad(
   amp: number,
   durSec = 3.45,
 ): void {
+  if (!host.canAcquireVoice("high")) return;
   let cleaned = false;
+  let released = false;
   const { ctx } = host;
   const lp = ctx.createBiquadFilter();
   lp.type = "lowpass";
@@ -650,7 +691,9 @@ export function playCs80BrassPad(
   const oscs: OscillatorNode[] = [];
 
   const stopQuick = () => {
-    if (cleaned) return;
+    if (released) return;
+    released = true;
+    host.releaseVoice(stopQuick);
     safeQuickStop(ctx, t, env, [vibLfo, ...oscs], 0.016);
   };
 
@@ -695,7 +738,10 @@ export function playCs80BrassPad(
   oscs[0].onended = () => {
     if (cleaned) return;
     cleaned = true;
-    host.releaseVoice(stopQuick);
+    if (!released) {
+      released = true;
+      host.releaseVoice(stopQuick);
+    }
     for (const o of oscs) o.disconnect();
     vibLfo.disconnect();
     vibDepth.disconnect();
@@ -720,7 +766,9 @@ export function playFeltPiano(
   amp: number,
   panVal: number,
 ): void {
+  if (!host.canAcquireVoice("normal")) return;
   let cleaned = false;
+  let released = false;
   const { ctx, waveBank } = host;
   const osc1 = ctx.createOscillator();
   const osc2 = ctx.createOscillator();
@@ -736,7 +784,9 @@ export function playFeltPiano(
   let hammerGain: GainNode | null = null;
 
   const stopQuick = () => {
-    if (cleaned) return;
+    if (released) return;
+    released = true;
+    host.releaseVoice(stopQuick);
     safeQuickStop(ctx, t, env, [osc1, oscUnison, osc2, hammerSrc], 0.012);
   };
 
@@ -796,7 +846,10 @@ export function playFeltPiano(
   osc1.onended = () => {
     if (cleaned) return;
     cleaned = true;
-    host.releaseVoice(stopQuick);
+    if (!released) {
+      released = true;
+      host.releaseVoice(stopQuick);
+    }
     osc1.disconnect();
     oscUnison.disconnect();
     osc2.disconnect();
@@ -824,7 +877,9 @@ export function playGlassBellArp(
   amp: number,
   panVal: number,
 ): void {
+  if (!host.canAcquireVoice("normal")) return;
   let cleaned = false;
+  let released = false;
   const { ctx } = host;
   const mod = ctx.createOscillator();
   const modGain = ctx.createGain();
@@ -834,7 +889,9 @@ export function playGlassBellArp(
   pan.pan.value = Math.max(-0.8, Math.min(0.8, panVal));
 
   const stopQuick = () => {
-    if (cleaned) return;
+    if (released) return;
+    released = true;
+    host.releaseVoice(stopQuick);
     safeQuickStop(ctx, t, env, [mod, carrier], 0.012);
   };
 
@@ -870,7 +927,10 @@ export function playGlassBellArp(
   carrier.onended = () => {
     if (cleaned) return;
     cleaned = true;
-    host.releaseVoice(stopQuick);
+    if (!released) {
+      released = true;
+      host.releaseVoice(stopQuick);
+    }
     mod.disconnect();
     modGain.disconnect();
     carrier.disconnect();
@@ -893,7 +953,9 @@ export function playSingingLead(
   amp: number,
   panVal: number,
 ): void {
+  if (!host.canAcquireVoice("critical")) return;
   let cleaned = false;
+  let released = false;
   const { ctx } = host;
   const o1 = ctx.createOscillator();
   const o2 = ctx.createOscillator();
@@ -905,7 +967,9 @@ export function playSingingLead(
   pan.pan.value = Math.max(-0.7, Math.min(0.7, panVal));
 
   const stopQuick = () => {
-    if (cleaned) return;
+    if (released) return;
+    released = true;
+    host.releaseVoice(stopQuick);
     safeQuickStop(ctx, t, env, [o1, o2, vibLfo], 0.015);
   };
 
@@ -954,7 +1018,10 @@ export function playSingingLead(
   o1.onended = () => {
     if (cleaned) return;
     cleaned = true;
-    host.releaseVoice(stopQuick);
+    if (!released) {
+      released = true;
+      host.releaseVoice(stopQuick);
+    }
     o1.disconnect();
     o2.disconnect();
     lp.disconnect();
@@ -978,14 +1045,18 @@ export function playSpiccato(
   t: number,
   amp: number,
 ): void {
+  if (!host.canAcquireVoice("low")) return;
   let cleaned = false;
+  let released = false;
   const { ctx } = host;
   const o1 = ctx.createOscillator();
   const bp = ctx.createBiquadFilter();
   const env = ctx.createGain();
 
   const stopQuick = () => {
-    if (cleaned) return;
+    if (released) return;
+    released = true;
+    host.releaseVoice(stopQuick);
     safeQuickStop(ctx, t, env, [o1], 0.01);
   };
 
@@ -1011,7 +1082,10 @@ export function playSpiccato(
   o1.onended = () => {
     if (cleaned) return;
     cleaned = true;
-    host.releaseVoice(stopQuick);
+    if (!released) {
+      released = true;
+      host.releaseVoice(stopQuick);
+    }
     o1.disconnect();
     bp.disconnect();
     env.disconnect();
@@ -1027,7 +1101,9 @@ export function playChorusGuitar(
   t: number,
   amp: number,
 ): void {
+  if (!host.canAcquireVoice("normal")) return;
   let cleaned = false;
+  let released = false;
   const { ctx, waveBank } = host;
   const oL = ctx.createOscillator();
   const oR = ctx.createOscillator();
@@ -1037,7 +1113,9 @@ export function playChorusGuitar(
   pan.pan.value = 0.22;
 
   const stopQuick = () => {
-    if (cleaned) return;
+    if (released) return;
+    released = true;
+    host.releaseVoice(stopQuick);
     safeQuickStop(ctx, t, env, [oL, oR], 0.012);
   };
 
@@ -1071,7 +1149,10 @@ export function playChorusGuitar(
   oL.onended = () => {
     if (cleaned) return;
     cleaned = true;
-    host.releaseVoice(stopQuick);
+    if (!released) {
+      released = true;
+      host.releaseVoice(stopQuick);
+    }
     oL.disconnect();
     oR.disconnect();
     bp.disconnect();
@@ -1091,14 +1172,18 @@ export function playBassPulse(
   t: number,
   amp: number,
 ): void {
+  if (!host.canAcquireVoice("high")) return;
   let cleaned = false;
+  let released = false;
   const { ctx, waveBank } = host;
   const osc = ctx.createOscillator();
   const lp = ctx.createBiquadFilter();
   const env = ctx.createGain();
 
   const stopQuick = () => {
-    if (cleaned) return;
+    if (released) return;
+    released = true;
+    host.releaseVoice(stopQuick);
     safeQuickStop(ctx, t, env, [osc], 0.01);
   };
 
@@ -1126,7 +1211,10 @@ export function playBassPulse(
   osc.onended = () => {
     if (cleaned) return;
     cleaned = true;
-    host.releaseVoice(stopQuick);
+    if (!released) {
+      released = true;
+      host.releaseVoice(stopQuick);
+    }
     osc.disconnect();
     lp.disconnect();
     env.disconnect();
@@ -1142,12 +1230,16 @@ function triggerKick(
   amp: number,
   punchFreq = 128,
 ): void {
+  if (!host.canAcquireVoice("normal")) return;
   let cleaned = false;
+  let released = false;
   const { ctx } = host;
   const osc = ctx.createOscillator();
   const g = ctx.createGain();
   const stopQuick = () => {
-    if (cleaned) return;
+    if (released) return;
+    released = true;
+    host.releaseVoice(stopQuick);
     safeQuickStop(ctx, t, g, [osc], 0.01);
   };
   if (!host.acquireVoice(stopQuick, "normal")) {
@@ -1166,7 +1258,10 @@ function triggerKick(
   osc.onended = () => {
     if (cleaned) return;
     cleaned = true;
-    host.releaseVoice(stopQuick);
+    if (!released) {
+      released = true;
+      host.releaseVoice(stopQuick);
+    }
     osc.disconnect();
     g.disconnect();
   };
@@ -1181,8 +1276,9 @@ function triggerNoiseDrum(
   amp: number,
   kind: "snare" | "hat" | "openhat",
 ): void {
-  if (!host.waveBank.pinkNoiseBuffer) return;
+  if (!host.waveBank.pinkNoiseBuffer || !host.canAcquireVoice("low")) return;
   let cleaned = false;
+  let released = false;
   const { ctx, waveBank } = host;
   const src = ctx.createBufferSource();
   src.buffer = waveBank.pinkNoiseBuffer;
@@ -1194,7 +1290,9 @@ function triggerNoiseDrum(
   const dur = kind === "snare" ? 0.145 : kind === "openhat" ? 0.16 : 0.042;
   const level = kind === "snare" ? amp * 0.24 : kind === "openhat" ? amp * 0.13 : amp * 0.085;
   const stopQuick = () => {
-    if (cleaned) return;
+    if (released) return;
+    released = true;
+    host.releaseVoice(stopQuick);
     safeQuickStop(ctx, t, g, [src], 0.01);
   };
   if (!host.acquireVoice(stopQuick, "low")) {
@@ -1211,7 +1309,10 @@ function triggerNoiseDrum(
   src.onended = () => {
     if (cleaned) return;
     cleaned = true;
-    host.releaseVoice(stopQuick);
+    if (!released) {
+      released = true;
+      host.releaseVoice(stopQuick);
+    }
     src.disconnect();
     filt.disconnect();
     g.disconnect();
@@ -1275,7 +1376,9 @@ export function playClockTick(
   t: number,
   amp = 0.26,
 ): void {
+  if (!host.canAcquireVoice("high")) return;
   let cleaned = false;
+  let released = false;
   const { ctx, waveBank } = host;
   const oscBody = ctx.createOscillator();
   const oscSub = ctx.createOscillator();
@@ -1288,7 +1391,9 @@ export function playClockTick(
   let clickGain: GainNode | null = null;
 
   const stopQuick = () => {
-    if (cleaned) return;
+    if (released) return;
+    released = true;
+    host.releaseVoice(stopQuick);
     safeQuickStop(ctx, t, g, [oscBody, oscSub, clickSrc], 0.01);
   };
 
@@ -1342,7 +1447,10 @@ export function playClockTick(
   oscBody.onended = () => {
     if (cleaned) return;
     cleaned = true;
-    host.releaseVoice(stopQuick);
+    if (!released) {
+      released = true;
+      host.releaseVoice(stopQuick);
+    }
     oscBody.disconnect();
     oscSub.disconnect();
     subGain.disconnect();

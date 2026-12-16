@@ -39,7 +39,7 @@ export class PocketUniverseScene implements ISceneController {
   };
 
   private throatSolid: THREE.Mesh;
-  private throatWire: THREE.Mesh;
+  private throatWire: THREE.LineSegments;
   private wormholeOrb: THREE.Mesh;
   private wormholeMat: THREE.ShaderMaterial;
   private einsteinRing: THREE.Mesh;
@@ -98,13 +98,18 @@ export class PocketUniverseScene implements ISceneController {
         depthWrite: false,
       }),
     );
-    this.throatWire = new THREE.Mesh(
-      geo,
-      new THREE.MeshBasicMaterial({
-        vertexColors: true,
-        wireframe: true,
+    const wireVertCount = ((RINGS - 1) * ANGULAR_SEGS + RINGS * ANGULAR_SEGS) * 2;
+    const wireGeo = new THREE.BufferGeometry();
+    wireGeo.setAttribute(
+      "position",
+      new THREE.BufferAttribute(new Float32Array(wireVertCount * 3), 3),
+    );
+    this.throatWire = new THREE.LineSegments(
+      wireGeo,
+      new THREE.LineBasicMaterial({
+        color: "#8bc9e0",
         transparent: true,
-        opacity: 0.26,
+        opacity: 0.24,
         depthWrite: false,
       }),
     );
@@ -167,9 +172,10 @@ export class PocketUniverseScene implements ISceneController {
       createWaveShellMaterial(new THREE.Color(0.42, 0.85, 1.15), 0.14),
     );
 
-    // 5-kg Ecological Sphere (Cheng Xin / Sophon biosphere orb inside Pocket Universe 647)
+    // 5-kg Ecological Sphere placed cleanly inside the Pocket Universe 0.74-radius boundary shell
     this.ecoGroup = new THREE.Group();
-    this.ecoGroup.position.set(0.95, 0.22, 0.25);
+    this.ecoGroup.position.set(0.24, 0.08, 0.14);
+    this.ecoGroup.scale.setScalar(0.72);
     const ecoShell = new THREE.Mesh(
       new THREE.SphereGeometry(0.135, 24, 16),
       new THREE.MeshPhysicalMaterial({
@@ -249,8 +255,27 @@ export class PocketUniverseScene implements ISceneController {
     geo.computeVertexNormals();
     geo.computeBoundingSphere();
 
-    this.wormholeOrb.scale.setScalar(b0 * 0.9);
-    this.einsteinRing.scale.setScalar(b0 * 1.02);
+    // Update quad meridian/parallel wireframe without diagonal triangle seams
+    const wirePos = this.throatWire.geometry.attributes.position as THREE.BufferAttribute;
+    const stride = ANGULAR_SEGS + 1;
+    let wIdx = 0;
+    const pushSeg = (ia: number, ib: number) => {
+      wirePos.setXYZ(wIdx++, pos.getX(ia), pos.getY(ia), pos.getZ(ia));
+      wirePos.setXYZ(wIdx++, pos.getX(ib), pos.getY(ib), pos.getZ(ib));
+    };
+    for (let ir = 0; ir < RINGS; ir++) {
+      for (let ia = 0; ia < ANGULAR_SEGS; ia++) {
+        const a = ir * stride + ia;
+        pushSeg(a, a + 1);
+        if (ir < RINGS - 1) pushSeg(a, a + stride);
+      }
+    }
+    wirePos.needsUpdate = true;
+    this.throatWire.geometry.computeBoundingSphere();
+
+    this.wormholeOrb.scale.setScalar(b0 * 0.72);
+    this.einsteinRing.position.y = 0.06;
+    this.einsteinRing.scale.setScalar(b0 * 1.04);
     const lowerZ = morrisThorneEmbeddingZ(this.rMax, b0);
     this.pocketCoreGroup.position.y = -Math.max(1.25, lowerZ * 0.78);
   }
@@ -281,7 +306,7 @@ export class PocketUniverseScene implements ISceneController {
       const phase = (i / attr.count + this.streamPhase) % 1;
       const signed = 1 - phase * 2;
       const t = Math.abs(signed);
-      const r = b0 + (2.55 - b0) * t * t;
+      const r = b0 + (this.rMax - b0) * t * t;
       const y = (signed >= 0 ? 1 : -1) * morrisThorneEmbeddingZ(r, b0);
       const angle = i * 2.39996 + elapsed * 0.55 + phase * 3.0;
       attr.setXYZ(i, Math.cos(angle) * r, y, Math.sin(angle) * r);

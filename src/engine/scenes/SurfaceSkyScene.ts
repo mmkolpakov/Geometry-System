@@ -61,6 +61,11 @@ function terrainHeightAt(x: number, z: number): number {
       }
     }
   }
+  const ziggDist = Math.hypot(x, z + 13.2);
+  if (ziggDist < 6.4) {
+    const padBlend = THREE.MathUtils.smoothstep(ziggDist, 3.2, 6.4);
+    h = THREE.MathUtils.lerp(-0.18, h, padBlend);
+  }
   return h - 0.14;
 }
 
@@ -314,11 +319,11 @@ export class SurfaceSkyScene implements ISceneController {
     pyramidGroup.position.set(0, terrainHeightAt(0, pyrZ) - 0.15, pyrZ);
 
     const obsidianMat = new THREE.MeshStandardMaterial({
-      color: "#222934",
+      color: "#2c3442",
       normalMap: assets.metalNormalTex,
       normalScale: new THREE.Vector2(0.45, 0.45),
-      metalness: 0.12,
-      roughness: 0.88,
+      metalness: 0.1,
+      roughness: 0.9,
     });
     const bronzeMat = new THREE.MeshStandardMaterial({
       color: "#c99a52",
@@ -348,6 +353,9 @@ export class SurfaceSkyScene implements ISceneController {
       dst.push(nonIdx);
     };
 
+    // Deep obsidian anchor plinth so ziggurat bottom tier never clips on terrain slope
+    pushPart(obsParts, new THREE.BoxGeometry(6.2, 1.1, 6.2), 0, -0.55, 0);
+
     const spireSpecs: [number, number, number][] = [
       [-18, -36, 4.2],
       [21, -38, 4.8],
@@ -356,23 +364,32 @@ export class SurfaceSkyScene implements ISceneController {
     ];
     for (let si = 0; si < spireSpecs.length; si++) {
       const [sx, sz, sh] = spireSpecs[si];
-      // Jagged displaced volcanic basalt monoliths instead of schematic 6-sided cones
+      const groundMin = Math.min(
+        terrainHeightAt(sx, sz),
+        terrainHeightAt(sx - 1.2, sz - 1.2),
+        terrainHeightAt(sx + 1.2, sz + 1.2),
+        terrainHeightAt(sx - 1.2, sz + 1.2),
+        terrainHeightAt(sx + 1.2, sz - 1.2),
+      );
+      const embedDepth = 1.05;
+      const totalH = sh + embedDepth;
+      // Jagged displaced volcanic basalt monoliths sunk deeply into terrain slope
       const spireGeo = new THREE.DodecahedronGeometry(1.0, 1);
       const spPos = spireGeo.attributes.position as THREE.BufferAttribute;
       for (let v = 0; v < spPos.count; v++) {
         const vx = spPos.getX(v);
         const vy = spPos.getY(v);
         const vz = spPos.getZ(v);
-        const taper = THREE.MathUtils.clamp(0.75 - vy * 0.45, 0.22, 1.25);
+        const taper = THREE.MathUtils.clamp(0.82 - vy * 0.48, 0.2, 1.3);
         const crag = 0.78 + 0.36 * Math.sin(vx * 4.7 + si * 2.1) * Math.cos(vz * 5.3 + vy * 3.2);
-        spPos.setXYZ(v, vx * 0.85 * taper * crag, (vy + 1.0) * 0.5 * sh, vz * 0.78 * taper * crag);
+        spPos.setXYZ(v, vx * 0.9 * taper * crag, (vy + 1.0) * 0.5 * totalH, vz * 0.84 * taper * crag);
       }
       spireGeo.computeVertexNormals();
       pushPart(
         obsParts,
         spireGeo,
         sx,
-        terrainHeightAt(sx, sz) - 0.35 - pyramidGroup.position.y,
+        groundMin - embedDepth - pyramidGroup.position.y,
         sz - pyrZ,
         0.04 * (si % 2 === 0 ? 1 : -1),
         si * 1.2,
@@ -485,14 +502,14 @@ export class SurfaceSkyScene implements ISceneController {
     this.shadowKeyLight.castShadow = true;
     this.shadowKeyLight.shadow.mapSize.set(shadowSize, shadowSize);
     this.shadowKeyLight.shadow.camera.near = 1;
-    this.shadowKeyLight.shadow.camera.far = 70;
-    this.shadowKeyLight.shadow.camera.left = -18;
-    this.shadowKeyLight.shadow.camera.right = 18;
-    this.shadowKeyLight.shadow.camera.top = 18;
-    this.shadowKeyLight.shadow.camera.bottom = -18;
+    this.shadowKeyLight.shadow.camera.far = 115;
+    this.shadowKeyLight.shadow.camera.left = -28;
+    this.shadowKeyLight.shadow.camera.right = 28;
+    this.shadowKeyLight.shadow.camera.top = 28;
+    this.shadowKeyLight.shadow.camera.bottom = -28;
     this.shadowKeyLight.shadow.bias = -0.0005;
     this.shadowKeyLight.shadow.normalBias = 0.05;
-    this.shadowKeyLight.target.position.set(0, 0, pyrZ * 0.65);
+    this.shadowKeyLight.target.position.set(0, 0, pyrZ);
     this.group.add(this.shadowKeyLight, this.shadowKeyLight.target);
 
     for (let i = 0; i < 3; i++) {
@@ -748,10 +765,10 @@ export class SurfaceSkyScene implements ISceneController {
       }
 
       if (dLight) {
-        dLight.position.set(dir.x * 45, Math.max(2, dir.y * 45), dir.z * 45);
+        dLight.position.set(dir.x * 45, Math.max(0.2, dir.y * 45), dir.z * 45);
         dLight.color.setRGB(lr * (0.35 + 0.65 * extR), lg * (0.35 + 0.65 * extG), lb * (0.35 + 0.65 * extB));
         dLight.intensity =
-          elev > 0.01
+          dir.y > 0.005
             ? THREE.MathUtils.clamp(0.45 + Math.sqrt(s.flux) * 1.4, 0.4, 2.8) *
               THREE.MathUtils.smoothstep(dir.y, 0.0, 0.25)
             : 0;

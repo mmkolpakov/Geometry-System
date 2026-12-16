@@ -116,17 +116,22 @@ export class SolarSatellitesController {
       if (st.id === "iss") {
         mesh = buildISSStation(assets.metalNormalTex, assets.envMap, st.id);
         upgradeGroupWithNASA_GLB(mesh, "./models/iss.glb", 0.055, assets, st.id);
-        addLoop(st, 0.194, 0.05, PALETTE.cyan, 0.56);
+        const clampedIss = { ...st, eccentricity: Math.min(0.02, st.eccentricity) };
+        this.stationData.set(st.id, clampedIss);
+        addLoop(clampedIss, 0.192, 0.02, PALETTE.cyan, 0.56);
       } else if (st.id === "tiangong") {
         mesh = buildTiangongStation(assets.metalNormalTex, assets.envMap, st.id);
         mesh.scale.setScalar(0.25);
-        addLoop(st, 0.172, 0.05, PALETTE.amber, 0.52);
+        const clampedTg = { ...st, eccentricity: Math.min(0.02, st.eccentricity) };
+        this.stationData.set(st.id, clampedTg);
+        addLoop(clampedTg, 0.172, 0.02, PALETTE.amber, 0.52);
       } else {
         mesh = buildArktikaSatellite(assets.metalNormalTex, assets.envMap, st.id);
         mesh.scale.setScalar(0.28);
-        const clampedEl = { ...st, eccentricity: Math.min(0.24, st.eccentricity) };
+        // Molniya high-eccentricity shell kept strictly outside Starlink (0.214) & Earth
+        const clampedEl = { ...st, eccentricity: Math.min(0.36, st.eccentricity) };
         this.stationData.set(st.id, clampedEl);
-        addLoop(clampedEl, 0.215, 0.24, "#988ef2", 0.45);
+        addLoop(clampedEl, 0.345, 0.36, "#988ef2", 0.45);
       }
       this.stationMeshes.set(st.id, mesh);
       this.earthRealOrbitGroup.add(mesh);
@@ -270,7 +275,7 @@ export class SolarSatellitesController {
       for (const [stId, mesh] of this.stationMeshes.entries()) {
         const el = this.stationData.get(stId);
         if (!el) continue;
-        const a = stId === "iss" ? 0.194 : stId === "tiangong" ? 0.172 : 0.215;
+        const a = stId === "iss" ? 0.192 : stId === "tiangong" ? 0.172 : 0.345;
         const epShiftDays = this.stationEpochOffsetDays.get(stId) ?? 0;
         const meanMotionRadPerDay = el.meanMotion * Math.PI * 2;
         const phase =
@@ -286,7 +291,7 @@ export class SolarSatellitesController {
           const d = this.dummy;
           for (let i = 0; i < this.glonassData.length; i++) {
             const el = this.glonassData[i];
-            evaluateKeplerPoint(el, 0.255, satSimSec * el.meanMotion * 0.16, this.tmpKepler);
+            evaluateKeplerPoint(el, 0.258, satSimSec * el.meanMotion * 0.16, this.tmpKepler);
             d.position.set(this.tmpKepler.x, this.tmpKepler.y, this.tmpKepler.z);
             d.rotation.set(satSimSec + i, i, 0);
             d.scale.setScalar(1);
@@ -302,7 +307,7 @@ export class SolarSatellitesController {
             const el = this.starlinkData[i];
             evaluateKeplerPoint(
               el,
-              0.204 + (i % 4) * 0.0025,
+              0.208 + (i % 4) * 0.002,
               satSimSec * el.meanMotion * 0.16,
               this.tmpKepler,
             );
@@ -340,14 +345,14 @@ export class SolarSatellitesController {
             marker.position,
           );
           if (earthRoot && p.id === "europa-clipper") {
-            const minSep = physical ? earthPhysRadius * 2.4 : 0.42;
+            const minSep = physical ? earthPhysRadius * 3.0 : 0.62;
             const sep = marker.position.distanceTo(earthRoot.position);
             if (sep < minSep) {
               const earthDir = this.tmpDir.copy(earthRoot.position).normalize();
-              const nudge = physical ? 0.025 : 0.38;
+              const nudge = physical ? 0.032 : 0.58;
               marker.position.x -= earthDir.z * nudge;
               marker.position.z += earthDir.x * nudge;
-              marker.position.y += physical ? 0.005 : 0.06;
+              marker.position.y += physical ? 0.006 : 0.08;
             }
           }
           marker.lookAt(0, 0, 0);

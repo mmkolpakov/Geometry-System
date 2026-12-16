@@ -90,10 +90,10 @@ class WarpMetricOverlay {
       side: THREE.DoubleSide,
       blending: THREE.AdditiveBlending,
     });
-    this.shipGroup.add(new THREE.Mesh(new THREE.SphereGeometry(1.15, 36, 24), this.bubbleMat));
+    this.shipGroup.add(new THREE.Mesh(new THREE.SphereGeometry(0.94, 36, 24), this.bubbleMat));
 
     const bubbleRing = new THREE.Mesh(
-      new THREE.TorusGeometry(1.15, 0.011, 10, 72),
+      new THREE.TorusGeometry(1.02, 0.011, 10, 72),
       new THREE.MeshBasicMaterial({
         color: new THREE.Color(0.55, 1.15, 1.48),
         transparent: true,
@@ -103,12 +103,12 @@ class WarpMetricOverlay {
     bubbleRing.rotation.x = Math.PI / 2;
     this.shipGroup.add(bubbleRing);
 
-    this.shipGroup.position.y = 0.28;
+    this.shipGroup.position.y = 0.65;
     this.group.add(this.shipGroup);
   }
 
   update(beta: number, elapsed: number): void {
-    this.shipGroup.position.y = 0.26 + Math.sin(elapsed * 2.0) * 0.035;
+    this.shipGroup.position.y = 0.65 + Math.sin(elapsed * 2.0) * 0.035;
     const key = beta.toFixed(2);
     if (key === this.lastKey) return;
     this.lastKey = key;
@@ -121,7 +121,7 @@ class WarpMetricOverlay {
       const x = pos.getX(i);
       const z = pos.getZ(i);
       const theta = warpExpansionField(x, z, 1.15, 2.8, beta);
-      const y = Math.max(-1.25, Math.min(1.25, theta * 0.42));
+      const y = 1.25 * Math.tanh((theta * 0.42) / 1.25);
       pos.setY(i, y);
       if (y < 0) {
         this.cTmp.copy(this.cFlat).lerp(this.cContract, Math.min(1, -y * 1.35));
@@ -302,12 +302,13 @@ export class GeometryCosmosScene implements ISceneController {
     surfaceLift = 0,
   ): THREE.Vector3 {
     const flatRadius = 2.05;
-    if (K > 1e-4) {
-      const rClosed = THREE.MathUtils.lerp(flatRadius / Math.PI, 1.42, K);
-      const rCap = rClosed / K;
-      const theta = K * Math.PI * rNorm;
+    if (K > 0.02) {
+      const kEff = Math.min(1, K);
+      const rClosed = THREE.MathUtils.lerp(flatRadius / Math.PI, 1.42, kEff);
+      const rCap = rClosed / kEff;
+      const theta = kEff * Math.PI * rNorm;
       const rho = rCap * Math.sin(theta);
-      const y = rCap * (Math.cos(theta) - 1) + K * rClosed;
+      const y = rCap * (Math.cos(theta) - 1) + kEff * rClosed;
       const x = rho * Math.cos(az);
       const z = rho * Math.sin(az);
       out.set(x, y, z);
@@ -369,7 +370,7 @@ export class GeometryCosmosScene implements ISceneController {
       geo.computeBoundingSphere();
 
       if (!gwActive) {
-        const kind = K > 0.25 ? "sphere" : K < -0.25 ? "hyperbolic" : "flat";
+        const kind = K > 0.15 ? "sphere" : K < -0.15 ? "hyperbolic" : "flat";
         const tri = createTriangle(kind, scale);
         const curvePts: THREE.Vector3[] = [];
         const tmpA = new THREE.Vector2();
@@ -378,7 +379,7 @@ export class GeometryCosmosScene implements ISceneController {
           for (let i = 0; i < edge.length - 1; i++) {
             const p0 = edge[i];
             const p1 = edge[i + 1];
-            const subSteps = edge.length <= 2 ? 6 : 1;
+            const subSteps = edge.length <= 2 ? 24 : 2;
             tmpA.set(p0.x, p0.y);
             tmpB.set(p1.x, p1.y);
             for (let s = 0; s < subSteps; s++) {
@@ -444,7 +445,7 @@ export class GeometryCosmosScene implements ISceneController {
     if (state.gwRipples && !state.warpMode) {
       this.gwBinaryGroup.rotation.y = elapsed * 2.4;
       const pts = this.gwRingPoints.geometry.attributes.position as THREE.BufferAttribute;
-      const strain = 0.24 * Math.sin(elapsed * 4.8);
+      const strain = 0.08 * Math.sin(elapsed * 4.8);
       for (let i = 0; i < pts.count; i++) {
         const a = (i / pts.count) * Math.PI * 2;
         const r0 = 2.35;

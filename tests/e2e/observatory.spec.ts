@@ -19,7 +19,7 @@ test.afterEach(({ page }) => {
   expect(errors).toEqual([]);
 });
 
-test.describe("Ephemeris v11.0 Observatory E2E (Trilogy + Sequel)", () => {
+test.describe("Ephemeris v12.0 Observatory E2E (Trilogy + Sequel)", () => {
   test("loads full-screen 3D observatory with non-blocking tour, click-outside collapse, framing & zero axe/console errors", async ({
     page,
   }) => {

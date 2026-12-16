@@ -52,6 +52,7 @@ export class PhotoidTimeScene implements ISceneController {
   private ejectaMesh: THREE.InstancedMesh;
   private ejectaDummy = new THREE.Object3D();
   private ejectaDirs: THREE.Vector3[] = [];
+  private clockRoot!: THREE.Group;
   private systemPlanets: {
     mesh: THREE.Mesh;
     orbit: THREE.Line;
@@ -90,9 +91,9 @@ export class PhotoidTimeScene implements ISceneController {
     this.starRoot.add(new THREE.PointLight("#fff2d6", 3.8, 20, 0.35));
 
     const pSpecs = [
-      { radius: 1.42, size: 0.068, tex: "mars.webp", speed: 1.18, phase: 0.4, hasRing: false, hasAtmo: false },
-      { radius: 1.88, size: 0.09, tex: "earth.png", speed: 0.78, phase: 2.2, hasRing: false, hasAtmo: true },
-      { radius: 2.34, size: 0.11, tex: "saturn.jpg", speed: 0.49, phase: 4.5, hasRing: true, hasAtmo: false },
+      { radius: 1.48, size: 0.026, tex: "mars.webp", speed: 1.18, phase: 0.4, hasRing: false, hasAtmo: false },
+      { radius: 1.94, size: 0.036, tex: "earth.png", speed: 0.78, phase: 2.2, hasRing: false, hasAtmo: true },
+      { radius: 2.48, size: 0.048, tex: "saturn.jpg", speed: 0.49, phase: 4.5, hasRing: true, hasAtmo: false },
     ];
     for (const ps of pSpecs) {
       const tex = assets.loadImageTexture(`./textures/${ps.tex}`);
@@ -300,23 +301,28 @@ export class PhotoidTimeScene implements ISceneController {
     this.gargantuaGroup.add(this.gargantuaHandle.mesh);
     this.gargantuaGroup.position.set(3.8, 0.15, -0.5);
     this.gargantuaGroup.rotation.z = -0.14;
-    this.gargantuaGroup.scale.setScalar(0.68);
+    this.gargantuaGroup.scale.setScalar(0.56);
     this.group.add(this.gargantuaGroup);
 
     const clockRoot = new THREE.Group();
-    clockRoot.position.copy(this.gargantuaGroup.position);
+    this.clockRoot = clockRoot;
+    clockRoot.position.set(
+      this.gargantuaGroup.position.x,
+      this.gargantuaGroup.position.y + 0.14,
+      this.gargantuaGroup.position.z,
+    );
     this.group.add(clockRoot);
 
     const outerRing = new THREE.Mesh(
-      new THREE.TorusGeometry(2.58, 0.005, 10, 96),
-      new THREE.MeshBasicMaterial({ color: PALETTE.amber, transparent: true, opacity: 0.22 }),
+      new THREE.TorusGeometry(2.74, 0.011, 10, 96),
+      new THREE.MeshBasicMaterial({ color: PALETTE.amber, transparent: true, opacity: 0.28 }),
     );
     outerRing.rotation.x = Math.PI / 2;
     clockRoot.add(outerRing);
 
     const innerRing = new THREE.Mesh(
-      new THREE.TorusGeometry(2.04, 0.005, 10, 96),
-      new THREE.MeshBasicMaterial({ color: PALETTE.cyan, transparent: true, opacity: 0.24 }),
+      new THREE.TorusGeometry(2.22, 0.011, 10, 96),
+      new THREE.MeshBasicMaterial({ color: PALETTE.cyan, transparent: true, opacity: 0.30 }),
     );
     innerRing.rotation.x = Math.PI / 2;
     clockRoot.add(innerRing);
@@ -325,12 +331,12 @@ export class PhotoidTimeScene implements ISceneController {
     for (let i = 0; i < 12; i++) {
       const a = (i / 12) * Math.PI * 2;
       tickPts.push(
-        Math.cos(a) * 2.48,
+        Math.cos(a) * 2.64,
         0,
-        Math.sin(a) * 2.48,
-        Math.cos(a) * 2.68,
+        Math.sin(a) * 2.64,
+        Math.cos(a) * 2.86,
         0,
-        Math.sin(a) * 2.68,
+        Math.sin(a) * 2.86,
       );
     }
     const tickGeo = new THREE.BufferGeometry();
@@ -343,17 +349,17 @@ export class PhotoidTimeScene implements ISceneController {
     );
 
     const outerHand = new THREE.Mesh(
-      new THREE.SphereGeometry(0.078, 16, 12),
+      new THREE.SphereGeometry(0.084, 16, 12),
       new THREE.MeshBasicMaterial({ color: new THREE.Color(1.35, 1.05, 0.52) }),
     );
-    outerHand.position.set(2.58, 0, 0);
+    outerHand.position.set(2.74, 0, 0);
     this.clockOuterPivot.add(outerHand);
 
     const innerHand = new THREE.Mesh(
-      new THREE.SphereGeometry(0.068, 16, 12),
+      new THREE.SphereGeometry(0.072, 16, 12),
       new THREE.MeshBasicMaterial({ color: new THREE.Color(0.58, 1.18, 1.42) }),
     );
-    innerHand.position.set(2.04, 0, 0);
+    innerHand.position.set(2.22, 0, 0);
     this.clockInnerPivot.add(innerHand);
 
     clockRoot.add(this.clockOuterPivot, this.clockInnerPivot);
@@ -427,7 +433,8 @@ export class PhotoidTimeScene implements ISceneController {
     this.plasmaShell.visible = postCycle > 0 && postCycle < 0.85 && metrics.canUnbindSun;
     if (this.plasmaShell.visible) {
       const pProg = postCycle / 0.85;
-      this.plasmaShell.scale.setScalar(0.75 + pProg * 1.65);
+      // Cap plasma shell cleanly below innermost planet orbit (1.48) so unconsumed planets never render inside it
+      this.plasmaShell.scale.setScalar(0.68 + pProg * 0.62);
       this.plasmaMat.uniforms.uProgress.value = pProg;
       this.plasmaMat.uniforms.uOpacity.value = Math.sin(pProg * Math.PI) * 0.86;
     }
@@ -491,12 +498,13 @@ export class PhotoidTimeScene implements ISceneController {
 
     const rs = state.dilationRsRatio;
     this.gargantuaGroup.visible = rs > 0.02;
+    this.clockRoot.visible = this.gargantuaGroup.visible;
     if (this.gargantuaGroup.visible) {
       this.gargantuaHandle.material.uniforms.uTime.value = elapsed;
       this.gargantuaHandle.material.uniforms.uBetaMax.value = 0.35 + rs * 0.55;
       this.gargantuaHandle.material.uniforms.uOpacity.value = Math.min(0.98, 0.55 + rs * 0.55);
       this.gargantuaHandle.material.uniforms.uHasStarEnv.value = ctx.assets.milkyWayTex.image ? 1 : 0;
-      this.gargantuaGroup.scale.setScalar(0.42 + rs * 0.30);
+      this.gargantuaGroup.scale.setScalar(0.46 + rs * 0.28);
     }
 
     const totalDilation =

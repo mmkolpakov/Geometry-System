@@ -87,7 +87,7 @@ export class RedemptionCCCScene implements ISceneController {
     sGeo.setAttribute("position", new THREE.BufferAttribute(surfPos, 3));
     sGeo.setAttribute("color", new THREE.BufferAttribute(surfCols, 3));
     sGeo.setIndex(surfIndices);
-    sGeo.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 2.4);
+    sGeo.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 3.2);
 
     this.cyMesh = new THREE.Mesh(
       sGeo,
@@ -106,7 +106,7 @@ export class RedemptionCCCScene implements ISceneController {
       "position",
       new THREE.BufferAttribute(new Float32Array(LINE_VERT_COUNT * 3), 3),
     );
-    lGeo.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 2.4);
+    lGeo.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 3.2);
     this.cyLines = new THREE.LineSegments(
       lGeo,
       new THREE.LineBasicMaterial({
@@ -127,7 +127,7 @@ export class RedemptionCCCScene implements ISceneController {
     ];
     const beadGeo = new THREE.SphereGeometry(0.042, 12, 10);
     for (let i = 0; i < 4; i++) {
-      const radius = 1.65 + i * 0.44;
+      const radius = 1.88 + i * 0.46;
       const pivot = new THREE.Group();
       pivot.rotation.x = 0.28 + (i - 1.5) * 0.16;
       const hdrCol = new THREE.Color(...ringColors[i]);
@@ -247,8 +247,18 @@ export class RedemptionCCCScene implements ISceneController {
     }
 
     const ui = UI_STRINGS[state.locale];
-    const cyScr = ctx.projectToScreen(this.tmpPosA.set(0, 1.38, 0));
-    const aeonScr = ctx.projectToScreen(this.tmpPosB.set(2.35, -1.1, 0));
+    const cyTop = this.tmpPosA
+      .set(0, 1.48 * this.cyGroup.scale.y, 0)
+      .applyQuaternion(this.cyGroup.quaternion);
+    const cyScr = ctx.projectToScreen(cyTop);
+    const outerPivot = this.aeonPivots[this.aeonPivots.length - 1];
+    if (outerPivot) {
+      outerPivot.updateMatrixWorld();
+      this.tmpPosB.set(3.26, 0, 0).applyMatrix4(outerPivot.matrixWorld);
+    } else {
+      this.tmpPosB.set(2.35, -1.1, 0);
+    }
+    const aeonScr = ctx.projectToScreen(this.tmpPosB);
     labelsOut.push(
       {
         id: "ccc-cy",

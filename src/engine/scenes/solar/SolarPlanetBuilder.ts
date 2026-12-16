@@ -170,7 +170,9 @@ export class SolarPlanetBuilder {
       this.planetSurfaces.set(body.id, surfaceMesh);
 
       if (isStar) {
-        root.add(this.ctx.createCoronaShell(ASTRO.SOLAR_TEFF_K, cfg.radius * 1.38));
+        const coronaShell = this.ctx.createCoronaShell(ASTRO.SOLAR_TEFF_K, cfg.radius * 1.38);
+        coronaShell.userData.coronaMult = 1.38;
+        root.add(coronaShell);
         root.add(this.ctx.createCoronaSprite(ASTRO.SOLAR_TEFF_K, cfg.radius * 4.0, 0.42));
         const flare = this.ctx.createAnamorphicFlare(
           ASTRO.SOLAR_TEFF_K,
@@ -300,6 +302,7 @@ export class SolarPlanetBuilder {
         assets.sphereMed,
         new THREE.MeshStandardMaterial({
           map: mTex,
+          color: ms.id === "triton" ? "#e6cfc8" : "#ffffff",
           roughness: 0.88,
           metalness: 0.04,
           ...(mNorm ? { normalMap: mNorm, normalScale: new THREE.Vector2(0.65, 0.65) } : {}),
@@ -423,7 +426,7 @@ export class SolarPlanetBuilder {
       const h2 = hashIndex(i, 12);
       const h3 = hashIndex(i, 13);
       this.kuiperSeeds.push({
-        aAu: 30.8 + h1 * 15.2,
+        aAu: 33.2 + h1 * 13.8,
         angle: h2 * Math.PI * 2,
         yOff: (h3 - 0.5) * 0.55,
         scale: 0.014 + (i % 5) * 0.004,
@@ -510,7 +513,9 @@ export class SolarPlanetBuilder {
       for (const ch of children) {
         if (ch === surface || ch === tiltPivot) continue;
         if (ch instanceof THREE.Mesh && ch.material instanceof THREE.ShaderMaterial) {
-          if ("uIntensity" in ch.material.uniforms) {
+          if (typeof ch.userData.coronaMult === "number") {
+            ch.scale.setScalar(propR * ch.userData.coronaMult);
+          } else if ("uIntensity" in ch.material.uniforms) {
             const cfg = PLANET_VISUALS[body.id];
             ch.scale.setScalar(propR * (cfg?.atmo?.radiusMult ?? 1.1));
           } else if ("uPlanetRadius" in ch.material.uniforms) {
@@ -541,15 +546,13 @@ export class SolarPlanetBuilder {
     }
 
     if (this.plutoSurface) {
-      this.plutoSurface.scale.setScalar(physical ? 0.0085 : 0.08);
+      this.plutoSurface.scale.setScalar(physical ? 0.0028 : 0.08);
     }
     if (this.ceresMesh) {
-      this.ceresMesh.scale.setScalar(physical ? 0.0038 : 0.052);
+      this.ceresMesh.scale.setScalar(physical ? 0.0028 : 0.052);
     }
     for (const { mesh, spec } of this.moonMeshes.values()) {
-      mesh.scale.setScalar(
-        physical ? Math.max(0.0024, spec.radius * 0.14) : spec.radius,
-      );
+      mesh.scale.setScalar(physical ? spec.physicalRadius : spec.radius);
       const orbitLine = this.moonOrbitLines.get(spec.id);
       if (orbitLine) {
         const orbitR = physical ? spec.physicalOrbitRadius : spec.orbitRadius;

@@ -168,8 +168,8 @@ export function getAudioWaveBank(ctx: AudioContext): AudioWaveBank {
     cleanGuitarWave: buildPeriodicWave(ctx, [0.95, 0.62, 0.34, 0.38, 0.19, 0.22, 0.09, 0.11]),
     // Metallic drum hi-hat partial complex
     metallicHatWave: buildPeriodicWave(ctx, [0.2, 0.4, 0.15, 0.85, 0.3, 0.95, 0.45, 0.75, 0.6, 0.5]),
-    cathedralImpulse: createCathedralImpulse(ctx, 4.4),
-    roomImpulse: createRoomImpulse(ctx, 0.42),
+    cathedralImpulse: createCathedralImpulse(ctx, 2.6),
+    roomImpulse: createRoomImpulse(ctx, 0.36),
     pinkNoiseBuffer: createPinkNoiseBuffer(ctx, 0.8),
     warmDriveCurve: createSoftClipCurve(1.22),
     brassDriveCurve: createSoftClipCurve(2.15),

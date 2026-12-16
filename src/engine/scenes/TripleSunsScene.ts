@@ -424,8 +424,26 @@ export class TripleSunsScene implements ISceneController {
         if (ptLight) {
           ptLight.color.setRGB(lr, lg, lb);
         }
-      } else if (this.planetAtmoMat && this.tripleMeshes[0]) {
-        this.planetAtmoMat.uniforms.uSunWorldPos.value.copy(this.tripleMeshes[0].position);
+      } else if (this.planetAtmoMat) {
+        // Track dominant star by luminous flux / dist^2 instead of hardcoded star 0
+        let bestIdx = 0;
+        let bestWeight = -1;
+        for (let sIdx = 0; sIdx < Math.min(3, bodies.length); sIdx++) {
+          const sb = bodies[sIdx];
+          if (sb.kind !== "star") continue;
+          const dx = sb.pos[0] - b.pos[0];
+          const dy = sb.pos[1] - b.pos[1];
+          const dz = sb.pos[2] - b.pos[2];
+          const w = sb.luminosity / Math.max(0.05, dx * dx + dy * dy + dz * dz);
+          if (w > bestWeight) {
+            bestWeight = w;
+            bestIdx = sIdx;
+          }
+        }
+        const domStar = this.tripleMeshes[bestIdx];
+        if (domStar) {
+          this.planetAtmoMat.uniforms.uSunWorldPos.value.copy(domStar.position);
+        }
       }
 
       if (advanced) {

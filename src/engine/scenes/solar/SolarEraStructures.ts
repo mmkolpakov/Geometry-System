@@ -273,8 +273,9 @@ export class SolarEraStructures {
       ["uranus", 0.20],
       ["neptune", 0.20],
     ] as const) {
-      const coneGeo = new THREE.CylinderGeometry(0.12 * rad, rad * 1.02, 2.2, 24, 1, true);
-      coneGeo.translate(0, 1.1, 0);
+      const coneGeo = new THREE.CylinderGeometry(0.12 * rad, rad * 1.0, 2.2, 24, 1, true);
+      // Offset cone base to start cleanly at planet limb instead of cutting inside globe
+      coneGeo.translate(0, 1.1 + rad, 0);
       coneGeo.rotateX(Math.PI / 2);
       const umbra = new THREE.Mesh(
         coneGeo,
@@ -440,11 +441,11 @@ export class SolarEraStructures {
         const propR = getPlanetVisualRadius(id, radiusKm, baseR, physical);
         const relScale = propR / baseR;
         const overviewOffset =
-          id === "saturn" ? 1.28 : id === "jupiter" ? 1.12 : id === "uranus" ? 0.82 : 0.78;
+          id === "saturn" ? 1.34 : id === "jupiter" ? 1.22 : id === "uranus" ? 0.84 : 0.78;
         const offset = physical
           ? id === "saturn"
-            ? propR * 3.1
-            : propR * 2.75
+            ? propR * 4.8
+            : propR * 4.4
           : overviewOffset;
 
         this.tmpDir.copy(planet.position).normalize();
@@ -479,8 +480,8 @@ export class SolarEraStructures {
       }
 
       if (this.plutoVaultGroup) {
-        this.plutoVaultGroup.position.set(0, physical ? 0.0085 : 0.08, 0);
-        this.plutoVaultGroup.scale.setScalar(physical ? 0.019 : 0.18);
+        this.plutoVaultGroup.position.set(0, physical ? 0.003 : 0.082, 0);
+        this.plutoVaultGroup.scale.setScalar(physical ? 0.0085 : 0.18);
       }
     }
   }

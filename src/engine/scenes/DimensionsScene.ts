@@ -388,7 +388,12 @@ export class DimensionsScene implements ISceneController {
         this.tmpDir.copy(this.tmpB).sub(this.tmpA);
         const len = Math.max(0.001, this.tmpDir.length());
         this.dummy.position.copy(this.tmpA).addScaledVector(this.tmpDir, 0.5);
-        this.dummy.quaternion.setFromUnitVectors(this.tmpUp, this.tmpDir.divideScalar(len));
+        this.tmpDir.divideScalar(len);
+        if (this.tmpUp.dot(this.tmpDir) < -0.999) {
+          this.dummy.quaternion.set(1, 0, 0, 0);
+        } else {
+          this.dummy.quaternion.setFromUnitVectors(this.tmpUp, this.tmpDir);
+        }
         this.dummy.scale.set(0.85 + wMid * 0.45, len, 0.85 + wMid * 0.45);
         this.dummy.updateMatrix();
         this.tesseractStruts.setMatrixAt(eIdx, this.dummy.matrix);
@@ -446,7 +451,7 @@ export class DimensionsScene implements ISceneController {
       const f = this.localFlatten;
       this.flattenPlane.position.set(
         THREE.MathUtils.lerp(3.6, 0.2, f),
-        -0.02,
+        -0.36,
         0,
       );
       this.flattenPlaneMat.uniforms.uProgress.value = f;
@@ -455,10 +460,10 @@ export class DimensionsScene implements ISceneController {
       const waveWorldR = (0.06 + f * 0.96) * 4.8;
       const distSun = this.flattenPlane.position.length();
       const sunCollapse = THREE.MathUtils.smoothstep(waveWorldR - distSun, -0.35, 0.55);
-      const sunSpread = 1 + sunCollapse * 1.4;
+      const sunSpread = 1 + sunCollapse * 0.45;
       this.flatSunMesh.scale.set(
         sunSpread,
-        Math.max(0.004, 1 - sunCollapse * 0.996),
+        Math.max(0.02, 1 - sunCollapse * 0.98),
         sunSpread,
       );
 
@@ -472,11 +477,11 @@ export class DimensionsScene implements ISceneController {
           z - this.flattenPlane.position.z,
         );
         const collapse = THREE.MathUtils.smoothstep(waveWorldR - dWave, -0.35, 0.45);
-        const spread = 1 + collapse * 1.4;
+        const spread = 1 + collapse * 0.45;
         p.mesh.position.set(x, y3d * (1 - collapse), z);
         p.mesh.scale.set(
           spread,
-          Math.max(0.004, 1 - collapse * 0.996),
+          Math.max(0.025, 1 - collapse * 0.975),
           spread,
         );
         p.orbit.scale.set(1, Math.max(0.001, 1 - collapse), 1);
