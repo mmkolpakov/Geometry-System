@@ -87,6 +87,23 @@ test.describe("Ephemeris v9.0 Observatory E2E (Full 4-Book Saga)", () => {
     await page.getByTestId("orbital-btn-iss").click();
     await page.getByTestId("solar-frame-earth").click();
 
+    // Verify self-hosted Draco WASM actually decodes NASA spacecraft .glb models
+    await expect
+      .poll(
+        async () =>
+          page.evaluate(() => {
+            const list = (globalThis as { __EPHEMERIS_GLBS__?: string[] }).__EPHEMERIS_GLBS__ ?? [];
+            return {
+              count: list.length,
+              hasIss: list.includes("./models/iss.glb"),
+              hasJwst: list.includes("./models/jwst.glb"),
+              hasVoyager: list.includes("./models/voyager.glb"),
+            };
+          }),
+        { timeout: 25_000 },
+      )
+      .toMatchObject({ hasIss: true, hasJwst: true, hasVoyager: true });
+
     // Verify Physical 1:1 scale toggle keeps ISS & Framing accessible
     await page.getByTestId("solar-scale-toggle").click();
     await expect(page.getByTestId("solar-scale-toggle")).toHaveAttribute("aria-pressed", "true");
@@ -304,9 +321,21 @@ test.describe("Ephemeris v9.0 Observatory E2E (Full 4-Book Saga)", () => {
     await page.getByTestId("music-deck-button").click();
     await expect(page.getByTestId("music-deck-popover")).toBeVisible();
     await page.getByTestId("audio-track-kino-pulse").click();
-    await page.waitForTimeout(450);
 
     await expect(audioBtn).toHaveAttribute("aria-pressed", "true");
+    await expect
+      .poll(
+        async () =>
+          page.evaluate(() => {
+            const d = (
+              window as unknown as { __ephemerisAudioDiag?: () => AudioDiagnostics }
+            ).__ephemerisAudioDiag?.();
+            return d?.rms ?? 0;
+          }),
+        { timeout: 6_000 },
+      )
+      .toBeGreaterThan(0.001);
+
     const kinoDiag = await page.evaluate(() =>
       (window as unknown as { __ephemerisAudioDiag?: () => AudioDiagnostics }).__ephemerisAudioDiag?.(),
     );
@@ -314,7 +343,6 @@ test.describe("Ephemeris v9.0 Observatory E2E (Full 4-Book Saga)", () => {
     expect(kinoDiag?.state).toBe("running");
     expect(kinoDiag?.theme).toBe("kino-pulse");
     expect(kinoDiag?.bpm).toBe(124);
-    expect(kinoDiag?.rms ?? 0).toBeGreaterThan(0.001);
 
     await page.getByTestId("audio-track-interstellar").click();
     await page.waitForTimeout(220);

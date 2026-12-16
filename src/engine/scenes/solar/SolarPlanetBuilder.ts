@@ -143,12 +143,19 @@ export class SolarPlanetBuilder {
           : body.id === "mercury"
             ? assets.mercuryTex
             : assets.uranusTex;
+        const normalMap = cfg.normalFile
+          ? assets.loadImageTexture(`./textures/${cfg.normalFile}`, false)
+          : null;
         mat = new THREE.MeshStandardMaterial({
           map,
-          bumpMap: cfg.isGas ? assets.gasBandBumpTex : assets.rockyBumpTex,
-          bumpScale: cfg.isGas ? 0.008 : 0.018,
           roughness: cfg.roughness,
           metalness: 0.04,
+          ...(normalMap
+            ? { normalMap, normalScale: new THREE.Vector2(0.55, 0.55) }
+            : {
+                bumpMap: cfg.isGas ? assets.gasBandBumpTex : assets.rockyBumpTex,
+                bumpScale: cfg.isGas ? 0.008 : 0.018,
+              }),
         });
       }
 
@@ -191,7 +198,7 @@ export class SolarPlanetBuilder {
               polygonOffsetUnits: -1,
             }),
           );
-          this.earthCloudsMesh.scale.setScalar(cfg.radius * 1.03);
+          this.earthCloudsMesh.scale.setScalar(cfg.radius * 1.012);
           tiltPivot.add(this.earthCloudsMesh);
         }
         const rim = new THREE.Mesh(
@@ -286,12 +293,16 @@ export class SolarPlanetBuilder {
           : this.planetRoots.get(ms.parentId);
       if (!parentRoot) continue;
       const mTex = assets.loadImageTexture(`./textures/${ms.texFile}`);
+      const mNorm = ms.normalFile
+        ? assets.loadImageTexture(`./textures/${ms.normalFile}`, false)
+        : null;
       const moonMesh = new THREE.Mesh(
-        assets.sphereLow,
+        assets.sphereMed,
         new THREE.MeshStandardMaterial({
           map: mTex,
           roughness: 0.88,
           metalness: 0.04,
+          ...(mNorm ? { normalMap: mNorm, normalScale: new THREE.Vector2(0.65, 0.65) } : {}),
         }),
       );
       moonMesh.scale.setScalar(ms.radius);

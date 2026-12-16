@@ -43,6 +43,7 @@ export interface ActEnvironmentConfig {
   selfLit?: boolean;
   ambientIntensity?: number;
   keyIntensity?: number;
+  environmentIntensity?: number;
   showAmbientStars?: boolean;
   showMilkyWay?: boolean;
   bloomStrength?: number;

@@ -130,14 +130,14 @@ export const STAR_SURFACE_FRAGMENT = /* glsl */ `
 
     float surf = clamp(conv * (1.0 - 0.68 * umbra - 0.26 * penumbra) + faculae, 0.06, 1.45);
 
-    vec3 sunDark = uColor * vec3(0.46, 0.33, 0.19);
-    vec3 sunBright = uColor * 1.24 + vec3(0.22, 0.14, 0.04);
+    vec3 sunDark = uColor * vec3(0.48, 0.34, 0.19);
+    vec3 sunBright = uColor * 1.62 + vec3(0.32, 0.19, 0.05);
     vec3 col = mix(sunDark, sunBright, safePow(mu, 0.55) * surf) * limb;
-    col += (uColor * 1.65 + vec3(0.35, 0.24, 0.08)) * smoothstep(0.54, 0.61, spotField) * (1.0 - umbra) * 0.42 * limb;
+    col += (uColor * 2.15 + vec3(0.44, 0.28, 0.09)) * smoothstep(0.54, 0.61, spotField) * (1.0 - umbra) * 0.48 * limb;
 
     // Chromospheric limb prominence glow triggers subtle bloom only at silhouette rim
-    float rim = safePow(oneMinusMu, 3.2) * 0.88;
-    col += (uColor * 1.28 + vec3(0.24, 0.10, 0.02)) * rim;
+    float rim = safePow(oneMinusMu, 3.2) * 1.15;
+    col += (uColor * 1.48 + vec3(0.28, 0.12, 0.02)) * rim;
     gl_FragColor = vec4(col, 1.0);
   }
 `;
@@ -171,7 +171,8 @@ export const STAR_CORONA_SHELL_FRAGMENT = /* glsl */ `
   void main() {
     // Inner face of BackSide sphere: clears solar center cleanly while framing tangent K-corona streamers
     float ndv = clamp(abs(dot(safeNormalize(vNormal, vec3(0.0, 0.0, 1.0)), safeNormalize(vViewDir, vec3(0.0, 0.0, 1.0)))), 0.0, 1.0);
-    float band = smoothstep(0.0, 0.42, ndv) * safePow(clamp(1.0 - smoothstep(0.32, 0.96, ndv), 0.0, 1.0), 2.4);
+    float outerFade = smoothstep(0.0, 0.56, ndv);
+    float band = outerFade * outerFade * safePow(clamp(1.0 - smoothstep(0.34, 0.96, ndv), 0.0, 1.0), 2.5);
     float eqStreamer = safePow(max(0.0, 1.0 - abs(vLocalPos.y)), 2.2) *
       fbm(vec3(atan(vLocalPos.z, vLocalPos.x) * 4.0, vLocalPos.y * 6.0, uTime * 0.08));
     float streamer = fbm(vLocalPos * 4.2 + vec3(uTime * 0.14, -uTime * 0.09, uTime * 0.11));

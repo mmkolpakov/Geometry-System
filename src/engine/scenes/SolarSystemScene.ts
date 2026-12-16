@@ -125,8 +125,9 @@ export class SolarSystemScene implements ISceneController {
   getEnvironment(): ActEnvironmentConfig {
     return {
       selfLit: true,
-      ambientIntensity: 0.22,
+      ambientIntensity: 0.07,
       keyIntensity: 0,
+      environmentIntensity: 0.34,
       showAmbientStars: true,
       showMilkyWay: true,
       bloomStrength: 0.28,

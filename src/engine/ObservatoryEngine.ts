@@ -10,6 +10,7 @@ import { RenderPass } from "three/addons/postprocessing/RenderPass.js";
 import { ShaderPass } from "three/addons/postprocessing/ShaderPass.js";
 import { UnrealBloomPass } from "three/addons/postprocessing/UnrealBloomPass.js";
 import { OutputPass } from "three/addons/postprocessing/OutputPass.js";
+import { FXAAShader } from "three/addons/shaders/FXAAShader.js";
 import { kelvinToLinearRgb } from "../domain/blackbody";
 import { ACT_ORDER, useObservatoryStore, type ActId } from "../state/observatoryStore";
 import { EngineAssetRegistry } from "./assetRegistry";
@@ -18,13 +19,14 @@ import { PALETTE } from "./palette";
 import { disposeObjectTree } from "./modelUtils";
 import { disposeSceneGroup } from "./sceneHelpers";
 import {
+  DISPLAY_DITHER_SHADER,
+  LINEAR_VIGNETTE_SHADER,
   MILKY_WAY_FRAGMENT,
   MILKY_WAY_VERTEX,
   STAR_CORONA_SHELL_FRAGMENT,
   STAR_CORONA_SHELL_VERTEX,
   STAR_SURFACE_FRAGMENT,
   STAR_SURFACE_VERTEX,
-  VIGNETTE_DITHER_SHADER,
 } from "./shaders";
 import { SCENE_LOADERS, createStartupController } from "./scenes/registry";
 import {
@@ -38,7 +40,7 @@ import type {
   ScreenLabel,
 } from "./types";
 
-const MAX_DPR = 1.75;
+const MAX_DPR = 2.0;
 
 export class ObservatoryEngine {
   private readonly container: HTMLElement;
@@ -52,7 +54,9 @@ export class ObservatoryEngine {
 
   private composer: EffectComposer | null = null;
   private bloomPass: UnrealBloomPass | null = null;
+  private vignettePass: ShaderPass | null = null;
   private outputPass: OutputPass | null = null;
+  private fxaaPass: ShaderPass | null = null;
   private finishPass: ShaderPass | null = null;
   private composerTarget: THREE.WebGLRenderTarget | null = null;
   private resizeObserver: ResizeObserver | null = null;
@@ -153,21 +157,39 @@ export class ObservatoryEngine {
       Boolean((globalThis as { navigator?: { webdriver?: boolean } }).navigator?.webdriver);
 
     this.assets = new EngineAssetRegistry(this.renderer, isSw);
+    if (this.assets.envMap) {
+      this.scene.environment = this.assets.envMap;
+    }
+    this.assets.upgradeCosmicEnvMap(this.renderer, (envMap) => {
+      if (!this.disposed) {
+        this.scene.environment = envMap;
+      }
+    });
 
     this.ambientLight = new THREE.AmbientLight("#8ca4c8", 0.34);
     this.keyLight = new THREE.DirectionalLight("#fff5e6", 1.35);
     this.keyLight.position.set(12, 16, 10);
     this.scene.add(this.ambientLight, this.keyLight);
 
+    const mwMat = new THREE.ShaderMaterial({
+      vertexShader: MILKY_WAY_VERTEX,
+      fragmentShader: MILKY_WAY_FRAGMENT,
+      uniforms: {
+        uMilkyWayMap: { value: this.assets.milkyWayTex },
+        uHasMilkyWayMap: { value: this.assets.milkyWayTex.image ? 1 : 0 },
+      },
+      side: THREE.BackSide,
+      depthWrite: false,
+    });
     this.milkyWayDome = new THREE.Mesh(
       new THREE.SphereGeometry(1150, 36, 24),
-      new THREE.ShaderMaterial({
-        vertexShader: MILKY_WAY_VERTEX,
-        fragmentShader: MILKY_WAY_FRAGMENT,
-        side: THREE.BackSide,
-        depthWrite: false,
-      }),
+      mwMat,
     );
+    if (!this.assets.milkyWayTex.image) {
+      this.assets.loadImageTexture("./textures/milkyway-2020.webp", true, () => {
+        mwMat.uniforms.uHasMilkyWayMap.value = 1;
+      });
+    }
     this.scene.add(this.milkyWayDome);
 
     this.ambientStars = buildAmbientFallbackStars(dpr);
@@ -213,7 +235,7 @@ export class ObservatoryEngine {
     try {
       const w = Math.max(1, this.container.clientWidth || window.innerWidth);
       const h = Math.max(1, this.container.clientHeight || window.innerHeight);
-      const maxSamples = Math.min(4, this.renderer.capabilities.maxSamples || 4);
+      const maxSamples = Math.min(4, this.renderer.capabilities.maxSamples ?? 0);
       this.composerTarget = new THREE.WebGLRenderTarget(w, h, {
         type: THREE.HalfFloatType,
         samples: isSw ? 0 : maxSamples,
@@ -232,9 +254,19 @@ export class ObservatoryEngine {
         0.98,
       );
       this.composer.addPass(this.bloomPass);
+      this.vignettePass = new ShaderPass(LINEAR_VIGNETTE_SHADER);
+      this.composer.addPass(this.vignettePass);
       this.outputPass = new OutputPass();
       this.composer.addPass(this.outputPass);
-      this.finishPass = new ShaderPass(VIGNETTE_DITHER_SHADER);
+      if (!isSw && maxSamples === 0) {
+        this.fxaaPass = new ShaderPass(FXAAShader);
+        this.fxaaPass.material.uniforms.resolution.value.set(
+          1 / (w * dpr),
+          1 / (h * dpr),
+        );
+        this.composer.addPass(this.fxaaPass);
+      }
+      this.finishPass = new ShaderPass(DISPLAY_DITHER_SHADER);
       this.composer.addPass(this.finishPass);
     } catch (err) {
       console.warn("[Ephemeris] Falling back from HDR EffectComposer:", err);
@@ -242,6 +274,8 @@ export class ObservatoryEngine {
       this.composerTarget = null;
       this.composer = null;
       this.bloomPass = null;
+      this.vignettePass = null;
+      this.fxaaPass = null;
       this.finishPass = null;
     }
 
@@ -413,6 +447,7 @@ export class ObservatoryEngine {
     }
     this.keyLight.intensity = env.keyIntensity ?? (env.selfLit ? 0 : 1.35);
     this.ambientLight.intensity = env.ambientIntensity ?? (env.selfLit ? 0.24 : 0.48);
+    this.scene.environmentIntensity = env.environmentIntensity ?? (env.selfLit ? 0.45 : 0.65);
     this.renderer.shadowMap.enabled = env.shadowMapEnabled ?? false;
     this.scene.fog = env.fog ?? null;
 
@@ -486,6 +521,10 @@ export class ObservatoryEngine {
     this.bloomPass?.resolution.set(
       Math.max(1, Math.floor(w * dpr * bloomScale)),
       Math.max(1, Math.floor(h * dpr * bloomScale)),
+    );
+    this.fxaaPass?.material.uniforms.resolution.value.set(
+      1 / Math.max(1, w * dpr),
+      1 / Math.max(1, h * dpr),
     );
 
     if (this.ambientStars) {
@@ -715,6 +754,7 @@ export class ObservatoryEngine {
         Math.max(1, Math.floor(outW * 0.5)),
         Math.max(1, Math.floor(outH * 0.5)),
       );
+      this.fxaaPass?.material.uniforms.resolution.value.set(1 / outW, 1 / outH);
       if (this.ambientStars) {
         (this.ambientStars.material as THREE.ShaderMaterial).uniforms.uPixelRatio.value =
           exportDpr;
@@ -753,6 +793,10 @@ export class ObservatoryEngine {
       this.bloomPass?.resolution.set(
         Math.max(1, Math.floor(rw * restoreDpr * rwScale)),
         Math.max(1, Math.floor(rh * restoreDpr * rwScale)),
+      );
+      this.fxaaPass?.material.uniforms.resolution.value.set(
+        1 / Math.max(1, rw * restoreDpr),
+        1 / Math.max(1, rh * restoreDpr),
       );
       if (this.ambientStars) {
         (this.ambientStars.material as THREE.ShaderMaterial).uniforms.uPixelRatio.value =
@@ -809,7 +853,9 @@ export class ObservatoryEngine {
     );
 
     this.finishPass?.dispose();
+    this.fxaaPass?.dispose();
     this.outputPass?.dispose();
+    this.vignettePass?.dispose();
     this.bloomPass?.dispose();
     this.composer?.dispose();
     this.composerTarget?.dispose();

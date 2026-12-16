@@ -26,6 +26,8 @@ export const GARGANTUA_RAYMARCH_FRAGMENT = /* glsl */ `
   uniform float uBetaMax;
   uniform float uOpacity;
   uniform float uProxyRadius;
+  uniform sampler2D uStarEnvMap;
+  uniform float uHasStarEnv;
   varying vec3 vLocalPos;
   varying vec3 vLocalCam;
 
@@ -80,9 +82,10 @@ export const GARGANTUA_RAYMARCH_FRAGMENT = /* glsl */ `
     float gFactor = clamp(dopplerD * gravRedshift, 0.24, 2.48);
     float beam = clamp(safePow(gFactor, 3.6), 0.08, 3.4);
 
-    vec3 cIsco = vec3(1.95, 1.72, 1.36);
-    vec3 cMid = vec3(1.38, 0.66, 0.17);
-    vec3 cEdge = vec3(0.42, 0.10, 0.022);
+    // Planck blackbody thermal emission: 9200 K ISCO inner plasma -> 4600 K golden mid-disk -> 1800 K ember edge
+    vec3 cIsco = vec3(1.88, 1.94, 2.18);
+    vec3 cMid = vec3(1.52, 0.78, 0.22);
+    vec3 cEdge = vec3(0.46, 0.11, 0.024);
     vec3 col = t < 0.26
       ? mix(cIsco, cMid, t / 0.26)
       : mix(cMid, cEdge, (t - 0.26) / 0.74);
@@ -97,7 +100,15 @@ export const GARGANTUA_RAYMARCH_FRAGMENT = /* glsl */ `
 
   vec3 sampleBackgroundLensed(vec3 d, float deflection) {
     vec3 nd = safeNormalize(d, vec3(0.0, 0.0, 1.0));
-    // Tangential Einstein-arc shear near strong gravitational deflection
+    if (uHasStarEnv > 0.5) {
+      vec2 eqUv = vec2(
+        atan(nd.z, nd.x) / 6.28318530718 + 0.5,
+        asin(clamp(nd.y, -1.0, 1.0)) / 3.14159265359 + 0.5
+      );
+      vec3 realSky = texture2D(uStarEnvMap, eqUv).rgb;
+      return realSky * (0.62 + deflection * 1.15);
+    }
+    // Synchronous fallback starfield before milkyway-2020.webp finishes uploading
     vec3 arcCoord = vec3(nd.x * (1.0 - deflection * 0.45), nd.y, nd.z * (1.0 + deflection * 0.45));
     vec3 p = arcCoord * 60.0;
     vec3 cell = floor(p);
@@ -111,7 +122,6 @@ export const GARGANTUA_RAYMARCH_FRAGMENT = /* glsl */ `
       starTerm = exp(-r * r * 34.0) * smoothstep(0.85, 1.0, h);
       starTint = mix(vec3(0.75, 0.90, 1.22), vec3(1.22, 0.92, 0.66), fract(h * 17.3));
     }
-    // Aligned galactic plane with MILKY_WAY_FRAGMENT normal (0.45, 0.49, -0.74)
     float bCoord = dot(nd, normalize(vec3(0.45, 0.49, -0.74)));
     float gal = exp(-bCoord * bCoord * 12.0);
     vec3 mw = vec3(0.055, 0.088, 0.165) * gal;
@@ -205,11 +215,14 @@ export const GARGANTUA_RAYMARCH_FRAGMENT = /* glsl */ `
       vec3 finalCol = accumCol + ringCol;
       gl_FragColor = vec4(finalCol, 1.0);
     } else {
+      vec3 skyRay = transpose(diskRot) * dir;
       float deflection = length(dir - diskRot * rd);
-      float lensBoost = smoothstep(0.01, 0.22, deflection);
-      vec3 deflectedCol = sampleBackgroundLensed(dir, deflection) * lensBoost * trans;
-      vec3 finalCol = accumCol + ringCol + deflectedCol;
-      float alpha = clamp((1.0 - trans) + photonRing * 0.72 + length(deflectedCol) * 0.85, 0.0, 1.0) * uOpacity;
+      float impactNorm = length(cross(vLocalPos, rd)) / max(0.001, uProxyRadius);
+      float proxyEdgeFade = 1.0 - smoothstep(0.86, 1.0, impactNorm);
+      float lensBoost = smoothstep(0.015, 0.24, deflection) * proxyEdgeFade;
+      vec3 deflectedCol = sampleBackgroundLensed(skyRay, deflection) * lensBoost * trans;
+      vec3 finalCol = (accumCol + ringCol) * proxyEdgeFade + deflectedCol;
+      float alpha = clamp((1.0 - trans) * proxyEdgeFade + photonRing * 0.72 * proxyEdgeFade + length(deflectedCol) * 0.78, 0.0, 1.0) * uOpacity;
       if (alpha < 0.008) discard;
       gl_FragColor = vec4(finalCol * uOpacity, alpha);
     }
@@ -224,6 +237,7 @@ export interface GargantuaHandle {
 export function createGargantuaBlackHole(
   proxyRadius = 2.95,
   isSoftware = false,
+  starEnvMap: THREE.Texture | null = null,
 ): GargantuaHandle {
   const stepDefine = isSoftware
     ? "#define MAX_STEPS 34\n#define MIN_STEP 0.045\n#define MAX_STEP 0.19\n"
@@ -236,6 +250,8 @@ export function createGargantuaBlackHole(
       uBetaMax: { value: 0.58 },
       uOpacity: { value: 0.96 },
       uProxyRadius: { value: proxyRadius },
+      uStarEnvMap: { value: starEnvMap },
+      uHasStarEnv: { value: starEnvMap?.image ? 1 : 0 },
     },
     transparent: true,
     depthWrite: false,

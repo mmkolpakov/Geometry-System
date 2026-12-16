@@ -14,6 +14,7 @@ import {
   buildSpaceElevators,
   buildStaircaseProbe,
 } from "../../orbitalModels";
+import { upgradeGroupWithNASA_GLB } from "../../modelUtils";
 import { UMBRA_CONE_FRAGMENT, UMBRA_CONE_VERTEX } from "../../shaders";
 import { buildGravityBlueSpacePair } from "../../spacecraftModels";
 import type { EngineContext } from "../../types";
@@ -118,6 +119,14 @@ export class SolarEraStructures {
       assets.metalNormalTex,
       assets.envMap,
       "staircase-probe",
+    );
+    upgradeGroupWithNASA_GLB(
+      this.staircaseProbe,
+      "./models/parker.glb",
+      0.34,
+      assets,
+      "staircase-probe",
+      [Math.PI / 2, 0, 0],
     );
     this.staircaseProbe.userData.baseAu = { x: 1.85, y: 1.35, z: 0.22 };
     this.crisisSpaceGroup.add(this.staircaseProbe);

@@ -1,4 +1,4 @@
-# 星历 · EPHEMERIS · ЭФЕМЕРИДА (v9.0)
+# 星历 · EPHEMERIS · ЭФЕМЕРИДА (v10.0)
 
 [English](README.md) · [Русский](README.ru.md) · **简体中文**
 
@@ -8,7 +8,7 @@
 
 ---
 
-## 架构、电影级着色器与工程优化 (v9.0)
+## 架构、电影级着色器与工程优化 (v10.0)
 
 - **概览与 1:1 真实物理尺度全联动：** 第 01 幕统一缩放太阳半径（`0.068` < 水星近日点 `0.129`）、土星微环纹与极扁率、天王星环、15 颗主卫星轨道、JWST L2 偏移、`ISS / 天宫 / 北极-M / 格洛纳斯 / 星链`、危机太空电梯及掩体城本影锥（`minDistance = 0.004`，`near = 0.001`），并叠添黄道尘埃散射盘。
 - **已验证周期三体解与蒙哥马利形状球 ($S^2$)：** 第 02 幕收录 9 组经 Yoshida-4 9,100 步数值验证无穿插（`relE < 10⁻⁴`）的三维预设，涵盖 **布鲁克 A2 (1975)**、**Broucke–Hénon 玫瑰轨**、**Lidov–Kozai 3D (62°)** 与 **Li & Liao 三维钢琴三重奏 (`arXiv:2508.08568`)**，实时绘制 $S^2$ 构型轨迹。
@@ -28,7 +28,7 @@
 
 ---
 
-## 观测站实景截图 (v9.0)
+## 观测站实景截图 (v10.0)
 
 <img src="docs/images/red-coast-l1.png" alt="第01幕：真实历元太阳系与 NASA 航天器模型" width="860">
 
@@ -100,10 +100,11 @@ npm ci
 npm run dev           # 启动本地观测站 http://localhost:3000
 npm run bake:data     # 更新 Gaia / NASA Exoplanet Archive / JPL Horizons 数据集
 npm run bake:orbitals # 更新 ISS / 天宫 / 格洛纳斯 / 星链 / JWST 实时轨道数据
-npm run check         # TypeScript (app + node) + 54 项 Vitest 单测（8 套件）+ Vite 打包 + 7 项 Playwright 端到端测试
+npm run validate:assets # 校验 GLB Draco 解码、行星纹理与 dist <= 15 MB 预算
+npm run check           # TypeScript + 54 项 Vitest 单测 + Vite 打包 + 资产校验 + 7 项 Playwright 测试
 ```
 
-构建产物为纯静态文件（`dist/`），推送到 `main` 分支即自动部署至 **GitHub Pages**（[deploy.yml](.github/workflows/deploy.yml)），也可直接部署于 **Cloudflare Pages**（构建命令 `npm run build`，输出目录 `dist`）。
+构建产物为纯静态文件（`dist/`，硬性上限 `<= 15 MB`），推送到 `main` 分支即自动部署至 **GitHub Pages**（[deploy.yml](.github/workflows/deploy.yml)）；离线 **Blender 4.5 LTS** 资产管线位于 [`tools/blender/README.md`](tools/blender/README.md)。
 
 ## 许可与致谢
 

@@ -1,6 +1,6 @@
-# Mathematical, Numerical & Astrophysical Models (EPHEMERIS v9.0)
+# Mathematical, Numerical & Astrophysical Models (EPHEMERIS v10.0)
 
-This technical note documents the physical equations, numerical integrators, astronomical datasets, and epistemic boundaries used in **EPHEMERIS v9.0** (December 2026). All domain models live under `src/domain/` and are verified by Vitest unit tests (`npm test`, 54 assertions across 8 suites).
+This technical note documents the physical equations, numerical integrators, astronomical datasets, and epistemic boundaries used in **EPHEMERIS v10.0** (December 2026). All domain models live under `src/domain/` and are verified by Vitest unit tests (`npm test`, 54 assertions across 8 suites), alongside asset validation (`npm run validate:assets`) enforcing the `<= 15 MB` pure-GitHub-Pages budget.
 
 ---
 

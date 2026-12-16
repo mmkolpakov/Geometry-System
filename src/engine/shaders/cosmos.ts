@@ -13,13 +13,28 @@ export const MILKY_WAY_VERTEX = /* glsl */ `
 `;
 
 export const MILKY_WAY_FRAGMENT = /* glsl */ `
+  uniform sampler2D uMilkyWayMap;
+  uniform float uHasMilkyWayMap;
   varying vec3 vDir;
 
   ${GLSL_FBM_3D}
 
   void main() {
     vec3 d = normalize(vDir);
-    // Tilt galactic plane by 60.2 deg relative to ecliptic
+    if (uHasMilkyWayMap > 0.5) {
+      // Sample real NASA SVS 4851 Gaia DR2 + Tycho-2 celestial sky map in equirectangular UV
+      vec2 eqUv = vec2(
+        atan(d.z, d.x) / 6.28318530718 + 0.5,
+        asin(clamp(d.y, -1.0, 1.0)) / 3.14159265359 + 0.5
+      );
+      vec3 skyTex = texture2D(uMilkyWayMap, eqUv).rgb;
+      vec3 deepBase = vec3(0.0025, 0.0045, 0.012);
+      vec3 col = deepBase + skyTex * 0.42;
+      gl_FragColor = vec4(col, 1.0);
+      return;
+    }
+
+    // Synchronous analytical Milky Way fallback while WebP loads
     vec3 galNormal = normalize(vec3(0.45, 0.49, -0.74));
     float lat = dot(d, galNormal);
     float band = exp(-lat * lat * 18.0);

@@ -28,6 +28,12 @@ if (existsSync("public/textures/CREDITS.txt")) {
 if (existsSync("public/models/CREDITS.txt")) {
   result += "\n# 3D model credits\n\n" + readFileSync("public/models/CREDITS.txt", "utf8");
 }
+if (existsSync("public/draco/draco_decoder.wasm")) {
+  result +=
+    "\n\n# Draco 3D Mesh Compression Decoder\n\n" +
+    "Copyright 2016 The Draco Authors. Licensed under the Apache License, Version 2.0.\n" +
+    "https://github.com/google/draco\n";
+}
 
 mkdirSync("public", { recursive: true });
 writeFileSync(

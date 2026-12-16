@@ -87,7 +87,7 @@ export class PhotoidTimeScene implements ISceneController {
     this.starRoot.add(new THREE.PointLight("#fff2d6", 3.8, 20, 0.35));
 
     const pSpecs = [
-      { radius: 1.42, size: 0.068, tex: "mars.jpg", speed: 1.18, phase: 0.4, hasRing: false, hasAtmo: false },
+      { radius: 1.42, size: 0.068, tex: "mars.webp", speed: 1.18, phase: 0.4, hasRing: false, hasAtmo: false },
       { radius: 1.88, size: 0.09, tex: "earth.png", speed: 0.78, phase: 2.2, hasRing: false, hasAtmo: true },
       { radius: 2.34, size: 0.11, tex: "saturn.jpg", speed: 0.49, phase: 4.5, hasRing: true, hasAtmo: false },
     ];
@@ -289,7 +289,11 @@ export class PhotoidTimeScene implements ISceneController {
     this.debrisStream.frustumCulled = false;
     this.starRoot.add(this.debrisStream);
 
-    this.gargantuaHandle = createGargantuaBlackHole(2.95, ctx.isSoftwareRenderer);
+    this.gargantuaHandle = createGargantuaBlackHole(
+      2.95,
+      ctx.isSoftwareRenderer,
+      ctx.assets.milkyWayTex,
+    );
     this.gargantuaGroup.add(this.gargantuaHandle.mesh);
     this.gargantuaGroup.position.set(3.8, 0.15, -0.5);
     this.gargantuaGroup.rotation.z = -0.14;
@@ -480,6 +484,7 @@ export class PhotoidTimeScene implements ISceneController {
       this.gargantuaHandle.material.uniforms.uTime.value = elapsed;
       this.gargantuaHandle.material.uniforms.uBetaMax.value = 0.35 + rs * 0.55;
       this.gargantuaHandle.material.uniforms.uOpacity.value = Math.min(0.98, 0.55 + rs * 0.55);
+      this.gargantuaHandle.material.uniforms.uHasStarEnv.value = ctx.assets.milkyWayTex.image ? 1 : 0;
       this.gargantuaGroup.scale.setScalar(0.42 + rs * 0.30);
     }
 

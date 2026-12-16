@@ -5,18 +5,24 @@ The repository describes these assets as free and without copyright.
 NASA media usage guidelines: https://www.nasa.gov/nasa-brand-center/images-and-media/
 Credit: NASA. No NASA endorsement is implied.
 
-Mars: https://raw.githubusercontent.com/nasa/NASA-3D-Resources/master/Images%20and%20Textures/Mars/Mars.jpg
+Mars: https://raw.githubusercontent.com/nasa/NASA-3D-Resources/master/Images%20and%20Textures/Mars/Mars.jpg (re-encoded to WebP + Sobel normal map)
 Jupiter: https://raw.githubusercontent.com/nasa/NASA-3D-Resources/master/Images%20and%20Textures/Jupiter/Jupiter.jpg
 Saturn: https://raw.githubusercontent.com/nasa/NASA-3D-Resources/master/Images%20and%20Textures/Saturn/Saturn.jpg
 Venus: https://raw.githubusercontent.com/nasa/NASA-3D-Resources/master/Images%20and%20Textures/Venus/Venus.jpg
 Neptune: https://raw.githubusercontent.com/nasa/NASA-3D-Resources/master/Images%20and%20Textures/Neptune/Neptune.jpg
-Moon: https://raw.githubusercontent.com/nasa/NASA-3D-Resources/master/Images%20and%20Textures/Moon/Moon.jpg
+Moon (LROC Color Poles 2K & LOLA LDEM Normal Map): https://svs.gsfc.nasa.gov/4720/
+Phobos: https://raw.githubusercontent.com/nasa/NASA-3D-Resources/master/Images%20and%20Textures/Mars%20-%20Phobos/Mars%20-%20Phobos.jpg
+Deimos: https://raw.githubusercontent.com/nasa/NASA-3D-Resources/master/Images%20and%20Textures/Mars%20-%20Deimos/Mars%20-%20Deimos.jpg
 Io: https://raw.githubusercontent.com/nasa/NASA-3D-Resources/master/Images%20and%20Textures/Jupiter%20-%20Io%20(A)/Jupiter%20-%20Io%20(A).jpg
 Europa: https://raw.githubusercontent.com/nasa/NASA-3D-Resources/master/Images%20and%20Textures/Jupiter%20-%20Europa/Jupiter%20-%20Europa.jpg
 Ganymede: https://raw.githubusercontent.com/nasa/NASA-3D-Resources/master/Images%20and%20Textures/Jupiter%20-%20Ganymede/Jupiter%20-%20Ganymede.jpg
 Callisto: https://raw.githubusercontent.com/nasa/NASA-3D-Resources/master/Images%20and%20Textures/Jupiter%20-%20Callisto/Jupiter%20-%20Callisto.jpg
+Rhea: https://raw.githubusercontent.com/nasa/NASA-3D-Resources/master/Images%20and%20Textures/Saturn%20-%20Rhea/Saturn%20-%20Rhea.jpg
 Titan: https://raw.githubusercontent.com/nasa/NASA-3D-Resources/master/Images%20and%20Textures/Saturn%20-%20Titan/Saturn%20-%20Titan.jpg
+Iapetus: https://raw.githubusercontent.com/nasa/NASA-3D-Resources/master/Images%20and%20Textures/Saturn%20-%20Iapetus/Saturn%20-%20Iapetus.jpg
 Enceladus: https://raw.githubusercontent.com/nasa/NASA-3D-Resources/master/Images%20and%20Textures/Saturn%20-%20Enceladus/Saturn%20-%20Enceladus.jpg
+Titania: https://raw.githubusercontent.com/nasa/NASA-3D-Resources/master/Images%20and%20Textures/Uranus%20-%20Titania/Uranus%20-%20Titania.jpg
+Oberon: https://raw.githubusercontent.com/nasa/NASA-3D-Resources/master/Images%20and%20Textures/Uranus%20-%20Oberon/Uranus%20-%20Oberon.jpg
 Pluto: https://raw.githubusercontent.com/nasa/NASA-3D-Resources/master/Images%20and%20Textures/Pluto/Pluto.jpg
 
 Earth: Blue Marble - A Seamless Image Mosaic of the Earth.
@@ -26,8 +32,8 @@ Original true-color 1024 x 512 PNG mosaic, unmodified.
 https://svs.gsfc.nasa.gov/2915/
 https://svs.gsfc.nasa.gov/vis/a000000/a002900/a002915/bluemarble-1024.png
 
-Star background: Deep Star Maps, NASA/Goddard Space Flight Center
-Scientific Visualization Studio; visualization by Ernie Wright.
-Celestial-coordinate star map, original 1024 x 512 JPEG, unmodified.
-https://svs.gsfc.nasa.gov/3895/
-https://svs.gsfc.nasa.gov/vis/a000000/a003800/a003895/starmap_4k_print.jpg
+Star background & IBL sky: Deep Star Maps (2020, Gaia DR2 + Tycho-2),
+NASA/Goddard Space Flight Center Scientific Visualization Studio; visualization by Ernie Wright.
+Celestial-coordinate WebP 2048 x 1024 map derived from starmap_2020_4k_print.jpg.
+https://svs.gsfc.nasa.gov/4851/
+https://svs.gsfc.nasa.gov/vis/a000000/a004800/a004851/starmap_2020_4k_print.jpg

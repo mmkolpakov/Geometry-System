@@ -1,4 +1,4 @@
-# EPHEMERIS · ЭФЕМЕРИДА · 星历 (v9.0)
+# EPHEMERIS · ЭФЕМЕРИДА · 星历 (v10.0)
 
 **English** · [Русский](README.ru.md) · [简体中文](README.zh-CN.md)
 
@@ -10,7 +10,7 @@
 
 ---
 
-## Architecture, Cinema Shaders & Engineering (v9.0)
+## Architecture, Cinema Shaders & Engineering (v10.0)
 
 - **Physical 1:1 & Overview Scale Parity:** In Act 01, Sun physical radius (`0.068` < Mercury perihelion `0.129`), Saturn globe/ring shadow uniforms, Uranus & 15 moon orbit lines, ring clearances, JWST L2 offset, Moon/Saturn moon distances, Pluto vault anchor, Bunker city shadow cones, and LEO constellations (`ISS`, `Tiangong`, `Arktika-M`, `GLONASS`, `Starlink`) plus Crisis elevators & GW array all rescale dynamically and remain legible across both `Overview` and `1:1 Physical` views (`minDistance = 0.004`, `near = 0.001`), surrounded by a subtle additive zodiacal dust disk.
 - **Verified Periodic Triples & Montgomery Shape Sphere ($S^2$):** Act 02 features 9 numerically verified 3D presets including **Broucke A2 (1975)**, **Broucke–Hénon Rosette**, **Kozai–Lidov (62°)**, and **Li & Liao 3D Piano-Trio (`arXiv:2508.08568`)** — tested clip-free (`relE < 1e-4`) over 9,100 Yoshida-4 steps — alongside a live orthographic **Montgomery Shape Sphere $S^2$** configuration-space plot.
@@ -30,7 +30,7 @@ Every one of the 10 acts shares the same live 3D scene while switching explanati
 
 ---
 
-## Inside the Observatory (v9.0)
+## Inside the Observatory (v10.0)
 
 <img src="docs/images/red-coast-l1.png" alt="Act 01: Solar System in Real 2026 Epoch with ISS, JWST, Europa Clipper, and Deep-Space Probes" width="860">
 
@@ -102,10 +102,11 @@ npm ci
 npm run dev           # Local server at http://localhost:3000
 npm run bake:data     # Refresh Gaia / NASA Exoplanet Archive / JPL Horizons catalogs
 npm run bake:orbitals # Refresh CelesTrak GP (ISS/Tiangong/GLONASS/Starlink) & Horizons probes
-npm run check         # TypeScript (app + node) + 54 Vitest tests (8 suites) + Vite build + 7 Playwright E2E
+npm run validate:assets # Verify GLB Draco/textures & <= 15 MB dist/ ceiling
+npm run check           # TypeScript + 54 Vitest tests + build + asset gate + 7 Playwright E2E
 ```
 
-Static output (`dist/`) deploys automatically to **GitHub Pages** ([deploy.yml](.github/workflows/deploy.yml)) and works out of the box on **Cloudflare Pages** (`npm run build`, output `dist`).
+Pure static output (`dist/`, strictly `<= 15 MB`) deploys automatically to **GitHub Pages** ([deploy.yml](.github/workflows/deploy.yml)) with an offline **Blender 4.5 LTS** remastering pipeline in [`tools/blender/`](tools/blender/README.md).
 
 ## License & Credits
 

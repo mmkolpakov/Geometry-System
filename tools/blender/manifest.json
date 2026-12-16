@@ -1,0 +1,95 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "version": "10.0.0",
+  "maxAggregateBytes": 5242880,
+  "textureAtlasDefault": 1024,
+  "bakeMarginPx": 16,
+  "bakeSamples": 32,
+  "dracoQuantization": {
+    "quantizePosition": 16,
+    "quantizeNormal": 10,
+    "quantizeTexcoord": 14
+  },
+  "assets": [
+    {
+      "id": "iss",
+      "source": "iss.glb",
+      "maxPrimitives": 80,
+      "bake": true,
+      "bakeResolution": 1024,
+      "prunePatterns": ["^bendedtru", "^pCylinder\\d{2,}"]
+    },
+    {
+      "id": "jwst",
+      "source": "jwst.glb",
+      "maxPrimitives": 40,
+      "bake": true,
+      "bakeResolution": 1024,
+      "prunePatterns": []
+    },
+    {
+      "id": "voyager",
+      "source": "voyager.glb",
+      "maxPrimitives": 40,
+      "bake": true,
+      "bakeResolution": 512,
+      "prunePatterns": []
+    },
+    {
+      "id": "cassini",
+      "source": "cassini.glb",
+      "maxPrimitives": 40,
+      "bake": true,
+      "bakeResolution": 1024,
+      "prunePatterns": []
+    },
+    {
+      "id": "juno",
+      "source": "juno.glb",
+      "maxPrimitives": 40,
+      "bake": true,
+      "bakeResolution": 512,
+      "prunePatterns": []
+    },
+    {
+      "id": "parker",
+      "source": "parker.glb",
+      "maxPrimitives": 40,
+      "bake": false,
+      "bakeResolution": 512,
+      "prunePatterns": []
+    },
+    {
+      "id": "dreadnought",
+      "source": "dreadnought.blend",
+      "maxPrimitives": 32,
+      "bake": true,
+      "bakeResolution": 1024,
+      "prunePatterns": []
+    },
+    {
+      "id": "curvature_ship",
+      "source": "curvature_ship.blend",
+      "maxPrimitives": 28,
+      "bake": true,
+      "bakeResolution": 1024,
+      "prunePatterns": []
+    },
+    {
+      "id": "ziggurat",
+      "source": "ziggurat.blend",
+      "maxPrimitives": 24,
+      "bake": true,
+      "bakeResolution": 1024,
+      "prunePatterns": []
+    },
+    {
+      "id": "bunker_city",
+      "source": "bunker_city.blend",
+      "maxPrimitives": 32,
+      "bake": true,
+      "bakeResolution": 1024,
+      "prunePatterns": []
+    }
+  ]
+}

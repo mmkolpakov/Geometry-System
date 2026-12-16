@@ -232,16 +232,18 @@ export class EngineAssetRegistry {
   readonly gasBandBumpTex: THREE.DataTexture;
   readonly earthCloudsTex: THREE.DataTexture;
   readonly earthCityLightsTex: THREE.DataTexture;
-  readonly envMap: THREE.Texture | null;
+  readonly milkyWayTex: THREE.Texture;
+  envMap: THREE.Texture | null;
 
   // Shared unit sphere geometries (scaled on meshes to avoid 25+ duplicate sphere VBOs)
   readonly sphereHigh: THREE.SphereGeometry;
   readonly sphereMed: THREE.SphereGeometry;
   readonly sphereLow: THREE.SphereGeometry;
 
-  readonly protectedTextures: Set<THREE.Texture>;
+  readonly protectedTextures = new Set<THREE.Texture>();
   readonly protectedGeometries: Set<THREE.BufferGeometry>;
   readonly protectedMaterials = new Set<THREE.Material>();
+  readonly loadedGlbUrls = new Set<string>();
 
   private _mercuryTex: THREE.DataTexture | null = null;
   private _uranusTex: THREE.DataTexture | null = null;
@@ -249,15 +251,20 @@ export class EngineAssetRegistry {
   private _terrainPBR: TerrainPBRTextures | null = null;
   private _hullPBR: HullTrimPBRTextures | null = null;
 
-  private readonly envRenderTarget: THREE.WebGLRenderTarget | null;
+  private readonly isSoftware: boolean;
+  private envRenderTarget: THREE.WebGLRenderTarget | null;
+  private readonly staleEnvTargets: THREE.WebGLRenderTarget[] = [];
+  private readonly milkyWayReadyQueue: (() => void)[] = [];
   private disposed = false;
   private readonly texLoader = new THREE.TextureLoader();
-  private gltfLoaderPromise: Promise<{ loadAsync(url: string): Promise<{ scene: THREE.Group }> }> | null = null;
+  private dracoLoader: { dispose(): void } | null = null;
+  private gltfLoaderPromise: Promise<{ loadAsync(url: string): Promise<{ scene: THREE.Group }> } | null> | null = null;
   private readonly loadedImageTextures = new Map<string, THREE.Texture>();
   private readonly glbTemplatePromises = new Map<string, Promise<THREE.Group | null>>();
   private readonly glbTemplates: THREE.Group[] = [];
 
   constructor(renderer: THREE.WebGLRenderer, isSoftware = false) {
+    this.isSoftware = isSoftware;
     this.maxAnisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
     this.coronaTex = buildCoronaTexture();
     this.anamorphicFlareTex = buildAnamorphicFlareTexture();
@@ -267,6 +274,10 @@ export class EngineAssetRegistry {
     this.gasBandBumpTex = createPlanetBumpTexture(251, true, this.maxAnisotropy);
     this.earthCloudsTex = createEarthCloudsTexture(this.maxAnisotropy, isSoftware);
     this.earthCityLightsTex = createEarthCityLightsTexture(this.maxAnisotropy);
+    this.milkyWayTex = this.loadImageTexture("./textures/milkyway-2020.webp", true, () => {
+      for (const cb of this.milkyWayReadyQueue.splice(0)) cb();
+    });
+    this.milkyWayTex.mapping = THREE.EquirectangularReflectionMapping;
     this.envRenderTarget = buildCosmicEnvMap(renderer);
     this.envMap = this.envRenderTarget?.texture ?? null;
 
@@ -274,7 +285,7 @@ export class EngineAssetRegistry {
     this.sphereMed = new THREE.SphereGeometry(1, 28, 18);
     this.sphereLow = new THREE.SphereGeometry(1, 16, 12);
 
-    this.protectedTextures = new Set<THREE.Texture>([
+    for (const tex of [
       this.coronaTex,
       this.anamorphicFlareTex,
       this.saturnRingTex,
@@ -283,7 +294,10 @@ export class EngineAssetRegistry {
       this.gasBandBumpTex,
       this.earthCloudsTex,
       this.earthCityLightsTex,
-    ]);
+      this.milkyWayTex,
+    ]) {
+      this.protectedTextures.add(tex);
+    }
     if (this.envMap) this.protectedTextures.add(this.envMap);
 
     this.protectedGeometries = new Set<THREE.BufferGeometry>([
@@ -341,10 +355,31 @@ export class EngineAssetRegistry {
   /**
    * Loads an sRGB planet/moon albedo texture once and shares it across all scenes cleanly.
    */
-  loadImageTexture(url: string, srgb = true): THREE.Texture {
+  loadImageTexture(
+    url: string,
+    srgb = true,
+    onLoad?: (tex: THREE.Texture) => void,
+  ): THREE.Texture {
     const existing = this.loadedImageTextures.get(url);
-    if (existing) return existing;
-    const tex = this.texLoader.load(url);
+    if (existing) {
+      if (onLoad) {
+        if (existing.image) onLoad(existing);
+        else {
+          const prev = existing.onUpdate;
+          existing.onUpdate = (t) => {
+            prev?.(t);
+            if (existing.image) {
+              existing.onUpdate = prev;
+              onLoad(existing);
+            }
+          };
+        }
+      }
+      return existing;
+    }
+    const tex = this.texLoader.load(url, (loaded) => {
+      onLoad?.(loaded);
+    });
     tex.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace;
     tex.wrapS = THREE.RepeatWrapping;
     tex.wrapT = THREE.ClampToEdgeWrapping;
@@ -357,8 +392,75 @@ export class EngineAssetRegistry {
   }
 
   /**
-   * Loads an official public-domain `.glb` spacecraft model, prunes detached far-outlier stray sub-meshes
-   * (e.g. iss.glb stray `bendedtru*` / `pCylinder*`), upgrades matte PBR materials for crisp cosmic reflections,
+   * Upgrades the synchronous placeholder IBL cubemap to a real NASA SVS Gaia DR2 PMREM once loaded.
+   */
+  upgradeCosmicEnvMap(
+    renderer: THREE.WebGLRenderer,
+    onReady: (envMap: THREE.Texture) => void,
+  ): void {
+    const buildFromLoaded = () => {
+      if (this.disposed) return;
+      const pmrem = new THREE.PMREMGenerator(renderer);
+      const envScene = new THREE.Scene();
+      envScene.background = new THREE.Color("#050912");
+
+      const domeMesh = new THREE.Mesh(
+        new THREE.SphereGeometry(24, 32, 16),
+        new THREE.MeshBasicMaterial({
+          map: this.milkyWayTex,
+          color: new THREE.Color(1.45, 1.52, 1.72),
+          side: THREE.BackSide,
+        }),
+      );
+      envScene.add(domeMesh);
+
+      const keyGlow = new THREE.Mesh(
+        new THREE.SphereGeometry(2.2, 14, 10),
+        new THREE.MeshBasicMaterial({ color: new THREE.Color(6.2, 5.1, 3.6) }),
+      );
+      keyGlow.position.set(14, 9, 10);
+      envScene.add(keyGlow);
+
+      const rimGlow = new THREE.Mesh(
+        new THREE.SphereGeometry(2.8, 14, 10),
+        new THREE.MeshBasicMaterial({ color: new THREE.Color(0.85, 1.85, 3.0) }),
+      );
+      rimGlow.position.set(-15, -5, -12);
+      envScene.add(rimGlow);
+
+      try {
+        const nextTarget = pmrem.fromScene(envScene, 0.03);
+        if (this.envRenderTarget) {
+          this.staleEnvTargets.push(this.envRenderTarget);
+        }
+        this.envRenderTarget = nextTarget;
+        this.envMap = nextTarget.texture;
+        this.protectedTextures.add(nextTarget.texture);
+        onReady(nextTarget.texture);
+      } catch (err) {
+        console.warn("[Ephemeris] Failed to upgrade Gaia PMREM environment map:", err);
+      } finally {
+        envScene.traverse((o) => {
+          if (o instanceof THREE.Mesh) {
+            o.geometry.dispose();
+            if (Array.isArray(o.material)) o.material.forEach((m) => m.dispose());
+            else o.material.dispose();
+          }
+        });
+        pmrem.dispose();
+      }
+    };
+
+    if (this.milkyWayTex.image) {
+      buildFromLoaded();
+      return;
+    }
+    this.milkyWayReadyQueue.push(buildFromLoaded);
+  }
+
+  /**
+   * Loads an official public-domain `.glb` spacecraft model with self-hosted Draco WASM decoding,
+   * prunes detached far-outlier stray sub-meshes, applies PBR material upgrades when un-remastered,
    * normalizes its bounding box to `targetExtent`, registers shared assets as protected, and returns clones.
    */
   async loadNormalizedGLB(url: string, targetExtent: number): Promise<THREE.Group | null> {
@@ -366,21 +468,36 @@ export class EngineAssetRegistry {
     let promise = this.glbTemplatePromises.get(url);
     if (!promise) {
       if (!this.gltfLoaderPromise) {
-        this.gltfLoaderPromise = import("three/addons/loaders/GLTFLoader.js").then(
-          ({ GLTFLoader }) => new GLTFLoader(),
-        );
+        const dracoPath = `${import.meta.env.BASE_URL}draco/`;
+        this.gltfLoaderPromise = Promise.all([
+          import("three/addons/loaders/GLTFLoader.js"),
+          import("three/addons/loaders/DRACOLoader.js"),
+        ]).then(([{ GLTFLoader }, { DRACOLoader }]) => {
+          if (this.disposed) return null;
+          const draco = new DRACOLoader()
+            .setDecoderPath(dracoPath)
+            .setWorkerLimit(this.isSoftware ? 1 : 2);
+          this.dracoLoader = draco;
+          return new GLTFLoader().setDRACOLoader(draco);
+        });
       }
       promise = this.gltfLoaderPromise
-        .then((loader) => loader.loadAsync(url))
+        .then((loader) => {
+          if (!loader || this.disposed) return null;
+          return loader.loadAsync(url);
+        })
         .then((gltf) => {
-          const raw = gltf.scene;
-          if (this.disposed) {
-            disposeObjectTree(raw);
+          if (!gltf || this.disposed) {
+            if (gltf?.scene) disposeObjectTree(gltf.scene);
             return null;
           }
+          const raw = gltf.scene;
           raw.updateMatrixWorld(true);
 
-          // Prune detached far-outlier stray sub-meshes (e.g. in iss.glb)
+          // Prune detached far-outlier stray sub-meshes unless marked remastered
+          const isRemasteredAsset = Boolean(
+            raw.userData?.remastered || raw.children.some((c) => c.userData?.remastered),
+          );
           const meshInfos: { mesh: THREE.Mesh; center: THREE.Vector3 }[] = [];
           const tmpBox = new THREE.Box3();
           raw.traverse((obj) => {
@@ -389,7 +506,7 @@ export class EngineAssetRegistry {
               meshInfos.push({ mesh: obj, center: tmpBox.getCenter(new THREE.Vector3()) });
             }
           });
-          if (meshInfos.length > 4) {
+          if (!isRemasteredAsset && meshInfos.length > 4) {
             const xs = meshInfos.map((m) => m.center.x).sort((a, b) => a - b);
             const ys = meshInfos.map((m) => m.center.y).sort((a, b) => a - b);
             const zs = meshInfos.map((m) => m.center.z).sort((a, b) => a - b);
@@ -416,16 +533,21 @@ export class EngineAssetRegistry {
           raw.scale.multiplyScalar(scale);
           raw.traverse((obj) => {
             if (obj instanceof THREE.Mesh) {
+              obj.frustumCulled = true;
+              obj.castShadow = false;
+              obj.receiveShadow = false;
               this.protectedGeometries.add(obj.geometry);
+              const hasUv = Boolean(obj.geometry.attributes?.uv);
               const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
               for (const m of mats) {
                 if (m instanceof THREE.Material) {
                   this.protectedMaterials.add(m);
                 }
                 if (m instanceof THREE.MeshStandardMaterial) {
+                  const isRemasteredMat = Boolean(m.userData?.remastered) || isRemasteredAsset;
                   const tag = `${obj.name} ${m.name}`.toLowerCase();
-                  if (!m.map && m.metalness < 0.15) {
-                    if (/mirror|gold|kapton|foil|mylar/.test(tag)) {
+                  if (!isRemasteredMat && !m.map && m.metalness < 0.15) {
+                    if (/mirror|gold|kapton|foil|mylar|dish|antenna/.test(tag)) {
                       m.metalness = 0.92;
                       m.roughness = 0.18;
                       if (/mirror/.test(tag)) m.color.set("#ecc055");
@@ -438,12 +560,13 @@ export class EngineAssetRegistry {
                       m.color.lerp(new THREE.Color("#cfd9e6"), 0.35);
                     }
                   }
-                  if (!m.normalMap) {
+                  if (!m.normalMap && hasUv) {
                     m.normalMap = this.metalNormalTex;
                     m.normalScale.set(0.24, 0.24);
                   }
-                  m.envMap = this.envMap;
-                  m.envMapIntensity = 1.45;
+                  if (m.envMapIntensity === undefined || m.envMapIntensity === 1) {
+                    m.envMapIntensity = 1.35;
+                  }
                   for (const tex of [m.map, m.normalMap, m.roughnessMap, m.metalnessMap, m.emissiveMap, m.aoMap]) {
                     if (tex) this.protectedTextures.add(tex);
                   }
@@ -453,9 +576,14 @@ export class EngineAssetRegistry {
           });
           wrapper.add(raw);
           this.glbTemplates.push(wrapper);
+          this.loadedGlbUrls.add(url);
+          (globalThis as { __EPHEMERIS_GLBS__?: string[] }).__EPHEMERIS_GLBS__ = Array.from(
+            this.loadedGlbUrls,
+          );
           return wrapper;
         })
         .catch((err) => {
+          this.glbTemplatePromises.delete(url);
           console.warn(`[Ephemeris] Failed to load GLB "${url}":`, err);
           return null;
         });
@@ -472,6 +600,12 @@ export class EngineAssetRegistry {
   dispose(): void {
     this.disposed = true;
     this.envRenderTarget?.dispose();
+    for (const stale of this.staleEnvTargets) {
+      stale.dispose();
+    }
+    this.staleEnvTargets.length = 0;
+    this.dracoLoader?.dispose();
+    this.dracoLoader = null;
     for (const tex of this.protectedTextures) {
       tex.dispose();
     }

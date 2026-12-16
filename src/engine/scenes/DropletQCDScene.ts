@@ -437,8 +437,9 @@ export class DropletQCDScene implements ISceneController {
   getEnvironment(): ActEnvironmentConfig {
     return {
       selfLit: true,
-      ambientIntensity: 0.28,
+      ambientIntensity: 0.22,
       keyIntensity: 0,
+      environmentIntensity: 0.75,
       showAmbientStars: true,
       showMilkyWay: true,
       bloomStrength: 0.32,
@@ -612,8 +613,8 @@ export class DropletQCDScene implements ISceneController {
     if (this.cubeRenderTarget && this.cubeCamera) return;
     const res = this.isSoftware ? 96 : 256;
     this.cubeRenderTarget = new THREE.WebGLCubeRenderTarget(res, {
-      generateMipmaps: false,
-      minFilter: THREE.LinearFilter,
+      generateMipmaps: true,
+      minFilter: THREE.LinearMipmapLinearFilter,
       type: THREE.HalfFloatType,
     });
     this.cubeCamera = new THREE.CubeCamera(0.15, 2500, this.cubeRenderTarget);

@@ -111,7 +111,7 @@ export const SURFACE_SKY_FRAGMENT = /* glsl */ `
     float galArch = exp(-(dGal * dGal) * 16.0);
     sky += vec3(0.018, 0.036, 0.068) * galArch * nightFactor;
 
-    float starVis = (1.0 - uDaylight * 0.88) * smoothstep(0.03, 0.22, d.y);
+    float starVis = (1.0 - smoothstep(0.04, 0.34, uDaylight)) * smoothstep(0.03, 0.22, d.y);
     if (starVis > 0.02) {
       vec3 cell = floor(d * 240.0);
       float h = hash31(cell);

@@ -530,6 +530,7 @@ export class SurfaceSkyScene implements ISceneController {
       selfLit: true,
       ambientIntensity: 0.16,
       keyIntensity: 0,
+      environmentIntensity: 0.35,
       showAmbientStars: false,
       showMilkyWay: false,
       bloomStrength: 0.22,
@@ -538,9 +539,8 @@ export class SurfaceSkyScene implements ISceneController {
     };
   }
 
-    onEnter(ctx: EngineContext, state: ObservatoryState): void {
+    onEnter(ctx: EngineContext, _state: ObservatoryState): void {
       this.surfaceYawInitialized = false;
-      this.lastAimCounter = state.surfaceAimCounter;
       this.lastShadowI = -1;
       ctx.renderer.shadowMap.autoUpdate = false;
     }
@@ -702,7 +702,7 @@ export class SurfaceSkyScene implements ISceneController {
     if (domLight) {
       this.shadowKeyLight.position.set(
         domLight.position.x,
-        Math.max(8, domLight.position.y),
+        Math.max(2.5, domLight.position.y),
         domLight.position.z,
       );
       this.shadowKeyLight.color.copy(domLight.color);
