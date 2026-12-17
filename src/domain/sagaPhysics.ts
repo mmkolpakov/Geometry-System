@@ -279,6 +279,24 @@ export function calabiYauQuinticPoint(
   alpha = 0.45,
   n = 5,
 ): [number, number, number] {
+  const pt4 = calabiYauQuinticPoint4D(u, v, k1, k2, alpha, 0, n);
+  return [pt4[0], pt4[1], pt4[2]];
+}
+
+/**
+ * 4D holomorphic embedding of a Fermat Quintic Calabi-Yau 2D patch (z1^n + z2^n = 1, n=5)
+ * across all n^2 = 25 branches (k1, k2 in 0..n-1), returning [x, y, z, wHidden] so the
+ * hidden 4th coordinate drives analytical surface coloring without losing topological continuity.
+ */
+export function calabiYauQuinticPoint4D(
+  u: number,
+  v: number,
+  k1: number,
+  k2: number,
+  alpha = 0.45,
+  beta = 0.0,
+  n = 5,
+): [number, number, number, number] {
   const cu = Math.cosh(u);
   const su = Math.sinh(u);
   const cv = Math.cos(v);
@@ -301,7 +319,11 @@ export function calabiYauQuinticPoint(
   const x = z1Re;
   const y = z2Re;
   const z = z1Im * Math.cos(alpha) + z2Im * Math.sin(alpha);
-  return [x, y, z];
+  const wHidden =
+    z1Im * Math.cos(beta) -
+    z2Im * Math.sin(alpha) * 0.65 +
+    (z1Re - z2Re) * 0.25 * Math.sin(alpha + beta);
+  return [x, y, z, wHidden];
 }
 
 export interface CCCStageMetrics {

@@ -15,10 +15,13 @@ export function OnboardingTour() {
   useEffect(() => {
     if (!tourOpen || activeModal !== "none") return;
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") closeTour(true);
+      if (e.key === "Escape") {
+        e.preventDefault();
+        closeTour(true);
+      }
     };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
+    window.addEventListener("keydown", onKey, true);
+    return () => window.removeEventListener("keydown", onKey, true);
   }, [tourOpen, activeModal, closeTour]);
 
   if (!tourOpen || presentationMode || activeModal !== "none") return null;
@@ -31,7 +34,7 @@ export function OnboardingTour() {
 
   return (
     <div
-      className="pointer-events-none fixed inset-x-3 bottom-20 z-25 flex justify-center md:inset-x-auto md:right-4 md:bottom-28 md:justify-end"
+      className="pointer-events-none fixed inset-x-3 bottom-[max(5rem,calc(env(safe-area-inset-bottom)+4.5rem))] z-30 flex justify-center md:inset-x-auto md:right-4 md:bottom-28 md:justify-end"
     >
       <div
         role="region"

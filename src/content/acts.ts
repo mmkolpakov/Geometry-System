@@ -537,7 +537,7 @@ const CORE_ACTS: Record<
     },
     l2: {
       copy: {
-        ru: "Гиперплоскость $w = w_0$ пересекает 3-сферу $S^3 \\subset \\mathbb{R}^4$ (и броню Капли в засаде «Синего пространства») по сфере радиуса $r(w_0) = \\sqrt{R^2 - w_0^2}$: при $|w_0| > R$ стена исчезает. Плоская проекция от краевого Двумерного листа разворачивает систему в картину (Плутон с музеем в стороне), пока «Звёздное кольцо» уходит на сверхсветовой тяге.",
+        ru: "Гиперплоскость $w = w_0$ пересекает 3-сферу $S^3 \\subset \\mathbb{R}^4$ (и броню Капли в засаде «Синего пространства») по сфере радиуса $r(w_0) = \\sqrt{R^2 - w_0^2}$: при $|w_0| > R$ стена исчезает. Плоская проекция от краевого Двумерного листа разворачивает систему в картину (Плутон с музеем в стороне), пока «Звёздное кольцо» уходит на световой тяге ($v = c$).",
         en: "A hyperplane $w = w_0$ slices a 3-sphere $S^3 \\subset \\mathbb{R}^4$ — and the Droplet's mirror hull during Blue Space's 4D ambush — into radius $r(w_0) = \\sqrt{R^2 - w_0^2}$: once $|w_0| > R$ the outer wall vanishes (Jordan–Brouwer separation). Orthogonal projection from an off-center Dual-Vector Foil unrolls planets into a flat spiral painting while Halo departs at curvature velocity.",
         "zh-CN": "超平面 $w = w_0$ 截三维超球 $S^3 \\subset \\mathbb{R}^4$ 及“蓝色空间号”伏击中的水滴镜面外壳，截面半径 $r(w_0) = \\sqrt{R^2 - w_0^2}$：当 $|w_0| > R$ 时封闭外壳消失。外缘二向箔将太阳系展开为二维画卷，而曲率飞船“星环号”趁机逃离。",
       },

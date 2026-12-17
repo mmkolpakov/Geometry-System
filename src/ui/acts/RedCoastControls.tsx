@@ -1,5 +1,5 @@
 import { Play, Pause, Radio } from "lucide-react";
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { useShallow } from "zustand/react/shallow";
 import { UI_STRINGS } from "../../content/uiStrings";
 import { ASTRO } from "../../domain/constants";
@@ -115,6 +115,7 @@ export function RedCoastControls({
   );
 
   const ui = UI_STRINGS[locale];
+  const [activeStripId, setActiveStripId] = useState<string | null>(null);
   const eraTargets: readonly string[] = [
     ...TARGET_ORDER,
     ...(solarEra === "real-2026" ? REAL_2026_TARGETS : []),
@@ -199,8 +200,9 @@ export function RedCoastControls({
             ] as const
           ).map((item) => {
             const selected =
-              selectedSolarBody === item.target &&
-              (item.id === item.target || item.target === "earth");
+              item.target === "earth"
+                ? selectedSolarBody === "earth" && activeStripId === item.id
+                : selectedSolarBody === item.target;
             const activeCls =
               item.tone === "amber"
                 ? "border-amber bg-amber/15 text-amber-bright"
@@ -212,6 +214,7 @@ export function RedCoastControls({
                 data-testid={`orbital-btn-${item.id}`}
                 aria-pressed={selected}
                 onClick={() => {
+                  setActiveStripId(item.id);
                   patch({ selectedSolarBody: item.target });
                   requestFlyToSelected();
                 }}

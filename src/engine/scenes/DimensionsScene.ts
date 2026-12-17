@@ -1,6 +1,6 @@
 /**
- * Act 08 — 4D Hyperslice Ring/Tomb (Volumetric Instanced Tesseract Struts)
- * and Dual-Vector Foil 2D Dimensional Collapse.
+ * Act 08 — True 4D Hyperplane Slicing (Tesseract, 16-Cell, 24-Cell, Hopf Fibration,
+ * Blue Space 3-Sphere Droplet Vault) and Unified y=0 Dual-Vector Foil 2D Collapse.
  */
 
 import * as THREE from "three";
@@ -9,9 +9,15 @@ import { ASTRO } from "../../domain/constants";
 import {
   hypersphereSliceRadius,
   project4Dto3D,
-  rotate4D,
   type Vec4,
 } from "../../domain/frontier";
+import {
+  buildHopfFibrationFibers,
+  POLYTOPES_4D,
+  rotate4DFull,
+  slicePolytope4D,
+  type PolytopeId,
+} from "../../domain/geometry4d";
 import {
   useObservatoryStore,
   type ObservatoryState,
@@ -20,8 +26,12 @@ import { PALETTE } from "../palette";
 import {
   DUAL_VECTOR_FOIL_FRAGMENT,
   DUAL_VECTOR_FOIL_VERTEX,
-  SOAP_FILM_4D_FRAGMENT,
-  SOAP_FILM_4D_VERTEX,
+  SLICE_4D_STRUT_FRAGMENT,
+  SLICE_4D_STRUT_VERTEX,
+  SPHERE_VAULT_4D_FRAGMENT,
+  SPHERE_VAULT_4D_VERTEX,
+  UNFOLD_2D_FRAGMENT,
+  UNFOLD_2D_VERTEX,
   createWaveShellMaterial,
 } from "../shaders";
 import { buildCurvatureStarship } from "../spacecraftModels";
@@ -33,20 +43,13 @@ import type {
   ScreenLabel,
 } from "../types";
 
-const TESSERACT_VERTS: Vec4[] = Array.from({ length: 16 }, (_, i) => [
-  i & 1 ? 1 : -1,
-  i & 2 ? 1 : -1,
-  i & 4 ? 1 : -1,
-  i & 8 ? 1 : -1,
-]);
-
-const TESSERACT_EDGES: [number, number][] = [];
-for (let i = 0; i < 16; i++) {
-  for (let bit = 0; bit < 4; bit++) {
-    const j = i | (1 << bit);
-    if (j > i) TESSERACT_EDGES.push([i, j]);
-  }
-}
+const MAX_POLYTOPE_VERTS = 24;
+const MAX_POLYTOPE_EDGES = 96;
+const MAX_SLICE_VERTS = 1200;
+const MAX_SLICE_EDGE_VERTS = 512;
+const HOPF_LAT = 4;
+const HOPF_PER = 8;
+const HOPF_STEPS = 36;
 
 export class DimensionsScene implements ISceneController {
   readonly actId = "dimensions" as const;
@@ -63,22 +66,46 @@ export class DimensionsScene implements ISceneController {
 
   private slice4DGroup = new THREE.Group();
   private flatten2DGroup = new THREE.Group();
-  private tesseractStruts: THREE.InstancedMesh;
-  private tesseractBeads: THREE.InstancedMesh;
+
+  // Polytope wireframe + exact hyperplane crystal slice
+  private polytopeStruts: THREE.InstancedMesh;
+  private polytopeBeads: THREE.InstancedMesh;
+  private sliceSolidGeo: THREE.BufferGeometry;
+  private sliceSolidMat: THREE.ShaderMaterial;
+  private sliceSolidMesh: THREE.Mesh;
+  private sliceEdgeGeo: THREE.BufferGeometry;
+  private sliceEdgeLines: THREE.LineSegments;
+  private sliceRefRing: THREE.Mesh;
+
+  // Hopf fibration S^1 -> S^3 -> S^2 linked fibers
+  private hopfGroup = new THREE.Group();
+  private hopfLines: THREE.Line[] = [];
+
+  // Blue Space 4D Droplet Ambush 3-sphere vault
+  private vaultGroup = new THREE.Group();
   private vaultOuterShell: THREE.Mesh;
+  private vaultMat: THREE.ShaderMaterial;
   private droplet4DHull: THREE.Mesh;
   private vaultCore = new THREE.Group();
   private vaultSliceRing: THREE.Mesh;
   private sliceMotes: THREE.Points;
+
+  // Unified y=0 Dual-Vector Foil 2D projection collapse
   private flatSunMesh: THREE.Mesh;
   private haloEscapeShip = new THREE.Group();
+  private haloCoils: THREE.MeshBasicMaterial[] = [];
+  private haloPlumeMat: THREE.ShaderMaterial | null = null;
   private flattenPlane: THREE.Mesh;
   private flattenPlaneMat: THREE.ShaderMaterial;
   private localFlatten = useObservatoryStore.getState().flattenProgress;
   private lastStoreFlatten = this.localFlatten;
   private lastFlattenSyncMs = 0;
+  private autoRotPhase = 0;
   private flattenPlanets: {
     mesh: THREE.Mesh;
+    mat: THREE.ShaderMaterial;
+    clouds: THREE.Mesh | null;
+    ring: THREE.Mesh | null;
     orbit: THREE.Line;
     radius: number;
     speed: number;
@@ -86,8 +113,11 @@ export class DimensionsScene implements ISceneController {
     phase: number;
   }[] = [];
 
-  private tmpRot4: Vec4[] = Array.from({ length: 16 }, () => [0, 0, 0, 0]);
-  private tmpProj3: [number, number, number][] = Array.from({ length: 16 }, () => [0, 0, 0]);
+  private tmpRot4: Vec4[] = Array.from({ length: MAX_POLYTOPE_VERTS }, () => [0, 0, 0, 0]);
+  private tmpProj3: [number, number, number][] = Array.from(
+    { length: MAX_POLYTOPE_VERTS },
+    () => [0, 0, 0],
+  );
   private dummy = new THREE.Object3D();
   private tmpA = new THREE.Vector3();
   private tmpB = new THREE.Vector3();
@@ -100,42 +130,111 @@ export class DimensionsScene implements ISceneController {
   constructor(ctx: EngineContext) {
     const { assets } = ctx;
 
-    // 1) Volumetric Instanced Metallic Struts + glowing vertices for 4D Tesseract
-    const strutGeo = new THREE.CylinderGeometry(0.014, 0.014, 1, 8);
-    this.tesseractStruts = new THREE.InstancedMesh(
+    // 1) Volumetric Instanced Metallic Struts + Vertices for 4D Polytopes (Ghost Frame)
+    const strutGeo = new THREE.CylinderGeometry(0.011, 0.011, 1, 8);
+    this.polytopeStruts = new THREE.InstancedMesh(
       strutGeo,
       new THREE.MeshStandardMaterial({
         color: "#ffffff",
-        roughness: 0.25,
+        roughness: 0.28,
         metalness: 0.72,
+        transparent: true,
+        opacity: 0.42,
         envMap: assets.envMap,
       }),
-      TESSERACT_EDGES.length,
+      MAX_POLYTOPE_EDGES,
     );
-    this.slice4DGroup.add(this.tesseractStruts);
+    this.slice4DGroup.add(this.polytopeStruts);
 
-    this.tesseractBeads = new THREE.InstancedMesh(
-      new THREE.SphereGeometry(0.044, 14, 10),
-      new THREE.MeshBasicMaterial({ color: "#ffffff" }),
-      16,
+    this.polytopeBeads = new THREE.InstancedMesh(
+      new THREE.SphereGeometry(0.036, 12, 10),
+      new THREE.MeshBasicMaterial({ color: "#ffffff", transparent: true, opacity: 0.65 }),
+      MAX_POLYTOPE_VERTS,
     );
-    this.slice4DGroup.add(this.tesseractBeads);
+    this.slice4DGroup.add(this.polytopeBeads);
 
+    // Exact solid hyperplane cross-section (Tessellated Polyhedron + Crisp Edges)
+    this.sliceSolidGeo = new THREE.BufferGeometry();
+    const posAttr = new THREE.BufferAttribute(new Float32Array(MAX_SLICE_VERTS * 3), 3);
+    posAttr.setUsage(THREE.DynamicDrawUsage);
+    const normAttr = new THREE.BufferAttribute(new Float32Array(MAX_SLICE_VERTS * 3), 3);
+    normAttr.setUsage(THREE.DynamicDrawUsage);
+    this.sliceSolidGeo.setAttribute("position", posAttr);
+    this.sliceSolidGeo.setAttribute("normal", normAttr);
+    this.sliceSolidGeo.setDrawRange(0, 0);
+
+    this.sliceSolidMat = new THREE.ShaderMaterial({
+      vertexShader: SLICE_4D_STRUT_VERTEX,
+      fragmentShader: SLICE_4D_STRUT_FRAGMENT,
+      uniforms: {
+        uSliceW: { value: 0 },
+        uOpacity: { value: 0.9 },
+      },
+      transparent: true,
+      side: THREE.DoubleSide,
+      depthWrite: true,
+    });
+    this.sliceSolidMesh = new THREE.Mesh(this.sliceSolidGeo, this.sliceSolidMat);
+    this.slice4DGroup.add(this.sliceSolidMesh);
+
+    this.sliceEdgeGeo = new THREE.BufferGeometry();
+    const edgeAttr = new THREE.BufferAttribute(new Float32Array(MAX_SLICE_EDGE_VERTS * 3), 3);
+    edgeAttr.setUsage(THREE.DynamicDrawUsage);
+    this.sliceEdgeGeo.setAttribute("position", edgeAttr);
+    this.sliceEdgeGeo.setDrawRange(0, 0);
+    this.sliceEdgeLines = new THREE.LineSegments(
+      this.sliceEdgeGeo,
+      new THREE.LineBasicMaterial({ color: "#dff7ff", transparent: true, opacity: 0.92 }),
+    );
+    this.slice4DGroup.add(this.sliceEdgeLines);
+
+    this.sliceRefRing = new THREE.Mesh(
+      new THREE.TorusGeometry(1.55, 0.008, 8, 72),
+      new THREE.MeshBasicMaterial({ color: "#4ebde0", transparent: true, opacity: 0.28 }),
+    );
+    this.sliceRefRing.rotation.x = Math.PI / 2;
+    this.slice4DGroup.add(this.sliceRefRing);
+
+    // 2) Pre-allocated Linked Hopf Fibration Fibers S^1 -> S^3 -> S^2
+    for (let li = 0; li < HOPF_LAT; li++) {
+      for (let fi = 0; fi < HOPF_PER; fi++) {
+        const fGeo = new THREE.BufferGeometry();
+        const fAttr = new THREE.BufferAttribute(new Float32Array((HOPF_STEPS + 1) * 3), 3);
+        fAttr.setUsage(THREE.DynamicDrawUsage);
+        fGeo.setAttribute("position", fAttr);
+        const col = new THREE.Color().lerpColors(
+          this.tmpColA,
+          this.tmpColB,
+          (li + 0.5) / HOPF_LAT,
+        );
+        const line = new THREE.Line(
+          fGeo,
+          new THREE.LineBasicMaterial({ color: col, transparent: true, opacity: 0.85 }),
+        );
+        this.hopfGroup.add(line);
+        this.hopfLines.push(line);
+      }
+    }
+    this.slice4DGroup.add(this.hopfGroup);
+
+    // 3) Blue Space 4D Droplet Ambush Vault (S^3 w-sliced sphere + cutaway strong-force core)
+    this.vaultMat = new THREE.ShaderMaterial({
+      vertexShader: SPHERE_VAULT_4D_VERTEX,
+      fragmentShader: SPHERE_VAULT_4D_FRAGMENT,
+      uniforms: {
+        uTime: ctx.uGlobalTime,
+        uSliceW: { value: 0 },
+        uOpacity: { value: 0.88 },
+      },
+      transparent: true,
+      side: THREE.DoubleSide,
+      depthWrite: false,
+    });
     this.vaultOuterShell = new THREE.Mesh(
-      new THREE.SphereGeometry(1, 36, 24),
-      new THREE.ShaderMaterial({
-        vertexShader: SOAP_FILM_4D_VERTEX,
-        fragmentShader: SOAP_FILM_4D_FRAGMENT,
-        uniforms: {
-          uTime: ctx.uGlobalTime,
-          uOpacity: { value: 0.85 },
-        },
-        transparent: true,
-        side: THREE.DoubleSide,
-        depthWrite: false,
-      }),
+      new THREE.SphereGeometry(1, 40, 28),
+      this.vaultMat,
     );
-    this.slice4DGroup.add(this.vaultOuterShell);
+    this.vaultGroup.add(this.vaultOuterShell);
 
     const mCount = 96;
     const mPos = new Float32Array(mCount * 3);
@@ -160,9 +259,8 @@ export class DimensionsScene implements ISceneController {
         depthWrite: false,
       }),
     );
-    this.slice4DGroup.add(this.sliceMotes);
+    this.vaultGroup.add(this.sliceMotes);
 
-    // Blue Space 4D Droplet Ambush cutaway chrome-mirror hull exposing the strong-force interior core
     const dropPts: THREE.Vector2[] = [];
     for (let i = 0; i <= 40; i++) {
       const t = (i / 40) * Math.PI;
@@ -187,14 +285,14 @@ export class DimensionsScene implements ISceneController {
         side: THREE.DoubleSide,
       }),
     );
-    this.slice4DGroup.add(this.droplet4DHull);
+    this.vaultGroup.add(this.droplet4DHull);
 
     this.vaultSliceRing = new THREE.Mesh(
       new THREE.TorusGeometry(1, 0.015, 12, 72),
       new THREE.MeshBasicMaterial({ color: PALETTE.amber }),
     );
     this.vaultSliceRing.rotation.x = Math.PI / 2;
-    this.slice4DGroup.add(this.vaultSliceRing);
+    this.vaultGroup.add(this.vaultSliceRing);
 
     const ringMat = new THREE.MeshStandardMaterial({
       color: "#d9a650",
@@ -217,9 +315,10 @@ export class DimensionsScene implements ISceneController {
         createWaveShellMaterial(new THREE.Color(0.55, 1.25, 1.65), 0.85),
       ),
     );
-    this.slice4DGroup.add(this.vaultCore);
+    this.vaultGroup.add(this.vaultCore);
+    this.slice4DGroup.add(this.vaultGroup);
 
-    // 2) 2D Projection Collapse group with shared NASA / procedural maps
+    // 4) Unified y=0 Dual-Vector Foil 2D Collapse group
     this.flatSunMesh = new THREE.Mesh(
       new THREE.SphereGeometry(0.48, 32, 20),
       ctx.createStarMaterial(ASTRO.SOLAR_TEFF_K),
@@ -239,25 +338,42 @@ export class DimensionsScene implements ISceneController {
       const map = s.texFile
         ? assets.loadImageTexture(`./textures/${s.texFile}`)
         : assets.mercuryTex;
-      const mesh = new THREE.Mesh(
-        new THREE.SphereGeometry(s.size, 28, 18),
-        new THREE.MeshStandardMaterial({ map, roughness: 0.78, metalness: 0.05 }),
-      );
+      const mat = new THREE.ShaderMaterial({
+        vertexShader: UNFOLD_2D_VERTEX,
+        fragmentShader: UNFOLD_2D_FRAGMENT,
+        uniforms: {
+          uMap: { value: map },
+          uTime: ctx.uGlobalTime,
+          uCollapse: { value: 0 },
+        },
+      });
+      const mesh = new THREE.Mesh(new THREE.SphereGeometry(s.size, 28, 18), mat);
+      let clouds: THREE.Mesh | null = null;
       if (i === 1) {
-        mesh.add(
-          new THREE.Mesh(
-            new THREE.SphereGeometry(s.size * 1.03, 22, 14),
-            new THREE.MeshStandardMaterial({
-              map: assets.earthCloudsTex,
-              transparent: true,
-              depthWrite: false,
-            }),
-          ),
+        clouds = new THREE.Mesh(
+          new THREE.SphereGeometry(s.size * 1.03, 22, 14),
+          new THREE.MeshStandardMaterial({
+            map: assets.earthCloudsTex,
+            transparent: true,
+            depthWrite: false,
+          }),
         );
+        mesh.add(clouds);
       }
+      let ring: THREE.Mesh | null = null;
       if (i === 4) {
-        const sRing = new THREE.Mesh(
-          new THREE.RingGeometry(s.size * 1.4, s.size * 2.25, 48),
+        const rIn = s.size * 1.4;
+        const rOut = s.size * 2.25;
+        const ringGeo = new THREE.RingGeometry(rIn, rOut, 48);
+        const rPos = ringGeo.attributes.position as THREE.BufferAttribute;
+        const rUv = ringGeo.attributes.uv as THREE.BufferAttribute;
+        for (let k = 0; k < rPos.count; k++) {
+          const r = Math.hypot(rPos.getX(k), rPos.getY(k));
+          rUv.setXY(k, (r - rIn) / (rOut - rIn), 0.5);
+        }
+        rUv.needsUpdate = true;
+        ring = new THREE.Mesh(
+          ringGeo,
           new THREE.MeshStandardMaterial({
             map: assets.saturnRingTex,
             side: THREE.DoubleSide,
@@ -265,8 +381,8 @@ export class DimensionsScene implements ISceneController {
             roughness: 0.8,
           }),
         );
-        sRing.rotation.x = Math.PI / 2 - 0.32;
-        mesh.add(sRing);
+        ring.rotation.x = Math.PI / 2 - 0.32;
+        mesh.add(ring);
       }
       const pts: THREE.Vector3[] = [];
       for (let k = 0; k <= 96; k++) {
@@ -286,6 +402,9 @@ export class DimensionsScene implements ISceneController {
       this.flatten2DGroup.add(mesh, orbit);
       this.flattenPlanets.push({
         mesh,
+        mat,
+        clouds,
+        ring,
         orbit,
         radius: s.r,
         speed: s.speed,
@@ -297,22 +416,32 @@ export class DimensionsScene implements ISceneController {
     this.flattenPlaneMat = new THREE.ShaderMaterial({
       vertexShader: DUAL_VECTOR_FOIL_VERTEX,
       fragmentShader: DUAL_VECTOR_FOIL_FRAGMENT,
-      uniforms: { uProgress: { value: 0 }, uTime: { value: 0 } },
+      uniforms: {
+        uProgress: { value: 0 },
+        uTime: { value: 0 },
+        uSunWorld: { value: new THREE.Vector2(0, 0) },
+        uFoilOrigin: { value: new THREE.Vector2(3.6, 0) },
+        uWaveRadius: { value: 5.4 },
+      },
       transparent: true,
       side: THREE.DoubleSide,
       depthWrite: false,
     });
-    this.flattenPlane = new THREE.Mesh(
-      new THREE.PlaneGeometry(9.6, 9.6),
-      this.flattenPlaneMat,
-    );
-    this.flattenPlane.rotation.x = -Math.PI / 2;
-    this.flattenPlane.position.set(3.6, 0.14, 0);
+    const foilCircleGeo = new THREE.CircleGeometry(5.6, 96);
+    foilCircleGeo.rotateX(-Math.PI / 2);
+    this.flattenPlane = new THREE.Mesh(foilCircleGeo, this.flattenPlaneMat);
+    this.flattenPlane.position.set(3.6, 0.0, 0);
     this.flatten2DGroup.add(this.flattenPlane);
 
-    // Miniature Halo curvature-drive escape ship departing the collapsing 2D painting
-    const { ship: haloCraft } = buildCurvatureStarship(assets.metalNormalTex, assets.envMap);
+    // Hard-sci-fi Halo curvature-drive ship escaping at v = c
+    const {
+      ship: haloCraft,
+      coilMaterials,
+      plumeMaterial,
+    } = buildCurvatureStarship(assets.metalNormalTex, assets.envMap, assets.hullPBR);
     haloCraft.scale.setScalar(0.32);
+    this.haloCoils = coilMaterials;
+    this.haloPlumeMat = plumeMaterial;
     this.haloEscapeShip.add(haloCraft);
     this.haloEscapeShip.position.set(2.1, 0.45, 1.35);
     this.haloEscapeShip.rotation.y = -0.45;
@@ -366,104 +495,181 @@ export class DimensionsScene implements ISceneController {
     }
 
     if (state.dimMode === "slice4d") {
-      const autoRot = elapsed * 0.28;
-      for (let i = 0; i < 16; i++) {
-        rotate4D(
-          TESSERACT_VERTS[i],
-          state.rotXW + autoRot,
-          state.rotYW + autoRot * 0.6,
-          0.35,
-          this.tmpRot4[i],
-        );
-        project4Dto3D(this.tmpRot4[i], 3.3, this.tmpProj3[i]);
+      if (state.dimPlaying && state.dimObject !== "vault4d") {
+        this.autoRotPhase += dt * 0.28;
       }
+      const baseXW = state.rotXW + this.autoRotPhase;
+      const angles = state.dimIsoclinic
+        ? {
+            // Exact left-isoclinic Clifford rotation in SO(4): equal angles in orthogonal commuting planes
+            xw: baseXW,
+            yz: baseXW,
+            yw: 0,
+            zw: 0,
+            xy: 0,
+            xz: 0,
+          }
+        : {
+            xw: baseXW,
+            yw: state.rotYW + this.autoRotPhase * 0.6,
+            zw: state.rotZW,
+            xy: 0,
+            xz: 0,
+            yz: 0,
+          };
 
-      for (let eIdx = 0; eIdx < TESSERACT_EDGES.length; eIdx++) {
-        const [i, j] = TESSERACT_EDGES[eIdx];
-        const wi = THREE.MathUtils.clamp((this.tmpRot4[i][3] + 1.5) / 3.0, 0, 1);
-        const wj = THREE.MathUtils.clamp((this.tmpRot4[j][3] + 1.5) / 3.0, 0, 1);
-        const wMid = (wi + wj) * 0.5;
-        this.tmpA.set(this.tmpProj3[i][0], this.tmpProj3[i][1], this.tmpProj3[i][2]);
-        this.tmpB.set(this.tmpProj3[j][0], this.tmpProj3[j][1], this.tmpProj3[j][2]);
-        this.tmpDir.copy(this.tmpB).sub(this.tmpA);
-        const len = Math.max(0.001, this.tmpDir.length());
-        this.dummy.position.copy(this.tmpA).addScaledVector(this.tmpDir, 0.5);
-        this.tmpDir.divideScalar(len);
-        if (this.tmpUp.dot(this.tmpDir) < -0.999) {
-          this.dummy.quaternion.set(1, 0, 0, 0);
-        } else {
-          this.dummy.quaternion.setFromUnitVectors(this.tmpUp, this.tmpDir);
+      const isPolytope =
+        state.dimObject === "tesseract" ||
+        state.dimObject === "cell16" ||
+        state.dimObject === "cell24";
+      this.polytopeStruts.visible = isPolytope;
+      this.polytopeBeads.visible = isPolytope;
+      this.sliceSolidMesh.visible = isPolytope;
+      this.sliceEdgeLines.visible = isPolytope;
+      this.sliceRefRing.visible = isPolytope || state.dimObject === "hopf";
+      this.hopfGroup.visible = state.dimObject === "hopf";
+      this.vaultGroup.visible = state.dimObject === "vault4d";
+
+      if (isPolytope) {
+        const poly = POLYTOPES_4D[state.dimObject as PolytopeId];
+        const vCount = poly.vertices.length;
+        const eCount = poly.edges.length;
+
+        for (let i = 0; i < vCount; i++) {
+          rotate4DFull(poly.vertices[i], angles, this.tmpRot4[i]);
+          project4Dto3D(this.tmpRot4[i], 3.3, this.tmpProj3[i]);
         }
-        this.dummy.scale.set(0.85 + wMid * 0.45, len, 0.85 + wMid * 0.45);
-        this.dummy.updateMatrix();
-        this.tesseractStruts.setMatrixAt(eIdx, this.dummy.matrix);
-        this.tmpColC.copy(this.tmpColA).lerp(this.tmpColB, wMid);
-        this.tesseractStruts.setColorAt(eIdx, this.tmpColC);
-      }
-      this.tesseractStruts.instanceMatrix.needsUpdate = true;
-      if (this.tesseractStruts.instanceColor) {
-        this.tesseractStruts.instanceColor.needsUpdate = true;
-      }
 
-      for (let i = 0; i < 16; i++) {
-        const wi = THREE.MathUtils.clamp((this.tmpRot4[i][3] + 1.5) / 3.0, 0, 1);
-        this.tmpColC.copy(this.tmpColA).lerp(this.tmpColB, wi);
-        this.dummy.position.set(this.tmpProj3[i][0], this.tmpProj3[i][1], this.tmpProj3[i][2]);
-        this.dummy.rotation.set(0, 0, 0);
-        this.dummy.scale.setScalar(0.85 + wi * 0.45);
-        this.dummy.updateMatrix();
-        this.tesseractBeads.setMatrixAt(i, this.dummy.matrix);
-        this.tesseractBeads.setColorAt(i, this.tmpColC);
-      }
-      this.tesseractBeads.instanceMatrix.needsUpdate = true;
-      if (this.tesseractBeads.instanceColor) {
-        this.tesseractBeads.instanceColor.needsUpdate = true;
-      }
+        this.polytopeStruts.count = eCount;
+        for (let eIdx = 0; eIdx < eCount; eIdx++) {
+          const [i, j] = poly.edges[eIdx];
+          const wi = THREE.MathUtils.clamp((this.tmpRot4[i][3] + 1.5) / 3.0, 0, 1);
+          const wj = THREE.MathUtils.clamp((this.tmpRot4[j][3] + 1.5) / 3.0, 0, 1);
+          const wMid = (wi + wj) * 0.5;
+          this.tmpA.set(this.tmpProj3[i][0], this.tmpProj3[i][1], this.tmpProj3[i][2]);
+          this.tmpB.set(this.tmpProj3[j][0], this.tmpProj3[j][1], this.tmpProj3[j][2]);
+          this.tmpDir.copy(this.tmpB).sub(this.tmpA);
+          const len = Math.max(0.001, this.tmpDir.length());
+          this.dummy.position.copy(this.tmpA).addScaledVector(this.tmpDir, 0.5);
+          this.tmpDir.divideScalar(len);
+          if (this.tmpUp.dot(this.tmpDir) < -0.999) {
+            this.dummy.quaternion.set(1, 0, 0, 0);
+          } else {
+            this.dummy.quaternion.setFromUnitVectors(this.tmpUp, this.tmpDir);
+          }
+          this.dummy.scale.set(0.85 + wMid * 0.45, len, 0.85 + wMid * 0.45);
+          this.dummy.updateMatrix();
+          this.polytopeStruts.setMatrixAt(eIdx, this.dummy.matrix);
+          this.tmpColC.copy(this.tmpColA).lerp(this.tmpColB, wMid);
+          this.polytopeStruts.setColorAt(eIdx, this.tmpColC);
+        }
+        this.polytopeStruts.instanceMatrix.needsUpdate = true;
+        if (this.polytopeStruts.instanceColor) {
+          this.polytopeStruts.instanceColor.needsUpdate = true;
+        }
 
-      const sliceR = hypersphereSliceRadius(1.05, state.sliceW);
-      this.vaultOuterShell.visible = sliceR > 0.02;
-      this.vaultSliceRing.visible = sliceR > 0.02;
-      this.sliceMotes.visible = sliceR > 0.02;
-      this.droplet4DHull.visible = sliceR > 0.12;
-      if (sliceR > 0.02) {
-        this.vaultOuterShell.scale.setScalar(sliceR);
-        this.vaultSliceRing.scale.setScalar(sliceR);
-        this.sliceMotes.scale.setScalar(sliceR);
-        this.sliceMotes.rotation.y = -elapsed * 0.25;
-        this.droplet4DHull.scale.setScalar(0.75 + sliceR * 0.28);
-        this.droplet4DHull.rotation.y = elapsed * 0.35;
-        this.droplet4DHull.rotation.x = 0.25 + state.sliceW * 0.6;
-      }
-      this.vaultCore.rotation.y = elapsed * 0.7;
-      this.vaultCore.rotation.x = elapsed * 0.45;
-      if (this.droplet4DHull.visible) {
-        const pt = ctx.projectToScreen(this.vaultCore.position);
-        labelsOut.push({
-          id: "dim-droplet-4d",
-          text: ui.sceneLabels.droplet4DInterior,
-          x: pt.x,
-          y: pt.y,
-          visible: pt.visible,
-          accent: true,
-        });
+        this.polytopeBeads.count = vCount;
+        for (let i = 0; i < vCount; i++) {
+          const wi = THREE.MathUtils.clamp((this.tmpRot4[i][3] + 1.5) / 3.0, 0, 1);
+          this.tmpColC.copy(this.tmpColA).lerp(this.tmpColB, wi);
+          this.dummy.position.set(this.tmpProj3[i][0], this.tmpProj3[i][1], this.tmpProj3[i][2]);
+          this.dummy.rotation.set(0, 0, 0);
+          this.dummy.scale.setScalar(0.85 + wi * 0.45);
+          this.dummy.updateMatrix();
+          this.polytopeBeads.setMatrixAt(i, this.dummy.matrix);
+          this.polytopeBeads.setColorAt(i, this.tmpColC);
+        }
+        this.polytopeBeads.instanceMatrix.needsUpdate = true;
+        if (this.polytopeBeads.instanceColor) {
+          this.polytopeBeads.instanceColor.needsUpdate = true;
+        }
+
+        const slice = slicePolytope4D(poly, angles, state.sliceW, 0.72);
+        this.sliceSolidMat.uniforms.uSliceW.value = state.sliceW;
+        const triVerts = Math.min(MAX_SLICE_VERTS, Math.floor(slice.positions.length / 3));
+        if (triVerts >= 3) {
+          const posAttr = this.sliceSolidGeo.getAttribute("position") as THREE.BufferAttribute;
+          const normAttr = this.sliceSolidGeo.getAttribute("normal") as THREE.BufferAttribute;
+          (posAttr.array as Float32Array).set(slice.positions.subarray(0, triVerts * 3));
+          (normAttr.array as Float32Array).set(slice.normals.subarray(0, triVerts * 3));
+          posAttr.needsUpdate = true;
+          normAttr.needsUpdate = true;
+        }
+        this.sliceSolidGeo.setDrawRange(0, triVerts);
+
+        const edgeVerts = Math.min(
+          MAX_SLICE_EDGE_VERTS,
+          Math.floor(slice.edgePositions.length / 3),
+        );
+        if (edgeVerts >= 2) {
+          const eAttr = this.sliceEdgeGeo.getAttribute("position") as THREE.BufferAttribute;
+          (eAttr.array as Float32Array).set(slice.edgePositions.subarray(0, edgeVerts * 3));
+          eAttr.needsUpdate = true;
+        }
+        this.sliceEdgeGeo.setDrawRange(0, edgeVerts);
+      } else if (state.dimObject === "hopf") {
+        const fibers = buildHopfFibrationFibers(angles, HOPF_LAT, HOPF_PER, HOPF_STEPS, 0.92);
+        for (let i = 0; i < this.hopfLines.length && i < fibers.length; i++) {
+          const fAttr = this.hopfLines[i].geometry.getAttribute(
+            "position",
+          ) as THREE.BufferAttribute;
+          const arr = fAttr.array as Float32Array;
+          const pts = fibers[i].points;
+          for (let k = 0; k < pts.length; k++) {
+            arr[k * 3] = pts[k][0];
+            arr[k * 3 + 1] = pts[k][1];
+            arr[k * 3 + 2] = pts[k][2];
+          }
+          fAttr.needsUpdate = true;
+        }
+      } else {
+        // Blue Space 4D Droplet Ambush Vault
+        this.vaultMat.uniforms.uSliceW.value = state.sliceW;
+        const sliceR = hypersphereSliceRadius(1.05, state.sliceW);
+        this.vaultOuterShell.visible = sliceR > 0.02;
+        this.vaultSliceRing.visible = sliceR > 0.02;
+        this.sliceMotes.visible = sliceR > 0.02;
+        this.droplet4DHull.visible = sliceR > 0.12;
+        if (sliceR > 0.02) {
+          this.vaultOuterShell.scale.setScalar(sliceR);
+          this.vaultSliceRing.scale.setScalar(sliceR);
+          this.sliceMotes.scale.setScalar(sliceR);
+          this.sliceMotes.rotation.y = -elapsed * 0.25;
+          this.droplet4DHull.scale.setScalar(0.75 + sliceR * 0.28);
+          this.droplet4DHull.rotation.y = elapsed * 0.35;
+          this.droplet4DHull.rotation.x = 0.25 + state.sliceW * 0.6;
+        }
+        this.vaultCore.rotation.y = elapsed * 0.7;
+        this.vaultCore.rotation.x = elapsed * 0.45;
+        if (this.droplet4DHull.visible) {
+          const pt = ctx.projectToScreen(this.vaultCore.position);
+          labelsOut.push({
+            id: "dim-droplet-4d",
+            text: ui.sceneLabels.droplet4DInterior,
+            x: pt.x,
+            y: pt.y,
+            visible: pt.visible,
+            accent: true,
+          });
+        }
       }
     } else {
+      // Unified y = 0 Dual-Vector Foil 2D dimensional collapse
       const f = this.localFlatten;
-      this.flattenPlane.position.set(
-        THREE.MathUtils.lerp(3.6, 0.2, f),
-        -0.36,
-        0,
-      );
+      const foilX = THREE.MathUtils.lerp(3.6, 0.2, f);
+      this.flattenPlane.position.set(foilX, 0.0, 0);
       this.flattenPlaneMat.uniforms.uProgress.value = f;
       this.flattenPlaneMat.uniforms.uTime.value = elapsed;
+      this.flattenPlaneMat.uniforms.uFoilOrigin.value.set(foilX, 0);
 
-      const waveWorldR = (0.06 + f * 0.96) * 4.8;
-      const distSun = this.flattenPlane.position.length();
+      const waveWorldR = (0.06 + f * 0.96) * 5.4;
+      const distSun = Math.hypot(foilX, 0);
       const sunCollapse = THREE.MathUtils.smoothstep(waveWorldR - distSun, -0.35, 0.55);
-      const sunSpread = 1 + sunCollapse * 0.45;
+      const sunSpread = 1 + sunCollapse * 0.48;
+      this.flatSunMesh.position.y = 0;
       this.flatSunMesh.scale.set(
         sunSpread,
-        Math.max(0.02, 1 - sunCollapse * 0.98),
+        Math.max(0.015, 1 - sunCollapse * 0.985),
         sunSpread,
       );
 
@@ -472,28 +678,33 @@ export class DimensionsScene implements ISceneController {
         const x = Math.cos(angle) * p.radius;
         const y3d = Math.sin(angle) * p.radius * Math.sin(p.incl);
         const z = Math.sin(angle) * p.radius * Math.cos(p.incl);
-        const dWave = Math.hypot(
-          x - this.flattenPlane.position.x,
-          z - this.flattenPlane.position.z,
-        );
+        const dWave = Math.hypot(x - foilX, z);
         const collapse = THREE.MathUtils.smoothstep(waveWorldR - dWave, -0.35, 0.45);
-        const spread = 1 + collapse * 0.45;
         p.mesh.position.set(x, y3d * (1 - collapse), z);
-        p.mesh.scale.set(
-          spread,
-          Math.max(0.025, 1 - collapse * 0.975),
-          spread,
-        );
-        p.orbit.scale.set(1, Math.max(0.001, 1 - collapse), 1);
+        p.mat.uniforms.uCollapse.value = collapse;
+        if (p.clouds) {
+          p.clouds.scale.set(1 + collapse * 0.62, Math.max(0.015, 1 - collapse * 0.985), 1 + collapse * 0.62);
+        }
+        if (p.ring) {
+          p.ring.rotation.x = THREE.MathUtils.lerp(Math.PI / 2 - 0.32, Math.PI / 2, collapse);
+        }
+        p.orbit.scale.set(1, Math.max(0.0005, 1 - collapse), 1);
       }
 
-      const escapeShift = Math.max(0, f - 0.18) * 2.8;
-      this.haloEscapeShip.visible = f > 0.12;
+      const escapeShift = Math.max(0, f - 0.14) * 3.1;
+      this.haloEscapeShip.visible = f > 0.08;
       this.haloEscapeShip.position.set(
         2.0 + escapeShift * 0.85,
-        0.42 + escapeShift * 0.32,
+        0.48 + escapeShift * 0.34,
         1.25 + escapeShift * 0.65,
       );
+      for (let i = 0; i < this.haloCoils.length; i++) {
+        this.haloCoils[i].color.setHSL(0.55 + Math.sin(elapsed * 5 + i) * 0.04, 0.85, 0.68);
+      }
+      if (this.haloPlumeMat) {
+        this.haloPlumeMat.uniforms.uTime.value = elapsed;
+        this.haloPlumeMat.uniforms.uOpacity.value = 0.88;
+      }
       if (this.haloEscapeShip.visible) {
         const pt = ctx.projectToScreen(this.haloEscapeShip.position);
         labelsOut.push({

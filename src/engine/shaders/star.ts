@@ -130,16 +130,17 @@ export const STAR_SURFACE_FRAGMENT = /* glsl */ `
 
     float surf = clamp(conv * (1.0 - 0.68 * umbra - 0.26 * penumbra) + faculae, 0.06, 1.45);
 
-    // Planckian-faithful cooling in intergranular lanes/sunspots & balanced HDR core preserving spectral hue under AgX
-    vec3 coolHue = pow(clamp(uColor, vec3(0.02), vec3(1.0)), vec3(1.38));
-    vec3 sunDark = mix(coolHue * 0.42, uColor * 0.34, 0.35);
-    vec3 sunBright = uColor * 1.38;
-    vec3 col = mix(sunDark, sunBright, safePow(mu, 0.55) * clamp(surf, 0.06, 1.25)) * limb;
-    col += uColor * 1.62 * smoothstep(0.54, 0.61, spotField) * (1.0 - umbra) * 0.38 * limb;
+    // Planckian-faithful cooling in intergranular lanes & brilliant white-hot core under AgX
+    vec3 coolHue = pow(clamp(uColor, vec3(0.03), vec3(1.0)), vec3(1.32));
+    vec3 sunDark = mix(coolHue * 0.52, uColor * 0.44, 0.35);
+    vec3 coreHot = mix(uColor, vec3(1.0), 0.38 * mu * mu);
+    vec3 sunBright = coreHot * 1.95;
+    vec3 col = mix(sunDark, sunBright, clamp(surf, 0.08, 1.25)) * limb;
+    col += uColor * 1.35 * smoothstep(0.54, 0.61, spotField) * (1.0 - umbra) * 0.32 * limb;
 
     // Chromospheric limb prominence glow in star's true spectral band
-    float rim = safePow(oneMinusMu, 3.2) * 1.05;
-    col += uColor * 1.22 * rim;
+    float rim = safePow(oneMinusMu, 3.2) * 0.92;
+    col += uColor * 1.15 * rim;
     gl_FragColor = vec4(col, 1.0);
   }
 `;
@@ -171,18 +172,16 @@ export const STAR_CORONA_SHELL_FRAGMENT = /* glsl */ `
   ${GLSL_FBM_3D}
 
   void main() {
-    // Inner face of BackSide sphere: clears solar center cleanly while framing tangent K-corona streamers
+    // Radially symmetric BackSide K-corona halo (zero horizontal egg-squash)
     float ndv = clamp(abs(dot(safeNormalize(vNormal, vec3(0.0, 0.0, 1.0)), safeNormalize(vViewDir, vec3(0.0, 0.0, 1.0)))), 0.0, 1.0);
-    float outerFade = smoothstep(0.0, 0.56, ndv);
-    float band = outerFade * outerFade * safePow(clamp(1.0 - smoothstep(0.34, 0.96, ndv), 0.0, 1.0), 2.5);
-    float eqStreamer = safePow(max(0.0, 1.0 - abs(vLocalPos.y)), 2.2) *
-      fbm(vec3(atan(vLocalPos.z, vLocalPos.x) * 4.0, vLocalPos.y * 6.0, uTime * 0.08));
-    float streamer = fbm(vLocalPos * 4.2 + vec3(uTime * 0.14, -uTime * 0.09, uTime * 0.11));
-    float prominence = safePow(max(0.0, 1.0 - abs(vLocalPos.y) * 1.5), 1.6) *
-      smoothstep(0.45, 0.82, fbm(vLocalPos * 8.5 - vec3(uTime * 0.22)));
-    float glow = band * (0.35 + 0.72 * streamer + 0.9 * eqStreamer + 0.7 * prominence);
-    vec3 col = uColor * 1.12 * glow * 0.66;
-    float alpha = clamp(glow * 0.42, 0.0, 0.74);
+    float outerFade = smoothstep(0.0, 0.58, ndv);
+    float band = outerFade * outerFade * safePow(clamp(1.0 - smoothstep(0.32, 0.96, ndv), 0.0, 1.0), 2.5);
+    float radialRay = fbm(vLocalPos * 5.2 + vec3(uTime * 0.12, -uTime * 0.08, uTime * 0.10));
+    float prominence = smoothstep(0.46, 0.84, fbm(vLocalPos * 8.5 - vec3(uTime * 0.18)));
+    float glow = band * (0.48 + 0.72 * radialRay + 0.45 * prominence);
+    vec3 coreTint = mix(uColor, vec3(1.0), 0.24);
+    vec3 col = coreTint * glow * 0.72;
+    float alpha = clamp(glow * 0.44, 0.0, 0.74);
     if (alpha < 0.01) discard;
     gl_FragColor = vec4(col, alpha);
   }

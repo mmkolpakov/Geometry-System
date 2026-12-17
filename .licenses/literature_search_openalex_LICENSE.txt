@@ -1,0 +1,3 @@
+OpenAlex Terms & Documentation Notice: https://help.openalex.org/
+Please check the license of individual works retrieved via OpenAlex for any reuse or redistribution restrictions.
+Recorded UTC timestamp: 2026-12-17T15:00:00Z

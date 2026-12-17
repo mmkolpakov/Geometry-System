@@ -134,10 +134,13 @@ export async function loadRealGaiaStarfield(
         skyCol[3 * k + 2] = colors[3 * i + 2];
         skySize[k] = sizes[i];
       }
+      const prevDrawStart = ambientStars.geometry.drawRange.start;
+      const prevDrawCount = ambientStars.geometry.drawRange.count;
       const skyGeo = new THREE.BufferGeometry();
       skyGeo.setAttribute("position", new THREE.BufferAttribute(skyPos, 3));
       skyGeo.setAttribute("aColor", new THREE.BufferAttribute(skyCol, 3));
       skyGeo.setAttribute("aSize", new THREE.BufferAttribute(skySize, 1));
+      skyGeo.setDrawRange(prevDrawStart, prevDrawCount);
       skyGeo.computeBoundingSphere();
       ambientStars.geometry.dispose();
       ambientStars.geometry = skyGeo;

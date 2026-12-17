@@ -369,7 +369,7 @@ export class SolarSatellitesController {
       trackingDeepSpace ||
       this.lastSpacecraftPhysical !== physical ||
       !Number.isFinite(this.lastSpacecraftYears) ||
-      Math.abs(solarYears - this.lastSpacecraftYears) > 0.02 ||
+      Math.abs(solarYears - this.lastSpacecraftYears) > 1e-6 ||
       this.spacecraftMarkers.size !== state.spacecraft.length
     ) {
       this.syncSpacecraftMarkers(state.spacecraft, physical, solarYears);

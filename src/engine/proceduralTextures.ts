@@ -275,13 +275,13 @@ export interface HullTrimPBRTextures {
 }
 
 /**
- * 512x512 industrial sci-fi hull armor trim-sheet (panel seams, bevel normals,
- * specular wear mask, and micro viewport/sensor light strips) for capital dreadnoughts.
+ * 512x512 aerospace hull armor trim-sheet (panel seams, equipment hatches, rivets,
+ * specular wear mask, and micro bridge/habitat viewport light strips) for capital dreadnoughts.
  */
 export function createSciFiHullTrimTextures(
   maxAnisotropy: number,
 ): HullTrimPBRTextures {
-  const size = 256;
+  const size = 512;
   const height = new Float32Array(size * size);
   const albedo = new Uint8Array(size * size * 4);
   const rough = new Uint8Array(size * size * 4);
@@ -291,52 +291,69 @@ export function createSciFiHullTrimTextures(
     const v = y / size;
     for (let x = 0; x < size; x++) {
       const u = x / size;
-      // Macro armor grid + sub-panel hatches + riveted seam trenches
+      // Macro armor grid + sub-panel hatches + riveted seam trenches + longitudinal micro-streaks
       const gx = (u * 8) % 1;
       const gy = (v * 6) % 1;
-      const sx = (u * 24) % 1;
-      const sy = (v * 18) % 1;
-      const majorSeam = gx < 0.04 || gy < 0.045;
-      const minorSeam = sx < 0.035 || sy < 0.04;
+      const sx = (u * 32) % 1;
+      const sy = (v * 24) % 1;
+      const majorSeam = gx < 0.032 || gy < 0.036;
+      const minorSeam = sx < 0.028 || sy < 0.032;
+      const isRivet =
+        !majorSeam &&
+        !minorSeam &&
+        (gx < 0.085 || gx > 0.915) &&
+        Math.abs(((v * 96) % 1) - 0.5) < 0.16 &&
+        Math.abs(((u * 128) % 1) - 0.5) < 0.18;
       const panelHash = hashIndex(
         Math.floor(u * 8) + Math.floor(v * 6) * 19,
         77,
       );
+      const subHash = hashIndex(
+        Math.floor(u * 32) + Math.floor(v * 24) * 37,
+        131,
+      );
       const microWear = tileFbm(u, v, 14, 3, 401);
+      const streak = tileFbm(u * 0.35, v * 2.5, 16, 2, 509);
 
       const hVal = majorSeam
-        ? 0.14
+        ? 0.10
         : minorSeam
-          ? 0.34
-          : 0.62 + (panelHash - 0.5) * 0.12 + (microWear - 0.5) * 0.08;
+          ? 0.30
+          : isRivet
+            ? 0.78
+            : 0.62 + (panelHash - 0.5) * 0.14 + (subHash - 0.5) * 0.06 + (microWear - 0.5) * 0.08;
       height[y * size + x] = hVal;
 
       const shade = majorSeam
-        ? 0.32
+        ? 0.28
         : minorSeam
-          ? 0.56
-          : 0.8 + (panelHash - 0.5) * 0.18 + (microWear - 0.5) * 0.09;
+          ? 0.52
+          : isRivet
+            ? 0.92
+            : 0.78 + (panelHash - 0.5) * 0.22 + (subHash - 0.5) * 0.08 + (streak - 0.5) * 0.10;
       const idx = (y * size + x) * 4;
-      albedo[idx] = Math.round(165 * shade);
-      albedo[idx + 1] = Math.round(182 * shade);
-      albedo[idx + 2] = Math.round(204 * shade);
+      albedo[idx] = Math.min(255, Math.round(162 * shade));
+      albedo[idx + 1] = Math.min(255, Math.round(178 * shade));
+      albedo[idx + 2] = Math.min(255, Math.round(202 * shade));
       albedo[idx + 3] = 255;
 
       const rVal = majorSeam
-        ? 215
-        : Math.round((0.24 + (1 - panelHash) * 0.22 + microWear * 0.14) * 255);
+        ? 222
+        : minorSeam
+          ? 188
+          : Math.min(240, Math.round((0.20 + (1 - panelHash) * 0.26 + microWear * 0.16) * 255));
       rough[idx] = rVal;
       rough[idx + 1] = rVal;
       rough[idx + 2] = rVal;
       rough[idx + 3] = 255;
 
-      // Occasional warm viewport / status sensor slits inside specific armor cells
-      const isLitRow = Math.abs(gy - 0.52) < 0.032 && gx > 0.16 && gx < 0.84;
-      const cellLit = panelHash > 0.84 && isLitRow && ((Math.floor(u * 64) % 3) !== 0);
+      // Crisp warm habitation/bridge viewport slit clusters inside selected bays only
+      const isLitRow = Math.abs(gy - 0.52) < 0.024 && gx > 0.14 && gx < 0.86;
+      const cellLit = panelHash > 0.86 && isLitRow && ((Math.floor(u * 96) % 3) !== 0);
       if (cellLit) {
-        emissive[idx] = 240;
-        emissive[idx + 1] = 195;
-        emissive[idx + 2] = 115;
+        emissive[idx] = 248;
+        emissive[idx + 1] = 202;
+        emissive[idx + 2] = 122;
       } else {
         emissive[idx] = 0;
         emissive[idx + 1] = 0;
@@ -346,7 +363,7 @@ export function createSciFiHullTrimTextures(
     }
   }
 
-  const normalBytes = heightToNormalData(height, size, 2.4);
+  const normalBytes = heightToNormalData(height, size, 2.8);
   const aniso = Math.min(8, maxAnisotropy);
   const map = configureRepeatTexture(
     new THREE.DataTexture(albedo, size, size, THREE.RGBAFormat),
@@ -385,6 +402,75 @@ export function createSciFiHullTrimTextures(
       normalMap.dispose();
       roughnessMap.dispose();
       emissiveMap.dispose();
+    },
+  };
+}
+
+/**
+ * 256x256 Gallium-Arsenide spacecraft solar cell array grid (albedo + micro-bevel normal).
+ */
+export function createSolarPanelTextures(
+  maxAnisotropy: number,
+): { map: THREE.DataTexture; normalMap: THREE.DataTexture; dispose: () => void } {
+  const size = 256;
+  const height = new Float32Array(size * size);
+  const albedo = new Uint8Array(size * size * 4);
+
+  for (let y = 0; y < size; y++) {
+    const v = y / size;
+    for (let x = 0; x < size; x++) {
+      const u = x / size;
+      const cx = (u * 8) % 1;
+      const cy = (v * 16) % 1;
+      const busLine = Math.abs(cx - 0.5) < 0.025;
+      const frame = cx < 0.05 || cx > 0.95 || cy < 0.06 || cy > 0.94;
+      const microTrace = Math.abs(((v * 64) % 1) - 0.5) < 0.04;
+      height[y * size + x] = frame ? 0.25 : busLine ? 0.65 : 0.78;
+
+      const idx = (y * size + x) * 4;
+      if (frame) {
+        albedo[idx] = 18;
+        albedo[idx + 1] = 28;
+        albedo[idx + 2] = 44;
+      } else if (busLine) {
+        albedo[idx] = 152;
+        albedo[idx + 1] = 166;
+        albedo[idx + 2] = 188;
+      } else if (microTrace) {
+        albedo[idx] = 34;
+        albedo[idx + 1] = 74;
+        albedo[idx + 2] = 128;
+      } else {
+        const cellVar = 0.92 + 0.14 * hashIndex(Math.floor(u * 8) + Math.floor(v * 16) * 13, 303);
+        albedo[idx] = Math.round(22 * cellVar);
+        albedo[idx + 1] = Math.round(52 * cellVar);
+        albedo[idx + 2] = Math.round(112 * cellVar);
+      }
+      albedo[idx + 3] = 255;
+    }
+  }
+
+  const normalBytes = heightToNormalData(height, size, 1.9);
+  const aniso = Math.min(8, maxAnisotropy);
+  const map = configureRepeatTexture(
+    new THREE.DataTexture(albedo, size, size, THREE.RGBAFormat),
+    3,
+    4,
+    aniso,
+    true,
+  );
+  const normalMap = configureRepeatTexture(
+    new THREE.DataTexture(normalBytes, size, size, THREE.RGBAFormat),
+    3,
+    4,
+    aniso,
+  );
+  return {
+    map,
+    normalMap,
+    dispose: () => {
+      map.dispose();
+      normalMap.dispose();
     },
   };
 }

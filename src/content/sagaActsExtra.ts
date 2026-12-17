@@ -146,9 +146,9 @@ export const PHOTOID_TIME_ACT: ObservatoryActSpec = {
   },
   l2: {
     copy: {
-      ru: "Гравитационная энергия связи Солнца составляет $U_\\odot = 3GM_\\odot^2 / (5R_\\odot) \\approx 2{,}28 \\times 10^{41}\\text{ Дж}$. Чтобы разрушить звезду фотоидом массы $m$, требуется лоренц-фактор $\\gamma > 1 + U_\\odot/(mc^2)$: для тела $10^{18}\\text{ кг}$ нужно ~10 девяток ($\\gamma \\approx 7 \\times 10^4$).",
-      en: "The Sun's gravitational binding energy is $U_\\odot = 3GM_\\odot^2 / (5R_\\odot) \\approx 2.28 \\times 10^{41}\\text{ J}$. Unbinding it takes $\\gamma > 1 + U_\\odot/(mc^2)$: a $10^{18}\\text{ kg}$ dwarf asteroid requires ~10 nines ($\\gamma \\approx 7 \\times 10^4$).",
-      "zh-CN": "太阳引力束缚能为 $U_\\odot = 3GM_\\odot^2 / (5R_\\odot) \\approx 2.28 \\times 10^{41}\\text{ J}$。瓦解恒星需 $\\gamma > 1 + U_\\odot/(mc^2)$：一颗 $10^{18}\\text{ kg}$ 小行星约需10个9（$\\gamma \\approx 7 \\times 10^4$）。",
+      ru: "Гравитационная энергия связи Солнца составляет $U_\\odot = 3GM_\\odot^2 / (5R_\\odot) \\approx 2{,}28 \\times 10^{41}\\text{ Дж}$. Чтобы разрушить звезду фотоидом массы $m$, требуется лоренц-фактор $\\gamma > 1 + U_\\odot/(mc^2)$: для тела $10^{20}\\text{ кг}$ нужно ~10 девяток ($\\gamma \\approx 7{,}07 \\times 10^4$, $E_k \\approx 6{,}36 \\times 10^{41}\\text{ Дж} > U_\\odot$).",
+      en: "The Sun's gravitational binding energy is $U_\\odot = 3GM_\\odot^2 / (5R_\\odot) \\approx 2.28 \\times 10^{41}\\text{ J}$. Unbinding it takes $\\gamma > 1 + U_\\odot/(mc^2)$: a $10^{20}\\text{ kg}$ dwarf asteroid requires ~10 nines ($\\gamma \\approx 7.07 \\times 10^4$, $E_k \\approx 6.36 \\times 10^{41}\\text{ J} > U_\\odot$).",
+      "zh-CN": "太阳引力束缚能为 $U_\\odot = 3GM_\\odot^2 / (5R_\\odot) \\approx 2.28 \\times 10^{41}\\text{ J}$。瓦解恒星需 $\\gamma > 1 + U_\\odot/(mc^2)$：一颗 $10^{20}\\text{ kg}$ 矮小行星约需10个9（$\\gamma \\approx 7.07 \\times 10^4$，$E_k \\approx 6.36 \\times 10^{41}\\text{ J} > U_\\odot$）。",
     },
     equations: [
       String.raw`\gamma = \frac{1}{\sqrt{1 - \beta^2}}, \qquad E_k = (\gamma - 1)\, m c^2`,

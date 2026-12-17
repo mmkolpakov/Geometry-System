@@ -124,8 +124,18 @@ export class PhotoidTimeScene implements ISceneController {
         );
       }
       if (ps.hasRing) {
+        const rIn = ps.size * 1.35;
+        const rOut = ps.size * 2.15;
+        const ringGeo = new THREE.RingGeometry(rIn, rOut, 42);
+        const rPos = ringGeo.attributes.position as THREE.BufferAttribute;
+        const rUv = ringGeo.attributes.uv as THREE.BufferAttribute;
+        for (let k = 0; k < rPos.count; k++) {
+          const r = Math.hypot(rPos.getX(k), rPos.getY(k));
+          rUv.setXY(k, (r - rIn) / (rOut - rIn), 0.5);
+        }
+        rUv.needsUpdate = true;
         const sRing = new THREE.Mesh(
-          new THREE.RingGeometry(ps.size * 1.35, ps.size * 2.15, 42),
+          ringGeo,
           new THREE.MeshBasicMaterial({
             map: assets.saturnRingTex,
             side: THREE.DoubleSide,
@@ -386,7 +396,7 @@ export class PhotoidTimeScene implements ISceneController {
     }
     if (state.photoidFocusCounter !== this.lastFocusCounter) {
       this.lastFocusCounter = state.photoidFocusCounter;
-      if (state.photoidFocus === "gargantua") {
+      if (state.photoidFocus === "gargantua" && state.dilationRsRatio > 0.02) {
         ctx.flyToPoint(this.gargantuaGroup.position, 4.4);
       } else {
         ctx.flyToPoint(new THREE.Vector3(-1.8, 0, 0), 7.2);

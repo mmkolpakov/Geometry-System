@@ -145,7 +145,17 @@ export interface UIStringsSchema {
   hideCaptions: string;
   thetaXWLabel: string;
   thetaYWLabel: string;
+  thetaZWLabel: string;
   thetaXWL1Label: string;
+  dimObjects: Record<
+    "tesseract" | "cell16" | "cell24" | "hopf" | "vault4d",
+    string
+  >;
+  dimAutoRotateLabel: string;
+  dimIsoclinicLabel: string;
+  sliceTopologyLabel: string;
+  wormholeViewLabels: Record<"embedding" | "portal3d", string>;
+  act10ViewLabels: Record<"calabi-yau" | "compactification" | "ccc-aeons", string>;
   deltaSpeedLabel: string;
   audioOn: string;
   audioOff: string;

@@ -58,9 +58,14 @@ export function SettingsPopover() {
     return () => window.clearTimeout(t);
   }, [copied]);
 
-  const handleCopyShare = () => {
-    void navigator.clipboard?.writeText(window.location.href);
-    setCopied(true);
+  const handleCopyShare = async () => {
+    try {
+      if (!navigator.clipboard?.writeText) return;
+      await navigator.clipboard.writeText(window.location.href);
+      setCopied(true);
+    } catch {
+      // Clipboard API may be blocked in restricted contexts
+    }
   };
 
   return (
@@ -148,7 +153,7 @@ export function SettingsPopover() {
             </button>
             <button
               type="button"
-              onClick={handleCopyShare}
+              onClick={() => void handleCopyShare()}
               className="obs-touch-target flex items-center justify-center gap-1 rounded-lg border border-white/10 bg-white/5 px-2 py-2 text-ink-secondary transition hover:bg-white/12 hover:text-white"
               title={ui.share}
             >

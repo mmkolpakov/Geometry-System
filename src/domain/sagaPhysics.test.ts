@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   SUN_BINDING_ENERGY_J,
   calabiYauQuinticPoint,
+  calabiYauQuinticPoint4D,
   classifyWarpDrive,
   computePhotoidImpact,
   computeTimeDilation,
@@ -80,6 +81,17 @@ describe("Complete 4-Book Saga Physics Models (v3.1)", () => {
   it("generates finite Calabi-Yau quintic 3D coordinates and 3D conformal CCC stage", () => {
     const pt = calabiYauQuinticPoint(0.4, 0.7, 1, 2, 0.45, 5);
     expect(pt.every(Number.isFinite)).toBe(true);
+
+    // All 25 Fermat quintic patches across u in [-0.8, 0.8], v in [0, pi/2] must remain finite & bounded
+    for (let k1 = 0; k1 < 5; k1++) {
+      for (let k2 = 0; k2 < 5; k2++) {
+        for (const v of [0.001, Math.PI * 0.25, Math.PI * 0.5 - 0.001]) {
+          const p4 = calabiYauQuinticPoint4D(0.35, v, k1, k2, 0.55, 0.2, 5);
+          expect(p4.every(Number.isFinite)).toBe(true);
+          expect(Math.hypot(p4[0], p4[1], p4[2])).toBeGreaterThan(0.1);
+        }
+      }
+    }
 
     const early = evaluateCCCStage(0.1);
     const late = evaluateCCCStage(0.8);

@@ -5,6 +5,7 @@
  */
 
 import * as THREE from "three";
+import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { mulberry32 } from "../domain/random";
 import { disposeObjectTree } from "./modelUtils";
 import {
@@ -14,12 +15,42 @@ import {
   createMetalNormalTexture,
   createPlanetBumpTexture,
   createSciFiHullTrimTextures,
+  createSolarPanelTextures,
   createTerrainPBRTextures,
   createUranusTexture,
   createWaterNormalTexture,
   type HullTrimPBRTextures,
   type TerrainPBRTextures,
 } from "./proceduralTextures";
+
+function ensureBoxUVs(geo: THREE.BufferGeometry): boolean {
+  if (geo.attributes.uv) return true;
+  const pos = geo.attributes.position;
+  if (!pos || pos.count === 0) return false;
+  if (!geo.attributes.normal) geo.computeVertexNormals();
+  const norm = geo.attributes.normal;
+  const uvs = new Float32Array(pos.count * 2);
+  for (let i = 0; i < pos.count; i++) {
+    const px = pos.getX(i);
+    const py = pos.getY(i);
+    const pz = pos.getZ(i);
+    const nx = norm ? Math.abs(norm.getX(i)) : 0;
+    const ny = norm ? Math.abs(norm.getY(i)) : 1;
+    const nz = norm ? Math.abs(norm.getZ(i)) : 0;
+    if (ny >= nx && ny >= nz) {
+      uvs[2 * i] = px * 0.5;
+      uvs[2 * i + 1] = pz * 0.5;
+    } else if (nx >= ny && nx >= nz) {
+      uvs[2 * i] = pz * 0.5;
+      uvs[2 * i + 1] = py * 0.5;
+    } else {
+      uvs[2 * i] = px * 0.5;
+      uvs[2 * i + 1] = py * 0.5;
+    }
+  }
+  geo.setAttribute("uv", new THREE.BufferAttribute(uvs, 2));
+  return true;
+}
 
 function buildCoronaTexture(): THREE.CanvasTexture {
   const size = 256;
@@ -152,14 +183,14 @@ function buildCosmicEnvMap(renderer: THREE.WebGLRenderer): THREE.WebGLRenderTarg
 
   const keyGlow = new THREE.Mesh(
     new THREE.SphereGeometry(2.6, 16, 12),
-    new THREE.MeshBasicMaterial({ color: new THREE.Color(7.5, 6.2, 4.4) }),
+    new THREE.MeshBasicMaterial({ color: new THREE.Color(5.2, 4.4, 3.2) }),
   );
   keyGlow.position.set(14, 9, 10);
   envScene.add(keyGlow);
 
   const rimGlow = new THREE.Mesh(
     new THREE.SphereGeometry(3.4, 16, 12),
-    new THREE.MeshBasicMaterial({ color: new THREE.Color(0.95, 2.25, 3.6) }),
+    new THREE.MeshBasicMaterial({ color: new THREE.Color(0.45, 1.05, 1.75) }),
   );
   rimGlow.position.set(-15, -5, -12);
   envScene.add(rimGlow);
@@ -248,6 +279,7 @@ export class EngineAssetRegistry {
   private _waterNormalTex: THREE.DataTexture | null = null;
   private _terrainPBR: TerrainPBRTextures | null = null;
   private _hullPBR: HullTrimPBRTextures | null = null;
+  private _solarPanelPBR: { map: THREE.DataTexture; normalMap: THREE.DataTexture; dispose: () => void } | null = null;
 
   private readonly isSoftware: boolean;
   private envRenderTarget: THREE.WebGLRenderTarget | null;
@@ -350,6 +382,31 @@ export class EngineAssetRegistry {
     return this._hullPBR;
   }
 
+  get solarPanelPBR(): { map: THREE.DataTexture; normalMap: THREE.DataTexture } {
+    if (!this._solarPanelPBR) {
+      this._solarPanelPBR = createSolarPanelTextures(this.maxAnisotropy);
+      this.protectedTextures.add(this._solarPanelPBR.map);
+      this.protectedTextures.add(this._solarPanelPBR.normalMap);
+    }
+    return this._solarPanelPBR;
+  }
+
+  regenerateEnvMap(renderer: THREE.WebGLRenderer, onReady?: (envMap: THREE.Texture) => void): void {
+    if (this.disposed) return;
+    if (this.milkyWayTex.image) {
+      this.upgradeCosmicEnvMap(renderer, (tex) => onReady?.(tex));
+    } else {
+      const next = buildCosmicEnvMap(renderer);
+      if (next) {
+        if (this.envRenderTarget) this.staleEnvTargets.push(this.envRenderTarget);
+        this.envRenderTarget = next;
+        this.envMap = next.texture;
+        this.protectedTextures.add(next.texture);
+        onReady?.(next.texture);
+      }
+    }
+  }
+
   /**
    * Loads an sRGB planet/moon albedo texture once and shares it across all scenes cleanly.
    */
@@ -414,14 +471,14 @@ export class EngineAssetRegistry {
 
       const keyGlow = new THREE.Mesh(
         new THREE.SphereGeometry(2.2, 14, 10),
-        new THREE.MeshBasicMaterial({ color: new THREE.Color(6.2, 5.1, 3.6) }),
+        new THREE.MeshBasicMaterial({ color: new THREE.Color(4.5, 3.8, 2.8) }),
       );
       keyGlow.position.set(14, 9, 10);
       envScene.add(keyGlow);
 
       const rimGlow = new THREE.Mesh(
         new THREE.SphereGeometry(2.8, 14, 10),
-        new THREE.MeshBasicMaterial({ color: new THREE.Color(0.85, 1.85, 3.0) }),
+        new THREE.MeshBasicMaterial({ color: new THREE.Color(0.45, 0.95, 1.55) }),
       );
       rimGlow.position.set(-15, -5, -12);
       envScene.add(rimGlow);
@@ -529,13 +586,17 @@ export class EngineAssetRegistry {
 
           raw.position.sub(center).multiplyScalar(scale);
           raw.scale.multiplyScalar(scale);
+          raw.updateMatrixWorld(true);
+
+          const batchBuckets = new Map<THREE.Material, THREE.BufferGeometry[]>();
+          const canBatchMeshes = !isRemasteredAsset && meshInfos.length > 48;
+
           raw.traverse((obj) => {
-            if (obj instanceof THREE.Mesh) {
+            if (obj instanceof THREE.Mesh && obj.visible) {
               obj.frustumCulled = true;
               obj.castShadow = false;
               obj.receiveShadow = false;
-              this.protectedGeometries.add(obj.geometry);
-              const hasUv = Boolean(obj.geometry.attributes?.uv);
+              const hasUv = ensureBoxUVs(obj.geometry);
               const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
               for (const m of mats) {
                 if (m instanceof THREE.Material) {
@@ -544,35 +605,85 @@ export class EngineAssetRegistry {
                 if (m instanceof THREE.MeshStandardMaterial) {
                   const isRemasteredMat = Boolean(m.userData?.remastered) || isRemasteredAsset;
                   const tag = `${obj.name} ${m.name}`.toLowerCase();
-                  if (!isRemasteredMat && !m.map && m.metalness < 0.15) {
-                    if (/mirror|gold|kapton|foil|mylar|dish|antenna/.test(tag)) {
-                      m.metalness = 0.92;
-                      m.roughness = 0.18;
-                      if (/mirror/.test(tag)) m.color.set("#ecc055");
-                    } else if (/solar|array|cell|panel/.test(tag)) {
-                      m.metalness = 0.45;
-                      m.roughness = 0.24;
+                  if (!isRemasteredMat && !m.map) {
+                    const lum = m.color.r * 0.2126 + m.color.g * 0.7152 + m.color.b * 0.0722;
+                    const warmYellow = m.color.r > 0.35 && m.color.g > 0.24 && m.color.b < m.color.g * 0.7;
+                    const coolBlue = m.color.b > m.color.r * 1.35 && m.color.b > 0.18;
+
+                    if (/mirror|gold|kapton|foil|mylar|mlI|blanket/.test(tag) || warmYellow) {
+                      m.metalness = 0.90;
+                      m.roughness = 0.20;
+                      if (/mirror|gold/.test(tag) || lum < 0.05) m.color.set("#e2b34f");
+                    } else if (/solar|array|cell|panel/.test(tag) || coolBlue) {
+                      m.map = this.solarPanelPBR.map;
+                      m.normalMap = this.solarPanelPBR.normalMap;
+                      m.normalScale.set(0.45, 0.45);
+                      m.color.set("#ffffff");
+                      m.metalness = 0.52;
+                      m.roughness = 0.22;
+                    } else if (/black|carbon|dark|thermal/.test(tag) || lum < 0.12) {
+                      // Preserve dark thermal blankets & carbon composites cleanly
+                      m.metalness = 0.24;
+                      m.roughness = 0.64;
+                    } else if (lum > 0.72) {
+                      // Matte white thermal paint
+                      m.metalness = 0.14;
+                      m.roughness = 0.46;
                     } else {
-                      m.metalness = 0.72;
-                      m.roughness = 0.34;
-                      m.color.lerp(new THREE.Color("#cfd9e6"), 0.35);
+                      m.metalness = 0.80;
+                      m.roughness = 0.30;
                     }
                   }
                   if (!m.normalMap && hasUv) {
                     m.normalMap = this.metalNormalTex;
-                    m.normalScale.set(0.24, 0.24);
+                    m.normalScale.set(0.28, 0.28);
                   }
                   if (m.envMapIntensity === undefined || m.envMapIntensity === 1) {
-                    m.envMapIntensity = 1.35;
+                    m.envMapIntensity = 1.05;
                   }
                   for (const tex of [m.map, m.normalMap, m.roughnessMap, m.metalnessMap, m.emissiveMap, m.aoMap]) {
                     if (tex) this.protectedTextures.add(tex);
                   }
                 }
               }
+
+              if (canBatchMeshes && !Array.isArray(obj.material) && obj.material instanceof THREE.Material) {
+                const baked = obj.geometry.index ? obj.geometry.toNonIndexed() : obj.geometry.clone();
+                if (!baked.attributes.normal) baked.computeVertexNormals();
+                ensureBoxUVs(baked);
+                // Drop extra attributes (like color/tangent) cleanly before merge
+                for (const key of Object.keys(baked.attributes)) {
+                  if (key !== "position" && key !== "normal" && key !== "uv") {
+                    baked.deleteAttribute(key);
+                  }
+                }
+                baked.applyMatrix4(obj.matrixWorld);
+                const list = batchBuckets.get(obj.material);
+                if (list) list.push(baked);
+                else batchBuckets.set(obj.material, [baked]);
+                obj.geometry.dispose();
+              } else {
+                this.protectedGeometries.add(obj.geometry);
+              }
             }
           });
-          wrapper.add(raw);
+
+          if (canBatchMeshes && batchBuckets.size > 0) {
+            const batchedGroup = new THREE.Group();
+            for (const [mat, parts] of batchBuckets) {
+              const merged = mergeGeometries(parts, false);
+              for (const p of parts) p.dispose();
+              if (merged) {
+                this.protectedGeometries.add(merged);
+                const m = new THREE.Mesh(merged, mat);
+                m.frustumCulled = true;
+                batchedGroup.add(m);
+              }
+            }
+            wrapper.add(batchedGroup);
+          } else {
+            wrapper.add(raw);
+          }
           this.glbTemplates.push(wrapper);
           this.loadedGlbUrls.add(url);
           (globalThis as { __EPHEMERIS_GLBS__?: string[] }).__EPHEMERIS_GLBS__ = Array.from(

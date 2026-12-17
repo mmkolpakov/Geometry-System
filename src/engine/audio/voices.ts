@@ -1,3 +1,12 @@
+/**
+ * Low-overhead procedural Web Audio synthesis & pre-allocated ensemble voice pool.
+ * - One-shots (piano, glass bell, Karplus-Strong guitar, bass, drums, clock) use cached
+ *   multisample buffers (2-3 nodes/note) with per-category voice stealing (zero dropouts).
+ * - Sustained instruments (pipe organ, strings, CS-80 brass, space choir, solo horn/cello)
+ *   live in a fixed pre-allocated voice pool (zero runtime node/GC churn).
+ */
+
+import { getAudioSampleBank, pickPitchZone, type PitchZoneBuffer } from "./samples";
 import type { DrumToken } from "./scores";
 import {
   createCathedralImpulse,
@@ -9,6 +18,7 @@ import {
 export { createCathedralImpulse, createPinkNoiseBuffer, createSoftClipCurve };
 
 export type VoicePriority = "critical" | "high" | "normal" | "low";
+export type SampleCategory = "piano" | "bell" | "guitar" | "bass" | "drum" | "spiccato" | "fx";
 
 export interface VoiceHost {
   ctx: AudioContext;
@@ -20,28 +30,726 @@ export interface VoiceHost {
   releaseVoice: (onForceStop?: () => void) => void;
 }
 
-function safeQuickStop(
+const CATEGORY_CAPS: Record<SampleCategory, number> = {
+  piano: 7,
+  bell: 6,
+  guitar: 5,
+  bass: 3,
+  drum: 6,
+  spiccato: 4,
+  fx: 4,
+};
+
+interface ActiveOneShot {
+  stopAt: (now: number) => void;
+  startTime: number;
+  endTime: number;
+}
+
+export class CategoryVoicePool {
+  private queues: Record<SampleCategory, ActiveOneShot[]> = {
+    piano: [],
+    bell: [],
+    guitar: [],
+    bass: [],
+    drum: [],
+    spiccato: [],
+    fx: [],
+  };
+
+  register(cat: SampleCategory, shot: ActiveOneShot, ctxTime: number): void {
+    const q = this.queues[cat];
+    // Prune already finished notes first
+    while (q.length > 0 && q[0].endTime <= ctxTime - 0.02) {
+      q.shift();
+    }
+    const cap = CATEGORY_CAPS[cat];
+    while (q.length >= cap) {
+      const oldest = q.shift();
+      oldest?.stopAt(ctxTime);
+    }
+    q.push(shot);
+  }
+
+  stopAll(ctxTime: number): void {
+    for (const cat of Object.keys(this.queues) as SampleCategory[]) {
+      const q = this.queues[cat];
+      while (q.length > 0) {
+        q.shift()?.stopAt(ctxTime);
+      }
+    }
+  }
+
+  get activeCount(): number {
+    let n = 0;
+    for (const cat of Object.keys(this.queues) as SampleCategory[]) {
+      n += this.queues[cat].length;
+    }
+    return n;
+  }
+}
+
+function safeExpTarget(v: number): number {
+  return Math.max(0.0001, Number.isFinite(v) ? v : 0.0001);
+}
+
+export function playSampledNote(
   ctx: AudioContext,
-  scheduledStart: number,
-  env: GainNode,
-  nodes: ReadonlyArray<AudioScheduledSourceNode | null | undefined>,
-  tc = 0.014,
+  pool: CategoryVoicePool,
+  cat: SampleCategory,
+  bus: GainNode,
+  buffer: AudioBuffer,
+  playbackRate: number,
+  t: number,
+  amp: number,
+  durSec = buffer.duration / Math.max(0.25, playbackRate),
+  pan = 0,
 ): void {
-  const now = ctx.currentTime;
-  const stopAt =
-    now >= scheduledStart ? now + tc * 3.5 : scheduledStart + 0.005;
-  try {
-    env.gain.cancelScheduledValues(now);
-    if (now >= scheduledStart) {
-      env.gain.setTargetAtTime(0.0001, now, tc);
+  const safeT = Math.max(ctx.currentTime + 0.004, t);
+  const safeAmp = Math.max(0.001, Math.min(1.5, amp));
+  const safeRate = Math.max(0.25, Math.min(4.0, playbackRate));
+  const playDur = Math.max(0.06, Math.min(durSec, buffer.duration / safeRate + 0.04));
+
+  const src = ctx.createBufferSource();
+  src.buffer = buffer;
+  src.playbackRate.setValueAtTime(safeRate, safeT);
+
+  const env = ctx.createGain();
+  env.gain.setValueAtTime(safeAmp, safeT);
+  const releaseStart = Math.max(safeT + 0.02, safeT + playDur - 0.045);
+  env.gain.setValueAtTime(safeAmp, releaseStart);
+  env.gain.exponentialRampToValueAtTime(0.0001, releaseStart + 0.055);
+
+  let panner: StereoPannerNode | null = null;
+  if (Math.abs(pan) > 0.04 && typeof ctx.createStereoPanner === "function") {
+    panner = ctx.createStereoPanner();
+    panner.pan.setValueAtTime(Math.max(-0.85, Math.min(0.85, pan)), safeT);
+    src.connect(env);
+    env.connect(panner);
+    panner.connect(bus);
+  } else {
+    src.connect(env);
+    env.connect(bus);
+  }
+
+  let stopped = false;
+  const entry: ActiveOneShot = {
+    startTime: safeT,
+    endTime: releaseStart + 0.065,
+    stopAt: (now: number) => {
+      if (stopped) return;
+      stopped = true;
+      const stopNow = Math.max(ctx.currentTime, now);
+      try {
+        env.gain.cancelScheduledValues(stopNow);
+        if (stopNow < safeT) {
+          env.gain.setValueAtTime(0.0001, stopNow);
+          src.stop(safeT + 0.005);
+        } else {
+          env.gain.setTargetAtTime(0.0001, stopNow, 0.008);
+          src.stop(stopNow + 0.025);
+        }
+      } catch {
+        // already stopped
+      }
+    },
+  };
+
+  src.onended = () => {
+    stopped = true;
+    src.disconnect();
+    env.disconnect();
+    panner?.disconnect();
+  };
+
+  pool.register(cat, entry, ctx.currentTime);
+  src.start(safeT);
+  src.stop(releaseStart + 0.065);
+}
+
+export function playPitchZoneSample(
+  ctx: AudioContext,
+  pool: CategoryVoicePool,
+  cat: SampleCategory,
+  bus: GainNode,
+  zones: readonly PitchZoneBuffer[],
+  hz: number,
+  t: number,
+  amp: number,
+  durSec?: number,
+  pan = 0,
+): void {
+  const { buffer, playbackRate } = pickPitchZone(zones, hz);
+  playSampledNote(ctx, pool, cat, bus, buffer, playbackRate, t, amp, durSec, pan);
+}
+
+// ============================================================================
+// FIXED PRE-ALLOCATED SUSTAINED ENSEMBLE POOL (ZERO RUNTIME NODE CHURN)
+// ============================================================================
+
+interface OrganChannel {
+  oscA: OscillatorNode;
+  oscB: OscillatorNode;
+  mixGain: GainNode;
+  lp: BiquadFilterNode;
+  env: GainNode;
+}
+
+interface StringChannel {
+  oscA: OscillatorNode;
+  oscB: OscillatorNode;
+  lp: BiquadFilterNode;
+  env: GainNode;
+}
+
+interface ChoirChannel {
+  oscA: OscillatorNode;
+  oscB: OscillatorNode;
+  sum: GainNode;
+  f1: BiquadFilterNode;
+  f2: BiquadFilterNode;
+  f3: BiquadFilterNode;
+  env: GainNode;
+}
+
+interface SoloChannel {
+  oscA: OscillatorNode;
+  oscB: OscillatorNode;
+  lp: BiquadFilterNode;
+  env: GainNode;
+  vibratoGain: GainNode;
+}
+
+export class SustainedEnsemblePool {
+  private readonly ctx: AudioContext;
+  private readonly organVoices: OrganChannel[] = [];
+  private readonly stringVoices: StringChannel[] = [];
+  private readonly choirVoices: ChoirChannel[] = [];
+  private readonly leadVoice: SoloChannel;
+  private readonly celloVoice: SoloChannel;
+  private readonly vibratoLfo: OscillatorNode;
+  private disposed = false;
+
+  constructor(
+    ctx: AudioContext,
+    waveBank: AudioWaveBank,
+    busses: {
+      organBus: GainNode;
+      stringsBus: GainNode;
+      brassBus: GainNode;
+      choirBus: GainNode;
+      leadBus: GainNode;
+      celloBus: GainNode;
+    },
+  ) {
+    this.ctx = ctx;
+
+    // Shared gentle vibrato LFO for solo horn/lead & cello
+    this.vibratoLfo = ctx.createOscillator();
+    this.vibratoLfo.type = "sine";
+    this.vibratoLfo.frequency.value = 5.1;
+    this.vibratoLfo.start();
+
+    // 4-voice Pipe Organ (zero pitch-glide: crisp church wind-chest articulation)
+    const organPans = [-0.28, -0.09, 0.09, 0.28];
+    for (let i = 0; i < 4; i++) {
+      const oscA = ctx.createOscillator();
+      const oscB = ctx.createOscillator();
+      oscA.setPeriodicWave(waveBank.organFoundationWave);
+      oscB.setPeriodicWave(waveBank.organMixtureWave);
+      oscA.frequency.value = 146.83;
+      oscB.frequency.value = 293.66;
+      oscA.detune.value = -2.2 + i * 1.4;
+      oscB.detune.value = 2.6 - i * 1.2;
+
+      const mixGain = ctx.createGain();
+      mixGain.gain.value = 0.28;
+
+      const lp = ctx.createBiquadFilter();
+      lp.type = "lowpass";
+      lp.frequency.value = 1200;
+      lp.Q.value = 0.7;
+
+      const env = ctx.createGain();
+      env.gain.value = 0.0001;
+
+      const pan = ctx.createStereoPanner();
+      pan.pan.value = organPans[i];
+
+      oscA.connect(lp);
+      oscB.connect(mixGain);
+      mixGain.connect(lp);
+      lp.connect(env);
+      env.connect(pan);
+      pan.connect(busses.organBus);
+
+      oscA.start();
+      oscB.start();
+      this.organVoices.push({ oscA, oscB, mixGain, lp, env });
+    }
+
+    // 4-voice Analog String / CS-80 Brass Ensemble
+    const stringPans = [-0.46, -0.16, 0.16, 0.46];
+    for (let i = 0; i < 4; i++) {
+      const oscA = ctx.createOscillator();
+      const oscB = ctx.createOscillator();
+      oscA.type = "sawtooth";
+      oscB.type = "sawtooth";
+      oscA.frequency.value = 220;
+      oscB.frequency.value = 220;
+      oscA.detune.value = -7.5;
+      oscB.detune.value = 7.5;
+
+      const lp = ctx.createBiquadFilter();
+      lp.type = "lowpass";
+      lp.frequency.value = 1500;
+      lp.Q.value = 0.9;
+
+      const env = ctx.createGain();
+      env.gain.value = 0.0001;
+
+      const pan = ctx.createStereoPanner();
+      pan.pan.value = stringPans[i];
+
+      oscA.connect(lp);
+      oscB.connect(lp);
+      lp.connect(env);
+      env.connect(pan);
+      pan.connect(busses.stringsBus);
+
+      oscA.start();
+      oscB.start();
+      this.stringVoices.push({ oscA, oscB, lp, env });
+    }
+
+    // 2-voice Warm Space Choir (3 parallel vocal formants routed equally to centered bus — never split L/R!)
+    const choirPans = [-0.22, 0.22];
+    const formantFreqs: readonly [number, number, number] = [560, 1040, 2320];
+    const formantQs: readonly [number, number, number] = [4.5, 5.5, 7.0];
+    const formantGains: readonly [number, number, number] = [0.62, 0.34, 0.18];
+
+    for (let i = 0; i < 2; i++) {
+      const oscA = ctx.createOscillator();
+      const oscB = ctx.createOscillator();
+      oscA.type = "sawtooth";
+      oscB.type = "sawtooth";
+      oscA.frequency.value = 261.63;
+      oscB.frequency.value = 261.63;
+      oscA.detune.value = -6;
+      oscB.detune.value = 6;
+
+      const sum = ctx.createGain();
+      sum.gain.value = 0.55;
+      oscA.connect(sum);
+      oscB.connect(sum);
+
+      const env = ctx.createGain();
+      env.gain.value = 0.0001;
+
+      const f1 = ctx.createBiquadFilter();
+      const f2 = ctx.createBiquadFilter();
+      const f3 = ctx.createBiquadFilter();
+      const filters = [f1, f2, f3];
+      for (let k = 0; k < 3; k++) {
+        filters[k].type = "bandpass";
+        filters[k].frequency.value = formantFreqs[k];
+        filters[k].Q.value = formantQs[k];
+        const fg = ctx.createGain();
+        fg.gain.value = formantGains[k];
+        sum.connect(filters[k]);
+        filters[k].connect(fg);
+        fg.connect(env);
+      }
+
+      const pan = ctx.createStereoPanner();
+      pan.pan.value = choirPans[i];
+      env.connect(pan);
+      pan.connect(busses.choirBus);
+
+      oscA.start();
+      oscB.start();
+      this.choirVoices.push({ oscA, oscB, sum, f1, f2, f3, env });
+    }
+
+    // Solo Horn / Singing Lead channel & Solo Cello channel
+    this.leadVoice = this.createSoloChannel(busses.leadBus, -0.06, 1.0);
+    this.celloVoice = this.createSoloChannel(busses.celloBus, -0.26, 0.55);
+  }
+
+  private createSoloChannel(
+    bus: GainNode,
+    panPos: number,
+    vibratoScale: number,
+  ): SoloChannel {
+    const { ctx } = this;
+    const oscA = ctx.createOscillator();
+    const oscB = ctx.createOscillator();
+    oscA.type = "sawtooth";
+    oscB.type = "triangle";
+    oscA.frequency.value = 220;
+    oscB.frequency.value = 220;
+    oscA.detune.value = -3.2;
+    oscB.detune.value = 3.2;
+
+    const vibratoGain = ctx.createGain();
+    vibratoGain.gain.value = 0;
+    this.vibratoLfo.connect(vibratoGain);
+    vibratoGain.connect(oscA.detune);
+    vibratoGain.connect(oscB.detune);
+
+    const lp = ctx.createBiquadFilter();
+    lp.type = "lowpass";
+    lp.frequency.value = 1400;
+    lp.Q.value = 1.1;
+
+    const env = ctx.createGain();
+    env.gain.value = 0.0001;
+
+    const pan = ctx.createStereoPanner();
+    pan.pan.value = panPos * vibratoScale;
+
+    oscA.connect(lp);
+    oscB.connect(lp);
+    lp.connect(env);
+    env.connect(pan);
+    pan.connect(bus);
+
+    oscA.start();
+    oscB.start();
+    return { oscA, oscB, lp, env, vibratoGain };
+  }
+
+  triggerPipeOrgan(
+    chordHz: ReadonlyArray<number>,
+    t: number,
+    durSec: number,
+    amp: number,
+    register: "foundation" | "full" | "cathedral" | "muted" = "full",
+  ): void {
+    if (this.disposed) return;
+    const safeT = Math.max(this.ctx.currentTime + 0.004, t);
+    const count = Math.min(this.organVoices.length, chordHz.length);
+    const perVoiceAmp = safeExpTarget(amp / Math.max(1.5, Math.sqrt(Math.max(1, count))));
+
+    const lpStart =
+      register === "cathedral" ? 2800 : register === "full" ? 1850 : register === "muted" ? 680 : 1150;
+    const mixAmp =
+      register === "cathedral" ? 0.52 : register === "full" ? 0.34 : register === "muted" ? 0.08 : 0.18;
+
+    for (let i = 0; i < this.organVoices.length; i++) {
+      const v = this.organVoices[i];
+      v.oscA.frequency.cancelScheduledValues(safeT);
+      v.oscB.frequency.cancelScheduledValues(safeT);
+      v.mixGain.gain.cancelScheduledValues(safeT);
+      v.lp.frequency.cancelScheduledValues(safeT);
+      v.env.gain.cancelScheduledValues(safeT);
+
+      if (i >= count) {
+        v.env.gain.setTargetAtTime(0.0001, safeT, 0.04);
+        continue;
+      }
+
+      const hz = Math.max(40, Math.min(1800, chordHz[i]));
+      // Discrete step on wind-chest attack (zero pitch-glide siren!)
+      v.oscA.frequency.setValueAtTime(hz, safeT);
+      v.oscB.frequency.setValueAtTime(hz * 2.0, safeT);
+      v.mixGain.gain.setValueAtTime(mixAmp, safeT);
+
+      v.lp.frequency.setValueAtTime(Math.max(240, lpStart * 0.55), safeT);
+      v.lp.frequency.exponentialRampToValueAtTime(lpStart, safeT + Math.min(0.45, durSec * 0.35));
+
+      const relAt = safeT + Math.max(0.25, durSec - 0.16);
+      v.env.gain.setValueAtTime(0.0001, safeT);
+      v.env.gain.linearRampToValueAtTime(perVoiceAmp, safeT + 0.065);
+      v.env.gain.setValueAtTime(perVoiceAmp * 0.9, relAt);
+      v.env.gain.exponentialRampToValueAtTime(0.0001, relAt + 0.22);
+    }
+  }
+
+  triggerStringsAndBrass(
+    chordHz: ReadonlyArray<number>,
+    t: number,
+    durSec: number,
+    amp: number,
+    cs80BrassAmt = 0.0,
+  ): void {
+    if (this.disposed) return;
+    const safeT = Math.max(this.ctx.currentTime + 0.004, t);
+    const count = Math.min(this.stringVoices.length, chordHz.length);
+    const perVoiceAmp = safeExpTarget(amp / Math.max(1.5, Math.sqrt(Math.max(1, count))));
+
+    const baseCut = 880 + cs80BrassAmt * 720;
+    const peakCut = 1750 + cs80BrassAmt * 1850;
+    const qVal = 0.8 + cs80BrassAmt * 1.4;
+
+    for (let i = 0; i < this.stringVoices.length; i++) {
+      const v = this.stringVoices[i];
+      v.oscA.frequency.cancelScheduledValues(safeT);
+      v.oscB.frequency.cancelScheduledValues(safeT);
+      v.lp.frequency.cancelScheduledValues(safeT);
+      v.env.gain.cancelScheduledValues(safeT);
+
+      if (i >= count) {
+        v.env.gain.setTargetAtTime(0.0001, safeT, 0.05);
+        continue;
+      }
+
+      const hz = Math.max(55, Math.min(1800, chordHz[i]));
+      // CS-80 subtle pitch ribbon grace (2.5% drift settling cleanly in 60ms)
+      const ribbonHz = cs80BrassAmt > 0.25 ? hz * 0.985 : hz;
+      v.oscA.frequency.setValueAtTime(ribbonHz, safeT);
+      v.oscB.frequency.setValueAtTime(ribbonHz, safeT);
+      if (cs80BrassAmt > 0.25) {
+        v.oscA.frequency.exponentialRampToValueAtTime(hz, safeT + 0.075);
+        v.oscB.frequency.exponentialRampToValueAtTime(hz, safeT + 0.075);
+      }
+
+      v.lp.Q.setValueAtTime(qVal, safeT);
+      v.lp.frequency.setValueAtTime(baseCut, safeT);
+      v.lp.frequency.exponentialRampToValueAtTime(peakCut, safeT + Math.min(0.65, durSec * 0.42));
+      v.lp.frequency.exponentialRampToValueAtTime(Math.max(420, baseCut * 0.85), safeT + Math.max(0.4, durSec));
+
+      const att = 0.14 + (1 - Math.min(1, cs80BrassAmt)) * 0.18;
+      const relAt = safeT + Math.max(att + 0.08, durSec - 0.18);
+      v.env.gain.setValueAtTime(0.0001, safeT);
+      v.env.gain.linearRampToValueAtTime(perVoiceAmp, safeT + att);
+      v.env.gain.setValueAtTime(perVoiceAmp * 0.86, relAt);
+      v.env.gain.exponentialRampToValueAtTime(0.0001, relAt + 0.26);
+    }
+  }
+
+  triggerChoir(chordHz: ReadonlyArray<number>, t: number, durSec: number, amp: number): void {
+    if (this.disposed) return;
+    const safeT = Math.max(this.ctx.currentTime + 0.004, t);
+    const count = Math.min(this.choirVoices.length, chordHz.length);
+    const perVoiceAmp = safeExpTarget(amp / Math.max(1.2, count));
+
+    for (let i = 0; i < this.choirVoices.length; i++) {
+      const v = this.choirVoices[i];
+      v.oscA.frequency.cancelScheduledValues(safeT);
+      v.oscB.frequency.cancelScheduledValues(safeT);
+      v.env.gain.cancelScheduledValues(safeT);
+
+      if (i >= count) {
+        v.env.gain.setTargetAtTime(0.0001, safeT, 0.05);
+        continue;
+      }
+
+      const hz = Math.max(130, Math.min(920, chordHz[i]));
+      v.oscA.frequency.setValueAtTime(hz, safeT);
+      v.oscB.frequency.setValueAtTime(hz, safeT);
+
+      const relAt = safeT + Math.max(0.28, durSec - 0.2);
+      v.env.gain.setValueAtTime(0.0001, safeT);
+      v.env.gain.linearRampToValueAtTime(perVoiceAmp, safeT + 0.24);
+      v.env.gain.setValueAtTime(perVoiceAmp * 0.88, relAt);
+      v.env.gain.exponentialRampToValueAtTime(0.0001, relAt + 0.28);
+    }
+  }
+
+  triggerSolo(
+    kind: "lead" | "horn" | "cello",
+    hz: number,
+    fromHz: number,
+    t: number,
+    durSec: number,
+    amp: number,
+  ): void {
+    if (this.disposed) return;
+    const safeT = Math.max(this.ctx.currentTime + 0.004, t);
+    const ch = kind === "cello" ? this.celloVoice : this.leadVoice;
+    const clampedHz =
+      kind === "horn"
+        ? Math.max(145, Math.min(698, hz)) // strict F3..F5 French horn range
+        : kind === "cello"
+          ? Math.max(65, Math.min(349, hz)) // strict C2..F4 cello range
+          : Math.max(196, Math.min(1175, hz)); // warm cantabile G3..D6
+
+    ch.oscA.frequency.cancelScheduledValues(safeT);
+    ch.oscB.frequency.cancelScheduledValues(safeT);
+    ch.lp.frequency.cancelScheduledValues(safeT);
+    ch.env.gain.cancelScheduledValues(safeT);
+    ch.vibratoGain.gain.cancelScheduledValues(safeT);
+
+    if (fromHz > 20 && Math.abs(fromHz - clampedHz) > 0.5) {
+      const startHz = Math.max(55, Math.min(1200, fromHz));
+      ch.oscA.frequency.setValueAtTime(startHz, safeT);
+      ch.oscB.frequency.setValueAtTime(startHz, safeT);
+      ch.oscA.frequency.exponentialRampToValueAtTime(clampedHz, safeT + 0.065);
+      ch.oscB.frequency.exponentialRampToValueAtTime(clampedHz, safeT + 0.065);
     } else {
-      env.gain.setValueAtTime(0.0001, now);
+      ch.oscA.frequency.setValueAtTime(clampedHz, safeT);
+      ch.oscB.frequency.setValueAtTime(clampedHz, safeT);
     }
-    for (const node of nodes) {
-      node?.stop(stopAt);
+
+    const baseCut = kind === "horn" ? 560 : kind === "cello" ? 480 : 1250;
+    const peakCut = kind === "horn" ? 2150 : kind === "cello" ? 1320 : 2850;
+    ch.lp.Q.setValueAtTime(kind === "horn" ? 1.8 : 1.05, safeT);
+    ch.lp.frequency.setValueAtTime(baseCut, safeT);
+    ch.lp.frequency.exponentialRampToValueAtTime(peakCut, safeT + Math.min(0.16, durSec * 0.35));
+    ch.lp.frequency.exponentialRampToValueAtTime(Math.max(360, baseCut * 1.25), safeT + Math.max(0.24, durSec));
+
+    ch.vibratoGain.gain.setValueAtTime(0, safeT);
+    ch.vibratoGain.gain.linearRampToValueAtTime(kind === "horn" ? 5.5 : 8.5, safeT + Math.min(0.28, durSec * 0.45));
+
+    const safeAmp = safeExpTarget(amp);
+    const att = kind === "cello" ? 0.075 : 0.045;
+    const relAt = safeT + Math.max(att + 0.04, durSec - 0.08);
+    ch.env.gain.setValueAtTime(0.0001, safeT);
+    ch.env.gain.linearRampToValueAtTime(safeAmp, safeT + att);
+    ch.env.gain.setValueAtTime(safeAmp * 0.88, relAt);
+    ch.env.gain.exponentialRampToValueAtTime(0.0001, relAt + 0.14);
+  }
+
+  silenceAll(now: number): void {
+    const safeT = Math.max(this.ctx.currentTime, now);
+    const envs = [
+      ...this.organVoices.map((v) => v.env),
+      ...this.stringVoices.map((v) => v.env),
+      ...this.choirVoices.map((v) => v.env),
+      this.leadVoice.env,
+      this.celloVoice.env,
+    ];
+    for (const env of envs) {
+      env.gain.cancelScheduledValues(safeT);
+      env.gain.setTargetAtTime(0.0001, safeT, 0.018);
     }
-  } catch {
-    // Voice already ended
+  }
+
+  dispose(): void {
+    if (this.disposed) return;
+    this.disposed = true;
+    const oscs: OscillatorNode[] = [
+      this.vibratoLfo,
+      ...this.organVoices.flatMap((v) => [v.oscA, v.oscB]),
+      ...this.stringVoices.flatMap((v) => [v.oscA, v.oscB]),
+      ...this.choirVoices.flatMap((v) => [v.oscA, v.oscB]),
+      this.leadVoice.oscA,
+      this.leadVoice.oscB,
+      this.celloVoice.oscA,
+      this.celloVoice.oscB,
+    ];
+    for (const o of oscs) {
+      try {
+        o.stop();
+        o.disconnect();
+      } catch {
+        // already stopped
+      }
+    }
+  }
+}
+
+// ============================================================================
+// ONE-SHOT SAMPLE WRAPPERS & SPECIAL SFX VOICES
+// ============================================================================
+
+export function playFeltPianoSample(
+  ctx: AudioContext,
+  pool: CategoryVoicePool,
+  bus: GainNode,
+  hz: number,
+  t: number,
+  amp: number,
+  pan = 0,
+): void {
+  const bank = getAudioSampleBank(ctx);
+  playPitchZoneSample(ctx, pool, "piano", bus, bank.pianoZones, hz, t, amp, 1.2, pan);
+}
+
+export function playGlassBellSample(
+  ctx: AudioContext,
+  pool: CategoryVoicePool,
+  bus: GainNode,
+  hz: number,
+  t: number,
+  amp: number,
+  pan = 0,
+): void {
+  const bank = getAudioSampleBank(ctx);
+  playPitchZoneSample(ctx, pool, "bell", bus, bank.bellZones, hz, t, amp, 1.0, pan);
+}
+
+export function playChorusGuitarSample(
+  ctx: AudioContext,
+  pool: CategoryVoicePool,
+  bus: GainNode,
+  hz: number,
+  t: number,
+  amp: number,
+  pan = 0.08,
+): void {
+  const bank = getAudioSampleBank(ctx);
+  playPitchZoneSample(ctx, pool, "guitar", bus, bank.guitarZones, hz, t, amp, 0.95, pan);
+}
+
+export function playPickBassSample(
+  ctx: AudioContext,
+  pool: CategoryVoicePool,
+  bus: GainNode,
+  hz: number,
+  t: number,
+  amp: number,
+): void {
+  const bank = getAudioSampleBank(ctx);
+  playPitchZoneSample(ctx, pool, "bass", bus, bank.bassZones, hz, t, amp, 0.52, 0);
+}
+
+export function playSpiccatoSample(
+  ctx: AudioContext,
+  pool: CategoryVoicePool,
+  bus: GainNode,
+  hz: number,
+  t: number,
+  amp: number,
+): void {
+  const bank = getAudioSampleBank(ctx);
+  const safeAmp = Math.max(0.015, amp);
+  playPitchZoneSample(ctx, pool, "spiccato", bus, bank.guitarZones, hz, t, safeAmp * 0.72, 0.24, -0.14);
+}
+
+export function playClockTickSample(
+  ctx: AudioContext,
+  pool: CategoryVoicePool,
+  bus: GainNode,
+  t: number,
+  amp: number,
+): void {
+  const bank = getAudioSampleBank(ctx);
+  playSampledNote(ctx, pool, "fx", bus, bank.tick, 1.0, t, amp, 0.09, 0);
+}
+
+export function playDrumTokenSample(
+  ctx: AudioContext,
+  pool: CategoryVoicePool,
+  bus: GainNode,
+  token: DrumToken,
+  t: number,
+  amp: number,
+): void {
+  if (token === ".") return;
+  const bank = getAudioSampleBank(ctx);
+  const safeAmp = Math.max(0.02, amp);
+  switch (token) {
+    case "K":
+      playSampledNote(ctx, pool, "drum", bus, bank.kick, 1.0, t, safeAmp * 0.92, 0.34, 0);
+      break;
+    case "S":
+      playSampledNote(ctx, pool, "drum", bus, bank.snare, 1.0, t, safeAmp * 0.68, 0.32, 0);
+      break;
+    case "H":
+      playSampledNote(ctx, pool, "drum", bus, bank.hatClosed, 1.0, t, safeAmp * 0.28, 0.085, 0.14);
+      break;
+    case "O":
+      playSampledNote(ctx, pool, "drum", bus, bank.hatOpen, 1.0, t, safeAmp * 0.34, 0.36, 0.16);
+      break;
+    case "T":
+      playSampledNote(ctx, pool, "drum", bus, bank.tom, 1.0, t, safeAmp * 0.65, 0.34, -0.2);
+      break;
+    case "A":
+      playSampledNote(ctx, pool, "drum", bus, bank.kick, 1.0, t, safeAmp * 0.95, 0.34, 0);
+      playSampledNote(ctx, pool, "drum", bus, bank.crash, 1.0, t, safeAmp * 0.42, 1.15, -0.24);
+      break;
   }
 }
 
@@ -56,8 +764,8 @@ export function playBraaam(
   let cleaned = false;
   let released = false;
   const { ctx } = host;
+  const safeT = Math.max(ctx.currentTime + 0.005, t);
   const o1 = ctx.createOscillator();
-  const o2 = ctx.createOscillator();
   const oSub = ctx.createOscillator();
   const shaper = ctx.createWaveShaper();
   const lp = ctx.createBiquadFilter();
@@ -67,12 +775,19 @@ export function playBraaam(
     if (released) return;
     released = true;
     host.releaseVoice(stopQuick);
-    safeQuickStop(ctx, t, env, [o1, o2, oSub], 0.018);
+    try {
+      const now = ctx.currentTime;
+      env.gain.cancelScheduledValues(now);
+      env.gain.setTargetAtTime(0.0001, now, 0.018);
+      o1.stop(Math.max(safeT + 0.02, now + 0.05));
+      oSub.stop(Math.max(safeT + 0.02, now + 0.05));
+    } catch {
+      // already ended
+    }
   };
 
   if (!host.acquireVoice(stopQuick, "high")) {
     o1.disconnect();
-    o2.disconnect();
     oSub.disconnect();
     shaper.disconnect();
     lp.disconnect();
@@ -81,28 +796,27 @@ export function playBraaam(
   }
 
   o1.type = "sawtooth";
-  o2.type = "sawtooth";
   oSub.type = "triangle";
   const baseHz = Math.max(46, Math.min(92, rootHz * 0.5));
-  o1.frequency.setValueAtTime(baseHz * 1.008, t);
-  o1.frequency.exponentialRampToValueAtTime(baseHz, t + 0.14);
-  o2.frequency.setValueAtTime(baseHz * 1.006, t);
-  oSub.frequency.setValueAtTime(baseHz * 0.5, t);
+  o1.frequency.setValueAtTime(baseHz * 1.008, safeT);
+  o1.frequency.exponentialRampToValueAtTime(baseHz, safeT + 0.14);
+  oSub.frequency.setValueAtTime(baseHz * 0.5, safeT);
   shaper.curve = host.waveBank.brassDriveCurve;
+  shaper.oversample = "none";
 
   lp.type = "lowpass";
-  lp.Q.value = 2.4;
-  lp.frequency.setValueAtTime(140, t);
-  lp.frequency.exponentialRampToValueAtTime(1120, t + 0.14);
-  lp.frequency.exponentialRampToValueAtTime(220, t + 2.55);
+  lp.Q.value = 2.1;
+  lp.frequency.setValueAtTime(140, safeT);
+  lp.frequency.exponentialRampToValueAtTime(1060, safeT + 0.14);
+  lp.frequency.exponentialRampToValueAtTime(220, safeT + 2.45);
 
-  env.gain.setValueAtTime(0.0001, t);
-  env.gain.linearRampToValueAtTime(amp, t + 0.085);
-  env.gain.setValueAtTime(amp * 0.85, t + 0.48);
-  env.gain.exponentialRampToValueAtTime(0.0001, t + 2.75);
+  const safeAmp = safeExpTarget(amp);
+  env.gain.setValueAtTime(0.0001, safeT);
+  env.gain.linearRampToValueAtTime(safeAmp, safeT + 0.085);
+  env.gain.setValueAtTime(safeAmp * 0.85, safeT + 0.45);
+  env.gain.exponentialRampToValueAtTime(0.0001, safeT + 2.55);
 
   o1.connect(shaper);
-  o2.connect(shaper);
   oSub.connect(lp);
   shaper.connect(lp);
   lp.connect(env);
@@ -116,1352 +830,13 @@ export function playBraaam(
       host.releaseVoice(stopQuick);
     }
     o1.disconnect();
-    o2.disconnect();
     oSub.disconnect();
     shaper.disconnect();
     lp.disconnect();
     env.disconnect();
   };
-  o1.start(t);
-  o2.start(t);
-  oSub.start(t);
-  o1.stop(t + 2.8);
-  o2.stop(t + 2.8);
-  oSub.stop(t + 2.8);
-}
-
-export function playPipeOrganChord(
-  host: VoiceHost,
-  bus: GainNode,
-  chordHz: ReadonlyArray<number>,
-  t: number,
-  durSec: number,
-  amp: number,
-  register: "foundation" | "full" | "cathedral" | "muted" = "full",
-): void {
-  if (amp <= 0.015 || chordHz.length === 0 || !host.canAcquireVoice("high")) return;
-  let cleaned = false;
-  let released = false;
-  const { ctx, waveBank } = host;
-
-  const lp = ctx.createBiquadFilter();
-  lp.type = "lowpass";
-  const cutoff =
-    register === "cathedral"
-      ? 3600
-      : register === "full"
-        ? 2350
-        : register === "foundation"
-          ? 1450
-          : 820;
-  lp.frequency.setValueAtTime(cutoff * 0.72, t);
-  lp.frequency.linearRampToValueAtTime(cutoff, t + 0.18);
-  lp.Q.value = 0.7;
-
-  const env = ctx.createGain();
-  const rel = Math.max(0.65, durSec);
-  env.gain.setValueAtTime(0.0001, t);
-  env.gain.linearRampToValueAtTime(amp, t + 0.065);
-  env.gain.setValueAtTime(amp * 0.88, Math.max(t + 0.12, t + rel * 0.72));
-  env.gain.exponentialRampToValueAtTime(0.0001, t + rel);
-
-  const oscs: OscillatorNode[] = [];
-  const pans: StereoPannerNode[] = [];
-  let chiffSrc: AudioBufferSourceNode | null = null;
-  let chiffBp: BiquadFilterNode | null = null;
-  let chiffGain: GainNode | null = null;
-
-  const stopQuick = () => {
-    if (released) return;
-    released = true;
-    host.releaseVoice(stopQuick);
-    safeQuickStop(ctx, t, env, [...oscs, chiffSrc], 0.02);
-  };
-
-  if (!host.acquireVoice(stopQuick, "high")) {
-    lp.disconnect();
-    env.disconnect();
-    return;
-  }
-
-  const useMixture = register === "cathedral" || register === "full";
-  const wave = useMixture ? waveBank.organMixtureWave : waveBank.organFoundationWave;
-
-  for (let i = 0; i < chordHz.length; i++) {
-    const o = ctx.createOscillator();
-    o.setPeriodicWave(wave);
-    o.frequency.setValueAtTime(chordHz[i], t);
-    o.detune.value = (i - (chordHz.length - 1) * 0.5) * 3.8;
-    const p = ctx.createStereoPanner();
-    p.pan.value = Math.max(-0.55, Math.min(0.55, (i - (chordHz.length - 1) * 0.5) * 0.24));
-    o.connect(p);
-    p.connect(lp);
-    oscs.push(o);
-    pans.push(p);
-  }
-
-  // Pneumatic pipe-organ air chiff at transient onset
-  if (waveBank.pinkNoiseBuffer && register !== "muted") {
-    chiffSrc = ctx.createBufferSource();
-    chiffSrc.buffer = waveBank.pinkNoiseBuffer;
-    chiffBp = ctx.createBiquadFilter();
-    chiffBp.type = "bandpass";
-    chiffBp.frequency.value = Math.min(2600, chordHz[0] * 3.2);
-    chiffBp.Q.value = 1.6;
-    chiffGain = ctx.createGain();
-    chiffGain.gain.setValueAtTime(amp * 0.18, t);
-    chiffGain.gain.exponentialRampToValueAtTime(0.0001, t + 0.075);
-    chiffSrc.connect(chiffBp);
-    chiffBp.connect(chiffGain);
-    chiffGain.connect(bus);
-    chiffSrc.start(t, 0, 0.09);
-  }
-
-  lp.connect(env);
-  env.connect(bus);
-
-  oscs[0].onended = () => {
-    if (cleaned) return;
-    cleaned = true;
-    if (!released) {
-      released = true;
-      host.releaseVoice(stopQuick);
-    }
-    for (const o of oscs) o.disconnect();
-    for (const p of pans) p.disconnect();
-    lp.disconnect();
-    env.disconnect();
-    chiffSrc?.disconnect();
-    chiffBp?.disconnect();
-    chiffGain?.disconnect();
-  };
-  for (const o of oscs) {
-    o.start(t);
-    o.stop(t + rel + 0.05);
-  }
-}
-
-export function playSpaceChoir(
-  host: VoiceHost,
-  bus: GainNode,
-  hz: number,
-  t: number,
-  durSec: number,
-  amp: number,
-): void {
-  if (amp <= 0.015 || !host.canAcquireVoice("high")) return;
-  let cleaned = false;
-  let released = false;
-  const { ctx } = host;
-
-  const f1 = ctx.createBiquadFilter();
-  f1.type = "bandpass";
-  f1.frequency.setValueAtTime(720, t); // "Ah" -> "Oo" vowel sweep
-  f1.frequency.exponentialRampToValueAtTime(380, t + Math.max(0.8, durSec * 0.75));
-  f1.Q.value = 2.6;
-
-  const f2 = ctx.createBiquadFilter();
-  f2.type = "bandpass";
-  f2.frequency.setValueAtTime(1240, t);
-  f2.frequency.exponentialRampToValueAtTime(790, t + Math.max(0.8, durSec * 0.75));
-  f2.Q.value = 3.2;
-
-  const env = ctx.createGain();
-  const rel = Math.max(1.2, durSec);
-  env.gain.setValueAtTime(0.0001, t);
-  env.gain.linearRampToValueAtTime(amp * 0.72, t + 0.36);
-  env.gain.setValueAtTime(amp * 0.65, t + rel * 0.68);
-  env.gain.exponentialRampToValueAtTime(0.0001, t + rel);
-
-  const panL = ctx.createStereoPanner();
-  const panR = ctx.createStereoPanner();
-  panL.pan.value = -0.34;
-  panR.pan.value = 0.34;
-
-  const oscs: OscillatorNode[] = [];
-  const vib = ctx.createOscillator();
-  const vibG = ctx.createGain();
-
-  const stopQuick = () => {
-    if (released) return;
-    released = true;
-    host.releaseVoice(stopQuick);
-    safeQuickStop(ctx, t, env, [...oscs, vib], 0.02);
-  };
-
-  if (!host.acquireVoice(stopQuick, "high")) {
-    f1.disconnect();
-    f2.disconnect();
-    env.disconnect();
-    panL.disconnect();
-    panR.disconnect();
-    vib.disconnect();
-    vibG.disconnect();
-    return;
-  }
-
-  vib.frequency.value = 4.9;
-  vibG.gain.setValueAtTime(0, t);
-  vibG.gain.linearRampToValueAtTime(7.5, t + 0.35);
-  vib.connect(vibG);
-
-  const detunes = [-8, 0, 8, -5];
-  const mults = [1.0, 1.0, 1.0, 1.5];
-  for (let i = 0; i < detunes.length; i++) {
-    const o = ctx.createOscillator();
-    o.type = "sawtooth";
-    o.frequency.setValueAtTime(hz * mults[i], t);
-    o.detune.value = detunes[i];
-    vibG.connect(o.detune);
-    o.connect(f1);
-    o.connect(f2);
-    oscs.push(o);
-  }
-
-  f1.connect(panL);
-  f2.connect(panR);
-  panL.connect(env);
-  panR.connect(env);
-  env.connect(bus);
-
-  oscs[0].onended = () => {
-    if (cleaned) return;
-    cleaned = true;
-    if (!released) {
-      released = true;
-      host.releaseVoice(stopQuick);
-    }
-    for (const o of oscs) o.disconnect();
-    vib.disconnect();
-    vibG.disconnect();
-    f1.disconnect();
-    f2.disconnect();
-    panL.disconnect();
-    panR.disconnect();
-    env.disconnect();
-  };
-  vib.start(t);
-  vib.stop(t + rel + 0.05);
-  for (const o of oscs) {
-    o.start(t);
-    o.stop(t + rel + 0.05);
-  }
-}
-
-export function playFrenchHornLead(
-  host: VoiceHost,
-  bus: GainNode,
-  hz: number,
-  prevHz: number,
-  t: number,
-  durSec: number,
-  amp: number,
-  panVal = -0.14,
-): void {
-  if (amp <= 0.015 || !host.canAcquireVoice("critical")) return;
-  let cleaned = false;
-  let released = false;
-  const { ctx } = host;
-
-  const o1 = ctx.createOscillator();
-  const o2 = ctx.createOscillator();
-  const bellFormant = ctx.createBiquadFilter();
-  bellFormant.type = "peaking";
-  bellFormant.frequency.value = 540;
-  bellFormant.Q.value = 1.4;
-  bellFormant.gain.value = 4.5;
-
-  const lp = ctx.createBiquadFilter();
-  lp.type = "lowpass";
-  lp.Q.value = 1.5;
-
-  const env = ctx.createGain();
-  const vib = ctx.createOscillator();
-  const vibG = ctx.createGain();
-  const pan = ctx.createStereoPanner();
-  pan.pan.value = Math.max(-0.65, Math.min(0.65, panVal));
-
-  const stopQuick = () => {
-    if (released) return;
-    released = true;
-    host.releaseVoice(stopQuick);
-    safeQuickStop(ctx, t, env, [o1, o2, vib], 0.016);
-  };
-
-  if (!host.acquireVoice(stopQuick, "critical")) {
-    o1.disconnect();
-    o2.disconnect();
-    bellFormant.disconnect();
-    lp.disconnect();
-    env.disconnect();
-    vib.disconnect();
-    vibG.disconnect();
-    pan.disconnect();
-    return;
-  }
-
-  const startHz = prevHz > 30 ? prevHz : hz * 0.972;
-  const glideEnd = t + (prevHz > 30 ? 0.06 : 0.045);
-  o1.type = "sawtooth";
-  o2.type = "sawtooth";
-  o1.frequency.setValueAtTime(startHz, t);
-  o1.frequency.exponentialRampToValueAtTime(hz, glideEnd);
-  o2.frequency.setValueAtTime(startHz * 1.0035, t);
-  o2.frequency.exponentialRampToValueAtTime(hz * 1.0035, glideEnd);
-
-  lp.frequency.setValueAtTime(Math.max(360, hz * 1.3), t);
-  lp.frequency.exponentialRampToValueAtTime(Math.min(2650, hz * 4.2), t + 0.14);
-  lp.frequency.exponentialRampToValueAtTime(Math.max(480, hz * 2.1), t + Math.max(0.35, durSec));
-
-  vib.frequency.value = 4.6;
-  vibG.gain.setValueAtTime(0, t);
-  vibG.gain.linearRampToValueAtTime(6.0, t + Math.min(0.35, durSec * 0.45));
-  vib.connect(vibG);
-  vibG.connect(o1.detune);
-  vibG.connect(o2.detune);
-
-  const rel = Math.max(0.45, durSec);
-  env.gain.setValueAtTime(0.0001, t);
-  env.gain.linearRampToValueAtTime(amp, t + 0.075);
-  env.gain.setValueAtTime(amp * 0.86, t + rel * 0.72);
-  env.gain.exponentialRampToValueAtTime(0.0001, t + rel);
-
-  o1.connect(bellFormant);
-  o2.connect(bellFormant);
-  bellFormant.connect(lp);
-  lp.connect(env);
-  env.connect(pan);
-  pan.connect(bus);
-
-  o1.onended = () => {
-    if (cleaned) return;
-    cleaned = true;
-    if (!released) {
-      released = true;
-      host.releaseVoice(stopQuick);
-    }
-    o1.disconnect();
-    o2.disconnect();
-    bellFormant.disconnect();
-    lp.disconnect();
-    env.disconnect();
-    vib.disconnect();
-    vibG.disconnect();
-    pan.disconnect();
-  };
-  vib.start(t);
-  o1.start(t);
-  o2.start(t);
-  vib.stop(t + rel + 0.05);
-  o1.stop(t + rel + 0.05);
-  o2.stop(t + rel + 0.05);
-}
-
-export function playCelloCounter(
-  host: VoiceHost,
-  bus: GainNode,
-  hz: number,
-  prevHz: number,
-  t: number,
-  durSec: number,
-  amp: number,
-  panVal = -0.26,
-): void {
-  if (amp <= 0.015 || !host.canAcquireVoice("high")) return;
-  let cleaned = false;
-  let released = false;
-  const { ctx } = host;
-
-  const o1 = ctx.createOscillator();
-  const o2 = ctx.createOscillator();
-  const body = ctx.createBiquadFilter();
-  body.type = "peaking";
-  body.frequency.value = 260;
-  body.Q.value = 1.5;
-  body.gain.value = 4.2;
-
-  const lp = ctx.createBiquadFilter();
-  lp.type = "lowpass";
-  lp.frequency.setValueAtTime(Math.min(2400, hz * 5.2), t);
-  lp.Q.value = 1.1;
-
-  const env = ctx.createGain();
-  const vib = ctx.createOscillator();
-  const vibG = ctx.createGain();
-  const pan = ctx.createStereoPanner();
-  pan.pan.value = Math.max(-0.7, Math.min(0.7, panVal));
-
-  const stopQuick = () => {
-    if (released) return;
-    released = true;
-    host.releaseVoice(stopQuick);
-    safeQuickStop(ctx, t, env, [o1, o2, vib], 0.016);
-  };
-
-  if (!host.acquireVoice(stopQuick, "high")) {
-    o1.disconnect();
-    o2.disconnect();
-    body.disconnect();
-    lp.disconnect();
-    env.disconnect();
-    vib.disconnect();
-    vibG.disconnect();
-    pan.disconnect();
-    return;
-  }
-
-  const startHz = prevHz > 30 ? prevHz : hz * 0.988;
-  o1.type = "sawtooth";
-  o2.type = "triangle";
-  o1.frequency.setValueAtTime(startHz, t);
-  o1.frequency.exponentialRampToValueAtTime(hz, t + 0.065);
-  o2.frequency.setValueAtTime(startHz, t);
-  o2.frequency.exponentialRampToValueAtTime(hz, t + 0.065);
-  o2.detune.value = 5.5;
-
-  vib.frequency.value = 5.2;
-  vibG.gain.setValueAtTime(0, t);
-  vibG.gain.linearRampToValueAtTime(9.5, t + Math.min(0.32, durSec * 0.45));
-  vib.connect(vibG);
-  vibG.connect(o1.detune);
-  vibG.connect(o2.detune);
-
-  const rel = Math.max(0.5, durSec);
-  env.gain.setValueAtTime(0.0001, t);
-  env.gain.linearRampToValueAtTime(amp, t + 0.11);
-  env.gain.setValueAtTime(amp * 0.84, t + rel * 0.72);
-  env.gain.exponentialRampToValueAtTime(0.0001, t + rel);
-
-  o1.connect(body);
-  o2.connect(body);
-  body.connect(lp);
-  lp.connect(env);
-  env.connect(pan);
-  pan.connect(bus);
-
-  o1.onended = () => {
-    if (cleaned) return;
-    cleaned = true;
-    if (!released) {
-      released = true;
-      host.releaseVoice(stopQuick);
-    }
-    o1.disconnect();
-    o2.disconnect();
-    body.disconnect();
-    lp.disconnect();
-    env.disconnect();
-    vib.disconnect();
-    vibG.disconnect();
-    pan.disconnect();
-  };
-  vib.start(t);
-  o1.start(t);
-  o2.start(t);
-  vib.stop(t + rel + 0.05);
-  o1.stop(t + rel + 0.05);
-  o2.stop(t + rel + 0.05);
-}
-
-export function playStringsChord(
-  host: VoiceHost,
-  bus: GainNode,
-  rootHz: number,
-  thirdRatio: number,
-  tension01: number,
-  t: number,
-  amp: number,
-  durSec = 3.4,
-): void {
-  if (!host.canAcquireVoice("high")) return;
-  let cleaned = false;
-  let released = false;
-  const { ctx } = host;
-  const ratios = [1.0, thirdRatio, 1.5, 2.0];
-  const formant = ctx.createBiquadFilter();
-  formant.type = "peaking";
-  formant.frequency.value = 1120;
-  formant.Q.value = 1.4;
-  formant.gain.value = 3.2;
-
-  const lp = ctx.createBiquadFilter();
-  lp.type = "lowpass";
-  lp.frequency.value = 2850 + tension01 * 1250;
-
-  const env = ctx.createGain();
-  const vibLfo = ctx.createOscillator();
-  const vibGain = ctx.createGain();
-  const oscs: OscillatorNode[] = [];
-  const pans: StereoPannerNode[] = [];
-
-  const stopQuick = () => {
-    if (released) return;
-    released = true;
-    host.releaseVoice(stopQuick);
-    safeQuickStop(ctx, t, env, [vibLfo, ...oscs], 0.016);
-  };
-
-  if (!host.acquireVoice(stopQuick, "high")) {
-    formant.disconnect();
-    lp.disconnect();
-    env.disconnect();
-    vibLfo.disconnect();
-    vibGain.disconnect();
-    return;
-  }
-
-  const rel = Math.max(1.2, durSec);
-  env.gain.setValueAtTime(0.0001, t);
-  env.gain.linearRampToValueAtTime(amp, t + Math.min(0.45, rel * 0.25));
-  env.gain.setValueAtTime(amp * 0.86, t + rel * 0.65);
-  env.gain.exponentialRampToValueAtTime(0.0001, t + rel);
-
-  vibLfo.frequency.value = 5.1;
-  vibGain.gain.setValueAtTime(0, t);
-  vibGain.gain.linearRampToValueAtTime(6.5, t + 0.42);
-  vibLfo.connect(vibGain);
-
-  for (let i = 0; i < ratios.length; i++) {
-    const o = ctx.createOscillator();
-    o.type = "sawtooth";
-    o.frequency.setValueAtTime(rootHz * ratios[i], t);
-    o.detune.value = (i - 1.5) * 4.8;
-    const p = ctx.createStereoPanner();
-    p.pan.value = (i % 2 === 0 ? -1 : 1) * (0.24 + i * 0.1);
-    vibGain.connect(o.detune);
-    o.connect(p);
-    p.connect(formant);
-    oscs.push(o);
-    pans.push(p);
-  }
-  formant.connect(lp);
-  lp.connect(env);
-  env.connect(bus);
-
-  oscs[0].onended = () => {
-    if (cleaned) return;
-    cleaned = true;
-    if (!released) {
-      released = true;
-      host.releaseVoice(stopQuick);
-    }
-    for (const o of oscs) o.disconnect();
-    for (const p of pans) p.disconnect();
-    vibLfo.disconnect();
-    vibGain.disconnect();
-    formant.disconnect();
-    lp.disconnect();
-    env.disconnect();
-  };
-  vibLfo.start(t);
-  vibLfo.stop(t + rel + 0.05);
-  for (const o of oscs) {
-    o.start(t);
-    o.stop(t + rel + 0.05);
-  }
-}
-
-export function playCs80BrassPad(
-  host: VoiceHost,
-  bus: GainNode,
-  rootHz: number,
-  thirdRatio: number,
-  t: number,
-  amp: number,
-  durSec = 3.45,
-): void {
-  if (!host.canAcquireVoice("high")) return;
-  let cleaned = false;
-  let released = false;
-  const { ctx } = host;
-  const lp = ctx.createBiquadFilter();
-  lp.type = "lowpass";
-  lp.Q.value = 2.6;
-  lp.frequency.setValueAtTime(220, t);
-  lp.frequency.exponentialRampToValueAtTime(1780, t + 0.68);
-  lp.frequency.exponentialRampToValueAtTime(520, t + Math.max(1.2, durSec - 0.25));
-
-  const env = ctx.createGain();
-  const vibLfo = ctx.createOscillator();
-  const vibDepth = ctx.createGain();
-  const panL = ctx.createStereoPanner();
-  const panR = ctx.createStereoPanner();
-  panL.pan.value = -0.28;
-  panR.pan.value = 0.28;
-  const oscs: OscillatorNode[] = [];
-
-  const stopQuick = () => {
-    if (released) return;
-    released = true;
-    host.releaseVoice(stopQuick);
-    safeQuickStop(ctx, t, env, [vibLfo, ...oscs], 0.016);
-  };
-
-  if (!host.acquireVoice(stopQuick, "high")) {
-    lp.disconnect();
-    env.disconnect();
-    vibLfo.disconnect();
-    vibDepth.disconnect();
-    panL.disconnect();
-    panR.disconnect();
-    return;
-  }
-
-  const rel = Math.max(1.2, durSec);
-  env.gain.setValueAtTime(0.0001, t);
-  env.gain.linearRampToValueAtTime(amp, t + 0.42);
-  env.gain.setValueAtTime(amp * 0.84, t + rel * 0.62);
-  env.gain.exponentialRampToValueAtTime(0.0001, t + rel);
-
-  vibLfo.frequency.value = 4.8;
-  vibDepth.gain.setValueAtTime(0, t);
-  vibDepth.gain.linearRampToValueAtTime(8.5, t + 0.55);
-  vibLfo.connect(vibDepth);
-
-  const ratios = [1.0, thirdRatio, 1.5, 2.0];
-  for (let i = 0; i < ratios.length; i++) {
-    const o = ctx.createOscillator();
-    o.type = "sawtooth";
-    const f = rootHz * ratios[i];
-    o.frequency.setValueAtTime(f * 0.986, t);
-    o.frequency.exponentialRampToValueAtTime(f, t + 0.16);
-    o.detune.value = (i - 1.5) * 7.2;
-    vibDepth.connect(o.detune);
-    o.connect(i % 2 === 0 ? panL : panR);
-    oscs.push(o);
-  }
-  panL.connect(lp);
-  panR.connect(lp);
-  lp.connect(env);
-  env.connect(bus);
-
-  oscs[0].onended = () => {
-    if (cleaned) return;
-    cleaned = true;
-    if (!released) {
-      released = true;
-      host.releaseVoice(stopQuick);
-    }
-    for (const o of oscs) o.disconnect();
-    vibLfo.disconnect();
-    vibDepth.disconnect();
-    panL.disconnect();
-    panR.disconnect();
-    lp.disconnect();
-    env.disconnect();
-  };
-  vibLfo.start(t);
-  vibLfo.stop(t + rel + 0.05);
-  for (const o of oscs) {
-    o.start(t);
-    o.stop(t + rel + 0.05);
-  }
-}
-
-export function playFeltPiano(
-  host: VoiceHost,
-  bus: GainNode,
-  hz: number,
-  t: number,
-  amp: number,
-  panVal: number,
-): void {
-  if (!host.canAcquireVoice("normal")) return;
-  let cleaned = false;
-  let released = false;
-  const { ctx, waveBank } = host;
-  const osc1 = ctx.createOscillator();
-  const osc2 = ctx.createOscillator();
-  const oscUnison = ctx.createOscillator();
-  const env = ctx.createGain();
-  const h2 = ctx.createGain();
-  const lp = ctx.createBiquadFilter();
-  const pan = ctx.createStereoPanner();
-  pan.pan.value = Math.max(-0.8, Math.min(0.8, panVal));
-
-  let hammerSrc: AudioBufferSourceNode | null = null;
-  let hammerLp: BiquadFilterNode | null = null;
-  let hammerGain: GainNode | null = null;
-
-  const stopQuick = () => {
-    if (released) return;
-    released = true;
-    host.releaseVoice(stopQuick);
-    safeQuickStop(ctx, t, env, [osc1, oscUnison, osc2, hammerSrc], 0.012);
-  };
-
-  if (!host.acquireVoice(stopQuick, "normal")) {
-    osc1.disconnect();
-    oscUnison.disconnect();
-    osc2.disconnect();
-    env.disconnect();
-    h2.disconnect();
-    lp.disconnect();
-    pan.disconnect();
-    return;
-  }
-
-  osc1.setPeriodicWave(waveBank.feltPianoWave);
-  osc1.frequency.setValueAtTime(hz, t);
-  oscUnison.type = "triangle";
-  oscUnison.frequency.setValueAtTime(hz, t);
-  oscUnison.detune.value = 2.6;
-
-  osc2.type = "sine";
-  osc2.frequency.setValueAtTime(hz * 2.0, t);
-  h2.gain.setValueAtTime(0.26, t);
-  h2.gain.exponentialRampToValueAtTime(0.032, t + 0.58);
-
-  lp.type = "lowpass";
-  lp.frequency.setValueAtTime(Math.min(3900, hz * 4.8), t);
-  lp.frequency.exponentialRampToValueAtTime(Math.max(380, hz * 1.55), t + 1.2);
-
-  env.gain.setValueAtTime(0.0001, t);
-  env.gain.linearRampToValueAtTime(amp, t + 0.014);
-  env.gain.exponentialRampToValueAtTime(0.0001, t + 1.8);
-
-  osc1.connect(lp);
-  oscUnison.connect(lp);
-  osc2.connect(h2);
-  h2.connect(lp);
-  lp.connect(env);
-  env.connect(pan);
-  pan.connect(bus);
-
-  if (waveBank.pinkNoiseBuffer) {
-    hammerSrc = ctx.createBufferSource();
-    hammerSrc.buffer = waveBank.pinkNoiseBuffer;
-    hammerLp = ctx.createBiquadFilter();
-    hammerLp.type = "lowpass";
-    hammerLp.frequency.setValueAtTime(1450, t);
-    hammerGain = ctx.createGain();
-    hammerGain.gain.setValueAtTime(amp * 0.14, t);
-    hammerGain.gain.exponentialRampToValueAtTime(0.0001, t + 0.025);
-    hammerSrc.connect(hammerLp);
-    hammerLp.connect(hammerGain);
-    hammerGain.connect(pan);
-    hammerSrc.start(t, 0, 0.03);
-  }
-
-  osc1.onended = () => {
-    if (cleaned) return;
-    cleaned = true;
-    if (!released) {
-      released = true;
-      host.releaseVoice(stopQuick);
-    }
-    osc1.disconnect();
-    oscUnison.disconnect();
-    osc2.disconnect();
-    h2.disconnect();
-    lp.disconnect();
-    env.disconnect();
-    pan.disconnect();
-    hammerSrc?.disconnect();
-    hammerLp?.disconnect();
-    hammerGain?.disconnect();
-  };
-  osc1.start(t);
-  oscUnison.start(t);
-  osc2.start(t);
-  osc1.stop(t + 1.85);
-  oscUnison.stop(t + 1.85);
-  osc2.stop(t + 1.85);
-}
-
-export function playGlassBellArp(
-  host: VoiceHost,
-  bus: GainNode,
-  hz: number,
-  t: number,
-  amp: number,
-  panVal: number,
-): void {
-  if (!host.canAcquireVoice("normal")) return;
-  let cleaned = false;
-  let released = false;
-  const { ctx } = host;
-  const mod = ctx.createOscillator();
-  const modGain = ctx.createGain();
-  const carrier = ctx.createOscillator();
-  const env = ctx.createGain();
-  const pan = ctx.createStereoPanner();
-  pan.pan.value = Math.max(-0.8, Math.min(0.8, panVal));
-
-  const stopQuick = () => {
-    if (released) return;
-    released = true;
-    host.releaseVoice(stopQuick);
-    safeQuickStop(ctx, t, env, [mod, carrier], 0.012);
-  };
-
-  if (!host.acquireVoice(stopQuick, "normal")) {
-    mod.disconnect();
-    modGain.disconnect();
-    carrier.disconnect();
-    env.disconnect();
-    pan.disconnect();
-    return;
-  }
-
-  carrier.type = "sine";
-  carrier.frequency.setValueAtTime(hz, t);
-  carrier.detune.setValueAtTime(-3, t);
-  carrier.detune.linearRampToValueAtTime(4, t + 0.65);
-
-  mod.type = "sine";
-  mod.frequency.setValueAtTime(hz * 2.756, t);
-  modGain.gain.setValueAtTime(hz * 0.82, t);
-  modGain.gain.exponentialRampToValueAtTime(1.5, t + 0.5);
-
-  env.gain.setValueAtTime(0.0001, t);
-  env.gain.linearRampToValueAtTime(amp, t + 0.012);
-  env.gain.exponentialRampToValueAtTime(0.0001, t + 1.48);
-
-  mod.connect(modGain);
-  modGain.connect(carrier.frequency);
-  carrier.connect(env);
-  env.connect(pan);
-  pan.connect(bus);
-
-  carrier.onended = () => {
-    if (cleaned) return;
-    cleaned = true;
-    if (!released) {
-      released = true;
-      host.releaseVoice(stopQuick);
-    }
-    mod.disconnect();
-    modGain.disconnect();
-    carrier.disconnect();
-    env.disconnect();
-    pan.disconnect();
-  };
-  mod.start(t);
-  carrier.start(t);
-  mod.stop(t + 1.52);
-  carrier.stop(t + 1.52);
-}
-
-export function playSingingLead(
-  host: VoiceHost,
-  bus: GainNode,
-  hz: number,
-  prevHz: number,
-  t: number,
-  durSec: number,
-  amp: number,
-  panVal: number,
-): void {
-  if (!host.canAcquireVoice("critical")) return;
-  let cleaned = false;
-  let released = false;
-  const { ctx } = host;
-  const o1 = ctx.createOscillator();
-  const o2 = ctx.createOscillator();
-  const lp = ctx.createBiquadFilter();
-  const env = ctx.createGain();
-  const vibLfo = ctx.createOscillator();
-  const vibGain = ctx.createGain();
-  const pan = ctx.createStereoPanner();
-  pan.pan.value = Math.max(-0.7, Math.min(0.7, panVal));
-
-  const stopQuick = () => {
-    if (released) return;
-    released = true;
-    host.releaseVoice(stopQuick);
-    safeQuickStop(ctx, t, env, [o1, o2, vibLfo], 0.015);
-  };
-
-  if (!host.acquireVoice(stopQuick, "critical")) {
-    o1.disconnect();
-    o2.disconnect();
-    lp.disconnect();
-    env.disconnect();
-    vibLfo.disconnect();
-    vibGain.disconnect();
-    pan.disconnect();
-    return;
-  }
-
-  const glideFrom = prevHz > 30 ? prevHz : hz * 0.98;
-  o1.type = "triangle";
-  o2.type = "sawtooth";
-  o1.frequency.setValueAtTime(glideFrom, t);
-  o1.frequency.exponentialRampToValueAtTime(hz, t + 0.055);
-  o2.frequency.setValueAtTime(glideFrom * 1.003, t);
-  o2.frequency.exponentialRampToValueAtTime(hz * 1.003, t + 0.055);
-
-  lp.type = "lowpass";
-  lp.frequency.setValueAtTime(Math.min(3400, hz * 3.8), t);
-  lp.Q.value = 1.6;
-
-  vibLfo.frequency.value = 5.4;
-  vibGain.gain.setValueAtTime(0, t);
-  vibGain.gain.linearRampToValueAtTime(9.5, t + Math.min(0.28, durSec * 0.4));
-  vibLfo.connect(vibGain);
-  vibGain.connect(o1.detune);
-  vibGain.connect(o2.detune);
-
-  const rel = Math.max(0.28, durSec);
-  env.gain.setValueAtTime(0.0001, t);
-  env.gain.linearRampToValueAtTime(amp, t + 0.04);
-  env.gain.setValueAtTime(amp * 0.82, t + rel * 0.65);
-  env.gain.exponentialRampToValueAtTime(0.0001, t + rel);
-
-  o1.connect(lp);
-  o2.connect(lp);
-  lp.connect(env);
-  env.connect(pan);
-  pan.connect(bus);
-
-  o1.onended = () => {
-    if (cleaned) return;
-    cleaned = true;
-    if (!released) {
-      released = true;
-      host.releaseVoice(stopQuick);
-    }
-    o1.disconnect();
-    o2.disconnect();
-    lp.disconnect();
-    env.disconnect();
-    vibLfo.disconnect();
-    vibGain.disconnect();
-    pan.disconnect();
-  };
-  vibLfo.start(t);
-  o1.start(t);
-  o2.start(t);
-  vibLfo.stop(t + rel + 0.05);
-  o1.stop(t + rel + 0.05);
-  o2.stop(t + rel + 0.05);
-}
-
-export function playSpiccato(
-  host: VoiceHost,
-  bus: GainNode,
-  hz: number,
-  t: number,
-  amp: number,
-): void {
-  if (!host.canAcquireVoice("low")) return;
-  let cleaned = false;
-  let released = false;
-  const { ctx } = host;
-  const o1 = ctx.createOscillator();
-  const bp = ctx.createBiquadFilter();
-  const env = ctx.createGain();
-
-  const stopQuick = () => {
-    if (released) return;
-    released = true;
-    host.releaseVoice(stopQuick);
-    safeQuickStop(ctx, t, env, [o1], 0.01);
-  };
-
-  if (!host.acquireVoice(stopQuick, "low")) {
-    o1.disconnect();
-    bp.disconnect();
-    env.disconnect();
-    return;
-  }
-
-  o1.type = "sawtooth";
-  o1.frequency.setValueAtTime(hz, t);
-  bp.type = "bandpass";
-  bp.frequency.setValueAtTime(Math.min(2600, hz * 3.4), t);
-  bp.Q.value = 1.6;
-  env.gain.setValueAtTime(0.0001, t);
-  env.gain.linearRampToValueAtTime(amp, t + 0.012);
-  env.gain.exponentialRampToValueAtTime(0.0001, t + 0.16);
-
-  o1.connect(bp);
-  bp.connect(env);
-  env.connect(bus);
-  o1.onended = () => {
-    if (cleaned) return;
-    cleaned = true;
-    if (!released) {
-      released = true;
-      host.releaseVoice(stopQuick);
-    }
-    o1.disconnect();
-    bp.disconnect();
-    env.disconnect();
-  };
-  o1.start(t);
-  o1.stop(t + 0.18);
-}
-
-export function playChorusGuitar(
-  host: VoiceHost,
-  bus: GainNode,
-  hz: number,
-  t: number,
-  amp: number,
-): void {
-  if (!host.canAcquireVoice("normal")) return;
-  let cleaned = false;
-  let released = false;
-  const { ctx, waveBank } = host;
-  const oL = ctx.createOscillator();
-  const oR = ctx.createOscillator();
-  const bp = ctx.createBiquadFilter();
-  const env = ctx.createGain();
-  const pan = ctx.createStereoPanner();
-  pan.pan.value = 0.22;
-
-  const stopQuick = () => {
-    if (released) return;
-    released = true;
-    host.releaseVoice(stopQuick);
-    safeQuickStop(ctx, t, env, [oL, oR], 0.012);
-  };
-
-  if (!host.acquireVoice(stopQuick, "normal")) {
-    oL.disconnect();
-    oR.disconnect();
-    bp.disconnect();
-    env.disconnect();
-    pan.disconnect();
-    return;
-  }
-
-  oL.setPeriodicWave(waveBank.cleanGuitarWave);
-  oR.type = "triangle";
-  oL.frequency.setValueAtTime(hz, t);
-  oR.frequency.setValueAtTime(hz * 1.0042, t);
-
-  bp.type = "bandpass";
-  bp.frequency.setValueAtTime(Math.min(3600, hz * 3.9), t);
-  bp.Q.value = 1.05;
-
-  env.gain.setValueAtTime(0.0001, t);
-  env.gain.linearRampToValueAtTime(amp, t + 0.009);
-  env.gain.exponentialRampToValueAtTime(0.0001, t + 0.52);
-
-  oL.connect(bp);
-  oR.connect(bp);
-  bp.connect(env);
-  env.connect(pan);
-  pan.connect(bus);
-  oL.onended = () => {
-    if (cleaned) return;
-    cleaned = true;
-    if (!released) {
-      released = true;
-      host.releaseVoice(stopQuick);
-    }
-    oL.disconnect();
-    oR.disconnect();
-    bp.disconnect();
-    env.disconnect();
-    pan.disconnect();
-  };
-  oL.start(t);
-  oR.start(t);
-  oL.stop(t + 0.56);
-  oR.stop(t + 0.56);
-}
-
-export function playBassPulse(
-  host: VoiceHost,
-  bus: GainNode,
-  hz: number,
-  t: number,
-  amp: number,
-): void {
-  if (!host.canAcquireVoice("high")) return;
-  let cleaned = false;
-  let released = false;
-  const { ctx, waveBank } = host;
-  const osc = ctx.createOscillator();
-  const lp = ctx.createBiquadFilter();
-  const env = ctx.createGain();
-
-  const stopQuick = () => {
-    if (released) return;
-    released = true;
-    host.releaseVoice(stopQuick);
-    safeQuickStop(ctx, t, env, [osc], 0.01);
-  };
-
-  if (!host.acquireVoice(stopQuick, "high")) {
-    osc.disconnect();
-    lp.disconnect();
-    env.disconnect();
-    return;
-  }
-
-  osc.setPeriodicWave(waveBank.bassPickWave);
-  osc.frequency.setValueAtTime(hz, t);
-  lp.type = "lowpass";
-  lp.frequency.setValueAtTime(520, t);
-  lp.frequency.exponentialRampToValueAtTime(165, t + 0.21);
-  lp.Q.value = 2.0;
-
-  env.gain.setValueAtTime(0.0001, t);
-  env.gain.linearRampToValueAtTime(amp, t + 0.008);
-  env.gain.exponentialRampToValueAtTime(0.0001, t + 0.26);
-
-  osc.connect(lp);
-  lp.connect(env);
-  env.connect(bus);
-  osc.onended = () => {
-    if (cleaned) return;
-    cleaned = true;
-    if (!released) {
-      released = true;
-      host.releaseVoice(stopQuick);
-    }
-    osc.disconnect();
-    lp.disconnect();
-    env.disconnect();
-  };
-  osc.start(t);
-  osc.stop(t + 0.28);
-}
-
-function triggerKick(
-  host: VoiceHost,
-  bus: GainNode,
-  t: number,
-  amp: number,
-  punchFreq = 128,
-): void {
-  if (!host.canAcquireVoice("normal")) return;
-  let cleaned = false;
-  let released = false;
-  const { ctx } = host;
-  const osc = ctx.createOscillator();
-  const g = ctx.createGain();
-  const stopQuick = () => {
-    if (released) return;
-    released = true;
-    host.releaseVoice(stopQuick);
-    safeQuickStop(ctx, t, g, [osc], 0.01);
-  };
-  if (!host.acquireVoice(stopQuick, "normal")) {
-    osc.disconnect();
-    g.disconnect();
-    return;
-  }
-  osc.type = "sine";
-  osc.frequency.setValueAtTime(punchFreq, t);
-  osc.frequency.exponentialRampToValueAtTime(44, t + 0.085);
-  g.gain.setValueAtTime(0.0001, t);
-  g.gain.linearRampToValueAtTime(amp, t + 0.005);
-  g.gain.exponentialRampToValueAtTime(0.0001, t + 0.2);
-  osc.connect(g);
-  g.connect(bus);
-  osc.onended = () => {
-    if (cleaned) return;
-    cleaned = true;
-    if (!released) {
-      released = true;
-      host.releaseVoice(stopQuick);
-    }
-    osc.disconnect();
-    g.disconnect();
-  };
-  osc.start(t);
-  osc.stop(t + 0.22);
-}
-
-function triggerNoiseDrum(
-  host: VoiceHost,
-  bus: GainNode,
-  t: number,
-  amp: number,
-  kind: "snare" | "hat" | "openhat",
-): void {
-  if (!host.waveBank.pinkNoiseBuffer || !host.canAcquireVoice("low")) return;
-  let cleaned = false;
-  let released = false;
-  const { ctx, waveBank } = host;
-  const src = ctx.createBufferSource();
-  src.buffer = waveBank.pinkNoiseBuffer;
-  const filt = ctx.createBiquadFilter();
-  filt.type = kind === "snare" ? "bandpass" : "highpass";
-  filt.frequency.value = kind === "snare" ? 1480 : kind === "openhat" ? 5200 : 6800;
-  filt.Q.value = kind === "snare" ? 1.2 : 0.7;
-  const g = ctx.createGain();
-  const dur = kind === "snare" ? 0.145 : kind === "openhat" ? 0.16 : 0.042;
-  const level = kind === "snare" ? amp * 0.24 : kind === "openhat" ? amp * 0.13 : amp * 0.085;
-  const stopQuick = () => {
-    if (released) return;
-    released = true;
-    host.releaseVoice(stopQuick);
-    safeQuickStop(ctx, t, g, [src], 0.01);
-  };
-  if (!host.acquireVoice(stopQuick, "low")) {
-    src.disconnect();
-    filt.disconnect();
-    g.disconnect();
-    return;
-  }
-  g.gain.setValueAtTime(level, t);
-  g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-  src.connect(filt);
-  filt.connect(g);
-  g.connect(bus);
-  src.onended = () => {
-    if (cleaned) return;
-    cleaned = true;
-    if (!released) {
-      released = true;
-      host.releaseVoice(stopQuick);
-    }
-    src.disconnect();
-    filt.disconnect();
-    g.disconnect();
-  };
-  src.start(t, 0, dur + 0.01);
-}
-
-export function playAnalogDrumStep(
-  host: VoiceHost,
-  bus: GainNode,
-  stepInBar: number,
-  t: number,
-  amp: number,
-  style: "postpunk" | "tight" | "none" = "postpunk",
-  token?: DrumToken,
-): void {
-  if (style === "none" || amp <= 0.02) return;
-
-  if (token) {
-    if (token === ".") return;
-    if (token === "K") {
-      triggerKick(host, bus, t, amp * (style === "tight" ? 0.3 : 0.44), style === "tight" ? 110 : 128);
-      return;
-    }
-    if (token === "S") {
-      triggerNoiseDrum(host, bus, t, amp, "snare");
-      return;
-    }
-    if (token === "H") {
-      triggerNoiseDrum(host, bus, t, amp, "hat");
-      return;
-    }
-    if (token === "O") {
-      triggerNoiseDrum(host, bus, t, amp, "openhat");
-      return;
-    }
-    if (token === "A") {
-      triggerKick(host, bus, t, amp * 0.46, 134);
-      triggerNoiseDrum(host, bus, t, amp * 0.78, "openhat");
-      return;
-    }
-  }
-
-  if (style === "tight") {
-    if (stepInBar === 0 || stepInBar === 3) {
-      triggerKick(host, bus, t, amp * 0.28, 108);
-    }
-    return;
-  }
-
-  if (stepInBar === 0 || stepInBar === 4) {
-    triggerKick(host, bus, t, amp * 0.44, 125);
-  }
-  const kind = stepInBar === 2 || stepInBar === 6 ? "snare" : "hat";
-  triggerNoiseDrum(host, bus, t, amp, kind);
-}
-
-export function playClockTick(
-  host: VoiceHost,
-  bus: GainNode,
-  t: number,
-  amp = 0.26,
-): void {
-  if (!host.canAcquireVoice("high")) return;
-  let cleaned = false;
-  let released = false;
-  const { ctx, waveBank } = host;
-  const oscBody = ctx.createOscillator();
-  const oscSub = ctx.createOscillator();
-  const bp = ctx.createBiquadFilter();
-  const g = ctx.createGain();
-  const subGain = ctx.createGain();
-
-  let clickSrc: AudioBufferSourceNode | null = null;
-  let clickHp: BiquadFilterNode | null = null;
-  let clickGain: GainNode | null = null;
-
-  const stopQuick = () => {
-    if (released) return;
-    released = true;
-    host.releaseVoice(stopQuick);
-    safeQuickStop(ctx, t, g, [oscBody, oscSub, clickSrc], 0.01);
-  };
-
-  if (!host.acquireVoice(stopQuick, "high")) {
-    oscBody.disconnect();
-    oscSub.disconnect();
-    bp.disconnect();
-    g.disconnect();
-    subGain.disconnect();
-    return;
-  }
-
-  oscBody.type = "triangle";
-  oscBody.frequency.setValueAtTime(640, t);
-  oscBody.frequency.exponentialRampToValueAtTime(185, t + 0.045);
-  bp.type = "bandpass";
-  bp.frequency.value = 560;
-  bp.Q.value = 3.0;
-
-  oscSub.type = "sine";
-  oscSub.frequency.setValueAtTime(98, t);
-  oscSub.frequency.exponentialRampToValueAtTime(44, t + 0.08);
-  subGain.gain.value = 0.55;
-
-  g.gain.setValueAtTime(0.0001, t);
-  g.gain.linearRampToValueAtTime(amp, t + 0.006);
-  g.gain.exponentialRampToValueAtTime(0.0001, t + 0.13);
-
-  oscBody.connect(bp);
-  bp.connect(g);
-  oscSub.connect(subGain);
-  subGain.connect(g);
-  g.connect(bus);
-
-  if (waveBank.pinkNoiseBuffer) {
-    clickSrc = ctx.createBufferSource();
-    clickSrc.buffer = waveBank.pinkNoiseBuffer;
-    clickHp = ctx.createBiquadFilter();
-    clickHp.type = "bandpass";
-    clickHp.frequency.value = 1850;
-    clickHp.Q.value = 2.4;
-    clickGain = ctx.createGain();
-    clickGain.gain.setValueAtTime(amp * 0.52, t);
-    clickGain.gain.exponentialRampToValueAtTime(0.0001, t + 0.02);
-    clickSrc.connect(clickHp);
-    clickHp.connect(clickGain);
-    clickGain.connect(bus);
-    clickSrc.start(t, 0, 0.025);
-  }
-
-  oscBody.onended = () => {
-    if (cleaned) return;
-    cleaned = true;
-    if (!released) {
-      released = true;
-      host.releaseVoice(stopQuick);
-    }
-    oscBody.disconnect();
-    oscSub.disconnect();
-    subGain.disconnect();
-    bp.disconnect();
-    g.disconnect();
-    clickSrc?.disconnect();
-    clickHp?.disconnect();
-    clickGain?.disconnect();
-  };
-  oscBody.start(t);
-  oscSub.start(t);
-  oscBody.stop(t + 0.15);
-  oscSub.stop(t + 0.15);
+  o1.start(safeT);
+  oSub.start(safeT);
+  o1.stop(safeT + 2.6);
+  oSub.stop(safeT + 2.6);
 }

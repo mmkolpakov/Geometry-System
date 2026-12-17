@@ -173,12 +173,12 @@ export class SolarPlanetBuilder {
         const coronaShell = this.ctx.createCoronaShell(ASTRO.SOLAR_TEFF_K, cfg.radius * 1.38);
         coronaShell.userData.coronaMult = 1.38;
         root.add(coronaShell);
-        root.add(this.ctx.createCoronaSprite(ASTRO.SOLAR_TEFF_K, cfg.radius * 4.0, 0.42));
+        root.add(this.ctx.createCoronaSprite(ASTRO.SOLAR_TEFF_K, cfg.radius * 3.8, 0.36));
         const flare = this.ctx.createAnamorphicFlare(
           ASTRO.SOLAR_TEFF_K,
-          cfg.radius * 6.4,
-          cfg.radius * 1.45,
-          0.26,
+          cfg.radius * 4.2,
+          cfg.radius * 0.72,
+          0.11,
         );
         flare.userData.isAnamorphicFlare = true;
         root.add(flare);
@@ -222,6 +222,7 @@ export class SolarPlanetBuilder {
           const r = Math.hypot(pos.getX(k), pos.getY(k));
           uv.setXY(k, (r - rIn) / (rOut - rIn), 0.5);
         }
+        uv.needsUpdate = true;
         this.saturnRingMat = new THREE.ShaderMaterial({
           vertexShader: SATURN_RING_VERTEX,
           fragmentShader: SATURN_RING_FRAGMENT,

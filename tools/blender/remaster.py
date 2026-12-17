@@ -168,7 +168,7 @@ def consolidate_and_bake(asset: dict, output_dir: str) -> str:
         scene.render.engine = "CYCLES"
         scene.cycles.samples = int(asset.get("bakeSamples", 32))
         scene.render.bake.margin = 16
-        scene.render.bake.use_clear = True
+        scene.render.bake.use_clear = False
         bake_res = int(asset.get("bakeResolution", 1024))
 
         for mat in list(bpy.data.materials):
@@ -207,10 +207,19 @@ def consolidate_and_bake(asset: dict, output_dir: str) -> str:
                 bpy.ops.object.bake(type="NORMAL")
             norm_tex.select = False
 
-            # Wire baked OpenGL tangent normal map into Principled BSDF & pack images into GLB
+            # Wire baked OpenGL tangent normal map & glTF Occlusion output
             norm_map = nodes.new("ShaderNodeNormalMap")
             links.new(norm_tex.outputs["Color"], norm_map.inputs["Color"])
             links.new(norm_map.outputs["Normal"], bsdf.inputs["Normal"])
+
+            gltf_out = nodes.new("ShaderNodeGroup")
+            gltf_ng = bpy.data.node_groups.get("glTF Material Output") or bpy.data.node_groups.new(
+                "glTF Material Output", "ShaderNodeTree"
+            )
+            if "Occlusion" not in gltf_ng.interface.items_tree:
+                gltf_ng.interface.new_socket(name="Occlusion", in_out="INPUT", socket_type="NodeSocketFloat")
+            gltf_out.node_tree = gltf_ng
+            links.new(ao_tex.outputs["Color"], gltf_out.inputs["Occlusion"])
 
         bpy.ops.file.pack_all()
 

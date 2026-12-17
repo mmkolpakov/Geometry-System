@@ -1,16 +1,21 @@
 /**
- * Act 09 — Pocket Universe 647 & Morris-Thorne Wormhole (zero-alloc in-place funnel update).
+ * Act 09 — Pocket Universe 647 & Morris–Thorne Wormhole:
+ * Analytical Flamm Paraboloid (seam-free analytical normals & mass-fate coupled sheet)
+ * + Real Null-Geodesic 3D Ray-Marched Wormhole Portal.
  */
 
 import * as THREE from "three";
 import { UI_STRINGS } from "../../content/uiStrings";
-import { morrisThorneEmbeddingZ } from "../../domain/sagaPhysics";
+import {
+  evaluatePocketMassLedger,
+  morrisThorneEmbeddingZ,
+} from "../../domain/sagaPhysics";
 import type { ObservatoryState } from "../../state/observatoryStore";
 import { PALETTE } from "../palette";
 import {
   createWaveShellMaterial,
-  WORMHOLE_ORB_FRAGMENT,
-  WORMHOLE_ORB_VERTEX,
+  WORMHOLE_PORTAL_FRAGMENT,
+  WORMHOLE_PORTAL_VERTEX,
 } from "../shaders";
 import type {
   ActEnvironmentConfig,
@@ -40,40 +45,25 @@ export class PocketUniverseScene implements ISceneController {
 
   private throatSolid: THREE.Mesh;
   private throatWire: THREE.LineSegments;
-  private wormholeOrb: THREE.Mesh;
-  private wormholeMat: THREE.ShaderMaterial;
+  private portalSphere: THREE.Mesh;
+  private portalMat: THREE.ShaderMaterial;
   private einsteinRing: THREE.Mesh;
   private pocketCoreGroup = new THREE.Group();
   private matterStream: THREE.Points;
   private ecoGroup: THREE.Group;
   private ecoWorldPos = new THREE.Vector3();
   private lastThroat = -1;
+  private lastFateRecollapse: boolean | null = null;
   private streamPhase = 0;
   private readonly rMax = 2.75;
 
   constructor(ctx: EngineContext) {
     const geo = new THREE.BufferGeometry();
     const pos = new Float32Array(VERT_COUNT * 3);
+    const norm = new Float32Array(VERT_COUNT * 3);
     const cols = new Float32Array(VERT_COUNT * 3);
     const indices: number[] = [];
 
-    const cUpper = new THREE.Color(PALETTE.cyan);
-    const cThroat = new THREE.Color("#d0eaf5");
-    const cLower = new THREE.Color(PALETTE.amber);
-    const cTmp = new THREE.Color();
-
-    let vIdx = 0;
-    for (let ir = 0; ir < RINGS; ir++) {
-      const signed = (ir - RADIAL_SEGS) / RADIAL_SEGS;
-      const t = Math.abs(signed);
-      cTmp.copy(cThroat).lerp(signed >= 0 ? cUpper : cLower, t);
-      for (let ia = 0; ia <= ANGULAR_SEGS; ia++) {
-        cols[vIdx * 3] = cTmp.r;
-        cols[vIdx * 3 + 1] = cTmp.g;
-        cols[vIdx * 3 + 2] = cTmp.b;
-        vIdx++;
-      }
-    }
     const stride = ANGULAR_SEGS + 1;
     for (let ir = 0; ir < RINGS - 1; ir++) {
       for (let ia = 0; ia < ANGULAR_SEGS; ia++) {
@@ -83,6 +73,7 @@ export class PocketUniverseScene implements ISceneController {
       }
     }
     geo.setAttribute("position", new THREE.BufferAttribute(pos, 3));
+    geo.setAttribute("normal", new THREE.BufferAttribute(norm, 3));
     geo.setAttribute("color", new THREE.BufferAttribute(cols, 3));
     geo.setIndex(indices);
 
@@ -90,10 +81,10 @@ export class PocketUniverseScene implements ISceneController {
       geo,
       new THREE.MeshStandardMaterial({
         vertexColors: true,
-        roughness: 0.55,
-        metalness: 0.15,
+        roughness: 0.48,
+        metalness: 0.22,
         transparent: true,
-        opacity: 0.34,
+        opacity: 0.42,
         side: THREE.DoubleSide,
         depthWrite: false,
       }),
@@ -109,20 +100,29 @@ export class PocketUniverseScene implements ISceneController {
       new THREE.LineBasicMaterial({
         color: "#8bc9e0",
         transparent: true,
-        opacity: 0.24,
+        opacity: 0.26,
         depthWrite: false,
       }),
     );
     this.group.add(this.throatSolid, this.throatWire);
 
-    this.wormholeMat = new THREE.ShaderMaterial({
-      vertexShader: WORMHOLE_ORB_VERTEX,
-      fragmentShader: WORMHOLE_ORB_FRAGMENT,
-      uniforms: { uTime: { value: 0 } },
+    this.portalMat = new THREE.ShaderMaterial({
+      vertexShader: WORMHOLE_PORTAL_VERTEX,
+      fragmentShader: WORMHOLE_PORTAL_FRAGMENT,
+      uniforms: {
+        uTime: { value: 0 },
+        uThroatB0: { value: 0.55 },
+        uPortalCenter: { value: new THREE.Vector3(0, 0, 0) },
+      },
       transparent: true,
+      depthWrite: true,
     });
-    this.wormholeOrb = new THREE.Mesh(new THREE.SphereGeometry(1, 36, 24), this.wormholeMat);
-    this.group.add(this.wormholeOrb);
+    this.portalSphere = new THREE.Mesh(
+      new THREE.SphereGeometry(1, 48, 32),
+      this.portalMat,
+    );
+    this.portalSphere.visible = false;
+    this.group.add(this.portalSphere);
 
     this.einsteinRing = new THREE.Mesh(
       new THREE.TorusGeometry(1, 0.018, 12, 72),
@@ -140,6 +140,7 @@ export class PocketUniverseScene implements ISceneController {
     const armCol = new Float32Array(armCount * 3);
     const cArmA = new THREE.Color("#f0c06d");
     const cArmB = new THREE.Color("#7ac8e3");
+    const cTmp = new THREE.Color();
     for (let i = 0; i < armCount; i++) {
       const arm = i % 2;
       const rad = 0.12 + Math.pow(i / armCount, 0.72) * 0.58;
@@ -172,7 +173,6 @@ export class PocketUniverseScene implements ISceneController {
       createWaveShellMaterial(new THREE.Color(0.42, 0.85, 1.15), 0.14),
     );
 
-    // 5-kg Ecological Sphere placed cleanly inside the Pocket Universe 0.74-radius boundary shell
     this.ecoGroup = new THREE.Group();
     this.ecoGroup.position.set(0.24, 0.08, 0.14);
     this.ecoGroup.scale.setScalar(0.72);
@@ -221,6 +221,8 @@ export class PocketUniverseScene implements ISceneController {
       }),
     );
     this.group.add(this.matterStream);
+
+    this.updateSheetColors(true);
     this.updateThroatInPlace(0.55);
   }
 
@@ -237,25 +239,63 @@ export class PocketUniverseScene implements ISceneController {
     };
   }
 
-  private updateThroatInPlace(b0: number): void {
-    const geo = this.throatSolid.geometry;
-    const pos = geo.attributes.position as THREE.BufferAttribute;
-    let idx = 0;
+  private updateSheetColors(recollapsePreserved: boolean): void {
+    const colAttr = this.throatSolid.geometry.attributes.color as THREE.BufferAttribute;
+    const cUpper = new THREE.Color(recollapsePreserved ? "#56d4ef" : "#3a6592");
+    const cThroat = new THREE.Color("#d0eaf5");
+    const cLower = new THREE.Color(PALETTE.amber);
+    const cTmp = new THREE.Color();
+
+    let vIdx = 0;
     for (let ir = 0; ir < RINGS; ir++) {
       const signed = (ir - RADIAL_SEGS) / RADIAL_SEGS;
       const t = Math.abs(signed);
+      cTmp.copy(cThroat).lerp(signed >= 0 ? cUpper : cLower, t);
+      for (let ia = 0; ia <= ANGULAR_SEGS; ia++) {
+        colAttr.setXYZ(vIdx++, cTmp.r, cTmp.g, cTmp.b);
+      }
+    }
+    colAttr.needsUpdate = true;
+    (this.throatWire.material as THREE.LineBasicMaterial).color.set(
+      recollapsePreserved ? "#8bc9e0" : "#5a7fa8",
+    );
+  }
+
+  private updateThroatInPlace(b0: number): void {
+    const geo = this.throatSolid.geometry;
+    const pos = geo.attributes.position as THREE.BufferAttribute;
+    const norm = geo.attributes.normal as THREE.BufferAttribute;
+    const drCoeff = 2 * (this.rMax - b0);
+    const dyCoeff = 2 * Math.sqrt(Math.max(1e-5, b0 * (this.rMax - b0)));
+
+    let idx = 0;
+    for (let ir = 0; ir < RINGS; ir++) {
+      const s = (ir - RADIAL_SEGS) / RADIAL_SEGS;
+      const t = Math.abs(s);
       const r = b0 + (this.rMax - b0) * t * t;
-      const y = (signed >= 0 ? 1 : -1) * morrisThorneEmbeddingZ(r, b0);
+      const y = (s >= 0 ? 1 : -1) * morrisThorneEmbeddingZ(r, b0);
+
+      // Analytic Flamm paraboloid meridian normal without singularity at s = 0
+      const drDs = drCoeff * t;
+      const dyDs = dyCoeff;
+      const signS = s >= 0 ? 1 : -1;
+      const nLen = Math.max(1e-6, Math.hypot(dyDs, drDs));
+      const nr = -signS * (dyDs / nLen);
+      const ny = drDs / nLen;
+
       for (let ia = 0; ia <= ANGULAR_SEGS; ia++) {
         const a = (ia / ANGULAR_SEGS) * Math.PI * 2;
-        pos.setXYZ(idx++, Math.cos(a) * r, y, Math.sin(a) * r);
+        const ca = Math.cos(a);
+        const sa = Math.sin(a);
+        pos.setXYZ(idx, ca * r, y, sa * r);
+        norm.setXYZ(idx, ca * nr, ny, sa * nr);
+        idx++;
       }
     }
     pos.needsUpdate = true;
-    geo.computeVertexNormals();
+    norm.needsUpdate = true;
     geo.computeBoundingSphere();
 
-    // Update quad meridian/parallel wireframe without diagonal triangle seams
     const wirePos = this.throatWire.geometry.attributes.position as THREE.BufferAttribute;
     const stride = ANGULAR_SEGS + 1;
     let wIdx = 0;
@@ -273,11 +313,12 @@ export class PocketUniverseScene implements ISceneController {
     wirePos.needsUpdate = true;
     this.throatWire.geometry.computeBoundingSphere();
 
-    this.wormholeOrb.scale.setScalar(b0 * 0.72);
-    this.einsteinRing.position.y = 0.06;
+    this.einsteinRing.position.y = 0.04;
     this.einsteinRing.scale.setScalar(b0 * 1.04);
+    this.portalSphere.scale.setScalar(Math.max(0.55, b0 * 1.48));
     const lowerZ = morrisThorneEmbeddingZ(this.rMax, b0);
-    this.pocketCoreGroup.position.y = -Math.max(1.25, lowerZ * 0.78);
+    // Position Pocket Universe 647 strictly below lower Flamm aperture so meshes never clip
+    this.pocketCoreGroup.position.y = -(lowerZ + 1.05);
   }
 
   update(
@@ -288,41 +329,70 @@ export class PocketUniverseScene implements ISceneController {
     labelsOut: ScreenLabel[],
   ): void {
     const b0 = state.wormholeThroat;
+    const isPortal = state.wormholeView === "portal3d";
+
+    this.throatSolid.visible = !isPortal;
+    this.throatWire.visible = !isPortal;
+    this.matterStream.visible = !isPortal;
+    this.pocketCoreGroup.visible = !isPortal;
+    this.portalSphere.visible = isPortal;
+
     if (Math.abs(b0 - this.lastThroat) > 0.01) {
       this.lastThroat = b0;
       this.updateThroatInPlace(b0);
     }
-    this.wormholeMat.uniforms.uTime.value = elapsed;
-    this.throatSolid.rotation.y = elapsed * 0.09;
-    this.throatWire.rotation.y = elapsed * 0.09;
 
-    const withdrawnPct = state.pocketMassWithdrawnPct;
-    this.pocketCoreGroup.scale.setScalar(0.65 + (withdrawnPct / 45) * 0.65);
-    this.pocketCoreGroup.rotation.y = elapsed * 0.35;
-
-    this.streamPhase = (this.streamPhase + dt * (0.075 + withdrawnPct * 0.0035)) % 1;
-    const attr = this.matterStream.geometry.getAttribute("position") as THREE.BufferAttribute;
-    for (let i = 0; i < attr.count; i++) {
-      const phase = (i / attr.count + this.streamPhase) % 1;
-      const signed = 1 - phase * 2;
-      const t = Math.abs(signed);
-      const r = b0 + (this.rMax - b0) * t * t;
-      const y = (signed >= 0 ? 1 : -1) * morrisThorneEmbeddingZ(r, b0);
-      const angle = i * 2.39996 + elapsed * 0.55 + phase * 3.0;
-      attr.setXYZ(i, Math.cos(angle) * r, y, Math.sin(angle) * r);
+    const ledger = evaluatePocketMassLedger(state.pocketMassWithdrawnPct);
+    if (ledger.recollapsePreserved !== this.lastFateRecollapse) {
+      this.lastFateRecollapse = ledger.recollapsePreserved;
+      this.updateSheetColors(ledger.recollapsePreserved);
     }
-    attr.needsUpdate = true;
 
-    this.ecoGroup.getWorldPosition(this.ecoWorldPos);
-    const pt = ctx.projectToScreen(this.ecoWorldPos);
-    labelsOut.push({
-      id: "pocket-eco-sphere",
-      text: UI_STRINGS[state.locale].sceneLabels.pocketEcoSphere,
-      x: pt.x,
-      y: pt.y,
-      visible: pt.visible,
-      accent: true,
-    });
+    this.portalMat.uniforms.uTime.value = elapsed;
+    this.portalMat.uniforms.uThroatB0.value = b0;
+
+    if (!isPortal) {
+      this.throatSolid.rotation.y = elapsed * 0.09;
+      this.throatWire.rotation.y = elapsed * 0.09;
+
+      const withdrawnPct = state.pocketMassWithdrawnPct;
+      this.pocketCoreGroup.scale.setScalar(0.62 + (withdrawnPct / 45) * 0.42);
+      this.pocketCoreGroup.rotation.y = elapsed * 0.35;
+
+      this.streamPhase = (this.streamPhase + dt * (0.075 + withdrawnPct * 0.0035)) % 1;
+      const attr = this.matterStream.geometry.getAttribute("position") as THREE.BufferAttribute;
+      for (let i = 0; i < attr.count; i++) {
+        const phase = (i / attr.count + this.streamPhase) % 1;
+        const signed = 1 - phase * 2;
+        const t = Math.abs(signed);
+        const r = b0 + (this.rMax - b0) * t * t;
+        const y = (signed >= 0 ? 1 : -1) * morrisThorneEmbeddingZ(r, b0);
+        const angle = i * 2.39996 + elapsed * 0.55 + phase * 3.0;
+        attr.setXYZ(i, Math.cos(angle) * r, y, Math.sin(angle) * r);
+      }
+      attr.needsUpdate = true;
+
+      this.ecoGroup.getWorldPosition(this.ecoWorldPos);
+      const pt = ctx.projectToScreen(this.ecoWorldPos);
+      labelsOut.push({
+        id: "pocket-eco-sphere",
+        text: UI_STRINGS[state.locale].sceneLabels.pocketEcoSphere,
+        x: pt.x,
+        y: pt.y,
+        visible: pt.visible,
+        accent: true,
+      });
+    } else {
+      const pt = ctx.projectToScreen(this.portalSphere.position);
+      labelsOut.push({
+        id: "pocket-eco-sphere",
+        text: UI_STRINGS[state.locale].sceneLabels.pocketEcoSphere,
+        x: pt.x,
+        y: pt.y,
+        visible: pt.visible,
+        accent: true,
+      });
+    }
   }
 
   dispose(ctx: EngineContext): void {

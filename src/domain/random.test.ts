@@ -60,7 +60,7 @@ describe("Music Deck 6-track motif invariants", () => {
     expect(THEME_MOTIFS["glass-minimal"].organLevel).toBe(0);
 
     expect(THEME_MOTIFS.interstellar.meterSteps).toBe(6);
-    expect(THEME_MOTIFS["glass-minimal"].meterSteps).toBe(6);
+    expect(THEME_MOTIFS["glass-minimal"].meterSteps).toBe(8);
     expect(THEME_MOTIFS["vangelis-cosmos"].meterSteps).toBe(8);
     expect(THEME_MOTIFS["kino-pulse"].meterSteps).toBe(8);
     expect(THEME_MOTIFS["solaris-80s"].meterSteps).toBe(8);

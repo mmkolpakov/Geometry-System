@@ -1,9 +1,10 @@
-import type { AudioTrackId, MusicFlavor } from "./motifs";
+import { ACT_MOTIFS, type AudioTrackId, type MusicFlavor } from "./motifs";
 
 export type ConcertSection =
   | "intro"
   | "exposition"
   | "development"
+  | "breakdown"
   | "climax"
   | "coda";
 
@@ -15,21 +16,27 @@ export interface MelodyNote {
   layer?: "lead" | "horn" | "cello" | "choir";
 }
 
-export type DrumToken = "." | "K" | "S" | "H" | "O" | "A";
+export type DrumToken = "." | "K" | "S" | "H" | "O" | "A" | "T";
 
 export interface ConcertBar {
   rootMidi: number;
   bassMidi: number;
-  chordOffsets: readonly number[];
-  thirdRatio: number;
-  ostinato: readonly number[];
-  ostinatoB?: readonly number[] | undefined;
+  /** Exact voice-led chord MIDI pitches used by Organ, Strings, CS-80 & Choir */
+  chordVoicing: readonly number[];
+  /** Explicit harmonic ostinato MIDI pitches for Felt Piano (null = rest for phrasing) */
+  ostinatoMidi: readonly (number | null)[];
+  /** Optional bell/celesta counter-ostinato MIDI pitches */
+  bellMidi?: readonly (number | null)[] | undefined;
+  /** Optional bassline per-step MIDI pitches */
+  bassPattern?: readonly (number | null)[] | undefined;
+  /** Optional Karplus-Strong guitar hook MIDI pitches */
+  guitarMidi?: readonly (number | null)[] | undefined;
   melody: ReadonlyArray<MelodyNote | null>;
   counter?: ReadonlyArray<MelodyNote | null> | undefined;
-  guitar?: ReadonlyArray<number | null> | undefined;
   drums?: readonly DrumToken[] | undefined;
   organRegister?: "foundation" | "full" | "cathedral" | "muted" | undefined;
   celloSustain?: number | null | undefined;
+  enableBrassSwell?: boolean | undefined;
 }
 
 export interface ConcertScore {
@@ -53,28 +60,16 @@ export function getConcertSection(barNumber: number): {
     return { barInForm, section: "intro", barInSection: barInForm, sectionLength: 4 };
   }
   if (barInForm < 12) {
-    return {
-      barInForm,
-      section: "exposition",
-      barInSection: barInForm - 4,
-      sectionLength: 8,
-    };
+    return { barInForm, section: "exposition", barInSection: barInForm - 4, sectionLength: 8 };
+  }
+  if (barInForm < 18) {
+    return { barInForm, section: "development", barInSection: barInForm - 12, sectionLength: 6 };
   }
   if (barInForm < 20) {
-    return {
-      barInForm,
-      section: "development",
-      barInSection: barInForm - 12,
-      sectionLength: 8,
-    };
+    return { barInForm, section: "breakdown", barInSection: barInForm - 18, sectionLength: 2 };
   }
   if (barInForm < 28) {
-    return {
-      barInForm,
-      section: "climax",
-      barInSection: barInForm - 20,
-      sectionLength: 8,
-    };
+    return { barInForm, section: "climax", barInSection: barInForm - 20, sectionLength: 8 };
   }
   return { barInForm, section: "coda", barInSection: barInForm - 28, sectionLength: 4 };
 }
@@ -88,42 +83,44 @@ export function getSectionDynamicMultiplier(
   tension01: number,
 ): number {
   const phase = barInSection / Math.max(1, sectionLength - 1);
-  // Subtle metrical breathing across the bar (strong beat -> lyrical release)
   const beatArc =
     stepInBar === 0
-      ? 1.07
+      ? 1.08
       : stepInBar === Math.floor(meterSteps / 2)
         ? 1.02
-        : 0.92 + 0.06 * Math.sin((stepInBar / Math.max(1, meterSteps)) * Math.PI);
+        : 0.90 + 0.06 * Math.sin((stepInBar / Math.max(1, meterSteps)) * Math.PI);
 
-  let base = 1.0;
+  let base = 0.85;
   switch (section) {
     case "intro":
-      // Bar 0 punches clearly (>0.78) so immediate RMS diagnostics register crisp sound
-      base = 0.78 + phase * 0.14;
+      // Bar 0 speaks clearly on featured solo texture while preserving wide room to grow
+      base = 0.68 + phase * 0.14;
       break;
     case "exposition":
-      base = 0.88 + phase * 0.12;
+      base = 0.82 + phase * 0.14;
       break;
     case "development":
-      base = 0.94 + Math.sin(phase * Math.PI) * 0.14;
+      base = 0.95 + Math.sin(phase * Math.PI) * 0.15;
+      break;
+    case "breakdown":
+      // Quiet dramatic breath right before the climax
+      base = 0.52 + phase * 0.16;
       break;
     case "climax":
-      base = 1.08 + Math.sin(phase * Math.PI) * 0.14 + tension01 * 0.08;
+      base = 1.15 + Math.sin(phase * Math.PI) * 0.16 + tension01 * 0.08;
       break;
     case "coda":
-      base = 0.86 - phase * 0.18;
+      base = 0.78 - phase * 0.2;
       break;
   }
-  return Math.max(0.55, Math.min(1.28, base * beatArc));
+  return Math.max(0.45, Math.min(1.42, base * beatArc));
 }
 
-export function humanizeStepSec(stepIdx: number, jitterMs = 4.8): number {
-  // Deterministic non-repeating hash + rubato sine so rhythm breathes without AudioWorklet jitter
+export function humanizeStepSec(stepIdx: number, jitterMs = 4.2): number {
   const hash = Math.sin(stepIdx * 12.9898 + 78.233) * 43758.5453;
   const frac = (hash - Math.floor(hash)) * 2 - 1;
   const rubato = Math.sin(stepIdx * 0.19) * 0.35;
-  return ((frac * 0.65 + rubato) * jitterMs) / 1000;
+  return ((frac * 0.62 + rubato) * jitterMs) / 1000;
 }
 
 const m = (
@@ -134,835 +131,927 @@ const m = (
   layer: MelodyNote["layer"] = "lead",
 ): MelodyNote => ({ midi, durSteps, vel, glide, layer });
 
-function buildBar(
+function bar(
   rootMidi: number,
   bassMidi: number,
-  chordOffsets: readonly number[],
-  thirdRatio: number,
-  ostinato: readonly number[],
+  chordVoicing: readonly number[],
+  ostinatoMidi: readonly (number | null)[],
   melody: ReadonlyArray<MelodyNote | null>,
-  opts?: {
-    ostinatoB?: readonly number[];
-    counter?: ReadonlyArray<MelodyNote | null>;
-    guitar?: ReadonlyArray<number | null>;
-    drums?: readonly DrumToken[];
-    organRegister?: ConcertBar["organRegister"];
-    celloSustain?: number | null;
-  },
+  opts?: Partial<Omit<ConcertBar, "rootMidi" | "bassMidi" | "chordVoicing" | "ostinatoMidi" | "melody">>,
 ): ConcertBar {
   return {
     rootMidi,
     bassMidi,
-    chordOffsets,
-    thirdRatio,
-    ostinato,
-    ostinatoB: opts?.ostinatoB,
+    chordVoicing,
+    ostinatoMidi,
     melody,
+    bellMidi: opts?.bellMidi,
+    bassPattern: opts?.bassPattern,
+    guitarMidi: opts?.guitarMidi,
     counter: opts?.counter,
-    guitar: opts?.guitar,
     drums: opts?.drums,
     organRegister: opts?.organRegister,
     celloSustain: opts?.celloSustain,
+    enableBrassSwell: opts?.enableBrassSwell,
   };
 }
 
 // =========================================================================
-// 1. INTERSTELLAR — 6/8 Cathedral Organ, Felt Piano & Relativistic Clock
-// Key: D Minor -> Development Modulation to F Minor / Bb -> Climax D Minor
+// 1. INTERSTELLAR (6/8, D Dorian / A Minor Common-Tone E5 Pedal Cell)
+// Signature Zimmer idea: fixed top pedal E5 (76) over climbing inner voice
+// A4-B4-C5-D5-E5 & shifting modal bass F -> G -> Am -> G/B -> Dm -> E7sus4.
 // =========================================================================
 function createInterstellarScore(): ConcertScore {
-  const Dm = [0, 3, 7, 12];
-  const C6 = [0, 4, 9, 12];
-  const Bb6 = [0, 4, 7, 10];
-  const Asus = [0, 5, 7, 12];
-  const Fm = [0, 3, 7, 12];
-  const DbM = [0, 4, 7, 11];
-  const Eb6 = [0, 4, 9, 12];
-  const C7sus = [0, 5, 7, 10];
+  const Fmaj7 = [53, 57, 60, 64];
+  const G6 = [55, 59, 62, 64];
+  const Am7 = [57, 60, 64, 67];
+  const GonB = [59, 62, 67, 71];
+  const Dm9 = [50, 57, 60, 64];
+  const Em7 = [52, 59, 62, 67];
+  const E7sus = [52, 57, 59, 64];
 
-  const arpA = [0, 7, 12, 7, 14, 7]; // D4-A4-D5-A4-E5-A4 (Trisolaris/Endurance pulse)
-  const arpB = [0, 7, 12, 15, 12, 7];
-  const arpDev = [0, 7, 12, 16, 12, 7];
-  const arpPeak = [0, 7, 12, 14, 15, 19];
-  const arpCoda = [0, 7, 14, 7, 12, 7];
+  const cellA = [69, 76, 69, 76, 71, 76]; // A4-E5-A4-E5-B4-E5
+  const cellB = [71, 76, 71, 76, 72, 76]; // B4-E5-B4-E5-C5-E5
+  const cellC = [72, 76, 74, 76, 72, 76]; // C5-E5-D5-E5-C5-E5
+  const cellD = [74, 76, 72, 76, 71, 76]; // D5-E5-C5-E5-B4-E5
+  const cellDev = [69, 74, 76, 77, 76, 74]; // A4-D5-E5-F5-E5-D5
+  const cellCoda = [69, 76, 74, 76, null, 76];
 
-  const drumsLight: readonly DrumToken[] = ["K", ".", ".", "H", ".", "."];
-  const drumsDrive: readonly DrumToken[] = ["K", ".", "H", "K", "H", "O"];
-  const drumsClimax: readonly DrumToken[] = ["A", "H", "K", "S", "H", "O"];
+  const bellA = [null, 88, null, null, 83, null]; // High crystal E6/B5 accents
+  const bellB = [null, 88, null, 84, null, 88];
+
+  const dTick: readonly DrumToken[] = ["K", ".", ".", "H", ".", "."];
+  const dBuild: readonly DrumToken[] = ["K", ".", "H", "K", "H", "O"];
+  const dClimax: readonly DrumToken[] = ["A", "H", "K", "S", "H", "T"];
+  const dDrive: readonly DrumToken[] = ["K", "H", "K", "S", "H", "O"];
 
   const bars: ConcertBar[] = [
-    // INTRO (0-3): Sparse clock + felt piano motif (immediate audible open fifth D-A-E)
-    buildBar(62, 38, Dm, 1.189, arpA, [m(74, 3, 0.85, false, "horn"), null, null, m(76, 3, 0.78, true, "horn"), null, null], {
-      organRegister: "foundation",
-      celloSustain: 50,
+    // INTRO (0-3): Felt piano pedal cell + distant clock + rising low bass & solo cello
+    bar(53, 41, Fmaj7, cellA, [null, null, null, null, null, null], {
+      organRegister: "muted",
+      celloSustain: 45,
     }),
-    buildBar(60, 36, C6, 1.26, arpA, [m(72, 4, 0.82, true, "horn"), null, null, null, m(74, 2, 0.72, true, "horn"), null], {
-      organRegister: "foundation",
-    }),
-    buildBar(58, 34, Bb6, 1.26, arpB, [m(74, 3, 0.86, true, "horn"), null, null, m(77, 3, 0.88, true, "horn"), null, null], {
-      organRegister: "foundation",
-      celloSustain: 46,
-    }),
-    buildBar(57, 33, Asus, 1.2, arpCoda, [m(76, 5, 0.9, true, "horn"), null, null, null, null, null], {
-      organRegister: "foundation",
-    }),
-
-    // EXPOSITION (4-11): Lyrical violin/horn melody over rolling 6/8 ostinato
-    buildBar(62, 38, Dm, 1.189, arpA, [m(81, 3, 0.92, false, "horn"), null, null, m(86, 3, 0.95, true, "horn"), null, null], {
-      counter: [null, null, m(69, 3, 0.65, false, "cello"), null, null, null],
-      drums: drumsLight,
-      organRegister: "full",
-      celloSustain: 50,
-    }),
-    buildBar(60, 36, C6, 1.26, arpA, [m(84, 3, 0.9, true, "horn"), null, null, m(81, 2, 0.82, true, "horn"), null, m(79, 1, 0.75, true, "horn")], {
-      drums: drumsLight,
-      organRegister: "full",
-    }),
-    buildBar(58, 34, Bb6, 1.26, arpB, [m(82, 4, 0.92, true, "horn"), null, null, null, m(81, 2, 0.84, true, "horn"), null], {
-      counter: [m(65, 4, 0.68, false, "cello"), null, null, null, m(69, 2, 0.65, true, "cello"), null],
-      drums: drumsLight,
-      organRegister: "full",
-    }),
-    buildBar(57, 33, Asus, 1.2, arpCoda, [m(79, 2, 0.85, true, "horn"), null, m(76, 4, 0.88, true, "horn"), null, null, null], {
-      drums: drumsLight,
-      organRegister: "full",
-    }),
-    buildBar(62, 38, Dm, 1.189, arpB, [m(86, 3, 0.96, false, "lead"), null, null, m(88, 2, 0.94, true, "lead"), null, m(89, 1, 0.9, true, "lead")], {
-      drums: drumsDrive,
-      organRegister: "full",
-      celloSustain: 50,
-    }),
-    buildBar(60, 36, C6, 1.26, arpB, [m(88, 3, 0.95, true, "lead"), null, null, m(84, 3, 0.88, true, "lead"), null, null], {
-      counter: [null, null, m(72, 3, 0.7, false, "cello"), null, null, null],
-      drums: drumsDrive,
-      organRegister: "full",
-    }),
-    buildBar(58, 34, Bb6, 1.26, arpPeak, [m(86, 4, 0.96, true, "lead"), null, null, null, m(82, 2, 0.86, true, "lead"), null], {
-      drums: drumsDrive,
-      organRegister: "full",
-    }),
-    buildBar(57, 33, Asus, 1.2, arpCoda, [m(81, 3, 0.9, true, "lead"), null, null, m(88, 3, 0.92, true, "lead"), null, null], {
-      drums: drumsDrive,
-      organRegister: "full",
-    }),
-
-    // DEVELOPMENT (12-19): Modulation up minor third to F minor -> Db -> Eb -> C7sus
-    buildBar(65, 41, Fm, 1.189, arpDev, [m(84, 3, 0.94, false, "cello"), null, null, m(89, 3, 0.98, true, "cello"), null, null], {
-      counter: [m(72, 6, 0.78, false, "choir"), null, null, null, null, null],
-      drums: drumsDrive,
-      organRegister: "full",
-      celloSustain: 53,
-    }),
-    buildBar(61, 37, DbM, 1.26, arpDev, [m(89, 2, 0.94, true, "cello"), null, m(87, 2, 0.9, true, "cello"), null, m(85, 2, 0.86, true, "cello"), null], {
-      drums: drumsDrive,
-      organRegister: "full",
-    }),
-    buildBar(63, 39, Eb6, 1.26, arpPeak, [m(87, 3, 0.96, true, "horn"), null, null, m(91, 3, 0.98, true, "horn"), null, null], {
-      counter: [m(75, 5, 0.8, false, "choir"), null, null, null, null, null],
-      drums: drumsDrive,
-      organRegister: "full",
-    }),
-    buildBar(60, 36, C7sus, 1.2, arpPeak, [m(84, 4, 0.94, true, "horn"), null, null, null, m(88, 2, 0.96, true, "horn"), null], {
-      drums: drumsClimax,
-      organRegister: "cathedral",
-    }),
-    buildBar(65, 41, Fm, 1.189, arpPeak, [m(92, 3, 1.0, true, "lead"), null, null, m(89, 3, 0.94, true, "lead"), null, null], {
-      counter: [m(77, 6, 0.85, false, "choir"), null, null, null, null, null],
-      drums: drumsClimax,
-      organRegister: "cathedral",
-      celloSustain: 53,
-    }),
-    buildBar(61, 37, DbM, 1.26, arpDev, [m(89, 2, 0.95, true, "lead"), null, m(92, 2, 0.98, true, "lead"), null, m(94, 2, 1.0, true, "lead"), null], {
-      drums: drumsClimax,
-      organRegister: "cathedral",
-    }),
-    buildBar(63, 39, Eb6, 1.26, arpPeak, [m(96, 4, 1.02, true, "lead"), null, null, null, m(94, 2, 0.94, true, "lead"), null], {
-      drums: drumsClimax,
-      organRegister: "cathedral",
-    }),
-    buildBar(57, 33, Asus, 1.2, arpCoda, [m(93, 6, 1.05, true, "horn"), null, null, null, null, null], {
-      counter: [m(69, 6, 0.92, false, "choir"), null, null, null, null, null],
-      drums: drumsClimax,
-      organRegister: "cathedral",
-    }),
-
-    // CLIMAX (20-27): Full Cathedral Pipe Organ Mixture + Choir + Horns in Home Key D Minor
-    buildBar(62, 38, Dm, 1.189, arpPeak, [m(86, 3, 1.06, false, "horn"), null, null, m(93, 3, 1.08, true, "horn"), null, null], {
-      counter: [m(74, 6, 0.9, false, "choir"), null, null, null, null, null],
-      drums: drumsClimax,
-      organRegister: "cathedral",
-      celloSustain: 50,
-    }),
-    buildBar(60, 36, C6, 1.26, arpPeak, [m(91, 3, 1.04, true, "horn"), null, null, m(88, 3, 0.98, true, "horn"), null, null], {
-      drums: drumsClimax,
-      organRegister: "cathedral",
-    }),
-    buildBar(58, 34, Bb6, 1.26, arpPeak, [m(89, 4, 1.06, true, "lead"), null, null, null, m(86, 2, 0.96, true, "lead"), null], {
-      counter: [m(70, 6, 0.92, false, "choir"), null, null, null, null, null],
-      drums: drumsClimax,
-      organRegister: "cathedral",
-    }),
-    buildBar(57, 33, Asus, 1.2, arpCoda, [m(88, 3, 1.04, true, "lead"), null, null, m(93, 3, 1.06, true, "lead"), null, null], {
-      drums: drumsClimax,
-      organRegister: "cathedral",
-    }),
-    buildBar(62, 38, Dm, 1.189, arpPeak, [m(98, 3, 1.08, true, "lead"), null, null, m(93, 3, 1.0, true, "lead"), null, null], {
-      counter: [m(74, 6, 0.95, false, "choir"), null, null, null, null, null],
-      drums: drumsClimax,
-      organRegister: "cathedral",
-      celloSustain: 50,
-    }),
-    buildBar(60, 36, C6, 1.26, arpPeak, [m(96, 3, 1.06, true, "lead"), null, null, m(91, 3, 0.98, true, "lead"), null, null], {
-      drums: drumsClimax,
-      organRegister: "cathedral",
-    }),
-    buildBar(58, 34, Bb6, 1.26, arpB, [m(94, 4, 1.04, true, "horn"), null, null, null, m(93, 2, 0.96, true, "horn"), null], {
-      drums: drumsDrive,
-      organRegister: "cathedral",
-    }),
-    buildBar(57, 33, Asus, 1.2, arpCoda, [m(88, 6, 0.98, true, "horn"), null, null, null, null, null], {
-      drums: drumsLight,
-      organRegister: "full",
-    }),
-
-    // CODA (28-31): Felt Piano + Cello dissolving to Cosmic D–A–E Fifth Beacon
-    buildBar(62, 38, Dm, 1.189, arpCoda, [m(81, 4, 0.82, false, "cello"), null, null, null, m(74, 2, 0.72, true, "cello"), null], {
-      organRegister: "foundation",
-      celloSustain: 50,
-    }),
-    buildBar(58, 34, Bb6, 1.26, arpCoda, [m(77, 4, 0.76, true, "cello"), null, null, null, null, null], {
-      organRegister: "foundation",
-    }),
-    buildBar(57, 33, Asus, 1.2, arpCoda, [m(76, 4, 0.72, true, "horn"), null, null, null, null, null], {
+    bar(55, 43, G6, cellB, [null, null, null, null, null, null], {
       organRegister: "muted",
     }),
-    buildBar(62, 38, [0, 7, 14, 19], 1.189, [0, 7, 14, 7, 12, 7], [m(74, 6, 0.75, false, "horn"), null, null, null, null, null], {
-      counter: [null, null, m(86, 4, 0.62, false, "choir"), null, null, null],
+    bar(57, 45, Am7, cellC, [null, null, null, m(69, 3, 0.78, false, "horn"), null, null], {
+      organRegister: "foundation",
+      celloSustain: 48,
+    }),
+    bar(59, 47, GonB, cellD, [m(71, 4, 0.84, true, "horn"), null, null, null, m(72, 2, 0.8, true, "horn"), null], {
+      organRegister: "foundation",
+    }),
+
+    // EXPOSITION (4-11): Soaring French horn motif (F3..F5 strictly!) + cello counterpoint
+    bar(53, 41, Fmaj7, cellA, [m(76, 3, 0.92, false, "horn"), null, null, m(72, 3, 0.86, true, "horn"), null, null], {
+      bellMidi: bellA,
+      counter: [null, m(53, 5, 0.7, false, "cello"), null, null, null, null],
+      drums: dTick,
+      organRegister: "full",
+    }),
+    bar(55, 43, G6, cellB, [m(74, 4, 0.9, true, "horn"), null, null, null, m(71, 2, 0.82, true, "horn"), null], {
+      bellMidi: bellA,
+      drums: dTick,
+      organRegister: "full",
+    }),
+    bar(57, 45, Am7, cellC, [m(72, 3, 0.94, true, "horn"), null, null, m(74, 2, 0.88, true, "horn"), null, m(76, 1, 0.85, true, "horn")], {
+      bellMidi: bellB,
+      counter: [m(57, 3, 0.72, false, "cello"), null, null, m(55, 3, 0.7, true, "cello"), null, null],
+      drums: dTick,
+      organRegister: "full",
+    }),
+    bar(59, 47, GonB, cellD, [m(74, 5, 0.9, true, "horn"), null, null, null, null, m(71, 1, 0.76, false, "horn")], {
+      bellMidi: bellB,
+      drums: dTick,
+      organRegister: "full",
+    }),
+    bar(50, 38, Dm9, cellA, [m(74, 3, 0.92, false, "horn"), null, null, m(76, 3, 0.94, true, "horn"), null, null], {
+      bellMidi: bellB,
+      bassPattern: [38, null, 45, 50, null, 45],
+      drums: dBuild,
+      organRegister: "full",
+      celloSustain: 50,
+    }),
+    bar(52, 40, Em7, cellB, [m(77, 4, 0.96, true, "horn"), null, null, null, m(76, 2, 0.88, true, "horn"), null], {
+      bellMidi: bellB,
+      bassPattern: [40, null, 47, 52, null, 47],
+      drums: dBuild,
+      organRegister: "full",
+    }),
+    bar(53, 41, Fmaj7, cellC, [m(76, 3, 0.94, false, "lead"), null, null, m(79, 3, 0.96, true, "lead"), null, null], {
+      bellMidi: bellB,
+      counter: [m(53, 4, 0.75, false, "cello"), null, null, null, m(57, 2, 0.74, true, "cello"), null],
+      drums: dBuild,
+      organRegister: "full",
+    }),
+    bar(55, 43, G6, cellD, [m(74, 4, 0.9, true, "lead"), null, null, null, m(72, 2, 0.84, true, "lead"), null], {
+      bellMidi: bellB,
+      drums: dBuild,
+      organRegister: "full",
+    }),
+
+    // DEVELOPMENT (12-17): D minor gravitational plunge + organ harmonic swell
+    bar(50, 38, Dm9, cellDev, [m(77, 3, 0.95, false, "lead"), null, null, m(76, 3, 0.92, true, "lead"), null, null], {
+      bellMidi: bellB,
+      bassPattern: [38, null, 45, 38, 45, 50],
+      drums: dDrive,
+      organRegister: "cathedral",
+      enableBrassSwell: true,
+    }),
+    bar(53, 41, Fmaj7, cellDev, [m(81, 3, 0.96, true, "lead"), null, null, m(79, 2, 0.9, true, "lead"), null, m(77, 1, 0.86, true, "lead")], {
+      bellMidi: bellB,
+      bassPattern: [41, null, 48, 41, 48, 53],
+      drums: dDrive,
+      organRegister: "cathedral",
+    }),
+    bar(55, 43, G6, cellC, [m(76, 4, 0.95, true, "lead"), null, null, null, m(74, 2, 0.88, true, "lead"), null], {
+      bellMidi: bellB,
+      drums: dDrive,
+      organRegister: "cathedral",
+    }),
+    bar(52, 40, E7sus, cellD, [m(76, 6, 0.94, true, "horn"), null, null, null, null, null], {
+      bellMidi: bellB,
+      counter: [null, null, m(59, 4, 0.78, false, "cello"), null, null, null],
+      drums: dDrive,
+      organRegister: "cathedral",
+      enableBrassSwell: true,
+    }),
+    bar(57, 45, Am7, cellC, [m(81, 3, 0.96, false, "lead"), null, null, m(79, 3, 0.92, true, "lead"), null, null], {
+      bellMidi: bellB,
+      drums: dDrive,
+      organRegister: "cathedral",
+    }),
+    bar(52, 40, Em7, cellD, [m(76, 4, 0.88, true, "lead"), null, null, null, m(74, 2, 0.8, true, "lead"), null], {
+      bellMidi: bellA,
+      drums: ["K", ".", "H", "S", "T", "T"],
+      organRegister: "full",
+    }),
+
+    // BREAKDOWN (18-19): Sudden quiet vacuum breath — solo felt piano + soft cello pulse
+    bar(53, 41, Fmaj7, cellA, [m(60, 6, 0.72, false, "cello"), null, null, null, null, null], {
+      organRegister: "muted",
+      celloSustain: 45,
+    }),
+    bar(52, 40, E7sus, [69, 76, 71, 76, null, null], [m(59, 4, 0.7, true, "cello"), null, null, null, null, null], {
+      organRegister: "muted",
+    }),
+
+    // CLIMAX (20-27): Full Cathedral Tutti — Organ + Horn Fanfare + Space Choir + Crash/Drums
+    bar(53, 41, Fmaj7, cellC, [m(76, 3, 1.0, false, "horn"), null, null, m(77, 2, 0.98, true, "horn"), null, m(76, 1, 0.92, true, "horn")], {
+      bellMidi: bellB,
+      counter: [m(60, 6, 0.85, false, "cello"), null, null, null, null, null],
+      bassPattern: [41, 41, 48, 41, 48, 53],
+      drums: dClimax,
+      organRegister: "cathedral",
+      enableBrassSwell: true,
+    }),
+    bar(55, 43, G6, cellD, [m(74, 3, 0.98, true, "horn"), null, null, m(76, 3, 0.98, true, "horn"), null, null], {
+      bellMidi: bellB,
+      bassPattern: [43, 43, 50, 43, 50, 55],
+      drums: dDrive,
+      organRegister: "cathedral",
+    }),
+    bar(57, 45, Am7, cellC, [m(76, 2, 1.0, false, "horn"), null, m(74, 2, 0.95, true, "horn"), null, m(72, 2, 0.92, true, "horn"), null], {
+      bellMidi: bellB,
+      counter: [m(64, 6, 0.88, false, "cello"), null, null, null, null, null],
+      bassPattern: [45, 45, 52, 45, 52, 57],
+      drums: dDrive,
+      organRegister: "cathedral",
+      enableBrassSwell: true,
+    }),
+    bar(59, 47, GonB, cellB, [m(71, 3, 0.96, true, "horn"), null, null, m(74, 3, 0.98, true, "horn"), null, null], {
+      bellMidi: bellB,
+      bassPattern: [47, 47, 55, 47, 55, 59],
+      drums: ["K", "H", "S", "T", "K", "O"],
+      organRegister: "cathedral",
+    }),
+    bar(50, 38, Dm9, cellDev, [m(81, 3, 1.0, false, "lead"), null, null, m(84, 3, 1.0, true, "lead"), null, null], {
+      bellMidi: bellB,
+      counter: [m(62, 6, 0.88, false, "cello"), null, null, null, null, null],
+      bassPattern: [38, 38, 45, 38, 45, 50],
+      drums: dClimax,
+      organRegister: "cathedral",
+      enableBrassSwell: true,
+    }),
+    bar(52, 40, Em7, cellC, [m(83, 4, 0.98, true, "lead"), null, null, null, m(81, 2, 0.92, true, "lead"), null], {
+      bellMidi: bellB,
+      bassPattern: [40, 40, 47, 40, 47, 52],
+      drums: dDrive,
+      organRegister: "cathedral",
+    }),
+    bar(53, 41, Fmaj7, cellD, [m(79, 3, 0.96, true, "lead"), null, null, m(76, 3, 0.94, true, "lead"), null, null], {
+      bellMidi: bellB,
+      drums: dDrive,
+      organRegister: "cathedral",
+    }),
+    bar(52, 40, E7sus, cellD, [m(76, 6, 0.96, true, "horn"), null, null, null, null, null], {
+      bellMidi: bellB,
+      drums: ["A", "H", "S", "K", "T", "O"],
+      organRegister: "cathedral",
+    }),
+
+    // CODA (28-31): Strip back cleanly to intimate solo piano & resting low cello D2
+    bar(50, 38, Dm9, cellA, [m(62, 4, 0.84, false, "cello"), null, null, null, null, null], {
+      organRegister: "foundation",
+      celloSustain: 50,
+    }),
+    bar(53, 41, Fmaj7, cellCoda, [m(60, 4, 0.78, true, "cello"), null, null, null, null, null], {
+      organRegister: "foundation",
+    }),
+    bar(57, 45, Am7, [69, 76, 72, 76, null, null], [m(57, 6, 0.74, true, "cello"), null, null, null, null, null], {
+      organRegister: "muted",
+    }),
+    bar(50, 38, [50, 57, 64, 69], [69, 76, null, 74, null, null], [null, null, null, null, null, null], {
       organRegister: "muted",
     }),
   ];
+
   return { id: "interstellar", flavor: "interstellar", bars };
 }
 
 // =========================================================================
-// 2. VANGELIS COSMOS — 8-Step CS-80 Brass, French Horn & Space Choir
-// Key: Eb Major -> Modulation to C Minor -> Climax Eb Lydian -> Coda
-// =========================================================================
-function createVangelisScore(): ConcertScore {
-  const EbM = [0, 4, 7, 14];
-  const BbD = [0, 4, 7, 12];
-  const Cm7 = [0, 3, 7, 10];
-  const AbM = [0, 4, 7, 14];
-  const Fm9 = [0, 3, 7, 14];
-  const Gm7 = [0, 3, 7, 10];
-
-  const arpA = [0, 7, 12, 14, 15, 14, 12, 7];
-  const arpB = [0, 7, 11, 14, 19, 14, 11, 7];
-  const arpPeak = [0, 7, 12, 16, 19, 16, 12, 7];
-
-  const dSoft: readonly DrumToken[] = ["K", ".", ".", ".", "H", ".", ".", "."];
-  const dPulse: readonly DrumToken[] = ["K", ".", "H", ".", "S", ".", "H", "O"];
-
-  const bars: ConcertBar[] = [
-    // INTRO (0-3)
-    buildBar(63, 39, EbM, 1.26, arpA, [m(79, 4, 0.88, false, "horn"), null, null, null, m(82, 4, 0.84, true, "horn"), null, null, null], {
-      celloSustain: 51,
-      organRegister: "foundation",
-    }),
-    buildBar(62, 38, BbD, 1.26, arpA, [m(77, 6, 0.84, true, "horn"), null, null, null, null, null, m(79, 2, 0.78, true, "horn"), null], {
-      organRegister: "foundation",
-    }),
-    buildBar(60, 36, Cm7, 1.189, arpA, [m(75, 4, 0.86, true, "horn"), null, null, null, m(79, 4, 0.88, true, "horn"), null, null, null], {
-      counter: [m(67, 8, 0.7, false, "choir"), null, null, null, null, null, null, null],
-      organRegister: "foundation",
-    }),
-    buildBar(56, 32, AbM, 1.26, arpB, [m(80, 6, 0.9, true, "horn"), null, null, null, null, null, m(79, 2, 0.82, true, "horn"), null], {
-      organRegister: "foundation",
-    }),
-
-    // EXPOSITION (4-11)
-    buildBar(63, 39, EbM, 1.26, arpA, [m(82, 4, 0.94, false, "lead"), null, null, null, m(87, 4, 0.98, true, "lead"), null, null, null], {
-      drums: dSoft,
-      celloSustain: 51,
-    }),
-    buildBar(62, 38, BbD, 1.26, arpA, [m(86, 4, 0.92, true, "lead"), null, null, null, m(82, 4, 0.88, true, "lead"), null, null, null], {
-      drums: dSoft,
-    }),
-    buildBar(60, 36, Cm7, 1.189, arpA, [m(84, 5, 0.95, true, "lead"), null, null, null, null, m(82, 3, 0.88, true, "lead"), null, null], {
-      counter: [m(72, 6, 0.76, false, "choir"), null, null, null, null, null, null, null],
-      drums: dSoft,
-    }),
-    buildBar(56, 32, AbM, 1.26, arpB, [m(80, 4, 0.9, true, "lead"), null, null, null, m(84, 4, 0.92, true, "lead"), null, null, null], {
-      drums: dSoft,
-    }),
-    buildBar(63, 39, EbM, 1.26, arpPeak, [m(87, 4, 0.96, false, "horn"), null, null, null, m(89, 2, 0.94, true, "horn"), null, m(91, 2, 0.96, true, "horn"), null], {
-      drums: dPulse,
-      celloSustain: 51,
-    }),
-    buildBar(62, 38, BbD, 1.26, arpB, [m(89, 4, 0.95, true, "horn"), null, null, null, m(86, 4, 0.9, true, "horn"), null, null, null], {
-      drums: dPulse,
-    }),
-    buildBar(60, 36, Cm7, 1.189, arpA, [m(84, 4, 0.94, true, "lead"), null, null, null, m(87, 4, 0.96, true, "lead"), null, null, null], {
-      drums: dPulse,
-    }),
-    buildBar(56, 32, AbM, 1.26, arpB, [m(91, 6, 0.98, true, "lead"), null, null, null, null, null, m(89, 2, 0.92, true, "lead"), null], {
-      drums: dPulse,
-    }),
-
-    // DEVELOPMENT (12-19): Modulation Fm9 -> Gm7 -> AbMaj9 -> Bb7sus
-    buildBar(65, 41, Fm9, 1.189, arpA, [m(87, 4, 0.96, false, "cello"), null, null, null, m(92, 4, 1.0, true, "cello"), null, null, null], {
-      counter: [m(72, 8, 0.82, false, "choir"), null, null, null, null, null, null, null],
-      drums: dPulse,
-      celloSustain: 53,
-    }),
-    buildBar(67, 43, Gm7, 1.189, arpA, [m(91, 4, 0.98, true, "cello"), null, null, null, m(89, 4, 0.94, true, "cello"), null, null, null], {
-      drums: dPulse,
-    }),
-    buildBar(68, 44, AbM, 1.26, arpPeak, [m(92, 4, 1.02, true, "horn"), null, null, null, m(96, 4, 1.04, true, "horn"), null, null, null], {
-      counter: [m(75, 8, 0.86, false, "choir"), null, null, null, null, null, null, null],
-      drums: dPulse,
-    }),
-    buildBar(70, 46, [0, 5, 7, 10], 1.2, arpPeak, [m(94, 6, 1.02, true, "horn"), null, null, null, null, null, m(91, 2, 0.96, true, "horn"), null], {
-      drums: dPulse,
-      organRegister: "full",
-    }),
-    buildBar(65, 41, Fm9, 1.189, arpPeak, [m(92, 4, 1.0, true, "lead"), null, null, null, m(91, 4, 0.96, true, "lead"), null, null, null], {
-      drums: dPulse,
-    }),
-    buildBar(67, 43, Gm7, 1.189, arpA, [m(89, 4, 0.98, true, "lead"), null, null, null, m(91, 4, 1.0, true, "lead"), null, null, null], {
-      drums: dPulse,
-    }),
-    buildBar(68, 44, AbM, 1.26, arpPeak, [m(96, 5, 1.05, true, "lead"), null, null, null, null, m(94, 3, 1.0, true, "lead"), null, null], {
-      counter: [m(80, 8, 0.9, false, "choir"), null, null, null, null, null, null, null],
-      drums: dPulse,
-    }),
-    buildBar(70, 46, [0, 4, 7, 14], 1.26, arpPeak, [m(94, 8, 1.06, true, "horn"), null, null, null, null, null, null, null], {
-      drums: dPulse,
-      organRegister: "cathedral",
-    }),
-
-    // CLIMAX (20-27)
-    buildBar(63, 39, EbM, 1.26, arpPeak, [m(91, 4, 1.06, false, "horn"), null, null, null, m(99, 4, 1.08, true, "horn"), null, null, null], {
-      counter: [m(75, 8, 0.92, false, "choir"), null, null, null, null, null, null, null],
-      drums: dPulse,
-      organRegister: "cathedral",
-      celloSustain: 51,
-    }),
-    buildBar(62, 38, BbD, 1.26, arpPeak, [m(98, 4, 1.05, true, "horn"), null, null, null, m(94, 4, 1.0, true, "horn"), null, null, null], {
-      drums: dPulse,
-      organRegister: "cathedral",
-    }),
-    buildBar(60, 36, Cm7, 1.189, arpPeak, [m(96, 4, 1.06, true, "lead"), null, null, null, m(94, 2, 1.0, true, "lead"), null, m(91, 2, 0.96, true, "lead"), null], {
-      counter: [m(72, 8, 0.9, false, "choir"), null, null, null, null, null, null, null],
-      drums: dPulse,
-      organRegister: "cathedral",
-    }),
-    buildBar(56, 32, AbM, 1.26, arpB, [m(92, 6, 1.04, true, "lead"), null, null, null, null, null, m(91, 2, 0.98, true, "lead"), null], {
-      drums: dPulse,
-      organRegister: "cathedral",
-    }),
-    buildBar(63, 39, EbM, 1.26, arpPeak, [m(94, 4, 1.05, true, "lead"), null, null, null, m(99, 4, 1.08, true, "lead"), null, null, null], {
-      drums: dPulse,
-      organRegister: "cathedral",
-    }),
-    buildBar(62, 38, BbD, 1.26, arpA, [m(98, 4, 1.02, true, "horn"), null, null, null, m(94, 4, 0.98, true, "horn"), null, null, null], {
-      drums: dPulse,
-      organRegister: "full",
-    }),
-    buildBar(56, 32, AbM, 1.26, arpB, [m(92, 5, 0.98, true, "horn"), null, null, null, null, m(91, 3, 0.92, true, "horn"), null, null], {
-      drums: dSoft,
-      organRegister: "full",
-    }),
-    buildBar(62, 38, BbD, 1.26, arpA, [m(89, 8, 0.92, true, "horn"), null, null, null, null, null, null, null], {
-      drums: dSoft,
-      organRegister: "foundation",
-    }),
-
-    // CODA (28-31)
-    buildBar(63, 39, EbM, 1.26, arpA, [m(82, 6, 0.84, false, "cello"), null, null, null, null, null, null, null], {
-      organRegister: "foundation",
-      celloSustain: 51,
-    }),
-    buildBar(60, 36, Cm7, 1.189, arpA, [m(79, 6, 0.78, true, "cello"), null, null, null, null, null, null, null], {
-      organRegister: "foundation",
-    }),
-    buildBar(56, 32, AbM, 1.26, arpB, [m(80, 6, 0.74, true, "horn"), null, null, null, null, null, null, null], {
-      organRegister: "muted",
-    }),
-    buildBar(62, 38, [0, 7, 14, 19], 1.189, [0, 7, 14, 7, 12, 7, 14, 7], [m(74, 8, 0.72, false, "choir"), null, null, null, null, null, null, null], {
-      organRegister: "muted",
-    }),
-  ];
-  return { id: "vangelis-cosmos", flavor: "vangelis-cosmos", bars };
-}
-
-// =========================================================================
-// 3. KINO PULSE — 8-Step Heroic Post-Punk Guitar, Pick Bass & Symphonic Chorus
-// Evokes "Zvezda po imeni Solntse" / cosmic road under Red Coast night sky
-// Key: A Minor -> Development D Minor / Bb Maj -> Climax A Minor
+// 2. KINO PULSE (4/4, A Minor Aeolian Post-Punk — Zero Wrong Chords!)
+// Verse: Am -> C -> Dm -> G | Chorus: F -> G -> Am -> Em | Bridge: Dm -> Am -> E7 -> Am
+// Features authentic 2-bar syncopated chorused Strat riffs, driving 8th pick bass, tom fills.
 // =========================================================================
 function createKinoScore(): ConcertScore {
-  const Am = [0, 3, 7, 12];
-  const F = [0, 4, 7, 12];
-  const C = [0, 4, 7, 12];
-  const Em = [0, 3, 7, 12];
-  const Dm = [0, 3, 7, 12];
-  const G = [0, 4, 7, 12];
+  const Am = [57, 60, 64, 69];
+  const CM = [60, 64, 67, 72];
+  const Dm = [62, 65, 69, 72];
+  const GM = [55, 59, 62, 67];
+  const FM = [53, 57, 60, 65];
+  const Em = [52, 55, 59, 64];
+  const E7 = [52, 56, 59, 64]; // G# leading tone resolved cleanly to Am!
 
-  const arpAm = [0, 7, 12, 7, 15, 12, 7, 12];
-  const arpMaj = [0, 7, 12, 7, 16, 12, 7, 12];
-  const gtrA = [0, null, 7, 12, 7, null, 15, 12];
-  const gtrMaj = [0, null, 7, 12, 7, null, 16, 12];
-  const dIntro: readonly DrumToken[] = ["K", ".", "H", ".", "S", ".", "H", "."];
-  const dKino: readonly DrumToken[] = ["K", "H", "S", "H", "K", "H", "S", "O"];
-  const dAnthem: readonly DrumToken[] = ["A", "H", "S", "K", "K", "H", "S", "O"];
+  // Clean rhythmic guitar riffs per chord (strictly chord/scale tones!)
+  const gAm = [57, null, 64, 69, 67, null, 64, 60];
+  const gCM = [60, null, 67, 72, 71, null, 67, 64];
+  const gDm = [62, null, 69, 72, 74, null, 69, 65];
+  const gGM = [55, null, 62, 67, 69, null, 67, 62];
+  const gFM = [53, null, 60, 65, 64, null, 60, 57];
+  const gEm = [52, null, 59, 64, 62, null, 59, 55];
+  const gE7 = [52, null, 59, 64, 68, null, 64, 59];
+
+  // Pick bass 8th-note grooves
+  const bAm = [45, 45, 45, 52, 45, 45, 57, 52];
+  const bCM = [36, 36, 36, 43, 36, 36, 48, 43];
+  const bDm = [38, 38, 38, 45, 38, 38, 50, 45];
+  const bGM = [43, 43, 43, 50, 43, 43, 55, 50];
+  const bFM = [41, 41, 41, 48, 41, 41, 53, 48];
+  const bEm = [40, 40, 40, 47, 40, 40, 52, 47];
+
+  const dVerse: readonly DrumToken[] = ["K", "H", "S", "H", "K", "H", "S", "O"];
+  const dFill: readonly DrumToken[] = ["K", "H", "S", "H", "K", "T", "S", "T"];
+  const dChorus: readonly DrumToken[] = ["A", "H", "S", "H", "K", "K", "S", "O"];
+  const dBreak: readonly DrumToken[] = ["K", ".", ".", ".", "K", ".", "H", "."];
 
   const bars: ConcertBar[] = [
-    // INTRO (0-3): Iconic clean chorus Strat figure + driving motorik bass + gated snare
-    buildBar(57, 33, Am, 1.189, arpAm, [m(69, 4, 0.9, false, "lead"), null, null, null, m(72, 4, 0.88, true, "lead"), null, null, null], {
-      guitar: gtrA,
-      drums: dIntro,
-      organRegister: "muted",
+    // INTRO (0-3): Cold midnight radio tower + solitary chorused Strat hook & steady bass
+    bar(57, 45, Am, gAm, [null, null, null, null, null, null, null, null], {
+      guitarMidi: gAm,
+      bassPattern: [45, null, null, null, 45, null, 52, null],
+      drums: ["K", ".", "H", ".", "K", ".", "H", "."],
     }),
-    buildBar(53, 29, F, 1.26, arpMaj, [m(74, 4, 0.9, true, "lead"), null, null, null, m(72, 4, 0.86, true, "lead"), null, null, null], {
-      guitar: gtrMaj,
-      drums: dIntro,
+    bar(60, 36, CM, gCM, [null, null, null, null, null, null, null, null], {
+      guitarMidi: gCM,
+      bassPattern: [36, null, null, null, 36, null, 43, null],
+      drums: ["K", ".", "H", ".", "K", ".", "S", "H"],
     }),
-    buildBar(60, 36, C, 1.26, arpMaj, [m(76, 5, 0.92, true, "lead"), null, null, null, null, m(74, 3, 0.88, true, "lead"), null, null], {
-      guitar: gtrMaj,
-      drums: dIntro,
+    bar(62, 38, Dm, gDm, [m(69, 3, 0.85, false, "lead"), null, null, m(72, 2, 0.82, true, "lead"), null, m(74, 3, 0.88, true, "lead"), null, null], {
+      guitarMidi: gDm,
+      bassPattern: bDm,
+      drums: dVerse,
     }),
-    buildBar(55, 31, G, 1.26, arpMaj, [m(74, 3, 0.88, true, "lead"), null, null, m(71, 5, 0.9, true, "lead"), null, null, null, null], {
-      guitar: gtrMaj,
-      drums: dKino,
-    }),
-
-    // EXPOSITION (4-11): Soaring vocal-synth phrase over jangly BBD guitar
-    buildBar(57, 33, Am, 1.189, arpAm, [m(76, 3, 0.94, false, "lead"), null, null, m(76, 2, 0.9, true, "lead"), null, m(79, 3, 0.96, true, "lead"), null, null], {
-      guitar: gtrA,
-      drums: dKino,
-      celloSustain: 45,
-    }),
-    buildBar(53, 29, F, 1.26, arpMaj, [m(81, 4, 0.96, true, "lead"), null, null, null, m(79, 2, 0.9, true, "lead"), null, m(77, 2, 0.88, true, "lead"), null], {
-      guitar: gtrMaj,
-      drums: dKino,
-    }),
-    buildBar(60, 36, C, 1.26, arpMaj, [m(79, 4, 0.94, true, "lead"), null, null, null, m(76, 4, 0.9, true, "lead"), null, null, null], {
-      guitar: gtrMaj,
-      drums: dKino,
-      counter: [m(64, 6, 0.7, false, "cello"), null, null, null, null, null, null, null],
-    }),
-    buildBar(55, 31, Em, 1.189, arpAm, [m(74, 3, 0.9, true, "lead"), null, null, m(71, 5, 0.92, true, "lead"), null, null, null, null], {
-      guitar: gtrA,
-      drums: dKino,
-    }),
-    buildBar(57, 33, Am, 1.189, arpAm, [m(81, 3, 0.98, false, "lead"), null, null, m(83, 2, 0.96, true, "lead"), null, m(84, 3, 1.0, true, "lead"), null, null], {
-      guitar: gtrA,
-      drums: dKino,
-      celloSustain: 45,
-    }),
-    buildBar(53, 29, F, 1.26, arpMaj, [m(81, 4, 0.96, true, "lead"), null, null, null, m(77, 4, 0.92, true, "lead"), null, null, null], {
-      guitar: gtrMaj,
-      drums: dKino,
-    }),
-    buildBar(60, 36, C, 1.26, arpMaj, [m(83, 3, 0.96, true, "lead"), null, null, m(84, 2, 0.98, true, "lead"), null, m(88, 3, 1.02, true, "lead"), null, null], {
-      guitar: gtrMaj,
-      drums: dKino,
-    }),
-    buildBar(55, 31, G, 1.26, arpMaj, [m(86, 6, 1.0, true, "lead"), null, null, null, null, null, m(83, 2, 0.92, true, "lead"), null], {
-      guitar: gtrMaj,
-      drums: dKino,
+    bar(55, 43, GM, gGM, [m(71, 5, 0.86, true, "lead"), null, null, null, null, m(69, 2, 0.78, false, "lead"), null, null], {
+      guitarMidi: gGM,
+      bassPattern: bGM,
+      drums: dFill,
     }),
 
-    // DEVELOPMENT (12-19): Modulation Dm -> Bb -> Gm -> E7
-    buildBar(62, 38, Dm, 1.189, arpAm, [m(86, 4, 0.98, false, "cello"), null, null, null, m(89, 4, 1.02, true, "cello"), null, null, null], {
-      guitar: gtrA,
-      drums: dAnthem,
-      celloSustain: 50,
+    // EXPOSITION / VERSE (4-11): Tsoi Aeolian phrasing with pickup notes & counter-line
+    bar(57, 45, Am, gAm, [m(76, 3, 0.94, false, "lead"), null, null, m(74, 2, 0.86, true, "lead"), null, m(72, 2, 0.88, true, "lead"), null, m(71, 1, 0.82, false, "lead")], {
+      guitarMidi: gAm,
+      bassPattern: bAm,
+      drums: dChorus,
     }),
-    buildBar(58, 34, F, 1.26, arpMaj, [m(89, 3, 0.98, true, "cello"), null, null, m(86, 2, 0.94, true, "cello"), null, m(84, 3, 0.92, true, "cello"), null, null], {
-      guitar: gtrMaj,
-      drums: dAnthem,
+    bar(60, 36, CM, gCM, [m(72, 5, 0.94, true, "lead"), null, null, null, null, m(71, 2, 0.84, true, "lead"), null, m(69, 1, 0.8, false, "lead")], {
+      guitarMidi: gCM,
+      bassPattern: bCM,
+      drums: dVerse,
     }),
-    buildBar(55, 31, Em, 1.189, arpAm, [m(83, 4, 0.96, true, "lead"), null, null, null, m(79, 4, 0.92, true, "lead"), null, null, null], {
-      guitar: gtrA,
-      drums: dAnthem,
-      counter: [m(71, 6, 0.8, false, "choir"), null, null, null, null, null, null, null],
+    bar(62, 38, Dm, gDm, [m(69, 3, 0.92, true, "lead"), null, null, m(72, 2, 0.9, true, "lead"), null, m(74, 3, 0.94, true, "lead"), null, null], {
+      guitarMidi: gDm,
+      bassPattern: bDm,
+      drums: dVerse,
     }),
-    buildBar(52, 28, [0, 4, 7, 10], 1.26, arpMaj, [m(80, 6, 0.98, true, "lead"), null, null, null, null, null, m(83, 2, 1.0, true, "lead"), null], {
-      guitar: gtrMaj,
-      drums: dAnthem,
+    bar(55, 43, GM, gGM, [m(74, 3, 0.9, true, "lead"), null, null, m(71, 3, 0.88, true, "lead"), null, null, m(67, 2, 0.82, false, "lead"), null], {
+      guitarMidi: gGM,
+      bassPattern: bGM,
+      drums: dFill,
     }),
-    buildBar(62, 38, Dm, 1.189, arpAm, [m(86, 3, 1.02, false, "lead"), null, null, m(88, 2, 1.0, true, "lead"), null, m(89, 3, 1.04, true, "lead"), null, null], {
-      guitar: gtrA,
-      drums: dAnthem,
-      celloSustain: 50,
+    bar(53, 41, FM, gFM, [m(77, 3, 0.96, false, "lead"), null, null, m(76, 2, 0.9, true, "lead"), null, m(72, 3, 0.88, true, "lead"), null, null], {
+      guitarMidi: gFM,
+      bassPattern: bFM,
+      counter: [null, null, null, null, m(60, 4, 0.72, false, "cello"), null, null, null],
+      drums: dChorus,
     }),
-    buildBar(58, 34, F, 1.26, arpMaj, [m(86, 4, 1.0, true, "lead"), null, null, null, m(82, 4, 0.94, true, "lead"), null, null, null], {
-      guitar: gtrMaj,
-      drums: dAnthem,
+    bar(55, 43, GM, gGM, [m(74, 4, 0.94, true, "lead"), null, null, null, m(71, 2, 0.88, true, "lead"), null, m(74, 2, 0.9, false, "lead"), null], {
+      guitarMidi: gGM,
+      bassPattern: bGM,
+      drums: dVerse,
     }),
-    buildBar(60, 36, C, 1.26, arpMaj, [m(88, 4, 1.04, true, "horn"), null, null, null, m(91, 4, 1.06, true, "horn"), null, null, null], {
-      guitar: gtrMaj,
-      drums: dAnthem,
+    bar(57, 45, Am, gAm, [m(76, 5, 0.98, false, "lead"), null, null, null, null, m(72, 2, 0.86, true, "lead"), null, null], {
+      guitarMidi: gAm,
+      bassPattern: bAm,
+      drums: dVerse,
     }),
-    buildBar(52, 28, [0, 4, 7, 12], 1.26, arpMaj, [m(88, 6, 1.04, true, "horn"), null, null, null, null, null, null, null], {
-      guitar: gtrMaj,
-      drums: dAnthem,
-    }),
-
-    // CLIMAX (20-27): Full Stadium Anthem w/ Strings + Guitar + Horn/Synth Duet
-    buildBar(57, 33, Am, 1.189, arpAm, [m(81, 3, 1.04, false, "lead"), null, null, m(84, 2, 1.04, true, "lead"), null, m(88, 3, 1.08, true, "lead"), null, null], {
-      counter: [m(69, 8, 0.86, false, "choir"), null, null, null, null, null, null, null],
-      guitar: gtrA,
-      drums: dAnthem,
-      celloSustain: 45,
-    }),
-    buildBar(53, 29, F, 1.26, arpMaj, [m(86, 4, 1.06, true, "lead"), null, null, null, m(84, 4, 1.0, true, "lead"), null, null, null], {
-      guitar: gtrMaj,
-      drums: dAnthem,
-    }),
-    buildBar(60, 36, C, 1.26, arpMaj, [m(88, 4, 1.06, true, "lead"), null, null, null, m(91, 4, 1.08, true, "lead"), null, null, null], {
-      counter: [m(72, 8, 0.88, false, "choir"), null, null, null, null, null, null, null],
-      guitar: gtrMaj,
-      drums: dAnthem,
-    }),
-    buildBar(55, 31, G, 1.26, arpMaj, [m(91, 3, 1.06, true, "lead"), null, null, m(86, 5, 1.02, true, "lead"), null, null, null, null], {
-      guitar: gtrMaj,
-      drums: dAnthem,
-    }),
-    buildBar(57, 33, Am, 1.189, arpAm, [m(93, 4, 1.08, true, "lead"), null, null, null, m(88, 4, 1.02, true, "lead"), null, null, null], {
-      guitar: gtrA,
-      drums: dAnthem,
-      celloSustain: 45,
-    }),
-    buildBar(53, 29, F, 1.26, arpMaj, [m(89, 4, 1.04, true, "lead"), null, null, null, m(86, 4, 0.98, true, "lead"), null, null, null], {
-      guitar: gtrMaj,
-      drums: dAnthem,
-    }),
-    buildBar(60, 36, C, 1.26, arpMaj, [m(88, 5, 1.02, true, "lead"), null, null, null, null, m(84, 3, 0.95, true, "lead"), null, null], {
-      guitar: gtrMaj,
-      drums: dKino,
-    }),
-    buildBar(55, 31, Em, 1.189, arpAm, [m(83, 6, 0.96, true, "lead"), null, null, null, null, null, null, null], {
-      guitar: gtrA,
-      drums: dIntro,
+    bar(52, 40, Em, gEm, [m(71, 5, 0.92, true, "lead"), null, null, null, null, null, m(69, 2, 0.8, false, "lead"), null], {
+      guitarMidi: gEm,
+      bassPattern: bEm,
+      drums: dFill,
     }),
 
-    // CODA (28-31): Lonely Strat guitar riff echoing into space
-    buildBar(57, 33, Am, 1.189, arpAm, [m(81, 5, 0.84, false, "cello"), null, null, null, null, m(76, 3, 0.78, true, "cello"), null, null], {
-      guitar: gtrA,
-      drums: dIntro,
+    // DEVELOPMENT / BRIDGE (12-17): Dramatic harmonic turn Dm -> Am -> E7 -> Am -> FM -> E7
+    bar(62, 38, Dm, gDm, [m(77, 3, 0.96, false, "horn"), null, null, m(74, 2, 0.9, true, "horn"), null, m(72, 3, 0.88, true, "horn"), null, null], {
+      guitarMidi: gDm,
+      bassPattern: bDm,
+      drums: dChorus,
     }),
-    buildBar(53, 29, F, 1.26, arpMaj, [m(77, 6, 0.8, true, "cello"), null, null, null, null, null, null, null], {
-      guitar: gtrMaj,
+    bar(57, 45, Am, gAm, [m(72, 3, 0.94, true, "horn"), null, null, m(69, 3, 0.88, true, "horn"), null, null, m(72, 2, 0.86, false, "horn"), null], {
+      guitarMidi: gAm,
+      bassPattern: bAm,
+      drums: dVerse,
     }),
-    buildBar(60, 36, C, 1.26, arpMaj, [m(76, 6, 0.76, true, "horn"), null, null, null, null, null, null, null], {
-      guitar: gtrMaj,
+    bar(52, 40, E7, gE7, [m(71, 3, 0.94, true, "horn"), null, null, m(68, 3, 0.92, true, "horn"), null, null, m(71, 2, 0.88, true, "horn"), null], {
+      guitarMidi: gE7,
+      bassPattern: bEm,
+      drums: dVerse,
     }),
-    buildBar(62, 38, [0, 7, 14, 19], 1.189, [0, 7, 14, 7, 12, 7, 14, 7], [m(74, 8, 0.75, false, "lead"), null, null, null, null, null, null, null], {
-      guitar: [0, null, 7, null, 14, null, null, null],
+    bar(57, 45, Am, gAm, [m(69, 6, 0.92, true, "horn"), null, null, null, null, null, m(72, 2, 0.84, false, "horn"), null], {
+      guitarMidi: gAm,
+      bassPattern: bAm,
+      drums: dFill,
+    }),
+    bar(53, 41, FM, gFM, [m(76, 3, 0.94, false, "lead"), null, null, m(77, 2, 0.94, true, "lead"), null, m(76, 3, 0.9, true, "lead"), null, null], {
+      guitarMidi: gFM,
+      bassPattern: bFM,
+      drums: dChorus,
+    }),
+    bar(52, 40, E7, gE7, [m(74, 3, 0.92, true, "lead"), null, null, m(71, 3, 0.88, true, "lead"), null, null, m(68, 2, 0.86, true, "lead"), null], {
+      guitarMidi: gE7,
+      bassPattern: bEm,
+      drums: ["K", "H", "S", "H", "T", "T", "S", "O"],
+    }),
+
+    // BREAKDOWN (18-19): Sparse heartbeat bass & muffled Strat guitar
+    bar(57, 45, Am, [69, null, 72, null, 76, null, 72, null], [m(57, 6, 0.74, false, "cello"), null, null, null, null, null, null, null], {
+      guitarMidi: [57, null, null, null, 64, null, null, null],
+      bassPattern: [45, null, null, null, 45, null, 52, null],
+      drums: dBreak,
+    }),
+    bar(55, 43, GM, [67, null, 71, null, 74, null, 71, null], [m(55, 4, 0.72, true, "cello"), null, null, null, m(59, 3, 0.78, true, "cello"), null, null, null], {
+      guitarMidi: [55, null, null, null, 62, null, null, null],
+      bassPattern: [43, null, null, null, 43, null, 50, 52],
+      drums: ["K", ".", "H", ".", "S", "T", "S", "O"],
+    }),
+
+    // CLIMAX / ANTHEM CHORUS (20-27): Full energy F -> G -> Am -> Em -> F -> G -> E7 -> Am
+    bar(53, 41, FM, gFM, [m(77, 3, 1.0, false, "lead"), null, null, m(76, 2, 0.96, true, "lead"), null, m(72, 3, 0.94, true, "lead"), null, null], {
+      guitarMidi: gFM,
+      bassPattern: bFM,
+      bellMidi: [84, null, 81, null, 84, null, 89, null],
+      drums: dChorus,
+    }),
+    bar(55, 43, GM, gGM, [m(74, 3, 0.98, true, "lead"), null, null, m(79, 3, 1.0, true, "lead"), null, null, m(74, 2, 0.92, true, "lead"), null], {
+      guitarMidi: gGM,
+      bassPattern: bGM,
+      bellMidi: [83, null, 79, null, 83, null, 86, null],
+      drums: dVerse,
+    }),
+    bar(57, 45, Am, gAm, [m(81, 4, 1.0, false, "lead"), null, null, null, m(79, 2, 0.94, true, "lead"), null, m(76, 2, 0.9, true, "lead"), null], {
+      guitarMidi: gAm,
+      bassPattern: bAm,
+      drums: dChorus,
+    }),
+    bar(52, 40, Em, gEm, [m(74, 3, 0.94, true, "lead"), null, null, m(71, 3, 0.9, true, "lead"), null, null, m(74, 2, 0.88, false, "lead"), null], {
+      guitarMidi: gEm,
+      bassPattern: bEm,
+      drums: dFill,
+    }),
+    bar(53, 41, FM, gFM, [m(77, 3, 1.0, false, "lead"), null, null, m(79, 2, 0.98, true, "lead"), null, m(81, 3, 1.0, true, "lead"), null, null], {
+      guitarMidi: gFM,
+      bassPattern: bFM,
+      counter: [m(65, 4, 0.82, false, "choir"), null, null, null, m(69, 4, 0.84, true, "choir"), null, null, null],
+      drums: dChorus,
+    }),
+    bar(55, 43, GM, gGM, [m(79, 3, 0.98, true, "lead"), null, null, m(74, 3, 0.94, true, "lead"), null, null, m(71, 2, 0.9, false, "lead"), null], {
+      guitarMidi: gGM,
+      bassPattern: bGM,
+      drums: dVerse,
+    }),
+    bar(52, 40, E7, gE7, [m(76, 3, 0.96, false, "horn"), null, null, m(71, 2, 0.92, true, "horn"), null, m(68, 3, 0.94, true, "horn"), null, null], {
+      guitarMidi: gE7,
+      bassPattern: bEm,
+      drums: dFill,
+    }),
+    bar(57, 45, Am, gAm, [m(69, 6, 0.96, true, "horn"), null, null, null, null, null, null, null], {
+      guitarMidi: gAm,
+      bassPattern: bAm,
+      drums: ["A", "H", "S", "H", "K", "H", "S", "O"],
+    }),
+
+    // CODA (28-31): Signal fading into the cosmic dark, resolving cleanly on A minor
+    bar(57, 45, Am, gAm, [m(72, 4, 0.82, false, "lead"), null, null, null, m(69, 4, 0.78, true, "lead"), null, null, null], {
+      guitarMidi: gAm,
+      bassPattern: [45, null, null, null, 45, null, null, null],
+      drums: dBreak,
+    }),
+    bar(62, 38, Dm, gDm, [m(69, 5, 0.78, true, "lead"), null, null, null, null, null, null, null], {
+      guitarMidi: gDm,
+      bassPattern: [38, null, null, null, 38, null, null, null],
+    }),
+    bar(52, 40, Em, gEm, [m(67, 5, 0.74, true, "lead"), null, null, null, null, null, null, null], {
+      guitarMidi: gEm,
+      bassPattern: [40, null, null, null, 40, null, null, null],
+    }),
+    bar(57, 45, Am, [69, 72, 76, null, 72, null, 69, null], [m(69, 8, 0.76, false, "lead"), null, null, null, null, null, null, null], {
+      guitarMidi: [57, 64, 69, null, null, null, null, null],
+      bassPattern: [45, null, null, null, null, null, null, null],
     }),
   ];
+
   return { id: "kino-pulse", flavor: "kino-pulse", bars };
 }
 
 // =========================================================================
-// 4. SOLARIS 80s — Soviet Tape Strings, Glass Bells, Bach Organ & Cello Lament
-// Key: D Minor -> Development Bb Minor -> Climax F Minor Chorale -> Coda
+// 3. SOLARIS / GUEST FROM THE FUTURE (4/4, D Minor -> F Major -> A7)
+// Soviet 80s cosmic nostalgia: shimmering celesta bells + singing cantabile melody
+// Strictly clash-free A7 (uses C# 61/73 everywhere, zero C natural clash!).
 // =========================================================================
 function createSolarisScore(): ConcertScore {
-  const Dm = [0, 3, 7, 14];
-  const BbM = [0, 4, 7, 11];
-  const Gm = [0, 3, 7, 12];
-  const A7b9 = [0, 4, 7, 13];
-  const Fm = [0, 3, 7, 12];
-  const Bbm = [0, 3, 7, 12];
-  const GbM = [0, 4, 7, 11];
+  const Dm9 = [50, 57, 60, 64];
+  const Gm7 = [55, 58, 62, 65];
+  const C7 = [48, 55, 58, 64];
+  const Fmaj7 = [53, 57, 60, 64];
+  const Bbmaj7 = [58, 62, 65, 69];
+  const Em7b5 = [52, 58, 62, 64];
+  const A7 = [57, 61, 64, 67];
 
-  const arpA = [0, 7, 12, 15, 19, 15, 12, 7];
-  const arpMaj = [0, 7, 11, 14, 19, 14, 11, 7];
-  const arpChorale = [0, 7, 12, 14, 17, 14, 12, 7];
+  const arpDm = [62, 69, 72, 76, 74, 72, 69, 65];
+  const arpGm = [67, 70, 74, 77, 74, 70, 67, 62];
+  const arpC7 = [60, 67, 70, 76, 72, 70, 67, 64];
+  const arpFM = [65, 69, 72, 76, 74, 72, 69, 64];
+  const arpBb = [58, 65, 69, 74, 72, 69, 65, 62];
+  const arpEm7 = [64, 67, 70, 74, 70, 67, 64, 58];
+  const arpA7 = [61, 64, 67, 69, 73, 69, 67, 64]; // C# + E + G + A (zero C natural!)
+
+  const bellDm = [74, null, 81, null, 84, null, 81, null];
+  const bellGm = [79, null, 82, null, 86, null, 82, null];
+  const bellC7 = [76, null, 82, null, 84, null, 79, null];
+  const bellFM = [77, null, 81, null, 84, null, 81, null];
+  const bellBb = [74, null, 81, null, 86, null, 81, null];
+  const bellA7 = [73, null, 79, null, 81, null, 76, null];
 
   const bars: ConcertBar[] = [
-    // INTRO (0-3): Glass bells + oceanic strings
-    buildBar(62, 38, Dm, 1.189, arpA, [m(74, 5, 0.85, false, "cello"), null, null, null, null, m(77, 3, 0.82, true, "cello"), null, null], {
-      organRegister: "foundation",
+    // INTRO (0-3): Nostalgic crystal celesta chimes & warm low cello sigh
+    bar(50, 38, Dm9, arpDm, [null, null, null, null, null, null, null, m(74, 2, 0.78, false, "lead")], {
+      bellMidi: bellDm,
+      organRegister: "muted",
       celloSustain: 50,
     }),
-    buildBar(58, 34, BbM, 1.26, arpMaj, [m(76, 4, 0.82, true, "cello"), null, null, null, m(74, 4, 0.78, true, "cello"), null, null, null], {
-      organRegister: "foundation",
-    }),
-    buildBar(55, 31, Gm, 1.189, arpA, [m(74, 4, 0.84, true, "cello"), null, null, null, m(70, 4, 0.8, true, "cello"), null, null, null], {
-      counter: [m(67, 8, 0.7, false, "choir"), null, null, null, null, null, null, null],
-      organRegister: "foundation",
-    }),
-    buildBar(57, 33, A7b9, 1.2, arpA, [m(73, 6, 0.86, true, "cello"), null, null, null, null, null, m(74, 2, 0.8, true, "cello"), null], {
-      organRegister: "foundation",
-    }),
-
-    // EXPOSITION (4-11): Artemiev longing melody
-    buildBar(62, 38, Dm, 1.189, arpA, [m(81, 4, 0.92, false, "lead"), null, null, null, m(86, 4, 0.95, true, "lead"), null, null, null], {
-      organRegister: "full",
-      celloSustain: 50,
-    }),
-    buildBar(58, 34, BbM, 1.26, arpMaj, [m(85, 3, 0.92, true, "lead"), null, null, m(86, 3, 0.94, true, "lead"), null, null, m(81, 2, 0.86, true, "lead"), null], {
-      organRegister: "full",
-    }),
-    buildBar(55, 31, Gm, 1.189, arpA, [m(82, 4, 0.92, true, "lead"), null, null, null, m(79, 4, 0.88, true, "lead"), null, null, null], {
-      counter: [m(70, 6, 0.76, false, "cello"), null, null, null, null, null, null, null],
-      organRegister: "full",
-    }),
-    buildBar(57, 33, A7b9, 1.2, arpA, [m(81, 6, 0.9, true, "lead"), null, null, null, null, null, m(76, 2, 0.84, true, "lead"), null], {
-      organRegister: "full",
-    }),
-    buildBar(62, 38, Dm, 1.189, arpChorale, [m(89, 4, 0.96, false, "lead"), null, null, null, m(88, 2, 0.92, true, "lead"), null, m(86, 2, 0.9, true, "lead"), null], {
-      organRegister: "full",
-      celloSustain: 50,
-    }),
-    buildBar(58, 34, BbM, 1.26, arpMaj, [m(84, 4, 0.92, true, "lead"), null, null, null, m(81, 4, 0.88, true, "lead"), null, null, null], {
-      organRegister: "full",
-    }),
-    buildBar(55, 31, Gm, 1.189, arpA, [m(82, 3, 0.94, true, "lead"), null, null, m(86, 3, 0.96, true, "lead"), null, null, m(84, 2, 0.9, true, "lead"), null], {
-      organRegister: "full",
-    }),
-    buildBar(57, 33, A7b9, 1.2, arpA, [m(81, 8, 0.94, true, "horn"), null, null, null, null, null, null, null], {
-      organRegister: "full",
-    }),
-
-    // DEVELOPMENT (12-19): Bach-Artemiev F minor / Bb minor organ modulation
-    buildBar(65, 41, Fm, 1.189, arpChorale, [m(89, 4, 0.98, false, "horn"), null, null, null, m(92, 4, 1.0, true, "horn"), null, null, null], {
-      counter: [m(77, 8, 0.84, false, "choir"), null, null, null, null, null, null, null],
-      organRegister: "cathedral",
-      celloSustain: 53,
-    }),
-    buildBar(58, 34, Bbm, 1.189, arpChorale, [m(94, 4, 1.0, true, "horn"), null, null, null, m(89, 4, 0.94, true, "horn"), null, null, null], {
-      organRegister: "cathedral",
-    }),
-    buildBar(61, 37, GbM, 1.26, arpMaj, [m(92, 4, 0.98, true, "cello"), null, null, null, m(90, 4, 0.95, true, "cello"), null, null, null], {
-      organRegister: "cathedral",
-    }),
-    buildBar(60, 36, [0, 4, 7, 13], 1.2, arpA, [m(89, 4, 0.96, true, "cello"), null, null, null, m(88, 4, 0.98, true, "cello"), null, null, null], {
-      organRegister: "cathedral",
-    }),
-    buildBar(65, 41, Fm, 1.189, arpChorale, [m(96, 4, 1.02, true, "lead"), null, null, null, m(92, 4, 0.96, true, "lead"), null, null, null], {
-      counter: [m(72, 8, 0.88, false, "choir"), null, null, null, null, null, null, null],
-      organRegister: "cathedral",
-    }),
-    buildBar(58, 34, Bbm, 1.189, arpChorale, [m(94, 5, 1.02, true, "lead"), null, null, null, null, m(89, 3, 0.95, true, "lead"), null, null], {
-      organRegister: "cathedral",
-    }),
-    buildBar(61, 37, GbM, 1.26, arpMaj, [m(92, 4, 1.0, true, "lead"), null, null, null, m(89, 4, 0.94, true, "lead"), null, null, null], {
-      organRegister: "cathedral",
-    }),
-    buildBar(57, 33, A7b9, 1.2, arpChorale, [m(88, 6, 1.02, true, "horn"), null, null, null, null, null, m(89, 2, 0.98, true, "horn"), null], {
-      organRegister: "cathedral",
-    }),
-
-    // CLIMAX (20-27): Transcendent cathedral organ & choir chorale in D minor
-    buildBar(62, 38, Dm, 1.189, arpChorale, [m(93, 4, 1.06, false, "horn"), null, null, null, m(98, 4, 1.08, true, "horn"), null, null, null], {
-      counter: [m(74, 8, 0.94, false, "choir"), null, null, null, null, null, null, null],
-      organRegister: "cathedral",
-      celloSustain: 50,
-    }),
-    buildBar(58, 34, BbM, 1.26, arpMaj, [m(96, 4, 1.04, true, "horn"), null, null, null, m(93, 4, 0.98, true, "horn"), null, null, null], {
-      organRegister: "cathedral",
-    }),
-    buildBar(55, 31, Gm, 1.189, arpChorale, [m(94, 4, 1.04, true, "lead"), null, null, null, m(91, 4, 0.98, true, "lead"), null, null, null], {
-      counter: [m(70, 8, 0.9, false, "choir"), null, null, null, null, null, null, null],
-      organRegister: "cathedral",
-    }),
-    buildBar(57, 33, A7b9, 1.2, arpA, [m(93, 6, 1.04, true, "lead"), null, null, null, null, null, m(88, 2, 0.96, true, "lead"), null], {
-      organRegister: "cathedral",
-    }),
-    buildBar(62, 38, Dm, 1.189, arpChorale, [m(93, 4, 1.02, true, "lead"), null, null, null, m(89, 4, 0.96, true, "lead"), null, null, null], {
-      organRegister: "full",
-    }),
-    buildBar(58, 34, BbM, 1.26, arpMaj, [m(86, 4, 0.96, true, "horn"), null, null, null, m(89, 4, 0.94, true, "horn"), null, null, null], {
-      organRegister: "full",
-    }),
-    buildBar(55, 31, Gm, 1.189, arpA, [m(86, 6, 0.92, true, "cello"), null, null, null, null, null, m(82, 2, 0.86, true, "cello"), null], {
-      organRegister: "foundation",
-    }),
-    buildBar(57, 33, A7b9, 1.2, arpA, [m(81, 8, 0.9, true, "cello"), null, null, null, null, null, null, null], {
-      organRegister: "foundation",
-    }),
-
-    // CODA (28-31): Ocean mist bell & D–A–E fifth
-    buildBar(62, 38, Dm, 1.189, arpA, [m(81, 6, 0.8, false, "cello"), null, null, null, null, null, null, null], {
-      organRegister: "foundation",
-    }),
-    buildBar(58, 34, BbM, 1.26, arpMaj, [m(77, 6, 0.76, true, "cello"), null, null, null, null, null, null, null], {
+    bar(55, 43, Gm7, arpGm, [m(77, 3, 0.85, true, "lead"), null, null, m(74, 2, 0.8, true, "lead"), null, m(70, 3, 0.78, true, "lead"), null, null], {
+      bellMidi: bellGm,
       organRegister: "muted",
     }),
-    buildBar(57, 33, A7b9, 1.2, arpA, [m(76, 6, 0.72, true, "choir"), null, null, null, null, null, null, null], {
+    bar(48, 36, C7, arpC7, [m(76, 3, 0.86, true, "lead"), null, null, m(72, 3, 0.82, true, "lead"), null, null, m(70, 2, 0.76, false, "lead"), null], {
+      bellMidi: bellC7,
+      organRegister: "foundation",
+    }),
+    bar(53, 41, Fmaj7, arpFM, [m(69, 5, 0.88, true, "lead"), null, null, null, null, m(72, 2, 0.8, false, "lead"), null, m(74, 1, 0.78, false, "lead")], {
+      bellMidi: bellFM,
+      organRegister: "foundation",
+    }),
+
+    // EXPOSITION (4-11): Singing Krylatov/Artemiev cantabile arch through D minor & relative F
+    bar(58, 46, Bbmaj7, arpBb, [m(77, 3, 0.94, false, "lead"), null, null, m(74, 2, 0.88, true, "lead"), null, m(72, 2, 0.86, true, "lead"), null, m(69, 1, 0.8, false, "lead")], {
+      bellMidi: bellBb,
+      counter: [null, null, m(58, 4, 0.68, false, "cello"), null, null, null, null, null],
+      organRegister: "foundation",
+    }),
+    bar(52, 40, Em7b5, arpEm7, [m(74, 4, 0.92, true, "lead"), null, null, null, m(70, 2, 0.84, true, "lead"), null, m(67, 2, 0.8, false, "lead"), null], {
+      bellMidi: bellGm,
+      organRegister: "foundation",
+    }),
+    bar(57, 45, A7, arpA7, [m(69, 3, 0.9, true, "lead"), null, null, m(73, 3, 0.92, true, "lead"), null, null, m(76, 2, 0.88, true, "lead"), null], {
+      bellMidi: bellA7,
+      organRegister: "full",
+    }),
+    bar(50, 38, Dm9, arpDm, [m(74, 6, 0.94, true, "lead"), null, null, null, null, null, m(76, 2, 0.84, false, "lead"), null], {
+      bellMidi: bellDm,
+      counter: [null, null, null, m(57, 4, 0.72, false, "cello"), null, null, null, null],
+      organRegister: "full",
+    }),
+    bar(50, 38, Dm9, arpDm, [m(77, 3, 0.94, false, "lead"), null, null, m(81, 3, 0.96, true, "lead"), null, null, m(79, 2, 0.9, true, "lead"), null], {
+      bellMidi: bellDm,
+      organRegister: "full",
+    }),
+    bar(55, 43, Gm7, arpGm, [m(77, 3, 0.92, true, "lead"), null, null, m(74, 3, 0.88, true, "lead"), null, null, m(77, 2, 0.86, false, "lead"), null], {
+      bellMidi: bellGm,
+      organRegister: "full",
+    }),
+    bar(48, 36, C7, arpC7, [m(76, 4, 0.94, true, "lead"), null, null, null, m(72, 2, 0.86, true, "lead"), null, m(76, 2, 0.88, false, "lead"), null], {
+      bellMidi: bellC7,
+      organRegister: "full",
+    }),
+    bar(53, 41, Fmaj7, arpFM, [m(81, 5, 0.96, true, "lead"), null, null, null, null, m(79, 2, 0.86, true, "lead"), null, m(77, 1, 0.82, false, "lead")], {
+      bellMidi: bellFM,
+      organRegister: "full",
+    }),
+
+    // DEVELOPMENT (12-17): Bach Chorale Organ & soaring Horn over crystal sky
+    bar(58, 46, Bbmaj7, arpBb, [m(74, 3, 0.92, false, "horn"), null, null, m(77, 3, 0.95, true, "horn"), null, null, m(74, 2, 0.88, true, "horn"), null], {
+      bellMidi: bellBb,
+      counter: [m(58, 4, 0.78, false, "cello"), null, null, null, m(62, 4, 0.76, true, "cello"), null, null, null],
+      organRegister: "cathedral",
+    }),
+    bar(55, 43, Gm7, arpGm, [m(70, 3, 0.9, true, "horn"), null, null, m(74, 3, 0.94, true, "horn"), null, null, m(77, 2, 0.92, true, "horn"), null], {
+      bellMidi: bellGm,
+      organRegister: "cathedral",
+    }),
+    bar(57, 45, A7, arpA7, [m(76, 4, 0.96, true, "horn"), null, null, null, m(73, 4, 0.94, true, "horn"), null, null, null], {
+      bellMidi: bellA7,
+      counter: [m(57, 4, 0.8, false, "cello"), null, null, null, m(55, 4, 0.78, true, "cello"), null, null, null],
+      organRegister: "cathedral",
+    }),
+    bar(50, 38, Dm9, arpDm, [m(74, 5, 0.94, true, "horn"), null, null, null, null, m(69, 2, 0.84, false, "horn"), null, m(74, 1, 0.82, false, "horn")], {
+      bellMidi: bellDm,
+      organRegister: "cathedral",
+    }),
+    bar(53, 41, Fmaj7, arpFM, [m(77, 3, 0.95, false, "lead"), null, null, m(76, 2, 0.9, true, "lead"), null, m(72, 3, 0.88, true, "lead"), null, null], {
+      bellMidi: bellFM,
+      organRegister: "cathedral",
+    }),
+    bar(52, 40, Em7b5, arpEm7, [m(74, 4, 0.9, true, "lead"), null, null, null, m(70, 4, 0.84, true, "lead"), null, null, null], {
+      bellMidi: bellGm,
+      organRegister: "full",
+    }),
+
+    // BREAKDOWN (18-19): Suspended celesta echo across silent orbital vacuum
+    bar(57, 45, A7, [64, null, 67, null, 73, null, 67, null], [m(57, 6, 0.74, false, "cello"), null, null, null, null, null, null, null], {
+      bellMidi: [76, null, null, null, 73, null, null, null],
       organRegister: "muted",
     }),
-    buildBar(62, 38, [0, 7, 14, 19], 1.189, [0, 7, 14, 7, 12, 7, 14, 7], [m(74, 8, 0.74, false, "choir"), null, null, null, null, null, null, null], {
+    bar(50, 38, Dm9, [62, null, 69, null, 72, null, 69, null], [m(53, 5, 0.74, true, "cello"), null, null, null, null, m(57, 2, 0.72, false, "cello"), null, null], {
+      bellMidi: [74, null, null, null, 81, null, null, null],
+      organRegister: "muted",
+    }),
+
+    // CLIMAX (20-27): Full warm strings + nostalgic theme in high octave + choir
+    bar(58, 46, Bbmaj7, arpBb, [m(81, 3, 0.98, false, "lead"), null, null, m(77, 2, 0.94, true, "lead"), null, m(74, 3, 0.92, true, "lead"), null, null], {
+      bellMidi: bellBb,
+      counter: [m(58, 6, 0.82, false, "cello"), null, null, null, null, null, null, null],
+      organRegister: "cathedral",
+    }),
+    bar(48, 36, C7, arpC7, [m(79, 3, 0.96, true, "lead"), null, null, m(76, 3, 0.92, true, "lead"), null, null, m(72, 2, 0.88, true, "lead"), null], {
+      bellMidi: bellC7,
+      organRegister: "cathedral",
+    }),
+    bar(53, 41, Fmaj7, arpFM, [m(81, 4, 0.98, true, "lead"), null, null, null, m(84, 2, 0.96, true, "lead"), null, m(81, 2, 0.92, true, "lead"), null], {
+      bellMidi: bellFM,
+      organRegister: "cathedral",
+    }),
+    bar(55, 43, Gm7, arpGm, [m(79, 3, 0.95, true, "lead"), null, null, m(77, 2, 0.9, true, "lead"), null, m(74, 3, 0.88, true, "lead"), null, null], {
+      bellMidi: bellGm,
+      organRegister: "cathedral",
+    }),
+    bar(58, 46, Bbmaj7, arpBb, [m(86, 4, 1.0, false, "lead"), null, null, null, m(84, 2, 0.94, true, "lead"), null, m(81, 2, 0.9, true, "lead"), null], {
+      bellMidi: bellBb,
+      organRegister: "cathedral",
+    }),
+    bar(52, 40, Em7b5, arpEm7, [m(79, 3, 0.94, true, "lead"), null, null, m(76, 3, 0.9, true, "lead"), null, null, m(74, 2, 0.86, true, "lead"), null], {
+      bellMidi: bellGm,
+      organRegister: "cathedral",
+    }),
+    bar(57, 45, A7, arpA7, [m(76, 3, 0.96, false, "horn"), null, null, m(73, 3, 0.94, true, "horn"), null, null, m(69, 2, 0.88, true, "horn"), null], {
+      bellMidi: bellA7,
+      organRegister: "cathedral",
+    }),
+    bar(50, 38, Dm9, arpDm, [m(74, 6, 0.94, true, "horn"), null, null, null, null, null, null, null], {
+      bellMidi: bellDm,
+      organRegister: "full",
+    }),
+
+    // CODA (28-31): Dissolving stars & D minor celesta farewell
+    bar(55, 43, Gm7, arpGm, [m(62, 4, 0.82, false, "cello"), null, null, null, m(58, 4, 0.76, true, "cello"), null, null, null], {
+      bellMidi: bellGm,
+      organRegister: "foundation",
+    }),
+    bar(57, 45, A7, [61, 64, 69, null, 73, null, 69, null], [m(57, 6, 0.78, true, "cello"), null, null, null, null, null, null, null], {
+      bellMidi: bellA7,
+      organRegister: "muted",
+    }),
+    bar(50, 38, Dm9, [62, 69, 72, null, 74, null, 69, null], [m(62, 6, 0.74, true, "cello"), null, null, null, null, null, null, null], {
+      bellMidi: bellDm,
+      organRegister: "muted",
+    }),
+    bar(50, 38, [50, 57, 62, 69], [62, null, 69, null, 74, null, null, null], [null, null, null, null, null, null, null, null], {
+      bellMidi: [81, null, null, null, 86, null, null, null],
       organRegister: "muted",
     }),
   ];
+
   return { id: "solaris-80s", flavor: "solaris-80s", bars };
 }
 
 // =========================================================================
-// 5. GLASS MINIMAL — 6-Step True Additive Phase-Shifting (No Organ, Pure Momentum)
-// Key: A Minor -> Development C Minor / Eb -> Climax A Minor Polyrhythm -> Coda
+// 4. VANGELIS COSMOS (4/4, Eb Lydian / C Minor CS-80 Brass & Horn Fanfare)
+// Authentic Vangelis voicings + mid-register French horn (MIDI 58..75)
 // =========================================================================
-function createGlassScore(): ConcertScore {
-  const Am = [0, 3, 7, 12];
-  const F = [0, 4, 7, 12];
-  const C = [0, 4, 7, 12];
-  const E = [0, 4, 7, 12];
-  const Cm = [0, 3, 7, 12];
-  const Ab = [0, 4, 7, 12];
-  const Eb = [0, 4, 7, 12];
-  const G = [0, 4, 7, 12];
+function createVangelisScore(): ConcertScore {
+  const EbLyd = [51, 55, 58, 62, 69]; // EbMaj7#11 (includes A = 69!)
+  const Fm9 = [53, 60, 63, 67];
+  const DbMaj = [49, 56, 60, 65];
+  const Cm9 = [48, 55, 58, 62];
+  const AbMaj = [56, 60, 63, 67];
+  const Bb13s = [58, 63, 65, 68];
 
-  // Phase A vs Phase B shifted by 1 step (additive Reich/Glass interlock)
-  const phA = [0, 7, 12, 7, 15, 7];
-  const phB = [7, 12, 15, 0, 12, 7];
-  const phMajA = [0, 7, 12, 7, 16, 7];
-  const phMajB = [7, 12, 16, 0, 12, 7];
+  const arpEb = [63, 70, 74, 75, 74, 70, 67, 63];
+  const arpFm = [65, 72, 75, 79, 75, 72, 67, 65];
+  const arpDb = [61, 68, 72, 77, 72, 68, 65, 61];
+  const arpCm = [60, 67, 70, 74, 70, 67, 63, 60];
+  const arpAb = [56, 63, 67, 72, 70, 67, 63, 60];
+  const arpBb = [58, 65, 68, 75, 72, 68, 65, 63];
 
-  const dMin: readonly DrumToken[] = ["K", ".", "H", "K", ".", "H"];
-  const dPoly: readonly DrumToken[] = ["K", "H", ".", "K", "H", "O"];
+  const dSpace: readonly DrumToken[] = ["K", ".", ".", "H", ".", ".", "K", "."];
+  const dPulse: readonly DrumToken[] = ["K", ".", "H", "S", ".", "H", "K", "O"];
+  const dPeak: readonly DrumToken[] = ["A", "H", "K", "S", "H", "K", "S", "T"];
 
   const bars: ConcertBar[] = [
-    // INTRO (0-3)
-    buildBar(57, 45, Am, 1.189, phA, [m(81, 3, 0.85, false, "cello"), null, null, m(84, 3, 0.82, true, "cello"), null, null], {
-      ostinatoB: phB,
-      organRegister: "muted",
+    // INTRO (0-3): Floating Eb Lydian horizon
+    bar(51, 39, EbLyd, arpEb, [null, null, m(67, 4, 0.84, false, "horn"), null, null, null, m(70, 2, 0.8, true, "horn"), null], {
+      enableBrassSwell: true,
     }),
-    buildBar(53, 41, F, 1.26, phMajA, [m(81, 6, 0.84, true, "cello"), null, null, null, null, null], {
-      ostinatoB: phMajB,
+    bar(53, 41, Fm9, arpFm, [m(72, 5, 0.88, true, "horn"), null, null, null, null, m(70, 2, 0.82, true, "horn"), null, null], {
+      enableBrassSwell: true,
     }),
-    buildBar(60, 48, C, 1.26, phMajA, [m(84, 3, 0.86, true, "cello"), null, null, m(88, 3, 0.88, true, "cello"), null, null], {
-      ostinatoB: phMajB,
-    }),
-    buildBar(64, 40, E, 1.26, phMajA, [m(83, 6, 0.86, true, "cello"), null, null, null, null, null], {
-      ostinatoB: phMajB,
-    }),
-
-    // EXPOSITION (4-11): Polyrhythmic 2-against-3 & 3-against-2 bells + spiccato
-    buildBar(57, 45, Am, 1.189, phA, [m(88, 4, 0.92, false, "lead"), null, null, null, m(84, 2, 0.86, true, "lead"), null], {
-      ostinatoB: phB,
-      drums: dMin,
-    }),
-    buildBar(53, 41, F, 1.26, phMajA, [m(86, 3, 0.9, true, "lead"), null, null, m(84, 3, 0.88, true, "lead"), null, null], {
-      ostinatoB: phMajB,
-      drums: dMin,
-    }),
-    buildBar(60, 48, C, 1.26, phMajA, [m(88, 4, 0.94, true, "lead"), null, null, null, m(91, 2, 0.92, true, "lead"), null], {
-      ostinatoB: phMajB,
-      drums: dMin,
-    }),
-    buildBar(64, 40, E, 1.26, phMajA, [m(88, 3, 0.92, true, "lead"), null, null, m(83, 3, 0.88, true, "lead"), null, null], {
-      ostinatoB: phMajB,
-      drums: dMin,
-    }),
-    buildBar(57, 45, Am, 1.189, phA, [m(93, 3, 0.96, false, "lead"), null, null, m(88, 3, 0.92, true, "lead"), null, null], {
-      ostinatoB: phB,
-      drums: dPoly,
-    }),
-    buildBar(53, 41, F, 1.26, phMajA, [m(91, 3, 0.94, true, "lead"), null, null, m(89, 3, 0.92, true, "lead"), null, null], {
-      ostinatoB: phMajB,
-      drums: dPoly,
-    }),
-    buildBar(60, 48, C, 1.26, phMajA, [m(91, 4, 0.96, true, "lead"), null, null, null, m(88, 2, 0.9, true, "lead"), null], {
-      ostinatoB: phMajB,
-      drums: dPoly,
-    }),
-    buildBar(64, 40, E, 1.26, phMajA, [m(88, 6, 0.96, true, "lead"), null, null, null, null, null], {
-      ostinatoB: phMajB,
-      drums: dPoly,
-    }),
-
-    // DEVELOPMENT (12-19): Sudden Einstein-on-the-Beach shift to C minor -> Ab -> Eb -> G
-    buildBar(60, 48, Cm, 1.189, phA, [m(84, 3, 0.98, false, "horn"), null, null, m(91, 3, 1.0, true, "horn"), null, null], {
-      ostinatoB: phB,
-      drums: dPoly,
+    bar(49, 37, DbMaj, arpDb, [m(68, 4, 0.86, true, "horn"), null, null, null, m(72, 3, 0.84, true, "horn"), null, null, null], {}),
+    bar(48, 36, Cm9, arpCm, [m(70, 6, 0.9, true, "horn"), null, null, null, null, null, null, null], {
       celloSustain: 48,
     }),
-    buildBar(56, 44, Ab, 1.26, phMajA, [m(92, 4, 1.0, true, "horn"), null, null, null, m(91, 2, 0.94, true, "horn"), null], {
-      ostinatoB: phMajB,
-      drums: dPoly,
+
+    // EXPOSITION (4-11): CS-80 brass swells + majestic horn fanfare
+    bar(51, 39, EbLyd, arpEb, [m(63, 2, 0.92, false, "horn"), null, m(70, 3, 0.95, true, "horn"), null, null, m(69, 3, 0.9, true, "horn"), null, null], {
+      drums: dSpace,
+      enableBrassSwell: true,
     }),
-    buildBar(63, 39, Eb, 1.26, phMajA, [m(91, 3, 0.98, true, "horn"), null, null, m(87, 3, 0.94, true, "horn"), null, null], {
-      ostinatoB: phMajB,
-      drums: dPoly,
+    bar(53, 41, Fm9, arpFm, [m(67, 4, 0.92, true, "horn"), null, null, null, m(72, 3, 0.94, true, "horn"), null, null, null], {
+      drums: dSpace,
     }),
-    buildBar(55, 43, G, 1.26, phMajA, [m(91, 4, 1.0, true, "horn"), null, null, null, m(86, 2, 0.96, true, "horn"), null], {
-      ostinatoB: phMajB,
-      drums: dPoly,
+    bar(56, 44, AbMaj, arpAb, [m(75, 4, 0.96, true, "horn"), null, null, null, m(74, 2, 0.9, true, "horn"), null, m(72, 2, 0.88, true, "horn"), null], {
+      drums: dSpace,
+      enableBrassSwell: true,
     }),
-    buildBar(60, 48, Cm, 1.189, phA, [m(96, 3, 1.04, true, "lead"), null, null, m(91, 3, 0.98, true, "lead"), null, null], {
-      ostinatoB: phB,
-      counter: [m(72, 6, 0.85, false, "choir"), null, null, null, null, null],
-      drums: dPoly,
+    bar(58, 46, Bb13s, arpBb, [m(70, 6, 0.94, true, "horn"), null, null, null, null, null, null, null], {
+      drums: dSpace,
     }),
-    buildBar(56, 44, Ab, 1.26, phMajA, [m(94, 3, 1.02, true, "lead"), null, null, m(92, 3, 0.98, true, "lead"), null, null], {
-      ostinatoB: phMajB,
-      drums: dPoly,
+    bar(51, 39, EbLyd, arpEb, [m(75, 3, 0.96, false, "lead"), null, null, m(74, 2, 0.92, true, "lead"), null, m(70, 3, 0.88, true, "lead"), null, null], {
+      drums: dPulse,
+      counter: [null, null, m(55, 5, 0.72, false, "cello"), null, null, null, null, null],
+      enableBrassSwell: true,
     }),
-    buildBar(63, 39, Eb, 1.26, phMajA, [m(96, 4, 1.04, true, "lead"), null, null, null, m(94, 2, 0.98, true, "lead"), null], {
-      ostinatoB: phMajB,
-      drums: dPoly,
+    bar(53, 41, Fm9, arpFm, [m(72, 4, 0.94, true, "lead"), null, null, null, m(75, 3, 0.92, true, "lead"), null, null, null], {
+      drums: dPulse,
     }),
-    buildBar(64, 40, E, 1.26, phMajA, [m(95, 6, 1.04, true, "horn"), null, null, null, null, null], {
-      ostinatoB: phMajB,
-      drums: dPoly,
+    bar(49, 37, DbMaj, arpDb, [m(77, 4, 0.96, true, "lead"), null, null, null, m(72, 3, 0.9, true, "lead"), null, null, null], {
+      drums: dPulse,
+      enableBrassSwell: true,
+    }),
+    bar(48, 36, Cm9, arpCm, [m(74, 5, 0.94, true, "lead"), null, null, null, null, m(70, 2, 0.84, false, "lead"), null, null], {
+      drums: dPulse,
     }),
 
-    // CLIMAX (20-27)
-    buildBar(57, 45, Am, 1.189, phA, [m(93, 3, 1.06, false, "lead"), null, null, m(96, 3, 1.08, true, "lead"), null, null], {
-      ostinatoB: phB,
-      counter: [m(76, 6, 0.9, false, "choir"), null, null, null, null, null],
-      drums: dPoly,
-      celloSustain: 45,
+    // DEVELOPMENT (12-17): Deep space nebula choir & sub-bass anchor
+    bar(56, 44, AbMaj, arpAb, [m(72, 4, 0.92, false, "horn"), null, null, null, m(75, 4, 0.96, true, "horn"), null, null, null], {
+      drums: dPulse,
+      counter: [m(56, 6, 0.8, false, "cello"), null, null, null, null, null, null, null],
+      enableBrassSwell: true,
     }),
-    buildBar(53, 41, F, 1.26, phMajA, [m(93, 4, 1.04, true, "lead"), null, null, null, m(91, 2, 0.98, true, "lead"), null], {
-      ostinatoB: phMajB,
-      drums: dPoly,
+    bar(49, 37, DbMaj, arpDb, [m(77, 3, 0.96, true, "horn"), null, null, m(75, 3, 0.92, true, "horn"), null, null, m(72, 2, 0.88, true, "horn"), null], {
+      drums: dPulse,
     }),
-    buildBar(60, 48, C, 1.26, phMajA, [m(96, 3, 1.06, true, "lead"), null, null, m(100, 3, 1.08, true, "lead"), null, null], {
-      ostinatoB: phMajB,
-      drums: dPoly,
+    bar(53, 41, Fm9, arpFm, [m(70, 4, 0.92, true, "horn"), null, null, null, m(72, 4, 0.94, true, "horn"), null, null, null], {
+      drums: dPulse,
+      enableBrassSwell: true,
     }),
-    buildBar(64, 40, E, 1.26, phMajA, [m(95, 6, 1.04, true, "lead"), null, null, null, null, null], {
-      ostinatoB: phMajB,
-      drums: dPoly,
+    bar(58, 46, Bb13s, arpBb, [m(75, 6, 0.96, true, "horn"), null, null, null, null, null, null, null], {
+      drums: dPulse,
     }),
-    buildBar(57, 45, Am, 1.189, phA, [m(93, 4, 1.02, true, "horn"), null, null, null, m(88, 2, 0.96, true, "horn"), null], {
-      ostinatoB: phB,
-      drums: dPoly,
+    bar(51, 39, EbLyd, arpEb, [m(74, 3, 0.94, true, "lead"), null, null, m(70, 3, 0.9, true, "lead"), null, null, m(67, 2, 0.86, true, "lead"), null], {
+      drums: dSpace,
     }),
-    buildBar(53, 41, F, 1.26, phMajA, [m(89, 3, 0.98, true, "horn"), null, null, m(86, 3, 0.94, true, "horn"), null, null], {
-      ostinatoB: phMajB,
-      drums: dMin,
-    }),
-    buildBar(60, 48, C, 1.26, phMajA, [m(88, 4, 0.94, true, "cello"), null, null, null, m(84, 2, 0.88, true, "cello"), null], {
-      ostinatoB: phMajB,
-      drums: dMin,
-    }),
-    buildBar(64, 40, E, 1.26, phMajA, [m(83, 6, 0.9, true, "cello"), null, null, null, null, null], {
-      ostinatoB: phMajB,
+    bar(48, 36, Cm9, arpCm, [m(72, 6, 0.9, true, "lead"), null, null, null, null, null, null, null], {
+      drums: dSpace,
     }),
 
-    // CODA (28-31): Dissolving into 2D stillness & D–A–E horizon motif
-    buildBar(57, 45, Am, 1.189, phA, [m(81, 4, 0.82, false, "cello"), null, null, null, null, null], {
-      ostinatoB: phB,
+    // BREAKDOWN (18-19): Vast vacuum glow
+    bar(56, 44, AbMaj, [67, null, 72, null, 75, null, 72, null], [m(55, 6, 0.72, false, "cello"), null, null, null, null, null, null, null], {}),
+    bar(58, 46, Bb13s, [68, null, 72, null, 75, null, 72, null], [m(58, 6, 0.76, true, "cello"), null, null, null, null, null, null, null], {}),
+
+    // CLIMAX (20-27): Full Vangelis CS-80 Brass + Horn + Choir Triumph
+    bar(51, 39, EbLyd, arpEb, [m(75, 3, 1.0, false, "horn"), null, null, m(74, 2, 0.98, true, "horn"), null, m(70, 3, 0.96, true, "horn"), null, null], {
+      drums: dPeak,
+      enableBrassSwell: true,
     }),
-    buildBar(53, 41, F, 1.26, phMajA, [m(81, 4, 0.78, true, "cello"), null, null, null, null, null], {
-      ostinatoB: phMajB,
+    bar(53, 41, Fm9, arpFm, [m(72, 3, 0.98, true, "horn"), null, null, m(75, 3, 1.0, true, "horn"), null, null, m(74, 2, 0.94, true, "horn"), null], {
+      drums: dPulse,
     }),
-    buildBar(64, 40, E, 1.26, phMajA, [m(76, 4, 0.74, true, "cello"), null, null, null, null, null], {
-      ostinatoB: phMajB,
+    bar(56, 44, AbMaj, arpAb, [m(75, 4, 1.0, true, "horn"), null, null, null, m(72, 2, 0.94, true, "horn"), null, m(70, 2, 0.9, true, "horn"), null], {
+      drums: dPeak,
+      enableBrassSwell: true,
     }),
-    buildBar(62, 38, [0, 7, 14, 19], 1.189, [0, 7, 14, 7, 12, 7], [m(74, 6, 0.74, false, "lead"), null, null, null, null, null], {
-      ostinatoB: [7, 14, 19, 0, 14, 7],
+    bar(58, 46, Bb13s, arpBb, [m(72, 3, 0.98, true, "horn"), null, null, m(75, 3, 1.0, true, "horn"), null, null, m(74, 2, 0.94, true, "horn"), null], {
+      drums: dPulse,
+    }),
+    bar(49, 37, DbMaj, arpDb, [m(80, 4, 1.0, false, "lead"), null, null, null, m(77, 2, 0.94, true, "lead"), null, m(75, 2, 0.9, true, "lead"), null], {
+      drums: dPeak,
+      enableBrassSwell: true,
+    }),
+    bar(48, 36, Cm9, arpCm, [m(74, 4, 0.96, true, "lead"), null, null, null, m(70, 4, 0.92, true, "lead"), null, null, null], {
+      drums: dPulse,
+    }),
+    bar(56, 44, AbMaj, arpAb, [m(75, 4, 0.98, true, "lead"), null, null, null, m(72, 4, 0.92, true, "lead"), null, null, null], {
+      drums: dPulse,
+    }),
+    bar(58, 46, Bb13s, arpBb, [m(74, 6, 0.96, true, "horn"), null, null, null, null, null, null, null], {
+      drums: dPeak,
+    }),
+
+    // CODA (28-31): Warm CS-80 horizon drift into Eb Lydian stasis
+    bar(51, 39, EbLyd, arpEb, [m(70, 5, 0.84, false, "horn"), null, null, null, null, null, null, null], {
+      enableBrassSwell: true,
+    }),
+    bar(53, 41, Fm9, arpFm, [m(67, 5, 0.8, true, "horn"), null, null, null, null, null, null, null], {}),
+    bar(51, 39, EbLyd, [63, null, 70, null, 75, null, 70, null], [m(67, 6, 0.76, true, "horn"), null, null, null, null, null, null, null], {}),
+    bar(51, 39, [51, 58, 63, 70], [63, null, 70, null, 74, null, null, null], [null, null, null, null, null, null, null, null], {}),
+  ];
+
+  return { id: "vangelis-cosmos", flavor: "vangelis-cosmos", bars };
+}
+
+// =========================================================================
+// 5. GLASS MINIMAL (3+3+2 Additive Rhythm, A Minor Chromatic Mediants)
+// Authentic Philip Glass DNA: Am -> F -> DbMaj7 -> Fm -> Ab -> E7 -> Am
+// =========================================================================
+function createGlassScore(): ConcertScore {
+  const Am = [57, 60, 64, 69];
+  const FM = [53, 57, 60, 65];
+  const DbM = [49, 53, 56, 61];
+  const Fm = [53, 56, 60, 65];
+  const AbM = [56, 60, 63, 68];
+  const E7 = [52, 56, 59, 64];
+
+  // Genuine 3+3+2 (steps 0-2, 3-5, 6-7) interlock patterns strictly on chord tones
+  const addAm = [69, 72, 76, 69, 72, 76, 69, 76];
+  const addFM = [65, 69, 72, 65, 69, 72, 65, 72];
+  const addDb = [61, 65, 68, 61, 65, 68, 61, 68];
+  const addFm = [65, 68, 72, 65, 68, 72, 65, 72];
+  const addAb = [68, 72, 75, 68, 72, 75, 68, 75];
+  const addE7 = [64, 68, 71, 64, 68, 71, 64, 71];
+
+  const bAm = [76, 81, 84, 76, 81, 84, 76, 81];
+  const bFM = [72, 77, 81, 72, 77, 81, 72, 77];
+  const bDb = [68, 73, 77, 68, 73, 77, 68, 73];
+  const bFm = [72, 77, 80, 72, 77, 80, 72, 77];
+  const bAb = [75, 80, 84, 75, 80, 84, 75, 80];
+  const bE7 = [71, 76, 80, 71, 76, 80, 71, 76];
+
+  const dMin: readonly DrumToken[] = ["K", ".", ".", "K", ".", ".", "S", "."];
+  const dPeak: readonly DrumToken[] = ["A", ".", "H", "K", ".", "H", "S", "O"];
+
+  const bars: ConcertBar[] = [
+    // INTRO (0-3): Pure 3+3+2 Am -> F felt piano & glass marimba interlock
+    bar(57, 45, Am, addAm, [null, null, null, null, null, null, null, null], { bellMidi: bAm }),
+    bar(57, 45, Am, addAm, [m(64, 6, 0.8, false, "cello"), null, null, null, null, null, null, null], { bellMidi: bAm }),
+    bar(53, 41, FM, addFM, [m(53, 6, 0.82, true, "cello"), null, null, null, null, null, null, null], { bellMidi: bFM }),
+    bar(53, 41, FM, addFM, [m(60, 6, 0.82, true, "cello"), null, null, null, null, null, null, null], { bellMidi: bFM }),
+
+    // EXPOSITION (4-11): Mediant cycle Am -> F -> DbMaj7 -> Fm
+    bar(57, 45, Am, addAm, [m(76, 3, 0.9, false, "horn"), null, null, m(72, 3, 0.88, true, "horn"), null, null, m(69, 2, 0.84, true, "horn"), null], {
+      bellMidi: bAm,
+      drums: dMin,
+    }),
+    bar(53, 41, FM, addFM, [m(77, 3, 0.92, true, "horn"), null, null, m(72, 3, 0.88, true, "horn"), null, null, m(69, 2, 0.84, true, "horn"), null], {
+      bellMidi: bFM,
+      drums: dMin,
+    }),
+    bar(49, 37, DbM, addDb, [m(77, 3, 0.94, false, "horn"), null, null, m(73, 3, 0.9, true, "horn"), null, null, m(68, 2, 0.86, true, "horn"), null], {
+      bellMidi: bDb,
+      drums: dMin,
+    }),
+    bar(53, 41, Fm, addFm, [m(72, 6, 0.92, true, "horn"), null, null, null, null, null, m(68, 2, 0.84, false, "horn"), null], {
+      bellMidi: bFm,
+      drums: dMin,
+    }),
+    bar(57, 45, Am, addAm, [m(81, 3, 0.94, false, "lead"), null, null, m(76, 3, 0.9, true, "lead"), null, null, m(72, 2, 0.86, true, "lead"), null], {
+      bellMidi: bAm,
+      drums: dMin,
+    }),
+    bar(53, 41, FM, addFM, [m(81, 3, 0.94, true, "lead"), null, null, m(77, 3, 0.92, true, "lead"), null, null, m(72, 2, 0.86, true, "lead"), null], {
+      bellMidi: bFM,
+      drums: dMin,
+    }),
+    bar(56, 44, AbM, addAb, [m(80, 3, 0.96, true, "lead"), null, null, m(75, 3, 0.92, true, "lead"), null, null, m(72, 2, 0.88, true, "lead"), null], {
+      bellMidi: bAb,
+      drums: dMin,
+    }),
+    bar(52, 40, E7, addE7, [m(76, 3, 0.94, true, "lead"), null, null, m(71, 3, 0.9, true, "lead"), null, null, m(68, 2, 0.88, true, "lead"), null], {
+      bellMidi: bE7,
+      drums: dMin,
+    }),
+
+    // DEVELOPMENT (12-17): Rapid mediant pivot tension
+    bar(49, 37, DbM, addDb, [m(61, 3, 0.92, false, "cello"), null, null, m(53, 3, 0.94, true, "cello"), null, null, null, null], {
+      bellMidi: bDb,
+      drums: dMin,
+    }),
+    bar(53, 41, Fm, addFm, [m(60, 3, 0.92, true, "cello"), null, null, m(63, 3, 0.94, true, "cello"), null, null, null, null], {
+      bellMidi: bFm,
+      drums: dMin,
+    }),
+    bar(56, 44, AbM, addAb, [m(75, 3, 0.94, true, "horn"), null, null, m(72, 3, 0.9, true, "horn"), null, null, null, null], {
+      bellMidi: bAb,
+      drums: dMin,
+    }),
+    bar(52, 40, E7, addE7, [m(76, 3, 0.96, true, "horn"), null, null, m(74, 3, 0.92, true, "horn"), null, null, m(71, 2, 0.88, true, "horn"), null], {
+      bellMidi: bE7,
+      drums: dMin,
+    }),
+    bar(57, 45, Am, addAm, [m(72, 6, 0.92, true, "horn"), null, null, null, null, null, null, null], {
+      bellMidi: bAm,
+      drums: dMin,
+    }),
+    bar(53, 41, FM, addFM, [m(77, 6, 0.92, true, "horn"), null, null, null, null, null, null, null], {
+      bellMidi: bFM,
+      drums: dMin,
+    }),
+
+    // BREAKDOWN (18-19): Sparse single-octave chime breath
+    bar(49, 37, DbM, [61, null, null, 68, null, null, 65, null], [null, null, null, null, null, null, null, null], {
+      bellMidi: [77, null, null, 73, null, null, null, null],
+    }),
+    bar(52, 40, E7, [64, null, null, 68, null, null, 71, null], [null, null, null, null, null, null, null, null], {
+      bellMidi: [76, null, null, 71, null, null, null, null],
+    }),
+
+    // CLIMAX (20-27): Full Glass propulsion across Db -> Ab -> F -> E7 -> Am
+    bar(57, 45, Am, addAm, [m(81, 3, 0.98, false, "lead"), null, null, m(84, 3, 1.0, true, "lead"), null, null, m(81, 2, 0.94, true, "lead"), null], {
+      bellMidi: bAm,
+      drums: dPeak,
+    }),
+    bar(53, 41, FM, addFM, [m(81, 3, 0.98, true, "lead"), null, null, m(77, 3, 0.96, true, "lead"), null, null, m(72, 2, 0.9, true, "lead"), null], {
+      bellMidi: bFM,
+      drums: dMin,
+    }),
+    bar(49, 37, DbM, addDb, [m(80, 3, 0.98, false, "lead"), null, null, m(77, 3, 0.96, true, "lead"), null, null, m(73, 2, 0.92, true, "lead"), null], {
+      bellMidi: bDb,
+      drums: dPeak,
+    }),
+    bar(56, 44, AbM, addAb, [m(80, 3, 0.98, true, "lead"), null, null, m(84, 3, 1.0, true, "lead"), null, null, m(80, 2, 0.94, true, "lead"), null], {
+      bellMidi: bAb,
+      drums: dMin,
+    }),
+    bar(53, 41, Fm, addFm, [m(77, 3, 0.98, true, "horn"), null, null, m(75, 3, 0.94, true, "horn"), null, null, m(72, 2, 0.9, true, "horn"), null], {
+      bellMidi: bFm,
+      drums: dPeak,
+    }),
+    bar(53, 41, FM, addFM, [m(77, 3, 0.96, true, "horn"), null, null, m(76, 3, 0.92, true, "horn"), null, null, m(72, 2, 0.88, true, "horn"), null], {
+      bellMidi: bFM,
+      drums: dMin,
+    }),
+    bar(52, 40, E7, addE7, [m(74, 3, 0.96, true, "horn"), null, null, m(71, 3, 0.94, true, "horn"), null, null, m(68, 2, 0.9, true, "horn"), null], {
+      bellMidi: bE7,
+      drums: dPeak,
+    }),
+    bar(57, 45, Am, addAm, [m(76, 6, 0.98, true, "horn"), null, null, null, null, null, null, null], {
+      bellMidi: bAm,
+      drums: dMin,
+    }),
+
+    // CODA (28-31): Dissolving cleanly into A minor stillness
+    bar(53, 41, FM, addFM, [m(60, 6, 0.8, false, "cello"), null, null, null, null, null, null, null], {
+      bellMidi: bFM,
+    }),
+    bar(52, 40, E7, [64, 68, 71, 64, 68, null, null, null], [m(56, 6, 0.78, true, "cello"), null, null, null, null, null, null, null], {
+      bellMidi: bE7,
+    }),
+    bar(57, 45, Am, [69, 72, 76, 69, 72, null, 69, null], [m(57, 6, 0.76, true, "cello"), null, null, null, null, null, null, null], {
+      bellMidi: bAm,
+    }),
+    bar(57, 45, Am, [69, null, 76, null, 72, null, null, null], [null, null, null, null, null, null, null, null], {
+      bellMidi: [81, null, null, null, 88, null, null, null],
     }),
   ];
+
   return { id: "glass-minimal", flavor: "glass-minimal", bars };
 }
 
@@ -974,21 +1063,41 @@ const CORE_SCORES: Record<MusicFlavor, ConcertScore> = {
   "glass-minimal": createGlassScore(),
 };
 
-const ACT_FLAVOR_DEFAULTS: Record<AudioTrackId, MusicFlavor> = {
-  "red-coast": "kino-pulse",
-  "three-suns": "glass-minimal",
-  "surface-sky": "interstellar",
-  "droplet-qcd": "solaris-80s",
-  "black-domain": "solaris-80s",
-  "photoid-time": "interstellar",
-  "geometry-cosmos": "vangelis-cosmos",
-  dimensions: "glass-minimal",
-  "dark-forest": "interstellar",
-  "pocket-universe": "solaris-80s",
-  "redemption-time": "interstellar",
-};
+function transposeScore(score: ConcertScore, semis: number): ConcertScore {
+  if (!semis) return score;
+  const shiftNote = (n: MelodyNote | null): MelodyNote | null =>
+    n ? { ...n, midi: n.midi + semis } : null;
+  const shiftOpt = (arr: readonly (number | null)[] | undefined) =>
+    arr ? arr.map((x) => (x === null ? null : x + semis)) : undefined;
+
+  return {
+    id: `${score.id}+${semis}`,
+    flavor: score.flavor,
+    bars: score.bars.map((b) => ({
+      ...b,
+      rootMidi: b.rootMidi + semis,
+      bassMidi: b.bassMidi + semis,
+      chordVoicing: b.chordVoicing.map((m0) => m0 + semis),
+      ostinatoMidi: b.ostinatoMidi.map((x) => (x === null ? null : x + semis)),
+      bellMidi: shiftOpt(b.bellMidi),
+      bassPattern: shiftOpt(b.bassPattern),
+      guitarMidi: shiftOpt(b.guitarMidi),
+      melody: b.melody.map(shiftNote),
+      counter: b.counter?.map(shiftNote),
+      celloSustain: typeof b.celloSustain === "number" ? b.celloSustain + semis : b.celloSustain,
+    })),
+  };
+}
+
+const TRACK_SCORE_CACHE = new Map<string, ConcertScore>();
 
 export function getConcertScore(trackId: AudioTrackId, flavor?: MusicFlavor): ConcertScore {
   if (flavor) return CORE_SCORES[flavor];
-  return CORE_SCORES[ACT_FLAVOR_DEFAULTS[trackId] ?? "interstellar"];
+  const cached = TRACK_SCORE_CACHE.get(trackId);
+  if (cached) return cached;
+  const prof = ACT_MOTIFS[trackId] ?? ACT_MOTIFS["red-coast"];
+  const base = CORE_SCORES[prof.flavor];
+  const out = transposeScore(base, prof.transposeSemis);
+  TRACK_SCORE_CACHE.set(trackId, out);
+  return out;
 }

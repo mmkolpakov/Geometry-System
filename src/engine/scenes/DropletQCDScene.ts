@@ -57,6 +57,14 @@ export class DropletQCDScene implements ISceneController {
   private dropletMesh: THREE.Mesh;
   private dropletMat: THREE.MeshPhysicalMaterial;
   private dropletTail: THREE.Mesh;
+  private ribbonCapacity = 56;
+  private ribbonTrailPts: THREE.Vector3[] = [];
+  private ribbonPosArr: Float32Array;
+  private ribbonColArr: Float32Array;
+  private ribbonGeo: THREE.BufferGeometry;
+  private ribbonMesh: THREE.Mesh;
+  private ribbonWriteIdx = 0;
+  private ribbonCount = 0;
   private jupiterLimb: THREE.Mesh;
   private jupiterMoonEntries: {
     id: "io" | "europa" | "ganymede" | "callisto";
@@ -92,18 +100,21 @@ export class DropletQCDScene implements ISceneController {
     fireMat: THREE.ShaderMaterial;
     shockRing: THREE.Mesh;
     shockMat: THREE.ShaderMaterial;
+    sparks: THREE.Points;
+    sparkMat: THREE.PointsMaterial;
+    sparkDirs: Float32Array;
+    sparkPos: Float32Array;
   }[] = [];
   private pastaMeshes: Record<NuclearPastaPhase, THREE.Group>;
   private pastaShaders: THREE.ShaderMaterial[] = [];
   private neutronGas: THREE.Points;
   private lastPhase: NuclearPastaPhase | "" = "";
 
-  // Live dynamic reflection probe updated on throttled frames
+  // Live dynamic reflection probe captured cleanly per scenario (zero periodic frame stutter)
   private cubeRenderTarget: THREE.WebGLCubeRenderTarget | null = null;
   private cubeCamera: THREE.CubeCamera | null = null;
-  private inspectCubeCaptured = false;
+  private capturedScenarioKey: string | null = null;
   private isSoftware = false;
-  private frameCounter = 0;
 
   private tmpDropletPos = new THREE.Vector3();
   private tmpLeadPos = new THREE.Vector3();
@@ -166,6 +177,40 @@ export class DropletQCDScene implements ISceneController {
     this.dropletTail.position.x = -1.04;
     this.dropletGroup.add(this.dropletMesh, this.dropletTail);
     this.exteriorGroup.add(this.dropletGroup);
+
+    // Persistent dynamic hairpin plasma ribbon tracing the Droplet's sharp 100g turns
+    for (let i = 0; i < this.ribbonCapacity; i++) {
+      this.ribbonTrailPts.push(new THREE.Vector3());
+    }
+    this.ribbonPosArr = new Float32Array(this.ribbonCapacity * 2 * 3);
+    this.ribbonColArr = new Float32Array(this.ribbonCapacity * 2 * 3);
+    const ribbonIndices: number[] = [];
+    for (let i = 0; i < this.ribbonCapacity - 1; i++) {
+      const a = i * 2;
+      const b = a + 1;
+      const c = a + 2;
+      const d = a + 3;
+      ribbonIndices.push(a, b, c, b, d, c);
+    }
+    this.ribbonGeo = new THREE.BufferGeometry();
+    this.ribbonGeo.setAttribute("position", new THREE.BufferAttribute(this.ribbonPosArr, 3));
+    this.ribbonGeo.setAttribute("color", new THREE.BufferAttribute(this.ribbonColArr, 3));
+    this.ribbonGeo.setIndex(ribbonIndices);
+    this.ribbonGeo.setDrawRange(0, 0);
+    this.ribbonMesh = new THREE.Mesh(
+      this.ribbonGeo,
+      new THREE.MeshBasicMaterial({
+        vertexColors: true,
+        transparent: true,
+        opacity: 0.72,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+        side: THREE.DoubleSide,
+      }),
+    );
+    this.ribbonMesh.frustumCulled = false;
+    this.ribbonMesh.visible = false;
+    this.exteriorGroup.add(this.ribbonMesh);
 
     const jupTex = assets.loadImageTexture("./textures/jupiter.jpg");
     this.jupiterLimb = new THREE.Mesh(
@@ -282,6 +327,7 @@ export class DropletQCDScene implements ISceneController {
       assets.metalNormalTex,
       assets.envMap,
       assets.hullPBR,
+      ctx.uGlobalTime,
     );
     this.fleetGroup = builtFleet.group;
     this.shipAnchors = builtFleet.shipAnchors;
@@ -442,7 +488,8 @@ export class DropletQCDScene implements ISceneController {
       const rr = Math.hypot(shockPos.getX(v), shockPos.getZ(v));
       shockUv.setXY(v, 0.5, THREE.MathUtils.clamp((rr - 0.45) / 0.27, 0, 1));
     }
-    const fireGeo = new THREE.SphereGeometry(0.36, 20, 14);
+    const fireGeo = new THREE.SphereGeometry(0.28, 18, 12);
+    const sparkCount = 48;
     for (let k = 0; k < 6; k++) {
       const root = new THREE.Group();
       root.visible = false;
@@ -452,8 +499,8 @@ export class DropletQCDScene implements ISceneController {
         uniforms: {
           uTime: ctx.uGlobalTime,
           uProgress: { value: 0 },
-          uCoreColor: { value: new THREE.Color(1.85, 1.55, 0.95) },
-          uOuterColor: { value: new THREE.Color(1.25, 0.36, 0.08) },
+          uCoreColor: { value: new THREE.Color(1.95, 1.85, 1.45) },
+          uOuterColor: { value: new THREE.Color(0.42, 0.95, 1.75) },
           uOpacity: { value: 0 },
         },
         transparent: true,
@@ -465,7 +512,7 @@ export class DropletQCDScene implements ISceneController {
         vertexShader: SHOCK_RING_VERTEX,
         fragmentShader: SHOCK_RING_FRAGMENT,
         uniforms: {
-          uColor: { value: new THREE.Color(1.45, 0.98, 0.42) },
+          uColor: { value: new THREE.Color(0.65, 1.35, 1.95) },
           uOpacity: { value: 0 },
         },
         transparent: true,
@@ -475,9 +522,43 @@ export class DropletQCDScene implements ISceneController {
       });
       const shockRing = new THREE.Mesh(shockGeo, shockMat);
       shockRing.rotation.set(0.38 * k, 0.22 * k, 0);
-      root.add(fireball, shockRing);
+
+      // Ballistic incandescent hull shards & fusion-core molten slag spray
+      const sparkPos = new Float32Array(sparkCount * 3);
+      const sparkDirs = new Float32Array(sparkCount * 3);
+      for (let s = 0; s < sparkCount; s++) {
+        const theta = hashIndex(s + k * 61, 1) * Math.PI * 2;
+        const phi = Math.acos(2 * hashIndex(s + k * 61, 2) - 1);
+        const speed = 0.75 + hashIndex(s + k * 61, 3) * 1.85;
+        sparkDirs[3 * s] = Math.sin(phi) * Math.cos(theta) * speed;
+        sparkDirs[3 * s + 1] = Math.sin(phi) * Math.sin(theta) * speed;
+        sparkDirs[3 * s + 2] = Math.cos(phi) * speed;
+      }
+      const sparkGeo = new THREE.BufferGeometry();
+      sparkGeo.setAttribute("position", new THREE.BufferAttribute(sparkPos, 3));
+      const sparkMat = new THREE.PointsMaterial({
+        color: new THREE.Color(1.9, 1.35, 0.72),
+        size: 0.085,
+        transparent: true,
+        opacity: 0.9,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+      });
+      const sparks = new THREE.Points(sparkGeo, sparkMat);
+
+      root.add(fireball, shockRing, sparks);
       this.exteriorGroup.add(root);
-      this.detonations.push({ root, fireball, fireMat, shockRing, shockMat });
+      this.detonations.push({
+        root,
+        fireball,
+        fireMat,
+        shockRing,
+        shockMat,
+        sparks,
+        sparkMat,
+        sparkDirs,
+        sparkPos,
+      });
     }
 
     this.battleBeamMat = new THREE.MeshBasicMaterial({
@@ -495,11 +576,11 @@ export class DropletQCDScene implements ISceneController {
     this.battleBeams.visible = false;
     this.exteriorGroup.add(this.battleBeams);
 
-    const sunRim = new THREE.DirectionalLight("#fff1d6", 2.8);
+    const sunRim = new THREE.DirectionalLight("#fff3dc", 3.4);
     sunRim.position.set(-60, 45, 35);
-    const fillRim = new THREE.PointLight("#86d0eb", 3.2, 22);
-    fillRim.position.set(4.5, -2.2, 3.8);
-    this.exteriorGroup.add(sunRim, fillRim);
+    const jupiterBounce = new THREE.PointLight("#d99a62", 2.1, 32);
+    jupiterBounce.position.set(5.5, -6.8, -11.5);
+    this.exteriorGroup.add(sunRim, jupiterBounce);
 
     this.pastaMeshes = {
       gnocchi: this.buildGnocchi(),
@@ -542,12 +623,12 @@ export class DropletQCDScene implements ISceneController {
   getEnvironment(): ActEnvironmentConfig {
     return {
       selfLit: true,
-      ambientIntensity: 0.22,
+      ambientIntensity: 0.08,
       keyIntensity: 0,
-      environmentIntensity: 0.75,
+      environmentIntensity: 0.44,
       showAmbientStars: true,
       showMilkyWay: true,
-      bloomStrength: 0.32,
+      bloomStrength: 0.34,
       shadowMapEnabled: false,
       fog: null,
     };
@@ -773,24 +854,69 @@ export class DropletQCDScene implements ISceneController {
     return segIdx + frac;
   }
 
-  onEnter(ctx: EngineContext, state: ObservatoryState): void {
+  invalidateCubeProbe(): void {
+    this.capturedScenarioKey = null;
+  }
+
+  onEnter(_ctx: EngineContext, _state: ObservatoryState): void {
     this.ensureCubeProbe();
-    this.inspectCubeCaptured = false;
-    if (state.dropletView === "exterior" && this.cubeCamera) {
-      const wasTailVisible = this.dropletTail.visible;
-      this.dropletMesh.visible = false;
-      this.dropletTail.visible = false;
-      this.cubeCamera.position.copy(this.dropletGroup.position);
-      this.cubeCamera.update(ctx.renderer, ctx.scene);
-      this.dropletMesh.visible = true;
-      this.dropletTail.visible = wasTailVisible;
-      this.inspectCubeCaptured = state.dropletScenario === "inspect";
-    }
+    this.capturedScenarioKey = null;
+    this.ribbonCount = 0;
+    this.ribbonGeo.setDrawRange(0, 0);
   }
 
   onExit(_ctx: EngineContext): void {
     // Keep cubeRenderTarget allocated across act exits to avoid WebGLCubeUVMaps PMREM leaks
-    this.inspectCubeCaptured = false;
+    this.capturedScenarioKey = null;
+  }
+
+  private pushRibbonPoint(pos: THREE.Vector3, width = 0.036): void {
+    const cap = this.ribbonCapacity;
+    if (this.ribbonCount > 0) {
+      const prevIdx = (this.ribbonWriteIdx - 1 + cap) % cap;
+      if (this.ribbonTrailPts[prevIdx].distanceToSquared(pos) < 0.008) return;
+    }
+    this.ribbonTrailPts[this.ribbonWriteIdx].copy(pos);
+    this.ribbonWriteIdx = (this.ribbonWriteIdx + 1) % cap;
+    if (this.ribbonCount < cap) this.ribbonCount++;
+
+    if (this.ribbonCount < 2) {
+      this.ribbonGeo.setDrawRange(0, 0);
+      return;
+    }
+    const oldest = (this.ribbonWriteIdx - this.ribbonCount + cap) % cap;
+    for (let k = 0; k < this.ribbonCount; k++) {
+      const idx = (oldest + k) % cap;
+      const nextIdx = (oldest + Math.min(this.ribbonCount - 1, k + 1)) % cap;
+      const prevIdx = (oldest + Math.max(0, k - 1)) % cap;
+      const p = this.ribbonTrailPts[idx];
+      this.tmpNextPos.copy(this.ribbonTrailPts[nextIdx]).sub(this.ribbonTrailPts[prevIdx]);
+      if (this.tmpNextPos.lengthSq() < 1e-6) this.tmpNextPos.set(1, 0, 0);
+      this.tmpNextPos.normalize();
+      // Orthogonal up-side ribbon normal
+      this.tmpReflectPos.set(-this.tmpNextPos.z, 0.25, this.tmpNextPos.x).normalize();
+
+      const ageFrac = k / Math.max(1, this.ribbonCount - 1);
+      const halfW = width * (0.2 + 0.8 * ageFrac);
+      const vBase = k * 6;
+      this.ribbonPosArr[vBase] = p.x + this.tmpReflectPos.x * halfW;
+      this.ribbonPosArr[vBase + 1] = p.y + this.tmpReflectPos.y * halfW;
+      this.ribbonPosArr[vBase + 2] = p.z + this.tmpReflectPos.z * halfW;
+      this.ribbonPosArr[vBase + 3] = p.x - this.tmpReflectPos.x * halfW;
+      this.ribbonPosArr[vBase + 4] = p.y - this.tmpReflectPos.y * halfW;
+      this.ribbonPosArr[vBase + 5] = p.z - this.tmpReflectPos.z * halfW;
+
+      const bright = ageFrac * ageFrac;
+      this.ribbonColArr[vBase] = 0.45 * bright;
+      this.ribbonColArr[vBase + 1] = 1.25 * bright;
+      this.ribbonColArr[vBase + 2] = 1.95 * bright;
+      this.ribbonColArr[vBase + 3] = 0.45 * bright;
+      this.ribbonColArr[vBase + 4] = 1.25 * bright;
+      this.ribbonColArr[vBase + 5] = 1.95 * bright;
+    }
+    this.ribbonGeo.attributes.position.needsUpdate = true;
+    this.ribbonGeo.attributes.color.needsUpdate = true;
+    this.ribbonGeo.setDrawRange(0, (this.ribbonCount - 1) * 6);
   }
 
   update(
@@ -835,7 +961,8 @@ export class DropletQCDScene implements ISceneController {
       }
 
       if (isBattle && this.attackWaypoints.length >= 2) {
-        this.dropletGroup.scale.setScalar(0.72);
+        // Authentic strong-interaction probe vs km-scale Stellar Dreadnoughts
+        this.dropletGroup.scale.setScalar(0.28);
         const speedNorm = (elapsed * 0.145) % 1;
         const cycle = this.sampleArcPath(
           this.attackWaypoints,
@@ -849,6 +976,8 @@ export class DropletQCDScene implements ISceneController {
         this.tmpQuat.setFromUnitVectors(this.tmpAxisX, this.tmpDir);
         this.dropletGroup.quaternion.copy(this.tmpQuat);
         this.dropletTail.visible = true;
+        this.ribbonMesh.visible = true;
+        this.pushRibbonPoint(this.tmpDropletPos, 0.042);
 
         this.interceptorMesh.visible = true;
         const anchLen = Math.max(1, this.shipAnchors.length);
@@ -882,11 +1011,19 @@ export class DropletQCDScene implements ISceneController {
             det.root.visible = true;
             det.root.position.copy(wp);
             const fade = Math.sin(p * Math.PI);
-            det.fireball.scale.setScalar(0.35 + p * 1.45);
+            det.fireball.scale.setScalar(0.28 + p * 1.32);
             det.fireMat.uniforms.uProgress.value = p;
-            det.fireMat.uniforms.uOpacity.value = 0.92 * fade;
+            det.fireMat.uniforms.uOpacity.value = 0.88 * fade;
             det.shockRing.scale.setScalar(0.45 + p * 2.4);
-            det.shockMat.uniforms.uOpacity.value = 0.85 * (1 - p);
+            det.shockMat.uniforms.uOpacity.value = 0.82 * (1 - p);
+
+            for (let s = 0; s < det.sparkDirs.length / 3; s++) {
+              det.sparkPos[3 * s] = det.sparkDirs[3 * s] * p;
+              det.sparkPos[3 * s + 1] = det.sparkDirs[3 * s + 1] * p;
+              det.sparkPos[3 * s + 2] = det.sparkDirs[3 * s + 2] * p;
+            }
+            det.sparks.geometry.attributes.position.needsUpdate = true;
+            det.sparkMat.opacity = 0.95 * (1 - p * 0.85);
           } else {
             det.root.visible = false;
           }
@@ -935,7 +1072,7 @@ export class DropletQCDScene implements ISceneController {
         }
       } else if (isSword && this.swordWaypoints.length >= 2) {
         this.battleBeams.visible = false;
-        this.dropletGroup.scale.setScalar(0.72);
+        this.dropletGroup.scale.setScalar(0.32);
         const cycle = this.sampleArcPath(
           this.swordWaypoints,
           this.swordCumDist,
@@ -948,6 +1085,8 @@ export class DropletQCDScene implements ISceneController {
         this.tmpQuat.setFromUnitVectors(this.tmpAxisX, this.tmpDir);
         this.dropletGroup.quaternion.copy(this.tmpQuat);
         this.dropletTail.visible = true;
+        this.ribbonMesh.visible = true;
+        this.pushRibbonPoint(this.tmpDropletPos, 0.038);
         this.interceptorMesh.visible = false;
 
         const nSw = this.swordWaypoints.length;
@@ -971,11 +1110,19 @@ export class DropletQCDScene implements ISceneController {
               det.root.visible = true;
               det.root.position.copy(wp);
               const fade = Math.sin(p * Math.PI);
-              det.fireball.scale.setScalar(0.32 + p * 1.25);
+              det.fireball.scale.setScalar(0.28 + p * 1.18);
               det.fireMat.uniforms.uProgress.value = p;
               det.fireMat.uniforms.uOpacity.value = 0.88 * fade;
               det.shockRing.scale.setScalar(0.4 + p * 2.1);
               det.shockMat.uniforms.uOpacity.value = 0.78 * (1 - p);
+
+              for (let s = 0; s < det.sparkDirs.length / 3; s++) {
+                det.sparkPos[3 * s] = det.sparkDirs[3 * s] * p * 0.85;
+                det.sparkPos[3 * s + 1] = det.sparkDirs[3 * s + 1] * p * 0.85;
+                det.sparkPos[3 * s + 2] = det.sparkDirs[3 * s + 2] * p * 0.85;
+              }
+              det.sparks.geometry.attributes.position.needsUpdate = true;
+              det.sparkMat.opacity = 0.9 * (1 - p * 0.85);
             } else {
               det.root.visible = false;
             }
@@ -988,26 +1135,25 @@ export class DropletQCDScene implements ISceneController {
         this.dropletGroup.position.set(0, Math.sin(elapsed * 1.1) * 0.04, 0);
         this.dropletGroup.rotation.set(0, elapsed * 0.28, 0);
         this.dropletTail.visible = false;
+        this.ribbonMesh.visible = false;
         this.interceptorMesh.visible = false;
         this.battleBeams.visible = false;
         for (const det of this.detonations) det.root.visible = false;
       }
 
-      // Throttled live reflection capture without PMREM thrashing; skip static inspect re-captures
-      const mod = this.isSoftware ? 75 : isBattle || isSword ? 30 : 0;
-      const shouldCaptureInspect = !isBattle && !isSword && !this.inspectCubeCaptured;
-      const shouldCaptureBattle = mod > 0 && (++this.frameCounter % mod === 1);
-      if ((shouldCaptureInspect || shouldCaptureBattle) && this.cubeCamera) {
+      // Capture mirror CubeCamera ONCE after scenario visibility & world placement stabilize (zero battle FPS stutter!)
+      if (this.capturedScenarioKey !== scenario && this.cubeCamera) {
+        this.capturedScenarioKey = scenario;
         const wasTailVisible = this.dropletTail.visible;
+        const wasRibbonVisible = this.ribbonMesh.visible;
         this.dropletMesh.visible = false;
         this.dropletTail.visible = false;
+        this.ribbonMesh.visible = false;
         this.cubeCamera.position.copy(this.dropletGroup.position);
         this.cubeCamera.update(ctx.renderer, ctx.scene);
         this.dropletMesh.visible = true;
         this.dropletTail.visible = wasTailVisible;
-        if (shouldCaptureInspect) this.inspectCubeCaptured = true;
-      } else if (isBattle || isSword) {
-        this.inspectCubeCaptured = false;
+        this.ribbonMesh.visible = wasRibbonVisible;
       }
 
       if (isBattle) {

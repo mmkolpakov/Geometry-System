@@ -89,10 +89,14 @@ export function HudActStepper() {
 
       <div className="obs-bar pointer-events-auto hidden items-center gap-2 rounded-xl px-3 py-1.5 text-xs lg:flex">
         <CompactScaleReadout className="font-mono-tabular text-cyan" />
-        <span className="text-ink-muted">·</span>
-        <span className="text-ink-muted">
-          {act === "surface-sky" ? ui.surfaceDragHint : ui.dragHint}
-        </span>
+        {(act === "red-coast" || act === "dark-forest" || act === "surface-sky") && (
+          <>
+            <span className="text-ink-muted">·</span>
+            <span className="text-ink-muted">
+              {act === "surface-sky" ? ui.surfaceDragHint : ui.dragHint}
+            </span>
+          </>
+        )}
       </div>
     </footer>
   );

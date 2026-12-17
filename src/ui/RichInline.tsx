@@ -2,7 +2,7 @@ import { Fragment, type ReactNode } from "react";
 import { useKatex } from "./katexLoader";
 
 function renderInlineMarkdown(text: string, keyPrefix: string): ReactNode[] {
-  const parts = text.split(/(\*\*[^*]+\*\*|\*[^*]+\*)/g);
+  const parts = text.split(/(\*\*[^*]+\*\*|\*[^*]+\*|`[^`]+`)/g);
   return parts.map((part, idx) => {
     if (part.startsWith("**") && part.endsWith("**") && part.length > 4) {
       return (
@@ -16,6 +16,16 @@ function renderInlineMarkdown(text: string, keyPrefix: string): ReactNode[] {
         <em key={`${keyPrefix}-i-${idx}`} className="italic text-ink-primary">
           {part.slice(1, -1)}
         </em>
+      );
+    }
+    if (part.startsWith("`") && part.endsWith("`") && part.length > 2) {
+      return (
+        <code
+          key={`${keyPrefix}-c-${idx}`}
+          className="rounded bg-white/8 px-1 py-0.5 font-mono-tabular text-[0.9em] text-cyan-bright"
+        >
+          {part.slice(1, -1)}
+        </code>
       );
     }
     return <Fragment key={`${keyPrefix}-t-${idx}`}>{part}</Fragment>;

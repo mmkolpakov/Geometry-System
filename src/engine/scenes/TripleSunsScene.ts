@@ -117,9 +117,9 @@ export class TripleSunsScene implements ISceneController {
       let coronaShell: THREE.Mesh | null = null;
       let ptLight: THREE.PointLight | null = null;
       if (isStar) {
-        corona = ctx.createCoronaSprite(b.tempK, 3.2, 0.56);
-        flare = ctx.createAnamorphicFlare(b.tempK, 3.8, 0.85, 0.24);
-        coronaShell = ctx.createCoronaShell(b.tempK, 1.42);
+        corona = ctx.createCoronaSprite(b.tempK, 3.0, 0.44);
+        flare = ctx.createAnamorphicFlare(b.tempK, 2.8, 0.58, 0.11);
+        coronaShell = ctx.createCoronaShell(b.tempK, 1.36);
         mesh.add(corona, flare, coronaShell);
         ptLight = new THREE.PointLight(new THREE.Color(lr, lg, lb), 2.1, 36, 0.45);
         mesh.add(ptLight);

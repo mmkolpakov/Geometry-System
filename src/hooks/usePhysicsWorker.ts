@@ -82,6 +82,14 @@ export function usePhysicsWorker(): PhysicsController {
       integrator: s.integrator,
       perturbationVx: s.perturbationVx,
     } satisfies WorkerCommand);
+    if (s.act === "surface-sky") {
+      w.postMessage({
+        type: "step",
+        epoch: nextEpoch,
+        dt: 0,
+        needSky: true,
+      } satisfies WorkerCommand);
+    }
   };
 
   useEffect(() => {
@@ -91,7 +99,17 @@ export function usePhysicsWorker(): PhysicsController {
     }
     const wasNull = !workerRef.current;
     const w = ensureWorker();
-    if (w && wasNull) sendInit();
+    if (w && wasNull) {
+      sendInit();
+    } else if (w && act === "surface-sky") {
+      // Immediately evaluate surface sky when switching from three-suns even while paused
+      w.postMessage({
+        type: "step",
+        epoch: epochRef.current,
+        dt: 0,
+        needSky: true,
+      } satisfies WorkerCommand);
+    }
 
     // Backpressure-gated step driver (never queues unbounded step bursts or steps while tab is hidden)
     const timer = window.setInterval(() => {
@@ -125,9 +143,13 @@ export function usePhysicsWorker(): PhysicsController {
     };
   }, []);
 
-  // Re-init whenever preset or perturbation changes while worker is active
+  const prevInitParamsRef = useRef<{ preset: string; vx: number } | null>(null);
+  // Re-init whenever preset or perturbation changes while worker is active (skip initial mount duplicate)
   useEffect(() => {
-    sendInit();
+    const prev = prevInitParamsRef.current;
+    prevInitParamsRef.current = { preset: triplePreset, vx: perturbationVx };
+    if (!prev || (prev.preset === triplePreset && prev.vx === perturbationVx)) return;
+    if (workerRef.current) sendInit();
   }, [triplePreset, perturbationVx]);
 
   // Live integrator toggle (Yoshida-4 <-> RK4) without resetting orbit

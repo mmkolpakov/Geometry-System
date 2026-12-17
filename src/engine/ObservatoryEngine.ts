@@ -235,20 +235,21 @@ export class ObservatoryEngine {
     try {
       const w = Math.max(1, this.container.clientWidth || window.innerWidth);
       const h = Math.max(1, this.container.clientHeight || window.innerHeight);
-      const maxSamples = Math.min(2, this.renderer.capabilities.maxSamples ?? 0);
-      const msaaSamples = isSw || dpr >= 1.75 ? 0 : maxSamples;
+      const maxSamples = 0;
+      const msaaSamples = maxSamples;
       this.composerTarget = new THREE.WebGLRenderTarget(w, h, {
         type: THREE.HalfFloatType,
         samples: msaaSamples,
       });
+      const bloomDpr = Math.min(dpr, 1.5);
       this.composer = new EffectComposer(this.renderer, this.composerTarget);
       this.composer.setPixelRatio(dpr);
       this.composer.addPass(new RenderPass(this.scene, this.camera));
       const bloomScale = isSw ? 0.25 : 0.5;
       this.bloomPass = new UnrealBloomPass(
         new THREE.Vector2(
-          Math.max(1, Math.floor(w * bloomScale)),
-          Math.max(1, Math.floor(h * bloomScale)),
+          Math.max(1, Math.floor(w * bloomDpr * bloomScale)),
+          Math.max(1, Math.floor(h * bloomDpr * bloomScale)),
         ),
         0.26,
         0.54,
@@ -522,9 +523,10 @@ export class ObservatoryEngine {
       this.composer.setSize(w, h);
     }
     const bloomScale = this.ctx.isSoftwareRenderer ? 0.25 : 0.5;
+    const bloomDpr = Math.min(dpr, 1.5);
     this.bloomPass?.resolution.set(
-      Math.max(1, Math.floor(w * dpr * bloomScale)),
-      Math.max(1, Math.floor(h * dpr * bloomScale)),
+      Math.max(1, Math.floor(w * bloomDpr * bloomScale)),
+      Math.max(1, Math.floor(h * bloomDpr * bloomScale)),
     );
     this.fxaaPass?.material.uniforms.resolution.value.set(
       1 / Math.max(1, w * dpr),
@@ -644,10 +646,18 @@ export class ObservatoryEngine {
   private onContextRestored = (): void => {
     this.contextLost = false;
     this.prevFrameMs = performance.now();
+    this.resizeDirty = true;
+    this.assets.regenerateEnvMap(this.renderer, (envMap) => {
+      if (!this.disposed) this.scene.environment = envMap;
+    });
+    const droplet = this.controllers.get("droplet-qcd") as
+      | { invalidateCubeProbe?: () => void }
+      | undefined;
+    droplet?.invalidateCubeProbe?.();
   };
 
   private tick = (nowMs: number): void => {
-    if (this.disposed || document.hidden || this.contextLost) {
+    if (this.disposed || document.hidden || this.contextLost || this.capturingWallpaper) {
       this.prevFrameMs = nowMs;
       return;
     }
@@ -669,9 +679,11 @@ export class ObservatoryEngine {
       this.activateAct(state.act, false);
     }
     if (state.cameraResetCounter !== this.lastCamReset) {
-      this.lastCamReset = state.cameraResetCounter;
       const resetTarget = this.controllers.get(state.act);
-      if (resetTarget) this.cameraRig.applyPreset(resetTarget.camera, false);
+      if (resetTarget) {
+        this.lastCamReset = state.cameraResetCounter;
+        this.cameraRig.applyPreset(resetTarget.camera, false);
+      }
     }
     if (state.cameraZoomCounter !== this.lastCamZoomCounter) {
       this.lastCamZoomCounter = state.cameraZoomCounter;
@@ -801,9 +813,10 @@ export class ObservatoryEngine {
         this.composer.setSize(rw, rh);
       }
       const rwScale = this.ctx.isSoftwareRenderer ? 0.25 : 0.5;
+      const rwBloomDpr = Math.min(restoreDpr, 1.5);
       this.bloomPass?.resolution.set(
-        Math.max(1, Math.floor(rw * restoreDpr * rwScale)),
-        Math.max(1, Math.floor(rh * restoreDpr * rwScale)),
+        Math.max(1, Math.floor(rw * rwBloomDpr * rwScale)),
+        Math.max(1, Math.floor(rh * rwBloomDpr * rwScale)),
       );
       this.fxaaPass?.material.uniforms.resolution.value.set(
         1 / Math.max(1, rw * restoreDpr),

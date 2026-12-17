@@ -1,6 +1,7 @@
 /**
  * Act 07 — Constant-Curvature Manifolds (Polar S^2 Sphere Closure),
- * Volumetric Geodesic Tubes, Gravitational Waves & Bobrick-Martire-Fuchs Warp Vessel.
+ * Continuous Geodesic Triangles + Parallel-Transport Holonomy,
+ * Spiral Gravitational Waves (synced at 4.8 rad/s) & Bobrick–Martire–Fuchs / Alcubierre Warp Vessel.
  */
 
 import * as THREE from "three";
@@ -11,8 +12,8 @@ import { PALETTE } from "../palette";
 import {
   CURVATURE_SURFACE_FRAGMENT,
   CURVATURE_SURFACE_VERTEX,
-  WAVE_SHELL_FRAGMENT,
-  WAVE_SHELL_VERTEX,
+  WARP_METRIC_FRAGMENT,
+  WARP_METRIC_VERTEX,
 } from "../shaders";
 import { buildCurvatureStarship } from "../spacecraftModels";
 import type {
@@ -30,7 +31,8 @@ class WarpMetricOverlay {
   private solidMesh: THREE.Mesh;
   private wireMesh: THREE.Mesh;
   private shipGroup = new THREE.Group();
-  private bubbleMat: THREE.ShaderMaterial;
+  private warpShellMat: THREE.ShaderMaterial;
+  private necTorus: THREE.Mesh;
   private fieldRingsMat: THREE.MeshBasicMaterial[];
   private drivePlumeMat: THREE.ShaderMaterial;
   private lastKey = "";
@@ -67,41 +69,52 @@ class WarpMetricOverlay {
         vertexColors: true,
         wireframe: true,
         transparent: true,
-        opacity: 0.3,
+        opacity: 0.28,
         depthWrite: false,
       }),
     );
     this.group.add(this.solidMesh, this.wireMesh);
 
-    const built = buildCurvatureStarship(ctx.assets.metalNormalTex, ctx.assets.envMap);
+    const built = buildCurvatureStarship(
+      ctx.assets.metalNormalTex,
+      ctx.assets.envMap,
+      ctx.assets.hullPBR,
+    );
     this.fieldRingsMat = built.coilMaterials;
     this.drivePlumeMat = built.plumeMaterial;
     this.shipGroup.add(built.ship);
 
-    this.bubbleMat = new THREE.ShaderMaterial({
-      vertexShader: WAVE_SHELL_VERTEX,
-      fragmentShader: WAVE_SHELL_FRAGMENT,
+    this.warpShellMat = new THREE.ShaderMaterial({
+      vertexShader: WARP_METRIC_VERTEX,
+      fragmentShader: WARP_METRIC_FRAGMENT,
       uniforms: {
-        uColor: { value: new THREE.Color(0.55, 1.25, 1.65) },
-        uOpacity: { value: 0.44 },
+        uTime: ctx.uGlobalTime,
+        uBeta: { value: 0.65 },
+        uFtlViolation: { value: 0 },
       },
       transparent: true,
       depthWrite: false,
       side: THREE.DoubleSide,
       blending: THREE.AdditiveBlending,
     });
-    this.shipGroup.add(new THREE.Mesh(new THREE.SphereGeometry(0.94, 36, 24), this.bubbleMat));
+    const warpShell = new THREE.Mesh(
+      new THREE.SphereGeometry(0.96, 36, 24),
+      this.warpShellMat,
+    );
+    warpShell.scale.set(1.22, 0.92, 0.92);
+    this.shipGroup.add(warpShell);
 
-    const bubbleRing = new THREE.Mesh(
-      new THREE.TorusGeometry(1.02, 0.011, 10, 72),
+    // Alcubierre exotic negative-energy belt shown exclusively for superluminal v >= c
+    this.necTorus = new THREE.Mesh(
+      new THREE.TorusGeometry(0.92, 0.032, 12, 72),
       new THREE.MeshBasicMaterial({
-        color: new THREE.Color(0.55, 1.15, 1.48),
+        color: new THREE.Color(1.55, 0.28, 0.42),
         transparent: true,
-        opacity: 0.42,
+        opacity: 0.72,
       }),
     );
-    bubbleRing.rotation.x = Math.PI / 2;
-    this.shipGroup.add(bubbleRing);
+    this.necTorus.rotation.y = Math.PI / 2;
+    this.shipGroup.add(this.necTorus);
 
     this.shipGroup.position.y = 0.65;
     this.group.add(this.shipGroup);
@@ -109,6 +122,12 @@ class WarpMetricOverlay {
 
   update(beta: number, elapsed: number): void {
     this.shipGroup.position.y = 0.65 + Math.sin(elapsed * 2.0) * 0.035;
+    const isFtl = Math.abs(beta) >= 1;
+    this.warpShellMat.uniforms.uBeta.value = beta;
+    this.warpShellMat.uniforms.uFtlViolation.value = isFtl ? 1.0 : 0.0;
+    this.necTorus.visible = isFtl;
+    this.drivePlumeMat.uniforms.uTime.value = elapsed;
+
     const key = beta.toFixed(2);
     if (key === this.lastKey) return;
     this.lastKey = key;
@@ -135,13 +154,11 @@ class WarpMetricOverlay {
     geo.computeVertexNormals();
     geo.computeBoundingSphere();
 
-    if (Math.abs(beta) < 1) {
-      (this.bubbleMat.uniforms.uColor.value as THREE.Color).setRGB(0.55, 1.25, 1.65);
-      (this.drivePlumeMat.uniforms.uColor.value as THREE.Color).setRGB(0.55, 1.25, 1.75);
+    if (!isFtl) {
+      (this.drivePlumeMat.uniforms.uCoreColor.value as THREE.Color).setRGB(0.55, 1.25, 1.75);
       for (const m of this.fieldRingsMat) m.color.setRGB(0.58, 1.18, 1.48);
     } else {
-      (this.bubbleMat.uniforms.uColor.value as THREE.Color).setRGB(1.65, 0.72, 0.35);
-      (this.drivePlumeMat.uniforms.uColor.value as THREE.Color).setRGB(1.65, 0.72, 0.32);
+      (this.drivePlumeMat.uniforms.uCoreColor.value as THREE.Color).setRGB(1.65, 0.72, 0.32);
       for (const m of this.fieldRingsMat) m.color.setRGB(1.55, 0.68, 0.32);
     }
   }
@@ -163,9 +180,12 @@ export class GeometryCosmosScene implements ISceneController {
   private curvatureMesh: THREE.Mesh;
   private curvatureMat: THREE.ShaderMaterial;
   private geodesicGroup = new THREE.Group();
-  private geodesicTubeMesh: THREE.Mesh | null = null;
+  private geodesicEdges: THREE.Mesh[] = [];
   private geodesicTubeMat: THREE.MeshStandardMaterial;
   private curvaturePins: THREE.Mesh[] = [];
+  private holonomyGroup = new THREE.Group();
+  private holonomyRefArrow: THREE.ArrowHelper;
+  private holonomyRotArrow: THREE.ArrowHelper;
   private gwRingPoints: THREE.Points;
   private gwBinaryGroup = new THREE.Group();
   private warpOverlay: WarpMetricOverlay;
@@ -209,6 +229,7 @@ export class GeometryCosmosScene implements ISceneController {
       fragmentShader: CURVATURE_SURFACE_FRAGMENT,
       uniforms: {
         uGwActive: { value: 0 },
+        uCurvatureK: { value: 1.0 },
         uTime: { value: 0 },
       },
       transparent: true,
@@ -234,12 +255,32 @@ export class GeometryCosmosScene implements ISceneController {
       roughness: 0.22,
       metalness: 0.75,
     });
-    const pinGeo = new THREE.SphereGeometry(0.055, 16, 12);
+    const pinGeo = new THREE.SphereGeometry(0.058, 16, 12);
     for (let p = 0; p < 3; p++) {
       const pin = new THREE.Mesh(pinGeo, pinMat);
       this.curvaturePins.push(pin);
       this.geodesicGroup.add(pin);
     }
+
+    // Parallel-transport holonomy vector pair anchored at vertex 0
+    this.holonomyRefArrow = new THREE.ArrowHelper(
+      new THREE.Vector3(1, 0, 0),
+      new THREE.Vector3(),
+      0.42,
+      0x4ebde0,
+      0.11,
+      0.06,
+    );
+    this.holonomyRotArrow = new THREE.ArrowHelper(
+      new THREE.Vector3(1, 0, 0),
+      new THREE.Vector3(),
+      0.42,
+      0xf59e0b,
+      0.11,
+      0.06,
+    );
+    this.holonomyGroup.add(this.holonomyRefArrow, this.holonomyRotArrow);
+    this.geodesicGroup.add(this.holonomyGroup);
 
     const ringGeo = new THREE.BufferGeometry();
     ringGeo.setAttribute("position", new THREE.BufferAttribute(new Float32Array(48 * 3), 3));
@@ -302,7 +343,7 @@ export class GeometryCosmosScene implements ISceneController {
     surfaceLift = 0,
   ): THREE.Vector3 {
     const flatRadius = 2.05;
-    if (K > 0.02) {
+    if (K > 0.008) {
       const kEff = Math.min(1, K);
       const rClosed = THREE.MathUtils.lerp(flatRadius / Math.PI, 1.42, kEff);
       const rCap = rClosed / kEff;
@@ -313,9 +354,9 @@ export class GeometryCosmosScene implements ISceneController {
       const z = rho * Math.sin(az);
       out.set(x, y, z);
       if (surfaceLift > 0) {
-        const len = Math.max(1e-5, Math.hypot(x, y - (K * rClosed - rCap), z));
+        const len = Math.max(1e-5, Math.hypot(x, y - (kEff * rClosed - rCap), z));
         out.x += (x / len) * surfaceLift;
-        out.y += ((y - (K * rClosed - rCap)) / len) * surfaceLift;
+        out.y += ((y - (kEff * rClosed - rCap)) / len) * surfaceLift;
         out.z += (z / len) * surfaceLift;
       }
       return out;
@@ -326,8 +367,90 @@ export class GeometryCosmosScene implements ISceneController {
     return out.set(px, py, pz);
   }
 
-  private mapDiskPoint(x: number, y: number, K: number, out: THREE.Vector3): THREE.Vector3 {
-    return this.mapPolarCurvature(Math.min(0.95, Math.hypot(x, y)), Math.atan2(y, x), K, out, 0.03);
+  private surfaceNormalAtPolar(rNorm: number, az: number, K: number): THREE.Vector3 {
+    if (K > 0.008) {
+      const kEff = Math.min(1, K);
+      const theta = kEff * Math.PI * rNorm;
+      return new THREE.Vector3(
+        Math.sin(theta) * Math.cos(az),
+        Math.cos(theta),
+        Math.sin(theta) * Math.sin(az),
+      ).normalize();
+    }
+    const flatRadius = 2.05;
+    const x = flatRadius * rNorm * Math.cos(az);
+    const z = flatRadius * rNorm * Math.sin(az);
+    const dHx = -K * 0.64 * x;
+    const dHz = K * 0.64 * z;
+    return new THREE.Vector3(-dHx, 1, -dHz).normalize();
+  }
+
+  private buildContinuousEdgePoints(
+    pA: THREE.Vector2,
+    pB: THREE.Vector2,
+    K: number,
+    steps = 28,
+  ): THREE.Vector3[] {
+    const pts: THREE.Vector3[] = [];
+    if (K > 0.008) {
+      // Exact great-circle SLERP in intrinsic spherical polar space -> continuous across K in (0, 1]
+      const kEff = Math.min(1, K);
+      const rClosed = THREE.MathUtils.lerp(2.05 / Math.PI, 1.42, kEff);
+      const rCap = rClosed / kEff;
+      const toDir = (p: THREE.Vector2) => {
+        const th = kEff * Math.PI * Math.min(0.95, p.length());
+        const az = Math.atan2(p.y, p.x);
+        return new THREE.Vector3(
+          Math.sin(th) * Math.cos(az),
+          Math.cos(th),
+          Math.sin(th) * Math.sin(az),
+        ).normalize();
+      };
+      const na = toDir(pA);
+      const nb = toDir(pB);
+      const omega = Math.acos(THREE.MathUtils.clamp(na.dot(nb), -1, 1));
+      const sinO = Math.sin(omega);
+      const centerY = kEff * rClosed - rCap;
+      for (let s = 0; s <= steps; s++) {
+        const t = s / steps;
+        const dir =
+          sinO > 1e-5
+            ? new THREE.Vector3()
+                .addScaledVector(na, Math.sin((1 - t) * omega) / sinO)
+                .addScaledVector(nb, Math.sin(t * omega) / sinO)
+                .normalize()
+            : na.clone().lerp(nb, t).normalize();
+        pts.push(
+          new THREE.Vector3(
+            dir.x * (rCap + 0.032),
+            centerY + dir.y * (rCap + 0.032),
+            dir.z * (rCap + 0.032),
+          ),
+        );
+      }
+      return pts;
+    }
+
+    // K <= 0: smooth flat-to-hyperbolic inward Poincare geodesic bowing + saddle lift
+    const negAbs = Math.max(0, -K);
+    for (let s = 0; s <= steps; s++) {
+      const t = s / steps;
+      const px = THREE.MathUtils.lerp(pA.x, pB.x, t);
+      const py = THREE.MathUtils.lerp(pA.y, pB.y, t);
+      const bow = 1 - negAbs * 0.42 * 4 * t * (1 - t);
+      const bx = px * bow;
+      const by = py * bow;
+      pts.push(
+        this.mapPolarCurvature(
+          Math.min(0.95, Math.hypot(bx, by)),
+          Math.atan2(by, bx),
+          K,
+          new THREE.Vector3(),
+          0.032,
+        ),
+      );
+    }
+    return pts;
   }
 
   private updateCurvatureGeometry(
@@ -340,6 +463,7 @@ export class GeometryCosmosScene implements ISceneController {
     const pos = geo.attributes.position as THREE.BufferAttribute;
 
     this.curvatureMat.uniforms.uGwActive.value = gwActive ? 1.0 : 0.0;
+    this.curvatureMat.uniforms.uCurvatureK.value = K;
 
     if (key !== this.lastCurvKey) {
       this.lastCurvKey = key;
@@ -361,7 +485,6 @@ export class GeometryCosmosScene implements ISceneController {
       }
       pos.needsUpdate = true;
       geo.computeVertexNormals();
-      // Clamp central zenith vertex normals cleanly upward so poles stay pinch-free
       const nrmAttr = geo.attributes.normal as THREE.BufferAttribute;
       for (let ia = 0; ia <= CURVATURE_ANG_SEGS; ia++) {
         nrmAttr.setXYZ(ia, 0, 1, 0);
@@ -370,54 +493,62 @@ export class GeometryCosmosScene implements ISceneController {
       geo.computeBoundingSphere();
 
       if (!gwActive) {
-        const kind = K > 0.15 ? "sphere" : K < -0.15 ? "hyperbolic" : "flat";
-        const tri = createTriangle(kind, scale);
-        const curvePts: THREE.Vector3[] = [];
-        const tmpA = new THREE.Vector2();
-        const tmpB = new THREE.Vector2();
-        for (const edge of tri.paths) {
-          for (let i = 0; i < edge.length - 1; i++) {
-            const p0 = edge[i];
-            const p1 = edge[i + 1];
-            const subSteps = edge.length <= 2 ? 24 : 2;
-            tmpA.set(p0.x, p0.y);
-            tmpB.set(p1.x, p1.y);
-            for (let s = 0; s < subSteps; s++) {
-              const t = s / subSteps;
-              curvePts.push(
-                this.mapDiskPoint(
-                  THREE.MathUtils.lerp(tmpA.x, tmpB.x, t),
-                  THREE.MathUtils.lerp(tmpA.y, tmpB.y, t),
-                  K,
-                  new THREE.Vector3(),
-                ),
-              );
-            }
-          }
+        for (const m of this.geodesicEdges) {
+          m.geometry.dispose();
+          this.geodesicGroup.remove(m);
         }
-        if (curvePts.length >= 3) {
-          const tubeGeo = new THREE.TubeGeometry(
-            new THREE.CatmullRomCurve3(curvePts, true),
-            120,
-            0.022,
-            8,
-            true,
+        this.geodesicEdges = [];
+
+        const rVert = 0.62 * scale;
+        const verts2D = [0, 1, 2].map((j) => {
+          const ang = -Math.PI / 2 + (j * Math.PI * 2) / 3;
+          return new THREE.Vector2(Math.cos(ang) * rVert, Math.sin(ang) * rVert);
+        });
+
+        for (let e = 0; e < 3; e++) {
+          const edgePts = this.buildContinuousEdgePoints(
+            verts2D[e],
+            verts2D[(e + 1) % 3],
+            K,
+            28,
           );
-          if (this.geodesicTubeMesh) {
-            this.geodesicTubeMesh.geometry.dispose();
-            this.geodesicTubeMesh.geometry = tubeGeo;
-          } else {
-            this.geodesicTubeMesh = new THREE.Mesh(tubeGeo, this.geodesicTubeMat);
-            this.geodesicGroup.add(this.geodesicTubeMesh);
-          }
+          const tubeGeo = new THREE.TubeGeometry(
+            new THREE.CatmullRomCurve3(edgePts, false),
+            36,
+            0.021,
+            8,
+            false,
+          );
+          const tube = new THREE.Mesh(tubeGeo, this.geodesicTubeMat);
+          this.geodesicGroup.add(tube);
+          this.geodesicEdges.push(tube);
+
+          const v = verts2D[e];
+          this.mapPolarCurvature(
+            Math.min(0.95, v.length()),
+            Math.atan2(v.y, v.x),
+            K,
+            this.tmpVec,
+            0.032,
+          );
+          this.curvaturePins[e].position.copy(this.tmpVec);
         }
-        for (let c = 0; c < 3; c++) {
-          const edgeStart = tri.paths[c]?.[0];
-          if (edgeStart && this.curvaturePins[c]) {
-            this.mapDiskPoint(edgeStart.x, edgeStart.y, K, this.tmpVec);
-            this.curvaturePins[c].position.copy(this.tmpVec);
-          }
-        }
+
+        // Update Gauss-Bonnet parallel-transport holonomy vector at vertex 0
+        const triMetric = createTriangle(K >= 0 ? "sphere" : "hyperbolic", scale);
+        const defectRad =
+          THREE.MathUtils.degToRad(triMetric.angleSum - 180) * Math.abs(K);
+        const v0 = verts2D[0];
+        const v0R = Math.min(0.95, v0.length());
+        const v0Az = Math.atan2(v0.y, v0.x);
+        this.holonomyGroup.position.copy(this.curvaturePins[0].position);
+        const surfN = this.surfaceNormalAtPolar(v0R, v0Az, K);
+        const tangRef = new THREE.Vector3(1, 0, 0)
+          .addScaledVector(surfN, -surfN.x)
+          .normalize();
+        const tangRot = tangRef.clone().applyAxisAngle(surfN, defectRad).normalize();
+        this.holonomyRefArrow.setDirection(tangRef);
+        this.holonomyRotArrow.setDirection(tangRot);
       }
     }
   }
@@ -443,13 +574,19 @@ export class GeometryCosmosScene implements ISceneController {
     this.gwRingPoints.visible = state.gwRipples && !state.warpMode;
     this.gwBinaryGroup.visible = state.gwRipples && !state.warpMode;
     if (state.gwRipples && !state.warpMode) {
+      // Binary orbit frequency = omega_gw / 2 = 2.4 rad/s (synced with 4.8 rad/s GW phase)
       this.gwBinaryGroup.rotation.y = elapsed * 2.4;
       const pts = this.gwRingPoints.geometry.attributes.position as THREE.BufferAttribute;
-      const strain = 0.08 * Math.sin(elapsed * 4.8);
+      const strain = 0.09 * Math.sin(elapsed * 4.8);
       for (let i = 0; i < pts.count; i++) {
         const a = (i / pts.count) * Math.PI * 2;
         const r0 = 2.35;
-        pts.setXYZ(i, Math.cos(a) * r0 * (1 + strain), 0.35, Math.sin(a) * r0 * (1 - strain));
+        pts.setXYZ(
+          i,
+          Math.cos(a) * r0 * (1 + strain),
+          0.35,
+          Math.sin(a) * r0 * (1 - strain),
+        );
       }
       pts.needsUpdate = true;
     }

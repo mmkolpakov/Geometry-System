@@ -5,6 +5,7 @@
  */
 
 import * as THREE from "three";
+import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { SYSTEM_BODIES } from "../../../domain/systems";
 import type { ObservatoryState } from "../../../state/observatoryStore";
 import {
@@ -89,6 +90,7 @@ export class SolarEraStructures {
       0.145,
       assets.metalNormalTex,
       "space-elevator",
+      assets.envMap,
     );
     this.crisisEarthElevators.group.visible = false;
     this.earthElevatorTiltPivot.add(this.crisisEarthElevators.group);
@@ -151,33 +153,65 @@ export class SolarEraStructures {
 
     // Mini Combined Earth-Jupiter Doomsday Fleet + specular chrome Droplet
     const dfGroup = new THREE.Group();
-    const shipGeo = new THREE.ConeGeometry(0.022, 0.28, 8);
-    shipGeo.rotateX(Math.PI / 2);
+    const hullParts: THREE.BufferGeometry[] = [];
+    const bodyCone = new THREE.ConeGeometry(0.018, 0.22, 8);
+    const radBox = new THREE.BoxGeometry(0.11, 0.005, 0.085);
+    const aftCol = new THREE.CylinderGeometry(0.016, 0.018, 0.06, 8);
+    bodyCone.rotateX(Math.PI / 2);
+    aftCol.rotateX(Math.PI / 2);
+    radBox.translate(0, 0, -0.04);
+    aftCol.translate(0, 0, -0.08);
+    hullParts.push(bodyCone.toNonIndexed(), radBox.toNonIndexed(), aftCol.toNonIndexed());
+    bodyCone.dispose();
+    radBox.dispose();
+    aftCol.dispose();
+    const shipGeo = mergeGeometries(hullParts, false)!;
+    for (const p of hullParts) p.dispose();
     const hullMat = new THREE.MeshStandardMaterial({
-      color: "#cbd8e8",
-      metalness: 0.82,
+      color: "#b8c7da",
+      metalness: 0.85,
       roughness: 0.28,
       emissive: "#284b6e",
-      emissiveIntensity: 0.45,
+      emissiveIntensity: 0.35,
       normalMap: assets.metalNormalTex,
     });
-    const fleetInst = new THREE.InstancedMesh(shipGeo, hullMat, 16);
+    const fleetInst = new THREE.InstancedMesh(shipGeo, hullMat, 24);
+    const drivePos = new Float32Array(24 * 3);
     const dummy = new THREE.Object3D();
-    for (let i = 0; i < 16; i++) {
-      const col = (i % 4) - 1.5;
-      const row = Math.floor(i / 4) - 1.5;
-      dummy.position.set(col * 0.14, row * 0.09, ((i * 7) % 3 - 1) * 0.08);
-      dummy.scale.set(1.1, 0.68, 1);
+    for (let i = 0; i < 24; i++) {
+      const col = (i % 6) - 2.5;
+      const row = Math.floor(i / 6) - 1.5;
+      const sx = col * 0.115;
+      const sy = row * 0.085;
+      const sz = ((i * 7) % 3 - 1) * 0.085;
+      dummy.position.set(sx, sy, sz);
+      dummy.scale.set(1.0, 0.82, 1);
       dummy.updateMatrix();
       fleetInst.setMatrixAt(i, dummy.matrix);
+      drivePos[3 * i] = sx;
+      drivePos[3 * i + 1] = sy;
+      drivePos[3 * i + 2] = sz - 0.125;
     }
     fleetInst.instanceMatrix.needsUpdate = true;
+    const driveGeo = new THREE.BufferGeometry();
+    driveGeo.setAttribute("position", new THREE.BufferAttribute(drivePos, 3));
+    const drivesPts = new THREE.Points(
+      driveGeo,
+      new THREE.PointsMaterial({
+        color: "#6ad8ff",
+        size: 0.042,
+        transparent: true,
+        opacity: 0.9,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+      }),
+    );
     const dropPts = [
-      new THREE.Vector2(0, -0.045),
-      new THREE.Vector2(0.024, -0.025),
-      new THREE.Vector2(0.028, 0.0),
-      new THREE.Vector2(0.015, 0.032),
-      new THREE.Vector2(0, 0.052),
+      new THREE.Vector2(0, -0.022),
+      new THREE.Vector2(0.012, -0.012),
+      new THREE.Vector2(0.015, 0.0),
+      new THREE.Vector2(0.008, 0.018),
+      new THREE.Vector2(0, 0.028),
     ];
     const dropGeo = new THREE.LatheGeometry(dropPts, 16);
     dropGeo.rotateX(Math.PI / 2);
@@ -186,14 +220,14 @@ export class SolarEraStructures {
       new THREE.MeshPhysicalMaterial({
         color: "#e6f5ff",
         metalness: 1.0,
-        roughness: 0.02,
+        roughness: 0.01,
         clearcoat: 1.0,
         envMap: assets.envMap,
         envMapIntensity: 1.8,
       }),
     );
-    dropletProbe.position.set(0, 0.03, 0.48);
-    dfGroup.add(fleetInst, dropletProbe);
+    dropletProbe.position.set(0, 0.02, 0.44);
+    dfGroup.add(fleetInst, drivesPts, dropletProbe);
     dfGroup.traverse((o) => {
       o.userData.bodyId = "doomsday-fleet";
     });
@@ -243,7 +277,7 @@ export class SolarEraStructures {
     const saturnCity = buildBunkerCity(
       assets.metalNormalTex,
       assets.envMap,
-      "bunker-jupiter",
+      "bunker-saturn",
       "#ffd480",
     );
     saturnCity.scale.setScalar(0.34);

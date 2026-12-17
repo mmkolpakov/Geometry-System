@@ -96,9 +96,10 @@ export function PhotoidControls({
         </button>
         <button
           type="button"
+          disabled={dilationRsRatio <= 0.02}
           onClick={() => requestPhotoidFocus("gargantua")}
           aria-pressed={photoidFocus === "gargantua"}
-          className={`min-w-0 rounded-lg border px-2 py-1 text-[11px] leading-snug font-medium transition ${
+          className={`min-w-0 rounded-lg border px-2 py-1 text-[11px] leading-snug font-medium transition disabled:opacity-40 ${
             photoidFocus === "gargantua"
               ? "border-cyan/60 bg-cyan/15 text-cyan-bright"
               : "border-white/12 bg-white/4 text-ink-secondary hover:bg-white/10"

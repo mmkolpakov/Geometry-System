@@ -1,25 +1,43 @@
 import { useShallow } from "zustand/react/shallow";
 import { UI_STRINGS } from "../../content/uiStrings";
 import { evaluateCCCStage } from "../../domain/sagaPhysics";
-import { useObservatoryStore, type DepthLevel } from "../../state/observatoryStore";
+import {
+  ACT10_VIEW_IDS,
+  useObservatoryStore,
+  type Act10ViewId,
+  type DepthLevel,
+} from "../../state/observatoryStore";
+import { SegmentedControl } from "../components/SegmentedControl";
 import { SliderControl } from "../components/SliderControl";
 import { CCCEntropyPlot } from "../ScientificPlots";
 
 export function RedemptionControls({ depth }: { depth: DepthLevel }) {
-  const { locale, cccProgress, calabiYauAlpha, patch } = useObservatoryStore(
-    useShallow((s) => ({
-      locale: s.locale,
-      cccProgress: s.cccProgress,
-      calabiYauAlpha: s.calabiYauAlpha,
-      patch: s.patch,
-    })),
-  );
+  const { locale, cccProgress, calabiYauAlpha, act10View, patch } =
+    useObservatoryStore(
+      useShallow((s) => ({
+        locale: s.locale,
+        cccProgress: s.cccProgress,
+        calabiYauAlpha: s.calabiYauAlpha,
+        act10View: s.act10View,
+        patch: s.patch,
+      })),
+    );
 
   const ui = UI_STRINGS[locale];
   const ccc = evaluateCCCStage(cccProgress);
 
   return (
     <div className="space-y-3">
+      <SegmentedControl
+        colsClass="grid-cols-1 sm:grid-cols-3"
+        value={act10View}
+        onChange={(id) => patch({ act10View: id as Act10ViewId })}
+        options={ACT10_VIEW_IDS.map((id) => ({
+          id,
+          label: ui.act10ViewLabels[id],
+        }))}
+      />
+
       <SliderControl
         label={ui.cccProgressLabel}
         valueText={`${ccc.effectiveDimensions.toFixed(1)}D`}

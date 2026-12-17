@@ -247,6 +247,10 @@ self.onmessage = (event: MessageEvent<WorkerCommand>) => {
   }
 
   if (cmd.type === "step") {
+    if (cmd.dt <= 0) {
+      emitState(null, cmd.needSky ?? true);
+      return;
+    }
     const dt = Math.max(0.001, Math.min(0.08, cmd.dt));
     // Equal force-evaluation cost: Yoshida-4 (4 substeps x 3 = 12 evals) vs RK4 (3 substeps x 4 = 12 evals)
     const substeps = cmd.substeps ?? (integrator === "rk4" ? 3 : 4);

@@ -1,20 +1,32 @@
 import { useShallow } from "zustand/react/shallow";
 import { UI_STRINGS } from "../../content/uiStrings";
 import { evaluatePocketMassLedger } from "../../domain/sagaPhysics";
-import { useObservatoryStore, type DepthLevel } from "../../state/observatoryStore";
+import {
+  WORMHOLE_VIEW_IDS,
+  useObservatoryStore,
+  type DepthLevel,
+  type WormholeViewId,
+} from "../../state/observatoryStore";
+import { SegmentedControl } from "../components/SegmentedControl";
 import { SliderControl } from "../components/SliderControl";
 import { PocketMassChart } from "../ScientificPlots";
 
 export function PocketControls({ depth }: { depth: DepthLevel }) {
-  const { locale, pocketMassWithdrawnPct, wormholeThroat, patch } =
-    useObservatoryStore(
-      useShallow((s) => ({
-        locale: s.locale,
-        pocketMassWithdrawnPct: s.pocketMassWithdrawnPct,
-        wormholeThroat: s.wormholeThroat,
-        patch: s.patch,
-      })),
-    );
+  const {
+    locale,
+    pocketMassWithdrawnPct,
+    wormholeThroat,
+    wormholeView,
+    patch,
+  } = useObservatoryStore(
+    useShallow((s) => ({
+      locale: s.locale,
+      pocketMassWithdrawnPct: s.pocketMassWithdrawnPct,
+      wormholeThroat: s.wormholeThroat,
+      wormholeView: s.wormholeView,
+      patch: s.patch,
+    })),
+  );
 
   const ui = UI_STRINGS[locale];
   const ledger = evaluatePocketMassLedger(pocketMassWithdrawnPct);
@@ -28,6 +40,15 @@ export function PocketControls({ depth }: { depth: DepthLevel }) {
 
   return (
     <div className="space-y-3">
+      <SegmentedControl
+        value={wormholeView}
+        onChange={(id) => patch({ wormholeView: id as WormholeViewId })}
+        options={WORMHOLE_VIEW_IDS.map((id) => ({
+          id,
+          label: ui.wormholeViewLabels[id],
+        }))}
+      />
+
       <SliderControl
         label={
           depth === "L1" ? ui.pocketWithdrawnL1Label : ui.pocketWithdrawnLabel

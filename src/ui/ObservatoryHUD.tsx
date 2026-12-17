@@ -160,7 +160,7 @@ export function ObservatoryHUD({
   }
 
   return (
-    <div className="pointer-events-none fixed inset-0 z-20 flex flex-col justify-between pt-[max(0.625rem,env(safe-area-inset-top))] pr-[max(0.625rem,env(safe-area-inset-right))] pb-[max(0.625rem,env(safe-area-inset-bottom))] pl-[max(0.625rem,env(safe-area-inset-left))] sm:p-3.5">
+    <div className="pointer-events-none fixed inset-0 z-20 flex flex-col justify-between pt-[max(0.625rem,env(safe-area-inset-top))] pr-[max(0.625rem,env(safe-area-inset-right))] pb-[max(0.625rem,env(safe-area-inset-bottom))] pl-[max(0.625rem,env(safe-area-inset-left))] sm:pt-[max(0.875rem,env(safe-area-inset-top))] sm:pr-[max(0.875rem,env(safe-area-inset-right))] sm:pb-[max(0.875rem,env(safe-area-inset-bottom))] sm:pl-[max(0.875rem,env(safe-area-inset-left))]">
       <HudTopBar />
 
       <div className="relative my-2 flex min-h-0 flex-1 items-start justify-between gap-2">

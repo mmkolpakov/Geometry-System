@@ -22,6 +22,7 @@ export function CompactScaleReadout({ className = "" }: { className?: string }) 
     sliceW,
     flattenProgress,
     pocketMassWithdrawnPct,
+    wormholeThroat,
     cccProgress,
   } = useObservatoryStore(
     useShallow((s) => ({
@@ -40,6 +41,7 @@ export function CompactScaleReadout({ className = "" }: { className?: string }) 
       sliceW: s.sliceW,
       flattenProgress: s.flattenProgress,
       pocketMassWithdrawnPct: s.pocketMassWithdrawnPct,
+      wormholeThroat: s.wormholeThroat,
       cccProgress: s.cccProgress,
     })),
   );
@@ -87,7 +89,7 @@ export function CompactScaleReadout({ className = "" }: { className?: string }) 
           : `π = ${Math.round(flattenProgress * 100)}%`;
       break;
     case "pocket-universe":
-      readout = `b₀ = ${useObservatoryStore.getState().wormholeThroat.toFixed(2)} · −${pocketMassWithdrawnPct}%`;
+      readout = `b₀ = ${wormholeThroat.toFixed(2)} · −${pocketMassWithdrawnPct}%`;
       break;
     case "redemption-time":
       readout = `${evaluateCCCStage(cccProgress).effectiveDimensions.toFixed(1)}D · CCC`;

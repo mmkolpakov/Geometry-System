@@ -35,24 +35,66 @@ export default function App() {
   useEffect(() => {
     let lastQuery = serializeObservatoryQuery(useObservatoryStore.getState());
     let urlSyncTimer: number | null = null;
-    const syncState = (st: ObservatoryState) => {
-      const q = serializeObservatoryQuery(st);
-      if (q !== lastQuery) {
-        lastQuery = q;
-        if (urlSyncTimer !== null) window.clearTimeout(urlSyncTimer);
-        urlSyncTimer = window.setTimeout(() => {
-          urlSyncTimer = null;
-          const target = q
-            ? `?${q}${window.location.hash}`
-            : `${window.location.pathname}${window.location.hash}`;
-          window.history.replaceState(null, "", target);
-        }, 550);
+    let lastAudioSyncMs = 0;
+    const syncState = (st: ObservatoryState, prev?: ObservatoryState) => {
+      const urlFieldsChanged =
+        !prev ||
+        st.locale !== prev.locale ||
+        st.act !== prev.act ||
+        st.depth !== prev.depth ||
+        st.spoilerTier !== prev.spoilerTier ||
+        st.solarEra !== prev.solarEra ||
+        st.solarPhysicalScale !== prev.solarPhysicalScale ||
+        st.triplePreset !== prev.triplePreset ||
+        st.integrator !== prev.integrator ||
+        st.perturbationVx !== prev.perturbationVx ||
+        st.radioYear !== prev.radioYear ||
+        st.dropletView !== prev.dropletView ||
+        st.gwRipples !== prev.gwRipples ||
+        st.warpMode !== prev.warpMode ||
+        st.curvatureK !== prev.curvatureK ||
+        st.cosmologyPreset !== prev.cosmologyPreset ||
+        st.dimMode !== prev.dimMode ||
+        st.pocketMassWithdrawnPct !== prev.pocketMassWithdrawnPct ||
+        st.cccProgress !== prev.cccProgress;
+
+      if (urlFieldsChanged) {
+        const q = serializeObservatoryQuery(st);
+        if (q !== lastQuery) {
+          lastQuery = q;
+          if (urlSyncTimer !== null) window.clearTimeout(urlSyncTimer);
+          urlSyncTimer = window.setTimeout(() => {
+            urlSyncTimer = null;
+            const target = q
+              ? `?${q}${window.location.hash}`
+              : `${window.location.pathname}${window.location.hash}`;
+            window.history.replaceState(null, "", target);
+          }, 550);
+        }
       }
-      syncAudioFromState(st);
+
+      const immediateAudio =
+        !prev ||
+        st.audioEnabled !== prev.audioEnabled ||
+        st.audioTheme !== prev.audioTheme ||
+        st.audioVolume !== prev.audioVolume ||
+        st.act !== prev.act ||
+        st.solarEra !== prev.solarEra ||
+        st.dropletView !== prev.dropletView ||
+        st.dropletScenario !== prev.dropletScenario ||
+        st.dimMode !== prev.dimMode ||
+        st.warpMode !== prev.warpMode ||
+        st.gwRipples !== prev.gwRipples;
+
+      const nowMs = performance.now();
+      if (immediateAudio || nowMs - lastAudioSyncMs >= 100) {
+        lastAudioSyncMs = nowMs;
+        syncAudioFromState(st);
+      }
     };
 
     syncState(useObservatoryStore.getState());
-    const unsub = useObservatoryStore.subscribe(syncState);
+    const unsub = useObservatoryStore.subscribe((next, prev) => syncState(next, prev));
     return () => {
       if (urlSyncTimer !== null) window.clearTimeout(urlSyncTimer);
       unsub();
@@ -172,14 +214,19 @@ export default function App() {
       if (e.ctrlKey || e.metaKey || e.altKey) return;
       const el = e.target as HTMLElement | null;
       const tag = el?.tagName;
+      const inputType = tag === "INPUT" ? (el as HTMLInputElement).type : "";
       const isTextInput =
         tag === "TEXTAREA" ||
         tag === "SELECT" ||
         (tag === "INPUT" &&
-          !["checkbox", "radio", "range", "button"].includes(
-            (el as HTMLInputElement).type,
-          ));
+          !["checkbox", "radio", "range", "button"].includes(inputType));
       if (isTextInput) return;
+      if (
+        (e.key === "ArrowLeft" || e.key === "ArrowRight") &&
+        (tag === "INPUT" || el?.getAttribute("role") === "slider")
+      ) {
+        return;
+      }
 
       const st = useObservatoryStore.getState();
       if (st.activeModal !== "none") {

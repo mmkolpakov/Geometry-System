@@ -17,6 +17,7 @@ export const SURFACE_SKY_FRAGMENT = /* glsl */ `
   uniform vec3 uStarDirs[3];
   uniform vec3 uStarColors[3];
   uniform float uStarFlux[3];
+  uniform float uStarAngRad[3];
   uniform float uTempNorm;
   uniform float uDaylight;
   uniform float uTime;
@@ -34,91 +35,117 @@ export const SURFACE_SKY_FRAGMENT = /* glsl */ `
     vec3 d = safeNormalize(vDir, vec3(0.0, 1.0, 0.0));
     float elev = clamp(d.y, 0.0, 1.0);
     // Air-mass optical thickness + dry desert dust turbidity driven by equilibrium temperature
-    float airMass = 1.0 / (elev + 0.075);
-    float dustLoad = mix(0.65, 1.85, uTempNorm);
-    vec3 betaR = vec3(0.0058, 0.0135, 0.0331) * 18.0;
-    vec3 betaM = vec3(0.0038, 0.0044, 0.0056) * 26.0 * dustLoad;
+    float airMass = 1.0 / (elev + 0.085);
+    float dustLoad = mix(0.48, 1.55, uTempNorm);
+    vec3 betaR = vec3(0.0058, 0.0135, 0.0331) * 16.5;
+    vec3 betaM = vec3(0.0038, 0.0044, 0.0056) * 19.0 * dustLoad;
 
-    vec3 viewTransR = exp(-betaR * airMass * 0.45);
-    vec3 viewTransM = exp(-betaM * airMass * 0.32);
+    vec3 viewTransR = exp(-betaR * airMass * 0.42);
+    vec3 viewTransM = exp(-betaM * airMass * 0.28);
+
+    // Weighted incident stellar spectrum above the horizon shapes the sky tint organically
+    vec3 incidentSpec = vec3(0.0);
+    float incidentSum = 0.0;
+    for (int i = 0; i < 3; i++) {
+      vec3 sD = safeNormalize(uStarDirs[i], vec3(0.0, 1.0, 0.0));
+      float up = smoothstep(-0.08, 0.25, sD.y);
+      float fl = max(0.02, uStarFlux[i]) * up;
+      incidentSpec += uStarColors[i] * fl;
+      incidentSum += fl;
+    }
+    vec3 starTint = incidentSum > 1e-4 ? incidentSpec / incidentSum : vec3(0.75, 0.85, 1.0);
 
     vec3 dayZenith = mix(
-      vec3(0.014, 0.048, 0.135),
-      mix(vec3(0.022, 0.088, 0.245), vec3(0.145, 0.068, 0.036), max(0.0, uTempNorm - 0.42) * 1.72),
+      vec3(0.018, 0.072, 0.24) * mix(vec3(1.0), starTint, 0.35),
+      mix(vec3(0.026, 0.11, 0.34), vec3(0.19, 0.085, 0.042), max(0.0, uTempNorm - 0.52) * 1.9),
       uTempNorm
     );
     vec3 dayHorizon = mix(
-      vec3(0.125, 0.215, 0.335),
-      mix(vec3(0.245, 0.395, 0.565), vec3(0.58, 0.27, 0.11), max(0.0, uTempNorm - 0.45) * 1.82),
+      vec3(0.16, 0.29, 0.48) * mix(vec3(1.0), starTint, 0.42),
+      mix(vec3(0.28, 0.46, 0.68), vec3(0.66, 0.31, 0.12), max(0.0, uTempNorm - 0.55) * 1.9),
       uTempNorm
     );
-    vec3 nightZenith = vec3(0.0022, 0.0052, 0.014);
-    vec3 nightHorizon = vec3(0.012, 0.022, 0.044);
+    vec3 nightZenith = vec3(0.003, 0.007, 0.02);
+    vec3 nightHorizon = vec3(0.014, 0.026, 0.055);
 
     vec3 zenith = mix(nightZenith, dayZenith, uDaylight);
     vec3 horizon = mix(nightHorizon, dayHorizon, uDaylight);
     float rScatter = clamp(1.0 - dot(viewTransR, vec3(0.2, 0.3, 0.5)), 0.0, 1.0);
-    vec3 sky = mix(zenith, horizon, safePow(rScatter, 0.88));
+    vec3 sky = mix(zenith, horizon, safePow(rScatter, 0.92));
 
-    // Rayleigh multiple-scatter dipole modulation + horizon haze veil
-    float horizonBand = safePow(1.0 - elev, 4.2);
+    float horizonBand = safePow(1.0 - elev, 4.4);
     float twilightDome = 0.0;
-    float g1 = 0.78;
-    float g2 = 0.945;
+    float g1 = 0.79;
+    float g2 = 0.955;
 
     for (int i = 0; i < 3; i++) {
       vec3 sDir = safeNormalize(uStarDirs[i], vec3(0.0, 1.0, 0.0));
       float starElev = sDir.y;
       float twilight = smoothstep(-0.20, 0.14, starElev);
-      float aboveHor = smoothstep(-0.04, 0.06, starElev);
+      float aboveHor = smoothstep(-0.02, 0.05, starElev);
       float cosTheta = clamp(dot(d, sDir), -1.0, 1.0);
       float posCos = max(0.0, cosTheta);
 
-      // Physical Beer-Lambert solar optical depth -> natural golden/crimson low suns without plastic paint
-      float sunAirMass = 1.0 / (max(0.015, starElev) + 0.065);
-      vec3 sunExtinct = exp(-(betaR * 0.42 + betaM * 0.28) * sunAirMass);
+      // Physical Beer-Lambert atmospheric extinction only warms suns near the horizon
+      float sunAirMass = 1.0 / (max(0.018, starElev) + 0.09);
+      vec3 sunExtinct = exp(-(betaR * 0.24 + betaM * 0.16) * max(0.0, sunAirMass - 1.0));
       vec3 transmittedSun = uStarColors[i] * sunExtinct;
-      float lowSun = 1.0 - smoothstep(0.0, 0.34, max(0.0, starElev));
-      float weight = clamp(safePow(max(0.02, uStarFlux[i]), 0.46) * 0.68, 0.07, 1.25);
+      float lowSun = 1.0 - smoothstep(0.0, 0.30, max(0.0, starElev));
+      float weight = clamp(safePow(max(0.02, uStarFlux[i]), 0.45) * 0.72, 0.08, 1.35);
       twilightDome = max(twilightDome, lowSun * twilight * clamp(weight, 0.0, 1.0));
 
-      // Rayleigh (1 + cos^2 theta) + dual-lobe Henyey-Greenstein Mie forward aureole (zero vector starbursts)
       float rayPhase = 0.75 * (1.0 + cosTheta * cosTheta);
       float hgWide = (1.0 - g1 * g1) / (4.0 * 3.14159265 * safePow(max(0.05, 1.0 + g1 * g1 - 2.0 * g1 * cosTheta), 1.5));
-      float hgCore = (1.0 - g2 * g2) / (4.0 * 3.14159265 * safePow(max(0.02, 1.0 + g2 * g2 - 2.0 * g2 * cosTheta), 1.5));
+      float hgCore = (1.0 - g2 * g2) / (4.0 * 3.14159265 * safePow(max(0.018, 1.0 + g2 * g2 - 2.0 * g2 * cosTheta), 1.5));
 
-      float mieGlow = hgWide * 0.20 + hgCore * 0.045;
-      sky += mix(horizon, transmittedSun, 0.72) * horizonBand * safePow(posCos, 2.6) * twilight * (0.34 + 0.42 * lowSun) * weight;
-      sky += transmittedSun * (mieGlow + 0.045 * rayPhase * (1.0 - viewTransM.b)) * aboveHor * weight;
+      float mieGlow = hgWide * 0.18 + hgCore * 0.048;
+      sky += mix(horizon, transmittedSun, 0.68) * horizonBand * safePow(posCos, 2.8) * twilight * (0.28 + 0.44 * lowSun) * weight;
+      sky += transmittedSun * (mieGlow + 0.042 * rayPhase * (1.0 - viewTransM.b)) * aboveHor * weight;
+
+      // Exact analytical circular solar disc directly in sky dome (zero rectilinear egg distortion!)
+      float angR = clamp(uStarAngRad[i], 0.0045, 0.095);
+      float theta = acos(clamp(cosTheta, -1.0, 1.0));
+      float aa = max(0.0012, angR * 0.08);
+      float discMask = (1.0 - smoothstep(angR - aa, angR + aa, theta)) * smoothstep(-0.025, 0.02, d.y);
+      if (discMask > 0.001) {
+        float rNorm = clamp(theta / angR, 0.0, 1.0);
+        float mu = sqrt(max(0.0, 1.0 - rNorm * rNorm));
+        float limb = 1.0 - 0.44 * (1.0 - mu) - 0.22 * (1.0 - mu) * (1.0 - mu);
+        vec3 discCol = mix(transmittedSun, vec3(1.0), 0.45 * mu * mu) * 4.4 * limb;
+        sky = mix(sky, discCol, discMask * aboveHor);
+      }
+      // Delicate K-corona radial aureole around resolved disc
+      float kCorona = exp(-max(0.0, theta - angR * 0.85) / (angR * 1.45)) * smoothstep(-0.03, 0.03, d.y) * aboveHor;
+      sky += transmittedSun * kCorona * 0.62 * clamp(weight, 0.25, 1.2);
     }
 
-    // Anti-solar Belt of Venus & Earth-shadow band on the twilight horizon
-    float dVenus = (elev - 0.058) * 15.0;
+    // Anti-solar Belt of Venus
+    float dVenus = (elev - 0.055) * 16.0;
     float venusBand = exp(-(dVenus * dVenus)) * twilightDome * (1.0 - uTempNorm * 0.45);
-    sky += vec3(0.28, 0.12, 0.20) * venusBand * 0.58;
+    sky += vec3(0.28, 0.12, 0.22) * venusBand * 0.55;
 
-    // Subtle organic night Milky Way dust band & multi-scale jittered stars
-    float nightFactor = (1.0 - uDaylight) * smoothstep(0.01, 0.26, d.y);
+    // Night sky Milky Way rift & crisp pinpoint stars
+    float nightFactor = (1.0 - uDaylight) * smoothstep(0.01, 0.22, d.y);
     if (nightFactor > 0.01) {
       float dGal = d.x * 0.52 + d.z * 0.68 - 0.14;
       float galRift = sin(d.x * 11.0 - d.z * 9.0) * 0.5 + 0.5;
       float galArch = exp(-(dGal * dGal) * 14.0) * (0.68 + 0.32 * galRift);
-      sky += vec3(0.022, 0.042, 0.078) * galArch * nightFactor;
+      sky += vec3(0.025, 0.048, 0.095) * galArch * nightFactor;
 
-      vec3 cell = floor(d * 210.0);
+      vec3 cell = floor(d * 240.0);
       float h = hash31(cell);
-      if (h > 0.990) {
+      if (h > 0.991) {
         vec3 jitter = vec3(fract(h * 17.3), fract(h * 41.7), fract(h * 83.1)) - 0.5;
-        vec3 center = safeNormalize(cell + 0.5 + jitter * 0.68, d);
-        float ang = length(d - center) * 210.0;
-        float twinkle = exp(-ang * ang * 22.0) * (0.45 + 0.55 * fract(h * 137.0));
+        vec3 center = safeNormalize(cell + 0.5 + jitter * 0.7, d);
+        float ang = length(d - center) * 240.0;
+        float twinkle = exp(-ang * ang * 26.0) * (0.48 + 0.52 * fract(h * 137.0));
         vec3 sCol = mix(vec3(0.76, 0.86, 1.0), vec3(1.0, 0.88, 0.72), fract(h * 53.0));
-        sky += sCol * twinkle * nightFactor * 1.45;
+        sky += sCol * twinkle * nightFactor * 1.5;
       }
     }
 
     // Match lower hemisphere smoothly to horizon airlight so hills never hit a black seam
-    vec3 lowerHaze = mix(horizon, horizon * 0.42, clamp(-d.y * 4.5, 0.0, 1.0));
+    vec3 lowerHaze = mix(horizon, horizon * 0.45, clamp(-d.y * 4.5, 0.0, 1.0));
     sky = mix(sky, lowerHaze, 1.0 - smoothstep(-0.06, 0.01, d.y));
     gl_FragColor = vec4(sky, 1.0);
   }
@@ -453,22 +480,22 @@ export const SURFACE_CLOUDS_FRAGMENT = /* glsl */ `
     for (int s = 0; s < 4; s++) {
       float fs = float(s) / 3.0;
       vec2 layerUv = baseUv + d.xz * (fs * 0.028 * invDen) + vec2(fs * 0.03, -fs * 0.02);
-      float texVal = texture2D(uCloudTex, layerUv).r;
+      float texSample = texture2D(uCloudTex, layerUv).a;
       float domeShape = 1.0 - abs(fs * 2.0 - 1.0) * 0.35;
-      densityLow += smoothstep(0.28, 0.84, texVal) * domeShape * 0.28;
+      densityLow += smoothstep(0.22, 0.82, texSample) * domeShape * 0.28;
     }
 
     // High-altitude icy cirrus wisps
     vec2 cirrusUv = d.xz * invDen * 0.085 - vec2(wind * 0.55, -wind * 0.25);
-    float cirrus = smoothstep(0.42, 0.90, texture2D(uCloudTex, cirrusUv * vec2(1.4, 0.65)).r) * 0.42;
+    float cirrus = smoothstep(0.38, 0.88, texture2D(uCloudTex, cirrusUv * vec2(1.4, 0.65)).a) * 0.42;
 
-    float coverScale = mix(0.68, 1.05, smoothstep(0.15, 0.55, uTempNorm)) * (1.0 - 0.52 * smoothstep(0.68, 1.0, uTempNorm));
-    float totalAlpha = clamp((densityLow * coverScale + cirrus * 0.65) * smoothstep(0.025, 0.20, d.y) * 0.72, 0.0, 0.78);
+    float coverScale = mix(0.65, 1.02, smoothstep(0.15, 0.55, uTempNorm)) * (1.0 - 0.55 * smoothstep(0.68, 1.0, uTempNorm));
+    float totalAlpha = clamp((densityLow * coverScale + cirrus * 0.62) * smoothstep(0.03, 0.22, d.y) * 0.64, 0.0, 0.72);
     if (totalAlpha < 0.008) discard;
 
     // Multi-sun self-shadowing offset along highest-weight star direction + 3-sun Beer-Powder scattering
     vec3 primarySun = safeNormalize(uStarDirs[0] * uStarFlux[0] + uStarDirs[1] * uStarFlux[1] + uStarDirs[2] * uStarFlux[2], vec3(0.2, 0.6, -0.7));
-    sunDensity = smoothstep(0.26, 0.84, texture2D(uCloudTex, baseUv + primarySun.xz * 0.018).r) * coverScale;
+    sunDensity = smoothstep(0.22, 0.82, texture2D(uCloudTex, baseUv + primarySun.xz * 0.018).a) * coverScale;
     float lightDepth = exp(-sunDensity * 1.45) * (0.42 + 0.58 * (1.0 - exp(-densityLow * 2.2)));
 
     vec3 cloudAmb = mix(vec3(0.014, 0.024, 0.044), vec3(0.14, 0.21, 0.32), uDaylight);
@@ -496,7 +523,8 @@ export const SURFACE_WATER_VERTEX = /* glsl */ `
 
   void main() {
     vUv = uv;
-    vLocalXZ = position.xz;
+    // CircleGeometry lies in local XY before -PI/2 X-rotation into world XZ
+    vLocalXZ = position.xy;
     vec4 wp = modelMatrix * vec4(position, 1.0);
     vWorldPos = wp.xyz;
     gl_Position = projectionMatrix * viewMatrix * wp;

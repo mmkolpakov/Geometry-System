@@ -59,6 +59,8 @@ interface DomLabelState {
   accent: boolean;
   px: number;
   py: number;
+  lastHalfW: number;
+  measuredLen: number;
 }
 
 interface PendingLabel {
@@ -141,7 +143,15 @@ export function renderScreenLabels(
       const isAcc = Boolean(lbl.accent);
       el.dataset.accent = isAcc ? "true" : "false";
       container.appendChild(el);
-      entry = { el, text: nextText, accent: isAcc, px: -999, py: -999 };
+      entry = {
+        el,
+        text: nextText,
+        accent: isAcc,
+        px: -999,
+        py: -999,
+        lastHalfW: -1,
+        measuredLen: 0,
+      };
       domCache.set(lbl.id, entry);
     } else {
       const isAcc = Boolean(lbl.accent);
@@ -155,13 +165,20 @@ export function renderScreenLabels(
       }
     }
 
-    const cachedHalf = halfWidthCache.get(cacheKey);
+    let resolvedHalf = halfWidthCache.get(cacheKey);
+    if (
+      resolvedHalf === undefined &&
+      entry.lastHalfW > 0 &&
+      Math.abs(nextText.length - entry.measuredLen) <= 2
+    ) {
+      resolvedHalf = entry.lastHalfW;
+    }
     candidates.push({
       lbl,
       nextText,
       cacheKey,
       entry,
-      halfW: cachedHalf ?? -1,
+      halfW: resolvedHalf ?? -1,
     });
   }
 
@@ -171,7 +188,10 @@ export function renderScreenLabels(
     if (c.halfW > 0) continue;
     const measuredHalf = Math.ceil(c.entry.el.offsetWidth * 0.5);
     if (measuredHalf > 0) {
+      if (halfWidthCache.size > 400) halfWidthCache.clear();
       halfWidthCache.set(c.cacheKey, measuredHalf);
+      c.entry.lastHalfW = measuredHalf;
+      c.entry.measuredLen = c.nextText.length;
       c.halfW = measuredHalf;
     } else {
       c.halfW = Math.min(vw * 0.42, Math.max(24, Math.ceil(c.nextText.length * 4.2 + 10)));

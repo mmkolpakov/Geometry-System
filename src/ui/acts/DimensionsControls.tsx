@@ -1,26 +1,59 @@
+import { useMemo } from "react";
 import { Pause, Play } from "lucide-react";
 import { useShallow } from "zustand/react/shallow";
 import { UI_STRINGS } from "../../content/uiStrings";
-import { useObservatoryStore, type DepthLevel } from "../../state/observatoryStore";
+import { POLYTOPES_4D, slicePolytope4D, type PolytopeId } from "../../domain/geometry4d";
+import {
+  DIM_OBJECT_IDS,
+  useObservatoryStore,
+  type DepthLevel,
+  type DimObjectId,
+} from "../../state/observatoryStore";
 import { SegmentedControl } from "../components/SegmentedControl";
 import { SliderControl } from "../components/SliderControl";
 
 export function DimensionsControls({ depth }: { depth: DepthLevel }) {
-  const { locale, dimMode, sliceW, rotXW, rotYW, flattenProgress, flattenAnimating, patch } =
-    useObservatoryStore(
-      useShallow((s) => ({
-        locale: s.locale,
-        dimMode: s.dimMode,
-        sliceW: s.sliceW,
-        rotXW: s.rotXW,
-        rotYW: s.rotYW,
-        flattenProgress: s.flattenProgress,
-        flattenAnimating: s.flattenAnimating,
-        patch: s.patch,
-      })),
-    );
+  const {
+    locale,
+    dimMode,
+    dimObject,
+    dimPlaying,
+    dimIsoclinic,
+    sliceW,
+    rotXW,
+    rotYW,
+    rotZW,
+    flattenProgress,
+    flattenAnimating,
+    patch,
+  } = useObservatoryStore(
+    useShallow((s) => ({
+      locale: s.locale,
+      dimMode: s.dimMode,
+      dimObject: s.dimObject,
+      dimPlaying: s.dimPlaying,
+      dimIsoclinic: s.dimIsoclinic,
+      sliceW: s.sliceW,
+      rotXW: s.rotXW,
+      rotYW: s.rotYW,
+      rotZW: s.rotZW,
+      flattenProgress: s.flattenProgress,
+      flattenAnimating: s.flattenAnimating,
+      patch: s.patch,
+    })),
+  );
 
   const ui = UI_STRINGS[locale];
+  const isPolytope =
+    dimObject === "tesseract" || dimObject === "cell16" || dimObject === "cell24";
+  const sliceStats = useMemo(() => {
+    if (!isPolytope) return null;
+    return slicePolytope4D(
+      POLYTOPES_4D[dimObject as PolytopeId],
+      { xw: rotXW, yw: rotYW, zw: rotZW },
+      sliceW,
+    );
+  }, [isPolytope, dimObject, rotXW, rotYW, rotZW, sliceW]);
 
   return (
     <div className="space-y-3">
@@ -35,6 +68,54 @@ export function DimensionsControls({ depth }: { depth: DepthLevel }) {
 
       {dimMode === "slice4d" ? (
         <div className="space-y-2.5">
+          <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-3">
+            {DIM_OBJECT_IDS.map((id: DimObjectId) => (
+              <button
+                key={id}
+                type="button"
+                onClick={() => patch({ dimObject: id })}
+                aria-pressed={dimObject === id}
+                className={`rounded-lg border px-2 py-1.5 text-[11px] leading-tight font-medium transition ${
+                  dimObject === id
+                    ? "border-cyan/60 bg-cyan/15 text-cyan-bright"
+                    : "border-white/12 bg-white/4 text-ink-secondary hover:bg-white/10"
+                }`}
+              >
+                {ui.dimObjects[id]}
+              </button>
+            ))}
+          </div>
+
+          <div className="flex flex-wrap gap-1.5">
+            <button
+              type="button"
+              onClick={() => patch({ dimPlaying: !dimPlaying })}
+              aria-pressed={dimPlaying}
+              className={`flex flex-1 items-center justify-center gap-1 rounded-lg border px-2 py-1.5 text-xs font-medium transition ${
+                dimPlaying
+                  ? "border-cyan/55 bg-cyan/12 text-cyan-bright"
+                  : "border-white/12 bg-white/5 text-ink-secondary hover:bg-white/10"
+              }`}
+            >
+              {dimPlaying ? <Pause size={12} /> : <Play size={12} />}
+              <span>{ui.dimAutoRotateLabel}</span>
+            </button>
+            {dimObject !== "vault4d" && (
+              <button
+                type="button"
+                onClick={() => patch({ dimIsoclinic: !dimIsoclinic })}
+                aria-pressed={dimIsoclinic}
+                className={`flex-1 rounded-lg border px-2 py-1.5 text-xs font-medium transition ${
+                  dimIsoclinic
+                    ? "border-amber/60 bg-amber/15 text-amber-bright"
+                    : "border-white/12 bg-white/5 text-ink-secondary hover:bg-white/10"
+                }`}
+              >
+                {ui.dimIsoclinicLabel}
+              </button>
+            )}
+          </div>
+
           <SliderControl
             label={depth === "L1" ? ui.sliceWL1Label : ui.wCoordLabel}
             valueText={`w = ${sliceW.toFixed(2)}`}
@@ -46,25 +127,49 @@ export function DimensionsControls({ depth }: { depth: DepthLevel }) {
             hint={depth === "L1" ? undefined : ui.controlHints.sliceW}
             onChange={(v) => patch({ sliceW: v })}
           />
-          <SliderControl
-            label={depth === "L1" ? ui.thetaXWL1Label : ui.thetaXWLabel}
-            valueText={`${rotXW.toFixed(2)} ${ui.units.rad}`}
-            min={0}
-            max={6.28}
-            step={0.05}
-            value={rotXW}
-            onChange={(v) => patch({ rotXW: v })}
-          />
-          {depth !== "L1" && (
-            <SliderControl
-              label={ui.thetaYWLabel}
-              valueText={`${rotYW.toFixed(2)} ${ui.units.rad}`}
-              min={0}
-              max={6.28}
-              step={0.05}
-              value={rotYW}
-              onChange={(v) => patch({ rotYW: v })}
-            />
+          {dimObject !== "vault4d" && (
+            <>
+              <SliderControl
+                label={depth === "L1" ? ui.thetaXWL1Label : ui.thetaXWLabel}
+                valueText={`${rotXW.toFixed(2)} ${ui.units.rad}`}
+                min={0}
+                max={6.28}
+                step={0.05}
+                value={rotXW}
+                onChange={(v) => patch({ rotXW: v })}
+              />
+              {depth !== "L1" && (
+                <>
+                  <SliderControl
+                    label={ui.thetaYWLabel}
+                    valueText={`${rotYW.toFixed(2)} ${ui.units.rad}`}
+                    min={0}
+                    max={6.28}
+                    step={0.05}
+                    value={rotYW}
+                    onChange={(v) => patch({ rotYW: v })}
+                  />
+                  <SliderControl
+                    label={ui.thetaZWLabel}
+                    valueText={`${rotZW.toFixed(2)} ${ui.units.rad}`}
+                    min={0}
+                    max={6.28}
+                    step={0.05}
+                    value={rotZW}
+                    onChange={(v) => patch({ rotZW: v })}
+                  />
+                </>
+              )}
+            </>
+          )}
+
+          {sliceStats && (
+            <div className="obs-card flex items-center justify-between rounded-xl px-3 py-2 font-mono-tabular text-xs">
+              <span className="text-ink-secondary">{ui.sliceTopologyLabel}</span>
+              <span className="text-cyan-bright">
+                V={sliceStats.vCount} · E={sliceStats.eCount} · F={sliceStats.fCount} · χ={sliceStats.euler3D}
+              </span>
+            </div>
           )}
         </div>
       ) : (

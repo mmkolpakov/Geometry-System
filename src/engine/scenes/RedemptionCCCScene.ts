@@ -1,10 +1,11 @@
 /**
- * Act 10 — Redemption of Time: Calabi-Yau Quintic Projection & Penrose CCC Aeon Rings
- * (zero-alloc in-place manifold deformation + localized scene labels).
+ * Act 10 — Redemption of Time:
+ * Complete 25-Patch Fermat Quintic Calabi–Yau (z1^5 + z2^5 = 1),
+ * M^4 x CY_6 Compactification Lattice & Penrose Conformal Cyclic Cosmology (CCC).
  */
 
 import * as THREE from "three";
-import { calabiYauQuinticPoint } from "../../domain/sagaPhysics";
+import { calabiYauQuinticPoint4D } from "../../domain/sagaPhysics";
 import { UI_STRINGS } from "../../content/uiStrings";
 import type { ObservatoryState } from "../../state/observatoryStore";
 import { PALETTE } from "../palette";
@@ -18,14 +19,11 @@ import type {
 } from "../types";
 
 const CY_N = 5;
-const CY_U_STEPS = 18;
-const CY_V_STEPS = 18;
-const PATCH_COUNT = CY_N * 2;
+const CY_U_STEPS = 14;
+const CY_V_STEPS = 14;
+const PATCH_COUNT = CY_N * CY_N; // All 25 Fermat quintic coordinate sheets
 const PATCH_VERTS = (CY_U_STEPS + 1) * (CY_V_STEPS + 1);
 const SURF_VERT_COUNT = PATCH_COUNT * PATCH_VERTS;
-const LINE_SEGMENTS_PER_PATCH =
-  CY_U_STEPS * CY_V_STEPS * 2 + CY_V_STEPS + CY_U_STEPS;
-const LINE_VERT_COUNT = PATCH_COUNT * LINE_SEGMENTS_PER_PATCH * 2;
 
 export class RedemptionCCCScene implements ISceneController {
   readonly actId = "redemption-time" as const;
@@ -42,8 +40,10 @@ export class RedemptionCCCScene implements ISceneController {
 
   private cyGroup = new THREE.Group();
   private cyMesh: THREE.Mesh;
-  private cyLines: THREE.LineSegments;
   private aeonPivots: THREE.Group[] = [];
+  private compactGroup = new THREE.Group();
+  private cccHourglassGroup = new THREE.Group();
+  private cccHawkingRings: THREE.Mesh[] = [];
   private lastAlpha = -1;
   private tmpPosA = new THREE.Vector3();
   private tmpPosB = new THREE.Vector3();
@@ -51,28 +51,21 @@ export class RedemptionCCCScene implements ISceneController {
   constructor() {
     const sGeo = new THREE.BufferGeometry();
     const surfPos = new Float32Array(SURF_VERT_COUNT * 3);
-    const surfCols = new Float32Array(SURF_VERT_COUNT * 3);
+    const surfHiddenW = new Float32Array(SURF_VERT_COUNT);
+    const surfPatchUv = new Float32Array(SURF_VERT_COUNT * 2);
     const surfIndices: number[] = [];
 
-    const cA = new THREE.Color(PALETTE.cyan);
-    const cB = new THREE.Color(PALETTE.amber);
-    const cC = new THREE.Color("#9b8cf0");
-    const cTmp = new THREE.Color();
-
     let baseVertex = 0;
+    const stride = CY_V_STEPS + 1;
     for (let k1 = 0; k1 < CY_N; k1++) {
-      for (let k2 = 0; k2 < 2; k2++) {
+      for (let k2 = 0; k2 < CY_N; k2++) {
         for (let iu = 0; iu <= CY_U_STEPS; iu++) {
           for (let iv = 0; iv <= CY_V_STEPS; iv++) {
-            const vIdx = baseVertex + iu * (CY_V_STEPS + 1) + iv;
-            const mixT = (iu / CY_U_STEPS + iv / CY_V_STEPS) * 0.5;
-            cTmp.copy(k2 === 0 ? cA : cC).lerp(cB, mixT * 0.72);
-            surfCols[vIdx * 3] = cTmp.r;
-            surfCols[vIdx * 3 + 1] = cTmp.g;
-            surfCols[vIdx * 3 + 2] = cTmp.b;
+            const vIdx = baseVertex + iu * stride + iv;
+            surfPatchUv[vIdx * 2] = iu / CY_U_STEPS;
+            surfPatchUv[vIdx * 2 + 1] = iv / CY_V_STEPS;
           }
         }
-        const stride = CY_V_STEPS + 1;
         for (let iu = 0; iu < CY_U_STEPS; iu++) {
           for (let iv = 0; iv < CY_V_STEPS; iv++) {
             const a = baseVertex + iu * stride + iv;
@@ -85,7 +78,8 @@ export class RedemptionCCCScene implements ISceneController {
     }
 
     sGeo.setAttribute("position", new THREE.BufferAttribute(surfPos, 3));
-    sGeo.setAttribute("color", new THREE.BufferAttribute(surfCols, 3));
+    sGeo.setAttribute("aHiddenW", new THREE.BufferAttribute(surfHiddenW, 1));
+    sGeo.setAttribute("aPatchUv", new THREE.BufferAttribute(surfPatchUv, 2));
     sGeo.setIndex(surfIndices);
     sGeo.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 3.2);
 
@@ -94,31 +88,112 @@ export class RedemptionCCCScene implements ISceneController {
       new THREE.ShaderMaterial({
         vertexShader: CALABI_YAU_VERTEX,
         fragmentShader: CALABI_YAU_FRAGMENT,
-        vertexColors: true,
+        side: THREE.DoubleSide,
+        transparent: false,
+        depthWrite: true,
+      }),
+    );
+
+    this.cyGroup.add(this.cyMesh);
+    this.group.add(this.cyGroup);
+
+    // M^4 x CY_6 Compactification lattice (Minkowski grid nodes harboring compact extra dimensions)
+    const latticeSpacing = 1.65;
+    const nodeGeo = new THREE.IcosahedronGeometry(0.18, 1);
+    const nodeMat = new THREE.MeshStandardMaterial({
+      color: PALETTE.cyan,
+      emissive: "#1f6f8b",
+      emissiveIntensity: 0.72,
+      roughness: 0.28,
+      metalness: 0.7,
+    });
+    const gridPos: number[] = [];
+    for (let ix = -1; ix <= 1; ix++) {
+      for (let iy = -1; iy <= 1; iy++) {
+        for (let iz = -1; iz <= 1; iz++) {
+          const x = ix * latticeSpacing;
+          const y = iy * latticeSpacing * 0.72;
+          const z = iz * latticeSpacing;
+          const node = new THREE.Mesh(nodeGeo, nodeMat);
+          node.position.set(x, y, z);
+          const halo = new THREE.Mesh(
+            new THREE.TorusGeometry(0.26, 0.012, 8, 28),
+            new THREE.MeshBasicMaterial({ color: PALETTE.amber, transparent: true, opacity: 0.7 }),
+          );
+          halo.rotation.set(ix * 0.5, iz * 0.5, 0);
+          node.add(halo);
+          this.compactGroup.add(node);
+
+          if (ix < 1) gridPos.push(x, y, z, x + latticeSpacing, y, z);
+          if (iy < 1) gridPos.push(x, y, z, x, y + latticeSpacing * 0.72, z);
+          if (iz < 1) gridPos.push(x, y, z, x, y, z + latticeSpacing);
+        }
+      }
+    }
+    const gridGeo = new THREE.BufferGeometry();
+    gridGeo.setAttribute("position", new THREE.Float32BufferAttribute(gridPos, 3));
+    this.compactGroup.add(
+      new THREE.LineSegments(
+        gridGeo,
+        new THREE.LineBasicMaterial({ color: "#4ebde0", transparent: true, opacity: 0.36 }),
+      ),
+    );
+    this.compactGroup.visible = false;
+    this.group.add(this.compactGroup);
+
+    // Penrose Conformal Cyclic Cosmology (CCC) Light-Cone Hourglass & Hawking Rings
+    const coneMatUpper = new THREE.MeshStandardMaterial({
+      color: "#38a3d1",
+      emissive: "#154663",
+      emissiveIntensity: 0.48,
+      transparent: true,
+      opacity: 0.38,
+      side: THREE.DoubleSide,
+      depthWrite: false,
+    });
+    const coneMatLower = new THREE.MeshStandardMaterial({
+      color: PALETTE.amber,
+      emissive: "#5e3b10",
+      emissiveIntensity: 0.48,
+      transparent: true,
+      opacity: 0.38,
+      side: THREE.DoubleSide,
+      depthWrite: false,
+    });
+    const pastAeonCone = new THREE.Mesh(new THREE.ConeGeometry(2.4, 2.3, 40, 1, true), coneMatLower);
+    pastAeonCone.position.y = -1.18;
+    const nextAeonCone = new THREE.Mesh(new THREE.ConeGeometry(2.4, 2.3, 40, 1, true), coneMatUpper);
+    nextAeonCone.rotation.x = Math.PI;
+    nextAeonCone.position.y = 1.18;
+    const crossoverDisk = new THREE.Mesh(
+      new THREE.CircleGeometry(2.6, 64),
+      new THREE.MeshBasicMaterial({
+        color: "#e6f6ff",
         transparent: true,
+        opacity: 0.2,
         side: THREE.DoubleSide,
         depthWrite: false,
       }),
     );
+    crossoverDisk.rotation.x = Math.PI / 2;
+    this.cccHourglassGroup.add(pastAeonCone, nextAeonCone, crossoverDisk);
+    for (let h = 0; h < 3; h++) {
+      const hRing = new THREE.Mesh(
+        new THREE.TorusGeometry(0.65 + h * 0.62, 0.014, 10, 64),
+        new THREE.MeshBasicMaterial({
+          color: h === 1 ? PALETTE.cyan : PALETTE.amberBright,
+          transparent: true,
+          opacity: 0.72,
+        }),
+      );
+      hRing.rotation.x = Math.PI / 2;
+      this.cccHourglassGroup.add(hRing);
+      this.cccHawkingRings.push(hRing);
+    }
+    this.cccHourglassGroup.visible = false;
+    this.group.add(this.cccHourglassGroup);
 
-    const lGeo = new THREE.BufferGeometry();
-    lGeo.setAttribute(
-      "position",
-      new THREE.BufferAttribute(new Float32Array(LINE_VERT_COUNT * 3), 3),
-    );
-    lGeo.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 3.2);
-    this.cyLines = new THREE.LineSegments(
-      lGeo,
-      new THREE.LineBasicMaterial({
-        color: new THREE.Color(0.55, 0.98, 1.25),
-        transparent: true,
-        opacity: 0.22,
-      }),
-    );
-
-    this.cyGroup.add(this.cyMesh, this.cyLines);
-    this.group.add(this.cyGroup);
-
+    // Outer Aeon Rings shared across views
     const ringColors: [number, number, number][] = [
       [1.2, 0.85, 0.4],
       [0.45, 0.95, 1.18],
@@ -168,58 +243,30 @@ export class RedemptionCCCScene implements ISceneController {
   private updateCalabiYauInPlace(alpha: number): void {
     const sGeo = this.cyMesh.geometry;
     const sPos = sGeo.attributes.position as THREE.BufferAttribute;
-    const lGeo = this.cyLines.geometry;
-    const lPos = lGeo.attributes.position as THREE.BufferAttribute;
+    const sW = sGeo.attributes.aHiddenW as THREE.BufferAttribute;
 
     let baseVertex = 0;
-    let lIdx = 0;
     const stride = CY_V_STEPS + 1;
 
     for (let k1 = 0; k1 < CY_N; k1++) {
-      for (let k2 = 0; k2 < 2; k2++) {
+      for (let k2 = 0; k2 < CY_N; k2++) {
         for (let iu = 0; iu <= CY_U_STEPS; iu++) {
           const u = -0.82 + (iu / CY_U_STEPS) * 1.64;
           for (let iv = 0; iv <= CY_V_STEPS; iv++) {
-            const v = 0.05 + (iv / CY_V_STEPS) * (Math.PI / 2 - 0.1);
-            const pt = calabiYauQuinticPoint(u, v, k1, (k1 + k2) % CY_N, alpha, CY_N);
-            sPos.setXYZ(
-              baseVertex + iu * stride + iv,
-              pt[0] * 1.12,
-              pt[1] * 1.12,
-              pt[2] * 1.12,
-            );
+            const v = 0.002 + (iv / CY_V_STEPS) * (Math.PI / 2 - 0.004);
+            const pt = calabiYauQuinticPoint4D(u, v, k1, k2, alpha, alpha * 0.4, CY_N);
+            const idx = baseVertex + iu * stride + iv;
+            sPos.setXYZ(idx, pt[0] * 1.12, pt[1] * 1.12, pt[2] * 1.12);
+            sW.setX(idx, pt[3]);
           }
         }
-
-        const copyVertexToLine = (idxA: number, idxB: number) => {
-          lPos.setXYZ(lIdx++, sPos.getX(idxA), sPos.getY(idxA), sPos.getZ(idxA));
-          lPos.setXYZ(lIdx++, sPos.getX(idxB), sPos.getY(idxB), sPos.getZ(idxB));
-        };
-
-        for (let iu = 0; iu < CY_U_STEPS; iu++) {
-          for (let iv = 0; iv < CY_V_STEPS; iv++) {
-            const a = baseVertex + iu * stride + iv;
-            copyVertexToLine(a, a + stride);
-            copyVertexToLine(a, a + 1);
-          }
-        }
-        for (let iv = 0; iv < CY_V_STEPS; iv++) {
-          const a = baseVertex + CY_U_STEPS * stride + iv;
-          copyVertexToLine(a, a + 1);
-        }
-        for (let iu = 0; iu < CY_U_STEPS; iu++) {
-          const a = baseVertex + iu * stride + CY_V_STEPS;
-          copyVertexToLine(a, a + stride);
-        }
-
         baseVertex += PATCH_VERTS;
       }
     }
 
     sPos.needsUpdate = true;
+    sW.needsUpdate = true;
     sGeo.computeVertexNormals();
-
-    lPos.needsUpdate = true;
   }
 
   update(
@@ -230,16 +277,35 @@ export class RedemptionCCCScene implements ISceneController {
     labelsOut: ScreenLabel[],
   ): void {
     const alpha = state.calabiYauAlpha;
-    if (Math.abs(alpha - this.lastAlpha) > 0.03) {
+    if (Math.abs(alpha - this.lastAlpha) > 0.025) {
       this.lastAlpha = alpha;
       this.updateCalabiYauInPlace(alpha);
     }
-    this.cyGroup.rotation.y = elapsed * 0.22;
-    this.cyGroup.rotation.x = Math.sin(elapsed * 0.16) * 0.22;
-    this.cyGroup.scale.setScalar(Math.max(0.35, 1.12 - state.cccProgress * 0.65));
+
+    const view = state.act10View;
+    this.cyGroup.visible = view === "calabi-yau";
+    this.compactGroup.visible = view === "compactification";
+    this.cccHourglassGroup.visible = view === "ccc-aeons";
+
+    if (view === "calabi-yau") {
+      this.cyGroup.rotation.y = elapsed * 0.22;
+      this.cyGroup.rotation.x = Math.sin(elapsed * 0.16) * 0.22;
+      this.cyGroup.scale.setScalar(Math.max(0.35, 1.12 - state.cccProgress * 0.65));
+    } else if (view === "compactification") {
+      this.compactGroup.rotation.y = elapsed * 0.16;
+      const latScale = THREE.MathUtils.lerp(1.18, 0.72, state.cccProgress);
+      this.compactGroup.scale.setScalar(latScale);
+    } else {
+      this.cccHourglassGroup.rotation.y = elapsed * 0.14;
+      for (let h = 0; h < this.cccHawkingRings.length; h++) {
+        const pulse = (state.cccProgress * 1.4 + h * 0.28 + elapsed * 0.12) % 1;
+        this.cccHawkingRings[h].scale.setScalar(0.35 + pulse * 1.15);
+      }
+    }
 
     for (let i = 0; i < this.aeonPivots.length; i++) {
       const p = this.aeonPivots[i];
+      p.visible = view !== "compactification";
       p.rotation.y = elapsed * (0.18 + i * 0.06) * (i % 2 === 0 ? 1 : -1);
       p.scale.setScalar(
         0.78 + state.cccProgress * 0.36 + Math.sin(elapsed * 1.4 + i) * 0.03,
@@ -247,35 +313,33 @@ export class RedemptionCCCScene implements ISceneController {
     }
 
     const ui = UI_STRINGS[state.locale];
-    const cyTop = this.tmpPosA
-      .set(0, 1.48 * this.cyGroup.scale.y, 0)
-      .applyQuaternion(this.cyGroup.quaternion);
-    const cyScr = ctx.projectToScreen(cyTop);
-    const outerPivot = this.aeonPivots[this.aeonPivots.length - 1];
-    if (outerPivot) {
-      outerPivot.updateMatrixWorld();
-      this.tmpPosB.set(3.26, 0, 0).applyMatrix4(outerPivot.matrixWorld);
-    } else {
-      this.tmpPosB.set(2.35, -1.1, 0);
-    }
-    const aeonScr = ctx.projectToScreen(this.tmpPosB);
-    labelsOut.push(
-      {
+    if (view === "calabi-yau") {
+      const cyTop = this.tmpPosA
+        .set(0, 1.48 * this.cyGroup.scale.y, 0)
+        .applyQuaternion(this.cyGroup.quaternion);
+      const cyScr = ctx.projectToScreen(cyTop);
+      labelsOut.push({
         id: "ccc-cy",
         text: ui.sceneLabels.calabiYau6D,
         x: cyScr.x,
         y: cyScr.y,
         visible: cyScr.visible,
         accent: true,
-      },
-      {
+      });
+    }
+    const outerPivot = this.aeonPivots[this.aeonPivots.length - 1];
+    if (outerPivot && outerPivot.visible) {
+      outerPivot.updateMatrixWorld();
+      this.tmpPosB.set(3.26, 0, 0).applyMatrix4(outerPivot.matrixWorld);
+      const aeonScr = ctx.projectToScreen(this.tmpPosB);
+      labelsOut.push({
         id: "ccc-aeons",
         text: ui.sceneLabels.cccAeonRings,
         x: aeonScr.x,
         y: aeonScr.y,
         visible: aeonScr.visible,
-      },
-    );
+      });
+    }
   }
 
   dispose(ctx: EngineContext): void {

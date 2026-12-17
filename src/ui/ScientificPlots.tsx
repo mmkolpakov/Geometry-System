@@ -21,7 +21,7 @@ import type { HRStarSample, LandmarkStar, Locale } from "../state/observatorySto
 import { PlotCard } from "./components/PlotCard";
 import { SliderControl } from "./components/SliderControl";
 
-export function EnergyDriftPlot({
+export const EnergyDriftPlot = memo(function EnergyDriftPlot({
   history,
   label,
 }: {
@@ -84,9 +84,9 @@ export function EnergyDriftPlot({
       </svg>
     </PlotCard>
   );
-}
+});
 
-export function PoincarePlot({
+export const PoincarePlot = memo(function PoincarePlot({
   points,
   title,
 }: {
@@ -111,7 +111,7 @@ export function PoincarePlot({
           const isLast = i === points.length - 1;
           return (
             <circle
-              key={`${i}-${p.time.toFixed(2)}`}
+              key={`${p.time.toFixed(4)}-${p.x.toFixed(3)}`}
               cx={cx}
               cy={cy}
               r={isLast ? 2.8 : 1.7}
@@ -123,9 +123,9 @@ export function PoincarePlot({
       </svg>
     </PlotCard>
   );
-}
+});
 
-export function StoneLeighChart({
+export const StoneLeighChart = memo(function StoneLeighChart({
   result,
   title,
   locale,
@@ -195,7 +195,7 @@ export function StoneLeighChart({
       </div>
     </PlotCard>
   );
-}
+});
 
 export const CosmologyPlot = memo(function CosmologyPlot({
   params,

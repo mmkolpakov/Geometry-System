@@ -73,14 +73,14 @@ export class SurfaceSkyScene implements ISceneController {
   readonly actId = "surface-sky" as const;
   readonly group = new THREE.Group();
   readonly camera: CameraPreset = {
-    pos: [0, 1.855, 0.15],
-    target: [0, 1.9, 0],
-    fov: 58,
+    pos: [0, 1.82, 0.15],
+    target: [0, 2.28, -0.74],
+    fov: 68,
     near: 0.1,
     far: 420,
     minDistance: 0.15,
     maxDistance: 0.15,
-    minPolarAngle: Math.PI * 0.28,
+    minPolarAngle: Math.PI * 0.18,
     maxPolarAngle: Math.PI * 0.97,
     enablePan: false,
     zoomMode: "fov",
@@ -96,9 +96,6 @@ export class SurfaceSkyScene implements ISceneController {
   private surfaceWaterMat: THREE.ShaderMaterial;
   private basinMirror: THREE.Mesh;
   private surfacePendulumPivots: THREE.Group[] = [];
-  private surfaceStarMeshes: THREE.Mesh[] = [];
-  private surfaceStarCoronas: THREE.Sprite[] = [];
-  private surfaceStarFlares: THREE.Sprite[] = [];
   private surfaceSunLights: THREE.DirectionalLight[] = [];
   private shadowKeyLight: THREE.DirectionalLight;
   private surfaceHemiLight: THREE.HemisphereLight;
@@ -152,6 +149,7 @@ export class SurfaceSkyScene implements ISceneController {
           ],
         },
         uStarFlux: { value: [0.6, 0.35, 0.8] },
+        uStarAngRad: { value: [0.025, 0.018, 0.032] },
         uTempNorm: { value: 0.45 },
         uDaylight: { value: 0.7 },
         uTime: ctx.uGlobalTime,
@@ -354,7 +352,9 @@ export class SurfaceSkyScene implements ISceneController {
     };
 
     // Deep obsidian anchor plinth so ziggurat bottom tier never clips on terrain slope
-    pushPart(obsParts, new THREE.BoxGeometry(6.2, 1.1, 6.2), 0, -0.55, 0);
+    const plinthGeo = new THREE.BoxGeometry(6.2, 1.1, 6.2);
+    pushPart(obsParts, plinthGeo, 0, -0.55, 0);
+    plinthGeo.dispose();
 
     const spireSpecs: [number, number, number][] = [
       [-18, -36, 4.2],
@@ -521,20 +521,6 @@ export class SurfaceSkyScene implements ISceneController {
       dLight.target.position.set(0, 0, pyrZ * 0.65);
       this.group.add(dLight, dLight.target);
       this.surfaceSunLights.push(dLight);
-
-      const starMat = ctx.createStarMaterial(temps[i]);
-      starMat.depthWrite = false;
-      const mesh = new THREE.Mesh(assets.sphereMed, starMat);
-      mesh.renderOrder = 1;
-      const corona = ctx.createCoronaSprite(temps[i], 3.4, 0.44);
-      corona.renderOrder = 2;
-      const flare = ctx.createAnamorphicFlare(temps[i], 6.0, 1.25, 0.24);
-      flare.renderOrder = 2;
-      mesh.add(corona, flare);
-      this.group.add(mesh);
-      this.surfaceStarMeshes.push(mesh);
-      this.surfaceStarCoronas.push(corona);
-      this.surfaceStarFlares.push(flare);
     }
 
     // GPU Era Atmosphere Particles: crystalline ice flakes in cold eras -> drifting embers in scorch eras
@@ -683,6 +669,7 @@ export class SurfaceSkyScene implements ISceneController {
     const dirs = this.skyDomeMat.uniforms.uStarDirs.value as THREE.Vector3[];
     const cols = this.skyDomeMat.uniforms.uStarColors.value as THREE.Color[];
     const fluxes = this.skyDomeMat.uniforms.uStarFlux.value as number[];
+    const angRads = this.skyDomeMat.uniforms.uStarAngRad.value as number[];
 
     let daylightAccum = 0;
     let dominantSunIdx = 0;
@@ -692,11 +679,8 @@ export class SurfaceSkyScene implements ISceneController {
 
     for (let i = 0; i < 3; i++) {
       const s = sky.stars[i];
-      const mesh = this.surfaceStarMeshes[i];
-      const corona = this.surfaceStarCoronas[i];
-      const flare = this.surfaceStarFlares[i];
       const dLight = this.surfaceSunLights[i];
-      if (!s || !mesh) continue;
+      if (!s) continue;
 
       const alt = THREE.MathUtils.degToRad(s.altitudeDeg);
       const az = THREE.MathUtils.degToRad(s.azimuthDeg) - this.surfaceYawOffsetRad;
@@ -719,6 +703,9 @@ export class SurfaceSkyScene implements ISceneController {
       cols[i].setRGB(lr, lg, lb);
       fluxes[i] = s.flux;
 
+      const clampedDeg = THREE.MathUtils.clamp(s.angularRadiusDeg * 1.15, 0.22, 4.8);
+      angRads[i] = THREE.MathUtils.degToRad(clampedDeg);
+
       const elev = Math.max(0, dir.y);
       const w = elev * Math.min(2.2, s.flux + 0.15);
       daylightAccum += w;
@@ -727,42 +714,12 @@ export class SurfaceSkyScene implements ISceneController {
         dominantSunIdx = i;
       }
 
-      // Beer-Lambert atmospheric extinction warms low-horizon suns naturally
-      const airMass = 1 / (Math.max(0.015, dir.y) + 0.065);
-      const extR = Math.exp(-(0.1044 * 0.42 + 0.099 * 0.28) * airMass);
-      const extG = Math.exp(-(0.243 * 0.42 + 0.114 * 0.28) * airMass);
-      const extB = Math.exp(-(0.596 * 0.42 + 0.146 * 0.28) * airMass);
-
-      const domeR = 132;
-      mesh.position.set(dir.x * domeR, dir.y * domeR, dir.z * domeR);
-      const clampedDeg = THREE.MathUtils.clamp(s.angularRadiusDeg * 1.15, 0.25, 4.6);
-      const discR = domeR * Math.sin(THREE.MathUtils.degToRad(clampedDeg));
-      mesh.scale.setScalar(discR);
-      const horizonFade = THREE.MathUtils.smoothstep(dir.y, -0.04, 0.08);
-      mesh.visible = horizonFade > 0.01;
-      if (mesh.material instanceof THREE.ShaderMaterial) {
-        (mesh.material.uniforms.uColor.value as THREE.Color).setRGB(
-          lr * extR,
-          lg * extG,
-          lb * extB,
-        );
-      }
-      if (corona) {
-        (corona.material as THREE.SpriteMaterial).color.setRGB(
-          lr * extR,
-          lg * extG,
-          lb * extB,
-        );
-        (corona.material as THREE.SpriteMaterial).opacity = 0.42 * horizonFade;
-      }
-      if (flare) {
-        (flare.material as THREE.SpriteMaterial).color.setRGB(
-          lr * extR,
-          lg * extG,
-          lb * extB,
-        );
-        (flare.material as THREE.SpriteMaterial).opacity = 0.22 * horizonFade;
-      }
+      // Beer-Lambert atmospheric extinction warms only low-horizon suns naturally
+      const airMass = 1 / (Math.max(0.018, dir.y) + 0.09);
+      const excessAir = Math.max(0, airMass - 1.0);
+      const extR = Math.exp(-(0.023 + 0.016) * excessAir);
+      const extG = Math.exp(-(0.053 + 0.018) * excessAir);
+      const extB = Math.exp(-(0.13 + 0.023) * excessAir);
 
       if (dLight) {
         dLight.position.set(dir.x * 45, Math.max(0.2, dir.y * 45), dir.z * 45);
@@ -774,8 +731,10 @@ export class SurfaceSkyScene implements ISceneController {
             : 0;
       }
 
-      if (mesh.visible && dir.y > 0.03) {
-        this.tmpPos.copy(mesh.position);
+      if (dir.y > 0.02) {
+        const domeR = 132;
+        const discR = domeR * Math.sin(angRads[i]);
+        this.tmpPos.set(dir.x * domeR, dir.y * domeR, dir.z * domeR);
         this.tmpPos.y = Math.max(1.5, this.tmpPos.y - discR * 1.15);
         const scr = ctx.projectToScreen(this.tmpPos);
         const sunLetter = String.fromCharCode(65 + i);

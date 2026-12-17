@@ -266,9 +266,11 @@ export class SolarSystemScene implements ISceneController {
     if (state.solarPlaying) {
       this.localSolarYears =
         (this.localSolarYears + dt * state.solarSpeed) % SYSTEM_DURATION.solar;
-      if (state.lightPulseActive) {
-        this.localLightPulseHours = (this.localLightPulseHours + dt * 2.2) % 26;
-      }
+    }
+    if (state.lightPulseActive) {
+      this.localLightPulseHours = (this.localLightPulseHours + dt * 2.2) % 26;
+    }
+    if (state.solarPlaying || state.lightPulseActive) {
       const nowMs = performance.now();
       if (nowMs - this.lastSolarStoreSyncMs > 90) {
         this.lastSolarStoreSyncMs = nowMs;

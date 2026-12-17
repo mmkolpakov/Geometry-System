@@ -69,6 +69,25 @@ export type CosmologyPresetId = (typeof COSMOLOGY_PRESET_IDS)[number];
 export const DROPLET_SCENARIOS = ["battle", "swordholder", "inspect"] as const;
 export type DropletScenario = (typeof DROPLET_SCENARIOS)[number];
 
+export const DIM_OBJECT_IDS = [
+  "tesseract",
+  "cell16",
+  "cell24",
+  "hopf",
+  "vault4d",
+] as const;
+export type DimObjectId = (typeof DIM_OBJECT_IDS)[number];
+
+export const WORMHOLE_VIEW_IDS = ["embedding", "portal3d"] as const;
+export type WormholeViewId = (typeof WORMHOLE_VIEW_IDS)[number];
+
+export const ACT10_VIEW_IDS = [
+  "calabi-yau",
+  "compactification",
+  "ccc-aeons",
+] as const;
+export type Act10ViewId = (typeof ACT10_VIEW_IDS)[number];
+
 export type ActiveModal = "none" | "saga-map" | "help";
 
 const TOUR_STORAGE_KEY = "ephemeris:tour:v1:done";
@@ -287,19 +306,25 @@ export interface ObservatoryState {
 
   // Act 08: 4D Hyperslice & 2D Projection
   dimMode: "slice4d" | "flatten2d";
+  dimObject: DimObjectId;
+  dimPlaying: boolean;
+  dimIsoclinic: boolean;
   sliceW: number;
   rotXW: number;
   rotYW: number;
+  rotZW: number;
   flattenProgress: number;
   flattenAnimating: boolean;
 
   // Act 09: Pocket Universes & Cosmic Mass Ledger
   pocketMassWithdrawnPct: number;
   wormholeThroat: number;
+  wormholeView: WormholeViewId;
 
   // Act 10: Redemption of Time — 10D Calabi-Yau & Penrose CCC
   cccProgress: number;
   calabiYauAlpha: number;
+  act10View: Act10ViewId;
 
   // Actions
   setLocale: (locale: Locale) => void;
@@ -616,9 +641,13 @@ export const useObservatoryStore = create<ObservatoryState>((set, get) => ({
   ...COSMOLOGY_PRESETS[initCosmoPreset],
 
   dimMode: urlInit.dimMode ?? DEFAULT_OBSERVATORY_PARAMS.dimMode,
+  dimObject: "tesseract",
+  dimPlaying: true,
+  dimIsoclinic: false,
   sliceW: 0.0,
   rotXW: 0.55,
   rotYW: 0.35,
+  rotZW: 0.35,
   flattenProgress: 0.0,
   flattenAnimating: false,
 
@@ -626,9 +655,11 @@ export const useObservatoryStore = create<ObservatoryState>((set, get) => ({
     urlInit.pocketMassWithdrawnPct ??
     DEFAULT_OBSERVATORY_PARAMS.pocketMassWithdrawnPct,
   wormholeThroat: 0.55,
+  wormholeView: "embedding",
 
   cccProgress: urlInit.cccProgress ?? DEFAULT_OBSERVATORY_PARAMS.cccProgress,
   calabiYauAlpha: 0.55,
+  act10View: "calabi-yau",
 
   setLocale: (locale) => set({ locale }),
   setDepth: (depth) => set({ depth }),
