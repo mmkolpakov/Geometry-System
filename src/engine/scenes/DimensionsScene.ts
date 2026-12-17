@@ -692,11 +692,12 @@ export class DimensionsScene implements ISceneController {
       }
 
       const escapeShift = Math.max(0, f - 0.14) * 3.1;
-      this.haloEscapeShip.visible = f > 0.08;
+      this.haloEscapeShip.visible = f > 0.06;
+      const leadX = Math.max(2.15 + escapeShift * 0.92, foilX + waveWorldR * 0.52 + 0.65);
       this.haloEscapeShip.position.set(
-        2.0 + escapeShift * 0.85,
-        0.48 + escapeShift * 0.34,
-        1.25 + escapeShift * 0.65,
+        leadX,
+        0.52 + escapeShift * 0.34,
+        1.15 + escapeShift * 0.58,
       );
       for (let i = 0; i < this.haloCoils.length; i++) {
         this.haloCoils[i].color.setHSL(0.55 + Math.sin(elapsed * 5 + i) * 0.04, 0.85, 0.68);

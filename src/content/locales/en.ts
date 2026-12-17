@@ -318,7 +318,7 @@ export const EN_STRINGS: UIStringsSchema = {
     sliceW: "Moves a 3D hyperplane slice through the closed 4D vault",
     flatten: "Projects 3D orbits onto a 2D plane to illustrate depth collapse",
     wormhole: "Widens the Morris–Thorne wormhole throat b₀",
-    calabiYau: "Rotates the 3D cross-section of string theory's six compactified dimensions",
+    calabiYau: "Rotates the 2D complex Fermat quintic slice projecting 6D Calabi–Yau (CY₆) compactification",
   },
   act10Legend: [
     "Center crystal — 3D cross-section of string theory's 6 compactified dimensions",

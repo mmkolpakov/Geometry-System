@@ -402,7 +402,7 @@ export class SolarEraStructures {
         }
         if (state.solarPlaying) {
           this.climberPhase =
-            (this.climberPhase + dt * Math.max(0.25, state.solarSpeed) * 0.22) % 1;
+            (this.climberPhase + dt * Math.min(2.4, Math.max(0.12, state.solarSpeed * 0.08)) * 0.22) % 1;
         }
         const { climbers, topRadius } = this.crisisEarthElevators;
         for (let i = 0; i < climbers.length; i++) {

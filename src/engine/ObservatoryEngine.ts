@@ -445,14 +445,14 @@ export class ObservatoryEngine {
       this.ambientStars.geometry.setDrawRange(0, act === "dark-forest" ? Infinity : 2800);
     }
     this.milkyWayDome.visible = env.showMilkyWay ?? true;
-    this.renderer.toneMappingExposure = env.toneMappingExposure ?? 1.08;
+    this.renderer.toneMappingExposure = env.toneMappingExposure ?? 1.02;
     if (this.bloomPass) {
-      this.bloomPass.strength = env.bloomStrength ?? 0.30;
-      this.bloomPass.threshold = env.bloomThreshold ?? 0.96;
+      this.bloomPass.strength = env.bloomStrength ?? 0.32;
+      this.bloomPass.threshold = env.bloomThreshold ?? 0.94;
     }
-    this.keyLight.intensity = env.keyIntensity ?? (env.selfLit ? 0 : 1.35);
-    this.ambientLight.intensity = env.ambientIntensity ?? (env.selfLit ? 0.24 : 0.48);
-    this.scene.environmentIntensity = env.environmentIntensity ?? (env.selfLit ? 0.45 : 0.65);
+    this.keyLight.intensity = env.keyIntensity ?? (env.selfLit ? 0 : 1.48);
+    this.ambientLight.intensity = env.ambientIntensity ?? (env.selfLit ? 0.14 : 0.32);
+    this.scene.environmentIntensity = env.environmentIntensity ?? (env.selfLit ? 0.45 : 0.72);
     this.renderer.shadowMap.enabled = env.shadowMapEnabled ?? false;
     this.scene.fog = env.fog ?? null;
 

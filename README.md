@@ -1,23 +1,23 @@
-# EPHEMERIS · ЭФЕМЕРИДЫ · 星历 (v11.0)
+# EPHEMERIS · ЭФЕМЕРИДЫ · 星历 (v14.0)
 
 **English** · [Русский](README.ru.md) · [简体中文](README.zh-CN.md)
 
-**EN:** Client-side 3D astrophysical observatory interwoven with Liu Cixin's *Three-Body* trilogy and Baoshu's sequel *The Redemption of Time* (modular Three.js HDR shader pipeline, official NASA `.glb` spacecraft, 6-track procedural Web Audio synthesizer, and Web Worker dynamics).  
-**RU:** Клиентская 3D-обсерватория астрофизики и космологии по трилогии Лю Цысиня «В память о прошлом Земли» («Задача трёх тел») и продолжению Баошу «Возрождение времени» (модульный HDR-конвейер Three.js, модели NASA `.glb`, 6-трековый синтезатор Web Audio и расчёты в Web Worker).  
-**ZH:** 以刘慈欣《三体》三部曲与宝树续作《三体X：观想之宙》为叙事线索的纯前端三维天体物理与宇宙学观测站（模块化 Three.js HDR 管线、NASA 官方 GLB 模型、六音轨 Web Audio 合成器与 Web Worker 动力学演算）。
+**EN:** Client-side 3D astrophysical observatory interwoven with Liu Cixin's *Three-Body* trilogy and Baoshu's sequel *The Redemption of Time* (modular Three.js HDR shader pipeline with 4K NASA/JPL celestial textures, official NASA `.glb` spacecraft, 5 concert-hall mastered CC0 VSCO 2 CE soundtracks via Web Audio API, and Web Worker dynamics).  
+**RU:** Клиентская 3D-обсерватория астрофизики и космологии по трилогии Лю Цысиня «В память о прошлом Земли» («Задача трёх тел») и продолжению Баошу «Возрождение времени» (модульный HDR-конвейер Three.js с картами NASA/JPL до 4K, модели NASA `.glb`, 5 концертных саундтреков из студийных записей CC0 VSCO 2 CE и расчёты в Web Worker).  
+**ZH:** 以刘慈欣《三体》三部曲与宝树续作《三体X：观想之宙》为叙事线索的纯前端三维天体物理与宇宙学观测站（模块化 Three.js HDR 着色器管线与 NASA/JPL 4K 天体贴图、NASA 官方 `.glb` 模型、基于 CC0 VSCO 2 CE 真实录音混音的五首音乐厅级音轨与 Web Worker 动力学演算）。
 
 [Live Observatory (GitHub Pages)](https://mmkolpakov.github.io/Geometry-System/) · [Design & Scientific Contract](DESIGN_CONTRACT.md) · [Mathematical Models](docs/models.md)
 
 ---
 
-## Architecture, Cinema Shaders & Engineering (v11.0)
+## Architecture, Cinema Shaders & Engineering (v14.0)
 
 - **Physical 1:1 & Overview Scale Parity + Solar Speed Hierarchy:** In Act 01, Sun physical radius (`0.068` < Mercury perihelion `0.129`), Ceres (`0.0038`), Pluto Heritage Museum (`0.24` / `0.0255`), equator-tilted rotating Space Elevators (`23.44°`), Halo City (Jupiter L2) & shadow Bunker Cities, GLONASS MEO orbit (`a = 0.255` outside LEO `ISS`/`Starlink`), JWST L2/Voyager scales, and lunar/Galilean sub-timescales (`Satellites > Earth Spin > Moon`, all paused cleanly with `Play/Pause`) keep strict Keplerian ordering with zero Nyquist aliasing across `Overview` and `1:1 Physical` views.
 - **Act 01 ↔ Act 04 Doomsday Continuity:** Crisis Era in Act 01 renders the Earth–Jupiter Combined Fleet & Droplet sunward of Jupiter with one-click jump into Act 04's **Doomsday Battle** — now backed by the distant Sun, orbiting Galilean moons (`Io`, `Europa`, `Ganymede`, `Callisto`), distant Saturn + ring, and ecliptic arc (plus Earth's Moon in Swordholder mode) — and a return jump back to Jupiter in the Solar System.
 - **Verified Periodic Triples & Montgomery Shape Sphere ($S^2$):** Act 02 features 9 numerically verified 3D presets including **Broucke A2 (1975)**, **Broucke–Hénon Rosette**, **Kozai–Lidov (62°)**, and **Li & Liao 3D Piano-Trio (`arXiv:2508.08568`)** — tested clip-free (`relE < 1e-4`) over 9,100 Yoshida-4 steps — alongside a live orthographic **Montgomery Shape Sphere $S^2$** configuration-space plot.
 - **Wallpaper-Grade Cinema Shaders & 4K Photo Mode:** Upgraded domain-warped **Milky Way** dust rift, DPR-scaled diffraction spikes on **18,657 Gaia stars**, solar magnetic plage filaments, **Rayleigh + Mie + Belt of Venus** trisolar skyscattering with rocky strata and shrinking scorching lake basin, physical **CubeCamera mirror Droplet** with battle laser ricochets & Swordholder Earth cloud rim, **72-step geodesic Gargantua** (`r_ph = 1.52 r_s`, 4-octave Keplerian Planckian disk, tangential Einstein-arc background), and Van Gogh *Starry Night* swirling curl-vortex **2D Foil**. Press `H` or `P` for clean Presentation Mode and export crisp **4K PNG** renders directly from the WebGL2 framebuffer.
 - **Lazy Code-Splitting & Zero-Flicker Pipeline:** Acts 02–10 controllers and control panels are code-split via dynamic `import()` and `React.lazy`, shadow maps update on-demand, GPU curvature waves run purely in vertex shaders, and mobile headers fit cleanly in two `≤ 92 px` rows with zero-clipping screen labels.
-- **6 Distinct Web Audio Soundtracks & Instant Switching:** Choose **Adaptive** (`auto`), **Interstellar (Pipe Organ)**, **Vangelis Cosmos (CS-80)**, **Kino (Pulse 112 BPM)**, **Solaris / 1980s**, or **Minimalism (Piano + Spiccato)** inside the Music Deck with immediate ramp-free voice handoff.
+- **5 Concert-Hall Mastered CC0 Orchestral Soundtracks + Adaptive Engine:** Streams five loop-seamless studio cues rendered from real CC0 Versilian Studios Chamber Orchestra 2 (VSCO 2 CE) recordings with concert-hall FFT convolution (**Interstellar**, **Vangelis Cosmos**, **Kino Pulse**, **Solaris / 1980s**, **Minimalism**) over an instant zero-latency Web Audio bridge.
 
 ---
 
@@ -31,7 +31,7 @@ Every one of the 10 acts shares the same live 3D scene while switching explanati
 
 ---
 
-## Inside the Observatory (v11.0)
+## Inside the Observatory (v14.0)
 
 <img src="docs/images/red-coast-l1.png" alt="Act 01: Solar System in Real 2026 Epoch with ISS, JWST, Europa Clipper, and Deep-Space Probes" width="860">
 
@@ -103,11 +103,11 @@ npm ci
 npm run dev           # Local server at http://localhost:3000
 npm run bake:data     # Refresh Gaia / NASA Exoplanet Archive / JPL Horizons catalogs
 npm run bake:orbitals # Refresh CelesTrak GP (ISS/Tiangong/GLONASS/Starlink) & Horizons probes
-npm run validate:assets # Verify GLB Draco/textures & <= 15 MB dist/ ceiling
-npm run check           # TypeScript + 54 Vitest tests + build + asset gate + 7 Playwright E2E
+npm run validate:assets # Verify GLB Draco/textures/MP3s & <= 22 MB dist/ ceiling
+npm run check           # TypeScript + 62 Vitest tests + build + asset gate + 7 Playwright E2E
 ```
 
-Pure static output (`dist/`, strictly `<= 15 MB`) deploys automatically to **GitHub Pages** ([deploy.yml](.github/workflows/deploy.yml)) with an offline **Blender 4.5 LTS** remastering pipeline in [`tools/blender/`](tools/blender/README.md).
+Pure static output (`dist/`, strictly `<= 22 MB`) deploys automatically to **GitHub Pages** ([deploy.yml](.github/workflows/deploy.yml)) with an offline **Blender 4.5 LTS** remastering pipeline in [`tools/blender/`](tools/blender/README.md).
 
 ## License & Credits
 

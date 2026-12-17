@@ -222,16 +222,16 @@ export class SurfaceSkyScene implements ISceneController {
     planeGeo.computeVertexNormals();
 
     this.surfaceTerrainMat = new THREE.MeshPhysicalMaterial({
-      color: "#e4e8ee",
+      color: "#d6dce6",
       map: assets.terrainPBR.map,
       normalMap: assets.terrainPBR.normalMap,
-      normalScale: new THREE.Vector2(0.48, 0.48),
+      normalScale: new THREE.Vector2(0.68, 0.68),
       roughnessMap: assets.terrainPBR.roughnessMap,
       vertexColors: true,
-      roughness: 0.97,
+      roughness: 0.96,
       metalness: 0.0,
-      specularIntensity: 0.22,
-      ior: 1.38,
+      specularIntensity: 0.24,
+      ior: 1.40,
       envMapIntensity: 0.0,
     });
     const terrain = new THREE.Mesh(planeGeo, this.surfaceTerrainMat);
@@ -421,6 +421,28 @@ export class SurfaceSkyScene implements ISceneController {
     const apexGeo = new THREE.ConeGeometry(0.24, 0.78, 4);
     pushPart(brzParts, apexGeo, 0, curY + 0.38, 0, 0, Math.PI / 4, 0);
     apexGeo.dispose();
+
+    // Central Monumental Axial Foucault Gantry & Primary Brass Pendulum towering above Ziggurat sanctuary
+    const mainPillarH = 6.2;
+    const mainPillarGeo = new THREE.CylinderGeometry(0.11, 0.18, mainPillarH, 6);
+    pushPart(obsParts, mainPillarGeo, -1.55, curY + mainPillarH * 0.46, 0, 0, 0, -0.18);
+    pushPart(obsParts, mainPillarGeo, 1.55, curY + mainPillarH * 0.46, 0, 0, 0, 0.18);
+    mainPillarGeo.dispose();
+
+    const mainArchGeo = new THREE.BoxGeometry(2.35, 0.2, 0.32);
+    pushPart(brzParts, mainArchGeo, 0, curY + mainPillarH * 0.92, 0);
+    mainArchGeo.dispose();
+
+    const axialPivot = new THREE.Group();
+    axialPivot.position.set(0, curY + mainPillarH * 0.90, 0);
+    const axialCable = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, 4.35, 8), bronzeMat);
+    axialCable.position.y = -2.175;
+    const axialBob = new THREE.Mesh(new THREE.OctahedronGeometry(0.38, 2), bronzeMat);
+    axialBob.position.y = -4.35;
+    axialBob.castShadow = true;
+    axialPivot.add(axialCable, axialBob);
+    this.surfacePendulumPivots.push(axialPivot);
+    pyramidGroup.add(axialPivot);
 
     const gantryDist = 3.25;
     const gantryHeight = 4.35;
@@ -703,7 +725,12 @@ export class SurfaceSkyScene implements ISceneController {
       cols[i].setRGB(lr, lg, lb);
       fluxes[i] = s.flux;
 
-      const clampedDeg = THREE.MathUtils.clamp(s.angularRadiusDeg * 1.15, 0.22, 4.8);
+      // Logarithmic angular radius mapping across [0.06° .. 14°] so close suns tower realistically
+      const clampedDeg = THREE.MathUtils.clamp(
+        0.14 + Math.log1p(Math.max(0, s.angularRadiusDeg) * 3.8) * 1.95,
+        0.06,
+        14.0,
+      );
       angRads[i] = THREE.MathUtils.degToRad(clampedDeg);
 
       const elev = Math.max(0, dir.y);
@@ -842,8 +869,14 @@ export class SurfaceSkyScene implements ISceneController {
     ripple.y = (ripple.y + dt * 0.01) % 1;
 
     for (let i = 0; i < this.surfacePendulumPivots.length; i++) {
-      this.surfacePendulumPivots[i].rotation.z =
-        Math.sin(elapsed * 0.82 + i * 0.65) * 0.28;
+      const p = this.surfacePendulumPivots[i];
+      if (i === 0) {
+        // Monumental axial Foucault pendulum slowly precessing in 2D plane above sanctuary compass
+        p.rotation.z = Math.sin(elapsed * 0.62) * 0.34;
+        p.rotation.x = Math.cos(elapsed * 0.62) * 0.08 * Math.sin(elapsed * 0.14);
+      } else {
+        p.rotation.z = Math.sin(elapsed * 0.82 + i * 0.65) * 0.28;
+      }
     }
   }
 

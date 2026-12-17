@@ -141,26 +141,26 @@ export const CALABI_YAU_FRAGMENT = /* glsl */ `
     if (!gl_FrontFacing) n = -n;
     vec3 v = safeNormalize(vViewDir, vec3(0.0, 0.0, 1.0));
     float ndv = clamp(dot(n, v), 0.0, 1.0);
-    float fresnel = safePow(1.0 - ndv, 2.3);
-    float key = 0.34 + 0.66 * max(0.0, dot(n, normalize(vec3(0.45, 0.85, 0.4))));
-    float spec = safePow(max(0.0, dot(reflect(-v, n), normalize(vec3(0.4, 0.8, 0.5)))), 28.0);
+    float fresnel = safePow(1.0 - ndv, 2.5);
+    float key = 0.08 + 0.92 * safePow(max(0.0, dot(n, normalize(vec3(0.45, 0.85, 0.4)))), 1.6);
+    float spec = safePow(max(0.0, dot(reflect(-v, n), normalize(vec3(0.4, 0.8, 0.5)))), 56.0);
 
-    // Map hidden 4th coordinate wHidden in [-1.2, 1.2] across deep sapphire -> cyan -> antique gold
+    // Map hidden 4th coordinate wHidden in [-1.2, 1.2] across deep midnight obsidian -> sapphire -> molten gold
     float w01 = clamp(vHiddenW * 0.48 + 0.5, 0.0, 1.0);
-    vec3 deepNavy = vec3(0.07, 0.22, 0.42);
-    vec3 iceCyan = vec3(0.32, 0.78, 0.94);
-    vec3 warmGold = vec3(0.96, 0.72, 0.34);
+    vec3 deepObsidian = vec3(0.008, 0.022, 0.068);
+    vec3 sapphire = vec3(0.06, 0.36, 0.68);
+    vec3 moltenGold = vec3(1.15, 0.72, 0.20);
     vec3 baseCol = w01 < 0.5
-      ? mix(deepNavy, iceCyan, w01 * 2.0)
-      : mix(iceCyan, warmGold, (w01 - 0.5) * 2.0);
+      ? mix(deepObsidian, sapphire, w01 * 2.0)
+      : mix(sapphire, moltenGold, (w01 - 0.5) * 2.0);
 
     // Analytical screen-space holomorphic coordinate grid lines across all 25 Fermat patches
     vec2 gCoord = vPatchUv * 4.0;
     vec2 gridDist = abs(fract(gCoord - 0.5) - 0.5) / max(fwidth(gCoord), vec2(1e-4));
     float gridLine = 1.0 - min(min(gridDist.x, gridDist.y), 1.0);
 
-    vec3 rimCol = mix(vec3(0.45, 0.92, 1.25), vec3(1.35, 0.98, 0.52), w01);
-    vec3 col = baseCol * key + rimCol * (fresnel * 0.82 + gridLine * 0.38) + vec3(1.25, 1.18, 1.02) * spec * 0.65;
+    vec3 rimCol = mix(vec3(0.28, 0.78, 1.28), vec3(1.42, 0.94, 0.34), w01);
+    vec3 col = baseCol * key + rimCol * (fresnel * 0.88 + gridLine * 0.36) + vec3(1.42, 1.28, 1.02) * spec * 1.35;
     gl_FragColor = vec4(col, 1.0);
   }
 `;
@@ -185,6 +185,8 @@ export const WORMHOLE_PORTAL_FRAGMENT = /* glsl */ `
   uniform float uTime;
   uniform float uThroatB0;
   uniform vec3 uPortalCenter;
+  uniform sampler2D uStarEnvMap;
+  uniform float uHasStarEnv;
   varying vec3 vWorldPos;
   varying vec3 vNormal;
   varying vec3 vCamWorld;
@@ -193,6 +195,14 @@ export const WORMHOLE_PORTAL_FRAGMENT = /* glsl */ `
   ${GLSL_NOISE_3D}
 
   vec3 sampleCosmos(vec3 dir) {
+    if (uHasStarEnv > 0.5) {
+      vec3 nd = safeNormalize(dir, vec3(0.0, 0.0, 1.0));
+      vec2 eqUv = vec2(
+        atan(nd.z, nd.x) / 6.28318530718 + 0.5,
+        asin(clamp(nd.y, -1.0, 1.0)) / 3.14159265359 + 0.5
+      );
+      return pow(max(texture2D(uStarEnvMap, eqUv).rgb, vec3(0.0)), vec3(1.12)) * 1.35;
+    }
     float galLat = dot(dir, normalize(vec3(0.45, 0.49, -0.74))) * 4.5;
     float band = exp(-(galLat * galLat));
     float neb = noise(dir * 4.8 + vec3(0.2, 0.1, -0.1));
@@ -201,18 +211,21 @@ export const WORMHOLE_PORTAL_FRAGMENT = /* glsl */ `
   }
 
   vec3 samplePocket647(vec3 dir) {
-    float swirl = noise(dir * 5.2 + vec3(uTime * 0.06, -uTime * 0.04, 0.0));
-    float ridge = smoothstep(0.32, 0.88, swirl);
-    float stars = safePow(max(0.0, noise(dir * 30.0)), 8.5) * 3.5;
-    vec3 warm = mix(vec3(0.14, 0.08, 0.03), vec3(0.92, 0.56, 0.18), ridge);
-    warm += vec3(0.35, 0.65, 0.42) * exp(-dir.y * dir.y * 8.0) * 0.35;
-    return warm + vec3(1.25, 1.10, 0.78) * stars;
+    float horizon = exp(-dir.y * dir.y * 8.5);
+    float swirl = noise(dir * 4.6 + vec3(uTime * 0.05, -uTime * 0.03, 0.0));
+    float meadow = smoothstep(-0.35, 0.12, -dir.y);
+    float skyDome = smoothstep(-0.08, 0.65, dir.y);
+    vec3 goldHorizon = mix(vec3(0.12, 0.06, 0.015), vec3(0.86, 0.46, 0.12), horizon * (0.55 + 0.45 * swirl));
+    vec3 meadowGreen = vec3(0.06, 0.32, 0.14) * (0.55 + 0.45 * swirl);
+    vec3 upperDome = vec3(0.08, 0.24, 0.46) * skyDome * 0.55;
+    float stars = safePow(max(0.0, noise(dir * 34.0)), 9.0) * 3.4 * skyDome;
+    return goldHorizon + meadowGreen * meadow + upperDome + vec3(1.22, 1.04, 0.68) * stars;
   }
 
   void main() {
     vec3 rayOrigin = vCamWorld - uPortalCenter;
     vec3 rayDir = safeNormalize(vWorldPos - vCamWorld, vec3(0.0, 0.0, -1.0));
-    float outerR = max(uThroatB0 * 1.48, 0.52);
+    float outerR = max(1.15, uThroatB0 * 2.25);
 
     // Intersect analytical sphere of radius outerR centered at origin
     float bHalf = dot(rayOrigin, rayDir);
@@ -221,10 +234,10 @@ export const WORMHOLE_PORTAL_FRAGMENT = /* glsl */ `
     float tHit = -bHalf - sqrt(disc);
     vec3 entryPos = rayOrigin + rayDir * max(0.0, tHit);
 
-    // Impact parameter relative to exact Ellis-Morris-Thorne throat radius b0 = uThroatB0
+    // Impact parameter relative to scaled optical throat radius matching portalSphere world size
     vec3 crossOrb = cross(entryPos, rayDir);
     float bImpact = length(crossOrb);
-    float b0 = clamp(uThroatB0, 0.18, outerR * 0.86);
+    float b0 = clamp(uThroatB0 * 1.48, 0.32, outerR * 0.82);
 
     // Exact Ellis-Morris-Thorne null-geodesic integral along proper radial coordinate l
     bool crossedThroat = bImpact < b0;
@@ -260,15 +273,15 @@ export const WORMHOLE_PORTAL_FRAGMENT = /* glsl */ `
 
     vec3 col = crossedThroat ? samplePocket647(deflectedDir) : sampleCosmos(deflectedDir);
 
-    // Bright Einstein photon-sphere ring precisely where b_impact -> b0
-    float eDelta = (bImpact - b0) / max(0.045, b0 * 0.11);
+    // Balanced Einstein photon-sphere ring precisely where b_impact -> b0 (preserves inner Pocket 647 view)
+    float eDelta = (bImpact - b0) / max(0.042, b0 * 0.095);
     float einstein = exp(-(eDelta * eDelta));
-    col += mix(vec3(0.55, 1.35, 1.75), vec3(1.85, 1.25, 0.45), crossedThroat ? 0.72 : 0.25) * einstein * 1.25;
+    col += mix(vec3(0.45, 1.05, 1.45), vec3(1.35, 0.88, 0.32), crossedThroat ? 0.65 : 0.25) * einstein * 0.62;
 
     // Soft sphere silhouette fade at outer portal rim
     vec3 surfN = safeNormalize(vNormal, vec3(0.0, 1.0, 0.0));
     float rimFade = smoothstep(0.02, 0.28, abs(dot(surfN, -rayDir)));
-    gl_FragColor = vec4(col, clamp(0.18 + 0.82 * rimFade + einstein * 0.55, 0.0, 0.96));
+    gl_FragColor = vec4(col, clamp(0.18 + 0.82 * rimFade + einstein * 0.45, 0.0, 0.96));
   }
 `;
 
@@ -391,18 +404,18 @@ export const CURVATURE_SURFACE_FRAGMENT = /* glsl */ `
     float line = max(rLine, azLine);
     float majorR = 1.0 - min(abs(fract(vUv.y * 4.0 - 0.5) - 0.5) / max(fwidth(vUv.y * 4.0), 1e-4), 1.0);
 
-    // Constant pure sapphire geometry palette across ALL curvatures (does not shift hue with K)
-    vec3 surfCol = vec3(0.08, 0.13, 0.21);
-    vec3 lineCol = vec3(0.48, 0.84, 0.98);
+    // Constant obsidian-slate geometry palette across ALL curvatures (does not shift hue with K)
+    vec3 surfCol = vec3(0.022, 0.038, 0.072);
+    vec3 lineCol = vec3(0.44, 0.86, 1.04);
 
     if (uGwActive > 0.5) {
-      vec3 gwNeg = vec3(0.08, 0.20, 0.34);
-      vec3 gwPos = vec3(0.32, 0.20, 0.09);
+      vec3 gwNeg = vec3(0.04, 0.14, 0.26);
+      vec3 gwPos = vec3(0.28, 0.16, 0.06);
       surfCol = mix(gwNeg, gwPos, smoothstep(-0.18, 0.18, vHeight));
     }
 
-    vec3 col = surfCol * key + lineCol * (line * 0.82 + majorR * 0.42 + fresnel * 0.26);
-    gl_FragColor = vec4(col, 0.90);
+    vec3 col = surfCol * key + lineCol * (line * 0.94 + majorR * 0.48 + fresnel * 0.32);
+    gl_FragColor = vec4(col, 0.92);
   }
 `;
 
@@ -437,7 +450,7 @@ export const WARP_METRIC_FRAGMENT = /* glsl */ `
     vec3 n = safeNormalize(vNormal, vec3(0.0, 0.0, 1.0));
     vec3 v = safeNormalize(vViewDir, vec3(0.0, 0.0, 1.0));
     float ndv = clamp(abs(dot(n, v)), 0.0, 1.0);
-    float rim = safePow(1.0 - ndv, 1.8);
+    float rim = safePow(1.0 - ndv, 3.4);
 
     // York expansion scalar theta(x) ~ (x_bow / r) along bow (+X) vs stern (-X)
     vec3 dir = safeNormalize(vLocalPos, vec3(1.0, 0.0, 0.0));
@@ -453,9 +466,9 @@ export const WARP_METRIC_FRAGMENT = /* glsl */ `
     float eqBelt = exp(-dir.x * dir.x * 9.0) * uFtlViolation;
     thetaCol = mix(thetaCol, vec3(1.45, 0.22, 0.38), eqBelt * 0.88);
 
-    float alpha = (0.14 + 0.72 * rim + eqBelt * 0.35) * wave;
-    if (alpha < 0.01) discard;
-    gl_FragColor = vec4(thetaCol * (0.85 + rim * 0.85), clamp(alpha, 0.0, 0.88));
+    float alpha = (0.01 + 0.85 * rim + eqBelt * 0.45) * wave;
+    if (alpha < 0.008) discard;
+    gl_FragColor = vec4(thetaCol * (0.88 + rim * 1.05), clamp(alpha, 0.0, 0.90));
   }
 `;
 
@@ -491,12 +504,15 @@ export const SLICE_4D_STRUT_FRAGMENT = /* glsl */ `
     if (!gl_FrontFacing) n = -n;
     vec3 v = safeNormalize(vViewDir, vec3(0.0, 0.0, 1.0));
     float ndv = clamp(dot(n, v), 0.0, 1.0);
-    float fresnel = safePow(1.0 - ndv, 2.1);
-    float key = 0.35 + 0.65 * max(0.0, dot(n, normalize(vec3(0.45, 0.85, 0.5))));
+    float fresnel = safePow(1.0 - ndv, 2.8);
+    float key = 0.08 + 0.52 * safePow(max(0.0, dot(n, normalize(vec3(0.45, 0.85, 0.5)))), 1.5);
+    float spec = safePow(max(0.0, dot(reflect(-v, n), normalize(vec3(0.45, 0.85, 0.5)))), 48.0);
     float wTint = clamp(uSliceW * 0.5 + 0.5, 0.0, 1.0);
-    vec3 col = mix(vec3(0.18, 0.72, 0.96), vec3(0.98, 0.72, 0.32), wTint);
-    vec3 finalCol = col * (0.42 + 0.58 * key) + mix(vec3(0.55, 1.15, 1.45), vec3(1.45, 1.05, 0.55), wTint) * fresnel * 0.65;
-    gl_FragColor = vec4(finalCol, clamp(uOpacity * (0.72 + 0.28 * fresnel), 0.0, 0.94));
+    vec3 obsidianSapphire = mix(vec3(0.008, 0.025, 0.075), vec3(0.04, 0.22, 0.52), wTint);
+    vec3 crystalCol = mix(obsidianSapphire, vec3(0.78, 0.46, 0.12), smoothstep(0.55, 1.0, wTint));
+    vec3 rimCol = mix(vec3(0.32, 0.88, 1.45), vec3(1.45, 0.92, 0.34), wTint);
+    vec3 finalCol = crystalCol * key + rimCol * fresnel * 1.1 + vec3(1.38, 1.42, 1.5) * spec * 1.25;
+    gl_FragColor = vec4(finalCol, clamp(uOpacity * (0.58 + 0.42 * fresnel), 0.0, 0.94));
   }
 `;
 
@@ -825,6 +841,88 @@ export const MACH_WAKE_FRAGMENT = /* glsl */ `
     if (alpha < 0.01) discard;
     vec3 col = mix(uColor, vec3(1.5, 1.65, 1.95), rim * 0.55);
     gl_FragColor = vec4(col, clamp(alpha, 0.0, 0.88));
+  }
+`;
+
+/** Grazing-angle strong-interaction mirror silhouette contour so the Droplet reads clearly against deep space. */
+export const DROPLET_RIM_VERTEX = /* glsl */ `
+  varying vec3 vNormal;
+  varying vec3 vViewDir;
+
+  ${GLSL_SAFE_MATH}
+
+  void main() {
+    vec4 mvPos = modelViewMatrix * vec4(position, 1.0);
+    vNormal = safeNormalize(normalMatrix * normal, vec3(0.0, 0.0, 1.0));
+    vViewDir = safeNormalize(-mvPos.xyz, vec3(0.0, 0.0, 1.0));
+    gl_Position = projectionMatrix * mvPos;
+  }
+`;
+
+export const DROPLET_RIM_FRAGMENT = /* glsl */ `
+  uniform vec3 uColor;
+  uniform float uOpacity;
+  varying vec3 vNormal;
+  varying vec3 vViewDir;
+
+  ${GLSL_SAFE_MATH}
+
+  void main() {
+    float ndv = clamp(abs(dot(safeNormalize(vNormal, vec3(0.0, 0.0, 1.0)), safeNormalize(vViewDir, vec3(0.0, 0.0, 1.0)))), 0.0, 1.0);
+    float edge = safePow(1.0 - ndv, 3.6);
+    float alpha = edge * uOpacity;
+    if (alpha < 0.01) discard;
+    gl_FragColor = vec4(uColor * (0.9 + edge * 1.4), clamp(alpha, 0.0, 0.92));
+  }
+`;
+
+/** Directional hard-vacuum magnetic-confinement breach plasma vent jet (Act 04 Doomsday Battle). */
+export const VACUUM_JET_VERTEX = /* glsl */ `
+  varying vec2 vUv;
+  varying vec3 vLocalPos;
+  varying vec3 vNormal;
+  varying vec3 vViewDir;
+
+  ${GLSL_SAFE_MATH}
+
+  void main() {
+    vUv = uv;
+    vLocalPos = position;
+    vec4 mvPos = modelViewMatrix * vec4(position, 1.0);
+    vNormal = safeNormalize(normalMatrix * normal, vec3(0.0, 0.0, 1.0));
+    vViewDir = safeNormalize(-mvPos.xyz, vec3(0.0, 0.0, 1.0));
+    gl_Position = projectionMatrix * mvPos;
+  }
+`;
+
+export const VACUUM_JET_FRAGMENT = /* glsl */ `
+  uniform float uTime;
+  uniform float uProgress;
+  uniform vec3 uCoreColor;
+  uniform vec3 uOuterColor;
+  uniform float uOpacity;
+  varying vec2 vUv;
+  varying vec3 vLocalPos;
+  varying vec3 vNormal;
+  varying vec3 vViewDir;
+
+  ${GLSL_SAFE_MATH}
+  ${GLSL_FBM_3D}
+
+  void main() {
+    float ndv = clamp(abs(dot(safeNormalize(vNormal, vec3(0.0, 0.0, 1.0)), safeNormalize(vViewDir, vec3(0.0, 0.0, 1.0)))), 0.0, 1.0);
+    // vUv.y = 0 at hull breach throat -> 1 at dispersing vacuum plume tip
+    float throat = exp(-vUv.y * 2.2);
+    float axial = smoothstep(0.0, 0.07, vUv.y) * (1.0 - smoothstep(0.52, 1.0, vUv.y));
+    float twist = fbm(vec3(vUv.x * 6.0, vUv.y * 7.5 - uTime * 3.8, uProgress * 2.5));
+    float filament = smoothstep(0.24, 0.86, twist);
+    float heat = clamp(throat * 0.88 + filament * 0.42 - uProgress * 0.45, 0.0, 1.25);
+    vec3 col = mix(uOuterColor, uCoreColor, smoothstep(0.18, 0.88, heat));
+    col += vec3(1.55, 1.48, 1.35) * throat * (1.0 - uProgress);
+    float edgeFade = smoothstep(0.06, 0.55, ndv);
+    float alpha = clamp(axial * (0.28 + 0.72 * filament + throat * 0.45) * edgeFade * uOpacity, 0.0, 0.94);
+    if (alpha < 0.01) discard;
+    gl_FragColor = vec4(col, alpha);
   }
 `;
 

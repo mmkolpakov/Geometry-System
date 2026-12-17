@@ -51,6 +51,7 @@ export class PocketUniverseScene implements ISceneController {
   private pocketCoreGroup = new THREE.Group();
   private matterStream: THREE.Points;
   private ecoGroup: THREE.Group;
+  private ecoFishPivot: THREE.Group;
   private ecoWorldPos = new THREE.Vector3();
   private lastThroat = -1;
   private lastFateRecollapse: boolean | null = null;
@@ -113,6 +114,8 @@ export class PocketUniverseScene implements ISceneController {
         uTime: { value: 0 },
         uThroatB0: { value: 0.55 },
         uPortalCenter: { value: new THREE.Vector3(0, 0, 0) },
+        uStarEnvMap: { value: ctx.assets.milkyWayTex },
+        uHasStarEnv: { value: ctx.assets.milkyWayTex.image ? 1 : 0 },
       },
       transparent: true,
       depthWrite: true,
@@ -175,33 +178,61 @@ export class PocketUniverseScene implements ISceneController {
 
     this.ecoGroup = new THREE.Group();
     this.ecoGroup.position.set(0.24, 0.08, 0.14);
-    this.ecoGroup.scale.setScalar(0.72);
+    this.ecoGroup.scale.setScalar(0.82);
+    // Book III canonical 5-kg sealed glass aquatic ecosphere (crystal meniscus, pebbles, aquatic flora & tiny golden fish)
     const ecoShell = new THREE.Mesh(
-      new THREE.SphereGeometry(0.135, 24, 16),
+      new THREE.SphereGeometry(0.135, 28, 18),
       new THREE.MeshPhysicalMaterial({
-        color: "#bcecff",
+        color: "#dff6ff",
         transparent: true,
-        opacity: 0.36,
-        roughness: 0.08,
-        metalness: 0.15,
+        opacity: 0.28,
+        roughness: 0.04,
+        clearcoat: 1.0,
+        metalness: 0.08,
         envMap: ctx.assets.envMap,
       }),
     );
-    const ecoBiosphere = new THREE.Mesh(
-      new THREE.SphereGeometry(0.082, 20, 14),
-      new THREE.MeshStandardMaterial({
-        map: ctx.assets.loadImageTexture("./textures/earth.png"),
-        emissive: "#1c5432",
-        emissiveIntensity: 0.45,
-        roughness: 0.58,
+    const waterBody = new THREE.Mesh(
+      new THREE.SphereGeometry(0.122, 24, 16, 0, Math.PI * 2, Math.PI * 0.32, Math.PI * 0.68),
+      new THREE.MeshPhysicalMaterial({
+        color: "#4ebde0",
+        transparent: true,
+        opacity: 0.34,
+        roughness: 0.08,
       }),
     );
-    const ecoSun = new THREE.Mesh(
-      new THREE.SphereGeometry(0.02, 10, 8),
-      new THREE.MeshBasicMaterial({ color: new THREE.Color(1.75, 1.35, 0.65) }),
+    const pebbleBed = new THREE.Mesh(
+      new THREE.SphereGeometry(0.088, 16, 8, 0, Math.PI * 2, Math.PI * 0.68, Math.PI * 0.32),
+      new THREE.MeshStandardMaterial({ color: "#3d3934", roughness: 0.92 }),
     );
-    ecoSun.position.set(0.095, 0.04, 0.02);
-    this.ecoGroup.add(ecoShell, ecoBiosphere, ecoSun);
+    const frondMat = new THREE.MeshStandardMaterial({
+      color: "#3aa65e",
+      emissive: "#154424",
+      emissiveIntensity: 0.4,
+      roughness: 0.65,
+    });
+    const frondA = new THREE.Mesh(new THREE.ConeGeometry(0.014, 0.078, 6), frondMat);
+    frondA.position.set(-0.025, -0.02, 0.015);
+    frondA.rotation.z = 0.14;
+    const frondB = new THREE.Mesh(new THREE.ConeGeometry(0.012, 0.068, 6), frondMat);
+    frondB.position.set(0.018, -0.026, -0.018);
+    frondB.rotation.z = -0.18;
+
+    this.ecoFishPivot = new THREE.Group();
+    const fishBody = new THREE.Mesh(
+      new THREE.ConeGeometry(0.012, 0.036, 8),
+      new THREE.MeshStandardMaterial({
+        color: "#ffbe44",
+        emissive: "#b85c12",
+        emissiveIntensity: 0.6,
+        roughness: 0.3,
+      }),
+    );
+    fishBody.rotation.z = -Math.PI / 2;
+    fishBody.position.set(0.048, -0.012, 0);
+    this.ecoFishPivot.add(fishBody);
+
+    this.ecoGroup.add(ecoShell, waterBody, pebbleBed, frondA, frondB, this.ecoFishPivot);
 
     this.pocketCoreGroup.add(bulb, spiralCluster, shell, this.ecoGroup);
     this.group.add(this.pocketCoreGroup);
@@ -315,7 +346,7 @@ export class PocketUniverseScene implements ISceneController {
 
     this.einsteinRing.position.y = 0.04;
     this.einsteinRing.scale.setScalar(b0 * 1.04);
-    this.portalSphere.scale.setScalar(Math.max(0.55, b0 * 1.48));
+    this.portalSphere.scale.setScalar(Math.max(1.15, b0 * 2.25));
     const lowerZ = morrisThorneEmbeddingZ(this.rMax, b0);
     // Position Pocket Universe 647 strictly below lower Flamm aperture so meshes never clip
     this.pocketCoreGroup.position.y = -(lowerZ + 1.05);
@@ -333,6 +364,7 @@ export class PocketUniverseScene implements ISceneController {
 
     this.throatSolid.visible = !isPortal;
     this.throatWire.visible = !isPortal;
+    this.einsteinRing.visible = !isPortal;
     this.matterStream.visible = !isPortal;
     this.pocketCoreGroup.visible = !isPortal;
     this.portalSphere.visible = isPortal;
@@ -350,6 +382,8 @@ export class PocketUniverseScene implements ISceneController {
 
     this.portalMat.uniforms.uTime.value = elapsed;
     this.portalMat.uniforms.uThroatB0.value = b0;
+    this.portalMat.uniforms.uHasStarEnv.value = ctx.assets.milkyWayTex.image ? 1 : 0;
+    this.ecoFishPivot.rotation.y = elapsed * 0.95;
 
     if (!isPortal) {
       this.throatSolid.rotation.y = elapsed * 0.09;
@@ -383,7 +417,12 @@ export class PocketUniverseScene implements ISceneController {
         accent: true,
       });
     } else {
-      const pt = ctx.projectToScreen(this.portalSphere.position);
+      this.ecoWorldPos.set(
+        this.portalSphere.position.x,
+        this.portalSphere.position.y + this.portalSphere.scale.y * 1.12,
+        this.portalSphere.position.z,
+      );
+      const pt = ctx.projectToScreen(this.ecoWorldPos);
       labelsOut.push({
         id: "pocket-eco-sphere",
         text: UI_STRINGS[state.locale].sceneLabels.pocketEcoSphere,

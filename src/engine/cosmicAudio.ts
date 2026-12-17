@@ -4,6 +4,7 @@ import {
   THEME_MOTIFS,
   type AudioTrackId,
   type MotifProfile,
+  type MusicFlavor,
 } from "./audio/motifs";
 import { getAudioSampleBank } from "./audio/samples";
 import {
@@ -41,6 +42,7 @@ export interface AudioDiagnostics {
   bpm: number;
   stepCount: number;
   rms: number;
+  source?: "studio" | "procedural";
 }
 
 export interface AudioNarrativeContext {
@@ -88,6 +90,15 @@ export class CosmicAudioEngine implements VoiceHost {
 
   private chorusLfo: OscillatorNode | null = null;
   private wetCutoffFilter: BiquadFilterNode | null = null;
+  private studioMixGain: GainNode | null = null;
+  private studioFilter: BiquadFilterNode | null = null;
+  private readonly studioBuffers = new Map<MusicFlavor, AudioBuffer>();
+  private readonly studioLoading = new Map<MusicFlavor, Promise<AudioBuffer | null>>();
+  private activeStudioSource: AudioBufferSourceNode | null = null;
+  private activeStudioGain: GainNode | null = null;
+  private activeStudioFlavor: MusicFlavor | null = null;
+  private studioRequestSeq = 0;
+  private studioActive = false;
 
   private enabled = false;
   private volume = 0.52;
@@ -127,6 +138,9 @@ export class CosmicAudioEngine implements VoiceHost {
         this.nextClockTime = Math.max(t + 0.03, this.nextClockTime);
         if (this.schedulerTimer === null) {
           this.startScheduler();
+        }
+        if (!this.studioActive) {
+          void this.switchStudioTrack(this.activeProfile().flavor, 0.35);
         }
       })
       .catch(() => {
@@ -170,6 +184,7 @@ export class CosmicAudioEngine implements VoiceHost {
     const now = this.audioCtx.currentTime;
     if (document.hidden) {
       this.stopScheduler();
+      this.stopStudioPlayback(0.02);
       this.masterGain.gain.cancelScheduledValues(now);
       this.masterGain.gain.setTargetAtTime(0.0001, now, 0.02);
       void this.audioCtx.suspend().catch(() => {});
@@ -233,6 +248,7 @@ export class CosmicAudioEngine implements VoiceHost {
       bpm,
       stepCount: this.stepCount,
       rms: Number(rms.toFixed(4)),
+      source: this.studioActive ? "studio" : "procedural",
     };
   }
 
@@ -264,8 +280,10 @@ export class CosmicAudioEngine implements VoiceHost {
       this.applyProfileImmediate(true, false);
     } else if (this.audioCtx && this.masterGain) {
       this.disarmGestureRecovery();
+      this.studioRequestSeq++;
       const now = this.audioCtx.currentTime;
       this.stopScheduler();
+      this.stopStudioPlayback(0.04);
       this.masterGain.gain.cancelScheduledValues(now);
       this.masterGain.gain.setTargetAtTime(0.0001, now, 0.025);
       this.disableTimer = window.setTimeout(() => {
@@ -303,8 +321,9 @@ export class CosmicAudioEngine implements VoiceHost {
     if (!ctx || !stems) return;
     const prof = this.activeProfile();
     const now = ctx.currentTime;
+    const hasCachedStudio = this.studioBuffers.has(prof.flavor);
 
-    if (crossfade) {
+    if (crossfade && !hasCachedStudio) {
       this.oneShotPool.stopAll(now);
       this.ensemblePool?.silenceAll(now);
       stems.musicMixGain.gain.cancelScheduledValues(now);
@@ -327,13 +346,19 @@ export class CosmicAudioEngine implements VoiceHost {
       this.nextNoteTime = startAt;
       this.nextClockTime = startAt + 0.025;
       if (this.enabled && !document.hidden) {
-        try {
-          this.scheduleStepAt(startAt);
-        } catch (err) {
-          console.warn("[audio] step schedule error:", err);
+        if (!hasCachedStudio) {
+          this.studioActive = false;
+          try {
+            this.scheduleStepAt(startAt);
+          } catch (err) {
+            console.warn("[audio] step schedule error:", err);
+          }
+        } else {
+          this.stepCount = 1;
         }
         this.nextNoteTime = startAt + prof.stepMs / 1000;
         this.startScheduler();
+        void this.switchStudioTrack(prof.flavor, crossfade ? 0.65 : 0.35);
       }
     }
   }
@@ -385,6 +410,16 @@ export class CosmicAudioEngine implements VoiceHost {
 
     const musicMixGain = ctx.createGain();
     musicMixGain.gain.value = 1.0;
+
+    // Pre-convolved concert-hall MP3 studio stem bus -> warm master strip directly
+    const studioMixGain = ctx.createGain();
+    studioMixGain.gain.value = 1.0;
+    const studioFilter = ctx.createBiquadFilter();
+    studioFilter.type = "lowpass";
+    studioFilter.frequency.value = 14500;
+    studioFilter.Q.value = 0.55;
+    studioMixGain.connect(studioFilter);
+    studioFilter.connect(masterGain);
 
     const drySumBus = ctx.createGain();
     drySumBus.gain.value = 0.9;
@@ -550,6 +585,140 @@ export class CosmicAudioEngine implements VoiceHost {
     this.ensemblePool = ensemblePool;
     this.chorusLfo = chorusLfo;
     this.wetCutoffFilter = wetLPF;
+    this.studioMixGain = studioMixGain;
+    this.studioFilter = studioFilter;
+  }
+
+  private async loadStudioTrack(flavor: MusicFlavor): Promise<AudioBuffer | null> {
+    const cached = this.studioBuffers.get(flavor);
+    if (cached) return cached;
+    const inflight = this.studioLoading.get(flavor);
+    if (inflight) return inflight;
+    const ctx = this.audioCtx;
+    if (!ctx) return null;
+
+    const targetCtx = ctx;
+    let task!: Promise<AudioBuffer | null>;
+    task = (async (): Promise<AudioBuffer | null> => {
+      try {
+        const res = await fetch(`./audio/tracks/${flavor}.mp3`);
+        if (!res.ok) return null;
+        const raw = await res.arrayBuffer();
+        if (this.audioCtx !== targetCtx) return null;
+        const decoded = await targetCtx.decodeAudioData(raw);
+        if (this.audioCtx !== targetCtx) return null;
+        this.studioBuffers.set(flavor, decoded);
+        return decoded;
+      } catch {
+        return null;
+      } finally {
+        if (this.studioLoading.get(flavor) === task) {
+          this.studioLoading.delete(flavor);
+        }
+      }
+    })();
+
+    this.studioLoading.set(flavor, task);
+    return task;
+  }
+
+  private stopStudioPlayback(fadeSec = 0.04): void {
+    const ctx = this.audioCtx;
+    const src = this.activeStudioSource;
+    const g = this.activeStudioGain;
+    this.activeStudioSource = null;
+    this.activeStudioGain = null;
+    this.activeStudioFlavor = null;
+    this.studioActive = false;
+
+    if (!src || !g || !ctx) return;
+    const now = ctx.currentTime;
+    try {
+      g.gain.cancelScheduledValues(now);
+      g.gain.setValueAtTime(Math.max(0.0001, g.gain.value), now);
+      if (fadeSec > 0.005) {
+        g.gain.linearRampToValueAtTime(0.0001, now + fadeSec);
+        src.stop(now + fadeSec + 0.03);
+      } else {
+        src.stop(now);
+      }
+      window.setTimeout(() => {
+        try {
+          src.disconnect();
+          g.disconnect();
+        } catch {
+          // already disconnected
+        }
+      }, Math.ceil((fadeSec + 0.08) * 1000));
+    } catch {
+      // already stopped
+    }
+  }
+
+  private async switchStudioTrack(flavor: MusicFlavor, crossfadeSec: number): Promise<void> {
+    const seq = ++this.studioRequestSeq;
+
+    const activateBuffer = (buf: AudioBuffer, fadeSec: number): void => {
+      const curCtx = this.audioCtx;
+      const curStems = this.stems;
+      if (!this.enabled || !curCtx || !curStems || !this.studioMixGain || document.hidden) return;
+      if (seq !== this.studioRequestSeq) return;
+
+      const t = curCtx.currentTime;
+      if (this.activeStudioFlavor === flavor && this.activeStudioSource) {
+        this.studioActive = true;
+        curStems.musicMixGain.gain.cancelScheduledValues(t);
+        curStems.musicMixGain.gain.setTargetAtTime(0.0001, t, Math.max(0.05, fadeSec * 0.3));
+        return;
+      }
+
+      if (this.activeStudioSource) {
+        this.stopStudioPlayback(fadeSec);
+      }
+
+      const src = curCtx.createBufferSource();
+      src.buffer = buf;
+      src.loop = true;
+
+      const g = curCtx.createGain();
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.linearRampToValueAtTime(1.0, t + fadeSec);
+
+      src.connect(g);
+      g.connect(this.studioMixGain);
+      src.start(t);
+
+      this.activeStudioSource = src;
+      this.activeStudioGain = g;
+      this.activeStudioFlavor = flavor;
+      this.studioActive = true;
+
+      // Crossfade instant procedural bridge smoothly out once the hall-mastered MP3 is playing
+      curStems.musicMixGain.gain.cancelScheduledValues(t);
+      curStems.musicMixGain.gain.setValueAtTime(Math.max(0.0001, curStems.musicMixGain.gain.value), t);
+      curStems.musicMixGain.gain.linearRampToValueAtTime(0.0001, t + fadeSec);
+    };
+
+    const cached = this.studioBuffers.get(flavor);
+    if (cached) {
+      activateBuffer(cached, crossfadeSec);
+      return;
+    }
+
+    // Keep procedural Web Audio active immediately as zero-latency bridge while MP3 decodes
+    if (this.activeStudioSource) {
+      this.stopStudioPlayback(0.18);
+    }
+    this.studioActive = false;
+    if (this.audioCtx && this.stems) {
+      const t = this.audioCtx.currentTime;
+      this.stems.musicMixGain.gain.cancelScheduledValues(t);
+      this.stems.musicMixGain.gain.setTargetAtTime(1.0, t, 0.04);
+    }
+    const decoded = await this.loadStudioTrack(flavor);
+    if (decoded && seq === this.studioRequestSeq && this.enabled) {
+      activateBuffer(decoded, 1.1);
+    }
   }
 
   private startScheduler(): void {
@@ -584,6 +753,10 @@ export class CosmicAudioEngine implements VoiceHost {
         // Advance BEFORE scheduling so a single bad note can never trap nextNoteTime in an error loop
         this.nextNoteTime = scheduledT + stepDurSec;
         stepsScheduled++;
+        if (this.studioActive) {
+          this.stepCount++;
+          continue;
+        }
         try {
           this.scheduleStepAt(scheduledT);
         } catch (err) {
@@ -902,6 +1075,12 @@ export class CosmicAudioEngine implements VoiceHost {
       this.tryResumeContext();
     }
 
+    if (this.studioFilter) {
+      const studioHz = 8200 + this.tension01 * 6800;
+      const now = this.audioCtx.currentTime;
+      this.studioFilter.frequency.setTargetAtTime(studioHz, now, 0.35);
+    }
+
     if (actChanged && this.theme === "auto") {
       this.applyProfileImmediate(true, true);
     } else if (this.wetCutoffFilter) {
@@ -993,6 +1172,10 @@ export class CosmicAudioEngine implements VoiceHost {
     this.nextNoteTime = 0;
     this.nextClockTime = 0;
     this.stopScheduler();
+    this.studioRequestSeq++;
+    this.stopStudioPlayback(0);
+    this.studioBuffers.clear();
+    this.studioLoading.clear();
     this.disarmGestureRecovery();
 
     if (this.disableTimer !== null) {
@@ -1034,6 +1217,8 @@ export class CosmicAudioEngine implements VoiceHost {
       this.analyserBins = null;
       this.stems = null;
       this.wetCutoffFilter = null;
+      this.studioMixGain = null;
+      this.studioFilter = null;
       this.brassDriveCurve = null;
       this.pinkNoiseBuffer = null;
     }

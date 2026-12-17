@@ -595,7 +595,7 @@ export class SolarPlanetBuilder {
     snapBodies: readonly { id: string; position: { x: number; y: number; z: number } }[],
     solarYears: number,
     physical: boolean,
-    solarSpeed = 0.25,
+    solarSpeed = 12,
   ): void {
     for (const b of snapBodies) {
       const root = this.planetRoots.get(b.id);
@@ -620,12 +620,12 @@ export class SolarPlanetBuilder {
     }
 
     const deltaYr = solarYears - ASTRO.SOLAR_DEFAULT_YEARS;
-    // Exact ephemeris coordinates at initial epoch or slow Physical 1:1 inspection; prevent Nyquist aliasing at high speeds
+    // Exact ephemeris moon periods at <= 12 days/s (including 1x = 1 Earth day/s); anti-aliased scaling at fast warp
     const useExactMoonEpoch =
-      Math.abs(deltaYr) < 1e-5 || (physical && solarSpeed <= 0.12);
-    const moonScale = useExactMoonEpoch ? 1 : Math.min(1, 0.0022 * Math.max(1, 0.25 / Math.max(0.05, solarSpeed)));
-    const marsScale = useExactMoonEpoch ? 1 : Math.min(1, 0.0005 * Math.max(1, 0.25 / Math.max(0.05, solarSpeed)));
-    const outerScale = useExactMoonEpoch ? 1 : Math.min(1, 0.0025 * Math.max(1, 0.25 / Math.max(0.05, solarSpeed)));
+      Math.abs(deltaYr) < 1e-5 || solarSpeed <= 12;
+    const moonScale = useExactMoonEpoch ? 1 : Math.min(1, 0.25 * (12 / Math.max(12, solarSpeed)));
+    const marsScale = useExactMoonEpoch ? 1 : Math.min(1, 0.08 * (12 / Math.max(12, solarSpeed)));
+    const outerScale = useExactMoonEpoch ? 1 : Math.min(1, 0.28 * (12 / Math.max(12, solarSpeed)));
     const moonYears = ASTRO.SOLAR_DEFAULT_YEARS + deltaYr * moonScale;
     const marsMoonYears = ASTRO.SOLAR_DEFAULT_YEARS + deltaYr * marsScale;
     const outerMoonYears = ASTRO.SOLAR_DEFAULT_YEARS + deltaYr * outerScale;
@@ -658,21 +658,33 @@ export class SolarPlanetBuilder {
     playing: boolean,
     speed: number,
   ): void {
-    const spinDt = playing ? dt * speed : 0;
+    // At speed <= 1 (1 Earth day/s), Earth completes literally 2*PI rad (1 full rotation) per second
+    const spinRevsPerSec = speed <= 1 ? speed : 1 + Math.log1p(speed - 1) * 0.22;
+    const spinStepRad = playing ? dt * spinRevsPerSec * Math.PI * 2 : 0;
+    const spinRates: Record<string, number> = {
+      mercury: 0.017,
+      venus: -0.004,
+      earth: 1.0,
+      mars: 0.974,
+      jupiter: 2.41,
+      saturn: 2.24,
+      uranus: -1.39,
+      neptune: 1.49,
+    };
     for (const [id, surface] of this.planetSurfaces.entries()) {
       if (id !== "sun") {
-        surface.rotation.y += spinDt * (id === "jupiter" || id === "saturn" ? 0.35 : 0.22);
+        surface.rotation.y += spinStepRad * (spinRates[id] ?? 1.0);
       }
     }
     if (this.earthCloudsMesh) {
-      this.earthCloudsMesh.rotation.y += spinDt * 0.085;
+      this.earthCloudsMesh.rotation.y += spinStepRad * 1.06;
       if (this.earthSurfaceMat) {
         const surf = this.planetSurfaces.get("earth");
         this.earthSurfaceMat.uniforms.uCloudOffset.value =
           (this.earthCloudsMesh.rotation.y - (surf?.rotation.y ?? 0)) / (Math.PI * 2);
       }
     }
-    if (this.plutoSurface) this.plutoSurface.rotation.y += spinDt * 0.14;
+    if (this.plutoSurface) this.plutoSurface.rotation.y += spinStepRad * 0.156;
 
     const saturnRoot = this.planetRoots.get("saturn");
     if (saturnRoot && this.saturnSurfaceMat && this.saturnRingMat && this.saturnRingMesh) {

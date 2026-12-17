@@ -10,10 +10,12 @@
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 
-const MAX_DIST_BYTES = 15_000_000;
+const MAX_DIST_BYTES = 22_000_000;
 const MODELS_DIR = "public/models";
 const TEXTURES_DIR = "public/textures";
+const AUDIO_TRACKS_DIR = "public/audio/tracks";
 const REQUIRED_GLBS = ["iss.glb", "jwst.glb", "voyager.glb", "cassini.glb", "juno.glb", "parker.glb"];
+const REQUIRED_TRACKS = ["interstellar.mp3", "kino-pulse.mp3", "solaris-80s.mp3", "vangelis-cosmos.mp3", "glass-minimal.mp3"];
 const DRACO_FILES = ["public/draco/draco_decoder.wasm", "public/draco/draco_wasm_wrapper.js"];
 
 function parseGlbJsonChunk(filePath) {
@@ -91,6 +93,14 @@ if (!existsSync(join(TEXTURES_DIR, "milkyway-2020.webp"))) {
 if (!existsSync("dist")) {
   throw new Error("Missing built dist/ directory; run vite build before validate-assets");
 }
+for (const tr of REQUIRED_TRACKS) {
+  for (const base of [AUDIO_TRACKS_DIR, "dist/audio/tracks"]) {
+    const p = join(base, tr);
+    if (!existsSync(p) || statSync(p).size <= 100_000) {
+      throw new Error(`Missing or truncated concert MP3 track: ${p}`);
+    }
+  }
+}
 const distBytes = walkBytes("dist");
 if (distBytes > MAX_DIST_BYTES) {
   throw new Error(`dist/ size ${distBytes} bytes exceeds ${MAX_DIST_BYTES}-byte GitHub Pages cap`);
@@ -98,5 +108,5 @@ if (distBytes > MAX_DIST_BYTES) {
 
 console.log(
   `[validate-assets] OK: ${modelFiles.length} GLBs (${totalPrimitives} primitives, draco=${needsDraco}), ` +
-    `${referencedTextures.size + 1} textures verified, dist=${(distBytes / 1_000_000).toFixed(2)} MB <= ${(MAX_DIST_BYTES / 1_000_000).toFixed(2)} MB`,
+    `${referencedTextures.size + 1} textures + ${REQUIRED_TRACKS.length} MP3s verified, dist=${(distBytes / 1_000_000).toFixed(2)} MB <= ${(MAX_DIST_BYTES / 1_000_000).toFixed(2)} MB`,
 );

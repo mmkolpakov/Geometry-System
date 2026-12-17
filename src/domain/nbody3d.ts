@@ -494,7 +494,7 @@ export function createTriplePreset(
         mass: mA,
         luminosity: 1.52,
         tempK: 5790,
-        visualRadius: 0.145,
+        visualRadius: 0.155,
         pos: [xA, 0, 0],
         vel: [0, 0, vzA],
       },
@@ -504,7 +504,7 @@ export function createTriplePreset(
         mass: mB,
         luminosity: 0.5,
         tempK: 5260,
-        visualRadius: 0.125,
+        visualRadius: 0.118,
         pos: [(mA / mAB) * rPeri, 0, 0],
         vel: [0, 0, (mA / mAB) * vPeri],
       },
@@ -514,7 +514,7 @@ export function createTriplePreset(
         mass: mP,
         luminosity: 0.00155, // Real bolometric luminosity of Proxima Centauri
         tempK: 3042,
-        visualRadius: 0.095,
+        visualRadius: 0.064,
         pos: [0, rP * Math.sin(inclP), rP * Math.cos(inclP)],
         vel: [-vP, 0, 0], // strictly orthogonal: r_P . v_P = 0
       },

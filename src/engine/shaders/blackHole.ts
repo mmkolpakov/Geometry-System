@@ -106,7 +106,7 @@ export const GARGANTUA_RAYMARCH_FRAGMENT = /* glsl */ `
         asin(clamp(nd.y, -1.0, 1.0)) / 3.14159265359 + 0.5
       );
       vec3 realSky = texture2D(uStarEnvMap, eqUv).rgb;
-      return realSky * (0.62 + deflection * 1.15);
+      return pow(max(realSky, vec3(0.0)), vec3(1.18)) * (0.95 + deflection * 1.45);
     }
     // Synchronous fallback starfield before milkyway-2020.webp finishes uploading
     vec3 arcCoord = vec3(nd.x * (1.0 - deflection * 0.45), nd.y, nd.z * (1.0 + deflection * 0.45));
@@ -201,13 +201,13 @@ export const GARGANTUA_RAYMARCH_FRAGMENT = /* glsl */ `
     // Photon sphere ring at Schwarzschild r_ph = 1.52*rs and critical impact parameter (b_crit = 2.598*rs)
     float rPh = 1.52 * rs;
     float bCrit = 2.598 * rs;
-    float dPh = (minR - rPh) * 44.0;
-    float dCrit = (h - bCrit) * 26.0;
+    float dPh = (minR - rPh) * 56.0;
+    float dCrit = (h - bCrit) * 28.0;
     float photonRing =
-      exp(-(dPh * dPh)) * (captured ? 0.25 : 1.15) +
-      exp(-(dCrit * dCrit)) * 0.45;
+      exp(-(dPh * dPh)) * (captured ? 0.25 : 1.25) +
+      exp(-(dCrit * dCrit)) * 0.52;
     float caustic = 0.88 + 0.22 * sin(lastAz * 6.0 - uTime * 2.2) * cos(uTime * 1.3 + minR * 8.0);
-    vec3 ringCol = vec3(1.65, 1.24, 0.68) * photonRing * caustic * 0.72;
+    vec3 ringCol = vec3(1.72, 1.28, 0.72) * photonRing * caustic * 0.92;
 
     if (captured || (!escaped && trans < 0.05)) {
       // Event horizon shadow is 100% pitch-black opaque behind foreground accretion emission

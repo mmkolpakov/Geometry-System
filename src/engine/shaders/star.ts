@@ -130,17 +130,27 @@ export const STAR_SURFACE_FRAGMENT = /* glsl */ `
 
     float surf = clamp(conv * (1.0 - 0.68 * umbra - 0.26 * penumbra) + faculae, 0.06, 1.45);
 
-    // Planckian-faithful cooling in intergranular lanes & brilliant white-hot core under AgX
-    vec3 coolHue = pow(clamp(uColor, vec3(0.03), vec3(1.0)), vec3(1.32));
-    vec3 sunDark = mix(coolHue * 0.52, uColor * 0.44, 0.35);
-    vec3 coreHot = mix(uColor, vec3(1.0), 0.38 * mu * mu);
-    vec3 sunBright = coreHot * 1.95;
-    vec3 col = mix(sunDark, sunBright, clamp(surf, 0.08, 1.25)) * limb;
-    col += uColor * 1.35 * smoothstep(0.54, 0.61, spotField) * (1.0 - umbra) * 0.32 * limb;
+    // Spectral-faithful solar & blackbody photosphere (warm stars stay golden-amber/crimson, O/B/A stars stay crisp azure)
+    vec3 clampedU = clamp(uColor, vec3(0.02), vec3(1.0));
+    float isWarm = uColor.r >= uColor.b ? 1.0 : 0.0;
+    vec3 warmDark = pow(clampedU, vec3(1.0, 1.55, 2.85)) * 0.42;
+    vec3 warmPhoto = clampedU * vec3(1.24, 0.90, 0.42);
+    vec3 warmFacula = vec3(1.42, 1.12, 0.56);
 
-    // Chromospheric limb prominence glow in star's true spectral band
-    float rim = safePow(oneMinusMu, 3.2) * 0.92;
-    col += uColor * 1.15 * rim;
+    vec3 coolDark = pow(clampedU, vec3(2.1, 1.35, 1.0)) * 0.44;
+    vec3 coolPhoto = clampedU * vec3(0.64, 0.88, 1.30);
+    vec3 coolFacula = vec3(0.95, 1.24, 1.55);
+
+    vec3 sunDark = mix(coolDark, warmDark, isWarm);
+    vec3 sunBright = mix(coolPhoto, warmPhoto, isWarm) * (1.28 + 0.16 * mu);
+    vec3 sunFac = mix(coolFacula, warmFacula, isWarm);
+
+    vec3 col = mix(sunDark, sunBright, clamp(surf, 0.08, 1.18)) * limb;
+    col += sunFac * smoothstep(0.55, 0.63, spotField) * (1.0 - umbra) * 0.45 * limb;
+
+    // Chromospheric limb prominence glow in star's true saturated spectral band
+    float rim = safePow(oneMinusMu, 3.2);
+    col += mix(coolPhoto, warmDark * 2.8 + vec3(0.32, 0.08, 0.0), isWarm) * 1.35 * rim;
     gl_FragColor = vec4(col, 1.0);
   }
 `;
@@ -179,8 +189,9 @@ export const STAR_CORONA_SHELL_FRAGMENT = /* glsl */ `
     float radialRay = fbm(vLocalPos * 5.2 + vec3(uTime * 0.12, -uTime * 0.08, uTime * 0.10));
     float prominence = smoothstep(0.46, 0.84, fbm(vLocalPos * 8.5 - vec3(uTime * 0.18)));
     float glow = band * (0.48 + 0.72 * radialRay + 0.45 * prominence);
-    vec3 coreTint = mix(uColor, vec3(1.0), 0.24);
-    vec3 col = coreTint * glow * 0.72;
+    vec3 deepSpec = pow(clamp(uColor, vec3(0.02), vec3(1.0)), vec3(1.0, 1.4, 2.2));
+    vec3 coreTint = mix(uColor, deepSpec, 0.48);
+    vec3 col = coreTint * glow * 0.85;
     float alpha = clamp(glow * 0.44, 0.0, 0.74);
     if (alpha < 0.01) discard;
     gl_FragColor = vec4(col, alpha);
@@ -211,9 +222,10 @@ export const WAVE_SHELL_FRAGMENT = /* glsl */ `
 
   void main() {
     float ndv = clamp(abs(dot(safeNormalize(vNormal, vec3(0.0, 0.0, 1.0)), safeNormalize(vViewDir, vec3(0.0, 0.0, 1.0)))), 0.0, 1.0);
-    float fresnel = safePow(1.0 - ndv, 3.2);
-    float alpha = (0.03 + 0.68 * fresnel) * uOpacity;
-    gl_FragColor = vec4(uColor * (1.05 + 0.85 * fresnel), alpha);
+    float fresnel = safePow(1.0 - ndv, 3.8);
+    float alpha = fresnel * 0.88 * uOpacity;
+    if (alpha < 0.004) discard;
+    gl_FragColor = vec4(uColor * (1.05 + 0.95 * fresnel), alpha);
   }
 `;
 
@@ -286,22 +298,22 @@ export const POTENTIAL_WELL_FRAGMENT = /* glsl */ `
     vec2 gDist = abs(fract(gCoord - 0.5) - 0.5) / max(vec2(0.0005), fwidth(gCoord));
     float gridLine = 1.0 - min(smoothstep(0.0, 1.25, gDist.x), smoothstep(0.0, 1.25, gDist.y));
 
-    vec3 cOuter = vec3(0.025, 0.048, 0.095);
-    vec3 cMid = vec3(0.06, 0.24, 0.36);
-    vec3 cDeep = vec3(0.95, 0.48, 0.14);
+    vec3 cOuter = vec3(0.008, 0.012, 0.024);
+    vec3 cMid = vec3(0.022, 0.075, 0.125);
+    vec3 cDeep = vec3(0.88, 0.38, 0.10);
     vec3 baseCol = depth < 0.5
       ? mix(cOuter, cMid, depth * 2.0)
       : mix(cMid, cDeep, (depth - 0.5) * 2.0);
 
     vec3 n = normalize(vNormal);
-    float slopeLight = 0.58 + 0.42 * abs(dot(n, normalize(vec3(0.35, 0.88, 0.32))));
+    float slopeLight = 0.55 + 0.45 * abs(dot(n, normalize(vec3(0.35, 0.88, 0.32))));
     vec3 col = baseCol * slopeLight;
 
-    vec3 contourCol = mix(vec3(0.26, 0.72, 0.9), vec3(1.35, 0.96, 0.48), pow(depth, 0.72));
-    col += contourCol * contourLine * (0.3 + 0.68 * depth);
-    col += vec3(0.14, 0.38, 0.55) * gridLine * 0.22;
+    vec3 contourCol = mix(vec3(0.28, 0.78, 0.96), vec3(1.42, 0.98, 0.46), pow(depth, 0.72));
+    col += contourCol * contourLine * (0.42 + 0.72 * depth);
+    col += vec3(0.14, 0.42, 0.62) * gridLine * 0.24;
 
-    float alpha = (0.24 + 0.42 * depth + 0.34 * contourLine + 0.12 * gridLine) * radialFade;
-    gl_FragColor = vec4(col, clamp(alpha, 0.0, 0.88));
+    float alpha = (0.09 + 0.30 * depth + 0.52 * contourLine + 0.14 * gridLine) * radialFade;
+    gl_FragColor = vec4(col, clamp(alpha, 0.0, 0.90));
   }
 `;

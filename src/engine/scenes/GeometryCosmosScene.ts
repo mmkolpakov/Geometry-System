@@ -14,6 +14,7 @@ import {
   CURVATURE_SURFACE_VERTEX,
   WARP_METRIC_FRAGMENT,
   WARP_METRIC_VERTEX,
+  createWaveShellMaterial,
 } from "../shaders";
 import { buildCurvatureStarship } from "../spacecraftModels";
 import type {
@@ -33,6 +34,7 @@ class WarpMetricOverlay {
   private shipGroup = new THREE.Group();
   private warpShellMat: THREE.ShaderMaterial;
   private necTorus: THREE.Mesh;
+  private deathLineGroup: THREE.Group;
   private fieldRingsMat: THREE.MeshBasicMaterial[];
   private drivePlumeMat: THREE.ShaderMaterial;
   private lastKey = "";
@@ -94,7 +96,7 @@ class WarpMetricOverlay {
       },
       transparent: true,
       depthWrite: false,
-      side: THREE.DoubleSide,
+      side: THREE.FrontSide,
       blending: THREE.AdditiveBlending,
     });
     const warpShell = new THREE.Mesh(
@@ -116,6 +118,26 @@ class WarpMetricOverlay {
     this.necTorus.rotation.y = Math.PI / 2;
     this.shipGroup.add(this.necTorus);
 
+    // Book III zero-c trailing Death Line wake (which diffuses into a low-c Black Domain upon expansion)
+    this.deathLineGroup = new THREE.Group();
+    const voidGeo = new THREE.CylinderGeometry(0.012, 0.075, 1.0, 20);
+    voidGeo.rotateZ(Math.PI / 2);
+    voidGeo.translate(-0.5, 0, 0);
+    const voidWake = new THREE.Mesh(
+      voidGeo,
+      new THREE.MeshBasicMaterial({ color: "#010205" }),
+    );
+    const rimGeo = new THREE.CylinderGeometry(0.018, 0.088, 1.0, 20, 1, true);
+    rimGeo.rotateZ(Math.PI / 2);
+    rimGeo.translate(-0.5, 0, 0);
+    const voidRim = new THREE.Mesh(
+      rimGeo,
+      createWaveShellMaterial(new THREE.Color(0.28, 0.38, 0.88), 0.10),
+    );
+    this.deathLineGroup.add(voidWake, voidRim);
+    this.deathLineGroup.position.set(-1.16, 0, 0);
+    this.shipGroup.add(this.deathLineGroup);
+
     this.shipGroup.position.y = 0.65;
     this.group.add(this.shipGroup);
   }
@@ -126,6 +148,10 @@ class WarpMetricOverlay {
     this.warpShellMat.uniforms.uBeta.value = beta;
     this.warpShellMat.uniforms.uFtlViolation.value = isFtl ? 1.0 : 0.0;
     this.necTorus.visible = isFtl;
+    this.deathLineGroup.visible = beta > 0.12;
+    if (this.deathLineGroup.visible) {
+      this.deathLineGroup.scale.set(0.55 + Math.min(1.8, beta * 1.45), 1, 1);
+    }
     this.drivePlumeMat.uniforms.uTime.value = elapsed;
 
     const key = beta.toFixed(2);

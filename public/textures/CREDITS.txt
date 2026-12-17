@@ -6,7 +6,7 @@ NASA media usage guidelines: https://www.nasa.gov/nasa-brand-center/images-and-m
 Credit: NASA. No NASA endorsement is implied.
 
 Mars: https://raw.githubusercontent.com/nasa/NASA-3D-Resources/master/Images%20and%20Textures/Mars/Mars.jpg (re-encoded to WebP + Sobel normal map)
-Jupiter: https://raw.githubusercontent.com/nasa/NASA-3D-Resources/master/Images%20and%20Textures/Jupiter/Jupiter.jpg
+Jupiter: https://images-assets.nasa.gov/image/PIA07782/PIA07782~orig.jpg (NASA/JPL Cassini global mosaic PIA07782, 2560 x 1280 JPEG)
 Saturn: https://raw.githubusercontent.com/nasa/NASA-3D-Resources/master/Images%20and%20Textures/Saturn/Saturn.jpg
 Venus: https://raw.githubusercontent.com/nasa/NASA-3D-Resources/master/Images%20and%20Textures/Venus/Venus.jpg
 Neptune: https://raw.githubusercontent.com/nasa/NASA-3D-Resources/master/Images%20and%20Textures/Neptune/Neptune.jpg
@@ -28,12 +28,12 @@ Pluto: https://raw.githubusercontent.com/nasa/NASA-3D-Resources/master/Images%20
 Earth: Blue Marble - A Seamless Image Mosaic of the Earth.
 NASA/Goddard Space Flight Center Scientific Visualization Studio.
 Blue Marble data courtesy of Reto Stockli (NASA/GSFC) and NASA Earth Observatory.
-Original true-color 1024 x 512 PNG mosaic, unmodified.
+Original true-color 2048 x 1024 PNG mosaic (bluemarble-2048.png).
 https://svs.gsfc.nasa.gov/2915/
-https://svs.gsfc.nasa.gov/vis/a000000/a002900/a002915/bluemarble-1024.png
+https://svs.gsfc.nasa.gov/vis/a000000/a002900/a002915/bluemarble-2048.png
 
 Star background & IBL sky: Deep Star Maps (2020, Gaia DR2 + Tycho-2),
 NASA/Goddard Space Flight Center Scientific Visualization Studio; visualization by Ernie Wright.
-Celestial-coordinate WebP 2048 x 1024 map derived from starmap_2020_4k_print.jpg.
+Celestial-coordinate WebP 4096 x 2048 map derived from starmap_2020_4k.exr.
 https://svs.gsfc.nasa.gov/4851/
-https://svs.gsfc.nasa.gov/vis/a000000/a004800/a004851/starmap_2020_4k_print.jpg
+https://assets.science.nasa.gov/content/dam/science/cds/svs/a000000/a004800/a004851/starmap_2020_4k.exr

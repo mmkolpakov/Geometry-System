@@ -1,21 +1,21 @@
-# 星历 · EPHEMERIS · ЭФЕМЕРИДЫ (v11.0)
+# 星历 · EPHEMERIS · ЭФЕМЕРИДЫ (v14.0)
 
 [English](README.md) · [Русский](README.ru.md) · **简体中文**
 
-以刘慈欣《三体》三部曲（*《三体》《黑暗森林》《死神永生》*）与宝树授权续作*《观想之宙》*为叙事线索的纯前端三维天体物理与宇宙学观测站。基于模块化 Three.js（HDR 着色器管线与 NASA 官方 `.glb` 航天器模型）、六音轨程序化 Web Audio 合成引擎与 Web Worker 构建，支持简体中文、俄语与英语切换。
+以刘慈欣《三体》三部曲（*《三体》《黑暗森林》《死神永生》*）与宝树授权续作*《观想之宙》*为叙事线索的纯前端三维天体物理与宇宙学观测站。基于模块化 Three.js（最高 4K NASA/JPL 天体贴图与 HDR 着色器管线、NASA 官方 `.glb` 航天器模型）、由 CC0 VSCO 2 CE 真实交响录音在音乐厅混响卷积母带化的五首音轨与 Web Worker 动力学引擎构建，支持简体中文、俄语与英语切换。
 
 [在线观测站 (GitHub Pages)](https://mmkolpakov.github.io/Geometry-System/) · [科学规范与设计契约 (DESIGN_CONTRACT.md)](DESIGN_CONTRACT.md) · [数学与物理模型文档 (docs/models.md)](docs/models.md)
 
 ---
 
-## 架构、电影级着色器与工程优化 (v11.0)
+## 架构、电影级着色器与工程优化 (v14.0)
 
 - **概览与 1:1 真实物理尺度联动及开普勒速度层级：** 第 01 幕校准太阳半径（`0.068` < 水星近日点 `0.129`）、谷神星（`0.0038`）、冥王星地球文明博物馆（`0.24` / `0.0255`）、倾角同步地球自转的太空电梯（`23.44°`）、木星 L2“星环城”、掩体城群、格洛纳斯中轨道（`a = 0.255` 高于近地空间站）及月球/木卫亚时标，确保“人造卫星 > 地球自转 > 月球”的严格开普勒次序且无频闪。
 - **第 01 幕 ↔ 第 04 幕末日战役空间连续性：** 危机纪元在木星前展示人类舰队与“水滴”并支持一键直达第 04 幕**末日战役**与反向跳转；第 04 幕背景同步呈现远方太阳、四颗伽利略卫星（`Io`、`Europa`、`Ganymede`、`Callisto`）、远景土星光环与黄道弧（执剑人模式增设月球）。
 - **已验证周期三体解与蒙哥马利形状球 ($S^2$)：** 第 02 幕收录 9 组经 Yoshida-4 9,100 步数值验证无穿插（`relE < 10⁻⁴`）的三维预设，涵盖 **布鲁克 A2 (1975)**、**Broucke–Hénon 玫瑰轨**、**Lidov–Kozai 3D (62°)** 与 **Li & Liao 三维钢琴三重奏 (`arXiv:2508.08568`)**，实时绘制 $S^2$ 构型轨迹。
 - **壁纸级光线追踪着色器与 4K PNG 拍照模式：** 域畸变三维**银河**暗尘缝、随 DPR 自适应十字星芒的 **18,657 颗盖亚恒星**、HDR 太阳磁耀斑纤维、瑞利+米氏散射+维纳斯带的三日天穹与高温收缩湖盆、`CubeCamera` 水滴反射与激光跳弹、**72 步史瓦西零测地线卡冈图雅**（`r_ph = 1.52 r_s`、四倍频开普勒吸积盘、爱因斯坦弧畸变背景）以及《星夜》漩涡笔触**二向箔**；按 `H` 或 `P` 进入纯净视图并一键保存无 UI 界面 **4K PNG 壁纸**。
 - **按需代码分割与零闪烁移动端适配：** 第 02–10 幕场景与控制面板全部通过动态 `import()` 与 `React.lazy` 懒加载，阴影贴图按需重绘，曲面引力波完全在顶点着色器计算，移动端顶栏收拢为两行 `≤ 92 px` 且三维标注严格不越界。
-- **六首独立曲目 Web Audio 引擎：** 内置 *随场景切换*、*星际穿越 (管风琴)*、*范吉利斯 Cosmos (CS-80)*、*Kino (112 BPM)*、*飞向太空 / 80s* 与 *极简主义 (钢琴 + 跳弓)*，切换曲目即刻重置节拍并平滑渐变。
+- **基于 CC0 真实交响录音母带化的五首音乐厅级配乐：** 内置 *随场景切换*、*星际穿越 (管风琴)*、*范吉利斯 Cosmos (CS-80)*、*Kino 脉冲*、*飞向太空 / 80s* 与 *极简主义*，采用 VSCO 2 CE 真实室内乐团多采样加音乐厅脉冲响应卷积母带，并由零延迟 Web Audio 桥接实现无缝淡入淡出。
 
 ---
 
@@ -101,11 +101,11 @@ npm ci
 npm run dev           # 启动本地观测站 http://localhost:3000
 npm run bake:data     # 更新 Gaia / NASA Exoplanet Archive / JPL Horizons 数据集
 npm run bake:orbitals # 更新 ISS / 天宫 / 格洛纳斯 / 星链 / JWST 实时轨道数据
-npm run validate:assets # 校验 GLB Draco 解码、行星纹理与 dist <= 15 MB 预算
-npm run check           # TypeScript + 54 项 Vitest 单测 + Vite 打包 + 资产校验 + 7 项 Playwright 测试
+npm run validate:assets # 校验 GLB Draco 解码、行星纹理、五首 MP3 与 dist <= 22 MB 预算
+npm run check           # TypeScript + 62 项 Vitest 单测 + Vite 打包 + 资产校验 + 7 项 Playwright 测试
 ```
 
-构建产物为纯静态文件（`dist/`，硬性上限 `<= 15 MB`），推送到 `main` 分支即自动部署至 **GitHub Pages**（[deploy.yml](.github/workflows/deploy.yml)）；离线 **Blender 4.5 LTS** 资产管线位于 [`tools/blender/README.md`](tools/blender/README.md)。
+构建产物为纯静态文件（`dist/`，硬性上限 `<= 22 MB`），推送到 `main` 分支即自动部署至 **GitHub Pages**（[deploy.yml](.github/workflows/deploy.yml)）；离线 **Blender 4.5 LTS** 资产管线位于 [`tools/blender/README.md`](tools/blender/README.md)。
 
 ## 许可与致谢
 

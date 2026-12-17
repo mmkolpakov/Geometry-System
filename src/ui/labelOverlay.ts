@@ -113,7 +113,7 @@ export function renderScreenLabels(
     return a.id < b.id ? -1 : a.id > b.id ? 1 : 0;
   });
 
-  const maxVisible = isNarrow ? 8 : sortedLabels.length;
+  const maxVisible = isNarrow ? 6 : 10;
   const deadband = isNarrow ? 1.5 : 0.75;
 
   // PASS 1 (DOM Writes only): filter bounds, create nodes, update changed text/accent
@@ -165,14 +165,7 @@ export function renderScreenLabels(
       }
     }
 
-    let resolvedHalf = halfWidthCache.get(cacheKey);
-    if (
-      resolvedHalf === undefined &&
-      entry.lastHalfW > 0 &&
-      Math.abs(nextText.length - entry.measuredLen) <= 2
-    ) {
-      resolvedHalf = entry.lastHalfW;
-    }
+    const resolvedHalf = halfWidthCache.get(cacheKey);
     candidates.push({
       lbl,
       nextText,
@@ -199,36 +192,34 @@ export function renderScreenLabels(
   }
 
   // PASS 3 (Pure Math Collision Resolve + Transform Writes)
+  const yOffsets = [0, -24, 24, -46, 46];
   for (let i = 0; i < candidates.length; i++) {
     const c = candidates[i];
     const { lbl, entry, halfW } = c;
     const xPad = Math.min(vw * 0.48, halfW + 8);
     const lx = Math.max(xPad, Math.min(vw - xPad, lbl.x));
-    let ly = Math.max(headerBottom, Math.min(footerTop, lbl.y));
+    // Anchor cleanly above object center so badges never sit directly over planets/stars
+    const baseLy = Math.max(headerBottom, Math.min(footerTop, lbl.y - 22));
+    let ly = baseLy;
+    let placedClean = false;
 
-    for (let pass = 0; pass < 3; pass++) {
-      let adjusted = false;
+    for (let oi = 0; oi < yOffsets.length; oi++) {
+      const tryY = Math.max(headerBottom, Math.min(footerTop, baseLy + yOffsets[oi]));
+      let collides = false;
       for (let pIdx = 0; pIdx < placedBoxes.length; pIdx++) {
         const prev = placedBoxes[pIdx];
-        if (Math.abs(lx - prev.x) < halfW + prev.halfW + 10 && Math.abs(ly - prev.y) < 26) {
-          ly = prev.y - 26;
-          if (ly < headerBottom) ly = prev.y + 26;
-          adjusted = true;
+        if (Math.abs(lx - prev.x) < halfW + prev.halfW + 14 && Math.abs(tryY - prev.y) < 24) {
+          collides = true;
+          break;
         }
       }
-      if (!adjusted) break;
-    }
-    ly = Math.max(headerBottom, Math.min(footerTop, ly));
-
-    let stillColliding = false;
-    for (let pIdx = 0; pIdx < placedBoxes.length; pIdx++) {
-      const prev = placedBoxes[pIdx];
-      if (Math.abs(lx - prev.x) < halfW + prev.halfW + 6 && Math.abs(ly - prev.y) < 22) {
-        stillColliding = true;
+      if (!collides) {
+        ly = tryY;
+        placedClean = true;
         break;
       }
     }
-    if (stillColliding || ly > footerTop || ly < headerBottom) continue;
+    if (!placedClean || ly > footerTop || ly < headerBottom) continue;
 
     placedBoxes.push({ x: lx, y: ly, halfW });
     seenIds.add(lbl.id);

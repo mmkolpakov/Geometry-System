@@ -468,6 +468,27 @@ function buildCompactDreadnoughtGeo(): {
   };
 }
 
+export interface DoomsdayFleetHandle {
+  group: THREE.Group;
+  shipAnchors: THREE.Vector3[];
+  heroGroups: THREE.Group[];
+  heroBaseTransforms: { pos: THREE.Vector3; rot: THREE.Euler; scale: number }[];
+  fleetHulls: THREE.InstancedMesh;
+  fleetRads: THREE.InstancedMesh;
+  fleetPlumes: THREE.InstancedMesh;
+  nearBasePositions: THREE.Vector3[];
+  nearScales: number[];
+  farHulls: THREE.InstancedMesh;
+  farDrives: THREE.Points;
+  farBasePositions: THREE.Vector3[];
+  farScales: number[];
+  farBaseColors: Float32Array;
+  shipEuler: THREE.Euler;
+  aftOffset: THREE.Vector3;
+  farAftOffset: THREE.Vector3;
+  sweepWaypoints: THREE.Vector3[];
+}
+
 /**
  * The Dark Forest Doomsday-Battle Solar System Fleet:
  *  - Two detailed foreground Stellar Dreadnoughts flanking the Droplet corridor (5.5x larger than Droplet)
@@ -479,7 +500,8 @@ export function buildDoomsdayFleet(
   envMap: THREE.Texture | null,
   hullPBR?: HullTrimPBRTextures | null,
   uTime: { value: number } = { value: 0 },
-): { group: THREE.Group; shipAnchors: THREE.Vector3[]; heroGroups: THREE.Group[] } {
+  driveTex: THREE.Texture | null = null,
+): DoomsdayFleetHandle {
   const group = new THREE.Group();
   const hullPbrMat = createMetalMaterial(
     hullPBR ? "#b9c7da" : PALETTE.hullAlloy,
@@ -518,109 +540,143 @@ export function buildDoomsdayFleet(
 
   // 1) Two Hero Foreground/Midground Stellar Dreadnoughts (Natural Selection / Quantum)
   const heroA = buildStellarDreadnought(hullPbrMat, cleanAlloyMat, darkArmor, radiatorMat, plumeMat);
-  heroA.position.set(1.85, 0.64, -3.15);
-  heroA.rotation.set(0.06, 0.32, -0.04);
-  heroA.scale.setScalar(1.42);
+  heroA.position.set(2.05, 0.72, -2.95);
+  heroA.rotation.set(0.05, 0.28, -0.04);
+  heroA.scale.setScalar(1.45);
   group.add(heroA);
   shipAnchors.push(heroA.position.clone());
   heroGroups.push(heroA);
 
   const heroB = buildStellarDreadnought(hullPbrMat, cleanAlloyMat, darkArmor, radiatorMat, plumeMat);
-  heroB.position.set(-1.35, -0.62, -4.15);
-  heroB.rotation.set(-0.04, 0.20, 0.05);
-  heroB.scale.setScalar(1.22);
+  heroB.position.set(-1.55, -0.58, -3.85);
+  heroB.rotation.set(-0.03, 0.22, 0.04);
+  heroB.scale.setScalar(1.25);
   group.add(heroB);
   shipAnchors.push(heroB.position.clone());
   heroGroups.push(heroB);
 
-  // 2) Tier 1: 180 Near/Mid-Range Detailed Fleet Warships (3 instanced draw calls)
+  // 2) Book II Canon 100 × 20 Rectangular Parade Wall anchored near Jupiter's limb:
+  //    Center showcase 15 × 12 = 180 detailed multi-part dreadnoughts + 1,820 remaining matrix slots
+  const cols = 100;
+  const rows = 20;
+  const showcaseColStart = 42;
+  const showcaseColEnd = 56; // 15 cols wide
+  const showcaseRowStart = 4;
+  const showcaseRowEnd = 15; // 12 rows tall -> 15 * 12 = 180 ships
   const nearCount = 180;
+  const farCount = cols * rows - nearCount; // 1,820
+
   const { hullGeo, radGeo, plumeGeo } = buildCompactDreadnoughtGeo();
   const fleetHulls = new THREE.InstancedMesh(hullGeo, cleanAlloyMat, nearCount);
   const fleetRads = new THREE.InstancedMesh(radGeo, radiatorMat, nearCount);
   const fleetPlumes = new THREE.InstancedMesh(plumeGeo, plumeMat, nearCount);
 
-  const shipEuler = new THREE.Euler(0.04, 0.22, -0.03);
-  const aftOffset = new THREE.Vector3(-0.29, 0, 0).applyEuler(shipEuler);
-  const dummy = new THREE.Object3D();
-  const plumeDummy = new THREE.Object3D();
-
-  for (let i = 0; i < nearCount; i++) {
-    const layer = Math.floor(i / 60);
-    const idx = i % 60;
-    const col = idx % 10;
-    const row = Math.floor(idx / 10);
-    const h1 = hashIndex(i, 1);
-    const h2 = hashIndex(i, 2);
-
-    const depthFactor = 1 + layer * 0.44;
-    const sx = -1.95 + col * 0.66 * depthFactor + (h1 - 0.5) * 0.24;
-    const sy = -1.15 + row * 0.46 * depthFactor + (h2 - 0.5) * 0.18 + layer * 0.16;
-    const sz = -6.1 - layer * 2.5 - (col % 3) * 0.42 - h1 * 0.4;
-    const sc = (1.12 + (i % 3) * 0.16) / (1 + layer * 0.16);
-
-    dummy.position.set(sx, sy, sz);
-    dummy.rotation.copy(shipEuler);
-    dummy.scale.setScalar(sc);
-    dummy.updateMatrix();
-    fleetHulls.setMatrixAt(i, dummy.matrix);
-    fleetRads.setMatrixAt(i, dummy.matrix);
-
-    if (layer === 0 && i % 2 === 0) {
-      shipAnchors.push(new THREE.Vector3(sx, sy, sz));
-    }
-
-    plumeDummy.position.set(
-      sx + aftOffset.x * sc,
-      sy + aftOffset.y * sc,
-      sz + aftOffset.z * sc,
-    );
-    plumeDummy.rotation.copy(shipEuler);
-    plumeDummy.scale.setScalar(sc);
-    plumeDummy.updateMatrix();
-    fleetPlumes.setMatrixAt(i, plumeDummy.matrix);
-  }
-  fleetHulls.instanceMatrix.needsUpdate = true;
-  fleetRads.instanceMatrix.needsUpdate = true;
-  fleetPlumes.instanceMatrix.needsUpdate = true;
-  group.add(fleetHulls, fleetRads, fleetPlumes);
-
-  // 3) Tier 2: 1,820 Deep Phalanx Warships filling the iconic 2,000-ship wall in 2 draw calls
-  const farCount = 1820;
-  const farWedge = new THREE.ConeGeometry(0.03, 0.26, 5);
+  const farWedge = new THREE.ConeGeometry(0.032, 0.28, 5);
   farWedge.rotateZ(-Math.PI / 2);
-  farWedge.scale(1, 0.55, 1.3);
+  farWedge.scale(1, 0.56, 1.32);
   const farHulls = new THREE.InstancedMesh(farWedge, darkArmor, farCount);
   const drivePos = new Float32Array(farCount * 3);
   const driveCol = new Float32Array(farCount * 3);
+
+  const wallQuat = new THREE.Quaternion().setFromEuler(new THREE.Euler(0.06, 0.26, -0.02));
+  const shipEuler = new THREE.Euler(0.05, 0.26, -0.02);
+  const aftOffset = new THREE.Vector3(-0.29, 0, 0).applyEuler(shipEuler);
+  const farAftOffset = new THREE.Vector3(-0.15, 0, 0).applyEuler(shipEuler);
+  const wallCenter = new THREE.Vector3(-1.15, 1.42, -10.8);
+  const cellPos = new THREE.Vector3();
+  const dummy = new THREE.Object3D();
+  const plumeDummy = new THREE.Object3D();
   const tmpCol = new THREE.Color();
 
-  for (let i = 0; i < farCount; i++) {
-    const col = i % 52;
-    const row = Math.floor(i / 52) % 35;
-    const h1 = hashIndex(i + 400, 11);
-    const h2 = hashIndex(i + 400, 17);
-    const h3 = hashIndex(i + 400, 23);
-    const sx = (col - 25.5) * 0.48 + (h1 - 0.5) * 0.22;
-    const sy = (row - 16.5) * 0.34 + (h2 - 0.5) * 0.16;
-    const sz = -13.6 - (col % 4) * 0.45 - h3 * 2.8;
-    const sc = 0.72 + h1 * 0.35;
+  const nearBasePositions: THREE.Vector3[] = [];
+  const nearScales: number[] = [];
+  const farBasePositions: THREE.Vector3[] = [];
+  const farScales: number[] = [];
+  const heroBaseTransforms = [
+    { pos: heroA.position.clone(), rot: heroA.rotation.clone(), scale: heroA.scale.x },
+    { pos: heroB.position.clone(), rot: heroB.rotation.clone(), scale: heroB.scale.x },
+  ];
 
-    dummy.position.set(sx, sy, sz);
-    dummy.rotation.copy(shipEuler);
-    dummy.scale.setScalar(sc);
-    dummy.updateMatrix();
-    farHulls.setMatrixAt(i, dummy.matrix);
+  const sampleWallPoint = (row: number, col: number): THREE.Vector3 => {
+    const lx = (col - (cols - 1) * 0.5) * 0.24;
+    const ly = (row - (rows - 1) * 0.5) * 0.20;
+    const lz = -Math.abs(col - (cols - 1) * 0.5) * 0.035;
+    return new THREE.Vector3(lx, ly, lz).applyQuaternion(wallQuat).add(wallCenter);
+  };
 
-    drivePos[3 * i] = sx - 0.14 * sc;
-    drivePos[3 * i + 1] = sy;
-    drivePos[3 * i + 2] = sz - 0.04 * sc;
-    tmpCol.setHSL(0.55 + h3 * 0.05, 0.85, 0.72 + h1 * 0.24);
-    driveCol[3 * i] = tmpCol.r * 1.4;
-    driveCol[3 * i + 1] = tmpCol.g * 1.5;
-    driveCol[3 * i + 2] = tmpCol.b * 1.85;
+  let nearIdx = 0;
+  let farIdx = 0;
+
+  for (let row = 0; row < rows; row++) {
+    for (let col = 0; col < cols; col++) {
+      const idx = row * cols + col;
+      const h1 = hashIndex(idx + 17, 1);
+      const h2 = hashIndex(idx + 17, 2);
+      // Crisp Book II geometric parade coordinates perched cleanly above Jupiter's sunlit limb
+      const localX = (col - (cols - 1) * 0.5) * 0.24 + (h1 - 0.5) * 0.01;
+      const localY = (row - (rows - 1) * 0.5) * 0.20 + (h2 - 0.5) * 0.01;
+      const localZ = -Math.abs(col - (cols - 1) * 0.5) * 0.035;
+      cellPos.set(localX, localY, localZ).applyQuaternion(wallQuat).add(wallCenter);
+
+      const inShowcase =
+        col >= showcaseColStart &&
+        col <= showcaseColEnd &&
+        row >= showcaseRowStart &&
+        row <= showcaseRowEnd &&
+        nearIdx < nearCount;
+
+      if (inShowcase) {
+        const sc = 0.88 + ((col + row) % 3) * 0.06;
+        nearBasePositions.push(cellPos.clone());
+        nearScales.push(sc);
+        dummy.position.copy(cellPos);
+        dummy.rotation.copy(shipEuler);
+        dummy.scale.setScalar(sc);
+        dummy.updateMatrix();
+        fleetHulls.setMatrixAt(nearIdx, dummy.matrix);
+        fleetRads.setMatrixAt(nearIdx, dummy.matrix);
+
+        if ((col - showcaseColStart) % 4 === 1 && (row - showcaseRowStart) % 3 === 1) {
+          shipAnchors.push(cellPos.clone());
+        }
+
+        plumeDummy.position.set(
+          cellPos.x + aftOffset.x * sc,
+          cellPos.y + aftOffset.y * sc,
+          cellPos.z + aftOffset.z * sc,
+        );
+        plumeDummy.rotation.copy(shipEuler);
+        plumeDummy.scale.setScalar(sc);
+        plumeDummy.updateMatrix();
+        fleetPlumes.setMatrixAt(nearIdx, plumeDummy.matrix);
+        nearIdx++;
+      } else if (farIdx < farCount) {
+        const sc = 0.84 + h1 * 0.14;
+        farBasePositions.push(cellPos.clone());
+        farScales.push(sc);
+        dummy.position.copy(cellPos);
+        dummy.rotation.copy(shipEuler);
+        dummy.scale.setScalar(sc);
+        dummy.updateMatrix();
+        farHulls.setMatrixAt(farIdx, dummy.matrix);
+
+        drivePos[3 * farIdx] = cellPos.x + farAftOffset.x * sc;
+        drivePos[3 * farIdx + 1] = cellPos.y + farAftOffset.y * sc;
+        drivePos[3 * farIdx + 2] = cellPos.z + farAftOffset.z * sc;
+        tmpCol.setHSL(0.55 + h2 * 0.04, 0.86, 0.72 + h1 * 0.22);
+        driveCol[3 * farIdx] = tmpCol.r * 1.45;
+        driveCol[3 * farIdx + 1] = tmpCol.g * 1.55;
+        driveCol[3 * farIdx + 2] = tmpCol.b * 1.95;
+        farIdx++;
+      }
+    }
   }
+  const farBaseColors = new Float32Array(driveCol);
+  fleetHulls.instanceMatrix.needsUpdate = true;
+  fleetRads.instanceMatrix.needsUpdate = true;
+  fleetPlumes.instanceMatrix.needsUpdate = true;
   farHulls.instanceMatrix.needsUpdate = true;
+  group.add(fleetHulls, fleetRads, fleetPlumes);
 
   const driveGeo = new THREE.BufferGeometry();
   driveGeo.setAttribute("position", new THREE.BufferAttribute(drivePos, 3));
@@ -628,10 +684,11 @@ export function buildDoomsdayFleet(
   const farDrives = new THREE.Points(
     driveGeo,
     new THREE.PointsMaterial({
-      size: 0.16,
+      size: driveTex ? 0.24 : 0.14,
+      map: driveTex,
       vertexColors: true,
       transparent: true,
-      opacity: 0.88,
+      opacity: 0.92,
       blending: THREE.AdditiveBlending,
       depthWrite: false,
       sizeAttenuation: true,
@@ -639,7 +696,44 @@ export function buildDoomsdayFleet(
   );
   group.add(farHulls, farDrives);
 
-  return { group, shipAnchors, heroGroups };
+  // Full 100×20 outer-edge serpentine annihilation sweep reaching all columns (0..99) and rows (0..19)
+  const sweepWaypoints: THREE.Vector3[] = [
+    new THREE.Vector3(-2.6, -0.8, 0.6),
+    heroB.position.clone(),
+    heroA.position.clone(),
+    sampleWallPoint(9, 49),
+    sampleWallPoint(3, 24),
+    sampleWallPoint(2, 2),
+    sampleWallPoint(17, 2),
+    sampleWallPoint(17, 32),
+    sampleWallPoint(3, 48),
+    sampleWallPoint(17, 68),
+    sampleWallPoint(17, 97),
+    sampleWallPoint(2, 97),
+    sampleWallPoint(2, 68),
+    sampleWallPoint(11, 50),
+  ];
+
+  return {
+    group,
+    shipAnchors,
+    heroGroups,
+    heroBaseTransforms,
+    fleetHulls,
+    fleetRads,
+    fleetPlumes,
+    nearBasePositions,
+    nearScales,
+    farHulls,
+    farDrives,
+    farBasePositions,
+    farScales,
+    farBaseColors,
+    shipEuler,
+    aftOffset,
+    farAftOffset,
+    sweepWaypoints,
+  };
 }
 
 /**

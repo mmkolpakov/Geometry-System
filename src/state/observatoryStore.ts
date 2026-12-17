@@ -576,7 +576,7 @@ export const useObservatoryStore = create<ObservatoryState>((set, get) => ({
   solarYears: ASTRO.SOLAR_DEFAULT_YEARS,
   solarPhysicalScale: urlInit.solarPhysicalScale ?? false,
   solarPlaying: true,
-  solarSpeed: 0.15,
+  solarSpeed: 12,
   selectedSolarBody: "earth",
   solarFramePreset: null,
   solarFrameCounter: 0,
@@ -655,7 +655,7 @@ export const useObservatoryStore = create<ObservatoryState>((set, get) => ({
     urlInit.pocketMassWithdrawnPct ??
     DEFAULT_OBSERVATORY_PARAMS.pocketMassWithdrawnPct,
   wormholeThroat: 0.55,
-  wormholeView: "embedding",
+  wormholeView: "portal3d",
 
   cccProgress: urlInit.cccProgress ?? DEFAULT_OBSERVATORY_PARAMS.cccProgress,
   calabiYauAlpha: 0.55,

@@ -264,8 +264,9 @@ export class SolarSystemScene implements ISceneController {
     }
 
     if (state.solarPlaying) {
+      // solarSpeed is expressed directly in Earth days per second (1.0 = 1 Earth day / s)
       this.localSolarYears =
-        (this.localSolarYears + dt * state.solarSpeed) % SYSTEM_DURATION.solar;
+        (this.localSolarYears + (dt * state.solarSpeed) / 365.256) % SYSTEM_DURATION.solar;
     }
     if (state.lightPulseActive) {
       this.localLightPulseHours = (this.localLightPulseHours + dt * 2.2) % 26;

@@ -39,10 +39,15 @@ export class DarkForestScene implements ISceneController {
 
   private radioSphereMesh: THREE.Mesh;
   private radioEquatorRing: THREE.Mesh;
+  private redCoastSphereMesh: THREE.Mesh;
+  private redCoastEquatorRing: THREE.Mesh;
   private gaiaField: THREE.Points | null = null;
   private landmarkMarkers = new Map<string, THREE.Mesh>();
   private bh21BeaconGroup: THREE.Group;
   private bh21Pos = new THREE.Vector3();
+  private dx3906BeaconGroup: THREE.Group;
+  private dx3906Pos = new THREE.Vector3();
+  private spellRemnantGroup: THREE.Group;
   private landmarksBuilt = false;
   private tmpPos = new THREE.Vector3();
 
@@ -72,33 +77,61 @@ export class DarkForestScene implements ISceneController {
       );
     }
 
+    // 1936 Terrestrial TV/radio leakage outer shell (crisp FrontSide Fresnel silhouette, zero murky haze)
     this.radioSphereMesh = new THREE.Mesh(
       new THREE.SphereGeometry(1, 48, 32),
       new THREE.ShaderMaterial({
         vertexShader: WAVE_SHELL_VERTEX,
         fragmentShader: WAVE_SHELL_FRAGMENT,
         uniforms: {
-          uColor: { value: new THREE.Color(...kelvinToLinearRgb(9200)) },
-          uOpacity: { value: 0.58 },
+          uColor: { value: new THREE.Color("#70b8ff") },
+          uOpacity: { value: 0.14 },
         },
         transparent: true,
         depthWrite: false,
-        side: THREE.DoubleSide,
+        side: THREE.FrontSide,
         blending: THREE.AdditiveBlending,
       }),
     );
     this.group.add(this.radioSphereMesh);
 
     this.radioEquatorRing = new THREE.Mesh(
-      new THREE.TorusGeometry(1, 0.007, 8, 128),
+      new THREE.TorusGeometry(1, 0.006, 8, 128),
       new THREE.MeshBasicMaterial({
-        color: PALETTE.cyan,
+        color: "#70b8ff",
         transparent: true,
-        opacity: 0.42,
+        opacity: 0.34,
       }),
     );
     this.radioEquatorRing.rotation.x = Math.PI / 2;
     this.group.add(this.radioEquatorRing);
+
+    // 1971 Red Coast Observatory solar-amplified transmission shell (inner warm amber FrontSide silhouette)
+    this.redCoastSphereMesh = new THREE.Mesh(
+      new THREE.SphereGeometry(1, 40, 28),
+      new THREE.ShaderMaterial({
+        vertexShader: WAVE_SHELL_VERTEX,
+        fragmentShader: WAVE_SHELL_FRAGMENT,
+        uniforms: {
+          uColor: { value: new THREE.Color("#ffae4a") },
+          uOpacity: { value: 0.18 },
+        },
+        transparent: true,
+        depthWrite: false,
+        side: THREE.FrontSide,
+        blending: THREE.AdditiveBlending,
+      }),
+    );
+    this.redCoastEquatorRing = new THREE.Mesh(
+      new THREE.TorusGeometry(1, 0.008, 8, 128),
+      new THREE.MeshBasicMaterial({
+        color: PALETTE.amber,
+        transparent: true,
+        opacity: 0.44,
+      }),
+    );
+    this.redCoastEquatorRing.rotation.x = Math.PI / 2;
+    this.group.add(this.redCoastSphereMesh, this.redCoastEquatorRing);
 
     // Gaia DR4 (Dec 2, 2026) directional outer-shell beacon toward Gaia BH21 in Fornax (~650 ly; RA 42°, Dec −31°)
     const raRad = THREE.MathUtils.degToRad(42);
@@ -140,6 +173,54 @@ export class DarkForestScene implements ISceneController {
     this.bh21BeaconGroup.add(bhCore, bhRing, bhRay);
     this.bh21BeaconGroup.visible = false;
     this.group.add(this.bh21BeaconGroup);
+
+    // Book III DX3906 (Planet Blue / Cheng Xin's star at 286.5 ly) outer-shell directional beacon in clean upper-right quadrant
+    const dxRa = THREE.MathUtils.degToRad(68);
+    const dxDec = THREE.MathUtils.degToRad(26);
+    const dxR = 108;
+    this.dx3906Pos.set(
+      dxR * Math.cos(dxDec) * Math.cos(dxRa),
+      dxR * Math.sin(dxDec),
+      -dxR * Math.cos(dxDec) * Math.sin(dxRa),
+    );
+    this.dx3906BeaconGroup = new THREE.Group();
+    const dxCore = new THREE.Mesh(
+      new THREE.OctahedronGeometry(0.62, 0),
+      new THREE.MeshBasicMaterial({ color: PALETTE.amberBright }),
+    );
+    dxCore.position.copy(this.dx3906Pos);
+    const dxRay = new THREE.Line(
+      new THREE.BufferGeometry().setFromPoints([
+        this.dx3906Pos.clone().multiplyScalar(0.84),
+        this.dx3906Pos,
+      ]),
+      new THREE.LineBasicMaterial({ color: PALETTE.amber, transparent: true, opacity: 0.46 }),
+    );
+    this.dx3906BeaconGroup.add(dxCore, dxRay);
+    this.dx3906BeaconGroup.visible = false;
+    this.group.add(this.dx3906BeaconGroup);
+
+    // Post-spell shattered remnant shock halo around destroyed 187J3X1 once radio sphere >= 2021
+    this.spellRemnantGroup = new THREE.Group();
+    const remRing = new THREE.Mesh(
+      new THREE.TorusGeometry(1.15, 0.045, 10, 48),
+      new THREE.MeshBasicMaterial({ color: "#ff5c38", transparent: true, opacity: 0.78 }),
+    );
+    remRing.rotation.x = Math.PI / 2.6;
+    const remGlow = new THREE.Sprite(
+      new THREE.SpriteMaterial({
+        map: ctx.assets.coronaTex,
+        color: "#ff7242",
+        transparent: true,
+        opacity: 0.72,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+      }),
+    );
+    remGlow.scale.setScalar(3.4);
+    this.spellRemnantGroup.add(remRing, remGlow);
+    this.spellRemnantGroup.visible = false;
+    this.group.add(this.spellRemnantGroup);
   }
 
   getEnvironment(): ActEnvironmentConfig {
@@ -255,7 +336,28 @@ export class DarkForestScene implements ISceneController {
     const radioRadius = Math.max(0.5, state.radioYear - 1936);
     this.radioSphereMesh.scale.setScalar(radioRadius);
     this.radioEquatorRing.scale.setScalar(radioRadius);
+
+    const redCoastRadius = state.radioYear - 1971;
+    const showRedCoast = redCoastRadius > 0.25;
+    this.redCoastSphereMesh.visible = showRedCoast;
+    this.redCoastEquatorRing.visible = showRedCoast;
+    if (showRedCoast) {
+      this.redCoastSphereMesh.scale.setScalar(redCoastRadius);
+      this.redCoastEquatorRing.scale.setScalar(redCoastRadius);
+    }
+
+    // Book II chronology: 49.5 ly outbound + 49.5 ly returning light travel places Earth observation around >= 2070
+    const spellTarget = this.landmarkMarkers.get("187j3x1-ref");
+    if (spellTarget && state.radioYear >= 2070) {
+      this.spellRemnantGroup.visible = true;
+      this.spellRemnantGroup.position.copy(spellTarget.position);
+      this.spellRemnantGroup.rotation.z += 0.008;
+    } else {
+      this.spellRemnantGroup.visible = false;
+    }
+
     this.bh21BeaconGroup.visible = state.depth !== "L1";
+    this.dx3906BeaconGroup.visible = state.depth !== "L1";
     const unitLy = UI_STRINGS[state.locale].units.ly;
 
     for (const lm of state.landmarks) {
@@ -289,6 +391,17 @@ export class DarkForestScene implements ISceneController {
         y: scrBh.y,
         visible: scrBh.visible,
         accent: false,
+      });
+
+      this.tmpPos.copy(this.dx3906Pos).setY(this.dx3906Pos.y + 1.8);
+      const scrDx = ctx.projectToScreen(this.tmpPos);
+      labelsOut.push({
+        id: "dx3906-beacon",
+        text: `DX3906 · 286.5 ${unitLy}`,
+        x: scrDx.x,
+        y: scrDx.y,
+        visible: scrDx.visible,
+        accent: true,
       });
     }
   }

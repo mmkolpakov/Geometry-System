@@ -235,7 +235,7 @@ export class SolarSatellitesController {
     state: ObservatoryState,
   ): void {
     if (state.solarPlaying) {
-      this.simElapsedSec += dt * state.solarSpeed;
+      this.simElapsedSec += dt * Math.min(2.4, Math.max(0.12, state.solarSpeed * 0.08));
     }
     const satSimSec = this.simElapsedSec;
     this.ensureOrbitalsBuilt(state.orbitals, physical);

@@ -34,6 +34,13 @@ if (existsSync("public/draco/draco_decoder.wasm")) {
     "Copyright 2016 The Draco Authors. Licensed under the Apache License, Version 2.0.\n" +
     "https://github.com/google/draco\n";
 }
+if (existsSync("public/audio/tracks")) {
+  result +=
+    "\n\n# Concert-Hall Audio Mastering Samples (public/audio/tracks/*.mp3)\n\n" +
+    "Versilian Studios Chamber Orchestra 2 Community Edition (VSCO 2 CE)\n" +
+    "Source repository: https://github.com/sgossner/VSCO-2-CE\n" +
+    "License: CC0 1.0 Universal (Public Domain Dedication) — Sam Gossner & Versilian Studios.\n";
+}
 
 mkdirSync("public", { recursive: true });
 writeFileSync(

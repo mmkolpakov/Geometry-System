@@ -228,19 +228,19 @@ export class PhotoidTimeScene implements ISceneController {
     this.starRoot.add(this.plasmaShell);
 
     const core = new THREE.Mesh(
-      new THREE.SphereGeometry(0.105, 16, 12),
-      new THREE.MeshBasicMaterial({ color: new THREE.Color(1.4, 1.9, 2.4) }),
+      new THREE.SphereGeometry(0.048, 16, 12),
+      new THREE.MeshBasicMaterial({ color: new THREE.Color(1.75, 2.15, 2.65) }),
     );
-    const photoidFlare = ctx.createAnamorphicFlare(11000, 1.6, 0.36, 0.45);
+    const photoidFlare = ctx.createAnamorphicFlare(11000, 1.15, 0.24, 0.38);
     this.wakeCone = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.08, 0.48, 2.8, 32, 1, true),
+      new THREE.CylinderGeometry(0.035, 0.22, 2.4, 28, 1, true),
       new THREE.ShaderMaterial({
         vertexShader: MACH_WAKE_VERTEX,
         fragmentShader: MACH_WAKE_FRAGMENT,
         uniforms: {
           uTime: ctx.uGlobalTime,
-          uColor: { value: new THREE.Color(0.55, 1.32, 1.85) },
-          uOpacity: { value: 0.72 },
+          uColor: { value: new THREE.Color(0.55, 1.38, 2.05) },
+          uOpacity: { value: 0.78 },
         },
         transparent: true,
         side: THREE.DoubleSide,
@@ -249,7 +249,7 @@ export class PhotoidTimeScene implements ISceneController {
       }),
     );
     this.wakeCone.rotation.z = -Math.PI / 2;
-    this.wakeCone.position.x = -1.42;
+    this.wakeCone.position.x = -1.2;
     this.photoidGroup.add(core, photoidFlare, this.wakeCone);
     this.starRoot.add(this.photoidGroup);
 
@@ -418,17 +418,19 @@ export class PhotoidTimeScene implements ISceneController {
     const metrics = this.cachedMetrics;
     const period = 4.8;
     const cycle = (simElapsed / period) % 1;
-    const approachFrac = Math.min(1, cycle / 0.52);
-    this.photoidGroup.visible = cycle < 0.58;
-    this.photoidGroup.position.set(-5.2 + approachFrac * 5.2, 0, 0);
+    // Pinpoint Photoid pierces right into the core [0..0.44], triggering core tension delay [0.44..0.54] before disruption
+    const approachFrac = Math.min(1, cycle / 0.44);
+    this.photoidGroup.visible = cycle < 0.48;
+    this.photoidGroup.position.set(-5.2 + approachFrac * 5.38, 0, 0);
 
     const beamWidth = Math.max(
-      0.14,
-      1.15 / Math.pow(Math.log10(metrics.gamma + 1) + 1, 0.85),
+      0.1,
+      (0.56 / Math.pow(Math.log10(metrics.gamma + 1) + 1, 0.85)),
     );
     this.wakeCone.scale.set(beamWidth, 1, beamWidth);
 
-    const postCycle = Math.max(0, (cycle - 0.52) / 0.45);
+    const penetrationDelay = cycle >= 0.44 && cycle < 0.54 ? (cycle - 0.44) / 0.1 : 0;
+    const postCycle = Math.max(0, (cycle - 0.54) / 0.44);
     const strength = Math.min(
       1,
       Math.log10(metrics.ratioToSunBinding * 100 + 1) / 3,
@@ -454,7 +456,8 @@ export class PhotoidTimeScene implements ISceneController {
         ? Math.min(1, postCycle)
         : 0;
     const flash = unboundPhase > 0 ? Math.sin(Math.min(1, unboundPhase) * Math.PI) : 0;
-    this.starMesh.scale.setScalar(1 + flash * 0.42);
+    const corePulse = penetrationDelay > 0 ? 1 + Math.sin(penetrationDelay * 24) * 0.045 + penetrationDelay * 0.08 : 1;
+    this.starMesh.scale.setScalar(corePulse + flash * 0.44);
     (this.starCorona.material as THREE.SpriteMaterial).opacity =
       0.56 * (1 - flash * 0.55);
 

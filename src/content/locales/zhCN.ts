@@ -318,7 +318,7 @@ export const ZH_CN_STRINGS: UIStringsSchema = {
     sliceW: "沿第四维 w 轴移动三维超平面截面穿过封闭四维保险库",
     flatten: "展示三维物体投影到二维平面时的深度信息丢失",
     wormhole: "扩大莫里斯-索恩虫洞喉部半径 b₀",
-    calabiYau: "旋转弦论六个紧致化额外维的三维切片",
+    calabiYau: "旋转费马五次二维复切片，展示六维卡拉比-丘（CY₆）紧致化几何",
   },
   act10Legend: [
     "中央晶体 — 弦论六个隐藏额外维的三维几何投影",

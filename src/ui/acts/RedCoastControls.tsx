@@ -353,15 +353,33 @@ export function RedCoastControls({
         </button>
       )}
 
-      <SliderControl
-        label={ui.solarSpeedLabel}
-        valueText={`${solarSpeed.toFixed(2)}×`}
-        min={0.05}
-        max={3.0}
-        step={0.05}
-        value={solarSpeed}
-        onChange={(v) => patch({ solarSpeed: v })}
-      />
+      <div className="space-y-1.5">
+        <SliderControl
+          label={ui.solarSpeedLabel}
+          valueText={`${solarSpeed < 10 ? solarSpeed.toFixed(1) : Math.round(solarSpeed)} ${locale === "ru" ? "сут/с" : locale === "zh-CN" ? "天/秒" : "d/s"}`}
+          min={0.5}
+          max={120}
+          step={0.5}
+          value={solarSpeed}
+          onChange={(v) => patch({ solarSpeed: v })}
+        />
+        <div className="flex gap-1.5">
+          {[1, 12, 60].map((preset) => (
+            <button
+              key={preset}
+              type="button"
+              onClick={() => patch({ solarSpeed: preset })}
+              className={`flex-1 rounded-lg border px-2 py-1 text-[11px] font-mono-tabular transition ${
+                Math.abs(solarSpeed - preset) < 0.25
+                  ? "border-amber/60 bg-amber/15 text-amber-bright"
+                  : "border-white/12 bg-white/4 text-ink-secondary hover:bg-white/10"
+              }`}
+            >
+              {preset} {locale === "ru" ? "сут/с" : locale === "zh-CN" ? "天/秒" : "d/s"}
+            </button>
+          ))}
+        </div>
+      </div>
 
       {lightPulseActive && (
         <div className="obs-card flex items-center justify-between rounded-xl px-3 py-1.5 font-mono-tabular text-xs">
