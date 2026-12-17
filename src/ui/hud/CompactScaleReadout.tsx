@@ -1,7 +1,11 @@
 import { useShallow } from "zustand/react/shallow";
 import { UI_STRINGS } from "../../content/uiStrings";
 import { presetModelAuPerUnit } from "../../domain/nbody3d";
-import { evaluateCCCStage } from "../../domain/sagaPhysics";
+import {
+  computePhotoidImpact,
+  evaluateCCCStage,
+  SUN_BINDING_ENERGY_J,
+} from "../../domain/sagaPhysics";
 import { useObservatoryStore } from "../../state/observatoryStore";
 
 /** Isolated 41Hz scale telemetry badge preventing React selector identity thrashing. */
@@ -14,6 +18,9 @@ export function CompactScaleReadout({ className = "" }: { className?: string }) 
     surfaceFov,
     equilibriumTempK,
     dropletView,
+    photoidMode,
+    photoidMassExp,
+    photoidSpeedNines,
     dilationRsRatio,
     warpMode,
     warpBeta,
@@ -33,6 +40,9 @@ export function CompactScaleReadout({ className = "" }: { className?: string }) 
       surfaceFov: s.surfaceFov,
       equilibriumTempK: s.sim.sky.equilibriumTempK,
       dropletView: s.dropletView,
+      photoidMode: s.photoidMode,
+      photoidMassExp: s.photoidMassExp,
+      photoidSpeedNines: s.photoidSpeedNines,
       dilationRsRatio: s.dilationRsRatio,
       warpMode: s.warpMode,
       warpBeta: s.warpBeta,
@@ -67,11 +77,21 @@ export function CompactScaleReadout({ className = "" }: { className?: string }) 
       readout = `1 ${ui.scaleUnitLabel} = 1 ${ui.units.ly}`;
       break;
     case "photoid-time":
-      readout = (
-        <>
-          r<sub>s</sub>/r = {dilationRsRatio.toFixed(2)}
-        </>
-      );
+      if (photoidMode === "strike") {
+        const imp = computePhotoidImpact(Math.pow(10, photoidMassExp), photoidSpeedNines);
+        const ratio = imp.kineticEnergyJ / SUN_BINDING_ENERGY_J;
+        readout = (
+          <>
+            E<sub>k</sub>/U<sub>☉</sub> = {ratio >= 100 ? ratio.toExponential(1) : ratio.toFixed(2)}
+          </>
+        );
+      } else {
+        readout = (
+          <>
+            r<sub>s</sub>/r = {dilationRsRatio.toFixed(2)}
+          </>
+        );
+      }
       break;
     case "geometry-cosmos":
       readout = warpMode ? (

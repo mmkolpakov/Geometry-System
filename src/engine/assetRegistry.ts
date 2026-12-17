@@ -179,28 +179,14 @@ function buildSaturnRingTexture(): THREE.CanvasTexture {
 function buildCosmicEnvMap(renderer: THREE.WebGLRenderer): THREE.WebGLRenderTarget | null {
   const pmrem = new THREE.PMREMGenerator(renderer);
   const envScene = new THREE.Scene();
-  envScene.background = new THREE.Color("#070b14");
-
-  const keyGlow = new THREE.Mesh(
-    new THREE.SphereGeometry(2.6, 16, 12),
-    new THREE.MeshBasicMaterial({ color: new THREE.Color(5.2, 4.4, 3.2) }),
-  );
-  keyGlow.position.set(14, 9, 10);
-  envScene.add(keyGlow);
-
-  const rimGlow = new THREE.Mesh(
-    new THREE.SphereGeometry(3.4, 16, 12),
-    new THREE.MeshBasicMaterial({ color: new THREE.Color(0.45, 1.05, 1.75) }),
-  );
-  rimGlow.position.set(-15, -5, -12);
-  envScene.add(rimGlow);
+  envScene.background = new THREE.Color("#060a12");
 
   const bandMesh = new THREE.Mesh(
-    new THREE.TorusGeometry(22, 3.2, 12, 48),
+    new THREE.TorusGeometry(22, 3.6, 12, 48),
     new THREE.MeshBasicMaterial({
-      color: new THREE.Color(0.48, 0.72, 1.15),
+      color: new THREE.Color(0.42, 0.62, 0.96),
       transparent: true,
-      opacity: 0.62,
+      opacity: 0.48,
       side: THREE.BackSide,
     }),
   );
@@ -262,6 +248,7 @@ export class EngineAssetRegistry {
   readonly earthCloudsTex: THREE.DataTexture;
   readonly earthCityLightsTex: THREE.DataTexture;
   readonly milkyWayTex: THREE.Texture;
+  readonly sunHmiTex: THREE.Texture;
   envMap: THREE.Texture | null;
 
   // Shared unit sphere geometries (scaled on meshes to avoid 25+ duplicate sphere VBOs)
@@ -285,6 +272,7 @@ export class EngineAssetRegistry {
   private envRenderTarget: THREE.WebGLRenderTarget | null;
   private readonly staleEnvTargets: THREE.WebGLRenderTarget[] = [];
   private readonly milkyWayReadyQueue: (() => void)[] = [];
+  private readonly sunHmiReadyQueue: (() => void)[] = [];
   private disposed = false;
   private readonly texLoader = new THREE.TextureLoader();
   private dracoLoader: { dispose(): void } | null = null;
@@ -308,6 +296,11 @@ export class EngineAssetRegistry {
       for (const cb of this.milkyWayReadyQueue.splice(0)) cb();
     });
     this.milkyWayTex.mapping = THREE.EquirectangularReflectionMapping;
+    this.sunHmiTex = this.loadImageTexture("./textures/sun-hmi.webp", false, () => {
+      for (const cb of this.sunHmiReadyQueue.splice(0)) cb();
+    });
+    this.sunHmiTex.wrapS = THREE.RepeatWrapping;
+    this.sunHmiTex.wrapT = THREE.ClampToEdgeWrapping;
     this.envRenderTarget = buildCosmicEnvMap(renderer);
     this.envMap = this.envRenderTarget?.texture ?? null;
 
@@ -325,6 +318,7 @@ export class EngineAssetRegistry {
       this.earthCloudsTex,
       this.earthCityLightsTex,
       this.milkyWayTex,
+      this.sunHmiTex,
     ]) {
       this.protectedTextures.add(tex);
     }
@@ -463,25 +457,11 @@ export class EngineAssetRegistry {
         new THREE.SphereGeometry(24, 32, 16),
         new THREE.MeshBasicMaterial({
           map: this.milkyWayTex,
-          color: new THREE.Color(1.45, 1.52, 1.72),
+          color: new THREE.Color(1.38, 1.46, 1.66),
           side: THREE.BackSide,
         }),
       );
       envScene.add(domeMesh);
-
-      const keyGlow = new THREE.Mesh(
-        new THREE.SphereGeometry(2.2, 14, 10),
-        new THREE.MeshBasicMaterial({ color: new THREE.Color(4.5, 3.8, 2.8) }),
-      );
-      keyGlow.position.set(14, 9, 10);
-      envScene.add(keyGlow);
-
-      const rimGlow = new THREE.Mesh(
-        new THREE.SphereGeometry(2.8, 14, 10),
-        new THREE.MeshBasicMaterial({ color: new THREE.Color(0.45, 0.95, 1.55) }),
-      );
-      rimGlow.position.set(-15, -5, -12);
-      envScene.add(rimGlow);
 
       try {
         const nextTarget = pmrem.fromScene(envScene, 0.03);
@@ -511,6 +491,14 @@ export class EngineAssetRegistry {
       return;
     }
     this.milkyWayReadyQueue.push(buildFromLoaded);
+  }
+
+  onSunHmiReady(cb: () => void): void {
+    if (this.sunHmiTex.image) {
+      cb();
+      return;
+    }
+    this.sunHmiReadyQueue.push(cb);
   }
 
   /**

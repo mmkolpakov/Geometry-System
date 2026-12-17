@@ -58,6 +58,7 @@ export class SolarSystemScene implements ISceneController {
   private lastSolarStoreYears = this.localSolarYears;
   private lastSolarStorePulse = this.localLightPulseHours;
   private lastSolarStoreSyncMs = 0;
+  private lastShowOrbits = true;
 
   private readonly tmpPos = new THREE.Vector3();
   private readonly tmpCam = new THREE.Vector3();
@@ -65,7 +66,7 @@ export class SolarSystemScene implements ISceneController {
   constructor(ctx: EngineContext) {
     const { assets } = ctx;
 
-    this.group.add(new THREE.PointLight("#fff2d6", 4.5, 0, 0.22));
+    this.group.add(new THREE.PointLight("#fff8ee", 4.6, 0, 0.22));
 
     this.planets = new SolarPlanetBuilder(this.group, ctx, this.targets);
     this.group.add(this.earthInertialGroup);
@@ -139,6 +140,9 @@ export class SolarSystemScene implements ISceneController {
 
   onEnter(ctx: EngineContext, state: ObservatoryState): void {
     this.applyCameraScaleLimits(ctx, state.solarPhysicalScale);
+    this.lastShowOrbits = state.showSolarOrbits;
+    this.planets.setOrbitsVisible(state.showSolarOrbits);
+    this.satellites.setOrbitsVisible(state.showSolarOrbits);
     const snap = systemSnapshot("solar", state.solarYears);
     this.planets.updatePositions(
       snap.bodies,
@@ -286,6 +290,11 @@ export class SolarSystemScene implements ISceneController {
 
     const solarYears = this.localSolarYears;
     const physical = state.solarPhysicalScale;
+    if (state.showSolarOrbits !== this.lastShowOrbits) {
+      this.lastShowOrbits = state.showSolarOrbits;
+      this.planets.setOrbitsVisible(state.showSolarOrbits);
+      this.satellites.setOrbitsVisible(state.showSolarOrbits);
+    }
     const scaleChanged = physical !== this.lastPhysical;
     if (scaleChanged) {
       this.lastPhysical = physical;

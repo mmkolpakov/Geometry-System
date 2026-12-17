@@ -8,13 +8,17 @@ import { ASTRO } from "../../../domain/constants";
 import { hashIndex } from "../../../domain/random";
 import {
   ceresPositionAu,
+  COMET_SPECS,
   earthMoonPositionAu,
   galileanMoonsAu,
+  heliocentricKeplerPositionAu,
   majorMoonUnitDirectionEcl,
+  MINOR_BODY_SPECS,
   plutoPositionAu,
   plutoTrailAu,
   SYSTEM_BODIES,
   systemTrails,
+  type MinorBodyKeplerSpec,
 } from "../../../domain/systems";
 import {
   EARTH_CLOUDS_FRAGMENT,
@@ -49,6 +53,17 @@ export class SolarPlanetBuilder {
   readonly plutoRoot = new THREE.Group();
   plutoSurface: THREE.Mesh | null = null;
   ceresMesh: THREE.Mesh | null = null;
+  readonly minorBodyMeshes = new Map<string, THREE.Mesh>();
+  readonly cometGroups = new Map<
+    string,
+    {
+      root: THREE.Group;
+      ionTail: THREE.Mesh;
+      dustTail: THREE.Mesh;
+      coma: THREE.Sprite;
+      spec: MinorBodyKeplerSpec;
+    }
+  >();
 
   private readonly group: THREE.Group;
   private readonly ctx: EngineContext;
@@ -62,13 +77,28 @@ export class SolarPlanetBuilder {
   private uranusRingMesh: THREE.Mesh | null = null;
 
   private asteroidBeltMesh: THREE.InstancedMesh | null = null;
+  private trojanBeltMesh: THREE.InstancedMesh | null = null;
   private kuiperBeltMesh: THREE.InstancedMesh | null = null;
-  private asteroidSeeds: { aAu: number; angle: number; yOff: number; scale: number }[] = [];
-  private kuiperSeeds: { aAu: number; angle: number; yOff: number; scale: number }[] = [];
+  private asteroidSeeds: { aAu: number; angle: number; yOff: number; scale: number; omega: number }[] = [];
+  private trojanSeeds: { aAu: number; lAngleOffset: number; yOff: number; scale: number }[] = [];
+  private kuiperSeeds: { aAu: number; angle: number; yOff: number; scale: number; omega: number }[] = [];
   private solarOrbits = new Map<string, THREE.Line>();
+  private cometOrbits = new Map<string, THREE.Line>();
+  private orbitsVisible = true;
+  private lastDeltaYr = Number.NaN;
+  private lastJupAngle = 0;
+  private prevSolarYears: number = ASTRO.SOLAR_DEFAULT_YEARS;
+  private moonAccumYears: number = ASTRO.SOLAR_DEFAULT_YEARS;
+  private marsMoonAccumYears: number = ASTRO.SOLAR_DEFAULT_YEARS;
+  private outerMoonAccumYears: number = ASTRO.SOLAR_DEFAULT_YEARS;
+  private lastMoonOrbitRebuildYr: number = ASTRO.SOLAR_DEFAULT_YEARS;
+  private lastMoonOrbitPhysical: boolean | null = null;
 
   private dummy = new THREE.Object3D();
   private tmpPos = new THREE.Vector3();
+  private tmpNext = new THREE.Vector3();
+  private tmpDir = new THREE.Vector3();
+  private tmpAxisY = new THREE.Vector3(0, 1, 0);
   private tmpRingNorm = new THREE.Vector3();
   private tmpRingQuat = new THREE.Quaternion();
 
@@ -170,18 +200,13 @@ export class SolarPlanetBuilder {
       this.planetSurfaces.set(body.id, surfaceMesh);
 
       if (isStar) {
-        const coronaShell = this.ctx.createCoronaShell(ASTRO.SOLAR_TEFF_K, cfg.radius * 1.38);
-        coronaShell.userData.coronaMult = 1.38;
+        const coronaShell = this.ctx.createCoronaShell(ASTRO.SOLAR_TEFF_K, cfg.radius * 1.42);
+        coronaShell.userData.coronaMult = 1.42;
         root.add(coronaShell);
-        root.add(this.ctx.createCoronaSprite(ASTRO.SOLAR_TEFF_K, cfg.radius * 3.8, 0.36));
-        const flare = this.ctx.createAnamorphicFlare(
-          ASTRO.SOLAR_TEFF_K,
-          cfg.radius * 4.2,
-          cfg.radius * 0.72,
-          0.11,
-        );
-        flare.userData.isAnamorphicFlare = true;
-        root.add(flare);
+        root.add(this.ctx.createCoronaSprite(ASTRO.SOLAR_TEFF_K, cfg.radius * 3.6, 0.34));
+        if (mat instanceof THREE.ShaderMaterial) {
+          mat.uniforms.uTime = { value: 0 };
+        }
       } else if (cfg.atmo) {
         if (body.id === "earth") {
           this.earthCloudsMesh = new THREE.Mesh(
@@ -289,6 +314,20 @@ export class SolarPlanetBuilder {
 
   private buildMoons(): void {
     const { assets } = this.ctx;
+    const potatoGeo = new THREE.IcosahedronGeometry(1, 2);
+    const pAttr = potatoGeo.attributes.position as THREE.BufferAttribute;
+    for (let k = 0; k < pAttr.count; k++) {
+      const x = pAttr.getX(k);
+      const y = pAttr.getY(k);
+      const z = pAttr.getZ(k);
+      const ridge =
+        1 +
+        0.18 * Math.sin(x * 3.1 + y * 2.4) +
+        0.12 * Math.cos(z * 4.2 - x * 1.8);
+      pAttr.setXYZ(k, x * 1.32 * ridge, y * 0.84 * ridge, z * 0.96 * ridge);
+    }
+    potatoGeo.computeVertexNormals();
+
     for (const ms of MAJOR_MOONS) {
       const parentRoot =
         ms.parentId === "pluto"
@@ -299,8 +338,9 @@ export class SolarPlanetBuilder {
       const mNorm = ms.normalFile
         ? assets.loadImageTexture(`./textures/${ms.normalFile}`, false)
         : null;
+      const isPotato = ms.id === "phobos" || ms.id === "deimos";
       const moonMesh = new THREE.Mesh(
-        assets.sphereMed,
+        isPotato ? potatoGeo : assets.sphereMed,
         new THREE.MeshStandardMaterial({
           map: mTex,
           color: ms.id === "triton" ? "#e6cfc8" : "#ffffff",
@@ -328,29 +368,57 @@ export class SolarPlanetBuilder {
         bias: "default",
       });
 
-      const pts: THREE.Vector3[] = [];
-      const inc = (ms.keplerSpec?.inclinationDeg ?? 3) * (Math.PI / 180);
-      const om = (ms.keplerSpec?.raanDeg ?? 0) * (Math.PI / 180);
-      for (let i = 0; i <= 56; i++) {
-        const p = (i / 56) * Math.PI * 2;
-        const xOrb = Math.cos(p) * ms.orbitRadius;
-        const yOrb = Math.sin(p) * ms.orbitRadius;
-        const xEcl = Math.cos(om) * xOrb - Math.sin(om) * Math.cos(inc) * yOrb;
-        const yEcl = Math.sin(om) * xOrb + Math.cos(om) * Math.cos(inc) * yOrb;
-        const zEcl = Math.sin(inc) * yOrb;
-        pts.push(new THREE.Vector3(xEcl, zEcl, -yEcl));
-      }
       const line = new THREE.Line(
-        new THREE.BufferGeometry().setFromPoints(pts),
+        new THREE.BufferGeometry(),
         new THREE.LineBasicMaterial({
           color: "#8fa8c8",
           transparent: true,
-          opacity: 0.16,
+          opacity: 0.18,
         }),
       );
+      this.rebuildMoonOrbitGeometry(line, ms, ms.orbitRadius);
       parentRoot.add(line);
       this.moonOrbitLines.set(ms.id, line);
     }
+  }
+
+  private rebuildMoonOrbitGeometry(
+    line: THREE.Line,
+    ms: MoonVisualSpec,
+    radius: number,
+    epochYr: number = ASTRO.SOLAR_DEFAULT_YEARS,
+  ): void {
+    const segs = 72;
+    const pts: THREE.Vector3[] = [];
+
+    if (ms.id === "moon") {
+      // Sample exact ELP2000/VSOP87 lunar ephemeris over one sidereal month so Moon never drifts off its drawn orbit
+      const periodYr = 27.32166 / ASTRO.JULIAN_YEAR_DAYS;
+      for (let i = 0; i <= segs; i++) {
+        const v = earthMoonPositionAu(epochYr + (i / segs) * periodYr);
+        const len = Math.hypot(v.x, v.y, v.z) || 1;
+        pts.push(new THREE.Vector3((v.x / len) * radius, (v.z / len) * radius, (-v.y / len) * radius));
+      }
+    } else if (ms.id === "io" || ms.id === "europa" || ms.id === "ganymede" || ms.id === "callisto") {
+      const periodDays =
+        ms.id === "io" ? 1.76914 : ms.id === "europa" ? 3.55118 : ms.id === "ganymede" ? 7.15455 : 16.68902;
+      const periodYr = periodDays / ASTRO.JULIAN_YEAR_DAYS;
+      for (let i = 0; i <= segs; i++) {
+        const gm = galileanMoonsAu(epochYr + (i / segs) * periodYr);
+        const v = gm[ms.id];
+        const len = Math.hypot(v.x, v.y, v.z) || 1;
+        pts.push(new THREE.Vector3((v.x / len) * radius, (v.z / len) * radius, (-v.y / len) * radius));
+      }
+    } else if (ms.keplerSpec) {
+      const periodYr = Math.abs(ms.keplerSpec.periodDays) / ASTRO.JULIAN_YEAR_DAYS;
+      for (let i = 0; i <= segs; i++) {
+        const dir = majorMoonUnitDirectionEcl(ms.keplerSpec, epochYr + (i / segs) * periodYr);
+        pts.push(new THREE.Vector3(dir.x * radius, dir.z * radius, -dir.y * radius));
+      }
+    }
+
+    line.geometry.dispose();
+    line.geometry = new THREE.BufferGeometry().setFromPoints(pts);
   }
 
   private buildCeresAndBelts(): void {
@@ -384,7 +452,29 @@ export class SolarPlanetBuilder {
     }
     beltGeo.computeVertexNormals();
 
-    const mainCount = 900;
+    for (const spec of MINOR_BODY_SPECS) {
+      const m = new THREE.Mesh(
+        beltGeo,
+        new THREE.MeshStandardMaterial({
+          color: spec.id === "vesta" ? "#b0a496" : "#808a94",
+          bumpMap: assets.rockyBumpTex,
+          bumpScale: 0.024,
+          roughness: 0.92,
+        }),
+      );
+      m.scale.setScalar(spec.id === "vesta" ? 0.036 : 0.034);
+      m.userData = { bodyId: spec.id, baseRadius: 0.035 };
+      this.group.add(m);
+      this.minorBodyMeshes.set(spec.id, m);
+      this.targets.set(spec.id, {
+        object: m,
+        flyDist: (physical) => (physical ? 0.024 : 0.34),
+        bias: "default",
+      });
+    }
+
+    // Main Asteroid Belt (Kirkwood resonance gaps at 2.50, 2.82, 2.95, 3.27 AU + Hildas at 3.97 AU)
+    const mainCount = 1100;
     this.asteroidBeltMesh = new THREE.InstancedMesh(
       beltGeo,
       new THREE.MeshStandardMaterial({ color: "#ffffff", roughness: 0.92, metalness: 0.08 }),
@@ -393,20 +483,39 @@ export class SolarPlanetBuilder {
     this.asteroidBeltMesh.frustumCulled = false;
     const colTmp = new THREE.Color();
     for (let i = 0; i < mainCount; i++) {
-      const h1 = hashIndex(i, 1);
-      const h2 = hashIndex(i, 2);
-      const h3 = hashIndex(i, 3);
+      const h1 = hashIndex(i + 7, 1);
+      const h2 = hashIndex(i + 7, 2);
+      const h3 = hashIndex(i + 7, 3);
+      let aAu: number;
+      let ySpread = 0.28;
+      if (i < 85) {
+        aAu = 3.89 + h1 * 0.16; // Hilda 3:2 family
+        ySpread = 0.34;
+      } else {
+        aAu = 2.08 + h1 * 1.19;
+        for (const [resA, halfW] of [
+          [2.501, 0.044],
+          [2.824, 0.032],
+          [2.957, 0.024],
+          [3.277, 0.048],
+        ] as const) {
+          if (Math.abs(aAu - resA) < halfW) {
+            aAu = aAu < resA ? resA - halfW - h3 * 0.05 : resA + halfW + h3 * 0.05;
+          }
+        }
+      }
       this.asteroidSeeds.push({
-        aAu: 2.15 + h1 * 1.12,
+        aAu,
         angle: h2 * Math.PI * 2,
-        yOff: (h3 - 0.5) * 0.22,
-        scale: 0.011 + (i % 6) * 0.0035,
+        yOff: (h3 - 0.5) * ySpread,
+        scale: 0.010 + (i % 6) * 0.0032,
+        omega: (Math.PI * 2) / Math.pow(aAu, 1.5),
       });
       const sType = i % 3 === 0;
       colTmp.setRGB(
-        sType ? 0.56 + h1 * 0.14 : 0.34 + h1 * 0.1,
-        sType ? 0.5 + h1 * 0.12 : 0.35 + h1 * 0.1,
-        sType ? 0.42 + h1 * 0.1 : 0.38 + h1 * 0.1,
+        sType ? 0.58 + h1 * 0.14 : 0.36 + h1 * 0.1,
+        sType ? 0.52 + h1 * 0.12 : 0.37 + h1 * 0.1,
+        sType ? 0.44 + h1 * 0.1 : 0.40 + h1 * 0.1,
       );
       this.asteroidBeltMesh.setColorAt(i, colTmp);
     }
@@ -415,25 +524,123 @@ export class SolarPlanetBuilder {
     }
     this.group.add(this.asteroidBeltMesh);
 
-    const kuiperCount = 450;
+    // Jupiter Trojans at L4 (+60 deg) & L5 (-60 deg) Lagrange clouds (a ≈ 5.203 AU)
+    const trojanCount = 240;
+    this.trojanBeltMesh = new THREE.InstancedMesh(
+      beltGeo,
+      new THREE.MeshStandardMaterial({ color: "#9c8d7a", roughness: 0.9, metalness: 0.06 }),
+      trojanCount,
+    );
+    this.trojanBeltMesh.frustumCulled = false;
+    for (let i = 0; i < trojanCount; i++) {
+      const h1 = hashIndex(i + 401, 1);
+      const h2 = hashIndex(i + 401, 2);
+      const h3 = hashIndex(i + 401, 3);
+      const branch = i % 2 === 0 ? Math.PI / 3 : -Math.PI / 3;
+      const lSpread = (h1 + h2 - 1.0) * 0.32;
+      this.trojanSeeds.push({
+        aAu: 5.203 + (h2 - 0.5) * 0.34,
+        lAngleOffset: branch + lSpread,
+        yOff: (h3 - 0.5) * 0.38,
+        scale: 0.011 + (i % 5) * 0.003,
+      });
+    }
+    this.group.add(this.trojanBeltMesh);
+
+    // Kuiper Belt starting accurately at Neptune's outer resonance (30.0..50.0 AU + 39.4 AU Plutinos)
+    const kuiperCount = 550;
     this.kuiperBeltMesh = new THREE.InstancedMesh(
       beltGeo,
-      new THREE.MeshStandardMaterial({ color: "#8ab2d4", roughness: 0.65, metalness: 0.08 }),
+      new THREE.MeshStandardMaterial({ color: "#8cb4d6", roughness: 0.65, metalness: 0.08 }),
       kuiperCount,
     );
     this.kuiperBeltMesh.frustumCulled = false;
     for (let i = 0; i < kuiperCount; i++) {
-      const h1 = hashIndex(i, 11);
-      const h2 = hashIndex(i, 12);
-      const h3 = hashIndex(i, 13);
+      const h1 = hashIndex(i + 101, 11);
+      const h2 = hashIndex(i + 101, 12);
+      const h3 = hashIndex(i + 101, 13);
+      const isPlutino = i < 120;
+      const aAu = isPlutino ? 39.4 + (h1 - 0.5) * 1.4 : 30.2 + h1 * 18.8;
       this.kuiperSeeds.push({
-        aAu: 33.2 + h1 * 13.8,
+        aAu,
         angle: h2 * Math.PI * 2,
-        yOff: (h3 - 0.5) * 0.55,
-        scale: 0.014 + (i % 5) * 0.004,
+        yOff: (h3 - 0.5) * 0.72,
+        scale: 0.013 + (i % 5) * 0.0038,
+        omega: (Math.PI * 2) / Math.pow(aAu, 1.5),
       });
     }
     this.group.add(this.kuiperBeltMesh);
+
+    // Real Eccentric Comets (1P/Halley, 67P/Churyumov-Gerasimenko, C/2023 A3 Tsuchinshan-ATLAS)
+    const ionTailGeo = new THREE.CylinderGeometry(0.005, 0.036, 1.0, 10, 1, true);
+    ionTailGeo.translate(0, 0.5, 0);
+    const dustTailGeo = new THREE.CylinderGeometry(0.008, 0.056, 0.85, 10, 1, true);
+    dustTailGeo.translate(0, 0.425, 0);
+
+    for (const spec of COMET_SPECS) {
+      const root = new THREE.Group();
+      root.userData = { bodyId: spec.id };
+      const nucleus = new THREE.Mesh(
+        beltGeo,
+        new THREE.MeshBasicMaterial({ color: new THREE.Color(1.45, 1.75, 2.15) }),
+      );
+      nucleus.scale.setScalar(0.022);
+      nucleus.userData = { bodyId: spec.id };
+
+      const coma = new THREE.Sprite(
+        new THREE.SpriteMaterial({
+          map: assets.coronaTex,
+          color: new THREE.Color(0.55, 1.15, 1.75),
+          transparent: true,
+          opacity: 0.72,
+          blending: THREE.AdditiveBlending,
+          depthWrite: false,
+        }),
+      );
+      coma.scale.setScalar(0.24);
+
+      const ionTail = new THREE.Mesh(
+        ionTailGeo,
+        new THREE.MeshBasicMaterial({
+          color: new THREE.Color(0.45, 1.25, 2.2),
+          transparent: true,
+          opacity: 0.34,
+          blending: THREE.AdditiveBlending,
+          depthWrite: false,
+          side: THREE.DoubleSide,
+        }),
+      );
+      const dustTail = new THREE.Mesh(
+        dustTailGeo,
+        new THREE.MeshBasicMaterial({
+          color: new THREE.Color(1.35, 1.08, 0.72),
+          transparent: true,
+          opacity: 0.22,
+          blending: THREE.AdditiveBlending,
+          depthWrite: false,
+          side: THREE.DoubleSide,
+        }),
+      );
+      root.add(nucleus, coma, ionTail, dustTail);
+      this.group.add(root);
+      this.cometGroups.set(spec.id, { root, ionTail, dustTail, coma, spec });
+      this.targets.set(spec.id, {
+        object: root,
+        flyDist: (physical) => (physical ? 0.045 : 0.65),
+        bias: "default",
+      });
+
+      const orbLine = new THREE.Line(
+        new THREE.BufferGeometry(),
+        new THREE.LineBasicMaterial({
+          color: "#6ad8ff",
+          transparent: true,
+          opacity: 0.24,
+        }),
+      );
+      this.group.add(orbLine);
+      this.cometOrbits.set(spec.id, orbLine);
+    }
   }
 
   getPlanetPhysicalScale(bodyId: string, physical: boolean): number {
@@ -557,19 +764,66 @@ export class SolarPlanetBuilder {
       const orbitLine = this.moonOrbitLines.get(spec.id);
       if (orbitLine) {
         const orbitR = physical ? spec.physicalOrbitRadius : spec.orbitRadius;
-        orbitLine.scale.setScalar(orbitR / spec.orbitRadius);
+        const mEpoch =
+          spec.id === "moon"
+            ? this.moonAccumYears
+            : spec.parentId === "mars"
+              ? this.marsMoonAccumYears
+              : this.outerMoonAccumYears;
+        this.rebuildMoonOrbitGeometry(orbitLine, spec, orbitR, mEpoch);
+        orbitLine.scale.setScalar(1);
+        orbitLine.visible = this.orbitsVisible;
       }
     }
 
+    for (const line of this.solarOrbits.values()) {
+      line.visible = this.orbitsVisible;
+    }
+
+    for (const { root, spec } of this.cometGroups.values()) {
+      root.scale.setScalar(physical ? 0.16 : 1.0);
+      const line = this.cometOrbits.get(spec.id);
+      if (line) {
+        const pts: THREE.Vector3[] = [];
+        const periodYr = spec.periodDays / ASTRO.JULIAN_YEAR_DAYS;
+        const e = Math.min(0.992, Math.max(0, spec.e));
+        const rootRatio = Math.sqrt((1 - e) / (1 + e));
+        // Uniform true-anomaly sampling keeps high-eccentricity comet perihelia smooth
+        for (let i = 0; i <= 240; i++) {
+          const nu = (i / 240) * Math.PI * 2;
+          const eccAnom = 2 * Math.atan2(rootRatio * Math.sin(nu * 0.5), Math.cos(nu * 0.5));
+          const meanAnom = eccAnom - e * Math.sin(eccAnom);
+          const dtYr = (meanAnom / (Math.PI * 2)) * periodYr;
+          const p = heliocentricKeplerPositionAu(spec, dtYr);
+          pts.push(solarScalePoint(p.x, p.y, p.z, physical, pTmp).clone());
+        }
+        line.geometry.dispose();
+        line.geometry = new THREE.BufferGeometry().setFromPoints(pts);
+        line.visible = this.orbitsVisible;
+      }
+    }
+    for (const m of this.minorBodyMeshes.values()) {
+      m.scale.setScalar(physical ? 0.0022 : 0.035);
+    }
+
+    this.lastDeltaYr = Number.NaN;
     this.layoutBeltInstances(this.asteroidBeltMesh, this.asteroidSeeds, physical, 0);
     this.layoutBeltInstances(this.kuiperBeltMesh, this.kuiperSeeds, physical, 0);
+    this.layoutTrojans(physical, this.lastJupAngle);
+  }
+
+  setOrbitsVisible(visible: boolean): void {
+    this.orbitsVisible = visible;
+    for (const l of this.solarOrbits.values()) l.visible = visible;
+    for (const l of this.moonOrbitLines.values()) l.visible = visible;
+    for (const l of this.cometOrbits.values()) l.visible = visible;
   }
 
   private layoutBeltInstances(
     mesh: THREE.InstancedMesh | null,
-    seeds: { aAu: number; angle: number; yOff: number; scale: number }[],
+    seeds: { aAu: number; angle: number; yOff: number; scale: number; omega: number }[],
     physical: boolean,
-    spinRad: number,
+    deltaYr: number,
   ): void {
     if (!mesh || seeds.length === 0) return;
     const d = this.dummy;
@@ -577,9 +831,9 @@ export class SolarPlanetBuilder {
     for (let i = 0; i < seeds.length; i++) {
       const s = seeds[i];
       const rVis = solarScaleRadius(s.aAu, physical);
-      const a = s.angle + spinRad;
-      d.position.set(Math.cos(a) * rVis, s.yOff * scaleFactor, Math.sin(a) * rVis);
-      d.rotation.set(i * 0.5 + spinRad, a, i * 0.3);
+      const a = s.angle + deltaYr * s.omega;
+      d.position.set(Math.cos(a) * rVis, s.yOff * scaleFactor, -Math.sin(a) * rVis);
+      d.rotation.set(i * 0.5 + deltaYr * 0.4, a, i * 0.3);
       d.scale.set(
         s.scale * scaleFactor,
         s.scale * 0.72 * scaleFactor,
@@ -589,6 +843,25 @@ export class SolarPlanetBuilder {
       mesh.setMatrixAt(i, d.matrix);
     }
     mesh.instanceMatrix.needsUpdate = true;
+    mesh.computeBoundingSphere();
+  }
+
+  private layoutTrojans(physical: boolean, jupAngle: number): void {
+    if (!this.trojanBeltMesh || this.trojanSeeds.length === 0) return;
+    const d = this.dummy;
+    const scaleFactor = physical ? 0.22 : 1.0;
+    for (let i = 0; i < this.trojanSeeds.length; i++) {
+      const s = this.trojanSeeds[i];
+      const rVis = solarScaleRadius(s.aAu, physical);
+      const a = jupAngle + s.lAngleOffset;
+      d.position.set(Math.cos(a) * rVis, s.yOff * scaleFactor, -Math.sin(a) * rVis);
+      d.rotation.set(i * 0.4, a, i * 0.25);
+      d.scale.set(s.scale * scaleFactor, s.scale * 0.76 * scaleFactor, s.scale * 1.1 * scaleFactor);
+      d.updateMatrix();
+      this.trojanBeltMesh.setMatrixAt(i, d.matrix);
+    }
+    this.trojanBeltMesh.instanceMatrix.needsUpdate = true;
+    this.trojanBeltMesh.computeBoundingSphere();
   }
 
   updatePositions(
@@ -618,17 +891,74 @@ export class SolarPlanetBuilder {
       const cp = ceresPositionAu(solarYears);
       solarScalePoint(cp.x, cp.y, cp.z, physical, this.ceresMesh.position);
     }
+    for (const spec of MINOR_BODY_SPECS) {
+      const m = this.minorBodyMeshes.get(spec.id);
+      if (m) {
+        const p = heliocentricKeplerPositionAu(spec, solarYears);
+        solarScalePoint(p.x, p.y, p.z, physical, m.position);
+      }
+    }
+    for (const { root, ionTail, dustTail, coma, spec } of this.cometGroups.values()) {
+      const pAu = heliocentricKeplerPositionAu(spec, solarYears);
+      const rAu = Math.hypot(pAu.x, pAu.y, pAu.z);
+      solarScalePoint(pAu.x, pAu.y, pAu.z, physical, root.position);
+      const tailLen = Math.min(2.6, Math.max(0.18, 1.35 / Math.pow(Math.max(0.45, rAu), 1.35)));
+      this.tmpDir.copy(root.position).normalize();
+      ionTail.quaternion.setFromUnitVectors(this.tmpAxisY, this.tmpDir);
+      ionTail.scale.set(1, tailLen, 1);
+      const pNextAu = heliocentricKeplerPositionAu(spec, solarYears + 0.006);
+      solarScalePoint(pNextAu.x, pNextAu.y, pNextAu.z, physical, this.tmpNext);
+      this.tmpNext.sub(root.position).normalize();
+      this.tmpDir.addScaledVector(this.tmpNext, -0.36).normalize();
+      dustTail.quaternion.setFromUnitVectors(this.tmpAxisY, this.tmpDir);
+      dustTail.scale.set(1, tailLen * 0.85, 1);
+      coma.material.opacity = Math.min(0.88, Math.max(0.22, 0.85 / Math.pow(Math.max(0.6, rAu), 0.9)));
+    }
+
+    const jupRoot = this.planetRoots.get("jupiter");
+    if (jupRoot) {
+      this.lastJupAngle = Math.atan2(-jupRoot.position.z, jupRoot.position.x);
+    }
 
     const deltaYr = solarYears - ASTRO.SOLAR_DEFAULT_YEARS;
-    // Exact ephemeris moon periods at <= 12 days/s (including 1x = 1 Earth day/s); anti-aliased scaling at fast warp
-    const useExactMoonEpoch =
-      Math.abs(deltaYr) < 1e-5 || solarSpeed <= 12;
-    const moonScale = useExactMoonEpoch ? 1 : Math.min(1, 0.25 * (12 / Math.max(12, solarSpeed)));
-    const marsScale = useExactMoonEpoch ? 1 : Math.min(1, 0.08 * (12 / Math.max(12, solarSpeed)));
-    const outerScale = useExactMoonEpoch ? 1 : Math.min(1, 0.28 * (12 / Math.max(12, solarSpeed)));
-    const moonYears = ASTRO.SOLAR_DEFAULT_YEARS + deltaYr * moonScale;
-    const marsMoonYears = ASTRO.SOLAR_DEFAULT_YEARS + deltaYr * marsScale;
-    const outerMoonYears = ASTRO.SOLAR_DEFAULT_YEARS + deltaYr * outerScale;
+    const stepYr = solarYears - this.prevSolarYears;
+    this.prevSolarYears = solarYears;
+    const mScale = solarSpeed <= 12 ? 1 : Math.min(1, 0.25 * (12 / Math.max(12, solarSpeed)));
+    const mrScale = solarSpeed <= 12 ? 1 : Math.min(1, 0.08 * (12 / Math.max(12, solarSpeed)));
+    const oScale = solarSpeed <= 12 ? 1 : Math.min(1, 0.28 * (12 / Math.max(12, solarSpeed)));
+
+    // Only realign moons on an explicit epoch reset; otherwise integrate smoothly so speed changes never jump
+    if (Math.abs(deltaYr) < 1e-5) {
+      this.moonAccumYears = ASTRO.SOLAR_DEFAULT_YEARS;
+      this.marsMoonAccumYears = ASTRO.SOLAR_DEFAULT_YEARS;
+      this.outerMoonAccumYears = ASTRO.SOLAR_DEFAULT_YEARS;
+    } else {
+      this.moonAccumYears += stepYr * mScale;
+      this.marsMoonAccumYears += stepYr * mrScale;
+      this.outerMoonAccumYears += stepYr * oScale;
+    }
+    const moonYears = this.moonAccumYears;
+    const marsMoonYears = this.marsMoonAccumYears;
+    const outerMoonYears = this.outerMoonAccumYears;
+
+    // Keep Earth's Moon & Galilean ephemeris orbit rings synced across nodal precession & physical scale switches
+    if (
+      this.lastMoonOrbitPhysical !== physical ||
+      Math.abs(moonYears - this.lastMoonOrbitRebuildYr) > 0.45
+    ) {
+      this.lastMoonOrbitPhysical = physical;
+      this.lastMoonOrbitRebuildYr = moonYears;
+      for (const mId of ["moon", "io", "europa", "ganymede", "callisto"] as const) {
+        const entry = this.moonMeshes.get(mId);
+        const line = this.moonOrbitLines.get(mId);
+        if (entry && line) {
+          const orbR = physical ? entry.spec.physicalOrbitRadius : entry.spec.orbitRadius;
+          const mEpoch = mId === "moon" ? moonYears : outerMoonYears;
+          this.rebuildMoonOrbitGeometry(line, entry.spec, orbR, mEpoch);
+        }
+      }
+    }
+
     const earthMoonAu = earthMoonPositionAu(moonYears);
     const gmAu = galileanMoonsAu(outerMoonYears);
     for (const { mesh, spec } of this.moonMeshes.values()) {
@@ -672,7 +1002,13 @@ export class SolarPlanetBuilder {
       neptune: 1.49,
     };
     for (const [id, surface] of this.planetSurfaces.entries()) {
-      if (id !== "sun") {
+      if (id === "sun") {
+        if (surface.material instanceof THREE.ShaderMaterial) {
+          // Drive solar photosphere convection from simulation elapsed days (~25.38-day Carrington spin)
+          surface.material.uniforms.uTime.value =
+            (solarYears - ASTRO.SOLAR_DEFAULT_YEARS) * 28.0 + 1.5;
+        }
+      } else {
         surface.rotation.y += spinStepRad * (spinRates[id] ?? 1.0);
       }
     }
@@ -697,8 +1033,13 @@ export class SolarPlanetBuilder {
     }
 
     const deltaYr = solarYears - ASTRO.SOLAR_DEFAULT_YEARS;
-    if (this.asteroidBeltMesh) this.asteroidBeltMesh.rotation.y = deltaYr * 0.28;
-    if (this.kuiperBeltMesh) this.kuiperBeltMesh.rotation.y = deltaYr * 0.025;
+    if (!Number.isFinite(this.lastDeltaYr) || Math.abs(deltaYr - this.lastDeltaYr) > 0.0008) {
+      this.lastDeltaYr = deltaYr;
+      const phys = this.earthCloudsMesh ? Math.abs(this.earthCloudsMesh.scale.x - 0.145 * 1.012) > 0.01 : false;
+      this.layoutBeltInstances(this.asteroidBeltMesh, this.asteroidSeeds, phys, deltaYr);
+      this.layoutBeltInstances(this.kuiperBeltMesh, this.kuiperSeeds, phys, deltaYr);
+      this.layoutTrojans(phys, this.lastJupAngle);
+    }
   }
 
   getPickCandidates(): THREE.Object3D[] {
@@ -706,6 +1047,8 @@ export class SolarPlanetBuilder {
       ...Array.from(this.planetSurfaces.values()),
       ...(this.plutoSurface ? [this.plutoSurface] : []),
       ...(this.ceresMesh ? [this.ceresMesh] : []),
+      ...Array.from(this.minorBodyMeshes.values()),
+      ...Array.from(this.cometGroups.values()).map((c) => c.root),
       ...Array.from(this.moonMeshes.values()).map((m) => m.mesh),
     ];
   }

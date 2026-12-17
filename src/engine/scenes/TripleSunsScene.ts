@@ -117,12 +117,14 @@ export class TripleSunsScene implements ISceneController {
       let coronaShell: THREE.Mesh | null = null;
       let ptLight: THREE.PointLight | null = null;
       if (isStar) {
-        corona = ctx.createCoronaSprite(b.tempK, 3.0, 0.44);
-        flare = ctx.createAnamorphicFlare(b.tempK, 2.8, 0.58, 0.11);
-        coronaShell = ctx.createCoronaShell(b.tempK, 1.36);
-        mesh.add(corona, flare, coronaShell);
+        corona = ctx.createCoronaSprite(b.tempK, 3.0, 0.42);
+        coronaShell = ctx.createCoronaShell(b.tempK, 1.38);
+        mesh.add(corona, coronaShell);
         ptLight = new THREE.PointLight(new THREE.Color(lr, lg, lb), 2.1, 36, 0.45);
         mesh.add(ptLight);
+        if (mat instanceof THREE.ShaderMaterial) {
+          mat.uniforms.uTime = { value: i * 1.9 };
+        }
       } else {
         this.planetAtmoMat = createAtmosphereRimMaterial(
           new THREE.Color(0.38, 0.78, 1.35),
@@ -407,14 +409,11 @@ export class TripleSunsScene implements ISceneController {
       if (b.kind === "star") {
         if (mesh.material instanceof THREE.ShaderMaterial) {
           (mesh.material.uniforms.uColor.value as THREE.Color).setRGB(lr, lg, lb);
+          mesh.material.uniforms.uTime.value = (state.sim.time ?? 0) * 0.45 + i * 1.9;
         }
         const corona = this.tripleCoronas[i];
         if (corona) {
           (corona.material as THREE.SpriteMaterial).color.setRGB(lr, lg, lb);
-        }
-        const flare = this.tripleFlares[i];
-        if (flare) {
-          (flare.material as THREE.SpriteMaterial).color.setRGB(lr, lg, lb);
         }
         const coronaShell = this.tripleCoronaShells[i];
         if (coronaShell && coronaShell.material instanceof THREE.ShaderMaterial) {

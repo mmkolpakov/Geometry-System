@@ -235,7 +235,7 @@ export class ObservatoryEngine {
     try {
       const w = Math.max(1, this.container.clientWidth || window.innerWidth);
       const h = Math.max(1, this.container.clientHeight || window.innerHeight);
-      const maxSamples = 0;
+      const maxSamples = isSw ? 0 : Math.min(4, this.renderer.capabilities.maxSamples || 0);
       const msaaSamples = maxSamples;
       this.composerTarget = new THREE.WebGLRenderTarget(w, h, {
         type: THREE.HalfFloatType,
@@ -251,9 +251,9 @@ export class ObservatoryEngine {
           Math.max(1, Math.floor(w * bloomDpr * bloomScale)),
           Math.max(1, Math.floor(h * bloomDpr * bloomScale)),
         ),
-        0.26,
-        0.54,
-        0.98,
+        0.24,
+        0.52,
+        1.12,
       );
       this.composer.addPass(this.bloomPass);
       this.vignettePass = new ShaderPass(LINEAR_VIGNETTE_SHADER);
@@ -305,14 +305,28 @@ export class ObservatoryEngine {
 
   private createStarMaterial(tempK: number): THREE.ShaderMaterial {
     const [r, g, b] = kelvinToLinearRgb(tempK);
-    return new THREE.ShaderMaterial({
+    const mat = new THREE.ShaderMaterial({
       vertexShader: STAR_SURFACE_VERTEX,
       fragmentShader: STAR_SURFACE_FRAGMENT,
       uniforms: {
         uColor: { value: new THREE.Color(r, g, b) },
-        uTime: this.uGlobalTime,
+        uTime: { value: 0 },
+        uSunMap: { value: this.assets.sunHmiTex },
+        uHasSunMap: { value: this.assets.sunHmiTex.image ? 1 : 0 },
+        uRupture: { value: 0 },
+        uCoreHeat: { value: 0 },
       },
     });
+    // Share live global clock by default; scenes with pauseable time override uniforms.uTime cleanly
+    mat.uniforms.uTime = this.uGlobalTime;
+    if (!this.assets.sunHmiTex.image) {
+      this.assets.onSunHmiReady(() => {
+        if (!this.disposed) {
+          mat.uniforms.uHasSunMap.value = 1;
+        }
+      });
+    }
+    return mat;
   }
 
   private createCoronaShell(tempK: number, scale = 1.42): THREE.Mesh {
@@ -445,10 +459,10 @@ export class ObservatoryEngine {
       this.ambientStars.geometry.setDrawRange(0, act === "dark-forest" ? Infinity : 2800);
     }
     this.milkyWayDome.visible = env.showMilkyWay ?? true;
-    this.renderer.toneMappingExposure = env.toneMappingExposure ?? 1.02;
+    this.renderer.toneMappingExposure = env.toneMappingExposure ?? 1.06;
     if (this.bloomPass) {
-      this.bloomPass.strength = env.bloomStrength ?? 0.32;
-      this.bloomPass.threshold = env.bloomThreshold ?? 0.94;
+      this.bloomPass.strength = env.bloomStrength ?? 0.28;
+      this.bloomPass.threshold = env.bloomThreshold ?? 1.12;
     }
     this.keyLight.intensity = env.keyIntensity ?? (env.selfLit ? 0 : 1.48);
     this.ambientLight.intensity = env.ambientIntensity ?? (env.selfLit ? 0.14 : 0.32);
@@ -610,7 +624,7 @@ export class ObservatoryEngine {
         e.clientY - this.pointerDownPos.y,
       ),
     );
-    if (moved > 6 || performance.now() - this.pointerDownTime > 340) return;
+    if (moved > 12 || performance.now() - this.pointerDownTime > 380) return;
 
     this.tmpNdc.set(
       ((e.clientX - this.canvasLeft) / this.viewportW) * 2 - 1,

@@ -37,3 +37,8 @@ NASA/Goddard Space Flight Center Scientific Visualization Studio; visualization 
 Celestial-coordinate WebP 4096 x 2048 map derived from starmap_2020_4k.exr.
 https://svs.gsfc.nasa.gov/4851/
 https://assets.science.nasa.gov/content/dam/science/cds/svs/a000000/a004800/a004851/starmap_2020_4k.exr
+
+Solar Photosphere: NASA Solar Dynamics Observatory (SDO) / Helioseismic and Magnetic Imager (HMI)
+Continuum intensity map (Fe I 6173 A), de-limb-darkened 1024 x 512 equirectangular photosphere WebP (`sun-hmi.webp`).
+https://sdo.gsfc.nasa.gov/assets/img/latest/latest_2048_HMIIC.jpg
+Credit: NASA/SDO and the AIA, EVE, and HMI science teams (Public Domain).

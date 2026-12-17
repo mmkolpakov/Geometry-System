@@ -89,6 +89,9 @@ for (const tex of referencedTextures) {
 if (!existsSync(join(TEXTURES_DIR, "milkyway-2020.webp"))) {
   throw new Error(`Missing Gaia sky texture: ${TEXTURES_DIR}/milkyway-2020.webp`);
 }
+if (!existsSync(join(TEXTURES_DIR, "sun-hmi.webp"))) {
+  throw new Error(`Missing NASA SDO/HMI solar texture: ${TEXTURES_DIR}/sun-hmi.webp`);
+}
 
 if (!existsSync("dist")) {
   throw new Error("Missing built dist/ directory; run vite build before validate-assets");

@@ -247,21 +247,22 @@ export class SolarEraStructures {
     const { assets } = this.ctx;
 
     const jupOffsets: [number, number, number][] = [
-      [0, 0.075, 0],
-      [-0.14, -0.05, 0.11],
-      [0.14, -0.05, -0.10],
+      [0, 0.085, 0],
+      [-0.16, -0.055, 0.12],
+      [0.16, -0.055, -0.11],
     ];
     for (let i = 0; i < 3; i++) {
       const city = buildBunkerCity(
         assets.metalNormalTex,
         assets.envMap,
         "bunker-jupiter",
-        i === 0 ? "#ffd480" : "#80d8f8",
+        i === 0 ? "#ffd98c" : "#8ce2ff",
       );
-      city.scale.setScalar(0.34);
+      city.scale.setScalar(0.38);
       city.position.set(...jupOffsets[i]);
       this.bunkerJupiterRoot.add(city);
     }
+    this.bunkerJupiterRoot.add(new THREE.PointLight("#ffd696", 1.25, 2.4, 1.5));
 
     // Book III Canon: Halo City sits in Jupiter's shadow/L2 cluster
     const haloCity = buildBunkerCity(
@@ -270,8 +271,8 @@ export class SolarEraStructures {
       "halo-city",
       "#9ce4ff",
     );
-    haloCity.scale.setScalar(0.36);
-    this.haloCityRoot.add(haloCity);
+    haloCity.scale.setScalar(0.42);
+    this.haloCityRoot.add(haloCity, new THREE.PointLight("#9ce4ff", 1.15, 2.2, 1.5));
 
     // Saturn Shadow Bunker Ring Cities
     const saturnCity = buildBunkerCity(
@@ -280,8 +281,8 @@ export class SolarEraStructures {
       "bunker-saturn",
       "#ffd480",
     );
-    saturnCity.scale.setScalar(0.34);
-    this.bunkerSaturnRoot.add(saturnCity);
+    saturnCity.scale.setScalar(0.38);
+    this.bunkerSaturnRoot.add(saturnCity, new THREE.PointLight("#ffd696", 1.05, 2.0, 1.5));
 
     const uranusCity = buildBunkerCity(
       assets.metalNormalTex,
@@ -289,8 +290,8 @@ export class SolarEraStructures {
       "bunker-uranus",
       "#8ce8d8",
     );
-    uranusCity.scale.setScalar(0.28);
-    this.bunkerUranusRoot.add(uranusCity);
+    uranusCity.scale.setScalar(0.32);
+    this.bunkerUranusRoot.add(uranusCity, new THREE.PointLight("#8ce8d8", 0.95, 1.8, 1.5));
 
     const neptuneCity = buildBunkerCity(
       assets.metalNormalTex,
@@ -298,8 +299,8 @@ export class SolarEraStructures {
       "bunker-neptune",
       "#8eb8ff",
     );
-    neptuneCity.scale.setScalar(0.28);
-    this.bunkerNeptuneRoot.add(neptuneCity);
+    neptuneCity.scale.setScalar(0.32);
+    this.bunkerNeptuneRoot.add(neptuneCity, new THREE.PointLight("#8eb8ff", 0.95, 1.8, 1.5));
 
     for (const [id, rad] of [
       ["jupiter", 0.34],
@@ -307,9 +308,9 @@ export class SolarEraStructures {
       ["uranus", 0.20],
       ["neptune", 0.20],
     ] as const) {
-      const coneGeo = new THREE.CylinderGeometry(0.12 * rad, rad * 1.0, 2.2, 24, 1, true);
-      // Offset cone base to start cleanly at planet limb instead of cutting inside globe
-      coneGeo.translate(0, 1.1 + rad, 0);
+      const coneGeo = new THREE.CylinderGeometry(0.14 * rad, rad * 1.0, 2.2, 24, 1, true);
+      // Anchor cone base cleanly at planet terminator (z = 0) instead of detaching beyond far pole
+      coneGeo.translate(0, 1.1, 0);
       coneGeo.rotateX(Math.PI / 2);
       const umbra = new THREE.Mesh(
         coneGeo,
@@ -353,6 +354,11 @@ export class SolarEraStructures {
     this.targets.set("halo-city", {
       object: this.haloCityRoot,
       flyDist: (physical) => (physical ? 0.068 : 0.95),
+      bias: "bunker",
+    });
+    this.targets.set("bunker-saturn", {
+      object: this.bunkerSaturnRoot,
+      flyDist: (physical) => (physical ? 0.058 : 0.88),
       bias: "bunker",
     });
     this.targets.set("bunker-uranus", {

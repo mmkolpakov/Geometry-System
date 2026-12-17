@@ -61,10 +61,17 @@ function terrainHeightAt(x: number, z: number): number {
       }
     }
   }
-  const ziggDist = Math.hypot(x, z + 13.2);
-  if (ziggDist < 6.4) {
-    const padBlend = THREE.MathUtils.smoothstep(ziggDist, 3.2, 6.4);
-    h = THREE.MathUtils.lerp(-0.18, h, padBlend);
+  // Sanctuary ceremonial plaza & flanking colonnade flats (z in [-29, -5], |x| <= 18)
+  const plazaBlend =
+    (1 - THREE.MathUtils.smoothstep(Math.abs(x), 14.5, 22.0)) *
+    (1 - THREE.MathUtils.smoothstep(Math.abs(z + 16.5), 11.5, 16.5));
+  if (plazaBlend > 0.01) {
+    h = THREE.MathUtils.lerp(h, -0.14, plazaBlend);
+  }
+  const pyrDist = Math.hypot(x, z + 25.5);
+  if (pyrDist < 8.5) {
+    const padBlend = THREE.MathUtils.smoothstep(pyrDist, 5.2, 8.5);
+    h = THREE.MathUtils.lerp(-0.14, h, padBlend);
   }
   return h - 0.14;
 }
@@ -73,13 +80,13 @@ export class SurfaceSkyScene implements ISceneController {
   readonly actId = "surface-sky" as const;
   readonly group = new THREE.Group();
   readonly camera: CameraPreset = {
-    pos: [0, 1.82, 0.15],
-    target: [0, 2.28, -0.74],
-    fov: 68,
+    pos: [0, 2.25, 4.2],
+    target: [-0.045, 2.265, 3.955],
+    fov: 58,
     near: 0.1,
     far: 420,
-    minDistance: 0.15,
-    maxDistance: 0.15,
+    minDistance: 0.25,
+    maxDistance: 0.25,
     minPolarAngle: Math.PI * 0.18,
     maxPolarAngle: Math.PI * 0.97,
     enablePan: false,
@@ -89,7 +96,8 @@ export class SurfaceSkyScene implements ISceneController {
     rotateSpeed: 0.85,
   };
 
-  private readonly fog = new THREE.FogExp2("#141c2a", 0.0115);
+  private readonly fog = new THREE.FogExp2("#141c2a", 0.0085);
+  private surfaceLocalTime = 0;
   private skyDomeMat: THREE.ShaderMaterial;
   private cloudDomeMat: THREE.ShaderMaterial;
   private eraParticleMat: THREE.ShaderMaterial;
@@ -152,7 +160,7 @@ export class SurfaceSkyScene implements ISceneController {
         uStarAngRad: { value: [0.025, 0.018, 0.032] },
         uTempNorm: { value: 0.45 },
         uDaylight: { value: 0.7 },
-        uTime: ctx.uGlobalTime,
+        uTime: { value: 0 },
       },
       side: THREE.BackSide,
       depthWrite: false,
@@ -292,10 +300,12 @@ export class SurfaceSkyScene implements ISceneController {
     for (let i = 0; i < 84; i++) {
       const u = hashIndex(i, 1);
       const v = hashIndex(i, 2);
-      const dist = 10.6 + u * 22.0;
+      const dist = 16.5 + u * 24.0;
       const ang = v * Math.PI * 2;
       const rx = Math.cos(ang) * dist;
       const rz = Math.sin(ang) * dist;
+      // Keep ceremonial Pyramid vista & colonnade corridors clear of loose boulders
+      if (Math.abs(rx) < 16.0 && rz < -4.0 && rz > -30.0) continue;
       const gy = terrainHeightAt(rx, rz);
       const s = 0.45 + ((i * 19) % 11) * 0.14;
       rockDummy.position.set(rx, gy + s * 0.16, rz);
@@ -311,26 +321,40 @@ export class SurfaceSkyScene implements ISceneController {
     if (rocksInst.instanceColor) rocksInst.instanceColor.needsUpdate = true;
     this.group.add(rocksInst);
 
-    // 5-Tier Stepped Obsidian Giant Pendulum Ziggurat Pyramid + 4 Flanking Pendulums (merged static draw calls)
-    const pyramidGroup = new THREE.Group();
-    const pyrZ = -13.2;
-    pyramidGroup.position.set(0, terrainHeightAt(0, pyrZ) - 0.15, pyrZ);
+    // Monumental Unobstructed Central Sandstone Pyramid + Flanking Twin-Pillar Pendulum Colonnades + Book I Landmarks
+    const monumentGroup = new THREE.Group();
+    const pyrZ = -25.5;
+    const baseGroundY = terrainHeightAt(0, pyrZ);
+    monumentGroup.position.set(0, baseGroundY, pyrZ);
 
-    const obsidianMat = new THREE.MeshStandardMaterial({
-      color: "#2c3442",
-      normalMap: assets.metalNormalTex,
-      normalScale: new THREE.Vector2(0.45, 0.45),
-      metalness: 0.1,
-      roughness: 0.9,
+    const sandstoneMat = new THREE.MeshStandardMaterial({
+      color: "#c8a982",
+      map: assets.terrainPBR.map,
+      normalMap: assets.terrainPBR.normalMap,
+      normalScale: new THREE.Vector2(0.75, 0.75),
+      roughness: 0.92,
+      metalness: 0.04,
+      envMapIntensity: 0.25,
     });
-    const bronzeMat = new THREE.MeshStandardMaterial({
-      color: "#c99a52",
-      metalness: 0.78,
-      roughness: 0.28,
+    const monolithMat = new THREE.MeshStandardMaterial({
+      color: "#998872",
+      map: assets.terrainPBR.map,
+      normalMap: assets.terrainPBR.normalMap,
+      normalScale: new THREE.Vector2(0.85, 0.85),
+      roughness: 0.94,
+      metalness: 0.05,
+      envMapIntensity: 0.28,
+    });
+    const ironBronzeMat = new THREE.MeshStandardMaterial({
+      color: "#7f6b4e",
+      metalness: 0.68,
+      roughness: 0.34,
+      envMapIntensity: 0.48,
     });
 
-    const obsParts: THREE.BufferGeometry[] = [];
-    const brzParts: THREE.BufferGeometry[] = [];
+    const sandParts: THREE.BufferGeometry[] = [];
+    const stoneParts: THREE.BufferGeometry[] = [];
+    const ironParts: THREE.BufferGeometry[] = [];
     const tmpObj = new THREE.Object3D();
     const pushPart = (
       dst: THREE.BufferGeometry[],
@@ -351,45 +375,34 @@ export class SurfaceSkyScene implements ISceneController {
       dst.push(nonIdx);
     };
 
-    // Deep obsidian anchor plinth so ziggurat bottom tier never clips on terrain slope
-    const plinthGeo = new THREE.BoxGeometry(6.2, 1.1, 6.2);
-    pushPart(obsParts, plinthGeo, 0, -0.55, 0);
-    plinthGeo.dispose();
-
+    // Distant volcanic crags framing horizon perimeter (outside central pyramid vista)
     const spireSpecs: [number, number, number][] = [
-      [-18, -36, 4.2],
-      [21, -38, 4.8],
-      [-32, -26, 3.6],
-      [34, -22, 3.9],
+      [-28, -42, 4.8],
+      [30, -44, 5.2],
+      [-36, -24, 4.1],
+      [36, -22, 4.4],
     ];
     for (let si = 0; si < spireSpecs.length; si++) {
       const [sx, sz, sh] = spireSpecs[si];
-      const groundMin = Math.min(
-        terrainHeightAt(sx, sz),
-        terrainHeightAt(sx - 1.2, sz - 1.2),
-        terrainHeightAt(sx + 1.2, sz + 1.2),
-        terrainHeightAt(sx - 1.2, sz + 1.2),
-        terrainHeightAt(sx + 1.2, sz - 1.2),
-      );
-      const embedDepth = 1.05;
+      const groundMin = terrainHeightAt(sx, sz);
+      const embedDepth = 1.1;
       const totalH = sh + embedDepth;
-      // Jagged displaced volcanic basalt monoliths sunk deeply into terrain slope
       const spireGeo = new THREE.DodecahedronGeometry(1.0, 1);
       const spPos = spireGeo.attributes.position as THREE.BufferAttribute;
       for (let v = 0; v < spPos.count; v++) {
         const vx = spPos.getX(v);
         const vy = spPos.getY(v);
         const vz = spPos.getZ(v);
-        const taper = THREE.MathUtils.clamp(0.82 - vy * 0.48, 0.2, 1.3);
+        const taper = THREE.MathUtils.clamp(0.84 - vy * 0.46, 0.2, 1.3);
         const crag = 0.78 + 0.36 * Math.sin(vx * 4.7 + si * 2.1) * Math.cos(vz * 5.3 + vy * 3.2);
-        spPos.setXYZ(v, vx * 0.9 * taper * crag, (vy + 1.0) * 0.5 * totalH, vz * 0.84 * taper * crag);
+        spPos.setXYZ(v, vx * 1.1 * taper * crag, (vy + 1.0) * 0.5 * totalH, vz * 0.9 * taper * crag);
       }
       spireGeo.computeVertexNormals();
       pushPart(
-        obsParts,
+        stoneParts,
         spireGeo,
         sx,
-        groundMin - embedDepth - pyramidGroup.position.y,
+        groundMin - embedDepth - baseGroundY,
         sz - pyrZ,
         0.04 * (si % 2 === 0 ? 1 : -1),
         si * 1.2,
@@ -398,140 +411,155 @@ export class SurfaceSkyScene implements ISceneController {
       spireGeo.dispose();
     }
 
-    const tierWidths = [5.6, 4.5, 3.4, 2.35, 1.35];
-    const tierHeights = [0.68, 0.66, 0.64, 0.62, 0.58];
-    let curY = 0;
-    for (let t = 0; t < tierWidths.length; t++) {
-      const w = tierWidths[t];
-      const h = tierHeights[t];
-      const stepGeo = new THREE.CylinderGeometry(w * 0.66, w * 0.72, h, 4);
-      pushPart(obsParts, stepGeo, 0, curY + h * 0.5, 0, 0, Math.PI / 4, 0);
-      stepGeo.dispose();
+    // 1. Clean Unobstructed Central Sandstone Pyramid (12.8 m base, 8.8 m apex, Khufu masonry relief)
+    const pyrPlinth = new THREE.BoxGeometry(13.6, 0.7, 13.6);
+    pushPart(sandParts, pyrPlinth, 0, -0.35, 0);
+    pyrPlinth.dispose();
 
-      const trimGeo = new THREE.CylinderGeometry(w * 0.67, w * 0.67, 0.045, 4);
-      pushPart(brzParts, trimGeo, 0, curY + h - 0.02, 0, 0, Math.PI / 4, 0);
-      trimGeo.dispose();
-      curY += h;
+    const pyrBody = new THREE.ConeGeometry(9.0, 8.8, 4, 10);
+    pushPart(sandParts, pyrBody, 0, 4.4, 0, 0, Math.PI / 4, 0);
+    pyrBody.dispose();
+
+    const capstone = new THREE.ConeGeometry(0.95, 1.02, 4);
+    pushPart(ironParts, capstone, 0, 8.38, 0, 0, Math.PI / 4, 0);
+    capstone.dispose();
+
+    // Ceremonial stepped causeway + forecourt slabs leading cleanly from Rehydration shore toward Pyramid
+    const causewaySlab = new THREE.BoxGeometry(4.4, 0.14, 14.0);
+    pushPart(sandParts, causewaySlab, 0, -0.06, 12.2);
+    causewaySlab.dispose();
+
+    // Terraced stone steps framing Rehydration Basin rim & ancient astronomical armillary monument
+    const lakeStep = new THREE.RingGeometry(6.3, 7.6, 36, 1, Math.PI * 0.75, Math.PI * 1.5);
+    lakeStep.rotateX(-Math.PI / 2);
+    pushPart(stoneParts, lakeStep, 0, -0.05, 25.5);
+    lakeStep.dispose();
+
+    const armillaryPlinth = new THREE.CylinderGeometry(1.15, 1.45, 0.35, 8);
+    const armRing = new THREE.TorusGeometry(0.92, 0.045, 10, 32);
+    pushPart(stoneParts, armillaryPlinth, -4.6, 0.16, 20.2);
+    pushPart(ironParts, armRing, -4.6, 1.25, 20.2, 0.42, 0.35, 0.18);
+    pushPart(ironParts, armRing, -4.6, 1.25, 20.2, -0.38, 1.45, 0.52);
+    armillaryPlinth.dispose();
+    armRing.dispose();
+
+    // Dehydration Scroll Storage Vaults carved into left & right ridges
+    const vaultBody = new THREE.BoxGeometry(5.2, 2.4, 3.8);
+    const vaultSlit = new THREE.BoxGeometry(1.6, 1.2, 0.28);
+    for (const vx of [-21.5, 21.5]) {
+      const vgY = terrainHeightAt(vx, -20.0) - baseGroundY;
+      pushPart(stoneParts, vaultBody, vx, vgY + 1.0, 5.5, 0, vx < 0 ? 0.35 : -0.35, 0);
+      pushPart(ironParts, vaultSlit, vx + (vx < 0 ? 0.65 : -0.65), vgY + 0.85, 7.3, 0, vx < 0 ? 0.35 : -0.35, 0);
+    }
+    vaultBody.dispose();
+    vaultSlit.dispose();
+
+    // 2. Twin Symmetrical Flanking Colonnades of Monumental Stone Foucault Pendulum Gates (5 Left + 5 Right)
+    const monoGeo = new THREE.BoxGeometry(0.56, 4.15, 0.58);
+    const capGeo = new THREE.BoxGeometry(0.68, 0.22, 0.68);
+    const plinthPadGeo = new THREE.BoxGeometry(2.9, 0.22, 1.15);
+    const crossbarGeo = new THREE.BoxGeometry(2.75, 0.14, 0.18);
+    const wireGeo = new THREE.CylinderGeometry(0.014, 0.014, 2.72, 6);
+    const bobGeo = new THREE.SphereGeometry(0.28, 16, 12);
+    const wingPosMatrix = new THREE.Matrix4();
+    const wingRotMatrix = new THREE.Matrix4();
+
+    for (const sideSign of [-1, 1] as const) {
+      const wingRotY = sideSign * 0.28;
+      wingRotMatrix.makeRotationY(wingRotY);
+      for (let gIdx = 0; gIdx < 5; gIdx++) {
+        const t = gIdx / 4;
+        const gx = sideSign * THREE.MathUtils.lerp(5.8, 15.2, t);
+        const gz = THREE.MathUtils.lerp(17.5, 2.2, t); // World z from -8.0 out to -23.3 cleanly flanking Pyramid
+        const gy = terrainHeightAt(gx, pyrZ + gz) - baseGroundY;
+
+        const pushGatePart = (dst: THREE.BufferGeometry[], geo: THREE.BufferGeometry, lx: number, ly: number, lz: number) => {
+          const nonIdx = geo.index ? geo.toNonIndexed() : geo.clone();
+          tmpObj.position.set(lx, ly, lz);
+          tmpObj.rotation.set(0, 0, 0);
+          tmpObj.scale.set(1, 1, 1);
+          tmpObj.updateMatrix();
+          wingPosMatrix.makeTranslation(gx, gy, gz);
+          nonIdx.applyMatrix4(tmpObj.matrix).applyMatrix4(wingRotMatrix).applyMatrix4(wingPosMatrix);
+          dst.push(nonIdx);
+        };
+
+        pushGatePart(stoneParts, plinthPadGeo, 0, 0.10, 0);
+        pushGatePart(stoneParts, monoGeo, -0.96, 2.08, 0);
+        pushGatePart(stoneParts, monoGeo, 0.96, 2.08, 0);
+        pushGatePart(stoneParts, capGeo, -0.96, 4.22, 0);
+        pushGatePart(stoneParts, capGeo, 0.96, 4.22, 0);
+        pushGatePart(ironParts, crossbarGeo, 0, 3.82, 0);
+
+        const gateRoot = new THREE.Group();
+        gateRoot.position.set(gx, gy, gz);
+        gateRoot.rotation.y = wingRotY;
+        const pivot = new THREE.Group();
+        pivot.position.set(0, 3.82, 0);
+        const wireL = new THREE.Mesh(wireGeo, ironBronzeMat);
+        wireL.position.set(-0.07, -1.36, 0);
+        const wireR = new THREE.Mesh(wireGeo, ironBronzeMat);
+        wireR.position.set(0.07, -1.36, 0);
+        const bob = new THREE.Mesh(bobGeo, ironBronzeMat);
+        bob.position.y = -2.72;
+        bob.castShadow = true;
+        pivot.add(wireL, wireR, bob);
+        this.surfacePendulumPivots.push(pivot);
+        gateRoot.add(pivot);
+        monumentGroup.add(gateRoot);
+      }
+    }
+    monoGeo.dispose();
+    capGeo.dispose();
+    plinthPadGeo.dispose();
+    crossbarGeo.dispose();
+
+    const mergedSand = mergeGeometries(sandParts, false);
+    for (const g of sandParts) g.dispose();
+    if (mergedSand) {
+      const m = new THREE.Mesh(mergedSand, sandstoneMat);
+      m.castShadow = true;
+      m.receiveShadow = true;
+      monumentGroup.add(m);
+    }
+    const mergedStone = mergeGeometries(stoneParts, false);
+    for (const g of stoneParts) g.dispose();
+    if (mergedStone) {
+      const m = new THREE.Mesh(mergedStone, monolithMat);
+      m.castShadow = true;
+      m.receiveShadow = true;
+      monumentGroup.add(m);
+    }
+    const mergedIron = mergeGeometries(ironParts, false);
+    for (const g of ironParts) g.dispose();
+    if (mergedIron) {
+      const m = new THREE.Mesh(mergedIron, ironBronzeMat);
+      m.castShadow = true;
+      m.receiveShadow = true;
+      monumentGroup.add(m);
     }
 
-    const compassGeo = new THREE.RingGeometry(0.42, 0.48, 36);
-    pushPart(brzParts, compassGeo, 0, curY + 0.01, 0, -Math.PI / 2, 0, 0);
-    compassGeo.dispose();
+    this.group.add(monumentGroup);
 
-    const apexGeo = new THREE.ConeGeometry(0.24, 0.78, 4);
-    pushPart(brzParts, apexGeo, 0, curY + 0.38, 0, 0, Math.PI / 4, 0);
-    apexGeo.dispose();
-
-    // Central Monumental Axial Foucault Gantry & Primary Brass Pendulum towering above Ziggurat sanctuary
-    const mainPillarH = 6.2;
-    const mainPillarGeo = new THREE.CylinderGeometry(0.11, 0.18, mainPillarH, 6);
-    pushPart(obsParts, mainPillarGeo, -1.55, curY + mainPillarH * 0.46, 0, 0, 0, -0.18);
-    pushPart(obsParts, mainPillarGeo, 1.55, curY + mainPillarH * 0.46, 0, 0, 0, 0.18);
-    mainPillarGeo.dispose();
-
-    const mainArchGeo = new THREE.BoxGeometry(2.35, 0.2, 0.32);
-    pushPart(brzParts, mainArchGeo, 0, curY + mainPillarH * 0.92, 0);
-    mainArchGeo.dispose();
-
-    const axialPivot = new THREE.Group();
-    axialPivot.position.set(0, curY + mainPillarH * 0.90, 0);
-    const axialCable = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, 4.35, 8), bronzeMat);
-    axialCable.position.y = -2.175;
-    const axialBob = new THREE.Mesh(new THREE.OctahedronGeometry(0.38, 2), bronzeMat);
-    axialBob.position.y = -4.35;
-    axialBob.castShadow = true;
-    axialPivot.add(axialCable, axialBob);
-    this.surfacePendulumPivots.push(axialPivot);
-    pyramidGroup.add(axialPivot);
-
-    const gantryDist = 3.25;
-    const gantryHeight = 4.35;
-    const pillarGeo = new THREE.CylinderGeometry(0.085, 0.14, gantryHeight, 6);
-    const crownGeo = new THREE.BoxGeometry(2.15, 0.14, 0.24);
-    const cableGeo = new THREE.CylinderGeometry(0.016, 0.016, 2.85, 8);
-    const bobGeo = new THREE.OctahedronGeometry(0.24, 1);
-
-    const rotMatY = new THREE.Matrix4();
-    const bakeRotated = (
-      dst: THREE.BufferGeometry[],
-      geo: THREE.BufferGeometry,
-      sideAngle: number,
-      px: number,
-      py: number,
-      pz: number,
-      rx = 0,
-    ) => {
-      const nonIdx = geo.index ? geo.toNonIndexed() : geo.clone();
-      tmpObj.position.set(px, py, pz);
-      tmpObj.rotation.set(rx, 0, 0);
-      tmpObj.scale.set(1, 1, 1);
-      tmpObj.updateMatrix();
-      rotMatY.makeRotationY(sideAngle);
-      nonIdx.applyMatrix4(tmpObj.matrix).applyMatrix4(rotMatY);
-      dst.push(nonIdx);
-    };
-
-    for (let side = 0; side < 4; side++) {
-      const sideAngle = (side * Math.PI) / 2;
-      bakeRotated(obsParts, pillarGeo, sideAngle, -0.95, gantryHeight * 0.48, gantryDist, -0.14);
-      bakeRotated(obsParts, pillarGeo, sideAngle, 0.95, gantryHeight * 0.48, gantryDist, -0.14);
-      bakeRotated(brzParts, crownGeo, sideAngle, 0, gantryHeight * 0.94, gantryDist - 0.34);
-
-      const flank = new THREE.Group();
-      flank.rotation.y = sideAngle;
-      const pivot = new THREE.Group();
-      pivot.position.set(0, gantryHeight * 0.92, gantryDist - 0.28);
-      const cable = new THREE.Mesh(cableGeo, bronzeMat);
-      cable.position.y = -1.425;
-      const bob = new THREE.Mesh(bobGeo, bronzeMat);
-      bob.position.y = -2.85;
-      bob.castShadow = true;
-      pivot.add(cable, bob);
-
-      this.surfacePendulumPivots.push(pivot);
-      flank.add(pivot);
-      pyramidGroup.add(flank);
-    }
-    pillarGeo.dispose();
-    crownGeo.dispose();
-
-    const mergedObsGeo = mergeGeometries(obsParts, false);
-    for (const g of obsParts) g.dispose();
-    if (mergedObsGeo) {
-      const obsMesh = new THREE.Mesh(mergedObsGeo, obsidianMat);
-      obsMesh.castShadow = true;
-      obsMesh.receiveShadow = true;
-      pyramidGroup.add(obsMesh);
-    }
-    const mergedBrzGeo = mergeGeometries(brzParts, false);
-    for (const g of brzParts) g.dispose();
-    if (mergedBrzGeo) {
-      const brzMesh = new THREE.Mesh(mergedBrzGeo, bronzeMat);
-      brzMesh.castShadow = true;
-      brzMesh.receiveShadow = true;
-      pyramidGroup.add(brzMesh);
-    }
-
-    this.group.add(pyramidGroup);
-
-    this.surfaceHemiLight = new THREE.HemisphereLight("#6a8eb8", "#1f2630", 0.55);
+    this.surfaceHemiLight = new THREE.HemisphereLight("#8faac8", "#2d2620", 0.65);
     this.group.add(this.surfaceHemiLight);
 
     const temps = [5850, 4300, 7900];
-    const shadowSize = ctx.isSoftwareRenderer ? 512 : 1024;
+    const shadowSize = ctx.isSoftwareRenderer ? 512 : 2048;
 
     this.shadowKeyLight = new THREE.DirectionalLight("#ffffff", 0);
     this.shadowKeyLight.castShadow = true;
     this.shadowKeyLight.shadow.mapSize.set(shadowSize, shadowSize);
+    this.shadowKeyLight.shadow.radius = 2.4;
     this.shadowKeyLight.shadow.camera.near = 1;
     this.shadowKeyLight.shadow.camera.far = 115;
     this.shadowKeyLight.shadow.camera.left = -28;
     this.shadowKeyLight.shadow.camera.right = 28;
     this.shadowKeyLight.shadow.camera.top = 28;
     this.shadowKeyLight.shadow.camera.bottom = -28;
-    this.shadowKeyLight.shadow.bias = -0.0005;
-    this.shadowKeyLight.shadow.normalBias = 0.05;
-    this.shadowKeyLight.target.position.set(0, 0, pyrZ);
+    this.shadowKeyLight.shadow.bias = -0.0004;
+    this.shadowKeyLight.shadow.normalBias = 0.04;
+    this.shadowKeyLight.target.position.set(0, 0, pyrZ + 6.0);
     this.group.add(this.shadowKeyLight, this.shadowKeyLight.target);
 
     for (let i = 0; i < 3; i++) {
@@ -593,7 +621,7 @@ export class SurfaceSkyScene implements ISceneController {
         }
       `,
       uniforms: {
-        uTime: ctx.uGlobalTime,
+        uTime: { value: 0 },
         uTempNorm: { value: 0.45 },
       },
       transparent: true,
@@ -608,13 +636,12 @@ export class SurfaceSkyScene implements ISceneController {
   getEnvironment(): ActEnvironmentConfig {
     return {
       selfLit: true,
-      ambientIntensity: 0.16,
+      ambientIntensity: 0.20,
       keyIntensity: 0,
-      // Zero out cosmic space PMREM reflection leakage on planetary rock & lake
-      environmentIntensity: 0.0,
+      environmentIntensity: 0.16,
       showAmbientStars: false,
       showMilkyWay: false,
-      bloomStrength: 0.22,
+      bloomStrength: 0.24,
       shadowMapEnabled: true,
       fog: this.fog,
     };
@@ -636,11 +663,13 @@ export class SurfaceSkyScene implements ISceneController {
 
   update(
     dt: number,
-    elapsed: number,
+    _elapsed: number,
     state: ObservatoryState,
     ctx: EngineContext,
     labelsOut: ScreenLabel[],
   ): void {
+    const stepDt = state.triplePlaying ? dt * state.tripleSpeed : 0;
+    this.surfaceLocalTime += stepDt;
     const sky = state.sim.sky;
     const tempNorm = Math.max(0, Math.min(1, (sky.equilibriumTempK - 165) / 210));
     this.skyDomeMat.uniforms.uTempNorm.value = tempNorm;
@@ -808,16 +837,19 @@ export class SurfaceSkyScene implements ISceneController {
     }
 
     const daylight = THREE.MathUtils.clamp(daylightAccum * 1.1, 0.015, 1.0);
+    const sTime = this.surfaceLocalTime;
+    this.skyDomeMat.uniforms.uTime.value = sTime;
     this.skyDomeMat.uniforms.uDaylight.value = daylight;
-    this.cloudDomeMat.uniforms.uTime.value = elapsed;
+    this.cloudDomeMat.uniforms.uTime.value = sTime;
     this.cloudDomeMat.uniforms.uTempNorm.value = tempNorm;
     this.cloudDomeMat.uniforms.uDaylight.value = daylight;
+    this.eraParticleMat.uniforms.uTime.value = sTime;
     this.eraParticleMat.uniforms.uTempNorm.value = tempNorm;
 
     if (state.surfaceAimCounter !== this.lastAimCounter && state.surfaceAimTarget) {
       this.lastAimCounter = state.surfaceAimCounter;
       if (state.surfaceAimTarget === "ziggurat") {
-        ctx.aimCameraAtDirection(this.tmpPos.set(0, 0.08, -1).normalize(), 58);
+        ctx.aimCameraAtDirection(this.tmpPos.set(0, 0.04, -1).normalize(), 56);
       } else {
         const sunIdx = state.surfaceAimTarget === "sun-0" ? 0 : state.surfaceAimTarget === "sun-1" ? 1 : 2;
         const targetDir = this.smoothSkyDirs[sunIdx];
@@ -865,18 +897,16 @@ export class SurfaceSkyScene implements ISceneController {
     this.surfaceWaterMat.uniforms.uShoreRadius.value = THREE.MathUtils.lerp(9.0, 5.4, waterEvap);
     (this.surfaceWaterMat.uniforms.uHorizonColor.value as THREE.Color).copy(this.fog.color);
     const ripple = this.surfaceWaterMat.uniforms.uRippleOffset.value as THREE.Vector2;
-    ripple.x = (ripple.x + dt * 0.015) % 1;
-    ripple.y = (ripple.y + dt * 0.01) % 1;
+    ripple.x = (ripple.x + stepDt * 0.015) % 1;
+    ripple.y = (ripple.y + stepDt * 0.01) % 1;
 
+    // Foucault plane precesses slowly in azimuth while keeping lateral excursion <= 0.135 rad (bob max 0.646m < 0.680m pillar clearance)
     for (let i = 0; i < this.surfacePendulumPivots.length; i++) {
       const p = this.surfacePendulumPivots[i];
-      if (i === 0) {
-        // Monumental axial Foucault pendulum slowly precessing in 2D plane above sanctuary compass
-        p.rotation.z = Math.sin(elapsed * 0.62) * 0.34;
-        p.rotation.x = Math.cos(elapsed * 0.62) * 0.08 * Math.sin(elapsed * 0.14);
-      } else {
-        p.rotation.z = Math.sin(elapsed * 0.82 + i * 0.65) * 0.28;
-      }
+      const swing = Math.sin(sTime * 0.86 + i * 0.58) * 0.135;
+      p.rotation.y = sTime * 0.055 + (i % 2 === 0 ? 0.18 : -0.18);
+      p.rotation.z = swing;
+      p.rotation.x = Math.cos(sTime * 0.43 + i) * 0.04;
     }
   }
 

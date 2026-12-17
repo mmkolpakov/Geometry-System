@@ -98,6 +98,50 @@ export function emitSolarLabels(
         accent: selectedId === p.id,
       });
     }
+    const selMinor = planets.minorBodyMeshes.get(selectedId);
+    if (selMinor) {
+      tmpPos.copy(selMinor.position);
+      tmpPos.y += state.solarPhysicalScale ? 0.015 : 0.14;
+      const scr = ctx.projectToScreen(tmpPos);
+      labelsOut.push({
+        id: `minor-${selectedId}`,
+        text: ui.solarBodyNames[selectedId as keyof typeof ui.solarBodyNames] ?? selectedId,
+        x: scr.x,
+        y: scr.y,
+        visible: scr.visible,
+        accent: true,
+      });
+    }
+    for (const [cid, comet] of planets.cometGroups.entries()) {
+      if (cid !== selectedId && cid !== "halley") continue;
+      tmpPos.copy(comet.root.position);
+      tmpPos.y += state.solarPhysicalScale ? 0.025 : 0.18;
+      const scr = ctx.projectToScreen(tmpPos);
+      labelsOut.push({
+        id: `comet-${cid}`,
+        text: ui.solarBodyNames[cid as keyof typeof ui.solarBodyNames] ?? cid,
+        x: scr.x,
+        y: scr.y,
+        visible: scr.visible,
+        accent: selectedId === cid,
+      });
+    }
+    if (selectedId === "parker") {
+      const pk = satellites.getParkerGroup();
+      if (pk && isObjectTreeVisible(pk)) {
+        tmpPos.copy(pk.position);
+        tmpPos.y += state.solarPhysicalScale ? 0.025 : 0.18;
+        const scr = ctx.projectToScreen(tmpPos);
+        labelsOut.push({
+          id: "ds-parker",
+          text: ui.solarBodyNames.parker,
+          x: scr.x,
+          y: scr.y,
+          visible: scr.visible,
+          accent: true,
+        });
+      }
+    }
     if (
       (selectedId === "iss" || selectedId === "tiangong" || selectedId === "arktika-m1") &&
       satellites.stationMeshes.has(selectedId)
@@ -168,6 +212,7 @@ export function emitSolarLabels(
     for (const [id, root, lbl] of [
       ["bunker-jupiter", eras.bunkerJupiterRoot, ui.sceneLabels.bunkerJupiter],
       ["halo-city", eras.haloCityRoot, ui.sceneLabels.haloCity],
+      ["bunker-saturn", eras.bunkerSaturnRoot, ui.solarBodyNames["bunker-saturn"]],
       ["bunker-uranus", eras.bunkerUranusRoot, ui.sceneLabels.bunkerUranus],
       ["bunker-neptune", eras.bunkerNeptuneRoot, ui.sceneLabels.bunkerNeptune],
     ] as const) {

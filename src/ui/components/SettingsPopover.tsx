@@ -90,7 +90,7 @@ export function SettingsPopover() {
           role="dialog"
           data-testid="settings-popover"
           aria-label={ui.settingsTitle}
-          className="obs-panel obs-scroll absolute inset-x-0 top-full z-40 mt-2 max-h-[68dvh] w-auto space-y-3 overflow-y-auto rounded-2xl p-3.5 text-xs text-ink-primary shadow-2xl sm:left-auto sm:right-0 sm:w-64"
+          className="obs-panel obs-scroll absolute inset-x-0 top-full z-40 mt-2 max-h-[68dvh] w-auto space-y-3 overflow-y-auto rounded-2xl p-3.5 text-xs text-ink-primary shadow-2xl sm:left-auto sm:right-0 sm:w-72"
         >
           <div className="font-semibold tracking-wider uppercase text-amber">
             {ui.settingsTitle}
@@ -129,7 +129,7 @@ export function SettingsPopover() {
               data-testid="spoiler-select"
               value={spoilerTier}
               onChange={(e) => setSpoilerTier(e.target.value as SpoilerTier)}
-              className="w-full cursor-pointer rounded-xl border border-white/12 bg-inset px-2.5 py-1.5 text-xs font-medium text-ink-primary"
+              className="w-full cursor-pointer rounded-xl border border-white/12 bg-inset px-2.5 py-2 text-base font-medium text-ink-primary md:py-1.5 md:text-xs"
             >
               {SPOILER_TIERS.map((tier) => (
                 <option key={tier} value={tier} className="bg-surface">
@@ -139,25 +139,25 @@ export function SettingsPopover() {
             </select>
           </label>
 
-          <div className="grid grid-cols-3 gap-1.5 border-t border-white/10 pt-2.5">
+          <div className="grid grid-cols-1 gap-1.5 border-t border-white/10 pt-2.5">
             <button
               type="button"
               onClick={() => {
                 requestCameraReset();
                 setOpen(false);
               }}
-              className="obs-touch-target flex items-center justify-center gap-1 rounded-lg border border-white/10 bg-white/5 px-2 py-2 text-ink-secondary transition hover:bg-white/12 hover:text-white"
-              title={ui.resetView}
+              className="obs-touch-target flex items-center gap-2 rounded-lg border border-white/10 bg-white/5 px-3 py-2 text-xs text-ink-secondary transition hover:bg-white/12 hover:text-white"
             >
-              <RotateCcw size={13} />
+              <RotateCcw size={13} className="shrink-0 text-amber" />
+              <span>{ui.resetView}</span>
             </button>
             <button
               type="button"
               onClick={() => void handleCopyShare()}
-              className="obs-touch-target flex items-center justify-center gap-1 rounded-lg border border-white/10 bg-white/5 px-2 py-2 text-ink-secondary transition hover:bg-white/12 hover:text-white"
-              title={ui.share}
+              className="obs-touch-target flex items-center gap-2 rounded-lg border border-white/10 bg-white/5 px-3 py-2 text-xs text-ink-secondary transition hover:bg-white/12 hover:text-white"
             >
-              {copied ? <Check size={13} className="text-ok" /> : <Share2 size={13} />}
+              {copied ? <Check size={13} className="shrink-0 text-ok" /> : <Share2 size={13} className="shrink-0 text-cyan" />}
+              <span>{copied ? ui.copied : ui.share}</span>
             </button>
             <button
               type="button"
@@ -165,10 +165,10 @@ export function SettingsPopover() {
                 togglePresentationMode();
                 setOpen(false);
               }}
-              className="obs-touch-target flex items-center justify-center gap-1 rounded-lg border border-white/10 bg-white/5 px-2 py-2 text-ink-secondary transition hover:bg-white/12 hover:text-white"
-              title={ui.presentation}
+              className="obs-touch-target flex items-center gap-2 rounded-lg border border-white/10 bg-white/5 px-3 py-2 text-xs text-ink-secondary transition hover:bg-white/12 hover:text-white"
             >
-              <EyeOff size={13} />
+              <EyeOff size={13} className="shrink-0 text-ink-muted" />
+              <span>{ui.presentation}</span>
             </button>
           </div>
         </div>

@@ -833,14 +833,14 @@ export const MACH_WAKE_FRAGMENT = /* glsl */ `
 
   void main() {
     float ndv = clamp(abs(dot(safeNormalize(vNormal, vec3(0.0, 0.0, 1.0)), safeNormalize(vViewDir, vec3(0.0, 0.0, 1.0)))), 0.0, 1.0);
-    float rim = safePow(1.0 - ndv, 1.9);
-    // vUv.y = 1 at the wide/forward end when rotated -pi/2 or nose-oriented; fade smoothly at both ends with brightest sheath near tip
-    float axial = safePow(clamp(vUv.y, 0.0, 1.0), 1.35) * (1.0 - smoothstep(0.84, 1.0, vUv.y));
-    float streak = 0.6 + 0.4 * sin(vUv.x * 37.699 - vUv.y * 18.0 - uTime * 9.5);
-    float alpha = (0.14 + 0.86 * rim) * axial * streak * uOpacity;
+    float rim = safePow(1.0 - ndv, 1.85);
+    // With rotation.z = -PI/2, vUv.y = 1 sits right at +X hugging the Droplet hull and fades downstream to vUv.y = 0 aft (-X)
+    float axial = safePow(clamp(vUv.y, 0.0, 1.0), 1.45) * (1.0 - smoothstep(0.92, 1.0, vUv.y));
+    float streak = 0.65 + 0.35 * sin(vUv.x * 37.699 + vUv.y * 16.0 - uTime * 9.5);
+    float alpha = (0.18 + 0.82 * rim) * axial * streak * uOpacity;
     if (alpha < 0.01) discard;
-    vec3 col = mix(uColor, vec3(1.5, 1.65, 1.95), rim * 0.55);
-    gl_FragColor = vec4(col, clamp(alpha, 0.0, 0.88));
+    vec3 col = mix(uColor, vec3(1.65, 1.85, 2.2), rim * 0.62);
+    gl_FragColor = vec4(col, clamp(alpha, 0.0, 0.90));
   }
 `;
 
@@ -869,10 +869,10 @@ export const DROPLET_RIM_FRAGMENT = /* glsl */ `
 
   void main() {
     float ndv = clamp(abs(dot(safeNormalize(vNormal, vec3(0.0, 0.0, 1.0)), safeNormalize(vViewDir, vec3(0.0, 0.0, 1.0)))), 0.0, 1.0);
-    float edge = safePow(1.0 - ndv, 3.6);
+    float edge = safePow(1.0 - ndv, 2.7);
     float alpha = edge * uOpacity;
     if (alpha < 0.01) discard;
-    gl_FragColor = vec4(uColor * (0.9 + edge * 1.4), clamp(alpha, 0.0, 0.92));
+    gl_FragColor = vec4(uColor * (1.15 + edge * 1.85), clamp(alpha, 0.0, 0.95));
   }
 `;
 

@@ -8,9 +8,12 @@ import * as THREE from "three";
 import { ASTRO } from "../../../domain/constants";
 import { evaluateKeplerPoint } from "../../../domain/kepler";
 import {
+  heliocentricKeplerPositionAu,
+  PARKER_PROBE_SPEC,
   propagateDeepSpaceProbe,
   propagateOsculatingHeliocentric,
 } from "../../../domain/systems";
+import { MAJOR_MOONS } from "./solarConfig";
 import type {
   ObservatoryState,
   OrbitalCatalog,
@@ -54,6 +57,10 @@ export class SolarSatellitesController {
   private starlinkMesh: THREE.InstancedMesh | null = null;
   private starlinkData: OrbitalElement[] = [];
   private europaTransferArc: THREE.Line | null = null;
+  private parkerGroup: THREE.Group | null = null;
+  private parkerOrbitLine: THREE.Line | null = null;
+  private earthOrbitLines: THREE.Line[] = [];
+  private orbitsVisible = true;
   private orbitalsBuilt = false;
 
   private lastSpacecraftYears = Number.NaN;
@@ -95,12 +102,13 @@ export class SolarSatellitesController {
         evaluateKeplerPoint(clampedEl, a, (k / 72) * Math.PI * 2, this.tmpKepler);
         pts.push(new THREE.Vector3(this.tmpKepler.x, this.tmpKepler.y, this.tmpKepler.z));
       }
-      this.earthRealOrbitGroup.add(
-        new THREE.Line(
-          new THREE.BufferGeometry().setFromPoints(pts),
-          new THREE.LineBasicMaterial({ color, transparent: true, opacity }),
-        ),
+      const l = new THREE.Line(
+        new THREE.BufferGeometry().setFromPoints(pts),
+        new THREE.LineBasicMaterial({ color, transparent: true, opacity }),
       );
+      l.visible = this.orbitsVisible;
+      this.earthRealOrbitGroup.add(l);
+      this.earthOrbitLines.push(l);
     };
 
     for (const st of orbitals.stations) {
@@ -115,23 +123,23 @@ export class SolarSatellitesController {
       let mesh: THREE.Group;
       if (st.id === "iss") {
         mesh = buildISSStation(assets.metalNormalTex, assets.envMap, st.id);
-        upgradeGroupWithNASA_GLB(mesh, "./models/iss.glb", 0.055, assets, st.id);
+        upgradeGroupWithNASA_GLB(mesh, "./models/iss.glb", 0.038, assets, st.id);
         const clampedIss = { ...st, eccentricity: Math.min(0.02, st.eccentricity) };
         this.stationData.set(st.id, clampedIss);
         addLoop(clampedIss, 0.192, 0.02, PALETTE.cyan, 0.56);
       } else if (st.id === "tiangong") {
         mesh = buildTiangongStation(assets.metalNormalTex, assets.envMap, st.id);
-        mesh.scale.setScalar(0.25);
+        mesh.scale.setScalar(0.20);
         const clampedTg = { ...st, eccentricity: Math.min(0.02, st.eccentricity) };
         this.stationData.set(st.id, clampedTg);
         addLoop(clampedTg, 0.172, 0.02, PALETTE.amber, 0.52);
       } else {
         mesh = buildArktikaSatellite(assets.metalNormalTex, assets.envMap, st.id);
-        mesh.scale.setScalar(0.28);
-        // Molniya high-eccentricity shell kept strictly outside Starlink (0.214) & Earth
-        const clampedEl = { ...st, eccentricity: Math.min(0.36, st.eccentricity) };
-        this.stationData.set(st.id, clampedEl);
-        addLoop(clampedEl, 0.345, 0.36, "#988ef2", 0.45);
+        mesh.scale.setScalar(0.22);
+        // Authentic high-eccentricity Molniya orbit (~0.68..0.74) sized cleanly outside Earth
+        const arktikaEl = { ...st, eccentricity: Math.min(0.72, st.eccentricity) };
+        this.stationData.set(st.id, arktikaEl);
+        addLoop(arktikaEl, 0.54, 0.72, "#988ef2", 0.45);
       }
       this.stationMeshes.set(st.id, mesh);
       this.earthRealOrbitGroup.add(mesh);
@@ -185,20 +193,43 @@ export class SolarSatellitesController {
             ? buildStarmanRoadster(assets.metalNormalTex, assets.envMap, p.id)
             : buildEuropaClipper(assets.metalNormalTex, assets.envMap, p.id);
       if (p.id === "jwst") {
-        upgradeGroupWithNASA_GLB(m, "./models/jwst.glb", 0.24, assets, p.id, [0, Math.PI, 0]);
+        upgradeGroupWithNASA_GLB(m, "./models/jwst.glb", 0.052, assets, p.id, [0, Math.PI, 0]);
       } else if (p.id === "europa-clipper") {
-        upgradeGroupWithNASA_GLB(m, "./models/juno.glb", 0.22, assets, p.id, [Math.PI / 2, 0, 0]);
+        upgradeGroupWithNASA_GLB(m, "./models/juno.glb", 0.18, assets, p.id, [Math.PI / 2, 0, 0]);
       }
       this.deepSpaceMarkers.set(p.id, m);
       this.deepSpaceGroup.add(m);
       this.targets.set(p.id, {
         object: m,
-        flyDist: (phys) => (phys ? 0.045 : 0.62),
+        flyDist: (phys) => (phys ? 0.022 : p.id === "jwst" ? 0.24 : 0.56),
         bias: "default",
       });
     }
 
+    // Wire NASA Parker Solar Probe (parker.glb) on its close-perihelion heliocentric ellipse
+    this.parkerGroup = buildEuropaClipper(assets.metalNormalTex, assets.envMap, "parker");
+    upgradeGroupWithNASA_GLB(this.parkerGroup, "./models/parker.glb", 0.14, assets, "parker", [0, 0, 0]);
+    this.deepSpaceGroup.add(this.parkerGroup);
+    this.targets.set("parker", {
+      object: this.parkerGroup,
+      flyDist: (phys) => (phys ? 0.026 : 0.42),
+      bias: "default",
+    });
+    this.parkerOrbitLine = new THREE.Line(
+      new THREE.BufferGeometry(),
+      new THREE.LineBasicMaterial({ color: "#ffb86c", transparent: true, opacity: 0.30 }),
+    );
+    this.deepSpaceGroup.add(this.parkerOrbitLine);
+
     this.rebuildEuropaTransferArc(physical);
+  }
+
+  setOrbitsVisible(visible: boolean): void {
+    this.orbitsVisible = visible;
+    for (const l of this.earthOrbitLines) l.visible = visible;
+    if (this.europaTransferArc) this.europaTransferArc.visible = visible;
+    if (this.parkerOrbitLine) this.parkerOrbitLine.visible = visible;
+    for (const stem of this.spacecraftStems.values()) stem.visible = visible;
   }
 
   rebuildEuropaTransferArc(physical: boolean): void {
@@ -212,8 +243,8 @@ export class SolarSatellitesController {
     }
     const arcPts: THREE.Vector3[] = [];
     const pTmp = new THREE.Vector3();
-    for (let k = 0; k <= 40; k++) {
-      const yr = ASTRO.SOLAR_DEFAULT_YEARS + (k / 40) * 3.35;
+    for (let k = 0; k <= 180; k++) {
+      const yr = ASTRO.SOLAR_DEFAULT_YEARS + (k / 180) * 3.35;
       const pr = propagateOsculatingHeliocentric(clipper, yr);
       arcPts.push(solarScalePoint(pr.positionAu.x, pr.positionAu.y, pr.positionAu.z, physical, pTmp).clone());
     }
@@ -275,7 +306,7 @@ export class SolarSatellitesController {
       for (const [stId, mesh] of this.stationMeshes.entries()) {
         const el = this.stationData.get(stId);
         if (!el) continue;
-        const a = stId === "iss" ? 0.192 : stId === "tiangong" ? 0.172 : 0.345;
+        const a = stId === "iss" ? 0.192 : stId === "tiangong" ? 0.172 : 0.54;
         const epShiftDays = this.stationEpochOffsetDays.get(stId) ?? 0;
         const meanMotionRadPerDay = el.meanMotion * Math.PI * 2;
         const phase =
@@ -323,19 +354,23 @@ export class SolarSatellitesController {
     }
 
     if (isReal && state.orbitals && (needSolarPosUpdate || scaleChanged)) {
+      const moonSpec = MAJOR_MOONS[0];
+      const moonOrbitR = physical ? moonSpec.physicalOrbitRadius : moonSpec.orbitRadius;
       for (const p of state.orbitals.deepSpace) {
         const marker = this.deepSpaceMarkers.get(p.id);
         if (!marker) continue;
-        marker.scale.setScalar(physical ? 0.035 : 0.72);
         if (p.id === "jwst" && earthRoot) {
+          marker.scale.setScalar(physical ? 0.05 : 0.95);
           const earthDir = this.tmpDir.copy(earthRoot.position).normalize();
-          const l2Offset = physical ? Math.max(earthPhysRadius * 4.2, 0.036) : 0.355;
+          // True Sun-Earth L2 lies strictly BEYOND the Moon's orbit (~1.42 x lunar distance in observatory scaling)
+          const l2Offset = moonOrbitR * 1.42;
           marker.position
             .copy(earthRoot.position)
             .addScaledVector(earthDir, l2Offset);
-          marker.position.y += physical ? 0.004 : 0.03;
+          marker.position.y += physical ? 0.004 : 0.04;
           marker.lookAt(earthRoot.position);
         } else {
+          marker.scale.setScalar(physical ? 0.035 : 0.72);
           const prop = propagateOsculatingHeliocentric(p, solarYears);
           solarScalePoint(
             prop.positionAu.x,
@@ -357,6 +392,31 @@ export class SolarSatellitesController {
           }
           marker.lookAt(0, 0, 0);
         }
+      }
+      if (this.parkerGroup) {
+        const pk = heliocentricKeplerPositionAu(PARKER_PROBE_SPEC, solarYears);
+        solarScalePoint(pk.x, pk.y, pk.z, physical, this.parkerGroup.position);
+        this.parkerGroup.scale.setScalar(physical ? 0.055 : 0.78);
+        this.parkerGroup.lookAt(0, 0, 0);
+      }
+      if (scaleChanged && this.parkerOrbitLine) {
+        const pts: THREE.Vector3[] = [];
+        const pYr = PARKER_PROBE_SPEC.periodDays / ASTRO.JULIAN_YEAR_DAYS;
+        const e = Math.min(0.99, Math.max(0, PARKER_PROBE_SPEC.e));
+        const rootRatio = Math.sqrt((1 - e) / (1 + e));
+        for (let i = 0; i <= 160; i++) {
+          const nu = (i / 160) * Math.PI * 2;
+          const eccAnom = 2 * Math.atan2(rootRatio * Math.sin(nu * 0.5), Math.cos(nu * 0.5));
+          const meanAnom = eccAnom - e * Math.sin(eccAnom);
+          const pk = heliocentricKeplerPositionAu(
+            PARKER_PROBE_SPEC,
+            (meanAnom / (Math.PI * 2)) * pYr,
+          );
+          pts.push(solarScalePoint(pk.x, pk.y, pk.z, physical, this.tmpPos).clone());
+        }
+        this.parkerOrbitLine.geometry.dispose();
+        this.parkerOrbitLine.geometry = new THREE.BufferGeometry().setFromPoints(pts);
+        this.parkerOrbitLine.visible = this.orbitsVisible;
       }
     }
 
@@ -417,6 +477,7 @@ export class SolarSatellitesController {
           }),
         );
         stem.frustumCulled = false;
+        stem.visible = this.orbitsVisible;
         this.group.add(stem);
         this.spacecraftStems.set(sc.id, stem);
       }
@@ -441,7 +502,7 @@ export class SolarSatellitesController {
       markerGroup.position.copy(this.tmpPos);
       markerGroup.lookAt(0, 0, 0);
       if (stem) {
-        stem.visible = true;
+        stem.visible = this.orbitsVisible;
         const attr = stem.geometry.getAttribute("position") as THREE.BufferAttribute;
         attr.setXYZ(0, this.tmpPos.x, this.tmpPos.y, this.tmpPos.z);
         attr.setXYZ(1, this.tmpPos.x, 0, this.tmpPos.z);
@@ -450,11 +511,16 @@ export class SolarSatellitesController {
     }
   }
 
+  getParkerGroup(): THREE.Group | null {
+    return this.parkerGroup;
+  }
+
   getPickCandidates(): THREE.Object3D[] {
     return [
       ...Array.from(this.spacecraftMarkers.values()),
       ...Array.from(this.stationMeshes.values()),
       ...Array.from(this.deepSpaceMarkers.values()),
+      ...(this.parkerGroup ? [this.parkerGroup] : []),
     ];
   }
 }

@@ -124,6 +124,7 @@
   }
 
   .obs-scroll {
+    overscroll-behavior: contain;
     scrollbar-width: thin;
     scrollbar-color: rgba(140, 170, 200, 0.35) transparent;
   }
@@ -142,6 +143,7 @@
     -webkit-appearance: none;
     appearance: none;
     min-height: 36px;
+    touch-action: pan-y;
     background: transparent;
     cursor: pointer;
   }
@@ -184,7 +186,7 @@
     cursor: pointer;
   }
 
-  @media (pointer: coarse) {
+  @media (pointer: coarse), (max-width: 767px) {
     .obs-slider {
       min-height: 44px;
     }
@@ -207,7 +209,11 @@
 
     .obs-topbar-btn {
       min-height: 36px;
-      min-width: 36px;
+      min-width: 34px;
+    }
+
+    select {
+      font-size: 16px;
     }
   }
 }

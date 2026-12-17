@@ -47,15 +47,25 @@ export const GAIA_STAR_FRAGMENT = /* glsl */ `
 `;
 
 export const STAR_SURFACE_VERTEX = /* glsl */ `
+  uniform float uRupture;
   varying vec3 vNormal;
   varying vec3 vViewDir;
   varying vec3 vLocalPos;
 
   ${GLSL_SAFE_MATH}
+  ${GLSL_FBM_3D}
 
   void main() {
-    vLocalPos = safeNormalize(position, vec3(0.0, 1.0, 0.0));
-    vec4 mvPos = modelViewMatrix * vec4(position, 1.0);
+    vec3 nrm = safeNormalize(position, vec3(0.0, 1.0, 0.0));
+    vLocalPos = nrm;
+    vec3 displaced = position;
+    if (uRupture > 0.001) {
+      float cr = fbm(nrm * 4.2);
+      float jetAxis = exp(-abs(nrm.y) * 3.0) * smoothstep(-0.35, 0.9, nrm.x);
+      float swell = uRupture * (0.28 + 0.45 * cr + 0.38 * jetAxis);
+      displaced = position * (1.0 + swell);
+    }
+    vec4 mvPos = modelViewMatrix * vec4(displaced, 1.0);
     vNormal = safeNormalize(normalMatrix * normal, vec3(0.0, 0.0, 1.0));
     vViewDir = safeNormalize(-mvPos.xyz, vec3(0.0, 0.0, 1.0));
     gl_Position = projectionMatrix * mvPos;
@@ -65,6 +75,10 @@ export const STAR_SURFACE_VERTEX = /* glsl */ `
 export const STAR_SURFACE_FRAGMENT = /* glsl */ `
   uniform vec3 uColor;
   uniform float uTime;
+  uniform sampler2D uSunMap;
+  uniform float uHasSunMap;
+  uniform float uRupture;
+  uniform float uCoreHeat;
   varying vec3 vNormal;
   varying vec3 vViewDir;
   varying vec3 vLocalPos;
@@ -72,14 +86,15 @@ export const STAR_SURFACE_FRAGMENT = /* glsl */ `
   ${GLSL_SAFE_MATH}
   ${GLSL_FBM_3D}
 
-  // Fast 2x2x2 3D cellular granulation (8 taps) for crisp solar convection domes & dark intergranular lanes
-  float solarGranulation(vec3 p) {
+  // Full 3x3x3 Worley F2-F1 cellular ridges reproducing DKIST polygonal convection granules & narrow intergranular lanes
+  float dkistGranulation(vec3 p) {
     vec3 i = floor(p);
     vec3 f = fract(p);
-    float minD = 1.0;
-    for (int x = 0; x <= 1; x++) {
-      for (int y = 0; y <= 1; y++) {
-        for (int z = 0; z <= 1; z++) {
+    float f1 = 8.0;
+    float f2 = 8.0;
+    for (int x = -1; x <= 1; x++) {
+      for (int y = -1; y <= 1; y++) {
+        for (int z = -1; z <= 1; z++) {
           vec3 n = vec3(float(x), float(y), float(z));
           vec3 cell = i + n;
           vec3 j = vec3(
@@ -87,19 +102,25 @@ export const STAR_SURFACE_FRAGMENT = /* glsl */ `
             hash(cell + vec3(0.59, 0.19, 0.43)),
             hash(cell + vec3(0.83, 0.61, 0.13))
           );
-          vec3 diff = n + 0.72 * j - f;
-          minD = min(minD, dot(diff, diff));
+          vec3 diff = n + 0.76 * j - f;
+          float d = dot(diff, diff);
+          if (d < f1) {
+            f2 = f1;
+            f1 = d;
+          } else if (d < f2) {
+            f2 = d;
+          }
         }
       }
     }
-    return 1.0 - sqrt(minD);
+    return clamp(sqrt(f2) - sqrt(f1), 0.0, 1.0);
   }
 
   void main() {
     float mu = clamp(dot(safeNormalize(vNormal, vec3(0.0, 0.0, 1.0)), safeNormalize(vViewDir, vec3(0.0, 0.0, 1.0))), 0.0, 1.0);
-    // Solar differential rotation (faster at equator, slower at poles)
+    // Rigid Carrington rotation with subtle bounded convective turnover (prevents secular shear striping)
     float lat = clamp(vLocalPos.y, -1.0, 1.0);
-    float ang = uTime * 0.14 * (1.0 - 0.28 * lat * lat);
+    float ang = uTime * 0.095 + 0.14 * sin(uTime * 0.06) * (1.0 - lat * lat);
     float ca = cos(ang);
     float sa = sin(ang);
     vec3 pRot = vec3(
@@ -108,49 +129,64 @@ export const STAR_SURFACE_FRAGMENT = /* glsl */ `
       vLocalPos.x * sa + vLocalPos.z * ca
     );
 
-    // Quadratic Eddington limb darkening
+    // Wavelength-dependent Neckel & Labs (1994) solar continuum limb darkening (B > G > R)
     float oneMinusMu = 1.0 - mu;
-    float limb = clamp(1.0 - 0.46 * oneMinusMu - 0.24 * oneMinusMu * oneMinusMu, 0.16, 1.0);
+    vec3 limbRgb = clamp(
+      vec3(1.0) - vec3(0.50, 0.64, 0.80) * oneMinusMu - vec3(0.16, 0.18, 0.21) * oneMinusMu * oneMinusMu,
+      vec3(0.18, 0.10, 0.03),
+      vec3(1.0)
+    );
 
-    vec3 warp = vec3(
-      fbm(pRot * 4.5 + vec3(uTime * 0.04)),
-      fbm(pRot * 4.5 + vec3(2.3, -uTime * 0.03, 1.1)),
-      fbm(pRot * 4.5 + vec3(-1.2, 0.7, uTime * 0.04))
-    ) * 0.35;
+    // Fine polygonal DKIST granulation (peaks ~1.0 inside convection dome, drops sharply in narrow downflow lanes)
+    vec3 boil = vec3(0.0, uTime * 0.04, 0.0) + 0.18 * sin(vec3(uTime * 0.11, -uTime * 0.09, uTime * 0.07));
+    float f21 = dkistGranulation(pRot * 28.0 + boil);
+    float granuleDome = smoothstep(0.04, 0.26, f21);
+    float superGran = fbm(pRot * 7.5 + boil * 0.45);
+    float conv = mix(0.68, 1.06, granuleDome * 0.72 + superGran * 0.28);
 
-    float granCell = solarGranulation(pRot * 14.0 + warp + vec3(0.0, uTime * 0.05, 0.0));
-    float granLarge = fbm(pRot * 6.5 + vec3(uTime * 0.08, -uTime * 0.05, uTime * 0.06));
-    float conv = smoothstep(0.18, 0.85, granCell * 0.62 + granLarge * 0.38);
+    // NASA SDO/HMI continuum map (6173 A) with true sunspots & pores
+    float hmiSample = 0.78;
+    if (uHasSunMap > 0.5) {
+      float u = atan(pRot.z, pRot.x) / (2.0 * 3.14159265) + 0.5;
+      float v = asin(clamp(pRot.y, -0.9999, 0.9999)) / 3.14159265 + 0.5;
+      hmiSample = texture2D(uSunMap, vec2(u, v)).r;
+    }
 
-    // Active magnetic sunspots (dark umbra + warm penumbra) + bright HDR magnetic plage ribbons
-    float spotField = fbm(pRot * 3.2 + vec3(1.4, 0.5, -1.1));
-    float umbra = smoothstep(0.65, 0.76, spotField);
-    float penumbra = smoothstep(0.57, 0.66, spotField) * (1.0 - umbra * 0.5);
-    float faculae = smoothstep(0.50, 0.60, spotField) * (1.0 - penumbra) * 0.46;
+    // Spörer-belt bipolar active regions (restricted cleanly to +/-5..35 deg latitude)
+    float dLat = (abs(lat) - 0.34) / 0.22;
+    float sporerBand = exp(-(dLat * dLat));
+    float spotNoise = fbm(pRot * 4.4 + vec3(1.4, 0.5, -1.1));
+    float hmiDark = 1.0 - smoothstep(0.26, 0.70, hmiSample);
+    float activeMask = clamp(max(spotNoise * sporerBand, hmiDark * 0.95), 0.0, 1.0);
+    float umbra = smoothstep(0.68, 0.83, activeMask);
+    float penumbra = smoothstep(0.54, 0.70, activeMask) * (1.0 - umbra);
+    // Limb-peaking faculae around active regions (max at mu ~ 0.25..0.55)
+    float facLimbWeight = smoothstep(0.08, 0.26, mu) * (1.0 - smoothstep(0.46, 0.82, mu));
+    float faculae = smoothstep(0.42, 0.62, activeMask) * (1.0 - umbra - 0.5 * penumbra) * facLimbWeight;
 
-    float surf = clamp(conv * (1.0 - 0.68 * umbra - 0.26 * penumbra) + faculae, 0.06, 1.45);
+    float photosphereMod = conv * (1.0 - 0.82 * umbra - 0.42 * penumbra) + faculae * 0.44;
 
-    // Spectral-faithful solar & blackbody photosphere (warm stars stay golden-amber/crimson, O/B/A stars stay crisp azure)
-    vec3 clampedU = clamp(uColor, vec3(0.02), vec3(1.0));
-    float isWarm = uColor.r >= uColor.b ? 1.0 : 0.0;
-    vec3 warmDark = pow(clampedU, vec3(1.0, 1.55, 2.85)) * 0.42;
-    vec3 warmPhoto = clampedU * vec3(1.24, 0.90, 0.42);
-    vec3 warmFacula = vec3(1.42, 1.12, 0.56);
+    // Calibrated Planckian CIE-D65 HDR radiance kept below selective bloom (1.12) across disk
+    // so SDO/HMI sunspots, DKIST granulation & Neckel–Labs limb darkening remain crisp
+    vec3 spec = clamp(uColor, vec3(0.04), vec3(1.0));
+    vec3 laneCoolTint = pow(spec, vec3(1.0, 1.38, 1.92)) * 0.56;
+    vec3 domeHdr = spec * 1.12;
+    vec3 umbraHdr = pow(spec, vec3(1.0, 1.65, 2.40)) * 0.14;
 
-    vec3 coolDark = pow(clampedU, vec3(2.1, 1.35, 1.0)) * 0.44;
-    vec3 coolPhoto = clampedU * vec3(0.64, 0.88, 1.30);
-    vec3 coolFacula = vec3(0.95, 1.24, 1.55);
+    vec3 col = mix(laneCoolTint, domeHdr, clamp((photosphereMod - 0.55) / 0.55, 0.0, 1.0));
+    col = mix(col, umbraHdr, umbra * 0.92 + penumbra * 0.35);
+    col *= limbRgb;
+    col += spec * 1.35 * faculae;
 
-    vec3 sunDark = mix(coolDark, warmDark, isWarm);
-    vec3 sunBright = mix(coolPhoto, warmPhoto, isWarm) * (1.28 + 0.16 * mu);
-    vec3 sunFac = mix(coolFacula, warmFacula, isWarm);
+    // Core-outward relativistic photoid disruption cracks (>50,000 K X-ray/UV breakout)
+    if (uRupture > 0.001) {
+      float fissureRaw = 1.0 - abs(fbm(pRot * 5.6 + vec3(0.0, uRupture * 0.4, 0.0)) * 2.0 - 1.0);
+      float fissureMask = smoothstep(mix(0.96, 0.26, clamp(uRupture, 0.0, 1.0)), mix(0.99, 0.52, clamp(uRupture, 0.0, 1.0)), fissureRaw);
+      vec3 uvBreakout = vec3(5.5, 7.2, 11.5) * (1.0 + uCoreHeat * 1.8);
+      col = mix(col, uvBreakout, fissureMask * smoothstep(0.04, 0.35, uRupture));
+      col += vec3(0.85, 1.15, 1.85) * uCoreHeat * 0.65;
+    }
 
-    vec3 col = mix(sunDark, sunBright, clamp(surf, 0.08, 1.18)) * limb;
-    col += sunFac * smoothstep(0.55, 0.63, spotField) * (1.0 - umbra) * 0.45 * limb;
-
-    // Chromospheric limb prominence glow in star's true saturated spectral band
-    float rim = safePow(oneMinusMu, 3.2);
-    col += mix(coolPhoto, warmDark * 2.8 + vec3(0.32, 0.08, 0.0), isWarm) * 1.35 * rim;
     gl_FragColor = vec4(col, 1.0);
   }
 `;
@@ -182,17 +218,20 @@ export const STAR_CORONA_SHELL_FRAGMENT = /* glsl */ `
   ${GLSL_FBM_3D}
 
   void main() {
-    // Radially symmetric BackSide K-corona halo (zero horizontal egg-squash)
     float ndv = clamp(abs(dot(safeNormalize(vNormal, vec3(0.0, 0.0, 1.0)), safeNormalize(vViewDir, vec3(0.0, 0.0, 1.0)))), 0.0, 1.0);
     float outerFade = smoothstep(0.0, 0.58, ndv);
-    float band = outerFade * outerFade * safePow(clamp(1.0 - smoothstep(0.32, 0.96, ndv), 0.0, 1.0), 2.5);
-    float radialRay = fbm(vLocalPos * 5.2 + vec3(uTime * 0.12, -uTime * 0.08, uTime * 0.10));
-    float prominence = smoothstep(0.46, 0.84, fbm(vLocalPos * 8.5 - vec3(uTime * 0.18)));
-    float glow = band * (0.48 + 0.72 * radialRay + 0.45 * prominence);
-    vec3 deepSpec = pow(clamp(uColor, vec3(0.02), vec3(1.0)), vec3(1.0, 1.4, 2.2));
-    vec3 coreTint = mix(uColor, deepSpec, 0.48);
-    vec3 col = coreTint * glow * 0.85;
-    float alpha = clamp(glow * 0.44, 0.0, 0.74);
+    float band = outerFade * outerFade * safePow(clamp(1.0 - smoothstep(0.30, 0.96, ndv), 0.0, 1.0), 2.8);
+    // Radial dipole helmet streamers near solar equator & polar plumes (SOHO/LASCO white-light K-corona)
+    float phi = atan(vLocalPos.z, vLocalPos.x);
+    float lat = abs(vLocalPos.y);
+    float eqStreamer = exp(-pow(lat / 0.42, 2.0));
+    float streamerNoise = fbm(vec3(cos(phi) * 3.8, sin(phi) * 3.8, uTime * 0.06));
+    float polarPlume = (1.0 - eqStreamer) * fbm(vec3(vLocalPos.x * 9.0, vLocalPos.z * 9.0, uTime * 0.05));
+    float glow = band * (0.34 + 0.78 * eqStreamer * streamerNoise + 0.42 * polarPlume);
+    // Thomson-scattered white-light K-corona tinted subtly by photospheric color
+    vec3 kCorona = mix(vec3(0.96, 0.97, 1.0), clamp(uColor, vec3(0.05), vec3(1.0)), 0.42);
+    vec3 col = kCorona * glow * 0.92;
+    float alpha = clamp(glow * 0.38, 0.0, 0.64);
     if (alpha < 0.01) discard;
     gl_FragColor = vec4(col, alpha);
   }

@@ -188,20 +188,31 @@ export function majorMoonUnitDirectionEcl(
   };
 }
 
-/** 1 Ceres heliocentric ecliptic position in AU (J2000 mean Keplerian orbit in the main belt). */
-export function ceresPositionAu(years: number): SystemVector {
+export interface MinorBodyKeplerSpec {
+  id: string;
+  aAu: number;
+  e: number;
+  iDeg: number;
+  omDeg: number;
+  wDeg: number;
+  m0Deg: number;
+  periodDays: number;
+}
+
+/** Propagates any bound heliocentric ellipse (dwarf planet, asteroid, comet, solar probe) from J2000 elements. */
+export function heliocentricKeplerPositionAu(
+  spec: MinorBodyKeplerSpec,
+  years: number,
+): SystemVector {
   const days = years * ASTRO.JULIAN_YEAR_DAYS;
-  const a = 2.7675;
-  const e = 0.0758;
   const deg = Math.PI / 180;
-  const i = 10.593 * deg;
-  const om = 80.329 * deg;
-  const w = 73.597 * deg;
-  const periodDays = 1681.63;
-  const m = 95.989 * deg + (2 * Math.PI * days) / periodDays;
-  const E = solveEccentricAnomaly(m, e);
-  const xp = a * (Math.cos(E) - e);
-  const yp = a * Math.sqrt(1 - e * e) * Math.sin(E);
+  const i = spec.iDeg * deg;
+  const om = spec.omDeg * deg;
+  const w = spec.wDeg * deg;
+  const m = spec.m0Deg * deg + (2 * Math.PI * days) / spec.periodDays;
+  const E = solveEccentricAnomaly(m, spec.e);
+  const xp = spec.aAu * (Math.cos(E) - spec.e);
+  const yp = spec.aAu * Math.sqrt(Math.max(1e-6, 1 - spec.e * spec.e)) * Math.sin(E);
   const cO = Math.cos(om), sO = Math.sin(om);
   const cW = Math.cos(w), sW = Math.sin(w);
   const cI = Math.cos(i), sI = Math.sin(i);
@@ -210,6 +221,47 @@ export function ceresPositionAu(years: number): SystemVector {
     y: (sO * cW + cO * sW * cI) * xp + (-sO * sW + cO * cW * cI) * yp,
     z: sW * sI * xp + cW * sI * yp,
   };
+}
+
+const CERES_SPEC: MinorBodyKeplerSpec = {
+  id: "ceres",
+  aAu: 2.7675,
+  e: 0.0758,
+  iDeg: 10.593,
+  omDeg: 80.329,
+  wDeg: 73.597,
+  m0Deg: 95.989,
+  periodDays: 1681.63,
+};
+
+export const MINOR_BODY_SPECS: readonly MinorBodyKeplerSpec[] = [
+  { id: "vesta", aAu: 2.3618, e: 0.0887, iDeg: 7.142, omDeg: 103.85, wDeg: 151.2, m0Deg: 205.5, periodDays: 1325.75 },
+  { id: "pallas", aAu: 2.773, e: 0.2305, iDeg: 34.837, omDeg: 173.08, wDeg: 310.05, m0Deg: 40.6, periodDays: 1686.4 },
+];
+
+export const COMET_SPECS: readonly MinorBodyKeplerSpec[] = [
+  // 1P/Halley (q = 0.586 AU, Q = 35.08 AU, i = 162.26 deg retrograde)
+  { id: "halley", aAu: 17.834, e: 0.9671, iDeg: 162.26, omDeg: 58.42, wDeg: 111.33, m0Deg: 192.0, periodDays: 27510 },
+  // 67P/Churyumov-Gerasimenko (q = 1.243 AU, Q = 5.68 AU, Jupiter-family)
+  { id: "churyumov", aAu: 3.463, e: 0.641, iDeg: 7.04, omDeg: 50.15, wDeg: 12.78, m0Deg: 318.0, periodDays: 2353 },
+  // C/2023 A3 (Tsuchinshan-ATLAS high-eccentricity inner-system visitor visualized on long arc)
+  { id: "tsuchinshan", aAu: 14.5, e: 0.973, iDeg: 139.1, omDeg: 21.56, wDeg: 308.49, m0Deg: 48.0, periodDays: 20180 },
+];
+
+export const PARKER_PROBE_SPEC: MinorBodyKeplerSpec = {
+  id: "parker",
+  aAu: 0.388,
+  e: 0.881,
+  iDeg: 3.39,
+  omDeg: 118.2,
+  wDeg: 165.0,
+  m0Deg: 54.0,
+  periodDays: 88.2,
+};
+
+/** 1 Ceres heliocentric ecliptic position in AU (J2000 mean Keplerian orbit in the main belt). */
+export function ceresPositionAu(years: number): SystemVector {
+  return heliocentricKeplerPositionAu(CERES_SPEC, years);
 }
 
 export const SYSTEM_BODIES: Record<SystemId, readonly SystemBody[]> = {

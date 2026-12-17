@@ -19,7 +19,7 @@ test.afterEach(({ page }) => {
   expect(errors).toEqual([]);
 });
 
-test.describe("Ephemeris v14.0 Observatory E2E (Trilogy + Sequel)", () => {
+test.describe("Ephemeris v15.0 Observatory E2E (Trilogy + Sequel)", () => {
   test("loads full-screen 3D observatory with non-blocking tour, click-outside collapse, framing & zero axe/console errors", async ({
     page,
   }) => {
@@ -110,7 +110,11 @@ test.describe("Ephemeris v14.0 Observatory E2E (Trilogy + Sequel)", () => {
       )
       .toMatchObject({ hasIss: true, hasJwst: true, hasVoyager: true });
 
-    // Verify Physical 1:1 scale toggle keeps ISS & Framing accessible
+    // Verify Physical 1:1 scale toggle & Orbits toggle keep ISS & Framing accessible
+    await page.getByTestId("solar-orbits-toggle").click();
+    await expect(page.getByTestId("solar-orbits-toggle")).toHaveAttribute("aria-pressed", "false");
+    await page.getByTestId("solar-orbits-toggle").click();
+    await expect(page.getByTestId("solar-orbits-toggle")).toHaveAttribute("aria-pressed", "true");
     await page.getByTestId("solar-scale-toggle").click();
     await expect(page.getByTestId("solar-scale-toggle")).toHaveAttribute("aria-pressed", "true");
     await page.getByTestId("solar-frame-earth").click();
@@ -269,8 +273,11 @@ test.describe("Ephemeris v14.0 Observatory E2E (Trilogy + Sequel)", () => {
       "Space curvature K",
     );
 
-    // Verify Act 06 1-click Star Disruption trigger flips threshold to unbound
+    // Verify Act 06 decoupled Strike / Dilation modes & Star Disruption trigger
     await page.getByTestId("act-photoid-time").click();
+    await page.getByTestId("photoid-mode-dilation").click();
+    await expect(page.getByTestId("observatory-inspector")).toContainText("18.9");
+    await page.getByTestId("photoid-mode-strike").click();
     await page.getByTestId("photoid-unbind-btn").click();
     await expect(page.getByTestId("observatory-inspector")).toContainText(
       "Star unbound",
@@ -422,17 +429,25 @@ test.describe("Ephemeris v14.0 Observatory E2E (Trilogy + Sequel)", () => {
     }
     await page.getByTestId("settings-button").click();
 
-    // Expanded mobile inspector gets full width (>= 330px) & hides horizontal page overflow even on L3 KaTeX
+    // Expanded mobile bottom sheet gets full width (>= 330px), leaves upper canvas open, and switches cleanly between Controls | Theory tabs
     await page.getByTestId("hud-expand-button").click();
     const inspector = page.getByTestId("observatory-inspector");
     await expect(inspector).toBeVisible();
+    await expect(page.getByTestId("mobile-tab-controls")).toHaveAttribute("aria-selected", "true");
     const inspBox = await inspector.boundingBox();
     expect(inspBox).toBeTruthy();
     if (inspBox) {
       expect(inspBox.x).toBeGreaterThanOrEqual(0);
       expect(inspBox.x + inspBox.width).toBeLessThanOrEqual(390);
       expect(inspBox.width).toBeGreaterThanOrEqual(330);
+      expect(inspBox.y).toBeGreaterThan(250);
+      expect(inspBox.height).toBeLessThanOrEqual(425);
     }
+
+    await page.getByTestId("mobile-tab-theory").click();
+    await expect(page.getByTestId("mobile-tab-theory")).toHaveAttribute("aria-selected", "true");
+    await page.getByTestId("mobile-tab-controls").click();
+    await expect(page.getByTestId("mobile-tab-controls")).toHaveAttribute("aria-selected", "true");
 
     // Check EN & ZH-CN mobile header heights stay <= 92px too
     await page.getByTestId("settings-button").click();
@@ -443,7 +458,9 @@ test.describe("Ephemeris v14.0 Observatory E2E (Trilogy + Sequel)", () => {
     await page.getByTestId("lang-ru").click();
     await page.getByTestId("settings-button").click();
 
+    // Selecting L3 from TopBar auto-switches the mobile bottom sheet to Theory with zero horizontal overflow
     await page.getByTestId("depth-L3").click();
+    await expect(page.getByTestId("mobile-tab-theory")).toHaveAttribute("aria-selected", "true");
     await expect(page.locator(".katex").first()).toBeVisible();
     const overflowWidth = await page.evaluate(() => document.documentElement.scrollWidth);
     expect(overflowWidth).toBeLessThanOrEqual(390);

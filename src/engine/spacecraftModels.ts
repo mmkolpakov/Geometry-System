@@ -250,12 +250,12 @@ function createFusionPlumeMaterial(
 }
 
 /**
- * Hard-sci-fi Stellar-Class D-He3 Fusion Dreadnought (Natural Selection / Blue Space / Gravity):
- *  - Multi-layer sloped Whipple bow shield, recessed CIC bridge & forward sensor arrays
- *  - Open axial space-frame truss spine, 6 clustered D-He3 cryo propellant spheres, centrifuge collar
- *  - Dedicated gunmetal electromagnetic railgun turrets (zero emissive window spill!)
- *  - Slatted corrugated blackbody radiator arrays (hot orange manifold -> cherry -> matte carbon)
- *  - Quad magnetic-mirror fusion nozzles with Mach shock-diamond exhaust plumes & nav strobes
+ * Hero Stellar-Class Dreadnought ("Natural Selection" / "Blue Space" Book II canon silhouette):
+ *  - Broad faceted octagonal forward armored prow disc + tiered bridge superstructure + deck bays
+ *  - Open axial space-frame truss spine, 6 clustered D-He3 cryo propellant spheres
+ *  - Twin centrifugal habitation rings with lit equatorial city-strip viewports
+ *  - X-angled (+/-35 deg) corrugated cherry-amber radiator wings (visible from every camera angle)
+ *  - Heavy cylindrical aft engine bay with quad magnetic-mirror fusion bells & nav beacons
  */
 function buildStellarDreadnought(
   hullPbrMat: THREE.MeshStandardMaterial,
@@ -265,6 +265,7 @@ function buildStellarDreadnought(
   plumeMat: THREE.ShaderMaterial,
 ): THREE.Group {
   const ship = new THREE.Group();
+  const plumes: THREE.Mesh[] = [];
 
   const hullParts: THREE.BufferGeometry[] = [];
   const alloyParts: THREE.BufferGeometry[] = [];
@@ -273,47 +274,58 @@ function buildStellarDreadnought(
   const hotPipeParts: THREE.BufferGeometry[] = [];
   const bridgeGlowParts: THREE.BufferGeometry[] = [];
 
-  // 1. Forward armored citadel + multi-layer Whipple beryllium erosion shield (+X forward)
-  const citadelGeo = new THREE.CylinderGeometry(0.115, 0.148, 0.72, 12);
-  pushPart(hullParts, citadelGeo, 0.42, 0, 0, 0, 0, Math.PI / 2);
-  citadelGeo.dispose();
+  // 1. Broad octagonal/disc forward armored prow + recessed bridge fortress (+X forward)
+  const prowDisc = new THREE.CylinderGeometry(0.24, 0.27, 0.14, 8);
+  pushPart(hullParts, prowDisc, 0.62, 0, 0, 0, 0, Math.PI / 2, 1.24, 0.44, 1.38);
+  prowDisc.dispose();
 
-  const whippleCone = new THREE.ConeGeometry(0.175, 0.28, 12);
-  pushPart(darkParts, whippleCone, 0.92, 0, 0, 0, 0, -Math.PI / 2, 1, 0.78, 1.05);
+  const innerCoreCitadel = new THREE.BoxGeometry(0.54, 0.19, 0.26);
+  pushPart(hullParts, innerCoreCitadel, 0.42, 0, 0);
+  innerCoreCitadel.dispose();
+
+  const whippleCone = new THREE.ConeGeometry(0.22, 0.30, 8);
+  pushPart(darkParts, whippleCone, 0.94, 0, 0, 0, 0, -Math.PI / 2, 1, 0.56, 1.28);
   whippleCone.dispose();
 
-  const shieldBaffle = new THREE.CylinderGeometry(0.158, 0.158, 0.022, 12);
-  for (const bx of [0.80, 0.73]) {
-    pushPart(darkParts, shieldBaffle, bx, 0, 0, 0, 0, Math.PI / 2, 1, 0.84, 1.08);
+  const shieldBaffle = new THREE.CylinderGeometry(0.18, 0.18, 0.024, 8);
+  for (const bx of [0.80, 0.72]) {
+    pushPart(darkParts, shieldBaffle, bx, 0, 0, 0, 0, Math.PI / 2, 1, 0.58, 1.34);
   }
   shieldBaffle.dispose();
 
-  const cheekBox = new THREE.BoxGeometry(0.62, 0.058, 0.068);
+  // Port & Starboard armored weapon sponsons breaking the silhouette horizontally
+  const sponsonGeo = new THREE.BoxGeometry(0.44, 0.11, 0.11);
+  const sponsonCap = new THREE.ConeGeometry(0.068, 0.14, 4);
   for (const sgn of [-1, 1]) {
-    pushPart(darkParts, cheekBox, 0.44, 0, sgn * 0.132);
+    pushPart(darkParts, sponsonGeo, 0.42, 0, sgn * 0.21);
+    pushPart(alloyParts, sponsonCap, 0.68, 0, sgn * 0.21, 0, 0, -Math.PI / 2);
   }
-  cheekBox.dispose();
+  sponsonGeo.dispose();
+  sponsonCap.dispose();
 
-  // Recessed armored bridge superstructure & subtle warm CIC strip
-  const bridgeBox = new THREE.BoxGeometry(0.24, 0.068, 0.125);
-  pushPart(hullParts, bridgeBox, 0.34, 0.145, 0);
+  // Command superstructure island & warm CIC/deck viewport strips
+  const bridgeBox = new THREE.BoxGeometry(0.26, 0.095, 0.16);
+  pushPart(hullParts, bridgeBox, 0.36, 0.155, 0);
   bridgeBox.dispose();
-  const slitBox = new THREE.BoxGeometry(0.014, 0.016, 0.092);
-  pushPart(bridgeGlowParts, slitBox, 0.462, 0.155, 0);
+  const slitBox = new THREE.BoxGeometry(0.018, 0.022, 0.125);
+  pushPart(bridgeGlowParts, slitBox, 0.495, 0.168, 0);
   slitBox.dispose();
+  const hangarBayGlow = new THREE.BoxGeometry(0.18, 0.026, 0.29);
+  pushPart(bridgeGlowParts, hangarBayGlow, 0.54, -0.04, 0);
+  hangarBayGlow.dispose();
 
-  // 2. Open axial space-frame truss spine + 6 spherical D-He3 cryogenic tanks (midship)
-  const longeronGeo = new THREE.CylinderGeometry(0.0085, 0.0085, 0.66, 6);
-  const ringStrutGeo = new THREE.TorusGeometry(0.072, 0.007, 6, 12);
-  const tankGeo = new THREE.SphereGeometry(0.068, 14, 10);
+  // 2. Open axial space-frame truss spine + 6 spherical D-He3 cryo propellant tanks (midship)
+  const longeronGeo = new THREE.CylinderGeometry(0.011, 0.011, 0.68, 6);
+  const ringStrutGeo = new THREE.TorusGeometry(0.082, 0.008, 6, 12);
+  const tankGeo = new THREE.SphereGeometry(0.072, 14, 10);
   for (let k = 0; k < 4; k++) {
     const a = (k / 4) * Math.PI * 2 + Math.PI / 4;
     pushPart(
       darkParts,
       longeronGeo,
       -0.25,
-      Math.cos(a) * 0.074,
-      Math.sin(a) * 0.074,
+      Math.cos(a) * 0.084,
+      Math.sin(a) * 0.084,
       0,
       0,
       Math.PI / 2,
@@ -325,84 +337,92 @@ function buildStellarDreadnought(
   for (const tx of [-0.36, -0.12]) {
     for (let k = 0; k < 3; k++) {
       const a = (k / 3) * Math.PI * 2 + (tx > -0.2 ? 0.5 : 0);
-      pushPart(alloyParts, tankGeo, tx, Math.cos(a) * 0.078, Math.sin(a) * 0.078);
+      pushPart(alloyParts, tankGeo, tx, Math.cos(a) * 0.086, Math.sin(a) * 0.086);
     }
   }
   longeronGeo.dispose();
   ringStrutGeo.dispose();
   tankGeo.dispose();
 
-  // Midship armored centrifuge ring + hangar docking collar
-  const centrifugeRing = new THREE.TorusGeometry(0.185, 0.026, 10, 28);
-  pushPart(hullParts, centrifugeRing, 0.05, 0, 0, 0, Math.PI / 2, 0);
+  // Twin broad centrifugal habitation rings + lit deck window bands
+  const centrifugeRing = new THREE.TorusGeometry(0.225, 0.028, 10, 28);
+  const habLightBand = new THREE.TorusGeometry(0.244, 0.007, 6, 28);
+  for (const [hx, sc] of [[0.06, 1.0], [-0.14, 0.88]] as const) {
+    pushPart(hullParts, centrifugeRing, hx, 0, 0, 0, Math.PI / 2, 0, sc, sc, sc);
+    pushPart(bridgeGlowParts, habLightBand, hx, 0, 0, 0, Math.PI / 2, 0, sc, sc, sc);
+  }
   centrifugeRing.dispose();
+  habLightBand.dispose();
 
-  // 3. Dorsal & Ventral electromagnetic railgun turrets (dedicated gunmetal alloyParts — NO glowing windows!)
-  const tBaseGeo = new THREE.CylinderGeometry(0.028, 0.036, 0.028, 10);
-  const tBarrelGeo = new THREE.CylinderGeometry(0.0055, 0.0068, 0.165, 6);
+  // 3. Dorsal & Ventral electromagnetic railgun turrets (dedicated gunmetal alloyParts)
+  const tBaseGeo = new THREE.CylinderGeometry(0.032, 0.042, 0.034, 10);
+  const tBarrelGeo = new THREE.CylinderGeometry(0.007, 0.009, 0.19, 6);
   for (const [tx, ty, sign] of [
-    [0.52, 0.122, 1],
-    [0.64, -0.118, -1],
+    [0.52, 0.135, 1],
+    [0.64, -0.115, -1],
   ] as const) {
     pushPart(darkParts, tBaseGeo, tx, ty, 0);
-    for (const tz of [-0.013, 0.013]) {
-      pushPart(alloyParts, tBarrelGeo, tx + 0.068, ty + sign * 0.016, tz, 0, 0, -Math.PI / 2 + sign * 0.08);
+    for (const tz of [-0.016, 0.016]) {
+      pushPart(alloyParts, tBarrelGeo, tx + 0.078, ty + sign * 0.018, tz, 0, 0, -Math.PI / 2 + sign * 0.08);
     }
   }
   tBaseGeo.dispose();
   tBarrelGeo.dispose();
 
   // Sensor radar dish & comms mast
-  const dishGeo = new THREE.ConeGeometry(0.042, 0.016, 16, 1, true);
-  const mastGeo = new THREE.CylinderGeometry(0.005, 0.008, 0.14, 6);
-  pushPart(alloyParts, dishGeo, 0.25, 0.21, 0.055, 0, 0, -Math.PI * 0.35);
-  pushPart(darkParts, mastGeo, 0.28, 0.20, 0);
+  const dishGeo = new THREE.ConeGeometry(0.048, 0.018, 16, 1, true);
+  const mastGeo = new THREE.CylinderGeometry(0.006, 0.009, 0.16, 6);
+  pushPart(alloyParts, dishGeo, 0.25, 0.24, 0.065, 0, 0, -Math.PI * 0.35);
+  pushPart(darkParts, mastGeo, 0.28, 0.22, 0);
   dishGeo.dispose();
   mastGeo.dispose();
 
-  // 4. Corrugated thermal radiator wings on structural booms + glowing inner root manifold
-  const boomGeo = new THREE.CylinderGeometry(0.01, 0.014, 0.62, 8);
-  const panelSlatGeo = new THREE.BoxGeometry(0.11, 0.008, 0.54);
-  const manifoldGeo = new THREE.BoxGeometry(0.50, 0.016, 0.022);
-  for (const sgn of [-1, 1]) {
-    pushPart(darkParts, boomGeo, -0.68, 0, sgn * 0.34, Math.PI / 2, 0, 0);
-    for (let sl = 0; sl < 4; sl++) {
+  // 4. X-angled (+/-35 deg) corrugated thermal radiator wings + cherry-orange manifold cooling loops
+  const boomGeo = new THREE.CylinderGeometry(0.012, 0.016, 0.64, 8);
+  const panelSlatGeo = new THREE.BoxGeometry(0.11, 0.010, 0.56);
+  const manifoldGeo = new THREE.BoxGeometry(0.50, 0.018, 0.026);
+  for (const wingAngle of [0.62, -0.62, Math.PI - 0.62, -Math.PI + 0.62]) {
+    const cy = Math.sin(wingAngle);
+    const cz = Math.cos(wingAngle);
+    pushPart(darkParts, boomGeo, -0.68, cy * 0.34, cz * 0.34, Math.PI / 2 - wingAngle, 0, 0);
+    for (let sl = 0; sl < 3; sl++) {
       pushPart(
         radParts,
         panelSlatGeo,
-        -0.52 - sl * 0.12,
-        sgn * 0.018,
-        sgn * 0.36,
-        sgn * 0.15,
+        -0.54 - sl * 0.125,
+        cy * 0.36,
+        cz * 0.36,
+        -wingAngle,
         0,
         0,
       );
     }
-    pushPart(hotPipeParts, manifoldGeo, -0.70, sgn * 0.01, sgn * 0.15);
+    pushPart(hotPipeParts, manifoldGeo, -0.67, cy * 0.21, cz * 0.21, -wingAngle, 0, 0);
   }
   boomGeo.dispose();
   panelSlatGeo.dispose();
   manifoldGeo.dispose();
 
-  // 5. Aft Reactor Collar + Quad Magnetic-Pinch D-He3 Fusion Drive Bells + Throat Cores
-  const aftCollar = new THREE.CylinderGeometry(0.142, 0.122, 0.22, 12);
-  pushPart(darkParts, aftCollar, -0.68, 0, 0, 0, 0, Math.PI / 2);
+  // 5. Aft Cylindrical Engine Bay + Quad Magnetic-Pinch D-He3 Fusion Drive Bells + Throat Cores
+  const aftCollar = new THREE.CylinderGeometry(0.165, 0.145, 0.26, 12);
+  pushPart(hullParts, aftCollar, -0.68, 0, 0, 0, 0, Math.PI / 2);
   aftCollar.dispose();
 
-  const bellGeo = new THREE.CylinderGeometry(0.036, 0.060, 0.14, 14, 1, true);
-  const coilRingGeo = new THREE.TorusGeometry(0.056, 0.008, 8, 18);
-  const throatGeo = new THREE.SphereGeometry(0.032, 10, 8);
-  const plumeGeo = new THREE.CylinderGeometry(0.032, 0.062, 0.52, 14, 1, true);
+  const bellGeo = new THREE.CylinderGeometry(0.042, 0.068, 0.16, 14, 1, true);
+  const coilRingGeo = new THREE.TorusGeometry(0.064, 0.009, 8, 18);
+  const throatGeo = new THREE.SphereGeometry(0.036, 10, 8);
+  const plumeGeo = new THREE.CylinderGeometry(0.034, 0.068, 0.56, 14, 1, true);
   plumeGeo.rotateZ(-Math.PI / 2);
 
-  for (const dy of [-0.062, 0.062]) {
-    for (const dz of [-0.062, 0.062]) {
-      pushPart(darkParts, bellGeo, -0.84, dy, dz, 0, 0, -Math.PI / 2);
-      pushPart(alloyParts, coilRingGeo, -0.87, dy, dz, 0, Math.PI / 2, 0);
-      pushPart(bridgeGlowParts, throatGeo, -0.79, dy, dz, 0, 0, 0, 0.65, 1, 1);
+  for (const dy of [-0.072, 0.072]) {
+    for (const dz of [-0.072, 0.072]) {
+      pushPart(darkParts, bellGeo, -0.86, dy, dz, 0, 0, -Math.PI / 2);
+      pushPart(alloyParts, coilRingGeo, -0.89, dy, dz, 0, Math.PI / 2, 0);
+      pushPart(bridgeGlowParts, throatGeo, -0.80, dy, dz, 0, 0, 0, 0.65, 1, 1);
 
       const plume = new THREE.Mesh(plumeGeo, plumeMat);
-      plume.position.set(-1.14, dy, dz);
+      plume.position.set(-1.18, dy, dz);
+      plumes.push(plume);
       ship.add(plume);
     }
   }
@@ -410,7 +430,6 @@ function buildStellarDreadnought(
   coilRingGeo.dispose();
   throatGeo.dispose();
 
-  // Merge structural geometry layers into 6 tight GPU batches
   ship.add(
     new THREE.Mesh(mergeNonIndexedParts(hullParts), hullPbrMat),
     new THREE.Mesh(mergeNonIndexedParts(alloyParts), cleanAlloyMat),
@@ -418,21 +437,21 @@ function buildStellarDreadnought(
     new THREE.Mesh(mergeNonIndexedParts(radParts), radiatorMat),
     new THREE.Mesh(
       mergeNonIndexedParts(hotPipeParts),
-      new THREE.MeshBasicMaterial({ color: new THREE.Color(1.45, 0.52, 0.14) }),
+      new THREE.MeshBasicMaterial({ color: new THREE.Color(1.75, 0.56, 0.16) }),
     ),
     new THREE.Mesh(
       mergeNonIndexedParts(bridgeGlowParts),
-      new THREE.MeshBasicMaterial({ color: new THREE.Color(1.55, 1.35, 0.92) }),
+      new THREE.MeshBasicMaterial({ color: new THREE.Color(1.75, 1.48, 0.96) }),
     ),
   );
 
-  // Port (red) and Starboard (emerald) micro navigation beacons
-  const navGeo = new THREE.SphereGeometry(0.012, 8, 6);
+  const navGeo = new THREE.SphereGeometry(0.014, 8, 6);
   const portBeacon = new THREE.Mesh(navGeo, new THREE.MeshBasicMaterial({ color: "#ff4b3a" }));
-  portBeacon.position.set(0.55, 0.02, -0.175);
+  portBeacon.position.set(0.62, 0.04, -0.27);
   const stbdBeacon = new THREE.Mesh(navGeo, new THREE.MeshBasicMaterial({ color: "#32e8a0" }));
-  stbdBeacon.position.set(0.55, 0.02, 0.175);
+  stbdBeacon.position.set(0.62, 0.04, 0.27);
   ship.add(portBeacon, stbdBeacon);
+  ship.userData.plumes = plumes;
 
   return ship;
 }
@@ -443,22 +462,29 @@ function buildCompactDreadnoughtGeo(): {
   plumeGeo: THREE.BufferGeometry;
 } {
   const hullParts: THREE.BufferGeometry[] = [];
-  const spineGeo = new THREE.CylinderGeometry(0.028, 0.042, 0.42, 8);
-  const prowGeo = new THREE.ConeGeometry(0.048, 0.12, 8);
-  const tankCollar = new THREE.TorusGeometry(0.048, 0.009, 6, 12);
-  pushPart(hullParts, spineGeo, 0, 0, 0, 0, 0, Math.PI / 2);
-  pushPart(hullParts, prowGeo, 0.25, 0, 0, 0, 0, -Math.PI / 2, 1, 0.85, 1.1);
-  pushPart(hullParts, tankCollar, -0.04, 0, 0, 0, Math.PI / 2, 0);
+  const spineGeo = new THREE.CylinderGeometry(0.028, 0.040, 0.36, 8);
+  const prowDisc = new THREE.CylinderGeometry(0.088, 0.094, 0.055, 8);
+  const tipCone = new THREE.ConeGeometry(0.068, 0.09, 8);
+  const habCollar = new THREE.TorusGeometry(0.082, 0.012, 6, 14);
+  const engineBlock = new THREE.CylinderGeometry(0.052, 0.048, 0.11, 8);
+  pushPart(hullParts, spineGeo, -0.02, 0, 0, 0, 0, Math.PI / 2);
+  pushPart(hullParts, prowDisc, 0.17, 0, 0, 0, 0, Math.PI / 2, 1.15, 0.48, 1.32);
+  pushPart(hullParts, tipCone, 0.25, 0, 0, 0, 0, -Math.PI / 2, 1, 0.56, 1.18);
+  pushPart(hullParts, habCollar, 0.01, 0, 0, 0, Math.PI / 2, 0);
+  pushPart(hullParts, engineBlock, -0.19, 0, 0, 0, 0, Math.PI / 2);
   spineGeo.dispose();
-  prowGeo.dispose();
-  tankCollar.dispose();
+  prowDisc.dispose();
+  tipCone.dispose();
+  habCollar.dispose();
+  engineBlock.dispose();
 
   const radParts: THREE.BufferGeometry[] = [];
-  const radGeoPart = new THREE.BoxGeometry(0.15, 0.006, 0.17);
-  pushPart(radParts, radGeoPart, -0.12, 0, 0);
-  radGeoPart.dispose();
+  const radWing = new THREE.BoxGeometry(0.16, 0.008, 0.22);
+  pushPart(radParts, radWing, -0.12, 0, 0, 0.58, 0, 0);
+  pushPart(radParts, radWing, -0.12, 0, 0, -0.58, 0, 0);
+  radWing.dispose();
 
-  const plumeGeo = new THREE.CylinderGeometry(0.012, 0.028, 0.19, 8, 1, true);
+  const plumeGeo = new THREE.CylinderGeometry(0.014, 0.032, 0.22, 8, 1, true);
   plumeGeo.rotateZ(-Math.PI / 2);
 
   return {
@@ -471,7 +497,9 @@ function buildCompactDreadnoughtGeo(): {
 export interface DoomsdayFleetHandle {
   group: THREE.Group;
   shipAnchors: THREE.Vector3[];
+  shipAnchorNearIndices: number[];
   heroGroups: THREE.Group[];
+  heroPlumes: THREE.Mesh[][];
   heroBaseTransforms: { pos: THREE.Vector3; rot: THREE.Euler; scale: number }[];
   fleetHulls: THREE.InstancedMesh;
   fleetRads: THREE.InstancedMesh;
@@ -489,12 +517,6 @@ export interface DoomsdayFleetHandle {
   sweepWaypoints: THREE.Vector3[];
 }
 
-/**
- * The Dark Forest Doomsday-Battle Solar System Fleet:
- *  - Two detailed foreground Stellar Dreadnoughts flanking the Droplet corridor (5.5x larger than Droplet)
- *  - 2,000-ship Solar Fleet Rectangular Phalanx across Jupiter's limb in only 5 instanced draw calls:
- *    180 mid-range detailed multi-part dreadnoughts + plumes + 1,820 distant wedge ships + 1 GPU fusion-drive matrix
- */
 export function buildDoomsdayFleet(
   metalNormalTex: THREE.Texture | null,
   envMap: THREE.Texture | null,
@@ -516,73 +538,90 @@ export function buildDoomsdayFleet(
         ? {
             emissive: "#ffcf85",
             emissiveMap: hullPBR.emissiveMap,
-            emissiveIntensity: 0.95,
+            emissiveIntensity: 1.15,
           }
         : {}),
       normalScale: hullPBR ? 0.95 : 0.38,
-      envMapIntensity: 0.85,
+      envMapIntensity: 0.95,
     },
   );
-  const cleanAlloyMat = createMetalMaterial("#9aa9bc", 0.86, 0.26, metalNormalTex, envMap, {
-    envMapIntensity: 0.9,
+  const cleanAlloyMat = createMetalMaterial("#a4b4c8", 0.86, 0.26, metalNormalTex, envMap, {
+    envMapIntensity: 1.0,
   });
-  const darkArmor = createMetalMaterial("#1b2432", 0.72, 0.42, metalNormalTex, envMap, {
-    envMapIntensity: 0.72,
+  const darkArmor = createMetalMaterial("#344459", 0.72, 0.38, metalNormalTex, envMap, {
+    envMapIntensity: 0.85,
   });
-  const radiatorMat = createMetalMaterial("#281a1c", 0.42, 0.56, metalNormalTex, envMap, {
+  const radiatorMat = createMetalMaterial("#4e2420", 0.42, 0.50, metalNormalTex, envMap, {
     doubleSide: true,
-    envMapIntensity: 0.5,
+    envMapIntensity: 0.65,
   });
-  const plumeMat = createFusionPlumeMaterial([0.92, 1.75, 2.3], [0.22, 0.62, 1.55], 0.86, uTime);
+  const plumeMat = createFusionPlumeMaterial([0.92, 1.75, 2.3], [0.22, 0.62, 1.55], 0.88, uTime);
 
   const shipAnchors: THREE.Vector3[] = [];
+  const shipAnchorNearIndices: number[] = [];
   const heroGroups: THREE.Group[] = [];
+  const heroPlumes: THREE.Mesh[][] = [];
 
-  // 1) Two Hero Foreground/Midground Stellar Dreadnoughts (Natural Selection / Quantum)
+  // 1) Two Hero Foreground/Midground Stellar Dreadnoughts (Natural Selection / Blue Space)
   const heroA = buildStellarDreadnought(hullPbrMat, cleanAlloyMat, darkArmor, radiatorMat, plumeMat);
-  heroA.position.set(2.05, 0.72, -2.95);
-  heroA.rotation.set(0.05, 0.28, -0.04);
-  heroA.scale.setScalar(1.45);
+  heroA.position.set(1.95, 0.62, -2.55);
+  heroA.rotation.set(0.05, 0.30, -0.04);
+  heroA.scale.setScalar(1.38);
   group.add(heroA);
   shipAnchors.push(heroA.position.clone());
   heroGroups.push(heroA);
+  heroPlumes.push((heroA.userData.plumes as THREE.Mesh[] | undefined) ?? []);
 
   const heroB = buildStellarDreadnought(hullPbrMat, cleanAlloyMat, darkArmor, radiatorMat, plumeMat);
-  heroB.position.set(-1.55, -0.58, -3.85);
-  heroB.rotation.set(-0.03, 0.22, 0.04);
-  heroB.scale.setScalar(1.25);
+  heroB.position.set(-1.55, -0.42, -3.55);
+  heroB.rotation.set(-0.03, 0.24, 0.04);
+  heroB.scale.setScalar(1.22);
   group.add(heroB);
   shipAnchors.push(heroB.position.clone());
   heroGroups.push(heroB);
+  heroPlumes.push((heroB.userData.plumes as THREE.Mesh[] | undefined) ?? []);
 
-  // 2) Book II Canon 100 × 20 Rectangular Parade Wall anchored near Jupiter's limb:
-  //    Center showcase 15 × 12 = 180 detailed multi-part dreadnoughts + 1,820 remaining matrix slots
+  // 2) Book II Canon 100 x 20 Rectangular Parade Wall above Jupiter's sunlit limb
   const cols = 100;
   const rows = 20;
   const showcaseColStart = 42;
-  const showcaseColEnd = 56; // 15 cols wide
+  const showcaseColEnd = 56;
   const showcaseRowStart = 4;
-  const showcaseRowEnd = 15; // 12 rows tall -> 15 * 12 = 180 ships
+  const showcaseRowEnd = 15;
   const nearCount = 180;
-  const farCount = cols * rows - nearCount; // 1,820
+  const farCount = cols * rows - nearCount;
 
   const { hullGeo, radGeo, plumeGeo } = buildCompactDreadnoughtGeo();
   const fleetHulls = new THREE.InstancedMesh(hullGeo, cleanAlloyMat, nearCount);
   const fleetRads = new THREE.InstancedMesh(radGeo, radiatorMat, nearCount);
   const fleetPlumes = new THREE.InstancedMesh(plumeGeo, plumeMat, nearCount);
+  fleetHulls.frustumCulled = false;
+  fleetRads.frustumCulled = false;
+  fleetPlumes.frustumCulled = false;
 
-  const farWedge = new THREE.ConeGeometry(0.032, 0.28, 5);
-  farWedge.rotateZ(-Math.PI / 2);
-  farWedge.scale(1, 0.56, 1.32);
-  const farHulls = new THREE.InstancedMesh(farWedge, darkArmor, farCount);
+  const farParts: THREE.BufferGeometry[] = [];
+  const fSpine = new THREE.BoxGeometry(0.24, 0.032, 0.042);
+  const fProw = new THREE.CylinderGeometry(0.058, 0.062, 0.032, 8);
+  const fWings = new THREE.BoxGeometry(0.10, 0.010, 0.17);
+  pushPart(farParts, fSpine, 0, 0, 0);
+  pushPart(farParts, fProw, 0.11, 0, 0, 0, 0, Math.PI / 2, 1.15, 0.48, 1.28);
+  pushPart(farParts, fWings, -0.07, 0, 0, 0.55, 0, 0);
+  pushPart(farParts, fWings, -0.07, 0, 0, -0.55, 0, 0);
+  fSpine.dispose();
+  fProw.dispose();
+  fWings.dispose();
+  const farShipGeo = mergeNonIndexedParts(farParts);
+
+  const farHulls = new THREE.InstancedMesh(farShipGeo, darkArmor, farCount);
+  farHulls.frustumCulled = false;
   const drivePos = new Float32Array(farCount * 3);
   const driveCol = new Float32Array(farCount * 3);
 
-  const wallQuat = new THREE.Quaternion().setFromEuler(new THREE.Euler(0.06, 0.26, -0.02));
-  const shipEuler = new THREE.Euler(0.05, 0.26, -0.02);
-  const aftOffset = new THREE.Vector3(-0.29, 0, 0).applyEuler(shipEuler);
+  const wallQuat = new THREE.Quaternion().setFromEuler(new THREE.Euler(0.05, 0.24, -0.02));
+  const shipEuler = new THREE.Euler(0.05, 0.24, -0.02);
+  const aftOffset = new THREE.Vector3(-0.30, 0, 0).applyEuler(shipEuler);
   const farAftOffset = new THREE.Vector3(-0.15, 0, 0).applyEuler(shipEuler);
-  const wallCenter = new THREE.Vector3(-1.15, 1.42, -10.8);
+  const wallCenter = new THREE.Vector3(-0.55, 1.38, -11.4);
   const cellPos = new THREE.Vector3();
   const dummy = new THREE.Object3D();
   const plumeDummy = new THREE.Object3D();
@@ -598,9 +637,9 @@ export function buildDoomsdayFleet(
   ];
 
   const sampleWallPoint = (row: number, col: number): THREE.Vector3 => {
-    const lx = (col - (cols - 1) * 0.5) * 0.24;
-    const ly = (row - (rows - 1) * 0.5) * 0.20;
-    const lz = -Math.abs(col - (cols - 1) * 0.5) * 0.035;
+    const lx = (col - (cols - 1) * 0.5) * 0.145;
+    const ly = (row - (rows - 1) * 0.5) * 0.135;
+    const lz = -Math.abs(col - (cols - 1) * 0.5) * 0.026;
     return new THREE.Vector3(lx, ly, lz).applyQuaternion(wallQuat).add(wallCenter);
   };
 
@@ -612,10 +651,9 @@ export function buildDoomsdayFleet(
       const idx = row * cols + col;
       const h1 = hashIndex(idx + 17, 1);
       const h2 = hashIndex(idx + 17, 2);
-      // Crisp Book II geometric parade coordinates perched cleanly above Jupiter's sunlit limb
-      const localX = (col - (cols - 1) * 0.5) * 0.24 + (h1 - 0.5) * 0.01;
-      const localY = (row - (rows - 1) * 0.5) * 0.20 + (h2 - 0.5) * 0.01;
-      const localZ = -Math.abs(col - (cols - 1) * 0.5) * 0.035;
+      const localX = (col - (cols - 1) * 0.5) * 0.145 + (h1 - 0.5) * 0.008;
+      const localY = (row - (rows - 1) * 0.5) * 0.135 + (h2 - 0.5) * 0.008;
+      const localZ = -Math.abs(col - (cols - 1) * 0.5) * 0.026;
       cellPos.set(localX, localY, localZ).applyQuaternion(wallQuat).add(wallCenter);
 
       const inShowcase =
@@ -638,6 +676,7 @@ export function buildDoomsdayFleet(
 
         if ((col - showcaseColStart) % 4 === 1 && (row - showcaseRowStart) % 3 === 1) {
           shipAnchors.push(cellPos.clone());
+          shipAnchorNearIndices.push(nearIdx);
         }
 
         plumeDummy.position.set(
@@ -651,7 +690,11 @@ export function buildDoomsdayFleet(
         fleetPlumes.setMatrixAt(nearIdx, plumeDummy.matrix);
         nearIdx++;
       } else if (farIdx < farCount) {
-        const sc = 0.84 + h1 * 0.14;
+        const sc = 0.84 + h1 * 0.18;
+        const farLocalX = localX + (h1 - 0.5) * 0.032;
+        const farLocalY = localY + (h2 - 0.5) * 0.028;
+        const farLocalZ = localZ - (0.06 + h1 * 0.22);
+        cellPos.set(farLocalX, farLocalY, farLocalZ).applyQuaternion(wallQuat).add(wallCenter);
         farBasePositions.push(cellPos.clone());
         farScales.push(sc);
         dummy.position.copy(cellPos);
@@ -663,10 +706,10 @@ export function buildDoomsdayFleet(
         drivePos[3 * farIdx] = cellPos.x + farAftOffset.x * sc;
         drivePos[3 * farIdx + 1] = cellPos.y + farAftOffset.y * sc;
         drivePos[3 * farIdx + 2] = cellPos.z + farAftOffset.z * sc;
-        tmpCol.setHSL(0.55 + h2 * 0.04, 0.86, 0.72 + h1 * 0.22);
-        driveCol[3 * farIdx] = tmpCol.r * 1.45;
-        driveCol[3 * farIdx + 1] = tmpCol.g * 1.55;
-        driveCol[3 * farIdx + 2] = tmpCol.b * 1.95;
+        tmpCol.setHSL(0.56 + h2 * 0.04, 0.78, 0.62 + h1 * 0.18);
+        driveCol[3 * farIdx] = tmpCol.r * 0.62;
+        driveCol[3 * farIdx + 1] = tmpCol.g * 0.72;
+        driveCol[3 * farIdx + 2] = tmpCol.b * 0.96;
         farIdx++;
       }
     }
@@ -676,29 +719,34 @@ export function buildDoomsdayFleet(
   fleetRads.instanceMatrix.needsUpdate = true;
   fleetPlumes.instanceMatrix.needsUpdate = true;
   farHulls.instanceMatrix.needsUpdate = true;
+  fleetHulls.computeBoundingSphere();
+  fleetRads.computeBoundingSphere();
+  fleetPlumes.computeBoundingSphere();
+  farHulls.computeBoundingSphere();
   group.add(fleetHulls, fleetRads, fleetPlumes);
 
   const driveGeo = new THREE.BufferGeometry();
   driveGeo.setAttribute("position", new THREE.BufferAttribute(drivePos, 3));
   driveGeo.setAttribute("color", new THREE.BufferAttribute(driveCol, 3));
+  driveGeo.computeBoundingSphere();
   const farDrives = new THREE.Points(
     driveGeo,
     new THREE.PointsMaterial({
-      size: driveTex ? 0.24 : 0.14,
+      size: driveTex ? 0.085 : 0.055,
       map: driveTex,
       vertexColors: true,
       transparent: true,
-      opacity: 0.92,
+      opacity: 0.42,
       blending: THREE.AdditiveBlending,
       depthWrite: false,
       sizeAttenuation: true,
     }),
   );
+  farDrives.frustumCulled = false;
   group.add(farHulls, farDrives);
 
-  // Full 100×20 outer-edge serpentine annihilation sweep reaching all columns (0..99) and rows (0..19)
   const sweepWaypoints: THREE.Vector3[] = [
-    new THREE.Vector3(-2.6, -0.8, 0.6),
+    new THREE.Vector3(-2.35, -0.55, 0.75),
     heroB.position.clone(),
     heroA.position.clone(),
     sampleWallPoint(9, 49),
@@ -717,7 +765,9 @@ export function buildDoomsdayFleet(
   return {
     group,
     shipAnchors,
+    shipAnchorNearIndices,
     heroGroups,
+    heroPlumes,
     heroBaseTransforms,
     fleetHulls,
     fleetRads,
@@ -871,9 +921,10 @@ export function buildCurvatureStarship(
   ablativeNose.dispose();
 
   const radParts: THREE.BufferGeometry[] = [];
-  const hWing = new THREE.BoxGeometry(0.24, 0.007, 0.46);
-  const vFin = new THREE.BoxGeometry(0.18, 0.22, 0.007);
-  pushPart(radParts, hWing, -0.24, 0, 0);
+  const hWing = new THREE.BoxGeometry(0.24, 0.008, 0.48);
+  const vFin = new THREE.BoxGeometry(0.18, 0.24, 0.008);
+  pushPart(radParts, hWing, -0.24, 0, 0, 0.56, 0, 0);
+  pushPart(radParts, hWing, -0.24, 0, 0, -0.56, 0, 0);
   pushPart(radParts, vFin, -0.26, 0.08, 0);
   hWing.dispose();
   vFin.dispose();

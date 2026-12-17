@@ -35,41 +35,59 @@ function renderInlineMarkdown(text: string, keyPrefix: string): ReactNode[] {
 export function RichInline({ text }: { text: string }) {
   const hasMath = text.includes("$");
   const katex = useKatex(hasMath);
-  const tokens = text.split(/(\$\$[\s\S]+?\$\$|\$[^$\n]+?\$)/g);
+  const paragraphs = text
+    .split(/\n{2,}/)
+    .map((p) => p.trim())
+    .filter(Boolean);
 
   return (
     <>
-      {tokens.map((tok, i) => {
-        const isDisplay = tok.startsWith("$$") && tok.endsWith("$$") && tok.length > 4;
-        const isInline =
-          !isDisplay && tok.startsWith("$") && tok.endsWith("$") && tok.length > 2;
-        if (isDisplay || isInline) {
-          const math = isDisplay ? tok.slice(2, -2) : tok.slice(1, -1);
-          if (katex) {
-            const html = katex.renderToString(math, {
-              displayMode: isDisplay,
-              throwOnError: false,
-              strict: false,
-            });
-            return (
-              <span
-                key={i}
-                className={
-                  isDisplay
-                    ? "obs-scroll my-1 block max-w-full overflow-x-auto overflow-y-hidden"
-                    : "obs-scroll inline-block max-w-full overflow-x-auto overflow-y-visible py-0.5 align-middle"
+      {paragraphs.map((para, pIdx) => {
+        const tokens = para.split(/(\$\$[\s\S]+?\$\$|\$[^$\n]+?\$)/g);
+        return (
+          <p key={pIdx} className={pIdx > 0 ? "mt-2" : undefined}>
+            {tokens.map((tok, i) => {
+              const isDisplay =
+                tok.startsWith("$$") && tok.endsWith("$$") && tok.length > 4;
+              const isInline =
+                !isDisplay &&
+                tok.startsWith("$") &&
+                tok.endsWith("$") &&
+                tok.length > 2;
+              if (isDisplay || isInline) {
+                const math = isDisplay ? tok.slice(2, -2) : tok.slice(1, -1);
+                if (katex) {
+                  const html = katex.renderToString(math, {
+                    displayMode: isDisplay,
+                    throwOnError: false,
+                    strict: false,
+                  });
+                  return (
+                    <span
+                      key={i}
+                      className={
+                        isDisplay
+                          ? "obs-scroll my-1.5 block max-w-full overflow-x-auto overflow-y-hidden"
+                          : "inline align-baseline"
+                      }
+                      dangerouslySetInnerHTML={{ __html: html }}
+                    />
+                  );
                 }
-                dangerouslySetInnerHTML={{ __html: html }}
-              />
-            );
-          }
-          return (
-            <span key={i} className="font-mono-tabular text-cyan">
-              {math}
-            </span>
-          );
-        }
-        return <Fragment key={i}>{renderInlineMarkdown(tok, String(i))}</Fragment>;
+                return (
+                  <span key={i} className="font-mono-tabular text-cyan">
+                    {math}
+                  </span>
+                );
+              }
+              return (
+                <Fragment key={i}>
+                  {renderInlineMarkdown(tok, `${pIdx}-${i}`)}
+                </Fragment>
+              );
+            })}
+          </p>
+        );
       })}
     </>
   );

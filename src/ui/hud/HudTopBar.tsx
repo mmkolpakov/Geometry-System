@@ -26,9 +26,9 @@ export function HudTopBar() {
       className="relative flex flex-wrap items-center justify-between gap-1.5 sm:gap-2"
     >
       {/* Order 1: Brand + Saga Map */}
-      <div className="pointer-events-auto order-1 flex items-center gap-1.5 sm:gap-2">
-        <div className="obs-bar flex items-center gap-2 rounded-xl px-2.5 py-1.5 sm:px-3">
-          <span className="font-editorial text-xs font-semibold tracking-wider text-amber sm:text-base sm:tracking-widest">
+      <div className="pointer-events-auto order-1 flex min-w-0 items-center gap-1 sm:gap-2">
+        <div className="obs-bar flex min-w-0 items-center gap-2 rounded-xl px-2 py-1.5 sm:px-3">
+          <span className="truncate font-editorial text-xs font-semibold tracking-normal text-amber sm:text-base sm:tracking-widest">
             {ui.brand}
           </span>
           <span className="hidden h-3.5 w-px bg-white/15 xl:inline-block" />

@@ -1,4 +1,5 @@
 import { ChevronDown, ChevronUp, ExternalLink, Maximize2, Minimize2 } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
 import { useShallow } from "zustand/react/shallow";
 import { OBSERVATORY_ACTS } from "../../content/acts";
 import { UI_STRINGS } from "../../content/uiStrings";
@@ -39,6 +40,15 @@ export function HudInspector({
     })),
   );
 
+  const [mobileTab, setMobileTab] = useState<"controls" | "theory">("controls");
+  const prevDepthRef = useRef(depth);
+  useEffect(() => {
+    if (prevDepthRef.current !== depth) {
+      prevDepthRef.current = depth;
+      setMobileTab("theory");
+    }
+  }, [depth]);
+
   const ui = UI_STRINGS[locale];
   const currentAct =
     OBSERVATORY_ACTS.find((a) => a.id === act) ?? OBSERVATORY_ACTS[0];
@@ -50,7 +60,7 @@ export function HudInspector({
           type="button"
           data-testid="hud-expand-button"
           onClick={toggleHudCollapsed}
-          className="obs-panel obs-touch-target flex items-center gap-2 rounded-xl px-3.5 py-2 text-xs font-medium text-amber-bright transition hover:border-amber/60"
+          className="obs-panel obs-touch-target flex shrink-0 items-center gap-2 whitespace-nowrap rounded-xl px-3.5 py-2 text-xs font-medium text-amber-bright transition hover:border-amber/60"
         >
           <Maximize2 size={14} />
           <span>{ui.showPanel}</span>
@@ -58,7 +68,7 @@ export function HudInspector({
             {currentAct.index}
           </span>
         </button>
-        <span className="obs-bar rounded-xl px-2.5 py-2 font-mono-tabular text-xs text-cyan md:hidden">
+        <span className="obs-bar hidden rounded-xl px-2.5 py-2 font-mono-tabular text-xs text-cyan sm:inline-block md:hidden">
           <CompactScaleReadout />
         </span>
       </div>
@@ -69,7 +79,7 @@ export function HudInspector({
     <aside
       data-hud-role="inspector"
       data-testid="observatory-inspector"
-      className="obs-panel pointer-events-auto flex max-h-[58dvh] w-full max-w-full flex-col overflow-hidden rounded-2xl p-3.5 text-ink-primary md:max-h-full md:w-[404px] md:max-w-[432px] md:p-4"
+      className="obs-panel pointer-events-auto flex max-h-[48dvh] w-full max-w-full flex-col overflow-hidden rounded-2xl p-3 text-ink-primary md:max-h-full md:w-[404px] md:max-w-[432px] md:p-4"
     >
       {/* Inspector Header */}
       <div className="flex shrink-0 items-start justify-between gap-2">
@@ -83,7 +93,7 @@ export function HudInspector({
               {ui.epistemic[currentAct.epistemic]}
             </span>
           </div>
-          <h1 className="mt-1 font-editorial text-xl leading-snug font-medium text-ink-primary">
+          <h1 className="mt-0.5 font-editorial text-lg leading-snug font-medium text-ink-primary md:mt-1 md:text-xl">
             {currentAct.title[locale]}
           </h1>
         </div>
@@ -99,102 +109,146 @@ export function HudInspector({
         </button>
       </div>
 
-      {/* Collapsible Bounded Theory Card (never pushes interactive controls off-screen) */}
-      <div className="mt-2.5 shrink-0 border-t border-white/10 pt-2">
+      {/* Mobile Bottom-Sheet 2-Tab Switcher (Controls | Theory) */}
+      <div
+        role="tablist"
+        aria-label={ui.controlsSectionTitle}
+        className="mt-2 grid shrink-0 grid-cols-2 gap-1 rounded-xl border border-white/10 bg-white/4 p-0.5 md:hidden"
+      >
+        <button
+          type="button"
+          role="tab"
+          aria-selected={mobileTab === "controls"}
+          data-testid="mobile-tab-controls"
+          onClick={() => setMobileTab("controls")}
+          className={`min-h-[44px] rounded-lg px-2 py-1.5 text-xs font-medium transition ${
+            mobileTab === "controls"
+              ? "bg-amber font-semibold text-canvas"
+              : "text-ink-secondary hover:text-white"
+          }`}
+        >
+          {ui.tabControls}
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={mobileTab === "theory"}
+          data-testid="mobile-tab-theory"
+          onClick={() => setMobileTab("theory")}
+          className={`min-h-[44px] rounded-lg px-2 py-1.5 text-xs font-medium transition ${
+            mobileTab === "theory"
+              ? "bg-amber font-semibold text-canvas"
+              : "text-ink-secondary hover:text-white"
+          }`}
+        >
+          {ui.tabTheory}
+        </button>
+      </div>
+
+      {/* Theory Pane: dedicated tab on mobile (< md), collapsible upper card on desktop (md+) */}
+      <div
+        className={`mt-2 min-h-0 flex-1 flex-col md:mt-2.5 md:flex-none md:shrink-0 md:border-t md:border-white/10 md:pt-2 ${
+          mobileTab === "theory" ? "flex" : "hidden md:flex"
+        }`}
+      >
         <button
           type="button"
           data-testid="theory-toggle-button"
           aria-expanded={!theoryCollapsed}
           onClick={() => patch({ theoryCollapsed: !theoryCollapsed })}
-          className="flex w-full items-center justify-between text-xs font-semibold tracking-wider uppercase text-ink-muted transition hover:text-ink-primary"
+          className="hidden w-full items-center justify-between text-xs font-semibold tracking-wider uppercase text-ink-muted transition hover:text-ink-primary md:flex"
         >
           <span>{ui.tabTheory}</span>
           {theoryCollapsed ? <ChevronDown size={14} /> : <ChevronUp size={14} />}
         </button>
 
-        {!theoryCollapsed && (
-          <div
-            tabIndex={0}
-            className="obs-scroll mt-2 max-h-[21dvh] md:max-h-[28dvh] space-y-2.5 overflow-y-auto rounded-lg pr-1 text-sm leading-relaxed focus-visible:outline-2 focus-visible:outline-amber"
-          >
-            <p className="rounded-xl border border-white/8 bg-white/4 px-3 py-2 text-xs leading-relaxed text-ink-secondary">
-              {currentAct.storyMotif[spoilerTier][locale]}
-            </p>
+        <div
+          tabIndex={0}
+          className={`obs-scroll min-h-0 flex-1 space-y-2.5 overflow-y-auto rounded-lg pr-1 text-sm leading-relaxed focus-visible:outline-2 focus-visible:outline-amber md:mt-2 md:flex-none md:max-h-[28dvh] ${
+            theoryCollapsed ? "block md:hidden" : "block"
+          }`}
+        >
+          <p className="rounded-xl border border-white/8 bg-white/4 px-3 py-2 text-xs leading-relaxed text-ink-secondary">
+            {currentAct.storyMotif[spoilerTier][locale]}
+          </p>
 
-            {depth === "L1" && (
-              <>
-                <p className="font-medium text-amber-bright">
-                  {currentAct.l1.hook[locale]}
-                </p>
-                <p className="text-xs leading-relaxed text-ink-primary">
-                  {currentAct.l1.copy[locale]}
-                </p>
-                <p className="rounded-xl border border-cyan/25 bg-cyan/8 px-3 py-2 text-xs text-cyan-bright">
-                  {currentAct.l1.tryAction[locale]}
-                </p>
-              </>
-            )}
+          {depth === "L1" && (
+            <>
+              <p className="font-medium text-amber-bright">
+                {currentAct.l1.hook[locale]}
+              </p>
+              <p className="text-xs leading-relaxed text-ink-primary">
+                {currentAct.l1.copy[locale]}
+              </p>
+              <p className="rounded-xl border border-cyan/25 bg-cyan/8 px-3 py-2 text-xs text-cyan-bright">
+                {currentAct.l1.tryAction[locale]}
+              </p>
+            </>
+          )}
 
-            {depth === "L2" && (
-              <>
-                <p className="text-xs leading-relaxed text-ink-primary">
-                  <RichInline text={currentAct.l2.copy[locale]} />
-                </p>
-                {currentAct.l2.equations.map((eq, idx) => (
-                  <MathFormula
-                    key={idx}
-                    latex={eq}
-                    className="obs-card rounded-xl px-3 py-1.5 text-xs"
-                  />
-                ))}
-              </>
-            )}
+          {depth === "L2" && (
+            <>
+              <div className="text-xs leading-relaxed text-ink-primary">
+                <RichInline text={currentAct.l2.copy[locale]} />
+              </div>
+              {currentAct.l2.equations.map((eq, idx) => (
+                <MathFormula
+                  key={idx}
+                  latex={eq}
+                  className="obs-card rounded-xl px-3 py-1.5 text-xs"
+                />
+              ))}
+            </>
+          )}
 
-            {depth === "L3" && (
-              <>
-                <p className="text-xs leading-relaxed text-ink-primary">
-                  <RichInline text={currentAct.l3.copy[locale]} />
-                </p>
-                {currentAct.l3.equations.map((eq, idx) => (
-                  <MathFormula
-                    key={idx}
-                    latex={eq}
-                    className="obs-card rounded-xl px-3 py-1.5 text-xs"
-                  />
-                ))}
-                {currentAct.l3.citations.length > 0 && (
-                  <div className="border-t border-white/10 pt-2">
-                    <div className="mb-1 text-xs font-semibold tracking-wider uppercase text-ink-muted">
-                      {ui.citationsTitle}
-                    </div>
-                    <ul className="space-y-1 text-xs">
-                      {currentAct.l3.citations.map((cit, idx) => (
-                        <li key={idx}>
-                          <a
-                            href={cit.url}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="inline-flex items-baseline gap-1 text-cyan transition hover:text-cyan-bright hover:underline"
-                          >
-                            <ExternalLink size={11} className="shrink-0 translate-y-0.5" />
-                            <span>
-                              {cit.label} ({cit.year})
-                            </span>
-                          </a>
-                        </li>
-                      ))}
-                    </ul>
+          {depth === "L3" && (
+            <>
+              <div className="text-xs leading-relaxed text-ink-primary">
+                <RichInline text={currentAct.l3.copy[locale]} />
+              </div>
+              {currentAct.l3.equations.map((eq, idx) => (
+                <MathFormula
+                  key={idx}
+                  latex={eq}
+                  className="obs-card rounded-xl px-3 py-1.5 text-xs"
+                />
+              ))}
+              {currentAct.l3.citations.length > 0 && (
+                <div className="border-t border-white/10 pt-2">
+                  <div className="mb-1 text-xs font-semibold tracking-wider uppercase text-ink-muted">
+                    {ui.citationsTitle}
                   </div>
-                )}
-              </>
-            )}
-          </div>
-        )}
+                  <ul className="space-y-1 text-xs">
+                    {currentAct.l3.citations.map((cit, idx) => (
+                      <li key={idx}>
+                        <a
+                          href={cit.url}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-baseline gap-1 text-cyan transition hover:text-cyan-bright hover:underline"
+                        >
+                          <ExternalLink size={11} className="shrink-0 translate-y-0.5" />
+                          <span>
+                            {cit.label} ({cit.year})
+                          </span>
+                        </a>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+            </>
+          )}
+        </div>
       </div>
 
-      {/* Interactive Controls Section (always stays accessible) */}
-      <div className="obs-scroll mt-2.5 min-h-0 flex-1 overflow-y-auto border-t border-white/10 pt-2.5 pr-1">
-        <div className="mb-2 flex items-center justify-between gap-2 text-xs font-semibold tracking-wider uppercase text-ink-muted">
+      {/* Interactive Controls Section (dedicated tab on mobile, persistent bottom split on desktop) */}
+      <div
+        className={`obs-scroll mt-2 min-h-0 flex-1 overflow-y-auto pr-1 md:mt-2.5 md:border-t md:border-white/10 md:pt-2.5 ${
+          mobileTab === "controls" ? "block" : "hidden md:block"
+        }`}
+      >
+        <div className="mb-2 hidden items-center justify-between gap-2 text-xs font-semibold tracking-wider uppercase text-ink-muted md:flex">
           <span>{ui.controlsSectionTitle}</span>
           <CompactScaleReadout className="font-mono-tabular text-[11px] font-normal normal-case text-cyan lg:hidden" />
         </div>

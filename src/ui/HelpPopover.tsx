@@ -76,7 +76,7 @@ export function HelpPopover({
             {g.audioHeading}
           </h3>
           <p className="mt-1 text-ink-secondary">
-            {ui.audioCurrentTrackLabel}:{" "}
+            {ui.audioCurrentTrackLabel}{" "}
             <span className="font-semibold text-amber-bright">
               {ui.audioThemes[audioTheme]}
             </span>

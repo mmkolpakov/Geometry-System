@@ -250,6 +250,7 @@ export interface ObservatoryState {
   solarEra: SolarEra;
   solarYears: number;
   solarPhysicalScale: boolean;
+  showSolarOrbits: boolean;
   solarPlaying: boolean;
   solarSpeed: number;
   selectedSolarBody: string;
@@ -285,8 +286,10 @@ export interface ObservatoryState {
   aliceAngleDeg: number;
 
   // Act 06: Relativistic Photoid & Time Dilation
+  photoidMode: "strike" | "dilation";
   photoidMassExp: number;
   photoidSpeedNines: number;
+  dilationSpeedNines: number;
   dilationRsRatio: number;
   photoidFocus: "system" | "gargantua";
   photoidFocusCounter: number;
@@ -575,6 +578,7 @@ export const useObservatoryStore = create<ObservatoryState>((set, get) => ({
   solarEra: urlInit.solarEra ?? DEFAULT_OBSERVATORY_PARAMS.solarEra,
   solarYears: ASTRO.SOLAR_DEFAULT_YEARS,
   solarPhysicalScale: urlInit.solarPhysicalScale ?? false,
+  showSolarOrbits: true,
   solarPlaying: true,
   solarSpeed: 12,
   selectedSolarBody: "earth",
@@ -625,8 +629,10 @@ export const useObservatoryStore = create<ObservatoryState>((set, get) => ({
   techDoublingYears: 25,
   aliceAngleDeg: 45,
 
+  photoidMode: "strike",
   photoidMassExp: 18,
   photoidSpeedNines: 10,
+  dilationSpeedNines: 8,
   dilationRsRatio: 0.35,
   photoidFocus: "system",
   photoidFocusCounter: 0,

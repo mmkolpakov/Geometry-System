@@ -1,7 +1,8 @@
 /**
- * Planckian blackbody effective temperature (Kelvin) to sRGB and linear-sRGB color.
- * Physically grounded CIE 1931 D65 approximation (Charity / Helland fit) with
- * C^1 smoothing across 6600 K and proper IEC 61966-2-1 linear conversion for Three.js.
+ * Planckian blackbody effective temperature (Kelvin) to linear-sRGB and gamma-encoded sRGB.
+ * Uses Kang et al. (2002) CIE 1931 2-deg Planckian locus chromaticity coordinates (x, y)
+ * transformed cleanly through the IEC 61966-2-1 D65 matrix. Zero discontinuity across 6600 K;
+ * solar photosphere (5778 K) yields true space-viewed solar white-cream rather than false orange.
  */
 
 export function srgbChannelToLinear(c: number): number {
@@ -11,60 +12,65 @@ export function srgbChannelToLinear(c: number): number {
     : Math.pow((clamped + 0.055) / 1.055, 2.4);
 }
 
-function kelvinBranchLow(t: number): [number, number, number] {
-  const r = 255;
-  const g = 99.4708025861 * Math.log(t) - 161.1195681661;
-  const b = t <= 19 ? 0 : 138.5177312231 * Math.log(t - 10) - 305.0447927307;
-  return [
-    Math.max(0, Math.min(255, r)) / 255,
-    Math.max(0, Math.min(255, g)) / 255,
-    Math.max(0, Math.min(255, b)) / 255,
-  ];
+export function linearChannelToSrgb(c: number): number {
+  const clamped = Math.max(0, Math.min(1, c));
+  return clamped <= 0.0031308
+    ? 12.92 * clamped
+    : 1.055 * Math.pow(clamped, 1 / 2.4) - 0.055;
 }
 
-function kelvinBranchHigh(t: number): [number, number, number] {
-  const r = 329.698727446 * Math.pow(Math.max(0.5, t - 60), -0.1332047592);
-  const g = 288.1221695283 * Math.pow(Math.max(0.5, t - 60), -0.0755148492);
-  const b = 255;
-  return [
-    Math.max(0, Math.min(255, r)) / 255,
-    Math.max(0, Math.min(255, g)) / 255,
-    Math.max(0, Math.min(255, b)) / 255,
-  ];
+/**
+ * Returns physically linear sRGB [0..1] normalized to max channel = 1.0 for WebGL shaders
+ * under SRGBColorSpace output and AgXToneMapping.
+ */
+export function kelvinToLinearRgb(tempK: number): [number, number, number] {
+  const safeK = Number.isFinite(tempK) ? tempK : 5778;
+  const T = Math.max(1800, Math.min(35000, safeK));
+
+  // Kang et al. (2002) Planckian locus in CIE 1931 (x_c, y_c)
+  const invT = 1 / T;
+  const invT2 = invT * invT;
+  const invT3 = invT2 * invT;
+
+  const xc =
+    T <= 4000
+      ? -0.2661239e9 * invT3 - 0.2343589e6 * invT2 + 0.8776956e3 * invT + 0.17991
+      : -3.0258469e9 * invT3 + 2.1070379e6 * invT2 + 0.2226347e3 * invT + 0.24039;
+
+  const xc2 = xc * xc;
+  const xc3 = xc2 * xc;
+  const yc =
+    T <= 2222
+      ? -1.1063814 * xc3 - 1.3481102 * xc2 + 2.18555832 * xc - 0.20219683
+      : T <= 4000
+        ? -0.9549476 * xc3 - 1.37418593 * xc2 + 2.09137015 * xc - 0.16748867
+        : 3.081758 * xc3 - 5.8733867 * xc2 + 3.75112997 * xc - 0.37001483;
+
+  const Y = 1.0;
+  const X = (xc * Y) / Math.max(1e-4, yc);
+  const Z = ((1.0 - xc - yc) * Y) / Math.max(1e-4, yc);
+
+  // CIE XYZ -> Linear sRGB (IEC 61966-2-1 D65)
+  let r = Math.max(0, 3.2404542 * X - 1.5371385 * Y - 0.4985314 * Z);
+  let g = Math.max(0, -0.969266 * X + 1.8760108 * Y + 0.041556 * Z);
+  let b = Math.max(0, 0.0556434 * X - 0.2040259 * Y + 1.0572252 * Z);
+
+  const peak = Math.max(1e-6, r, g, b);
+  r /= peak;
+  g /= peak;
+  b /= peak;
+  return [r, g, b];
 }
 
 /**
  * Returns gamma-encoded sRGB [0..1] suitable for CSS, HTML Canvas, and SVG.
  */
 export function kelvinToRgb(tempK: number): [number, number, number] {
-  const safeK = Number.isFinite(tempK) ? tempK : 5800;
-  const t = Math.max(1800, Math.min(35000, safeK)) / 100;
-
-  // Smooth C^1 Hermite blend across 6400..6800 K to remove the Helland 6600 K jump
-  if (t <= 64) return kelvinBranchLow(t);
-  if (t >= 68) return kelvinBranchHigh(t);
-
-  const u = (t - 64) / 4;
-  const w = u * u * (3 - 2 * u);
-  const lo = kelvinBranchLow(t);
-  const hi = kelvinBranchHigh(t);
+  const [lr, lg, lb] = kelvinToLinearRgb(tempK);
   return [
-    lo[0] * (1 - w) + hi[0] * w,
-    lo[1] * (1 - w) + hi[1] * w,
-    lo[2] * (1 - w) + hi[2] * w,
-  ];
-}
-
-/**
- * Returns physically linear sRGB [0..1] for Three.js Color / WebGL shader uniforms
- * under SRGBColorSpace output and ACESFilmicToneMapping (avoids double-gamma washout).
- */
-export function kelvinToLinearRgb(tempK: number): [number, number, number] {
-  const [r, g, b] = kelvinToRgb(tempK);
-  return [
-    srgbChannelToLinear(r),
-    srgbChannelToLinear(g),
-    srgbChannelToLinear(b),
+    linearChannelToSrgb(lr),
+    linearChannelToSrgb(lg),
+    linearChannelToSrgb(lb),
   ];
 }
 

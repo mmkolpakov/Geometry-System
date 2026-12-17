@@ -56,9 +56,9 @@ export class ObservatoryCameraRig {
       this.applyActiveConstraints();
     });
 
-    this.domElement.addEventListener("wheel", this.onWheel, { passive: false });
-    this.domElement.addEventListener("touchstart", this.onTouchStart, { passive: true });
-    this.domElement.addEventListener("touchmove", this.onTouchMove, { passive: false });
+    this.domElement.addEventListener("wheel", this.onWheel, { passive: false, capture: true });
+    this.domElement.addEventListener("touchstart", this.onTouchStart, { passive: false, capture: true });
+    this.domElement.addEventListener("touchmove", this.onTouchMove, { passive: false, capture: true });
     this.domElement.addEventListener("touchend", this.onTouchEnd, { passive: true });
     this.domElement.addEventListener("touchcancel", this.onTouchEnd, { passive: true });
   }
@@ -184,7 +184,7 @@ export class ObservatoryCameraRig {
     const dir = new THREE.Vector3();
 
     if (bias === "bunker") {
-      dir.copy(side).multiplyScalar(0.82).addScaledVector(up, 0.34).addScaledVector(sunDir, -0.42);
+      dir.copy(side).multiplyScalar(0.76).addScaledVector(up, 0.34).addScaledVector(sunDir, 0.55);
     } else if (bias === "pluto") {
       dir.copy(sunDir).multiplyScalar(0.65).addScaledVector(side, 0.55).addScaledVector(up, 0.45);
     } else {
@@ -294,6 +294,7 @@ export class ObservatoryCameraRig {
   private onWheel = (e: WheelEvent): void => {
     if (this.zoomMode !== "fov") return;
     e.preventDefault();
+    e.stopPropagation();
     const dir = Math.sign(e.deltaY);
     if (dir === 0) return;
     const step = dir * Math.min(8, Math.max(2.2, Math.abs(e.deltaY) * 0.04));
@@ -301,15 +302,22 @@ export class ObservatoryCameraRig {
   };
 
   private onTouchStart = (e: TouchEvent): void => {
-    if (this.zoomMode !== "fov" || e.touches.length !== 2) return;
-    const a = e.touches[0];
-    const b = e.touches[1];
-    this.pinchStartDist = Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY);
+    if (this.zoomMode !== "fov") return;
+    if (e.touches.length >= 2) {
+      e.preventDefault();
+      e.stopPropagation();
+      this.controls.enableRotate = false;
+      this.controls.enablePan = false;
+      const a = e.touches[0];
+      const b = e.touches[1];
+      this.pinchStartDist = Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY);
+    }
   };
 
   private onTouchMove = (e: TouchEvent): void => {
-    if (this.zoomMode !== "fov" || e.touches.length !== 2 || this.pinchStartDist <= 1) return;
+    if (this.zoomMode !== "fov" || e.touches.length < 2 || this.pinchStartDist <= 1) return;
     e.preventDefault();
+    e.stopPropagation();
     const a = e.touches[0];
     const b = e.touches[1];
     const dist = Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY);
@@ -318,8 +326,12 @@ export class ObservatoryCameraRig {
     this.setOpticalFov(this.targetFov * Math.pow(ratio, 0.9), true);
   };
 
-  private onTouchEnd = (): void => {
-    this.pinchStartDist = 0;
+  private onTouchEnd = (e: TouchEvent): void => {
+    if (e.touches.length < 2) {
+      this.pinchStartDist = 0;
+      this.controls.enableRotate = true;
+      this.controls.enablePan = this.activeEnablePan;
+    }
   };
 
   update(
@@ -443,9 +455,9 @@ export class ObservatoryCameraRig {
       window.clearTimeout(this.fovSyncTimer);
       this.fovSyncTimer = null;
     }
-    this.domElement.removeEventListener("wheel", this.onWheel);
-    this.domElement.removeEventListener("touchstart", this.onTouchStart);
-    this.domElement.removeEventListener("touchmove", this.onTouchMove);
+    this.domElement.removeEventListener("wheel", this.onWheel, { capture: true });
+    this.domElement.removeEventListener("touchstart", this.onTouchStart, { capture: true });
+    this.domElement.removeEventListener("touchmove", this.onTouchMove, { capture: true });
     this.domElement.removeEventListener("touchend", this.onTouchEnd);
     this.domElement.removeEventListener("touchcancel", this.onTouchEnd);
     this.controls.dispose();

@@ -11,12 +11,13 @@ import { SegmentedControl } from "../components/SegmentedControl";
 import { SliderControl } from "../components/SliderControl";
 
 export function SurfaceSkyControls({ depth }: { depth: DepthLevel }) {
-  const { locale, triplePreset, triplePlaying, surfaceFov, sim, requestSurfaceAim, patch } =
+  const { locale, triplePreset, triplePlaying, tripleSpeed, surfaceFov, sim, requestSurfaceAim, patch } =
     useObservatoryStore(
       useShallow((s) => ({
         locale: s.locale,
         triplePreset: s.triplePreset,
         triplePlaying: s.triplePlaying,
+        tripleSpeed: s.tripleSpeed,
         surfaceFov: s.surfaceFov,
         sim: s.sim,
         requestSurfaceAim: s.requestSurfaceAim,
@@ -26,6 +27,13 @@ export function SurfaceSkyControls({ depth }: { depth: DepthLevel }) {
 
   const ui = UI_STRINGS[locale];
   const sky = sim.sky;
+  const wrappedDeg = ((sky.planetSpinDeg % 360) + 360) % 360;
+  const totalMins = Math.floor((wrappedDeg / 360) * 24 * 60);
+  const clockHH = String(Math.floor(totalMins / 60) % 24).padStart(2, "0");
+  const clockMM = String(totalMins % 60).padStart(2, "0");
+  const trisolaranDays = (sky.planetSpinDeg / 360).toFixed(1);
+  const visibleSunsCount = sky.stars.filter((s) => s.altitudeDeg > 0).length;
+
   const eraText =
     sky.era === "frozen"
       ? ui.eraFrozen
@@ -43,6 +51,34 @@ export function SurfaceSkyControls({ depth }: { depth: DepthLevel }) {
     <div className="space-y-3">
       <div className={`rounded-xl border px-3 py-2 text-xs font-medium ${eraCls}`}>
         {eraText}
+      </div>
+
+      {/* Clear Planetary Clock, Visible Suns & Orbital Cycle */}
+      <div className="obs-card grid grid-cols-3 gap-1.5 rounded-xl p-2 font-mono-tabular text-[11px]">
+        <div>
+          <div className="text-[10px] text-ink-muted">
+            {locale === "ru" ? "Сутки планеты" : locale === "zh-CN" ? "行星地方时" : "Local Solar"}
+          </div>
+          <div className="text-sm font-semibold text-amber-bright">
+            {clockHH}:{clockMM}
+          </div>
+        </div>
+        <div>
+          <div className="text-[10px] text-ink-muted">
+            {locale === "ru" ? "Обороты" : locale === "zh-CN" ? "自转日数" : "Rotation"}
+          </div>
+          <div className="text-sm font-semibold text-cyan-bright">
+            {trisolaranDays} d
+          </div>
+        </div>
+        <div>
+          <div className="text-[10px] text-ink-muted">
+            {locale === "ru" ? "Над горизонтом" : locale === "zh-CN" ? "地平线上" : "Suns Visible"}
+          </div>
+          <div className="text-sm font-semibold text-ink-primary">
+            {visibleSunsCount} / 3
+          </div>
+        </div>
       </div>
 
       <SegmentedControl
@@ -89,13 +125,29 @@ export function SurfaceSkyControls({ depth }: { depth: DepthLevel }) {
           ))}
         </div>
 
-        <button
-          type="button"
-          onClick={() => patch({ triplePlaying: !triplePlaying })}
-          className="flex items-center gap-1.5 rounded-lg border border-white/15 bg-white/6 px-3 py-1 text-xs font-medium text-ink-primary transition hover:bg-white/12"
-        >
-          <span>{triplePlaying ? ui.pause : ui.play}</span>
-        </button>
+        <div className="flex flex-wrap items-center gap-1.5">
+          <button
+            type="button"
+            onClick={() => patch({ triplePlaying: !triplePlaying })}
+            className="flex items-center gap-1.5 rounded-lg border border-white/15 bg-white/6 px-3 py-1.5 text-xs font-medium text-ink-primary transition hover:bg-white/12"
+          >
+            <span>{triplePlaying ? ui.pause : ui.play}</span>
+          </button>
+          {[0.25, 1, 3].map((spd) => (
+            <button
+              key={spd}
+              type="button"
+              onClick={() => patch({ tripleSpeed: spd })}
+              className={`rounded-lg border px-2 py-1 text-[11px] font-mono-tabular transition ${
+                Math.abs(tripleSpeed - spd) < 0.08
+                  ? "border-amber/60 bg-amber/15 text-amber-bright"
+                  : "border-white/12 bg-white/4 text-ink-secondary hover:bg-white/10"
+              }`}
+            >
+              {spd}×
+            </button>
+          ))}
+        </div>
       </div>
 
       <div className="grid grid-cols-2 gap-1.5 font-mono-tabular text-xs">

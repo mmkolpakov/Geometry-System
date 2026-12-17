@@ -1,11 +1,12 @@
 /**
- * Act 06 — Relativistic Photoid Strike, Escape Dynamics & Kip-Thorne Gargantua Dilation.
+ * Act 06 — Decoupled Mode A (Relativistic Photoid Core-Outward Stellar Disruption)
+ * and Mode B (Schwarzschild Geodesic Black Hole + Special Relativity Proper-Time Dilation).
  */
 
 import * as THREE from "three";
 import { ASTRO } from "../../domain/constants";
 import { hashIndex } from "../../domain/random";
-import { computePhotoidImpact } from "../../domain/sagaPhysics";
+import { computePhotoidImpact, computeTimeDilation } from "../../domain/sagaPhysics";
 import type { ObservatoryState } from "../../state/observatoryStore";
 import { createGargantuaBlackHole, type GargantuaHandle } from "../shaders/blackHole";
 import { PALETTE } from "../palette";
@@ -16,6 +17,8 @@ import {
   PHOTOID_DEBRIS_VERTEX,
   PLASMA_DETONATION_FRAGMENT,
   PLASMA_DETONATION_VERTEX,
+  VACUUM_JET_FRAGMENT,
+  VACUUM_JET_VERTEX,
   createAtmosphereRimMaterial,
 } from "../shaders";
 import type {
@@ -29,8 +32,8 @@ export class PhotoidTimeScene implements ISceneController {
   readonly actId = "photoid-time" as const;
   readonly group = new THREE.Group();
   readonly camera: CameraPreset = {
-    pos: [-0.85, 3.2, 10.8],
-    target: [-0.85, 0, 0],
+    pos: [0, 3.1, 9.4],
+    target: [0, 0, 0],
     fov: 44,
     near: 0.1,
     far: 1400,
@@ -40,8 +43,12 @@ export class PhotoidTimeScene implements ISceneController {
 
   private starRoot = new THREE.Group();
   private starMesh: THREE.Mesh;
+  private starMat: THREE.ShaderMaterial;
   private starCorona: THREE.Sprite;
   private starCoronaShell: THREE.Mesh;
+  private remnantCore: THREE.Mesh;
+  private exitJetMesh: THREE.Mesh;
+  private exitJetMat: THREE.ShaderMaterial;
   private photoidGroup = new THREE.Group();
   private wakeCone: THREE.Mesh;
   private shockShell: THREE.Mesh;
@@ -49,22 +56,24 @@ export class PhotoidTimeScene implements ISceneController {
   private plasmaMat: THREE.ShaderMaterial;
   private debrisStream: THREE.Points;
   private debrisMat: THREE.ShaderMaterial;
-  private ejectaMesh: THREE.InstancedMesh;
-  private ejectaDummy = new THREE.Object3D();
-  private ejectaDirs: THREE.Vector3[] = [];
-  private clockRoot!: THREE.Group;
   private systemPlanets: {
     mesh: THREE.Mesh;
     orbit: THREE.Line;
     radius: number;
     speed: number;
     phase: number;
+    flashMat: THREE.MeshStandardMaterial;
   }[] = [];
+
+  private dilationRoot = new THREE.Group();
+  private clockRoot!: THREE.Group;
   private clockOuterPivot = new THREE.Group();
   private clockInnerPivot = new THREE.Group();
   private innerClockAngle = 0;
   private gargantuaHandle: GargantuaHandle;
   private gargantuaGroup = new THREE.Group();
+
+  private lastMode: "strike" | "dilation" = "strike";
   private lastFocusCounter = 0;
   private lastReplayCounter = 0;
   private replayOffset = 0;
@@ -75,32 +84,72 @@ export class PhotoidTimeScene implements ISceneController {
 
   constructor(ctx: EngineContext) {
     const { assets } = ctx;
-    this.starRoot.position.set(-2.2, 0, 0);
+    this.starRoot.position.set(0, 0, 0);
     this.group.add(this.starRoot);
 
-    this.starCorona = ctx.createCoronaSprite(ASTRO.SOLAR_TEFF_K, 3.6);
+    this.starCorona = ctx.createCoronaSprite(ASTRO.SOLAR_TEFF_K, 3.6, 0.42);
     this.starCoronaShell = ctx.createCoronaShell(ASTRO.SOLAR_TEFF_K, 1.42);
-    const starFlare = ctx.createAnamorphicFlare(ASTRO.SOLAR_TEFF_K, 4.8, 1.1, 0.30);
+    this.starMat = ctx.createStarMaterial(ASTRO.SOLAR_TEFF_K);
     this.starMesh = new THREE.Mesh(
-      new THREE.SphereGeometry(0.62, 42, 26),
-      ctx.createStarMaterial(ASTRO.SOLAR_TEFF_K),
+      new THREE.SphereGeometry(0.62, 48, 30),
+      this.starMat,
     );
-    this.starMesh.add(this.starCorona, this.starCoronaShell, starFlare);
+    this.starMesh.add(this.starCorona, this.starCoronaShell);
     this.starRoot.add(this.starMesh);
 
-    this.starRoot.add(new THREE.PointLight("#fff2d6", 3.8, 20, 0.35));
+    // Stripped white-blue degenerate core remnant revealed briefly when outer solar envelope unbinds
+    this.remnantCore = new THREE.Mesh(
+      new THREE.SphereGeometry(0.14, 24, 16),
+      new THREE.MeshBasicMaterial({
+        color: new THREE.Color(2.4, 3.2, 4.6),
+        transparent: true,
+        opacity: 0,
+      }),
+    );
+    this.remnantCore.visible = false;
+    this.starRoot.add(this.remnantCore);
+
+    // Antipodal relativistic exit jet breaking out the +X stellar hemisphere
+    const jetGeo = new THREE.CylinderGeometry(0.38, 0.045, 2.2, 20, 1, true);
+    jetGeo.translate(0, 1.1, 0);
+    jetGeo.rotateZ(-Math.PI / 2);
+    this.exitJetMat = new THREE.ShaderMaterial({
+      vertexShader: VACUUM_JET_VERTEX,
+      fragmentShader: VACUUM_JET_FRAGMENT,
+      uniforms: {
+        uTime: ctx.uGlobalTime,
+        uProgress: { value: 0 },
+        uCoreColor: { value: new THREE.Color(2.2, 2.8, 4.2) },
+        uOuterColor: { value: new THREE.Color(1.4, 1.1, 2.2) },
+        uOpacity: { value: 0 },
+      },
+      transparent: true,
+      depthWrite: false,
+      side: THREE.DoubleSide,
+      blending: THREE.AdditiveBlending,
+    });
+    this.exitJetMesh = new THREE.Mesh(jetGeo, this.exitJetMat);
+    this.exitJetMesh.position.set(0.55, 0, 0);
+    this.exitJetMesh.visible = false;
+    this.starRoot.add(this.exitJetMesh);
+
+    this.starRoot.add(new THREE.PointLight("#fff8ee", 4.2, 24, 0.35));
 
     const pSpecs = [
-      { radius: 1.48, size: 0.026, tex: "mars.webp", speed: 1.18, phase: 0.4, hasRing: false, hasAtmo: false },
-      { radius: 1.94, size: 0.036, tex: "earth.png", speed: 0.78, phase: 2.2, hasRing: false, hasAtmo: true },
-      { radius: 2.48, size: 0.048, tex: "saturn.jpg", speed: 0.49, phase: 4.5, hasRing: true, hasAtmo: false },
+      { radius: 1.48, size: 0.032, tex: "mars.webp", speed: 1.12, phase: 0.4, hasRing: false, hasAtmo: false },
+      { radius: 2.02, size: 0.042, tex: "earth.png", speed: 0.74, phase: 2.2, hasRing: false, hasAtmo: true },
+      { radius: 2.68, size: 0.056, tex: "saturn.jpg", speed: 0.46, phase: 4.5, hasRing: true, hasAtmo: false },
     ];
     for (const ps of pSpecs) {
       const tex = assets.loadImageTexture(`./textures/${ps.tex}`);
-      const pMesh = new THREE.Mesh(
-        new THREE.SphereGeometry(ps.size, 24, 16),
-        new THREE.MeshStandardMaterial({ map: tex, roughness: 0.78, metalness: 0.04 }),
-      );
+      const pMat = new THREE.MeshStandardMaterial({
+        map: tex,
+        roughness: 0.78,
+        metalness: 0.04,
+        emissive: "#000000",
+        emissiveIntensity: 0,
+      });
+      const pMesh = new THREE.Mesh(new THREE.SphereGeometry(ps.size, 24, 16), pMat);
       if (ps.hasAtmo) {
         pMesh.add(
           new THREE.Mesh(
@@ -118,7 +167,7 @@ export class PhotoidTimeScene implements ISceneController {
             createAtmosphereRimMaterial(
               new THREE.Color(0.35, 0.72, 1.35),
               1.25,
-              new THREE.Vector3(-2.2, 0, 0),
+              new THREE.Vector3(0, 0, 0),
             ),
           ),
         );
@@ -153,7 +202,7 @@ export class PhotoidTimeScene implements ISceneController {
       }
       const pOrbit = new THREE.Line(
         new THREE.BufferGeometry().setFromPoints(pts),
-        new THREE.LineBasicMaterial({ color: "#8ca4c8", transparent: true, opacity: 0.22 }),
+        new THREE.LineBasicMaterial({ color: "#8ca4c8", transparent: true, opacity: 0.24 }),
       );
       this.starRoot.add(pMesh, pOrbit);
       this.systemPlanets.push({
@@ -162,43 +211,18 @@ export class PhotoidTimeScene implements ISceneController {
         radius: ps.radius,
         speed: ps.speed,
         phase: ps.phase,
+        flashMat: pMat,
       });
     }
 
-    const ejCount = 48;
-    for (let i = 0; i < ejCount; i++) {
-      const u = hashIndex(i, 1);
-      const v = hashIndex(i, 2);
-      const theta = u * Math.PI * 2;
-      const phi = Math.acos(2 * v - 1);
-      this.ejectaDirs.push(
-        new THREE.Vector3(
-          Math.sin(phi) * Math.cos(theta) + 0.35,
-          Math.cos(phi) * 0.55,
-          Math.sin(phi) * Math.sin(theta),
-        ).normalize(),
-      );
-    }
-    this.ejectaMesh = new THREE.InstancedMesh(
-      new THREE.ConeGeometry(0.028, 0.34, 8).rotateX(Math.PI / 2),
-      new THREE.MeshBasicMaterial({
-        color: new THREE.Color(1.45, 0.76, 0.28),
-        transparent: true,
-        opacity: 0.88,
-      }),
-      ejCount,
-    );
-    this.ejectaMesh.visible = false;
-    this.starRoot.add(this.ejectaMesh);
-
     this.shockShell = new THREE.Mesh(
-      new THREE.SphereGeometry(1, 32, 20),
+      new THREE.SphereGeometry(1, 36, 24),
       new THREE.ShaderMaterial({
         vertexShader: PHOTOID_DEBRIS_VERTEX,
         fragmentShader: PHOTOID_DEBRIS_FRAGMENT,
         uniforms: {
           uTime: ctx.uGlobalTime,
-          uOpacity: { value: 0.48 },
+          uOpacity: { value: 0.62 },
         },
         transparent: true,
         depthWrite: false,
@@ -215,32 +239,33 @@ export class PhotoidTimeScene implements ISceneController {
       uniforms: {
         uTime: ctx.uGlobalTime,
         uProgress: { value: 0 },
-        uCoreColor: { value: new THREE.Color(1.9, 1.65, 1.05) },
-        uOuterColor: { value: new THREE.Color(1.35, 0.42, 0.08) },
+        uCoreColor: { value: new THREE.Color(2.4, 2.9, 3.8) },
+        uOuterColor: { value: new THREE.Color(1.75, 0.68, 0.22) },
         uOpacity: { value: 0 },
       },
       transparent: true,
       depthWrite: false,
       blending: THREE.AdditiveBlending,
     });
-    this.plasmaShell = new THREE.Mesh(new THREE.SphereGeometry(0.95, 28, 18), this.plasmaMat);
+    this.plasmaShell = new THREE.Mesh(new THREE.SphereGeometry(0.95, 36, 24), this.plasmaMat);
     this.plasmaShell.visible = false;
     this.starRoot.add(this.plasmaShell);
 
+    // Pinpoint relativistic photoid projectile + Cherenkov bow streak
     const core = new THREE.Mesh(
-      new THREE.SphereGeometry(0.048, 16, 12),
-      new THREE.MeshBasicMaterial({ color: new THREE.Color(1.75, 2.15, 2.65) }),
+      new THREE.SphereGeometry(0.022, 14, 10),
+      new THREE.MeshBasicMaterial({ color: new THREE.Color(2.2, 2.8, 3.6) }),
     );
-    const photoidFlare = ctx.createAnamorphicFlare(11000, 1.15, 0.24, 0.38);
+    core.scale.set(1.9, 0.55, 0.55);
     this.wakeCone = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.035, 0.22, 2.4, 28, 1, true),
+      new THREE.CylinderGeometry(0.11, 0.015, 2.2, 24, 1, true),
       new THREE.ShaderMaterial({
         vertexShader: MACH_WAKE_VERTEX,
         fragmentShader: MACH_WAKE_FRAGMENT,
         uniforms: {
           uTime: ctx.uGlobalTime,
-          uColor: { value: new THREE.Color(0.55, 1.38, 2.05) },
-          uOpacity: { value: 0.78 },
+          uColor: { value: new THREE.Color(0.65, 1.55, 2.4) },
+          uOpacity: { value: 0.85 },
         },
         transparent: true,
         side: THREE.DoubleSide,
@@ -249,17 +274,18 @@ export class PhotoidTimeScene implements ISceneController {
       }),
     );
     this.wakeCone.rotation.z = -Math.PI / 2;
-    this.wakeCone.position.x = -1.2;
-    this.photoidGroup.add(core, photoidFlare, this.wakeCone);
+    this.wakeCone.position.x = -1.1;
+    this.photoidGroup.add(core, this.wakeCone);
     this.starRoot.add(this.photoidGroup);
 
-    const debCount = 120;
+    // 520 soft-glow plasma filament & unbinding envelope particles expanding radially from core
+    const debCount = 520;
     const debSeeds = new Float32Array(debCount * 4);
     for (let i = 0; i < debCount; i++) {
-      debSeeds[4 * i] = i / debCount;
-      debSeeds[4 * i + 1] = ((i * 7) % 19) * 0.08;
-      debSeeds[4 * i + 2] = i * 0.31;
-      debSeeds[4 * i + 3] = i * 1.3;
+      debSeeds[4 * i] = hashIndex(i, 1);
+      debSeeds[4 * i + 1] = hashIndex(i, 2);
+      debSeeds[4 * i + 2] = hashIndex(i, 3);
+      debSeeds[4 * i + 3] = hashIndex(i, 4);
     }
     const debGeo = new THREE.BufferGeometry();
     debGeo.setAttribute("position", new THREE.BufferAttribute(new Float32Array(debCount * 3), 3));
@@ -267,32 +293,39 @@ export class PhotoidTimeScene implements ISceneController {
     this.debrisMat = new THREE.ShaderMaterial({
       vertexShader: /* glsl */ `
         attribute vec4 aSeed;
-        uniform float uTime;
         uniform float uPostCycle;
         varying float vAlpha;
+        varying float vHeat;
         void main() {
-          float ph = fract(aSeed.x + uTime * 0.18);
-          float a = ph * 6.2831853 + aSeed.z;
-          float rad = 0.72 + aSeed.y + uPostCycle * 1.45 + sin(ph * 3.14159) * 0.22;
-          vec3 pos = vec3(cos(a) * rad, sin(aSeed.w + uTime * 0.6) * 0.14, sin(a) * rad);
-          vAlpha = smoothstep(0.0, 0.15, uPostCycle) * (1.0 - smoothstep(0.7, 1.0, uPostCycle));
+          float theta = aSeed.x * 6.2831853;
+          float phi = acos(2.0 * aSeed.y - 1.0);
+          float speed = 0.85 + aSeed.z * 2.65;
+          // Bias subtle relativistic jet anisotropy along +X impact axis
+          vec3 dir = normalize(vec3(sin(phi) * cos(theta) + 0.42, cos(phi) * 0.78, sin(phi) * sin(theta)));
+          float r = 0.25 + uPostCycle * speed * 1.45;
+          vec3 pos = dir * r;
+          vHeat = clamp(1.0 - uPostCycle * (0.45 + 0.45 * aSeed.w), 0.0, 1.0);
+          vAlpha = smoothstep(0.02, 0.14, uPostCycle) * (1.0 - smoothstep(0.68, 1.0, uPostCycle));
           vec4 mv = modelViewMatrix * vec4(pos, 1.0);
-          gl_PointSize = clamp(24.0 / max(1.0, -mv.z), 2.0, 11.0);
+          gl_PointSize = clamp((36.0 * (0.5 + 0.7 * aSeed.z)) / max(1.0, -mv.z), 2.5, 16.0);
           gl_Position = projectionMatrix * mv;
         }
       `,
       fragmentShader: /* glsl */ `
         varying float vAlpha;
+        varying float vHeat;
         void main() {
           vec2 uv = gl_PointCoord - 0.5;
           float r = length(uv);
           if (r > 0.5 || vAlpha < 0.01) discard;
-          float core = exp(-r * r * 20.0);
-          gl_FragColor = vec4(1.35, 0.82, 0.42, core * vAlpha * 0.72);
+          float core = exp(-r * r * 18.0);
+          vec3 hot = vec3(2.2, 2.5, 3.2);
+          vec3 ember = vec3(1.45, 0.58, 0.18);
+          vec3 col = mix(ember, hot, vHeat);
+          gl_FragColor = vec4(col, core * vAlpha * 0.85);
         }
       `,
       uniforms: {
-        uTime: { value: 0 },
         uPostCycle: { value: 0 },
       },
       transparent: true,
@@ -303,36 +336,34 @@ export class PhotoidTimeScene implements ISceneController {
     this.debrisStream.frustumCulled = false;
     this.starRoot.add(this.debrisStream);
 
+    // Mode B: Centered Schwarzschild Black Hole & Always-Visible Proper-Time Clocks
+    this.group.add(this.dilationRoot);
     this.gargantuaHandle = createGargantuaBlackHole(
-      2.95,
+      3.15,
       ctx.isSoftwareRenderer,
       ctx.assets.milkyWayTex,
     );
     this.gargantuaGroup.add(this.gargantuaHandle.mesh);
-    this.gargantuaGroup.position.set(3.8, 0.15, -0.5);
+    this.gargantuaGroup.position.set(0, 0, 0);
     this.gargantuaGroup.rotation.z = -0.14;
-    this.gargantuaGroup.scale.setScalar(0.56);
-    this.group.add(this.gargantuaGroup);
+    this.gargantuaGroup.scale.setScalar(0.72);
+    this.dilationRoot.add(this.gargantuaGroup);
 
     const clockRoot = new THREE.Group();
     this.clockRoot = clockRoot;
-    clockRoot.position.set(
-      this.gargantuaGroup.position.x,
-      this.gargantuaGroup.position.y + 0.14,
-      this.gargantuaGroup.position.z,
-    );
-    this.group.add(clockRoot);
+    clockRoot.position.set(0, 0.12, 0);
+    this.dilationRoot.add(clockRoot);
 
     const outerRing = new THREE.Mesh(
-      new THREE.TorusGeometry(2.74, 0.011, 10, 96),
-      new THREE.MeshBasicMaterial({ color: PALETTE.amber, transparent: true, opacity: 0.28 }),
+      new THREE.TorusGeometry(2.85, 0.012, 10, 96),
+      new THREE.MeshBasicMaterial({ color: PALETTE.amber, transparent: true, opacity: 0.34 }),
     );
     outerRing.rotation.x = Math.PI / 2;
     clockRoot.add(outerRing);
 
     const innerRing = new THREE.Mesh(
-      new THREE.TorusGeometry(2.22, 0.011, 10, 96),
-      new THREE.MeshBasicMaterial({ color: PALETTE.cyan, transparent: true, opacity: 0.30 }),
+      new THREE.TorusGeometry(2.26, 0.012, 10, 96),
+      new THREE.MeshBasicMaterial({ color: PALETTE.cyan, transparent: true, opacity: 0.36 }),
     );
     innerRing.rotation.x = Math.PI / 2;
     clockRoot.add(innerRing);
@@ -341,12 +372,12 @@ export class PhotoidTimeScene implements ISceneController {
     for (let i = 0; i < 12; i++) {
       const a = (i / 12) * Math.PI * 2;
       tickPts.push(
-        Math.cos(a) * 2.64,
+        Math.cos(a) * 2.74,
         0,
-        Math.sin(a) * 2.64,
-        Math.cos(a) * 2.86,
+        Math.sin(a) * 2.74,
+        Math.cos(a) * 2.98,
         0,
-        Math.sin(a) * 2.86,
+        Math.sin(a) * 2.98,
       );
     }
     const tickGeo = new THREE.BufferGeometry();
@@ -354,35 +385,36 @@ export class PhotoidTimeScene implements ISceneController {
     clockRoot.add(
       new THREE.LineSegments(
         tickGeo,
-        new THREE.LineBasicMaterial({ color: PALETTE.amber, transparent: true, opacity: 0.22 }),
+        new THREE.LineBasicMaterial({ color: PALETTE.amber, transparent: true, opacity: 0.28 }),
       ),
     );
 
     const outerHand = new THREE.Mesh(
-      new THREE.SphereGeometry(0.084, 16, 12),
-      new THREE.MeshBasicMaterial({ color: new THREE.Color(1.35, 1.05, 0.52) }),
+      new THREE.SphereGeometry(0.095, 16, 12),
+      new THREE.MeshBasicMaterial({ color: new THREE.Color(1.45, 1.12, 0.56) }),
     );
-    outerHand.position.set(2.74, 0, 0);
+    outerHand.position.set(2.85, 0, 0);
     this.clockOuterPivot.add(outerHand);
 
     const innerHand = new THREE.Mesh(
-      new THREE.SphereGeometry(0.072, 16, 12),
-      new THREE.MeshBasicMaterial({ color: new THREE.Color(0.58, 1.18, 1.42) }),
+      new THREE.SphereGeometry(0.082, 16, 12),
+      new THREE.MeshBasicMaterial({ color: new THREE.Color(0.65, 1.32, 1.62) }),
     );
-    innerHand.position.set(2.22, 0, 0);
+    innerHand.position.set(2.26, 0, 0);
     this.clockInnerPivot.add(innerHand);
 
     clockRoot.add(this.clockOuterPivot, this.clockInnerPivot);
+    this.dilationRoot.visible = false;
   }
 
   getEnvironment(): ActEnvironmentConfig {
     return {
       selfLit: true,
-      ambientIntensity: 0.24,
+      ambientIntensity: 0.16,
       keyIntensity: 0,
       showAmbientStars: true,
       showMilkyWay: true,
-      bloomStrength: 0.34,
+      bloomStrength: 0.36,
       shadowMapEnabled: false,
       fog: null,
     };
@@ -394,12 +426,18 @@ export class PhotoidTimeScene implements ISceneController {
       this.lastReplayCounter = state.photoidReplayCounter;
       this.replayOffset = this.lastElapsed;
     }
-    if (state.photoidFocusCounter !== this.lastFocusCounter) {
+
+    const isStrike = state.photoidMode === "strike";
+    this.starRoot.visible = isStrike;
+    this.dilationRoot.visible = !isStrike;
+
+    if (state.photoidMode !== this.lastMode || state.photoidFocusCounter !== this.lastFocusCounter) {
+      this.lastMode = state.photoidMode;
       this.lastFocusCounter = state.photoidFocusCounter;
-      if (state.photoidFocus === "gargantua" && state.dilationRsRatio > 0.02) {
-        ctx.flyToPoint(this.gargantuaGroup.position, 4.4);
+      if (isStrike) {
+        ctx.flyToPoint(new THREE.Vector3(0, 0, 0), 7.6);
       } else {
-        ctx.flyToPoint(new THREE.Vector3(-1.8, 0, 0), 7.2);
+        ctx.flyToPoint(new THREE.Vector3(0, 0.1, 0), 5.6);
       }
     }
 
@@ -416,116 +454,141 @@ export class PhotoidTimeScene implements ISceneController {
       );
     }
     const metrics = this.cachedMetrics;
-    const period = 4.8;
-    const cycle = (simElapsed / period) % 1;
-    // Pinpoint Photoid pierces right into the core [0..0.44], triggering core tension delay [0.44..0.54] before disruption
-    const approachFrac = Math.min(1, cycle / 0.44);
-    this.photoidGroup.visible = cycle < 0.48;
-    this.photoidGroup.position.set(-5.2 + approachFrac * 5.38, 0, 0);
 
-    const beamWidth = Math.max(
-      0.1,
-      (0.56 / Math.pow(Math.log10(metrics.gamma + 1) + 1, 0.85)),
-    );
-    this.wakeCone.scale.set(beamWidth, 1, beamWidth);
+    if (isStrike) {
+      // 10.5s multi-stage core-outward disruption cycle
+      const period = 10.5;
+      const cycle = (simElapsed / period) % 1;
+      const approachFrac = Math.min(1, cycle / 0.18);
+      this.photoidGroup.visible = cycle < 0.21;
+      this.photoidGroup.position.set(-5.6 + approachFrac * 5.65, 0, 0);
 
-    const penetrationDelay = cycle >= 0.44 && cycle < 0.54 ? (cycle - 0.44) / 0.1 : 0;
-    const postCycle = Math.max(0, (cycle - 0.54) / 0.44);
-    const strength = Math.min(
-      1,
-      Math.log10(metrics.ratioToSunBinding * 100 + 1) / 3,
-    );
-    this.shockShell.visible = postCycle > 0 && postCycle < 1 && strength > 0.12;
-    if (this.shockShell.visible) {
-      this.shockShell.scale.setScalar(0.65 + postCycle * (1.45 + strength * 1.15));
-      const sm = this.shockShell.material as THREE.ShaderMaterial;
-      sm.uniforms.uOpacity.value = Math.sin(postCycle * Math.PI) * 0.58;
-    }
+      const beamWidth = Math.max(
+        0.12,
+        0.58 / Math.pow(Math.log10(metrics.gamma + 1) + 1, 0.85),
+      );
+      this.wakeCone.scale.set(beamWidth, 1, beamWidth);
 
-    this.plasmaShell.visible = postCycle > 0 && postCycle < 0.85 && metrics.canUnbindSun;
-    if (this.plasmaShell.visible) {
-      const pProg = postCycle / 0.85;
-      // Cap plasma shell cleanly below innermost planet orbit (1.48) so unconsumed planets never render inside it
-      this.plasmaShell.scale.setScalar(0.68 + pProg * 0.62);
-      this.plasmaMat.uniforms.uProgress.value = pProg;
-      this.plasmaMat.uniforms.uOpacity.value = Math.sin(pProg * Math.PI) * 0.86;
-    }
+      const energyStrength = Math.min(1, Math.log10(metrics.ratioToSunBinding * 100 + 1) / 3);
+      const penetration = cycle >= 0.17 && cycle < 0.27 ? (cycle - 0.17) / 0.10 : 0;
+      const rupturePhase = metrics.canUnbindSun
+        ? THREE.MathUtils.clamp((cycle - 0.24) / 0.24, 0, 1)
+        : energyStrength > 0.35
+          ? THREE.MathUtils.clamp((cycle - 0.22) / 0.16, 0, 0.12 * energyStrength)
+          : 0;
+      const breakoutPhase = THREE.MathUtils.clamp((cycle - 0.45) / 0.50, 0, 1);
 
-    const unboundPhase =
-      metrics.canUnbindSun && postCycle > 0
-        ? Math.min(1, postCycle)
-        : 0;
-    const flash = unboundPhase > 0 ? Math.sin(Math.min(1, unboundPhase) * Math.PI) : 0;
-    const corePulse = penetrationDelay > 0 ? 1 + Math.sin(penetrationDelay * 24) * 0.045 + penetrationDelay * 0.08 : 1;
-    this.starMesh.scale.setScalar(corePulse + flash * 0.44);
-    (this.starCorona.material as THREE.SpriteMaterial).opacity =
-      0.56 * (1 - flash * 0.55);
-
-    this.ejectaMesh.visible = unboundPhase > 0.02 && unboundPhase < 0.96;
-    if (this.ejectaMesh.visible) {
-      const d = this.ejectaDummy;
-      for (let i = 0; i < this.ejectaDirs.length; i++) {
-        const dir = this.ejectaDirs[i];
-        const dist = 0.65 + unboundPhase * (1.85 + (i % 7) * 0.35);
-        d.position.set(dir.x * dist, dir.y * dist, dir.z * dist);
-        d.lookAt(dir.x * (dist + 1.0), dir.y * (dist + 1.0), dir.z * (dist + 1.0));
-        const s = Math.max(0.18, 1 - unboundPhase * 0.65);
-        d.scale.set(s, s, s * (1.1 + unboundPhase * 1.4));
-        d.updateMatrix();
-        this.ejectaMesh.setMatrixAt(i, d.matrix);
+      // Stage 2: Antipodal +X breakout jet exiting stellar hemisphere ONLY on star-unbinding strikes
+      this.exitJetMesh.visible = metrics.canUnbindSun && cycle >= 0.21 && cycle < 0.48;
+      if (this.exitJetMesh.visible) {
+        const jp = (cycle - 0.21) / 0.27;
+        this.exitJetMat.uniforms.uProgress.value = jp;
+        this.exitJetMat.uniforms.uOpacity.value = Math.sin(jp * Math.PI) * 0.95;
+        this.exitJetMesh.scale.set(0.6 + jp * 1.45, 0.55 + jp * 0.65, 0.55 + jp * 0.65);
       }
-      this.ejectaMesh.instanceMatrix.needsUpdate = true;
-      (this.ejectaMesh.material as THREE.MeshBasicMaterial).opacity =
-        0.9 * (1 - unboundPhase * 0.5);
-    }
 
-    const cycleIndex = Math.floor(simElapsed / period);
-    const impactElapsed = (cycleIndex + 0.52) * period;
-    for (let i = 0; i < this.systemPlanets.length; i++) {
-      const sp = this.systemPlanets[i];
-      if (metrics.canUnbindSun && cycle > 0.52) {
-        const theta0 = impactElapsed * sp.speed + sp.phase;
-        const ox = Math.cos(theta0) * sp.radius;
-        const oz = Math.sin(theta0) * sp.radius;
-        const vMag = Math.sqrt(1.65 / sp.radius) * 1.35;
-        const escapeDist = (cycle - 0.52) * period * vMag;
-        const resetFade = postCycle > 0.84 ? (1 - postCycle) / 0.16 : 1;
-        sp.mesh.position.set(
-          ox - Math.sin(theta0) * escapeDist,
-          0,
-          oz + Math.cos(theta0) * escapeDist,
-        );
-        sp.mesh.scale.setScalar(Math.max(0.05, resetFade));
-        (sp.orbit.material as THREE.LineBasicMaterial).opacity = 0.06;
-      } else {
-        const ang = simElapsed * sp.speed + sp.phase;
-        sp.mesh.position.set(Math.cos(ang) * sp.radius, 0, Math.sin(ang) * sp.radius);
-        sp.mesh.scale.setScalar(1);
-        (sp.orbit.material as THREE.LineBasicMaterial).opacity = 0.24;
+      // Stage 3 & 4: Core-outward swelling & >50,000 K UV cracks proportional to impact energy
+      this.starMat.uniforms.uRupture.value = rupturePhase;
+      this.starMat.uniforms.uCoreHeat.value =
+        penetration > 0
+          ? penetration * (metrics.canUnbindSun ? 0.85 : 0.22 * energyStrength)
+          : metrics.canUnbindSun
+            ? Math.max(0, 1 - breakoutPhase * 1.2) * rupturePhase
+            : 0;
+
+      const starDissolved = metrics.canUnbindSun && breakoutPhase > 0.22;
+      this.starMesh.visible = !starDissolved;
+      if (this.starMesh.visible) {
+        const pulseAmt = metrics.canUnbindSun ? 0.05 : 0.012 * energyStrength;
+        const pulse =
+          penetration > 0 ? 1 + Math.sin(penetration * 28) * pulseAmt + penetration * pulseAmt * 1.4 : 1;
+        const shatterSwell = metrics.canUnbindSun ? breakoutPhase * 1.15 : rupturePhase * 0.08;
+        this.starMesh.scale.setScalar(pulse + shatterSwell);
       }
+      this.remnantCore.visible = metrics.canUnbindSun && breakoutPhase > 0.08;
+      if (this.remnantCore.visible) {
+        const remFade = 1 - THREE.MathUtils.smoothstep(breakoutPhase, 0.65, 1.0);
+        this.remnantCore.scale.setScalar(1.0 + breakoutPhase * 1.8);
+        (this.remnantCore.material as THREE.MeshBasicMaterial).opacity = 0.92 * remFade;
+      }
+
+      (this.starCorona.material as THREE.SpriteMaterial).opacity =
+        0.42 * (starDissolved ? 0.12 : 1.0);
+
+      // Volumetric exploding solar fireball + expanding blast shock ring
+      const strength = energyStrength;
+      this.plasmaShell.visible = metrics.canUnbindSun && breakoutPhase > 0.01 && breakoutPhase < 0.94;
+      if (this.plasmaShell.visible) {
+        const pp = breakoutPhase / 0.94;
+        this.plasmaShell.scale.setScalar(0.68 + pp * 2.85);
+        this.plasmaMat.uniforms.uProgress.value = pp;
+        this.plasmaMat.uniforms.uOpacity.value = Math.sin(pp * Math.PI) * 0.92;
+      }
+
+      this.shockShell.visible = metrics.canUnbindSun && cycle > 0.42 && breakoutPhase < 0.98 && strength > 0.1;
+      const shockMaxSpan = 2.65 + strength * 1.1;
+      const shockRadius = 0.65 + breakoutPhase * shockMaxSpan;
+      if (this.shockShell.visible) {
+        this.shockShell.scale.setScalar(shockRadius);
+        (this.shockShell.material as THREE.ShaderMaterial).uniforms.uOpacity.value =
+          Math.sin(breakoutPhase * Math.PI) * 0.64;
+      }
+
+      this.debrisStream.visible = metrics.canUnbindSun && breakoutPhase > 0.02 && breakoutPhase < 0.98;
+      this.debrisMat.uniforms.uPostCycle.value = breakoutPhase;
+
+      // Stage 5: Each planet stays bound on orbit until the expanding blast wave crosses its orbital radius sp.radius
+      const cycleIndex = Math.floor(simElapsed / period);
+      for (let i = 0; i < this.systemPlanets.length; i++) {
+        const sp = this.systemPlanets[i];
+        const hitBreakout = Math.max(0.01, (sp.radius - 0.65) / shockMaxSpan);
+        const hitCycle = 0.45 + hitBreakout * 0.50;
+        if (metrics.canUnbindSun && cycle > hitCycle) {
+          const hitElapsed = (cycleIndex + hitCycle) * period;
+          const theta0 = hitElapsed * sp.speed + sp.phase;
+          const ox = Math.cos(theta0) * sp.radius;
+          const oz = Math.sin(theta0) * sp.radius;
+          const vMag = Math.sqrt(1.65 / sp.radius) * 0.95;
+          const escapeDist = (cycle - hitCycle) * period * vMag;
+          const hitFront = Math.max(0, 1 - Math.abs(shockRadius - sp.radius) / 0.45);
+          sp.flashMat.emissive.setRGB(1.9, 0.85, 0.25);
+          sp.flashMat.emissiveIntensity = hitFront * 2.2;
+          const resetFade = breakoutPhase > 0.84 ? (1 - breakoutPhase) / 0.16 : 1;
+          sp.mesh.position.set(
+            ox - Math.sin(theta0) * escapeDist,
+            0,
+            oz + Math.cos(theta0) * escapeDist,
+          );
+          sp.mesh.scale.setScalar(Math.max(0.08, resetFade));
+          (sp.orbit.material as THREE.LineBasicMaterial).opacity = 0.06;
+        } else {
+          sp.flashMat.emissiveIntensity = 0;
+          const ang = simElapsed * sp.speed + sp.phase;
+          sp.mesh.position.set(Math.cos(ang) * sp.radius, 0, Math.sin(ang) * sp.radius);
+          sp.mesh.scale.setScalar(1);
+          (sp.orbit.material as THREE.LineBasicMaterial).opacity = 0.24;
+        }
+      }
+    } else {
+      // Mode B: Relativistic Time Dilation (SR velocity + Schwarzschild gravity well, clocks always visible)
+      const rs = state.dilationRsRatio;
+      this.gargantuaGroup.visible = rs > 0.02;
+      this.clockRoot.visible = true;
+      if (this.gargantuaGroup.visible) {
+        this.gargantuaHandle.material.uniforms.uTime.value = elapsed;
+        this.gargantuaHandle.material.uniforms.uBetaMax.value = 0.35 + rs * 0.55;
+        this.gargantuaHandle.material.uniforms.uOpacity.value = Math.min(0.98, 0.58 + rs * 0.52);
+        this.gargantuaHandle.material.uniforms.uHasStarEnv.value = ctx.assets.milkyWayTex.image ? 1 : 0;
+        this.gargantuaGroup.scale.setScalar(0.56 + rs * 0.32);
+      }
+
+      const dil = computeTimeDilation(state.dilationSpeedNines, rs);
+      // Logarithmic dial scaling so differences between high 9s remain clearly perceptible on screen
+      const visualRateDiv = Math.max(1, 1 + Math.log10(Math.max(1, 1 / Math.max(1e-12, dil.properTimeRate))) * 2.4);
+      this.clockOuterPivot.rotation.y = -elapsed * 0.92;
+      this.innerClockAngle -= dt * (0.92 / visualRateDiv);
+      this.clockInnerPivot.rotation.y = this.innerClockAngle;
     }
-
-    this.debrisStream.visible = postCycle > 0.01 && postCycle < 0.98;
-    this.debrisMat.uniforms.uTime.value = simElapsed;
-    this.debrisMat.uniforms.uPostCycle.value = postCycle;
-
-    const rs = state.dilationRsRatio;
-    this.gargantuaGroup.visible = rs > 0.02;
-    this.clockRoot.visible = this.gargantuaGroup.visible;
-    if (this.gargantuaGroup.visible) {
-      this.gargantuaHandle.material.uniforms.uTime.value = elapsed;
-      this.gargantuaHandle.material.uniforms.uBetaMax.value = 0.35 + rs * 0.55;
-      this.gargantuaHandle.material.uniforms.uOpacity.value = Math.min(0.98, 0.55 + rs * 0.55);
-      this.gargantuaHandle.material.uniforms.uHasStarEnv.value = ctx.assets.milkyWayTex.image ? 1 : 0;
-      this.gargantuaGroup.scale.setScalar(0.46 + rs * 0.28);
-    }
-
-    const totalDilation =
-      Math.min(24, Math.max(1, metrics.gamma)) /
-      Math.sqrt(Math.max(0.02, 1 - rs));
-    this.clockOuterPivot.rotation.y = -elapsed * 0.85;
-    this.innerClockAngle -= dt * (0.85 / totalDilation);
-    this.clockInnerPivot.rotation.y = this.innerClockAngle;
   }
 
   dispose(ctx: EngineContext): void {

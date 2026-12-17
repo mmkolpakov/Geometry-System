@@ -27,6 +27,11 @@ const SOLAR_ERAS_META = SOLAR_ERA_IDS.map((id) => ({
 const TARGET_ORDER: readonly string[] = [
   ...SYSTEM_BODIES.solar.map((b) => b.id),
   "ceres",
+  "vesta",
+  "pallas",
+  "halley",
+  "churyumov",
+  "tsuchinshan",
   "pluto",
   "moon",
   "phobos",
@@ -52,6 +57,7 @@ const REAL_2026_TARGETS = [
   "tiangong",
   "arktika-m1",
   "jwst",
+  "parker",
   "tesla-roadster",
   "europa-clipper",
 ] as const;
@@ -66,6 +72,7 @@ const CRISIS_TARGETS = [
 const BUNKER_TARGETS = [
   "bunker-jupiter",
   "halo-city",
+  "bunker-saturn",
   "bunker-uranus",
   "bunker-neptune",
   "pluto-vault",
@@ -83,6 +90,7 @@ export function RedCoastControls({
     solarEra,
     solarYears,
     solarPhysicalScale,
+    showSolarOrbits,
     solarPlaying,
     solarSpeed,
     solarFramePreset,
@@ -100,6 +108,7 @@ export function RedCoastControls({
       solarEra: s.solarEra,
       solarYears: s.solarYears,
       solarPhysicalScale: s.solarPhysicalScale,
+      showSolarOrbits: s.showSolarOrbits,
       solarPlaying: s.solarPlaying,
       solarSpeed: s.solarSpeed,
       solarFramePreset: s.solarFramePreset,
@@ -307,6 +316,20 @@ export function RedCoastControls({
           }`}
         >
           {solarPhysicalScale ? ui.scalePhysical : ui.scaleOverview}
+        </button>
+
+        <button
+          type="button"
+          data-testid="solar-orbits-toggle"
+          aria-pressed={showSolarOrbits}
+          onClick={() => patch({ showSolarOrbits: !showSolarOrbits })}
+          className={`rounded-lg border px-2.5 py-1.5 text-xs transition ${
+            showSolarOrbits
+              ? "border-cyan/50 bg-cyan/14 text-cyan-bright"
+              : "border-white/12 bg-white/4 text-ink-secondary hover:bg-white/10"
+          }`}
+        >
+          {locale === "ru" ? "Орбиты" : locale === "zh-CN" ? "轨道线" : "Orbits"}
         </button>
       </div>
 
