@@ -48,6 +48,7 @@ export class RedemptionCCCScene implements ISceneController {
   private lastAlpha = -1;
   private tmpPosA = new THREE.Vector3();
   private tmpPosB = new THREE.Vector3();
+  private tmpCyPt: [number, number, number, number] = [0, 0, 0, 0];
 
   constructor() {
     const sGeo = new THREE.BufferGeometry();
@@ -101,7 +102,7 @@ export class RedemptionCCCScene implements ISceneController {
     this.cyGroup.add(this.cyMesh);
     this.group.add(this.cyGroup);
 
-    // M^4 x CY_6 Compactification lattice (Minkowski grid nodes harboring compact extra dimensions)
+    // M^4 x CY_6 Compactification lattice (instanced 27 Minkowski grid nodes + halos in 2 draw calls)
     const latticeSpacing = 1.65;
     const nodeGeo = new THREE.TorusKnotGeometry(0.135, 0.032, 48, 8, 2, 3);
     const nodeMat = new THREE.MeshStandardMaterial({
@@ -111,6 +112,16 @@ export class RedemptionCCCScene implements ISceneController {
       roughness: 0.24,
       metalness: 0.68,
     });
+    const haloGeo = new THREE.TorusGeometry(0.26, 0.012, 8, 28);
+    const haloMat = new THREE.MeshBasicMaterial({
+      color: PALETTE.amber,
+      transparent: true,
+      opacity: 0.7,
+    });
+    const compactNodesInst = new THREE.InstancedMesh(nodeGeo, nodeMat, 27);
+    const compactHalosInst = new THREE.InstancedMesh(haloGeo, haloMat, 27);
+    const instDummy = new THREE.Object3D();
+    let instIdx = 0;
     const gridPos: number[] = [];
     for (let ix = -1; ix <= 1; ix++) {
       for (let iy = -1; iy <= 1; iy++) {
@@ -118,15 +129,14 @@ export class RedemptionCCCScene implements ISceneController {
           const x = ix * latticeSpacing;
           const y = iy * latticeSpacing * 0.72;
           const z = iz * latticeSpacing;
-          const node = new THREE.Mesh(nodeGeo, nodeMat);
-          node.position.set(x, y, z);
-          const halo = new THREE.Mesh(
-            new THREE.TorusGeometry(0.26, 0.012, 8, 28),
-            new THREE.MeshBasicMaterial({ color: PALETTE.amber, transparent: true, opacity: 0.7 }),
-          );
-          halo.rotation.set(ix * 0.5, iz * 0.5, 0);
-          node.add(halo);
-          this.compactGroup.add(node);
+          instDummy.position.set(x, y, z);
+          instDummy.rotation.set(0, 0, 0);
+          instDummy.updateMatrix();
+          compactNodesInst.setMatrixAt(instIdx, instDummy.matrix);
+          instDummy.rotation.set(ix * 0.5, iz * 0.5, 0);
+          instDummy.updateMatrix();
+          compactHalosInst.setMatrixAt(instIdx, instDummy.matrix);
+          instIdx++;
 
           if (ix < 1) gridPos.push(x, y, z, x + latticeSpacing, y, z);
           if (iy < 1) gridPos.push(x, y, z, x, y + latticeSpacing * 0.72, z);
@@ -134,6 +144,9 @@ export class RedemptionCCCScene implements ISceneController {
         }
       }
     }
+    compactNodesInst.instanceMatrix.needsUpdate = true;
+    compactHalosInst.instanceMatrix.needsUpdate = true;
+    this.compactGroup.add(compactNodesInst, compactHalosInst);
     const gridGeo = new THREE.BufferGeometry();
     gridGeo.setAttribute("position", new THREE.Float32BufferAttribute(gridPos, 3));
     this.compactGroup.add(
@@ -313,7 +326,16 @@ export class RedemptionCCCScene implements ISceneController {
           for (let iv = 0; iv <= CY_V_STEPS; iv++) {
             const tv = iv / CY_V_STEPS;
             const v = (Math.PI / 2) * (0.5 - 0.5 * Math.cos(tv * Math.PI));
-            const pt = calabiYauQuinticPoint4D(u, v, k1, k2, alpha, alpha * 0.4, CY_N);
+            const pt = calabiYauQuinticPoint4D(
+              u,
+              v,
+              k1,
+              k2,
+              alpha,
+              alpha * 0.4,
+              CY_N,
+              this.tmpCyPt,
+            );
             const idx = baseVertex + iu * stride + iv;
             sPos.setXYZ(idx, pt[0] * 1.12, pt[1] * 1.12, pt[2] * 1.12);
             sW.setX(idx, pt[3]);

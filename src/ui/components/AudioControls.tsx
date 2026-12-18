@@ -24,6 +24,7 @@ export function AudioControls({ compact = false }: { compact?: boolean }) {
 
   const [deckOpen, setDeckOpen] = useState(false);
   const wrapRef = useRef<HTMLDivElement | null>(null);
+  const deckBtnRef = useRef<HTMLButtonElement | null>(null);
   const ui = UI_STRINGS[locale];
 
   useEffect(() => {
@@ -34,7 +35,10 @@ export function AudioControls({ compact = false }: { compact?: boolean }) {
       }
     };
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setDeckOpen(false);
+      if (e.key === "Escape") {
+        setDeckOpen(false);
+        deckBtnRef.current?.focus();
+      }
     };
     window.addEventListener("pointerdown", onDown);
     window.addEventListener("keydown", onKey);
@@ -87,6 +91,7 @@ export function AudioControls({ compact = false }: { compact?: boolean }) {
             </span>
           </button>
           <button
+            ref={deckBtnRef}
             type="button"
             data-testid="music-deck-button"
             onClick={() => setDeckOpen((v) => !v)}
@@ -107,6 +112,7 @@ export function AudioControls({ compact = false }: { compact?: boolean }) {
         {deckOpen && (
           <div
             role="dialog"
+            aria-modal="false"
             data-testid="music-deck-popover"
             aria-label={ui.audioDeckTitle}
             className="obs-panel obs-scroll overscroll-contain absolute inset-x-0 top-full z-40 mt-2 max-h-[min(68dvh,calc(100dvh-5rem))] w-auto space-y-2.5 overflow-y-auto rounded-2xl p-3.5 text-xs text-ink-primary shadow-2xl sm:left-auto sm:right-0 sm:w-72 sm:max-h-[420px]"

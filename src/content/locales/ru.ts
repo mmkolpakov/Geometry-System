@@ -355,8 +355,8 @@ export const RU_STRINGS: UIStringsSchema = {
     techItems: [
       "Эфемериды Солнечной системы: аналитическая модель VSOP87 (библиотека astronomy-engine), сверенная с NASA JPL DE440.",
       "Космические аппараты и орбиты (дек. 2026): NASA JPL Horizons («Вояджер-1/2», New Horizons, Плутон, JWST L2, Europa Clipper, Roadster/Starman) + NORAD GP / CelesTrak (МКС, Тяньгун, Арктика-М, 28 ГЛОНАСС, 12 354 Starlink).",
-      "Звёздное небо (Акт 05): предрасчитанный бинарный каталог stars.bin на 18 657 звёзд Gaia DR3 + Hipparcos (Caltech IRSA) и 207 экзопланет NASA Exoplanet Archive.",
-      "Движок и звук: симплектический интегратор Yoshida-4 и RK4 (сфера форм Монтгомери S²) работают в отдельном Web Worker; 3D-графика — Three.js WebGL2 HDR, формулы — KaTeX, музыка — синтез на Web Audio API с зальной реверберацией 4,2 с.",
+      "Звёздное небо (Акт 05): предрассчитанный бинарный каталог stars.bin на 18 657 звёзд Gaia DR3 + Hipparcos (Caltech IRSA) и 207 экзопланет NASA Exoplanet Archive.",
+      "Движок и звук: симплектический интегратор Yoshida-4 и RK4 (сфера форм Монтгомери S²) работают в отдельном Web Worker; 3D-графика — Three.js WebGL2 HDR, формулы — KaTeX, музыка — 5 концертных MP3-треков (сэмплы CC0 VSCO 2 CE, мастеринг −14 LUFS) и процедурный движок Web Audio API.",
     ],
   },
   units: {
@@ -408,6 +408,7 @@ export const RU_STRINGS: UIStringsSchema = {
     wormholeThroat: "Горловина кротовой норы b₀",
     cccPastAeon: "Прошлый эон (I⁺)",
     cccNextAeon: "Новый эон (B)",
+    trisolarisPlanet: "Трисолярис",
   },
   solarBodyNames: {
     sun: "Солнце",

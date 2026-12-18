@@ -237,10 +237,30 @@ export function PhotoidControls({
                 {ui.units.yr}
               </span>
             </div>
+            <div className="flex flex-wrap justify-between gap-x-2 gap-y-0.5 font-mono-tabular text-[11px] text-ink-muted">
+              <span>
+                GR √(1 − r<sub>s</sub>/r) ={" "}
+                <strong className="text-ink-secondary">
+                  {Math.sqrt(Math.max(0, 1 - dilationRsRatio)).toFixed(3)}×
+                </strong>
+              </span>
+              <span>
+                SR √(1 − β²) ={" "}
+                <strong className="text-ink-secondary">
+                  {Math.sqrt(
+                    Math.max(
+                      1e-300,
+                      Math.pow(10, -dilationSpeedNines) *
+                        (2 - Math.pow(10, -dilationSpeedNines)),
+                    ),
+                  ).toExponential(2)}
+                </strong>
+              </span>
+            </div>
             {depth !== "L1" && (
               <div className="space-y-0.5 font-mono-tabular text-[11px] text-ink-muted">
                 <div>
-                  dτ/dt = √((1 − r<sub>s</sub>/r)(1 − β²)) ={" "}
+                  dτ/dt = GR × SR ={" "}
                   {Math.sqrt(Math.max(0, 1 - dilationRsRatio)).toFixed(3)} ·{" "}
                   {Math.sqrt(
                     Math.max(

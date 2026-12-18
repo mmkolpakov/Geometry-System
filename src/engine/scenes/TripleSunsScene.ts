@@ -3,6 +3,7 @@
  */
 
 import * as THREE from "three";
+import { UI_STRINGS } from "../../content/uiStrings";
 import { kelvinToLinearRgb } from "../../domain/blackbody";
 import {
   useObservatoryStore,
@@ -20,6 +21,7 @@ import type {
   CameraPreset,
   EngineContext,
   ISceneController,
+  ScreenLabel,
 } from "../types";
 
 const TRAIL_CAPACITY = 260;
@@ -348,7 +350,13 @@ export class TripleSunsScene implements ISceneController {
     trail.line.geometry.setDrawRange(0, trail.count);
   }
 
-  update(_dt: number, _elapsed: number, state: ObservatoryState): void {
+  update(
+    _dt: number,
+    _elapsed: number,
+    state: ObservatoryState,
+    ctx: EngineContext,
+    labelsOut: ScreenLabel[],
+  ): void {
     const timeJumped =
       state.sim.time < this.lastTripleSimTime ||
       Math.abs(state.sim.time - this.lastTripleSimTime) > 0.6;
@@ -505,6 +513,31 @@ export class TripleSunsScene implements ISceneController {
         fp.visible = state.showPotentialGrid && inGrid;
         fp.position.set(rx, wellWorldY + 0.025, rz);
         (fp.material as THREE.MeshBasicMaterial).color.setRGB(lr, lg, lb);
+      }
+
+      const ui = UI_STRINGS[state.locale];
+      this.tmpDir.set(rx, ry + b.visualRadius + 0.35, rz);
+      const scr = ctx.projectToScreen(this.tmpDir);
+      if (b.kind === "star") {
+        const letter = String.fromCharCode(65 + i);
+        labelsOut.push({
+          id: `triple-star-${i}`,
+          text: `${ui.sunWord} ${letter}`,
+          subtext: `${Math.round(b.tempK)} K`,
+          x: scr.x,
+          y: scr.y,
+          visible: scr.visible,
+          accent: i === 0,
+        });
+      } else {
+        labelsOut.push({
+          id: "triple-planet",
+          text: ui.sceneLabels.trisolarisPlanet,
+          x: scr.x,
+          y: scr.y,
+          visible: scr.visible,
+          accent: false,
+        });
       }
     }
 

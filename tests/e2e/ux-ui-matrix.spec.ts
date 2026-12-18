@@ -13,7 +13,7 @@ function boxesOverlap(
   );
 }
 
-test.describe("Ephemeris v19.0 UX/UI & Controls Matrix Contracts", () => {
+test.describe("Ephemeris v22.0 UX/UI & Controls Matrix Contracts", () => {
   test("verifies unified GlobalTransportDock, Quick Story Beats, Controls-first desktop order & zero HUD collisions across all 10 acts", async ({
     page,
   }) => {
@@ -66,34 +66,52 @@ test.describe("Ephemeris v19.0 UX/UI & Controls Matrix Contracts", () => {
     }
   });
 
-  test("verifies mobile 390x844 bottom sheet tabs, collapsed transport dock & zero overflow", async ({
+  test("verifies mobile 390x844 bottom sheet tabs, ARIA controls, keyboard switching & zero overflow across acts 02/06/08/10", async ({
     page,
   }) => {
-    test.setTimeout(90_000);
+    test.setTimeout(120_000);
+    const errors: string[] = [];
+    page.on("pageerror", (e) => errors.push(e.message));
+    page.on("console", (msg) => {
+      if (msg.type() === "error") errors.push(msg.text());
+    });
     await page.addInitScript(() => {
       window.localStorage.setItem("ephemeris:tour:v1:done", "1");
     });
     await page.setViewportSize({ width: 390, height: 844 });
-    await page.goto("/?lang=ru&act=photoid-time&depth=L2");
 
-    await expect(page.getByTestId("global-transport-dock")).toBeVisible();
-    await expect(page.getByTestId("hud-expand-button")).toBeVisible();
+    for (const actId of ["three-suns", "photoid-time", "dimensions", "redemption-time"] as const) {
+      await page.goto(`/?lang=ru&act=${actId}&depth=L2`);
+      await expect(page.getByTestId("global-transport-dock")).toBeVisible();
+      await expect(page.getByTestId("hud-expand-button")).toBeVisible();
 
-    const collapsedOverflow = await page.evaluate(
-      () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
-    );
-    expect(collapsedOverflow).toBeLessThanOrEqual(1);
+      const collapsedOverflow = await page.evaluate(
+        () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+      );
+      expect(collapsedOverflow).toBeLessThanOrEqual(1);
 
-    await page.getByTestId("hud-expand-button").click();
-    await expect(page.getByTestId("mobile-tab-controls")).toBeVisible();
-    await expect(page.getByTestId("mobile-tab-theory")).toBeVisible();
-    await page.getByTestId("mobile-tab-controls").click();
-    await expect(page.getByTestId("photoid-mode-dilation")).toBeVisible();
-    await page.getByTestId("mobile-tab-theory").click();
+      await page.getByTestId("hud-expand-button").click();
+      const tabControls = page.getByTestId("mobile-tab-controls");
+      const tabTheory = page.getByTestId("mobile-tab-theory");
+      await expect(tabControls).toBeVisible();
+      await expect(tabTheory).toBeVisible();
+      await expect(tabControls).toHaveAttribute("aria-controls", "hud-panel-controls");
+      await expect(tabTheory).toHaveAttribute("aria-controls", "hud-panel-theory");
 
-    const overflow = await page.evaluate(
-      () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
-    );
-    expect(overflow).toBeLessThanOrEqual(1);
+      await tabControls.click();
+      if (actId === "photoid-time") {
+        await expect(page.getByTestId("photoid-mode-dilation")).toBeVisible();
+      }
+      await tabControls.focus();
+      await page.keyboard.press("ArrowRight");
+      await expect(tabTheory).toHaveAttribute("aria-selected", "true");
+
+      const overflow = await page.evaluate(
+        () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+      );
+      expect(overflow).toBeLessThanOrEqual(1);
+    }
+
+    expect(errors).toEqual([]);
   });
 });

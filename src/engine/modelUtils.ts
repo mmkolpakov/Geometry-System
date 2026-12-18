@@ -112,22 +112,30 @@ export function disposeObjectTree(
   protectedGeometries: ReadonlySet<THREE.BufferGeometry> = new Set(),
   protectedMaterials: ReadonlySet<THREE.Material> = new Set(),
 ): void {
+  const seenGeos = new Set<THREE.BufferGeometry>();
+  const seenMats = new Set<THREE.Material>();
+  const seenTex = new Set<THREE.Texture>();
+
+  const disposeTex = (tex: THREE.Texture) => {
+    if (protectedTextures.has(tex) || seenTex.has(tex)) return;
+    seenTex.add(tex);
+    tex.dispose();
+  };
+
   const disposeMat = (mat: THREE.Material) => {
-    if (protectedMaterials.has(mat)) return;
+    if (protectedMaterials.has(mat) || seenMats.has(mat)) return;
+    seenMats.add(mat);
     const rec = mat as unknown as Record<string, unknown>;
     for (const slot of MATERIAL_TEXTURE_SLOTS) {
       const tex = rec[slot];
-      if (tex instanceof THREE.Texture && !protectedTextures.has(tex)) {
-        tex.dispose();
+      if (tex instanceof THREE.Texture) {
+        disposeTex(tex);
       }
     }
     if (mat instanceof THREE.ShaderMaterial) {
       for (const uniform of Object.values(mat.uniforms)) {
-        if (
-          uniform.value instanceof THREE.Texture &&
-          !protectedTextures.has(uniform.value)
-        ) {
-          uniform.value.dispose();
+        if (uniform.value instanceof THREE.Texture) {
+          disposeTex(uniform.value);
         }
       }
     }
@@ -139,7 +147,12 @@ export function disposeObjectTree(
       obj.dispose();
     }
     const geo = (obj as { geometry?: unknown }).geometry;
-    if (geo instanceof THREE.BufferGeometry && !protectedGeometries.has(geo)) {
+    if (
+      geo instanceof THREE.BufferGeometry &&
+      !protectedGeometries.has(geo) &&
+      !seenGeos.has(geo)
+    ) {
+      seenGeos.add(geo);
       geo.dispose();
     }
     const mat = (obj as { material?: unknown }).material;

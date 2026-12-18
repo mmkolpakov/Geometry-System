@@ -355,7 +355,7 @@ export const ZH_CN_STRINGS: UIStringsSchema = {
       "太阳系星历：VSOP87 轨道模型，与 NASA JPL DE440 核对。",
       "探测器与人造卫星（2026年12月）：NASA JPL Horizons（旅行者1/2、新视野、冥王星、JWST、Europa Clipper、Roadster）+ CelesTrak NORAD（国际空间站、天宫、北极-M、28 颗格洛纳斯、12,354 颗星链）。",
       "恒星与系外行星星图：离线构建的 Gaia DR3 + Hipparcos（18,657 颗恒星）及 NASA 系外行星档案馆 207 颗系外行星。",
-      "渲染与计算：Web Worker 多体积分（Yoshida-4 与 RK4 · 蒙哥马利形状球），Three.js WebGL2 HDR 渲染，KaTeX 公式排版与六分轨管弦合成音乐（含4.2秒卷积混响）。",
+      "渲染与音频：Web Worker 多体积分（Yoshida-4 与 RK4 · 蒙哥马利形状球），Three.js WebGL2 HDR 渲染，KaTeX 公式排版，5 首基于 CC0 VSCO 2 CE 多采样母带制作（−14 LUFS）的音乐会 MP3 曲目与 Web Audio API 实时音效。",
     ],
   },
   units: {
@@ -407,6 +407,7 @@ export const ZH_CN_STRINGS: UIStringsSchema = {
     wormholeThroat: "虫洞喉部 b₀",
     cccPastAeon: "上一世代 (I⁺)",
     cccNextAeon: "下一世代 (B)",
+    trisolarisPlanet: "三体行星",
   },
   solarBodyNames: {
     sun: "太阳",

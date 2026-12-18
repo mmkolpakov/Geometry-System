@@ -47,6 +47,21 @@ export function HudInspector({
   const [mobileTab, setMobileTab] = useState<"controls" | "theory">("controls");
   const [theoryUpdated, setTheoryUpdated] = useState(false);
   const prevDepthRef = useRef(depth);
+  const tabControlsRef = useRef<HTMLButtonElement | null>(null);
+  const tabTheoryRef = useRef<HTMLButtonElement | null>(null);
+  const handleTabKeyDown = (e: React.KeyboardEvent<HTMLButtonElement>) => {
+    if (e.key === "ArrowRight" || e.key === "ArrowLeft") {
+      e.preventDefault();
+      const next = mobileTab === "controls" ? "theory" : "controls";
+      setMobileTab(next);
+      if (next === "theory") {
+        setTheoryUpdated(false);
+        tabTheoryRef.current?.focus();
+      } else {
+        tabControlsRef.current?.focus();
+      }
+    }
+  };
   useEffect(() => {
     if (prevDepthRef.current !== depth) {
       prevDepthRef.current = depth;
@@ -144,11 +159,16 @@ export function HudInspector({
         className="mt-2 grid shrink-0 grid-cols-2 gap-1 rounded-xl border border-white/10 bg-white/4 p-0.5 md:hidden"
       >
         <button
+          ref={tabControlsRef}
+          id="hud-tab-controls"
           type="button"
           role="tab"
           aria-selected={mobileTab === "controls"}
+          aria-controls="hud-panel-controls"
+          tabIndex={mobileTab === "controls" ? 0 : -1}
           data-testid="mobile-tab-controls"
           onClick={() => setMobileTab("controls")}
+          onKeyDown={handleTabKeyDown}
           className={`min-h-[44px] rounded-lg px-2 py-1.5 text-xs font-medium transition ${
             mobileTab === "controls"
               ? "bg-amber font-semibold text-canvas"
@@ -158,14 +178,19 @@ export function HudInspector({
           {ui.tabControls}
         </button>
         <button
+          ref={tabTheoryRef}
+          id="hud-tab-theory"
           type="button"
           role="tab"
           aria-selected={mobileTab === "theory"}
+          aria-controls="hud-panel-theory"
+          tabIndex={mobileTab === "theory" ? 0 : -1}
           data-testid="mobile-tab-theory"
           onClick={() => {
             setMobileTab("theory");
             setTheoryUpdated(false);
           }}
+          onKeyDown={handleTabKeyDown}
           className={`relative min-h-[44px] rounded-lg px-2 py-1.5 text-xs font-medium transition ${
             mobileTab === "theory"
               ? "bg-amber font-semibold text-canvas"
@@ -186,6 +211,9 @@ export function HudInspector({
       <div className="mt-2 flex min-h-0 flex-1 flex-col md:mt-2.5 md:overflow-y-auto md:obs-scroll md:pr-1">
         {/* Theory Pane */}
         <div
+          id="hud-panel-theory"
+          role="tabpanel"
+          aria-labelledby="hud-tab-theory"
           data-hud-section="theory"
           className={`min-h-0 flex-1 flex-col md:order-2 md:mt-2.5 md:flex-none md:shrink-0 md:border-t md:border-white/10 md:pt-2 ${
             mobileTab === "theory" ? "flex" : "hidden md:flex"
@@ -284,6 +312,9 @@ export function HudInspector({
 
         {/* Interactive Controls Section (rendered first on desktop above Theory) */}
         <div
+          id="hud-panel-controls"
+          role="tabpanel"
+          aria-labelledby="hud-tab-controls"
           data-hud-section="controls"
           className={`obs-scroll min-h-0 flex-1 overflow-y-auto pr-1 md:order-1 md:flex-none md:border-t md:border-white/10 md:pt-2.5 ${
             !theoryCollapsed ? "md:max-h-[48vh] md:overflow-y-auto md:pr-1" : "md:overflow-visible md:pr-0"

@@ -1088,8 +1088,17 @@ export class CosmicAudioEngine implements VoiceHost {
       this.tryResumeContext();
     }
 
+    const ctxInfo = this.narrativeContext;
+    const betaNorm = Math.min(1.5, Math.abs(ctxInfo?.beta ?? 0));
+    const entropyNorm = Math.max(0, Math.min(1, ctxInfo?.entropy ?? 0));
+    const curvNorm = Math.min(1.5, Math.abs(ctxInfo?.curvature ?? 0));
+
     if (this.studioFilter) {
-      const studioHz = 8200 + this.tension01 * 6800;
+      const physicsBoost = betaNorm * 1400 + curvNorm * 650 - entropyNorm * 1600;
+      const studioHz = Math.max(
+        1200,
+        Math.min(16500, 8200 + this.tension01 * 6800 + physicsBoost),
+      );
       const now = this.audioCtx.currentTime;
       this.studioFilter.frequency.setTargetAtTime(studioHz, now, 0.35);
     }
@@ -1097,10 +1106,14 @@ export class CosmicAudioEngine implements VoiceHost {
     if (actChanged && this.theme === "auto") {
       this.applyProfileImmediate(true, true);
     } else if (this.wetCutoffFilter) {
-      const chaosBrightness = this.narrativeContext?.threeBodyChaos
-        ? this.narrativeContext.threeBodyChaos * 320
+      const chaosBrightness = ctxInfo?.threeBodyChaos
+        ? ctxInfo.threeBodyChaos * 320
         : 0;
-      const targetHz = prof.cutoffBase + this.tension01 * 720 + chaosBrightness;
+      const physicsWet = betaNorm * 420 + curvNorm * 240 - entropyNorm * 320;
+      const targetHz = Math.max(
+        380,
+        Math.min(4600, prof.cutoffBase + this.tension01 * 720 + chaosBrightness + physicsWet),
+      );
       if (Math.abs(targetHz - this.lastFilterHz) > 8) {
         this.lastFilterHz = targetHz;
         const now = this.audioCtx.currentTime;

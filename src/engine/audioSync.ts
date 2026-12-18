@@ -115,6 +115,21 @@ export function syncAudioFromState(state: ObservatoryState): void {
       break;
   }
 
+  const beta =
+    state.act === "geometry-cosmos" && state.warpMode
+      ? Math.min(1.5, Math.abs(state.warpBeta))
+      : state.act === "photoid-time"
+        ? state.photoidMode === "strike"
+          ? 1 - Math.pow(10, -state.photoidSpeedNines)
+          : 1 - Math.pow(10, -state.dilationSpeedNines)
+        : 0;
+  const entropy =
+    state.act === "redemption-time"
+      ? state.cccProgress
+      : state.act === "dimensions" && state.dimMode === "flatten2d"
+        ? state.flattenProgress
+        : 0;
+
   const context: AudioNarrativeContext = {
     act: state.act,
     era:
@@ -123,6 +138,8 @@ export function syncAudioFromState(state: ObservatoryState): void {
         : state.solarEra,
     threeBodyChaos,
     dropletAttack: state.dropletScenario !== "inspect",
+    beta,
+    entropy,
     curvature: state.curvatureK,
     redCoastTransmitting: state.lightPulseActive,
   };

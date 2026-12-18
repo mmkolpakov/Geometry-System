@@ -374,6 +374,7 @@ export interface UIStringsSchema {
     wormholeThroat: string;
     cccPastAeon: string;
     cccNextAeon: string;
+    trisolarisPlanet: string;
   };
   solarBodyNames: Record<SolarBodyId, string>;
   presets: Record<TriplePresetId, string>;

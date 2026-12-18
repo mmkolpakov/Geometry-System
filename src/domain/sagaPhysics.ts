@@ -296,6 +296,7 @@ export function calabiYauQuinticPoint4D(
   alpha = 0.45,
   beta = 0.0,
   n = 5,
+  out?: [number, number, number, number],
 ): [number, number, number, number] {
   const cu = Math.cosh(u);
   const su = Math.sinh(u);
@@ -323,6 +324,13 @@ export function calabiYauQuinticPoint4D(
     z1Im * Math.cos(beta) -
     z2Im * Math.sin(alpha) * 0.65 +
     (z1Re - z2Re) * 0.25 * Math.sin(alpha + beta);
+  if (out) {
+    out[0] = x;
+    out[1] = y;
+    out[2] = z;
+    out[3] = wHidden;
+    return out;
+  }
   return [x, y, z, wHidden];
 }
 

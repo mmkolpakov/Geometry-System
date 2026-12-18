@@ -171,10 +171,10 @@ export const STAR_SURFACE_FRAGMENT = /* glsl */ `
     // Calibrated HDR photosphere radiance for AgXToneMapping + UnrealBloomPass (threshold = 1.04)
     vec3 spec = clamp(uColor, vec3(0.04), vec3(1.0));
     float coolStarWeight = 1.0 - smoothstep(0.72, 0.96, spec.b);
-    vec3 warmLimb = mix(pow(spec, vec3(0.92, 1.32, 1.85)), vec3(1.0, 0.54, 0.14), 0.58 * coolStarWeight);
-    vec3 limbTint = mix(warmLimb, spec, smoothstep(0.04, 0.62, mu));
+    vec3 warmLimb = mix(pow(spec, vec3(0.90, 1.38, 2.05)), vec3(1.0, 0.56, 0.14), 0.68 * coolStarWeight);
+    vec3 limbTint = mix(warmLimb, spec, smoothstep(0.06, 0.76, mu));
     vec3 laneCoolTint = mix(pow(spec, vec3(0.95, 1.48, 2.15)), vec3(0.92, 0.44, 0.12), 0.45 * coolStarWeight) * 0.88;
-    vec3 domeHdr = limbTint * 2.15;
+    vec3 domeHdr = limbTint * 1.88;
     vec3 umbraHdr = pow(spec, vec3(1.0, 1.65, 2.40)) * 0.16;
 
     float modMask = clamp((photosphereMod - 0.55) / 0.55, 0.0, 1.0);

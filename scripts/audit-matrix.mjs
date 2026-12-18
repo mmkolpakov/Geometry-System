@@ -13,6 +13,8 @@ import path from "node:path";
 const root = process.cwd();
 const read = (rel) => readFileSync(path.join(root, rel), "utf8");
 
+const pkg = JSON.parse(read("package.json"));
+const expectedTag = `v${pkg.version}`;
 const storeSrc = read("src/state/observatoryStore.ts");
 const actOrderMatch = storeSrc.match(/export const ACT_ORDER(?::\s*readonly ActId\[\])?\s*=\s*\[([\s\S]*?)\](?:\s*as const)?;/);
 if (!actOrderMatch) {
@@ -32,6 +34,13 @@ const uxMatrixDoc = read("docs/UX_UI_MATRIX.md");
 
 const errors = [];
 const summary = [];
+
+if (!testMatrixDoc.split("\n")[0].includes(expectedTag)) {
+  errors.push(`docs/TEST_MATRIX.md header missing current version ${expectedTag}`);
+}
+if (!uxMatrixDoc.split("\n")[0].includes(expectedTag)) {
+  errors.push(`docs/UX_UI_MATRIX.md header missing current version ${expectedTag}`);
+}
 
 for (const actId of actIds) {
   const hasContract =

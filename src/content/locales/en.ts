@@ -356,7 +356,7 @@ export const EN_STRINGS: UIStringsSchema = {
       "Solar System Ephemerides: VSOP87 orbital model (astronomy-engine) verified against NASA JPL DE440.",
       "Spacecraft & Orbits (Dec 2026): NASA JPL Horizons (Voyager 1/2, New Horizons, Pluto, JWST L2, Europa Clipper, Tesla Roadster/Starman) + CelesTrak NORAD GP (ISS, Tiangong, Arktika-M, 28 GLONASS, 12,354 Starlink satellites).",
       "Stellar Catalog (Scene 05): pre-compiled catalog containing 18,657 Gaia DR3 + Hipparcos bright stars (Caltech IRSA) and 207 exoplanets from the NASA Exoplanet Archive.",
-      "Engine & Numerical Stack: Off-thread Web Worker N-body integrator (Yoshida-4 vs RK4, Montgomery Shape Sphere), Three.js WebGL2 HDR rendering, KaTeX typesetting, and 6-stem Web Audio synthesis with 4.2s cathedral reverb.",
+      "Engine & Audio Stack: Off-thread Web Worker N-body integrator (Yoshida-4 vs RK4, Montgomery Shape Sphere), Three.js WebGL2 HDR rendering, KaTeX typesetting, 5 concert-hall MP3 tracks mastered from CC0 VSCO 2 CE multi-samples (−14 LUFS), and procedural Web Audio API SFX.",
     ],
   },
   units: {
@@ -408,6 +408,7 @@ export const EN_STRINGS: UIStringsSchema = {
     wormholeThroat: "Wormhole throat b₀",
     cccPastAeon: "Past aeon (I⁺)",
     cccNextAeon: "Next aeon (B)",
+    trisolarisPlanet: "Trisolaris",
   },
   solarBodyNames: {
     sun: "Sun",

@@ -104,6 +104,7 @@ export class DimensionsScene implements ISceneController {
   private lastStoreFlatten = this.localFlatten;
   private lastFlattenSyncMs = 0;
   private autoRotPhase = 0;
+  private lastSliceCacheKey = "";
   private flattenPlanets: {
     mesh: THREE.Mesh;
     mat: THREE.ShaderMaterial;
@@ -615,29 +616,33 @@ export class DimensionsScene implements ISceneController {
           this.polytopeBeads.instanceColor.needsUpdate = true;
         }
 
-        const slice = slicePolytope4D(poly, angles, state.sliceW, 0.72);
-        this.sliceSolidMat.uniforms.uSliceW.value = state.sliceW;
-        const triVerts = Math.min(MAX_SLICE_VERTS, Math.floor(slice.positions.length / 3));
-        if (triVerts >= 3) {
-          const posAttr = this.sliceSolidGeo.getAttribute("position") as THREE.BufferAttribute;
-          const normAttr = this.sliceSolidGeo.getAttribute("normal") as THREE.BufferAttribute;
-          (posAttr.array as Float32Array).set(slice.positions.subarray(0, triVerts * 3));
-          (normAttr.array as Float32Array).set(slice.normals.subarray(0, triVerts * 3));
-          posAttr.needsUpdate = true;
-          normAttr.needsUpdate = true;
-        }
-        this.sliceSolidGeo.setDrawRange(0, triVerts);
+        const sliceKey = `${state.dimObject}:${Math.round(angles.xw * 10000)}:${Math.round(angles.yw * 10000)}:${Math.round(angles.zw * 10000)}:${Math.round(angles.yz * 10000)}:${Math.round(state.sliceW * 10000)}`;
+        if (sliceKey !== this.lastSliceCacheKey) {
+          this.lastSliceCacheKey = sliceKey;
+          const slice = slicePolytope4D(poly, angles, state.sliceW, 0.72);
+          this.sliceSolidMat.uniforms.uSliceW.value = state.sliceW;
+          const triVerts = Math.min(MAX_SLICE_VERTS, Math.floor(slice.positions.length / 3));
+          if (triVerts >= 3) {
+            const posAttr = this.sliceSolidGeo.getAttribute("position") as THREE.BufferAttribute;
+            const normAttr = this.sliceSolidGeo.getAttribute("normal") as THREE.BufferAttribute;
+            (posAttr.array as Float32Array).set(slice.positions.subarray(0, triVerts * 3));
+            (normAttr.array as Float32Array).set(slice.normals.subarray(0, triVerts * 3));
+            posAttr.needsUpdate = true;
+            normAttr.needsUpdate = true;
+          }
+          this.sliceSolidGeo.setDrawRange(0, triVerts);
 
-        const edgeVerts = Math.min(
-          MAX_SLICE_EDGE_VERTS,
-          Math.floor(slice.edgePositions.length / 3),
-        );
-        if (edgeVerts >= 2) {
-          const eAttr = this.sliceEdgeGeo.getAttribute("position") as THREE.BufferAttribute;
-          (eAttr.array as Float32Array).set(slice.edgePositions.subarray(0, edgeVerts * 3));
-          eAttr.needsUpdate = true;
+          const edgeVerts = Math.min(
+            MAX_SLICE_EDGE_VERTS,
+            Math.floor(slice.edgePositions.length / 3),
+          );
+          if (edgeVerts >= 2) {
+            const eAttr = this.sliceEdgeGeo.getAttribute("position") as THREE.BufferAttribute;
+            (eAttr.array as Float32Array).set(slice.edgePositions.subarray(0, edgeVerts * 3));
+            eAttr.needsUpdate = true;
+          }
+          this.sliceEdgeGeo.setDrawRange(0, edgeVerts);
         }
-        this.sliceEdgeGeo.setDrawRange(0, edgeVerts);
       } else if (state.dimObject === "hopf") {
         const fibers = buildHopfFibrationFibers(angles, HOPF_LAT, HOPF_PER, HOPF_STEPS, 0.92);
         for (let i = 0; i < this.hopfLines.length && i < fibers.length; i++) {
