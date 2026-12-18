@@ -1,4 +1,4 @@
-import { Pause, Play, RotateCcw, ZoomIn, ZoomOut } from "lucide-react";
+import { Eye, Pause, Play, RotateCcw, ZoomIn, ZoomOut } from "lucide-react";
 import { useShallow } from "zustand/react/shallow";
 import { UI_STRINGS } from "../../content/uiStrings";
 import { useObservatoryStore } from "../../state/observatoryStore";
@@ -11,9 +11,11 @@ export function HudCanvasDock() {
     solarPlaying,
     triplePlaying,
     dimMode,
+    dimPlaying,
     flattenAnimating,
     requestCameraZoom,
     requestCameraReset,
+    togglePresentationMode,
     patch,
   } = useObservatoryStore(
     useShallow((s) => ({
@@ -23,9 +25,11 @@ export function HudCanvasDock() {
       solarPlaying: s.solarPlaying,
       triplePlaying: s.triplePlaying,
       dimMode: s.dimMode,
+      dimPlaying: s.dimPlaying,
       flattenAnimating: s.flattenAnimating,
       requestCameraZoom: s.requestCameraZoom,
       requestCameraReset: s.requestCameraReset,
+      togglePresentationMode: s.togglePresentationMode,
       patch: s.patch,
     })),
   );
@@ -35,23 +39,29 @@ export function HudCanvasDock() {
     act === "red-coast" ||
     act === "three-suns" ||
     act === "surface-sky" ||
-    (act === "dimensions" && dimMode === "flatten2d");
+    act === "dimensions";
 
   const isPlaying =
     act === "red-coast"
       ? solarPlaying
       : act === "dimensions"
-        ? flattenAnimating
+        ? dimMode === "flatten2d"
+          ? flattenAnimating
+          : dimPlaying
         : triplePlaying;
 
   const togglePlay = () => {
     if (act === "red-coast") patch({ solarPlaying: !solarPlaying });
-    else if (act === "dimensions") patch({ flattenAnimating: !flattenAnimating });
-    else patch({ triplePlaying: !triplePlaying });
+    else if (act === "dimensions") {
+      if (dimMode === "flatten2d") patch({ flattenAnimating: !flattenAnimating });
+      else patch({ dimPlaying: !dimPlaying });
+    } else patch({ triplePlaying: !triplePlaying });
   };
 
   return (
     <div
+      data-testid="global-transport-dock"
+      data-hud-role="transport-dock"
       className={`obs-bar pointer-events-auto mb-1 items-center gap-0.5 self-end rounded-xl p-1 text-xs shadow-lg ${
         !hudCollapsed ? "hidden md:flex" : "flex"
       }`}
@@ -59,6 +69,7 @@ export function HudCanvasDock() {
       {hasPlayToggle && (
         <button
           type="button"
+          data-testid="global-play-toggle"
           onClick={togglePlay}
           title={isPlaying ? ui.pause : ui.play}
           aria-label={isPlaying ? ui.pause : ui.play}
@@ -95,6 +106,16 @@ export function HudCanvasDock() {
         className="obs-touch-target flex items-center justify-center rounded-lg p-1.5 text-ink-secondary transition hover:bg-white/10 hover:text-white"
       >
         <RotateCcw size={14} />
+      </button>
+      <button
+        type="button"
+        data-testid="dock-presentation-button"
+        onClick={togglePresentationMode}
+        title={ui.hidePanel}
+        aria-label={ui.exitPresentation}
+        className="obs-touch-target flex items-center justify-center rounded-lg p-1.5 text-ink-secondary transition hover:bg-white/10 hover:text-amber-bright"
+      >
+        <Eye size={14} />
       </button>
     </div>
   );

@@ -13,6 +13,7 @@ import {
   POTENTIAL_WELL_FRAGMENT,
   POTENTIAL_WELL_VERTEX,
   createAtmosphereRimMaterial,
+  createSolarProminenceLoops,
 } from "../shaders";
 import type {
   ActEnvironmentConfig,
@@ -110,17 +111,18 @@ export class TripleSunsScene implements ISceneController {
             metalness: 0.08,
           });
       const mesh = new THREE.Mesh(unitSphere, mat);
-      mesh.scale.setScalar(b.visualRadius);
+      const starScale = b.kind === "star" ? b.visualRadius * 1.18 : b.visualRadius;
+      mesh.scale.setScalar(starScale);
 
       let corona: THREE.Sprite | null = null;
       let flare: THREE.Sprite | null = null;
       let coronaShell: THREE.Mesh | null = null;
       let ptLight: THREE.PointLight | null = null;
       if (isStar) {
-        corona = ctx.createCoronaSprite(b.tempK, 3.0, 0.42);
-        coronaShell = ctx.createCoronaShell(b.tempK, 1.38);
-        mesh.add(corona, coronaShell);
-        ptLight = new THREE.PointLight(new THREE.Color(lr, lg, lb), 2.1, 36, 0.45);
+        corona = ctx.createCoronaSprite(b.tempK, 3.4, 0.62);
+        coronaShell = ctx.createCoronaShell(b.tempK, 1.48);
+        mesh.add(corona, coronaShell, createSolarProminenceLoops(b.tempK, ctx.uGlobalTime, 4));
+        ptLight = new THREE.PointLight(new THREE.Color(lr, lg, lb), 3.0, 42, 0.42);
         mesh.add(ptLight);
         if (mat instanceof THREE.ShaderMaterial) {
           mat.uniforms.uTime = { value: i * 1.9 };
@@ -268,7 +270,7 @@ export class TripleSunsScene implements ISceneController {
       new THREE.LineBasicMaterial({
         vertexColors: true,
         transparent: true,
-        opacity: 0.65,
+        opacity: 0.24,
       }),
     );
     this.potentialDropStems.frustumCulled = false;
@@ -401,7 +403,8 @@ export class TripleSunsScene implements ISceneController {
       const rz = b.pos[2] - comZ;
       const mesh = this.tripleMeshes[i];
       mesh.position.set(rx, ry, rz);
-      mesh.scale.setScalar(b.visualRadius);
+      const starScale = b.kind === "star" ? b.visualRadius * 1.18 : b.visualRadius;
+      mesh.scale.setScalar(starScale);
 
       const [lr, lg, lb] =
         b.kind === "star" ? kelvinToLinearRgb(b.tempK) : [0.3, 0.72, 0.9];

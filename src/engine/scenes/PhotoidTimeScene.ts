@@ -21,6 +21,7 @@ import {
   VACUUM_JET_FRAGMENT,
   VACUUM_JET_VERTEX,
   createAtmosphereRimMaterial,
+  createSolarProminenceLoops,
 } from "../shaders";
 import type {
   ActEnvironmentConfig,
@@ -94,14 +95,18 @@ export class PhotoidTimeScene implements ISceneController {
     this.starRoot.position.set(0, 0, 0);
     this.group.add(this.starRoot);
 
-    this.starCorona = ctx.createCoronaSprite(ASTRO.SOLAR_TEFF_K, 3.6, 0.42);
-    this.starCoronaShell = ctx.createCoronaShell(ASTRO.SOLAR_TEFF_K, 1.42);
+    this.starCorona = ctx.createCoronaSprite(ASTRO.SOLAR_TEFF_K, 4.2, 0.56);
+    this.starCoronaShell = ctx.createCoronaShell(ASTRO.SOLAR_TEFF_K, 1.52);
     this.starMat = ctx.createStarMaterial(ASTRO.SOLAR_TEFF_K);
     this.starMesh = new THREE.Mesh(
       new THREE.SphereGeometry(0.62, 48, 30),
       this.starMat,
     );
-    this.starMesh.add(this.starCorona, this.starCoronaShell);
+    this.starMesh.add(
+      this.starCorona,
+      this.starCoronaShell,
+      createSolarProminenceLoops(ASTRO.SOLAR_TEFF_K, ctx.uGlobalTime, 6),
+    );
     this.starRoot.add(this.starMesh);
 
     // Stripped white-blue degenerate core remnant revealed briefly when outer solar envelope unbinds
@@ -258,21 +263,21 @@ export class PhotoidTimeScene implements ISceneController {
     this.plasmaShell.visible = false;
     this.starRoot.add(this.plasmaShell);
 
-    // Pinpoint relativistic photoid projectile + Cherenkov bow streak
+    // Relativistic photoid projectile + bright Cherenkov bow shock wake
     const core = new THREE.Mesh(
-      new THREE.SphereGeometry(0.022, 14, 10),
-      new THREE.MeshBasicMaterial({ color: new THREE.Color(2.2, 2.8, 3.6) }),
+      new THREE.SphereGeometry(0.036, 16, 12),
+      new THREE.MeshBasicMaterial({ color: new THREE.Color(4.5, 6.2, 9.0) }),
     );
-    core.scale.set(1.9, 0.55, 0.55);
+    core.scale.set(2.1, 0.65, 0.65);
     this.wakeCone = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.11, 0.015, 2.2, 24, 1, true),
+      new THREE.CylinderGeometry(0.16, 0.018, 2.8, 24, 1, true),
       new THREE.ShaderMaterial({
         vertexShader: MACH_WAKE_VERTEX,
         fragmentShader: MACH_WAKE_FRAGMENT,
         uniforms: {
           uTime: ctx.uGlobalTime,
-          uColor: { value: new THREE.Color(0.65, 1.55, 2.4) },
-          uOpacity: { value: 0.85 },
+          uColor: { value: new THREE.Color(1.4, 3.6, 8.2) },
+          uOpacity: { value: 0.96 },
         },
         transparent: true,
         side: THREE.DoubleSide,
@@ -281,7 +286,7 @@ export class PhotoidTimeScene implements ISceneController {
       }),
     );
     this.wakeCone.rotation.z = -Math.PI / 2;
-    this.wakeCone.position.x = -1.1;
+    this.wakeCone.position.x = -1.4;
     this.photoidGroup.add(core, this.wakeCone);
     this.starRoot.add(this.photoidGroup);
 

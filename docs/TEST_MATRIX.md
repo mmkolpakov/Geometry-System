@@ -1,0 +1,31 @@
+# Ephemeris v19.0.0 — Master Test Matrix
+
+Versioned verification contract tying physics invariants, orbital geometry, shader telemetry, localization (`ru`, `en`, `zh-CN`), accessibility, and visual regression together across all 10 acts.
+
+## 1. Automated Verification Suites & Pass Gates
+
+| Suite | Command | Scope | Pass Criteria |
+| :--- | :--- | :--- | :--- |
+| TypeScript Check | `npm run typecheck` | App + Node scripts (`tsconfig.app.json`, `tsconfig.node.json`) | 0 type errors |
+| Unit & Physics Tests | `npm test` | 13 Vitest suites (Kepler, 3-body Yoshida-4/RK4, 4D geometry, saga physics, orbital smoothness, audio scores, scene contracts) | 100% tests pass, max turn angle `< 8 deg` at `1P/Halley` perihelion |
+| Production Build | `npm run build` | Vite chunking + license notice generation | Clean exit `0`, zero chunk/runtime errors |
+| Asset & Bundle Gate | `npm run validate:assets` | 13 Draco GLBs, 23 textures, 5 MP3s | `dist <= 22.00 MB`, `duplicateDecoderBytes = 0`, 0 missing models/textures |
+| Matrix Integrity Audit | `npm run audit:matrix` | Cross-checks `ACT_ORDER`, `SCENE_CONTRACTS`, `capture-matrix.mjs`, `TEST_MATRIX.md`, `UX_UI_MATRIX.md` | All 10 acts >= 3 captures, all beats localized `ru`/`en`/`zh-CN`, 100% doc coverage |
+| Playwright Functional E2E | `npm run test:e2e -- --workers=2` | Core observatory flows + Web Audio + locales + axe WCAG 2A/2AA | 100% pass, 0 console/page errors, 0 critical/serious axe violations |
+| UX/UI Contract Suite | `tests/e2e/ux-ui-matrix.spec.ts` | All 10 acts x desktop (`1440x900`) & mobile (`390x844`) | Single Global Transport Dock, Quick Story Beats present, Controls above Theory on desktop, zero HUD overlap |
+| Visual QA Matrix | `npm run capture:matrix` | 73 screenshots across L1/L2/L3, RU/EN/ZH-CN, mobile portrait, H-clean + 12-angle `droplet-qcd` orbit sweep | `73/73 clean`, `katexClip=0`, `clippedCharts=0`, `overlapLabels=0`, `fallbacks=0`, sweep `maxAdjacentLumaDelta <= 0.14` |
+
+## 2. Per-Act Physics, Visual & Functional Coverage Matrix
+
+| Act ID | Primary Physics / Science Invariants Verified | Automated Test / Matrix Case Coverage |
+| :--- | :--- | :--- |
+| `red-coast` | VSOP87/DE440 epochs; 1P/Halley & C/2023 A3 `m0Deg`-offset perihelion smoothness (`< 8 deg` max kink); Voyager 1 `> 1 light-day` badge; Earth-synced space elevators; HDR photosphere & prominence loops | `systems.test.ts`, `orbitalModels.test.ts`, `observatory.spec.ts`, `ux-ui-matrix.spec.ts`, cases `01a`..`01n`, `m01`, `m02` |
+| `three-suns` | Symplectic Yoshida-4 conservation over 9100 steps with 0 star-star collisions; Li & Liao 2025 `piano-trio-3d` & `kozai-lidov` presets; sculpted Roche well + Planck B-V colors | `nbody3d.test.ts`, `observatory.spec.ts`, `ux-ui-matrix.spec.ts`, cases `02a`..`02e`, `m06` |
+| `surface-sky` | Triple-sun Stefan-Boltzmann irradiance; horizontal 12-gate Foucault colonnades (`trisolaris_citadel.glb`); zero daytime stars (`nightFactor` gate); optical FOV zoom `38 deg` | `geometry.test.ts`, `observatory.spec.ts`, `ux-ui-matrix.spec.ts`, cases `03a`..`03f`, `u04`, `m03` |
+| `droplet-qcd` | Specular mirror Droplet + `dreadnought_hero.glb`; macro `3.5 m` inspect focus; Swordholder GW breach; nuclear pasta phase progression `13.0..14.45` | `sagaPhysics.test.ts`, `observatory.spec.ts`, `ux-ui-matrix.spec.ts`, cases `04a`..`04k`, `12-angle sweep`, `m04` |
+| `dark-forest` | Gaia parallax distance conversion; 1936 terrestrial radio wave; `No-Communication Theorem` CHSH inequality; persistent `Sun · Earth` origin & outer DR4 BH21 / DX3906 beacons | `frontier.test.ts`, `ux-ui-matrix.spec.ts`, cases `05a`..`05d` |
+| `photoid-time` | Photoid core-outward unbinding threshold ($E_k \ge U_\odot$); Schwarzschild geodesic raymarch (0 gray shadow-wedge artifacts); dynamic hovering clock orbit ($r_s/r$) | `sagaPhysics.test.ts`, `observatory.spec.ts`, `ux-ui-matrix.spec.ts`, cases `06a`..`06d`, `m05` |
+| `geometry-cosmos` | Gauss-Bonnet spherical/saddle curvature; highlighted geodesic triangle + animated parallel-transport holonomy sweep; $h_+$ quadrupole ripples + DESI/GW charts; equatorial Bobrick-Fuchs NEC ring | `geometry.test.ts`, `sagaPhysics.test.ts`, `observatory.spec.ts`, `ux-ui-matrix.spec.ts`, cases `07a`..`07e` |
+| `dimensions` | 4D hyperplane polytope slicing with glowing $w$-depth struts (no black wireframe loss); smooth 72-step Hopf $S^3$ fibration; Dual-Vector Foil 2D projection & Halo curvature escape | `geometry4d.test.ts`, `frontier.test.ts`, `ux-ui-matrix.spec.ts`, cases `08a`..`08f` |
+| `pocket-universe` | Morris-Thorne Flamm embedding; Pocket 647 luminous geodesic portal + orbiting 5-kg ecosphere; $\Omega_{\text{tot}}$ vs $\Omega_{\text{crit}} = 1$ recollapse/heat-death transition | `sagaPhysics.test.ts`, `ux-ui-matrix.spec.ts`, cases `09a`..`09d` |
+| `redemption-time` | Closed 25-patch Fermat quintic $z_1^5+z_2^5=1$ ($r_1, r_2 \to 0$ cosine mesh, no cusp holes); $M^4 \times CY_6$ compactification lattice; CCC aeons & Penrose entropy plot; CJK typography | `sagaPhysics.test.ts`, `ux-ui-matrix.spec.ts`, cases `10a`..`10c`, `u05` |

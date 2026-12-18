@@ -1,4 +1,4 @@
-import { Play, Pause, Radio } from "lucide-react";
+import { Radio } from "lucide-react";
 import { useMemo, useState } from "react";
 import { useShallow } from "zustand/react/shallow";
 import { UI_STRINGS } from "../../content/uiStrings";
@@ -91,7 +91,6 @@ export function RedCoastControls({
     solarYears,
     solarPhysicalScale,
     showSolarOrbits,
-    solarPlaying,
     solarSpeed,
     solarFramePreset,
     selectedSolarBody,
@@ -109,7 +108,6 @@ export function RedCoastControls({
       solarYears: s.solarYears,
       solarPhysicalScale: s.solarPhysicalScale,
       showSolarOrbits: s.showSolarOrbits,
-      solarPlaying: s.solarPlaying,
       solarSpeed: s.solarSpeed,
       solarFramePreset: s.solarFramePreset,
       selectedSolarBody: s.selectedSolarBody,
@@ -279,15 +277,6 @@ export function RedCoastControls({
       )}
 
       <div className="flex flex-wrap items-center gap-1.5">
-        <button
-          type="button"
-          onClick={() => patch({ solarPlaying: !solarPlaying })}
-          className="flex items-center gap-1.5 rounded-lg border border-white/15 bg-white/6 px-3 py-1.5 text-xs font-medium text-ink-primary transition hover:bg-white/12"
-        >
-          {solarPlaying ? <Pause size={13} /> : <Play size={13} />}
-          <span>{solarPlaying ? ui.pause : ui.play}</span>
-        </button>
-
         <button
           type="button"
           onClick={() => {

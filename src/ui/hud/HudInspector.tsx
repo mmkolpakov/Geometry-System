@@ -2,10 +2,14 @@ import { ChevronDown, ChevronUp, ExternalLink, Maximize2, Minimize2 } from "luci
 import { useEffect, useRef, useState } from "react";
 import { useShallow } from "zustand/react/shallow";
 import { OBSERVATORY_ACTS } from "../../content/acts";
+import { SCENE_CONTRACTS } from "../../content/sceneContracts";
 import { UI_STRINGS } from "../../content/uiStrings";
 import type { PulseSoundKind } from "../../engine/cosmicAudio";
 import type { PhysicsController } from "../../hooks/usePhysicsWorker";
-import { useObservatoryStore } from "../../state/observatoryStore";
+import {
+  parseObservatoryQuery,
+  useObservatoryStore,
+} from "../../state/observatoryStore";
 import { ActControls } from "../acts/actRegistry";
 import { MathFormula } from "../MathFormula";
 import { RichInline } from "../RichInline";
@@ -96,6 +100,29 @@ export function HudInspector({
           <h1 className="mt-0.5 font-editorial text-lg leading-snug font-medium text-ink-primary md:mt-1 md:text-xl">
             {currentAct.title[locale]}
           </h1>
+          {SCENE_CONTRACTS[currentAct.id]?.storyBeats.length ? (
+            <div
+              data-testid="quick-story-beats"
+              className="mt-1.5 flex flex-wrap gap-1"
+            >
+              {SCENE_CONTRACTS[currentAct.id].storyBeats.map((beat) => (
+                <button
+                  key={beat.id}
+                  type="button"
+                  title={beat.label[locale]}
+                  onClick={() => {
+                    const parsed = parseObservatoryQuery(beat.query);
+                    delete parsed.locale;
+                    patch(parsed);
+                    onPulseSound("chime");
+                  }}
+                  className="rounded-md border border-cyan/25 bg-cyan/8 px-2 py-0.5 text-[10px] font-medium text-cyan-bright transition hover:border-amber/55 hover:bg-amber/15 hover:text-amber-bright"
+                >
+                  {beat.label[locale]}
+                </button>
+              ))}
+            </div>
+          ) : null}
         </div>
 
         <button
@@ -145,11 +172,12 @@ export function HudInspector({
         </button>
       </div>
 
-      {/* Unified Desktop Scroll Region (prevents 28dvh formula/chart clipping), Tabbed on Mobile (< md) */}
+      {/* Unified Desktop Scroll Region: Controls FIRST (order-1), Theory collapsible BELOW (order-2); Tabbed on Mobile (< md) */}
       <div className="mt-2 flex min-h-0 flex-1 flex-col md:mt-2.5 md:overflow-y-auto md:obs-scroll md:pr-1">
         {/* Theory Pane */}
         <div
-          className={`min-h-0 flex-1 flex-col md:flex-none md:shrink-0 md:border-t md:border-white/10 md:pt-2 ${
+          data-hud-section="theory"
+          className={`min-h-0 flex-1 flex-col md:order-2 md:mt-2.5 md:flex-none md:shrink-0 md:border-t md:border-white/10 md:pt-2 ${
             mobileTab === "theory" ? "flex" : "hidden md:flex"
           }`}
         >
@@ -244,9 +272,10 @@ export function HudInspector({
           </div>
         </div>
 
-        {/* Interactive Controls Section */}
+        {/* Interactive Controls Section (rendered first on desktop above Theory) */}
         <div
-          className={`obs-scroll min-h-0 flex-1 overflow-y-auto pr-1 md:mt-2.5 md:flex-none md:overflow-visible md:border-t md:border-white/10 md:pt-2.5 md:pr-0 ${
+          data-hud-section="controls"
+          className={`obs-scroll min-h-0 flex-1 overflow-y-auto pr-1 md:order-1 md:flex-none md:overflow-visible md:border-t md:border-white/10 md:pt-2.5 md:pr-0 ${
             mobileTab === "controls" ? "block" : "hidden md:block"
           }`}
         >

@@ -1118,3 +1118,49 @@ export const FUSION_PLUME_FRAGMENT = /* glsl */ `
     gl_FragColor = vec4(col, clamp(alpha, 0.0, 0.58));
   }
 `;
+
+export const POLYTOPE_STRUT_4D_VERTEX = /* glsl */ `
+  varying vec3 vNormal;
+  varying vec3 vViewDir;
+  varying vec3 vInstColor;
+
+  ${GLSL_SAFE_MATH}
+
+  void main() {
+    vec4 p = vec4(position, 1.0);
+    vec3 n = normal;
+    vec3 instCol = vec3(0.32, 0.85, 1.15);
+    #ifdef USE_INSTANCING
+      p = instanceMatrix * p;
+      n = mat3(instanceMatrix) * n;
+    #endif
+    #ifdef USE_INSTANCING_COLOR
+      instCol = instanceColor;
+    #endif
+    vInstColor = instCol;
+    vec4 mvPos = modelViewMatrix * p;
+    vNormal = safeNormalize(normalMatrix * n, vec3(0.0, 1.0, 0.0));
+    vViewDir = safeNormalize(-mvPos.xyz, vec3(0.0, 0.0, 1.0));
+    gl_Position = projectionMatrix * mvPos;
+  }
+`;
+
+export const POLYTOPE_STRUT_4D_FRAGMENT = /* glsl */ `
+  uniform float uTime;
+  varying vec3 vNormal;
+  varying vec3 vViewDir;
+  varying vec3 vInstColor;
+
+  ${GLSL_SAFE_MATH}
+
+  void main() {
+    vec3 n = safeNormalize(vNormal, vec3(0.0, 1.0, 0.0));
+    vec3 v = safeNormalize(vViewDir, vec3(0.0, 0.0, 1.0));
+    float ndv = clamp(abs(dot(n, v)), 0.0, 1.0);
+    float core = pow(ndv, 0.55);
+    float fresnel = pow(1.0 - ndv, 2.2);
+    float pulse = 0.85 + 0.15 * sin(uTime * 1.4);
+    vec3 col = vInstColor * (1.25 * core + 1.85 * fresnel) * pulse;
+    gl_FragColor = vec4(col, clamp(0.45 + 0.48 * core + 0.35 * fresnel, 0.0, 0.96));
+  }
+`;

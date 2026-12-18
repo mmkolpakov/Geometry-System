@@ -3,8 +3,10 @@ import { ASTRO } from "./constants";
 import { solveEccentricAnomaly } from "./kepler";
 import {
   ceresPositionAu,
+  COMET_SPECS,
   earthMoonPositionAu,
   galileanMoonsAu,
+  heliocentricKeplerPositionAu,
   MAJOR_KEPLER_MOONS,
   majorMoonUnitDirectionEcl,
   plutoPositionAu,
@@ -135,5 +137,52 @@ describe("solar ephemeris system", () => {
       12.5,
     );
     expect(osc.distanceAu).toBeCloseTo(1.0, 2);
+  });
+
+  it("samples 1P/Halley and C/2023 A3 true-anomaly arcs cleanly around perihelion without kinks", () => {
+    for (const cometId of ["halley", "tsuchinshan"] as const) {
+      const spec = COMET_SPECS.find((c) => c.id === cometId);
+      expect(spec).toBeDefined();
+      if (!spec) continue;
+
+      const samples = 256;
+      const periodYr = spec.periodDays / ASTRO.JULIAN_YEAR_DAYS;
+      const m0Rad = (spec.m0Deg * Math.PI) / 180;
+      const pts: Array<{ x: number; y: number; z: number; r: number }> = [];
+
+      for (let i = 0; i < samples; i++) {
+        const E = (i / samples) * Math.PI * 2;
+        const meanAnom = E - spec.e * Math.sin(E);
+        const dtYr = ((meanAnom - m0Rad) / (Math.PI * 2)) * periodYr;
+        const p = heliocentricKeplerPositionAu(spec, dtYr);
+        pts.push({ ...p, r: Math.hypot(p.x, p.y, p.z) });
+      }
+
+      const minRadius = Math.min(...pts.map((p) => p.r));
+      const expectedPerihelion = spec.aAu * (1 - spec.e);
+      expect(Math.abs(minRadius - expectedPerihelion) / expectedPerihelion).toBeLessThan(0.01);
+
+      let maxTurnDeg = 0;
+      for (let i = 0; i < samples; i++) {
+        const pPrev = pts[(i - 1 + samples) % samples]!;
+        const pCurr = pts[i]!;
+        const pNext = pts[(i + 1) % samples]!;
+        const ax = pCurr.x - pPrev.x;
+        const ay = pCurr.y - pPrev.y;
+        const az = pCurr.z - pPrev.z;
+        const bx = pNext.x - pCurr.x;
+        const by = pNext.y - pCurr.y;
+        const bz = pNext.z - pCurr.z;
+        const aLen = Math.hypot(ax, ay, az);
+        const bLen = Math.hypot(bx, by, bz);
+        expect(aLen).toBeGreaterThan(0);
+        expect(bLen).toBeGreaterThan(0);
+        const cosTheta = Math.max(-1, Math.min(1, (ax * bx + ay * by + az * bz) / (aLen * bLen)));
+        const turnDeg = (Math.acos(cosTheta) * 180) / Math.PI;
+        if (turnDeg > maxTurnDeg) maxTurnDeg = turnDeg;
+      }
+
+      expect(maxTurnDeg).toBeLessThan(8);
+    }
   });
 });

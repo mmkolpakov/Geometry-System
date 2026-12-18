@@ -1,4 +1,4 @@
-import { Play, Pause, RotateCcw, Zap, Download, BarChart3 } from "lucide-react";
+import { RotateCcw, Zap, Download, BarChart3 } from "lucide-react";
 import { useShallow } from "zustand/react/shallow";
 import { UI_STRINGS } from "../../content/uiStrings";
 import { INTEGRATOR_IDS, TRIPLE_PRESET_IDS } from "../../domain/nbody3d";
@@ -132,7 +132,6 @@ export function ThreeSunsControls({
     locale,
     triplePreset,
     integrator,
-    triplePlaying,
     tripleSpeed,
     perturbationVx,
     showPotentialGrid,
@@ -143,7 +142,6 @@ export function ThreeSunsControls({
       locale: s.locale,
       triplePreset: s.triplePreset,
       integrator: s.integrator,
-      triplePlaying: s.triplePlaying,
       tripleSpeed: s.tripleSpeed,
       perturbationVx: s.perturbationVx,
       showPotentialGrid: s.showPotentialGrid,
@@ -170,15 +168,6 @@ export function ThreeSunsControls({
       />
 
       <div className="flex flex-wrap items-center gap-1.5">
-        <button
-          type="button"
-          onClick={() => patch({ triplePlaying: !triplePlaying })}
-          className="flex items-center gap-1.5 rounded-lg border border-white/15 bg-white/6 px-3 py-1.5 text-xs font-medium text-ink-primary transition hover:bg-white/12"
-        >
-          {triplePlaying ? <Pause size={13} /> : <Play size={13} />}
-          <span>{triplePlaying ? ui.pause : ui.play}</span>
-        </button>
-
         <button
           type="button"
           onClick={() => physics.reset()}

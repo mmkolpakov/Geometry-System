@@ -26,6 +26,8 @@ import { PALETTE } from "../palette";
 import {
   DUAL_VECTOR_FOIL_FRAGMENT,
   DUAL_VECTOR_FOIL_VERTEX,
+  POLYTOPE_STRUT_4D_FRAGMENT,
+  POLYTOPE_STRUT_4D_VERTEX,
   SLICE_4D_STRUT_FRAGMENT,
   SLICE_4D_STRUT_VERTEX,
   SPHERE_VAULT_4D_FRAGMENT,
@@ -131,25 +133,25 @@ export class DimensionsScene implements ISceneController {
   constructor(ctx: EngineContext) {
     const { assets } = ctx;
 
-    // 1) Volumetric Instanced Metallic Struts + Vertices for 4D Polytopes (Ghost Frame)
-    const strutGeo = new THREE.CylinderGeometry(0.011, 0.011, 1, 8);
+    // 1) Volumetric Instanced Luminous 4D Struts + Vertices for 4D Polytopes (HDR w-depth glow)
+    const strutGeo = new THREE.CylinderGeometry(0.017, 0.017, 1, 8);
     this.polytopeStruts = new THREE.InstancedMesh(
       strutGeo,
-      new THREE.MeshStandardMaterial({
-        color: "#ffffff",
-        roughness: 0.28,
-        metalness: 0.72,
+      new THREE.ShaderMaterial({
+        vertexShader: POLYTOPE_STRUT_4D_VERTEX,
+        fragmentShader: POLYTOPE_STRUT_4D_FRAGMENT,
+        uniforms: { uTime: ctx.uGlobalTime },
         transparent: true,
-        opacity: 0.42,
-        envMap: assets.envMap,
+        depthWrite: false,
+        blending: THREE.AdditiveBlending,
       }),
       MAX_POLYTOPE_EDGES,
     );
     this.slice4DGroup.add(this.polytopeStruts);
 
     this.polytopeBeads = new THREE.InstancedMesh(
-      new THREE.SphereGeometry(0.036, 12, 10),
-      new THREE.MeshBasicMaterial({ color: "#ffffff", transparent: true, opacity: 0.65 }),
+      new THREE.SphereGeometry(0.044, 12, 10),
+      new THREE.MeshBasicMaterial({ color: "#ffffff", transparent: true, opacity: 0.92 }),
       MAX_POLYTOPE_VERTS,
     );
     this.slice4DGroup.add(this.polytopeBeads);
@@ -589,7 +591,7 @@ export class DimensionsScene implements ISceneController {
           this.dummy.scale.set(0.85 + wMid * 0.45, len, 0.85 + wMid * 0.45);
           this.dummy.updateMatrix();
           this.polytopeStruts.setMatrixAt(eIdx, this.dummy.matrix);
-          this.tmpColC.copy(this.tmpColA).lerp(this.tmpColB, wMid);
+          this.tmpColC.copy(this.tmpColA).lerp(this.tmpColB, wMid).multiplyScalar(1.45);
           this.polytopeStruts.setColorAt(eIdx, this.tmpColC);
         }
         this.polytopeStruts.instanceMatrix.needsUpdate = true;
@@ -600,7 +602,7 @@ export class DimensionsScene implements ISceneController {
         this.polytopeBeads.count = vCount;
         for (let i = 0; i < vCount; i++) {
           const wi = THREE.MathUtils.clamp((this.tmpRot4[i][3] + 1.5) / 3.0, 0, 1);
-          this.tmpColC.copy(this.tmpColA).lerp(this.tmpColB, wi);
+          this.tmpColC.copy(this.tmpColA).lerp(this.tmpColB, wi).multiplyScalar(1.65);
           this.dummy.position.set(this.tmpProj3[i][0], this.tmpProj3[i][1], this.tmpProj3[i][2]);
           this.dummy.rotation.set(0, 0, 0);
           this.dummy.scale.setScalar(0.85 + wi * 0.45);

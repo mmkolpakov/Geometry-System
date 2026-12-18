@@ -2,6 +2,8 @@
  * Stellar photosphere, corona, Gaia PSF starfield, radio wave shell, and gravitational potential well shaders.
  */
 
+import * as THREE from "three";
+import { kelvinToLinearRgb } from "../../domain/blackbody";
 import { GLSL_FBM_3D, GLSL_SAFE_MATH } from "./common";
 
 export const GAIA_STAR_VERTEX = /* glsl */ `
@@ -129,12 +131,6 @@ export const STAR_SURFACE_FRAGMENT = /* glsl */ `
       vLocalPos.x * sa + vLocalPos.z * ca
     );
 
-    // Eddington limb darkening with a restrained wavelength tint at the resolved edge.
-    // I(mu) / I(1) = 0.4 + 0.6 mu keeps the disc luminous without a plastic white rim.
-    float oneMinusMu = 1.0 - mu;
-    float eddington = 0.40 + 0.60 * mu;
-    vec3 limbRgb = clamp(vec3(eddington) * (1.0 - vec3(0.05, 0.02, -0.04) * oneMinusMu), vec3(0.14, 0.08, 0.03), vec3(1.0));
-
     // Fine polygonal DKIST granulation (peaks ~1.0 inside convection dome, drops sharply in narrow downflow lanes)
     vec3 boil = vec3(0.0, uTime * 0.04, 0.0) + 0.18 * sin(vec3(uTime * 0.11, -uTime * 0.09, uTime * 0.07));
     float f21 = dkistGranulation(pRot * 34.0 + boil);
@@ -167,17 +163,30 @@ export const STAR_SURFACE_FRAGMENT = /* glsl */ `
 
     float photosphereMod = conv * (1.0 - 0.82 * umbra - 0.42 * penumbra) + faculae * 0.44;
 
-    // Calibrated Planckian CIE-D65 HDR radiance kept below selective bloom (1.12) across disk
-    // so SDO/HMI sunspots, DKIST granulation & Neckel–Labs limb darkening remain crisp
-    vec3 spec = clamp(uColor, vec3(0.04), vec3(1.0));
-    vec3 laneCoolTint = pow(spec, vec3(1.0, 1.38, 1.92)) * 0.56;
-    vec3 domeHdr = spec * 1.08;
-    vec3 umbraHdr = pow(spec, vec3(1.0, 1.65, 2.40)) * 0.14;
+    // Physical limb darkening + warm chromospheric limb tint
+    float oneMinusMu = 1.0 - mu;
+    float limb = pow(0.24 + 0.76 * mu, 0.68);
+    float granule = mix(0.80, 1.24, granuleDome) * (0.94 + 0.14 * intergranular);
 
-    vec3 col = mix(laneCoolTint, domeHdr, clamp((photosphereMod - 0.55) / 0.55, 0.0, 1.0));
+    // Calibrated HDR photosphere radiance for AgXToneMapping + UnrealBloomPass (threshold = 1.04)
+    vec3 spec = clamp(uColor, vec3(0.04), vec3(1.0));
+    float coolStarWeight = 1.0 - smoothstep(0.72, 0.96, spec.b);
+    vec3 warmLimb = mix(pow(spec, vec3(0.92, 1.32, 1.85)), vec3(1.0, 0.54, 0.14), 0.58 * coolStarWeight);
+    vec3 limbTint = mix(warmLimb, spec, smoothstep(0.04, 0.62, mu));
+    vec3 laneCoolTint = mix(pow(spec, vec3(0.95, 1.48, 2.15)), vec3(0.92, 0.44, 0.12), 0.45 * coolStarWeight) * 0.88;
+    vec3 domeHdr = limbTint * 2.15;
+    vec3 umbraHdr = pow(spec, vec3(1.0, 1.65, 2.40)) * 0.16;
+
+    float modMask = clamp((photosphereMod - 0.55) / 0.55, 0.0, 1.0);
+    vec3 col = mix(laneCoolTint, domeHdr * granule, modMask);
     col = mix(col, umbraHdr, umbra * 0.92 + penumbra * 0.35);
-    col *= limbRgb;
-    col += spec * 1.35 * faculae;
+    col *= limb;
+    col += spec * 3.4 * faculae * smoothstep(0.08, 0.62, mu);
+
+    // Fiery Fresnel chromospheric rim driving subtle bloom halo without washing spots
+    float rim = pow(oneMinusMu, 3.0);
+    vec3 chromo = mix(vec3(2.2, 0.78, 0.18), spec * 2.4, smoothstep(0.55, 0.92, spec.b));
+    col += chromo * rim * 1.65;
 
     // Core-outward relativistic photoid disruption cracks (>50,000 K X-ray/UV breakout)
     if (uRupture > 0.001) {
@@ -185,7 +194,7 @@ export const STAR_SURFACE_FRAGMENT = /* glsl */ `
       float fissureMask = smoothstep(mix(0.96, 0.26, clamp(uRupture, 0.0, 1.0)), mix(0.99, 0.52, clamp(uRupture, 0.0, 1.0)), fissureRaw);
       vec3 uvBreakout = vec3(5.5, 7.2, 11.5) * (1.0 + uCoreHeat * 1.8);
       col = mix(col, uvBreakout, fissureMask * smoothstep(0.04, 0.35, uRupture));
-      col += vec3(0.85, 1.15, 1.85) * uCoreHeat * 0.65;
+      col += vec3(0.95, 1.35, 2.15) * uCoreHeat * 0.85;
     }
 
     gl_FragColor = vec4(col, 1.0);
@@ -226,13 +235,14 @@ export const STAR_CORONA_SHELL_FRAGMENT = /* glsl */ `
     float phi = atan(vLocalPos.z, vLocalPos.x);
     float lat = abs(vLocalPos.y);
     float eqStreamer = exp(-pow(lat / 0.42, 2.0));
+    float rayMod = 0.72 + 0.28 * cos(phi * 11.0 + uTime * 0.25) * sin(phi * 5.0 - uTime * 0.14);
     float streamerNoise = fbm(vec3(cos(phi) * 3.8, sin(phi) * 3.8, uTime * 0.06));
     float polarPlume = (1.0 - eqStreamer) * fbm(vec3(vLocalPos.x * 9.0, vLocalPos.z * 9.0, uTime * 0.05));
-    float glow = band * (0.34 + 0.78 * eqStreamer * streamerNoise + 0.42 * polarPlume);
-    // Thomson-scattered white-light K-corona tinted subtly by photospheric color
-    vec3 kCorona = mix(vec3(1.0, 0.86, 0.62), clamp(uColor, vec3(0.05), vec3(1.0)), 0.58);
-    vec3 col = kCorona * glow * 0.72;
-    float alpha = clamp(glow * 0.28, 0.0, 0.48);
+    float glow = band * (0.45 + 1.05 * eqStreamer * streamerNoise * rayMod + 0.55 * polarPlume);
+    // Thomson-scattered white-light K-corona with fiery inner chromosphere warmth
+    vec3 warmCrown = mix(vec3(1.55, 0.85, 0.32), clamp(uColor, vec3(0.05), vec3(1.0)) * 1.65, 0.52);
+    vec3 col = warmCrown * glow * 1.95;
+    float alpha = clamp(glow * 0.42, 0.0, 0.64);
     if (alpha < 0.01) discard;
     gl_FragColor = vec4(col, alpha);
   }
@@ -338,22 +348,123 @@ export const POTENTIAL_WELL_FRAGMENT = /* glsl */ `
     vec2 gDist = abs(fract(gCoord - 0.5) - 0.5) / max(vec2(0.0005), fwidth(gCoord));
     float gridLine = 1.0 - min(smoothstep(0.0, 1.25, gDist.x), smoothstep(0.0, 1.25, gDist.y));
 
-    vec3 cOuter = vec3(0.008, 0.012, 0.024);
-    vec3 cMid = vec3(0.022, 0.075, 0.125);
-    vec3 cDeep = vec3(0.88, 0.38, 0.10);
+    vec3 cOuter = vec3(0.010, 0.018, 0.038);
+    vec3 cMid = vec3(0.032, 0.115, 0.210);
+    vec3 cDeep = vec3(1.32, 0.52, 0.14);
     vec3 baseCol = depth < 0.5
       ? mix(cOuter, cMid, depth * 2.0)
       : mix(cMid, cDeep, (depth - 0.5) * 2.0);
 
     vec3 n = normalize(vNormal);
-    float slopeLight = 0.55 + 0.45 * abs(dot(n, normalize(vec3(0.35, 0.88, 0.32))));
+    float slopeLight = 0.58 + 0.42 * abs(dot(n, normalize(vec3(0.35, 0.88, 0.32))));
     vec3 col = baseCol * slopeLight;
 
-    vec3 contourCol = mix(vec3(0.28, 0.78, 0.96), vec3(1.42, 0.98, 0.46), pow(depth, 0.72));
-    col += contourCol * contourLine * (0.42 + 0.72 * depth);
-    col += vec3(0.14, 0.42, 0.62) * gridLine * 0.24;
+    vec3 contourCol = mix(vec3(0.35, 0.96, 1.32), vec3(1.95, 1.25, 0.42), pow(depth, 0.68));
+    col += contourCol * contourLine * (0.58 + 0.92 * depth);
+    col += vec3(0.16, 0.48, 0.74) * gridLine * 0.28;
 
-    float alpha = (0.09 + 0.30 * depth + 0.52 * contourLine + 0.14 * gridLine) * radialFade;
-    gl_FragColor = vec4(col, clamp(alpha, 0.0, 0.90));
+    float alpha = (0.11 + 0.36 * depth + 0.58 * contourLine + 0.15 * gridLine) * radialFade;
+    gl_FragColor = vec4(col, clamp(alpha, 0.0, 0.92));
   }
 `;
+
+export const PROMINENCE_ARC_VERTEX = /* glsl */ `
+  varying vec2 vUv;
+
+  void main() {
+    vUv = uv;
+    gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+  }
+`;
+
+export const PROMINENCE_ARC_FRAGMENT = /* glsl */ `
+  uniform float uTime;
+  uniform vec3 uColor;
+  uniform float uSeed;
+  varying vec2 vUv;
+
+  void main() {
+    float span = exp(-pow((vUv.x - 0.5) * 2.35, 2.0) * 3.0);
+    float strand = 0.52 + 0.48 * sin(vUv.x * 36.0 - uTime * 3.2 + uSeed * 6.2831 + vUv.y * 6.2831);
+    float pulse = 0.68 + 0.32 * sin(uTime * 1.45 + uSeed * 11.0);
+    float core = 1.0 - smoothstep(0.12, 0.5, abs(vUv.y - 0.5));
+    float alpha = span * (0.45 + 0.55 * strand) * core * pulse;
+    if (alpha < 0.01) discard;
+    gl_FragColor = vec4(uColor * (2.6 + 1.8 * strand) * pulse, clamp(alpha, 0.0, 0.95));
+  }
+`;
+
+/** Builds animated magnetic solar prominence loops anchored onto the unit stellar sphere. */
+export function createSolarProminenceLoops(
+  tempK: number,
+  uTime: { value: number },
+  count = 6,
+): THREE.Group {
+  const group = new THREE.Group();
+  const [r, g, b] = kelvinToLinearRgb(tempK);
+  const tint = new THREE.Color(
+    Math.min(1, r * 1.1 + 0.25),
+    g * 0.72,
+    Math.max(0.15, b * 0.55),
+  );
+  const tmpAxis = new THREE.Vector3();
+  const tmpOrthoA = new THREE.Vector3();
+  const tmpOrthoB = new THREE.Vector3();
+
+  for (let i = 0; i < count; i++) {
+    const seed = (i * 0.61803398875) % 1;
+    const lat = (seed - 0.5) * 0.92; // Active solar belt +-26 deg
+    const lon = i * 2.3999632 + seed * 1.2;
+    const cLat = Math.cos(lat);
+    tmpAxis.set(cLat * Math.cos(lon), Math.sin(lat), cLat * Math.sin(lon)).normalize();
+    tmpOrthoA.set(-Math.sin(lon), 0, Math.cos(lon)).normalize();
+    if (tmpOrthoA.lengthSq() < 0.01) tmpOrthoA.set(1, 0, 0);
+    tmpOrthoB.crossVectors(tmpAxis, tmpOrthoA).normalize();
+
+    const tiltAng = (seed - 0.5) * 1.4;
+    const spanDir = tmpOrthoA
+      .clone()
+      .multiplyScalar(Math.cos(tiltAng))
+      .addScaledVector(tmpOrthoB, Math.sin(tiltAng))
+      .normalize();
+
+    const halfSpan = 0.16 + (i % 3) * 0.055;
+    const apexHeight = 1.18 + (i % 3) * 0.075;
+    const p0 = tmpAxis
+      .clone()
+      .multiplyScalar(0.985)
+      .addScaledVector(spanDir, -halfSpan)
+      .normalize()
+      .multiplyScalar(0.985);
+    const p2 = tmpAxis
+      .clone()
+      .multiplyScalar(0.985)
+      .addScaledVector(spanDir, halfSpan)
+      .normalize()
+      .multiplyScalar(0.985);
+    const p1 = tmpAxis
+      .clone()
+      .addScaledVector(tmpOrthoB, 0.08 * Math.sin(i * 2.1))
+      .normalize()
+      .multiplyScalar(apexHeight);
+
+    const curve = new THREE.QuadraticBezierCurve3(p0, p1, p2);
+    const tubeGeo = new THREE.TubeGeometry(curve, 24, 0.016 + (i % 2) * 0.006, 6, false);
+    const mat = new THREE.ShaderMaterial({
+      vertexShader: PROMINENCE_ARC_VERTEX,
+      fragmentShader: PROMINENCE_ARC_FRAGMENT,
+      uniforms: {
+        uTime,
+        uColor: { value: tint },
+        uSeed: { value: seed },
+      },
+      transparent: true,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+    });
+    const loopMesh = new THREE.Mesh(tubeGeo, mat);
+    loopMesh.renderOrder = 12;
+    group.add(loopMesh);
+  }
+  return group;
+}

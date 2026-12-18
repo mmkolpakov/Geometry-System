@@ -54,6 +54,9 @@ npm install
 npm run dev
 npm run build
 npm test
+npm run audit:matrix
 ```
+
+- **Quality Matrices:** [Test & Verification Matrix](docs/TEST_MATRIX.md) · [UX/UI Matrix](docs/UX_UI_MATRIX.md) (validated via `npm run audit:matrix` and Playwright headless visual suite).
 
 Built with React, TypeScript, Three.js WebGL2, KaTeX, and adaptive Web Audio synthesis using real CC0 orchestral samples (VSCO 2 CE). Astronomical data via NASA SDO/HMI, NASA/JPL Horizons, ESA Gaia, NASA Exoplanet Archive, and CelesTrak. Licensed under [MIT](LICENSE).

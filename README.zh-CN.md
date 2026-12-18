@@ -54,6 +54,9 @@ npm install
 npm run dev
 npm run build
 npm test
+npm run audit:matrix
 ```
+
+- **质量与界面矩阵：** [测试与验证矩阵](docs/TEST_MATRIX.md) · [UX/UI 矩阵](docs/UX_UI_MATRIX.md)（通过 `npm run audit:matrix` 与 Playwright 视觉测试自动校验）。
 
 基于 React、TypeScript、Three.js WebGL2、KaTeX 与 Web Audio（采用 CC0 VSCO 2 CE 真实交响乐采样）构建。天文数据源自 NASA SDO/HMI、NASA/JPL Horizons、ESA Gaia、NASA 系外行星档案馆与 CelesTrak，采用 [MIT](LICENSE) 开源许可。

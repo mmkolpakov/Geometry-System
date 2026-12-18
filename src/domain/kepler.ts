@@ -27,12 +27,12 @@ const EARTH_OBLIQUITY_RAD = (23.439291 * Math.PI) / 180;
 export function solveEccentricAnomaly(meanAnomalyRad: number, eccentricity: number): number {
   const twoPi = Math.PI * 2;
   const m = ((meanAnomalyRad % twoPi) + twoPi) % twoPi;
-  const e = Math.min(0.985, Math.max(0, eccentricity));
+  const e = Math.min(0.995, Math.max(0, eccentricity));
   let E = e < 0.8 ? m + e * Math.sin(m) : Math.PI;
-  for (let iter = 0; iter < 6; iter++) {
+  for (let iter = 0; iter < 12; iter++) {
     const f = E - e * Math.sin(E) - m;
     const fp = 1 - e * Math.cos(E);
-    const dE = f / Math.max(1e-8, fp);
+    const dE = Math.max(-0.8, Math.min(0.8, f / Math.max(1e-8, fp)));
     E -= dE;
     if (Math.abs(dE) < 1e-7) break;
   }
@@ -58,7 +58,7 @@ export function evaluateKeplerPoint(
   const om = el.raanDeg * deg2rad;
   const w = el.argPericenterDeg * deg2rad;
   const m0 = el.meanAnomalyDeg * deg2rad + phaseShiftRad;
-  const e = Math.min(0.95, Math.max(0, el.eccentricity));
+  const e = Math.min(0.992, Math.max(0, el.eccentricity));
 
   const E = solveEccentricAnomaly(m0, e);
   const xp = semiMajor * (Math.cos(E) - e);

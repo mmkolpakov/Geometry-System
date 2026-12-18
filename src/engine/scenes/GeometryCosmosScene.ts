@@ -213,11 +213,17 @@ export class GeometryCosmosScene implements ISceneController {
   private curvatureMat: THREE.ShaderMaterial;
   private geodesicGroup = new THREE.Group();
   private geodesicEdges: THREE.Mesh[] = [];
+  private geodesicFillMesh: THREE.Mesh | null = null;
   private geodesicTubeMat: THREE.MeshStandardMaterial;
   private curvaturePins: THREE.Mesh[] = [];
   private holonomyGroup = new THREE.Group();
   private holonomyRefArrow: THREE.ArrowHelper;
   private holonomyRotArrow: THREE.ArrowHelper;
+  private holonomySweepArrow: THREE.ArrowHelper;
+  private geodesicLoopPts: THREE.Vector3[][] = [];
+  private geodesicDefectRad = 0;
+  private geodesicCurvatureK = 1;
+  private geodesicVerts2D: THREE.Vector2[] = [];
   private gwRingPoints: THREE.Points;
   private gwBinaryGroup = new THREE.Group();
   private warpOverlay: WarpMetricOverlay;
@@ -273,47 +279,55 @@ export class GeometryCosmosScene implements ISceneController {
     this.group.add(this.curvatureMesh);
 
     this.geodesicTubeMat = new THREE.MeshStandardMaterial({
-      color: PALETTE.amberBright,
+      color: new THREE.Color(1.4, 1.05, 0.42),
       emissive: PALETTE.amber,
-      emissiveIntensity: 0.72,
-      roughness: 0.25,
-      metalness: 0.6,
+      emissiveIntensity: 1.55,
+      roughness: 0.22,
+      metalness: 0.4,
     });
     this.group.add(this.geodesicGroup);
 
     const pinMat = new THREE.MeshStandardMaterial({
       color: PALETTE.amberBright,
       emissive: PALETTE.amber,
-      emissiveIntensity: 0.65,
+      emissiveIntensity: 1.35,
       roughness: 0.22,
-      metalness: 0.75,
+      metalness: 0.65,
     });
-    const pinGeo = new THREE.SphereGeometry(0.058, 16, 12);
+    const pinGeo = new THREE.SphereGeometry(0.078, 16, 12);
     for (let p = 0; p < 3; p++) {
       const pin = new THREE.Mesh(pinGeo, pinMat);
       this.curvaturePins.push(pin);
       this.geodesicGroup.add(pin);
     }
 
-    // Parallel-transport holonomy vector pair anchored at vertex 0
+    // Parallel-transport holonomy vector pair at vertex 0 + animated tangent sweep vector
     this.holonomyRefArrow = new THREE.ArrowHelper(
       new THREE.Vector3(1, 0, 0),
       new THREE.Vector3(),
-      0.42,
+      0.66,
       0x4ebde0,
-      0.11,
-      0.06,
+      0.16,
+      0.09,
     );
     this.holonomyRotArrow = new THREE.ArrowHelper(
       new THREE.Vector3(1, 0, 0),
       new THREE.Vector3(),
-      0.42,
+      0.66,
       0xf59e0b,
-      0.11,
-      0.06,
+      0.16,
+      0.09,
+    );
+    this.holonomySweepArrow = new THREE.ArrowHelper(
+      new THREE.Vector3(1, 0, 0),
+      new THREE.Vector3(),
+      0.74,
+      0xffd27a,
+      0.18,
+      0.10,
     );
     this.holonomyGroup.add(this.holonomyRefArrow, this.holonomyRotArrow);
-    this.geodesicGroup.add(this.holonomyGroup);
+    this.geodesicGroup.add(this.holonomyGroup, this.holonomySweepArrow);
 
     const ringGeo = new THREE.BufferGeometry();
     ringGeo.setAttribute("position", new THREE.BufferAttribute(new Float32Array(48 * 3), 3));
@@ -531,13 +545,21 @@ export class GeometryCosmosScene implements ISceneController {
           this.geodesicGroup.remove(m);
         }
         this.geodesicEdges = [];
+        if (this.geodesicFillMesh) {
+          this.geodesicFillMesh.geometry.dispose();
+          this.geodesicGroup.remove(this.geodesicFillMesh);
+          this.geodesicFillMesh = null;
+        }
 
-        const rVert = 0.62 * scale;
+        const rVert = 0.68 * scale;
         const verts2D = [0, 1, 2].map((j) => {
           const ang = -Math.PI / 2 + (j * Math.PI * 2) / 3;
           return new THREE.Vector2(Math.cos(ang) * rVert, Math.sin(ang) * rVert);
         });
+        this.geodesicVerts2D = verts2D;
+        this.geodesicLoopPts = [];
 
+        const perimeterPts: THREE.Vector3[] = [];
         for (let e = 0; e < 3; e++) {
           const edgePts = this.buildContinuousEdgePoints(
             verts2D[e],
@@ -545,10 +567,14 @@ export class GeometryCosmosScene implements ISceneController {
             K,
             28,
           );
+          this.geodesicLoopPts.push(edgePts);
+          for (let k = 0; k < edgePts.length - 1; k++) {
+            perimeterPts.push(edgePts[k]);
+          }
           const tubeGeo = new THREE.TubeGeometry(
             new THREE.CatmullRomCurve3(edgePts, false),
             36,
-            0.021,
+            0.026,
             8,
             false,
           );
@@ -567,10 +593,37 @@ export class GeometryCosmosScene implements ISceneController {
           this.curvaturePins[e].position.copy(this.tmpVec);
         }
 
+        // Translucent glowing fill inside the geodesic triangle so angular excess is unmistakable
+        if (perimeterPts.length >= 3) {
+          const apex = this.mapPolarCurvature(0, 0, K, new THREE.Vector3(), 0.024);
+          const fillPos: number[] = [];
+          for (let i = 0; i < perimeterPts.length; i++) {
+            const p1 = perimeterPts[i];
+            const p2 = perimeterPts[(i + 1) % perimeterPts.length];
+            fillPos.push(apex.x, apex.y, apex.z, p1.x, p1.y, p1.z, p2.x, p2.y, p2.z);
+          }
+          const fillGeo = new THREE.BufferGeometry();
+          fillGeo.setAttribute("position", new THREE.Float32BufferAttribute(fillPos, 3));
+          this.geodesicFillMesh = new THREE.Mesh(
+            fillGeo,
+            new THREE.MeshBasicMaterial({
+              color: K >= 0 ? PALETTE.amber : PALETTE.cyan,
+              transparent: true,
+              opacity: 0.16,
+              side: THREE.DoubleSide,
+              depthWrite: false,
+              blending: THREE.AdditiveBlending,
+            }),
+          );
+          this.geodesicGroup.add(this.geodesicFillMesh);
+        }
+
         // Update Gauss-Bonnet parallel-transport holonomy vector at vertex 0
         const triMetric = createTriangle(K >= 0 ? "sphere" : "hyperbolic", scale);
         const defectRad =
           THREE.MathUtils.degToRad(triMetric.angleSum - 180) * Math.abs(K);
+        this.geodesicDefectRad = defectRad;
+        this.geodesicCurvatureK = K;
         const v0 = verts2D[0];
         const v0R = Math.min(0.95, v0.length());
         const v0Az = Math.atan2(v0.y, v0.x);
@@ -582,6 +635,8 @@ export class GeometryCosmosScene implements ISceneController {
         const tangRot = tangRef.clone().applyAxisAngle(surfN, defectRad).normalize();
         this.holonomyRefArrow.setDirection(tangRef);
         this.holonomyRotArrow.setDirection(tangRot);
+        this.holonomyRefArrow.setLength(0.66, 0.16, 0.09);
+        this.holonomyRotArrow.setLength(0.66, 0.16, 0.09);
       }
     }
   }
@@ -638,6 +693,29 @@ export class GeometryCosmosScene implements ISceneController {
       this.curvatureMesh.rotation.y += dt * 0.08;
       this.geodesicGroup.rotation.y = this.curvatureMesh.rotation.y;
       if (!state.gwRipples) {
+        if (this.geodesicLoopPts.length === 3 && this.geodesicVerts2D.length === 3) {
+          const loopFrac = (elapsed * 0.14) % 1;
+          const eIdx = Math.min(2, Math.floor(loopFrac * 3));
+          const localU = loopFrac * 3 - eIdx;
+          const pts = this.geodesicLoopPts[eIdx];
+          const segF = localU * (pts.length - 1);
+          const idx0 = Math.min(pts.length - 2, Math.floor(segF));
+          const ptLerp = this.tmpVec.copy(pts[idx0]).lerp(pts[idx0 + 1], segF - idx0);
+          this.holonomySweepArrow.position.copy(ptLerp);
+          const vA = this.geodesicVerts2D[eIdx];
+          const vB = this.geodesicVerts2D[(eIdx + 1) % 3];
+          const vx = THREE.MathUtils.lerp(vA.x, vB.x, localU);
+          const vy = THREE.MathUtils.lerp(vA.y, vB.y, localU);
+          const nLoc = this.surfaceNormalAtPolar(
+            Math.min(0.95, Math.hypot(vx, vy)),
+            Math.atan2(vy, vx),
+            this.geodesicCurvatureK,
+          );
+          const tBase = new THREE.Vector3(1, 0, 0).addScaledVector(nLoc, -nLoc.x).normalize();
+          const tRot = tBase.applyAxisAngle(nLoc, this.geodesicDefectRad * loopFrac).normalize();
+          this.holonomySweepArrow.setDirection(tRot);
+          this.holonomySweepArrow.setLength(0.74, 0.18, 0.10);
+        }
         this.geodesicGroup.updateMatrixWorld();
         this.holonomyGroup.getWorldPosition(this.tmpLabelPos);
         this.tmpLabelPos.y += 0.35;

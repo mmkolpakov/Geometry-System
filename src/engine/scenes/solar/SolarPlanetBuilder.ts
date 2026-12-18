@@ -32,6 +32,7 @@ import {
   SATURN_SURFACE_FRAGMENT,
   SATURN_SURFACE_VERTEX,
   createAtmosphereRimMaterial,
+  createSolarProminenceLoops,
 } from "../../shaders";
 import type { EngineContext } from "../../types";
 import {
@@ -200,10 +201,11 @@ export class SolarPlanetBuilder {
       this.planetSurfaces.set(body.id, surfaceMesh);
 
       if (isStar) {
-        const coronaShell = this.ctx.createCoronaShell(ASTRO.SOLAR_TEFF_K, cfg.radius * 1.42);
-        coronaShell.userData.coronaMult = 1.42;
+        const coronaShell = this.ctx.createCoronaShell(ASTRO.SOLAR_TEFF_K, cfg.radius * 1.55);
+        coronaShell.userData.coronaMult = 1.55;
         root.add(coronaShell);
-        root.add(this.ctx.createCoronaSprite(ASTRO.SOLAR_TEFF_K, cfg.radius * 3.6, 0.34));
+        root.add(this.ctx.createCoronaSprite(ASTRO.SOLAR_TEFF_K, cfg.radius * 4.2, 0.56));
+        surfaceMesh.add(createSolarProminenceLoops(ASTRO.SOLAR_TEFF_K, this.ctx.uGlobalTime, 7));
         if (mat instanceof THREE.ShaderMaterial) {
           mat.uniforms.uTime = { value: 0 };
         }
@@ -633,9 +635,10 @@ export class SolarPlanetBuilder {
       const orbLine = new THREE.Line(
         new THREE.BufferGeometry(),
         new THREE.LineBasicMaterial({
-          color: "#6ad8ff",
+          color: 0xffffff,
+          vertexColors: true,
           transparent: true,
-          opacity: 0.24,
+          opacity: 0.44,
         }),
       );
       this.group.add(orbLine);
@@ -785,20 +788,29 @@ export class SolarPlanetBuilder {
       const line = this.cometOrbits.get(spec.id);
       if (line) {
         const pts: THREE.Vector3[] = [];
+        const cols: number[] = [];
         const periodYr = spec.periodDays / ASTRO.JULIAN_YEAR_DAYS;
         const e = Math.min(0.992, Math.max(0, spec.e));
-        const rootRatio = Math.sqrt((1 - e) / (1 + e));
-        // Uniform true-anomaly sampling keeps high-eccentricity comet perihelia smooth
-        for (let i = 0; i <= 240; i++) {
-          const nu = (i / 240) * Math.PI * 2;
-          const eccAnom = 2 * Math.atan2(rootRatio * Math.sin(nu * 0.5), Math.cos(nu * 0.5));
+        const m0Rad = (spec.m0Deg * Math.PI) / 180;
+        // Uniform eccentric-anomaly sampling offset by m0Rad keeps max segment turn < 6.1° even at e = 0.973 (perihelion + aphelion)
+        const steps = 256;
+        for (let i = 0; i <= steps; i++) {
+          const eccAnom = (i / steps) * Math.PI * 2;
           const meanAnom = eccAnom - e * Math.sin(eccAnom);
-          const dtYr = (meanAnom / (Math.PI * 2)) * periodYr;
+          const dtYr = ((meanAnom - m0Rad) / (Math.PI * 2)) * periodYr;
           const p = heliocentricKeplerPositionAu(spec, dtYr);
           pts.push(solarScalePoint(p.x, p.y, p.z, physical, pTmp).clone());
+          const periGlow = 0.26 + 0.74 * Math.pow(0.5 + 0.5 * Math.cos(eccAnom), 1.6);
+          cols.push(
+            0.30 * periGlow + 0.75 * Math.pow(periGlow, 3),
+            0.78 * periGlow + 0.28 * Math.pow(periGlow, 3),
+            1.05 * (0.38 + 0.62 * periGlow),
+          );
         }
         line.geometry.dispose();
-        line.geometry = new THREE.BufferGeometry().setFromPoints(pts);
+        const geo = new THREE.BufferGeometry().setFromPoints(pts);
+        geo.setAttribute("color", new THREE.Float32BufferAttribute(cols, 3));
+        line.geometry = geo;
         line.visible = this.orbitsVisible;
       }
     }
@@ -902,7 +914,7 @@ export class SolarPlanetBuilder {
       const pAu = heliocentricKeplerPositionAu(spec, solarYears);
       const rAu = Math.hypot(pAu.x, pAu.y, pAu.z);
       solarScalePoint(pAu.x, pAu.y, pAu.z, physical, root.position);
-      const tailLen = Math.min(2.6, Math.max(0.18, 1.35 / Math.pow(Math.max(0.45, rAu), 1.35)));
+      const tailLen = THREE.MathUtils.clamp(0.45 / Math.sqrt(Math.max(0.2, rAu)), 0.35, 3.2);
       this.tmpDir.copy(root.position).normalize();
       ionTail.quaternion.setFromUnitVectors(this.tmpAxisY, this.tmpDir);
       ionTail.scale.set(1, tailLen, 1);
