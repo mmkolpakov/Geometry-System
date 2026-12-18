@@ -63,9 +63,9 @@ export const SURFACE_SKY_FRAGMENT = /* glsl */ `
       uTempNorm
     );
     vec3 dayHorizon = mix(
-      vec3(0.36, 0.39, 0.46) * mix(vec3(1.0), starTint, 0.48),
-      mix(vec3(0.56, 0.49, 0.36), vec3(0.84, 0.56, 0.28), max(0.0, uTempNorm - 0.28) * 1.35),
-      clamp(0.35 + uTempNorm * 0.65, 0.0, 1.0)
+      vec3(0.40, 0.39, 0.43) * mix(vec3(1.0), starTint, 0.48),
+      mix(vec3(0.66, 0.53, 0.34), vec3(0.90, 0.60, 0.27), max(0.0, uTempNorm - 0.24) * 1.35),
+      clamp(0.42 + uTempNorm * 0.58, 0.0, 1.0)
     );
     vec3 nightZenith = vec3(0.012, 0.022, 0.052);
     vec3 nightHorizon = vec3(0.038, 0.056, 0.098);
@@ -101,11 +101,11 @@ export const SURFACE_SKY_FRAGMENT = /* glsl */ `
       float hgWide = (1.0 - g1 * g1) / (4.0 * 3.14159265 * safePow(max(0.05, 1.0 + g1 * g1 - 2.0 * g1 * cosTheta), 1.5));
       float hgCore = (1.0 - g2 * g2) / (4.0 * 3.14159265 * safePow(max(0.018, 1.0 + g2 * g2 - 2.0 * g2 * cosTheta), 1.5));
 
-      float mieGlow = hgWide * (0.23 + 0.10 * dustLoad) + hgCore * (0.045 + 0.025 * dustLoad);
-      vec3 dustGold = mix(horizon, transmittedSun * vec3(1.42, 0.88, 0.42), 0.78);
-      float horizonPerspective = horizonBand * (0.55 + 0.45 * safePow(posCos, 1.65));
-      sky += dustGold * horizonPerspective * twilight * (0.38 + 0.62 * lowSun) * weight;
-      sky += transmittedSun * vec3(1.16, 0.96, 0.74) * (mieGlow + 0.060 * rayPhase * (1.0 - viewTransM.b)) * aboveHor * weight;
+      float mieGlow = hgWide * (0.28 + 0.12 * dustLoad) + hgCore * (0.062 + 0.032 * dustLoad);
+      vec3 dustGold = mix(horizon, transmittedSun * vec3(1.52, 0.94, 0.44), 0.80);
+      float horizonPerspective = horizonBand * (0.58 + 0.42 * safePow(posCos, 1.55));
+      sky += dustGold * horizonPerspective * twilight * (0.42 + 0.58 * lowSun) * weight;
+      sky += transmittedSun * vec3(1.22, 0.98, 0.72) * (mieGlow + 0.068 * rayPhase * (1.0 - viewTransM.b)) * aboveHor * weight;
 
       // Exact analytical circular solar disc directly in sky dome (crisp limb, zero blurry cloud bloom)
       float angR = clamp(uStarAngRad[i], 0.00105, 0.245);

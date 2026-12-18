@@ -613,6 +613,9 @@ export function buildDoomsdayFleet(
   fleetHulls.frustumCulled = false;
   fleetRads.frustumCulled = false;
   fleetPlumes.frustumCulled = false;
+  fleetHulls.renderOrder = 1;
+  fleetRads.renderOrder = 2;
+  fleetPlumes.renderOrder = 3;
 
   const farParts: THREE.BufferGeometry[] = [];
   const fSpine = new THREE.BoxGeometry(0.24, 0.032, 0.042);
@@ -696,6 +699,8 @@ export function buildDoomsdayFleet(
         dummy.scale.setScalar(sc);
         dummy.updateMatrix();
         fleetHulls.setMatrixAt(nearIdx, dummy.matrix);
+        dummy.scale.setScalar(sc * 1.015);
+        dummy.updateMatrix();
         fleetRads.setMatrixAt(nearIdx, dummy.matrix);
 
         if (col % 4 === 1 && row % 3 === 1) {

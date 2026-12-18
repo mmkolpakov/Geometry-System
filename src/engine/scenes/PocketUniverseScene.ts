@@ -119,7 +119,7 @@ export class PocketUniverseScene implements ISceneController {
         uHasStarEnv: { value: ctx.assets.milkyWayTex.image ? 1 : 0 },
       },
       transparent: true,
-      depthWrite: true,
+      depthWrite: false,
     });
     this.portalSphere = new THREE.Mesh(
       new THREE.SphereGeometry(1, 48, 32),
@@ -386,6 +386,8 @@ export class PocketUniverseScene implements ISceneController {
     this.portalMat.uniforms.uRecollapse.value = ledger.recollapsePreserved ? 1.0 : 0.0;
     this.portalMat.uniforms.uHasStarEnv.value = ctx.assets.milkyWayTex.image ? 1 : 0;
     this.ecoFishPivot.rotation.y = elapsed * 0.95;
+    this.ecoGroup.rotation.z = Math.sin(elapsed * 0.65) * 0.06;
+    this.ecoGroup.rotation.x = Math.cos(elapsed * 0.45) * 0.04;
 
     if (!isPortal) {
       this.throatSolid.rotation.y = elapsed * 0.09;

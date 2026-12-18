@@ -1,6 +1,6 @@
-# Mathematical, Numerical & Astrophysical Models (EPHEMERIS v20.0.0)
+# Mathematical, Numerical & Astrophysical Models (EPHEMERIS v21.0.0)
 
-This technical note documents the physical equations, numerical integrators, astronomical datasets, 3D geometry/audio pipelines, and epistemic boundaries used in **EPHEMERIS v20.0.0** (December 2026). All domain models live under `src/domain/` and are verified by Vitest unit tests (`npm test`, 13 suites across Kepler, 3-body, belts, geometry, saga physics, audio, and contracts), alongside asset/matrix gates (`npm run validate:assets` and `npm run audit:matrix`) enforcing **17 Draco-compressed GLBs**, `duplicateDecoderBytes = 0`, and the pure-GitHub-Pages budget (`dist <= 22.00 MB`).
+This technical note documents the physical equations, numerical integrators, astronomical datasets, 3D geometry/audio pipelines, and epistemic boundaries used in **EPHEMERIS v21.0.0** (December 2026). All domain models live under `src/domain/` and are verified by Vitest unit tests (`npm test`, 14 suites across Kepler, 3-body, belts, geometry, saga physics, audio, and contracts), alongside asset/matrix gates (`npm run validate:assets` and `npm run audit:matrix`) enforcing **17 Draco-compressed GLBs**, `duplicateDecoderBytes = 0`, and the pure-GitHub-Pages budget (`dist <= 22.00 MB`).
 
 ---
 
@@ -95,7 +95,7 @@ Eras are classified as Frozen ($T_{\text{eq}} < 205\,\text{K}$), Stable ($205\te
 
 ---
 
-## 8. Multi-Class Fleet CAD & Concert Audio Mastering (`v20.0.0`)
+## 8. Multi-Class Fleet CAD & Concert Audio Mastering (`v21.0.0`)
 
 - **Doomsday Fleet & Megastructure GLBs (`tools/blender/build_v16_heroes.py`):** 17 Draco-compressed GLBs including 6 NASA public-domain craft and 11 Ephemeris Blender 4.5 + CUDA Cycles hard-surface assets: `natural_selection_cruiser.glb`, `gravity_gw_frigate.glb`, `asian_fleet_ring_carrier.glb`, `dreadnought_hero.glb`, `staircase_sail_probe.glb`, `droplet_strongforce.glb`, `trisolaris_citadel.glb`, `bunker_oneill.glb`, `space_elevator_terminal.glb`, `tiangong_css.glb`, `curvature_halo.glb`, and remastered `cassini.glb`.
 - **Concert Audio Pipeline (`scripts/build-concert-tracks.mjs`, `src/engine/cosmicAudio.ts`):** Five CC0 VSCO 2 CE orchestral/synth themes mastered with 235 Hz cello/organ resonance, stereo imaging, and `-14 LUFS` EBU R128 loudness normalization (`loudnorm=I=-14:TP=-1.5:LRA=9`), smoothly transitioned in Web Audio via 32-point equal-power cosine/sine crossfade curves.

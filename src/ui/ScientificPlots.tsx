@@ -266,8 +266,8 @@ export const CosmologyPlot = memo(function CosmologyPlot({
         />
         <circle cx={todayX} cy={todayY} r="3" fill="var(--color-cyan)" />
         <text
-          x={todayX + 4}
-          y={todayY - 4}
+          x={todayX + 6}
+          y={todayY + 13}
           fill="var(--color-cyan)"
           fontSize="8.5"
           className="font-mono-tabular"

@@ -7,10 +7,6 @@ import * as THREE from "three";
 import { UI_STRINGS } from "../../content/uiStrings";
 import { ASTRO } from "../../domain/constants";
 import { hashIndex } from "../../domain/random";
-import {
-  evaluateNuclearPasta,
-  type NuclearPastaPhase,
-} from "../../domain/sagaPhysics";
 import type { ObservatoryState } from "../../state/observatoryStore";
 import {
   DROPLET_RIM_FRAGMENT,
@@ -21,8 +17,6 @@ import {
   EARTH_SURFACE_VERTEX,
   MACH_WAKE_FRAGMENT,
   MACH_WAKE_VERTEX,
-  NUCLEAR_PASTA_FRAGMENT,
-  NUCLEAR_PASTA_VERTEX,
   PLASMA_DETONATION_FRAGMENT,
   PLASMA_DETONATION_VERTEX,
   SHOCK_RING_FRAGMENT,
@@ -31,6 +25,10 @@ import {
 } from "../shaders";
 import { buildGWTransmitter } from "../orbitalModels";
 import { buildDoomsdayFleet, type DoomsdayFleetHandle } from "../spacecraftModels";
+import {
+  createNuclearPastaModule,
+  type NuclearPastaModule,
+} from "./droplet/NuclearPastaModule";
 import type {
   ActEnvironmentConfig,
   CameraPreset,
@@ -53,7 +51,7 @@ export class DropletQCDScene implements ISceneController {
   };
 
   private exteriorGroup = new THREE.Group();
-  private pastaGroup = new THREE.Group();
+  private pasta: NuclearPastaModule;
   private swordholderGroup = new THREE.Group();
   private dropletGroup = new THREE.Group();
   private dropletMesh: THREE.Mesh;
@@ -126,10 +124,7 @@ export class DropletQCDScene implements ISceneController {
   }[] = [];
   private breachLight: THREE.PointLight;
   private breachLight2: THREE.PointLight;
-  private pastaMeshes: Record<NuclearPastaPhase, THREE.Group>;
-  private pastaShaders: THREE.ShaderMaterial[] = [];
-  private neutronGas: THREE.Points;
-  private lastPhase: NuclearPastaPhase | "" = "";
+  private activeFireSources: THREE.Vector3[] = [];
 
   // Live PMREM reflection probe updated periodically during battle for crisp liquid-chrome reflections
   private cubeRenderTarget: THREE.WebGLCubeRenderTarget | null = null;
@@ -174,13 +169,13 @@ export class DropletQCDScene implements ISceneController {
     this.dropletMat = new THREE.MeshPhysicalMaterial({
       color: "#f4f8ff",
       metalness: 1.0,
-      roughness: 0.045,
+      roughness: 0.018,
       clearcoat: 1.0,
-      clearcoatRoughness: 0.032,
+      clearcoatRoughness: 0.012,
       iridescence: 0.16,
       iridescenceIOR: 1.45,
       envMap: this.cubePmremTarget?.texture ?? assets.envMap,
-      envMapIntensity: 2.25,
+      envMapIntensity: 1.85,
     });
     this.dropletMesh = new THREE.Mesh(dropGeo, this.dropletMat);
 
@@ -192,14 +187,14 @@ export class DropletQCDScene implements ISceneController {
         fragmentShader: DROPLET_RIM_FRAGMENT,
         uniforms: {
           uColor: { value: new THREE.Color(0.38, 0.82, 1.18) },
-          uOpacity: { value: 0.22 },
+          uOpacity: { value: 0.14 },
         },
         transparent: true,
         depthWrite: false,
         blending: THREE.AdditiveBlending,
       }),
     );
-    this.dropletRimMesh.scale.setScalar(1.028);
+    this.dropletRimMesh.scale.setScalar(1.006);
 
     // Oriented with -PI/2 so vUv.y = 1 nose collar hugs the Droplet (+X) and tapers downstream aft (-X)
     this.dropletTail = new THREE.Mesh(
@@ -235,7 +230,7 @@ export class DropletQCDScene implements ISceneController {
           (child as THREE.Mesh).material = this.dropletRimMesh.material;
         }
       });
-      rimHero.scale.multiplyScalar(1.022);
+      rimHero.scale.multiplyScalar(1.006);
       this.dropletHeroRoot = hero;
       this.dropletRimHeroRoot = rimHero;
       this.dropletMesh.visible = false;
@@ -623,7 +618,9 @@ export class DropletQCDScene implements ISceneController {
         depthWrite: false,
       });
       const sparks = new THREE.Points(sparkGeo, sparkMat);
+      sparks.frustumCulled = false;
 
+      root.renderOrder = 4;
       root.add(flashCore, fireball, shockRing, sparks);
       this.exteriorGroup.add(root);
       this.detonations.push({
@@ -679,6 +676,7 @@ export class DropletQCDScene implements ISceneController {
     );
     this.battleBeams.frustumCulled = false;
     this.battleBeams.visible = false;
+    this.battleBeams.renderOrder = 6;
     this.exteriorGroup.add(this.battleBeams);
 
     const sunRim = new THREE.DirectionalLight("#fff3dc", 3.4);
@@ -689,74 +687,8 @@ export class DropletQCDScene implements ISceneController {
     jupiterBounce.position.set(5.5, -6.8, -11.5);
     this.exteriorGroup.add(sunRim, orbitStarFill, jupiterBounce);
 
-    this.pastaMeshes = {
-      gnocchi: this.buildGnocchi(),
-      spaghetti: this.buildSpaghetti(),
-      lasagna: this.buildLasagna(),
-      "anti-lasagna": this.buildAntiLasagna(),
-      "uniform-core": this.buildUniformCore(),
-    };
-    for (const g of Object.values(this.pastaMeshes)) {
-      g.visible = false;
-      this.pastaGroup.add(g);
-    }
-
-    const gasCount = 320;
-    const gasPos = new Float32Array(gasCount * 3);
-    for (let i = 0; i < gasCount; i++) {
-      gasPos[3 * i] = (hashIndex(i, 1) - 0.5) * 2.5;
-      gasPos[3 * i + 1] = (hashIndex(i, 2) - 0.5) * 2.5;
-      gasPos[3 * i + 2] = (hashIndex(i, 3) - 0.5) * 2.5;
-    }
-    const gasGeo = new THREE.BufferGeometry();
-    gasGeo.setAttribute("position", new THREE.BufferAttribute(gasPos, 3));
-    this.neutronGas = new THREE.Points(
-      gasGeo,
-      new THREE.PointsMaterial({
-        color: "#7ec6e6",
-        map: assets.coronaTex,
-        size: 0.14,
-        transparent: true,
-        opacity: 0.34,
-        blending: THREE.AdditiveBlending,
-        depthWrite: false,
-      }),
-    );
-    this.pastaGroup.add(this.neutronGas);
-
-    // Femtometer 10 fm laboratory void chamber: occludes distant macro stars & Milky Way behind QCD nuclear pasta
-    const pastaVoidSphere = new THREE.Mesh(
-      new THREE.SphereGeometry(18, 24, 16),
-      new THREE.ShaderMaterial({
-        vertexShader: /* glsl */ `
-          varying vec3 vDir;
-          void main() {
-            vDir = normalize(position);
-            gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
-          }
-        `,
-        fragmentShader: /* glsl */ `
-          varying vec3 vDir;
-          void main() {
-            float elev = clamp(1.0 - abs(vDir.y), 0.0, 1.0);
-            vec3 zenith = vec3(0.003, 0.006, 0.013);
-            vec3 equator = vec3(0.008, 0.017, 0.036);
-            vec3 col = mix(zenith, equator, pow(elev, 1.6));
-            gl_FragColor = vec4(col, 1.0);
-          }
-        `,
-        side: THREE.BackSide,
-        depthWrite: true,
-      }),
-    );
-    const pastaCellFrame = new THREE.LineSegments(
-      new THREE.EdgesGeometry(new THREE.BoxGeometry(2.75, 2.75, 2.75)),
-      new THREE.LineBasicMaterial({ color: "#4f7fa8", transparent: true, opacity: 0.22 }),
-    );
-    this.pastaGroup.scale.setScalar(0.76);
-    this.pastaGroup.add(pastaVoidSphere, pastaCellFrame);
-
-    this.group.add(this.exteriorGroup, this.pastaGroup);
+    this.pasta = createNuclearPastaModule(assets);
+    this.group.add(this.exteriorGroup, this.pasta.group);
   }
 
   getEnvironment(): ActEnvironmentConfig {
@@ -773,176 +705,20 @@ export class DropletQCDScene implements ISceneController {
     };
   }
 
-  private createPastaShader(coreHex: string, edgeHex: string): THREE.ShaderMaterial {
-    const mat = new THREE.ShaderMaterial({
-      vertexShader: NUCLEAR_PASTA_VERTEX,
-      fragmentShader: NUCLEAR_PASTA_FRAGMENT,
-      uniforms: {
-        uColor: { value: new THREE.Color(coreHex) },
-        uEdgeColor: { value: new THREE.Color(edgeHex) },
-        uTime: { value: 0 },
-      },
-    });
-    this.pastaShaders.push(mat);
-    return mat;
-  }
-
-  private buildGnocchi(): THREE.Group {
-    const g = new THREE.Group();
-    const geo = new THREE.IcosahedronGeometry(0.24, 3);
-    const pos = geo.attributes.position as THREE.BufferAttribute;
-    for (let i = 0; i < pos.count; i++) {
-      const x = pos.getX(i);
-      const y = pos.getY(i);
-      const z = pos.getZ(i);
-      const warp = 1 + 0.08 * Math.sin(x * 16 + y * 11) * Math.cos(z * 14);
-      pos.setXYZ(i, x * warp, y * warp, z * warp);
-    }
-    geo.computeVertexNormals();
-
-    const mat = this.createPastaShader("#d69a4b", "#ffd79c");
-    const inst = new THREE.InstancedMesh(geo, mat, 27);
-    const dummy = new THREE.Object3D();
-    let idx = 0;
-    for (const x of [-0.84, 0, 0.84]) {
-      for (const y of [-0.84, 0, 0.84]) {
-        for (const z of [-0.84, 0, 0.84]) {
-          dummy.position.set(
-            x + Math.sin(idx * 2.1) * 0.06,
-            y + Math.cos(idx * 1.7) * 0.06,
-            z + Math.sin(idx * 3.3) * 0.06,
-          );
-          dummy.rotation.set(idx * 0.5, idx * 0.8, 0);
-          dummy.scale.set(1 + (idx % 3) * 0.06, 0.94 + ((idx + 1) % 3) * 0.06, 1);
-          dummy.updateMatrix();
-          inst.setMatrixAt(idx++, dummy.matrix);
-        }
-      }
-    }
-    inst.instanceMatrix.needsUpdate = true;
-    g.add(inst);
-    return g;
-  }
-
-  private buildSpaghetti(): THREE.Group {
-    const g = new THREE.Group();
-    const mat = this.createPastaShader("#c87c45", "#f6bd7c");
-    const capGeo = new THREE.SphereGeometry(0.175, 12, 10);
-    for (const x of [-0.82, 0, 0.82]) {
-      for (const z of [-0.82, 0, 0.82]) {
-        const pts: THREE.Vector3[] = [];
-        const phase = x * 1.9 + z * 2.7;
-        for (let k = 0; k <= 12; k++) {
-          const y = -1.14 + (k / 12) * 2.28;
-          pts.push(
-            new THREE.Vector3(
-              x + Math.sin(y * 2.3 + phase) * 0.09,
-              y,
-              z + Math.cos(y * 2.1 - phase) * 0.09,
-            ),
-          );
-        }
-        g.add(
-          new THREE.Mesh(
-            new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 24, 0.175, 14, false),
-            mat,
-          ),
-        );
-        const capBot = new THREE.Mesh(capGeo, mat);
-        capBot.position.copy(pts[0]);
-        const capTop = new THREE.Mesh(capGeo, mat);
-        capTop.position.copy(pts[pts.length - 1]);
-        g.add(capBot, capTop);
-      }
-    }
-    return g;
-  }
-
-  private buildLasagna(): THREE.Group {
-    const g = new THREE.Group();
-    const mat = this.createPastaShader("#4695b8", "#9ce3f7");
-    for (let idx = 0; idx < 4; idx++) {
-      const yBase = [-0.95, -0.32, 0.32, 0.95][idx];
-      const geo = new THREE.BoxGeometry(2.55, 0.16, 2.55, 18, 2, 18);
-      const pos = geo.attributes.position as THREE.BufferAttribute;
-      for (let i = 0; i < pos.count; i++) {
-        const x = pos.getX(i);
-        const y = pos.getY(i);
-        const z = pos.getZ(i);
-        pos.setY(i, y + Math.sin(x * 2.4 + idx) * Math.cos(z * 2.2 - idx) * 0.055);
-      }
-      geo.computeVertexNormals();
-      const m = new THREE.Mesh(geo, mat);
-      m.position.y = yBase;
-      g.add(m);
-    }
-    return g;
-  }
-
-  private buildAntiLasagna(): THREE.Group {
-    const g = new THREE.Group();
-    const shape = new THREE.Shape();
-    const half = 1.12;
-    shape.moveTo(-half, -half);
-    shape.lineTo(half, -half);
-    shape.lineTo(half, half);
-    shape.lineTo(-half, half);
-    shape.closePath();
-
-    for (const hx of [-0.56, 0.56]) {
-      for (const hy of [-0.56, 0.56]) {
-        const hole = new THREE.Path();
-        hole.absarc(hx, hy, 0.31, 0, Math.PI * 2, true);
-        shape.holes.push(hole);
-      }
-    }
-
-    const slabGeo = new THREE.ExtrudeGeometry(shape, {
-      depth: 0.16,
-      bevelEnabled: true,
-      bevelThickness: 0.025,
-      bevelSize: 0.025,
-      bevelSegments: 2,
-      curveSegments: 16,
-    });
-    slabGeo.rotateX(Math.PI / 2);
-    slabGeo.translate(0, 0.08, 0);
-
-    const mat = this.createPastaShader("#5b84c7", "#a5c8ff");
-    for (let i = 0; i < 3; i++) {
-      const m = new THREE.Mesh(slabGeo, mat);
-      m.position.y = [-0.74, 0, 0.74][i];
-      m.rotation.y = i * 0.22;
-      g.add(m);
-    }
-    return g;
-  }
-
-  private buildUniformCore(): THREE.Group {
-    const g = new THREE.Group();
-    const outer = new THREE.Mesh(
-      new THREE.BoxGeometry(2.44, 2.44, 2.44),
-      new THREE.MeshStandardMaterial({
-        color: "#6ea4e0",
-        emissive: "#234a82",
-        emissiveIntensity: 0.42,
-        transparent: true,
-        opacity: 0.28,
-        depthWrite: false,
-        roughness: 0.18,
-      }),
-    );
-    const inner = new THREE.Mesh(
-      new THREE.IcosahedronGeometry(0.95, 3),
-      this.createPastaShader("#8ec0f7", "#d8ecff"),
-    );
-    g.add(inner, outer);
-    return g;
+  private spawnBreachAt(pos: THREE.Vector3, elapsed: number, force = false): void {
+    if (!force && elapsed - this.lastBreachSpawnTime < 0.18) return;
+    if (force && elapsed - this.lastBreachSpawnTime < 0.09) return;
+    this.lastBreachSpawnTime = elapsed;
+    const slot = this.breachSlots[this.breachWriteCursor];
+    this.breachWriteCursor = (this.breachWriteCursor + 1) % this.breachSlots.length;
+    slot.pos.copy(pos);
+    slot.normal.copy(this.tmpDir).normalize();
+    slot.hitTime = elapsed;
   }
 
   private ensureCubeProbe(renderer: THREE.WebGLRenderer): void {
     if (!this.cubeRenderTarget || !this.cubeCamera) {
-      const res = this.isSoftware ? 64 : 128;
+      const res = this.isSoftware ? 128 : 256;
       this.cubeRenderTarget = new THREE.WebGLCubeRenderTarget(res, {
         generateMipmaps: true,
         minFilter: THREE.LinearMipmapLinearFilter,
@@ -1021,6 +797,8 @@ export class DropletQCDScene implements ISceneController {
         this.tmpDummy.scale.setScalar(sc);
         this.tmpDummy.updateMatrix();
         f.fleetHulls.setMatrixAt(i, this.tmpDummy.matrix);
+        this.tmpDummy.scale.setScalar(sc * 1.015);
+        this.tmpDummy.updateMatrix();
         f.fleetRads.setMatrixAt(i, this.tmpDummy.matrix);
 
         const aft = new THREE.Vector3(-0.30, 0, 0).applyEuler(f.nearBaseRots[i] ?? f.shipEuler);
@@ -1148,10 +926,7 @@ export class DropletQCDScene implements ISceneController {
     const scenario = view === "exterior" ? state.dropletScenario : "inspect";
 
     this.exteriorGroup.visible = view === "exterior";
-    this.pastaGroup.visible = view === "pasta";
-    for (const sm of this.pastaShaders) {
-      sm.uniforms.uTime.value = elapsed;
-    }
+    this.pasta.group.visible = view === "pasta";
 
     if (view === "exterior") {
       const isSword = scenario === "swordholder";
@@ -1216,17 +991,6 @@ export class DropletQCDScene implements ISceneController {
         this.wakePoints.visible = true;
         this.pushWakePoint(this.tmpDropletPos, this.tmpDir);
 
-        const spawnBreachAt = (pos: THREE.Vector3, force = false) => {
-          if (!force && elapsed - this.lastBreachSpawnTime < 0.18) return;
-          if (force && elapsed - this.lastBreachSpawnTime < 0.09) return;
-          this.lastBreachSpawnTime = elapsed;
-          const slot = this.breachSlots[this.breachWriteCursor];
-          this.breachWriteCursor = (this.breachWriteCursor + 1) % this.breachSlots.length;
-          slot.pos.copy(pos);
-          slot.normal.copy(this.tmpDir).normalize();
-          slot.hitTime = elapsed;
-        };
-
         // Sweep proximity kill zone (destroys hero dreadnoughts, showcase dreadnoughts & 100×20 wall cells)
         const fh = this.fleetHandle;
         const dxPos = this.tmpDropletPos.x;
@@ -1239,7 +1003,7 @@ export class DropletQCDScene implements ISceneController {
             (base.pos.x - dxPos) ** 2 + (base.pos.y - dyPos) ** 2 + (base.pos.z - dzPos) ** 2;
           if (this.heroHitAt[h] < 0 && d2 < heroKillSq) {
             this.heroHitAt[h] = elapsed;
-            spawnBreachAt(base.pos, true);
+            this.spawnBreachAt(base.pos, elapsed, true);
             for (const plume of fh.heroPlumes[h] ?? []) {
               plume.visible = false;
             }
@@ -1269,7 +1033,7 @@ export class DropletQCDScene implements ISceneController {
             const d2 = (bp.x - dxPos) ** 2 + (bp.y - dyPos) ** 2 + (bp.z - dzPos) ** 2;
             if (d2 < nearKillSq) {
               this.nearHitAt[i] = elapsed;
-              spawnBreachAt(bp, i % 9 === 0);
+              this.spawnBreachAt(bp, elapsed, i % 9 === 0);
             }
           }
           if (this.nearHitAt[i] >= 0) {
@@ -1290,6 +1054,8 @@ export class DropletQCDScene implements ISceneController {
             this.tmpDummy.scale.setScalar(sc);
             this.tmpDummy.updateMatrix();
             fh.fleetHulls.setMatrixAt(i, this.tmpDummy.matrix);
+            this.tmpDummy.scale.setScalar(sc * 1.015);
+            this.tmpDummy.updateMatrix();
             fh.fleetRads.setMatrixAt(i, this.tmpDummy.matrix);
 
             // Extinguish fusion drive plume on crippled hull
@@ -1316,7 +1082,7 @@ export class DropletQCDScene implements ISceneController {
             const d2 = (bp.x - dxPos) ** 2 + (bp.y - dyPos) ** 2 + (bp.z - dzPos) ** 2;
             if (d2 < farKillSq) {
               this.farHitAt[j] = elapsed;
-              spawnBreachAt(bp, j % 28 === 0);
+              this.spawnBreachAt(bp, elapsed, j % 28 === 0);
             }
           }
           if (this.farHitAt[j] >= 0) {
@@ -1362,7 +1128,8 @@ export class DropletQCDScene implements ISceneController {
         }
 
         // Only intact/undestroyed warships fire interceptors and laser lances (zero zombie fire!)
-        const activeFireSources: THREE.Vector3[] = [];
+        const activeFireSources = this.activeFireSources;
+        activeFireSources.length = 0;
         for (let h = 0; h < fh.heroGroups.length; h++) {
           if (this.heroHitAt[h] < 0) activeFireSources.push(this.shipAnchors[h]);
         }
@@ -1597,32 +1364,45 @@ export class DropletQCDScene implements ISceneController {
         this.capturedScenarioKey = scenario;
         const wasTailVisible = this.dropletTail.visible;
         const wasWakeVisible = this.wakePoints.visible;
-        this.dropletMesh.visible = false;
-        if (this.dropletHeroRoot) this.dropletHeroRoot.visible = false;
-        if (this.dropletRimHeroRoot) this.dropletRimHeroRoot.visible = false;
-        this.dropletRimMesh.visible = false;
-        this.dropletTail.visible = false;
-        this.wakePoints.visible = false;
-        this.cubeCamera.position.copy(this.dropletGroup.position);
-        this.cubeCamera.update(ctx.renderer, ctx.scene);
-        const nextPmrem = this.cubePmremGen.fromCubemap(this.cubeRenderTarget.texture);
-        this.cubePmremTarget?.dispose();
-        this.cubePmremTarget = nextPmrem;
-        this.dropletMat.envMap = nextPmrem.texture;
-        if (this.dropletHeroRoot) {
-          this.dropletHeroRoot.visible = true;
+        const hiddenStarPoints: { obj: THREE.Object3D; vis: boolean }[] = [];
+        for (const ch of ctx.scene.children) {
+          if ((ch as THREE.Points).isPoints && ch.visible) {
+            hiddenStarPoints.push({ obj: ch, vis: true });
+            ch.visible = false;
+          }
+        }
+        try {
           this.dropletMesh.visible = false;
-        } else {
-          this.dropletMesh.visible = true;
-        }
-        if (this.dropletRimHeroRoot) {
-          this.dropletRimHeroRoot.visible = true;
+          if (this.dropletHeroRoot) this.dropletHeroRoot.visible = false;
+          if (this.dropletRimHeroRoot) this.dropletRimHeroRoot.visible = false;
           this.dropletRimMesh.visible = false;
-        } else {
-          this.dropletRimMesh.visible = true;
+          this.dropletTail.visible = false;
+          this.wakePoints.visible = false;
+          this.cubeCamera.position.copy(this.dropletGroup.position);
+          this.cubeCamera.update(ctx.renderer, ctx.scene);
+          const nextPmrem = this.cubePmremGen.fromCubemap(this.cubeRenderTarget.texture);
+          this.cubePmremTarget?.dispose();
+          this.cubePmremTarget = nextPmrem;
+          this.dropletMat.envMap = nextPmrem.texture;
+        } finally {
+          for (const entry of hiddenStarPoints) {
+            entry.obj.visible = entry.vis;
+          }
+          if (this.dropletHeroRoot) {
+            this.dropletHeroRoot.visible = true;
+            this.dropletMesh.visible = false;
+          } else {
+            this.dropletMesh.visible = true;
+          }
+          if (this.dropletRimHeroRoot) {
+            this.dropletRimHeroRoot.visible = true;
+            this.dropletRimMesh.visible = false;
+          } else {
+            this.dropletRimMesh.visible = true;
+          }
+          this.dropletTail.visible = wasTailVisible;
+          this.wakePoints.visible = wasWakeVisible;
         }
-        this.dropletTail.visible = wasTailVisible;
-        this.wakePoints.visible = wasWakeVisible;
       }
 
       if (isBattle) {
@@ -1682,16 +1462,7 @@ export class DropletQCDScene implements ISceneController {
         visible: sunScr.visible,
       });
     } else {
-      const st = evaluateNuclearPasta(state.pastaLogDensity);
-      if (st.phase !== this.lastPhase) {
-        for (const [k, g] of Object.entries(this.pastaMeshes)) {
-          g.visible = k === st.phase;
-        }
-        this.lastPhase = st.phase;
-      }
-      this.pastaGroup.rotation.y += dt * 0.2;
-      this.pastaGroup.rotation.x = 0.22;
-      this.neutronGas.rotation.y = -elapsed * 0.12;
+      this.pasta.update(dt, elapsed, state.pastaLogDensity);
     }
   }
 

@@ -356,44 +356,67 @@ def create_cyl(name: str, r1: float, r2: float, depth: float, segs: int, loc: tu
 
 
 def terrain_height_at_surface_sky(x: float, z: float) -> float:
-    """Exact mirror of SurfaceSkyScene.ts terrainHeightAt(x, z) (warm desert basin/plaza)."""
-    dist = math.hypot(x, z)
-    basin_blend = min(1.0, max(0.0, (dist - 9.5) / (22.0 - 9.5)))
-    basin_blend = basin_blend * basin_blend * (3.0 - 2.0 * basin_blend)
-    micro_t = min(1.0, max(0.0, (dist - 7.5) / (12.0 - 7.5)))
-    micro_t = micro_t * micro_t * (3.0 - 2.0 * micro_t)
-    micro = (math.sin(x * 0.63 + 0.4) * math.cos(z * 0.59 - 0.2) * 0.06 + math.sin(x * 1.37 - z * 1.11) * 0.025) * micro_t
-    oct1 = math.sin(x * 0.085 + 0.7) * math.cos(z * 0.075 - 0.4) * 2.4
-    oct2 = math.sin(x * 0.21 - z * 0.18 + 1.3) * 0.85
-    oct3 = math.cos(x * 0.47 + z * 0.41) * 0.32
-    ridge = (1.0 - abs(math.sin(x * 0.09 + math.cos(z * 0.07) * 1.4))) * 2.1
-    bowl = max(0.0, dist - 14.0) * 0.055
-    h = micro + basin_blend * (oct1 + oct2 + oct3 + ridge + bowl)
-
-    # Ceremonial plaza plateau (z in [-29, -5], |x| <= 18) matching SurfaceSkyScene.ts
+    """Exact mirror of SurfaceSkyScene.ts terrainHeightAt(x, z) (warm desert dunes + flat sanctuary plaza)."""
     def sm(v: float, e0: float, e1: float) -> float:
         t = min(1.0, max(0.0, (v - e0) / (e1 - e0)))
         return t * t * (3.0 - 2.0 * t)
 
-    plaza = (1.0 - sm(abs(x), 19.5, 26.5)) * (1.0 - sm(abs(z + 16.5), 11.5, 16.5))
+    dist = math.hypot(x, z)
+    basin_blend = sm(dist, 9.5, 22.0)
+    micro_t = sm(dist, 7.5, 12.0)
+    micro = (math.sin(x * 0.63 + 0.4) * math.cos(z * 0.59 - 0.2) * 0.06 + math.sin(x * 1.37 - z * 1.11) * 0.025) * micro_t
+    oct1 = math.sin(x * 0.085 + 0.7) * math.cos(z * 0.075 - 0.4) * 2.4
+    oct2 = math.sin(x * 0.21 - z * 0.18 + 1.3) * 0.85
+    oct3 = math.cos(x * 0.47 + z * 0.41) * 0.32
+    sand_ripple = (math.sin(x * 1.15 + z * 0.42) * 0.045 + math.sin(x * 2.65 - z * 0.72 + 0.8) * 0.018) * (1.0 - sm(dist, 20.0, 48.0))
+    ridge = (1.0 - abs(math.sin(x * 0.09 + math.cos(z * 0.07) * 1.4))) * 2.1
+    bowl = max(0.0, dist - 14.0) * 0.055
+    dune_mask = (1.0 - sm(abs(z + 2.0), 10.0, 20.0)) * sm(dist, 3.0, 8.0)
+    dunes = (
+        math.sin(x * 0.24 + z * 0.14 + 0.5) * 0.28
+        + math.cos(x * 0.11 - z * 0.34 - 0.3) * 0.20
+        + math.sin(z * 0.58 + x * 0.18) * 0.08
+    ) * dune_mask
+    h = micro + sand_ripple + dunes + basin_blend * (oct1 + oct2 + oct3 + ridge + bowl)
+
+    craters = (
+        (-16.0, -24.0, 5.2, 0.85),
+        (22.0, -28.0, 6.5, 1.05),
+        (-28.0, 12.0, 5.8, 0.9),
+        (18.0, 19.0, 4.4, 0.7),
+        (34.0, -10.0, 7.2, 1.15),
+        (-8.0, -38.0, 6.0, 0.95),
+    )
+    for cx, cz, cr, depth in craters:
+        dc = math.hypot(x - cx, z - cz) / cr
+        if dc < 1.45:
+            if dc < 0.82:
+                bowl_t = dc / 0.82
+                h -= depth * (1.0 - bowl_t * bowl_t)
+            else:
+                rim_t = (dc - 0.82) / 0.63
+                h += depth * 0.38 * math.sin(rim_t * math.pi)
+
+    # Ceremonial sanctuary plaza & flanking colonnade flats (z in [-30, -14], |x| <= 31.5)
+    plaza = (1.0 - sm(abs(x), 27.5, 34.5)) * (1.0 - sm(abs(z + 22.0), 7.5, 12.0))
     if plaza > 0.01:
         h = h + (-0.14 - h) * plaza
     pyr_dist = math.hypot(x, z + 25.5)
-    if pyr_dist < 8.5:
-        pad = sm(pyr_dist, 5.2, 8.5)
+    if pyr_dist < 11.5:
+        pad = sm(pyr_dist, 7.5, 11.5)
         h = -0.14 + (h + 0.14) * pad
     return h - 0.14
 
 
 # ---------------------------------------------------------------------------
-# 1. TRISOLARIS CITADEL (Act 03 Hero Khufu Pyramid + 12 Twin-Pillar Pendulum Gates)
+# 1. TRISOLARIS CITADEL (Act 03 Hero Khufu Pyramid + 10 Twin-Pillar Pendulum Gates)
 # In Blender: X=Three.X, Y=-Three.Z, Z=Three.Y
 # ---------------------------------------------------------------------------
 def build_trisolaris_citadel() -> None:
     reset_scene()
     sand_mat = make_pbr_mat(
         "citadel_sandstone",
-        (0.76, 0.59, 0.39),
+        (0.68, 0.50, 0.30),
         0.92,
         0.02,
         noise_scale=12.0,
@@ -402,7 +425,7 @@ def build_trisolaris_citadel() -> None:
     )
     stone_mat = make_pbr_mat(
         "citadel_monolith",
-        (0.66, 0.50, 0.33),
+        (0.56, 0.40, 0.23),
         0.90,
         0.03,
         noise_scale=10.5,
@@ -411,68 +434,64 @@ def build_trisolaris_citadel() -> None:
     )
     bronze_mat = make_pbr_mat(
         "citadel_iron",
-        (0.26, 0.21, 0.16),
-        0.38,
-        0.74,
+        (0.20, 0.16, 0.12),
+        0.42,
+        0.72,
         noise_scale=24.0,
         bump_strength=0.05,
     )
 
     objs: list[bpy.types.Object] = []
-    # Stepped weathered sandstone Khufu-style megalithic pyramid (18 stepped masonry courses + recessed entrance portal)
-    tiers = 18
-    pyr_base_r = 11.4
-    pyr_top_r = 0.28
-    pyr_total_h = 9.25
+    # Monumental unobstructed weathered sandstone Khufu pyramid (22 stepped masonry courses, clean silhouette)
+    tiers = 22
+    pyr_base_r = 14.5
+    pyr_top_r = 0.24
+    pyr_total_h = 12.8
     tier_h = pyr_total_h / tiers
-    dark_mortar = stone_mat
     for k in range(tiers):
         t0 = k / tiers
         t1 = (k + 1) / tiers
         r0 = pyr_base_r * (1.0 - t0) + pyr_top_r * t0
         r1 = pyr_base_r * (1.0 - t1) + pyr_top_r * t1
         cz = k * tier_h + tier_h * 0.5 - 0.10
-        jitter = 0.04 * math.sin(k * 2.17)
+        jitter = 0.035 * math.sin(k * 2.17)
         mat_tier = sand_mat if k % 3 != 1 else stone_mat
         objs.append(
             create_cyl(
                 f"pyr_tier_{k}",
-                r0 * 1.01,
-                r1 * 0.992,
-                tier_h * 0.92,
+                r0 * 1.008,
+                r1 * 0.994,
+                tier_h * 0.94,
                 4,
-                (jitter * 0.4, -jitter * 0.3, cz),
+                (jitter * 0.35, -jitter * 0.25, cz),
                 mat_tier,
-                rot=(0, 0, math.pi / 4 + 0.004 * math.sin(k * 1.7)),
+                rot=(0, 0, math.pi / 4 + 0.003 * math.sin(k * 1.7)),
             )
         )
         if k < tiers - 1:
             objs.append(
                 create_cyl(
                     f"pyr_seam_{k}",
-                    (r0 + r1) * 0.47,
-                    r1 * 0.97,
-                    tier_h * 0.14,
+                    (r0 + r1) * 0.472,
+                    r1 * 0.972,
+                    tier_h * 0.12,
                     4,
                     (0, 0, (k + 1) * tier_h - 0.10),
-                    dark_mortar,
+                    stone_mat,
                     rot=(0, 0, math.pi / 4),
                 )
             )
-    # Ceremonial stone plinth & stepped recessed sanctuary doorway facing the pendulum avenue (+Y_three -> -Y_bl)
-    objs.append(create_box("pyr_plinth", (17.2, 17.2, 0.36), (0, 0, -0.34), stone_mat, bevel_width=0.02))
-    objs.append(create_box("pyr_portal_frame", (2.6, 1.35, 2.2), (0, -7.25, 0.95), stone_mat, bevel_width=0.02))
-    objs.append(create_box("pyr_portal_void", (1.35, 0.55, 1.65), (0, -7.65, 0.72), dark_mortar, bevel_width=0.01))
+    objs.append(create_box("pyr_plinth", (21.6, 21.6, 0.34), (0, 0, -0.30), stone_mat, bevel_width=0.02))
 
-    # Twin Symmetrical Colonnades (6 Left + 6 Right = 12 Rugged Megalithic Pendulum Gates matching reference shots)
+    # Widely spaced Flanking Colonnades (5 Left + 5 Right = 10 Rugged Twin-Pillar Stone Monolith Pendulum Gantries)
     pyr_z_three = -25.5
     base_y_three = terrain_height_at_surface_sky(0.0, pyr_z_three)
     for side in (-1, 1):
-        wing_rot_three_y = side * 0.22
-        for idx in range(6):
-            t = idx / 5.0
-            gx = side * (6.2 + (20.8 - 6.2) * t)
-            gz_three = 12.0 - 7.5 * t
+        wing_rot_three_y = side * 0.10
+        for idx in range(5):
+            t = idx / 4.0
+            gx = side * (10.2 + 18.4 * t)
+            gz_three = 9.0 - 5.5 * t
             gy_three = terrain_height_at_surface_sky(gx, pyr_z_three + gz_three) - base_y_three
             rot_euler = (0.0, 0.0, wing_rot_three_y)
             rot_mat = Euler(rot_euler, "XYZ").to_matrix()
@@ -481,20 +500,21 @@ def build_trisolaris_citadel() -> None:
                 local_bl = Vector((lx, -lz_three, ly_three))
                 world_bl = Vector((gx, -gz_three, gy_three)) + (rot_mat @ local_bl)
                 obj.location = world_bl
-                # Preserve each child primitive's own local axis orientation (e.g. horizontal crossbar Y-90deg)
                 obj.rotation_euler = (rot_mat @ obj.rotation_euler.to_matrix()).to_euler("XYZ")
                 objs.append(obj)
 
-            place_gate(create_box("g_pad", (3.1, 1.15, 0.22), (0, 0, 0), dark_mortar, bevel_width=0.02), 0, -0.05, 0)
+            place_gate(create_box("g_pad", (3.2, 1.15, 0.18), (0, 0, 0), stone_mat, bevel_width=0.02), 0, -0.04, 0)
             for px_sign in (-1, 1):
-                px = px_sign * 0.94
-                # Stacked 3-course megalithic sandstone blocks per pillar (plinth, lower shaft, upper weathered monolith)
-                place_gate(create_box("g_plinth", (0.76, 0.78, 0.56), (0, 0, 0), dark_mortar, bevel_width=0.022), px, 0.28, 0)
-                place_gate(create_box("g_shaft_lo", (0.64, 0.68, 1.95), (0, 0, 0), stone_mat, rot=(0, 0, 0.025 * px_sign * ((idx % 2) * 2 - 1)), bevel_width=0.022), px, 1.50, 0)
-                place_gate(create_box("g_shaft_hi", (0.60, 0.64, 1.85), (0, 0, 0), sand_mat, rot=(0, 0, -0.02 * px_sign), bevel_width=0.022), px + 0.015 * px_sign, 3.38, 0)
-                place_gate(create_box("g_cap", (0.74, 0.76, 0.28), (0, 0, 0), stone_mat, bevel_width=0.018), px, 4.42, 0)
-                place_gate(create_box("g_collar", (0.68, 0.72, 0.14), (0, 0, 0), bronze_mat, bevel_width=0.01), px, 3.74, 0)
-            place_gate(create_cyl("g_beam", 0.062, 0.062, 2.55, 8, (0, 0, 0), bronze_mat, rot=(0, math.pi / 2, 0)), 0, 3.74, 0)
+                px = px_sign * 1.02
+                j_yaw = 0.032 * px_sign * ((idx % 2) * 2 - 1)
+                j_off = 0.018 * math.sin(idx * 2.1 + px_sign)
+                # Rough-hewn 3-course monolithic stone pier (no black collar ring, no mushroom cap)
+                place_gate(create_box("g_blk_lo", (0.64, 0.70, 1.15), (0, 0, 0), stone_mat, rot=(0, 0, j_yaw * 0.6), bevel_width=0.026), px, 0.56, 0)
+                place_gate(create_box("g_blk_mid", (0.60, 0.66, 1.48), (0, 0, 0), sand_mat, rot=(0, 0, -j_yaw * 0.9), bevel_width=0.028), px + j_off, 1.84, 0)
+                place_gate(create_box("g_blk_hi", (0.58, 0.64, 1.28), (0, 0, 0), sand_mat if (idx + px_sign) % 2 == 0 else stone_mat, rot=(0, 0, j_yaw * 0.8), bevel_width=0.030), px - j_off * 0.7, 3.21, 0)
+                # Compact iron side-mount bracket where the slender axle passes through
+                place_gate(create_box("g_mount", (0.12, 0.22, 0.18), (0, 0, 0), bronze_mat, bevel_width=0.008), px - px_sign * 0.30, 3.22, 0)
+            place_gate(create_cyl("g_axle", 0.048, 0.048, 2.74, 8, (0, 0, 0), bronze_mat, rot=(0, math.pi / 2, 0)), 0, 3.22, 0)
 
     bake_ao_and_bevel_normals(objs, "trisolaris_citadel", res=512, bevel_radius=0.012, bake_albedo=True)
     export_clean_glb(

@@ -341,7 +341,7 @@ export class ObservatoryEngine {
         ? Number((sorted[Math.min(sorted.length - 1, Math.floor(sorted.length * 0.95))] ?? 0).toFixed(2))
         : 0;
     return {
-      version: "20.0.0",
+      version: "21.0.0",
       timestamp: new Date().toISOString(),
       act: state.act,
       depth: state.depth,
@@ -475,7 +475,12 @@ export class ObservatoryEngine {
 
   private registerController(act: ActId, ctrl: ISceneController): ISceneController {
     const existing = this.controllers.get(act);
-    if (existing) return existing;
+    if (existing) {
+      if (existing !== ctrl) {
+        ctrl.dispose(this.ctx);
+      }
+      return existing;
+    }
     if (this.pendingGaiaPoints && ctrl.onGaiaLoaded) {
       ctrl.onGaiaLoaded(this.pendingGaiaPoints);
       this.pendingGaiaPoints = null;
@@ -943,44 +948,46 @@ export class ObservatoryEngine {
       });
     } finally {
       this.capturingWallpaper = false;
-      const rw = Math.max(1, this.viewportW);
-      const rh = Math.max(1, this.viewportH);
-      const restoreDpr = Math.min(window.devicePixelRatio || 1, MAX_DPR);
-      this.lastRenderW = rw;
-      this.lastRenderH = rh;
-      this.lastRenderDpr = restoreDpr;
-      this.resizeDirty = false;
-      this.camera.aspect = rw / rh;
-      this.applyCameraViewOffset(rw, rh, true);
-      this.camera.updateProjectionMatrix();
-      this.renderer.setPixelRatio(restoreDpr);
-      this.renderer.setSize(rw, rh, false);
-      if (this.composer) {
-        this.composer.setPixelRatio(restoreDpr);
-        this.composer.setSize(rw, rh);
-      }
-      const rwScale = this.ctx.isSoftwareRenderer ? 0.25 : 0.5;
-      const rwBloomDpr = Math.min(restoreDpr, 1.5);
-      this.bloomPass?.resolution.set(
-        Math.max(1, Math.floor(rw * rwBloomDpr * rwScale)),
-        Math.max(1, Math.floor(rh * rwBloomDpr * rwScale)),
-      );
-      this.fxaaPass?.material.uniforms.resolution.value.set(
-        1 / Math.max(1, rw * restoreDpr),
-        1 / Math.max(1, rh * restoreDpr),
-      );
-      if (this.ambientStars) {
-        (this.ambientStars.material as THREE.ShaderMaterial).uniforms.uPixelRatio.value =
-          restoreDpr;
-      }
-      for (const ctrl of this.controllers.values()) {
-        ctrl.onResize?.(restoreDpr);
-      }
-      if (!this.disposed && !this.contextLost) {
+      if (!this.disposed) {
+        const rw = Math.max(1, this.viewportW);
+        const rh = Math.max(1, this.viewportH);
+        const restoreDpr = Math.min(window.devicePixelRatio || 1, MAX_DPR);
+        this.lastRenderW = rw;
+        this.lastRenderH = rh;
+        this.lastRenderDpr = restoreDpr;
+        this.resizeDirty = false;
+        this.camera.aspect = rw / rh;
+        this.applyCameraViewOffset(rw, rh, true);
+        this.camera.updateProjectionMatrix();
+        this.renderer.setPixelRatio(restoreDpr);
+        this.renderer.setSize(rw, rh, false);
         if (this.composer) {
-          this.composer.render();
-        } else {
-          this.renderer.render(this.scene, this.camera);
+          this.composer.setPixelRatio(restoreDpr);
+          this.composer.setSize(rw, rh);
+        }
+        const rwScale = this.ctx.isSoftwareRenderer ? 0.25 : 0.5;
+        const rwBloomDpr = Math.min(restoreDpr, 1.5);
+        this.bloomPass?.resolution.set(
+          Math.max(1, Math.floor(rw * rwBloomDpr * rwScale)),
+          Math.max(1, Math.floor(rh * rwBloomDpr * rwScale)),
+        );
+        this.fxaaPass?.material.uniforms.resolution.value.set(
+          1 / Math.max(1, rw * restoreDpr),
+          1 / Math.max(1, rh * restoreDpr),
+        );
+        if (this.ambientStars) {
+          (this.ambientStars.material as THREE.ShaderMaterial).uniforms.uPixelRatio.value =
+            restoreDpr;
+        }
+        for (const ctrl of this.controllers.values()) {
+          ctrl.onResize?.(restoreDpr);
+        }
+        if (!this.contextLost) {
+          if (this.composer) {
+            this.composer.render();
+          } else {
+            this.renderer.render(this.scene, this.camera);
+          }
         }
       }
     }

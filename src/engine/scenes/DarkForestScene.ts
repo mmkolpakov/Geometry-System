@@ -247,7 +247,8 @@ export class DarkForestScene implements ISceneController {
   attachGaiaPoints(points: THREE.Points): void {
     this.gaiaField = points;
     const uScale = (points.material as THREE.ShaderMaterial).uniforms?.uScale;
-    if (uScale && typeof uScale.value === "number") {
+    if (uScale && typeof uScale.value === "number" && !points.userData.darkForestScaled) {
+      points.userData.darkForestScaled = true;
       uScale.value *= 0.78;
     }
     this.group.add(points);
@@ -330,16 +331,21 @@ export class DarkForestScene implements ISceneController {
   }
 
   update(
-    _dt: number,
+    dt: number,
     _elapsed: number,
     state: ObservatoryState,
     ctx: EngineContext,
     labelsOut: ScreenLabel[],
   ): void {
     this.syncLandmarks(state.landmarks, ctx);
-    const radioRadius = Math.max(0.5, state.radioYear - 1936);
-    this.radioSphereMesh.scale.setScalar(radioRadius);
-    this.radioEquatorRing.scale.setScalar(radioRadius);
+    const showRadio = state.radioYear > 1936;
+    this.radioSphereMesh.visible = showRadio;
+    this.radioEquatorRing.visible = showRadio;
+    if (showRadio) {
+      const radioRadius = state.radioYear - 1936;
+      this.radioSphereMesh.scale.setScalar(radioRadius);
+      this.radioEquatorRing.scale.setScalar(radioRadius);
+    }
 
     const redCoastRadius = state.radioYear - 1971;
     const showRedCoast = redCoastRadius > 0.25;
@@ -355,7 +361,7 @@ export class DarkForestScene implements ISceneController {
     if (spellTarget && state.radioYear >= 2070) {
       this.spellRemnantGroup.visible = true;
       this.spellRemnantGroup.position.copy(spellTarget.position);
-      this.spellRemnantGroup.rotation.z += 0.008;
+      this.spellRemnantGroup.rotation.z += dt * 0.48;
     } else {
       this.spellRemnantGroup.visible = false;
     }

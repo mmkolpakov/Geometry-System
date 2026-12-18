@@ -1125,55 +1125,98 @@ export class CosmicAudioEngine implements VoiceHost {
     if (kind === "radio" || kind === "chirp") {
       if (!this.canAcquireVoice("high")) return;
       let cleaned = false;
-      const osc = ctx.createOscillator();
-      const g = ctx.createGain();
+      const nodes: (OscillatorNode | GainNode)[] = [];
       const stopQuick = () => {
         if (cleaned) return;
         cleaned = true;
         this.releaseVoice(stopQuick);
-        try {
-          const cur = ctx.currentTime;
-          g.gain.cancelScheduledValues(cur);
-          g.gain.setTargetAtTime(0.0001, cur, 0.01);
-          osc.stop(cur + 0.03);
-        } catch {
-          // already stopped
+        const cur = ctx.currentTime;
+        for (const n of nodes) {
+          try {
+            if ("gain" in n) {
+              n.gain.cancelScheduledValues(cur);
+              n.gain.setTargetAtTime(0.0001, cur, 0.01);
+            } else {
+              n.stop(cur + 0.03);
+            }
+          } catch {
+            // already stopped
+          }
         }
       };
-      if (!this.acquireVoice(stopQuick, "high")) {
-        osc.disconnect();
-        g.disconnect();
-        return;
-      }
-      osc.type = "sine";
-      if (kind === "radio") {
-        osc.frequency.setValueAtTime(587.33, now);
-        osc.frequency.setValueAtTime(880.0, now + 0.14);
-      } else {
-        osc.frequency.setValueAtTime(110, now);
-        osc.frequency.exponentialRampToValueAtTime(260, now + 0.34);
-      }
-      g.gain.setValueAtTime(0.0001, now);
-      g.gain.linearRampToValueAtTime(0.22, now + 0.02);
-      g.gain.exponentialRampToValueAtTime(0.0001, now + 0.44);
-      osc.connect(g);
-      g.connect(stems.sfxBus);
-      osc.onended = () => {
+      if (!this.acquireVoice(stopQuick, "high")) return;
+
+      const spawnTone = (
+        type: OscillatorType,
+        startOffset: number,
+        dur: number,
+        peak: number,
+        setup: (osc: OscillatorNode, t0: number) => void,
+        onDone?: () => void,
+      ) => {
+        const osc = ctx.createOscillator();
+        const g = ctx.createGain();
+        nodes.push(osc, g);
+        const t0 = now + startOffset;
+        osc.type = type;
+        setup(osc, t0);
+        g.gain.setValueAtTime(0.0001, t0);
+        g.gain.linearRampToValueAtTime(peak, t0 + 0.018);
+        g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+        osc.connect(g);
+        g.connect(stems.sfxBus);
+        osc.onended = () => {
+          osc.disconnect();
+          g.disconnect();
+          if (onDone) onDone();
+        };
+        osc.start(t0);
+        osc.stop(t0 + dur + 0.03);
+      };
+
+      const finish = () => {
         if (!cleaned) {
           cleaned = true;
           this.releaseVoice(stopQuick);
         }
-        osc.disconnect();
-        g.disconnect();
       };
-      osc.start(now);
-      osc.stop(now + 0.48);
+
+      if (kind === "radio") {
+        // Multi-harmonic Red Coast telemetry bell (f0 + 1.5*f0) with soft delayed echo tap
+        const f0 = 587.33;
+        spawnTone("sine", 0, 0.56, 0.14, (o, t0) => {
+          o.frequency.setValueAtTime(f0, t0);
+          o.frequency.setValueAtTime(f0 * 1.5, t0 + 0.12);
+        });
+        spawnTone("triangle", 0, 0.48, 0.07, (o, t0) => {
+          o.frequency.setValueAtTime(f0 * 1.5, t0);
+          o.frequency.setValueAtTime(f0 * 2.0, t0 + 0.12);
+        });
+        spawnTone("sine", 0.28, 0.52, 0.065, (o, t0) => {
+          o.frequency.setValueAtTime(f0 * 1.5, t0);
+        }, finish);
+      } else {
+        // Quadratic LIGO GW chirp (72 -> 340 Hz) paired with subtle 52 Hz sub-bass thump
+        spawnTone("sine", 0, 0.42, 0.16, (o, t0) => {
+          o.frequency.setValueAtTime(72, t0);
+          const steps = 16;
+          for (let i = 1; i <= steps; i++) {
+            const frac = i / steps;
+            o.frequency.linearRampToValueAtTime(72 + (340 - 72) * frac * frac, t0 + frac * 0.36);
+          }
+        }, finish);
+        spawnTone("sine", 0, 0.32, 0.12, (o, t0) => {
+          o.frequency.setValueAtTime(52, t0);
+          o.frequency.exponentialRampToValueAtTime(34, t0 + 0.30);
+        });
+      }
       return;
     }
 
-    // Chime pulse via sampled felt piano
-    playFeltPianoSample(ctx, this.oneShotPool, stems.pianoBus, 587.33, now, 0.24, -0.15);
-    playFeltPianoSample(ctx, this.oneShotPool, stems.pianoBus, 880.0, now + 0.06, 0.22, 0.15);
+    // Warm 3-note open-fifth/ninth piano chime
+    playFeltPianoSample(ctx, this.oneShotPool, stems.pianoBus, 587.33, now, 0.22, -0.22);
+    playFeltPianoSample(ctx, this.oneShotPool, stems.pianoBus, 880.0, now + 0.06, 0.20, 0.0);
+    playFeltPianoSample(ctx, this.oneShotPool, stems.pianoBus, 1318.51, now + 0.12, 0.16, 0.22);
   }
 
   dispose(): void {

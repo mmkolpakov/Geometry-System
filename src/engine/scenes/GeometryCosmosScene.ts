@@ -37,6 +37,7 @@ class WarpMetricOverlay {
   private warpShellMat: THREE.ShaderMaterial;
   private necTorus: THREE.Mesh;
   private deathLineGroup: THREE.Group;
+  private deathLineMat: THREE.ShaderMaterial;
   private fieldRingsMat: THREE.MeshBasicMaterial[];
   private drivePlumeMat: THREE.ShaderMaterial;
   private lastKey = "";
@@ -118,21 +119,53 @@ class WarpMetricOverlay {
     this.necTorus.rotation.x = Math.PI / 2;
     this.shipGroup.add(this.necTorus);
 
-    // Book III zero-c trailing Death Line wake (which diffuses into a low-c Black Domain upon expansion)
+    // Book III optical reduced-c Death Line lensing wake (dark-violet/cyan chromatic caustic refraction)
     this.deathLineGroup = new THREE.Group();
-    const voidGeo = new THREE.CylinderGeometry(0.012, 0.075, 1.0, 20);
+    const voidGeo = new THREE.CylinderGeometry(0.012, 0.088, 1.0, 28, 1, true);
     voidGeo.rotateZ(Math.PI / 2);
     voidGeo.translate(-0.5, 0, 0);
-    const voidWake = new THREE.Mesh(
-      voidGeo,
-      new THREE.MeshBasicMaterial({ color: "#010205" }),
-    );
-    const rimGeo = new THREE.CylinderGeometry(0.018, 0.088, 1.0, 20, 1, true);
+    this.deathLineMat = new THREE.ShaderMaterial({
+      vertexShader: /* glsl */ `
+        varying vec2 vUv;
+        varying vec3 vNormal;
+        varying vec3 vViewDir;
+        void main() {
+          vUv = uv;
+          vec4 mv = modelViewMatrix * vec4(position, 1.0);
+          vNormal = normalize(normalMatrix * normal);
+          vViewDir = normalize(-mv.xyz);
+          gl_Position = projectionMatrix * mv;
+        }
+      `,
+      fragmentShader: /* glsl */ `
+        uniform float uTime;
+        varying vec2 vUv;
+        varying vec3 vNormal;
+        varying vec3 vViewDir;
+        void main() {
+          float ndv = clamp(abs(dot(normalize(vNormal), normalize(vViewDir))), 0.0, 1.0);
+          float rim = pow(1.0 - ndv, 2.2);
+          float axial = smoothstep(0.0, 0.14, vUv.y) * smoothstep(1.0, 0.25, vUv.y);
+          float ripple = 0.72 + 0.28 * sin(vUv.y * 28.0 + uTime * 5.2 + vUv.x * 12.566);
+          vec3 coreDark = vec3(0.01, 0.015, 0.045);
+          vec3 lensEdge = mix(vec3(0.28, 0.18, 0.78), vec3(0.18, 0.78, 1.05), clamp(vUv.y * 1.15, 0.0, 1.0));
+          vec3 col = mix(coreDark, lensEdge * ripple * 1.25, rim);
+          float alpha = axial * (0.34 + 0.56 * rim);
+          gl_FragColor = vec4(col, alpha);
+        }
+      `,
+      uniforms: { uTime: { value: 0 } },
+      transparent: true,
+      depthWrite: false,
+      side: THREE.DoubleSide,
+    });
+    const voidWake = new THREE.Mesh(voidGeo, this.deathLineMat);
+    const rimGeo = new THREE.CylinderGeometry(0.019, 0.105, 1.0, 24, 1, true);
     rimGeo.rotateZ(Math.PI / 2);
     rimGeo.translate(-0.5, 0, 0);
     const voidRim = new THREE.Mesh(
       rimGeo,
-      createWaveShellMaterial(new THREE.Color(0.28, 0.38, 0.88), 0.10),
+      createWaveShellMaterial(new THREE.Color(0.28, 0.58, 1.05), 0.18),
     );
     this.deathLineGroup.add(voidWake, voidRim);
     this.deathLineGroup.position.set(-1.16, 0, 0);
@@ -154,9 +187,10 @@ class WarpMetricOverlay {
     this.warpShellMat.uniforms.uBeta.value = beta;
     this.warpShellMat.uniforms.uFtlViolation.value = isFtl ? 1.0 : 0.0;
     this.necTorus.visible = isFtl;
-    this.deathLineGroup.visible = beta > 0.12;
+    this.deathLineGroup.visible = Math.abs(beta) > 0.12;
     if (this.deathLineGroup.visible) {
-      this.deathLineGroup.scale.set(0.55 + Math.min(1.8, beta * 1.45), 1, 1);
+      this.deathLineGroup.scale.set(0.55 + Math.min(1.8, Math.abs(beta) * 1.45), 1, 1);
+      this.deathLineMat.uniforms.uTime.value = elapsed;
     }
     this.drivePlumeMat.uniforms.uTime.value = elapsed;
 
@@ -227,9 +261,11 @@ export class GeometryCosmosScene implements ISceneController {
   private gwRingPoints: THREE.Points;
   private gwBinaryGroup = new THREE.Group();
   private warpOverlay: WarpMetricOverlay;
-  private lastCurvKey = "";
+  private lastCurvQuantized = { k: NaN, s: NaN, gw: false };
   private tmpVec = new THREE.Vector3();
   private tmpLabelPos = new THREE.Vector3();
+  private tmpNormal = new THREE.Vector3();
+  private tmpTangent = new THREE.Vector3();
 
   constructor(ctx: EngineContext) {
     const radSegs = CURVATURE_RAD_SEGS;
@@ -414,22 +450,29 @@ export class GeometryCosmosScene implements ISceneController {
     return out.set(px, py, pz);
   }
 
-  private surfaceNormalAtPolar(rNorm: number, az: number, K: number): THREE.Vector3 {
+  private surfaceNormalAtPolar(
+    rNorm: number,
+    az: number,
+    K: number,
+    out: THREE.Vector3 = new THREE.Vector3(),
+  ): THREE.Vector3 {
     if (K > 0.008) {
       const kEff = Math.min(1, K);
       const theta = kEff * Math.PI * rNorm;
-      return new THREE.Vector3(
-        Math.sin(theta) * Math.cos(az),
-        Math.cos(theta),
-        Math.sin(theta) * Math.sin(az),
-      ).normalize();
+      return out
+        .set(
+          Math.sin(theta) * Math.cos(az),
+          Math.cos(theta),
+          Math.sin(theta) * Math.sin(az),
+        )
+        .normalize();
     }
     const flatRadius = 2.05;
     const x = flatRadius * rNorm * Math.cos(az);
     const z = flatRadius * rNorm * Math.sin(az);
     const dHx = -K * 0.64 * x;
     const dHz = K * 0.64 * z;
-    return new THREE.Vector3(-dHx, 1, -dHz).normalize();
+    return out.set(-dHx, 1, -dHz).normalize();
   }
 
   private buildContinuousEdgePoints(
@@ -505,15 +548,22 @@ export class GeometryCosmosScene implements ISceneController {
     scale: number,
     gwActive: boolean,
   ): void {
-    const key = `${K.toFixed(2)}:${scale.toFixed(2)}:${gwActive ? 1 : 0}`;
+    const kQ = Math.round(K * 100);
+    const sQ = Math.round(scale * 100);
     const geo = this.curvatureMesh.geometry;
     const pos = geo.attributes.position as THREE.BufferAttribute;
 
     this.curvatureMat.uniforms.uGwActive.value = gwActive ? 1.0 : 0.0;
     this.curvatureMat.uniforms.uCurvatureK.value = K;
 
-    if (key !== this.lastCurvKey) {
-      this.lastCurvKey = key;
+    const changed =
+      kQ !== this.lastCurvQuantized.k ||
+      sQ !== this.lastCurvQuantized.s ||
+      gwActive !== this.lastCurvQuantized.gw;
+    if (changed) {
+      this.lastCurvQuantized.k = kQ;
+      this.lastCurvQuantized.s = sQ;
+      this.lastCurvQuantized.gw = gwActive;
       let idx = 0;
       for (let ir = 0; ir <= CURVATURE_RAD_SEGS; ir++) {
         const rNorm = ir / CURVATURE_RAD_SEGS;
@@ -710,8 +760,9 @@ export class GeometryCosmosScene implements ISceneController {
             Math.min(0.95, Math.hypot(vx, vy)),
             Math.atan2(vy, vx),
             this.geodesicCurvatureK,
+            this.tmpNormal,
           );
-          const tBase = new THREE.Vector3(1, 0, 0).addScaledVector(nLoc, -nLoc.x).normalize();
+          const tBase = this.tmpTangent.set(1, 0, 0).addScaledVector(nLoc, -nLoc.x).normalize();
           const tRot = tBase.applyAxisAngle(nLoc, this.geodesicDefectRad * loopFrac).normalize();
           this.holonomySweepArrow.setDirection(tRot);
           this.holonomySweepArrow.setLength(0.74, 0.18, 0.10);

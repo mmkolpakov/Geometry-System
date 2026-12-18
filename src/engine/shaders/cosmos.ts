@@ -280,14 +280,15 @@ export const WORMHOLE_PORTAL_FRAGMENT = /* glsl */ `
       : sampleCosmos(deflectedDir) * mix(vec3(0.70, 0.84, 1.32), vec3(1.0), uRecollapse);
 
     // Balanced Einstein photon-sphere ring precisely where b_impact -> b0 (amber recollapse vs cool heat-death shift)
-    float eDelta = (bImpact - b0) / max(0.042, b0 * 0.095);
+    float eDelta = (bImpact - b0) / max(0.036, b0 * 0.078);
     float einstein = exp(-(eDelta * eDelta));
+    float eCaustic = exp(-(eDelta * eDelta) * 5.2);
     vec3 ringTint = mix(
       vec3(0.38, 0.72, 1.25),
-      mix(vec3(0.45, 1.05, 1.45), vec3(1.42, 0.94, 0.36), crossedThroat ? 0.68 : 0.30),
+      mix(vec3(0.48, 1.12, 1.55), vec3(1.52, 1.02, 0.38), crossedThroat ? 0.68 : 0.30),
       uRecollapse
     );
-    col += ringTint * einstein * mix(0.55, 0.78, uRecollapse);
+    col += ringTint * (einstein * mix(0.58, 0.82, uRecollapse) + eCaustic * 0.42);
 
     // Soft sphere silhouette fade at outer portal rim
     vec3 surfN = safeNormalize(vNormal, vec3(0.0, 1.0, 0.0));
@@ -857,8 +858,14 @@ export const MACH_WAKE_VERTEX = /* glsl */ `
 
   void main() {
     vUv = uv;
-    vec4 mvPos = modelViewMatrix * vec4(position, 1.0);
-    vNormal = safeNormalize(normalMatrix * normal, vec3(0.0, 0.0, 1.0));
+    vec4 localPos = vec4(position, 1.0);
+    vec3 localNormal = normal;
+    #ifdef USE_INSTANCING
+      localPos = instanceMatrix * localPos;
+      localNormal = mat3(instanceMatrix) * localNormal;
+    #endif
+    vec4 mvPos = modelViewMatrix * localPos;
+    vNormal = safeNormalize(normalMatrix * localNormal, vec3(0.0, 1.0, 0.0));
     vViewDir = safeNormalize(-mvPos.xyz, vec3(0.0, 0.0, 1.0));
     vViewDist = length(mvPos.xyz);
     gl_Position = projectionMatrix * mvPos;
@@ -882,7 +889,7 @@ export const MACH_WAKE_FRAGMENT = /* glsl */ `
     // With rotation.z = -PI/2, vUv.y = 1 sits right at +X hugging the Droplet hull and fades downstream to vUv.y = 0 aft (-X)
     float axial = safePow(clamp(vUv.y, 0.0, 1.0), 1.45) * (1.0 - smoothstep(0.92, 1.0, vUv.y));
     float streak = 0.65 + 0.35 * sin(vUv.x * 37.699 + vUv.y * 16.0 - uTime * 9.5);
-    float nearFade = smoothstep(0.85, 2.35, vViewDist);
+    float nearFade = smoothstep(0.25, 0.90, vViewDist);
     float alpha = (0.18 + 0.82 * rim) * axial * streak * uOpacity * nearFade;
     if (alpha < 0.01) discard;
     vec3 col = min(mix(uColor, vec3(1.35, 1.50, 1.75), rim * 0.52), vec3(1.45));
@@ -915,7 +922,7 @@ export const DROPLET_RIM_FRAGMENT = /* glsl */ `
 
   void main() {
     float ndv = clamp(abs(dot(safeNormalize(vNormal, vec3(0.0, 0.0, 1.0)), safeNormalize(vViewDir, vec3(0.0, 0.0, 1.0)))), 0.0, 1.0);
-    float edge = safePow(1.0 - ndv, 2.7);
+    float edge = safePow(1.0 - ndv, 3.6);
     float alpha = edge * uOpacity;
     if (alpha < 0.01) discard;
     gl_FragColor = vec4(uColor * (1.15 + edge * 1.85), clamp(alpha, 0.0, 0.95));
@@ -1074,8 +1081,14 @@ export const FUSION_PLUME_VERTEX = /* glsl */ `
 
   void main() {
     vUv = uv;
-    vec4 mvPos = modelViewMatrix * vec4(position, 1.0);
-    vNormal = safeNormalize(normalMatrix * normal, vec3(0.0, 0.0, 1.0));
+    vec4 localPos = vec4(position, 1.0);
+    vec3 localNormal = normal;
+    #ifdef USE_INSTANCING
+      localPos = instanceMatrix * localPos;
+      localNormal = mat3(instanceMatrix) * localNormal;
+    #endif
+    vec4 mvPos = modelViewMatrix * localPos;
+    vNormal = safeNormalize(normalMatrix * localNormal, vec3(0.0, 1.0, 0.0));
     vViewDir = safeNormalize(-mvPos.xyz, vec3(0.0, 0.0, 1.0));
     vViewDist = length(mvPos.xyz);
     gl_Position = projectionMatrix * mvPos;
@@ -1111,7 +1124,7 @@ export const FUSION_PLUME_FRAGMENT = /* glsl */ `
     col *= 0.85 + diamonds * 0.55 + coreHot * 0.35;
     col = min(col, vec3(1.35));
 
-    float nearFade = smoothstep(0.85, 2.35, vViewDist);
+    float nearFade = smoothstep(0.25, 0.90, vViewDist);
     float edgeMask = smoothstep(0.14, 0.55, radialPinch);
     float alpha = throatFade * tailFade * edgeMask * (0.28 + 0.72 * radialPinch) * (0.58 + 0.55 * diamonds) * uOpacity * nearFade;
     if (alpha < 0.008) discard;
