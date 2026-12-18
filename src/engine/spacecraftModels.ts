@@ -8,6 +8,7 @@
 import * as THREE from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { hashIndex } from "../domain/random";
+import type { EngineContext } from "./types";
 import { createMetalMaterial, tagObjectTree } from "./modelUtils";
 import { PALETTE } from "./palette";
 import type { HullTrimPBRTextures } from "./proceduralTextures";
@@ -564,8 +565,8 @@ export function buildDoomsdayFleet(
 
   // 1) Two Hero Foreground/Midground Stellar Dreadnoughts (wide corridor for the mirror Droplet)
   const heroA = buildStellarDreadnought(hullPbrMat, cleanAlloyMat, darkArmor, radiatorMat, plumeMat);
-  heroA.position.set(2.45, 0.58, -3.45);
-  heroA.rotation.set(0.05, 0.30, -0.04);
+  heroA.position.set(1.92, 0.8, -3.45);
+  heroA.rotation.set(0.19, -0.48, -0.1);
   heroA.scale.setScalar(1.08);
   group.add(heroA);
   shipAnchors.push(heroA.position.clone());
@@ -573,23 +574,30 @@ export function buildDoomsdayFleet(
   heroPlumes.push((heroA.userData.plumes as THREE.Mesh[] | undefined) ?? []);
 
   const heroB = buildStellarDreadnought(hullPbrMat, cleanAlloyMat, darkArmor, radiatorMat, plumeMat);
-  heroB.position.set(-2.15, -0.36, -4.15);
-  heroB.rotation.set(-0.03, 0.24, 0.04);
+  heroB.position.set(-2.85, -0.55, -3.1);
+  heroB.rotation.set(-0.13, 0.87, 0.12);
   heroB.scale.setScalar(0.98);
   group.add(heroB);
   shipAnchors.push(heroB.position.clone());
   heroGroups.push(heroB);
   heroPlumes.push((heroB.userData.plumes as THREE.Mesh[] | undefined) ?? []);
 
-  // 2) Book II Canon 100 x 20 Rectangular Parade Wall above Jupiter's sunlit limb
+  // 2) Book II Canon 100 x 20 Cohesive Phalanx above Jupiter's sunlit limb (elliptical showcase blend)
   const cols = 100;
   const rows = 20;
-  const showcaseColStart = 42;
-  const showcaseColEnd = 56;
-  const showcaseRowStart = 4;
-  const showcaseRowEnd = 15;
   const nearCount = 180;
   const farCount = cols * rows - nearCount;
+
+  const rankedCells: { idx: number; dist2: number }[] = [];
+  for (let row = 0; row < rows; row++) {
+    for (let col = 0; col < cols; col++) {
+      const rx = (col - (cols - 1) * 0.5) / 14.0;
+      const ry = (row - (rows - 1) * 0.5) / 6.0;
+      rankedCells.push({ idx: row * cols + col, dist2: rx * rx + ry * ry });
+    }
+  }
+  rankedCells.sort((a, b) => a.dist2 - b.dist2);
+  const nearIndexSet = new Set(rankedCells.slice(0, nearCount).map((c) => c.idx));
 
   const { hullGeo, radGeo, plumeGeo } = buildCompactDreadnoughtGeo();
   const fleetHulls = new THREE.InstancedMesh(hullGeo, cleanAlloyMat, nearCount);
@@ -612,7 +620,10 @@ export function buildDoomsdayFleet(
   fWings.dispose();
   const farShipGeo = mergeNonIndexedParts(farParts);
 
-  const farHulls = new THREE.InstancedMesh(farShipGeo, darkArmor, farCount);
+  const farHullMat = createMetalMaterial("#8fa4be", 0.80, 0.34, metalNormalTex, envMap, {
+    envMapIntensity: 0.95,
+  });
+  const farHulls = new THREE.InstancedMesh(farShipGeo, farHullMat, farCount);
   farHulls.frustumCulled = false;
   const drivePos = new Float32Array(farCount * 3);
   const driveCol = new Float32Array(farCount * 3);
@@ -621,7 +632,7 @@ export function buildDoomsdayFleet(
   const shipEuler = new THREE.Euler(0.05, 0.24, -0.02);
   const aftOffset = new THREE.Vector3(-0.30, 0, 0).applyEuler(shipEuler);
   const farAftOffset = new THREE.Vector3(-0.15, 0, 0).applyEuler(shipEuler);
-  const wallCenter = new THREE.Vector3(-0.65, 1.55, -16.8);
+  const wallCenter = new THREE.Vector3(-0.35, 1.45, -15.8);
   const cellPos = new THREE.Vector3();
   const dummy = new THREE.Object3D();
   const plumeDummy = new THREE.Object3D();
@@ -658,15 +669,11 @@ export function buildDoomsdayFleet(
       const localZ = -tier * 1.45 - Math.pow(Math.abs(col - (cols - 1) * 0.5) / 50, 1.35) * 3.4;
       cellPos.set(localX, localY, localZ).applyQuaternion(wallQuat).add(wallCenter);
 
-      const inShowcase =
-        col >= showcaseColStart &&
-        col <= showcaseColEnd &&
-        row >= showcaseRowStart &&
-        row <= showcaseRowEnd &&
-        nearIdx < nearCount;
+      const radDist2 =
+        ((col - (cols - 1) * 0.5) / 28.0) ** 2 + ((row - (rows - 1) * 0.5) / 9.0) ** 2;
 
-      if (inShowcase) {
-        const sc = 0.88 + ((col + row) % 3) * 0.06;
+      if (nearIndexSet.has(idx) && nearIdx < nearCount) {
+        const sc = Math.max(0.74, 0.94 - radDist2 * 0.20 + ((col + row) % 3) * 0.02);
         nearBasePositions.push(cellPos.clone());
         nearScales.push(sc);
         dummy.position.copy(cellPos);
@@ -676,7 +683,7 @@ export function buildDoomsdayFleet(
         fleetHulls.setMatrixAt(nearIdx, dummy.matrix);
         fleetRads.setMatrixAt(nearIdx, dummy.matrix);
 
-        if ((col - showcaseColStart) % 4 === 1 && (row - showcaseRowStart) % 3 === 1) {
+        if (col % 4 === 1 && row % 3 === 1) {
           shipAnchors.push(cellPos.clone());
           shipAnchorNearIndices.push(nearIdx);
         }
@@ -692,10 +699,10 @@ export function buildDoomsdayFleet(
         fleetPlumes.setMatrixAt(nearIdx, plumeDummy.matrix);
         nearIdx++;
       } else if (farIdx < farCount) {
-        const sc = 0.48 + h1 * 0.14;
-        const farLocalX = localX + (h1 - 0.5) * 0.032;
-        const farLocalY = localY + (h2 - 0.5) * 0.028;
-        const farLocalZ = localZ - (0.06 + h1 * 0.22);
+        const sc = Math.max(0.56, 0.78 - radDist2 * 0.08 + h1 * 0.06);
+        const farLocalX = localX + (h1 - 0.5) * 0.026;
+        const farLocalY = localY + (h2 - 0.5) * 0.022;
+        const farLocalZ = localZ - (0.04 + h1 * 0.16);
         cellPos.set(farLocalX, farLocalY, farLocalZ).applyQuaternion(wallQuat).add(wallCenter);
         farBasePositions.push(cellPos.clone());
         farScales.push(sc);
@@ -708,10 +715,10 @@ export function buildDoomsdayFleet(
         drivePos[3 * farIdx] = cellPos.x + farAftOffset.x * sc;
         drivePos[3 * farIdx + 1] = cellPos.y + farAftOffset.y * sc;
         drivePos[3 * farIdx + 2] = cellPos.z + farAftOffset.z * sc;
-        tmpCol.setHSL(0.56 + h2 * 0.04, 0.78, 0.62 + h1 * 0.18);
-        driveCol[3 * farIdx] = tmpCol.r * 0.62;
-        driveCol[3 * farIdx + 1] = tmpCol.g * 0.72;
-        driveCol[3 * farIdx + 2] = tmpCol.b * 0.96;
+        tmpCol.setHSL(0.56 + h2 * 0.04, 0.78, 0.65 + h1 * 0.18);
+        driveCol[3 * farIdx] = tmpCol.r * 0.78;
+        driveCol[3 * farIdx + 1] = tmpCol.g * 0.88;
+        driveCol[3 * farIdx + 2] = tmpCol.b * 1.05;
         farIdx++;
       }
     }
@@ -734,13 +741,13 @@ export function buildDoomsdayFleet(
   const farDrives = new THREE.Points(
     driveGeo,
     new THREE.PointsMaterial({
-      size: driveTex ? 0.052 : 0.036,
+      size: driveTex ? 0.062 : 0.042,
       map: driveTex,
       vertexColors: true,
       transparent: true,
-      opacity: 0.55,
+      opacity: 0.56,
       alphaTest: 0.04,
-      blending: THREE.NormalBlending,
+      blending: THREE.AdditiveBlending,
       depthWrite: false,
       sizeAttenuation: true,
     }),
@@ -749,9 +756,10 @@ export function buildDoomsdayFleet(
   group.add(farHulls, farDrives);
 
   const sweepWaypoints: THREE.Vector3[] = [
-    new THREE.Vector3(-2.35, -0.55, 0.75),
-    heroB.position.clone(),
-    heroA.position.clone(),
+    new THREE.Vector3(0.04, 0.34, -0.82),
+    new THREE.Vector3(0.96, 0.49, -1.11),
+    heroB.position.clone().add(new THREE.Vector3(-0.35, -0.25, 0.92)),
+    heroA.position.clone().add(new THREE.Vector3(0.25, 0.28, 0.95)),
     sampleWallPoint(9, 49),
     sampleWallPoint(3, 24),
     sampleWallPoint(2, 2),
@@ -823,7 +831,7 @@ export function buildGravityBlueSpacePair(
   // Gravity: dorsal superconducting GW array resonator boom with quadrupole rings
   const gravity = buildStellarDreadnought(hullMat, alloyMat, darkArmor, radiatorMat, plumeMat);
   gravity.scale.setScalar(0.32);
-  gravity.position.set(0, 0.08, 0.22);
+  gravity.position.set(0.38, 0.16, 0.28);
   const gwBoom = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.018, 0.36, 8), alloyMat);
   gwBoom.rotation.z = Math.PI / 2;
   gwBoom.position.set(-0.08, 0.19, 0);
@@ -842,12 +850,24 @@ export function buildGravityBlueSpacePair(
   // Blue Space: forward sensor mast + faint translucent 4D refraction shell
   const blueSpace = buildStellarDreadnought(hullMat, alloyMat, darkArmor, radiatorMat, plumeMat);
   blueSpace.scale.setScalar(0.28);
-  blueSpace.position.set(-0.22, -0.09, -0.24);
-  blueSpace.rotation.y = 0.14;
+  blueSpace.position.set(-0.38, -0.14, -0.28);
+  blueSpace.rotation.y = 0.16;
   const sensorMast = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.014, 0.32, 6), alloyMat);
   sensorMast.rotation.z = -Math.PI / 2;
   sensorMast.position.set(1.06, 0.02, 0);
-  blueSpace.add(sensorMast);
+  const fourDAura = new THREE.Mesh(
+    new THREE.SphereGeometry(0.95, 24, 16),
+    new THREE.MeshBasicMaterial({
+      color: "#52d4f5",
+      wireframe: true,
+      transparent: true,
+      opacity: 0.12,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+    }),
+  );
+  fourDAura.scale.set(1.25, 0.52, 0.52);
+  blueSpace.add(sensorMast, fourDAura);
   root.add(blueSpace);
 
   tagObjectTree(root, tagId);
@@ -861,14 +881,13 @@ export function buildGravityBlueSpacePair(
  *  - Dual segmented superconducting Alcubierre/curvature nacelles + FUSION_PLUME exhaust
  */
 export function buildCurvatureStarship(
-  metalNormalTex: THREE.Texture | null,
-  envMap: THREE.Texture | null,
-  hullPBR?: HullTrimPBRTextures | null,
+  assets: EngineContext["assets"],
 ): {
   ship: THREE.Group;
   coilMaterials: THREE.MeshBasicMaterial[];
   plumeMaterial: THREE.ShaderMaterial;
 } {
+  const { metalNormalTex, envMap, hullPBR } = assets;
   const ship = new THREE.Group();
   const titanium = createMetalMaterial(
     hullPBR ? "#cdd8e8" : PALETTE.titanium,
@@ -975,6 +994,19 @@ export function buildCurvatureStarship(
   plume.rotation.z = -Math.PI / 2;
   plume.position.x = -0.68;
   ship.add(plume);
+
+  // Share the flight effects, but never mutate the registry's cached flux material.
+  void assets.loadNormalizedGLB("./models/curvature_halo.glb", 1.46).then((hero) => {
+    if (!hero || !ship.parent) return;
+    for (const child of ship.children) child.visible = child === plume;
+    hero.traverse((part) => {
+      if (part instanceof THREE.Mesh && part.material.name === "flux") {
+        part.material = coilMaterials[0];
+      }
+    });
+    plume.position.x = -0.91;
+    ship.add(hero);
+  });
 
   return { ship, coilMaterials, plumeMaterial };
 }

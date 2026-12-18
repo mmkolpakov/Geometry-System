@@ -79,11 +79,7 @@ class WarpMetricOverlay {
     );
     this.group.add(this.solidMesh, this.wireMesh);
 
-    const built = buildCurvatureStarship(
-      ctx.assets.metalNormalTex,
-      ctx.assets.envMap,
-      ctx.assets.hullPBR,
-    );
+    const built = buildCurvatureStarship(ctx.assets);
     this.fieldRingsMat = built.coilMaterials;
     this.drivePlumeMat = built.plumeMaterial;
     this.shipGroup.add(built.ship);
@@ -110,14 +106,16 @@ class WarpMetricOverlay {
 
     // Alcubierre exotic negative-energy belt shown exclusively for superluminal v >= c
     this.necTorus = new THREE.Mesh(
-      new THREE.TorusGeometry(0.92, 0.032, 12, 72),
+      new THREE.TorusGeometry(1.06, 0.015, 12, 72),
       new THREE.MeshBasicMaterial({
-        color: new THREE.Color(1.55, 0.28, 0.42),
+        color: new THREE.Color(1.42, 0.34, 0.48),
         transparent: true,
-        opacity: 0.72,
+        opacity: 0.56,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
       }),
     );
-    this.necTorus.rotation.y = Math.PI / 2;
+    this.necTorus.rotation.x = Math.PI / 2;
     this.shipGroup.add(this.necTorus);
 
     // Book III zero-c trailing Death Line wake (which diffuses into a low-c Black Domain upon expansion)

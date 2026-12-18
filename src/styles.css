@@ -20,13 +20,19 @@
 @layer base {
   :root {
     color-scheme: dark;
-    --font-serif: "Newsreader", "Source Serif 4", "Georgia", "Noto Serif SC", serif;
-    --font-sans: "Inter", "IBM Plex Sans", system-ui, -apple-system, "PingFang SC", "Noto Sans SC", sans-serif;
-    --font-mono: "JetBrains Mono", "IBM Plex Mono", ui-monospace, SFMono-Regular, monospace;
+    --font-serif: "Newsreader", "Source Serif 4", "Georgia", "Noto Serif SC", "Noto Sans SC", serif;
+    --font-sans: "Inter", "IBM Plex Sans", "Noto Sans SC", "PingFang SC", system-ui, -apple-system, sans-serif;
+    --font-mono: "JetBrains Mono", "IBM Plex Mono", "Noto Sans SC", ui-monospace, SFMono-Regular, monospace;
     --z-labels: 10;
     --z-hud: 20;
     --z-tour: 25;
     --z-modal: 30;
+  }
+
+  :root:lang(zh-CN) {
+    --font-serif: "Noto Serif SC", "Noto Sans SC", "Newsreader", "Source Serif 4", serif;
+    --font-sans: "Noto Sans SC", "Inter", "IBM Plex Sans", "PingFang SC", system-ui, -apple-system, sans-serif;
+    --font-mono: "Noto Sans SC", "JetBrains Mono", "IBM Plex Mono", ui-monospace, SFMono-Regular, monospace;
   }
 
   html,

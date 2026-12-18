@@ -142,25 +142,27 @@ export const CALABI_YAU_FRAGMENT = /* glsl */ `
     vec3 v = safeNormalize(vViewDir, vec3(0.0, 0.0, 1.0));
     float ndv = clamp(dot(n, v), 0.0, 1.0);
     float fresnel = safePow(1.0 - ndv, 2.5);
-    float key = 0.08 + 0.92 * safePow(max(0.0, dot(n, normalize(vec3(0.45, 0.85, 0.4)))), 1.6);
+    float key = 0.20 + 0.80 * safePow(max(0.0, dot(n, normalize(vec3(0.45, 0.85, 0.4)))), 1.4);
+    float backFill = 0.18 * max(0.0, dot(n, normalize(vec3(-0.6, -0.5, -0.6))));
     float spec = safePow(max(0.0, dot(reflect(-v, n), normalize(vec3(0.4, 0.8, 0.5)))), 56.0);
 
-    // Map hidden 4th coordinate wHidden in [-1.2, 1.2] across deep midnight obsidian -> sapphire -> molten gold
+    // Map hidden 4th coordinate wHidden in [-1.2, 1.2] across deep sapphire-obsidian -> sapphire -> molten gold
     float w01 = clamp(vHiddenW * 0.48 + 0.5, 0.0, 1.0);
-    vec3 deepObsidian = vec3(0.008, 0.022, 0.068);
-    vec3 sapphire = vec3(0.06, 0.36, 0.68);
-    vec3 moltenGold = vec3(1.15, 0.72, 0.20);
+    vec3 deepObsidian = vec3(0.025, 0.065, 0.16);
+    vec3 sapphire = vec3(0.08, 0.42, 0.76);
+    vec3 moltenGold = vec3(1.18, 0.76, 0.22);
     vec3 baseCol = w01 < 0.5
       ? mix(deepObsidian, sapphire, w01 * 2.0)
       : mix(sapphire, moltenGold, (w01 - 0.5) * 2.0);
 
     // Analytical screen-space holomorphic coordinate grid lines across all 25 Fermat patches
     vec2 gCoord = vPatchUv * 4.0;
-    vec2 gridDist = abs(fract(gCoord - 0.5) - 0.5) / max(fwidth(gCoord), vec2(1e-4));
+    vec2 gridFw = clamp(fwidth(gCoord), vec2(0.004), vec2(0.25));
+    vec2 gridDist = abs(fract(gCoord - 0.5) - 0.5) / gridFw;
     float gridLine = 1.0 - min(min(gridDist.x, gridDist.y), 1.0);
 
     vec3 rimCol = mix(vec3(0.28, 0.78, 1.28), vec3(1.42, 0.94, 0.34), w01);
-    vec3 col = baseCol * key + rimCol * (fresnel * 0.88 + gridLine * 0.36) + vec3(1.42, 1.28, 1.02) * spec * 1.35;
+    vec3 col = baseCol * (key + backFill) + rimCol * (fresnel * 0.88 + gridLine * 0.36) + vec3(1.42, 1.28, 1.02) * spec * 1.35;
     gl_FragColor = vec4(col, 1.0);
   }
 `;
@@ -184,6 +186,7 @@ export const WORMHOLE_PORTAL_VERTEX = /* glsl */ `
 export const WORMHOLE_PORTAL_FRAGMENT = /* glsl */ `
   uniform float uTime;
   uniform float uThroatB0;
+  uniform float uRecollapse;
   uniform vec3 uPortalCenter;
   uniform sampler2D uStarEnvMap;
   uniform float uHasStarEnv;
@@ -211,21 +214,22 @@ export const WORMHOLE_PORTAL_FRAGMENT = /* glsl */ `
   }
 
   vec3 samplePocket647(vec3 dir) {
-    float horizon = exp(-dir.y * dir.y * 8.5);
+    float horizon = exp(-dir.y * dir.y * 6.5);
     float swirl = noise(dir * 4.6 + vec3(uTime * 0.05, -uTime * 0.03, 0.0));
-    float meadow = smoothstep(-0.35, 0.12, -dir.y);
+    float meadow = smoothstep(-0.38, 0.16, -dir.y);
     float skyDome = smoothstep(-0.08, 0.65, dir.y);
-    vec3 goldHorizon = mix(vec3(0.12, 0.06, 0.015), vec3(0.86, 0.46, 0.12), horizon * (0.55 + 0.45 * swirl));
-    vec3 meadowGreen = vec3(0.06, 0.32, 0.14) * (0.55 + 0.45 * swirl);
-    vec3 upperDome = vec3(0.08, 0.24, 0.46) * skyDome * 0.55;
+    vec3 goldHorizon = mix(vec3(0.24, 0.14, 0.045), vec3(1.18, 0.72, 0.22), horizon * (0.60 + 0.40 * swirl));
+    vec3 meadowGreen = vec3(0.14, 0.56, 0.26) * (0.65 + 0.35 * swirl);
+    vec3 upperDome = vec3(0.18, 0.42, 0.78) * skyDome * 0.75;
     float stars = safePow(max(0.0, noise(dir * 34.0)), 9.0) * 3.4 * skyDome;
-    return goldHorizon + meadowGreen * meadow + upperDome + vec3(1.22, 1.04, 0.68) * stars;
+    vec3 pocketCol = vec3(0.09, 0.11, 0.16) + goldHorizon + meadowGreen * meadow + upperDome + vec3(1.22, 1.04, 0.68) * stars;
+    return pocketCol * mix(vec3(0.76, 0.86, 1.08), vec3(1.12, 1.02, 0.92), uRecollapse);
   }
 
   void main() {
     vec3 rayOrigin = vCamWorld - uPortalCenter;
     vec3 rayDir = safeNormalize(vWorldPos - vCamWorld, vec3(0.0, 0.0, -1.0));
-    float outerR = max(1.15, uThroatB0 * 2.25);
+    float outerR = max(1.55, uThroatB0 * 2.95);
 
     // Intersect analytical sphere of radius outerR centered at origin
     float bHalf = dot(rayOrigin, rayDir);
@@ -237,7 +241,7 @@ export const WORMHOLE_PORTAL_FRAGMENT = /* glsl */ `
     // Impact parameter relative to scaled optical throat radius matching portalSphere world size
     vec3 crossOrb = cross(entryPos, rayDir);
     float bImpact = length(crossOrb);
-    float b0 = clamp(uThroatB0 * 1.48, 0.32, outerR * 0.82);
+    float b0 = clamp(uThroatB0 * 1.92, 0.42, outerR * 0.80);
 
     // Exact Ellis-Morris-Thorne null-geodesic integral along proper radial coordinate l
     bool crossedThroat = bImpact < b0;
@@ -271,12 +275,19 @@ export const WORMHOLE_PORTAL_FRAGMENT = /* glsl */ `
     vec3 deflectedDir = rayDir * ca + cross(rotAxis, rayDir) * sa + rotAxis * dot(rotAxis, rayDir) * (1.0 - ca);
     deflectedDir = safeNormalize(deflectedDir, rayDir);
 
-    vec3 col = crossedThroat ? samplePocket647(deflectedDir) : sampleCosmos(deflectedDir);
+    vec3 col = crossedThroat
+      ? samplePocket647(deflectedDir)
+      : sampleCosmos(deflectedDir) * mix(vec3(0.70, 0.84, 1.32), vec3(1.0), uRecollapse);
 
-    // Balanced Einstein photon-sphere ring precisely where b_impact -> b0 (preserves inner Pocket 647 view)
+    // Balanced Einstein photon-sphere ring precisely where b_impact -> b0 (amber recollapse vs cool heat-death shift)
     float eDelta = (bImpact - b0) / max(0.042, b0 * 0.095);
     float einstein = exp(-(eDelta * eDelta));
-    col += mix(vec3(0.45, 1.05, 1.45), vec3(1.35, 0.88, 0.32), crossedThroat ? 0.65 : 0.25) * einstein * 0.62;
+    vec3 ringTint = mix(
+      vec3(0.38, 0.72, 1.25),
+      mix(vec3(0.45, 1.05, 1.45), vec3(1.42, 0.94, 0.36), crossedThroat ? 0.68 : 0.30),
+      uRecollapse
+    );
+    col += ringTint * einstein * mix(0.55, 0.78, uRecollapse);
 
     // Soft sphere silhouette fade at outer portal rim
     vec3 surfN = safeNormalize(vNormal, vec3(0.0, 1.0, 0.0));
@@ -288,15 +299,22 @@ export const WORMHOLE_PORTAL_FRAGMENT = /* glsl */ `
 export const NUCLEAR_PASTA_VERTEX = /* glsl */ `
   varying vec3 vNormal;
   varying vec3 vViewDir;
-  varying vec3 vWorldPos;
+  varying vec3 vSample;
+  varying vec3 vViewPos;
 
   ${GLSL_SAFE_MATH}
 
   void main() {
-    vec4 wp = modelMatrix * vec4(position, 1.0);
-    vWorldPos = wp.xyz;
-    vec4 mvPos = viewMatrix * wp;
-    vNormal = safeNormalize(normalMatrix * normal, vec3(0.0, 0.0, 1.0));
+    vec4 p = vec4(position, 1.0);
+    vec3 n = normal;
+    #ifdef USE_INSTANCING
+      p = instanceMatrix * p;
+      n = transpose(inverse(mat3(instanceMatrix))) * n;
+    #endif
+    vSample = p.xyz;
+    vec4 mvPos = modelViewMatrix * p;
+    vViewPos = mvPos.xyz;
+    vNormal = safeNormalize(normalMatrix * n, vec3(0.0, 0.0, 1.0));
     vViewDir = safeNormalize(-mvPos.xyz, vec3(0.0, 0.0, 1.0));
     gl_Position = projectionMatrix * mvPos;
   }
@@ -308,23 +326,39 @@ export const NUCLEAR_PASTA_FRAGMENT = /* glsl */ `
   uniform float uTime;
   varying vec3 vNormal;
   varying vec3 vViewDir;
-  varying vec3 vWorldPos;
+  varying vec3 vSample;
+  varying vec3 vViewPos;
 
   ${GLSL_SAFE_MATH}
+  ${GLSL_NOISE_3D}
 
   void main() {
     vec3 n = safeNormalize(vNormal, vec3(0.0, 0.0, 1.0));
     vec3 v = safeNormalize(vViewDir, vec3(0.0, 0.0, 1.0));
-    float ndv = clamp(dot(n, v), 0.0, 1.0);
-    float fresnel = safePow(1.0 - ndv, 2.1);
-
-    // Directional nuclear-density illumination + subsurface scatter warmth
-    float key = max(0.15, dot(n, normalize(vec3(0.55, 0.75, 0.35))));
-    float micro = 0.90 + 0.10 * sin(vWorldPos.x * 9.0 + uTime * 0.4) * cos(vWorldPos.y * 9.0 - uTime * 0.3) * sin(vWorldPos.z * 9.0);
-    float spec = safePow(max(0.0, dot(reflect(-v, n), normalize(vec3(0.45, 0.75, 0.5)))), 22.0);
-
-    vec3 core = uColor * (0.48 + 0.72 * key) * micro;
-    vec3 col = mix(core, uEdgeColor * 1.15, fresnel * 0.78) + vec3(1.1, 0.95, 0.85) * spec * 0.35;
+    // A stylized, co-rotating density field. Smoothly superpose eight nearby
+    // Gaussian nucleons so adjacent cells meet without a hard Voronoi seam.
+    vec3 p = vSample * 13.0 + 0.25 * sin(vSample.zxy * 6.0 + uTime * 0.25);
+    float rho = 0.0;
+    for (int i = 0; i < 8; ++i) {
+      vec3 id = floor(p) + vec3(float(i & 1), float((i >> 1) & 1), float(i >> 2));
+      vec3 jitter = vec3(hash(id), hash(id + 3.7), hash(id - 5.1)) - 0.5;
+      vec3 d = p - id - jitter * 0.32;
+      rho += exp(-6.0 * dot(d,d));
+    }
+    rho += 0.47 * noise(vSample * 5.4);
+    float dense = smoothstep(0.38, 1.16, rho);
+    float iso = 1.0 - smoothstep(0.01, 0.06 + fwidth(rho), abs(rho - 0.67));
+    vec3 dx = dFdx(vViewPos), dy = dFdy(vViewPos);
+    vec3 a = cross(dy, n), b = cross(n, dx);
+    float det = dot(dx, a);
+    vec3 grad = dFdx(rho) * a + dFdy(rho) * b;
+    n = safeNormalize(n - 0.014 * sign(det) * grad / max(abs(det), 1e-7), n);
+    vec3 light = normalize(vec3(0.55, 0.75, 0.35));
+    float wrap = clamp((dot(n, light) + 0.42) / 1.42, 0.0, 1.0);
+    float rim = safePow(1.0 - clamp(dot(n, v), 0.0, 1.0), 2.0);
+    float scatter = exp(-2.4 * dense) * (0.23 + 0.7 * rim);
+    vec3 col = uColor * (0.18 + 0.98 * wrap) * (0.48 + dense);
+    col += uEdgeColor * (scatter + 0.14 * iso + 0.29 * dense * dense);
     gl_FragColor = vec4(col, 1.0);
   }
 `;
@@ -562,12 +596,12 @@ export const SPHERE_VAULT_4D_FRAGMENT = /* glsl */ `
 
 export const DUAL_VECTOR_FOIL_VERTEX = /* glsl */ `
   varying vec2 vUv;
-  varying vec2 vWorldXZ;
+  varying vec2 vOffset;
 
   void main() {
     vUv = uv;
     vec4 wp = modelMatrix * vec4(position, 1.0);
-    vWorldXZ = wp.xz;
+    vOffset = position.xz;
     gl_Position = projectionMatrix * viewMatrix * wp;
   }
 `;
@@ -579,19 +613,19 @@ export const DUAL_VECTOR_FOIL_FRAGMENT = /* glsl */ `
   uniform vec2 uFoilOrigin;
   uniform float uWaveRadius;
   varying vec2 vUv;
-  varying vec2 vWorldXZ;
+  varying vec2 vOffset;
 
   ${GLSL_NOISE_2D}
 
   void main() {
-    vec2 dp = (vWorldXZ - uFoilOrigin) / max(uWaveRadius, 0.2);
+    vec2 dp = vOffset / max(uWaveRadius, 0.2);
     float r = length(dp);
     float sweepR = clamp(0.06 + uProgress * 0.96, 0.02, 1.05);
     float inside = 1.0 - smoothstep(sweepR - 0.04, sweepR + 0.015, r);
     float dEdge = (r - sweepR) * 34.0;
     float edge = exp(-(dEdge * dEdge));
 
-    vec2 sunRel = (vWorldXZ - uSunWorld) / 3.2;
+    vec2 sunRel = (vOffset + uFoilOrigin - uSunWorld) / 3.2;
     float sunDist = length(sunRel);
     vec2 swirl = vec2(-sunRel.y, sunRel.x) / (sunDist + 0.18);
     float eddyN = fbm2(sunRel * 3.0 + vec2(uTime * 0.04, -uTime * 0.03));
@@ -619,11 +653,19 @@ export const DUAL_VECTOR_FOIL_FRAGMENT = /* glsl */ `
     paint = mix(paint, cadmiumGold, max(goldVein * 0.75, solarCore * 0.92));
     paint += ivoryFlare * solarCore * 0.65;
 
+    // Broken arcs advect with the wavefront while the longer brush strokes orbit the Sun.
+    float az = atan(dp.y, dp.x + 1e-6);
+    float phase = 82.0 * (r - sweepR) + az * 2.0 + 3.4 * eddyN - 0.65 * uTime;
+    float curl = cos(phase + 0.52 * sin(az * 5.0 + r * 19.0));
+    float ridges = smoothstep(0.71, 0.99, curl) * (0.18 + 0.82 * impasto);
+    float glints = smoothstep(0.1, 0.87, sin(az * 9.0 - 34.0 * r + uTime + stroke * 5.0));
+    paint += mix(turquoise, cadmiumGold, glints) * ridges * 0.92;
+
     float slip = uProgress < 0.3 ? exp(-dot(dp, dp) * 280.0) * (1.0 - smoothstep(0.12, 0.3, uProgress)) : 0.0;
     vec3 rim = mix(vec3(0.65, 1.32, 1.65), vec3(1.75, 1.12, 0.48), 0.55) * edge;
 
     vec3 col = paint * inside + rim + vec3(1.2, 1.6, 1.9) * slip;
-    float alpha = clamp(inside * (0.34 + impasto * 0.38 + solarCore * 0.24) + edge * 0.92 + slip * 0.85, 0.0, 0.95);
+    float alpha = clamp(inside * (0.34 + impasto * 0.38 + solarCore * 0.24 + ridges * 0.25) + edge * 0.92 + slip * 0.85, 0.0, 0.95);
     if (alpha < 0.005) discard;
     gl_FragColor = vec4(col, alpha);
   }

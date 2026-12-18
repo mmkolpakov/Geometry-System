@@ -164,6 +164,7 @@ declare global {
   interface Window {
     __EPHEMERIS_OBS__?: () => EphemerisObsSnapshot;
     __EPHEMERIS_CAMERA_ORBIT__?: (dThetaRad: number, dPhiRad?: number) => void;
+    __EPHEMERIS_SETTLE_CAMERA__?: () => void;
   }
 }
 

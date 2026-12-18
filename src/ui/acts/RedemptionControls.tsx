@@ -52,17 +52,19 @@ export function RedemptionControls({ depth }: { depth: DepthLevel }) {
         {ui.cccEras[ccc.eraKey]}
       </div>
 
-      <SliderControl
-        label={ui.calabiYauAlphaLabel}
-        valueText={`α = ${calabiYauAlpha.toFixed(2)} ${ui.units.rad}`}
-        tone="cyan"
-        min={0}
-        max={3.14}
-        step={0.04}
-        value={calabiYauAlpha}
-        hint={depth === "L1" ? undefined : ui.controlHints.calabiYau}
-        onChange={(v) => patch({ calabiYauAlpha: v })}
-      />
+      {act10View !== "ccc-aeons" && (
+        <SliderControl
+          label={ui.calabiYauAlphaLabel}
+          valueText={`α = ${calabiYauAlpha.toFixed(2)} ${ui.units.rad}`}
+          tone="cyan"
+          min={0}
+          max={3.14}
+          step={0.04}
+          value={calabiYauAlpha}
+          hint={depth === "L1" ? undefined : ui.controlHints.calabiYau}
+          onChange={(v) => patch({ calabiYauAlpha: v })}
+        />
+      )}
 
       <ul className="obs-card space-y-1 rounded-xl px-3 py-2 text-xs text-ink-secondary">
         {ui.act10Legend.map((item, i) => (

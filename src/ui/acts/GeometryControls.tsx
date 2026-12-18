@@ -181,23 +181,27 @@ export function GeometryControls({ depth }: { depth: DepthLevel }) {
 
       {depth !== "L1" && (
         <>
-          <SegmentedControl
-            colsClass="grid-cols-1 sm:grid-cols-3"
-            tone="cyan"
-            value={cosmologyPreset}
-            onChange={(id) => setCosmologyPreset(id as CosmologyPresetId)}
-            options={COSMOLOGY_PRESET_IDS.map((id) => ({
-              id,
-              label: ui.cosmoPresets[id],
-            }))}
-          />
-          <CosmologyPlot
-            params={cosmoParams}
-            title={ui.cosmologyTitle}
-            fateLabel={ui.fateLabels[cosmoTrack.fate]}
-            locale={locale}
-          />
-          {depth === "L3" && (
+          {mode !== "gw" && (
+            <>
+              <SegmentedControl
+                colsClass="grid-cols-1 sm:grid-cols-3"
+                tone="cyan"
+                value={cosmologyPreset}
+                onChange={(id) => setCosmologyPreset(id as CosmologyPresetId)}
+                options={COSMOLOGY_PRESET_IDS.map((id) => ({
+                  id,
+                  label: ui.cosmoPresets[id],
+                }))}
+              />
+              <CosmologyPlot
+                params={cosmoParams}
+                title={ui.cosmologyTitle}
+                fateLabel={ui.fateLabels[cosmoTrack.fate]}
+                locale={locale}
+              />
+            </>
+          )}
+          {mode === "gw" && (
             <GWBenchmarkChart title={ui.gwBenchTitle} locale={locale} />
           )}
         </>

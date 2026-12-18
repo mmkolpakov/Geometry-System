@@ -113,6 +113,7 @@ export class PocketUniverseScene implements ISceneController {
       uniforms: {
         uTime: { value: 0 },
         uThroatB0: { value: 0.55 },
+        uRecollapse: { value: 1.0 },
         uPortalCenter: { value: new THREE.Vector3(0, 0, 0) },
         uStarEnvMap: { value: ctx.assets.milkyWayTex },
         uHasStarEnv: { value: ctx.assets.milkyWayTex.image ? 1 : 0 },
@@ -234,8 +235,8 @@ export class PocketUniverseScene implements ISceneController {
 
     this.ecoGroup.add(ecoShell, waterBody, pebbleBed, frondA, frondB, this.ecoFishPivot);
 
-    this.pocketCoreGroup.add(bulb, spiralCluster, shell, this.ecoGroup);
-    this.group.add(this.pocketCoreGroup);
+    this.pocketCoreGroup.add(bulb, spiralCluster, shell);
+    this.group.add(this.pocketCoreGroup, this.ecoGroup);
 
     const pGeo = new THREE.BufferGeometry();
     pGeo.setAttribute("position", new THREE.BufferAttribute(new Float32Array(240 * 3), 3));
@@ -346,7 +347,7 @@ export class PocketUniverseScene implements ISceneController {
 
     this.einsteinRing.position.y = 0.04;
     this.einsteinRing.scale.setScalar(b0 * 1.04);
-    this.portalSphere.scale.setScalar(Math.max(1.15, b0 * 2.25));
+    this.portalSphere.scale.setScalar(Math.max(1.55, b0 * 2.95));
     const lowerZ = morrisThorneEmbeddingZ(this.rMax, b0);
     // Position Pocket Universe 647 strictly below lower Flamm aperture so meshes never clip
     this.pocketCoreGroup.position.y = -(lowerZ + 1.05);
@@ -382,6 +383,7 @@ export class PocketUniverseScene implements ISceneController {
 
     this.portalMat.uniforms.uTime.value = elapsed;
     this.portalMat.uniforms.uThroatB0.value = b0;
+    this.portalMat.uniforms.uRecollapse.value = ledger.recollapsePreserved ? 1.0 : 0.0;
     this.portalMat.uniforms.uHasStarEnv.value = ctx.assets.milkyWayTex.image ? 1 : 0;
     this.ecoFishPivot.rotation.y = elapsed * 0.95;
 
@@ -390,8 +392,18 @@ export class PocketUniverseScene implements ISceneController {
       this.throatWire.rotation.y = elapsed * 0.09;
 
       const withdrawnPct = state.pocketMassWithdrawnPct;
-      this.pocketCoreGroup.scale.setScalar(0.62 + (withdrawnPct / 45) * 0.42);
-      this.pocketCoreGroup.rotation.y = elapsed * 0.35;
+      const coreScale = 0.62 + (withdrawnPct / 45) * 0.42;
+      this.pocketCoreGroup.scale.setScalar(coreScale);
+      const rot = elapsed * 0.35;
+      this.pocketCoreGroup.rotation.y = rot;
+      const lx = 0.24 * Math.cos(rot) + 0.14 * Math.sin(rot);
+      const lz = -0.24 * Math.sin(rot) + 0.14 * Math.cos(rot);
+      this.ecoGroup.position.set(
+        lx * coreScale,
+        this.pocketCoreGroup.position.y + 0.08 * coreScale,
+        lz * coreScale,
+      );
+      this.ecoGroup.scale.setScalar(0.82 * coreScale);
 
       this.streamPhase = (this.streamPhase + dt * (0.075 + withdrawnPct * 0.0035)) % 1;
       const attr = this.matterStream.geometry.getAttribute("position") as THREE.BufferAttribute;
@@ -408,8 +420,8 @@ export class PocketUniverseScene implements ISceneController {
 
       this.ecoGroup.getWorldPosition(this.ecoWorldPos);
       this.ecoWorldPos.set(
-        this.ecoWorldPos.x + 0.52,
-        this.ecoWorldPos.y - 0.12,
+        this.ecoWorldPos.x + 0.42,
+        this.ecoWorldPos.y - 0.10,
         this.ecoWorldPos.z,
       );
       const pt = ctx.projectToScreen(this.ecoWorldPos);
@@ -433,11 +445,15 @@ export class PocketUniverseScene implements ISceneController {
         accent: true,
       });
     } else {
-      this.ecoWorldPos.set(
-        this.portalSphere.position.x,
-        this.portalSphere.position.y + this.portalSphere.scale.y * 1.12,
-        this.portalSphere.position.z,
+      const pr = this.portalSphere.scale.y;
+      this.ecoGroup.position.set(
+        pr * 0.88,
+        pr * 0.46 + 0.05 * Math.sin(elapsed * 1.4),
+        0.34,
       );
+      this.ecoGroup.scale.setScalar(1.48);
+      this.ecoGroup.getWorldPosition(this.ecoWorldPos);
+      this.ecoWorldPos.y += 0.24;
       const pt = ctx.projectToScreen(this.ecoWorldPos);
       labelsOut.push({
         id: "pocket-eco-sphere",

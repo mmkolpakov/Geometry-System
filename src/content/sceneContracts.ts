@@ -1,7 +1,8 @@
-import type { ActId } from "../state/observatoryStore";
+import type { ActId, Locale } from "../state/observatoryStore";
 
 export interface StoryBeatSpec {
   id: string;
+  label: Record<Locale, string>;
   query: string;
   focus: string;
 }
@@ -45,11 +46,27 @@ export const SCENE_CONTRACTS: Record<ActId, SceneContract> = {
       { id: "cassini.glb", requireRemastered: true },
       { id: "bunker_oneill.glb", requireRemastered: true },
       { id: "space_elevator_terminal.glb", requireRemastered: true },
+      { id: "tiangong_css.glb", requireRemastered: true },
     ],
     storyBeats: [
-      { id: "real-2026", query: "?lang=ru&act=red-coast&depth=L1", focus: "Overview of Dec 2026 ephemerides and light-travel pulse" },
-      { id: "crisis-elevators", query: "?lang=ru&act=red-coast&depth=L2&era=crisis-deterrence", focus: "Earth equatorial Space Elevators and Staircase probe" },
-      { id: "bunker-jupiter", query: "?lang=ru&act=red-coast&depth=L2&era=bunker-era", focus: "Jovian gas-giant shadow Bunker Cities" },
+      {
+        id: "real-2026",
+        label: { ru: "Эфемериды 2026", en: "2026 Ephemerides", "zh-CN": "2026 星历全景" },
+        query: "?lang=ru&act=red-coast&depth=L1",
+        focus: "Overview of Dec 2026 ephemerides and light-travel pulse",
+      },
+      {
+        id: "crisis-elevators",
+        label: { ru: "Космолифты и Лестница", en: "Elevators & Staircase", "zh-CN": "太空电梯与阶梯计划" },
+        query: "?lang=ru&act=red-coast&depth=L2&era=crisis-deterrence",
+        focus: "Earth equatorial Space Elevators and Staircase probe",
+      },
+      {
+        id: "bunker-jupiter",
+        label: { ru: "Эра Бункеров", en: "Bunker Era (Jupiter)", "zh-CN": "掩体纪元（木星）" },
+        query: "?lang=ru&act=red-coast&depth=L2&era=bunker-era",
+        focus: "Jovian gas-giant shadow Bunker Cities",
+      },
     ],
     targetGates: {
       requireShadows: false,
@@ -68,8 +85,18 @@ export const SCENE_CONTRACTS: Record<ActId, SceneContract> = {
     },
     requiredModels: [],
     storyBeats: [
-      { id: "chaotic-l3", query: "?lang=ru&act=three-suns&depth=L3&preset=chaotic&dv=0.001", focus: "Twin ghost trajectory divergence and Poincaré section" },
-      { id: "piano-trio", query: "?lang=ru&act=three-suns&depth=L2&preset=piano-trio-3d", focus: "Non-planar 3D periodic Piano-Trio solution" },
+      {
+        id: "chaotic-l3",
+        label: { ru: "Хаос и Пуанкаре", en: "Chaos & Poincaré", "zh-CN": "混沌与庞加莱截面" },
+        query: "?lang=ru&act=three-suns&depth=L3&preset=chaotic&dv=0.001",
+        focus: "Twin ghost trajectory divergence and Poincaré section",
+      },
+      {
+        id: "piano-trio",
+        label: { ru: "3D-орбита Piano-Trio", en: "3D Piano-Trio Orbit", "zh-CN": "三维 Piano-Trio 轨道" },
+        query: "?lang=ru&act=three-suns&depth=L2&preset=piano-trio-3d",
+        focus: "Non-planar 3D periodic Piano-Trio solution",
+      },
     ],
     targetGates: {
       requireShadows: false,
@@ -88,8 +115,18 @@ export const SCENE_CONTRACTS: Record<ActId, SceneContract> = {
     },
     requiredModels: [{ id: "trisolaris_citadel.glb", requireRemastered: true }],
     storyBeats: [
-      { id: "default-ziggurat", query: "?lang=ru&act=surface-sky&depth=L1&preset=chaotic", focus: "Sandstone pyramid framed by twin Foucault pendulum colonnades" },
-      { id: "aim-sun-0", query: "?lang=ru&act=surface-sky&depth=L1&preset=chaotic", focus: "Telephoto tracking of angular solar disks across alien sky" },
+      {
+        id: "default-ziggurat",
+        label: { ru: "Зиккурат и маятники", en: "Ziggurat & Pendulums", "zh-CN": "金字塔与摆锤柱廊" },
+        query: "?lang=ru&act=surface-sky&depth=L1&preset=chaotic",
+        focus: "Sandstone pyramid framed by twin Foucault pendulum colonnades",
+      },
+      {
+        id: "aim-sun-0",
+        label: { ru: "Наведение на солнце", en: "Track Primary Sun", "zh-CN": "长焦追踪主恒星" },
+        query: "?lang=ru&act=surface-sky&depth=L1&preset=chaotic",
+        focus: "Telephoto tracking of angular solar disks across alien sky",
+      },
     ],
     targetGates: {
       requireShadows: true,
@@ -111,9 +148,24 @@ export const SCENE_CONTRACTS: Record<ActId, SceneContract> = {
       { id: "droplet_strongforce.glb", requireRemastered: true },
     ],
     storyBeats: [
-      { id: "battle", query: "?lang=ru&act=droplet-qcd&depth=L2", focus: "Combined Fleet formation above Jupiter limb under Droplet sweep" },
-      { id: "swordholder", query: "?lang=ru&act=droplet-qcd&depth=L2", focus: "Swordholder Earth GW-antenna breach" },
-      { id: "pasta", query: "?lang=ru&act=droplet-qcd&depth=L2&pasta=1", focus: "Femtometer-scale nuclear pasta phase diagram (gnocchi/spaghetti/lasagna)" },
+      {
+        id: "battle",
+        label: { ru: "Судный день у Юпитера", en: "Doomsday Battle", "zh-CN": "末日战役（木星）" },
+        query: "?lang=ru&act=droplet-qcd&depth=L2",
+        focus: "Combined Fleet formation above Jupiter limb under Droplet sweep",
+      },
+      {
+        id: "swordholder",
+        label: { ru: "Антенны Меченосца", en: "Swordholder Breach", "zh-CN": "执剑人广播摧毁" },
+        query: "?lang=ru&act=droplet-qcd&depth=L2",
+        focus: "Swordholder Earth GW-antenna breach",
+      },
+      {
+        id: "pasta",
+        label: { ru: "Ядерная паста (фм)", en: "Nuclear Pasta (fm)", "zh-CN": "核意面相图（费米）" },
+        query: "?lang=ru&act=droplet-qcd&depth=L2&pasta=1",
+        focus: "Femtometer-scale nuclear pasta phase diagram (gnocchi/spaghetti/lasagna)",
+      },
     ],
     targetGates: {
       requireShadows: false,
@@ -132,8 +184,18 @@ export const SCENE_CONTRACTS: Record<ActId, SceneContract> = {
     },
     requiredModels: [],
     storyBeats: [
-      { id: "gaia-2026", query: "?lang=ru&act=dark-forest&depth=L2&radio=2026", focus: "90 ly 2026 terrestrial radio sphere intersecting nearby stars" },
-      { id: "gaia-frontier", query: "?lang=ru&act=dark-forest&depth=L3&radio=2026", focus: "HR diagram, Gaia BH21 and 2070 spell baseline" },
+      {
+        id: "gaia-2026",
+        label: { ru: "Радиосфера 2026", en: "2026 Radio Sphere", "zh-CN": "2026 无线电球面" },
+        query: "?lang=ru&act=dark-forest&depth=L2&radio=2026",
+        focus: "90 ly 2026 terrestrial radio sphere intersecting nearby stars",
+      },
+      {
+        id: "gaia-frontier",
+        label: { ru: "Диаграмма HR и DR4", en: "H–R Diagram & DR4", "zh-CN": "赫罗图与 Gaia DR4" },
+        query: "?lang=ru&act=dark-forest&depth=L3&radio=2026",
+        focus: "HR diagram, Gaia BH21 and 2070 spell baseline",
+      },
     ],
     targetGates: {
       requireShadows: false,
@@ -152,8 +214,18 @@ export const SCENE_CONTRACTS: Record<ActId, SceneContract> = {
     },
     requiredModels: [],
     storyBeats: [
-      { id: "strike", query: "?lang=ru&act=photoid-time&depth=L2", focus: "Relativistic photoid core penetration vs solar gravitational binding energy" },
-      { id: "gargantua", query: "?lang=ru&act=photoid-time&depth=L2", focus: "Kerr/Schwarzschild accretion lensing and proper-time dilation" },
+      {
+        id: "strike",
+        label: { ru: "Удар фотоида", en: "Photoid Strike", "zh-CN": "光粒打击恒星" },
+        query: "?lang=ru&act=photoid-time&depth=L2",
+        focus: "Relativistic photoid core penetration vs solar gravitational binding energy",
+      },
+      {
+        id: "gargantua",
+        label: { ru: "Чёрная дыра и часы", en: "Gargantua & Clocks", "zh-CN": "黑洞引力时间膨胀" },
+        query: "?lang=ru&act=photoid-time&depth=L2",
+        focus: "Kerr/Schwarzschild accretion lensing and proper-time dilation",
+      },
     ],
     targetGates: {
       requireShadows: false,
@@ -170,11 +242,26 @@ export const SCENE_CONTRACTS: Record<ActId, SceneContract> = {
       screenAndConceptArt: ["Alcubierre/Fuchs warp shell compression & expansion field lines"],
       scientificViz: ["SXS Collaboration gravitational-wave strain h_+ test-mass ring", "Gauss-Bonnet K=+1/-1 curvature", "DESI DR2 + Euclid DR1 (2026) w0-wa expansion"],
     },
-    requiredModels: [],
+    requiredModels: [{ id: "curvature_halo.glb", requireRemastered: true }],
     storyBeats: [
-      { id: "curvature-k", query: "?lang=ru&act=geometry-cosmos&depth=L2&k=1", focus: "Gaussian curvature triangle angle excess alpha+beta+gamma-pi = KA" },
-      { id: "gw-ripples", query: "?lang=ru&act=geometry-cosmos&depth=L2&gw=1", focus: "Transverse quadrupole gravitational wave h_+" },
-      { id: "warp-2024", query: "?lang=ru&act=geometry-cosmos&depth=L3&warp=1", focus: "Fuchs-Bobrick-Martire (2024) positive-energy subluminal warp shell" },
+      {
+        id: "curvature-k",
+        label: { ru: "Кривизна K = +1", en: "Curvature K = +1", "zh-CN": "空间正曲率 K = +1" },
+        query: "?lang=ru&act=geometry-cosmos&depth=L2&k=1",
+        focus: "Gaussian curvature triangle angle excess alpha+beta+gamma-pi = KA",
+      },
+      {
+        id: "gw-ripples",
+        label: { ru: "Гравволны h₊", en: "GW Ripples h₊", "zh-CN": "引力波应变 h₊" },
+        query: "?lang=ru&act=geometry-cosmos&depth=L2&gw=1",
+        focus: "Transverse quadrupole gravitational wave h_+",
+      },
+      {
+        id: "warp-2024",
+        label: { ru: "Варп-метрика 2024", en: "Warp Metric 2024", "zh-CN": "2024 物理曲速解" },
+        query: "?lang=ru&act=geometry-cosmos&depth=L3&warp=1",
+        focus: "Fuchs-Bobrick-Martire (2024) positive-energy subluminal warp shell",
+      },
     ],
     targetGates: {
       requireShadows: false,
@@ -191,11 +278,26 @@ export const SCENE_CONTRACTS: Record<ActId, SceneContract> = {
       screenAndConceptArt: ["My Three Body 4D Tomb", "Solar System Van Gogh flattening concept art"],
       scientificViz: ["Marc ten Bosch (4D Toys / Miegakure) w-depth hyperplane slicing", "Hopf fibration S^3 -> S^2", "Symplectic Liouville phase-space preservation"],
     },
-    requiredModels: [],
+    requiredModels: [{ id: "curvature_halo.glb", requireRemastered: true }],
     storyBeats: [
-      { id: "tesseract-4d", query: "?lang=ru&act=dimensions&depth=L2", focus: "Rotating 4D polytope hyperplane slice w = w0" },
-      { id: "vault-4d", query: "?lang=ru&act=dimensions&depth=L2", focus: "Closed 3-sphere S^3 shell intersected across fourth dimension w" },
-      { id: "foil-2d", query: "?lang=ru&act=dimensions&depth=L2&dim=flatten2d", focus: "Dual-Vector Foil dimensional collapse vs Star Ring warp escape" },
+      {
+        id: "tesseract-4d",
+        label: { ru: "Тессеракт 4D", en: "4D Tesseract", "zh-CN": "四维超立方体" },
+        query: "?lang=ru&act=dimensions&depth=L2",
+        focus: "Rotating 4D polytope hyperplane slice w = w0",
+      },
+      {
+        id: "vault-4d",
+        label: { ru: "Срез 3-сферы (Капля)", en: "Droplet S³ Slice", "zh-CN": "三维球面切片伏击" },
+        query: "?lang=ru&act=dimensions&depth=L2",
+        focus: "Closed 3-sphere S^3 shell intersected across fourth dimension w",
+      },
+      {
+        id: "foil-2d",
+        label: { ru: "Двумерный лист и Halo", en: "2D Foil & Halo", "zh-CN": "二向箔降维与星环号" },
+        query: "?lang=ru&act=dimensions&depth=L2&dim=flatten2d",
+        focus: "Dual-Vector Foil dimensional collapse vs Star Ring warp escape",
+      },
     ],
     targetGates: {
       requireShadows: false,
@@ -214,8 +316,18 @@ export const SCENE_CONTRACTS: Record<ActId, SceneContract> = {
     },
     requiredModels: [],
     storyBeats: [
-      { id: "portal-3d", query: "?lang=ru&act=pocket-universe&depth=L2", focus: "3D geodesic portal framing external universe and 5 kg ecosphere" },
-      { id: "flamm", query: "?lang=ru&act=pocket-universe&depth=L2", focus: "Morris-Thorne embedding geometry & Omega_m collapse curve" },
+      {
+        id: "portal-3d",
+        label: { ru: "Портал 647 (3D)", en: "Portal 647 (3D)", "zh-CN": "647号时空门" },
+        query: "?lang=ru&act=pocket-universe&depth=L2",
+        focus: "3D geodesic portal framing external universe and 5 kg ecosphere",
+      },
+      {
+        id: "flamm",
+        label: { ru: "Диаграмма Фламма", en: "Flamm Embedding", "zh-CN": "弗拉姆虫洞嵌入图" },
+        query: "?lang=ru&act=pocket-universe&depth=L2",
+        focus: "Morris-Thorne embedding geometry & Omega_m collapse curve",
+      },
     ],
     targetGates: {
       requireShadows: false,
@@ -234,8 +346,18 @@ export const SCENE_CONTRACTS: Record<ActId, SceneContract> = {
     },
     requiredModels: [],
     storyBeats: [
-      { id: "calabi-yau", query: "?lang=ru&act=redemption-time&depth=L3", focus: "25-sheet complex Fermat quintic projection of CY_6 hidden dimensions" },
-      { id: "ccc-aeons", query: "?lang=ru&act=redemption-time&depth=L2", focus: "Entropy arrow 10^88 -> 10^122 and conformal aeon boundary" },
+      {
+        id: "calabi-yau",
+        label: { ru: "Срез Калаби–Яу", en: "Calabi–Yau Slice", "zh-CN": "卡拉比-丘截面" },
+        query: "?lang=ru&act=redemption-time&depth=L3",
+        focus: "25-sheet complex Fermat quintic projection of CY_6 hidden dimensions",
+      },
+      {
+        id: "ccc-aeons",
+        label: { ru: "Эоны CCC", en: "CCC Aeon Boundary", "zh-CN": "CCC 共形世代边界" },
+        query: "?lang=ru&act=redemption-time&depth=L2",
+        focus: "Entropy arrow 10^88 -> 10^122 and conformal aeon boundary",
+      },
     ],
     targetGates: {
       requireShadows: false,

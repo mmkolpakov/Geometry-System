@@ -37,7 +37,7 @@ export class SolarSystemScene implements ISceneController {
     fov: 44,
     near: 0.02,
     far: 1800,
-    minDistance: 0.14,
+    minDistance: 0.05,
     maxDistance: 260,
   };
 
@@ -132,7 +132,9 @@ export class SolarSystemScene implements ISceneController {
       environmentIntensity: 0.34,
       showAmbientStars: true,
       showMilkyWay: true,
-      bloomStrength: 0.28,
+      bloomStrength: 0.14,
+      bloomThreshold: 1.08,
+      toneMappingExposure: 0.98,
       shadowMapEnabled: false,
       fog: null,
     };
@@ -162,9 +164,9 @@ export class SolarSystemScene implements ISceneController {
 
   private applyCameraScaleLimits(ctx: EngineContext, physical: boolean): void {
     ctx.setCameraLimits(
-      physical ? 0.004 : 0.14,
+      physical ? 0.004 : 0.05,
       physical ? 150 : 260,
-      physical ? 0.0025 : 0.02,
+      physical ? 0.0025 : 0.015,
     );
   }
 

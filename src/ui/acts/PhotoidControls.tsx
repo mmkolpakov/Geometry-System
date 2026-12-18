@@ -237,18 +237,33 @@ export function PhotoidControls({
                 {ui.units.yr}
               </span>
             </div>
-            {depth === "L3" && (
+            {depth !== "L1" && (
               <div className="space-y-0.5 font-mono-tabular text-[11px] text-ink-muted">
                 <div>
-                  v ≈{" "}
-                  {(((1 - Math.pow(10, -dilationSpeedNines)) * SI.C) / 1000).toFixed(0)}{" "}
-                  {ui.units.kms}
+                  dτ/dt = √((1 − r<sub>s</sub>/r)(1 − β²)) ={" "}
+                  {Math.sqrt(Math.max(0, 1 - dilationRsRatio)).toFixed(3)} ·{" "}
+                  {Math.sqrt(
+                    Math.max(
+                      1e-300,
+                      Math.pow(10, -dilationSpeedNines) *
+                        (2 - Math.pow(10, -dilationSpeedNines)),
+                    ),
+                  ).toExponential(2)}
                 </div>
-                <div>
-                  {ui.deltaSpeedLabel}{" "}
-                  {(Math.pow(10, -dilationSpeedNines) * SI.C).toExponential(2)}{" "}
-                  {ui.units.ms}
-                </div>
+                {depth === "L3" && (
+                  <>
+                    <div>
+                      v ≈{" "}
+                      {(((1 - Math.pow(10, -dilationSpeedNines)) * SI.C) / 1000).toFixed(0)}{" "}
+                      {ui.units.kms}
+                    </div>
+                    <div>
+                      {ui.deltaSpeedLabel}{" "}
+                      {(Math.pow(10, -dilationSpeedNines) * SI.C).toExponential(2)}{" "}
+                      {ui.units.ms}
+                    </div>
+                  </>
+                )}
               </div>
             )}
           </div>

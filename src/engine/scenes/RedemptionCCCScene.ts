@@ -19,8 +19,8 @@ import type {
 } from "../types";
 
 const CY_N = 5;
-const CY_U_STEPS = 14;
-const CY_V_STEPS = 14;
+const CY_U_STEPS = 18;
+const CY_V_STEPS = 18;
 const PATCH_COUNT = CY_N * CY_N; // All 25 Fermat quintic coordinate sheets
 const PATCH_VERTS = (CY_U_STEPS + 1) * (CY_V_STEPS + 1);
 const SURF_VERT_COUNT = PATCH_COUNT * PATCH_VERTS;
@@ -92,6 +92,9 @@ export class RedemptionCCCScene implements ISceneController {
         side: THREE.DoubleSide,
         transparent: false,
         depthWrite: true,
+        polygonOffset: true,
+        polygonOffsetFactor: 1,
+        polygonOffsetUnits: 1,
       }),
     );
 
@@ -308,7 +311,8 @@ export class RedemptionCCCScene implements ISceneController {
         for (let iu = 0; iu <= CY_U_STEPS; iu++) {
           const u = -0.82 + (iu / CY_U_STEPS) * 1.64;
           for (let iv = 0; iv <= CY_V_STEPS; iv++) {
-            const v = 0.002 + (iv / CY_V_STEPS) * (Math.PI / 2 - 0.004);
+            const tv = iv / CY_V_STEPS;
+            const v = (Math.PI / 2) * (0.5 - 0.5 * Math.cos(tv * Math.PI));
             const pt = calabiYauQuinticPoint4D(u, v, k1, k2, alpha, alpha * 0.4, CY_N);
             const idx = baseVertex + iu * stride + iv;
             sPos.setXYZ(idx, pt[0] * 1.12, pt[1] * 1.12, pt[2] * 1.12);

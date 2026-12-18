@@ -304,14 +304,14 @@ export function calabiYauQuinticPoint4D(
 
   const re1 = cv * cu;
   const im1 = sv * su;
-  const r1 = Math.pow(Math.max(1e-8, Math.hypot(re1, im1)), 2 / n);
+  const r1 = Math.pow(Math.hypot(re1, im1), 2 / n);
   const th1 = (2 / n) * Math.atan2(im1, re1) + (2 * Math.PI * k1) / n;
   const z1Re = r1 * Math.cos(th1);
   const z1Im = r1 * Math.sin(th1);
 
   const re2 = sv * cu;
   const im2 = -cv * su;
-  const r2 = Math.pow(Math.max(1e-8, Math.hypot(re2, im2)), 2 / n);
+  const r2 = Math.pow(Math.hypot(re2, im2), 2 / n);
   const th2 = (2 / n) * Math.atan2(im2, re2) + (2 * Math.PI * k2) / n;
   const z2Re = r2 * Math.cos(th2);
   const z2Im = r2 * Math.sin(th2);

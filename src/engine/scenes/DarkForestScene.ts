@@ -364,6 +364,18 @@ export class DarkForestScene implements ISceneController {
     this.dx3906BeaconGroup.visible = state.depth !== "L1";
     const unitLy = UI_STRINGS[state.locale].units.ly;
 
+    this.tmpPos.set(0, 1.35, 0);
+    const scrOrigin = ctx.projectToScreen(this.tmpPos);
+    labelsOut.push({
+      id: "df-sun-earth",
+      text: UI_STRINGS[state.locale].sceneLabels.sunEarthOrigin,
+      subtext: `0.0 ${unitLy}`,
+      x: scrOrigin.x,
+      y: scrOrigin.y,
+      visible: scrOrigin.visible,
+      accent: true,
+    });
+
     for (const lm of state.landmarks) {
       if (state.depth === "L1") {
         if (!L1_CORE_LANDMARK_IDS.has(lm.id) && lm.id !== state.selectedLandmarkId) {

@@ -106,7 +106,7 @@ export function CompactScaleReadout({ className = "" }: { className?: string }) 
       readout =
         dimMode === "slice4d"
           ? `w = ${sliceW.toFixed(2)}`
-          : `π = ${Math.round(flattenProgress * 100)}%`;
+          : `2D: ${Math.round(flattenProgress * 100)}%`;
       break;
     case "pocket-universe":
       readout = `b₀ = ${wormholeThroat.toFixed(2)} · −${pocketMassWithdrawnPct}%`;

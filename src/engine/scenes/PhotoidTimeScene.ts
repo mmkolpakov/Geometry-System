@@ -69,6 +69,9 @@ export class PhotoidTimeScene implements ISceneController {
 
   private dilationRoot = new THREE.Group();
   private clockRoot!: THREE.Group;
+  private innerRing!: THREE.Mesh;
+  private innerHand!: THREE.Mesh;
+  private innerBar!: THREE.Mesh;
   private clockOuterPivot = new THREE.Group();
   private clockInnerPivot = new THREE.Group();
   private innerClockAngle = 0;
@@ -359,29 +362,30 @@ export class PhotoidTimeScene implements ISceneController {
     this.dilationRoot.add(clockRoot);
 
     const outerRing = new THREE.Mesh(
-      new THREE.TorusGeometry(2.85, 0.012, 10, 96),
+      new THREE.TorusGeometry(2.46, 0.012, 10, 96),
       new THREE.MeshBasicMaterial({ color: PALETTE.amber, transparent: true, opacity: 0.34 }),
     );
     outerRing.rotation.x = Math.PI / 2;
     clockRoot.add(outerRing);
 
-    const innerRing = new THREE.Mesh(
-      new THREE.TorusGeometry(2.26, 0.012, 10, 96),
-      new THREE.MeshBasicMaterial({ color: PALETTE.cyan, transparent: true, opacity: 0.36 }),
+    this.innerRing = new THREE.Mesh(
+      new THREE.TorusGeometry(1.0, 0.007, 10, 96),
+      new THREE.MeshBasicMaterial({ color: PALETTE.cyan, transparent: true, opacity: 0.38 }),
     );
-    innerRing.rotation.x = Math.PI / 2;
-    clockRoot.add(innerRing);
+    this.innerRing.rotation.x = Math.PI / 2;
+    this.innerRing.scale.set(2.05, 2.05, 1);
+    clockRoot.add(this.innerRing);
 
     const tickPts: number[] = [];
     for (let i = 0; i < 12; i++) {
       const a = (i / 12) * Math.PI * 2;
       tickPts.push(
-        Math.cos(a) * 2.74,
+        Math.cos(a) * 2.36,
         0,
-        Math.sin(a) * 2.74,
-        Math.cos(a) * 2.98,
+        Math.sin(a) * 2.36,
+        Math.cos(a) * 2.56,
         0,
-        Math.sin(a) * 2.98,
+        Math.sin(a) * 2.56,
       );
     }
     const tickGeo = new THREE.BufferGeometry();
@@ -394,12 +398,12 @@ export class PhotoidTimeScene implements ISceneController {
     );
 
     const outerHand = new THREE.Mesh(
-      new THREE.SphereGeometry(0.095, 16, 12),
+      new THREE.SphereGeometry(0.09, 16, 12),
       new THREE.MeshBasicMaterial({ color: new THREE.Color(1.45, 1.12, 0.56) }),
     );
-    outerHand.position.set(2.85, 0, 0);
+    outerHand.position.set(2.46, 0, 0);
     const outerBar = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.012, 0.012, 1.20, 8),
+      new THREE.CylinderGeometry(0.012, 0.012, 0.88, 8),
       new THREE.MeshBasicMaterial({
         color: PALETTE.amber,
         transparent: true,
@@ -407,25 +411,26 @@ export class PhotoidTimeScene implements ISceneController {
       }),
     );
     outerBar.rotation.z = -Math.PI / 2;
-    outerBar.position.set(2.25, 0, 0);
+    outerBar.position.set(2.02, 0, 0);
     this.clockOuterPivot.add(outerHand, outerBar);
 
-    const innerHand = new THREE.Mesh(
+    this.innerHand = new THREE.Mesh(
       new THREE.SphereGeometry(0.082, 16, 12),
       new THREE.MeshBasicMaterial({ color: new THREE.Color(0.65, 1.32, 1.62) }),
     );
-    innerHand.position.set(2.26, 0, 0);
-    const innerBar = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.012, 0.012, 0.61, 8),
+    this.innerHand.position.set(2.05, 0, 0);
+    this.innerBar = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.012, 0.012, 1.0, 8),
       new THREE.MeshBasicMaterial({
         color: PALETTE.cyan,
         transparent: true,
         opacity: 0.65,
       }),
     );
-    innerBar.rotation.z = -Math.PI / 2;
-    innerBar.position.set(1.955, 0, 0);
-    this.clockInnerPivot.add(innerHand, innerBar);
+    this.innerBar.rotation.z = -Math.PI / 2;
+    this.innerBar.scale.set(1, 0.72, 1);
+    this.innerBar.position.set(1.69, 0, 0);
+    this.clockInnerPivot.add(this.innerHand, this.innerBar);
 
     clockRoot.add(this.clockOuterPivot, this.clockInnerPivot);
     this.dilationRoot.visible = false;
@@ -461,13 +466,17 @@ export class PhotoidTimeScene implements ISceneController {
     this.starRoot.visible = isStrike;
     this.dilationRoot.visible = !isStrike;
 
+    const aspect = ctx.renderer.domElement.clientWidth / Math.max(1, ctx.renderer.domElement.clientHeight);
+    const portraitClockScale = aspect < 0.85 ? THREE.MathUtils.clamp(aspect * 1.36, 0.62, 1.0) : 1.0;
+    this.clockRoot.scale.setScalar(portraitClockScale);
+
     if (state.photoidMode !== this.lastMode || state.photoidFocusCounter !== this.lastFocusCounter) {
       this.lastMode = state.photoidMode;
       this.lastFocusCounter = state.photoidFocusCounter;
       if (isStrike) {
-        ctx.flyToPoint(new THREE.Vector3(0, 0, 0), 7.6);
+        ctx.flyToPoint(new THREE.Vector3(0, 0, 0), aspect < 0.85 ? 9.6 : 7.6);
       } else {
-        ctx.flyToPoint(new THREE.Vector3(0, 0.1, 0), 5.6);
+        ctx.flyToPoint(new THREE.Vector3(0, 0.1, 0), aspect < 0.85 ? 8.8 : 5.6);
       }
     }
 
@@ -607,10 +616,20 @@ export class PhotoidTimeScene implements ISceneController {
       if (this.gargantuaGroup.visible) {
         this.gargantuaHandle.material.uniforms.uTime.value = elapsed;
         this.gargantuaHandle.material.uniforms.uBetaMax.value = 0.35 + rs * 0.55;
-        this.gargantuaHandle.material.uniforms.uOpacity.value = Math.min(0.98, 0.58 + rs * 0.52);
+        this.gargantuaHandle.material.uniforms.uOpacity.value =
+          rs > 0.08 ? 1.0 : THREE.MathUtils.clamp((rs - 0.02) / 0.06, 0, 1);
         this.gargantuaHandle.material.uniforms.uHasStarEnv.value = ctx.assets.milkyWayTex.image ? 1 : 0;
         this.gargantuaGroup.scale.setScalar(0.56 + rs * 0.32);
       }
+
+      // Dynamic Schwarzschild test clock orbit shrinks as r_s / r approaches the horizon
+      const innerR = THREE.MathUtils.lerp(2.14, 1.18, THREE.MathUtils.clamp(rs / 0.98, 0, 1));
+      this.innerRing.scale.set(innerR, innerR, 1);
+      this.innerHand.position.set(innerR, 0, 0);
+      const barStart = innerR * 0.58;
+      const barLen = Math.max(0.18, innerR - barStart);
+      this.innerBar.scale.set(1, barLen, 1);
+      this.innerBar.position.set(barStart + barLen * 0.5, 0, 0);
 
       const dil = computeTimeDilation(state.dilationSpeedNines, rs);
       // Logarithmic dial scaling so differences between high 9s remain clearly perceptible on screen
@@ -620,9 +639,10 @@ export class PhotoidTimeScene implements ISceneController {
       this.clockInnerPivot.rotation.y = this.innerClockAngle;
 
       const ui = UI_STRINGS[state.locale];
+      const cs = portraitClockScale;
       const farCos = Math.cos(this.clockOuterPivot.rotation.y);
       const farSin = Math.sin(this.clockOuterPivot.rotation.y);
-      this.tmpClockPosA.set(3.15 * farCos, 0.32, -3.15 * farSin);
+      this.tmpClockPosA.set(2.56 * cs * farCos, 0.32, -2.56 * cs * farSin);
       const farScr = ctx.projectToScreen(this.tmpClockPosA);
       labelsOut.push({
         id: "photoid-clock-far",
@@ -635,7 +655,7 @@ export class PhotoidTimeScene implements ISceneController {
 
       const horCos = Math.cos(this.clockInnerPivot.rotation.y);
       const horSin = Math.sin(this.clockInnerPivot.rotation.y);
-      this.tmpClockPosB.set(2.48 * horCos, -0.18, -2.48 * horSin);
+      this.tmpClockPosB.set(innerR * 1.06 * cs * horCos, -0.18, -innerR * 1.06 * cs * horSin);
       const horScr = ctx.projectToScreen(this.tmpClockPosB);
       const rateSub =
         dil.properTimeRate < 0.01

@@ -27,7 +27,9 @@ const ONLY =
     .filter(Boolean) ?? null;
 const ORBIT_SWEEP_ACT =
   process.argv.find((a) => a.startsWith("--orbit-sweep="))?.slice(14) ?? null;
-const CONCURRENCY = Number(process.env.MATRIX_CONCURRENCY ?? 2);
+const SUITE =
+  process.argv.find((a) => a.startsWith("--suite="))?.slice(8) ?? "full";
+const CONCURRENCY = Number(process.env.MATRIX_CONCURRENCY ?? 4);
 
 mkdirSync(OUT_DIR, { recursive: true });
 
@@ -79,61 +81,186 @@ async function computePngLuminance(page, pngBuffer) {
 }
 
 const CASES = [
-  { name: "01a-solar-default-ru.png", url: `${BASE_URL}/?lang=ru&act=red-coast&depth=L1`, wait: 2200 },
+  // --- Act 01: Red Coast & Solar Scale (14 shots) ---
+  { name: "01a-solar-default-ru.png", smoke: true, url: `${BASE_URL}/?lang=ru&act=red-coast&depth=L1`, wait: 2000 },
   {
     name: "01b-solar-crisis-earth.png",
+    smoke: true,
     url: `${BASE_URL}/?lang=ru&act=red-coast&depth=L2&era=crisis-deterrence`,
-    wait: 1600,
+    wait: 1400,
     action: async (page) => {
       await page.locator("select[aria-label]").selectOption("space-elevator");
-      await page.waitForTimeout(2200);
+      await page.waitForTimeout(2000);
     },
   },
   {
     name: "01c-solar-bunker-jupiter.png",
+    smoke: true,
     url: `${BASE_URL}/?lang=ru&act=red-coast&depth=L2&era=bunker-era`,
-    wait: 1600,
+    wait: 1400,
     action: async (page) => {
       await page.locator("select[aria-label]").selectOption("bunker-jupiter");
-      await page.waitForTimeout(2200);
+      await page.waitForTimeout(2000);
     },
   },
   {
     name: "01d-solar-clean-h-no-orbits.png",
     url: `${BASE_URL}/?lang=ru&act=red-coast&depth=L1`,
-    wait: 1600,
+    wait: 1400,
     action: async (page) => {
       await page.locator('[data-testid="solar-orbits-toggle"]').click();
       await page.keyboard.press("KeyH");
-      await page.waitForTimeout(1400);
+      await page.waitForTimeout(1200);
     },
   },
-  { name: "02a-three-suns-chaotic-l3.png", url: `${BASE_URL}/?lang=ru&act=three-suns&depth=L3&preset=chaotic&dv=0.001`, wait: 2600 },
-  { name: "02b-three-suns-piano-trio.png", url: `${BASE_URL}/?lang=ru&act=three-suns&depth=L2&preset=piano-trio-3d`, wait: 2400 },
-  { name: "03a-surface-default.png", url: `${BASE_URL}/?lang=ru&act=surface-sky&depth=L1&preset=chaotic`, wait: 2200 },
+  {
+    name: "01e-solar-tiangong-css.png",
+    smoke: true,
+    url: `${BASE_URL}/?lang=ru&act=red-coast&depth=L2&era=real-2026`,
+    wait: 1400,
+    action: async (page) => {
+      await page.locator('[data-testid="orbital-btn-tiangong"]').click();
+      await page.waitForTimeout(2200);
+    },
+  },
+  {
+    name: "01f-solar-iss.png",
+    url: `${BASE_URL}/?lang=ru&act=red-coast&depth=L2&era=real-2026`,
+    wait: 1400,
+    action: async (page) => {
+      await page.locator('[data-testid="orbital-btn-iss"]').click();
+      await page.waitForTimeout(2200);
+    },
+  },
+  {
+    name: "01g-solar-arktika-m1.png",
+    url: `${BASE_URL}/?lang=ru&act=red-coast&depth=L2&era=real-2026`,
+    wait: 1400,
+    action: async (page) => {
+      await page.locator('[data-testid="orbital-btn-arktika-m1"]').click();
+      await page.waitForTimeout(2200);
+    },
+  },
+  {
+    name: "01h-solar-jwst.png",
+    url: `${BASE_URL}/?lang=ru&act=red-coast&depth=L2&era=real-2026`,
+    wait: 1400,
+    action: async (page) => {
+      await page.locator("select[aria-label]").selectOption("jwst");
+      await page.waitForTimeout(2200);
+    },
+  },
+  {
+    name: "01i-solar-voyager1.png",
+    url: `${BASE_URL}/?lang=ru&act=red-coast&depth=L2&era=real-2026`,
+    wait: 1400,
+    action: async (page) => {
+      await page.locator('[data-testid="sc-card-voyager-1"]').click();
+      await page.waitForTimeout(2200);
+    },
+  },
+  {
+    name: "01j-solar-pluto-vault.png",
+    url: `${BASE_URL}/?lang=ru&act=red-coast&depth=L2&era=bunker-era`,
+    wait: 1400,
+    action: async (page) => {
+      await page.locator("select[aria-label]").selectOption("pluto-vault");
+      await page.waitForTimeout(2200);
+    },
+  },
+  {
+    name: "01k-solar-staircase-probe.png",
+    url: `${BASE_URL}/?lang=ru&act=red-coast&depth=L2&era=crisis-deterrence`,
+    wait: 1400,
+    action: async (page) => {
+      await page.locator("select[aria-label]").selectOption("staircase-probe");
+      await page.waitForTimeout(2200);
+    },
+  },
+  {
+    name: "01l-solar-gravity-bluespace.png",
+    url: `${BASE_URL}/?lang=ru&act=red-coast&depth=L2&era=crisis-deterrence`,
+    wait: 1400,
+    action: async (page) => {
+      await page.locator("select[aria-label]").selectOption("gravity-bluespace");
+      await page.waitForTimeout(2200);
+    },
+  },
+  {
+    name: "01m-solar-halo-city.png",
+    url: `${BASE_URL}/?lang=ru&act=red-coast&depth=L2&era=bunker-era`,
+    wait: 1400,
+    action: async (page) => {
+      await page.locator("select[aria-label]").selectOption("halo-city");
+      await page.waitForTimeout(2200);
+    },
+  },
+  {
+    name: "01n-solar-physical-scale-c.png",
+    url: `${BASE_URL}/?lang=ru&act=red-coast&depth=L2&phys=1`,
+    wait: 1400,
+    action: async (page) => {
+      await page.getByRole("button", { name: "Импульс света c" }).click();
+      await page.waitForTimeout(1600);
+    },
+  },
+
+  // --- Act 02: Three Suns & Chaos (5 shots) ---
+  { name: "02a-three-suns-chaotic-l3.png", smoke: true, url: `${BASE_URL}/?lang=ru&act=three-suns&depth=L3&preset=chaotic&dv=0.001`, wait: 2200 },
+  { name: "02b-three-suns-piano-trio.png", url: `${BASE_URL}/?lang=ru&act=three-suns&depth=L2&preset=piano-trio-3d`, wait: 2000 },
+  { name: "02c-three-suns-alpha-centauri.png", url: `${BASE_URL}/?lang=ru&act=three-suns&depth=L2&preset=alpha-centauri`, wait: 2000 },
+  { name: "02d-three-suns-figure8.png", url: `${BASE_URL}/?lang=ru&act=three-suns&depth=L1&preset=figure8`, wait: 1800 },
+  { name: "02e-three-suns-lidov-kozai.png", url: `${BASE_URL}/?lang=ru&act=three-suns&depth=L2&preset=kozai-lidov`, wait: 2000 },
+
+  // --- Act 03: Trisolaris Planetary Surface Sky (6 shots) ---
+  { name: "03a-surface-default.png", smoke: true, url: `${BASE_URL}/?lang=ru&act=surface-sky&depth=L1&preset=chaotic`, wait: 2000 },
   {
     name: "03b-surface-aim-sun.png",
     url: `${BASE_URL}/?lang=ru&act=surface-sky&depth=L1&preset=chaotic`,
-    wait: 1600,
+    wait: 1400,
     action: async (page) => {
       await page.locator('[data-testid="aim-sun-0"]').click();
-      await page.waitForTimeout(1600);
+      await page.waitForTimeout(1400);
     },
   },
   {
     name: "03c-surface-clean-h.png",
+    smoke: true,
     url: `${BASE_URL}/?lang=ru&act=surface-sky&depth=L2&preset=alpha-centauri`,
-    wait: 1600,
+    wait: 1400,
     action: async (page) => {
       await page.keyboard.press("KeyH");
       await page.waitForTimeout(1200);
     },
   },
-  { name: "04a-droplet-battle-default.png", url: `${BASE_URL}/?lang=ru&act=droplet-qcd&depth=L2`, wait: 2200 },
+  {
+    name: "03d-surface-aim-sun-1.png",
+    url: `${BASE_URL}/?lang=ru&act=surface-sky&depth=L1&preset=chaotic`,
+    wait: 1400,
+    action: async (page) => {
+      await page.locator('[data-testid="aim-sun-1"]').click();
+      await page.waitForTimeout(1400);
+    },
+  },
+  {
+    name: "03e-surface-pendulum-avenue.png",
+    smoke: true,
+    url: `${BASE_URL}/?lang=ru&act=surface-sky&depth=L1&preset=chaotic`,
+    wait: 1600,
+    action: async (page) => {
+      await page.evaluate(() => window.__EPHEMERIS_CAMERA_ORBIT__?.(-0.22, 0.02));
+      await page.waitForTimeout(1000);
+    },
+  },
+  { name: "03f-surface-lagrange-sky.png", url: `${BASE_URL}/?lang=ru&act=surface-sky&depth=L3&preset=lagrange`, wait: 2000 },
+
+  // --- Act 04: Strong Force Droplet & Nuclear Pasta (11 shots) ---
+  { name: "04a-droplet-battle-default.png", smoke: true, url: `${BASE_URL}/?lang=ru&act=droplet-qcd&depth=L2`, wait: 2000 },
   {
     name: "04b-droplet-battle-orbit-angle1.png",
+    smoke: true,
     url: `${BASE_URL}/?lang=ru&act=droplet-qcd&depth=L2`,
-    wait: 1800,
+    wait: 1600,
     action: async (page) => {
       await page.evaluate(() => window.__EPHEMERIS_CAMERA_ORBIT__?.(Math.PI * 0.65, -0.15));
       await page.waitForTimeout(1200);
@@ -141,8 +268,9 @@ const CASES = [
   },
   {
     name: "04c-droplet-battle-orbit-angle2.png",
+    smoke: true,
     url: `${BASE_URL}/?lang=ru&act=droplet-qcd&depth=L2`,
-    wait: 1800,
+    wait: 1600,
     action: async (page) => {
       await page.evaluate(() => window.__EPHEMERIS_CAMERA_ORBIT__?.(-Math.PI * 0.55, 0.3));
       await page.waitForTimeout(1200);
@@ -150,96 +278,269 @@ const CASES = [
   },
   {
     name: "04d-droplet-swordholder.png",
+    smoke: true,
     url: `${BASE_URL}/?lang=ru&act=droplet-qcd&depth=L2`,
-    wait: 1600,
+    wait: 1400,
     action: async (page) => {
       await page.locator('[data-testid="droplet-swordholder-btn"]').click();
-      await page.waitForTimeout(2000);
+      await page.waitForTimeout(1800);
     },
   },
   {
     name: "04e-droplet-inspect-35m.png",
+    smoke: true,
     url: `${BASE_URL}/?lang=ru&act=droplet-qcd&depth=L2`,
-    wait: 1600,
+    wait: 1400,
     action: async (page) => {
       await page.locator('[data-testid="droplet-inspect-btn"]').click();
-      await page.waitForTimeout(1800);
+      await page.waitForTimeout(1600);
     },
   },
-  { name: "04f-droplet-nuclear-pasta.png", url: `${BASE_URL}/?lang=ru&act=droplet-qcd&depth=L2&pasta=1`, wait: 2000 },
-  { name: "05a-dark-forest-gaia-l2.png", url: `${BASE_URL}/?lang=ru&act=dark-forest&depth=L2&radio=2026`, wait: 2400 },
-  { name: "05b-dark-forest-l3.png", url: `${BASE_URL}/?lang=ru&act=dark-forest&depth=L3&radio=2026`, wait: 2400 },
+  {
+    name: "04f-droplet-pasta-gnocchi.png",
+    url: `${BASE_URL}/?lang=ru&act=droplet-qcd&depth=L2&pasta=1`,
+    wait: 1400,
+    action: async (page) => {
+      await page.locator('input[type="range"]').first().fill("13.0");
+      await page.waitForTimeout(900);
+    },
+  },
+  {
+    name: "04g-droplet-pasta-spaghetti.png",
+    url: `${BASE_URL}/?lang=ru&act=droplet-qcd&depth=L2&pasta=1`,
+    wait: 1400,
+    action: async (page) => {
+      await page.locator('input[type="range"]').first().fill("13.75");
+      await page.waitForTimeout(900);
+    },
+  },
+  {
+    name: "04h-droplet-pasta-lasagna.png",
+    url: `${BASE_URL}/?lang=ru&act=droplet-qcd&depth=L2&pasta=1`,
+    wait: 1400,
+    action: async (page) => {
+      await page.locator('input[type="range"]').first().fill("13.95");
+      await page.waitForTimeout(900);
+    },
+  },
+  {
+    name: "04i-droplet-pasta-antillasagna.png",
+    url: `${BASE_URL}/?lang=ru&act=droplet-qcd&depth=L2&pasta=1`,
+    wait: 1400,
+    action: async (page) => {
+      await page.locator('input[type="range"]').first().fill("14.1");
+      await page.waitForTimeout(900);
+    },
+  },
+  {
+    name: "04j-droplet-pasta-uniform-core.png",
+    url: `${BASE_URL}/?lang=ru&act=droplet-qcd&depth=L2&pasta=1`,
+    wait: 1400,
+    action: async (page) => {
+      await page.locator('input[type="range"]').first().fill("14.45");
+      await page.waitForTimeout(900);
+    },
+  },
+  { name: "04k-droplet-battle-l1.png", url: `${BASE_URL}/?lang=ru&act=droplet-qcd&depth=L1`, wait: 1800 },
+
+  // --- Act 05: Dark Forest & Gaia Neighborhood (4 shots) ---
+  { name: "05a-dark-forest-gaia-l2.png", url: `${BASE_URL}/?lang=ru&act=dark-forest&depth=L2&radio=2026`, wait: 2000 },
+  { name: "05b-dark-forest-l3.png", url: `${BASE_URL}/?lang=ru&act=dark-forest&depth=L3&radio=2026`, wait: 2000 },
+  { name: "05c-dark-forest-spell-2080.png", url: `${BASE_URL}/?lang=ru&act=dark-forest&depth=L2&radio=2080`, wait: 2000 },
+  { name: "05d-dark-forest-l1.png", url: `${BASE_URL}/?lang=ru&act=dark-forest&depth=L1&radio=2026`, wait: 1800 },
+
+  // --- Act 06: Photoid & Time Dilation (4 shots) ---
   {
     name: "06a-photoid-strike-unbind.png",
     url: `${BASE_URL}/?lang=ru&act=photoid-time&depth=L2`,
-    wait: 1600,
+    wait: 1400,
     action: async (page) => {
       await page.locator('[data-testid="photoid-unbind-btn"]').click();
-      await page.waitForTimeout(2200);
+      await page.waitForTimeout(2000);
     },
   },
   {
     name: "06b-photoid-gargantua.png",
+    smoke: true,
     url: `${BASE_URL}/?lang=ru&act=photoid-time&depth=L2`,
-    wait: 1600,
+    wait: 1400,
     action: async (page) => {
       await page.locator('[data-testid="photoid-mode-dilation"]').click();
-      await page.waitForTimeout(2200);
+      await page.waitForTimeout(2000);
     },
   },
-  { name: "07a-geometry-curvature-k1.png", url: `${BASE_URL}/?lang=ru&act=geometry-cosmos&depth=L2&k=1`, wait: 2000 },
-  { name: "07b-geometry-gw-ripples.png", url: `${BASE_URL}/?lang=ru&act=geometry-cosmos&depth=L2&gw=1`, wait: 2000 },
-  { name: "07c-geometry-warp-2024.png", url: `${BASE_URL}/?lang=ru&act=geometry-cosmos&depth=L3&warp=1`, wait: 2000 },
-  { name: "08a-dimensions-tesseract.png", url: `${BASE_URL}/?lang=ru&act=dimensions&depth=L2`, wait: 2000 },
+  {
+    name: "06c-photoid-gargantua-horizon.png",
+    url: `${BASE_URL}/?lang=ru&act=photoid-time&depth=L2`,
+    wait: 1400,
+    action: async (page) => {
+      await page.locator('[data-testid="photoid-mode-dilation"]').click();
+      await page.waitForTimeout(400);
+      await page.locator('input[type="range"]').nth(1).fill("0.85");
+      await page.waitForTimeout(1400);
+    },
+  },
+  { name: "06d-photoid-l3-plots.png", url: `${BASE_URL}/?lang=ru&act=photoid-time&depth=L3`, wait: 2000 },
+
+  // --- Act 07: Curvature, Warp Drive & Cosmology (5 shots) ---
+  { name: "07a-geometry-curvature-k1.png", url: `${BASE_URL}/?lang=ru&act=geometry-cosmos&depth=L2&k=1`, wait: 1800 },
+  { name: "07b-geometry-gw-ripples.png", url: `${BASE_URL}/?lang=ru&act=geometry-cosmos&depth=L2&gw=1`, wait: 1800 },
+  { name: "07c-geometry-warp-2024.png", smoke: true, url: `${BASE_URL}/?lang=ru&act=geometry-cosmos&depth=L3&warp=1`, wait: 1800 },
+  { name: "07d-geometry-saddle-k-minus1.png", url: `${BASE_URL}/?lang=ru&act=geometry-cosmos&depth=L2&k=-1`, wait: 1800 },
+  {
+    name: "07e-geometry-warp-ftl-nec.png",
+    url: `${BASE_URL}/?lang=ru&act=geometry-cosmos&depth=L2&warp=1`,
+    wait: 1400,
+    action: async (page) => {
+      await page.locator('input[type="range"]').first().fill("1.35");
+      await page.waitForTimeout(1200);
+    },
+  },
+
+  // --- Act 08: 4D Fragment & 2D Foil (6 shots) ---
+  { name: "08a-dimensions-tesseract.png", url: `${BASE_URL}/?lang=ru&act=dimensions&depth=L2`, wait: 1800 },
   {
     name: "08b-dimensions-vault4d.png",
     url: `${BASE_URL}/?lang=ru&act=dimensions&depth=L2`,
-    wait: 1600,
+    wait: 1400,
     action: async (page) => {
       await page.getByRole("button", { name: "Сейф / Капля 4D" }).click();
-      await page.waitForTimeout(1600);
+      await page.waitForTimeout(1400);
     },
   },
   {
     name: "08c-dimensions-2d-foil.png",
+    smoke: true,
     url: `${BASE_URL}/?lang=ru&act=dimensions&depth=L2&dim=flatten2d`,
-    wait: 1600,
+    wait: 1400,
     action: async (page) => {
       await page.getByRole("button", { name: "Развернуть лист 2D" }).click();
-      await page.waitForTimeout(2000);
+      await page.waitForTimeout(1600);
     },
   },
-  { name: "09a-pocket-portal3d.png", url: `${BASE_URL}/?lang=ru&act=pocket-universe&depth=L2`, wait: 2000 },
+  {
+    name: "08d-dimensions-24cell.png",
+    url: `${BASE_URL}/?lang=ru&act=dimensions&depth=L2`,
+    wait: 1400,
+    action: async (page) => {
+      await page.getByRole("button", { name: "24-ячейник {3,4,3}" }).click();
+      await page.waitForTimeout(1200);
+    },
+  },
+  {
+    name: "08e-dimensions-hopf.png",
+    url: `${BASE_URL}/?lang=ru&act=dimensions&depth=L2`,
+    wait: 1400,
+    action: async (page) => {
+      await page.getByRole("button", { name: "Расслоение Хопфа S³" }).click();
+      await page.waitForTimeout(1200);
+    },
+  },
+  {
+    name: "08f-dimensions-collapsed-halo.png",
+    url: `${BASE_URL}/?lang=ru&act=dimensions&depth=L2&dim=flatten2d`,
+    wait: 1400,
+    action: async (page) => {
+      await page.getByRole("button", { name: "Схлопнуть в 2D (100%)" }).click();
+      await page.waitForTimeout(1600);
+    },
+  },
+
+  // --- Act 09: Pocket Universe 647 (4 shots) ---
+  { name: "09a-pocket-portal3d.png", url: `${BASE_URL}/?lang=ru&act=pocket-universe&depth=L2`, wait: 1800 },
   {
     name: "09b-pocket-flamm-embedding.png",
     url: `${BASE_URL}/?lang=ru&act=pocket-universe&depth=L2`,
-    wait: 1600,
+    wait: 1400,
     action: async (page) => {
-      await page.getByRole("button", { name: "Диаграмма Фламма" }).click();
-      await page.waitForTimeout(1600);
+      const btn = page.getByRole("button", { name: "Диаграмма Фламма" });
+      await btn.click();
+      await page.waitForFunction(
+        (el) => el?.getAttribute("aria-pressed") === "true",
+        await btn.elementHandle(),
+      );
+      await page.waitForTimeout(1400);
     },
   },
-  { name: "10a-redemption-calabi-yau.png", url: `${BASE_URL}/?lang=ru&act=redemption-time&depth=L3`, wait: 2000 },
+  { name: "09c-pocket-recollapse-lost-44pct.png", url: `${BASE_URL}/?lang=ru&act=pocket-universe&depth=L2&wd=44`, wait: 1800 },
+  {
+    name: "09d-pocket-portal-zoom.png",
+    url: `${BASE_URL}/?lang=ru&act=pocket-universe&depth=L1`,
+    wait: 1400,
+    action: async (page) => {
+      await page.locator('[data-testid="zoom-in-button"]').click();
+      await page.locator('[data-testid="zoom-in-button"]').click();
+      await page.waitForTimeout(1200);
+    },
+  },
+
+  // --- Act 10: Redemption of Time & Calabi-Yau (3 shots) ---
+  { name: "10a-redemption-calabi-yau.png", url: `${BASE_URL}/?lang=ru&act=redemption-time&depth=L3`, wait: 1800 },
   {
     name: "10b-redemption-ccc-aeons.png",
     url: `${BASE_URL}/?lang=ru&act=redemption-time&depth=L2`,
-    wait: 1600,
+    wait: 1400,
     action: async (page) => {
       await page.getByRole("button", { name: "Конформные эоны CCC" }).click();
-      await page.waitForTimeout(1600);
+      await page.waitForTimeout(1400);
     },
   },
+  {
+    name: "10c-redemption-compactification.png",
+    url: `${BASE_URL}/?lang=ru&act=redemption-time&depth=L2`,
+    wait: 1400,
+    action: async (page) => {
+      const btn = page.getByRole("button", { name: "Свёртка M⁴×CY₆" });
+      await btn.click();
+      await page.waitForFunction(
+        (el) => el?.getAttribute("aria-pressed") === "true",
+        await btn.elementHandle(),
+      );
+      await page.waitForTimeout(1400);
+    },
+  },
+
+  // --- Cross-cutting UI, Locales & Mobile (11 shots) ---
+  {
+    name: "u01-saga-map-story-beats.png",
+    url: `${BASE_URL}/?lang=ru&act=droplet-qcd&depth=L2`,
+    wait: 1400,
+    action: async (page) => {
+      await page.locator('[data-testid="saga-map-button"]').click();
+      await page.waitForTimeout(600);
+    },
+  },
+  {
+    name: "u02-help-modal.png",
+    url: `${BASE_URL}/?lang=ru&act=red-coast&depth=L1`,
+    wait: 1200,
+    action: async (page) => {
+      await page.locator('[data-testid="help-button"]').click();
+      await page.waitForTimeout(600);
+    },
+  },
+  {
+    name: "u03-music-deck-open.png",
+    url: `${BASE_URL}/?lang=ru&act=droplet-qcd&depth=L2`,
+    wait: 1200,
+    action: async (page) => {
+      await page.locator('[data-testid="music-deck-button"]').click();
+      await page.waitForTimeout(600);
+    },
+  },
+  { name: "u04-locale-en-surface.png", url: `${BASE_URL}/?lang=en&act=surface-sky&depth=L2`, wait: 1800 },
+  { name: "u05-locale-zh-calabi-yau.png", url: `${BASE_URL}/?lang=zh-CN&act=redemption-time&depth=L3`, wait: 1800 },
   {
     name: "m01-mobile-solar-collapsed.png",
     url: `${BASE_URL}/?lang=ru&act=red-coast&depth=L1`,
     viewport: { width: 390, height: 844 },
-    wait: 1800,
+    wait: 1600,
   },
   {
     name: "m02-mobile-solar-expanded-controls.png",
     url: `${BASE_URL}/?lang=ru&act=red-coast&depth=L1`,
     viewport: { width: 390, height: 844 },
-    wait: 1600,
+    wait: 1400,
     action: async (page) => {
       const expand = page.locator('[data-testid="hud-expand-button"]');
       if (await expand.isVisible().catch(() => false)) {
@@ -250,21 +551,22 @@ const CASES = [
   },
   {
     name: "m03-mobile-surface-sky.png",
+    smoke: true,
     url: `${BASE_URL}/?lang=ru&act=surface-sky&depth=L1`,
     viewport: { width: 390, height: 844 },
-    wait: 1800,
+    wait: 1600,
   },
   {
     name: "m04-mobile-droplet.png",
     url: `${BASE_URL}/?lang=ru&act=droplet-qcd&depth=L1`,
     viewport: { width: 390, height: 844 },
-    wait: 1800,
+    wait: 1600,
   },
   {
     name: "m05-mobile-gargantua.png",
     url: `${BASE_URL}/?lang=ru&act=photoid-time&depth=L2`,
     viewport: { width: 390, height: 844 },
-    wait: 1600,
+    wait: 1400,
     action: async (page) => {
       const expand = page.locator('[data-testid="hud-expand-button"]');
       if (await expand.isVisible().catch(() => false)) {
@@ -272,12 +574,27 @@ const CASES = [
         await page.waitForTimeout(400);
       }
       await page.locator('[data-testid="photoid-mode-dilation"]').click();
-      await page.waitForTimeout(1200);
+      await page.waitForTimeout(1000);
       const collapse = page.locator('[data-testid="observatory-inspector"] button[aria-label]').first();
       if (await collapse.isVisible().catch(() => false)) {
         await collapse.click();
-        await page.waitForTimeout(800);
+        await page.waitForTimeout(600);
       }
+    },
+  },
+  {
+    name: "m06-mobile-theory-tab.png",
+    url: `${BASE_URL}/?lang=ru&act=three-suns&depth=L3`,
+    viewport: { width: 390, height: 844 },
+    wait: 1400,
+    action: async (page) => {
+      const expand = page.locator('[data-testid="hud-expand-button"]');
+      if (await expand.isVisible().catch(() => false)) {
+        await expand.click();
+        await page.waitForTimeout(400);
+      }
+      await page.locator('[data-testid="mobile-tab-theory"]').click();
+      await page.waitForTimeout(600);
     },
   },
 ];
@@ -301,9 +618,25 @@ async function runCase(browser, shot) {
     await page.goto(shot.url, { waitUntil: "load", timeout: 90000 });
     await page.waitForSelector('[data-testid="observatory-canvas"]', { timeout: 60000 });
     await page.waitForTimeout(shot.wait);
+    await page.evaluate(() => window.__EPHEMERIS_SETTLE_CAMERA__?.());
+    await page.waitForTimeout(350);
     if (shot.action) {
       await shot.action(page);
+      await page.evaluate(() => window.__EPHEMERIS_SETTLE_CAMERA__?.());
+      await page.waitForTimeout(350);
     }
+
+    await page.evaluate(async () => {
+      try {
+        await Promise.race([
+          document.fonts.ready,
+          new Promise((r) => setTimeout(r, 10000)),
+        ]);
+      } catch {
+        // ignore offline font wait
+      }
+    });
+    await page.waitForTimeout(250);
 
     const outPath = path.join(OUT_DIR, shot.name);
     const pngBuffer = await page.screenshot({
@@ -422,7 +755,11 @@ try {
     args: gpuArgs,
   });
 
-  const selected = ONLY ? CASES.filter((c) => ONLY.includes(c.name)) : [...CASES];
+  const selected = ONLY
+    ? CASES.filter((c) => ONLY.includes(c.name))
+    : SUITE === "smoke"
+      ? CASES.filter((c) => c.smoke)
+      : [...CASES];
   const queue = [...selected];
   const results = [];
   const workers = Array.from({ length: CONCURRENCY }, async () => {
@@ -457,6 +794,10 @@ try {
   writeFileSync(path.join(OUT_DIR, "telemetry-report.json"), JSON.stringify(report, null, 2));
   console.log(`\n[capture-matrix] ${report.passedCases}/${report.totalCases} clean | clippedKatex=${report.clippedKatexCases.length} | clippedCharts=${report.clippedChartCases.length} | overlapLabels=${report.overlapLabelCases.length} | fallbacks=${report.fallbackCases.length}`);
   if (report.passedCases !== report.totalCases) process.exitCode = 1;
+  if (orbitSweep?.actId === "droplet-qcd" && orbitSweep.maxAdjacentLumaDelta > 0.14) {
+    console.error(`[FAIL] Droplet orbit maxAdjacentLumaDelta=${orbitSweep.maxAdjacentLumaDelta} exceeds 0.14`);
+    process.exitCode = 1;
+  }
 } finally {
   server.kill();
 }

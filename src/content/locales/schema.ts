@@ -361,6 +361,8 @@ export interface UIStringsSchema {
     cccAeonRings: string;
     droplet4DInterior: string;
     haloEscapeShip: string;
+    dualVectorFoil: string;
+    sunEarthOrigin: string;
     pocketEcoSphere: string;
     doomsdayFleet: string;
     clockFar: string;

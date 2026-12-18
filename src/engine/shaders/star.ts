@@ -129,20 +129,21 @@ export const STAR_SURFACE_FRAGMENT = /* glsl */ `
       vLocalPos.x * sa + vLocalPos.z * ca
     );
 
-    // Wavelength-dependent Neckel & Labs (1994) solar continuum limb darkening (B > G > R)
+    // Eddington limb darkening with a restrained wavelength tint at the resolved edge.
+    // I(mu) / I(1) = 0.4 + 0.6 mu keeps the disc luminous without a plastic white rim.
     float oneMinusMu = 1.0 - mu;
-    vec3 limbRgb = clamp(
-      vec3(1.0) - vec3(0.50, 0.64, 0.80) * oneMinusMu - vec3(0.16, 0.18, 0.21) * oneMinusMu * oneMinusMu,
-      vec3(0.18, 0.10, 0.03),
-      vec3(1.0)
-    );
+    float eddington = 0.40 + 0.60 * mu;
+    vec3 limbRgb = clamp(vec3(eddington) * (1.0 - vec3(0.05, 0.02, -0.04) * oneMinusMu), vec3(0.14, 0.08, 0.03), vec3(1.0));
 
     // Fine polygonal DKIST granulation (peaks ~1.0 inside convection dome, drops sharply in narrow downflow lanes)
     vec3 boil = vec3(0.0, uTime * 0.04, 0.0) + 0.18 * sin(vec3(uTime * 0.11, -uTime * 0.09, uTime * 0.07));
-    float f21 = dkistGranulation(pRot * 28.0 + boil);
-    float granuleDome = smoothstep(0.04, 0.26, f21);
-    float superGran = fbm(pRot * 7.5 + boil * 0.45);
-    float conv = mix(0.68, 1.06, granuleDome * 0.72 + superGran * 0.28);
+    float f21 = dkistGranulation(pRot * 34.0 + boil);
+    float f42 = dkistGranulation(pRot * 68.0 - boil * 1.7);
+    float granuleDome = smoothstep(0.035, 0.22, f21);
+    float intergranular = smoothstep(0.07, 0.20, f42);
+    float superGran = fbm(pRot * 8.5 + boil * 0.45);
+    float conv = mix(0.72, 1.08, granuleDome * 0.58 + superGran * 0.24);
+    conv *= 0.94 + 0.12 * intergranular;
 
     // NASA SDO/HMI continuum map (6173 A) with true sunspots & pores
     float hmiSample = 0.78;
@@ -170,7 +171,7 @@ export const STAR_SURFACE_FRAGMENT = /* glsl */ `
     // so SDO/HMI sunspots, DKIST granulation & Neckel–Labs limb darkening remain crisp
     vec3 spec = clamp(uColor, vec3(0.04), vec3(1.0));
     vec3 laneCoolTint = pow(spec, vec3(1.0, 1.38, 1.92)) * 0.56;
-    vec3 domeHdr = spec * 1.12;
+    vec3 domeHdr = spec * 1.08;
     vec3 umbraHdr = pow(spec, vec3(1.0, 1.65, 2.40)) * 0.14;
 
     vec3 col = mix(laneCoolTint, domeHdr, clamp((photosphereMod - 0.55) / 0.55, 0.0, 1.0));
@@ -229,9 +230,9 @@ export const STAR_CORONA_SHELL_FRAGMENT = /* glsl */ `
     float polarPlume = (1.0 - eqStreamer) * fbm(vec3(vLocalPos.x * 9.0, vLocalPos.z * 9.0, uTime * 0.05));
     float glow = band * (0.34 + 0.78 * eqStreamer * streamerNoise + 0.42 * polarPlume);
     // Thomson-scattered white-light K-corona tinted subtly by photospheric color
-    vec3 kCorona = mix(vec3(0.96, 0.97, 1.0), clamp(uColor, vec3(0.05), vec3(1.0)), 0.42);
-    vec3 col = kCorona * glow * 0.92;
-    float alpha = clamp(glow * 0.38, 0.0, 0.64);
+    vec3 kCorona = mix(vec3(1.0, 0.86, 0.62), clamp(uColor, vec3(0.05), vec3(1.0)), 0.58);
+    vec3 col = kCorona * glow * 0.72;
+    float alpha = clamp(glow * 0.28, 0.0, 0.48);
     if (alpha < 0.01) discard;
     gl_FragColor = vec4(col, alpha);
   }

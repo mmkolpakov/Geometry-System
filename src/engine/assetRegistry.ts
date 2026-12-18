@@ -666,7 +666,7 @@ export class EngineAssetRegistry {
                     m.normalScale.set(0.28, 0.28);
                   }
                   if (m.envMapIntensity === undefined || m.envMapIntensity === 1) {
-                    m.envMapIntensity = 1.05;
+                    m.envMapIntensity = isRemasteredMat ? 0.72 : 1.05;
                   }
                   for (const tex of [m.map, m.normalMap, m.roughnessMap, m.metalnessMap, m.emissiveMap, m.aoMap]) {
                     if (tex) this.protectedTextures.add(tex);

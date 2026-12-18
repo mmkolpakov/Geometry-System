@@ -143,7 +143,7 @@ export class ObservatoryEngine {
     this.renderer.setClearColor(PALETTE.obsidianBg, 1);
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
     this.renderer.toneMapping = THREE.AgXToneMapping;
-    this.renderer.toneMappingExposure = 1.04;
+    this.renderer.toneMappingExposure = 1.0;
     this.renderer.shadowMap.enabled = false;
     this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     this.renderer.domElement.className = "block w-full h-full";
@@ -261,9 +261,9 @@ export class ObservatoryEngine {
           Math.max(1, Math.floor(w * bloomDpr * bloomScale)),
           Math.max(1, Math.floor(h * bloomDpr * bloomScale)),
         ),
-        0.24,
+        0.18,
         0.52,
-        1.12,
+        1.04,
       );
       this.composer.addPass(this.bloomPass);
       this.vignettePass = new ShaderPass(LINEAR_VIGNETTE_SHADER);
@@ -315,6 +315,15 @@ export class ObservatoryEngine {
       window.__EPHEMERIS_CAMERA_ORBIT__ = (dThetaRad: number, dPhiRad = 0) => {
         this.cameraRig.nudgeOrbit(dThetaRad, dPhiRad);
       };
+      window.__EPHEMERIS_SETTLE_CAMERA__ = () => {
+        const st = useObservatoryStore.getState();
+        const act = this.controllers.get(st.act);
+        if (act && st.flyToCounter !== this.lastFlyTo) {
+          this.lastFlyTo = st.flyToCounter;
+          act.onFlyToSelected?.(st, this.ctx);
+        }
+        this.cameraRig.snapPendingTransition(act, st);
+      };
     }
     this.renderer.setAnimationLoop(this.tick);
   }
@@ -332,7 +341,7 @@ export class ObservatoryEngine {
         ? Number((sorted[Math.min(sorted.length - 1, Math.floor(sorted.length * 0.95))] ?? 0).toFixed(2))
         : 0;
     return {
-      version: "17.0.0",
+      version: "18.0.0",
       timestamp: new Date().toISOString(),
       act: state.act,
       depth: state.depth,
@@ -424,7 +433,7 @@ export class ObservatoryEngine {
   private createCoronaSprite(
     tempK: number,
     scale: number,
-    opacity = 0.58,
+    opacity = 0.16,
   ): THREE.Sprite {
     const [r, g, b] = kelvinToLinearRgb(tempK);
     const sp = new THREE.Sprite(
@@ -530,10 +539,10 @@ export class ObservatoryEngine {
       this.ambientStars.geometry.setDrawRange(0, act === "dark-forest" ? Infinity : 2800);
     }
     this.milkyWayDome.visible = env.showMilkyWay ?? true;
-    this.renderer.toneMappingExposure = env.toneMappingExposure ?? 1.06;
+    this.renderer.toneMappingExposure = env.toneMappingExposure ?? 1.0;
     if (this.bloomPass) {
-      this.bloomPass.strength = env.bloomStrength ?? 0.28;
-      this.bloomPass.threshold = env.bloomThreshold ?? 1.12;
+      this.bloomPass.strength = env.bloomStrength ?? 0.18;
+      this.bloomPass.threshold = env.bloomThreshold ?? 1.04;
     }
     this.keyLight.intensity = env.keyIntensity ?? (env.selfLit ? 0 : 1.48);
     this.ambientLight.intensity = env.ambientIntensity ?? (env.selfLit ? 0.14 : 0.32);
@@ -983,6 +992,7 @@ export class ObservatoryEngine {
     this.uninstallObsHook = null;
     if (typeof window !== "undefined") {
       delete window.__EPHEMERIS_CAMERA_ORBIT__;
+      delete window.__EPHEMERIS_SETTLE_CAMERA__;
     }
     if (this.preloadTimer !== null) {
       window.clearTimeout(this.preloadTimer);

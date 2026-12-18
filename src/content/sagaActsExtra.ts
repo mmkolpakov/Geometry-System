@@ -236,9 +236,9 @@ export const POCKET_UNIVERSE_ACT: ObservatoryActSpec = {
   },
   l2: {
     copy: {
-      ru: "Диаграмма погружения проходимой горловины Морриса–Торна $z(r) = \\pm 2\\sqrt{b_0(r - b_0)}$ соединяет большой космос с мини-вселенной № 647 (где в недрах светится оставленная 5-килограммовая экосфера). Критическая плотность Вселенной $\\rho_c = 3H_0^2/(8\\pi G) \\approx 8{,}5 \\times 10^{-27}\\text{ кг/м}^3$ (примерно 5 протонов на кубометр).",
-      en: "The Morris–Thorne traversable wormhole embedding $z(r) = \\pm 2\\sqrt{b_0(r - b_0)}$ links the parent cosmos to Pocket #647 (housing the glowing 5-kg ecological sphere left behind). Critical cosmic density is $\\rho_c = 3H_0^2/(8\\pi G) \\approx 8.5 \\times 10^{-27}\\text{ kg/m}^3$ (only ~5 protons per cubic meter!).",
-      "zh-CN": "可穿越的莫里斯-索恩虫洞嵌入曲面 $z(r) = \\pm 2\\sqrt{b_0(r - b_0)}$ 将大宇宙与647号小宇宙（内部留有发光的5公斤生态球）相连。宇宙临界密度仅为 $\\rho_c = 3H_0^2/(8\\pi G) \\approx 8.5 \\times 10^{-27}\\text{ kg/m}^3$（每立方米仅约5个质子）。",
+      ru: "Диаграмма погружения проходимой горловины Морриса–Торна $z(r) = \\pm 2\\sqrt{b_0(r - b_0)}$ соединяет большой космос с мини-вселенной № 647 (где в недрах светится оставленная 5-килограммовая экосфера). Критическая плотность Вселенной $\\rho_c = 3H_0^2/(8\\pi G) \\approx 8{,}5 \\times 10^{-27}\\text{ кг/м}^3$ (примерно 5 протонов на кубометр). Ползунок изъятия массы — наглядная учебная модель баланса $\\Omega_{\\text{tot}}$ относительно $\\Omega_{\\text{crit}} = 1$.",
+      en: "The Morris–Thorne traversable wormhole embedding $z(r) = \\pm 2\\sqrt{b_0(r - b_0)}$ links the parent cosmos to Pocket #647 (housing the glowing 5-kg ecological sphere left behind). Critical cosmic density is $\\rho_c = 3H_0^2/(8\\pi G) \\approx 8.5 \\times 10^{-27}\\text{ kg/m}^3$ (only ~5 protons per cubic meter!). The withdrawal slider is an illustrative toy mass-ledger comparing $\\Omega_{\\text{tot}}$ against $\\Omega_{\\text{crit}} = 1$.",
+      "zh-CN": "可穿越的莫里斯-索恩虫洞嵌入曲面 $z(r) = \\pm 2\\sqrt{b_0(r - b_0)}$ 将大宇宙与647号小宇宙（内部留有发光的5公斤生态球）相连。宇宙临界密度仅为 $\\rho_c = 3H_0^2/(8\\pi G) \\approx 8.5 \\times 10^{-27}\\text{ kg/m}^3$（每立方米仅约5个质子）。质量藏匿滑块是用于演示 $\\Omega_{\\text{tot}}$ 对比 $\\Omega_{\\text{crit}} = 1$ 的教学模型。",
     },
     equations: [
       String.raw`z(r) = \pm 2\sqrt{b_0(r - b_0)} \quad (r \ge b_0)`,

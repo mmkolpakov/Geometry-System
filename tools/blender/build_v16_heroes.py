@@ -2,13 +2,15 @@
 """
 Ephemeris v16.0 Offline Production Asset Pipeline — Blender 4.5 LTS + RTX 5070 Ti OptiX Cycles.
 
-Generates & bakes 5 Three-Body Hero GLB assets and remasters Cassini (`306` -> <= 12 batches):
+Generates & bakes 7 hero GLBs and remasters Cassini (`306` -> <= 12 batches):
   1. public/models/trisolaris_citadel.glb  (Act 03: Stepped sandstone Ziggurat + twin chipped 5-bay stone colonnades)
   2. public/models/dreadnought_hero.glb     (Act 01/04: Armored warship w/ habitat rings, radiators & closed thruster bells)
   3. public/models/droplet_strongforce.glb  (Act 04: Quad-smooth strong-interaction probe without tail pole pinch)
   4. public/models/bunker_oneill.glb        (Act 01: Multi-layered O'Neill Bunker cylinder w/ glowing interior bands)
   5. public/models/space_elevator_terminal.glb (Act 01: Orbital counterweight & tether clamp station)
   6. public/models/cassini.glb              (Remastered from 306 primitives down to <= 12 baked PBR batches)
+  7. public/models/tiangong_css.glb         (Act 01: T configuration)
+  8. public/models/curvature_halo.glb       (Acts 07/08: curvature drive)
 
 Usage:
   blender --background --factory-startup --python tools/blender/build_v16_heroes.py
@@ -40,13 +42,14 @@ def reset_scene() -> None:
         try:
             prefs.compute_device_type = backend
             prefs.get_devices()
-            if any(d.type in ("CUDA", "OPTIX") for d in prefs.devices):
+            if backend != "NONE" and any(d.type == backend for d in prefs.devices):
                 for d in prefs.devices:
-                    d.use = d.type in ("CUDA", "OPTIX")
+                    d.use = d.type == backend
                 scene.cycles.device = "GPU"
                 break
         except Exception:
             continue
+    print("[Cycles]", backend if scene.cycles.device == "GPU" else "CPU")
     scene.cycles.samples = 24
     scene.cycles.use_denoising = True
     try:
@@ -162,24 +165,34 @@ def bake_ao_and_bevel_normals(
 
     merged_objs: list[bpy.types.Object] = []
     for key, group in by_mat.items():
+        bpy.ops.object.select_all(action="DESELECT")
+        for g in group:
+            g.select_set(True)
+        bpy.context.view_layer.objects.active = group[0]
         if len(group) > 1:
-            bpy.ops.object.select_all(action="DESELECT")
-            for g in group:
-                g.select_set(True)
-            bpy.context.view_layer.objects.active = group[0]
             bpy.ops.object.join()
             joined = bpy.context.view_layer.objects.active
             joined.name = f"{asset_id}_{key}"
         else:
             joined = group[0]
-        bpy.ops.object.transform_apply(location=False, rotation=True, scale=True)
-        smooth_and_uv(joined, margin=0.025)
+        cad = "bake_size" in joined.data.materials[0]
+        # Keep the rotation axis at the assembly origin, not the first spoke.
+        bpy.ops.object.transform_apply(location=cad, rotation=True, scale=True)
+        smooth_and_uv(joined, margin=0.004 if cad else 0.025)
+        if cad:
+            joined.data.set_sharp_from_angle(angle=math.radians(32))
         merged_objs.append(joined)
 
+    default_res = res
     for obj in merged_objs:
         mat = obj.data.materials[0] if obj.data.materials else None
         if not mat or not mat.use_nodes:
             continue
+        res = mat.get("bake_size", default_res)
+        if not res:
+            continue  # Self-lit strips need no texture map.
+        if "bake_size" in mat:
+            scene.render.bake.margin = 2
         nodes = mat.node_tree.nodes
         links = mat.node_tree.links
         bsdf = next((n for n in nodes if n.type == "BSDF_PRINCIPLED"), None)
@@ -359,7 +372,7 @@ def terrain_height_at_surface_sky(x: float, z: float) -> float:
         t = min(1.0, max(0.0, (v - e0) / (e1 - e0)))
         return t * t * (3.0 - 2.0 * t)
 
-    plaza = (1.0 - sm(abs(x), 14.5, 22.0)) * (1.0 - sm(abs(z + 16.5), 11.5, 16.5))
+    plaza = (1.0 - sm(abs(x), 19.5, 26.5)) * (1.0 - sm(abs(z + 16.5), 11.5, 16.5))
     if plaza > 0.01:
         h = h + (-0.14 - h) * plaza
     pyr_dist = math.hypot(x, z + 25.5)
@@ -370,124 +383,192 @@ def terrain_height_at_surface_sky(x: float, z: float) -> float:
 
 
 # ---------------------------------------------------------------------------
-# 1. TRISOLARIS CITADEL (Act 03 Hero Monument + Twin 5-Bay Colonnades)
-# Coordinate space: relative to monumentGroup at (0, baseGroundY, pyrZ=-25.5)
-# Wait: Blender Z-up -> Three.js Y-up automatic rotation on glTF export!
-# So in Blender world coordinates: Three(x, y, z) == Blender(x, -z, y)!
+# 1. TRISOLARIS CITADEL (Act 03 Hero Khufu Pyramid + 12 Twin-Pillar Pendulum Gates)
+# In Blender: X=Three.X, Y=-Three.Z, Z=Three.Y
 # ---------------------------------------------------------------------------
 def build_trisolaris_citadel() -> None:
     reset_scene()
-    sand_mat = make_pbr_mat("citadel_sandstone", (0.56, 0.42, 0.25), 0.90, 0.02, noise_scale=8.5, bump_strength=0.18, noise_color_shift=0.22)
-    stone_mat = make_pbr_mat("citadel_monolith", (0.37, 0.29, 0.20), 0.88, 0.04, noise_scale=11.0, bump_strength=0.22, noise_color_shift=0.20)
-    bronze_mat = make_pbr_mat("citadel_bronze", (0.34, 0.26, 0.17), 0.36, 0.78, noise_scale=24.0, bump_strength=0.05)
+    sand_mat = make_pbr_mat(
+        "citadel_sandstone",
+        (0.76, 0.59, 0.39),
+        0.92,
+        0.02,
+        noise_scale=12.0,
+        bump_strength=0.14,
+        noise_color_shift=0.14,
+    )
+    stone_mat = make_pbr_mat(
+        "citadel_monolith",
+        (0.66, 0.50, 0.33),
+        0.90,
+        0.03,
+        noise_scale=10.5,
+        bump_strength=0.16,
+        noise_color_shift=0.15,
+    )
+    bronze_mat = make_pbr_mat(
+        "citadel_iron",
+        (0.26, 0.21, 0.16),
+        0.38,
+        0.74,
+        noise_scale=24.0,
+        bump_strength=0.05,
+    )
 
     objs: list[bpy.types.Object] = []
-    # Stepped Monumental Sandstone Pyramid (18 weathered tiers + dark metallic apex + recessed doorway)
-    # In Blender: X=Three.X, Y=-Three.Z, Z=Three.Y
-    objs.append(create_box("pyr_plinth", (14.4, 14.4, 0.75), (0, 0, -0.30), sand_mat, bevel_width=0.06))
-    tiers = 18
-    total_h = 8.4
-    tier_h = total_h / tiers
-    for i in range(tiers):
-        frac = i / tiers
-        side = 13.0 * (1.0 - frac * 0.90)
-        z_mid = (i + 0.5) * tier_h
-        objs.append(create_box(f"pyr_tier_{i}", (side, side, tier_h * 1.04), (0, 0, z_mid), sand_mat, bevel_width=0.03))
-    # Metallic observatory apex capstone
-    objs.append(create_cyl("pyr_apex", 0.92, 0.05, 1.05, 4, (0, 0, total_h + 0.42), bronze_mat, rot=(0, 0, math.pi / 4)))
-    # Recessed sanctuary doorway portico facing camera (-Y in Blender == +Z Three.js)
-    objs.append(create_box("pyr_portico_L", (0.8, 1.6, 2.2), (-1.1, -6.3, 1.0), stone_mat, bevel_width=0.04))
-    objs.append(create_box("pyr_portico_R", (0.8, 1.6, 2.2), (1.1, -6.3, 1.0), stone_mat, bevel_width=0.04))
-    objs.append(create_box("pyr_lintel", (3.2, 1.8, 0.55), (0, -6.3, 2.3), stone_mat, bevel_width=0.05))
-    # Ceremonial stepped sand-swept causeway extending forward toward camera (+Z Three -> -Y Blender)
-    objs.append(create_box("causeway", (4.2, 15.0, 0.16), (0, -13.0, -0.04), sand_mat, bevel_width=0.03))
+    # Monumental smooth-sloped Khufu-style weathered sandstone Pyramid (no overlapping causeway slab or black AO seams)
+    objs.append(create_cyl("pyr_khufu", 11.2, 0.08, 9.2, 4, (0, 0, 4.45), sand_mat, rot=(0, 0, math.pi / 4)))
+    objs.append(create_box("pyr_plinth", (16.4, 16.4, 0.32), (0, 0, -0.34), sand_mat, bevel_width=0.015))
 
-    # Twin 5-Bay Megalithic Colonnades (exact crossbar center at Three(gx, 3.82, gz) -> Blender(gx, -gz, 3.82))
+    # Twin Symmetrical Colonnades (6 Left + 6 Right = 12 Twin-Pillar Pendulum Gantries)
     pyr_z_three = -25.5
     base_y_three = terrain_height_at_surface_sky(0.0, pyr_z_three)
     for side in (-1, 1):
-        wing_rot_three_y = side * 0.28
-        for idx in range(5):
-            t = idx / 4.0
-            gx = side * (5.8 + (15.2 - 5.8) * t)
-            gz_three = 17.5 + (2.2 - 17.5) * t
+        wing_rot_three_y = side * 0.22
+        for idx in range(6):
+            t = idx / 5.0
+            gx = side * (6.2 + (20.8 - 6.2) * t)
+            gz_three = 12.0 - 7.5 * t
             gy_three = terrain_height_at_surface_sky(gx, pyr_z_three + gz_three) - base_y_three
-            # Transform into Blender coords: (x, -z_three, y_three)
             rot_euler = (0.0, 0.0, wing_rot_three_y)
             rot_mat = Euler(rot_euler, "XYZ").to_matrix()
 
-            def place_gate(part_name: str, obj: bpy.types.Object, lx: float, ly_three: float, lz_three: float) -> None:
+            def place_gate(obj: bpy.types.Object, lx: float, ly_three: float, lz_three: float) -> None:
                 local_bl = Vector((lx, -lz_three, ly_three))
                 world_bl = Vector((gx, -gz_three, gy_three)) + (rot_mat @ local_bl)
                 obj.location = world_bl
-                obj.rotation_euler = rot_euler
+                # Preserve each child primitive's own local axis orientation (e.g. horizontal crossbar Y-90deg)
+                obj.rotation_euler = (rot_mat @ obj.rotation_euler.to_matrix()).to_euler("XYZ")
                 objs.append(obj)
 
-            place_gate(f"pad_{side}_{idx}", create_box("g_pad", (3.2, 1.35, 0.34), (0, 0, 0), stone_mat, bevel_width=0.04), 0, 0.08, 0)
+            place_gate(create_box("g_pad", (2.9, 1.0, 0.16), (0, 0, 0), stone_mat, bevel_width=0.012), 0, -0.06, 0)
             for px_sign in (-1, 1):
-                px = px_sign * 0.96
-                place_gate(f"col_b_{side}_{idx}_{px_sign}", create_box("g_base", (0.78, 0.80, 0.42), (0, 0, 0), stone_mat, bevel_width=0.04), px, 0.38, 0)
-                place_gate(f"col_s_{side}_{idx}_{px_sign}", create_box("g_shaft", (0.58, 0.60, 3.65), (0, 0, 0), stone_mat, bevel_width=0.045), px, 2.32, 0)
-                place_gate(f"col_c_{side}_{idx}_{px_sign}", create_box("g_cap", (0.82, 0.84, 0.28), (0, 0, 0), stone_mat, bevel_width=0.035), px, 4.26, 0)
-            place_gate(f"beam_{side}_{idx}", create_box("g_beam", (2.85, 0.22, 0.16), (0, 0, 0), bronze_mat, bevel_width=0.02), 0, 3.82, 0)
+                px = px_sign * 0.92
+                place_gate(create_box("g_shaft", (0.58, 0.62, 4.35), (0, 0, 0), stone_mat, bevel_width=0.015), px, 2.18, 0)
+                place_gate(create_box("g_collar", (0.63, 0.67, 0.14), (0, 0, 0), bronze_mat, bevel_width=0.01), px, 3.72, 0)
+            place_gate(create_cyl("g_beam", 0.055, 0.055, 2.45, 10, (0, 0, 0), bronze_mat, rot=(0, math.pi / 2, 0)), 0, 3.72, 0)
 
-    # Astronomical Armillary Monument on forecourt left (-4.6, 0, 20.2 Three -> -4.6, -20.2, 0 Blender)
-    objs.append(create_cyl("arm_base", 1.35, 1.10, 0.42, 8, (-4.6, -20.2, 0.12), stone_mat))
-    for i, ang in enumerate((0.42, -0.38)):
-        bpy.ops.mesh.primitive_torus_add(major_radius=0.92, minor_radius=0.055, major_segments=32, minor_segments=10, location=(-4.6, -20.2, 1.32), rotation=(ang, 0.35 + i * 1.1, 0.2))
-        tor = bpy.context.active_object
-        tor.data.materials.append(bronze_mat)
-        objs.append(tor)
-
-    bake_ao_and_bevel_normals(objs, "trisolaris_citadel", res=1024, bevel_radius=0.045, bake_albedo=True)
-    export_clean_glb(os.path.join(MODELS_DIR, "trisolaris_citadel.glb"), "trisolaris_citadel_root", preserve_scale=True, webp_quality=80)
+    bake_ao_and_bevel_normals(objs, "trisolaris_citadel", res=1024, bevel_radius=0.012, bake_albedo=True)
+    export_clean_glb(
+        os.path.join(MODELS_DIR, "trisolaris_citadel.glb"),
+        "trisolaris_citadel_root",
+        preserve_scale=True,
+        webp_quality=82,
+    )
 
 
 # ---------------------------------------------------------------------------
 # 2. DREADNOUGHT HERO ("Natural Selection" / "Blue Space")
 # Forward axis +X in Three.js == +X in Blender
 # ---------------------------------------------------------------------------
+X_AXIS = (0, math.pi / 2, 0)
+Y_AXIS = (-math.pi / 2, 0, 0)
+
+
+def finish(name, color, size=256, metal=.74, rough=.32, glow=0):
+    mat = make_pbr_mat(name, color, rough, metal, bump_strength=0,
+                       emissive_rgb=color, emissive_strength=glow)
+    mat["bake_size"] = 0 if glow else size
+    return mat
+
+
+def beam(name, start, end, radius, mat):
+    a, b = Vector(start), Vector(end)
+    return create_cyl(name, radius, radius, (b-a).length, 6, (a+b)/2, mat,
+                      (b-a).to_track_quat('Z', 'Y').to_euler())
+
+
+def ball(name, center, radius, mat):
+    bpy.ops.mesh.primitive_uv_sphere_add(segments=16, ring_count=10, radius=radius, location=center)
+    obj = bpy.context.active_object
+    obj.name = name
+    obj.data.materials.append(mat)
+
+
+def ring(center, radius, tube, mat, rotation=(0, 0, 0)):
+    bpy.ops.mesh.primitive_torus_add(major_radius=radius, minor_radius=tube, major_segments=36,
+                                     minor_segments=6, location=center, rotation=rotation)
+    bpy.context.active_object.data.materials.append(mat)
+
+
+def radial(x, radius, angle):
+    return (x, radius * math.cos(angle), radius * math.sin(angle))
+
+
+def wheel(x, radius, width, case, light, count=16):
+    # Chord-mounted pressure modules, with a continuous inboard service duct.
+    ring((x, 0, 0), radius - .014, .009, case, X_AXIS)
+    for i in range(count):
+        a = math.tau * i / count
+        chord = 1.87 * radius * math.tan(math.pi / count)
+        create_box("segment", (width, .031, chord), radial(x, radius, a), case, (a, 0, 0), .004)
+        create_box("aperture", (width * .24, .004, chord * .83), radial(x, radius+.016, a), light, (a, 0, 0))
+        if i % 4 == 0:
+            for offset in (-.48, .48):
+                beam("pylon", radial(x + offset * width, .045, a), radial(x, radius, a), .006, case)
+
+
+def bake_cad(name, radius=.002):
+    parts = [o for o in bpy.context.scene.objects if o.type == 'MESH']
+    print(f"[CAD] {name}: {len(parts)} components")
+    bake_ao_and_bevel_normals(parts, name, res=512, bevel_radius=radius)
+    export_clean_glb(os.path.join(MODELS_DIR, name + '.glb'), name + '_root', webp_quality=84)
+
+
 def build_dreadnought_hero() -> None:
     reset_scene()
-    armor = make_pbr_mat("dn_armor", (0.24, 0.29, 0.36), 0.34, 0.86, noise_scale=28.0, bump_strength=0.06, noise_color_shift=0.14)
-    dark_rad = make_pbr_mat("dn_radiator", (0.06, 0.08, 0.11), 0.62, 0.32, noise_scale=40.0, bump_strength=0.08)
-    gold_foil = make_pbr_mat("dn_kapton", (0.82, 0.56, 0.15), 0.22, 0.94, noise_scale=36.0, bump_strength=0.10)
-    win_glow = make_pbr_mat("dn_hab_glow", (0.72, 0.88, 1.0), 0.2, 0.1, bump_strength=0.0, emissive_rgb=(0.65, 0.86, 1.0), emissive_strength=2.2)
+    armor = finish('titanium', (.51, .60, .68), 512)
+    gunmetal = finish('gunmetal', (.085, .12, .16), 512)
+    graphite = finish('graphite', (.025, .034, .045), 256, .4, .54)
+    tanks = finish('cryo', (.78, .53, .24), 256, .83, .23)
+    deck = finish('deck_windows', (1, .56, .19), glow=2.2)
+    hot = finish('coolant', (1, .115, .018), glow=1.6)
+    ion = finish('throat', (.28, .72, 1), glow=2.5)
 
-    objs: list[bpy.types.Object] = []
-    # Main octagonal spine & armored nose shield (+X)
-    objs.append(create_cyl("prow_shield", 0.14, 0.24, 0.12, 8, (0.44, 0, 0), armor, rot=(0, math.pi / 2, 0)))
-    objs.append(create_cyl("prow_cap", 0.04, 0.14, 0.14, 8, (0.56, 0, 0), dark_rad, rot=(0, math.pi / 2, 0)))
-    objs.append(create_box("spine_core", (0.72, 0.14, 0.14), (0.02, 0, 0), armor, bevel_width=0.012))
-    objs.append(create_box("kapton_bay", (0.26, 0.17, 0.17), (0.20, 0, 0), gold_foil, bevel_width=0.008))
+    # Overlapping octagonal skirts leave dark seams between the blast shields.
+    create_cyl('bulkhead', .125, .072, .32, 8, (.361, 0, 0), gunmetal, X_AXIS)
+    for x, r, tip, length in [(.285, .139, .122, .08), (.395, .154, .127, .10),
+                              (.476, .129, .066, .056), (.532, .068, .016, .055)]:
+        create_cyl('shield', r, tip, length, 8, (x, 0, 0), armor, X_AXIS)
+    for i in range(8):
+        a = (i+.5) * math.pi/4
+        create_box('cheek', (.105, .018, .085), radial(.348, .133, a), gunmetal, (a, 0, 0), .005)
+        create_box('pauldron', (.076, .016, .069), radial(.345, .146, a), armor, (a, 0, 0), .004)
+    create_box('citadel', (.14, .117, .072), (.266, 0, .13), gunmetal, bevel_width=.012)
+    create_box('visor', (.15, .131, .018), (.269, 0, .17), armor, bevel_width=.005)
+    for side in (-1, 1):
+        for j in range(5):
+            create_box('bridge', (.018, .004, .007), (.216+.024*j, side*.059, .151), deck)
+        for x in (.27, .409):
+            create_cyl('turret', .028, .021, .031, 8, (x, side*.101, .117), gunmetal)
+            for dy in (-.009, .009):
+                create_box('rail', (.082, .006, .008), (x+.027, side*.101+dy, .134), armor, (0, -.14, 0))
 
-    # Twin centrifuge habitat rings + recessed lit viewport strips
-    for hx in (0.04, -0.14):
-        bpy.ops.mesh.primitive_torus_add(major_radius=0.19, minor_radius=0.036, major_segments=28, minor_segments=10, location=(hx, 0, 0), rotation=(0, math.pi / 2, 0))
-        ring = bpy.context.active_object
-        ring.data.materials.append(armor)
-        objs.append(ring)
-        bpy.ops.mesh.primitive_torus_add(major_radius=0.222, minor_radius=0.007, major_segments=28, minor_segments=6, location=(hx, 0, 0), rotation=(0, math.pi / 2, 0))
-        strip = bpy.context.active_object
-        strip.data.materials.append(win_glow)
-        objs.append(strip)
-        for sp in range(3):
-            objs.append(create_box("hab_spoke", (0.02, 0.36, 0.022), (hx, 0, 0), armor, rot=(sp * math.pi / 3, 0, 0)))
-
-    # 4 X-configuration carbon heat-rejection radiator wings (aft)
-    for k in range(4):
-        ang = math.pi / 4 + k * math.pi / 2
-        objs.append(create_box(f"rad_{k}", (0.34, 0.32, 0.012), (-0.28, math.cos(ang) * 0.24, math.sin(ang) * 0.24), dark_rad, rot=(ang, 0, 0), bevel_width=0.003))
-
-    # Aft closed thruster cluster (4 chamfered cones + central manifold, cap_ends=True so astern never vanishes!)
-    objs.append(create_cyl("aft_bus", 0.15, 0.16, 0.14, 12, (-0.38, 0, 0), armor, rot=(0, math.pi / 2, 0)))
-    for ny in (-0.072, 0.072):
-        for nz in (-0.072, 0.072):
-            objs.append(create_cyl("bell", 0.056, 0.032, 0.11, 12, (-0.50, ny, nz), dark_rad, rot=(0, math.pi / 2, 0), cap_ends=True))
-            objs.append(create_cyl("bell_core", 0.038, 0.020, 0.02, 10, (-0.545, ny, nz), win_glow, rot=(0, math.pi / 2, 0), cap_ends=True))
-
-    bake_ao_and_bevel_normals(objs, "dreadnought_hero", res=512, bevel_radius=0.006, bake_albedo=False)
-    export_clean_glb(os.path.join(MODELS_DIR, "dreadnought_hero.glb"), "dreadnought_hero_root", preserve_scale=False, webp_quality=82)
+    create_cyl('keel', .03, .03, .62, 8, (-.05, 0, 0), gunmetal, X_AXIS)
+    for i in range(4):
+        a = i*math.pi/2 + math.pi/4
+        beam('spar', radial(-.36, .078, a), radial(.25, .078, a), .008, armor)
+        for j in range(6):
+            x = -.36 + .1*j
+            beam('diagonal', radial(x, .078, a), radial(x+.1, .078, a+math.pi/2), .0045, gunmetal)
+        for x in (.103, .19):
+            ball('dewar', radial(x, .075, a+math.pi/4), .041, tanks)
+        for j in range(11):
+            create_box('radiator', (.015, .246, .009), radial(-.395+j*.018, .231, a), graphite,
+                       (a, 0, 0), .0015)
+        for r in (.12, .34):
+            create_box('header', (.207, .009, .013), radial(-.305, r, a), hot, (a, 0, 0))
+        beam('supply', radial(-.405, .09, a), radial(-.405, .354, a), .007, armor)
+    for x in (-.129, .005):
+        wheel(x, .178, .059, armor, deck)
+    create_cyl('manifold', .113, .127, .107, 12, (-.387, 0, 0), gunmetal, X_AXIS)
+    for y in (-.055, .055):
+        for z in (-.055, .055):
+            create_cyl('nozzle', .048, .028, .114, 16, (-.495, y, z), graphite, X_AXIS, False)
+            for x, r in [(-.55, .046), (-.52, .043), (-.482, .036)]:
+                ring((x, y, z), r, .006, armor, X_AXIS)
+            create_cyl('pinch', .037, .028, .025, 16, (-.522, y, z), ion, X_AXIS)
+    bake_cad('dreadnought_hero')
 
 
 # ---------------------------------------------------------------------------
@@ -499,40 +580,46 @@ def build_droplet_strongforce() -> None:
     chrome = bpy.data.materials.new(name="droplet_mirror")
     chrome.use_nodes = True
     bsdf = next(n for n in chrome.node_tree.nodes if n.type == "BSDF_PRINCIPLED")
-    bsdf.inputs["Base Color"].default_value = (0.94, 0.96, 1.0, 1.0)
+    bsdf.inputs["Base Color"].default_value = (0.95, 0.97, 1.0, 1.0)
     bsdf.inputs["Metallic"].default_value = 1.0
     bsdf.inputs["Roughness"].default_value = 0.014
     if "Coat Weight" in bsdf.inputs:
         bsdf.inputs["Coat Weight"].default_value = 1.0
         bsdf.inputs["Coat Roughness"].default_value = 0.008
 
-    # Start from smooth subdivided Cube -> spherized quad sphere (ZERO UV-sphere pole pinch!), then deform into canonical teardrop
+    # High-density smooth lathe/revolution teardrop mesh (72 axial rings x 64 radial segments)
+    # Using theta = t * pi, x = -0.5 * cos(theta), r = 0.24 * sin(theta) * (0.5 * (1 - cos(theta)))**0.38:
+    # r(0) = 0 graceful waterdrop tail at -X; r(1) = 0 spherical rounded nose at +X (zero pinch/ripple)
+    axial_rings = 72
+    radial_segs = 64
     bm = bmesh.new()
-    bmesh.ops.create_icosphere(bm, subdivisions=4, radius=1.0)
-    # Apply analytical teardrop profile along +X (tail bulb at -X, sleek parabolic tip at +X)
-    for v in bm.verts:
-        p = v.co.normalized()
-        u = p.x  # -1 (tail) .. +1 (nose)
-        t = (u + 1.0) * 0.5  # 0 (tail) .. 1 (nose)
-        # Smooth teardrop envelope r(t) ~ sqrt(t) * (1 - t)^something inverted: rounded bulb near tail t~0.72?
-        # Book II Waterdrop: rounded head moving forward (+X) OR sharp point? Wait: canon & DropletQCDScene has bulbous head at +X/nose? No, check!
-        # Let's check: rounded nose (+X) tapering gracefully to fine rounded tip (-X tail), matching mirror waterdrop silhouette!
-        # r(u): tail at -X tapers smoothly as (0.5*(1+u))^1.15, head at +X is round sqrt(1-u*u)
-        profile = math.pow(max(0.0, 1.0 - t * t), 0.5) * (0.28 + 0.72 * math.sin(t * math.pi * 0.5) ** 0.7)
-        radial = math.hypot(p.y, p.z)
-        x_pos = u * 0.50
-        if radial > 1e-6:
-            scale_r = 0.245 * profile / radial
-            v.co = Vector((x_pos, p.y * scale_r, p.z * scale_r))
-        else:
-            v.co = Vector((x_pos, 0.0, 0.0))
+    tail_pole = bm.verts.new((-0.5, 0.0, 0.0))
+    nose_pole = bm.verts.new((0.5, 0.0, 0.0))
+    rings: list[list[bmesh.types.BMVert]] = []
+    for i in range(1, axial_rings):
+        t = i / axial_rings
+        theta = t * math.pi
+        x_pos = -0.5 * math.cos(theta)
+        r = 0.242 * math.sin(theta) * math.pow(max(0.0, 0.5 * (1.0 - math.cos(theta))), 0.38)
+        ring_verts: list[bmesh.types.BMVert] = []
+        for j in range(radial_segs):
+            phi = (j / radial_segs) * math.tau
+            ring_verts.append(bm.verts.new((x_pos, r * math.cos(phi), r * math.sin(phi))))
+        rings.append(ring_verts)
 
-    # Re-center exact bounding midpoint at origin
-    xs = [v.co.x for v in bm.verts]
-    cx = 0.5 * (min(xs) + max(xs))
-    for v in bm.verts:
-        v.co.x -= cx
+    for j in range(radial_segs):
+        j_next = (j + 1) % radial_segs
+        bm.faces.new((tail_pole, rings[0][j_next], rings[0][j]))
+        bm.faces.new((nose_pole, rings[-1][j], rings[-1][j_next]))
 
+    for r_idx in range(len(rings) - 1):
+        cur_ring = rings[r_idx]
+        nxt_ring = rings[r_idx + 1]
+        for j in range(radial_segs):
+            j_next = (j + 1) % radial_segs
+            bm.faces.new((cur_ring[j], cur_ring[j_next], nxt_ring[j_next], nxt_ring[j]))
+
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
     mesh = bpy.data.meshes.new("droplet_mesh")
     bm.to_mesh(mesh)
     bm.free()
@@ -541,7 +628,12 @@ def build_droplet_strongforce() -> None:
     obj = bpy.data.objects.new("droplet_strongforce", mesh)
     obj.data.materials.append(chrome)
     ensure_collection_obj(obj)
-    export_clean_glb(os.path.join(MODELS_DIR, "droplet_strongforce.glb"), "droplet_strongforce_root", preserve_scale=False, webp_quality=85)
+    export_clean_glb(
+        os.path.join(MODELS_DIR, "droplet_strongforce.glb"),
+        "droplet_strongforce_root",
+        preserve_scale=False,
+        webp_quality=85,
+    )
 
 
 # ---------------------------------------------------------------------------
@@ -549,35 +641,44 @@ def build_droplet_strongforce() -> None:
 # ---------------------------------------------------------------------------
 def build_bunker_oneill() -> None:
     reset_scene()
-    hull = make_pbr_mat("bunker_hull", (0.34, 0.38, 0.44), 0.38, 0.82, noise_scale=22.0, bump_strength=0.07, noise_color_shift=0.15)
-    shield = make_pbr_mat("bunker_shield", (0.14, 0.16, 0.20), 0.56, 0.45, noise_scale=30.0, bump_strength=0.09)
-    valley_glow = make_pbr_mat("bunker_city_lights", (1.0, 0.82, 0.48), 0.25, 0.05, bump_strength=0.0, emissive_rgb=(1.0, 0.80, 0.42), emissive_strength=2.6)
-
-    objs: list[bpy.types.Object] = []
-    # Main rotating cylinder drum along Y
-    objs.append(create_cyl("drum_core", 0.21, 0.21, 0.72, 24, (0, 0, 0), hull, rot=(math.pi / 2, 0, 0)))
-    objs.append(create_cyl("fore_shield", 0.25, 0.12, 0.11, 18, (0, 0.42, 0), shield, rot=(math.pi / 2, 0, 0)))
-    objs.append(create_cyl("aft_dock", 0.18, 0.09, 0.14, 16, (0, -0.43, 0), shield, rot=(-math.pi / 2, 0, 0)))
-    objs.append(create_cyl("dock_spire", 0.018, 0.018, 0.28, 8, (0, 0.55, 0), hull, rot=(math.pi / 2, 0, 0)))
-
-    # 3 structural counter-rotating containment rings + 3 illuminated longitudinal city valleys
-    for ry in (-0.22, 0.0, 0.22):
-        bpy.ops.mesh.primitive_torus_add(major_radius=0.235, minor_radius=0.022, major_segments=28, minor_segments=8, location=(0, ry, 0), rotation=(math.pi / 2, 0, 0))
-        r = bpy.context.active_object
-        r.data.materials.append(hull)
-        objs.append(r)
-
-    for k in range(3):
-        ang = k * (2.0 * math.pi / 3.0)
-        vx = math.cos(ang) * 0.212
-        vz = math.sin(ang) * 0.212
-        objs.append(create_box(f"valley_{k}", (0.048, 0.54, 0.016), (vx, 0, vz), valley_glow, rot=(0, ang + math.pi / 2, 0)))
-        # Radiator fin between valleys
-        ang_r = ang + math.pi / 3.0
-        objs.append(create_box(f"fin_{k}", (0.012, 0.48, 0.11), (math.cos(ang_r) * 0.26, 0, math.sin(ang_r) * 0.26), shield, rot=(0, ang_r + math.pi / 2, 0)))
-
-    bake_ao_and_bevel_normals(objs, "bunker_oneill", res=512, bevel_radius=0.008, bake_albedo=False)
-    export_clean_glb(os.path.join(MODELS_DIR, "bunker_oneill.glb"), "bunker_oneill_root", preserve_scale=False, webp_quality=82)
+    shell = finish('ceramic', (.62, .69, .73), 512, .56)
+    dark = finish('spaceframe', (.046, .071, .098))
+    silver = finish('mirror', (.66, .84, .95), 256, .93, .14)
+    warm = finish('city_lights', (1, .52, .17), glow=2.1)
+    create_cyl('pressure_vessel', .131, .131, .86, 36, (0, 0, 0), dark, Y_AXIS)
+    for side in (-1, 1):
+        create_cyl('end_cap', .144, .067, .082, 24, (0, side*.465, 0), shell, (-side*math.pi/2, 0, 0))
+        create_cyl('zero_g', .055, .055, .098, 16, (0, side*.54, 0), dark, Y_AXIS)
+        for y in (.52, .555, .586):
+            ring((0, side*y, 0), .054, .006, shell, Y_AXIS)
+    for y in (-.419, -.21, 0, .21, .419):
+        ring((0, y, 0), .144, .007, shell, Y_AXIS)
+    for i in range(18):
+        a = math.tau*i/18
+        u = Vector((math.cos(a), 0, math.sin(a)))
+        rot = (0, -a, 0)
+        if i % 6:
+            create_box('shield', (.009, .84, .043), u*.134, shell, rot)
+            create_box('rib', (.016, .85, .007), u*.14, dark, rot)
+        else:
+            for j in range(24):
+                create_box('district', (.004, .028, .032), u*.132+Vector((0, -.391+j*.034, 0)), warm, rot)
+            # Local Y runs up the mirror; the X-negative face looks into the valley.
+            hinge = u*.151 + Vector((0, -.395, 0))
+            mat = Matrix.Rotation(-a, 3, 'Y') @ Matrix.Rotation(-math.pi/4, 3, 'Z')
+            def point(x, y, z):
+                return hinge + mat @ Vector((x, y, z))
+            for j in range(6):
+                create_box('petal', (.009, .063, .147), point(0, .033+j*.066, 0), silver, mat.to_euler())
+                sign = (-1)**j
+                beam('web', point(.009, j*.066, .068*sign), point(.009, (j+1)*.066, -.068*sign), .004, dark)
+            for z in (-.071, .071):
+                beam('sill', point(.006, 0, z), point(.006, .396, z), .006, dark)
+                beam('jack', point(.005, .245, z), point(-.24, .20, z), .004, dark)
+        if i % 6 == 3:
+            for j in range(7):
+                create_box('fin', (.102, .037, .009), u*.19+Vector((0, .09+j*.049, 0)), dark, rot)
+    bake_cad('bunker_oneill')
 
 
 # ---------------------------------------------------------------------------
@@ -585,23 +686,103 @@ def build_bunker_oneill() -> None:
 # ---------------------------------------------------------------------------
 def build_space_elevator_terminal() -> None:
     reset_scene()
-    truss = make_pbr_mat("elev_truss", (0.58, 0.62, 0.68), 0.36, 0.84, noise_scale=26.0, bump_strength=0.06)
-    solar = make_pbr_mat("elev_solar", (0.05, 0.12, 0.32), 0.20, 0.55, noise_scale=40.0, bump_strength=0.04)
-    beacon = make_pbr_mat("elev_beacon", (0.45, 0.90, 1.0), 0.2, 0.1, bump_strength=0.0, emissive_rgb=(0.45, 0.90, 1.0), emissive_strength=2.5)
+    alloy = finish('alloy', (.63, .7, .76), 512)
+    carbon = finish('gantry', (.06, .1, .13))
+    rotor = finish('centrifuge', (.83, .62, .31))
+    cells = finish('arrays', (.035, .105, .32), 128, .42, .25)
+    beacon = finish('collector', (.2, .77, 1), glow=1.7)
+    ports = finish('rotor_ports', (1, .65, .3), glow=1.4)
+    create_cyl('spindle', .056, .056, .42, 12, (0, 0, 0), carbon, X_AXIS)
+    for x in (-.091, -.033, .025):
+        create_cyl('deck', .12, .132, .041, 8, (x, 0, 0), alloy, X_AXIS)
+        create_cyl('strip', .113, .113, .009, 8, (x+.025, 0, 0), beacon, X_AXIS)
+    wheel(.101, .223, .055, rotor, ports)
+    for x in (-.24, -.185, .202, .268):
+        create_cyl('clamp', .047, .047, .019, 8, (x, 0, 0), alloy, X_AXIS)
+    for r in (.105, .121, .137):
+        ring((-.18, 0, 0), r, .006, beacon if r == .121 else alloy, X_AXIS)
+    for i in range(4):
+        a = math.pi*i/2
+        beam('guide', radial(-.267, .036, a), radial(.268, .036, a), .008, carbon)
+        beam('collector_arm', radial(-.18, .036, a), radial(-.18, .14, a), .007, alloy)
+        beam('mast', radial(.17, .038, a), radial(.268, .038, a+math.pi/2), .006, alloy)
+    for side in (-1, 1):
+        beam('wing', (-.035, 0, 0), (-.035, side*.542, 0), .012, carbon)
+        for j in range(6):
+            for z in (-.065, .065):
+                create_box('cell', (.009, .054, .118), (-.035, side*(.224+j*.059), z), cells)
+        z = side*.169
+        create_cyl('transfer', .036, .031, .12, 12, (-.036, 0, z), alloy, X_AXIS)
+        create_cyl('cabin', .031, .01, .043, 12, (.045, 0, z), carbon, X_AXIS)
+        create_box('delta', (.055, .123, .012), (-.064, 0, z), alloy, bevel_width=.005)
+        beam('airlock', (-.045, 0, side*.11), (-.045, 0, z), .02, carbon)
+    bake_cad('space_elevator_terminal')
 
-    objs: list[bpy.types.Object] = []
-    # Hexagonal counterweight dock hub + tether clamp core
-    objs.append(create_cyl("hub", 0.18, 0.18, 0.12, 6, (0, 0, 0), truss))
-    objs.append(create_cyl("clamp", 0.08, 0.10, 0.28, 8, (0, 0, 0), truss))
-    objs.append(create_cyl("beacon_ring", 0.195, 0.195, 0.025, 16, (0, 0, 0.04), beacon))
-    # 4 Solar radiator truss booms
-    for k in range(4):
-        ang = k * math.pi / 2
-        objs.append(create_box(f"arm_{k}", (0.32, 0.03, 0.03), (math.cos(ang) * 0.28, math.sin(ang) * 0.28, 0), truss, rot=(0, 0, ang)))
-        objs.append(create_box(f"panel_{k}", (0.28, 0.16, 0.012), (math.cos(ang) * 0.44, math.sin(ang) * 0.44, 0), solar, rot=(0, 0, ang), bevel_width=0.002))
 
-    bake_ao_and_bevel_normals(objs, "space_elevator_terminal", res=512, bevel_radius=0.005, bake_albedo=False)
-    export_clean_glb(os.path.join(MODELS_DIR, "space_elevator_terminal.glb"), "space_elevator_terminal_root", preserve_scale=False, webp_quality=82)
+def build_tiangong_css() -> None:
+    reset_scene()
+    white = finish('thermal_blanket', (.87, .88, .84), 512, .19, .46)
+    trim = finish('hatches', (.08, .12, .17))
+    gold = finish('busbars', (.89, .48, .075), 256, .82, .26)
+    blue = finish('photovoltaic', (.026, .091, .28), 256, .5, .24)
+    ball('docking_node', (0, 0, 0), .052, white)
+    # Lab axes run across the node, Tianhe and the two visitors run fore/aft.
+    for side, name in [(-1, 'Wentian'), (1, 'Mengtian')]:
+        create_cyl(name, .041, .041, .252, 20, (side*.176, 0, 0), white, X_AXIS)
+        for x in (.048, .088, .219, .295):
+            ring((x*side, 0, 0), .04, .0037, trim, X_AXIS)
+        create_cyl('trunk', .033, .033, .062, 12, (.331*side, 0, 0), gold, X_AXIS)
+        create_box('equipment', (.124, .034, .014), (.16*side, 0, .042), white)
+        for direction in (-1, 1):
+            # Two flexible blankets per wing, divided by a common deployment mast.
+            beam('mast', (.338*side, 0, 0), (.338*side, direction*.529, 0), .004, gold)
+            for dx in (-.035, .035):
+                x = .338*side+dx
+                create_box('frame', (.065, .473, .002), (x, direction*.291, 0), gold)
+                for j in range(12):
+                    create_box('blanket', (.061, .036, .003), (x, direction*(.075+j*.0393), 0), blue)
+    for y, r1, r2, length, mat in [(-.1, .032, .032, .12, white), (-.18, .045, .032, .04, white),
+                                  (-.249, .045, .045, .1, white), (-.314, .034, .034, .036, trim),
+                                  (-.385, .034, .034, .11, white), (-.462, .024, .034, .05, gold),
+                                  (.078, .022, .022, .06, white), (.128, .021, .031, .043, trim),
+                                  (.182, .029, .029, .069, white)]:
+        create_cyl('Tianzhou' if y < -.33 else 'Shenzhou' if y > 0 else 'Tianhe', r1, r2, length, 20, (0, y, 0), mat, Y_AXIS)
+    for y in (-.29, -.206, -.15, -.052, .056, .207):
+        ring((0, y, 0), .045 if y < -.2 else .031, .003, trim, Y_AXIS)
+    for y in (-.45, .184):
+        for side in (-1, 1):
+            beam('yoke', (0, y, 0), (side*.149, y, 0), .003, gold)
+            for j in range(3):
+                create_box('vehicle_array', (.034, .048, .004), (side*(.063+.036*j), y, 0), blue)
+    bake_cad('tiangong_css', .001)
+
+
+def build_curvature_halo() -> None:
+    reset_scene()
+    white = finish('whipple', (.78, .86, .9), 512, .58, .24)
+    black = finish('carbon', (.038, .061, .09))
+    silver = finish('stator', (.27, .43, .56), 256, .8, .23)
+    field = finish('flux', (.11, .69, 1), glow=2.3)
+    sensor = finish('sensor', (1, .59, .18), glow=1.6)
+    profile = [(-.54, .058), (-.41, .085), (-.24, .099), (.045, .106),
+               (.226, .087), (.359, .066), (.487, .037), (.58, .007)]
+    for (x, r), (end, tip) in zip(profile, profile[1:]):
+        create_cyl('shell', r, tip, end-x, 24, ((x+end)/2, 0, 0), white, X_AXIS)
+        ring((x, 0, 0), r, .005, black, X_AXIS)
+    for x, r in [(-.239, .245), (-.04, .222), (.164, .194)]:
+        wheel(x, r, .043, silver, field, 12)
+        ring((x, 0, 0), r-.028, .005, field, X_AXIS)
+    for a in (.62, -.62, math.pi+.62, math.pi-.62):
+        for j in range(6):
+            create_box('vane', (.027, .157-j*.009, .008), radial(-.488+j*.032, .147, a), black, (a, 0, 0))
+    create_box('bridge', (.139, .071, .047), (.288, 0, .078), black, (0, .19, 0), .009)
+    for y in (-.035, .035):
+        create_box('scanner', (.098, .004, .009), (.29, y, .084), sensor, (0, .19, 0))
+    beam('dorsal', (.257, 0, .084), (.217, 0, .164), .006, white)
+    create_box('radar', (.018, .084, .02), (.217, 0, .164), silver, bevel_width=.003)
+    for r, mat in [(.068, field), (.091, black), (.109, field)]:
+        ring((-.542, 0, 0), r, .012, mat, X_AXIS)
+    bake_cad('curvature_halo')
 
 
 # ---------------------------------------------------------------------------
@@ -655,10 +836,15 @@ def main() -> None:
         "droplet_strongforce": build_droplet_strongforce,
         "bunker_oneill": build_bunker_oneill,
         "space_elevator_terminal": build_space_elevator_terminal,
+        "tiangong_css": build_tiangong_css,
+        "curvature_halo": build_curvature_halo,
         "cassini": remaster_cassini,
     }
     for name, fn in tasks.items():
         if only and name not in only:
+            continue
+        # Cassini's source is also its output: never re-encode a remastered GLB.
+        if not only and name == "cassini" and os.path.exists(os.path.join(MODELS_DIR, name + ".glb")):
             continue
         print(f"\n=== Building {name} ===")
         fn()

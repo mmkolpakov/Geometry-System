@@ -361,7 +361,7 @@ const CORE_ACTS: Record<
       },
       equations: [
         String.raw`\begin{aligned}\rho_B' &= \operatorname{Tr}_A\!\left[(U_A \otimes I)\,\rho_{AB}\,(U_A^\dagger \otimes I)\right] \\ &= \operatorname{Tr}_A(\rho_{AB}) = \rho_B\end{aligned}`,
-        String.raw`S_{\text{CHSH}} = 2\sqrt{2} > 2 \quad \text{(Bell bound, no FTL)}`,
+        String.raw`S_{\text{CHSH}} = 2\sqrt{2} > 2 \quad (\text{CHSH},\; \Delta I_{\text{FTL}} = 0)`,
       ],
       citations: [
         {

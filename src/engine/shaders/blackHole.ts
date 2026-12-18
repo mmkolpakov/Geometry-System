@@ -107,7 +107,8 @@ export const GARGANTUA_RAYMARCH_FRAGMENT = /* glsl */ `
         asin(clamp(nd.y, -1.0, 1.0)) / 3.14159265359 + 0.5
       );
       vec3 realSky = texture2D(uStarEnvMap, eqUv).rgb;
-      return pow(max(realSky, vec3(0.0)), vec3(1.18)) * (0.95 + deflection * 1.45);
+      vec3 starPeak = max(realSky - vec3(0.06), vec3(0.0));
+      return pow(starPeak, vec3(1.15)) * (0.85 + deflection * 1.35);
     }
     // Synchronous fallback starfield before milkyway-2020.webp finishes uploading
     vec3 arcCoord = vec3(nd.x * (1.0 - deflection * 0.45), nd.y, nd.z * (1.0 + deflection * 0.45));
@@ -199,32 +200,34 @@ export const GARGANTUA_RAYMARCH_FRAGMENT = /* glsl */ `
     }
 
     float lastAz = atan(pos.z, pos.x);
+    float lastR = length(pos);
+    bool trappedShadow = !escaped && (lastR < rs * 1.68 || minR < rs * 1.56);
     // Photon sphere ring at Schwarzschild r_ph = 1.50*rs and critical impact parameter (b_crit = 2.598*rs)
     float rPh = 1.50 * rs;
     float bCrit = 2.598 * rs;
     float dPh = (minR - rPh) * 56.0;
     float dCrit = (h - bCrit) * 28.0;
     float photonRing =
-      exp(-(dPh * dPh)) * (captured ? 0.25 : 1.25) +
+      exp(-(dPh * dPh)) * (captured || trappedShadow ? 0.28 : 1.25) +
       exp(-(dCrit * dCrit)) * 0.52;
     float caustic = 0.88 + 0.22 * sin(lastAz * 6.0 - uTime * 2.2) * cos(uTime * 1.3 + minR * 8.0);
     vec3 ringCol = vec3(1.58, 1.24, 0.76) * photonRing * caustic * 0.86;
 
-    if (captured || (!escaped && trans < 0.05)) {
-      // Event horizon shadow is 100% pitch-black opaque behind foreground accretion emission
-      vec3 finalCol = accumCol + ringCol;
-      gl_FragColor = vec4(finalCol, 1.0);
+    if (captured || trappedShadow || (!escaped && trans < 0.05)) {
+      // Event horizon shadow is 100% opaque pitch-black behind foreground accretion emission
+      vec3 finalCol = (accumCol + ringCol) * uOpacity;
+      gl_FragColor = vec4(finalCol, uOpacity);
     } else {
       vec3 skyRay = transpose(diskRot) * dir;
       float deflection = length(dir - diskRot * rd);
       float impactNorm = length(cross(vLocalPos, rd)) / max(0.001, uProxyRadius);
       float proxyEdgeFade = 1.0 - smoothstep(0.86, 1.0, impactNorm);
-      float lensBoost = smoothstep(0.015, 0.24, deflection) * proxyEdgeFade;
+      float lensBoost = smoothstep(0.035, 0.28, deflection) * proxyEdgeFade;
       vec3 deflectedCol = sampleBackgroundLensed(skyRay, deflection) * lensBoost * trans;
-      vec3 finalCol = (accumCol + ringCol) * proxyEdgeFade + deflectedCol;
-      float alpha = clamp((1.0 - trans) * proxyEdgeFade + photonRing * 0.72 * proxyEdgeFade + length(deflectedCol) * 0.78, 0.0, 1.0) * uOpacity;
-      if (alpha < 0.008) discard;
-      gl_FragColor = vec4(finalCol * uOpacity, alpha);
+      vec3 finalCol = ((accumCol + ringCol) * proxyEdgeFade + deflectedCol) * uOpacity;
+      float alpha = clamp((1.0 - trans) + photonRing * 0.72, 0.0, 1.0) * proxyEdgeFade * uOpacity;
+      if (alpha < 0.004 && length(finalCol) < 0.006) discard;
+      gl_FragColor = vec4(finalCol, alpha);
     }
   }
 `;
@@ -240,20 +243,21 @@ export function createGargantuaBlackHole(
   starEnvMap: THREE.Texture | null = null,
 ): GargantuaHandle {
   const stepDefine = isSoftware
-    ? "#define MAX_STEPS 34\n#define MIN_STEP 0.045\n#define MAX_STEP 0.19\n"
-    : "#define MAX_STEPS 52\n#define MIN_STEP 0.022\n#define MAX_STEP 0.17\n";
+    ? "#define MAX_STEPS 46\n#define MIN_STEP 0.036\n#define MAX_STEP 0.18\n"
+    : "#define MAX_STEPS 60\n#define MIN_STEP 0.020\n#define MAX_STEP 0.16\n";
   const mat = new THREE.ShaderMaterial({
     vertexShader: GARGANTUA_RAYMARCH_VERTEX,
     fragmentShader: stepDefine + GARGANTUA_RAYMARCH_FRAGMENT,
     uniforms: {
       uTime: { value: 0 },
       uBetaMax: { value: 0.58 },
-      uOpacity: { value: 0.96 },
+      uOpacity: { value: 1.0 },
       uProxyRadius: { value: proxyRadius },
       uStarEnvMap: { value: starEnvMap },
       uHasStarEnv: { value: starEnvMap?.image ? 1 : 0 },
     },
     transparent: true,
+    premultipliedAlpha: true,
     depthWrite: false,
     side: THREE.BackSide,
   });

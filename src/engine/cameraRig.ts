@@ -474,6 +474,35 @@ export class ObservatoryCameraRig {
     this.clearDampingInertia();
   }
 
+  /** Immediately completes any pending camera fly-to / FOV transition (used by deterministic QA). */
+  snapPendingTransition(active?: ISceneController, state?: ObservatoryState): void {
+    if (
+      active &&
+      state &&
+      this.flyToTrackedId &&
+      active.getTrackedTargetPosition?.(this.flyToTrackedId, state, this.tmpVec2)
+    ) {
+      this.lastTrackedPos.copy(this.tmpVec2);
+      this.hasLastTrackedPos = true;
+      this.targetCamLook.copy(this.tmpVec2);
+      this.targetCamPos
+        .copy(this.tmpVec2)
+        .addScaledVector(this.flyToOffsetDir, this.flyToOffsetDist);
+    }
+    if (this.transitioningCamera) {
+      this.camera.position.copy(this.targetCamPos);
+      this.controls.target.copy(this.targetCamLook);
+      this.camera.lookAt(this.controls.target);
+      this.transitioningCamera = false;
+      this.applyActiveConstraints();
+      this.clearDampingInertia();
+    }
+    if (Math.abs(this.camera.fov - this.targetFov) > 0.01) {
+      this.camera.fov = this.targetFov;
+      this.camera.updateProjectionMatrix();
+    }
+  }
+
   dispose(): void {
     if (this.fovSyncTimer !== null) {
       window.clearTimeout(this.fovSyncTimer);

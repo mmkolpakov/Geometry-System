@@ -150,9 +150,24 @@ export function DropletControls({
             value={pastaLogDensity}
             onChange={(v) => patch({ pastaLogDensity: v })}
           />
-          <div className="obs-card space-y-1 rounded-xl px-3 py-2 text-xs">
+          <div className="obs-card space-y-1.5 rounded-xl px-3 py-2 text-xs">
             <div className="font-medium text-amber">
               {ui.pastaPhases[pasta.phase]}
+            </div>
+            <div className="flex flex-wrap gap-1 text-[10px] font-mono-tabular text-ink-muted">
+              {(["gnocchi", "spaghetti", "lasagna", "anti-lasagna", "uniform-core"] as const).map((ph) => (
+                <span
+                  key={ph}
+                  className={`rounded px-1 py-0.5 ${
+                    pasta.phase === ph
+                      ? "bg-cyan/20 font-semibold text-cyan-bright"
+                      : "bg-white/4 text-ink-muted"
+                  }`}
+                >
+                  {ph}
+                </span>
+              ))}
+              <span className="ml-auto text-ink-muted">~40 fm</span>
             </div>
             {depth !== "L1" && (
               <div className="flex flex-wrap justify-between gap-x-2 gap-y-0.5 font-mono-tabular text-ink-muted">
@@ -164,6 +179,13 @@ export function DropletControls({
                 </span>
               </div>
             )}
+            <div className="text-[11px] leading-snug text-ink-muted">
+              {locale === "ru"
+                ? "Ядерная паста — реальная астрофизическая материя коры нейтронных звёзд (10⁻¹⁵ м), тогда как оболочка Капли в книге — фантастический макроскопический аналог."
+                : locale === "zh-CN"
+                  ? "核面食是真实中子星壳层的致密核物质（飞米尺度），而小说中的“水滴”是宏观强相互作用科幻材质。"
+                  : "Nuclear pasta is real neutron-star crust matter (~10⁻¹⁵ m), whereas the Trisolaran Droplet hull is sci-fi strong-interaction matter."}
+            </div>
           </div>
         </div>
       )}

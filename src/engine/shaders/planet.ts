@@ -101,10 +101,11 @@ export const SURFACE_SKY_FRAGMENT = /* glsl */ `
       float hgWide = (1.0 - g1 * g1) / (4.0 * 3.14159265 * safePow(max(0.05, 1.0 + g1 * g1 - 2.0 * g1 * cosTheta), 1.5));
       float hgCore = (1.0 - g2 * g2) / (4.0 * 3.14159265 * safePow(max(0.018, 1.0 + g2 * g2 - 2.0 * g2 * cosTheta), 1.5));
 
-      float mieGlow = hgWide * 0.19 + hgCore * 0.036;
-      vec3 dustGold = mix(horizon, transmittedSun * vec3(1.18, 0.96, 0.72), 0.72);
-      sky += dustGold * horizonBand * safePow(posCos, 2.2) * twilight * (0.34 + 0.48 * lowSun) * weight;
-      sky += transmittedSun * vec3(1.10, 0.98, 0.82) * (mieGlow + 0.045 * rayPhase * (1.0 - viewTransM.b)) * aboveHor * weight;
+      float mieGlow = hgWide * (0.23 + 0.10 * dustLoad) + hgCore * (0.045 + 0.025 * dustLoad);
+      vec3 dustGold = mix(horizon, transmittedSun * vec3(1.42, 0.88, 0.42), 0.78);
+      float horizonPerspective = horizonBand * (0.55 + 0.45 * safePow(posCos, 1.65));
+      sky += dustGold * horizonPerspective * twilight * (0.38 + 0.62 * lowSun) * weight;
+      sky += transmittedSun * vec3(1.16, 0.96, 0.74) * (mieGlow + 0.060 * rayPhase * (1.0 - viewTransM.b)) * aboveHor * weight;
 
       // Exact analytical circular solar disc directly in sky dome (crisp limb, zero blurry cloud bloom)
       float angR = clamp(uStarAngRad[i], 0.00105, 0.245);
@@ -116,12 +117,14 @@ export const SURFACE_SKY_FRAGMENT = /* glsl */ `
         float mu = sqrt(max(0.0, 1.0 - rNorm * rNorm));
         float limb = 1.0 - 0.52 * (1.0 - mu) - 0.24 * (1.0 - mu) * (1.0 - mu);
         vec3 discTint = mix(transmittedSun * vec3(1.22, 0.90, 0.48), transmittedSun, 0.35);
-        vec3 discCol = mix(discTint * 1.65, vec3(1.55, 1.38, 1.05), 0.22 * mu * mu) * limb;
+        vec3 discCol = mix(discTint * 1.82, vec3(1.72, 1.46, 1.04), 0.26 * mu * mu) * limb;
         sky = mix(sky, discCol, discMask * aboveHor);
       }
-      // Razor-tight chromospheric K-corona aureole right around the resolved solar limb
-      float kCorona = exp(-max(0.0, theta - angR) / max(0.0035, angR * 0.20)) * smoothstep(-0.03, 0.03, d.y) * aboveHor;
-      sky += transmittedSun * kCorona * 0.24 * clamp(weight, 0.25, 1.1);
+      // Warm forward-scattering aureole: broad enough to read in dust, tight enough to preserve the disc edge.
+      float aureoleWidth = max(0.0045, angR * (0.20 + 0.08 * dustLoad));
+      float kCorona = exp(-max(0.0, theta - angR) / aureoleWidth) * smoothstep(-0.03, 0.03, d.y) * aboveHor;
+      vec3 aureole = mix(transmittedSun, vec3(1.54, 0.72, 0.22), 0.56 * lowSun);
+      sky += aureole * kCorona * (0.32 + 0.12 * dustLoad) * clamp(weight, 0.25, 1.1);
     }
 
     // Anti-solar Belt of Venus
@@ -129,8 +132,8 @@ export const SURFACE_SKY_FRAGMENT = /* glsl */ `
     float venusBand = exp(-(dVenus * dVenus)) * twilightDome * (1.0 - uTempNorm * 0.45);
     sky += vec3(0.28, 0.12, 0.22) * venusBand * 0.55;
 
-    // Night sky Milky Way rift & crisp pinpoint stars
-    float nightFactor = (1.0 - uDaylight) * smoothstep(0.01, 0.22, d.y);
+    // Night sky Milky Way rift & crisp pinpoint stars (strictly suppressed in daylight)
+    float nightFactor = (1.0 - smoothstep(0.04, 0.35, uDaylight)) * smoothstep(0.01, 0.22, d.y);
     if (nightFactor > 0.01) {
       float dGal = d.x * 0.52 + d.z * 0.68 - 0.14;
       float galRift = sin(d.x * 11.0 - d.z * 9.0) * 0.5 + 0.5;

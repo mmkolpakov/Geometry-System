@@ -29,6 +29,8 @@ const REQUIRED_GLBS = [
   "droplet_strongforce.glb",
   "bunker_oneill.glb",
   "space_elevator_terminal.glb",
+  "tiangong_css.glb",
+  "curvature_halo.glb",
 ];
 const REQUIRED_REMASTERED_GLBS = new Set([
   "cassini.glb",
@@ -37,6 +39,15 @@ const REQUIRED_REMASTERED_GLBS = new Set([
   "droplet_strongforce.glb",
   "bunker_oneill.glb",
   "space_elevator_terminal.glb",
+  "tiangong_css.glb",
+  "curvature_halo.glb",
+]);
+const CAD_LIMITS = new Map([
+  ["dreadnought_hero.glb", 450_000],
+  ["space_elevator_terminal.glb", 280_000],
+  ["bunker_oneill.glb", 280_000],
+  ["tiangong_css.glb", 260_000],
+  ["curvature_halo.glb", 260_000],
 ]);
 const REQUIRED_TRACKS = ["interstellar.mp3", "kino-pulse.mp3", "solaris-80s.mp3", "vangelis-cosmos.mp3", "glass-minimal.mp3"];
 const DRACO_FILES = ["public/draco/draco_decoder.wasm", "public/draco/draco_wasm_wrapper.js"];
@@ -115,6 +126,14 @@ for (const file of modelFiles) {
   );
   if (REQUIRED_REMASTERED_GLBS.has(file) && !remastered) {
     throw new Error(`Hero/remastered GLB missing remastered extras flag: ${full}`);
+  }
+  if (CAD_LIMITS.has(file)) {
+    const limit = CAD_LIMITS.get(file);
+    if (statSync(full).size > limit) throw new Error(`${file} exceeds ${limit} bytes`);
+    if (!hasDraco || !gltf.images?.length || gltf.images.some(i => i.mimeType !== "image/webp") ||
+        !gltf.materials?.some(m => m.normalTexture && m.occlusionTexture)) {
+      throw new Error(`${file} requires Draco and baked WebP normals + occlusion`);
+    }
   }
   if (file === "cassini.glb" && primitives > 40) {
     throw new Error(`cassini.glb should be remastered to <= 40 primitives (found ${primitives})`);

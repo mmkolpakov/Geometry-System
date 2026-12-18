@@ -5,6 +5,7 @@
  */
 
 import * as THREE from "three";
+import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { ASTRO } from "../../../domain/constants";
 import { evaluateKeplerPoint } from "../../../domain/kepler";
 import {
@@ -24,6 +25,7 @@ import { upgradeGroupWithNASA_GLB } from "../../modelUtils";
 import {
   buildArktikaSatellite,
   buildEuropaClipper,
+  buildGlonassConstellation,
   buildISSStation,
   buildJWSTObservatory,
   buildStarmanRoadster,
@@ -130,6 +132,7 @@ export class SolarSatellitesController {
       } else if (st.id === "tiangong") {
         mesh = buildTiangongStation(assets.metalNormalTex, assets.envMap, st.id);
         mesh.scale.setScalar(0.20);
+        upgradeGroupWithNASA_GLB(mesh, "./models/tiangong_css.glb", 0.175, assets, st.id, [0.55, 0, 0]);
         const clampedTg = { ...st, eccentricity: Math.min(0.02, st.eccentricity) };
         this.stationData.set(st.id, clampedTg);
         addLoop(clampedTg, 0.172, 0.02, PALETTE.amber, 0.52);
@@ -145,38 +148,45 @@ export class SolarSatellitesController {
       this.earthRealOrbitGroup.add(mesh);
       this.targets.set(st.id, {
         object: mesh,
-        flyDist: (phys) => (phys ? 0.016 : 0.24),
+        flyDist: (phys) => (phys ? 0.007 : 0.12),
         bias: "default",
       });
     }
 
     this.glonassData = orbitals.glonass;
     if (this.glonassData.length > 0) {
-      this.glonassMesh = new THREE.InstancedMesh(
-        new THREE.CylinderGeometry(0.0022, 0.0022, 0.006, 6),
-        new THREE.MeshStandardMaterial({
-          color: "#dfa854",
-          emissive: "#6b4814",
-          emissiveIntensity: 0.45,
-          metalness: 0.8,
-          roughness: 0.25,
-        }),
-        this.glonassData.length,
-      );
+      this.glonassMesh = buildGlonassConstellation(this.glonassData.length, assets.metalNormalTex, assets.envMap);
       this.glonassMesh.frustumCulled = false;
       this.earthRealOrbitGroup.add(this.glonassMesh);
     }
 
     this.starlinkData = orbitals.starlinkSample;
     if (this.starlinkData.length > 0) {
+      const bus = new THREE.BoxGeometry(0.0016, 0.00036, 0.0011).toNonIndexed();
+      const antenna = new THREE.CylinderGeometry(0.00035, 0.00035, 0.00025, 8)
+        .translate(0, -0.00025, 0)
+        .toNonIndexed();
+      const solarMast = new THREE.BoxGeometry(0.0002, 0.0002, 0.0034)
+        .translate(0, 0.00015, 0.0018)
+        .toNonIndexed();
+      const solarWing = new THREE.BoxGeometry(0.0012, 0.00012, 0.0032)
+        .rotateX(0.18)
+        .translate(0, 0.00055, 0.0023)
+        .toNonIndexed();
+      const mergedStarlink = mergeGeometries([bus, antenna, solarMast, solarWing], false);
+      bus.dispose();
+      antenna.dispose();
+      solarMast.dispose();
+      solarWing.dispose();
       this.starlinkMesh = new THREE.InstancedMesh(
-        new THREE.BoxGeometry(0.0026, 0.0008, 0.0044),
+        mergedStarlink ?? new THREE.BoxGeometry(0.0016, 0.00035, 0.0028),
         new THREE.MeshStandardMaterial({
-          color: "#7ad8f4",
-          emissive: "#1f5a74",
-          emissiveIntensity: 0.45,
-          metalness: 0.72,
-          roughness: 0.28,
+          color: "#9bc8e4",
+          emissive: "#163b52",
+          emissiveIntensity: 0.28,
+          metalness: 0.84,
+          roughness: 0.24,
+          envMap: assets.envMap,
         }),
         this.starlinkData.length,
       );
@@ -195,13 +205,16 @@ export class SolarSatellitesController {
       if (p.id === "jwst") {
         upgradeGroupWithNASA_GLB(m, "./models/jwst.glb", 0.052, assets, p.id, [0, Math.PI, 0]);
       } else if (p.id === "europa-clipper") {
-        upgradeGroupWithNASA_GLB(m, "./models/juno.glb", 0.18, assets, p.id, [Math.PI / 2, 0, 0]);
+        for (const part of m.children) {
+          part.scale.multiplyScalar(0.33);
+          part.position.multiplyScalar(0.33);
+        }
       }
       this.deepSpaceMarkers.set(p.id, m);
       this.deepSpaceGroup.add(m);
       this.targets.set(p.id, {
         object: m,
-        flyDist: (phys) => (phys ? 0.022 : p.id === "jwst" ? 0.24 : 0.56),
+        flyDist: (phys) => (phys ? 0.010 : p.id === "jwst" ? 0.14 : 0.42),
         bias: "default",
       });
     }
@@ -324,7 +337,7 @@ export class SolarSatellitesController {
             const el = this.glonassData[i];
             evaluateKeplerPoint(el, 0.258, satSimSec * el.meanMotion * 0.16, this.tmpKepler);
             d.position.set(this.tmpKepler.x, this.tmpKepler.y, this.tmpKepler.z);
-            d.rotation.set(satSimSec + i, i, 0);
+            d.lookAt(0, 0, 0);
             d.scale.setScalar(1);
             d.updateMatrix();
             this.glonassMesh.setMatrixAt(i, d.matrix);
@@ -338,13 +351,13 @@ export class SolarSatellitesController {
             const el = this.starlinkData[i];
             evaluateKeplerPoint(
               el,
-              0.208 + (i % 4) * 0.002,
+              0.203 + (i % 7) * 0.0014 + ((i * 3) % 11) * 0.00025,
               satSimSec * el.meanMotion * 0.16,
               this.tmpKepler,
             );
             d.position.set(this.tmpKepler.x, this.tmpKepler.y, this.tmpKepler.z);
-            d.rotation.set(0, satSimSec + i, 0);
-            d.scale.setScalar(1);
+            d.lookAt(0, 0, 0);
+            d.scale.setScalar(0.85);
             d.updateMatrix();
             this.starlinkMesh.setMatrixAt(i, d.matrix);
           }

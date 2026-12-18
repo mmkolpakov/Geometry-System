@@ -39,11 +39,7 @@ export class SolarEraStructures {
 
   private readonly earthElevatorTiltPivot = new THREE.Group();
   private climberPhase = 0;
-  private crisisEarthElevators: {
-    group: THREE.Group;
-    climbers: THREE.Mesh[];
-    topRadius: number;
-  } | null = null;
+  private crisisEarthElevators: ReturnType<typeof buildSpaceElevators> | null = null;
   private crisisGWArray: THREE.Group | null = null;
   crisisDoomsdayFleet: THREE.Group | null = null;
   private readonly crisisSpaceGroup = new THREE.Group();
@@ -88,30 +84,29 @@ export class SolarEraStructures {
     if (this.crisisEarthElevators) return;
     const { assets } = this.ctx;
     this.crisisEarthElevators = buildSpaceElevators(
-      0.145,
+      PLANET_VISUALS.earth.radius,
       assets.metalNormalTex,
       "space-elevator",
       assets.envMap,
     );
     this.crisisEarthElevators.group.visible = false;
     this.earthElevatorTiltPivot.add(this.crisisEarthElevators.group);
-    const elevGroup = this.crisisEarthElevators.group;
-    const topR = this.crisisEarthElevators.topRadius;
-    for (let i = 0; i < 3; i++) {
-      const ang = (i / 3) * Math.PI * 2;
+    for (const arm of this.crisisEarthElevators.arms) {
       void assets
-        .loadNormalizedGLB("./models/space_elevator_terminal.glb", 0.056)
+        .loadNormalizedGLB("./models/space_elevator_terminal.glb", 0.072)
         .then((term) => {
           if (!term) return;
-          term.position.set(Math.cos(ang) * topR, 0, -Math.sin(ang) * topR);
-          term.rotation.y = ang;
+          term.traverse(part => {
+            if (/_(centrifuge|rotor_ports)$/.test(part.name)) arm.rotors.push(part);
+          });
+          arm.fallback.visible = false;
           tagObjectTree(term, "space-elevator");
-          elevGroup.add(term);
+          arm.mount.add(term);
         });
     }
     this.targets.set("space-elevator", {
-      object: this.earthInertialGroup,
-      flyDist: (physical) => (physical ? 0.045 : 0.82),
+      object: this.crisisEarthElevators.arms[0]?.mount ?? this.earthInertialGroup,
+      flyDist: (physical) => (physical ? 0.015 : 0.25),
       bias: "default",
     });
   }
@@ -157,12 +152,12 @@ export class SolarEraStructures {
 
     this.targets.set("staircase-probe", {
       object: this.staircaseProbe,
-      flyDist: (physical) => (physical ? 0.07 : 0.92),
+      flyDist: (physical) => (physical ? 0.055 : 0.72),
       bias: "default",
     });
     this.targets.set("gravity-bluespace", {
       object: this.gravityBlueSpace,
-      flyDist: (physical) => (physical ? 0.085 : 1.05),
+      flyDist: (physical) => (physical ? 0.075 : 0.92),
       bias: "default",
     });
 
@@ -272,9 +267,10 @@ export class SolarEraStructures {
 
     void assets.loadNormalizedGLB("./models/bunker_oneill.glb", extent).then((hero) => {
       if (!hero) return;
+      // Preserve the baked finishes. Registry clones share their materials.
       hero.position.set(...pos);
       hero.rotation.set(...rotEuler);
-      hero.userData.spinner = hero;
+      hero.userData.spinner = hero.getObjectByName("bunker_oneill_root");
       tagObjectTree(hero, tagId);
       fallback.visible = false;
       parentRoot.add(hero);
@@ -296,23 +292,23 @@ export class SolarEraStructures {
       this.mountBunkerHero(this.bunkerJupiterRoot, spec.pos, spec.rot, 0.25, "bunker-jupiter", spec.accent);
     }
     this.bunkerJupiterRoot.add(
-      new THREE.PointLight("#ffd696", 0.62, 2.4, 1.5),
-      new THREE.PointLight("#d88442", 0.42, 2.2, 1.5),
+      new THREE.PointLight("#ffd696", 0.24, 2.2, 1.5),
+      new THREE.PointLight("#d88442", 0.16, 2.0, 1.5),
     );
 
     // Book III Canon: Halo City sits in Jupiter's shadow/L2 cluster
     this.mountBunkerHero(this.haloCityRoot, [0, 0, 0], [0.2, 0.6, 0], 0.27, "halo-city", "#9ce4ff");
-    this.haloCityRoot.add(new THREE.PointLight("#9ce4ff", 0.68, 2.2, 1.5));
+    this.haloCityRoot.add(new THREE.PointLight("#9ce4ff", 0.32, 1.8, 1.5));
 
     // Saturn Shadow Bunker Ring Cities
     this.mountBunkerHero(this.bunkerSaturnRoot, [0, 0, 0], [-0.15, 0.5, 0.2], 0.24, "bunker-saturn", "#ffd480");
-    this.bunkerSaturnRoot.add(new THREE.PointLight("#ffd696", 0.65, 2.0, 1.5));
+    this.bunkerSaturnRoot.add(new THREE.PointLight("#ffd696", 0.32, 1.8, 1.5));
 
     this.mountBunkerHero(this.bunkerUranusRoot, [0, 0, 0], [0.22, -0.3, 0.15], 0.21, "bunker-uranus", "#8ce8d8");
-    this.bunkerUranusRoot.add(new THREE.PointLight("#8ce8d8", 0.95, 1.8, 1.5));
+    this.bunkerUranusRoot.add(new THREE.PointLight("#8ce8d8", 0.38, 1.6, 1.5));
 
     this.mountBunkerHero(this.bunkerNeptuneRoot, [0, 0, 0], [-0.2, 0.35, -0.15], 0.21, "bunker-neptune", "#8eb8ff");
-    this.bunkerNeptuneRoot.add(new THREE.PointLight("#8eb8ff", 0.95, 1.8, 1.5));
+    this.bunkerNeptuneRoot.add(new THREE.PointLight("#8eb8ff", 0.38, 1.6, 1.5));
 
     for (const [id, rad] of [
       ["jupiter", 0.34],
@@ -360,12 +356,12 @@ export class SolarEraStructures {
 
     this.targets.set("bunker-jupiter", {
       object: this.bunkerJupiterRoot,
-      flyDist: (physical) => (physical ? 0.068 : 0.95),
+      flyDist: (physical) => (physical ? 0.055 : 0.62),
       bias: "bunker",
     });
     this.targets.set("halo-city", {
       object: this.haloCityRoot,
-      flyDist: (physical) => (physical ? 0.068 : 0.95),
+      flyDist: (physical) => (physical ? 0.042 : 0.44),
       bias: "bunker",
     });
     this.targets.set("bunker-saturn", {
@@ -422,12 +418,7 @@ export class SolarEraStructures {
           this.climberPhase =
             (this.climberPhase + dt * Math.min(2.4, Math.max(0.12, state.solarSpeed * 0.08)) * 0.22) % 1;
         }
-        const { climbers, topRadius } = this.crisisEarthElevators;
-        for (let i = 0; i < climbers.length; i++) {
-          const cyc = (this.climberPhase + i * 0.33) % 1;
-          const tri = 1 - Math.abs(cyc * 2 - 1);
-          climbers[i].position.x = THREE.MathUtils.lerp(0.15, topRadius * 0.94, tri);
-        }
+        this.crisisEarthElevators.animate(this.climberPhase, elapsed);
       }
     }
 
@@ -511,8 +502,9 @@ export class SolarEraStructures {
           this.haloCityRoot.position.y += physical ? propR * 0.85 : 0.24;
           this.haloCityRoot.scale.setScalar(physical ? relScale : 1.0);
           this.haloCityRoot.lookAt(planet.position);
-          const haloSpin = this.haloCityRoot.children[0]?.userData.spinner as THREE.Group | undefined;
-          if (haloSpin) haloSpin.rotation.z += dt * 0.45;
+          for (const city of this.haloCityRoot.children) {
+            if (city.visible && city.userData.spinner) city.userData.spinner.rotation.z += dt * 0.45;
+          }
         }
         for (const ch of root.children) {
           const sp = ch.userData.spinner as THREE.Group | undefined;

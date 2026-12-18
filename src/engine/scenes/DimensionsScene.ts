@@ -49,7 +49,7 @@ const MAX_SLICE_VERTS = 1200;
 const MAX_SLICE_EDGE_VERTS = 512;
 const HOPF_LAT = 4;
 const HOPF_PER = 8;
-const HOPF_STEPS = 36;
+const HOPF_STEPS = 72;
 
 export class DimensionsScene implements ISceneController {
   readonly actId = "dimensions" as const;
@@ -96,6 +96,7 @@ export class DimensionsScene implements ISceneController {
   private haloCoils: THREE.MeshBasicMaterial[] = [];
   private haloPlumeMat: THREE.ShaderMaterial | null = null;
   private flattenPlane: THREE.Mesh;
+  private foilCard: THREE.Mesh;
   private flattenPlaneMat: THREE.ShaderMaterial;
   private localFlatten = useObservatoryStore.getState().flattenProgress;
   private lastStoreFlatten = this.localFlatten;
@@ -433,16 +434,44 @@ export class DimensionsScene implements ISceneController {
     this.flattenPlane.position.set(3.6, 0.0, 0);
     this.flatten2DGroup.add(this.flattenPlane);
 
+    this.foilCard = new THREE.Mesh(new THREE.PlaneGeometry(0.88, 0.56), new THREE.ShaderMaterial({
+      vertexShader: DUAL_VECTOR_FOIL_VERTEX,
+      fragmentShader: /* glsl */ `
+        varying vec2 vUv;
+        uniform float uTime;
+        void main() {
+          vec2 d = (abs(vUv - 0.5) - 0.34) * vec2(1.57, 1.0);
+          float edge = max(d.x, d.y);
+          float aa = max(fwidth(edge), 0.002);
+          float face = 1.0 - smoothstep(-aa, aa, edge);
+          float rim = 1.0 - smoothstep(0.0, 1.5 * aa, abs(edge));
+          float glow = exp(-abs(edge) * 32.0);
+          float sheen = 0.5 + 0.5 * sin(9.0 * vUv.x + 4.0 * vUv.y - uTime * 1.7);
+          vec3 tint = mix(vec3(0.14, 0.49, 0.87), vec3(1.6, 1.35, 0.73), sheen);
+          vec3 color = mix(vec3(0.46, 0.91, 1.4), tint, face) + rim * vec3(2.1, 2.4, 2.5);
+          gl_FragColor = vec4(color, min(1.0, 0.88 * face + 0.73 * glow + rim));
+        }`,
+      uniforms: { uTime: ctx.uGlobalTime },
+      side: THREE.DoubleSide, transparent: true, depthWrite: false,
+    }));
+    this.foilCard.rotation.set(-0.52, 0.24, -0.24);
+    this.foilCard.renderOrder = 2;
+    this.flatten2DGroup.add(this.foilCard);
+    // Frame the outgoing ship as well as the Sun; wave distances stay in system units.
+
     // Hard-sci-fi Halo curvature-drive ship escaping at v = c
     const {
       ship: haloCraft,
       coilMaterials,
       plumeMaterial,
-    } = buildCurvatureStarship(assets.metalNormalTex, assets.envMap, assets.hullPBR);
-    haloCraft.scale.setScalar(0.32);
+    } = buildCurvatureStarship(assets);
+    haloCraft.scale.setScalar(0.54);
     this.haloCoils = coilMaterials;
     this.haloPlumeMat = plumeMaterial;
     this.haloEscapeShip.add(haloCraft);
+    const haloFill = new THREE.PointLight("#c7e4ff", 2.4, 9.5, 1.5);
+    haloFill.position.set(0.8, 0.9, 1.2);
+    this.haloEscapeShip.add(haloFill);
     this.haloEscapeShip.position.set(2.1, 0.45, 1.35);
     this.haloEscapeShip.rotation.y = -0.45;
     this.flatten2DGroup.add(this.haloEscapeShip);
@@ -655,9 +684,16 @@ export class DimensionsScene implements ISceneController {
       }
     } else {
       // Unified y = 0 Dual-Vector Foil 2D dimensional collapse
+      const canvas = ctx.renderer.domElement;
+      const aspect = canvas.clientWidth / Math.max(1, canvas.clientHeight);
+      const scale = THREE.MathUtils.clamp(aspect * 0.69, 0.26, 0.65);
+      this.flatten2DGroup.scale.setScalar(scale);
+      this.flatten2DGroup.position.x = -scale * 1.22;
       const f = this.localFlatten;
       const foilX = THREE.MathUtils.lerp(3.6, 0.2, f);
       this.flattenPlane.position.set(foilX, 0.0, 0);
+      this.foilCard.position.set(foilX, 0.18, 0);
+      this.foilCard.rotation.z = -0.24 + 0.045 * Math.sin(elapsed);
       this.flattenPlaneMat.uniforms.uProgress.value = f;
       this.flattenPlaneMat.uniforms.uTime.value = elapsed;
       this.flattenPlaneMat.uniforms.uFoilOrigin.value.set(foilX, 0);
@@ -707,13 +743,24 @@ export class DimensionsScene implements ISceneController {
         this.haloPlumeMat.uniforms.uOpacity.value = 0.88;
       }
       if (this.haloEscapeShip.visible) {
-        const pt = ctx.projectToScreen(this.haloEscapeShip.position);
+        const pt = ctx.projectToScreen(this.haloEscapeShip.getWorldPosition(this.tmpA));
         labelsOut.push({
           id: "dim-halo-ship",
           text: ui.sceneLabels.haloEscapeShip,
           x: pt.x,
           y: pt.y,
           visible: pt.visible,
+          accent: true,
+        });
+      }
+      if (this.foilCard.visible) {
+        const foilPt = ctx.projectToScreen(this.foilCard.getWorldPosition(this.tmpA));
+        labelsOut.push({
+          id: "dim-foil-card",
+          text: ui.sceneLabels.dualVectorFoil,
+          x: foilPt.x,
+          y: foilPt.y,
+          visible: foilPt.visible,
           accent: true,
         });
       }
