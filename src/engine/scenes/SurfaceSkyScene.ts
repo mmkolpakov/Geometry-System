@@ -89,8 +89,8 @@ export class SurfaceSkyScene implements ISceneController {
   readonly actId = "surface-sky" as const;
   readonly group = new THREE.Group();
   readonly camera: CameraPreset = {
-    pos: [0, 2.08, 9.6],
-    target: [0, 2.113, 9.352],
+    pos: [0, 1.62, 10.6],
+    target: [0, 1.67, 10.35],
     fov: 52,
     near: 0.1,
     far: 420,
@@ -105,7 +105,7 @@ export class SurfaceSkyScene implements ISceneController {
     rotateSpeed: 0.85,
   };
 
-  private readonly fog = new THREE.FogExp2("#8d6b3e", 0.0088);
+  private readonly fog = new THREE.FogExp2("#9e7840", 0.0082);
   private surfaceLocalTime = 0;
   private skyDomeMat: THREE.ShaderMaterial;
   private cloudDomeMat: THREE.ShaderMaterial;
@@ -214,9 +214,9 @@ export class SurfaceSkyScene implements ISceneController {
     const posAttr = planeGeo.attributes.position as THREE.BufferAttribute;
     const uvAttr = planeGeo.attributes.uv as THREE.BufferAttribute;
     const colArr = new Float32Array(posAttr.count * 3);
-    const cBasin = new THREE.Color("#9a7446");
-    const cSlope = new THREE.Color("#c5985e");
-    const cRidge = new THREE.Color("#e2bc80");
+    const cBasin = new THREE.Color("#b8884a");
+    const cSlope = new THREE.Color("#dfb36d");
+    const cRidge = new THREE.Color("#f4d492");
     const cTmp = new THREE.Color();
 
     for (let i = 0; i < posAttr.count; i++) {
@@ -249,17 +249,17 @@ export class SurfaceSkyScene implements ISceneController {
     planeGeo.computeVertexNormals();
 
     this.surfaceTerrainMat = new THREE.MeshPhysicalMaterial({
-      color: "#d9b783",
+      color: "#f2d69e",
       map: assets.terrainPBR.map,
       normalMap: assets.terrainPBR.normalMap,
-      normalScale: new THREE.Vector2(0.82, 0.82),
+      normalScale: new THREE.Vector2(1.15, 1.15),
       roughnessMap: assets.terrainPBR.roughnessMap,
       vertexColors: true,
-      roughness: 0.99,
+      roughness: 0.84,
       metalness: 0.0,
-      specularIntensity: 0.18,
+      specularIntensity: 0.32,
       ior: 1.40,
-      envMapIntensity: 0.04,
+      envMapIntensity: 0.08,
     });
     const terrain = new THREE.Mesh(planeGeo, this.surfaceTerrainMat);
     terrain.receiveShadow = true;
@@ -780,14 +780,14 @@ export class SurfaceSkyScene implements ISceneController {
   getEnvironment(): ActEnvironmentConfig {
     return {
       selfLit: true,
-      ambientIntensity: 0.20,
+      ambientIntensity: 0.18,
       keyIntensity: 0,
-      environmentIntensity: 0.16,
+      environmentIntensity: 0.14,
       showAmbientStars: false,
       showMilkyWay: false,
-      bloomStrength: 0.19,
-      bloomThreshold: 1.0,
-      toneMappingExposure: 1.01,
+      bloomStrength: 0.26,
+      bloomThreshold: 1.08,
+      toneMappingExposure: 0.96,
       shadowMapEnabled: true,
       fog: this.fog,
     };
@@ -840,10 +840,10 @@ export class SurfaceSkyScene implements ISceneController {
       }
       const best = sky.stars[bestIdx];
       this.surfaceYawOffsetRad = best
-        ? THREE.MathUtils.degToRad(best.azimuthDeg - 8.5)
+        ? THREE.MathUtils.degToRad(best.azimuthDeg - 13.5)
         : 0;
-      const altDeg = best?.altitudeDeg ?? 13.5;
-      this.surfaceAltOffsetDeg = THREE.MathUtils.clamp(altDeg, 10.5, 15.5) - altDeg;
+      const altDeg = best?.altitudeDeg ?? 16.5;
+      this.surfaceAltOffsetDeg = THREE.MathUtils.clamp(altDeg, 14.5, 18.5) - altDeg;
 
       for (let i = 0; i < 3; i++) {
         const s = sky.stars[i];
@@ -1007,30 +1007,30 @@ export class SurfaceSkyScene implements ISceneController {
       }
     }
 
-    this.tmpColA.setRGB(0.26, 0.24, 0.21);
-    this.tmpColB.setRGB(0.54, 0.42, 0.28);
-    this.tmpColC.setRGB(0.68, 0.41, 0.20);
+    this.tmpColA.setRGB(0.28, 0.25, 0.21);
+    this.tmpColB.setRGB(0.62, 0.48, 0.28);
+    this.tmpColC.setRGB(0.74, 0.45, 0.20);
     if (tempNorm < 0.5) {
       this.fog.color.copy(this.tmpColA).lerp(this.tmpColB, tempNorm * 2);
     } else {
       this.fog.color.copy(this.tmpColB).lerp(this.tmpColC, (tempNorm - 0.5) * 2);
     }
     this.fog.color.multiplyScalar(0.18 + 0.82 * daylight);
-    this.surfaceHemiLight.intensity = 0.55 + 0.95 * daylight;
+    this.surfaceHemiLight.intensity = 0.68 + 1.05 * daylight;
     this.surfaceHemiLight.color.copy(this.fog.color).lerp(this.tmpColB, 0.65);
 
-    this.tmpColA.set("#dcba88");
-    this.tmpColB.set("#f2d6a6");
-    this.tmpColC.set("#ebb87e");
+    this.tmpColA.set("#ecd098");
+    this.tmpColB.set("#f8dfa8");
+    this.tmpColC.set("#f2c686");
     this.surfaceTerrainMat.color.copy(
       tempNorm < 0.5
         ? this.tmpColA.lerp(this.tmpColB, tempNorm * 2)
         : this.tmpColB.lerp(this.tmpColC, (tempNorm - 0.5) * 2),
     );
-    this.surfaceTerrainMat.roughness = tempNorm < 0.35 ? 0.92 + tempNorm * 0.14 : 0.98;
+    this.surfaceTerrainMat.roughness = tempNorm < 0.35 ? 0.78 + tempNorm * 0.16 : 0.84;
 
     this.dustShaftMat.uniforms.uTime.value = sTime;
-    this.dustShaftMat.uniforms.uStrength.value = 0.24 * THREE.MathUtils.smoothstep(daylight, 0.08, 0.55);
+    this.dustShaftMat.uniforms.uStrength.value = 0.28 * THREE.MathUtils.smoothstep(daylight, 0.08, 0.55);
     const domColor = cols[dominantSunIdx] ?? this.tmpColB;
     (this.dustShaftMat.uniforms.uColor.value as THREE.Color)
       .copy(domColor)

@@ -176,8 +176,8 @@ export class ObservatoryEngine {
       }
     });
 
-    this.ambientLight = new THREE.AmbientLight("#8ca4c8", 0.34);
-    this.keyLight = new THREE.DirectionalLight("#fff5e6", 1.35);
+    this.ambientLight = new THREE.AmbientLight("#8ca4c8", 0.16);
+    this.keyLight = new THREE.DirectionalLight("#fff5e6", 1.05);
     this.keyLight.position.set(12, 16, 10);
     this.scene.add(this.ambientLight, this.keyLight);
 
@@ -261,9 +261,9 @@ export class ObservatoryEngine {
           Math.max(1, Math.floor(w * bloomDpr * bloomScale)),
           Math.max(1, Math.floor(h * bloomDpr * bloomScale)),
         ),
-        0.18,
-        0.52,
-        1.04,
+        0.34,
+        0.68,
+        1.18,
       );
       this.composer.addPass(this.bloomPass);
       this.vignettePass = new ShaderPass(LINEAR_VIGNETTE_SHADER);
@@ -341,7 +341,7 @@ export class ObservatoryEngine {
         ? Number((sorted[Math.min(sorted.length - 1, Math.floor(sorted.length * 0.95))] ?? 0).toFixed(2))
         : 0;
     return {
-      version: "22.0.0",
+      version: "23.0.0",
       timestamp: new Date().toISOString(),
       act: state.act,
       depth: state.depth,
@@ -544,14 +544,14 @@ export class ObservatoryEngine {
       this.ambientStars.geometry.setDrawRange(0, act === "dark-forest" ? Infinity : 2800);
     }
     this.milkyWayDome.visible = env.showMilkyWay ?? true;
-    this.renderer.toneMappingExposure = env.toneMappingExposure ?? 1.0;
+    this.renderer.toneMappingExposure = env.toneMappingExposure ?? 0.88;
     if (this.bloomPass) {
-      this.bloomPass.strength = env.bloomStrength ?? 0.18;
-      this.bloomPass.threshold = env.bloomThreshold ?? 1.04;
+      this.bloomPass.strength = env.bloomStrength ?? 0.34;
+      this.bloomPass.threshold = env.bloomThreshold ?? 1.18;
     }
-    this.keyLight.intensity = env.keyIntensity ?? (env.selfLit ? 0 : 1.48);
-    this.ambientLight.intensity = env.ambientIntensity ?? (env.selfLit ? 0.14 : 0.32);
-    this.scene.environmentIntensity = env.environmentIntensity ?? (env.selfLit ? 0.45 : 0.72);
+    this.keyLight.intensity = env.keyIntensity ?? (env.selfLit ? 0 : 1.05);
+    this.ambientLight.intensity = env.ambientIntensity ?? (env.selfLit ? 0.12 : 0.16);
+    this.scene.environmentIntensity = env.environmentIntensity ?? (env.selfLit ? 0.24 : 0.32);
     this.renderer.shadowMap.enabled = env.shadowMapEnabled ?? false;
     this.scene.fog = env.fog ?? null;
 

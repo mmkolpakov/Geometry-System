@@ -282,11 +282,14 @@ export class TripleSunsScene implements ISceneController {
   getEnvironment(): ActEnvironmentConfig {
     return {
       selfLit: true,
-      ambientIntensity: 0.24,
+      ambientIntensity: 0.06,
       keyIntensity: 0,
+      environmentIntensity: 0.18,
       showAmbientStars: true,
       showMilkyWay: true,
-      bloomStrength: 0.28,
+      bloomStrength: 0.32,
+      bloomThreshold: 1.15,
+      toneMappingExposure: 0.88,
       shadowMapEnabled: false,
       fog: null,
     };

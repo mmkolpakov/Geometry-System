@@ -9,6 +9,7 @@
 export const LINEAR_VIGNETTE_SHADER = {
   uniforms: {
     tDiffuse: { value: null },
+    uVignette: { value: 0.32 },
   },
   vertexShader: /* glsl */ `
     varying vec2 vUv;
@@ -19,12 +20,13 @@ export const LINEAR_VIGNETTE_SHADER = {
   `,
   fragmentShader: /* glsl */ `
     uniform sampler2D tDiffuse;
+    uniform float uVignette;
     varying vec2 vUv;
 
     vec3 streakTap(vec2 uv, float w) {
       vec3 c = max(texture2D(tDiffuse, clamp(uv, vec2(0.001), vec2(0.999))).rgb, vec3(0.0));
       float l = dot(c, vec3(0.2126, 0.7152, 0.0722));
-      float excess = max(0.0, l - 1.65) / max(l, 1e-4);
+      float excess = max(0.0, l - 2.1) / max(l, 1e-4);
       return c * excess * w;
     }
 
@@ -43,8 +45,8 @@ export const LINEAR_VIGNETTE_SHADER = {
       vec3 anamorphicTint = vec3(0.92, 0.96, 1.06);
 
       vec2 d = vUv - 0.5;
-      float vignette = clamp(1.0 - 0.15 * dot(d, d), 0.0, 1.0);
-      gl_FragColor = vec4((baseCol + flare * anamorphicTint * 0.20) * vignette, tex.a);
+      float vignette = clamp(1.0 - uVignette * dot(d, d), 0.0, 1.0);
+      gl_FragColor = vec4((baseCol + flare * anamorphicTint * 0.34) * vignette, tex.a);
     }
   `,
 };
@@ -52,6 +54,7 @@ export const LINEAR_VIGNETTE_SHADER = {
 export const DISPLAY_DITHER_SHADER = {
   uniforms: {
     tDiffuse: { value: null },
+    uVignette: { value: 0.32 },
   },
   vertexShader: /* glsl */ `
     varying vec2 vUv;

@@ -101,7 +101,7 @@ export class PocketUniverseScene implements ISceneController {
       new THREE.LineBasicMaterial({
         color: "#8bc9e0",
         transparent: true,
-        opacity: 0.26,
+        opacity: 0.08,
         depthWrite: false,
       }),
     );
@@ -122,7 +122,7 @@ export class PocketUniverseScene implements ISceneController {
       depthWrite: false,
     });
     this.portalSphere = new THREE.Mesh(
-      new THREE.SphereGeometry(1, 48, 32),
+      new THREE.SphereGeometry(1, 96, 64),
       this.portalMat,
     );
     this.portalSphere.visible = false;
@@ -261,11 +261,14 @@ export class PocketUniverseScene implements ISceneController {
   getEnvironment(): ActEnvironmentConfig {
     return {
       selfLit: false,
-      ambientIntensity: 0.48,
-      keyIntensity: 1.35,
+      ambientIntensity: 0.12,
+      keyIntensity: 0.95,
+      environmentIntensity: 0.28,
       showAmbientStars: true,
       showMilkyWay: true,
-      bloomStrength: 0.28,
+      bloomStrength: 0.34,
+      bloomThreshold: 1.16,
+      toneMappingExposure: 0.90,
       shadowMapEnabled: false,
       fog: null,
     };

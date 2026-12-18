@@ -19,8 +19,8 @@ import type {
 } from "../types";
 
 const CY_N = 5;
-const CY_U_STEPS = 18;
-const CY_V_STEPS = 18;
+const CY_U_STEPS = 26;
+const CY_V_STEPS = 24;
 const PATCH_COUNT = CY_N * CY_N; // All 25 Fermat quintic coordinate sheets
 const PATCH_VERTS = (CY_U_STEPS + 1) * (CY_V_STEPS + 1);
 const SURF_VERT_COUNT = PATCH_COUNT * PATCH_VERTS;
@@ -279,8 +279,14 @@ export class RedemptionCCCScene implements ISceneController {
       const hdrCol = new THREE.Color(...ringColors[i]);
 
       const ring = new THREE.Mesh(
-        new THREE.TorusGeometry(radius, 0.008, 10, 96),
-        new THREE.MeshBasicMaterial({ color: hdrCol, transparent: true, opacity: 0.28 }),
+        new THREE.TorusGeometry(radius, 0.015, 12, 112),
+        new THREE.MeshBasicMaterial({
+          color: hdrCol,
+          transparent: true,
+          opacity: 0.18,
+          depthWrite: false,
+          blending: THREE.AdditiveBlending,
+        }),
       );
       ring.rotation.x = Math.PI / 2;
       pivot.add(ring);
@@ -301,11 +307,14 @@ export class RedemptionCCCScene implements ISceneController {
   getEnvironment(): ActEnvironmentConfig {
     return {
       selfLit: false,
-      ambientIntensity: 0.48,
-      keyIntensity: 1.35,
+      ambientIntensity: 0.12,
+      keyIntensity: 0.95,
+      environmentIntensity: 0.28,
       showAmbientStars: true,
       showMilkyWay: true,
-      bloomStrength: 0.28,
+      bloomStrength: 0.34,
+      bloomThreshold: 1.16,
+      toneMappingExposure: 0.90,
       shadowMapEnabled: false,
       fog: null,
     };

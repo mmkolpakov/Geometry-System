@@ -47,7 +47,7 @@ class WarpMetricOverlay {
   private cTmp = new THREE.Color();
 
   constructor(ctx: EngineContext) {
-    const geo = new THREE.PlaneGeometry(5.6, 5.6, 56, 56);
+    const geo = new THREE.PlaneGeometry(6.4, 6.4, 112, 112);
     geo.rotateX(-Math.PI / 2);
     geo.setAttribute(
       "color",
@@ -70,14 +70,44 @@ class WarpMetricOverlay {
     );
     this.wireMesh = new THREE.Mesh(
       geo,
-      new THREE.MeshBasicMaterial({
+      new THREE.ShaderMaterial({
+        vertexShader: /* glsl */ `
+          varying vec3 vWorldPos;
+          varying vec3 vVertColor;
+          void main() {
+            vVertColor = color;
+            vec4 wp = modelMatrix * vec4(position, 1.0);
+            vWorldPos = wp.xyz;
+            gl_Position = projectionMatrix * viewMatrix * wp;
+          }
+        `,
+        fragmentShader: /* glsl */ `
+          varying vec3 vWorldPos;
+          varying vec3 vVertColor;
+          void main() {
+            float r = length(vWorldPos.xz);
+            float radialFade = 1.0 - smoothstep(1.95, 3.1, r);
+            if (radialFade <= 0.004) discard;
+            vec2 minorCoord = vWorldPos.xz * 2.5;
+            vec2 majorCoord = vWorldPos.xz * 0.5;
+            vec2 minorD = abs(fract(minorCoord - 0.5) - 0.5) / max(vec2(0.0005), fwidth(minorCoord));
+            vec2 majorD = abs(fract(majorCoord - 0.5) - 0.5) / max(vec2(0.0005), fwidth(majorCoord));
+            float minorLine = 1.0 - min(smoothstep(0.0, 1.25, minorD.x), smoothstep(0.0, 1.25, minorD.y));
+            float majorLine = 1.0 - min(smoothstep(0.0, 1.35, majorD.x), smoothstep(0.0, 1.35, majorD.y));
+            float alpha = clamp((minorLine * 0.07 + majorLine * 0.22) * radialFade, 0.0, 0.34);
+            if (alpha < 0.003) discard;
+            vec3 tint = mix(vec3(0.45, 0.82, 1.15), vVertColor * 1.45 + vec3(0.20, 0.35, 0.52), 0.55);
+            gl_FragColor = vec4(tint, alpha);
+          }
+        `,
         vertexColors: true,
-        wireframe: true,
         transparent: true,
-        opacity: 0.14,
         depthWrite: false,
+        blending: THREE.AdditiveBlending,
+        side: THREE.DoubleSide,
       }),
     );
+    this.wireMesh.position.y = 0.006;
     this.group.add(this.solidMesh, this.wireMesh);
 
     const built = buildCurvatureStarship(ctx.assets);
@@ -99,10 +129,10 @@ class WarpMetricOverlay {
       blending: THREE.AdditiveBlending,
     });
     const warpShell = new THREE.Mesh(
-      new THREE.SphereGeometry(0.96, 36, 24),
+      new THREE.SphereGeometry(0.96, 96, 64),
       this.warpShellMat,
     );
-    warpShell.scale.set(1.22, 0.92, 0.92);
+    warpShell.scale.set(1.36, 0.88, 0.88);
     this.shipGroup.add(warpShell);
 
     // Alcubierre exotic negative-energy belt shown exclusively for superluminal v >= c
@@ -408,11 +438,14 @@ export class GeometryCosmosScene implements ISceneController {
   getEnvironment(): ActEnvironmentConfig {
     return {
       selfLit: false,
-      ambientIntensity: 0.48,
-      keyIntensity: 1.35,
+      ambientIntensity: 0.12,
+      keyIntensity: 0.95,
+      environmentIntensity: 0.28,
       showAmbientStars: true,
       showMilkyWay: true,
-      bloomStrength: 0.28,
+      bloomStrength: 0.34,
+      bloomThreshold: 1.16,
+      toneMappingExposure: 0.90,
       shadowMapEnabled: false,
       fog: null,
     };

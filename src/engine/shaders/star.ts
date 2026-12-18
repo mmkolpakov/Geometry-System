@@ -20,9 +20,9 @@ export const GAIA_STAR_VERTEX = /* glsl */ `
     vec4 mvPos = modelViewMatrix * vec4(position, 1.0);
     float dist = max(1.5, -mvPos.z);
     float px = max(1.0, uPixelRatio);
-    float ptSize = aSize * uScale * px * (115.0 / pow(dist, 0.72));
-    gl_PointSize = clamp(ptSize, 1.35 * px, 18.0 * px);
-    vSpikeGain = smoothstep(6.5 * px, 13.0 * px, gl_PointSize);
+    float ptSize = aSize * uScale * px * (82.0 / pow(dist, 0.80));
+    gl_PointSize = clamp(ptSize, 0.9 * px, 9.0 * px);
+    vSpikeGain = smoothstep(4.2 * px, 8.2 * px, gl_PointSize);
     vAlpha = clamp(1.35 / pow(dist * 0.015 + 1.0, 0.42), 0.28, 1.0);
     gl_Position = projectionMatrix * mvPos;
   }
@@ -38,12 +38,12 @@ export const GAIA_STAR_FRAGMENT = /* glsl */ `
     float r = length(uv);
     if (r > 0.5) discard;
     float core = exp(-r * r * 30.0);
-    float halo = exp(-r * 6.8) * 0.38;
+    float halo = exp(-r * 6.8) * 0.20;
     float spikeH = exp(-abs(uv.y) * 28.0) * exp(-abs(uv.x) * 6.5);
     float spikeV = exp(-abs(uv.x) * 28.0) * exp(-abs(uv.y) * 6.5);
-    float diffraction = (spikeH + spikeV) * 0.34 * vSpikeGain;
+    float diffraction = (spikeH + spikeV) * 0.18 * vSpikeGain;
     float intensity = core + halo + diffraction;
-    vec3 col = mix(vColor, vec3(1.0), core * 0.52) * intensity * 1.58;
+    vec3 col = mix(vColor, vec3(1.0), core * 0.52) * intensity * 1.12;
     gl_FragColor = vec4(col, intensity * vAlpha);
   }
 `;
@@ -133,8 +133,8 @@ export const STAR_SURFACE_FRAGMENT = /* glsl */ `
 
     // Fine polygonal DKIST granulation (peaks ~1.0 inside convection dome, drops sharply in narrow downflow lanes)
     vec3 boil = vec3(0.0, uTime * 0.04, 0.0) + 0.18 * sin(vec3(uTime * 0.11, -uTime * 0.09, uTime * 0.07));
-    float f21 = dkistGranulation(pRot * 34.0 + boil);
-    float f42 = dkistGranulation(pRot * 68.0 - boil * 1.7);
+    float f21 = dkistGranulation(pRot * 18.0 + boil);
+    float f42 = dkistGranulation(pRot * 36.0 - boil * 1.7);
     float granuleDome = smoothstep(0.035, 0.22, f21);
     float intergranular = smoothstep(0.07, 0.20, f42);
     float superGran = fbm(pRot * 8.5 + boil * 0.45);
@@ -166,27 +166,28 @@ export const STAR_SURFACE_FRAGMENT = /* glsl */ `
     // Physical limb darkening + warm chromospheric limb tint
     float oneMinusMu = 1.0 - mu;
     float limb = pow(0.24 + 0.76 * mu, 0.68);
-    float granule = mix(0.80, 1.24, granuleDome) * (0.94 + 0.14 * intergranular);
+    float granule = mix(0.70, 1.24, granuleDome) * (0.90 + 0.16 * intergranular);
 
-    // Calibrated HDR photosphere radiance for AgXToneMapping + UnrealBloomPass (threshold = 1.04)
+    // Calibrated HDR photosphere radiance for AgXToneMapping + UnrealBloomPass (threshold = 1.18)
     vec3 spec = clamp(uColor, vec3(0.04), vec3(1.0));
-    float coolStarWeight = 1.0 - smoothstep(0.72, 0.96, spec.b);
+    float coolStarWeight = 1.0 - smoothstep(0.84, 0.99, spec.b);
     vec3 warmLimb = mix(pow(spec, vec3(0.90, 1.38, 2.05)), vec3(1.0, 0.56, 0.14), 0.68 * coolStarWeight);
-    vec3 limbTint = mix(warmLimb, spec, smoothstep(0.06, 0.76, mu));
+    vec3 centerTint = mix(spec, vec3(1.0, 0.80, 0.40), 0.52 * coolStarWeight);
+    vec3 limbTint = mix(warmLimb, centerTint, smoothstep(0.08, 0.82, mu));
     vec3 laneCoolTint = mix(pow(spec, vec3(0.95, 1.48, 2.15)), vec3(0.92, 0.44, 0.12), 0.45 * coolStarWeight) * 0.88;
-    vec3 domeHdr = limbTint * 1.88;
-    vec3 umbraHdr = pow(spec, vec3(1.0, 1.65, 2.40)) * 0.16;
+    vec3 domeHdr = limbTint * 1.32;
+    vec3 umbraHdr = pow(spec, vec3(1.0, 1.65, 2.40)) * 0.26;
 
     float modMask = clamp((photosphereMod - 0.55) / 0.55, 0.0, 1.0);
     vec3 col = mix(laneCoolTint, domeHdr * granule, modMask);
     col = mix(col, umbraHdr, umbra * 0.92 + penumbra * 0.35);
     col *= limb;
-    col += spec * 3.4 * faculae * smoothstep(0.08, 0.62, mu);
+    col += spec * 1.65 * faculae * smoothstep(0.08, 0.62, mu);
 
     // Fiery Fresnel chromospheric rim driving subtle bloom halo without washing spots
     float rim = pow(oneMinusMu, 3.0);
     vec3 chromo = mix(vec3(2.2, 0.78, 0.18), spec * 2.4, smoothstep(0.55, 0.92, spec.b));
-    col += chromo * rim * 1.65;
+    col += chromo * rim * 0.78;
 
     // Core-outward relativistic photoid disruption cracks (>50,000 K X-ray/UV breakout)
     if (uRupture > 0.001) {
@@ -241,8 +242,8 @@ export const STAR_CORONA_SHELL_FRAGMENT = /* glsl */ `
     float glow = band * (0.45 + 1.05 * eqStreamer * streamerNoise * rayMod + 0.55 * polarPlume);
     // Thomson-scattered white-light K-corona with fiery inner chromosphere warmth
     vec3 warmCrown = mix(vec3(1.55, 0.85, 0.32), clamp(uColor, vec3(0.05), vec3(1.0)) * 1.65, 0.52);
-    vec3 col = warmCrown * glow * 1.95;
-    float alpha = clamp(glow * 0.42, 0.0, 0.64);
+    vec3 col = warmCrown * glow * 1.35;
+    float alpha = clamp(glow * 0.26, 0.0, 0.64);
     if (alpha < 0.01) discard;
     gl_FragColor = vec4(col, alpha);
   }
@@ -361,7 +362,7 @@ export const POTENTIAL_WELL_FRAGMENT = /* glsl */ `
 
     vec3 contourCol = mix(vec3(0.35, 0.96, 1.32), vec3(1.95, 1.25, 0.42), pow(depth, 0.68));
     col += contourCol * contourLine * (0.58 + 0.92 * depth);
-    col += vec3(0.16, 0.48, 0.74) * gridLine * 0.28;
+    col += vec3(0.16, 0.48, 0.74) * gridLine * 0.12;
 
     float alpha = (0.11 + 0.36 * depth + 0.58 * contourLine + 0.15 * gridLine) * radialFade;
     gl_FragColor = vec4(col, clamp(alpha, 0.0, 0.92));

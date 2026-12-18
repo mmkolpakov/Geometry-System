@@ -367,15 +367,27 @@ export class PhotoidTimeScene implements ISceneController {
     this.dilationRoot.add(clockRoot);
 
     const outerRing = new THREE.Mesh(
-      new THREE.TorusGeometry(2.46, 0.012, 10, 96),
-      new THREE.MeshBasicMaterial({ color: PALETTE.amber, transparent: true, opacity: 0.34 }),
+      new THREE.TorusGeometry(2.46, 0.0045, 10, 96),
+      new THREE.MeshBasicMaterial({
+        color: PALETTE.amber,
+        transparent: true,
+        opacity: 0.18,
+        depthWrite: false,
+        blending: THREE.AdditiveBlending,
+      }),
     );
     outerRing.rotation.x = Math.PI / 2;
     clockRoot.add(outerRing);
 
     this.innerRing = new THREE.Mesh(
-      new THREE.TorusGeometry(1.0, 0.007, 10, 96),
-      new THREE.MeshBasicMaterial({ color: PALETTE.cyan, transparent: true, opacity: 0.38 }),
+      new THREE.TorusGeometry(1.0, 0.0035, 10, 96),
+      new THREE.MeshBasicMaterial({
+        color: PALETTE.cyan,
+        transparent: true,
+        opacity: 0.24,
+        depthWrite: false,
+        blending: THREE.AdditiveBlending,
+      }),
     );
     this.innerRing.rotation.x = Math.PI / 2;
     this.innerRing.scale.set(2.05, 2.05, 1);
@@ -408,11 +420,12 @@ export class PhotoidTimeScene implements ISceneController {
     );
     outerHand.position.set(2.46, 0, 0);
     const outerBar = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.012, 0.012, 0.88, 8),
+      new THREE.CylinderGeometry(0.005, 0.005, 0.88, 8),
       new THREE.MeshBasicMaterial({
         color: PALETTE.amber,
         transparent: true,
-        opacity: 0.55,
+        opacity: 0.32,
+        depthWrite: false,
       }),
     );
     outerBar.rotation.z = -Math.PI / 2;
@@ -425,11 +438,12 @@ export class PhotoidTimeScene implements ISceneController {
     );
     this.innerHand.position.set(2.05, 0, 0);
     this.innerBar = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.012, 0.012, 1.0, 8),
+      new THREE.CylinderGeometry(0.005, 0.005, 1.0, 8),
       new THREE.MeshBasicMaterial({
         color: PALETTE.cyan,
         transparent: true,
-        opacity: 0.65,
+        opacity: 0.32,
+        depthWrite: false,
       }),
     );
     this.innerBar.rotation.z = -Math.PI / 2;

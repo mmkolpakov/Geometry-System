@@ -144,7 +144,7 @@ export const CALABI_YAU_FRAGMENT = /* glsl */ `
     float fresnel = safePow(1.0 - ndv, 2.5);
     float key = 0.20 + 0.80 * safePow(max(0.0, dot(n, normalize(vec3(0.45, 0.85, 0.4)))), 1.4);
     float backFill = 0.18 * max(0.0, dot(n, normalize(vec3(-0.6, -0.5, -0.6))));
-    float spec = safePow(max(0.0, dot(reflect(-v, n), normalize(vec3(0.4, 0.8, 0.5)))), 56.0);
+    float spec = safePow(max(0.0, dot(reflect(-v, n), normalize(vec3(0.4, 0.8, 0.5)))), 96.0);
 
     // Map hidden 4th coordinate wHidden in [-1.2, 1.2] across deep sapphire-obsidian -> sapphire -> molten gold
     float w01 = clamp(vHiddenW * 0.48 + 0.5, 0.0, 1.0);
@@ -155,6 +155,10 @@ export const CALABI_YAU_FRAGMENT = /* glsl */ `
       ? mix(deepObsidian, sapphire, w01 * 2.0)
       : mix(sapphire, moltenGold, (w01 - 0.5) * 2.0);
 
+    // Subtle back-lit translucent subsurface sheen + cosine phase iridescence along grazing curvature
+    float backLit = safePow(max(0.0, dot(-v, normalize(vec3(0.45, 0.85, 0.4)))), 2.8) * (0.28 + 0.72 * fresnel);
+    vec3 iridescence = 0.5 + 0.5 * cos(6.28318 * (w01 * 0.62 + (1.0 - ndv) * 0.45 + vec3(0.0, 0.28, 0.56)));
+
     // Analytical screen-space holomorphic coordinate grid lines across all 25 Fermat patches
     vec2 gCoord = vPatchUv * 4.0;
     vec2 gridFw = clamp(fwidth(gCoord), vec2(0.004), vec2(0.25));
@@ -162,7 +166,10 @@ export const CALABI_YAU_FRAGMENT = /* glsl */ `
     float gridLine = 1.0 - min(min(gridDist.x, gridDist.y), 1.0);
 
     vec3 rimCol = mix(vec3(0.28, 0.78, 1.28), vec3(1.42, 0.94, 0.34), w01);
-    vec3 col = baseCol * (key + backFill) + rimCol * (fresnel * 0.88 + gridLine * 0.36) + vec3(1.42, 1.28, 1.02) * spec * 1.35;
+    vec3 col = baseCol * (key + backFill)
+      + rimCol * (fresnel * 0.88 + gridLine * 0.12)
+      + iridescence * (fresnel * 0.36 + backLit * 0.42)
+      + vec3(1.42, 1.28, 1.02) * spec * 1.35;
     gl_FragColor = vec4(col, 1.0);
   }
 `;
@@ -204,7 +211,7 @@ export const WORMHOLE_PORTAL_FRAGMENT = /* glsl */ `
         atan(nd.z, nd.x) / 6.28318530718 + 0.5,
         asin(clamp(nd.y, -1.0, 1.0)) / 3.14159265359 + 0.5
       );
-      return pow(max(texture2D(uStarEnvMap, eqUv).rgb, vec3(0.0)), vec3(1.12)) * 1.35;
+      return pow(max(texture2D(uStarEnvMap, eqUv).rgb, vec3(0.0)), vec3(1.12)) * 1.15;
     }
     float galLat = dot(dir, normalize(vec3(0.45, 0.49, -0.74))) * 4.5;
     float band = exp(-(galLat * galLat));
@@ -293,7 +300,11 @@ export const WORMHOLE_PORTAL_FRAGMENT = /* glsl */ `
     // Soft sphere silhouette fade at outer portal rim
     vec3 surfN = safeNormalize(vNormal, vec3(0.0, 1.0, 0.0));
     float rimFade = smoothstep(0.02, 0.28, abs(dot(surfN, -rayDir)));
-    gl_FragColor = vec4(col, clamp(0.18 + 0.82 * rimFade + einstein * 0.45, 0.0, 0.96));
+    float outerLensFade = 1.0 - smoothstep(b0 * 1.04, outerR * 0.94, bImpact);
+    float baseAlpha = crossedThroat
+      ? (0.14 + 0.64 * rimFade)
+      : (0.42 * outerLensFade * rimFade);
+    gl_FragColor = vec4(col, clamp(baseAlpha + 0.34 * einstein, 0.0, 0.86));
   }
 `;
 
@@ -501,9 +512,14 @@ export const WARP_METRIC_FRAGMENT = /* glsl */ `
     float eqBelt = exp(-dir.x * dir.x * 9.0) * uFtlViolation;
     thetaCol = mix(thetaCol, vec3(1.45, 0.22, 0.38), eqBelt * 0.88);
 
-    float alpha = (0.01 + 0.85 * rim + eqBelt * 0.45) * wave;
+    // Volumetric internal curvature shell & oscillating metric compression bands
+    float shell = exp(-pow((length(vLocalPos) - 0.94) / 0.075, 2.0));
+    float metricBands = 0.65 + 0.35 * sin(vLocalPos.x * 16.0 - uTime * 5.2 * (0.4 + uBeta));
+    float shellTerm = shell * metricBands * (0.34 + 0.46 * (1.0 - ndv));
+
+    float alpha = (0.01 + 0.72 * rim + shellTerm * 0.42 + eqBelt * 0.45) * wave;
     if (alpha < 0.008) discard;
-    gl_FragColor = vec4(thetaCol * (0.88 + rim * 1.05), clamp(alpha, 0.0, 0.90));
+    gl_FragColor = vec4(thetaCol * (0.88 + rim * 1.05 + shellTerm * 0.65), clamp(alpha, 0.0, 0.90));
   }
 `;
 
