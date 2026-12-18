@@ -1,0 +1,462 @@
+#!/usr/bin/env node
+/**
+ * Permanent Multi-Case Visual QA & Observability Matrix Harness for Ephemeris (v15.5+).
+ *
+ * Features:
+ *  - Captures multi-act, multi-submode, angle-variant, H-clean, and 390x844 mobile PNGs into `qa-artifacts/matrix/`
+ *  - Collects live `window.__EPHEMERIS_OBS__()` render, asset, camera, and DOM clarity telemetry on every frame
+ *  - Computes luminance histograms (`meanLuminance`, `crushedBlackPct`, `blownWhitePct`) with zero extra deps
+ *  - Optional `--profile=hardware|software`, `--only=...`, and `--orbit-sweep=droplet-qcd` (18-angle 360° sweep + MP4 via ffmpeg)
+ */
+
+import { spawn, spawnSync } from "node:child_process";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import path from "node:path";
+import { chromium } from "@playwright/test";
+
+const OUT_DIR = path.resolve("qa-artifacts/matrix");
+const PORT = Number(process.env.MATRIX_PORT ?? 4183);
+const BASE_URL = `http://127.0.0.1:${PORT}`;
+const PROFILE =
+  process.argv.find((a) => a.startsWith("--profile="))?.slice(10) ?? "software";
+const ONLY =
+  process.argv
+    .find((a) => a.startsWith("--only="))
+    ?.slice(7)
+    .split(",")
+    .filter(Boolean) ?? null;
+const ORBIT_SWEEP_ACT =
+  process.argv.find((a) => a.startsWith("--orbit-sweep="))?.slice(14) ?? null;
+const CONCURRENCY = Number(process.env.MATRIX_CONCURRENCY ?? 2);
+
+mkdirSync(OUT_DIR, { recursive: true });
+
+async function waitForServer(url, timeoutMs = 20000) {
+  const start = Date.now();
+  while (Date.now() - start < timeoutMs) {
+    try {
+      const res = await fetch(url);
+      if (res.ok) return;
+    } catch {
+      // retry
+    }
+    await new Promise((r) => setTimeout(r, 250));
+  }
+  throw new Error("Preview server did not start in time");
+}
+
+async function computePngLuminance(page, pngBuffer) {
+  const b64 = pngBuffer.toString("base64");
+  return page.evaluate(async (dataB64) => {
+    const img = new Image();
+    img.src = `data:image/png;base64,${dataB64}`;
+    await img.decode();
+    const w = 240;
+    const h = 150;
+    const canvas = document.createElement("canvas");
+    canvas.width = w;
+    canvas.height = h;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return { meanLuminance: 0, crushedBlackPct: 0, blownWhitePct: 0 };
+    ctx.drawImage(img, 0, 0, w, h);
+    const pixels = ctx.getImageData(0, 0, w, h).data;
+    let sum = 0;
+    let crushed = 0;
+    let blown = 0;
+    const n = w * h;
+    for (let i = 0; i < pixels.length; i += 4) {
+      const lum = (0.2126 * pixels[i] + 0.7152 * pixels[i + 1] + 0.0722 * pixels[i + 2]) / 255;
+      sum += lum;
+      if (lum < 12 / 255) crushed++;
+      if (lum > 245 / 255) blown++;
+    }
+    return {
+      meanLuminance: Number((sum / n).toFixed(4)),
+      crushedBlackPct: Number(((crushed / n) * 100).toFixed(1)),
+      blownWhitePct: Number(((blown / n) * 100).toFixed(1)),
+    };
+  }, b64);
+}
+
+const CASES = [
+  { name: "01a-solar-default-ru.png", url: `${BASE_URL}/?lang=ru&act=red-coast&depth=L1`, wait: 2200 },
+  {
+    name: "01b-solar-crisis-earth.png",
+    url: `${BASE_URL}/?lang=ru&act=red-coast&depth=L2&era=crisis-deterrence`,
+    wait: 1600,
+    action: async (page) => {
+      await page.locator("select[aria-label]").selectOption("space-elevator");
+      await page.waitForTimeout(2200);
+    },
+  },
+  {
+    name: "01c-solar-bunker-jupiter.png",
+    url: `${BASE_URL}/?lang=ru&act=red-coast&depth=L2&era=bunker-era`,
+    wait: 1600,
+    action: async (page) => {
+      await page.locator("select[aria-label]").selectOption("bunker-jupiter");
+      await page.waitForTimeout(2200);
+    },
+  },
+  {
+    name: "01d-solar-clean-h-no-orbits.png",
+    url: `${BASE_URL}/?lang=ru&act=red-coast&depth=L1`,
+    wait: 1600,
+    action: async (page) => {
+      await page.locator('[data-testid="solar-orbits-toggle"]').click();
+      await page.keyboard.press("KeyH");
+      await page.waitForTimeout(1400);
+    },
+  },
+  { name: "02a-three-suns-chaotic-l3.png", url: `${BASE_URL}/?lang=ru&act=three-suns&depth=L3&preset=chaotic&dv=0.001`, wait: 2600 },
+  { name: "02b-three-suns-piano-trio.png", url: `${BASE_URL}/?lang=ru&act=three-suns&depth=L2&preset=piano-trio-3d`, wait: 2400 },
+  { name: "03a-surface-default.png", url: `${BASE_URL}/?lang=ru&act=surface-sky&depth=L1&preset=chaotic`, wait: 2200 },
+  {
+    name: "03b-surface-aim-sun.png",
+    url: `${BASE_URL}/?lang=ru&act=surface-sky&depth=L1&preset=chaotic`,
+    wait: 1600,
+    action: async (page) => {
+      await page.locator('[data-testid="aim-sun-0"]').click();
+      await page.waitForTimeout(1600);
+    },
+  },
+  {
+    name: "03c-surface-clean-h.png",
+    url: `${BASE_URL}/?lang=ru&act=surface-sky&depth=L2&preset=alpha-centauri`,
+    wait: 1600,
+    action: async (page) => {
+      await page.keyboard.press("KeyH");
+      await page.waitForTimeout(1200);
+    },
+  },
+  { name: "04a-droplet-battle-default.png", url: `${BASE_URL}/?lang=ru&act=droplet-qcd&depth=L2`, wait: 2200 },
+  {
+    name: "04b-droplet-battle-orbit-angle1.png",
+    url: `${BASE_URL}/?lang=ru&act=droplet-qcd&depth=L2`,
+    wait: 1800,
+    action: async (page) => {
+      await page.evaluate(() => window.__EPHEMERIS_CAMERA_ORBIT__?.(Math.PI * 0.65, -0.15));
+      await page.waitForTimeout(1200);
+    },
+  },
+  {
+    name: "04c-droplet-battle-orbit-angle2.png",
+    url: `${BASE_URL}/?lang=ru&act=droplet-qcd&depth=L2`,
+    wait: 1800,
+    action: async (page) => {
+      await page.evaluate(() => window.__EPHEMERIS_CAMERA_ORBIT__?.(-Math.PI * 0.55, 0.3));
+      await page.waitForTimeout(1200);
+    },
+  },
+  {
+    name: "04d-droplet-swordholder.png",
+    url: `${BASE_URL}/?lang=ru&act=droplet-qcd&depth=L2`,
+    wait: 1600,
+    action: async (page) => {
+      await page.locator('[data-testid="droplet-swordholder-btn"]').click();
+      await page.waitForTimeout(2000);
+    },
+  },
+  {
+    name: "04e-droplet-inspect-35m.png",
+    url: `${BASE_URL}/?lang=ru&act=droplet-qcd&depth=L2`,
+    wait: 1600,
+    action: async (page) => {
+      await page.locator('[data-testid="droplet-inspect-btn"]').click();
+      await page.waitForTimeout(1800);
+    },
+  },
+  { name: "04f-droplet-nuclear-pasta.png", url: `${BASE_URL}/?lang=ru&act=droplet-qcd&depth=L2&pasta=1`, wait: 2000 },
+  { name: "05a-dark-forest-gaia-l2.png", url: `${BASE_URL}/?lang=ru&act=dark-forest&depth=L2&radio=2026`, wait: 2400 },
+  { name: "05b-dark-forest-l3.png", url: `${BASE_URL}/?lang=ru&act=dark-forest&depth=L3&radio=2026`, wait: 2400 },
+  {
+    name: "06a-photoid-strike-unbind.png",
+    url: `${BASE_URL}/?lang=ru&act=photoid-time&depth=L2`,
+    wait: 1600,
+    action: async (page) => {
+      await page.locator('[data-testid="photoid-unbind-btn"]').click();
+      await page.waitForTimeout(2200);
+    },
+  },
+  {
+    name: "06b-photoid-gargantua.png",
+    url: `${BASE_URL}/?lang=ru&act=photoid-time&depth=L2`,
+    wait: 1600,
+    action: async (page) => {
+      await page.locator('[data-testid="photoid-mode-dilation"]').click();
+      await page.waitForTimeout(2200);
+    },
+  },
+  { name: "07a-geometry-curvature-k1.png", url: `${BASE_URL}/?lang=ru&act=geometry-cosmos&depth=L2&k=1`, wait: 2000 },
+  { name: "07b-geometry-gw-ripples.png", url: `${BASE_URL}/?lang=ru&act=geometry-cosmos&depth=L2&gw=1`, wait: 2000 },
+  { name: "07c-geometry-warp-2024.png", url: `${BASE_URL}/?lang=ru&act=geometry-cosmos&depth=L3&warp=1`, wait: 2000 },
+  { name: "08a-dimensions-tesseract.png", url: `${BASE_URL}/?lang=ru&act=dimensions&depth=L2`, wait: 2000 },
+  {
+    name: "08b-dimensions-vault4d.png",
+    url: `${BASE_URL}/?lang=ru&act=dimensions&depth=L2`,
+    wait: 1600,
+    action: async (page) => {
+      await page.getByRole("button", { name: "Сейф / Капля 4D" }).click();
+      await page.waitForTimeout(1600);
+    },
+  },
+  {
+    name: "08c-dimensions-2d-foil.png",
+    url: `${BASE_URL}/?lang=ru&act=dimensions&depth=L2&dim=flatten2d`,
+    wait: 1600,
+    action: async (page) => {
+      await page.getByRole("button", { name: "Развернуть лист 2D" }).click();
+      await page.waitForTimeout(2000);
+    },
+  },
+  { name: "09a-pocket-portal3d.png", url: `${BASE_URL}/?lang=ru&act=pocket-universe&depth=L2`, wait: 2000 },
+  {
+    name: "09b-pocket-flamm-embedding.png",
+    url: `${BASE_URL}/?lang=ru&act=pocket-universe&depth=L2`,
+    wait: 1600,
+    action: async (page) => {
+      await page.getByRole("button", { name: "Диаграмма Фламма" }).click();
+      await page.waitForTimeout(1600);
+    },
+  },
+  { name: "10a-redemption-calabi-yau.png", url: `${BASE_URL}/?lang=ru&act=redemption-time&depth=L3`, wait: 2000 },
+  {
+    name: "10b-redemption-ccc-aeons.png",
+    url: `${BASE_URL}/?lang=ru&act=redemption-time&depth=L2`,
+    wait: 1600,
+    action: async (page) => {
+      await page.getByRole("button", { name: "Конформные эоны CCC" }).click();
+      await page.waitForTimeout(1600);
+    },
+  },
+  {
+    name: "m01-mobile-solar-collapsed.png",
+    url: `${BASE_URL}/?lang=ru&act=red-coast&depth=L1`,
+    viewport: { width: 390, height: 844 },
+    wait: 1800,
+  },
+  {
+    name: "m02-mobile-solar-expanded-controls.png",
+    url: `${BASE_URL}/?lang=ru&act=red-coast&depth=L1`,
+    viewport: { width: 390, height: 844 },
+    wait: 1600,
+    action: async (page) => {
+      const expand = page.locator('[data-testid="hud-expand-button"]');
+      if (await expand.isVisible().catch(() => false)) {
+        await expand.click();
+        await page.waitForTimeout(500);
+      }
+    },
+  },
+  {
+    name: "m03-mobile-surface-sky.png",
+    url: `${BASE_URL}/?lang=ru&act=surface-sky&depth=L1`,
+    viewport: { width: 390, height: 844 },
+    wait: 1800,
+  },
+  {
+    name: "m04-mobile-droplet.png",
+    url: `${BASE_URL}/?lang=ru&act=droplet-qcd&depth=L1`,
+    viewport: { width: 390, height: 844 },
+    wait: 1800,
+  },
+  {
+    name: "m05-mobile-gargantua.png",
+    url: `${BASE_URL}/?lang=ru&act=photoid-time&depth=L2`,
+    viewport: { width: 390, height: 844 },
+    wait: 1600,
+    action: async (page) => {
+      const expand = page.locator('[data-testid="hud-expand-button"]');
+      if (await expand.isVisible().catch(() => false)) {
+        await expand.click();
+        await page.waitForTimeout(400);
+      }
+      await page.locator('[data-testid="photoid-mode-dilation"]').click();
+      await page.waitForTimeout(1200);
+      const collapse = page.locator('[data-testid="observatory-inspector"] button[aria-label]').first();
+      if (await collapse.isVisible().catch(() => false)) {
+        await collapse.click();
+        await page.waitForTimeout(800);
+      }
+    },
+  },
+];
+
+async function runCase(browser, shot) {
+  const viewport = shot.viewport ?? { width: 1440, height: 900 };
+  const context = await browser.newContext({ viewport });
+  await context.addInitScript(() => {
+    window.localStorage.setItem("ephemeris:tour:v1:done", "1");
+  });
+  const page = await context.newPage();
+  const consoleErrors = [];
+  const pageErrors = [];
+  page.on("console", (msg) => {
+    if (msg.type() === "error") consoleErrors.push(msg.text());
+  });
+  page.on("pageerror", (err) => pageErrors.push(String(err)));
+
+  const started = Date.now();
+  try {
+    await page.goto(shot.url, { waitUntil: "load", timeout: 90000 });
+    await page.waitForSelector('[data-testid="observatory-canvas"]', { timeout: 60000 });
+    await page.waitForTimeout(shot.wait);
+    if (shot.action) {
+      await shot.action(page);
+    }
+
+    const outPath = path.join(OUT_DIR, shot.name);
+    const pngBuffer = await page.screenshot({
+      path: outPath,
+      animations: "allow",
+      timeout: 60000,
+    });
+    const obs = await page.evaluate(() => window.__EPHEMERIS_OBS__?.() ?? null);
+    const luma = await computePngLuminance(page, pngBuffer);
+    const ms = Date.now() - started;
+
+    console.log(
+      `[OK] ${shot.name.padEnd(36)} ${ms}ms | luma=${luma.meanLuminance} black=${luma.crushedBlackPct}% white=${luma.blownWhitePct}% | katexClip=${obs?.hud?.katexClippedCount ?? "?"} labelOverlap=${obs?.hud?.labelOverlapCount ?? "?"}`,
+    );
+
+    return {
+      name: shot.name,
+      url: shot.url,
+      viewport,
+      ms,
+      consoleErrors,
+      pageErrors,
+      luma,
+      obs,
+      ok: consoleErrors.length === 0 && pageErrors.length === 0,
+    };
+  } catch (err) {
+    console.error(`[FAIL] ${shot.name}:`, err.message);
+    return {
+      name: shot.name,
+      url: shot.url,
+      viewport,
+      ms: Date.now() - started,
+      consoleErrors,
+      pageErrors: [...pageErrors, err.message],
+      luma: null,
+      obs: null,
+      ok: false,
+    };
+  } finally {
+    await context.close();
+  }
+}
+
+async function runOrbitSweep(browser, actId) {
+  const sweepDir = path.join(OUT_DIR, `sweep-${actId}`);
+  mkdirSync(sweepDir, { recursive: true });
+  const context = await browser.newContext({ viewport: { width: 1280, height: 720 } });
+  await context.addInitScript(() => {
+    window.localStorage.setItem("ephemeris:tour:v1:done", "1");
+  });
+  const page = await context.newPage();
+  await page.goto(`${BASE_URL}/?lang=ru&act=${actId}&depth=L2`, { waitUntil: "load", timeout: 90000 });
+  await page.waitForSelector('[data-testid="observatory-canvas"]', { timeout: 60000 });
+  await page.waitForTimeout(2200);
+  await page.keyboard.press("KeyH");
+  await page.waitForTimeout(400);
+
+  const steps = 12;
+  const stepAngle = (Math.PI * 2) / steps;
+  const frames = [];
+  for (let i = 0; i < steps; i++) {
+    if (i > 0) {
+      await page.evaluate((ang) => window.__EPHEMERIS_CAMERA_ORBIT__?.(ang, 0), stepAngle);
+      await page.waitForTimeout(260);
+    }
+    const frameName = `frame_${String(i).padStart(3, "0")}.png`;
+    const buf = await page.screenshot({ path: path.join(sweepDir, frameName), animations: "allow" });
+    const luma = await computePngLuminance(page, buf);
+    const obs = await page.evaluate(() => window.__EPHEMERIS_OBS__?.() ?? null);
+    frames.push({ angleDeg: Math.round((i * 360) / steps), luma, drawCalls: obs?.render?.drawCalls ?? 0 });
+  }
+  await context.close();
+
+  let maxAdjacentLumaDelta = 0;
+  for (let i = 1; i < frames.length; i++) {
+    const d = Math.abs(frames[i].luma.meanLuminance - frames[i - 1].luma.meanLuminance);
+    if (d > maxAdjacentLumaDelta) maxAdjacentLumaDelta = d;
+  }
+
+  // Compile deterministic MP4 via ffmpeg when available on host
+  const mp4Path = path.join(OUT_DIR, `sweep-${actId}.mp4`);
+  const ffmpegBin = existsSync("/home/desktop/.local/bin/ffmpeg")
+    ? "/home/desktop/.local/bin/ffmpeg"
+    : "ffmpeg";
+  const ff = spawnSync(
+    ffmpegBin,
+    ["-y", "-framerate", "6", "-i", path.join(sweepDir, "frame_%03d.png"), "-pix_fmt", "yuv420p", mp4Path],
+    { encoding: "utf8" },
+  );
+  const videoGenerated = ff.status === 0 && existsSync(mp4Path);
+  console.log(
+    `[SWEEP] ${actId}: ${steps} angles, maxAdjacentLumaDelta=${maxAdjacentLumaDelta.toFixed(4)}, mp4=${videoGenerated ? mp4Path : "skipped"}`,
+  );
+  return { actId, steps, maxAdjacentLumaDelta: Number(maxAdjacentLumaDelta.toFixed(4)), videoGenerated, frames };
+}
+
+const server = spawn(
+  "npx",
+  ["vite", "preview", "--host", "127.0.0.1", "--port", String(PORT)],
+  {
+    stdio: "ignore",
+    env: { ...process.env, NO_PROXY: "127.0.0.1,localhost", no_proxy: "127.0.0.1,localhost" },
+  },
+);
+
+try {
+  await waitForServer(BASE_URL);
+  const execPath = process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH;
+  const gpuArgs =
+    PROFILE === "hardware"
+      ? ["--use-gl=angle", "--use-angle=vulkan", "--enable-features=Vulkan", "--enable-webgl", "--ignore-gpu-blocklist"]
+      : ["--use-gl=angle", "--use-angle=swiftshader", "--enable-webgl", "--ignore-gpu-blocklist"];
+  const browser = await chromium.launch({
+    ...(execPath && existsSync(execPath) ? { executablePath: execPath } : {}),
+    args: gpuArgs,
+  });
+
+  const selected = ONLY ? CASES.filter((c) => ONLY.includes(c.name)) : [...CASES];
+  const queue = [...selected];
+  const results = [];
+  const workers = Array.from({ length: CONCURRENCY }, async () => {
+    while (queue.length > 0) {
+      const next = queue.shift();
+      if (!next) break;
+      results.push(await runCase(browser, next));
+    }
+  });
+  await Promise.all(workers);
+  results.sort((a, b) => a.name.localeCompare(b.name));
+
+  let orbitSweep = null;
+  if (ORBIT_SWEEP_ACT) {
+    orbitSweep = await runOrbitSweep(browser, ORBIT_SWEEP_ACT);
+  }
+  await browser.close();
+
+  const report = {
+    version: JSON.parse(readFileSync("package.json", "utf8")).version,
+    profile: PROFILE,
+    generatedAt: new Date().toISOString(),
+    totalCases: results.length,
+    passedCases: results.filter((r) => r.ok).length,
+    clippedKatexCases: results.filter((r) => (r.obs?.hud?.katexClippedCount ?? 0) > 0).map((r) => r.name),
+    clippedChartCases: results.filter((r) => (r.obs?.hud?.chartClippedCount ?? 0) > 0).map((r) => r.name),
+    overlapLabelCases: results.filter((r) => (r.obs?.hud?.labelOverlapCount ?? 0) > 0).map((r) => r.name),
+    fallbackCases: results.filter((r) => (r.obs?.assets?.fallbackCount ?? 0) > 0).map((r) => r.name),
+    orbitSweep,
+    results,
+  };
+  writeFileSync(path.join(OUT_DIR, "telemetry-report.json"), JSON.stringify(report, null, 2));
+  console.log(`\n[capture-matrix] ${report.passedCases}/${report.totalCases} clean | clippedKatex=${report.clippedKatexCases.length} | clippedCharts=${report.clippedChartCases.length} | overlapLabels=${report.overlapLabelCases.length} | fallbacks=${report.fallbackCases.length}`);
+  if (report.passedCases !== report.totalCases) process.exitCode = 1;
+} finally {
+  server.kill();
+}

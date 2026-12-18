@@ -23,6 +23,8 @@ dist-ssr
 *.sln
 *.sw?
 
-# Browser verification output
+# Browser verification & offline Blender intermediate output
 playwright-report/
 test-results*/
+qa-artifacts/
+tools/blender/staging/

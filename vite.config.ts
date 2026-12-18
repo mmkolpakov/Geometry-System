@@ -20,9 +20,29 @@ function katexWoff2OnlyPlugin(): Plugin {
   };
 }
 
+function stripThreeBundledDracoPlugin(): Plugin {
+  return {
+    name: "strip-three-bundled-draco",
+    enforce: "pre",
+    transform(code, id) {
+      const cleanId = id.split("?")[0].replace(/\\/g, "/");
+      if (!/node_modules\/three\/examples\/jsm\/loaders\/DRACOLoader\.js$/.test(cleanId)) {
+        return null;
+      }
+      return {
+        code: code.replace(
+          /new URL\(\s*['"]\.\.\/libs\/draco\/[^'"]+['"]\s*,\s*import\.meta\.url\s*\)\.toString\(\)/g,
+          '""',
+        ),
+        map: null,
+      };
+    },
+  };
+}
+
 export default defineConfig({
   base: "./",
-  plugins: [katexWoff2OnlyPlugin(), react(), tailwindcss()],
+  plugins: [stripThreeBundledDracoPlugin(), katexWoff2OnlyPlugin(), react(), tailwindcss()],
   server: { host: "0.0.0.0", port: 3000 },
   build: {
     target: "es2022",

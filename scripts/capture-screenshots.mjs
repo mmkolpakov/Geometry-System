@@ -45,7 +45,6 @@ try {
   });
   await context.addInitScript(() => {
     window.localStorage.setItem("ephemeris:tour:v1:done", "1");
-    window.localStorage.setItem("kontur:tour:v1:done", "1");
   });
   const page = await context.newPage();
 

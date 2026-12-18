@@ -1,7 +1,7 @@
 {
   "name": "ephemeris-observatory",
   "private": true,
-  "version": "15.0.0",
+  "version": "15.5.0",
   "type": "module",
   "scripts": {
     "dev": "vite --host 0.0.0.0",
@@ -13,6 +13,7 @@
     "test:watch": "vitest",
     "typecheck": "tsc --noEmit -p tsconfig.app.json && tsc --noEmit -p tsconfig.node.json",
     "validate:assets": "node scripts/validate-assets.mjs",
+    "capture:matrix": "node scripts/capture-matrix.mjs",
     "test:e2e": "playwright test",
     "check": "npm run typecheck && npm test && npm run build && npm run validate:assets && npm run test:e2e"
   },

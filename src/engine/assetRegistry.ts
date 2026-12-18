@@ -237,6 +237,20 @@ function buildCosmicEnvMap(renderer: THREE.WebGLRenderer): THREE.WebGLRenderTarg
   }
 }
 
+export interface LoadedModelProvenance {
+  url: string;
+  primitives: number;
+  remastered: boolean;
+  fallbackUsed: boolean;
+  loadMs: number;
+}
+
+export interface AssetTelemetrySnapshot {
+  loadedModels: LoadedModelProvenance[];
+  failedModels: string[];
+  fallbackCount: number;
+}
+
 export class EngineAssetRegistry {
   readonly maxAnisotropy: number;
   readonly coronaTex: THREE.CanvasTexture;
@@ -280,6 +294,8 @@ export class EngineAssetRegistry {
   private readonly loadedImageTextures = new Map<string, THREE.Texture>();
   private readonly glbTemplatePromises = new Map<string, Promise<THREE.Group | null>>();
   private readonly glbTemplates: THREE.Group[] = [];
+  private readonly loadedModels = new Map<string, LoadedModelProvenance>();
+  private readonly failedModels = new Set<string>();
 
   constructor(renderer: THREE.WebGLRenderer, isSoftware = false) {
     this.isSoftware = isSoftware;
@@ -501,8 +517,19 @@ export class EngineAssetRegistry {
     this.sunHmiReadyQueue.push(cb);
   }
 
+  getAssetTelemetry(): AssetTelemetrySnapshot {
+    const loadedModels = Array.from(this.loadedModels.values());
+    const fallbackCount =
+      this.failedModels.size + loadedModels.filter((m) => m.fallbackUsed).length;
+    return {
+      loadedModels,
+      failedModels: Array.from(this.failedModels),
+      fallbackCount,
+    };
+  }
+
   /**
-   * Loads an official public-domain `.glb` spacecraft model with self-hosted Draco WASM decoding,
+   * Loads an official public-domain `.glb` spacecraft model with self-hosted Draco WASM + Meshopt decoding,
    * prunes detached far-outlier stray sub-meshes, applies PBR material upgrades when un-remastered,
    * normalizes its bounding box to `targetExtent`, registers shared assets as protected, and returns clones.
    */
@@ -510,18 +537,20 @@ export class EngineAssetRegistry {
     if (this.disposed) return null;
     let promise = this.glbTemplatePromises.get(url);
     if (!promise) {
+      const startMs = performance.now();
       if (!this.gltfLoaderPromise) {
         const dracoPath = `${import.meta.env.BASE_URL}draco/`;
         this.gltfLoaderPromise = Promise.all([
           import("three/addons/loaders/GLTFLoader.js"),
           import("three/addons/loaders/DRACOLoader.js"),
-        ]).then(([{ GLTFLoader }, { DRACOLoader }]) => {
+          import("three/addons/libs/meshopt_decoder.module.js"),
+        ]).then(([{ GLTFLoader }, { DRACOLoader }, { MeshoptDecoder }]) => {
           if (this.disposed) return null;
           const draco = new DRACOLoader()
             .setDecoderPath(dracoPath)
             .setWorkerLimit(this.isSoftware ? 1 : 2);
           this.dracoLoader = draco;
-          return new GLTFLoader().setDRACOLoader(draco);
+          return new GLTFLoader().setDRACOLoader(draco).setMeshoptDecoder(MeshoptDecoder);
         });
       }
       promise = this.gltfLoaderPromise
@@ -674,6 +703,13 @@ export class EngineAssetRegistry {
           }
           this.glbTemplates.push(wrapper);
           this.loadedGlbUrls.add(url);
+          this.loadedModels.set(url, {
+            url,
+            primitives: meshInfos.length,
+            remastered: isRemasteredAsset,
+            fallbackUsed: false,
+            loadMs: Math.round(performance.now() - startMs),
+          });
           (globalThis as { __EPHEMERIS_GLBS__?: string[] }).__EPHEMERIS_GLBS__ = Array.from(
             this.loadedGlbUrls,
           );
@@ -681,6 +717,7 @@ export class EngineAssetRegistry {
         })
         .catch((err) => {
           this.glbTemplatePromises.delete(url);
+          this.failedModels.add(url);
           console.warn(`[Ephemeris] Failed to load GLB "${url}":`, err);
           return null;
         });

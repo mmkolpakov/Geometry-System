@@ -17,6 +17,11 @@ import { EngineAssetRegistry } from "./assetRegistry";
 import { ObservatoryCameraRig } from "./cameraRig";
 import { PALETTE } from "./palette";
 import { disposeObjectTree } from "./modelUtils";
+import {
+  collectDomClarityMetrics,
+  installObservabilityHook,
+  type EphemerisObsSnapshot,
+} from "./observability";
 import { disposeSceneGroup } from "./sceneHelpers";
 import {
   DISPLAY_DITHER_SHADER,
@@ -88,6 +93,9 @@ export class ObservatoryEngine {
   private prevFrameMs = performance.now();
   private elapsedSec = 0;
   private lastLabelsEmpty = false;
+  private readonly glRendererName: string;
+  private readonly frameTimesMs: number[] = [];
+  private uninstallObsHook: (() => void) | null = null;
 
   private lastAct: ActId;
   private lastCamReset = 0;
@@ -157,6 +165,7 @@ export class ObservatoryEngine {
       Boolean((globalThis as { navigator?: { webdriver?: boolean } }).navigator?.webdriver);
 
     this.assets = new EngineAssetRegistry(this.renderer, isSw);
+    this.glRendererName = glRendererName || "unknown";
     if (this.assets.envMap) {
       this.scene.environment = this.assets.envMap;
     }
@@ -300,7 +309,67 @@ export class ObservatoryEngine {
     this.renderer.domElement.addEventListener("pointercancel", this.onPointerCancel);
 
     this.prevFrameMs = performance.now();
+    this.uninstallObsHook = installObservabilityHook(() => this.buildObsSnapshot());
+    if (typeof window !== "undefined") {
+      window.__EPHEMERIS_CAMERA_ORBIT__ = (dThetaRad: number, dPhiRad = 0) => {
+        this.cameraRig.nudgeOrbit(dThetaRad, dPhiRad);
+      };
+    }
     this.renderer.setAnimationLoop(this.tick);
+  }
+
+  private buildObsSnapshot(): EphemerisObsSnapshot {
+    const state = useObservatoryStore.getState();
+    const info = this.renderer.info;
+    const sorted = [...this.frameTimesMs].sort((a, b) => a - b);
+    const avg =
+      sorted.length > 0
+        ? Number((sorted.reduce((acc, v) => acc + v, 0) / sorted.length).toFixed(2))
+        : 0;
+    const p95 =
+      sorted.length > 0
+        ? Number((sorted[Math.min(sorted.length - 1, Math.floor(sorted.length * 0.95))] ?? 0).toFixed(2))
+        : 0;
+    return {
+      version: "15.5.0",
+      timestamp: new Date().toISOString(),
+      act: state.act,
+      depth: state.depth,
+      locale: state.locale,
+      presentationMode: state.presentationMode,
+      render: {
+        backend: "webgl2",
+        glRenderer: this.glRendererName,
+        isSoftwareRenderer: this.ctx.isSoftwareRenderer,
+        width: this.viewportW,
+        height: this.viewportH,
+        dpr: this.lastRenderDpr || Math.min(window.devicePixelRatio || 1, MAX_DPR),
+        drawCalls: info.render.calls,
+        triangles: info.render.triangles,
+        geometries: info.memory.geometries,
+        textures: info.memory.textures,
+        shadowMapEnabled: this.renderer.shadowMap.enabled,
+        frameTimeMsAvg: avg,
+        frameTimeMsP95: p95,
+      },
+      camera: {
+        position: [
+          Number(this.camera.position.x.toFixed(3)),
+          Number(this.camera.position.y.toFixed(3)),
+          Number(this.camera.position.z.toFixed(3)),
+        ],
+        target: [
+          Number(this.cameraRig.controls.target.x.toFixed(3)),
+          Number(this.cameraRig.controls.target.y.toFixed(3)),
+          Number(this.cameraRig.controls.target.z.toFixed(3)),
+        ],
+        fov: Number(this.camera.fov.toFixed(2)),
+        near: Number(this.camera.near.toFixed(4)),
+        far: Number(this.camera.far.toFixed(1)),
+      },
+      assets: this.assets.getAssetTelemetry(),
+      hud: collectDomClarityMetrics(),
+    };
   }
 
   private createStarMaterial(tempK: number): THREE.ShaderMaterial {
@@ -680,6 +749,9 @@ export class ObservatoryEngine {
 
     const rawDt = Math.max(0, (nowMs - this.prevFrameMs) / 1000);
     this.prevFrameMs = nowMs;
+    const frameMs = Math.min(rawDt * 1000, 250);
+    this.frameTimesMs.push(frameMs);
+    if (this.frameTimesMs.length > 60) this.frameTimesMs.shift();
     const dt = Math.min(rawDt, 0.05);
     const camDt = dt;
     this.elapsedSec += dt;
@@ -855,6 +927,11 @@ export class ObservatoryEngine {
 
   dispose(): void {
     this.disposed = true;
+    this.uninstallObsHook?.();
+    this.uninstallObsHook = null;
+    if (typeof window !== "undefined") {
+      delete window.__EPHEMERIS_CAMERA_ORBIT__;
+    }
     if (this.preloadTimer !== null) {
       window.clearTimeout(this.preloadTimer);
       this.preloadTimer = null;

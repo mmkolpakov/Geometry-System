@@ -151,12 +151,14 @@ test.describe("Ephemeris v15.0 Observatory E2E (Trilogy + Sequel)", () => {
     const diag = await page.evaluate(() => {
       const w = window as unknown as {
         __ephemerisAudioDiag?: () => AudioDiagnostics;
-        __konturAudioDiag?: () => AudioDiagnostics;
+        __EPHEMERIS_OBS__?: () => { act: string; render?: { glRenderer?: string }; assets?: { fallbackCount?: number } };
       };
-      return { ep: w.__ephemerisAudioDiag?.(), kt: w.__konturAudioDiag?.() };
+      return { ep: w.__ephemerisAudioDiag?.(), obs: w.__EPHEMERIS_OBS__?.() };
     });
     expect(diag.ep).toBeDefined();
-    expect(diag.kt).toBeDefined();
+    expect(diag.obs?.act).toBe("red-coast");
+    expect(diag.obs?.render?.glRenderer).toBeTruthy();
+    expect(diag.obs?.assets?.fallbackCount).toBe(0);
     expect(diag.ep?.enabled).toBe(true);
     expect(diag.ep?.state).toBe("running");
     expect(diag.ep?.volume ?? 0).toBeGreaterThanOrEqual(0.7);

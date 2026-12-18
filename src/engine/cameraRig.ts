@@ -27,6 +27,7 @@ export class ObservatoryCameraRig {
   private readonly tmpVec2 = new THREE.Vector3();
   private readonly tmpAxis = new THREE.Vector3();
   private readonly tmpQuat = new THREE.Quaternion();
+  private readonly tmpSpherical = new THREE.Spherical();
 
   private zoomMode: "distance" | "fov" = "distance";
   private baseFov = 44;
@@ -448,6 +449,28 @@ export class ObservatoryCameraRig {
     if (projDirty) {
       this.camera.updateProjectionMatrix();
     }
+  }
+
+  nudgeOrbit(dThetaRad: number, dPhiRad = 0): void {
+    this.transitioningCamera = false;
+    this.applyActiveConstraints();
+    this.tmpVec.copy(this.camera.position).sub(this.controls.target);
+    this.tmpSpherical.setFromVector3(this.tmpVec);
+    this.tmpSpherical.theta += dThetaRad;
+    this.tmpSpherical.phi = THREE.MathUtils.clamp(
+      this.tmpSpherical.phi + dPhiRad,
+      this.activeMinPolar,
+      this.activeMaxPolar,
+    );
+    this.tmpSpherical.radius = THREE.MathUtils.clamp(
+      this.tmpSpherical.radius,
+      this.activeMinDist,
+      this.activeMaxDist,
+    );
+    this.tmpVec.setFromSpherical(this.tmpSpherical);
+    this.camera.position.copy(this.controls.target).add(this.tmpVec);
+    this.camera.lookAt(this.controls.target);
+    this.clearDampingInertia();
   }
 
   dispose(): void {

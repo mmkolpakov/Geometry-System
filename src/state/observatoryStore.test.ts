@@ -14,8 +14,8 @@ describe("observatory storage & URL query parsing", () => {
     expect(useObservatoryStore.getState().audioVolume).toBe(0.72);
   });
 
-  it("falls back seamlessly from legacy kontur:* storage keys", () => {
-    const store = new Map<string, string>([["kontur:tour:v1:done", "1"]]);
+  it("persists and reads typed ephemeris:* storage keys cleanly", () => {
+    const store = new Map<string, string>([["ephemeris:tour:v1:done", "1"]]);
     const origWin = globalThis.window;
     Object.defineProperty(globalThis, "window", {
       value: {
@@ -26,7 +26,7 @@ describe("observatory storage & URL query parsing", () => {
       },
       configurable: true,
     });
-    expect(readStringStorage("ephemeris:tour:v1:done", "kontur:tour:v1:done")).toBe("1");
+    expect(readStringStorage("ephemeris:tour:v1:done")).toBe("1");
     Object.defineProperty(globalThis, "window", { value: origWin, configurable: true });
   });
 

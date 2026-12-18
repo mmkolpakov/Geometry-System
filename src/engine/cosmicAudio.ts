@@ -1230,12 +1230,9 @@ export const cosmicAudio = new CosmicAudioEngine();
 declare global {
   interface Window {
     __ephemerisAudioDiag?: () => AudioDiagnostics;
-    __konturAudioDiag?: () => AudioDiagnostics;
   }
 }
 
 if (typeof window !== "undefined") {
-  const diag = () => cosmicAudio.getDiagnostics();
-  window.__ephemerisAudioDiag = diag;
-  window.__konturAudioDiag = diag;
+  window.__ephemerisAudioDiag = () => cosmicAudio.getDiagnostics();
 }

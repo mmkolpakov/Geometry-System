@@ -91,11 +91,8 @@ export type Act10ViewId = (typeof ACT10_VIEW_IDS)[number];
 export type ActiveModal = "none" | "saga-map" | "help";
 
 const TOUR_STORAGE_KEY = "ephemeris:tour:v1:done";
-const LEGACY_TOUR_STORAGE_KEY = "kontur:tour:v1:done";
 const AUDIO_VOL_KEY = "ephemeris:audio:vol";
-const LEGACY_AUDIO_VOL_KEY = "kontur:audio:vol";
 const AUDIO_THEME_KEY = "ephemeris:audio:theme";
-const LEGACY_AUDIO_THEME_KEY = "kontur:audio:theme";
 
 export const ACT_ORDER = [
   "red-coast",
@@ -527,13 +524,11 @@ const initialAudioVol = readNumberStorage(
   DEFAULT_OBSERVATORY_PARAMS.audioVolume,
   0,
   1,
-  LEGACY_AUDIO_VOL_KEY,
 );
 const initialAudioTheme = readEnumStorage(
   AUDIO_THEME_KEY,
   AUDIO_THEME_IDS,
   DEFAULT_OBSERVATORY_PARAMS.audioTheme,
-  LEGACY_AUDIO_THEME_KEY,
 );
 const hasExplicitDeepLink =
   (urlInit.act !== undefined && urlInit.act !== DEFAULT_OBSERVATORY_PARAMS.act) ||
@@ -547,7 +542,7 @@ const hasExplicitDeepLink =
 const shouldAutoOpenTour =
   typeof globalThis.document !== "undefined" &&
   !hasExplicitDeepLink &&
-  readStringStorage(TOUR_STORAGE_KEY, LEGACY_TOUR_STORAGE_KEY) !== "1";
+  readStringStorage(TOUR_STORAGE_KEY) !== "1";
 
 export const useObservatoryStore = create<ObservatoryState>((set, get) => ({
   locale: urlInit.locale ?? DEFAULT_OBSERVATORY_PARAMS.locale,

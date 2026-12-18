@@ -1,13 +1,16 @@
 #!/usr/bin/env node
 /**
- * CI & release asset gate for Ephemeris v10.0+ (Pure Static GitHub Pages).
+ * CI & release asset gate for Ephemeris v15.5+ (Pure Static GitHub Pages).
  * Validates:
- * 1. Binary GLB headers (`glTF` v2 magic) & Draco WASM presence when `KHR_draco_mesh_compression` is required.
+ * 1. Binary GLB headers (`glTF` v2 magic), Draco/Meshopt decoder requirements, and `remastered` status.
  * 2. Every `texFile` / `normalFile` referenced in `src/engine/scenes/solar/solarConfig.ts` exists in `public/textures/`.
- * 3. Total built `dist/` footprint remains strictly <= 15,000,000 bytes (pure GitHub Pages budget).
+ * 3. Declarative scene contracts exist for all 10 acts in `src/content/sceneContracts.ts`.
+ * 4. Zero duplicate Three.js Draco decoder bundles emitted into `dist/assets/`.
+ * 5. Total built `dist/` footprint remains strictly <= 22,000,000 bytes (pure GitHub Pages budget),
+ *    and emits `dist/build-manifest.json` for build provenance.
  */
 
-import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
 const MAX_DIST_BYTES = 22_000_000;
@@ -17,6 +20,18 @@ const AUDIO_TRACKS_DIR = "public/audio/tracks";
 const REQUIRED_GLBS = ["iss.glb", "jwst.glb", "voyager.glb", "cassini.glb", "juno.glb", "parker.glb"];
 const REQUIRED_TRACKS = ["interstellar.mp3", "kino-pulse.mp3", "solaris-80s.mp3", "vangelis-cosmos.mp3", "glass-minimal.mp3"];
 const DRACO_FILES = ["public/draco/draco_decoder.wasm", "public/draco/draco_wasm_wrapper.js"];
+const REQUIRED_CONTRACTS = [
+  "red-coast",
+  "three-suns",
+  "surface-sky",
+  "droplet-qcd",
+  "dark-forest",
+  "photoid-time",
+  "geometry-cosmos",
+  "dimensions",
+  "pocket-universe",
+  "redemption-time",
+];
 
 function parseGlbJsonChunk(filePath) {
   const buf = readFileSync(filePath);
@@ -45,26 +60,47 @@ function walkBytes(dir) {
   return total;
 }
 
-const modelFiles = readdirSync(MODELS_DIR).filter((f) => f.endsWith(".glb"));
+const modelFiles = readdirSync(MODELS_DIR).filter((f) => f.endsWith(".glb")).sort();
 for (const reqGlb of REQUIRED_GLBS) {
   if (!modelFiles.includes(reqGlb)) {
     throw new Error(`Missing required NASA GLB model: ${join(MODELS_DIR, reqGlb)}`);
   }
 }
+
 let needsDraco = false;
+let needsMeshopt = false;
 let totalPrimitives = 0;
+const modelManifest = [];
 
 for (const file of modelFiles) {
   const full = join(MODELS_DIR, file);
   const gltf = parseGlbJsonChunk(full);
   const required = new Set(gltf.extensionsRequired ?? []);
   const used = new Set(gltf.extensionsUsed ?? []);
-  if (required.has("KHR_draco_mesh_compression") || used.has("KHR_draco_mesh_compression")) {
-    needsDraco = true;
-  }
+  const hasDraco = required.has("KHR_draco_mesh_compression") || used.has("KHR_draco_mesh_compression");
+  const hasMeshopt = required.has("EXT_meshopt_compression") || used.has("EXT_meshopt_compression");
+  if (hasDraco) needsDraco = true;
+  if (hasMeshopt) needsMeshopt = true;
+
+  let primitives = 0;
   for (const mesh of gltf.meshes ?? []) {
-    totalPrimitives += (mesh.primitives ?? []).length;
+    primitives += (mesh.primitives ?? []).length;
   }
+  totalPrimitives += primitives;
+
+  const remastered = Boolean(
+    gltf.asset?.extras?.remastered ||
+      (gltf.scenes ?? []).some((s) => s.extras?.remastered) ||
+      (gltf.nodes ?? []).some((n) => n.extras?.remastered),
+  );
+  modelManifest.push({
+    file,
+    bytes: statSync(full).size,
+    primitives,
+    draco: hasDraco,
+    meshopt: hasMeshopt,
+    remastered,
+  });
 }
 
 if (needsDraco) {
@@ -72,6 +108,17 @@ if (needsDraco) {
     if (!existsSync(reqFile)) {
       throw new Error(`GLBs require Draco compression, but missing self-hosted decoder: ${reqFile}`);
     }
+  }
+}
+
+const contractsPath = "src/content/sceneContracts.ts";
+if (!existsSync(contractsPath)) {
+  throw new Error(`Missing declarative scene contracts file: ${contractsPath}`);
+}
+const contractsSrc = readFileSync(contractsPath, "utf8");
+for (const actId of REQUIRED_CONTRACTS) {
+  if (!contractsSrc.includes(`"${actId}"`)) {
+    throw new Error(`Missing scene contract entry for act "${actId}" in ${contractsPath}`);
   }
 }
 
@@ -104,12 +151,48 @@ for (const tr of REQUIRED_TRACKS) {
     }
   }
 }
+
+// Fail if Vite accidentally bundled duplicate Three.js Draco JS/WASM chunks into dist/assets/
+const distAssetsDir = "dist/assets";
+let duplicateDecoderBytes = 0;
+const duplicateFiles = [];
+if (existsSync(distAssetsDir)) {
+  for (const entry of readdirSync(distAssetsDir)) {
+    if (/^(?:draco_decoder|draco_wasm_wrapper)/.test(entry)) {
+      const sz = statSync(join(distAssetsDir, entry)).size;
+      duplicateDecoderBytes += sz;
+      duplicateFiles.push(`${entry} (${sz} B)`);
+    }
+  }
+}
+if (duplicateDecoderBytes > 0) {
+  throw new Error(
+    `Duplicate Three.js Draco decoder bundle leak in dist/assets/ (${duplicateDecoderBytes} B): ${duplicateFiles.join(", ")}`,
+  );
+}
+
+const pkg = JSON.parse(readFileSync("package.json", "utf8"));
 const distBytes = walkBytes("dist");
 if (distBytes > MAX_DIST_BYTES) {
   throw new Error(`dist/ size ${distBytes} bytes exceeds ${MAX_DIST_BYTES}-byte GitHub Pages cap`);
 }
 
+const manifest = {
+  version: pkg.version,
+  generatedAt: new Date().toISOString(),
+  distBytes,
+  maxDistBytes: MAX_DIST_BYTES,
+  duplicateDecoderBytes,
+  dracoRequired: needsDraco,
+  meshoptSupported: true,
+  meshoptUsedInAssets: needsMeshopt,
+  models: modelManifest,
+  texturesCount: referencedTextures.size + 2,
+  audioCount: REQUIRED_TRACKS.length,
+};
+writeFileSync("dist/build-manifest.json", JSON.stringify(manifest, null, 2));
+
 console.log(
-  `[validate-assets] OK: ${modelFiles.length} GLBs (${totalPrimitives} primitives, draco=${needsDraco}), ` +
-    `${referencedTextures.size + 1} textures + ${REQUIRED_TRACKS.length} MP3s verified, dist=${(distBytes / 1_000_000).toFixed(2)} MB <= ${(MAX_DIST_BYTES / 1_000_000).toFixed(2)} MB`,
+  `[validate-assets] OK: ${modelFiles.length} GLBs (${totalPrimitives} primitives, draco=${needsDraco}, meshopt=${needsMeshopt}, duplicateDecoderBytes=${duplicateDecoderBytes}), ` +
+    `${referencedTextures.size + 2} textures + ${REQUIRED_TRACKS.length} MP3s verified, dist=${(distBytes / 1_000_000).toFixed(2)} MB <= ${(MAX_DIST_BYTES / 1_000_000).toFixed(2)} MB`,
 );
