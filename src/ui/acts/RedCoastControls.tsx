@@ -240,7 +240,7 @@ export function RedCoastControls({
 
       {/* Target Fly-To Selector & Play Controls */}
       <div className="flex flex-wrap items-center gap-1.5">
-        <label className="flex min-w-0 flex-1 items-center gap-1.5 rounded-lg border border-white/12 bg-white/5 px-2.5 py-1.5 text-xs text-ink-secondary">
+        <label className="flex min-w-0 flex-1 items-center gap-1.5 overflow-hidden rounded-lg border border-white/12 bg-white/5 px-2.5 py-1.5 text-xs text-ink-secondary">
           <span className="shrink-0 text-ink-muted">{ui.solarTargetLabel}:</span>
           <select
             aria-label={ui.solarTargetLabel}
@@ -249,7 +249,7 @@ export function RedCoastControls({
               patch({ selectedSolarBody: e.target.value, solarFramePreset: null });
               requestFlyToSelected();
             }}
-            className="min-w-0 flex-1 cursor-pointer bg-transparent text-xs font-medium text-ink-primary"
+            className="min-w-0 flex-1 truncate cursor-pointer bg-transparent text-xs font-medium text-ink-primary"
           >
             {eraTargets.map((id) => (
               <option key={id} value={id} className="bg-surface">

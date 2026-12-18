@@ -40,12 +40,12 @@ export const DROPLET_QCD_ACT: ObservatoryActSpec = {
   l1: {
     hook: {
       ru: "Как устроен зонд «Капля» (и чем он отличается от софона) — и бывает ли такое вещество на самом деле?",
-      en: "What is the Droplet probe (vs. a sophon) — and does strong-force matter actually exist?",
+      en: "What is the Droplet probe (vs. a sophon) — and does strong-interaction matter actually exist?",
       "zh-CN": "“水滴”探测器与“智子”有何不同？宇宙中真的存在强核力材料吗？",
     },
     copy: {
-      ru: "Это боевой зонд «Капля» длиной 3,5 метра рядом с гигантскими крейсерами земного флота (не софон — софон это одиночный протон). В реальной Вселенной сверхплотное ядерное вещество бывает только в недрах нейтронных звёзд, где чайная ложка материи весит как гора Эверест.",
-      en: "This 3.5 m Trisolaran Droplet glides past kilometer-scale human warships (distinct from a micro-sophon). In reality, strong-force matter exists only inside neutron stars under colossal gravity, where a single teaspoon of crust material weighs as much as Mount Everest.",
+      ru: "Боевой зонд «Капля» (3,5 м) рядом с километровыми крейсерами земного флота — в отличие от микроскопического софона-протона, это макроскопический объект. В реальной природе вещество сильного взаимодействия встречается лишь в недрах нейтронных звёзд, где чайная ложка вещества весит как Эверест.",
+      en: "This 3.5 m Trisolaran Droplet glides past kilometer-scale human warships (distinct from a micro-sophon). In reality, strong-interaction matter exists only inside neutron stars under colossal gravity, where a single teaspoon of crust material weighs as much as Mount Everest.",
       "zh-CN": "这艘仅3.5米长的“水滴”正在穿过公里级人类战舰方阵（不同于单质子展开的“智子”）。在现实宇宙中，强核力致密物质仅存在于中子星内部——那里一茶匙物质的重量就堪比整座珠穆朗玛峰。",
     },
     tryAction: {
@@ -134,7 +134,7 @@ export const PHOTOID_TIME_ACT: ObservatoryActSpec = {
       "zh-CN": "一颗光粒要多接近光速，才能彻底摧毁一整颗恒星？",
     },
     copy: {
-      ru: "Чем ближе скорость к скорости света c, тем круче растёт кинетическая энергия: добавление одной девятки (99,999% → 99,9999%) увеличивает энергию более чем втрое. Одновременно часы на быстром корабле замедляются так сильно, что за 12 дней на борту снаружи проходят миллионы лет.",
+      ru: "Чем ближе скорость к скорости света c, тем круче растёт кинетическая энергия: одна лишняя девятка (99,999% → 99,9999%) увеличивает энергию более чем втрое. Время на быстром корабле замедляется так сильно, что 12 дней на борту соответствуют миллионам лет снаружи.",
       en: "As speed nears light speed c, kinetic energy skyrockets — adding just one more '9' (99.999% → 99.9999%) more than triples the punch! At the same time, onboard clocks slow so drastically that millions of years can pass outside in 12 ship days.",
       "zh-CN": "速度越逼近光速 c，动能增长越恐怖——哪怕多加一个“9”（99.999% → 99.9999%），撞击能量就会猛增三倍以上！同时，飞船时钟会慢到船内仅过12天，外界便已流逝数百万年。",
     },

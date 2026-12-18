@@ -259,6 +259,65 @@ export const PARKER_PROBE_SPEC: MinorBodyKeplerSpec = {
   periodDays: 88.2,
 };
 
+export const JUPITER_SEMI_MAJOR_AU = 5.204;
+export const NEPTUNE_SEMI_MAJOR_AU = 30.07;
+
+export interface KirkwoodGapSpec {
+  ratio: string;
+  p: number;
+  q: number;
+  centerAu: number;
+  halfWidthAu: number;
+}
+
+/** Major mean-motion resonances a(p:q) = a_J * (q / p)^(2/3) cleared by Jupiter perturbations. */
+export const JUPITER_KIRKWOOD_GAPS_AU: readonly KirkwoodGapSpec[] = [
+  { ratio: "4:1", p: 4, q: 1, centerAu: JUPITER_SEMI_MAJOR_AU * Math.pow(1 / 4, 2 / 3), halfWidthAu: 0.044 },
+  { ratio: "3:1", p: 3, q: 1, centerAu: JUPITER_SEMI_MAJOR_AU * Math.pow(1 / 3, 2 / 3), halfWidthAu: 0.046 },
+  { ratio: "5:2", p: 5, q: 2, centerAu: JUPITER_SEMI_MAJOR_AU * Math.pow(2 / 5, 2 / 3), halfWidthAu: 0.036 },
+  { ratio: "7:3", p: 7, q: 3, centerAu: JUPITER_SEMI_MAJOR_AU * Math.pow(3 / 7, 2 / 3), halfWidthAu: 0.026 },
+  { ratio: "2:1", p: 2, q: 1, centerAu: JUPITER_SEMI_MAJOR_AU * Math.pow(1 / 2, 2 / 3), halfWidthAu: 0.052 },
+];
+
+/** Hilda 3:2 interior resonance (three corotating aphelion vertices at Jupiter lambda +/- 120 deg). */
+export const HILDA_SEMI_MAJOR_AU = JUPITER_SEMI_MAJOR_AU * Math.pow(2 / 3, 2 / 3);
+
+/** Plutino 3:2 interior Neptune resonance (~39.4 AU). */
+export const PLUTINO_SEMI_MAJOR_AU = NEPTUNE_SEMI_MAJOR_AU * Math.pow(3 / 2, 2 / 3);
+
+const MAIN_BELT_ANNULAR_BANDS: readonly [number, number][] = [
+  [JUPITER_KIRKWOOD_GAPS_AU[0].centerAu + JUPITER_KIRKWOOD_GAPS_AU[0].halfWidthAu, JUPITER_KIRKWOOD_GAPS_AU[1].centerAu - JUPITER_KIRKWOOD_GAPS_AU[1].halfWidthAu],
+  [JUPITER_KIRKWOOD_GAPS_AU[1].centerAu + JUPITER_KIRKWOOD_GAPS_AU[1].halfWidthAu, JUPITER_KIRKWOOD_GAPS_AU[2].centerAu - JUPITER_KIRKWOOD_GAPS_AU[2].halfWidthAu],
+  [JUPITER_KIRKWOOD_GAPS_AU[2].centerAu + JUPITER_KIRKWOOD_GAPS_AU[2].halfWidthAu, JUPITER_KIRKWOOD_GAPS_AU[3].centerAu - JUPITER_KIRKWOOD_GAPS_AU[3].halfWidthAu],
+  [JUPITER_KIRKWOOD_GAPS_AU[3].centerAu + JUPITER_KIRKWOOD_GAPS_AU[3].halfWidthAu, JUPITER_KIRKWOOD_GAPS_AU[4].centerAu - JUPITER_KIRKWOOD_GAPS_AU[4].halfWidthAu],
+];
+
+const BAND_AREA_WEIGHTS = MAIN_BELT_ANNULAR_BANDS.map(([a0, a1]) => a1 * a1 - a0 * a0);
+const TOTAL_BELT_AREA = BAND_AREA_WEIGHTS.reduce((s, w) => s + w, 0);
+
+export function isInsideKirkwoodGap(aAu: number): boolean {
+  for (const gap of JUPITER_KIRKWOOD_GAPS_AU) {
+    if (Math.abs(aAu - gap.centerAu) < gap.halfWidthAu - 1e-9) return true;
+  }
+  return false;
+}
+
+/** Area-weighted semi-major axis sampling between the 4:1..2:1 Kirkwood gaps (strictly gap-free). */
+export function sampleMainBeltSemiMajorAu(uArea: number): number {
+  const u = Math.max(0, Math.min(0.9999999, uArea));
+  let targetArea = u * TOTAL_BELT_AREA;
+  for (let i = 0; i < MAIN_BELT_ANNULAR_BANDS.length; i++) {
+    const w = BAND_AREA_WEIGHTS[i];
+    if (targetArea <= w || i === MAIN_BELT_ANNULAR_BANDS.length - 1) {
+      const [a0, a1] = MAIN_BELT_ANNULAR_BANDS[i];
+      const frac = Math.max(0, Math.min(1, targetArea / Math.max(1e-9, w)));
+      return Math.sqrt(a0 * a0 + frac * (a1 * a1 - a0 * a0));
+    }
+    targetArea -= w;
+  }
+  return 2.65;
+}
+
 /** 1 Ceres heliocentric ecliptic position in AU (J2000 mean Keplerian orbit in the main belt). */
 export function ceresPositionAu(years: number): SystemVector {
   return heliocentricKeplerPositionAu(CERES_SPEC, years);

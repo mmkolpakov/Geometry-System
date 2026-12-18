@@ -8,7 +8,7 @@ import * as THREE from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { SYSTEM_BODIES } from "../../../domain/systems";
 import type { ObservatoryState } from "../../../state/observatoryStore";
-import { tagObjectTree } from "../../modelUtils";
+import { tagObjectTree, upgradeGroupWithNASA_GLB } from "../../modelUtils";
 import {
   buildBunkerCity,
   buildGWTransmitter,
@@ -137,6 +137,14 @@ export class SolarEraStructures {
       assets.metalNormalTex,
       assets.envMap,
       "staircase-probe",
+    );
+    upgradeGroupWithNASA_GLB(
+      this.staircaseProbe,
+      "./models/staircase_sail_probe.glb",
+      0.56,
+      assets,
+      "staircase-probe",
+      [0, 0, 0],
     );
     this.staircaseProbe.userData.baseAu = { x: 1.85, y: 1.35, z: 0.22 };
     this.crisisSpaceGroup.add(this.staircaseProbe);

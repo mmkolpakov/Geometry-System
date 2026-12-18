@@ -19,8 +19,14 @@ const TRACKS = ["interstellar", "kino-pulse", "solaris-80s", "vangelis-cosmos", 
 
 mkdirSync(OUT_DIR, { recursive: true });
 
-console.log("[build-concert-tracks] Rendering CC0 VSCO 2 CE masters via Python...");
-execFileSync("python3", ["scripts/render_concert_tracks.py"], { stdio: "inherit" });
+console.log("[build-concert-tracks] Rendering CC0 VSCO 2 CE masters via Python (scipy polyphase + concert DSP)...");
+try {
+  execFileSync("uv", ["run", "--with", "numpy", "--with", "scipy", "python3", "scripts/render_concert_tracks.py"], {
+    stdio: "inherit",
+  });
+} catch {
+  execFileSync("python3", ["scripts/render_concert_tracks.py"], { stdio: "inherit" });
+}
 
 for (const name of TRACKS) {
   const wav = join(MASTER_DIR, `${name}.wav`);
@@ -32,6 +38,8 @@ for (const name of TRACKS) {
       "-i",
       wav,
       "-vn",
+      "-af",
+      "loudnorm=I=-14:TP=-1.5:LRA=9",
       "-ar",
       "48000",
       "-ac",

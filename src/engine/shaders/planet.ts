@@ -439,16 +439,22 @@ export const SATURN_RING_FRAGMENT = /* glsl */ `
       planetLit = smoothstep(uPlanetRadius * 0.96, uPlanetRadius * 1.04, perpDist);
     }
 
+    // Analytical Cassini Division (u ~ 0.56..0.635) & Encke Gap (u ~ 0.87..0.884) optical-depth sharpening
+    float cassini = smoothstep(0.545, 0.562, vUv.x) * (1.0 - smoothstep(0.625, 0.642, vUv.x));
+    float encke = smoothstep(0.866, 0.872, vUv.x) * (1.0 - smoothstep(0.882, 0.888, vUv.x));
+    float ringAlpha = tex.a * (1.0 - 0.90 * cassini) * (1.0 - 0.85 * encke);
+    if (ringAlpha < 0.01) discard;
+
     // Icy ring micro-ringlets + opposition surge + backlit Mie forward dust scatter + warm Saturnshine
-    float microRing = 0.92 + 0.08 * sin(vUv.x * 950.0);
+    float microRing = 0.90 + 0.10 * sin(vUv.x * 980.0);
     float phaseCos = dot(L, V);
     float backScatter = 0.86 + 0.34 * safePow(max(0.0, phaseCos), 2.5);
-    float forwardDust = (1.0 - tex.a * 0.45) * 0.36 * safePow(max(0.0, -phaseCos), 6.0);
+    float forwardDust = (1.0 - ringAlpha * 0.45) * 0.36 * safePow(max(0.0, -phaseCos), 6.0);
     float saturnShine = max(0.0, dot(safeNormalize(oc, vec3(1.0, 0.0, 0.0)), L)) * (1.0 - vUv.x * 0.55);
 
-    vec3 directCol = tex.rgb * microRing * (backScatter + forwardDust) * planetLit * 1.10;
+    vec3 directCol = tex.rgb * microRing * (backScatter + forwardDust) * planetLit * 1.12;
     vec3 shadowBounce = tex.rgb * vec3(0.06, 0.055, 0.04) + vec3(0.18, 0.13, 0.075) * tex.rgb * saturnShine * (1.0 - planetLit * 0.65);
-    gl_FragColor = vec4(directCol + shadowBounce, tex.a);
+    gl_FragColor = vec4(directCol + shadowBounce, ringAlpha);
   }
 `;
 
@@ -596,5 +602,111 @@ export const SURFACE_WATER_FRAGMENT = /* glsl */ `
 
     float shoreAlpha = clamp(edgeMask * uOpacity, 0.0, 0.92);
     gl_FragColor = vec4(col, shoreAlpha);
+  }
+`;
+
+export const PLANET_BESPOKE_VERTEX = /* glsl */ `
+  varying vec2 vUv;
+  varying vec3 vWorldPos;
+  varying vec3 vWorldNormal;
+  varying vec3 vLocalPos;
+
+  void main() {
+    vUv = uv;
+    vLocalPos = normalize(position);
+    vec4 wp = modelMatrix * vec4(position, 1.0);
+    vWorldPos = wp.xyz;
+    vWorldNormal = normalize(mat3(modelMatrix) * normal);
+    gl_Position = projectionMatrix * viewMatrix * wp;
+  }
+`;
+
+export const PLANET_BESPOKE_FRAGMENT = /* glsl */ `
+  uniform sampler2D uMap;
+  uniform vec3 uSunWorldPos;
+  uniform float uTime;
+  // uPlanetKind: 0 = Mars, 1 = Venus, 2 = Jupiter, 3 = Uranus, 4 = Neptune
+  uniform float uPlanetKind;
+
+  varying vec2 vUv;
+  varying vec3 vWorldPos;
+  varying vec3 vWorldNormal;
+  varying vec3 vLocalPos;
+
+  ${GLSL_SAFE_MATH}
+  ${GLSL_NOISE_2D}
+
+  void main() {
+    vec3 N = safeNormalize(vWorldNormal, vec3(0.0, 1.0, 0.0));
+    vec3 L = safeNormalize(uSunWorldPos - vWorldPos, vec3(1.0, 0.0, 0.0));
+    vec3 V = safeNormalize(cameraPosition - vWorldPos, vec3(0.0, 0.0, 1.0));
+    float ndl = max(0.0, dot(N, L));
+    float ndv = clamp(dot(N, V), 0.0, 1.0);
+    float lat = clamp(vLocalPos.y, -1.0, 1.0);
+
+    vec2 uvSample = vUv;
+    vec3 albedo = texture2D(uMap, uvSample).rgb;
+    vec3 rimCol = vec3(0.2);
+    float rimPow = 3.5;
+    float rimStrength = 0.25;
+    float scatterMix = 0.25;
+
+    if (uPlanetKind < 0.5) {
+      // Mars: iron-oxide plains + seasonal CO2/H2O polar caps + thin suspended dust rim
+      float polarWarp = 0.875 + 0.032 * noise2(vec2(vLocalPos.x * 5.0, vLocalPos.z * 5.0));
+      float polarCap = smoothstep(polarWarp, polarWarp + 0.045, abs(lat));
+      float dustDrift = fbm2(vUv * vec2(12.0, 6.0) + vec2(uTime * 0.008, 0.0));
+      albedo = mix(albedo, vec3(0.84, 0.55, 0.34), 0.14 * dustDrift);
+      albedo = mix(albedo, vec3(0.95, 0.94, 0.91), polarCap * 0.88);
+      rimCol = vec3(0.92, 0.54, 0.32);
+      rimPow = 3.6;
+      rimStrength = 0.42;
+      scatterMix = 0.18;
+    } else if (uPlanetKind < 1.5) {
+      // Venus: dense super-rotating Y-wave sulfuric-acid cloud decks
+      float shear = 0.018 * sin(lat * 6.0 + uTime * 0.06) + 0.035 * fbm2(vUv * vec2(6.0, 4.0) + vec2(-uTime * 0.025, 0.0));
+      vec3 cloudBase = texture2D(uMap, vec2(fract(vUv.x - uTime * 0.004 + shear), vUv.y)).rgb;
+      float band = 0.5 + 0.5 * sin(lat * 10.0 + fbm2(vUv * 8.0) * 2.2);
+      albedo = mix(cloudBase, vec3(0.92, 0.82, 0.60), 0.18 * band);
+      rimCol = vec3(0.96, 0.86, 0.64);
+      rimPow = 2.8;
+      rimStrength = 0.58;
+      scatterMix = 0.48;
+    } else if (uPlanetKind < 2.5) {
+      // Jupiter: counter-flowing zonal belts + turbulent shear around Great Red Spot latitude (-22 deg)
+      float jet = sin(lat * 26.0) * 0.012;
+      vec2 jUv = vec2(fract(vUv.x + jet * sin(uTime * 0.05) + uTime * 0.0015), vUv.y);
+      albedo = mix(albedo, texture2D(uMap, jUv).rgb, 0.55);
+      float grsLat = (lat + 0.37) / 0.11;
+      float grsMask = exp(-(grsLat * grsLat)) * smoothstep(0.58, 0.88, fbm2(jUv * vec2(18.0, 10.0)));
+      albedo = mix(albedo, vec3(0.86, 0.38, 0.22), 0.38 * grsMask);
+      rimCol = vec3(0.94, 0.82, 0.66);
+      rimPow = 3.4;
+      rimStrength = 0.36;
+      scatterMix = 0.42;
+    } else if (uPlanetKind < 3.5) {
+      // Uranus: hazy cryogenic cyan-aquamarine methane stratosphere
+      float subtleBand = 0.5 + 0.5 * cos(lat * 11.0);
+      albedo = mix(albedo, vec3(0.56, 0.86, 0.90), 0.16 * subtleBand);
+      rimCol = vec3(0.58, 0.92, 0.98);
+      rimPow = 2.9;
+      rimStrength = 0.52;
+      scatterMix = 0.46;
+    } else {
+      // Neptune: deep azure methane atmosphere + bright high-altitude cirrus wisps
+      float cirrusBand = smoothstep(0.66, 0.88, fbm2(vUv * vec2(14.0, 7.0) + vec2(uTime * 0.02, 0.0)));
+      albedo = mix(albedo, vec3(0.82, 0.92, 1.0), 0.34 * cirrusBand * (1.0 - abs(lat)));
+      rimCol = vec3(0.32, 0.58, 1.0);
+      rimPow = 3.0;
+      rimStrength = 0.55;
+      scatterMix = 0.44;
+    }
+
+    float ls = ndl > 0.0 ? (2.0 * ndl) / (ndl + max(0.05, ndv)) : 0.0;
+    float lit = mix(ndl, ls, scatterMix);
+    float limbHaze = safePow(1.0 - ndv, rimPow) * smoothstep(-0.18, 0.38, ndl);
+    float ambient = 0.045;
+    vec3 col = albedo * (ambient + lit * 1.14) + rimCol * limbHaze * rimStrength;
+    gl_FragColor = vec4(col, 1.0);
   }
 `;

@@ -11,12 +11,11 @@ import { SegmentedControl } from "../components/SegmentedControl";
 import { SliderControl } from "../components/SliderControl";
 
 export function SurfaceSkyControls({ depth }: { depth: DepthLevel }) {
-  const { locale, triplePreset, triplePlaying, tripleSpeed, surfaceFov, sim, requestSurfaceAim, patch } =
+  const { locale, triplePreset, tripleSpeed, surfaceFov, sim, requestSurfaceAim, patch } =
     useObservatoryStore(
       useShallow((s) => ({
         locale: s.locale,
         triplePreset: s.triplePreset,
-        triplePlaying: s.triplePlaying,
         tripleSpeed: s.tripleSpeed,
         surfaceFov: s.surfaceFov,
         sim: s.sim,
@@ -49,7 +48,7 @@ export function SurfaceSkyControls({ depth }: { depth: DepthLevel }) {
 
   return (
     <div className="space-y-3">
-      <div className={`rounded-xl border px-3 py-2 text-xs font-medium ${eraCls}`}>
+      <div className={`rounded-xl border px-3 py-2 text-[11px] leading-snug font-medium sm:text-xs ${eraCls}`}>
         {eraText}
       </div>
 
@@ -126,13 +125,6 @@ export function SurfaceSkyControls({ depth }: { depth: DepthLevel }) {
         </div>
 
         <div className="flex flex-wrap items-center gap-1.5">
-          <button
-            type="button"
-            onClick={() => patch({ triplePlaying: !triplePlaying })}
-            className="flex items-center gap-1.5 rounded-lg border border-white/15 bg-white/6 px-3 py-1.5 text-xs font-medium text-ink-primary transition hover:bg-white/12"
-          >
-            <span>{triplePlaying ? ui.pause : ui.play}</span>
-          </button>
           {[0.25, 1, 3].map((spd) => (
             <button
               key={spd}

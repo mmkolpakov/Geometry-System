@@ -18,6 +18,12 @@ import wave
 from pathlib import Path
 import numpy as np
 
+try:
+    from scipy.signal import butter, lfilter, resample_poly
+    HAS_SCIPY = True
+except ImportError:
+    HAS_SCIPY = False
+
 SR = 48000
 CACHE_DIR = Path("/tmp/vsco2_cache")
 RAW_BASE = "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/master/"
@@ -150,13 +156,17 @@ def read_wav_stereo_48k(path: Path) -> np.ndarray:
         arr = arr[:, :2]
 
     if fs != SR:
-        new_len = int(round(arr.shape[0] * SR / fs))
-        t_old = np.linspace(0, 1, arr.shape[0], endpoint=False)
-        t_new = np.linspace(0, 1, new_len, endpoint=False)
-        arr = np.column_stack([
-            np.interp(t_new, t_old, arr[:, 0]),
-            np.interp(t_new, t_old, arr[:, 1]),
-        ])
+        if HAS_SCIPY:
+            g = math.gcd(SR, fs)
+            arr = resample_poly(arr, SR // g, fs // g, axis=0, padtype="line")
+        else:
+            new_len = int(round(arr.shape[0] * SR / fs))
+            t_old = np.linspace(0, 1, arr.shape[0], endpoint=False)
+            t_new = np.linspace(0, 1, new_len, endpoint=False)
+            arr = np.column_stack([
+                np.interp(t_new, t_old, arr[:, 0]),
+                np.interp(t_new, t_old, arr[:, 1]),
+            ])
 
     # Trim leading digital silence below -62 dB cleanly
     mono = np.max(np.abs(arr), axis=1)
@@ -386,6 +396,48 @@ def convolve_circular(audio: np.ndarray, ir: np.ndarray) -> np.ndarray:
     return out
 
 
+def add_body_resonance(audio: np.ndarray, center_hz: float = 235.0) -> np.ndarray:
+    """2-pole resonant formant lift adding cello/pipe-organ concert body warmth."""
+    if not HAS_SCIPY:
+        return audio
+    lo = max(40.0, center_hz * 0.85) / (SR * 0.5)
+    hi = min(SR * 0.45, center_hz * 1.15) / (SR * 0.5)
+    b, a = butter(2, [lo, hi], btype="bandpass")
+    return audio + lfilter(b, a, audio, axis=0) * 0.24
+
+
+def widen_stereo(audio: np.ndarray, width: float = 0.72) -> np.ndarray:
+    """Expands soundstage cleanly via Mid/Side balance and 0.42ms Haas stereo spread."""
+    mid = 0.5 * (audio[:, 0] + audio[:, 1])
+    side = 0.5 * (audio[:, 0] - audio[:, 1])
+    delay = max(1, int(0.00042 * SR))
+    side_l = np.concatenate([np.zeros(delay), side[:-delay]])
+    side_r = np.concatenate([side[delay:], np.zeros(delay)])
+    return np.column_stack([mid + side_l * width, mid + side_r * width])
+
+
+def analog_color(audio: np.ndarray, theme: str) -> np.ndarray:
+    """Per-theme concert hall analog character (organ swell, Kino guitar crunch, Solaris BBD chorus)."""
+    t = np.arange(audio.shape[0], dtype=np.float64) / SR
+    if theme == "kino-pulse":
+        return np.tanh(audio * 1.28) / 1.22
+    if theme == "interstellar":
+        swell = 1.0 + 0.065 * np.sin(2.0 * np.pi * 0.08 * t)
+        return np.tanh(audio * swell[:, None] * 1.12) / 1.08
+    if theme == "solaris-80s":
+        # Subtle vintage stereo chorus micro-detune wrapped circularly
+        lfo = 0.5 + 0.5 * np.sin(2.0 * np.pi * 0.38 * t)
+        d1 = int(0.0028 * SR)
+        d2 = int(0.0044 * SR)
+        delayed_l = np.roll(audio[:, 0], d1)
+        delayed_r = np.roll(audio[:, 1], d2)
+        wet = np.column_stack([delayed_l, delayed_r]) * (0.14 + 0.08 * lfo[:, None])
+        return np.tanh((audio + wet) * 0.94)
+    if theme == "vangelis-cosmos":
+        return np.tanh(audio * 1.10) * 0.96
+    return audio
+
+
 def svf_bell_eq_stereo(audio: np.ndarray) -> np.ndarray:
     """Gentle 12kHz air shelf + 32Hz sub-cleanup for commercial soundtrack sheen."""
     n = audio.shape[0]
@@ -417,6 +469,9 @@ def render_cue(name: str, bpm: float, beats_per_bar: int, bars: int, builder_fn,
     wet = convolve_circular(hall_in, ir)
     master = dry_close * 0.88 + stage_mid * 0.76 + hall_deep * 0.55 + wet * 0.62
     master = svf_bell_eq_stereo(master)
+    master = add_body_resonance(master, 235.0)
+    master = widen_stereo(master, 0.72)
+    master = analog_color(master, name)
 
     # Gentle concert-hall tape glue & LUFS normalization (~ -15.5 dBFS RMS, peak <= -1 dBFS)
     rms = float(np.sqrt(np.mean(master ** 2)))
@@ -440,8 +495,15 @@ def render_cue(name: str, bpm: float, beats_per_bar: int, bars: int, builder_fn,
     return out_wav
 
 
+def humanize_time(bar: int, beat_frac: float, seed_offset: int = 0) -> float:
+    rng = np.random.default_rng(bar * 97 + seed_offset)
+    micro = float(rng.uniform(-0.014, 0.016))
+    sway = math.sin((bar * 0.55 + beat_frac) * 0.72) * 0.018
+    return micro + sway
+
+
 def rubato_offset(bar: int, beat_frac: float) -> float:
-    return math.sin((bar * 0.75 + beat_frac) * 0.65) * 0.014
+    return math.sin((bar * 0.75 + beat_frac) * 0.65) * 0.016 + humanize_time(bar, beat_frac, int(beat_frac * 100)) * 0.35
 
 
 # ==============================================================================

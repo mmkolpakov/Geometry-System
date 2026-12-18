@@ -136,6 +136,9 @@ def export_clean_glb(
     )
     size_kb = os.path.getsize(out_path) / 1024.0
     print(f"[EXPORT] {os.path.basename(out_path)}: {size_kb:.1f} KB, meshes={len(meshes)}")
+    max_kb = 480.0 if os.path.basename(out_path) == "trisolaris_citadel.glb" else 350.0
+    if size_kb > max_kb:
+        raise RuntimeError(f"GLB {out_path} exceeded budget: {size_kb:.1f} KB > {max_kb:.1f} KB")
 
 
 def bake_ao_and_bevel_normals(
@@ -416,11 +419,52 @@ def build_trisolaris_citadel() -> None:
     )
 
     objs: list[bpy.types.Object] = []
-    # Monumental smooth-sloped Khufu-style weathered sandstone Pyramid (no overlapping causeway slab or black AO seams)
-    objs.append(create_cyl("pyr_khufu", 11.2, 0.08, 9.2, 4, (0, 0, 4.45), sand_mat, rot=(0, 0, math.pi / 4)))
-    objs.append(create_box("pyr_plinth", (16.4, 16.4, 0.32), (0, 0, -0.34), sand_mat, bevel_width=0.015))
+    # Stepped weathered sandstone Khufu-style megalithic pyramid (18 stepped masonry courses + recessed entrance portal)
+    tiers = 18
+    pyr_base_r = 11.4
+    pyr_top_r = 0.28
+    pyr_total_h = 9.25
+    tier_h = pyr_total_h / tiers
+    dark_mortar = stone_mat
+    for k in range(tiers):
+        t0 = k / tiers
+        t1 = (k + 1) / tiers
+        r0 = pyr_base_r * (1.0 - t0) + pyr_top_r * t0
+        r1 = pyr_base_r * (1.0 - t1) + pyr_top_r * t1
+        cz = k * tier_h + tier_h * 0.5 - 0.10
+        jitter = 0.04 * math.sin(k * 2.17)
+        mat_tier = sand_mat if k % 3 != 1 else stone_mat
+        objs.append(
+            create_cyl(
+                f"pyr_tier_{k}",
+                r0 * 1.01,
+                r1 * 0.992,
+                tier_h * 0.92,
+                4,
+                (jitter * 0.4, -jitter * 0.3, cz),
+                mat_tier,
+                rot=(0, 0, math.pi / 4 + 0.004 * math.sin(k * 1.7)),
+            )
+        )
+        if k < tiers - 1:
+            objs.append(
+                create_cyl(
+                    f"pyr_seam_{k}",
+                    (r0 + r1) * 0.47,
+                    r1 * 0.97,
+                    tier_h * 0.14,
+                    4,
+                    (0, 0, (k + 1) * tier_h - 0.10),
+                    dark_mortar,
+                    rot=(0, 0, math.pi / 4),
+                )
+            )
+    # Ceremonial stone plinth & stepped recessed sanctuary doorway facing the pendulum avenue (+Y_three -> -Y_bl)
+    objs.append(create_box("pyr_plinth", (17.2, 17.2, 0.36), (0, 0, -0.34), stone_mat, bevel_width=0.02))
+    objs.append(create_box("pyr_portal_frame", (2.6, 1.35, 2.2), (0, -7.25, 0.95), stone_mat, bevel_width=0.02))
+    objs.append(create_box("pyr_portal_void", (1.35, 0.55, 1.65), (0, -7.65, 0.72), dark_mortar, bevel_width=0.01))
 
-    # Twin Symmetrical Colonnades (6 Left + 6 Right = 12 Twin-Pillar Pendulum Gantries)
+    # Twin Symmetrical Colonnades (6 Left + 6 Right = 12 Rugged Megalithic Pendulum Gates matching reference shots)
     pyr_z_three = -25.5
     base_y_three = terrain_height_at_surface_sky(0.0, pyr_z_three)
     for side in (-1, 1):
@@ -441,19 +485,23 @@ def build_trisolaris_citadel() -> None:
                 obj.rotation_euler = (rot_mat @ obj.rotation_euler.to_matrix()).to_euler("XYZ")
                 objs.append(obj)
 
-            place_gate(create_box("g_pad", (2.9, 1.0, 0.16), (0, 0, 0), stone_mat, bevel_width=0.012), 0, -0.06, 0)
+            place_gate(create_box("g_pad", (3.1, 1.15, 0.22), (0, 0, 0), dark_mortar, bevel_width=0.02), 0, -0.05, 0)
             for px_sign in (-1, 1):
-                px = px_sign * 0.92
-                place_gate(create_box("g_shaft", (0.58, 0.62, 4.35), (0, 0, 0), stone_mat, bevel_width=0.015), px, 2.18, 0)
-                place_gate(create_box("g_collar", (0.63, 0.67, 0.14), (0, 0, 0), bronze_mat, bevel_width=0.01), px, 3.72, 0)
-            place_gate(create_cyl("g_beam", 0.055, 0.055, 2.45, 10, (0, 0, 0), bronze_mat, rot=(0, math.pi / 2, 0)), 0, 3.72, 0)
+                px = px_sign * 0.94
+                # Stacked 3-course megalithic sandstone blocks per pillar (plinth, lower shaft, upper weathered monolith)
+                place_gate(create_box("g_plinth", (0.76, 0.78, 0.56), (0, 0, 0), dark_mortar, bevel_width=0.022), px, 0.28, 0)
+                place_gate(create_box("g_shaft_lo", (0.64, 0.68, 1.95), (0, 0, 0), stone_mat, rot=(0, 0, 0.025 * px_sign * ((idx % 2) * 2 - 1)), bevel_width=0.022), px, 1.50, 0)
+                place_gate(create_box("g_shaft_hi", (0.60, 0.64, 1.85), (0, 0, 0), sand_mat, rot=(0, 0, -0.02 * px_sign), bevel_width=0.022), px + 0.015 * px_sign, 3.38, 0)
+                place_gate(create_box("g_cap", (0.74, 0.76, 0.28), (0, 0, 0), stone_mat, bevel_width=0.018), px, 4.42, 0)
+                place_gate(create_box("g_collar", (0.68, 0.72, 0.14), (0, 0, 0), bronze_mat, bevel_width=0.01), px, 3.74, 0)
+            place_gate(create_cyl("g_beam", 0.062, 0.062, 2.55, 8, (0, 0, 0), bronze_mat, rot=(0, math.pi / 2, 0)), 0, 3.74, 0)
 
-    bake_ao_and_bevel_normals(objs, "trisolaris_citadel", res=1024, bevel_radius=0.012, bake_albedo=True)
+    bake_ao_and_bevel_normals(objs, "trisolaris_citadel", res=512, bevel_radius=0.012, bake_albedo=True)
     export_clean_glb(
         os.path.join(MODELS_DIR, "trisolaris_citadel.glb"),
         "trisolaris_citadel_root",
         preserve_scale=True,
-        webp_quality=82,
+        webp_quality=80,
     )
 
 
@@ -828,11 +876,167 @@ def remaster_cassini() -> None:
         print(f"[REMASTERED] Updated {src}")
 
 
+def build_natural_selection_cruiser() -> None:
+    """Stellar-Class Fleet Cruiser (Natural Selection / Blue Space) — long razor wedge keel & 3-wing delta radiators."""
+    reset_scene()
+    hull = finish("ns_titanium", (.46, .57, .67), 512, .78, .30)
+    dark = finish("ns_steel", (.11, .15, .20), 256, .72, .38)
+    rad = finish("ns_graphite", (.03, .04, .055), 256, .35, .52)
+    amber = finish("ns_slits", (1.0, .64, .22), glow=2.0)
+    ion = finish("ns_throat", (.30, .78, 1.0), glow=2.8)
+    hot = finish("ns_coolant", (1.0, .18, .04), glow=1.6)
+
+    # Sharp faceted wedge bow + armored spine
+    create_cyl("prow_spear", .085, .009, .54, 6, (.30, 0, 0), hull, X_AXIS)
+    create_box("keel_wedge", (.58, .095, .062), (.12, 0, -.018), dark, bevel_width=.006)
+    create_box("spine_dorsal", (.46, .044, .048), (.06, 0, .054), hull, bevel_width=.004)
+    # Offset command blister & amber sensor strip
+    create_box("cmd_blister", (.12, .058, .042), (.16, .034, .072), hull, bevel_width=.006)
+    create_box("cmd_win", (.068, .006, .010), (.18, .064, .076), amber)
+    # Ventral spinal railgun rails
+    for dy in (-.016, .016):
+        beam("rail_tube", (.12, dy, -.058), (.58, dy, -.040), .0055, hull)
+    # Midbody compact centrifuge collar
+    wheel(-.04, .112, .038, hull, amber, count=12)
+    # 3 swept Y-configuration low-observable thermal radiator wings (120 deg spacing)
+    for k in range(3):
+        a = k * (math.tau / 3.0) + math.pi / 6.0
+        beam("wing_spar", radial(-.22, .062, a), radial(-.30, .275, a), .0065, dark)
+        for j in range(5):
+            r = .115 + j * .034
+            create_box("fin_vane", (.105 - j * .011, .008, .028), radial(-.255 - j * .012, r, a), rad, (a + math.pi * 0.5, 0, -.18), .0015)
+        create_box("fin_edge", (.088, .006, .009), radial(-.25, .282, a), hot, (a + math.pi * 0.5, 0, 0))
+    # Asymmetric 3-nozzle fusion cluster
+    create_cyl("eng_block", .078, .088, .12, 8, (-.34, 0, 0), dark, X_AXIS)
+    for k in range(3):
+        a = k * (math.tau / 3.0) + math.pi / 2.0
+        cy, cz = .044 * math.cos(a), .044 * math.sin(a)
+        create_cyl("bell", .034, .020, .092, 14, (-.43, cy, cz), rad, X_AXIS, False)
+        ring((-.475, cy, cz), .033, .0045, hull, X_AXIS)
+        create_cyl("throat", .024, .018, .022, 14, (-.455, cy, cz), ion, X_AXIS)
+    bake_cad("natural_selection_cruiser")
+
+
+def build_gravity_gw_frigate() -> None:
+    """Gravity GW-Broadcast Frigate — Twin Superconducting Torus Accelerator Coils + Asymmetric Dipole Booms."""
+    reset_scene()
+    hull = finish("gv_ceramic", (.56, .63, .70), 512, .68, .28)
+    dark = finish("gv_titanium", (.12, .16, .22), 256, .78, .35)
+    cryo = finish("gv_cryo", (.76, .52, .22), 256, .84, .24)
+    gw = finish("gv_supercond", (.20, .86, 1.0), glow=2.8)
+    deck = finish("gv_amber", (1.0, .62, .20), glow=1.9)
+
+    # Compact cylindrical pressure hull & armored conical cap
+    create_cyl("core_hull", .074, .074, .56, 12, (.02, 0, 0), hull, X_AXIS)
+    create_cyl("bow_cap", .076, .022, .11, 12, (.35, 0, 0), dark, X_AXIS)
+    create_box("bridge_hub", (.095, .062, .054), (.21, 0, .068), hull, bevel_width=.006)
+    create_box("bridge_lit", (.055, .066, .008), (.21, 0, .078), deck)
+    # Twin concentric superconducting GW emission rings around waist
+    for x, r in ((.08, .215), (-.06, .185)):
+        ring((x, 0, 0), r, .019, dark, X_AXIS)
+        ring((x, 0, 0), r - .016, .009, gw, X_AXIS)
+        for k in range(6):
+            a = k * (math.tau / 6.0)
+            beam("coil_strut", radial(x, .068, a), radial(x, r - .006, a), .0065, hull)
+    # Asymmetric dorsal + ventral gravitational-wave dipole antenna booms
+    beam("gw_mast_up", (.08, 0, .07), (.24, 0, .34), .007, dark)
+    beam("gw_mast_dn", (-.06, 0, -.07), (-.20, 0, -.29), .007, dark)
+    for tip in ((.24, 0, .34), (-.20, 0, -.29)):
+        ball("gw_node", tip, .022, gw)
+        beam("dipole_bar", (tip[0], -.11, tip[2]), (tip[0], .11, tip[2]), .0045, hull)
+    # Cryogenic petal radiators & gold foil tanks
+    for k in range(4):
+        a = k * math.pi * 0.5 + math.pi * 0.25
+        ball("cryo_tank", radial(-.16, .076, a), .028, cryo)
+        create_box("petal_rad", (.12, .006, .062), radial(-.22, .13, a), dark, (a, 0, 0), .002)
+    # Twin inline engine bells
+    for dy in (-.038, .038):
+        create_cyl("nozzle", .036, .022, .095, 14, (-.31, dy, 0), dark, X_AXIS, False)
+        create_cyl("thruster", .026, .020, .022, 14, (-.34, dy, 0), gw, X_AXIS)
+    bake_cad("gravity_gw_frigate")
+
+
+def build_asian_fleet_ring_carrier() -> None:
+    """Asian Fleet Annular Command Carrier — Heavy Recessed Ring Hangar & Quad Fusion Array."""
+    reset_scene()
+    hull = finish("af_armor", (.44, .50, .58), 512, .74, .34)
+    dark = finish("af_frame", (.09, .12, .16), 256, .76, .40)
+    rad = finish("af_panel", (.03, .038, .048), 256, .36, .54)
+    hangar = finish("af_hangar", (1.0, .62, .22), glow=2.4)
+    ion = finish("af_drive", (.32, .76, 1.0), glow=2.5)
+    hot = finish("af_header", (1.0, .15, .03), glow=1.5)
+
+    # Wide twin annular launch & hangar rings
+    for rx, rr, rw, segs in ((.08, .285, .054, 20), (-.09, .235, .046, 16)):
+        wheel(rx, rr, rw, hull, hangar, count=segs)
+        ring((rx + rw * 0.42, 0, 0), rr + .012, .008, dark, X_AXIS)
+    # Stocky central octagonal command spine + bow launch ramp
+    create_cyl("core_spine", .088, .078, .66, 8, (.02, 0, 0), dark, X_AXIS)
+    create_cyl("bow_shield", .112, .062, .13, 8, (.38, 0, 0), hull, X_AXIS)
+    create_box("flight_deck", (.34, .092, .024), (.18, 0, .085), hull, bevel_width=.006)
+    create_box("deck_beacon", (.26, .012, .005), (.18, 0, .098), hangar)
+    # 6 heavy box radiators aft
+    for k in range(6):
+        a = k * (math.tau / 6.0)
+        create_box("carrier_rad", (.18, .008, .105), radial(-.24, .185, a), rad, (a, 0, 0), .002)
+        beam("coolant_pipe", radial(-.16, .24, a), radial(-.33, .24, a), .0045, hot)
+    # Quad heavy fusion nozzles
+    for dy in (-.048, .048):
+        for dz in (-.048, .048):
+            create_cyl("bell", .040, .024, .096, 14, (-.37, dy, dz), rad, X_AXIS, False)
+            create_cyl("ion", .030, .022, .024, 14, (-.395, dy, dz), ion, X_AXIS)
+    bake_cad("asian_fleet_ring_carrier")
+
+
+def build_staircase_sail_probe() -> None:
+    """Yun Tianming Staircase Project Probe — Stepped Reflective Radiation Sail + Kapton Cryo Bus."""
+    reset_scene()
+    sail_mat = finish("st_sail", (.88, .86, .80), 256, .94, .14)
+    gold_foil = finish("st_kapton", (.88, .64, .18), 256, .86, .22)
+    carbon = finish("st_spar", (.12, .14, .18), 256, .68, .36)
+    beacon = finish("st_beacon", (.34, .82, 1.0), glow=2.0)
+
+    # Central articulated spine + gold foil cryostasis payload bus (+X forward capsule)
+    beam("spine", (-.34, 0, 0), (.38, 0, 0), .010, carbon)
+    create_cyl("cryo_bus", .048, .042, .15, 10, (.28, 0, 0), gold_foil, X_AXIS)
+    create_cyl("probe_dome", .040, .012, .055, 10, (.38, 0, 0), carbon, X_AXIS)
+    ring((.22, 0, 0), .054, .006, beacon, X_AXIS)
+    # 8-rib deployable paraboloid/stepped radiation sail + guy-wires to forward mast
+    sail_x = -.20
+    sail_r = .42
+    for k in range(8):
+        a0 = k * (math.tau / 8.0)
+        a1 = (k + 1) * (math.tau / 8.0)
+        am = 0.5 * (a0 + a1)
+        beam("rib", (sail_x + .03, 0, 0), radial(sail_x - .055, sail_r, a0), .0045, carbon)
+        beam("wire", (.20, 0, 0), radial(sail_x - .055, sail_r * .92, a0), .0025, carbon)
+        # Stepped trapezoidal mirror facet per sector
+        create_box(
+            "sail_inner",
+            (.004, sail_r * .36, .16),
+            radial(sail_x - .015, sail_r * .34, am),
+            sail_mat,
+            (am, 0.14, 0),
+        )
+        create_box(
+            "sail_outer",
+            (.004, sail_r * .38, .28),
+            radial(sail_x - .042, sail_r * .72, am),
+            sail_mat,
+            (am, 0.22, 0),
+        )
+    bake_cad("staircase_sail_probe")
+
+
 def main() -> None:
     only = {a.strip() for a in sys.argv[sys.argv.index("--") + 1 :] if a.strip()} if "--" in sys.argv else None
     tasks = {
         "trisolaris_citadel": build_trisolaris_citadel,
         "dreadnought_hero": build_dreadnought_hero,
+        "natural_selection_cruiser": build_natural_selection_cruiser,
+        "gravity_gw_frigate": build_gravity_gw_frigate,
+        "asian_fleet_ring_carrier": build_asian_fleet_ring_carrier,
+        "staircase_sail_probe": build_staircase_sail_probe,
         "droplet_strongforce": build_droplet_strongforce,
         "bunker_oneill": build_bunker_oneill,
         "space_elevator_terminal": build_space_elevator_terminal,

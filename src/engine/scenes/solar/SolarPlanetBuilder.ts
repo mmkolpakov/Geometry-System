@@ -12,10 +12,13 @@ import {
   earthMoonPositionAu,
   galileanMoonsAu,
   heliocentricKeplerPositionAu,
+  HILDA_SEMI_MAJOR_AU,
   majorMoonUnitDirectionEcl,
   MINOR_BODY_SPECS,
   plutoPositionAu,
+  PLUTINO_SEMI_MAJOR_AU,
   plutoTrailAu,
+  sampleMainBeltSemiMajorAu,
   SYSTEM_BODIES,
   systemTrails,
   type MinorBodyKeplerSpec,
@@ -27,6 +30,8 @@ import {
   EARTH_SURFACE_VERTEX,
   ORBIT_LINE_FRAGMENT,
   ORBIT_LINE_VERTEX,
+  PLANET_BESPOKE_FRAGMENT,
+  PLANET_BESPOKE_VERTEX,
   SATURN_RING_FRAGMENT,
   SATURN_RING_VERTEX,
   SATURN_SURFACE_FRAGMENT,
@@ -78,9 +83,11 @@ export class SolarPlanetBuilder {
   private uranusRingMesh: THREE.Mesh | null = null;
 
   private asteroidBeltMesh: THREE.InstancedMesh | null = null;
+  private hildaBeltMesh: THREE.InstancedMesh | null = null;
   private trojanBeltMesh: THREE.InstancedMesh | null = null;
   private kuiperBeltMesh: THREE.InstancedMesh | null = null;
   private asteroidSeeds: { aAu: number; angle: number; yOff: number; scale: number; omega: number }[] = [];
+  private hildaSeeds: { aAu: number; relAngle: number; yOff: number; scale: number }[] = [];
   private trojanSeeds: { aAu: number; lAngleOffset: number; yOff: number; scale: number }[] = [];
   private kuiperSeeds: { aAu: number; angle: number; yOff: number; scale: number; omega: number }[] = [];
   private solarOrbits = new Map<string, THREE.Line>();
@@ -168,6 +175,33 @@ export class SolarPlanetBuilder {
           },
         });
         mat = this.saturnSurfaceMat;
+      } else if (
+        body.id === "mars" ||
+        body.id === "venus" ||
+        body.id === "jupiter" ||
+        body.id === "uranus" ||
+        body.id === "neptune"
+      ) {
+        const map = cfg.texFile
+          ? assets.loadImageTexture(`./textures/${cfg.texFile}`)
+          : assets.uranusTex;
+        const kindMap: Record<string, number> = {
+          mars: 0,
+          venus: 1,
+          jupiter: 2,
+          uranus: 3,
+          neptune: 4,
+        };
+        mat = new THREE.ShaderMaterial({
+          vertexShader: PLANET_BESPOKE_VERTEX,
+          fragmentShader: PLANET_BESPOKE_FRAGMENT,
+          uniforms: {
+            uMap: { value: map },
+            uSunWorldPos: { value: new THREE.Vector3(0, 0, 0) },
+            uTime: this.ctx.uGlobalTime,
+            uPlanetKind: { value: kindMap[body.id] ?? 0 },
+          },
+        });
       } else {
         const map = cfg.texFile
           ? assets.loadImageTexture(`./textures/${cfg.texFile}`)
@@ -475,11 +509,11 @@ export class SolarPlanetBuilder {
       });
     }
 
-    // Main Asteroid Belt (Kirkwood resonance gaps at 2.50, 2.82, 2.95, 3.27 AU + Hildas at 3.97 AU)
-    const mainCount = 1100;
+    // 1. Main Asteroid Belt (1200 bodies between 4:1..2:1 Kirkwood gaps via area-weighted sampling)
+    const mainCount = 1200;
     this.asteroidBeltMesh = new THREE.InstancedMesh(
       beltGeo,
-      new THREE.MeshStandardMaterial({ color: "#ffffff", roughness: 0.92, metalness: 0.08 }),
+      new THREE.MeshStandardMaterial({ color: "#ffffff", roughness: 0.92, metalness: 0.10 }),
       mainCount,
     );
     this.asteroidBeltMesh.frustumCulled = false;
@@ -488,37 +522,22 @@ export class SolarPlanetBuilder {
       const h1 = hashIndex(i + 7, 1);
       const h2 = hashIndex(i + 7, 2);
       const h3 = hashIndex(i + 7, 3);
-      let aAu: number;
-      let ySpread = 0.28;
-      if (i < 85) {
-        aAu = 3.89 + h1 * 0.16; // Hilda 3:2 family
-        ySpread = 0.34;
-      } else {
-        aAu = 2.08 + h1 * 1.19;
-        for (const [resA, halfW] of [
-          [2.501, 0.044],
-          [2.824, 0.032],
-          [2.957, 0.024],
-          [3.277, 0.048],
-        ] as const) {
-          if (Math.abs(aAu - resA) < halfW) {
-            aAu = aAu < resA ? resA - halfW - h3 * 0.05 : resA + halfW + h3 * 0.05;
-          }
-        }
-      }
+      const aAu = sampleMainBeltSemiMajorAu(h1);
       this.asteroidSeeds.push({
         aAu,
         angle: h2 * Math.PI * 2,
-        yOff: (h3 - 0.5) * ySpread,
-        scale: 0.010 + (i % 6) * 0.0032,
+        yOff: (h3 - 0.5) * 0.28,
+        scale: 0.0095 + (i % 6) * 0.0030,
         omega: (Math.PI * 2) / Math.pow(aAu, 1.5),
       });
-      const sType = i % 3 === 0;
-      colTmp.setRGB(
-        sType ? 0.58 + h1 * 0.14 : 0.36 + h1 * 0.1,
-        sType ? 0.52 + h1 * 0.12 : 0.37 + h1 * 0.1,
-        sType ? 0.44 + h1 * 0.1 : 0.40 + h1 * 0.1,
-      );
+      const specIdx = i % 5;
+      if (specIdx === 0 || specIdx === 1) {
+        colTmp.setRGB(0.58 + h1 * 0.14, 0.50 + h1 * 0.12, 0.41 + h1 * 0.09);
+      } else if (specIdx === 4) {
+        colTmp.setRGB(0.52 + h1 * 0.16, 0.54 + h1 * 0.16, 0.58 + h1 * 0.16);
+      } else {
+        colTmp.setRGB(0.34 + h1 * 0.10, 0.35 + h1 * 0.10, 0.38 + h1 * 0.10);
+      }
       this.asteroidBeltMesh.setColorAt(i, colTmp);
     }
     if (this.asteroidBeltMesh.instanceColor) {
@@ -526,8 +545,32 @@ export class SolarPlanetBuilder {
     }
     this.group.add(this.asteroidBeltMesh);
 
-    // Jupiter Trojans at L4 (+60 deg) & L5 (-60 deg) Lagrange clouds (a ≈ 5.203 AU)
-    const trojanCount = 240;
+    // 2. Hilda 3:2 Resonance Triangle (180 bodies at a ≈ 3.97 AU, corotating around Jupiter lambda + 2πk/3)
+    const hildaCount = 180;
+    this.hildaBeltMesh = new THREE.InstancedMesh(
+      beltGeo,
+      new THREE.MeshStandardMaterial({ color: "#b69878", roughness: 0.90, metalness: 0.06 }),
+      hildaCount,
+    );
+    this.hildaBeltMesh.frustumCulled = false;
+    for (let i = 0; i < hildaCount; i++) {
+      const h1 = hashIndex(i + 251, 1);
+      const h2 = hashIndex(i + 251, 2);
+      const h3 = hashIndex(i + 251, 3);
+      const vertexAngle = (i % 3) * ((Math.PI * 2) / 3);
+      const relAngle = vertexAngle + (h1 + h2 - 1.0) * 0.42;
+      const radialTri = HILDA_SEMI_MAJOR_AU * (1 - 0.16 * Math.cos(3 * relAngle)) + (h1 - 0.5) * 0.14;
+      this.hildaSeeds.push({
+        aAu: radialTri,
+        relAngle,
+        yOff: (h3 - 0.5) * 0.34,
+        scale: 0.010 + (i % 5) * 0.0028,
+      });
+    }
+    this.group.add(this.hildaBeltMesh);
+
+    // 3. Jupiter Trojans at L4 (+60 deg) & L5 (-60 deg) Lagrange clouds (a ≈ 5.204 AU)
+    const trojanCount = 260;
     this.trojanBeltMesh = new THREE.InstancedMesh(
       beltGeo,
       new THREE.MeshStandardMaterial({ color: "#9c8d7a", roughness: 0.9, metalness: 0.06 }),
@@ -541,7 +584,7 @@ export class SolarPlanetBuilder {
       const branch = i % 2 === 0 ? Math.PI / 3 : -Math.PI / 3;
       const lSpread = (h1 + h2 - 1.0) * 0.32;
       this.trojanSeeds.push({
-        aAu: 5.203 + (h2 - 0.5) * 0.34,
+        aAu: 5.204 + (h2 - 0.5) * 0.34,
         lAngleOffset: branch + lSpread,
         yOff: (h3 - 0.5) * 0.38,
         scale: 0.011 + (i % 5) * 0.003,
@@ -549,11 +592,11 @@ export class SolarPlanetBuilder {
     }
     this.group.add(this.trojanBeltMesh);
 
-    // Kuiper Belt starting accurately at Neptune's outer resonance (30.0..50.0 AU + 39.4 AU Plutinos)
-    const kuiperCount = 550;
+    // 4. Structured 3-Zone Kuiper Belt: 25% Plutinos (39.4 AU), 55% Classical Cubewanos (42-47.8 AU), 20% Scattered Disk (48-70 AU)
+    const kuiperCount = 620;
     this.kuiperBeltMesh = new THREE.InstancedMesh(
       beltGeo,
-      new THREE.MeshStandardMaterial({ color: "#8cb4d6", roughness: 0.65, metalness: 0.08 }),
+      new THREE.MeshStandardMaterial({ color: "#ffffff", roughness: 0.65, metalness: 0.08 }),
       kuiperCount,
     );
     this.kuiperBeltMesh.frustumCulled = false;
@@ -561,15 +604,32 @@ export class SolarPlanetBuilder {
       const h1 = hashIndex(i + 101, 11);
       const h2 = hashIndex(i + 101, 12);
       const h3 = hashIndex(i + 101, 13);
-      const isPlutino = i < 120;
-      const aAu = isPlutino ? 39.4 + (h1 - 0.5) * 1.4 : 30.2 + h1 * 18.8;
+      let aAu: number;
+      let yAmp = 0.68;
+      if (i < 155) {
+        aAu = PLUTINO_SEMI_MAJOR_AU + (h1 - 0.5) * 1.4;
+        yAmp = 0.95;
+        colTmp.setRGB(0.62, 0.78, 0.92);
+      } else if (i < 496) {
+        aAu = Math.sqrt(42.0 * 42.0 + h1 * (47.8 * 47.8 - 42.0 * 42.0));
+        yAmp = 0.45;
+        colTmp.setRGB(0.56, 0.72, 0.88);
+      } else {
+        aAu = 48.0 + h1 * 22.0;
+        yAmp = 1.45;
+        colTmp.setRGB(0.76, 0.68, 0.62);
+      }
       this.kuiperSeeds.push({
         aAu,
         angle: h2 * Math.PI * 2,
-        yOff: (h3 - 0.5) * 0.72,
+        yOff: (h3 - 0.5) * yAmp,
         scale: 0.013 + (i % 5) * 0.0038,
         omega: (Math.PI * 2) / Math.pow(aAu, 1.5),
       });
+      this.kuiperBeltMesh.setColorAt(i, colTmp);
+    }
+    if (this.kuiperBeltMesh.instanceColor) {
+      this.kuiperBeltMesh.instanceColor.needsUpdate = true;
     }
     this.group.add(this.kuiperBeltMesh);
 
@@ -859,21 +919,36 @@ export class SolarPlanetBuilder {
   }
 
   private layoutTrojans(physical: boolean, jupAngle: number): void {
-    if (!this.trojanBeltMesh || this.trojanSeeds.length === 0) return;
-    const d = this.dummy;
     const scaleFactor = physical ? 0.22 : 1.0;
-    for (let i = 0; i < this.trojanSeeds.length; i++) {
-      const s = this.trojanSeeds[i];
-      const rVis = solarScaleRadius(s.aAu, physical);
-      const a = jupAngle + s.lAngleOffset;
-      d.position.set(Math.cos(a) * rVis, s.yOff * scaleFactor, -Math.sin(a) * rVis);
-      d.rotation.set(i * 0.4, a, i * 0.25);
-      d.scale.set(s.scale * scaleFactor, s.scale * 0.76 * scaleFactor, s.scale * 1.1 * scaleFactor);
-      d.updateMatrix();
-      this.trojanBeltMesh.setMatrixAt(i, d.matrix);
+    const d = this.dummy;
+    if (this.trojanBeltMesh && this.trojanSeeds.length > 0) {
+      for (let i = 0; i < this.trojanSeeds.length; i++) {
+        const s = this.trojanSeeds[i];
+        const rVis = solarScaleRadius(s.aAu, physical);
+        const a = jupAngle + s.lAngleOffset;
+        d.position.set(Math.cos(a) * rVis, s.yOff * scaleFactor, -Math.sin(a) * rVis);
+        d.rotation.set(i * 0.4, a, i * 0.25);
+        d.scale.set(s.scale * scaleFactor, s.scale * 0.76 * scaleFactor, s.scale * 1.1 * scaleFactor);
+        d.updateMatrix();
+        this.trojanBeltMesh.setMatrixAt(i, d.matrix);
+      }
+      this.trojanBeltMesh.instanceMatrix.needsUpdate = true;
+      this.trojanBeltMesh.computeBoundingSphere();
     }
-    this.trojanBeltMesh.instanceMatrix.needsUpdate = true;
-    this.trojanBeltMesh.computeBoundingSphere();
+    if (this.hildaBeltMesh && this.hildaSeeds.length > 0) {
+      for (let i = 0; i < this.hildaSeeds.length; i++) {
+        const s = this.hildaSeeds[i];
+        const rVis = solarScaleRadius(s.aAu, physical);
+        const a = jupAngle + s.relAngle;
+        d.position.set(Math.cos(a) * rVis, s.yOff * scaleFactor, -Math.sin(a) * rVis);
+        d.rotation.set(i * 0.35, a, i * 0.2);
+        d.scale.set(s.scale * scaleFactor, s.scale * 0.74 * scaleFactor, s.scale * 1.12 * scaleFactor);
+        d.updateMatrix();
+        this.hildaBeltMesh.setMatrixAt(i, d.matrix);
+      }
+      this.hildaBeltMesh.instanceMatrix.needsUpdate = true;
+      this.hildaBeltMesh.computeBoundingSphere();
+    }
   }
 
   updatePositions(

@@ -414,7 +414,7 @@ const CASES = [
     url: `${BASE_URL}/?lang=ru&act=dimensions&depth=L2&dim=flatten2d`,
     wait: 1400,
     action: async (page) => {
-      await page.getByRole("button", { name: "Развернуть лист 2D" }).click();
+      await page.getByRole("button", { name: "Запустить схлопывание в 2D" }).click();
       await page.waitForTimeout(1600);
     },
   },

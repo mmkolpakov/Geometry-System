@@ -32,7 +32,7 @@ export const EN_STRINGS: UIStringsSchema = {
   dropletBattleLabel: "Doomsday Battle",
   dropletSwordholderLabel: "GW-Array Strike",
   dropletInspectLabel: "Close-Up (3.5 m)",
-  dropletSpecCardL1: "~3.5 m · mirror strong-force shell",
+  dropletSpecCardL1: "~3.5 m · mirror strong-interaction shell",
   jumpToDoomsdayBtn: "Open Doomsday Battle (Scene 04) →",
   jumpToSolarJupiterBtn: "← View at Jupiter in Solar System",
   dropletScalePasta: "fm (10⁻¹⁵ m)",
@@ -168,7 +168,7 @@ export const EN_STRINGS: UIStringsSchema = {
   aimSunC: "Sun C",
   dropletSpecCard:
     "Book II canon: ~3.5 m long · T ≈ 0 K · mirror-smooth strong-interaction shell.",
-  dropletInspectPastaCta: "Inspect strong-force matter inside (QCD pasta) →",
+  dropletInspectPastaCta: "Inspect strong-interaction matter inside (QCD pasta) →",
   photoidPresetSafe: "Safe flyby",
   photoidPresetUnbind: "Unbind star (Eₖ > U☉)",
   curvatureModeLabel: "Curvature K",
@@ -179,7 +179,7 @@ export const EN_STRINGS: UIStringsSchema = {
   pocketChartTitle: "Cosmic Fate vs. Withdrawn Mass",
   scaleOverview: "Logarithmic overview",
   scalePhysical: "Physical 1:1 scale",
-  lightPulse: "Light pulse c",
+  lightPulse: "Light front c",
   solarEraLabel: "System Era:",
   solarEras: {
     "real-2026": {

@@ -109,7 +109,7 @@ export function AudioControls({ compact = false }: { compact?: boolean }) {
             role="dialog"
             data-testid="music-deck-popover"
             aria-label={ui.audioDeckTitle}
-            className="obs-panel obs-scroll absolute inset-x-0 top-full z-40 mt-2 max-h-[68dvh] w-auto space-y-2.5 overflow-y-auto rounded-2xl p-3.5 text-xs text-ink-primary shadow-2xl sm:left-auto sm:right-0 sm:w-72"
+            className="obs-panel obs-scroll overscroll-contain absolute inset-x-0 top-full z-40 mt-2 max-h-[min(68dvh,calc(100dvh-5rem))] w-auto space-y-2.5 overflow-y-auto rounded-2xl p-3.5 text-xs text-ink-primary shadow-2xl sm:left-auto sm:right-0 sm:w-72 sm:max-h-[420px]"
           >
             <div className="flex items-center justify-between">
               <span className="font-semibold tracking-wider uppercase text-amber">

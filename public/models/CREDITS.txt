@@ -7,4 +7,17 @@ License: Public Domain (U.S. Government / NASA Open Source & Media Guidelines)
 - voyager.glb: Voyager Probe (A) — Voyager 1 & Voyager 2 interstellar probes (3D Models/Voyager Probe (A)/Voyager Probe (A).glb)
 - cassini.glb: Cassini-Huygens (B) — Deep-space probe (New Horizons / outer-system craft) (3D Models/Cassini-Huygens (B)/Cassini-Huygens (B).glb)
 - juno.glb: Juno (B) — Outer-planet probe (Europa Clipper / Jupiter explorer) (3D Models/Juno (B)/Juno (B).glb)
-- parker.glb: Parker Solar Probe — Inner Heliosphere / Staircase radiation-shield probe (3D Models/Parker Solar Probe/Parker Solar Probe.glb)
+- parker.glb: Parker Solar Probe — Inner Heliosphere solar probe (3D Models/Parker Solar Probe/Parker Solar Probe.glb)
+
+Ephemeris Original CAD / Procedural Hard-Surface Assets (Blender 4.5 + Draco, CC0 / MIT):
+- trisolaris_citadel.glb: Act 03 stepped sandstone Khufu pyramid + 12 rugged stone pendulum gates
+- dreadnought_hero.glb: Earth Combined Fleet heavy dreadnought flagship
+- natural_selection_cruiser.glb: Stellar-class fleet cruiser (Natural Selection / Blue Space)
+- gravity_gw_frigate.glb: Gravity gravitational-wave antenna frigate
+- asian_fleet_ring_carrier.glb: Asian Fleet annular hangar command carrier
+- staircase_sail_probe.glb: Staircase Project deployable radiation-sail probe
+- droplet_strongforce.glb: Strong-interaction Trisolaran Droplet probe
+- bunker_oneill.glb: Bunker-Era O'Neill rotating habitat cylinder
+- space_elevator_terminal.glb: Orbital counterweight anchor station
+- tiangong_css.glb: Tiangong (CSS) T-configuration modular orbital station
+- curvature_halo.glb: Halo curvature-drive warp vessel

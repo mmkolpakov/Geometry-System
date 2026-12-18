@@ -460,8 +460,10 @@ test.describe("Ephemeris v15.0 Observatory E2E (Trilogy + Sequel)", () => {
     await page.getByTestId("lang-ru").click();
     await page.getByTestId("settings-button").click();
 
-    // Selecting L3 from TopBar auto-switches the mobile bottom sheet to Theory with zero horizontal overflow
+    // Selecting L3 from TopBar preserves active Controls tab (zero jarring jump) until user opens Theory
     await page.getByTestId("depth-L3").click();
+    await expect(page.getByTestId("mobile-tab-controls")).toHaveAttribute("aria-selected", "true");
+    await page.getByTestId("mobile-tab-theory").click();
     await expect(page.getByTestId("mobile-tab-theory")).toHaveAttribute("aria-selected", "true");
     await expect(page.locator(".katex").first()).toBeVisible();
     const overflowWidth = await page.evaluate(() => document.documentElement.scrollWidth);

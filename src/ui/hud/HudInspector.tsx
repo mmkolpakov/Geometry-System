@@ -45,13 +45,14 @@ export function HudInspector({
   );
 
   const [mobileTab, setMobileTab] = useState<"controls" | "theory">("controls");
+  const [theoryUpdated, setTheoryUpdated] = useState(false);
   const prevDepthRef = useRef(depth);
   useEffect(() => {
     if (prevDepthRef.current !== depth) {
       prevDepthRef.current = depth;
-      setMobileTab("theory");
+      if (mobileTab !== "theory") setTheoryUpdated(true);
     }
-  }, [depth]);
+  }, [depth, mobileTab]);
 
   const ui = UI_STRINGS[locale];
   const currentAct =
@@ -161,14 +162,23 @@ export function HudInspector({
           role="tab"
           aria-selected={mobileTab === "theory"}
           data-testid="mobile-tab-theory"
-          onClick={() => setMobileTab("theory")}
-          className={`min-h-[44px] rounded-lg px-2 py-1.5 text-xs font-medium transition ${
+          onClick={() => {
+            setMobileTab("theory");
+            setTheoryUpdated(false);
+          }}
+          className={`relative min-h-[44px] rounded-lg px-2 py-1.5 text-xs font-medium transition ${
             mobileTab === "theory"
               ? "bg-amber font-semibold text-canvas"
               : "text-ink-secondary hover:text-white"
           }`}
         >
-          {ui.tabTheory}
+          <span>{ui.tabTheory}</span>
+          {theoryUpdated && mobileTab !== "theory" && (
+            <span
+              aria-hidden="true"
+              className="ml-1.5 inline-block h-1.5 w-1.5 animate-pulse rounded-full bg-amber-bright align-middle"
+            />
+          )}
         </button>
       </div>
 
@@ -275,7 +285,9 @@ export function HudInspector({
         {/* Interactive Controls Section (rendered first on desktop above Theory) */}
         <div
           data-hud-section="controls"
-          className={`obs-scroll min-h-0 flex-1 overflow-y-auto pr-1 md:order-1 md:flex-none md:overflow-visible md:border-t md:border-white/10 md:pt-2.5 md:pr-0 ${
+          className={`obs-scroll min-h-0 flex-1 overflow-y-auto pr-1 md:order-1 md:flex-none md:border-t md:border-white/10 md:pt-2.5 ${
+            !theoryCollapsed ? "md:max-h-[48vh] md:overflow-y-auto md:pr-1" : "md:overflow-visible md:pr-0"
+          } ${
             mobileTab === "controls" ? "block" : "hidden md:block"
           }`}
         >

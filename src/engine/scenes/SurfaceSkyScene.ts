@@ -509,14 +509,33 @@ export class SurfaceSkyScene implements ISceneController {
       spireGeo.dispose();
     }
 
-    // 1. Clean Unobstructed Central Khufu Sandstone Pyramid (15.8 m base, 9.2 m apex)
-    const pyrPlinth = new THREE.BoxGeometry(16.4, 0.32, 16.4);
-    pushPart(sandParts, pyrPlinth, 0, -0.34, 0);
+    // 1. Stepped Weathered Khufu Sandstone Pyramid (14 masonry courses + plinth + dark sanctuary portal)
+    const pyrPlinth = new THREE.BoxGeometry(17.0, 0.34, 17.0);
+    pushPart(stoneParts, pyrPlinth, 0, -0.34, 0);
     pyrPlinth.dispose();
 
-    const pyrBody = new THREE.ConeGeometry(11.2, 9.2, 4, 1);
-    pushPart(sandParts, pyrBody, 0, 4.45, 0, 0, Math.PI / 4, 0);
-    pyrBody.dispose();
+    const pyrTiers = 14;
+    const pyrTotalH = 9.2;
+    const tierH = pyrTotalH / pyrTiers;
+    for (let k = 0; k < pyrTiers; k++) {
+      const r0 = THREE.MathUtils.lerp(11.3, 0.45, k / pyrTiers);
+      const r1 = THREE.MathUtils.lerp(11.3, 0.25, (k + 1) / pyrTiers);
+      const tierGeo = new THREE.CylinderGeometry(r1, r0, tierH * 0.92, 4, 1);
+      pushPart(
+        k % 3 === 1 ? stoneParts : sandParts,
+        tierGeo,
+        0,
+        k * tierH + tierH * 0.46,
+        0,
+        0,
+        Math.PI / 4 + 0.004 * Math.sin(k * 1.7),
+        0,
+      );
+      tierGeo.dispose();
+    }
+    const portalFrame = new THREE.BoxGeometry(2.5, 2.1, 1.2);
+    pushPart(stoneParts, portalFrame, 0, 0.95, 7.2);
+    portalFrame.dispose();
 
     // Terraced stone steps framing Rehydration Basin rim (outside frontal colonnade corridor)
     const lakeStep = new THREE.RingGeometry(6.3, 7.6, 36, 1, Math.PI * 0.75, Math.PI * 1.5);
@@ -535,11 +554,14 @@ export class SurfaceSkyScene implements ISceneController {
     vaultBody.dispose();
     vaultSlit.dispose();
 
-    // 2. Twin Symmetrical Flanking Colonnades of Monumental Stone Foucault Pendulum Gates (6 Left + 6 Right)
-    const monoGeo = new THREE.BoxGeometry(0.58, 4.35, 0.62);
-    const collarGeo = new THREE.BoxGeometry(0.64, 0.16, 0.68);
-    const plinthPadGeo = new THREE.BoxGeometry(2.9, 0.16, 1.0);
-    const crossbarGeo = new THREE.CylinderGeometry(0.055, 0.055, 2.45, 10);
+    // 2. Twin Symmetrical Flanking Colonnades of Rugged Megalithic Pendulum Gates (6 Left + 6 Right)
+    const baseBlockGeo = new THREE.BoxGeometry(0.76, 0.56, 0.78);
+    const monoLoGeo = new THREE.BoxGeometry(0.64, 1.95, 0.68);
+    const monoHiGeo = new THREE.BoxGeometry(0.60, 1.85, 0.64);
+    const capGeo = new THREE.BoxGeometry(0.72, 0.28, 0.74);
+    const collarGeo = new THREE.BoxGeometry(0.68, 0.16, 0.72);
+    const plinthPadGeo = new THREE.BoxGeometry(3.0, 0.22, 1.15);
+    const crossbarGeo = new THREE.CylinderGeometry(0.06, 0.06, 2.55, 8);
     crossbarGeo.rotateZ(Math.PI / 2);
     const wireGeo = new THREE.CylinderGeometry(0.018, 0.018, 2.55, 6);
     const bobGeo = new THREE.SphereGeometry(0.38, 18, 14);
@@ -567,11 +589,15 @@ export class SurfaceSkyScene implements ISceneController {
         };
 
         pushGatePart(stoneParts, plinthPadGeo, 0, -0.04, 0);
-        pushGatePart(stoneParts, monoGeo, -0.92, 2.18, 0);
-        pushGatePart(stoneParts, monoGeo, 0.92, 2.18, 0);
-        pushGatePart(ironParts, collarGeo, -0.92, 3.72, 0);
-        pushGatePart(ironParts, collarGeo, 0.92, 3.72, 0);
-        pushGatePart(ironParts, crossbarGeo, 0, 3.72, 0);
+        for (const px of [-0.94, 0.94]) {
+          pushGatePart(stoneParts, baseBlockGeo, px, 0.28, 0);
+          pushGatePart(stoneParts, monoLoGeo, px, 1.50, 0);
+          pushGatePart(sandParts, monoHiGeo, px, 3.38, 0);
+          pushGatePart(stoneParts, capGeo, px, 4.42, 0);
+        }
+        pushGatePart(ironParts, collarGeo, -0.94, 3.74, 0);
+        pushGatePart(ironParts, collarGeo, 0.94, 3.74, 0);
+        pushGatePart(ironParts, crossbarGeo, 0, 3.74, 0);
 
         const gateRoot = new THREE.Group();
         gateRoot.position.set(gx, gy, gz);
@@ -591,7 +617,10 @@ export class SurfaceSkyScene implements ISceneController {
         monumentGroup.add(gateRoot);
       }
     }
-    monoGeo.dispose();
+    baseBlockGeo.dispose();
+    monoLoGeo.dispose();
+    monoHiGeo.dispose();
+    capGeo.dispose();
     collarGeo.dispose();
     plinthPadGeo.dispose();
     crossbarGeo.dispose();

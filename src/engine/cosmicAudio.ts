@@ -635,9 +635,14 @@ export class CosmicAudioEngine implements VoiceHost {
     const now = ctx.currentTime;
     try {
       g.gain.cancelScheduledValues(now);
-      g.gain.setValueAtTime(Math.max(0.0001, g.gain.value), now);
+      const curGain = Math.max(0.0001, g.gain.value);
+      g.gain.setValueAtTime(curGain, now);
       if (fadeSec > 0.005) {
-        g.gain.linearRampToValueAtTime(0.0001, now + fadeSec);
+        const outCurve = new Float32Array(32);
+        for (let i = 0; i < 32; i++) {
+          outCurve[i] = Math.max(0.0001, curGain * Math.cos((i / 31) * Math.PI * 0.5));
+        }
+        g.gain.setValueCurveAtTime(outCurve, now, fadeSec);
         src.stop(now + fadeSec + 0.03);
       } else {
         src.stop(now);
@@ -682,7 +687,15 @@ export class CosmicAudioEngine implements VoiceHost {
 
       const g = curCtx.createGain();
       g.gain.setValueAtTime(0.0001, t);
-      g.gain.linearRampToValueAtTime(1.0, t + fadeSec);
+      const inCurve = new Float32Array(32);
+      const outProcCurve = new Float32Array(32);
+      const procStart = Math.max(0.0001, curStems.musicMixGain.gain.value);
+      for (let i = 0; i < 32; i++) {
+        const theta = (i / 31) * Math.PI * 0.5;
+        inCurve[i] = Math.max(0.0001, Math.sin(theta));
+        outProcCurve[i] = Math.max(0.0001, procStart * Math.cos(theta));
+      }
+      g.gain.setValueCurveAtTime(inCurve, t, Math.max(0.02, fadeSec));
 
       src.connect(g);
       g.connect(this.studioMixGain);
@@ -693,10 +706,10 @@ export class CosmicAudioEngine implements VoiceHost {
       this.activeStudioFlavor = flavor;
       this.studioActive = true;
 
-      // Crossfade instant procedural bridge smoothly out once the hall-mastered MP3 is playing
+      // Equal-power cosine crossfade out for procedural Web Audio bridge once studio buffer plays
       curStems.musicMixGain.gain.cancelScheduledValues(t);
-      curStems.musicMixGain.gain.setValueAtTime(Math.max(0.0001, curStems.musicMixGain.gain.value), t);
-      curStems.musicMixGain.gain.linearRampToValueAtTime(0.0001, t + fadeSec);
+      curStems.musicMixGain.gain.setValueAtTime(procStart, t);
+      curStems.musicMixGain.gain.setValueCurveAtTime(outProcCurve, t, Math.max(0.02, fadeSec));
     };
 
     const cached = this.studioBuffers.get(flavor);

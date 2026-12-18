@@ -43,9 +43,12 @@ export function OnboardingTour() {
         className="obs-panel pointer-events-auto w-full max-w-[330px] rounded-2xl border-amber/45 p-3.5 text-ink-primary"
       >
         <div className="mb-1.5 flex items-center justify-between gap-2">
-          <div className="flex items-center gap-1.5 text-xs font-semibold text-amber">
-            <Sparkles size={13} />
-            <span className="font-mono-tabular">
+          <div
+            className="flex items-center gap-1.5 text-xs font-semibold text-amber"
+            aria-label={`${ui.tourRegionLabel}: ${idx + 1} / ${steps.length}`}
+          >
+            <Sparkles size={13} aria-hidden="true" />
+            <span className="font-mono-tabular" aria-hidden="true">
               {idx + 1} / {steps.length}
             </span>
           </div>

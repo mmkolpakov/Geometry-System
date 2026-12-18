@@ -82,7 +82,6 @@ export class DropletQCDScene implements ISceneController {
     inclination: number;
   }[] = [];
   private distantSun: THREE.Group;
-  private distantSaturn: THREE.Group;
   private jupiterOrbitArc: THREE.Line;
   private swordMoonMesh: THREE.Mesh;
   private fleetGroup: THREE.Group;
@@ -90,7 +89,7 @@ export class DropletQCDScene implements ISceneController {
   private nearHitAt: Float32Array;
   private farHitAt: Float32Array;
   private heroHitAt: Float32Array;
-  private breachSlots: { pos: THREE.Vector3; hitTime: number }[] = [];
+  private breachSlots: { pos: THREE.Vector3; normal: THREE.Vector3; hitTime: number }[] = [];
   private breachWriteCursor = 0;
   private lastBreachSpawnTime = -1;
   private lastBattleSpeedNorm = -1;
@@ -342,29 +341,7 @@ export class DropletQCDScene implements ISceneController {
       });
     }
 
-    this.distantSaturn = new THREE.Group();
-    this.distantSaturn.position.set(-108, 22, -162);
-    this.distantSaturn.rotation.z = 0.46;
-    const satBall = new THREE.Mesh(
-      assets.sphereMed,
-      new THREE.MeshStandardMaterial({
-        map: assets.loadImageTexture("./textures/saturn.jpg"),
-        roughness: 0.84,
-      }),
-    );
-    satBall.scale.set(2.4, 2.18, 2.4);
-    const satRing = new THREE.Mesh(
-      new THREE.RingGeometry(3.2, 5.5, 48),
-      new THREE.MeshBasicMaterial({
-        color: "#d4c2a2",
-        side: THREE.DoubleSide,
-        transparent: true,
-        opacity: 0.45,
-      }),
-    );
-    satRing.rotation.x = Math.PI / 2;
-    this.distantSaturn.add(satBall, satRing);
-    this.exteriorGroup.add(this.distantSaturn);
+    // Removed miniature floating Saturn sticker above Jupiter so the Jovian limb horizon stays monumental
 
     const eclPts: THREE.Vector3[] = [];
     for (let i = -20; i <= 20; i++) {
@@ -403,9 +380,16 @@ export class DropletQCDScene implements ISceneController {
     });
     this.exteriorGroup.add(this.fleetGroup);
 
-    void assets.loadNormalizedGLB("./models/dreadnought_hero.glb", 2.05).then((loaded) => {
-      if (!loaded || this.disposed) return;
-      for (let h = 0; h < builtFleet.heroGroups.length; h++) {
+    const heroClasses: readonly { url: string; extent: number; plumeX: number; plumeY: number }[] = [
+      { url: "./models/natural_selection_cruiser.glb", extent: 2.15, plumeX: -1.16, plumeY: 0.068 },
+      { url: "./models/asian_fleet_ring_carrier.glb", extent: 2.25, plumeX: -1.18, plumeY: 0.092 },
+      { url: "./models/gravity_gw_frigate.glb", extent: 1.92, plumeX: -0.96, plumeY: 0.055 },
+      { url: "./models/dreadnought_hero.glb", extent: 2.05, plumeX: -1.285, plumeY: 0.101 },
+    ];
+    for (let h = 0; h < Math.min(builtFleet.heroGroups.length, heroClasses.length); h++) {
+      const cls = heroClasses[h];
+      void assets.loadNormalizedGLB(cls.url, cls.extent).then((loaded) => {
+        if (!loaded || this.disposed) return;
         const hg = builtFleet.heroGroups[h];
         const plumeSet = new Set<THREE.Object3D>(builtFleet.heroPlumes[h] ?? []);
         for (const ch of hg.children) {
@@ -414,11 +398,11 @@ export class DropletQCDScene implements ISceneController {
           }
         }
         for (const plume of plumeSet) {
-          plume.position.set(-1.285, Math.sign(plume.position.y) * 0.101, Math.sign(plume.position.z) * 0.101);
+          plume.position.set(cls.plumeX, Math.sign(plume.position.y) * cls.plumeY, Math.sign(plume.position.z) * cls.plumeY);
         }
         hg.add(loaded.clone());
-      }
-    });
+      });
+    }
 
     // Swordholder Handover Scenario: Earth limb + atmosphere + clouds + 3 orbital GW-Antenna Transmitters
     const earthTex = assets.loadImageTexture("./textures/earth.png");
@@ -546,11 +530,18 @@ export class DropletQCDScene implements ISceneController {
     this.swordholderGroup.visible = false;
     this.exteriorGroup.add(this.swordholderGroup);
 
-    const mGeo = new THREE.CylinderGeometry(0.014, 0.022, 0.28, 6);
+    // High-velocity hyper-kinetic railgun tracers (white-hot HDR streak core + additive trail)
+    const mGeo = new THREE.CylinderGeometry(0.005, 0.011, 0.44, 6);
     mGeo.rotateZ(-Math.PI / 2);
     this.interceptorMesh = new THREE.InstancedMesh(
       mGeo,
-      new THREE.MeshBasicMaterial({ color: new THREE.Color(1.65, 1.05, 0.52) }),
+      new THREE.MeshBasicMaterial({
+        color: new THREE.Color(2.35, 1.75, 1.05),
+        transparent: true,
+        opacity: 0.92,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+      }),
       44,
     );
     this.interceptorMesh.frustumCulled = false;
@@ -566,7 +557,7 @@ export class DropletQCDScene implements ISceneController {
     this.exteriorGroup.add(this.breachLight, this.breachLight2);
 
     for (let k = 0; k < 8; k++) {
-      this.breachSlots.push({ pos: new THREE.Vector3(), hitTime: -1 });
+      this.breachSlots.push({ pos: new THREE.Vector3(), normal: new THREE.Vector3(1, 0, 0), hitTime: -1 });
       const root = new THREE.Group();
       root.visible = false;
 
@@ -1026,18 +1017,19 @@ export class DropletQCDScene implements ISceneController {
         const pos = f.nearBasePositions[i];
         const sc = f.nearScales[i];
         this.tmpDummy.position.copy(pos);
-        this.tmpDummy.rotation.copy(f.shipEuler);
+        this.tmpDummy.rotation.copy(f.nearBaseRots[i] ?? f.shipEuler);
         this.tmpDummy.scale.setScalar(sc);
         this.tmpDummy.updateMatrix();
         f.fleetHulls.setMatrixAt(i, this.tmpDummy.matrix);
         f.fleetRads.setMatrixAt(i, this.tmpDummy.matrix);
 
+        const aft = new THREE.Vector3(-0.30, 0, 0).applyEuler(f.nearBaseRots[i] ?? f.shipEuler);
         this.tmpDummy.position.set(
-          pos.x + f.aftOffset.x * sc,
-          pos.y + f.aftOffset.y * sc,
-          pos.z + f.aftOffset.z * sc,
+          pos.x + aft.x * sc,
+          pos.y + aft.y * sc,
+          pos.z + aft.z * sc,
         );
-        this.tmpDummy.rotation.copy(f.shipEuler);
+        this.tmpDummy.rotation.copy(f.nearBaseRots[i] ?? f.shipEuler);
         this.tmpDummy.scale.setScalar(sc);
         this.tmpDummy.updateMatrix();
         f.fleetPlumes.setMatrixAt(i, this.tmpDummy.matrix);
@@ -1060,15 +1052,17 @@ export class DropletQCDScene implements ISceneController {
         this.farHitAt[j] = -1;
         const bp = f.farBasePositions[j];
         const sc = f.farScales[j];
+        const rot = f.farBaseRots[j] ?? f.shipEuler;
         this.tmpDummy.position.copy(bp);
-        this.tmpDummy.rotation.copy(f.shipEuler);
+        this.tmpDummy.rotation.copy(rot);
         this.tmpDummy.scale.setScalar(sc);
         this.tmpDummy.updateMatrix();
         f.farHulls.setMatrixAt(j, this.tmpDummy.matrix);
 
-        posArr[3 * j] = bp.x + f.farAftOffset.x * sc;
-        posArr[3 * j + 1] = bp.y + f.farAftOffset.y * sc;
-        posArr[3 * j + 2] = bp.z + f.farAftOffset.z * sc;
+        const farAft = new THREE.Vector3(-0.15, 0, 0).applyEuler(rot);
+        posArr[3 * j] = bp.x + farAft.x * sc;
+        posArr[3 * j + 1] = bp.y + farAft.y * sc;
+        posArr[3 * j + 2] = bp.z + farAft.z * sc;
         colArr[3 * j] = f.farBaseColors[3 * j];
         colArr[3 * j + 1] = f.farBaseColors[3 * j + 1];
         colArr[3 * j + 2] = f.farBaseColors[3 * j + 2];
@@ -1175,7 +1169,6 @@ export class DropletQCDScene implements ISceneController {
       }
       this.fleetGroup.visible = isBattle;
       this.jupiterLimb.visible = !isSword;
-      this.distantSaturn.visible = isBattle;
       this.jupiterOrbitArc.visible = isBattle;
       for (const gm of this.jupiterMoonEntries) gm.mesh.visible = isBattle;
       this.swordholderGroup.visible = isSword;
@@ -1230,6 +1223,7 @@ export class DropletQCDScene implements ISceneController {
           const slot = this.breachSlots[this.breachWriteCursor];
           this.breachWriteCursor = (this.breachWriteCursor + 1) % this.breachSlots.length;
           slot.pos.copy(pos);
+          slot.normal.copy(this.tmpDir).normalize();
           slot.hitTime = elapsed;
         };
 
@@ -1444,13 +1438,18 @@ export class DropletQCDScene implements ISceneController {
               this.breachLight2.position.copy(slot.pos);
             }
 
+            const nx = slot.normal.x;
+            const ny = slot.normal.y;
+            const nz = slot.normal.z;
             for (let s = 0; s < det.sparkDirs.length / 3; s++) {
-              det.sparkPos[3 * s] = det.sparkDirs[3 * s] * p;
-              det.sparkPos[3 * s + 1] = det.sparkDirs[3 * s + 1] * p;
-              det.sparkPos[3 * s + 2] = det.sparkDirs[3 * s + 2] * p;
+              // Oriented hull-breach debris cone jetting along impact normal + lateral radial bloom
+              const jetBias = 1.65 * p;
+              det.sparkPos[3 * s] = (det.sparkDirs[3 * s] * 0.58 + nx * jetBias) * p;
+              det.sparkPos[3 * s + 1] = (det.sparkDirs[3 * s + 1] * 0.58 + ny * jetBias) * p;
+              det.sparkPos[3 * s + 2] = (det.sparkDirs[3 * s + 2] * 0.58 + nz * jetBias) * p;
             }
             det.sparks.geometry.attributes.position.needsUpdate = true;
-            det.sparkMat.opacity = 0.78 * (1 - p * 0.82);
+            det.sparkMat.opacity = 0.88 * (1 - p * 0.78);
           } else {
             det.root.visible = false;
           }
@@ -1643,14 +1642,6 @@ export class DropletQCDScene implements ISceneController {
           x: jupScr.x,
           y: jupScr.y,
           visible: jupScr.visible,
-        });
-        const satScr = ctx.projectToScreen(this.distantSaturn.position);
-        labelsOut.push({
-          id: "droplet-saturn",
-          text: ui.solarBodyNames.saturn,
-          x: satScr.x,
-          y: satScr.y,
-          visible: satScr.visible,
         });
         for (const gm of this.jupiterMoonEntries) {
           if (gm.id === "io" || gm.id === "europa") {

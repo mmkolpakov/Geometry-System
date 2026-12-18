@@ -17,12 +17,12 @@ export const RU_STRINGS: UIStringsSchema = {
   helpDialogTitle: "Как устроена обсерватория",
   audioShortOn: "Музыка вкл",
   audioShortOff: "Музыка",
-  audioDeckTitle: "Музыкальный пульт",
+  audioDeckTitle: "Звуковой микшер",
   audioCurrentTrackLabel: "Звучание сейчас:",
   audioVolumeLabel: "Громкость",
   audioThemeLabel: "Мотив:",
   audioThemes: {
-    auto: "Авто · по акту",
+    auto: "Авто · по сцене",
     interstellar: "Интерстеллар · Орган",
     "vangelis-cosmos": "Космос CS-80 · Вангелис",
     "kino-pulse": "Кино · Пост-панк",
@@ -32,7 +32,7 @@ export const RU_STRINGS: UIStringsSchema = {
   dropletBattleLabel: "Бой Судного дня",
   dropletSwordholderLabel: "Удар по антеннам ГВ",
   dropletInspectLabel: "Осмотр 3,5 м",
-  dropletSpecCardL1: "~3,5 м · сверхпрочная зеркальная оболочка",
+  dropletSpecCardL1: "~3,5 м · зеркальная оболочка сильного взаимодействия",
   planetMoonsLabel: "Подтв. спутники (МАС · дек. 2026)",
   ninesWord: "«9»",
   probeEpochBadge: "JPL Horizons · 14.12.2026 · «Вояджер-1» > 1 св. дня · пролёт Clipper (03.12)",
@@ -52,12 +52,12 @@ export const RU_STRINGS: UIStringsSchema = {
   focusGargantua: "Чёрная дыра",
   replayImpact: "Повтор удара",
   perturbationL1Label: "Отклонение двойника",
-  pastaDensityL1Label: "Сжатие в недрах нейтронной звезды",
+  pastaDensityL1Label: "Плотность коры н. звезды",
   gwToggleL1: "Волна пространства",
   sliceWL1Label: "Сдвиг по 4-й оси w",
   flattenL1Label: "Сплющивание в 2D",
-  animateCollapse: "Развернуть лист 2D",
-  pauseCollapse: "Пауза листа",
+  animateCollapse: "Запустить схлопывание в 2D",
+  pauseCollapse: "Приостановить",
   pocketWithdrawnL1Label: "Доля спрятанной материи (%)",
   wormholeThroatL1Label: "Ширина тоннеля (кротовой норы)",
   pocketRecollapseOkL1: "Вещества хватает · цикл сжатия сохранён",
@@ -71,7 +71,7 @@ export const RU_STRINGS: UIStringsSchema = {
   tourSteps: [
     {
       title: "Добро пожаловать в «Эфемериды»",
-      body: "Это живой 3D-планетарий по трилогии «В память о прошлом Земли» («Задача трёх тел») и продолжению Баошу «Возрождение времени». Все планеты, спутники, звёзды и орбиты построены по реальным астрофизическим данным.",
+      body: "Трёхмерная обсерватория по трилогии Лю Цысиня «В память о прошлом Земли» и продолжению Баошу. Планеты, спутники и физические поля работают в реальном времени.",
     },
     {
       title: "10 сцен и управление 3D",
@@ -83,7 +83,7 @@ export const RU_STRINGS: UIStringsSchema = {
     },
     {
       title: "Сюжет, оркестр и детали",
-      body: "В меню «Настройки» можно скрыть книжные спойлеры, а «Музыка» открывает пульт с 5 темами (Интерстеллар, Вангелис, Кино, Солярис, Гласс) и авторежимом.",
+      body: "В меню «Настройки» можно скрыть книжные спойлеры, а «Музыка» открывает микшер с 5 темами (Интерстеллар, Вангелис, Кино, Солярис, Гласс) и авторежимом.",
     },
   ],
   depthLabels: {
@@ -148,7 +148,7 @@ export const RU_STRINGS: UIStringsSchema = {
     portal3d: "3D-портал (геодезические)",
   },
   act10ViewLabels: {
-    "calabi-yau": "Квинтика CY 25 листов",
+    "calabi-yau": "Квинтика Калаби–Яу (25 листов)",
     compactification: "Свёртка M⁴×CY₆",
     "ccc-aeons": "Конформные эоны CCC",
   },
@@ -183,7 +183,7 @@ export const RU_STRINGS: UIStringsSchema = {
   solarEraLabel: "Эпоха системы:",
   solarEras: {
     "real-2026": {
-      short: "2026 · Реальность",
+      short: "2026 · Сейчас",
       badge: "NORAD / CelesTrak + JPL Horizons · 15.12.2026",
     },
     "crisis-deterrence": {

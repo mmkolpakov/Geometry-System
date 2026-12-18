@@ -7,10 +7,15 @@ import {
   earthMoonPositionAu,
   galileanMoonsAu,
   heliocentricKeplerPositionAu,
+  HILDA_SEMI_MAJOR_AU,
+  isInsideKirkwoodGap,
+  JUPITER_KIRKWOOD_GAPS_AU,
   MAJOR_KEPLER_MOONS,
   majorMoonUnitDirectionEcl,
   plutoPositionAu,
+  PLUTINO_SEMI_MAJOR_AU,
   propagateOsculatingHeliocentric,
+  sampleMainBeltSemiMajorAu,
   solarDate,
   SYSTEM_BODIES,
   systemSnapshot,
@@ -183,6 +188,19 @@ describe("solar ephemeris system", () => {
       }
 
       expect(maxTurnDeg).toBeLessThan(8);
+    }
+  });
+
+  it("models NASA/JPL Main Belt Kirkwood gaps (4:1..2:1), Hildas (3.97 AU) and Kuiper Plutinos (39.4 AU)", () => {
+    expect(JUPITER_KIRKWOOD_GAPS_AU.map((g) => g.ratio)).toEqual(["4:1", "3:1", "5:2", "7:3", "2:1"]);
+    expect(HILDA_SEMI_MAJOR_AU).toBeCloseTo(3.97, 2);
+    expect(PLUTINO_SEMI_MAJOR_AU).toBeCloseTo(39.4, 1);
+
+    for (let i = 0; i < 2000; i++) {
+      const aAu = sampleMainBeltSemiMajorAu((i + 0.5) / 2000);
+      expect(aAu).toBeGreaterThanOrEqual(2.065);
+      expect(aAu).toBeLessThanOrEqual(3.277);
+      expect(isInsideKirkwoodGap(aAu)).toBe(false);
     }
   });
 });
