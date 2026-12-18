@@ -1,6 +1,10 @@
 import { OBSERVATORY_ACTS } from "../content/acts";
+import { SCENE_CONTRACTS } from "../content/sceneContracts";
 import { UI_STRINGS } from "../content/uiStrings";
-import { useObservatoryStore } from "../state/observatoryStore";
+import {
+  parseObservatoryQuery,
+  useObservatoryStore,
+} from "../state/observatoryStore";
 import { CloseButton } from "./components/CloseButton";
 import { ModalDialog } from "./components/ModalDialog";
 
@@ -46,31 +50,57 @@ export function SagaMapOverlay() {
                 {items.map((item) => {
                   const active = item.id === currentAct;
                   return (
-                    <button
+                    <div
                       key={item.id}
-                      type="button"
-                      onClick={() => setAct(item.id)}
                       className={`flex flex-col items-start rounded-xl border p-3 text-left transition ${
                         active
                           ? "border-amber/60 bg-amber/12"
                           : "border-white/10 bg-white/4 hover:border-white/25 hover:bg-white/8"
                       }`}
                     >
-                      <div className="flex w-full items-center justify-between text-xs">
-                        <span className="font-mono-tabular text-amber">
-                          {item.index}
-                        </span>
-                        <span className="text-ink-muted">
-                          {ui.epistemic[item.epistemic]}
-                        </span>
-                      </div>
-                      <div className="mt-1.5 text-sm font-medium text-ink-primary">
-                        {item.title[locale]}
-                      </div>
-                      <div className="mt-1 line-clamp-2 text-xs text-ink-secondary">
-                        {item.l1.hook[locale]}
-                      </div>
-                    </button>
+                      <button
+                        type="button"
+                        onClick={() => setAct(item.id)}
+                        className="flex w-full flex-col items-start text-left"
+                      >
+                        <div className="flex w-full items-center justify-between text-xs">
+                          <span className="font-mono-tabular text-amber">
+                            {item.index}
+                          </span>
+                          <span className="text-ink-muted">
+                            {ui.epistemic[item.epistemic]}
+                          </span>
+                        </div>
+                        <div className="mt-1.5 text-sm font-medium text-ink-primary">
+                          {item.title[locale]}
+                        </div>
+                        <div className="mt-1 line-clamp-2 text-xs text-ink-secondary">
+                          {item.l1.hook[locale]}
+                        </div>
+                      </button>
+                      {SCENE_CONTRACTS[item.id]?.storyBeats.length ? (
+                        <div className="mt-2 flex w-full flex-wrap gap-1 border-t border-white/8 pt-1.5">
+                          <span className="sr-only">{ui.storyBeatsLabel}</span>
+                          {SCENE_CONTRACTS[item.id].storyBeats.map((beat) => (
+                            <button
+                              key={beat.id}
+                              type="button"
+                              title={beat.focus}
+                              onClick={() => {
+                                const parsed = parseObservatoryQuery(beat.query);
+                                delete parsed.locale;
+                                setAct(item.id);
+                                useObservatoryStore.getState().patch(parsed);
+                                closeModal();
+                              }}
+                              className="rounded-md border border-cyan/25 bg-cyan/8 px-1.5 py-0.5 font-mono-tabular text-[10px] text-cyan-bright transition hover:border-amber/55 hover:bg-amber/15 hover:text-amber-bright"
+                            >
+                              {beat.id}
+                            </button>
+                          ))}
+                        </div>
+                      ) : null}
+                    </div>
                   );
                 })}
               </div>

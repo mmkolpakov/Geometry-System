@@ -341,6 +341,7 @@ export interface UIStringsSchema {
     pa: string;
     stars: string;
   };
+  storyBeatsLabel: string;
   sceneLabels: {
     lightWaveFront: string;
     plutoHeritage: string;

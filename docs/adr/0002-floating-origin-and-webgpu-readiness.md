@@ -1,0 +1,9 @@
+# ADR 0002: 64-bit Floating Origin, Frustum Invariants & WebGPU/TSL Readiness
+
+- **Status:** Accepted (`v17.0.0`)
+- **Context:** Ephemeris spans 41 orders of magnitude — from $10^{-15}\text{ m}$ neutron-star nuclear pasta (Act 04) and $3.5\text{ m}$ Droplet close-ups up to $173.1\text{ AU}$ Voyager-1 ephemerides and $650\text{ ly}$ Gaia DR4 parallax beacons (Act 05). In `v16.x`, scaling the camera's near plane via `camDist * 0.04` clipped foreground meshes on close orbits, while unshifted outer-system world positions risked Float32 jitter. Additionally, Three.js `0.187.0` ships mature `three/webgpu` and `three/tsl` alongside `WebGL2`, while 15 bespoke relativistic/astrophysical shaders currently live in `src/engine/shaders/`.
+- **Decision:**
+  1. Introduce `src/domain/floatingOrigin.ts` with `shiftToCameraOrigin(worldPos64, cameraOrigin64, scale)` to keep CPU world coordinates in `Float64` before subtracting into camera-relative 32-bit vertex coordinates.
+  2. Replace `camDist * 0.04` in `cameraRig.ts` with `computeSafeNearFar(camDist, presetBaseNear, far)` (`near <= min(0.8, 0.006 * camDist)`), eliminating foreground clip during close combat & femtometer inspection.
+  3. Expose `render.webgpuAvailable` in `window.__EPHEMERIS_OBS__()` telemetry while retaining `WebGL2Renderer` + `EffectComposer` + GLSL (`THREE.WebGLRenderer`) until all 15 custom relativistic shaders (Gargantua geodesic LUT, Hillaire sky, Morris-Thorne portal, Calabi-Yau quintic, Mach wake, nuclear pasta) are ported one-by-one into TSL `NodeMaterial`s without visual regression or CI SwiftShader breakage.
+- **Consequences:** Immediate elimination of near-plane clipping across all 10 acts, unit-tested 64-bit origin math at $173.1\text{ AU}$, live runtime hardware WebGPU detection in telemetry, and an evolutionary non-breaking path to `WebGPURenderer` + GPU Compute.

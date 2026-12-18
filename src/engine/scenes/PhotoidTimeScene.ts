@@ -399,7 +399,7 @@ export class PhotoidTimeScene implements ISceneController {
     );
     outerHand.position.set(2.85, 0, 0);
     const outerBar = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.012, 0.012, 2.85, 8),
+      new THREE.CylinderGeometry(0.012, 0.012, 1.20, 8),
       new THREE.MeshBasicMaterial({
         color: PALETTE.amber,
         transparent: true,
@@ -407,7 +407,7 @@ export class PhotoidTimeScene implements ISceneController {
       }),
     );
     outerBar.rotation.z = -Math.PI / 2;
-    outerBar.position.set(1.425, 0, 0);
+    outerBar.position.set(2.25, 0, 0);
     this.clockOuterPivot.add(outerHand, outerBar);
 
     const innerHand = new THREE.Mesh(
@@ -416,7 +416,7 @@ export class PhotoidTimeScene implements ISceneController {
     );
     innerHand.position.set(2.26, 0, 0);
     const innerBar = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.012, 0.012, 2.26, 8),
+      new THREE.CylinderGeometry(0.012, 0.012, 0.61, 8),
       new THREE.MeshBasicMaterial({
         color: PALETTE.cyan,
         transparent: true,
@@ -424,7 +424,7 @@ export class PhotoidTimeScene implements ISceneController {
       }),
     );
     innerBar.rotation.z = -Math.PI / 2;
-    innerBar.position.set(1.13, 0, 0);
+    innerBar.position.set(1.955, 0, 0);
     this.clockInnerPivot.add(innerHand, innerBar);
 
     clockRoot.add(this.clockOuterPivot, this.clockInnerPivot);
@@ -622,7 +622,7 @@ export class PhotoidTimeScene implements ISceneController {
       const ui = UI_STRINGS[state.locale];
       const farCos = Math.cos(this.clockOuterPivot.rotation.y);
       const farSin = Math.sin(this.clockOuterPivot.rotation.y);
-      this.tmpClockPosA.set(2.85 * farCos, 0.37, -2.85 * farSin);
+      this.tmpClockPosA.set(3.15 * farCos, 0.32, -3.15 * farSin);
       const farScr = ctx.projectToScreen(this.tmpClockPosA);
       labelsOut.push({
         id: "photoid-clock-far",
@@ -635,7 +635,7 @@ export class PhotoidTimeScene implements ISceneController {
 
       const horCos = Math.cos(this.clockInnerPivot.rotation.y);
       const horSin = Math.sin(this.clockInnerPivot.rotation.y);
-      this.tmpClockPosB.set(2.26 * horCos, -0.10, -2.26 * horSin);
+      this.tmpClockPosB.set(2.48 * horCos, -0.18, -2.48 * horSin);
       const horScr = ctx.projectToScreen(this.tmpClockPosB);
       const rateSub =
         dil.properTimeRate < 0.01

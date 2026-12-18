@@ -5,6 +5,7 @@
 
 import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+import { computeSafeNearFar } from "../domain/floatingOrigin";
 import { useObservatoryStore, type ObservatoryState } from "../state/observatoryStore";
 import type { CameraPreset, ISceneController } from "./types";
 
@@ -437,10 +438,10 @@ export class ObservatoryCameraRig {
 
     // Dynamic near plane preserves crisp z-buffer depth at both micro zoom and solar overview
     const camDist = this.camera.position.distanceTo(this.controls.target);
-    const dynNear = THREE.MathUtils.clamp(
-      Math.max(this.presetBaseNear, camDist * 0.04),
+    const { near: dynNear } = computeSafeNearFar(
+      camDist,
       this.presetBaseNear,
-      Math.min(this.camera.far * 0.01, 2.5),
+      this.camera.far,
     );
     if (Math.abs(this.camera.near - dynNear) > Math.max(1e-4, this.camera.near * 0.15)) {
       this.camera.near = dynNear;

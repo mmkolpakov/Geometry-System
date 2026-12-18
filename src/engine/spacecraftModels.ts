@@ -548,8 +548,8 @@ export function buildDoomsdayFleet(
   const cleanAlloyMat = createMetalMaterial("#a4b4c8", 0.86, 0.26, metalNormalTex, envMap, {
     envMapIntensity: 1.0,
   });
-  const darkArmor = createMetalMaterial("#344459", 0.72, 0.38, metalNormalTex, envMap, {
-    envMapIntensity: 0.85,
+  const darkArmor = createMetalMaterial("#253447", 0.72, 0.44, metalNormalTex, envMap, {
+    envMapIntensity: 0.72,
   });
   const radiatorMat = createMetalMaterial("#4e2420", 0.42, 0.50, metalNormalTex, envMap, {
     doubleSide: true,
@@ -562,20 +562,20 @@ export function buildDoomsdayFleet(
   const heroGroups: THREE.Group[] = [];
   const heroPlumes: THREE.Mesh[][] = [];
 
-  // 1) Two Hero Foreground/Midground Stellar Dreadnoughts (Natural Selection / Blue Space)
+  // 1) Two Hero Foreground/Midground Stellar Dreadnoughts (wide corridor for the mirror Droplet)
   const heroA = buildStellarDreadnought(hullPbrMat, cleanAlloyMat, darkArmor, radiatorMat, plumeMat);
-  heroA.position.set(1.95, 0.62, -2.55);
+  heroA.position.set(2.45, 0.58, -3.45);
   heroA.rotation.set(0.05, 0.30, -0.04);
-  heroA.scale.setScalar(1.38);
+  heroA.scale.setScalar(1.08);
   group.add(heroA);
   shipAnchors.push(heroA.position.clone());
   heroGroups.push(heroA);
   heroPlumes.push((heroA.userData.plumes as THREE.Mesh[] | undefined) ?? []);
 
   const heroB = buildStellarDreadnought(hullPbrMat, cleanAlloyMat, darkArmor, radiatorMat, plumeMat);
-  heroB.position.set(-1.55, -0.42, -3.55);
+  heroB.position.set(-2.15, -0.36, -4.15);
   heroB.rotation.set(-0.03, 0.24, 0.04);
-  heroB.scale.setScalar(1.22);
+  heroB.scale.setScalar(0.98);
   group.add(heroB);
   shipAnchors.push(heroB.position.clone());
   heroGroups.push(heroB);
@@ -621,7 +621,7 @@ export function buildDoomsdayFleet(
   const shipEuler = new THREE.Euler(0.05, 0.24, -0.02);
   const aftOffset = new THREE.Vector3(-0.30, 0, 0).applyEuler(shipEuler);
   const farAftOffset = new THREE.Vector3(-0.15, 0, 0).applyEuler(shipEuler);
-  const wallCenter = new THREE.Vector3(-0.55, 1.38, -11.4);
+  const wallCenter = new THREE.Vector3(-0.65, 1.55, -16.8);
   const cellPos = new THREE.Vector3();
   const dummy = new THREE.Object3D();
   const plumeDummy = new THREE.Object3D();
@@ -637,9 +637,10 @@ export function buildDoomsdayFleet(
   ];
 
   const sampleWallPoint = (row: number, col: number): THREE.Vector3 => {
+    const tier = Math.floor(col / 25);
     const lx = (col - (cols - 1) * 0.5) * 0.168;
     const ly = (row - (rows - 1) * 0.5) * 0.152;
-    const lz = -Math.pow(Math.abs(col - (cols - 1) * 0.5) / 50, 1.4) * 2.2;
+    const lz = -tier * 1.45 - Math.pow(Math.abs(col - (cols - 1) * 0.5) / 50, 1.35) * 3.4;
     return new THREE.Vector3(lx, ly, lz).applyQuaternion(wallQuat).add(wallCenter);
   };
 
@@ -651,9 +652,10 @@ export function buildDoomsdayFleet(
       const idx = row * cols + col;
       const h1 = hashIndex(idx + 17, 1);
       const h2 = hashIndex(idx + 17, 2);
+      const tier = Math.floor(col / 25);
       const localX = (col - (cols - 1) * 0.5) * 0.168 + (h1 - 0.5) * 0.008;
       const localY = (row - (rows - 1) * 0.5) * 0.152 + (h2 - 0.5) * 0.008;
-      const localZ = -Math.pow(Math.abs(col - (cols - 1) * 0.5) / 50, 1.4) * 2.2;
+      const localZ = -tier * 1.45 - Math.pow(Math.abs(col - (cols - 1) * 0.5) / 50, 1.35) * 3.4;
       cellPos.set(localX, localY, localZ).applyQuaternion(wallQuat).add(wallCenter);
 
       const inShowcase =
@@ -690,7 +692,7 @@ export function buildDoomsdayFleet(
         fleetPlumes.setMatrixAt(nearIdx, plumeDummy.matrix);
         nearIdx++;
       } else if (farIdx < farCount) {
-        const sc = 0.84 + h1 * 0.18;
+        const sc = 0.48 + h1 * 0.14;
         const farLocalX = localX + (h1 - 0.5) * 0.032;
         const farLocalY = localY + (h2 - 0.5) * 0.028;
         const farLocalZ = localZ - (0.06 + h1 * 0.22);

@@ -407,6 +407,11 @@ export class PocketUniverseScene implements ISceneController {
       attr.needsUpdate = true;
 
       this.ecoGroup.getWorldPosition(this.ecoWorldPos);
+      this.ecoWorldPos.set(
+        this.ecoWorldPos.x + 0.52,
+        this.ecoWorldPos.y - 0.12,
+        this.ecoWorldPos.z,
+      );
       const pt = ctx.projectToScreen(this.ecoWorldPos);
       labelsOut.push({
         id: "pocket-eco-sphere",
@@ -417,7 +422,7 @@ export class PocketUniverseScene implements ISceneController {
         accent: true,
       });
 
-      this.ecoWorldPos.set(0, 0.15, b0 + 0.35);
+      this.ecoWorldPos.set(b0 + 0.72, 0.22, 0.15);
       const ptThroat = ctx.projectToScreen(this.ecoWorldPos);
       labelsOut.push({
         id: "pocket-throat",

@@ -375,6 +375,7 @@ export const EN_STRINGS: UIStringsSchema = {
     pa: "Pa",
     stars: "stars",
   },
+  storyBeatsLabel: "Story beats",
   sceneLabels: {
     lightWaveFront: "Light front c",
     plutoHeritage: "Pluto · Earth Civilization Museum",

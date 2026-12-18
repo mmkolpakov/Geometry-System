@@ -17,6 +17,9 @@ Interactive 3D astrophysics observatory built around Liu Cixin's *Remembrance of
 - **Act 05 — Solar Neighborhood (Gaia):** ![Gaia Starfield](docs/images/dark-forest-gaia.png)
 - **Act 06 — Relativistic Photoid & Time:** ![Photoid & Gargantua](docs/images/photoid-time.png)
 - **Act 07 — Curvature, Warp & Cosmology:** ![Curvature & Physical Warp](docs/images/warp-2024.png)
+- **Act 08 — 4D Slice & 2D Foil:** ![Dual-Vector Foil Collapse](docs/images/dimensions-zh.png)
+- **Act 09 — Pocket Universe 647:** ![Morris-Thorne Wormhole](docs/images/pocket-647.png)
+- **Act 10 — Redemption of Time:** ![Penrose CCC Aeons](docs/images/redemption-ccc.png)
 
 </details>
 
@@ -44,12 +47,13 @@ Interactive 3D astrophysics observatory built around Liu Cixin's *Remembrance of
 ## Controls & Local Development
 
 - **Camera:** Drag to orbit, scroll/pinch to zoom (optical telescope zoom on Trisolaris sky), click any body to fly to it, click empty space to collapse the panel.
-- **Shortcuts:** `←` / `→` switch scene · `1` / `2` / `3` depth · `M` scene map · `H` or `P` clean presentation mode & 4K PNG capture.
+- **Shortcuts:** `←` / `→` switch scene · `1` / `2` / `3` depth · `M` chapter map & Story Beats · `H` or `P` clean presentation mode & 4K PNG capture.
 
 ```bash
 npm install
 npm run dev
 npm run build
+npm test
 ```
 
 Built with React, TypeScript, Three.js WebGL2, KaTeX, and adaptive Web Audio synthesis using real CC0 orchestral samples (VSCO 2 CE). Astronomical data via NASA SDO/HMI, NASA/JPL Horizons, ESA Gaia, NASA Exoplanet Archive, and CelesTrak. Licensed under [MIT](LICENSE).

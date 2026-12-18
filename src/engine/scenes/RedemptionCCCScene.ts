@@ -165,12 +165,16 @@ export class RedemptionCCCScene implements ISceneController {
           varying vec3 vViewDir;
           void main() {
             float ndv = clamp(abs(dot(normalize(vNormal), normalize(vViewDir))), 0.0, 1.0);
-            float fresnel = pow(1.0 - ndv, 1.65);
-            float meridian = pow(0.5 + 0.5 * cos(vUv.x * 62.831853), 10.0);
-            float slice = pow(0.5 + 0.5 * sin(vUv.y * 37.699112 - uTime * 1.4), 6.0);
-            float axialFade = smoothstep(0.0, 0.14, vUv.y) * smoothstep(1.0, 0.82, vUv.y);
-            float lum = 0.26 + fresnel * 0.55 + meridian * 0.42 + slice * 0.38;
-            float alpha = clamp(axialFade * (0.22 + fresnel * 0.48 + meridian * 0.24 + slice * 0.22), 0.0, 0.68);
+            float fresnel = pow(1.0 - ndv, 1.85);
+            float az = vUv.x * 16.0;
+            float ax = vUv.y * 10.0 - uTime * 0.45;
+            float fwAz = max(fwidth(az), 0.02);
+            float fwAx = max(fwidth(ax), 0.02);
+            float meridian = 1.0 - smoothstep(0.0, fwAz * 1.45, abs(fract(az - 0.5) - 0.5));
+            float slice = 1.0 - smoothstep(0.0, fwAx * 1.45, abs(fract(ax - 0.5) - 0.5));
+            float axialFade = smoothstep(0.0, 0.12, vUv.y) * smoothstep(1.0, 0.84, vUv.y);
+            float lum = 0.20 + fresnel * 0.52 + meridian * 0.62 + slice * 0.52;
+            float alpha = clamp(axialFade * (0.14 + fresnel * 0.38 + meridian * 0.32 + slice * 0.26), 0.0, 0.62);
             if (alpha < 0.008) discard;
             gl_FragColor = vec4(uColor * lum, alpha);
           }

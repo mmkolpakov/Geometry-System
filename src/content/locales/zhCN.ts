@@ -374,6 +374,7 @@ export const ZH_CN_STRINGS: UIStringsSchema = {
     pa: "帕",
     stars: "颗恒星",
   },
+  storyBeatsLabel: "经典场景",
   sceneLabels: {
     lightWaveFront: "光速波前 c",
     plutoHeritage: "冥王星 · 地球文明博物馆",

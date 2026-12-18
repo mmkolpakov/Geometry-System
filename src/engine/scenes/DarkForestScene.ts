@@ -96,11 +96,11 @@ export class DarkForestScene implements ISceneController {
     this.group.add(this.radioSphereMesh);
 
     this.radioEquatorRing = new THREE.Mesh(
-      new THREE.TorusGeometry(1, 0.006, 8, 128),
+      new THREE.TorusGeometry(1, 0.003, 8, 128),
       new THREE.MeshBasicMaterial({
         color: "#70b8ff",
         transparent: true,
-        opacity: 0.34,
+        opacity: 0.24,
       }),
     );
     this.radioEquatorRing.rotation.x = Math.PI / 2;
@@ -114,7 +114,7 @@ export class DarkForestScene implements ISceneController {
         fragmentShader: WAVE_SHELL_FRAGMENT,
         uniforms: {
           uColor: { value: new THREE.Color("#ffae4a") },
-          uOpacity: { value: 0.18 },
+          uOpacity: { value: 0.14 },
         },
         transparent: true,
         depthWrite: false,
@@ -123,11 +123,11 @@ export class DarkForestScene implements ISceneController {
       }),
     );
     this.redCoastEquatorRing = new THREE.Mesh(
-      new THREE.TorusGeometry(1, 0.008, 8, 128),
+      new THREE.TorusGeometry(1, 0.004, 8, 128),
       new THREE.MeshBasicMaterial({
         color: PALETTE.amber,
         transparent: true,
-        opacity: 0.44,
+        opacity: 0.30,
       }),
     );
     this.redCoastEquatorRing.rotation.x = Math.PI / 2;
@@ -246,6 +246,10 @@ export class DarkForestScene implements ISceneController {
 
   attachGaiaPoints(points: THREE.Points): void {
     this.gaiaField = points;
+    const uScale = (points.material as THREE.ShaderMaterial).uniforms?.uScale;
+    if (uScale && typeof uScale.value === "number") {
+      uScale.value *= 0.78;
+    }
     this.group.add(points);
   }
 

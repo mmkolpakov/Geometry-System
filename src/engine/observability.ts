@@ -24,6 +24,7 @@ export interface EphemerisObsSnapshot {
   presentationMode: boolean;
   render: {
     backend: "webgl2" | "webgpu";
+    webgpuAvailable: boolean;
     glRenderer: string;
     isSoftwareRenderer: boolean;
     width: number;

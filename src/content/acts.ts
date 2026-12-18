@@ -360,8 +360,8 @@ const CORE_ACTS: Record<
         "zh-CN": "**2026年12月天体物理：** **ESA Gaia DR4** 正式公布28亿颗天体、66个月历元测量、约550个系外行星候选体及含 Gaia BH21、BH15 在内的26个休眠黑洞。**博弈论与量子力学：** ① 光速往返时延 $2d/c$ 在技术爆炸下瓦解重复博弈信任；② **量子不可通讯定理**证明纠缠无法超光速传信：爱丽丝的任何局域幺正变换 $U_A$ 都不改变鲍勃的约化密度矩阵 $\\rho_B$。",
       },
       equations: [
-        String.raw`\rho_B' = \operatorname{Tr}_A\!\left[(U_A \otimes I)\,\rho_{AB}\,(U_A^\dagger \otimes I)\right] = \operatorname{Tr}_A(\rho_{AB}) = \tfrac{1}{2}I`,
-        String.raw`S_{\text{CHSH}} = 2\sqrt{2} > 2 \quad \text{(Bell violation without FTL signaling)}`,
+        String.raw`\begin{aligned}\rho_B' &= \operatorname{Tr}_A\!\left[(U_A \otimes I)\,\rho_{AB}\,(U_A^\dagger \otimes I)\right] \\ &= \operatorname{Tr}_A(\rho_{AB}) = \rho_B\end{aligned}`,
+        String.raw`S_{\text{CHSH}} = 2\sqrt{2} > 2 \quad \text{(Bell bound, no FTL)}`,
       ],
       citations: [
         {

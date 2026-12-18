@@ -332,7 +332,7 @@ export class ObservatoryEngine {
         ? Number((sorted[Math.min(sorted.length - 1, Math.floor(sorted.length * 0.95))] ?? 0).toFixed(2))
         : 0;
     return {
-      version: "16.1.0",
+      version: "17.0.0",
       timestamp: new Date().toISOString(),
       act: state.act,
       depth: state.depth,
@@ -340,6 +340,7 @@ export class ObservatoryEngine {
       presentationMode: state.presentationMode,
       render: {
         backend: "webgl2",
+        webgpuAvailable: typeof navigator !== "undefined" && "gpu" in navigator,
         glRenderer: this.glRendererName,
         isSoftwareRenderer: this.ctx.isSoftwareRenderer,
         width: this.viewportW,

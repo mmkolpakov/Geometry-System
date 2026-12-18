@@ -73,7 +73,7 @@ class WarpMetricOverlay {
         vertexColors: true,
         wireframe: true,
         transparent: true,
-        opacity: 0.28,
+        opacity: 0.14,
         depthWrite: false,
       }),
     );
@@ -139,6 +139,12 @@ class WarpMetricOverlay {
     this.deathLineGroup.add(voidWake, voidRim);
     this.deathLineGroup.position.set(-1.16, 0, 0);
     this.shipGroup.add(this.deathLineGroup);
+
+    const rimKey = new THREE.PointLight("#8ad8ff", 1.85, 5.5);
+    rimKey.position.set(1.2, 1.4, 1.6);
+    const sternBounce = new THREE.PointLight("#ffb86c", 1.1, 4.5);
+    sternBounce.position.set(-1.4, 0.5, -1.2);
+    this.shipGroup.add(rimKey, sternBounce);
 
     this.shipGroup.position.y = 0.65;
     this.group.add(this.shipGroup);

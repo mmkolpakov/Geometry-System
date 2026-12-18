@@ -41,9 +41,9 @@ export class DropletQCDScene implements ISceneController {
   readonly actId = "droplet-qcd" as const;
   readonly group = new THREE.Group();
   readonly camera: CameraPreset = {
-    pos: [3.1, 1.85, 6.4],
-    target: [-0.35, 0.35, -4.6],
-    fov: 38,
+    pos: [2.5, 1.35, 5.4],
+    target: [-0.15, 0.15, -2.5],
+    fov: 40,
     near: 0.05,
     far: 1400,
     minDistance: 0.22,
@@ -721,9 +721,10 @@ export class DropletQCDScene implements ISceneController {
       }),
     );
     const pastaCellFrame = new THREE.LineSegments(
-      new THREE.EdgesGeometry(new THREE.BoxGeometry(2.8, 2.8, 2.8)),
+      new THREE.EdgesGeometry(new THREE.BoxGeometry(2.75, 2.75, 2.75)),
       new THREE.LineBasicMaterial({ color: "#4f7fa8", transparent: true, opacity: 0.22 }),
     );
+    this.pastaGroup.scale.setScalar(0.76);
     this.pastaGroup.add(pastaVoidSphere, pastaCellFrame);
 
     this.group.add(this.exteriorGroup, this.pastaGroup);
@@ -797,12 +798,13 @@ export class DropletQCDScene implements ISceneController {
   private buildSpaghetti(): THREE.Group {
     const g = new THREE.Group();
     const mat = this.createPastaShader("#c87c45", "#f6bd7c");
+    const capGeo = new THREE.SphereGeometry(0.175, 12, 10);
     for (const x of [-0.82, 0, 0.82]) {
       for (const z of [-0.82, 0, 0.82]) {
         const pts: THREE.Vector3[] = [];
         const phase = x * 1.9 + z * 2.7;
         for (let k = 0; k <= 12; k++) {
-          const y = -1.28 + (k / 12) * 2.56;
+          const y = -1.14 + (k / 12) * 2.28;
           pts.push(
             new THREE.Vector3(
               x + Math.sin(y * 2.3 + phase) * 0.09,
@@ -817,6 +819,11 @@ export class DropletQCDScene implements ISceneController {
             mat,
           ),
         );
+        const capBot = new THREE.Mesh(capGeo, mat);
+        capBot.position.copy(pts[0]);
+        const capTop = new THREE.Mesh(capGeo, mat);
+        capTop.position.copy(pts[pts.length - 1]);
+        g.add(capBot, capTop);
       }
     }
     return g;
@@ -1160,8 +1167,8 @@ export class DropletQCDScene implements ISceneController {
 
       if (isBattle && this.attackWaypoints.length >= 2) {
         // Prominent hero strong-interaction probe tearing across the entire 100×20 Doomsday fleet wall
-        this.dropletGroup.scale.setScalar(0.68);
-        const speedNorm = (elapsed * 0.13 + 0.04) % 1;
+        this.dropletGroup.scale.setScalar(0.86);
+        const speedNorm = (elapsed * 0.11 + 0.035) % 1;
         if (this.lastBattleSpeedNorm > 0.7 && speedNorm < 0.25) {
           this.resetFleetBattleState();
         }

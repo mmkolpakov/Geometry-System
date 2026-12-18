@@ -2,7 +2,7 @@
 
 [English](README.md) · [Русский](README.ru.md) · **简体中文**
 
-围绕刘慈欣《三体》三部曲（《三体》《黑暗森林》《死神永生》）与宝树授权续作《观想之宙》打造的纯前端三维天体物理与宇宙学观测站。在同一个实时三维场景中呈现真实太阳系星历、三体混沌力学、相对论天体物理与现代宇宙学演化（中文 / EN / RU）。
+围绕刘慈欣《三体》三部曲（《三体》《黑暗森林》《死神永生》）与宝树授权续作《三体X·观想之宙》（英译 *The Redemption of Time*）打造的纯前端三维天体物理与宇宙学观测站。在同一个实时三维场景中呈现真实太阳系星历、三体混沌力学、相对论天体物理与现代宇宙学演化（中文 / EN / RU）。
 
 **[打开在线观测站 →](https://mmkolpakov.github.io/Geometry-System/)**
 
@@ -17,6 +17,9 @@
 - **第 05 幕 — 太阳邻域星图：** ![盖亚星表三维星空](docs/images/dark-forest-gaia.png)
 - **第 06 幕 — 光粒与时间膨胀：** ![光粒与黑洞](docs/images/photoid-time.png)
 - **第 07 幕 — 空间曲率与曲速：** ![曲率与物理曲速](docs/images/warp-2024.png)
+- **第 08 幕 — 四维切片与二向箔：** ![二向箔二维坍缩](docs/images/dimensions-zh.png)
+- **第 09 幕 — 647 号小宇宙：** ![莫里斯-索恩虫洞](docs/images/pocket-647.png)
+- **第 10 幕 — 共形循环宇宙：** ![CCC 光锥与世代环](docs/images/redemption-ccc.png)
 
 </details>
 
@@ -44,12 +47,13 @@
 ## 操控与本地运行
 
 - **三维操作：** 鼠标左键拖拽旋转、滚轮或双指缩放（三体地表控制望远镜光学倍率）、点击天体飞近聚焦、点击空白背景折叠侧栏。
-- **快捷键：** `←` / `→` 切换幕次 · `1` / `2` / `3` 深度 · `M` 剧情图谱 · `H` 或 `P` 纯净模式并保存 4K PNG 壁纸。
+- **快捷键：** `←` / `→` 切换幕次 · `1` / `2` / `3` 深度 · `M` 剧情图谱与经典场景 · `H` 或 `P` 纯净模式并保存 4K PNG 壁纸。
 
 ```bash
 npm install
 npm run dev
 npm run build
+npm test
 ```
 
 基于 React、TypeScript、Three.js WebGL2、KaTeX 与 Web Audio（采用 CC0 VSCO 2 CE 真实交响乐采样）构建。天文数据源自 NASA SDO/HMI、NASA/JPL Horizons、ESA Gaia、NASA 系外行星档案馆与 CelesTrak，采用 [MIT](LICENSE) 开源许可。

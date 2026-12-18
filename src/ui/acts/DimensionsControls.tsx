@@ -188,7 +188,17 @@ export function DimensionsControls({ depth }: { depth: DepthLevel }) {
           <div className="flex flex-wrap gap-1.5">
             <button
               type="button"
-              onClick={() => patch({ flattenAnimating: !flattenAnimating })}
+              onClick={() =>
+                patch(
+                  flattenAnimating
+                    ? { flattenAnimating: false }
+                    : {
+                        flattenAnimating: true,
+                        flattenProgress:
+                          flattenProgress < 0.20 ? 0.46 : flattenProgress,
+                      },
+                )
+              }
               className={`flex min-w-[140px] flex-1 items-center justify-center gap-1 rounded-lg border px-2.5 py-1.5 text-xs font-medium transition ${
                 flattenAnimating
                   ? "border-amber/60 bg-amber/15 text-amber-bright"

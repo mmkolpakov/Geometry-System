@@ -375,6 +375,7 @@ export const RU_STRINGS: UIStringsSchema = {
     pa: "Па",
     stars: "звёзд",
   },
+  storyBeatsLabel: "Ключевые сцены",
   sceneLabels: {
     lightWaveFront: "Фронт света c",
     plutoHeritage: "Плутон · Музей цивилизации",
