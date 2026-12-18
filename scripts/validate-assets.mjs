@@ -17,7 +17,27 @@ const MAX_DIST_BYTES = 22_000_000;
 const MODELS_DIR = "public/models";
 const TEXTURES_DIR = "public/textures";
 const AUDIO_TRACKS_DIR = "public/audio/tracks";
-const REQUIRED_GLBS = ["iss.glb", "jwst.glb", "voyager.glb", "cassini.glb", "juno.glb", "parker.glb"];
+const REQUIRED_GLBS = [
+  "iss.glb",
+  "jwst.glb",
+  "voyager.glb",
+  "cassini.glb",
+  "juno.glb",
+  "parker.glb",
+  "trisolaris_citadel.glb",
+  "dreadnought_hero.glb",
+  "droplet_strongforce.glb",
+  "bunker_oneill.glb",
+  "space_elevator_terminal.glb",
+];
+const REQUIRED_REMASTERED_GLBS = new Set([
+  "cassini.glb",
+  "trisolaris_citadel.glb",
+  "dreadnought_hero.glb",
+  "droplet_strongforce.glb",
+  "bunker_oneill.glb",
+  "space_elevator_terminal.glb",
+]);
 const REQUIRED_TRACKS = ["interstellar.mp3", "kino-pulse.mp3", "solaris-80s.mp3", "vangelis-cosmos.mp3", "glass-minimal.mp3"];
 const DRACO_FILES = ["public/draco/draco_decoder.wasm", "public/draco/draco_wasm_wrapper.js"];
 const REQUIRED_CONTRACTS = [
@@ -93,6 +113,12 @@ for (const file of modelFiles) {
       (gltf.scenes ?? []).some((s) => s.extras?.remastered) ||
       (gltf.nodes ?? []).some((n) => n.extras?.remastered),
   );
+  if (REQUIRED_REMASTERED_GLBS.has(file) && !remastered) {
+    throw new Error(`Hero/remastered GLB missing remastered extras flag: ${full}`);
+  }
+  if (file === "cassini.glb" && primitives > 40) {
+    throw new Error(`cassini.glb should be remastered to <= 40 primitives (found ${primitives})`);
+  }
   modelManifest.push({
     file,
     bytes: statSync(full).size,

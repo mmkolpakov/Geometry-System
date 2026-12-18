@@ -58,51 +58,53 @@ export const SURFACE_SKY_FRAGMENT = /* glsl */ `
     vec3 starTint = incidentSum > 1e-4 ? incidentSpec / incidentSum : vec3(0.75, 0.85, 1.0);
 
     vec3 dayZenith = mix(
-      vec3(0.018, 0.072, 0.24) * mix(vec3(1.0), starTint, 0.35),
-      mix(vec3(0.026, 0.11, 0.34), vec3(0.19, 0.085, 0.042), max(0.0, uTempNorm - 0.52) * 1.9),
+      vec3(0.055, 0.115, 0.245) * mix(vec3(1.0), starTint, 0.42),
+      mix(vec3(0.095, 0.145, 0.275), vec3(0.32, 0.18, 0.085), max(0.0, uTempNorm - 0.35) * 1.4),
       uTempNorm
     );
     vec3 dayHorizon = mix(
-      vec3(0.16, 0.29, 0.48) * mix(vec3(1.0), starTint, 0.42),
-      mix(vec3(0.28, 0.46, 0.68), vec3(0.66, 0.31, 0.12), max(0.0, uTempNorm - 0.55) * 1.9),
-      uTempNorm
+      vec3(0.36, 0.39, 0.46) * mix(vec3(1.0), starTint, 0.48),
+      mix(vec3(0.56, 0.49, 0.36), vec3(0.84, 0.56, 0.28), max(0.0, uTempNorm - 0.28) * 1.35),
+      clamp(0.35 + uTempNorm * 0.65, 0.0, 1.0)
     );
-    vec3 nightZenith = vec3(0.003, 0.007, 0.02);
-    vec3 nightHorizon = vec3(0.014, 0.026, 0.055);
+    vec3 nightZenith = vec3(0.012, 0.022, 0.052);
+    vec3 nightHorizon = vec3(0.038, 0.056, 0.098);
 
-    vec3 zenith = mix(nightZenith, dayZenith, uDaylight);
-    vec3 horizon = mix(nightHorizon, dayHorizon, uDaylight);
+    float lightFloor = clamp(0.08 + uDaylight * 0.92, 0.08, 1.0);
+    vec3 zenith = mix(nightZenith, dayZenith, lightFloor);
+    vec3 horizon = mix(nightHorizon, dayHorizon, lightFloor);
     float rScatter = clamp(1.0 - dot(viewTransR, vec3(0.2, 0.3, 0.5)), 0.0, 1.0);
-    vec3 sky = mix(zenith, horizon, safePow(rScatter, 0.92)) * mix(vec3(1.0), viewTransO, uDaylight * 0.65);
+    vec3 sky = mix(zenith, horizon, safePow(rScatter, 0.88)) * mix(vec3(1.0), viewTransO, lightFloor * 0.58);
 
-    float horizonBand = safePow(1.0 - elev, 4.4);
+    float horizonBand = safePow(1.0 - elev, 3.8);
     float twilightDome = 0.0;
-    float g1 = 0.79;
-    float g2 = 0.955;
+    float g1 = 0.76;
+    float g2 = 0.945;
 
     for (int i = 0; i < 3; i++) {
       vec3 sDir = safeNormalize(uStarDirs[i], vec3(0.0, 1.0, 0.0));
       float starElev = sDir.y;
-      float twilight = smoothstep(-0.20, 0.14, starElev);
+      float twilight = smoothstep(-0.22, 0.14, starElev);
       float aboveHor = smoothstep(-0.02, 0.05, starElev);
       float cosTheta = clamp(dot(d, sDir), -1.0, 1.0);
       float posCos = max(0.0, cosTheta);
 
       // Physical Beer-Lambert atmospheric extinction only warms suns near the horizon
       float sunAirMass = 1.0 / (max(0.018, starElev) + 0.09);
-      vec3 sunExtinct = exp(-(betaR * 0.24 + betaM * 0.16) * max(0.0, sunAirMass - 1.0));
+      vec3 sunExtinct = exp(-(betaR * 0.22 + betaM * 0.14) * max(0.0, sunAirMass - 1.0));
       vec3 transmittedSun = uStarColors[i] * sunExtinct;
-      float lowSun = 1.0 - smoothstep(0.0, 0.30, max(0.0, starElev));
-      float weight = clamp(safePow(max(0.02, uStarFlux[i]), 0.45) * 0.72, 0.08, 1.35);
+      float lowSun = 1.0 - smoothstep(0.0, 0.34, max(0.0, starElev));
+      float weight = clamp(safePow(max(0.02, uStarFlux[i]), 0.45) * 0.82, 0.10, 1.45);
       twilightDome = max(twilightDome, lowSun * twilight * clamp(weight, 0.0, 1.0));
 
       float rayPhase = 0.75 * (1.0 + cosTheta * cosTheta);
       float hgWide = (1.0 - g1 * g1) / (4.0 * 3.14159265 * safePow(max(0.05, 1.0 + g1 * g1 - 2.0 * g1 * cosTheta), 1.5));
       float hgCore = (1.0 - g2 * g2) / (4.0 * 3.14159265 * safePow(max(0.018, 1.0 + g2 * g2 - 2.0 * g2 * cosTheta), 1.5));
 
-      float mieGlow = hgWide * 0.08 + hgCore * 0.016;
-      sky += mix(horizon, transmittedSun, 0.68) * horizonBand * safePow(posCos, 2.8) * twilight * (0.24 + 0.38 * lowSun) * weight;
-      sky += transmittedSun * (mieGlow + 0.032 * rayPhase * (1.0 - viewTransM.b)) * aboveHor * weight;
+      float mieGlow = hgWide * 0.19 + hgCore * 0.036;
+      vec3 dustGold = mix(horizon, transmittedSun * vec3(1.18, 0.96, 0.72), 0.72);
+      sky += dustGold * horizonBand * safePow(posCos, 2.2) * twilight * (0.34 + 0.48 * lowSun) * weight;
+      sky += transmittedSun * vec3(1.10, 0.98, 0.82) * (mieGlow + 0.045 * rayPhase * (1.0 - viewTransM.b)) * aboveHor * weight;
 
       // Exact analytical circular solar disc directly in sky dome (crisp limb, zero blurry cloud bloom)
       float angR = clamp(uStarAngRad[i], 0.00105, 0.245);

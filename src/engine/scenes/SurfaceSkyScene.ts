@@ -13,8 +13,6 @@ import {
   SURFACE_CLOUDS_VERTEX,
   SURFACE_SKY_FRAGMENT,
   SURFACE_SKY_VERTEX,
-  SURFACE_WATER_FRAGMENT,
-  SURFACE_WATER_VERTEX,
 } from "../shaders";
 import type {
   ActEnvironmentConfig,
@@ -35,11 +33,11 @@ function terrainHeightAt(x: number, z: number): number {
   const oct1 = Math.sin(x * 0.085 + 0.7) * Math.cos(z * 0.075 - 0.4) * 2.4;
   const oct2 = Math.sin(x * 0.21 - z * 0.18 + 1.3) * 0.85;
   const oct3 = Math.cos(x * 0.47 + z * 0.41) * 0.32;
+  const sandRipple = Math.sin(x * 1.15 + z * 0.42) * 0.045 * (1 - THREE.MathUtils.smoothstep(dist, 20, 48));
   const ridgeCrease =
     (1 - Math.abs(Math.sin(x * 0.09 + Math.cos(z * 0.07) * 1.4))) * 2.1;
   const bowl = Math.max(0, dist - 14) * 0.055;
-  const lakeBowl = 0.28 * (1 - THREE.MathUtils.smoothstep(dist, 6.2, 9.6));
-  let h = micro + basinBlend * (oct1 + oct2 + oct3 + ridgeCrease + bowl) - lakeBowl;
+  let h = micro + sandRipple + basinBlend * (oct1 + oct2 + oct3 + ridgeCrease + bowl);
 
   const craters: [number, number, number, number][] = [
     [-16, -24, 5.2, 0.85],
@@ -80,9 +78,9 @@ export class SurfaceSkyScene implements ISceneController {
   readonly actId = "surface-sky" as const;
   readonly group = new THREE.Group();
   readonly camera: CameraPreset = {
-    pos: [0, 2.25, 4.2],
-    target: [-0.045, 2.265, 3.955],
-    fov: 58,
+    pos: [0, 1.72, 6.2],
+    target: [0, 1.84, 5.95],
+    fov: 54,
     near: 0.1,
     far: 420,
     minDistance: 0.25,
@@ -96,13 +94,13 @@ export class SurfaceSkyScene implements ISceneController {
     rotateSpeed: 0.85,
   };
 
-  private readonly fog = new THREE.FogExp2("#141c2a", 0.0085);
+  private readonly fog = new THREE.FogExp2("#5c4a32", 0.0095);
   private surfaceLocalTime = 0;
   private skyDomeMat: THREE.ShaderMaterial;
   private cloudDomeMat: THREE.ShaderMaterial;
   private eraParticleMat: THREE.ShaderMaterial;
-  private surfaceWaterMat: THREE.ShaderMaterial;
-  private basinMirror: THREE.Mesh;
+  private dustShaftMat: THREE.ShaderMaterial;
+  private dustVeilGroup: THREE.Group;
   private surfacePendulumPivots: THREE.Group[] = [];
   private surfaceSunLights: THREE.DirectionalLight[] = [];
   private shadowKeyLight: THREE.DirectionalLight;
@@ -120,7 +118,9 @@ export class SurfaceSkyScene implements ISceneController {
     new THREE.Vector3(0.1, 0.45, -0.88),
   ];
   private surfaceYawOffsetRad = 0;
+  private surfaceAltOffsetDeg = 0;
   private surfaceYawInitialized = false;
+  private disposed = false;
   private surfaceLastPreset = "";
   private lastSimTime = 0;
   private lastAimCounter = 0;
@@ -195,9 +195,9 @@ export class SurfaceSkyScene implements ISceneController {
     const posAttr = planeGeo.attributes.position as THREE.BufferAttribute;
     const uvAttr = planeGeo.attributes.uv as THREE.BufferAttribute;
     const colArr = new Float32Array(posAttr.count * 3);
-    const cBasin = new THREE.Color("#525d6b");
-    const cSlope = new THREE.Color("#717d8c");
-    const cRidge = new THREE.Color("#98a2ae");
+    const cBasin = new THREE.Color("#6e5032");
+    const cSlope = new THREE.Color("#9f7848");
+    const cRidge = new THREE.Color("#cca36b");
     const cTmp = new THREE.Color();
 
     for (let i = 0; i < posAttr.count; i++) {
@@ -230,15 +230,15 @@ export class SurfaceSkyScene implements ISceneController {
     planeGeo.computeVertexNormals();
 
     this.surfaceTerrainMat = new THREE.MeshPhysicalMaterial({
-      color: "#d6dce6",
+      color: "#ebd6b5",
       map: assets.terrainPBR.map,
       normalMap: assets.terrainPBR.normalMap,
-      normalScale: new THREE.Vector2(0.68, 0.68),
+      normalScale: new THREE.Vector2(0.82, 0.82),
       roughnessMap: assets.terrainPBR.roughnessMap,
       vertexColors: true,
       roughness: 0.96,
       metalness: 0.0,
-      specularIntensity: 0.24,
+      specularIntensity: 0.18,
       ior: 1.40,
       envMapIntensity: 0.0,
     });
@@ -246,27 +246,48 @@ export class SurfaceSkyScene implements ISceneController {
     terrain.receiveShadow = true;
     this.group.add(terrain);
 
-    this.surfaceWaterMat = new THREE.ShaderMaterial({
-      vertexShader: SURFACE_WATER_VERTEX,
-      fragmentShader: SURFACE_WATER_FRAGMENT,
+    // Backlit golden desert dust haze veils framing the Pyramid & colonnades
+    this.dustShaftMat = new THREE.ShaderMaterial({
+      vertexShader: /* glsl */ `
+        varying vec2 vUv;
+        void main() {
+          vUv = uv;
+          gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+        }
+      `,
+      fragmentShader: /* glsl */ `
+        uniform float uTime;
+        uniform vec3 uColor;
+        uniform float uStrength;
+        varying vec2 vUv;
+        void main() {
+          float yFade = smoothstep(0.0, 0.18, vUv.y) * smoothstep(1.0, 0.62, vUv.y);
+          float hor = exp(-pow((vUv.y - 0.26) * 2.2, 2.0)) * yFade;
+          float xFade = smoothstep(0.0, 0.22, vUv.x) * smoothstep(1.0, 0.78, vUv.x);
+          float ray = 0.68 + 0.32 * sin(vUv.x * 16.0 - vUv.y * 5.0 + uTime * 0.22);
+          float wisp = 0.74 + 0.26 * sin(vUv.x * 7.5 + uTime * 0.14);
+          float alpha = hor * xFade * ray * wisp * uStrength;
+          gl_FragColor = vec4(uColor * (0.9 + 0.5 * ray), clamp(alpha, 0.0, 0.36));
+        }
+      `,
       uniforms: {
-        uNormalMap: { value: assets.waterNormalTex },
-        uRippleOffset: { value: new THREE.Vector2() },
-        uStarDirs: this.skyDomeMat.uniforms.uStarDirs,
-        uStarColors: this.skyDomeMat.uniforms.uStarColors,
-        uStarFlux: this.skyDomeMat.uniforms.uStarFlux,
-        uHorizonColor: { value: new THREE.Color("#26384d") },
-        uDaylight: { value: 0.7 },
-        uOpacity: { value: 0.84 },
-        uShoreRadius: { value: 9.0 },
+        uTime: { value: 0 },
+        uColor: { value: new THREE.Color("#f0c478") },
+        uStrength: { value: 0.22 },
       },
       transparent: true,
       depthWrite: false,
+      blending: THREE.AdditiveBlending,
+      side: THREE.DoubleSide,
     });
-    this.basinMirror = new THREE.Mesh(new THREE.CircleGeometry(9.2, 64), this.surfaceWaterMat);
-    this.basinMirror.rotation.x = -Math.PI / 2;
-    this.basinMirror.position.y = -0.21;
-    this.group.add(this.basinMirror);
+    this.dustVeilGroup = new THREE.Group();
+    for (let vi = 0; vi < 2; vi++) {
+      const veil = new THREE.Mesh(new THREE.PlaneGeometry(58, 18), this.dustShaftMat);
+      veil.position.set(0, 6.2 + vi * 1.4, -34.0 - vi * 8.0);
+      veil.renderOrder = 3;
+      this.dustVeilGroup.add(veil);
+    }
+    this.group.add(this.dustVeilGroup);
 
     const rockGeo = new THREE.DodecahedronGeometry(0.45, 1);
     const rockPos = rockGeo.attributes.position as THREE.BufferAttribute;
@@ -282,13 +303,13 @@ export class SurfaceSkyScene implements ISceneController {
     const rocksInst = new THREE.InstancedMesh(
       rockGeo,
       new THREE.MeshPhysicalMaterial({
-        color: "#808b9a",
+        color: "#a5845c",
         map: assets.terrainPBR.map,
         normalMap: assets.terrainPBR.normalMap,
-        normalScale: new THREE.Vector2(0.45, 0.45),
+        normalScale: new THREE.Vector2(0.55, 0.55),
         roughness: 0.95,
         metalness: 0.0,
-        specularIntensity: 0.22,
+        specularIntensity: 0.18,
         envMapIntensity: 0.0,
       }),
       84,
@@ -321,11 +342,26 @@ export class SurfaceSkyScene implements ISceneController {
     if (rocksInst.instanceColor) rocksInst.instanceColor.needsUpdate = true;
     this.group.add(rocksInst);
 
-    // Monumental Unobstructed Central Sandstone Pyramid + Flanking Twin-Pillar Pendulum Colonnades + Book I Landmarks
+    // Monumental Unobstructed Central Sandstone Pyramid + Flanking Twin-Pillar Pendulum Colonnades
     const monumentGroup = new THREE.Group();
+    const monumentFallback = new THREE.Group();
     const pyrZ = -25.5;
     const baseGroundY = terrainHeightAt(0, pyrZ);
     monumentGroup.position.set(0, baseGroundY, pyrZ);
+    monumentGroup.add(monumentFallback);
+    void assets
+      .loadNormalizedGLB("./models/trisolaris_citadel.glb", 1, {
+        castShadow: true,
+        receiveShadow: true,
+        preserveScale: true,
+      })
+      .then((citadel) => {
+        if (citadel && !this.disposed) {
+          monumentFallback.visible = false;
+          monumentGroup.add(citadel);
+          ctx.renderer.shadowMap.needsUpdate = true;
+        }
+      });
 
     const sandstoneMat = new THREE.MeshStandardMaterial({
       color: "#c8a982",
@@ -346,10 +382,12 @@ export class SurfaceSkyScene implements ISceneController {
       envMapIntensity: 0.28,
     });
     const ironBronzeMat = new THREE.MeshStandardMaterial({
-      color: "#7f6b4e",
-      metalness: 0.68,
-      roughness: 0.34,
-      envMapIntensity: 0.48,
+      color: "#b4915a",
+      metalness: 0.50,
+      roughness: 0.36,
+      emissive: "#2b1d0c",
+      emissiveIntensity: 0.22,
+      envMapIntensity: 0.55,
     });
 
     const sandParts: THREE.BufferGeometry[] = [];
@@ -459,8 +497,8 @@ export class SurfaceSkyScene implements ISceneController {
     const capGeo = new THREE.BoxGeometry(0.68, 0.22, 0.68);
     const plinthPadGeo = new THREE.BoxGeometry(2.9, 0.22, 1.15);
     const crossbarGeo = new THREE.BoxGeometry(2.75, 0.14, 0.18);
-    const wireGeo = new THREE.CylinderGeometry(0.014, 0.014, 2.72, 6);
-    const bobGeo = new THREE.SphereGeometry(0.28, 16, 12);
+    const wireGeo = new THREE.CylinderGeometry(0.022, 0.022, 2.72, 6);
+    const bobGeo = new THREE.SphereGeometry(0.34, 16, 12);
     const wingPosMatrix = new THREE.Matrix4();
     const wingRotMatrix = new THREE.Matrix4();
 
@@ -520,7 +558,7 @@ export class SurfaceSkyScene implements ISceneController {
       const m = new THREE.Mesh(mergedSand, sandstoneMat);
       m.castShadow = true;
       m.receiveShadow = true;
-      monumentGroup.add(m);
+      monumentFallback.add(m);
     }
     const mergedStone = mergeGeometries(stoneParts, false);
     for (const g of stoneParts) g.dispose();
@@ -528,7 +566,7 @@ export class SurfaceSkyScene implements ISceneController {
       const m = new THREE.Mesh(mergedStone, monolithMat);
       m.castShadow = true;
       m.receiveShadow = true;
-      monumentGroup.add(m);
+      monumentFallback.add(m);
     }
     const mergedIron = mergeGeometries(ironParts, false);
     for (const g of ironParts) g.dispose();
@@ -536,29 +574,29 @@ export class SurfaceSkyScene implements ISceneController {
       const m = new THREE.Mesh(mergedIron, ironBronzeMat);
       m.castShadow = true;
       m.receiveShadow = true;
-      monumentGroup.add(m);
+      monumentFallback.add(m);
     }
 
     this.group.add(monumentGroup);
 
-    this.surfaceHemiLight = new THREE.HemisphereLight("#8faac8", "#2d2620", 0.65);
+    this.surfaceHemiLight = new THREE.HemisphereLight("#f2cfa0", "#4d3822", 0.85);
     this.group.add(this.surfaceHemiLight);
 
     const temps = [5850, 4300, 7900];
-    const shadowSize = ctx.isSoftwareRenderer ? 512 : 2048;
+    const shadowSize = ctx.isSoftwareRenderer ? 1024 : 2048;
 
     this.shadowKeyLight = new THREE.DirectionalLight("#ffffff", 0);
     this.shadowKeyLight.castShadow = true;
     this.shadowKeyLight.shadow.mapSize.set(shadowSize, shadowSize);
-    this.shadowKeyLight.shadow.radius = 2.4;
+    this.shadowKeyLight.shadow.radius = 2.6;
     this.shadowKeyLight.shadow.camera.near = 1;
     this.shadowKeyLight.shadow.camera.far = 115;
-    this.shadowKeyLight.shadow.camera.left = -28;
-    this.shadowKeyLight.shadow.camera.right = 28;
-    this.shadowKeyLight.shadow.camera.top = 28;
-    this.shadowKeyLight.shadow.camera.bottom = -28;
-    this.shadowKeyLight.shadow.bias = -0.0004;
-    this.shadowKeyLight.shadow.normalBias = 0.04;
+    this.shadowKeyLight.shadow.camera.left = -24;
+    this.shadowKeyLight.shadow.camera.right = 24;
+    this.shadowKeyLight.shadow.camera.top = 24;
+    this.shadowKeyLight.shadow.camera.bottom = -24;
+    this.shadowKeyLight.shadow.bias = -0.0003;
+    this.shadowKeyLight.shadow.normalBias = 0.035;
     this.shadowKeyLight.target.position.set(0, 0, pyrZ + 6.0);
     this.group.add(this.shadowKeyLight, this.shadowKeyLight.target);
 
@@ -680,32 +718,29 @@ export class SurfaceSkyScene implements ISceneController {
     if (!this.surfaceYawInitialized || this.surfaceLastPreset !== state.triplePreset || simReset) {
       this.surfaceLastPreset = state.triplePreset;
       this.surfaceYawInitialized = true;
-      let sumSin = 0;
-      let sumCos = 0;
-      let countAbove = 0;
-      for (const s of sky.stars) {
-        if (s.altitudeDeg > -5) {
-          const r = THREE.MathUtils.degToRad(s.azimuthDeg);
-          sumSin += Math.sin(r);
-          sumCos += Math.cos(r);
-          countAbove++;
+      // Aim observatory azimuth & realistic observer latitude so the dominant sun frames above-right of the Pyramid apex
+      let bestIdx = 0;
+      let bestScore = -1e9;
+      for (let idx = 0; idx < sky.stars.length; idx++) {
+        const s = sky.stars[idx];
+        if (!s) continue;
+        const score = s.flux * (s.altitudeDeg > -10 ? 1.0 : 0.2) + s.altitudeDeg * 0.02;
+        if (score > bestScore) {
+          bestScore = score;
+          bestIdx = idx;
         }
       }
-      if (countAbove > 0 && Math.hypot(sumSin, sumCos) > 1e-4) {
-        this.surfaceYawOffsetRad = Math.atan2(sumSin, sumCos);
-      } else {
-        let best = sky.stars[0];
-        for (const s of sky.stars) {
-          if (s.altitudeDeg > (best?.altitudeDeg ?? -90)) best = s;
-        }
-        this.surfaceYawOffsetRad = best
-          ? THREE.MathUtils.degToRad(best.azimuthDeg)
-          : 0;
-      }
+      const best = sky.stars[bestIdx];
+      this.surfaceYawOffsetRad = best
+        ? THREE.MathUtils.degToRad(best.azimuthDeg - 9.0)
+        : 0;
+      const altDeg = best?.altitudeDeg ?? 18;
+      this.surfaceAltOffsetDeg = altDeg < 11 ? 16.5 - altDeg : altDeg > 28 ? 22.0 - altDeg : 0;
+
       for (let i = 0; i < 3; i++) {
         const s = sky.stars[i];
         if (!s) continue;
-        const alt = THREE.MathUtils.degToRad(s.altitudeDeg);
+        const alt = THREE.MathUtils.degToRad(THREE.MathUtils.clamp(s.altitudeDeg + this.surfaceAltOffsetDeg, -85, 85));
         const az = THREE.MathUtils.degToRad(s.azimuthDeg) - this.surfaceYawOffsetRad;
         this.smoothSkyDirs[i]
           .set(
@@ -733,7 +768,7 @@ export class SurfaceSkyScene implements ISceneController {
       const dLight = this.surfaceSunLights[i];
       if (!s) continue;
 
-      const alt = THREE.MathUtils.degToRad(s.altitudeDeg);
+      const alt = THREE.MathUtils.degToRad(THREE.MathUtils.clamp(s.altitudeDeg + this.surfaceAltOffsetDeg, -85, 85));
       const az = THREE.MathUtils.degToRad(s.azimuthDeg) - this.surfaceYawOffsetRad;
       this.tmpDir
         .set(
@@ -791,7 +826,7 @@ export class SurfaceSkyScene implements ISceneController {
         const domeR = 132;
         const discR = domeR * Math.sin(angRads[i]);
         this.tmpPos.set(dir.x * domeR, dir.y * domeR, dir.z * domeR);
-        this.tmpPos.y = Math.max(1.5, this.tmpPos.y - discR * 1.15);
+        this.tmpPos.y += Math.max(discR * 2.35, 9.5);
         const scr = ctx.projectToScreen(this.tmpPos);
         const sunLetter = String.fromCharCode(65 + i);
         labelsOut.push({
@@ -864,41 +899,34 @@ export class SurfaceSkyScene implements ISceneController {
       }
     }
 
-    this.tmpColA.setRGB(0.055, 0.095, 0.165);
-    this.tmpColB.setRGB(0.11, 0.17, 0.26);
-    this.tmpColC.setRGB(0.32, 0.14, 0.065);
+    this.tmpColA.setRGB(0.26, 0.24, 0.21);
+    this.tmpColB.setRGB(0.54, 0.42, 0.28);
+    this.tmpColC.setRGB(0.68, 0.41, 0.20);
     if (tempNorm < 0.5) {
       this.fog.color.copy(this.tmpColA).lerp(this.tmpColB, tempNorm * 2);
     } else {
       this.fog.color.copy(this.tmpColB).lerp(this.tmpColC, (tempNorm - 0.5) * 2);
     }
-    this.fog.color.multiplyScalar(0.1 + 0.9 * daylight);
-    this.surfaceHemiLight.intensity = 0.06 + 0.86 * daylight;
-    this.surfaceHemiLight.color.copy(this.fog.color).lerp(this.tmpColB, 0.4);
+    this.fog.color.multiplyScalar(0.18 + 0.82 * daylight);
+    this.surfaceHemiLight.intensity = 0.28 + 0.88 * daylight;
+    this.surfaceHemiLight.color.copy(this.fog.color).lerp(this.tmpColB, 0.55);
 
-    this.tmpColA.set("#cad8e8");
-    this.tmpColB.set("#e2e7ee");
-    this.tmpColC.set("#dfb49c");
+    this.tmpColA.set("#cfa878");
+    this.tmpColB.set("#ecd1a7");
+    this.tmpColC.set("#e5aa72");
     this.surfaceTerrainMat.color.copy(
       tempNorm < 0.5
         ? this.tmpColA.lerp(this.tmpColB, tempNorm * 2)
         : this.tmpColB.lerp(this.tmpColC, (tempNorm - 0.5) * 2),
     );
-    // Keep mineral basalt strictly matte (never drop below 0.90)
     this.surfaceTerrainMat.roughness = tempNorm < 0.35 ? 0.92 + tempNorm * 0.14 : 0.98;
 
-    const waterEvap = THREE.MathUtils.smoothstep(tempNorm, 0.42, 0.90);
-    const wOpacity = tempNorm < 0.4 ? 0.86 : Math.max(0.0, 0.86 - waterEvap * 0.86);
-    this.basinMirror.visible = wOpacity > 0.015;
-    // Recede shoreline naturally along bowl depth rather than shrinking a hard flat disc
-    this.basinMirror.position.y = THREE.MathUtils.lerp(-0.21, -0.52, waterEvap);
-    this.surfaceWaterMat.uniforms.uDaylight.value = daylight;
-    this.surfaceWaterMat.uniforms.uOpacity.value = wOpacity;
-    this.surfaceWaterMat.uniforms.uShoreRadius.value = THREE.MathUtils.lerp(9.0, 5.4, waterEvap);
-    (this.surfaceWaterMat.uniforms.uHorizonColor.value as THREE.Color).copy(this.fog.color);
-    const ripple = this.surfaceWaterMat.uniforms.uRippleOffset.value as THREE.Vector2;
-    ripple.x = (ripple.x + stepDt * 0.015) % 1;
-    ripple.y = (ripple.y + stepDt * 0.01) % 1;
+    this.dustShaftMat.uniforms.uTime.value = sTime;
+    this.dustShaftMat.uniforms.uStrength.value = 0.20 * THREE.MathUtils.smoothstep(daylight, 0.10, 0.55);
+    const domColor = cols[dominantSunIdx] ?? this.tmpColB;
+    (this.dustShaftMat.uniforms.uColor.value as THREE.Color)
+      .copy(domColor)
+      .lerp(this.tmpColB, 0.45);
 
     // Foucault plane precesses slowly in azimuth while keeping lateral excursion <= 0.135 rad (bob max 0.646m < 0.680m pillar clearance)
     for (let i = 0; i < this.surfacePendulumPivots.length; i++) {
@@ -911,6 +939,7 @@ export class SurfaceSkyScene implements ISceneController {
   }
 
   dispose(ctx: EngineContext): void {
+    this.disposed = true;
     ctx.renderer.shadowMap.autoUpdate = true;
     if (this.shadowKeyLight.shadow.map) {
       this.shadowKeyLight.shadow.map.dispose();

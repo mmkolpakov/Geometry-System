@@ -372,9 +372,9 @@ export function buildSpaceElevators(
   envMap: THREE.Texture | null = null,
 ): { group: THREE.Group; climbers: THREE.Mesh[]; topRadius: number } {
   const group = new THREE.Group();
-  const carbonRibbon = createMetalMaterial("#8ad8f8", 0.78, 0.24, metalNormalTex, envMap);
-  carbonRibbon.emissive = new THREE.Color("#2878a8");
-  carbonRibbon.emissiveIntensity = 1.15;
+  const carbonRibbon = createMetalMaterial("#2e3c4d", 0.72, 0.34, metalNormalTex, envMap);
+  carbonRibbon.emissive = new THREE.Color("#1a4e6b");
+  carbonRibbon.emissiveIntensity = 0.38;
   const titaniumMat = createMetalMaterial("#c8d6e8", 0.86, 0.24, metalNormalTex, envMap);
   const anchorGold = createMetalMaterial(PALETTE.amberGold, 0.88, 0.22, metalNormalTex, envMap);
   const stationGlowMat = new THREE.MeshBasicMaterial({
@@ -399,19 +399,19 @@ export function buildSpaceElevators(
   const ribbonParts: THREE.BufferGeometry[] = [];
   const glowParts: THREE.BufferGeometry[] = [];
 
-  // Twin parallel tensioned carbon-nanotube cables
-  const tetherGeo = new THREE.CylinderGeometry(0.0012, 0.0019, len, 8);
-  const harborDeckGeo = new THREE.CylinderGeometry(0.013, 0.015, 0.004, 8);
-  const harborCollarGeo = new THREE.TorusGeometry(0.012, 0.0024, 8, 16);
-  const harborPylonGeo = new THREE.CylinderGeometry(0.0024, 0.0046, 0.016, 6);
-  const harborBeaconGeo = new THREE.TorusGeometry(0.0145, 0.0014, 6, 16);
+  // Twin parallel hairline carbon-nanotube cables
+  const tetherGeo = new THREE.CylinderGeometry(0.00055, 0.00085, len, 6);
+  const harborDeckGeo = new THREE.CylinderGeometry(0.007, 0.009, 0.0025, 8);
+  const harborCollarGeo = new THREE.TorusGeometry(0.007, 0.0014, 8, 16);
+  const harborPylonGeo = new THREE.CylinderGeometry(0.0014, 0.0028, 0.011, 6);
+  const harborBeaconGeo = new THREE.TorusGeometry(0.0085, 0.0008, 6, 16);
 
-  // Multi-tier GEO Counterweight Ark Station (truss spine + lit habitat torus + docking fingers + solar wings)
-  const geoSpineGeo = new THREE.CylinderGeometry(0.0042, 0.0042, 0.056, 10);
-  const geoHubGeo = new THREE.TorusGeometry(0.016, 0.0032, 8, 22);
-  const geoLitRingGeo = new THREE.TorusGeometry(0.0185, 0.0014, 6, 22);
-  const geoBallastGeo = new THREE.CylinderGeometry(0.0085, 0.012, 0.018, 10);
-  const geoSolarGeo = new THREE.BoxGeometry(0.0016, 0.038, 0.022);
+  // Compact GEO Counterweight Dock anchor (hero GLB mounted cleanly in SolarEraStructures)
+  const geoSpineGeo = new THREE.CylinderGeometry(0.0026, 0.0026, 0.036, 8);
+  const geoHubGeo = new THREE.TorusGeometry(0.011, 0.0020, 8, 20);
+  const geoLitRingGeo = new THREE.TorusGeometry(0.0125, 0.0008, 6, 20);
+  const geoBallastGeo = new THREE.CylinderGeometry(0.0055, 0.0075, 0.012, 8);
+  const geoSolarGeo = new THREE.BoxGeometry(0.0012, 0.024, 0.014);
   const podGeo = new THREE.CylinderGeometry(0.0062, 0.0098, 0.014, 10);
   podGeo.rotateZ(-Math.PI / 2);
 

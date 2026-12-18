@@ -8,6 +8,7 @@ import * as THREE from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { SYSTEM_BODIES } from "../../../domain/systems";
 import type { ObservatoryState } from "../../../state/observatoryStore";
+import { tagObjectTree } from "../../modelUtils";
 import {
   buildBunkerCity,
   buildGWTransmitter,
@@ -94,6 +95,20 @@ export class SolarEraStructures {
     );
     this.crisisEarthElevators.group.visible = false;
     this.earthElevatorTiltPivot.add(this.crisisEarthElevators.group);
+    const elevGroup = this.crisisEarthElevators.group;
+    const topR = this.crisisEarthElevators.topRadius;
+    for (let i = 0; i < 3; i++) {
+      const ang = (i / 3) * Math.PI * 2;
+      void assets
+        .loadNormalizedGLB("./models/space_elevator_terminal.glb", 0.056)
+        .then((term) => {
+          if (!term) return;
+          term.position.set(Math.cos(ang) * topR, 0, -Math.sin(ang) * topR);
+          term.rotation.y = ang;
+          tagObjectTree(term, "space-elevator");
+          elevGroup.add(term);
+        });
+    }
     this.targets.set("space-elevator", {
       object: this.earthInertialGroup,
       flyDist: (physical) => (physical ? 0.045 : 0.82),
@@ -240,67 +255,64 @@ export class SolarEraStructures {
     });
   }
 
+  private mountBunkerHero(
+    parentRoot: THREE.Group,
+    pos: [number, number, number],
+    rotEuler: [number, number, number],
+    extent: number,
+    tagId: string,
+    accentHex: string,
+  ): void {
+    const { assets } = this.ctx;
+    const fallback = buildBunkerCity(assets.metalNormalTex, assets.envMap, tagId, accentHex);
+    fallback.scale.setScalar(extent * 1.45);
+    fallback.position.set(...pos);
+    fallback.rotation.set(...rotEuler);
+    parentRoot.add(fallback);
+
+    void assets.loadNormalizedGLB("./models/bunker_oneill.glb", extent).then((hero) => {
+      if (!hero) return;
+      hero.position.set(...pos);
+      hero.rotation.set(...rotEuler);
+      hero.userData.spinner = hero;
+      tagObjectTree(hero, tagId);
+      fallback.visible = false;
+      parentRoot.add(hero);
+    });
+  }
+
   private ensureBunkerBuilt(): void {
     this.ensureElevatorsBuilt();
     if (this.bunkerBuilt) return;
     this.bunkerBuilt = true;
     const { assets } = this.ctx;
 
-    const jupOffsets: [number, number, number][] = [
-      [0, 0.085, 0],
-      [-0.16, -0.055, 0.12],
-      [0.16, -0.055, -0.11],
+    const jupSpecs: { pos: [number, number, number]; rot: [number, number, number]; accent: string }[] = [
+      { pos: [0, 0.085, 0], rot: [0.18, 0.4, 0.1], accent: "#ffd98c" },
+      { pos: [-0.18, -0.06, 0.13], rot: [-0.25, 1.25, 0.4], accent: "#8ce2ff" },
+      { pos: [0.18, -0.06, -0.12], rot: [0.32, -0.75, -0.25], accent: "#ffd98c" },
     ];
-    for (let i = 0; i < 3; i++) {
-      const city = buildBunkerCity(
-        assets.metalNormalTex,
-        assets.envMap,
-        "bunker-jupiter",
-        i === 0 ? "#ffd98c" : "#8ce2ff",
-      );
-      city.scale.setScalar(0.38);
-      city.position.set(...jupOffsets[i]);
-      this.bunkerJupiterRoot.add(city);
+    for (const spec of jupSpecs) {
+      this.mountBunkerHero(this.bunkerJupiterRoot, spec.pos, spec.rot, 0.25, "bunker-jupiter", spec.accent);
     }
-    this.bunkerJupiterRoot.add(new THREE.PointLight("#ffd696", 1.25, 2.4, 1.5));
+    this.bunkerJupiterRoot.add(
+      new THREE.PointLight("#ffd696", 0.62, 2.4, 1.5),
+      new THREE.PointLight("#d88442", 0.42, 2.2, 1.5),
+    );
 
     // Book III Canon: Halo City sits in Jupiter's shadow/L2 cluster
-    const haloCity = buildBunkerCity(
-      assets.metalNormalTex,
-      assets.envMap,
-      "halo-city",
-      "#9ce4ff",
-    );
-    haloCity.scale.setScalar(0.42);
-    this.haloCityRoot.add(haloCity, new THREE.PointLight("#9ce4ff", 1.15, 2.2, 1.5));
+    this.mountBunkerHero(this.haloCityRoot, [0, 0, 0], [0.2, 0.6, 0], 0.27, "halo-city", "#9ce4ff");
+    this.haloCityRoot.add(new THREE.PointLight("#9ce4ff", 0.68, 2.2, 1.5));
 
     // Saturn Shadow Bunker Ring Cities
-    const saturnCity = buildBunkerCity(
-      assets.metalNormalTex,
-      assets.envMap,
-      "bunker-saturn",
-      "#ffd480",
-    );
-    saturnCity.scale.setScalar(0.38);
-    this.bunkerSaturnRoot.add(saturnCity, new THREE.PointLight("#ffd696", 1.05, 2.0, 1.5));
+    this.mountBunkerHero(this.bunkerSaturnRoot, [0, 0, 0], [-0.15, 0.5, 0.2], 0.24, "bunker-saturn", "#ffd480");
+    this.bunkerSaturnRoot.add(new THREE.PointLight("#ffd696", 0.65, 2.0, 1.5));
 
-    const uranusCity = buildBunkerCity(
-      assets.metalNormalTex,
-      assets.envMap,
-      "bunker-uranus",
-      "#8ce8d8",
-    );
-    uranusCity.scale.setScalar(0.32);
-    this.bunkerUranusRoot.add(uranusCity, new THREE.PointLight("#8ce8d8", 0.95, 1.8, 1.5));
+    this.mountBunkerHero(this.bunkerUranusRoot, [0, 0, 0], [0.22, -0.3, 0.15], 0.21, "bunker-uranus", "#8ce8d8");
+    this.bunkerUranusRoot.add(new THREE.PointLight("#8ce8d8", 0.95, 1.8, 1.5));
 
-    const neptuneCity = buildBunkerCity(
-      assets.metalNormalTex,
-      assets.envMap,
-      "bunker-neptune",
-      "#8eb8ff",
-    );
-    neptuneCity.scale.setScalar(0.32);
-    this.bunkerNeptuneRoot.add(neptuneCity, new THREE.PointLight("#8eb8ff", 0.95, 1.8, 1.5));
+    this.mountBunkerHero(this.bunkerNeptuneRoot, [0, 0, 0], [-0.2, 0.35, -0.15], 0.21, "bunker-neptune", "#8eb8ff");
+    this.bunkerNeptuneRoot.add(new THREE.PointLight("#8eb8ff", 0.95, 1.8, 1.5));
 
     for (const [id, rad] of [
       ["jupiter", 0.34],

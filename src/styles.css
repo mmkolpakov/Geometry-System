@@ -221,9 +221,13 @@
 .katex-display {
   max-width: 100%;
   overflow-x: auto;
-  overflow-y: hidden;
+  overflow-y: visible;
   margin: 0.4rem 0 !important;
-  font-size: 0.98rem;
+  font-size: clamp(0.68rem, 0.82vw, 0.85rem);
+}
+
+.katex-display > .katex {
+  max-width: 100%;
 }
 
 @media (prefers-reduced-motion: reduce) {

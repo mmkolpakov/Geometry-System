@@ -149,7 +149,7 @@ export const RU_STRINGS: UIStringsSchema = {
   },
   act10ViewLabels: {
     "calabi-yau": "Квинтика CY 25 листов",
-    compactification: "Компактификация M⁴×CY₆",
+    compactification: "Свёртка M⁴×CY₆",
     "ccc-aeons": "Конформные эоны CCC",
   },
   deltaSpeedLabel: "До c не хватает:",

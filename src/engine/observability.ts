@@ -62,15 +62,28 @@ function isClippedByAnyAncestor(el: Element): boolean {
   if (rect.width <= 0 || rect.height <= 0) return false;
   if (el.scrollWidth > el.clientWidth + 2) return true;
 
+  let insideVerticalScroller = false;
   let cur: Element | null = el.parentElement;
   while (cur && cur !== document.body && cur !== document.documentElement) {
     const cs = window.getComputedStyle(cur);
-    const clipsX = cs.overflowX === "hidden" || cs.overflowX === "auto" || cs.overflowX === "scroll" || cs.overflowX === "clip";
-    const clipsY = cs.overflowY === "hidden" || cs.overflowY === "auto" || cs.overflowY === "scroll" || cs.overflowY === "clip";
-    if (clipsX || clipsY) {
+    const clipsX =
+      cs.overflowX === "hidden" ||
+      cs.overflowX === "auto" ||
+      cs.overflowX === "scroll" ||
+      cs.overflowX === "clip";
+    const hardClipY = cs.overflowY === "hidden" || cs.overflowY === "clip";
+    const scrollY = cs.overflowY === "auto" || cs.overflowY === "scroll";
+    if (clipsX || hardClipY || scrollY) {
       const ancestorRect = cur.getBoundingClientRect();
-      if (clipsY && (rect.bottom > ancestorRect.bottom + 2 || rect.top < ancestorRect.top - 2)) {
-        return true;
+      if (scrollY) {
+        if (rect.height > ancestorRect.height + 2) {
+          return true;
+        }
+        insideVerticalScroller = true;
+      } else if (hardClipY && !insideVerticalScroller) {
+        if (rect.bottom > ancestorRect.bottom + 2 || rect.top < ancestorRect.top - 2) {
+          return true;
+        }
       }
       if (clipsX && (rect.right > ancestorRect.right + 2 || rect.left < ancestorRect.left - 2)) {
         return true;

@@ -93,6 +93,7 @@ export class ObservatoryEngine {
   private prevFrameMs = performance.now();
   private elapsedSec = 0;
   private lastLabelsEmpty = false;
+  private viewOffsetX = 0;
   private readonly glRendererName: string;
   private readonly frameTimesMs: number[] = [];
   private uninstallObsHook: (() => void) | null = null;
@@ -144,7 +145,7 @@ export class ObservatoryEngine {
     this.renderer.toneMapping = THREE.AgXToneMapping;
     this.renderer.toneMappingExposure = 1.04;
     this.renderer.shadowMap.enabled = false;
-    this.renderer.shadowMap.type = THREE.PCFShadowMap;
+    this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     this.renderer.domElement.className = "block w-full h-full";
     this.container.appendChild(this.renderer.domElement);
 
@@ -331,7 +332,7 @@ export class ObservatoryEngine {
         ? Number((sorted[Math.min(sorted.length - 1, Math.floor(sorted.length * 0.95))] ?? 0).toFixed(2))
         : 0;
     return {
-      version: "15.5.0",
+      version: "16.0.0",
       timestamp: new Date().toISOString(),
       act: state.act,
       depth: state.depth,
@@ -577,6 +578,51 @@ export class ObservatoryEngine {
     this.resizeDirty = true;
   };
 
+  private targetViewOffsetX(
+    w: number,
+    state = useObservatoryStore.getState(),
+  ): number {
+    if (state.presentationMode || state.hudCollapsed || w < 768) return 0;
+    return Math.min(184, w * 0.13);
+  }
+
+  private applyCameraViewOffset(w: number, h: number, snap: boolean): void {
+    const target = this.targetViewOffsetX(w);
+    if (snap) this.viewOffsetX = target;
+    if (Math.abs(this.viewOffsetX) < 0.5) {
+      this.camera.clearViewOffset();
+    } else {
+      this.camera.setViewOffset(w, h, -Math.round(this.viewOffsetX), 0, w, h);
+    }
+  }
+
+  private updateDynamicViewOffset(
+    dt: number,
+    state: ReturnType<typeof useObservatoryStore.getState>,
+  ): void {
+    const w = this.viewportW;
+    const h = this.viewportH;
+    if (w <= 0 || h <= 0) return;
+    const target = this.targetViewOffsetX(w, state);
+    if (Math.abs(this.viewOffsetX - target) <= 0.4) {
+      if (this.viewOffsetX !== target) {
+        this.viewOffsetX = target;
+        if (target === 0) this.camera.clearViewOffset();
+        else this.camera.setViewOffset(w, h, -Math.round(target), 0, w, h);
+        this.camera.updateProjectionMatrix();
+      }
+      return;
+    }
+    const alpha = 1 - Math.exp(-dt * 11);
+    this.viewOffsetX = THREE.MathUtils.lerp(this.viewOffsetX, target, alpha);
+    if (Math.abs(this.viewOffsetX) < 0.4) {
+      this.camera.clearViewOffset();
+    } else {
+      this.camera.setViewOffset(w, h, -Math.round(this.viewOffsetX), 0, w, h);
+    }
+    this.camera.updateProjectionMatrix();
+  }
+
   private applyPendingResize(): void {
     if (!this.resizeDirty) return;
     this.resizeDirty = false;
@@ -590,12 +636,14 @@ export class ObservatoryEngine {
     ) {
       return;
     }
+    const firstResize = this.lastRenderW === 0;
     const dprChanged = Math.abs(dpr - this.lastRenderDpr) > 1e-4;
     this.lastRenderW = w;
     this.lastRenderH = h;
     this.lastRenderDpr = dpr;
 
     this.camera.aspect = w / h;
+    this.applyCameraViewOffset(w, h, firstResize);
     this.camera.updateProjectionMatrix();
     if (Math.abs(this.renderer.getPixelRatio() - dpr) > 1e-4) {
       this.renderer.setPixelRatio(dpr);
@@ -788,6 +836,7 @@ export class ObservatoryEngine {
       active.update(dt, this.elapsedSec, state, this.ctx, labels);
       this.cameraRig.update(camDt, active, state);
     }
+    this.updateDynamicViewOffset(dt, state);
     this.milkyWayDome.position.copy(this.camera.position);
     if (this.ambientStars) this.ambientStars.position.copy(this.camera.position);
 
@@ -851,6 +900,7 @@ export class ObservatoryEngine {
 
     const exportDpr = Math.max(1, outW / w);
     try {
+      this.camera.clearViewOffset();
       this.camera.aspect = outW / outH;
       this.camera.updateProjectionMatrix();
       this.renderer.setPixelRatio(1);
@@ -891,6 +941,7 @@ export class ObservatoryEngine {
       this.lastRenderDpr = restoreDpr;
       this.resizeDirty = false;
       this.camera.aspect = rw / rh;
+      this.applyCameraViewOffset(rw, rh, true);
       this.camera.updateProjectionMatrix();
       this.renderer.setPixelRatio(restoreDpr);
       this.renderer.setSize(rw, rh, false);

@@ -533,9 +533,15 @@ export class EngineAssetRegistry {
    * prunes detached far-outlier stray sub-meshes, applies PBR material upgrades when un-remastered,
    * normalizes its bounding box to `targetExtent`, registers shared assets as protected, and returns clones.
    */
-  async loadNormalizedGLB(url: string, targetExtent: number): Promise<THREE.Group | null> {
+  async loadNormalizedGLB(
+    url: string,
+    targetExtent: number,
+    options?: { castShadow?: boolean; receiveShadow?: boolean; preserveScale?: boolean },
+  ): Promise<THREE.Group | null> {
     if (this.disposed) return null;
-    let promise = this.glbTemplatePromises.get(url);
+    const preserveScale = Boolean(options?.preserveScale);
+    const cacheKey = `${url}::${preserveScale ? "raw" : "norm"}`;
+    let promise = this.glbTemplatePromises.get(cacheKey);
     if (!promise) {
       const startMs = performance.now();
       if (!this.gltfLoaderPromise) {
@@ -568,7 +574,9 @@ export class EngineAssetRegistry {
 
           // Prune detached far-outlier stray sub-meshes unless marked remastered
           const isRemasteredAsset = Boolean(
-            raw.userData?.remastered || raw.children.some((c) => c.userData?.remastered),
+            raw.userData?.remastered ||
+              raw.children.some((c) => c.userData?.remastered) ||
+              (gltf as { asset?: { extras?: { remastered?: boolean } } }).asset?.extras?.remastered,
           );
           const meshInfos: { mesh: THREE.Mesh; center: THREE.Vector3 }[] = [];
           const tmpBox = new THREE.Box3();
@@ -595,15 +603,17 @@ export class EngineAssetRegistry {
           }
 
           const wrapper = new THREE.Group();
-          const box = new THREE.Box3().setFromObject(raw);
-          const center = box.getCenter(new THREE.Vector3());
-          const size = box.getSize(new THREE.Vector3());
-          const maxDim = Math.max(0.001, size.x, size.y, size.z);
-          const scale = 1 / maxDim;
+          if (!preserveScale) {
+            const box = new THREE.Box3().setFromObject(raw);
+            const center = box.getCenter(new THREE.Vector3());
+            const size = box.getSize(new THREE.Vector3());
+            const maxDim = Math.max(0.001, size.x, size.y, size.z);
+            const scale = 1 / maxDim;
 
-          raw.position.sub(center).multiplyScalar(scale);
-          raw.scale.multiplyScalar(scale);
-          raw.updateMatrixWorld(true);
+            raw.position.sub(center).multiplyScalar(scale);
+            raw.scale.multiplyScalar(scale);
+            raw.updateMatrixWorld(true);
+          }
 
           const batchBuckets = new Map<THREE.Material, THREE.BufferGeometry[]>();
           const canBatchMeshes = !isRemasteredAsset && meshInfos.length > 48;
@@ -716,18 +726,26 @@ export class EngineAssetRegistry {
           return wrapper;
         })
         .catch((err) => {
-          this.glbTemplatePromises.delete(url);
+          this.glbTemplatePromises.delete(cacheKey);
           this.failedModels.add(url);
           console.warn(`[Ephemeris] Failed to load GLB "${url}":`, err);
           return null;
         });
-      this.glbTemplatePromises.set(url, promise);
+      this.glbTemplatePromises.set(cacheKey, promise);
     }
 
     const template = await promise;
     if (!template) return null;
     const instance = template.clone(true);
-    instance.scale.setScalar(targetExtent);
+    instance.scale.setScalar(preserveScale ? 1 : targetExtent);
+    if (options?.castShadow || options?.receiveShadow) {
+      instance.traverse((obj) => {
+        if (obj instanceof THREE.Mesh) {
+          if (options.castShadow) obj.castShadow = true;
+          if (options.receiveShadow) obj.receiveShadow = true;
+        }
+      });
+    }
     return instance;
   }
 

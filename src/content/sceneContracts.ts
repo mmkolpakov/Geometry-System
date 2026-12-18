@@ -42,6 +42,9 @@ export const SCENE_CONTRACTS: Record<ActId, SceneContract> = {
       { id: "jwst.glb", requireRemastered: false },
       { id: "voyager.glb", requireRemastered: false },
       { id: "parker.glb", requireRemastered: false },
+      { id: "cassini.glb", requireRemastered: true },
+      { id: "bunker_oneill.glb", requireRemastered: true },
+      { id: "space_elevator_terminal.glb", requireRemastered: true },
     ],
     storyBeats: [
       { id: "real-2026", query: "?lang=ru&act=red-coast&depth=L1", focus: "Overview of Dec 2026 ephemerides and light-travel pulse" },
@@ -83,7 +86,7 @@ export const SCENE_CONTRACTS: Record<ActId, SceneContract> = {
       screenAndConceptArt: ["Tencent Three-Body dusty golden Pyramid + twin stone colonnades", "Netflix 3 Body Problem Syzygy atmospheric dusk"],
       scientificViz: ["Stefan-Boltzmann triple-star irradiance", "Planckian blackbody sky & Rayleigh-Mie aerosol optics"],
     },
-    requiredModels: [],
+    requiredModels: [{ id: "trisolaris_citadel.glb", requireRemastered: true }],
     storyBeats: [
       { id: "default-ziggurat", query: "?lang=ru&act=surface-sky&depth=L1&preset=chaotic", focus: "Sandstone pyramid framed by twin Foucault pendulum colonnades" },
       { id: "aim-sun-0", query: "?lang=ru&act=surface-sky&depth=L1&preset=chaotic", focus: "Telephoto tracking of angular solar disks across alien sky" },
@@ -103,7 +106,10 @@ export const SCENE_CONTRACTS: Record<ActId, SceneContract> = {
       screenAndConceptArt: ["Project-57 / Wang Ren 'Waterdrop' mirror-probe short film", "My Three Body Season 2 formation & breach choreography"],
       scientificViz: ["Caplan & Horowitz neutron-star nuclear pasta MD density isosurfaces", "SU(3) QCD flux-tube binding scale"],
     },
-    requiredModels: [],
+    requiredModels: [
+      { id: "dreadnought_hero.glb", requireRemastered: true },
+      { id: "droplet_strongforce.glb", requireRemastered: true },
+    ],
     storyBeats: [
       { id: "battle", query: "?lang=ru&act=droplet-qcd&depth=L2", focus: "Combined Fleet formation above Jupiter limb under Droplet sweep" },
       { id: "swordholder", query: "?lang=ru&act=droplet-qcd&depth=L2", focus: "Swordholder Earth GW-antenna breach" },
