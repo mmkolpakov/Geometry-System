@@ -4,6 +4,7 @@
  */
 
 import * as THREE from "three";
+import { UI_STRINGS } from "../../content/uiStrings";
 import { ASTRO } from "../../domain/constants";
 import { hashIndex } from "../../domain/random";
 import { computePhotoidImpact, computeTimeDilation } from "../../domain/sagaPhysics";
@@ -26,6 +27,7 @@ import type {
   CameraPreset,
   EngineContext,
   ISceneController,
+  ScreenLabel,
 } from "../types";
 
 export class PhotoidTimeScene implements ISceneController {
@@ -72,6 +74,8 @@ export class PhotoidTimeScene implements ISceneController {
   private innerClockAngle = 0;
   private gargantuaHandle: GargantuaHandle;
   private gargantuaGroup = new THREE.Group();
+  private tmpClockPosA = new THREE.Vector3();
+  private tmpClockPosB = new THREE.Vector3();
 
   private lastMode: "strike" | "dilation" = "strike";
   private lastFocusCounter = 0;
@@ -394,14 +398,34 @@ export class PhotoidTimeScene implements ISceneController {
       new THREE.MeshBasicMaterial({ color: new THREE.Color(1.45, 1.12, 0.56) }),
     );
     outerHand.position.set(2.85, 0, 0);
-    this.clockOuterPivot.add(outerHand);
+    const outerBar = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.012, 0.012, 2.85, 8),
+      new THREE.MeshBasicMaterial({
+        color: PALETTE.amber,
+        transparent: true,
+        opacity: 0.55,
+      }),
+    );
+    outerBar.rotation.z = -Math.PI / 2;
+    outerBar.position.set(1.425, 0, 0);
+    this.clockOuterPivot.add(outerHand, outerBar);
 
     const innerHand = new THREE.Mesh(
       new THREE.SphereGeometry(0.082, 16, 12),
       new THREE.MeshBasicMaterial({ color: new THREE.Color(0.65, 1.32, 1.62) }),
     );
     innerHand.position.set(2.26, 0, 0);
-    this.clockInnerPivot.add(innerHand);
+    const innerBar = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.012, 0.012, 2.26, 8),
+      new THREE.MeshBasicMaterial({
+        color: PALETTE.cyan,
+        transparent: true,
+        opacity: 0.65,
+      }),
+    );
+    innerBar.rotation.z = -Math.PI / 2;
+    innerBar.position.set(1.13, 0, 0);
+    this.clockInnerPivot.add(innerHand, innerBar);
 
     clockRoot.add(this.clockOuterPivot, this.clockInnerPivot);
     this.dilationRoot.visible = false;
@@ -414,13 +438,19 @@ export class PhotoidTimeScene implements ISceneController {
       keyIntensity: 0,
       showAmbientStars: true,
       showMilkyWay: true,
-      bloomStrength: 0.36,
+      bloomStrength: 0.24,
       shadowMapEnabled: false,
       fog: null,
     };
   }
 
-  update(dt: number, elapsed: number, state: ObservatoryState, ctx: EngineContext): void {
+  update(
+    dt: number,
+    elapsed: number,
+    state: ObservatoryState,
+    ctx: EngineContext,
+    labelsOut: ScreenLabel[],
+  ): void {
     this.lastElapsed = elapsed;
     if (state.photoidReplayCounter !== this.lastReplayCounter) {
       this.lastReplayCounter = state.photoidReplayCounter;
@@ -588,6 +618,38 @@ export class PhotoidTimeScene implements ISceneController {
       this.clockOuterPivot.rotation.y = -elapsed * 0.92;
       this.innerClockAngle -= dt * (0.92 / visualRateDiv);
       this.clockInnerPivot.rotation.y = this.innerClockAngle;
+
+      const ui = UI_STRINGS[state.locale];
+      const farCos = Math.cos(this.clockOuterPivot.rotation.y);
+      const farSin = Math.sin(this.clockOuterPivot.rotation.y);
+      this.tmpClockPosA.set(2.85 * farCos, 0.37, -2.85 * farSin);
+      const farScr = ctx.projectToScreen(this.tmpClockPosA);
+      labelsOut.push({
+        id: "photoid-clock-far",
+        text: ui.sceneLabels.clockFar,
+        subtext: "1.00×",
+        x: farScr.x,
+        y: farScr.y,
+        visible: farScr.visible,
+      });
+
+      const horCos = Math.cos(this.clockInnerPivot.rotation.y);
+      const horSin = Math.sin(this.clockInnerPivot.rotation.y);
+      this.tmpClockPosB.set(2.26 * horCos, -0.10, -2.26 * horSin);
+      const horScr = ctx.projectToScreen(this.tmpClockPosB);
+      const rateSub =
+        dil.properTimeRate < 0.01
+          ? `${dil.properTimeRate.toExponential(1)}×`
+          : `${dil.properTimeRate.toFixed(2)}×`;
+      labelsOut.push({
+        id: "photoid-clock-horizon",
+        text: ui.sceneLabels.clockHorizon,
+        subtext: rateSub,
+        x: horScr.x,
+        y: horScr.y,
+        visible: horScr.visible,
+        accent: true,
+      });
     }
   }
 

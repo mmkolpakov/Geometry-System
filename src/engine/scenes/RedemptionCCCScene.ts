@@ -44,6 +44,7 @@ export class RedemptionCCCScene implements ISceneController {
   private compactGroup = new THREE.Group();
   private cccHourglassGroup = new THREE.Group();
   private cccHawkingRings: THREE.Mesh[] = [];
+  private cccUniformTime = { value: 0 };
   private lastAlpha = -1;
   private tmpPosA = new THREE.Vector3();
   private tmpPosB = new THREE.Vector3();
@@ -99,13 +100,13 @@ export class RedemptionCCCScene implements ISceneController {
 
     // M^4 x CY_6 Compactification lattice (Minkowski grid nodes harboring compact extra dimensions)
     const latticeSpacing = 1.65;
-    const nodeGeo = new THREE.IcosahedronGeometry(0.18, 1);
+    const nodeGeo = new THREE.TorusKnotGeometry(0.135, 0.032, 48, 8, 2, 3);
     const nodeMat = new THREE.MeshStandardMaterial({
-      color: PALETTE.cyan,
-      emissive: "#1f6f8b",
-      emissiveIntensity: 0.72,
-      roughness: 0.28,
-      metalness: 0.7,
+      color: "#5fd0f0",
+      emissive: "#1b5e7a",
+      emissiveIntensity: 0.62,
+      roughness: 0.24,
+      metalness: 0.68,
     });
     const gridPos: number[] = [];
     for (let ix = -1; ix <= 1; ix++) {
@@ -142,37 +143,87 @@ export class RedemptionCCCScene implements ISceneController {
     this.group.add(this.compactGroup);
 
     // Penrose Conformal Cyclic Cosmology (CCC) Light-Cone Hourglass & Hawking Rings
-    const coneMatUpper = new THREE.MeshStandardMaterial({
-      color: "#38a3d1",
-      emissive: "#154663",
-      emissiveIntensity: 0.48,
-      transparent: true,
-      opacity: 0.38,
-      side: THREE.DoubleSide,
-      depthWrite: false,
-    });
-    const coneMatLower = new THREE.MeshStandardMaterial({
-      color: PALETTE.amber,
-      emissive: "#5e3b10",
-      emissiveIntensity: 0.48,
-      transparent: true,
-      opacity: 0.38,
-      side: THREE.DoubleSide,
-      depthWrite: false,
-    });
-    const pastAeonCone = new THREE.Mesh(new THREE.ConeGeometry(2.4, 2.3, 40, 1, true), coneMatLower);
+    const makeLightConeMaterial = (colRgb: [number, number, number]) =>
+      new THREE.ShaderMaterial({
+        vertexShader: /* glsl */ `
+          varying vec2 vUv;
+          varying vec3 vNormal;
+          varying vec3 vViewDir;
+          void main() {
+            vUv = uv;
+            vec4 mv = modelViewMatrix * vec4(position, 1.0);
+            vNormal = normalize(normalMatrix * normal);
+            vViewDir = normalize(-mv.xyz);
+            gl_Position = projectionMatrix * mv;
+          }
+        `,
+        fragmentShader: /* glsl */ `
+          uniform float uTime;
+          uniform vec3 uColor;
+          varying vec2 vUv;
+          varying vec3 vNormal;
+          varying vec3 vViewDir;
+          void main() {
+            float ndv = clamp(abs(dot(normalize(vNormal), normalize(vViewDir))), 0.0, 1.0);
+            float fresnel = pow(1.0 - ndv, 1.65);
+            float meridian = pow(0.5 + 0.5 * cos(vUv.x * 62.831853), 10.0);
+            float slice = pow(0.5 + 0.5 * sin(vUv.y * 37.699112 - uTime * 1.4), 6.0);
+            float axialFade = smoothstep(0.0, 0.14, vUv.y) * smoothstep(1.0, 0.82, vUv.y);
+            float lum = 0.26 + fresnel * 0.55 + meridian * 0.42 + slice * 0.38;
+            float alpha = clamp(axialFade * (0.22 + fresnel * 0.48 + meridian * 0.24 + slice * 0.22), 0.0, 0.68);
+            if (alpha < 0.008) discard;
+            gl_FragColor = vec4(uColor * lum, alpha);
+          }
+        `,
+        uniforms: {
+          uTime: this.cccUniformTime,
+          uColor: { value: new THREE.Color(...colRgb) },
+        },
+        transparent: true,
+        depthWrite: false,
+        side: THREE.DoubleSide,
+        blending: THREE.AdditiveBlending,
+      });
+
+    const pastAeonCone = new THREE.Mesh(
+      new THREE.ConeGeometry(2.4, 2.3, 48, 1, true),
+      makeLightConeMaterial([1.15, 0.74, 0.32]),
+    );
     pastAeonCone.position.y = -1.18;
-    const nextAeonCone = new THREE.Mesh(new THREE.ConeGeometry(2.4, 2.3, 40, 1, true), coneMatUpper);
+    const nextAeonCone = new THREE.Mesh(
+      new THREE.ConeGeometry(2.4, 2.3, 48, 1, true),
+      makeLightConeMaterial([0.32, 0.82, 1.15]),
+    );
     nextAeonCone.rotation.x = Math.PI;
     nextAeonCone.position.y = 1.18;
     const crossoverDisk = new THREE.Mesh(
       new THREE.CircleGeometry(2.6, 64),
-      new THREE.MeshBasicMaterial({
-        color: "#e6f6ff",
+      new THREE.ShaderMaterial({
+        vertexShader: /* glsl */ `
+          varying vec2 vUv;
+          void main() {
+            vUv = uv;
+            gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+          }
+        `,
+        fragmentShader: /* glsl */ `
+          uniform float uTime;
+          varying vec2 vUv;
+          void main() {
+            float r = length(vUv - 0.5) * 2.0;
+            float ripple = 0.5 + 0.5 * sin(r * 26.0 - uTime * 2.2);
+            float env = exp(-r * r * 3.2) * (1.0 - smoothstep(0.72, 1.0, r));
+            float alpha = clamp(env * (0.34 + 0.48 * ripple), 0.0, 0.75);
+            if (alpha < 0.008) discard;
+            vec3 col = mix(vec3(0.45, 0.88, 1.18), vec3(1.18, 0.86, 0.48), exp(-r * 3.0));
+            gl_FragColor = vec4(col * (0.75 + 0.55 * ripple), alpha);
+          }
+        `,
+        uniforms: { uTime: this.cccUniformTime },
         transparent: true,
-        opacity: 0.2,
-        side: THREE.DoubleSide,
         depthWrite: false,
+        side: THREE.DoubleSide,
+        blending: THREE.AdditiveBlending,
       }),
     );
     crossoverDisk.rotation.x = Math.PI / 2;
@@ -283,6 +334,7 @@ export class RedemptionCCCScene implements ISceneController {
     }
 
     const view = state.act10View;
+    this.cccUniformTime.value = elapsed;
     this.cyGroup.visible = view === "calabi-yau";
     this.compactGroup.visible = view === "compactification";
     this.cccHourglassGroup.visible = view === "ccc-aeons";
@@ -301,6 +353,23 @@ export class RedemptionCCCScene implements ISceneController {
         const pulse = (state.cccProgress * 1.4 + h * 0.28 + elapsed * 0.12) % 1;
         this.cccHawkingRings[h].scale.setScalar(0.35 + pulse * 1.15);
       }
+      const pPast = ctx.projectToScreen(this.tmpPosA.set(0, -2.05, 0));
+      labelsOut.push({
+        id: "ccc-past",
+        text: UI_STRINGS[state.locale].sceneLabels.cccPastAeon,
+        x: pPast.x,
+        y: pPast.y,
+        visible: pPast.visible,
+      });
+      const pNext = ctx.projectToScreen(this.tmpPosB.set(0, 2.05, 0));
+      labelsOut.push({
+        id: "ccc-next",
+        text: UI_STRINGS[state.locale].sceneLabels.cccNextAeon,
+        x: pNext.x,
+        y: pNext.y,
+        visible: pNext.visible,
+        accent: true,
+      });
     }
 
     for (let i = 0; i < this.aeonPivots.length; i++) {

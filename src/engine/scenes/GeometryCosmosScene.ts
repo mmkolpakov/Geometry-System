@@ -5,6 +5,7 @@
  */
 
 import * as THREE from "three";
+import { UI_STRINGS } from "../../content/uiStrings";
 import { createTriangle } from "../../domain/geometry";
 import { warpExpansionField } from "../../domain/sagaPhysics";
 import type { ObservatoryState } from "../../state/observatoryStore";
@@ -22,6 +23,7 @@ import type {
   CameraPreset,
   EngineContext,
   ISceneController,
+  ScreenLabel,
 } from "../types";
 
 const CURVATURE_RAD_SEGS = 40;
@@ -217,6 +219,7 @@ export class GeometryCosmosScene implements ISceneController {
   private warpOverlay: WarpMetricOverlay;
   private lastCurvKey = "";
   private tmpVec = new THREE.Vector3();
+  private tmpLabelPos = new THREE.Vector3();
 
   constructor(ctx: EngineContext) {
     const radSegs = CURVATURE_RAD_SEGS;
@@ -579,7 +582,14 @@ export class GeometryCosmosScene implements ISceneController {
     }
   }
 
-  update(dt: number, elapsed: number, state: ObservatoryState): void {
+  update(
+    dt: number,
+    elapsed: number,
+    state: ObservatoryState,
+    ctx: EngineContext,
+    labelsOut: ScreenLabel[],
+  ): void {
+    const ui = UI_STRINGS[state.locale];
     this.curvatureMesh.visible = !state.warpMode;
     this.geodesicGroup.visible = !state.warpMode && !state.gwRipples;
     this.warpOverlay.group.visible = state.warpMode;
@@ -587,6 +597,34 @@ export class GeometryCosmosScene implements ISceneController {
     this.curvatureMat.uniforms.uTime.value = elapsed;
     if (state.warpMode) {
       this.warpOverlay.update(state.warpBeta, elapsed);
+      const pCon = ctx.projectToScreen(this.tmpLabelPos.set(1.65, 0.95, 0));
+      labelsOut.push({
+        id: "warp-contract",
+        text: ui.sceneLabels.warpContract,
+        x: pCon.x,
+        y: pCon.y,
+        visible: pCon.visible,
+        accent: true,
+      });
+      const pExp = ctx.projectToScreen(this.tmpLabelPos.set(-1.65, 0.95, 0));
+      labelsOut.push({
+        id: "warp-expand",
+        text: ui.sceneLabels.warpExpand,
+        x: pExp.x,
+        y: pExp.y,
+        visible: pExp.visible,
+      });
+      if (state.warpBeta > 0.12) {
+        const pDeath = ctx.projectToScreen(this.tmpLabelPos.set(-2.1, -0.35, 0));
+        labelsOut.push({
+          id: "warp-deathline",
+          text: ui.sceneLabels.deathLineWake,
+          x: pDeath.x,
+          y: pDeath.y,
+          visible: pDeath.visible,
+          accent: true,
+        });
+      }
     } else {
       this.updateCurvatureGeometry(
         state.curvatureK,
@@ -595,6 +633,20 @@ export class GeometryCosmosScene implements ISceneController {
       );
       this.curvatureMesh.rotation.y += dt * 0.08;
       this.geodesicGroup.rotation.y = this.curvatureMesh.rotation.y;
+      if (!state.gwRipples) {
+        this.geodesicGroup.updateMatrixWorld();
+        this.holonomyGroup.getWorldPosition(this.tmpLabelPos);
+        this.tmpLabelPos.y += 0.35;
+        const pHol = ctx.projectToScreen(this.tmpLabelPos);
+        labelsOut.push({
+          id: "geo-holonomy",
+          text: ui.sceneLabels.holonomyDefect,
+          x: pHol.x,
+          y: pHol.y,
+          visible: pHol.visible,
+          accent: true,
+        });
+      }
     }
 
     this.gwRingPoints.visible = state.gwRipples && !state.warpMode;

@@ -362,6 +362,15 @@ export interface UIStringsSchema {
     haloEscapeShip: string;
     pocketEcoSphere: string;
     doomsdayFleet: string;
+    clockFar: string;
+    clockHorizon: string;
+    holonomyDefect: string;
+    warpContract: string;
+    warpExpand: string;
+    deathLineWake: string;
+    wormholeThroat: string;
+    cccPastAeon: string;
+    cccNextAeon: string;
   };
   solarBodyNames: Record<SolarBodyId, string>;
   presets: Record<TriplePresetId, string>;

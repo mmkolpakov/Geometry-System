@@ -80,7 +80,7 @@ export const GARGANTUA_RAYMARCH_FRAGMENT = /* glsl */ `
     float dopplerD = 1.0 / (gammaD * max(0.20, 1.0 - cosTheta * radialBeta));
     float gravRedshift = sqrt(max(0.08, 1.0 - 0.42 / max(r, 0.48)));
     float gFactor = clamp(dopplerD * gravRedshift, 0.24, 2.48);
-    float beam = clamp(safePow(gFactor, 3.6), 0.08, 3.4);
+    float beam = clamp(safePow(gFactor, 2.75), 0.16, 2.35);
 
     // Planck blackbody thermal emission: 9200 K ISCO inner plasma -> 4600 K golden mid-disk -> 1800 K ember edge
     vec3 cIsco = vec3(1.88, 1.94, 2.18);
@@ -95,7 +95,8 @@ export const GARGANTUA_RAYMARCH_FRAGMENT = /* glsl */ `
       : mix(col, col * vec3(1.24, 0.56, 0.34), clamp((1.0 - gFactor) * 1.22, 0.0, 1.0));
 
     float alpha = clamp((radialMask * streak + iscoPeak * 0.52) * 0.94, 0.0, 0.97);
-    return vec4(col * (streak + iscoPeak) * beam, alpha);
+    vec3 diskCol = min(col * (streak + iscoPeak * 0.85) * beam, vec3(2.65));
+    return vec4(diskCol, alpha);
   }
 
   vec3 sampleBackgroundLensed(vec3 d, float deflection) {
@@ -139,7 +140,7 @@ export const GARGANTUA_RAYMARCH_FRAGMENT = /* glsl */ `
     vec3 pos = vLocalCam + rd * tEntry;
 
     // Tilt disk plane gently so we see both foreground disk & upper/lower lensed arches
-    float tilt = 0.22;
+    float tilt = 0.17;
     float cs = cos(tilt);
     float sn = sin(tilt);
     mat3 diskRot = mat3(
@@ -198,8 +199,8 @@ export const GARGANTUA_RAYMARCH_FRAGMENT = /* glsl */ `
     }
 
     float lastAz = atan(pos.z, pos.x);
-    // Photon sphere ring at Schwarzschild r_ph = 1.52*rs and critical impact parameter (b_crit = 2.598*rs)
-    float rPh = 1.52 * rs;
+    // Photon sphere ring at Schwarzschild r_ph = 1.50*rs and critical impact parameter (b_crit = 2.598*rs)
+    float rPh = 1.50 * rs;
     float bCrit = 2.598 * rs;
     float dPh = (minR - rPh) * 56.0;
     float dCrit = (h - bCrit) * 28.0;
@@ -207,7 +208,7 @@ export const GARGANTUA_RAYMARCH_FRAGMENT = /* glsl */ `
       exp(-(dPh * dPh)) * (captured ? 0.25 : 1.25) +
       exp(-(dCrit * dCrit)) * 0.52;
     float caustic = 0.88 + 0.22 * sin(lastAz * 6.0 - uTime * 2.2) * cos(uTime * 1.3 + minR * 8.0);
-    vec3 ringCol = vec3(1.72, 1.28, 0.72) * photonRing * caustic * 0.92;
+    vec3 ringCol = vec3(1.58, 1.24, 0.76) * photonRing * caustic * 0.86;
 
     if (captured || (!escaped && trans < 0.05)) {
       // Event horizon shadow is 100% pitch-black opaque behind foreground accretion emission

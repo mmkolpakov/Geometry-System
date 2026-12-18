@@ -555,7 +555,7 @@ export function buildDoomsdayFleet(
     doubleSide: true,
     envMapIntensity: 0.65,
   });
-  const plumeMat = createFusionPlumeMaterial([0.92, 1.75, 2.3], [0.22, 0.62, 1.55], 0.88, uTime);
+  const plumeMat = createFusionPlumeMaterial([0.75, 1.15, 1.45], [0.18, 0.45, 0.95], 0.52, uTime);
 
   const shipAnchors: THREE.Vector3[] = [];
   const shipAnchorNearIndices: number[] = [];
@@ -637,9 +637,9 @@ export function buildDoomsdayFleet(
   ];
 
   const sampleWallPoint = (row: number, col: number): THREE.Vector3 => {
-    const lx = (col - (cols - 1) * 0.5) * 0.145;
-    const ly = (row - (rows - 1) * 0.5) * 0.135;
-    const lz = -Math.abs(col - (cols - 1) * 0.5) * 0.026;
+    const lx = (col - (cols - 1) * 0.5) * 0.168;
+    const ly = (row - (rows - 1) * 0.5) * 0.152;
+    const lz = -Math.pow(Math.abs(col - (cols - 1) * 0.5) / 50, 1.4) * 2.2;
     return new THREE.Vector3(lx, ly, lz).applyQuaternion(wallQuat).add(wallCenter);
   };
 
@@ -651,9 +651,9 @@ export function buildDoomsdayFleet(
       const idx = row * cols + col;
       const h1 = hashIndex(idx + 17, 1);
       const h2 = hashIndex(idx + 17, 2);
-      const localX = (col - (cols - 1) * 0.5) * 0.145 + (h1 - 0.5) * 0.008;
-      const localY = (row - (rows - 1) * 0.5) * 0.135 + (h2 - 0.5) * 0.008;
-      const localZ = -Math.abs(col - (cols - 1) * 0.5) * 0.026;
+      const localX = (col - (cols - 1) * 0.5) * 0.168 + (h1 - 0.5) * 0.008;
+      const localY = (row - (rows - 1) * 0.5) * 0.152 + (h2 - 0.5) * 0.008;
+      const localZ = -Math.pow(Math.abs(col - (cols - 1) * 0.5) / 50, 1.4) * 2.2;
       cellPos.set(localX, localY, localZ).applyQuaternion(wallQuat).add(wallCenter);
 
       const inShowcase =
@@ -732,12 +732,13 @@ export function buildDoomsdayFleet(
   const farDrives = new THREE.Points(
     driveGeo,
     new THREE.PointsMaterial({
-      size: driveTex ? 0.085 : 0.055,
+      size: driveTex ? 0.052 : 0.036,
       map: driveTex,
       vertexColors: true,
       transparent: true,
-      opacity: 0.42,
-      blending: THREE.AdditiveBlending,
+      opacity: 0.55,
+      alphaTest: 0.04,
+      blending: THREE.NormalBlending,
       depthWrite: false,
       sizeAttenuation: true,
     }),

@@ -416,6 +416,17 @@ export class PocketUniverseScene implements ISceneController {
         visible: pt.visible,
         accent: true,
       });
+
+      this.ecoWorldPos.set(0, 0.15, b0 + 0.35);
+      const ptThroat = ctx.projectToScreen(this.ecoWorldPos);
+      labelsOut.push({
+        id: "pocket-throat",
+        text: UI_STRINGS[state.locale].sceneLabels.wormholeThroat,
+        x: ptThroat.x,
+        y: ptThroat.y,
+        visible: ptThroat.visible,
+        accent: true,
+      });
     } else {
       this.ecoWorldPos.set(
         this.portalSphere.position.x,

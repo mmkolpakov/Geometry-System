@@ -809,6 +809,7 @@ export const MACH_WAKE_VERTEX = /* glsl */ `
   varying vec2 vUv;
   varying vec3 vNormal;
   varying vec3 vViewDir;
+  varying float vViewDist;
 
   ${GLSL_SAFE_MATH}
 
@@ -817,6 +818,7 @@ export const MACH_WAKE_VERTEX = /* glsl */ `
     vec4 mvPos = modelViewMatrix * vec4(position, 1.0);
     vNormal = safeNormalize(normalMatrix * normal, vec3(0.0, 0.0, 1.0));
     vViewDir = safeNormalize(-mvPos.xyz, vec3(0.0, 0.0, 1.0));
+    vViewDist = length(mvPos.xyz);
     gl_Position = projectionMatrix * mvPos;
   }
 `;
@@ -828,6 +830,7 @@ export const MACH_WAKE_FRAGMENT = /* glsl */ `
   varying vec2 vUv;
   varying vec3 vNormal;
   varying vec3 vViewDir;
+  varying float vViewDist;
 
   ${GLSL_SAFE_MATH}
 
@@ -837,10 +840,11 @@ export const MACH_WAKE_FRAGMENT = /* glsl */ `
     // With rotation.z = -PI/2, vUv.y = 1 sits right at +X hugging the Droplet hull and fades downstream to vUv.y = 0 aft (-X)
     float axial = safePow(clamp(vUv.y, 0.0, 1.0), 1.45) * (1.0 - smoothstep(0.92, 1.0, vUv.y));
     float streak = 0.65 + 0.35 * sin(vUv.x * 37.699 + vUv.y * 16.0 - uTime * 9.5);
-    float alpha = (0.18 + 0.82 * rim) * axial * streak * uOpacity;
+    float nearFade = smoothstep(0.85, 2.35, vViewDist);
+    float alpha = (0.18 + 0.82 * rim) * axial * streak * uOpacity * nearFade;
     if (alpha < 0.01) discard;
-    vec3 col = mix(uColor, vec3(1.65, 1.85, 2.2), rim * 0.62);
-    gl_FragColor = vec4(col, clamp(alpha, 0.0, 0.90));
+    vec3 col = min(mix(uColor, vec3(1.35, 1.50, 1.75), rim * 0.52), vec3(1.45));
+    gl_FragColor = vec4(col, clamp(alpha, 0.0, 0.62));
   }
 `;
 
@@ -882,6 +886,7 @@ export const VACUUM_JET_VERTEX = /* glsl */ `
   varying vec3 vLocalPos;
   varying vec3 vNormal;
   varying vec3 vViewDir;
+  varying float vViewDist;
 
   ${GLSL_SAFE_MATH}
 
@@ -891,6 +896,7 @@ export const VACUUM_JET_VERTEX = /* glsl */ `
     vec4 mvPos = modelViewMatrix * vec4(position, 1.0);
     vNormal = safeNormalize(normalMatrix * normal, vec3(0.0, 0.0, 1.0));
     vViewDir = safeNormalize(-mvPos.xyz, vec3(0.0, 0.0, 1.0));
+    vViewDist = length(mvPos.xyz);
     gl_Position = projectionMatrix * mvPos;
   }
 `;
@@ -905,6 +911,7 @@ export const VACUUM_JET_FRAGMENT = /* glsl */ `
   varying vec3 vLocalPos;
   varying vec3 vNormal;
   varying vec3 vViewDir;
+  varying float vViewDist;
 
   ${GLSL_SAFE_MATH}
   ${GLSL_FBM_3D}
@@ -918,9 +925,11 @@ export const VACUUM_JET_FRAGMENT = /* glsl */ `
     float filament = smoothstep(0.24, 0.86, twist);
     float heat = clamp(throat * 0.88 + filament * 0.42 - uProgress * 0.45, 0.0, 1.25);
     vec3 col = mix(uOuterColor, uCoreColor, smoothstep(0.18, 0.88, heat));
-    col += vec3(1.55, 1.48, 1.35) * throat * (1.0 - uProgress);
+    col += vec3(0.75, 0.68, 0.55) * throat * (1.0 - uProgress);
+    col = min(col, vec3(1.45));
     float edgeFade = smoothstep(0.06, 0.55, ndv);
-    float alpha = clamp(axial * (0.28 + 0.72 * filament + throat * 0.45) * edgeFade * uOpacity, 0.0, 0.94);
+    float nearFade = smoothstep(0.85, 2.35, vViewDist);
+    float alpha = clamp(axial * (0.28 + 0.72 * filament + throat * 0.45) * edgeFade * nearFade * uOpacity, 0.0, 0.62);
     if (alpha < 0.01) discard;
     gl_FragColor = vec4(col, alpha);
   }
@@ -1017,6 +1026,7 @@ export const FUSION_PLUME_VERTEX = /* glsl */ `
   varying vec2 vUv;
   varying vec3 vNormal;
   varying vec3 vViewDir;
+  varying float vViewDist;
 
   ${GLSL_SAFE_MATH}
 
@@ -1025,6 +1035,7 @@ export const FUSION_PLUME_VERTEX = /* glsl */ `
     vec4 mvPos = modelViewMatrix * vec4(position, 1.0);
     vNormal = safeNormalize(normalMatrix * normal, vec3(0.0, 0.0, 1.0));
     vViewDir = safeNormalize(-mvPos.xyz, vec3(0.0, 0.0, 1.0));
+    vViewDist = length(mvPos.xyz);
     gl_Position = projectionMatrix * mvPos;
   }
 `;
@@ -1038,6 +1049,7 @@ export const FUSION_PLUME_FRAGMENT = /* glsl */ `
   varying vec2 vUv;
   varying vec3 vNormal;
   varying vec3 vViewDir;
+  varying float vViewDist;
 
   ${GLSL_SAFE_MATH}
 
@@ -1054,10 +1066,13 @@ export const FUSION_PLUME_FRAGMENT = /* glsl */ `
     float coreHot = smoothstep(0.45, 0.96, axial) * radialPinch;
 
     vec3 col = mix(uTailColor, uCoreColor, clamp(coreHot + diamonds * 0.55, 0.0, 1.0));
-    col *= 1.15 + diamonds * 1.45 + coreHot * 0.85;
+    col *= 0.85 + diamonds * 0.55 + coreHot * 0.35;
+    col = min(col, vec3(1.35));
 
-    float alpha = throatFade * tailFade * (0.28 + 0.72 * radialPinch) * (0.58 + 0.55 * diamonds) * uOpacity;
+    float nearFade = smoothstep(0.85, 2.35, vViewDist);
+    float edgeMask = smoothstep(0.14, 0.55, radialPinch);
+    float alpha = throatFade * tailFade * edgeMask * (0.28 + 0.72 * radialPinch) * (0.58 + 0.55 * diamonds) * uOpacity * nearFade;
     if (alpha < 0.008) discard;
-    gl_FragColor = vec4(col, clamp(alpha, 0.0, 0.92));
+    gl_FragColor = vec4(col, clamp(alpha, 0.0, 0.58));
   }
 `;
