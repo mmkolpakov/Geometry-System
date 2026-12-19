@@ -103,11 +103,15 @@ describe("v33.0.0 3D Glasses / WebXR Support, Audit Fixes & Multi-Screen Hardeni
     expect(zhSrc).not.toContain("5 首基于 CC0");
   });
 
-  it("enforces Act 07 Levi-Civita parallel transport, reusable fill material, and GW phase lock", () => {
+  it("enforces Act 07 Levi-Civita parallel transport, tangent-frame lock, sector arc, and no snap/spin", () => {
     expect(geoCosmosSrc).toContain("computeParallelTransportLoop");
+    expect(geoCosmosSrc).toContain("signedAngleInTangentPlane");
+    expect(geoCosmosSrc).toContain("orientArrowInTangentFrame");
+    expect(geoCosmosSrc).toContain("holonomyArcMesh");
     expect(geoCosmosSrc).toContain("surfaceNormalAtPoint");
     expect(geoCosmosSrc).toContain("this.geodesicFillMat");
     expect(geoCosmosSrc).toContain("this.curvatureMesh.rotation.y = 0;");
+    expect(geoCosmosSrc).not.toContain("this.curvatureMesh.rotation.y += dt");
     expect(geoCosmosSrc).not.toContain("new THREE.ArrowHelper(");
   });
 });
