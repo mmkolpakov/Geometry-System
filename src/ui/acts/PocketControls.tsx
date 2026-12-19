@@ -75,10 +75,10 @@ export function PocketControls({ depth }: { depth: DepthLevel }) {
 
       <div className="obs-card flex items-center justify-between rounded-xl px-3 py-1.5 font-mono-tabular text-xs">
         <span className="text-ink-secondary">
-          Ω<sub>tot</sub> = {(ledger.effectiveOmegaM + 0.14).toFixed(2)}
+          Ω<sub>m</sub> = {ledger.effectiveOmegaM.toFixed(2)}
         </span>
         <span className={ledger.recollapsePreserved ? "text-amber" : "text-cyan"}>
-          Ω<sub>crit</sub> = 1.00
+          Ω<sub>tot</sub> = {(1 - ledger.effectiveOmegaK).toFixed(2)}
         </span>
       </div>
 

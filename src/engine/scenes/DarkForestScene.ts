@@ -285,10 +285,10 @@ export class DarkForestScene implements ISceneController {
 
       if (lm.highlight) {
         stemVerts.push(
-          lm.position[0],
+          lm.position[0] + xOff,
           lm.position[1],
           lm.position[2],
-          lm.position[0],
+          lm.position[0] + xOff,
           0,
           lm.position[2],
         );
@@ -390,7 +390,8 @@ export class DarkForestScene implements ISceneController {
       } else if (!lm.highlight && lm.id !== state.selectedLandmarkId) {
         continue;
       }
-      this.tmpPos.set(lm.position[0], lm.position[1] + 1.15, lm.position[2]);
+      const xOff = lm.id === "alpha-cen-b" ? 0.26 : lm.id === "proxima" ? -0.18 : 0;
+      this.tmpPos.set(lm.position[0] + xOff, lm.position[1] + 1.15, lm.position[2]);
       const scr = ctx.projectToScreen(this.tmpPos);
       labelsOut.push({
         id: `lm-${lm.id}`,

@@ -50,6 +50,7 @@ export class PhotoidTimeScene implements ISceneController {
   private starMat: THREE.ShaderMaterial;
   private starCorona: THREE.Sprite;
   private starCoronaShell: THREE.Mesh;
+  private starProminences: THREE.Group;
   private remnantCore: THREE.Mesh;
   private exitJetMesh: THREE.Mesh;
   private exitJetMat: THREE.ShaderMaterial;
@@ -98,12 +99,12 @@ export class PhotoidTimeScene implements ISceneController {
       new THREE.SphereGeometry(0.62, 48, 30),
       this.starMat,
     );
-    const starProminences = createSolarProminenceLoops(ASTRO.SOLAR_TEFF_K, ctx.uGlobalTime, 6);
-    starProminences.scale.setScalar(0.62);
+    this.starProminences = createSolarProminenceLoops(ASTRO.SOLAR_TEFF_K, ctx.uGlobalTime, 6);
+    this.starProminences.scale.setScalar(0.62);
     this.starMesh.add(
       this.starCorona,
       this.starCoronaShell,
-      starProminences,
+      this.starProminences,
     );
     this.starRoot.add(this.starMesh);
 
@@ -311,7 +312,13 @@ export class PhotoidTimeScene implements ISceneController {
       ctx.isSoftwareRenderer,
       ctx.assets.milkyWayTex,
     );
-    this.gargantuaGroup.add(this.gargantuaHandle.mesh);
+    // Invisible depth-only event-horizon occluder so orbiting clock hands never render in front of the shadow when behind z < 0
+    const horizonOccluder = new THREE.Mesh(
+      new THREE.SphereGeometry(1.04, 24, 16),
+      new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: true }),
+    );
+    horizonOccluder.renderOrder = 0;
+    this.gargantuaGroup.add(horizonOccluder, this.gargantuaHandle.mesh);
     this.gargantuaGroup.position.set(0, 0, 0);
     this.gargantuaGroup.rotation.z = -0.14;
     this.gargantuaGroup.scale.setScalar(0.72);
@@ -532,6 +539,15 @@ export class PhotoidTimeScene implements ISceneController {
 
       (this.starCorona.material as THREE.SpriteMaterial).opacity =
         0.42 * (1 - 0.88 * starDissolveT);
+      if (this.starCoronaShell.material instanceof THREE.ShaderMaterial && this.starCoronaShell.material.uniforms.uOpacity) {
+        this.starCoronaShell.material.uniforms.uOpacity.value = 0.55 * (1 - starDissolveT);
+      }
+      for (const ch of this.starProminences.children) {
+        const pm = (ch as THREE.Mesh).material;
+        if (pm instanceof THREE.ShaderMaterial && pm.uniforms.uOpacity) {
+          pm.uniforms.uOpacity.value = 0.72 * (1 - starDissolveT);
+        }
+      }
 
       // Volumetric exploding solar fireball + expanding blast shock ring
       const strength = energyStrength;

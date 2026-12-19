@@ -273,9 +273,8 @@ export function PhotoidControls({
                 {depth === "L3" && (
                   <>
                     <div>
-                      v ≈{" "}
-                      {(((1 - Math.pow(10, -dilationSpeedNines)) * SI.C) / 1000).toFixed(0)}{" "}
-                      {ui.units.kms}
+                      v = (1 − 10<sup>−{dilationSpeedNines}</sup>) · c ≈{" "}
+                      {(SI.C / 1000).toFixed(3)} {ui.units.kms}
                     </div>
                     <div>
                       {ui.deltaSpeedLabel}{" "}

@@ -12,7 +12,7 @@ import {
   type Point3,
 } from "../../domain/geometry";
 import { warpExpansionField } from "../../domain/sagaPhysics";
-import type { ObservatoryState } from "../../state/observatoryStore";
+import { useObservatoryStore, type ObservatoryState } from "../../state/observatoryStore";
 import { PALETTE } from "../palette";
 import {
   CURVATURE_SURFACE_FRAGMENT,
@@ -905,6 +905,7 @@ export class GeometryCosmosScene implements ISceneController {
             { x: first.normal.x, y: first.normal.y, z: first.normal.z },
           );
           this.measuredHolonomyDeg = THREE.MathUtils.radToDeg(deltaRad);
+          useObservatoryStore.setState({ measuredHolonomyDeg: this.measuredHolonomyDeg });
           // Avoid K = 0 coincident cyan/coral Z-fighting when angle defect vanishes
           this.holonomyRotArrow.group.visible = Math.abs(this.measuredHolonomyDeg) >= 1.0;
 

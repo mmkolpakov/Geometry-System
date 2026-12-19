@@ -21,6 +21,7 @@ export function GeometryControls({ depth }: { depth: DepthLevel }) {
     locale,
     curvatureK,
     triangleScale,
+    measuredHolonomyDeg,
     gwRipples,
     warpMode,
     warpBeta,
@@ -36,6 +37,7 @@ export function GeometryControls({ depth }: { depth: DepthLevel }) {
       locale: s.locale,
       curvatureK: s.curvatureK,
       triangleScale: s.triangleScale,
+      measuredHolonomyDeg: s.measuredHolonomyDeg,
       gwRipples: s.gwRipples,
       warpMode: s.warpMode,
       warpBeta: s.warpBeta,
@@ -54,9 +56,12 @@ export function GeometryControls({ depth }: { depth: DepthLevel }) {
 
   const angleSumDeg = useMemo(() => {
     if (mode !== "curvature") return 180;
+    if (measuredHolonomyDeg !== null && Number.isFinite(measuredHolonomyDeg)) {
+      return 180 + measuredHolonomyDeg;
+    }
     const tri = createTriangle(curvatureK >= 0 ? "sphere" : "hyperbolic", triangleScale);
     return 180 + Math.abs(curvatureK) * (tri.angleSum - 180);
-  }, [mode, curvatureK, triangleScale]);
+  }, [mode, curvatureK, triangleScale, measuredHolonomyDeg]);
 
   const warp = classifyWarpDrive(warpBeta);
   const cosmoParams = useMemo(

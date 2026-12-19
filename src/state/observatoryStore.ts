@@ -321,6 +321,7 @@ export interface ObservatoryState {
   // Act 07: Curvature, Warp Drive, GW & Cosmology 2026
   curvatureK: number;
   triangleScale: number;
+  measuredHolonomyDeg: number | null;
   gwRipples: boolean;
   warpMode: boolean;
   warpBeta: number;
@@ -443,11 +444,19 @@ export function parseObservatoryQuery(search: string): Partial<ObservatoryState>
   if (isOneOf(act, ACT_ORDER)) out.act = act;
 
   const era = q.get("era");
-  if (isOneOf(era, SOLAR_ERA_IDS)) out.solarEra = era;
+  if (isOneOf(era, SOLAR_ERA_IDS)) {
+    out.solarEra = era;
+    out.solarYears = SOLAR_ERA_DEFAULT_YEARS[era];
+  }
   if (q.get("phys") === "1") out.solarPhysicalScale = true;
 
   const preset = q.get("preset");
   if (isOneOf(preset, TRIPLE_PRESET_IDS)) out.triplePreset = preset;
+
+  const aim = q.get("aim");
+  if (aim === "ziggurat" || aim === "sun-0" || aim === "sun-1" || aim === "sun-2") {
+    out.surfaceAimTarget = aim;
+  }
 
   const intg = q.get("int");
   if (isOneOf(intg, INTEGRATOR_IDS)) out.integrator = intg;
@@ -459,9 +468,43 @@ export function parseObservatoryQuery(search: string): Partial<ObservatoryState>
   if (radio !== null) out.radioYear = Math.round(radio);
 
   if (q.get("pasta") === "1") out.dropletView = "pasta";
+  else if (q.get("pasta") === "0") out.dropletView = "exterior";
+  const scenario = q.get("scenario");
+  if (scenario === "battle" || scenario === "swordholder" || scenario === "inspect") {
+    out.dropletScenario = scenario;
+    if (q.get("pasta") !== "1") out.dropletView = "exterior";
+  }
+
+  const photoid = q.get("photoid");
+  if (photoid === "strike" || photoid === "dilation") out.photoidMode = photoid;
+
   if (q.get("gw") === "1") out.gwRipples = true;
+  else if (q.get("gw") === "0") out.gwRipples = false;
   if (q.get("warp") === "1") out.warpMode = true;
-  if (q.get("dim") === "flatten2d") out.dimMode = "flatten2d";
+  else if (q.get("warp") === "0") out.warpMode = false;
+
+  const dim = q.get("dim");
+  if (dim === "flatten2d" || dim === "slice4d") out.dimMode = dim;
+  const dimObj = q.get("dimObj");
+  if (
+    dimObj === "tesseract" ||
+    dimObj === "cell16" ||
+    dimObj === "cell24" ||
+    dimObj === "hopf" ||
+    dimObj === "vault4d"
+  ) {
+    out.dimObject = dimObj;
+    if (dim !== "flatten2d") out.dimMode = "slice4d";
+  }
+
+  const wormhole = q.get("wormhole");
+  if (wormhole === "portal3d" || wormhole === "embedding") out.wormholeView = wormhole;
+  else if (wormhole === "flamm") out.wormholeView = "embedding";
+
+  const act10 = q.get("act10");
+  if (act10 === "calabi-yau" || act10 === "compactification" || act10 === "ccc-aeons") {
+    out.act10View = act10;
+  }
 
   const cosmo = q.get("cosmo");
   if (isOneOf(cosmo, COSMOLOGY_PRESET_IDS)) out.cosmologyPreset = cosmo;
@@ -684,7 +727,7 @@ export const useObservatoryStore = create<ObservatoryState>((set, get) => ({
   ensembleRunning: false,
 
   dropletView: urlInit.dropletView ?? DEFAULT_OBSERVATORY_PARAMS.dropletView,
-  dropletScenario: "battle" as DropletScenario,
+  dropletScenario: urlInit.dropletScenario ?? ("battle" as DropletScenario),
   pastaLogDensity: 13.75,
 
   radioYear: urlInit.radioYear ?? DEFAULT_OBSERVATORY_PARAMS.radioYear,
@@ -692,7 +735,7 @@ export const useObservatoryStore = create<ObservatoryState>((set, get) => ({
   techDoublingYears: 25,
   aliceAngleDeg: 45,
 
-  photoidMode: "strike",
+  photoidMode: urlInit.photoidMode ?? "strike",
   photoidMassExp: 18,
   photoidSpeedNines: 10,
   dilationSpeedNines: 8,
@@ -703,6 +746,7 @@ export const useObservatoryStore = create<ObservatoryState>((set, get) => ({
 
   curvatureK: urlInit.curvatureK ?? DEFAULT_OBSERVATORY_PARAMS.curvatureK,
   triangleScale: 0.85,
+  measuredHolonomyDeg: null,
   gwRipples: urlInit.gwRipples ?? false,
   warpMode: urlInit.warpMode ?? DEFAULT_OBSERVATORY_PARAMS.warpMode,
   warpBeta: 0.65,
@@ -710,7 +754,7 @@ export const useObservatoryStore = create<ObservatoryState>((set, get) => ({
   ...COSMOLOGY_PRESETS[initCosmoPreset],
 
   dimMode: urlInit.dimMode ?? DEFAULT_OBSERVATORY_PARAMS.dimMode,
-  dimObject: "tesseract",
+  dimObject: urlInit.dimObject ?? "tesseract",
   dimPlaying: true,
   dimIsoclinic: false,
   sliceW: 0.0,
@@ -724,11 +768,11 @@ export const useObservatoryStore = create<ObservatoryState>((set, get) => ({
     urlInit.pocketMassWithdrawnPct ??
     DEFAULT_OBSERVATORY_PARAMS.pocketMassWithdrawnPct,
   wormholeThroat: 0.55,
-  wormholeView: "portal3d",
+  wormholeView: urlInit.wormholeView ?? "portal3d",
 
   cccProgress: urlInit.cccProgress ?? DEFAULT_OBSERVATORY_PARAMS.cccProgress,
   calabiYauAlpha: 0.55,
-  act10View: "calabi-yau",
+  act10View: urlInit.act10View ?? "calabi-yau",
 
   setLocale: (locale) => set({ locale }),
   setDepth: (depth) => set({ depth }),

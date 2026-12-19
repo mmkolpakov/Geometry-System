@@ -34,7 +34,7 @@ export function DarkForestControls({ depth }: { depth: DepthLevel }) {
   );
 
   const ui = UI_STRINGS[locale];
-  const radiusLy = Math.max(0.5, radioYear - 1936);
+  const radiusLy = Math.max(0, radioYear - 1936);
   const reached = landmarks.filter((lm) => lm.distLy <= radiusLy);
   const selectedLandmark =
     landmarks.find((lm) => lm.id === selectedLandmarkId) ?? null;

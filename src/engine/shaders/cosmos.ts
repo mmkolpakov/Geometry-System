@@ -274,10 +274,10 @@ export const WORMHOLE_PORTAL_FRAGMENT = /* glsl */ `
     float tHit = -bHalf - sqrt(disc);
     vec3 entryPos = rayOrigin + rayDir * max(0.0, tHit);
 
-    // Impact parameter relative to scaled optical throat radius matching portalSphere world size
+    // Impact parameter relative to scaled optical throat radius framed cleanly inside the Universe 647 Gate doorway
     vec3 crossOrb = cross(entryPos, rayDir);
     float bImpact = length(crossOrb);
-    float b0 = clamp(uThroatB0 * 1.92, 0.42, outerR * 0.80);
+    float b0 = clamp(uThroatB0 * 0.24, 0.08, 0.23);
 
     // Exact Ellis-Morris-Thorne null-geodesic integral along proper radial coordinate l
     bool crossedThroat = bImpact < b0;
@@ -311,12 +311,13 @@ export const WORMHOLE_PORTAL_FRAGMENT = /* glsl */ `
     vec3 deflectedDir = rayDir * ca + cross(rotAxis, rayDir) * sa + rotAxis * dot(rotAxis, rayDir) * (1.0 - ca);
     deflectedDir = safeNormalize(deflectedDir, rayDir);
 
+    // Inside Universe 647 looking out through the matte-black Gate: throat opens to parent cosmos, outer rim bends local light
     vec3 col = crossedThroat
-      ? samplePocket647(deflectedDir)
-      : sampleCosmos(deflectedDir) * mix(vec3(0.70, 0.84, 1.32), vec3(1.0), uRecollapse);
+      ? sampleCosmos(deflectedDir) * mix(vec3(0.76, 0.88, 1.24), vec3(1.05, 1.02, 0.96), uRecollapse)
+      : samplePocket647(deflectedDir);
 
     // Balanced Einstein photon-sphere ring precisely where b_impact -> b0 (amber recollapse vs cool heat-death shift)
-    float eDelta = (bImpact - b0) / max(0.036, b0 * 0.078);
+    float eDelta = (bImpact - b0) / max(0.014, b0 * 0.11);
     float einstein = exp(-(eDelta * eDelta));
     float eCaustic = exp(-(eDelta * eDelta) * 5.2);
     vec3 ringTint = mix(

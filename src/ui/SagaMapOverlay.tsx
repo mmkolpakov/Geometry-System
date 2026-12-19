@@ -89,8 +89,16 @@ export function SagaMapOverlay() {
                               onClick={() => {
                                 const parsed = parseObservatoryQuery(beat.query);
                                 delete parsed.locale;
+                                const aimTarget = parsed.surfaceAimTarget;
+                                const targetEra = parsed.solarEra;
+                                delete parsed.surfaceAimTarget;
                                 setAct(item.id);
                                 useObservatoryStore.getState().patch(parsed);
+                                if (targetEra) {
+                                  const st = useObservatoryStore.getState();
+                                  st.patch({ solarYearsRev: st.solarYearsRev + 1 });
+                                }
+                                if (aimTarget) useObservatoryStore.getState().requestSurfaceAim(aimTarget);
                                 closeModal();
                               }}
                               className="rounded-md border border-cyan/25 bg-cyan/8 px-2 py-0.5 text-[10px] font-medium text-cyan-bright transition hover:border-amber/55 hover:bg-amber/15 hover:text-amber-bright"
