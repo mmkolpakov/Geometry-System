@@ -179,14 +179,14 @@ function buildSaturnRingTexture(): THREE.CanvasTexture {
 function buildCosmicEnvMap(renderer: THREE.WebGLRenderer): THREE.WebGLRenderTarget | null {
   const pmrem = new THREE.PMREMGenerator(renderer);
   const envScene = new THREE.Scene();
-  envScene.background = new THREE.Color("#060a12");
+  envScene.background = new THREE.Color("#020203");
 
   const bandMesh = new THREE.Mesh(
     new THREE.TorusGeometry(22, 3.6, 12, 48),
     new THREE.MeshBasicMaterial({
-      color: new THREE.Color(0.42, 0.62, 0.96),
+      color: new THREE.Color(0.62, 0.60, 0.56),
       transparent: true,
-      opacity: 0.48,
+      opacity: 0.44,
       side: THREE.BackSide,
     }),
   );
@@ -467,13 +467,13 @@ export class EngineAssetRegistry {
       if (this.disposed) return;
       const pmrem = new THREE.PMREMGenerator(renderer);
       const envScene = new THREE.Scene();
-      envScene.background = new THREE.Color("#050912");
+      envScene.background = new THREE.Color("#020203");
 
       const domeMesh = new THREE.Mesh(
         new THREE.SphereGeometry(24, 32, 16),
         new THREE.MeshBasicMaterial({
           map: this.milkyWayTex,
-          color: new THREE.Color(1.38, 1.46, 1.66),
+          color: new THREE.Color(1.24, 1.21, 1.16),
           side: THREE.BackSide,
         }),
       );

@@ -440,22 +440,23 @@ export class DimensionsScene implements ISceneController {
     this.flattenPlane.position.set(3.6, 0.0, 0);
     this.flatten2DGroup.add(this.flattenPlane);
 
-    this.foilCard = new THREE.Mesh(new THREE.PlaneGeometry(0.88, 0.56), new THREE.ShaderMaterial({
+    // Canonical credit-card-sized milky-white Dual-Vector Foil slip (no oversized billboard)
+    this.foilCard = new THREE.Mesh(new THREE.PlaneGeometry(0.28, 0.17), new THREE.ShaderMaterial({
       vertexShader: DUAL_VECTOR_FOIL_VERTEX,
       fragmentShader: /* glsl */ `
         varying vec2 vUv;
         uniform float uTime;
         void main() {
-          vec2 d = (abs(vUv - 0.5) - 0.34) * vec2(1.57, 1.0);
+          vec2 d = (abs(vUv - 0.5) - 0.36) * vec2(1.62, 1.0);
           float edge = max(d.x, d.y);
           float aa = max(fwidth(edge), 0.002);
           float face = 1.0 - smoothstep(-aa, aa, edge);
           float rim = 1.0 - smoothstep(0.0, 1.5 * aa, abs(edge));
-          float glow = exp(-abs(edge) * 32.0);
+          float glow = exp(-abs(edge) * 30.0);
           float sheen = 0.5 + 0.5 * sin(9.0 * vUv.x + 4.0 * vUv.y - uTime * 1.7);
-          vec3 tint = mix(vec3(0.18, 0.52, 0.88), vec3(0.95, 0.84, 0.56), sheen);
-          vec3 color = mix(vec3(0.42, 0.76, 1.05), tint, face) + rim * vec3(0.62, 0.86, 1.05);
-          gl_FragColor = vec4(color, min(0.72, 0.58 * face + 0.36 * glow + 0.28 * rim));
+          vec3 tint = mix(vec3(0.86, 0.92, 0.98), vec3(1.0, 0.96, 0.88), sheen);
+          vec3 color = mix(vec3(0.75, 0.90, 1.05), tint, face) + rim * vec3(0.75, 0.92, 1.05);
+          gl_FragColor = vec4(color, min(0.88, 0.72 * face + 0.32 * glow + 0.28 * rim));
         }`,
       uniforms: { uTime: ctx.uGlobalTime },
       side: THREE.DoubleSide, transparent: true, depthWrite: false,
@@ -674,7 +675,8 @@ export class DimensionsScene implements ISceneController {
           this.vaultSliceRing.scale.setScalar(sliceR);
           this.sliceMotes.scale.setScalar(sliceR);
           this.sliceMotes.rotation.y = -elapsed * 0.25;
-          this.droplet4DHull.scale.setScalar(0.75 + sliceR * 0.28);
+          // Bound 4D droplet strictly inside shrinking S^3 vault slice so hull never pokes through
+          this.droplet4DHull.scale.setScalar(Math.min(0.75 + sliceR * 0.28, sliceR * 0.62));
           this.droplet4DHull.rotation.y = elapsed * 0.35;
           this.droplet4DHull.rotation.x = 0.25 + state.sliceW * 0.6;
         }

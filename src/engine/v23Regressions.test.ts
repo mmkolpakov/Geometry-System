@@ -6,17 +6,25 @@ import {
 import { DISPLAY_GRADE_SHADER } from "./shaders/post";
 import {
   CALABI_YAU_FRAGMENT,
+  DROPLET_MIRROR_FRAGMENT,
+  MILKY_WAY_FRAGMENT,
   WARP_METRIC_FRAGMENT,
   WORMHOLE_PORTAL_FRAGMENT,
 } from "./shaders/cosmos";
 
 describe("v23.0.0 cinema look-dev regressions", () => {
-  it("keeps 5778 K Sun warm golden-orange with zero-loop analytical granulation in STAR_SURFACE_FRAGMENT", () => {
+  it("keeps 5778 K Sun natural golden sunlight with zero-loop analytical granulation in STAR_SURFACE_FRAGMENT", () => {
     expect(STAR_SURFACE_FRAGMENT).toContain(
       "solarWarmth = 1.0 - smoothstep(0.93, 0.995, spec.b)",
     );
     expect(STAR_SURFACE_FRAGMENT).not.toContain("dkistGranulation");
-    expect(STAR_SURFACE_FRAGMENT).toContain("vec3 warmMid = vec3(0.95, 0.28, 0.015)");
+    expect(STAR_SURFACE_FRAGMENT).toContain("vec3 warmMid = vec3(1.02, 0.52, 0.11)");
+  });
+
+  it("keeps deep space ink-black and droplet reflections free of 180-deg seam artifacts", () => {
+    expect(MILKY_WAY_FRAGMENT).toContain("vec3(0.00022, 0.00024, 0.00030)");
+    expect(DROPLET_MIRROR_FRAGMENT).toContain("atan(-xz.y, -xz.x)");
+    expect(DROPLET_MIRROR_FRAGMENT).not.toContain("vec2 uvB = vec2(fract(phi), v)");
   });
 
   it("clamps GAIA_STAR_VERTEX gl_PointSize to pinpoint stars (<= 9.5 * px)", () => {

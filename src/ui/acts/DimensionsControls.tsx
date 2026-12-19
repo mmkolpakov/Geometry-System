@@ -195,7 +195,7 @@ export function DimensionsControls({ depth }: { depth: DepthLevel }) {
                     : {
                         flattenAnimating: true,
                         flattenProgress:
-                          flattenProgress < 0.20 ? 0.46 : flattenProgress,
+                          flattenProgress >= 0.99 ? 0 : flattenProgress,
                       },
                 )
               }

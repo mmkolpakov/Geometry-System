@@ -178,17 +178,17 @@ export const SURFACE_SKY_FRAGMENT = /* glsl */ `
     vec3 starTint = incidentSum > 1e-4 ? incidentSpec / incidentSum : vec3(0.75, 0.85, 1.0);
 
     vec3 dayZenith = mix(
-      vec3(0.08, 0.13, 0.24) * mix(vec3(1.0), starTint, 0.42),
-      mix(vec3(0.32, 0.30, 0.24), vec3(0.46, 0.28, 0.14), max(0.0, uTempNorm - 0.35) * 1.4),
-      clamp(0.25 + uTempNorm * 0.75, 0.0, 1.0)
+      vec3(0.14, 0.16, 0.19) * mix(vec3(1.0), starTint, 0.38),
+      mix(vec3(0.36, 0.34, 0.24), vec3(0.48, 0.34, 0.16), max(0.0, uTempNorm - 0.35) * 1.4),
+      clamp(0.40 + uTempNorm * 0.60, 0.0, 1.0)
     );
     vec3 dayHorizon = mix(
-      vec3(0.46, 0.42, 0.38) * mix(vec3(1.0), starTint, 0.48),
-      mix(vec3(0.84, 0.74, 0.50), vec3(0.96, 0.72, 0.36), max(0.0, uTempNorm - 0.22) * 1.35),
-      clamp(0.50 + uTempNorm * 0.50, 0.0, 1.0)
+      vec3(0.56, 0.52, 0.40) * mix(vec3(1.0), starTint, 0.42),
+      mix(vec3(0.86, 0.78, 0.54), vec3(0.96, 0.78, 0.42), max(0.0, uTempNorm - 0.25) * 1.35),
+      clamp(0.58 + uTempNorm * 0.42, 0.0, 1.0)
     );
-    vec3 nightZenith = vec3(0.012, 0.022, 0.052);
-    vec3 nightHorizon = vec3(0.038, 0.056, 0.098);
+    vec3 nightZenith = vec3(0.004, 0.005, 0.008);
+    vec3 nightHorizon = vec3(0.014, 0.016, 0.022);
 
     float lightFloor = clamp(0.08 + uDaylight * 0.92, 0.08, 1.0);
     vec3 zenith = mix(nightZenith, dayZenith, lightFloor);
@@ -221,11 +221,11 @@ export const SURFACE_SKY_FRAGMENT = /* glsl */ `
       float hgWide = (1.0 - g1 * g1) / (4.0 * 3.14159265 * safePow(max(0.05, 1.0 + g1 * g1 - 2.0 * g1 * cosTheta), 1.5));
       float hgCore = (1.0 - g2 * g2) / (4.0 * 3.14159265 * safePow(max(0.018, 1.0 + g2 * g2 - 2.0 * g2 * cosTheta), 1.5));
 
-      float mieGlow = hgWide * (0.40 + 0.16 * dustLoad) + hgCore * (0.082 + 0.038 * dustLoad);
-      vec3 dustGold = mix(horizon, transmittedSun * vec3(1.52, 0.94, 0.44), 0.80);
+      float mieGlow = hgWide * (0.48 + 0.18 * dustLoad) + hgCore * (0.14 + 0.06 * dustLoad);
+      vec3 dustGold = mix(horizon, transmittedSun * vec3(1.42, 1.12, 0.58), 0.74);
       float horizonPerspective = horizonBand * (0.58 + 0.42 * safePow(posCos, 1.55));
       sky += dustGold * horizonPerspective * twilight * (0.42 + 0.58 * lowSun) * weight;
-      sky += transmittedSun * vec3(1.22, 0.98, 0.72) * (mieGlow + 0.068 * rayPhase * (1.0 - viewTransM.b)) * aboveHor * weight;
+      sky += transmittedSun * vec3(1.24, 1.08, 0.76) * (mieGlow + 0.068 * rayPhase * (1.0 - viewTransM.b)) * aboveHor * weight;
 
       // Exact analytical circular solar disc directly in sky dome (crisp limb, zero blurry cloud bloom)
       float angR = clamp(uStarAngRad[i], 0.00105, 0.245);
@@ -235,16 +235,16 @@ export const SURFACE_SKY_FRAGMENT = /* glsl */ `
       if (discMask > 0.001) {
         float rNorm = clamp(theta / angR, 0.0, 1.0);
         float mu = sqrt(max(0.0, 1.0 - rNorm * rNorm));
-        float limb = 1.0 - 0.52 * (1.0 - mu) - 0.24 * (1.0 - mu) * (1.0 - mu);
-        vec3 discTint = mix(transmittedSun * vec3(1.22, 0.90, 0.48), transmittedSun, 0.35);
-        vec3 discCol = min(mix(discTint * 1.82, vec3(1.72, 1.46, 1.04), 0.26 * mu * mu) * limb, vec3(2.05, 1.72, 1.18));
+        float limb = 1.0 - 0.46 * (1.0 - mu) - 0.22 * (1.0 - mu) * (1.0 - mu);
+        vec3 discTint = mix(transmittedSun * vec3(1.24, 1.02, 0.62), transmittedSun, 0.40);
+        vec3 discCol = min(mix(discTint * 1.95, vec3(1.92, 1.74, 1.28), 0.36 * mu * mu) * limb, vec3(2.25, 2.02, 1.48));
         sky = mix(sky, discCol, discMask * aboveHor);
       }
-      // Warm forward-scattering aureole: broad enough to read in dust, tight enough to preserve the disc edge.
-      float aureoleWidth = max(0.006, angR * (0.34 + 0.12 * dustLoad));
+      // Warm forward-scattering aureole: broad enough to read in desert dust, luminous golden-white glare
+      float aureoleWidth = max(0.008, angR * (0.48 + 0.16 * dustLoad));
       float kCorona = exp(-max(0.0, theta - angR) / aureoleWidth) * smoothstep(-0.03, 0.03, d.y) * aboveHor;
-      vec3 aureole = mix(transmittedSun, vec3(1.54, 0.72, 0.22), 0.56 * lowSun);
-      sky += aureole * kCorona * (0.46 + 0.16 * dustLoad) * clamp(weight, 0.25, 1.1);
+      vec3 aureole = mix(transmittedSun * vec3(1.18, 1.04, 0.72), vec3(1.56, 1.12, 0.48), 0.46 * lowSun);
+      sky += aureole * kCorona * (0.62 + 0.22 * dustLoad) * clamp(weight, 0.28, 1.25);
     }
 
     // Anti-solar Belt of Venus

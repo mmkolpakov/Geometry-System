@@ -50,20 +50,29 @@ function terrainHeightAt(x: number, z: number): number {
   const ridgeCrease =
     (1 - Math.abs(Math.sin(x * 0.09 + Math.cos(z * 0.07) * 1.4))) * 2.1;
   const bowl = Math.max(0, dist - 14) * 0.055;
-  // Wind-sculpted foreground desert sand dunes & shadow-catching ridges (gentle amplitude keeps pyramid base & bobs clear)
+  // Keep the entire foreground ceremonial desert plain (camera z=+14 to colonnades z=-20 & pyramid z=-25.5)
+  // gently rippled (±0.14 m max) so ALL 10 pendulum pillars & swinging iron bobs stand 100% unobstructed.
+  const zInCorridor =
+    THREE.MathUtils.smoothstep(z, -40.0, -32.0) *
+    (1 - THREE.MathUtils.smoothstep(z, 16.0, 25.0));
+  const xInCorridor = 1 - THREE.MathUtils.smoothstep(Math.abs(x), 29.0, 40.0);
+  const corridorPlain = zInCorridor * xInCorridor;
+
   const fgDuneMask =
     (1 - THREE.MathUtils.smoothstep(Math.abs(z + 1.5), 11.5, 17.0)) *
     THREE.MathUtils.smoothstep(dist, 1.5, 5.5);
-  const fgRidge1 = (1 - Math.abs(Math.sin(x * 0.14 + z * 0.26 + 0.6))) * 0.24;
-  const fgRidge2 = (1 - Math.abs(Math.sin(x * 0.21 - z * 0.19 - 0.4))) * 0.16;
+  const fgRidge1 = (1 - Math.abs(Math.sin(x * 0.14 + z * 0.26 + 0.6))) * 0.08;
+  const fgRidge2 = (1 - Math.abs(Math.sin(x * 0.21 - z * 0.19 - 0.4))) * 0.06;
   const fgDunes =
-    (Math.sin(x * 0.24 + z * 0.14 + 0.5) * 0.14 +
-      Math.cos(x * 0.11 - z * 0.34 - 0.3) * 0.11 +
-      Math.sin(z * 0.58 + x * 0.18) * 0.06 +
+    (Math.sin(x * 0.24 + z * 0.14 + 0.5) * 0.06 +
+      Math.cos(x * 0.11 - z * 0.34 - 0.3) * 0.05 +
+      Math.sin(z * 0.58 + x * 0.18) * 0.03 +
       fgRidge1 +
       fgRidge2) *
     fgDuneMask;
-  let h = micro + sandRipple + fgDunes + basinBlend * (oct1 + oct2 + oct3 + ridgeCrease + bowl);
+  const outerRelief =
+    basinBlend * (oct1 + oct2 + oct3 + ridgeCrease + bowl) * (1 - corridorPlain);
+  let h = micro + sandRipple + fgDunes + outerRelief;
 
   const craters: [number, number, number, number][] = [
     [-16, -24, 5.2, 0.85],
@@ -76,12 +85,13 @@ function terrainHeightAt(x: number, z: number): number {
   for (const [cx, cz, cr, depth] of craters) {
     const dc = Math.hypot(x - cx, z - cz) / cr;
     if (dc < 1.45) {
+      const craterAmt = 1 - corridorPlain;
       if (dc < 0.82) {
         const bowlT = dc / 0.82;
-        h -= depth * (1 - bowlT * bowlT);
+        h -= depth * (1 - bowlT * bowlT) * craterAmt;
       } else {
         const rimT = (dc - 0.82) / 0.63;
-        h += depth * 0.38 * Math.sin(rimT * Math.PI);
+        h += depth * 0.38 * Math.sin(rimT * Math.PI) * craterAmt;
       }
     }
   }
@@ -328,9 +338,9 @@ export class SurfaceSkyScene implements ISceneController {
     const posAttr = planeGeo.attributes.position as THREE.BufferAttribute;
     const uvAttr = planeGeo.attributes.uv as THREE.BufferAttribute;
     const colArr = new Float32Array(posAttr.count * 3);
-    const cBasin = new THREE.Color("#b8884a");
-    const cSlope = new THREE.Color("#dfb36d");
-    const cRidge = new THREE.Color("#f4d492");
+    const cBasin = new THREE.Color("#dfc28a");
+    const cSlope = new THREE.Color("#edd5a2");
+    const cRidge = new THREE.Color("#f9e9c6");
     const cTmp = new THREE.Color();
 
     for (let i = 0; i < posAttr.count; i++) {
@@ -363,17 +373,17 @@ export class SurfaceSkyScene implements ISceneController {
     planeGeo.computeVertexNormals();
 
     this.surfaceTerrainMat = new THREE.MeshPhysicalMaterial({
-      color: "#e6cb96",
+      color: "#f6e4bc",
       map: assets.terrainPBR.map,
       normalMap: assets.terrainPBR.normalMap,
-      normalScale: new THREE.Vector2(1.25, 1.25),
+      normalScale: new THREE.Vector2(1.1, 1.1),
       roughnessMap: assets.terrainPBR.roughnessMap,
       vertexColors: true,
-      roughness: 0.90,
+      roughness: 0.92,
       metalness: 0.0,
-      specularIntensity: 0.14,
+      specularIntensity: 0.12,
       ior: 1.40,
-      envMapIntensity: 0.08,
+      envMapIntensity: 0.12,
     });
     const terrain = new THREE.Mesh(planeGeo, this.surfaceTerrainMat);
     terrain.receiveShadow = true;
@@ -809,7 +819,7 @@ export class SurfaceSkyScene implements ISceneController {
 
     this.group.add(monumentGroup);
 
-    this.surfaceHemiLight = new THREE.HemisphereLight("#ffe4b8", "#b58c52", 0.95);
+    this.surfaceHemiLight = new THREE.HemisphereLight("#ffe8c2", "#c8a468", 1.22);
     this.group.add(this.surfaceHemiLight);
 
     const temps = [5850, 4300, 7900];
@@ -1180,12 +1190,12 @@ export class SurfaceSkyScene implements ISceneController {
       this.fog.color.copy(this.tmpColB).lerp(this.tmpColC, (tempNorm - 0.5) * 2);
     }
     this.fog.color.multiplyScalar(0.18 + 0.82 * daylight);
-    this.surfaceHemiLight.intensity = 0.95 + 1.15 * daylight;
+    this.surfaceHemiLight.intensity = 1.22 + 1.05 * daylight;
     this.surfaceHemiLight.color.copy(this.fog.color).lerp(this.tmpColB, 0.65);
 
-    this.tmpColA.set("#e0c692");
-    this.tmpColB.set("#f0d8a2");
-    this.tmpColC.set("#e6c284");
+    this.tmpColA.set("#efd9ac");
+    this.tmpColB.set("#f9e8c2");
+    this.tmpColC.set("#f3d79e");
     this.surfaceTerrainMat.color.copy(
       tempNorm < 0.5
         ? this.tmpColA.lerp(this.tmpColB, tempNorm * 2)

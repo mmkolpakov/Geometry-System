@@ -3,7 +3,7 @@
  */
 
 export const PALETTE = {
-  obsidianBg: "#05070c",
+  obsidianBg: "#020305",
   amber: "#e3b469",
   amberBright: "#f4d498",
   amberGold: "#d9a441",

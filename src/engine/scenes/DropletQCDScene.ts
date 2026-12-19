@@ -186,7 +186,7 @@ export class DropletQCDScene implements ISceneController {
 
     // Tapered volumetric plasma wake snugged cleanly to the aft hull tip (DoubleSide = zero aft-angle clip)
     this.dropletTail = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.032, 0.004, 0.72, 24, 1, true),
+      new THREE.CylinderGeometry(0.015, 0.003, 0.62, 24, 1, true),
       new THREE.ShaderMaterial({
         vertexShader: MACH_WAKE_VERTEX,
         fragmentShader: MACH_WAKE_FRAGMENT,
@@ -695,7 +695,7 @@ export class DropletQCDScene implements ISceneController {
 
     const sunRim = new THREE.DirectionalLight("#fff3dc", 2.2);
     sunRim.position.set(-60, 45, 35);
-    const orbitStarFill = new THREE.DirectionalLight("#8cb6ea", 1.45);
+    const orbitStarFill = new THREE.DirectionalLight("#dce2ea", 0.68);
     orbitStarFill.position.set(45, -18, -35);
     const jupiterBounce = new THREE.PointLight("#d99a62", 2.8, 36);
     jupiterBounce.position.set(5.5, -6.8, -11.5);

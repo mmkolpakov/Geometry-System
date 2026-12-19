@@ -207,7 +207,7 @@ export class ObservatoryEngine {
       }
     });
 
-    this.ambientLight = new THREE.AmbientLight("#d8dce8", 0.16);
+    this.ambientLight = new THREE.AmbientLight("#edeff2", 0.14);
     this.keyLight = new THREE.DirectionalLight("#fff5e6", 1.05);
     this.keyLight.position.set(12, 16, 10);
     this.scene.add(this.ambientLight, this.keyLight);

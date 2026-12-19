@@ -147,11 +147,11 @@ export const STAR_SURFACE_FRAGMENT = /* glsl */ `
 
     vec3 spec = clamp(uColor, vec3(0.04), vec3(1.0));
     float solarWarmth = 1.0 - smoothstep(0.93, 0.995, spec.b);
-    vec3 warmLane = vec3(0.55, 0.11, 0.008);
-    vec3 warmMid = vec3(0.95, 0.28, 0.015);
-    vec3 warmGran = vec3(1.18, 0.48, 0.045);
-    vec3 warmPeak = vec3(1.48, 0.78, 0.16);
-    vec3 warmLimb = vec3(1.25, 0.24, 0.018);
+    vec3 warmLane = vec3(0.58, 0.20, 0.035);
+    vec3 warmMid = vec3(1.02, 0.52, 0.11);
+    vec3 warmGran = vec3(1.26, 0.78, 0.24);
+    vec3 warmPeak = vec3(1.52, 1.14, 0.52);
+    vec3 warmLimb = vec3(1.18, 0.38, 0.055);
 
     vec3 solarDisk = mix(warmMid, warmGran, smoothstep(0.28, 0.82, granuleDome));
     solarDisk = mix(solarDisk, warmPeak, smoothstep(0.76, 1.0, granuleDome) * 0.68 * mu);

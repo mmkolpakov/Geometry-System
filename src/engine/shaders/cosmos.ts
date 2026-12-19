@@ -22,14 +22,20 @@ export const MILKY_WAY_FRAGMENT = /* glsl */ `
   void main() {
     vec3 d = normalize(vDir);
     if (uHasMilkyWayMap > 0.5) {
-      // Sample real NASA SVS 4851 Gaia DR2 + Tycho-2 celestial sky map in equirectangular UV
-      vec2 eqUv = vec2(
-        atan(d.z, d.x) / 6.28318530718 + 0.5,
-        asin(clamp(d.y, -1.0, 1.0)) / 3.14159265359 + 0.5
+      // Sample real NASA SVS 4851 Gaia DR2 + Tycho-2 celestial sky map seam-free (dual-chart longitude)
+      float v = asin(clamp(d.y, -1.0, 1.0)) / 3.14159265359 + 0.5;
+      vec2 xz = vec2(d.x, d.z);
+      if (length(xz) < 1e-5) xz = vec2(1.0, 0.0);
+      float uA = atan(xz.y, xz.x) / 6.28318530718 + 0.5;
+      float uB = atan(-xz.y, -xz.x) / 6.28318530718 + 1.0;
+      float wB = smoothstep(0.2, -0.2, d.x);
+      vec3 skyTex = mix(
+        texture2D(uMilkyWayMap, vec2(uA, v)).rgb,
+        texture2D(uMilkyWayMap, vec2(uB, v)).rgb,
+        wB
       );
-      vec3 skyTex = texture2D(uMilkyWayMap, eqUv).rgb;
-      vec3 deepBase = vec3(0.0025, 0.0045, 0.012);
-      vec3 col = deepBase + skyTex * 0.42;
+      vec3 deepBase = vec3(0.00022, 0.00024, 0.00030);
+      vec3 col = deepBase + skyTex * 0.62;
       gl_FragColor = vec4(col, 1.0);
       return;
     }
@@ -38,7 +44,7 @@ export const MILKY_WAY_FRAGMENT = /* glsl */ `
     vec3 galNormal = normalize(vec3(0.45, 0.49, -0.74));
     float lat = dot(d, galNormal);
     float band = exp(-lat * lat * 18.0);
-    vec3 deepSpace = vec3(0.002, 0.004, 0.011);
+    vec3 deepSpace = vec3(0.00022, 0.00024, 0.00030);
     vec3 col = deepSpace;
     if (band > 0.004) {
       float core = pow(max(0.0, dot(d, normalize(vec3(-0.62, -0.22, -0.75)))), 4.0) * band;
@@ -48,7 +54,7 @@ export const MILKY_WAY_FRAGMENT = /* glsl */ `
       float cloud = fbm(d * 3.2 + 4.1);
       float bulgeScatter = exp(-lat * lat * 48.0) * core;
 
-      vec3 sapphireArm = vec3(0.022, 0.046, 0.095);
+      vec3 sapphireArm = vec3(0.032, 0.035, 0.042);
       vec3 bulgeGold = vec3(0.14, 0.088, 0.044);
       vec3 bulgeRose = vec3(0.085, 0.042, 0.056);
 
@@ -207,17 +213,23 @@ export const WORMHOLE_PORTAL_FRAGMENT = /* glsl */ `
   vec3 sampleCosmos(vec3 dir) {
     if (uHasStarEnv > 0.5) {
       vec3 nd = safeNormalize(dir, vec3(0.0, 0.0, 1.0));
-      vec2 eqUv = vec2(
-        atan(nd.z, nd.x) / 6.28318530718 + 0.5,
-        asin(clamp(nd.y, -1.0, 1.0)) / 3.14159265359 + 0.5
+      float v = asin(clamp(nd.y, -1.0, 1.0)) / 3.14159265359 + 0.5;
+      vec2 xz = vec2(nd.x, nd.z);
+      if (length(xz) < 1e-5) xz = vec2(1.0, 0.0);
+      float uA = atan(xz.y, xz.x) / 6.28318530718 + 0.5;
+      float uB = atan(-xz.y, -xz.x) / 6.28318530718 + 1.0;
+      vec3 texCol = mix(
+        texture2D(uStarEnvMap, vec2(uA, v)).rgb,
+        texture2D(uStarEnvMap, vec2(uB, v)).rgb,
+        smoothstep(0.2, -0.2, nd.x)
       );
-      return pow(max(texture2D(uStarEnvMap, eqUv).rgb, vec3(0.0)), vec3(1.12)) * 1.15;
+      return pow(max(texCol, vec3(0.0)), vec3(1.12)) * 1.05;
     }
     float galLat = dot(dir, normalize(vec3(0.45, 0.49, -0.74))) * 4.5;
     float band = exp(-(galLat * galLat));
     float neb = noise(dir * 4.8 + vec3(0.2, 0.1, -0.1));
     float stars = safePow(max(0.0, noise(dir * 38.0)), 10.0) * 4.2;
-    return vec3(0.015, 0.032, 0.075) + vec3(0.09, 0.22, 0.45) * band * (0.5 + 0.6 * neb) + vec3(0.85, 0.94, 1.15) * stars;
+    return vec3(0.002, 0.0025, 0.004) + vec3(0.04, 0.045, 0.058) * band * (0.5 + 0.6 * neb) + vec3(0.92, 0.94, 1.0) * stars;
   }
 
   vec3 samplePocket647(vec3 dir) {
@@ -997,14 +1009,17 @@ export const DROPLET_MIRROR_FRAGMENT = /* glsl */ `
 
   vec3 sampleEquirectSeamFree(sampler2D tex, vec3 d) {
     float v = asin(clamp(d.y, -1.0, 1.0)) / 3.14159265359 + 0.5;
-    float phi = atan(d.z, d.x) / 6.28318530718;
-    vec2 uvA = vec2(fract(phi + 0.5), v);
-    vec2 uvB = vec2(fract(phi), v);
-    // Blend cleanly away from the atan branch cut using continuous azimuthal distance
-    float nearSeam = smoothstep(0.06, 0.0, min(uvA.x, 1.0 - uvA.x));
-    vec3 sA = texture2D(tex, uvA).rgb;
-    vec3 sB = texture2D(tex, uvB).rgb;
-    return mix(sA, sB, nearSeam);
+    vec2 xz = vec2(d.x, d.z);
+    if (length(xz) < 1e-5) xz = vec2(1.0, 0.0);
+    // Dual-chart longitude: uA and uB represent the EXACT SAME angle mod 1.0 (requires RepeatWrapping on wrapS),
+    // with branch cuts placed 180 deg apart (uA cut at d.x < 0, uB cut at d.x > 0).
+    // Blending on d.x in [-0.2, +0.2] guarantees zero 180-deg ghosting and zero mipmap seam from any 360-deg view.
+    float uA = atan(xz.y, xz.x) / 6.28318530718 + 0.5;
+    float uB = atan(-xz.y, -xz.x) / 6.28318530718 + 1.0;
+    float wB = smoothstep(0.2, -0.2, d.x);
+    vec3 sA = texture2D(tex, vec2(uA, v)).rgb;
+    vec3 sB = texture2D(tex, vec2(uB, v)).rgb;
+    return mix(sA, sB, wB);
   }
 
   void main() {
@@ -1022,13 +1037,13 @@ export const DROPLET_MIRROR_FRAGMENT = /* glsl */ `
       float galLat = dot(R, normalize(vec3(0.45, 0.49, -0.74)));
       float band = exp(-galLat * galLat * 14.0);
       float cloud = fbm(R * 4.2 + vec3(0.4, -0.2, 0.1));
-      skySample = mix(vec3(0.035, 0.065, 0.14), vec3(0.26, 0.38, 0.56), band * (0.45 + 0.55 * cloud));
+      skySample = mix(vec3(0.012, 0.014, 0.018), vec3(0.16, 0.17, 0.19), band * (0.45 + 0.55 * cloud));
     }
-    // Crisp high-frequency reflected star glints + subtle omnidirectional liquid-chrome studio fill
+    // Crisp high-frequency reflected star glints + neutral liquid-chrome studio fill (zero blue cast)
     float sNoise = fbm(R * 18.0);
     float starGlints = smoothstep(0.68, 0.86, sNoise) * 0.24;
-    float galHorizon = exp(-R.y * R.y * 4.0) * 0.09;
-    vec3 refl = vec3(0.085, 0.125, 0.195) + vec3(0.08, 0.14, 0.22) * galHorizon + skySample * 0.95 + vec3(0.78, 0.88, 1.0) * starGlints;
+    float galHorizon = exp(-R.y * R.y * 4.0) * 0.07;
+    vec3 refl = vec3(0.048, 0.052, 0.058) + vec3(0.065, 0.068, 0.074) * galHorizon + skySample * 1.05 + vec3(0.90, 0.91, 0.94) * starGlints;
 
     // 2. Analytical ray-sphere reflection of Jupiter / Earth (seam-free)
     if (uPlanetRadius > 0.1) {
@@ -1061,11 +1076,11 @@ export const DROPLET_MIRROR_FRAGMENT = /* glsl */ `
       refl += vec3(0.98, 0.64, 0.30) * uBreachGlow * (0.28 + 0.32 * caustic);
     }
 
-    // 4. Smooth solar specular rolloff + crisp silver-blue Fresnel liquid-chrome rim
+    // 4. Smooth solar specular rolloff + crisp neutral liquid-mercury Fresnel rim
     float rSun = max(0.0, dot(R, sunD));
     float sunGlint = smoothstep(0.985, 0.999, rSun) * 0.58 + safePow(rSun, 36.0) * 0.34;
     float fresnel = safePow(1.0 - ndv, 2.9);
-    vec3 rimSheen = vec3(0.72, 0.88, 1.06) * fresnel * 0.38;
+    vec3 rimSheen = vec3(0.84, 0.88, 0.94) * fresnel * 0.34;
     vec3 specTint = vec3(1.02, 0.96, 0.86) * sunGlint * 0.72;
 
     // Slight cool liquid-mercury curve tint across silhouette

@@ -1,7 +1,7 @@
 @import "tailwindcss";
 
 @theme {
-  --color-canvas: #05070c;
+  --color-canvas: #020305;
   --color-surface: #0d1016;
   --color-elevated: #141923;
   --color-inset: #070b14;
