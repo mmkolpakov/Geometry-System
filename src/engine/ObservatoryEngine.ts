@@ -246,7 +246,8 @@ export class ObservatoryEngine {
       isSoftwareRenderer: isSw,
       uGlobalTime: this.uGlobalTime,
       projectToScreen: (pos) => this.projectToScreen(pos),
-      flyToPoint: (worldPos, offsetDist) => this.cameraRig.flyToPoint(worldPos, offsetDist),
+      flyToPoint: (worldPos, offsetDist, preferredDir) =>
+        this.cameraRig.flyToPoint(worldPos, offsetDist, preferredDir),
       flyToSolarTarget: (worldPos, bodyId, offsetDist, bias) =>
         this.cameraRig.flyToSolarTarget(worldPos, bodyId, offsetDist, bias),
       createStarMaterial: (tempK) => this.createStarMaterial(tempK),

@@ -170,7 +170,30 @@ export class DarkForestScene implements ISceneController {
         opacity: 0.42,
       }),
     );
-    this.bh21BeaconGroup.add(bhCore, bhRing, bhRay);
+    const bhStem = new THREE.Line(
+      new THREE.BufferGeometry().setFromPoints([
+        this.bh21Pos.clone(),
+        new THREE.Vector3(this.bh21Pos.x, 0, this.bh21Pos.z),
+      ]),
+      new THREE.LineBasicMaterial({
+        color: PALETTE.violet,
+        transparent: true,
+        opacity: 0.22,
+      }),
+    );
+    const bhFoot = new THREE.Mesh(
+      new THREE.RingGeometry(0.45, 0.72, 24),
+      new THREE.MeshBasicMaterial({
+        color: PALETTE.violet,
+        transparent: true,
+        opacity: 0.28,
+        side: THREE.DoubleSide,
+        depthWrite: false,
+      }),
+    );
+    bhFoot.rotation.x = -Math.PI / 2;
+    bhFoot.position.set(this.bh21Pos.x, 0, this.bh21Pos.z);
+    this.bh21BeaconGroup.add(bhCore, bhRing, bhRay, bhStem, bhFoot);
     this.bh21BeaconGroup.visible = false;
     this.group.add(this.bh21BeaconGroup);
 
@@ -199,7 +222,30 @@ export class DarkForestScene implements ISceneController {
       ]),
       new THREE.LineBasicMaterial({ color: PALETTE.amber, transparent: true, opacity: 0.46 }),
     );
-    this.dx3906BeaconGroup.add(dxCore, dxRay);
+    const dxStem = new THREE.Line(
+      new THREE.BufferGeometry().setFromPoints([
+        this.dx3906Pos.clone(),
+        new THREE.Vector3(this.dx3906Pos.x, 0, this.dx3906Pos.z),
+      ]),
+      new THREE.LineBasicMaterial({
+        color: PALETTE.amber,
+        transparent: true,
+        opacity: 0.22,
+      }),
+    );
+    const dxFoot = new THREE.Mesh(
+      new THREE.RingGeometry(0.45, 0.72, 24),
+      new THREE.MeshBasicMaterial({
+        color: PALETTE.amber,
+        transparent: true,
+        opacity: 0.28,
+        side: THREE.DoubleSide,
+        depthWrite: false,
+      }),
+    );
+    dxFoot.rotation.x = -Math.PI / 2;
+    dxFoot.position.set(this.dx3906Pos.x, 0, this.dx3906Pos.z);
+    this.dx3906BeaconGroup.add(dxCore, dxRay, dxStem, dxFoot);
     this.dx3906BeaconGroup.visible = false;
     this.group.add(this.dx3906BeaconGroup);
 

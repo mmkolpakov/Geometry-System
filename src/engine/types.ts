@@ -60,7 +60,11 @@ export interface EngineContext {
   readonly isSoftwareRenderer: boolean;
   readonly uGlobalTime: { value: number };
   projectToScreen(pos: THREE.Vector3): ProjectedPoint;
-  flyToPoint(worldPos: THREE.Vector3, offsetDist: number): void;
+  flyToPoint(
+    worldPos: THREE.Vector3,
+    offsetDist: number,
+    preferredDir?: THREE.Vector3,
+  ): void;
   flyToSolarTarget?(
     worldPos: THREE.Vector3,
     bodyId: string,

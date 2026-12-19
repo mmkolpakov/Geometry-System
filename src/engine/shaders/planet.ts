@@ -314,6 +314,57 @@ export const ATMOSPHERE_RIM_FRAGMENT = /* glsl */ `
   }
 `;
 
+/** Multi-star simultaneous colored Rayleigh + Mie atmospheric limb scattering for Trisolaris (Act 02). */
+export const TRISOLARIS_ATMO_FRAGMENT = /* glsl */ `
+  uniform vec3 uSunPos[3];
+  uniform vec3 uSunColors[3];
+  uniform float uSunPower[3];
+  uniform float uIntensity;
+  varying vec3 vWorldPos;
+  varying vec3 vWorldNormal;
+
+  ${GLSL_SAFE_MATH}
+
+  void main() {
+    vec3 N = safeNormalize(vWorldNormal, vec3(0.0, 1.0, 0.0));
+    vec3 V = safeNormalize(cameraPosition - vWorldPos, vec3(0.0, 0.0, 1.0));
+    float ndv = clamp(dot(N, V), 0.0, 1.0);
+    float limbCurve = smoothstep(0.02, 0.36, ndv) * safePow(clamp(1.0 - ndv, 0.0, 1.0), 2.35);
+
+    vec3 scatter = vec3(0.0);
+    float weightSum = 0.0;
+    float g = 0.72;
+    for (int i = 0; i < 3; i++) {
+      if (uSunPower[i] <= 0.001) continue;
+      vec3 d = uSunPos[i] - vWorldPos;
+      float r2 = max(dot(d, d), 0.16);
+      vec3 L = d * inversesqrt(r2);
+      float ndl = dot(N, L);
+      float sunGate = smoothstep(-0.26, 0.28, ndl);
+      float dTw = (ndl - 0.01) * 5.2;
+      float twilight = exp(-(dTw * dTw));
+      float mu = clamp(dot(-L, V), -1.0, 1.0);
+      float ray = 0.75 * (1.0 + mu * mu);
+      float mie = (1.0 - g * g) / safePow(max(0.04, 1.0 + g * g - 2.0 * g * mu), 1.5);
+      float irr = clamp((uSunPower[i] * 2.4) / r2, 0.06, 2.2);
+      vec3 rayCol = mix(vec3(0.32, 0.68, 1.15) * uSunColors[i], vec3(1.24, 0.46, 0.16), twilight * 0.62);
+      vec3 sCol = rayCol * (0.58 * ray + 0.042 * mie) * (0.04 + 0.96 * sunGate);
+      scatter += sCol * irr;
+      weightSum += irr * (0.05 + 0.95 * sunGate);
+    }
+
+    // Hue-preserving soft HDR shoulder (keeps peak <= 1.25)
+    float peak = max(scatter.r, max(scatter.g, scatter.b));
+    float k = max(peak - 0.92, 0.0);
+    float q = min(peak, 0.92) + 0.32 * (1.0 - exp(-k / 0.32));
+    scatter *= q / max(peak, 1e-5);
+
+    float alpha = limbCurve * clamp(weightSum * 0.72, 0.0, 1.15) * uIntensity;
+    if (alpha < 0.005) discard;
+    gl_FragColor = vec4(scatter, clamp(alpha, 0.0, 0.88));
+  }
+`;
+
 export const EARTH_SURFACE_VERTEX = /* glsl */ `
   varying vec2 vUv;
   varying vec3 vWorldPos;
@@ -762,6 +813,8 @@ export const PLANET_BESPOKE_VERTEX = /* glsl */ `
 
 export const PLANET_BESPOKE_FRAGMENT = /* glsl */ `
   uniform sampler2D uMap;
+  uniform sampler2D uNormalMap;
+  uniform float uHasNormalMap;
   uniform vec3 uSunWorldPos;
   uniform float uSunRadius;
   uniform vec3 uShadowMoonPos;
@@ -780,11 +833,19 @@ export const PLANET_BESPOKE_FRAGMENT = /* glsl */ `
   ${GLSL_ECLIPSE_MATH}
 
   void main() {
-    vec3 N = safeNormalize(vWorldNormal, vec3(0.0, 1.0, 0.0));
+    vec3 geomN = safeNormalize(vWorldNormal, vec3(0.0, 1.0, 0.0));
+    vec3 N = geomN;
+    if (uHasNormalMap > 0.5) {
+      vec3 mapN = texture2D(uNormalMap, vUv).xyz * 2.0 - 1.0;
+      vec3 poleAxis = abs(geomN.y) < 0.98 ? vec3(0.0, 1.0, 0.0) : vec3(1.0, 0.0, 0.0);
+      vec3 T = safeNormalize(cross(poleAxis, geomN), vec3(1.0, 0.0, 0.0));
+      vec3 B = cross(geomN, T);
+      N = safeNormalize(geomN + (T * mapN.x + B * mapN.y) * 0.46, geomN);
+    }
     vec3 L = safeNormalize(uSunWorldPos - vWorldPos, vec3(1.0, 0.0, 0.0));
     vec3 V = safeNormalize(cameraPosition - vWorldPos, vec3(0.0, 0.0, 1.0));
-    float ndl = max(0.0, dot(N, L));
-    float ndv = clamp(dot(N, V), 0.0, 1.0);
+    float ndl = max(0.0, dot(N, L)) * smoothstep(-0.08, 0.08, dot(geomN, L));
+    float ndv = clamp(dot(geomN, V), 0.0, 1.0);
     float lat = clamp(vLocalPos.y, -1.0, 1.0);
 
     vec2 uvSample = vUv;

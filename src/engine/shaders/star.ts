@@ -34,17 +34,19 @@ export const GAIA_STAR_FRAGMENT = /* glsl */ `
   varying float vSpikeGain;
 
   void main() {
-    vec2 uv = gl_PointCoord - vec2(0.5);
-    float r = length(uv);
-    if (r > 0.5) discard;
-    float core = exp(-r * r * 30.0);
-    float halo = exp(-r * 6.8) * 0.20;
-    float spikeH = exp(-abs(uv.y) * 28.0) * exp(-abs(uv.x) * 6.5);
-    float spikeV = exp(-abs(uv.x) * 28.0) * exp(-abs(uv.y) * 6.5);
-    float diffraction = (spikeH + spikeV) * 0.18 * vSpikeGain;
-    float intensity = core + halo + diffraction;
-    vec3 col = mix(vColor, vec3(1.0), core * 0.52) * intensity * 1.12;
-    gl_FragColor = vec4(col, intensity * vAlpha);
+    vec2 p = gl_PointCoord * 2.0 - 1.0;
+    float r2 = dot(p, p);
+    if (r2 > 1.0) discard;
+    // Moffat-Airy PSF: sharp diffraction-limited Gaussian core + power-law optical halo
+    float core = exp(-28.0 * r2);
+    float halo = pow(1.0 + 8.0 * r2, -2.5);
+    float edgeTaper = 1.0 - smoothstep(0.72, 1.0, r2);
+    float spikeH = exp(-abs(p.y) * 16.0) * exp(-abs(p.x) * 3.8);
+    float spikeV = exp(-abs(p.x) * 16.0) * exp(-abs(p.y) * 3.8);
+    float diffraction = (spikeH + spikeV) * 0.16 * vSpikeGain;
+    float intensity = (0.86 * core + 0.14 * halo + diffraction) * edgeTaper;
+    vec3 col = mix(vColor, vec3(1.0), core * 0.48) * intensity * 1.14;
+    gl_FragColor = vec4(col, clamp(intensity * vAlpha, 0.0, 1.0));
   }
 `;
 
@@ -63,9 +65,13 @@ export const STAR_SURFACE_VERTEX = /* glsl */ `
     vec3 displaced = position;
     if (uRupture > 0.001) {
       float cr = fbm(nrm * 4.2);
-      float jetAxis = exp(-abs(nrm.y) * 3.0) * smoothstep(-0.35, 0.9, nrm.x);
-      float swell = uRupture * (0.28 + 0.45 * cr + 0.38 * jetAxis);
-      displaced = position * (1.0 + swell);
+      float alignment = clamp(nrm.x, -1.0, 1.0);
+      float waveBias = 0.72 + 0.28 * alignment;
+      float localFrac = smoothstep(0.0, 0.55, uRupture * waveBias * 1.32);
+      float jetAxis = exp(-abs(nrm.y) * 2.8) * smoothstep(-0.25, 0.92, alignment);
+      vec3 pushDir = safeNormalize(nrm * 0.78 + vec3(0.22, 0.0, 0.0), nrm);
+      float swell = localFrac * (0.26 + 0.48 * cr + 0.42 * jetAxis);
+      displaced = position + pushDir * (length(position) * swell);
     }
     vec4 mvPos = modelViewMatrix * vec4(displaced, 1.0);
     vNormal = safeNormalize(normalMatrix * normal, vec3(0.0, 0.0, 1.0));
@@ -176,11 +182,15 @@ export const STAR_SURFACE_FRAGMENT = /* glsl */ `
 
     // Core-outward relativistic photoid disruption cracks (>50,000 K X-ray/UV breakout)
     if (uRupture > 0.001) {
-      float fissureRaw = 1.0 - abs(fbm(pRot * 5.6 + vec3(0.0, uRupture * 0.4, 0.0)) * 2.0 - 1.0);
-      float fissureMask = smoothstep(mix(0.96, 0.26, clamp(uRupture, 0.0, 1.0)), mix(0.99, 0.52, clamp(uRupture, 0.0, 1.0)), fissureRaw);
-      vec3 uvBreakout = vec3(5.5, 7.2, 11.5) * (1.0 + uCoreHeat * 1.8);
-      col = mix(col, uvBreakout, fissureMask * smoothstep(0.04, 0.35, uRupture));
-      col += vec3(0.95, 1.35, 2.15) * uCoreHeat * 0.85;
+      float axisBias = 0.72 + 0.28 * clamp(vLocalPos.x, -1.0, 1.0);
+      float locRupt = clamp(uRupture * axisBias * 1.28, 0.0, 1.0);
+      float fissureRaw = 1.0 - abs(fbm(pRot * 5.6 + vec3(0.0, locRupt * 0.4, 0.0)) * 2.0 - 1.0);
+      float secondaryCrack = 1.0 - abs(fbm(pRot * 11.2 - vec3(locRupt * 0.3, 0.0, 0.0)) * 2.0 - 1.0);
+      float fissure = max(fissureRaw, secondaryCrack * 0.82);
+      float fissureMask = smoothstep(mix(0.96, 0.24, locRupt), mix(0.99, 0.50, locRupt), fissure);
+      vec3 uvBreakout = vec3(5.2, 6.8, 10.8) * (1.0 + uCoreHeat * 1.6);
+      col = mix(col, uvBreakout, fissureMask * smoothstep(0.03, 0.32, locRupt));
+      col += vec3(0.85, 1.25, 2.05) * uCoreHeat * (0.55 + 0.45 * axisBias);
     }
 
     gl_FragColor = vec4(col, 1.0);
@@ -291,7 +301,9 @@ export const POTENTIAL_WELL_VERTEX = /* glsl */ `
         phi -= st.w / dist;
       }
     }
-    return max(-2.35, phi * 0.62);
+    // Smooth GLSL1 tanh compression eliminates polygonal pancake kinks near stellar throats
+    float x = clamp(-phi * 0.34, 0.0, 12.0);
+    return -2.35 * (2.0 / (1.0 + exp(-2.0 * x)) - 1.0);
   }
 
   void main() {
@@ -332,12 +344,15 @@ export const POTENTIAL_WELL_FRAGMENT = /* glsl */ `
         phi -= st.w / dist;
       }
     }
-    float analyticY = max(-2.35, phi * 0.62);
-    float depth = clamp(-analyticY / 2.25, 0.0, 1.0);
+    float x = clamp(-phi * 0.34, 0.0, 12.0);
+    float analyticY = -2.35 * (2.0 / (1.0 + exp(-2.0 * x)) - 1.0);
+    float depth = clamp(-analyticY / 2.35, 0.0, 1.0);
 
-    float contourCoord = analyticY * 5.2;
-    float cDist = abs(fract(contourCoord - 0.5) - 0.5) / max(0.0005, fwidth(contourCoord));
-    float contourLine = 1.0 - smoothstep(0.0, 1.35, cDist);
+    // Equipotential contours derived from uncompressed Newtonian phi with fwidth aliasing damper
+    float contourCoord = phi * 2.35;
+    float fw = max(0.0005, fwidth(contourCoord));
+    float cDist = abs(fract(contourCoord + 0.5) - 0.5) / fw;
+    float contourLine = (1.0 - smoothstep(0.0, 1.35, cDist)) * (1.0 - smoothstep(0.35, 0.78, fw));
 
     vec2 gCoord = vXZ;
     vec2 gDist = abs(fract(gCoord - 0.5) - 0.5) / max(vec2(0.0005), fwidth(gCoord));

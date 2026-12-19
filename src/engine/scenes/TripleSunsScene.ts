@@ -11,9 +11,10 @@ import {
 } from "../../state/observatoryStore";
 import { PALETTE } from "../palette";
 import {
+  ATMOSPHERE_RIM_VERTEX,
   POTENTIAL_WELL_FRAGMENT,
   POTENTIAL_WELL_VERTEX,
-  createAtmosphereRimMaterial,
+  TRISOLARIS_ATMO_FRAGMENT,
   createSolarProminenceLoops,
 } from "../shaders";
 import type {
@@ -49,7 +50,8 @@ function evaluatePotentialY(
     const d = Math.sqrt(dx * dx + dz * dz + dy * dy * 0.35 + 0.24);
     phi -= b.mass / d;
   }
-  return Math.max(-2.35, phi * 0.62);
+  const scaled = Math.min(12, Math.max(0, -phi * 0.34));
+  return -2.35 * (2 / (1 + Math.exp(-2 * scaled)) - 1);
 }
 
 export class TripleSunsScene implements ISceneController {
@@ -134,12 +136,25 @@ export class TripleSunsScene implements ISceneController {
           mat.uniforms.uTime = { value: i * 1.9 };
         }
       } else {
-        this.planetAtmoMat = createAtmosphereRimMaterial(
-          new THREE.Color(0.38, 0.78, 1.35),
-          1.35,
-        );
-        this.planetAtmoMat.side = THREE.FrontSide;
-        mesh.add(new THREE.Mesh(new THREE.SphereGeometry(1.18, 24, 16), this.planetAtmoMat));
+        this.planetAtmoMat = new THREE.ShaderMaterial({
+          vertexShader: ATMOSPHERE_RIM_VERTEX,
+          fragmentShader: TRISOLARIS_ATMO_FRAGMENT,
+          uniforms: {
+            uSunPos: {
+              value: [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()],
+            },
+            uSunColors: {
+              value: [new THREE.Color(1, 0.9, 0.7), new THREE.Color(1, 0.7, 0.5), new THREE.Color(0.8, 0.9, 1)],
+            },
+            uSunPower: { value: [1.0, 1.0, 1.0] },
+            uIntensity: { value: 1.35 },
+          },
+          transparent: true,
+          depthWrite: false,
+          side: THREE.FrontSide,
+          blending: THREE.AdditiveBlending,
+        });
+        mesh.add(new THREE.Mesh(new THREE.SphereGeometry(1.16, 24, 16), this.planetAtmoMat));
       }
       this.group.add(mesh);
       this.tripleMeshes.push(mesh);
@@ -453,24 +468,20 @@ export class TripleSunsScene implements ISceneController {
           ptLight.intensity = THREE.MathUtils.clamp(0.8 + Math.sqrt(Math.max(0.01, b.luminosity)) * 2.2, 0.7, 5.5);
         }
       } else if (this.planetAtmoMat) {
-        // Track dominant star by luminous flux / dist^2 instead of hardcoded star 0
-        let bestIdx = 0;
-        let bestWeight = -1;
-        for (let sIdx = 0; sIdx < Math.min(3, bodies.length); sIdx++) {
+        // Feed all 3 suns independently into Trisolaris multi-star atmospheric scattering shader
+        const sPos = this.planetAtmoMat.uniforms.uSunPos.value as THREE.Vector3[];
+        const sCol = this.planetAtmoMat.uniforms.uSunColors.value as THREE.Color[];
+        const sPow = this.planetAtmoMat.uniforms.uSunPower.value as number[];
+        for (let sIdx = 0; sIdx < 3; sIdx++) {
           const sb = bodies[sIdx];
-          if (sb.kind !== "star") continue;
-          const dx = sb.pos[0] - b.pos[0];
-          const dy = sb.pos[1] - b.pos[1];
-          const dz = sb.pos[2] - b.pos[2];
-          const w = sb.luminosity / Math.max(0.05, dx * dx + dy * dy + dz * dz);
-          if (w > bestWeight) {
-            bestWeight = w;
-            bestIdx = sIdx;
+          if (sb && sb.kind === "star") {
+            sPos[sIdx].set(sb.pos[0] - comX, sb.pos[1] - comY, sb.pos[2] - comZ);
+            const [sr, sg, sbC] = kelvinToLinearRgb(sb.tempK);
+            sCol[sIdx].setRGB(sr, sg, sbC);
+            sPow[sIdx] = Math.max(0.05, Math.sqrt(Math.max(0.01, sb.luminosity)));
+          } else {
+            sPow[sIdx] = 0;
           }
-        }
-        const domStar = this.tripleMeshes[bestIdx];
-        if (domStar) {
-          this.planetAtmoMat.uniforms.uSunWorldPos.value.copy(domStar.position);
         }
       }
 

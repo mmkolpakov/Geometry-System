@@ -161,11 +161,17 @@ export class ObservatoryCameraRig {
     }
   }
 
-  flyToPoint(worldPos: THREE.Vector3, offsetDist: number): void {
+  flyToPoint(
+    worldPos: THREE.Vector3,
+    offsetDist: number,
+    preferredDir?: THREE.Vector3,
+  ): void {
     this.flyToTrackedId = null;
     this.hasLastTrackedPos = false;
     this.targetCamLook.copy(worldPos);
-    const dir = this.tmpVec.copy(this.camera.position).sub(worldPos);
+    const dir = preferredDir
+      ? this.tmpVec.copy(preferredDir)
+      : this.tmpVec.copy(this.camera.position).sub(worldPos);
     if (dir.lengthSq() < 0.01) dir.set(0.4, 0.35, 0.85);
     dir.normalize().multiplyScalar(offsetDist);
     this.targetCamPos.copy(worldPos).add(dir);

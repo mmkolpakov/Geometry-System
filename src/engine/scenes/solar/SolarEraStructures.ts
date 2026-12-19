@@ -189,10 +189,7 @@ export class SolarEraStructures {
       assets.hullPBR,
       "gravity-bluespace",
     );
-    const gbKey = new THREE.PointLight("#d8e8ff", 0.45, 2.2, 1.4);
-    gbKey.position.set(0.35, 0.45, 0.55);
-    this.gravityBlueSpace.add(gbKey);
-    const gbFallbackChildren = [...this.gravityBlueSpace.children].filter((c) => c !== gbKey);
+    const gbFallbackChildren = [...this.gravityBlueSpace.children];
     const gbClamp = (root: THREE.Object3D): void => {
       root.traverse((obj) => {
         const mesh = obj as THREE.Mesh;
@@ -200,6 +197,7 @@ export class SolarEraStructures {
         const fix = (m: THREE.Material): THREE.Material => {
           const c = m.clone();
           if (c instanceof THREE.MeshStandardMaterial) {
+            c.envMapIntensity = Math.max(c.envMapIntensity, 1.35);
             c.roughness = Math.max(c.roughness, 0.36);
             c.emissiveIntensity = Math.min(c.emissiveIntensity, 0.85);
           }
@@ -426,7 +424,29 @@ export class SolarEraStructures {
 
     void assets.loadNormalizedGLB("./models/bunker_oneill.glb", extent).then((hero) => {
       if (!hero) return;
-      // Preserve the baked finishes. Registry clones share their materials.
+      // Local architectural IBL & habitat-window readability inside gas-giant umbra (zero global PointLights)
+      const tint = new THREE.Color(accentHex);
+      hero.traverse((obj) => {
+        const mesh = obj as THREE.Mesh;
+        if (!mesh.isMesh) return;
+        const tune = (m: THREE.Material): THREE.Material => {
+          const c = m.clone();
+          if (c instanceof THREE.MeshStandardMaterial) {
+            c.envMapIntensity = Math.max(c.envMapIntensity, 1.35);
+            c.roughness = Math.max(c.roughness, 0.34);
+            if (c.emissiveIntensity <= 0.02) {
+              c.emissive.copy(tint);
+              c.emissiveIntensity = 0.055;
+            } else {
+              c.emissiveIntensity = Math.min(c.emissiveIntensity, 0.85);
+            }
+          }
+          return c;
+        };
+        mesh.material = Array.isArray(mesh.material)
+          ? mesh.material.map(tune)
+          : tune(mesh.material);
+      });
       hero.position.set(...pos);
       hero.rotation.set(...rotEuler);
       hero.userData.spinner = hero.getObjectByName("bunker_oneill_root");
@@ -450,27 +470,14 @@ export class SolarEraStructures {
     for (const spec of jupSpecs) {
       this.mountBunkerHero(this.bunkerJupiterRoot, spec.pos, spec.rot, 0.25, "bunker-jupiter", spec.accent);
     }
-    const jupShine = new THREE.PointLight("#e2b278", 0.36, 2.6, 1.4);
-    jupShine.position.set(0.18, 0.12, -0.22);
-    const jupRim = new THREE.PointLight("#8ab8ff", 0.18, 2.4, 1.4);
-    jupRim.position.set(-0.22, -0.10, 0.24);
-    this.bunkerJupiterRoot.add(jupShine, jupRim);
 
     // Book III Canon: Halo City sits in Jupiter's shadow/L2 cluster
     this.mountBunkerHero(this.haloCityRoot, [0, 0, 0], [0.2, 0.6, 0], 0.27, "halo-city", "#9ce4ff");
-    const haloShine = new THREE.PointLight("#d8ae7c", 0.28, 2.2, 1.4);
-    haloShine.position.set(0.16, 0.1, -0.18);
-    this.haloCityRoot.add(new THREE.PointLight("#9ce4ff", 0.16, 1.8, 1.4), haloShine);
 
-    // Saturn Shadow Bunker Ring Cities
+    // Saturn, Uranus & Neptune Shadow Bunker Ring Cities (zero extra PointLights -> zero shader-recompile hitch)
     this.mountBunkerHero(this.bunkerSaturnRoot, [0, 0, 0], [-0.15, 0.5, 0.2], 0.24, "bunker-saturn", "#ffd480");
-    this.bunkerSaturnRoot.add(new THREE.PointLight("#ebd298", 0.26, 2.0, 1.4));
-
     this.mountBunkerHero(this.bunkerUranusRoot, [0, 0, 0], [0.22, -0.3, 0.15], 0.21, "bunker-uranus", "#8ce8d8");
-    this.bunkerUranusRoot.add(new THREE.PointLight("#8ce8d8", 0.14, 1.6, 1.5));
-
     this.mountBunkerHero(this.bunkerNeptuneRoot, [0, 0, 0], [-0.2, 0.35, -0.15], 0.21, "bunker-neptune", "#8eb8ff");
-    this.bunkerNeptuneRoot.add(new THREE.PointLight("#8eb8ff", 0.14, 1.6, 1.5));
 
     for (const [id, rad] of [
       ["jupiter", 0.34],

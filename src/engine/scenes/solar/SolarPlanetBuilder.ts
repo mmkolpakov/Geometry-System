@@ -198,6 +198,13 @@ export class SolarPlanetBuilder {
         const map = cfg.texFile
           ? assets.loadImageTexture(`./textures/${cfg.texFile}`)
           : assets.uranusTex;
+        const normalMap = cfg.normalFile
+          ? assets.loadImageTexture(`./textures/${cfg.normalFile}`, false)
+          : null;
+        if (normalMap) {
+          normalMap.wrapS = THREE.RepeatWrapping;
+          normalMap.wrapT = THREE.ClampToEdgeWrapping;
+        }
         const kindMap: Record<string, number> = {
           mars: 0,
           venus: 1,
@@ -210,6 +217,8 @@ export class SolarPlanetBuilder {
           fragmentShader: PLANET_BESPOKE_FRAGMENT,
           uniforms: {
             uMap: { value: map },
+            uNormalMap: { value: normalMap ?? map },
+            uHasNormalMap: { value: normalMap ? 1.0 : 0.0 },
             uSunWorldPos: { value: new THREE.Vector3(0, 0, 0) },
             uSunRadius: { value: PLANET_VISUALS.sun.radius },
             uShadowMoonPos: { value: new THREE.Vector3(999, 0, 0) },

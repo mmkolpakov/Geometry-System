@@ -78,6 +78,8 @@ export class PhotoidTimeScene implements ISceneController {
   private gargantuaGroup = new THREE.Group();
   private tmpClockPosA = new THREE.Vector3();
   private tmpClockPosB = new THREE.Vector3();
+  private readonly strikeBroadsideDir = new THREE.Vector3(0, 0.31, 0.95).normalize();
+  private readonly dilationFrameDir = new THREE.Vector3(0.24, 0.34, 0.91).normalize();
 
   private lastMode: "strike" | "dilation" = "strike";
   private lastFocusCounter = 0;
@@ -265,14 +267,22 @@ export class PhotoidTimeScene implements ISceneController {
         uniform float uPostCycle;
         varying float vAlpha;
         varying float vHeat;
+        varying float vBeam;
         void main() {
           float theta = aSeed.x * 6.2831853;
           float phi = acos(2.0 * aSeed.y - 1.0);
           float speed = 0.85 + aSeed.z * 2.65;
-          // Bias subtle relativistic jet anisotropy along +X impact axis
+          // Bias relativistic jet anisotropy along +X impact axis
           vec3 dir = normalize(vec3(sin(phi) * cos(theta) + 0.42, cos(phi) * 0.78, sin(phi) * sin(theta)));
           float r = 0.25 + uPostCycle * speed * 1.45;
           vec3 pos = dir * r;
+          // Normalized relativistic Doppler beaming factor delta^3 / delta_max^3
+          vec3 wPos = (modelMatrix * vec4(pos, 1.0)).xyz;
+          vec3 viewDir = normalize(cameraPosition - wPos);
+          float beta = 0.52;
+          float mu = clamp(dot(dir, viewDir), -1.0, 1.0);
+          float ratio = (1.0 - beta) / max(1.0 - beta * mu, 1e-4);
+          vBeam = 0.42 + 0.58 * clamp(ratio * ratio * ratio, 0.0, 1.0);
           vHeat = clamp(1.0 - uPostCycle * (0.45 + 0.45 * aSeed.w), 0.0, 1.0);
           vAlpha = smoothstep(0.02, 0.14, uPostCycle) * (1.0 - smoothstep(0.68, 1.0, uPostCycle));
           vec4 mv = modelViewMatrix * vec4(pos, 1.0);
@@ -283,14 +293,15 @@ export class PhotoidTimeScene implements ISceneController {
       fragmentShader: /* glsl */ `
         varying float vAlpha;
         varying float vHeat;
+        varying float vBeam;
         void main() {
           vec2 uv = gl_PointCoord - 0.5;
           float r = length(uv);
           if (r > 0.5 || vAlpha < 0.01) discard;
           float core = exp(-r * r * 18.0);
-          vec3 hot = vec3(1.62, 1.54, 1.45);
-          vec3 ember = vec3(1.35, 0.54, 0.16);
-          vec3 col = mix(ember, hot, vHeat);
+          vec3 hot = vec3(1.52, 1.46, 1.42);
+          vec3 ember = vec3(1.28, 0.50, 0.15);
+          vec3 col = mix(ember, hot, vHeat) * vBeam;
           gl_FragColor = vec4(col, core * vAlpha * 0.85);
         }
       `,
@@ -456,9 +467,17 @@ export class PhotoidTimeScene implements ISceneController {
       this.lastMode = state.photoidMode;
       this.lastFocusCounter = state.photoidFocusCounter;
       if (isStrike) {
-        ctx.flyToPoint(new THREE.Vector3(0, 0, 0), aspect < 0.85 ? 9.6 : 7.6);
+        ctx.flyToPoint(
+          new THREE.Vector3(0, 0, 0),
+          aspect < 0.85 ? 9.6 : 8.4,
+          this.strikeBroadsideDir,
+        );
       } else {
-        ctx.flyToPoint(new THREE.Vector3(0, 0.1, 0), aspect < 0.85 ? 8.8 : 5.6);
+        ctx.flyToPoint(
+          new THREE.Vector3(0, 0.1, 0),
+          aspect < 0.85 ? 8.8 : 5.6,
+          this.dilationFrameDir,
+        );
       }
     }
 
