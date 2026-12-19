@@ -1,5 +1,5 @@
 import { create } from "zustand";
-import { ASTRO } from "../domain/constants";
+import { SOLAR_ERA_DEFAULT_YEARS } from "../domain/constants";
 import type { OrbitalElement } from "../domain/kepler";
 import type {
   Body3D,
@@ -571,7 +571,7 @@ export const useObservatoryStore = create<ObservatoryState>((set, get) => ({
   hrStars: [],
 
   solarEra: urlInit.solarEra ?? DEFAULT_OBSERVATORY_PARAMS.solarEra,
-  solarYears: ASTRO.SOLAR_DEFAULT_YEARS,
+  solarYears: SOLAR_ERA_DEFAULT_YEARS[urlInit.solarEra ?? DEFAULT_OBSERVATORY_PARAMS.solarEra],
   solarPhysicalScale: urlInit.solarPhysicalScale ?? false,
   showSolarOrbits: true,
   solarPlaying: true,

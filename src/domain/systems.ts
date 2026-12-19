@@ -36,7 +36,7 @@ export interface SystemSnapshot {
 }
 
 export const SYSTEM_DURATION: Record<SystemId, number> = {
-  solar: 165,
+  solar: 450,
 };
 
 /** Official IAU / MPC confirmed moon counts as of Dec 2026. */
@@ -143,22 +143,23 @@ export interface MoonKeplerSpec {
   periodDays: number; // Negative = retrograde
   inclinationDeg: number; // Relative to ecliptic
   raanDeg: number;
+  raanRateDegPerYr?: number; // Secular nodal precession (deg/Julian year) relative to Laplace plane
   meanAnomalyJ2000Deg: number;
 }
 
-/** Major non-Galilean planetary moons using real J2000 sidereal periods & inclinations. */
+/** Major non-Galilean planetary moons using real J2000 sidereal periods, inclinations & nodal precession. */
 export const MAJOR_KEPLER_MOONS: readonly MoonKeplerSpec[] = [
-  { id: "phobos", parentId: "mars", periodDays: 0.31891, inclinationDeg: 26.0, raanDeg: 47.0, meanAnomalyJ2000Deg: 90 },
-  { id: "deimos", parentId: "mars", periodDays: 1.26244, inclinationDeg: 27.6, raanDeg: 47.0, meanAnomalyJ2000Deg: 210 },
+  { id: "phobos", parentId: "mars", periodDays: 0.31891, inclinationDeg: 26.0, raanDeg: 47.0, raanRateDegPerYr: -158.8, meanAnomalyJ2000Deg: 90 },
+  { id: "deimos", parentId: "mars", periodDays: 1.26244, inclinationDeg: 27.6, raanDeg: 47.0, raanRateDegPerYr: -6.58, meanAnomalyJ2000Deg: 210 },
   { id: "enceladus", parentId: "saturn", periodDays: 1.37022, inclinationDeg: 26.73, raanDeg: 169.5, meanAnomalyJ2000Deg: 65 },
   { id: "rhea", parentId: "saturn", periodDays: 4.51821, inclinationDeg: 26.9, raanDeg: 169.5, meanAnomalyJ2000Deg: 175 },
   { id: "titan", parentId: "saturn", periodDays: 15.94542, inclinationDeg: 26.7, raanDeg: 169.5, meanAnomalyJ2000Deg: 300 },
-  { id: "iapetus", parentId: "saturn", periodDays: 79.3215, inclinationDeg: 17.28, raanDeg: 140.0, meanAnomalyJ2000Deg: 22 },
+  { id: "iapetus", parentId: "saturn", periodDays: 79.3215, inclinationDeg: 17.28, raanDeg: 140.0, raanRateDegPerYr: -0.11, meanAnomalyJ2000Deg: 22 },
   // Uranus has 97.77 deg axial tilt -> regular moons orbit nearly perpendicular to ecliptic
   { id: "titania", parentId: "uranus", periodDays: 8.70623, inclinationDeg: 97.8, raanDeg: 167.0, meanAnomalyJ2000Deg: 50 },
   { id: "oberon", parentId: "uranus", periodDays: 13.46324, inclinationDeg: 97.8, raanDeg: 167.0, meanAnomalyJ2000Deg: 220 },
-  // Triton orbits Neptune retrograde at 156.87 deg ecliptic inclination
-  { id: "triton", parentId: "neptune", periodDays: -5.87685, inclinationDeg: 156.87, raanDeg: 220.0, meanAnomalyJ2000Deg: 135 },
+  // Triton orbits Neptune retrograde at 156.87 deg ecliptic inclination (680-yr nodal precession)
+  { id: "triton", parentId: "neptune", periodDays: -5.87685, inclinationDeg: 156.87, raanDeg: 220.0, raanRateDegPerYr: -0.53, meanAnomalyJ2000Deg: 135 },
   // Charon binary partner around Pluto at ~119.6 deg obliquity
   { id: "charon", parentId: "pluto", periodDays: 6.38723, inclinationDeg: 119.6, raanDeg: 223.0, meanAnomalyJ2000Deg: 45 },
 ];
@@ -174,7 +175,7 @@ export function majorMoonUnitDirectionEcl(
     spec.meanAnomalyJ2000Deg * deg2rad +
     (2 * Math.PI * days) / spec.periodDays;
   const i = spec.inclinationDeg * deg2rad;
-  const om = spec.raanDeg * deg2rad;
+  const om = (spec.raanDeg + (spec.raanRateDegPerYr ?? 0) * years) * deg2rad;
   const xp = Math.cos(phase);
   const yp = Math.sin(phase);
   const cosO = Math.cos(om);

@@ -409,6 +409,7 @@ export const EN_STRINGS: UIStringsSchema = {
     cccPastAeon: "Past aeon (I⁺)",
     cccNextAeon: "Next aeon (B)",
     trisolarisPlanet: "Trisolaris",
+    solInCassiopeia: "Sol (Cassiopeia)",
   },
   solarBodyNames: {
     sun: "Sun",

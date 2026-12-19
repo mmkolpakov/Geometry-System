@@ -21,15 +21,11 @@ export const SURFACE_SKY_FRAGMENT = /* glsl */ `
   uniform float uTempNorm;
   uniform float uDaylight;
   uniform float uTime;
+  uniform vec3 uGalacticNorth;
+  uniform vec3 uGalacticCenter;
   varying vec3 vDir;
 
   ${GLSL_SAFE_MATH}
-
-  float hash31(vec3 p) {
-    p = fract(p * 0.1031);
-    p += dot(p, p.yzx + 33.33);
-    return fract((p.x + p.y) * p.z);
-  }
 
   void main() {
     vec3 d = safeNormalize(vDir, vec3(0.0, 1.0, 0.0));
@@ -132,24 +128,17 @@ export const SURFACE_SKY_FRAGMENT = /* glsl */ `
     float venusBand = exp(-(dVenus * dVenus)) * twilightDome * (1.0 - uTempNorm * 0.45);
     sky += vec3(0.28, 0.12, 0.22) * venusBand * 0.55;
 
-    // Night sky Milky Way rift & crisp pinpoint stars (strictly suppressed in daylight)
+    // Authentic IAU J2000 Milky Way band & Sgr A* galactic bulge (real Gaia DR3 stars render via Points mesh)
     float nightFactor = (1.0 - smoothstep(0.04, 0.35, uDaylight)) * smoothstep(0.01, 0.22, d.y);
     if (nightFactor > 0.01) {
-      float dGal = d.x * 0.52 + d.z * 0.68 - 0.14;
-      float galRift = sin(d.x * 11.0 - d.z * 9.0) * 0.5 + 0.5;
-      float galArch = exp(-(dGal * dGal) * 14.0) * (0.68 + 0.32 * galRift);
-      sky += vec3(0.025, 0.048, 0.095) * galArch * nightFactor;
-
-      vec3 cell = floor(d * 240.0);
-      float h = hash31(cell);
-      if (h > 0.991) {
-        vec3 jitter = vec3(fract(h * 17.3), fract(h * 41.7), fract(h * 83.1)) - 0.5;
-        vec3 center = safeNormalize(cell + 0.5 + jitter * 0.7, d);
-        float ang = length(d - center) * 240.0;
-        float twinkle = exp(-ang * ang * 26.0) * (0.48 + 0.52 * fract(h * 137.0));
-        vec3 sCol = mix(vec3(0.76, 0.86, 1.0), vec3(1.0, 0.88, 0.72), fract(h * 53.0));
-        sky += sCol * twinkle * nightFactor * 1.5;
-      }
+      vec3 gN = safeNormalize(uGalacticNorth, vec3(0.0, 1.0, 0.0));
+      vec3 gC = safeNormalize(uGalacticCenter, vec3(0.0, 0.0, -1.0));
+      float galLat = dot(d, gN);
+      float bulge = smoothstep(-0.22, 0.88, dot(d, gC));
+      float band = exp(-(galLat * galLat) * (16.5 - 5.5 * bulge));
+      float dustRift = 1.0 - 0.56 * exp(-(galLat * galLat) * 95.0) * (0.55 + 0.45 * sin(dot(d, gC) * 14.0 + galLat * 24.0));
+      vec3 mwCol = mix(vec3(0.024, 0.044, 0.088), vec3(0.075, 0.064, 0.056), bulge * 0.65);
+      sky += mwCol * band * dustRift * (0.68 + 0.72 * bulge) * nightFactor;
     }
 
     // Match lower hemisphere smoothly to horizon airlight so hills never hit a black seam

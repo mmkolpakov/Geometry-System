@@ -1014,11 +1014,11 @@ export class SolarPlanetBuilder {
     const mrScale = solarSpeed <= 12 ? 1 : Math.min(1, 0.08 * (12 / Math.max(12, solarSpeed)));
     const oScale = solarSpeed <= 12 ? 1 : Math.min(1, 0.28 * (12 / Math.max(12, solarSpeed)));
 
-    // Only realign moons on an explicit epoch reset; otherwise integrate smoothly so speed changes never jump
-    if (Math.abs(deltaYr) < 1e-5) {
-      this.moonAccumYears = ASTRO.SOLAR_DEFAULT_YEARS;
-      this.marsMoonAccumYears = ASTRO.SOLAR_DEFAULT_YEARS;
-      this.outerMoonAccumYears = ASTRO.SOLAR_DEFAULT_YEARS;
+    // Snap moons to exact astronomical ephemeris on reset, era switch, or epoch scrub (|stepYr| > 0.25 yr)
+    if (Math.abs(deltaYr) < 1e-5 || Math.abs(stepYr) > 0.25) {
+      this.moonAccumYears = solarYears;
+      this.marsMoonAccumYears = solarYears;
+      this.outerMoonAccumYears = solarYears;
     } else {
       this.moonAccumYears += stepYr * mScale;
       this.marsMoonAccumYears += stepYr * mrScale;
@@ -1028,19 +1028,34 @@ export class SolarPlanetBuilder {
     const marsMoonYears = this.marsMoonAccumYears;
     const outerMoonYears = this.outerMoonAccumYears;
 
-    // Keep Earth's Moon & Galilean ephemeris orbit rings synced across nodal precession & physical scale switches
+    // Keep ephemeris & precessing Kepler moon orbit rings synced across nodal precession & physical scale switches
     if (
       this.lastMoonOrbitPhysical !== physical ||
       Math.abs(moonYears - this.lastMoonOrbitRebuildYr) > 0.45
     ) {
       this.lastMoonOrbitPhysical = physical;
       this.lastMoonOrbitRebuildYr = moonYears;
-      for (const mId of ["moon", "io", "europa", "ganymede", "callisto"] as const) {
+      for (const mId of [
+        "moon",
+        "io",
+        "europa",
+        "ganymede",
+        "callisto",
+        "phobos",
+        "deimos",
+        "iapetus",
+        "triton",
+      ] as const) {
         const entry = this.moonMeshes.get(mId);
         const line = this.moonOrbitLines.get(mId);
         if (entry && line) {
           const orbR = physical ? entry.spec.physicalOrbitRadius : entry.spec.orbitRadius;
-          const mEpoch = mId === "moon" ? moonYears : outerMoonYears;
+          const mEpoch =
+            mId === "moon"
+              ? moonYears
+              : mId === "phobos" || mId === "deimos"
+                ? marsMoonYears
+                : outerMoonYears;
           this.rebuildMoonOrbitGeometry(line, entry.spec, orbR, mEpoch);
         }
       }

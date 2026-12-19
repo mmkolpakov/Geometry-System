@@ -409,6 +409,7 @@ export const RU_STRINGS: UIStringsSchema = {
     cccPastAeon: "Прошлый эон (I⁺)",
     cccNextAeon: "Новый эон (B)",
     trisolarisPlanet: "Трисолярис",
+    solInCassiopeia: "Солнце (Кассиопея)",
   },
   solarBodyNames: {
     sun: "Солнце",

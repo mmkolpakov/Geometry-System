@@ -408,6 +408,7 @@ export const ZH_CN_STRINGS: UIStringsSchema = {
     cccPastAeon: "上一世代 (I⁺)",
     cccNextAeon: "下一世代 (B)",
     trisolarisPlanet: "三体行星",
+    solInCassiopeia: "太阳（仙后座）",
   },
   solarBodyNames: {
     sun: "太阳",

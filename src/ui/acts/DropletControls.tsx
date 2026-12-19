@@ -1,5 +1,6 @@
 import { useShallow } from "zustand/react/shallow";
 import { UI_STRINGS } from "../../content/uiStrings";
+import { ASTRO } from "../../domain/constants";
 import { evaluateNuclearPasta } from "../../domain/sagaPhysics";
 import type { PulseSoundKind } from "../../engine/cosmicAudio";
 import { useObservatoryStore, type DepthLevel } from "../../state/observatoryStore";
@@ -125,6 +126,7 @@ export function DropletControls({
               setAct("red-coast");
               patch({
                 solarEra: "crisis-deterrence",
+                solarYears: ASTRO.SOLAR_CRISIS_YEARS,
                 selectedSolarBody: "doomsday-fleet",
               });
               requestFlyToSelected();

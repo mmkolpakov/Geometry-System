@@ -8,6 +8,24 @@ import { hashIndex } from "../domain/random";
 import { useObservatoryStore } from "../state/observatoryStore";
 import { GAIA_STAR_FRAGMENT, GAIA_STAR_VERTEX } from "./shaders";
 
+let cachedGaiaF32: Float32Array | null = null;
+const gaiaListeners = new Set<(f32: Float32Array) => void>();
+
+export function getCachedGaiaCatalog(): Float32Array | null {
+  return cachedGaiaF32;
+}
+
+export function subscribeGaiaCatalog(cb: (f32: Float32Array) => void): () => void {
+  if (cachedGaiaF32) {
+    cb(cachedGaiaF32);
+    return () => {};
+  }
+  gaiaListeners.add(cb);
+  return () => {
+    gaiaListeners.delete(cb);
+  };
+}
+
 export function buildAmbientFallbackStars(dpr: number): THREE.Points {
   const count = 2400;
   const positions = new Float32Array(count * 3);
@@ -57,6 +75,9 @@ export async function loadRealGaiaStarfield(
     const buf = await resp.arrayBuffer();
     if (isDisposed()) return;
     const f32 = new Float32Array(buf);
+    cachedGaiaF32 = f32;
+    for (const cb of gaiaListeners) cb(f32);
+    gaiaListeners.clear();
     const stride = 6;
     const count = Math.floor(f32.length / stride);
     if (count < 100) return;

@@ -402,6 +402,7 @@ export class SolarEraStructures {
   update(
     dt: number,
     elapsed: number,
+    solarYears: number,
     physical: boolean,
     planetRoots: Map<string, THREE.Group>,
     planetSurfaces: Map<string, THREE.Mesh>,
@@ -450,13 +451,17 @@ export class SolarEraStructures {
     if (this.plutoVaultGroup) this.plutoVaultGroup.visible = isBunker;
 
     if (isCrisis && this.staircaseProbe && this.gravityBlueSpace) {
+      const crisisDtYr = Math.max(-40, Math.min(180, solarYears - 208.5));
       const spAu = this.staircaseProbe.userData.baseAu as { x: number; y: number; z: number };
-      solarScalePoint(spAu.x, spAu.y, spAu.z, physical, this.staircaseProbe.position);
+      // Outbound Staircase cruise toward Alpha Centauri direction (visualized gently across book decades)
+      const spScale = Math.max(0.45, 1 + crisisDtYr * 0.018);
+      solarScalePoint(spAu.x * spScale, spAu.y * spScale, spAu.z * spScale, physical, this.staircaseProbe.position);
       this.staircaseProbe.scale.setScalar(physical ? 0.08 : 1.0);
       this.staircaseProbe.lookAt(0, 0, 0);
 
       const gbAu = this.gravityBlueSpace.userData.baseAu as { x: number; y: number; z: number };
-      solarScalePoint(gbAu.x, gbAu.y, gbAu.z, physical, this.gravityBlueSpace.position);
+      const gbScale = Math.max(0.55, 1 + crisisDtYr * 0.014);
+      solarScalePoint(gbAu.x * gbScale, gbAu.y * gbScale, gbAu.z * gbScale, physical, this.gravityBlueSpace.position);
       this.gravityBlueSpace.scale.setScalar(physical ? 0.08 : 1.0);
       this.gravityBlueSpace.lookAt(0, 0, 0);
 
@@ -466,11 +471,12 @@ export class SolarEraStructures {
           const jupKm = SOLAR_BODY_RADIUS_KM.get("jupiter");
           const jupR = getPlanetVisualRadius("jupiter", jupKm, PLANET_VISUALS.jupiter.radius, physical);
           this.tmpDir.copy(jup.position).normalize();
-          const standoff = physical ? jupR * 2.8 : 0.85;
+          // Keep fleet cleanly outside Callisto's orbit (physical 0.088, overview 1.02)
+          const standoff = physical ? jupR * 4.6 : 1.14;
           this.crisisDoomsdayFleet.position
             .copy(jup.position)
             .addScaledVector(this.tmpDir, -standoff);
-          this.crisisDoomsdayFleet.position.y += physical ? 0.012 : 0.14;
+          this.crisisDoomsdayFleet.position.y += physical ? 0.014 : 0.16;
           this.crisisDoomsdayFleet.scale.setScalar(physical ? 0.055 : 0.48);
           this.crisisDoomsdayFleet.lookAt(0, 0, 0);
         }
@@ -491,11 +497,12 @@ export class SolarEraStructures {
         const baseR = PLANET_VISUALS[id]?.radius ?? 0.25;
         const propR = getPlanetVisualRadius(id, radiusKm, baseR, physical);
         const relScale = propR / baseR;
+        // Keep Saturn bunker cities cleanly outside Iapetus's orbit (physical 0.125, overview 1.28)
         const overviewOffset =
-          id === "saturn" ? 1.34 : id === "jupiter" ? 1.22 : id === "uranus" ? 0.84 : 0.78;
+          id === "saturn" ? 1.44 : id === "jupiter" ? 1.22 : id === "uranus" ? 0.84 : 0.78;
         const offset = physical
           ? id === "saturn"
-            ? propR * 4.8
+            ? propR * 6.8
             : propR * 4.4
           : overviewOffset;
 

@@ -2,10 +2,11 @@ import { Radio } from "lucide-react";
 import { useMemo, useState } from "react";
 import { useShallow } from "zustand/react/shallow";
 import { UI_STRINGS } from "../../content/uiStrings";
-import { ASTRO } from "../../domain/constants";
+import { ASTRO, SOLAR_ERA_DEFAULT_YEARS } from "../../domain/constants";
 import {
   PLANET_MOON_COUNTS_2026,
   propagateDeepSpaceProbe,
+  solarDate,
   SYSTEM_BODIES,
   systemSnapshot,
 } from "../../domain/systems";
@@ -143,7 +144,12 @@ export function RedCoastControls({
       {/* Solar System Era Switcher */}
       <div className="obs-card space-y-1.5 rounded-xl p-2.5">
         <div className="flex flex-col gap-0.5 text-xs text-ink-secondary">
-          <span>{ui.solarEraLabel}</span>
+          <div className="flex items-center justify-between gap-2">
+            <span>{ui.solarEraLabel}</span>
+            <span className="font-mono-tabular text-[11px] text-cyan">
+              {solarDate(solarYears).toISOString().slice(0, 10)}
+            </span>
+          </div>
           <span className="font-mono-tabular text-[11px] leading-snug text-amber">
             {ui.solarEras[solarEra].badge}
           </span>
@@ -159,6 +165,7 @@ export function RedCoastControls({
                 aria-pressed={active}
                 onClick={() => {
                   const nextEra = id as SolarEra;
+                  const nextYears = SOLAR_ERA_DEFAULT_YEARS[nextEra];
                   const nextAllowed: readonly string[] = [
                     ...TARGET_ORDER,
                     ...(nextEra === "real-2026" ? REAL_2026_TARGETS : []),
@@ -174,11 +181,12 @@ export function RedCoastControls({
                           : "earth";
                     patch({
                       solarEra: nextEra,
+                      solarYears: nextYears,
                       selectedSolarBody: fallbackBody,
                       solarFramePreset: null,
                     });
                   } else {
-                    patch({ solarEra: nextEra });
+                    patch({ solarEra: nextEra, solarYears: nextYears });
                   }
                 }}
                 className={`rounded-lg px-2 py-1.5 text-xs transition ${
@@ -192,6 +200,15 @@ export function RedCoastControls({
             );
           })}
         </div>
+        <SliderControl
+          label={locale === "ru" ? "Год (эфемерида)" : locale === "zh-CN" ? "纪元年" : "Epoch Year"}
+          valueText={`${Math.round(2000 + solarYears)} CE`}
+          min={0}
+          max={420}
+          step={0.5}
+          value={Math.max(0, Math.min(420, solarYears))}
+          onChange={(v) => patch({ solarYears: v })}
+        />
       </div>
 
       {/* Real 2026 Orbital Strip */}

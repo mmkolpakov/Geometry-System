@@ -375,6 +375,7 @@ export interface UIStringsSchema {
     cccPastAeon: string;
     cccNextAeon: string;
     trisolarisPlanet: string;
+    solInCassiopeia: string;
   };
   solarBodyNames: Record<SolarBodyId, string>;
   presets: Record<TriplePresetId, string>;

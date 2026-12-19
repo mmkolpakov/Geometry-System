@@ -29,6 +29,16 @@ export const ASTRO = {
   J2000_MS: Date.parse("2000-01-01T12:00:00Z"),
   /** Julian years from J2000.0 to Dec 14, 2026 epoch */
   SOLAR_DEFAULT_YEARS: 26.952,
+  /** Canonical Crisis Era Year 205 (2208 CE — Doomsday Battle near Jupiter) */
+  SOLAR_CRISIS_YEARS: 208.5,
+  /** Canonical Bunker Era Year 67 (2368 CE — gas-giant shadow space cities before 2D Foil) */
+  SOLAR_BUNKER_YEARS: 368.5,
+} as const;
+
+export const SOLAR_ERA_DEFAULT_YEARS = {
+  "real-2026": ASTRO.SOLAR_DEFAULT_YEARS,
+  "crisis-deterrence": ASTRO.SOLAR_CRISIS_YEARS,
+  "bunker-era": ASTRO.SOLAR_BUNKER_YEARS,
 } as const;
 
 export const DEGREES_PER_RADIAN = 180 / Math.PI;

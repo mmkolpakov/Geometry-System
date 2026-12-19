@@ -6,8 +6,18 @@ import * as THREE from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { kelvinToLinearRgb } from "../../domain/blackbody";
 import { hashIndex } from "../../domain/random";
+import {
+  buildTrisolarisGaiaBuffers,
+  GALACTIC_CENTER_ICRS,
+  GALACTIC_NORTH_POLE_ICRS,
+  icrsToHorizonBasis,
+  transformIcrsDirToHorizon,
+  TRISOLARIS_INITIAL_LST_DEG,
+  TRISOLARIS_OBSERVER_LAT_DEG,
+} from "../../domain/trisolarisSky";
 import { UI_STRINGS } from "../../content/uiStrings";
 import type { ObservatoryState } from "../../state/observatoryStore";
+import { getCachedGaiaCatalog, subscribeGaiaCatalog } from "../starfieldLoader";
 import {
   SURFACE_CLOUDS_FRAGMENT,
   SURFACE_CLOUDS_VERTEX,
@@ -113,6 +123,17 @@ export class SurfaceSkyScene implements ISceneController {
   private dustShaftMat: THREE.ShaderMaterial;
   private dustMoteMat: THREE.ShaderMaterial;
   private dustVeilGroup: THREE.Group;
+  private celestialDomeGroup = new THREE.Group();
+  private trisolarisStarsMesh: THREE.Points;
+  private trisolarisStarsMat: THREE.ShaderMaterial;
+  private cassiopeiaSolLine: THREE.Line;
+  private cassiopeiaSolMat: THREE.LineBasicMaterial;
+  private solDirIcrs: [number, number, number] = [0, 1, 0];
+  private unsubGaia: (() => void) | null = null;
+  private tmpHorizonBasis = new THREE.Matrix4();
+  private tmpGalN: [number, number, number] = [0, 1, 0];
+  private tmpGalC: [number, number, number] = [0, 0, -1];
+  private tmpSolHoriz: [number, number, number] = [0, 1, 0];
   private surfacePendulumPivots: THREE.Group[] = [];
   private pendulumDustSprites: THREE.Sprite[] = [];
   private surfaceSunLights: THREE.DirectionalLight[] = [];
@@ -180,11 +201,99 @@ export class SurfaceSkyScene implements ISceneController {
         uTempNorm: { value: 0.45 },
         uDaylight: { value: 0.7 },
         uTime: { value: 0 },
+        uGalacticNorth: { value: new THREE.Vector3(0, 1, 0) },
+        uGalacticCenter: { value: new THREE.Vector3(0, 0, -1) },
       },
       side: THREE.BackSide,
       depthWrite: false,
     });
     this.group.add(new THREE.Mesh(new THREE.SphereGeometry(140, 48, 28), this.skyDomeMat));
+
+    // Real Alpha Centauri (Trisolaris) night sky: Gaia DR3 + Hipparcos + Sol in Cassiopeia
+    const initSky = buildTrisolarisGaiaBuffers(getCachedGaiaCatalog());
+    this.solDirIcrs = initSky.solDir;
+    const starGeo = new THREE.BufferGeometry();
+    starGeo.setAttribute("position", new THREE.BufferAttribute(initSky.positions, 3));
+    starGeo.setAttribute("aColor", new THREE.BufferAttribute(initSky.colors, 3));
+    starGeo.setAttribute("aSize", new THREE.BufferAttribute(initSky.sizes, 1));
+    this.trisolarisStarsMat = new THREE.ShaderMaterial({
+      vertexShader: /* glsl */ `
+        attribute vec3 aColor;
+        attribute float aSize;
+        uniform float uPixelRatio;
+        uniform float uDaylight;
+        varying vec3 vColor;
+        varying float vAlpha;
+        void main() {
+          vColor = aColor;
+          vec4 wp = modelMatrix * vec4(position, 1.0);
+          float elev = normalize(wp.xyz).y;
+          float horExtinct = smoothstep(0.015, 0.18, elev);
+          float nightFade = 1.0 - smoothstep(0.06, 0.36, uDaylight);
+          vAlpha = horExtinct * nightFade;
+          vec4 mv = viewMatrix * wp;
+          float px = max(1.0, uPixelRatio);
+          gl_PointSize = clamp(aSize * px * 1.45, 1.0 * px, 6.2 * px);
+          gl_Position = projectionMatrix * mv;
+        }
+      `,
+      fragmentShader: /* glsl */ `
+        varying vec3 vColor;
+        varying float vAlpha;
+        void main() {
+          if (vAlpha < 0.008) discard;
+          vec2 uv = gl_PointCoord - 0.5;
+          float r = length(uv);
+          if (r > 0.5) discard;
+          float core = exp(-r * r * 28.0);
+          float halo = exp(-r * 6.5) * 0.22;
+          float i = core + halo;
+          vec3 col = mix(vColor, vec3(1.0), core * 0.45) * i * 1.35;
+          gl_FragColor = vec4(col, i * vAlpha);
+        }
+      `,
+      uniforms: {
+        uPixelRatio: { value: Math.min(window.devicePixelRatio || 1, 2) },
+        uDaylight: { value: 0.7 },
+      },
+      transparent: true,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+    });
+    this.trisolarisStarsMesh = new THREE.Points(starGeo, this.trisolarisStarsMat);
+    this.trisolarisStarsMesh.frustumCulled = false;
+    this.trisolarisStarsMesh.renderOrder = 1;
+    this.celestialDomeGroup.add(this.trisolarisStarsMesh);
+
+    const casGeo = new THREE.BufferGeometry();
+    casGeo.setAttribute("position", new THREE.BufferAttribute(initSky.cassiopeiaChainPositions, 3));
+    this.cassiopeiaSolMat = new THREE.LineBasicMaterial({
+      color: "#8dc6e8",
+      transparent: true,
+      opacity: 0,
+      depthWrite: false,
+    });
+    this.cassiopeiaSolLine = new THREE.Line(casGeo, this.cassiopeiaSolMat);
+    this.cassiopeiaSolLine.frustumCulled = false;
+    this.cassiopeiaSolLine.renderOrder = 2;
+    this.celestialDomeGroup.add(this.cassiopeiaSolLine);
+    this.group.add(this.celestialDomeGroup);
+
+    this.unsubGaia = subscribeGaiaCatalog((f32) => {
+      if (this.disposed) return;
+      const upgraded = buildTrisolarisGaiaBuffers(f32);
+      this.solDirIcrs = upgraded.solDir;
+      const newGeo = new THREE.BufferGeometry();
+      newGeo.setAttribute("position", new THREE.BufferAttribute(upgraded.positions, 3));
+      newGeo.setAttribute("aColor", new THREE.BufferAttribute(upgraded.colors, 3));
+      newGeo.setAttribute("aSize", new THREE.BufferAttribute(upgraded.sizes, 1));
+      this.trisolarisStarsMesh.geometry.dispose();
+      this.trisolarisStarsMesh.geometry = newGeo;
+      const newCasGeo = new THREE.BufferGeometry();
+      newCasGeo.setAttribute("position", new THREE.BufferAttribute(upgraded.cassiopeiaChainPositions, 3));
+      this.cassiopeiaSolLine.geometry.dispose();
+      this.cassiopeiaSolLine.geometry = newCasGeo;
+    });
 
     this.cloudDomeMat = new THREE.ShaderMaterial({
       vertexShader: SURFACE_CLOUDS_VERTEX,
@@ -981,6 +1090,45 @@ export class SurfaceSkyScene implements ISceneController {
 
     const daylight = THREE.MathUtils.clamp(daylightAccum * 1.1, 0.015, 1.0);
     const sTime = this.surfaceLocalTime;
+    const lstRad =
+      THREE.MathUtils.degToRad(TRISOLARIS_INITIAL_LST_DEG) +
+      (sTime * Math.PI * 2) / 14.0;
+    const m = icrsToHorizonBasis(TRISOLARIS_OBSERVER_LAT_DEG, lstRad);
+    this.tmpHorizonBasis.set(
+      m[0], m[1], m[2], 0,
+      m[3], m[4], m[5], 0,
+      m[6], m[7], m[8], 0,
+      0, 0, 0, 1,
+    );
+    this.celestialDomeGroup.quaternion.setFromRotationMatrix(this.tmpHorizonBasis);
+    transformIcrsDirToHorizon(GALACTIC_NORTH_POLE_ICRS, TRISOLARIS_OBSERVER_LAT_DEG, lstRad, this.tmpGalN);
+    transformIcrsDirToHorizon(GALACTIC_CENTER_ICRS, TRISOLARIS_OBSERVER_LAT_DEG, lstRad, this.tmpGalC);
+    transformIcrsDirToHorizon(this.solDirIcrs, TRISOLARIS_OBSERVER_LAT_DEG, lstRad, this.tmpSolHoriz);
+    (this.skyDomeMat.uniforms.uGalacticNorth.value as THREE.Vector3).set(...this.tmpGalN);
+    (this.skyDomeMat.uniforms.uGalacticCenter.value as THREE.Vector3).set(...this.tmpGalC);
+    this.trisolarisStarsMat.uniforms.uDaylight.value = daylight;
+    const nightFade = 1.0 - THREE.MathUtils.smoothstep(daylight, 0.06, 0.35);
+    this.cassiopeiaSolMat.opacity = 0.22 * nightFade;
+    this.cassiopeiaSolLine.visible = nightFade > 0.02;
+    this.trisolarisStarsMesh.visible = nightFade > 0.01;
+    if (daylight < 0.28 && this.tmpSolHoriz[1] > 0.06) {
+      this.tmpPos.set(
+        this.tmpSolHoriz[0] * 134,
+        this.tmpSolHoriz[1] * 134 + 6.5,
+        this.tmpSolHoriz[2] * 134,
+      );
+      const solScr = ctx.projectToScreen(this.tmpPos);
+      labelsOut.push({
+        id: "sky-sol-cassiopeia",
+        text: UI_STRINGS[state.locale].sceneLabels.solInCassiopeia,
+        subtext: "0.45m",
+        x: solScr.x,
+        y: solScr.y,
+        visible: solScr.visible,
+        accent: true,
+      });
+    }
+
     this.skyDomeMat.uniforms.uTime.value = sTime;
     this.skyDomeMat.uniforms.uDaylight.value = daylight;
     this.cloudDomeMat.uniforms.uTime.value = sTime;
@@ -1059,6 +1207,8 @@ export class SurfaceSkyScene implements ISceneController {
 
   dispose(ctx: EngineContext): void {
     this.disposed = true;
+    this.unsubGaia?.();
+    this.unsubGaia = null;
     ctx.renderer.shadowMap.autoUpdate = true;
     if (this.shadowKeyLight.shadow.map) {
       this.shadowKeyLight.shadow.map.dispose();

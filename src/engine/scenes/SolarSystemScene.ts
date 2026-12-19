@@ -155,6 +155,7 @@ export class SolarSystemScene implements ISceneController {
     this.eras.update(
       0,
       0,
+      state.solarYears,
       state.solarPhysicalScale,
       this.planets.planetRoots,
       this.planets.planetSurfaces,
@@ -165,7 +166,7 @@ export class SolarSystemScene implements ISceneController {
   private applyCameraScaleLimits(ctx: EngineContext, physical: boolean): void {
     ctx.setCameraLimits(
       physical ? 0.004 : 0.05,
-      physical ? 150 : 260,
+      physical ? 750 : 260,
       physical ? 0.0025 : 0.015,
     );
   }
@@ -185,6 +186,7 @@ export class SolarSystemScene implements ISceneController {
     this.eras.update(
       0,
       0,
+      state.solarYears,
       state.solarPhysicalScale,
       this.planets.planetRoots,
       this.planets.planetSurfaces,
@@ -346,6 +348,7 @@ export class SolarSystemScene implements ISceneController {
     this.eras.update(
       dt,
       elapsed,
+      solarYears,
       physical,
       this.planets.planetRoots,
       this.planets.planetSurfaces,
