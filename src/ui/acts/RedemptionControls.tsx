@@ -52,7 +52,7 @@ export function RedemptionControls({ depth }: { depth: DepthLevel }) {
         {ui.cccEras[ccc.eraKey]}
       </div>
 
-      {act10View !== "ccc-aeons" && (
+      {act10View === "calabi-yau" && (
         <SliderControl
           label={ui.calabiYauAlphaLabel}
           valueText={`α = ${calabiYauAlpha.toFixed(2)} ${ui.units.rad}`}

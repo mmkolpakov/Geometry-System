@@ -201,7 +201,9 @@ export function StereoXRPopover({
               <label className="block space-y-1">
                 <div className="flex items-center justify-between text-ink-secondary">
                   <span>{s.ipdLabel}</span>
-                  <span className="font-mono-tabular text-cyan">{stereoIpdMm} mm</span>
+                  <span className="font-mono-tabular text-cyan">
+                    {stereoIpdMm} {locale === "ru" ? "мм" : locale === "zh-CN" ? "毫米" : "mm"}
+                  </span>
                 </div>
                 <input
                   type="range"

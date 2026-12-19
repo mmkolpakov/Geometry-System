@@ -127,8 +127,14 @@ export const CALABI_YAU_VERTEX = /* glsl */ `
   void main() {
     vHiddenW = aHiddenW;
     vPatchUv = aPatchUv;
-    vec4 mvPos = modelViewMatrix * vec4(position, 1.0);
-    vNormal = safeNormalize(normalMatrix * normal, vec3(0.0, 0.0, 1.0));
+    vec4 localPos = vec4(position, 1.0);
+    vec3 localNormal = normal;
+    #ifdef USE_INSTANCING
+      localPos = instanceMatrix * localPos;
+      localNormal = mat3(instanceMatrix) * localNormal;
+    #endif
+    vec4 mvPos = modelViewMatrix * localPos;
+    vNormal = safeNormalize(normalMatrix * localNormal, vec3(0.0, 0.0, 1.0));
     vViewDir = safeNormalize(-mvPos.xyz, vec3(0.0, 0.0, 1.0));
     gl_Position = projectionMatrix * mvPos;
   }
@@ -1022,14 +1028,99 @@ export const DROPLET_MIRROR_FRAGMENT = /* glsl */ `
     return mix(sA, sB, wB);
   }
 
+  vec3 dmHash33(vec3 p) {
+    p = fract(p * vec3(0.1031, 0.1030, 0.0973));
+    p += dot(p, p.yxz + 33.33);
+    return fract((p.xxy + p.yxx) * p.zyx);
+  }
+
+  vec3 dmSpectrum(float t) {
+    // Physical Planck O / B / A / G / K / M stellar chromaticity
+    vec3 c = vec3(0.54, 0.70, 1.00);
+    c = mix(c, vec3(0.72, 0.83, 1.00), step(0.06, t));
+    c = mix(c, vec3(0.94, 0.96, 1.00), step(0.22, t));
+    c = mix(c, vec3(1.00, 0.94, 0.82), step(0.56, t));
+    c = mix(c, vec3(1.00, 0.76, 0.52), step(0.80, t));
+    c = mix(c, vec3(1.00, 0.54, 0.34), step(0.95, t));
+    return c;
+  }
+
+  vec3 dmCubeGrid(vec3 r) {
+    vec3 a = abs(r);
+    if (a.x >= a.y && a.x >= a.z) return vec3(r.zy / max(a.x, 1e-5), r.x > 0.0 ? 1.0 : 2.0);
+    if (a.y >= a.z) return vec3(r.xz / max(a.y, 1e-5), r.y > 0.0 ? 3.0 : 4.0);
+    return vec3(r.xy / max(a.z, 1e-5), r.z > 0.0 ? 5.0 : 6.0);
+  }
+
+  vec3 dmStarLayer(vec3 r, float pixelAngle, float scale, float density, float radius, float energy, float seed) {
+    vec3 grid = dmCubeGrid(r);
+    vec2 p = grid.xy * scale;
+    vec2 id = floor(p);
+    vec2 uv = fract(p);
+
+    vec3 h = dmHash33(vec3(id, grid.z * 17.0 + seed));
+    vec3 k = dmHash33(vec3(id + 71.3, grid.z + seed * 3.7));
+
+    vec2 center = 0.22 + 0.56 * h.xy;
+    vec2 delta = uv - center;
+    float d2 = dot(delta, delta);
+
+    float footprint = pixelAngle * scale;
+    float sigma = radius * (0.72 + 0.56 * k.y);
+    float sigma2 = sigma * sigma;
+    float aa2 = sigma2 + 0.18 * footprint * footprint;
+
+    // Derivative-filtered energy-preserving Gaussian pinpoint star
+    float core = exp2(-0.72135 * d2 / aa2) * (sigma2 / aa2);
+    core *= 1.0 - smoothstep(0.0256, 0.0484, d2);
+    float resolved = 1.0 - smoothstep(0.24, 0.62, footprint);
+    float activeStar = step(h.z, density);
+    float luminosity = 0.28 + 0.72 * k.z * k.z;
+
+    return dmSpectrum(k.x) * core * energy * luminosity * activeStar * resolved;
+  }
+
+  vec3 dmStarfield(vec3 R, float px) {
+    // 3 independently rotated stellar depth layers (bright primary, rich mid-field, fine deep field)
+    vec3 r2 = vec3(0.80 * R.x + 0.60 * R.z, R.y, -0.60 * R.x + 0.80 * R.z);
+    vec3 r3 = vec3(R.z, 0.60 * R.x + 0.80 * R.y, -0.80 * R.x + 0.60 * R.y);
+    vec3 stars = vec3(0.0);
+    stars += dmStarLayer(R,  px,  9.0, 0.18, 0.048, 1.48, 11.0);
+    stars += dmStarLayer(r2, px, 21.0, 0.30, 0.042, 0.90, 37.0);
+    stars += dmStarLayer(r3, px, 46.0, 0.44, 0.036, 0.48, 83.0);
+    return stars;
+  }
+
+  vec3 dmFleetDrives(vec3 R, float px) {
+    // Reflected 2,000-ship Doomsday fleet fusion-drive constellation toward the -Z phalanx sector
+    vec3 fDir = normalize(vec3(-0.08, 0.12, -0.99));
+    float align = dot(R, fDir);
+    if (align < 0.52) return vec3(0.0);
+    vec2 proj = vec2(R.x - fDir.x * align, (R.y - fDir.y * align) * 2.15) / max(align, 0.25);
+    float wedgeMask = smoothstep(0.62, 0.34, abs(proj.x)) * smoothstep(0.30, 0.12, abs(proj.y));
+    if (wedgeMask < 0.005) return vec3(0.0);
+    vec2 gp = proj * 34.0;
+    vec2 gid = floor(gp);
+    vec2 guv = fract(gp) - 0.5;
+    vec3 fh = dmHash33(vec3(gid, 19.0));
+    vec2 off = (fh.xy - 0.5) * 0.46;
+    float d2 = dot(guv - off, guv - off);
+    float aa2 = 0.0045 + 0.22 * px * px * 1156.0;
+    float pin = exp2(-0.72135 * d2 / aa2) * (0.0045 / aa2);
+    float alive = step(fh.z, 0.68);
+    vec3 driveCol = mix(vec3(0.42, 0.78, 1.15), vec3(0.95, 0.98, 1.05), fh.x);
+    return driveCol * pin * wedgeMask * alive * 0.95;
+  }
+
   void main() {
     vec3 N = safeNormalize(vWorldNormal, vec3(0.0, 1.0, 0.0));
     vec3 V = safeNormalize(cameraPosition - vWorldPos, vec3(0.0, 0.0, 1.0));
     vec3 R = reflect(-V, N);
     float ndv = clamp(dot(N, V), 0.0, 1.0);
     vec3 sunD = safeNormalize(uSunDir, vec3(-0.7, 0.5, 0.4));
+    float px = max(length(fwidth(R)) * 0.7071, 0.00001);
 
-    // 1. Seam-free luminous deep-space Milky Way reflection (zero atan wrap streak, never dark pebble)
+    // 1. Abyssal mirror cosmos: pitch-black vacuum + high-contrast Milky Way dust lanes + 3-layer spectral stars
     vec3 skySample = vec3(0.0);
     if (uHasMilkyWayMap > 0.5) {
       skySample = sampleEquirectSeamFree(uMilkyWayMap, R);
@@ -1037,15 +1128,19 @@ export const DROPLET_MIRROR_FRAGMENT = /* glsl */ `
       float galLat = dot(R, normalize(vec3(0.45, 0.49, -0.74)));
       float band = exp(-galLat * galLat * 14.0);
       float cloud = fbm(R * 4.2 + vec3(0.4, -0.2, 0.1));
-      skySample = mix(vec3(0.012, 0.014, 0.018), vec3(0.16, 0.17, 0.19), band * (0.45 + 0.55 * cloud));
+      skySample = mix(vec3(0.002, 0.0025, 0.0035), vec3(0.18, 0.16, 0.14), band * (0.45 + 0.55 * cloud));
     }
-    // Crisp high-frequency reflected star glints + neutral liquid-chrome studio fill (zero blue cast)
-    float sNoise = fbm(R * 18.0);
-    float starGlints = smoothstep(0.68, 0.86, sNoise) * 0.24;
-    float galHorizon = exp(-R.y * R.y * 4.0) * 0.07;
-    vec3 refl = vec3(0.048, 0.052, 0.058) + vec3(0.065, 0.068, 0.074) * galHorizon + skySample * 1.05 + vec3(0.90, 0.91, 0.94) * starGlints;
+    vec3 galaxy = max(skySample - vec3(0.003), vec3(0.0));
+    float galLum = dot(galaxy, vec3(0.2126, 0.7152, 0.0722));
+    float galContrast = smoothstep(0.008, 0.145, galLum);
+    galaxy *= mix(0.55, 1.55, galContrast);
+    galaxy /= vec3(1.0) + galaxy * 0.25;
 
-    // 2. Analytical ray-sphere reflection of Jupiter / Earth (seam-free)
+    vec3 abyss = vec3(0.0014, 0.0017, 0.0024);
+    vec3 refl = abyss + galaxy + dmStarfield(R, px);
+
+    // 2. Analytical ray-sphere reflection of Jupiter / Earth (seam-free, cleanly occludes stars behind limb)
+    float planetCoverage = 0.0;
     if (uPlanetRadius > 0.1) {
       vec3 oc = vWorldPos - uPlanetPos;
       float b = dot(oc, R);
@@ -1056,38 +1151,45 @@ export const DROPLET_MIRROR_FRAGMENT = /* glsl */ `
         if (tHit > 0.0) {
           vec3 pHit = vWorldPos + R * tHit;
           vec3 pN = safeNormalize(pHit - uPlanetPos, vec3(0.0, 1.0, 0.0));
-          float pLit = max(0.08, dot(pN, sunD));
+          float pLit = max(0.04, dot(pN, sunD));
           vec3 pCol = uIsEarth > 0.5 ? vec3(0.18, 0.42, 0.72) : vec3(0.72, 0.56, 0.38);
           if (uHasPlanetMap > 0.5) {
             pCol = sampleEquirectSeamFree(uPlanetMap, pN);
           }
           float limb = safePow(clamp(1.0 - abs(dot(pN, -R)), 0.0, 1.0), 2.4);
           vec3 atmoTint = uIsEarth > 0.5 ? vec3(0.35, 0.72, 1.25) : vec3(0.92, 0.76, 0.55);
-          vec3 planetRefl = pCol * pLit * 1.12 + atmoTint * limb * 0.28 * (0.35 + 0.65 * pLit);
-          float edgeSoft = smoothstep(0.0, 0.18, abs(dot(pN, -R)));
-          refl = mix(refl, planetRefl, edgeSoft);
+          vec3 planetRefl = pCol * pLit * 1.18 + atmoTint * limb * 0.30 * (0.30 + 0.70 * pLit);
+          planetCoverage = smoothstep(0.0, 0.14, abs(dot(pN, -R)));
+          refl = mix(refl, planetRefl, planetCoverage);
         }
       }
     }
 
-    // 3. Dynamic omnidirectional plasma reflection glints tied to live breach energy (no frozen -Z stripe)
-    if (uIsBattle > 0.5 && uBreachGlow > 0.005) {
-      float caustic = 0.5 + 0.5 * sin(R.x * 11.0 + uTime * 2.4) * cos(R.z * 9.0 - uTime * 1.7);
-      refl += vec3(0.98, 0.64, 0.30) * uBreachGlow * (0.28 + 0.32 * caustic);
+    // 3. Battle fleet fusion-drive constellation & live hull-breach reflections (masked by planet)
+    if (uIsBattle > 0.5) {
+      refl += dmFleetDrives(R, px) * (1.0 - planetCoverage);
+      if (uBreachGlow > 0.005) {
+        float caustic = 0.5 + 0.5 * sin(R.x * 11.0 + uTime * 2.4) * cos(R.z * 9.0 - uTime * 1.7);
+        refl += vec3(1.05, 0.62, 0.24) * uBreachGlow * (0.24 + 0.34 * caustic) * (1.0 - planetCoverage);
+      }
     }
 
-    // 4. Smooth solar specular rolloff + crisp neutral liquid-mercury Fresnel rim
-    float rSun = max(0.0, dot(R, sunD));
-    float sunGlint = smoothstep(0.985, 0.999, rSun) * 0.58 + safePow(rSun, 36.0) * 0.34;
-    float fresnel = safePow(1.0 - ndv, 2.9);
-    vec3 rimSheen = vec3(0.84, 0.88, 0.94) * fresnel * 0.34;
-    vec3 specTint = vec3(1.02, 0.96, 0.86) * sunGlint * 0.72;
+    // 4. Crisp angular distant Solar disc + subtle corona + razor-thin cold grazing mirror Fresnel edge
+    float sunDist = length(R - sunD);
+    float sunRadius = 0.022;
+    float sunWidth = max(sunRadius, px * 0.75);
+    float sunDisc = 1.0 - smoothstep(sunWidth - px * 0.75, sunWidth + px * 0.75, sunDist);
+    float sunEnergy = min(1.0, (sunRadius * sunRadius) / (sunWidth * sunWidth));
+    float sunHalo = exp2(-3.2 * sunDist / sunWidth);
+    vec3 specTint = vec3(1.00, 0.96, 0.86) * (1.15 * sunDisc + 0.11 * sunHalo) * sunEnergy * (1.0 - planetCoverage);
 
-    // Slight cool liquid-mercury curve tint across silhouette
-    float bodyTint = 0.90 + 0.20 * (1.0 - ndv);
-    vec3 finalCol = refl * bodyTint + rimSheen + specTint;
+    float fresnel = safePow(1.0 - ndv, 4.2);
+    vec3 rimSheen = vec3(0.76, 0.86, 1.00) * (0.042 * fresnel + 0.42 * fresnel * fresnel);
 
-    // Strict radiance clamp below UnrealBloomPass threshold (1.18): ZERO blinding white bloom orbs
+    // Pure distortion-lensed liquid-mercury reflection with hue-preserving radiance ceiling <= 1.10
+    vec3 finalCol = refl + rimSheen + specTint;
+    float peak = max(finalCol.r, max(finalCol.g, finalCol.b));
+    finalCol *= min(1.0, 1.10 / max(peak, 0.00001));
     gl_FragColor = vec4(min(finalCol, vec3(1.10)), 1.0);
   }
 `;

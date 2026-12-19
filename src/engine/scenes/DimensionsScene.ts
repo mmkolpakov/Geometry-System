@@ -148,6 +148,7 @@ export class DimensionsScene implements ISceneController {
       }),
       MAX_POLYTOPE_EDGES,
     );
+    this.polytopeStruts.frustumCulled = false;
     this.slice4DGroup.add(this.polytopeStruts);
 
     this.polytopeBeads = new THREE.InstancedMesh(
@@ -155,6 +156,7 @@ export class DimensionsScene implements ISceneController {
       new THREE.MeshBasicMaterial({ color: "#ffffff", transparent: true, opacity: 0.92 }),
       MAX_POLYTOPE_VERTS,
     );
+    this.polytopeBeads.frustumCulled = false;
     this.slice4DGroup.add(this.polytopeBeads);
 
     // Exact solid hyperplane cross-section (Tessellated Polyhedron + Crisp Edges)
@@ -179,6 +181,7 @@ export class DimensionsScene implements ISceneController {
       depthWrite: false,
     });
     this.sliceSolidMesh = new THREE.Mesh(this.sliceSolidGeo, this.sliceSolidMat);
+    this.sliceSolidMesh.frustumCulled = false;
     this.slice4DGroup.add(this.sliceSolidMesh);
 
     this.sliceEdgeGeo = new THREE.BufferGeometry();
@@ -190,6 +193,7 @@ export class DimensionsScene implements ISceneController {
       this.sliceEdgeGeo,
       new THREE.LineBasicMaterial({ color: "#dff7ff", transparent: true, opacity: 0.92 }),
     );
+    this.sliceEdgeLines.frustumCulled = false;
     this.slice4DGroup.add(this.sliceEdgeLines);
 
     this.sliceRefRing = new THREE.Mesh(
@@ -215,6 +219,7 @@ export class DimensionsScene implements ISceneController {
           fGeo,
           new THREE.LineBasicMaterial({ color: col, transparent: true, opacity: 0.85 }),
         );
+        line.frustumCulled = false;
         this.hopfGroup.add(line);
         this.hopfLines.push(line);
       }
@@ -330,18 +335,37 @@ export class DimensionsScene implements ISceneController {
     const flatSunLight = new THREE.PointLight("#fff2d6", 3.6, 18, 0.3);
     this.flatten2DGroup.add(this.flatSunMesh, flatSunLight);
 
-    const spec = [
-      { r: 1.05, size: 0.12, color: "#b8b0a3", texFile: null, speed: 1.8, incl: 0.28, phase: 0.2 },
-      { r: 1.55, size: 0.16, color: "#62a7e8", texFile: "earth.webp", speed: 1.15, incl: -0.22, phase: 1.4 },
-      { r: 2.15, size: 0.14, color: "#da7956", texFile: "mars.webp", speed: 0.78, incl: 0.34, phase: 2.7 },
-      { r: 2.85, size: 0.28, color: "#d6b592", texFile: "jupiter.jpg", speed: 0.45, incl: -0.18, phase: 4.1 },
-      { r: 3.55, size: 0.23, color: "#edce8f", texFile: "saturn.jpg", speed: 0.29, incl: 0.25, phase: 5.2 },
+    // Full canonical Solar System (Mercury through Neptune + Pluto / Museum of Earth)
+    const spec: {
+      r: number;
+      size: number;
+      color: string;
+      texFile: string | null;
+      useUranusTex?: boolean;
+      hasClouds?: boolean;
+      ringTilt?: number;
+      isPluto?: boolean;
+      speed: number;
+      incl: number;
+      phase: number;
+    }[] = [
+      { r: 0.84, size: 0.095, color: "#b8b0a3", texFile: null, speed: 2.0, incl: 0.24, phase: 0.2 },
+      { r: 1.16, size: 0.125, color: "#e5c58e", texFile: "venus.jpg", speed: 1.48, incl: -0.14, phase: 3.1 },
+      { r: 1.52, size: 0.14, color: "#62a7e8", texFile: "earth.webp", hasClouds: true, speed: 1.15, incl: -0.20, phase: 1.4 },
+      { r: 1.90, size: 0.115, color: "#da7956", texFile: "mars.webp", speed: 0.82, incl: 0.26, phase: 2.7 },
+      { r: 2.46, size: 0.25, color: "#d6b592", texFile: "jupiter.jpg", speed: 0.48, incl: -0.16, phase: 4.1 },
+      { r: 3.08, size: 0.21, color: "#edce8f", texFile: "saturn.jpg", ringTilt: 0.32, speed: 0.31, incl: 0.22, phase: 5.2 },
+      { r: 3.60, size: 0.155, color: "#8ad4e0", texFile: null, useUranusTex: true, ringTilt: 1.38, speed: 0.22, incl: -0.19, phase: 0.9 },
+      { r: 4.06, size: 0.15, color: "#5282e8", texFile: "neptune.jpg", speed: 0.16, incl: 0.18, phase: 2.1 },
+      { r: 4.46, size: 0.088, color: "#c9b5a0", texFile: "pluto.jpg", isPluto: true, speed: 0.12, incl: 0.34, phase: 3.85 },
     ];
     for (let i = 0; i < spec.length; i++) {
       const s = spec[i];
       const map = s.texFile
         ? assets.loadImageTexture(`./textures/${s.texFile}`)
-        : assets.mercuryTex;
+        : s.useUranusTex
+          ? assets.uranusTex
+          : assets.mercuryTex;
       const mat = new THREE.ShaderMaterial({
         vertexShader: UNFOLD_2D_VERTEX,
         fragmentShader: UNFOLD_2D_FRAGMENT,
@@ -351,23 +375,25 @@ export class DimensionsScene implements ISceneController {
           uCollapse: { value: 0 },
         },
       });
-      const mesh = new THREE.Mesh(new THREE.SphereGeometry(s.size, 28, 18), mat);
+      const mesh = new THREE.Mesh(assets.sphereMed, mat);
+      mesh.scale.setScalar(s.size);
       let clouds: THREE.Mesh | null = null;
-      if (i === 1) {
+      if (s.hasClouds) {
         clouds = new THREE.Mesh(
-          new THREE.SphereGeometry(s.size * 1.03, 22, 14),
+          assets.sphereLow,
           new THREE.MeshStandardMaterial({
             map: assets.earthCloudsTex,
             transparent: true,
             depthWrite: false,
           }),
         );
+        clouds.scale.setScalar(1.03);
         mesh.add(clouds);
       }
       let ring: THREE.Mesh | null = null;
-      if (i === 4) {
-        const rIn = s.size * 1.4;
-        const rOut = s.size * 2.25;
+      if (s.ringTilt !== undefined) {
+        const rIn = s.useUranusTex ? 1.45 : 1.4;
+        const rOut = s.useUranusTex ? 1.85 : 2.25;
         const ringGeo = new THREE.RingGeometry(rIn, rOut, 48);
         const rPos = ringGeo.attributes.position as THREE.BufferAttribute;
         const rUv = ringGeo.attributes.uv as THREE.BufferAttribute;
@@ -379,7 +405,9 @@ export class DimensionsScene implements ISceneController {
         ring = new THREE.Mesh(
           ringGeo,
           new THREE.MeshStandardMaterial({
-            map: assets.saturnRingTex,
+            map: s.useUranusTex ? null : assets.saturnRingTex,
+            color: s.useUranusTex ? "#98d8e6" : "#ffffff",
+            opacity: s.useUranusTex ? 0.36 : 1.0,
             side: THREE.DoubleSide,
             transparent: true,
             depthWrite: false,
@@ -388,8 +416,23 @@ export class DimensionsScene implements ISceneController {
           }),
         );
         ring.renderOrder = 4;
-        ring.rotation.x = Math.PI / 2 - 0.32;
+        ring.rotation.x = Math.PI / 2 - s.ringTilt;
         mesh.add(ring);
+      }
+      if (s.isPluto) {
+        // Subtle golden Tomb of Humanity / Museum of Earth locator ring on Pluto
+        const museumHalo = new THREE.Mesh(
+          new THREE.RingGeometry(1.45, 1.72, 32),
+          new THREE.MeshBasicMaterial({
+            color: PALETTE.amberBright,
+            transparent: true,
+            opacity: 0.55,
+            side: THREE.DoubleSide,
+            depthWrite: false,
+          }),
+        );
+        museumHalo.rotation.x = Math.PI / 2;
+        mesh.add(museumHalo);
       }
       const pts: THREE.Vector3[] = [];
       for (let k = 0; k <= 96; k++) {
@@ -427,17 +470,17 @@ export class DimensionsScene implements ISceneController {
         uProgress: { value: 0 },
         uTime: { value: 0 },
         uSunWorld: { value: new THREE.Vector2(0, 0) },
-        uFoilOrigin: { value: new THREE.Vector2(3.6, 0) },
-        uWaveRadius: { value: 5.4 },
+        uFoilOrigin: { value: new THREE.Vector2(4.45, 0) },
+        uWaveRadius: { value: 6.4 },
       },
       transparent: true,
       side: THREE.DoubleSide,
       depthWrite: false,
     });
-    const foilCircleGeo = new THREE.CircleGeometry(5.6, 96);
+    const foilCircleGeo = new THREE.CircleGeometry(6.6, 96);
     foilCircleGeo.rotateX(-Math.PI / 2);
     this.flattenPlane = new THREE.Mesh(foilCircleGeo, this.flattenPlaneMat);
-    this.flattenPlane.position.set(3.6, 0.0, 0);
+    this.flattenPlane.position.set(4.45, 0.0, 0);
     this.flatten2DGroup.add(this.flattenPlane);
 
     // Canonical credit-card-sized milky-white Dual-Vector Foil slip (no oversized billboard)
@@ -510,7 +553,7 @@ export class DimensionsScene implements ISceneController {
     this.slice4DGroup.visible = state.dimMode === "slice4d";
     this.flatten2DGroup.visible = state.dimMode === "flatten2d";
 
-    if (Math.abs(state.flattenProgress - this.lastStoreFlatten) > 0.015) {
+    if (!state.flattenAnimating || Math.abs(state.flattenProgress - this.lastStoreFlatten) > 0.015) {
       this.localFlatten = state.flattenProgress;
       this.lastStoreFlatten = state.flattenProgress;
     }
@@ -670,6 +713,7 @@ export class DimensionsScene implements ISceneController {
         this.vaultSliceRing.visible = sliceR > 0.02;
         this.sliceMotes.visible = sliceR > 0.02;
         this.droplet4DHull.visible = sliceR > 0.12;
+        this.vaultCore.visible = sliceR > 0.12;
         if (sliceR > 0.02) {
           this.vaultOuterShell.scale.setScalar(sliceR);
           this.vaultSliceRing.scale.setScalar(sliceR);
@@ -702,7 +746,7 @@ export class DimensionsScene implements ISceneController {
       this.flatten2DGroup.scale.setScalar(scale);
       this.flatten2DGroup.position.x = -scale * 1.22;
       const f = this.localFlatten;
-      const foilX = THREE.MathUtils.lerp(3.6, 0.2, f);
+      const foilX = THREE.MathUtils.lerp(4.45, 0.2, f);
       this.flattenPlane.position.set(foilX, 0.0, 0);
       this.foilCard.position.set(foilX, 0.18, 0);
       this.foilCard.rotation.z = -0.24 + 0.045 * Math.sin(elapsed);
@@ -710,7 +754,7 @@ export class DimensionsScene implements ISceneController {
       this.flattenPlaneMat.uniforms.uTime.value = elapsed;
       this.flattenPlaneMat.uniforms.uFoilOrigin.value.set(foilX, 0);
 
-      const waveWorldR = (0.06 + f * 0.96) * 5.4;
+      const waveWorldR = (0.06 + f * 0.96) * 6.4;
       const distSun = Math.hypot(foilX, 0);
       const sunCollapse = THREE.MathUtils.smoothstep(waveWorldR - distSun, -0.35, 0.55);
       const sunSpread = 1 + sunCollapse * 0.48;
@@ -727,7 +771,8 @@ export class DimensionsScene implements ISceneController {
         const y3d = Math.sin(angle) * p.radius * Math.sin(p.incl);
         const z = Math.sin(angle) * p.radius * Math.cos(p.incl);
         const dWave = Math.hypot(x - foilX, z);
-        const collapse = THREE.MathUtils.smoothstep(waveWorldR - dWave, -0.35, 0.45);
+        const collapse =
+          f < 0.005 ? 0 : THREE.MathUtils.smoothstep(waveWorldR - dWave, -0.35, 0.45);
         p.mesh.position.set(x, y3d * (1 - collapse), z);
         p.mat.uniforms.uCollapse.value = collapse;
         if (p.clouds) {
@@ -741,7 +786,7 @@ export class DimensionsScene implements ISceneController {
 
       const escapeShift = Math.max(0, f - 0.14) * 3.1;
       this.haloEscapeShip.visible = f > 0.06;
-      const leadX = Math.max(2.15 + escapeShift * 0.92, foilX + waveWorldR * 0.52 + 0.65);
+      const leadX = Math.max(2.35 + escapeShift * 1.15, foilX + waveWorldR + 0.75);
       this.haloEscapeShip.position.set(
         leadX,
         0.52 + escapeShift * 0.34,

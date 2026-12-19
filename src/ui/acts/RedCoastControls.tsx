@@ -349,9 +349,14 @@ export function RedCoastControls({
       <div className="flex flex-wrap items-center gap-1.5">
         <button
           type="button"
+          aria-pressed={lightPulseActive}
           onClick={() => {
-            patch({ lightPulseActive: true, lightPulseHours: 0.05 });
-            onPulseSound("radio");
+            if (lightPulseActive) {
+              patch({ lightPulseActive: false });
+            } else {
+              patch({ lightPulseActive: true, lightPulseHours: 0.05 });
+              onPulseSound("radio");
+            }
           }}
           className={`flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-medium transition ${
             lightPulseActive

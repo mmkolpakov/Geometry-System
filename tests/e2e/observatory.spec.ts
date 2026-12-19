@@ -234,7 +234,7 @@ test.describe("Ephemeris Observatory E2E (Trilogy + Sequel)", () => {
     // Verify Velocity Vectors, Broucke A2, Li-Liao 3D Piano-Trio preset & Shape Sphere S^2 plot in Act 02
     await page.getByTestId("act-three-suns").click();
     await expect(page.getByTestId("shape-sphere-plot")).toBeVisible();
-    await page.getByRole("button", { name: /3D Пиано-трио|3D Piano-Trio|三维钢琴三重奏/i }).click();
+    await page.getByRole("button", { name: /Фортепианное трио|3D Пиано-трио|3D Piano-Trio|三维钢琴三重奏/i }).click();
     await page.getByRole("button", { name: /Брук A2|Broucke A2|布鲁克 A2/i }).click();
     const vecCheckbox = page.getByTestId("velocity-vectors-checkbox");
     await expect(vecCheckbox).not.toBeChecked();

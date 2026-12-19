@@ -25,6 +25,8 @@ describe("v23.0.0 cinema look-dev regressions", () => {
     expect(MILKY_WAY_FRAGMENT).toContain("vec3(0.00022, 0.00024, 0.00030)");
     expect(DROPLET_MIRROR_FRAGMENT).toContain("atan(-xz.y, -xz.x)");
     expect(DROPLET_MIRROR_FRAGMENT).not.toContain("vec2 uvB = vec2(fract(phi), v)");
+    expect(DROPLET_MIRROR_FRAGMENT).toContain("dmStarfield(R, px)");
+    expect(DROPLET_MIRROR_FRAGMENT).not.toContain("vec3(0.048, 0.052, 0.058)");
   });
 
   it("clamps GAIA_STAR_VERTEX gl_PointSize to pinpoint stars (<= 9.5 * px)", () => {

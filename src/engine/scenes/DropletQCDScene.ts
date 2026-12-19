@@ -110,6 +110,7 @@ export class DropletQCDScene implements ISceneController {
   private battleBeams: THREE.InstancedMesh;
   private battleBeamMat: THREE.ShaderMaterial;
   private lastScenario = "";
+  private lastView = "";
   private tmpBeamMid = new THREE.Vector3();
   private tmpAxisY = new THREE.Vector3(0, 1, 0);
   private tmpReflectPos = new THREE.Vector3();
@@ -867,10 +868,13 @@ export class DropletQCDScene implements ISceneController {
 
   onEnter(ctx: EngineContext, state: ObservatoryState): void {
     this.lastScenario = state.dropletScenario;
+    this.lastView = state.dropletView;
     this.wakeCount = 0;
     this.wakeGeo.setDrawRange(0, 0);
     this.resetFleetBattleState();
-    if (state.dropletView === "exterior" && state.dropletScenario === "inspect") {
+    if (state.dropletView === "pasta") {
+      ctx.flyToPoint(new THREE.Vector3(0, 0, 0), 4.2);
+    } else if (state.dropletView === "exterior" && state.dropletScenario === "inspect") {
       ctx.flyToPoint(new THREE.Vector3(0, 0, 0), 2.35);
     }
   }
@@ -932,6 +936,19 @@ export class DropletQCDScene implements ISceneController {
     const ui = UI_STRINGS[state.locale];
     const view = state.dropletView;
     const scenario = view === "exterior" ? state.dropletScenario : "inspect";
+
+    if (view !== this.lastView) {
+      this.lastView = view;
+      if (view === "pasta") {
+        ctx.flyToPoint(new THREE.Vector3(0, 0, 0), 4.2);
+      } else if (scenario === "inspect") {
+        ctx.flyToPoint(new THREE.Vector3(0, 0, 0), 2.35);
+      } else {
+        const t = new THREE.Vector3(...this.camera.target);
+        const d = new THREE.Vector3(...this.camera.pos).distanceTo(t);
+        ctx.flyToPoint(t, d);
+      }
+    }
 
     this.exteriorGroup.visible = view === "exterior";
     this.pasta.group.visible = view === "pasta";

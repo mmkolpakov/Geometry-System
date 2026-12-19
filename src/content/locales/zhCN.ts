@@ -88,7 +88,7 @@ export const ZH_CN_STRINGS: UIStringsSchema = {
     },
     {
       title: "剧透过滤、配乐与3D/VR",
-      body: "右上角“设置”可隐藏小说剧透，“音乐”面板提供 9 首交响原声与自动配乐模式，“3D”按钮支持左右并排 (SBS)、杜比红青色差立体镜与 WebXR VR 头显。",
+      body: "右上角“设置”可隐藏小说剧透，“音乐”面板提供 9 首交响原声与自动配乐模式，“3D”按钮支持左右并排 (SBS)、杜布瓦红青色差立体镜与 WebXR VR 头显。",
     },
   ],
   depthLabels: {
@@ -362,7 +362,7 @@ export const ZH_CN_STRINGS: UIStringsSchema = {
       "太阳系星历：VSOP87 轨道模型，与 NASA JPL DE440 核对。",
       "探测器与人造卫星（2026年12月）：NASA JPL Horizons（旅行者1/2、新视野、冥王星、JWST、Europa Clipper、Roadster）+ CelesTrak NORAD（国际空间站、天宫、北极-M、28 颗格洛纳斯、12,354 颗星链）。",
       "恒星与系外行星星图：离线构建的 Gaia DR3 + Hipparcos（18,657 颗恒星）及 NASA 系外行星档案馆 207 颗系外行星。",
-      "渲染、3D/VR 与音频：Web Worker 多体积分（Yoshida-4 与 RK4 · 蒙哥马利形状球），Three.js WebGL2 HDR 渲染，WebXR immersive-vr / SBS / 杜比红青立体模式，KaTeX 公式排版，9 首基于 CC0 VSCO 2 CE 多采样母带制作（−14 LUFS）的音乐会 MP3 曲目与 Web Audio API 实时音效。",
+      "渲染、3D/VR 与音频：Web Worker 多体积分（Yoshida-4 与 RK4 · 蒙哥马利形状球），Three.js WebGL2 HDR 渲染，WebXR immersive-vr / SBS / 杜布瓦红青立体模式，KaTeX 公式排版，9 首基于 CC0 VSCO 2 CE 多采样母带制作（−14 LUFS）的音乐会 MP3 曲目与 Web Audio API 实时音效。",
     ],
   },
   units: {
@@ -393,7 +393,7 @@ export const ZH_CN_STRINGS: UIStringsSchema = {
     europaClipperShort: "Europa Clipper",
     staircaseProbe: "阶梯计划探测器",
     gravityBluespaceShort: "“万有引力号” / “蓝色空间号”",
-    bunkerJupiter: "木星与土星掩体城",
+    bunkerJupiter: "木星掩体城",
     bunkerUranus: "天王星掩体城",
     bunkerNeptune: "海王星掩体城",
     haloCity: "星环城（木星 L2）",
@@ -503,7 +503,7 @@ export const ZH_CN_STRINGS: UIStringsSchema = {
     modeSbs: "左右并排 (SBS)",
     modeSbsHint: "适配 XREAL / Rokid / 雷鸟 AR 眼镜、3D 电视与 Cardboard",
     modeAnaglyph: "红青立体 (Dubois)",
-    modeAnaglyphHint: "保色杜比矩阵红青 3D 眼镜",
+    modeAnaglyphHint: "保色杜布瓦矩阵红青 3D 眼镜",
     modeXr: "VR 头显 (WebXR)",
     modeXrHint: "Meta Quest 3 / Vision Pro / Pico 4 / SteamVR",
     modeXrUnavailable: "请在支持 WebXR 的头显浏览器 (HTTPS) 中打开",

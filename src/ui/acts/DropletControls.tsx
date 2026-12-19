@@ -169,7 +169,9 @@ export function DropletControls({
                   {ph}
                 </span>
               ))}
-              <span className="ml-auto text-ink-muted">~40 fm</span>
+              <span className="ml-auto text-ink-muted">
+                ~40 {locale === "ru" ? "фм" : locale === "zh-CN" ? "飞米" : "fm"}
+              </span>
             </div>
             {depth !== "L1" && (
               <div className="flex flex-wrap justify-between gap-x-2 gap-y-0.5 font-mono-tabular text-ink-muted">

@@ -116,17 +116,19 @@ export function DimensionsControls({ depth }: { depth: DepthLevel }) {
             )}
           </div>
 
-          <SliderControl
-            label={depth === "L1" ? ui.sliceWL1Label : ui.wCoordLabel}
-            valueText={`w = ${sliceW.toFixed(2)}`}
-            tone="cyan"
-            min={-1.15}
-            max={1.15}
-            step={0.05}
-            value={sliceW}
-            hint={depth === "L1" ? undefined : ui.controlHints.sliceW}
-            onChange={(v) => patch({ sliceW: v })}
-          />
+          {dimObject !== "hopf" && (
+            <SliderControl
+              label={depth === "L1" ? ui.sliceWL1Label : ui.wCoordLabel}
+              valueText={`w = ${sliceW.toFixed(2)}`}
+              tone="cyan"
+              min={-1.15}
+              max={1.15}
+              step={0.05}
+              value={sliceW}
+              hint={depth === "L1" ? undefined : ui.controlHints.sliceW}
+              onChange={(v) => patch({ sliceW: v })}
+            />
+          )}
           {dimObject !== "vault4d" && (
             <>
               <SliderControl
@@ -183,7 +185,7 @@ export function DimensionsControls({ depth }: { depth: DepthLevel }) {
             step={0.02}
             value={flattenProgress}
             hint={depth === "L1" ? undefined : ui.controlHints.flatten}
-            onChange={(v) => patch({ flattenProgress: v })}
+            onChange={(v) => patch({ flattenProgress: v, flattenAnimating: false })}
           />
           <div className="flex flex-wrap gap-1.5">
             <button

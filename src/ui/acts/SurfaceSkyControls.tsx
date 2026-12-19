@@ -105,13 +105,13 @@ export function SurfaceSkyControls({ depth }: { depth: DepthLevel }) {
       <div className="space-y-2 rounded-xl border border-white/10 bg-white/4 p-2.5">
         <SliderControl
           label={ui.surfaceZoomLabel}
-          valueText={`${(58 / Math.max(14, surfaceFov)).toFixed(1)}× (${surfaceFov.toFixed(0)}°)`}
+          valueText={`${(54 / Math.max(14, surfaceFov)).toFixed(1)}× (${surfaceFov.toFixed(0)}°)`}
           tone="cyan"
           min={1.0}
           max={4.0}
           step={0.1}
-          value={Math.min(4.0, Math.max(1.0, 58 / Math.max(14, surfaceFov)))}
-          onChange={(mag) => patch({ surfaceFov: Math.max(14, Math.min(80, Math.round((58 / mag) * 10) / 10)) })}
+          value={Math.min(4.0, Math.max(1.0, 54 / Math.max(14, surfaceFov)))}
+          onChange={(mag) => patch({ surfaceFov: Math.max(14, Math.min(80, Math.round((54 / mag) * 10) / 10)) })}
         />
 
         <div className="grid grid-cols-2 gap-1.5">
@@ -187,7 +187,7 @@ export function SurfaceSkyControls({ depth }: { depth: DepthLevel }) {
               className="obs-card flex flex-wrap items-center justify-between gap-2 rounded-xl px-2.5 py-1.5 text-ink-secondary"
             >
               <span>
-                {ui.sunWord} {idx + 1} · {star.tempK.toFixed(0)} K
+                {ui.sunWord} {String.fromCharCode(65 + idx)} · {star.tempK.toFixed(0)} K
               </span>
               <span className="shrink-0 text-amber">
                 {ui.altShort} {star.altitudeDeg.toFixed(1)}° · F={star.flux.toFixed(2)}

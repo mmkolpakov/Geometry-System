@@ -273,6 +273,28 @@ export class SolarSatellitesController {
     this.deepSpaceGroup.add(this.parkerOrbitLine);
 
     this.rebuildEuropaTransferArc(physical);
+    this.rebuildParkerOrbitLine(physical);
+  }
+
+  private rebuildParkerOrbitLine(physical: boolean): void {
+    if (!this.parkerOrbitLine) return;
+    const pts: THREE.Vector3[] = [];
+    const pYr = PARKER_PROBE_SPEC.periodDays / ASTRO.JULIAN_YEAR_DAYS;
+    const e = Math.min(0.99, Math.max(0, PARKER_PROBE_SPEC.e));
+    const rootRatio = Math.sqrt((1 - e) / (1 + e));
+    for (let i = 0; i <= 160; i++) {
+      const nu = (i / 160) * Math.PI * 2;
+      const eccAnom = 2 * Math.atan2(rootRatio * Math.sin(nu * 0.5), Math.cos(nu * 0.5));
+      const meanAnom = eccAnom - e * Math.sin(eccAnom);
+      const pk = heliocentricKeplerPositionAu(
+        PARKER_PROBE_SPEC,
+        (meanAnom / (Math.PI * 2)) * pYr,
+      );
+      pts.push(solarScalePoint(pk.x, pk.y, pk.z, physical, this.tmpPos).clone());
+    }
+    this.parkerOrbitLine.geometry.dispose();
+    this.parkerOrbitLine.geometry = new THREE.BufferGeometry().setFromPoints(pts);
+    this.parkerOrbitLine.visible = this.orbitsVisible;
   }
 
   setOrbitsVisible(visible: boolean): void {
@@ -303,6 +325,7 @@ export class SolarSatellitesController {
       new THREE.BufferGeometry().setFromPoints(arcPts),
       new THREE.LineBasicMaterial({ color: "#6ec4db", transparent: true, opacity: 0.28 }),
     );
+    this.europaTransferArc.visible = this.orbitsVisible;
     this.deepSpaceGroup.add(this.europaTransferArc);
   }
 
@@ -329,7 +352,7 @@ export class SolarSatellitesController {
     // Stay visible across Overview AND 1:1 Physical scale (parent earthInertialGroup scales cleanly!)
     this.earthRealOrbitGroup.visible = isReal;
     this.deepSpaceGroup.visible = isReal;
-    if (this.europaTransferArc) this.europaTransferArc.visible = isReal;
+    if (this.europaTransferArc) this.europaTransferArc.visible = isReal && this.orbitsVisible;
 
     const needKeplerSatellites =
       state.solarPlaying ||
@@ -451,23 +474,7 @@ export class SolarSatellitesController {
         this.parkerGroup.lookAt(0, 0, 0);
       }
       if (scaleChanged && this.parkerOrbitLine) {
-        const pts: THREE.Vector3[] = [];
-        const pYr = PARKER_PROBE_SPEC.periodDays / ASTRO.JULIAN_YEAR_DAYS;
-        const e = Math.min(0.99, Math.max(0, PARKER_PROBE_SPEC.e));
-        const rootRatio = Math.sqrt((1 - e) / (1 + e));
-        for (let i = 0; i <= 160; i++) {
-          const nu = (i / 160) * Math.PI * 2;
-          const eccAnom = 2 * Math.atan2(rootRatio * Math.sin(nu * 0.5), Math.cos(nu * 0.5));
-          const meanAnom = eccAnom - e * Math.sin(eccAnom);
-          const pk = heliocentricKeplerPositionAu(
-            PARKER_PROBE_SPEC,
-            (meanAnom / (Math.PI * 2)) * pYr,
-          );
-          pts.push(solarScalePoint(pk.x, pk.y, pk.z, physical, this.tmpPos).clone());
-        }
-        this.parkerOrbitLine.geometry.dispose();
-        this.parkerOrbitLine.geometry = new THREE.BufferGeometry().setFromPoints(pts);
-        this.parkerOrbitLine.visible = this.orbitsVisible;
+        this.rebuildParkerOrbitLine(physical);
       }
     }
 

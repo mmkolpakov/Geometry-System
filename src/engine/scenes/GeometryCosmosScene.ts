@@ -511,6 +511,7 @@ export class GeometryCosmosScene implements ISceneController {
       }),
     );
     this.gwRingPoints.visible = false;
+    this.gwRingPoints.frustumCulled = false;
     this.group.add(this.gwRingPoints);
 
     const bhMat = new THREE.MeshBasicMaterial({ color: "#000000" });
@@ -1099,6 +1100,9 @@ export class GeometryCosmosScene implements ISceneController {
   }
 
   dispose(ctx: EngineContext): void {
+    this.geodesicTubeMat.dispose();
+    this.geodesicFillMat.dispose();
+    this.holonomyArcMat.dispose();
     ctx.disposeTree(this.group);
   }
 }

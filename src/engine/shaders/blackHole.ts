@@ -71,8 +71,9 @@ export const GARGANTUA_RAYMARCH_FRAGMENT = /* glsl */ `
     float dIsco = (r - (rIn + 0.06)) * 9.5;
     float iscoPeak = exp(-(dIsco * dIsco)) * 0.95;
 
-    // Keplerian tangent velocity in XZ disk plane: counter-clockwise
-    vec3 tanDir = safeNormalize(vec3(-hitPos.z, 0.0, hitPos.x), vec3(1.0, 0.0, 0.0));
+    // Keplerian tangent velocity in XZ disk plane: matches clockwise visual shear (+omega * uTime)
+    // At hitPos = (-r, 0, 0) (left side), tanDir = (0, 0, +1) -> approaching camera (+Z) -> blueshifted & boosted!
+    vec3 tanDir = safeNormalize(vec3(hitPos.z, 0.0, -hitPos.x), vec3(0.0, 0.0, 1.0));
     float radialBeta = uBetaMax * sqrt(rIn / max(rIn, r));
     // Exact SR Lorentz + Doppler factor D and Schwarzschild gravitational redshift sqrt(1 - rs/r)
     float gammaD = inversesqrt(max(0.05, 1.0 - radialBeta * radialBeta));
@@ -102,11 +103,16 @@ export const GARGANTUA_RAYMARCH_FRAGMENT = /* glsl */ `
   vec3 sampleBackgroundLensed(vec3 d, float deflection) {
     vec3 nd = safeNormalize(d, vec3(0.0, 0.0, 1.0));
     if (uHasStarEnv > 0.5) {
-      vec2 eqUv = vec2(
-        atan(nd.z, nd.x) / 6.28318530718 + 0.5,
-        asin(clamp(nd.y, -1.0, 1.0)) / 3.14159265359 + 0.5
+      float v = asin(clamp(nd.y, -1.0, 1.0)) / 3.14159265359 + 0.5;
+      vec2 xz = vec2(nd.x, nd.z);
+      if (length(xz) < 1e-5) xz = vec2(1.0, 0.0);
+      float uA = atan(xz.y, xz.x) / 6.28318530718 + 0.5;
+      float uB = atan(-xz.y, -xz.x) / 6.28318530718 + 1.0;
+      vec3 realSky = mix(
+        texture2D(uStarEnvMap, vec2(uA, v)).rgb,
+        texture2D(uStarEnvMap, vec2(uB, v)).rgb,
+        smoothstep(0.2, -0.2, nd.x)
       );
-      vec3 realSky = texture2D(uStarEnvMap, eqUv).rgb;
       vec3 starPeak = max(realSky - vec3(0.06), vec3(0.0));
       return pow(starPeak, vec3(1.15)) * (0.85 + deflection * 1.35);
     }

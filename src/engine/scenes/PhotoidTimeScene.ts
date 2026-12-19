@@ -91,17 +91,19 @@ export class PhotoidTimeScene implements ISceneController {
     this.starRoot.position.set(0, 0, 0);
     this.group.add(this.starRoot);
 
-    this.starCorona = ctx.createCoronaSprite(ASTRO.SOLAR_TEFF_K, 4.2, 0.56);
-    this.starCoronaShell = ctx.createCoronaShell(ASTRO.SOLAR_TEFF_K, 1.52);
+    this.starCorona = ctx.createCoronaSprite(ASTRO.SOLAR_TEFF_K, 3.6, 0.56);
+    this.starCoronaShell = ctx.createCoronaShell(ASTRO.SOLAR_TEFF_K, 0.62 * 1.48);
     this.starMat = ctx.createStarMaterial(ASTRO.SOLAR_TEFF_K);
     this.starMesh = new THREE.Mesh(
       new THREE.SphereGeometry(0.62, 48, 30),
       this.starMat,
     );
+    const starProminences = createSolarProminenceLoops(ASTRO.SOLAR_TEFF_K, ctx.uGlobalTime, 6);
+    starProminences.scale.setScalar(0.62);
     this.starMesh.add(
       this.starCorona,
       this.starCoronaShell,
-      createSolarProminenceLoops(ASTRO.SOLAR_TEFF_K, ctx.uGlobalTime, 6),
+      starProminences,
     );
     this.starRoot.add(this.starMesh);
 
@@ -224,7 +226,7 @@ export class PhotoidTimeScene implements ISceneController {
     );
     core.scale.set(2.1, 0.65, 0.65);
     this.wakeCone = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.16, 0.018, 2.8, 24, 1, true),
+      new THREE.CylinderGeometry(0.018, 0.16, 2.8, 24, 1, true),
       new THREE.ShaderMaterial({
         vertexShader: MACH_WAKE_VERTEX,
         fragmentShader: MACH_WAKE_FRAGMENT,

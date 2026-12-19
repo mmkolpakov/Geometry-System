@@ -69,6 +69,7 @@ export class TripleSunsScene implements ISceneController {
   private tripleCoronas: (THREE.Sprite | null)[] = [];
   private tripleFlares: (THREE.Sprite | null)[] = [];
   private tripleCoronaShells: (THREE.Mesh | null)[] = [];
+  private tripleProminences: (THREE.Group | null)[] = [];
   private tripleLights: (THREE.PointLight | null)[] = [];
   private planetAtmoMat: THREE.ShaderMaterial | null = null;
   private tripleGhostMeshes: THREE.Mesh[] = [];
@@ -120,11 +121,13 @@ export class TripleSunsScene implements ISceneController {
       let corona: THREE.Sprite | null = null;
       let flare: THREE.Sprite | null = null;
       let coronaShell: THREE.Mesh | null = null;
+      let prominences: THREE.Group | null = null;
       let ptLight: THREE.PointLight | null = null;
       if (isStar) {
         corona = ctx.createCoronaSprite(b.tempK, 3.4, 0.62);
         coronaShell = ctx.createCoronaShell(b.tempK, 1.48);
-        mesh.add(corona, coronaShell, createSolarProminenceLoops(b.tempK, ctx.uGlobalTime, 4));
+        prominences = createSolarProminenceLoops(b.tempK, ctx.uGlobalTime, 4);
+        mesh.add(corona, coronaShell, prominences);
         ptLight = new THREE.PointLight(new THREE.Color(lr, lg, lb), 3.0, 42, 0.42);
         mesh.add(ptLight);
         if (mat instanceof THREE.ShaderMaterial) {
@@ -143,6 +146,7 @@ export class TripleSunsScene implements ISceneController {
       this.tripleCoronas.push(corona);
       this.tripleFlares.push(flare);
       this.tripleCoronaShells.push(coronaShell);
+      this.tripleProminences.push(prominences);
       this.tripleLights.push(ptLight);
 
       const ghost = new THREE.Mesh(
@@ -433,6 +437,15 @@ export class TripleSunsScene implements ISceneController {
         const coronaShell = this.tripleCoronaShells[i];
         if (coronaShell && coronaShell.material instanceof THREE.ShaderMaterial) {
           (coronaShell.material.uniforms.uColor.value as THREE.Color).setRGB(lr, lg, lb);
+        }
+        const promGroup = this.tripleProminences[i];
+        if (promGroup) {
+          for (const ch of promGroup.children) {
+            const m = (ch as THREE.Mesh).material;
+            if (m instanceof THREE.ShaderMaterial && m.uniforms.uColor) {
+              (m.uniforms.uColor.value as THREE.Color).setRGB(lr, lg, lb);
+            }
+          }
         }
         const ptLight = this.tripleLights[i];
         if (ptLight) {

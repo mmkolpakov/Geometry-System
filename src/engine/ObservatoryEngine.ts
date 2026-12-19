@@ -929,10 +929,12 @@ export class ObservatoryEngine {
       this.activateAct(state.act, false);
     }
     if (state.cameraResetCounter !== this.lastCamReset) {
-      this.lastCamReset = state.cameraResetCounter;
       const resetTarget = this.controllers.get(state.act);
-      if (resetTarget && !xrPresenting) {
-        this.cameraRig.applyPreset(resetTarget.camera, false);
+      if (resetTarget) {
+        this.lastCamReset = state.cameraResetCounter;
+        if (!xrPresenting) {
+          this.cameraRig.applyPreset(resetTarget.camera, false);
+        }
       }
     }
     if (state.cameraZoomCounter !== this.lastCamZoomCounter) {
@@ -943,9 +945,9 @@ export class ObservatoryEngine {
     }
 
     const active = this.controllers.get(state.act);
-    if (state.flyToCounter !== this.lastFlyTo) {
+    if (state.flyToCounter !== this.lastFlyTo && active) {
       this.lastFlyTo = state.flyToCounter;
-      if (active && !xrPresenting) {
+      if (!xrPresenting) {
         active.onFlyToSelected?.(state, this.ctx);
       }
     }
@@ -1100,7 +1102,7 @@ export class ObservatoryEngine {
       if (!this.disposed) {
         const rw = Math.max(1, this.viewportW);
         const rh = Math.max(1, this.viewportH);
-        const restoreDpr = Math.min(window.devicePixelRatio || 1, MAX_DPR);
+        const restoreDpr = this.computeEffectiveDpr(rw, rh);
         this.lastRenderW = rw;
         this.lastRenderH = rh;
         this.lastRenderDpr = restoreDpr;

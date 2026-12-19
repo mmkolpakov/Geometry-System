@@ -111,24 +111,68 @@ export class RedemptionCCCScene implements ISceneController {
     this.cyGroup.add(this.cyMesh);
     this.group.add(this.cyGroup);
 
-    // M^4 x CY_6 Compactification lattice (instanced 27 Minkowski grid nodes + halos in 2 draw calls)
+    // M^4 x CY_6 Compactification lattice: 27 genuine instanced Fermat quintic Calabi-Yau manifolds (1 draw call)
     const latticeSpacing = 1.65;
-    const nodeGeo = new THREE.TorusKnotGeometry(0.135, 0.032, 48, 8, 2, 3);
-    const nodeMat = new THREE.MeshStandardMaterial({
-      color: "#5fd0f0",
-      emissive: "#1b5e7a",
-      emissiveIntensity: 0.62,
-      roughness: 0.24,
-      metalness: 0.68,
+    const miniSteps = 4;
+    const miniStride = miniSteps + 1;
+    const miniPatchVerts = miniStride * miniStride;
+    const miniTotalVerts = PATCH_COUNT * miniPatchVerts;
+    const miniPos = new Float32Array(miniTotalVerts * 3);
+    const miniW = new Float32Array(miniTotalVerts);
+    const miniUv = new Float32Array(miniTotalVerts * 2);
+    const miniIndices: number[] = [];
+    const miniPt: [number, number, number, number] = [0, 0, 0, 0];
+    let miniBase = 0;
+    for (let k1 = 0; k1 < CY_N; k1++) {
+      for (let k2 = 0; k2 < CY_N; k2++) {
+        for (let iu = 0; iu <= miniSteps; iu++) {
+          const u = -0.80 + (iu / miniSteps) * 1.60;
+          for (let iv = 0; iv <= miniSteps; iv++) {
+            const tv = iv / miniSteps;
+            const v = (Math.PI / 2) * (0.5 - 0.5 * Math.cos(tv * Math.PI));
+            calabiYauQuinticPoint4D(u, v, k1, k2, 0.55, 0.22, CY_N, miniPt);
+            const idx = miniBase + iu * miniStride + iv;
+            miniPos[idx * 3] = miniPt[0] * 0.22;
+            miniPos[idx * 3 + 1] = miniPt[1] * 0.22;
+            miniPos[idx * 3 + 2] = miniPt[2] * 0.22;
+            miniW[idx] = miniPt[3];
+            miniUv[idx * 2] = iu / miniSteps;
+            miniUv[idx * 2 + 1] = iv / miniSteps;
+          }
+        }
+        for (let iu = 0; iu < miniSteps; iu++) {
+          for (let iv = 0; iv < miniSteps; iv++) {
+            const a = miniBase + iu * miniStride + iv;
+            const b = a + miniStride;
+            miniIndices.push(a, b, a + 1, b, b + 1, a + 1);
+          }
+        }
+        miniBase += miniPatchVerts;
+      }
+    }
+    const nodeGeo = new THREE.BufferGeometry();
+    nodeGeo.setAttribute("position", new THREE.BufferAttribute(miniPos, 3));
+    nodeGeo.setAttribute("aHiddenW", new THREE.BufferAttribute(miniW, 1));
+    nodeGeo.setAttribute("aPatchUv", new THREE.BufferAttribute(miniUv, 2));
+    nodeGeo.setIndex(miniIndices);
+    nodeGeo.computeVertexNormals();
+    const nodeMat = new THREE.ShaderMaterial({
+      vertexShader: CALABI_YAU_VERTEX,
+      fragmentShader: CALABI_YAU_FRAGMENT,
+      side: THREE.DoubleSide,
+      transparent: false,
+      depthWrite: true,
     });
-    const haloGeo = new THREE.TorusGeometry(0.26, 0.012, 8, 28);
+    const haloGeo = new THREE.TorusGeometry(0.28, 0.010, 8, 28);
     const haloMat = new THREE.MeshBasicMaterial({
       color: PALETTE.amber,
       transparent: true,
-      opacity: 0.7,
+      opacity: 0.58,
     });
     const compactNodesInst = new THREE.InstancedMesh(nodeGeo, nodeMat, 27);
     const compactHalosInst = new THREE.InstancedMesh(haloGeo, haloMat, 27);
+    compactNodesInst.frustumCulled = false;
+    compactHalosInst.frustumCulled = false;
     const instDummy = new THREE.Object3D();
     let instIdx = 0;
     const gridPos: number[] = [];
@@ -139,7 +183,7 @@ export class RedemptionCCCScene implements ISceneController {
           const y = iy * latticeSpacing * 0.72;
           const z = iz * latticeSpacing;
           instDummy.position.set(x, y, z);
-          instDummy.rotation.set(0, 0, 0);
+          instDummy.rotation.set(ix * 0.35, (iy + iz) * 0.45, 0);
           instDummy.updateMatrix();
           compactNodesInst.setMatrixAt(instIdx, instDummy.matrix);
           instDummy.rotation.set(ix * 0.5, iz * 0.5, 0);
@@ -214,19 +258,30 @@ export class RedemptionCCCScene implements ISceneController {
         blending: THREE.AdditiveBlending,
       });
 
+    // Penrose CCC: two stacked expanding conformal aeon trumpets (Past Aeon Big Bang -> wide Scri+ -> conformal rescaling Omega->0 -> Next Aeon expansion)
+    const buildAeonTrumpetGeo = (yStart: number, yEnd: number, rMin: number, rMax: number): THREE.LatheGeometry => {
+      const pts: THREE.Vector2[] = [];
+      const steps = 28;
+      for (let s = 0; s <= steps; s++) {
+        const t = s / steps;
+        const smooth = t * t * (3 - 2 * t);
+        const r = rMin + (rMax - rMin) * Math.pow(smooth, 0.82);
+        const y = THREE.MathUtils.lerp(yStart, yEnd, t);
+        pts.push(new THREE.Vector2(r, y));
+      }
+      return new THREE.LatheGeometry(pts, 56);
+    };
+
     const pastAeonCone = new THREE.Mesh(
-      new THREE.ConeGeometry(2.4, 2.3, 48, 1, true),
+      buildAeonTrumpetGeo(-2.45, -0.05, 0.24, 2.25),
       makeLightConeMaterial([1.15, 0.74, 0.32]),
     );
-    pastAeonCone.position.y = -1.18;
     const nextAeonCone = new THREE.Mesh(
-      new THREE.ConeGeometry(2.4, 2.3, 48, 1, true),
+      buildAeonTrumpetGeo(0.05, 2.45, 0.34, 2.25),
       makeLightConeMaterial([0.32, 0.82, 1.15]),
     );
-    nextAeonCone.rotation.x = Math.PI;
-    nextAeonCone.position.y = 1.18;
     const crossoverDisk = new THREE.Mesh(
-      new THREE.CircleGeometry(2.6, 64),
+      new THREE.CircleGeometry(2.38, 64),
       new THREE.ShaderMaterial({
         vertexShader: /* glsl */ `
           varying vec2 vUv;
@@ -241,11 +296,13 @@ export class RedemptionCCCScene implements ISceneController {
           void main() {
             float r = length(vUv - 0.5) * 2.0;
             float ripple = 0.5 + 0.5 * sin(r * 26.0 - uTime * 2.2);
-            float env = exp(-r * r * 3.2) * (1.0 - smoothstep(0.72, 1.0, r));
-            float alpha = clamp(env * (0.34 + 0.48 * ripple), 0.0, 0.75);
+            float rimRing = exp(-pow((r - 0.92) * 14.0, 2.0)) * 0.72;
+            float neckCore = exp(-r * r * 14.0) * 0.65;
+            float env = exp(-r * r * 2.2) * (1.0 - smoothstep(0.84, 1.0, r));
+            float alpha = clamp(env * (0.28 + 0.42 * ripple) + rimRing * 0.45 + neckCore * 0.45, 0.0, 0.76);
             if (alpha < 0.008) discard;
-            vec3 col = mix(vec3(0.45, 0.88, 1.18), vec3(1.18, 0.86, 0.48), exp(-r * 3.0));
-            gl_FragColor = vec4(col * (0.75 + 0.55 * ripple), alpha);
+            vec3 col = mix(vec3(0.42, 0.86, 1.18), vec3(1.18, 0.84, 0.42), exp(-r * 2.4) + rimRing * 0.4);
+            gl_FragColor = vec4(col * (0.72 + 0.50 * ripple), alpha);
           }
         `,
         uniforms: { uTime: this.cccUniformTime },
@@ -257,9 +314,15 @@ export class RedemptionCCCScene implements ISceneController {
     );
     crossoverDisk.rotation.x = Math.PI / 2;
     this.cccHourglassGroup.add(pastAeonCone, nextAeonCone, crossoverDisk);
-    for (let h = 0; h < 3; h++) {
+    // Localized concentric Hawking-point CMB rings on the next aeon's early last-scattering surface (y = +0.34)
+    const hawkingCenters: [number, number][] = [
+      [0.18, 0.14],
+      [-0.22, -0.10],
+      [0.04, -0.24],
+    ];
+    for (let h = 0; h < hawkingCenters.length; h++) {
       const hRing = new THREE.Mesh(
-        new THREE.TorusGeometry(0.65 + h * 0.62, 0.014, 10, 64),
+        new THREE.TorusGeometry(0.16 + h * 0.05, 0.011, 10, 48),
         new THREE.MeshBasicMaterial({
           color: h === 1 ? PALETTE.cyan : PALETTE.amberBright,
           transparent: true,
@@ -267,6 +330,7 @@ export class RedemptionCCCScene implements ISceneController {
         }),
       );
       hRing.rotation.x = Math.PI / 2;
+      hRing.position.set(hawkingCenters[h][0], 0.34, hawkingCenters[h][1]);
       this.cccHourglassGroup.add(hRing);
       this.cccHawkingRings.push(hRing);
     }
@@ -345,18 +409,29 @@ export class RedemptionCCCScene implements ISceneController {
     this.cosmicWebPoints.frustumCulled = false;
     this.group.add(this.cosmicWebPoints);
 
-    // Planet Blue (DX3906) alien ocean-archipelago sanctuary orb (no Earth continents)
+    // Planet Blue (DX3906) alien ocean-archipelago sanctuary orb + independent cloud layer + Rayleigh rim
     const blueCore = new THREE.Mesh(
-      new THREE.SphereGeometry(0.24, 24, 18),
+      new THREE.SphereGeometry(0.24, 32, 22),
       new THREE.MeshStandardMaterial({
         map: ctx.assets.terrainPBR.map,
         bumpMap: ctx.assets.rockyBumpTex,
         bumpScale: 0.014,
-        color: "#4ea6e8",
-        roughness: 0.55,
+        color: "#3f96dc",
+        roughness: 0.48,
         metalness: 0.08,
-        emissive: "#164878",
-        emissiveIntensity: 0.35,
+        emissive: "#123b66",
+        emissiveIntensity: 0.30,
+      }),
+    );
+    const blueClouds = new THREE.Mesh(
+      new THREE.SphereGeometry(0.248, 28, 20),
+      new THREE.MeshStandardMaterial({
+        map: ctx.assets.earthCloudsTex,
+        color: "#e6f4ff",
+        transparent: true,
+        opacity: 0.56,
+        depthWrite: false,
+        roughness: 0.92,
       }),
     );
     const blueAtmo = new THREE.Mesh(
@@ -367,7 +442,7 @@ export class RedemptionCCCScene implements ISceneController {
         new THREE.Vector3(6, 5, 8),
       ),
     );
-    this.planetBlueGroup.add(blueCore, blueAtmo);
+    this.planetBlueGroup.add(blueCore, blueClouds, blueAtmo);
     this.group.add(this.planetBlueGroup);
 
     // Outer Aeon Rings shared across views

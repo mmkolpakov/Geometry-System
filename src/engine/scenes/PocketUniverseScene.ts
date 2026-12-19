@@ -200,6 +200,7 @@ export class PocketUniverseScene implements ISceneController {
         depthWrite: false,
       }),
     );
+    this.matterStream.frustumCulled = false;
     this.flammGroup.add(this.throatSolid, this.throatWire, this.einsteinRing, this.matterStream);
     this.flammGroup.scale.setScalar(0.56);
     this.flammGroup.position.set(0, 0.42, 0);
@@ -525,6 +526,25 @@ export class PocketUniverseScene implements ISceneController {
     this.ecoFishPivot.position.y = Math.sin(elapsed * 1.6) * 0.018;
     this.brookMat.roughness = 0.09 + 0.025 * Math.sin(elapsed * 2.2);
 
+    // Update sanctuary transform BEFORE reading portal world position (eliminates 1-frame stale uPortalCenter)
+    if (isPortal) {
+      // Full-scale canonical Universe 647 pastoral sanctuary diorama
+      this.sanctuaryGroup.position.set(0, 0, 0);
+      this.sanctuaryGroup.scale.setScalar(1.0);
+      this.sanctuaryGroup.rotation.y = Math.sin(elapsed * 0.08) * 0.14;
+      this.supermembraneDome.visible = true;
+    } else {
+      // Flamm paraboloid embedding mode: sanctuary miniature nested cleanly beneath lower sheet
+      const lowerZ = morrisThorneEmbeddingZ(this.rMax, b0);
+      const flammScale = this.flammGroup.scale.y;
+      const flammY = this.flammGroup.position.y;
+      this.sanctuaryGroup.position.set(0, flammY - (lowerZ + 0.42) * flammScale, 0);
+      this.sanctuaryGroup.scale.setScalar(0.42);
+      this.sanctuaryGroup.rotation.y = elapsed * 0.18;
+      this.supermembraneDome.visible = false;
+    }
+    this.sanctuaryGroup.updateMatrixWorld();
+
     // Update Morris–Thorne portal aperture shader
     this.portalApertureMesh.getWorldPosition(this.gateWorldPos);
     this.portalMat.uniforms.uTime.value = elapsed;
@@ -534,12 +554,6 @@ export class PocketUniverseScene implements ISceneController {
     this.portalMat.uniforms.uHasStarEnv.value = ctx.assets.milkyWayTex.image ? 1 : 0;
 
     if (isPortal) {
-      // Full-scale canonical Universe 647 pastoral sanctuary diorama
-      this.sanctuaryGroup.position.set(0, 0, 0);
-      this.sanctuaryGroup.scale.setScalar(1.0);
-      this.sanctuaryGroup.rotation.y = Math.sin(elapsed * 0.08) * 0.14;
-      this.supermembraneDome.visible = true;
-
       this.ecoGroup.getWorldPosition(this.ecoWorldPos);
       this.ecoWorldPos.y += 0.24;
       const ptEco = ctx.projectToScreen(this.ecoWorldPos);
@@ -564,15 +578,6 @@ export class PocketUniverseScene implements ISceneController {
         visible: ptGate.visible,
       });
     } else {
-      // Flamm paraboloid embedding mode: sanctuary miniature nested cleanly beneath lower sheet
-      const lowerZ = morrisThorneEmbeddingZ(this.rMax, b0);
-      const flammScale = this.flammGroup.scale.y;
-      const flammY = this.flammGroup.position.y;
-      this.sanctuaryGroup.position.set(0, flammY - (lowerZ + 0.42) * flammScale, 0);
-      this.sanctuaryGroup.scale.setScalar(0.42);
-      this.sanctuaryGroup.rotation.y = elapsed * 0.18;
-      this.supermembraneDome.visible = false;
-
       this.throatSolid.rotation.y = elapsed * 0.08;
       this.throatWire.rotation.y = elapsed * 0.08;
 
@@ -602,6 +607,8 @@ export class PocketUniverseScene implements ISceneController {
         accent: true,
       });
 
+      const flammScale = this.flammGroup.scale.y;
+      const flammY = this.flammGroup.position.y;
       this.ecoWorldPos.set((b0 + 0.72) * flammScale, flammY + 0.22 * flammScale, 0.15 * flammScale);
       const ptThroat = ctx.projectToScreen(this.ecoWorldPos);
       labelsOut.push({

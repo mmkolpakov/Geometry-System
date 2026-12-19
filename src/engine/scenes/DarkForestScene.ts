@@ -89,7 +89,7 @@ export class DarkForestScene implements ISceneController {
         },
         transparent: true,
         depthWrite: false,
-        side: THREE.FrontSide,
+        side: THREE.DoubleSide,
         blending: THREE.AdditiveBlending,
       }),
     );
@@ -118,7 +118,7 @@ export class DarkForestScene implements ISceneController {
         },
         transparent: true,
         depthWrite: false,
-        side: THREE.FrontSide,
+        side: THREE.DoubleSide,
         blending: THREE.AdditiveBlending,
       }),
     );
