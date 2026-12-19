@@ -24,15 +24,15 @@ describe("v28.0.0 Deep Cinematography & All-10-Acts Bug Purge", () => {
     expect(eraSrc).toContain("./models/natural_selection_cruiser.glb");
   });
 
-  it("fixes Act 03 shadow frustum/bias and expands colonnade dune clearance", () => {
+  it("fixes Act 03 shadow frustum/bias and keeps narrow colonnade plaza clear", () => {
     expect(surfaceSrc).toContain("shadow.bias = 0.00035");
     expect(surfaceSrc).toContain("sk.shadow.camera.updateProjectionMatrix()");
-    expect(surfaceSrc).toContain("Math.abs(x), 31.5, 38.5");
+    expect(surfaceSrc).toContain("Math.abs(x), 27.5, 31.0");
   });
 
   it("caches Act 04 PMREM per scenario and keeps Droplet wake subtle", () => {
     expect(dropletSrc).not.toContain("refreshStride = 8");
-    expect(dropletSrc).toContain("uOpacity: { value: 0.16 }");
+    expect(dropletSrc).toContain("uOpacity: { value: 0.14 }");
   });
 
   it("removes warp eggshell contour, fixes Saturn ring depthWrite & 2D foil rim", () => {

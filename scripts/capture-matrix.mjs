@@ -248,7 +248,7 @@ const CASES = [
     url: `${BASE_URL}/?lang=ru&act=surface-sky&depth=L1&preset=chaotic`,
     wait: 1600,
     action: async (page) => {
-      await page.evaluate(() => window.__EPHEMERIS_CAMERA_ORBIT__?.(-0.22, 0.02));
+      await page.evaluate(() => window.__EPHEMERIS_CAMERA_ORBIT__?.(-0.34, 0.01));
       await page.waitForTimeout(1000);
     },
   },

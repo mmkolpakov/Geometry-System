@@ -55,14 +55,16 @@ describe("v26.0.0 Lighting, Battle Fleet, Act 04 Fix, JPL Comets & Cosmic Rebirt
     expect(eraSrc).not.toContain("position.set(0, physical ? 0.003 : 0.082, 0)");
   });
 
-  it("fixes Act 04 Droplet camera-angle artifact (near plane, polygonOffset, tail clearance)", () => {
+  it("fixes Act 04 Droplet camera-angle artifacts (no duplicate rim shell, tail clearance, analytical mirror)", () => {
     const nearMatch = dropSrc.match(/near:\s*([\d.]+)/);
     expect(nearMatch).toBeTruthy();
     expect(Number(nearMatch![1])).toBeGreaterThanOrEqual(0.12);
-    expect(dropSrc).toContain("polygonOffset: true");
+    expect(dropSrc).not.toContain("dropletRimHeroRoot");
+    expect(dropSrc).not.toContain("dropletRimMesh");
     const tailXMatch = dropSrc.match(/this\.dropletTail\.position\.x\s*=\s*(-[\d.]+)/);
     expect(tailXMatch).toBeTruthy();
-    expect(Number(tailXMatch![1])).toBeLessThanOrEqual(-1.0);
+    expect(Number(tailXMatch![1])).toBeLessThanOrEqual(-1.20);
+    expect(dropSrc).toContain("DROPLET_MIRROR_FRAGMENT");
   });
 
   it("enhances Act 06 shockwave and Act 10 cosmic web + Planet Blue (DX3906)", () => {

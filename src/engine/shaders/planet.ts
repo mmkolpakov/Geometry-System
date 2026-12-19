@@ -179,12 +179,12 @@ export const SURFACE_SKY_FRAGMENT = /* glsl */ `
 
     vec3 dayZenith = mix(
       vec3(0.08, 0.13, 0.24) * mix(vec3(1.0), starTint, 0.42),
-      mix(vec3(0.28, 0.24, 0.18), vec3(0.42, 0.22, 0.09), max(0.0, uTempNorm - 0.35) * 1.4),
+      mix(vec3(0.32, 0.30, 0.24), vec3(0.46, 0.28, 0.14), max(0.0, uTempNorm - 0.35) * 1.4),
       clamp(0.25 + uTempNorm * 0.75, 0.0, 1.0)
     );
     vec3 dayHorizon = mix(
       vec3(0.46, 0.42, 0.38) * mix(vec3(1.0), starTint, 0.48),
-      mix(vec3(0.76, 0.60, 0.34), vec3(0.96, 0.64, 0.26), max(0.0, uTempNorm - 0.22) * 1.35),
+      mix(vec3(0.84, 0.74, 0.50), vec3(0.96, 0.72, 0.36), max(0.0, uTempNorm - 0.22) * 1.35),
       clamp(0.50 + uTempNorm * 0.50, 0.0, 1.0)
     );
     vec3 nightZenith = vec3(0.012, 0.022, 0.052);

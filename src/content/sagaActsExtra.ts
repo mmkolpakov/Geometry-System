@@ -61,8 +61,8 @@ export const DROPLET_QCD_ACT: ObservatoryActSpec = {
       "zh-CN": "普通固体靠电磁力结合（约1 eV），强核力强百万倍（MeV级）但作用程仅约1–2飞米。在中子星内壳，短程强核吸引与长程库仑排斥的博弈催生了液晶般的“核面食”几何相。",
     },
     equations: [
-      String.raw`P_F^{\text{NR}} = \frac{(3\pi^2)^{2/3}\,\hbar^2}{5 m_n}\, n_n^{5/3} \sim 10^{31.5}\text{–}10^{32.5}\,\text{Pa}\;\;(\text{inner crust})`,
-      String.raw`\rho_0 \approx 2.7 \times 10^{14}\,\text{g/cm}^3 \quad (n_0 \approx 0.16\,\text{fm}^{-3},\; P_F(n_0) \approx 5.6\times 10^{32}\,\text{Pa})`,
+      String.raw`\begin{aligned}P_F^{\text{NR}} &= \frac{(3\pi^2)^{2/3}\,\hbar^2}{5 m_n}\, n_n^{5/3} \\ &\sim 10^{31.5}\text{–}10^{32.5}\,\text{Pa}\;\;(\text{inner crust})\end{aligned}`,
+      String.raw`\begin{aligned}\rho_0 &\approx 2.7 \times 10^{14}\,\text{g/cm}^3 \\ n_0 &\approx 0.16\,\text{fm}^{-3},\;\; P_F(n_0) \approx 5.6\times 10^{32}\,\text{Pa}\end{aligned}`,
     ],
   },
   l3: {

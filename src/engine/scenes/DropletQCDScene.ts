@@ -1,5 +1,5 @@
 /**
- * Act 04 — Strong-Interaction Droplet (with throttled live CubeCamera mirror reflections),
+ * Act 04 — Strong-Interaction Droplet (analytical ray-traced liquid-chrome mirror shader),
  * Industrial PBR Stellar-Class Dreadnought Fleet, Doomsday Interceptors, and QCD Nuclear Pasta.
  */
 
@@ -9,8 +9,8 @@ import { ASTRO } from "../../domain/constants";
 import { hashIndex } from "../../domain/random";
 import type { ObservatoryState } from "../../state/observatoryStore";
 import {
-  DROPLET_RIM_FRAGMENT,
-  DROPLET_RIM_VERTEX,
+  DROPLET_MIRROR_FRAGMENT,
+  DROPLET_MIRROR_VERTEX,
   EARTH_CLOUDS_FRAGMENT,
   EARTH_CLOUDS_VERTEX,
   EARTH_SURFACE_FRAGMENT,
@@ -57,11 +57,12 @@ export class DropletQCDScene implements ISceneController {
   private swordholderGroup = new THREE.Group();
   private dropletGroup = new THREE.Group();
   private dropletMesh: THREE.Mesh;
-  private dropletHeroRoot: THREE.Object3D | null = null;
-  private dropletRimHeroRoot: THREE.Object3D | null = null;
-  private dropletRimMesh: THREE.Mesh;
-  private dropletMat: THREE.MeshPhysicalMaterial;
+  private dropletMat: THREE.ShaderMaterial;
   private dropletTail: THREE.Mesh;
+  private jupTex: THREE.Texture;
+  private earthTex: THREE.Texture;
+  private earthLimb: THREE.Mesh;
+  private milkyWayTex: THREE.Texture;
   private disposed = false;
   private wakeCapacity = 48;
   private wakeTrailPts: THREE.Vector3[] = [];
@@ -127,15 +128,7 @@ export class DropletQCDScene implements ISceneController {
   private breachLight: THREE.PointLight;
   private breachLight2: THREE.PointLight;
   private activeFireSources: THREE.Vector3[] = [];
-
-  // Live PMREM reflection probe updated periodically during battle for crisp liquid-chrome reflections
-  private cubeRenderTarget: THREE.WebGLCubeRenderTarget | null = null;
-  private cubeCamera: THREE.CubeCamera | null = null;
-  private cubePmremGen: THREE.PMREMGenerator | null = null;
-  private cubePmremTarget: THREE.WebGLRenderTarget | null = null;
-  private cubeFrameCounter = 0;
-  private capturedScenarioKey: string | null = null;
-  private isSoftware = false;
+  private lastPeakBreachLight = 0;
 
   private tmpDropletPos = new THREE.Vector3();
   private tmpLeadPos = new THREE.Vector3();
@@ -150,8 +143,7 @@ export class DropletQCDScene implements ISceneController {
     const { assets } = ctx;
     const canvas = ctx.renderer.domElement;
     if (canvas.clientWidth < canvas.clientHeight) this.camera.fov = 78;
-    this.isSoftware = ctx.isSoftwareRenderer;
-    this.ensureCubeProbe(ctx.renderer);
+    this.milkyWayTex = assets.milkyWayTex;
 
     const pts: THREE.Vector2[] = [];
     const segs = 72;
@@ -168,50 +160,38 @@ export class DropletQCDScene implements ISceneController {
     dropGeo.rotateZ(-Math.PI / 2);
     dropGeo.scale(0.54, 0.54, 0.54);
 
-    this.dropletMat = new THREE.MeshPhysicalMaterial({
-      color: "#f4f8ff",
-      metalness: 1.0,
-      roughness: 0.018,
-      clearcoat: 1.0,
-      clearcoatRoughness: 0.012,
-      iridescence: 0.16,
-      iridescenceIOR: 1.45,
-      envMap: this.cubePmremTarget?.texture ?? assets.envMap,
-      envMapIntensity: 1.85,
+    this.jupTex = assets.loadImageTexture("./textures/jupiter.jpg");
+    this.earthTex = assets.loadImageTexture("./textures/earth.webp");
+
+    this.dropletMat = new THREE.ShaderMaterial({
+      vertexShader: DROPLET_MIRROR_VERTEX,
+      fragmentShader: DROPLET_MIRROR_FRAGMENT,
+      uniforms: {
+        uSunDir: { value: new THREE.Vector3(-60, 45, 35).normalize() },
+        uPlanetPos: { value: new THREE.Vector3(5.8, -9.6, -19.2) },
+        uPlanetRadius: { value: 10.5 },
+        uPlanetMap: { value: this.jupTex },
+        uHasPlanetMap: { value: 0 },
+        uIsEarth: { value: 0 },
+        uMilkyWayMap: { value: this.milkyWayTex },
+        uHasMilkyWayMap: { value: this.milkyWayTex.image ? 1 : 0 },
+        uIsBattle: { value: 1 },
+        uBreachGlow: { value: 0 },
+        uTime: ctx.uGlobalTime,
+      },
     });
     this.dropletMesh = new THREE.Mesh(dropGeo, this.dropletMat);
 
-    // Conforming razor-sharp grazing silhouette contour so pure chrome mirror pops against deep space
-    this.dropletRimMesh = new THREE.Mesh(
-      dropGeo,
-      new THREE.ShaderMaterial({
-        vertexShader: DROPLET_RIM_VERTEX,
-        fragmentShader: DROPLET_RIM_FRAGMENT,
-        uniforms: {
-          uColor: { value: new THREE.Color(0.38, 0.82, 1.18) },
-          uOpacity: { value: 0.10 },
-        },
-        transparent: true,
-        depthWrite: false,
-        polygonOffset: true,
-        polygonOffsetFactor: -2,
-        polygonOffsetUnits: -2,
-        side: THREE.FrontSide,
-        blending: THREE.AdditiveBlending,
-      }),
-    );
-    this.dropletRimMesh.scale.setScalar(1.018);
-
-    // Oriented with -PI/2 cleanly aft of the hull tail tip (-0.775) so zero seam cuts inside chrome body
+    // Tapered volumetric plasma wake positioned strictly aft of the hull tail tip (-0.775)
     this.dropletTail = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.11, 0.022, 0.95, 24, 1, true),
+      new THREE.CylinderGeometry(0.048, 0.008, 0.86, 24, 1, true),
       new THREE.ShaderMaterial({
         vertexShader: MACH_WAKE_VERTEX,
         fragmentShader: MACH_WAKE_FRAGMENT,
         uniforms: {
           uTime: ctx.uGlobalTime,
           uColor: { value: new THREE.Color(0.48, 1.05, 1.45) },
-          uOpacity: { value: 0.16 },
+          uOpacity: { value: 0.14 },
         },
         transparent: true,
         depthWrite: false,
@@ -220,8 +200,8 @@ export class DropletQCDScene implements ISceneController {
       }),
     );
     this.dropletTail.rotation.z = -Math.PI / 2;
-    this.dropletTail.position.x = -1.18;
-    this.dropletGroup.add(this.dropletMesh, this.dropletRimMesh, this.dropletTail);
+    this.dropletTail.position.x = -1.26;
+    this.dropletGroup.add(this.dropletMesh, this.dropletTail);
     void assets.loadNormalizedGLB("./models/droplet_strongforce.glb", 1.55).then((loaded) => {
       if (!loaded || this.disposed) return;
       const hero = loaded.clone();
@@ -230,18 +210,8 @@ export class DropletQCDScene implements ISceneController {
           (child as THREE.Mesh).material = this.dropletMat;
         }
       });
-      const rimHero = loaded.clone();
-      rimHero.traverse((child) => {
-        if ((child as THREE.Mesh).isMesh) {
-          (child as THREE.Mesh).material = this.dropletRimMesh.material;
-        }
-      });
-      rimHero.scale.multiplyScalar(1.018);
-      this.dropletHeroRoot = hero;
-      this.dropletRimHeroRoot = rimHero;
       this.dropletMesh.visible = false;
-      this.dropletRimMesh.visible = false;
-      this.dropletGroup.add(hero, rimHero);
+      this.dropletGroup.add(hero);
     });
     this.exteriorGroup.add(this.dropletGroup);
 
@@ -272,15 +242,17 @@ export class DropletQCDScene implements ISceneController {
     this.wakePoints.visible = false;
     this.exteriorGroup.add(this.wakePoints);
 
-    const jupTex = assets.loadImageTexture("./textures/jupiter.jpg");
     this.jupiterLimb = new THREE.Mesh(
       new THREE.SphereGeometry(10.5, 56, 36),
       new THREE.ShaderMaterial({
         vertexShader: PLANET_BESPOKE_VERTEX,
         fragmentShader: PLANET_BESPOKE_FRAGMENT,
         uniforms: {
-          uMap: { value: jupTex },
+          uMap: { value: this.jupTex },
           uSunWorldPos: { value: new THREE.Vector3(-60, 45, 35) },
+          uSunRadius: { value: 0 },
+          uShadowMoonPos: { value: new THREE.Vector3() },
+          uShadowMoonRadius: { value: 0 },
           uTime: ctx.uGlobalTime,
           uPlanetKind: { value: 2 },
         },
@@ -392,7 +364,8 @@ export class DropletQCDScene implements ISceneController {
       { url: "./models/gravity_gw_frigate.glb", extent: 1.92, plumeX: -0.96, plumeY: 0.055 },
       { url: "./models/dreadnought_hero.glb", extent: 2.05, plumeX: -1.285, plumeY: 0.101 },
     ];
-    for (let h = 0; h < Math.min(builtFleet.heroGroups.length, heroClasses.length); h++) {
+    const heroExpectedCount = Math.min(builtFleet.heroGroups.length, heroClasses.length);
+    for (let h = 0; h < heroExpectedCount; h++) {
       const cls = heroClasses[h];
       void assets.loadNormalizedGLB(cls.url, cls.extent).then((loaded) => {
         if (!loaded || this.disposed) return;
@@ -428,25 +401,27 @@ export class DropletQCDScene implements ISceneController {
     }
 
     // Swordholder Handover Scenario: Earth limb + atmosphere + clouds + 3 orbital GW-Antenna Transmitters
-    const earthTex = assets.loadImageTexture("./textures/earth.webp");
     const swordSunPos = new THREE.Vector3(-60, 45, 35);
-    const earthLimb = new THREE.Mesh(
+    this.earthLimb = new THREE.Mesh(
       new THREE.SphereGeometry(8.4, 48, 32),
       new THREE.ShaderMaterial({
         vertexShader: EARTH_SURFACE_VERTEX,
         fragmentShader: EARTH_SURFACE_FRAGMENT,
         uniforms: {
-          uDayMap: { value: earthTex },
+          uDayMap: { value: this.earthTex },
           uCloudMap: { value: assets.earthCloudsTex },
           uCityLightsMap: { value: assets.earthCityLightsTex },
           uSunWorldPos: { value: swordSunPos },
+          uSunRadius: { value: 0 },
+          uMoonWorldPos: { value: new THREE.Vector3() },
+          uMoonRadius: { value: 0 },
           uCloudOffset: { value: 0 },
           uTime: ctx.uGlobalTime,
         },
       }),
     );
-    earthLimb.position.set(1.8, -8.8, -5.8);
-    earthLimb.add(
+    this.earthLimb.position.set(1.8, -8.8, -5.8);
+    this.earthLimb.add(
       new THREE.Mesh(
         new THREE.SphereGeometry(8.62, 40, 28),
         new THREE.ShaderMaterial({
@@ -455,13 +430,16 @@ export class DropletQCDScene implements ISceneController {
           uniforms: {
             uCloudMap: { value: assets.earthCloudsTex },
             uSunWorldPos: { value: swordSunPos },
+            uSunRadius: { value: 0 },
+            uMoonWorldPos: { value: new THREE.Vector3() },
+            uMoonRadius: { value: 0 },
           },
           transparent: true,
           depthWrite: false,
         }),
       ),
     );
-    earthLimb.add(
+    this.earthLimb.add(
       new THREE.Mesh(
         new THREE.SphereGeometry(8.88, 40, 28),
         createAtmosphereRimMaterial(
@@ -471,7 +449,7 @@ export class DropletQCDScene implements ISceneController {
         ),
       ),
     );
-    this.swordholderGroup.add(earthLimb);
+    this.swordholderGroup.add(this.earthLimb);
 
     this.swordMoonMesh = new THREE.Mesh(
       assets.sphereLow,
@@ -692,14 +670,14 @@ export class DropletQCDScene implements ISceneController {
       `,
       uniforms: {
         uColor: { value: new THREE.Color(0.62, 1.25, 1.58) },
-        uOpacity: { value: 0.58 },
+        uOpacity: { value: 0.22 },
       },
       transparent: true,
       blending: THREE.AdditiveBlending,
       depthWrite: false,
     });
     this.battleBeams = new THREE.InstancedMesh(
-      new THREE.CylinderGeometry(0.013, 0.018, 1.0, 8, 1, true),
+      new THREE.CylinderGeometry(0.005, 0.0075, 1.0, 8, 1, true),
       this.battleBeamMat,
       8,
     );
@@ -708,9 +686,9 @@ export class DropletQCDScene implements ISceneController {
     this.battleBeams.renderOrder = 6;
     this.exteriorGroup.add(this.battleBeams);
 
-    const sunRim = new THREE.DirectionalLight("#fff3dc", 3.4);
+    const sunRim = new THREE.DirectionalLight("#fff3dc", 2.2);
     sunRim.position.set(-60, 45, 35);
-    const orbitStarFill = new THREE.DirectionalLight("#78a6e2", 1.15);
+    const orbitStarFill = new THREE.DirectionalLight("#8cb6ea", 1.45);
     orbitStarFill.position.set(45, -18, -35);
     const jupiterBounce = new THREE.PointLight("#d99a62", 2.8, 36);
     jupiterBounce.position.set(5.5, -6.8, -11.5);
@@ -723,9 +701,9 @@ export class DropletQCDScene implements ISceneController {
   getEnvironment(): ActEnvironmentConfig {
     return {
       selfLit: true,
-      ambientIntensity: 0.08,
+      ambientIntensity: 0.12,
       keyIntensity: 0,
-      environmentIntensity: 0.44,
+      environmentIntensity: 0.60,
       showAmbientStars: true,
       showMilkyWay: true,
       bloomStrength: 0.18,
@@ -743,22 +721,6 @@ export class DropletQCDScene implements ISceneController {
     slot.pos.copy(pos);
     slot.normal.copy(this.tmpDir).normalize();
     slot.hitTime = elapsed;
-  }
-
-  private ensureCubeProbe(renderer: THREE.WebGLRenderer): void {
-    if (!this.cubeRenderTarget || !this.cubeCamera) {
-      const res = this.isSoftware ? 128 : 256;
-      this.cubeRenderTarget = new THREE.WebGLCubeRenderTarget(res, {
-        generateMipmaps: true,
-        minFilter: THREE.LinearMipmapLinearFilter,
-        type: THREE.HalfFloatType,
-      });
-      this.cubeCamera = new THREE.CubeCamera(0.15, 2500, this.cubeRenderTarget);
-    }
-    if (!this.cubePmremGen) {
-      this.cubePmremGen = new THREE.PMREMGenerator(renderer);
-      this.cubePmremGen.compileCubemapShader();
-    }
   }
 
   private buildArcDistances(
@@ -806,7 +768,7 @@ export class DropletQCDScene implements ISceneController {
   }
 
   invalidateCubeProbe(): void {
-    this.capturedScenarioKey = null;
+    // Analytical ray-traced liquid-chrome shader requires no cubeCamera invalidation.
   }
 
   private resetFleetBattleState(): void {
@@ -897,10 +859,7 @@ export class DropletQCDScene implements ISceneController {
   }
 
   onEnter(ctx: EngineContext, state: ObservatoryState): void {
-    this.ensureCubeProbe(ctx.renderer);
-    this.capturedScenarioKey = null;
     this.lastScenario = state.dropletScenario;
-    this.cubeFrameCounter = 0;
     this.wakeCount = 0;
     this.wakeGeo.setDrawRange(0, 0);
     this.resetFleetBattleState();
@@ -910,8 +869,7 @@ export class DropletQCDScene implements ISceneController {
   }
 
   onExit(_ctx: EngineContext): void {
-    // Keep cubeRenderTarget allocated across act exits to avoid WebGLCubeUVMaps PMREM leaks
-    this.capturedScenarioKey = null;
+    // Analytical mirror shader requires no PMREM teardown.
   }
 
   private pushWakePoint(dropletPos: THREE.Vector3, dir: THREE.Vector3): void {
@@ -1253,20 +1211,23 @@ export class DropletQCDScene implements ISceneController {
         }
         this.breachLight.intensity = peakLightIntensity;
         this.breachLight2.intensity = Math.min(1.5, peakLightIntensity2 * 0.75);
+        this.lastPeakBreachLight = peakLightIntensity;
 
-        // Pulsed HDR dreadnought laser lances + 4 deflected specular ricochets off Droplet mirror
+        // Pulsed HDR dreadnought laser lances + 4 deflected specular ricochets glancing 0.28 outside Droplet hull
         const beamPulse = Math.max(0, Math.sin(elapsed * 4.4));
         if (beamPulse > 0.22 && liveAnchLen >= 2) {
           this.battleBeams.visible = true;
-          this.battleBeamMat.uniforms.uOpacity.value = 0.28 + 0.30 * beamPulse;
+          this.battleBeamMat.uniforms.uOpacity.value = 0.22 * beamPulse;
+          const hullClear = 0.28;
           for (let b = 0; b < 4; b++) {
             const shipIdx = (Math.floor(elapsed * 1.8) + b * 3) % liveAnchLen;
             const src = activeFireSources[shipIdx];
-            // Incident beam: dreadnought -> droplet nose
+            // Incident beam: dreadnought -> hullClear outside droplet center
             this.tmpNextPos.copy(this.tmpDropletPos).sub(src);
-            const incLen = Math.max(0.05, this.tmpNextPos.length());
-            this.tmpNextPos.divideScalar(incLen);
-            this.tmpBeamMid.copy(src).lerp(this.tmpDropletPos, 0.5);
+            const rawLen = Math.max(hullClear + 0.05, this.tmpNextPos.length());
+            this.tmpNextPos.divideScalar(rawLen);
+            const incLen = Math.max(0.05, rawLen - hullClear);
+            this.tmpBeamMid.copy(src).addScaledVector(this.tmpNextPos, incLen * 0.5);
             this.tmpQuat.setFromUnitVectors(this.tmpAxisY, this.tmpNextPos);
             this.tmpDummy.position.copy(this.tmpBeamMid);
             this.tmpDummy.quaternion.copy(this.tmpQuat);
@@ -1274,16 +1235,16 @@ export class DropletQCDScene implements ISceneController {
             this.tmpDummy.updateMatrix();
             this.battleBeams.setMatrixAt(b * 2, this.tmpDummy.matrix);
 
-            // Specular ricochet beam glancing off droplet curvature
+            // Specular ricochet beam glancing cleanly off droplet exterior (no interior toothpick)
             this.tmpReflectPos
               .copy(this.tmpNextPos)
               .addScaledVector(this.tmpDir, -1.35)
               .setY(this.tmpNextPos.y + (b % 2 === 0 ? 0.55 : -0.48))
               .normalize();
-            const ricLen = 1.55;
+            const ricLen = 1.45;
             this.tmpBeamMid
               .copy(this.tmpDropletPos)
-              .addScaledVector(this.tmpReflectPos, ricLen * 0.5);
+              .addScaledVector(this.tmpReflectPos, hullClear + ricLen * 0.5);
             this.tmpQuat.setFromUnitVectors(this.tmpAxisY, this.tmpReflectPos);
             this.tmpDummy.position.copy(this.tmpBeamMid);
             this.tmpDummy.quaternion.copy(this.tmpQuat);
@@ -1371,6 +1332,7 @@ export class DropletQCDScene implements ISceneController {
         }
         this.breachLight.intensity = swordLightIntensity;
         this.breachLight2.intensity = 0;
+        this.lastPeakBreachLight = swordLightIntensity;
       } else {
         if (this.lastBattleSpeedNorm >= 0) this.resetFleetBattleState();
         this.dropletGroup.scale.setScalar(1.28);
@@ -1382,59 +1344,25 @@ export class DropletQCDScene implements ISceneController {
         this.battleBeams.visible = false;
         this.breachLight.intensity = 0;
         this.breachLight2.intensity = 0;
+        this.lastPeakBreachLight = 0;
         for (const det of this.detonations) det.root.visible = false;
       }
 
-      // Cache PMREM chrome reflection probe once per scenario entry (no per-8-frame 6-face stall during battle)
-      this.cubeFrameCounter++;
-      const shouldCapture =
-        !this.isSoftware &&
-        this.cubeFrameCounter >= 2 &&
-        this.capturedScenarioKey !== scenario;
-      if (shouldCapture && this.cubeCamera && this.cubeRenderTarget && this.cubePmremGen) {
-        this.capturedScenarioKey = scenario;
-        const wasTailVisible = this.dropletTail.visible;
-        const wasWakeVisible = this.wakePoints.visible;
-        const hiddenStarPoints: { obj: THREE.Object3D; vis: boolean }[] = [];
-        for (const ch of ctx.scene.children) {
-          if ((ch as THREE.Points).isPoints && ch.visible) {
-            hiddenStarPoints.push({ obj: ch, vis: true });
-            ch.visible = false;
-          }
-        }
-        try {
-          this.dropletMesh.visible = false;
-          if (this.dropletHeroRoot) this.dropletHeroRoot.visible = false;
-          if (this.dropletRimHeroRoot) this.dropletRimHeroRoot.visible = false;
-          this.dropletRimMesh.visible = false;
-          this.dropletTail.visible = false;
-          this.wakePoints.visible = false;
-          this.cubeCamera.position.copy(this.dropletGroup.position);
-          this.cubeCamera.update(ctx.renderer, ctx.scene);
-          const nextPmrem = this.cubePmremGen.fromCubemap(this.cubeRenderTarget.texture);
-          this.cubePmremTarget?.dispose();
-          this.cubePmremTarget = nextPmrem;
-          this.dropletMat.envMap = nextPmrem.texture;
-        } finally {
-          for (const entry of hiddenStarPoints) {
-            entry.obj.visible = entry.vis;
-          }
-          if (this.dropletHeroRoot) {
-            this.dropletHeroRoot.visible = true;
-            this.dropletMesh.visible = false;
-          } else {
-            this.dropletMesh.visible = true;
-          }
-          if (this.dropletRimHeroRoot) {
-            this.dropletRimHeroRoot.visible = true;
-            this.dropletRimMesh.visible = false;
-          } else {
-            this.dropletRimMesh.visible = true;
-          }
-          this.dropletTail.visible = wasTailVisible;
-          this.wakePoints.visible = wasWakeVisible;
-        }
-      }
+      // Update analytical liquid-chrome mirror uniforms (identical across HW & SW WebGL, zero bloom orbs)
+      const u = this.dropletMat.uniforms;
+      const activeTex = isSword ? this.earthTex : this.jupTex;
+      const activeTexReady = Boolean((activeTex.image as { width?: number } | undefined)?.width);
+      const mwReady = Boolean((this.milkyWayTex.image as { width?: number } | undefined)?.width);
+      (u.uPlanetPos.value as THREE.Vector3).copy(
+        isSword ? this.earthLimb.position : this.jupiterLimb.position,
+      );
+      u.uPlanetRadius.value = isSword ? 8.4 : 10.5;
+      u.uPlanetMap.value = activeTex;
+      u.uHasPlanetMap.value = activeTexReady ? 1 : 0;
+      u.uIsEarth.value = isSword ? 1 : 0;
+      u.uHasMilkyWayMap.value = mwReady ? 1 : 0;
+      u.uIsBattle.value = isBattle ? 1 : 0;
+      u.uBreachGlow.value = THREE.MathUtils.clamp(this.lastPeakBreachLight * 0.35, 0, 1);
 
       if (isBattle) {
         const fleetScr = ctx.projectToScreen(this.tmpLeadPos.set(0.6, 1.35, -3.9));
@@ -1499,12 +1427,6 @@ export class DropletQCDScene implements ISceneController {
 
   dispose(ctx: EngineContext): void {
     this.disposed = true;
-    this.cubePmremTarget?.dispose();
-    this.cubePmremTarget = null;
-    this.cubePmremGen?.dispose();
-    this.cubePmremGen = null;
-    this.cubeRenderTarget?.dispose();
-    this.cubeRenderTarget = null;
     ctx.disposeTree(this.group);
   }
 }

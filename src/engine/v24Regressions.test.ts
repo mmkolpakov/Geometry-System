@@ -20,11 +20,11 @@ describe("v24.0.0 stack modernization & visual regressions", () => {
     expect(dropletSrc).not.toContain("earth.png");
   });
 
-  it("renders atmospheric Jupiter shader and skips software CubeCamera stalls in DropletQCDScene", () => {
+  it("renders atmospheric Jupiter shader and analytical liquid-chrome mirror (zero CubeCamera stalls)", () => {
     expect(dropletSrc).toContain("PLANET_BESPOKE_FRAGMENT");
     expect(dropletSrc).toContain("uPlanetKind: { value: 2 }");
-    expect(dropletSrc).toContain("!this.isSoftware");
-    expect(dropletSrc).toContain("this.cubeFrameCounter >= 2");
+    expect(dropletSrc).toContain("DROPLET_MIRROR_FRAGMENT");
+    expect(dropletSrc).not.toContain("CubeCamera");
   });
 
   it("applies seeded per-instance alloy variation on fleetHulls and farHulls", () => {

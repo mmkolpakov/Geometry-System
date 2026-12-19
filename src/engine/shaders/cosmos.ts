@@ -904,16 +904,16 @@ export const MACH_WAKE_FRAGMENT = /* glsl */ `
   ${GLSL_SAFE_MATH}
 
   void main() {
-    float ndv = clamp(abs(dot(safeNormalize(vNormal, vec3(0.0, 0.0, 1.0)), safeNormalize(vViewDir, vec3(0.0, 0.0, 1.0)))), 0.0, 1.0);
-    float rim = safePow(1.0 - ndv, 1.85);
-    // With rotation.z = -PI/2, vUv.y = 1 sits right at +X hugging the Droplet hull and fades downstream to vUv.y = 0 aft (-X)
-    float axial = safePow(clamp(vUv.y, 0.0, 1.0), 1.45) * (1.0 - smoothstep(0.92, 1.0, vUv.y));
-    float streak = 0.65 + 0.35 * sin(vUv.x * 37.699 + vUv.y * 16.0 - uTime * 9.5);
+    float ndv = clamp(abs(dot(safeNormalize(vNormal, vec3(0.0, 1.0, 0.0)), safeNormalize(vViewDir, vec3(0.0, 0.0, 1.0)))), 0.0, 1.0);
+    // Volumetric solid-core falloff eliminates hollow-tube grazing seams across all 360° angles
+    float core = safePow(ndv, 1.35);
+    float axial = smoothstep(0.0, 0.35, vUv.y) * (1.0 - smoothstep(0.76, 1.0, vUv.y));
+    float streak = 0.72 + 0.28 * sin(vUv.x * 25.132 + vUv.y * 14.0 - uTime * 8.5);
     float nearFade = smoothstep(0.25, 0.90, vViewDist);
-    float alpha = (0.18 + 0.82 * rim) * axial * streak * uOpacity * nearFade;
-    if (alpha < 0.01) discard;
-    vec3 col = min(mix(uColor, vec3(1.35, 1.50, 1.75), rim * 0.52), vec3(1.45));
-    gl_FragColor = vec4(col, clamp(alpha, 0.0, 0.62));
+    float alpha = core * axial * streak * uOpacity * nearFade;
+    if (alpha < 0.008) discard;
+    vec3 col = min(mix(uColor, vec3(1.18, 1.34, 1.56), core * 0.45), vec3(1.35));
+    gl_FragColor = vec4(col, clamp(alpha, 0.0, 0.48));
   }
 `;
 
@@ -946,6 +946,128 @@ export const DROPLET_RIM_FRAGMENT = /* glsl */ `
     float alpha = edge * uOpacity;
     if (alpha < 0.01) discard;
     gl_FragColor = vec4(uColor * (1.15 + edge * 1.85), clamp(alpha, 0.0, 0.95));
+  }
+`;
+
+/**
+ * Analytical ray-traced Strong-Interaction Liquid-Chrome Mirror shader (Act 04).
+ * Computes exact ray-sphere reflections of Jupiter/Earth, equirectangular Milky Way sky,
+ * shimmering fleet horizon band, and a radiance-clamped solar specular glint (<= 1.10)
+ * so every 360° camera angle looks like luminous polished liquid mercury with ZERO bloom orbs.
+ */
+export const DROPLET_MIRROR_VERTEX = /* glsl */ `
+  varying vec3 vWorldPos;
+  varying vec3 vWorldNormal;
+
+  ${GLSL_SAFE_MATH}
+
+  void main() {
+    vec4 wp = modelMatrix * vec4(position, 1.0);
+    vWorldPos = wp.xyz;
+    vWorldNormal = safeNormalize(mat3(modelMatrix) * normal, vec3(0.0, 1.0, 0.0));
+    gl_Position = projectionMatrix * viewMatrix * wp;
+  }
+`;
+
+export const DROPLET_MIRROR_FRAGMENT = /* glsl */ `
+  uniform vec3 uSunDir;
+  uniform vec3 uPlanetPos;
+  uniform float uPlanetRadius;
+  uniform sampler2D uPlanetMap;
+  uniform float uHasPlanetMap;
+  uniform float uIsEarth;
+  uniform sampler2D uMilkyWayMap;
+  uniform float uHasMilkyWayMap;
+  uniform float uIsBattle;
+  uniform float uBreachGlow;
+  uniform float uTime;
+
+  varying vec3 vWorldPos;
+  varying vec3 vWorldNormal;
+
+  ${GLSL_SAFE_MATH}
+  ${GLSL_FBM_3D}
+
+  void main() {
+    vec3 N = safeNormalize(vWorldNormal, vec3(0.0, 1.0, 0.0));
+    vec3 V = safeNormalize(cameraPosition - vWorldPos, vec3(0.0, 0.0, 1.0));
+    vec3 R = reflect(-V, N);
+    float ndv = clamp(dot(N, V), 0.0, 1.0);
+    vec3 sunD = safeNormalize(uSunDir, vec3(-0.7, 0.5, 0.4));
+
+    // 1. Luminous deep-space Milky Way reflection (never crushes to pitch black on SW or HW WebGL)
+    vec3 skySample = vec3(0.0);
+    if (uHasMilkyWayMap > 0.5) {
+      vec2 eqUv = vec2(
+        atan(R.z, R.x) / 6.28318530718 + 0.5,
+        asin(clamp(R.y, -1.0, 1.0)) / 3.14159265359 + 0.5
+      );
+      skySample = texture2D(uMilkyWayMap, eqUv).rgb;
+    } else {
+      float galLat = dot(R, normalize(vec3(0.45, 0.49, -0.74)));
+      float band = exp(-galLat * galLat * 14.0);
+      float cloud = fbm(R * 4.2 + vec3(0.4, -0.2, 0.1));
+      skySample = mix(vec3(0.025, 0.055, 0.12), vec3(0.24, 0.34, 0.52), band * (0.45 + 0.55 * cloud));
+    }
+    // Crisp high-frequency reflected star glints (smooth band-limited)
+    float sNoise = fbm(R * 18.0);
+    float starGlints = smoothstep(0.68, 0.86, sNoise) * 0.24;
+    vec3 refl = vec3(0.055, 0.085, 0.135) + skySample * 0.95 + vec3(0.75, 0.86, 1.0) * starGlints;
+
+    // 2. Analytical ray-sphere reflection of Jupiter / Earth
+    if (uPlanetRadius > 0.1) {
+      vec3 oc = vWorldPos - uPlanetPos;
+      float b = dot(oc, R);
+      float c = dot(oc, oc) - uPlanetRadius * uPlanetRadius;
+      float disc = b * b - c;
+      if (disc > 0.0) {
+        float tHit = -b - sqrt(disc);
+        if (tHit > 0.0) {
+          vec3 pHit = vWorldPos + R * tHit;
+          vec3 pN = safeNormalize(pHit - uPlanetPos, vec3(0.0, 1.0, 0.0));
+          float pLit = max(0.08, dot(pN, sunD));
+          vec3 pCol = uIsEarth > 0.5 ? vec3(0.18, 0.42, 0.72) : vec3(0.72, 0.56, 0.38);
+          if (uHasPlanetMap > 0.5) {
+            vec2 pUv = vec2(
+              atan(pN.z, pN.x) / 6.28318530718 + 0.5,
+              asin(clamp(pN.y, -1.0, 1.0)) / 3.14159265359 + 0.5
+            );
+            pCol = texture2D(uPlanetMap, pUv).rgb;
+          }
+          float limb = safePow(clamp(1.0 - abs(dot(pN, -R)), 0.0, 1.0), 2.4);
+          vec3 atmoTint = uIsEarth > 0.5 ? vec3(0.35, 0.72, 1.25) : vec3(0.92, 0.76, 0.55);
+          vec3 planetRefl = pCol * pLit * 1.12 + atmoTint * limb * 0.28 * (0.35 + 0.65 * pLit);
+          float edgeSoft = smoothstep(0.0, 0.18, abs(dot(pN, -R)));
+          refl = mix(refl, planetRefl, edgeSoft);
+        }
+      }
+    }
+
+    // 3. Shimmering metallic Doomsday Fleet reflection horizon band during Battle
+    if (uIsBattle > 0.5) {
+      vec3 fleetDir = normalize(vec3(-0.08, 0.14, -0.98));
+      float align = dot(R, fleetDir);
+      float bandY = exp(-pow((R.y - 0.12) * 5.2, 2.0));
+      float ribbon = smoothstep(0.12, 0.88, align) * bandY;
+      float flicker = 0.55 + 0.45 * sin(R.x * 48.0 + uTime * 2.2) * cos(R.y * 62.0 - uTime * 1.4);
+      vec3 fleetTint = mix(vec3(0.32, 0.66, 0.96), vec3(0.98, 0.68, 0.34), smoothstep(0.2, 0.8, flicker));
+      refl += fleetTint * ribbon * (0.14 + 0.16 * flicker);
+      refl += vec3(0.95, 0.62, 0.28) * uBreachGlow * (0.28 + 0.32 * ribbon);
+    }
+
+    // 4. Bounded solar specular glint + crisp silver-blue Fresnel liquid-chrome rim
+    float rSun = max(0.0, dot(R, sunD));
+    float sunGlint = smoothstep(0.992, 0.9985, rSun) * 0.72 + safePow(rSun, 48.0) * 0.28;
+    float fresnel = safePow(1.0 - ndv, 3.2);
+    vec3 rimSheen = vec3(0.68, 0.86, 1.05) * fresnel * 0.34;
+    vec3 specTint = vec3(1.02, 0.96, 0.86) * sunGlint * 0.72;
+
+    // Slight cool liquid-mercury curve tint across silhouette
+    float bodyTint = 0.88 + 0.20 * (1.0 - ndv);
+    vec3 finalCol = refl * bodyTint + rimSheen + specTint;
+
+    // Strict radiance clamp below UnrealBloomPass threshold (1.18): ZERO blinding white bloom orbs
+    gl_FragColor = vec4(min(finalCol, vec3(1.10)), 1.0);
   }
 `;
 
