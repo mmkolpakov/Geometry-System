@@ -417,7 +417,11 @@ export function propagateOsculatingHeliocentric(
     y: (vSq / MU_SUN_AU3_DAY2 - 1 / rMag) * r0.y - (rdota / MU_SUN_AU3_DAY2) * v0.y,
     z: (vSq / MU_SUN_AU3_DAY2 - 1 / rMag) * r0.z - (rdota / MU_SUN_AU3_DAY2) * v0.z,
   };
-  const e = Math.min(0.95, Math.hypot(eVec.x, eVec.y, eVec.z));
+  const e = Math.hypot(eVec.x, eVec.y, eVec.z);
+  // Fall back to linear propagation for invalid or nearly parabolic/hyperbolic states
+  if (!Number.isFinite(e) || e >= 0.995) {
+    return propagateDeepSpaceProbe(probe, solarYears);
+  }
 
   // Perifocal basis P (toward perihelion), W (angular momentum), Q = W x P
   const wHat = { x: hVec.x / hMag, y: hVec.y / hMag, z: hVec.z / hMag };

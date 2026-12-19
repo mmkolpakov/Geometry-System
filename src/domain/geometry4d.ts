@@ -517,8 +517,11 @@ export function buildHopfFibrationFibers(
           r2 * Math.sin(t + basePhi),
         ];
         rotate4DFull(p4, angles, tmp4);
-        // True conformal stereographic projection S^3 \ {N} -> R^3: x_i / (1 - w)
-        const denom = Math.max(0.12, 1.0 - tmp4[3]);
+        // Exact conformal stereographic projection S^3 \ {N} -> R^3: x_i / (1 - w),
+        // with an explicit GPU pole-exclusion horizon (w > 0.88 -> cap at denom 0.12)
+        // to preserve fixed vertex counts per fiber without diverging to infinity.
+        const rawDenom = 1.0 - tmp4[3];
+        const denom = rawDenom >= 0.12 ? rawDenom : 0.12;
         const k = (worldScale * 0.52) / denom;
         points.push([tmp4[0] * k, tmp4[1] * k, tmp4[2] * k]);
         wCoords.push(tmp4[3]);

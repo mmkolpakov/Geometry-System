@@ -60,11 +60,14 @@ function relativisticFermiPressurePa(nM3: number, massKg: number): number {
 }
 
 /**
- * Evaluate neutron-star crust nuclear pasta phase and relativistic Fermi degeneracy pressure
- * across baryon density rho = 10^(logDensityGcm3) g/cm^3.
+ * Evaluate neutron-star crust nuclear pasta phase and **ideal** relativistic Fermi degeneracy
+ * pressure baseline (P_e + P_n, prior to strong-force nuclear symmetry-energy E_sym(n)
+ * corrections) across baryon density rho = 10^(logDensityGcm3) g/cm^3.
  * Below neutron drip (rho_drip ≈ 4.3e11 g/cm^3, log10 ≈ 11.63), pressure is dominated by
- * ultra-relativistic degenerate electrons (Y_e ≈ 0.4); above drip, dripped free neutrons
+ * ultra-relativistic degenerate electrons (Y_e ≈ 0.42); above drip, dripped free neutrons
  * progressively dominate up to the crust-core transition n_t ≈ 0.08 fm^-3 (log10 ≈ 14.12).
+ * Note: "anti-lasagna" is the internal key for inverted nuclear pasta morphologies
+ * (perforated slabs / waffle / Swiss-cheese holes) preceding uniform nuclear matter.
  */
 export function evaluateNuclearPasta(logDensityGcm3: number): NuclearPastaState {
   const clamped = Math.max(11.0, Math.min(14.55, logDensityGcm3));
@@ -204,6 +207,15 @@ export interface WarpModelSummary {
   requiresExoticNegativeEnergy: boolean;
 }
 
+/**
+ * Classify the *kinematic* warp speed regime:
+ *   - |beta| < 1 identifies the subluminal regime in which positive-energy shell metrics
+ *     are known to exist (Bobrick–Martire 2021; Fuchs et al. 2024, arXiv:2405.02709).
+ *   - |beta| >= 1 enters the superluminal regime requiring exotic negative energy (NEC violation).
+ * Note: `warpExpansionField` above renders the illustrative Alcubierre York scalar theta,
+ * which itself violates WEC/NEC for all beta != 0; this helper does NOT evaluate T_{mu nu}
+ * of the Alcubierre shift profile.
+ */
 export function classifyWarpDrive(beta: number): WarpModelSummary {
   const absBeta = Math.abs(beta);
   if (absBeta < 1.0) {

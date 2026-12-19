@@ -11,7 +11,7 @@
  *                           Mardling-Aarseth stable outer Proxima companion
  *      * 'figure-eight'   : Exact Chenciner-Montgomery (2000) choreography (SO(3)-tilted, eps = 0)
  *      * 'lagrange'       : Exact equilateral Lagrange solution (eps = 0)
- *      * 'butterfly'      : Exact Suvakov-Dmitrasinovic (2013) Butterfly I (SO(3)-tilted, eps = 0)
+ *      * 'butterfly'      : Exact Suvakov-Dmitrasinovic (2013) Moth I (Class I.A.2, SO(3)-tilted, eps = 0)
  *  - Exact Stefan-Boltzmann radiative equilibrium climate & continuous true-sphere surface sky.
  *  - Stone-Leigh (2019) / Kol (2021) / Ginat-Perets (2024) statistical 3-body decay ensemble.
  */
@@ -261,10 +261,10 @@ export function createTriplePreset(
     }));
     bodies.push(createCircularPlanet(6.2, 3, tilt, 0.2));
   } else if (preset === "lagrange") {
-    // Gascheau-stable equilateral Lagrange hierarchy: sum(m_i m_j) / M^2 = 0.0357 < 1/27,
+    // Gascheau-stable equilateral Lagrange hierarchy: sum_{i<j}(m_i m_j) / M^2 = 0.0325 < 1/27 (0.03704),
     // strictly linearly stable without close collisions or secular drift over t = 0..200+.
     const R = 1.55;
-    const masses = [2.88, 0.06, 0.06] as const;
+    const masses = [2.9, 0.05, 0.05] as const;
     const M = masses[0] + masses[1] + masses[2];
     const side = Math.sqrt(3) * R;
     const omega = Math.sqrt(M / (side * side * side));
@@ -804,11 +804,11 @@ export function phaseSpaceDistance3D(
 }
 
 /**
- * Computes Montgomery's Shape Sphere coordinates (u1, u2, u3) on the unit sphere S^2
- * from mass-weighted Jacobi vectors and the Hopf map:
+ * Computes rotationally invariant (SO(3)) unoriented Montgomery Shape Sphere coordinates
+ * (u1, u2, u3) on the northern hemisphere of unit S^2 from mass-weighted Jacobi vectors:
  *   - u1 = (|rho1|^2 - |rho2|^2) / I
  *   - u2 = 2 * (rho1 . rho2) / I
- *   - u3 = +- 2 * |rho1 x rho2| / I  (0 on collinear syzygy equator; +-1 at equilateral Lagrange poles)
+ *   - u3 = 2 * |rho1 x rho2| / I  in [0, 1] (0 on collinear syzygy equator; +1 at equilateral Lagrange pole)
  */
 export function computeMontgomeryShapePoint(
   bodies: readonly Body3D[],
@@ -846,12 +846,9 @@ export function computeMontgomeryShapePoint(
   const cy = r1z * r2x - r1x * r2z;
   const cz = r1x * r2y - r1y * r2x;
   const crossMag = Math.hypot(cx, cy, cz);
-  // Smooth continuous orientation sign wrt orbital plane reference normal
-  const orientSign = cy >= 0 ? 1 : -1;
-
   const u1 = (n1Sq - n2Sq) / I;
   const u2 = (2 * (r1x * r2x + r1y * r2y + r1z * r2z)) / I;
-  const u3 = (orientSign * 2 * crossMag) / I;
+  const u3 = (2 * crossMag) / I;
   return [u1, u2, u3];
 }
 
@@ -912,7 +909,7 @@ export function computeSurfaceSky(
     // Physical stellar radius from Stefan-Boltzmann L = R^2 (T/5778)^4 in solar radii (1 R_sun = 0.00465047 AU)
     const starRadiusAu =
       0.00465047 * Math.sqrt(Math.max(1e-5, s.luminosity)) * Math.pow(5778 / Math.max(2200, s.tempK), 2);
-    const angularRadiusDeg = (Math.atan(starRadiusAu / distAu) * 180) / Math.PI;
+    const angularRadiusDeg = (Math.asin(Math.min(1, starRadiusAu / distAu)) * 180) / Math.PI;
     const flux = s.luminosity / (distAu * distAu);
     totalFlux += flux;
 
@@ -944,6 +941,11 @@ export function computeSurfaceSky(
   };
 }
 
+/**
+ * Illustrative box-sampled 3D chaotic three-body decay Monte-Carlo experiment
+ * (not a fixed-(E, L) microcanonical sampler), compared visually against the
+ * Stone & Leigh (2019) / Ginat & Perets (2024) thermal reference curve f(e) = 2e.
+ */
 export function runStoneLeighEnsemble(
   runs = 160,
   seed = 20261214,

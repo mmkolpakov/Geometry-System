@@ -257,13 +257,13 @@ const CORE_ACTS: Record<
     },
     l2: {
       copy: {
-        ru: "Высота и азимут каждого светила вычисляются в локальной касательной системе вращающейся планеты. Суммарная инсоляция $F = \\sum L_i / (4\\pi r_i^2)$ задаёт равновесную температуру $T_{\\text{eq}}$ по закону Стефана–Больцмана (альбедо $A = 0{,}3$, без учёта парниковой инерции атмосферы).",
-        en: "Each star's altitude, azimuth, and angular radius are transformed into the spinning planet's local tangent frame. Combined irradiance $F = \\sum L_i / (4\\pi r_i^2)$ drives Stefan–Boltzmann equilibrium temperature $T_{\\text{eq}}$ (albedo $A = 0.3$, neglecting atmospheric thermal inertia).",
-        "zh-CN": "每颗恒星的地平高度、方位角与视半径实时转换至自转行星的局地切平面。总辐照度 $F = \\sum L_i / (4\\pi r_i^2)$ 按斯特藩-玻尔兹曼定律决定平衡温度 $T_{\\text{eq}}$（反照率 $A = 0.3$，忽略大气热惯性）。",
+        ru: "Высота и азимут каждого светила вычисляются в локальной касательной системе вращающейся планеты. Суммарная инсоляция $F = \\sum L_i / (4\\pi r_i^2)$ в безразмерной нормировке к солнечной постоянной $S_\\oplus$ задаёт равновесную температуру $T_{\\text{eq}}$ по закону Стефана–Больцмана (альбедо $A = 0{,}3$, без учёта парниковой инерции атмосферы).",
+        en: "Each star's altitude, azimuth, and angular radius are transformed into the spinning planet's local tangent frame. Combined irradiance $F = \\sum L_i / (4\\pi r_i^2)$ (normalized to the solar constant $S_\\oplus$ in code) drives Stefan–Boltzmann equilibrium temperature $T_{\\text{eq}}$ (albedo $A = 0.3$, neglecting atmospheric thermal inertia).",
+        "zh-CN": "每颗恒星的地平高度、方位角与视半径实时转换至自转行星的局地切平面。总辐照度 $F = \\sum L_i / (4\\pi r_i^2)$（程序中按太阳常数 $S_\\oplus$ 归一化）按斯特藩-玻尔兹曼定律决定平衡温度 $T_{\\text{eq}}$（反照率 $A = 0.3$，忽略大气热惯性）。",
       },
       equations: [
         String.raw`F(t) = \sum_{i=1}^{3} \frac{L_i}{4\pi\,|\mathbf{r}_p(t)-\mathbf{r}_i(t)|^2}`,
-        String.raw`T_{\text{eq}}(t) = \left(\frac{(1-A)\,F(t)}{4\sigma}\right)^{1/4}`,
+        String.raw`T_{\text{eq}}(t) = \left(\frac{(1-A)\,F(t)}{4\sigma}\right)^{1/4} = 278.33\,\text{K}\left((1-A)\sum_{i=1}^{3}\frac{L_i/L_\odot}{(r_i/\text{AU})^2}\right)^{1/4}`,
       ],
     },
     l3: {
@@ -311,9 +311,9 @@ const CORE_ACTS: Record<
         "zh-CN": "来自盖亚星表的 18,657 颗真实三维恒星 + 50光年内 207 颗已确认系外行星（NASA 系外行星档案馆）。",
       },
       book1: {
-        ru: "4,37 светового года до Альфы Центавра — и предупреждение «Не отвечайте!», летящее сквозь реальный звёздный лес вокруг Солнца.",
-        en: "4.37 light-years to Alpha Centauri — and the 'Do not answer!' warning crossing the real stellar neighborhood around our Sun.",
-        "zh-CN": "4.37光年外的半人马座α，以及穿越真实恒星森林抵达地球的警告：“不要回答！”",
+        ru: "4,34 светового года до Альфы Центавра AB — и предупреждение «Не отвечайте!», летящее сквозь реальный звёздный лес вокруг Солнца.",
+        en: "4.34 light-years to Alpha Centauri AB — and the 'Do not answer!' warning crossing the real stellar neighborhood around our Sun.",
+        "zh-CN": "4.34光年外的半人马座α AB，以及穿越真实恒星森林抵达地球的警告：“不要回答！”",
       },
       trilogy: {
         ru: "Ло Цзи проверяет гипотезу Тёмного леса на звезде в 50 световых годах, а софоны пытаются обойти ограничение скорости света.",
@@ -355,9 +355,9 @@ const CORE_ACTS: Record<
     },
     l3: {
       copy: {
-        ru: "Каталог **ESA Gaia DR4** (декабрь 2026) объединяет 2,8 млрд источников за 66 месяцев астрометрии, около 550 новых кандидатов в экзопланеты и 26 спящих чёрных дыр (среди них **Gaia BH21** и **Gaia BH15**).\n\nВ теории игр релятивистская задержка сигнала $2d/c$ разрушает устойчивость кооперации при быстром технологическом скачке. При этом **теорема о запрете сверхсветовой связи** строго доказывает, что квантовая запутанность «софонов» не передаёт информацию: редуцированная матрица плотности Боба $\\rho_B$ не зависит ни от каких локальных унитарных операций Алисы $U_A$.",
-        en: "**Dec 2026 Astrophysics:** **ESA Gaia DR4** (Dec 2026) maps 2.8B sources across 66 months, adding ~550 exoplanet candidates and 26 dormant black holes including Gaia BH21 and BH15. **Game Theory & QM:** (1) Light-speed latency $2d/c$ destabilizes repeated-game trust under rapid technological explosions. (2) The **No-Communication Theorem** proves entanglement cannot signal FTL: Bob's reduced density matrix $\\rho_B$ is invariant under any local unitary $U_A$ chosen by Alice.",
-        "zh-CN": "**2026年12月天体物理：** **ESA Gaia DR4** 正式公布28亿颗天体、66个月历元测量、约550个系外行星候选体及含 Gaia BH21、BH15 在内的26个休眠黑洞。**博弈论与量子力学：** ① 光速往返时延 $2d/c$ 在技术爆炸下瓦解重复博弈信任；② **量子不可通讯定理**证明纠缠无法超光速传信：爱丽丝的任何局域幺正变换 $U_A$ 都不改变鲍勃的约化密度矩阵 $\\rho_B$。",
+        ru: "Каталог **ESA Gaia DR4** (2 дек. 2026) объединяет 2,8 млрд источников за 66 месяцев астрометрии, ~550 новых кандидатов в экзопланеты и 26 спящих чёрных дыр (включая **Gaia BH21** ~650 св. лет и **Gaia BH15** ~37,4 $M_\\odot$). Отдельно за пределами показанного здесь локального среза (<130 св. лет) в гало Млечного Пути (~14 000 св. лет, Рыбы) 18 дек. 2026 объявлена ультрабедная железом звезда **DESI 1917** (Aguado et al., *ApJL*): $[\\text{Fe/H}] \\lesssim -6$ ($<10^{-6}$ солнечного железа), $[\\text{C/Fe}] \\approx +4{,}9$ и аномальное обогащение стронцием (Sr) и барием (Ba), бросающее вызов моделям сверхновых населения III.\n\nВ теории игр релятивистская задержка $2d/c$ разрушает устойчивость кооперации при быстром технологическом скачке. При этом **теорема о запрете сверхсветовой связи** строго доказывает, что квантовая запутанность «софонов» не передаёт информацию: редуцированная матрица плотности Боба $\\rho_B$ инвариантна относительно любых локальных унитарных операций Алисы $U_A$.",
+        en: "**Dec 2026 Astrophysics:** **ESA Gaia DR4** (Dec 2, 2026) maps 2.8B sources across 66 months, adding ~550 exoplanet candidates and 26 dormant black holes (**Gaia BH21** ~650 ly; **Gaia BH15** ~37.4 $M_\\odot$). Beyond the <130 ly local Gaia DR3 3D volume rendered here, the Dec 18, 2026 discovery **DESI 1917** (Aguado et al., *ApJL*; Galactic halo ~14,000 ly in Pisces) revealed an ancient star with $[\\text{Fe/H}] \\lesssim -6$ ($<10^{-6}$ solar iron), $[\\text{C/Fe}] \\approx +4.9$, and anomalous Sr & Ba enrichment challenging Pop III supernova models. **Game Theory & QM:** Light-speed latency $2d/c$ destabilizes repeated-game trust, while the **No-Communication Theorem** proves entanglement cannot signal FTL: Bob's $\\rho_B$ is invariant under any local unitary $U_A$.",
+        "zh-CN": "**2026年12月天体物理：** **ESA Gaia DR4**（12月2日）涵盖28亿颗天体、66个月历元测量、约550个系外行星候选体及26个休眠黑洞（**Gaia BH21** 约650光年；**Gaia BH15** 约37.4 $M_\\odot$）。在本场景绘制的130光年近邻 Gaia DR3 三维切片之外，12月18日公布的银晕古老恒星 **DESI 1917**（Aguado 等，*ApJL*，双鱼座约14,000光年）铁丰度低至 $[\\text{Fe/H}] \\lesssim -6$（不足太阳百万分之一），却异常富含碳（$[\\text{C/Fe}] \\approx +4.9$）及中子俘获重元素锶（Sr）与钡（Ba），挑战第一代恒星超新星模型。**博弈论与量子力学：** 光速往返时延 $2d/c$ 瓦解重复博弈信任，而**量子不可通讯定理**证明纠缠无法超光速传信。",
       },
       equations: [
         String.raw`\begin{aligned}\rho_B' &= \operatorname{Tr}_A\!\left[(U_A \otimes I)\,\rho_{AB}\,(U_A^\dagger \otimes I)\right] \\ &= \operatorname{Tr}_A(\rho_{AB}) = \rho_B\end{aligned}`,
@@ -367,6 +367,11 @@ const CORE_ACTS: Record<
         {
           label: "ESA Gaia Data Release 4 (Released Dec 2, 2026) & Archive",
           url: "https://www.cosmos.esa.int/web/gaia/data-release-4",
+          year: "2026",
+        },
+        {
+          label: "Aguado, Allende Prieto, Koposov et al. — DESI 1917: A Stellar Messenger from the Early Universe (ApJL, Dec 18, 2026; ESO/IAC)",
+          url: "https://www.eso.org/public/news/",
           year: "2026",
         },
         {
@@ -449,13 +454,13 @@ const CORE_ACTS: Record<
     },
     l3: {
       copy: {
-        ru: "Данные **DESI DR2** (`arXiv:2503.14738`) в сочетании с реликтом и сверхновыми дают указание на уровне $2{,}8\\text{–}4{,}2\\,\\sigma$ в пользу динамической тёмной энергии ($w_0 \\approx -0{,}75,\\, w_a \\approx -0{,}85$), а первый релиз **ESA Euclid DR1-Foundation** (ноябрь 2026) уточняет параметры $\\Lambda\\text{CDM}$ и пространственной кривизны $\\Omega_k$.\n\nВ гравитационно-волновой астрономии миссия **ESA LISA** перешла к постройке лётной платформы, проект **TianQin-2** выходит на межспутниковую интерферометрию, а наземная сеть **LVK** представила каталог **GWTC-5.0** (май 2026). Для сравнения: корабль массы «Гравитации» излучал бы амплитуду всего порядка $h \\sim 10^{-60}$.",
-        en: "**December 2026 Frontier:** (1) **DESI DR2 (arXiv:2503.14738) + CMB + SNe** show $2.8\\text{–}4.2\\,\\sigma$ preference (depending on SNe compilation) for dynamical dark energy ($w_0 \\approx -0.75,\\, w_a \\approx -0.85$), while **ESA Euclid DR1-Foundation (Nov 12, 2026)** sharpens $\\Lambda\\text{CDM}$ and $\\Omega_k$ bounds. (2) In space-borne GW astronomy, **ESA LISA** entered industrial construction (June 2025 OHB contract) and **TianQin-2** prepares 2026 inter-satellite laser interferometry alongside **LVK GWTC-5.0** (May 2026), whereas a starship drive would emit only $h \\sim 10^{-60}$.",
-        "zh-CN": "**2026年12月前沿：** ① **DESI DR2（arXiv:2503.14738）+ CMB + SNe** 给出演化暗能量信号（视超新星样本而定为 $2.8\\text{–}4.2\\,\\sigma$，$w_0 \\approx -0.75, w_a \\approx -0.85$），**ESA 欧几里得 DR1-Foundation（2026年11月12日）**进一步约束 $\\Lambda\\text{CDM}$ 与曲率；② 空间引力波探测方面，**ESA LISA** 于2025年6月签署 OHB 工程建造合同，**LVK** 发布 **GWTC-5.0（2026年5月）**，中国**天琴二号（TianQin-2）**迈向星间激光干涉验证，而百万吨飞船引力波应变仅 $h \\sim 10^{-60}$。",
+        ru: "Данные **DESI DR2 + CMB + DESY5** (`arXiv:2503.14738`) дают указание на уровне $2{,}8\\text{–}4{,}2\\,\\sigma$ в пользу динамической тёмной энергии ($w_0 \\approx -0{,}75,\\, w_a \\approx -0{,}86$; CPL — низкокрасносмещённая параметризация, а не закон экстраполяции на $a \\gg 1$), а первый релиз **ESA Euclid DR1-Foundation** (12 нояб. 2026) уточняет параметры $\\Lambda\\text{CDM}$ и кривизны $\\Omega_k$.\n\nВ гравитационно-волновой астрономии миссия **ESA LISA** перешла к постройке лётной платформы, проект **TianQin-2** выходит на межспутниковую интерферометрию, а наземная сеть **LVK** представила каталог **GWTC-5.0** (май 2026). Для сравнения: корабль массы «Гравитации» ($10^9$ кг) излучал бы амплитуду всего порядка $h_0 \\sim 10^{-55}$ (с дистанции Альфы Центавра).",
+        en: "**December 2026 Frontier:** (1) **DESI DR2 (arXiv:2503.14738) + CMB + DESY5** show $2.8\\text{–}4.2\\,\\sigma$ preference (compilation-dependent) for dynamical dark energy ($w_0 \\approx -0.75,\\, w_a \\approx -0.86$; CPL is a low-$z$ fit, not an $a \\gg 1$ extrapolation law), while **ESA Euclid DR1-Foundation (Nov 12, 2026)** sharpens $\\Lambda\\text{CDM}$ and $\\Omega_k$ bounds. (2) **ESA LISA** entered industrial construction (June 2025 OHB contract) and **TianQin-2** prepares inter-satellite laser interferometry alongside **LVK GWTC-5.0** (May 2026), whereas a $10^9\\,\\text{kg}$ starship drive at Alpha Cen distance emits only $h_0 \\sim 10^{-55}$.",
+        "zh-CN": "**2026年12月前沿：** ① **DESI DR2（arXiv:2503.14738）+ CMB + DESY5** 给出演化暗能量信号（视超新星样本而定为 $2.8\\text{–}4.2\\,\\sigma$，$w_0 \\approx -0.75, w_a \\approx -0.86$；CPL 为低红移拟合参数化，不宜外推至 $a \\gg 1$），**ESA 欧几里得 DR1-Foundation（2026年11月12日）**进一步约束 $\\Lambda\\text{CDM}$ 与曲率；② 空间引力波探测方面，**ESA LISA** 签署工程建造合同，**LVK** 发布 **GWTC-5.0（2026年5月）**，**天琴二号（TianQin-2）**推进星间干涉验证，而百万吨飞船在半人马座α距离上的引力波应变仅 $h_0 \\sim 10^{-55}$。",
       },
       equations: [
-        String.raw`\begin{aligned}\frac{H^2(a)}{H_0^2} &= \frac{\Omega_m}{a^3} + \frac{\Omega_k}{a^2} \\ &+ \Omega_{\text{DE}}\,a^{-3(1+w_0+w_a)} e^{-3w_a(1-a)}\end{aligned}`,
-        String.raw`h \sim \frac{4 G^2 m_1 m_2}{c^4\, r\, a}`,
+        String.raw`\begin{aligned}\frac{H^2(a)}{H_0^2} &= \frac{\Omega_r}{a^4} + \frac{\Omega_m}{a^3} + \frac{\Omega_k}{a^2} \\ &+ \Omega_{\text{DE}}\,a^{-3(1+w_0+w_a)} e^{-3w_a(1-a)}\end{aligned}`,
+        String.raw`h_0 \approx \frac{4 G^2 m_1 m_2}{c^4\, d_L\, a}\,(1 + z)`,
       ],
       citations: [
         {

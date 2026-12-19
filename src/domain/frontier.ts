@@ -24,16 +24,66 @@ export interface CosmologyTrack {
   fate: "accelerating" | "coasting" | "recollapsing";
 }
 
+export const OMEGA_R_PRESENT = 9.2e-5; // Present photon + neutrino radiation density
+
+export interface FrontierMilestone {
+  id: string;
+  title: string;
+  dateIso: string;
+  reference: string;
+  url: string;
+  raDeg: number;
+  decDeg: number;
+  distanceLy: number;
+  constellation: string;
+  feH: number;
+  feHUpperLimit: number;
+  cOverFe: number;
+  highlights: readonly string[];
+}
+
+/**
+ * Verified December 18, 2026 discovery: DESI 1917 (Aguado, Allende Prieto, Koposov, Rebolo et al., ApJL).
+ * Distant Galactic halo fossil star (~14,000 ly in Pisces), distinct from the <130 ly local Gaia DR3 volume.
+ */
+export const DESI_1917_MILESTONE: FrontierMilestone = {
+  id: "desi-1917",
+  title: "DESI 1917",
+  dateIso: "2026-12-18",
+  reference: "Aguado, Allende Prieto, Koposov, Rebolo et al. (ApJL, Dec 18, 2026; DESI / ESO VLT UVES / GTC)",
+  url: "https://www.eso.org/public/news/",
+  raDeg: 29.01375, // 01h 56m 03.3s
+  decDeg: 7.28056, // +07° 16' 50''
+  distanceLy: 14_000,
+  constellation: "Pisces",
+  feH: -5.63,
+  feHUpperLimit: -6.0,
+  cOverFe: 4.9,
+  highlights: ["Fe/H < 10^-6 solar", "C/N/O enhanced ([C/Fe] ≈ +4.9)", "anomalous Sr & Ba enrichment", "age > 13 Gyr"],
+};
+
+export const FRONTIER_MILESTONES_DEC_2026: readonly FrontierMilestone[] = [
+  DESI_1917_MILESTONE,
+];
+
 export const COSMOLOGY_PRESETS: Record<
   "lcdm" | "desi-2026" | "closed-recollapse",
   CosmologyParams
 > = {
-  lcdm: { omegaM: 0.315, omegaL: 0.685, w0: -1.0, wa: 0.0, h0KmSMpc: 67.4 },
+  // Strictly spatially flat (omegaK === 0) including present radiation omegaR = 9.2e-5.
+  lcdm: {
+    omegaM: 0.315,
+    omegaL: 1 - 0.315 - OMEGA_R_PRESENT,
+    w0: -1.0,
+    wa: 0.0,
+    h0KmSMpc: 67.4,
+  },
+  // DESI DR2 + CMB + DESY5 central values (arXiv:2503.14738); CPL w(a)=w0+wa(1-a) is a low-z fit, not an a>>1 law.
   "desi-2026": {
     omegaM: 0.311,
-    omegaL: 0.689,
-    w0: -0.75,
-    wa: -0.85,
+    omegaL: 1 - 0.311 - OMEGA_R_PRESENT,
+    w0: -0.752,
+    wa: -0.86,
     h0KmSMpc: 67.8,
   },
   "closed-recollapse": {
@@ -46,18 +96,20 @@ export const COSMOLOGY_PRESETS: Record<
 };
 
 /**
- * Integrate the 2nd-order Friedmann acceleration ODE in cosmic time (Gyr) using true RK4:
+ * Integrate the 2nd-order Friedmann acceleration ODE in cosmic time (Gyr) using RK4
+ * with adaptive refinement near the Big Bang (a < 0.35) so the 1st Friedmann constraint
+ *   H^2/H0^2 = Omega_r a^-4 + Omega_m a^-3 + Omega_k a^-2 + Omega_DE(a)
+ * is preserved to < 5e-4 across flat, dynamical-DE, and closed recollapsing universes:
  *   da/dt = v
- *   dv/dt = -(H0^2 / 2) * a * [Omega_m * a^-3 + Omega_DE(a) * (1 + 3*w(a))]
+ *   dv/dt = -(H0^2 / 2) * a * [2*Omega_r * a^-4 + Omega_m * a^-3 + Omega_DE(a) * (1 + 3*w(a))]
  * with CPL dark energy w(a) = w0 + wa*(1 - a) and
  *   Omega_DE(a) = Omega_L * a^(-3*(1 + w0 + wa)) * exp(-3 * wa * (1 - a)).
- * Passes smoothly through closed-universe turnaround (v = 0) with zero hacks,
- * and never falsely recollapses flat or open cosmologies.
+ * Note: CPL is an observational low-redshift parameterization; extrapolation to a >> 1 is illustrative.
  */
 export function integrateCosmology(params: CosmologyParams): CosmologyTrack {
   const { omegaM, omegaL, w0, wa, h0KmSMpc } = params;
-  const omegaK = 1 - omegaM - omegaL;
-  const omegaR = 9.2e-5; // Present photon + neutrino radiation density
+  const omegaR = OMEGA_R_PRESENT;
+  const omegaK = 1 - omegaM - omegaL - omegaR;
   // 1 / H0 in Gyr: 977.792 / H0
   const h0Gyr = h0KmSMpc / 977.792;
   const h0Sq = h0Gyr * h0Gyr;
@@ -74,90 +126,108 @@ export function integrateCosmology(params: CosmologyParams): CosmologyTrack {
 
   const accel = (a: number): number => {
     const ac = Math.max(0.015, a);
-    const radTerm = 2 * omegaR / (ac * ac * ac * ac); // (1 + 3*w_r) = 2
+    const radTerm = (2 * omegaR) / (ac * ac * ac * ac); // (1 + 3*w_r) = 2
     const matTerm = omegaM / (ac * ac * ac);
     const deTerm = omegaDeOfA(ac) * (1 + 3 * wOfA(ac));
     return -0.5 * h0Sq * ac * (radTerm + matTerm + deTerm);
   };
 
-  const rk4Step = (a: number, v: number, dt: number): [number, number] => {
+  const rk4Step = (a: number, v: number, dtStep: number): [number, number] => {
     const k1a = v;
     const k1v = accel(a);
 
-    const a2 = Math.max(0.015, a + 0.5 * dt * k1a);
-    const v2 = v + 0.5 * dt * k1v;
+    const a2 = Math.max(0.015, a + 0.5 * dtStep * k1a);
+    const v2 = v + 0.5 * dtStep * k1v;
     const k2a = v2;
     const k2v = accel(a2);
 
-    const a3 = Math.max(0.015, a + 0.5 * dt * k2a);
-    const v3 = v + 0.5 * dt * k2v;
+    const a3 = Math.max(0.015, a + 0.5 * dtStep * k2a);
+    const v3 = v + 0.5 * dtStep * k2v;
     const k3a = v3;
     const k3v = accel(a3);
 
-    const a4 = Math.max(0.015, a + dt * k3a);
-    const v4 = v + dt * k3v;
+    const a4 = Math.max(0.015, a + dtStep * k3a);
+    const v4 = v + dtStep * k3v;
     const k4a = v4;
     const k4v = accel(a4);
 
     return [
-      a + (dt / 6) * (k1a + 2 * k2a + 2 * k3a + k4a),
-      v + (dt / 6) * (k1v + 2 * k2v + 2 * k3v + k4v),
+      a + (dtStep / 6) * (k1a + 2 * k2a + 2 * k3a + k4a),
+      v + (dtStep / 6) * (k1v + 2 * k2v + 2 * k3v + k4v),
     ];
   };
 
   const dt = 0.08;
-  const sampleStride = 3; // record every 0.24 Gyr for crisp curves
+  const sampleInterval = 0.24; // record every ~0.24 Gyr for crisp curves
 
-  // Backward integration to Big Bang (t < 0)
+  // Backward integration to Big Bang (t < 0) with adaptive step refinement for a < 0.35
   const past: { tGyr: number; a: number; hNorm: number }[] = [];
   let a = 1;
   let v = h0Gyr; // da/dt at t = 0 is a(0)*H0 = H0
   let t = 0;
-  for (let i = 1; i <= 260; i++) {
-    const [aNext, vNext] = rk4Step(a, v, -dt);
-    t -= dt;
-    if (aNext <= 0.025 || !Number.isFinite(aNext)) {
-      past.push({ tGyr: t, a: 0.025, hNorm: v / (Math.max(0.025, a) * h0Gyr) });
+  let sinceSample = 0;
+  for (let i = 1; i <= 1200; i++) {
+    const stepDt =
+      a < 0.35
+        ? Math.min(dt, Math.max(0.004, (0.025 * a) / Math.max(0.15, Math.abs(v))))
+        : dt;
+    const [aNext, vNext] = rk4Step(a, v, -stepDt);
+    t -= stepDt;
+    sinceSample += stepDt;
+    if (aNext <= 0.015 || !Number.isFinite(aNext)) {
+      past.push({
+        tGyr: t,
+        a: Math.max(0.015, aNext),
+        hNorm: v / (Math.max(0.015, a) * h0Gyr),
+      });
       break;
     }
     a = aNext;
     v = vNext;
-    if (i % sampleStride === 0) {
+    if (sinceSample >= sampleInterval) {
       past.push({ tGyr: t, a, hNorm: v / (a * h0Gyr) });
+      sinceSample = 0;
     }
   }
   past.reverse();
 
-  // Forward integration (+55 Gyr)
+  // Forward integration (+55 Gyr) with adaptive refinement near turnaround / small a
   const future: { tGyr: number; a: number; hNorm: number }[] = [
     { tGyr: 0, a: 1, hNorm: 1 },
   ];
   a = 1;
   v = h0Gyr;
   t = 0;
+  sinceSample = 0;
   let turnedAround = false;
   let finalAccel = accel(1);
-  const maxSteps = Math.round(55 / dt);
+  const maxT = 55;
 
-  for (let i = 1; i <= maxSteps; i++) {
-    const [aNext, vNext] = rk4Step(a, v, dt);
-    t += dt;
+  for (let i = 1; i <= 2500 && t < maxT; i++) {
+    const stepDt =
+      a < 0.35
+        ? Math.min(dt, Math.max(0.004, (0.025 * a) / Math.max(0.15, Math.abs(v))))
+        : Math.min(dt, maxT - t);
+    const [aNext, vNext] = rk4Step(a, v, stepDt);
+    t += stepDt;
+    sinceSample += stepDt;
     if (vNext < 0) turnedAround = true;
     a = aNext;
     v = vNext;
-    finalAccel = accel(Math.max(0.025, a));
+    finalAccel = accel(Math.max(0.015, a));
 
     if (a <= 0.03) {
-      future.push({ tGyr: t, a: 0.03, hNorm: v / (0.03 * h0Gyr) });
+      future.push({ tGyr: t, a, hNorm: v / (Math.max(0.015, a) * h0Gyr) });
       turnedAround = true;
       break;
     }
     if (a >= 12) {
-      future.push({ tGyr: t, a: 12, hNorm: v / (12 * h0Gyr) });
+      future.push({ tGyr: t, a, hNorm: v / (a * h0Gyr) });
       break;
     }
-    if (i % sampleStride === 0 || i === maxSteps) {
+    if (sinceSample >= sampleInterval || t >= maxT - 1e-9) {
       future.push({ tGyr: t, a, hNorm: v / (a * h0Gyr) });
+      sinceSample = 0;
     }
   }
 
@@ -196,6 +266,16 @@ const LY_M = ASTRO.LY_M;
 const MSUN_KG = ASTRO.M_SUN_KG;
 const MJUP_KG = ASTRO.M_JUP_KG;
 
+/**
+ * Leading-order Newtonian quadrupole gravitational-wave emission calculator
+ * (Einstein 1918 / Peters-Mathews circular binary, Maggiore Vol. 1 Eq. 4.189).
+ *
+ * `distanceLy` is strictly the **luminosity distance** d_L in light-years.
+ * Near-ISCO benchmarks (v/c ~ 0.4) are order-of-magnitude estimates outside the
+ * weak-field post-Newtonian regime. `detectableBy` classifies the illustrative
+ * frequency/characteristic-strain band regime (full detection requires detector PSD
+ * S_n(f), sky/inclination averaging, and matched-filter SNR integration).
+ */
 export function computeGWMetrics(
   id: string,
   mass1Kg: number,
@@ -208,19 +288,20 @@ export function computeGWMetrics(
   const m2 = Math.max(1, mass2Kg);
   const M = m1 + m2;
   const a = Math.max(1, separationM);
-  const dL = Math.max(1e-3, distanceLy) * LY_M * (1 + Math.max(0, redshiftZ));
+  const z = Math.max(0, redshiftZ);
+  const dL = Math.max(1e-3, distanceLy) * LY_M;
 
   const omegaSrc = Math.sqrt((G_SI * M) / (a * a * a));
-  const gwFreqHz = omegaSrc / (Math.PI * (1 + Math.max(0, redshiftZ))); // f_obs = 2 f_orb / (1+z)
+  const gwFreqHz = omegaSrc / (Math.PI * (1 + z)); // f_obs = 2 f_orb / (1 + z)
   const luminosityWatts =
     (32 / 5) *
     (Math.pow(G_SI, 4) / Math.pow(C_SI, 5)) *
     ((m1 * m1 * m2 * m2 * M) / Math.pow(a, 5));
-  // Face-on quadrupole strain h_0 at luminosity distance d_L (with redshifted chirp mass factor)
+  // Face-on quadrupole strain h_0 at luminosity distance d_L with redshifted chirp-mass factor (1 + z)
   const strainH =
-    ((4 * G_SI * G_SI * m1 * m2) / (Math.pow(C_SI, 4) * dL * a)) *
-    (1 + Math.max(0, redshiftZ));
+    ((4 * G_SI * G_SI * m1 * m2) / (Math.pow(C_SI, 4) * dL * a)) * (1 + z);
 
+  // Illustrative band-regime classification (not a full PSD matched-filter SNR calculation)
   const detectableBy: GWSourceMetrics["detectableBy"] =
     gwFreqHz >= 10 && gwFreqHz <= 2000 && strainH >= 1e-23
       ? "lvk"
@@ -234,7 +315,7 @@ export function computeGWMetrics(
     mass2Kg: m2,
     separationM: a,
     distanceLy,
-    redshiftZ,
+    redshiftZ: z,
     gwFreqHz,
     luminosityWatts,
     strainH,
@@ -243,14 +324,14 @@ export function computeGWMetrics(
 }
 
 export const GW_BENCHMARKS: readonly GWSourceMetrics[] = [
-  // 1M-ton starship quadrupole pair oscillating at 1 km, 4.37 ly away (Alpha Cen distance)
-  computeGWMetrics("starship-gravity", 1e9, 1000, 4.37, 1e9, 0),
-  // Real Sun–Jupiter orbital quadrupole emission (~5.2 kW) observed from 4.37 ly
-  computeGWMetrics("jupiter-orbit", MSUN_KG, 7.78479e11, 4.37, MJUP_KG, 0),
-  // GW150914-class 30+30 Msun BBH just outside r_ISCO = 531.6 km (a = 560 km) at ~410 Mpc (z = 0.09)
-  computeGWMetrics("lvk-bbh", 30 * MSUN_KG, 5.6e5, 1.33e9, 30 * MSUN_KG, 0.09),
-  // 10^6 + 10^6 Msun SMBH inspiral outside ISCO (a = 3e10 m) at z = 1.0 for LISA
-  computeGWMetrics("lisa-smbh", 1e6 * MSUN_KG, 3e10, 7.8e9, 1e6 * MSUN_KG, 1.0),
+  // 1M-ton starship quadrupole pair oscillating at 1 km, Alpha Cen luminosity distance (4.344 ly)
+  computeGWMetrics("starship-gravity", 1e9, 1000, ASTRO.ALPHA_CEN_DISTANCE_LY, 1e9, 0),
+  // Real Sun–Jupiter orbital quadrupole emission (~5.20 kW) observed from 4.344 ly
+  computeGWMetrics("jupiter-orbit", MSUN_KG, 7.78479e11, ASTRO.ALPHA_CEN_DISTANCE_LY, MJUP_KG, 0),
+  // GW150914-class 30+30 Msun BBH just outside r_ISCO = 531.6 km (a = 560 km) at d_L = 410 Mpc (z = 0.09)
+  computeGWMetrics("lvk-bbh", 30 * MSUN_KG, 5.6e5, 1.337e9, 30 * MSUN_KG, 0.09),
+  // 10^6 + 10^6 Msun SMBH inspiral outside ISCO (a = 3e10 m) at Planck18 d_L = 6.79 Gpc (z = 1.0) for LISA
+  computeGWMetrics("lisa-smbh", 1e6 * MSUN_KG, 3e10, 2.215e10, 1e6 * MSUN_KG, 1.0),
 ];
 
 /**

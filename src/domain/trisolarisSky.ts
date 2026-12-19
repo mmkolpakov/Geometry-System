@@ -238,7 +238,6 @@ export function buildTrisolarisGaiaBuffers(
       const sz = gaiaF32[b + 2];
       const tempK = gaiaF32[b + 3];
       const lumScale = gaiaF32[b + 4];
-      const distEarth = gaiaF32[b + 5];
 
       const dx = sx - ALPHA_CEN_XYZ[0];
       const dy = sy - ALPHA_CEN_XYZ[1];
@@ -262,10 +261,11 @@ export function buildTrisolarisGaiaBuffers(
       }
       if (dup) continue;
 
-      // Inverse-square apparent brightness scaling relative to Earth view
-      const fluxRatio = Math.min(8.0, Math.max(0.05, (distEarth / dAlpha) ** 2));
-      const apparentWeight = lumScale * Math.sqrt(fluxRatio);
-      const size = Math.max(0.55, Math.min(2.6, 0.55 + apparentWeight * 0.72));
+      // Reconstruct M_G from baked lumScale = (13.0 - absMag) / 4.2 and apply true inverse-square distance modulus
+      const estAbsMag = 13.0 - 4.2 * lumScale;
+      const appMagAlpha = estAbsMag + 5 * Math.log10(dAlpha / (10 * PC_TO_LY));
+      const apparentWeight = 10 - appMagAlpha;
+      const size = Math.max(0.55, Math.min(2.6, 2.35 - appMagAlpha * 0.24));
       extras.push({ dir: [ux, uy, uz], tempK, size, weight: apparentWeight });
     }
 

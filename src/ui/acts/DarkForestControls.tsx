@@ -1,5 +1,6 @@
 import { useShallow } from "zustand/react/shallow";
 import { UI_STRINGS } from "../../content/uiStrings";
+import { ASTRO } from "../../domain/constants";
 import { darkForestLatency } from "../../domain/frontier";
 import { useObservatoryStore, type DepthLevel } from "../../state/observatoryStore";
 import { SliderControl } from "../components/SliderControl";
@@ -37,7 +38,10 @@ export function DarkForestControls({ depth }: { depth: DepthLevel }) {
   const reached = landmarks.filter((lm) => lm.distLy <= radiusLy);
   const selectedLandmark =
     landmarks.find((lm) => lm.id === selectedLandmarkId) ?? null;
-  const game = darkForestLatency(selectedLandmark?.distLy ?? 4.37, techDoublingYears);
+  const game = darkForestLatency(
+    selectedLandmark?.distLy ?? ASTRO.ALPHA_CEN_DISTANCE_LY,
+    techDoublingYears,
+  );
 
   return (
     <div className="space-y-3">
@@ -103,6 +107,10 @@ export function DarkForestControls({ depth }: { depth: DepthLevel }) {
           <div className="obs-card space-y-1 rounded-xl border-violet/35 px-3 py-2 text-xs">
             <div className="font-semibold text-violet">{ui.gaiaDr4Title}</div>
             <p className="leading-relaxed text-ink-secondary">{ui.gaiaDr4Summary}</p>
+            <div className="border-t border-white/10 pt-1 text-[11px] leading-snug text-cyan-bright/90">
+              <span className="font-semibold">{ui.desi1917Badge}:</span>{" "}
+              <span className="text-ink-secondary">{ui.desi1917Summary}</span>
+            </div>
           </div>
           <GaiaHRDiagram
             stars={hrStars}

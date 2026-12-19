@@ -1,6 +1,6 @@
-# Mathematical, Numerical & Astrophysical Models (EPHEMERIS v28.0.0)
+# Mathematical, Numerical & Astrophysical Models (EPHEMERIS v29.0.0)
 
-This technical note documents the physical equations, numerical integrators, astronomical datasets, 3D geometry/audio pipelines, and epistemic boundaries used in **EPHEMERIS v28.0.0** (December 2026). All domain models live under `src/domain/` and are verified by Vitest unit tests (`npm test`, 22 suites across Kepler, 3-body, belts, geometry, saga physics, Alpha Centauri sky, audio, contracts, and v21–v28 regressions), alongside asset/matrix gates (`npm run validate:assets` and `npm run audit:matrix`) enforcing **17 Draco-compressed GLBs**, `duplicateDecoderBytes = 0`, and the pure-GitHub-Pages budget (`dist <= 22.00 MB`).
+This technical note documents the physical equations, numerical integrators, astronomical datasets, 3D geometry/audio pipelines, and epistemic boundaries used in **EPHEMERIS v29.0.0** (December 2026). All domain models live under `src/domain/` and are verified by Vitest unit tests (`npm test`, 23 suites including `q1ScientificAudit.test.ts` across Kepler, 3-body, belts, geometry, saga physics, Alpha Centauri sky, audio, contracts, and v21–v29 regressions), alongside asset/matrix gates (`npm run validate:assets` and `npm run audit:matrix`) enforcing **17 Draco-compressed GLBs**, `duplicateDecoderBytes = 0`, and the pure-GitHub-Pages budget (`dist <= 22.00 MB`).
 
 ---
 
@@ -35,17 +35,17 @@ $$\ddot{\mathbf{r}}_i = -\sum_{j \neq i} \frac{m_j (\mathbf{r}_i - \mathbf{r}_j)
 1. **Chaotic Triple:** Non-hierarchical 3D bound system with an inclined circumtriple planet (`minClearance > 0`, zero clipping over 9,100+ steps).
 2. **Alpha Centauri A/B/Proxima:** Real mass ratios ($1.10 : 0.907 : 0.122\,M_\odot$) in a hierarchical binary + distant red-dwarf orbit (reflecting the JWST MIRI C1/S1 candidate context around Alpha Cen A and confirmed Proxima b/d).
 3. **Chenciner–Montgomery Figure-Eight (2000):** Exact published initial conditions inclined into 3D with an outer test planet.
-4. **Lagrange Equilateral (1772):** Rigid rotating equilateral triangle with outer test planet.
+4. **Lagrange Equilateral (1772):** Gascheau-stable rigid rotating equilateral triangle (`masses = [2.90, 0.05, 0.05]`, $\sum_{i<j} m_i m_j / M^2 = 0.0325 < 1/27$) with outer test planet.
 5. **Moth I (Šuvakov & Dmitrašinović, *PRL* 2013):** Class I.A.2 periodic three-body orbit verified clip-free with bounded circumbinary/circumtriple test planet.
 6. **Broucke A2 (1975):** Periodic rectilinear/curvilinear three-body orbit verified clip-free (`relE < 1e-4` over 9,100 Yoshida-4 steps).
 7. **Broucke–Hénon Rosette:** Planar/3D symmetric triple rosette with outer test planet.
 8. **Lidov–Kozai 3D (62°):** Inclined circumstellar planet around component C (`a_p = 0.52`, $62^\circ$ inclination) showcasing secular eccentricity-inclination oscillations.
 9. **Li & Liao 3D Piano-Trio (`arXiv:2508.08568`, 2025):** Spatial 3D periodic solution verified clip-free (`relE < 1e-4` over 9,100 Yoshida-4 steps) alongside a circumtriple test planet.
 
-- **Montgomery Shape Sphere (`computeMontgomeryShapePoint`):** Maps normalized Jacobi relative coordinates $(\boldsymbol{\rho}_1, \boldsymbol{\rho}_2)$ onto the unit $S^2$ shape sphere $(S_x, S_y, S_z) = \frac{(|\boldsymbol{\rho}_1|^2 - |\boldsymbol{\rho}_2|^2,\, 2\boldsymbol{\rho}_1\cdot\boldsymbol{\rho}_2,\, 2|\boldsymbol{\rho}_1 \times \boldsymbol{\rho}_2|)}{|\boldsymbol{\rho}_1|^2 + |\boldsymbol{\rho}_2|^2}$, with collinear configurations along the equator and 2-body collisions at three equidistant equatorial points.
+- **Montgomery Shape Sphere (`computeMontgomeryShapePoint`):** Maps normalized Jacobi relative coordinates $(\boldsymbol{\rho}_1, \boldsymbol{\rho}_2)$ onto the northern hemisphere of the unit $S^2$ shape sphere $(u_1, u_2, u_3) = \frac{(|\boldsymbol{\rho}_1|^2 - |\boldsymbol{\rho}_2|^2,\, 2\boldsymbol{\rho}_1\cdot\boldsymbol{\rho}_2,\, 2|\boldsymbol{\rho}_1 \times \boldsymbol{\rho}_2|)}{|\boldsymbol{\rho}_1|^2 + |\boldsymbol{\rho}_2|^2}$ ($SO(3)$-invariant, $u_3 \in [0, 1]$), with collinear configurations along the equator and equal-mass binary collisions at `60°`, `180°`, and `300°`.
 
 ### Statistical Theory of Non-Hierarchical Decay (`runStoneLeighEnsemble`)
-Following **Stone & Leigh (*Nature*, 2019)**, **Kol (2021)**, and **Ginat & Perets (*MNRAS*, 2024, `arXiv:2404.08040`)**, the `L3` ensemble worker integrates 160 randomized bound 3D equal-mass triples (`ensSofteningSq = 5e-4`, `dt = 0.025`, 4 Yoshida-4 substeps) until dynamical ejection ($r_{\text{dist}} \ge \max(5.0, 5a_{\text{bin}})$, $E_{\text{esc}} > 0$, $\mathbf{r}\cdot\mathbf{v} > 0$), computes the surviving binary's eccentricity via the Laplace–Runge–Lenz vector, and overlays the empirical density histogram against $f_{\text{thermal}}(e) = 2e$ ($\langle e \rangle = 2/3$).
+Following **Stone & Leigh (*Nature*, 2019)**, **Kol (2021)**, and **Ginat & Perets (*MNRAS*, 2024, `arXiv:2404.08040`)**, the `L3` ensemble worker runs an illustrative box-sampled 3D chaotic-decay Monte-Carlo experiment (160 randomized bound equal-mass triples, `ensSofteningSq = 5e-4`, `dt = 0.025`, 4 Yoshida-4 substeps) until dynamical ejection ($r_{\text{dist}} \ge \max(5.0, 5a_{\text{bin}})$, $E_{\text{esc}} > 0$, $\mathbf{r}\cdot\mathbf{v} > 0$), computes the surviving binary's eccentricity via the Laplace–Runge–Lenz vector, and overlays the empirical histogram visually against the thermal reference curve $f_{\text{thermal}}(e) = 2e$ ($\langle e \rangle = 2/3$).
 
 ---
 
@@ -60,19 +60,20 @@ Eras are classified as Frozen ($T_{\text{eq}} < 205\,\text{K}$), Stable ($205\te
 ## 4. Real 3D Solar Neighborhood, Exoplanets & Quantum No-Communication
 
 - **Star Catalog (`public/data/stars.bin`):** 18,657 real stars packed as `Float32LE` (`[x_ly, y_ly, z_ly, temp_K, lum_scale, dist_ly]`), combining nearby parallax-selected stars ($\varpi > 25\,\text{mas}$, $< 130\,\text{ly}$) and bright sky stars ($G < 6.4$) from Caltech IRSA Gaia DR3, supplemented with Hipparcos/SIMBAD astrometry for bright saturated landmarks ($G < 3$). Exact provenance is stored in `public/data/catalog-meta.json`.
-- **Planckian Star Color (`src/domain/blackbody.ts`):** Every star's color is computed from $T_{\text{eff}}$ via a $C^1$-smoothed CIE-fitted spectrum and converted to IEC 61966-2-1 linear RGB (`kelvinToLinearRgb`) for Three.js HDR shaders.
+- **Planckian Star Color (`src/domain/blackbody.ts`):** Every star's color is computed from $T_{\text{eff}}$ via Kang et al. (2002) CIE 1931 2° Planckian chromaticity polynomials with smooth cubic Hermite blending across the `2222 K` and `4000 K` branch junctions ($C^1$-continuous over `[1800, 35000] K`), converted to IEC 61966-2-1 linear RGB (`kelvinToLinearRgb`) for Three.js HDR shaders.
 - **Confirmed Exoplanets (`public/data/landmarks.json`):** 207 confirmed exoplanets across 115 systems within 15 pc (~49 ly), baked from the NASA Exoplanet Archive TAP (`ps`, `default_flag = 1`).
+- **Dec 2026 Deep-Halo Frontier (`DESI_1917_MILESTONE`):** Explicitly separated from the `<130 ly` local Gaia DR3 volume, Act 05 documents **DESI 1917** (Aguado, Allende Prieto, Koposov, Rebolo et al., *ApJL*, Dec 18, 2026; ~14,000 ly in Pisces, `[Fe/H] ≲ -6`, `[C/Fe] ≈ +4.9`, anomalous Sr & Ba enrichment) alongside **ESA Gaia DR4** (Dec 2, 2026; 26 dormant BHs, BH21 ~650 ly, BH15 ~37.4 $M_\odot$).
 - **Quantum No-Communication Theorem (`src/domain/frontier.ts`):** Exact complex-matrix evaluation of $\rho_B = \operatorname{Tr}_A[(U_A(\theta)\otimes I)|\Psi^-\rangle\langle\Psi^-|(U_A^\dagger(\theta)\otimes I)] = \frac{1}{2}I$, computing Schatten-1 trace distance $\frac{1}{2}\|\rho_B' - \rho_B\|_1 < 10^{-14}$ and explicit Bell–CHSH expectation $S = 2\sqrt{2}$.
 
 ---
 
 ## 5. Constant-Curvature Geometry, Gravitational Waves & 2026 Cosmology
 
-- **Gauss–Bonnet Geometry (`src/domain/geometry.ts`):** Exact spherical (`d3-geo`), Euclidean, and Poincaré-disk hyperbolic triangles obeying $\alpha + \beta + \gamma - \pi = K A$.
-- **Quadrupole Gravitational-Wave Strain (`src/domain/frontier.ts`):** Circular-binary Peters–Mathews luminosity $P = \frac{32}{5}\frac{G^4}{c^5}\frac{(m_1 m_2)^2(m_1+m_2)}{a^5}$ and characteristic strain $h \sim \frac{4 G^2 m_1 m_2}{c^4 r a}$ comparing LVK GWTC-5.0 (~390 events) and LISA SMBH mergers (all evaluated outside ISCO $6GM/c^2$) against Sun–Jupiter (~5.2 kW) and a fictional $10^6$-ton starship ($h \sim 10^{-60}$).
-- **2nd-Order Friedmann CPL Cosmology (`integrateCosmology`):** Integrates $\ddot{a}$ directly via 4th-order Runge–Kutta (RK4) so closed recollapsing models ($\Omega_k < 0$) reach turnaround ($\dot{a} = 0$) smoothly without Euler instability:
-  $$\frac{\ddot{a}}{a H_0^2} = -\frac{1}{2}\left[\frac{\Omega_m}{a^3} + \Omega_{\text{DE}}(a)\,(1 + 3w(a))\right], \qquad w(a) = w_0 + w_a(1 - a),$$
-  comparing flat $\Lambda\text{CDM}$ ($w_0=-1, w_a=0$), DESI 2025–2026 evolving dark energy ($w_0 \approx -0.75, w_a \approx -0.85$; ESA Euclid DR1-Foundation), and closed recollapsing ($\Omega_k < 0$) universes.
+- **Gauss–Bonnet Geometry (`src/domain/geometry.ts`):** Exact spherical (closed-form spherical trigonometry, SLERP, and van Oosterom–Strackee solid angle), Euclidean, and Poincaré-disk hyperbolic triangles obeying $\alpha + \beta + \gamma - \pi = K A$.
+- **Quadrupole Gravitational-Wave Strain (`src/domain/frontier.ts`):** Leading-order circular-binary Peters–Mathews luminosity $P = \frac{32}{5}\frac{G^4}{c^5}\frac{(m_1 m_2)^2(m_1+m_2)}{a^5}$ and cosmological luminosity-distance strain $h_0 \approx \frac{4 G^2 m_1 m_2}{c^4 d_L a}(1+z)$ comparing LVK GWTC-5.0 (~390 events) and LISA SMBH mergers (order-of-magnitude outside ISCO $6GM/c^2$) against Sun–Jupiter (~5.20 kW) and a fictional $10^6$-ton ($10^9\text{ kg}$) starship ($h_0 \sim 10^{-55}$ at 4.344 ly).
+- **2nd-Order Friedmann CPL Cosmology (`integrateCosmology`):** Integrates $\ddot{a}$ directly via 4th-order Runge–Kutta (RK4) with radiation closure $\Omega_k = 1 - \Omega_m - \Omega_{\text{DE}} - \Omega_r$ ($\Omega_r = 9.2\times 10^{-5}$) and adaptive step refinement for $a < 0.35$:
+  $$\frac{\ddot{a}}{a H_0^2} = -\frac{1}{2}\left[\frac{2\Omega_r}{a^4} + \frac{\Omega_m}{a^3} + \Omega_{\text{DE}}(a)\,(1 + 3w(a))\right], \qquad w(a) = w_0 + w_a(1 - a),$$
+  comparing flat $\Lambda\text{CDM}$ ($w_0=-1, w_a=0$, cosmic age ~13.8 Gyr), DESI DR2 + CMB + DESY5 (`arXiv:2503.14738`, $w_0 \approx -0.752, w_a \approx -0.86$; low-$z$ parameterization alongside ESA Euclid DR1-Foundation), and closed recollapsing ($\Omega_k < 0$) universes.
 
 ---
 
@@ -85,17 +86,17 @@ Eras are classified as Frozen ($T_{\text{eq}} < 205\,\text{K}$), Stable ($205\te
 
 ## 7. Trilogy + Sequel Bridge Physics (`src/domain/sagaPhysics.ts`)
 
-- **Dense QCD Nuclear Pasta & Relativistic Neutron Fermi Gas EOS (Act 04):** Maps inner-crust baryon density $\rho \in [10^{11}, 3\times 10^{14}]\,\text{g/cm}^3$ across `gnocchi` → `spaghetti` → `lasagna` → `anti-lasagna` → `uniform-core` with smooth neutron-drip free-neutron fraction $X_n(\rho)$ and exact relativistic Fermi pressure ($x_F = p_F / (m_n c)$):
+- **Dense QCD Nuclear Pasta & Ideal Relativistic Fermi Gas Baseline (Act 04):** Maps inner-crust baryon density $\rho \in [10^{11}, 3\times 10^{14}]\,\text{g/cm}^3$ across `gnocchi` → `spaghetti` → `lasagna` → `anti-lasagna` (inverted perforated/waffle pasta) → `uniform-core` with smooth neutron-drip free-neutron fraction $X_n(\rho)$ and exact **ideal** relativistic Fermi pressure baseline ($P_e + P_n$, prior to strong-force symmetry-energy corrections; $P_F(n_0 = 0.16\,\text{fm}^{-3}) \approx 5.6\times 10^{32}\,\text{Pa}$, inner crust $10^{31.5}\text{–}10^{32.5}\,\text{Pa}$, outer core $10^{33}\text{–}10^{34}\,\text{Pa}$):
   $$P_F = \frac{m_n^4 c^5}{24\pi^2 \hbar^3}\left[x_F(2x_F^2 - 3)\sqrt{1 + x_F^2} + 3\operatorname{arsinh}(x_F)\right].$$
-- **Ultra-Relativistic Photoid & Combined SR/GR Time Dilation (Act 06):** Uses exact algebraic stabilization $1 - \beta^2 = \delta(2-\delta)$ ($\delta = 10^{-n}$) to compute Lorentz factor $\gamma$, kinetic energy $E_k = (\gamma-1)mc^2$ vs solar binding energy $U_\odot = \frac{3GM_\odot^2}{5R_\odot} \approx 2.28\times 10^{41}\,\text{J}$, and combined proper-time dilation for local shell velocity $\beta_{\text{loc}}$:
+- **Ultra-Relativistic Photoid & Combined SR/GR Time Dilation (Act 06):** Uses exact algebraic stabilization $1 - \beta^2 = \delta(2-\delta)$ ($\delta = 10^{-n}$) to compute Lorentz factor $\gamma$, kinetic energy $E_k = (\gamma-1)mc^2$ vs the **uniform-sphere lower bound** solar binding energy $U_\odot^{\text{unif}} = \frac{3GM_\odot^2}{5R_\odot} \approx 2.28\times 10^{41}\,\text{J}$ (centrally condensed $n=3$ polytrope $\sim 6.8\times 10^{41}\,\text{J}$), and combined proper-time dilation for local shell velocity $\beta_{\text{loc}}$:
   $$\frac{d\tau}{dt} = \sqrt{\left(1 - \frac{r_s}{r}\right)\left(1 - \beta_{\text{loc}}^2\right)}.$$
-- **Physical Warp Drive Metric Shaping (Act 07):** Evaluates the York expansion scalar $\theta(x,z) = v_s\frac{x}{r}\frac{df}{dr}$ and contrasts the **Fuchs–Helmerich–Bobrick–Martire (2024, *CQG* 41, `arXiv:2405.02709`)** subluminal positive-energy solution against superluminal Alcubierre NEC violations.
+- **Physical Warp Drive Metric Shaping (Act 07):** Evaluates the Alcubierre York expansion scalar $\theta(x,z) = v_s\frac{x}{r}\frac{df}{dr}$ and contrasts the kinematic subluminal regime where **Fuchs–Helmerich–Bobrick–Martire (2024, *CQG* 41, `arXiv:2405.02709`)** positive-energy shell solutions exist against superluminal Alcubierre NEC violations.
 - **Morris–Thorne Wormhole & Pocket Universe 647 Mass Ledger (Act 09):** Renders the Flamm paraboloid embedding $z(r) = \pm 2\sqrt{b_0(r - b_0)}$ and couples fractional matter withdrawal directly into the 2nd-order Friedmann RK4 integrator.
-- **Calabi–Yau Quintic & Conformal Cyclic Cosmology (Act 10 · *The Redemption of Time*):** Parametric 2D/3D complex curve projection $z_1^5 + z_2^5 = 1 \subset \mathbb{C}^2$ (a section of the 6D Fermat Calabi–Yau quintic in $\mathbb{CP}^4$) alongside the entropy evolution and conformal crossover framework of **Meissner & Penrose (2025, `arXiv:2503.24263`)**, explicitly tagged as a narrative bridge for Baoshu's authorized sequel *The Redemption of Time*.
+- **Calabi–Yau Quintic & Conformal Cyclic Cosmology (Act 10 · *The Redemption of Time*):** Parametric 2D/3D affine complex curve projection $z_1^5 + z_2^5 = 1 \subset \mathbb{C}^2$ (a patch of the 6D Fermat Calabi–Yau quintic in $\mathbb{CP}^4$) alongside the entropy evolution ($\sim 10^{88}\,k_B \to 10^{104}\,k_B \to S_{\text{dS}} = \frac{\pi k_B c^5}{\hbar G H_\Lambda^2} \approx 3\times 10^{122}\,k_B$) and conformal crossover framework of **Meissner & Penrose (2025, `arXiv:2503.24263`)**, explicitly tagged as a narrative bridge for Baoshu's authorized sequel *The Redemption of Time*.
 
 ---
 
-## 8. Multi-Class Fleet CAD & Concert Audio Mastering (`v21.0.0`)
+## 8. Multi-Class Fleet CAD & Concert Audio Mastering (`v27–v29`)
 
 - **Doomsday Fleet & Megastructure GLBs (`tools/blender/build_v16_heroes.py`):** 17 Draco-compressed GLBs including 6 NASA public-domain craft and 11 Ephemeris Blender 4.5 + CUDA Cycles hard-surface assets: `natural_selection_cruiser.glb`, `gravity_gw_frigate.glb`, `asian_fleet_ring_carrier.glb`, `dreadnought_hero.glb`, `staircase_sail_probe.glb`, `droplet_strongforce.glb`, `trisolaris_citadel.glb`, `bunker_oneill.glb`, `space_elevator_terminal.glb`, `tiangong_css.glb`, `curvature_halo.glb`, and remastered `cassini.glb`.
 - **Concert Audio Pipeline (`scripts/build-concert-tracks.mjs`, `src/engine/cosmicAudio.ts`):** Five CC0 VSCO 2 CE orchestral/synth themes mastered with 235 Hz cello/organ resonance, stereo imaging, and `-14 LUFS` EBU R128 loudness normalization (`loudnorm=I=-14:TP=-1.5:LRA=9`), smoothly transitioned in Web Audio via 32-point equal-power cosine/sine crossfade curves.

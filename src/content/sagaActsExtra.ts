@@ -44,9 +44,9 @@ export const DROPLET_QCD_ACT: ObservatoryActSpec = {
       "zh-CN": "“水滴”探测器与“智子”有何不同？宇宙中真的存在强核力材料吗？",
     },
     copy: {
-      ru: "Боевой зонд «Капля» (3,5 м) рядом с километровыми крейсерами земного флота — в отличие от микроскопического софона-протона, это макроскопический объект. В реальной природе вещество сильного взаимодействия встречается лишь в недрах нейтронных звёзд, где чайная ложка вещества весит как Эверест.",
-      en: "This 3.5 m Trisolaran Droplet glides past kilometer-scale human warships (distinct from a micro-sophon). In reality, strong-interaction matter exists only inside neutron stars under colossal gravity, where a single teaspoon of crust material weighs as much as Mount Everest.",
-      "zh-CN": "这艘仅3.5米长的“水滴”正在穿过公里级人类战舰方阵（不同于单质子展开的“智子”）。在现实宇宙中，强核力致密物质仅存在于中子星内部——那里一茶匙物质的重量就堪比整座珠穆朗玛峰。",
+      ru: "Боевой зонд «Капля» (3,5 м) рядом с километровыми крейсерами земного флота — в отличие от микроскопического софона-протона, это макроскопический объект. Хотя сильное взаимодействие удерживает и обычные атомные ядра, макроскопическая сплошная ядерная материя в природе существует лишь в недрах нейтронных звёзд под гигантским тяготением, где чайная ложка вещества ядра весит миллиарды тонн.",
+      en: "This 3.5 m Trisolaran Droplet glides past kilometer-scale human warships (distinct from a micro-sophon). While the strong force binds every atomic nucleus, bulk macroscopic nuclear matter exists in nature only inside neutron stars under colossal gravity, where a single teaspoon of core matter weighs billions of tons (~2.5×10¹² kg).",
+      "zh-CN": "这艘仅3.5米长的“水滴”正在穿过公里级人类战舰方阵（不同于单质子展开的“智子”）。虽然强核力束缚着所有普通原子核，但在自然界中，宏观大块的强核力致密物质仅存在于巨大引力束缚的中子星内部——那里一茶匙核心物质重达数十亿吨（约 2.5×10¹² kg）。",
     },
     tryAction: {
       ru: "Сравните «Бой Судного дня», «Срыв антенн ГВ» (смену Держателя меча) и осмотр 3,5 м, а затем изучите ядерную пасту внутри звезды.",
@@ -61,15 +61,15 @@ export const DROPLET_QCD_ACT: ObservatoryActSpec = {
       "zh-CN": "普通固体靠电磁力结合（约1 eV），强核力强百万倍（MeV级）但作用程仅约1–2飞米。在中子星内壳，短程强核吸引与长程库仑排斥的博弈催生了液晶般的“核面食”几何相。",
     },
     equations: [
-      String.raw`P_F = \frac{(3\pi^2)^{2/3}\,\hbar^2}{5 m_n}\, n_n^{5/3} \sim 10^{33}\text{–}10^{34}\,\text{Pa}`,
-      String.raw`\rho_0 \approx 2.7 \times 10^{14}\,\text{g/cm}^3 \quad (n_0 \approx 0.16\,\text{fm}^{-3})`,
+      String.raw`P_F^{\text{NR}} = \frac{(3\pi^2)^{2/3}\,\hbar^2}{5 m_n}\, n_n^{5/3} \sim 10^{31.5}\text{–}10^{32.5}\,\text{Pa}\;\;(\text{inner crust})`,
+      String.raw`\rho_0 \approx 2.7 \times 10^{14}\,\text{g/cm}^3 \quad (n_0 \approx 0.16\,\text{fm}^{-3},\; P_F(n_0) \approx 5.6\times 10^{32}\,\text{Pa})`,
     ],
   },
   l3: {
     copy: {
-      ru: "Трёхмерные квантовые расчёты (**Xia et al., 2024**) показывают, что слой ядерной пасты составляет до ~25% массы внутренней коры нейтронной звезды, определяя её сдвиговую упругость и остывание, а набор фаз зависит от наклона энергии симметрии $L$.\n\n**Почему Капля из романа невозможна при нулевом давлении:** принцип запрета Паули создаёт колоссальное давление вырождения нейтронов $P_F \\sim 10^{33}\\text{ Па}$. Без собственного тяготения масштаба $\\sim 1{,}4\\,M_\\odot$ (или гипотетической самосвязанной странной кварковой материи Бодмера — Виттена) макроскопический кусок ядерного вещества мгновенно взорвался бы за счёт внутреннего давления.",
-      en: "**Dense QCD (2024–2026):** Large-scale 3D quantum simulations show nuclear pasta occupies up to ~25% of a neutron star's inner-crust mass, governed by the nuclear symmetry-energy slope $L$. Why **Liu Cixin's zero-pressure Droplet fails**: Pauli exclusion generates enormous neutron degeneracy pressure $P_F \\sim 10^{33}\\,\\text{Pa}$ — without $\\sim 1.4 M_\\odot$ gravity (or speculative Bodmer–Witten strange quark matter), bulk nuclear matter violently decompresses.",
-      "zh-CN": "**致密 QCD 前沿（2024–2026）：** 大规模三维量子模拟表明，核面食可占中子星内壳质量约25%，其相序受核对称能斜率 $L$ 控制。**零压水滴为何在现实中不可能：** 泡利不相容原理产生高达 $P_F \\sim 10^{33}\\,\\text{Pa}$ 的中子简并压——若没有约 $1.4 M_\\odot$ 引力束缚（或尚未证实的奇异夸克物质），宏观核物质会瞬间剧烈解压爆炸。",
+      ru: "Трёхмерные квантовые расчёты (**Xia et al., 2024**) показывают, что слой ядерной пасты составляет до ~25% массы внутренней коры нейтронной звезды, определяя её сдвиговую упругость и остывание, а набор фаз зависит от наклона энергии симметрии $L$.\n\n**Почему Капля из романа невозможна при нулевом давлении:** принцип запрета Паули создаёт колоссальное давление вырождения нейтронов ($P_F \\sim 10^{32}\\text{–}10^{33}\\text{ Па}$ на границе коры и ядра и $10^{33}\\text{–}10^{34}\\text{ Па}$ глубже во внешнем ядре с учётом отталкивания сильных сил). Без собственного тяготения масштаба $\\sim 1{,}4\\,M_\\odot$ (или гипотетической самосвязанной странной кварковой материи Бодмера — Виттена) макроскопический кусок ядерного вещества мгновенно взорвался бы.",
+      en: "**Dense QCD (2024–2026):** Large-scale 3D quantum simulations show nuclear pasta occupies up to ~25% of a neutron star's inner-crust mass, governed by the nuclear symmetry-energy slope $L$. Why **Liu Cixin's zero-pressure Droplet fails**: Pauli exclusion generates enormous ideal neutron degeneracy pressure ($P_F \\sim 10^{32}\\text{–}10^{33}\\,\\text{Pa}$ near the crust–core boundary, reaching $10^{33}\\text{–}10^{34}\\,\\text{Pa}$ deeper in the outer core with repulsive strong interactions) — without $\\sim 1.4 M_\\odot$ gravity (or speculative Bodmer–Witten strange quark matter), bulk nuclear matter violently decompresses.",
+      "zh-CN": "**致密 QCD 前沿（2024–2026）：** 大规模三维量子模拟表明，核面食可占中子星内壳质量约25%，其相序受核对称能斜率 $L$ 控制。**零压水滴为何在现实中不可能：** 泡利不相容原理产生高达 $P_F \\sim 10^{32}\\text{–}10^{33}\\,\\text{Pa}$ 的中子简并压（进入外核 $n \\gtrsim 2n_0$ 叠加核力排斥后达 $10^{33}\\text{–}10^{34}\\,\\text{Pa}$）——若没有约 $1.4 M_\\odot$ 引力束缚（或尚未证实的奇异夸克物质），宏观核物质会瞬间剧烈解压爆炸。",
     },
     equations: [
       String.raw`\mathcal{L}_{\text{QCD}} = \sum_f \bar{\psi}_f(i\gamma^\mu D_\mu - m_f)\psi_f - \tfrac{1}{4}G_{\mu\nu}^a G^{a\mu\nu}`,
@@ -146,13 +146,13 @@ export const PHOTOID_TIME_ACT: ObservatoryActSpec = {
   },
   l2: {
     copy: {
-      ru: "Гравитационная энергия связи Солнца составляет $U_\\odot = 3GM_\\odot^2 / (5R_\\odot) \\approx 2{,}28 \\times 10^{41}\\text{ Дж}$. Чтобы разрушить звезду фотоидом массы $m$, требуется лоренц-фактор $\\gamma > 1 + U_\\odot/(mc^2)$: для тела $10^{20}\\text{ кг}$ нужно ~10 девяток ($\\gamma \\approx 7{,}07 \\times 10^4$, $E_k \\approx 6{,}36 \\times 10^{41}\\text{ Дж} > U_\\odot$).",
-      en: "The Sun's gravitational binding energy is $U_\\odot = 3GM_\\odot^2 / (5R_\\odot) \\approx 2.28 \\times 10^{41}\\text{ J}$. Unbinding it takes $\\gamma > 1 + U_\\odot/(mc^2)$: a $10^{20}\\text{ kg}$ dwarf asteroid requires ~10 nines ($\\gamma \\approx 7.07 \\times 10^4$, $E_k \\approx 6.36 \\times 10^{41}\\text{ J} > U_\\odot$).",
-      "zh-CN": "太阳引力束缚能为 $U_\\odot = 3GM_\\odot^2 / (5R_\\odot) \\approx 2.28 \\times 10^{41}\\text{ J}$。瓦解恒星需 $\\gamma > 1 + U_\\odot/(mc^2)$：一颗 $10^{20}\\text{ kg}$ 矮小行星约需10个9（$\\gamma \\approx 7.07 \\times 10^4$，$E_k \\approx 6.36 \\times 10^{41}\\text{ J} > U_\\odot$）。",
+      ru: "Нижняя оценка гравитационной энергии связи Солнца (модель однородного шара) составляет $U_\\odot = 3GM_\\odot^2 / (5R_\\odot) \\approx 2{,}28 \\times 10^{41}\\text{ Дж}$ (для реальной центрально-конденсированной политропы $n=3$ она в ~3 раза выше, $\\sim 6{,}8 \\times 10^{41}\\text{ Дж}$). Чтобы преодолеть порог однородной сферы фотоидом массы $m$, требуется $\\gamma > 1 + U_\\odot/(mc^2)$: для тела $10^{20}\\text{ кг}$ нужно ~10 девяток ($\\gamma \\approx 7{,}07 \\times 10^4$, $E_k \\approx 6{,}36 \\times 10^{41}\\text{ Дж}$).",
+      en: "The Sun's **uniform-sphere lower bound** gravitational binding energy is $U_\\odot = 3GM_\\odot^2 / (5R_\\odot) \\approx 2.28 \\times 10^{41}\\text{ J}$ (a realistic centrally condensed solar model is ~3× higher, $\\sim 6.8 \\times 10^{41}\\text{ J}$). Exceeding the uniform-sphere threshold takes $\\gamma > 1 + U_\\odot/(mc^2)$: a $10^{20}\\text{ kg}$ dwarf asteroid requires ~10 nines ($\\gamma \\approx 7.07 \\times 10^4$, $E_k \\approx 6.36 \\times 10^{41}\\text{ J}$).",
+      "zh-CN": "太阳引力束缚能的**均匀球下界**为 $U_\\odot = 3GM_\\odot^2 / (5R_\\odot) \\approx 2.28 \\times 10^{41}\\text{ J}$（真实中心致密太阳多方模型约高出3倍，达 $\\sim 6.8 \\times 10^{41}\\text{ J}$）。越过均匀球阈值需 $\\gamma > 1 + U_\\odot/(mc^2)$：一颗 $10^{20}\\text{ kg}$ 矮小行星约需10个9（$\\gamma \\approx 7.07 \\times 10^4$，$E_k \\approx 6.36 \\times 10^{41}\\text{ J}$）。",
     },
     equations: [
       String.raw`\gamma = \frac{1}{\sqrt{1 - \beta^2}}, \qquad E_k = (\gamma - 1)\, m c^2`,
-      String.raw`U_\odot = \frac{3 G M_\odot^2}{5 R_\odot} \approx 2.28 \times 10^{41}\,\text{J}`,
+      String.raw`U_\odot^{\text{unif}} = \frac{3 G M_\odot^2}{5 R_\odot} \approx 2.28 \times 10^{41}\,\text{J}\;\;(\text{polytrope } n\!=\!3:\;\sim 6.8\times 10^{41}\,\text{J})`,
     ],
   },
   l3: {
@@ -326,9 +326,9 @@ export const REDEMPTION_TIME_ACT: ObservatoryActSpec = {
   },
   l2: {
     copy: {
-      ru: "Проекция комплексной кривой $z_1^5 + z_2^5 = 1 \\subset \\mathbb{C}^2$ (сечение шестимерной квинтики Калаби–Яу) иллюстрирует компактификацию шести скрытых измерений. Циклическая эволюция сопоставляет рост космической энтропии от $\\sim 10^{88}$ в эпоху излучения до $\\sim 10^{122}$ на горизонте де Ситтера и конформный переход в следующий эон.",
-      en: "Projecting the complex curve $z_1^5 + z_2^5 = 1 \\subset \\mathbb{C}^2$ (a patch of the 6D Fermat Calabi–Yau quintic) illustrates six compactified extra dimensions. Conformal cyclic evolution tracks entropy growth from $\\sim 10^{88}$ in early radiation to $\\sim 10^{122}$ at the de Sitter horizon.",
-      "zh-CN": "复曲线 $z_1^5 + z_2^5 = 1 \\subset \\mathbb{C}^2$（卡拉比-丘五次三维流形的二维截面投影）展示六个紧致化额外维。共形循环演化刻画宇宙熵从早期辐射 $\\sim 10^{88}$ 升至德西特视界 $\\sim 10^{122}$ 后的世代跨越。",
+      ru: "Проекция комплексной кривой $z_1^5 + z_2^5 = 1 \\subset \\mathbb{C}^2$ (сечение шестимерной квинтики Калаби–Яу) иллюстрирует компактификацию шести скрытых измерений. Циклическая эволюция сопоставляет рост космической энтропии от $\\sim 10^{88}\\,k_B$ в эпоху излучения (через $\\sim 10^{104}\\,k_B$ от современных СМЧД, Egan & Lineweaver 2010) до $\\sim 3\\times 10^{122}\\,k_B$ на горизонте де Ситтера.",
+      en: "Projecting the complex curve $z_1^5 + z_2^5 = 1 \\subset \\mathbb{C}^2$ (an affine patch of the 6D Fermat Calabi–Yau quintic) illustrates six compactified extra dimensions. Conformal cyclic evolution tracks entropy growth from $\\sim 10^{88}\\,k_B$ in early radiation (passing today's SMBH-dominated $\\sim 10^{104}\\,k_B$, Egan & Lineweaver 2010) to $\\sim 3\\times 10^{122}\\,k_B$ at the de Sitter horizon.",
+      "zh-CN": "复曲线 $z_1^5 + z_2^5 = 1 \\subset \\mathbb{C}^2$（卡拉比-丘五次三维流形的仿射二维截面）展示六个紧致化额外维。共形循环演化刻画宇宙熵从早期辐射 $\\sim 10^{88}\\,k_B$（经如今超大质量黑洞主导的 $\\sim 10^{104}\\,k_B$，Egan & Lineweaver 2010）升至德西特视界 $\\sim 3\\times 10^{122}\\,k_B$。",
     },
     equations: [
       String.raw`z_1^5 + z_2^5 = 1 \subset \mathbb{C}^2 \quad (\text{Calabi–Yau quintic slice})`,
@@ -343,7 +343,7 @@ export const REDEMPTION_TIME_ACT: ObservatoryActSpec = {
     },
     equations: [
       String.raw`C_{\alpha\beta\gamma\delta}\big|_{\mathcal{B}} = 0 \quad \text{(Weyl Curvature Hypothesis)}`,
-      String.raw`S_{\text{dS}} = \frac{\pi c^5}{\hbar G H^2} \approx 10^{122}\,k_B`,
+      String.raw`S_{\text{dS}} = \frac{\pi k_B c^5}{\hbar G H_\Lambda^2} = \frac{3\pi k_B c^3}{\hbar G \Lambda} \approx 3 \times 10^{122}\,k_B`,
     ],
     citations: [
       {

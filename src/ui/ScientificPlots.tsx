@@ -169,7 +169,7 @@ export const StoneLeighChart = memo(function StoneLeighChart({
         <line
           x1="16"
           y1="80"
-          x2="251"
+          x2="246.5"
           y2={80 - (2 / maxY) * 72}
           stroke="var(--color-amber)"
           strokeWidth="1.8"
@@ -461,6 +461,24 @@ export const GaiaHRDiagram = memo(function GaiaHRDiagram({
             </g>
           );
         })}
+        <text
+          x="3"
+          y="16"
+          fill="var(--color-ink-muted)"
+          fontSize="7"
+          className="font-mono-tabular"
+        >
+          M_G↑
+        </text>
+        <text
+          x="3"
+          y="92"
+          fill="var(--color-ink-muted)"
+          fontSize="7"
+          className="font-mono-tabular"
+        >
+          faint
+        </text>
         {starCircles}
         <circle
           cx={sunPt.x}
@@ -630,7 +648,8 @@ export function ShapeSpherePlot({
     const st = Math.sin(tilt);
     return trace
       .map(([sx, sy, sz], i) => {
-        const py = sy * ct - sz * st;
+        // u3 (sz) is the polar axis (Lagrange equilateral = +1); (sx, sy) spans the collinear equator
+        const py = sz * ct + sy * st;
         const x = cx + sx * r;
         const y = cy - py * r;
         return `${i === 0 ? "M" : "L"}${x.toFixed(1)},${y.toFixed(1)}`;
@@ -641,7 +660,7 @@ export function ShapeSpherePlot({
   const head = trace.length > 0 ? trace[trace.length - 1] : [0, 0, 1];
   const tilt = 0.36;
   const hx = 64 + head[0] * 38;
-  const hy = 48 - (head[1] * Math.cos(tilt) - head[2] * Math.sin(tilt)) * 38;
+  const hy = 48 - (head[2] * Math.cos(tilt) + head[1] * Math.sin(tilt)) * 38;
 
   return (
     <PlotCard title={title} meta="S²" metaTone="cyan">
@@ -667,13 +686,13 @@ export function ShapeSpherePlot({
             strokeWidth="0.9"
             strokeDasharray="2 2"
           />
-          {[0, 120, 240].map((deg) => {
+          {[60, 180, 300].map((deg) => {
             const rad = (deg * Math.PI) / 180;
             return (
               <circle
                 key={deg}
                 cx={64 + Math.cos(rad) * 38}
-                cy={48 + Math.sin(rad) * 13.5}
+                cy={48 - Math.sin(rad) * 13.5}
                 r="2.2"
                 fill="var(--color-amber)"
                 opacity="0.7"

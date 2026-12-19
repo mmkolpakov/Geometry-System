@@ -23,7 +23,8 @@ export const ASTRO = {
   MS_PER_DAY: 86_400_000,
   /** c * 3600 s / AU_m = 299792458 * 3600 / 149597870700 */
   AU_PER_LIGHT_HOUR: 7.2143597,
-  ALPHA_CEN_DISTANCE_LY: 4.37,
+  /** Alpha Centauri AB distance (Kervella et al. 2016 / Akeson et al. 2021 VLTI/ALMA parallax 750.81 mas) */
+  ALPHA_CEN_DISTANCE_LY: 4.344,
   GAIA_CATALOG_COUNT: 18_657,
   J2000_ISO: "2000-01-01T12:00:00Z",
   J2000_MS: Date.parse("2000-01-01T12:00:00Z"),

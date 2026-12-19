@@ -233,6 +233,8 @@ export interface UIStringsSchema {
   darkForestScaleFmt: (starsFormatted: string) => string;
   gaiaDr4Title: string;
   gaiaDr4Summary: string;
+  desi1917Badge: string;
+  desi1917Summary: string;
   gaiaBh21Beacon: string;
   hrDiagramTitle: string;
   hrSampleLabel: string;
