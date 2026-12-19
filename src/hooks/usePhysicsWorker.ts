@@ -1,11 +1,15 @@
-import { useEffect, useRef } from "react";
+import { useCallback, useEffect, useMemo, useRef } from "react";
 import { useObservatoryStore } from "../state/observatoryStore";
 import type { WorkerCommand, WorkerEvent } from "../workers/physics.worker";
-import {
-  runStoneLeighEnsemble,
-  TRISOLARIS_STEP_DT,
-  TRISOLARIS_STEP_INTERVAL_MS,
-} from "../domain/nbody3d";
+
+const TRISOLARIS_STEP_DT = 0.008;
+const TRISOLARIS_STEP_INTERVAL_MS = 33;
+
+async function runFallbackEnsemble(): Promise<void> {
+  const { runStoneLeighEnsemble } = await import("../domain/nbody3d");
+  const res = runStoneLeighEnsemble(160, 20261214);
+  useObservatoryStore.setState({ ensembleResult: res, ensembleRunning: false });
+}
 
 export interface PhysicsController {
   reset: () => void;
@@ -20,11 +24,8 @@ export function usePhysicsWorker(): PhysicsController {
   const inFlightRef = useRef<boolean>(false);
 
   const act = useObservatoryStore((s) => s.act);
-  const triplePreset = useObservatoryStore((s) => s.triplePreset);
-  const integrator = useObservatoryStore((s) => s.integrator);
-  const perturbationVx = useObservatoryStore((s) => s.perturbationVx);
 
-  const ensureWorker = (): Worker | null => {
+  const ensureWorker = useCallback((): Worker | null => {
     if (workerRef.current) return workerRef.current;
     try {
       const worker = new Worker(
@@ -71,9 +72,9 @@ export function usePhysicsWorker(): PhysicsController {
       workerRef.current = null;
       return null;
     }
-  };
+  }, []);
 
-  const sendInit = () => {
+  const sendInit = useCallback(() => {
     const w = workerRef.current;
     if (!w) return;
     const s = useObservatoryStore.getState();
@@ -94,7 +95,7 @@ export function usePhysicsWorker(): PhysicsController {
         needSky: true,
       } satisfies WorkerCommand);
     }
-  };
+  }, []);
 
   useEffect(() => {
     // Lazy-spawn simulation worker only when viewing 3-body / surface scenes
@@ -136,88 +137,83 @@ export function usePhysicsWorker(): PhysicsController {
     return () => {
       window.clearInterval(timer);
     };
-  }, [act]);
+  }, [act, ensureWorker, sendInit]);
 
   useEffect(() => {
+    // Subscribe outside React render so preset/perturbation/integrator edits never re-render App
+    const unsub = useObservatoryStore.subscribe((next, prev) => {
+      const w = workerRef.current;
+      if (!w) return;
+      if (next.triplePreset !== prev.triplePreset || next.perturbationVx !== prev.perturbationVx) {
+        sendInit();
+      } else if (next.integrator !== prev.integrator) {
+        w.postMessage({
+          type: "setIntegrator",
+          epoch: epochRef.current,
+          integrator: next.integrator,
+        } satisfies WorkerCommand);
+      }
+    });
     return () => {
+      unsub();
       workerRef.current?.terminate();
       workerRef.current = null;
       ensembleWorkerRef.current?.terminate();
       ensembleWorkerRef.current = null;
     };
-  }, []);
+  }, [sendInit]);
 
-  const prevInitParamsRef = useRef<{ preset: string; vx: number } | null>(null);
-  // Re-init whenever preset or perturbation changes while worker is active (skip initial mount duplicate)
-  useEffect(() => {
-    const prev = prevInitParamsRef.current;
-    prevInitParamsRef.current = { preset: triplePreset, vx: perturbationVx };
-    if (!prev || (prev.preset === triplePreset && prev.vx === perturbationVx)) return;
-    if (workerRef.current) sendInit();
-  }, [triplePreset, perturbationVx]);
-
-  // Live integrator toggle (Yoshida-4 <-> RK4) without resetting orbit
-  useEffect(() => {
-    workerRef.current?.postMessage({
-      type: "setIntegrator",
-      epoch: epochRef.current,
-      integrator,
-    } satisfies WorkerCommand);
-  }, [integrator]);
-
-  return {
-    reset: () => {
-      ensureWorker();
-      sendInit();
-    },
-    kickStar: () => {
-      ensureWorker()?.postMessage({
-        type: "kick",
-        epoch: epochRef.current,
-        bodyIndex: 0,
-        dv: [0.06, -0.03, 0.04],
-      } satisfies WorkerCommand);
-    },
-    runEnsemble: () => {
-      useObservatoryStore.setState({ ensembleRunning: true });
-      // Spawn dedicated ephemeral worker so live 3D N-body stepping is never blocked!
-      try {
-        ensembleWorkerRef.current?.terminate();
-        const ew = new Worker(
-          new URL("../workers/physics.worker.ts", import.meta.url),
-          { type: "module" },
-        );
-        ensembleWorkerRef.current = ew;
-        ew.onmessage = (event: MessageEvent<WorkerEvent>) => {
-          if (event.data.type === "ensemble") {
-            useObservatoryStore.setState({
-              ensembleResult: event.data.result,
-              ensembleRunning: false,
-            });
+  return useMemo<PhysicsController>(
+    () => ({
+      reset: () => {
+        ensureWorker();
+        sendInit();
+      },
+      kickStar: () => {
+        ensureWorker()?.postMessage({
+          type: "kick",
+          epoch: epochRef.current,
+          bodyIndex: 0,
+          dv: [0.06, -0.03, 0.04],
+        } satisfies WorkerCommand);
+      },
+      runEnsemble: () => {
+        useObservatoryStore.setState({ ensembleRunning: true });
+        // Spawn dedicated ephemeral worker so live 3D N-body stepping is never blocked!
+        try {
+          ensembleWorkerRef.current?.terminate();
+          const ew = new Worker(
+            new URL("../workers/physics.worker.ts", import.meta.url),
+            { type: "module" },
+          );
+          ensembleWorkerRef.current = ew;
+          ew.onmessage = (event: MessageEvent<WorkerEvent>) => {
+            if (event.data.type === "ensemble") {
+              useObservatoryStore.setState({
+                ensembleResult: event.data.result,
+                ensembleRunning: false,
+              });
+              ew.terminate();
+              if (ensembleWorkerRef.current === ew) ensembleWorkerRef.current = null;
+            }
+          };
+          ew.onerror = (err) => {
+            console.warn("[Ephemeris] Ensemble worker error, falling back to main thread:", err.message || err);
             ew.terminate();
             if (ensembleWorkerRef.current === ew) ensembleWorkerRef.current = null;
-          }
-        };
-        ew.onerror = (err) => {
-          console.warn("[Ephemeris] Ensemble worker error, falling back to main thread:", err.message || err);
-          ew.terminate();
-          if (ensembleWorkerRef.current === ew) ensembleWorkerRef.current = null;
-          const res = runStoneLeighEnsemble(160, 20261214);
-          useObservatoryStore.setState({ ensembleResult: res, ensembleRunning: false });
-        };
-        ew.postMessage({
-          type: "runEnsemble",
-          runs: 160,
-          seed: 20261214,
-        } satisfies WorkerCommand);
-      } catch (err) {
-        console.warn("[Ephemeris] Falling back to inline ensemble:", err);
-        const res = runStoneLeighEnsemble(160, 20261214);
-        useObservatoryStore.setState({
-          ensembleResult: res,
-          ensembleRunning: false,
-        });
-      }
-    },
-  };
+            void runFallbackEnsemble();
+          };
+          ew.postMessage({
+            type: "runEnsemble",
+            runs: 160,
+            seed: 20261214,
+          } satisfies WorkerCommand);
+        } catch (err) {
+          console.warn("[Ephemeris] Falling back to inline ensemble:", err);
+          void runFallbackEnsemble();
+        }
+      },
+    }),
+    [ensureWorker, sendInit],
+  );
 }

@@ -58,7 +58,7 @@ export default defineConfig({
             },
             {
               name: "three-addons",
-              test: /node_modules\/three\/examples\/jsm\//,
+              test: /node_modules\/three\/examples\/jsm\/(?!loaders\/|libs\/)/,
               priority: 20,
             },
             {

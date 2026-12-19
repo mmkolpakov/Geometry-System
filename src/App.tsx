@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { OBSERVATORY_ACTS } from "./content/acts";
 import { UI_STRINGS } from "./content/uiStrings";
 import { cosmicAudio, type PulseSoundKind } from "./engine/cosmicAudio";
@@ -273,6 +273,28 @@ export default function App() {
     return () => window.removeEventListener("keydown", onKeyDown);
   }, []);
 
+  const handleCaptureWallpaper = useCallback(
+    () => (engineRef.current ? engineRef.current.captureWallpaperPng() : Promise.resolve(null)),
+    [],
+  );
+  const handleEnterXR = useCallback(
+    () => (engineRef.current ? engineRef.current.enterXR() : Promise.resolve(false)),
+    [],
+  );
+  const handleExitXR = useCallback(
+    () => (engineRef.current ? engineRef.current.exitXR() : Promise.resolve()),
+    [],
+  );
+  const handleToggleGyro = useCallback(
+    (enable: boolean) =>
+      engineRef.current ? engineRef.current.toggleGyro(enable) : Promise.resolve(false),
+    [],
+  );
+  const handlePulseSound = useCallback(
+    (kind?: PulseSoundKind) => cosmicAudio.triggerPulse(kind),
+    [],
+  );
+
   const ui = UI_STRINGS[locale];
   const activeActSpec = OBSERVATORY_ACTS.find((a) => a.id === act) ?? OBSERVATORY_ACTS[0];
   const canvasAriaLabel = `${activeActSpec.title[locale]} — ${activeActSpec.storyMotif.cosmos[locale]}`;
@@ -306,19 +328,11 @@ export default function App() {
 
       <ObservatoryHUD
         physics={physics}
-        onCaptureWallpaper={() =>
-          engineRef.current ? engineRef.current.captureWallpaperPng() : Promise.resolve(null)
-        }
-        onEnterXR={() =>
-          engineRef.current ? engineRef.current.enterXR() : Promise.resolve(false)
-        }
-        onExitXR={() =>
-          engineRef.current ? engineRef.current.exitXR() : Promise.resolve()
-        }
-        onToggleGyro={(enable) =>
-          engineRef.current ? engineRef.current.toggleGyro(enable) : Promise.resolve(false)
-        }
-        onPulseSound={(kind?: PulseSoundKind) => cosmicAudio.triggerPulse(kind)}
+        onCaptureWallpaper={handleCaptureWallpaper}
+        onEnterXR={handleEnterXR}
+        onExitXR={handleExitXR}
+        onToggleGyro={handleToggleGyro}
+        onPulseSound={handlePulseSound}
       />
     </main>
   );

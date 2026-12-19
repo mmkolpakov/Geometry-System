@@ -12,7 +12,7 @@ import type { EngineContext } from "./types";
 import { createMetalMaterial, tagObjectTree } from "./modelUtils";
 import { PALETTE } from "./palette";
 import type { HullTrimPBRTextures } from "./proceduralTextures";
-import { FUSION_PLUME_FRAGMENT, FUSION_PLUME_VERTEX } from "./shaders";
+import { FUSION_PLUME_FRAGMENT, FUSION_PLUME_VERTEX } from "./shaders/sky";
 
 function mergeNonIndexedParts(parts: THREE.BufferGeometry[]): THREE.BufferGeometry {
   const clean = parts.map((p) => {
@@ -1029,7 +1029,11 @@ export function buildCurvatureStarship(
     if (!hero || !ship.parent) return;
     for (const child of ship.children) child.visible = child === plume;
     hero.traverse((part) => {
-      if (part instanceof THREE.Mesh && part.material.name === "flux") {
+      if (
+        part instanceof THREE.Mesh &&
+        !Array.isArray(part.material) &&
+        (part.material.name === "flux" || part.material.name === "FusionThroat")
+      ) {
         part.material = coilMaterials[0];
       }
     });

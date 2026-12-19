@@ -759,8 +759,7 @@ export class DimensionsScene implements ISceneController {
       }
     } else {
       // Unified y = 0 Dual-Vector Foil 2D dimensional collapse
-      const canvas = ctx.renderer.domElement;
-      const aspect = canvas.clientWidth / Math.max(1, canvas.clientHeight);
+      const aspect = ctx.viewportW / Math.max(1, ctx.viewportH);
       const scale = THREE.MathUtils.clamp(aspect * 0.69, 0.26, 0.65);
       this.flatten2DGroup.scale.setScalar(scale);
       this.flatten2DGroup.position.x = -scale * 1.22;

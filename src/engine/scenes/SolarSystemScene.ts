@@ -9,7 +9,7 @@ import { ASTRO, solarEraForYears } from "../../domain/constants";
 import { kelvinToLinearRgb } from "../../domain/blackbody";
 import { SYSTEM_DURATION, systemSnapshot } from "../../domain/systems";
 import { useObservatoryStore, type ObservatoryState } from "../../state/observatoryStore";
-import { createWaveShellMaterial } from "../shaders";
+import { createWaveShellMaterial } from "../shaders/factories";
 import type {
   ActEnvironmentConfig,
   CameraPreset,

@@ -232,11 +232,11 @@ export class DropletQCDScene implements ISceneController {
     this.wakePoints = new THREE.Points(
       this.wakeGeo,
       new THREE.PointsMaterial({
-        size: 0.16,
+        size: 0.088,
         map: assets.coronaTex,
         vertexColors: true,
         transparent: true,
-        opacity: 0.72,
+        opacity: 0.56,
         blending: THREE.AdditiveBlending,
         depthWrite: false,
         sizeAttenuation: true,
@@ -686,7 +686,7 @@ export class DropletQCDScene implements ISceneController {
       depthWrite: false,
     });
     this.battleBeams = new THREE.InstancedMesh(
-      new THREE.CylinderGeometry(0.005, 0.0075, 1.0, 8, 1, true),
+      new THREE.CylinderGeometry(0.0085, 0.0115, 1.0, 8, 1, true),
       this.battleBeamMat,
       8,
     );
@@ -774,10 +774,6 @@ export class DropletQCDScene implements ISceneController {
     outDir.copy(b).sub(a);
     if (outDir.lengthSq() > 1e-6) outDir.normalize();
     return segIdx + frac;
-  }
-
-  invalidateCubeProbe(): void {
-    // Analytical ray-traced liquid-chrome shader requires no cubeCamera invalidation.
   }
 
   private resetFleetBattleState(): void {
@@ -900,7 +896,8 @@ export class DropletQCDScene implements ISceneController {
 
   private pushWakePoint(dropletPos: THREE.Vector3, dir: THREE.Vector3): void {
     const cap = this.wakeCapacity;
-    this.tmpWakeOrigin.copy(dropletPos).addScaledVector(dir, -0.46);
+    const tailOffset = 0.775 * this.dropletGroup.scale.x + 0.02;
+    this.tmpWakeOrigin.copy(dropletPos).addScaledVector(dir, -tailOffset);
     if (this.wakeCount === 0 || this.wakeTrailPts[(this.wakeWriteIdx - 1 + cap) % cap].distanceToSquared(this.tmpWakeOrigin) >= 0.003) {
       this.wakeTrailPts[this.wakeWriteIdx].copy(this.tmpWakeOrigin);
       this.wakeWriteIdx = (this.wakeWriteIdx + 1) % cap;
@@ -1258,20 +1255,26 @@ export class DropletQCDScene implements ISceneController {
         this.breachLight2.intensity = Math.min(1.5, peakLightIntensity2 * 0.75);
         this.lastPeakBreachLight = peakLightIntensity;
 
-        // Pulsed HDR dreadnought laser lances + 4 deflected specular ricochets glancing 0.28 outside Droplet hull
+        // Pulsed HDR dreadnought laser lances + 4 true surface-contact specular ricochets (zero gap or interior clip)
         const beamPulse = Math.max(0, Math.sin(elapsed * 4.4));
         if (beamPulse > 0.22 && liveAnchLen >= 2) {
           this.battleBeams.visible = true;
-          this.battleBeamMat.uniforms.uOpacity.value = 0.22 * beamPulse;
+          this.battleBeamMat.uniforms.uOpacity.value = 0.20 * beamPulse;
           const hullClear = 0.28;
+          const dropScale = this.dropletGroup.scale.x;
+          const semiAxisA = Math.max(hullClear * 0.85, 0.76 * dropScale);
+          const semiAxisB = Math.max(0.11, 0.265 * dropScale);
           for (let b = 0; b < 4; b++) {
             const shipIdx = (Math.floor(elapsed * 1.8) + b * 3) % liveAnchLen;
             const src = activeFireSources[shipIdx];
-            // Incident beam: dreadnought -> hullClear outside droplet center
+            // Incident beam: dreadnought -> exact ellipsoidal hull surface contact point
             this.tmpNextPos.copy(this.tmpDropletPos).sub(src);
-            const rawLen = Math.max(hullClear + 0.05, this.tmpNextPos.length());
+            const rawLen = Math.max(semiAxisA + 0.05, this.tmpNextPos.length());
             this.tmpNextPos.divideScalar(rawLen);
-            const incLen = Math.max(0.05, rawLen - hullClear);
+            const cosA = Math.abs(this.tmpNextPos.dot(this.tmpDir));
+            const sin2A = Math.max(0, 1 - cosA * cosA);
+            const surfClear = 1 / Math.sqrt((cosA * cosA) / (semiAxisA * semiAxisA) + sin2A / (semiAxisB * semiAxisB));
+            const incLen = Math.max(0.05, rawLen - surfClear);
             this.tmpBeamMid.copy(src).addScaledVector(this.tmpNextPos, incLen * 0.5);
             this.tmpQuat.setFromUnitVectors(this.tmpAxisY, this.tmpNextPos);
             this.tmpDummy.position.copy(this.tmpBeamMid);
@@ -1280,20 +1283,25 @@ export class DropletQCDScene implements ISceneController {
             this.tmpDummy.updateMatrix();
             this.battleBeams.setMatrixAt(b * 2, this.tmpDummy.matrix);
 
-            // Specular ricochet beam glancing cleanly off droplet exterior (no interior toothpick)
+            // True grazing mirror ricochet originating at the exact hull impact point
+            const hitX = this.tmpDropletPos.x - this.tmpNextPos.x * surfClear;
+            const hitY = this.tmpDropletPos.y - this.tmpNextPos.y * surfClear;
+            const hitZ = this.tmpDropletPos.z - this.tmpNextPos.z * surfClear;
             this.tmpReflectPos
               .copy(this.tmpNextPos)
-              .addScaledVector(this.tmpDir, -1.35)
-              .setY(this.tmpNextPos.y + (b % 2 === 0 ? 0.55 : -0.48))
+              .addScaledVector(this.tmpDir, -0.95)
+              .setY(this.tmpNextPos.y + (b % 2 === 0 ? 0.42 : -0.38))
               .normalize();
-            const ricLen = 1.45;
-            this.tmpBeamMid
-              .copy(this.tmpDropletPos)
-              .addScaledVector(this.tmpReflectPos, hullClear + ricLen * 0.5);
+            const ricLen = 1.28;
+            this.tmpBeamMid.set(
+              hitX + this.tmpReflectPos.x * ricLen * 0.5,
+              hitY + this.tmpReflectPos.y * ricLen * 0.5,
+              hitZ + this.tmpReflectPos.z * ricLen * 0.5,
+            );
             this.tmpQuat.setFromUnitVectors(this.tmpAxisY, this.tmpReflectPos);
             this.tmpDummy.position.copy(this.tmpBeamMid);
             this.tmpDummy.quaternion.copy(this.tmpQuat);
-            this.tmpDummy.scale.set(0.75, ricLen, 0.75);
+            this.tmpDummy.scale.set(0.78, ricLen, 0.78);
             this.tmpDummy.updateMatrix();
             this.battleBeams.setMatrixAt(b * 2 + 1, this.tmpDummy.matrix);
           }

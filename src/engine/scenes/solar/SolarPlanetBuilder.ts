@@ -23,6 +23,7 @@ import {
   systemTrails,
   type MinorBodyKeplerSpec,
 } from "../../../domain/systems";
+import { createAtmosphereRimMaterial } from "../../shaders/factories";
 import {
   COMET_TAIL_FRAGMENT,
   COMET_TAIL_VERTEX,
@@ -32,17 +33,27 @@ import {
   EARTH_SURFACE_VERTEX,
   MOON_SURFACE_FRAGMENT,
   MOON_SURFACE_VERTEX,
-  ORBIT_LINE_FRAGMENT,
-  ORBIT_LINE_VERTEX,
   PLANET_BESPOKE_FRAGMENT,
   PLANET_BESPOKE_VERTEX,
   SATURN_RING_FRAGMENT,
   SATURN_RING_VERTEX,
   SATURN_SURFACE_FRAGMENT,
   SATURN_SURFACE_VERTEX,
-  createAtmosphereRimMaterial,
-  createSolarProminenceLoops,
-} from "../../shaders";
+} from "../../shaders/planet";
+import { ORBIT_LINE_FRAGMENT, ORBIT_LINE_VERTEX } from "../../shaders/sky";
+import { createSolarProminenceLoops } from "../../shaders/star";
+
+const MOON_ORBIT_SEGS = 72;
+const PLANET_SPIN_RATES: Readonly<Record<string, number>> = {
+  mercury: 0.017,
+  venus: -0.004,
+  earth: 1.0,
+  mars: 0.974,
+  jupiter: 2.41,
+  saturn: 2.24,
+  uranus: -1.39,
+  neptune: 1.49,
+};
 import type { EngineContext } from "../../types";
 import {
   getPlanetVisualRadius,
@@ -479,8 +490,15 @@ export class SolarPlanetBuilder {
     radius: number,
     epochYr: number = ASTRO.SOLAR_DEFAULT_YEARS,
   ): void {
-    const segs = 72;
-    const pts: THREE.Vector3[] = [];
+    const segs = MOON_ORBIT_SEGS;
+    let posAttr = line.geometry.getAttribute("position") as THREE.BufferAttribute | undefined;
+    if (!posAttr || posAttr.count !== segs + 1) {
+      const geo = new THREE.BufferGeometry();
+      posAttr = new THREE.BufferAttribute(new Float32Array((segs + 1) * 3), 3);
+      geo.setAttribute("position", posAttr);
+      line.geometry.dispose();
+      line.geometry = geo;
+    }
 
     if (ms.id === "moon") {
       // Sample exact ELP2000/VSOP87 lunar ephemeris over one sidereal month so Moon never drifts off its drawn orbit
@@ -488,7 +506,7 @@ export class SolarPlanetBuilder {
       for (let i = 0; i <= segs; i++) {
         const v = earthMoonPositionAu(epochYr + (i / segs) * periodYr);
         const len = Math.hypot(v.x, v.y, v.z) || 1;
-        pts.push(new THREE.Vector3((v.x / len) * radius, (v.z / len) * radius, (-v.y / len) * radius));
+        posAttr.setXYZ(i, (v.x / len) * radius, (v.z / len) * radius, (-v.y / len) * radius);
       }
     } else if (ms.id === "io" || ms.id === "europa" || ms.id === "ganymede" || ms.id === "callisto") {
       const periodDays =
@@ -498,18 +516,18 @@ export class SolarPlanetBuilder {
         const gm = galileanMoonsAu(epochYr + (i / segs) * periodYr);
         const v = gm[ms.id];
         const len = Math.hypot(v.x, v.y, v.z) || 1;
-        pts.push(new THREE.Vector3((v.x / len) * radius, (v.z / len) * radius, (-v.y / len) * radius));
+        posAttr.setXYZ(i, (v.x / len) * radius, (v.z / len) * radius, (-v.y / len) * radius);
       }
     } else if (ms.keplerSpec) {
       const periodYr = Math.abs(ms.keplerSpec.periodDays) / ASTRO.JULIAN_YEAR_DAYS;
       for (let i = 0; i <= segs; i++) {
         const dir = majorMoonUnitDirectionEcl(ms.keplerSpec, epochYr + (i / segs) * periodYr);
-        pts.push(new THREE.Vector3(dir.x * radius, dir.z * radius, -dir.y * radius));
+        posAttr.setXYZ(i, dir.x * radius, dir.z * radius, -dir.y * radius);
       }
     }
 
-    line.geometry.dispose();
-    line.geometry = new THREE.BufferGeometry().setFromPoints(pts);
+    posAttr.needsUpdate = true;
+    line.geometry.computeBoundingSphere();
   }
 
   private buildCeresAndBelts(): void {
@@ -1167,16 +1185,6 @@ export class SolarPlanetBuilder {
     // At speed <= 1 (1 Earth day/s), Earth completes literally 2*PI rad (1 full rotation) per second
     const spinRevsPerSec = speed <= 1 ? speed : 1 + Math.log1p(speed - 1) * 0.22;
     const spinStepRad = playing ? dt * spinRevsPerSec * Math.PI * 2 : 0;
-    const spinRates: Record<string, number> = {
-      mercury: 0.017,
-      venus: -0.004,
-      earth: 1.0,
-      mars: 0.974,
-      jupiter: 2.41,
-      saturn: 2.24,
-      uranus: -1.39,
-      neptune: 1.49,
-    };
     for (const [id, surface] of this.planetSurfaces.entries()) {
       if (id === "sun") {
         if (surface.material instanceof THREE.ShaderMaterial) {
@@ -1185,7 +1193,7 @@ export class SolarPlanetBuilder {
             (solarYears - ASTRO.SOLAR_DEFAULT_YEARS) * 28.0 + 1.5;
         }
       } else {
-        surface.rotation.y += spinStepRad * (spinRates[id] ?? 1.0);
+        surface.rotation.y += spinStepRad * (PLANET_SPIN_RATES[id] ?? 1.0);
       }
     }
     if (this.earthCloudsMesh) {

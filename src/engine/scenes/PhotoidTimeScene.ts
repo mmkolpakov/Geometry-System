@@ -477,7 +477,7 @@ export class PhotoidTimeScene implements ISceneController {
     this.starRoot.visible = isStrike;
     this.dilationRoot.visible = !isStrike;
 
-    const aspect = ctx.renderer.domElement.clientWidth / Math.max(1, ctx.renderer.domElement.clientHeight);
+    const aspect = ctx.viewportW / Math.max(1, ctx.viewportH);
     const portraitClockScale = aspect < 0.85 ? THREE.MathUtils.clamp(aspect * 1.36, 0.62, 1.0) : 1.0;
     this.clockRoot.scale.setScalar(portraitClockScale);
 

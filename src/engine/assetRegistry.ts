@@ -7,7 +7,7 @@
 import * as THREE from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { mulberry32 } from "../domain/random";
-import { disposeObjectTree } from "./modelUtils";
+import { disposeObjectTree } from "./gpuDispose";
 import {
   createEarthCityLightsTexture,
   createEarthCloudsTexture,

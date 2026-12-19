@@ -197,6 +197,14 @@ export const StoneLeighChart = memo(function StoneLeighChart({
   );
 });
 
+let cachedLcdmReference: ReturnType<typeof integrateCosmology> | null = null;
+function getLcdmReference() {
+  if (!cachedLcdmReference) {
+    cachedLcdmReference = integrateCosmology(COSMOLOGY_PRESETS.lcdm);
+  }
+  return cachedLcdmReference;
+}
+
 export const CosmologyPlot = memo(function CosmologyPlot({
   params,
   title,
@@ -209,13 +217,8 @@ export const CosmologyPlot = memo(function CosmologyPlot({
   locale: Locale;
 }) {
   const ui = UI_STRINGS[locale];
-  const { active, lcdm } = useMemo(
-    () => ({
-      active: integrateCosmology(params),
-      lcdm: integrateCosmology(COSMOLOGY_PRESETS.lcdm),
-    }),
-    [params],
-  );
+  const active = useMemo(() => integrateCosmology(params), [params]);
+  const lcdm = getLcdmReference();
 
   const toPath = (pts: { tGyr: number; a: number }[]) =>
     pts

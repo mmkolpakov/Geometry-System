@@ -59,6 +59,8 @@ export interface EngineContext {
   readonly assets: EngineAssetRegistry;
   readonly isSoftwareRenderer: boolean;
   readonly uGlobalTime: { value: number };
+  readonly viewportW: number;
+  readonly viewportH: number;
   projectToScreen(pos: THREE.Vector3): ProjectedPoint;
   flyToPoint(
     worldPos: THREE.Vector3,

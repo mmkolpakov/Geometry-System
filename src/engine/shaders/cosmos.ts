@@ -3,116 +3,7 @@
  */
 
 import { GLSL_FBM_3D, GLSL_NOISE_2D, GLSL_NOISE_3D, GLSL_SAFE_MATH } from "./common";
-
-export const MILKY_WAY_VERTEX = /* glsl */ `
-  varying vec3 vDir;
-  void main() {
-    vDir = normalize(position);
-    gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
-  }
-`;
-
-export const MILKY_WAY_FRAGMENT = /* glsl */ `
-  uniform sampler2D uMilkyWayMap;
-  uniform float uHasMilkyWayMap;
-  varying vec3 vDir;
-
-  ${GLSL_FBM_3D}
-
-  void main() {
-    vec3 d = normalize(vDir);
-    if (uHasMilkyWayMap > 0.5) {
-      // Sample real NASA SVS 4851 Gaia DR2 + Tycho-2 celestial sky map seam-free (dual-chart longitude)
-      float v = asin(clamp(d.y, -1.0, 1.0)) / 3.14159265359 + 0.5;
-      vec2 xz = vec2(d.x, d.z);
-      if (length(xz) < 1e-5) xz = vec2(1.0, 0.0);
-      float uA = atan(xz.y, xz.x) / 6.28318530718 + 0.5;
-      float uB = atan(-xz.y, -xz.x) / 6.28318530718 + 1.0;
-      float wB = smoothstep(0.2, -0.2, d.x);
-      vec3 skyTex = mix(
-        texture2D(uMilkyWayMap, vec2(uA, v)).rgb,
-        texture2D(uMilkyWayMap, vec2(uB, v)).rgb,
-        wB
-      );
-      vec3 deepBase = vec3(0.00022, 0.00024, 0.00030);
-      vec3 col = deepBase + skyTex * 0.62;
-      gl_FragColor = vec4(col, 1.0);
-      return;
-    }
-
-    // Synchronous analytical Milky Way fallback while WebP loads
-    vec3 galNormal = normalize(vec3(0.45, 0.49, -0.74));
-    float lat = dot(d, galNormal);
-    float band = exp(-lat * lat * 18.0);
-    vec3 deepSpace = vec3(0.00022, 0.00024, 0.00030);
-    vec3 col = deepSpace;
-    if (band > 0.004) {
-      float core = pow(max(0.0, dot(d, normalize(vec3(-0.62, -0.22, -0.75)))), 4.0) * band;
-      float warp = fbm(d * 4.5);
-      float dustRift = smoothstep(0.42, 0.72, fbm(d * 11.0 + warp * 0.65)) * exp(-lat * lat * 82.0);
-      float starCloud = fbm(d * 24.0) * band;
-      float cloud = fbm(d * 3.2 + 4.1);
-      float bulgeScatter = exp(-lat * lat * 48.0) * core;
-
-      vec3 sapphireArm = vec3(0.032, 0.035, 0.042);
-      vec3 bulgeGold = vec3(0.14, 0.088, 0.044);
-      vec3 bulgeRose = vec3(0.085, 0.042, 0.056);
-
-      col += sapphireArm * band * (0.42 + 0.68 * cloud + 0.35 * starCloud);
-      col += mix(bulgeGold, bulgeRose, 0.32) * (core * 0.75 + bulgeScatter * 0.55);
-      col *= 1.0 - dustRift * 0.68;
-    }
-
-    gl_FragColor = vec4(col, 1.0);
-  }
-`;
-
-export const WORMHOLE_ORB_VERTEX = /* glsl */ `
-  varying vec3 vNormal;
-  varying vec3 vViewDir;
-
-  ${GLSL_SAFE_MATH}
-
-  void main() {
-    vec4 mvPos = modelViewMatrix * vec4(position, 1.0);
-    vNormal = safeNormalize(normalMatrix * normal, vec3(0.0, 0.0, 1.0));
-    vViewDir = safeNormalize(-mvPos.xyz, vec3(0.0, 0.0, 1.0));
-    gl_Position = projectionMatrix * mvPos;
-  }
-`;
-
-export const WORMHOLE_ORB_FRAGMENT = /* glsl */ `
-  uniform float uTime;
-  varying vec3 vNormal;
-  varying vec3 vViewDir;
-
-  ${GLSL_SAFE_MATH}
-  ${GLSL_NOISE_3D}
-
-  void main() {
-    vec3 n = safeNormalize(vNormal, vec3(0.0, 0.0, 1.0));
-    vec3 v = safeNormalize(vViewDir, vec3(0.0, 0.0, 1.0));
-    float ndv = clamp(dot(n, v), 0.0, 1.0);
-
-    // Gravitational deflection bends light tangentially near the photon sphere (ndv -> 0)
-    vec3 refracted = safeNormalize(reflect(-v, n) + n * (1.0 - ndv) * 1.45, v);
-    float swirl = noise(refracted * 4.5 + vec3(uTime * 0.08, -uTime * 0.05, 0.0));
-    float stars = safePow(max(0.0, noise(refracted * 32.0)), 9.0) * 3.8;
-    float bBand = refracted.y * 2.6 + swirl * 0.4;
-    float band = exp(-(bBand * bBand));
-
-    // Pocket Universe warm amber core seen through center, cyan parent rim, HDR Einstein ring
-    vec3 pocketNebula = mix(vec3(0.05, 0.11, 0.22), vec3(0.95, 0.56, 0.18), band * 0.72 + swirl * 0.25);
-    vec3 col = pocketNebula * 0.85 + vec3(1.4, 1.35, 1.2) * stars;
-
-    // Razor-sharp golden-cyan Einstein photon ring at the limb
-    float photonRing = safePow(1.0 - ndv, 4.2);
-    vec3 einsteinCol = mix(vec3(0.55, 1.35, 1.75), vec3(1.85, 1.35, 0.55), 0.65);
-    col += einsteinCol * photonRing * 1.45;
-
-    gl_FragColor = vec4(col, 0.94);
-  }
-`;
+export * from "./sky";
 
 export const CALABI_YAU_VERTEX = /* glsl */ `
   attribute float aHiddenW;
@@ -784,71 +675,6 @@ export const UNFOLD_2D_FRAGMENT = /* glsl */ `
   }
 `;
 
-/** Phase-faded orbital loop: brightest ahead of current body direction, gently tapering behind. */
-export const ORBIT_LINE_VERTEX = /* glsl */ `
-  varying vec3 vLocalPos;
-  void main() {
-    vLocalPos = position;
-    gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
-  }
-`;
-
-export const ORBIT_LINE_FRAGMENT = /* glsl */ `
-  uniform vec3 uColor;
-  uniform float uOpacity;
-  uniform vec3 uHeadPos;
-  varying vec3 vLocalPos;
-
-  ${GLSL_SAFE_MATH}
-
-  void main() {
-    float phaseGain = 1.0;
-    if (dot(uHeadPos, uHeadPos) > 1e-6) {
-      vec3 h = safeNormalize(uHeadPos, vec3(1.0, 0.0, 0.0));
-      vec3 p = safeNormalize(vLocalPos, vec3(1.0, 0.0, 0.0));
-      float d = dot(p, h);
-      float side = h.x * p.z - h.z * p.x;
-      // Bright leading 3D orbital arc + soft trailing tail (works across inclined orbits)
-      phaseGain = 0.28 + 0.72 * smoothstep(-0.92, 0.96, d) + 0.16 * max(0.0, side);
-    }
-    gl_FragColor = vec4(uColor, clamp(uOpacity * phaseGain, 0.04, 0.92));
-  }
-`;
-
-/** Soft volumetric shadow umbra cone cast anti-sunward by Bunker worlds / moons. */
-export const UMBRA_CONE_VERTEX = /* glsl */ `
-  varying vec3 vNormal;
-  varying vec3 vViewDir;
-  varying vec2 vUv;
-  ${GLSL_SAFE_MATH}
-  void main() {
-    vUv = uv;
-    vec4 mvPos = modelViewMatrix * vec4(position, 1.0);
-    vNormal = safeNormalize(normalMatrix * normal, vec3(0.0, 0.0, 1.0));
-    vViewDir = safeNormalize(-mvPos.xyz, vec3(0.0, 0.0, 1.0));
-    gl_Position = projectionMatrix * mvPos;
-  }
-`;
-
-export const UMBRA_CONE_FRAGMENT = /* glsl */ `
-  uniform vec3 uColor;
-  uniform float uOpacity;
-  varying vec3 vNormal;
-  varying vec3 vViewDir;
-  varying vec2 vUv;
-
-  ${GLSL_SAFE_MATH}
-
-  void main() {
-    float ndv = clamp(abs(dot(safeNormalize(vNormal, vec3(0.0, 0.0, 1.0)), safeNormalize(vViewDir, vec3(0.0, 0.0, 1.0)))), 0.0, 1.0);
-    float softEdge = safePow(ndv, 0.85);
-    float axialFade = smoothstep(0.0, 0.14, vUv.y) * (1.0 - smoothstep(0.55, 1.0, vUv.y));
-    float alpha = softEdge * axialFade * uOpacity;
-    if (alpha < 0.004) discard;
-    gl_FragColor = vec4(uColor, alpha);
-  }
-`;
-
 /** Volumetric swirling plasma detonation fireball for Doomsday Battle & Photoid Strike. */
 export const PLASMA_DETONATION_VERTEX = /* glsl */ `
   varying vec3 vLocalPos;
@@ -1065,12 +891,12 @@ export const DROPLET_MIRROR_FRAGMENT = /* glsl */ `
     float footprint = pixelAngle * scale;
     float sigma = radius * (0.72 + 0.56 * k.y);
     float sigma2 = sigma * sigma;
-    float aa2 = sigma2 + 0.18 * footprint * footprint;
+    float aa2 = sigma2 + 0.14 * footprint * footprint;
 
-    // Derivative-filtered energy-preserving Gaussian pinpoint star
-    float core = exp2(-0.72135 * d2 / aa2) * (sigma2 / aa2);
-    core *= 1.0 - smoothstep(0.0256, 0.0484, d2);
-    float resolved = 1.0 - smoothstep(0.24, 0.62, footprint);
+    // Derivative-filtered energy-preserving Gaussian pinpoint star (stays crisp even at battle range)
+    float core = exp2(-0.72135 * d2 / aa2) * max(0.28, sigma2 / aa2);
+    core *= 1.0 - smoothstep(0.032, 0.068, d2);
+    float resolved = 1.0 - smoothstep(0.55, 1.45, footprint);
     float activeStar = step(h.z, density);
     float luminosity = 0.28 + 0.72 * k.z * k.z;
 
@@ -1078,12 +904,14 @@ export const DROPLET_MIRROR_FRAGMENT = /* glsl */ `
   }
 
   vec3 dmStarfield(vec3 R, float px) {
-    // 3 independently rotated stellar depth layers (bright primary, rich mid-field, fine deep field)
+    // 4 independently rotated stellar depth layers (wide constellations survive distant battle angles + crisp close-up)
     vec3 r2 = vec3(0.80 * R.x + 0.60 * R.z, R.y, -0.60 * R.x + 0.80 * R.z);
     vec3 r3 = vec3(R.z, 0.60 * R.x + 0.80 * R.y, -0.80 * R.x + 0.60 * R.y);
+    vec3 r4 = vec3(0.60 * R.x - 0.80 * R.y, 0.80 * R.x + 0.60 * R.y, R.z);
     vec3 stars = vec3(0.0);
-    stars += dmStarLayer(R,  px,  9.0, 0.18, 0.048, 1.48, 11.0);
-    stars += dmStarLayer(r2, px, 21.0, 0.30, 0.042, 0.90, 37.0);
+    stars += dmStarLayer(r4, px,  4.8, 0.24, 0.056, 1.32,  5.0);
+    stars += dmStarLayer(R,  px,  9.5, 0.22, 0.048, 1.42, 11.0);
+    stars += dmStarLayer(r2, px, 21.0, 0.30, 0.042, 0.88, 37.0);
     stars += dmStarLayer(r3, px, 46.0, 0.44, 0.036, 0.48, 83.0);
     return stars;
   }
@@ -1111,13 +939,14 @@ export const DROPLET_MIRROR_FRAGMENT = /* glsl */ `
 
   void main() {
     vec3 N = safeNormalize(vWorldNormal, vec3(0.0, 1.0, 0.0));
+    if (!gl_FrontFacing) N = -N;
     vec3 V = safeNormalize(cameraPosition - vWorldPos, vec3(0.0, 0.0, 1.0));
     vec3 R = reflect(-V, N);
     float ndv = clamp(dot(N, V), 0.0, 1.0);
     vec3 sunD = safeNormalize(uSunDir, vec3(-0.7, 0.5, 0.4));
     float px = max(length(fwidth(R)) * 0.7071, 0.00001);
 
-    // 1. Abyssal mirror cosmos: pitch-black vacuum + high-contrast Milky Way dust lanes + 3-layer spectral stars
+    // 1. Abyssal mirror cosmos: pitch-black vacuum + rich Milky Way dust lanes + 4-layer spectral stars
     vec3 skySample = vec3(0.0);
     if (uHasMilkyWayMap > 0.5) {
       skySample = sampleEquirectSeamFree(uMilkyWayMap, R);
@@ -1127,13 +956,13 @@ export const DROPLET_MIRROR_FRAGMENT = /* glsl */ `
       float cloud = fbm(R * 4.2 + vec3(0.4, -0.2, 0.1));
       skySample = mix(vec3(0.002, 0.0025, 0.0035), vec3(0.18, 0.16, 0.14), band * (0.45 + 0.55 * cloud));
     }
-    vec3 galaxy = max(skySample - vec3(0.003), vec3(0.0));
+    vec3 galaxy = max(skySample - vec3(0.0025), vec3(0.0));
     float galLum = dot(galaxy, vec3(0.2126, 0.7152, 0.0722));
-    float galContrast = smoothstep(0.008, 0.145, galLum);
-    galaxy *= mix(0.55, 1.55, galContrast);
-    galaxy /= vec3(1.0) + galaxy * 0.25;
+    float galContrast = smoothstep(0.006, 0.135, galLum);
+    galaxy *= mix(0.68, 1.82, galContrast);
+    galaxy /= vec3(1.0) + galaxy * 0.22;
 
-    vec3 abyss = vec3(0.0014, 0.0017, 0.0024);
+    vec3 abyss = vec3(0.0018, 0.0024, 0.0036);
     vec3 refl = abyss + galaxy + dmStarfield(R, px);
 
     // 2. Analytical ray-sphere reflection of Jupiter / Earth (seam-free, cleanly occludes stars behind limb)
@@ -1171,17 +1000,19 @@ export const DROPLET_MIRROR_FRAGMENT = /* glsl */ `
       }
     }
 
-    // 4. Crisp angular distant Solar disc + subtle corona + razor-thin cold grazing mirror Fresnel edge
+    // 4. Pinpoint distant Solar glint (true 5.2 AU angular scale) + directional mercury silhouette edge
+    // Eliminates the oblique-angle milky-grey plastic Fresnel bubble while keeping the hull crisp in 360° vacuum.
     float sunDist = length(R - sunD);
-    float sunRadius = 0.022;
-    float sunWidth = max(sunRadius, px * 0.75);
-    float sunDisc = 1.0 - smoothstep(sunWidth - px * 0.75, sunWidth + px * 0.75, sunDist);
+    float sunRadius = 0.0095;
+    float sunWidth = max(sunRadius, min(px * 0.65, 0.045));
+    float sunDisc = 1.0 - smoothstep(sunWidth - px * 0.45, sunWidth + px * 0.45, sunDist);
     float sunEnergy = min(1.0, (sunRadius * sunRadius) / (sunWidth * sunWidth));
-    float sunHalo = exp2(-3.2 * sunDist / sunWidth);
-    vec3 specTint = vec3(1.00, 0.96, 0.86) * (1.15 * sunDisc + 0.11 * sunHalo) * sunEnergy * (1.0 - planetCoverage);
+    float sunHalo = exp2(-5.2 * sunDist / max(sunWidth, 0.012));
+    vec3 specTint = vec3(1.00, 0.96, 0.88) * (1.10 * sunDisc + 0.065 * sunHalo) * sunEnergy * (1.0 - planetCoverage);
 
-    float fresnel = safePow(1.0 - ndv, 4.2);
-    vec3 rimSheen = vec3(0.76, 0.86, 1.00) * (0.042 * fresnel + 0.42 * fresnel * fresnel);
+    float rimPow = safePow(1.0 - ndv, 7.5);
+    float rimSunBias = 0.28 + 0.72 * smoothstep(-0.35, 0.85, dot(N, sunD));
+    vec3 rimSheen = vec3(0.58, 0.74, 0.92) * (0.014 * safePow(1.0 - ndv, 4.0) + 0.088 * rimPow * rimSunBias);
 
     // Pure distortion-lensed liquid-mercury reflection with hue-preserving radiance ceiling <= 1.10
     vec3 finalCol = refl + rimSheen + specTint;
@@ -1246,53 +1077,6 @@ export const VACUUM_JET_FRAGMENT = /* glsl */ `
   }
 `;
 
-/** Iridescent 4D thin-film interference soap-bubble fragment shader (Act 08). */
-export const SOAP_FILM_4D_VERTEX = /* glsl */ `
-  varying vec3 vNormal;
-  varying vec3 vViewDir;
-  varying vec3 vLocalPos;
-
-  ${GLSL_SAFE_MATH}
-
-  void main() {
-    vLocalPos = safeNormalize(position, vec3(0.0, 1.0, 0.0));
-    vec4 mvPos = modelViewMatrix * vec4(position, 1.0);
-    vNormal = safeNormalize(normalMatrix * normal, vec3(0.0, 0.0, 1.0));
-    vViewDir = safeNormalize(-mvPos.xyz, vec3(0.0, 0.0, 1.0));
-    gl_Position = projectionMatrix * mvPos;
-  }
-`;
-
-export const SOAP_FILM_4D_FRAGMENT = /* glsl */ `
-  uniform float uTime;
-  uniform float uOpacity;
-  varying vec3 vNormal;
-  varying vec3 vViewDir;
-  varying vec3 vLocalPos;
-
-  ${GLSL_SAFE_MATH}
-  ${GLSL_NOISE_3D}
-
-  void main() {
-    vec3 n = safeNormalize(vNormal, vec3(0.0, 0.0, 1.0));
-    vec3 v = safeNormalize(vViewDir, vec3(0.0, 0.0, 1.0));
-    float ndv = clamp(abs(dot(n, v)), 0.0, 1.0);
-    float fresnel = safePow(1.0 - ndv, 2.2);
-
-    float flow = noise(vLocalPos * 3.6 + vec3(uTime * 0.18, -uTime * 0.14, uTime * 0.11));
-    float opd = (1.0 - ndv) * 6.5 + flow * 3.8 + uTime * 0.35;
-    float causticVein = smoothstep(0.86, 0.99, abs(sin(flow * 14.0 + opd * 2.0))) * (0.3 + 0.7 * fresnel);
-    vec3 irid = 0.52 + 0.48 * cos(opd + vec3(0.0, 2.094, 4.188));
-    vec3 rimCol = mix(vec3(0.38, 0.92, 1.25), irid * 1.45, 0.72);
-    float spec = safePow(max(0.0, dot(reflect(-v, n), normalize(vec3(0.45, 0.82, 0.35)))), 28.0);
-
-    vec3 col = rimCol * (0.25 + 1.05 * fresnel + causticVein * 0.65) + vec3(1.3, 1.35, 1.45) * spec * 0.55;
-    float alpha = (0.08 + 0.62 * fresnel + causticVein * 0.18 + spec * 0.25) * uOpacity;
-    if (alpha < 0.008) discard;
-    gl_FragColor = vec4(col, clamp(alpha, 0.0, 0.88));
-  }
-`;
-
 /** Turbulent stellar ejecta shell / shock corona after photoid relativistic impact (Act 06). */
 export const PHOTOID_DEBRIS_VERTEX = /* glsl */ `
   varying vec3 vLocalPos;
@@ -1329,68 +1113,6 @@ export const PHOTOID_DEBRIS_FRAGMENT = /* glsl */ `
     float alpha = tendrils * limb * uOpacity;
     if (alpha < 0.01) discard;
     gl_FragColor = vec4(hotCol, clamp(alpha, 0.0, 0.85));
-  }
-`;
-
-/** Hard-sci-fi D-3He magnetic fusion drive plume: standing Mach shock diamonds & soft dual-end fade. */
-export const FUSION_PLUME_VERTEX = /* glsl */ `
-  varying vec2 vUv;
-  varying vec3 vNormal;
-  varying vec3 vViewDir;
-  varying float vViewDist;
-
-  ${GLSL_SAFE_MATH}
-
-  void main() {
-    vUv = uv;
-    vec4 localPos = vec4(position, 1.0);
-    vec3 localNormal = normal;
-    #ifdef USE_INSTANCING
-      localPos = instanceMatrix * localPos;
-      localNormal = mat3(instanceMatrix) * localNormal;
-    #endif
-    vec4 mvPos = modelViewMatrix * localPos;
-    vNormal = safeNormalize(normalMatrix * localNormal, vec3(0.0, 1.0, 0.0));
-    vViewDir = safeNormalize(-mvPos.xyz, vec3(0.0, 0.0, 1.0));
-    vViewDist = length(mvPos.xyz);
-    gl_Position = projectionMatrix * mvPos;
-  }
-`;
-
-export const FUSION_PLUME_FRAGMENT = /* glsl */ `
-  uniform float uTime;
-  uniform vec3 uCoreColor;
-  uniform vec3 uTailColor;
-  uniform float uOpacity;
-
-  varying vec2 vUv;
-  varying vec3 vNormal;
-  varying vec3 vViewDir;
-  varying float vViewDist;
-
-  ${GLSL_SAFE_MATH}
-
-  void main() {
-    // Open cylinder/cone rotated along +X -> vUv.y = 1.0 at thruster throat, 0.0 at downstream wake tail
-    float axial = clamp(vUv.y, 0.0, 1.0);
-    float throatFade = 1.0 - smoothstep(0.84, 1.0, axial);
-    float tailFade = smoothstep(0.0, 0.52, axial);
-    float radialPinch = safePow(clamp(abs(dot(safeNormalize(vNormal, vec3(0.0, 0.0, 1.0)), safeNormalize(vViewDir, vec3(0.0, 0.0, 1.0)))), 0.0, 1.0), 0.85);
-
-    // Standing supersonic Mach shock diamonds pulsing gently down the plasma jet
-    float shockWave = 0.5 + 0.5 * sin((1.0 - axial) * 26.0 - uTime * 7.5);
-    float diamonds = safePow(shockWave, 3.2) * smoothstep(0.12, 0.88, axial);
-    float coreHot = smoothstep(0.45, 0.96, axial) * radialPinch;
-
-    vec3 col = mix(uTailColor, uCoreColor, clamp(coreHot + diamonds * 0.55, 0.0, 1.0));
-    col *= 0.85 + diamonds * 0.55 + coreHot * 0.35;
-    col = min(col, vec3(1.35));
-
-    float nearFade = smoothstep(0.25, 0.90, vViewDist);
-    float edgeMask = smoothstep(0.14, 0.55, radialPinch);
-    float alpha = throatFade * tailFade * edgeMask * (0.28 + 0.72 * radialPinch) * (0.58 + 0.55 * diamonds) * uOpacity * nearFade;
-    if (alpha < 0.008) discard;
-    gl_FragColor = vec4(col, clamp(alpha, 0.0, 0.58));
   }
 `;
 

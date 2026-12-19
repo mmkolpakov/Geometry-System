@@ -131,6 +131,9 @@ export class PocketUniverseScene implements ISceneController {
   private cachedRecollapse = true;
   private lastFateRecollapse: boolean | null = null;
   private lastViewIsPortal: boolean | null = null;
+  private lastShadowX = Number.NaN;
+  private lastShadowY = Number.NaN;
+  private lastShadowZ = Number.NaN;
   private streamPhase = 0;
   private readonly rMax = 2.75;
 
@@ -528,6 +531,18 @@ export class PocketUniverseScene implements ISceneController {
     this.miniSunLight.position.set(sx * 2.1, sy * 2.4, sz * 2.1 + 0.8);
     this.miniSunLight.intensity = recollapsePreserved ? 2.35 : 1.75;
     this.hemiLight.intensity = recollapsePreserved ? 0.78 : 0.52;
+    const lsx = this.miniSunLight.position.x;
+    const lsy = this.miniSunLight.position.y;
+    const lsz = this.miniSunLight.position.z;
+    if (
+      !Number.isFinite(this.lastShadowX) ||
+      Math.hypot(lsx - this.lastShadowX, lsy - this.lastShadowY, lsz - this.lastShadowZ) > 0.04
+    ) {
+      this.lastShadowX = lsx;
+      this.lastShadowY = lsy;
+      this.lastShadowZ = lsz;
+      ctx.renderer.shadowMap.needsUpdate = true;
+    }
 
     // Gentle living aquatic fish motion inside the constant 5-kg crystal ecosphere
     this.ecoFishPivot.rotation.y = elapsed * 0.95;
@@ -631,7 +646,14 @@ export class PocketUniverseScene implements ISceneController {
     }
   }
 
-  onExit(): void {
+  onEnter(ctx: EngineContext): void {
+    this.lastShadowX = Number.NaN;
+    ctx.renderer.shadowMap.autoUpdate = false;
+    ctx.renderer.shadowMap.needsUpdate = true;
+  }
+
+  onExit(ctx: EngineContext): void {
+    ctx.renderer.shadowMap.autoUpdate = true;
     if (this.miniSunLight.shadow.map) {
       this.miniSunLight.shadow.map.dispose();
       this.miniSunLight.shadow.map = null;
@@ -640,6 +662,7 @@ export class PocketUniverseScene implements ISceneController {
 
   dispose(ctx: EngineContext): void {
     this.disposed = true;
+    ctx.renderer.shadowMap.autoUpdate = true;
     ctx.disposeTree(this.group);
   }
 }

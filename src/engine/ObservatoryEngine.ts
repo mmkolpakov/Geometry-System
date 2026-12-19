@@ -16,22 +16,21 @@ import { ACT_ORDER, useObservatoryStore, type ActId } from "../state/observatory
 import { EngineAssetRegistry } from "./assetRegistry";
 import { ObservatoryCameraRig } from "./cameraRig";
 import { PALETTE } from "./palette";
-import { disposeObjectTree } from "./modelUtils";
+import { disposeObjectTree } from "./gpuDispose";
 import {
   collectDomClarityMetrics,
   installObservabilityHook,
   type EphemerisObsSnapshot,
 } from "./observability";
 import { disposeSceneGroup } from "./sceneHelpers";
+import { DISPLAY_GRADE_SHADER } from "./shaders/post";
+import { MILKY_WAY_FRAGMENT, MILKY_WAY_VERTEX } from "./shaders/sky";
 import {
-  DISPLAY_GRADE_SHADER,
-  MILKY_WAY_FRAGMENT,
-  MILKY_WAY_VERTEX,
   STAR_CORONA_SHELL_FRAGMENT,
   STAR_CORONA_SHELL_VERTEX,
   STAR_SURFACE_FRAGMENT,
   STAR_SURFACE_VERTEX,
-} from "./shaders";
+} from "./shaders/star";
 import { SCENE_LOADERS, createStartupController } from "./scenes/registry";
 import {
   buildAmbientFallbackStars,
@@ -126,6 +125,8 @@ export class ObservatoryEngine {
     wy: number;
     wz: number;
   }[] = [];
+  private frameProjectedAnchorCount = 0;
+  private readonly tmpProjectedPoint: ProjectedPoint = { x: 0, y: 0, visible: false };
 
   constructor(
     container: HTMLElement,
@@ -246,12 +247,19 @@ export class ObservatoryEngine {
     this.ambientStars = buildAmbientFallbackStars(dpr);
     this.scene.add(this.ambientStars);
 
+    const self = this;
     this.ctx = {
       renderer: this.renderer,
       scene: this.scene,
       assets: this.assets,
       isSoftwareRenderer: isSw,
       uGlobalTime: this.uGlobalTime,
+      get viewportW() {
+        return self.viewportW;
+      },
+      get viewportH() {
+        return self.viewportH;
+      },
       projectToScreen: (pos) => this.projectToScreen(pos),
       flyToPoint: (worldPos, offsetDist, preferredDir) =>
         this.cameraRig.flyToPoint(worldPos, offsetDist, preferredDir),
@@ -293,20 +301,11 @@ export class ObservatoryEngine {
         type: THREE.HalfFloatType,
         samples: msaaSamples,
       });
-      const bloomDpr = Math.min(dpr, 1.5);
       this.composer = new EffectComposer(this.renderer, this.composerTarget);
       this.composer.setPixelRatio(dpr);
       this.composer.addPass(new RenderPass(this.scene, this.camera));
-      const bloomScale = isSw ? 0.25 : 0.5;
-      this.bloomPass = new UnrealBloomPass(
-        new THREE.Vector2(
-          Math.max(1, Math.floor(w * bloomDpr * bloomScale)),
-          Math.max(1, Math.floor(h * bloomDpr * bloomScale)),
-        ),
-        0.34,
-        0.68,
-        1.18,
-      );
+      this.bloomPass = new UnrealBloomPass(new THREE.Vector2(1, 1), 0.34, 0.68, 1.18);
+      this.syncBloomResolution(w, h, dpr);
       this.composer.addPass(this.bloomPass);
       this.outputPass = new OutputPass();
       this.composer.addPass(this.outputPass);
@@ -749,13 +748,7 @@ export class ObservatoryEngine {
       if (dprChanged) this.composer.setPixelRatio(dpr);
       this.composer.setSize(w, h);
     }
-    // UnrealBloomPass.setSize internally halves dimensions once; pass 0.5x (SW) / 1.0x (HW)
-    const bloomScale = this.ctx.isSoftwareRenderer ? 0.5 : 1.0;
-    const bloomDpr = Math.min(dpr, 1.5);
-    this.bloomPass?.setSize(
-      Math.max(1, Math.floor(w * bloomDpr * bloomScale)),
-      Math.max(1, Math.floor(h * bloomDpr * bloomScale)),
-    );
+    this.syncBloomResolution(w, h, dpr);
     this.fxaaPass?.material.uniforms.resolution.value.set(
       1 / Math.max(1, w * dpr),
       1 / Math.max(1, h * dpr),
@@ -769,28 +762,45 @@ export class ObservatoryEngine {
     }
   }
 
+  /** UnrealBloomPass.setSize internally halves dimensions once; pass 0.5x (SW) / 1.0x (HW). */
+  private syncBloomResolution(w: number, h: number, dpr: number): void {
+    if (!this.bloomPass) return;
+    const bloomScale = this.ctx.isSoftwareRenderer ? 0.5 : 1.0;
+    const bloomDpr = Math.min(dpr, 1.5);
+    this.bloomPass.setSize(
+      Math.max(1, Math.floor(w * bloomDpr * bloomScale)),
+      Math.max(1, Math.floor(h * bloomDpr * bloomScale)),
+    );
+  }
+
   private projectToScreen(pos: THREE.Vector3): ProjectedPoint {
     this.tmpViewPos.copy(pos).applyMatrix4(this.camera.matrixWorldInverse);
     const inFront = this.tmpViewPos.z < -this.camera.near;
     this.tmpVec.copy(pos).project(this.camera);
-    const pt: ProjectedPoint = {
-      x: (this.tmpVec.x * 0.5 + 0.5) * this.viewportW,
-      y: (-this.tmpVec.y * 0.5 + 0.5) * this.viewportH,
-      visible:
-        inFront &&
-        this.tmpVec.x > -0.98 &&
-        this.tmpVec.x < 0.98 &&
-        this.tmpVec.y > -0.98 &&
-        this.tmpVec.y < 0.98,
-    };
-    this.frameProjectedAnchors.push({
-      x: pt.x,
-      y: pt.y,
-      wx: pos.x,
-      wy: pos.y,
-      wz: pos.z,
-    });
-    return pt;
+    const px = (this.tmpVec.x * 0.5 + 0.5) * this.viewportW;
+    const py = (-this.tmpVec.y * 0.5 + 0.5) * this.viewportH;
+    const visible =
+      inFront &&
+      this.tmpVec.x > -0.98 &&
+      this.tmpVec.x < 0.98 &&
+      this.tmpVec.y > -0.98 &&
+      this.tmpVec.y < 0.98;
+    const idx = this.frameProjectedAnchorCount++;
+    let slot = this.frameProjectedAnchors[idx];
+    if (!slot) {
+      slot = { x: px, y: py, wx: pos.x, wy: pos.y, wz: pos.z };
+      this.frameProjectedAnchors.push(slot);
+    } else {
+      slot.x = px;
+      slot.y = py;
+      slot.wx = pos.x;
+      slot.wy = pos.y;
+      slot.wz = pos.z;
+    }
+    this.tmpProjectedPoint.x = px;
+    this.tmpProjectedPoint.y = py;
+    this.tmpProjectedPoint.visible = visible;
+    return this.tmpProjectedPoint;
   }
 
   private onPointerDown = (e: PointerEvent): void => {
@@ -888,10 +898,6 @@ export class ObservatoryEngine {
     this.assets.regenerateEnvMap(this.renderer, (envMap) => {
       if (!this.disposed) this.scene.environment = envMap;
     });
-    const droplet = this.controllers.get("droplet-qcd") as
-      | { invalidateCubeProbe?: () => void }
-      | undefined;
-    droplet?.invalidateCubeProbe?.();
   };
 
   private tick = (nowMs: number): void => {
@@ -966,7 +972,7 @@ export class ObservatoryEngine {
 
     const labels = this.frameLabels;
     labels.length = 0;
-    this.frameProjectedAnchors.length = 0;
+    this.frameProjectedAnchorCount = 0;
     if (active) {
       active.update(dt, this.elapsedSec, state, this.ctx, labels);
       if (!xrPresenting) {
@@ -984,19 +990,20 @@ export class ObservatoryEngine {
     if (this.ambientStars) this.ambientStars.position.copy(this.tmpCamWorld);
 
     // Sync projected label screen coordinates with the exact current-frame camera matrix & positive view depth
-    if (!xrPresenting && state.stereoMode !== "sbs" && labels.length > 0 && this.frameProjectedAnchors.length > 0) {
+    const anchorCount = this.frameProjectedAnchorCount;
+    if (!xrPresenting && state.stereoMode !== "sbs" && labels.length > 0 && anchorCount > 0) {
       this.camera.updateMatrixWorld();
       const anchors = this.frameProjectedAnchors;
       let aCursor = 0;
       for (let i = 0; i < labels.length; i++) {
         const lbl = labels[i];
         let anchor: (typeof anchors)[number] | undefined;
-        for (let step = 0; step < anchors.length; step++) {
-          const idx = (aCursor + step) % anchors.length;
+        for (let step = 0; step < anchorCount; step++) {
+          const idx = (aCursor + step) % anchorCount;
           const cand = anchors[idx];
           if (cand.x === lbl.x && cand.y === lbl.y) {
             anchor = cand;
-            aCursor = (idx + 1) % anchors.length;
+            aCursor = (idx + 1) % anchorCount;
             break;
           }
         }
@@ -1128,12 +1135,7 @@ export class ObservatoryEngine {
           this.composer.setPixelRatio(restoreDpr);
           this.composer.setSize(rw, rh);
         }
-        const rwScale = this.ctx.isSoftwareRenderer ? 0.25 : 0.5;
-        const rwBloomDpr = Math.min(restoreDpr, 1.5);
-        this.bloomPass?.setSize(
-          Math.max(1, Math.floor(rw * rwBloomDpr * rwScale)),
-          Math.max(1, Math.floor(rh * rwBloomDpr * rwScale)),
-        );
+        this.syncBloomResolution(rw, rh, restoreDpr);
         this.fxaaPass?.material.uniforms.resolution.value.set(
           1 / Math.max(1, rw * restoreDpr),
           1 / Math.max(1, rh * restoreDpr),

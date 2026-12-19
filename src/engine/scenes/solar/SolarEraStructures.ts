@@ -16,7 +16,7 @@ import {
   buildSpaceElevators,
   buildStaircaseProbe,
 } from "../../orbitalModels";
-import { UMBRA_CONE_FRAGMENT, UMBRA_CONE_VERTEX } from "../../shaders";
+import { UMBRA_CONE_FRAGMENT, UMBRA_CONE_VERTEX } from "../../shaders/sky";
 import { buildGravityBlueSpacePair } from "../../spacecraftModels";
 import type { EngineContext } from "../../types";
 import {

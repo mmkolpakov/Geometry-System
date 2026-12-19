@@ -6,7 +6,7 @@ import * as THREE from "three";
 import { kelvinToLinearRgb } from "../domain/blackbody";
 import { hashIndex } from "../domain/random";
 import { useObservatoryStore } from "../state/observatoryStore";
-import { GAIA_STAR_FRAGMENT, GAIA_STAR_VERTEX } from "./shaders";
+import { GAIA_STAR_FRAGMENT, GAIA_STAR_VERTEX } from "./shaders/star";
 
 let cachedGaiaF32: Float32Array | null = null;
 const gaiaListeners = new Set<(f32: Float32Array) => void>();

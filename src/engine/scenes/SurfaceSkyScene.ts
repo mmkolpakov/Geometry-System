@@ -50,29 +50,27 @@ function terrainHeightAt(x: number, z: number): number {
   const ridgeCrease =
     (1 - Math.abs(Math.sin(x * 0.09 + Math.cos(z * 0.07) * 1.4))) * 2.1;
   const bowl = Math.max(0, dist - 14) * 0.055;
-  // Keep the entire foreground ceremonial desert plain (camera z=+14 to colonnades z=-20 & pyramid z=-25.5)
-  // gently rippled (±0.14 m max) so ALL 10 pendulum pillars & swinging iron bobs stand 100% unobstructed.
+  // Keep the ceremonial colonnade & pyramid horizon open while sculpting sweeping wind-carved foreground dunes
   const zInCorridor =
-    THREE.MathUtils.smoothstep(z, -40.0, -32.0) *
-    (1 - THREE.MathUtils.smoothstep(z, 16.0, 25.0));
-  const xInCorridor = 1 - THREE.MathUtils.smoothstep(Math.abs(x), 29.0, 40.0);
+    THREE.MathUtils.smoothstep(z, -62.0, -44.0) *
+    (1 - THREE.MathUtils.smoothstep(z, 16.0, 26.0));
+  const xInCorridor = 1 - THREE.MathUtils.smoothstep(Math.abs(x), 34.0, 48.0);
   const corridorPlain = zInCorridor * xInCorridor;
 
+  // Sculptural wind-swept S-curved desert dunes across foreground (z in [-13, +11]), smoothly flat at colonnade z = -20
   const fgDuneMask =
-    (1 - THREE.MathUtils.smoothstep(Math.abs(z + 1.5), 11.5, 17.0)) *
-    THREE.MathUtils.smoothstep(dist, 1.5, 5.5);
-  const fgRidge1 = (1 - Math.abs(Math.sin(x * 0.14 + z * 0.26 + 0.6))) * 0.08;
-  const fgRidge2 = (1 - Math.abs(Math.sin(x * 0.21 - z * 0.19 - 0.4))) * 0.06;
-  const fgDunes =
-    (Math.sin(x * 0.24 + z * 0.14 + 0.5) * 0.06 +
-      Math.cos(x * 0.11 - z * 0.34 - 0.3) * 0.05 +
-      Math.sin(z * 0.58 + x * 0.18) * 0.03 +
-      fgRidge1 +
-      fgRidge2) *
-    fgDuneMask;
+    THREE.MathUtils.smoothstep(z, -16.5, -10.5) *
+    (1 - THREE.MathUtils.smoothstep(z, 9.5, 13.5)) *
+    (1 - THREE.MathUtils.smoothstep(Math.abs(x), 24.0, 38.0));
+  const dunePhaseA = x * 0.145 + z * 0.245 + Math.sin(z * 0.18 + 0.5) * 1.15;
+  const dunePhaseB = x * 0.095 - z * 0.195 + Math.cos(x * 0.12 - 0.3) * 0.85;
+  const fgRidge1 = Math.pow(0.5 + 0.5 * Math.sin(dunePhaseA), 1.65) * 0.52;
+  const fgRidge2 = Math.pow(0.5 + 0.5 * Math.cos(dunePhaseB), 1.85) * 0.34;
+  const fgSlipFace = (1 - Math.abs(Math.sin(dunePhaseA * 0.5 + 0.4))) * 0.24;
+  const fgDunes = (fgRidge1 + fgRidge2 + fgSlipFace - 0.38) * fgDuneMask;
   const outerRelief =
-    basinBlend * (oct1 + oct2 + oct3 + ridgeCrease + bowl) * (1 - corridorPlain);
-  let h = micro + sandRipple + fgDunes + outerRelief;
+    basinBlend * (oct1 + oct2 + oct3 + ridgeCrease + bowl) * (1 - corridorPlain * 0.92);
+  let h = micro + sandRipple * 0.65 + fgDunes + outerRelief;
 
   const craters: [number, number, number, number][] = [
     [-16, -24, 5.2, 0.85],
@@ -338,9 +336,9 @@ export class SurfaceSkyScene implements ISceneController {
     const posAttr = planeGeo.attributes.position as THREE.BufferAttribute;
     const uvAttr = planeGeo.attributes.uv as THREE.BufferAttribute;
     const colArr = new Float32Array(posAttr.count * 3);
-    const cBasin = new THREE.Color("#dfc28a");
-    const cSlope = new THREE.Color("#edd5a2");
-    const cRidge = new THREE.Color("#f9e9c6");
+    const cBasin = new THREE.Color("#a88652");
+    const cSlope = new THREE.Color("#cda76c");
+    const cRidge = new THREE.Color("#e8ca8e");
     const cTmp = new THREE.Color();
 
     for (let i = 0; i < posAttr.count; i++) {
@@ -361,12 +359,14 @@ export class SurfaceSkyScene implements ISceneController {
         posAttr.setX(i, x);
         posAttr.setZ(i, z);
       }
-      // Match planar UV to warped XZ so foreground basalt grains have uniform texel scale
-      uvAttr.setXY(i, x / 11.0, z / 11.0);
+      // Organic non-repeating planar UV with slight rotational skew eliminates visible tiled desert stripes
+      const uvU = (x * 0.92 + z * 0.39) / 18.0;
+      const uvV = (-x * 0.39 + z * 0.92) / 18.0;
+      uvAttr.setXY(i, uvU, uvV);
       const h = terrainHeightAt(x, z);
       posAttr.setY(i, h);
-      const t = THREE.MathUtils.clamp((h + 0.5) / 5.5, 0, 1);
-      const strata = 0.90 + 0.14 * Math.sin(h * 6.0 + x * 0.25);
+      const t = THREE.MathUtils.clamp((h + 0.55) / 3.8, 0, 1);
+      const strata = 0.88 + 0.14 * Math.sin(h * 5.2 + x * 0.21 + Math.cos(z * 0.17));
       if (t < 0.4) cTmp.copy(cBasin).lerp(cSlope, t / 0.4);
       else cTmp.copy(cSlope).lerp(cRidge, (t - 0.4) / 0.6);
       cTmp.multiplyScalar(strata);
@@ -824,7 +824,7 @@ export class SurfaceSkyScene implements ISceneController {
 
     this.group.add(monumentGroup);
 
-    this.surfaceHemiLight = new THREE.HemisphereLight("#ffe8c2", "#c8a468", 1.22);
+    this.surfaceHemiLight = new THREE.HemisphereLight("#e8c88c", "#4b361e", 0.52);
     this.group.add(this.surfaceHemiLight);
 
     const temps = [5850, 4300, 7900];
@@ -1069,8 +1069,8 @@ export class SurfaceSkyScene implements ISceneController {
         dLight.color.setRGB(lr * (0.35 + 0.65 * extR), lg * (0.35 + 0.65 * extG), lb * (0.35 + 0.65 * extB));
         dLight.intensity =
           dir.y > 0.005
-            ? THREE.MathUtils.clamp(0.45 + Math.sqrt(s.flux) * 1.4, 0.4, 2.8) *
-              THREE.MathUtils.smoothstep(dir.y, 0.0, 0.25)
+            ? THREE.MathUtils.clamp(0.75 + Math.sqrt(s.flux) * 1.95, 0.55, 3.4) *
+              THREE.MathUtils.smoothstep(dir.y, 0.0, 0.22)
             : 0;
       }
 
@@ -1200,12 +1200,13 @@ export class SurfaceSkyScene implements ISceneController {
       this.fog.color.copy(this.tmpColB).lerp(this.tmpColC, (tempNorm - 0.5) * 2);
     }
     this.fog.color.multiplyScalar(0.18 + 0.82 * daylight);
-    this.surfaceHemiLight.intensity = 1.22 + 1.05 * daylight;
-    this.surfaceHemiLight.color.copy(this.fog.color).lerp(this.tmpColB, 0.65);
+    // Restrained ambient fill preserves dramatic backlit pyramid & monolith chiaroscuro silhouettes
+    this.surfaceHemiLight.intensity = 0.44 + 0.46 * daylight;
+    this.surfaceHemiLight.color.copy(this.fog.color).lerp(this.tmpColB, 0.52);
 
-    this.tmpColA.set("#efd9ac");
-    this.tmpColB.set("#f9e8c2");
-    this.tmpColC.set("#f3d79e");
+    this.tmpColA.set("#c8a872");
+    this.tmpColB.set("#dec088");
+    this.tmpColC.set("#d8af70");
     this.surfaceTerrainMat.color.copy(
       tempNorm < 0.5
         ? this.tmpColA.lerp(this.tmpColB, tempNorm * 2)
