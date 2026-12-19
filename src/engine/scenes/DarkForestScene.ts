@@ -185,10 +185,13 @@ export class DarkForestScene implements ISceneController {
     );
     this.dx3906BeaconGroup = new THREE.Group();
     const dxCore = new THREE.Mesh(
-      new THREE.OctahedronGeometry(0.62, 0),
-      new THREE.MeshBasicMaterial({ color: PALETTE.amberBright }),
+      ctx.assets.sphereLow,
+      ctx.createStarMaterial(6800),
     );
+    dxCore.scale.setScalar(0.82);
     dxCore.position.copy(this.dx3906Pos);
+    const dxCorona = ctx.createCoronaSprite(6800, 5.4, 0.78);
+    dxCore.add(dxCorona);
     const dxRay = new THREE.Line(
       new THREE.BufferGeometry().setFromPoints([
         this.dx3906Pos.clone().multiplyScalar(0.84),

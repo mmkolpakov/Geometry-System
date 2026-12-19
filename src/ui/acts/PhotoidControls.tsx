@@ -52,6 +52,7 @@ export function PhotoidControls({
         <button
           type="button"
           data-testid="photoid-mode-strike"
+          aria-pressed={photoidMode === "strike"}
           onClick={() => patch({ photoidMode: "strike", photoidFocus: "system" })}
           className={`rounded-lg border px-2 py-1.5 text-xs font-medium transition ${
             photoidMode === "strike"
@@ -64,6 +65,7 @@ export function PhotoidControls({
         <button
           type="button"
           data-testid="photoid-mode-dilation"
+          aria-pressed={photoidMode === "dilation"}
           onClick={() => patch({ photoidMode: "dilation", photoidFocus: "gargantua" })}
           className={`rounded-lg border px-2 py-1.5 text-xs font-medium transition ${
             photoidMode === "dilation"
@@ -81,6 +83,7 @@ export function PhotoidControls({
             <button
               type="button"
               data-testid="photoid-safe-btn"
+              aria-pressed={!impact.canUnbindSun}
               onClick={() => {
                 patch({ photoidMassExp: 14, photoidSpeedNines: 4 });
                 onPulseSound("chime");
@@ -97,6 +100,7 @@ export function PhotoidControls({
             <button
               type="button"
               data-testid="photoid-unbind-btn"
+              aria-pressed={impact.canUnbindSun}
               onClick={() => {
                 patch({ photoidMassExp: 20, photoidSpeedNines: 10 });
                 onPulseSound("chirp");
@@ -239,13 +243,13 @@ export function PhotoidControls({
             </div>
             <div className="flex flex-wrap justify-between gap-x-2 gap-y-0.5 font-mono-tabular text-[11px] text-ink-muted">
               <span>
-                GR √(1 − r<sub>s</sub>/r) ={" "}
+                {locale === "ru" ? "ОТО" : "GR"} √(1 − r<sub>s</sub>/r) ={" "}
                 <strong className="text-ink-secondary">
                   {Math.sqrt(Math.max(0, 1 - dilationRsRatio)).toFixed(3)}×
                 </strong>
               </span>
               <span>
-                SR √(1 − β²) ={" "}
+                {locale === "ru" ? "СТО" : "SR"} √(1 − β²) ={" "}
                 <strong className="text-ink-secondary">
                   {Math.sqrt(
                     Math.max(
@@ -260,7 +264,7 @@ export function PhotoidControls({
             {depth !== "L1" && (
               <div className="space-y-0.5 font-mono-tabular text-[11px] text-ink-muted">
                 <div>
-                  dτ/dt = GR × SR ={" "}
+                  dτ/dt = {locale === "ru" ? "ОТО × СТО" : "GR × SR"} ={" "}
                   {Math.sqrt(Math.max(0, 1 - dilationRsRatio)).toFixed(3)} ·{" "}
                   {Math.sqrt(
                     Math.max(

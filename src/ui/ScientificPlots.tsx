@@ -468,7 +468,7 @@ export const GaiaHRDiagram = memo(function GaiaHRDiagram({
           fontSize="7"
           className="font-mono-tabular"
         >
-          M_G↑
+          M<tspan dy="1.5" fontSize="5.5">G</tspan><tspan dy="-1.5">↑</tspan>
         </text>
         <text
           x="3"
@@ -477,7 +477,7 @@ export const GaiaHRDiagram = memo(function GaiaHRDiagram({
           fontSize="7"
           className="font-mono-tabular"
         >
-          faint
+          {locale === "ru" ? "тускл." : locale === "zh-CN" ? "暗弱" : "faint"}
         </text>
         {starCircles}
         <circle

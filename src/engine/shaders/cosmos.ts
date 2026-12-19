@@ -703,8 +703,9 @@ export const DUAL_VECTOR_FOIL_FRAGMENT = /* glsl */ `
     // Broken arcs advect with the wavefront while the longer brush strokes orbit the Sun.
     float az = atan(dp.y, dp.x + 1e-6);
     float phase = 82.0 * (r - sweepR) + az * 2.0 + 3.4 * eddyN - 0.65 * uTime;
+    float ridgeAa = 1.0 - smoothstep(0.8, 3.0, fwidth(phase));
     float curl = cos(phase + 0.52 * sin(az * 5.0 + r * 19.0));
-    float ridges = smoothstep(0.71, 0.99, curl) * (0.18 + 0.82 * impasto);
+    float ridges = smoothstep(0.71, 0.99, curl) * (0.18 + 0.82 * impasto) * ridgeAa;
     float glints = smoothstep(0.1, 0.87, sin(az * 9.0 - 34.0 * r + uTime + stroke * 5.0));
     paint += mix(turquoise, cadmiumGold, glints) * ridges * 0.92;
 
@@ -747,12 +748,36 @@ export const UNFOLD_2D_FRAGMENT = /* glsl */ `
   varying vec3 vNormal;
   varying float vCollapse;
 
+  vec2 unfoldVortex(vec2 p, vec2 c, float radius, float spin) {
+    vec2 q = p - c;
+    float a = spin * exp(-dot(q, q) / max(1e-4, radius * radius));
+    float s = sin(a);
+    float k = cos(a);
+    return c + mat2(k, s, -s, k) * q;
+  }
+
   void main() {
-    vec3 tex = texture2D(uMap, vUv).rgb;
-    float key = 0.45 + 0.55 * max(0.0, dot(normalize(vNormal), normalize(vec3(0.45, 0.85, 0.35))));
-    float rimSwirl = 0.5 + 0.5 * sin(vUv.x * 32.0 - uTime * 1.8);
-    vec3 paintTint = mix(tex * key, tex * (0.95 + 0.25 * rimSwirl) + vec3(0.08, 0.14, 0.24), vCollapse * 0.68);
-    gl_FragColor = vec4(paintTint, 1.0);
+    float f = smoothstep(0.08, 0.96, vCollapse);
+    // Counter-rotating Van Gogh impasto vortices stretching planetary bands into 2D painting strokes
+    vec2 p = vUv * 2.0 - 1.0;
+    vec2 q = p;
+    q = unfoldVortex(q, vec2(-0.32,  0.18), 0.52,  3.8 * f);
+    q = unfoldVortex(q, vec2( 0.36, -0.14), 0.40, -4.4 * f);
+    q = unfoldVortex(q, vec2( 0.04,  0.48), 0.30,  2.6 * f);
+    q.x += 0.055 * f * sin(12.0 * q.y + 2.1 * sin(5.0 * q.x) - uTime * 0.25 * (1.0 - f));
+    vec2 swirlUv = vec2(q.x * 0.5 + 0.5, clamp(q.y * 0.5 + 0.5, 0.002, 0.998));
+
+    vec3 tex = texture2D(uMap, mix(vUv, swirlUv, f)).rgb;
+    float key = 0.42 + 0.58 * max(0.0, dot(normalize(vNormal), normalize(vec3(0.45, 0.85, 0.35))));
+
+    // Derivative-filtered painted brushstroke ridges (zero shimmer, freezes once 2D collapse finishes)
+    float phase = 145.0 * q.y + 4.5 * sin(8.5 * q.x) + 2.2 * sin(19.0 * q.x + 6.5 * q.y);
+    float aa = 1.0 - smoothstep(0.8, 3.14, fwidth(phase));
+    float stroke = pow(0.5 + 0.5 * cos(phase), 4.0) * aa;
+
+    vec3 painted = tex * (1.0 + f * 0.28 * (stroke - 0.22)) + f * stroke * vec3(0.14, 0.095, 0.042);
+    vec3 col = mix(tex * key, painted, f * 0.85);
+    gl_FragColor = vec4(col, 1.0);
   }
 `;
 
@@ -940,38 +965,6 @@ export const MACH_WAKE_FRAGMENT = /* glsl */ `
     if (alpha < 0.008) discard;
     vec3 col = min(mix(uColor, vec3(1.18, 1.34, 1.56), core * 0.45), vec3(1.35));
     gl_FragColor = vec4(col, clamp(alpha, 0.0, 0.48));
-  }
-`;
-
-/** Grazing-angle strong-interaction mirror silhouette contour so the Droplet reads clearly against deep space. */
-export const DROPLET_RIM_VERTEX = /* glsl */ `
-  varying vec3 vNormal;
-  varying vec3 vViewDir;
-
-  ${GLSL_SAFE_MATH}
-
-  void main() {
-    vec4 mvPos = modelViewMatrix * vec4(position, 1.0);
-    vNormal = safeNormalize(normalMatrix * normal, vec3(0.0, 0.0, 1.0));
-    vViewDir = safeNormalize(-mvPos.xyz, vec3(0.0, 0.0, 1.0));
-    gl_Position = projectionMatrix * mvPos;
-  }
-`;
-
-export const DROPLET_RIM_FRAGMENT = /* glsl */ `
-  uniform vec3 uColor;
-  uniform float uOpacity;
-  varying vec3 vNormal;
-  varying vec3 vViewDir;
-
-  ${GLSL_SAFE_MATH}
-
-  void main() {
-    float ndv = clamp(abs(dot(safeNormalize(vNormal, vec3(0.0, 0.0, 1.0)), safeNormalize(vViewDir, vec3(0.0, 0.0, 1.0)))), 0.0, 1.0);
-    float edge = safePow(1.0 - ndv, 3.6);
-    float alpha = edge * uOpacity;
-    if (alpha < 0.01) discard;
-    gl_FragColor = vec4(uColor * (1.15 + edge * 1.85), clamp(alpha, 0.0, 0.95));
   }
 `;
 

@@ -291,6 +291,7 @@ export interface ObservatoryState {
   showPotentialGrid: boolean;
   showVectors: boolean;
   surfaceFov: number;
+  surfaceSkyAltOffsetDeg: number;
   surfaceAimTarget: "ziggurat" | "sun-0" | "sun-1" | "sun-2" | null;
   surfaceAimCounter: number;
   sim: SimTelemetry;
@@ -340,6 +341,7 @@ export interface ObservatoryState {
   rotXW: number;
   rotYW: number;
   rotZW: number;
+  dimSliceStats: { vCount: number; eCount: number; fCount: number; euler3D: number } | null;
   flattenProgress: number;
   flattenAnimating: boolean;
 
@@ -701,6 +703,7 @@ export const useObservatoryStore = create<ObservatoryState>((set, get) => ({
   showPotentialGrid: true,
   showVectors: false,
   surfaceFov: 58,
+  surfaceSkyAltOffsetDeg: 0,
   surfaceAimTarget: null,
   surfaceAimCounter: 0,
   sim: {
@@ -761,6 +764,7 @@ export const useObservatoryStore = create<ObservatoryState>((set, get) => ({
   rotXW: 0.55,
   rotYW: 0.35,
   rotZW: 0.35,
+  dimSliceStats: null,
   flattenProgress: 0.0,
   flattenAnimating: false,
 

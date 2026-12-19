@@ -18,7 +18,6 @@ import {
   createSolarPanelTextures,
   createTerrainPBRTextures,
   createUranusTexture,
-  createWaterNormalTexture,
   type HullTrimPBRTextures,
   type TerrainPBRTextures,
 } from "./proceduralTextures";
@@ -277,7 +276,6 @@ export class EngineAssetRegistry {
 
   private _mercuryTex: THREE.DataTexture | null = null;
   private _uranusTex: THREE.DataTexture | null = null;
-  private _waterNormalTex: THREE.DataTexture | null = null;
   private _terrainPBR: TerrainPBRTextures | null = null;
   private _hullPBR: HullTrimPBRTextures | null = null;
   private _solarPanelPBR: { map: THREE.DataTexture; normalMap: THREE.DataTexture; dispose: () => void } | null = null;
@@ -361,14 +359,6 @@ export class EngineAssetRegistry {
       this.protectedTextures.add(this._uranusTex);
     }
     return this._uranusTex;
-  }
-
-  get waterNormalTex(): THREE.DataTexture {
-    if (!this._waterNormalTex) {
-      this._waterNormalTex = createWaterNormalTexture(this.maxAnisotropy);
-      this.protectedTextures.add(this._waterNormalTex);
-    }
-    return this._waterNormalTex;
   }
 
   get terrainPBR(): TerrainPBRTextures {
@@ -743,7 +733,7 @@ export class EngineAssetRegistry {
     }
 
     const template = await promise;
-    if (!template) return null;
+    if (!template || this.disposed) return null;
     const instance = template.clone(true);
     instance.scale.setScalar(preserveScale ? 1 : targetExtent);
     if (options?.castShadow || options?.receiveShadow) {

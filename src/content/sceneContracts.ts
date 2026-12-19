@@ -294,7 +294,7 @@ export const SCENE_CONTRACTS: Record<ActId, SceneContract> = {
       },
       {
         id: "foil-2d",
-        label: { ru: "Двумерный лист и Halo", en: "2D Foil & Halo", "zh-CN": "二向箔降维与星环号" },
+        label: { ru: "Двумерный лист и «Звёздное кольцо»", en: "2D Foil & Halo", "zh-CN": "二向箔降维与星环号" },
         query: "?lang=ru&act=dimensions&depth=L2&dim=flatten2d",
         focus: "Dual-Vector Foil dimensional collapse vs Star Ring warp escape",
       },

@@ -139,6 +139,7 @@ export class DropletQCDScene implements ISceneController {
   private tmpDir = new THREE.Vector3(1, 0, 0);
   private tmpQuat = new THREE.Quaternion();
   private tmpAxisX = new THREE.Vector3(1, 0, 0);
+  private tmpAftVec = new THREE.Vector3();
   private tmpDummy = new THREE.Object3D();
 
   constructor(ctx: EngineContext) {
@@ -800,7 +801,7 @@ export class DropletQCDScene implements ISceneController {
         this.tmpDummy.updateMatrix();
         f.fleetRads.setMatrixAt(i, this.tmpDummy.matrix);
 
-        const aft = new THREE.Vector3(-0.30, 0, 0).applyEuler(f.nearBaseRots[i] ?? f.shipEuler);
+        const aft = this.tmpAftVec.set(-0.30, 0, 0).applyEuler(f.nearBaseRots[i] ?? f.shipEuler);
         this.tmpDummy.position.set(
           pos.x + aft.x * sc,
           pos.y + aft.y * sc,
@@ -836,7 +837,7 @@ export class DropletQCDScene implements ISceneController {
         this.tmpDummy.updateMatrix();
         f.farHulls.setMatrixAt(j, this.tmpDummy.matrix);
 
-        const farAft = new THREE.Vector3(-0.15, 0, 0).applyEuler(rot);
+        const farAft = this.tmpAftVec.set(-0.15, 0, 0).applyEuler(rot);
         posArr[3 * j] = bp.x + farAft.x * sc;
         posArr[3 * j + 1] = bp.y + farAft.y * sc;
         posArr[3 * j + 2] = bp.z + farAft.z * sc;

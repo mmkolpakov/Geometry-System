@@ -72,7 +72,7 @@ export function DarkForestControls({ depth }: { depth: DepthLevel }) {
               patch({ selectedLandmarkId: e.target.value });
               requestFlyToSelected();
             }}
-            className="min-w-0 flex-1 cursor-pointer rounded-lg border border-white/12 bg-inset px-2.5 py-1.5 text-xs text-ink-primary"
+            className="min-w-0 flex-1 cursor-pointer rounded-lg border border-white/12 bg-inset px-2.5 py-1.5 text-base text-ink-primary md:text-xs"
           >
             {landmarks.map((lm) => (
               <option key={lm.id} value={lm.id}>

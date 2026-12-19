@@ -60,6 +60,7 @@ export function SagaMapOverlay() {
                     >
                       <button
                         type="button"
+                        aria-current={active ? "page" : undefined}
                         onClick={() => setAct(item.id)}
                         className="flex w-full flex-col items-start text-left"
                       >

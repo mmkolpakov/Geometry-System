@@ -78,6 +78,7 @@ export function AudioControls({ compact = false }: { compact?: boolean }) {
             data-testid="audio-toggle-button"
             onClick={handleToggle}
             title={audioEnabled ? ui.audioOn : ui.audioOff}
+            aria-label={audioEnabled ? ui.audioOn : ui.audioOff}
             aria-pressed={audioEnabled}
             className={`obs-topbar-btn flex items-center justify-center gap-1 rounded-lg px-1.5 py-1.5 transition sm:px-2 ${
               audioEnabled
@@ -115,7 +116,7 @@ export function AudioControls({ compact = false }: { compact?: boolean }) {
             aria-modal="false"
             data-testid="music-deck-popover"
             aria-label={ui.audioDeckTitle}
-            className="obs-panel obs-scroll overscroll-contain absolute inset-x-0 top-full z-40 mt-2 max-h-[min(68dvh,calc(100dvh-5rem))] w-auto space-y-2.5 overflow-y-auto rounded-2xl p-3.5 text-xs text-ink-primary shadow-2xl sm:left-auto sm:right-0 sm:w-72 sm:max-h-[420px]"
+            className="obs-panel obs-scroll overscroll-contain absolute inset-x-0 top-full z-40 mt-2 max-h-[min(68dvh,calc(100dvh-5rem))] w-auto space-y-2.5 overflow-y-auto rounded-2xl p-3.5 text-xs text-ink-primary shadow-2xl sm:left-auto sm:right-0 sm:w-72 sm:max-h-[min(420px,calc(100dvh-5rem))]"
           >
             <div className="flex items-center justify-between">
               <span className="font-semibold tracking-wider uppercase text-amber">

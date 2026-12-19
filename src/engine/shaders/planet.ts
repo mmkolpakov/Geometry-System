@@ -356,14 +356,14 @@ export const EARTH_SURFACE_FRAGMENT = /* glsl */ `
     float ndl = dot(N, L);
 
     vec3 dayAlbedo = texture2D(uDayMap, vUv).rgb;
-    float cloudAlpha = texture2D(uCloudMap, vec2(vUv.x + uCloudOffset, vUv.y)).a;
+    float cloudAlpha = texture2D(uCloudMap, vec2(vUv.x - uCloudOffset, vUv.y)).a;
     float cityDensity = texture2D(uCityLightsMap, vUv).r;
 
-    // Tangent basis for projected cloud shadow offset
+    // Tangent basis for projected cloud shadow offset (subtract uCloudOffset to co-rotate with cloud sphere)
     vec3 T = cross(vec3(0.0, 1.0, 0.0), N);
     T = dot(T, T) < 1e-8 ? vec3(1.0, 0.0, 0.0) : normalize(T);
     vec3 B = cross(N, T);
-    vec2 shadowUv = vec2(vUv.x + uCloudOffset, vUv.y) + vec2(dot(T, L), dot(B, L)) * 0.0085;
+    vec2 shadowUv = vec2(vUv.x - uCloudOffset, vUv.y) + vec2(dot(T, L), dot(B, L)) * 0.0085;
     float cloudShadow = texture2D(uCloudMap, shadowUv).a;
 
     // Brightness-invariant chromaticity ocean mask + dual-lobe HDR sun-glint with capillary shimmer
@@ -426,7 +426,10 @@ export const EARTH_CLOUDS_VERTEX = /* glsl */ `
     vUv = uv;
     vec4 wp = modelMatrix * vec4(position, 1.0);
     vWorldPos = wp.xyz;
-    vWorldNormal = normalize(mat3(modelMatrix) * normal);
+    // Exact cofactor/adjugate normal transform for Saturn's non-uniform oblate scale (R, 0.905*R, R)
+    mat3 m = mat3(modelMatrix);
+    mat3 adjT = mat3(cross(m[1], m[2]), cross(m[2], m[0]), cross(m[0], m[1]));
+    vWorldNormal = normalize(adjT * normal);
     gl_Position = projectionMatrix * viewMatrix * wp;
   }
 `;
@@ -481,7 +484,10 @@ export const SATURN_SURFACE_VERTEX = /* glsl */ `
     vUv = uv;
     vec4 wp = modelMatrix * vec4(position, 1.0);
     vWorldPos = wp.xyz;
-    vWorldNormal = normalize(mat3(modelMatrix) * normal);
+    // Exact cofactor/adjugate normal transform for Saturn's non-uniform oblate scale (R, 0.905*R, R)
+    mat3 m = mat3(modelMatrix);
+    mat3 adjT = mat3(cross(m[1], m[2]), cross(m[2], m[0]), cross(m[0], m[1]));
+    vWorldNormal = normalize(adjT * normal);
     gl_Position = projectionMatrix * viewMatrix * wp;
   }
 `;
@@ -572,9 +578,9 @@ export const SATURN_RING_FRAGMENT = /* glsl */ `
       planetLit = smoothstep(uPlanetRadius * 0.96, uPlanetRadius * 1.04, perpDist);
     }
 
-    // Analytical Cassini Division (u ~ 0.56..0.635) & Encke Gap (u ~ 0.87..0.884) optical-depth sharpening
+    // Analytical Cassini Division (u ~ 0.56..0.635) & Encke Gap (u ~ 0.848..0.862, aligned to baked ring texture)
     float cassini = smoothstep(0.545, 0.562, vUv.x) * (1.0 - smoothstep(0.625, 0.642, vUv.x));
-    float encke = smoothstep(0.866, 0.872, vUv.x) * (1.0 - smoothstep(0.882, 0.888, vUv.x));
+    float encke = smoothstep(0.846, 0.851, vUv.x) * (1.0 - smoothstep(0.859, 0.864, vUv.x));
     float ringAlpha = tex.a * (1.0 - 0.90 * cassini) * (1.0 - 0.85 * encke);
     if (ringAlpha < 0.01) discard;
 
@@ -800,9 +806,9 @@ export const PLANET_BESPOKE_FRAGMENT = /* glsl */ `
       rimStrength = 0.42;
       scatterMix = 0.18;
     } else if (uPlanetKind < 1.5) {
-      // Venus: dense super-rotating Y-wave sulfuric-acid cloud decks
+      // Venus: dense super-rotating Y-wave sulfuric-acid cloud decks (RepeatWrapping, no fract() mip seam)
       float shear = 0.018 * sin(lat * 6.0 + uTime * 0.06) + 0.035 * fbm2(vUv * vec2(6.0, 4.0) + vec2(-uTime * 0.025, 0.0));
-      vec3 cloudBase = texture2D(uMap, vec2(fract(vUv.x - uTime * 0.004 + shear), vUv.y)).rgb;
+      vec3 cloudBase = texture2D(uMap, vec2(vUv.x - uTime * 0.004 + shear, vUv.y)).rgb;
       float band = 0.5 + 0.5 * sin(lat * 10.0 + fbm2(vUv * 8.0) * 2.2);
       albedo = mix(cloudBase, vec3(0.92, 0.82, 0.60), 0.18 * band);
       rimCol = vec3(0.96, 0.86, 0.64);
@@ -810,13 +816,13 @@ export const PLANET_BESPOKE_FRAGMENT = /* glsl */ `
       rimStrength = 0.58;
       scatterMix = 0.48;
     } else if (uPlanetKind < 2.5) {
-      // Jupiter: counter-flowing zonal belts + turbulent shear around Great Red Spot latitude (-22 deg)
-      float jet = sin(lat * 26.0) * 0.012;
-      vec2 jUv = vec2(fract(vUv.x + jet * sin(uTime * 0.05) + uTime * 0.0015), vUv.y);
-      albedo = mix(albedo, texture2D(uMap, jUv).rgb, 0.55);
+      // Jupiter: counter-flowing zonal belts (single sheared sample, zero GRS double-exposure or fract() seam)
+      float jet = sin(lat * 26.0) * 0.008;
+      vec2 jUv = vec2(vUv.x + jet * sin(uTime * 0.05) + uTime * 0.0012, vUv.y);
+      albedo = texture2D(uMap, jUv).rgb;
       float grsLat = (lat + 0.37) / 0.11;
       float grsMask = exp(-(grsLat * grsLat)) * smoothstep(0.58, 0.88, fbm2(jUv * vec2(18.0, 10.0)));
-      albedo = mix(albedo, vec3(0.86, 0.38, 0.22), 0.38 * grsMask);
+      albedo = mix(albedo, vec3(0.86, 0.38, 0.22), 0.28 * grsMask);
       rimCol = vec3(0.94, 0.82, 0.66);
       rimPow = 3.4;
       rimStrength = 0.36;
@@ -886,8 +892,11 @@ export const COMET_TAIL_FRAGMENT = /* glsl */ `
     float axialFade = safePow(clamp(1.0 - vUv.y, 0.0, 1.0), 2.4) * rootFade;
     float ndv = abs(dot(safeNormalize(vNormal, vec3(0.0, 1.0, 0.0)), safeNormalize(vViewDir, vec3(0.0, 0.0, 1.0))));
     float radialSoft = safePow(clamp(ndv, 0.0, 1.0), 2.2);
-    float n1 = noise2(vec2(vUv.x * uStreakFreq, vUv.y * 4.5 - uTime * 0.65));
-    float n2 = noise2(vec2(vUv.x * uStreakFreq * 2.1 + 1.7, vUv.y * 8.0 - uTime * 1.05));
+    // Seamless periodic azimuth prevents longitudinal seam across cylinder UV wrap
+    float az = vUv.x * 6.28318530718;
+    float pFreq = max(1.0, floor(uStreakFreq + 0.5));
+    float n1 = noise2(vec2(cos(az) * pFreq * 0.5 + sin(az) * 0.5, vUv.y * 4.5 - uTime * 0.65));
+    float n2 = noise2(vec2(sin(az * 2.0) * pFreq * 0.4 + 1.7, vUv.y * 8.0 - uTime * 1.05));
     float striation = 0.55 + 0.45 * (n1 * 0.65 + n2 * 0.35);
     float alpha = axialFade * radialSoft * striation * uOpacity;
     if (alpha < 0.003) discard;

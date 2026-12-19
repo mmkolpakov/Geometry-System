@@ -16,7 +16,7 @@ import {
   TRISOLARIS_OBSERVER_LAT_DEG,
 } from "../../domain/trisolarisSky";
 import { UI_STRINGS } from "../../content/uiStrings";
-import type { ObservatoryState } from "../../state/observatoryStore";
+import { useObservatoryStore, type ObservatoryState } from "../../state/observatoryStore";
 import { getCachedGaiaCatalog, subscribeGaiaCatalog } from "../starfieldLoader";
 import {
   SURFACE_CLOUDS_FRAGMENT,
@@ -978,6 +978,11 @@ export class SurfaceSkyScene implements ISceneController {
         : 0;
       const altDeg = best?.altitudeDeg ?? 16.5;
       this.surfaceAltOffsetDeg = THREE.MathUtils.clamp(altDeg, 14.5, 18.5) - altDeg;
+      if (Math.abs(state.surfaceSkyAltOffsetDeg - this.surfaceAltOffsetDeg) > 1e-4) {
+        useObservatoryStore.getState().patch({
+          surfaceSkyAltOffsetDeg: this.surfaceAltOffsetDeg,
+        });
+      }
 
       for (let i = 0; i < 3; i++) {
         const s = sky.stars[i];
@@ -1147,7 +1152,7 @@ export class SurfaceSkyScene implements ISceneController {
       labelsOut.push({
         id: "sky-sol-cassiopeia",
         text: UI_STRINGS[state.locale].sceneLabels.solInCassiopeia,
-        subtext: "0.45m",
+        subtext: "m = +0.45",
         x: solScr.x,
         y: solScr.y,
         visible: solScr.visible,

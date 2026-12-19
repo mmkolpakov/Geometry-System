@@ -28,14 +28,14 @@ export function HelpPopover({
       testId="help-dialog"
       maxWidthClass="max-w-xl"
     >
-      <div className="mb-4 flex items-center justify-between border-b border-white/12 pb-3">
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-2 border-b border-white/12 pb-3">
         <h2
           id="help-dialog-title"
           className="font-editorial text-xl font-medium text-ink-primary"
         >
           {ui.helpDialogTitle}
         </h2>
-        <div className="flex items-center gap-2">
+        <div className="flex shrink-0 items-center gap-2">
           <button
             type="button"
             data-testid="replay-tour-button"

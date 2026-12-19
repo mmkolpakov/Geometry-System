@@ -143,6 +143,11 @@ export function disposeObjectTree(
   };
 
   root.traverse((obj) => {
+    const lightShadow = (obj as { shadow?: THREE.LightShadow | null }).shadow;
+    if (obj instanceof THREE.Light && lightShadow?.map) {
+      lightShadow.map.dispose();
+      lightShadow.map = null;
+    }
     if (obj instanceof THREE.InstancedMesh) {
       obj.dispose();
     }

@@ -110,6 +110,7 @@ export class DimensionsScene implements ISceneController {
     mat: THREE.ShaderMaterial;
     clouds: THREE.Mesh | null;
     ring: THREE.Mesh | null;
+    ringTilt: number;
     orbit: THREE.Line;
     radius: number;
     speed: number;
@@ -455,6 +456,7 @@ export class DimensionsScene implements ISceneController {
         mat,
         clouds,
         ring,
+        ringTilt: s.ringTilt ?? 0.32,
         orbit,
         radius: s.r,
         speed: s.speed,
@@ -477,7 +479,7 @@ export class DimensionsScene implements ISceneController {
       side: THREE.DoubleSide,
       depthWrite: false,
     });
-    const foilCircleGeo = new THREE.CircleGeometry(6.6, 96);
+    const foilCircleGeo = new THREE.CircleGeometry(7.4, 96);
     foilCircleGeo.rotateX(-Math.PI / 2);
     this.flattenPlane = new THREE.Mesh(foilCircleGeo, this.flattenPlaneMat);
     this.flattenPlane.position.set(4.45, 0.0, 0);
@@ -667,6 +669,23 @@ export class DimensionsScene implements ISceneController {
         if (sliceKey !== this.lastSliceCacheKey) {
           this.lastSliceCacheKey = sliceKey;
           const slice = slicePolytope4D(poly, angles, state.sliceW, 0.72);
+          const prevStats = state.dimSliceStats;
+          if (
+            !prevStats ||
+            prevStats.vCount !== slice.vCount ||
+            prevStats.eCount !== slice.eCount ||
+            prevStats.fCount !== slice.fCount ||
+            prevStats.euler3D !== slice.euler3D
+          ) {
+            useObservatoryStore.getState().patch({
+              dimSliceStats: {
+                vCount: slice.vCount,
+                eCount: slice.eCount,
+                fCount: slice.fCount,
+                euler3D: slice.euler3D,
+              },
+            });
+          }
           this.sliceSolidMat.uniforms.uSliceW.value = state.sliceW;
           const triVerts = Math.min(MAX_SLICE_VERTS, Math.floor(slice.positions.length / 3));
           if (triVerts >= 3) {
@@ -779,7 +798,7 @@ export class DimensionsScene implements ISceneController {
           p.clouds.scale.set(1 + collapse * 0.62, Math.max(0.015, 1 - collapse * 0.985), 1 + collapse * 0.62);
         }
         if (p.ring) {
-          p.ring.rotation.x = THREE.MathUtils.lerp(Math.PI / 2 - 0.32, Math.PI / 2, collapse);
+          p.ring.rotation.x = THREE.MathUtils.lerp(Math.PI / 2 - p.ringTilt, Math.PI / 2, collapse);
         }
         p.orbit.scale.set(1, Math.max(0.0005, 1 - collapse), 1);
       }

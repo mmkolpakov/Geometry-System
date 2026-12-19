@@ -157,18 +157,21 @@ export function DropletControls({
               {ui.pastaPhases[pasta.phase]}
             </div>
             <div className="flex flex-wrap gap-1 text-[10px] font-mono-tabular text-ink-muted">
-              {(["gnocchi", "spaghetti", "lasagna", "anti-lasagna", "uniform-core"] as const).map((ph) => (
-                <span
-                  key={ph}
-                  className={`rounded px-1 py-0.5 ${
-                    pasta.phase === ph
-                      ? "bg-cyan/20 font-semibold text-cyan-bright"
-                      : "bg-white/4 text-ink-muted"
-                  }`}
-                >
-                  {ph}
-                </span>
-              ))}
+              {(["gnocchi", "spaghetti", "lasagna", "anti-lasagna", "uniform-core"] as const).map((ph) => {
+                const shortLabel = ui.pastaPhases[ph].split(/[（(]/)[0].trim();
+                return (
+                  <span
+                    key={ph}
+                    className={`rounded px-1 py-0.5 ${
+                      pasta.phase === ph
+                        ? "bg-cyan/20 font-semibold text-cyan-bright"
+                        : "bg-white/4 text-ink-muted"
+                    }`}
+                  >
+                    {shortLabel}
+                  </span>
+                );
+              })}
               <span className="ml-auto text-ink-muted">
                 ~40 {locale === "ru" ? "фм" : locale === "zh-CN" ? "飞米" : "fm"}
               </span>

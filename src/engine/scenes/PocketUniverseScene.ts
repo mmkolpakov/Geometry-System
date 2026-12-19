@@ -622,6 +622,13 @@ export class PocketUniverseScene implements ISceneController {
     }
   }
 
+  onExit(): void {
+    if (this.miniSunLight.shadow.map) {
+      this.miniSunLight.shadow.map.dispose();
+      this.miniSunLight.shadow.map = null;
+    }
+  }
+
   dispose(ctx: EngineContext): void {
     this.disposed = true;
     ctx.disposeTree(this.group);

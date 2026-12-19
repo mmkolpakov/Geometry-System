@@ -189,7 +189,7 @@ export function GeometryControls({ depth }: { depth: DepthLevel }) {
           {mode !== "gw" && (
             <>
               <SegmentedControl
-                colsClass="grid-cols-1 sm:grid-cols-3"
+                colsClass="grid-cols-1 xl:grid-cols-3"
                 tone="cyan"
                 value={cosmologyPreset}
                 onChange={(id) => setCosmologyPreset(id as CosmologyPresetId)}

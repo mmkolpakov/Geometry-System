@@ -471,6 +471,7 @@ export class ObservatoryEngine {
         uniforms: {
           uColor: { value: new THREE.Color(r, g, b) },
           uTime: this.uGlobalTime,
+          uOpacity: { value: 1.0 },
         },
         transparent: true,
         depthWrite: false,

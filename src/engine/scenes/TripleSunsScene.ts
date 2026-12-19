@@ -450,6 +450,7 @@ export class TripleSunsScene implements ISceneController {
         const ptLight = this.tripleLights[i];
         if (ptLight) {
           ptLight.color.setRGB(lr, lg, lb);
+          ptLight.intensity = THREE.MathUtils.clamp(0.8 + Math.sqrt(Math.max(0.01, b.luminosity)) * 2.2, 0.7, 5.5);
         }
       } else if (this.planetAtmoMat) {
         // Track dominant star by luminous flux / dist^2 instead of hardcoded star 0
@@ -511,25 +512,30 @@ export class TripleSunsScene implements ISceneController {
         gTrail.line.visible = false;
       }
 
-      const inGrid = Math.hypot(rx, rz) <= 18.8;
-      const wellWorldY =
-        this.potentialMesh.position.y +
-        evaluatePotentialY(rx, rz, bodies, comX, comY, comZ);
-      if (inGrid) {
-        stemAttr.setXYZ(2 * i, rx, ry, rz);
-        stemAttr.setXYZ(2 * i + 1, rx, wellWorldY, rz);
-      } else {
-        stemAttr.setXYZ(2 * i, 0, -999, 0);
-        stemAttr.setXYZ(2 * i + 1, 0, -999, 0);
-      }
-      stemColAttr.setXYZ(2 * i, lr, lg, lb);
-      stemColAttr.setXYZ(2 * i + 1, lr * 0.85, lg * 0.85, lb * 0.85);
+      if (state.showPotentialGrid) {
+        const inGrid = Math.hypot(rx, rz) <= 18.8;
+        const wellWorldY =
+          this.potentialMesh.position.y +
+          evaluatePotentialY(rx, rz, bodies, comX, comY, comZ);
+        if (inGrid) {
+          stemAttr.setXYZ(2 * i, rx, ry, rz);
+          stemAttr.setXYZ(2 * i + 1, rx, wellWorldY, rz);
+        } else {
+          stemAttr.setXYZ(2 * i, 0, -999, 0);
+          stemAttr.setXYZ(2 * i + 1, 0, -999, 0);
+        }
+        stemColAttr.setXYZ(2 * i, lr, lg, lb);
+        stemColAttr.setXYZ(2 * i + 1, lr * 0.85, lg * 0.85, lb * 0.85);
 
-      const fp = this.potentialFootprints[i];
-      if (fp) {
-        fp.visible = state.showPotentialGrid && inGrid;
-        fp.position.set(rx, wellWorldY + 0.025, rz);
-        (fp.material as THREE.MeshBasicMaterial).color.setRGB(lr, lg, lb);
+        const fp = this.potentialFootprints[i];
+        if (fp) {
+          fp.visible = inGrid;
+          fp.position.set(rx, wellWorldY + 0.025, rz);
+          (fp.material as THREE.MeshBasicMaterial).color.setRGB(lr, lg, lb);
+        }
+      } else {
+        const fp = this.potentialFootprints[i];
+        if (fp) fp.visible = false;
       }
 
       const ui = UI_STRINGS[state.locale];
@@ -558,8 +564,10 @@ export class TripleSunsScene implements ISceneController {
       }
     }
 
-    stemAttr.needsUpdate = true;
-    stemColAttr.needsUpdate = true;
+    if (state.showPotentialGrid) {
+      stemAttr.needsUpdate = true;
+      stemColAttr.needsUpdate = true;
+    }
     this.potentialDropStems.visible = state.showPotentialGrid;
     this.potentialMesh.visible = state.showPotentialGrid;
     if (state.showPotentialGrid) {

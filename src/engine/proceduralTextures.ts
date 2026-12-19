@@ -175,31 +175,6 @@ export function createTerrainPBRTextures(maxAnisotropy: number): TerrainPBRTextu
 }
 
 /**
- * Tileable wind-rippled water normal map for the glacial basin lake in Act 03.
- */
-export function createWaterNormalTexture(maxAnisotropy: number): THREE.DataTexture {
-  const size = 256;
-  const height = new Float32Array(size * size);
-  for (let y = 0; y < size; y++) {
-    const v = y / size;
-    for (let x = 0; x < size; x++) {
-      const u = x / size;
-      const w1 = Math.sin((u * 4 + v * 2) * Math.PI * 2) * 0.28;
-      const w2 = Math.cos((u * 3 - v * 6) * Math.PI * 2) * 0.22;
-      const n = tileFbm(u, v, 8, 3, 211) * 0.5;
-      height[y * size + x] = 0.5 + w1 + w2 + n;
-    }
-  }
-  const bytes = heightToNormalData(height, size, 1.85);
-  return configureRepeatTexture(
-    new THREE.DataTexture(bytes, size, size, THREE.RGBAFormat),
-    7,
-    7,
-    Math.min(8, maxAnisotropy),
-  );
-}
-
-/**
  * Four-channel RGBA cloud texture (grayscale alpha + white RGB) so both GLSL `.r` and Three.js `map + transparent`
  * render crisp white atmospheric cloud bands instead of single-channel red shaders.
  */

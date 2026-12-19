@@ -49,6 +49,7 @@ export function StereoXRPopover({
   const [open, setOpen] = useState(false);
   const [gyroDenied, setGyroDenied] = useState(false);
   const wrapRef = useRef<HTMLDivElement | null>(null);
+  const triggerRef = useRef<HTMLButtonElement | null>(null);
   const ui = UI_STRINGS[locale];
   const s = ui.stereo;
 
@@ -63,7 +64,10 @@ export function StereoXRPopover({
       }
     };
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setOpen(false);
+      if (e.key === "Escape") {
+        setOpen(false);
+        triggerRef.current?.focus();
+      }
     };
     window.addEventListener("pointerdown", onDown);
     window.addEventListener("keydown", onKey);
@@ -119,6 +123,7 @@ export function StereoXRPopover({
   return (
     <div ref={wrapRef} className="sm:relative">
       <button
+        ref={triggerRef}
         type="button"
         data-testid="stereo-xr-button"
         onClick={() => setOpen((v) => !v)}

@@ -436,9 +436,9 @@ const CORE_ACTS: Record<
         "zh-CN": "在平纸上三角形内角和恒为180°；在球面上超过180°（可达270°甚至更高）；在马鞍面上则小于180°。天文学家正是用跨越亿万光年的“宇宙巨型三角形”来测量宇宙的形状。",
       },
       tryAction: {
-        ru: "Плавно сдвиньте «Кривизну» до максимума — плоская сетка замкнётся в шар — или включите «Волну пространства».",
-        en: "Drag Curvature up to +1 to watch the flat sheet close into a full sphere, or toggle 'Gravitational wave'.",
-        "zh-CN": "将“空间曲率”拖至 +1，观察平面如何闭合为完整球面，或开启“四极引力波”。",
+        ru: "Плавно сдвигайте «Кривизну пространства K» между −1 (седло) и +1 (сфера) — следите за суммой углов — или переключитесь на «Гравволны h₊».",
+        en: "Drag Space Curvature K between −1 (saddle) and +1 (sphere) to watch the angle sum shift, or switch to 'GW h₊'.",
+        "zh-CN": "在 −1（马鞍面）与 +1（球面）之间拖动“空间曲率 K”观察内角和变化，或切换至“引力波 h₊”。",
       },
     },
     l2: {

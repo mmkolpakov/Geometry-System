@@ -29,7 +29,7 @@ export function RedemptionControls({ depth }: { depth: DepthLevel }) {
   return (
     <div className="space-y-3">
       <SegmentedControl
-        colsClass="grid-cols-1 sm:grid-cols-3"
+        colsClass="grid-cols-1 xl:grid-cols-3"
         value={act10View}
         onChange={(id) => patch({ act10View: id as Act10ViewId })}
         options={ACT10_VIEW_IDS.map((id) => ({

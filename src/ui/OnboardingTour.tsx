@@ -34,7 +34,7 @@ export function OnboardingTour() {
 
   return (
     <div
-      className="pointer-events-none fixed inset-x-3 bottom-[max(5rem,calc(env(safe-area-inset-bottom)+4.5rem))] z-30 flex justify-center md:inset-x-auto md:right-4 md:bottom-28 md:justify-end"
+      className="pointer-events-none fixed inset-x-3 bottom-[max(5rem,calc(env(safe-area-inset-bottom)+4.5rem))] z-30 flex justify-center md:inset-x-auto md:right-4 md:bottom-36 md:justify-end"
     >
       <div
         role="region"
@@ -57,7 +57,7 @@ export function OnboardingTour() {
             data-testid="tour-close-button"
             onClick={() => closeTour(true)}
             aria-label={ui.tourSkip}
-            className="rounded-lg p-1 text-ink-muted transition hover:bg-white/10 hover:text-white"
+            className="flex min-h-[36px] min-w-[36px] items-center justify-center rounded-lg p-1 text-ink-muted transition hover:bg-white/10 hover:text-white"
           >
             <X size={14} />
           </button>
@@ -73,7 +73,7 @@ export function OnboardingTour() {
             type="button"
             data-testid="tour-skip-button"
             onClick={() => closeTour(true)}
-            className="text-xs text-ink-muted underline-offset-2 hover:text-white hover:underline"
+            className="min-h-[36px] px-1 text-xs text-ink-muted underline-offset-2 hover:text-white hover:underline"
           >
             {ui.tourSkip}
           </button>
@@ -84,7 +84,7 @@ export function OnboardingTour() {
                 type="button"
                 data-testid="tour-prev-button"
                 onClick={() => setTourStep(idx - 1)}
-                className="flex items-center gap-0.5 rounded-lg bg-white/8 px-2 py-1 text-xs text-ink-secondary hover:bg-white/16 hover:text-white"
+                className="flex min-h-[36px] items-center gap-0.5 rounded-lg bg-white/8 px-2.5 py-1 text-xs text-ink-secondary hover:bg-white/16 hover:text-white"
               >
                 <ChevronLeft size={13} />
                 {ui.tourBack}
@@ -94,7 +94,7 @@ export function OnboardingTour() {
               type="button"
               data-testid={isLast ? "tour-finish-button" : "tour-next-button"}
               onClick={() => (isLast ? closeTour(true) : setTourStep(idx + 1))}
-              className="flex items-center gap-0.5 rounded-lg bg-amber px-2.5 py-1 text-xs font-semibold text-canvas transition hover:bg-amber-bright"
+              className="flex min-h-[36px] items-center gap-0.5 rounded-lg bg-amber px-3 py-1 text-xs font-semibold text-canvas transition hover:bg-amber-bright"
             >
               {isLast ? ui.tourFinish : ui.tourNext}
               {!isLast && <ChevronRight size={13} />}

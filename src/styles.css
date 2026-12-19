@@ -217,10 +217,12 @@
       min-height: 36px;
       min-width: 34px;
     }
+  }
+}
 
-    select {
-      font-size: 16px;
-    }
+@media (pointer: coarse), (max-width: 767px) {
+  select {
+    font-size: 16px;
   }
 }
 
@@ -229,7 +231,7 @@
   overflow-x: auto;
   overflow-y: visible;
   margin: 0.4rem 0 !important;
-  font-size: clamp(0.68rem, 0.82vw, 0.85rem);
+  font-size: clamp(0.68rem, 0.85vw, 0.86rem);
 }
 
 .katex-display > .katex {

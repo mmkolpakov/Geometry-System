@@ -159,7 +159,11 @@ export function RedCoastControls({
           >
             {Math.abs(2000 + solarYears - 2026.95) < 1.2 && solarEra === "real-2026"
               ? ui.solarEras[solarEra].badge
-              : `${Math.round(2000 + solarYears)} CE · ${ui.solarEras[solarEra].short}`}
+              : locale === "ru"
+                ? `${Math.round(2000 + solarYears)} г. · ${ui.solarEras[solarEra].short}`
+                : locale === "zh-CN"
+                  ? `${Math.round(2000 + solarYears)} 年 · ${ui.solarEras[solarEra].short}`
+                  : `${Math.round(2000 + solarYears)} CE · ${ui.solarEras[solarEra].short}`}
           </span>
         </div>
         <div className="grid grid-cols-3 gap-1">
@@ -202,7 +206,13 @@ export function RedCoastControls({
         </div>
         <SliderControl
           label={locale === "ru" ? "Год (эфемерида)" : locale === "zh-CN" ? "纪元年" : "Epoch Year"}
-          valueText={`${Math.round(2000 + solarYears)} CE`}
+          valueText={
+            locale === "ru"
+              ? `${Math.round(2000 + solarYears)} г.`
+              : locale === "zh-CN"
+                ? `${Math.round(2000 + solarYears)} 年`
+                : `${Math.round(2000 + solarYears)} CE`
+          }
           min={2000}
           max={2420}
           step={1}
@@ -309,9 +319,9 @@ export function RedCoastControls({
       )}
 
       {/* Target Fly-To Selector & Play Controls */}
-      <div className="flex flex-wrap items-center gap-1.5">
-        <label className="flex min-w-0 flex-1 items-center gap-1.5 overflow-hidden rounded-lg border border-white/12 bg-white/5 px-2.5 py-1.5 text-xs text-ink-secondary">
-          <span className="shrink-0 text-ink-muted">{ui.solarTargetLabel}:</span>
+      <div className="space-y-1">
+        <div className="text-[11px] text-ink-muted">{ui.solarTargetLabel}</div>
+        <div className="flex items-center gap-1.5">
           <select
             aria-label={ui.solarTargetLabel}
             value={selectedSolarBody}
@@ -319,7 +329,7 @@ export function RedCoastControls({
               patch({ selectedSolarBody: e.target.value, solarFramePreset: null });
               requestFlyToSelected();
             }}
-            className="min-w-0 flex-1 truncate cursor-pointer bg-transparent text-xs font-medium text-ink-primary"
+            className="min-w-0 flex-1 truncate cursor-pointer rounded-lg border border-white/12 bg-inset px-2.5 py-1.5 text-base font-medium text-ink-primary md:text-xs"
           >
             {eraTargets.map((id) => (
               <option key={id} value={id} className="bg-surface">
@@ -327,20 +337,20 @@ export function RedCoastControls({
               </option>
             ))}
           </select>
-        </label>
-        <button
-          type="button"
-          onClick={() => requestFlyToSelected()}
-          className="rounded-lg border border-amber/40 bg-amber/12 px-2.5 py-1.5 text-xs font-medium text-amber-bright transition hover:bg-amber/22"
-        >
-          {ui.flyTo}
-        </button>
+          <button
+            type="button"
+            onClick={() => requestFlyToSelected()}
+            className="shrink-0 rounded-lg border border-amber/40 bg-amber/12 px-2.5 py-1.5 text-xs font-medium text-amber-bright transition hover:bg-amber/22"
+          >
+            {ui.flyTo}
+          </button>
+        </div>
       </div>
 
       {depth !== "L1" && selectedSolarBody in PLANET_MOON_COUNTS_2026 && (
-        <div className="obs-card flex items-center justify-between rounded-xl px-3 py-1.5 text-xs">
-          <span className="text-ink-secondary">{ui.planetMoonsLabel}</span>
-          <span className="font-mono-tabular font-semibold text-cyan-bright">
+        <div className="obs-card flex items-center justify-between gap-2 rounded-xl px-3 py-1.5 text-xs">
+          <span className="min-w-0 leading-snug text-ink-secondary">{ui.planetMoonsLabel}</span>
+          <span className="shrink-0 font-mono-tabular font-semibold text-cyan-bright">
             {PLANET_MOON_COUNTS_2026[selectedSolarBody as keyof typeof PLANET_MOON_COUNTS_2026]}
           </span>
         </div>
@@ -398,7 +408,7 @@ export function RedCoastControls({
       </div>
 
       {/* Framing Presets */}
-      <div className="grid grid-cols-2 gap-1 sm:grid-cols-4">
+      <div className="grid grid-cols-2 gap-1 xl:grid-cols-4">
         {(
           [
             { id: "inner", label: ui.frameInner },
@@ -411,6 +421,7 @@ export function RedCoastControls({
             key={fr.id}
             type="button"
             data-testid={`solar-frame-${fr.id}`}
+            aria-pressed={solarFramePreset === fr.id}
             onClick={() => requestSolarFrame(fr.id)}
             className={`min-w-0 rounded-lg border px-2 py-1 text-[11px] leading-snug font-medium transition ${
               solarFramePreset === fr.id
@@ -471,6 +482,7 @@ export function RedCoastControls({
             <button
               key={preset}
               type="button"
+              aria-pressed={Math.abs(solarSpeed - preset) < 0.25}
               onClick={() => patch({ solarSpeed: preset })}
               className={`flex-1 rounded-lg border px-2 py-1 text-[11px] font-mono-tabular transition ${
                 Math.abs(solarSpeed - preset) < 0.25
@@ -499,7 +511,7 @@ export function RedCoastControls({
           {depth !== "L1" && (
             <div className="text-[11px] text-ink-muted">{ui.probeEpochBadge}</div>
           )}
-          <div className="grid grid-cols-3 gap-1.5">
+          <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-3 md:grid-cols-1 lg:grid-cols-3">
             {spacecraft.map((sc) => {
               const prop = propagateDeepSpaceProbe(sc, solarYears);
               const earthPos = earthSnap?.position;
@@ -528,7 +540,10 @@ export function RedCoastControls({
                       : "border-white/10 bg-white/4 hover:border-white/25 hover:bg-white/8"
                   }`}
                 >
-                  <div className="truncate text-[11px] font-medium text-ink-primary">
+                  <div
+                    title={sc.name[locale]}
+                    className="truncate text-[11px] font-medium text-ink-primary"
+                  >
                     {sc.name[locale]}
                   </div>
                   <div className="mt-0.5 font-mono-tabular text-xs text-cyan">

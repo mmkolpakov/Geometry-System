@@ -16,13 +16,22 @@ import { SegmentedControl } from "../components/SegmentedControl";
 import { SliderControl } from "../components/SliderControl";
 
 export function SurfaceSkyControls({ depth }: { depth: DepthLevel }) {
-  const { locale, triplePreset, tripleSpeed, surfaceFov, sim, requestSurfaceAim, patch } =
-    useObservatoryStore(
+  const {
+    locale,
+    triplePreset,
+    tripleSpeed,
+    surfaceFov,
+    surfaceSkyAltOffsetDeg,
+    sim,
+    requestSurfaceAim,
+    patch,
+  } = useObservatoryStore(
       useShallow((s) => ({
         locale: s.locale,
         triplePreset: s.triplePreset,
         tripleSpeed: s.tripleSpeed,
         surfaceFov: s.surfaceFov,
+        surfaceSkyAltOffsetDeg: s.surfaceSkyAltOffsetDeg,
         sim: s.sim,
         requestSurfaceAim: s.requestSurfaceAim,
         patch: s.patch,
@@ -43,7 +52,9 @@ export function SurfaceSkyControls({ depth }: { depth: DepthLevel }) {
     sim.time * presetDaysPerSimUnit(triplePreset),
     locale,
   );
-  const visibleSunsCount = sky.stars.filter((s) => s.altitudeDeg > 0).length;
+  const renderedAlt = (rawDeg: number) =>
+    Math.max(-85, Math.min(85, rawDeg + surfaceSkyAltOffsetDeg));
+  const visibleSunsCount = sky.stars.filter((s) => renderedAlt(s.altitudeDeg) > 0).length;
 
   const eraText =
     sky.era === "frozen"
@@ -66,27 +77,27 @@ export function SurfaceSkyControls({ depth }: { depth: DepthLevel }) {
 
       {/* Clear Planetary Clock, Visible Suns & Orbital Cycle */}
       <div className="obs-card grid grid-cols-3 gap-1.5 rounded-xl p-2 font-mono-tabular text-[11px]">
-        <div>
-          <div className="text-[10px] text-ink-muted">
+        <div className="flex flex-col justify-between">
+          <div className="text-[10px] leading-tight text-ink-muted">
             {locale === "ru" ? "Сутки планеты" : locale === "zh-CN" ? "行星地方时" : "Local Solar"}
           </div>
-          <div className="text-sm font-semibold text-amber-bright">
+          <div className="mt-0.5 text-sm font-semibold text-amber-bright">
             {clockHH}:{clockMM}
           </div>
         </div>
-        <div>
-          <div className="text-[10px] text-ink-muted">
+        <div className="flex flex-col justify-between">
+          <div className="text-[10px] leading-tight text-ink-muted">
             {locale === "ru" ? "Обороты" : locale === "zh-CN" ? "自转日数" : "Rotation"}
           </div>
-          <div className="text-sm font-semibold text-cyan-bright">
+          <div className="mt-0.5 text-sm font-semibold text-cyan-bright">
             {trisolaranDays} {solUnit}
           </div>
         </div>
-        <div>
-          <div className="text-[10px] text-ink-muted">
+        <div className="flex flex-col justify-between">
+          <div className="text-[10px] leading-tight text-ink-muted">
             {locale === "ru" ? "Над горизонтом" : locale === "zh-CN" ? "地平线上" : "Suns Visible"}
           </div>
-          <div className="text-sm font-semibold text-ink-primary">
+          <div className="mt-0.5 text-sm font-semibold text-ink-primary">
             {visibleSunsCount} / 3
           </div>
         </div>
@@ -127,11 +138,12 @@ export function SurfaceSkyControls({ depth }: { depth: DepthLevel }) {
               key={item.id}
               type="button"
               data-testid={`aim-${item.id}`}
+              title={item.label}
               onClick={() => requestSurfaceAim(item.id)}
-              className="flex min-w-0 items-center justify-center gap-1 rounded-lg border border-white/12 bg-white/5 px-2 py-1.5 text-[11px] leading-snug text-ink-secondary transition hover:border-amber/50 hover:text-amber-bright"
+              className="flex min-w-0 items-center justify-center gap-1 rounded-lg border border-white/12 bg-white/5 px-2 py-1.5 text-[11px] leading-tight text-ink-secondary transition hover:border-amber/50 hover:text-amber-bright"
             >
               <Compass size={11} className="shrink-0" />
-              <span className="truncate">{item.label}</span>
+              <span className="text-center leading-tight">{item.label}</span>
             </button>
           ))}
         </div>
@@ -141,6 +153,7 @@ export function SurfaceSkyControls({ depth }: { depth: DepthLevel }) {
             <button
               key={spd}
               type="button"
+              aria-pressed={Math.abs(tripleSpeed - spd) < 0.08}
               onClick={() => patch({ tripleSpeed: spd })}
               className={`rounded-lg border px-2 py-1 text-[11px] font-mono-tabular transition ${
                 Math.abs(tripleSpeed - spd) < 0.08
@@ -190,7 +203,7 @@ export function SurfaceSkyControls({ depth }: { depth: DepthLevel }) {
                 {ui.sunWord} {String.fromCharCode(65 + idx)} · {star.tempK.toFixed(0)} K
               </span>
               <span className="shrink-0 text-amber">
-                {ui.altShort} {star.altitudeDeg.toFixed(1)}° · F={star.flux.toFixed(2)}
+                {ui.altShort} {renderedAlt(star.altitudeDeg).toFixed(1)}° · F={star.flux.toFixed(2)}
               </span>
             </div>
           ))}

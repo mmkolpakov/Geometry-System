@@ -32,6 +32,7 @@ export function SettingsPopover() {
   const [open, setOpen] = useState(false);
   const [copied, setCopied] = useState(false);
   const wrapRef = useRef<HTMLDivElement | null>(null);
+  const triggerRef = useRef<HTMLButtonElement | null>(null);
   const ui = UI_STRINGS[locale];
 
   useEffect(() => {
@@ -42,7 +43,10 @@ export function SettingsPopover() {
       }
     };
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setOpen(false);
+      if (e.key === "Escape") {
+        setOpen(false);
+        triggerRef.current?.focus();
+      }
     };
     window.addEventListener("pointerdown", onDown);
     window.addEventListener("keydown", onKey);
@@ -71,10 +75,12 @@ export function SettingsPopover() {
   return (
     <div ref={wrapRef} className="sm:relative">
       <button
+        ref={triggerRef}
         type="button"
         data-testid="settings-button"
         onClick={() => setOpen((v) => !v)}
         aria-expanded={open}
+        aria-haspopup="dialog"
         aria-label={ui.settingsButton}
         title={ui.settingsTitle}
         className={`obs-bar obs-topbar-btn flex items-center justify-center gap-1 rounded-xl px-2 py-1.5 text-xs font-medium transition sm:gap-1.5 sm:px-2.5 sm:py-2 ${
@@ -90,7 +96,7 @@ export function SettingsPopover() {
           role="dialog"
           data-testid="settings-popover"
           aria-label={ui.settingsTitle}
-          className="obs-panel obs-scroll absolute inset-x-0 top-full z-40 mt-2 max-h-[68dvh] w-auto space-y-3 overflow-y-auto rounded-2xl p-3.5 text-xs text-ink-primary shadow-2xl sm:left-auto sm:right-0 sm:w-72"
+          className="obs-panel obs-scroll absolute inset-x-0 top-full z-40 mt-2 max-h-[min(68dvh,calc(100dvh-5rem))] w-auto space-y-3 overflow-y-auto rounded-2xl p-3.5 text-xs text-ink-primary shadow-2xl sm:left-auto sm:right-0 sm:w-72"
         >
           <div className="font-semibold tracking-wider uppercase text-amber">
             {ui.settingsTitle}

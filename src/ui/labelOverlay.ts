@@ -10,15 +10,18 @@ export interface HudBounds {
   inspectorRight: number;
   headerBottom: number;
   footerTop: number;
+  dockLeft: number;
+  dockTop: number;
 }
 
 export function measureHudBounds(vw: number, vh: number, st: ObservatoryState): HudBounds {
   if (st.presentationMode) {
-    return { inspectorRight: 0, headerBottom: 18, footerTop: vh - 72 };
+    return { inspectorRight: 0, headerBottom: 18, footerTop: vh - 72, dockLeft: vw, dockTop: vh };
   }
   const inspector = document.querySelector<HTMLElement>('[data-hud-role="inspector"]');
   const header = document.querySelector<HTMLElement>('[data-hud-role="topbar"]');
   const footer = document.querySelector<HTMLElement>('[data-hud-role="footer"]');
+  const dock = document.querySelector<HTMLElement>('[data-hud-role="transport-dock"]');
 
   const headerBottomRaw = header
     ? Math.ceil(header.getBoundingClientRect().bottom) + 12
@@ -28,6 +31,9 @@ export function measureHudBounds(vw: number, vh: number, st: ObservatoryState): 
   const footerTop = footer
     ? Math.floor(footer.getBoundingClientRect().top) - 14
     : vh - 72;
+  const dockRect = dock ? dock.getBoundingClientRect() : null;
+  const dockLeft = dockRect && dockRect.width > 0 ? Math.floor(dockRect.left) - 14 : vw;
+  const dockTop = dockRect && dockRect.height > 0 ? Math.floor(dockRect.top) - 14 : vh;
 
   if (vw < 768) {
     // On mobile (< md), HudInspector is docked as a bottom sheet above the footer.
@@ -35,17 +41,23 @@ export function measureHudBounds(vw: number, vh: number, st: ObservatoryState): 
       !st.hudCollapsed && inspector
         ? Math.min(footerTop, Math.floor(inspector.getBoundingClientRect().top) - 12)
         : footerTop;
-    return { inspectorRight: 0, headerBottom: headerBottomRaw, footerTop: mobileFooterTop };
+    return {
+      inspectorRight: 0,
+      headerBottom: headerBottomRaw,
+      footerTop: mobileFooterTop,
+      dockLeft,
+      dockTop,
+    };
   }
 
   if (st.hudCollapsed) {
-    return { inspectorRight: 0, headerBottom: headerBottomRaw, footerTop };
+    return { inspectorRight: 0, headerBottom: headerBottomRaw, footerTop, dockLeft, dockTop };
   }
 
   const inspectorRight = inspector
     ? Math.ceil(inspector.getBoundingClientRect().right) + 56
     : 480;
-  return { inspectorRight, headerBottom: headerBottomRaw, footerTop };
+  return { inspectorRight, headerBottom: headerBottomRaw, footerTop, dockLeft, dockTop };
 }
 
 interface PlacedBox {
@@ -111,7 +123,7 @@ export function renderScreenLabels(
 
   const isNarrow = vw < 640;
   const isCompactText = vw < 480;
-  const { inspectorRight, headerBottom, footerTop } = bounds;
+  const { inspectorRight, headerBottom, footerTop, dockLeft, dockTop } = bounds;
 
   seenIds.clear();
   placedBoxes.length = 0;
@@ -220,6 +232,7 @@ export function renderScreenLabels(
 
     for (let oi = 0; oi < yOffsets.length; oi++) {
       const tryY = Math.max(headerBottom, Math.min(footerTop, baseLy + yOffsets[oi]));
+      if (lx + halfW > dockLeft && tryY + 12 > dockTop) continue;
       let collides = false;
       for (let pIdx = 0; pIdx < placedBoxes.length; pIdx++) {
         const prev = placedBoxes[pIdx];

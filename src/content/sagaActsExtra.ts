@@ -49,7 +49,7 @@ export const DROPLET_QCD_ACT: ObservatoryActSpec = {
       "zh-CN": "这艘仅3.5米长的“水滴”正在穿过公里级人类战舰方阵（不同于单质子展开的“智子”）。虽然强核力束缚着所有普通原子核，但在自然界中，宏观大块的强核力致密物质仅存在于巨大引力束缚的中子星内部——那里一茶匙核心物质重达数十亿吨（约 2.5×10¹² kg）。",
     },
     tryAction: {
-      ru: "Сравните «Бой Судного дня», «Срыв антенн ГВ» (смену Держателя меча) и осмотр 3,5 м, а затем изучите ядерную пасту внутри звезды.",
+      ru: "Сравните «Бой Судного дня», «Удар по антеннам ГВ» (смену Держателя меча) и осмотр 3,5 м, а затем изучите ядерную пасту внутри звезды.",
       en: "Compare the Doomsday Battle, the Swordholder GW-antenna strike, and macro inspection, then inspect neutron-star nuclear pasta.",
       "zh-CN": "切换“末日战役”、“摧毁引力波天线”（执剑人交接）与微距检视，随后探入中子星核面食。",
     },
@@ -229,9 +229,9 @@ export const POCKET_UNIVERSE_ACT: ObservatoryActSpec = {
       "zh-CN": "引力就像拉住星系的刹车。物质足够多时，膨胀会停下并重新坍缩；若文明把过多质量藏进“口袋小宇宙”，刹车就会失效，宇宙将永远膨胀直至寒冷热寂！",
     },
     tryAction: {
-      ru: "Сдвигайте ползунок «Масса в мини-вселенных» и найдите порог, после которого сжатие сменяется бесконечным расширением.",
-      en: "Drag the 'Mass hidden in pocket universes' slider and find the exact tipping point where recollapse flips to Heat Death!",
-      "zh-CN": "拖动“被小宇宙藏匿的质量”滑块，寻找宇宙从坍缩重启翻转为永恒热寂的临界点！",
+      ru: "Сдвигайте ползунок «Доля спрятанной материи (%)» и найдите порог, после которого сжатие сменяется бесконечным расширением.",
+      en: "Drag the 'Matter hidden away (%)' slider and find the exact tipping point where recollapse flips to eternal expansion!",
+      "zh-CN": "拖动“藏匿物质比例 (%)”滑块，寻找宇宙从坍缩重启翻转为永恒膨胀的临界点！",
     },
   },
   l2: {

@@ -206,6 +206,7 @@ export const STAR_CORONA_SHELL_VERTEX = /* glsl */ `
 export const STAR_CORONA_SHELL_FRAGMENT = /* glsl */ `
   uniform vec3 uColor;
   uniform float uTime;
+  uniform float uOpacity;
   varying vec3 vNormal;
   varying vec3 vViewDir;
   varying vec3 vLocalPos;
@@ -230,7 +231,7 @@ export const STAR_CORONA_SHELL_FRAGMENT = /* glsl */ `
     float solarWarmth = 1.0 - smoothstep(0.93, 0.995, spec.b);
     vec3 warmCrown = mix(vec3(1.35, 0.46, 0.06), spec * 1.35, 1.0 - solarWarmth * 0.85);
     vec3 col = warmCrown * glow * 1.38;
-    float alpha = clamp(glow * 0.34, 0.0, 0.70);
+    float alpha = clamp(glow * 0.34, 0.0, 0.70) * uOpacity;
     if (alpha < 0.01) discard;
     gl_FragColor = vec4(col, alpha);
   }
@@ -260,10 +261,16 @@ export const WAVE_SHELL_FRAGMENT = /* glsl */ `
 
   void main() {
     float ndv = clamp(abs(dot(safeNormalize(vNormal, vec3(0.0, 0.0, 1.0)), safeNormalize(vViewDir, vec3(0.0, 0.0, 1.0)))), 0.0, 1.0);
-    float fresnel = safePow(1.0 - ndv, 3.8);
-    float alpha = fresnel * 0.88 * uOpacity;
+    // Razor-thin grazing-angle electromagnetic wavefront: keeps interior deep space pitch-black
+    float rim = exp(-9.5 * ndv);
+    float bandPhase = 68.0 * ndv;
+    float bandAa = 1.0 - smoothstep(0.6, 2.4, fwidth(bandPhase));
+    float bands = mix(1.0, 0.72 + 0.28 * cos(bandPhase), bandAa);
+    float fresnel = safePow(1.0 - ndv, 4.2);
+    float alpha = (rim * bands * 0.75 + fresnel * 0.35) * uOpacity;
+    if (!gl_FrontFacing) alpha *= 0.35;
     if (alpha < 0.004) discard;
-    gl_FragColor = vec4(uColor * (1.05 + 0.95 * fresnel), alpha);
+    gl_FragColor = vec4(uColor * (1.15 + 1.10 * rim), clamp(alpha, 0.0, 0.92));
   }
 `;
 
@@ -369,6 +376,7 @@ export const PROMINENCE_ARC_FRAGMENT = /* glsl */ `
   uniform float uTime;
   uniform vec3 uColor;
   uniform float uSeed;
+  uniform float uOpacity;
   varying vec2 vUv;
 
   void main() {
@@ -376,7 +384,7 @@ export const PROMINENCE_ARC_FRAGMENT = /* glsl */ `
     float strand = 0.52 + 0.48 * sin(vUv.x * 36.0 - uTime * 3.2 + uSeed * 6.2831 + vUv.y * 6.2831);
     float pulse = 0.68 + 0.32 * sin(uTime * 1.45 + uSeed * 11.0);
     float core = 1.0 - smoothstep(0.12, 0.5, abs(vUv.y - 0.5));
-    float alpha = span * (0.45 + 0.55 * strand) * core * pulse;
+    float alpha = span * (0.45 + 0.55 * strand) * core * pulse * uOpacity;
     if (alpha < 0.01) discard;
     gl_FragColor = vec4(uColor * (2.6 + 1.8 * strand) * pulse, clamp(alpha, 0.0, 0.95));
   }
@@ -445,6 +453,7 @@ export function createSolarProminenceLoops(
         uTime,
         uColor: { value: tint },
         uSeed: { value: seed },
+        uOpacity: { value: 1.0 },
       },
       transparent: true,
       depthWrite: false,

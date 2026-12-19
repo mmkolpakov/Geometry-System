@@ -23,6 +23,7 @@ export function DimensionsControls({ depth }: { depth: DepthLevel }) {
     rotXW,
     rotYW,
     rotZW,
+    dimSliceStats,
     flattenProgress,
     flattenAnimating,
     patch,
@@ -37,6 +38,7 @@ export function DimensionsControls({ depth }: { depth: DepthLevel }) {
       rotXW: s.rotXW,
       rotYW: s.rotYW,
       rotZW: s.rotZW,
+      dimSliceStats: s.dimSliceStats,
       flattenProgress: s.flattenProgress,
       flattenAnimating: s.flattenAnimating,
       patch: s.patch,
@@ -46,14 +48,18 @@ export function DimensionsControls({ depth }: { depth: DepthLevel }) {
   const ui = UI_STRINGS[locale];
   const isPolytope =
     dimObject === "tesseract" || dimObject === "cell16" || dimObject === "cell24";
-  const sliceStats = useMemo(() => {
-    if (!isPolytope) return null;
+  const fallbackSliceStats = useMemo(() => {
+    if (!isPolytope || dimSliceStats) return null;
+    const angles = dimIsoclinic
+      ? { xw: rotXW, yz: rotXW, yw: 0, zw: 0 }
+      : { xw: rotXW, yw: rotYW, zw: rotZW };
     return slicePolytope4D(
       POLYTOPES_4D[dimObject as PolytopeId],
-      { xw: rotXW, yw: rotYW, zw: rotZW },
+      angles,
       sliceW,
     );
-  }, [isPolytope, dimObject, rotXW, rotYW, rotZW, sliceW]);
+  }, [isPolytope, dimSliceStats, dimIsoclinic, dimObject, rotXW, rotYW, rotZW, sliceW]);
+  const sliceStats = isPolytope ? (dimSliceStats ?? fallbackSliceStats) : null;
 
   return (
     <div className="space-y-3">
@@ -68,7 +74,7 @@ export function DimensionsControls({ depth }: { depth: DepthLevel }) {
 
       {dimMode === "slice4d" ? (
         <div className="space-y-2.5">
-          <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-3">
+          <div className="grid grid-cols-2 gap-1.5 xl:grid-cols-3">
             {DIM_OBJECT_IDS.map((id: DimObjectId) => (
               <button
                 key={id}
@@ -140,7 +146,7 @@ export function DimensionsControls({ depth }: { depth: DepthLevel }) {
                 value={rotXW}
                 onChange={(v) => patch({ rotXW: v })}
               />
-              {depth !== "L1" && (
+              {depth !== "L1" && !dimIsoclinic && (
                 <>
                   <SliderControl
                     label={ui.thetaYWLabel}
@@ -190,6 +196,7 @@ export function DimensionsControls({ depth }: { depth: DepthLevel }) {
           <div className="flex flex-wrap gap-1.5">
             <button
               type="button"
+              aria-pressed={flattenAnimating}
               onClick={() =>
                 patch(
                   flattenAnimating

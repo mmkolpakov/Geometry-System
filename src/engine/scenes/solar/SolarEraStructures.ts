@@ -66,6 +66,7 @@ export class SolarEraStructures {
   private readonly umbraCones = new Map<string, { mesh: THREE.Mesh; baseRadius: number }>();
   private readonly tmpDir = new THREE.Vector3();
   private readonly tmpPos = new THREE.Vector3();
+  private readonly bunkerPlacements: readonly [string, THREE.Group][];
 
   constructor(
     group: THREE.Group,
@@ -84,6 +85,12 @@ export class SolarEraStructures {
     this.earthElevatorTiltPivot.rotation.z = PLANET_VISUALS.earth.obliquityRad;
     this.earthInertialGroup.add(this.earthElevatorTiltPivot);
     this.group.add(this.crisisSpaceGroup, this.bunkerGroup);
+    this.bunkerPlacements = [
+      ["jupiter", this.bunkerJupiterRoot],
+      ["saturn", this.bunkerSaturnRoot],
+      ["uranus", this.bunkerUranusRoot],
+      ["neptune", this.bunkerNeptuneRoot],
+    ];
   }
 
   private ensureElevatorsBuilt(): void {
@@ -102,8 +109,21 @@ export class SolarEraStructures {
         .loadNormalizedGLB("./models/space_elevator_terminal.glb", 0.072)
         .then((term) => {
           if (!term) return;
-          term.traverse(part => {
+          term.traverse((part) => {
             if (/_(centrifuge|rotor_ports)$/.test(part.name)) arm.rotors.push(part);
+            const mesh = part as THREE.Mesh;
+            if (!mesh.isMesh) return;
+            const clampMat = (m: THREE.Material): THREE.Material => {
+              const c = m.clone();
+              if (c instanceof THREE.MeshStandardMaterial) {
+                c.roughness = Math.max(c.roughness, 0.36);
+                c.emissiveIntensity = Math.min(c.emissiveIntensity, 0.42);
+              }
+              return c;
+            };
+            mesh.material = Array.isArray(mesh.material)
+              ? mesh.material.map(clampMat)
+              : clampMat(mesh.material);
           });
           arm.fallback.visible = false;
           tagObjectTree(term, "space-elevator");
@@ -581,8 +601,8 @@ export class SolarEraStructures {
       if (isCrisis) {
         const rotor = this.crisisGWArray.userData.rotor as THREE.Group | undefined;
         const ring = this.crisisGWArray.userData.waveRing as THREE.Mesh | undefined;
-        if (rotor) rotor.rotation.z += dt * 1.4;
-        if (ring) {
+        if (rotor && rotor.visible && rotor.parent) rotor.rotation.z += dt * 1.4;
+        if (ring && ring.visible && ring.parent) {
           const pulse = 1 + 0.35 * ((elapsed * 0.9) % 1);
           ring.scale.setScalar(pulse);
           (ring.material as THREE.MeshBasicMaterial).opacity =
@@ -629,13 +649,7 @@ export class SolarEraStructures {
     }
 
     if (isBunker) {
-      const bunkerPlacements: [string, THREE.Group][] = [
-        ["jupiter", this.bunkerJupiterRoot],
-        ["saturn", this.bunkerSaturnRoot],
-        ["uranus", this.bunkerUranusRoot],
-        ["neptune", this.bunkerNeptuneRoot],
-      ];
-      for (const [id, root] of bunkerPlacements) {
+      for (const [id, root] of this.bunkerPlacements) {
         const planet = planetRoots.get(id);
         if (!planet) continue;
         const radiusKm = SOLAR_BODY_RADIUS_KM.get(id);

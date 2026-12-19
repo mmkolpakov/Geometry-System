@@ -158,8 +158,8 @@ export const ZH_CN_STRINGS: UIStringsSchema = {
     "ccc-aeons": "彭罗斯共形世代 (CCC)",
   },
   deltaSpeedLabel: "距光速差值 c − v:",
-  audioOn: "管弦乐配乐已开启（点击打开音轨面板）",
-  audioOff: "开启管弦乐太空配乐与音轨面板",
+  audioOn: "静音太空配乐（点击右侧图标选择曲目）",
+  audioOff: "开启管弦乐太空配乐",
   hidePanel: "收起",
   showPanel: "展开面板",
   prevAct: "上一幕",
@@ -189,7 +189,7 @@ export const ZH_CN_STRINGS: UIStringsSchema = {
   solarEras: {
     "real-2026": {
       short: "2026 · 现实",
-      badge: "NORAD / CelesTrak + JPL Horizons · 2026年12月15日",
+      badge: "NORAD / CelesTrak + JPL Horizons · 2026年12月14日",
     },
     "crisis-deterrence": {
       short: "危机纪元",
@@ -242,7 +242,7 @@ export const ZH_CN_STRINGS: UIStringsSchema = {
   desi1917Badge: "DESI 1917 · 2026年12月18日",
   desi1917Summary: "银晕古老恒星（双鱼座约14,000光年，位于130光年切片外）：[Fe/H] ≲ −6，[C/Fe] ≈ +4.9，异常富集 Sr/Ba（Aguado 等，ApJL）。",
   gaiaBh21Beacon: "→ Gaia BH21 · 650光年 (DR4)",
-  hrDiagramTitle: "盖亚色-星等图（Tₑff 与 M_G）",
+  hrDiagramTitle: "盖亚色-星等图（Tₑff 与 Mɢ）",
   hrSampleLabel: "样本",
   photoidMassLabel: "光粒质量（10ˣ kg）",
   photoidSpeedLabel: "速度（9的个数：(1 − 10⁻ⁿ) c）",
@@ -299,7 +299,7 @@ export const ZH_CN_STRINGS: UIStringsSchema = {
   medianTescLabel: "中位逃逸时间:",
   cosmologyTitle: "宇宙膨胀演化 · DESI + Euclid (2026)",
   cosmoTodayLabel: "当今 (a = 1)",
-  cosmoGyrUnit: "Gyr",
+  cosmoGyrUnit: "十亿年",
   gwBenchTitle: "四极应变 h · LVK / LISA 对比飞船发射",
   gwLabels: {
     "starship-gravity": "百万吨飞船（4.4 光年）",

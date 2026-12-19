@@ -679,10 +679,10 @@ export class SolarPlanetBuilder {
     }
     this.group.add(this.kuiperBeltMesh);
 
-    // Real Eccentric Comets (SpaceEngine / NASA Eyes scale-aware gossamer tails)
-    const ionTailGeo = new THREE.CylinderGeometry(0.004, 0.018, 1.0, 12, 1, true);
+    // Real Eccentric Comets (flaring outward from coma root y=0 toward tail tip y=1)
+    const ionTailGeo = new THREE.CylinderGeometry(0.022, 0.004, 1.0, 12, 1, true);
     ionTailGeo.translate(0, 0.5, 0);
-    const dustTailGeo = new THREE.CylinderGeometry(0.007, 0.032, 0.80, 12, 1, true);
+    const dustTailGeo = new THREE.CylinderGeometry(0.042, 0.006, 0.80, 12, 1, true);
     dustTailGeo.translate(0, 0.40, 0);
 
     for (const spec of COMET_SPECS) {
@@ -851,7 +851,7 @@ export class SolarPlanetBuilder {
             ch.scale.setScalar(propR / baseR);
             ch.material.uniforms.uPlanetRadius.value = propR;
           } else if ("uCloudMap" in ch.material.uniforms) {
-            ch.scale.setScalar(propR * 1.03);
+            ch.scale.setScalar(propR * 1.012);
           } else if ("uTime" in ch.material.uniforms) {
             ch.scale.setScalar(propR * 1.38);
           }
@@ -936,10 +936,12 @@ export class SolarPlanetBuilder {
       m.scale.setScalar(physical ? 0.0022 : 0.035);
     }
 
-    this.lastDeltaYr = Number.NaN;
+    this.lastDeltaYr = 0;
     this.layoutBeltInstances(this.asteroidBeltMesh, this.asteroidSeeds, physical, 0);
     this.layoutBeltInstances(this.kuiperBeltMesh, this.kuiperSeeds, physical, 0);
-    this.layoutTrojans(physical, this.lastJupAngle);
+    this.layoutTrojans(physical, 0);
+    if (this.trojanBeltMesh) this.trojanBeltMesh.rotation.y = this.lastJupAngle;
+    if (this.hildaBeltMesh) this.hildaBeltMesh.rotation.y = this.lastJupAngle;
   }
 
   setOrbitsVisible(visible: boolean): void {
@@ -973,7 +975,6 @@ export class SolarPlanetBuilder {
       mesh.setMatrixAt(i, d.matrix);
     }
     mesh.instanceMatrix.needsUpdate = true;
-    mesh.computeBoundingSphere();
   }
 
   private layoutTrojans(physical: boolean, jupAngle: number): void {
@@ -991,7 +992,6 @@ export class SolarPlanetBuilder {
         this.trojanBeltMesh.setMatrixAt(i, d.matrix);
       }
       this.trojanBeltMesh.instanceMatrix.needsUpdate = true;
-      this.trojanBeltMesh.computeBoundingSphere();
     }
     if (this.hildaBeltMesh && this.hildaSeeds.length > 0) {
       for (let i = 0; i < this.hildaSeeds.length; i++) {
@@ -1005,7 +1005,6 @@ export class SolarPlanetBuilder {
         this.hildaBeltMesh.setMatrixAt(i, d.matrix);
       }
       this.hildaBeltMesh.instanceMatrix.needsUpdate = true;
-      this.hildaBeltMesh.computeBoundingSphere();
     }
   }
 
@@ -1269,13 +1268,19 @@ export class SolarPlanetBuilder {
       }
     }
 
+    // O(1) Trojan & Hilda co-rotation with Jupiter (zero per-frame matrix rebuilds)
+    if (this.trojanBeltMesh) this.trojanBeltMesh.rotation.y = this.lastJupAngle;
+    if (this.hildaBeltMesh) this.hildaBeltMesh.rotation.y = this.lastJupAngle;
+
     const deltaYr = solarYears - ASTRO.SOLAR_DEFAULT_YEARS;
-    if (!Number.isFinite(this.lastDeltaYr) || Math.abs(deltaYr - this.lastDeltaYr) > 0.0008) {
+    if (!Number.isFinite(this.lastDeltaYr) || Math.abs(deltaYr - this.lastDeltaYr) > 0.008) {
+      const prevDelta = this.lastDeltaYr;
       this.lastDeltaYr = deltaYr;
       const phys = this.earthCloudsMesh ? Math.abs(this.earthCloudsMesh.scale.x - 0.145 * 1.012) > 0.01 : false;
       this.layoutBeltInstances(this.asteroidBeltMesh, this.asteroidSeeds, phys, deltaYr);
-      this.layoutBeltInstances(this.kuiperBeltMesh, this.kuiperSeeds, phys, deltaYr);
-      this.layoutTrojans(phys, this.lastJupAngle);
+      if (!Number.isFinite(prevDelta) || Math.abs(deltaYr - prevDelta) > 0.05) {
+        this.layoutBeltInstances(this.kuiperBeltMesh, this.kuiperSeeds, phys, deltaYr);
+      }
     }
   }
 

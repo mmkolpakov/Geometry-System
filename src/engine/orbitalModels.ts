@@ -437,14 +437,14 @@ export function buildSpaceElevators(
   const titaniumMat = createMetalMaterial("#c8d6e8", 0.86, 0.24, metalNormalTex, envMap);
   const anchorGold = createMetalMaterial(PALETTE.amberGold, 0.88, 0.22, metalNormalTex, envMap);
   const stationGlowMat = new THREE.MeshBasicMaterial({
-    color: new THREE.Color(1.45, 1.85, 2.25),
+    color: new THREE.Color(0.74, 0.98, 1.24),
   });
   const climberMat = new THREE.MeshStandardMaterial({
-    color: "#ffe4a8",
-    emissive: "#ff9d3b",
-    emissiveIntensity: 0.68,
+    color: "#e6c98e",
+    emissive: "#d97a24",
+    emissiveIntensity: 0.28,
     metalness: 0.72,
-    roughness: 0.22,
+    roughness: 0.30,
     envMap,
   });
 
