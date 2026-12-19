@@ -69,7 +69,6 @@ export class TripleSunsScene implements ISceneController {
 
   private tripleMeshes: THREE.Mesh[] = [];
   private tripleCoronas: (THREE.Sprite | null)[] = [];
-  private tripleFlares: (THREE.Sprite | null)[] = [];
   private tripleCoronaShells: (THREE.Mesh | null)[] = [];
   private tripleProminences: (THREE.Group | null)[] = [];
   private tripleLights: (THREE.PointLight | null)[] = [];
@@ -121,7 +120,6 @@ export class TripleSunsScene implements ISceneController {
       mesh.scale.setScalar(starScale);
 
       let corona: THREE.Sprite | null = null;
-      let flare: THREE.Sprite | null = null;
       let coronaShell: THREE.Mesh | null = null;
       let prominences: THREE.Group | null = null;
       let ptLight: THREE.PointLight | null = null;
@@ -159,7 +157,6 @@ export class TripleSunsScene implements ISceneController {
       this.group.add(mesh);
       this.tripleMeshes.push(mesh);
       this.tripleCoronas.push(corona);
-      this.tripleFlares.push(flare);
       this.tripleCoronaShells.push(coronaShell);
       this.tripleProminences.push(prominences);
       this.tripleLights.push(ptLight);

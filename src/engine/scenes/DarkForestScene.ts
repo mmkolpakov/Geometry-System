@@ -48,6 +48,10 @@ export class DarkForestScene implements ISceneController {
   private dx3906BeaconGroup: THREE.Group;
   private dx3906Pos = new THREE.Vector3();
   private spellRemnantGroup: THREE.Group;
+  private spellShockWaveRing: THREE.Mesh;
+  private spellBeamLine: THREE.Line;
+  private spellBeamPosAttr: THREE.BufferAttribute;
+  private spellPulseSprite: THREE.Sprite;
   private landmarksBuilt = false;
   private tmpPos = new THREE.Vector3();
 
@@ -249,13 +253,24 @@ export class DarkForestScene implements ISceneController {
     this.dx3906BeaconGroup.visible = false;
     this.group.add(this.dx3906BeaconGroup);
 
-    // Post-spell shattered remnant shock halo around destroyed 187J3X1 once radio sphere >= 2021
+    // Post-spell shattered remnant shock halo around destroyed 187J3X1 once radio sphere >= 2070
     this.spellRemnantGroup = new THREE.Group();
     const remRing = new THREE.Mesh(
       new THREE.TorusGeometry(1.15, 0.045, 10, 48),
       new THREE.MeshBasicMaterial({ color: "#ff5c38", transparent: true, opacity: 0.78 }),
     );
     remRing.rotation.x = Math.PI / 2.6;
+    this.spellShockWaveRing = new THREE.Mesh(
+      new THREE.TorusGeometry(1.65, 0.032, 8, 56),
+      new THREE.MeshBasicMaterial({
+        color: "#ff9a52",
+        transparent: true,
+        opacity: 0.45,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+      }),
+    );
+    this.spellShockWaveRing.rotation.x = Math.PI / 2;
     const remGlow = new THREE.Sprite(
       new THREE.SpriteMaterial({
         map: ctx.assets.coronaTex,
@@ -267,9 +282,40 @@ export class DarkForestScene implements ISceneController {
       }),
     );
     remGlow.scale.setScalar(3.4);
-    this.spellRemnantGroup.add(remRing, remGlow);
+    this.spellRemnantGroup.add(remRing, this.spellShockWaveRing, remGlow);
     this.spellRemnantGroup.visible = false;
     this.group.add(this.spellRemnantGroup);
+
+    // Book II Luo Ji directed Spell 187J3X1 broadcast beam from Sol (0,0,0) -> 187J3X1
+    const beamGeo = new THREE.BufferGeometry();
+    this.spellBeamPosAttr = new THREE.BufferAttribute(new Float32Array(6), 3);
+    this.spellBeamPosAttr.setUsage(THREE.DynamicDrawUsage);
+    beamGeo.setAttribute("position", this.spellBeamPosAttr);
+    this.spellBeamLine = new THREE.Line(
+      beamGeo,
+      new THREE.LineBasicMaterial({
+        color: "#ff8c42",
+        transparent: true,
+        opacity: 0.65,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+      }),
+    );
+    this.spellBeamLine.frustumCulled = false;
+    this.spellBeamLine.visible = false;
+    this.spellPulseSprite = new THREE.Sprite(
+      new THREE.SpriteMaterial({
+        map: ctx.assets.coronaTex,
+        color: "#ffbe68",
+        transparent: true,
+        opacity: 0.9,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+      }),
+    );
+    this.spellPulseSprite.scale.setScalar(2.4);
+    this.spellPulseSprite.visible = false;
+    this.group.add(this.spellBeamLine, this.spellPulseSprite);
   }
 
   getEnvironment(): ActEnvironmentConfig {
@@ -405,12 +451,39 @@ export class DarkForestScene implements ISceneController {
       this.redCoastEquatorRing.scale.setScalar(redCoastRadius);
     }
 
-    // Book II chronology: 49.5 ly outbound + 49.5 ly returning light travel places Earth observation around >= 2070
+    // Book II chronology: Luo Ji broadcasts 187J3X1 coordinates (~2015), 49.5 ly outbound +
+    // Dark Forest photoid strike + 49.5 ly returning light places Earth observation >= 2070.
     const spellTarget = this.landmarkMarkers.get("187j3x1-ref");
+    if (spellTarget && state.radioYear >= 2015) {
+      const spellTravel = THREE.MathUtils.clamp((state.radioYear - 2015) / 55, 0.04, 1.0);
+      this.spellBeamLine.visible = true;
+      this.spellBeamPosAttr.setXYZ(0, 0, 0, 0);
+      this.spellBeamPosAttr.setXYZ(
+        1,
+        spellTarget.position.x * spellTravel,
+        spellTarget.position.y * spellTravel,
+        spellTarget.position.z * spellTravel,
+      );
+      this.spellBeamPosAttr.needsUpdate = true;
+
+      this.spellPulseSprite.visible = spellTravel < 0.995;
+      if (this.spellPulseSprite.visible) {
+        const pulseFrac = (spellTravel + ((_elapsed * 0.28) % 1) * spellTravel) % Math.max(0.05, spellTravel);
+        this.spellPulseSprite.position.copy(spellTarget.position).multiplyScalar(pulseFrac);
+      }
+    } else {
+      this.spellBeamLine.visible = false;
+      this.spellPulseSprite.visible = false;
+    }
+
     if (spellTarget && state.radioYear >= 2070) {
       this.spellRemnantGroup.visible = true;
       this.spellRemnantGroup.position.copy(spellTarget.position);
       this.spellRemnantGroup.rotation.z += dt * 0.48;
+      const shockCycle = (_elapsed * 0.55) % 1;
+      this.spellShockWaveRing.scale.setScalar(0.85 + shockCycle * 1.9);
+      (this.spellShockWaveRing.material as THREE.MeshBasicMaterial).opacity =
+        Math.sin(shockCycle * Math.PI) * 0.62;
     } else {
       this.spellRemnantGroup.visible = false;
     }

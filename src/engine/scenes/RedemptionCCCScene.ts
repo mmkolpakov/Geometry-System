@@ -412,14 +412,14 @@ export class RedemptionCCCScene implements ISceneController {
     const blueCore = new THREE.Mesh(
       new THREE.SphereGeometry(0.24, 32, 22),
       new THREE.MeshStandardMaterial({
-        map: ctx.assets.terrainPBR.map,
+        map: ctx.assets.loadImageTexture("./textures/earth.webp"),
         bumpMap: ctx.assets.rockyBumpTex,
-        bumpScale: 0.014,
-        color: "#3f96dc",
-        roughness: 0.48,
-        metalness: 0.08,
-        emissive: "#123b66",
-        emissiveIntensity: 0.30,
+        bumpScale: 0.008,
+        color: "#4db8f0",
+        roughness: 0.34,
+        metalness: 0.14,
+        emissive: "#0d355e",
+        emissiveIntensity: 0.32,
       }),
     );
     const blueClouds = new THREE.Mesh(

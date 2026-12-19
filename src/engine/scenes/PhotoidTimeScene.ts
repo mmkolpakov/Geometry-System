@@ -65,6 +65,10 @@ export class PhotoidTimeScene implements ISceneController {
   private debrisMat: THREE.ShaderMaterial;
   private companionStars: THREE.Mesh[] = [];
   private companionBaseY: number[] = [];
+  private doomedPlanetMesh: THREE.Mesh;
+  private doomedPlanetMat: THREE.MeshStandardMaterial;
+  private doomedOrbitRing: THREE.Line;
+  private disposed = false;
 
   private dilationRoot = new THREE.Group();
   private clockRoot!: THREE.Group;
@@ -165,6 +169,36 @@ export class PhotoidTimeScene implements ISceneController {
       this.companionStars.push(cMesh);
       this.companionBaseY.push(c.pos[1]);
     }
+
+    // Doomed rocky Trisolaran world orbiting the struck star (scorches as stellar envelope unbinds)
+    this.doomedPlanetMat = new THREE.MeshStandardMaterial({
+      map: ctx.assets.terrainPBR.map,
+      bumpMap: ctx.assets.rockyBumpTex,
+      bumpScale: 0.012,
+      color: "#c69e74",
+      roughness: 0.86,
+      metalness: 0.04,
+      emissive: "#ff4e1a",
+      emissiveIntensity: 0.0,
+    });
+    this.doomedPlanetMesh = new THREE.Mesh(
+      new THREE.SphereGeometry(0.115, 24, 16),
+      this.doomedPlanetMat,
+    );
+    const orbitPts: THREE.Vector3[] = [];
+    for (let i = 0; i <= 72; i++) {
+      const a = (i / 72) * Math.PI * 2;
+      orbitPts.push(new THREE.Vector3(Math.cos(a) * 1.72, Math.sin(a) * 0.14, Math.sin(a) * 1.72));
+    }
+    this.doomedOrbitRing = new THREE.Line(
+      new THREE.BufferGeometry().setFromPoints(orbitPts),
+      new THREE.LineBasicMaterial({
+        color: "#d49c68",
+        transparent: true,
+        opacity: 0.22,
+      }),
+    );
+    this.starRoot.add(this.doomedPlanetMesh, this.doomedOrbitRing);
 
     this.shockShell = new THREE.Mesh(
       new THREE.SphereGeometry(1, 36, 24),
@@ -335,6 +369,10 @@ export class PhotoidTimeScene implements ISceneController {
     this.gargantuaGroup.rotation.z = -0.14;
     this.gargantuaGroup.scale.setScalar(0.72);
     this.dilationRoot.add(this.gargantuaGroup);
+    // Warm accretion-disk bounce light so the Halo probe on the horizon clock gleams against the black hole
+    const diskGlowLight = new THREE.PointLight("#ffd6a0", 4.2, 10, 1.1);
+    diskGlowLight.position.set(0, 0.45, 0.35);
+    this.dilationRoot.add(diskGlowLight);
 
     const clockRoot = new THREE.Group();
     this.clockRoot = clockRoot;
@@ -424,6 +462,13 @@ export class PhotoidTimeScene implements ISceneController {
       }),
     );
     this.innerHand.position.set(2.05, 0, 0);
+    // Upgrade horizon clock marker with miniature Halo curvature starship GLB
+    void ctx.assets.loadNormalizedGLB("./models/curvature_halo.glb", 0.52).then((haloGlb) => {
+      if (!haloGlb || this.disposed) return;
+      haloGlb.rotation.y = Math.PI / 2;
+      (this.innerHand.material as THREE.MeshBasicMaterial).opacity = 0;
+      this.innerHand.add(haloGlb);
+    });
     this.innerBar = new THREE.Mesh(
       new THREE.CylinderGeometry(0.005, 0.005, 1.0, 8),
       new THREE.MeshBasicMaterial({
@@ -622,6 +667,22 @@ export class PhotoidTimeScene implements ISceneController {
         const cs = this.companionStars[i];
         cs.position.y = (this.companionBaseY[i] ?? 0) + Math.sin(elapsed * 0.25 + i * 2.1) * 0.05;
       }
+
+      // Orbiting doomed Trisolaran world scorches as expanding photoid shock front engulfs r = 1.72
+      const pAng = elapsed * 0.42 + 0.95;
+      this.doomedPlanetMesh.position.set(
+        Math.cos(pAng) * 1.72,
+        Math.sin(pAng) * 0.14,
+        Math.sin(pAng) * 1.72,
+      );
+      this.doomedPlanetMesh.rotation.y = elapsed * 0.7;
+      const scorch =
+        metrics.canUnbindSun && shockRadius > 1.45
+          ? THREE.MathUtils.clamp((shockRadius - 1.45) / 0.85, 0, 1) * (1 - breakoutPhase * 0.55)
+          : 0;
+      this.doomedPlanetMat.emissiveIntensity = scorch * 2.4;
+      (this.doomedOrbitRing.material as THREE.LineBasicMaterial).opacity =
+        0.22 * (1 - 0.75 * starDissolveT);
     } else {
       // Mode B: Relativistic Time Dilation (SR velocity + Schwarzschild gravity well, clocks always visible)
       const rs = state.dilationRsRatio;
@@ -689,6 +750,7 @@ export class PhotoidTimeScene implements ISceneController {
   }
 
   dispose(ctx: EngineContext): void {
+    this.disposed = true;
     ctx.disposeTree(this.group);
   }
 }

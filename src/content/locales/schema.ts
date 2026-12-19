@@ -176,6 +176,7 @@ export interface UIStringsSchema {
   surfaceDragHint: string;
   surfaceZoomLabel: string;
   aimZiggurat: string;
+  aimColonnade: string;
   aimSunA: string;
   aimSunB: string;
   aimSunC: string;

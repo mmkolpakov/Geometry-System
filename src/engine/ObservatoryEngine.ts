@@ -269,8 +269,6 @@ export class ObservatoryEngine {
       createCoronaShell: (tempK, scale) => this.createCoronaShell(tempK, scale),
       createCoronaSprite: (tempK, scale, opacity) =>
         this.createCoronaSprite(tempK, scale, opacity),
-      createAnamorphicFlare: (tempK, scaleX, scaleY, opacity) =>
-        this.createAnamorphicFlare(tempK, scaleX, scaleY, opacity),
       setCameraLimits: (minDist, maxDist, near) =>
         this.cameraRig.setLimits(minDist, maxDist, near),
       getCameraPosition: (out) => this.camera.getWorldPosition(out),
@@ -508,28 +506,6 @@ export class ObservatoryEngine {
       }),
     );
     sp.scale.setScalar(scale);
-    return sp;
-  }
-
-  private createAnamorphicFlare(
-    tempK: number,
-    scaleX = 3.6,
-    scaleY = 0.9,
-    opacity = 0.34,
-  ): THREE.Sprite {
-    const [r, g, b] = kelvinToLinearRgb(tempK);
-    const sp = new THREE.Sprite(
-      new THREE.SpriteMaterial({
-        map: this.assets.anamorphicFlareTex,
-        color: new THREE.Color(r, g, b),
-        transparent: true,
-        opacity,
-        blending: THREE.AdditiveBlending,
-        depthWrite: false,
-        fog: false,
-      }),
-    );
-    sp.scale.set(scaleX, scaleY, 1);
     return sp;
   }
 

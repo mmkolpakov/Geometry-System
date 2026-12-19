@@ -17,7 +17,7 @@ import type {
   ISceneController,
   ScreenLabel,
 } from "../types";
-import { SolarEraStructures } from "./solar/SolarEraStructures";
+import type { SolarEraStructures } from "./solar/SolarEraStructures";
 import { emitSolarLabels } from "./solar/SolarLabels";
 import { SolarPlanetBuilder } from "./solar/SolarPlanetBuilder";
 import { SolarSatellitesController } from "./solar/SolarSatellitesController";
@@ -44,7 +44,10 @@ export class SolarSystemScene implements ISceneController {
   private readonly targets = new Map<string, TargetEntry>();
   private readonly planets: SolarPlanetBuilder;
   private readonly satellites: SolarSatellitesController;
-  private readonly eras: SolarEraStructures;
+  private readonly ctx: EngineContext;
+  private eras: SolarEraStructures | null = null;
+  private erasLoading: Promise<void> | null = null;
+  private disposed = false;
   private readonly earthInertialGroup = new THREE.Group();
   private readonly lightPulseShell: THREE.Mesh;
   private readonly zodiacalRing: THREE.Mesh;
@@ -75,16 +78,10 @@ export class SolarSystemScene implements ISceneController {
     const earthshineFill = new THREE.PointLight("#7eb6ff", 0.42, 1.35, 1.4);
     earthshineFill.position.set(0.08, -0.05, 0.08);
     this.earthInertialGroup.add(earthshineFill);
+    this.ctx = ctx;
     this.satellites = new SolarSatellitesController(
       this.group,
       this.earthInertialGroup,
-      ctx,
-      this.targets,
-    );
-    this.eras = new SolarEraStructures(
-      this.group,
-      this.earthInertialGroup,
-      this.planets.plutoRoot,
       ctx,
       this.targets,
     );
@@ -146,6 +143,24 @@ export class SolarSystemScene implements ISceneController {
     };
   }
 
+  private ensureErasLoaded(): void {
+    if (this.eras || this.erasLoading || this.disposed) return;
+    this.erasLoading = import("./solar/SolarEraStructures")
+      .then(({ SolarEraStructures }) => {
+        if (this.disposed || this.eras) return;
+        this.eras = new SolarEraStructures(
+          this.group,
+          this.earthInertialGroup,
+          this.planets.plutoRoot,
+          this.ctx,
+          this.targets,
+        );
+      })
+      .finally(() => {
+        this.erasLoading = null;
+      });
+  }
+
   onEnter(ctx: EngineContext, state: ObservatoryState): void {
     this.applyCameraScaleLimits(ctx, state.solarPhysicalScale);
     const effectiveOrbits = state.showSolarOrbits && !state.presentationMode;
@@ -159,7 +174,10 @@ export class SolarSystemScene implements ISceneController {
       state.solarPhysicalScale,
       state.solarSpeed,
     );
-    this.eras.update(
+    if (state.solarEra !== "real-2026") {
+      this.ensureErasLoaded();
+    }
+    this.eras?.update(
       0,
       0,
       state.solarYears,
@@ -190,7 +208,10 @@ export class SolarSystemScene implements ISceneController {
   }
 
   onFlyToSelected(state: ObservatoryState, ctx: EngineContext): void {
-    this.eras.update(
+    if (state.solarEra !== "real-2026") {
+      this.ensureErasLoaded();
+    }
+    this.eras?.update(
       0,
       0,
       state.solarYears,
@@ -218,7 +239,7 @@ export class SolarSystemScene implements ISceneController {
     const rawCandidates = [
       ...this.planets.getPickCandidates(),
       ...this.satellites.getPickCandidates(),
-      ...this.eras.getPickCandidates(),
+      ...(this.eras ? this.eras.getPickCandidates() : []),
     ];
     const candidates = rawCandidates.filter(
       (obj): obj is THREE.Object3D => obj != null && isObjectTreeVisible(obj),
@@ -361,7 +382,10 @@ export class SolarSystemScene implements ISceneController {
       earthPhysRadius,
       state,
     );
-    this.eras.update(
+    if (state.solarEra !== "real-2026") {
+      this.ensureErasLoaded();
+    }
+    this.eras?.update(
       dt,
       elapsed,
       solarYears,
@@ -431,6 +455,7 @@ export class SolarSystemScene implements ISceneController {
   }
 
   dispose(ctx: EngineContext): void {
+    this.disposed = true;
     ctx.disposeTree(this.group);
   }
 }

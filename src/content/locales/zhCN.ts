@@ -168,6 +168,7 @@ export const ZH_CN_STRINGS: UIStringsSchema = {
   surfaceDragHint: "向上拖动环视天空 · 滚轮控制光学望远镜变焦",
   surfaceZoomLabel: "望远镜光学变焦",
   aimZiggurat: "巨摆金字塔",
+  aimColonnade: "巨摆柱廊",
   aimSunA: "太阳 A",
   aimSunB: "太阳 B",
   aimSunC: "太阳 C",

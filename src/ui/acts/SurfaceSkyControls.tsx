@@ -15,29 +15,14 @@ import {
 import { SegmentedControl } from "../components/SegmentedControl";
 import { SliderControl } from "../components/SliderControl";
 
-export function SurfaceSkyControls({ depth }: { depth: DepthLevel }) {
-  const {
-    locale,
-    triplePreset,
-    tripleSpeed,
-    surfaceFov,
-    surfaceSkyAltOffsetDeg,
-    sim,
-    requestSurfaceAim,
-    patch,
-  } = useObservatoryStore(
-      useShallow((s) => ({
-        locale: s.locale,
-        triplePreset: s.triplePreset,
-        tripleSpeed: s.tripleSpeed,
-        surfaceFov: s.surfaceFov,
-        surfaceSkyAltOffsetDeg: s.surfaceSkyAltOffsetDeg,
-        sim: s.sim,
-        requestSurfaceAim: s.requestSurfaceAim,
-        patch: s.patch,
-      })),
-    );
-
+function SurfaceSkyHeaderReadout() {
+  const { locale, surfaceSkyAltOffsetDeg, sim } = useObservatoryStore(
+    useShallow((s) => ({
+      locale: s.locale,
+      surfaceSkyAltOffsetDeg: s.surfaceSkyAltOffsetDeg,
+      sim: s.sim,
+    })),
+  );
   const ui = UI_STRINGS[locale];
   const sky = sim.sky;
   const wrappedDeg = ((sky.planetSpinDeg % 360) + 360) % 360;
@@ -46,12 +31,6 @@ export function SurfaceSkyControls({ depth }: { depth: DepthLevel }) {
   const clockMM = String(totalMins % 60).padStart(2, "0");
   const trisolaranDays = sky.elapsedRotations.toFixed(1);
   const solUnit = locale === "ru" ? "сут." : locale === "zh-CN" ? "日" : "sol";
-  const secUnit = locale === "ru" ? "с" : locale === "zh-CN" ? "秒" : "s";
-  const daySec = Math.round(TRISOLARIS_BASE_DAY_SEC / Math.max(0.05, tripleSpeed));
-  const orbitalElapsed = formatEarthDuration(
-    sim.time * presetDaysPerSimUnit(triplePreset),
-    locale,
-  );
   const renderedAlt = (rawDeg: number) =>
     Math.max(-85, Math.min(85, rawDeg + surfaceSkyAltOffsetDeg));
   const visibleSunsCount = sky.stars.filter((s) => renderedAlt(s.altitudeDeg) > 0).length;
@@ -70,7 +49,7 @@ export function SurfaceSkyControls({ depth }: { depth: DepthLevel }) {
         : "border-ok/45 bg-ok/12 text-ok";
 
   return (
-    <div className="space-y-3">
+    <>
       <div className={`rounded-xl border px-3 py-2 text-[11px] leading-snug font-medium sm:text-xs ${eraCls}`}>
         {eraText}
       </div>
@@ -102,74 +81,49 @@ export function SurfaceSkyControls({ depth }: { depth: DepthLevel }) {
           </div>
         </div>
       </div>
+    </>
+  );
+}
 
-      <SegmentedControl
-        colsClass="grid-cols-2"
-        value={triplePreset}
-        onChange={(id) => patch({ triplePreset: id })}
-        options={TRIPLE_PRESET_IDS.map((id) => ({
-          id,
-          label: ui.presets[id],
-        }))}
-      />
+function SurfaceSkySpeedSummary({
+  triplePreset,
+  tripleSpeed,
+}: {
+  triplePreset: (typeof TRIPLE_PRESET_IDS)[number];
+  tripleSpeed: number;
+}) {
+  const { locale, simTime } = useObservatoryStore(
+    useShallow((s) => ({ locale: s.locale, simTime: s.sim.time })),
+  );
+  const solUnit = locale === "ru" ? "сут." : locale === "zh-CN" ? "日" : "sol";
+  const secUnit = locale === "ru" ? "с" : locale === "zh-CN" ? "秒" : "s";
+  const daySec = Math.round(TRISOLARIS_BASE_DAY_SEC / Math.max(0.05, tripleSpeed));
+  const orbitalElapsed = formatEarthDuration(
+    simTime * presetDaysPerSimUnit(triplePreset),
+    locale,
+  );
+  return (
+    <span className="ml-auto font-mono-tabular text-[10px] text-ink-muted">
+      1 {solUnit} ≈ {daySec} {secUnit} · {orbitalElapsed}
+    </span>
+  );
+}
 
-      <div className="space-y-2 rounded-xl border border-white/10 bg-white/4 p-2.5">
-        <SliderControl
-          label={ui.surfaceZoomLabel}
-          valueText={`${(54 / Math.max(14, surfaceFov)).toFixed(1)}× (${surfaceFov.toFixed(0)}°)`}
-          tone="cyan"
-          min={1.0}
-          max={4.0}
-          step={0.1}
-          value={Math.min(4.0, Math.max(1.0, 54 / Math.max(14, surfaceFov)))}
-          onChange={(mag) => patch({ surfaceFov: Math.max(14, Math.min(80, Math.round((54 / mag) * 10) / 10)) })}
-        />
+function SurfaceSkyFooterTelemetry({ depth }: { depth: DepthLevel }) {
+  const { locale, surfaceSkyAltOffsetDeg, sim } = useObservatoryStore(
+    useShallow((s) => ({
+      locale: s.locale,
+      surfaceSkyAltOffsetDeg: s.surfaceSkyAltOffsetDeg,
+      sim: s.sim,
+    })),
+  );
+  const ui = UI_STRINGS[locale];
+  const sky = sim.sky;
+  const renderedAlt = (rawDeg: number) =>
+    Math.max(-85, Math.min(85, rawDeg + surfaceSkyAltOffsetDeg));
 
-        <div className="grid grid-cols-2 gap-1.5">
-          {(
-            [
-              { id: "ziggurat", label: ui.aimZiggurat },
-              { id: "sun-0", label: ui.aimSunA },
-              { id: "sun-1", label: ui.aimSunB },
-              { id: "sun-2", label: ui.aimSunC },
-            ] as { id: SurfaceAimTarget; label: string }[]
-          ).map((item) => (
-            <button
-              key={item.id}
-              type="button"
-              data-testid={`aim-${item.id}`}
-              title={item.label}
-              onClick={() => requestSurfaceAim(item.id)}
-              className="flex min-w-0 items-center justify-center gap-1 rounded-lg border border-white/12 bg-white/5 px-2 py-1.5 text-[11px] leading-tight text-ink-secondary transition hover:border-amber/50 hover:text-amber-bright"
-            >
-              <Compass size={11} className="shrink-0" />
-              <span className="text-center leading-tight">{item.label}</span>
-            </button>
-          ))}
-        </div>
-
-        <div className="flex flex-wrap items-center gap-1.5">
-          {[0.25, 1, 3].map((spd) => (
-            <button
-              key={spd}
-              type="button"
-              aria-pressed={Math.abs(tripleSpeed - spd) < 0.08}
-              onClick={() => patch({ tripleSpeed: spd })}
-              className={`rounded-lg border px-2 py-1 text-[11px] font-mono-tabular transition ${
-                Math.abs(tripleSpeed - spd) < 0.08
-                  ? "border-amber/60 bg-amber/15 text-amber-bright"
-                  : "border-white/12 bg-white/4 text-ink-secondary hover:bg-white/10"
-              }`}
-            >
-              {spd}×
-            </button>
-          ))}
-          <span className="ml-auto font-mono-tabular text-[10px] text-ink-muted">
-            1 {solUnit} ≈ {daySec} {secUnit} · {orbitalElapsed}
-          </span>
-        </div>
-      </div>
-
+  return (
+    <>
       <div className="grid grid-cols-2 gap-1.5 font-mono-tabular text-xs">
         <div className="obs-card rounded-xl px-2.5 py-1.5">
           <div className="text-[11px] text-ink-muted">{ui.fluxLabel}</div>
@@ -209,6 +163,104 @@ export function SurfaceSkyControls({ depth }: { depth: DepthLevel }) {
           ))}
         </div>
       )}
+    </>
+  );
+}
+
+export function SurfaceSkyControls({ depth }: { depth: DepthLevel }) {
+  const {
+    locale,
+    triplePreset,
+    tripleSpeed,
+    surfaceFov,
+    requestSurfaceAim,
+    patch,
+  } = useObservatoryStore(
+    useShallow((s) => ({
+      locale: s.locale,
+      triplePreset: s.triplePreset,
+      tripleSpeed: s.tripleSpeed,
+      surfaceFov: s.surfaceFov,
+      requestSurfaceAim: s.requestSurfaceAim,
+      patch: s.patch,
+    })),
+  );
+
+  const ui = UI_STRINGS[locale];
+
+  return (
+    <div className="space-y-3">
+      <SurfaceSkyHeaderReadout />
+
+      <SegmentedControl
+        colsClass="grid-cols-2"
+        value={triplePreset}
+        onChange={(id) => patch({ triplePreset: id })}
+        options={TRIPLE_PRESET_IDS.map((id) => ({
+          id,
+          label: ui.presets[id],
+        }))}
+      />
+
+      <div className="space-y-2 rounded-xl border border-white/10 bg-white/4 p-2.5">
+        <SliderControl
+          label={ui.surfaceZoomLabel}
+          valueText={`${(54 / Math.max(14, surfaceFov)).toFixed(1)}× (${surfaceFov.toFixed(0)}°)`}
+          tone="cyan"
+          min={1.0}
+          max={4.0}
+          step={0.1}
+          value={Math.min(4.0, Math.max(1.0, 54 / Math.max(14, surfaceFov)))}
+          onChange={(mag) => patch({ surfaceFov: Math.max(14, Math.min(80, Math.round((54 / mag) * 10) / 10)) })}
+        />
+
+        <div className="grid grid-cols-2 gap-1.5">
+          {(
+            [
+              { id: "ziggurat", label: ui.aimZiggurat },
+              { id: "colonnade", label: ui.aimColonnade },
+              { id: "sun-0", label: ui.aimSunA },
+              { id: "sun-1", label: ui.aimSunB },
+              { id: "sun-2", label: ui.aimSunC },
+            ] as { id: SurfaceAimTarget; label: string }[]
+          ).map((item, idx) => (
+            <button
+              key={item.id}
+              type="button"
+              data-testid={`aim-${item.id}`}
+              title={item.label}
+              onClick={() => requestSurfaceAim(item.id)}
+              className={`flex min-w-0 items-center justify-center gap-1 rounded-lg border border-white/12 bg-white/5 px-2 py-1.5 text-[11px] leading-tight text-ink-secondary transition hover:border-amber/50 hover:text-amber-bright ${
+                idx === 4 ? "col-span-2" : ""
+              }`}
+            >
+              <Compass size={11} className="shrink-0" />
+              <span className="text-center leading-tight">{item.label}</span>
+            </button>
+          ))}
+        </div>
+
+        <div className="flex flex-wrap items-center gap-1.5">
+          {[0.25, 1, 3].map((spd) => (
+            <button
+              key={spd}
+              type="button"
+              aria-pressed={Math.abs(tripleSpeed - spd) < 0.08}
+              onClick={() => patch({ tripleSpeed: spd })}
+              className={`rounded-lg border px-2 py-1 text-[11px] font-mono-tabular transition ${
+                Math.abs(tripleSpeed - spd) < 0.08
+                  ? "border-amber/60 bg-amber/15 text-amber-bright"
+                  : "border-white/12 bg-white/4 text-ink-secondary hover:bg-white/10"
+              }`}
+            >
+              {spd}×
+            </button>
+          ))}
+          <SurfaceSkySpeedSummary triplePreset={triplePreset} tripleSpeed={tripleSpeed} />
+        </div>
+      </div>
+
+      <SurfaceSkyFooterTelemetry depth={depth} />
     </div>
   );
 }

@@ -117,6 +117,13 @@ def export_clean_glb(
             if o != root and o.parent is None:
                 o.location = (o.location - center) * scale
                 o.scale = o.scale * scale
+                if o.type == "MESH":
+                    bpy.ops.object.select_all(action="DESELECT")
+                    o.select_set(True)
+                    bpy.context.view_layer.objects.active = o
+                    # Apply scale & rotation everywhere; keep pivot for rotating centrifuge nodes
+                    is_rotor = bool(re.search(r"_(centrifuge|rotor_ports)$", o.name))
+                    bpy.ops.object.transform_apply(location=not is_rotor, rotation=True, scale=True)
                 o.parent = root
     else:
         root = bpy.data.objects.new(root_name, None)
@@ -171,17 +178,18 @@ def bake_ao_and_bevel_normals(
     scene.render.bake.use_clear = True
     scene.render.bake.target = "IMAGE_TEXTURES"
 
-    # Join meshes per material first so draw calls stay low & UVs never overlap
-    by_mat: dict[str, list[bpy.types.Object]] = {}
+    # Join meshes per (rotor_group, material) so draw calls stay low & rotating hubs keep their own node
+    by_mat: dict[tuple[str, str], list[bpy.types.Object]] = {}
     for o in objs:
         if o.type != "MESH" or not o.data.polygons:
             continue
         mat = o.data.materials[0] if o.data.materials else None
         key = mat.name if mat else "__default"
-        by_mat.setdefault(key, []).append(o)
+        rgrp = str(o.get("rotor_group", ""))
+        by_mat.setdefault((rgrp, key), []).append(o)
 
     merged_objs: list[bpy.types.Object] = []
-    for key, group in by_mat.items():
+    for (rgrp, key), group in by_mat.items():
         bpy.ops.object.select_all(action="DESELECT")
         for g in group:
             g.select_set(True)
@@ -189,13 +197,26 @@ def bake_ao_and_bevel_normals(
         if len(group) > 1:
             bpy.ops.object.join()
             joined = bpy.context.view_layer.objects.active
-            joined.name = f"{asset_id}_{key}"
+            joined.name = f"{asset_id}_{rgrp}" if rgrp else f"{asset_id}_{key}"
         else:
             joined = group[0]
+            if rgrp:
+                joined.name = f"{asset_id}_{rgrp}"
         cad = "bake_size" in joined.data.materials[0]
         arch = asset_id == "trisolaris_citadel"
-        # Keep the rotation axis at the assembly origin, not the first spoke.
-        bpy.ops.object.transform_apply(location=cad and not arch, rotation=True, scale=True)
+        is_rotor = bool(rgrp)
+        # Keep the rotation axis at the assembly origin (or rotor pivot)
+        bpy.ops.object.transform_apply(location=(cad and not arch and not is_rotor), rotation=True, scale=True)
+        if is_rotor:
+            # Place rotor origin cleanly on the central spin axis (Y=0, Z=0) at its mean X
+            deps = bpy.context.evaluated_depsgraph_get()
+            bb = [joined.matrix_world @ Vector(c) for c in joined.evaluated_get(deps).bound_box]
+            cx = 0.5 * (min(v.x for v in bb) + max(v.x for v in bb))
+            pivot = Vector((cx, 0.0, 0.0))
+            for v in joined.data.vertices:
+                v.co = (joined.matrix_world @ v.co) - pivot
+            joined.matrix_world = Matrix.Translation(pivot)
+            joined.data.update()
         if arch:
             ensure_sharp_edges(joined, angle_deg=35.0)
         smooth_and_uv(joined, margin=0.004 if (cad and not arch) else 0.012 if arch else 0.025)
@@ -294,6 +315,7 @@ def make_pbr_mat(
 ) -> bpy.types.Material:
     mat = bpy.data.materials.new(name=name)
     mat.use_nodes = True
+    mat.use_backface_culling = True
     nodes = mat.node_tree.nodes
     links = mat.node_tree.links
     bsdf = next(n for n in nodes if n.type == "BSDF_PRINCIPLED")
@@ -643,87 +665,40 @@ def ball(name, center, radius, mat):
 def ring(center, radius, tube, mat, rotation=(0, 0, 0)):
     bpy.ops.mesh.primitive_torus_add(major_radius=radius, minor_radius=tube, major_segments=36,
                                      minor_segments=6, location=center, rotation=rotation)
-    bpy.context.active_object.data.materials.append(mat)
+    obj = bpy.context.active_object
+    obj.data.materials.append(mat)
+    return obj
 
 
 def radial(x, radius, angle):
     return (x, radius * math.cos(angle), radius * math.sin(angle))
 
 
-def wheel(x, radius, width, case, light, count=16):
+def wheel(x, radius, width, case, light, count=16, rotor_group: str | None = None):
     # Chord-mounted pressure modules, with a continuous inboard service duct.
-    ring((x, 0, 0), radius - .014, .009, case, X_AXIS)
+    r_obj = ring((x, 0, 0), radius - .014, .009, case, X_AXIS)
+    if rotor_group and r_obj:
+        r_obj["rotor_group"] = rotor_group
     for i in range(count):
         a = math.tau * i / count
         chord = 1.87 * radius * math.tan(math.pi / count)
-        create_box("segment", (width, .031, chord), radial(x, radius, a), case, (a, 0, 0), .004)
-        create_box("aperture", (width * .24, .004, chord * .83), radial(x, radius+.016, a), light, (a, 0, 0))
+        seg = create_box("segment", (width, .031, chord), radial(x, radius, a), case, (a, 0, 0), .004)
+        ap = create_box("aperture", (width * .24, .004, chord * .83), radial(x, radius+.016, a), light, (a, 0, 0))
+        if rotor_group:
+            seg["rotor_group"] = rotor_group
+            ap["rotor_group"] = "rotor_ports"
         if i % 4 == 0:
             for offset in (-.48, .48):
-                beam("pylon", radial(x + offset * width, .045, a), radial(x, radius, a), .006, case)
+                pyl = beam("pylon", radial(x + offset * width, .045, a), radial(x, radius, a), .006, case)
+                if rotor_group and pyl:
+                    pyl["rotor_group"] = rotor_group
 
 
-def bake_cad(name, radius=.002):
+def bake_cad(name, radius=.002, bake_albedo=False, webp_quality=78):
     parts = [o for o in bpy.context.scene.objects if o.type == 'MESH']
     print(f"[CAD] {name}: {len(parts)} components")
-    bake_ao_and_bevel_normals(parts, name, res=512, bevel_radius=radius)
-    export_clean_glb(os.path.join(MODELS_DIR, name + '.glb'), name + '_root', webp_quality=84)
-
-
-def build_dreadnought_hero() -> None:
-    reset_scene()
-    armor = finish('titanium', (.51, .60, .68), 512)
-    gunmetal = finish('gunmetal', (.085, .12, .16), 512)
-    graphite = finish('graphite', (.025, .034, .045), 256, .4, .54)
-    tanks = finish('cryo', (.78, .53, .24), 256, .83, .23)
-    deck = finish('deck_windows', (1, .56, .19), glow=2.2)
-    hot = finish('coolant', (1, .115, .018), glow=1.6)
-    ion = finish('throat', (.28, .72, 1), glow=2.5)
-
-    # Overlapping octagonal skirts leave dark seams between the blast shields.
-    create_cyl('bulkhead', .125, .072, .32, 8, (.361, 0, 0), gunmetal, X_AXIS)
-    for x, r, tip, length in [(.285, .139, .122, .08), (.395, .154, .127, .10),
-                              (.476, .129, .066, .056), (.532, .068, .016, .055)]:
-        create_cyl('shield', r, tip, length, 8, (x, 0, 0), armor, X_AXIS)
-    for i in range(8):
-        a = (i+.5) * math.pi/4
-        create_box('cheek', (.105, .018, .085), radial(.348, .133, a), gunmetal, (a, 0, 0), .005)
-        create_box('pauldron', (.076, .016, .069), radial(.345, .146, a), armor, (a, 0, 0), .004)
-    create_box('citadel', (.14, .117, .072), (.266, 0, .13), gunmetal, bevel_width=.012)
-    create_box('visor', (.15, .131, .018), (.269, 0, .17), armor, bevel_width=.005)
-    for side in (-1, 1):
-        for j in range(5):
-            create_box('bridge', (.018, .004, .007), (.216+.024*j, side*.059, .151), deck)
-        for x in (.27, .409):
-            create_cyl('turret', .028, .021, .031, 8, (x, side*.101, .117), gunmetal)
-            for dy in (-.009, .009):
-                create_box('rail', (.082, .006, .008), (x+.027, side*.101+dy, .134), armor, (0, -.14, 0))
-
-    create_cyl('keel', .03, .03, .62, 8, (-.05, 0, 0), gunmetal, X_AXIS)
-    for i in range(4):
-        a = i*math.pi/2 + math.pi/4
-        beam('spar', radial(-.36, .078, a), radial(.25, .078, a), .008, armor)
-        for j in range(6):
-            x = -.36 + .1*j
-            beam('diagonal', radial(x, .078, a), radial(x+.1, .078, a+math.pi/2), .0045, gunmetal)
-        for x in (.103, .19):
-            ball('dewar', radial(x, .075, a+math.pi/4), .041, tanks)
-        for j in range(11):
-            create_box('radiator', (.015, .246, .009), radial(-.395+j*.018, .231, a), graphite,
-                       (a, 0, 0), .0015)
-        for r in (.12, .34):
-            create_box('header', (.207, .009, .013), radial(-.305, r, a), hot, (a, 0, 0))
-        beam('supply', radial(-.405, .09, a), radial(-.405, .354, a), .007, armor)
-    for x in (-.129, .005):
-        wheel(x, .178, .059, armor, deck)
-    create_cyl('manifold', .113, .127, .107, 12, (-.387, 0, 0), gunmetal, X_AXIS)
-    for y in (-.055, .055):
-        for z in (-.055, .055):
-            create_cyl('nozzle', .048, .028, .114, 16, (-.495, y, z), graphite, X_AXIS, False)
-            for x, r in [(-.55, .046), (-.52, .043), (-.482, .036)]:
-                ring((x, y, z), r, .006, armor, X_AXIS)
-            create_cyl('pinch', .037, .028, .025, 16, (-.522, y, z), ion, X_AXIS)
-    bake_cad('dreadnought_hero')
+    bake_ao_and_bevel_normals(parts, name, res=512, bevel_radius=radius, bake_albedo=bake_albedo)
+    export_clean_glb(os.path.join(MODELS_DIR, name + '.glb'), name + '_root', webp_quality=webp_quality)
 
 
 # ---------------------------------------------------------------------------
@@ -794,151 +769,197 @@ def build_droplet_strongforce() -> None:
 
 
 # ---------------------------------------------------------------------------
-# 4. O'NEILL BUNKER CITY (Act 01 Bunker Era)
+# 4. O'NEILL BUNKER CITY (Act 01 Bunker Era — Recessed Valleys + Whipple Shield)
 # ---------------------------------------------------------------------------
 def build_bunker_oneill() -> None:
     reset_scene()
-    shell = finish('ceramic', (.62, .69, .73), 512, .56)
-    dark = finish('spaceframe', (.046, .071, .098))
-    silver = finish('mirror', (.66, .84, .95), 256, .93, .14)
-    warm = finish('city_lights', (1, .52, .17), glow=2.1)
-    create_cyl('pressure_vessel', .131, .131, .86, 36, (0, 0, 0), dark, Y_AXIS)
+    shell = make_pbr_mat('ceramic', (.62, .69, .74), 0.36, 0.56, noise_scale=28.0, bump_strength=0.11, noise_color_shift=0.10)
+    shell["bake_size"] = 512
+    dark = make_pbr_mat('spaceframe', (.055, .082, .112), 0.42, 0.78, noise_scale=26.0, bump_strength=0.09, noise_color_shift=0.08)
+    dark["bake_size"] = 384
+    silver = finish('mirror', (.70, .86, .96), 256, .94, .12)
+    warm = finish('city_lights', (1.0, .58, .20), glow=2.2)
+
+    # Inner recessed core pressure drum so sunlit habitat valleys sit visibly depressed below armor shell
+    create_cyl('pressure_vessel', .122, .122, .86, 36, (0, 0, 0), dark, Y_AXIS)
+    # Forward conical Whipple micrometeoroid/photoid-debris shield & aft docking hub
     for side in (-1, 1):
-        create_cyl('end_cap', .144, .067, .082, 24, (0, side*.465, 0), shell, (-side*math.pi/2, 0, 0))
-        create_cyl('zero_g', .055, .055, .098, 16, (0, side*.54, 0), dark, Y_AXIS)
-        for y in (.52, .555, .586):
-            ring((0, side*y, 0), .054, .006, shell, Y_AXIS)
-    for y in (-.419, -.21, 0, .21, .419):
-        ring((0, y, 0), .144, .007, shell, Y_AXIS)
+        create_cyl('end_cap', .148, .064, .092, 28, (0, side*.470, 0), shell, (-side*math.pi/2, 0, 0))
+        create_cyl('zero_g', .052, .052, .112, 18, (0, side*.550, 0), dark, Y_AXIS)
+        for y in (.515, .555, .592):
+            ring((0, side*y, 0), .055, .0065, shell, Y_AXIS)
+        # Illuminated axial airlock collar
+        ring((0, side*.604, 0), .036, .0045, warm, Y_AXIS)
+    # Forward multi-layer Whipple bumper cone (+Y bow)
+    create_cyl('whipple_cone', .162, .058, .056, 24, (0, .448, 0), shell, (-math.pi/2, 0, 0))
+    for k in range(6):
+        a = k * (math.tau / 6.0)
+        beam('whipple_strut', (.144*math.cos(a), .418, .144*math.sin(a)), (.158*math.cos(a), .448, .158*math.sin(a)), .005, dark)
+
+    # Heavy structural load-bearing titanium stiffening hoops
+    for y in (-.422, -.28, -.14, 0, .14, .28, .422):
+        ring((0, y, 0), .147, .0075, shell, Y_AXIS)
+
     for i in range(18):
         a = math.tau*i/18
         u = Vector((math.cos(a), 0, math.sin(a)))
         rot = (0, -a, 0)
         if i % 6:
-            create_box('shield', (.009, .84, .043), u*.134, shell, rot)
-            create_box('rib', (.016, .85, .007), u*.14, dark, rot)
+            # Thick armored regolith/titanium hull band with beveled seam ribs
+            create_box('shield', (.016, .84, .044), u*.138, shell, rot, bevel_width=.0025)
+            create_box('rib', (.020, .85, .0075), u*.144, dark, rot)
         else:
+            # Recessed illuminated metropolitan habitat valley framed by side bulkheads
+            for side_off in (-.023, .023):
+                tang = Vector((-math.sin(a), 0, math.cos(a)))
+                create_box('valley_wall', (.018, .84, .007), u*.132 + tang*side_off, dark, rot)
             for j in range(24):
-                create_box('district', (.004, .028, .032), u*.132+Vector((0, -.391+j*.034, 0)), warm, rot)
-            # Local Y runs up the mirror; the X-negative face looks into the valley.
-            hinge = u*.151 + Vector((0, -.395, 0))
+                # Alternating sunlit city districts & transverse bridge viaducts
+                y_dist = -.391 + j*.034
+                create_box('district', (.005, .026, .034), u*.125 + Vector((0, y_dist, 0)), warm, rot)
+                if j % 4 == 0:
+                    create_box('viaduct', (.014, .005, .042), u*.133 + Vector((0, y_dist + .017, 0)), shell, rot)
+            # Hinged 45-degree solar reflector mirror wing + cross-braced jackscrews
+            hinge = u*.152 + Vector((0, -.395, 0))
             mat = Matrix.Rotation(-a, 3, 'Y') @ Matrix.Rotation(-math.pi/4, 3, 'Z')
             def point(x, y, z):
                 return hinge + mat @ Vector((x, y, z))
             for j in range(6):
-                create_box('petal', (.009, .063, .147), point(0, .033+j*.066, 0), silver, mat.to_euler())
+                create_box('petal', (.009, .063, .149), point(0, .033+j*.066, 0), silver, mat.to_euler(), bevel_width=.0015)
                 sign = (-1)**j
-                beam('web', point(.009, j*.066, .068*sign), point(.009, (j+1)*.066, -.068*sign), .004, dark)
-            for z in (-.071, .071):
+                beam('web', point(.009, j*.066, .068*sign), point(.009, (j+1)*.066, -.068*sign), .0042, dark)
+            for z in (-.072, .072):
                 beam('sill', point(.006, 0, z), point(.006, .396, z), .006, dark)
-                beam('jack', point(.005, .245, z), point(-.24, .20, z), .004, dark)
+                beam('jack', point(.005, .245, z), point(-.24, .20, z), .0045, dark)
         if i % 6 == 3:
-            for j in range(7):
-                create_box('fin', (.102, .037, .009), u*.19+Vector((0, .09+j*.049, 0)), dark, rot)
-    bake_cad('bunker_oneill')
+            # Aft waste-heat radiator fins with support spines
+            beam('rad_spine', u*.144 + Vector((0, .06, 0)), u*.245 + Vector((0, .42, 0)), .005, shell)
+            for j in range(8):
+                create_box('fin', (.108, .036, .0085), u*.194 + Vector((0, .075+j*.046, 0)), dark, rot, bevel_width=.0015)
+    bake_cad('bunker_oneill', radius=.002, bake_albedo=True)
 
 
 # ---------------------------------------------------------------------------
-# 5. SPACE ELEVATOR ORBITAL TERMINAL (Act 01 Crisis Era)
+# 5. SPACE ELEVATOR ORBITAL TERMINAL (Act 01 Crisis Era — Hollow Bore + Spinning Centrifuge)
 # ---------------------------------------------------------------------------
 def build_space_elevator_terminal() -> None:
     reset_scene()
-    # Consolidated to 4 crisp PBR material classes (score 100/100 draw budget)
-    alloy = finish('alloy', (.63, .7, .76), 512)
-    carbon = finish('gantry', (.06, .1, .13), 256)
-    cells = finish('arrays', (.035, .105, .32), 256, .42, .25)
-    beacon = finish('collector', (.2, .77, 1), glow=1.7)
-    create_cyl('spindle', .056, .056, .42, 16, (0, 0, 0), carbon, X_AXIS)
-    for x in (-.091, -.033, .025):
-        create_cyl('deck', .12, .132, .041, 12, (x, 0, 0), alloy, X_AXIS)
-        create_cyl('strip', .113, .113, .009, 12, (x+.025, 0, 0), beacon, X_AXIS)
-    wheel(.101, .223, .055, alloy, beacon)
-    for x in (-.24, -.185, .202, .268):
-        create_cyl('clamp', .047, .047, .019, 12, (x, 0, 0), alloy, X_AXIS)
-    for r in (.105, .121, .137):
-        ring((-.18, 0, 0), r, .006, beacon if r == .121 else alloy, X_AXIS)
+    alloy = make_pbr_mat('alloy', (.64, .71, .77), 0.28, 0.78, noise_scale=28.0, bump_strength=0.10, noise_color_shift=0.09)
+    alloy["bake_size"] = 384
+    # Deep indigo-graphite PV/carbon composite for gantry bore + solar wings (keeps total GLB <= 4 prims -> 100/100)
+    cells = make_pbr_mat('arrays', (.042, .105, .26), 0.28, 0.56, noise_scale=38.0, bump_strength=0.11, noise_color_shift=0.12)
+    cells["bake_size"] = 384
+    beacon = finish('collector', (.24, .80, 1.0), glow=1.85)
+
+    # Hollow annular CNT tether bore (open central conduit for climber cars, framed by 4 electromagnetic brake rails)
+    for x_ring in (-.26, -.19, -.12, -.04, .03, .11, .19, .265):
+        ring((x_ring, 0, 0), .054, .0095, cells, X_AXIS)
     for i in range(4):
-        a = math.pi*i/2
-        beam('guide', radial(-.267, .036, a), radial(.268, .036, a), .008, carbon)
-        beam('collector_arm', radial(-.18, .036, a), radial(-.18, .14, a), .007, alloy)
-        beam('mast', radial(.17, .038, a), radial(.268, .038, a+math.pi/2), .006, alloy)
-    for side in (-1, 1):
-        beam('wing', (-.035, 0, 0), (-.035, side*.542, 0), .012, carbon)
+        a = math.pi * i / 2
+        beam('guide', radial(-.275, .048, a), radial(.275, .048, a), .0085, cells)
+        beam('clamp_jaw', radial(-.245, .034, a + math.pi/4), radial(.245, .034, a + math.pi/4), .0055, alloy)
         for j in range(6):
-            for z in (-.065, .065):
-                create_box('cell', (.009, .054, .118), (-.035, side*(.224+j*.059), z), cells)
-        z = side*.169
-        create_cyl('transfer', .036, .031, .12, 14, (-.036, 0, z), alloy, X_AXIS)
-        create_cyl('cabin', .031, .01, .043, 14, (.045, 0, z), carbon, X_AXIS)
-        create_box('delta', (.055, .123, .012), (-.064, 0, z), alloy, bevel_width=.005)
-        beam('airlock', (-.045, 0, side*.11), (-.045, 0, z), .02, carbon)
-    bake_cad('space_elevator_terminal')
+            x0 = -.24 + j * .08
+            beam('bore_diag', radial(x0, .052, a), radial(x0 + .08, .052, a + math.pi/2), .004, alloy)
+        beam('collector_arm', radial(-.185, .052, a), radial(-.185, .145, a), .007, alloy)
+        beam('mast', radial(.175, .052, a), radial(.270, .052, a + math.pi/2), .006, alloy)
+
+    # Annular operations decks surrounding (not plugging!) the tether bore
+    for x in (-.095, -.033, .028):
+        ring((x, 0, 0), .118, .024, alloy, X_AXIS)
+        ring((x + .022, 0, 0), .122, .006, beacon, X_AXIS)
+
+    # Rotating habitat centrifuge kept as distinct 4th prim (`*_centrifuge`) for live X-axis spin in SolarEraStructures
+    alloy_rotor = make_pbr_mat('alloy_rotor', (.68, .75, .82), 0.24, 0.82, noise_scale=30.0, bump_strength=0.10, noise_color_shift=0.08)
+    alloy_rotor["bake_size"] = 256
+    r_inner = ring((.112, 0, 0), .214, .0095, alloy_rotor, X_AXIS)
+    r_inner["rotor_group"] = "centrifuge"
+    for i in range(16):
+        a = math.tau * i / 16
+        chord = 1.87 * .228 * math.tan(math.pi / 16)
+        seg = create_box("cent_seg", (.056, .032, chord), radial(.112, .228, a), alloy_rotor, (a, 0, 0), .004)
+        seg["rotor_group"] = "centrifuge"
+        if i % 4 == 0:
+            for offset in (-.48, .48):
+                pyl = beam("cent_pylon", radial(.112 + offset * .056, .056, a), radial(.112, .228, a), .0065, alloy_rotor)
+                pyl["rotor_group"] = "centrifuge"
+    ring((.112, 0, 0), .246, .0055, beacon, X_AXIS)
+
+    # Laser power-beaming collector rings at nadir (-X) end
+    for r in (.105, .124, .144):
+        ring((-.185, 0, 0), r, .0065, beacon if r == .124 else alloy, X_AXIS)
+
+    # Twin GaAs photovoltaic wings + docked orbital transfer shuttles
+    for side in (-1, 1):
+        beam('wing', (-.035, side*.11, 0), (-.035, side*.555, 0), .012, cells)
+        for j in range(6):
+            for z in (-.066, .066):
+                create_box('cell', (.009, .054, .120), (-.035, side*(.224+j*.059), z), cells, bevel_width=.0015)
+        z = side * .172
+        create_cyl('transfer', .036, .031, .122, 14, (-.036, 0, z), alloy, X_AXIS)
+        create_cyl('cabin', .031, .010, .045, 14, (.046, 0, z), cells, X_AXIS)
+        create_box('delta', (.056, .126, .012), (-.064, 0, z), alloy, bevel_width=.004)
+        beam('airlock', (-.045, 0, side*.112), (-.045, 0, z), .018, cells)
+    bake_cad('space_elevator_terminal', radius=.002, bake_albedo=True, webp_quality=72)
 
 
 def build_tiangong_css() -> None:
+    """Act 01 Real-2026 Tiangong CSS (T-config + Chinarm robotic arm + cupola + S-band HGA + GaAs blankets)."""
     reset_scene()
-    white = finish('thermal_blanket', (.87, .88, .84), 512, .19, .46)
-    trim = finish('hatches', (.08, .12, .17))
-    gold = finish('busbars', (.89, .48, .075), 256, .82, .26)
-    blue = finish('photovoltaic', (.026, .091, .28), 256, .5, .24)
-    ball('docking_node', (0, 0, 0), .052, white)
-    # Lab axes run across the node, Tianhe and the two visitors run fore/aft.
+    white = make_pbr_mat('thermal_blanket', (.88, .89, .85), 0.44, 0.18, noise_scale=30.0, bump_strength=0.09, noise_color_shift=0.06)
+    white["bake_size"] = 512
+    trim = make_pbr_mat('hatches', (.085, .125, .175), 0.36, 0.74, noise_scale=28.0, bump_strength=0.08, noise_color_shift=0.06)
+    trim["bake_size"] = 256
+    gold = finish('busbars', (.89, .50, .085), 256, .84, .24)
+    blue = make_pbr_mat('photovoltaic', (.024, .096, .31), 0.22, 0.50, noise_scale=44.0, bump_strength=0.10, noise_color_shift=0.12)
+    blue["bake_size"] = 384
+
+    ball('docking_node', (0, 0, 0), .054, white)
+    # Wentian & Mengtian lab modules along +/-X
     for side, name in [(-1, 'Wentian'), (1, 'Mengtian')]:
-        create_cyl(name, .041, .041, .252, 20, (side*.176, 0, 0), white, X_AXIS)
-        for x in (.048, .088, .219, .295):
-            ring((x*side, 0, 0), .04, .0037, trim, X_AXIS)
-        create_cyl('trunk', .033, .033, .062, 12, (.331*side, 0, 0), gold, X_AXIS)
-        create_box('equipment', (.124, .034, .014), (.16*side, 0, .042), white)
+        create_cyl(name, .042, .042, .254, 22, (side*.178, 0, 0), white, X_AXIS)
+        for x in (.048, .092, .165, .225, .298):
+            ring((x*side, 0, 0), .042, .0038, trim, X_AXIS)
+        create_cyl('trunk', .034, .034, .064, 14, (.334*side, 0, 0), gold, X_AXIS)
+        create_box('equipment', (.126, .036, .016), (.16*side, 0, .044), white, bevel_width=.002)
+        # Dual flexible GaAs wing blankets per lab module
         for direction in (-1, 1):
-            # Two flexible blankets per wing, divided by a common deployment mast.
-            beam('mast', (.338*side, 0, 0), (.338*side, direction*.529, 0), .004, gold)
+            beam('mast', (.340*side, 0, 0), (.340*side, direction*.532, 0), .0042, gold)
             for dx in (-.035, .035):
-                x = .338*side+dx
-                create_box('frame', (.065, .473, .002), (x, direction*.291, 0), gold)
+                x = .340*side + dx
+                create_box('frame', (.066, .475, .0022), (x, direction*.292, 0), gold)
                 for j in range(12):
-                    create_box('blanket', (.061, .036, .003), (x, direction*(.075+j*.0393), 0), blue)
-    for y, r1, r2, length, mat in [(-.1, .032, .032, .12, white), (-.18, .045, .032, .04, white),
-                                  (-.249, .045, .045, .1, white), (-.314, .034, .034, .036, trim),
-                                  (-.385, .034, .034, .11, white), (-.462, .024, .034, .05, gold),
-                                  (.078, .022, .022, .06, white), (.128, .021, .031, .043, trim),
-                                  (.182, .029, .029, .069, white)]:
-        create_cyl('Tianzhou' if y < -.33 else 'Shenzhou' if y > 0 else 'Tianhe', r1, r2, length, 20, (0, y, 0), mat, Y_AXIS)
-    for y in (-.29, -.206, -.15, -.052, .056, .207):
-        ring((0, y, 0), .045 if y < -.2 else .031, .003, trim, Y_AXIS)
-    for y in (-.45, .184):
+                    create_box('blanket', (.061, .036, .0032), (x, direction*(.076+j*.0394), 0), blue)
+
+    # Tianhe core + Shenzhou crew ship (+Y) + Tianzhou cargo ship (-Y)
+    for y, r1, r2, length, mat in [(-.10, .033, .033, .122, white), (-.182, .046, .033, .042, white),
+                                  (-.252, .046, .046, .102, white), (-.316, .035, .035, .036, trim),
+                                  (-.388, .035, .035, .112, white), (-.465, .025, .035, .052, gold),
+                                  (.079, .023, .023, .062, white), (.130, .022, .032, .044, trim),
+                                  (.185, .030, .030, .070, white)]:
+        create_cyl('Tianzhou' if y < -.33 else 'Shenzhou' if y > 0 else 'Tianhe', r1, r2, length, 22, (0, y, 0), mat, Y_AXIS)
+    for y in (-.292, -.208, -.150, -.052, .056, .209):
+        ring((0, y, 0), .046 if y < -.2 else .032, .0032, trim, Y_AXIS)
+
+    # Canonical Chinarm 10m robotic arm articulated across Tianhe -> Wentian dorsal hull
+    beam('chinarm_seg1', (0, -.12, .046), (-.065, -.04, .092), .0065, white)
+    ball('chinarm_elbow', (-.065, -.04, .092), .011, gold)
+    beam('chinarm_seg2', (-.065, -.04, .092), (-.155, .012, .068), .0060, white)
+    ball('chinarm_wrist', (-.155, .012, .068), .0095, trim)
+
+    # Nadir/dorsal observation cupola dome + dorsal S-band parabolic relay dish
+    create_cyl('cupola_base', .022, .016, .022, 12, (-.115, 0, -.048), trim)
+    ball('cupola_dome', (-.115, 0, -.058), .015, blue)
+    beam('hga_mast', (0, -.23, .046), (0, -.23, .095), .004, trim)
+    create_cyl('hga_dish', .032, .006, .012, 16, (0, -.23, .102), white, rot=(0.35, 0, 0))
+
+    # Shenzhou & Tianzhou compact wing arrays
+    for y in (-.452, .186):
         for side in (-1, 1):
-            beam('yoke', (0, y, 0), (side*.149, y, 0), .003, gold)
+            beam('yoke', (0, y, 0), (side*.152, y, 0), .0035, gold)
             for j in range(3):
-                create_box('vehicle_array', (.034, .048, .004), (side*(.063+.036*j), y, 0), blue)
-    bake_cad('tiangong_css', .001)
-
-
-def build_curvature_halo() -> None:
-    reset_scene()
-    white = finish('whipple', (.78, .86, .9), 512, .58, .24)
-    black = finish('carbon', (.038, .061, .09))
-    silver = finish('stator', (.27, .43, .56), 256, .8, .23)
-    field = finish('flux', (.11, .69, 1), glow=2.3)
-    sensor = finish('sensor', (1, .59, .18), glow=1.6)
-    profile = [(-.54, .058), (-.41, .085), (-.24, .099), (.045, .106),
-               (.226, .087), (.359, .066), (.487, .037), (.58, .007)]
-    for (x, r), (end, tip) in zip(profile, profile[1:]):
-        create_cyl('shell', r, tip, end-x, 24, ((x+end)/2, 0, 0), white, X_AXIS)
-        ring((x, 0, 0), r, .005, black, X_AXIS)
-    for x, r in [(-.239, .245), (-.04, .222), (.164, .194)]:
-        wheel(x, r, .043, silver, field, 12)
-        ring((x, 0, 0), r-.028, .005, field, X_AXIS)
-    for a in (.62, -.62, math.pi+.62, math.pi-.62):
-        for j in range(6):
-            create_box('vane', (.027, .157-j*.009, .008), radial(-.488+j*.032, .147, a), black, (a, 0, 0))
-    create_box('bridge', (.139, .071, .047), (.288, 0, .078), black, (0, .19, 0), .009)
-    for y in (-.035, .035):
-        create_box('scanner', (.098, .004, .009), (.29, y, .084), sensor, (0, .19, 0))
-    beam('dorsal', (.257, 0, .084), (.217, 0, .164), .006, white)
-    create_box('radar', (.018, .084, .02), (.217, 0, .164), silver, bevel_width=.003)
-    for r, mat in [(.068, field), (.091, black), (.109, field)]:
-        ring((-.542, 0, 0), r, .012, mat, X_AXIS)
-    bake_cad('curvature_halo')
+                create_box('vehicle_array', (.034, .049, .004), (side*(.064+.036*j), y, 0), blue)
+    bake_cad('tiangong_css', .0012, bake_albedo=True)
 
 
 # ---------------------------------------------------------------------------
@@ -1029,118 +1050,6 @@ def remaster_cassini() -> None:
     if os.path.exists(tmp_out) and os.path.getsize(tmp_out) > 10_000:
         shutil.copy2(tmp_out, src)
         print(f"[REMASTERED] Updated {src}")
-
-
-def build_natural_selection_cruiser() -> None:
-    """Stellar-Class Fleet Cruiser (Natural Selection / Blue Space) — long razor wedge keel & 3-wing delta radiators."""
-    reset_scene()
-    hull = finish("ns_titanium", (.46, .57, .67), 512, .78, .30)
-    dark = finish("ns_steel", (.11, .15, .20), 256, .72, .38)
-    rad = finish("ns_graphite", (.03, .04, .055), 256, .35, .52)
-    amber = finish("ns_slits", (1.0, .64, .22), glow=2.0)
-    ion = finish("ns_throat", (.30, .78, 1.0), glow=2.8)
-    hot = finish("ns_coolant", (1.0, .18, .04), glow=1.6)
-
-    # Sharp faceted wedge bow + armored spine
-    create_cyl("prow_spear", .085, .009, .54, 6, (.30, 0, 0), hull, X_AXIS)
-    create_box("keel_wedge", (.58, .095, .062), (.12, 0, -.018), dark, bevel_width=.006)
-    create_box("spine_dorsal", (.46, .044, .048), (.06, 0, .054), hull, bevel_width=.004)
-    # Offset command blister & amber sensor strip
-    create_box("cmd_blister", (.12, .058, .042), (.16, .034, .072), hull, bevel_width=.006)
-    create_box("cmd_win", (.068, .006, .010), (.18, .064, .076), amber)
-    # Ventral spinal railgun rails
-    for dy in (-.016, .016):
-        beam("rail_tube", (.12, dy, -.058), (.58, dy, -.040), .0055, hull)
-    # Midbody compact centrifuge collar
-    wheel(-.04, .112, .038, hull, amber, count=12)
-    # 3 swept Y-configuration low-observable thermal radiator wings (120 deg spacing)
-    for k in range(3):
-        a = k * (math.tau / 3.0) + math.pi / 6.0
-        beam("wing_spar", radial(-.22, .062, a), radial(-.30, .275, a), .0065, dark)
-        for j in range(5):
-            r = .115 + j * .034
-            create_box("fin_vane", (.105 - j * .011, .008, .028), radial(-.255 - j * .012, r, a), rad, (a + math.pi * 0.5, 0, -.18), .0015)
-        create_box("fin_edge", (.088, .006, .009), radial(-.25, .282, a), hot, (a + math.pi * 0.5, 0, 0))
-    # Asymmetric 3-nozzle fusion cluster
-    create_cyl("eng_block", .078, .088, .12, 8, (-.34, 0, 0), dark, X_AXIS)
-    for k in range(3):
-        a = k * (math.tau / 3.0) + math.pi / 2.0
-        cy, cz = .044 * math.cos(a), .044 * math.sin(a)
-        create_cyl("bell", .034, .020, .092, 14, (-.43, cy, cz), rad, X_AXIS, False)
-        ring((-.475, cy, cz), .033, .0045, hull, X_AXIS)
-        create_cyl("throat", .024, .018, .022, 14, (-.455, cy, cz), ion, X_AXIS)
-    bake_cad("natural_selection_cruiser")
-
-
-def build_gravity_gw_frigate() -> None:
-    """Gravity GW-Broadcast Frigate — Twin Superconducting Torus Accelerator Coils + Asymmetric Dipole Booms."""
-    reset_scene()
-    hull = finish("gv_ceramic", (.56, .63, .70), 512, .68, .28)
-    dark = finish("gv_titanium", (.12, .16, .22), 256, .78, .35)
-    cryo = finish("gv_cryo", (.76, .52, .22), 256, .84, .24)
-    gw = finish("gv_supercond", (.20, .86, 1.0), glow=2.8)
-    deck = finish("gv_amber", (1.0, .62, .20), glow=1.9)
-
-    # Compact cylindrical pressure hull & armored conical cap
-    create_cyl("core_hull", .074, .074, .56, 12, (.02, 0, 0), hull, X_AXIS)
-    create_cyl("bow_cap", .076, .022, .11, 12, (.35, 0, 0), dark, X_AXIS)
-    create_box("bridge_hub", (.095, .062, .054), (.21, 0, .068), hull, bevel_width=.006)
-    create_box("bridge_lit", (.055, .066, .008), (.21, 0, .078), deck)
-    # Twin concentric superconducting GW emission rings around waist
-    for x, r in ((.08, .215), (-.06, .185)):
-        ring((x, 0, 0), r, .019, dark, X_AXIS)
-        ring((x, 0, 0), r - .016, .009, gw, X_AXIS)
-        for k in range(6):
-            a = k * (math.tau / 6.0)
-            beam("coil_strut", radial(x, .068, a), radial(x, r - .006, a), .0065, hull)
-    # Asymmetric dorsal + ventral gravitational-wave dipole antenna booms
-    beam("gw_mast_up", (.08, 0, .07), (.24, 0, .34), .007, dark)
-    beam("gw_mast_dn", (-.06, 0, -.07), (-.20, 0, -.29), .007, dark)
-    for tip in ((.24, 0, .34), (-.20, 0, -.29)):
-        ball("gw_node", tip, .022, gw)
-        beam("dipole_bar", (tip[0], -.11, tip[2]), (tip[0], .11, tip[2]), .0045, hull)
-    # Cryogenic petal radiators & gold foil tanks
-    for k in range(4):
-        a = k * math.pi * 0.5 + math.pi * 0.25
-        ball("cryo_tank", radial(-.16, .076, a), .028, cryo)
-        create_box("petal_rad", (.12, .006, .062), radial(-.22, .13, a), dark, (a, 0, 0), .002)
-    # Twin inline engine bells
-    for dy in (-.038, .038):
-        create_cyl("nozzle", .036, .022, .095, 14, (-.31, dy, 0), dark, X_AXIS, False)
-        create_cyl("thruster", .026, .020, .022, 14, (-.34, dy, 0), gw, X_AXIS)
-    bake_cad("gravity_gw_frigate")
-
-
-def build_asian_fleet_ring_carrier() -> None:
-    """Asian Fleet Annular Command Carrier — Heavy Recessed Ring Hangar & Quad Fusion Array."""
-    reset_scene()
-    hull = finish("af_armor", (.44, .50, .58), 512, .74, .34)
-    dark = finish("af_frame", (.09, .12, .16), 256, .76, .40)
-    rad = finish("af_panel", (.03, .038, .048), 256, .36, .54)
-    hangar = finish("af_hangar", (1.0, .62, .22), glow=2.4)
-    ion = finish("af_drive", (.32, .76, 1.0), glow=2.5)
-    hot = finish("af_header", (1.0, .15, .03), glow=1.5)
-
-    # Wide twin annular launch & hangar rings
-    for rx, rr, rw, segs in ((.08, .285, .054, 20), (-.09, .235, .046, 16)):
-        wheel(rx, rr, rw, hull, hangar, count=segs)
-        ring((rx + rw * 0.42, 0, 0), rr + .012, .008, dark, X_AXIS)
-    # Stocky central octagonal command spine + bow launch ramp
-    create_cyl("core_spine", .088, .078, .66, 8, (.02, 0, 0), dark, X_AXIS)
-    create_cyl("bow_shield", .112, .062, .13, 8, (.38, 0, 0), hull, X_AXIS)
-    create_box("flight_deck", (.34, .092, .024), (.18, 0, .085), hull, bevel_width=.006)
-    create_box("deck_beacon", (.26, .012, .005), (.18, 0, .098), hangar)
-    # 6 heavy box radiators aft
-    for k in range(6):
-        a = k * (math.tau / 6.0)
-        create_box("carrier_rad", (.18, .008, .105), radial(-.24, .185, a), rad, (a, 0, 0), .002)
-        beam("coolant_pipe", radial(-.16, .24, a), radial(-.33, .24, a), .0045, hot)
-    # Quad heavy fusion nozzles
-    for dy in (-.048, .048):
-        for dz in (-.048, .048):
-            create_cyl("bell", .040, .024, .096, 14, (-.37, dy, dz), rad, X_AXIS, False)
-            create_cyl("ion", .030, .022, .024, 14, (-.395, dy, dz), ion, X_AXIS)
-    bake_cad("asian_fleet_ring_carrier")
 
 
 def build_staircase_sail_probe() -> None:

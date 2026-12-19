@@ -122,6 +122,12 @@ export const SCENE_CONTRACTS: Record<ActId, SceneContract> = {
         focus: "Sandstone pyramid framed by twin Foucault pendulum colonnades",
       },
       {
+        id: "colonnade-avenue",
+        label: { ru: "Аллея маятников", en: "Pendulum Colonnade", "zh-CN": "巨摆柱廊视角" },
+        query: "?lang=ru&act=surface-sky&depth=L1&preset=chaotic&aim=colonnade",
+        focus: "Low-angle vista down the flanking stone pendulum portals toward the sunlit pyramid",
+      },
+      {
         id: "aim-sun-0",
         label: { ru: "Наведение на солнце", en: "Track Primary Sun", "zh-CN": "长焦追踪主恒星" },
         query: "?lang=ru&act=surface-sky&depth=L1&preset=chaotic&aim=sun-0",
@@ -189,6 +195,12 @@ export const SCENE_CONTRACTS: Record<ActId, SceneContract> = {
         label: { ru: "Радиосфера 2026", en: "2026 Radio Sphere", "zh-CN": "2026 无线电球面" },
         query: "?lang=ru&act=dark-forest&depth=L2&radio=2026",
         focus: "90 ly 2026 terrestrial radio sphere intersecting nearby stars",
+      },
+      {
+        id: "spell-187j3x1",
+        label: { ru: "Заклятие 187J3X1", en: "Spell 187J3X1 (2075)", "zh-CN": "咒语 187J3X1（2075）" },
+        query: "?lang=ru&act=dark-forest&depth=L2&radio=2075",
+        focus: "Luo Ji's directed Dark Forest broadcast beam to 187J3X1 and post-strike remnant",
       },
       {
         id: "gaia-frontier",

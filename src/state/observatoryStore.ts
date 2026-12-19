@@ -123,7 +123,7 @@ export const ACT_ORDER = [
 ] as const;
 
 export type SolarFramePreset = "inner" | "earth" | "outer" | "full";
-export type SurfaceAimTarget = "ziggurat" | "sun-0" | "sun-1" | "sun-2";
+export type SurfaceAimTarget = "ziggurat" | "colonnade" | "sun-0" | "sun-1" | "sun-2";
 
 export type ActId = (typeof ACT_ORDER)[number];
 
@@ -292,7 +292,7 @@ export interface ObservatoryState {
   showVectors: boolean;
   surfaceFov: number;
   surfaceSkyAltOffsetDeg: number;
-  surfaceAimTarget: "ziggurat" | "sun-0" | "sun-1" | "sun-2" | null;
+  surfaceAimTarget: SurfaceAimTarget | null;
   surfaceAimCounter: number;
   sim: SimTelemetry;
   ensembleResult: StoneLeighEnsembleResult | null;
@@ -387,7 +387,7 @@ export interface ObservatoryState {
   requestCameraZoom: (delta: number) => void;
   requestFlyToSelected: () => void;
   requestSolarFrame: (preset: "inner" | "earth" | "outer" | "full") => void;
-  requestSurfaceAim: (target: "ziggurat" | "sun-0" | "sun-1" | "sun-2") => void;
+  requestSurfaceAim: (target: SurfaceAimTarget) => void;
   requestPhotoidFocus: (focus: "system" | "gargantua") => void;
   requestPhotoidReplay: () => void;
   setCatalogData: (
@@ -456,7 +456,13 @@ export function parseObservatoryQuery(search: string): Partial<ObservatoryState>
   if (isOneOf(preset, TRIPLE_PRESET_IDS)) out.triplePreset = preset;
 
   const aim = q.get("aim");
-  if (aim === "ziggurat" || aim === "sun-0" || aim === "sun-1" || aim === "sun-2") {
+  if (
+    aim === "ziggurat" ||
+    aim === "colonnade" ||
+    aim === "sun-0" ||
+    aim === "sun-1" ||
+    aim === "sun-2"
+  ) {
     out.surfaceAimTarget = aim;
   }
 

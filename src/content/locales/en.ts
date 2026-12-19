@@ -168,6 +168,7 @@ export const EN_STRINGS: UIStringsSchema = {
   surfaceDragHint: "Drag to scan the sky · scroll for optical zoom",
   surfaceZoomLabel: "Telescope optical zoom",
   aimZiggurat: "Pendulum Ziggurat",
+  aimColonnade: "Pendulum Colonnade",
   aimSunA: "Sun A",
   aimSunB: "Sun B",
   aimSunC: "Sun C",

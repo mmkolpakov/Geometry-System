@@ -23,7 +23,7 @@ export function emitSolarLabels(
   lightPulseHours: number,
   planets: SolarPlanetBuilder,
   satellites: SolarSatellitesController,
-  eras: SolarEraStructures,
+  eras: SolarEraStructures | null,
   labelsOut: ScreenLabel[],
 ): void {
   const ui = UI_STRINGS[state.locale];
@@ -166,7 +166,7 @@ export function emitSolarLabels(
         });
       }
     }
-  } else if (state.solarEra === "crisis-deterrence") {
+  } else if (state.solarEra === "crisis-deterrence" && eras) {
     if (eras.staircaseProbe) {
       tmpPos.copy(eras.staircaseProbe.position);
       tmpPos.y += state.solarPhysicalScale ? 0.04 : 0.34;
@@ -208,7 +208,7 @@ export function emitSolarLabels(
         accent: selectedId === "doomsday-fleet",
       });
     }
-  } else if (state.solarEra === "bunker-era") {
+  } else if (state.solarEra === "bunker-era" && eras) {
     for (const [id, root, lbl] of [
       ["bunker-jupiter", eras.bunkerJupiterRoot, ui.sceneLabels.bunkerJupiter],
       ["halo-city", eras.haloCityRoot, ui.sceneLabels.haloCity],

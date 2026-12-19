@@ -35,7 +35,7 @@ import { PALETTE } from "../../palette";
 import {
   buildNewHorizonsProbe,
   buildVoyagerProbe,
-} from "../../spacecraftModels";
+} from "../../deepSpaceProbeModels";
 import type { EngineContext } from "../../types";
 import { solarScalePoint, type TargetEntry } from "./solarConfig";
 

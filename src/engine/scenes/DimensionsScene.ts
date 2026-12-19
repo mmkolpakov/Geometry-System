@@ -90,7 +90,10 @@ export class DimensionsScene implements ISceneController {
   private droplet4DHull: THREE.Mesh;
   private vaultCore = new THREE.Group();
   private vaultSliceRing: THREE.Mesh;
+  private tombRing: THREE.Mesh;
+  private blueSpaceMount = new THREE.Group();
   private sliceMotes: THREE.Points;
+  private disposed = false;
 
   // Unified y=0 Dual-Vector Foil 2D projection collapse
   private flatSunMesh: THREE.Mesh;
@@ -326,6 +329,32 @@ export class DimensionsScene implements ISceneController {
       ),
     );
     this.vaultGroup.add(this.vaultCore);
+
+    // Book III 4D Tomb ring & Blue Space cruiser approaching the 4D Droplet breach
+    this.tombRing = new THREE.Mesh(
+      new THREE.TorusGeometry(2.15, 0.032, 12, 84),
+      new THREE.MeshStandardMaterial({
+        color: "#c8a464",
+        metalness: 0.88,
+        roughness: 0.28,
+        emissive: "#523a12",
+        emissiveIntensity: 0.45,
+        envMap: assets.envMap,
+      }),
+    );
+    this.tombRing.rotation.set(0.38, -0.45, 0.18);
+    this.vaultGroup.add(this.tombRing);
+
+    this.blueSpaceMount.position.set(-1.72, 0.42, 0.78);
+    this.blueSpaceMount.rotation.set(0.08, -0.34, -0.06);
+    const vaultKeyLight = new THREE.PointLight("#d8eeff", 3.4, 12, 1.2);
+    vaultKeyLight.position.set(-1.2, 1.4, 2.2);
+    this.vaultGroup.add(this.blueSpaceMount, vaultKeyLight);
+    void assets.loadNormalizedGLB("./models/natural_selection_cruiser.glb", 0.78).then((cruiser) => {
+      if (!cruiser || this.disposed) return;
+      this.blueSpaceMount.add(cruiser);
+    });
+
     this.slice4DGroup.add(this.vaultGroup);
 
     // 4) Unified y=0 Dual-Vector Foil 2D Collapse group
@@ -521,6 +550,22 @@ export class DimensionsScene implements ISceneController {
     this.haloCoils = coilMaterials;
     this.haloPlumeMat = plumeMaterial;
     this.haloEscapeShip.add(haloCraft);
+    // Subtle curvature-drive Cherenkov wake cone trailing aft (-X) behind Halo as it escapes the 2D Foil
+    const escapeWakeGeo = new THREE.CylinderGeometry(0.14, 0.014, 0.92, 16, 1, true);
+    escapeWakeGeo.rotateZ(Math.PI / 2);
+    const escapeWake = new THREE.Mesh(
+      escapeWakeGeo,
+      new THREE.MeshBasicMaterial({
+        color: "#5ec8ff",
+        transparent: true,
+        opacity: 0.11,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+        side: THREE.DoubleSide,
+      }),
+    );
+    escapeWake.position.set(-0.76, 0, 0);
+    this.haloEscapeShip.add(escapeWake);
     const haloFill = new THREE.PointLight("#c7e4ff", 2.4, 9.5, 1.5);
     haloFill.position.set(0.8, 0.9, 1.2);
     this.haloEscapeShip.add(haloFill);
@@ -613,61 +658,61 @@ export class DimensionsScene implements ISceneController {
 
       if (isPolytope) {
         const poly = POLYTOPES_4D[state.dimObject as PolytopeId];
-        const vCount = poly.vertices.length;
-        const eCount = poly.edges.length;
-
-        for (let i = 0; i < vCount; i++) {
-          rotate4DFull(poly.vertices[i], angles, this.tmpRot4[i]);
-          project4Dto3D(this.tmpRot4[i], 3.3, this.tmpProj3[i]);
-        }
-
-        this.polytopeStruts.count = eCount;
-        for (let eIdx = 0; eIdx < eCount; eIdx++) {
-          const [i, j] = poly.edges[eIdx];
-          const wi = THREE.MathUtils.clamp((this.tmpRot4[i][3] + 1.5) / 3.0, 0, 1);
-          const wj = THREE.MathUtils.clamp((this.tmpRot4[j][3] + 1.5) / 3.0, 0, 1);
-          const wMid = (wi + wj) * 0.5;
-          this.tmpA.set(this.tmpProj3[i][0], this.tmpProj3[i][1], this.tmpProj3[i][2]);
-          this.tmpB.set(this.tmpProj3[j][0], this.tmpProj3[j][1], this.tmpProj3[j][2]);
-          this.tmpDir.copy(this.tmpB).sub(this.tmpA);
-          const len = Math.max(0.001, this.tmpDir.length());
-          this.dummy.position.copy(this.tmpA).addScaledVector(this.tmpDir, 0.5);
-          this.tmpDir.divideScalar(len);
-          if (this.tmpUp.dot(this.tmpDir) < -0.999) {
-            this.dummy.quaternion.set(1, 0, 0, 0);
-          } else {
-            this.dummy.quaternion.setFromUnitVectors(this.tmpUp, this.tmpDir);
-          }
-          this.dummy.scale.set(0.85 + wMid * 0.45, len, 0.85 + wMid * 0.45);
-          this.dummy.updateMatrix();
-          this.polytopeStruts.setMatrixAt(eIdx, this.dummy.matrix);
-          this.tmpColC.copy(this.tmpColA).lerp(this.tmpColB, wMid).multiplyScalar(1.45);
-          this.polytopeStruts.setColorAt(eIdx, this.tmpColC);
-        }
-        this.polytopeStruts.instanceMatrix.needsUpdate = true;
-        if (this.polytopeStruts.instanceColor) {
-          this.polytopeStruts.instanceColor.needsUpdate = true;
-        }
-
-        this.polytopeBeads.count = vCount;
-        for (let i = 0; i < vCount; i++) {
-          const wi = THREE.MathUtils.clamp((this.tmpRot4[i][3] + 1.5) / 3.0, 0, 1);
-          this.tmpColC.copy(this.tmpColA).lerp(this.tmpColB, wi).multiplyScalar(1.65);
-          this.dummy.position.set(this.tmpProj3[i][0], this.tmpProj3[i][1], this.tmpProj3[i][2]);
-          this.dummy.rotation.set(0, 0, 0);
-          this.dummy.scale.setScalar(0.85 + wi * 0.45);
-          this.dummy.updateMatrix();
-          this.polytopeBeads.setMatrixAt(i, this.dummy.matrix);
-          this.polytopeBeads.setColorAt(i, this.tmpColC);
-        }
-        this.polytopeBeads.instanceMatrix.needsUpdate = true;
-        if (this.polytopeBeads.instanceColor) {
-          this.polytopeBeads.instanceColor.needsUpdate = true;
-        }
-
         const sliceKey = `${state.dimObject}:${Math.round(angles.xw * 10000)}:${Math.round(angles.yw * 10000)}:${Math.round(angles.zw * 10000)}:${Math.round(angles.yz * 10000)}:${Math.round(state.sliceW * 10000)}`;
         if (sliceKey !== this.lastSliceCacheKey) {
           this.lastSliceCacheKey = sliceKey;
+          const vCount = poly.vertices.length;
+          const eCount = poly.edges.length;
+
+          for (let i = 0; i < vCount; i++) {
+            rotate4DFull(poly.vertices[i], angles, this.tmpRot4[i]);
+            project4Dto3D(this.tmpRot4[i], 3.3, this.tmpProj3[i]);
+          }
+
+          this.polytopeStruts.count = eCount;
+          for (let eIdx = 0; eIdx < eCount; eIdx++) {
+            const [i, j] = poly.edges[eIdx];
+            const wi = THREE.MathUtils.clamp((this.tmpRot4[i][3] + 1.5) / 3.0, 0, 1);
+            const wj = THREE.MathUtils.clamp((this.tmpRot4[j][3] + 1.5) / 3.0, 0, 1);
+            const wMid = (wi + wj) * 0.5;
+            this.tmpA.set(this.tmpProj3[i][0], this.tmpProj3[i][1], this.tmpProj3[i][2]);
+            this.tmpB.set(this.tmpProj3[j][0], this.tmpProj3[j][1], this.tmpProj3[j][2]);
+            this.tmpDir.copy(this.tmpB).sub(this.tmpA);
+            const len = Math.max(0.001, this.tmpDir.length());
+            this.dummy.position.copy(this.tmpA).addScaledVector(this.tmpDir, 0.5);
+            this.tmpDir.divideScalar(len);
+            if (this.tmpUp.dot(this.tmpDir) < -0.999) {
+              this.dummy.quaternion.set(1, 0, 0, 0);
+            } else {
+              this.dummy.quaternion.setFromUnitVectors(this.tmpUp, this.tmpDir);
+            }
+            this.dummy.scale.set(0.85 + wMid * 0.45, len, 0.85 + wMid * 0.45);
+            this.dummy.updateMatrix();
+            this.polytopeStruts.setMatrixAt(eIdx, this.dummy.matrix);
+            this.tmpColC.copy(this.tmpColA).lerp(this.tmpColB, wMid).multiplyScalar(1.45);
+            this.polytopeStruts.setColorAt(eIdx, this.tmpColC);
+          }
+          this.polytopeStruts.instanceMatrix.needsUpdate = true;
+          if (this.polytopeStruts.instanceColor) {
+            this.polytopeStruts.instanceColor.needsUpdate = true;
+          }
+
+          this.polytopeBeads.count = vCount;
+          for (let i = 0; i < vCount; i++) {
+            const wi = THREE.MathUtils.clamp((this.tmpRot4[i][3] + 1.5) / 3.0, 0, 1);
+            this.tmpColC.copy(this.tmpColA).lerp(this.tmpColB, wi).multiplyScalar(1.65);
+            this.dummy.position.set(this.tmpProj3[i][0], this.tmpProj3[i][1], this.tmpProj3[i][2]);
+            this.dummy.rotation.set(0, 0, 0);
+            this.dummy.scale.setScalar(0.85 + wi * 0.45);
+            this.dummy.updateMatrix();
+            this.polytopeBeads.setMatrixAt(i, this.dummy.matrix);
+            this.polytopeBeads.setColorAt(i, this.tmpColC);
+          }
+          this.polytopeBeads.instanceMatrix.needsUpdate = true;
+          if (this.polytopeBeads.instanceColor) {
+            this.polytopeBeads.instanceColor.needsUpdate = true;
+          }
+
           const slice = slicePolytope4D(poly, angles, state.sliceW, 0.72);
           const prevStats = state.dimSliceStats;
           if (
@@ -745,6 +790,8 @@ export class DimensionsScene implements ISceneController {
         }
         this.vaultCore.rotation.y = elapsed * 0.7;
         this.vaultCore.rotation.x = elapsed * 0.45;
+        this.tombRing.rotation.z += dt * 0.08;
+        this.blueSpaceMount.position.y = 0.42 + Math.sin(elapsed * 0.8) * 0.04;
         if (this.droplet4DHull.visible) {
           const pt = ctx.projectToScreen(this.vaultCore.position);
           labelsOut.push({
@@ -843,6 +890,7 @@ export class DimensionsScene implements ISceneController {
   }
 
   dispose(ctx: EngineContext): void {
+    this.disposed = true;
     ctx.disposeTree(this.group);
   }
 }

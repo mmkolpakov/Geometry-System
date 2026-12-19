@@ -608,6 +608,10 @@ export class SurfaceSkyScene implements ISceneController {
     const sandParts: THREE.BufferGeometry[] = [];
     const stoneParts: THREE.BufferGeometry[] = [];
     const ironParts: THREE.BufferGeometry[] = [];
+    // Persistent terrain features (horizon crags, Rehydration Basin steps, Dehydration Vaults)
+    // remain mounted on monumentGroup even after trisolaris_citadel.glb replaces monumentFallback.
+    const envStoneParts: THREE.BufferGeometry[] = [];
+    const envIronParts: THREE.BufferGeometry[] = [];
     const tmpObj = new THREE.Object3D();
     const pushPart = (
       dst: THREE.BufferGeometry[],
@@ -652,7 +656,7 @@ export class SurfaceSkyScene implements ISceneController {
       }
       spireGeo.computeVertexNormals();
       pushPart(
-        stoneParts,
+        envStoneParts,
         spireGeo,
         sx,
         groundMin - embedDepth - baseGroundY,
@@ -696,16 +700,16 @@ export class SurfaceSkyScene implements ISceneController {
     // Terraced stone steps framing Rehydration Basin rim (outside frontal colonnade corridor)
     const lakeStep = new THREE.RingGeometry(6.3, 7.6, 36, 1, Math.PI * 0.75, Math.PI * 1.5);
     lakeStep.rotateX(-Math.PI / 2);
-    pushPart(stoneParts, lakeStep, 0, -0.05, 25.5);
+    pushPart(envStoneParts, lakeStep, 0, -0.05, 25.5);
     lakeStep.dispose();
 
-    // Dehydration Scroll Storage Vaults carved into left & right ridges
+    // Dehydration Scroll Storage Vaults recessed into distant outer flank ridges (well outside colonnade vista)
     const vaultBody = new THREE.BoxGeometry(5.2, 2.4, 3.8);
     const vaultSlit = new THREE.BoxGeometry(1.6, 1.2, 0.28);
-    for (const vx of [-21.5, 21.5]) {
-      const vgY = terrainHeightAt(vx, -20.0) - baseGroundY;
-      pushPart(stoneParts, vaultBody, vx, vgY + 1.0, 5.5, 0, vx < 0 ? 0.35 : -0.35, 0);
-      pushPart(ironParts, vaultSlit, vx + (vx < 0 ? 0.65 : -0.65), vgY + 0.85, 7.3, 0, vx < 0 ? 0.35 : -0.35, 0);
+    for (const vx of [-34.5, 34.5]) {
+      const vgY = terrainHeightAt(vx, pyrZ - 11.0) - baseGroundY;
+      pushPart(envStoneParts, vaultBody, vx, vgY + 1.0, -11.0, 0, vx < 0 ? 0.42 : -0.42, 0);
+      pushPart(envIronParts, vaultSlit, vx + (vx < 0 ? 0.65 : -0.65), vgY + 0.85, -9.2, 0, vx < 0 ? 0.42 : -0.42, 0);
     }
     vaultBody.dispose();
     vaultSlit.dispose();
@@ -822,6 +826,23 @@ export class SurfaceSkyScene implements ISceneController {
       monumentFallback.add(m);
     }
 
+    const mergedEnvStone = mergeGeometries(envStoneParts, false);
+    for (const g of envStoneParts) g.dispose();
+    if (mergedEnvStone) {
+      const m = new THREE.Mesh(mergedEnvStone, monolithMat);
+      m.castShadow = true;
+      m.receiveShadow = true;
+      monumentGroup.add(m);
+    }
+    const mergedEnvIron = mergeGeometries(envIronParts, false);
+    for (const g of envIronParts) g.dispose();
+    if (mergedEnvIron) {
+      const m = new THREE.Mesh(mergedEnvIron, ironBronzeMat);
+      m.castShadow = true;
+      m.receiveShadow = true;
+      monumentGroup.add(m);
+    }
+
     this.group.add(monumentGroup);
 
     this.surfaceHemiLight = new THREE.HemisphereLight("#e8c88c", "#4b361e", 0.52);
@@ -842,6 +863,8 @@ export class SurfaceSkyScene implements ISceneController {
     this.shadowKeyLight.shadow.camera.bottom = -16;
     this.shadowKeyLight.shadow.bias = 0.00035;
     this.shadowKeyLight.shadow.normalBias = 0.075;
+    const sk = this.shadowKeyLight;
+    sk.shadow.camera.updateProjectionMatrix();
     this.shadowKeyLight.target.position.set(0, 0, pyrZ);
     this.group.add(this.shadowKeyLight, this.shadowKeyLight.target);
 
@@ -1120,7 +1143,6 @@ export class SurfaceSkyScene implements ISceneController {
       this.lastShadowY = sk.position.y;
       this.lastShadowZ = sk.position.z;
       this.lastShadowI = sk.intensity;
-      sk.shadow.camera.updateProjectionMatrix();
       ctx.renderer.shadowMap.needsUpdate = true;
     }
 
@@ -1177,6 +1199,8 @@ export class SurfaceSkyScene implements ISceneController {
       this.lastAimCounter = state.surfaceAimCounter;
       if (state.surfaceAimTarget === "ziggurat") {
         ctx.aimCameraAtDirection(this.tmpPos.set(0, 0.04, -1).normalize(), 56);
+      } else if (state.surfaceAimTarget === "colonnade") {
+        ctx.aimCameraAtDirection(this.tmpPos.set(0.32, 0.05, -0.94).normalize(), 40);
       } else {
         const sunIdx = state.surfaceAimTarget === "sun-0" ? 0 : state.surfaceAimTarget === "sun-1" ? 1 : 2;
         const targetDir = this.smoothSkyDirs[sunIdx];
@@ -1226,16 +1250,19 @@ export class SurfaceSkyScene implements ISceneController {
       .copy(domColor)
       .lerp(this.tmpColC.set("#e2b878"), 0.62);
 
-    // Dual-cable heavy iron pendulums swing cleanly perpendicular to the crossbar around local X
+    // Dual-cable heavy iron pendulums swing cleanly perpendicular to the crossbar around local X,
+    // with amplitude subtly driven by multi-sun tidal irradiance gradient during Chaotic Eras.
+    const tidalAmp = 0.25 + Math.min(0.24, Math.sqrt(Math.max(0, sky.totalFluxSolar)) * 0.09);
+    const tidalFreq = 0.92 + Math.min(0.36, sky.totalFluxSolar * 0.04);
     for (let i = 0; i < this.surfacePendulumPivots.length; i++) {
       const p = this.surfacePendulumPivots[i];
-      const swing = Math.sin(sTime * 0.96 + i * 0.62) * 0.34;
+      const swing = Math.sin(sTime * tidalFreq + i * 0.62) * tidalAmp;
       p.rotation.x = swing;
       p.rotation.y = 0;
       p.rotation.z = 0;
       const dust = this.pendulumDustSprites[i];
       if (dust) {
-        const speedKick = 1.0 - Math.min(1.0, Math.abs(swing) / 0.34);
+        const speedKick = 1.0 - Math.min(1.0, Math.abs(swing) / Math.max(0.1, tidalAmp));
         dust.position.set(0, 0.56 + speedKick * 0.22, Math.sin(swing) * 1.45);
         dust.scale.set(1.55 + speedKick * 1.05, 0.78 + speedKick * 0.42, 1);
       }

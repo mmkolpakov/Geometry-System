@@ -80,12 +80,6 @@ export interface EngineContext {
     scale: number,
     opacity?: number,
   ): THREE.Sprite;
-  createAnamorphicFlare(
-    tempK: number,
-    scaleX?: number,
-    scaleY?: number,
-    opacity?: number,
-  ): THREE.Sprite;
   setCameraLimits(minDistance: number, maxDistance: number, near?: number): void;
   getCameraPosition(out: THREE.Vector3): THREE.Vector3;
   aimCameraAtDirection(dir: THREE.Vector3, fov?: number): void;

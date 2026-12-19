@@ -25,8 +25,8 @@ function ThreeSunsCsvButton({
   integrator: string;
   label: string;
 }) {
-  const sim = useObservatoryStore((s) => s.sim);
   const handleExportCsv = () => {
+    const sim = useObservatoryStore.getState().sim;
     const header = "time,energy_drift,angular_drift,twin_rms,lyapunov\n";
     const row = `${sim.time.toFixed(4)},${sim.energyDrift.toExponential(6)},${sim.angularDrift.toExponential(6)},${sim.twinRms.toExponential(6)},${sim.lyapunovEst.toFixed(4)}\n`;
     const hist = sim.energyHistory
@@ -50,6 +50,45 @@ function ThreeSunsCsvButton({
       <Download size={13} />
       <span>{label}</span>
     </button>
+  );
+}
+
+function ThreeSunsElapsedCard({
+  triplePreset,
+  triplePlaying,
+  tripleSpeed,
+}: {
+  triplePreset: (typeof TRIPLE_PRESET_IDS)[number];
+  triplePlaying: boolean;
+  tripleSpeed: number;
+}) {
+  const { locale, simTime } = useObservatoryStore(
+    useShallow((s) => ({ locale: s.locale, simTime: s.sim.time })),
+  );
+  const daysPerUnit = presetDaysPerSimUnit(triplePreset);
+  const daysPerSec = TRISOLARIS_UNITS_PER_SEC * tripleSpeed * daysPerUnit;
+  const elapsedLabel =
+    locale === "ru" ? "Время орбит" : locale === "zh-CN" ? "轨道时间" : "Orbital time";
+  const paceLabel =
+    locale === "ru" ? "Темп" : locale === "zh-CN" ? "时间比例" : "Time scale";
+  const pauseLabel =
+    locale === "ru" ? "Пауза" : locale === "zh-CN" ? "已暂停" : "Paused";
+
+  return (
+    <div className="obs-card grid grid-cols-2 gap-1.5 rounded-xl px-2.5 py-1.5 font-mono-tabular text-[11px]">
+      <div>
+        <div className="text-[10px] text-ink-muted">{elapsedLabel}</div>
+        <div className="text-xs font-semibold text-amber-bright">
+          {formatEarthDuration(simTime * daysPerUnit, locale)}
+        </div>
+      </div>
+      <div>
+        <div className="text-[10px] text-ink-muted">{paceLabel}</div>
+        <div className="text-xs font-semibold text-cyan-bright">
+          {triplePlaying ? formatEarthRate(daysPerSec, locale) : pauseLabel}
+        </div>
+      </div>
+    </div>
   );
 }
 
@@ -141,7 +180,6 @@ export function ThreeSunsControls({
     integrator,
     triplePlaying,
     tripleSpeed,
-    simTime,
     perturbationVx,
     showPotentialGrid,
     showVectors,
@@ -153,7 +191,6 @@ export function ThreeSunsControls({
       integrator: s.integrator,
       triplePlaying: s.triplePlaying,
       tripleSpeed: s.tripleSpeed,
-      simTime: s.sim.time,
       perturbationVx: s.perturbationVx,
       showPotentialGrid: s.showPotentialGrid,
       showVectors: s.showVectors,
@@ -162,14 +199,6 @@ export function ThreeSunsControls({
   );
 
   const ui = UI_STRINGS[locale];
-  const daysPerUnit = presetDaysPerSimUnit(triplePreset);
-  const daysPerSec = TRISOLARIS_UNITS_PER_SEC * tripleSpeed * daysPerUnit;
-  const elapsedLabel =
-    locale === "ru" ? "Время орбит" : locale === "zh-CN" ? "轨道时间" : "Orbital time";
-  const paceLabel =
-    locale === "ru" ? "Темп" : locale === "zh-CN" ? "时间比例" : "Time scale";
-  const pauseLabel =
-    locale === "ru" ? "Пауза" : locale === "zh-CN" ? "已暂停" : "Paused";
 
   return (
     <div className="space-y-3">
@@ -217,20 +246,11 @@ export function ThreeSunsControls({
         )}
       </div>
 
-      <div className="obs-card grid grid-cols-2 gap-1.5 rounded-xl px-2.5 py-1.5 font-mono-tabular text-[11px]">
-        <div>
-          <div className="text-[10px] text-ink-muted">{elapsedLabel}</div>
-          <div className="text-xs font-semibold text-amber-bright">
-            {formatEarthDuration(simTime * daysPerUnit, locale)}
-          </div>
-        </div>
-        <div>
-          <div className="text-[10px] text-ink-muted">{paceLabel}</div>
-          <div className="text-xs font-semibold text-cyan-bright">
-            {triplePlaying ? formatEarthRate(daysPerSec, locale) : pauseLabel}
-          </div>
-        </div>
-      </div>
+      <ThreeSunsElapsedCard
+        triplePreset={triplePreset}
+        triplePlaying={triplePlaying}
+        tripleSpeed={tripleSpeed}
+      />
 
       <SliderControl
         label={ui.tripleSpeedLabel}

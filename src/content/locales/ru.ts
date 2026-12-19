@@ -168,6 +168,7 @@ export const RU_STRINGS: UIStringsSchema = {
   surfaceDragHint: "Тяните вверх для обзора неба · колесо мыши — увеличение оптики",
   surfaceZoomLabel: "Увеличение телескопа",
   aimZiggurat: "Зиккурат маятников",
+  aimColonnade: "Аллея маятников",
   aimSunA: "Солнце A",
   aimSunB: "Солнце B",
   aimSunC: "Солнце C",
