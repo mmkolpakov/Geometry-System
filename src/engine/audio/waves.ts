@@ -67,20 +67,25 @@ export function createPinkNoiseBuffer(ctx: AudioContext, durationSec = 0.8): Aud
   return buffer;
 }
 
-export function createCathedralImpulse(ctx: AudioContext, durationSec = 4.4): AudioBuffer {
+export function createCathedralImpulse(ctx: AudioContext, durationSec = 2.6): AudioBuffer {
   const sr = ctx.sampleRate;
   const length = Math.max(4096, Math.floor(sr * durationSec));
   const impulse = ctx.createBuffer(2, length, sr);
   const left = impulse.getChannelData(0);
   const right = impulse.getChannelData(1);
 
-  // Early reflections inspired by Royal Albert Hall / Temple Church stone nave
+  // Early reflections inspired by Royal Albert Hall / Temple Church stone nave (asymmetric stereo image)
   const earlyTaps = [
-    { ms: 13, gainL: 0.36, gainR: 0.14 },
-    { ms: 21, gainL: 0.15, gainR: 0.34 },
-    { ms: 34, gainL: 0.25, gainR: 0.19 },
-    { ms: 52, gainL: 0.16, gainR: 0.24 },
-    { ms: 79, gainL: 0.14, gainR: 0.12 },
+    { ms: 11, gainL: 0.34, gainR: 0.11 },
+    { ms: 17, gainL: 0.12, gainR: 0.33 },
+    { ms: 24, gainL: 0.27, gainR: 0.18 },
+    { ms: 33, gainL: 0.16, gainR: 0.25 },
+    { ms: 44, gainL: 0.22, gainR: 0.15 },
+    { ms: 57, gainL: 0.13, gainR: 0.21 },
+    { ms: 71, gainL: 0.16, gainR: 0.12 },
+    { ms: 89, gainL: 0.11, gainR: 0.14 },
+    { ms: 109, gainL: 0.09, gainR: 0.08 },
+    { ms: 132, gainL: 0.07, gainR: 0.09 },
   ];
   for (const tap of earlyTaps) {
     const idx = Math.floor((tap.ms / 1000) * sr);
@@ -90,18 +95,20 @@ export function createCathedralImpulse(ctx: AudioContext, durationSec = 4.4): Au
     }
   }
 
-  // Late stereo diffuse tail with high-frequency air absorption
+  // Late stereo diffuse tail with 24 ms pre-delay and progressive air absorption
+  const preDelaySamples = Math.floor(0.024 * sr);
   let seedL = 19791214;
   let seedR = 20261216;
   let lpL = 0;
   let lpR = 0;
 
-  for (let i = 0; i < length; i++) {
-    const tNorm = i / length;
-    const fadeIn = Math.min(1, i / (sr * 0.025));
-    const decay = Math.pow(1 - tNorm, 2.75) * Math.exp(-tNorm * 1.45);
-    // Air absorption closes HF coefficient gently across tail
-    const hfCoeff = 0.28 - 0.21 * tNorm;
+  for (let i = preDelaySamples; i < length; i++) {
+    const tailIdx = i - preDelaySamples;
+    const tailLen = Math.max(1, length - preDelaySamples);
+    const tNorm = tailIdx / tailLen;
+    const fadeIn = Math.min(1, tailIdx / (sr * 0.032));
+    const decay = Math.pow(1 - tNorm, 2.55) * Math.exp(-tNorm * 1.55);
+    const hfCoeff = 0.32 - 0.24 * tNorm;
 
     seedL = (seedL * 1664525 + 1013904223) >>> 0;
     seedR = (seedR * 1664525 + 1013904223) >>> 0;
@@ -111,8 +118,8 @@ export function createCathedralImpulse(ctx: AudioContext, durationSec = 4.4): Au
     lpL = lpL + hfCoeff * (nL - lpL);
     lpR = lpR + hfCoeff * (nR - lpR);
 
-    left[i] += lpL * decay * fadeIn * 0.42;
-    right[i] += lpR * decay * fadeIn * 0.42;
+    left[i] += lpL * decay * fadeIn * 0.38;
+    right[i] += lpR * decay * fadeIn * 0.38;
   }
 
   return impulse;
@@ -165,7 +172,7 @@ export function getAudioWaveBank(ctx: AudioContext): AudioWaveBank {
     cleanGuitarWave: buildPeriodicWave(ctx, [0.95, 0.62, 0.34, 0.38, 0.19, 0.22, 0.09, 0.11]),
     // Metallic drum hi-hat partial complex
     metallicHatWave: buildPeriodicWave(ctx, [0.2, 0.4, 0.15, 0.85, 0.3, 0.95, 0.45, 0.75, 0.6, 0.5]),
-    cathedralImpulse: createCathedralImpulse(ctx, 1.55),
+    cathedralImpulse: createCathedralImpulse(ctx, 2.6),
     roomImpulse: createRoomImpulse(ctx, 0.18),
     pinkNoiseBuffer: createPinkNoiseBuffer(ctx, 0.6),
     warmDriveCurve: createSoftClipCurve(1.18),

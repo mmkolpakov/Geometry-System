@@ -436,7 +436,7 @@ export class SustainedEnsemblePool {
     register: "foundation" | "full" | "cathedral" | "muted" = "full",
   ): void {
     if (this.disposed) return;
-    const safeT = Math.max(this.ctx.currentTime + 0.004, t);
+    const safeT = Math.max(this.ctx.currentTime + 0.014, t);
     const count = Math.min(this.organVoices.length, chordHz.length);
     const perVoiceAmp = safeExpTarget(amp / Math.max(1.5, Math.sqrt(Math.max(1, count))));
 
@@ -468,9 +468,10 @@ export class SustainedEnsemblePool {
       v.lp.frequency.exponentialRampToValueAtTime(lpStart, safeT + Math.min(0.45, durSec * 0.35));
 
       const relAt = safeT + Math.max(0.25, durSec - 0.16);
-      const fadeStart = Math.max(this.ctx.currentTime, safeT - 0.01);
-      v.env.gain.setTargetAtTime(0.0001, fadeStart, 0.003);
-      v.env.gain.setValueAtTime(0.0001, safeT);
+      const fadeStart = Math.max(this.ctx.currentTime, safeT - 0.012);
+      const curEnv = Math.max(0.0001, v.env.gain.value);
+      v.env.gain.setValueAtTime(curEnv, fadeStart);
+      v.env.gain.linearRampToValueAtTime(0.0001, safeT);
       v.env.gain.linearRampToValueAtTime(perVoiceAmp, safeT + 0.065);
       v.env.gain.linearRampToValueAtTime(perVoiceAmp * 0.9, relAt);
       v.env.gain.exponentialRampToValueAtTime(0.0001, relAt + 0.22);
@@ -485,7 +486,7 @@ export class SustainedEnsemblePool {
     cs80BrassAmt = 0.0,
   ): void {
     if (this.disposed) return;
-    const safeT = Math.max(this.ctx.currentTime + 0.004, t);
+    const safeT = Math.max(this.ctx.currentTime + 0.014, t);
     const count = Math.min(this.stringVoices.length, chordHz.length);
     const perVoiceAmp = safeExpTarget(amp / Math.max(1.5, Math.sqrt(Math.max(1, count))));
 
@@ -522,9 +523,10 @@ export class SustainedEnsemblePool {
 
       const att = 0.14 + (1 - Math.min(1, cs80BrassAmt)) * 0.18;
       const relAt = safeT + Math.max(att + 0.08, durSec - 0.18);
-      const fadeStart = Math.max(this.ctx.currentTime, safeT - 0.01);
-      v.env.gain.setTargetAtTime(0.0001, fadeStart, 0.003);
-      v.env.gain.setValueAtTime(0.0001, safeT);
+      const fadeStart = Math.max(this.ctx.currentTime, safeT - 0.012);
+      const curEnv = Math.max(0.0001, v.env.gain.value);
+      v.env.gain.setValueAtTime(curEnv, fadeStart);
+      v.env.gain.linearRampToValueAtTime(0.0001, safeT);
       v.env.gain.linearRampToValueAtTime(perVoiceAmp, safeT + att);
       v.env.gain.linearRampToValueAtTime(perVoiceAmp * 0.86, relAt);
       v.env.gain.exponentialRampToValueAtTime(0.0001, relAt + 0.26);
@@ -533,7 +535,7 @@ export class SustainedEnsemblePool {
 
   triggerChoir(chordHz: ReadonlyArray<number>, t: number, durSec: number, amp: number): void {
     if (this.disposed) return;
-    const safeT = Math.max(this.ctx.currentTime + 0.004, t);
+    const safeT = Math.max(this.ctx.currentTime + 0.014, t);
     const count = Math.min(this.choirVoices.length, chordHz.length);
     const perVoiceAmp = safeExpTarget(amp / Math.max(1.2, count));
 
@@ -553,9 +555,10 @@ export class SustainedEnsemblePool {
       v.oscB.frequency.setValueAtTime(hz, safeT);
 
       const relAt = safeT + Math.max(0.28, durSec - 0.2);
-      const fadeStart = Math.max(this.ctx.currentTime, safeT - 0.01);
-      v.env.gain.setTargetAtTime(0.0001, fadeStart, 0.003);
-      v.env.gain.setValueAtTime(0.0001, safeT);
+      const fadeStart = Math.max(this.ctx.currentTime, safeT - 0.012);
+      const curEnv = Math.max(0.0001, v.env.gain.value);
+      v.env.gain.setValueAtTime(curEnv, fadeStart);
+      v.env.gain.linearRampToValueAtTime(0.0001, safeT);
       v.env.gain.linearRampToValueAtTime(perVoiceAmp, safeT + 0.24);
       v.env.gain.linearRampToValueAtTime(perVoiceAmp * 0.88, relAt);
       v.env.gain.exponentialRampToValueAtTime(0.0001, relAt + 0.28);
@@ -571,7 +574,7 @@ export class SustainedEnsemblePool {
     amp: number,
   ): void {
     if (this.disposed) return;
-    const safeT = Math.max(this.ctx.currentTime + 0.004, t);
+    const safeT = Math.max(this.ctx.currentTime + 0.014, t);
     const ch = kind === "cello" ? this.celloVoice : this.leadVoice;
     const clampedHz =
       kind === "horn"
@@ -617,9 +620,10 @@ export class SustainedEnsemblePool {
     const att = kind === "cello" ? 0.075 : 0.045;
     const relAt = safeT + Math.max(att + 0.04, durSec - 0.08);
     if (!isLegato) {
-      const fadeStart = Math.max(this.ctx.currentTime, safeT - 0.01);
-      ch.env.gain.setTargetAtTime(0.0001, fadeStart, 0.003);
-      ch.env.gain.setValueAtTime(0.0001, safeT);
+      const fadeStart = Math.max(this.ctx.currentTime, safeT - 0.012);
+      const curEnv = Math.max(0.0001, ch.env.gain.value);
+      ch.env.gain.setValueAtTime(curEnv, fadeStart);
+      ch.env.gain.linearRampToValueAtTime(0.0001, safeT);
     }
     ch.env.gain.linearRampToValueAtTime(safeAmp, safeT + att);
     ch.env.gain.linearRampToValueAtTime(safeAmp * 0.88, relAt);
@@ -791,6 +795,7 @@ export function playBraaam(
   const { ctx } = host;
   const safeT = Math.max(ctx.currentTime + 0.005, t);
   const o1 = ctx.createOscillator();
+  const o2 = ctx.createOscillator();
   const oSub = ctx.createOscillator();
   const shaper = ctx.createWaveShaper();
   const lp = ctx.createBiquadFilter();
@@ -805,6 +810,7 @@ export function playBraaam(
       env.gain.cancelScheduledValues(now);
       env.gain.setTargetAtTime(0.0001, now, 0.018);
       o1.stop(Math.max(safeT + 0.02, now + 0.05));
+      o2.stop(Math.max(safeT + 0.02, now + 0.05));
       oSub.stop(Math.max(safeT + 0.02, now + 0.05));
     } catch {
       // already ended
@@ -813,6 +819,7 @@ export function playBraaam(
 
   if (!host.acquireVoice(stopQuick, "high")) {
     o1.disconnect();
+    o2.disconnect();
     oSub.disconnect();
     shaper.disconnect();
     lp.disconnect();
@@ -821,13 +828,17 @@ export function playBraaam(
   }
 
   o1.type = "sawtooth";
+  o2.type = "sawtooth";
   oSub.type = "triangle";
   const baseHz = Math.max(46, Math.min(92, rootHz * 0.5));
   o1.frequency.setValueAtTime(baseHz * 1.008, safeT);
   o1.frequency.exponentialRampToValueAtTime(baseHz, safeT + 0.14);
+  // Detuned second brass rank (+4.5 cents) for lush cinematic ensemble weight
+  o2.frequency.setValueAtTime(baseHz * 1.0106, safeT);
+  o2.frequency.exponentialRampToValueAtTime(baseHz * 1.0026, safeT + 0.14);
   oSub.frequency.setValueAtTime(baseHz * 0.5, safeT);
   shaper.curve = host.waveBank.brassDriveCurve;
-  shaper.oversample = "none";
+  shaper.oversample = "2x";
 
   lp.type = "lowpass";
   lp.Q.value = 2.1;
@@ -842,6 +853,7 @@ export function playBraaam(
   env.gain.exponentialRampToValueAtTime(0.0001, safeT + 2.55);
 
   o1.connect(shaper);
+  o2.connect(shaper);
   oSub.connect(lp);
   shaper.connect(lp);
   lp.connect(env);
@@ -855,13 +867,16 @@ export function playBraaam(
       host.releaseVoice(stopQuick);
     }
     o1.disconnect();
+    o2.disconnect();
     oSub.disconnect();
     shaper.disconnect();
     lp.disconnect();
     env.disconnect();
   };
   o1.start(safeT);
+  o2.start(safeT);
   oSub.start(safeT);
   o1.stop(safeT + 2.6);
+  o2.stop(safeT + 2.6);
   oSub.stop(safeT + 2.6);
 }

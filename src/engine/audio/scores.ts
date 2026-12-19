@@ -1055,32 +1055,191 @@ function createGlassScore(): ConcertScore {
   return { id: "glass-minimal", flavor: "glass-minimal", bars };
 }
 
-function adaptScoreMeter(
-  score: ConcertScore,
-  id: string,
-  flavor: MusicFlavor,
-  targetSteps: number,
-): ConcertScore {
-  const fit = <T,>(arr: readonly T[] | undefined, fill: T): T[] | undefined => {
-    if (!arr) return undefined;
-    if (arr.length === targetSteps) return [...arr];
-    if (arr.length > targetSteps) return arr.slice(0, targetSteps);
-    return [...arr, ...Array.from({ length: targetSteps - arr.length }, () => fill)];
-  };
-  return {
-    id,
-    flavor,
-    bars: score.bars.map((b) => ({
-      ...b,
-      ostinatoMidi: fit(b.ostinatoMidi, null) ?? [],
-      bellMidi: fit(b.bellMidi, null),
-      bassPattern: fit(b.bassPattern, null),
-      guitarMidi: fit(b.guitarMidi, null),
-      melody: fit(b.melody, null) ?? [],
-      counter: fit(b.counter, null),
-      drums: fit(b.drums, "H" as DrumToken),
-    })),
-  };
+// =========================================================================
+// 6. RED COAST ELEGY (4/4, D Dorian — Solo Cello, Felt Piano & Radio Chimes)
+// =========================================================================
+function createRedCoastElegyScore(): ConcertScore {
+  const Dm9 = [50, 53, 57, 64];
+  const G6 = [55, 59, 62, 64];
+  const Fmaj7 = [53, 57, 60, 64];
+  const Cadd9 = [48, 52, 55, 62];
+  const Am7 = [57, 60, 64, 67];
+  const Em7 = [52, 55, 59, 62];
+
+  const pDm = [62, null, 69, 65, 64, null, 69, null];
+  const pG6 = [62, null, 67, 71, 64, null, 67, null];
+  const pFM = [65, null, 69, 72, 64, null, 69, null];
+  const pC9 = [60, null, 67, 64, 62, null, 67, null];
+  const pAm = [64, null, 69, 72, 67, null, 69, null];
+  const pEm = [64, null, 67, 71, 62, null, 67, null];
+
+  const bDm = [null, 81, null, null, 74, null, null, null];
+  const bG6 = [null, 83, null, null, 79, null, null, null];
+  const bFM = [null, 81, null, null, 77, null, null, null];
+  const bC9 = [null, 79, null, null, 74, null, null, null];
+  const bAm = [null, 81, null, null, 76, null, null, null];
+
+  const seq: ReadonlyArray<{
+    r: number;
+    b: number;
+    c: readonly number[];
+    p: readonly (number | null)[];
+    bell: readonly (number | null)[];
+    cello: number;
+    mel: ReadonlyArray<MelodyNote | null>;
+  }> = [
+    { r: 50, b: 38, c: Dm9, p: pDm, bell: bDm, cello: 50, mel: [m(62, 4, 0.86, false, "cello"), null, null, null, m(60, 4, 0.82, true, "cello"), null, null, null] },
+    { r: 55, b: 43, c: G6, p: pG6, bell: bG6, cello: 55, mel: [m(59, 4, 0.88, true, "cello"), null, null, null, m(62, 4, 0.84, true, "cello"), null, null, null] },
+    { r: 53, b: 41, c: Fmaj7, p: pFM, bell: bFM, cello: 53, mel: [m(64, 4, 0.9, true, "cello"), null, null, null, m(60, 4, 0.84, true, "cello"), null, null, null] },
+    { r: 48, b: 36, c: Cadd9, p: pC9, bell: bC9, cello: 48, mel: [m(62, 5, 0.86, true, "cello"), null, null, null, null, m(60, 3, 0.78, true, "cello"), null, null] },
+    { r: 57, b: 45, c: Am7, p: pAm, bell: bAm, cello: 57, mel: [m(64, 3, 0.92, false, "cello"), null, null, m(62, 2, 0.88, true, "cello"), null, m(60, 3, 0.85, true, "cello"), null, null] },
+    { r: 50, b: 38, c: Dm9, p: pDm, bell: bDm, cello: 50, mel: [m(57, 4, 0.9, true, "cello"), null, null, null, m(62, 4, 0.92, true, "cello"), null, null, null] },
+    { r: 52, b: 40, c: Em7, p: pEm, bell: bG6, cello: 52, mel: [m(59, 4, 0.88, true, "cello"), null, null, null, m(55, 4, 0.82, true, "cello"), null, null, null] },
+    { r: 50, b: 38, c: Dm9, p: pDm, bell: bDm, cello: 50, mel: [m(57, 6, 0.88, true, "cello"), null, null, null, null, null, null, null] },
+  ];
+
+  const bars: ConcertBar[] = Array.from({ length: 32 }, (_, idx) => {
+    const t = seq[idx % seq.length];
+    const isClimax = idx >= 20 && idx < 28;
+    const isQuiet = idx < 4 || idx === 18 || idx === 19 || idx >= 28;
+    return bar(t.r, t.b, t.c, t.p, isQuiet && idx < 2 ? [null, null, null, null, null, null, null, null] : t.mel, {
+      bellMidi: isQuiet ? undefined : t.bell,
+      celloSustain: t.cello,
+      counter: isClimax ? [m(74, 4, 0.82, false, "lead"), null, null, null, m(76, 4, 0.86, true, "lead"), null, null, null] : undefined,
+      organRegister: "muted",
+    });
+  });
+
+  return { id: "red-coast-elegy", flavor: "red-coast-elegy", bars };
+}
+
+// =========================================================================
+// 7. DROPLET MENACE (6/8, C# Minor — Urgent Morse-Code Ostinato & Brass)
+// =========================================================================
+function createDropletMenaceScore(): ConcertScore {
+  const Csm = [49, 52, 56, 61];
+  const AM = [57, 61, 64, 68];
+  const Fsm = [54, 57, 61, 64];
+  const Gs7 = [56, 60, 63, 68]; // G# B#(=C) D# G# — zero B natural clash!
+
+  const oCs = [61, 61, 64, 61, 68, 64];
+  const oAM = [61, 61, 64, 69, 68, 64];
+  const oFs = [61, 61, 66, 61, 69, 66];
+  const oGs = [60, 60, 63, 68, 63, 60];
+
+  const dPulse: readonly DrumToken[] = ["K", ".", "H", "K", "S", "H"];
+  const dRaid: readonly DrumToken[] = ["A", "H", "K", "S", "K", "T"];
+
+  const seq = [
+    { r: 49, b: 37, c: Csm, o: oCs, mel: [m(68, 3, 0.94, false, "horn"), null, null, m(64, 3, 0.88, true, "horn"), null, null] },
+    { r: 57, b: 45, c: AM, o: oAM, mel: [m(69, 4, 0.94, true, "horn"), null, null, null, m(68, 2, 0.88, true, "horn"), null] },
+    { r: 54, b: 42, c: Fsm, o: oFs, mel: [m(66, 3, 0.92, true, "horn"), null, null, m(69, 3, 0.96, true, "horn"), null, null] },
+    { r: 56, b: 44, c: Gs7, o: oGs, mel: [m(68, 4, 0.96, true, "horn"), null, null, null, m(63, 2, 0.9, true, "horn"), null] },
+  ];
+
+  const bars: ConcertBar[] = Array.from({ length: 32 }, (_, idx) => {
+    const t = seq[idx % seq.length];
+    const isClimax = idx >= 20 && idx < 28;
+    const isBreak = idx === 18 || idx === 19;
+    return bar(t.r, t.b, t.c, t.o, isBreak ? [m(49, 6, 0.78, false, "cello"), null, null, null, null, null] : t.mel, {
+      bassPattern: isBreak ? [t.b, null, null, t.b, null, null] : [t.b, t.b, t.b + 7, t.b, t.b + 12, t.b + 7],
+      drums: idx < 2 || isBreak ? ["K", ".", ".", "H", ".", "."] : isClimax ? dRaid : dPulse,
+      organRegister: isClimax ? "cathedral" : "foundation",
+      enableBrassSwell: isClimax || idx === 12 || idx === 16,
+    });
+  });
+
+  return { id: "droplet-menace", flavor: "droplet-menace", bars };
+}
+
+// =========================================================================
+// 8. BUNKER REQUIEM (7/8 2+2+3, Eb Minor — Industrial Cathedral & Horn)
+// =========================================================================
+function createBunkerRequiemScore(): ConcertScore {
+  const Ebm = [51, 54, 58, 63];
+  const Bmaj7 = [47, 51, 54, 58];
+  const Abm7 = [56, 59, 63, 66];
+  const Bb7 = [58, 62, 65, 68]; // Bb D F Ab — zero Db clash!
+
+  const oEb = [63, 66, 70, 66, 63, 70, 66];
+  const oBM = [63, 66, 71, 66, 63, 70, 66];
+  const oAb = [63, 66, 68, 66, 63, 68, 66];
+  const oBb = [62, 65, 68, 65, 62, 70, 65];
+
+  const d78: readonly DrumToken[] = ["K", ".", "S", ".", "K", "H", "O"];
+  const d78Peak: readonly DrumToken[] = ["A", "H", "S", "K", "K", "T", "O"];
+
+  const seq = [
+    { r: 51, b: 39, c: Ebm, o: oEb, mel: [m(70, 4, 0.94, false, "horn"), null, null, null, m(66, 3, 0.88, true, "horn"), null, null] },
+    { r: 47, b: 35, c: Bmaj7, o: oBM, mel: [m(66, 4, 0.92, true, "horn"), null, null, null, m(63, 3, 0.86, true, "horn"), null, null] },
+    { r: 56, b: 44, c: Abm7, o: oAb, mel: [m(68, 4, 0.94, true, "horn"), null, null, null, m(66, 3, 0.9, true, "horn"), null, null] },
+    { r: 58, b: 46, c: Bb7, o: oBb, mel: [m(70, 4, 0.96, true, "horn"), null, null, null, m(65, 3, 0.9, true, "horn"), null, null] },
+  ];
+
+  const bars: ConcertBar[] = Array.from({ length: 32 }, (_, idx) => {
+    const t = seq[idx % seq.length];
+    const isClimax = idx >= 20 && idx < 28;
+    const isBreak = idx === 18 || idx === 19;
+    return bar(t.r, t.b, t.c, t.o, isBreak ? [m(51, 7, 0.78, false, "cello"), null, null, null, null, null, null] : t.mel, {
+      bassPattern: [t.b, null, t.b, null, t.b + 7, null, t.b],
+      drums: idx < 4 || isBreak || idx >= 28 ? undefined : isClimax ? d78Peak : d78,
+      organRegister: isBreak ? "muted" : isClimax ? "cathedral" : "full",
+      celloSustain: t.r,
+      enableBrassSwell: isClimax,
+    });
+  });
+
+  return { id: "bunker-requiem", flavor: "bunker-requiem", bars };
+}
+
+// =========================================================================
+// 9. ARRIVAL ETERNITY (4/4, A Minor -> A Major Transcendent Resolution)
+// =========================================================================
+function createArrivalEternityScore(): ConcertScore {
+  const Am9 = [57, 60, 64, 71];
+  const Fmaj7 = [53, 57, 60, 64];
+  const Dm9 = [50, 53, 57, 64];
+  const Em7 = [52, 55, 59, 62];
+  const Amaj7 = [57, 61, 64, 68]; // C# + G# — radiant Picardie climax (zero C natural!)
+  const Dmaj7 = [50, 54, 57, 61]; // F# + C# — zero F natural!
+  const E6 = [52, 56, 59, 61];    // G# + C# — zero G natural!
+
+  const oAm = [69, null, 72, null, 76, null, 71, null];
+  const oFM = [65, null, 69, null, 72, null, 76, null];
+  const oDm = [62, null, 69, null, 72, null, 76, null];
+  const oEm = [64, null, 67, null, 71, null, 74, null];
+  const oAM = [69, null, 73, null, 76, null, 80, null];
+  const oDM = [62, null, 66, null, 69, null, 73, null];
+  const oE6 = [64, null, 68, null, 71, null, 76, null];
+
+  const minorSeq = [
+    { r: 57, b: 45, c: Am9, o: oAm, mel: [m(76, 4, 0.88, false, "lead"), null, null, null, m(72, 4, 0.84, true, "lead"), null, null, null], cello: 57 },
+    { r: 53, b: 41, c: Fmaj7, o: oFM, mel: [m(72, 4, 0.9, true, "lead"), null, null, null, m(76, 4, 0.88, true, "lead"), null, null, null], cello: 53 },
+    { r: 50, b: 38, c: Dm9, o: oDm, mel: [m(74, 4, 0.9, true, "lead"), null, null, null, m(69, 4, 0.85, true, "lead"), null, null, null], cello: 50 },
+    { r: 52, b: 40, c: Em7, o: oEm, mel: [m(71, 6, 0.88, true, "lead"), null, null, null, null, null, null, null], cello: 52 },
+  ];
+
+  const majorSeq = [
+    { r: 57, b: 45, c: Amaj7, o: oAM, mel: [m(76, 4, 0.96, false, "lead"), null, null, null, m(80, 4, 0.98, true, "lead"), null, null, null], cello: 57 },
+    { r: 50, b: 38, c: Dmaj7, o: oDM, mel: [m(81, 4, 0.98, true, "lead"), null, null, null, m(78, 4, 0.94, true, "lead"), null, null, null], cello: 50 },
+    { r: 52, b: 40, c: E6, o: oE6, mel: [m(76, 4, 0.96, true, "lead"), null, null, null, m(73, 4, 0.92, true, "lead"), null, null, null], cello: 52 },
+    { r: 57, b: 45, c: Amaj7, o: oAM, mel: [m(73, 6, 0.94, true, "lead"), null, null, null, null, null, null, null], cello: 57 },
+  ];
+
+  const bars: ConcertBar[] = Array.from({ length: 32 }, (_, idx) => {
+    const useMajor = idx >= 20;
+    const seq = useMajor ? majorSeq : minorSeq;
+    const t = seq[idx % seq.length];
+    const isClimax = idx >= 20 && idx < 28;
+    return bar(t.r, t.b, t.c, t.o, t.mel, {
+      bellMidi: idx >= 4 ? [null, t.o[2] ? t.o[2] + 12 : null, null, null, t.o[4] ? t.o[4] + 12 : null, null, null, null] : undefined,
+      counter: isClimax ? [m(64, 4, 0.82, false, "choir"), null, null, null, m(69, 4, 0.84, true, "choir"), null, null, null] : undefined,
+      celloSustain: t.cello,
+      organRegister: isClimax ? "full" : "muted",
+    });
+  });
+
+  return { id: "arrival-eternity", flavor: "arrival-eternity", bars };
 }
 
 const CORE_SCORES: Record<MusicFlavor, ConcertScore> = {
@@ -1089,10 +1248,10 @@ const CORE_SCORES: Record<MusicFlavor, ConcertScore> = {
   "kino-pulse": createKinoScore(),
   "solaris-80s": createSolarisScore(),
   "glass-minimal": createGlassScore(),
-  "red-coast-elegy": { ...createSolarisScore(), id: "red-coast-elegy", flavor: "red-coast-elegy" },
-  "droplet-menace": adaptScoreMeter(createKinoScore(), "droplet-menace", "droplet-menace", 6),
-  "bunker-requiem": adaptScoreMeter(createInterstellarScore(), "bunker-requiem", "bunker-requiem", 7),
-  "arrival-eternity": { ...createVangelisScore(), id: "arrival-eternity", flavor: "arrival-eternity" },
+  "red-coast-elegy": createRedCoastElegyScore(),
+  "droplet-menace": createDropletMenaceScore(),
+  "bunker-requiem": createBunkerRequiemScore(),
+  "arrival-eternity": createArrivalEternityScore(),
 };
 
 function transposeScore(score: ConcertScore, semis: number): ConcertScore {

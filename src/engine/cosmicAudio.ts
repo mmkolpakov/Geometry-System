@@ -73,6 +73,48 @@ interface MixerStems {
 }
 
 const MAX_ACTIVE_SFX = 18;
+const MAX_CACHED_STUDIO_TRACKS = 3;
+
+function cancelAndHoldParam(param: AudioParam, atTime: number): number {
+  const held = Math.max(0.0001, param.value);
+  try {
+    const modern = param as AudioParam & { cancelAndHoldAtTime?: (t: number) => AudioParam };
+    if (typeof modern.cancelAndHoldAtTime === "function") {
+      modern.cancelAndHoldAtTime(atTime);
+      return Math.max(0.0001, param.value);
+    }
+  } catch {
+    // Fallback below if browser rejects cancelAndHoldAtTime
+  }
+  try {
+    param.cancelScheduledValues(atTime);
+    param.setValueAtTime(held, atTime);
+  } catch {
+    // Ignore automation errors on closing contexts
+  }
+  return held;
+}
+
+function scheduleCosineFade(
+  param: AudioParam,
+  startVal: number,
+  endVal: number,
+  startTime: number,
+  durationSec: number,
+  segments = 6,
+): void {
+  const dur = Math.max(0.015, durationSec);
+  const s0 = Math.max(0.0001, startVal);
+  const s1 = Math.max(0.0001, endVal);
+  cancelAndHoldParam(param, startTime);
+  param.setValueAtTime(s0, startTime);
+  for (let i = 1; i <= segments; i++) {
+    const u = i / segments;
+    const w = 0.5 - 0.5 * Math.cos(u * Math.PI);
+    const val = Math.max(0.0001, s0 + (s1 - s0) * w);
+    param.linearRampToValueAtTime(val, startTime + u * dur);
+  }
+}
 
 export class CosmicAudioEngine implements VoiceHost {
   private audioCtx: AudioContext | null = null;
@@ -122,6 +164,10 @@ export class CosmicAudioEngine implements VoiceHost {
   private lastStudioFilterHz = -1;
   private gestureRecoveryArmed = false;
 
+  private masterGainTarget(): number {
+    return this.volume <= 0.001 ? 0.0001 : Math.pow(this.volume, 1.8) * 0.78;
+  }
+
   private tryResumeContext = (): void => {
     if (!this.audioCtx || !this.enabled || document.hidden) return;
     if (this.audioCtx.state === "running") {
@@ -134,8 +180,8 @@ export class CosmicAudioEngine implements VoiceHost {
         if (!this.enabled || !this.audioCtx || !this.masterGain || document.hidden) return;
         this.disarmGestureRecovery();
         const t = this.audioCtx.currentTime;
-        this.masterGain.gain.cancelScheduledValues(t);
-        this.masterGain.gain.setTargetAtTime(Math.max(0.001, this.volume * 0.65), t, 0.05);
+        cancelAndHoldParam(this.masterGain.gain, t);
+        this.masterGain.gain.setTargetAtTime(this.masterGainTarget(), t, 0.05);
         this.nextNoteTime = Math.max(t + 0.02, this.nextNoteTime);
         this.nextClockTime = Math.max(t + 0.03, this.nextClockTime);
         if (this.schedulerTimer === null) {
@@ -287,8 +333,8 @@ export class CosmicAudioEngine implements VoiceHost {
         this.armGestureRecovery();
       });
       const now = this.audioCtx.currentTime;
-      this.masterGain.gain.cancelScheduledValues(now);
-      this.masterGain.gain.setTargetAtTime(Math.max(0.001, this.volume * 0.65), now, 0.04);
+      cancelAndHoldParam(this.masterGain.gain, now);
+      this.masterGain.gain.setTargetAtTime(this.masterGainTarget(), now, 0.04);
       this.applyProfileImmediate(true, false);
     } else if (this.audioCtx && this.masterGain) {
       this.disarmGestureRecovery();
@@ -296,7 +342,7 @@ export class CosmicAudioEngine implements VoiceHost {
       const now = this.audioCtx.currentTime;
       this.stopScheduler();
       this.stopStudioPlayback(0.04);
-      this.masterGain.gain.cancelScheduledValues(now);
+      cancelAndHoldParam(this.masterGain.gain, now);
       this.masterGain.gain.setTargetAtTime(0.0001, now, 0.016);
       this.disableTimer = window.setTimeout(() => {
         this.disableTimer = null;
@@ -307,6 +353,9 @@ export class CosmicAudioEngine implements VoiceHost {
         for (const stop of Array.from(this.sfxStopFns)) stop();
         this.sfxStopFns.clear();
         this.activeSfxVoices = 0;
+        if (this.audioCtx.state === "running") {
+          void this.audioCtx.suspend().catch(() => {});
+        }
       }, 120);
     }
   }
@@ -315,8 +364,8 @@ export class CosmicAudioEngine implements VoiceHost {
     this.volume = Math.max(0, Math.min(1, volume));
     if (!this.audioCtx || !this.masterGain || !this.enabled || document.hidden) return;
     const now = this.audioCtx.currentTime;
-    this.masterGain.gain.cancelScheduledValues(now);
-    this.masterGain.gain.setTargetAtTime(Math.max(0.001, this.volume * 0.65), now, 0.05);
+    cancelAndHoldParam(this.masterGain.gain, now);
+    this.masterGain.gain.setTargetAtTime(this.masterGainTarget(), now, 0.05);
   }
 
   setTheme(theme: AudioThemeId): void {
@@ -357,6 +406,8 @@ export class CosmicAudioEngine implements VoiceHost {
       if (this.enabled && !document.hidden) {
         if (!hasCachedStudio) {
           this.studioActive = false;
+          cancelAndHoldParam(stems.musicMixGain.gain, now);
+          stems.musicMixGain.gain.setTargetAtTime(1.0, now, 0.025);
           try {
             this.scheduleStepAt(startAt);
           } catch (err) {
@@ -609,9 +660,28 @@ export class CosmicAudioEngine implements VoiceHost {
     this.studioFilter = studioFilter;
   }
 
+  private touchStudioBuffer(flavor: MusicFlavor, decoded: AudioBuffer): void {
+    this.studioBuffers.delete(flavor);
+    this.studioBuffers.set(flavor, decoded);
+    while (this.studioBuffers.size > MAX_CACHED_STUDIO_TRACKS) {
+      let evicted = false;
+      for (const key of this.studioBuffers.keys()) {
+        if (key !== flavor && key !== this.activeStudioFlavor) {
+          this.studioBuffers.delete(key);
+          evicted = true;
+          break;
+        }
+      }
+      if (!evicted) break;
+    }
+  }
+
   private async loadStudioTrack(flavor: MusicFlavor): Promise<AudioBuffer | null> {
     const cached = this.studioBuffers.get(flavor);
-    if (cached) return cached;
+    if (cached) {
+      this.touchStudioBuffer(flavor, cached);
+      return cached;
+    }
     const inflight = this.studioLoading.get(flavor);
     if (inflight) return inflight;
     const ctx = this.audioCtx;
@@ -627,7 +697,7 @@ export class CosmicAudioEngine implements VoiceHost {
         if (this.audioCtx !== targetCtx) return null;
         const decoded = await targetCtx.decodeAudioData(raw);
         if (this.audioCtx !== targetCtx) return null;
-        this.studioBuffers.set(flavor, decoded);
+        this.touchStudioBuffer(flavor, decoded);
         return decoded;
       } catch {
         return null;
@@ -654,9 +724,7 @@ export class CosmicAudioEngine implements VoiceHost {
     if (!src || !g || !ctx) return;
     const now = ctx.currentTime;
     try {
-      const curGain = Math.max(0.0001, g.gain.value);
-      g.gain.cancelScheduledValues(now);
-      g.gain.setValueAtTime(curGain, now);
+      const curGain = cancelAndHoldParam(g.gain, now);
       src.onended = () => {
         try {
           src.disconnect();
@@ -666,13 +734,10 @@ export class CosmicAudioEngine implements VoiceHost {
         }
       };
       if (fadeSec > 0.005) {
-        const outCurve = new Float32Array(32);
-        for (let i = 0; i < 32; i++) {
-          outCurve[i] = Math.max(0.0001, curGain * Math.cos((i / 31) * Math.PI * 0.5));
-        }
-        g.gain.setValueCurveAtTime(outCurve, now, fadeSec);
+        scheduleCosineFade(g.gain, curGain, 0.0001, now, fadeSec, 6);
         src.stop(now + fadeSec + 0.03);
       } else {
+        g.gain.setValueAtTime(0.0001, now);
         src.stop(now);
       }
     } catch {
@@ -692,7 +757,7 @@ export class CosmicAudioEngine implements VoiceHost {
       const t = curCtx.currentTime;
       if (this.activeStudioFlavor === flavor && this.activeStudioSource) {
         this.studioActive = true;
-        curStems.musicMixGain.gain.cancelScheduledValues(t);
+        cancelAndHoldParam(curStems.musicMixGain.gain, t);
         curStems.musicMixGain.gain.setTargetAtTime(0.0001, t, Math.max(0.05, fadeSec * 0.3));
         return;
       }
@@ -707,15 +772,7 @@ export class CosmicAudioEngine implements VoiceHost {
 
       const g = curCtx.createGain();
       g.gain.setValueAtTime(0.0001, t);
-      const inCurve = new Float32Array(32);
-      const outProcCurve = new Float32Array(32);
-      const procStart = Math.max(0.0001, curStems.musicMixGain.gain.value);
-      for (let i = 0; i < 32; i++) {
-        const theta = (i / 31) * Math.PI * 0.5;
-        inCurve[i] = Math.max(0.0001, Math.sin(theta));
-        outProcCurve[i] = Math.max(0.0001, procStart * Math.cos(theta));
-      }
-      g.gain.setValueCurveAtTime(inCurve, t, Math.max(0.02, fadeSec));
+      scheduleCosineFade(g.gain, 0.0001, 1.0, t, Math.max(0.02, fadeSec), 8);
 
       src.connect(g);
       g.connect(this.studioMixGain);
@@ -726,14 +783,14 @@ export class CosmicAudioEngine implements VoiceHost {
       this.activeStudioFlavor = flavor;
       this.studioActive = true;
 
-      // Equal-power cosine crossfade out for procedural Web Audio bridge once studio buffer plays
-      curStems.musicMixGain.gain.cancelScheduledValues(t);
-      curStems.musicMixGain.gain.setValueAtTime(procStart, t);
-      curStems.musicMixGain.gain.setValueCurveAtTime(outProcCurve, t, Math.max(0.02, fadeSec));
+      // Smooth cosine fade-out for procedural Web Audio bridge once studio buffer plays
+      const procStart = cancelAndHoldParam(curStems.musicMixGain.gain, t);
+      scheduleCosineFade(curStems.musicMixGain.gain, procStart, 0.0001, t, Math.max(0.02, fadeSec), 8);
     };
 
     const cached = this.studioBuffers.get(flavor);
     if (cached) {
+      this.touchStudioBuffer(flavor, cached);
       activateBuffer(cached, crossfadeSec);
       return;
     }
@@ -745,7 +802,7 @@ export class CosmicAudioEngine implements VoiceHost {
     this.studioActive = false;
     if (this.audioCtx && this.stems) {
       const t = this.audioCtx.currentTime;
-      this.stems.musicMixGain.gain.cancelScheduledValues(t);
+      cancelAndHoldParam(this.stems.musicMixGain.gain, t);
       this.stems.musicMixGain.gain.setTargetAtTime(1.0, t, 0.04);
     }
     const decoded = await this.loadStudioTrack(flavor);
@@ -1097,7 +1154,10 @@ export class CosmicAudioEngine implements VoiceHost {
     this.tension01 = Math.max(0, Math.min(1, tension01));
 
     const prof = this.activeProfile();
-    const beatSec = Math.max(0.55, (prof.stepMs * 2) / 1000);
+    const beatSec =
+      prof.flavor === "interstellar"
+        ? 60 / 92
+        : Math.max(0.55, (prof.stepMs * 2) / 1000);
     this.clockIntervalSec = Math.max(
       beatSec,
       Math.min(3.2, beatSec + Math.log10(Math.max(1, dilationFactor)) * 0.34),
@@ -1114,15 +1174,17 @@ export class CosmicAudioEngine implements VoiceHost {
     const curvNorm = Math.min(1.5, Math.abs(ctxInfo?.curvature ?? 0));
 
     if (this.studioFilter) {
-      const physicsBoost = betaNorm * 1400 + curvNorm * 650 - entropyNorm * 1600;
+      const blackDomainDamp = this.currentAct === "black-domain" ? -7800 : 0;
+      const entropyDamp = entropyNorm * entropyNorm * 9200;
+      const physicsBoost = betaNorm * 1600 + curvNorm * 750 - entropyDamp + blackDomainDamp;
       const studioHz = Math.max(
-        5500,
-        Math.min(18000, 14000 + this.tension01 * 3200 + physicsBoost),
+        1800,
+        Math.min(18000, 14400 + this.tension01 * 2800 + physicsBoost),
       );
       if (Math.abs(studioHz - this.lastStudioFilterHz) > 25) {
         this.lastStudioFilterHz = studioHz;
         const now = this.audioCtx.currentTime;
-        this.studioFilter.frequency.cancelScheduledValues(now);
+        cancelAndHoldParam(this.studioFilter.frequency, now);
         this.studioFilter.frequency.setTargetAtTime(studioHz, now, 0.35);
       }
     }
@@ -1220,17 +1282,21 @@ export class CosmicAudioEngine implements VoiceHost {
       };
 
       if (kind === "radio") {
-        // Multi-harmonic Red Coast telemetry bell (f0 + 1.5*f0) with soft delayed echo tap
+        // Click-free 2-pip Red Coast telemetry bell (separately enveloped pips + soft echo tap)
         const f0 = 587.33;
-        spawnTone("sine", 0, 0.56, 0.14, (o, t0) => {
+        spawnTone("sine", 0, 0.14, 0.12, (o, t0) => {
           o.frequency.setValueAtTime(f0, t0);
-          o.frequency.setValueAtTime(f0 * 1.5, t0 + 0.12);
         });
-        spawnTone("triangle", 0, 0.48, 0.07, (o, t0) => {
+        spawnTone("triangle", 0, 0.13, 0.055, (o, t0) => {
           o.frequency.setValueAtTime(f0 * 1.5, t0);
-          o.frequency.setValueAtTime(f0 * 2.0, t0 + 0.12);
         });
-        spawnTone("sine", 0.28, 0.52, 0.065, (o, t0) => {
+        spawnTone("sine", 0.13, 0.42, 0.13, (o, t0) => {
+          o.frequency.setValueAtTime(f0 * 1.5, t0);
+        });
+        spawnTone("triangle", 0.13, 0.36, 0.055, (o, t0) => {
+          o.frequency.setValueAtTime(f0 * 2.0, t0);
+        });
+        spawnTone("sine", 0.32, 0.48, 0.06, (o, t0) => {
           o.frequency.setValueAtTime(f0 * 1.5, t0);
         }, finish);
       } else {
