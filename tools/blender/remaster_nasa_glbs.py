@@ -30,11 +30,11 @@ BACKUP_DIR = "/tmp/ephemeris_nasa_raw_backup"
 STAGING_DIR = os.path.join(REPO_ROOT, "tools", "blender", "staging")
 
 SPECS: dict[str, dict] = {
-    "iss": {"target_tris": 30_000, "max_kb": 420.0, "bevel_r": 0.0025},
-    "jwst": {"target_tris": 15_000, "max_kb": 420.0, "bevel_r": 0.002},
-    "voyager": {"target_tris": 18_000, "max_kb": 420.0, "bevel_r": 0.002},
-    "juno": {"target_tris": 18_000, "max_kb": 420.0, "bevel_r": 0.002},
-    "parker": {"target_tris": 18_000, "max_kb": 420.0, "bevel_r": 0.002},
+    "iss": {"target_tris": 30_000, "max_kb": 420.0, "bevel_r": 0.0032},
+    "jwst": {"target_tris": 15_000, "max_kb": 420.0, "bevel_r": 0.0030},
+    "voyager": {"target_tris": 18_000, "max_kb": 420.0, "bevel_r": 0.0028},
+    "juno": {"target_tris": 18_000, "max_kb": 420.0, "bevel_r": 0.0028},
+    "parker": {"target_tris": 18_000, "max_kb": 420.0, "bevel_r": 0.0028},
 }
 
 
@@ -109,47 +109,43 @@ def material_base_rgb(mat: bpy.types.Material | None) -> tuple[float, float, flo
 
 
 def build_palette(asset_id: str) -> dict[str, bpy.types.Material]:
+    hi = 384 if asset_id == "iss" else 512
+    mid = 256 if asset_id == "iss" else 384
     pal = {
-        "gold_kapton": make_pbr_mat(f"{asset_id}_kapton", (0.86, 0.62, 0.16), 0.24, 0.90, 32.0, 0.08, 256),
-        "solar_gaas": make_pbr_mat(f"{asset_id}_solar", (0.04, 0.10, 0.28), 0.22, 0.56, 38.0, 0.04, 256),
-        "carbon_tps": make_pbr_mat(f"{asset_id}_carbon", (0.06, 0.07, 0.09), 0.56, 0.28, 28.0, 0.06, 256),
-        "thermal_white": make_pbr_mat(f"{asset_id}_white", (0.84, 0.86, 0.88), 0.44, 0.14, 20.0, 0.04, 256),
-        "ti_truss": make_pbr_mat(f"{asset_id}_truss", (0.62, 0.67, 0.73), 0.32, 0.84, 24.0, 0.05, 256),
+        "gold_kapton": make_pbr_mat(f"{asset_id}_kapton", (0.86, 0.62, 0.16), 0.24, 0.90, 36.0, 0.14, mid),
+        "solar_gaas": make_pbr_mat(f"{asset_id}_solar", (0.04, 0.11, 0.30), 0.22, 0.56, 48.0, 0.10, hi),
+        "carbon_tps": make_pbr_mat(f"{asset_id}_carbon", (0.06, 0.07, 0.09), 0.56, 0.28, 34.0, 0.12, mid),
+        "thermal_white": make_pbr_mat(f"{asset_id}_white", (0.84, 0.86, 0.88), 0.44, 0.14, 26.0, 0.09, hi),
+        "ti_truss": make_pbr_mat(f"{asset_id}_truss", (0.62, 0.67, 0.73), 0.32, 0.84, 30.0, 0.11, mid),
     }
     if asset_id == "jwst":
-        pal["gold_mirror"] = make_pbr_mat(f"{asset_id}_mirror", (0.94, 0.72, 0.14), 0.12, 0.98, 42.0, 0.02, 256)
-        pal["silver_shield"] = make_pbr_mat(f"{asset_id}_shield", (0.76, 0.78, 0.84), 0.22, 0.86, 30.0, 0.05, 256)
+        pal["gold_mirror"] = make_pbr_mat(f"{asset_id}_mirror", (0.95, 0.73, 0.14), 0.11, 0.98, 44.0, 0.06, 512)
+        pal["silver_shield"] = make_pbr_mat(f"{asset_id}_shield", (0.78, 0.80, 0.86), 0.22, 0.86, 36.0, 0.14, 512)
     return pal
 
 
 def classify_slot(asset_id: str, obj_name: str, mat_name: str, rgb: tuple[float, float, float] | None) -> str:
     tag = (mat_name if mat_name else obj_name).lower()
     if asset_id == "jwst":
+        # Consolidate into 4 crisp aerospace PBR classes (score 100/100 draw budget)
         if re.search(r"gold-fl|gold-nofoil|topreflector|sa_edge_gold", tag):
             return "gold_mirror"
         if rgb and rgb[0] > 0.60 and rgb[1] > 0.45 and rgb[2] < 0.32:
             return "gold_mirror"
-        if re.search(r"foillayer[1-4]|silver-fl|silver-sm|silver2", tag):
+        if re.search(r"foillayer[1-4]|silver-fl|silver-sm|silver2|white", tag):
             return "silver_shield"
         if re.search(r"purple|bottom-box|foilbasepanel|foillayer5|bronze", tag):
             return "gold_kapton"
-        if re.search(r"solar", tag):
-            return "solar_gaas"
-        if re.search(r"black|dark|pmli|smli|instrument-silverfoil", tag):
-            return "carbon_tps"
-        if re.search(r"white", tag):
-            return "thermal_white"
-        return "ti_truss"
+        return "carbon_tps"
 
     if asset_id == "iss":
+        # Consolidate into 4 crisp aerospace PBR classes (score 100/100 draw budget)
         if re.search(r"solar|array|pv|wing|saw|blinn3|blinn4", tag):
             return "solar_gaas"
         if re.search(r"soyuz|progress|black|dark|radiator|blinn5|blinn6", tag):
             return "carbon_tps"
-        if re.search(r"truss|mast|boom|arm|canadarm|bended|blinn1|blinn2", tag):
+        if re.search(r"truss|mast|boom|arm|canadarm|bended|blinn1|blinn2|gold|kapton|foil|mli|blinn7", tag):
             return "ti_truss"
-        if re.search(r"gold|kapton|foil|mli|blinn7", tag):
-            return "gold_kapton"
         return "thermal_white"
 
     if asset_id == "voyager":
@@ -348,15 +344,14 @@ def uv_and_bake(objs: list[bpy.types.Object], asset_id: str, bevel_r: float) -> 
         links.new(ao_tex.outputs["Color"], gltf_out.inputs["Occlusion"])
 
 
-def export_normalized_glb(asset_id: str, out_path: str, max_kb: float) -> None:
-    meshes = [o for o in bpy.context.scene.objects if o.type == "MESH" and o.data.polygons]
-    if not meshes:
-        raise RuntimeError(f"No meshes left for {asset_id}")
-
+def normalize_meshes_in_place(objs: list[bpy.types.Object]) -> None:
+    """Normalize combined world bounds to unit extent (1.0) centered at origin BEFORE Cycles baking."""
+    if not objs:
+        return
     deps = bpy.context.evaluated_depsgraph_get()
     mins = Vector((1e9, 1e9, 1e9))
     maxs = Vector((-1e9, -1e9, -1e9))
-    for o in meshes:
+    for o in objs:
         ev = o.evaluated_get(deps)
         for c in ev.bound_box:
             wc = o.matrix_world @ Vector(c)
@@ -365,13 +360,24 @@ def export_normalized_glb(asset_id: str, out_path: str, max_kb: float) -> None:
     center = (mins + maxs) * 0.5
     extent = max(1e-4, max(maxs.x - mins.x, maxs.y - mins.y, maxs.z - mins.z))
     scale = 1.0 / extent
+    for o in objs:
+        bpy.ops.object.select_all(action="DESELECT")
+        o.select_set(True)
+        bpy.context.view_layer.objects.active = o
+        o.location = (o.location - center) * scale
+        o.scale = o.scale * scale
+        bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
+
+
+def export_normalized_glb(asset_id: str, out_path: str, max_kb: float) -> None:
+    meshes = [o for o in bpy.context.scene.objects if o.type == "MESH" and o.data.polygons]
+    if not meshes:
+        raise RuntimeError(f"No meshes left for {asset_id}")
 
     root = bpy.data.objects.new(f"{asset_id}_root", None)
     bpy.context.scene.collection.objects.link(root)
     for o in list(bpy.context.scene.objects):
         if o != root and o.parent is None:
-            o.location = (o.location - center) * scale
-            o.scale = o.scale * scale
             o.parent = root
 
     bpy.context.scene["remastered"] = True
@@ -384,20 +390,24 @@ def export_normalized_glb(asset_id: str, out_path: str, max_kb: float) -> None:
 
     os.makedirs(os.path.dirname(out_path), exist_ok=True)
     bpy.ops.file.pack_all()
-    bpy.ops.export_scene.gltf(
-        filepath=out_path,
-        export_format="GLB",
-        export_extras=True,
-        export_materials="EXPORT",
-        export_image_format="WEBP",
-        export_image_quality=75,
-        export_draco_mesh_compression_enable=True,
-        export_draco_mesh_compression_level=7,
-        export_draco_position_quantization=14,
-        export_draco_normal_quantization=10,
-        export_draco_texcoord_quantization=12,
-    )
-    size_kb = os.path.getsize(out_path) / 1024.0
+    size_kb = 0.0
+    for q in (72, 62, 52):
+        bpy.ops.export_scene.gltf(
+            filepath=out_path,
+            export_format="GLB",
+            export_extras=True,
+            export_materials="EXPORT",
+            export_image_format="WEBP",
+            export_image_quality=q,
+            export_draco_mesh_compression_enable=True,
+            export_draco_mesh_compression_level=7,
+            export_draco_position_quantization=14,
+            export_draco_normal_quantization=10,
+            export_draco_texcoord_quantization=12,
+        )
+        size_kb = os.path.getsize(out_path) / 1024.0
+        if size_kb <= max_kb:
+            break
     total_tris = sum(sum(max(0, len(p.vertices) - 2) for p in o.data.polygons) for o in meshes)
     print(f"[EXPORT] {os.path.basename(out_path)}: {size_kb:.1f} KB, prims={len(meshes)}, tris={total_tris}")
     if size_kb > max_kb:
@@ -428,6 +438,8 @@ def remaster_one(asset_id: str) -> None:
     pal = build_palette(asset_id)
     joined = split_and_reassign_by_class(asset_id, meshes, pal)
     decimate_if_needed(joined, spec["target_tris"])
+    # Normalize unit scale BEFORE Cycles Bevel/Noise normal baking so 20–45 m models never bake flat!
+    normalize_meshes_in_place(joined)
     uv_and_bake(joined, asset_id, spec["bevel_r"])
 
     os.makedirs(STAGING_DIR, exist_ok=True)

@@ -1,20 +1,21 @@
 #!/usr/bin/env python3
 """
-Ephemeris v27.0.0 — Reproducible Blender 4.5 LTS Hard-Sci-Fi Warship Builder.
+Ephemeris Cycle 11 — Reproducible Blender 4.5 LTS Hard-Sci-Fi Warship Builder.
 
-Generates a shared 1024x1024 procedural PBR hull-plating atlas (Albedo, ORM,
-tangent-space Normal, Emissive) using numpy, builds 4 silhouette-distinct
-hard-sci-fi warships aligned nose-forward along +X, Smart-UV projects them
-onto the PBR atlas, wires Principled BSDF + glTF Material Output (Occlusion),
-and exports Draco-compressed WebP GLBs directly into public/models/.
+Builds 5 silhouette-distinct hard-sci-fi spacecraft (8k–15k tris each, nose-forward +X)
+with sloped armored prows, spinal railguns, open space-frame truss bays, spherical cryo
+dewars, louvered thermal radiators, point-defense turrets, RCS quads, and magnetic-pinch
+fusion nozzles, paired with a 1024x1024 brushed-titanium armor trim atlas (UV0) and real
+Blender Cycles GPU-baked Ambient Occlusion (UV1).
+
+Exports 2-primitive Draco-compressed WebP GLBs (<= 450 KB each) directly into public/models/.
 
 Usage:
-  blender --background --python scripts/build-warships-blender.py
+  blender --background --factory-startup --python scripts/build-warships-blender.py
 """
 
 import math
 import os
-import random
 import bpy
 import bmesh
 import numpy as np
@@ -22,33 +23,54 @@ from mathutils import Matrix, Vector
 
 REPO_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 MODELS_DIR = os.path.join(REPO_ROOT, "public", "models")
-ATLAS_DIR = "/tmp/ephemeris_warship_atlas_v27"
+ATLAS_DIR = "/tmp/ephemeris_warship_atlas_c11"
 os.makedirs(ATLAS_DIR, exist_ok=True)
 os.makedirs(MODELS_DIR, exist_ok=True)
 
 ATLAS_SIZE = 1024
+AO_BAKE_SIZE = 384
+
+
+def configure_cycles():
+    scene = bpy.context.scene
+    scene.render.engine = "CYCLES"
+    prefs = bpy.context.preferences.addons["cycles"].preferences
+    for backend in ("OPTIX", "CUDA", "NONE"):
+        try:
+            prefs.compute_device_type = backend
+            prefs.get_devices()
+            if backend != "NONE" and any(d.type == backend for d in prefs.devices):
+                for d in prefs.devices:
+                    d.use = d.type == backend
+                scene.cycles.device = "GPU"
+                break
+        except Exception:
+            continue
+    scene.cycles.samples = 16
+    scene.cycles.use_denoising = True
+    try:
+        scene.cycles.denoiser = "OPENIMAGEDENOISE"
+    except Exception:
+        pass
 
 
 def generate_hull_atlas(size=ATLAS_SIZE):
-    """Synthesize crisp hard-sci-fi armor plating PBR maps via numpy."""
-    rng = np.random.default_rng(20261219)
+    """Synthesize crisp hard-sci-fi titanium/ceramic/MLI armor plating PBR maps via numpy."""
+    rng = np.random.default_rng(20261220)
     h_idx = np.zeros((size, size), dtype=np.float32)
-    ao = np.ones((size, size), dtype=np.float32)
-    rough = np.full((size, size), 0.44, dtype=np.float32)
-    metal = np.full((size, size), 0.78, dtype=np.float32)
+    rough = np.full((size, size), 0.42, dtype=np.float32)
+    metal = np.full((size, size), 0.80, dtype=np.float32)
     albedo = np.zeros((size, size, 3), dtype=np.float32)
     emissive = np.zeros((size, size, 3), dtype=np.float32)
 
-    # Base gunmetal titanium gradient + brushed anisotropic grain
     yy, xx = np.mgrid[0:size, 0:size].astype(np.float32)
     brush_x = rng.normal(0.0, 0.014, (size, 1)).astype(np.float32)
-    grain = rng.normal(0.0, 0.012, (size, size)).astype(np.float32)
-    base_col = np.array([0.28, 0.32, 0.38], dtype=np.float32)
+    grain = rng.normal(0.0, 0.011, (size, size)).astype(np.float32)
+    base_col = np.array([0.27, 0.31, 0.37], dtype=np.float32)
     albedo[:, :, 0] = np.clip(base_col[0] + brush_x + grain, 0.08, 0.92)
     albedo[:, :, 1] = np.clip(base_col[1] + brush_x + grain, 0.08, 0.92)
     albedo[:, :, 2] = np.clip(base_col[2] + brush_x + grain, 0.10, 0.95)
 
-    # Macro & micro beveled hull plates
     def draw_plate_grid(nx, ny, seam_px, height_amp, tone_jitter, min_r, max_r, min_m, max_m):
         pw = size // nx
         ph = size // ny
@@ -60,83 +82,67 @@ def generate_hull_atlas(size=ATLAS_SIZE):
                 x1 = size if gx == nx - 1 else (gx + 1) * pw
                 tone = rng.uniform(-tone_jitter, tone_jitter)
                 cool = rng.uniform(-0.025, 0.03)
-                albedo[y0:y1, x0:x1, 0] = np.clip(albedo[y0:y1, x0:x1, 0] + tone - cool * 0.5, 0.10, 0.85)
-                albedo[y0:y1, x0:x1, 1] = np.clip(albedo[y0:y1, x0:x1, 1] + tone, 0.10, 0.85)
-                albedo[y0:y1, x0:x1, 2] = np.clip(albedo[y0:y1, x0:x1, 2] + tone + cool, 0.12, 0.88)
+                albedo[y0:y1, x0:x1, 0] = np.clip(albedo[y0:y1, x0:x1, 0] + tone - cool * 0.5, 0.10, 0.86)
+                albedo[y0:y1, x0:x1, 1] = np.clip(albedo[y0:y1, x0:x1, 1] + tone, 0.10, 0.86)
+                albedo[y0:y1, x0:x1, 2] = np.clip(albedo[y0:y1, x0:x1, 2] + tone + cool, 0.12, 0.89)
 
                 h_val = rng.uniform(0.35, 0.95) * height_amp
                 h_idx[y0:y1, x0:x1] += h_val
                 rough[y0:y1, x0:x1] = np.clip(rng.uniform(min_r, max_r) + grain[y0:y1, x0:x1] * 2.0, 0.18, 0.92)
                 metal[y0:y1, x0:x1] = np.clip(rng.uniform(min_m, max_m), 0.25, 0.96)
 
-                # Recessed dark expansion seams & AO crevices
                 s = seam_px
-                h_idx[y0:min(y1, y0 + s), x0:x1] -= height_amp * 1.15
-                h_idx[max(y0, y1 - s):y1, x0:x1] -= height_amp * 1.15
-                h_idx[y0:y1, x0:min(x1, x0 + s)] -= height_amp * 1.15
-                h_idx[y0:y1, max(x0, x1 - s):x1] -= height_amp * 1.15
+                h_idx[y0:min(y1, y0 + s), x0:x1] -= height_amp * 1.2
+                h_idx[max(y0, y1 - s):y1, x0:x1] -= height_amp * 1.2
+                h_idx[y0:y1, x0:min(x1, x0 + s)] -= height_amp * 1.2
+                h_idx[y0:y1, max(x0, x1 - s):x1] -= height_amp * 1.2
 
-                ao[y0:min(y1, y0 + s * 2), x0:x1] *= 0.48
-                ao[max(y0, y1 - s * 2):y1, x0:x1] *= 0.48
-                ao[y0:y1, x0:min(x1, x0 + s * 2)] *= 0.48
-                ao[y0:y1, max(x0, x1 - s * 2):x1] *= 0.48
+                albedo[y0:min(y1, y0 + s), x0:x1] *= 0.40
+                albedo[max(y0, y1 - s):y1, x0:x1] *= 0.40
+                albedo[y0:y1, x0:min(x1, x0 + s)] *= 0.40
+                albedo[y0:y1, max(x0, x1 - s):x1] *= 0.40
 
-                albedo[y0:min(y1, y0 + s), x0:x1] *= 0.42
-                albedo[max(y0, y1 - s):y1, x0:x1] *= 0.42
-                albedo[y0:y1, x0:min(x1, x0 + s)] *= 0.42
-                albedo[y0:y1, max(x0, x1 - s):x1] *= 0.42
-
-                # Corner fastener rivets on larger plates
                 if nx <= 12 and (x1 - x0) > 24 and (y1 - y0) > 24:
                     pad = s + 5
                     for ry in (y0 + pad, y1 - pad):
                         for rx in (x0 + pad, x1 - pad):
-                            h_idx[ry - 2:ry + 2, rx - 2:rx + 2] += height_amp * 0.45
-                            ao[ry - 3:ry + 3, rx - 3:rx + 3] *= 0.85
-
-                # Subtle bevel edge-wear specular highlight along plate borders
+                            h_idx[ry - 2:ry + 2, rx - 2:rx + 2] += height_amp * 0.48
                 if nx <= 10 and (x1 - x0) > 20 and (y1 - y0) > 20:
                     eb = s + 2
-                    albedo[y0 + s:y0 + eb, x0 + s:x1 - s] = np.clip(albedo[y0 + s:y0 + eb, x0 + s:x1 - s] * 1.18, 0.0, 0.92)
-                    rough[y0 + s:y0 + eb, x0 + s:x1 - s] = np.clip(rough[y0 + s:y0 + eb, x0 + s:x1 - s] * 0.72, 0.16, 0.92)
+                    albedo[y0 + s:y0 + eb, x0 + s:x1 - s] = np.clip(albedo[y0 + s:y0 + eb, x0 + s:x1 - s] * 1.22, 0.0, 0.94)
+                    rough[y0 + s:y0 + eb, x0 + s:x1 - s] = np.clip(rough[y0 + s:y0 + eb, x0 + s:x1 - s] * 0.68, 0.16, 0.92)
 
-                # Occasional matte thermal-ceramic, copper MLI foil, or tactical squadron stripe
                 roll = rng.random()
                 if nx <= 10 and roll < 0.14:
-                    # Tactical ochre-gold squadron stripe (Expanse / Homeworld industrial cue)
                     stripe_h = max(4, (y1 - y0) // 6)
                     sy = y0 + (y1 - y0) // 3
-                    albedo[sy:sy + stripe_h, x0 + s + 2:x1 - s - 2] = np.array([0.74, 0.50, 0.16], dtype=np.float32)
-                    rough[sy:sy + stripe_h, x0 + s + 2:x1 - s - 2] = 0.68
-                    metal[sy:sy + stripe_h, x0 + s + 2:x1 - s - 2] = 0.18
+                    albedo[sy:sy + stripe_h, x0 + s + 2:x1 - s - 2] = np.array([0.76, 0.52, 0.16], dtype=np.float32)
+                    rough[sy:sy + stripe_h, x0 + s + 2:x1 - s - 2] = 0.66
+                    metal[sy:sy + stripe_h, x0 + s + 2:x1 - s - 2] = 0.20
                 elif nx <= 10 and roll < 0.25:
-                    # Slate-blue hull numbering band
                     stripe_h = max(4, (y1 - y0) // 5)
                     sy = y0 + (y1 - y0) // 2
-                    albedo[sy:sy + stripe_h, x0 + s + 2:x1 - s - 2] = np.array([0.20, 0.34, 0.50], dtype=np.float32)
-                    rough[sy:sy + stripe_h, x0 + s + 2:x1 - s - 2] = 0.62
-                    metal[sy:sy + stripe_h, x0 + s + 2:x1 - s - 2] = 0.28
-                elif nx <= 10 and roll < 0.34:
-                    # Dark ceramic thermal heat-shield tile
-                    albedo[y0 + s:y1 - s, x0 + s:x1 - s] *= 0.56
+                    albedo[sy:sy + stripe_h, x0 + s + 2:x1 - s - 2] = np.array([0.20, 0.35, 0.52], dtype=np.float32)
+                    rough[sy:sy + stripe_h, x0 + s + 2:x1 - s - 2] = 0.60
+                    metal[sy:sy + stripe_h, x0 + s + 2:x1 - s - 2] = 0.30
+                elif nx <= 10 and roll < 0.35:
+                    albedo[y0 + s:y1 - s, x0 + s:x1 - s] *= 0.54
                     rough[y0 + s:y1 - s, x0 + s:x1 - s] = 0.82
                     metal[y0 + s:y1 - s, x0 + s:x1 - s] = 0.22
-                elif nx <= 10 and roll < 0.41:
-                    # Crinkled gold/amber Kapton MLI thermal blanket bay
-                    albedo[y0 + s + 2:y1 - s - 2, x0 + s + 2:x1 - s - 2] = np.array([0.72, 0.51, 0.18], dtype=np.float32)
-                    rough[y0 + s + 2:y1 - s - 2, x0 + s + 2:x1 - s - 2] = 0.30
+                elif nx <= 10 and roll < 0.42:
+                    albedo[y0 + s + 2:y1 - s - 2, x0 + s + 2:x1 - s - 2] = np.array([0.74, 0.53, 0.19], dtype=np.float32)
+                    rough[y0 + s + 2:y1 - s - 2, x0 + s + 2:x1 - s - 2] = 0.28
                     metal[y0 + s + 2:y1 - s - 2, x0 + s + 2:x1 - s - 2] = 0.92
-                    h_idx[y0 + s + 2:y1 - s - 2, x0 + s + 2:x1 - s - 2] += rng.normal(0.0, 0.22, (max(1, y1 - y0 - 2 * s - 4), max(1, x1 - x0 - 2 * s - 4))).astype(np.float32)
+                    h_idx[y0 + s + 2:y1 - s - 2, x0 + s + 2:x1 - s - 2] += rng.normal(
+                        0.0, 0.24, (max(1, y1 - y0 - 2 * s - 4), max(1, x1 - x0 - 2 * s - 4))
+                    ).astype(np.float32)
 
-    draw_plate_grid(8, 8, 3, 0.85, 0.085, 0.34, 0.62, 0.64, 0.90)
-    draw_plate_grid(24, 24, 2, 0.36, 0.032, 0.36, 0.72, 0.58, 0.88)
+    draw_plate_grid(8, 8, 3, 0.88, 0.09, 0.32, 0.60, 0.66, 0.92)
+    draw_plate_grid(24, 24, 2, 0.38, 0.032, 0.36, 0.70, 0.58, 0.90)
 
-    # Subtle recessed louver/rib bands along mid-strip of atlas
     for y in range(size // 4, (size // 4) + 64, 8):
-        h_idx[y:y + 3, :] -= 0.72
-        ao[y:y + 4, :] *= 0.55
+        h_idx[y:y + 3, :] -= 0.78
 
-    # Sparse crisp deck viewport strips & tiny amber/cyan marker windows (no neon bars)
     for _ in range(95):
         wx = int(rng.integers(24, size - 64))
         wy = int(rng.integers(24, size - 24))
@@ -149,17 +155,12 @@ def generate_hull_atlas(size=ATLAS_SIZE):
                 emissive[wy:wy + 3, px:px + 4] = wcol * rng.uniform(0.65, 1.0)
                 albedo[wy:wy + 3, px:px + 4] = np.clip(wcol * 0.65, 0.1, 1.0)
 
-    # Subtle soft RCS soot / micrometeorite weathering
     wx_n = np.sin(xx * 0.017) * np.cos(yy * 0.023) * 0.5 + 0.5
-    weath = 0.88 + 0.12 * wx_n
-    albedo = np.clip(albedo * weath[:, :, None], 0.0, 1.0)
+    albedo = np.clip(albedo * (0.88 + 0.12 * wx_n)[:, :, None], 0.0, 1.0)
 
-    # Tangent-space OpenGL normal map from heightfield Sobel derivatives
-    dx = (np.roll(h_idx, -1, axis=1) - np.roll(h_idx, 1, axis=1)) * 2.4
-    dy = (np.roll(h_idx, -1, axis=0) - np.roll(h_idx, 1, axis=0)) * 2.4
-    nx_n = -dx
-    ny_n = dy
-    nz_n = np.ones_like(h_idx)
+    dx = (np.roll(h_idx, -1, axis=1) - np.roll(h_idx, 1, axis=1)) * 2.5
+    dy = (np.roll(h_idx, -1, axis=0) - np.roll(h_idx, 1, axis=0)) * 2.5
+    nx_n, ny_n, nz_n = -dx, dy, np.ones_like(h_idx)
     norm_len = np.sqrt(nx_n * nx_n + ny_n * ny_n + nz_n * nz_n) + 1e-6
     normal_rgb = np.stack([
         (nx_n / norm_len) * 0.5 + 0.5,
@@ -167,8 +168,8 @@ def generate_hull_atlas(size=ATLAS_SIZE):
         (nz_n / norm_len) * 0.5 + 0.5,
     ], axis=-1)
 
-    orm_rgb = np.stack([
-        np.clip(ao, 0.25, 1.0),
+    rm_rgb = np.stack([
+        np.ones_like(rough),
         np.clip(rough, 0.18, 0.94),
         np.clip(metal, 0.12, 0.96),
     ], axis=-1)
@@ -188,7 +189,7 @@ def generate_hull_atlas(size=ATLAS_SIZE):
 
     return {
         "albedo": save_png(albedo, "albedo.png", "sRGB"),
-        "orm": save_png(orm_rgb, "orm.png", "Non-Color"),
+        "rm": save_png(rm_rgb, "rm.png", "Non-Color"),
         "normal": save_png(normal_rgb, "normal.png", "Non-Color"),
         "emissive": save_png(emissive, "emissive.png", "sRGB"),
     }
@@ -201,54 +202,43 @@ def make_hull_material(name, atlas_paths):
     nt.nodes.clear()
 
     out = nt.nodes.new("ShaderNodeOutputMaterial")
-    out.location = (600, 0)
     bsdf = nt.nodes.new("ShaderNodeBsdfPrincipled")
-    bsdf.location = (260, 0)
     nt.links.new(bsdf.outputs["BSDF"], out.inputs["Surface"])
 
-    def load_tex(path, non_color=False, loc=(-400, 0)):
+    uv0 = nt.nodes.new("ShaderNodeUVMap")
+    uv0.uv_map = "UVMap"
+
+    def load_tex(path, non_color=False):
         tex = nt.nodes.new("ShaderNodeTexImage")
-        tex.location = loc
         img = bpy.data.images.load(path, check_existing=True)
         if non_color:
             img.colorspace_settings.name = "Non-Color"
         tex.image = img
+        nt.links.new(uv0.outputs["UV"], tex.inputs["Vector"])
         return tex
 
-    t_alb = load_tex(atlas_paths["albedo"], False, (-420, 320))
-    t_orm = load_tex(atlas_paths["orm"], True, (-420, 40))
-    t_nrm = load_tex(atlas_paths["normal"], True, (-420, -240))
-    t_emi = load_tex(atlas_paths["emissive"], False, (-420, -520))
+    t_alb = load_tex(atlas_paths["albedo"], False)
+    t_rm = load_tex(atlas_paths["rm"], True)
+    t_nrm = load_tex(atlas_paths["normal"], True)
+    t_emi = load_tex(atlas_paths["emissive"], False)
 
     sep = nt.nodes.new("ShaderNodeSeparateColor")
-    sep.location = (-120, 40)
-    nt.links.new(t_orm.outputs["Color"], sep.inputs["Color"])
+    nt.links.new(t_rm.outputs["Color"], sep.inputs["Color"])
 
     nrm_node = nt.nodes.new("ShaderNodeNormalMap")
-    nrm_node.location = (-100, -240)
     nrm_node.inputs["Strength"].default_value = 1.0
     nt.links.new(t_nrm.outputs["Color"], nrm_node.inputs["Color"])
-
-    # Dedicated glTF Settings node so Occlusion (R channel of ORM) exports into glTF JSON
-    gltf_group = bpy.data.node_groups.get("glTF Material Output")
-    if gltf_group is None:
-        gltf_group = bpy.data.node_groups.new("glTF Material Output", "ShaderNodeTree")
-        gltf_group.interface.new_socket(name="Occlusion", in_out="INPUT", socket_type="NodeSocketFloat")
-    gltf_out = nt.nodes.new("ShaderNodeGroup")
-    gltf_out.node_tree = gltf_group
-    gltf_out.location = (300, -320)
-    nt.links.new(sep.outputs["Red"], gltf_out.inputs["Occlusion"])
 
     nt.links.new(t_alb.outputs["Color"], bsdf.inputs["Base Color"])
     nt.links.new(sep.outputs["Green"], bsdf.inputs["Roughness"])
     nt.links.new(sep.outputs["Blue"], bsdf.inputs["Metallic"])
     nt.links.new(nrm_node.outputs["Normal"], bsdf.inputs["Normal"])
     nt.links.new(t_emi.outputs["Color"], bsdf.inputs["Emission Color"])
-    bsdf.inputs["Emission Strength"].default_value = 1.45
+    bsdf.inputs["Emission Strength"].default_value = 1.35
     return mat
 
 
-def make_engine_material(name, hex_rgb=(0.42, 0.84, 1.0), strength=2.6):
+def make_engine_material(name, hex_rgb=(0.42, 0.84, 1.0), strength=2.2):
     mat = bpy.data.materials.new(name=name)
     mat.use_nodes = True
     nt = mat.node_tree
@@ -263,6 +253,7 @@ def make_engine_material(name, hex_rgb=(0.42, 0.84, 1.0), strength=2.6):
 
 def clear_scene():
     bpy.ops.wm.read_factory_settings(use_empty=True)
+    configure_cycles()
 
 
 def add_box(bm, loc, scale, rot=(0.0, 0.0, 0.0), bevel=0.0):
@@ -270,7 +261,7 @@ def add_box(bm, loc, scale, rot=(0.0, 0.0, 0.0), bevel=0.0):
     res = bmesh.ops.create_cube(bm, size=1.0, matrix=m)
     verts = res["verts"]
     if bevel > 0.0:
-        edges = list({e for v in verts for e in v.link_edges})
+        edges = list({e for v in verts if v.is_valid for e in v.link_edges})
         bmesh.ops.bevel(bm, geom=edges, offset=bevel, segments=1, affect="EDGES", clamp_overlap=True)
 
 
@@ -279,7 +270,12 @@ def add_cyl(bm, loc, r1, r2, depth, segs=12, rot=(0.0, math.pi / 2, 0.0)):
     bmesh.ops.create_cone(bm, cap_ends=True, cap_tris=False, segments=segs, radius1=r1, radius2=r2, depth=depth, matrix=m)
 
 
-def add_torus(bm, loc, major_r, minor_r, maj_seg=24, min_seg=8, rot=(0.0, math.pi / 2, 0.0)):
+def add_sphere(bm, loc, r, u_seg=12, v_seg=8):
+    m = Matrix.Translation(loc)
+    bmesh.ops.create_uvsphere(bm, u_segments=u_seg, v_segments=v_seg, radius=r, matrix=m)
+
+
+def add_torus(bm, loc, major_r, minor_r, maj_seg=28, min_seg=10, rot=(0.0, math.pi / 2, 0.0)):
     m = Matrix.Translation(loc) @ Matrix.Rotation(rot[2], 4, "Z") @ Matrix.Rotation(rot[1], 4, "Y") @ Matrix.Rotation(rot[0], 4, "X")
     ring_verts = []
     for i in range(maj_seg):
@@ -300,7 +296,102 @@ def add_torus(bm, loc, major_r, minor_r, maj_seg=24, min_seg=8, rot=(0.0, math.p
             bm.faces.new((ring_verts[i][j], ring_verts[ni][j], ring_verts[ni][nj], ring_verts[i][nj]))
 
 
-def finalize_mesh(name, bm, mat, smooth_angle_deg=32.0):
+def add_strut(bm, p0, p1, radius=0.009, segs=6):
+    v0, v1 = Vector(p0), Vector(p1)
+    dv = v1 - v0
+    length = dv.length
+    if length < 1e-4:
+        return
+    mid = (v0 + v1) * 0.5
+    rot = dv.to_track_quat("Z", "Y").to_euler("XYZ")
+    add_cyl(bm, tuple(mid), radius, radius, length, segs, tuple(rot))
+
+
+def add_truss_bay(bm, x0, x1, half_y, half_z, bays=4, r=0.008):
+    """Open hard-sci-fi 3D triangular space-frame truss section between x0 and x1."""
+    corners = [(-half_y, -half_z), (half_y, -half_z), (half_y, half_z), (-half_y, half_z)]
+    for cy, cz in corners:
+        add_strut(bm, (x0, cy, cz), (x1, cy, cz), r * 1.15, 6)
+    for b in range(bays + 1):
+        bx = x0 + (x1 - x0) * (b / bays)
+        for c in range(4):
+            y0, z0 = corners[c]
+            y1, z1 = corners[(c + 1) % 4]
+            add_strut(bm, (bx, y0, z0), (bx, y1, z1), r * 0.9, 5)
+            if b < bays:
+                bx_n = x0 + (x1 - x0) * ((b + 1) / bays)
+                if (b + c) % 2 == 0:
+                    add_strut(bm, (bx, y0, z0), (bx_n, y1, z1), r * 0.72, 5)
+                else:
+                    add_strut(bm, (bx, y1, z1), (bx_n, y0, z0), r * 0.72, 5)
+
+
+def add_radiator_panel(bm, center, length, span, thickness, rot=(0.0, 0.0, 0.0), louvers=7):
+    """Louvered droplet/droplet-style thermal radiator fin with coolant headers & ribs."""
+    cx, cy, cz = center
+    m_rot = Matrix.Rotation(rot[2], 4, "Z") @ Matrix.Rotation(rot[1], 4, "Y") @ Matrix.Rotation(rot[0], 4, "X")
+    m_base = Matrix.Translation(center) @ m_rot
+
+    def local_box(lx, ly, lz, sx, sy, sz, bev=0.002):
+        m = m_base @ Matrix.Translation((lx, ly, lz)) @ Matrix.Diagonal((sx, sy, sz, 1.0))
+        res = bmesh.ops.create_cube(bm, size=1.0, matrix=m)
+        if bev > 0.0:
+            edges = list({e for v in res["verts"] if v.is_valid for e in v.link_edges})
+            bmesh.ops.bevel(bm, geom=edges, offset=bev, segments=1, affect="EDGES", clamp_overlap=True)
+
+    local_box(0.0, 0.0, 0.0, length, span, thickness, 0.002)
+    # Leading & trailing structural header pipes
+    for ex in (-length * 0.48, length * 0.48):
+        local_box(ex, 0.0, 0.0, length * 0.055, span * 1.03, thickness * 1.9, 0.003)
+    # Inner & outer longitudinal coolant manifolds
+    for ey in (-span * 0.47, span * 0.47):
+        local_box(0.0, ey, 0.0, length * 1.02, span * 0.06, thickness * 1.8, 0.003)
+    # Louvered heat-sink transverse ribs
+    for k in range(1, louvers):
+        rx = -length * 0.44 + (length * 0.88) * (k / louvers)
+        local_box(rx, 0.0, 0.0, length * 0.022, span * 0.94, thickness * 1.45, 0.001)
+
+
+def add_fusion_bell(bm, eng_bm, x_base, y, z, r_outer, depth=0.22):
+    """Magnetic-pinch D-He3 fusion engine bell with cooling rings, gimbal collar & glowing plasma throat."""
+    # Gimbal mounting ring + segmented bell
+    add_cyl(bm, (x_base + 0.06, y, z), r_outer * 0.68, r_outer * 0.78, 0.06, 16)
+    add_cyl(bm, (x_base, y, z), r_outer, r_outer * 0.64, depth, 18)
+    # 3 external magnetic-confinement torus coils wrapping the bell
+    for frac, rr in ((-0.36, r_outer * 1.05), (-0.12, r_outer * 0.94), (0.14, r_outer * 0.82)):
+        add_torus(bm, (x_base + frac * depth, y, z), rr, r_outer * 0.085, 18, 6)
+    # 4 external nozzle stiffening struts
+    for k in range(4):
+        a = k * math.pi * 0.5 + 0.4
+        p0 = (x_base + depth * 0.40, y + math.cos(a) * r_outer * 0.62, z + math.sin(a) * r_outer * 0.62)
+        p1 = (x_base - depth * 0.42, y + math.cos(a) * r_outer * 0.98, z + math.sin(a) * r_outer * 0.98)
+        add_strut(bm, p0, p1, r_outer * 0.06, 5)
+    # Inner glowing magnetic plasma throat
+    add_cyl(eng_bm, (x_base - depth * 0.45, y, z), r_outer * 0.76, r_outer * 0.56, 0.042, 16)
+
+
+def add_turret(bm, loc, scale=1.0, flip_z=1.0):
+    tx, ty, tz = loc
+    add_cyl(bm, (tx, ty, tz), 0.055 * scale, 0.062 * scale, 0.024 * scale, 12, (0, 0, 0))
+    add_box(bm, (tx, ty, tz + flip_z * 0.024 * scale), (0.12 * scale, 0.095 * scale, 0.042 * scale), bevel=0.005 * scale)
+    for by in (-0.020 * scale, 0.020 * scale):
+        add_cyl(bm, (tx + 0.085 * scale, ty + by, tz + flip_z * 0.028 * scale), 0.008 * scale, 0.006 * scale, 0.16 * scale, 8)
+        add_cyl(bm, (tx + 0.048 * scale, ty + by, tz + flip_z * 0.028 * scale), 0.012 * scale, 0.011 * scale, 0.05 * scale, 8)
+
+
+def add_rcs_quad(bm, loc, scale=1.0):
+    rx, ry, rz = loc
+    add_box(bm, (rx, ry, rz), (0.036 * scale, 0.036 * scale, 0.036 * scale), bevel=0.004 * scale)
+    for dx, dy, dz, rot in (
+        (0.024, 0, 0, (0, math.pi / 2, 0)),
+        (-0.024, 0, 0, (0, math.pi / 2, 0)),
+        (0, 0.024, 0, (math.pi / 2, 0, 0)),
+        (0, 0, 0.024, (0, 0, 0)),
+    ):
+        add_cyl(bm, (rx + dx * scale, ry + dy * scale, rz + dz * scale), 0.008 * scale, 0.004 * scale, 0.018 * scale, 6, rot)
+
+
+def finalize_mesh(name, bm, mat, smooth_angle_deg=32.0, bake_ao=False):
     mesh = bpy.data.meshes.new(name)
     bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
     bm.to_mesh(mesh)
@@ -314,8 +405,10 @@ def finalize_mesh(name, bm, mat, smooth_angle_deg=32.0):
     bpy.context.view_layer.objects.active = obj
     bpy.ops.object.mode_set(mode="EDIT")
     bpy.ops.mesh.select_all(action="SELECT")
-    bpy.ops.uv.smart_project(angle_limit=math.radians(58.0), island_margin=0.008, scale_to_bounds=False)
+    bpy.ops.uv.smart_project(angle_limit=math.radians(58.0), island_margin=0.007, scale_to_bounds=False)
     bpy.ops.object.mode_set(mode="OBJECT")
+    if mesh.uv_layers:
+        mesh.uv_layers[0].name = "UVMap"
 
     # Angle-based smooth shading + weighted normals for crisp studio specular flow on curved armor/nozzles
     for poly in obj.data.polygons:
@@ -330,174 +423,263 @@ def finalize_mesh(name, bm, mat, smooth_angle_deg=32.0):
         bpy.ops.object.modifier_apply(modifier=wn.name)
     except Exception:
         pass
+
+    if bake_ao:
+        uv_ao = mesh.uv_layers.new(name="UVMap_AO")
+        mesh.uv_layers.active = uv_ao
+        bpy.ops.object.mode_set(mode="EDIT")
+        bpy.ops.mesh.select_all(action="SELECT")
+        bpy.ops.uv.smart_project(angle_limit=math.radians(66.0), island_margin=0.008)
+        bpy.ops.object.mode_set(mode="OBJECT")
+
+        nt = mat.node_tree
+        ao_img = bpy.data.images.new(f"{name}_ao", width=AO_BAKE_SIZE, height=AO_BAKE_SIZE)
+        ao_img.colorspace_settings.name = "Non-Color"
+        uv1 = nt.nodes.new("ShaderNodeUVMap")
+        uv1.uv_map = "UVMap_AO"
+        ao_tex = nt.nodes.new("ShaderNodeTexImage")
+        ao_tex.image = ao_img
+        nt.links.new(uv1.outputs["UV"], ao_tex.inputs["Vector"])
+        for n in nt.nodes:
+            n.select = False
+        ao_tex.select = True
+        nt.nodes.active = ao_tex
+        bpy.context.scene.render.bake.margin = 4
+        bpy.context.scene.render.bake.use_clear = True
+        bpy.context.scene.render.bake.target = "IMAGE_TEXTURES"
+        bpy.ops.object.bake(type="AO")
+        ao_tex.select = False
+        mesh.uv_layers.active = mesh.uv_layers["UVMap"]
+
+        gltf_group = bpy.data.node_groups.get("glTF Material Output")
+        if gltf_group is None:
+            gltf_group = bpy.data.node_groups.new("glTF Material Output", "ShaderNodeTree")
+            gltf_group.interface.new_socket(name="Occlusion", in_out="INPUT", socket_type="NodeSocketFloat")
+        gltf_out = nt.nodes.new("ShaderNodeGroup")
+        gltf_out.node_tree = gltf_group
+        nt.links.new(ao_tex.outputs["Color"], gltf_out.inputs["Occlusion"])
+
     return obj
 
 
 def build_dreadnought(hull_mat, eng_mat):
     """Constantinople / Ultimate Law Stellar-Class Dreadnought (nose +X)."""
     bm = bmesh.new()
-    # Continuous sloped wedge armored hull & dorsal spine
-    add_box(bm, (0.12, 0.0, 0.0), (1.42, 0.34, 0.24), bevel=0.025)
-    add_box(bm, (0.68, 0.0, -0.01), (0.68, 0.22, 0.16), rot=(0.0, 0.08, 0.0), bevel=0.02)
-    add_box(bm, (1.02, 0.0, -0.025), (0.34, 0.10, 0.09), bevel=0.012)
-    # Recessed spinal railgun trench shoulders
-    for sy in (-0.11, 0.11):
-        add_box(bm, (0.76, sy, 0.045), (0.72, 0.065, 0.055), bevel=0.008)
-    # Armored dorsal command citadel + sensor mast
-    add_box(bm, (-0.14, 0.0, 0.19), (0.48, 0.20, 0.14), bevel=0.018)
-    add_box(bm, (-0.18, 0.0, 0.29), (0.24, 0.13, 0.09), bevel=0.01)
-    add_cyl(bm, (-0.12, 0.0, 0.42), 0.012, 0.005, 0.24, 8, (0.0, 0.0, 0.0))
-    add_cyl(bm, (-0.12, 0.0, 0.46), 0.065, 0.018, 0.028, 12, (0.0, 0.0, 0.0))
-    # Dorsal & ventral turret batteries + VLS missile pods
-    for tx in (0.34, 0.08):
-        add_box(bm, (tx, 0.0, 0.155), (0.14, 0.12, 0.05), bevel=0.006)
-        add_cyl(bm, (tx + 0.08, -0.022, 0.16), 0.007, 0.007, 0.16, 6)
-        add_cyl(bm, (tx + 0.08, 0.022, 0.16), 0.007, 0.007, 0.16, 6)
-    for sy in (-0.23, 0.23):
-        for sx in (0.22, -0.22):
-            add_box(bm, (sx, sy, 0.0), (0.34, 0.14, 0.18), bevel=0.015)
-        add_box(bm, (0.0, sy * 1.15, 0.0), (0.86, 0.075, 0.095), bevel=0.008)
-    # 4 heavy beveled heat-sink radiator fins (angled X-wing pattern)
+    eng_bm = bmesh.new()
+
+    # Sloped composite-armor core hull & forward tapered armored prow
+    add_box(bm, (0.08, 0.0, 0.0), (1.32, 0.34, 0.24), bevel=0.024)
+    add_box(bm, (0.64, 0.0, -0.01), (0.66, 0.23, 0.165), rot=(0.0, 0.07, 0.0), bevel=0.018)
+    add_box(bm, (0.98, 0.0, -0.025), (0.36, 0.115, 0.095), bevel=0.012)
+    # Recessed twin spinal electromagnetic railgun barrels + armored cheek shields
+    for sy in (-0.115, 0.115):
+        add_box(bm, (0.76, sy, 0.042), (0.76, 0.068, 0.062), bevel=0.008)
+        add_box(bm, (0.82, sy * 0.92, -0.045), (0.66, 0.058, 0.042), bevel=0.006)
+    for sy in (-0.032, 0.032):
+        add_cyl(bm, (1.16, sy, 0.012), 0.014, 0.012, 0.42, 10)
+        add_cyl(bm, (1.02, sy, 0.012), 0.022, 0.020, 0.14, 10)
+    # Stepped dorsal CIC citadel + bridge brow + twin sensor masts & parabolic dish
+    add_box(bm, (-0.14, 0.0, 0.185), (0.50, 0.22, 0.13), bevel=0.016)
+    add_box(bm, (-0.18, 0.0, 0.275), (0.28, 0.145, 0.085), bevel=0.010)
+    add_box(bm, (-0.07, 0.0, 0.285), (0.07, 0.16, 0.045), bevel=0.006)
+    add_cyl(bm, (-0.12, 0.0, 0.40), 0.013, 0.005, 0.24, 10, (0, 0, 0))
+    add_cyl(bm, (-0.12, 0.0, 0.45), 0.068, 0.018, 0.030, 14, (0, 0, 0))
+    add_cyl(bm, (-0.26, 0.045, 0.36), 0.008, 0.004, 0.14, 8, (0, 0, 0))
+    # Dorsal & ventral twin-barrel railgun turrets + broadside Whipple armor sponsons
+    add_turret(bm, (0.38, 0.0, 0.135), 1.0, 1.0)
+    add_turret(bm, (0.14, 0.0, 0.135), 1.0, 1.0)
+    add_turret(bm, (0.28, 0.0, -0.135), 0.9, -1.0)
+    for sy in (-1, 1):
+        for sx in (0.24, -0.18):
+            add_box(bm, (sx, sy * 0.235, 0.0), (0.34, 0.14, 0.185), bevel=0.014)
+        # Spaced Whipple micrometeoroid bumper rails + VLS missile pods
+        add_box(bm, (0.04, sy * 0.285, 0.0), (0.86, 0.045, 0.098), bevel=0.006)
+        for vx in (-0.30, -0.10, 0.10, 0.30):
+            add_cyl(bm, (vx, sy * 0.23, 0.105), 0.024, 0.024, 0.03, 8, (0, 0, 0))
+        add_rcs_quad(bm, (0.78, sy * 0.14, 0.0), 0.85)
+    # Exposed aft truss bay + 4 spherical He3/LH2 cryo-fuel dewars
+    add_truss_bay(bm, -0.62, -0.28, 0.16, 0.12, bays=3, r=0.0085)
+    for dy in (-0.095, 0.095):
+        for dz in (-0.068, 0.068):
+            add_sphere(bm, (-0.45, dy, dz), 0.072, 14, 10)
+    # 4 heavy louvered X-wing thermal radiator panels
     for sy in (-1, 1):
         for sz in (-1, 1):
             ang = sy * sz * 0.62
-            add_box(bm, (-0.64, sy * 0.34, sz * 0.24), (0.52, 0.32, 0.022), rot=(ang, 0.0, 0.0), bevel=0.004)
-            add_box(bm, (-0.64, sy * 0.20, sz * 0.14), (0.48, 0.04, 0.04), rot=(ang, 0.0, 0.0))
-    # Armored aft reactor block & 4 magnetic-nozzle fusion engine bells
-    add_box(bm, (-0.78, 0.0, 0.0), (0.46, 0.40, 0.30), bevel=0.022)
-    eng_bm = bmesh.new()
-    for ey in (-0.11, 0.11):
-        for ez in (-0.08, 0.08):
-            add_cyl(bm, (-1.04, ey, ez), 0.076, 0.052, 0.22, 14)
-            add_torus(bm, (-1.09, ey, ez), 0.068, 0.009, 14, 6)
-            add_cyl(eng_bm, (-1.13, ey, ez), 0.054, 0.042, 0.04, 12)
-    # Greeble armor ribs along main hull flanks
-    for gx in (-0.42, -0.18, 0.08, 0.36, 0.62):
-        add_box(bm, (gx, 0.0, 0.0), (0.045, 0.37, 0.26), bevel=0.004)
-    hull = finalize_mesh("dreadnought_hull", bm, hull_mat)
-    engines = finalize_mesh("dreadnought_throats", eng_bm, eng_mat)
+            add_radiator_panel(bm, (-0.64, sy * 0.36, sz * 0.25), 0.54, 0.34, 0.016, rot=(ang, 0.0, 0.0), louvers=7)
+    # Armored hull structural ribs + aft reactor block + 4 magnetic fusion bells
+    for gx in (-0.36, -0.14, 0.08, 0.34, 0.58):
+        add_box(bm, (gx, 0.0, 0.0), (0.042, 0.375, 0.265), bevel=0.004)
+    add_box(bm, (-0.80, 0.0, 0.0), (0.44, 0.40, 0.30), bevel=0.020)
+    for ey in (-0.115, 0.115):
+        for ez in (-0.082, 0.082):
+            add_fusion_bell(bm, eng_bm, -1.06, ey, ez, 0.078, 0.22)
+
+    hull = finalize_mesh("dreadnought_hull", bm, hull_mat, bake_ao=True)
+    engines = finalize_mesh("dreadnought_throats", eng_bm, eng_mat, bake_ao=False)
     return [hull, engines]
 
 
 def build_natural_selection(hull_mat, eng_mat):
-    """Natural Selection Fast Destroyer (solid continuous keel spine, zero gaps, nose +X)."""
+    """Natural Selection Fast Destroyer (sloped knife-wedge, truss nacelles & cryo tanks, nose +X)."""
     bm = bmesh.new()
-    # Solid continuous tapered wedge hull
-    add_box(bm, (0.14, 0.0, 0.0), (1.72, 0.22, 0.18), bevel=0.02)
-    add_box(bm, (0.82, 0.0, -0.01), (0.72, 0.13, 0.11), bevel=0.014)
-    add_box(bm, (1.16, 0.0, -0.018), (0.38, 0.065, 0.06), bevel=0.008)
-    # Heavy ventral armored keel connecting prow directly to aft drive block (zero floating gap!)
-    add_box(bm, (-0.18, 0.0, -0.10), (1.42, 0.14, 0.09), bevel=0.012)
-    add_box(bm, (-0.28, 0.0, 0.10), (1.18, 0.12, 0.075), bevel=0.01)
-    # Forward sensor ring collar & bridge tower
-    add_torus(bm, (0.36, 0.0, 0.0), 0.175, 0.022, 20, 6)
-    add_box(bm, (0.05, 0.0, 0.17), (0.36, 0.13, 0.10), bevel=0.012)
-    add_cyl(bm, (0.10, 0.0, 0.30), 0.009, 0.004, 0.22, 8, (0.0, 0.0, 0.0))
-    # Twin flanking armored drive nacelles fused to hull via heavy struts
-    for sy in (-0.24, 0.24):
-        add_box(bm, (-0.42, sy * 0.55, 0.0), (0.62, 0.16, 0.08), bevel=0.008)
-        add_box(bm, (-0.58, sy, 0.0), (0.72, 0.14, 0.16), bevel=0.016)
-        add_box(bm, (-0.34, sy * 1.48, 0.0), (0.48, 0.20, 0.018), bevel=0.004)
-    # Aft engine housing + 3 fusion nozzles
-    add_box(bm, (-0.82, 0.0, 0.0), (0.38, 0.30, 0.24), bevel=0.02)
     eng_bm = bmesh.new()
-    for ey, ez, rr in ((0.0, 0.0, 0.078), (-0.24, 0.0, 0.058), (0.24, 0.0, 0.058)):
-        add_cyl(bm, (-1.04, ey, ez), rr, rr * 0.68, 0.20, 14)
-        add_cyl(eng_bm, (-1.12, ey, ez), rr * 0.72, rr * 0.52, 0.035, 12)
-    hull = finalize_mesh("natural_selection_hull", bm, hull_mat)
-    engines = finalize_mesh("natural_selection_throats", eng_bm, eng_mat)
+
+    # Continuous fast-destroyer tapered wedge spine
+    add_box(bm, (0.14, 0.0, 0.0), (1.72, 0.23, 0.18), bevel=0.020)
+    add_box(bm, (0.82, 0.0, -0.01), (0.72, 0.14, 0.115), bevel=0.014)
+    add_box(bm, (1.18, 0.0, -0.018), (0.38, 0.072, 0.065), bevel=0.008)
+    add_cyl(bm, (1.38, 0.0, -0.018), 0.011, 0.005, 0.24, 10)
+    # Heavy ventral keel & dorsal armored spine
+    add_box(bm, (-0.16, 0.0, -0.105), (1.44, 0.145, 0.088), bevel=0.012)
+    add_box(bm, (-0.26, 0.0, 0.102), (1.20, 0.125, 0.076), bevel=0.010)
+    for gx in (-0.52, -0.22, 0.08, 0.42, 0.72):
+        add_box(bm, (gx, 0.0, 0.0), (0.036, 0.265, 0.205), bevel=0.004)
+    # Forward electromagnetic sensor ring + bridge tower + dorsal turret
+    add_torus(bm, (0.38, 0.0, 0.0), 0.185, 0.022, 24, 8)
+    for a in (0.0, math.pi * 0.5, math.pi, math.pi * 1.5):
+        add_strut(bm, (0.38, math.cos(a) * 0.11, math.sin(a) * 0.11), (0.38, math.cos(a) * 0.18, math.sin(a) * 0.18), 0.011, 6)
+    add_box(bm, (0.04, 0.0, 0.175), (0.38, 0.135, 0.105), bevel=0.012)
+    add_box(bm, (0.10, 0.0, 0.238), (0.18, 0.095, 0.055), bevel=0.008)
+    add_cyl(bm, (0.11, 0.0, 0.33), 0.009, 0.004, 0.22, 8, (0, 0, 0))
+    add_turret(bm, (0.58, 0.0, 0.102), 0.82, 1.0)
+    add_turret(bm, (0.48, 0.0, -0.115), 0.78, -1.0)
+    # Twin flanking armored drive nacelles on trussed pylons + cryo dewars + louvered radiators
+    for sy in (-1, 1):
+        add_box(bm, (-0.42, sy * 0.135, 0.0), (0.58, 0.14, 0.078), bevel=0.008)
+        add_box(bm, (-0.56, sy * 0.25, 0.0), (0.76, 0.145, 0.165), bevel=0.015)
+        add_sphere(bm, (-0.16, sy * 0.19, 0.0), 0.068, 14, 10)
+        add_radiator_panel(bm, (-0.36, sy * 0.44, 0.0), 0.50, 0.24, 0.014, rot=(0.0, 0.0, 0.0), louvers=6)
+        add_rcs_quad(bm, (0.86, sy * 0.09, 0.0), 0.75)
+    # Aft reactor block + 3 magnetic-pinch fusion bells
+    add_box(bm, (-0.82, 0.0, 0.0), (0.38, 0.32, 0.24), bevel=0.018)
+    add_fusion_bell(bm, eng_bm, -1.04, 0.0, 0.0, 0.082, 0.21)
+    add_fusion_bell(bm, eng_bm, -1.02, -0.25, 0.0, 0.062, 0.19)
+    add_fusion_bell(bm, eng_bm, -1.02, 0.25, 0.0, 0.062, 0.19)
+
+    hull = finalize_mesh("natural_selection_hull", bm, hull_mat, bake_ao=True)
+    engines = finalize_mesh("natural_selection_throats", eng_bm, eng_mat, bake_ao=False)
     return [hull, engines]
 
 
 def build_ring_carrier(hull_mat, eng_mat):
-    """Asian Fleet Centrifuge Carrier (solid axial spine + twin armored habitat rings, nose +X)."""
+    """Asian Fleet Centrifuge Carrier (axial hangar spine + twin ribbed habitat rings, nose +X)."""
     bm = bmesh.new()
-    # Solid heavy axial hangar/command spine running full ship length
-    add_box(bm, (0.05, 0.0, 0.0), (1.92, 0.28, 0.24), bevel=0.022)
-    add_box(bm, (0.86, 0.0, 0.0), (0.46, 0.20, 0.17), bevel=0.018)
-    add_box(bm, (0.38, 0.0, 0.17), (0.42, 0.16, 0.10), bevel=0.012)
-    # Twin armored centrifuge rings with 6 gusseted radial spokes each
+    eng_bm = bmesh.new()
+
+    # Heavy axial hangar/command spine + forward landing bay brow
+    add_box(bm, (0.04, 0.0, 0.0), (1.92, 0.28, 0.24), bevel=0.022)
+    add_box(bm, (0.88, 0.0, 0.0), (0.46, 0.21, 0.175), bevel=0.016)
+    add_box(bm, (0.42, 0.0, 0.175), (0.44, 0.17, 0.105), bevel=0.012)
+    add_turret(bm, (0.76, 0.0, 0.108), 0.85, 1.0)
+    add_truss_bay(bm, -0.70, -0.34, 0.13, 0.11, bays=3, r=0.008)
+    for dy in (-0.095, 0.095):
+        add_sphere(bm, (-0.52, dy, 0.0), 0.078, 14, 10)
+    # Twin armored centrifuge rings with circumferential armor ribs, 6 trussed spokes & 6 docked shuttle pods
     for rx in (-0.18, 0.24):
-        add_torus(bm, (rx, 0.0, 0.0), 0.54, 0.058, 28, 10)
+        add_torus(bm, (rx, 0.0, 0.0), 0.54, 0.058, 36, 12)
+        add_torus(bm, (rx, 0.0, 0.0), 0.60, 0.014, 36, 6)
         for s in range(6):
             ang = (s / 6.0) * math.tau
-            cy = math.cos(ang) * 0.27
-            cz = math.sin(ang) * 0.27
-            add_box(bm, (rx, cy, cz), (0.065, 0.48, 0.048), rot=(ang, 0.0, 0.0), bevel=0.005)
-        # External docked shuttle bay pods on ring rim
-        for s in range(0, 6, 2):
-            ang = (s / 6.0) * math.tau + 0.52
-            add_box(bm, (rx, math.cos(ang) * 0.58, math.sin(ang) * 0.58), (0.18, 0.10, 0.10), rot=(ang, 0.0, 0.0), bevel=0.008)
-    # Dorsal & ventral radiator wings aft
-    for sz in (-0.28, 0.28):
-        add_box(bm, (-0.72, 0.0, sz), (0.56, 0.024, 0.26), bevel=0.004)
-    # Aft heavy engine block + 4 nozzles
-    add_box(bm, (-0.88, 0.0, 0.0), (0.36, 0.36, 0.32), bevel=0.02)
-    eng_bm = bmesh.new()
-    for ey in (-0.10, 0.10):
-        for ez in (-0.09, 0.09):
-            add_cyl(bm, (-1.10, ey, ez), 0.072, 0.048, 0.18, 14)
-            add_cyl(eng_bm, (-1.17, ey, ez), 0.050, 0.038, 0.035, 12)
-    hull = finalize_mesh("ring_carrier_hull", bm, hull_mat)
-    engines = finalize_mesh("ring_carrier_throats", eng_bm, eng_mat)
+            cy, cz = math.cos(ang), math.sin(ang)
+            add_box(bm, (rx, cy * 0.27, cz * 0.27), (0.068, 0.48, 0.048), rot=(ang, 0.0, 0.0), bevel=0.005)
+            # Diagonal structural brace struts per spoke
+            add_strut(bm, (rx - 0.06, cy * 0.14, cz * 0.14), (rx, cy * 0.48, cz * 0.48), 0.008, 5)
+            add_strut(bm, (rx + 0.06, cy * 0.14, cz * 0.14), (rx, cy * 0.48, cz * 0.48), 0.008, 5)
+            # External docked shuttle bay pods
+            ang_p = ang + 0.52
+            add_box(bm, (rx, math.cos(ang_p) * 0.585, math.sin(ang_p) * 0.585), (0.18, 0.095, 0.095), rot=(ang_p, 0.0, 0.0), bevel=0.008)
+    # Dorsal & ventral louvered radiator wings aft
+    for sz in (-1, 1):
+        add_radiator_panel(bm, (-0.70, 0.0, sz * 0.30), 0.56, 0.28, 0.015, rot=(math.pi / 2, 0.0, 0.0), louvers=7)
+    # Aft reactor block + 4 magnetic fusion bells
+    add_box(bm, (-0.88, 0.0, 0.0), (0.36, 0.36, 0.32), bevel=0.020)
+    for ey in (-0.105, 0.105):
+        for ez in (-0.092, 0.092):
+            add_fusion_bell(bm, eng_bm, -1.10, ey, ez, 0.072, 0.19)
+
+    hull = finalize_mesh("ring_carrier_hull", bm, hull_mat, bake_ao=True)
+    engines = finalize_mesh("ring_carrier_throats", eng_bm, eng_mat, bake_ao=False)
     return [hull, engines]
 
 
 def build_gravity_frigate(hull_mat, eng_mat):
-    """Gravity GW-Antenna Frigate (slender armored hull + forward helical GW rings, nose +X)."""
+    """Gravity GW-Antenna Frigate (slender truss hull + 4 helical GW emitter rings, nose +X)."""
     bm = bmesh.new()
-    add_box(bm, (-0.02, 0.0, 0.0), (1.76, 0.20, 0.16), bevel=0.018)
-    add_box(bm, (0.76, 0.0, 0.0), (0.42, 0.12, 0.11), bevel=0.012)
-    # Forward helical GW resonance emitter rings supported on 4 longitudinal rails
-    for rx in (0.44, 0.62, 0.80):
-        add_torus(bm, (rx, 0.0, 0.0), 0.24, 0.024, 24, 8)
-    for ang in (0.0, math.pi / 2, math.pi, 1.5 * math.pi):
-        add_box(bm, (0.62, math.cos(ang) * 0.22, math.sin(ang) * 0.22), (0.58, 0.03, 0.03), bevel=0.004)
-    # Shielded reactor core + comms dish + compact heat-sink vanes
-    add_cyl(bm, (-0.20, 0.0, 0.0), 0.16, 0.16, 0.34, 16)
-    add_cyl(bm, (-0.18, 0.0, 0.26), 0.095, 0.015, 0.05, 14, (0.0, 0.0, 0.0))
-    for sy in (-0.28, 0.28):
-        add_box(bm, (-0.54, sy, 0.0), (0.44, 0.32, 0.018), bevel=0.004)
-    add_box(bm, (-0.82, 0.0, 0.0), (0.34, 0.26, 0.20), bevel=0.018)
     eng_bm = bmesh.new()
-    for ey in (-0.075, 0.075):
-        add_cyl(bm, (-1.04, ey, 0.0), 0.062, 0.044, 0.18, 14)
-        add_cyl(eng_bm, (-1.11, ey, 0.0), 0.044, 0.034, 0.032, 12)
-    hull = finalize_mesh("gravity_frigate_hull", bm, hull_mat)
-    engines = finalize_mesh("gravity_frigate_throats", eng_bm, eng_mat)
+
+    add_box(bm, (-0.02, 0.0, 0.0), (1.76, 0.205, 0.165), bevel=0.018)
+    add_box(bm, (0.76, 0.0, 0.0), (0.42, 0.125, 0.115), bevel=0.012)
+    add_box(bm, (-0.06, 0.0, 0.13), (0.36, 0.125, 0.085), bevel=0.010)
+    # 4 concentric helical GW resonance emitter rings on 4 trussed longitudinal emitter rails
+    for rx in (0.34, 0.50, 0.66, 0.82):
+        add_torus(bm, (rx, 0.0, 0.0), 0.245, 0.024, 28, 8)
+        for k in range(4):
+            a = k * math.pi * 0.5
+            add_strut(bm, (rx, math.cos(a) * 0.09, math.sin(a) * 0.09), (rx, math.cos(a) * 0.23, math.sin(a) * 0.23), 0.0085, 6)
+            add_box(bm, (rx, math.cos(a) * 0.268, math.sin(a) * 0.268), (0.045, 0.032, 0.032), bevel=0.004)
+    for ang in (0.0, math.pi / 2, math.pi, 1.5 * math.pi):
+        cy, cz = math.cos(ang) * 0.225, math.sin(ang) * 0.225
+        add_box(bm, (0.58, cy, cz), (0.64, 0.028, 0.028), bevel=0.004)
+    # Shielded reactor drum with circumferential cooling ribs + comms dish + cryo tanks
+    add_cyl(bm, (-0.22, 0.0, 0.0), 0.165, 0.165, 0.36, 20)
+    for rx in (-0.34, -0.26, -0.18, -0.10):
+        add_torus(bm, (rx, 0.0, 0.0), 0.172, 0.012, 20, 6)
+    add_cyl(bm, (-0.18, 0.0, 0.27), 0.105, 0.016, 0.055, 16, (0, 0, 0))
+    add_cyl(bm, (-0.18, 0.0, 0.20), 0.016, 0.022, 0.10, 8, (0, 0, 0))
+    add_truss_bay(bm, -0.68, -0.40, 0.11, 0.09, bays=3, r=0.0075)
+    for sy in (-1, 1):
+        add_sphere(bm, (-0.54, sy * 0.075, 0.0), 0.062, 14, 10)
+        add_radiator_panel(bm, (-0.54, sy * 0.32, 0.0), 0.46, 0.34, 0.014, rot=(0.0, 0.0, 0.0), louvers=6)
+        add_rcs_quad(bm, (0.94, sy * 0.07, 0.0), 0.70)
+    # Aft housing + twin magnetic fusion bells
+    add_box(bm, (-0.84, 0.0, 0.0), (0.34, 0.26, 0.20), bevel=0.018)
+    add_fusion_bell(bm, eng_bm, -1.04, -0.078, 0.0, 0.064, 0.18)
+    add_fusion_bell(bm, eng_bm, -1.04, 0.078, 0.0, 0.064, 0.18)
+
+    hull = finalize_mesh("gravity_frigate_hull", bm, hull_mat, bake_ao=True)
+    engines = finalize_mesh("gravity_frigate_throats", eng_bm, eng_mat, bake_ao=False)
     return [hull, engines]
 
 
 def build_curvature_halo(hull_mat, eng_mat):
-    """Halo Relativistic Curvature-Drive Starship — sleek wide manta-wedge with 3 heavy field coils (+X)."""
+    """Halo Relativistic Curvature-Drive Starship — sculpted manta-wedge + 3 segmented field coils (+X)."""
     bm = bmesh.new()
-    # Wide sculpted manta-wedge armored body (no skinny pencil cylinder)
-    add_box(bm, (0.04, 0.0, 0.0), (1.36, 0.44, 0.16), bevel=0.024)
-    add_box(bm, (0.58, 0.0, -0.008), (0.68, 0.28, 0.12), rot=(0.0, 0.06, 0.0), bevel=0.018)
-    add_box(bm, (0.96, 0.0, -0.018), (0.38, 0.12, 0.07), bevel=0.01)
-    # Swept manta-wing armored shoulders & dorsal/ventral stabilizer fins
-    for sy in (-1, 1):
-        add_box(bm, (-0.18, sy * 0.36, 0.0), (0.92, 0.34, 0.055), rot=(0.0, 0.0, -sy * 0.28), bevel=0.01)
-        add_box(bm, (-0.42, sy * 0.56, 0.0), (0.54, 0.22, 0.028), rot=(0.0, 0.0, -sy * 0.42), bevel=0.005)
-    for sz in (-1, 1):
-        add_box(bm, (-0.36, 0.0, sz * 0.19), (0.64, 0.028, 0.18), rot=(0.0, sz * 0.18, 0.0), bevel=0.005)
-    # Armored bridge fairing + recessed forward sensor mast
-    add_box(bm, (0.28, 0.0, 0.115), (0.42, 0.18, 0.08), bevel=0.012)
-    add_cyl(bm, (1.14, 0.0, -0.015), 0.009, 0.004, 0.26, 8)
-    # 3 heavy beveled Alcubierre/Fuchs curvature-drive field coils with glowing inner cyan tracks
     eng_bm = bmesh.new()
-    for rx, rr in ((0.22, 0.29), (-0.08, 0.35), (-0.38, 0.32)):
-        add_torus(bm, (rx, 0.0, 0.0), rr, 0.036, 28, 10)
-        add_torus(eng_bm, (rx, 0.0, 0.0), rr - 0.028, 0.009, 28, 6)
+
+    # Wide sculpted manta-wedge armored body + forward needle sensor probe
+    add_box(bm, (0.04, 0.0, 0.0), (1.38, 0.44, 0.165), bevel=0.024)
+    add_box(bm, (0.58, 0.0, -0.008), (0.68, 0.29, 0.122), rot=(0.0, 0.06, 0.0), bevel=0.018)
+    add_box(bm, (0.96, 0.0, -0.018), (0.38, 0.125, 0.072), bevel=0.010)
+    add_cyl(bm, (1.20, 0.0, -0.016), 0.010, 0.004, 0.32, 10)
+    # Swept compound-delta manta wings with leading-edge armor ribs + stabilizers
+    for sy in (-1, 1):
+        add_box(bm, (-0.16, sy * 0.36, 0.0), (0.94, 0.35, 0.056), rot=(0.0, 0.0, -sy * 0.28), bevel=0.010)
+        add_box(bm, (-0.40, sy * 0.56, 0.0), (0.56, 0.24, 0.028), rot=(0.0, 0.0, -sy * 0.42), bevel=0.005)
+        add_box(bm, (-0.54, sy * 0.68, 0.0), (0.28, 0.036, 0.095), bevel=0.005)
+        add_rcs_quad(bm, (0.56, sy * 0.16, 0.0), 0.72)
+    for sz in (-1, 1):
+        add_box(bm, (-0.36, 0.0, sz * 0.19), (0.66, 0.028, 0.19), rot=(0.0, sz * 0.18, 0.0), bevel=0.005)
+    # Armored cockpit fairing + dorsal sensor spine
+    add_box(bm, (0.28, 0.0, 0.118), (0.44, 0.185, 0.082), bevel=0.012)
+    add_box(bm, (0.48, 0.0, 0.095), (0.18, 0.12, 0.052), rot=(0.0, 0.18, 0.0), bevel=0.008)
+    # 3 heavy segmented Alcubierre/Fuchs curvature-drive coils with recessed inner cyan flux tracks
+    for rx, rr in ((0.22, 0.295), (-0.08, 0.36), (-0.38, 0.325)):
+        add_torus(bm, (rx, 0.0, 0.0), rr, 0.038, 36, 12)
+        add_torus(eng_bm, (rx, 0.0, 0.0), rr - 0.030, 0.011, 36, 8)
+        # 8 armored coil capacitor collars around ring circumference
+        for k in range(8):
+            a = (k / 8.0) * math.tau + 0.2
+            add_box(bm, (rx, math.cos(a) * (rr + 0.016), math.sin(a) * (rr + 0.016)), (0.062, 0.048, 0.052), rot=(a, 0.0, 0.0), bevel=0.005)
         for ang in (0.35, -0.35, math.pi - 0.35, math.pi + 0.35):
-            add_box(bm, (rx, math.cos(ang) * (rr * 0.72), math.sin(ang) * (rr * 0.72)), (0.045, 0.16, 0.032), rot=(ang, 0.0, 0.0))
-    # Aft vector-thrust engine housing + twin shielded nozzles
+            add_strut(bm, (rx, math.cos(ang) * 0.14, math.sin(ang) * 0.14), (rx, math.cos(ang) * (rr - 0.02), math.sin(ang) * (rr - 0.02)), 0.014, 6)
+    # Aft vector-thrust housing + twin magnetic fusion bells
     add_box(bm, (-0.72, 0.0, 0.0), (0.42, 0.36, 0.20), bevel=0.018)
-    for ey in (-0.095, 0.095):
-        add_cyl(bm, (-0.98, ey, 0.0), 0.072, 0.048, 0.18, 14)
-        add_cyl(eng_bm, (-1.06, ey, 0.0), 0.052, 0.038, 0.035, 12)
-    hull = finalize_mesh("curvature_halo_hull", bm, hull_mat)
-    engines = finalize_mesh("curvature_halo_coils", eng_bm, eng_mat)
+    add_fusion_bell(bm, eng_bm, -0.98, -0.098, 0.0, 0.072, 0.19)
+    add_fusion_bell(bm, eng_bm, -0.98, 0.098, 0.0, 0.072, 0.19)
+
+    hull = finalize_mesh("curvature_halo_hull", bm, hull_mat, bake_ao=True)
+    engines = finalize_mesh("curvature_halo_coils", eng_bm, eng_mat, bake_ao=False)
     return [hull, engines]
 
 
@@ -507,6 +689,8 @@ def export_glb(filename, builder_fn, atlas_paths):
     hull_mat = make_hull_material("HullPBR_Atlas", atlas_paths)
     eng_mat = make_engine_material("FusionThroat", (0.42, 0.84, 1.0), 2.2)
     objs = builder_fn(hull_mat, eng_mat)
+    for o in objs:
+        o["remastered"] = True
     bpy.ops.object.select_all(action="DESELECT")
     for o in objs:
         o.select_set(True)
@@ -521,9 +705,9 @@ def export_glb(filename, builder_fn, atlas_paths):
         export_normals=True,
         export_materials="EXPORT",
         export_image_format="WEBP",
-        export_image_quality=82,
+        export_image_quality=72,
         export_draco_mesh_compression_enable=True,
-        export_draco_mesh_compression_level=6,
+        export_draco_mesh_compression_level=7,
     )
     print(f"[build-warships] Exported {out_path} ({os.path.getsize(out_path)} bytes)")
 
