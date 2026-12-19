@@ -4,6 +4,7 @@ import stereoSrc from "./xr/StereoXRManager.ts?raw";
 import labelOverlaySrc from "../ui/labelOverlay.ts?raw";
 import hudCanvasDockSrc from "../ui/hud/HudCanvasDock.tsx?raw";
 import hudTopBarSrc from "../ui/hud/HudTopBar.tsx?raw";
+import geoCosmosSrc from "./scenes/GeometryCosmosScene.ts?raw";
 import ruSrc from "../content/locales/ru.ts?raw";
 import enSrc from "../content/locales/en.ts?raw";
 import zhSrc from "../content/locales/zhCN.ts?raw";
@@ -100,5 +101,13 @@ describe("v33.0.0 3D Glasses / WebXR Support, Audit Fixes & Multi-Screen Hardeni
     expect(enSrc).not.toContain("5 concert-hall MP3");
     expect(zhSrc).not.toContain("5套原声曲风");
     expect(zhSrc).not.toContain("5 首基于 CC0");
+  });
+
+  it("enforces Act 07 Levi-Civita parallel transport, reusable fill material, and GW phase lock", () => {
+    expect(geoCosmosSrc).toContain("computeParallelTransportLoop");
+    expect(geoCosmosSrc).toContain("surfaceNormalAtPoint");
+    expect(geoCosmosSrc).toContain("this.geodesicFillMat");
+    expect(geoCosmosSrc).toContain("this.curvatureMesh.rotation.y = 0;");
+    expect(geoCosmosSrc).not.toContain("new THREE.ArrowHelper(");
   });
 });

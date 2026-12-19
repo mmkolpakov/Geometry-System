@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { createTriangle, type GeometryKind, type Point2, type Point3 } from './geometry';
+import {
+  computeParallelTransportLoop,
+  createTriangle,
+  signedAngleInTangentPlane,
+  type GeometryKind,
+  type Point2,
+  type Point3,
+} from './geometry';
 
 const DEGREES = 180 / Math.PI;
 
@@ -132,5 +139,135 @@ describe('constant-curvature teaching triangles', () => {
     expect(createTriangle('flat', -10)).toEqual(createTriangle('flat', 0.25));
     expect(createTriangle('hyperbolic', 10)).toEqual(createTriangle('hyperbolic', 1));
     expect(() => createTriangle('invalid' as GeometryKind, 1)).toThrow(RangeError);
+  });
+});
+
+describe('Levi-Civita parallel transport holonomy', () => {
+  it('recovers exact 90 degree holonomy on the unit sphere octant with tangent smoothness', () => {
+    const tri = createTriangle('sphere', 1);
+    const verts = tri.vertices as Point3[];
+    const pts: Point3[] = [];
+    const normals: Point3[] = [];
+    const stepsPerEdge = 40;
+    for (let e = 0; e < 3; e++) {
+      const a = verts[e];
+      const b = verts[(e + 1) % 3];
+      const omega = Math.acos(Math.max(-1, Math.min(1, a.x * b.x + a.y * b.y + a.z * b.z)));
+      const sinO = Math.sin(omega);
+      for (let s = 0; s < stepsPerEdge; s++) {
+        const t = s / stepsPerEdge;
+        const w0 = Math.sin((1 - t) * omega) / sinO;
+        const w1 = Math.sin(t * omega) / sinO;
+        const p = { x: a.x * w0 + b.x * w1, y: a.y * w0 + b.y * w1, z: a.z * w0 + b.z * w1 };
+        pts.push(p);
+        normals.push(p);
+      }
+    }
+    pts.push({ ...pts[0] });
+    normals.push({ ...normals[0] });
+    const initDir = {
+      x: pts[1].x - pts[0].x,
+      y: pts[1].y - pts[0].y,
+      z: pts[1].z - pts[0].z,
+    };
+    const samples = computeParallelTransportLoop(pts, normals, initDir);
+    expect(samples.length).toBe(pts.length);
+    for (let i = 0; i < samples.length; i++) {
+      const s = samples[i];
+      const dotN = s.dir.x * s.normal.x + s.dir.y * s.normal.y + s.dir.z * s.normal.z;
+      expect(Math.abs(dotN)).toBeLessThan(1e-5);
+      expect(Math.hypot(s.dir.x, s.dir.y, s.dir.z)).toBeCloseTo(1, 5);
+      if (i > 0) {
+        const prev = samples[i - 1];
+        const stepCos = prev.dir.x * s.dir.x + prev.dir.y * s.dir.y + prev.dir.z * s.dir.z;
+        expect(Math.acos(Math.max(-1, Math.min(1, stepCos))) * DEGREES).toBeLessThan(5);
+      }
+    }
+    const holonomyDeg =
+      signedAngleInTangentPlane(samples[0].dir, samples.at(-1)!.dir, samples[0].normal) * DEGREES;
+    expect(holonomyDeg).toBeCloseTo(90, 0);
+  });
+
+  it('produces zero holonomy on a flat plane (K = 0)', () => {
+    const verts: Point3[] = [
+      { x: 0, y: 0, z: 1 },
+      { x: 0.866, y: 0, z: -0.5 },
+      { x: -0.866, y: 0, z: -0.5 },
+    ];
+    const pts: Point3[] = [];
+    const normals: Point3[] = [];
+    for (let e = 0; e < 3; e++) {
+      const a = verts[e];
+      const b = verts[(e + 1) % 3];
+      for (let s = 0; s < 20; s++) {
+        const t = s / 20;
+        pts.push({
+          x: a.x + (b.x - a.x) * t,
+          y: 0,
+          z: a.z + (b.z - a.z) * t,
+        });
+        normals.push({ x: 0, y: 1, z: 0 });
+      }
+    }
+    pts.push({ ...pts[0] });
+    normals.push({ x: 0, y: 1, z: 0 });
+    const samples = computeParallelTransportLoop(pts, normals, { x: 1, y: 0, z: 0 });
+    const holonomyDeg =
+      signedAngleInTangentPlane(samples[0].dir, samples.at(-1)!.dir, samples[0].normal) * DEGREES;
+    expect(Math.abs(holonomyDeg)).toBeLessThan(1e-5);
+  });
+
+  it('produces negative holonomy on a hyperbolic saddle (K = -1) with zero flips', () => {
+    const verts2: Point2[] = [0, 1, 2].map((j) => {
+      const ang = Math.PI / 2 - (j * Math.PI * 2) / 3;
+      return { x: Math.cos(ang) * 0.6 * 0.85, y: Math.sin(ang) * 0.6 * 0.85 };
+    });
+    const toSaddle = (rx: number, ry: number): { p: Point3; n: Point3 } => {
+      const px = 2.05 * rx;
+      const pz = 2.05 * ry;
+      const py = 0.32 * (px * px - pz * pz);
+      const dHx = 0.64 * px;
+      const dHz = -0.64 * pz;
+      const len = Math.hypot(-dHx, 1, -dHz);
+      return {
+        p: { x: px, y: py, z: pz },
+        n: { x: -dHx / len, y: 1 / len, z: -dHz / len },
+      };
+    };
+    const pts: Point3[] = [];
+    const normals: Point3[] = [];
+    for (let e = 0; e < 3; e++) {
+      const a = verts2[e];
+      const b = verts2[(e + 1) % 3];
+      for (let s = 0; s < 40; s++) {
+        const t = s / 40;
+        const bow = 1 - 0.42 * 4 * t * (1 - t);
+        const rx = (a.x + (b.x - a.x) * t) * bow;
+        const ry = (a.y + (b.y - a.y) * t) * bow;
+        const sn = toSaddle(rx, ry);
+        pts.push(sn.p);
+        normals.push(sn.n);
+      }
+    }
+    pts.push({ ...pts[0] });
+    normals.push({ ...normals[0] });
+    const initDir = {
+      x: pts[1].x - pts[0].x,
+      y: pts[1].y - pts[0].y,
+      z: pts[1].z - pts[0].z,
+    };
+    const samples = computeParallelTransportLoop(pts, normals, initDir);
+    for (let i = 0; i < samples.length; i++) {
+      const s = samples[i];
+      const dotN = s.dir.x * s.normal.x + s.dir.y * s.normal.y + s.dir.z * s.normal.z;
+      expect(Math.abs(dotN)).toBeLessThan(1e-5);
+      if (i > 0) {
+        const prev = samples[i - 1];
+        expect(prev.dir.x * s.dir.x + prev.dir.y * s.dir.y + prev.dir.z * s.dir.z).toBeGreaterThan(0.95);
+      }
+    }
+    const holonomyDeg =
+      signedAngleInTangentPlane(samples[0].dir, samples.at(-1)!.dir, samples[0].normal) * DEGREES;
+    expect(holonomyDeg).toBeLessThan(-1);
   });
 });

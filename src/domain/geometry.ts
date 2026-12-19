@@ -245,3 +245,96 @@ export function createTriangle(kind: GeometryKind, size: number): TriangleGeomet
 
   throw new RangeError(`Unknown geometry: ${String(kind)}`);
 }
+
+export interface ParallelTransportSample {
+  pos: Point3;
+  normal: Point3;
+  dir: Point3;
+}
+
+function normalize3(v: Point3): Point3 {
+  const len = Math.hypot(v.x, v.y, v.z);
+  if (len < 1e-12) return { x: 0, y: 0, z: 1 };
+  return { x: v.x / len, y: v.y / len, z: v.z / len };
+}
+
+function projectToTangent(v: Point3, unitNormal: Point3): Point3 {
+  const d = dot3(v, unitNormal);
+  return normalize3({
+    x: v.x - unitNormal.x * d,
+    y: v.y - unitNormal.y * d,
+    z: v.z - unitNormal.z * d,
+  });
+}
+
+function rotateAroundUnitAxis(v: Point3, axis: Point3, angle: number): Point3 {
+  const c = Math.cos(angle);
+  const s = Math.sin(angle);
+  const kdv = dot3(axis, v);
+  const kxv = cross3(axis, v);
+  return {
+    x: v.x * c + kxv.x * s + axis.x * kdv * (1 - c),
+    y: v.y * c + kxv.y * s + axis.y * kdv * (1 - c),
+    z: v.z * c + kxv.z * s + axis.z * kdv * (1 - c),
+  };
+}
+
+/**
+ * Signed angle from unit tangent vector `from` to `to` in the tangent plane
+ * oriented by unit surface `normal` (positive = counter-clockwise looking down `-normal`).
+ */
+export function signedAngleInTangentPlane(
+  from: Point3,
+  to: Point3,
+  normal: Point3,
+): number {
+  const n = normalize3(normal);
+  const f = projectToTangent(from, n);
+  const t = projectToTangent(to, n);
+  return Math.atan2(dot3(n, cross3(f, t)), clampCos(dot3(f, t)));
+}
+
+/**
+ * Discrete Levi-Civita parallel transport along a curve on a curved surface
+ * using minimal-rotation (Rodrigues) normal alignment between consecutive frames.
+ */
+export function computeParallelTransportLoop(
+  points: readonly Point3[],
+  normals: readonly Point3[],
+  initialDir: Point3,
+): ParallelTransportSample[] {
+  if (points.length < 2 || points.length !== normals.length) {
+    throw new RangeError('Parallel transport requires >= 2 matching points and normals.');
+  }
+  const unitNormals = normals.map(normalize3);
+  let curDir = projectToTangent(initialDir, unitNormals[0]);
+  const out: ParallelTransportSample[] = [
+    {
+      pos: { ...points[0] },
+      normal: unitNormals[0],
+      dir: { ...curDir },
+    },
+  ];
+
+  for (let i = 0; i < points.length - 1; i++) {
+    const nA = unitNormals[i];
+    const nB = unitNormals[i + 1];
+    const c = clampCos(dot3(nA, nB));
+    const axisRaw = cross3(nA, nB);
+    const sinA = Math.hypot(axisRaw.x, axisRaw.y, axisRaw.z);
+    let nextDir = curDir;
+    if (sinA > 1e-7) {
+      const axis = { x: axisRaw.x / sinA, y: axisRaw.y / sinA, z: axisRaw.z / sinA };
+      const angle = Math.atan2(sinA, c);
+      nextDir = rotateAroundUnitAxis(curDir, axis, angle);
+    }
+    curDir = projectToTangent(nextDir, nB);
+    out.push({
+      pos: { ...points[i + 1] },
+      normal: nB,
+      dir: { ...curDir },
+    });
+  }
+
+  return out;
+}
