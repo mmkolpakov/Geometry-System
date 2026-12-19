@@ -383,7 +383,7 @@ export class EngineAssetRegistry {
 
   get hullPBR(): HullTrimPBRTextures {
     if (!this._hullPBR) {
-      this._hullPBR = createSciFiHullTrimTextures(this.maxAnisotropy);
+      this._hullPBR = createSciFiHullTrimTextures(this.maxAnisotropy, this.isSoftware);
       this.protectedTextures.add(this._hullPBR.map);
       this.protectedTextures.add(this._hullPBR.normalMap);
       this.protectedTextures.add(this._hullPBR.roughnessMap);

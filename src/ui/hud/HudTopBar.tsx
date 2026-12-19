@@ -1,4 +1,4 @@
-import { HelpCircle, Map as MapIcon } from "lucide-react";
+import { CircleQuestionMark, Map as MapIcon } from "lucide-react";
 import { useShallow } from "zustand/react/shallow";
 import { UI_STRINGS } from "../../content/uiStrings";
 import { DEPTH_LEVELS, useObservatoryStore } from "../../state/observatoryStore";
@@ -95,7 +95,7 @@ export function HudTopBar() {
           aria-pressed={activeModal === "help"}
           className="obs-bar obs-topbar-btn flex items-center justify-center gap-1.5 rounded-xl px-2 py-1.5 text-xs font-medium text-ink-secondary transition hover:border-amber/45 hover:text-white sm:px-2.5 sm:py-2"
         >
-          <HelpCircle size={14} className="text-amber" />
+          <CircleQuestionMark size={14} className="text-amber" />
           <span className="hidden xl:inline">{ui.helpButton}</span>
         </button>
       </div>

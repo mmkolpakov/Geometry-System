@@ -699,6 +699,16 @@ export function buildDoomsdayFleet(
         dummy.scale.setScalar(sc);
         dummy.updateMatrix();
         fleetHulls.setMatrixAt(nearIdx, dummy.matrix);
+        // Seeded hull alloy tint variation (gunmetal steel / warm floodlit titanium / bronze-oxide)
+        const hTint = hashIndex(idx + 31, 4);
+        if (hTint < 0.34) {
+          tmpCol.setRGB(0.72 + h1 * 0.14, 0.78 + h1 * 0.14, 0.88 + h1 * 0.14);
+        } else if (hTint < 0.72) {
+          tmpCol.setRGB(0.92 + h2 * 0.16, 0.94 + h2 * 0.14, 0.98 + h2 * 0.16);
+        } else {
+          tmpCol.setRGB(0.96 + h1 * 0.16, 0.86 + h2 * 0.14, 0.74 + h1 * 0.12);
+        }
+        fleetHulls.setColorAt(nearIdx, tmpCol);
         dummy.scale.setScalar(sc * 1.015);
         dummy.updateMatrix();
         fleetRads.setMatrixAt(nearIdx, dummy.matrix);
@@ -729,6 +739,13 @@ export function buildDoomsdayFleet(
         dummy.scale.setScalar(sc);
         dummy.updateMatrix();
         farHulls.setMatrixAt(farIdx, dummy.matrix);
+        const fTint = hashIndex(idx + 53, 5);
+        tmpCol.setRGB(
+          0.74 + fTint * 0.34,
+          0.78 + hashIndex(idx + 71, 6) * 0.30,
+          0.82 + h2 * 0.30,
+        );
+        farHulls.setColorAt(farIdx, tmpCol);
 
         tmpAftVec.set(-0.15, 0, 0).applyEuler(echelonRot);
         drivePos[3 * farIdx] = cellPos.x + tmpAftVec.x * sc;
@@ -744,9 +761,11 @@ export function buildDoomsdayFleet(
   }
   const farBaseColors = new Float32Array(driveCol);
   fleetHulls.instanceMatrix.needsUpdate = true;
+  if (fleetHulls.instanceColor) fleetHulls.instanceColor.needsUpdate = true;
   fleetRads.instanceMatrix.needsUpdate = true;
   fleetPlumes.instanceMatrix.needsUpdate = true;
   farHulls.instanceMatrix.needsUpdate = true;
+  if (farHulls.instanceColor) farHulls.instanceColor.needsUpdate = true;
   fleetHulls.computeBoundingSphere();
   fleetRads.computeBoundingSphere();
   fleetPlumes.computeBoundingSphere();

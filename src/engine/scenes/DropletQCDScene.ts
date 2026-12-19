@@ -17,6 +17,8 @@ import {
   EARTH_SURFACE_VERTEX,
   MACH_WAKE_FRAGMENT,
   MACH_WAKE_VERTEX,
+  PLANET_BESPOKE_FRAGMENT,
+  PLANET_BESPOKE_VERTEX,
   PLASMA_DETONATION_FRAGMENT,
   PLASMA_DETONATION_VERTEX,
   SHOCK_RING_FRAGMENT,
@@ -269,10 +271,15 @@ export class DropletQCDScene implements ISceneController {
     const jupTex = assets.loadImageTexture("./textures/jupiter.jpg");
     this.jupiterLimb = new THREE.Mesh(
       new THREE.SphereGeometry(10.5, 56, 36),
-      new THREE.MeshStandardMaterial({
-        map: jupTex,
-        roughness: 0.84,
-        metalness: 0.02,
+      new THREE.ShaderMaterial({
+        vertexShader: PLANET_BESPOKE_VERTEX,
+        fragmentShader: PLANET_BESPOKE_FRAGMENT,
+        uniforms: {
+          uMap: { value: jupTex },
+          uSunWorldPos: { value: new THREE.Vector3(-60, 45, 35) },
+          uTime: ctx.uGlobalTime,
+          uPlanetKind: { value: 2 },
+        },
       }),
     );
     this.jupiterLimb.position.set(5.8, -9.6, -19.2);
@@ -400,7 +407,7 @@ export class DropletQCDScene implements ISceneController {
     }
 
     // Swordholder Handover Scenario: Earth limb + atmosphere + clouds + 3 orbital GW-Antenna Transmitters
-    const earthTex = assets.loadImageTexture("./textures/earth.png");
+    const earthTex = assets.loadImageTexture("./textures/earth.webp");
     const swordSunPos = new THREE.Vector3(-60, 45, 35);
     const earthLimb = new THREE.Mesh(
       new THREE.SphereGeometry(8.4, 48, 32),
@@ -1354,12 +1361,14 @@ export class DropletQCDScene implements ISceneController {
         for (const det of this.detonations) det.root.visible = false;
       }
 
-      // Live PMREM chrome reflection update (on scenario entry + periodically during live explosions)
+      // Live PMREM chrome reflection update (skipped on software WebGL to prevent 6-face stall; deferred 2 frames on HW)
       this.cubeFrameCounter++;
-      const refreshStride = this.isSoftware ? 28 : 8;
+      const refreshStride = 8;
       const shouldCapture =
-        this.capturedScenarioKey !== scenario ||
-        (isBattle && this.cubeFrameCounter % refreshStride === 0);
+        !this.isSoftware &&
+        this.cubeFrameCounter >= 2 &&
+        (this.capturedScenarioKey !== scenario ||
+          (isBattle && this.cubeFrameCounter % refreshStride === 0));
       if (shouldCapture && this.cubeCamera && this.cubeRenderTarget && this.cubePmremGen) {
         this.capturedScenarioKey = scenario;
         const wasTailVisible = this.dropletTail.visible;

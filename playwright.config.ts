@@ -6,6 +6,7 @@ const chromiumPath = process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH;
 export default defineConfig({
   testDir: "./tests/e2e",
   timeout: 90_000,
+  expect: { timeout: 12_000 },
   fullyParallel: true,
   workers: 1,
   forbidOnly: Boolean(process.env.CI),

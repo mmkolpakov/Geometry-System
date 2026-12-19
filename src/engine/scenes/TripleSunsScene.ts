@@ -96,7 +96,7 @@ export class TripleSunsScene implements ISceneController {
     const bodies = useObservatoryStore.getState().sim.bodies;
     const unitSphere = new THREE.SphereGeometry(1, 36, 22);
     const ghostSphere = new THREE.SphereGeometry(0.92, 16, 12);
-    const earthTex = ctx.assets.loadImageTexture("./textures/earth.png");
+    const earthTex = ctx.assets.loadImageTexture("./textures/earth.webp");
 
     for (let i = 0; i < bodies.length; i++) {
       const b = bodies[i];

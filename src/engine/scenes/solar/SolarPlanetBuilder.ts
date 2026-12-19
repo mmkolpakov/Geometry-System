@@ -145,7 +145,7 @@ export class SolarPlanetBuilder {
       if (isStar) {
         mat = this.ctx.createStarMaterial(ASTRO.SOLAR_TEFF_K);
       } else if (body.id === "earth") {
-        const dayMap = assets.loadImageTexture("./textures/earth.png");
+        const dayMap = assets.loadImageTexture("./textures/earth.webp");
         this.earthSurfaceMat = new THREE.ShaderMaterial({
           vertexShader: EARTH_SURFACE_VERTEX,
           fragmentShader: EARTH_SURFACE_FRAGMENT,

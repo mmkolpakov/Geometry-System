@@ -1,4 +1,4 @@
-import { RotateCcw, Zap, Download, BarChart3 } from "lucide-react";
+import { RotateCcw, Zap, Download, ChartColumn } from "lucide-react";
 import { useShallow } from "zustand/react/shallow";
 import { UI_STRINGS } from "../../content/uiStrings";
 import { INTEGRATOR_IDS, TRIPLE_PRESET_IDS } from "../../domain/nbody3d";
@@ -101,7 +101,7 @@ function ThreeSunsTelemetry({
             onClick={() => physics.runEnsemble()}
             className="flex w-full items-center justify-center gap-1.5 rounded-xl border border-amber/40 bg-amber/12 px-3 py-2 text-xs font-medium text-amber-bright transition hover:bg-amber/22 disabled:opacity-50"
           >
-            <BarChart3 size={14} />
+            <ChartColumn size={14} />
             <span>
               {ensembleRunning ? ui.runningEnsemble : ui.runEnsemble}
             </span>

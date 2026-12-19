@@ -332,7 +332,7 @@ export class DimensionsScene implements ISceneController {
 
     const spec = [
       { r: 1.05, size: 0.12, color: "#b8b0a3", texFile: null, speed: 1.8, incl: 0.28, phase: 0.2 },
-      { r: 1.55, size: 0.16, color: "#62a7e8", texFile: "earth.png", speed: 1.15, incl: -0.22, phase: 1.4 },
+      { r: 1.55, size: 0.16, color: "#62a7e8", texFile: "earth.webp", speed: 1.15, incl: -0.22, phase: 1.4 },
       { r: 2.15, size: 0.14, color: "#da7956", texFile: "mars.webp", speed: 0.78, incl: 0.34, phase: 2.7 },
       { r: 2.85, size: 0.28, color: "#d6b592", texFile: "jupiter.jpg", speed: 0.45, incl: -0.18, phase: 4.1 },
       { r: 3.55, size: 0.23, color: "#edce8f", texFile: "saturn.jpg", speed: 0.29, incl: 0.25, phase: 5.2 },

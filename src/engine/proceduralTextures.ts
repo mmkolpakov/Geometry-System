@@ -280,8 +280,9 @@ export interface HullTrimPBRTextures {
  */
 export function createSciFiHullTrimTextures(
   maxAnisotropy: number,
+  isSoftware = false,
 ): HullTrimPBRTextures {
-  const size = 512;
+  const size = isSoftware ? 128 : 512;
   const height = new Float32Array(size * size);
   const albedo = new Uint8Array(size * size * 4);
   const rough = new Uint8Array(size * size * 4);

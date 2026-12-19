@@ -86,7 +86,7 @@ export const PLANET_VISUALS: Record<string, PlanetVisualConfig> = {
   earth: {
     radius: 0.145,
     obliquityRad: 23.44 * DEG2RAD,
-    texFile: "earth.png",
+    texFile: "earth.webp",
     roughness: 0.72,
     atmo: { radiusMult: 1.056, rgb: [0.35, 0.72, 1.35], intensity: 1.25 },
   },

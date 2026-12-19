@@ -1,4 +1,4 @@
-import { ChevronDown, Music, Volume2, VolumeX } from "lucide-react";
+import { AudioLines, ChevronDown, Volume2, VolumeX } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { UI_STRINGS } from "../../content/uiStrings";
 import { cosmicAudio } from "../../engine/cosmicAudio";
@@ -104,7 +104,7 @@ export function AudioControls({ compact = false }: { compact?: boolean }) {
                 : "text-ink-secondary hover:bg-white/10 hover:text-white"
             }`}
           >
-            <Music size={13} className="text-amber" />
+            <AudioLines size={13} className="text-amber" />
             <ChevronDown size={12} />
           </button>
         </div>

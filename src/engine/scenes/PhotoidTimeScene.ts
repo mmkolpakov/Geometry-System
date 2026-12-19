@@ -149,7 +149,7 @@ export class PhotoidTimeScene implements ISceneController {
 
     const pSpecs = [
       { radius: 1.48, size: 0.032, tex: "mars.webp", speed: 1.12, phase: 0.4, hasRing: false, hasAtmo: false },
-      { radius: 2.02, size: 0.042, tex: "earth.png", speed: 0.74, phase: 2.2, hasRing: false, hasAtmo: true },
+      { radius: 2.02, size: 0.042, tex: "earth.webp", speed: 0.74, phase: 2.2, hasRing: false, hasAtmo: true },
       { radius: 2.68, size: 0.056, tex: "saturn.jpg", speed: 0.46, phase: 4.5, hasRing: true, hasAtmo: false },
     ];
     for (const ps of pSpecs) {
