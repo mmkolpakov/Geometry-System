@@ -246,6 +246,7 @@ export class SolarSatellitesController {
           part.scale.multiplyScalar(0.33);
           part.position.multiplyScalar(0.33);
         }
+        upgradeGroupWithNASA_GLB(m, "./models/juno.glb", 0.085, assets, p.id);
       }
       this.deepSpaceMarkers.set(p.id, m);
       this.deepSpaceGroup.add(m);

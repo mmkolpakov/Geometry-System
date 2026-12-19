@@ -152,7 +152,7 @@ export const PHOTOID_TIME_ACT: ObservatoryActSpec = {
     },
     equations: [
       String.raw`\gamma = \frac{1}{\sqrt{1 - \beta^2}}, \qquad E_k = (\gamma - 1)\, m c^2`,
-      String.raw`U_\odot^{\text{unif}} = \frac{3 G M_\odot^2}{5 R_\odot} \approx 2.28 \times 10^{41}\,\text{J}\;\;(\text{polytrope } n\!=\!3:\;\sim 6.8\times 10^{41}\,\text{J})`,
+      String.raw`\begin{aligned}U_\odot^{\text{unif}} &= \frac{3 G M_\odot^2}{5 R_\odot} \approx 2.28 \times 10^{41}\,\text{J} \\ &\text{(polytrope } n\!=\!3:\;\sim 6.8\times 10^{41}\,\text{J)}\end{aligned}`,
     ],
   },
   l3: {

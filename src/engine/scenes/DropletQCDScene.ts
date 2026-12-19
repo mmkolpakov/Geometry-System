@@ -475,6 +475,11 @@ export class DropletQCDScene implements ISceneController {
       gw.scale.setScalar(1.35);
       this.gwArrays.push(gw);
       this.swordholderGroup.add(gw);
+      void assets.loadNormalizedGLB("./models/gw_relay_antenna.glb", 1.15).then((loaded) => {
+        if (!loaded || this.disposed) return;
+        for (const ch of gw.children) ch.visible = false;
+        gw.add(loaded.clone());
+      });
 
       const beamGeo = new THREE.CylinderGeometry(0.14, 0.025, 2.6, 20, 1, true);
       beamGeo.translate(0, 1.3, 0);

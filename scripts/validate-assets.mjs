@@ -35,8 +35,15 @@ const REQUIRED_GLBS = [
   "space_elevator_terminal.glb",
   "tiangong_css.glb",
   "curvature_halo.glb",
+  "gw_relay_antenna.glb",
+  "pluto_vault_memorial.glb",
 ];
 const REQUIRED_REMASTERED_GLBS = new Set([
+  "iss.glb",
+  "jwst.glb",
+  "voyager.glb",
+  "juno.glb",
+  "parker.glb",
   "cassini.glb",
   "trisolaris_citadel.glb",
   "dreadnought_hero.glb",
@@ -49,6 +56,8 @@ const REQUIRED_REMASTERED_GLBS = new Set([
   "space_elevator_terminal.glb",
   "tiangong_css.glb",
   "curvature_halo.glb",
+  "gw_relay_antenna.glb",
+  "pluto_vault_memorial.glb",
 ]);
 const CAD_LIMITS = new Map([
   ["dreadnought_hero.glb", 450_000],
@@ -60,6 +69,8 @@ const CAD_LIMITS = new Map([
   ["bunker_oneill.glb", 280_000],
   ["tiangong_css.glb", 260_000],
   ["curvature_halo.glb", 450_000],
+  ["gw_relay_antenna.glb", 260_000],
+  ["pluto_vault_memorial.glb", 260_000],
 ]);
 const REQUIRED_TRACKS = [
   "interstellar.mp3",
@@ -170,6 +181,9 @@ for (const file of modelFiles) {
   });
 }
 
+if (totalPrimitives > 95) {
+  throw new Error(`Total GLB primitives exceeded budget: ${totalPrimitives} > 95`);
+}
 if (needsDraco) {
   for (const reqFile of DRACO_FILES) {
     if (!existsSync(reqFile)) {

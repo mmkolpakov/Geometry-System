@@ -263,7 +263,7 @@ const CORE_ACTS: Record<
       },
       equations: [
         String.raw`F(t) = \sum_{i=1}^{3} \frac{L_i}{4\pi\,|\mathbf{r}_p(t)-\mathbf{r}_i(t)|^2}`,
-        String.raw`T_{\text{eq}}(t) = \left(\frac{(1-A)\,F(t)}{4\sigma}\right)^{1/4} = 278.33\,\text{K}\left((1-A)\sum_{i=1}^{3}\frac{L_i/L_\odot}{(r_i/\text{AU})^2}\right)^{1/4}`,
+        String.raw`\begin{aligned}T_{\text{eq}}(t) &= \left(\frac{(1-A)\,F(t)}{4\sigma}\right)^{1/4} \\ &= 278.33\,\text{K}\left((1-A)\sum_{i=1}^{3}\frac{L_i/L_\odot}{(r_i/\text{AU})^2}\right)^{1/4}\end{aligned}`,
       ],
     },
     l3: {

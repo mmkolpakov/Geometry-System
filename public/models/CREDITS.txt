@@ -1,23 +1,25 @@
-NASA 3D Resources — Public Domain Spacecraft Models (.glb)
+NASA 3D Resources — Remastered Public Domain Spacecraft Models (.glb, Blender 4.5 Cycles AO/Normal PBR + Draco)
 Source repository: https://github.com/nasa/NASA-3D-Resources
 License: Public Domain (U.S. Government / NASA Open Source & Media Guidelines)
 
-- iss.glb: International Space Station (ISS) (B) — Earth LEO stations (ISS & Tiangong reference craft) (3D Models/International Space Station (ISS) (B)/International Space Station (ISS) (B).glb)
-- jwst.glb: James Webb Space Telescope (B) — Sun-Earth L2 James Webb Space Telescope (3D Models/James Webb Space Telescope (B)/James Webb Space Telescope (B).glb)
-- voyager.glb: Voyager Probe (A) — Voyager 1 & Voyager 2 interstellar probes (3D Models/Voyager Probe (A)/Voyager Probe (A).glb)
-- cassini.glb: Cassini-Huygens (B) — Deep-space probe (New Horizons / outer-system craft) (3D Models/Cassini-Huygens (B)/Cassini-Huygens (B).glb)
-- juno.glb: Juno (B) — Outer-planet probe (Europa Clipper / Jupiter explorer) (3D Models/Juno (B)/Juno (B).glb)
-- parker.glb: Parker Solar Probe — Inner Heliosphere solar probe (3D Models/Parker Solar Probe/Parker Solar Probe.glb)
+- iss.glb: International Space Station (ISS) (B) — Remastered PBR (36 -> 5 prims, 174k -> 30k tris)
+- jwst.glb: James Webb Space Telescope (B) — Remastered PBR (36 -> 7 prims, 99k -> 15k tris)
+- voyager.glb: Voyager Probe (A) — Voyager 1 & 2 remastered PBR (16 -> 4 prims, 30k -> 18k tris)
+- cassini.glb: Cassini-Huygens (B) — Deep-space probe / New Horizons stand-in remastered PBR (1 prim)
+- juno.glb: Juno (B) — Europa Clipper / Jupiter explorer remastered PBR (24 -> 4 prims, 30k -> 18k tris)
+- parker.glb: Parker Solar Probe — Inner Heliosphere solar probe remastered PBR (15 -> 3 prims, 39k -> 18k tris)
 
-Ephemeris Original CAD / Procedural Hard-Surface Assets (Blender 4.5 + Draco, CC0 / MIT):
-- trisolaris_citadel.glb: Act 03 stepped sandstone Khufu pyramid + 12 rugged stone pendulum gates
+Ephemeris Original CAD / Procedural Hard-Surface Assets (Blender 4.5 + Cycles AO/Normal + Draco, CC0 / MIT):
+- trisolaris_citadel.glb: Act 03 smooth-sloped Khufu pyramid (36 fine courses) + 10 stone twin-pillar pendulum gates
 - dreadnought_hero.glb: Earth Combined Fleet heavy dreadnought flagship
 - natural_selection_cruiser.glb: Stellar-class fleet cruiser (Natural Selection / Blue Space)
 - gravity_gw_frigate.glb: Gravity gravitational-wave antenna frigate
 - asian_fleet_ring_carrier.glb: Asian Fleet annular hangar command carrier
 - staircase_sail_probe.glb: Staircase Project deployable radiation-sail probe
-- droplet_strongforce.glb: Strong-interaction Trisolaran Droplet probe
+- droplet_strongforce.glb: Strong-interaction Trisolaran Droplet probe (C²-smooth single-sided mirror hull)
 - bunker_oneill.glb: Bunker-Era O'Neill rotating habitat cylinder
 - space_elevator_terminal.glb: Orbital counterweight anchor station
 - tiangong_css.glb: Tiangong (CSS) T-configuration modular orbital station
 - curvature_halo.glb: Halo curvature-drive warp vessel
+- gw_relay_antenna.glb: Act 04 Swordholder superconducting quadrupole GW-antenna array
+- pluto_vault_memorial.glb: Act 01 Pluto Earth Civilization Museum / Memorial Vault

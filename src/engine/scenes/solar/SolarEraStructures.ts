@@ -483,6 +483,14 @@ export class SolarEraStructures {
     this.plutoVaultGroup.scale.setScalar(0.11);
     this.plutoVaultGroup.visible = false;
     this.plutoRoot.add(this.plutoVaultGroup);
+    const vaultGroup = this.plutoVaultGroup;
+    void assets.loadNormalizedGLB("./models/pluto_vault_memorial.glb", 0.095 / 0.11).then((vault) => {
+      if (!vault) return;
+      const hero = vault.clone();
+      tagObjectTree(hero, "pluto-vault");
+      for (const ch of vaultGroup.children) ch.visible = false;
+      vaultGroup.add(hero);
+    });
     this.bunkerGroup.add(
       this.bunkerJupiterRoot,
       this.haloCityRoot,

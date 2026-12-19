@@ -1125,10 +1125,73 @@ def build_staircase_sail_probe() -> None:
     bake_cad("staircase_sail_probe")
 
 
+def build_gw_relay_antenna() -> None:
+    """Act 04 Swordholder Orbital Gravitational-Wave Antenna Array (multi-ring superconducting resonator)."""
+    reset_scene()
+    alloy = finish("gw_alloy", (.58, .66, .74), 256, .82, .26)
+    dark = finish("gw_cryo", (.07, .10, .14), 256, .66, .38)
+    gold = finish("gw_kapton", (.88, .62, .16), 256, .88, .22)
+    cyan = finish("gw_laser", (.28, .82, 1.0), glow=2.1)
+    amber = finish("gw_beacon", (1.0, .62, .20), glow=1.7)
+
+    # Central superconducting cryo spindle + quadrupole containment rings
+    create_cyl("gw_spindle", .052, .052, .86, 16, (0, 0, 0), dark, Y_AXIS)
+    create_cyl("gw_core_hub", .115, .115, .24, 12, (0, 0, 0), gold, Y_AXIS)
+    for y_pos, r_maj in ((-.28, .26), (0.0, .34), (.28, .26)):
+        ring((0, y_pos, 0), r_maj, .016, alloy, Y_AXIS)
+        ring((0, y_pos, 0), r_maj - .028, .007, gold, Y_AXIS)
+    # Cross-braced truss pylons + outer resonator coils
+    for k in range(4):
+        a = k * (math.pi / 2.0) + math.pi / 4.0
+        for y_pos, r_maj in ((-.28, .26), (0.0, .34), (.28, .26)):
+            beam("gw_strut", (0, y_pos, 0), (r_maj * math.cos(a), y_pos, r_maj * math.sin(a)), .008, alloy)
+        beam("gw_longeron", (.26 * math.cos(a), -.34, .26 * math.sin(a)), (.26 * math.cos(a), .34, .26 * math.sin(a)), .009, dark)
+    # Twin opposing Kapton thermal shields & axial emitter lenses
+    for side in (-1, 1):
+        create_cyl("gw_shield", .15, .09, .08, 12, (0, side * .45, 0), gold, Y_AXIS)
+        create_cyl("gw_emitter", .068, .036, .06, 12, (0, side * .51, 0), cyan if side > 0 else amber, Y_AXIS)
+    # Outer equatorial telemetry ring
+    ring((0, 0, 0), .44, .008, dark, Y_AXIS)
+    for k in range(4):
+        a = k * (math.pi / 2.0)
+        create_box("gw_node", (.04, .04, .04), (.44 * math.cos(a), 0, .44 * math.sin(a)), amber, bevel_width=.005)
+    bake_cad("gw_relay_antenna")
+
+
+def build_pluto_vault_memorial() -> None:
+    """Act 01 Pluto Earth Civilization Museum / Memorial Vault (anchored flush on Tombaugh Regio)."""
+    reset_scene()
+    obsidian = finish("pv_obsidian", (.08, .10, .14), 256, .68, .32)
+    titanium = finish("pv_titanium", (.54, .60, .66), 256, .78, .30)
+    gold = finish("pv_gold_rib", (.88, .66, .20), 256, .88, .22)
+    beacon = finish("pv_beacon", (.34, .82, 1.0), glow=1.9)
+
+    # Stepped foundation plinth + recessed archive sarcophagus (Y-up in Three.js -> Z-up in Blender)
+    create_box("pv_base_lo", (.74, .74, .10), (0, 0, .05), obsidian, bevel_width=.015)
+    create_box("pv_base_hi", (.56, .56, .12), (0, 0, .14), titanium, bevel_width=.015)
+    create_box("pv_vault", (.42, .42, .22), (0, 0, .30), obsidian, bevel_width=.016)
+    # Recessed golden archive gallery ribs on all 4 facades
+    for side_x, side_y in ((.215, 0), (-.215, 0), (0, .215), (0, -.215)):
+        for off in (-.11, 0.0, .11):
+            if side_x != 0:
+                create_box("pv_rib", (.022, .028, .20), (side_x, off, .30), gold, bevel_width=.004)
+            else:
+                create_box("pv_rib", (.028, .022, .20), (off, side_y, .30), gold, bevel_width=.004)
+    # Monumental tapered obelisk monolith spire + cap beacon
+    create_cyl("pv_spire", .12, .042, .48, 4, (0, 0, .64), obsidian, rot=(0, 0, math.pi / 4))
+    create_cyl("pv_collar", .125, .105, .035, 4, (0, 0, .43), gold, rot=(0, 0, math.pi / 4))
+    create_cyl("pv_beacon_cap", .036, .012, .055, 4, (0, 0, .90), beacon, rot=(0, 0, math.pi / 4))
+    # Twin flanking beacon pylons anchored into the plinth
+    for s in (-1, 1):
+        create_box("pv_pylon", (.065, .065, .36), (s * .28, 0, .26), titanium, bevel_width=.008)
+        create_box("pv_pylon_tip", (.048, .048, .05), (s * .28, 0, .46), beacon, bevel_width=.006)
+    bake_cad("pluto_vault_memorial")
+
+
 def main() -> None:
     only = {a.strip() for a in sys.argv[sys.argv.index("--") + 1 :] if a.strip()} if "--" in sys.argv else None
     # Canonical ownership: scripts/build-warships-blender.py builds the 5 warships;
-    # this script builds the 6 non-warship heroes + remastered Cassini.
+    # this script builds the non-warship heroes + remastered Cassini.
     tasks = {
         "trisolaris_citadel": build_trisolaris_citadel,
         "staircase_sail_probe": build_staircase_sail_probe,
@@ -1136,6 +1199,8 @@ def main() -> None:
         "bunker_oneill": build_bunker_oneill,
         "space_elevator_terminal": build_space_elevator_terminal,
         "tiangong_css": build_tiangong_css,
+        "gw_relay_antenna": build_gw_relay_antenna,
+        "pluto_vault_memorial": build_pluto_vault_memorial,
         "cassini": remaster_cassini,
     }
     for name, fn in tasks.items():
