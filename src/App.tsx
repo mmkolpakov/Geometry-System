@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { OBSERVATORY_ACTS } from "./content/acts";
 import { UI_STRINGS } from "./content/uiStrings";
 import { cosmicAudio, type PulseSoundKind } from "./engine/cosmicAudio";
 import { resetAudioSyncCache, syncAudioFromState } from "./engine/audioSync";
@@ -28,6 +29,7 @@ export default function App() {
   const [webglUnavailable, setWebglUnavailable] = useState(false);
 
   const locale = useObservatoryStore((s) => s.locale);
+  const act = useObservatoryStore((s) => s.act);
   const physics = usePhysicsWorker();
 
   // Sync HTML lang attribute
@@ -272,12 +274,16 @@ export default function App() {
   }, []);
 
   const ui = UI_STRINGS[locale];
+  const activeActSpec = OBSERVATORY_ACTS.find((a) => a.id === act) ?? OBSERVATORY_ACTS[0];
+  const canvasAriaLabel = `${activeActSpec.title[locale]} — ${activeActSpec.storyMotif.cosmos[locale]}`;
 
   return (
     <main className="relative h-dvh w-full overflow-hidden bg-canvas">
       <div
         ref={hostRef}
         data-testid="observatory-canvas"
+        role="img"
+        aria-label={canvasAriaLabel}
         className="absolute inset-0 h-full w-full"
       />
 

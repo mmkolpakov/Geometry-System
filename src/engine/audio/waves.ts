@@ -33,9 +33,8 @@ export function createSoftClipCurve(drive = 1.3): Float32Array<ArrayBuffer> {
   const denom = Math.tanh(drive) || 1;
   for (let i = 0; i < samples; i++) {
     const x = (i / (samples - 1)) * 2 - 1;
-    // Slight even-harmonic tape warmth bias before saturation
-    const biased = x + 0.045 * x * x;
-    curve[i] = Math.tanh(biased * drive) / denom;
+    // Strictly odd-symmetric soft saturation (zero DC bias, no even-harmonic rattle)
+    curve[i] = Math.tanh(x * drive) / denom;
   }
   return curve;
 }

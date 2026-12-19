@@ -133,7 +133,7 @@ export class CosmicAudioEngine implements VoiceHost {
         this.disarmGestureRecovery();
         const t = this.audioCtx.currentTime;
         this.masterGain.gain.cancelScheduledValues(t);
-        this.masterGain.gain.setTargetAtTime(Math.max(0.001, this.volume * 0.48), t, 0.05);
+        this.masterGain.gain.setTargetAtTime(Math.max(0.001, this.volume * 0.65), t, 0.05);
         this.nextNoteTime = Math.max(t + 0.02, this.nextNoteTime);
         this.nextClockTime = Math.max(t + 0.03, this.nextClockTime);
         if (this.schedulerTimer === null) {
@@ -276,7 +276,7 @@ export class CosmicAudioEngine implements VoiceHost {
       });
       const now = this.audioCtx.currentTime;
       this.masterGain.gain.cancelScheduledValues(now);
-      this.masterGain.gain.setTargetAtTime(Math.max(0.001, this.volume * 0.48), now, 0.04);
+      this.masterGain.gain.setTargetAtTime(Math.max(0.001, this.volume * 0.65), now, 0.04);
       this.applyProfileImmediate(true, false);
     } else if (this.audioCtx && this.masterGain) {
       this.disarmGestureRecovery();
@@ -304,7 +304,7 @@ export class CosmicAudioEngine implements VoiceHost {
     if (!this.audioCtx || !this.masterGain || !this.enabled || document.hidden) return;
     const now = this.audioCtx.currentTime;
     this.masterGain.gain.cancelScheduledValues(now);
-    this.masterGain.gain.setTargetAtTime(Math.max(0.001, this.volume * 0.48), now, 0.05);
+    this.masterGain.gain.setTargetAtTime(Math.max(0.001, this.volume * 0.65), now, 0.05);
   }
 
   setTheme(theme: AudioThemeId): void {
@@ -373,33 +373,37 @@ export class CosmicAudioEngine implements VoiceHost {
     // Warm up procedural multisample buffers (piano, celesta, Karplus-Strong guitar, bass, drums, tick)
     getAudioSampleBank(ctx);
 
-    // Warm mastering chain: Analog tape EQ -> Glue Compressor -> Soft-Clip (no 2x FIR tax) -> Analyser
+    // Separate procedural synth EQ/compressor from pre-mastered studio MP3 path
     const warmthShelf = ctx.createBiquadFilter();
     warmthShelf.type = "lowshelf";
     warmthShelf.frequency.value = 135;
-    warmthShelf.gain.value = 2.4;
+    warmthShelf.gain.value = 1.0;
 
     const mudCut = ctx.createBiquadFilter();
     mudCut.type = "peaking";
     mudCut.frequency.value = 285;
     mudCut.Q.value = 1.25;
-    mudCut.gain.value = -1.9;
+    mudCut.gain.value = -1.5;
 
     const airLift = ctx.createBiquadFilter();
     airLift.type = "highshelf";
     airLift.frequency.value = 6800;
-    airLift.gain.value = 1.4;
+    airLift.gain.value = 0.8;
 
-    const compressor = ctx.createDynamicsCompressor();
-    compressor.threshold.value = -14;
-    compressor.knee.value = 14;
-    compressor.ratio.value = 3.2;
-    compressor.attack.value = 0.012;
-    compressor.release.value = 0.22;
+    const procCompressor = ctx.createDynamicsCompressor();
+    procCompressor.threshold.value = -16;
+    procCompressor.knee.value = 14;
+    procCompressor.ratio.value = 2.5;
+    procCompressor.attack.value = 0.015;
+    procCompressor.release.value = 0.22;
 
-    const softClip = ctx.createWaveShaper();
-    softClip.curve = waveBank.warmDriveCurve;
-    softClip.oversample = "none";
+    // Transparent master safety limiter (replaces un-oversampled WaveShaper distortion)
+    const safetyLimiter = ctx.createDynamicsCompressor();
+    safetyLimiter.threshold.value = -2.5;
+    safetyLimiter.knee.value = 6;
+    safetyLimiter.ratio.value = 12;
+    safetyLimiter.attack.value = 0.003;
+    safetyLimiter.release.value = 0.12;
 
     const analyser = ctx.createAnalyser();
     analyser.fftSize = 256;
@@ -411,12 +415,12 @@ export class CosmicAudioEngine implements VoiceHost {
     const musicMixGain = ctx.createGain();
     musicMixGain.gain.value = 1.0;
 
-    // Pre-convolved concert-hall MP3 studio stem bus -> warm master strip directly
+    // Pre-mastered concert-hall MP3 studio stem bus -> clean linear path to masterGain
     const studioMixGain = ctx.createGain();
-    studioMixGain.gain.value = 1.0;
+    studioMixGain.gain.value = 0.76;
     const studioFilter = ctx.createBiquadFilter();
     studioFilter.type = "lowpass";
-    studioFilter.frequency.value = 14500;
+    studioFilter.frequency.value = 16500;
     studioFilter.Q.value = 0.55;
     studioMixGain.connect(studioFilter);
     studioFilter.connect(masterGain);
@@ -424,7 +428,11 @@ export class CosmicAudioEngine implements VoiceHost {
     const drySumBus = ctx.createGain();
     drySumBus.gain.value = 0.9;
     drySumBus.connect(musicMixGain);
-    musicMixGain.connect(masterGain);
+    musicMixGain.connect(warmthShelf);
+    warmthShelf.connect(mudCut);
+    mudCut.connect(airLift);
+    airLift.connect(procCompressor);
+    procCompressor.connect(masterGain);
 
     // Single crisp Cathedral ConvolverNode (1.55s stereo diffused tail)
     const wetSendBus = ctx.createGain();
@@ -501,12 +509,8 @@ export class CosmicAudioEngine implements VoiceHost {
     delayR.connect(fbL);
     fbL.connect(delayL);
 
-    masterGain.connect(warmthShelf);
-    warmthShelf.connect(mudCut);
-    mudCut.connect(airLift);
-    airLift.connect(compressor);
-    compressor.connect(softClip);
-    softClip.connect(analyser);
+    masterGain.connect(safetyLimiter);
+    safetyLimiter.connect(analyser);
     analyser.connect(ctx.destination);
 
     const makeStem = (dryAmt: number, wetAmt: number, delayAmt = 0, chorusAmt = 0): GainNode => {
@@ -1096,8 +1100,8 @@ export class CosmicAudioEngine implements VoiceHost {
     if (this.studioFilter) {
       const physicsBoost = betaNorm * 1400 + curvNorm * 650 - entropyNorm * 1600;
       const studioHz = Math.max(
-        1200,
-        Math.min(16500, 8200 + this.tension01 * 6800 + physicsBoost),
+        5500,
+        Math.min(18000, 14000 + this.tension01 * 3200 + physicsBoost),
       );
       const now = this.audioCtx.currentTime;
       this.studioFilter.frequency.setTargetAtTime(studioHz, now, 0.35);

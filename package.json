@@ -15,6 +15,7 @@
     "validate:assets": "node scripts/validate-assets.mjs",
     "audit:models": "node scripts/score-models.mjs",
     "audit:matrix": "node scripts/audit-matrix.mjs",
+    "audit:motion": "node scripts/capture-matrix.mjs --motion",
     "capture:matrix": "node scripts/capture-matrix.mjs",
     "test:e2e": "playwright test",
     "check": "npm run typecheck && npm test && npm run build && npm run validate:assets && npm run test:e2e"

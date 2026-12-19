@@ -374,11 +374,15 @@ def build_concert_hall_ir(rt60_s: float = 2.45) -> np.ndarray:
         bright = n_raw - warm
         ir[:, ch] += (warm * decay_warm * 0.068 + bright * decay_air * 0.022)
 
-    # Gentle DC / sub-80Hz rumble cut on wet tail
+    # Gentle DC / sub-100Hz rumble cut on wet tail so bass/organ never muddies hall
     ir -= np.mean(ir, axis=0, keepdims=True)
-    # Normalize IR energy
-    rms = np.sqrt(np.mean(np.sum(ir ** 2, axis=1)))
-    ir /= max(rms * 18.0, 1e-6)
+    if HAS_SCIPY:
+        hp_b, hp_a = butter(2, 100.0 / (SR * 0.5), btype="highpass")
+        ir = lfilter(hp_b, hp_a, ir, axis=0)
+    # True per-channel L2 energy normalization (unity RMS convolution gain!)
+    for ch in range(2):
+        energy = float(np.sqrt(np.sum(ir[:, ch] ** 2)))
+        ir[:, ch] /= max(energy, 1e-6)
     return ir
 
 
@@ -434,48 +438,77 @@ def add_sub_foundation(bus: np.ndarray, midi: float, start_s: float, dur_s: floa
 
 
 def analog_color(audio: np.ndarray, theme: str) -> np.ndarray:
-    """Per-theme concert hall analog character (organ swell, Kino guitar crunch, Solaris BBD chorus)."""
+    """Subtle, clean linear-headroom concert hall character (zero harsh clipping)."""
     t = np.arange(audio.shape[0], dtype=np.float64) / SR
-    if theme == "kino-pulse":
-        return np.tanh(audio * 1.28) / 1.22
     if theme == "interstellar":
-        swell = 1.0 + 0.065 * np.sin(2.0 * np.pi * 0.08 * t)
-        return np.tanh(audio * swell[:, None] * 1.12) / 1.08
+        swell = 1.0 + 0.04 * np.sin(2.0 * np.pi * 0.08 * t)
+        return audio * swell[:, None]
+    if theme == "arrival-eternity":
+        swell = 1.0 + 0.04 * np.sin(2.0 * np.pi * 0.06 * t)
+        return audio * swell[:, None]
     if theme == "solaris-80s":
-        # Subtle vintage stereo chorus micro-detune wrapped circularly
+        # Subtle vintage stereo chorus micro-detune wrapped circularly (linear, zero tanh)
         lfo = 0.5 + 0.5 * np.sin(2.0 * np.pi * 0.38 * t)
         d1 = int(0.0028 * SR)
         d2 = int(0.0044 * SR)
         delayed_l = np.roll(audio[:, 0], d1)
         delayed_r = np.roll(audio[:, 1], d2)
-        wet = np.column_stack([delayed_l, delayed_r]) * (0.14 + 0.08 * lfo[:, None])
-        return np.tanh((audio + wet) * 0.94)
-    if theme == "vangelis-cosmos":
-        return np.tanh(audio * 1.10) * 0.96
-    if theme == "droplet-menace":
-        return np.tanh(audio * 1.32) / 1.24
-    if theme == "bunker-requiem":
-        return np.tanh(audio * 1.18) / 1.14
-    if theme == "arrival-eternity":
-        swell = 1.0 + 0.05 * np.sin(2.0 * np.pi * 0.06 * t)
-        return np.tanh(audio * swell[:, None] * 1.06) / 1.04
+        wet = np.column_stack([delayed_l, delayed_r]) * (0.05 + 0.04 * lfo[:, None])
+        return audio * 0.94 + wet
+    if theme in ("kino-pulse", "droplet-menace", "vangelis-cosmos", "bunker-requiem"):
+        # Ultra-gentle cubic tape sheen (<0.2% THD at normal levels, zero hard clipping)
+        if float(np.max(np.abs(audio))) <= 0.60:
+            return audio - 0.03 * (audio ** 3)
+        return audio
     return audio
 
 
 def svf_bell_eq_stereo(audio: np.ndarray) -> np.ndarray:
-    """Gentle 12kHz air shelf + 32Hz sub-cleanup for commercial soundtrack sheen."""
+    """Clean 35Hz subsonic speaker protection, gentle 260Hz mud dip & silky 8.5kHz air."""
+    if HAS_SCIPY:
+        b, a = butter(2, 35.0 / (SR * 0.5), btype="highpass")
+        audio = lfilter(b, a, audio, axis=0)
     n = audio.shape[0]
     n_fft = 1 << int(math.ceil(math.log2(n)))
     freqs = np.fft.rfftfreq(n_fft, 1.0 / SR)
-    # Sub rumble filter (< 28 Hz) + warm low-mid boost (120 Hz) + crystalline air (> 7 kHz)
-    hp = (freqs ** 2) / (freqs ** 2 + 28.0 ** 2)
-    warmth = 1.0 + 0.14 * np.exp(-((np.log2(np.maximum(freqs, 10.0) / 135.0)) ** 2) / 0.8)
-    air = 1.0 + 0.18 * (1.0 / (1.0 + (7200.0 / np.maximum(freqs, 20.0)) ** 2))
-    curve = hp * warmth * air
+    # Fallback sub-protection if scipy missing
+    hp = 1.0 if HAS_SCIPY else (freqs ** 2) / (freqs ** 2 + 35.0 ** 2)
+    # Gentle -1.2 dB mud dip around 260 Hz (0.871 linear)
+    mud_dip = 1.0 - 0.129 * np.exp(-((np.log2(np.maximum(freqs, 10.0) / 260.0)) ** 2) / 0.55)
+    # Silky +0.8 dB air lift above 8.5 kHz (1.096 linear)
+    air = 1.0 + 0.096 * (1.0 / (1.0 + (8500.0 / np.maximum(freqs, 20.0)) ** 2))
+    curve = hp * mud_dip * air
     return np.column_stack([
         np.fft.irfft(np.fft.rfft(audio[:, 0], n=n_fft) * curve, n=n_fft)[:n],
         np.fft.irfft(np.fft.rfft(audio[:, 1], n=n_fft) * curve, n=n_fft)[:n],
     ])
+
+
+def transparent_peak_limiter(audio: np.ndarray, threshold: float = 0.76) -> np.ndarray:
+    """Smooth envelope-following peak limiter (4ms attack / 85ms release) preserving orchestral transients."""
+    peak_env = np.maximum(np.abs(audio[:, 0]), np.abs(audio[:, 1]))
+    # Fast peak envelope smoothing via block max + interpolated 1-pole attack/release
+    block = 32
+    n = len(peak_env)
+    n_blocks = (n + block - 1) // block
+    padded = np.pad(peak_env, (0, n_blocks * block - n))
+    b_max = padded.reshape(n_blocks, block).max(axis=1)
+    att_coeff = math.exp(-block / (0.004 * SR))
+    rel_coeff = math.exp(-block / (0.085 * SR))
+    smooth_b = np.empty(n_blocks, dtype=np.float64)
+    cur = 0.0
+    for i in range(n_blocks):
+        v = b_max[i]
+        coeff = att_coeff if v > cur else rel_coeff
+        cur = coeff * cur + (1.0 - coeff) * v
+        smooth_b[i] = max(cur, v * 0.995)
+    env = np.interp(np.arange(n), np.arange(n_blocks) * block, smooth_b)
+    gain = np.where(
+        env > threshold,
+        (threshold + 0.08 * np.tanh((env - threshold) / 0.16)) / np.maximum(env, 1e-9),
+        1.0,
+    )
+    return audio * gain[:, None]
 
 
 def render_cue(name: str, bpm: float, beats_per_bar: int, bars: int, builder_fn, bank: dict, ir: np.ndarray) -> Path:
@@ -488,25 +521,36 @@ def render_cue(name: str, bpm: float, beats_per_bar: int, bars: int, builder_fn,
 
     builder_fn(bank, step_s, beats_per_bar, bars, dry_close, stage_mid, hall_deep)
 
-    # Blend 3 acoustic hall depths cleanly via circular FFT convolution
-    hall_in = dry_close * 0.12 + stage_mid * 0.42 + hall_deep * 0.72
+    # Refined orchestral hall balance via circular FFT convolution (unity-energy IR)
+    hall_in = dry_close * 0.10 + stage_mid * 0.34 + hall_deep * 0.56
     wet = convolve_circular(hall_in, ir)
-    master = dry_close * 0.88 + stage_mid * 0.76 + hall_deep * 0.55 + wet * 0.62
+    master = dry_close * 0.90 + stage_mid * 0.78 + hall_deep * 0.62 + wet * 0.34
+    master -= np.mean(master, axis=0, keepdims=True)
     master = svf_bell_eq_stereo(master)
-    master = add_body_resonance(master, 235.0)
-    master = widen_stereo(master, 1.08)
+    master = widen_stereo(master, 1.04)
+
+    # Pre-normalize to clean headroom (pk <= 0.55) BEFORE subtle analog color
+    pk_pre = float(np.max(np.abs(master)))
+    if pk_pre > 1e-6:
+        master *= (0.55 / pk_pre)
     master = analog_color(master, name)
+    master -= np.mean(master, axis=0, keepdims=True)
 
-    # Gentle concert-hall tape glue & LUFS normalization (~ -15.5 dBFS RMS, peak <= -1 dBFS)
+    # Transparent orchestral mastering: natural concert RMS (~-18.8 dBFS), peak <= 1.15 pre-limiter
     rms = float(np.sqrt(np.mean(master ** 2)))
-    if rms > 1e-6:
-        master *= (0.165 / rms)
-    master = np.tanh(master * 0.82) / 0.82
+    pk_cur = float(np.max(np.abs(master)))
+    if rms > 1e-6 and pk_cur > 1e-6:
+        target_scale = min(0.115 / rms, 1.15 / pk_cur)
+        master *= target_scale
+    master = transparent_peak_limiter(master, threshold=0.76)
     pk = float(np.max(np.abs(master)))
-    if pk > 0.90:
-        master *= (0.90 / pk)
+    if pk > 0.85:
+        master *= (0.85 / pk)
 
-    # Tiny 12ms loop-edge micro-xfade verification guarantee (already wrapped seamlessly)
+    final_rms = float(np.sqrt(np.mean(master ** 2)))
+    final_pk = float(np.max(np.abs(master)))
+    crest = final_pk / max(final_rms, 1e-9)
+
     pcm = np.clip(master * 32767.0, -32767, 32767).astype(np.int16)
     OUT_WAV_DIR.mkdir(parents=True, exist_ok=True)
     out_wav = OUT_WAV_DIR / f"{name}.wav"
@@ -515,7 +559,7 @@ def render_cue(name: str, bpm: float, beats_per_bar: int, bars: int, builder_fn,
         wf.setsampwidth(2)
         wf.setframerate(SR)
         wf.writeframes(pcm.tobytes())
-    print(f"[render] {name}.wav: {total_s:.2f}s @ {bpm} BPM (RMS={np.sqrt(np.mean(master**2)):.3f}, peak={np.max(np.abs(master)):.3f})")
+    print(f"[render] {name}.wav: {total_s:.2f}s @ {bpm} BPM (RMS={final_rms:.3f}, peak={final_pk:.3f}, crest={crest:.2f})")
     return out_wav
 
 
@@ -598,9 +642,9 @@ def compose_interstellar(bank, step_s, bpb, bars, dry_close, stage_mid, hall_dee
 
         # 6. Concert Bass Drum & Suspended Cymbal transition swells (into A', B, A'')
         if act >= 1:
-            kick_v = 0.54 if (act == 2 or (act == 3 and bar < 28)) else 0.28
+            kick_v = 0.42 if (act == 2 or (act == 3 and bar < 28)) else 0.24
             kd = render_note(bank["bdrum"], 36, 0.65, kick_v, attack_s=0.004, release_s=0.55, lowpass_alpha=0.58)
-            mix_stereo(hall_deep, kd, t_bar, pan=0.0, gain=0.85)
+            mix_stereo(hall_deep, kd, t_bar, pan=0.0, gain=0.80)
         if bar in (8, 16, 24):
             cym = render_note(bank["cymbal"], 72, 3.2, 0.38, attack_s=0.02, release_s=2.4)
             mix_stereo(hall_deep, cym, t_bar, pan=-0.12, gain=0.68)
@@ -648,8 +692,8 @@ def compose_kino_pulse(bank, step_s, bpb, bars, dry_close, stage_mid, hall_deep)
         # 3. Tight iconic rock/concert drum pattern + transition snare fills at bars 7/15/23/31
         for st in range(8):
             if st in (0, 3, 4) or (act == 2 and st == 6):
-                kc = render_note(bank["bdrum"], 36, 0.35, 0.56 * energy, attack_s=0.003, release_s=0.24, lowpass_alpha=0.75)
-                mix_stereo(dry_close, kc, t_bar + st * step_s, pan=0.0, gain=0.92)
+                kc = render_note(bank["bdrum"], 36, 0.35, 0.42 * energy, attack_s=0.003, release_s=0.24, lowpass_alpha=0.75)
+                mix_stereo(dry_close, kc, t_bar + st * step_s, pan=0.0, gain=0.85)
             if st in (2, 6) or (is_fill and st in (5, 7)):
                 sn_vel = (0.46 if is_fill and st >= 5 else 0.52) * energy
                 sn = render_note(bank["snare"], 50, 0.32, sn_vel, attack_s=0.002, release_s=0.25)
@@ -719,7 +763,7 @@ def compose_solaris_80s(bank, step_s, bpb, bars, dry_close, stage_mid, hall_deep
             cc_gain = 0.85 if act >= 1 else 0.58
             cc = render_note(bank["cello"], p["cello"], bar_s * 1.9, 0.52 * arc, sustain_loop=True, attack_s=0.4, release_s=0.75)
             mix_stereo(hall_deep, cc, t_bar, pan=0.35, gain=cc_gain)
-            add_sub_foundation(dry_close, p["bass"] - 12 if p["bass"] >= 36 else p["bass"], t_bar, bar_s * 1.95, gain=0.10 * arc)
+            add_sub_foundation(dry_close, p["bass"] - 12 if p["bass"] >= 36 else p["bass"], t_bar, bar_s * 1.95, gain=0.07 * arc)
         if act >= 2 and bar % 2 == 0:
             vc2 = render_note(bank["violin"], p["solo"][0] + 12, bar_s * 1.9, 0.36 * arc, sustain_loop=True, attack_s=0.5, release_s=0.8)
             mix_stereo(hall_deep, vc2, t_bar, pan=-0.42, gain=0.72)
@@ -773,8 +817,8 @@ def compose_vangelis_cosmos(bank, step_s, bpb, bars, dry_close, stage_mid, hall_
                 mix_stereo(stage_mid, gl, t_bar + bar_s * 0.5 + k * 0.14, pan=-0.3 + k * 0.2, gain=0.72)
 
         if act >= 1 and bar % 2 == 0:
-            bd = render_note(bank["bdrum"], 36, 0.9, 0.56 * arc, attack_s=0.005, release_s=0.75, lowpass_alpha=0.58)
-            mix_stereo(hall_deep, bd, t_bar, pan=0.0, gain=0.9)
+            bd = render_note(bank["bdrum"], 36, 0.9, 0.42 * arc, attack_s=0.005, release_s=0.75, lowpass_alpha=0.58)
+            mix_stereo(hall_deep, bd, t_bar, pan=0.0, gain=0.82)
         if act == 2 and bar in (16, 20):
             cy = render_note(bank["cymbal"], 72, 3.6, 0.38, attack_s=0.02, release_s=2.8)
             mix_stereo(hall_deep, cy, t_bar, pan=0.14, gain=0.68)
@@ -819,7 +863,7 @@ def compose_glass_minimal(bank, step_s, bpb, bars, dry_close, stage_mid, hall_de
         if bar % 2 == 0:
             c0 = render_note(bank["cello"], p["strings"][0] - 12, bar_s * 1.9, (0.34 if act == 0 else 0.48) * arc, sustain_loop=True, attack_s=0.35, release_s=0.6)
             mix_stereo(hall_deep, c0, t_bar, pan=0.36, gain=0.86)
-            add_sub_foundation(dry_close, p["bass"] - 12 if p["bass"] >= 36 else p["bass"], t_bar, bar_s * 1.95, gain=0.11 * arc)
+            add_sub_foundation(dry_close, p["bass"] - 12 if p["bass"] >= 36 else p["bass"], t_bar, bar_s * 1.95, gain=0.07 * arc)
         if act >= 2 and bar % 2 == 0:
             v0 = render_note(bank["violin"], p["strings"][1] + 12, bar_s * 1.9, 0.44 * arc, sustain_loop=True, attack_s=0.4, release_s=0.7)
             mix_stereo(hall_deep, v0, t_bar, pan=-0.38, gain=0.78)
@@ -843,7 +887,7 @@ def compose_red_coast_elegy(bank, step_s, bpb, bars, dry_close, stage_mid, hall_
         arc = [0.64, 0.80, 0.96, 0.72][act]
         t_bar = bar * bar_s
         if bar % 2 == 0:
-            add_sub_foundation(dry_close, p["bass"], t_bar, bar_s * 1.95, gain=0.14 * arc)
+            add_sub_foundation(dry_close, p["bass"], t_bar, bar_s * 1.95, gain=0.08 * arc)
             # Warm violin pad from bar 1
             for j, n in enumerate(p["piano"][2:]):
                 vn = render_note(bank["violin"], n, bar_s * 1.95, 0.24 * arc, sustain_loop=True, attack_s=0.45, release_s=0.85, lowpass_alpha=0.52)
@@ -882,7 +926,7 @@ def compose_droplet_menace(bank, step_s, bpb, bars, dry_close, stage_mid, hall_d
         arc = [0.68, 0.85, 1.0, 0.82][act]
         t_bar = bar * bar_s
         if bar % 2 == 0:
-            add_sub_foundation(dry_close, p["bass"], t_bar, bar_s * 1.95, gain=0.18 * arc)
+            add_sub_foundation(dry_close, p["bass"], t_bar, bar_s * 1.95, gain=0.09 * arc)
             # Low ominous drone from bar 1
             co = render_note(bank["cello"], p["bass"] + 12, bar_s * 1.95, 0.44 * arc, sustain_loop=True, attack_s=0.18, release_s=0.45)
             mix_stereo(hall_deep, co, t_bar, pan=0.25, gain=0.84)
@@ -892,8 +936,8 @@ def compose_droplet_menace(bank, step_s, bpb, bars, dry_close, stage_mid, hall_d
                 sp = render_note(bank["spiccato"], p["chord"][st % 3], step_s * 0.9, 0.42 * acc * arc, attack_s=0.003, release_s=0.12)
                 mix_stereo(dry_close, sp, t_bar + st * step_s, pan=-0.22 + 0.44 * (st % 2), gain=0.86)
             if st == 0 and (bar % 2 == 0 or act >= 1):
-                bd = render_note(bank["bdrum"], 29, 0.65, 0.54 * arc, attack_s=0.003, release_s=0.45)
-                mix_stereo(dry_close, bd, t_bar, pan=0.0, gain=0.92)
+                bd = render_note(bank["bdrum"], 29, 0.65, 0.42 * arc, attack_s=0.003, release_s=0.45)
+                mix_stereo(dry_close, bd, t_bar, pan=0.0, gain=0.85)
             if act >= 1 and st == 3:
                 sn = render_note(bank["snare"], 50, 0.25, 0.34 * arc, attack_s=0.002, release_s=0.18)
                 mix_stereo(dry_close, sn, t_bar + st * step_s, pan=0.12, gain=0.58)
@@ -923,14 +967,14 @@ def compose_bunker_requiem(bank, step_s, bpb, bars, dry_close, stage_mid, hall_d
         arc = [0.68, 0.86, 1.0, 0.74][act]
         t_bar = bar * bar_s
         if bar % 2 == 0:
-            add_sub_foundation(dry_close, p["bass"], t_bar, bar_s * 1.95, gain=0.17 * arc)
+            add_sub_foundation(dry_close, p["bass"], t_bar, bar_s * 1.95, gain=0.09 * arc)
             for i, on in enumerate(p["organ"]):
                 oc = render_note(bank["organ"], on, bar_s * 1.95, (0.38 if i == 0 else 0.25) * arc, sustain_loop=True, attack_s=0.38, release_s=0.85, lowpass_alpha=0.50)
                 mix_stereo(hall_deep, oc, t_bar, pan=(i - 1.5) * 0.28, gain=0.78)
         # 7/8 asymmetrical pulse (2+2+3)
         for q_i in (0, 2, 4):
-            bd = render_note(bank["bdrum"], 29, 0.65, (0.48 if q_i == 0 else 0.30) * arc, attack_s=0.004, release_s=0.5)
-            mix_stereo(dry_close, bd, t_bar + q_i * step_s * 2, pan=0.0, gain=0.78)
+            bd = render_note(bank["bdrum"], 29, 0.65, (0.40 if q_i == 0 else 0.25) * arc, attack_s=0.004, release_s=0.5)
+            mix_stereo(dry_close, bd, t_bar + q_i * step_s * 2, pan=0.0, gain=0.75)
             sp = render_note(bank["spiccato"], p["bass"] + 12, step_s * 1.6, 0.36 * arc, attack_s=0.006, release_s=0.16)
             mix_stereo(stage_mid, sp, t_bar + q_i * step_s * 2, pan=-0.26, gain=0.78)
         if bar % 2 == 0:
@@ -957,7 +1001,7 @@ def compose_arrival_eternity(bank, step_s, bpb, bars, dry_close, stage_mid, hall
         arc = [0.60, 0.78, 0.98, 0.80][act]
         t_bar = bar * bar_s
         if bar % 2 == 0:
-            add_sub_foundation(dry_close, p["bass"], t_bar, bar_s * 1.98, gain=0.14 * arc)
+            add_sub_foundation(dry_close, p["bass"], t_bar, bar_s * 1.98, gain=0.08 * arc)
             for j, n in enumerate(p["chord"]):
                 pad = render_note(bank["violin"] if j >= 2 else bank["cello"], n + (12 if j >= 2 else 0), bar_s * 1.95, 0.34 * arc, sustain_loop=True, attack_s=0.65, release_s=1.1, lowpass_alpha=0.58)
                 mix_stereo(hall_deep, pad, t_bar, pan=-0.42 + j * 0.28, gain=0.76)

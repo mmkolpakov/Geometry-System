@@ -1,11 +1,12 @@
 #!/usr/bin/env node
 /**
- * Builds 5 concert-hall film-score MP3 cues from CC0 VSCO 2 CE acoustic multi-samples
- * and verifies total public/audio/tracks footprint for static GitHub Pages delivery.
+ * Builds 9 concert-hall film-score MP3 cues from CC0 VSCO 2 CE acoustic multi-samples,
+ * applies two-pass linear loudnorm (preserving natural orchestral dynamics), and runs
+ * strict FFmpeg astats/ebur128 audio quality gates on every output MP3.
  */
 
-import { execFileSync } from "node:child_process";
-import { mkdirSync, readdirSync, statSync } from "node:fs";
+import { execFileSync, spawnSync } from "node:child_process";
+import { mkdirSync, statSync } from "node:fs";
 import { join } from "node:path";
 import ffmpegPath from "ffmpeg-static";
 
@@ -27,8 +28,88 @@ const TRACKS = [
   "arrival-eternity",
 ];
 
+function measureLoudnormPass1(wavPath) {
+  const res = spawnSync(
+    ffmpegPath,
+    [
+      "-hide_banner",
+      "-nostats",
+      "-i",
+      wavPath,
+      "-af",
+      "loudnorm=I=-17:TP=-1.8:LRA=11:print_format=json",
+      "-f",
+      "null",
+      "-",
+    ],
+    { encoding: "utf8" },
+  );
+  if (res.status !== 0) {
+    throw new Error(`loudnorm pass 1 failed for ${wavPath}:\n${res.stderr}`);
+  }
+  const match = res.stderr.match(/\{[\s\S]*"input_i"[\s\S]*\}/);
+  if (!match) {
+    throw new Error(`Could not parse loudnorm JSON for ${wavPath}:\n${res.stderr}`);
+  }
+  return JSON.parse(match[0]);
+}
+
+function measureMp3Quality(mp3Path) {
+  const res = spawnSync(
+    ffmpegPath,
+    [
+      "-hide_banner",
+      "-nostats",
+      "-i",
+      mp3Path,
+      "-af",
+      "astats=metadata=0:reset=0,ebur128=framelog=quiet",
+      "-f",
+      "null",
+      "-",
+    ],
+    { encoding: "utf8" },
+  );
+  if (res.status !== 0) {
+    throw new Error(`Audio quality probe failed for ${mp3Path}:\n${res.stderr}`);
+  }
+  const out = res.stderr;
+  // Parse Overall block from astats
+  const overallIdx = out.lastIndexOf("Overall");
+  const overall = overallIdx >= 0 ? out.slice(overallIdx) : out;
+  const peakMatch = overall.match(/Peak level dB:\s*(-?[\d.]+)/);
+  const rmsMatch = overall.match(/RMS level dB:\s*(-?[\d.]+)/);
+  const crestMatch = out.match(/Crest factor:\s*([\d.]+)/);
+  const flatMatch = overall.match(/Flat factor:\s*([\d.]+)/);
+  const dcMatch = overall.match(/DC offset:\s*(-?[\d.]+)/);
+  // Parse ebur128 summary block
+  const summaryIdx = out.lastIndexOf("Summary:");
+  const summary = summaryIdx >= 0 ? out.slice(summaryIdx) : out;
+  const lufsMatch = summary.match(/I:\s*(-?[\d.]+)\s*LUFS/);
+  const lraMatch = summary.match(/LRA:\s*([\d.]+)\s*LU/);
+  const peakDb = peakMatch ? Number(peakMatch[1]) : NaN;
+  const rmsDb = rmsMatch ? Number(rmsMatch[1]) : NaN;
+  const crest =
+    Number.isFinite(peakDb) && Number.isFinite(rmsDb)
+      ? 10 ** ((peakDb - rmsDb) / 20)
+      : crestMatch
+        ? Number(crestMatch[1])
+        : NaN;
+  return {
+    peakDb,
+    rmsDb,
+    crest,
+    flatFactor: flatMatch ? Number(flatMatch[1]) : NaN,
+    dcOffset: dcMatch ? Number(dcMatch[1]) : NaN,
+    lufs: lufsMatch ? Number(lufsMatch[1]) : NaN,
+    lra: lraMatch ? Number(lraMatch[1]) : NaN,
+  };
+}
+
+const CHECK_ONLY = process.argv.includes("--check-only");
 mkdirSync(OUT_DIR, { recursive: true });
 
+if (!CHECK_ONLY) {
 console.log("[build-concert-tracks] Rendering CC0 VSCO 2 CE masters via Python (scipy polyphase + concert DSP)...");
 try {
   execFileSync("uv", ["run", "--with", "numpy", "--with", "scipy", "python3", "scripts/render_concert_tracks.py"], {
@@ -41,15 +122,28 @@ try {
 for (const name of TRACKS) {
   const wav = join(MASTER_DIR, `${name}.wav`);
   const mp3 = join(OUT_DIR, `${name}.mp3`);
+  const stats = measureLoudnormPass1(wav);
+  const af = [
+    "loudnorm=I=-17:TP=-1.8:LRA=11",
+    `measured_I=${stats.input_i}`,
+    `measured_LRA=${stats.input_lra}`,
+    `measured_TP=${stats.input_tp}`,
+    `measured_thresh=${stats.input_thresh}`,
+    `offset=${stats.target_offset}`,
+    "linear=true",
+  ].join(":");
   execFileSync(
     ffmpegPath,
     [
       "-y",
+      "-hide_banner",
+      "-loglevel",
+      "error",
       "-i",
       wav,
       "-vn",
       "-af",
-      "loudnorm=I=-14:TP=-1.5:LRA=9",
+      af,
       "-ar",
       "48000",
       "-ac",
@@ -62,12 +156,36 @@ for (const name of TRACKS) {
     ],
     { stdio: "inherit" },
   );
+  console.log(
+    `[loudnorm] ${name}.mp3: input=${stats.input_i} LUFS, tp=${stats.input_tp} dBTP, offset=${stats.target_offset} dB`,
+  );
+}
 }
 
+console.log("\n[build-concert-tracks] Running audio quality gate (astats + ebur128)...");
 let totalBytes = 0;
-for (const f of readdirSync(OUT_DIR)) {
-  const sz = statSync(join(OUT_DIR, f)).size;
+const failures = [];
+for (const name of TRACKS) {
+  const mp3 = join(OUT_DIR, `${name}.mp3`);
+  const sz = statSync(mp3).size;
   totalBytes += sz;
-  console.log(`  [track] ${f}: ${(sz / 1_000_000).toFixed(2)} MB`);
+  const q = measureMp3Quality(mp3);
+  const ok =
+    Number.isFinite(q.crest) && q.crest >= 4.2 &&
+    Number.isFinite(q.peakDb) && q.peakDb <= -1.0 &&
+    Number.isFinite(q.flatFactor) && q.flatFactor <= 0.5 &&
+    Number.isFinite(q.lufs) && q.lufs >= -21.0 && q.lufs <= -15.0;
+  const tag = ok ? "PASS" : "FAIL";
+  console.log(
+    `  [${tag}] ${name}.mp3: ${(sz / 1_000_000).toFixed(2)} MB | crest=${q.crest.toFixed(2)} | peak=${q.peakDb.toFixed(2)} dBFS | flat=${q.flatFactor.toFixed(4)} | I=${q.lufs.toFixed(1)} LUFS | LRA=${q.lra.toFixed(1)} LU`,
+  );
+  if (!ok) {
+    failures.push({ name, ...q });
+  }
 }
+
 console.log(`[build-concert-tracks] Total audio footprint: ${(totalBytes / 1_000_000).toFixed(2)} MB`);
+if (failures.length > 0) {
+  console.error(`[build-concert-tracks] FAILED audio quality gate on ${failures.length} track(s):`, failures);
+  process.exit(1);
+}

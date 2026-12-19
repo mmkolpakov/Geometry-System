@@ -29,6 +29,7 @@ const ORBIT_SWEEP_ACT =
   process.argv.find((a) => a.startsWith("--orbit-sweep="))?.slice(14) ?? null;
 const SUITE =
   process.argv.find((a) => a.startsWith("--suite="))?.slice(8) ?? "full";
+const MOTION_MODE = process.argv.includes("--motion");
 const CONCURRENCY = Number(process.env.MATRIX_CONCURRENCY ?? 4);
 
 mkdirSync(OUT_DIR, { recursive: true });
@@ -798,6 +799,133 @@ async function runOrbitSweep(browser, actId) {
   return { actId, steps, maxAdjacentLumaDelta: Number(maxAdjacentLumaDelta.toFixed(4)), videoGenerated, frames };
 }
 
+const MOTION_ACTS = [
+  { id: "red-coast", query: "lang=ru&act=red-coast&depth=L1" },
+  { id: "droplet-qcd", query: "lang=ru&act=droplet-qcd&depth=L2" },
+  { id: "photoid-time", query: "lang=ru&act=photoid-time&depth=L2" },
+  { id: "geometry-cosmos", query: "lang=ru&act=geometry-cosmos&depth=L2&curvature=1.0" },
+  { id: "dimensions", query: "lang=ru&act=dimensions&depth=L2" },
+];
+
+async function computeFrameDiff(page, prevB64, curB64) {
+  return page.evaluate(
+    async ({ aB64, bB64 }) => {
+      const load = async (b64) => {
+        const img = new Image();
+        img.src = `data:image/png;base64,${b64}`;
+        await img.decode();
+        const c = document.createElement("canvas");
+        c.width = 160;
+        c.height = 90;
+        const ctx = c.getContext("2d");
+        ctx.drawImage(img, 0, 0, c.width, c.height);
+        return ctx.getImageData(0, 0, c.width, c.height).data;
+      };
+      const a = await load(aB64);
+      const b = await load(bB64);
+      let sum = 0;
+      const n = a.length / 4;
+      for (let i = 0; i < a.length; i += 4) {
+        sum +=
+          (Math.abs(a[i] - b[i]) +
+            Math.abs(a[i + 1] - b[i + 1]) +
+            Math.abs(a[i + 2] - b[i + 2])) /
+          (3 * 255);
+      }
+      return Number((sum / n).toFixed(5));
+    },
+    { aB64: prevB64, bB64: curB64 },
+  );
+}
+
+async function runMotionAudit(browser) {
+  const motionDir = path.join(OUT_DIR, "motion");
+  mkdirSync(motionDir, { recursive: true });
+  const results = [];
+
+  for (const spec of MOTION_ACTS) {
+    const context = await browser.newContext({ viewport: { width: 1280, height: 720 } });
+    await context.addInitScript(() => {
+      window.localStorage.setItem("ephemeris:tour:v1:done", "1");
+    });
+    const page = await context.newPage();
+    const consoleErrors = [];
+    const pageErrors = [];
+    page.on("console", (m) => {
+      if (m.type() === "error") consoleErrors.push(m.text());
+    });
+    page.on("pageerror", (e) => pageErrors.push(e.message));
+
+    try {
+      await page.goto(`${BASE_URL}/?${spec.query}`, { waitUntil: "load", timeout: 90000 });
+      await page.waitForSelector('[data-testid="observatory-canvas"]', { timeout: 60000 });
+      await page.waitForTimeout(2000);
+      await page.keyboard.press("KeyH");
+      await page.waitForTimeout(350);
+
+      const frames = [];
+      let prevB64 = null;
+      const phaseOffsets = [0, 550, 550, 550];
+      for (let i = 0; i < phaseOffsets.length; i++) {
+        if (phaseOffsets[i] > 0) await page.waitForTimeout(phaseOffsets[i]);
+        const fileName = `${spec.id}_f${i}.png`;
+        const buf = await page.screenshot({
+          path: path.join(motionDir, fileName),
+          animations: "allow",
+        });
+        const luma = await computePngLuminance(page, buf);
+        const curB64 = buf.toString("base64");
+        const diffFromPrev = prevB64 ? await computeFrameDiff(page, prevB64, curB64) : 0;
+        prevB64 = curB64;
+        const obs = await page.evaluate(() => window.__EPHEMERIS_OBS__?.() ?? null);
+        frames.push({
+          phase: i,
+          tMs: i * 550,
+          luma,
+          diffFromPrev,
+          drawCalls: obs?.render?.drawCalls ?? 0,
+          fallbackCount: obs?.assets?.fallbackCount ?? 0,
+        });
+      }
+
+      const maxAdjacentPixelDiff = Math.max(...frames.slice(1).map((f) => f.diffFromPrev));
+      const maxAdjacentLumaDelta = Math.max(
+        ...frames.slice(1).map((f, idx) => Math.abs(f.luma.meanLuminance - frames[idx].luma.meanLuminance)),
+      );
+      const maxFallback = Math.max(...frames.map((f) => f.fallbackCount));
+      const hasBlankFrame = frames.some(
+        (f) => f.luma.crushedBlackPct > 98.5 || f.luma.blownWhitePct > 45.0,
+      );
+      const ok =
+        consoleErrors.length === 0 &&
+        pageErrors.length === 0 &&
+        maxFallback === 0 &&
+        !hasBlankFrame &&
+        maxAdjacentPixelDiff > 0.0002;
+
+      console.log(
+        `[${ok ? "MOTION PASS" : "MOTION FAIL"}] ${spec.id}: maxPixelDiff=${maxAdjacentPixelDiff.toFixed(5)} | maxLumaDelta=${maxAdjacentLumaDelta.toFixed(4)} | blank=${hasBlankFrame} | fallbacks=${maxFallback} | errors=${consoleErrors.length + pageErrors.length}`,
+      );
+      results.push({
+        act: spec.id,
+        query: spec.query,
+        ok,
+        maxAdjacentPixelDiff,
+        maxAdjacentLumaDelta: Number(maxAdjacentLumaDelta.toFixed(4)),
+        hasBlankFrame,
+        maxFallback,
+        consoleErrors,
+        pageErrors,
+        frames,
+      });
+    } finally {
+      await context.close();
+    }
+  }
+
+  return results;
+}
+
 const server = spawn(
   "npx",
   ["vite", "preview", "--host", "127.0.0.1", "--port", String(PORT)],
@@ -818,6 +946,22 @@ try {
     ...(execPath && existsSync(execPath) ? { executablePath: execPath } : {}),
     args: gpuArgs,
   });
+
+  if (MOTION_MODE) {
+    const motionResults = await runMotionAudit(browser);
+    await browser.close();
+    const motionReport = {
+      version: JSON.parse(readFileSync("package.json", "utf8")).version,
+      profile: PROFILE,
+      generatedAt: new Date().toISOString(),
+      totalActs: motionResults.length,
+      passedActs: motionResults.filter((r) => r.ok).length,
+      results: motionResults,
+    };
+    writeFileSync(path.join(OUT_DIR, "motion-report.json"), JSON.stringify(motionReport, null, 2));
+    console.log(`\n[audit:motion] ${motionReport.passedActs}/${motionReport.totalActs} animated acts clean`);
+    if (motionReport.passedActs !== motionReport.totalActs) process.exitCode = 1;
+  } else {
 
   const selected = ONLY
     ? CASES.filter((c) => ONLY.includes(c.name))
@@ -861,6 +1005,7 @@ try {
   if (orbitSweep?.actId === "droplet-qcd" && orbitSweep.maxAdjacentLumaDelta > 0.14) {
     console.error(`[FAIL] Droplet orbit maxAdjacentLumaDelta=${orbitSweep.maxAdjacentLumaDelta} exceeds 0.14`);
     process.exitCode = 1;
+  }
   }
 } finally {
   server.kill();
