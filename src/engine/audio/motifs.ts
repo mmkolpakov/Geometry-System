@@ -140,6 +140,98 @@ export const THEME_MOTIFS: Record<MusicFlavor, MotifProfile> = {
     hornLevel: 0.4,
     celloLevel: 0.58,
   },
+
+  // Red Coast Elegy (Chen Xue Ran / Tencent Three-Body) — D Dorian solo cello, piano & distant radio pulse (~66 BPM)
+  "red-coast-elegy": {
+    flavor: "red-coast-elegy",
+    stepMs: 455,
+    meterSteps: 8,
+    transposeSemis: 0,
+    cutoffBase: 1240,
+    organLevel: 0.0,
+    brassLevel: 0.0,
+    stringsLevel: 0.72,
+    cs80Level: 0.2,
+    pianoLevel: 0.64,
+    bellArpLevel: 0.42,
+    leadLevel: 0.54,
+    guitarLevel: 0.0,
+    bassPulseLevel: 0.26,
+    drumLevel: 0.0,
+    drumStyle: "none",
+    choirLevel: 0.36,
+    hornLevel: 0.24,
+    celloLevel: 0.78,
+  },
+
+  // Droplet Menace (Ramin Djawadi / Netflix 3 Body Problem) — C# minor 3/4 Morse-code spiccato & braaams (~128 BPM)
+  "droplet-menace": {
+    flavor: "droplet-menace",
+    stepMs: 234,
+    meterSteps: 6,
+    transposeSemis: 0,
+    cutoffBase: 1620,
+    organLevel: 0.18,
+    brassLevel: 0.74,
+    stringsLevel: 0.58,
+    cs80Level: 0.18,
+    pianoLevel: 0.22,
+    bellArpLevel: 0.14,
+    leadLevel: 0.48,
+    guitarLevel: 0.0,
+    bassPulseLevel: 0.66,
+    drumLevel: 0.52,
+    drumStyle: "tight",
+    choirLevel: 0.34,
+    hornLevel: 0.76,
+    celloLevel: 0.7,
+  },
+
+  // Bunker Requiem — Eb minor/Lydian 7/8 industrial bunker reverb, organ & horn (~92 BPM)
+  "bunker-requiem": {
+    flavor: "bunker-requiem",
+    stepMs: 326,
+    meterSteps: 7,
+    transposeSemis: 0,
+    cutoffBase: 1120,
+    organLevel: 0.64,
+    brassLevel: 0.62,
+    stringsLevel: 0.52,
+    cs80Level: 0.16,
+    pianoLevel: 0.18,
+    bellArpLevel: 0.08,
+    leadLevel: 0.44,
+    guitarLevel: 0.0,
+    bassPulseLevel: 0.6,
+    drumLevel: 0.42,
+    drumStyle: "tight",
+    choirLevel: 0.52,
+    hornLevel: 0.72,
+    celloLevel: 0.66,
+  },
+
+  // Arrival Eternity (Johann Johannsson) — A minor -> A major bowed drones & transcendent resolution (~74 BPM)
+  "arrival-eternity": {
+    flavor: "arrival-eternity",
+    stepMs: 405,
+    meterSteps: 8,
+    transposeSemis: 0,
+    cutoffBase: 1460,
+    organLevel: 0.22,
+    brassLevel: 0.26,
+    stringsLevel: 0.86,
+    cs80Level: 0.28,
+    pianoLevel: 0.38,
+    bellArpLevel: 0.38,
+    leadLevel: 0.62,
+    guitarLevel: 0.0,
+    bassPulseLevel: 0.24,
+    drumLevel: 0.0,
+    drumStyle: "none",
+    choirLevel: 0.62,
+    hornLevel: 0.54,
+    celloLevel: 0.72,
+  },
 };
 
 export const ACT_MOTIFS: Record<AudioTrackId, MotifProfile> = {
@@ -184,17 +276,9 @@ export const ACT_MOTIFS: Record<AudioTrackId, MotifProfile> = {
     celloLevel: 0.64,
   },
 
-  // Act 04: Strong-Interaction Droplet — Ice-crystal celesta mirror harmonics (F# minor transposition)
+  // Act 04: Strong-Interaction Droplet — Urgent C# minor Morse-code menace & brass braaams
   "droplet-qcd": {
-    ...THEME_MOTIFS["solaris-80s"],
-    stepMs: 330,
-    transposeSemis: 4,
-    cutoffBase: 1680,
-    organLevel: 0.26,
-    brassLevel: 0.36,
-    bellArpLevel: 0.58,
-    drumLevel: 0.16,
-    drumStyle: "tight",
+    ...THEME_MOTIFS["droplet-menace"],
   },
 
   // Black Domain alternate state in Act 06 — Deep suspended C minor slowed down in time dilation
@@ -285,24 +369,8 @@ export const ACT_MOTIFS: Record<AudioTrackId, MotifProfile> = {
     celloLevel: 0.58,
   },
 
-  // Act 10: Return of Mass & Epilogue — Radiant E minor cathedral apotheosis
+  // Act 10: Return of Mass & Epilogue — Transcendent bowed strings & A major resolution
   "redemption-time": {
-    ...THEME_MOTIFS.interstellar,
-    stepMs: 342,
-    transposeSemis: 2,
-    cutoffBase: 1620,
-    organLevel: 0.66,
-    brassLevel: 0.52,
-    stringsLevel: 0.76,
-    cs80Level: 0.36,
-    pianoLevel: 0.54,
-    bellArpLevel: 0.32,
-    leadLevel: 0.6,
-    bassPulseLevel: 0.4,
-    drumLevel: 0.24,
-    drumStyle: "tight",
-    choirLevel: 0.62,
-    hornLevel: 0.7,
-    celloLevel: 0.66,
+    ...THEME_MOTIFS["arrival-eternity"],
   },
 };

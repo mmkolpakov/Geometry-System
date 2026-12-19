@@ -1061,6 +1061,10 @@ const CORE_SCORES: Record<MusicFlavor, ConcertScore> = {
   "kino-pulse": createKinoScore(),
   "solaris-80s": createSolarisScore(),
   "glass-minimal": createGlassScore(),
+  "red-coast-elegy": { ...createSolarisScore(), id: "red-coast-elegy", flavor: "red-coast-elegy" },
+  "droplet-menace": { ...createKinoScore(), id: "droplet-menace", flavor: "droplet-menace" },
+  "bunker-requiem": { ...createInterstellarScore(), id: "bunker-requiem", flavor: "bunker-requiem" },
+  "arrival-eternity": { ...createVangelisScore(), id: "arrival-eternity", flavor: "arrival-eternity" },
 };
 
 function transposeScore(score: ConcertScore, semis: number): ConcertScore {

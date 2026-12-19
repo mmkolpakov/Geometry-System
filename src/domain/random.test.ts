@@ -40,8 +40,8 @@ describe("xorshiftNoise 32-bit PRNG (v8.0 zero-buzz)", () => {
   });
 });
 
-describe("Music Deck 6-track motif invariants", () => {
-  it("provides distinct tempos, flavors, meters, and organ-free arrangements for Kino and Glass", () => {
+describe("Music Deck 10-option motif invariants", () => {
+  it("provides distinct tempos, flavors, meters, and organ-free arrangements for Kino, Glass, Elegy", () => {
     const tracks = AUDIO_THEME_IDS.filter((id) => id !== "auto");
     expect(tracks).toEqual([
       "interstellar",
@@ -49,20 +49,29 @@ describe("Music Deck 6-track motif invariants", () => {
       "kino-pulse",
       "solaris-80s",
       "glass-minimal",
+      "red-coast-elegy",
+      "droplet-menace",
+      "bunker-requiem",
+      "arrival-eternity",
     ]);
 
     const stepMsSet = new Set(tracks.map((id) => THEME_MOTIFS[id].stepMs));
     const flavorSet = new Set(tracks.map((id) => THEME_MOTIFS[id].flavor));
-    expect(stepMsSet.size).toBe(5);
-    expect(flavorSet.size).toBe(5);
+    expect(stepMsSet.size).toBe(9);
+    expect(flavorSet.size).toBe(9);
 
     expect(THEME_MOTIFS["kino-pulse"].organLevel).toBe(0);
     expect(THEME_MOTIFS["glass-minimal"].organLevel).toBe(0);
+    expect(THEME_MOTIFS["red-coast-elegy"].organLevel).toBe(0);
 
     expect(THEME_MOTIFS.interstellar.meterSteps).toBe(6);
+    expect(THEME_MOTIFS["droplet-menace"].meterSteps).toBe(6);
+    expect(THEME_MOTIFS["bunker-requiem"].meterSteps).toBe(7);
     expect(THEME_MOTIFS["glass-minimal"].meterSteps).toBe(8);
     expect(THEME_MOTIFS["vangelis-cosmos"].meterSteps).toBe(8);
     expect(THEME_MOTIFS["kino-pulse"].meterSteps).toBe(8);
     expect(THEME_MOTIFS["solaris-80s"].meterSteps).toBe(8);
+    expect(THEME_MOTIFS["red-coast-elegy"].meterSteps).toBe(8);
+    expect(THEME_MOTIFS["arrival-eternity"].meterSteps).toBe(8);
   });
 });

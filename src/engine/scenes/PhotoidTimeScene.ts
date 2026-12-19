@@ -22,7 +22,6 @@ import {
   SHOCK_RING_VERTEX,
   VACUUM_JET_FRAGMENT,
   VACUUM_JET_VERTEX,
-  createAtmosphereRimMaterial,
   createSolarProminenceLoops,
 } from "../shaders";
 import type {
@@ -63,14 +62,7 @@ export class PhotoidTimeScene implements ISceneController {
   private plasmaMat: THREE.ShaderMaterial;
   private debrisStream: THREE.Points;
   private debrisMat: THREE.ShaderMaterial;
-  private systemPlanets: {
-    mesh: THREE.Mesh;
-    orbit: THREE.Line;
-    radius: number;
-    speed: number;
-    phase: number;
-    flashMat: THREE.MeshStandardMaterial;
-  }[] = [];
+  private companionStars: THREE.Mesh[] = [];
 
   private dilationRoot = new THREE.Group();
   private clockRoot!: THREE.Group;
@@ -95,7 +87,6 @@ export class PhotoidTimeScene implements ISceneController {
   private cachedMetrics = computePhotoidImpact(Math.pow(10, 18), 10);
 
   constructor(ctx: EngineContext) {
-    const { assets } = ctx;
     this.starRoot.position.set(0, 0, 0);
     this.group.add(this.starRoot);
 
@@ -151,84 +142,20 @@ export class PhotoidTimeScene implements ISceneController {
 
     this.starRoot.add(new THREE.PointLight("#fff8ee", 2.8, 24, 0.35));
 
-    const pSpecs = [
-      { radius: 1.48, size: 0.032, tex: "mars.webp", speed: 1.12, phase: 0.4, hasRing: false, hasAtmo: false },
-      { radius: 2.02, size: 0.042, tex: "earth.webp", speed: 0.74, phase: 2.2, hasRing: false, hasAtmo: true },
-      { radius: 2.68, size: 0.056, tex: "saturn.jpg", speed: 0.46, phase: 4.5, hasRing: true, hasAtmo: false },
+    // Distant Trisolaran companion stars (canon-accurate triple-star setting — no miniature Solar System!)
+    const companions = [
+      { pos: [-7.2, 2.0, -9.8] as const, radius: 0.24, tempK: 4300, spriteSize: 1.9 },
+      { pos: [7.8, -1.6, -11.4] as const, radius: 0.28, tempK: 7600, spriteSize: 2.2 },
     ];
-    for (const ps of pSpecs) {
-      const tex = assets.loadImageTexture(`./textures/${ps.tex}`);
-      const pMat = new THREE.MeshStandardMaterial({
-        map: tex,
-        roughness: 0.78,
-        metalness: 0.04,
-        emissive: "#000000",
-        emissiveIntensity: 0,
-      });
-      const pMesh = new THREE.Mesh(new THREE.SphereGeometry(ps.size, 24, 16), pMat);
-      if (ps.hasAtmo) {
-        pMesh.add(
-          new THREE.Mesh(
-            new THREE.SphereGeometry(ps.size * 1.035, 20, 14),
-            new THREE.MeshStandardMaterial({
-              map: assets.earthCloudsTex,
-              transparent: true,
-              depthWrite: false,
-            }),
-          ),
-        );
-        pMesh.add(
-          new THREE.Mesh(
-            new THREE.SphereGeometry(ps.size * 1.12, 20, 14),
-            createAtmosphereRimMaterial(
-              new THREE.Color(0.35, 0.72, 1.35),
-              1.25,
-              new THREE.Vector3(0, 0, 0),
-            ),
-          ),
-        );
-      }
-      if (ps.hasRing) {
-        const rIn = ps.size * 1.35;
-        const rOut = ps.size * 2.15;
-        const ringGeo = new THREE.RingGeometry(rIn, rOut, 42);
-        const rPos = ringGeo.attributes.position as THREE.BufferAttribute;
-        const rUv = ringGeo.attributes.uv as THREE.BufferAttribute;
-        for (let k = 0; k < rPos.count; k++) {
-          const r = Math.hypot(rPos.getX(k), rPos.getY(k));
-          rUv.setXY(k, (r - rIn) / (rOut - rIn), 0.5);
-        }
-        rUv.needsUpdate = true;
-        const sRing = new THREE.Mesh(
-          ringGeo,
-          new THREE.MeshBasicMaterial({
-            map: assets.saturnRingTex,
-            side: THREE.DoubleSide,
-            transparent: true,
-            opacity: 0.72,
-          }),
-        );
-        sRing.rotation.x = Math.PI / 2 - 0.42;
-        pMesh.add(sRing);
-      }
-      const pts: THREE.Vector3[] = [];
-      for (let i = 0; i <= 72; i++) {
-        const a = (i / 72) * Math.PI * 2;
-        pts.push(new THREE.Vector3(Math.cos(a) * ps.radius, 0, Math.sin(a) * ps.radius));
-      }
-      const pOrbit = new THREE.Line(
-        new THREE.BufferGeometry().setFromPoints(pts),
-        new THREE.LineBasicMaterial({ color: "#8ca4c8", transparent: true, opacity: 0.24 }),
+    for (const c of companions) {
+      const cMesh = new THREE.Mesh(
+        new THREE.SphereGeometry(c.radius, 28, 18),
+        ctx.createStarMaterial(c.tempK),
       );
-      this.starRoot.add(pMesh, pOrbit);
-      this.systemPlanets.push({
-        mesh: pMesh,
-        orbit: pOrbit,
-        radius: ps.radius,
-        speed: ps.speed,
-        phase: ps.phase,
-        flashMat: pMat,
-      });
+      cMesh.position.set(c.pos[0], c.pos[1], c.pos[2]);
+      cMesh.add(ctx.createCoronaSprite(c.tempK, c.spriteSize, 0.45));
+      this.starRoot.add(cMesh);
+      this.companionStars.push(cMesh);
     }
 
     this.shockShell = new THREE.Mesh(
@@ -629,38 +556,10 @@ export class PhotoidTimeScene implements ISceneController {
       this.debrisStream.visible = metrics.canUnbindSun && breakoutPhase > 0.02 && breakoutPhase < 0.98;
       this.debrisMat.uniforms.uPostCycle.value = breakoutPhase;
 
-      // Stage 5: Each planet stays bound on orbit until the expanding blast wave crosses its orbital radius sp.radius
-      const cycleIndex = Math.floor(simElapsed / period);
-      for (let i = 0; i < this.systemPlanets.length; i++) {
-        const sp = this.systemPlanets[i];
-        sp.orbit.visible = !state.presentationMode;
-        const hitBreakout = Math.max(0.01, (sp.radius - 0.65) / shockMaxSpan);
-        const hitCycle = 0.45 + hitBreakout * 0.50;
-        if (metrics.canUnbindSun && cycle > hitCycle) {
-          const hitElapsed = (cycleIndex + hitCycle) * period;
-          const theta0 = hitElapsed * sp.speed + sp.phase;
-          const ox = Math.cos(theta0) * sp.radius;
-          const oz = Math.sin(theta0) * sp.radius;
-          const vMag = Math.sqrt(1.65 / sp.radius) * 0.95;
-          const escapeDist = (cycle - hitCycle) * period * vMag;
-          const hitFront = Math.max(0, 1 - Math.abs(shockRadius - sp.radius) / 0.45);
-          sp.flashMat.emissive.setRGB(1.9, 0.85, 0.25);
-          sp.flashMat.emissiveIntensity = hitFront * 2.2;
-          const resetFade = breakoutPhase > 0.84 ? (1 - breakoutPhase) / 0.16 : 1;
-          sp.mesh.position.set(
-            ox - Math.sin(theta0) * escapeDist,
-            0,
-            oz + Math.cos(theta0) * escapeDist,
-          );
-          sp.mesh.scale.setScalar(Math.max(0.08, resetFade));
-          (sp.orbit.material as THREE.LineBasicMaterial).opacity = 0.06;
-        } else {
-          sp.flashMat.emissiveIntensity = 0;
-          const ang = simElapsed * sp.speed + sp.phase;
-          sp.mesh.position.set(Math.cos(ang) * sp.radius, 0, Math.sin(ang) * sp.radius);
-          sp.mesh.scale.setScalar(1);
-          (sp.orbit.material as THREE.LineBasicMaterial).opacity = 0.24;
-        }
+      // Subtle slow parallax drift on distant Trisolaran companion stars
+      for (let i = 0; i < this.companionStars.length; i++) {
+        const cs = this.companionStars[i];
+        cs.position.y += Math.sin(elapsed * 0.25 + i * 2.1) * dt * 0.03;
       }
     } else {
       // Mode B: Relativistic Time Dilation (SR velocity + Schwarzschild gravity well, clocks always visible)

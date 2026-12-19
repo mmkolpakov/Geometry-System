@@ -164,7 +164,7 @@ test.describe("Ephemeris Observatory E2E (Trilogy + Sequel)", () => {
     expect(diag.ep?.volume ?? 0).toBeGreaterThanOrEqual(0.7);
     expect(diag.ep?.rms ?? 0).toBeGreaterThan(0.001);
 
-    // Open Music Deck and cycle all 6 themes
+    // Open Music Deck and cycle all 10 theme options (9 cues + Auto)
     await page.getByTestId("music-deck-button").click();
     await expect(page.getByTestId("music-deck-popover")).toBeVisible();
 
@@ -174,6 +174,10 @@ test.describe("Ephemeris Observatory E2E (Trilogy + Sequel)", () => {
       "kino-pulse",
       "solaris-80s",
       "glass-minimal",
+      "red-coast-elegy",
+      "droplet-menace",
+      "bunker-requiem",
+      "arrival-eternity",
       "auto",
     ] as const) {
       await page.getByTestId(`audio-track-${themeId}`).click();

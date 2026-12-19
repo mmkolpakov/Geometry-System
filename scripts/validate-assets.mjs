@@ -61,7 +61,17 @@ const CAD_LIMITS = new Map([
   ["tiangong_css.glb", 260_000],
   ["curvature_halo.glb", 450_000],
 ]);
-const REQUIRED_TRACKS = ["interstellar.mp3", "kino-pulse.mp3", "solaris-80s.mp3", "vangelis-cosmos.mp3", "glass-minimal.mp3"];
+const REQUIRED_TRACKS = [
+  "interstellar.mp3",
+  "kino-pulse.mp3",
+  "solaris-80s.mp3",
+  "vangelis-cosmos.mp3",
+  "glass-minimal.mp3",
+  "red-coast-elegy.mp3",
+  "droplet-menace.mp3",
+  "bunker-requiem.mp3",
+  "arrival-eternity.mp3",
+];
 const DRACO_FILES = ["public/draco/draco_decoder.wasm", "public/draco/draco_wasm_wrapper.js"];
 const REQUIRED_CONTRACTS = [
   "red-coast",

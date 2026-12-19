@@ -94,7 +94,13 @@ def generate_hull_atlas(size=ATLAS_SIZE):
                             h_idx[ry - 2:ry + 2, rx - 2:rx + 2] += height_amp * 0.45
                             ao[ry - 3:ry + 3, rx - 3:rx + 3] *= 0.85
 
-                # Occasional matte thermal-ceramic or painted tactical squadron stripe
+                # Subtle bevel edge-wear specular highlight along plate borders
+                if nx <= 10 and (x1 - x0) > 20 and (y1 - y0) > 20:
+                    eb = s + 2
+                    albedo[y0 + s:y0 + eb, x0 + s:x1 - s] = np.clip(albedo[y0 + s:y0 + eb, x0 + s:x1 - s] * 1.18, 0.0, 0.92)
+                    rough[y0 + s:y0 + eb, x0 + s:x1 - s] = np.clip(rough[y0 + s:y0 + eb, x0 + s:x1 - s] * 0.72, 0.16, 0.92)
+
+                # Occasional matte thermal-ceramic, copper MLI foil, or tactical squadron stripe
                 roll = rng.random()
                 if nx <= 10 and roll < 0.14:
                     # Tactical ochre-gold squadron stripe (Expanse / Homeworld industrial cue)
@@ -115,6 +121,12 @@ def generate_hull_atlas(size=ATLAS_SIZE):
                     albedo[y0 + s:y1 - s, x0 + s:x1 - s] *= 0.56
                     rough[y0 + s:y1 - s, x0 + s:x1 - s] = 0.82
                     metal[y0 + s:y1 - s, x0 + s:x1 - s] = 0.22
+                elif nx <= 10 and roll < 0.41:
+                    # Crinkled gold/amber Kapton MLI thermal blanket bay
+                    albedo[y0 + s + 2:y1 - s - 2, x0 + s + 2:x1 - s - 2] = np.array([0.72, 0.51, 0.18], dtype=np.float32)
+                    rough[y0 + s + 2:y1 - s - 2, x0 + s + 2:x1 - s - 2] = 0.30
+                    metal[y0 + s + 2:y1 - s - 2, x0 + s + 2:x1 - s - 2] = 0.92
+                    h_idx[y0 + s + 2:y1 - s - 2, x0 + s + 2:x1 - s - 2] += rng.normal(0.0, 0.22, (max(1, y1 - y0 - 2 * s - 4), max(1, x1 - x0 - 2 * s - 4))).astype(np.float32)
 
     draw_plate_grid(8, 8, 3, 0.85, 0.085, 0.34, 0.62, 0.64, 0.90)
     draw_plate_grid(24, 24, 2, 0.36, 0.032, 0.36, 0.72, 0.58, 0.88)
@@ -305,9 +317,19 @@ def finalize_mesh(name, bm, mat, smooth_angle_deg=32.0):
     bpy.ops.uv.smart_project(angle_limit=math.radians(58.0), island_margin=0.008, scale_to_bounds=False)
     bpy.ops.object.mode_set(mode="OBJECT")
 
-    # Triangulate cleanly for Draco & consistent normals
+    # Angle-based smooth shading + weighted normals for crisp studio specular flow on curved armor/nozzles
     for poly in obj.data.polygons:
-        poly.use_smooth = False
+        poly.use_smooth = True
+    try:
+        obj.data.set_sharp_from_angle(angle=math.radians(smooth_angle_deg))
+    except Exception:
+        pass
+    try:
+        wn = obj.modifiers.new(name="WeightedNormal", type="WEIGHTED_NORMAL")
+        wn.keep_sharp = True
+        bpy.ops.object.modifier_apply(modifier=wn.name)
+    except Exception:
+        pass
     return obj
 
 

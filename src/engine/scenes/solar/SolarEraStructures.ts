@@ -422,18 +422,21 @@ export class SolarEraStructures {
     for (const spec of jupSpecs) {
       this.mountBunkerHero(this.bunkerJupiterRoot, spec.pos, spec.rot, 0.25, "bunker-jupiter", spec.accent);
     }
-    this.bunkerJupiterRoot.add(
-      new THREE.PointLight("#ffd696", 0.12, 2.2, 1.5),
-      new THREE.PointLight("#d88442", 0.10, 2.0, 1.5),
-    );
+    const jupShine = new THREE.PointLight("#e2b278", 0.36, 2.6, 1.4);
+    jupShine.position.set(0.18, 0.12, -0.22);
+    const jupRim = new THREE.PointLight("#8ab8ff", 0.18, 2.4, 1.4);
+    jupRim.position.set(-0.22, -0.10, 0.24);
+    this.bunkerJupiterRoot.add(jupShine, jupRim);
 
     // Book III Canon: Halo City sits in Jupiter's shadow/L2 cluster
     this.mountBunkerHero(this.haloCityRoot, [0, 0, 0], [0.2, 0.6, 0], 0.27, "halo-city", "#9ce4ff");
-    this.haloCityRoot.add(new THREE.PointLight("#9ce4ff", 0.12, 1.8, 1.5));
+    const haloShine = new THREE.PointLight("#d8ae7c", 0.28, 2.2, 1.4);
+    haloShine.position.set(0.16, 0.1, -0.18);
+    this.haloCityRoot.add(new THREE.PointLight("#9ce4ff", 0.16, 1.8, 1.4), haloShine);
 
     // Saturn Shadow Bunker Ring Cities
     this.mountBunkerHero(this.bunkerSaturnRoot, [0, 0, 0], [-0.15, 0.5, 0.2], 0.24, "bunker-saturn", "#ffd480");
-    this.bunkerSaturnRoot.add(new THREE.PointLight("#ffd696", 0.12, 1.8, 1.5));
+    this.bunkerSaturnRoot.add(new THREE.PointLight("#ebd298", 0.26, 2.0, 1.4));
 
     this.mountBunkerHero(this.bunkerUranusRoot, [0, 0, 0], [0.22, -0.3, 0.15], 0.21, "bunker-uranus", "#8ce8d8");
     this.bunkerUranusRoot.add(new THREE.PointLight("#8ce8d8", 0.14, 1.6, 1.5));

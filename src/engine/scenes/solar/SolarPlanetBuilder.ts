@@ -30,6 +30,8 @@ import {
   EARTH_CLOUDS_VERTEX,
   EARTH_SURFACE_FRAGMENT,
   EARTH_SURFACE_VERTEX,
+  MOON_SURFACE_FRAGMENT,
+  MOON_SURFACE_VERTEX,
   ORBIT_LINE_FRAGMENT,
   ORBIT_LINE_VERTEX,
   PLANET_BESPOKE_FRAGMENT,
@@ -78,11 +80,17 @@ export class SolarPlanetBuilder {
   private readonly targets: Map<string, TargetEntry>;
 
   private earthSurfaceMat: THREE.ShaderMaterial | null = null;
+  private earthCloudsMat: THREE.ShaderMaterial | null = null;
   private earthCloudsMesh: THREE.Mesh | null = null;
+  private jupiterSurfaceMat: THREE.ShaderMaterial | null = null;
+  private moonMats = new Map<string, THREE.ShaderMaterial>();
   private saturnSurfaceMat: THREE.ShaderMaterial | null = null;
   private saturnRingMat: THREE.ShaderMaterial | null = null;
   private saturnRingMesh: THREE.Mesh | null = null;
   private uranusRingMesh: THREE.Mesh | null = null;
+  private tmpMoonWorld = new THREE.Vector3();
+  private tmpParentWorld = new THREE.Vector3();
+  private tmpBestShadowPos = new THREE.Vector3();
 
   private asteroidBeltMesh: THREE.InstancedMesh | null = null;
   private hildaBeltMesh: THREE.InstancedMesh | null = null;
@@ -156,6 +164,9 @@ export class SolarPlanetBuilder {
             uCloudMap: { value: assets.earthCloudsTex },
             uCityLightsMap: { value: assets.earthCityLightsTex },
             uSunWorldPos: { value: new THREE.Vector3(0, 0, 0) },
+            uSunRadius: { value: PLANET_VISUALS.sun.radius },
+            uMoonWorldPos: { value: new THREE.Vector3(999, 0, 0) },
+            uMoonRadius: { value: 0 },
             uCloudOffset: { value: 0 },
             uTime: this.ctx.uGlobalTime,
           },
@@ -200,10 +211,16 @@ export class SolarPlanetBuilder {
           uniforms: {
             uMap: { value: map },
             uSunWorldPos: { value: new THREE.Vector3(0, 0, 0) },
+            uSunRadius: { value: PLANET_VISUALS.sun.radius },
+            uShadowMoonPos: { value: new THREE.Vector3(999, 0, 0) },
+            uShadowMoonRadius: { value: 0 },
             uTime: this.ctx.uGlobalTime,
             uPlanetKind: { value: kindMap[body.id] ?? 0 },
           },
         });
+        if (body.id === "jupiter") {
+          this.jupiterSurfaceMat = mat as THREE.ShaderMaterial;
+        }
       } else {
         const map = cfg.texFile
           ? assets.loadImageTexture(`./textures/${cfg.texFile}`)
@@ -247,22 +264,23 @@ export class SolarPlanetBuilder {
         }
       } else if (cfg.atmo) {
         if (body.id === "earth") {
-          this.earthCloudsMesh = new THREE.Mesh(
-            assets.sphereHigh,
-            new THREE.ShaderMaterial({
-              vertexShader: EARTH_CLOUDS_VERTEX,
-              fragmentShader: EARTH_CLOUDS_FRAGMENT,
-              uniforms: {
-                uCloudMap: { value: assets.earthCloudsTex },
-                uSunWorldPos: { value: new THREE.Vector3(0, 0, 0) },
-              },
-              transparent: true,
-              depthWrite: false,
-              polygonOffset: true,
-              polygonOffsetFactor: -1,
-              polygonOffsetUnits: -1,
-            }),
-          );
+          this.earthCloudsMat = new THREE.ShaderMaterial({
+            vertexShader: EARTH_CLOUDS_VERTEX,
+            fragmentShader: EARTH_CLOUDS_FRAGMENT,
+            uniforms: {
+              uCloudMap: { value: assets.earthCloudsTex },
+              uSunWorldPos: { value: new THREE.Vector3(0, 0, 0) },
+              uSunRadius: { value: PLANET_VISUALS.sun.radius },
+              uMoonWorldPos: { value: new THREE.Vector3(999, 0, 0) },
+              uMoonRadius: { value: 0 },
+            },
+            transparent: true,
+            depthWrite: false,
+            polygonOffset: true,
+            polygonOffsetFactor: -1,
+            polygonOffsetUnits: -1,
+          });
+          this.earthCloudsMesh = new THREE.Mesh(assets.sphereHigh, this.earthCloudsMat);
           this.earthCloudsMesh.scale.setScalar(cfg.radius * 1.012);
           tiltPivot.add(this.earthCloudsMesh);
         }
@@ -377,15 +395,41 @@ export class SolarPlanetBuilder {
         ? assets.loadImageTexture(`./textures/${ms.normalFile}`, false)
         : null;
       const isPotato = ms.id === "phobos" || ms.id === "deimos";
+      const shineColor =
+        ms.parentId === "earth"
+          ? new THREE.Color(0.28, 0.50, 0.88)
+          : ms.parentId === "jupiter"
+            ? new THREE.Color(0.72, 0.56, 0.38)
+            : ms.parentId === "saturn"
+              ? new THREE.Color(0.78, 0.66, 0.44)
+              : ms.parentId === "uranus"
+                ? new THREE.Color(0.42, 0.72, 0.78)
+                : ms.parentId === "neptune"
+                  ? new THREE.Color(0.28, 0.48, 0.86)
+                  : new THREE.Color(0.50, 0.46, 0.44);
+      const shineStrength =
+        ms.parentId === "earth" ? 0.32 : ms.parentId === "jupiter" || ms.parentId === "saturn" ? 0.24 : 0.14;
+      const moonMat = new THREE.ShaderMaterial({
+        vertexShader: MOON_SURFACE_VERTEX,
+        fragmentShader: MOON_SURFACE_FRAGMENT,
+        uniforms: {
+          uMap: { value: mTex },
+          uNormalMap: { value: mNorm ?? assets.earthCloudsTex },
+          uHasNormal: { value: mNorm ? 1.0 : 0.0 },
+          uTint: { value: new THREE.Color(ms.id === "triton" ? "#e6cfc8" : "#ffffff") },
+          uSunWorldPos: { value: new THREE.Vector3(0, 0, 0) },
+          uSunRadius: { value: PLANET_VISUALS.sun.radius },
+          uOccluderPos: { value: new THREE.Vector3(999, 0, 0) },
+          uOccluderRadius: { value: 0 },
+          uPlanetshineColor: { value: shineColor },
+          uPlanetshineStrength: { value: shineStrength },
+          uIsEarthMoon: { value: ms.id === "moon" ? 1.0 : 0.0 },
+        },
+      });
+      this.moonMats.set(ms.id, moonMat);
       const moonMesh = new THREE.Mesh(
         isPotato ? potatoGeo : assets.sphereMed,
-        new THREE.MeshStandardMaterial({
-          map: mTex,
-          color: ms.id === "triton" ? "#e6cfc8" : "#ffffff",
-          roughness: 0.88,
-          metalness: 0.04,
-          ...(mNorm ? { normalMap: mNorm, normalScale: new THREE.Vector2(0.65, 0.65) } : {}),
-        }),
+        moonMat,
       );
       moonMesh.scale.setScalar(ms.radius);
       moonMesh.userData = { bodyId: ms.id, baseRadius: ms.radius };
@@ -1154,6 +1198,75 @@ export class SolarPlanetBuilder {
       this.saturnRingMesh.getWorldQuaternion(this.tmpRingQuat);
       this.tmpRingNorm.set(0, 0, 1).applyQuaternion(this.tmpRingQuat).normalize();
       this.saturnSurfaceMat.uniforms.uRingNormal.value.copy(this.tmpRingNorm);
+    }
+
+    // Update analytical eclipse shadows & Lambert-phase planetshine for Earth, Moon, and Galilean system
+    const physNow = this.earthCloudsMesh
+      ? Math.abs(this.earthCloudsMesh.scale.x - 0.145 * 1.012) > 0.01
+      : false;
+    const sunR = physNow ? 0.068 : PLANET_VISUALS.sun.radius;
+    const sunRoot = this.planetRoots.get("sun");
+    if (sunRoot) sunRoot.getWorldPosition(this.tmpNext);
+    else this.tmpNext.set(0, 0, 0);
+
+    // Moon eclipses & planetshine
+    for (const [mId, { mesh, spec }] of this.moonMeshes.entries()) {
+      const mMat = this.moonMats.get(mId);
+      if (!mMat) continue;
+      const parentObj = spec.parentId === "pluto" ? this.plutoRoot : this.planetRoots.get(spec.parentId);
+      if (!parentObj) continue;
+      parentObj.getWorldPosition(this.tmpParentWorld);
+      const pSurf =
+        spec.parentId === "pluto" ? this.plutoSurface : this.planetSurfaces.get(spec.parentId);
+      const pRadius = pSurf ? pSurf.scale.x : 0.14;
+      mMat.uniforms.uSunWorldPos.value.copy(this.tmpNext);
+      mMat.uniforms.uSunRadius.value = sunR;
+      mMat.uniforms.uOccluderPos.value.copy(this.tmpParentWorld);
+      mMat.uniforms.uOccluderRadius.value = pRadius;
+      if (mId === "moon" && this.earthSurfaceMat) {
+        mesh.getWorldPosition(this.tmpMoonWorld);
+        this.earthSurfaceMat.uniforms.uSunWorldPos.value.copy(this.tmpNext);
+        this.earthSurfaceMat.uniforms.uSunRadius.value = sunR;
+        this.earthSurfaceMat.uniforms.uMoonWorldPos.value.copy(this.tmpMoonWorld);
+        this.earthSurfaceMat.uniforms.uMoonRadius.value = mesh.scale.x;
+        if (this.earthCloudsMat) {
+          this.earthCloudsMat.uniforms.uSunWorldPos.value.copy(this.tmpNext);
+          this.earthCloudsMat.uniforms.uSunRadius.value = sunR;
+          this.earthCloudsMat.uniforms.uMoonWorldPos.value.copy(this.tmpMoonWorld);
+          this.earthCloudsMat.uniforms.uMoonRadius.value = mesh.scale.x;
+        }
+      }
+    }
+
+    // Jupiter transit shadow from closest sunlit Galilean moon
+    const jupRoot = this.planetRoots.get("jupiter");
+    if (jupRoot && this.jupiterSurfaceMat) {
+      jupRoot.getWorldPosition(this.tmpParentWorld);
+      let bestCos = -1;
+      let bestR = 0;
+      this.tmpDir.copy(this.tmpNext).sub(this.tmpParentWorld).normalize();
+      for (const gId of ["io", "europa", "ganymede", "callisto"] as const) {
+        const entry = this.moonMeshes.get(gId);
+        if (!entry) continue;
+        entry.mesh.getWorldPosition(this.tmpMoonWorld);
+        this.tmpPos.copy(this.tmpMoonWorld).sub(this.tmpParentWorld);
+        const d = this.tmpPos.length();
+        if (d < 1e-5) continue;
+        const c = this.tmpPos.dot(this.tmpDir) / d;
+        if (c > bestCos) {
+          bestCos = c;
+          bestR = entry.mesh.scale.x;
+          this.tmpBestShadowPos.copy(this.tmpMoonWorld);
+        }
+      }
+      this.jupiterSurfaceMat.uniforms.uSunWorldPos.value.copy(this.tmpNext);
+      this.jupiterSurfaceMat.uniforms.uSunRadius.value = sunR;
+      if (bestCos > 0.5) {
+        this.jupiterSurfaceMat.uniforms.uShadowMoonPos.value.copy(this.tmpBestShadowPos);
+        this.jupiterSurfaceMat.uniforms.uShadowMoonRadius.value = bestR;
+      } else {
+        this.jupiterSurfaceMat.uniforms.uShadowMoonRadius.value = 0;
+      }
     }
 
     const deltaYr = solarYears - ASTRO.SOLAR_DEFAULT_YEARS;

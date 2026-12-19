@@ -67,7 +67,7 @@ describe("v26.0.0 Lighting, Battle Fleet, Act 04 Fix, JPL Comets & Cosmic Rebirt
 
   it("enhances Act 06 shockwave and Act 10 cosmic web + Planet Blue (DX3906)", () => {
     expect(photoidSrc).toContain("equatorialShockRing");
-    expect(photoidSrc).toContain("sp.orbit.visible = !state.presentationMode");
+    expect(photoidSrc).toContain("companionStars");
     expect(cccSrc).toContain("cosmicWebPoints");
     expect(cccSrc).toContain("planetBlueDx3906");
   });

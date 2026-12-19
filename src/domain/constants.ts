@@ -42,4 +42,19 @@ export const SOLAR_ERA_DEFAULT_YEARS = {
   "bunker-era": ASTRO.SOLAR_BUNKER_YEARS,
 } as const;
 
+export const SOLAR_ERA_RANGES = {
+  "real-2026": [0, 70],
+  "crisis-deterrence": [70, 270],
+  "bunker-era": [270, 450],
+} as const;
+
+/** Maps J2000-relative solarYears to the canonical Solar System era. */
+export function solarEraForYears(
+  years: number,
+): keyof typeof SOLAR_ERA_DEFAULT_YEARS {
+  if (years < 70) return "real-2026";
+  if (years < 270) return "crisis-deterrence";
+  return "bunker-era";
+}
+
 export const DEGREES_PER_RADIAN = 180 / Math.PI;

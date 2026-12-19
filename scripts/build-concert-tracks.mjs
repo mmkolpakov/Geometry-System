@@ -15,7 +15,17 @@ if (!ffmpegPath) {
 
 const OUT_DIR = "public/audio/tracks";
 const MASTER_DIR = "/tmp/ephemeris_masters";
-const TRACKS = ["interstellar", "kino-pulse", "solaris-80s", "vangelis-cosmos", "glass-minimal"];
+const TRACKS = [
+  "interstellar",
+  "kino-pulse",
+  "solaris-80s",
+  "vangelis-cosmos",
+  "glass-minimal",
+  "red-coast-elegy",
+  "droplet-menace",
+  "bunker-requiem",
+  "arrival-eternity",
+];
 
 mkdirSync(OUT_DIR, { recursive: true });
 
@@ -47,7 +57,7 @@ for (const name of TRACKS) {
       "-c:a",
       "libmp3lame",
       "-b:a",
-      "128k",
+      "112k",
       mp3,
     ],
     { stdio: "inherit" },

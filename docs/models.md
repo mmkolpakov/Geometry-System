@@ -1,6 +1,6 @@
-# Mathematical, Numerical & Astrophysical Models (EPHEMERIS v29.0.0)
+# Mathematical, Numerical & Astrophysical Models (EPHEMERIS v30.0.0)
 
-This technical note documents the physical equations, numerical integrators, astronomical datasets, 3D geometry/audio pipelines, and epistemic boundaries used in **EPHEMERIS v29.0.0** (December 2026). All domain models live under `src/domain/` and are verified by Vitest unit tests (`npm test`, 23 suites including `q1ScientificAudit.test.ts` across Kepler, 3-body, belts, geometry, saga physics, Alpha Centauri sky, audio, contracts, and v21–v29 regressions), alongside asset/matrix gates (`npm run validate:assets` and `npm run audit:matrix`) enforcing **17 Draco-compressed GLBs**, `duplicateDecoderBytes = 0`, and the pure-GitHub-Pages budget (`dist <= 22.00 MB`).
+This technical note documents the physical equations, numerical integrators, astronomical datasets, 3D geometry/audio pipelines, and epistemic boundaries used in **EPHEMERIS v30.0.0** (December 2026). All domain models live under `src/domain/` and are verified by Vitest unit tests (`npm test`, 24 suites including `q1ScientificAudit.test.ts` and `v30Regressions.test.ts` across Kepler, 3-body, belts, geometry, saga physics, Alpha Centauri sky, audio, contracts, and v21–v30 regressions), alongside asset/matrix gates (`npm run validate:assets` and `npm run audit:matrix`) enforcing **17 Draco-compressed GLBs**, **9 concert-hall MP3 tracks**, `duplicateDecoderBytes = 0`, and the pure-GitHub-Pages budget (`dist <= 22.00 MB`).
 
 ---
 

@@ -5,7 +5,7 @@
  */
 
 import * as THREE from "three";
-import { ASTRO } from "../../domain/constants";
+import { ASTRO, solarEraForYears } from "../../domain/constants";
 import { kelvinToLinearRgb } from "../../domain/blackbody";
 import { SYSTEM_DURATION, systemSnapshot } from "../../domain/systems";
 import { useObservatoryStore, type ObservatoryState } from "../../state/observatoryStore";
@@ -55,7 +55,7 @@ export class SolarSystemScene implements ISceneController {
 
   private localSolarYears = useObservatoryStore.getState().solarYears;
   private localLightPulseHours = useObservatoryStore.getState().lightPulseHours;
-  private lastSolarStoreYears = this.localSolarYears;
+  private lastSolarYearsRev = useObservatoryStore.getState().solarYearsRev;
   private lastSolarStorePulse = this.localLightPulseHours;
   private lastSolarStoreSyncMs = 0;
   private lastShowOrbits = true;
@@ -70,6 +70,10 @@ export class SolarSystemScene implements ISceneController {
 
     this.planets = new SolarPlanetBuilder(this.group, ctx, this.targets);
     this.group.add(this.earthInertialGroup);
+    // Physically motivated cool blue Earthshine bounce fill for LEO/MEO stations & space elevators
+    const earthshineFill = new THREE.PointLight("#7eb6ff", 0.42, 1.35, 1.4);
+    earthshineFill.position.set(0.08, -0.05, 0.08);
+    this.earthInertialGroup.add(earthshineFill);
     this.satellites = new SolarSatellitesController(
       this.group,
       this.earthInertialGroup,
@@ -264,9 +268,9 @@ export class SolarSystemScene implements ISceneController {
     ctx: EngineContext,
     labelsOut: ScreenLabel[],
   ): void {
-    if (Math.abs(state.solarYears - this.lastSolarStoreYears) > 0.02) {
+    if (state.solarYearsRev !== this.lastSolarYearsRev) {
       this.localSolarYears = state.solarYears;
-      this.lastSolarStoreYears = state.solarYears;
+      this.lastSolarYearsRev = state.solarYearsRev;
     }
     if (Math.abs(state.lightPulseHours - this.lastSolarStorePulse) > 0.05) {
       this.localLightPulseHours = state.lightPulseHours;
@@ -285,12 +289,20 @@ export class SolarSystemScene implements ISceneController {
       const nowMs = performance.now();
       if (nowMs - this.lastSolarStoreSyncMs > 90) {
         this.lastSolarStoreSyncMs = nowMs;
-        this.lastSolarStoreYears = this.localSolarYears;
         this.lastSolarStorePulse = this.localLightPulseHours;
-        useObservatoryStore.setState({
-          solarYears: this.localSolarYears,
-          lightPulseHours: this.localLightPulseHours,
-        });
+        const derivedEra = solarEraForYears(this.localSolarYears);
+        if (derivedEra !== state.solarEra) {
+          useObservatoryStore.setState({
+            solarYears: this.localSolarYears,
+            solarEra: derivedEra,
+            lightPulseHours: this.localLightPulseHours,
+          });
+        } else {
+          useObservatoryStore.setState({
+            solarYears: this.localSolarYears,
+            lightPulseHours: this.localLightPulseHours,
+          });
+        }
       }
     }
 

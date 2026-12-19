@@ -56,6 +56,10 @@ export const AUDIO_THEME_IDS = [
   "kino-pulse",
   "solaris-80s",
   "glass-minimal",
+  "red-coast-elegy",
+  "droplet-menace",
+  "bunker-requiem",
+  "arrival-eternity",
 ] as const;
 export type AudioThemeId = (typeof AUDIO_THEME_IDS)[number];
 
@@ -246,6 +250,7 @@ export interface ObservatoryState {
   // Act 01: Solar System, Real 2026 Orbitals & Three-Body Solar Epochs
   solarEra: SolarEra;
   solarYears: number;
+  solarYearsRev: number;
   solarPhysicalScale: boolean;
   showSolarOrbits: boolean;
   solarPlaying: boolean;
@@ -359,6 +364,7 @@ export interface ObservatoryState {
   ) => void;
   setOrbitals: (orbitals: OrbitalCatalog) => void;
   setHrStars: (hrStars: HRStarSample[]) => void;
+  setSolarTimeline: (years: number, nextEra?: SolarEra, fallbackBody?: string) => void;
   patch: (partial: Partial<ObservatoryState>) => void;
   pushSimState: (
     next: Omit<SimTelemetry, "energyHistory" | "poincarePoints" | "shapeTrace">,
@@ -572,6 +578,7 @@ export const useObservatoryStore = create<ObservatoryState>((set, get) => ({
 
   solarEra: urlInit.solarEra ?? DEFAULT_OBSERVATORY_PARAMS.solarEra,
   solarYears: SOLAR_ERA_DEFAULT_YEARS[urlInit.solarEra ?? DEFAULT_OBSERVATORY_PARAMS.solarEra],
+  solarYearsRev: 0,
   solarPhysicalScale: urlInit.solarPhysicalScale ?? false,
   showSolarOrbits: true,
   solarPlaying: true,
@@ -748,7 +755,23 @@ export const useObservatoryStore = create<ObservatoryState>((set, get) => ({
     set({ catalogMeta, landmarks, spacecraft }),
   setOrbitals: (orbitals) => set({ orbitals }),
   setHrStars: (hrStars) => set({ hrStars }),
-  patch: (partial) => set(partial),
+  setSolarTimeline: (years, nextEra, fallbackBody) =>
+    set((s) => {
+      const clamped = Math.max(0, Math.min(420, years));
+      const era = nextEra ?? s.solarEra;
+      return {
+        solarYears: clamped,
+        solarYearsRev: s.solarYearsRev + 1,
+        solarEra: era,
+        ...(fallbackBody ? { selectedSolarBody: fallbackBody, solarFramePreset: null } : {}),
+      };
+    }),
+  patch: (partial) =>
+    set((s) =>
+      partial.solarYears !== undefined
+        ? { ...partial, solarYearsRev: s.solarYearsRev + 1 }
+        : partial,
+    ),
   pushSimState: (next, poincare, shapePoint, resetHistory = false) =>
     set((s) => {
       const logDrift = Math.log10(Math.max(1e-12, Math.abs(next.energyDrift)));

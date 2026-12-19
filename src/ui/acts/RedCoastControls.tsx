@@ -2,7 +2,7 @@ import { Radio } from "lucide-react";
 import { useMemo, useState } from "react";
 import { useShallow } from "zustand/react/shallow";
 import { UI_STRINGS } from "../../content/uiStrings";
-import { ASTRO, SOLAR_ERA_DEFAULT_YEARS } from "../../domain/constants";
+import { ASTRO, SOLAR_ERA_DEFAULT_YEARS, solarEraForYears } from "../../domain/constants";
 import {
   PLANET_MOON_COUNTS_2026,
   propagateDeepSpaceProbe,
@@ -100,6 +100,7 @@ export function RedCoastControls({
     lightPulseHours,
     spacecraft,
     orbitals,
+    setSolarTimeline,
     patch,
     requestFlyToSelected,
     requestSolarFrame,
@@ -117,6 +118,7 @@ export function RedCoastControls({
       lightPulseHours: s.lightPulseHours,
       spacecraft: s.spacecraft,
       orbitals: s.orbitals,
+      setSolarTimeline: s.setSolarTimeline,
       patch: s.patch,
       requestFlyToSelected: s.requestFlyToSelected,
       requestSolarFrame: s.requestSolarFrame,
@@ -151,8 +153,13 @@ export function RedCoastControls({
               {solarDate(solarYears).toISOString().slice(0, 10)}
             </span>
           </div>
-          <span className="font-mono-tabular text-[11px] leading-snug text-amber">
-            {ui.solarEras[solarEra].badge}
+          <span
+            data-testid="solar-era-badge"
+            className="font-mono-tabular text-[11px] leading-snug text-amber"
+          >
+            {Math.abs(2000 + solarYears - 2026.95) < 1.2 && solarEra === "real-2026"
+              ? ui.solarEras[solarEra].badge
+              : `${Math.round(2000 + solarYears)} CE · ${ui.solarEras[solarEra].short}`}
           </span>
         </div>
         <div className="grid grid-cols-3 gap-1">
@@ -173,22 +180,14 @@ export function RedCoastControls({
                     ...(nextEra === "crisis-deterrence" ? CRISIS_TARGETS : []),
                     ...(nextEra === "bunker-era" ? BUNKER_TARGETS : []),
                   ];
-                  if (!nextAllowed.includes(selectedSolarBody)) {
-                    const fallbackBody =
-                      nextEra === "bunker-era"
-                        ? "bunker-jupiter"
-                        : nextEra === "crisis-deterrence"
-                          ? "space-elevator"
-                          : "earth";
-                    patch({
-                      solarEra: nextEra,
-                      solarYears: nextYears,
-                      selectedSolarBody: fallbackBody,
-                      solarFramePreset: null,
-                    });
-                  } else {
-                    patch({ solarEra: nextEra, solarYears: nextYears });
-                  }
+                  const fallbackBody = !nextAllowed.includes(selectedSolarBody)
+                    ? nextEra === "bunker-era"
+                      ? "bunker-jupiter"
+                      : nextEra === "crisis-deterrence"
+                        ? "space-elevator"
+                        : "earth"
+                    : undefined;
+                  setSolarTimeline(nextYears, nextEra, fallbackBody);
                 }}
                 className={`rounded-lg px-2 py-1.5 text-xs transition ${
                   active
@@ -204,12 +203,65 @@ export function RedCoastControls({
         <SliderControl
           label={locale === "ru" ? "Год (эфемерида)" : locale === "zh-CN" ? "纪元年" : "Epoch Year"}
           valueText={`${Math.round(2000 + solarYears)} CE`}
-          min={0}
-          max={420}
-          step={0.5}
-          value={Math.max(0, Math.min(420, solarYears))}
-          onChange={(v) => patch({ solarYears: v })}
+          min={2000}
+          max={2420}
+          step={1}
+          value={Math.max(2000, Math.min(2420, Math.round(2000 + solarYears)))}
+          onChange={(ceYear) => {
+            const nextYears = ceYear - 2000;
+            const nextEra = solarEraForYears(nextYears) as SolarEra;
+            const nextAllowed: readonly string[] = [
+              ...TARGET_ORDER,
+              ...(nextEra === "real-2026" ? REAL_2026_TARGETS : []),
+              ...(nextEra === "crisis-deterrence" ? CRISIS_TARGETS : []),
+              ...(nextEra === "bunker-era" ? BUNKER_TARGETS : []),
+            ];
+            const fallbackBody =
+              nextEra !== solarEra && !nextAllowed.includes(selectedSolarBody)
+                ? nextEra === "bunker-era"
+                  ? "bunker-jupiter"
+                  : nextEra === "crisis-deterrence"
+                    ? "space-elevator"
+                    : "earth"
+                : undefined;
+            setSolarTimeline(nextYears, nextEra, fallbackBody);
+          }}
         />
+        <div className="flex gap-1">
+          {[
+            { ce: 2026, era: "real-2026" as SolarEra, years: SOLAR_ERA_DEFAULT_YEARS["real-2026"] },
+            { ce: 2208, era: "crisis-deterrence" as SolarEra, years: SOLAR_ERA_DEFAULT_YEARS["crisis-deterrence"] },
+            { ce: 2368, era: "bunker-era" as SolarEra, years: SOLAR_ERA_DEFAULT_YEARS["bunker-era"] },
+          ].map((m) => (
+            <button
+              key={m.ce}
+              type="button"
+              onClick={() => {
+                const nextAllowed: readonly string[] = [
+                  ...TARGET_ORDER,
+                  ...(m.era === "real-2026" ? REAL_2026_TARGETS : []),
+                  ...(m.era === "crisis-deterrence" ? CRISIS_TARGETS : []),
+                  ...(m.era === "bunker-era" ? BUNKER_TARGETS : []),
+                ];
+                const fallbackBody = !nextAllowed.includes(selectedSolarBody)
+                  ? m.era === "bunker-era"
+                    ? "bunker-jupiter"
+                    : m.era === "crisis-deterrence"
+                      ? "space-elevator"
+                      : "earth"
+                  : undefined;
+                setSolarTimeline(m.years, m.era, fallbackBody);
+              }}
+              className={`flex-1 rounded border px-1.5 py-0.5 font-mono-tabular text-[10px] transition ${
+                Math.abs(2000 + solarYears - m.ce) < 4
+                  ? "border-cyan/60 bg-cyan/15 text-cyan-bright"
+                  : "border-white/10 bg-white/4 text-ink-muted hover:text-ink-primary"
+              }`}
+            >
+              {m.ce}
+            </button>
+          ))}
+        </div>
       </div>
 
       {/* Real 2026 Orbital Strip */}

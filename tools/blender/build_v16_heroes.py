@@ -534,7 +534,7 @@ Y_AXIS = (-math.pi / 2, 0, 0)
 
 
 def finish(name, color, size=256, metal=.74, rough=.32, glow=0):
-    mat = make_pbr_mat(name, color, rough, metal, bump_strength=0,
+    mat = make_pbr_mat(name, color, rough, metal, bump_strength=0.0 if glow else 0.09,
                        emissive_rgb=color, emissive_strength=glow)
     mat["bake_size"] = 0 if glow else size
     return mat
@@ -650,10 +650,10 @@ def build_droplet_strongforce() -> None:
     bsdf = next(n for n in chrome.node_tree.nodes if n.type == "BSDF_PRINCIPLED")
     bsdf.inputs["Base Color"].default_value = (0.95, 0.97, 1.0, 1.0)
     bsdf.inputs["Metallic"].default_value = 1.0
-    bsdf.inputs["Roughness"].default_value = 0.014
+    bsdf.inputs["Roughness"].default_value = 0.022
     if "Coat Weight" in bsdf.inputs:
         bsdf.inputs["Coat Weight"].default_value = 1.0
-        bsdf.inputs["Coat Roughness"].default_value = 0.008
+        bsdf.inputs["Coat Roughness"].default_value = 0.012
 
     # High-density smooth lathe/revolution teardrop mesh (72 axial rings x 64 radial segments)
     # Using theta = t * pi, x = -0.5 * cos(theta), r = 0.24 * sin(theta) * (0.5 * (1 - cos(theta)))**0.38:
@@ -1050,18 +1050,15 @@ def build_staircase_sail_probe() -> None:
 
 def main() -> None:
     only = {a.strip() for a in sys.argv[sys.argv.index("--") + 1 :] if a.strip()} if "--" in sys.argv else None
+    # Canonical ownership: scripts/build-warships-blender.py builds the 5 warships;
+    # this script builds the 6 non-warship heroes + remastered Cassini.
     tasks = {
         "trisolaris_citadel": build_trisolaris_citadel,
-        "dreadnought_hero": build_dreadnought_hero,
-        "natural_selection_cruiser": build_natural_selection_cruiser,
-        "gravity_gw_frigate": build_gravity_gw_frigate,
-        "asian_fleet_ring_carrier": build_asian_fleet_ring_carrier,
         "staircase_sail_probe": build_staircase_sail_probe,
         "droplet_strongforce": build_droplet_strongforce,
         "bunker_oneill": build_bunker_oneill,
         "space_elevator_terminal": build_space_elevator_terminal,
         "tiangong_css": build_tiangong_css,
-        "curvature_halo": build_curvature_halo,
         "cassini": remaster_cassini,
     }
     for name, fn in tasks.items():

@@ -4,6 +4,130 @@
 
 import { GLSL_NOISE_2D, GLSL_SAFE_MATH } from "./common";
 
+/**
+ * Analytical ray-sphere angular coverage eclipse test:
+ * returns 0 (full sunlight) .. 1 (total umbra), smooth penumbra band of width 2*sigma.
+ */
+const GLSL_ECLIPSE_MATH = /* glsl */ `
+  float computeSphereEclipse(vec3 P, vec3 sunPos, float sunR, vec3 occPos, float occR) {
+    if (occR <= 0.0 || sunR <= 0.0) return 0.0;
+    vec3 toS = sunPos - P;
+    vec3 toO = occPos - P;
+    float dS = length(toS);
+    float dO = length(toO);
+    if (dO >= dS || dO < 1e-5) return 0.0;
+    vec3 uS = toS / dS;
+    vec3 uO = toO / dO;
+    float cosT = dot(uS, uO);
+    if (cosT <= 0.0) return 0.0;
+    float theta = acos(clamp(cosT, -1.0, 1.0));
+    float sigma = asin(clamp(sunR / max(dS, sunR + 1e-4), 0.0, 1.0));
+    float alpha = asin(clamp(occR / max(dO, occR + 1e-4), 0.0, 1.0));
+    return 1.0 - smoothstep(max(0.0, alpha - sigma), alpha + sigma, theta);
+  }
+`;
+
+export const MOON_SURFACE_VERTEX = /* glsl */ `
+  varying vec2 vUv;
+  varying vec3 vWorldPos;
+  varying vec3 vWorldNormal;
+
+  ${GLSL_SAFE_MATH}
+
+  void main() {
+    vUv = uv;
+    vec4 wp = modelMatrix * vec4(position, 1.0);
+    vWorldPos = wp.xyz;
+    vWorldNormal = safeNormalize(mat3(modelMatrix) * normal, vec3(0.0, 1.0, 0.0));
+    gl_Position = projectionMatrix * viewMatrix * wp;
+  }
+`;
+
+/**
+ * Physically motivated planetary moon shader:
+ *  - Analytical parent-planet umbra/penumbra eclipse (e.g. Earth shadow on Moon, Jupiter on Galilean moons)
+ *  - Rayleigh-scattered copper-red "Blood Moon" refraction glow inside Earth's total umbra
+ *  - Lambert-phase planetshine bounce (Earthshine / Jupitershine / Saturnshine) on the planet-facing side
+ *  - Screen-space derivative crater normal mapping
+ */
+export const MOON_SURFACE_FRAGMENT = /* glsl */ `
+  uniform sampler2D uMap;
+  uniform sampler2D uNormalMap;
+  uniform float uHasNormal;
+  uniform vec3 uTint;
+  uniform vec3 uSunWorldPos;
+  uniform float uSunRadius;
+  uniform vec3 uOccluderPos;
+  uniform float uOccluderRadius;
+  uniform vec3 uPlanetshineColor;
+  uniform float uPlanetshineStrength;
+  uniform float uIsEarthMoon;
+
+  varying vec2 vUv;
+  varying vec3 vWorldPos;
+  varying vec3 vWorldNormal;
+
+  ${GLSL_SAFE_MATH}
+  ${GLSL_ECLIPSE_MATH}
+
+  void main() {
+    vec3 N = safeNormalize(vWorldNormal, vec3(0.0, 1.0, 0.0));
+    if (uHasNormal > 0.5) {
+      vec3 mapN = texture2D(uNormalMap, vUv).xyz * 2.0 - 1.0;
+      mapN.xy *= 0.65;
+      vec3 q1 = dFdx(vWorldPos);
+      vec3 q2 = dFdy(vWorldPos);
+      vec2 st1 = dFdx(vUv);
+      vec2 st2 = dFdy(vUv);
+      vec3 T = q1 * st2.t - q2 * st1.t;
+      float tLen = length(T);
+      if (tLen > 1e-6) {
+        T /= tLen;
+        vec3 B = safeNormalize(cross(N, T), vec3(0.0, 0.0, 1.0));
+        N = safeNormalize(T * mapN.x + B * mapN.y + N * mapN.z, N);
+      }
+    }
+
+    vec3 L = safeNormalize(uSunWorldPos - vWorldPos, vec3(1.0, 0.0, 0.0));
+    vec3 V = safeNormalize(cameraPosition - vWorldPos, vec3(0.0, 0.0, 1.0));
+    float ndl = max(0.0, dot(N, L));
+    float ndv = clamp(dot(N, V), 0.0, 1.0);
+
+    // Analytical parent-planet umbra & penumbra shadow
+    float eclipse = computeSphereEclipse(vWorldPos, uSunWorldPos, uSunRadius, uOccluderPos, uOccluderRadius);
+    float sunVis = 1.0 - eclipse;
+
+    vec3 albedo = texture2D(uMap, vUv).rgb * uTint;
+    // Lommel-Seeliger lunar regolith scattering (opposition-like limb brightness)
+    float ls = ndl > 0.0 ? (2.0 * ndl) / (ndl + max(0.08, ndv)) : 0.0;
+    vec3 directCol = albedo * mix(ndl, ls, 0.45) * sunVis * 1.18;
+
+    // Rayleigh-scattered copper-red Blood Moon refraction glow inside Earth's umbra
+    vec3 bloodGlow = vec3(0.0);
+    if (uIsEarthMoon > 0.5 && eclipse > 0.05) {
+      float umbraCore = smoothstep(0.15, 0.95, eclipse);
+      float limbBright = 0.72 + 0.55 * pow(max(0.0, 1.0 - ndv), 1.8);
+      // Copper-crimson core shifting warmer amber at penumbral edge (Danjon scale)
+      vec3 refractTint = mix(vec3(0.76, 0.34, 0.14), vec3(0.55, 0.16, 0.08), umbraCore);
+      bloodGlow = albedo * refractTint * umbraCore * (0.28 + 0.72 * ndl) * 1.55 * limbBright;
+    }
+
+    // Lambert-phase planetshine bounce on the planet-facing hemisphere
+    vec3 toPlanet = uOccluderPos - vWorldPos;
+    float dP = max(1e-4, length(toPlanet));
+    vec3 B = toPlanet / dP;
+    vec3 sunFromPlanet = safeNormalize(uSunWorldPos - uOccluderPos, L);
+    float cosPhase = clamp(dot(sunFromPlanet, -B), -1.0, 1.0);
+    float phaseAngle = acos(cosPhase);
+    float lambertPhase = (sin(phaseAngle) + (3.14159265 - phaseAngle) * cosPhase) / 3.14159265;
+    float planetHemi = smoothstep(-0.12, 0.75, dot(N, B));
+    vec3 shineCol = albedo * uPlanetshineColor * uPlanetshineStrength * max(0.04, lambertPhase) * planetHemi;
+
+    vec3 col = albedo * 0.012 + directCol + bloodGlow + shineCol;
+    gl_FragColor = vec4(col, 1.0);
+  }
+`;
+
 export const SURFACE_SKY_VERTEX = /* glsl */ `
   varying vec3 vDir;
   ${GLSL_SAFE_MATH}
@@ -211,6 +335,9 @@ export const EARTH_SURFACE_FRAGMENT = /* glsl */ `
   uniform sampler2D uCloudMap;
   uniform sampler2D uCityLightsMap;
   uniform vec3 uSunWorldPos;
+  uniform float uSunRadius;
+  uniform vec3 uMoonWorldPos;
+  uniform float uMoonRadius;
   uniform float uCloudOffset;
   uniform float uTime;
   varying vec2 vUv;
@@ -219,6 +346,7 @@ export const EARTH_SURFACE_FRAGMENT = /* glsl */ `
 
   ${GLSL_SAFE_MATH}
   ${GLSL_NOISE_2D}
+  ${GLSL_ECLIPSE_MATH}
 
   void main() {
 
@@ -250,15 +378,23 @@ export const EARTH_SURFACE_FRAGMENT = /* glsl */ `
     float spec = (glintCore + capillary) * ocean * (1.0 - cloudAlpha) * max(0.0, ndl);
     vec3 sunGlint = vec3(1.9, 1.65, 1.25) * spec * (0.48 + 0.88 * fresnel);
 
+    // Analytical Moon solar-eclipse umbra & penumbra shadow cast onto Earth
+    float moonEclipse = computeSphereEclipse(vWorldPos, uSunWorldPos, uSunRadius, uMoonWorldPos, uMoonRadius);
+    float sunVis = 1.0 - moonEclipse * 0.92;
+
     // Day/night terminator + warm twilight scatter
     float dayMask = smoothstep(-0.10, 0.14, ndl);
-    float direct = max(0.0, ndl) * (1.0 - cloudShadow * 0.58);
+    float direct = max(0.0, ndl) * (1.0 - cloudShadow * 0.58) * sunVis;
     float dTw = (ndl - 0.015) * 6.8;
     float twilight = exp(-(dTw * dTw));
-    vec3 sunsetTint = vec3(1.18, 0.36, 0.11) * twilight * 0.36;
+    vec3 sunsetTint = vec3(1.18, 0.36, 0.11) * twilight * 0.36 * sunVis;
+    sunGlint *= sunVis;
+    // Faint warm corona-like amber tint along eclipse penumbra rim
+    float eclipseRim = smoothstep(0.05, 0.45, moonEclipse) * (1.0 - smoothstep(0.65, 1.0, moonEclipse));
+    vec3 eclipseAmber = vec3(0.42, 0.20, 0.08) * eclipseRim * max(0.0, ndl) * 0.35;
 
     // Crisp dark night earthshine + coastal metropolitan HDR city glow
-    vec3 dayLit = dayAlbedo * (direct * 1.18 + 0.08 * dayMask) + sunsetTint * dayAlbedo + sunGlint;
+    vec3 dayLit = dayAlbedo * (direct * 1.18 + 0.08 * dayMask * sunVis) + sunsetTint * dayAlbedo + sunGlint + eclipseAmber * dayAlbedo;
     vec3 nightAmbient = dayAlbedo * vec3(0.014, 0.022, 0.042);
     float nightMask = 1.0 - smoothstep(-0.14, 0.05, ndl);
     float metroSparkle = 0.65 + 0.70 * noise2(vUv * 640.0);
@@ -298,11 +434,15 @@ export const EARTH_CLOUDS_VERTEX = /* glsl */ `
 export const EARTH_CLOUDS_FRAGMENT = /* glsl */ `
   uniform sampler2D uCloudMap;
   uniform vec3 uSunWorldPos;
+  uniform float uSunRadius;
+  uniform vec3 uMoonWorldPos;
+  uniform float uMoonRadius;
   varying vec2 vUv;
   varying vec3 vWorldPos;
   varying vec3 vWorldNormal;
 
   ${GLSL_SAFE_MATH}
+  ${GLSL_ECLIPSE_MATH}
 
   void main() {
     vec3 N = safeNormalize(vWorldNormal, vec3(0.0, 1.0, 0.0));
@@ -320,7 +460,9 @@ export const EARTH_CLOUDS_FRAGMENT = /* glsl */ `
     float cSun = texture2D(uCloudMap, vUv + sunStep).a;
     float relief = clamp(0.86 + (c - cSun) * 2.1, 0.55, 1.28);
 
-    float lit = 0.04 + 1.06 * smoothstep(-0.08, 0.18, ndl);
+    float moonEclipse = computeSphereEclipse(vWorldPos, uSunWorldPos, uSunRadius, uMoonWorldPos, uMoonRadius);
+    float sunVis = 1.0 - moonEclipse * 0.88;
+    float lit = 0.04 + 1.06 * smoothstep(-0.08, 0.18, ndl) * sunVis;
     float dTw = (ndl - 0.01) * 7.0;
     float twilight = exp(-(dTw * dTw));
     float forwardScatter = safePow(max(0.0, dot(-V, L)), 5.0) * twilight * 0.65;
@@ -615,6 +757,9 @@ export const PLANET_BESPOKE_VERTEX = /* glsl */ `
 export const PLANET_BESPOKE_FRAGMENT = /* glsl */ `
   uniform sampler2D uMap;
   uniform vec3 uSunWorldPos;
+  uniform float uSunRadius;
+  uniform vec3 uShadowMoonPos;
+  uniform float uShadowMoonRadius;
   uniform float uTime;
   // uPlanetKind: 0 = Mars, 1 = Venus, 2 = Jupiter, 3 = Uranus, 4 = Neptune
   uniform float uPlanetKind;
@@ -626,6 +771,7 @@ export const PLANET_BESPOKE_FRAGMENT = /* glsl */ `
 
   ${GLSL_SAFE_MATH}
   ${GLSL_NOISE_2D}
+  ${GLSL_ECLIPSE_MATH}
 
   void main() {
     vec3 N = safeNormalize(vWorldNormal, vec3(0.0, 1.0, 0.0));
@@ -697,8 +843,11 @@ export const PLANET_BESPOKE_FRAGMENT = /* glsl */ `
     float ls = ndl > 0.0 ? (2.0 * ndl) / (ndl + max(0.05, ndv)) : 0.0;
     float lit = mix(ndl, ls, scatterMix * 0.72);
     float limbHaze = safePow(1.0 - ndv, rimPow + 0.8) * smoothstep(-0.18, 0.38, ndl);
+    float moonTransitShadow = uShadowMoonRadius > 0.0
+      ? computeSphereEclipse(vWorldPos, uSunWorldPos, uSunRadius, uShadowMoonPos, uShadowMoonRadius)
+      : 0.0;
     float ambient = 0.018;
-    vec3 col = albedo * (ambient + lit * 1.22) + rimCol * limbHaze * (rimStrength * 0.68);
+    vec3 col = albedo * (ambient + lit * (1.0 - moonTransitShadow * 0.90) * 1.22) + rimCol * limbHaze * (rimStrength * 0.68) * (1.0 - moonTransitShadow * 0.7);
     gl_FragColor = vec4(col, 1.0);
   }
 `;
