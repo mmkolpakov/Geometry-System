@@ -96,7 +96,7 @@ export class TripleSunsScene implements ISceneController {
     const bodies = useObservatoryStore.getState().sim.bodies;
     const unitSphere = new THREE.SphereGeometry(1, 36, 22);
     const ghostSphere = new THREE.SphereGeometry(0.92, 16, 12);
-    const earthTex = ctx.assets.loadImageTexture("./textures/earth.webp");
+    const trisolarisTex = ctx.assets.terrainPBR.map;
 
     for (let i = 0; i < bodies.length; i++) {
       const b = bodies[i];
@@ -106,11 +106,12 @@ export class TripleSunsScene implements ISceneController {
       const mat = isStar
         ? ctx.createStarMaterial(b.tempK)
         : new THREE.MeshStandardMaterial({
-            map: earthTex,
+            color: "#b89166",
+            map: trisolarisTex,
             bumpMap: ctx.assets.rockyBumpTex,
-            bumpScale: 0.015,
-            roughness: 0.78,
-            metalness: 0.08,
+            bumpScale: 0.02,
+            roughness: 0.86,
+            metalness: 0.04,
           });
       const mesh = new THREE.Mesh(unitSphere, mat);
       const starScale = b.kind === "star" ? b.visualRadius * 1.18 : b.visualRadius;

@@ -184,9 +184,9 @@ export class DropletQCDScene implements ISceneController {
     });
     this.dropletMesh = new THREE.Mesh(dropGeo, this.dropletMat);
 
-    // Tapered volumetric plasma wake positioned strictly aft of the hull tail tip (-0.775)
+    // Tapered volumetric plasma wake snugged cleanly to the aft hull tip (DoubleSide = zero aft-angle clip)
     this.dropletTail = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.048, 0.008, 0.86, 24, 1, true),
+      new THREE.CylinderGeometry(0.032, 0.004, 0.72, 24, 1, true),
       new THREE.ShaderMaterial({
         vertexShader: MACH_WAKE_VERTEX,
         fragmentShader: MACH_WAKE_FRAGMENT,
@@ -197,12 +197,12 @@ export class DropletQCDScene implements ISceneController {
         },
         transparent: true,
         depthWrite: false,
-        side: THREE.FrontSide,
+        side: THREE.DoubleSide,
         blending: THREE.AdditiveBlending,
       }),
     );
     this.dropletTail.rotation.z = -Math.PI / 2;
-    this.dropletTail.position.x = -1.26;
+    this.dropletTail.position.x = -1.06;
     this.dropletGroup.add(this.dropletMesh, this.dropletTail);
     void assets.loadNormalizedGLB("./models/droplet_strongforce.glb", 1.55).then((loaded) => {
       if (!loaded || this.disposed) return;
@@ -879,6 +879,20 @@ export class DropletQCDScene implements ISceneController {
     // Analytical mirror shader requires no PMREM teardown.
   }
 
+  private tmpOrientUp = new THREE.Vector3(0, 1, 0);
+  private tmpOrientSide = new THREE.Vector3();
+  private tmpOrientTrueUp = new THREE.Vector3();
+  private tmpOrientMat = new THREE.Matrix4();
+
+  /** Roll-stabilized forward +X orientation preventing 180° flip when dir nears (-1, 0, 0). */
+  private orientForwardX(dir: THREE.Vector3, out: THREE.Quaternion): void {
+    const upRef = Math.abs(dir.y) > 0.92 ? this.tmpAxisX : this.tmpOrientUp;
+    this.tmpOrientSide.crossVectors(dir, upRef).normalize();
+    this.tmpOrientTrueUp.crossVectors(this.tmpOrientSide, dir).normalize();
+    this.tmpOrientMat.makeBasis(dir, this.tmpOrientTrueUp, this.tmpOrientSide);
+    out.setFromRotationMatrix(this.tmpOrientMat);
+  }
+
   private pushWakePoint(dropletPos: THREE.Vector3, dir: THREE.Vector3): void {
     const cap = this.wakeCapacity;
     this.tmpWakeOrigin.copy(dropletPos).addScaledVector(dir, -0.46);
@@ -979,7 +993,7 @@ export class DropletQCDScene implements ISceneController {
           this.tmpDir,
         );
         this.dropletGroup.position.copy(this.tmpDropletPos);
-        this.tmpQuat.setFromUnitVectors(this.tmpAxisX, this.tmpDir);
+        this.orientForwardX(this.tmpDir, this.tmpQuat);
         this.dropletGroup.quaternion.copy(this.tmpQuat);
         this.dropletTail.visible = true;
         (this.dropletTail.material as THREE.ShaderMaterial).uniforms.uOpacity.value = 0.10;
@@ -1276,7 +1290,7 @@ export class DropletQCDScene implements ISceneController {
           this.tmpDir,
         );
         this.dropletGroup.position.copy(this.tmpDropletPos);
-        this.tmpQuat.setFromUnitVectors(this.tmpAxisX, this.tmpDir);
+        this.orientForwardX(this.tmpDir, this.tmpQuat);
         this.dropletGroup.quaternion.copy(this.tmpQuat);
         this.dropletTail.visible = true;
         (this.dropletTail.material as THREE.ShaderMaterial).uniforms.uOpacity.value = 0.10;

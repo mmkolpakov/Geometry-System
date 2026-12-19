@@ -340,8 +340,8 @@ export class GeometryCosmosScene implements ISceneController {
   readonly actId = "geometry-cosmos" as const;
   readonly group = new THREE.Group();
   readonly camera: CameraPreset = {
-    pos: [0, 3.55, 4.35],
-    target: [0, 0.35, 0],
+    pos: [0, 4.45, 3.65],
+    target: [0, 0.42, 0],
     fov: 44,
     near: 0.1,
     far: 1400,
@@ -361,14 +361,20 @@ export class GeometryCosmosScene implements ISceneController {
   private holonomyRefArrow: TangentArrowHandle;
   private holonomyRotArrow: TangentArrowHandle;
   private holonomySweepArrow: TangentArrowHandle;
+  private holonomyBreadcrumbs: {
+    handle: TangentArrowHandle;
+    sampleIdx: number;
+    uThreshold: number;
+  }[] = [];
+  private holonomyCycleTime = 0;
   private holonomyArcMesh: THREE.Mesh | null = null;
   private holonomyArcMat: THREE.MeshBasicMaterial;
-  private activeCurvatureK = 1.0;
   private measuredHolonomyDeg = 0;
   private holonomySamples: {
     pos: THREE.Vector3;
     normal: THREE.Vector3;
     dir: THREE.Vector3;
+    quat: THREE.Quaternion;
   }[] = [];
   private gwRingPoints: THREE.Points;
   private gwBinaryGroup = new THREE.Group();
@@ -376,9 +382,7 @@ export class GeometryCosmosScene implements ISceneController {
   private lastCurvQuantized = { k: NaN, s: NaN, gw: false };
   private tmpVec = new THREE.Vector3();
   private tmpLabelPos = new THREE.Vector3();
-  private tmpNormal = new THREE.Vector3();
-  private tmpTangent = new THREE.Vector3();
-  private tmpSweepPos = new THREE.Vector3();
+  private tmpQuat = new THREE.Quaternion();
 
   constructor(ctx: EngineContext) {
     const radSegs = CURVATURE_RAD_SEGS;
@@ -420,19 +424,21 @@ export class GeometryCosmosScene implements ISceneController {
         uCurvatureK: { value: 1.0 },
         uTime: { value: 0 },
       },
-      transparent: true,
+      transparent: false,
+      depthWrite: true,
       side: THREE.DoubleSide,
     });
     this.curvatureMesh = new THREE.Mesh(geo, this.curvatureMat);
     this.curvatureMesh.frustumCulled = false;
+    this.curvatureMesh.renderOrder = 0;
     this.group.add(this.curvatureMesh);
 
     this.geodesicTubeMat = new THREE.MeshStandardMaterial({
-      color: new THREE.Color(1.4, 1.05, 0.42),
+      color: new THREE.Color(1.25, 0.95, 0.38),
       emissive: PALETTE.amber,
-      emissiveIntensity: 1.55,
-      roughness: 0.22,
-      metalness: 0.4,
+      emissiveIntensity: 1.05,
+      roughness: 0.28,
+      metalness: 0.35,
     });
     this.geodesicFillMat = new THREE.MeshBasicMaterial({
       color: PALETTE.amber,
@@ -447,31 +453,48 @@ export class GeometryCosmosScene implements ISceneController {
     const pinMat = new THREE.MeshStandardMaterial({
       color: PALETTE.amberBright,
       emissive: PALETTE.amber,
-      emissiveIntensity: 1.35,
-      roughness: 0.22,
+      emissiveIntensity: 1.15,
+      roughness: 0.25,
       metalness: 0.65,
     });
-    const pinGeo = new THREE.SphereGeometry(0.072, 16, 12);
+    const pinGeo = new THREE.SphereGeometry(0.04, 14, 10);
     for (let p = 0; p < 3; p++) {
       const pin = new THREE.Mesh(pinGeo, pinMat);
+      pin.renderOrder = 2;
       this.curvaturePins.push(pin);
       this.geodesicGroup.add(pin);
     }
 
-    // Compact solid 3D tangent arrows with full orthonormal frame locking:
-    // cyan reference V_0, coral-rose final V_N, ice-white animated sweep + compass puck
-    this.holonomyRefArrow = createTangentArrow(0x38bdf8, 0.22, 0.12, 0.015, 0.044, false);
-    this.holonomyRotArrow = createTangentArrow(0xfb7185, 0.22, 0.12, 0.015, 0.044, false);
-    this.holonomySweepArrow = createTangentArrow(0xf0fdff, 0.25, 0.13, 0.017, 0.048, true);
+    // Compact solid 3D tangent arrows raised cleanly above tubes & pins (zero burial, zero sort flip):
+    // cyan reference V_0, coral-rose final V_N, opaque ice-white animated sweep + compass puck
+    this.holonomyRefArrow = createTangentArrow(0x38bdf8, 0.24, 0.12, 0.015, 0.042, false);
+    this.holonomyRotArrow = createTangentArrow(0xfb7185, 0.24, 0.12, 0.015, 0.042, false);
+    this.holonomySweepArrow = createTangentArrow(0xf0fdff, 0.27, 0.13, 0.017, 0.046, true);
+    this.holonomySweepArrow.material.transparent = false;
+    this.holonomySweepArrow.material.depthWrite = true;
+    this.holonomyGroup.renderOrder = 3;
+    this.holonomySweepArrow.group.renderOrder = 4;
     this.holonomyArcMat = new THREE.MeshBasicMaterial({
       color: 0xfb7185,
       transparent: true,
-      opacity: 0.34,
+      opacity: 0.38,
       side: THREE.DoubleSide,
       depthWrite: false,
     });
     this.holonomyGroup.add(this.holonomyRefArrow.group, this.holonomyRotArrow.group);
     this.geodesicGroup.add(this.holonomyGroup, this.holonomySweepArrow.group);
+
+    // 9 translucent breadcrumb ghost arrows revealed progressively behind the sweep arrow
+    for (let b = 0; b < 9; b++) {
+      const handle = createTangentArrow(0xa8e0ff, 0.22, 0.09, 0.0085, 0.024, false);
+      handle.material.transparent = true;
+      handle.material.opacity = 0.42;
+      handle.material.depthWrite = false;
+      handle.group.visible = false;
+      handle.group.renderOrder = 4;
+      this.geodesicGroup.add(handle.group);
+      this.holonomyBreadcrumbs.push({ handle, sampleIdx: 0, uThreshold: (b + 1) / 10 });
+    }
 
     const ringGeo = new THREE.BufferGeometry();
     ringGeo.setAttribute("position", new THREE.BufferAttribute(new Float32Array(48 * 3), 3));
@@ -557,8 +580,17 @@ export class GeometryCosmosScene implements ISceneController {
     }
     const px = flatRadius * rNorm * Math.cos(az);
     const pz = flatRadius * rNorm * Math.sin(az);
-    const py = -K * 0.32 * (px * px - pz * pz) + surfaceLift;
-    return out.set(px, py, pz);
+    const py = -K * 0.32 * (px * px - pz * pz);
+    out.set(px, py, pz);
+    if (surfaceLift !== 0) {
+      const dHx = -K * 0.64 * px;
+      const dHz = K * 0.64 * pz;
+      const nLen = Math.max(1e-6, Math.hypot(-dHx, 1, -dHz));
+      out.x += (-dHx / nLen) * surfaceLift;
+      out.y += (1 / nLen) * surfaceLift;
+      out.z += (-dHz / nLen) * surfaceLift;
+    }
+    return out;
   }
 
   private surfaceNormalAtPoint(
@@ -592,8 +624,17 @@ export class GeometryCosmosScene implements ISceneController {
       out.set(pt.x, pt.y - centerY, pt.z).normalize();
       return out.multiplyScalar(rCap + surfaceLift).setY(centerY + out.y);
     }
-    const py = -K * 0.32 * (pt.x * pt.x - pt.z * pt.z) + surfaceLift;
-    return out.set(pt.x, py, pt.z);
+    const py = -K * 0.32 * (pt.x * pt.x - pt.z * pt.z);
+    out.set(pt.x, py, pt.z);
+    if (surfaceLift !== 0) {
+      const dHx = -K * 0.64 * pt.x;
+      const dHz = K * 0.64 * pt.z;
+      const nLen = Math.max(1e-6, Math.hypot(-dHx, 1, -dHz));
+      out.x += (-dHx / nLen) * surfaceLift;
+      out.y += (1 / nLen) * surfaceLift;
+      out.z += (-dHz / nLen) * surfaceLift;
+    }
+    return out;
   }
 
   private buildContinuousEdgePoints(
@@ -633,9 +674,9 @@ export class GeometryCosmosScene implements ISceneController {
             : na.clone().lerp(nb, t).normalize();
         pts.push(
           new THREE.Vector3(
-            dir.x * (rCap + 0.032),
-            centerY + dir.y * (rCap + 0.032),
-            dir.z * (rCap + 0.032),
+            dir.x * (rCap + 0.022),
+            centerY + dir.y * (rCap + 0.022),
+            dir.z * (rCap + 0.022),
           ),
         );
       }
@@ -657,7 +698,7 @@ export class GeometryCosmosScene implements ISceneController {
           Math.atan2(by, bx),
           K,
           new THREE.Vector3(),
-          0.032,
+          0.022,
         ),
       );
     }
@@ -736,6 +777,7 @@ export class GeometryCosmosScene implements ISceneController {
         const loopNormals3D: Point3[] = [];
         const nTmp = new THREE.Vector3();
 
+        // Exact piecewise-linear path matches tube mesh 1:1 with parallel transport samples
         for (let e = 0; e < 3; e++) {
           const edgePts = this.buildContinuousEdgePoints(
             verts2D[e],
@@ -743,21 +785,18 @@ export class GeometryCosmosScene implements ISceneController {
             K,
             40,
           );
+          const edgeCurvePath = new THREE.CurvePath<THREE.Vector3>();
           for (let k = 0; k < edgePts.length - 1; k++) {
             const p = edgePts[k];
             perimeterPts.push(p);
             loopPts3D.push({ x: p.x, y: p.y, z: p.z });
             this.surfaceNormalAtPoint(p, K, nTmp);
             loopNormals3D.push({ x: nTmp.x, y: nTmp.y, z: nTmp.z });
+            edgeCurvePath.add(new THREE.LineCurve3(edgePts[k], edgePts[k + 1]));
           }
-          const tubeGeo = new THREE.TubeGeometry(
-            new THREE.CatmullRomCurve3(edgePts, false, "centripetal"),
-            44,
-            0.024,
-            8,
-            false,
-          );
+          const tubeGeo = new THREE.TubeGeometry(edgeCurvePath, 44, 0.014, 8, false);
           const tube = new THREE.Mesh(tubeGeo, this.geodesicTubeMat);
+          tube.renderOrder = 2;
           this.geodesicGroup.add(tube);
           this.geodesicEdges.push(tube);
 
@@ -767,7 +806,7 @@ export class GeometryCosmosScene implements ISceneController {
             Math.atan2(v.y, v.x),
             K,
             this.tmpVec,
-            0.032,
+            0.022,
           );
           this.curvaturePins[e].position.copy(this.tmpVec);
         }
@@ -819,11 +858,12 @@ export class GeometryCosmosScene implements ISceneController {
           const fillGeo = new THREE.BufferGeometry();
           fillGeo.setAttribute("position", new THREE.Float32BufferAttribute(fillPos, 3));
           this.geodesicFillMesh = new THREE.Mesh(fillGeo, this.geodesicFillMat);
+          this.geodesicFillMesh.renderOrder = 1;
           this.geodesicGroup.add(this.geodesicFillMesh);
         }
 
         // Exact discrete Levi-Civita parallel transport around the closed geodesic loop
-        this.activeCurvatureK = K;
+        this.holonomyCycleTime = 0;
         if (this.holonomyArcMesh) {
           this.holonomyArcMesh.geometry.dispose();
           this.holonomyGroup.remove(this.holonomyArcMesh);
@@ -836,17 +876,27 @@ export class GeometryCosmosScene implements ISceneController {
             z: loopPts3D[1].z - loopPts3D[0].z,
           };
           const samples = computeParallelTransportLoop(loopPts3D, loopNormals3D, initialDir);
-          this.holonomySamples = samples.map((s) => ({
-            pos: new THREE.Vector3(s.pos.x, s.pos.y, s.pos.z),
-            normal: new THREE.Vector3(s.normal.x, s.normal.y, s.normal.z),
-            dir: new THREE.Vector3(s.dir.x, s.dir.y, s.dir.z),
-          }));
+          const tmpObj = new THREE.Group();
+          const liftExtra = 0.073; // tube at 0.022 + 0.073 = 0.095 above surface (clears 0.036 tube & 0.062 pin)
+          this.holonomySamples = samples.map((s) => {
+            const normal = new THREE.Vector3(s.normal.x, s.normal.y, s.normal.z).normalize();
+            const dir = new THREE.Vector3(s.dir.x, s.dir.y, s.dir.z).normalize();
+            const pos = new THREE.Vector3(s.pos.x, s.pos.y, s.pos.z).addScaledVector(normal, liftExtra);
+            orientArrowInTangentFrame(tmpObj, dir, normal);
+            return { pos, normal, dir, quat: tmpObj.quaternion.clone() };
+          });
+          // Enforce hemisphere continuity for wobble-free quaternion SLERP
+          for (let i = 1; i < this.holonomySamples.length; i++) {
+            const pq = this.holonomySamples[i - 1].quat;
+            const cq = this.holonomySamples[i].quat;
+            if (pq.dot(cq) < 0) cq.set(-cq.x, -cq.y, -cq.z, -cq.w);
+          }
 
           const first = this.holonomySamples[0];
           const last = this.holonomySamples[this.holonomySamples.length - 1];
-          this.holonomyGroup.position.copy(first.pos).addScaledVector(first.normal, 0.044);
-          orientArrowInTangentFrame(this.holonomyRefArrow.group, first.dir, first.normal);
-          orientArrowInTangentFrame(this.holonomyRotArrow.group, last.dir, last.normal);
+          this.holonomyGroup.position.copy(first.pos);
+          this.holonomyRefArrow.group.quaternion.copy(first.quat);
+          this.holonomyRotArrow.group.quaternion.copy(last.quat);
 
           const deltaRad = signedAngleInTangentPlane(
             { x: first.dir.x, y: first.dir.y, z: first.dir.z },
@@ -854,14 +904,30 @@ export class GeometryCosmosScene implements ISceneController {
             { x: first.normal.x, y: first.normal.y, z: first.normal.z },
           );
           this.measuredHolonomyDeg = THREE.MathUtils.radToDeg(deltaRad);
+          // Avoid K = 0 coincident cyan/coral Z-fighting when angle defect vanishes
+          this.holonomyRotArrow.group.visible = Math.abs(this.measuredHolonomyDeg) >= 1.0;
+
+          // Map 9 breadcrumb ghost arrows evenly across the 3 edges (1/3, 2/3, corner)
+          const nTotal = this.holonomySamples.length - 1;
+          for (let b = 0; b < this.holonomyBreadcrumbs.length; b++) {
+            const bc = this.holonomyBreadcrumbs[b];
+            const uPos = (b + 1) / (this.holonomyBreadcrumbs.length + 1);
+            const sIdx = Math.min(nTotal, Math.round(uPos * nTotal));
+            const sample = this.holonomySamples[sIdx];
+            bc.sampleIdx = sIdx;
+            bc.uThreshold = uPos;
+            bc.handle.group.position.copy(sample.pos);
+            bc.handle.group.quaternion.copy(sample.quat);
+            bc.handle.group.visible = false;
+          }
 
           if (Math.abs(this.measuredHolonomyDeg) > 1.0) {
             const segs = 24;
-            const arcR = 0.25;
+            const arcR = 0.27;
             const arcPos: number[] = [];
             const p0 = new THREE.Vector3();
             const p1 = new THREE.Vector3();
-            const lift = first.normal.clone().multiplyScalar(-0.004);
+            const lift = first.normal.clone().multiplyScalar(-0.008);
             for (let s = 0; s < segs; s++) {
               const a0 = (s / segs) * deltaRad;
               const a1 = ((s + 1) / segs) * deltaRad;
@@ -872,18 +938,21 @@ export class GeometryCosmosScene implements ISceneController {
             const arcGeo = new THREE.BufferGeometry();
             arcGeo.setAttribute("position", new THREE.Float32BufferAttribute(arcPos, 3));
             this.holonomyArcMesh = new THREE.Mesh(arcGeo, this.holonomyArcMat);
+            this.holonomyArcMesh.renderOrder = 2;
             this.holonomyGroup.add(this.holonomyArcMesh);
           }
         } else {
           this.holonomySamples = [];
           this.measuredHolonomyDeg = 0;
+          this.holonomyRotArrow.group.visible = false;
+          for (const bc of this.holonomyBreadcrumbs) bc.handle.group.visible = false;
         }
       }
     }
   }
 
   update(
-    _dt: number,
+    dt: number,
     elapsed: number,
     state: ObservatoryState,
     ctx: EngineContext,
@@ -937,48 +1006,56 @@ export class GeometryCosmosScene implements ISceneController {
       if (!state.gwRipples) {
         const samples = this.holonomySamples;
         if (samples.length >= 2) {
-          // 10-second eased cycle: fade-in (0..6%) -> glide (6..76%) -> hold at V_N (76..93%) -> fade-out (93..100%)
-          const cycleFrac = (elapsed / 10.0) % 1;
-          let opacity = 1.0;
+          // 11.1 s eased cycle with 0.55 s corner dwells at V1 & V2 and 1.8 s hold at V0
+          // Edge0 [0.4..2.8] | Dwell1 [2.8..3.35] | Edge1 [3.35..5.75] | Dwell2 [5.75..6.3] | Edge2 [6.3..8.7] | Hold [8.7..10.5] | FadeOut [10.5..11.1]
+          const CYCLE_LEN = 11.1;
+          this.holonomyCycleTime = (this.holonomyCycleTime + dt) % CYCLE_LEN;
+          const tC = this.holonomyCycleTime;
+          const easeIO = (x: number) => x * x * (3 - 2 * x);
           let u = 0;
-          if (cycleFrac < 0.06) {
-            opacity = cycleFrac / 0.06;
+          let opacity = 1.0;
+          if (tC < 0.4) {
             u = 0;
-          } else if (cycleFrac <= 0.76) {
-            opacity = 1.0;
-            u = (cycleFrac - 0.06) / 0.70;
-          } else if (cycleFrac <= 0.93) {
-            opacity = 1.0;
+            opacity = tC / 0.4;
+          } else if (tC < 2.8) {
+            u = (1 / 3) * easeIO((tC - 0.4) / 2.4);
+          } else if (tC < 3.35) {
+            u = 1 / 3;
+          } else if (tC < 5.75) {
+            u = 1 / 3 + (1 / 3) * easeIO((tC - 3.35) / 2.4);
+          } else if (tC < 6.3) {
+            u = 2 / 3;
+          } else if (tC < 8.7) {
+            u = 2 / 3 + (1 / 3) * easeIO((tC - 6.3) / 2.4);
+          } else if (tC < 10.5) {
             u = 1.0;
           } else {
-            opacity = Math.max(0, (1.0 - cycleFrac) / 0.07);
             u = 1.0;
+            opacity = Math.max(0, (CYCLE_LEN - tC) / 0.6);
           }
-          this.holonomySweepArrow.material.opacity = opacity;
-          if (this.holonomySweepArrow.puckMaterial) {
-            this.holonomySweepArrow.puckMaterial.opacity = 0.24 * opacity;
-          }
+
           this.holonomySweepArrow.group.visible = opacity > 0.02;
+          if (this.holonomySweepArrow.puckMaterial) {
+            this.holonomySweepArrow.puckMaterial.opacity = 0.28 * opacity;
+          }
 
           const segF = u * (samples.length - 1);
           const idx0 = Math.min(samples.length - 2, Math.floor(segF));
           const alpha = segF - idx0;
           const s0 = samples[idx0];
           const s1 = samples[idx0 + 1];
-          this.tmpSweepPos.copy(s0.pos).lerp(s1.pos, alpha);
-          // Reproject live arrow strictly onto the curved surface and lock tangent-frame roll to its true normal
-          this.projectToCurvedSurface(this.tmpSweepPos, this.activeCurvatureK, 0.046, this.tmpSweepPos);
-          this.surfaceNormalAtPoint(this.tmpSweepPos, this.activeCurvatureK, this.tmpNormal);
-          this.tmpTangent.copy(s0.dir).lerp(s1.dir, alpha);
-          this.tmpTangent
-            .addScaledVector(this.tmpNormal, -this.tmpTangent.dot(this.tmpNormal))
-            .normalize();
-          this.holonomySweepArrow.group.position.copy(this.tmpSweepPos);
-          orientArrowInTangentFrame(
-            this.holonomySweepArrow.group,
-            this.tmpTangent,
-            this.tmpNormal,
-          );
+          this.holonomySweepArrow.group.position.copy(s0.pos).lerp(s1.pos, alpha);
+          this.tmpQuat.copy(s0.quat).slerp(s1.quat, alpha);
+          this.holonomySweepArrow.group.quaternion.copy(this.tmpQuat);
+
+          // Progressive breadcrumb ghost arrows reveal behind the live sweep arrow
+          for (const bc of this.holonomyBreadcrumbs) {
+            const passed = u >= bc.uThreshold;
+            bc.handle.group.visible = passed && opacity > 0.08;
+            if (bc.handle.group.visible) {
+              bc.handle.material.opacity = 0.44 * opacity;
+            }
+          }
         }
         this.geodesicGroup.updateMatrixWorld();
         this.holonomyGroup.getWorldPosition(this.tmpLabelPos);

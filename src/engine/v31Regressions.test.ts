@@ -39,7 +39,8 @@ describe("v31.0.0 Act 03 Citadel Remaster & Act 04 360° Defect Elimination", ()
     expect(dropSrc).not.toContain("dropletRimHeroRoot");
     expect(dropSrc).not.toContain("CubeCamera");
     expect(dropSrc).toContain("DROPLET_MIRROR_FRAGMENT");
-    expect(dropSrc).toContain("this.dropletTail.position.x = -1.26;");
+    expect(dropSrc).toContain("this.dropletTail.position.x = -1.06;");
+    expect(dropSrc).toContain("side: THREE.DoubleSide");
     expect(dropSrc).toContain("const hullClear = 0.28;");
     expect(dropSrc).toContain("uMoonWorldPos:");
     expect(dropSrc).toContain("uShadowMoonPos:");

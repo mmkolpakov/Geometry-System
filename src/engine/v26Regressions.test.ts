@@ -63,7 +63,7 @@ describe("v26.0.0 Lighting, Battle Fleet, Act 04 Fix, JPL Comets & Cosmic Rebirt
     expect(dropSrc).not.toContain("dropletRimMesh");
     const tailXMatch = dropSrc.match(/this\.dropletTail\.position\.x\s*=\s*(-[\d.]+)/);
     expect(tailXMatch).toBeTruthy();
-    expect(Number(tailXMatch![1])).toBeLessThanOrEqual(-1.20);
+    expect(Number(tailXMatch![1])).toBeLessThanOrEqual(-1.0);
     expect(dropSrc).toContain("DROPLET_MIRROR_FRAGMENT");
   });
 

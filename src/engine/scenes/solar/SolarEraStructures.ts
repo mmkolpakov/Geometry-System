@@ -128,6 +128,14 @@ export class SolarEraStructures {
       assets.envMap,
       "gw-earth",
     );
+    upgradeGroupWithNASA_GLB(
+      this.crisisGWArray,
+      "./models/gw_relay_antenna.glb",
+      0.85,
+      assets,
+      "gw-earth",
+      [0, 0, 0],
+    );
     this.crisisGWArray.scale.setScalar(0.10);
     // Inclined polar/high offset outside equatorial space-elevator sweep (topRadius = 0.249)
     this.crisisGWArray.position.set(0.17, 0.24, -0.15);

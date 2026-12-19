@@ -314,7 +314,7 @@ export const SCENE_CONTRACTS: Record<ActId, SceneContract> = {
       screenAndConceptArt: ["Gateway between dying macro-cosmos and luminous enclosed sanctuary"],
       scientificViz: ["Morris-Thorne traversable wormhole Flamm embedding", "Friedmann critical density Omega_m mass withdrawal ledger"],
     },
-    requiredModels: [],
+    requiredModels: [{ id: "pocket_universe_647.glb", requireRemastered: true }],
     storyBeats: [
       {
         id: "portal-3d",

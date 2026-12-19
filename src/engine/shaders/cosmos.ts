@@ -221,20 +221,27 @@ export const WORMHOLE_PORTAL_FRAGMENT = /* glsl */ `
   }
 
   vec3 samplePocket647(vec3 dir) {
-    float horizon = exp(-dir.y * dir.y * 5.2);
-    float swirl = noise(dir * 3.8 + vec3(uTime * 0.04, -uTime * 0.025, 0.0));
-    float meadow = smoothstep(-0.34, 0.14, -dir.y);
-    float skyDome = smoothstep(-0.06, 0.62, dir.y);
-    vec3 goldHorizon = mix(vec3(0.22, 0.16, 0.07), vec3(0.72, 0.58, 0.36), horizon * (0.65 + 0.35 * swirl));
-    vec3 meadowGreen = mix(vec3(0.18, 0.48, 0.26), vec3(0.28, 0.68, 0.36), 0.5 + 0.5 * swirl);
-    vec3 upperDome = vec3(0.06, 0.14, 0.32) * skyDome + vec3(0.10, 0.24, 0.48) * (1.0 - skyDome) * 0.35;
-    // Band-limited (fwidth-damped) sparse star glints — zero un-antialiased pixel snow
+    // Coherent sunlit Universe 647 pastoral sanctuary visible through the Gate aperture
+    float horizon = exp(-dir.y * dir.y * 6.5);
+    float swirl = noise(dir * 3.8 + vec3(uTime * 0.025, -uTime * 0.015, 0.0));
+    float meadow = smoothstep(-0.38, 0.04, -dir.y);
+    float skyDome = smoothstep(-0.04, 0.65, dir.y);
+    // Warm miniature artificial sun nestled in upper sky vault
+    vec3 miniSunDir = normalize(vec3(0.32, 0.42, -0.84));
+    float sunDot = max(0.0, dot(dir, miniSunDir));
+    vec3 miniSun = vec3(1.15, 0.92, 0.56) * (smoothstep(0.985, 0.998, sunDot) * 0.85 + safePow(sunDot, 16.0) * 0.35);
+    // Pastoral hillside contour & warm golden horizon glow
+    float hills = smoothstep(0.01, -0.05, dir.y - (0.045 * sin(dir.x * 5.0 + 0.6) + 0.02));
+    vec3 goldHorizon = mix(vec3(0.18, 0.14, 0.06), vec3(0.76, 0.62, 0.38), horizon * (0.68 + 0.32 * swirl));
+    vec3 meadowGreen = mix(vec3(0.16, 0.44, 0.20), vec3(0.34, 0.58, 0.24), 0.5 + 0.5 * swirl) * max(meadow, hills * 0.85);
+    vec3 upperDome = mix(vec3(0.18, 0.36, 0.58), vec3(0.09, 0.22, 0.48), skyDome) * skyDome;
+    // Band-limited (fwidth-damped) faint stars peeking through upper supermembrane vault
     float fw = max(fwidth(dir.x), max(fwidth(dir.y), fwidth(dir.z)));
     float starAa = clamp(1.0 - fw * 18.0, 0.0, 1.0);
-    float starField = smoothstep(0.78, 0.94, noise(dir * 12.0));
-    float stars = starField * starAa * skyDome * 0.85;
-    vec3 pocketCol = vec3(0.04, 0.06, 0.11) + goldHorizon + meadowGreen * meadow + upperDome + vec3(0.95, 0.88, 0.72) * stars;
-    return min(pocketCol * mix(vec3(0.84, 0.92, 1.06), vec3(1.10, 1.02, 0.92), uRecollapse), vec3(1.15));
+    float starField = smoothstep(0.82, 0.95, noise(dir * 12.0));
+    float stars = starField * starAa * smoothstep(0.28, 0.72, dir.y) * 0.42;
+    vec3 pocketCol = vec3(0.04, 0.06, 0.10) + goldHorizon + meadowGreen + upperDome + miniSun + vec3(0.95, 0.90, 0.78) * stars;
+    return min(pocketCol * mix(vec3(0.84, 0.92, 1.06), vec3(1.08, 1.02, 0.94), uRecollapse), vec3(1.15));
   }
 
   void main() {
@@ -988,6 +995,18 @@ export const DROPLET_MIRROR_FRAGMENT = /* glsl */ `
   ${GLSL_SAFE_MATH}
   ${GLSL_FBM_3D}
 
+  vec3 sampleEquirectSeamFree(sampler2D tex, vec3 d) {
+    float v = asin(clamp(d.y, -1.0, 1.0)) / 3.14159265359 + 0.5;
+    float phi = atan(d.z, d.x) / 6.28318530718;
+    vec2 uvA = vec2(fract(phi + 0.5), v);
+    vec2 uvB = vec2(fract(phi), v);
+    // Blend cleanly away from the atan branch cut using continuous azimuthal distance
+    float nearSeam = smoothstep(0.06, 0.0, min(uvA.x, 1.0 - uvA.x));
+    vec3 sA = texture2D(tex, uvA).rgb;
+    vec3 sB = texture2D(tex, uvB).rgb;
+    return mix(sA, sB, nearSeam);
+  }
+
   void main() {
     vec3 N = safeNormalize(vWorldNormal, vec3(0.0, 1.0, 0.0));
     vec3 V = safeNormalize(cameraPosition - vWorldPos, vec3(0.0, 0.0, 1.0));
@@ -995,26 +1014,23 @@ export const DROPLET_MIRROR_FRAGMENT = /* glsl */ `
     float ndv = clamp(dot(N, V), 0.0, 1.0);
     vec3 sunD = safeNormalize(uSunDir, vec3(-0.7, 0.5, 0.4));
 
-    // 1. Luminous deep-space Milky Way reflection (never crushes to pitch black on SW or HW WebGL)
+    // 1. Seam-free luminous deep-space Milky Way reflection (zero atan wrap streak, never dark pebble)
     vec3 skySample = vec3(0.0);
     if (uHasMilkyWayMap > 0.5) {
-      vec2 eqUv = vec2(
-        atan(R.z, R.x) / 6.28318530718 + 0.5,
-        asin(clamp(R.y, -1.0, 1.0)) / 3.14159265359 + 0.5
-      );
-      skySample = texture2D(uMilkyWayMap, eqUv).rgb;
+      skySample = sampleEquirectSeamFree(uMilkyWayMap, R);
     } else {
       float galLat = dot(R, normalize(vec3(0.45, 0.49, -0.74)));
       float band = exp(-galLat * galLat * 14.0);
       float cloud = fbm(R * 4.2 + vec3(0.4, -0.2, 0.1));
-      skySample = mix(vec3(0.025, 0.055, 0.12), vec3(0.24, 0.34, 0.52), band * (0.45 + 0.55 * cloud));
+      skySample = mix(vec3(0.035, 0.065, 0.14), vec3(0.26, 0.38, 0.56), band * (0.45 + 0.55 * cloud));
     }
-    // Crisp high-frequency reflected star glints (smooth band-limited)
+    // Crisp high-frequency reflected star glints + subtle omnidirectional liquid-chrome studio fill
     float sNoise = fbm(R * 18.0);
     float starGlints = smoothstep(0.68, 0.86, sNoise) * 0.24;
-    vec3 refl = vec3(0.055, 0.085, 0.135) + skySample * 0.95 + vec3(0.75, 0.86, 1.0) * starGlints;
+    float galHorizon = exp(-R.y * R.y * 4.0) * 0.09;
+    vec3 refl = vec3(0.085, 0.125, 0.195) + vec3(0.08, 0.14, 0.22) * galHorizon + skySample * 0.95 + vec3(0.78, 0.88, 1.0) * starGlints;
 
-    // 2. Analytical ray-sphere reflection of Jupiter / Earth
+    // 2. Analytical ray-sphere reflection of Jupiter / Earth (seam-free)
     if (uPlanetRadius > 0.1) {
       vec3 oc = vWorldPos - uPlanetPos;
       float b = dot(oc, R);
@@ -1028,11 +1044,7 @@ export const DROPLET_MIRROR_FRAGMENT = /* glsl */ `
           float pLit = max(0.08, dot(pN, sunD));
           vec3 pCol = uIsEarth > 0.5 ? vec3(0.18, 0.42, 0.72) : vec3(0.72, 0.56, 0.38);
           if (uHasPlanetMap > 0.5) {
-            vec2 pUv = vec2(
-              atan(pN.z, pN.x) / 6.28318530718 + 0.5,
-              asin(clamp(pN.y, -1.0, 1.0)) / 3.14159265359 + 0.5
-            );
-            pCol = texture2D(uPlanetMap, pUv).rgb;
+            pCol = sampleEquirectSeamFree(uPlanetMap, pN);
           }
           float limb = safePow(clamp(1.0 - abs(dot(pN, -R)), 0.0, 1.0), 2.4);
           vec3 atmoTint = uIsEarth > 0.5 ? vec3(0.35, 0.72, 1.25) : vec3(0.92, 0.76, 0.55);
@@ -1043,27 +1055,21 @@ export const DROPLET_MIRROR_FRAGMENT = /* glsl */ `
       }
     }
 
-    // 3. Shimmering metallic Doomsday Fleet reflection horizon band during Battle
-    if (uIsBattle > 0.5) {
-      vec3 fleetDir = normalize(vec3(-0.08, 0.14, -0.98));
-      float align = dot(R, fleetDir);
-      float bandY = exp(-pow((R.y - 0.12) * 5.2, 2.0));
-      float ribbon = smoothstep(0.12, 0.88, align) * bandY;
-      float flicker = 0.55 + 0.45 * sin(R.x * 48.0 + uTime * 2.2) * cos(R.y * 62.0 - uTime * 1.4);
-      vec3 fleetTint = mix(vec3(0.32, 0.66, 0.96), vec3(0.98, 0.68, 0.34), smoothstep(0.2, 0.8, flicker));
-      refl += fleetTint * ribbon * (0.14 + 0.16 * flicker);
-      refl += vec3(0.95, 0.62, 0.28) * uBreachGlow * (0.28 + 0.32 * ribbon);
+    // 3. Dynamic omnidirectional plasma reflection glints tied to live breach energy (no frozen -Z stripe)
+    if (uIsBattle > 0.5 && uBreachGlow > 0.005) {
+      float caustic = 0.5 + 0.5 * sin(R.x * 11.0 + uTime * 2.4) * cos(R.z * 9.0 - uTime * 1.7);
+      refl += vec3(0.98, 0.64, 0.30) * uBreachGlow * (0.28 + 0.32 * caustic);
     }
 
-    // 4. Bounded solar specular glint + crisp silver-blue Fresnel liquid-chrome rim
+    // 4. Smooth solar specular rolloff + crisp silver-blue Fresnel liquid-chrome rim
     float rSun = max(0.0, dot(R, sunD));
-    float sunGlint = smoothstep(0.992, 0.9985, rSun) * 0.72 + safePow(rSun, 48.0) * 0.28;
-    float fresnel = safePow(1.0 - ndv, 3.2);
-    vec3 rimSheen = vec3(0.68, 0.86, 1.05) * fresnel * 0.34;
+    float sunGlint = smoothstep(0.985, 0.999, rSun) * 0.58 + safePow(rSun, 36.0) * 0.34;
+    float fresnel = safePow(1.0 - ndv, 2.9);
+    vec3 rimSheen = vec3(0.72, 0.88, 1.06) * fresnel * 0.38;
     vec3 specTint = vec3(1.02, 0.96, 0.86) * sunGlint * 0.72;
 
     // Slight cool liquid-mercury curve tint across silhouette
-    float bodyTint = 0.88 + 0.20 * (1.0 - ndv);
+    float bodyTint = 0.90 + 0.20 * (1.0 - ndv);
     vec3 finalCol = refl * bodyTint + rimSheen + specTint;
 
     // Strict radiance clamp below UnrealBloomPass threshold (1.18): ZERO blinding white bloom orbs

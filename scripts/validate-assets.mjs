@@ -37,6 +37,7 @@ const REQUIRED_GLBS = [
   "curvature_halo.glb",
   "gw_relay_antenna.glb",
   "pluto_vault_memorial.glb",
+  "pocket_universe_647.glb",
 ];
 const REQUIRED_REMASTERED_GLBS = new Set([
   "iss.glb",
@@ -58,6 +59,7 @@ const REQUIRED_REMASTERED_GLBS = new Set([
   "curvature_halo.glb",
   "gw_relay_antenna.glb",
   "pluto_vault_memorial.glb",
+  "pocket_universe_647.glb",
 ]);
 const CAD_LIMITS = new Map([
   ["dreadnought_hero.glb", 450_000],
@@ -71,6 +73,7 @@ const CAD_LIMITS = new Map([
   ["curvature_halo.glb", 450_000],
   ["gw_relay_antenna.glb", 260_000],
   ["pluto_vault_memorial.glb", 260_000],
+  ["pocket_universe_647.glb", 420_000],
 ]);
 const REQUIRED_TRACKS = [
   "interstellar.mp3",

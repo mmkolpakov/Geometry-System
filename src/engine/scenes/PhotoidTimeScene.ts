@@ -63,6 +63,7 @@ export class PhotoidTimeScene implements ISceneController {
   private debrisStream: THREE.Points;
   private debrisMat: THREE.ShaderMaterial;
   private companionStars: THREE.Mesh[] = [];
+  private companionBaseY: number[] = [];
 
   private dilationRoot = new THREE.Group();
   private clockRoot!: THREE.Group;
@@ -156,6 +157,7 @@ export class PhotoidTimeScene implements ISceneController {
       cMesh.add(ctx.createCoronaSprite(c.tempK, c.spriteSize, 0.45));
       this.starRoot.add(cMesh);
       this.companionStars.push(cMesh);
+      this.companionBaseY.push(c.pos[1]);
     }
 
     this.shockShell = new THREE.Mesh(
@@ -469,9 +471,10 @@ export class PhotoidTimeScene implements ISceneController {
       // 10.5s multi-stage core-outward disruption cycle
       const period = 10.5;
       const cycle = (simElapsed / period) % 1;
-      const approachFrac = Math.min(1, cycle / 0.18);
-      this.photoidGroup.visible = cycle < 0.21;
-      this.photoidGroup.position.set(-5.6 + approachFrac * 5.65, 0, 0);
+      // Pass continuously into the stellar core right at impact (no mid-air pause at x = +0.05)
+      const approachFrac = Math.min(1, cycle / 0.205);
+      this.photoidGroup.visible = cycle < 0.205;
+      this.photoidGroup.position.set(-5.6 + approachFrac * 5.62, 0, 0);
 
       const beamWidth = Math.max(
         0.12,
@@ -506,7 +509,10 @@ export class PhotoidTimeScene implements ISceneController {
             ? Math.max(0, 1 - breakoutPhase * 1.2) * rupturePhase
             : 0;
 
-      const starDissolved = metrics.canUnbindSun && breakoutPhase > 0.22;
+      const starDissolveT = metrics.canUnbindSun
+        ? THREE.MathUtils.smoothstep(breakoutPhase, 0.14, 0.26)
+        : 0;
+      const starDissolved = starDissolveT >= 0.99;
       this.starMesh.visible = !starDissolved;
       if (this.starMesh.visible) {
         const pulseAmt = metrics.canUnbindSun ? 0.05 : 0.012 * energyStrength;
@@ -523,7 +529,7 @@ export class PhotoidTimeScene implements ISceneController {
       }
 
       (this.starCorona.material as THREE.SpriteMaterial).opacity =
-        0.42 * (starDissolved ? 0.12 : 1.0);
+        0.42 * (1 - 0.88 * starDissolveT);
 
       // Volumetric exploding solar fireball + expanding blast shock ring
       const strength = energyStrength;
@@ -556,10 +562,10 @@ export class PhotoidTimeScene implements ISceneController {
       this.debrisStream.visible = metrics.canUnbindSun && breakoutPhase > 0.02 && breakoutPhase < 0.98;
       this.debrisMat.uniforms.uPostCycle.value = breakoutPhase;
 
-      // Subtle slow parallax drift on distant Trisolaran companion stars
+      // Subtle bounded parallax bob on distant companion stars (zero cumulative drift)
       for (let i = 0; i < this.companionStars.length; i++) {
         const cs = this.companionStars[i];
-        cs.position.y += Math.sin(elapsed * 0.25 + i * 2.1) * dt * 0.03;
+        cs.position.y = (this.companionBaseY[i] ?? 0) + Math.sin(elapsed * 0.25 + i * 2.1) * 0.05;
       }
     } else {
       // Mode B: Relativistic Time Dilation (SR velocity + Schwarzschild gravity well, clocks always visible)

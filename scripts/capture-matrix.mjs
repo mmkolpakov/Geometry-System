@@ -807,6 +807,7 @@ const MOTION_ACTS = [
   { id: "photoid-time", query: "lang=ru&act=photoid-time&depth=L2" },
   { id: "geometry-cosmos", query: "lang=ru&act=geometry-cosmos&depth=L2&curvature=1.0" },
   { id: "dimensions", query: "lang=ru&act=dimensions&depth=L2" },
+  { id: "pocket-universe", query: "lang=ru&act=pocket-universe&depth=L2" },
 ];
 
 async function computeFrameDiff(page, prevB64, curB64) {

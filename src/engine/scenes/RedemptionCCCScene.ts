@@ -345,14 +345,15 @@ export class RedemptionCCCScene implements ISceneController {
     this.cosmicWebPoints.frustumCulled = false;
     this.group.add(this.cosmicWebPoints);
 
-    // Planet Blue (DX3906) Sanctuary Orb orbiting along the 3D Aeon layer
-    const blueEarthTex = ctx.assets.loadImageTexture("./textures/earth.webp");
+    // Planet Blue (DX3906) alien ocean-archipelago sanctuary orb (no Earth continents)
     const blueCore = new THREE.Mesh(
       new THREE.SphereGeometry(0.24, 24, 18),
       new THREE.MeshStandardMaterial({
-        map: blueEarthTex,
-        color: "#6eb8ff",
-        roughness: 0.58,
+        map: ctx.assets.terrainPBR.map,
+        bumpMap: ctx.assets.rockyBumpTex,
+        bumpScale: 0.014,
+        color: "#4ea6e8",
+        roughness: 0.55,
         metalness: 0.08,
         emissive: "#164878",
         emissiveIntensity: 0.35,
@@ -491,8 +492,8 @@ export class RedemptionCCCScene implements ISceneController {
     this.cosmicWebMat.uniforms.uProgress.value = progress;
     this.cosmicWebMat.uniforms.uOpacity.value = view === "compactification" ? 0.22 : 0.36;
 
-    // Grounded Planet Blue (DX3906) sanctuary orb along the 3D aeon layer
-    this.planetBlueGroup.visible = view !== "compactification";
+    // Grounded Planet Blue (DX3906) sanctuary orb (hidden in compactification & CCC hourglass modes)
+    this.planetBlueGroup.visible = view === "calabi-yau";
     if (this.planetBlueGroup.visible) {
       const orbitR = 2.34;
       const orbitAng = elapsed * 0.26 + 0.6;
@@ -519,6 +520,8 @@ export class RedemptionCCCScene implements ISceneController {
       for (let h = 0; h < this.cccHawkingRings.length; h++) {
         const pulse = (state.cccProgress * 1.4 + h * 0.28 + elapsed * 0.12) % 1;
         this.cccHawkingRings[h].scale.setScalar(0.35 + pulse * 1.15);
+        (this.cccHawkingRings[h].material as THREE.MeshBasicMaterial).opacity =
+          0.76 * Math.sin(pulse * Math.PI);
       }
       const pPast = ctx.projectToScreen(this.tmpPosA.set(0, -2.05, 0));
       labelsOut.push({
