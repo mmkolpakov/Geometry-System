@@ -371,9 +371,17 @@ export class SustainedEnsemblePool {
       this.choirVoices.push({ oscA, oscB, sum, f1, f2, f3, env });
     }
 
-    // Solo Horn / Singing Lead channel & Solo Cello channel
-    this.leadVoice = this.createSoloChannel(busses.leadBus, -0.06, 1.0);
-    this.celloVoice = this.createSoloChannel(busses.celloBus, -0.26, 0.55);
+    // Solo Horn / Singing Lead channel & Solo Cello channel (balanced orchestral stage)
+    this.leadVoice = this.createSoloChannel(busses.leadBus, -0.10, 1.0);
+    this.celloVoice = this.createSoloChannel(busses.celloBus, 0.18, 0.65);
+  }
+
+  private foldHzToRange(hz: number, minHz: number, maxHz: number): number {
+    if (!Number.isFinite(hz) || hz <= 0) return minHz;
+    let out = hz;
+    while (out > maxHz) out *= 0.5;
+    while (out < minHz) out *= 2.0;
+    return Math.max(minHz, Math.min(maxHz, out));
   }
 
   private createSoloChannel(
@@ -406,7 +414,7 @@ export class SustainedEnsemblePool {
     env.gain.value = 0.0001;
 
     const pan = ctx.createStereoPanner();
-    pan.pan.value = panPos * vibratoScale;
+    pan.pan.value = panPos;
 
     oscA.connect(lp);
     oscB.connect(lp);
@@ -416,6 +424,7 @@ export class SustainedEnsemblePool {
 
     oscA.start();
     oscB.start();
+    void vibratoScale;
     return { oscA, oscB, lp, env, vibratoGain };
   }
 
@@ -449,7 +458,7 @@ export class SustainedEnsemblePool {
         continue;
       }
 
-      const hz = Math.max(40, Math.min(1800, chordHz[i]));
+      const hz = this.foldHzToRange(chordHz[i], 40, 1800);
       // Discrete step on wind-chest attack (zero pitch-glide siren!)
       v.oscA.frequency.setValueAtTime(hz, safeT);
       v.oscB.frequency.setValueAtTime(hz * 2.0, safeT);
@@ -459,9 +468,11 @@ export class SustainedEnsemblePool {
       v.lp.frequency.exponentialRampToValueAtTime(lpStart, safeT + Math.min(0.45, durSec * 0.35));
 
       const relAt = safeT + Math.max(0.25, durSec - 0.16);
+      const fadeStart = Math.max(this.ctx.currentTime, safeT - 0.01);
+      v.env.gain.setTargetAtTime(0.0001, fadeStart, 0.003);
       v.env.gain.setValueAtTime(0.0001, safeT);
       v.env.gain.linearRampToValueAtTime(perVoiceAmp, safeT + 0.065);
-      v.env.gain.setValueAtTime(perVoiceAmp * 0.9, relAt);
+      v.env.gain.linearRampToValueAtTime(perVoiceAmp * 0.9, relAt);
       v.env.gain.exponentialRampToValueAtTime(0.0001, relAt + 0.22);
     }
   }
@@ -494,7 +505,7 @@ export class SustainedEnsemblePool {
         continue;
       }
 
-      const hz = Math.max(55, Math.min(1800, chordHz[i]));
+      const hz = this.foldHzToRange(chordHz[i], 55, 1800);
       // CS-80 subtle pitch ribbon grace (2.5% drift settling cleanly in 60ms)
       const ribbonHz = cs80BrassAmt > 0.25 ? hz * 0.985 : hz;
       v.oscA.frequency.setValueAtTime(ribbonHz, safeT);
@@ -511,9 +522,11 @@ export class SustainedEnsemblePool {
 
       const att = 0.14 + (1 - Math.min(1, cs80BrassAmt)) * 0.18;
       const relAt = safeT + Math.max(att + 0.08, durSec - 0.18);
+      const fadeStart = Math.max(this.ctx.currentTime, safeT - 0.01);
+      v.env.gain.setTargetAtTime(0.0001, fadeStart, 0.003);
       v.env.gain.setValueAtTime(0.0001, safeT);
       v.env.gain.linearRampToValueAtTime(perVoiceAmp, safeT + att);
-      v.env.gain.setValueAtTime(perVoiceAmp * 0.86, relAt);
+      v.env.gain.linearRampToValueAtTime(perVoiceAmp * 0.86, relAt);
       v.env.gain.exponentialRampToValueAtTime(0.0001, relAt + 0.26);
     }
   }
@@ -535,14 +548,16 @@ export class SustainedEnsemblePool {
         continue;
       }
 
-      const hz = Math.max(130, Math.min(920, chordHz[i]));
+      const hz = this.foldHzToRange(chordHz[i], 130, 920);
       v.oscA.frequency.setValueAtTime(hz, safeT);
       v.oscB.frequency.setValueAtTime(hz, safeT);
 
       const relAt = safeT + Math.max(0.28, durSec - 0.2);
+      const fadeStart = Math.max(this.ctx.currentTime, safeT - 0.01);
+      v.env.gain.setTargetAtTime(0.0001, fadeStart, 0.003);
       v.env.gain.setValueAtTime(0.0001, safeT);
       v.env.gain.linearRampToValueAtTime(perVoiceAmp, safeT + 0.24);
-      v.env.gain.setValueAtTime(perVoiceAmp * 0.88, relAt);
+      v.env.gain.linearRampToValueAtTime(perVoiceAmp * 0.88, relAt);
       v.env.gain.exponentialRampToValueAtTime(0.0001, relAt + 0.28);
     }
   }
@@ -560,10 +575,10 @@ export class SustainedEnsemblePool {
     const ch = kind === "cello" ? this.celloVoice : this.leadVoice;
     const clampedHz =
       kind === "horn"
-        ? Math.max(145, Math.min(698, hz)) // strict F3..F5 French horn range
+        ? this.foldHzToRange(hz, 145, 698) // harmonic octave fold into F3..F5 French horn range
         : kind === "cello"
-          ? Math.max(65, Math.min(349, hz)) // strict C2..F4 cello range
-          : Math.max(196, Math.min(1175, hz)); // warm cantabile G3..D6
+          ? this.foldHzToRange(hz, 65, 349) // harmonic octave fold into C2..F4 cello range
+          : this.foldHzToRange(hz, 196, 1175); // harmonic octave fold into G3..D6
 
     ch.oscA.frequency.cancelScheduledValues(safeT);
     ch.oscB.frequency.cancelScheduledValues(safeT);
@@ -571,8 +586,14 @@ export class SustainedEnsemblePool {
     ch.env.gain.cancelScheduledValues(safeT);
     ch.vibratoGain.gain.cancelScheduledValues(safeT);
 
-    if (fromHz > 20 && Math.abs(fromHz - clampedHz) > 0.5) {
-      const startHz = Math.max(55, Math.min(1200, fromHz));
+    const isLegato = fromHz > 20 && Math.abs(fromHz - clampedHz) > 0.5;
+    if (isLegato) {
+      const startHz =
+        kind === "horn"
+          ? this.foldHzToRange(fromHz, 145, 698)
+          : kind === "cello"
+            ? this.foldHzToRange(fromHz, 65, 349)
+            : this.foldHzToRange(fromHz, 196, 1175);
       ch.oscA.frequency.setValueAtTime(startHz, safeT);
       ch.oscB.frequency.setValueAtTime(startHz, safeT);
       ch.oscA.frequency.exponentialRampToValueAtTime(clampedHz, safeT + 0.065);
@@ -590,14 +611,18 @@ export class SustainedEnsemblePool {
     ch.lp.frequency.exponentialRampToValueAtTime(Math.max(360, baseCut * 1.25), safeT + Math.max(0.24, durSec));
 
     ch.vibratoGain.gain.setValueAtTime(0, safeT);
-    ch.vibratoGain.gain.linearRampToValueAtTime(kind === "horn" ? 5.5 : 8.5, safeT + Math.min(0.28, durSec * 0.45));
+    ch.vibratoGain.gain.linearRampToValueAtTime(kind === "horn" ? 5.5 : kind === "cello" ? 5.8 : 8.5, safeT + Math.min(0.28, durSec * 0.45));
 
     const safeAmp = safeExpTarget(amp);
     const att = kind === "cello" ? 0.075 : 0.045;
     const relAt = safeT + Math.max(att + 0.04, durSec - 0.08);
-    ch.env.gain.setValueAtTime(0.0001, safeT);
+    if (!isLegato) {
+      const fadeStart = Math.max(this.ctx.currentTime, safeT - 0.01);
+      ch.env.gain.setTargetAtTime(0.0001, fadeStart, 0.003);
+      ch.env.gain.setValueAtTime(0.0001, safeT);
+    }
     ch.env.gain.linearRampToValueAtTime(safeAmp, safeT + att);
-    ch.env.gain.setValueAtTime(safeAmp * 0.88, relAt);
+    ch.env.gain.linearRampToValueAtTime(safeAmp * 0.88, relAt);
     ch.env.gain.exponentialRampToValueAtTime(0.0001, relAt + 0.14);
   }
 
@@ -813,7 +838,7 @@ export function playBraaam(
   const safeAmp = safeExpTarget(amp);
   env.gain.setValueAtTime(0.0001, safeT);
   env.gain.linearRampToValueAtTime(safeAmp, safeT + 0.085);
-  env.gain.setValueAtTime(safeAmp * 0.85, safeT + 0.45);
+  env.gain.linearRampToValueAtTime(safeAmp * 0.85, safeT + 0.45);
   env.gain.exponentialRampToValueAtTime(0.0001, safeT + 2.55);
 
   o1.connect(shaper);

@@ -252,21 +252,21 @@ export interface PocketMassLedgerResult {
 
 /**
  * Couple pocket-universe mass withdrawal (Mini-Universe 647) directly to a borderline
- * closed parent universe (baseline Omega_m0 = 1.68, Omega_DE = 0.14, w0 = -0.45, wa = -0.75).
- * Withdrawing too much mass drops Omega_m below the turnaround threshold -> Eternal expansion!
+ * closed parent universe (baseline Omega_m0 = 1.28, Omega_DE = 0).
+ * Withdrawing > ~21.9% mass drops Omega_tot below Omega_crit = 1 -> Eternal coasting expansion!
  */
 export function evaluatePocketMassLedger(
   massWithdrawnPct: number,
 ): PocketMassLedgerResult {
   const pct = Math.max(0, Math.min(45, massWithdrawnPct));
-  const baseOmegaM = 1.68;
+  const baseOmegaM = 1.28;
   const effectiveOmegaM = baseOmegaM * (1 - pct / 100);
-  const omegaL = 0.14;
+  const omegaL = 0;
   const track = integrateCosmology({
     omegaM: effectiveOmegaM,
     omegaL,
-    w0: -0.45,
-    wa: -0.75,
+    w0: -1.0,
+    wa: 0.0,
     h0KmSMpc: 67.4,
   });
   return {

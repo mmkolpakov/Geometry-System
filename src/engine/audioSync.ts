@@ -108,7 +108,7 @@ export function syncAudioFromState(state: ObservatoryState): void {
         state.dimMode === "flatten2d" && state.flattenProgress > 0.7 ? "foil" : "";
       break;
     case "pocket-universe":
-      tension = state.pocketMassWithdrawnPct > 50 ? 0.62 : 0.32;
+      tension = state.pocketMassWithdrawnPct > 21 ? 0.62 : 0.32;
       break;
     case "redemption-time":
       tension = clamp(0.42 + state.cccProgress * 0.48, 0.32, 0.92);

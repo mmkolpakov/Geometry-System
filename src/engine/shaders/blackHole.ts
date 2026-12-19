@@ -264,6 +264,7 @@ export function createGargantuaBlackHole(
     },
     transparent: true,
     premultipliedAlpha: true,
+    depthTest: false,
     depthWrite: false,
     side: THREE.BackSide,
   });
@@ -271,6 +272,6 @@ export function createGargantuaBlackHole(
     new THREE.SphereGeometry(proxyRadius, 40, 28),
     mat,
   );
-  mesh.renderOrder = 2;
+  mesh.renderOrder = 1;
   return { mesh, material: mat };
 }

@@ -749,6 +749,12 @@ export class GeometryCosmosScene implements ISceneController {
       for (let ia = 0; ia <= CURVATURE_ANG_SEGS; ia++) {
         nrmAttr.setXYZ(ia, 0, 1, 0);
       }
+      if (!gwActive && K > 0.99) {
+        const southOffset = CURVATURE_RAD_SEGS * (CURVATURE_ANG_SEGS + 1);
+        for (let ia = 0; ia <= CURVATURE_ANG_SEGS; ia++) {
+          nrmAttr.setXYZ(southOffset + ia, 0, -1, 0);
+        }
+      }
       nrmAttr.needsUpdate = true;
       geo.computeBoundingSphere();
 

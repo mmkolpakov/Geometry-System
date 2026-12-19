@@ -787,7 +787,7 @@ export class DropletQCDScene implements ISceneController {
     const f = this.fleetHandle;
     let hadNear = false;
     for (let i = 0; i < this.nearHitAt.length; i++) {
-      if (this.nearHitAt[i] >= 0) {
+      if (this.nearHitAt[i] !== -1) {
         hadNear = true;
         this.nearHitAt[i] = -1;
         const pos = f.nearBasePositions[i];
@@ -825,7 +825,7 @@ export class DropletQCDScene implements ISceneController {
     const colAttr = f.farDrives.geometry.getAttribute("color") as THREE.BufferAttribute;
     const colArr = colAttr.array as Float32Array;
     for (let j = 0; j < this.farHitAt.length; j++) {
-      if (this.farHitAt[j] >= 0) {
+      if (this.farHitAt[j] !== -1) {
         hadFar = true;
         this.farHitAt[j] = -1;
         const bp = f.farBasePositions[j];
@@ -940,14 +940,15 @@ export class DropletQCDScene implements ISceneController {
 
     if (view !== this.lastView) {
       this.lastView = view;
+      ctx.setCameraLimits(0.22, view === "pasta" ? 10.5 : 60);
       if (view === "pasta") {
         ctx.flyToPoint(new THREE.Vector3(0, 0, 0), 4.2);
       } else if (scenario === "inspect") {
         ctx.flyToPoint(new THREE.Vector3(0, 0, 0), 2.35);
       } else {
         const t = new THREE.Vector3(...this.camera.target);
-        const d = new THREE.Vector3(...this.camera.pos).distanceTo(t);
-        ctx.flyToPoint(t, d);
+        const dir = new THREE.Vector3(...this.camera.pos).sub(t);
+        ctx.flyToPoint(t, dir.length(), dir);
       }
     }
 
@@ -964,8 +965,8 @@ export class DropletQCDScene implements ISceneController {
           ctx.flyToPoint(new THREE.Vector3(0, 0, 0), 2.35);
         } else if (prev === "inspect") {
           const t = new THREE.Vector3(...this.camera.target);
-          const d = new THREE.Vector3(...this.camera.pos).distanceTo(t);
-          ctx.flyToPoint(t, d);
+          const dir = new THREE.Vector3(...this.camera.pos).sub(t);
+          ctx.flyToPoint(t, dir.length(), dir);
         }
       }
       this.fleetGroup.visible = isBattle;
@@ -1056,7 +1057,7 @@ export class DropletQCDScene implements ISceneController {
         let nearDirty = false;
         for (let i = 0; i < fh.nearBasePositions.length; i++) {
           const bp = fh.nearBasePositions[i];
-          if (this.nearHitAt[i] < 0) {
+          if (this.nearHitAt[i] === -1) {
             const d2 = (bp.x - dxPos) ** 2 + (bp.y - dyPos) ** 2 + (bp.z - dzPos) ** 2;
             if (d2 < nearKillSq) {
               this.nearHitAt[i] = elapsed;
@@ -1065,18 +1066,20 @@ export class DropletQCDScene implements ISceneController {
           }
           if (this.nearHitAt[i] >= 0) {
             nearDirty = true;
-            const age = Math.min(4.0, elapsed - this.nearHitAt[i]);
+            const rawAge = elapsed - this.nearHitAt[i];
+            const age = Math.min(4.0, rawAge);
             const sc = fh.nearScales[i];
             const spinDir = i % 2 === 0 ? 1 : -1;
+            const baseRot = fh.nearBaseRots[i] ?? fh.shipEuler;
             this.tmpDummy.position.set(
               bp.x + Math.sin(i * 1.7) * age * 0.08,
               bp.y - age * 0.06,
               bp.z - age * 0.07,
             );
             this.tmpDummy.rotation.set(
-              fh.shipEuler.x + age * 0.55 * spinDir,
-              fh.shipEuler.y + age * 0.35,
-              fh.shipEuler.z - age * 0.48 * spinDir,
+              baseRot.x + age * 0.55 * spinDir,
+              baseRot.y + age * 0.35,
+              baseRot.z - age * 0.48 * spinDir,
             );
             this.tmpDummy.scale.setScalar(sc);
             this.tmpDummy.updateMatrix();
@@ -1089,6 +1092,7 @@ export class DropletQCDScene implements ISceneController {
             this.tmpDummy.scale.setScalar(0.0001);
             this.tmpDummy.updateMatrix();
             fh.fleetPlumes.setMatrixAt(i, this.tmpDummy.matrix);
+            if (rawAge >= 4.0) this.nearHitAt[i] = -2;
           }
         }
         if (nearDirty) {
@@ -1105,7 +1109,7 @@ export class DropletQCDScene implements ISceneController {
         const farColArr = farColAttr.array as Float32Array;
         for (let j = 0; j < fh.farBasePositions.length; j++) {
           const bp = fh.farBasePositions[j];
-          if (this.farHitAt[j] < 0) {
+          if (this.farHitAt[j] === -1) {
             const d2 = (bp.x - dxPos) ** 2 + (bp.y - dyPos) ** 2 + (bp.z - dzPos) ** 2;
             if (d2 < farKillSq) {
               this.farHitAt[j] = elapsed;
@@ -1118,14 +1122,15 @@ export class DropletQCDScene implements ISceneController {
             const clampedAge = Math.min(4.0, age);
             const sc = fh.farScales[j];
             const spinDir = j % 2 === 0 ? 1 : -1;
+            const baseRot = fh.farBaseRots[j] ?? fh.shipEuler;
             const driftX = bp.x + Math.sin(j * 2.1) * clampedAge * 0.06;
             const driftY = bp.y - clampedAge * 0.05;
             const driftZ = bp.z - clampedAge * 0.06;
             this.tmpDummy.position.set(driftX, driftY, driftZ);
             this.tmpDummy.rotation.set(
-              fh.shipEuler.x + clampedAge * 0.72 * spinDir,
-              fh.shipEuler.y + clampedAge * 0.44,
-              fh.shipEuler.z - clampedAge * 0.62 * spinDir,
+              baseRot.x + clampedAge * 0.72 * spinDir,
+              baseRot.y + clampedAge * 0.44,
+              baseRot.z - clampedAge * 0.62 * spinDir,
             );
             this.tmpDummy.scale.setScalar(sc * 0.92);
             this.tmpDummy.updateMatrix();
@@ -1146,6 +1151,7 @@ export class DropletQCDScene implements ISceneController {
               farColArr[3 * j + 1] = 0;
               farColArr[3 * j + 2] = 0;
             }
+            if (age >= 4.0) this.farHitAt[j] = -2;
           }
         }
         if (farDirty) {
@@ -1162,7 +1168,7 @@ export class DropletQCDScene implements ISceneController {
         }
         for (let aIdx = 0; aIdx < this.shipAnchorNearIndices.length; aIdx++) {
           const nearIdx = this.shipAnchorNearIndices[aIdx];
-          if (this.nearHitAt[nearIdx] >= 0) continue;
+          if (this.nearHitAt[nearIdx] !== -1) continue;
           const srcPos = this.shipAnchors[fh.heroGroups.length + aIdx];
           if (srcPos && srcPos.distanceToSquared(this.tmpDropletPos) > 2.2) {
             activeFireSources.push(srcPos);

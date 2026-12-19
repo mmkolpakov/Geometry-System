@@ -95,7 +95,6 @@ export function createCathedralImpulse(ctx: AudioContext, durationSec = 4.4): Au
   let seedR = 20261216;
   let lpL = 0;
   let lpR = 0;
-  const haasSamples = Math.floor(0.0085 * sr);
 
   for (let i = 0; i < length; i++) {
     const tNorm = i / length;
@@ -113,8 +112,7 @@ export function createCathedralImpulse(ctx: AudioContext, durationSec = 4.4): Au
     lpR = lpR + hfCoeff * (nR - lpR);
 
     left[i] += lpL * decay * fadeIn * 0.42;
-    const rIdx = Math.min(length - 1, i + haasSamples);
-    right[rIdx] += lpR * decay * fadeIn * 0.42;
+    right[i] += lpR * decay * fadeIn * 0.42;
   }
 
   return impulse;

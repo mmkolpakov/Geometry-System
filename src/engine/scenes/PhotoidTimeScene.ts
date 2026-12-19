@@ -75,6 +75,7 @@ export class PhotoidTimeScene implements ISceneController {
   private clockInnerPivot = new THREE.Group();
   private innerClockAngle = 0;
   private gargantuaHandle: GargantuaHandle;
+  private horizonOccluder!: THREE.Mesh;
   private gargantuaGroup = new THREE.Group();
   private tmpClockPosA = new THREE.Vector3();
   private tmpClockPosB = new THREE.Vector3();
@@ -324,12 +325,12 @@ export class PhotoidTimeScene implements ISceneController {
       ctx.assets.milkyWayTex,
     );
     // Invisible depth-only event-horizon occluder so orbiting clock hands never render in front of the shadow when behind z < 0
-    const horizonOccluder = new THREE.Mesh(
+    this.horizonOccluder = new THREE.Mesh(
       new THREE.SphereGeometry(1.04, 24, 16),
       new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: true }),
     );
-    horizonOccluder.renderOrder = 0;
-    this.gargantuaGroup.add(horizonOccluder, this.gargantuaHandle.mesh);
+    this.horizonOccluder.renderOrder = 0;
+    this.gargantuaGroup.add(this.horizonOccluder, this.gargantuaHandle.mesh);
     this.gargantuaGroup.position.set(0, 0, 0);
     this.gargantuaGroup.rotation.z = -0.14;
     this.gargantuaGroup.scale.setScalar(0.72);
@@ -390,7 +391,13 @@ export class PhotoidTimeScene implements ISceneController {
 
     const outerHand = new THREE.Mesh(
       new THREE.SphereGeometry(0.09, 16, 12),
-      new THREE.MeshBasicMaterial({ color: new THREE.Color(1.45, 1.12, 0.56) }),
+      new THREE.MeshBasicMaterial({
+        color: new THREE.Color(1.45, 1.12, 0.56),
+        transparent: true,
+        opacity: 1,
+        depthTest: true,
+        depthWrite: true,
+      }),
     );
     outerHand.position.set(2.46, 0, 0);
     const outerBar = new THREE.Mesh(
@@ -408,7 +415,13 @@ export class PhotoidTimeScene implements ISceneController {
 
     this.innerHand = new THREE.Mesh(
       new THREE.SphereGeometry(0.082, 16, 12),
-      new THREE.MeshBasicMaterial({ color: new THREE.Color(0.65, 1.32, 1.62) }),
+      new THREE.MeshBasicMaterial({
+        color: new THREE.Color(0.65, 1.32, 1.62),
+        transparent: true,
+        opacity: 1,
+        depthTest: true,
+        depthWrite: true,
+      }),
     );
     this.innerHand.position.set(2.05, 0, 0);
     this.innerBar = new THREE.Mesh(
@@ -426,6 +439,11 @@ export class PhotoidTimeScene implements ISceneController {
     this.clockInnerPivot.add(this.innerHand, this.innerBar);
 
     clockRoot.add(this.clockOuterPivot, this.clockInnerPivot);
+    clockRoot.traverse((obj) => {
+      if ((obj as THREE.Mesh).isMesh || (obj as THREE.Line).isLine) {
+        obj.renderOrder = 3;
+      }
+    });
     this.dilationRoot.visible = false;
   }
 
@@ -608,6 +626,7 @@ export class PhotoidTimeScene implements ISceneController {
       // Mode B: Relativistic Time Dilation (SR velocity + Schwarzschild gravity well, clocks always visible)
       const rs = state.dilationRsRatio;
       this.gargantuaGroup.visible = rs > 0.02;
+      this.horizonOccluder.visible = rs > 0.08;
       this.clockRoot.visible = true;
       if (this.gargantuaGroup.visible) {
         this.gargantuaHandle.material.uniforms.uTime.value = elapsed;

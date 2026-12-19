@@ -231,12 +231,30 @@ export function integrateCosmology(params: CosmologyParams): CosmologyTrack {
     }
   }
 
-  const fate: CosmologyTrack["fate"] =
-    turnedAround || v < 0
-      ? "recollapsing"
-      : finalAccel > 1e-6
-        ? "accelerating"
-        : "coasting";
+  let willRecollapse = turnedAround || v < 0;
+  if (!willRecollapse) {
+    // Analytic Friedmann E^2(a) <= 0 root check across a in [1, 10^4] prevents 55 Gyr horizon false-negatives
+    for (let k = 1; k <= 120; k++) {
+      const aProbe = Math.pow(10, (4 * k) / 120);
+      const invA = 1 / aProbe;
+      const invA2 = invA * invA;
+      const e2 =
+        omegaR * invA2 * invA2 +
+        omegaM * invA2 * invA +
+        omegaK * invA2 +
+        omegaDeOfA(aProbe);
+      if (e2 <= 0) {
+        willRecollapse = true;
+        break;
+      }
+    }
+  }
+
+  const fate: CosmologyTrack["fate"] = willRecollapse
+    ? "recollapsing"
+    : finalAccel > 1e-6
+      ? "accelerating"
+      : "coasting";
 
   return { points: [...past, ...future], omegaK, fate };
 }

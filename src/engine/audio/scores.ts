@@ -232,7 +232,7 @@ function createInterstellarScore(): ConcertScore {
       organRegister: "full",
       celloSustain: 50,
     }),
-    bar(52, 40, Em7, cellB, [m(77, 4, 0.96, true, "horn"), null, null, null, m(76, 2, 0.88, true, "horn"), null], {
+    bar(52, 40, Em7, cellB, [m(76, 4, 0.96, true, "horn"), null, null, null, m(74, 2, 0.88, true, "horn"), null], {
       bellMidi: bellB,
       bassPattern: [40, null, 47, 52, null, 47],
       drums: dBuild,
@@ -1055,6 +1055,34 @@ function createGlassScore(): ConcertScore {
   return { id: "glass-minimal", flavor: "glass-minimal", bars };
 }
 
+function adaptScoreMeter(
+  score: ConcertScore,
+  id: string,
+  flavor: MusicFlavor,
+  targetSteps: number,
+): ConcertScore {
+  const fit = <T,>(arr: readonly T[] | undefined, fill: T): T[] | undefined => {
+    if (!arr) return undefined;
+    if (arr.length === targetSteps) return [...arr];
+    if (arr.length > targetSteps) return arr.slice(0, targetSteps);
+    return [...arr, ...Array.from({ length: targetSteps - arr.length }, () => fill)];
+  };
+  return {
+    id,
+    flavor,
+    bars: score.bars.map((b) => ({
+      ...b,
+      ostinatoMidi: fit(b.ostinatoMidi, null) ?? [],
+      bellMidi: fit(b.bellMidi, null),
+      bassPattern: fit(b.bassPattern, null),
+      guitarMidi: fit(b.guitarMidi, null),
+      melody: fit(b.melody, null) ?? [],
+      counter: fit(b.counter, null),
+      drums: fit(b.drums, "H" as DrumToken),
+    })),
+  };
+}
+
 const CORE_SCORES: Record<MusicFlavor, ConcertScore> = {
   interstellar: createInterstellarScore(),
   "vangelis-cosmos": createVangelisScore(),
@@ -1062,8 +1090,8 @@ const CORE_SCORES: Record<MusicFlavor, ConcertScore> = {
   "solaris-80s": createSolarisScore(),
   "glass-minimal": createGlassScore(),
   "red-coast-elegy": { ...createSolarisScore(), id: "red-coast-elegy", flavor: "red-coast-elegy" },
-  "droplet-menace": { ...createKinoScore(), id: "droplet-menace", flavor: "droplet-menace" },
-  "bunker-requiem": { ...createInterstellarScore(), id: "bunker-requiem", flavor: "bunker-requiem" },
+  "droplet-menace": adaptScoreMeter(createKinoScore(), "droplet-menace", "droplet-menace", 6),
+  "bunker-requiem": adaptScoreMeter(createInterstellarScore(), "bunker-requiem", "bunker-requiem", 7),
   "arrival-eternity": { ...createVangelisScore(), id: "arrival-eternity", flavor: "arrival-eternity" },
 };
 

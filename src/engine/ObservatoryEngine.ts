@@ -188,10 +188,17 @@ export class ObservatoryEngine {
       },
       restoreAfterXR: (savedPos, savedTarget) => {
         this.camera.position.copy(savedPos);
+        this.camera.fov = this.controllers.get(this.lastAct)?.camera.fov ?? 44;
         this.cameraRig.controls.target.copy(savedTarget);
         this.cameraRig.controls.update();
+        this.lastRenderW = 0;
+        this.lastRenderH = 0;
         this.resizeDirty = true;
         this.applyPendingResize();
+      },
+      getActCameraPreset: (act) => {
+        const ctrl = this.controllers.get(act);
+        return ctrl ? { pos: ctrl.camera.pos, target: ctrl.camera.target } : null;
       },
       isSoftwareRenderer: isSw,
     });
@@ -742,7 +749,8 @@ export class ObservatoryEngine {
       if (dprChanged) this.composer.setPixelRatio(dpr);
       this.composer.setSize(w, h);
     }
-    const bloomScale = this.ctx.isSoftwareRenderer ? 0.25 : 0.5;
+    // UnrealBloomPass.setSize internally halves dimensions once; pass 0.5x (SW) / 1.0x (HW)
+    const bloomScale = this.ctx.isSoftwareRenderer ? 0.5 : 1.0;
     const bloomDpr = Math.min(dpr, 1.5);
     this.bloomPass?.setSize(
       Math.max(1, Math.floor(w * bloomDpr * bloomScale)),
@@ -874,6 +882,8 @@ export class ObservatoryEngine {
   private onContextRestored = (): void => {
     this.contextLost = false;
     this.prevFrameMs = performance.now();
+    this.lastRenderW = 0;
+    this.lastRenderH = 0;
     this.resizeDirty = true;
     this.assets.regenerateEnvMap(this.renderer, (envMap) => {
       if (!this.disposed) this.scene.environment = envMap;

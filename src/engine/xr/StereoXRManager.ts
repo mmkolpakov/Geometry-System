@@ -153,6 +153,9 @@ export interface StereoXRCallbacks {
   getControlsTarget: (out: THREE.Vector3) => THREE.Vector3;
   setControlsEnabled: (enabled: boolean) => void;
   restoreAfterXR: (savedPos: THREE.Vector3, savedTarget: THREE.Vector3) => void;
+  getActCameraPreset?: (
+    act: ActId,
+  ) => { pos: [number, number, number]; target: [number, number, number] } | null;
   isSoftwareRenderer: boolean;
 }
 
@@ -517,8 +520,15 @@ export class StereoXRManager {
     if (!this.renderer.xr.isPresenting) return;
     if (state.act !== this.lastXrAct) {
       this.lastXrAct = state.act;
-      this.callbacks.getControlsTarget(this.tmpTarget);
-      this.positionRigForAct(state.act, this.savedCamPos, this.tmpTarget);
+      const preset = this.callbacks.getActCameraPreset?.(state.act);
+      if (preset) {
+        this.tmpDir.set(...preset.pos);
+        this.tmpTarget.set(...preset.target);
+        this.positionRigForAct(state.act, this.tmpDir, this.tmpTarget);
+      } else {
+        this.callbacks.getControlsTarget(this.tmpTarget);
+        this.positionRigForAct(state.act, this.savedCamPos, this.tmpTarget);
+      }
     }
     this.updateVrHudSlate(state);
 
@@ -558,6 +568,12 @@ export class StereoXRManager {
     aspectFactor: number,
   ): void {
     camera.clearViewOffset();
+    const reversedBuf = this.renderer.state.buffers.depth.getReversed();
+    const camWithRev = camera as CameraWithReversedDepth;
+    if (Boolean(camWithRev._reversedDepth) !== reversedBuf) {
+      camWithRev._reversedDepth = reversedBuf;
+      camera.updateProjectionMatrix();
+    }
     const focusDist = Math.max(0.5, camera.position.distanceTo(target));
     camera.focus = focusDist;
     this.stereoCamera.aspect = aspectFactor;
@@ -571,17 +587,20 @@ export class StereoXRManager {
 
     // Preserve Three.js r187 reversed depth flag so WebGLRenderer never calls updateProjectionMatrix()
     // and destroys Paul Bourke's off-axis frustum shear on cameraL / cameraR.
-    const rev = Boolean((camera as CameraWithReversedDepth)._reversedDepth);
     const camL = this.stereoCamera.cameraL as CameraWithReversedDepth;
     const camR = this.stereoCamera.cameraR as CameraWithReversedDepth;
-    camL._reversedDepth = rev;
-    camR._reversedDepth = rev;
+    camL._reversedDepth = reversedBuf;
+    camR._reversedDepth = reversedBuf;
+    camL.aspect = camera.aspect * aspectFactor;
+    camR.aspect = camera.aspect * aspectFactor;
     camL.near = camera.near;
     camL.far = camera.far;
     camL.fov = camera.fov;
     camR.near = camera.near;
     camR.far = camera.far;
     camR.fov = camera.fov;
+    camL.projectionMatrixInverse.copy(camL.projectionMatrix).invert();
+    camR.projectionMatrixInverse.copy(camR.projectionMatrix).invert();
   }
 
   renderSBS(

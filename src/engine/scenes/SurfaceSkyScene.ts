@@ -344,13 +344,18 @@ export class SurfaceSkyScene implements ISceneController {
     const cTmp = new THREE.Color();
 
     for (let i = 0; i < posAttr.count; i++) {
-      let x = posAttr.getX(i);
-      let z = posAttr.getZ(i);
+      const gx = posAttr.getX(i);
+      const gz = posAttr.getZ(i);
+      // Injective elliptical square-to-disk mapping prevents 21.5% corner collapse at r = 120
+      const uSq = THREE.MathUtils.clamp(gx / 120, -1, 1);
+      const vSq = THREE.MathUtils.clamp(gz / 120, -1, 1);
+      const rDisk = 136;
+      let x = uSq * Math.sqrt(Math.max(0, 1 - 0.5 * vSq * vSq)) * rDisk;
+      let z = vSq * Math.sqrt(Math.max(0, 1 - 0.5 * uSq * uSq)) * rDisk;
       const lenXZ = Math.hypot(x, z);
       if (lenXZ > 1e-4) {
-        const rMax = 120;
-        const rNorm = Math.min(1, lenXZ / rMax);
-        const rNew = Math.pow(rNorm, 1.55) * rMax;
+        const rNorm = Math.min(1, lenXZ / rDisk);
+        const rNew = Math.pow(rNorm, 1.55) * rDisk;
         x *= rNew / lenXZ;
         z *= rNew / lenXZ;
         posAttr.setX(i, x);
@@ -1234,6 +1239,10 @@ export class SurfaceSkyScene implements ISceneController {
         dust.scale.set(1.55 + speedKick * 1.05, 0.78 + speedKick * 0.42, 1);
       }
     }
+  }
+
+  onResize(dpr: number): void {
+    this.trisolarisStarsMat.uniforms.uPixelRatio.value = Math.min(dpr, 2);
   }
 
   dispose(ctx: EngineContext): void {

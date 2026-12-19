@@ -127,6 +127,8 @@ export class PocketUniverseScene implements ISceneController {
 
   private disposed = false;
   private lastThroat = -1;
+  private lastWithdrawnPct = -1;
+  private cachedRecollapse = true;
   private lastFateRecollapse: boolean | null = null;
   private lastViewIsPortal: boolean | null = null;
   private streamPhase = 0;
@@ -279,6 +281,7 @@ export class PocketUniverseScene implements ISceneController {
         uThroatB0: { value: 0.55 },
         uRecollapse: { value: 1.0 },
         uPortalCenter: { value: new THREE.Vector3(0, 0, 0) },
+        uPortalScale: { value: 1.0 },
         uStarEnvMap: { value: ctx.assets.milkyWayTex },
         uHasStarEnv: { value: ctx.assets.milkyWayTex.image ? 1 : 0 },
       },
@@ -441,12 +444,11 @@ export class PocketUniverseScene implements ISceneController {
       const r = b0 + (this.rMax - b0) * t * t;
       const y = (s >= 0 ? 1 : -1) * morrisThorneEmbeddingZ(r, b0);
 
-      // Analytic Flamm paraboloid meridian normal without singularity at s = 0
-      const drDs = drCoeff * t;
+      // Exact C-infinity signed Flamm paraboloid meridian normal across the throat (s = 0)
+      const drDs = drCoeff * s;
       const dyDs = dyCoeff;
-      const signS = s >= 0 ? 1 : -1;
       const nLen = Math.max(1e-6, Math.hypot(dyDs, drDs));
-      const nr = -signS * (dyDs / nLen);
+      const nr = -dyDs / nLen;
       const ny = drDs / nLen;
 
       for (let ia = 0; ia <= ANGULAR_SEGS; ia++) {
@@ -505,10 +507,16 @@ export class PocketUniverseScene implements ISceneController {
       this.updateThroatInPlace(b0);
     }
 
-    const ledger = evaluatePocketMassLedger(state.pocketMassWithdrawnPct);
-    if (ledger.recollapsePreserved !== this.lastFateRecollapse) {
-      this.lastFateRecollapse = ledger.recollapsePreserved;
-      this.updateSheetColors(ledger.recollapsePreserved);
+    if (state.pocketMassWithdrawnPct !== this.lastWithdrawnPct) {
+      this.lastWithdrawnPct = state.pocketMassWithdrawnPct;
+      this.cachedRecollapse = evaluatePocketMassLedger(
+        state.pocketMassWithdrawnPct,
+      ).recollapsePreserved;
+    }
+    const recollapsePreserved = this.cachedRecollapse;
+    if (recollapsePreserved !== this.lastFateRecollapse) {
+      this.lastFateRecollapse = recollapsePreserved;
+      this.updateSheetColors(recollapsePreserved);
     }
 
     // Update orbiting miniature artificial sun across warm pastoral sky arc
@@ -518,8 +526,8 @@ export class PocketUniverseScene implements ISceneController {
     const sz = Math.sin(sunArc) * 0.55 - 0.18;
     this.miniSunMesh.position.set(sx, sy, sz);
     this.miniSunLight.position.set(sx * 2.1, sy * 2.4, sz * 2.1 + 0.8);
-    this.miniSunLight.intensity = ledger.recollapsePreserved ? 2.35 : 1.75;
-    this.hemiLight.intensity = ledger.recollapsePreserved ? 0.78 : 0.52;
+    this.miniSunLight.intensity = recollapsePreserved ? 2.35 : 1.75;
+    this.hemiLight.intensity = recollapsePreserved ? 0.78 : 0.52;
 
     // Gentle living aquatic fish motion inside the constant 5-kg crystal ecosphere
     this.ecoFishPivot.rotation.y = elapsed * 0.95;
@@ -549,7 +557,8 @@ export class PocketUniverseScene implements ISceneController {
     this.portalApertureMesh.getWorldPosition(this.gateWorldPos);
     this.portalMat.uniforms.uTime.value = elapsed;
     this.portalMat.uniforms.uThroatB0.value = b0;
-    this.portalMat.uniforms.uRecollapse.value = ledger.recollapsePreserved ? 1.0 : 0.0;
+    this.portalMat.uniforms.uPortalScale.value = isPortal ? 1.0 : 0.42;
+    this.portalMat.uniforms.uRecollapse.value = recollapsePreserved ? 1.0 : 0.0;
     this.portalMat.uniforms.uPortalCenter.value.copy(this.gateWorldPos);
     this.portalMat.uniforms.uHasStarEnv.value = ctx.assets.milkyWayTex.image ? 1 : 0;
 

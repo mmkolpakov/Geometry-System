@@ -253,10 +253,12 @@ export function createNuclearPastaModule(
       depthWrite: true,
     }),
   );
+  const tempCellBox = new THREE.BoxGeometry(2.75, 2.75, 2.75);
   const pastaCellFrame = new THREE.LineSegments(
-    new THREE.EdgesGeometry(new THREE.BoxGeometry(2.75, 2.75, 2.75)),
+    new THREE.EdgesGeometry(tempCellBox),
     new THREE.LineBasicMaterial({ color: "#4f7fa8", transparent: true, opacity: 0.22 }),
   );
+  tempCellBox.dispose();
   group.scale.setScalar(0.76);
   group.add(pastaVoidSphere, pastaCellFrame);
 

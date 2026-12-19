@@ -314,15 +314,15 @@ export class RedemptionCCCScene implements ISceneController {
     );
     crossoverDisk.rotation.x = Math.PI / 2;
     this.cccHourglassGroup.add(pastAeonCone, nextAeonCone, crossoverDisk);
-    // Localized concentric Hawking-point CMB rings on the next aeon's early last-scattering surface (y = +0.34)
+    // Localized concentric Hawking-point CMB rings cleanly inside nextAeonCone (y = 0.62, wall radius ~0.73)
     const hawkingCenters: [number, number][] = [
-      [0.18, 0.14],
-      [-0.22, -0.10],
-      [0.04, -0.24],
+      [0.20, 0.16],
+      [-0.24, -0.12],
+      [0.05, -0.25],
     ];
     for (let h = 0; h < hawkingCenters.length; h++) {
       const hRing = new THREE.Mesh(
-        new THREE.TorusGeometry(0.16 + h * 0.05, 0.011, 10, 48),
+        new THREE.TorusGeometry(0.11 + h * 0.025, 0.009, 10, 48),
         new THREE.MeshBasicMaterial({
           color: h === 1 ? PALETTE.cyan : PALETTE.amberBright,
           transparent: true,
@@ -330,7 +330,7 @@ export class RedemptionCCCScene implements ISceneController {
         }),
       );
       hRing.rotation.x = Math.PI / 2;
-      hRing.position.set(hawkingCenters[h][0], 0.34, hawkingCenters[h][1]);
+      hRing.position.set(hawkingCenters[h][0], 0.62, hawkingCenters[h][1]);
       this.cccHourglassGroup.add(hRing);
       this.cccHawkingRings.push(hRing);
     }
@@ -370,10 +370,12 @@ export class RedemptionCCCScene implements ISceneController {
         uniform float uProgress;
         varying float vFlicker;
         void main() {
-          float contraction = uProgress > 0.78
-            ? mix(1.0, 0.24, (uProgress - 0.78) / 0.22)
-            : mix(1.16, 0.92, uProgress / 0.78);
-          vec3 p = position * vec3(contraction, uProgress > 0.78 ? contraction : 1.0, contraction);
+          // Smooth continuous CCC evolution: compactification -> de Sitter expansion -> conformal rescaling (zero jump at 0.78)
+          float expandT = smoothstep(0.18, 0.84, uProgress);
+          float rescaleT = smoothstep(0.84, 1.0, uProgress);
+          float radialScale = mix(mix(0.86, 1.24, expandT), 0.36, rescaleT);
+          float yScale = mix(1.0, 0.42, rescaleT);
+          vec3 p = position * vec3(radialScale, yScale, radialScale);
           vFlicker = 0.68 + 0.32 * sin(aSeed + uTime * 1.5);
           vec4 mv = modelViewMatrix * vec4(p, 1.0);
           gl_PointSize = clamp(24.0 / max(1.0, -mv.z), 1.5, 9.0);
@@ -390,14 +392,11 @@ export class RedemptionCCCScene implements ISceneController {
           if (texA < 0.02) discard;
           vec3 col10d = vec3(1.18, 0.82, 0.28);
           vec3 col3d = vec3(0.48, 0.78, 1.18);
-          vec3 col0d = vec3(0.84, 0.38, 1.24);
-          vec3 baseCol = uProgress < 0.28
-            ? col10d
-            : uProgress > 0.78
-              ? col0d
-              : mix(col10d, col3d, (uProgress - 0.28) / 0.5);
-          float rebirth = uProgress > 0.86 ? (uProgress - 0.86) / 0.14 : 0.0;
-          vec3 col = min(baseCol + vec3(0.65, 0.78, 0.52) * rebirth, vec3(1.35)) * vFlicker;
+          vec3 colCross = vec3(0.76, 0.56, 1.18);
+          vec3 baseCol = mix(col10d, col3d, smoothstep(0.18, 0.62, uProgress));
+          baseCol = mix(baseCol, colCross, smoothstep(0.72, 0.94, uProgress));
+          float rebirth = smoothstep(0.86, 1.0, uProgress);
+          vec3 col = min(baseCol + vec3(0.55, 0.68, 0.46) * rebirth, vec3(1.30)) * vFlicker;
           gl_FragColor = vec4(col, texA * uOpacity * vFlicker);
         }
       `,
@@ -483,6 +482,7 @@ export class RedemptionCCCScene implements ISceneController {
     }
 
     this.updateCalabiYauInPlace(0.55);
+    this.lastAlpha = 0.55;
   }
 
   getEnvironment(): ActEnvironmentConfig {

@@ -207,6 +207,7 @@ export const WORMHOLE_PORTAL_FRAGMENT = /* glsl */ `
   uniform float uThroatB0;
   uniform float uRecollapse;
   uniform vec3 uPortalCenter;
+  uniform float uPortalScale;
   uniform sampler2D uStarEnvMap;
   uniform float uHasStarEnv;
   varying vec3 vWorldPos;
@@ -277,7 +278,7 @@ export const WORMHOLE_PORTAL_FRAGMENT = /* glsl */ `
     // Impact parameter relative to scaled optical throat radius framed cleanly inside the Universe 647 Gate doorway
     vec3 crossOrb = cross(entryPos, rayDir);
     float bImpact = length(crossOrb);
-    float b0 = clamp(uThroatB0 * 0.24, 0.08, 0.23);
+    float b0 = clamp(uThroatB0 * 0.15, 0.06, 0.165) * max(0.1, uPortalScale);
 
     // Exact Ellis-Morris-Thorne null-geodesic integral along proper radial coordinate l
     bool crossedThroat = bImpact < b0;
@@ -422,14 +423,16 @@ export const CURVATURE_SURFACE_VERTEX = /* glsl */ `
     if (uGwActive > 0.5) {
       float r = length(pos.xz);
       float az = atan(pos.z, pos.x);
-      // 2-arm inspiral gravitational quadrupole wave synced to phase speed 4.8 rad/s
-      float phase = 2.0 * az + r * 3.8 - uTime * 4.8;
-      float env = (0.22 * smoothstep(0.0, 0.45, r)) / (1.0 + r * 0.42);
+      // 2-arm inspiral gravitational quadrupole wave co-rotating & trailing behind orbiting binary (+Y rotation -> az decreases)
+      float phase = -2.0 * az + r * 3.8 - uTime * 4.8;
+      float ramp = smoothstep(0.0, 0.45, r);
+      float denom = 1.0 + r * 0.42;
+      float env = (0.22 * ramp) / denom;
       float ripple = sin(phase) * env;
       pos.y = ripple;
       if (r > 0.04) {
-        float dR = (3.8 * cos(phase) * env) - sin(phase) * (0.22 * 0.42) / ((1.0 + r * 0.42) * (1.0 + r * 0.42));
-        float dAz = (2.0 * cos(phase) * env) / r;
+        float dR = (3.8 * cos(phase) * env) - sin(phase) * (0.22 * 0.42 * ramp) / (denom * denom);
+        float dAz = (-2.0 * cos(phase) * env) / r;
         float ca = pos.x / r;
         float sa = pos.z / r;
         float dHx = dR * ca - dAz * sa;
