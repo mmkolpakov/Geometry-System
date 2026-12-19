@@ -896,19 +896,7 @@ export function buildGravityBlueSpacePair(
   const sensorMast = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.014, 0.32, 6), alloyMat);
   sensorMast.rotation.z = -Math.PI / 2;
   sensorMast.position.set(1.06, 0.02, 0);
-  const fourDAura = new THREE.Mesh(
-    new THREE.SphereGeometry(0.95, 24, 16),
-    new THREE.MeshBasicMaterial({
-      color: "#52d4f5",
-      wireframe: true,
-      transparent: true,
-      opacity: 0.12,
-      blending: THREE.AdditiveBlending,
-      depthWrite: false,
-    }),
-  );
-  fourDAura.scale.set(1.25, 0.52, 0.52);
-  blueSpace.add(sensorMast, fourDAura);
+  blueSpace.add(sensorMast);
   root.add(blueSpace);
 
   tagObjectTree(root, tagId);

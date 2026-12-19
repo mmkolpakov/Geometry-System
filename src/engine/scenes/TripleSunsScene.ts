@@ -171,7 +171,7 @@ export class TripleSunsScene implements ISceneController {
           color: 0xffffff,
           vertexColors: true,
           transparent: true,
-          opacity: isStar ? 0.82 : 0.92,
+          opacity: isStar ? 0.56 : 0.62,
         }),
       );
       this.group.add(line);

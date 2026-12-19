@@ -221,16 +221,20 @@ export const WORMHOLE_PORTAL_FRAGMENT = /* glsl */ `
   }
 
   vec3 samplePocket647(vec3 dir) {
-    float horizon = exp(-dir.y * dir.y * 6.5);
-    float swirl = noise(dir * 4.6 + vec3(uTime * 0.05, -uTime * 0.03, 0.0));
-    float meadow = smoothstep(-0.38, 0.16, -dir.y);
-    float skyDome = smoothstep(-0.08, 0.65, dir.y);
-    vec3 goldHorizon = mix(vec3(0.24, 0.14, 0.045), vec3(1.18, 0.72, 0.22), horizon * (0.60 + 0.40 * swirl));
-    vec3 meadowGreen = vec3(0.14, 0.56, 0.26) * (0.65 + 0.35 * swirl);
-    vec3 upperDome = vec3(0.18, 0.42, 0.78) * skyDome * 0.75;
-    float stars = safePow(max(0.0, noise(dir * 34.0)), 9.0) * 3.4 * skyDome;
-    vec3 pocketCol = vec3(0.09, 0.11, 0.16) + goldHorizon + meadowGreen * meadow + upperDome + vec3(1.22, 1.04, 0.68) * stars;
-    return pocketCol * mix(vec3(0.76, 0.86, 1.08), vec3(1.12, 1.02, 0.92), uRecollapse);
+    float horizon = exp(-dir.y * dir.y * 5.2);
+    float swirl = noise(dir * 3.8 + vec3(uTime * 0.04, -uTime * 0.025, 0.0));
+    float meadow = smoothstep(-0.34, 0.14, -dir.y);
+    float skyDome = smoothstep(-0.06, 0.62, dir.y);
+    vec3 goldHorizon = mix(vec3(0.22, 0.16, 0.07), vec3(0.72, 0.58, 0.36), horizon * (0.65 + 0.35 * swirl));
+    vec3 meadowGreen = mix(vec3(0.18, 0.48, 0.26), vec3(0.28, 0.68, 0.36), 0.5 + 0.5 * swirl);
+    vec3 upperDome = vec3(0.06, 0.14, 0.32) * skyDome + vec3(0.10, 0.24, 0.48) * (1.0 - skyDome) * 0.35;
+    // Band-limited (fwidth-damped) sparse star glints — zero un-antialiased pixel snow
+    float fw = max(fwidth(dir.x), max(fwidth(dir.y), fwidth(dir.z)));
+    float starAa = clamp(1.0 - fw * 18.0, 0.0, 1.0);
+    float starField = smoothstep(0.78, 0.94, noise(dir * 12.0));
+    float stars = starField * starAa * skyDome * 0.85;
+    vec3 pocketCol = vec3(0.04, 0.06, 0.11) + goldHorizon + meadowGreen * meadow + upperDome + vec3(0.95, 0.88, 0.72) * stars;
+    return min(pocketCol * mix(vec3(0.84, 0.92, 1.06), vec3(1.10, 1.02, 0.92), uRecollapse), vec3(1.15));
   }
 
   void main() {
@@ -512,14 +516,14 @@ export const WARP_METRIC_FRAGMENT = /* glsl */ `
     float eqBelt = exp(-dir.x * dir.x * 9.0) * uFtlViolation;
     thetaCol = mix(thetaCol, vec3(1.45, 0.22, 0.38), eqBelt * 0.88);
 
-    // Volumetric internal curvature shell & oscillating metric compression bands
-    float shell = exp(-pow((length(vLocalPos) - 0.94) / 0.075, 2.0));
-    float metricBands = 0.65 + 0.35 * sin(vLocalPos.x * 16.0 - uTime * 5.2 * (0.4 + uBeta));
-    float shellTerm = shell * metricBands * (0.34 + 0.46 * (1.0 - ndv));
+    // Seamless gravitational lensing warp volume (zero hard soap-bubble eggshell silhouette)
+    float outerSoft = safePow(ndv, 1.35) * smoothstep(0.0, 0.45, ndv);
+    float metricBands = 0.62 + 0.38 * sin(vLocalPos.x * 14.0 - uTime * 4.6 * (0.4 + uBeta));
+    float volumeTerm = outerSoft * metricBands;
 
-    float alpha = (0.01 + 0.72 * rim + shellTerm * 0.42 + eqBelt * 0.45) * wave;
-    if (alpha < 0.008) discard;
-    gl_FragColor = vec4(thetaCol * (0.88 + rim * 1.05 + shellTerm * 0.65), clamp(alpha, 0.0, 0.90));
+    float alpha = (volumeTerm * 0.34 + eqBelt * outerSoft * 0.38) * wave;
+    if (alpha < 0.004) discard;
+    gl_FragColor = vec4(thetaCol * (0.72 + volumeTerm * 0.62), clamp(alpha, 0.0, 0.42));
   }
 `;
 

@@ -176,7 +176,7 @@ export class DimensionsScene implements ISceneController {
       },
       transparent: true,
       side: THREE.DoubleSide,
-      depthWrite: true,
+      depthWrite: false,
     });
     this.sliceSolidMesh = new THREE.Mesh(this.sliceSolidGeo, this.sliceSolidMat);
     this.slice4DGroup.add(this.sliceSolidMesh);
@@ -382,9 +382,12 @@ export class DimensionsScene implements ISceneController {
             map: assets.saturnRingTex,
             side: THREE.DoubleSide,
             transparent: true,
+            depthWrite: false,
+            alphaTest: 0.04,
             roughness: 0.8,
           }),
         );
+        ring.renderOrder = 4;
         ring.rotation.x = Math.PI / 2 - 0.32;
         mesh.add(ring);
       }
@@ -450,9 +453,9 @@ export class DimensionsScene implements ISceneController {
           float rim = 1.0 - smoothstep(0.0, 1.5 * aa, abs(edge));
           float glow = exp(-abs(edge) * 32.0);
           float sheen = 0.5 + 0.5 * sin(9.0 * vUv.x + 4.0 * vUv.y - uTime * 1.7);
-          vec3 tint = mix(vec3(0.14, 0.49, 0.87), vec3(1.6, 1.35, 0.73), sheen);
-          vec3 color = mix(vec3(0.46, 0.91, 1.4), tint, face) + rim * vec3(2.1, 2.4, 2.5);
-          gl_FragColor = vec4(color, min(1.0, 0.88 * face + 0.73 * glow + rim));
+          vec3 tint = mix(vec3(0.18, 0.52, 0.88), vec3(0.95, 0.84, 0.56), sheen);
+          vec3 color = mix(vec3(0.42, 0.76, 1.05), tint, face) + rim * vec3(0.62, 0.86, 1.05);
+          gl_FragColor = vec4(color, min(0.72, 0.58 * face + 0.36 * glow + 0.28 * rim));
         }`,
       uniforms: { uTime: ctx.uGlobalTime },
       side: THREE.DoubleSide, transparent: true, depthWrite: false,

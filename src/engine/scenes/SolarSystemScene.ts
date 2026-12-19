@@ -108,9 +108,9 @@ export class SolarSystemScene implements ISceneController {
           void main() {
             float r = length(vPosXZ);
             float t = clamp((r - 0.95) / (19.5 - 0.95), 0.0, 1.0);
-            float radialFade = smoothstep(0.0, 0.14, t) * pow(max(0.0, 1.0 - t), 2.15);
-            vec3 col = mix(vec3(0.92, 0.80, 0.62), vec3(0.45, 0.62, 0.88), t);
-            gl_FragColor = vec4(col, radialFade * 0.055);
+            float radialFade = smoothstep(0.0, 0.35, t) * pow(max(0.0, 1.0 - t), 2.8);
+            vec3 col = mix(vec3(0.76, 0.66, 0.52), vec3(0.36, 0.48, 0.68), t);
+            gl_FragColor = vec4(col, radialFade * 0.012);
           }
         `,
         transparent: true,
@@ -121,6 +121,7 @@ export class SolarSystemScene implements ISceneController {
     );
     this.zodiacalRing.rotation.x = -Math.PI / 2;
     this.zodiacalRing.position.y = -0.025;
+    this.zodiacalRing.renderOrder = -1;
     this.group.add(this.zodiacalRing);
   }
 
@@ -378,6 +379,15 @@ export class SolarSystemScene implements ISceneController {
       this.lastFrameCounter = state.solarFrameCounter;
       this.handleSolarFramePreset(state, ctx);
     }
+
+    // Hide zodiacal dust plane during presentationMode or close satellite/planet fly-tos
+    const selEntry = this.targets.get(state.selectedSolarBody);
+    let camDistToSel = 99;
+    if (selEntry) {
+      selEntry.object.getWorldPosition(this.tmpPos);
+      camDistToSel = ctx.getCameraPosition(this.tmpCam).distanceTo(this.tmpPos);
+    }
+    this.zodiacalRing.visible = !state.presentationMode && camDistToSel > 1.8;
 
     let rVis = 0.85;
     if (state.lightPulseActive) {

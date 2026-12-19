@@ -161,6 +161,42 @@ export class SolarEraStructures {
       assets.hullPBR,
       "gravity-bluespace",
     );
+    const gbKey = new THREE.PointLight("#d8e8ff", 0.45, 2.2, 1.4);
+    gbKey.position.set(0.35, 0.45, 0.55);
+    this.gravityBlueSpace.add(gbKey);
+    const gbFallbackChildren = [...this.gravityBlueSpace.children].filter((c) => c !== gbKey);
+    const gbClamp = (root: THREE.Object3D): void => {
+      root.traverse((obj) => {
+        const mesh = obj as THREE.Mesh;
+        if (!mesh.isMesh) return;
+        const fix = (m: THREE.Material): THREE.Material => {
+          const c = m.clone();
+          if (c instanceof THREE.MeshStandardMaterial) {
+            c.roughness = Math.max(c.roughness, 0.36);
+            c.emissiveIntensity = Math.min(c.emissiveIntensity, 0.85);
+          }
+          return c;
+        };
+        mesh.material = Array.isArray(mesh.material) ? mesh.material.map(fix) : fix(mesh.material);
+      });
+    };
+    void Promise.all([
+      assets.loadNormalizedGLB("./models/gravity_gw_frigate.glb", 0.42),
+      assets.loadNormalizedGLB("./models/natural_selection_cruiser.glb", 0.44),
+    ]).then(([frigate, cruiser]) => {
+      if (!frigate || !cruiser || !this.gravityBlueSpace) return;
+      const gShip = frigate.clone();
+      gbClamp(gShip);
+      gShip.position.set(-0.14, 0.03, 0);
+      tagObjectTree(gShip, "gravity-bluespace");
+      const bShip = cruiser.clone();
+      gbClamp(bShip);
+      bShip.position.set(0.16, -0.04, 0.08);
+      bShip.rotation.y = 0.14;
+      tagObjectTree(bShip, "gravity-bluespace");
+      for (const ch of gbFallbackChildren) ch.visible = false;
+      this.gravityBlueSpace.add(gShip, bShip);
+    });
     this.gravityBlueSpace.userData.baseAu = { x: -4.2, y: 5.8, z: -0.35 };
     this.crisisSpaceGroup.add(this.gravityBlueSpace);
 
@@ -171,7 +207,7 @@ export class SolarEraStructures {
     });
     this.targets.set("gravity-bluespace", {
       object: this.gravityBlueSpace,
-      flyDist: (physical) => (physical ? 0.075 : 0.92),
+      flyDist: (physical) => (physical ? 0.065 : 0.78),
       bias: "default",
     });
 

@@ -446,6 +446,39 @@ def build_gravity_frigate(hull_mat, eng_mat):
     return [hull, engines]
 
 
+def build_curvature_halo(hull_mat, eng_mat):
+    """Halo Relativistic Curvature-Drive Starship — sleek wide manta-wedge with 3 heavy field coils (+X)."""
+    bm = bmesh.new()
+    # Wide sculpted manta-wedge armored body (no skinny pencil cylinder)
+    add_box(bm, (0.04, 0.0, 0.0), (1.36, 0.44, 0.16), bevel=0.024)
+    add_box(bm, (0.58, 0.0, -0.008), (0.68, 0.28, 0.12), rot=(0.0, 0.06, 0.0), bevel=0.018)
+    add_box(bm, (0.96, 0.0, -0.018), (0.38, 0.12, 0.07), bevel=0.01)
+    # Swept manta-wing armored shoulders & dorsal/ventral stabilizer fins
+    for sy in (-1, 1):
+        add_box(bm, (-0.18, sy * 0.36, 0.0), (0.92, 0.34, 0.055), rot=(0.0, 0.0, -sy * 0.28), bevel=0.01)
+        add_box(bm, (-0.42, sy * 0.56, 0.0), (0.54, 0.22, 0.028), rot=(0.0, 0.0, -sy * 0.42), bevel=0.005)
+    for sz in (-1, 1):
+        add_box(bm, (-0.36, 0.0, sz * 0.19), (0.64, 0.028, 0.18), rot=(0.0, sz * 0.18, 0.0), bevel=0.005)
+    # Armored bridge fairing + recessed forward sensor mast
+    add_box(bm, (0.28, 0.0, 0.115), (0.42, 0.18, 0.08), bevel=0.012)
+    add_cyl(bm, (1.14, 0.0, -0.015), 0.009, 0.004, 0.26, 8)
+    # 3 heavy beveled Alcubierre/Fuchs curvature-drive field coils with glowing inner cyan tracks
+    eng_bm = bmesh.new()
+    for rx, rr in ((0.22, 0.29), (-0.08, 0.35), (-0.38, 0.32)):
+        add_torus(bm, (rx, 0.0, 0.0), rr, 0.036, 28, 10)
+        add_torus(eng_bm, (rx, 0.0, 0.0), rr - 0.028, 0.009, 28, 6)
+        for ang in (0.35, -0.35, math.pi - 0.35, math.pi + 0.35):
+            add_box(bm, (rx, math.cos(ang) * (rr * 0.72), math.sin(ang) * (rr * 0.72)), (0.045, 0.16, 0.032), rot=(ang, 0.0, 0.0))
+    # Aft vector-thrust engine housing + twin shielded nozzles
+    add_box(bm, (-0.72, 0.0, 0.0), (0.42, 0.36, 0.20), bevel=0.018)
+    for ey in (-0.095, 0.095):
+        add_cyl(bm, (-0.98, ey, 0.0), 0.072, 0.048, 0.18, 14)
+        add_cyl(eng_bm, (-1.06, ey, 0.0), 0.052, 0.038, 0.035, 12)
+    hull = finalize_mesh("curvature_halo_hull", bm, hull_mat)
+    engines = finalize_mesh("curvature_halo_coils", eng_bm, eng_mat)
+    return [hull, engines]
+
+
 def export_glb(filename, builder_fn, atlas_paths):
     clear_scene()
     bpy.context.scene["remastered"] = True
@@ -481,6 +514,7 @@ def main():
         ("natural_selection_cruiser.glb", build_natural_selection),
         ("asian_fleet_ring_carrier.glb", build_ring_carrier),
         ("gravity_gw_frigate.glb", build_gravity_frigate),
+        ("curvature_halo.glb", build_curvature_halo),
     ]
     for filename, fn in specs:
         export_glb(filename, fn, atlas_paths)

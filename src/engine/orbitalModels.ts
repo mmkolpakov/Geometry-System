@@ -773,11 +773,12 @@ export function buildGWTransmitter(
   rotor.add(new THREE.Mesh(mergeStaticParts(massParts), denseCore));
 
   const waveRing = new THREE.Mesh(
-    new THREE.TorusGeometry(0.28, 0.006, 8, 48),
+    new THREE.TorusGeometry(0.28, 0.0032, 8, 48),
     new THREE.MeshBasicMaterial({
-      color: new THREE.Color(1.45, 0.98, 0.38),
+      color: new THREE.Color(1.15, 0.85, 0.42),
       transparent: true,
-      opacity: 0.65,
+      opacity: 0.22,
+      depthWrite: false,
     }),
   );
   waveRing.rotation.x = Math.PI / 2;

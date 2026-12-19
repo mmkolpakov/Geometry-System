@@ -336,7 +336,7 @@ export class ObservatoryEngine {
         ? Number((sorted[Math.min(sorted.length - 1, Math.floor(sorted.length * 0.95))] ?? 0).toFixed(2))
         : 0;
     return {
-      version: "27.0.0",
+      version: "28.0.0",
       timestamp: new Date().toISOString(),
       act: state.act,
       depth: state.depth,

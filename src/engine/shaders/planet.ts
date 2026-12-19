@@ -264,12 +264,13 @@ export const EARTH_SURFACE_FRAGMENT = /* glsl */ `
     float metroSparkle = 0.65 + 0.70 * noise2(vUv * 640.0);
     vec3 cityGlow = vec3(2.35, 1.32, 0.42) * cityDensity * metroSparkle * nightMask * (1.0 - ocean) * (1.0 - cloudAlpha * 0.72);
 
-    // Polar auroral oval (~65°-75° latitude) visible along night & twilight limb
+    // Restrained polar auroral oval (~68°-74° latitude, ISS photography scale — zero hemispheric neon blob)
     float absLat = abs(vUv.y * 2.0 - 1.0);
-    float dOval = (absLat - 0.74) * 14.0;
+    float dOval = (absLat - 0.77) * 32.0;
     float oval = exp(-(dOval * dOval));
-    float curtain = 0.5 + 0.5 * sin(vUv.x * 48.0 + uTime * 0.85) * cos(vUv.x * 19.0 - uTime * 0.52);
-    vec3 auroraCol = mix(vec3(0.14, 1.25, 0.62), vec3(0.68, 0.28, 1.15), curtain) * oval * (0.35 + 0.65 * curtain) * nightMask * 0.42;
+    float breakup = smoothstep(0.32, 0.78, noise2(vec2(vUv.x * 16.0, uTime * 0.12)));
+    float curtain = 0.5 + 0.5 * sin(vUv.x * 48.0 + uTime * 0.45) * cos(vUv.x * 19.0 - uTime * 0.30);
+    vec3 auroraCol = mix(vec3(0.10, 0.56, 0.30), vec3(0.32, 0.14, 0.48), curtain * 0.5) * oval * breakup * nightMask * smoothstep(0.15, 0.75, curtain) * 0.14;
 
     vec3 col = mix(nightAmbient, dayLit, dayMask) + cityGlow + auroraCol;
     // Slight sunlit Rayleigh atmospheric scatter across planet limb

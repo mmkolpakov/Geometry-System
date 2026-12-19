@@ -348,7 +348,7 @@ export class RedemptionCCCScene implements ISceneController {
     // Planet Blue (DX3906) Sanctuary Orb orbiting along the 3D Aeon layer
     const blueEarthTex = ctx.assets.loadImageTexture("./textures/earth.webp");
     const blueCore = new THREE.Mesh(
-      new THREE.SphereGeometry(0.16, 24, 18),
+      new THREE.SphereGeometry(0.24, 24, 18),
       new THREE.MeshStandardMaterial({
         map: blueEarthTex,
         color: "#6eb8ff",
@@ -359,7 +359,7 @@ export class RedemptionCCCScene implements ISceneController {
       }),
     );
     const blueAtmo = new THREE.Mesh(
-      new THREE.SphereGeometry(0.19, 24, 18),
+      new THREE.SphereGeometry(0.285, 24, 18),
       createAtmosphereRimMaterial(
         new THREE.Color(0.32, 0.76, 1.35),
         1.15,
@@ -489,7 +489,7 @@ export class RedemptionCCCScene implements ISceneController {
     this.cosmicWebPoints.rotation.y = elapsed * (0.045 + progress * 0.08);
     this.cosmicWebMat.uniforms.uTime.value = elapsed;
     this.cosmicWebMat.uniforms.uProgress.value = progress;
-    this.cosmicWebMat.uniforms.uOpacity.value = view === "compactification" ? 0.28 : 0.52;
+    this.cosmicWebMat.uniforms.uOpacity.value = view === "compactification" ? 0.22 : 0.36;
 
     // Grounded Planet Blue (DX3906) sanctuary orb along the 3D aeon layer
     this.planetBlueGroup.visible = view !== "compactification";

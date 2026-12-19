@@ -180,9 +180,9 @@ export class PocketUniverseScene implements ISceneController {
     this.ecoGroup = new THREE.Group();
     this.ecoGroup.position.set(0.24, 0.08, 0.14);
     this.ecoGroup.scale.setScalar(0.82);
-    // Book III canonical 5-kg sealed glass aquatic ecosphere (crystal meniscus, pebbles, aquatic flora & tiny golden fish)
+    // Book III canonical 5-kg sealed glass aquatic ecosphere (enlarged for crisp legibility beside Portal 647)
     const ecoShell = new THREE.Mesh(
-      new THREE.SphereGeometry(0.135, 28, 18),
+      new THREE.SphereGeometry(0.26, 28, 18),
       new THREE.MeshPhysicalMaterial({
         color: "#dff6ff",
         transparent: true,
@@ -193,47 +193,48 @@ export class PocketUniverseScene implements ISceneController {
         envMap: ctx.assets.envMap,
       }),
     );
+    const ecoLight = new THREE.PointLight("#ffe4aa", 0.65, 1.8, 1.2);
     const waterBody = new THREE.Mesh(
-      new THREE.SphereGeometry(0.122, 24, 16, 0, Math.PI * 2, Math.PI * 0.32, Math.PI * 0.68),
+      new THREE.SphereGeometry(0.235, 24, 16, 0, Math.PI * 2, Math.PI * 0.32, Math.PI * 0.68),
       new THREE.MeshPhysicalMaterial({
         color: "#4ebde0",
         transparent: true,
-        opacity: 0.34,
+        opacity: 0.38,
         roughness: 0.08,
       }),
     );
     const pebbleBed = new THREE.Mesh(
-      new THREE.SphereGeometry(0.088, 16, 8, 0, Math.PI * 2, Math.PI * 0.68, Math.PI * 0.32),
-      new THREE.MeshStandardMaterial({ color: "#3d3934", roughness: 0.92 }),
+      new THREE.SphereGeometry(0.17, 16, 8, 0, Math.PI * 2, Math.PI * 0.68, Math.PI * 0.32),
+      new THREE.MeshStandardMaterial({ color: "#4e4842", roughness: 0.92 }),
     );
     const frondMat = new THREE.MeshStandardMaterial({
-      color: "#3aa65e",
-      emissive: "#154424",
-      emissiveIntensity: 0.4,
+      color: "#46c26e",
+      emissive: "#1a562d",
+      emissiveIntensity: 0.52,
       roughness: 0.65,
     });
-    const frondA = new THREE.Mesh(new THREE.ConeGeometry(0.014, 0.078, 6), frondMat);
-    frondA.position.set(-0.025, -0.02, 0.015);
+    const frondA = new THREE.Mesh(new THREE.ConeGeometry(0.025, 0.145, 6), frondMat);
+    frondA.position.set(-0.045, -0.04, 0.025);
     frondA.rotation.z = 0.14;
-    const frondB = new THREE.Mesh(new THREE.ConeGeometry(0.012, 0.068, 6), frondMat);
-    frondB.position.set(0.018, -0.026, -0.018);
+    const frondB = new THREE.Mesh(new THREE.ConeGeometry(0.022, 0.125, 6), frondMat);
+    frondB.position.set(0.032, -0.048, -0.03);
     frondB.rotation.z = -0.18;
 
     this.ecoFishPivot = new THREE.Group();
     const fishBody = new THREE.Mesh(
-      new THREE.ConeGeometry(0.012, 0.036, 8),
+      new THREE.ConeGeometry(0.022, 0.068, 8),
       new THREE.MeshStandardMaterial({
-        color: "#ffbe44",
-        emissive: "#b85c12",
-        emissiveIntensity: 0.6,
+        color: "#ffcc55",
+        emissive: "#d47218",
+        emissiveIntensity: 0.72,
         roughness: 0.3,
       }),
     );
     fishBody.rotation.z = -Math.PI / 2;
-    fishBody.position.set(0.048, -0.012, 0);
+    fishBody.position.set(0.092, -0.022, 0);
     this.ecoFishPivot.add(fishBody);
 
-    this.ecoGroup.add(ecoShell, waterBody, pebbleBed, frondA, frondB, this.ecoFishPivot);
+    this.ecoGroup.add(ecoLight, ecoShell, waterBody, pebbleBed, frondA, frondB, this.ecoFishPivot);
 
     this.pocketCoreGroup.add(bulb, spiralCluster, shell);
     this.group.add(this.pocketCoreGroup, this.ecoGroup);
@@ -452,13 +453,13 @@ export class PocketUniverseScene implements ISceneController {
     } else {
       const pr = this.portalSphere.scale.y;
       this.ecoGroup.position.set(
-        pr * 0.88,
-        pr * 0.46 + 0.05 * Math.sin(elapsed * 1.4),
-        0.34,
+        pr * 1.12,
+        -pr * 0.32 + 0.05 * Math.sin(elapsed * 1.4),
+        0.55,
       );
-      this.ecoGroup.scale.setScalar(1.48);
+      this.ecoGroup.scale.setScalar(1.32);
       this.ecoGroup.getWorldPosition(this.ecoWorldPos);
-      this.ecoWorldPos.y += 0.24;
+      this.ecoWorldPos.y += 0.38;
       const pt = ctx.projectToScreen(this.ecoWorldPos);
       labelsOut.push({
         id: "pocket-eco-sphere",

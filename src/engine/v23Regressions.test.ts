@@ -34,9 +34,9 @@ describe("v23.0.0 cinema look-dev regressions", () => {
     expect(DISPLAY_GRADE_SHADER.fragmentShader).not.toContain("streakTap");
   });
 
-  it("adds volumetric internal curvature shell term to WARP_METRIC_FRAGMENT", () => {
-    expect(WARP_METRIC_FRAGMENT).toContain("float shell = exp(-pow((length(vLocalPos) - 0.94) / 0.075, 2.0));");
-    expect(WARP_METRIC_FRAGMENT).toContain("shellTerm");
+  it("uses seamless volumetric warp envelope (no hard eggshell contour) in WARP_METRIC_FRAGMENT", () => {
+    expect(WARP_METRIC_FRAGMENT).toContain("outerSoft");
+    expect(WARP_METRIC_FRAGMENT).toContain("volumeTerm");
   });
 
   it("attenuates Calabi-Yau grid lines to 0.12 and adds iridescence + subsurface sheen", () => {

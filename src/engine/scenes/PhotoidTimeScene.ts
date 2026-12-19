@@ -356,8 +356,8 @@ export class PhotoidTimeScene implements ISceneController {
           float r = length(uv);
           if (r > 0.5 || vAlpha < 0.01) discard;
           float core = exp(-r * r * 18.0);
-          vec3 hot = vec3(2.2, 2.5, 3.2);
-          vec3 ember = vec3(1.45, 0.58, 0.18);
+          vec3 hot = vec3(1.62, 1.54, 1.45);
+          vec3 ember = vec3(1.35, 0.54, 0.16);
           vec3 col = mix(ember, hot, vHeat);
           gl_FragColor = vec4(col, core * vAlpha * 0.85);
         }

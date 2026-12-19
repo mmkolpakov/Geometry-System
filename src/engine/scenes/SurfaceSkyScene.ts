@@ -80,10 +80,10 @@ function terrainHeightAt(x: number, z: number): number {
       }
     }
   }
-  // Ceremonial sanctuary plaza & flanking colonnade flats (z in [-30, -14], |x| <= 31.5)
+  // Ceremonial sanctuary plaza & flanking colonnade flats (expanded so dunes never clip pendulum pillars)
   const plazaBlend =
-    (1 - THREE.MathUtils.smoothstep(Math.abs(x), 27.5, 34.5)) *
-    (1 - THREE.MathUtils.smoothstep(Math.abs(z + 22.0), 7.5, 12.0));
+    (1 - THREE.MathUtils.smoothstep(Math.abs(x), 31.5, 38.5)) *
+    (1 - THREE.MathUtils.smoothstep(Math.abs(z + 21.5), 10.5, 15.0));
   if (plazaBlend > 0.01) {
     h = THREE.MathUtils.lerp(h, -0.14, plazaBlend);
   }
@@ -803,16 +803,16 @@ export class SurfaceSkyScene implements ISceneController {
     this.shadowKeyLight = new THREE.DirectionalLight("#ffffff", 0);
     this.shadowKeyLight.castShadow = true;
     this.shadowKeyLight.shadow.mapSize.set(shadowSize, shadowSize);
-    this.shadowKeyLight.shadow.radius = 1.2;
-    this.shadowKeyLight.shadow.camera.near = 1;
-    this.shadowKeyLight.shadow.camera.far = 115;
-    this.shadowKeyLight.shadow.camera.left = -24;
-    this.shadowKeyLight.shadow.camera.right = 24;
+    this.shadowKeyLight.shadow.radius = 1.6;
+    this.shadowKeyLight.shadow.camera.near = 2;
+    this.shadowKeyLight.shadow.camera.far = 110;
+    this.shadowKeyLight.shadow.camera.left = -34;
+    this.shadowKeyLight.shadow.camera.right = 34;
     this.shadowKeyLight.shadow.camera.top = 24;
-    this.shadowKeyLight.shadow.camera.bottom = -24;
-    this.shadowKeyLight.shadow.bias = -0.0003;
-    this.shadowKeyLight.shadow.normalBias = 0.035;
-    this.shadowKeyLight.target.position.set(0, 0, pyrZ + 6.0);
+    this.shadowKeyLight.shadow.camera.bottom = -16;
+    this.shadowKeyLight.shadow.bias = 0.00035;
+    this.shadowKeyLight.shadow.normalBias = 0.075;
+    this.shadowKeyLight.target.position.set(0, 0, pyrZ);
     this.group.add(this.shadowKeyLight, this.shadowKeyLight.target);
 
     for (let i = 0; i < 3; i++) {
@@ -1085,6 +1085,7 @@ export class SurfaceSkyScene implements ISceneController {
       this.lastShadowY = sk.position.y;
       this.lastShadowZ = sk.position.z;
       this.lastShadowI = sk.intensity;
+      sk.shadow.camera.updateProjectionMatrix();
       ctx.renderer.shadowMap.needsUpdate = true;
     }
 

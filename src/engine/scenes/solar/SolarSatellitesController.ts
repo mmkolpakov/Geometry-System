@@ -21,7 +21,7 @@ import type {
   OrbitalElement,
   SpacecraftEntry,
 } from "../../../state/observatoryStore";
-import { upgradeGroupWithNASA_GLB } from "../../modelUtils";
+import { tagObjectTree, upgradeGroupWithNASA_GLB } from "../../modelUtils";
 import {
   buildArktikaSatellite,
   buildEuropaClipper,
@@ -203,7 +203,44 @@ export class SolarSatellitesController {
             ? buildStarmanRoadster(assets.metalNormalTex, assets.envMap, p.id)
             : buildEuropaClipper(assets.metalNormalTex, assets.envMap, p.id);
       if (p.id === "jwst") {
-        upgradeGroupWithNASA_GLB(m, "./models/jwst.glb", 0.052, assets, p.id, [0, Math.PI, 0]);
+        // Motivated local fill + cool space rim so gold beryllium mirrors & Kapton shield stay legible
+        const jwstKey = new THREE.PointLight("#fff2d6", 0.55, 1.4, 1.2);
+        jwstKey.position.set(0.18, 0.14, 0.22);
+        const jwstRim = new THREE.PointLight("#9cc4ff", 0.25, 1.4, 1.2);
+        jwstRim.position.set(-0.20, -0.08, -0.18);
+        m.add(jwstKey, jwstRim);
+        void assets.loadNormalizedGLB("./models/jwst.glb", 0.052).then((loaded) => {
+          if (!loaded) return;
+          const hero = loaded.clone();
+          hero.rotation.set(0, Math.PI, 0);
+          hero.traverse((obj) => {
+            const mesh = obj as THREE.Mesh;
+            if (!mesh.isMesh) return;
+            const fixMat = (mat: THREE.Material): THREE.Material => {
+              if (mat instanceof THREE.MeshStandardMaterial) {
+                const c = mat.clone();
+                c.envMapIntensity = Math.max(c.envMapIntensity, 1.25);
+                if (c.metalness > 0.35) {
+                  c.roughness = Math.min(c.roughness, 0.48);
+                }
+                if (c.color.r > 0.45 && c.color.g > 0.35 && c.color.b < 0.28) {
+                  c.emissive.set("#6a4a12");
+                  c.emissiveIntensity = 0.08;
+                }
+                return c;
+              }
+              return mat;
+            };
+            mesh.material = Array.isArray(mesh.material)
+              ? mesh.material.map(fixMat)
+              : fixMat(mesh.material);
+          });
+          tagObjectTree(hero, p.id);
+          for (const ch of m.children) {
+            if (ch !== jwstKey && ch !== jwstRim) ch.visible = false;
+          }
+          m.add(hero);
+        });
       } else if (p.id === "europa-clipper") {
         for (const part of m.children) {
           part.scale.multiplyScalar(0.33);

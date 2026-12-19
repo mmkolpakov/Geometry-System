@@ -211,7 +211,7 @@ export class DropletQCDScene implements ISceneController {
         uniforms: {
           uTime: ctx.uGlobalTime,
           uColor: { value: new THREE.Color(0.48, 1.05, 1.45) },
-          uOpacity: { value: 0.36 },
+          uOpacity: { value: 0.16 },
         },
         transparent: true,
         depthWrite: false,
@@ -498,8 +498,8 @@ export class DropletQCDScene implements ISceneController {
       this.gwArrays.push(gw);
       this.swordholderGroup.add(gw);
 
-      const beamGeo = new THREE.CylinderGeometry(0.32, 0.035, 2.35, 20, 1, true);
-      beamGeo.translate(0, 1.175, 0);
+      const beamGeo = new THREE.CylinderGeometry(0.14, 0.025, 2.6, 20, 1, true);
+      beamGeo.translate(0, 1.3, 0);
       const beam = new THREE.Mesh(
         beamGeo,
         new THREE.ShaderMaterial({
@@ -517,18 +517,19 @@ export class DropletQCDScene implements ISceneController {
           `,
           fragmentShader: `
             uniform float uTime;
+            uniform float uPhase;
             varying vec2 vUv;
             varying vec3 vNormal;
             varying vec3 vViewDir;
             void main() {
-              float axial = smoothstep(0.0, 0.14, vUv.y) * pow(max(0.0, 1.0 - vUv.y), 1.65);
-              float edge = pow(abs(dot(normalize(vNormal), normalize(vViewDir))), 1.35);
-              float pulse = 0.85 + 0.15 * sin(vUv.y * 12.0 - uTime * 3.5);
-              vec3 col = vec3(0.42, 0.86, 1.05) * pulse;
-              gl_FragColor = vec4(col, axial * edge * 0.28);
+              float axial = smoothstep(0.0, 0.16, vUv.y) * pow(max(0.0, 1.0 - vUv.y), 2.1);
+              float edge = pow(abs(dot(normalize(vNormal), normalize(vViewDir))), 2.2);
+              float pulse = 0.78 + 0.22 * sin(vUv.y * 14.0 - uTime * 3.2 + uPhase);
+              vec3 col = vec3(0.48, 0.84, 1.02) * pulse;
+              gl_FragColor = vec4(col, axial * edge * 0.13);
             }
           `,
-          uniforms: { uTime: ctx.uGlobalTime },
+          uniforms: { uTime: ctx.uGlobalTime, uPhase: { value: i * 1.4 } },
           transparent: true,
           blending: THREE.AdditiveBlending,
           depthWrite: false,
@@ -536,7 +537,7 @@ export class DropletQCDScene implements ISceneController {
         }),
       );
       beam.position.set(gwPositions[i][0], gwPositions[i][1] + 0.08, gwPositions[i][2]);
-      beam.rotation.set(-0.22, 0, -0.35);
+      beam.rotation.set(-0.22, 0, -0.18 + (i - 1) * 0.14);
       this.gwBeams.push(beam);
       this.swordholderGroup.add(beam);
     }
@@ -1016,6 +1017,7 @@ export class DropletQCDScene implements ISceneController {
         this.tmpQuat.setFromUnitVectors(this.tmpAxisX, this.tmpDir);
         this.dropletGroup.quaternion.copy(this.tmpQuat);
         this.dropletTail.visible = true;
+        (this.dropletTail.material as THREE.ShaderMaterial).uniforms.uOpacity.value = 0.10;
         this.wakePoints.visible = true;
         this.pushWakePoint(this.tmpDropletPos, this.tmpDir);
 
@@ -1309,6 +1311,7 @@ export class DropletQCDScene implements ISceneController {
         this.tmpQuat.setFromUnitVectors(this.tmpAxisX, this.tmpDir);
         this.dropletGroup.quaternion.copy(this.tmpQuat);
         this.dropletTail.visible = true;
+        (this.dropletTail.material as THREE.ShaderMaterial).uniforms.uOpacity.value = 0.10;
         this.wakePoints.visible = true;
         this.pushWakePoint(this.tmpDropletPos, this.tmpDir);
         this.interceptorMesh.visible = false;
@@ -1382,14 +1385,12 @@ export class DropletQCDScene implements ISceneController {
         for (const det of this.detonations) det.root.visible = false;
       }
 
-      // Live PMREM chrome reflection update (skipped on software WebGL to prevent 6-face stall; deferred 2 frames on HW)
+      // Cache PMREM chrome reflection probe once per scenario entry (no per-8-frame 6-face stall during battle)
       this.cubeFrameCounter++;
-      const refreshStride = 8;
       const shouldCapture =
         !this.isSoftware &&
         this.cubeFrameCounter >= 2 &&
-        (this.capturedScenarioKey !== scenario ||
-          (isBattle && this.cubeFrameCounter % refreshStride === 0));
+        this.capturedScenarioKey !== scenario;
       if (shouldCapture && this.cubeCamera && this.cubeRenderTarget && this.cubePmremGen) {
         this.capturedScenarioKey = scenario;
         const wasTailVisible = this.dropletTail.visible;
