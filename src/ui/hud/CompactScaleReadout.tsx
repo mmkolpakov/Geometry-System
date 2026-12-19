@@ -1,6 +1,10 @@
 import { useShallow } from "zustand/react/shallow";
 import { UI_STRINGS } from "../../content/uiStrings";
-import { presetModelAuPerUnit } from "../../domain/nbody3d";
+import {
+  formatEarthDuration,
+  presetDaysPerSimUnit,
+  presetModelAuPerUnit,
+} from "../../domain/nbody3d";
 import {
   computePhotoidImpact,
   evaluateCCCStage,
@@ -15,7 +19,8 @@ export function CompactScaleReadout({ className = "" }: { className?: string }) 
     act,
     solarPhysicalScale,
     triplePreset,
-    surfaceFov,
+    simTime,
+    elapsedRotations,
     equilibriumTempK,
     dropletView,
     photoidMode,
@@ -37,7 +42,8 @@ export function CompactScaleReadout({ className = "" }: { className?: string }) 
       act: s.act,
       solarPhysicalScale: s.solarPhysicalScale,
       triplePreset: s.triplePreset,
-      surfaceFov: s.surfaceFov,
+      simTime: s.sim.time,
+      elapsedRotations: s.sim.sky.elapsedRotations,
       equilibriumTempK: s.sim.sky.equilibriumTempK,
       dropletView: s.dropletView,
       photoidMode: s.photoidMode,
@@ -65,11 +71,13 @@ export function CompactScaleReadout({ className = "" }: { className?: string }) 
         : `${ui.scaleOverview} · 0.4–170 ${ui.units.au}`;
       break;
     case "three-suns":
-      readout = `1 ${ui.scaleUnitLabel} ≈ ${presetModelAuPerUnit(triplePreset).toFixed(2)} ${ui.units.au}`;
+      readout = `1 ${ui.scaleUnitLabel} ≈ ${presetModelAuPerUnit(triplePreset).toFixed(2)} ${ui.units.au} · ${formatEarthDuration(simTime * presetDaysPerSimUnit(triplePreset), locale)}`;
       break;
-    case "surface-sky":
-      readout = `${ui.tempLabel}: ${equilibriumTempK.toFixed(0)} K · ${surfaceFov.toFixed(0)}°`;
+    case "surface-sky": {
+      const solUnit = locale === "ru" ? "сут." : locale === "zh-CN" ? "日" : "sol";
+      readout = `${ui.tempLabel}: ${equilibriumTempK.toFixed(0)} K · ${elapsedRotations.toFixed(1)} ${solUnit}`;
       break;
+    }
     case "droplet-qcd":
       readout = dropletView === "pasta" ? ui.dropletScalePasta : ui.dropletScaleExterior;
       break;

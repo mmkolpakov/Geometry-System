@@ -1108,7 +1108,7 @@ export class SurfaceSkyScene implements ISceneController {
     const sTime = this.surfaceLocalTime;
     const lstRad =
       THREE.MathUtils.degToRad(TRISOLARIS_INITIAL_LST_DEG) +
-      (sTime * Math.PI * 2) / 14.0;
+      sky.elapsedRotations * Math.PI * 2;
     const m = icrsToHorizonBasis(TRISOLARIS_OBSERVER_LAT_DEG, lstRad);
     this.tmpHorizonBasis.set(
       m[0], m[1], m[2], 0,

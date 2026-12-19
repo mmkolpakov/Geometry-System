@@ -649,7 +649,11 @@ export const useObservatoryStore = create<ObservatoryState>((set, get) => ({
   triplePreset: initPreset,
   integrator: urlInit.integrator ?? DEFAULT_OBSERVATORY_PARAMS.integrator,
   triplePlaying: true,
-  tripleSpeed: 1.0,
+  tripleSpeed:
+    typeof window !== "undefined" &&
+    window.matchMedia?.("(prefers-reduced-motion: reduce)").matches
+      ? 0.35
+      : 1.0,
   perturbationVx: initDv,
   showPotentialGrid: true,
   showVectors: false,

@@ -1,7 +1,12 @@
 import { Compass } from "lucide-react";
 import { useShallow } from "zustand/react/shallow";
 import { UI_STRINGS } from "../../content/uiStrings";
-import { TRIPLE_PRESET_IDS } from "../../domain/nbody3d";
+import {
+  formatEarthDuration,
+  presetDaysPerSimUnit,
+  TRIPLE_PRESET_IDS,
+  TRISOLARIS_BASE_DAY_SEC,
+} from "../../domain/nbody3d";
 import {
   useObservatoryStore,
   type DepthLevel,
@@ -30,7 +35,14 @@ export function SurfaceSkyControls({ depth }: { depth: DepthLevel }) {
   const totalMins = Math.floor((wrappedDeg / 360) * 24 * 60);
   const clockHH = String(Math.floor(totalMins / 60) % 24).padStart(2, "0");
   const clockMM = String(totalMins % 60).padStart(2, "0");
-  const trisolaranDays = (sky.planetSpinDeg / 360).toFixed(1);
+  const trisolaranDays = sky.elapsedRotations.toFixed(1);
+  const solUnit = locale === "ru" ? "сут." : locale === "zh-CN" ? "日" : "sol";
+  const secUnit = locale === "ru" ? "с" : locale === "zh-CN" ? "秒" : "s";
+  const daySec = Math.round(TRISOLARIS_BASE_DAY_SEC / Math.max(0.05, tripleSpeed));
+  const orbitalElapsed = formatEarthDuration(
+    sim.time * presetDaysPerSimUnit(triplePreset),
+    locale,
+  );
   const visibleSunsCount = sky.stars.filter((s) => s.altitudeDeg > 0).length;
 
   const eraText =
@@ -67,7 +79,7 @@ export function SurfaceSkyControls({ depth }: { depth: DepthLevel }) {
             {locale === "ru" ? "Обороты" : locale === "zh-CN" ? "自转日数" : "Rotation"}
           </div>
           <div className="text-sm font-semibold text-cyan-bright">
-            {trisolaranDays} d
+            {trisolaranDays} {solUnit}
           </div>
         </div>
         <div>
@@ -139,6 +151,9 @@ export function SurfaceSkyControls({ depth }: { depth: DepthLevel }) {
               {spd}×
             </button>
           ))}
+          <span className="ml-auto font-mono-tabular text-[10px] text-ink-muted">
+            1 {solUnit} ≈ {daySec} {secUnit} · {orbitalElapsed}
+          </span>
         </div>
       </div>
 

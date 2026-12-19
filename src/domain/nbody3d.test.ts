@@ -4,11 +4,14 @@ import {
   computeSurfaceSky,
   createTriplePreset,
   diagnostics3D,
+  presetDaysPerSimUnit,
   presetModelAuPerUnit,
   presetSofteningSq,
   rmsSeparation3D,
   runStoneLeighEnsemble,
   stepBodies3D,
+  TRISOLARIS_BASE_DAY_SEC,
+  TRISOLARIS_SPIN_RAD_PER_UNIT,
   type Body3D,
   type TriplePresetId,
 } from "./nbody3d";
@@ -233,5 +236,27 @@ describe("3D N-body symplectic physics & Stone-Leigh statistics (v7.0)", () => {
       }
     }
     expect(closureErr).toBeLessThan(1e-6);
+  });
+
+  it("calibrates Trisolaris Keplerian time scales and keeps elapsedRotations strictly monotonic", () => {
+    const dChaotic = presetDaysPerSimUnit("chaotic");
+    const dKozai = presetDaysPerSimUnit("kozai-lidov");
+    const dAlpha = presetDaysPerSimUnit("alpha-centauri");
+    expect(dChaotic).toBeCloseTo((Math.pow(0.45, 1.5) / (2 * Math.PI)) * 365.25, 3);
+    expect(dAlpha).toBeGreaterThan(dKozai);
+    expect(dKozai).toBeGreaterThan(dChaotic);
+    expect(TRISOLARIS_BASE_DAY_SEC).toBeGreaterThanOrEqual(60);
+    expect(TRISOLARIS_BASE_DAY_SEC).toBeLessThanOrEqual(95);
+
+    const bodies = createTriplePreset("chaotic");
+    const periodUnits = (Math.PI * 2) / TRISOLARIS_SPIN_RAD_PER_UNIT;
+    const s0 = computeSurfaceSky(bodies, 0, 0.3, 0.45);
+    const s1 = computeSurfaceSky(bodies, periodUnits * 1.15, 0.3, 0.45);
+    const s2 = computeSurfaceSky(bodies, periodUnits * 2.4, 0.3, 0.45);
+    expect(s0.elapsedRotations).toBeCloseTo(0, 6);
+    expect(s1.elapsedRotations).toBeCloseTo(1.15, 5);
+    expect(s2.elapsedRotations).toBeCloseTo(2.4, 5);
+    expect(s1.planetSpinDeg).toBeGreaterThanOrEqual(0);
+    expect(s1.planetSpinDeg).toBeLessThan(360);
   });
 });

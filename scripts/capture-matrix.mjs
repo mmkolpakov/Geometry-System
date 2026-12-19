@@ -801,6 +801,8 @@ async function runOrbitSweep(browser, actId) {
 
 const MOTION_ACTS = [
   { id: "red-coast", query: "lang=ru&act=red-coast&depth=L1" },
+  { id: "three-suns", query: "lang=ru&act=three-suns&depth=L2" },
+  { id: "surface-sky", query: "lang=ru&act=surface-sky&depth=L2" },
   { id: "droplet-qcd", query: "lang=ru&act=droplet-qcd&depth=L2" },
   { id: "photoid-time", query: "lang=ru&act=photoid-time&depth=L2" },
   { id: "geometry-cosmos", query: "lang=ru&act=geometry-cosmos&depth=L2&curvature=1.0" },
@@ -927,8 +929,8 @@ async function runMotionAudit(browser) {
 }
 
 const server = spawn(
-  "npx",
-  ["vite", "preview", "--host", "127.0.0.1", "--port", String(PORT)],
+  process.execPath,
+  [path.resolve("node_modules/vite/bin/vite.js"), "preview", "--host", "127.0.0.1", "--port", String(PORT)],
   {
     stdio: "ignore",
     env: { ...process.env, NO_PROXY: "127.0.0.1,localhost", no_proxy: "127.0.0.1,localhost" },

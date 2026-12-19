@@ -79,6 +79,7 @@ export interface SurfaceSkyState {
   equilibriumTempK: number;
   era: PlanetaryEra;
   planetSpinDeg: number;
+  elapsedRotations: number;
 }
 
 export interface StoneLeighEnsembleResult {
@@ -106,6 +107,15 @@ export function presetSofteningSq(preset: TriplePresetId): number {
   return preset === "chaotic" ? 1e-5 : 0;
 }
 
+// Single-source-of-truth Trisolaris simulation pace (~2.44x calmer than original 0.022 / 0.38)
+export const TRISOLARIS_STEP_DT = 0.009;
+export const TRISOLARIS_STEP_INTERVAL_MS = 24;
+export const TRISOLARIS_UNITS_PER_SEC =
+  TRISOLARIS_STEP_DT / (TRISOLARIS_STEP_INTERVAL_MS / 1000);
+export const TRISOLARIS_SPIN_RAD_PER_UNIT = 0.22;
+export const TRISOLARIS_BASE_DAY_SEC =
+  (Math.PI * 2) / (TRISOLARIS_UNITS_PER_SEC * TRISOLARIS_SPIN_RAD_PER_UNIT);
+
 // Model-unit to AU calibration for radiative flux so each preset's test planet sits in
 // a physically realistic habitable zone (~1 S_earth in Stable Era, with authentic swings).
 export function presetModelAuPerUnit(preset: TriplePresetId): number {
@@ -113,6 +123,43 @@ export function presetModelAuPerUnit(preset: TriplePresetId): number {
   if (preset === "kozai-lidov") return 2.1;
   if (preset === "piano-trio-3d") return 0.55;
   return 0.45;
+}
+
+/** Exact Keplerian time scale (G = M_sun = 1) converting N-body sim units into Earth days. */
+export function presetDaysPerSimUnit(preset: TriplePresetId): number {
+  const L = presetModelAuPerUnit(preset);
+  return (Math.pow(L, 1.5) / (2 * Math.PI)) * 365.25;
+}
+
+export function formatEarthDuration(days: number, locale: "ru" | "en" | "zh-CN"): string {
+  const safeDays = Math.max(0, Number.isFinite(days) ? days : 0);
+  if (safeDays >= 365.25) {
+    const yrs = safeDays / 365.25;
+    const text = yrs >= 10 ? yrs.toFixed(1) : yrs.toFixed(2);
+    return locale === "ru" ? `${text} г.` : locale === "zh-CN" ? `${text} 年` : `${text} yr`;
+  }
+  const text = safeDays >= 10 ? Math.round(safeDays).toString() : safeDays.toFixed(1);
+  return locale === "ru" ? `${text} дн.` : locale === "zh-CN" ? `${text} 天` : `${text} d`;
+}
+
+export function formatEarthRate(daysPerSec: number, locale: "ru" | "en" | "zh-CN"): string {
+  const safe = Math.max(0, Number.isFinite(daysPerSec) ? daysPerSec : 0);
+  const perSec = locale === "ru" ? "1 с ≈" : locale === "zh-CN" ? "1秒 ≈" : "1 s ≈";
+  if (safe >= 365.25) {
+    const yrs = safe / 365.25;
+    const text = yrs >= 10 ? yrs.toFixed(1) : yrs.toFixed(2);
+    return locale === "ru"
+      ? `${perSec} ${text} г.`
+      : locale === "zh-CN"
+        ? `${perSec} ${text}年`
+        : `${perSec} ${text} yr`;
+  }
+  const text = safe >= 10 ? Math.round(safe).toString() : safe.toFixed(1);
+  return locale === "ru"
+    ? `${perSec} ${text} дн.`
+    : locale === "zh-CN"
+      ? `${perSec} ${text}天`
+      : `${perSec} ${text} d`;
 }
 
 // Reusable scratch buffers for zero-allocation integration in worker & ensemble loops
@@ -867,7 +914,8 @@ export function computeSurfaceSky(
 ): SurfaceSkyState {
   const planet = bodies.find((b) => b.kind === "planet") ?? bodies[bodies.length - 1];
   const stars = bodies.filter((b) => b.kind === "star");
-  const spinRad = Math.PI * 0.57 + simTime * 0.38; // calm, sunlit initial hemisphere cycling smoothly across day & night
+  const deltaSpinRad = simTime * TRISOLARIS_SPIN_RAD_PER_UNIT;
+  const spinRad = Math.PI * 0.57 + deltaSpinRad; // calm, sunlit initial hemisphere cycling smoothly across day & night
   const cosS = Math.cos(spinRad);
   const sinS = Math.sin(spinRad);
 
@@ -938,6 +986,7 @@ export function computeSurfaceSky(
     equilibriumTempK: teq,
     era,
     planetSpinDeg: (((spinRad * 180) / Math.PI) % 360 + 360) % 360,
+    elapsedRotations: deltaSpinRad / (Math.PI * 2),
   };
 }
 

@@ -1,7 +1,11 @@
 import { useEffect, useRef } from "react";
 import { useObservatoryStore } from "../state/observatoryStore";
 import type { WorkerCommand, WorkerEvent } from "../workers/physics.worker";
-import { runStoneLeighEnsemble } from "../domain/nbody3d";
+import {
+  runStoneLeighEnsemble,
+  TRISOLARIS_STEP_DT,
+  TRISOLARIS_STEP_INTERVAL_MS,
+} from "../domain/nbody3d";
 
 export interface PhysicsController {
   reset: () => void;
@@ -123,11 +127,11 @@ export function usePhysicsWorker(): PhysicsController {
         workerRef.current.postMessage({
           type: "step",
           epoch: epochRef.current,
-          dt: 0.022 * st.tripleSpeed,
+          dt: TRISOLARIS_STEP_DT * st.tripleSpeed,
           needSky: st.act === "surface-sky",
         } satisfies WorkerCommand);
       }
-    }, 24);
+    }, TRISOLARIS_STEP_INTERVAL_MS);
 
     return () => {
       window.clearInterval(timer);

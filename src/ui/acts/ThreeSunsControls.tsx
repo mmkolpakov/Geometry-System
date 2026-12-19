@@ -1,7 +1,14 @@
 import { RotateCcw, Zap, Download, ChartColumn } from "lucide-react";
 import { useShallow } from "zustand/react/shallow";
 import { UI_STRINGS } from "../../content/uiStrings";
-import { INTEGRATOR_IDS, TRIPLE_PRESET_IDS } from "../../domain/nbody3d";
+import {
+  formatEarthDuration,
+  formatEarthRate,
+  INTEGRATOR_IDS,
+  presetDaysPerSimUnit,
+  TRIPLE_PRESET_IDS,
+  TRISOLARIS_UNITS_PER_SEC,
+} from "../../domain/nbody3d";
 import type { PulseSoundKind } from "../../engine/cosmicAudio";
 import type { PhysicsController } from "../../hooks/usePhysicsWorker";
 import { useObservatoryStore, type DepthLevel } from "../../state/observatoryStore";
@@ -132,7 +139,9 @@ export function ThreeSunsControls({
     locale,
     triplePreset,
     integrator,
+    triplePlaying,
     tripleSpeed,
+    simTime,
     perturbationVx,
     showPotentialGrid,
     showVectors,
@@ -142,7 +151,9 @@ export function ThreeSunsControls({
       locale: s.locale,
       triplePreset: s.triplePreset,
       integrator: s.integrator,
+      triplePlaying: s.triplePlaying,
       tripleSpeed: s.tripleSpeed,
+      simTime: s.sim.time,
       perturbationVx: s.perturbationVx,
       showPotentialGrid: s.showPotentialGrid,
       showVectors: s.showVectors,
@@ -151,6 +162,14 @@ export function ThreeSunsControls({
   );
 
   const ui = UI_STRINGS[locale];
+  const daysPerUnit = presetDaysPerSimUnit(triplePreset);
+  const daysPerSec = TRISOLARIS_UNITS_PER_SEC * tripleSpeed * daysPerUnit;
+  const elapsedLabel =
+    locale === "ru" ? "Время орбит" : locale === "zh-CN" ? "轨道时间" : "Orbital time";
+  const paceLabel =
+    locale === "ru" ? "Темп" : locale === "zh-CN" ? "时间比例" : "Time scale";
+  const pauseLabel =
+    locale === "ru" ? "Пауза" : locale === "zh-CN" ? "已暂停" : "Paused";
 
   return (
     <div className="space-y-3">
@@ -198,11 +217,26 @@ export function ThreeSunsControls({
         )}
       </div>
 
+      <div className="obs-card grid grid-cols-2 gap-1.5 rounded-xl px-2.5 py-1.5 font-mono-tabular text-[11px]">
+        <div>
+          <div className="text-[10px] text-ink-muted">{elapsedLabel}</div>
+          <div className="text-xs font-semibold text-amber-bright">
+            {formatEarthDuration(simTime * daysPerUnit, locale)}
+          </div>
+        </div>
+        <div>
+          <div className="text-[10px] text-ink-muted">{paceLabel}</div>
+          <div className="text-xs font-semibold text-cyan-bright">
+            {triplePlaying ? formatEarthRate(daysPerSec, locale) : pauseLabel}
+          </div>
+        </div>
+      </div>
+
       <SliderControl
         label={ui.tripleSpeedLabel}
         valueText={`${tripleSpeed.toFixed(1)}×`}
-        min={0.2}
-        max={3.0}
+        min={0.1}
+        max={4.0}
         step={0.1}
         value={tripleSpeed}
         onChange={(v) => patch({ tripleSpeed: v })}
