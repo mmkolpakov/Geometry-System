@@ -40,9 +40,9 @@ describe("v26.0.0 Lighting, Battle Fleet, Act 04 Fix, JPL Comets & Cosmic Rebirt
   });
 
   it("calibrates Act 01 Sun PointLight and hides all orbits in presentationMode", () => {
-    const lightMatch = solarSrc.match(/PointLight\("#fff6ea",\s*([\d.]+)/);
+    const lightMatch = solarSrc.match(/PointLight\("#(?:fff6ea|ffeed4)",\s*([\d.]+)/);
     expect(lightMatch).toBeTruthy();
-    expect(Number(lightMatch![1])).toBeLessThanOrEqual(2.6);
+    expect(Number(lightMatch![1])).toBeLessThanOrEqual(3.0);
     expect(solarSrc).toContain("state.showSolarOrbits && !state.presentationMode");
   });
 

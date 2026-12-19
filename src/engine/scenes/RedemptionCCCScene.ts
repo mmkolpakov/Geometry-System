@@ -50,9 +50,7 @@ export class RedemptionCCCScene implements ISceneController {
   private cccHourglassGroup = new THREE.Group();
   private cccHawkingRings: THREE.Mesh[] = [];
   private cosmicWebPoints: THREE.Points;
-  private cosmicWebBasePos: Float32Array;
-  private cosmicWebCol: Float32Array;
-  private cosmicWebMat: THREE.PointsMaterial;
+  private cosmicWebMat: THREE.ShaderMaterial;
   private planetBlueGroup = new THREE.Group();
   private cccUniformTime = { value: 0 };
   private lastAlpha = -1;
@@ -275,43 +273,73 @@ export class RedemptionCCCScene implements ISceneController {
     this.cccHourglassGroup.visible = false;
     this.group.add(this.cccHourglassGroup);
 
-    // 3,000-particle evolving Cosmic Web / Primordial Light filament field (10D Eden -> 3D Galaxies -> 0D Rebirth)
+    // 3,000-particle GPU Cosmic Web filament field (zero per-frame CPU loop or buffer uploads!)
     const webCount = 3000;
     const webPos = new Float32Array(webCount * 3);
-    this.cosmicWebBasePos = new Float32Array(webCount * 3);
-    this.cosmicWebCol = new Float32Array(webCount * 3);
+    const webSeed = new Float32Array(webCount);
     for (let i = 0; i < webCount; i++) {
       const arm = i % 5;
       const t = hashIndex(i, 1);
       const u = hashIndex(i, 2);
       const v = hashIndex(i, 3);
       const r = 0.85 + Math.pow(t, 0.72) * 5.2;
-      const theta = arm * ((Math.PI * 2) / 5) + r * 0.62 + (u - 0.5) * 0.85;
+      const theta = arm * ((Math.PI * 2) / 5) + r * 0.62 + (u - 0.5) * 1.15;
       const y = (v - 0.5) * 2.8 * (0.45 + 0.55 * (1 - Math.min(1, r / 6.0)));
-      const bx = Math.cos(theta) * r;
-      const bz = Math.sin(theta) * r;
-      this.cosmicWebBasePos[i * 3] = bx;
-      this.cosmicWebBasePos[i * 3 + 1] = y;
-      this.cosmicWebBasePos[i * 3 + 2] = bz;
-      webPos[i * 3] = bx;
+      webPos[i * 3] = Math.cos(theta) * r;
       webPos[i * 3 + 1] = y;
-      webPos[i * 3 + 2] = bz;
-      this.cosmicWebCol[i * 3] = 0.9;
-      this.cosmicWebCol[i * 3 + 1] = 0.75;
-      this.cosmicWebCol[i * 3 + 2] = 0.45;
+      webPos[i * 3 + 2] = Math.sin(theta) * r;
+      webSeed[i] = hashIndex(i, 7) * 6.28318;
     }
     const webGeo = new THREE.BufferGeometry();
     webGeo.setAttribute("position", new THREE.BufferAttribute(webPos, 3));
-    webGeo.setAttribute("color", new THREE.BufferAttribute(this.cosmicWebCol, 3));
-    this.cosmicWebMat = new THREE.PointsMaterial({
-      size: 0.14,
-      map: ctx.assets.coronaTex,
-      vertexColors: true,
+    webGeo.setAttribute("aSeed", new THREE.BufferAttribute(webSeed, 1));
+    this.cosmicWebMat = new THREE.ShaderMaterial({
+      uniforms: {
+        uTime: { value: 0 },
+        uProgress: { value: 0.5 },
+        uOpacity: { value: 0.52 },
+        uMap: { value: ctx.assets.coronaTex },
+      },
+      vertexShader: /* glsl */ `
+        attribute float aSeed;
+        uniform float uTime;
+        uniform float uProgress;
+        varying float vFlicker;
+        void main() {
+          float contraction = uProgress > 0.78
+            ? mix(1.0, 0.24, (uProgress - 0.78) / 0.22)
+            : mix(1.16, 0.92, uProgress / 0.78);
+          vec3 p = position * vec3(contraction, uProgress > 0.78 ? contraction : 1.0, contraction);
+          vFlicker = 0.68 + 0.32 * sin(aSeed + uTime * 1.5);
+          vec4 mv = modelViewMatrix * vec4(p, 1.0);
+          gl_PointSize = clamp(24.0 / max(1.0, -mv.z), 1.5, 9.0);
+          gl_Position = projectionMatrix * mv;
+        }
+      `,
+      fragmentShader: /* glsl */ `
+        uniform sampler2D uMap;
+        uniform float uProgress;
+        uniform float uOpacity;
+        varying float vFlicker;
+        void main() {
+          float texA = texture2D(uMap, gl_PointCoord).a;
+          if (texA < 0.02) discard;
+          vec3 col10d = vec3(1.18, 0.82, 0.28);
+          vec3 col3d = vec3(0.48, 0.78, 1.18);
+          vec3 col0d = vec3(0.84, 0.38, 1.24);
+          vec3 baseCol = uProgress < 0.28
+            ? col10d
+            : uProgress > 0.78
+              ? col0d
+              : mix(col10d, col3d, (uProgress - 0.28) / 0.5);
+          float rebirth = uProgress > 0.86 ? (uProgress - 0.86) / 0.14 : 0.0;
+          vec3 col = min(baseCol + vec3(0.65, 0.78, 0.52) * rebirth, vec3(1.35)) * vFlicker;
+          gl_FragColor = vec4(col, texA * uOpacity * vFlicker);
+        }
+      `,
       transparent: true,
-      opacity: 0.56,
       blending: THREE.AdditiveBlending,
       depthWrite: false,
-      sizeAttenuation: true,
     });
     this.cosmicWebPoints = new THREE.Points(webGeo, this.cosmicWebMat);
     this.cosmicWebPoints.frustumCulled = false;
@@ -456,39 +484,12 @@ export class RedemptionCCCScene implements ISceneController {
     this.compactGroup.visible = view === "compactification";
     this.cccHourglassGroup.visible = view === "ccc-aeons";
 
-    // Update evolving cosmic-web filament field (10D Eden of Light -> 3D Dark Forest Galaxies -> 0D Rebirth Collapse)
+    // GPU-driven cosmic-web filament field (zero per-frame CPU loop / upload)
     this.cosmicWebPoints.visible = true;
     this.cosmicWebPoints.rotation.y = elapsed * (0.045 + progress * 0.08);
-    const webPosAttr = this.cosmicWebPoints.geometry.getAttribute("position") as THREE.BufferAttribute;
-    const webColAttr = this.cosmicWebPoints.geometry.getAttribute("color") as THREE.BufferAttribute;
-    const webPosArr = webPosAttr.array as Float32Array;
-    const webColArr = webColAttr.array as Float32Array;
-    const webCount = webPosAttr.count;
-    // 10D wide radiant web -> 3D mid-scale spiral galaxies -> 0D contracting core
-    const contraction =
-      progress > 0.78
-        ? THREE.MathUtils.lerp(1.0, 0.24, (progress - 0.78) / 0.22)
-        : THREE.MathUtils.lerp(1.16, 0.92, progress / 0.78);
-    const baseR =
-      progress < 0.28 ? 1.18 : progress > 0.78 ? 0.76 : THREE.MathUtils.lerp(1.18, 0.56, (progress - 0.28) / 0.5);
-    const baseG =
-      progress < 0.28 ? 0.88 : progress > 0.78 ? 0.42 : THREE.MathUtils.lerp(0.88, 0.82, (progress - 0.28) / 0.5);
-    const baseB =
-      progress < 0.28 ? 0.36 : progress > 0.78 ? 1.24 : THREE.MathUtils.lerp(0.36, 1.18, (progress - 0.28) / 0.5);
-    const rebirthCore = progress > 0.86 ? (progress - 0.86) / 0.14 : 0;
-    for (let i = 0; i < webCount; i++) {
-      const i3 = i * 3;
-      webPosArr[i3] = this.cosmicWebBasePos[i3] * contraction;
-      webPosArr[i3 + 1] = this.cosmicWebBasePos[i3 + 1] * (progress > 0.78 ? contraction : 1.0);
-      webPosArr[i3 + 2] = this.cosmicWebBasePos[i3 + 2] * contraction;
-      const flicker = 0.72 + 0.28 * Math.sin(i * 0.37 + elapsed * 1.6);
-      webColArr[i3] = Math.min(1.4, (baseR + rebirthCore * 0.65) * flicker);
-      webColArr[i3 + 1] = Math.min(1.4, (baseG + rebirthCore * 0.78) * flicker);
-      webColArr[i3 + 2] = Math.min(1.4, (baseB + rebirthCore * 0.52) * flicker);
-    }
-    webPosAttr.needsUpdate = true;
-    webColAttr.needsUpdate = true;
-    this.cosmicWebMat.opacity = view === "compactification" ? 0.32 : 0.56;
+    this.cosmicWebMat.uniforms.uTime.value = elapsed;
+    this.cosmicWebMat.uniforms.uProgress.value = progress;
+    this.cosmicWebMat.uniforms.uOpacity.value = view === "compactification" ? 0.28 : 0.52;
 
     // Grounded Planet Blue (DX3906) sanctuary orb along the 3D aeon layer
     this.planetBlueGroup.visible = view !== "compactification";

@@ -24,8 +24,7 @@ import {
 } from "./observability";
 import { disposeSceneGroup } from "./sceneHelpers";
 import {
-  DISPLAY_DITHER_SHADER,
-  LINEAR_VIGNETTE_SHADER,
+  DISPLAY_GRADE_SHADER,
   MILKY_WAY_FRAGMENT,
   MILKY_WAY_VERTEX,
   STAR_CORONA_SHELL_FRAGMENT,
@@ -45,7 +44,7 @@ import type {
   ScreenLabel,
 } from "./types";
 
-const MAX_DPR = 2.0;
+const MAX_DPR = 1.5;
 
 export class ObservatoryEngine {
   private readonly container: HTMLElement;
@@ -59,7 +58,6 @@ export class ObservatoryEngine {
 
   private composer: EffectComposer | null = null;
   private bloomPass: UnrealBloomPass | null = null;
-  private vignettePass: ShaderPass | null = null;
   private outputPass: OutputPass | null = null;
   private fxaaPass: ShaderPass | null = null;
   private finishPass: ShaderPass | null = null;
@@ -142,7 +140,7 @@ export class ObservatoryEngine {
     this.renderer.setPixelRatio(dpr);
     this.renderer.setClearColor(PALETTE.obsidianBg, 1);
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
-    this.renderer.toneMapping = THREE.AgXToneMapping;
+    this.renderer.toneMapping = THREE.NeutralToneMapping;
     this.renderer.toneMappingExposure = 1.0;
     this.renderer.shadowMap.enabled = false;
     this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -176,7 +174,7 @@ export class ObservatoryEngine {
       }
     });
 
-    this.ambientLight = new THREE.AmbientLight("#8ca4c8", 0.16);
+    this.ambientLight = new THREE.AmbientLight("#d8dce8", 0.16);
     this.keyLight = new THREE.DirectionalLight("#fff5e6", 1.05);
     this.keyLight.position.set(12, 16, 10);
     this.scene.add(this.ambientLight, this.keyLight);
@@ -266,8 +264,6 @@ export class ObservatoryEngine {
         1.18,
       );
       this.composer.addPass(this.bloomPass);
-      this.vignettePass = new ShaderPass(LINEAR_VIGNETTE_SHADER);
-      this.composer.addPass(this.vignettePass);
       this.outputPass = new OutputPass();
       this.composer.addPass(this.outputPass);
       if (!isSw && msaaSamples === 0) {
@@ -278,7 +274,7 @@ export class ObservatoryEngine {
         );
         this.composer.addPass(this.fxaaPass);
       }
-      this.finishPass = new ShaderPass(DISPLAY_DITHER_SHADER);
+      this.finishPass = new ShaderPass(DISPLAY_GRADE_SHADER);
       this.composer.addPass(this.finishPass);
     } catch (err) {
       console.warn("[Ephemeris] Falling back from HDR EffectComposer:", err);
@@ -286,7 +282,6 @@ export class ObservatoryEngine {
       this.composerTarget = null;
       this.composer = null;
       this.bloomPass = null;
-      this.vignettePass = null;
       this.fxaaPass = null;
       this.finishPass = null;
     }
@@ -341,7 +336,7 @@ export class ObservatoryEngine {
         ? Number((sorted[Math.min(sorted.length - 1, Math.floor(sorted.length * 0.95))] ?? 0).toFixed(2))
         : 0;
     return {
-      version: "26.0.0",
+      version: "27.0.0",
       timestamp: new Date().toISOString(),
       act: state.act,
       depth: state.depth,
@@ -1039,7 +1034,6 @@ export class ObservatoryEngine {
     this.finishPass?.dispose();
     this.fxaaPass?.dispose();
     this.outputPass?.dispose();
-    this.vignettePass?.dispose();
     this.bloomPass?.dispose();
     this.composer?.dispose();
     this.composerTarget?.dispose();

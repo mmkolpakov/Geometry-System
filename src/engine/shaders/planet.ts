@@ -380,12 +380,13 @@ export const SATURN_SURFACE_FRAGMENT = /* glsl */ `
     }
 
     vec3 albedo = texture2D(uMap, vUv).rgb;
-    // Lommel-Seeliger atmospheric cloud scatter + subtle cool-blue polar/limb Rayleigh haze
+    albedo = pow(max(albedo, vec3(0.0)), vec3(1.10)) * 1.12;
+    // Lommel-Seeliger atmospheric cloud scatter + tight golden-blue limb haze (zero flat face wash)
     float ls = ndl > 0.0 ? (2.0 * ndl) / (ndl + max(0.05, ndv)) : 0.0;
-    float limbDiff = mix(ndl, ls, 0.42);
-    float limbHaze = safePow(1.0 - ndv, 3.8) * smoothstep(-0.15, 0.35, ndl);
-    float ambient = 0.04;
-    vec3 col = albedo * (ambient + limbDiff * ringLit * 1.15) + vec3(0.28, 0.44, 0.68) * limbHaze * 0.32;
+    float limbDiff = mix(ndl, ls, 0.34);
+    float limbHaze = safePow(1.0 - ndv, 4.4) * smoothstep(-0.15, 0.35, ndl);
+    float ambient = 0.018;
+    vec3 col = albedo * (ambient + limbDiff * ringLit * 1.24) + vec3(0.38, 0.50, 0.68) * limbHaze * 0.24;
     gl_FragColor = vec4(col, 1.0);
   }
 `;
@@ -691,11 +692,12 @@ export const PLANET_BESPOKE_FRAGMENT = /* glsl */ `
       scatterMix = 0.44;
     }
 
+    albedo = pow(max(albedo, vec3(0.0)), vec3(1.12)) * 1.14;
     float ls = ndl > 0.0 ? (2.0 * ndl) / (ndl + max(0.05, ndv)) : 0.0;
-    float lit = mix(ndl, ls, scatterMix);
-    float limbHaze = safePow(1.0 - ndv, rimPow) * smoothstep(-0.18, 0.38, ndl);
-    float ambient = 0.045;
-    vec3 col = albedo * (ambient + lit * 1.14) + rimCol * limbHaze * rimStrength;
+    float lit = mix(ndl, ls, scatterMix * 0.72);
+    float limbHaze = safePow(1.0 - ndv, rimPow + 0.8) * smoothstep(-0.18, 0.38, ndl);
+    float ambient = 0.018;
+    vec3 col = albedo * (ambient + lit * 1.22) + rimCol * limbHaze * (rimStrength * 0.68);
     gl_FragColor = vec4(col, 1.0);
   }
 `;
@@ -729,16 +731,17 @@ export const COMET_TAIL_FRAGMENT = /* glsl */ `
   ${GLSL_NOISE_2D}
 
   void main() {
-    // vUv.y runs 0 at coma root -> 1 at tail tip
-    float rootFade = smoothstep(0.0, 0.08, vUv.y);
-    float axialFade = safePow(clamp(1.0 - vUv.y, 0.0, 1.0), 1.8) * rootFade;
+    // vUv.y runs 0 at coma root -> 1 at tail tip; gossamer feathered plume (zero hard cylinder edges)
+    float rootFade = smoothstep(0.0, 0.14, vUv.y);
+    float axialFade = safePow(clamp(1.0 - vUv.y, 0.0, 1.0), 2.4) * rootFade;
     float ndv = abs(dot(safeNormalize(vNormal, vec3(0.0, 1.0, 0.0)), safeNormalize(vViewDir, vec3(0.0, 0.0, 1.0))));
-    float radialSoft = safePow(clamp(ndv, 0.0, 1.0), 1.4);
-    float n1 = noise2(vec2(vUv.x * uStreakFreq, vUv.y * 4.5 - uTime * 1.15));
-    float striation = 0.68 + 0.32 * sin(vUv.x * 6.28318 * uStreakFreq + n1 * 2.4 - uTime * 1.8);
+    float radialSoft = safePow(clamp(ndv, 0.0, 1.0), 2.2);
+    float n1 = noise2(vec2(vUv.x * uStreakFreq, vUv.y * 4.5 - uTime * 0.65));
+    float n2 = noise2(vec2(vUv.x * uStreakFreq * 2.1 + 1.7, vUv.y * 8.0 - uTime * 1.05));
+    float striation = 0.55 + 0.45 * (n1 * 0.65 + n2 * 0.35);
     float alpha = axialFade * radialSoft * striation * uOpacity;
-    if (alpha < 0.004) discard;
-    vec3 col = uColor * (0.85 + 0.45 * (1.0 - vUv.y));
-    gl_FragColor = vec4(col, clamp(alpha, 0.0, 0.72));
+    if (alpha < 0.003) discard;
+    vec3 col = uColor * (0.72 + 0.38 * (1.0 - vUv.y));
+    gl_FragColor = vec4(col, clamp(alpha, 0.0, 0.24));
   }
 `;

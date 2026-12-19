@@ -3,7 +3,7 @@ import {
   GAIA_STAR_VERTEX,
   STAR_SURFACE_FRAGMENT,
 } from "./shaders/star";
-import { LINEAR_VIGNETTE_SHADER } from "./shaders/post";
+import { DISPLAY_GRADE_SHADER } from "./shaders/post";
 import {
   CALABI_YAU_FRAGMENT,
   WARP_METRIC_FRAGMENT,
@@ -11,12 +11,12 @@ import {
 } from "./shaders/cosmos";
 
 describe("v23.0.0 cinema look-dev regressions", () => {
-  it("keeps 5778 K Sun warm and lowers granulation frequency in STAR_SURFACE_FRAGMENT", () => {
+  it("keeps 5778 K Sun warm golden-orange with zero-loop analytical granulation in STAR_SURFACE_FRAGMENT", () => {
     expect(STAR_SURFACE_FRAGMENT).toContain(
-      "coolStarWeight = 1.0 - smoothstep(0.84, 0.99, spec.b)",
+      "solarWarmth = 1.0 - smoothstep(0.93, 0.995, spec.b)",
     );
-    expect(STAR_SURFACE_FRAGMENT).toContain("dkistGranulation(pRot * 18.0 + boil)");
-    expect(STAR_SURFACE_FRAGMENT).toContain("dkistGranulation(pRot * 36.0 - boil * 1.7)");
+    expect(STAR_SURFACE_FRAGMENT).not.toContain("dkistGranulation");
+    expect(STAR_SURFACE_FRAGMENT).toContain("vec3 warmMid = vec3(0.95, 0.28, 0.015)");
   });
 
   it("clamps GAIA_STAR_VERTEX gl_PointSize to pinpoint stars (<= 9.5 * px)", () => {
@@ -28,13 +28,10 @@ describe("v23.0.0 cinema look-dev regressions", () => {
     expect(maxPx).toBeLessThanOrEqual(9.5);
   });
 
-  it("uses cinema vignette >= 0.30 and anamorphic streak threshold >= 2.0", () => {
-    expect(LINEAR_VIGNETTE_SHADER.uniforms.uVignette.value).toBeGreaterThanOrEqual(0.30);
-    const threshMatch = LINEAR_VIGNETTE_SHADER.fragmentShader.match(
-      /max\(0\.0,\s*l\s*-\s*([0-9.]+)\)/,
-    );
-    expect(threshMatch).not.toBeNull();
-    expect(Number(threshMatch![1])).toBeGreaterThanOrEqual(2.0);
+  it("uses cinema vignette >= 0.30 and analytical zero-fetch grade in DISPLAY_GRADE_SHADER", () => {
+    expect(DISPLAY_GRADE_SHADER.uniforms.uVignette.value).toBeGreaterThanOrEqual(0.30);
+    expect(DISPLAY_GRADE_SHADER.fragmentShader).toContain("uVignette * r2");
+    expect(DISPLAY_GRADE_SHADER.fragmentShader).not.toContain("streakTap");
   });
 
   it("adds volumetric internal curvature shell term to WARP_METRIC_FRAGMENT", () => {

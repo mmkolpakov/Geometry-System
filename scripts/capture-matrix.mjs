@@ -453,7 +453,7 @@ const CASES = [
     url: `${BASE_URL}/?lang=ru&act=pocket-universe&depth=L2`,
     wait: 1400,
     action: async (page) => {
-      const btn = page.getByRole("button", { name: "Диаграмма Фламма" });
+      const btn = page.getByRole("tabpanel").getByRole("button", { name: "Диаграмма Фламма" });
       await btn.click();
       await page.waitForFunction(
         (el) => el?.getAttribute("aria-pressed") === "true",

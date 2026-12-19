@@ -635,33 +635,33 @@ export class SolarPlanetBuilder {
     }
     this.group.add(this.kuiperBeltMesh);
 
-    // Real Eccentric Comets (1P/Halley, 67P/Churyumov-Gerasimenko, 2P/Encke, C/2023 A3 Tsuchinshan-ATLAS)
-    const ionTailGeo = new THREE.CylinderGeometry(0.008, 0.042, 1.0, 16, 1, true);
+    // Real Eccentric Comets (SpaceEngine / NASA Eyes scale-aware gossamer tails)
+    const ionTailGeo = new THREE.CylinderGeometry(0.004, 0.018, 1.0, 12, 1, true);
     ionTailGeo.translate(0, 0.5, 0);
-    const dustTailGeo = new THREE.CylinderGeometry(0.014, 0.068, 0.85, 16, 1, true);
-    dustTailGeo.translate(0, 0.425, 0);
+    const dustTailGeo = new THREE.CylinderGeometry(0.007, 0.032, 0.80, 12, 1, true);
+    dustTailGeo.translate(0, 0.40, 0);
 
     for (const spec of COMET_SPECS) {
       const root = new THREE.Group();
       root.userData = { bodyId: spec.id };
       const nucleus = new THREE.Mesh(
         beltGeo,
-        new THREE.MeshBasicMaterial({ color: new THREE.Color(1.45, 1.75, 2.15) }),
+        new THREE.MeshBasicMaterial({ color: new THREE.Color(1.25, 1.42, 1.65) }),
       );
-      nucleus.scale.setScalar(0.022);
+      nucleus.scale.setScalar(0.012);
       nucleus.userData = { bodyId: spec.id };
 
       const coma = new THREE.Sprite(
         new THREE.SpriteMaterial({
           map: assets.coronaTex,
-          color: new THREE.Color(0.55, 1.15, 1.75),
+          color: new THREE.Color(0.52, 0.96, 1.45),
           transparent: true,
-          opacity: 0.72,
+          opacity: 0.36,
           blending: THREE.AdditiveBlending,
           depthWrite: false,
         }),
       );
-      coma.scale.setScalar(0.24);
+      coma.scale.setScalar(0.09);
 
       const ionTail = new THREE.Mesh(
         ionTailGeo,
@@ -670,9 +670,9 @@ export class SolarPlanetBuilder {
           fragmentShader: COMET_TAIL_FRAGMENT,
           uniforms: {
             uTime: this.ctx.uGlobalTime,
-            uColor: { value: new THREE.Color(0.42, 1.18, 2.15) },
-            uOpacity: { value: 0.46 },
-            uStreakFreq: { value: 6.5 },
+            uColor: { value: new THREE.Color("#6fb7ff") },
+            uOpacity: { value: 0.16 },
+            uStreakFreq: { value: 5.5 },
           },
           transparent: true,
           blending: THREE.AdditiveBlending,
@@ -687,9 +687,9 @@ export class SolarPlanetBuilder {
           fragmentShader: COMET_TAIL_FRAGMENT,
           uniforms: {
             uTime: this.ctx.uGlobalTime,
-            uColor: { value: new THREE.Color(1.32, 1.04, 0.68) },
-            uOpacity: { value: 0.32 },
-            uStreakFreq: { value: 3.2 },
+            uColor: { value: new THREE.Color("#e8c9a0") },
+            uOpacity: { value: 0.11 },
+            uStreakFreq: { value: 2.8 },
           },
           transparent: true,
           blending: THREE.AdditiveBlending,
@@ -1003,25 +1003,25 @@ export class SolarPlanetBuilder {
       const pAu = heliocentricKeplerPositionAu(spec, solarYears);
       const rAu = Math.hypot(pAu.x, pAu.y, pAu.z);
       solarScalePoint(pAu.x, pAu.y, pAu.z, physical, root.position);
-      const outgas = THREE.MathUtils.clamp(Math.pow(1.35 / Math.max(0.45, rAu), 1.6), 0.08, 1.35);
-      const tailLen = THREE.MathUtils.clamp(0.48 + outgas * 2.15, 0.22, 3.4);
+      const outgas = THREE.MathUtils.clamp(Math.pow(1.15 / Math.max(0.42, rAu), 1.8), 0.04, 1.0);
+      const tailLen = THREE.MathUtils.clamp(0.08 + outgas * 0.36, 0.07, 0.46);
       this.tmpDir.copy(root.position).normalize();
       ionTail.quaternion.setFromUnitVectors(this.tmpAxisY, this.tmpDir);
-      ionTail.scale.set(0.85 + outgas * 0.35, tailLen, 0.85 + outgas * 0.35);
+      ionTail.scale.set(0.85 + outgas * 0.25, tailLen, 0.85 + outgas * 0.25);
       if (ionTail.material instanceof THREE.ShaderMaterial) {
-        ionTail.material.uniforms.uOpacity.value = Math.min(0.68, 0.14 + outgas * 0.42);
+        ionTail.material.uniforms.uOpacity.value = 0.04 + outgas * 0.16;
       }
       const pNextAu = heliocentricKeplerPositionAu(spec, solarYears + 0.006);
       solarScalePoint(pNextAu.x, pNextAu.y, pNextAu.z, physical, this.tmpNext);
       this.tmpNext.sub(root.position).normalize();
-      this.tmpDir.addScaledVector(this.tmpNext, -0.36).normalize();
+      this.tmpDir.addScaledVector(this.tmpNext, -0.38).normalize();
       dustTail.quaternion.setFromUnitVectors(this.tmpAxisY, this.tmpDir);
-      dustTail.scale.set(0.95 + outgas * 0.45, tailLen * 0.85, 0.95 + outgas * 0.45);
+      dustTail.scale.set(0.9 + outgas * 0.3, tailLen * 0.82, 0.9 + outgas * 0.3);
       if (dustTail.material instanceof THREE.ShaderMaterial) {
-        dustTail.material.uniforms.uOpacity.value = Math.min(0.54, 0.08 + outgas * 0.32);
+        dustTail.material.uniforms.uOpacity.value = 0.03 + outgas * 0.11;
       }
-      coma.scale.setScalar(0.14 + outgas * 0.22);
-      coma.material.opacity = Math.min(0.88, Math.max(0.18, 0.18 + outgas * 0.56));
+      coma.scale.setScalar(0.06 + outgas * 0.05);
+      coma.material.opacity = Math.min(0.42, Math.max(0.14, 0.14 + outgas * 0.28));
     }
 
     const jupRoot = this.planetRoots.get("jupiter");

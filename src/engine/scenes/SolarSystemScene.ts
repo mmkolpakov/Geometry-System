@@ -66,7 +66,7 @@ export class SolarSystemScene implements ISceneController {
   constructor(ctx: EngineContext) {
     const { assets } = ctx;
 
-    this.group.add(new THREE.PointLight("#fff6ea", 2.2, 0, 0.38));
+    this.group.add(new THREE.PointLight("#ffeed4", 2.75, 0, 0.34));
 
     this.planets = new SolarPlanetBuilder(this.group, ctx, this.targets);
     this.group.add(this.earthInertialGroup);
@@ -127,14 +127,14 @@ export class SolarSystemScene implements ISceneController {
   getEnvironment(): ActEnvironmentConfig {
     return {
       selfLit: true,
-      ambientIntensity: 0.07,
+      ambientIntensity: 0.045,
       keyIntensity: 0,
-      environmentIntensity: 0.22,
+      environmentIntensity: 0.18,
       showAmbientStars: true,
       showMilkyWay: true,
-      bloomStrength: 0.16,
-      bloomThreshold: 1.18,
-      toneMappingExposure: 0.90,
+      bloomStrength: 0.22,
+      bloomThreshold: 1.15,
+      toneMappingExposure: 0.98,
       shadowMapEnabled: false,
       fog: null,
     };

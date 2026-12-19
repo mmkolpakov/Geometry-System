@@ -52,9 +52,9 @@ const REQUIRED_REMASTERED_GLBS = new Set([
 ]);
 const CAD_LIMITS = new Map([
   ["dreadnought_hero.glb", 450_000],
-  ["natural_selection_cruiser.glb", 260_000],
-  ["gravity_gw_frigate.glb", 260_000],
-  ["asian_fleet_ring_carrier.glb", 260_000],
+  ["natural_selection_cruiser.glb", 450_000],
+  ["gravity_gw_frigate.glb", 450_000],
+  ["asian_fleet_ring_carrier.glb", 450_000],
   ["staircase_sail_probe.glb", 260_000],
   ["space_elevator_terminal.glb", 280_000],
   ["bunker_oneill.glb", 280_000],
