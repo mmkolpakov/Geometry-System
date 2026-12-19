@@ -32,6 +32,7 @@ const TARGET_ORDER: readonly string[] = [
   "pallas",
   "halley",
   "churyumov",
+  "encke",
   "tsuchinshan",
   "pluto",
   "moon",
@@ -379,6 +380,22 @@ export function RedCoastControls({
           className="w-full rounded-xl border border-amber/40 bg-amber/12 px-3 py-1.5 text-xs font-medium text-amber-bright transition hover:bg-amber/22"
         >
           {ui.jumpToDoomsdayBtn}
+        </button>
+      )}
+
+      {solarEra === "bunker-era" && (
+        <button
+          type="button"
+          data-testid="jump-to-photoid-btn"
+          onClick={() =>
+            patch({
+              act: "photoid-time",
+              photoidMode: "strike",
+            })
+          }
+          className="w-full rounded-xl border border-amber/40 bg-amber/12 px-3 py-1.5 text-xs font-medium text-amber-bright transition hover:bg-amber/22"
+        >
+          {ui.jumpToPhotoidBtn}
         </button>
       )}
 

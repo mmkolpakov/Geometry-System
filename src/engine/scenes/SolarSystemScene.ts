@@ -66,7 +66,7 @@ export class SolarSystemScene implements ISceneController {
   constructor(ctx: EngineContext) {
     const { assets } = ctx;
 
-    this.group.add(new THREE.PointLight("#fff8ee", 4.6, 0, 0.22));
+    this.group.add(new THREE.PointLight("#fff6ea", 2.2, 0, 0.38));
 
     this.planets = new SolarPlanetBuilder(this.group, ctx, this.targets);
     this.group.add(this.earthInertialGroup);
@@ -129,12 +129,12 @@ export class SolarSystemScene implements ISceneController {
       selfLit: true,
       ambientIntensity: 0.07,
       keyIntensity: 0,
-      environmentIntensity: 0.34,
+      environmentIntensity: 0.22,
       showAmbientStars: true,
       showMilkyWay: true,
-      bloomStrength: 0.14,
-      bloomThreshold: 1.08,
-      toneMappingExposure: 0.98,
+      bloomStrength: 0.16,
+      bloomThreshold: 1.18,
+      toneMappingExposure: 0.90,
       shadowMapEnabled: false,
       fog: null,
     };
@@ -142,9 +142,10 @@ export class SolarSystemScene implements ISceneController {
 
   onEnter(ctx: EngineContext, state: ObservatoryState): void {
     this.applyCameraScaleLimits(ctx, state.solarPhysicalScale);
-    this.lastShowOrbits = state.showSolarOrbits;
-    this.planets.setOrbitsVisible(state.showSolarOrbits);
-    this.satellites.setOrbitsVisible(state.showSolarOrbits);
+    const effectiveOrbits = state.showSolarOrbits && !state.presentationMode;
+    this.lastShowOrbits = effectiveOrbits;
+    this.planets.setOrbitsVisible(effectiveOrbits);
+    this.satellites.setOrbitsVisible(effectiveOrbits);
     const snap = systemSnapshot("solar", state.solarYears);
     this.planets.updatePositions(
       snap.bodies,
@@ -294,10 +295,11 @@ export class SolarSystemScene implements ISceneController {
 
     const solarYears = this.localSolarYears;
     const physical = state.solarPhysicalScale;
-    if (state.showSolarOrbits !== this.lastShowOrbits) {
-      this.lastShowOrbits = state.showSolarOrbits;
-      this.planets.setOrbitsVisible(state.showSolarOrbits);
-      this.satellites.setOrbitsVisible(state.showSolarOrbits);
+    const effectiveOrbits = state.showSolarOrbits && !state.presentationMode;
+    if (effectiveOrbits !== this.lastShowOrbits) {
+      this.lastShowOrbits = effectiveOrbits;
+      this.planets.setOrbitsVisible(effectiveOrbits);
+      this.satellites.setOrbitsVisible(effectiveOrbits);
     }
     const scaleChanged = physical !== this.lastPhysical;
     if (scaleChanged) {

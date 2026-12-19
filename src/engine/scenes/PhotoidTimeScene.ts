@@ -18,6 +18,8 @@ import {
   PHOTOID_DEBRIS_VERTEX,
   PLASMA_DETONATION_FRAGMENT,
   PLASMA_DETONATION_VERTEX,
+  SHOCK_RING_FRAGMENT,
+  SHOCK_RING_VERTEX,
   VACUUM_JET_FRAGMENT,
   VACUUM_JET_VERTEX,
   createAtmosphereRimMaterial,
@@ -55,6 +57,8 @@ export class PhotoidTimeScene implements ISceneController {
   private photoidGroup = new THREE.Group();
   private wakeCone: THREE.Mesh;
   private shockShell: THREE.Mesh;
+  private equatorialShockRing: THREE.Mesh;
+  private equatorialShockMat: THREE.ShaderMaterial;
   private plasmaShell: THREE.Mesh;
   private plasmaMat: THREE.ShaderMaterial;
   private debrisStream: THREE.Points;
@@ -145,7 +149,7 @@ export class PhotoidTimeScene implements ISceneController {
     this.exitJetMesh.visible = false;
     this.starRoot.add(this.exitJetMesh);
 
-    this.starRoot.add(new THREE.PointLight("#fff8ee", 4.2, 24, 0.35));
+    this.starRoot.add(new THREE.PointLight("#fff8ee", 2.8, 24, 0.35));
 
     const pSpecs = [
       { radius: 1.48, size: 0.032, tex: "mars.webp", speed: 1.12, phase: 0.4, hasRing: false, hasAtmo: false },
@@ -244,6 +248,27 @@ export class PhotoidTimeScene implements ISceneController {
     );
     this.shockShell.visible = false;
     this.starRoot.add(this.shockShell);
+
+    // Expanding equatorial shockwave plasma ring during unbinding photoid breakout
+    this.equatorialShockMat = new THREE.ShaderMaterial({
+      vertexShader: SHOCK_RING_VERTEX,
+      fragmentShader: SHOCK_RING_FRAGMENT,
+      uniforms: {
+        uColor: { value: new THREE.Color(1.45, 0.92, 0.44) },
+        uOpacity: { value: 0 },
+      },
+      transparent: true,
+      depthWrite: false,
+      side: THREE.DoubleSide,
+      blending: THREE.AdditiveBlending,
+    });
+    this.equatorialShockRing = new THREE.Mesh(
+      new THREE.RingGeometry(0.62, 1.0, 48),
+      this.equatorialShockMat,
+    );
+    this.equatorialShockRing.rotation.x = Math.PI / 2;
+    this.equatorialShockRing.visible = false;
+    this.starRoot.add(this.equatorialShockRing);
 
     this.plasmaMat = new THREE.ShaderMaterial({
       vertexShader: PLASMA_DETONATION_VERTEX,
@@ -592,6 +617,15 @@ export class PhotoidTimeScene implements ISceneController {
           Math.sin(breakoutPhase * Math.PI) * 0.64;
       }
 
+      this.equatorialShockRing.visible = metrics.canUnbindSun && cycle >= 0.24 && cycle < 0.88;
+      if (this.equatorialShockRing.visible) {
+        const ringT = (cycle - 0.24) / 0.64;
+        const ringRadius = 0.72 + ringT * (2.9 + strength * 1.25);
+        this.equatorialShockRing.scale.setScalar(ringRadius);
+        this.equatorialShockMat.uniforms.uOpacity.value =
+          Math.sin(ringT * Math.PI) * (0.48 * (1 - ringT * 0.35));
+      }
+
       this.debrisStream.visible = metrics.canUnbindSun && breakoutPhase > 0.02 && breakoutPhase < 0.98;
       this.debrisMat.uniforms.uPostCycle.value = breakoutPhase;
 
@@ -599,6 +633,7 @@ export class PhotoidTimeScene implements ISceneController {
       const cycleIndex = Math.floor(simElapsed / period);
       for (let i = 0; i < this.systemPlanets.length; i++) {
         const sp = this.systemPlanets[i];
+        sp.orbit.visible = !state.presentationMode;
         const hitBreakout = Math.max(0.01, (sp.radius - 0.65) / shockMaxSpan);
         const hitCycle = 0.45 + hitBreakout * 0.50;
         if (metrics.canUnbindSun && cycle > hitCycle) {

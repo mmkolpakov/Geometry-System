@@ -789,7 +789,8 @@ export function buildGWTransmitter(
 }
 
 /**
- * Death's End: Pluto Earth Civilization Heritage Museum Vault (skirted obsidian terrace + geodesic frame + glass dome + internal stele).
+ * Death's End: Pluto Earth Civilization Heritage Museum Vault — recessed crater-rim excavation,
+ * sunken obsidian memorial terrace, low-profile cryogenic preservation dome & flush golden monolith.
  */
 export function buildPlutoVaultBeacon(
   metalNormalTex: THREE.Texture | null,
@@ -797,54 +798,62 @@ export function buildPlutoVaultBeacon(
   tagId?: string,
 ): THREE.Group {
   const g = new THREE.Group();
-  const obsidian = createMetalMaterial("#222a38", 0.58, 0.44, metalNormalTex, envMap);
-  const gold = createMetalMaterial(PALETTE.amber, 0.88, 0.22, metalNormalTex, envMap);
+  const cryoSlate = createMetalMaterial("#1e2531", 0.38, 0.72, metalNormalTex, envMap);
+  const obsidian = createMetalMaterial("#11161f", 0.62, 0.38, metalNormalTex, envMap);
+  const gold = new THREE.MeshStandardMaterial({
+    color: PALETTE.amber,
+    metalness: 0.88,
+    roughness: 0.24,
+    emissive: "#d8a848",
+    emissiveIntensity: 0.35,
+    normalMap: metalNormalTex,
+    envMap,
+  });
 
-  const obsParts: THREE.BufferGeometry[] = [];
-  // Subterranean basalt skirt (-0.012) prevents polar floating gap against Pluto limb
-  const plinthA = new THREE.CylinderGeometry(0.042, 0.056, 0.026, 8);
-  const plinthB = new THREE.CylinderGeometry(0.033, 0.04, 0.014, 8);
-  addOrientedPart(obsParts, plinthA, 0, 0.001, 0);
-  addOrientedPart(obsParts, plinthB, 0, 0.02, 0);
-  plinthA.dispose();
-  plinthB.dispose();
-  g.add(new THREE.Mesh(mergeStaticParts(obsParts), obsidian));
+  // Carved circular basalt/ice crater-rim excavation ring embedded flush into surface
+  const craterRim = new THREE.Mesh(
+    new THREE.TorusGeometry(0.056, 0.011, 12, 32),
+    cryoSlate,
+  );
+  craterRim.rotation.x = Math.PI / 2;
+  craterRim.position.y = 0.002;
+  g.add(craterRim);
 
+  // Sunken dark-obsidian memorial terrace disc inside the excavation rim
+  const terrace = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.051, 0.055, 0.014, 28),
+    obsidian,
+  );
+  terrace.position.y = -0.004;
+  g.add(terrace);
+
+  // Low-profile flattened hemispherical cryogenic preservation dome (no tall spire/cap)
   const dome = new THREE.Mesh(
-    new THREE.SphereGeometry(0.031, 24, 16, 0, Math.PI * 2, 0, Math.PI * 0.56),
+    new THREE.SphereGeometry(0.044, 28, 16, 0, Math.PI * 2, 0, Math.PI * 0.42),
     new THREE.MeshPhysicalMaterial({
-      color: "#8de0f8",
-      metalness: 0.1,
-      roughness: 0.08,
+      color: "#a8e0f8",
+      metalness: 0.08,
+      roughness: 0.12,
       clearcoat: 1.0,
       transparent: true,
-      opacity: 0.44,
+      opacity: 0.30,
+      depthWrite: false,
       envMap,
     }),
   );
-  dome.position.y = 0.025;
+  dome.scale.set(1.0, 0.62, 1.0);
+  dome.position.y = 0.003;
   g.add(dome);
 
+  // Subtle recessed metallic dome collar & flush engraved golden-titanium archive monolith
   const goldParts: THREE.BufferGeometry[] = [];
-  const arcGeo = new THREE.TorusGeometry(0.0315, 0.0014, 6, 20, Math.PI);
-  for (let r = 0; r < 3; r++) {
-    addOrientedPart(goldParts, arcGeo, 0, 0.025, 0, 0, (r * Math.PI) / 3, 0);
-  }
-  const steleGeo = new THREE.BoxGeometry(0.009, 0.024, 0.004);
-  const spireGeo = new THREE.CylinderGeometry(0.0022, 0.006, 0.056, 8);
-  addOrientedPart(goldParts, steleGeo, 0, 0.034, 0);
-  addOrientedPart(goldParts, spireGeo, 0, 0.068, 0);
-  arcGeo.dispose();
-  steleGeo.dispose();
-  spireGeo.dispose();
+  const collar = new THREE.TorusGeometry(0.042, 0.0018, 6, 28);
+  addOrientedPart(goldParts, collar, 0, 0.006, 0, Math.PI / 2, 0, 0);
+  const monolith = new THREE.BoxGeometry(0.012, 0.016, 0.005);
+  addOrientedPart(goldParts, monolith, 0, 0.011, 0);
+  collar.dispose();
+  monolith.dispose();
   g.add(new THREE.Mesh(mergeStaticParts(goldParts), gold));
-
-  const beacon = new THREE.Mesh(
-    new THREE.SphereGeometry(0.0085, 10, 10),
-    new THREE.MeshBasicMaterial({ color: new THREE.Color(1.5, 1.15, 0.52) }),
-  );
-  beacon.position.y = 0.098;
-  g.add(beacon);
 
   tagTree(g, tagId);
   return g;

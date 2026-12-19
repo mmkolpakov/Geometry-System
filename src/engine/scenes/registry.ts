@@ -51,8 +51,8 @@ export const SCENE_LOADERS: Record<
     const { PocketUniverseScene } = await import("./PocketUniverseScene");
     return new PocketUniverseScene(ctx);
   },
-  "redemption-time": async () => {
+  "redemption-time": async (ctx) => {
     const { RedemptionCCCScene } = await import("./RedemptionCCCScene");
-    return new RedemptionCCCScene();
+    return new RedemptionCCCScene(ctx);
   },
 };

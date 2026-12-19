@@ -241,12 +241,14 @@ export const MINOR_BODY_SPECS: readonly MinorBodyKeplerSpec[] = [
 ];
 
 export const COMET_SPECS: readonly MinorBodyKeplerSpec[] = [
-  // 1P/Halley (q = 0.586 AU, Q = 35.08 AU, i = 162.26 deg retrograde)
-  { id: "halley", aAu: 17.834, e: 0.9671, iDeg: 162.26, omDeg: 58.42, wDeg: 111.33, m0Deg: 192.0, periodDays: 27510 },
-  // 67P/Churyumov-Gerasimenko (q = 1.243 AU, Q = 5.68 AU, Jupiter-family)
-  { id: "churyumov", aAu: 3.463, e: 0.641, iDeg: 7.04, omDeg: 50.15, wDeg: 12.78, m0Deg: 318.0, periodDays: 2353 },
-  // C/2023 A3 (Tsuchinshan-ATLAS high-eccentricity inner-system visitor visualized on long arc)
-  { id: "tsuchinshan", aAu: 14.5, e: 0.973, iDeg: 139.1, omDeg: 21.56, wDeg: 308.49, m0Deg: 48.0, periodDays: 20180 },
+  // 1P/Halley (q = 0.586 AU, Q = 35.08 AU, i = 162.26 deg retrograde; last perihelion 1986-02-09 -> next July 2061)
+  { id: "halley", aAu: 17.834, e: 0.9671, iDeg: 162.26, omDeg: 58.42, wDeg: 111.33, m0Deg: 66.4, periodDays: 27510 },
+  // 67P/Churyumov-Gerasimenko (q = 1.243 AU, Q = 5.68 AU, Jupiter-family; perihelion 2021-11-02)
+  { id: "churyumov", aAu: 3.463, e: 0.641, iDeg: 7.04, omDeg: 50.15, wDeg: 12.78, m0Deg: 219.5, periodDays: 2353 },
+  // 2P/Encke (q = 0.336 AU, Q = 4.09 AU, P = 3.30 yr; perihelion Feb 2027 — blazing in inner Solar System Dec 2026!)
+  { id: "encke", aAu: 2.215, e: 0.8483, iDeg: 11.78, omDeg: 334.57, wDeg: 186.54, m0Deg: 281.6, periodDays: 1204.5 },
+  // C/2023 A3 (Tsuchinshan-ATLAS high-eccentricity inner-system visitor; perihelion Sept 2024, outbound beyond Jupiter Dec 2026)
+  { id: "tsuchinshan", aAu: 14.5, e: 0.973, iDeg: 139.1, omDeg: 21.56, wDeg: 308.49, m0Deg: 198.8, periodDays: 20180 },
 ];
 
 export const PARKER_PROBE_SPEC: MinorBodyKeplerSpec = {

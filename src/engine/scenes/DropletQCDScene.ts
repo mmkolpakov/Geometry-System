@@ -46,8 +46,8 @@ export class DropletQCDScene implements ISceneController {
     pos: [2.5, 1.35, 5.4],
     target: [-0.15, 0.15, -2.5],
     fov: 40,
-    near: 0.05,
-    far: 1400,
+    near: 0.15,
+    far: 900,
     minDistance: 0.22,
     maxDistance: 60,
   };
@@ -189,34 +189,38 @@ export class DropletQCDScene implements ISceneController {
         fragmentShader: DROPLET_RIM_FRAGMENT,
         uniforms: {
           uColor: { value: new THREE.Color(0.38, 0.82, 1.18) },
-          uOpacity: { value: 0.14 },
+          uOpacity: { value: 0.10 },
         },
         transparent: true,
         depthWrite: false,
+        polygonOffset: true,
+        polygonOffsetFactor: -2,
+        polygonOffsetUnits: -2,
+        side: THREE.FrontSide,
         blending: THREE.AdditiveBlending,
       }),
     );
-    this.dropletRimMesh.scale.setScalar(1.006);
+    this.dropletRimMesh.scale.setScalar(1.018);
 
-    // Oriented with -PI/2 so vUv.y = 1 nose collar hugs the Droplet (+X) and tapers downstream aft (-X)
+    // Oriented with -PI/2 cleanly aft of the hull tail tip (-0.775) so zero seam cuts inside chrome body
     this.dropletTail = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.18, 0.032, 1.05, 24, 1, true),
+      new THREE.CylinderGeometry(0.11, 0.022, 0.95, 24, 1, true),
       new THREE.ShaderMaterial({
         vertexShader: MACH_WAKE_VERTEX,
         fragmentShader: MACH_WAKE_FRAGMENT,
         uniforms: {
           uTime: ctx.uGlobalTime,
           uColor: { value: new THREE.Color(0.48, 1.05, 1.45) },
-          uOpacity: { value: 0.56 },
+          uOpacity: { value: 0.36 },
         },
         transparent: true,
         depthWrite: false,
-        side: THREE.DoubleSide,
+        side: THREE.FrontSide,
         blending: THREE.AdditiveBlending,
       }),
     );
     this.dropletTail.rotation.z = -Math.PI / 2;
-    this.dropletTail.position.x = -0.78;
+    this.dropletTail.position.x = -1.18;
     this.dropletGroup.add(this.dropletMesh, this.dropletRimMesh, this.dropletTail);
     void assets.loadNormalizedGLB("./models/droplet_strongforce.glb", 1.55).then((loaded) => {
       if (!loaded || this.disposed) return;
@@ -232,7 +236,7 @@ export class DropletQCDScene implements ISceneController {
           (child as THREE.Mesh).material = this.dropletRimMesh.material;
         }
       });
-      rimHero.scale.multiplyScalar(1.006);
+      rimHero.scale.multiplyScalar(1.018);
       this.dropletHeroRoot = hero;
       this.dropletRimHeroRoot = rimHero;
       this.dropletMesh.visible = false;
@@ -402,7 +406,24 @@ export class DropletQCDScene implements ISceneController {
         for (const plume of plumeSet) {
           plume.position.set(cls.plumeX, Math.sign(plume.position.y) * cls.plumeY, Math.sign(plume.position.z) * cls.plumeY);
         }
-        hg.add(loaded.clone());
+        const shipClone = loaded.clone();
+        shipClone.traverse((child) => {
+          const mesh = child as THREE.Mesh;
+          if (!mesh.isMesh) return;
+          const clampMat = (m: THREE.Material): THREE.Material => {
+            if (m instanceof THREE.MeshStandardMaterial) {
+              const cloned = m.clone();
+              cloned.emissiveIntensity = Math.min(cloned.emissiveIntensity, 0.85);
+              cloned.roughness = Math.max(cloned.roughness, 0.32);
+              return cloned;
+            }
+            return m;
+          };
+          mesh.material = Array.isArray(mesh.material)
+            ? mesh.material.map(clampMat)
+            : clampMat(mesh.material);
+        });
+        hg.add(shipClone);
       });
     }
 

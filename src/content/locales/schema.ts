@@ -22,6 +22,7 @@ export type SolarBodyId =
   | "pallas"
   | "halley"
   | "churyumov"
+  | "encke"
   | "tsuchinshan"
   | "moon"
   | "phobos"
@@ -88,6 +89,7 @@ export interface UIStringsSchema {
   dropletInspectLabel: string;
   dropletSpecCardL1: string;
   jumpToDoomsdayBtn: string;
+  jumpToPhotoidBtn: string;
   jumpToSolarJupiterBtn: string;
   dropletScalePasta: string;
   dropletScaleExterior: string;
@@ -374,6 +376,7 @@ export interface UIStringsSchema {
     wormholeThroat: string;
     cccPastAeon: string;
     cccNextAeon: string;
+    planetBlueDx3906: string;
     trisolarisPlanet: string;
     solInCassiopeia: string;
   };

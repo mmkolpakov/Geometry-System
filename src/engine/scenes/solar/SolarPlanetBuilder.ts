@@ -24,6 +24,8 @@ import {
   type MinorBodyKeplerSpec,
 } from "../../../domain/systems";
 import {
+  COMET_TAIL_FRAGMENT,
+  COMET_TAIL_VERTEX,
   EARTH_CLOUDS_FRAGMENT,
   EARTH_CLOUDS_VERTEX,
   EARTH_SURFACE_FRAGMENT,
@@ -633,10 +635,10 @@ export class SolarPlanetBuilder {
     }
     this.group.add(this.kuiperBeltMesh);
 
-    // Real Eccentric Comets (1P/Halley, 67P/Churyumov-Gerasimenko, C/2023 A3 Tsuchinshan-ATLAS)
-    const ionTailGeo = new THREE.CylinderGeometry(0.005, 0.036, 1.0, 10, 1, true);
+    // Real Eccentric Comets (1P/Halley, 67P/Churyumov-Gerasimenko, 2P/Encke, C/2023 A3 Tsuchinshan-ATLAS)
+    const ionTailGeo = new THREE.CylinderGeometry(0.008, 0.042, 1.0, 16, 1, true);
     ionTailGeo.translate(0, 0.5, 0);
-    const dustTailGeo = new THREE.CylinderGeometry(0.008, 0.056, 0.85, 10, 1, true);
+    const dustTailGeo = new THREE.CylinderGeometry(0.014, 0.068, 0.85, 16, 1, true);
     dustTailGeo.translate(0, 0.425, 0);
 
     for (const spec of COMET_SPECS) {
@@ -663,10 +665,16 @@ export class SolarPlanetBuilder {
 
       const ionTail = new THREE.Mesh(
         ionTailGeo,
-        new THREE.MeshBasicMaterial({
-          color: new THREE.Color(0.45, 1.25, 2.2),
+        new THREE.ShaderMaterial({
+          vertexShader: COMET_TAIL_VERTEX,
+          fragmentShader: COMET_TAIL_FRAGMENT,
+          uniforms: {
+            uTime: this.ctx.uGlobalTime,
+            uColor: { value: new THREE.Color(0.42, 1.18, 2.15) },
+            uOpacity: { value: 0.46 },
+            uStreakFreq: { value: 6.5 },
+          },
           transparent: true,
-          opacity: 0.34,
           blending: THREE.AdditiveBlending,
           depthWrite: false,
           side: THREE.DoubleSide,
@@ -674,10 +682,16 @@ export class SolarPlanetBuilder {
       );
       const dustTail = new THREE.Mesh(
         dustTailGeo,
-        new THREE.MeshBasicMaterial({
-          color: new THREE.Color(1.35, 1.08, 0.72),
+        new THREE.ShaderMaterial({
+          vertexShader: COMET_TAIL_VERTEX,
+          fragmentShader: COMET_TAIL_FRAGMENT,
+          uniforms: {
+            uTime: this.ctx.uGlobalTime,
+            uColor: { value: new THREE.Color(1.32, 1.04, 0.68) },
+            uOpacity: { value: 0.32 },
+            uStreakFreq: { value: 3.2 },
+          },
           transparent: true,
-          opacity: 0.22,
           blending: THREE.AdditiveBlending,
           depthWrite: false,
           side: THREE.DoubleSide,
@@ -989,17 +1003,25 @@ export class SolarPlanetBuilder {
       const pAu = heliocentricKeplerPositionAu(spec, solarYears);
       const rAu = Math.hypot(pAu.x, pAu.y, pAu.z);
       solarScalePoint(pAu.x, pAu.y, pAu.z, physical, root.position);
-      const tailLen = THREE.MathUtils.clamp(0.45 / Math.sqrt(Math.max(0.2, rAu)), 0.35, 3.2);
+      const outgas = THREE.MathUtils.clamp(Math.pow(1.35 / Math.max(0.45, rAu), 1.6), 0.08, 1.35);
+      const tailLen = THREE.MathUtils.clamp(0.48 + outgas * 2.15, 0.22, 3.4);
       this.tmpDir.copy(root.position).normalize();
       ionTail.quaternion.setFromUnitVectors(this.tmpAxisY, this.tmpDir);
-      ionTail.scale.set(1, tailLen, 1);
+      ionTail.scale.set(0.85 + outgas * 0.35, tailLen, 0.85 + outgas * 0.35);
+      if (ionTail.material instanceof THREE.ShaderMaterial) {
+        ionTail.material.uniforms.uOpacity.value = Math.min(0.68, 0.14 + outgas * 0.42);
+      }
       const pNextAu = heliocentricKeplerPositionAu(spec, solarYears + 0.006);
       solarScalePoint(pNextAu.x, pNextAu.y, pNextAu.z, physical, this.tmpNext);
       this.tmpNext.sub(root.position).normalize();
       this.tmpDir.addScaledVector(this.tmpNext, -0.36).normalize();
       dustTail.quaternion.setFromUnitVectors(this.tmpAxisY, this.tmpDir);
-      dustTail.scale.set(1, tailLen * 0.85, 1);
-      coma.material.opacity = Math.min(0.88, Math.max(0.22, 0.85 / Math.pow(Math.max(0.6, rAu), 0.9)));
+      dustTail.scale.set(0.95 + outgas * 0.45, tailLen * 0.85, 0.95 + outgas * 0.45);
+      if (dustTail.material instanceof THREE.ShaderMaterial) {
+        dustTail.material.uniforms.uOpacity.value = Math.min(0.54, 0.08 + outgas * 0.32);
+      }
+      coma.scale.setScalar(0.14 + outgas * 0.22);
+      coma.material.opacity = Math.min(0.88, Math.max(0.18, 0.18 + outgas * 0.56));
     }
 
     const jupRoot = this.planetRoots.get("jupiter");

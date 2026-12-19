@@ -699,3 +699,46 @@ export const PLANET_BESPOKE_FRAGMENT = /* glsl */ `
     gl_FragColor = vec4(col, 1.0);
   }
 `;
+
+export const COMET_TAIL_VERTEX = /* glsl */ `
+  varying vec2 vUv;
+  varying vec3 vNormal;
+  varying vec3 vViewDir;
+
+  ${GLSL_SAFE_MATH}
+
+  void main() {
+    vUv = uv;
+    vec4 mvPos = modelViewMatrix * vec4(position, 1.0);
+    vNormal = safeNormalize(normalMatrix * normal, vec3(0.0, 1.0, 0.0));
+    vViewDir = safeNormalize(-mvPos.xyz, vec3(0.0, 0.0, 1.0));
+    gl_Position = projectionMatrix * mvPos;
+  }
+`;
+
+export const COMET_TAIL_FRAGMENT = /* glsl */ `
+  uniform float uTime;
+  uniform vec3 uColor;
+  uniform float uOpacity;
+  uniform float uStreakFreq;
+  varying vec2 vUv;
+  varying vec3 vNormal;
+  varying vec3 vViewDir;
+
+  ${GLSL_SAFE_MATH}
+  ${GLSL_NOISE_2D}
+
+  void main() {
+    // vUv.y runs 0 at coma root -> 1 at tail tip
+    float rootFade = smoothstep(0.0, 0.08, vUv.y);
+    float axialFade = safePow(clamp(1.0 - vUv.y, 0.0, 1.0), 1.8) * rootFade;
+    float ndv = abs(dot(safeNormalize(vNormal, vec3(0.0, 1.0, 0.0)), safeNormalize(vViewDir, vec3(0.0, 0.0, 1.0))));
+    float radialSoft = safePow(clamp(ndv, 0.0, 1.0), 1.4);
+    float n1 = noise2(vec2(vUv.x * uStreakFreq, vUv.y * 4.5 - uTime * 1.15));
+    float striation = 0.68 + 0.32 * sin(vUv.x * 6.28318 * uStreakFreq + n1 * 2.4 - uTime * 1.8);
+    float alpha = axialFade * radialSoft * striation * uOpacity;
+    if (alpha < 0.004) discard;
+    vec3 col = uColor * (0.85 + 0.45 * (1.0 - vUv.y));
+    gl_FragColor = vec4(col, clamp(alpha, 0.0, 0.72));
+  }
+`;

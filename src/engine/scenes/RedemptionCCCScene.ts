@@ -5,11 +5,16 @@
  */
 
 import * as THREE from "three";
+import { hashIndex } from "../../domain/random";
 import { calabiYauQuinticPoint4D } from "../../domain/sagaPhysics";
 import { UI_STRINGS } from "../../content/uiStrings";
 import type { ObservatoryState } from "../../state/observatoryStore";
 import { PALETTE } from "../palette";
-import { CALABI_YAU_FRAGMENT, CALABI_YAU_VERTEX } from "../shaders";
+import {
+  CALABI_YAU_FRAGMENT,
+  CALABI_YAU_VERTEX,
+  createAtmosphereRimMaterial,
+} from "../shaders";
 import type {
   ActEnvironmentConfig,
   CameraPreset,
@@ -44,13 +49,19 @@ export class RedemptionCCCScene implements ISceneController {
   private compactGroup = new THREE.Group();
   private cccHourglassGroup = new THREE.Group();
   private cccHawkingRings: THREE.Mesh[] = [];
+  private cosmicWebPoints: THREE.Points;
+  private cosmicWebBasePos: Float32Array;
+  private cosmicWebCol: Float32Array;
+  private cosmicWebMat: THREE.PointsMaterial;
+  private planetBlueGroup = new THREE.Group();
   private cccUniformTime = { value: 0 };
   private lastAlpha = -1;
   private tmpPosA = new THREE.Vector3();
   private tmpPosB = new THREE.Vector3();
+  private tmpPosC = new THREE.Vector3();
   private tmpCyPt: [number, number, number, number] = [0, 0, 0, 0];
 
-  constructor() {
+  constructor(ctx: EngineContext) {
     const sGeo = new THREE.BufferGeometry();
     const surfPos = new Float32Array(SURF_VERT_COUNT * 3);
     const surfHiddenW = new Float32Array(SURF_VERT_COUNT);
@@ -264,6 +275,72 @@ export class RedemptionCCCScene implements ISceneController {
     this.cccHourglassGroup.visible = false;
     this.group.add(this.cccHourglassGroup);
 
+    // 3,000-particle evolving Cosmic Web / Primordial Light filament field (10D Eden -> 3D Galaxies -> 0D Rebirth)
+    const webCount = 3000;
+    const webPos = new Float32Array(webCount * 3);
+    this.cosmicWebBasePos = new Float32Array(webCount * 3);
+    this.cosmicWebCol = new Float32Array(webCount * 3);
+    for (let i = 0; i < webCount; i++) {
+      const arm = i % 5;
+      const t = hashIndex(i, 1);
+      const u = hashIndex(i, 2);
+      const v = hashIndex(i, 3);
+      const r = 0.85 + Math.pow(t, 0.72) * 5.2;
+      const theta = arm * ((Math.PI * 2) / 5) + r * 0.62 + (u - 0.5) * 0.85;
+      const y = (v - 0.5) * 2.8 * (0.45 + 0.55 * (1 - Math.min(1, r / 6.0)));
+      const bx = Math.cos(theta) * r;
+      const bz = Math.sin(theta) * r;
+      this.cosmicWebBasePos[i * 3] = bx;
+      this.cosmicWebBasePos[i * 3 + 1] = y;
+      this.cosmicWebBasePos[i * 3 + 2] = bz;
+      webPos[i * 3] = bx;
+      webPos[i * 3 + 1] = y;
+      webPos[i * 3 + 2] = bz;
+      this.cosmicWebCol[i * 3] = 0.9;
+      this.cosmicWebCol[i * 3 + 1] = 0.75;
+      this.cosmicWebCol[i * 3 + 2] = 0.45;
+    }
+    const webGeo = new THREE.BufferGeometry();
+    webGeo.setAttribute("position", new THREE.BufferAttribute(webPos, 3));
+    webGeo.setAttribute("color", new THREE.BufferAttribute(this.cosmicWebCol, 3));
+    this.cosmicWebMat = new THREE.PointsMaterial({
+      size: 0.14,
+      map: ctx.assets.coronaTex,
+      vertexColors: true,
+      transparent: true,
+      opacity: 0.56,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+      sizeAttenuation: true,
+    });
+    this.cosmicWebPoints = new THREE.Points(webGeo, this.cosmicWebMat);
+    this.cosmicWebPoints.frustumCulled = false;
+    this.group.add(this.cosmicWebPoints);
+
+    // Planet Blue (DX3906) Sanctuary Orb orbiting along the 3D Aeon layer
+    const blueEarthTex = ctx.assets.loadImageTexture("./textures/earth.webp");
+    const blueCore = new THREE.Mesh(
+      new THREE.SphereGeometry(0.16, 24, 18),
+      new THREE.MeshStandardMaterial({
+        map: blueEarthTex,
+        color: "#6eb8ff",
+        roughness: 0.58,
+        metalness: 0.08,
+        emissive: "#164878",
+        emissiveIntensity: 0.35,
+      }),
+    );
+    const blueAtmo = new THREE.Mesh(
+      new THREE.SphereGeometry(0.19, 24, 18),
+      createAtmosphereRimMaterial(
+        new THREE.Color(0.32, 0.76, 1.35),
+        1.15,
+        new THREE.Vector3(6, 5, 8),
+      ),
+    );
+    this.planetBlueGroup.add(blueCore, blueAtmo);
+    this.group.add(this.planetBlueGroup);
+
     // Outer Aeon Rings shared across views
     const ringColors: [number, number, number][] = [
       [1.2, 0.85, 0.4],
@@ -373,10 +450,60 @@ export class RedemptionCCCScene implements ISceneController {
     }
 
     const view = state.act10View;
+    const progress = state.cccProgress;
     this.cccUniformTime.value = elapsed;
     this.cyGroup.visible = view === "calabi-yau";
     this.compactGroup.visible = view === "compactification";
     this.cccHourglassGroup.visible = view === "ccc-aeons";
+
+    // Update evolving cosmic-web filament field (10D Eden of Light -> 3D Dark Forest Galaxies -> 0D Rebirth Collapse)
+    this.cosmicWebPoints.visible = true;
+    this.cosmicWebPoints.rotation.y = elapsed * (0.045 + progress * 0.08);
+    const webPosAttr = this.cosmicWebPoints.geometry.getAttribute("position") as THREE.BufferAttribute;
+    const webColAttr = this.cosmicWebPoints.geometry.getAttribute("color") as THREE.BufferAttribute;
+    const webPosArr = webPosAttr.array as Float32Array;
+    const webColArr = webColAttr.array as Float32Array;
+    const webCount = webPosAttr.count;
+    // 10D wide radiant web -> 3D mid-scale spiral galaxies -> 0D contracting core
+    const contraction =
+      progress > 0.78
+        ? THREE.MathUtils.lerp(1.0, 0.24, (progress - 0.78) / 0.22)
+        : THREE.MathUtils.lerp(1.16, 0.92, progress / 0.78);
+    const baseR =
+      progress < 0.28 ? 1.18 : progress > 0.78 ? 0.76 : THREE.MathUtils.lerp(1.18, 0.56, (progress - 0.28) / 0.5);
+    const baseG =
+      progress < 0.28 ? 0.88 : progress > 0.78 ? 0.42 : THREE.MathUtils.lerp(0.88, 0.82, (progress - 0.28) / 0.5);
+    const baseB =
+      progress < 0.28 ? 0.36 : progress > 0.78 ? 1.24 : THREE.MathUtils.lerp(0.36, 1.18, (progress - 0.28) / 0.5);
+    const rebirthCore = progress > 0.86 ? (progress - 0.86) / 0.14 : 0;
+    for (let i = 0; i < webCount; i++) {
+      const i3 = i * 3;
+      webPosArr[i3] = this.cosmicWebBasePos[i3] * contraction;
+      webPosArr[i3 + 1] = this.cosmicWebBasePos[i3 + 1] * (progress > 0.78 ? contraction : 1.0);
+      webPosArr[i3 + 2] = this.cosmicWebBasePos[i3 + 2] * contraction;
+      const flicker = 0.72 + 0.28 * Math.sin(i * 0.37 + elapsed * 1.6);
+      webColArr[i3] = Math.min(1.4, (baseR + rebirthCore * 0.65) * flicker);
+      webColArr[i3 + 1] = Math.min(1.4, (baseG + rebirthCore * 0.78) * flicker);
+      webColArr[i3 + 2] = Math.min(1.4, (baseB + rebirthCore * 0.52) * flicker);
+    }
+    webPosAttr.needsUpdate = true;
+    webColAttr.needsUpdate = true;
+    this.cosmicWebMat.opacity = view === "compactification" ? 0.32 : 0.56;
+
+    // Grounded Planet Blue (DX3906) sanctuary orb along the 3D aeon layer
+    this.planetBlueGroup.visible = view !== "compactification";
+    if (this.planetBlueGroup.visible) {
+      const orbitR = 2.34;
+      const orbitAng = elapsed * 0.26 + 0.6;
+      this.planetBlueGroup.position.set(
+        Math.cos(orbitAng) * orbitR,
+        Math.sin(orbitAng * 0.5) * 0.35 + 0.18,
+        Math.sin(orbitAng) * orbitR,
+      );
+      this.planetBlueGroup.rotation.y = elapsed * 0.45;
+      const pbScale = progress > 0.8 ? THREE.MathUtils.lerp(1.0, 0.45, (progress - 0.8) / 0.2) : 1.0;
+      this.planetBlueGroup.scale.setScalar(pbScale);
+    }
 
     if (view === "calabi-yau") {
       this.cyGroup.rotation.y = elapsed * 0.22;
@@ -446,6 +573,18 @@ export class RedemptionCCCScene implements ISceneController {
         x: aeonScr.x,
         y: aeonScr.y,
         visible: aeonScr.visible,
+      });
+    }
+    if (this.planetBlueGroup.visible) {
+      const pbScr = ctx.projectToScreen(
+        this.tmpPosC.copy(this.planetBlueGroup.position).add(new THREE.Vector3(0, 0.28, 0)),
+      );
+      labelsOut.push({
+        id: "planet-blue-dx3906",
+        text: ui.sceneLabels.planetBlueDx3906,
+        x: pbScr.x,
+        y: pbScr.y,
+        visible: pbScr.visible,
       });
     }
   }
