@@ -509,6 +509,14 @@ export class EngineAssetRegistry {
     this.milkyWayReadyQueue.push(buildFromLoaded);
   }
 
+  onMilkyWayReady(cb: (tex: THREE.Texture) => void): void {
+    if (this.milkyWayTex.image) {
+      cb(this.milkyWayTex);
+      return;
+    }
+    this.milkyWayReadyQueue.push(() => cb(this.milkyWayTex));
+  }
+
   onSunHmiReady(cb: () => void): void {
     if (this.sunHmiTex.image) {
       cb();

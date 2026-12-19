@@ -26,6 +26,9 @@ export class ObservatoryCameraRig {
   private readonly tmpDelta = new THREE.Vector3();
   private readonly tmpVec = new THREE.Vector3();
   private readonly tmpVec2 = new THREE.Vector3();
+  private readonly tmpSide = new THREE.Vector3();
+  private readonly tmpUp = new THREE.Vector3(0, 1, 0);
+  private readonly tmpFlyDir = new THREE.Vector3();
   private readonly tmpAxis = new THREE.Vector3();
   private readonly tmpQuat = new THREE.Quaternion();
   private readonly tmpSpherical = new THREE.Spherical();
@@ -179,11 +182,11 @@ export class ObservatoryCameraRig {
     if (sunDir.lengthSq() < 0.01) sunDir.set(0.4, 0.35, 0.85);
     sunDir.normalize();
 
-    const side = new THREE.Vector3(-sunDir.z, 0, sunDir.x);
+    const side = this.tmpSide.set(-sunDir.z, 0, sunDir.x);
     if (side.lengthSq() < 1e-4) side.set(1, 0, 0);
     else side.normalize();
-    const up = new THREE.Vector3(0, 1, 0);
-    const dir = new THREE.Vector3();
+    const up = this.tmpUp;
+    const dir = this.tmpFlyDir;
 
     if (bias === "bunker") {
       dir.copy(side).multiplyScalar(0.76).addScaledVector(up, 0.34).addScaledVector(sunDir, 0.55);

@@ -1,4 +1,4 @@
-# Ephemeris v32.0.0 — Master Test Matrix
+# Ephemeris v33.0.0 — Master Test Matrix
 
 Versioned verification contract tying physics invariants, orbital geometry, shader telemetry, localization (`ru`, `en`, `zh-CN`), accessibility, and visual regression together across all 10 acts.
 
@@ -7,13 +7,13 @@ Versioned verification contract tying physics invariants, orbital geometry, shad
 | Suite | Command | Scope | Pass Criteria |
 | :--- | :--- | :--- | :--- |
 | TypeScript Check | `npm run typecheck` | App + Node scripts (`tsconfig.app.json`, `tsconfig.node.json`) | 0 type errors |
-| Unit & Physics Tests | `npm test` | 15 Vitest suites (Kepler, 3-body Yoshida-4/RK4, 4D geometry, saga physics, orbital smoothness + Kirkwood/Hilda/Plutino belts, audio scores, scene contracts, v21/v22 disposal & regressions) | 100% tests pass, max turn angle `< 8 deg` at `1P/Halley` perihelion, 0 asteroids inside 5 Kirkwood gaps |
+| Unit & Physics Tests | `npm test` | 27+ Vitest suites (Kepler, 3-body Yoshida-4/RK4, 4D geometry, saga physics, orbital smoothness + Kirkwood/Hilda/Plutino belts, audio scores, scene contracts, v21–v33 disposal/WebXR/stereo regressions) | 100% tests pass, max turn angle `< 8 deg` at `1P/Halley` perihelion, 0 asteroids inside 5 Kirkwood gaps |
 | Production Build | `npm run build` | Vite chunking + license notice generation | Clean exit `0`, zero chunk/runtime errors |
-| Asset & Bundle Gate | `npm run validate:assets` | 17 Draco GLBs, 23 textures, 5 `-14 LUFS` concert MP3s | `dist <= 22.00 MB`, `duplicateDecoderBytes = 0`, 0 missing models/textures |
+| Asset & Bundle Gate | `npm run validate:assets` | 19 remastered Draco GLBs, 23 textures, 9 `-14 LUFS` concert MP3s | `dist <= 22.00 MB`, `duplicateDecoderBytes = 0`, 0 missing models/textures |
 | Matrix Integrity Audit | `npm run audit:matrix` | Cross-checks `ACT_ORDER`, `SCENE_CONTRACTS`, `capture-matrix.mjs`, `TEST_MATRIX.md`, `UX_UI_MATRIX.md` | All 10 acts >= 3 captures, all beats localized `ru`/`en`/`zh-CN`, 100% doc coverage |
 | Playwright Functional E2E | `npm run test:e2e -- --workers=2` | Core observatory flows + Web Audio + locales + axe WCAG 2A/2AA | 100% pass, 0 console/page errors, 0 critical/serious axe violations |
-| UX/UI Contract Suite | `tests/e2e/ux-ui-matrix.spec.ts` | All 10 acts x desktop (`1440x900`) & mobile (`390x844`) | Single Global Transport Dock, Quick Story Beats present, Controls above Theory on desktop, zero HUD overlap |
-| Visual QA Matrix | `npm run capture:matrix` | 73 screenshots across L1/L2/L3, RU/EN/ZH-CN, mobile portrait, H-clean + 12-angle `droplet-qcd` orbit sweep | `73/73 clean`, `katexClip=0`, `clippedCharts=0`, `overlapLabels=0`, `fallbacks=0`, sweep `maxAdjacentLumaDelta <= 0.14` |
+| UX/UI Contract Suite | `tests/e2e/ux-ui-matrix.spec.ts` | All 10 acts x desktop (`1440x900`), tablet (`768x1024`), laptop (`1024x768`), mobile (`360x740`, `390x844`) & 3D stereo popover | Single Global Transport Dock, Quick Story Beats present, Controls above Theory on desktop, zero HUD overlap, SBS/anaglyph mode sync |
+| Visual QA Matrix | `npm run capture:matrix` | 80 screenshots across L1/L2/L3, RU/EN/ZH-CN, `360px`..`2560px` responsive viewports, SBS/Dubois 3D stereo & 12-angle `droplet-qcd` orbit sweep | 0 clipped KaTeX, 0 clipped charts, 0 overlapping labels, 0 fallbacks, sweep `maxAdjacentLumaDelta <= 0.14` |
 
 ## 2. Per-Act Physics, Visual & Functional Coverage Matrix
 

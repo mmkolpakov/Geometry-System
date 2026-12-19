@@ -37,6 +37,7 @@ import {
   buildAmbientFallbackStars,
   loadRealGaiaStarfield,
 } from "./starfieldLoader";
+import { StereoXRManager } from "./xr/StereoXRManager";
 import type {
   EngineContext,
   ISceneController,
@@ -45,6 +46,10 @@ import type {
 } from "./types";
 
 const MAX_DPR = 1.5;
+const APP_VERSION = "33.0.0";
+const MAX_RENDER_PIXELS_HW = 2_600_000;
+const MAX_RENDER_PIXELS_SW = 1_200_000;
+const FRAME_RING_LEN = 60;
 
 export class ObservatoryEngine {
   private readonly container: HTMLElement;
@@ -53,6 +58,7 @@ export class ObservatoryEngine {
   private readonly scene: THREE.Scene;
   private readonly camera: THREE.PerspectiveCamera;
   private readonly cameraRig: ObservatoryCameraRig;
+  private readonly stereoXR: StereoXRManager;
   private readonly assets: EngineAssetRegistry;
   private readonly ctx: EngineContext;
 
@@ -69,8 +75,10 @@ export class ObservatoryEngine {
   private milkyWayDome: THREE.Mesh;
   private ambientStars: THREE.Points | null = null;
   private readonly uGlobalTime = { value: 0 };
-  private readonly tmpNdc = new THREE.Vector2();
   private readonly tmpVec = new THREE.Vector3();
+  private readonly tmpViewPos = new THREE.Vector3();
+  private readonly tmpCamWorld = new THREE.Vector3();
+  private readonly frameLabels: ScreenLabel[] = [];
 
   private controllers = new Map<ActId, ISceneController>();
   private loadingActs = new Map<ActId, Promise<ISceneController>>();
@@ -93,7 +101,10 @@ export class ObservatoryEngine {
   private lastLabelsEmpty = false;
   private viewOffsetX = 0;
   private readonly glRendererName: string;
-  private readonly frameTimesMs: number[] = [];
+  private readonly frameTimesMs = new Float32Array(FRAME_RING_LEN);
+  private frameTimeCursor = 0;
+  private frameTimeCount = 0;
+  private lastStereoMode = "off";
   private uninstallObsHook: (() => void) | null = null;
 
   private lastAct: ActId;
@@ -154,14 +165,36 @@ export class ObservatoryEngine {
     const glCtx = this.renderer.getContext();
     let glRendererName = "";
     try {
-      glRendererName = String(glCtx.getParameter(glCtx.RENDERER) ?? "");
+      const dbg = glCtx.getExtension("WEBGL_debug_renderer_info");
+      glRendererName = dbg
+        ? String(glCtx.getParameter(dbg.UNMASKED_RENDERER_WEBGL) ?? "")
+        : String(glCtx.getParameter(glCtx.RENDERER) ?? "");
     } catch {
-      glRendererName = "";
+      try {
+        glRendererName = String(glCtx.getParameter(glCtx.RENDERER) ?? "");
+      } catch {
+        glRendererName = "";
+      }
     }
     const isSw =
       /SwiftShader|llvmpipe|software/i.test(navigator.userAgent) ||
       /SwiftShader|llvmpipe|software/i.test(glRendererName) ||
       Boolean((globalThis as { navigator?: { webdriver?: boolean } }).navigator?.webdriver);
+
+    this.stereoXR = new StereoXRManager(this.renderer, this.scene, this.camera, {
+      getControlsTarget: (out) => out.copy(this.cameraRig.controls.target),
+      setControlsEnabled: (enabled) => {
+        this.cameraRig.controls.enabled = enabled;
+      },
+      restoreAfterXR: (savedPos, savedTarget) => {
+        this.camera.position.copy(savedPos);
+        this.cameraRig.controls.target.copy(savedTarget);
+        this.cameraRig.controls.update();
+        this.resizeDirty = true;
+        this.applyPendingResize();
+      },
+      isSoftwareRenderer: isSw,
+    });
 
     this.assets = new EngineAssetRegistry(this.renderer, isSw);
     this.glRendererName = glRendererName || "unknown";
@@ -194,8 +227,11 @@ export class ObservatoryEngine {
       mwMat,
     );
     if (!this.assets.milkyWayTex.image) {
-      this.assets.loadImageTexture("./textures/milkyway-2020.webp", true, () => {
-        mwMat.uniforms.uHasMilkyWayMap.value = 1;
+      this.assets.onMilkyWayReady((tex) => {
+        if (!this.disposed) {
+          mwMat.uniforms.uMilkyWayMap.value = tex;
+          mwMat.uniforms.uHasMilkyWayMap.value = 1;
+        }
       });
     }
     this.scene.add(this.milkyWayDome);
@@ -221,7 +257,7 @@ export class ObservatoryEngine {
         this.createAnamorphicFlare(tempK, scaleX, scaleY, opacity),
       setCameraLimits: (minDist, maxDist, near) =>
         this.cameraRig.setLimits(minDist, maxDist, near),
-      getCameraPosition: (out) => out.copy(this.camera.position),
+      getCameraPosition: (out) => this.camera.getWorldPosition(out),
       aimCameraAtDirection: (dir, fov) => this.cameraRig.aimAtDirection(dir, fov),
       disposeTree: (root) => disposeSceneGroup(root, this.assets),
     };
@@ -278,10 +314,16 @@ export class ObservatoryEngine {
       this.composer.addPass(this.finishPass);
     } catch (err) {
       console.warn("[Ephemeris] Falling back from HDR EffectComposer:", err);
+      this.finishPass?.dispose();
+      this.fxaaPass?.dispose();
+      this.outputPass?.dispose();
+      this.bloomPass?.dispose();
+      this.composer?.dispose();
       this.composerTarget?.dispose();
       this.composerTarget = null;
       this.composer = null;
       this.bloomPass = null;
+      this.outputPass = null;
       this.fxaaPass = null;
       this.finishPass = null;
     }
@@ -323,10 +365,23 @@ export class ObservatoryEngine {
     this.renderer.setAnimationLoop(this.tick);
   }
 
+  enterXR(): Promise<boolean> {
+    return this.stereoXR.enterXR();
+  }
+
+  exitXR(): Promise<void> {
+    return this.stereoXR.exitXR();
+  }
+
+  toggleGyro(enable: boolean): Promise<boolean> {
+    return this.stereoXR.requestGyro(enable);
+  }
+
   private buildObsSnapshot(): EphemerisObsSnapshot {
     const state = useObservatoryStore.getState();
     const info = this.renderer.info;
-    const sorted = [...this.frameTimesMs].sort((a, b) => a - b);
+    const count = this.frameTimeCount;
+    const sorted = Array.from(this.frameTimesMs.subarray(0, count)).sort((a, b) => a - b);
     const avg =
       sorted.length > 0
         ? Number((sorted.reduce((acc, v) => acc + v, 0) / sorted.length).toFixed(2))
@@ -336,12 +391,14 @@ export class ObservatoryEngine {
         ? Number((sorted[Math.min(sorted.length - 1, Math.floor(sorted.length * 0.95))] ?? 0).toFixed(2))
         : 0;
     return {
-      version: "30.0.0",
+      version: APP_VERSION,
       timestamp: new Date().toISOString(),
       act: state.act,
       depth: state.depth,
       locale: state.locale,
       presentationMode: state.presentationMode,
+      stereoMode: state.stereoMode,
+      xrPresenting: this.renderer.xr.isPresenting,
       render: {
         backend: "webgl2",
         webgpuAvailable: typeof navigator !== "undefined" && "gpu" in navigator,
@@ -588,21 +645,39 @@ export class ObservatoryEngine {
     this.resizeDirty = true;
   };
 
+  private computeEffectiveDpr(w: number, h: number): number {
+    const rawDpr = Math.min(window.devicePixelRatio || 1, MAX_DPR);
+    const budget = this.ctx.isSoftwareRenderer ? MAX_RENDER_PIXELS_SW : MAX_RENDER_PIXELS_HW;
+    const capDpr = Math.sqrt(budget / Math.max(1, w * h));
+    return Math.max(0.75, Math.min(rawDpr, capDpr));
+  }
+
   private targetViewOffsetX(
     w: number,
     state = useObservatoryStore.getState(),
   ): number {
-    if (state.presentationMode || state.hudCollapsed || w < 768) return 0;
-    return Math.min(184, w * 0.13);
+    if (
+      state.presentationMode ||
+      state.hudCollapsed ||
+      state.stereoMode !== "off" ||
+      this.renderer.xr.isPresenting ||
+      w < 768
+    ) {
+      return 0;
+    }
+    if (w < 1024) return Math.min(156, w * 0.19);
+    if (w < 1280) return Math.min(176, w * 0.165);
+    return Math.min(190, w * 0.135);
   }
 
   private applyCameraViewOffset(w: number, h: number, snap: boolean): void {
+    if (this.renderer.xr.isPresenting) return;
     const target = this.targetViewOffsetX(w);
     if (snap) this.viewOffsetX = target;
     if (Math.abs(this.viewOffsetX) < 0.5) {
       this.camera.clearViewOffset();
     } else {
-      this.camera.setViewOffset(w, h, -Math.round(this.viewOffsetX), 0, w, h);
+      this.camera.setViewOffset(w, h, -this.viewOffsetX, 0, w, h);
     }
   }
 
@@ -610,6 +685,7 @@ export class ObservatoryEngine {
     dt: number,
     state: ReturnType<typeof useObservatoryStore.getState>,
   ): void {
+    if (this.renderer.xr.isPresenting) return;
     const w = this.viewportW;
     const h = this.viewportH;
     if (w <= 0 || h <= 0) return;
@@ -618,7 +694,7 @@ export class ObservatoryEngine {
       if (this.viewOffsetX !== target) {
         this.viewOffsetX = target;
         if (target === 0) this.camera.clearViewOffset();
-        else this.camera.setViewOffset(w, h, -Math.round(target), 0, w, h);
+        else this.camera.setViewOffset(w, h, -target, 0, w, h);
         this.camera.updateProjectionMatrix();
       }
       return;
@@ -628,17 +704,18 @@ export class ObservatoryEngine {
     if (Math.abs(this.viewOffsetX) < 0.4) {
       this.camera.clearViewOffset();
     } else {
-      this.camera.setViewOffset(w, h, -Math.round(this.viewOffsetX), 0, w, h);
+      this.camera.setViewOffset(w, h, -this.viewOffsetX, 0, w, h);
     }
     this.camera.updateProjectionMatrix();
   }
 
   private applyPendingResize(): void {
+    if (this.renderer.xr.isPresenting) return;
     if (!this.resizeDirty) return;
     this.resizeDirty = false;
     const w = this.viewportW;
     const h = this.viewportH;
-    const dpr = Math.min(window.devicePixelRatio || 1, MAX_DPR);
+    const dpr = this.computeEffectiveDpr(w, h);
     if (
       w === this.lastRenderW &&
       h === this.lastRenderH &&
@@ -665,7 +742,7 @@ export class ObservatoryEngine {
     }
     const bloomScale = this.ctx.isSoftwareRenderer ? 0.25 : 0.5;
     const bloomDpr = Math.min(dpr, 1.5);
-    this.bloomPass?.resolution.set(
+    this.bloomPass?.setSize(
       Math.max(1, Math.floor(w * bloomDpr * bloomScale)),
       Math.max(1, Math.floor(h * bloomDpr * bloomScale)),
     );
@@ -683,13 +760,14 @@ export class ObservatoryEngine {
   }
 
   private projectToScreen(pos: THREE.Vector3): ProjectedPoint {
+    this.tmpViewPos.copy(pos).applyMatrix4(this.camera.matrixWorldInverse);
+    const inFront = this.tmpViewPos.z < -this.camera.near;
     this.tmpVec.copy(pos).project(this.camera);
     const pt: ProjectedPoint = {
       x: (this.tmpVec.x * 0.5 + 0.5) * this.viewportW,
       y: (-this.tmpVec.y * 0.5 + 0.5) * this.viewportH,
       visible:
-        this.tmpVec.z > -1 &&
-        this.tmpVec.z < 1 &&
+        inFront &&
         this.tmpVec.x > -0.98 &&
         this.tmpVec.x < 0.98 &&
         this.tmpVec.y > -0.98 &&
@@ -714,8 +792,9 @@ export class ObservatoryEngine {
     this.pointerDownPos.y = e.clientY;
     this.maxPointerDrift = 0;
     this.popoverOpenOnDown =
-      document.querySelector('[data-testid="settings-popover"], [data-testid="music-deck-popover"]') !==
-      null;
+      document.querySelector(
+        '[data-testid="settings-popover"], [data-testid="music-deck-popover"], [data-testid="stereo-xr-popover"]',
+      ) !== null;
     this.pointerDownTime = performance.now();
     this.pointerDownButton = e.button;
   };
@@ -753,12 +832,18 @@ export class ObservatoryEngine {
     );
     if (moved > 12 || performance.now() - this.pointerDownTime > 380) return;
 
-    this.tmpNdc.set(
-      ((e.clientX - this.canvasLeft) / this.viewportW) * 2 - 1,
-      -((e.clientY - this.canvasTop) / this.viewportH) * 2 + 1,
-    );
-    this.raycaster.setFromCamera(this.tmpNdc, this.camera);
     const state = useObservatoryStore.getState();
+    this.stereoXR.setRaycasterForPointer(
+      this.raycaster,
+      e.clientX,
+      e.clientY,
+      this.canvasLeft,
+      this.canvasTop,
+      this.viewportW,
+      this.viewportH,
+      this.camera,
+      state.stereoMode,
+    );
     const active = this.controllers.get(state.act);
     const hit3DTarget = active?.onPick?.(this.raycaster, state, this.ctx) ?? false;
 
@@ -798,18 +883,27 @@ export class ObservatoryEngine {
   };
 
   private tick = (nowMs: number): void => {
-    if (this.disposed || document.hidden || this.contextLost || this.capturingWallpaper) {
+    const xrPresenting = this.renderer.xr.isPresenting;
+    if (
+      this.disposed ||
+      (!xrPresenting && document.hidden) ||
+      this.contextLost ||
+      this.capturingWallpaper
+    ) {
       this.prevFrameMs = nowMs;
       return;
     }
 
-    this.applyPendingResize();
+    if (!xrPresenting) {
+      this.applyPendingResize();
+    }
 
     const rawDt = Math.max(0, (nowMs - this.prevFrameMs) / 1000);
     this.prevFrameMs = nowMs;
     const frameMs = Math.min(rawDt * 1000, 250);
-    this.frameTimesMs.push(frameMs);
-    if (this.frameTimesMs.length > 60) this.frameTimesMs.shift();
+    this.frameTimesMs[this.frameTimeCursor] = frameMs;
+    this.frameTimeCursor = (this.frameTimeCursor + 1) % FRAME_RING_LEN;
+    if (this.frameTimeCount < FRAME_RING_LEN) this.frameTimeCount++;
     const dt = Math.min(rawDt, 0.05);
     const camDt = dt;
     this.elapsedSec += dt;
@@ -817,60 +911,90 @@ export class ObservatoryEngine {
     const state = useObservatoryStore.getState();
     this.uGlobalTime.value = this.elapsedSec;
 
+    if (state.stereoMode !== this.lastStereoMode) {
+      if (this.lastStereoMode === "anaglyph" && state.stereoMode !== "anaglyph") {
+        this.stereoXR.disposeAnaglyphTargets();
+      }
+      this.lastStereoMode = state.stereoMode;
+      if (state.stereoMode !== "off" && !xrPresenting) {
+        this.viewOffsetX = 0;
+        this.camera.clearViewOffset();
+        this.camera.updateProjectionMatrix();
+      }
+    }
+
     if (state.act !== this.lastAct) {
       this.controllers.get(this.lastAct)?.onExit?.(this.ctx);
       this.lastAct = state.act;
       this.activateAct(state.act, false);
     }
     if (state.cameraResetCounter !== this.lastCamReset) {
+      this.lastCamReset = state.cameraResetCounter;
       const resetTarget = this.controllers.get(state.act);
-      if (resetTarget) {
-        this.lastCamReset = state.cameraResetCounter;
+      if (resetTarget && !xrPresenting) {
         this.cameraRig.applyPreset(resetTarget.camera, false);
       }
     }
     if (state.cameraZoomCounter !== this.lastCamZoomCounter) {
       this.lastCamZoomCounter = state.cameraZoomCounter;
-      this.cameraRig.zoomBy(state.cameraZoomDelta);
+      if (!xrPresenting) {
+        this.cameraRig.zoomBy(state.cameraZoomDelta);
+      }
     }
 
     const active = this.controllers.get(state.act);
-    if (active && state.flyToCounter !== this.lastFlyTo) {
+    if (state.flyToCounter !== this.lastFlyTo) {
       this.lastFlyTo = state.flyToCounter;
-      active.onFlyToSelected?.(state, this.ctx);
+      if (active && !xrPresenting) {
+        active.onFlyToSelected?.(state, this.ctx);
+      }
     }
 
-    const labels: ScreenLabel[] = [];
+    const labels = this.frameLabels;
+    labels.length = 0;
     this.frameProjectedAnchors.length = 0;
     if (active) {
       active.update(dt, this.elapsedSec, state, this.ctx, labels);
-      this.cameraRig.update(camDt, active, state);
+      if (!xrPresenting) {
+        this.cameraRig.update(camDt, active, state);
+      }
     }
-    this.updateDynamicViewOffset(dt, state);
-    this.milkyWayDome.position.copy(this.camera.position);
-    if (this.ambientStars) this.ambientStars.position.copy(this.camera.position);
+    if (xrPresenting) {
+      this.stereoXR.updateXR(dt, state);
+    } else {
+      this.stereoXR.applyGyro(dt);
+      this.updateDynamicViewOffset(dt, state);
+    }
+    this.camera.getWorldPosition(this.tmpCamWorld);
+    this.milkyWayDome.position.copy(this.tmpCamWorld);
+    if (this.ambientStars) this.ambientStars.position.copy(this.tmpCamWorld);
 
-    // Sync projected label screen coordinates with the exact current-frame camera matrix
-    if (labels.length > 0 && this.frameProjectedAnchors.length > 0) {
+    // Sync projected label screen coordinates with the exact current-frame camera matrix & positive view depth
+    if (!xrPresenting && state.stereoMode !== "sbs" && labels.length > 0 && this.frameProjectedAnchors.length > 0) {
       this.camera.updateMatrixWorld();
       const anchors = this.frameProjectedAnchors;
+      let aCursor = 0;
       for (let i = 0; i < labels.length; i++) {
         const lbl = labels[i];
         let anchor: (typeof anchors)[number] | undefined;
-        for (let j = 0; j < anchors.length; j++) {
-          const cand = anchors[j];
+        for (let step = 0; step < anchors.length; step++) {
+          const idx = (aCursor + step) % anchors.length;
+          const cand = anchors[idx];
           if (cand.x === lbl.x && cand.y === lbl.y) {
             anchor = cand;
+            aCursor = (idx + 1) % anchors.length;
             break;
           }
         }
         if (!anchor) continue;
-        this.tmpVec.set(anchor.wx, anchor.wy, anchor.wz).project(this.camera);
+        this.tmpVec.set(anchor.wx, anchor.wy, anchor.wz);
+        this.tmpViewPos.copy(this.tmpVec).applyMatrix4(this.camera.matrixWorldInverse);
+        const inFront = this.tmpViewPos.z < -this.camera.near;
+        this.tmpVec.project(this.camera);
         lbl.x = (this.tmpVec.x * 0.5 + 0.5) * this.viewportW;
         lbl.y = (-this.tmpVec.y * 0.5 + 0.5) * this.viewportH;
         lbl.visible =
-          this.tmpVec.z > -1 &&
-          this.tmpVec.z < 1 &&
+          inFront &&
           this.tmpVec.x > -0.98 &&
           this.tmpVec.x < 0.98 &&
           this.tmpVec.y > -0.98 &&
@@ -878,7 +1002,30 @@ export class ObservatoryEngine {
       }
     }
 
-    if (this.composer) {
+    if (xrPresenting) {
+      // NEVER render through EffectComposer while WebXR is presenting
+      this.renderer.render(this.scene, this.camera);
+    } else if (state.stereoMode === "sbs") {
+      this.stereoXR.renderSBS(
+        this.scene,
+        this.camera,
+        this.viewportW,
+        this.viewportH,
+        state,
+        this.cameraRig.controls.target,
+      );
+    } else if (state.stereoMode === "anaglyph") {
+      this.stereoXR.renderAnaglyph(
+        this.scene,
+        this.camera,
+        this.viewportW,
+        this.viewportH,
+        this.lastRenderDpr || 1,
+        this.ctx.isSoftwareRenderer,
+        state,
+        this.cameraRig.controls.target,
+      );
+    } else if (this.composer) {
       this.composer.render();
     } else {
       this.renderer.render(this.scene, this.camera);
@@ -891,7 +1038,14 @@ export class ObservatoryEngine {
   };
 
   async captureWallpaperPng(maxWidth = 3840, maxHeight = 2160): Promise<Blob | null> {
-    if (this.capturingWallpaper || this.disposed || this.contextLost) return null;
+    if (
+      this.capturingWallpaper ||
+      this.disposed ||
+      this.contextLost ||
+      this.renderer.xr.isPresenting
+    ) {
+      return null;
+    }
     this.capturingWallpaper = true;
     const w = Math.max(1, this.viewportW);
     const h = Math.max(1, this.viewportH);
@@ -919,7 +1073,7 @@ export class ObservatoryEngine {
         this.composer.setPixelRatio(1);
         this.composer.setSize(outW, outH);
       }
-      this.bloomPass?.resolution.set(
+      this.bloomPass?.setSize(
         Math.max(1, Math.floor(outW * 0.5)),
         Math.max(1, Math.floor(outH * 0.5)),
       );
@@ -962,7 +1116,7 @@ export class ObservatoryEngine {
         }
         const rwScale = this.ctx.isSoftwareRenderer ? 0.25 : 0.5;
         const rwBloomDpr = Math.min(restoreDpr, 1.5);
-        this.bloomPass?.resolution.set(
+        this.bloomPass?.setSize(
           Math.max(1, Math.floor(rw * rwBloomDpr * rwScale)),
           Math.max(1, Math.floor(rh * rwBloomDpr * rwScale)),
         );
@@ -1011,6 +1165,7 @@ export class ObservatoryEngine {
     this.renderer.domElement.removeEventListener("pointerup", this.onPointerUp);
     this.renderer.domElement.removeEventListener("pointercancel", this.onPointerCancel);
     this.cameraRig.dispose();
+    this.stereoXR.dispose();
 
     for (const ctrl of this.controllers.values()) {
       ctrl.dispose(this.ctx);

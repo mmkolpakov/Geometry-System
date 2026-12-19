@@ -14,7 +14,11 @@ import {
   type OrbitalCatalog,
   type SpacecraftEntry,
 } from "./state/observatoryStore";
-import { measureHudBounds, renderScreenLabels } from "./ui/labelOverlay";
+import {
+  measureHudBounds,
+  renderScreenLabels,
+  resetScreenLabelOverlay,
+} from "./ui/labelOverlay";
 import { ObservatoryHUD } from "./ui/ObservatoryHUD";
 
 export default function App() {
@@ -56,7 +60,8 @@ export default function App() {
         st.cosmologyPreset !== prev.cosmologyPreset ||
         st.dimMode !== prev.dimMode ||
         st.pocketMassWithdrawnPct !== prev.pocketMassWithdrawnPct ||
-        st.cccProgress !== prev.cccProgress;
+        st.cccProgress !== prev.cccProgress ||
+        st.stereoMode !== prev.stereoMode;
 
       if (urlFieldsChanged) {
         const q = serializeObservatoryQuery(st);
@@ -171,7 +176,8 @@ export default function App() {
         next.presentationCaptions !== prev.presentationCaptions ||
         next.depth !== prev.depth ||
         next.act !== prev.act ||
-        next.locale !== prev.locale
+        next.locale !== prev.locale ||
+        next.stereoMode !== prev.stereoMode
       ) {
         requestAnimationFrame(() => {
           attachObservers();
@@ -205,6 +211,7 @@ export default function App() {
       hudResizeObserver?.disconnect();
       engineRef.current = null;
       engine?.dispose();
+      resetScreenLabelOverlay();
     };
   }, []);
 
@@ -235,14 +242,21 @@ export default function App() {
         return;
       }
       if (
-        document.querySelector('[data-testid="settings-popover"], [data-testid="music-deck-popover"]') !==
-        null
+        document.querySelector(
+          '[data-testid="settings-popover"], [data-testid="music-deck-popover"], [data-testid="stereo-xr-popover"]',
+        ) !== null
       ) {
         return;
       }
-      if (e.key === "Escape" && st.presentationMode) {
-        st.togglePresentationMode();
-        return;
+      if (e.key === "Escape") {
+        if (st.stereoMode === "sbs" || st.stereoMode === "anaglyph") {
+          st.setStereoMode("off");
+          return;
+        }
+        if (st.presentationMode) {
+          st.togglePresentationMode();
+          return;
+        }
       }
 
       if (e.key === "ArrowRight") st.stepAct(1);
@@ -288,6 +302,15 @@ export default function App() {
         physics={physics}
         onCaptureWallpaper={() =>
           engineRef.current ? engineRef.current.captureWallpaperPng() : Promise.resolve(null)
+        }
+        onEnterXR={() =>
+          engineRef.current ? engineRef.current.enterXR() : Promise.resolve(false)
+        }
+        onExitXR={() =>
+          engineRef.current ? engineRef.current.exitXR() : Promise.resolve()
+        }
+        onToggleGyro={(enable) =>
+          engineRef.current ? engineRef.current.toggleGyro(enable) : Promise.resolve(false)
         }
         onPulseSound={(kind?: PulseSoundKind) => cosmicAudio.triggerPulse(kind)}
       />

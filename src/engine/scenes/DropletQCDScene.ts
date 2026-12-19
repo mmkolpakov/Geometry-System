@@ -64,6 +64,7 @@ export class DropletQCDScene implements ISceneController {
   private earthLimb: THREE.Mesh;
   private milkyWayTex: THREE.Texture;
   private disposed = false;
+  private canvasEl: HTMLCanvasElement;
   private wakeCapacity = 48;
   private wakeTrailPts: THREE.Vector3[] = [];
   private wakePosArr: Float32Array;
@@ -142,7 +143,8 @@ export class DropletQCDScene implements ISceneController {
   constructor(ctx: EngineContext) {
     const { assets } = ctx;
     const canvas = ctx.renderer.domElement;
-    if (canvas.clientWidth < canvas.clientHeight) this.camera.fov = 78;
+    this.canvasEl = canvas;
+    if (canvas.clientWidth < canvas.clientHeight) this.camera.fov = 72;
     this.milkyWayTex = assets.milkyWayTex;
 
     const pts: THREE.Vector2[] = [];
@@ -1428,6 +1430,11 @@ export class DropletQCDScene implements ISceneController {
     } else {
       this.pasta.update(dt, elapsed, state.pastaLogDensity);
     }
+  }
+
+  onResize(): void {
+    const isPortrait = this.canvasEl.clientWidth < this.canvasEl.clientHeight;
+    this.camera.fov = isPortrait ? 72 : 40;
   }
 
   dispose(ctx: EngineContext): void {

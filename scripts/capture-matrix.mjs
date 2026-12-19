@@ -597,6 +597,70 @@ const CASES = [
       await page.waitForTimeout(600);
     },
   },
+
+  // --- v33.0.0 Responsive Multi-Screen + 3D Glasses / VR Matrix ---
+  {
+    name: "r01-small-phone-360x740.png",
+    smoke: true,
+    url: `${BASE_URL}/?lang=ru&act=red-coast&depth=L2`,
+    viewport: { width: 360, height: 740 },
+    wait: 1400,
+    action: async (page) => {
+      const expand = page.locator('[data-testid="hud-expand-button"]');
+      if (await expand.isVisible().catch(() => false)) {
+        await expand.click();
+        await page.waitForTimeout(450);
+      }
+      await page.locator('[data-testid="mobile-tab-theory"]').click();
+      await page.waitForTimeout(450);
+    },
+  },
+  {
+    name: "r02-tablet-portrait-768x1024.png",
+    smoke: true,
+    url: `${BASE_URL}/?lang=ru&act=red-coast&depth=L2`,
+    viewport: { width: 768, height: 1024 },
+    wait: 1800,
+  },
+  {
+    name: "r03-compact-laptop-1024x768.png",
+    smoke: true,
+    url: `${BASE_URL}/?lang=ru&act=three-suns&depth=L2`,
+    viewport: { width: 1024, height: 768 },
+    wait: 1800,
+  },
+  {
+    name: "r04-ultrawide-2560x1440.png",
+    smoke: true,
+    url: `${BASE_URL}/?lang=ru&act=droplet-qcd&depth=L2`,
+    viewport: { width: 2560, height: 1440 },
+    wait: 2200,
+  },
+  {
+    name: "vr01-stereo-sbs-solar.png",
+    smoke: true,
+    url: `${BASE_URL}/?lang=ru&act=red-coast&stereo=sbs`,
+    viewport: { width: 1440, height: 900 },
+    wait: 2200,
+  },
+  {
+    name: "vr02-stereo-anaglyph-droplet.png",
+    smoke: true,
+    url: `${BASE_URL}/?lang=ru&act=droplet-qcd&stereo=anaglyph`,
+    viewport: { width: 1440, height: 900 },
+    wait: 2200,
+  },
+  {
+    name: "vr03-stereo-popover-ui.png",
+    smoke: true,
+    url: `${BASE_URL}/?lang=ru&act=surface-sky&depth=L1`,
+    viewport: { width: 1440, height: 900 },
+    wait: 1800,
+    action: async (page) => {
+      await page.locator('[data-testid="stereo-xr-button"]').click();
+      await page.waitForTimeout(450);
+    },
+  },
 ];
 
 async function runCase(browser, shot) {

@@ -92,11 +92,22 @@ export const ACT10_VIEW_IDS = [
 ] as const;
 export type Act10ViewId = (typeof ACT10_VIEW_IDS)[number];
 
+export const STEREO_MODES = ["off", "sbs", "anaglyph", "xr"] as const;
+export type StereoMode = (typeof STEREO_MODES)[number];
+export type XrRuntimeStatus =
+  | "idle"
+  | "requesting"
+  | "presenting"
+  | "unsupported"
+  | "error";
+
 export type ActiveModal = "none" | "saga-map" | "help";
 
 const TOUR_STORAGE_KEY = "ephemeris:tour:v1:done";
 const AUDIO_VOL_KEY = "ephemeris:audio:vol";
 const AUDIO_THEME_KEY = "ephemeris:audio:theme";
+const STEREO_IPD_KEY = "ephemeris:stereo:ipd";
+const STEREO_DEPTH_KEY = "ephemeris:stereo:depth";
 
 export const ACT_ORDER = [
   "red-coast",
@@ -135,6 +146,9 @@ export const DEFAULT_OBSERVATORY_PARAMS = {
   cccProgress: 0.32,
   audioVolume: 0.72,
   audioTheme: "auto" as AudioThemeId,
+  stereoMode: "off" as StereoMode,
+  stereoIpdMm: 64,
+  stereoDepthScale: 1.0,
 } as const;
 
 export interface CatalogMeta {
@@ -232,6 +246,13 @@ export interface ObservatoryState {
   audioEnabled: boolean;
   audioVolume: number;
   audioTheme: AudioThemeId;
+  stereoMode: StereoMode;
+  stereoIpdMm: number;
+  stereoDepthScale: number;
+  gyroEnabled: boolean;
+  xrSupported: boolean;
+  xrStatus: XrRuntimeStatus;
+  xrError: string | null;
   hudCollapsed: boolean;
   theoryCollapsed: boolean;
   tourOpen: boolean;
@@ -346,6 +367,15 @@ export interface ObservatoryState {
   toggleAudio: () => void;
   setAudioVolume: (v: number) => void;
   setAudioTheme: (theme: AudioThemeId) => void;
+  setStereoMode: (mode: StereoMode) => void;
+  setStereoIpdMm: (mm: number) => void;
+  setStereoDepthScale: (scale: number) => void;
+  setGyroEnabled: (enabled: boolean) => void;
+  setXrRuntime: (partial: {
+    xrSupported?: boolean;
+    xrStatus?: XrRuntimeStatus;
+    xrError?: string | null;
+  }) => void;
   toggleHudCollapsed: () => void;
   startTour: () => void;
   closeTour: (markDone?: boolean) => void;
@@ -445,6 +475,10 @@ export function parseObservatoryQuery(search: string): Partial<ObservatoryState>
   const ccc = parseFiniteParam(q, "ccc", 0, 1);
   if (ccc !== null) out.cccProgress = ccc;
 
+  // Only allow passive 3D stereo modes from URL (never auto-launch WebXR without a user gesture)
+  const stereo = q.get("stereo");
+  if (stereo === "sbs" || stereo === "anaglyph") out.stereoMode = stereo;
+
   return out;
 }
 
@@ -508,6 +542,9 @@ export function serializeObservatoryQuery(state: ObservatoryState): string {
   ) {
     q.set("ccc", state.cccProgress.toFixed(2));
   }
+  if (state.stereoMode === "sbs" || state.stereoMode === "anaglyph") {
+    q.set("stereo", state.stereoMode);
+  }
   return q.toString();
 }
 
@@ -536,6 +573,18 @@ const initialAudioTheme = readEnumStorage(
   AUDIO_THEME_IDS,
   DEFAULT_OBSERVATORY_PARAMS.audioTheme,
 );
+const initialStereoIpdMm = readNumberStorage(
+  STEREO_IPD_KEY,
+  DEFAULT_OBSERVATORY_PARAMS.stereoIpdMm,
+  56,
+  74,
+);
+const initialStereoDepthScale = readNumberStorage(
+  STEREO_DEPTH_KEY,
+  DEFAULT_OBSERVATORY_PARAMS.stereoDepthScale,
+  0.5,
+  2.0,
+);
 const hasExplicitDeepLink =
   (urlInit.act !== undefined && urlInit.act !== DEFAULT_OBSERVATORY_PARAMS.act) ||
   Boolean(urlInit.solarPhysicalScale) ||
@@ -544,7 +593,8 @@ const hasExplicitDeepLink =
   urlInit.dropletView === "pasta" ||
   urlInit.dimMode === "flatten2d" ||
   urlInit.cosmologyPreset !== undefined ||
-  urlInit.curvatureK !== undefined;
+  urlInit.curvatureK !== undefined ||
+  urlInit.stereoMode !== undefined;
 const shouldAutoOpenTour =
   typeof globalThis.document !== "undefined" &&
   !hasExplicitDeepLink &&
@@ -561,7 +611,14 @@ export const useObservatoryStore = create<ObservatoryState>((set, get) => ({
   audioEnabled: false,
   audioVolume: initialAudioVol,
   audioTheme: initialAudioTheme,
-  hudCollapsed: isMobileInitial,
+  stereoMode: urlInit.stereoMode ?? DEFAULT_OBSERVATORY_PARAMS.stereoMode,
+  stereoIpdMm: initialStereoIpdMm,
+  stereoDepthScale: initialStereoDepthScale,
+  gyroEnabled: false,
+  xrSupported: false,
+  xrStatus: "idle",
+  xrError: null,
+  hudCollapsed: isMobileInitial || urlInit.stereoMode === "sbs",
   theoryCollapsed: false,
   tourOpen: shouldAutoOpenTour,
   tourStep: 0,
@@ -707,6 +764,23 @@ export const useObservatoryStore = create<ObservatoryState>((set, get) => ({
     writeStringStorage(AUDIO_THEME_KEY, audioTheme);
     set({ audioTheme });
   },
+  setStereoMode: (stereoMode) =>
+    set((s) => ({
+      stereoMode,
+      hudCollapsed: stereoMode === "sbs" ? true : s.hudCollapsed,
+    })),
+  setStereoIpdMm: (mm) => {
+    const clamped = Math.max(56, Math.min(74, Math.round(mm)));
+    writeStringStorage(STEREO_IPD_KEY, String(clamped));
+    set({ stereoIpdMm: clamped });
+  },
+  setStereoDepthScale: (scale) => {
+    const clamped = Math.max(0.5, Math.min(2.0, Number(scale.toFixed(2))));
+    writeStringStorage(STEREO_DEPTH_KEY, clamped.toFixed(2));
+    set({ stereoDepthScale: clamped });
+  },
+  setGyroEnabled: (gyroEnabled) => set({ gyroEnabled }),
+  setXrRuntime: (partial) => set(partial),
   toggleHudCollapsed: () => set((s) => ({ hudCollapsed: !s.hudCollapsed })),
   startTour: () =>
     set((s) => ({

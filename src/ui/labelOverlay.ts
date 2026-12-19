@@ -30,11 +30,12 @@ export function measureHudBounds(vw: number, vh: number, st: ObservatoryState): 
     : vh - 72;
 
   if (vw < 768) {
-    const mobileHeaderBottom =
+    // On mobile (< md), HudInspector is docked as a bottom sheet above the footer.
+    const mobileFooterTop =
       !st.hudCollapsed && inspector
-        ? Math.max(headerBottomRaw, Math.ceil(inspector.getBoundingClientRect().bottom) + 10)
-        : headerBottomRaw;
-    return { inspectorRight: 0, headerBottom: mobileHeaderBottom, footerTop };
+        ? Math.min(footerTop, Math.floor(inspector.getBoundingClientRect().top) - 12)
+        : footerTop;
+    return { inspectorRight: 0, headerBottom: headerBottomRaw, footerTop: mobileFooterTop };
   }
 
   if (st.hudCollapsed) {
@@ -78,6 +79,18 @@ const placedBoxes: PlacedBox[] = [];
 const sortedLabels: ScreenLabel[] = [];
 const candidates: PendingLabel[] = [];
 
+export function resetScreenLabelOverlay(): void {
+  for (const entry of domCache.values()) {
+    entry.el.remove();
+  }
+  domCache.clear();
+  halfWidthCache.clear();
+  seenIds.clear();
+  placedBoxes.length = 0;
+  sortedLabels.length = 0;
+  candidates.length = 0;
+}
+
 export function renderScreenLabels(
   container: HTMLDivElement | null,
   labels: ScreenLabel[],
@@ -87,7 +100,8 @@ export function renderScreenLabels(
 ): void {
   if (!container) return;
   const hideInPres = state.presentationMode && !state.presentationCaptions;
-  if (hideInPres || state.activeModal !== "none" || labels.length === 0) {
+  const hideInStereo = state.stereoMode === "sbs" || state.stereoMode === "xr";
+  if (hideInPres || hideInStereo || state.activeModal !== "none" || labels.length === 0) {
     if (container.childElementCount > 0) {
       container.textContent = "";
       domCache.clear();
@@ -197,7 +211,8 @@ export function renderScreenLabels(
     const c = candidates[i];
     const { lbl, entry, halfW } = c;
     const xPad = Math.min(vw * 0.48, halfW + 8);
-    const lx = Math.max(xPad, Math.min(vw - xPad, lbl.x));
+    const minX = inspectorRight > 0 ? Math.max(xPad, inspectorRight + halfW) : xPad;
+    const lx = Math.max(minX, Math.min(vw - xPad, lbl.x));
     // Anchor cleanly above object center so badges never sit directly over planets/stars
     const baseLy = Math.max(headerBottom, Math.min(footerTop, lbl.y - 22));
     let ly = baseLy;

@@ -62,6 +62,7 @@ export class SolarSystemScene implements ISceneController {
 
   private readonly tmpPos = new THREE.Vector3();
   private readonly tmpCam = new THREE.Vector3();
+  private readonly tmpOrigin = new THREE.Vector3(0, 0, 0);
 
   constructor(ctx: EngineContext) {
     const { assets } = ctx;
@@ -258,7 +259,7 @@ export class SolarSystemScene implements ISceneController {
         return;
       }
     }
-    ctx.flyToPoint(new THREE.Vector3(0, 0, 0), cfg.offset(physical));
+    ctx.flyToPoint(this.tmpOrigin.set(0, 0, 0), cfg.offset(physical));
   }
 
   update(

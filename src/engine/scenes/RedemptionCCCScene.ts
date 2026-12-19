@@ -577,9 +577,9 @@ export class RedemptionCCCScene implements ISceneController {
       });
     }
     if (this.planetBlueGroup.visible) {
-      const pbScr = ctx.projectToScreen(
-        this.tmpPosC.copy(this.planetBlueGroup.position).add(new THREE.Vector3(0, 0.28, 0)),
-      );
+      this.tmpPosC.copy(this.planetBlueGroup.position);
+      this.tmpPosC.y += 0.28;
+      const pbScr = ctx.projectToScreen(this.tmpPosC);
       labelsOut.push({
         id: "planet-blue-dx3906",
         text: ui.sceneLabels.planetBlueDx3906,

@@ -114,4 +114,80 @@ test.describe("Ephemeris v22.0 UX/UI & Controls Matrix Contracts", () => {
 
     expect(errors).toEqual([]);
   });
+
+  test("verifies responsive multi-viewport layouts (360x740, 768x1024, 1024x768) with zero horizontal overflow", async ({
+    page,
+  }) => {
+    test.setTimeout(90_000);
+    await page.addInitScript(() => {
+      window.localStorage.setItem("ephemeris:tour:v1:done", "1");
+    });
+
+    const viewports = [
+      { width: 360, height: 740, maxHeaderH: 104 },
+      { width: 768, height: 1024, maxHeaderH: 92 },
+      { width: 1024, height: 768, maxHeaderH: 92 },
+    ];
+    for (const vp of viewports) {
+      await page.setViewportSize({ width: vp.width, height: vp.height });
+      await page.goto("/?lang=ru&act=red-coast&depth=L2");
+      await expect(page.locator('[data-hud-role="topbar"]')).toBeVisible();
+      const overflow = await page.evaluate(
+        () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+      );
+      expect(overflow).toBeLessThanOrEqual(1);
+      const headerBox = await page.locator('[data-hud-role="topbar"]').boundingBox();
+      expect(headerBox).toBeTruthy();
+      if (headerBox) {
+        expect(headerBox.height).toBeLessThanOrEqual(vp.maxHeaderH);
+      }
+      if (vp.width >= 768) {
+        const inspBox = await page.getByTestId("observatory-inspector").boundingBox();
+        const dockBox = await page.getByTestId("global-transport-dock").boundingBox();
+        if (inspBox && dockBox) {
+          expect(boxesOverlap(inspBox, dockBox)).toBe(false);
+        }
+      }
+    }
+  });
+
+  test("verifies 3D Glasses / VR popover switching (off -> sbs -> anaglyph -> off) and IPD slider", async ({
+    page,
+  }) => {
+    test.setTimeout(60_000);
+    const errors: string[] = [];
+    page.on("pageerror", (e) => errors.push(e.message));
+    page.on("console", (msg) => {
+      if (msg.type() === "error") errors.push(msg.text());
+    });
+    await page.addInitScript(() => {
+      window.localStorage.setItem("ephemeris:tour:v1:done", "1");
+    });
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto("/?lang=ru&act=red-coast&depth=L1");
+
+    await page.getByTestId("stereo-xr-button").click();
+    await expect(page.getByTestId("stereo-xr-popover")).toBeVisible();
+
+    await page.getByTestId("stereo-mode-sbs").click();
+    await expect(page.getByTestId("stereo-ipd-slider")).toBeVisible();
+    await page.getByTestId("stereo-ipd-slider").fill("68");
+    const obsSbs = await page.evaluate(() =>
+      (window as Window & { __EPHEMERIS_OBS__?: () => { stereoMode?: string } }).__EPHEMERIS_OBS__?.(),
+    );
+    expect(obsSbs?.stereoMode).toBe("sbs");
+
+    await page.getByTestId("stereo-mode-anaglyph").click();
+    const obsAna = await page.evaluate(() =>
+      (window as Window & { __EPHEMERIS_OBS__?: () => { stereoMode?: string } }).__EPHEMERIS_OBS__?.(),
+    );
+    expect(obsAna?.stereoMode).toBe("anaglyph");
+
+    await page.getByTestId("stereo-mode-off").click();
+    const obsOff = await page.evaluate(() =>
+      (window as Window & { __EPHEMERIS_OBS__?: () => { stereoMode?: string } }).__EPHEMERIS_OBS__?.(),
+    );
+    expect(obsOff?.stereoMode).toBe("off");
+    expect(errors).toEqual([]);
+  });
 });

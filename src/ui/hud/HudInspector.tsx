@@ -99,7 +99,7 @@ export function HudInspector({
     <aside
       data-hud-role="inspector"
       data-testid="observatory-inspector"
-      className="obs-panel pointer-events-auto flex max-h-[48dvh] w-full max-w-full flex-col overflow-hidden rounded-2xl p-3 text-ink-primary md:max-h-full md:w-[356px] md:max-w-[368px] md:p-4"
+      className="obs-panel pointer-events-auto flex max-h-[48dvh] w-full max-w-full flex-col overflow-hidden rounded-2xl p-3 text-ink-primary md:max-h-full md:w-[304px] md:p-3.5 lg:w-[336px] xl:w-[356px] xl:max-w-[368px] xl:p-4"
     >
       {/* Inspector Header */}
       <div className="flex shrink-0 items-start justify-between gap-2">
@@ -232,7 +232,7 @@ export function HudInspector({
 
           <div
             tabIndex={0}
-            className={`obs-scroll min-h-0 flex-1 space-y-2.5 overflow-y-auto rounded-lg pr-1 text-sm leading-relaxed focus-visible:outline-2 focus-visible:outline-amber md:mt-2 md:flex-none md:overflow-visible md:pr-0 ${
+            className={`obs-scroll min-h-0 flex-1 space-y-2.5 overflow-y-auto overscroll-contain rounded-lg pr-1 text-sm leading-relaxed focus-visible:outline-2 focus-visible:outline-amber md:mt-2 md:flex-none md:overflow-visible md:pr-0 ${
               theoryCollapsed ? "block md:hidden" : "block"
             }`}
           >

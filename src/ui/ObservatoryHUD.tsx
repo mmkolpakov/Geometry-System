@@ -1,4 +1,4 @@
-import { Camera, Check, Eye, Tag } from "lucide-react";
+import { Camera, Check, Eye, Glasses, Tag } from "lucide-react";
 import { Suspense, lazy, useEffect, useState } from "react";
 import { useShallow } from "zustand/react/shallow";
 import { UI_STRINGS } from "../content/uiStrings";
@@ -23,19 +23,27 @@ export function ObservatoryHUD({
   physics,
   onCaptureWallpaper,
   onPulseSound,
+  onEnterXR,
+  onExitXR,
+  onToggleGyro,
 }: {
   physics: PhysicsController;
   onCaptureWallpaper?: () => Promise<Blob | null>;
   onPulseSound: (kind?: PulseSoundKind) => void;
+  onEnterXR?: () => Promise<boolean>;
+  onExitXR?: () => Promise<void>;
+  onToggleGyro?: (enable: boolean) => Promise<boolean>;
 }) {
   const {
     locale,
     act,
     presentationMode,
     presentationCaptions,
+    stereoMode,
     activeModal,
     togglePresentationMode,
     togglePresentationCaptions,
+    setStereoMode,
     closeModal,
   } = useObservatoryStore(
     useShallow((s) => ({
@@ -43,9 +51,11 @@ export function ObservatoryHUD({
       act: s.act,
       presentationMode: s.presentationMode,
       presentationCaptions: s.presentationCaptions,
+      stereoMode: s.stereoMode,
       activeModal: s.activeModal,
       togglePresentationMode: s.togglePresentationMode,
       togglePresentationCaptions: s.togglePresentationCaptions,
+      setStereoMode: s.setStereoMode,
       closeModal: s.closeModal,
     })),
   );
@@ -140,6 +150,18 @@ export function ObservatoryHUD({
               <span>{presentationCaptions ? ui.hideCaptions : ui.showCaptions}</span>
             </button>
 
+            {(stereoMode === "sbs" || stereoMode === "anaglyph") && (
+              <button
+                type="button"
+                data-testid="stereo-exit-pill"
+                onClick={() => setStereoMode("off")}
+                className="obs-bar obs-touch-target flex items-center gap-1.5 rounded-xl border-amber/55 px-3 py-2 text-xs font-medium text-amber-bright transition hover:border-amber"
+              >
+                <Glasses size={14} />
+                <span>{ui.stereo.exitStereo}</span>
+              </button>
+            )}
+
             <button
               type="button"
               data-testid="exit-presentation-button"
@@ -161,7 +183,11 @@ export function ObservatoryHUD({
 
   return (
     <div className="pointer-events-none fixed inset-0 z-20 flex flex-col justify-between pt-[max(0.625rem,env(safe-area-inset-top))] pr-[max(0.625rem,env(safe-area-inset-right))] pb-[max(0.625rem,env(safe-area-inset-bottom))] pl-[max(0.625rem,env(safe-area-inset-left))] sm:pt-[max(0.875rem,env(safe-area-inset-top))] sm:pr-[max(0.875rem,env(safe-area-inset-right))] sm:pb-[max(0.875rem,env(safe-area-inset-bottom))] sm:pl-[max(0.875rem,env(safe-area-inset-left))]">
-      <HudTopBar />
+      <HudTopBar
+        onEnterXR={onEnterXR}
+        onExitXR={onExitXR}
+        onToggleGyro={onToggleGyro}
+      />
 
       <div className="relative my-1.5 flex min-h-0 flex-1 items-end justify-between gap-2 md:my-2 md:items-start">
         <HudInspector physics={physics} onPulseSound={onPulseSound} />

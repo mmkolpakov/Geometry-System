@@ -390,4 +390,27 @@ export interface UIStringsSchema {
     coasting: string;
     recollapsing: string;
   };
+  stereo: {
+    buttonShort: string;
+    buttonTitle: string;
+    dialogTitle: string;
+    modeOff: string;
+    modeOffHint: string;
+    modeSbs: string;
+    modeSbsHint: string;
+    modeAnaglyph: string;
+    modeAnaglyphHint: string;
+    modeXr: string;
+    modeXrHint: string;
+    modeXrUnavailable: string;
+    ipdLabel: string;
+    depthLabel: string;
+    gyroLabel: string;
+    gyroDenied: string;
+    exitStereo: string;
+    vrHudHint: string;
+    activeBadgeSbs: string;
+    activeBadgeAnaglyph: string;
+    activeBadgeXr: string;
+  };
 }

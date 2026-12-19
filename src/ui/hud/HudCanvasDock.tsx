@@ -100,6 +100,7 @@ export function HudCanvasDock() {
       </button>
       <button
         type="button"
+        data-testid="reset-camera-button"
         onClick={requestCameraReset}
         title={ui.resetView}
         aria-label={ui.resetView}
@@ -111,8 +112,8 @@ export function HudCanvasDock() {
         type="button"
         data-testid="dock-presentation-button"
         onClick={togglePresentationMode}
-        title={ui.hidePanel}
-        aria-label={ui.exitPresentation}
+        title={ui.presentation}
+        aria-label={ui.presentation}
         className="obs-touch-target flex items-center justify-center rounded-lg p-1.5 text-ink-secondary transition hover:bg-white/10 hover:text-amber-bright"
       >
         <Eye size={14} />

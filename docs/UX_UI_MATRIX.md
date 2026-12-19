@@ -1,4 +1,4 @@
-# Ephemeris v32.0.0 — UX/UI Contract Matrix
+# Ephemeris v33.0.0 — UX/UI Contract Matrix
 
 Authoritative specification for HUD hierarchy, unified global controls, dual-audience clarity (Grade 8 intuition + MIPT/MIT quantitative rigor), localization, and responsive layout across all 10 acts.
 
@@ -6,9 +6,9 @@ Authoritative specification for HUD hierarchy, unified global controls, dual-aud
 
 | Zone / Component | Test ID / Selector | Desktop (`>= md`, `1440x900`) | Mobile (`< md`, `390x844`) | Ownership Invariant |
 | :--- | :--- | :--- | :--- | :--- |
-| Top Navigation Bar (`HudTopBar`) | `[data-hud-role="topbar"]` | Always visible (except `H` Presentation Mode) | 2 compact rows (brand + depth L1/L2/L3 + deck/settings/help) | Controls Depth (`L1`/`L2`/`L3`), Saga Map (`M`), Music Deck, Locale (`ru`/`en`/`zh-CN`), Help |
+| Top Navigation Bar (`HudTopBar`) | `[data-hud-role="topbar"]` | Always visible (except `H` Presentation Mode) | 2 compact rows (brand + depth L1/L2/L3 + 3D/VR + deck/settings/help) | Controls Depth (`L1`/`L2`/`L3`), Saga Map (`M`), **3D Glasses / WebXR** (`StereoXRPopover`), Music Deck, Locale (`ru`/`en`/`zh-CN`), Help |
 | Global Transport Dock (`HudCanvasDock`) | `[data-testid="global-transport-dock"]` | Bottom-right dock above footer | Visible when bottom sheet collapsed (`hudCollapsed`) | Single global owner of Play/Pause (`global-play-toggle`), Zoom In/Out, Reset View, Presentation Mode (`dock-presentation-button`). Zero duplicate Play/Pause inside Act 01/02 controls. |
-| Inspector (`HudInspector`) | `[data-testid="observatory-inspector"]` | Left sidebar (`356-368px`), single unified scroll container | Bottom sheet (`max-h-[48dvh]`), 2-tab switcher (`Controls` / `Theory`) | **Controls-First on Desktop:** Interactive Controls (`[data-hud-section="controls"]`) ALWAYS render above Theory (`[data-hud-section="theory"]`) so L2/L3 prose never buries sliders off-screen. |
+| Inspector (`HudInspector`) | `[data-testid="observatory-inspector"]` | Responsive left sidebar (`304px` `md` / `336px` `lg` / `356–368px` `xl`), single unified scroll container | Bottom sheet (`max-h-[48dvh]`), 2-tab switcher (`Controls` / `Theory`), both independently scrollable | **Controls-First on Desktop:** Interactive Controls (`[data-hud-section="controls"]`) ALWAYS render above Theory (`[data-hud-section="theory"]`) so L2/L3 prose never buries sliders off-screen. |
 | Quick Story Beats (`HudInspector`) | `[data-testid="quick-story-beats"]` | Inline pill strip right below act `<h1>` | Compact wrapping pills in inspector header | 1-click signature visual moments per act using localized RU/EN/ZH-CN titles (`SCENE_CONTRACTS[act].storyBeats`). |
 | Act Stepper (`HudActStepper`) | `[data-hud-role="footer"]` | Bottom navigation bar + `CompactScaleReadout` | Horizontal scrollable act strip | Switching acts updates scene + keeps `CompactScaleReadout` synced cleanly without label clipping. |
 

@@ -82,7 +82,7 @@ export function SettingsPopover() {
         }`}
       >
         <Settings size={14} className="text-amber" />
-        <span className="font-mono-tabular uppercase">{LOCALE_LABELS[locale]}</span>
+        <span className="hidden font-mono-tabular uppercase sm:inline">{LOCALE_LABELS[locale]}</span>
       </button>
 
       {open && (

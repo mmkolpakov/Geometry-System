@@ -22,6 +22,8 @@ export interface EphemerisObsSnapshot {
   depth: string;
   locale: string;
   presentationMode: boolean;
+  stereoMode?: string;
+  xrPresenting?: boolean;
   render: {
     backend: "webgl2" | "webgpu";
     webgpuAvailable: boolean;

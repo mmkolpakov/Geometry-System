@@ -9,7 +9,7 @@ import {
 } from "../../state/observatoryStore";
 
 /**
- * Sound toggle, volume slider, and 6-track Music Deck popover shared between TopBar & HelpPopover.
+ * Sound toggle, volume slider, and 10-option (Auto + 9 symphonic scores) Music Deck popover shared between TopBar & HelpPopover.
  * Synchronously invokes cosmicAudio inside user click/change events so browsers unlock AudioContext cleanly.
  */
 export function AudioControls({ compact = false }: { compact?: boolean }) {
@@ -79,7 +79,7 @@ export function AudioControls({ compact = false }: { compact?: boolean }) {
             onClick={handleToggle}
             title={audioEnabled ? ui.audioOn : ui.audioOff}
             aria-pressed={audioEnabled}
-            className={`obs-topbar-btn flex items-center justify-center gap-1 rounded-lg px-2 py-1.5 transition ${
+            className={`obs-topbar-btn flex items-center justify-center gap-1 rounded-lg px-1.5 py-1.5 transition sm:px-2 ${
               audioEnabled
                 ? "bg-amber font-semibold text-canvas"
                 : "text-ink-secondary hover:bg-white/10 hover:text-white"
@@ -98,7 +98,7 @@ export function AudioControls({ compact = false }: { compact?: boolean }) {
             aria-expanded={deckOpen}
             aria-label={ui.audioDeckTitle}
             title={ui.audioThemes[audioTheme]}
-            className={`obs-topbar-btn flex items-center justify-center gap-1 rounded-lg px-1.5 py-1.5 transition ${
+            className={`obs-topbar-btn flex items-center justify-center gap-0.5 rounded-lg px-1 py-1.5 transition sm:gap-1 sm:px-1.5 ${
               deckOpen
                 ? "bg-white/14 text-white"
                 : "text-ink-secondary hover:bg-white/10 hover:text-white"
