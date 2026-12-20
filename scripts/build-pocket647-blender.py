@@ -566,20 +566,20 @@ def add_bm_sphere(bm, center, scale_xyz, segs, rings, tile_name, jitter=0.0, see
 
 
 def add_leaf_clump(bm, center, radius_xy, thickness_z, rot, tile_name, seed):
-    """Flattened scalloped botanical leaf-cluster bough cushion (replaces cartoon UV-sphere trees!)."""
+    """Organic scalloped botanical bough cushion (layered asymmetrical foliage spray, budget-safe Draco geometry)."""
     mat = Matrix.Translation(Vector(center))
     mat = mat @ Matrix.Rotation(rot[2], 4, "Z") @ Matrix.Rotation(rot[1], 4, "Y") @ Matrix.Rotation(rot[0], 4, "X")
-    mat = mat @ Matrix.Diagonal((radius_xy, radius_xy * 0.84, thickness_z, 1.0))
+    mat = mat @ Matrix.Diagonal((radius_xy * 1.12, radius_xy * 0.78, thickness_z * 0.68, 1.0))
     res = bmesh.ops.create_icosphere(bm, subdivisions=1, radius=1.0, matrix=mat)
     verts = res["verts"]
     cx, cy, cz = center
     for i, v in enumerate(verts):
         dx, dy, dz = v.co.x - cx, v.co.y - cy, v.co.z - cz
-        # Scallop outer perimeter into irregular botanical sprays
-        scallop = 1.0 + 0.24 * math.sin(i * 2.17 + seed * 1.9) * math.cos(dx * 28.0 - dy * 24.0)
+        ang = math.atan2(dy, dx)
+        scallop = 0.80 + 0.38 * math.sin(ang * 5.0 + seed * 1.9) * math.cos(dx * 32.0 - dy * 26.0) + 0.14 * math.sin(i * 3.1 + seed)
         v.co.x = cx + dx * scallop
         v.co.y = cy + dy * scallop
-        v.co.z = cz + dz * (0.85 + 0.25 * math.sin(i * 1.73 + seed))
+        v.co.z = cz + dz * (0.72 + 0.34 * math.sin(ang * 3.0 + i * 1.37 + seed))
     faces = list({f for v in verts for f in v.link_faces})
     bm.normal_update()
     set_tile_uvs(bm, faces, tile_name)
@@ -953,9 +953,10 @@ def build_architectural_sanctuary(mat):
         add_bm_box(bm, (fx, fy, fz + 0.048), (0.018, 0.018, 0.098), "timber")
     add_bm_box(bm, (-0.59, -0.20, island_height(-0.59, -0.20) + 0.075), (0.68, 0.014, 0.014), "timber")
     add_bm_box(bm, (-0.59, -0.20, island_height(-0.59, -0.20) + 0.038), (0.68, 0.014, 0.014), "timber")
+    # Low subtle tilled garden soil ridges inset clear of the brook (replaces blocky bar logs)
     for row_i in range(5):
-        ry = -0.76 + row_i * 0.11
-        add_bm_box(bm, (-0.60, ry, island_height(-0.60, ry) + 0.015), (0.56, 0.056, 0.028), "soil", bevel=0.006)
+        ry = -0.74 + row_i * 0.105
+        add_bm_box(bm, (-0.64, ry, island_height(-0.64, ry) + 0.006), (0.42, 0.038, 0.011), "soil", bevel=0.004)
 
     # 4. Canonical matte-black obsidian/titanium Gate/Door to the Great Universe (X=0.0, Y=0.64)
     gx, gy = 0.0, 0.64
@@ -976,13 +977,16 @@ def build_architectural_sanctuary(mat):
         add_bm_box(bm, (gx + 0.186, gy + fy_s, gz + 0.368), (0.014, 0.014, 0.588), "brass")
         add_bm_box(bm, (gx, gy + fy_s, gz + 0.660), (0.386, 0.014, 0.014), "brass")
 
-    # 5. Human-scale turned obsidian & antique-brass plinth beside the Gate walkway (X=0.44, Y=0.40)
+    # 5. Human-tabletop-scale obsidian & brass plinth for the 5 kg Ecosphere + engraved Returner Message Tablet (Book III canon)
     px, py = 0.44, 0.40
     pz = island_height(px, py) - 0.01
-    add_bm_cyl(bm, (px, py, pz + 0.022), 0.105, 0.088, 0.044, 24, "obsidian")
-    add_bm_cyl(bm, (px, py, pz + 0.052), 0.084, 0.046, 0.018, 24, "brass")
-    add_bm_cyl(bm, (px, py, pz + 0.104), 0.040, 0.032, 0.090, 20, "obsidian")
-    add_bm_cyl(bm, (px, py, pz + 0.154), 0.068, 0.076, 0.022, 24, "brass")
+    add_bm_cyl(bm, (px, py, pz + 0.016), 0.088, 0.072, 0.032, 24, "obsidian")
+    add_bm_cyl(bm, (px, py, pz + 0.038), 0.068, 0.038, 0.014, 24, "brass")
+    add_bm_cyl(bm, (px, py, pz + 0.074), 0.032, 0.026, 0.060, 20, "obsidian")
+    add_bm_cyl(bm, (px, py, pz + 0.110), 0.052, 0.058, 0.016, 24, "brass")
+    # Carved stone & brass-inlaid Returner Message-in-a-Bottle Tablet resting beside the plinth
+    add_bm_box(bm, (px + 0.11, py - 0.03, pz + 0.036), (0.048, 0.016, 0.068), "obsidian", rot=(0.14, 0.0, -0.35), bevel=0.003)
+    add_bm_box(bm, (px + 0.11, py - 0.038, pz + 0.038), (0.034, 0.004, 0.048), "brass", rot=(0.14, 0.0, -0.35))
 
     return finalize_object("architectural_sanctuary", bm, mat, smooth_angle_deg=35.0)
 

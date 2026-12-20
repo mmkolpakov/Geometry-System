@@ -50,7 +50,7 @@ import type {
 } from "./types";
 
 const MAX_DPR = 1.5;
-const APP_VERSION = "33.4.0";
+const APP_VERSION = "33.5.0";
 const MAX_RENDER_PIXELS_HW = 2_600_000;
 const MAX_RENDER_PIXELS_SW = 1_200_000;
 const FRAME_RING_LEN = 60;
@@ -105,6 +105,8 @@ export class ObservatoryEngine {
   private lastLabelsEmpty = false;
   private viewOffsetX = 0;
   private viewOffsetY = 0;
+  private cachedMobileInspectorH = 0;
+  private lastMobileInspectorPollMs = 0;
   private readonly glRendererName: string;
   private readonly frameTimesMs = new Float32Array(FRAME_RING_LEN);
   private frameTimeCursor = 0;
@@ -723,9 +725,15 @@ export class ObservatoryEngine {
     ) {
       return 0;
     }
-    const inspector = document.querySelector('[data-hud-role="inspector"]') as HTMLElement | null;
-    const panelH = inspector ? Math.min(h * 0.48, inspector.getBoundingClientRect().height) : h * 0.36;
-    return Math.max(0, panelH * 0.42);
+    const now = performance.now();
+    if (now - this.lastMobileInspectorPollMs > 300 || this.cachedMobileInspectorH <= 0) {
+      this.lastMobileInspectorPollMs = now;
+      const inspector = document.querySelector('[data-hud-role="inspector"]') as HTMLElement | null;
+      this.cachedMobileInspectorH = inspector
+        ? Math.min(h * 0.48, inspector.getBoundingClientRect().height)
+        : h * 0.36;
+    }
+    return Math.max(0, this.cachedMobileInspectorH * 0.42);
   }
 
   private applyCameraViewOffset(w: number, h: number, snap: boolean): void {

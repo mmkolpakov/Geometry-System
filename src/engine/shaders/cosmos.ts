@@ -207,12 +207,15 @@ export const WORMHOLE_PORTAL_FRAGMENT = /* glsl */ `
     vec3 deflectedDir = rayDir * ca + cross(rotAxis, rayDir) * sa + rotAxis * dot(rotAxis, rayDir) * (1.0 - ca);
     deflectedDir = safeNormalize(deflectedDir, rayDir);
 
-    // Front/back doorway polarity: looking OUT from sunlit 647 through the Gate reveals the pitch-black Main Universe
-    vec3 cosmosView = sampleCosmos(deflectedDir) * mix(vec3(0.72, 0.88, 1.28), vec3(1.06, 0.98, 0.90), uRecollapse);
-    vec3 pocketView = samplePocket647(deflectedDir);
-    vec3 col = gl_FrontFacing
-      ? (crossedThroat ? cosmosView : mix(cosmosView, pocketView, 0.22))
-      : (crossedThroat ? pocketView : cosmosView);
+    // Front/back doorway polarity: evaluate only required hemisphere(s) instead of both unconditionally
+    vec3 cosmosTint = mix(vec3(0.72, 0.88, 1.28), vec3(1.06, 0.98, 0.90), uRecollapse);
+    vec3 col;
+    if (gl_FrontFacing) {
+      vec3 cosmosView = sampleCosmos(deflectedDir) * cosmosTint;
+      col = crossedThroat ? cosmosView : mix(cosmosView, samplePocket647(deflectedDir), 0.22);
+    } else {
+      col = crossedThroat ? samplePocket647(deflectedDir) : sampleCosmos(deflectedDir) * cosmosTint;
+    }
 
     // Single razor-sharp relativistic Einstein photon-ring caustic hugging the obsidian doorway throat rim
     float throatScale = clamp(0.76 + (uThroatB0 - 0.55) * 0.22, 0.64, 0.90);

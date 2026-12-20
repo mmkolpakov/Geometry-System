@@ -154,7 +154,29 @@ def build_manifest() -> dict[str, list[tuple[str, str, float]]]:
         for nm, mid in minor3rds("G3", "A#6")
     ]
 
-    # 5. Symphonic Zimmer Brass Choir (SSO: 6-Horns mp & ff, 3-Trombones, Concert Tuba)
+    # 5. Symphonic Woodwinds & Solo Reeds (SSO: Concert Flute, Cor Anglais, Oboe, Clarinet, Contrabassoon)
+    m["flute"] = [
+        ("sso", f"Sonatina Symphonic Orchestra/Samples-looped/Flute/flute-{nm}.wav", mid)
+        for nm, mid in minor3rds("C3", "D#5")
+    ]
+    m["cor_anglais"] = [
+        ("sso", f"Sonatina Symphonic Orchestra/Samples-looped/Cor Anglais/cor_anglais-{nm}.wav", mid)
+        for nm, mid in minor3rds("F3", "D5")
+    ]
+    m["oboe"] = [
+        ("sso", f"Sonatina Symphonic Orchestra/Samples-looped/Oboe/oboe-{nm}.wav", mid)
+        for nm, mid in minor3rds("A#3", "G5")
+    ]
+    m["clarinet"] = [
+        ("sso", f"Sonatina Symphonic Orchestra/Samples-looped/Clarinet/clarinet-{nm}.wav", mid)
+        for nm, mid in minor3rds("D3", "B4")
+    ]
+    m["contrabassoon"] = [
+        ("sso", f"Sonatina Symphonic Orchestra/Samples-looped/Contrabassoon/contrabassoon-{nm}.wav", mid)
+        for nm, mid in minor3rds("A#0", "G2")
+    ]
+
+    # 6. Symphonic Zimmer Brass Choir (SSO: 6-Horns mp & ff, 3-Trumpets, 3-Trombones, Concert Tuba)
     m["horns_mp"] = [
         ("sso", f"Sonatina Symphonic Orchestra/Samples/Horns/horns-sus-mp-{nm}-PB-loop.wav", mid)
         for nm, mid in minor3rds("E2", "E5")
@@ -162,6 +184,10 @@ def build_manifest() -> dict[str, list[tuple[str, str, float]]]:
     m["horns_ff"] = [
         ("sso", f"Sonatina Symphonic Orchestra/Samples/Horns/horns-sus-ff-{nm}-PB-loop.wav", mid)
         for nm, mid in minor3rds("E2", "E5")
+    ]
+    m["trumpets"] = [
+        ("sso", f"Sonatina Symphonic Orchestra/Samples-looped/Trumpets/trumpets-sus-{nm}.wav", mid)
+        for nm, mid in minor3rds("A#3", "G5")
     ]
     m["trombones"] = [
         ("sso", f"Sonatina Symphonic Orchestra/Samples/Trombones/trombones-sus-{nm}.wav", mid)
@@ -172,7 +198,7 @@ def build_manifest() -> dict[str, list[tuple[str, str, float]]]:
         for nm, mid in minor3rds("E1", "C#4")
     ]
 
-    # 6. Concert Harp & Orchestral Percussion (SSO + VSCO 2 CE)
+    # 7. Concert Harp & Orchestral Percussion (SSO + VSCO 2 CE)
     m["harp"] = [
         ("sso", f"Sonatina Symphonic Orchestra/Samples/Harp/harp-{nm}.wav", mid)
         for nm, mid in minor3rds("C2", "C7")
@@ -893,8 +919,43 @@ def humanize(bar: int, step: float, spread: float = 0.009) -> float:
 
 
 # ==============================================================================
-# 9 HANS ZIMMER / CONCERT-HALL SYMPHONIC COMPOSITIONS
+# 9 HANS ZIMMER / CONCERT-HALL SYMPHONIC COMPOSITIONS (38-INSTRUMENT ORCHESTRA)
 # ==============================================================================
+
+def render_ephemeris_leitmotif(
+    bank,
+    buf,
+    inst_key: str,
+    root_midi: int,
+    t_start: float,
+    step_s: float,
+    vel: float,
+    pan: float,
+    major: bool = False,
+    gain: float = 0.72,
+):
+    """
+    Signature 4-note cyclic Ephemeris leitmotif tying all 9 concert cues into one album:
+    Minor cell (Red Coast / Chaos / Void): root -> +P5 -> +m6 -> +m3  [0, 7, 8, 3]
+    Major Picardy cell (Cosmic Dawn / Rebirth): root -> +P5 -> +M6 -> +M3  [0, 7, 9, 4]
+    """
+    intervals = (0, 7, 9, 4) if major else (0, 7, 8, 3)
+    durs = (1.65, 1.35, 1.55, 2.35)
+    offsets = (0.0, 1.8, 3.3, 4.9)
+    for k, (iv, d_st, off_st) in enumerate(zip(intervals, durs, offsets)):
+        note = render_note(
+            bank[inst_key],
+            root_midi + iv,
+            step_s * d_st,
+            vel * (1.08 if k == 2 else 0.94),
+            sustain_loop=True,
+            attack_s=0.14 if inst_key in ("cor_anglais", "oboe", "clarinet", "flute") else 0.10,
+            release_s=0.48,
+            cc11_arc="messa",
+            expressive_vib=(inst_key in ("cor_anglais", "oboe", "flute", "solovln", "solocello")),
+        )
+        mix_stereo(buf, note, t_start + off_st * step_s, pan=pan, gain=gain)
+
 
 def compose_interstellar(bank, step_s, bpb, bars, front, mid, back):
     """
@@ -993,8 +1054,14 @@ def compose_interstellar(bank, step_s, bpb, bars, front, mid, back):
         if act == 2 and bar % 2 == 0:
             tb = render_note(bank["trombones"], p["org"][1], bar_s * 1.85, 0.50 * arc, sustain_loop=True, attack_s=0.22, release_s=0.70, cc11_arc="swell", cuivre=True)
             tu = render_note(bank["tuba"], p["bass"], bar_s * 1.90, 0.54 * arc, sustain_loop=True, attack_s=0.24, release_s=0.75, cc11_arc="swell")
+            tr = render_note(bank["trumpets"], p["horn"] + 12 if p["horn"] < 69 else p["horn"], bar_s * 1.45, 0.34 * arc, sustain_loop=True, attack_s=0.18, release_s=0.62, cc11_arc="swell")
+            fl = render_note(bank["flute"], p["str"][3], bar_s * 1.65, 0.30 * arc, sustain_loop=True, attack_s=0.20, release_s=0.58, cc11_arc="messa", expressive_vib=True)
             mix_stereo(mid, tb, t_bar, pan=-0.18, gain=0.78)
             mix_stereo(mid, tu, t_bar, pan=0.06, gain=0.82)
+            mix_stereo(mid, tr, t_bar + step_s, pan=0.30, gain=0.68)
+            mix_stereo(mid, fl, t_bar, pan=-0.16, gain=0.64)
+        if bar in (16, 28):
+            render_ephemeris_leitmotif(bank, front, "cor_anglais" if bar == 28 else "flute", 69, t_bar, step_s, 0.42 * arc, pan=-0.12, major=False, gain=0.74)
 
         # 6. Driving Spiccato Celli/Basses + Concert Timpani + Gran Cassa + Cymbal Swells
         if act >= 1:
@@ -1068,11 +1135,15 @@ def compose_red_coast_elegy(bank, step_s, bpb, bars, front, mid, back):
                 sc = render_note(bank["solocello"], cn, bar_s * 0.50, 0.56 * arc, sustain_loop=True, attack_s=0.14, release_s=0.52, cc11_arc="messa", expressive_vib=True)
                 mix_stereo(front, sc, t_bar + m_i * bar_s * 0.5 + humanize(bar, m_i * 2, 0.012), pan=0.20, gain=0.88)
 
-            # Solo Violin heterophonic echo in Act 1 climax
+            # Solo Violin heterophonic echo in Act 1 climax + Cor Anglais singing the Ephemeris leitmotif in Act 2
             if act == 1:
                 for m_i, vn in enumerate(p["vln"]):
                     sv = render_note(bank["solovln"], vn, bar_s * 0.48, 0.42 * arc, sustain_loop=True, attack_s=0.16, release_s=0.52, cc11_arc="messa", expressive_vib=True)
                     mix_stereo(front, sv, t_bar + m_i * bar_s * 0.5 + step_s * 0.5 + humanize(bar, m_i * 2 + 1, 0.010), pan=-0.24, gain=0.76)
+            if bar in (4, 16):
+                render_ephemeris_leitmotif(bank, front, "cor_anglais", 62, t_bar + step_s, step_s, 0.48 * arc, pan=-0.14, major=False, gain=0.80)
+            if bar == 12:
+                render_ephemeris_leitmotif(bank, mid, "clarinet", 62, t_bar + step_s * 2, step_s, 0.36 * arc, pan=0.14, major=False, gain=0.70)
 
         if bar % 4 in (1, 3):
             hp = render_note(bank["harp"], 81 if bar % 4 == 1 else 74, step_s * 3.2, 0.36 * arc, attack_s=0.006, release_s=1.25)
@@ -1122,8 +1193,12 @@ def compose_droplet_menace(bank, step_s, bpb, bars, front, mid, back):
             add_sub_foundation(front, p["bass"], t_bar, bar_s * 1.98, gain=0.15 * arc)
             bs = render_note(bank["basses"], p["bass"] + 12, bar_s * 1.96, 0.46 * arc, sustain_loop=True, attack_s=0.16, release_s=0.50, cc11_arc="rise")
             cl = render_note(bank["celli"], p["chord"][0], bar_s * 1.96, 0.44 * arc, sustain_loop=True, attack_s=0.18, release_s=0.50, cc11_arc="rise")
+            cbn = render_note(bank["contrabassoon"], max(22, p["bass"]), bar_s * 1.96, 0.40 * arc, sustain_loop=True, attack_s=0.14, release_s=0.45, cc11_arc="rise")
             mix_stereo(mid, bs, t_bar, pan=0.18, gain=0.80)
             mix_stereo(mid, cl, t_bar, pan=0.28, gain=0.78)
+            mix_stereo(mid, cbn, t_bar, pan=-0.12, gain=0.72)
+        if bar in (8, 24):
+            render_ephemeris_leitmotif(bank, mid, "trumpets", 61, t_bar, step_s * 0.85, 0.34 * arc, pan=0.26, major=False, gain=0.68)
 
         # Relentless spiccato + Zimmer Mountains ticking clockwork + Brake Drum metallic hits
         for st in range(steps_per_bar):
@@ -1212,7 +1287,11 @@ def compose_vangelis_cosmos(bank, step_s, bpb, bars, front, mid, back):
                 mix_stereo(mid, hn, t_bar + bar_s * 1.12, pan=0.20, gain=0.84)
             if act == 2:
                 cs_hi = synth_cs80_brass(p["ans"] + 12, bar_s * 1.4, 0.42 * arc, pad_mode=False)
+                tr_v = render_note(bank["trumpets"], p["ans"], bar_s * 1.25, 0.34 * arc, sustain_loop=True, attack_s=0.20, release_s=0.62, cc11_arc="swell")
                 mix_stereo(mid, cs_hi, t_bar + step_s * 2, pan=0.24, gain=0.72)
+                mix_stereo(mid, tr_v, t_bar + step_s, pan=0.30, gain=0.68)
+        if bar == 24:
+            render_ephemeris_leitmotif(bank, mid, "oboe", 65, t_bar, step_s, 0.42 * arc, pan=-0.14, major=True, gain=0.74)
 
         if bar % 2 == 1:
             for k, hn_n in enumerate([p["chord"][1], p["chord"][2], p["chord"][3], p["chord"][2] + 12]):
@@ -1283,8 +1362,12 @@ def compose_solaris_80s(bank, step_s, bpb, bars, front, mid, back):
         if act >= 2 and bar % 2 == 0:
             vc2 = render_note(bank["violins"], p["solo"][0] + 12, bar_s * 1.94, 0.40 * arc, sustain_loop=True, attack_s=0.44, release_s=0.82, cc11_arc="swell")
             hn_c = render_horns(bank, p["organ"][2], bar_s * 1.45, 0.46 * arc, attack_s=0.24, release_s=0.68, cc11_arc="swell")
+            ob_c = render_note(bank["oboe"], p["solo"][1], bar_s * 1.20, 0.36 * arc, sustain_loop=True, attack_s=0.16, release_s=0.52, cc11_arc="messa", expressive_vib=True)
             mix_stereo(mid, vc2, t_bar, pan=-0.42, gain=0.76)
             mix_stereo(mid, hn_c, t_bar + step_s * 2, pan=0.22, gain=0.76)
+            mix_stereo(front, ob_c, t_bar + step_s, pan=0.14, gain=0.72)
+        if bar in (8, 24):
+            render_ephemeris_leitmotif(bank, front, "flute" if bar == 8 else "cor_anglais", 62, t_bar, step_s, 0.44 * arc, pan=-0.12, major=False, gain=0.76)
 
 
 def compose_kino_pulse(bank, step_s, bpb, bars, front, mid, back):
@@ -1346,8 +1429,10 @@ def compose_kino_pulse(bank, step_s, bpb, bars, front, mid, back):
             mix_stereo(mid, vl, t_bar, pan=-0.42, gain=0.76)
             if act == 2:
                 hn = render_horns(bank, p["strings"][0], bar_s * 1.9, 0.48 * energy, attack_s=0.18, release_s=0.55, cc11_arc="swell")
+                tr_k = render_note(bank["trumpets"], p["lead"], bar_s * 1.35, 0.30 * energy, sustain_loop=True, attack_s=0.12, release_s=0.42, cc11_arc="swell")
                 ch = render_real_choir(bank, p["strings"][1], bar_s * 1.9, 0.34 * energy, attack_s=0.32, release_s=0.75)
                 mix_stereo(mid, hn, t_bar, pan=0.18, gain=0.74)
+                mix_stereo(mid, tr_k, t_bar + step_s, pan=0.28, gain=0.64)
                 mix_stereo(back, ch, t_bar, pan=0.0, gain=0.68)
         if act in (1, 2) or (act == 3 and bar < 28):
             for beat_st, interval, d_st in mel_offsets:
@@ -1404,8 +1489,12 @@ def compose_glass_minimal(bank, step_s, bpb, bars, front, mid, back):
             v0 = render_note(bank["violins"], p["strings"][1] + 12, bar_s * 1.96, 0.46 * arc, sustain_loop=True, attack_s=0.36, release_s=0.75, cc11_arc="swell")
             hn = render_horns(bank, p["horn"], bar_s * 1.45, 0.48 * arc, attack_s=0.20, release_s=0.60, cc11_arc="swell")
             ch = render_real_choir(bank, p["strings"][1], bar_s * 1.92, 0.36 * arc, attack_s=0.42, release_s=0.85)
+            cl_g = render_note(bank["clarinet"], p["cell"][0], bar_s * 1.25, 0.34 * arc, sustain_loop=True, attack_s=0.10, release_s=0.40, cc11_arc="messa")
+            fl_g = render_note(bank["flute"], p["cell"][3], bar_s * 1.15, 0.30 * arc, sustain_loop=True, attack_s=0.12, release_s=0.38, cc11_arc="messa")
             mix_stereo(mid, v0, t_bar, pan=-0.42, gain=0.80)
             mix_stereo(mid, hn, t_bar, pan=0.18, gain=0.76)
+            mix_stereo(mid, cl_g, t_bar + step_s, pan=0.14, gain=0.68)
+            mix_stereo(mid, fl_g, t_bar + step_s * 3, pan=-0.14, gain=0.66)
             mix_stereo(back, ch, t_bar + step_s * 2, pan=0.0, gain=0.74)
 
 
@@ -1460,11 +1549,15 @@ def compose_bunker_requiem(bank, step_s, bpb, bars, front, mid, back):
             mix_stereo(mid, hn, t_bar + step_s, pan=0.20, gain=0.86)
         if act >= 1 and bar % 2 == 0:
             tu = render_note(bank["tuba"], p["bass"] + 12 if p["bass"] < 28 else p["bass"], bar_s * 1.85, 0.50 * arc, sustain_loop=True, attack_s=0.22, release_s=0.68, cc11_arc="swell")
+            cbn = render_note(bank["contrabassoon"], max(22, p["bass"]), bar_s * 1.85, 0.40 * arc, sustain_loop=True, attack_s=0.18, release_s=0.60, cc11_arc="swell")
             tb = render_note(bank["trombones"], p["organ"][1], bar_s * 1.75, 0.48 * arc, sustain_loop=True, attack_s=0.22, release_s=0.65, cc11_arc="swell", cuivre=True)
             vl = render_note(bank["violins"], p["vln"], bar_s * 1.88, 0.46 * arc, sustain_loop=True, attack_s=0.36, release_s=0.78, cc11_arc="swell")
             mix_stereo(mid, tu, t_bar, pan=0.05, gain=0.80)
+            mix_stereo(mid, cbn, t_bar, pan=-0.10, gain=0.70)
             mix_stereo(mid, tb, t_bar, pan=-0.22, gain=0.80)
             mix_stereo(mid, vl, t_bar, pan=-0.42, gain=0.80)
+        if bar == 16:
+            render_ephemeris_leitmotif(bank, front, "cor_anglais", 63, t_bar, step_s * 0.9, 0.44 * arc, pan=-0.12, major=False, gain=0.76)
 
 
 def compose_arrival_eternity(bank, step_s, bpb, bars, front, mid, back):
@@ -1517,9 +1610,14 @@ def compose_arrival_eternity(bank, step_s, bpb, bars, front, mid, back):
             mix_stereo(mid, vl, t_bar, pan=-0.42, gain=0.82)
 
             if act == 2 and bar < 22:
-                # Radiant Cathedral Organ dawn bloom!
+                # Radiant Cathedral Organ dawn bloom + 3-Trumpet & Flute cyclic Ephemeris apotheosis!
                 org = render_real_organ(bank, p["chord"][0], dur, 0.36 * arc, intensity=0.82, use_pedal=True)
                 mix_stereo(back, org, t_bar, pan=0.0, gain=0.72)
+                if bar == 16:
+                    render_ephemeris_leitmotif(bank, mid, "trumpets", 69, t_bar, step_s * 1.1, 0.46 * arc, pan=0.24, major=True, gain=0.78)
+                    render_ephemeris_leitmotif(bank, front, "flute", 69, t_bar + step_s * 0.5, step_s * 1.1, 0.40 * arc, pan=-0.18, major=True, gain=0.74)
+            if bar == 4:
+                render_ephemeris_leitmotif(bank, front, "cor_anglais", 57, t_bar, step_s * 1.1, 0.44 * arc, pan=-0.14, major=False, gain=0.78)
 
             for m_i, mn in enumerate(p["mel"]):
                 sv = render_note(bank["solovln"], mn, bar_s * 0.50, 0.48 * arc, sustain_loop=True, attack_s=0.18, release_s=0.60, cc11_arc="messa", expressive_vib=True)

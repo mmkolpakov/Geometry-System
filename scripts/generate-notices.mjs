@@ -3,8 +3,11 @@ import { join } from "node:path";
 
 const lock = JSON.parse(readFileSync("package-lock.json", "utf8"));
 let result =
-  "# Application license\n\n" +
+  "# Co-Authorship & Attribution Notice\n\n" +
+  (existsSync("NOTICE") ? readFileSync("NOTICE", "utf8") + "\n\n" : "") +
+  "# Application license (GNU AGPL-3.0-or-later + Section 7 Mandatory Co-Author Terms)\n\n" +
   readFileSync("LICENSE", "utf8") +
+  (existsSync("LICENSE-ASSETS.md") ? "\n\n# Creative Assets License (CC BY-SA 4.0)\n\n" + readFileSync("LICENSE-ASSETS.md", "utf8") : "") +
   "\n\n# Third-party notices\n\n";
 
 for (const [path, pkg] of Object.entries(lock.packages)) {

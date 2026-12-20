@@ -285,22 +285,20 @@ export class SolarEraStructures {
     const dummy = new THREE.Object3D();
     const alloyColor = new THREE.Color();
     for (let i = 0; i < escortCount; i++) {
-      // Staggered 3D crescent/wedge echelon (wide wings sweeping aft from hero center)
-      const norm = i / (escortCount - 1);
-      const side = i % 2 === 0 ? 1 : -1;
-      const tier = Math.floor(i / 6); // 6 depth ranks
-      const rankPos = (i % 6) / 5;
-      const sx = side * (0.14 + rankPos * 0.42 + (tier % 2) * 0.045);
-      const sy = ((tier - 2.5) * 0.055) + Math.sin(norm * Math.PI * 3.0) * 0.032;
-      const sz = -0.08 - Math.abs(sx) * 0.62 - tier * 0.09;
+      // Canonical 9x4 rectangular parade matrix matching Act 04 Doomsday Battle formation (parallel forward heading)
+      const col = i % 9;
+      const row = Math.floor(i / 9);
+      const sx = (col - 4) * 0.145;
+      const sy = (row - 1.5) * 0.095;
+      const sz = -0.22 - (col % 3) * 0.045;
       dummy.position.set(sx, sy, sz);
-      dummy.rotation.set(-sy * 0.25, -sx * 0.22, side * 0.14);
-      const sc = 0.78 + ((i * 13) % 7) * 0.055;
+      dummy.rotation.set(0, 0, 0);
+      const sc = 0.78 + ((i * 13) % 5) * 0.04;
       dummy.scale.set(sc, sc * 0.85, sc);
       dummy.updateMatrix();
       fleetInst.setMatrixAt(i, dummy.matrix);
-      const shade = 0.74 + ((i * 17) % 11) * 0.028;
-      alloyColor.setRGB(shade * 0.88, shade * 0.94, shade * 1.04);
+      const shade = 0.78 + ((i * 17) % 11) * 0.022;
+      alloyColor.setRGB(shade * 0.90, shade * 0.95, shade * 1.02);
       fleetInst.setColorAt(i, alloyColor);
       drivePos[3 * i] = sx;
       drivePos[3 * i + 1] = sy;

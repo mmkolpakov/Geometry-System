@@ -156,6 +156,9 @@ export class SolarSystemScene implements ISceneController {
           this.targets,
         );
       })
+      .catch((err) => {
+        console.warn("[Ephemeris] Failed to load SolarEraStructures chunk:", err);
+      })
       .finally(() => {
         this.erasLoading = null;
       });

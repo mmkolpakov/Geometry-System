@@ -66,10 +66,10 @@ def generate_hull_atlas(size=ATLAS_SIZE):
     yy, xx = np.mgrid[0:size, 0:size].astype(np.float32)
     brush_x = rng.normal(0.0, 0.014, (size, 1)).astype(np.float32)
     grain = rng.normal(0.0, 0.011, (size, size)).astype(np.float32)
-    base_col = np.array([0.27, 0.31, 0.37], dtype=np.float32)
-    albedo[:, :, 0] = np.clip(base_col[0] + brush_x + grain, 0.08, 0.92)
-    albedo[:, :, 1] = np.clip(base_col[1] + brush_x + grain, 0.08, 0.92)
-    albedo[:, :, 2] = np.clip(base_col[2] + brush_x + grain, 0.10, 0.95)
+    base_col = np.array([0.45, 0.49, 0.55], dtype=np.float32)
+    albedo[:, :, 0] = np.clip(base_col[0] + brush_x + grain, 0.14, 0.92)
+    albedo[:, :, 1] = np.clip(base_col[1] + brush_x + grain, 0.14, 0.92)
+    albedo[:, :, 2] = np.clip(base_col[2] + brush_x + grain, 0.16, 0.95)
 
     def draw_plate_grid(nx, ny, seam_px, height_amp, tone_jitter, min_r, max_r, min_m, max_m):
         pw = size // nx
@@ -113,47 +113,51 @@ def generate_hull_atlas(size=ATLAS_SIZE):
                     rough[y0 + s:y0 + eb, x0 + s:x1 - s] = np.clip(rough[y0 + s:y0 + eb, x0 + s:x1 - s] * 0.68, 0.16, 0.92)
 
                 roll = rng.random()
-                if nx <= 10 and roll < 0.14:
-                    stripe_h = max(4, (y1 - y0) // 6)
+                if nx <= 10 and roll < 0.08:
+                    # Subtle industrial titanium-slate structural band (no garish orange hazard confetti)
+                    stripe_h = max(3, (y1 - y0) // 8)
                     sy = y0 + (y1 - y0) // 3
-                    albedo[sy:sy + stripe_h, x0 + s + 2:x1 - s - 2] = np.array([0.76, 0.52, 0.16], dtype=np.float32)
-                    rough[sy:sy + stripe_h, x0 + s + 2:x1 - s - 2] = 0.66
-                    metal[sy:sy + stripe_h, x0 + s + 2:x1 - s - 2] = 0.20
-                elif nx <= 10 and roll < 0.25:
-                    stripe_h = max(4, (y1 - y0) // 5)
+                    albedo[sy:sy + stripe_h, x0 + s + 2:x1 - s - 2] = np.array([0.24, 0.28, 0.34], dtype=np.float32)
+                    rough[sy:sy + stripe_h, x0 + s + 2:x1 - s - 2] = 0.58
+                    metal[sy:sy + stripe_h, x0 + s + 2:x1 - s - 2] = 0.62
+                elif nx <= 10 and roll < 0.18:
+                    stripe_h = max(3, (y1 - y0) // 7)
                     sy = y0 + (y1 - y0) // 2
-                    albedo[sy:sy + stripe_h, x0 + s + 2:x1 - s - 2] = np.array([0.20, 0.35, 0.52], dtype=np.float32)
-                    rough[sy:sy + stripe_h, x0 + s + 2:x1 - s - 2] = 0.60
-                    metal[sy:sy + stripe_h, x0 + s + 2:x1 - s - 2] = 0.30
-                elif nx <= 10 and roll < 0.35:
-                    albedo[y0 + s:y1 - s, x0 + s:x1 - s] *= 0.54
-                    rough[y0 + s:y1 - s, x0 + s:x1 - s] = 0.82
-                    metal[y0 + s:y1 - s, x0 + s:x1 - s] = 0.22
-                elif nx <= 10 and roll < 0.42:
-                    albedo[y0 + s + 2:y1 - s - 2, x0 + s + 2:x1 - s - 2] = np.array([0.74, 0.53, 0.19], dtype=np.float32)
-                    rough[y0 + s + 2:y1 - s - 2, x0 + s + 2:x1 - s - 2] = 0.28
-                    metal[y0 + s + 2:y1 - s - 2, x0 + s + 2:x1 - s - 2] = 0.92
+                    albedo[sy:sy + stripe_h, x0 + s + 2:x1 - s - 2] = np.array([0.30, 0.39, 0.49], dtype=np.float32)
+                    rough[sy:sy + stripe_h, x0 + s + 2:x1 - s - 2] = 0.54
+                    metal[sy:sy + stripe_h, x0 + s + 2:x1 - s - 2] = 0.45
+                elif nx <= 10 and roll < 0.30:
+                    # Matte carbon-ceramic Whipple micrometeoroid armor tile
+                    albedo[y0 + s:y1 - s, x0 + s:x1 - s] *= 0.64
+                    rough[y0 + s:y1 - s, x0 + s:x1 - s] = 0.72
+                    metal[y0 + s:y1 - s, x0 + s:x1 - s] = 0.30
+                elif nx <= 10 and roll < 0.36:
+                    # Restrained thermal MLI titanium-bronze insulation bay
+                    albedo[y0 + s + 2:y1 - s - 2, x0 + s + 2:x1 - s - 2] = np.array([0.62, 0.52, 0.34], dtype=np.float32)
+                    rough[y0 + s + 2:y1 - s - 2, x0 + s + 2:x1 - s - 2] = 0.34
+                    metal[y0 + s + 2:y1 - s - 2, x0 + s + 2:x1 - s - 2] = 0.86
                     h_idx[y0 + s + 2:y1 - s - 2, x0 + s + 2:x1 - s - 2] += rng.normal(
-                        0.0, 0.24, (max(1, y1 - y0 - 2 * s - 4), max(1, x1 - x0 - 2 * s - 4))
+                        0.0, 0.22, (max(1, y1 - y0 - 2 * s - 4), max(1, x1 - x0 - 2 * s - 4))
                     ).astype(np.float32)
 
-    draw_plate_grid(8, 8, 3, 0.88, 0.09, 0.32, 0.60, 0.66, 0.92)
-    draw_plate_grid(24, 24, 2, 0.38, 0.032, 0.36, 0.70, 0.58, 0.90)
+    draw_plate_grid(8, 8, 3, 0.88, 0.08, 0.26, 0.58, 0.66, 0.90)
+    draw_plate_grid(24, 24, 2, 0.38, 0.028, 0.32, 0.66, 0.58, 0.88)
 
     for y in range(size // 4, (size // 4) + 64, 8):
         h_idx[y:y + 3, :] -= 0.78
 
-    for _ in range(95):
-        wx = int(rng.integers(24, size - 64))
-        wy = int(rng.integers(24, size - 24))
-        count = int(rng.integers(3, 8))
-        warm = rng.random() < 0.68
-        wcol = np.array([1.0, 0.74, 0.36], dtype=np.float32) if warm else np.array([0.48, 0.86, 1.0], dtype=np.float32)
+    # Restrained micro-viewport strips (18 subtle bands instead of 95 random yellow-confetti patches)
+    for _ in range(18):
+        wx = int(rng.integers(32, size - 72))
+        wy = int(rng.integers(32, size - 32))
+        count = int(rng.integers(3, 6))
+        warm = rng.random() < 0.72
+        wcol = np.array([0.92, 0.74, 0.44], dtype=np.float32) if warm else np.array([0.52, 0.82, 0.96], dtype=np.float32)
         for k in range(count):
             px = wx + k * 7
-            if px + 4 < size:
-                emissive[wy:wy + 3, px:px + 4] = wcol * rng.uniform(0.65, 1.0)
-                albedo[wy:wy + 3, px:px + 4] = np.clip(wcol * 0.65, 0.1, 1.0)
+            if px + 3 < size:
+                emissive[wy:wy + 2, px:px + 3] = wcol * rng.uniform(0.32, 0.52)
+                albedo[wy:wy + 2, px:px + 3] = np.clip(wcol * 0.55, 0.14, 0.92)
 
     wx_n = np.sin(xx * 0.017) * np.cos(yy * 0.023) * 0.5 + 0.5
     albedo = np.clip(albedo * (0.88 + 0.12 * wx_n)[:, :, None], 0.0, 1.0)
@@ -643,26 +647,26 @@ def build_gravity_frigate(hull_mat, eng_mat):
 
 
 def build_curvature_halo(hull_mat, eng_mat):
-    """Halo Relativistic Curvature-Drive Starship — sculpted manta-wedge + 3 segmented field coils (+X)."""
+    """Halo Relativistic Curvature-Drive Starship — cylindrical needle fuselage + radial radiators + 3 metric coils (+X)."""
     bm = bmesh.new()
     eng_bm = bmesh.new()
 
-    # Wide sculpted manta-wedge armored body + forward needle sensor probe
-    add_box(bm, (0.04, 0.0, 0.0), (1.38, 0.44, 0.165), bevel=0.024)
-    add_box(bm, (0.58, 0.0, -0.008), (0.68, 0.29, 0.122), rot=(0.0, 0.06, 0.0), bevel=0.018)
-    add_box(bm, (0.96, 0.0, -0.018), (0.38, 0.125, 0.072), bevel=0.010)
-    add_cyl(bm, (1.20, 0.0, -0.016), 0.010, 0.004, 0.32, 10)
-    # Swept compound-delta manta wings with leading-edge armor ribs + stabilizers
+    # Canon Death's End cylindrical relativistic needle fuselage + Whipple dust-shield cone
+    add_cyl(bm, (0.04, 0.0, 0.0), 0.145, 0.135, 1.48, 24)
+    add_cyl(bm, (0.90, 0.0, 0.0), 0.135, 0.042, 0.36, 24)
+    add_cyl(bm, (1.16, 0.0, 0.0), 0.042, 0.008, 0.24, 16)
+    add_cyl(bm, (1.34, 0.0, 0.0), 0.009, 0.004, 0.24, 10)
+    # Recessed structural pressure collars + slender radial thermal radiator fins (replacing fighter-jet delta wings)
+    for cx in (-0.48, -0.18, 0.14, 0.46, 0.72):
+        add_cyl(bm, (cx, 0.0, 0.0), 0.158, 0.158, 0.045, 24)
     for sy in (-1, 1):
-        add_box(bm, (-0.16, sy * 0.36, 0.0), (0.94, 0.35, 0.056), rot=(0.0, 0.0, -sy * 0.28), bevel=0.010)
-        add_box(bm, (-0.40, sy * 0.56, 0.0), (0.56, 0.24, 0.028), rot=(0.0, 0.0, -sy * 0.42), bevel=0.005)
-        add_box(bm, (-0.54, sy * 0.68, 0.0), (0.28, 0.036, 0.095), bevel=0.005)
-        add_rcs_quad(bm, (0.56, sy * 0.16, 0.0), 0.72)
+        add_radiator_panel(bm, (-0.54, sy * 0.31, 0.0), 0.42, 0.28, 0.012, rot=(0.0, 0.0, 0.0), louvers=6)
+        add_rcs_quad(bm, (0.58, sy * 0.15, 0.0), 0.70)
     for sz in (-1, 1):
-        add_box(bm, (-0.36, 0.0, sz * 0.19), (0.66, 0.028, 0.19), rot=(0.0, sz * 0.18, 0.0), bevel=0.005)
-    # Armored cockpit fairing + dorsal sensor spine
-    add_box(bm, (0.28, 0.0, 0.118), (0.44, 0.185, 0.082), bevel=0.012)
-    add_box(bm, (0.48, 0.0, 0.095), (0.18, 0.12, 0.052), rot=(0.0, 0.18, 0.0), bevel=0.008)
+        add_radiator_panel(bm, (-0.54, 0.0, sz * 0.28), 0.38, 0.22, 0.012, rot=(math.pi * 0.5, 0.0, 0.0), louvers=5)
+    # Compact dorsal/ventral star-tracker & optical comm domes
+    add_box(bm, (0.34, 0.0, 0.145), (0.32, 0.10, 0.048), bevel=0.010)
+    add_box(bm, (0.34, 0.0, -0.145), (0.28, 0.09, 0.042), bevel=0.008)
     # 3 heavy segmented Alcubierre/Fuchs curvature-drive coils with recessed inner cyan flux tracks
     for rx, rr in ((0.22, 0.295), (-0.08, 0.36), (-0.38, 0.325)):
         add_torus(bm, (rx, 0.0, 0.0), rr, 0.038, 36, 12)

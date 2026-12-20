@@ -123,11 +123,16 @@ export default function App() {
           fetch("./data/orbitals.json"),
         ]);
         if (cancelled) return;
-        const meta = (await metaRes.json()) as CatalogMeta;
-        const lm = (await lmRes.json()) as { landmarks: LandmarkStar[] };
-        const sc = (await scRes.json()) as { spacecraft: SpacecraftEntry[] };
+        const [meta, lm, sc] = await Promise.all([
+          metaRes.ok ? (metaRes.json() as Promise<CatalogMeta>) : Promise.resolve(null),
+          lmRes.ok ? (lmRes.json() as Promise<{ landmarks: LandmarkStar[] }>) : Promise.resolve(null),
+          scRes.ok ? (scRes.json() as Promise<{ spacecraft: SpacecraftEntry[] }>) : Promise.resolve(null),
+        ]);
+        if (cancelled) return;
         const st = useObservatoryStore.getState();
-        st.setCatalogData(meta, lm.landmarks ?? [], sc.spacecraft ?? []);
+        if (meta) {
+          st.setCatalogData(meta, lm?.landmarks ?? [], sc?.spacecraft ?? []);
+        }
         if (orbRes.ok) {
           const orb = (await orbRes.json()) as OrbitalCatalog;
           st.setOrbitals(orb);

@@ -82,7 +82,7 @@ export class DimensionsScene implements ISceneController {
   // Hopf fibration S^1 -> S^3 -> S^2 linked fibers
   private hopfGroup = new THREE.Group();
   private hopfLines: THREE.Line[] = [];
-  private lastHopfAngles = { xw: NaN, yw: NaN, zw: NaN, xy: NaN };
+  private lastHopfAngles = { xw: NaN, yw: NaN, zw: NaN, xy: NaN, yz: NaN };
 
   // Blue Space 4D Droplet Ambush 3-sphere vault
   private vaultGroup = new THREE.Group();
@@ -334,19 +334,39 @@ export class DimensionsScene implements ISceneController {
     );
     this.vaultGroup.add(this.vaultCore);
 
-    // Book III 4D Tomb ring & Blue Space cruiser approaching the 4D Droplet breach
+    // Book III 4D Tomb megastructure: 3 nested, fractured ancient bronze/obsidian ring arcs + Blue Space cruiser
+    const tombMat = new THREE.MeshStandardMaterial({
+      color: "#c8a464",
+      metalness: 0.88,
+      roughness: 0.28,
+      emissive: "#523a12",
+      emissiveIntensity: 0.42,
+      envMap: assets.envMap,
+    });
+    const tombObsidianMat = new THREE.MeshStandardMaterial({
+      color: "#2b3240",
+      metalness: 0.78,
+      roughness: 0.34,
+      emissive: "#16243a",
+      emissiveIntensity: 0.32,
+      envMap: assets.envMap,
+    });
     this.tombRing = new THREE.Mesh(
-      new THREE.TorusGeometry(2.15, 0.032, 12, 84),
-      new THREE.MeshStandardMaterial({
-        color: "#c8a464",
-        metalness: 0.88,
-        roughness: 0.28,
-        emissive: "#523a12",
-        emissiveIntensity: 0.45,
-        envMap: assets.envMap,
-      }),
+      new THREE.TorusGeometry(2.15, 0.032, 12, 72, Math.PI * 1.62),
+      tombMat,
     );
     this.tombRing.rotation.set(0.38, -0.45, 0.18);
+    const tombMidArc = new THREE.Mesh(
+      new THREE.TorusGeometry(1.78, 0.024, 10, 64, Math.PI * 1.38),
+      tombObsidianMat,
+    );
+    tombMidArc.rotation.set(-0.62, 0.54, 1.15);
+    const tombInnerArc = new THREE.Mesh(
+      new THREE.TorusGeometry(1.42, 0.018, 10, 56, Math.PI * 1.18),
+      tombMat,
+    );
+    tombInnerArc.rotation.set(0.84, 0.78, -0.48);
+    this.tombRing.add(tombMidArc, tombInnerArc);
     this.vaultGroup.add(this.tombRing);
 
     this.blueSpaceMount.position.set(-1.72, 0.42, 0.78);
@@ -843,9 +863,16 @@ export class DimensionsScene implements ISceneController {
           Math.abs(angles.xw - this.lastHopfAngles.xw) > 1e-4 ||
           Math.abs(angles.yw - this.lastHopfAngles.yw) > 1e-4 ||
           Math.abs(angles.zw - this.lastHopfAngles.zw) > 1e-4 ||
-          Math.abs(angles.xy - this.lastHopfAngles.xy) > 1e-4
+          Math.abs(angles.xy - this.lastHopfAngles.xy) > 1e-4 ||
+          Math.abs(angles.yz - this.lastHopfAngles.yz) > 1e-4
         ) {
-          this.lastHopfAngles = { ...angles };
+          this.lastHopfAngles = {
+            xw: angles.xw,
+            yw: angles.yw,
+            zw: angles.zw,
+            xy: angles.xy,
+            yz: angles.yz,
+          };
           const fibers = buildHopfFibrationFibers(angles, HOPF_LAT, HOPF_PER, HOPF_STEPS, 0.92);
           for (let i = 0; i < this.hopfLines.length && i < fibers.length; i++) {
             const fAttr = this.hopfLines[i].geometry.getAttribute(

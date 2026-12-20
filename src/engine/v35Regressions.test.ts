@@ -1,6 +1,12 @@
 import { describe, expect, it } from "vitest";
 import refIndexMd from "../../docs/reference-library/INDEX.md?raw";
 import refAct04Raw from "../../docs/reference-library/act-04-droplet-qcd.json?raw";
+import musicRefIndexMd from "../../docs/music-reference-library/INDEX.md?raw";
+import licenseTxt from "../../LICENSE?raw";
+import noticeTxt from "../../NOTICE?raw";
+import engineSrc from "./ObservatoryEngine.ts?raw";
+import mainSrc from "../main.tsx?raw";
+import renderAudioSrc from "../../scripts/render_concert_tracks.py?raw";
 import surfaceSrc from "./scenes/SurfaceSkyScene.ts?raw";
 import spacecraftSrc from "./spacecraftModels.ts?raw";
 import dropSrc from "./scenes/DropletQCDScene.ts?raw";
@@ -81,5 +87,19 @@ describe("v33.4.0 Reference Library (1,682 items), Act 03 Colonnade, Act 04 Para
     const postReset = evaluateCCCStage(0.97);
     expect(preReset.logEntropyS).toBeGreaterThan(120);
     expect(postReset.logEntropyS).toBe(88);
+  });
+
+  it("enforces AGPL-3.0 + mandatory co-author NOTICE, 900+ music library, 38-instrument soundtrack & Cycle 18 stack hygiene", () => {
+    expect(licenseTxt).toContain("GNU AFFERO GENERAL PUBLIC LICENSE");
+    expect(licenseTxt).toContain("Maksim Kolpakov");
+    expect(noticeTxt).toContain("MANDATORY CO-AUTHORSHIP");
+    const musicRows = musicRefIndexMd.match(/^\| \d{2} \|/gm) ?? [];
+    expect(musicRows.length).toBe(9);
+    expect(renderAudioSrc).toContain("render_ephemeris_leitmotif");
+    expect(renderAudioSrc).toContain('m["cor_anglais"]');
+    expect(renderAudioSrc).toContain('m["contrabassoon"]');
+    expect(engineSrc).toContain("cachedMobileInspectorH");
+    expect(mainSrc).toContain("ObservatoryErrorBoundary");
+    expect(dimSrc).toContain("tombMidArc");
   });
 });

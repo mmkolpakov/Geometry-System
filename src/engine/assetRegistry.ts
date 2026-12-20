@@ -573,14 +573,20 @@ export class EngineAssetRegistry {
         this.gltfLoaderPromise = Promise.all([
           import("three/addons/loaders/GLTFLoader.js"),
           import("three/addons/loaders/DRACOLoader.js"),
-        ]).then(([{ GLTFLoader }, { DRACOLoader }]) => {
-          if (this.disposed) return null;
-          const draco = new DRACOLoader()
-            .setDecoderPath(dracoPath)
-            .setWorkerLimit(this.isSoftware ? 1 : 2);
-          this.dracoLoader = draco;
-          return new GLTFLoader().setDRACOLoader(draco);
-        });
+        ])
+          .then(([{ GLTFLoader }, { DRACOLoader }]) => {
+            if (this.disposed) return null;
+            const draco = new DRACOLoader()
+              .setDecoderPath(dracoPath)
+              .setWorkerLimit(this.isSoftware ? 1 : 2);
+            this.dracoLoader = draco;
+            return new GLTFLoader().setDRACOLoader(draco);
+          })
+          .catch((err) => {
+            this.gltfLoaderPromise = null;
+            console.warn("[Ephemeris] GLTFLoader chunk error:", err);
+            return null;
+          });
       }
       promise = this.gltfLoaderPromise
         .then((loader) => {
@@ -621,6 +627,7 @@ export class EngineAssetRegistry {
               if (info.center.distanceTo(median) > medRadius * 2.2) {
                 info.mesh.visible = false;
                 info.mesh.parent?.remove(info.mesh);
+                disposeObjectTree(info.mesh);
               }
             }
           }

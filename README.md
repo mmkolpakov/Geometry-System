@@ -59,4 +59,6 @@ npm run audit:matrix
 
 - **Quality Matrices:** [Test & Verification Matrix](docs/TEST_MATRIX.md) · [UX/UI Matrix](docs/UX_UI_MATRIX.md) (validated via `npm run audit:matrix` and Playwright headless visual suite).
 
-Built with React, TypeScript, Three.js WebGL2, KaTeX, and adaptive Web Audio synthesis using real CC0 orchestral samples (VSCO 2 CE). Astronomical data via NASA SDO/HMI, NASA/JPL Horizons, ESA Gaia, NASA Exoplanet Archive, and CelesTrak. Licensed under [MIT](LICENSE).
+Built with React, TypeScript, Three.js WebGL2, KaTeX, and studio-mastered symphonic audio (Salamander Grand Piano, VSCO 2 CE, Sonatina Symphonic Orchestra). Astronomical data via NASA SDO/HMI, NASA/JPL Horizons, ESA Gaia, NASA Exoplanet Archive, and CelesTrak.
+
+**License & Co-Authorship:** Code is licensed under [**GNU AGPL-3.0-or-later** with Section 7 Mandatory Co-Author Attribution](LICENSE); original 3D models, soundtrack, and curated libraries are licensed under [**CC BY-SA 4.0**](LICENSE-ASSETS.md). All forks, derivative works, and deployments must retain [NOTICE](NOTICE) and credit **Maksim Kolpakov (Колпаков Максим)** as Co-Author.

@@ -130,6 +130,7 @@ export class DropletQCDScene implements ISceneController {
   private breachLight: THREE.PointLight;
   private breachLight2: THREE.PointLight;
   private activeFireSources: THREE.Vector3[] = [];
+  private inRangeFireSources: THREE.Vector3[] = [];
   private lastPeakBreachLight = 0;
 
   private tmpDropletPos = new THREE.Vector3();
@@ -1311,11 +1312,15 @@ export class DropletQCDScene implements ISceneController {
         this.breachLight2.intensity = Math.min(1.5, peakLightIntensity2 * 0.75);
         this.lastPeakBreachLight = peakLightIntensity;
 
-        // Short pulsed close-range dreadnought laser lances (only within 8.5 units, zero cross-screen spider-whisker rods)
+        // Short pulsed close-range dreadnought laser lances (only within 8.5 units, zero per-frame array allocation)
         const beamPulse = Math.max(0, Math.sin(elapsed * 4.4));
-        const inRangeSources = activeFireSources.filter(
-          (src) => src.distanceToSquared(this.tmpDropletPos) < 72.0,
-        );
+        const inRangeSources = this.inRangeFireSources;
+        inRangeSources.length = 0;
+        for (let i = 0; i < activeFireSources.length; i++) {
+          if (activeFireSources[i].distanceToSquared(this.tmpDropletPos) < 72.0) {
+            inRangeSources.push(activeFireSources[i]);
+          }
+        }
         if (beamPulse > 0.38 && inRangeSources.length >= 1) {
           this.battleBeams.visible = true;
           this.battleBeamMat.uniforms.uOpacity.value = 0.13 * beamPulse;

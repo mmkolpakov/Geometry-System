@@ -1,7 +1,9 @@
 {
   "name": "ephemeris-observatory",
   "private": true,
-  "version": "33.4.0",
+  "version": "33.5.0",
+  "license": "AGPL-3.0-or-later",
+  "author": "Maksim Kolpakov <mkolpakov2002@yandex.ru>",
   "type": "module",
   "scripts": {
     "dev": "vite --host 0.0.0.0",

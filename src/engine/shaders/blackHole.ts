@@ -5,7 +5,7 @@
  */
 
 import * as THREE from "three";
-import { GLSL_SAFE_MATH } from "./common";
+import { GLSL_NOISE_2D, GLSL_SAFE_MATH } from "./common";
 
 export const GARGANTUA_RAYMARCH_VERTEX = /* glsl */ `
   varying vec3 vLocalPos;
@@ -32,21 +32,7 @@ export const GARGANTUA_RAYMARCH_FRAGMENT = /* glsl */ `
   varying vec3 vLocalCam;
 
   ${GLSL_SAFE_MATH}
-
-  float hash(vec2 p) {
-    return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453123);
-  }
-
-  float noise(vec2 p) {
-    vec2 i = floor(p);
-    vec2 f = fract(p);
-    f = f * f * (3.0 - 2.0 * f);
-    return mix(
-      mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x),
-      mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), f.x),
-      f.y
-    );
-  }
+  ${GLSL_NOISE_2D}
 
   vec4 sampleAccretionDisk(vec3 hitPos, vec3 rayDir, float r) {
     float rIn = 1.26;
@@ -58,10 +44,10 @@ export const GARGANTUA_RAYMARCH_FRAGMENT = /* glsl */ `
 
     // Periodic angular coordinates eliminate any atan(z, x) ±pi seam
     vec2 ringAz = vec2(cos(shear), sin(shear));
-    float f1 = noise(vec2(r * 10.5, 0.0) + ringAz * 1.6);
-    float f2 = noise(vec2(r * 22.0, 4.3) + ringAz * 2.4);
-    float f3 = noise(vec2(r * 42.0, 9.1) + vec2(cos(shear * 2.0), sin(shear * 2.0)) * 2.6);
-    float f4 = noise(vec2(r * 58.0, 15.7) + vec2(cos(shear * 3.0), sin(shear * 3.0)) * 2.8);
+    float f1 = noise2(vec2(r * 10.5, 0.0) + ringAz * 1.6);
+    float f2 = noise2(vec2(r * 22.0, 4.3) + ringAz * 2.4);
+    float f3 = noise2(vec2(r * 42.0, 9.1) + vec2(cos(shear * 2.0), sin(shear * 2.0)) * 2.6);
+    float f4 = noise2(vec2(r * 58.0, 15.7) + vec2(cos(shear * 3.0), sin(shear * 3.0)) * 2.8);
     float filament = f1 * 0.34 + f2 * 0.28 + f3 * 0.22 + f4 * 0.16;
     float spiral = 0.5 + 0.5 * sin(shear * 3.0 + r * 7.2 + filament * 2.8);
     float streak = 0.24 + 0.76 * (filament * 0.62 + spiral * 0.38);

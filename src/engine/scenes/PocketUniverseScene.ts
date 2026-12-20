@@ -831,13 +831,13 @@ export class PocketUniverseScene implements ISceneController {
     this.hemiLight = new THREE.HemisphereLight("#b8daf6", "#3d5428", 0.68);
     this.sanctuaryGroup.add(this.hemiLight);
 
-    // 7. Human-scale 5-kg sealed crystal aquatic ecosphere resting on its obsidian/brass plinth beside the Gate
-    // (Scale is CONSTANT — never inflated or shrunk by macro-universe mass withdrawal!)
+    // 7. Human-tabletop-scale 5-kg sealed crystal aquatic ecosphere resting on its obsidian/brass plinth beside the Gate
+    // (Scale is CONSTANT — proportionate to the cottage doorway, never inflated by macro-universe mass withdrawal!)
     const pedX = 0.44;
     const pedZ = -0.40;
-    const pedTopY = islandGroundY(pedX, pedZ) - 0.01 + 0.165;
-    this.ecoGroup.position.set(pedX, pedTopY + 0.094, pedZ);
-    this.ecoGroup.scale.setScalar(0.36);
+    const pedTopY = islandGroundY(pedX, pedZ) - 0.01 + 0.118;
+    this.ecoGroup.position.set(pedX, pedTopY + 0.058, pedZ);
+    this.ecoGroup.scale.setScalar(0.22);
 
     const ecoShell = new THREE.Mesh(
       new THREE.SphereGeometry(0.26, 28, 18),
@@ -1085,8 +1085,9 @@ export class PocketUniverseScene implements ISceneController {
     const lsy = this.miniSunLight.position.y;
     const lsz = this.miniSunLight.position.z;
     if (
-      !Number.isFinite(this.lastShadowX) ||
-      Math.hypot(lsx - this.lastShadowX, lsy - this.lastShadowY, lsz - this.lastShadowZ) > 0.04
+      isPortal &&
+      (!Number.isFinite(this.lastShadowX) ||
+        Math.hypot(lsx - this.lastShadowX, lsy - this.lastShadowY, lsz - this.lastShadowZ) > 0.04)
     ) {
       this.lastShadowX = lsx;
       this.lastShadowY = lsy;
@@ -1105,18 +1106,20 @@ export class PocketUniverseScene implements ISceneController {
     this.floraMat.uniforms.uTime.value = elapsed;
     this.floraMat.uniforms.uSunDir.value.copy(this.sunDirVec);
 
-    // Living goldfish with organic tail-wag + rising photosynthetic oxygen micro-bubbles
-    this.ecoFishPivot.rotation.y = elapsed * 0.88;
-    this.ecoFishPivot.position.y = Math.sin(elapsed * 1.55) * 0.016;
-    this.ecoFishTail.rotation.y = Math.sin(elapsed * 9.2) * 0.36;
-    const bubAttr = this.ecoBubbles.geometry.getAttribute("position") as THREE.BufferAttribute;
-    for (let i = 0; i < bubAttr.count; i++) {
-      const ph = (elapsed * 0.24 + i * 0.173) % 1;
-      const ang = i * 2.1 + elapsed * 0.4;
-      const rad = 0.03 + (i % 4) * 0.022 + Math.sin(ph * 6.0 + i) * 0.01;
-      bubAttr.setXYZ(i, Math.cos(ang) * rad, -0.15 + ph * 0.24, Math.sin(ang) * rad);
+    // Living goldfish with organic tail-wag + rising photosynthetic oxygen micro-bubbles (portal3d only)
+    if (isPortal) {
+      this.ecoFishPivot.rotation.y = elapsed * 0.88;
+      this.ecoFishPivot.position.y = Math.sin(elapsed * 1.55) * 0.016;
+      this.ecoFishTail.rotation.y = Math.sin(elapsed * 9.2) * 0.36;
+      const bubAttr = this.ecoBubbles.geometry.getAttribute("position") as THREE.BufferAttribute;
+      for (let i = 0; i < bubAttr.count; i++) {
+        const ph = (elapsed * 0.24 + i * 0.173) % 1;
+        const ang = i * 2.1 + elapsed * 0.4;
+        const rad = 0.03 + (i % 4) * 0.022 + Math.sin(ph * 6.0 + i) * 0.01;
+        bubAttr.setXYZ(i, Math.cos(ang) * rad, -0.15 + ph * 0.24, Math.sin(ang) * rad);
+      }
+      bubAttr.needsUpdate = true;
     }
-    bubAttr.needsUpdate = true;
 
     // Gentle hearth chimney smoke curl & sunlit pollen drift (portal3d only)
     if (isPortal) {
