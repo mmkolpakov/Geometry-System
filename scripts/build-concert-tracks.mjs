@@ -107,9 +107,11 @@ function measureMp3Quality(mp3Path) {
 }
 
 const CHECK_ONLY = process.argv.includes("--check-only");
+const SKIP_PYTHON = process.argv.includes("--skip-python");
 mkdirSync(OUT_DIR, { recursive: true });
 
 if (!CHECK_ONLY) {
+if (!SKIP_PYTHON) {
 console.log("[build-concert-tracks] Rendering CC0 VSCO 2 CE masters via Python (scipy polyphase + concert DSP)...");
 try {
   execFileSync("uv", ["run", "--with", "numpy", "--with", "scipy", "python3", "scripts/render_concert_tracks.py"], {
@@ -117,6 +119,7 @@ try {
   });
 } catch {
   execFileSync("python3", ["scripts/render_concert_tracks.py"], { stdio: "inherit" });
+}
 }
 
 for (const name of TRACKS) {

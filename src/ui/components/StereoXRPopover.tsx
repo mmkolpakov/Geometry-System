@@ -131,7 +131,7 @@ export function StereoXRPopover({
         aria-haspopup="dialog"
         aria-label={s.buttonTitle}
         title={s.buttonTitle}
-        className={`obs-bar obs-topbar-btn flex items-center justify-center gap-1 rounded-xl px-1.5 py-1.5 text-xs font-medium transition sm:px-2.5 sm:py-2 ${
+        className={`obs-bar obs-topbar-btn flex items-center justify-center gap-1 rounded-xl px-1 py-1.5 text-xs font-medium transition sm:px-2.5 sm:py-2 ${
           isStereoActive
             ? "border-amber/70 bg-amber/18 text-amber-bright"
             : open

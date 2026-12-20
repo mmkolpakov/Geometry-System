@@ -4,11 +4,11 @@
   "title": "Interstellar — Cathedral Organ, Piano Arpeggios & Relativistic Strings",
   "keyBpm": "A minor · 3/4 · 92 BPM",
   "motifs": "Hans Zimmer Interstellar organ gravitas, Philip Glass arpeggio pulse, Bach Passacaglia pedal gravity + cyclic Ephemeris leitmotif",
-  "generatedAt": "2026-12-20T09:21:51.713Z",
+  "generatedAt": "2026-12-20T10:00:53.239Z",
   "counts": {
-    "total": 208,
+    "total": 207,
     "openAudioSamples": 127,
-    "papers": 81
+    "papers": 80
   },
   "entries": [
     {
@@ -1655,19 +1655,6 @@
       "citations": 34,
       "url": "https://doi.org/10.1016/s0031-9422(00)83947-3",
       "description": "Phytochemistry (1980)"
-    },
-    {
-      "id": "doi:10.1121/1.2932630",
-      "kind": "musicology-acoustics-paper",
-      "category": "acoustics-mastering",
-      "source": "CrossRef",
-      "title": "Development of an adjustable pipe-foot model of a labial organ pipe",
-      "authors": "Außerlechner et al.",
-      "year": "2008",
-      "journal": "The Journal of the Acoustical Society of America",
-      "citations": 1,
-      "url": "https://doi.org/10.1121/1.2932630",
-      "description": "The Journal of the Acoustical Society of America (2008)"
     },
     {
       "id": "doi:10.1515/kant-1911-0126",

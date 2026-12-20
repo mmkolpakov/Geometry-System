@@ -4,7 +4,7 @@
   "title": "Bunker Requiem — Asymmetric 7/8 Symphonic Requiem, Choir, Contrabassoon & Brass",
   "keyBpm": "E minor · 7/8 · 92 BPM",
   "motifs": "7/8 relentless doom pulse, semitone-sampled male/female choir requiem, Mahler/Verdi-scale brass chorale, 32' organ pedals",
-  "generatedAt": "2026-12-20T09:22:38.953Z",
+  "generatedAt": "2026-12-20T10:01:37.320Z",
   "counts": {
     "total": 178,
     "openAudioSamples": 110,
@@ -1755,19 +1755,6 @@
       "description": "The Musical Times and Singing Class Circular (1870)"
     },
     {
-      "id": "doi:10.2307/3357609",
-      "kind": "musicology-acoustics-paper",
-      "category": "orchestration-timbre",
-      "source": "CrossRef",
-      "title": "Borough of Hackney Choral Association",
-      "authors": "Unknown",
-      "year": "1879",
-      "journal": "The Musical Times and Singing Class Circular",
-      "citations": 0,
-      "url": "https://doi.org/10.2307/3357609",
-      "description": "The Musical Times and Singing Class Circular (1879)"
-    },
-    {
       "id": "doi:10.2307/3357334",
       "kind": "musicology-acoustics-paper",
       "category": "orchestration-timbre",
@@ -1779,6 +1766,19 @@
       "citations": 0,
       "url": "https://doi.org/10.2307/3357334",
       "description": "The Musical Times and Singing Class Circular (1878)"
+    },
+    {
+      "id": "doi:10.2307/3357609",
+      "kind": "musicology-acoustics-paper",
+      "category": "orchestration-timbre",
+      "source": "CrossRef",
+      "title": "Borough of Hackney Choral Association",
+      "authors": "Unknown",
+      "year": "1879",
+      "journal": "The Musical Times and Singing Class Circular",
+      "citations": 0,
+      "url": "https://doi.org/10.2307/3357609",
+      "description": "The Musical Times and Singing Class Circular (1879)"
     },
     {
       "id": "doi:10.2307/949775",
@@ -2015,19 +2015,6 @@
       "description": "The Musical Times (1976)"
     },
     {
-      "id": "doi:10.2307/953205",
-      "kind": "musicology-acoustics-paper",
-      "category": "score-harmony",
-      "source": "CrossRef",
-      "title": "Requiem; Pavane",
-      "authors": "McVeagh et al.",
-      "year": "1968",
-      "journal": "The Musical Times",
-      "citations": 0,
-      "url": "https://doi.org/10.2307/953205",
-      "description": "The Musical Times (1968)"
-    },
-    {
       "id": "doi:10.2307/955852",
       "kind": "musicology-acoustics-paper",
       "category": "score-harmony",
@@ -2052,6 +2039,19 @@
       "citations": 0,
       "url": "https://doi.org/10.2307/962482",
       "description": "The Musical Times (1979)"
+    },
+    {
+      "id": "doi:10.2307/953205",
+      "kind": "musicology-acoustics-paper",
+      "category": "score-harmony",
+      "source": "CrossRef",
+      "title": "Requiem; Pavane",
+      "authors": "McVeagh et al.",
+      "year": "1968",
+      "journal": "The Musical Times",
+      "citations": 0,
+      "url": "https://doi.org/10.2307/953205",
+      "description": "The Musical Times (1968)"
     },
     {
       "id": "arxiv:1904.05086v1",

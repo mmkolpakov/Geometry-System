@@ -4,7 +4,7 @@
   "title": "Kino Pulse — Post-Punk Guitar Driving Ostinato & Symphonic Horizon",
   "keyBpm": "D minor · 4/4 · 124 BPM",
   "motifs": "Viktor Tsoi / Kino rhythmic urgency, chorus-guitar pulse, soaring orchestral strings & trumpet counter-melody",
-  "generatedAt": "2026-12-20T09:21:58.465Z",
+  "generatedAt": "2026-12-20T10:01:05.650Z",
   "counts": {
     "total": 181,
     "openAudioSamples": 91,
@@ -1104,19 +1104,6 @@
       "description": "Punk &amp; Post-Punk (2019)"
     },
     {
-      "id": "doi:10.1386/punk_00108_1",
-      "kind": "musicology-acoustics-paper",
-      "category": "orchestration-timbre",
-      "source": "CrossRef",
-      "title": "‘The culture I identify with’: An interview with Gary Budden",
-      "authors": "Loydell et al.",
-      "year": "2021",
-      "journal": "Punk &amp; Post-Punk",
-      "citations": 0,
-      "url": "https://doi.org/10.1386/punk_00108_1",
-      "description": "Punk &amp; Post-Punk (2021)"
-    },
-    {
       "id": "doi:10.1386/punk_00256_5",
       "kind": "musicology-acoustics-paper",
       "category": "orchestration-timbre",
@@ -1128,6 +1115,19 @@
       "citations": 0,
       "url": "https://doi.org/10.1386/punk_00256_5",
       "description": "Punk &amp; Post-Punk (2024)"
+    },
+    {
+      "id": "doi:10.1386/punk_00108_1",
+      "kind": "musicology-acoustics-paper",
+      "category": "orchestration-timbre",
+      "source": "CrossRef",
+      "title": "‘The culture I identify with’: An interview with Gary Budden",
+      "authors": "Loydell et al.",
+      "year": "2021",
+      "journal": "Punk &amp; Post-Punk",
+      "citations": 0,
+      "url": "https://doi.org/10.1386/punk_00108_1",
+      "description": "Punk &amp; Post-Punk (2021)"
     },
     {
       "id": "doi:10.1386/punk_00025_5",
@@ -1273,6 +1273,19 @@
       "description": "Punk &amp; Post-Punk (2020)"
     },
     {
+      "id": "doi:10.1121/1.2934963",
+      "kind": "musicology-acoustics-paper",
+      "category": "orchestration-timbre",
+      "source": "CrossRef",
+      "title": "The guitar as an extension of the voice - Phonetic gestures underlying guitar timbre perception and description",
+      "authors": "Traube et al.",
+      "year": "2008",
+      "journal": "The Journal of the Acoustical Society of America",
+      "citations": 2,
+      "url": "https://doi.org/10.1121/1.2934963",
+      "description": "The Journal of the Acoustical Society of America (2008)"
+    },
+    {
       "id": "doi:10.1386/punk_00255_5",
       "kind": "musicology-acoustics-paper",
       "category": "orchestration-timbre",
@@ -1284,19 +1297,6 @@
       "citations": 0,
       "url": "https://doi.org/10.1386/punk_00255_5",
       "description": "Punk &amp; Post-Punk (2024)"
-    },
-    {
-      "id": "doi:10.1386/punk_00363_1",
-      "kind": "musicology-acoustics-paper",
-      "category": "orchestration-timbre",
-      "source": "CrossRef",
-      "title": "The disorder of things: Punk rock objects",
-      "authors": "Grinnell et al.",
-      "year": "2026",
-      "journal": "Punk &amp; Post-Punk",
-      "citations": 0,
-      "url": "https://doi.org/10.1386/punk_00363_1",
-      "description": "Punk &amp; Post-Punk (2026)"
     },
     {
       "id": "doi:10.3389/fpsyg.2016.01487",
@@ -1416,19 +1416,6 @@
       "description": "Journal of New Music Research (2011)"
     },
     {
-      "id": "doi:10.1177/0305735609351916",
-      "kind": "musicology-acoustics-paper",
-      "category": "score-harmony",
-      "source": "CrossRef",
-      "title": "Perceptual organization can affect performance on rhythmic tasks",
-      "authors": "Mclaughlin et al.",
-      "year": "2010",
-      "journal": "Psychology of Music",
-      "citations": 3,
-      "url": "https://doi.org/10.1177/0305735609351916",
-      "description": "Psychology of Music (2010)"
-    },
-    {
       "id": "doi:10.1017/s0261143017000228",
       "kind": "musicology-acoustics-paper",
       "category": "score-harmony",
@@ -1440,6 +1427,19 @@
       "citations": 1,
       "url": "https://doi.org/10.1017/s0261143017000228",
       "description": "Popular Music (2017)"
+    },
+    {
+      "id": "doi:10.1177/0305735609351916",
+      "kind": "musicology-acoustics-paper",
+      "category": "score-harmony",
+      "source": "CrossRef",
+      "title": "Perceptual organization can affect performance on rhythmic tasks",
+      "authors": "Mclaughlin et al.",
+      "year": "2010",
+      "journal": "Psychology of Music",
+      "citations": 3,
+      "url": "https://doi.org/10.1177/0305735609351916",
+      "description": "Psychology of Music (2010)"
     },
     {
       "id": "doi:10.21476/pp.2025.101483",
@@ -1468,19 +1468,6 @@
       "description": "Music Perception (2015)"
     },
     {
-      "id": "doi:10.2307/3392390",
-      "kind": "musicology-acoustics-paper",
-      "category": "score-harmony",
-      "source": "CrossRef",
-      "title": "The Humanization of Electronic Music",
-      "authors": "Eaton et al.",
-      "year": "1968",
-      "journal": "Music Educators Journal",
-      "citations": 3,
-      "url": "https://doi.org/10.2307/3392390",
-      "description": "Music Educators Journal (1968)"
-    },
-    {
       "id": "doi:10.1525/mp.2019.37.2.111",
       "kind": "musicology-acoustics-paper",
       "category": "score-harmony",
@@ -1492,6 +1479,19 @@
       "citations": 29,
       "url": "https://doi.org/10.1525/mp.2019.37.2.111",
       "description": "Music Perception (2019)"
+    },
+    {
+      "id": "doi:10.2307/3392390",
+      "kind": "musicology-acoustics-paper",
+      "category": "score-harmony",
+      "source": "CrossRef",
+      "title": "The Humanization of Electronic Music",
+      "authors": "Eaton et al.",
+      "year": "1968",
+      "journal": "Music Educators Journal",
+      "citations": 3,
+      "url": "https://doi.org/10.2307/3392390",
+      "description": "Music Educators Journal (1968)"
     },
     {
       "id": "doi:10.22501/rmc.508791",
@@ -1767,19 +1767,6 @@
       "description": "EURASIP Journal on Audio, Speech, and Music Processing (2010)"
     },
     {
-      "id": "doi:10.33645/cnc.2021.03.43.3.71",
-      "kind": "musicology-acoustics-paper",
-      "category": "acoustics-mastering",
-      "source": "CrossRef",
-      "title": "An Empirical Study on the Changes in Loudness and Dynamic Range of Pop Music According to Digitalization of Music Content: Focusing on the Change of LUFS, PLR, and LRA of the Billboard No.1 Single from 1965 to 2020",
-      "authors": "Choi et al.",
-      "year": "2021",
-      "journal": "The Korean Society of Culture and Convergence",
-      "citations": 0,
-      "url": "https://doi.org/10.33645/cnc.2021.03.43.3.71",
-      "description": "The Korean Society of Culture and Convergence (2021)"
-    },
-    {
       "id": "doi:10.1186/s13636-026-00485-y",
       "kind": "musicology-acoustics-paper",
       "category": "acoustics-mastering",
@@ -1791,6 +1778,19 @@
       "citations": 0,
       "url": "https://doi.org/10.1186/s13636-026-00485-y",
       "description": "Journal on Audio, Speech, and Music Processing (2026)"
+    },
+    {
+      "id": "doi:10.1186/s13636-022-00250-x",
+      "kind": "musicology-acoustics-paper",
+      "category": "acoustics-mastering",
+      "source": "CrossRef",
+      "title": "PlugSonic: a web- and mobile-based platform for dynamic and navigable binaural audio",
+      "authors": "Comunità et al.",
+      "year": "2022",
+      "journal": "EURASIP Journal on Audio, Speech, and Music Processing",
+      "citations": 2,
+      "url": "https://doi.org/10.1186/s13636-022-00250-x",
+      "description": "EURASIP Journal on Audio, Speech, and Music Processing (2022)"
     },
     {
       "id": "doi:10.1186/s13636-025-00391-9",

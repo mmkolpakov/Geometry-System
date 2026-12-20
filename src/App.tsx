@@ -179,6 +179,7 @@ export default function App() {
     const unsubLayout = useObservatoryStore.subscribe((next, prev) => {
       if (
         next.hudCollapsed !== prev.hudCollapsed ||
+        next.tomokoOpen !== prev.tomokoOpen ||
         next.theoryCollapsed !== prev.theoryCollapsed ||
         next.presentationMode !== prev.presentationMode ||
         next.presentationCaptions !== prev.presentationCaptions ||

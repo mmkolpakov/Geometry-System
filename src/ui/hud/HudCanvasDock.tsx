@@ -9,6 +9,7 @@ export function HudCanvasDock() {
     locale,
     act,
     hudCollapsed,
+    tomokoOpen,
     solarPlaying,
     triplePlaying,
     dimMode,
@@ -23,6 +24,7 @@ export function HudCanvasDock() {
       locale: s.locale,
       act: s.act,
       hudCollapsed: s.hudCollapsed,
+      tomokoOpen: s.tomokoOpen,
       solarPlaying: s.solarPlaying,
       triplePlaying: s.triplePlaying,
       dimMode: s.dimMode,
@@ -65,8 +67,8 @@ export function HudCanvasDock() {
     <div
       data-testid="global-transport-dock"
       data-hud-role="transport-dock"
-      className={`obs-bar pointer-events-auto mb-1 items-center gap-0.5 self-end rounded-xl p-1 text-xs shadow-lg ${
-        !hudCollapsed ? "hidden md:flex" : "flex"
+      className={`obs-bar pointer-events-auto items-center gap-0.5 self-end rounded-xl p-1 text-xs shadow-lg ${
+        !hudCollapsed || tomokoOpen ? "hidden md:flex" : "flex"
       }`}
     >
       {hasPlayToggle && (

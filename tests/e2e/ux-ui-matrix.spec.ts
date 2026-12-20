@@ -14,7 +14,7 @@ function boxesOverlap(
 }
 
 test.describe("Ephemeris v22.0 UX/UI & Controls Matrix Contracts", () => {
-  test("verifies unified GlobalTransportDock, Quick Story Beats, Controls-first desktop order & zero HUD collisions across all 10 acts", async ({
+  test("verifies unified GlobalTransportDock, Quick Story Beats, separate Controls & Tomoko Narrator panels with zero HUD collisions across all 10 acts", async ({
     page,
   }) => {
     test.setTimeout(180_000);
@@ -29,6 +29,7 @@ test.describe("Ephemeris v22.0 UX/UI & Controls Matrix Contracts", () => {
       await expect(page.getByTestId(`act-${act}`)).toHaveAttribute("aria-current", "step");
 
       const inspector = page.getByTestId("observatory-inspector");
+      const tomoko = page.getByTestId("tomoko-narrator-panel");
       const dock = page.getByTestId("global-transport-dock");
       const footer = page.locator('[data-hud-role="footer"]');
       const quickBeats = page.getByTestId("quick-story-beats");
@@ -36,27 +37,30 @@ test.describe("Ephemeris v22.0 UX/UI & Controls Matrix Contracts", () => {
       const theorySec = page.locator('[data-hud-section="theory"]');
 
       await expect(inspector).toBeVisible();
+      await expect(tomoko).toBeVisible();
       await expect(dock).toBeVisible();
       await expect(quickBeats).toBeVisible();
       await expect(quickBeats.locator("button").first()).toBeVisible();
 
-      // Controls section MUST be above Theory section on desktop (above the fold)
       const ctrlBox = await controlsSec.boundingBox();
       const theoryBox = await theorySec.boundingBox();
       const inspBox = await inspector.boundingBox();
+      const tomokoBox = await tomoko.boundingBox();
       const dockBox = await dock.boundingBox();
       const footBox = await footer.boundingBox();
 
       expect(ctrlBox).toBeTruthy();
       expect(theoryBox).toBeTruthy();
       expect(inspBox).toBeTruthy();
+      expect(tomokoBox).toBeTruthy();
       expect(dockBox).toBeTruthy();
       expect(footBox).toBeTruthy();
 
-      if (ctrlBox && theoryBox && inspBox && dockBox && footBox) {
-        expect(ctrlBox.y).toBeLessThan(theoryBox.y);
+      if (ctrlBox && theoryBox && inspBox && tomokoBox && dockBox && footBox) {
         expect(ctrlBox.y).toBeLessThan(820);
+        expect(boxesOverlap(inspBox, tomokoBox)).toBe(false);
         expect(boxesOverlap(inspBox, dockBox)).toBe(false);
+        expect(boxesOverlap(tomokoBox, dockBox)).toBe(false);
         expect(boxesOverlap(dockBox, footBox)).toBe(false);
       }
 
@@ -66,7 +70,7 @@ test.describe("Ephemeris v22.0 UX/UI & Controls Matrix Contracts", () => {
     }
   });
 
-  test("verifies mobile 390x844 bottom sheet tabs, ARIA controls, keyboard switching & zero overflow across acts 02/06/08/10", async ({
+  test("verifies mobile 390x844 exclusive Controls & Tomoko bottom sheets with zero overflow across acts 02/06/08/10", async ({
     page,
   }) => {
     test.setTimeout(120_000);
@@ -84,6 +88,7 @@ test.describe("Ephemeris v22.0 UX/UI & Controls Matrix Contracts", () => {
       await page.goto(`/?lang=ru&act=${actId}&depth=L2`);
       await expect(page.getByTestId("global-transport-dock")).toBeVisible();
       await expect(page.getByTestId("hud-expand-button")).toBeVisible();
+      await expect(page.getByTestId("mobile-tomoko-launcher")).toBeVisible();
 
       const collapsedOverflow = await page.evaluate(
         () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
@@ -91,20 +96,19 @@ test.describe("Ephemeris v22.0 UX/UI & Controls Matrix Contracts", () => {
       expect(collapsedOverflow).toBeLessThanOrEqual(1);
 
       await page.getByTestId("hud-expand-button").click();
-      const tabControls = page.getByTestId("mobile-tab-controls");
-      const tabTheory = page.getByTestId("mobile-tab-theory");
-      await expect(tabControls).toBeVisible();
-      await expect(tabTheory).toBeVisible();
-      await expect(tabControls).toHaveAttribute("aria-controls", "hud-panel-controls");
-      await expect(tabTheory).toHaveAttribute("aria-controls", "hud-panel-theory");
-
-      await tabControls.click();
+      await expect(page.getByTestId("observatory-inspector")).toBeVisible();
       if (actId === "photoid-time") {
         await expect(page.getByTestId("photoid-mode-dilation")).toBeVisible();
       }
-      await tabControls.focus();
-      await page.keyboard.press("ArrowRight");
-      await expect(tabTheory).toHaveAttribute("aria-selected", "true");
+      const ctrlOverflow = await page.evaluate(
+        () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+      );
+      expect(ctrlOverflow).toBeLessThanOrEqual(1);
+
+      await page.getByTestId("tomoko-toggle-button").click();
+      await expect(page.getByTestId("tomoko-narrator-panel")).toBeVisible();
+      await expect(page.getByTestId("observatory-inspector")).toBeHidden();
+      await expect(page.getByTestId("tomoko-live-portrait")).toBeVisible();
 
       const overflow = await page.evaluate(
         () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
@@ -115,7 +119,7 @@ test.describe("Ephemeris v22.0 UX/UI & Controls Matrix Contracts", () => {
     expect(errors).toEqual([]);
   });
 
-  test("verifies responsive multi-viewport layouts (360x740, 768x1024, 1024x768) with zero horizontal overflow", async ({
+  test("verifies responsive multi-viewport layouts (360x740, 412x915, 768x1024, 1024x768) with zero horizontal overflow", async ({
     page,
   }) => {
     test.setTimeout(90_000);
@@ -124,9 +128,10 @@ test.describe("Ephemeris v22.0 UX/UI & Controls Matrix Contracts", () => {
     });
 
     const viewports = [
-      { width: 360, height: 740, maxHeaderH: 104 },
-      { width: 768, height: 1024, maxHeaderH: 92 },
-      { width: 1024, height: 768, maxHeaderH: 92 },
+      { width: 360, height: 740, maxHeaderH: 60 },
+      { width: 412, height: 915, maxHeaderH: 60 },
+      { width: 768, height: 1024, maxHeaderH: 64 },
+      { width: 1024, height: 768, maxHeaderH: 64 },
     ];
     for (const vp of viewports) {
       await page.setViewportSize({ width: vp.width, height: vp.height });

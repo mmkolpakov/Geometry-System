@@ -220,8 +220,19 @@
 
     .obs-topbar-btn {
       min-height: 36px;
-      min-width: 34px;
+      min-width: 30px;
     }
+  }
+
+  .obs-controls,
+  .obs-controls :where(div, label, fieldset, select, input) {
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  .obs-controls button {
+    min-width: 0;
+    overflow-wrap: anywhere;
   }
 }
 

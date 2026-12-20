@@ -223,6 +223,11 @@ if (!existsSync(join(TEXTURES_DIR, "milkyway-2020.webp"))) {
 if (!existsSync(join(TEXTURES_DIR, "sun-hmi.webp"))) {
   throw new Error(`Missing NASA SDO/HMI solar texture: ${TEXTURES_DIR}/sun-hmi.webp`);
 }
+for (const img of ["public/images/tomoko-atlas.webp", "public/images/tomoko-avatar.webp"]) {
+  if (!existsSync(img) || statSync(img).size < 1000) {
+    throw new Error(`Missing Tomoko narrator image asset: ${img}`);
+  }
+}
 
 if (!existsSync("dist")) {
   throw new Error("Missing built dist/ directory; run vite build before validate-assets");

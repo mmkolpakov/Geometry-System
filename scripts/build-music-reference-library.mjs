@@ -27,7 +27,7 @@ fs.mkdirSync(OUT_DIR, { recursive: true });
 const USER_AGENT = "EphemerisObservatory/33.5 (https://github.com/mmkolpakov/Geometry-System)";
 
 const MUSIC_ALLOW_RE =
-  /\b(music|musical|symphon|orchestr|organ|piano|choir|choral|cello|violin|viola|horn|brass|trombon|tuba|harp|timpani|percussion|flute|oboe|clarinet|bassoon|cor\s*anglais|trumpet|acoustic|reverb|concert\s*hall|film\s*score|soundtrack|leitmotif|counterpoint|harmony|minimalis|synthesizer|timbre|audio|mastering|loudness|psychoacoustic|composer|sonata|requiem|elegy|nocturne|adagio|ostinato|polyphon|arpeggio|pitch|spectral|baroque|romantic|post-punk|ambient|electronic\s*music|pipe\s*organ|string\s*quartet|zimmer|vangelis|glass|richter|artemyev|bach|mahler|holst|ligeti|part|penderecki|stravinsky|debussy|ravel|shostakovich|prokofiev|tchaikovsky|rachmaninoff|sibelius|melody|rhythm|meter|vibrato|formant|midi|synth|waveguide|instrument)\b/i;
+  /\b(music|musical|symphon|orchestr|organ|piano|choir|choral|cello|violin|viola|horn|brass|trombon|tuba|harp|timpani|percussion|flute|oboe|clarinet|bassoon|cor\s*anglais|trumpet|guzheng|erhu|dizi|pipa|bianzhong|pentatonic|chinese\s*traditional|acoustic|reverb|concert\s*hall|film\s*score|soundtrack|leitmotif|counterpoint|harmony|minimalis|synthesizer|timbre|audio|mastering|loudness|psychoacoustic|composer|sonata|requiem|elegy|nocturne|adagio|ostinato|polyphon|arpeggio|pitch|spectral|baroque|romantic|post-punk|ambient|electronic\s*music|pipe\s*organ|string\s*quartet|zimmer|vangelis|glass|richter|artemyev|bach|mahler|holst|ligeti|part|penderecki|stravinsky|debussy|ravel|shostakovich|prokofiev|tchaikovsky|rachmaninoff|sibelius|melody|rhythm|meter|vibrato|formant|midi|synth|waveguide|instrument)\b/i;
 
 const MUSIC_BLOCK_RE =
   /\b(cancer|tumor|carcinoma|leukemia|covid|sars-cov|patient|clinical\s*trial|hospital|diabetes|insulin|vaccine|surgery|protein\s*folding|rna-seq|genome|chromosome|biopsy|pneumonia|alzheimer|parkinson|cell\s*line|mouse\s*model|rat\s*brain|fertilizer|pesticide|concrete\s*beam|asphalt|bitcoin|cryptocurrency|stock\s*market|election\s*poll)\b/i;
@@ -472,15 +472,17 @@ const TRACK_SPECS = [
   {
     num: "06",
     id: "red-coast-elegy",
-    title: "Red Coast Elegy — Solo Cello, Violin, Cor Anglais & Piano Nocturne",
-    keyBpm: "D minor · 4/4 · 66 BPM",
-    motifs: "Origin of Ephemeris 4-note cyclic leitmotif (D–A–Bb–F): intimate chamber solo cello, solo violin & Cor Anglais duet over Yamaha C5",
+    title: "Red Coast Elegy — Solo Cello, Erhu, Guzheng, Dizi, Cor Anglais & Piano Nocturne",
+    keyBpm: "D minor / D Yu Pentatonic · 4/4 · 66 BPM",
+    motifs: "Origin of Ephemeris 4-note cyclic leitmotif (D–A–Bb–F): Solo Cello, Chinese Erhu, silk-string Guzheng guazou, Dizi bamboo flute & Bianzhong bell over Yamaha C5",
     banks: ["sso_solo_strings", "sso_woodwinds", "piano_c5", "sso_choir", "hall_irs"],
     wmQueries: [
       { q: "cello solo adagio Bach", cat: "open-audio-samples" },
+      { q: "guzheng erhu dizi chinese instrument", cat: "open-audio-samples" },
       { q: "violin sonata nocturne piano", cat: "score-harmony" },
     ],
     crossrefQueries: [
+      { q: "guzheng erhu Chinese traditional instrument acoustics modeling", cat: "orchestration-timbre" },
       { q: "solo cello violin expressive phrasing bow dynamics vibrato", cat: "orchestration-timbre" },
       { q: "Max Richter minimalist elegy film music strings", cat: "score-harmony" },
       { q: "chamber music hall acoustics intimacy clarity", cat: "acoustics-mastering" },
@@ -535,15 +537,17 @@ const TRACK_SPECS = [
   {
     num: "09",
     id: "arrival-eternity",
-    title: "Arrival & Eternity — Spectral Choir Clusters & Cyclic Symphonic Apotheosis",
-    keyBpm: "D Dorian / D major · 4/4 · 74 BPM",
-    motifs: "Johann Johannsson Arrival spectral stillness -> cyclic return of Red Coast leitmotif -> full symphony, trumpets, choir & cathedral organ rebirth",
+    title: "Arrival & Eternity — Spectral Choir, Guzheng, Erhu, Bianzhong & Symphonic Apotheosis",
+    keyBpm: "A minor / A Gong Pentatonic Dawn · 4/4 · 74 BPM",
+    motifs: "Johann Johannsson spectral stillness -> cyclic return of Red Coast leitmotif -> Guzheng guazou, Erhu, Dizi, Bianzhong bell, choir & cathedral organ rebirth",
     banks: ["sso_choir", "organ_cathedral", "sso_strings", "sso_brass", "sso_woodwinds", "hall_irs"],
     wmQueries: [
       { q: "choral vocal harmony symphony", cat: "score-harmony" },
+      { q: "bianzhong guzheng chinese pentatonic music", cat: "open-audio-samples" },
       { q: "organ symphony orchestra finale", cat: "score-harmony" },
     ],
     crossrefQueries: [
+      { q: "bianzhong ancient Chinese bronze bell acoustics dual-tone", cat: "orchestration-timbre" },
       { q: "Johann Johannsson Arrival film score vocal spectral", cat: "score-harmony" },
       { q: "leitmotif cyclic form symphonic narrative musicology", cat: "score-harmony" },
       { q: "binaural spatial reverberation orchestral stereo imaging", cat: "acoustics-mastering" },

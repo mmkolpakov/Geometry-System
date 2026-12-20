@@ -498,6 +498,236 @@ def render_real_choir(bank: dict, midi: float, dur_s: float, vel: float, attack_
 
 
 # ==============================================================================
+# CHINESE TRADITIONAL CONCERT INSTRUMENTS (GUZHENG, ERHU, DIZI, BIANZHONG)
+# Physical-modeling Karplus-Strong, python-skin formants, dimo membrane & bronze bells
+# ==============================================================================
+
+_CH_FORMANT_CACHE: dict[tuple[float, float], np.ndarray] = {}
+
+
+def _ch_bp_sos(fc: float, q: float) -> np.ndarray | None:
+    if not HAS_SCIPY:
+        return None
+    key = (fc, q)
+    if key not in _CH_FORMANT_CACHE:
+        nyq = SR * 0.5
+        lo = max(20.0, fc / (1.0 + 0.5 / q)) / nyq
+        hi = min(nyq * 0.96, fc * (1.0 + 0.5 / q)) / nyq
+        _CH_FORMANT_CACHE[key] = butter(2, [lo, hi], btype="band", output="sos")
+    return _CH_FORMANT_CACHE[key]
+
+
+def synth_guzheng_note(midi: float, dur_s: float, vel: float = 0.65, bend_cents: float = 0.0) -> np.ndarray:
+    """Traditional Chinese 21-string Guzheng (古筝): silk/nylon-over-steel waveguide + paulownia body."""
+    dur = max(0.12, float(dur_s))
+    vel = float(np.clip(vel, 0.0, 1.0))
+    n = max(256, int(round(dur * SR)))
+    f0 = max(65.0, midi_to_hz(midi))
+    period = SR / f0
+    delay = max(8, int(math.floor(period)))
+    frac = period - delay
+
+    rng = np.random.default_rng(int(f0 * 7919 + dur * 1000) & 0xFFFFFFFF)
+    exc = rng.standard_normal(delay + 2)
+    b_lp = 0.42 + 0.42 * vel
+    for i in range(1, exc.shape[0]):
+        exc[i] = b_lp * exc[i] + (1.0 - b_lp) * exc[i - 1]
+    exc -= np.mean(exc)
+
+    # Pluck-position comb (~1/6 string length) for authentic bright-yet-woody Guzheng tone
+    comb = max(2, delay // 6)
+    exc[comb:] -= 0.52 * exc[:-comb]
+
+    buf = np.zeros(n + delay + 3, dtype=np.float64)
+    buf[:delay] = exc[:delay]
+    buf[delay] = (1.0 - frac) * exc[delay - 1] + frac * exc[delay]
+    decay = (0.58 + 0.14 * vel) ** (1.0 / max(1.0, f0 * 0.42))
+    for i in range(delay + 1, n + delay + 1):
+        buf[i] = decay * 0.5 * (buf[i - delay] + buf[i - delay - 1])
+    ks = buf[:n]
+    ks /= (np.max(np.abs(ks)) + 1e-12)
+
+    body = np.zeros(n, dtype=np.float64)
+    if HAS_SCIPY:
+        for fc, q, g in ((210.0, 3.8, 0.72), (465.0, 4.8, 0.58), (1080.0, 5.8, 0.44), (2450.0, 7.5, 0.26)):
+            sos = _ch_bp_sos(fc, q)
+            if sos is not None:
+                body += g * sosfilt(sos, ks)
+    t = np.arange(n, dtype=np.float64) / SR
+    shimmer = 0.10 * np.sin(2.0 * np.pi * f0 * 2.0 * t) * np.exp(-t * 2.8)
+    x = 0.68 * ks + 0.48 * body + shimmer
+
+    # Fingernail tortoise-shell pick attack transient
+    tn = min(int(0.011 * SR), n)
+    if tn > 8 and HAS_SCIPY:
+        click = rng.standard_normal(tn) * np.exp(-np.arange(tn) / (0.0022 * SR))
+        sos_hp = _ch_bp_sos(4200.0, 1.4)
+        if sos_hp is not None:
+            x[:tn] += (0.18 + 0.22 * vel) * sosfilt(sos_hp, click)
+
+    # Optional yanyin (left-hand pitch press vibrato)
+    if abs(bend_cents) > 1.0:
+        cents = bend_cents * np.sin(np.pi * np.clip(t / max(0.25, dur * 0.65), 0.0, 1.0)) * np.exp(-t * 1.4)
+        ph = 2.0 * np.pi * np.cumsum(f0 * (2.0 ** (cents / 1200.0))) / SR
+        x = 0.80 * x + 0.24 * np.sin(ph) * np.exp(-t * 2.2)
+
+    fi = min(int(0.0015 * SR), n // 4)
+    fo = min(int(0.06 * SR), n // 2)
+    if fi > 1:
+        x[:fi] *= np.linspace(0.0, 1.0, fi)
+    if fo > 1:
+        x[-fo:] *= np.cos(np.linspace(0.0, np.pi * 0.5, fo)) ** 1.4
+    x = np.nan_to_num(x, nan=0.0, posinf=0.0, neginf=0.0) * (vel * 0.30)
+    # Subtle natural soundboard stereo width (18-sample Haas spread)
+    r_sig = np.roll(x, 18)
+    r_sig[:18] = 0.0
+    return np.column_stack([x, 0.96 * r_sig])
+
+
+def add_guzheng_guazou(bus: np.ndarray, t_start: float, chord_midis: list[float], vel: float = 0.46, pan: float = 0.24, up: bool = True, gain: float = 0.72) -> None:
+    """Lush pentatonic Guzheng glissando sweep (刮奏) across 2 octaves."""
+    notes = list(chord_midis) if up else list(reversed(chord_midis))
+    if not notes:
+        return
+    span = min(0.85, 0.075 * len(notes) + 0.12)
+    dt = span / max(1, len(notes))
+    for i, m in enumerate(notes):
+        accent = vel * (0.78 + 0.28 * math.sin(math.pi * i / max(1, len(notes) - 1)))
+        sig = synth_guzheng_note(m, 1.85, accent, bend_cents=(18.0 if i == len(notes) - 1 else 0.0))
+        p = float(np.clip(pan + 0.24 * (i / max(1, len(notes) - 1) - 0.5), -0.8, 0.8))
+        mix_stereo(bus, sig, t_start + i * dt, pan=p, gain=gain)
+
+
+def synth_erhu_note(midi: float, prev_midi: float | None, dur_s: float, vel: float = 0.62) -> np.ndarray:
+    """Expressive Chinese Erhu (二胡): hua-yin portamento glide, bow rosin, 5.4 Hz vibrato & python-skin soundbox."""
+    dur = max(0.18, float(dur_s))
+    vel = float(np.clip(vel, 0.0, 1.0))
+    rel_s = 0.34
+    n = max(256, int(round((dur + rel_s) * SR)))
+    t = np.arange(n, dtype=np.float64) / SR
+    f1 = midi_to_hz(midi)
+    f0 = midi_to_hz(prev_midi) if prev_midi is not None else f1 * (2.0 ** (-45.0 / 1200.0))
+
+    # Hua-yin expressive portamento slide into pitch over initial 115 ms
+    glide = np.exp(-t / 0.042)
+    inst_f = f1 + (f0 - f1) * glide
+    # Delayed warm singing vibrato (5.35 Hz, ~24 cents)
+    vib_env = np.clip((t - 0.16) / 0.28, 0.0, 1.0)
+    inst_f = inst_f * (2.0 ** ((24.0 * vib_env * np.sin(2.0 * np.pi * 5.35 * t)) / 1200.0))
+    phase = 2.0 * np.pi * np.cumsum(inst_f) / SR
+
+    # Bowed Helmholtz harmonic spectrum
+    wave_sig = np.zeros(n, dtype=np.float64)
+    for h, amp in ((1, 1.0), (2, 0.54), (3, 0.36), (4, 0.20), (5, 0.13), (6, 0.075), (7, 0.04)):
+        if h * f1 < SR * 0.42:
+            wave_sig += amp * np.sin(h * phase)
+
+    # Messa di voce bow-pressure contour
+    a_samp = min(n, max(32, int(round(0.12 * SR))))
+    r_samp = min(n, max(32, int(round(rel_s * SR))))
+    env = np.ones(n, dtype=np.float64)
+    env[:a_samp] = np.sin(np.linspace(0.0, np.pi * 0.5, a_samp)) ** 1.3
+    env[-r_samp:] *= np.cos(np.linspace(0.0, np.pi * 0.5, r_samp)) ** 1.5
+    swell = 0.84 + 0.26 * np.sin(np.pi * np.clip(t / max(0.15, dur), 0.0, 1.0))
+    wave_sig *= env * swell
+
+    # Subtle horsehair rosin onset
+    rng = np.random.default_rng(int(midi * 431 + dur * 100) & 0xFFFFFFFF)
+    bn = min(int(0.032 * SR), n)
+    if bn > 8 and HAS_SCIPY:
+        rosin = rng.standard_normal(bn) * np.exp(-np.arange(bn) / (0.008 * SR))
+        sos_r = _ch_bp_sos(2800.0, 1.8)
+        if sos_r is not None:
+            wave_sig[:bn] += 0.14 * vel * sosfilt(sos_r, rosin)
+
+    # Hexagonal python-skin resonator formant bank
+    shaped = np.zeros(n, dtype=np.float64)
+    if HAS_SCIPY:
+        for fc, q, g in ((520.0, 2.8, 0.78), (1280.0, 3.8, 0.64), (2550.0, 5.2, 0.42), (3820.0, 6.8, 0.22)):
+            sos = _ch_bp_sos(fc, q)
+            if sos is not None:
+                shaped += g * sosfilt(sos, wave_sig)
+    y = 0.48 * wave_sig + 0.62 * shaped
+    peak = np.max(np.abs(y)) + 1e-12
+    y = (y / max(1.0, peak)) * (vel * 0.24)
+    y = np.nan_to_num(y, nan=0.0, posinf=0.0, neginf=0.0)
+    r_sig = np.roll(y, 12)
+    r_sig[:12] = 0.0
+    return np.column_stack([y, r_sig])
+
+
+def synth_dizi_note(midi: float, dur_s: float, vel: float = 0.55) -> np.ndarray:
+    """Chinese Dizi (笛子) bamboo transverse flute with dimo reed-membrane upper-harmonic shimmer."""
+    dur = max(0.14, float(dur_s))
+    vel = float(np.clip(vel, 0.0, 1.0))
+    rel_s = 0.28
+    n = max(256, int(round((dur + rel_s) * SR)))
+    t = np.arange(n, dtype=np.float64) / SR
+    f0 = midi_to_hz(midi)
+    vib_env = np.clip((t - 0.14) / 0.25, 0.0, 1.0)
+    inst_f = f0 * (1.0 + 0.0012 * np.sin(2.0 * np.pi * 0.75 * t) + 0.0075 * vib_env * np.sin(2.0 * np.pi * 5.1 * t))
+    phase = 2.0 * np.pi * np.cumsum(inst_f) / SR
+
+    tone = np.sin(phase) + 0.34 * np.sin(2.0 * phase) + 0.15 * np.sin(3.0 * phase) + 0.06 * np.sin(4.0 * phase)
+    a_samp = min(n, max(32, int(round(0.08 * SR))))
+    r_samp = min(n, max(32, int(round(rel_s * SR))))
+    env = np.ones(n, dtype=np.float64)
+    env[:a_samp] = np.sin(np.linspace(0.0, np.pi * 0.5, a_samp)) ** 1.2
+    env[-r_samp:] *= np.cos(np.linspace(0.0, np.pi * 0.5, r_samp)) ** 1.5
+
+    rng = np.random.default_rng(int(midi * 977 + dur * 100) & 0xFFFFFFFF)
+    dimo = np.zeros(n, dtype=np.float64)
+    if HAS_SCIPY:
+        breath = rng.standard_normal(n)
+        sos_d = _ch_bp_sos(3350.0, 2.2)
+        if sos_d is not None:
+            dimo = sosfilt(sos_d, breath) * (0.045 + 0.075 * (0.5 + 0.5 * np.sin(phase))) * env
+        bn = min(int(0.055 * SR), n)
+        sos_b = _ch_bp_sos(2200.0, 1.2)
+        if bn > 8 and sos_b is not None:
+            dimo[:bn] += 0.22 * sosfilt(sos_b, rng.standard_normal(bn) * np.exp(-np.arange(bn) / (0.014 * SR)))
+
+    x = (tone * env + dimo) * (vel * 0.22)
+    x = np.nan_to_num(x, nan=0.0, posinf=0.0, neginf=0.0)
+    r_sig = np.roll(x, 10)
+    r_sig[:10] = 0.0
+    return np.column_stack([x, r_sig])
+
+
+def synth_bianzhong_bell(midi: float, dur_s: float, vel: float = 0.45) -> np.ndarray:
+    """Ancient Chinese Bianzhong (编钟) dual-tone almond bronze bell with authentic inharmonic partials."""
+    dur = max(0.5, float(dur_s))
+    vel = float(np.clip(vel, 0.0, 1.0))
+    n = max(256, int(round(dur * SR)))
+    t = np.arange(n, dtype=np.float64) / SR
+    f0 = midi_to_hz(midi)
+    x = np.zeros(n, dtype=np.float64)
+    for ratio, amp, decay in ((1.0, 1.0, 1.15), (2.38, 0.48, 1.95), (3.82, 0.28, 2.95), (5.45, 0.14, 4.4)):
+        f = f0 * ratio
+        if f < SR * 0.44:
+            beat = 0.86 + 0.14 * np.cos(2.0 * np.pi * (0.55 + 0.14 * ratio) * t)
+            x += amp * np.exp(-t * decay) * np.sin(2.0 * np.pi * f * t) * beat
+
+    rng = np.random.default_rng(int(midi * 313) & 0xFFFFFFFF)
+    tn = min(int(0.018 * SR), n)
+    if tn > 8 and HAS_SCIPY:
+        click = rng.standard_normal(tn) * np.exp(-np.arange(tn) / (0.004 * SR))
+        sos_c = _ch_bp_sos(2400.0, 1.5)
+        if sos_c is not None:
+            x[:tn] += 0.24 * sosfilt(sos_c, click)
+
+    att = np.clip(t / 0.006, 0.0, 1.0)
+    fo = min(int(0.18 * SR), n // 2)
+    rel = np.ones(n, dtype=np.float64)
+    if fo > 1:
+        rel[-fo:] = np.cos(np.linspace(0.0, np.pi * 0.5, fo)) ** 1.4
+    x = np.nan_to_num(x * att * rel, nan=0.0, posinf=0.0, neginf=0.0) * (vel * 0.24)
+    r_sig = np.roll(x, 22)
+    r_sig[:22] = 0.0
+    return np.column_stack([x, r_sig])
+
+
+# ==============================================================================
 # STYLISTICALLY NATIVE ANALOG ENGINES (CS-80, Kino Strat/P-Bass, Sub-Braaam)
 # ==============================================================================
 
@@ -1135,19 +1365,44 @@ def compose_red_coast_elegy(bank, step_s, bpb, bars, front, mid, back):
                 sc = render_note(bank["solocello"], cn, bar_s * 0.50, 0.56 * arc, sustain_loop=True, attack_s=0.14, release_s=0.52, cc11_arc="messa", expressive_vib=True)
                 mix_stereo(front, sc, t_bar + m_i * bar_s * 0.5 + humanize(bar, m_i * 2, 0.012), pan=0.20, gain=0.88)
 
-            # Solo Violin heterophonic echo in Act 1 climax + Cor Anglais singing the Ephemeris leitmotif in Act 2
+            # Chinese Traditional Heritage: Erhu (二胡) lyrical dialogue in D Yu pentatonic (Inner Mongolia 1969)
+            if bar in (2, 6, 10, 14, 18, 22) or (act == 1 and bar % 2 == 0):
+                erhu_mel = [62, 65, 67, 69] if act == 0 else ([69, 72, 74, 69] if act == 1 else [69, 67, 65, 62])
+                prev_m = None
+                for m_i, em in enumerate(erhu_mel):
+                    eh = synth_erhu_note(em, prev_m, bar_s * 0.46, 0.54 * arc)
+                    mix_stereo(front, eh, t_bar + m_i * bar_s * 0.5 + step_s * 0.25, pan=-0.26, gain=0.76)
+                    prev_m = em
+
+            # Ancient Bianzhong bronze bell tolling on structural landmarks (bars 0, 8, 16)
+            if bar in (0, 8, 16):
+                bz = synth_bianzhong_bell(50, 3.8, 0.44 * arc)
+                mix_stereo(back, bz, t_bar, pan=0.34, gain=0.68)
+
+            # Solo Violin heterophonic echo in Act 1 climax + Dizi bamboo flute & Cor Anglais singing the Ephemeris leitmotif
             if act == 1:
                 for m_i, vn in enumerate(p["vln"]):
                     sv = render_note(bank["solovln"], vn, bar_s * 0.48, 0.42 * arc, sustain_loop=True, attack_s=0.16, release_s=0.52, cc11_arc="messa", expressive_vib=True)
                     mix_stereo(front, sv, t_bar + m_i * bar_s * 0.5 + step_s * 0.5 + humanize(bar, m_i * 2 + 1, 0.010), pan=-0.24, gain=0.76)
             if bar in (4, 16):
                 render_ephemeris_leitmotif(bank, front, "cor_anglais", 62, t_bar + step_s, step_s, 0.48 * arc, pan=-0.14, major=False, gain=0.80)
+            if bar in (6, 18):
+                # Lonely Dizi bamboo flute answering over the grasslands (D Yu pentatonic)
+                for d_i, dm in enumerate((74, 72, 69, 65)):
+                    dz = synth_dizi_note(dm, step_s * 1.9, 0.48 * arc)
+                    mix_stereo(mid, dz, t_bar + d_i * step_s * 2.0 + step_s * 0.5, pan=0.16, gain=0.72)
             if bar == 12:
                 render_ephemeris_leitmotif(bank, mid, "clarinet", 62, t_bar + step_s * 2, step_s, 0.36 * arc, pan=0.14, major=False, gain=0.70)
 
+        # Silk-string Guzheng (古筝) pentatonic plucks & sweeping guazou glissandi
         if bar % 4 in (1, 3):
             hp = render_note(bank["harp"], 81 if bar % 4 == 1 else 74, step_s * 3.2, 0.36 * arc, attack_s=0.006, release_s=1.25)
             mix_stereo(mid, hp, t_bar + step_s * 5, pan=0.38, gain=0.74)
+            gz_chord = [50, 53, 55, 57, 60, 62, 65, 69] if act != 1 else [53, 55, 57, 60, 62, 65, 69, 74]
+            add_guzheng_guazou(mid, t_bar + step_s * 3.0, gz_chord, vel=0.52 * arc, pan=0.28, up=(bar % 4 == 1), gain=0.72)
+        elif bar % 2 == 0:
+            gz_n = synth_guzheng_note(p["piano"][2] + 12, 1.9, 0.42 * arc, bend_cents=22.0)
+            mix_stereo(mid, gz_n, t_bar + step_s * 4.0, pan=0.32, gain=0.68)
 
 
 def compose_droplet_menace(bank, step_s, bpb, bars, front, mid, back):
@@ -1297,6 +1552,11 @@ def compose_vangelis_cosmos(bank, step_s, bpb, bars, front, mid, back):
             for k, hn_n in enumerate([p["chord"][1], p["chord"][2], p["chord"][3], p["chord"][2] + 12]):
                 gl = render_note(bank["harp"], hn_n, 1.45, 0.38 * arc, attack_s=0.007, release_s=1.0)
                 mix_stereo(mid, gl, t_bar + bar_s * 0.5 + k * 0.14, pan=-0.30 + k * 0.20, gain=0.74)
+            # Subtle Chinese Guzheng & Bianzhong starlight shimmer in F Gong pentatonic
+            if bar % 4 == 3:
+                add_guzheng_guazou(mid, t_bar + bar_s * 0.35, [65, 67, 69, 72, 74, 77], vel=0.38 * arc, pan=0.30, up=True, gain=0.60)
+                bz_v = synth_bianzhong_bell(53, 3.2, 0.32 * arc)
+                mix_stereo(back, bz_v, t_bar, pan=-0.32, gain=0.56)
 
         if act >= 1 and bar % 2 == 0:
             bd = render_note(bank["bdrum_f"], 29, 0.92, 0.52 * arc, attack_s=0.005, release_s=0.75)
@@ -1368,6 +1628,12 @@ def compose_solaris_80s(bank, step_s, bpb, bars, front, mid, back):
             mix_stereo(front, ob_c, t_bar + step_s, pan=0.14, gain=0.72)
         if bar in (8, 24):
             render_ephemeris_leitmotif(bank, front, "flute" if bar == 8 else "cor_anglais", 62, t_bar, step_s, 0.44 * arc, pan=-0.12, major=False, gain=0.76)
+        if bar in (4, 12, 20, 28):
+            # Contemplative Dizi & Guzheng overtones bridging Tarkovsky organ with East Asian tea-ceremony stillness
+            dz_s = synth_dizi_note(74 if bar in (4, 20) else 69, step_s * 3.0, 0.40 * arc)
+            mix_stereo(mid, dz_s, t_bar + step_s * 2.0, pan=0.22, gain=0.62)
+            gz_s = synth_guzheng_note(62 if bar % 8 == 4 else 65, 2.2, 0.40 * arc, bend_cents=16.0)
+            mix_stereo(mid, gz_s, t_bar + step_s * 5.0, pan=-0.26, gain=0.60)
 
 
 def compose_kino_pulse(bank, step_s, bpb, bars, front, mid, back):
@@ -1610,14 +1876,26 @@ def compose_arrival_eternity(bank, step_s, bpb, bars, front, mid, back):
             mix_stereo(mid, vl, t_bar, pan=-0.42, gain=0.82)
 
             if act == 2 and bar < 22:
-                # Radiant Cathedral Organ dawn bloom + 3-Trumpet & Flute cyclic Ephemeris apotheosis!
+                # Radiant Cathedral Organ dawn bloom + 3-Trumpet, Flute & Chinese Erhu/Dizi apotheosis!
                 org = render_real_organ(bank, p["chord"][0], dur, 0.36 * arc, intensity=0.82, use_pedal=True)
                 mix_stereo(back, org, t_bar, pan=0.0, gain=0.72)
                 if bar == 16:
                     render_ephemeris_leitmotif(bank, mid, "trumpets", 69, t_bar, step_s * 1.1, 0.46 * arc, pan=0.24, major=True, gain=0.78)
                     render_ephemeris_leitmotif(bank, front, "flute", 69, t_bar + step_s * 0.5, step_s * 1.1, 0.40 * arc, pan=-0.18, major=True, gain=0.74)
+                    bz_a = synth_bianzhong_bell(57, 4.2, 0.46 * arc)
+                    mix_stereo(back, bz_a, t_bar, pan=-0.30, gain=0.72)
+                if bar in (16, 18, 20):
+                    # Luminous A Gong pentatonic Guzheng sweep + soaring Dizi & Erhu farewell for Universe #647
+                    add_guzheng_guazou(mid, t_bar + step_s * 1.5, [57, 59, 61, 64, 66, 69, 73, 76], vel=0.50 * arc, pan=0.28, up=True, gain=0.74)
+                    eh_a = synth_erhu_note(p["mel"][0], p["mel"][3] if bar > 16 else None, bar_s * 0.95, 0.48 * arc)
+                    mix_stereo(front, eh_a, t_bar + step_s * 2.0, pan=0.24, gain=0.72)
             if bar == 4:
                 render_ephemeris_leitmotif(bank, front, "cor_anglais", 57, t_bar, step_s * 1.1, 0.44 * arc, pan=-0.14, major=False, gain=0.78)
+            if bar in (2, 10, 22):
+                # Intimate A Yu pentatonic Guzheng & Dizi reflection (Cheng Xin's tea pavilion in Universe #647)
+                add_guzheng_guazou(mid, t_bar + step_s * 2.0, [57, 60, 62, 64, 67, 69, 72], vel=0.42 * arc, pan=-0.26, up=(bar != 22), gain=0.66)
+                dz_a = synth_dizi_note(72 if bar == 10 else 69, step_s * 3.2, 0.42 * arc)
+                mix_stereo(mid, dz_a, t_bar + step_s * 4.0, pan=0.20, gain=0.66)
 
             for m_i, mn in enumerate(p["mel"]):
                 sv = render_note(bank["solovln"], mn, bar_s * 0.50, 0.48 * arc, sustain_loop=True, attack_s=0.18, release_s=0.60, cc11_arc="messa", expressive_vib=True)

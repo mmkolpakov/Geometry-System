@@ -1,14 +1,14 @@
 {
   "trackNumber": "09",
   "trackId": "arrival-eternity",
-  "title": "Arrival & Eternity — Spectral Choir Clusters & Cyclic Symphonic Apotheosis",
-  "keyBpm": "D Dorian / D major · 4/4 · 74 BPM",
-  "motifs": "Johann Johannsson Arrival spectral stillness -> cyclic return of Red Coast leitmotif -> full symphony, trumpets, choir & cathedral organ rebirth",
-  "generatedAt": "2026-12-20T09:22:45.269Z",
+  "title": "Arrival & Eternity — Spectral Choir, Guzheng, Erhu, Bianzhong & Symphonic Apotheosis",
+  "keyBpm": "A minor / A Gong Pentatonic Dawn · 4/4 · 74 BPM",
+  "motifs": "Johann Johannsson spectral stillness -> cyclic return of Red Coast leitmotif -> Guzheng guazou, Erhu, Dizi, Bianzhong bell, choir & cathedral organ rebirth",
+  "generatedAt": "2026-12-20T10:01:45.608Z",
   "counts": {
-    "total": 165,
+    "total": 169,
     "openAudioSamples": 145,
-    "papers": 20
+    "papers": 24
   },
   "entries": [
     {
@@ -1606,6 +1606,58 @@
       "mime": "audio/x-flac",
       "license": "Public domain",
       "description": "Label: His Master's Voice Cat. no.: C 3443 Order number: 2ER 850 Matrix/StamperID: 2ER 850I 1st release date: 1945 1st recording date: 8 April 1945 Place of recording: unknown Author(s)/Composer(s): Edward Elgar (1857-1934) Lyricist(s): Text from the poem by J"
+    },
+    {
+      "id": "doi:10.3758/bf03210489",
+      "kind": "musicology-acoustics-paper",
+      "category": "orchestration-timbre",
+      "source": "CrossRef",
+      "title": "Acomparison of the musical scales of the ancient Chinese bronze bell ensemble and the modern bamboo flute",
+      "authors": "Yu-An et al.",
+      "year": "1987",
+      "journal": "Perception &amp; Psychophysics",
+      "citations": 4,
+      "url": "https://doi.org/10.3758/bf03210489",
+      "description": "Perception &amp; Psychophysics (1987)"
+    },
+    {
+      "id": "doi:10.1121/1.2024437",
+      "kind": "musicology-acoustics-paper",
+      "category": "orchestration-timbre",
+      "source": "CrossRef",
+      "title": "A comparison of the musical scales of an ancient Chinese Bronze bell ensemble and the modern bamboo flute",
+      "authors": "Rao et al.",
+      "year": "1987",
+      "journal": "The Journal of the Acoustical Society of America",
+      "citations": 0,
+      "url": "https://doi.org/10.1121/1.2024437",
+      "description": "The Journal of the Acoustical Society of America (1987)"
+    },
+    {
+      "id": "doi:10.7575/aiac.ijels.v.12n.3p.81",
+      "kind": "musicology-acoustics-paper",
+      "category": "orchestration-timbre",
+      "source": "CrossRef",
+      "title": "Literacy Transmission and Development of Xu Gongning Bianzhong in Chinese Universities",
+      "authors": "Pan et al.",
+      "year": "2024",
+      "journal": "International Journal of Education and Literacy Studies",
+      "citations": 0,
+      "url": "https://doi.org/10.7575/aiac.ijels.v.12n.3p.81",
+      "description": "International Journal of Education and Literacy Studies (2024)"
+    },
+    {
+      "id": "doi:10.3390/acoustics8010014",
+      "kind": "musicology-acoustics-paper",
+      "category": "orchestration-timbre",
+      "source": "CrossRef",
+      "title": "Psychoacoustic Study of Simple-Tone Dyads: Frequency Ratio and Pitch",
+      "authors": "Kaklamani et al.",
+      "year": "2026",
+      "journal": "Acoustics",
+      "citations": 0,
+      "url": "https://doi.org/10.3390/acoustics8010014",
+      "description": "Acoustics (2026)"
     },
     {
       "id": "doi:10.1558/jfm.v2i1.75",

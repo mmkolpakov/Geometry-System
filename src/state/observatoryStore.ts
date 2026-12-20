@@ -256,6 +256,7 @@ export interface ObservatoryState {
   xrStatus: XrRuntimeStatus;
   xrError: string | null;
   hudCollapsed: boolean;
+  tomokoOpen: boolean;
   theoryCollapsed: boolean;
   tourOpen: boolean;
   tourStep: number;
@@ -383,6 +384,8 @@ export interface ObservatoryState {
     xrError?: string | null;
   }) => void;
   toggleHudCollapsed: () => void;
+  toggleTomoko: () => void;
+  setTomokoOpen: (open: boolean) => void;
   startTour: () => void;
   closeTour: (markDone?: boolean) => void;
   setTourStep: (step: number) => void;
@@ -622,6 +625,8 @@ const initCosmoPreset =
   urlInit.cosmologyPreset ?? DEFAULT_OBSERVATORY_PARAMS.cosmologyPreset;
 const isMobileInitial =
   typeof globalThis.innerWidth === "number" ? globalThis.innerWidth < 768 : false;
+const isWideDesktopInitial =
+  typeof globalThis.innerWidth === "number" ? globalThis.innerWidth >= 1180 : true;
 const initialAudioVol = readNumberStorage(
   AUDIO_VOL_KEY,
   DEFAULT_OBSERVATORY_PARAMS.audioVolume,
@@ -679,6 +684,7 @@ export const useObservatoryStore = create<ObservatoryState>((set, get) => ({
   xrStatus: "idle",
   xrError: null,
   hudCollapsed: isMobileInitial || urlInit.stereoMode === "sbs",
+  tomokoOpen: isWideDesktopInitial && urlInit.stereoMode !== "sbs",
   theoryCollapsed: false,
   tourOpen: shouldAutoOpenTour,
   tourStep: 0,
@@ -836,6 +842,7 @@ export const useObservatoryStore = create<ObservatoryState>((set, get) => ({
     set((s) => ({
       stereoMode,
       hudCollapsed: stereoMode === "sbs" ? true : s.hudCollapsed,
+      tomokoOpen: stereoMode === "sbs" ? false : s.tomokoOpen,
     })),
   setStereoIpdMm: (mm) => {
     const clamped = Math.max(56, Math.min(74, Math.round(mm)));
@@ -849,7 +856,29 @@ export const useObservatoryStore = create<ObservatoryState>((set, get) => ({
   },
   setGyroEnabled: (gyroEnabled) => set({ gyroEnabled }),
   setXrRuntime: (partial) => set(partial),
-  toggleHudCollapsed: () => set((s) => ({ hudCollapsed: !s.hudCollapsed })),
+  toggleHudCollapsed: () =>
+    set((s) => {
+      const nextCollapsed = !s.hudCollapsed;
+      const isMobile =
+        typeof globalThis.innerWidth === "number" && globalThis.innerWidth < 768;
+      return {
+        hudCollapsed: nextCollapsed,
+        tomokoOpen: !nextCollapsed && isMobile ? false : s.tomokoOpen,
+      };
+    }),
+  toggleTomoko: () => {
+    const cur = get().tomokoOpen;
+    get().setTomokoOpen(!cur);
+  },
+  setTomokoOpen: (open) =>
+    set((s) => {
+      const isMobile =
+        typeof globalThis.innerWidth === "number" && globalThis.innerWidth < 768;
+      return {
+        tomokoOpen: open,
+        hudCollapsed: open && isMobile ? true : s.hudCollapsed,
+      };
+    }),
   startTour: () =>
     set((s) => ({
       tourOpen: true,
@@ -858,6 +887,10 @@ export const useObservatoryStore = create<ObservatoryState>((set, get) => ({
         typeof globalThis.innerWidth === "number" && globalThis.innerWidth < 768
           ? true
           : s.hudCollapsed,
+      tomokoOpen:
+        typeof globalThis.innerWidth === "number" && globalThis.innerWidth < 768
+          ? false
+          : s.tomokoOpen,
     })),
   closeTour: (markDone = true) => {
     if (markDone) writeStringStorage(TOUR_STORAGE_KEY, "1");

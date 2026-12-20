@@ -25,6 +25,10 @@ import cosmosSrc from "./shaders/cosmos.ts?raw";
 import redemptionSrc from "./scenes/RedemptionCCCScene.ts?raw";
 import extraActsSrc from "../content/sagaActsExtra.ts?raw";
 import { evaluateCCCStage } from "../domain/sagaPhysics";
+import { TOMOKO_ACT_GUIDES } from "../content/tomokoGuide";
+import { ACT_ORDER } from "../state/observatoryStore";
+import tomokoPortraitSrc from "../ui/hud/TomokoLivePortrait.tsx?raw";
+import tomokoRefRaw from "../../docs/reference-library/tomoko-sophon-references.json?raw";
 
 describe("v33.4.0 Reference Library (1,682 items), Act 03 Colonnade, Act 04 Parade Fleet & 10-Act 2026 Audit", () => {
   it("ships >= 100 curated astrophysics/cinema/science references per act across all 10 acts", () => {
@@ -109,5 +113,26 @@ describe("v33.4.0 Reference Library (1,682 items), Act 03 Colonnade, Act 04 Para
     expect(heroesPySrc).toContain("pv_stele");
     expect(heroesPySrc).toContain("pusher_ring");
     expect(heroesPySrc).toContain("gw_dewar_");
+  });
+
+  it("ships living WebGL2 Tomoko narrator across all 10 acts, separate controls & Chinese traditional concert instruments", () => {
+    for (const actId of ACT_ORDER) {
+      const guide = TOMOKO_ACT_GUIDES[actId];
+      expect(guide).toBeDefined();
+      expect(guide.greeting.ru.length).toBeGreaterThan(20);
+      expect(guide.greeting.en.length).toBeGreaterThan(20);
+      expect(guide.greeting["zh-CN"].length).toBeGreaterThan(8);
+      expect(guide.hints).toHaveLength(2);
+    }
+    expect(tomokoPortraitSrc).toContain("tomoko-atlas.webp");
+    expect(tomokoPortraitSrc).toContain("uBlink");
+    expect(tomokoPortraitSrc).toContain("uSpeak");
+    expect(tomokoPortraitSrc).toContain("createCanvasRenderer");
+    const refDoc = JSON.parse(tomokoRefRaw) as { references: unknown[] };
+    expect(refDoc.references.length).toBeGreaterThanOrEqual(5);
+    expect(renderAudioSrc).toContain("def synth_guzheng_note");
+    expect(renderAudioSrc).toContain("def synth_erhu_note");
+    expect(renderAudioSrc).toContain("def synth_dizi_note");
+    expect(renderAudioSrc).toContain("def synth_bianzhong_bell");
   });
 });

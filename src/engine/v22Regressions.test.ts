@@ -6,6 +6,7 @@ import dimSrc from "./scenes/DimensionsScene.ts?raw";
 import redSrc from "./scenes/RedemptionCCCScene.ts?raw";
 import audioSyncSrc from "./audioSync.ts?raw";
 import hudSrc from "../ui/hud/HudInspector.tsx?raw";
+import tomokoSrc from "../ui/hud/TomokoNarratorPanel.tsx?raw";
 
 describe("v22.0.0 regressions", () => {
   it("disposes shared geometry and material strictly once in disposeObjectTree", () => {
@@ -47,11 +48,11 @@ describe("v22.0.0 regressions", () => {
     expect(audioSyncSrc).toContain("entropy,");
   });
 
-  it("wires ARIA tabpanel and aria-controls in HudInspector", () => {
-    expect(hudSrc).toContain('aria-controls="hud-panel-controls"');
-    expect(hudSrc).toContain('aria-controls="hud-panel-theory"');
-    expect(hudSrc).toContain('role="tabpanel"');
-    expect(hudSrc).toContain('aria-labelledby="hud-tab-controls"');
-    expect(hudSrc).toContain('aria-labelledby="hud-tab-theory"');
+  it("separates Simulation Controls in HudInspector from Tomoko Narrator Panel with accessible depth controls", () => {
+    expect(hudSrc).toContain('id="hud-panel-controls"');
+    expect(hudSrc).toContain('data-hud-section="controls"');
+    expect(tomokoSrc).toContain('id="tomoko-narrator-panel"');
+    expect(tomokoSrc).toContain('data-hud-section="theory"');
+    expect(tomokoSrc).toContain('data-testid={`depth-${lvl}`}');
   });
 });

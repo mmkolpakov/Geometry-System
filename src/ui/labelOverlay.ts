@@ -8,6 +8,7 @@ import type { ObservatoryState } from "../state/observatoryStore";
 
 export interface HudBounds {
   inspectorRight: number;
+  tomokoLeft: number;
   headerBottom: number;
   footerTop: number;
   dockLeft: number;
@@ -16,9 +17,17 @@ export interface HudBounds {
 
 export function measureHudBounds(vw: number, vh: number, st: ObservatoryState): HudBounds {
   if (st.presentationMode) {
-    return { inspectorRight: 0, headerBottom: 18, footerTop: vh - 72, dockLeft: vw, dockTop: vh };
+    return {
+      inspectorRight: 0,
+      tomokoLeft: vw,
+      headerBottom: 18,
+      footerTop: vh - 72,
+      dockLeft: vw,
+      dockTop: vh,
+    };
   }
   const inspector = document.querySelector<HTMLElement>('[data-hud-role="inspector"]');
+  const tomoko = document.querySelector<HTMLElement>('[data-hud-role="tomoko"]');
   const header = document.querySelector<HTMLElement>('[data-hud-role="topbar"]');
   const footer = document.querySelector<HTMLElement>('[data-hud-role="footer"]');
   const dock = document.querySelector<HTMLElement>('[data-hud-role="transport-dock"]');
@@ -26,7 +35,7 @@ export function measureHudBounds(vw: number, vh: number, st: ObservatoryState): 
   const headerBottomRaw = header
     ? Math.ceil(header.getBoundingClientRect().bottom) + 12
     : vw < 768
-      ? 96
+      ? 68
       : 64;
   const footerTop = footer
     ? Math.floor(footer.getBoundingClientRect().top) - 14
@@ -36,13 +45,17 @@ export function measureHudBounds(vw: number, vh: number, st: ObservatoryState): 
   const dockTop = dockRect && dockRect.height > 0 ? Math.floor(dockRect.top) - 14 : vh;
 
   if (vw < 768) {
-    // On mobile (< md), HudInspector is docked as a bottom sheet above the footer.
-    const mobileFooterTop =
-      !st.hudCollapsed && inspector
-        ? Math.min(footerTop, Math.floor(inspector.getBoundingClientRect().top) - 12)
-        : footerTop;
+    // On mobile (< md), either HudInspector or TomokoNarratorPanel docks as a bottom sheet.
+    let mobileFooterTop = footerTop;
+    if (!st.hudCollapsed && inspector) {
+      mobileFooterTop = Math.min(mobileFooterTop, Math.floor(inspector.getBoundingClientRect().top) - 12);
+    }
+    if (st.tomokoOpen && tomoko) {
+      mobileFooterTop = Math.min(mobileFooterTop, Math.floor(tomoko.getBoundingClientRect().top) - 12);
+    }
     return {
       inspectorRight: 0,
+      tomokoLeft: vw,
       headerBottom: headerBottomRaw,
       footerTop: mobileFooterTop,
       dockLeft,
@@ -50,14 +63,15 @@ export function measureHudBounds(vw: number, vh: number, st: ObservatoryState): 
     };
   }
 
-  if (st.hudCollapsed) {
-    return { inspectorRight: 0, headerBottom: headerBottomRaw, footerTop, dockLeft, dockTop };
-  }
-
-  const inspectorRight = inspector
-    ? Math.ceil(inspector.getBoundingClientRect().right) + 56
-    : 480;
-  return { inspectorRight, headerBottom: headerBottomRaw, footerTop, dockLeft, dockTop };
+  const inspectorRight =
+    !st.hudCollapsed && inspector
+      ? Math.ceil(inspector.getBoundingClientRect().right) + 28
+      : 0;
+  const tomokoLeft =
+    st.tomokoOpen && tomoko
+      ? Math.floor(tomoko.getBoundingClientRect().left) - 28
+      : vw;
+  return { inspectorRight, tomokoLeft, headerBottom: headerBottomRaw, footerTop, dockLeft, dockTop };
 }
 
 interface PlacedBox {
@@ -123,7 +137,7 @@ export function renderScreenLabels(
 
   const isNarrow = vw < 640;
   const isCompactText = vw < 480;
-  const { inspectorRight, headerBottom, footerTop, dockLeft, dockTop } = bounds;
+  const { inspectorRight, tomokoLeft, headerBottom, footerTop, dockLeft, dockTop } = bounds;
 
   seenIds.clear();
   placedBoxes.length = 0;
@@ -150,6 +164,14 @@ export function renderScreenLabels(
     if (
       inspectorRight > 0 &&
       lbl.x < inspectorRight &&
+      lbl.y > headerBottom - 16 &&
+      lbl.y < footerTop + 16
+    ) {
+      continue;
+    }
+    if (
+      tomokoLeft < vw &&
+      lbl.x > tomokoLeft &&
       lbl.y > headerBottom - 16 &&
       lbl.y < footerTop + 16
     ) {
@@ -224,7 +246,9 @@ export function renderScreenLabels(
     const { lbl, entry, halfW } = c;
     const xPad = Math.min(vw * 0.48, halfW + 8);
     const minX = inspectorRight > 0 ? Math.max(xPad, inspectorRight + halfW) : xPad;
-    const lx = Math.max(minX, Math.min(vw - xPad, lbl.x));
+    const maxX = tomokoLeft < vw ? Math.min(vw - xPad, tomokoLeft - halfW) : vw - xPad;
+    if (maxX < minX) continue;
+    const lx = Math.max(minX, Math.min(maxX, lbl.x));
     // Anchor cleanly above object center so badges never sit directly over planets/stars
     const baseLy = Math.max(headerBottom, Math.min(footerTop, lbl.y - 22));
     let ly = baseLy;

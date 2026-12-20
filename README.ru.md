@@ -59,6 +59,6 @@ npm run audit:matrix
 
 - **Матрицы проверки качества:** [Матрица тестов и верификации](docs/TEST_MATRIX.md) · [Матрица UX/UI](docs/UX_UI_MATRIX.md) (проверяются командами `npm run audit:matrix` и визуальными прогонами Playwright).
 
-Построено на React, TypeScript, Three.js WebGL2, KaTeX и концертном симфоническом саундтреке (Salamander Grand Piano, VSCO 2 CE, Sonatina Symphonic Orchestra). Источники данных: NASA SDO/HMI, NASA/JPL Horizons, ESA Gaia, NASA Exoplanet Archive и CelesTrak.
+Построено на React, TypeScript, Three.js WebGL2, KaTeX, интерактивном рассказчике **Томоко** (живой 2.5D-портрет на WebGL2) и концертном саундтреке (Salamander Grand Piano, VSCO 2 CE, Sonatina Symphonic Orchestra, гучжэн, эрху, дицзы, бяньчжун). Источники данных: NASA SDO/HMI, NASA/JPL Horizons, ESA Gaia, NASA Exoplanet Archive и CelesTrak.
 
 **Лицензия и обязательное соавторство:** исходный код распространяется под [**GNU AGPL-3.0-or-later** с дополнительными условиями раздела 7 об обязательном указании соавтора](LICENSE); оригинальные 3D-модели, музыка и научные библиотеки — под [**CC BY-SA 4.0**](LICENSE-ASSETS.md). Любые форки, производные проекты и публикации обязаны сохранять файл [NOTICE](NOTICE) и указывать **Максима Колпакова (Maksim Kolpakov)** в качестве автора/соавтора.

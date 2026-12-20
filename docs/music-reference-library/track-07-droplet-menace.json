@@ -4,11 +4,11 @@
   "title": "Droplet Menace — Exposed Silence, Industrial Anvil, Contrabassoon & Brass 3/4",
   "keyBpm": "C# Phrygian · 3/4 · 128 BPM",
   "motifs": "Exposed mirror silence -> metallic anvil strikes -> contrabassoon, trombones, tuba, sub-organ & frantic 3/4 string ostinato",
-  "generatedAt": "2026-12-20T09:22:33.134Z",
+  "generatedAt": "2026-12-20T10:01:31.743Z",
   "counts": {
-    "total": 101,
+    "total": 102,
     "openAudioSamples": 80,
-    "papers": 21
+    "papers": 22
   },
   "entries": [
     {
@@ -955,6 +955,19 @@
       "citations": 0,
       "url": "https://doi.org/10.1017/s1355771800212089",
       "description": "Organised Sound (2000)"
+    },
+    {
+      "id": "doi:10.1525/mts.2000.22.2.02a00090",
+      "kind": "musicology-acoustics-paper",
+      "category": "acoustics-mastering",
+      "source": "CrossRef",
+      "title": ": Music, Cognition, and Computerized Sound: An Introduction to Psychoacoustics . Perry Cook.",
+      "authors": "Temperley et al.",
+      "year": "2000",
+      "journal": "Music Theory Spectrum",
+      "citations": 0,
+      "url": "https://doi.org/10.1525/mts.2000.22.2.02a00090",
+      "description": "Music Theory Spectrum (2000)"
     },
     {
       "id": "arxiv:2307.07426v1",

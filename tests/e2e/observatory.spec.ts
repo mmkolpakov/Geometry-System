@@ -61,16 +61,20 @@ test.describe("Ephemeris Observatory E2E (Trilogy + Sequel)", () => {
     await page.getByTestId("tour-finish-button").click();
     await expect(tour).toBeHidden();
 
-    // Verify quick click on empty 3D space collapses the inspector card cleanly
+    // Verify quick click on empty 3D space collapses both Controls and Tomoko panels cleanly
     const box = await page.getByTestId("observatory-canvas").boundingBox();
     expect(box?.width ?? 0).toBeGreaterThan(900);
     expect(box?.height ?? 0).toBeGreaterThan(600);
     if (box) {
-      await page.mouse.click(box.x + box.width * 0.78, box.y + box.height * 0.32);
+      await page.mouse.click(box.x + box.width * 0.5, box.y + box.height * 0.35);
     }
     await expect(page.getByTestId("hud-expand-button")).toBeVisible();
+    await expect(page.getByTestId("tomoko-narrator-panel")).toBeHidden();
     await page.getByTestId("hud-expand-button").click();
     await expect(page.getByTestId("observatory-inspector")).toBeVisible();
+    await page.getByTestId("tomoko-toggle-button").click();
+    await expect(page.getByTestId("tomoko-narrator-panel")).toBeVisible();
+    await expect(page.getByTestId("tomoko-live-portrait")).toBeVisible();
 
     // Verify Solar System epoch switcher & live 2026 orbital station telemetry
     await page.getByTestId("orbital-btn-iss").click();
@@ -119,13 +123,15 @@ test.describe("Ephemeris Observatory E2E (Trilogy + Sequel)", () => {
     await expect(page.getByTestId("solar-scale-toggle")).toHaveAttribute("aria-pressed", "true");
     await page.getByTestId("solar-frame-earth").click();
 
-    // Verify bottom-right Canvas Micro-Dock & Theory Collapse toggle
+    // Verify bottom-right Canvas Micro-Dock & Tomoko interactive hints + close/reopen toggle
     await page.getByTestId("zoom-in-button").click();
     await page.getByTestId("zoom-out-button").click();
-    await page.getByTestId("theory-toggle-button").click();
-    await expect(page.getByTestId("theory-toggle-button")).toHaveAttribute("aria-expanded", "false");
-    await page.getByTestId("theory-toggle-button").click();
-    await expect(page.getByTestId("theory-toggle-button")).toHaveAttribute("aria-expanded", "true");
+    await page.getByTestId("tomoko-hint-0").click();
+    await expect(page.getByTestId("tomoko-hint-0")).toHaveAttribute("aria-expanded", "true");
+    await page.getByTestId("tomoko-close-button").click();
+    await expect(page.getByTestId("tomoko-narrator-panel")).toBeHidden();
+    await page.getByTestId("tomoko-toggle-button").click();
+    await expect(page.getByTestId("tomoko-narrator-panel")).toBeVisible();
 
     const axe = await new AxeBuilder({ page })
       .withTags(["wcag2a", "wcag2aa"])
@@ -217,6 +223,7 @@ test.describe("Ephemeris Observatory E2E (Trilogy + Sequel)", () => {
     await page.goto("/");
     await expect(page.locator(".katex")).toHaveCount(0);
 
+    await expect(page.getByTestId("tomoko-narrator-panel")).toBeVisible();
     await page.getByTestId("depth-L3").click();
     for (const act of ACT_ORDER) {
       await page.getByTestId(`act-${act}`).click();
@@ -225,10 +232,10 @@ test.describe("Ephemeris Observatory E2E (Trilogy + Sequel)", () => {
         "step",
       );
       await expect(page.locator(".katex").first()).toBeVisible();
-      const inspectorText = await page
-        .getByTestId("observatory-inspector")
+      const narratorText = await page
+        .getByTestId("tomoko-narrator-panel")
         .innerText();
-      expect(inspectorText).not.toMatch(/\$[^$]+\$/);
+      expect(narratorText).not.toMatch(/\$[^$]+\$/);
     }
 
     // Verify Velocity Vectors, Broucke A2, Li-Liao 3D Piano-Trio preset & Shape Sphere S^2 plot in Act 02
@@ -269,7 +276,7 @@ test.describe("Ephemeris Observatory E2E (Trilogy + Sequel)", () => {
     test.setTimeout(180_000);
     await page.goto("/?lang=en&act=geometry-cosmos&depth=L3&warp=1");
     await expect(page.locator("h1")).toContainText("Physical Warp");
-    await expect(page.getByTestId("observatory-inspector")).toContainText(
+    await expect(page.getByTestId("tomoko-narrator-panel")).toContainText(
       "Bobrick",
     );
 
@@ -282,7 +289,8 @@ test.describe("Ephemeris Observatory E2E (Trilogy + Sequel)", () => {
     // Verify Act 06 decoupled Strike / Dilation modes & Star Disruption trigger
     await page.getByTestId("act-photoid-time").click();
     await page.getByTestId("photoid-mode-dilation").click();
-    await expect(page.getByTestId("observatory-inspector")).toContainText("18.9");
+    await expect(page.getByTestId("observatory-inspector")).toContainText("Time Dilation");
+    await expect(page.getByTestId("tomoko-narrator-panel")).toContainText("18.9");
     await page.getByTestId("photoid-mode-strike").click();
     await page.getByTestId("photoid-unbind-btn").click();
     await expect(page.getByTestId("observatory-inspector")).toContainText(
@@ -380,11 +388,11 @@ test.describe("Ephemeris Observatory E2E (Trilogy + Sequel)", () => {
     await page.goto("/");
     await expect(page.getByTestId("hud-expand-button")).toBeVisible();
 
-    // TopBar stays <= 92px across RU, EN, and ZH-CN on 390x844 mobile
+    // TopBar stays single-row <= 60px across RU, EN, and ZH-CN on 390x844 mobile
     const checkHeaderHeight = async () => {
       const topBarBox = await page.locator('[data-hud-role="topbar"]').boundingBox();
       expect(topBarBox).toBeTruthy();
-      expect(topBarBox?.height ?? 999).toBeLessThanOrEqual(92);
+      expect(topBarBox?.height ?? 999).toBeLessThanOrEqual(60);
     };
     await checkHeaderHeight();
 
@@ -435,11 +443,11 @@ test.describe("Ephemeris Observatory E2E (Trilogy + Sequel)", () => {
     }
     await page.getByTestId("settings-button").click();
 
-    // Expanded mobile bottom sheet gets full width (>= 330px), leaves upper canvas open, and switches cleanly between Controls | Theory tabs
+    // Expanded mobile Controls bottom sheet gets full width (>= 330px), leaves upper canvas open, and is mutually exclusive with Tomoko Narrator
     await page.getByTestId("hud-expand-button").click();
     const inspector = page.getByTestId("observatory-inspector");
     await expect(inspector).toBeVisible();
-    await expect(page.getByTestId("mobile-tab-controls")).toHaveAttribute("aria-selected", "true");
+    await expect(page.getByTestId("tomoko-narrator-panel")).toBeHidden();
     const inspBox = await inspector.boundingBox();
     expect(inspBox).toBeTruthy();
     if (inspBox) {
@@ -450,12 +458,22 @@ test.describe("Ephemeris Observatory E2E (Trilogy + Sequel)", () => {
       expect(inspBox.height).toBeLessThanOrEqual(425);
     }
 
-    await page.getByTestId("mobile-tab-theory").click();
-    await expect(page.getByTestId("mobile-tab-theory")).toHaveAttribute("aria-selected", "true");
-    await page.getByTestId("mobile-tab-controls").click();
-    await expect(page.getByTestId("mobile-tab-controls")).toHaveAttribute("aria-selected", "true");
+    // Opening Tomoko on mobile closes Controls cleanly and shows living portrait + L1/L2/L3 depth selector
+    await page.getByTestId("tomoko-toggle-button").click();
+    const tomokoPanel = page.getByTestId("tomoko-narrator-panel");
+    await expect(tomokoPanel).toBeVisible();
+    await expect(inspector).toBeHidden();
+    await expect(page.getByTestId("tomoko-live-portrait")).toBeVisible();
+    const tomokoBox = await tomokoPanel.boundingBox();
+    expect(tomokoBox).toBeTruthy();
+    if (tomokoBox) {
+      expect(tomokoBox.x).toBeGreaterThanOrEqual(0);
+      expect(tomokoBox.x + tomokoBox.width).toBeLessThanOrEqual(390);
+      expect(tomokoBox.width).toBeGreaterThanOrEqual(330);
+      expect(tomokoBox.y).toBeGreaterThan(220);
+    }
 
-    // Check EN & ZH-CN mobile header heights stay <= 92px too
+    // Check EN & ZH-CN mobile header heights stay <= 60px too
     await page.getByTestId("settings-button").click();
     await page.getByTestId("lang-en").click();
     await checkHeaderHeight();
@@ -464,11 +482,8 @@ test.describe("Ephemeris Observatory E2E (Trilogy + Sequel)", () => {
     await page.getByTestId("lang-ru").click();
     await page.getByTestId("settings-button").click();
 
-    // Selecting L3 from TopBar preserves active Controls tab (zero jarring jump) until user opens Theory
+    // Selecting L3 inside Tomoko renders KaTeX cleanly with zero horizontal overflow
     await page.getByTestId("depth-L3").click();
-    await expect(page.getByTestId("mobile-tab-controls")).toHaveAttribute("aria-selected", "true");
-    await page.getByTestId("mobile-tab-theory").click();
-    await expect(page.getByTestId("mobile-tab-theory")).toHaveAttribute("aria-selected", "true");
     await expect(page.locator(".katex").first()).toBeVisible();
     const overflowWidth = await page.evaluate(() => document.documentElement.scrollWidth);
     expect(overflowWidth).toBeLessThanOrEqual(390);

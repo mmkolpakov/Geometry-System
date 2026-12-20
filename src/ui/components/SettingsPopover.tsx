@@ -83,7 +83,7 @@ export function SettingsPopover() {
         aria-haspopup="dialog"
         aria-label={ui.settingsButton}
         title={ui.settingsTitle}
-        className={`obs-bar obs-topbar-btn flex items-center justify-center gap-1 rounded-xl px-2 py-1.5 text-xs font-medium transition sm:gap-1.5 sm:px-2.5 sm:py-2 ${
+        className={`obs-bar obs-topbar-btn flex items-center justify-center gap-1 rounded-xl px-1 py-1.5 text-xs font-medium transition sm:gap-1.5 sm:px-2.5 sm:py-2 ${
           open ? "border-amber/55 text-white" : "text-ink-secondary hover:text-white"
         }`}
       >
