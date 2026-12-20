@@ -151,5 +151,11 @@ describe("v33.4.0 Reference Library (1,682 items), Act 03 Colonnade, Act 04 Para
     expect(orbitalModelsSrc).toContain("const spreaderGeo");
     expect(orbitalModelsSrc).toContain("const ballastFinGeo");
     expect(tomokoPortraitSrc).toContain("zenIdle");
+    // v33.11.0: Act 04 uniform-derivative liquid-mercury mirror + outward ricochets + Act 03 rough-hewn monolith piers
+    expect(cosmosSrc).toContain("Unconditional texture sample outside the hit branch");
+    expect(dropSrc).toContain("det.shockRing.visible = p < 0.34;");
+    expect(heroesPySrc).not.toContain("g_strap");
+    expect(heroesPySrc).toContain("g_pier_");
+    expect(redCoastCtrlSrc).not.toContain("xl:grid-cols-4");
   });
 });

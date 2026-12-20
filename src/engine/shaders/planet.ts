@@ -227,25 +227,25 @@ export const SURFACE_SKY_FRAGMENT = /* glsl */ `
       sky += dustGold * horizonPerspective * twilight * (0.42 + 0.58 * lowSun) * weight;
       sky += transmittedSun * vec3(1.24, 1.08, 0.76) * (mieGlow + 0.068 * rayPhase * (1.0 - viewTransM.b)) * aboveHor * weight;
 
-      // Exact analytical circular solar disc directly in sky dome (crisp limb, zero blurry cloud bloom)
+      // Exact analytical circular solar disc directly in sky dome (monumental golden-white core framing the Pyramid)
       float angR = clamp(uStarAngRad[i], 0.00105, 0.245);
       float theta = acos(clamp(cosTheta, -1.0, 1.0));
-      float aa = max(0.00045, angR * 0.024);
+      float aa = max(0.00055, angR * 0.028);
       float discMask = (1.0 - smoothstep(angR - aa, angR + aa, theta)) * smoothstep(-0.025, 0.02, d.y);
       if (discMask > 0.001) {
         float rNorm = clamp(theta / angR, 0.0, 1.0);
         float mu = sqrt(max(0.0, 1.0 - rNorm * rNorm));
-        float limb = 1.0 - 0.46 * (1.0 - mu) - 0.22 * (1.0 - mu) * (1.0 - mu);
-        vec3 discTint = mix(transmittedSun * vec3(1.24, 1.02, 0.62), transmittedSun, 0.40);
-        vec3 discCol = min(mix(discTint * 1.95, vec3(1.92, 1.74, 1.28), 0.36 * mu * mu) * limb, vec3(2.25, 2.02, 1.48));
+        float limb = 1.0 - 0.36 * (1.0 - mu) - 0.18 * (1.0 - mu) * (1.0 - mu);
+        vec3 discTint = mix(transmittedSun * vec3(1.28, 1.06, 0.68), transmittedSun, 0.35);
+        vec3 discCol = min(mix(discTint * 2.15, vec3(2.35, 2.18, 1.72), 0.48 * mu * mu) * limb, vec3(2.55, 2.34, 1.82));
         sky = mix(sky, discCol, discMask * aboveHor);
       }
-      // Warm forward-scattering aureole: broad cinematic desert-dust solar glare framing the pyramid silhouette
-      float aureoleWidth = max(0.016, angR * (1.25 + 0.38 * dustLoad));
+      // Two-lobe forward-scattering desert-dust Mie aureole: tight solar crown + broad backlit golden haze behind the Pyramid
+      float aureoleWidth = max(0.026, angR * (1.65 + 0.48 * dustLoad));
       float kCorona = exp(-max(0.0, theta - angR) / aureoleWidth) * smoothstep(-0.03, 0.03, d.y) * aboveHor;
-      float kBroad = exp(-max(0.0, theta - angR) / max(0.09, angR * 3.8)) * smoothstep(-0.04, 0.05, d.y) * aboveHor;
-      vec3 aureole = mix(transmittedSun * vec3(1.24, 1.12, 0.78), vec3(1.62, 1.24, 0.58), 0.42 * lowSun);
-      sky += aureole * (kCorona * (0.95 + 0.30 * dustLoad) + kBroad * 0.38) * clamp(weight, 0.34, 1.35);
+      float kBroad = exp(-max(0.0, theta - angR) / max(0.14, angR * 5.2)) * smoothstep(-0.04, 0.05, d.y) * aboveHor;
+      vec3 aureole = mix(transmittedSun * vec3(1.30, 1.14, 0.78), vec3(1.74, 1.34, 0.64), 0.48 * lowSun);
+      sky += aureole * (kCorona * (1.28 + 0.38 * dustLoad) + kBroad * 0.54) * clamp(weight, 0.42, 1.50);
     }
 
     // Anti-solar Belt of Venus

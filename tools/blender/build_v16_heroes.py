@@ -218,7 +218,11 @@ def bake_ao_and_bevel_normals(
             joined.matrix_world = Matrix.Translation(pivot)
             joined.data.update()
         smooth_and_uv(joined, margin=0.004 if (cad and not arch) else 0.012 if arch else 0.025)
-        if cad and not arch:
+        if arch:
+            # Split architectural edges BEFORE Cycles tangent-normal bake so baked normals match final vertex basis (zero black edge outlines!)
+            ensure_sharp_edges(joined, angle_deg=35.0)
+            joined.data.set_sharp_from_angle(angle=math.radians(35))
+        elif cad:
             joined.data.set_sharp_from_angle(angle=math.radians(32))
         merged_objs.append(joined)
 
@@ -296,12 +300,6 @@ def bake_ao_and_bevel_normals(
         gltf_out = nodes.new("ShaderNodeGroup")
         gltf_out.node_tree = gltf_ng
         links.new(ao_tex.outputs["Color"], gltf_out.inputs["Occlusion"])
-
-    # Apply sharp architectural edge splits AFTER Cycles ShaderNodeBevel bake so stone edges bake real bevel normals
-    if asset_id == "trisolaris_citadel":
-        for joined in merged_objs:
-            ensure_sharp_edges(joined, angle_deg=35.0)
-            joined.data.set_sharp_from_angle(angle=math.radians(35))
 
 
 def make_pbr_mat(
@@ -464,31 +462,31 @@ def build_trisolaris_citadel() -> None:
     reset_scene()
     sand_mat = make_pbr_mat(
         "citadel_sandstone",
-        (0.48, 0.35, 0.21),
-        0.94,
+        (0.58, 0.44, 0.27),
+        0.92,
         0.02,
         noise_scale=18.0,
-        bump_strength=0.28,
-        noise_color_shift=0.24,
+        bump_strength=0.34,
+        noise_color_shift=0.22,
     )
     sand_mat["bake_size"] = 1024
     stone_mat = make_pbr_mat(
         "citadel_monolith",
-        (0.37, 0.26, 0.16),
-        0.93,
+        (0.48, 0.36, 0.22),
+        0.91,
         0.02,
         noise_scale=14.5,
-        bump_strength=0.32,
-        noise_color_shift=0.26,
+        bump_strength=0.38,
+        noise_color_shift=0.24,
     )
     stone_mat["bake_size"] = 1024
     bronze_mat = make_pbr_mat(
         "citadel_iron",
-        (0.14, 0.11, 0.08),
-        0.42,
-        0.78,
-        noise_scale=28.0,
-        bump_strength=0.08,
+        (0.15, 0.12, 0.09),
+        0.44,
+        0.76,
+        noise_scale=26.0,
+        bump_strength=0.10,
     )
     bronze_mat["bake_size"] = 512
 
@@ -533,7 +531,7 @@ def build_trisolaris_citadel() -> None:
         )
     objs.append(create_box("pyr_plinth", (19.6, 19.6, 0.28), (0, 0, -0.22), stone_mat, bevel_width=0.02))
 
-    # Straight ceremonial colonnade: 5 Left + 5 Right = 10 massive rough-hewn stone monolith pendulum portals
+    # Straight ceremonial colonnade: 5 Left + 5 Right = 10 airy rough-hewn weathered sandstone monolith pendulum portals
     pyr_z_three = -25.5
     base_y_three = terrain_height_at_surface_sky(0.0, pyr_z_three)
     for side in (-1, 1):
@@ -547,59 +545,70 @@ def build_trisolaris_citadel() -> None:
                 obj.location = Vector((gx + lx, -(gz_three + lz_three), gy_three + ly_three))
                 objs.append(obj)
 
-            place_gate(create_box("g_pad", (2.82, 1.05, 0.24), (0, 0, 0), stone_mat, bevel_width=0.02), 0, -0.10, 0)
+            place_gate(create_box("g_pad", (2.94, 0.96, 0.22), (0, 0, 0), stone_mat, bevel_width=0.02), 0, -0.10, 0)
             for px_sign in (-1, 1):
-                px = px_sign * 0.98
-                # 4 chunky, rough-hewn weathered stone monolith blocks (Tencent Three-Body silhouette)
-                courses = (
-                    (0.68, 0.76, 1.22, 0.54, stone_mat),
-                    (0.66, 0.74, 1.24, 1.74, sand_mat),
-                    (0.64, 0.72, 1.18, 2.94, stone_mat if (idx + px_sign) % 2 == 0 else sand_mat),
-                    (0.62, 0.70, 1.18, 4.10, sand_mat if (idx + px_sign) % 2 == 0 else stone_mat),
-                )
-                for c_idx, (bw, bd, bh, cy, cmat) in enumerate(courses):
-                    j_x = 0.020 * math.sin(idx * 2.3 + px_sign * 1.4 + c_idx * 1.7)
-                    j_z = 0.018 * math.cos(idx * 1.9 + c_idx * 2.1)
-                    j_yaw = 0.022 * px_sign * ((c_idx % 2) * 2 - 1)
-                    blk = create_box(
-                        f"g_blk_{c_idx}",
-                        (bw, bd, bh),
-                        (0, 0, 0),
-                        cmat,
-                        rot=(0, 0, j_yaw),
-                        bevel_width=0.026,
+                px = px_sign * 1.06
+                # Single continuous tall slender rough-hewn weathered stone monolith (zero cartoon stacked-cube seams!)
+                pier_w = 0.50
+                pier_d = 0.58
+                pier_h = 4.78
+                pier_mesh = bpy.data.meshes.new(f"g_pier_{side}_{idx}_{px_sign}_mesh")
+                bm = bmesh.new()
+                bmesh.ops.create_cube(bm, size=1.0)
+                for v in bm.verts:
+                    v.co.x *= pier_w
+                    v.co.y *= pier_d
+                    v.co.z *= pier_h
+                bmesh.ops.subdivide_edges(bm, edges=bm.edges[:], cuts=3, use_grid_fill=True)
+                seed_p = idx * 3.1 + side * 1.7 + px_sign * 0.9
+                for v in bm.verts:
+                    x, y, z = v.co.x, v.co.y, v.co.z
+                    # Gentle upward taper + organic rough-hewn chiseling along edges & faces
+                    z_norm = (z / pier_h) + 0.5
+                    taper = 1.04 - 0.08 * z_norm
+                    nx = x / (pier_w * 0.5 + 1e-5)
+                    ny = y / (pier_d * 0.5 + 1e-5)
+                    edge_mask = min(1.0, abs(nx) * abs(ny))
+                    chisel = (
+                        0.028 * math.sin(z * 2.9 + x * 5.2 + seed_p)
+                        + 0.020 * math.cos(z * 6.3 - y * 4.7 + seed_p * 1.3)
+                        + 0.014 * math.sin(x * 11.4 + y * 9.8 + z * 4.1)
                     )
-                    bm = bmesh.new()
-                    bm.from_mesh(blk.data)
-                    for v in bm.verts:
-                        n_chip = 0.032 * math.sin(v.co.x * 11.3 + v.co.z * 7.1 + idx + c_idx * 2.0) * math.cos(v.co.y * 9.7 - px_sign)
-                        v.co.x += n_chip
-                        v.co.y += n_chip * 0.85
-                    bm.to_mesh(blk.data)
-                    bm.free()
-                    blk.data.update()
-                    place_gate(blk, px + j_x, cy, j_z)
+                    # Subtle carved ashlar strata indents (organic stone weathering, never black ink lines)
+                    strata = -0.012 * math.exp(-((math.sin((z + 0.15) * 2.55)) ** 2) * 32.0)
+                    v.co.x = x * taper + (chisel * (0.65 + 0.55 * edge_mask) + strata) * nx
+                    v.co.y = y * taper + (chisel * (0.60 + 0.50 * edge_mask) + strata) * ny
+                    if z_norm > 0.96:
+                        v.co.z += 0.032 * math.sin(x * 8.5 + y * 7.2 + seed_p)
+                bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+                bm.to_mesh(pier_mesh)
+                bm.free()
+                pier_obj = bpy.data.objects.new(f"g_pier_{side}_{idx}_{px_sign}", pier_mesh)
+                pier_obj.data.materials.append(sand_mat if (idx + px_sign) % 2 == 0 else stone_mat)
+                ensure_collection_obj(pier_obj)
+                pier_obj.rotation_euler = (0, 0, 0.018 * px_sign * (1 if idx % 2 == 0 else -1))
+                place_gate(pier_obj, px, pier_h * 0.5 - 0.06, 0)
 
-                # Heavy dark-iron collar clamp + riveted vertical strap plates on pier flanks
-                place_gate(create_box("g_mount", (0.14, 0.28, 0.24), (0, 0, 0), bronze_mat, bevel_width=0.008), px - px_sign * 0.33, 4.15, 0)
-                place_gate(create_box("g_mount_out", (0.10, 0.24, 0.20), (0, 0, 0), bronze_mat, bevel_width=0.006), px + px_sign * 0.34, 4.15, 0)
-                place_gate(create_box("g_strap", (0.04, 0.16, 1.85), (0, 0, 0), bronze_mat, bevel_width=0.004), px - px_sign * 0.34, 2.55, 0)
+                # Compact horizontal dark-iron axle bearing collars gripping crossbar at y = 4.15 (zero vertical strap!)
+                place_gate(create_box("g_mount", (0.12, 0.24, 0.20), (0, 0, 0), bronze_mat, bevel_width=0.008), px - px_sign * 0.26, 4.15, 0)
+                place_gate(create_box("g_mount_out", (0.10, 0.22, 0.18), (0, 0, 0), bronze_mat, bevel_width=0.006), px + px_sign * 0.26, 4.15, 0)
 
-                # Twin mechanical iron pulley/winch wheels mounted on inner pier face (y = 1.65)
-                wheel_inner = create_cyl("g_pulley_in", 0.16, 0.16, 0.07, 14, (0, 0, 0), bronze_mat, rot=(0, math.pi / 2, 0))
-                place_gate(wheel_inner, px - px_sign * 0.35, 1.65, 0.18)
-                wheel_rear = create_cyl("g_pulley_rear", 0.16, 0.16, 0.07, 14, (0, 0, 0), bronze_mat, rot=(0, math.pi / 2, 0))
-                place_gate(wheel_rear, px - px_sign * 0.35, 1.65, -0.18)
+                # Staggered small side-mounted iron guy-wire sheaves at different heights (clean industrial silhouette)
+                wheel_inner = create_cyl("g_pulley_in", 0.105, 0.105, 0.055, 14, (0, 0, 0), bronze_mat, rot=(0, math.pi / 2, 0))
+                place_gate(wheel_inner, px + px_sign * 0.27, 1.82, 0.14)
+                wheel_rear = create_cyl("g_pulley_rear", 0.105, 0.105, 0.055, 14, (0, 0, 0), bronze_mat, rot=(0, math.pi / 2, 0))
+                place_gate(wheel_rear, px + px_sign * 0.27, 1.18, -0.14)
 
                 for tz_sign in (-1, 1):
-                    strut_a = Vector((gx + px - px_sign * 0.30, -(gz_three + tz_sign * 0.20), gy_three + 1.55))
-                    strut_b = Vector((gx + px + px_sign * 0.06, -(gz_three + tz_sign * 0.84), gy_three + 0.06))
+                    anchor_h = 1.82 if tz_sign > 0 else 1.18
+                    strut_a = Vector((gx + px + px_sign * 0.24, -(gz_three + tz_sign * 0.14), gy_three + anchor_h))
+                    strut_b = Vector((gx + px + px_sign * 0.12, -(gz_three + tz_sign * 0.88), gy_three + 0.05))
                     mid = (strut_a + strut_b) * 0.5
                     vec = strut_b - strut_a
                     strut = create_cyl(
                         "g_strut",
-                        0.024,
-                        0.028,
+                        0.018,
+                        0.022,
                         vec.length,
                         6,
                         tuple(mid),
@@ -607,27 +616,27 @@ def build_trisolaris_citadel() -> None:
                         rot=tuple(vec.to_track_quat("Z", "Y").to_euler("XYZ")),
                     )
                     objs.append(strut)
-                    place_gate(create_box("g_rubble", (0.34, 0.28, 0.20), (0, 0, 0), stone_mat, rot=(0, 0, idx * 0.7 + tz_sign * 0.4), bevel_width=0.02), px + px_sign * 0.06, 0.06, tz_sign * 0.84)
+                    place_gate(create_box("g_rubble", (0.36, 0.30, 0.22), (0, 0, 0), stone_mat, rot=(0.06, 0.04, idx * 0.7 + tz_sign * 0.4), bevel_width=0.02), px + px_sign * 0.14, 0.06, tz_sign * 0.84)
 
-            # Scattered broken masonry ruin blocks between colonnade bays (matches reference horizon line)
+            # Scattered broken sandstone masonry blocks & wind-drifted rubble between colonnade bays
             if idx < 4:
                 mid_x = side * (11.4 + 14.8 * ((idx + 0.5) / 4.0))
                 ruin_y = terrain_height_at_surface_sky(mid_x, pyr_z_three + gz_three) - base_y_three
-                for r_i, (ox, oz, rw, rd, rh) in enumerate(((-0.42, 0.22, 0.48, 0.44, 0.72), (0.36, -0.18, 0.42, 0.38, 0.54), (0.04, 0.48, 0.55, 0.36, 0.34))):
+                for r_i, (ox, oz, rw, rd, rh) in enumerate(((-0.44, 0.24, 0.50, 0.44, 0.68), (0.38, -0.20, 0.44, 0.38, 0.48), (0.04, 0.46, 0.58, 0.36, 0.30))):
                     rb = create_box(
                         f"g_ruin_{idx}_{r_i}",
                         (rw, rd, rh),
-                        (mid_x + ox, -(gz_three + oz), ruin_y + rh * 0.42),
+                        (mid_x + ox, -(gz_three + oz), ruin_y + rh * 0.40),
                         stone_mat if r_i % 2 == 0 else sand_mat,
                         rot=(0.06 * (r_i - 1), 0.04, idx * 0.5 + r_i * 0.9),
-                        bevel_width=0.024,
+                        bevel_width=0.022,
                     )
                     objs.append(rb)
 
-            # Heavy dark-iron horizontal crossbar piercing both piers and extending past outer faces
-            place_gate(create_cyl("g_axle", 0.048, 0.048, 2.82, 12, (0, 0, 0), bronze_mat, rot=(0, math.pi / 2, 0)), 0, 4.15, 0)
+            # Heavy dark-iron horizontal crossbar piercing both piers and extending cleanly past outer faces
+            place_gate(create_cyl("g_axle", 0.044, 0.044, 2.96, 12, (0, 0, 0), bronze_mat, rot=(0, math.pi / 2, 0)), 0, 4.15, 0)
 
-    bake_ao_and_bevel_normals(objs, "trisolaris_citadel", res=512, bevel_radius=0.010, bake_albedo=True)
+    bake_ao_and_bevel_normals(objs, "trisolaris_citadel", res=512, bevel_radius=0.008, bake_albedo=True)
     export_clean_glb(
         os.path.join(MODELS_DIR, "trisolaris_citadel.glb"),
         "trisolaris_citadel_root",

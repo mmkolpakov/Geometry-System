@@ -836,13 +836,21 @@ export const MACH_WAKE_FRAGMENT = /* glsl */ `
 export const DROPLET_MIRROR_VERTEX = /* glsl */ `
   varying vec3 vWorldPos;
   varying vec3 vWorldNormal;
+  varying vec3 vLocalPos;
+  varying vec3 vAxisX;
+  varying vec3 vAxisY;
+  varying vec3 vAxisZ;
 
   ${GLSL_SAFE_MATH}
 
   void main() {
     vec4 wp = modelMatrix * vec4(position, 1.0);
     vWorldPos = wp.xyz;
+    vLocalPos = position;
     vWorldNormal = safeNormalize(mat3(modelMatrix) * normal, vec3(0.0, 1.0, 0.0));
+    vAxisX = safeNormalize(mat3(modelMatrix) * vec3(1.0, 0.0, 0.0), vec3(1.0, 0.0, 0.0));
+    vAxisY = safeNormalize(mat3(modelMatrix) * vec3(0.0, 1.0, 0.0), vec3(0.0, 1.0, 0.0));
+    vAxisZ = safeNormalize(mat3(modelMatrix) * vec3(0.0, 0.0, 1.0), vec3(0.0, 0.0, 1.0));
     gl_Position = projectionMatrix * viewMatrix * wp;
   }
 `;
@@ -862,6 +870,10 @@ export const DROPLET_MIRROR_FRAGMENT = /* glsl */ `
 
   varying vec3 vWorldPos;
   varying vec3 vWorldNormal;
+  varying vec3 vLocalPos;
+  varying vec3 vAxisX;
+  varying vec3 vAxisY;
+  varying vec3 vAxisZ;
 
   ${GLSL_SAFE_MATH}
   ${GLSL_FBM_3D}
@@ -914,35 +926,31 @@ export const DROPLET_MIRROR_FRAGMENT = /* glsl */ `
     vec3 h = dmHash33(vec3(id, grid.z * 17.0 + seed));
     vec3 k = dmHash33(vec3(id + 71.3, grid.z + seed * 3.7));
 
-    vec2 center = 0.22 + 0.56 * h.xy;
+    vec2 center = 0.24 + 0.52 * h.xy;
     vec2 delta = uv - center;
     float d2 = dot(delta, delta);
 
     float footprint = pixelAngle * scale;
-    float sigma = radius * (0.72 + 0.56 * k.y);
+    float sigma = radius * (0.76 + 0.48 * k.y);
     float sigma2 = sigma * sigma;
-    float aa2 = sigma2 + 0.14 * footprint * footprint;
+    float aa2 = sigma2 + 0.22 * footprint * footprint;
 
-    // Derivative-filtered energy-preserving Gaussian pinpoint star (stays crisp even at battle range)
-    float core = exp2(-0.72135 * d2 / aa2) * max(0.28, sigma2 / aa2);
-    core *= 1.0 - smoothstep(0.032, 0.068, d2);
-    float resolved = 1.0 - smoothstep(0.55, 1.45, footprint);
+    // Derivative-filtered crisp pinpoint star — strictly suppressed at high tail curvature so zero streaks smear
+    float core = exp2(-0.72135 * d2 / aa2) * max(0.18, sigma2 / aa2);
+    core *= 1.0 - smoothstep(0.018, 0.042, d2);
+    float resolved = 1.0 - smoothstep(0.16, 0.52, footprint);
     float activeStar = step(h.z, density);
-    float luminosity = 0.28 + 0.72 * k.z * k.z;
+    float luminosity = 0.32 + 0.68 * k.z * k.z;
 
     return dmSpectrum(k.x) * core * energy * luminosity * activeStar * resolved;
   }
 
   vec3 dmStarfield(vec3 R, float px) {
-    // 4 independently rotated stellar depth layers (wide constellations survive distant battle angles + crisp close-up)
+    // 2 sparse jewel-sharp stellar layers (prevents starry-balloon noise and tail smearing across all 360° angles)
     vec3 r2 = vec3(0.80 * R.x + 0.60 * R.z, R.y, -0.60 * R.x + 0.80 * R.z);
-    vec3 r3 = vec3(R.z, 0.60 * R.x + 0.80 * R.y, -0.80 * R.x + 0.60 * R.y);
-    vec3 r4 = vec3(0.60 * R.x - 0.80 * R.y, 0.80 * R.x + 0.60 * R.y, R.z);
     vec3 stars = vec3(0.0);
-    stars += dmStarLayer(r4, px,  4.8, 0.24, 0.056, 1.32,  5.0);
-    stars += dmStarLayer(R,  px,  9.5, 0.22, 0.048, 1.42, 11.0);
-    stars += dmStarLayer(r2, px, 21.0, 0.30, 0.042, 0.88, 37.0);
-    stars += dmStarLayer(r3, px, 46.0, 0.44, 0.036, 0.48, 83.0);
+    stars += dmStarLayer(R,  px,  7.5, 0.11, 0.036, 0.72, 11.0);
+    stars += dmStarLayer(r2, px, 17.0, 0.14, 0.030, 0.44, 37.0);
     return stars;
   }
 
@@ -964,19 +972,30 @@ export const DROPLET_MIRROR_FRAGMENT = /* glsl */ `
     float pin = exp2(-0.72135 * d2 / aa2) * (0.0045 / aa2);
     float alive = step(fh.z, 0.68);
     vec3 driveCol = mix(vec3(0.42, 0.78, 1.15), vec3(0.95, 0.98, 1.05), fh.x);
-    return driveCol * pin * wedgeMask * alive * 0.95;
+    return driveCol * pin * wedgeMask * alive * 0.75;
   }
 
   void main() {
+    // Exact C^infinity analytical surface-of-revolution normal for droplet_strongforce.glb (x in [-0.5, +0.5]):
+    // r(s) = 0.472 * s^1.12 * (1 - s)^0.5 eliminates 100% of tail-pole triangle-fan radial pleats at any 360° angle!
     vec3 N = safeNormalize(vWorldNormal, vec3(0.0, 1.0, 0.0));
+    float radYZ = length(vLocalPos.yz);
+    if (abs(vLocalPos.x) <= 0.505 && radYZ > 1e-6) {
+      float s = clamp(vLocalPos.x + 0.5, 0.0001, 0.9999);
+      float nX = -0.472 * (1.12 * safePow(s, 0.12) * (1.0 - s) - 0.5 * safePow(s, 1.12));
+      float nRad = sqrt(max(0.0, 1.0 - s));
+      vec2 rDir = vLocalPos.yz / radYZ;
+      vec3 nLocal = safeNormalize(vec3(nX, rDir.x * nRad, rDir.y * nRad), vec3(1.0, 0.0, 0.0));
+      N = safeNormalize(vAxisX * nLocal.x + vAxisY * nLocal.y + vAxisZ * nLocal.z, N);
+    }
     if (!gl_FrontFacing) N = -N;
     vec3 V = safeNormalize(cameraPosition - vWorldPos, vec3(0.0, 0.0, 1.0));
-    vec3 R = reflect(-V, N);
+    vec3 R = safeNormalize(reflect(-V, N), N);
     float ndv = clamp(dot(N, V), 0.0, 1.0);
     vec3 sunD = safeNormalize(uSunDir, vec3(-0.7, 0.5, 0.4));
     float px = max(length(fwidth(R)) * 0.7071, 0.00001);
 
-    // 1. Abyssal mirror cosmos: pitch-black vacuum + rich Milky Way dust lanes + 4-layer spectral stars
+    // 1. Uniform-control-flow Milky Way & Planet texture fetches (eliminates 2x2 quad GPU mipmap seam shimmer!)
     vec3 skySample = vec3(0.0);
     if (uHasMilkyWayMap > 0.5) {
       skySample = sampleEquirectSeamFree(uMilkyWayMap, R);
@@ -986,17 +1005,10 @@ export const DROPLET_MIRROR_FRAGMENT = /* glsl */ `
       float cloud = fbm(R * 4.2 + vec3(0.4, -0.2, 0.1));
       skySample = mix(vec3(0.002, 0.0025, 0.0035), vec3(0.18, 0.16, 0.14), band * (0.45 + 0.55 * cloud));
     }
-    vec3 galaxy = max(skySample - vec3(0.0025), vec3(0.0));
-    float galLum = dot(galaxy, vec3(0.2126, 0.7152, 0.0722));
-    float galContrast = smoothstep(0.006, 0.135, galLum);
-    galaxy *= mix(0.68, 1.82, galContrast);
-    galaxy /= vec3(1.0) + galaxy * 0.22;
 
-    vec3 abyss = vec3(0.0018, 0.0024, 0.0036);
-    vec3 refl = abyss + galaxy + dmStarfield(R, px);
-
-    // 2. Analytical ray-sphere reflection of Jupiter / Earth (seam-free, cleanly occludes stars behind limb)
-    float planetCoverage = 0.0;
+    // Ray-sphere intersection against Jupiter / Earth computed BEFORE texture lookup
+    bool hitPlanet = false;
+    vec3 pN = R;
     if (uPlanetRadius > 0.1) {
       vec3 oc = vWorldPos - uPlanetPos;
       float b = dot(oc, R);
@@ -1005,52 +1017,78 @@ export const DROPLET_MIRROR_FRAGMENT = /* glsl */ `
       if (disc > 0.0) {
         float tHit = -b - sqrt(disc);
         if (tHit > 0.0) {
+          hitPlanet = true;
           vec3 pHit = vWorldPos + R * tHit;
-          vec3 pN = safeNormalize(pHit - uPlanetPos, vec3(0.0, 1.0, 0.0));
-          float pLit = max(0.04, dot(pN, sunD));
-          vec3 pCol = uIsEarth > 0.5 ? vec3(0.18, 0.42, 0.72) : vec3(0.72, 0.56, 0.38);
-          if (uHasPlanetMap > 0.5) {
-            pCol = sampleEquirectSeamFree(uPlanetMap, pN);
-          }
-          float limb = safePow(clamp(1.0 - abs(dot(pN, -R)), 0.0, 1.0), 2.4);
-          vec3 atmoTint = uIsEarth > 0.5 ? vec3(0.35, 0.72, 1.25) : vec3(0.92, 0.76, 0.55);
-          // Restrained planetary reflectance keeps liquid-mercury contrast crisp even on Jovian-facing oblique angles
-          vec3 planetRefl = pCol * pLit * 0.92 + atmoTint * limb * 0.24 * (0.28 + 0.72 * pLit);
-          planetCoverage = smoothstep(0.0, 0.18, abs(dot(pN, -R))) * (uIsBattle > 0.5 ? 0.84 : 1.0);
-          refl = mix(refl, planetRefl, planetCoverage);
+          pN = safeNormalize(pHit - uPlanetPos, R);
         }
       }
     }
+    // Unconditional texture sample outside the hit branch guarantees 100% uniform implicit derivatives across all 360° angles
+    vec3 rawPlanetTex = uHasPlanetMap > 0.5
+      ? sampleEquirectSeamFree(uPlanetMap, pN)
+      : (uIsEarth > 0.5 ? vec3(0.18, 0.42, 0.72) : vec3(0.72, 0.56, 0.38));
 
-    // 3. Battle fleet fusion-drive constellation & live hull-breach reflections (masked by planet)
+    // 2. High-Contrast Polished Liquid-Mercury Mirror (deep abyssal obsidian-chrome + razor-bright curved silver reflections)
+    vec3 galaxy = max(skySample - vec3(0.002), vec3(0.0));
+    float galLum = dot(galaxy, vec3(0.2126, 0.7152, 0.0722));
+    galaxy *= mix(0.85, 2.25, smoothstep(0.005, 0.13, galLum));
+    galaxy /= vec3(1.0) + galaxy * 0.22;
+
+    // Studio-grade liquid-chrome curved horizon contrast (deep dark mirror core + crisp liquid-silver specular bands)
+    float horizonStripe = exp(-pow((R.y + 0.06) * 4.2, 2.0));
+    float upperSweep = smoothstep(0.18, 0.78, R.y) * smoothstep(0.98, 0.55, R.y);
+    float solarWrap = max(0.0, dot(R, sunD));
+    float solarSheen = safePow(solarWrap, 14.0);
+    float solarRidge = safePow(max(0.0, dot(N, sunD)), 3.2);
+    vec3 mercuryBase = vec3(0.012, 0.017, 0.026);
+    mercuryBase += vec3(0.15, 0.185, 0.24) * horizonStripe * (0.45 + 0.55 * solarRidge);
+    mercuryBase += vec3(0.085, 0.105, 0.145) * upperSweep;
+    mercuryBase += vec3(0.46, 0.50, 0.58) * solarSheen * (0.55 + 0.45 * (1.0 - ndv));
+
+    vec3 refl = mercuryBase + galaxy * 1.28 + dmStarfield(R, px);
+
+    // 3. Glossy Curved-Mirror Reflection of Jupiter / Earth (vivid chrome-mirrored planet, never matte brown or washed grey)
+    float planetCoverage = 0.0;
+    if (hitPlanet) {
+      float pLit = max(0.05, dot(pN, sunD));
+      float pLuma = dot(rawPlanetTex, vec3(0.299, 0.587, 0.114));
+      vec3 chromePlanet = mix(rawPlanetTex, vec3(pLuma * 0.96, pLuma * 1.00, pLuma * 1.05), 0.14);
+      float limb = safePow(clamp(1.0 - abs(dot(pN, -R)), 0.0, 1.0), 2.4);
+      vec3 atmoTint = uIsEarth > 0.5 ? vec3(0.35, 0.72, 1.25) : vec3(0.92, 0.78, 0.58);
+      vec3 planetRefl = chromePlanet * (0.12 + 0.88 * pLit) + atmoTint * limb * 0.24 * (0.28 + 0.72 * pLit);
+      float covCap = uIsBattle > 0.5 ? 0.68 : 0.84;
+      planetCoverage = smoothstep(0.01, 0.20, abs(dot(pN, -R))) * covCap;
+      refl = mix(refl, planetRefl + mercuryBase * 0.25, planetCoverage);
+    }
+
+    // 4. Battle fleet fusion-drive constellation & live hull-breach reflections (masked by planet)
     if (uIsBattle > 0.5) {
       refl += dmFleetDrives(R, px) * (1.0 - planetCoverage);
       if (uBreachGlow > 0.005) {
         float caustic = 0.5 + 0.5 * sin(R.x * 11.0 + uTime * 2.4) * cos(R.z * 9.0 - uTime * 1.7);
-        refl += vec3(1.05, 0.62, 0.24) * uBreachGlow * (0.24 + 0.34 * caustic) * (1.0 - planetCoverage);
+        refl += vec3(0.95, 0.62, 0.28) * uBreachGlow * (0.20 + 0.28 * caustic) * (1.0 - planetCoverage * 0.7);
       }
     }
 
-    // 4. Pinpoint distant Solar glint (true 5.2 AU angular scale) + directional mercury silhouette edge
-    // Eliminates the oblique-angle milky-grey plastic Fresnel bubble while keeping the hull crisp in 360° vacuum.
+    // 5. Crisp Solar Specular Glint + Razor-Sharp Liquid-Chrome Fresnel Rim
     float sunDist = length(R - sunD);
-    float sunRadius = 0.0095;
-    float sunWidth = max(sunRadius, min(px * 0.65, 0.045));
+    float sunRadius = 0.0105;
+    float sunWidth = max(sunRadius, min(px * 0.65, 0.042));
     float sunDisc = 1.0 - smoothstep(sunWidth - px * 0.45, sunWidth + px * 0.45, sunDist);
     float sunEnergy = min(1.0, (sunRadius * sunRadius) / (sunWidth * sunWidth));
-    float sunHalo = exp2(-5.2 * sunDist / max(sunWidth, 0.012));
-    vec3 specTint = vec3(1.00, 0.96, 0.88) * (1.10 * sunDisc + 0.065 * sunHalo) * sunEnergy * (1.0 - planetCoverage);
+    float sunHalo = exp2(-5.4 * sunDist / max(sunWidth, 0.012));
+    vec3 specTint = vec3(1.00, 0.96, 0.90) * (1.08 * sunDisc + 0.12 * sunHalo) * sunEnergy * (1.0 - planetCoverage * 0.72);
 
-    float rimPow = safePow(1.0 - ndv, 4.2);
-    float rimTight = safePow(1.0 - ndv, 9.0);
-    float sunWrap = smoothstep(-0.45, 0.85, dot(N, sunD));
-    float rimSunBias = 0.34 + 0.66 * sunWrap;
-    vec3 coolChrome = vec3(0.72, 0.84, 0.98) * (0.045 * safePow(1.0 - ndv, 2.2) + 0.22 * rimPow * rimSunBias + 0.28 * rimTight);
-    vec3 warmSunRim = vec3(1.00, 0.90, 0.72) * (0.14 * rimPow * sunWrap * sunWrap);
+    float fresnel5 = safePow(1.0 - ndv, 5.0);
+    float rimPow = safePow(1.0 - ndv, 3.8);
+    float sunWrap = smoothstep(-0.35, 0.85, dot(N, sunD));
+    vec3 schlickChrome = mix(vec3(0.78, 0.84, 0.92), vec3(1.0), fresnel5);
+    vec3 coolChrome = schlickChrome * (0.018 + 0.34 * rimPow * (0.34 + 0.66 * sunWrap) + 0.36 * fresnel5);
+    vec3 warmSunRim = vec3(1.00, 0.92, 0.78) * (0.20 * rimPow * sunWrap * sunWrap);
     vec3 rimSheen = coolChrome + warmSunRim;
 
     // Pure distortion-lensed liquid-mercury reflection with hue-preserving radiance ceiling <= 1.10
-    vec3 finalCol = refl + rimSheen + specTint;
+    vec3 finalCol = refl * mix(vec3(0.86, 0.91, 0.98), vec3(1.0), fresnel5) + rimSheen + specTint;
     float peak = max(finalCol.r, max(finalCol.g, finalCol.b));
     finalCol *= min(1.0, 1.10 / max(peak, 0.00001));
     gl_FragColor = vec4(min(finalCol, vec3(1.10)), 1.0);

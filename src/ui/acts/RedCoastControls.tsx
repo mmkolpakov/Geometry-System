@@ -396,7 +396,7 @@ export function RedCoastControls({
       </div>
 
       {/* Framing Presets */}
-      <div className="grid grid-cols-2 gap-1 xl:grid-cols-4">
+      <div className="grid grid-cols-2 gap-1">
         {(
           [
             { id: "inner", label: ui.frameInner },

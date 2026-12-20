@@ -336,9 +336,9 @@ export class SurfaceSkyScene implements ISceneController {
     const posAttr = planeGeo.attributes.position as THREE.BufferAttribute;
     const uvAttr = planeGeo.attributes.uv as THREE.BufferAttribute;
     const colArr = new Float32Array(posAttr.count * 3);
-    const cBasin = new THREE.Color("#7c5b30");
-    const cSlope = new THREE.Color("#b88c50");
-    const cRidge = new THREE.Color("#e8c584");
+    const cBasin = new THREE.Color("#a47a3c");
+    const cSlope = new THREE.Color("#d2a25c");
+    const cRidge = new THREE.Color("#f2d492");
     const cTmp = new THREE.Color();
 
     for (let i = 0; i < posAttr.count; i++) {
@@ -730,9 +730,9 @@ export class SurfaceSkyScene implements ISceneController {
     const bobGeo = new THREE.SphereGeometry(0.42, 18, 14);
     const dustPuffMat = new THREE.SpriteMaterial({
       map: assets.coronaTex,
-      color: "#c8a363",
+      color: "#e4be7a",
       transparent: true,
-      opacity: 0.44,
+      opacity: 0.56,
       depthWrite: false,
     });
     const wingPosMatrix = new THREE.Matrix4();
@@ -846,7 +846,7 @@ export class SurfaceSkyScene implements ISceneController {
 
     this.group.add(monumentGroup);
 
-    this.surfaceHemiLight = new THREE.HemisphereLight("#e4c07a", "#322212", 0.42);
+    this.surfaceHemiLight = new THREE.HemisphereLight("#f0cf8c", "#6a4a24", 0.52);
     this.group.add(this.surfaceHemiLight);
 
     const temps = [5850, 4300, 7900];
@@ -1003,10 +1003,10 @@ export class SurfaceSkyScene implements ISceneController {
       }
       const best = sky.stars[bestIdx];
       this.surfaceYawOffsetRad = best
-        ? THREE.MathUtils.degToRad(best.azimuthDeg - 10.5)
+        ? THREE.MathUtils.degToRad(best.azimuthDeg - 7.8)
         : 0;
-      const altDeg = best?.altitudeDeg ?? 14.5;
-      this.surfaceAltOffsetDeg = THREE.MathUtils.clamp(altDeg, 12.8, 16.0) - altDeg;
+      const altDeg = best?.altitudeDeg ?? 10.5;
+      this.surfaceAltOffsetDeg = THREE.MathUtils.clamp(altDeg, 9.2, 11.4) - altDeg;
       if (Math.abs(state.surfaceSkyAltOffsetDeg - this.surfaceAltOffsetDeg) > 1e-4) {
         useObservatoryStore.getState().patch({
           surfaceSkyAltOffsetDeg: this.surfaceAltOffsetDeg,
@@ -1202,9 +1202,9 @@ export class SurfaceSkyScene implements ISceneController {
         const obsPos = new THREE.Vector3(...this.camera.pos);
         ctx.aimCameraAtDirection(this.tmpPos.set(0, 0.035, -1).normalize(), 54, obsPos);
       } else if (state.surfaceAimTarget === "colonnade") {
-        // Dramatic perspective looking down the right stone pendulum colonnade toward the Great Pyramid
-        const alleyPos = new THREE.Vector3(29.8, 2.35, -16.8);
-        const lookAtPyr = this.tmpPos.set(0.0, 3.35, -25.0).sub(alleyPos).normalize();
+        // Dramatic oblique perspective looking down the right weathered stone pendulum colonnade toward the Great Pyramid
+        const alleyPos = new THREE.Vector3(30.4, 2.15, -14.4);
+        const lookAtPyr = this.tmpPos.set(2.0, 3.05, -24.2).sub(alleyPos).normalize();
         ctx.aimCameraAtDirection(lookAtPyr, 44, alleyPos);
       } else {
         const sunIdx = state.surfaceAimTarget === "sun-0" ? 0 : state.surfaceAimTarget === "sun-1" ? 1 : 2;
@@ -1229,13 +1229,13 @@ export class SurfaceSkyScene implements ISceneController {
       this.fog.color.copy(this.tmpColB).lerp(this.tmpColC, (tempNorm - 0.5) * 2);
     }
     this.fog.color.multiplyScalar(0.18 + 0.82 * daylight);
-    // Restrained ambient fill preserves dramatic backlit pyramid & monolith chiaroscuro silhouettes
-    this.surfaceHemiLight.intensity = 0.32 + 0.36 * daylight;
-    this.surfaceHemiLight.color.copy(this.fog.color).lerp(this.tmpColB, 0.45);
+    // Warm desert sand bounce lifts chiaroscuro shadows without washing out monumental silhouettes
+    this.surfaceHemiLight.intensity = 0.44 + 0.42 * daylight;
+    this.surfaceHemiLight.color.copy(this.fog.color).lerp(this.tmpColB, 0.52);
 
-    this.tmpColA.set("#c8a872");
-    this.tmpColB.set("#dec088");
-    this.tmpColC.set("#d8af70");
+    this.tmpColA.set("#d8b67a");
+    this.tmpColB.set("#eed096");
+    this.tmpColC.set("#e6bc78");
     this.surfaceTerrainMat.color.copy(
       tempNorm < 0.5
         ? this.tmpColA.lerp(this.tmpColB, tempNorm * 2)

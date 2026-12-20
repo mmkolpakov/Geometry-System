@@ -747,11 +747,11 @@ export class DropletQCDScene implements ISceneController {
     this.battleBeams.renderOrder = 6;
     this.exteriorGroup.add(this.battleBeams);
 
-    const sunRim = new THREE.DirectionalLight("#fff3dc", 2.2);
+    const sunRim = new THREE.DirectionalLight("#fff3dc", 2.35);
     sunRim.position.set(-60, 45, 35);
-    const orbitStarFill = new THREE.DirectionalLight("#dce2ea", 0.68);
+    const orbitStarFill = new THREE.DirectionalLight("#dce5f2", 1.12);
     orbitStarFill.position.set(45, -18, -35);
-    const jupiterBounce = new THREE.PointLight("#d99a62", 2.8, 36);
+    const jupiterBounce = new THREE.PointLight("#d99a62", 3.1, 38);
     jupiterBounce.position.set(5.5, -6.8, -11.5);
     this.exteriorGroup.add(sunRim, orbitStarFill, jupiterBounce);
 
@@ -1355,16 +1355,34 @@ export class DropletQCDScene implements ISceneController {
             this.tmpDummy.updateMatrix();
             this.battleBeams.setMatrixAt(b * 2, this.tmpDummy.matrix);
 
-            // True grazing mirror ricochet originating at the exact hull impact point
-            const hitX = this.tmpDropletPos.x - this.tmpNextPos.x * surfClear;
-            const hitY = this.tmpDropletPos.y - this.tmpNextPos.y * surfClear;
-            const hitZ = this.tmpDropletPos.z - this.tmpNextPos.z * surfClear;
+            // True outward specular ricochet originating slightly outside exact outer hull surface
+            // Guarantees laser ricochets NEVER pierce through the Droplet silhouette from any 360° angle
+            const hitX = this.tmpDropletPos.x - this.tmpNextPos.x * (surfClear + 0.03);
+            const hitY = this.tmpDropletPos.y - this.tmpNextPos.y * (surfClear + 0.03);
+            const hitZ = this.tmpDropletPos.z - this.tmpNextPos.z * (surfClear + 0.03);
+            // Outward surface normal on the ellipsoidal Droplet hull at impact point
+            const relX = hitX - this.tmpDropletPos.x;
+            const relY = hitY - this.tmpDropletPos.y;
+            const relZ = hitZ - this.tmpDropletPos.z;
+            const axialDot = relX * this.tmpDir.x + relY * this.tmpDir.y + relZ * this.tmpDir.z;
+            const invA2 = 1 / (semiAxisA * semiAxisA);
+            const invB2 = 1 / (semiAxisB * semiAxisB);
+            const nX = relX * invB2 + this.tmpDir.x * axialDot * (invA2 - invB2);
+            const nY = relY * invB2 + this.tmpDir.y * axialDot * (invA2 - invB2);
+            const nZ = relZ * invB2 + this.tmpDir.z * axialDot * (invA2 - invB2);
+            const nLen = Math.max(1e-4, Math.hypot(nX, nY, nZ));
+            const snX = nX / nLen;
+            const snY = nY / nLen;
+            const snZ = nZ / nLen;
+            const incDotN = Math.min(-0.15, this.tmpNextPos.x * snX + this.tmpNextPos.y * snY + this.tmpNextPos.z * snZ);
             this.tmpReflectPos
-              .copy(this.tmpNextPos)
-              .addScaledVector(this.tmpDir, -0.95)
-              .setY(this.tmpNextPos.y + (b % 2 === 0 ? 0.42 : -0.38))
+              .set(
+                this.tmpNextPos.x - 2 * incDotN * snX,
+                this.tmpNextPos.y - 2 * incDotN * snY,
+                this.tmpNextPos.z - 2 * incDotN * snZ,
+              )
               .normalize();
-            const ricLen = 0.85;
+            const ricLen = 0.42;
             this.tmpBeamMid.set(
               hitX + this.tmpReflectPos.x * ricLen * 0.5,
               hitY + this.tmpReflectPos.y * ricLen * 0.5,
@@ -1373,7 +1391,7 @@ export class DropletQCDScene implements ISceneController {
             this.tmpQuat.setFromUnitVectors(this.tmpAxisY, this.tmpReflectPos);
             this.tmpDummy.position.copy(this.tmpBeamMid);
             this.tmpDummy.quaternion.copy(this.tmpQuat);
-            this.tmpDummy.scale.set(0.68, ricLen, 0.68);
+            this.tmpDummy.scale.set(0.62, ricLen, 0.62);
             this.tmpDummy.updateMatrix();
             this.battleBeams.setMatrixAt(b * 2 + 1, this.tmpDummy.matrix);
           }
@@ -1425,15 +1443,20 @@ export class DropletQCDScene implements ISceneController {
               det.root.position.copy(wp);
 
               det.flashCore.visible = p < 0.30;
-              det.flashCore.scale.setScalar(0.12 + p * 0.38);
+              det.flashCore.scale.setScalar(0.10 + p * 0.28);
               det.flashMat.opacity = 0.38 * Math.exp(-p * 9.5);
 
-              det.fireball.scale.setScalar(0.16 + p * 0.44);
+              det.fireball.scale.setScalar(0.12 + p * 0.28);
               det.fireballMat.uniforms.uProgress.value = p;
-              det.fireballMat.uniforms.uOpacity.value = 0.68 * Math.sin(Math.pow(p, 0.55) * Math.PI);
-              det.shockRing.lookAt(this.tmpCamPos);
-              det.shockRing.scale.setScalar(0.24 + p * 0.88);
-              det.shockRingMat.uniforms.uOpacity.value = 0.45 * (1 - p);
+              det.fireballMat.uniforms.uOpacity.value = 0.54 * Math.sin(Math.pow(p, 0.55) * Math.PI) * (1 - p * 0.35);
+              // Compact sub-second ionization flash only at impact onset (matches battle mode, zero giant blue donut)
+              det.shockRing.visible = p < 0.34;
+              if (det.shockRing.visible) {
+                const rp = p / 0.34;
+                det.shockRing.lookAt(this.tmpCamPos);
+                det.shockRing.scale.setScalar(0.12 + rp * 0.28);
+                det.shockRingMat.uniforms.uOpacity.value = 0.18 * (1 - rp) * (1 - rp);
+              }
 
               const flashLux = 2.2 * Math.exp(-p * 6.5);
               if (flashLux > swordLightIntensity) {
