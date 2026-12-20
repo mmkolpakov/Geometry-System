@@ -148,6 +148,8 @@ export interface UIStringsSchema {
   resetView: string;
   presentation: string;
   exitPresentation: string;
+  enterFullscreen: string;
+  exitFullscreen: string;
   saveWallpaper: string;
   wallpaperSaved: string;
   showCaptions: string;

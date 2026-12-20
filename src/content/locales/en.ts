@@ -130,6 +130,8 @@ export const EN_STRINGS: UIStringsSchema = {
   resetView: "Reset camera",
   presentation: "Clean screen (H)",
   exitPresentation: "Show HUD (Esc)",
+  enterFullscreen: "Fullscreen (F)",
+  exitFullscreen: "Exit fullscreen (F)",
   saveWallpaper: "Save PNG",
   wallpaperSaved: "Saved PNG",
   showCaptions: "Captions on",

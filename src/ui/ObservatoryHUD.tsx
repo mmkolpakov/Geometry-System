@@ -1,8 +1,9 @@
-import { Camera, Check, Eye, Glasses, Tag } from "lucide-react";
+import { Camera, Check, Eye, Glasses, Maximize, Minimize, Tag } from "lucide-react";
 import { Suspense, lazy, useEffect, useState } from "react";
 import { useShallow } from "zustand/react/shallow";
 import { UI_STRINGS } from "../content/uiStrings";
 import type { PulseSoundKind } from "../engine/cosmicAudio";
+import { useBrowserFullscreen } from "../hooks/useBrowserFullscreen";
 import type { PhysicsController } from "../hooks/usePhysicsWorker";
 import { useObservatoryStore } from "../state/observatoryStore";
 import { CompactScaleReadout } from "./hud/CompactScaleReadout";
@@ -111,6 +112,8 @@ export function ObservatoryHUD({
   };
 
   const ui = UI_STRINGS[locale];
+  const { supported: fullscreenSupported, isFullscreen, toggleFullscreen } =
+    useBrowserFullscreen();
 
   if (presentationMode) {
     return (
@@ -159,6 +162,23 @@ export function ObservatoryHUD({
               >
                 <Glasses size={14} />
                 <span>{ui.stereo.exitStereo}</span>
+              </button>
+            )}
+
+            {fullscreenSupported && (
+              <button
+                type="button"
+                data-testid="presentation-fullscreen-button"
+                aria-pressed={isFullscreen}
+                onClick={toggleFullscreen}
+                className={`obs-bar obs-touch-target flex items-center gap-1.5 rounded-xl px-3 py-2 text-xs transition ${
+                  isFullscreen
+                    ? "border-amber/50 text-amber-bright"
+                    : "text-ink-secondary hover:text-white"
+                }`}
+              >
+                {isFullscreen ? <Minimize size={13} /> : <Maximize size={13} />}
+                <span>{isFullscreen ? ui.exitFullscreen : ui.enterFullscreen}</span>
               </button>
             )}
 

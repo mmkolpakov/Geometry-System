@@ -130,6 +130,8 @@ export const ZH_CN_STRINGS: UIStringsSchema = {
   resetView: "重置视角",
   presentation: "纯净屏幕 (H)",
   exitPresentation: "显示面板 (Esc)",
+  enterFullscreen: "全屏显示 (F)",
+  exitFullscreen: "退出全屏 (F)",
   saveWallpaper: "保存 PNG 壁纸",
   wallpaperSaved: "已保存 PNG",
   showCaptions: "显示标注",

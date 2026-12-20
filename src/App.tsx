@@ -5,6 +5,7 @@ import { cosmicAudio, type PulseSoundKind } from "./engine/cosmicAudio";
 import { resetAudioSyncCache, syncAudioFromState } from "./engine/audioSync";
 import { ObservatoryEngine } from "./engine/ObservatoryEngine";
 import type { ScreenLabel } from "./engine/types";
+import { toggleBrowserFullscreen } from "./hooks/useBrowserFullscreen";
 import { usePhysicsWorker } from "./hooks/usePhysicsWorker";
 import {
   serializeObservatoryQuery,
@@ -267,6 +268,7 @@ export default function App() {
       else if (e.key === "2") st.setDepth("L2");
       else if (e.key === "3") st.setDepth("L3");
       else if (e.code === "KeyH" || e.code === "KeyP") st.togglePresentationMode();
+      else if (e.code === "KeyF") void toggleBrowserFullscreen();
       else if (e.code === "KeyM" && !st.presentationMode) st.toggleSagaMap();
     };
     window.addEventListener("keydown", onKeyDown);

@@ -1,6 +1,7 @@
-import { Eye, Pause, Play, RotateCcw, ZoomIn, ZoomOut } from "lucide-react";
+import { Eye, Maximize, Minimize, Pause, Play, RotateCcw, ZoomIn, ZoomOut } from "lucide-react";
 import { useShallow } from "zustand/react/shallow";
 import { UI_STRINGS } from "../../content/uiStrings";
+import { useBrowserFullscreen } from "../../hooks/useBrowserFullscreen";
 import { useObservatoryStore } from "../../state/observatoryStore";
 
 export function HudCanvasDock() {
@@ -35,6 +36,8 @@ export function HudCanvasDock() {
   );
 
   const ui = UI_STRINGS[locale];
+  const { supported: fullscreenSupported, isFullscreen, toggleFullscreen } =
+    useBrowserFullscreen();
   const hasPlayToggle =
     act === "red-coast" ||
     act === "three-suns" ||
@@ -118,6 +121,23 @@ export function HudCanvasDock() {
       >
         <Eye size={14} />
       </button>
+      {fullscreenSupported && (
+        <button
+          type="button"
+          data-testid="fullscreen-button"
+          aria-pressed={isFullscreen}
+          onClick={toggleFullscreen}
+          title={isFullscreen ? ui.exitFullscreen : ui.enterFullscreen}
+          aria-label={isFullscreen ? ui.exitFullscreen : ui.enterFullscreen}
+          className={`obs-touch-target flex items-center justify-center rounded-lg p-1.5 transition hover:bg-white/10 ${
+            isFullscreen
+              ? "text-amber-bright"
+              : "text-ink-secondary hover:text-amber-bright"
+          }`}
+        >
+          {isFullscreen ? <Minimize size={14} /> : <Maximize size={14} />}
+        </button>
+      )}
     </div>
   );
 }

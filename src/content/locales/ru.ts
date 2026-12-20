@@ -130,6 +130,8 @@ export const RU_STRINGS: UIStringsSchema = {
   resetView: "Сброс ракурса",
   presentation: "Чистый экран (H)",
   exitPresentation: "Вернуть панель (Esc)",
+  enterFullscreen: "На весь экран (F)",
+  exitFullscreen: "Выйти из полноэкранного режима (F)",
   saveWallpaper: "Сохранить PNG",
   wallpaperSaved: "Кадр сохранён",
   showCaptions: "Подписи вкл.",

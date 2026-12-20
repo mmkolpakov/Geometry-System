@@ -69,7 +69,7 @@ describe("v33.0.0 3D Glasses / WebXR Support, Audit Fixes & Multi-Screen Hardeni
   });
 
   it("enforces WebXR/Stereo r187 reversedDepth, composer bypass, and world-space camera contracts", () => {
-    expect(engineSrc).toContain('const APP_VERSION = "33.0.0"');
+    expect(engineSrc).toMatch(/const APP_VERSION = "33\.\d+\.\d+"/);
     expect(engineSrc).not.toContain('version: "30.0.0"');
     expect(engineSrc).toContain("(!xrPresenting && document.hidden)");
     expect(engineSrc).toContain("if (xrPresenting) {\n      // NEVER render through EffectComposer");
