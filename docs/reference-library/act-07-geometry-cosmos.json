@@ -1,0 +1,2044 @@
+{
+  "actNumber": "07",
+  "actId": "geometry-cosmos",
+  "title": "Gaussian Curvature, Alcubierre/Subluminal Warp (2024), GW & DESI 2026 Cosmology",
+  "generatedAt": "2026-12-20T08:54:35.007Z",
+  "counts": {
+    "total": 167,
+    "realPhoto": 95,
+    "simulationOrConcept": 17,
+    "scientificPaper": 55
+  },
+  "viewpoints": [
+    "gw-quadrupole-ripples",
+    "binary-merger-simulation",
+    "spacetime-curvature-lensing",
+    "cosmology-cmb-expansion",
+    "desi-euclid-dark-energy",
+    "accelerating-cosmos",
+    "general-relativity-metric",
+    "gauss-bonnet-holonomy",
+    "peer-reviewed-science",
+    "frontier-preprint"
+  ],
+  "entries": [
+    {
+      "id": "nasa:GSFC_20171208_Archive_e000415",
+      "category": "real-photo",
+      "viewpoint": "gw-quadrupole-ripples",
+      "source": "NASA Image & Video Library",
+      "title": "Black Holes Collide",
+      "date": "2017-12-08",
+      "center": "GSFC",
+      "previewUrl": "https://images-assets.nasa.gov/image/GSFC_20171208_Archive_e000415/GSFC_20171208_Archive_e000415~thumb.jpg",
+      "pageUrl": "https://images.nasa.gov/details/GSFC_20171208_Archive_e000415",
+      "summary": "When two black holes collide, they release massive amounts of energy in the form of gravitational waves that last a fraction of a second and can be &quot;heard&quot; throughout the universe - if you have the right instru"
+    },
+    {
+      "id": "nasa:PIA24129",
+      "category": "real-photo",
+      "viewpoint": "gw-quadrupole-ripples",
+      "source": "NASA Image & Video Library",
+      "title": "Gravity Wave Detectors",
+      "date": "2020-10-19",
+      "center": "JPL",
+      "previewUrl": "https://images-assets.nasa.gov/image/PIA24129/PIA24129~thumb.jpg",
+      "pageUrl": "https://images.nasa.gov/details/PIA24129",
+      "summary": "The biggest merger yet between two black holes produced gravity waves that were detected by gravitational wave detection systems. This analysis is the latest to come out of the international LIGO-VIRGO collaboration, whi"
+    },
+    {
+      "id": "nasa:PIA17995",
+      "category": "real-photo",
+      "viewpoint": "binary-merger-simulation",
+      "source": "NASA Image & Video Library",
+      "title": "Detectors See Gravitational Waves from Dawn of Universe",
+      "date": "2014-03-17",
+      "center": "JPL",
+      "previewUrl": "https://images-assets.nasa.gov/image/PIA17995/PIA17995~medium.jpg",
+      "pageUrl": "https://images.nasa.gov/details/PIA17995",
+      "summary": "This image shows an array of the 512 superconducting detectors used on the BICEP2 telescope at the South Pole. The technology was key to detecting the effects of gravitational waves associated with the early epoch of our"
+    },
+    {
+      "id": "nasa:PIA08257",
+      "category": "real-photo",
+      "viewpoint": "binary-merger-simulation",
+      "source": "NASA Image & Video Library",
+      "title": "Encke Waves",
+      "date": "2006-09-01",
+      "center": "JPL",
+      "previewUrl": "https://images-assets.nasa.gov/image/PIA08257/PIA08257~thumb.jpg",
+      "pageUrl": "https://images.nasa.gov/details/PIA08257",
+      "summary": "The Encke gap displays gentle waves in its inner and outer edges that are caused by gravitational tugs from the small moon Pan"
+    },
+    {
+      "id": "nasa:PIA20196",
+      "category": "simulation-or-concept",
+      "viewpoint": "binary-merger-simulation",
+      "source": "NASA Image & Video Library",
+      "title": "LISA Pathfinder Spacecraft Artist Concept",
+      "date": "2015-12-03",
+      "center": "JPL",
+      "previewUrl": "https://images-assets.nasa.gov/image/PIA20196/PIA20196~medium.jpg",
+      "pageUrl": "https://images.nasa.gov/details/PIA20196",
+      "summary": "This artist's concept shows ESA's LISA Pathfinder spacecraft, which launched on Dec. 3, 2015, from Kourou, French Guiana, will help pave the way for a mission to detect gravitational waves. LISA Pathfinder, led by the Eu"
+    },
+    {
+      "id": "nasa:PIA17994",
+      "category": "real-photo",
+      "viewpoint": "binary-merger-simulation",
+      "source": "NASA Image & Video Library",
+      "title": "Detector Suspended in Free Space",
+      "date": "2014-03-17",
+      "center": "JPL",
+      "previewUrl": "https://images-assets.nasa.gov/image/PIA17994/PIA17994~small.jpg",
+      "pageUrl": "https://images.nasa.gov/details/PIA17994",
+      "summary": "This image shows one of the NASA detectors from the BICEP2 project, developed in collaboration with the NSF. The sensors were used to make the first detection of gravitational waves in the ancient background light from t"
+    },
+    {
+      "id": "nasa:PIA18304",
+      "category": "real-photo",
+      "viewpoint": "binary-merger-simulation",
+      "source": "NASA Image & Video Library",
+      "title": "Janus the Jewel",
+      "date": "2015-02-16",
+      "center": "JPL",
+      "previewUrl": "https://images-assets.nasa.gov/image/PIA18304/PIA18304~small.jpg",
+      "pageUrl": "https://images.nasa.gov/details/PIA18304",
+      "summary": "In reality, Janus and the rings both orbit Saturn and are only weakly connected to each other through their mutual gravitational tugs. At specific locations in the rings, these gravitational tugs result in orbital resona"
+    },
+    {
+      "id": "nasa:PIA21333",
+      "category": "real-photo",
+      "viewpoint": "binary-merger-simulation",
+      "source": "NASA Image & Video Library",
+      "title": "Grooves and Kinks in the Rings",
+      "date": "2017-06-19",
+      "center": "JPL",
+      "previewUrl": "https://images-assets.nasa.gov/image/PIA21333/PIA21333~small.jpg",
+      "pageUrl": "https://images.nasa.gov/details/PIA21333",
+      "summary": "Many of the features seen in Saturn's rings are shaped by the planet's moons. This view from NASA's Cassini spacecraft shows two different effects of moons that cause waves in the A ring and kinks in a faint ringlet. The"
+    },
+    {
+      "id": "nasa:8003547",
+      "category": "simulation-or-concept",
+      "viewpoint": "binary-merger-simulation",
+      "source": "NASA Image & Video Library",
+      "title": "High Energy Astronomy Observatory (HEAO)",
+      "date": "1980-01-01",
+      "center": "MSFC",
+      "previewUrl": "https://images-assets.nasa.gov/image/8003547/8003547~medium.jpg",
+      "pageUrl": "https://images.nasa.gov/details/8003547",
+      "summary": "This x-ray photograph of the Supernova remnant Cassiopeia A, taken with the High Energy Astronomy Observatory (HEAO) 2/Einstein Observatory, shows that the regions with fast moving knots of material in the expanding shel"
+    },
+    {
+      "id": "nasa:PIA18298",
+      "category": "real-photo",
+      "viewpoint": "binary-merger-simulation",
+      "source": "NASA Image & Video Library",
+      "title": "The Shapers",
+      "date": "2015-01-26",
+      "center": "JPL",
+      "previewUrl": "https://images-assets.nasa.gov/image/PIA18298/PIA18298~small.jpg",
+      "pageUrl": "https://images.nasa.gov/details/PIA18298",
+      "summary": "Two masters of their craft are caught at work shaping Saturn's rings. Pandora (upper right) sculpts the F ring, as does nearby Prometheus (not seen in this image). Meanwhile, Daphnis is busy holding open the Keeler gap ("
+    },
+    {
+      "id": "nasa:PIA20510",
+      "category": "real-photo",
+      "viewpoint": "binary-merger-simulation",
+      "source": "NASA Image & Video Library",
+      "title": "Crash Course",
+      "date": "2016-12-19",
+      "center": "JPL",
+      "previewUrl": "https://images-assets.nasa.gov/image/PIA20510/PIA20510~small.jpg",
+      "pageUrl": "https://images.nasa.gov/details/PIA20510",
+      "summary": "It may look as though Saturn's moon Mimas is crashing through the rings in this image taken by NASA's Cassini spacecraft, but Mimas is actually 28,000 miles (45,000 kilometers) away from the rings. There is a strong conn"
+    },
+    {
+      "id": "nasa:PIA21910",
+      "category": "real-photo",
+      "viewpoint": "binary-merger-simulation",
+      "source": "NASA Image & Video Library",
+      "title": "Spitzer Observes Neutron Star Collision",
+      "date": "2017-10-16",
+      "center": "JPL",
+      "previewUrl": "https://images-assets.nasa.gov/image/PIA21910/PIA21910~small.jpg",
+      "pageUrl": "https://images.nasa.gov/details/PIA21910",
+      "summary": "NASA's Spitzer Space Telescope has provisionally detected the faint afterglow of the explosive merger of two neutron stars in the galaxy NGC 4993. The event, labeled GW170817, was initially detected in gravitational wave"
+    },
+    {
+      "id": "nasa:PIA21329",
+      "category": "real-photo",
+      "viewpoint": "binary-merger-simulation",
+      "source": "NASA Image & Video Library",
+      "title": "Waving Goodbye",
+      "date": "2017-05-30",
+      "center": "JPL",
+      "previewUrl": "https://images-assets.nasa.gov/image/PIA21329/PIA21329~small.jpg",
+      "pageUrl": "https://images.nasa.gov/details/PIA21329",
+      "summary": "Before NASA's Cassini entered its Grand Finale orbits, it acquired unprecedented views of the outer edges of the main ring system. For example, this close-up view of the Keeler Gap, which is near the outer edge of Saturn"
+    },
+    {
+      "id": "nasa:GSFC_20171208_Archive_e000151",
+      "category": "real-photo",
+      "viewpoint": "binary-merger-simulation",
+      "source": "NASA Image & Video Library",
+      "title": "Hubble Catches a Transformation in the Virgo Constellation",
+      "date": "2017-12-08",
+      "center": "GSFC",
+      "previewUrl": "https://images-assets.nasa.gov/image/GSFC_20171208_Archive_e000151/GSFC_20171208_Archive_e000151~small.jpg",
+      "pageUrl": "https://images.nasa.gov/details/GSFC_20171208_Archive_e000151",
+      "summary": "The constellation of Virgo (The Virgin) is especially rich in galaxies, due in part to the presence of a massive and gravitationally-bound collection of more than 1300 galaxies called the Virgo Cluster. One particular me"
+    },
+    {
+      "id": "nasa:PIA20063",
+      "category": "real-photo",
+      "viewpoint": "binary-merger-simulation",
+      "source": "NASA Image & Video Library",
+      "title": "Galaxy Cluster IDCS J1426",
+      "date": "2016-01-07",
+      "center": "JPL",
+      "previewUrl": "https://images-assets.nasa.gov/image/PIA20063/PIA20063~medium.jpg",
+      "pageUrl": "https://images.nasa.gov/details/PIA20063",
+      "summary": "Astronomers have made the most detailed study yet of an extremely massive young galaxy cluster using three of NASA's Great Observatories. This multi-wavelength image shows this galaxy cluster, called IDCS J1426.5+3508 (I"
+    },
+    {
+      "id": "nasa:PIA05517",
+      "category": "real-photo",
+      "viewpoint": "binary-merger-simulation",
+      "source": "NASA Image & Video Library",
+      "title": "Star Formation in Henize 206",
+      "date": "2004-03-08",
+      "center": "JPL",
+      "previewUrl": "https://images-assets.nasa.gov/image/PIA05517/PIA05517~medium.jpg",
+      "pageUrl": "https://images.nasa.gov/details/PIA05517",
+      "summary": "This image from NASA Spitzer Space Telescope, shows the wispy filamentary structure of Henize 206, is a four-color composite mosaic created by combining data from an infrared array camera IRAC. The LMC is a small satelli"
+    },
+    {
+      "id": "nasa:GSFC_20171208_Archive_e001708",
+      "category": "simulation-or-concept",
+      "viewpoint": "binary-merger-simulation",
+      "source": "NASA Image & Video Library",
+      "title": "Hubble Views a Cosmic Skyrocket",
+      "date": "2017-12-08",
+      "center": "GSFC",
+      "previewUrl": "https://images-assets.nasa.gov/image/GSFC_20171208_Archive_e001708/GSFC_20171208_Archive_e001708~medium.jpg",
+      "pageUrl": "https://images.nasa.gov/details/GSFC_20171208_Archive_e001708",
+      "summary": "NASA image release July 3, 2012 Caption: Resembling a Fourth of July skyrocket, Herbig-Haro 110 is a geyser of hot gas from a newborn star that splashes up against and ricochets off the dense core of a cloud of molecular"
+    },
+    {
+      "id": "nasa:PIA15418",
+      "category": "real-photo",
+      "viewpoint": "spacetime-curvature-lensing",
+      "source": "NASA Image & Video Library",
+      "title": "Quasar Lenses",
+      "date": "2012-03-16",
+      "center": "JPL",
+      "previewUrl": "https://images-assets.nasa.gov/image/PIA15418/PIA15418~thumb.jpg",
+      "pageUrl": "https://images.nasa.gov/details/PIA15418",
+      "summary": "NASA Hubble Space Telescope sharp view was used to look for gravitational arcs and rings which are produced when one galaxy acts as a lens to magnify and distort the appearance of another galaxy behind it."
+    },
+    {
+      "id": "nasa:hubble-spies-big-bang-frontiers_22202541749_o",
+      "category": "real-photo",
+      "viewpoint": "spacetime-curvature-lensing",
+      "source": "NASA Image & Video Library",
+      "title": "Hubble Frontier Fields view of MACSJ0717.5+3745",
+      "date": "2015-10-22",
+      "center": "GSFC",
+      "previewUrl": "https://images-assets.nasa.gov/image/hubble-spies-big-bang-frontiers_22202541749_o/hubble-spies-big-bang-frontiers_22202541749_o~small.jpg",
+      "pageUrl": "https://images.nasa.gov/details/hubble-spies-big-bang-frontiers_22202541749_o",
+      "summary": "This image from the NASA/ESA Hubble Space Telescope shows the galaxy cluster MACSJ0717.5+3745. This is one of six being studied by the Hubble Frontier Fields programme, which together have produced the deepest images of "
+    },
+    {
+      "id": "nasa:GSFC_20171208_Archive_e001983",
+      "category": "real-photo",
+      "viewpoint": "spacetime-curvature-lensing",
+      "source": "NASA Image & Video Library",
+      "title": "Galaxy Cluster Abell 1689",
+      "date": "2017-12-08",
+      "center": "GSFC",
+      "previewUrl": "https://images-assets.nasa.gov/image/GSFC_20171208_Archive_e001983/GSFC_20171208_Archive_e001983~medium.jpg",
+      "pageUrl": "https://images.nasa.gov/details/GSFC_20171208_Archive_e001983",
+      "summary": "Image release August 19, 2010 An international team of astronomers using gravitational lensing observations from the NASA/ESA Hubble Space Telescope has taken an important step forward in the quest to solve the riddle of"
+    },
+    {
+      "id": "nasa:potw1903a",
+      "category": "real-photo",
+      "viewpoint": "spacetime-curvature-lensing",
+      "source": "NASA Image & Video Library",
+      "title": "Peering into the past",
+      "date": "2019-01-21",
+      "center": "GSFC",
+      "previewUrl": "https://images-assets.nasa.gov/image/potw1903a/potw1903a~medium.jpg",
+      "pageUrl": "https://images.nasa.gov/details/potw1903a",
+      "summary": "This picture showcases a gravitational lensing system called SDSS J0928+2031. Astronomers are using NASA/ESA Hubble Space Telescope observations of this type of lensing to research how stars form and evolve in distant ga"
+    },
+    {
+      "id": "nasa:GSFC_20171208_Archive_e000791",
+      "category": "simulation-or-concept",
+      "viewpoint": "spacetime-curvature-lensing",
+      "source": "NASA Image & Video Library",
+      "title": "Hubble Sees A Smiling Lens",
+      "date": "2017-12-08",
+      "center": "GSFC",
+      "previewUrl": "https://images-assets.nasa.gov/image/GSFC_20171208_Archive_e000791/GSFC_20171208_Archive_e000791~small.jpg",
+      "pageUrl": "https://images.nasa.gov/details/GSFC_20171208_Archive_e000791",
+      "summary": "In the center of this image, taken with the NASA/ESA Hubble Space Telescope, is the galaxy cluster SDSS J1038+4849 — and it seems to be smiling. You can make out its two orange eyes and white button nose. In the case of "
+    },
+    {
+      "id": "nasa:PIA20054",
+      "category": "real-photo",
+      "viewpoint": "spacetime-curvature-lensing",
+      "source": "NASA Image & Video Library",
+      "title": "Faint Compact Galaxy in the Early Universe",
+      "date": "2015-12-03",
+      "center": "JPL",
+      "previewUrl": "https://images-assets.nasa.gov/image/PIA20054/PIA20054~medium.jpg",
+      "pageUrl": "https://images.nasa.gov/details/PIA20054",
+      "summary": "This is a Hubble Space Telescope view of a very massive cluster of galaxies, MACS J0416.1-2403, located roughly 4 billion light-years away and weighing as much as a million billion suns. The cluster's immense gravitation"
+    },
+    {
+      "id": "nasa:PIA20920",
+      "category": "real-photo",
+      "viewpoint": "spacetime-curvature-lensing",
+      "source": "NASA Image & Video Library",
+      "title": "Pandora Cluster Seen by Spitzer",
+      "date": "2016-09-28",
+      "center": "JPL",
+      "previewUrl": "https://images-assets.nasa.gov/image/PIA20920/PIA20920~small.jpg",
+      "pageUrl": "https://images.nasa.gov/details/PIA20920",
+      "summary": "This image of galaxy cluster Abell 2744, also called Pandora's Cluster, was taken by the Spitzer Space Telescope. The gravity of this galaxy cluster is strong enough that it acts as a lens to magnify images of more dista"
+    },
+    {
+      "id": "nasa:as17-145-22157",
+      "category": "real-photo",
+      "viewpoint": "spacetime-curvature-lensing",
+      "source": "NASA Image & Video Library",
+      "title": "Astronaut Harrison Schmitt uses scoop to retrieve lunar samples during EVA",
+      "date": "1972-12-12",
+      "center": "JSC",
+      "previewUrl": "https://images-assets.nasa.gov/image/as17-145-22157/as17-145-22157~medium.jpg",
+      "pageUrl": "https://images.nasa.gov/details/as17-145-22157",
+      "summary": "AS17-145-22157 (12 Dec. 1972) --- Scientist-astronaut Harrison Schmitt, Apollo 17 lunar module pilot, uses an adjustable sampling scoop to retrieve lunar samples during the second Apollo 17 extravehicular activity (EVA),"
+    },
+    {
+      "id": "nasa:STS082-S-001",
+      "category": "simulation-or-concept",
+      "viewpoint": "spacetime-curvature-lensing",
+      "source": "NASA Image & Video Library",
+      "title": "STS-82 Discovery, Orbiter Vehicle (OV-103), crew insignia",
+      "date": "1996-08-28",
+      "center": "JSC",
+      "previewUrl": "https://images-assets.nasa.gov/image/STS082-S-001/STS082-S-001~medium.jpg",
+      "pageUrl": "https://images.nasa.gov/details/STS082-S-001",
+      "summary": "STS082-S-001 (August 1996) --- STS-82 is the second mission to service the Hubble Space Telescope (HST). The central feature of the patch is HST as the crew members will see it through the space shuttle Discovery?s overh"
+    },
+    {
+      "id": "nasa:GSFC_20171208_Archive_e001152",
+      "category": "real-photo",
+      "viewpoint": "spacetime-curvature-lensing",
+      "source": "NASA Image & Video Library",
+      "title": "Hubble’s cross-section of the cosmos",
+      "date": "2017-12-08",
+      "center": "GSFC",
+      "previewUrl": "https://images-assets.nasa.gov/image/GSFC_20171208_Archive_e001152/GSFC_20171208_Archive_e001152~medium.jpg",
+      "pageUrl": "https://images.nasa.gov/details/GSFC_20171208_Archive_e001152",
+      "summary": "This new Hubble image showcases a remarkable variety of objects at different distances from us, extending back over halfway to the edge of the observable Universe. The galaxies in this image mostly lie about five billion"
+    },
+    {
+      "id": "nasa:GSFC_20171208_Archive_e001539",
+      "category": "real-photo",
+      "viewpoint": "spacetime-curvature-lensing",
+      "source": "NASA Image & Video Library",
+      "title": "Hubble Nabs Space Invaders?",
+      "date": "2017-12-08",
+      "center": "GSFC",
+      "previewUrl": "https://images-assets.nasa.gov/image/GSFC_20171208_Archive_e001539/GSFC_20171208_Archive_e001539~medium.jpg",
+      "pageUrl": "https://images.nasa.gov/details/GSFC_20171208_Archive_e001539",
+      "summary": "The gravitational field surrounding this massive cluster of galaxies, Abell 68, acts as a natural lens in space to brighten and magnify the light coming from very distant background galaxies. Like a fun house mirror, len"
+    },
+    {
+      "id": "nasa:GSFC_20171208_Archive_e001538",
+      "category": "real-photo",
+      "viewpoint": "spacetime-curvature-lensing",
+      "source": "NASA Image & Video Library",
+      "title": "Hubble Nabs Space Invaders?",
+      "date": "2017-12-08",
+      "center": "GSFC",
+      "previewUrl": "https://images-assets.nasa.gov/image/GSFC_20171208_Archive_e001538/GSFC_20171208_Archive_e001538~medium.jpg",
+      "pageUrl": "https://images.nasa.gov/details/GSFC_20171208_Archive_e001538",
+      "summary": "The gravitational field surrounding this massive cluster of galaxies, Abell 68, acts as a natural lens in space to brighten and magnify the light coming from very distant background galaxies. Like a fun house mirror, len"
+    },
+    {
+      "id": "nasa:PIA13953",
+      "category": "simulation-or-concept",
+      "viewpoint": "cosmology-cmb-expansion",
+      "source": "NASA Image & Video Library",
+      "title": "Planck Spacecraft Artist Concept",
+      "date": "2012-01-17",
+      "center": "JPL",
+      "previewUrl": "https://images-assets.nasa.gov/image/PIA13953/PIA13953~medium.jpg",
+      "pageUrl": "https://images.nasa.gov/details/PIA13953",
+      "summary": "This is an artist concept of the Planck spacecraft. Planck was launched with the Herschel spacecraft, though the two missions separated shortly after launch and operate independently from each other."
+    },
+    {
+      "id": "nasa:PIA17449",
+      "category": "simulation-or-concept",
+      "viewpoint": "cosmology-cmb-expansion",
+      "source": "NASA Image & Video Library",
+      "title": "Planck and the Cosmic Microwave Background Artist Concept",
+      "date": "2013-10-23",
+      "center": "JPL",
+      "previewUrl": "https://images-assets.nasa.gov/image/PIA17449/PIA17449~medium.jpg",
+      "pageUrl": "https://images.nasa.gov/details/PIA17449",
+      "summary": "The oldest light in the universe, called the cosmic microwave background, as observed by the Planck space telescope is shown in the oval sky map. An artist concept of Planck is next to the map."
+    },
+    {
+      "id": "nasa:PIA15228",
+      "category": "real-photo",
+      "viewpoint": "cosmology-cmb-expansion",
+      "source": "NASA Image & Video Library",
+      "title": "The Mysterious Galactic Haze seen by Planck",
+      "date": "2012-02-13",
+      "center": "JPL",
+      "previewUrl": "https://images-assets.nasa.gov/image/PIA15228/PIA15228~small.jpg",
+      "pageUrl": "https://images.nasa.gov/details/PIA15228",
+      "summary": "This all-sky image shows the spatial distribution over the whole sky of the galactic haze at 30 and 44 GHz, extracted from the Planck observations."
+    },
+    {
+      "id": "nasa:PIA12206",
+      "category": "real-photo",
+      "viewpoint": "cosmology-cmb-expansion",
+      "source": "NASA Image & Video Library",
+      "title": "Planck First Glimpse at the Universe",
+      "date": "2009-09-17",
+      "center": "JPL",
+      "previewUrl": "https://images-assets.nasa.gov/image/PIA12206/PIA12206~small.jpg",
+      "pageUrl": "https://images.nasa.gov/details/PIA12206",
+      "summary": "One of Planck first images is shown as a strip superimposed over a two dimensional projection of the whole sky as seen in visible light."
+    },
+    {
+      "id": "nasa:PIA18911",
+      "category": "real-photo",
+      "viewpoint": "cosmology-cmb-expansion",
+      "source": "NASA Image & Video Library",
+      "title": "Planck View of BICEP2/Keck Array Field",
+      "date": "2015-01-30",
+      "center": "JPL",
+      "previewUrl": "https://images-assets.nasa.gov/image/PIA18911/PIA18911~small.jpg",
+      "pageUrl": "https://images.nasa.gov/details/PIA18911",
+      "summary": "The color scale in this image from the Planck mission represents the emission from dust, a minor but crucial component that pervades our Milky Way galaxy. The texture indicates the orientation of the galactic magnetic fi"
+    },
+    {
+      "id": "nasa:PIA13239",
+      "category": "real-photo",
+      "viewpoint": "cosmology-cmb-expansion",
+      "source": "NASA Image & Video Library",
+      "title": "Planck View of the Whole Sky",
+      "date": "2010-07-06",
+      "center": "JPL",
+      "previewUrl": "https://images-assets.nasa.gov/image/PIA13239/PIA13239~small.jpg",
+      "pageUrl": "https://images.nasa.gov/details/PIA13239",
+      "summary": "This image of the microwave sky was synthesized using data spanning the range of light frequencies detected by ESA Planck. A vast portion of the sky is dominated by the diffuse emission from gas and dust in our Milky Way"
+    },
+    {
+      "id": "nasa:PIA15423",
+      "category": "simulation-or-concept",
+      "viewpoint": "cosmology-cmb-expansion",
+      "source": "NASA Image & Video Library",
+      "title": "Spitzer, Planck and Kepler Extended by NASA Artist Concept",
+      "date": "2012-04-05",
+      "center": "JPL",
+      "previewUrl": "https://images-assets.nasa.gov/image/PIA15423/PIA15423~small.jpg",
+      "pageUrl": "https://images.nasa.gov/details/PIA15423",
+      "summary": "From left to right, artist concepts of the Spitzer, Planck and Kepler space telescopes. NASA extended Spitzer and Kepler for two additional years; and the U.S. portion of Planck, a European Space Agency mission, for one "
+    },
+    {
+      "id": "nasa:PIA15227",
+      "category": "real-photo",
+      "viewpoint": "cosmology-cmb-expansion",
+      "source": "NASA Image & Video Library",
+      "title": "All-sky Image of Molecular Gas and Three Molecular Cloud Complexes seen by Planck",
+      "date": "2012-02-13",
+      "center": "JPL",
+      "previewUrl": "https://images-assets.nasa.gov/image/PIA15227/PIA15227~small.jpg",
+      "pageUrl": "https://images.nasa.gov/details/PIA15227",
+      "summary": "This all-sky image shows the distribution of carbon monoxide CO, a molecule used by astronomers to trace molecular clouds across the sky, as seen by Planck."
+    },
+    {
+      "id": "nasa:PIA15229",
+      "category": "real-photo",
+      "viewpoint": "cosmology-cmb-expansion",
+      "source": "NASA Image & Video Library",
+      "title": "Galactic Haze seen by Planck and Galactic Bubbles seen by Fermi",
+      "date": "2012-02-13",
+      "center": "JPL",
+      "previewUrl": "https://images-assets.nasa.gov/image/PIA15229/PIA15229~small.jpg",
+      "pageUrl": "https://images.nasa.gov/details/PIA15229",
+      "summary": "This all-sky image shows the distribution of the galactic haze seen by ESA Planck mission at microwave frequencies superimposed over the high-energy sky, as seen by NASA Fermi Gamma-ray Space Telescope."
+    },
+    {
+      "id": "nasa:PIA16877",
+      "category": "real-photo",
+      "viewpoint": "cosmology-cmb-expansion",
+      "source": "NASA Image & Video Library",
+      "title": "Peculiar Features in Patterns of Ancient Light",
+      "date": "2013-03-21",
+      "center": "JPL",
+      "previewUrl": "https://images-assets.nasa.gov/image/PIA16877/PIA16877~medium.jpg",
+      "pageUrl": "https://images.nasa.gov/details/PIA16877",
+      "summary": "ESA Planck mission has imaged the oldest light in our universe. The top map shows Planck all-sky map of the cosmic microwave background, whereas the bottom map shows the largest-scale features of the map."
+    },
+    {
+      "id": "nasa:PIA16880",
+      "category": "real-photo",
+      "viewpoint": "cosmology-cmb-expansion",
+      "source": "NASA Image & Video Library",
+      "title": "Through the Universe Looking Glass",
+      "date": "2013-03-21",
+      "center": "JPL",
+      "previewUrl": "https://images-assets.nasa.gov/image/PIA16880/PIA16880~thumb.jpg",
+      "pageUrl": "https://images.nasa.gov/details/PIA16880",
+      "summary": "ESA Planck has imaged the most distant light we can observe, called the cosmic microwave background, with unprecedented precision."
+    },
+    {
+      "id": "nasa:PIA18916",
+      "category": "simulation-or-concept",
+      "viewpoint": "cosmology-cmb-expansion",
+      "source": "NASA Image & Video Library",
+      "title": "Polarization of the Cosmic Microwave Background",
+      "date": "2015-02-05",
+      "center": "JPL",
+      "previewUrl": "https://images-assets.nasa.gov/image/PIA18916/PIA18916~small.jpg",
+      "pageUrl": "https://images.nasa.gov/details/PIA18916",
+      "summary": "A visualization of the polarization of the Cosmic Microwave Background, or CMB, as detected by ESA Planck satellite over the entire sky."
+    },
+    {
+      "id": "nasa:PIA16879",
+      "category": "real-photo",
+      "viewpoint": "cosmology-cmb-expansion",
+      "source": "NASA Image & Video Library",
+      "title": "The Universe, Summed Up in a Squiggly Line",
+      "date": "2013-03-21",
+      "center": "JPL",
+      "previewUrl": "https://images-assets.nasa.gov/image/PIA16879/PIA16879~small.jpg",
+      "pageUrl": "https://images.nasa.gov/details/PIA16879",
+      "summary": "This graph shows the temperature differences in the oldest light in the universe, called the cosmic microwave background, detected by ESA Planck at different distances apart on the sky."
+    },
+    {
+      "id": "nasa:PIA19330",
+      "category": "real-photo",
+      "viewpoint": "cosmology-cmb-expansion",
+      "source": "NASA Image & Video Library",
+      "title": "Astronomers Dig Up Treasure Trove of Galaxy Clusters",
+      "date": "2015-03-31",
+      "center": "JPL",
+      "previewUrl": "https://images-assets.nasa.gov/image/PIA19330/PIA19330~small.jpg",
+      "pageUrl": "https://images.nasa.gov/details/PIA19330",
+      "summary": "This map of the entire sky was captured by the European Space Agency's Planck mission. The band running through the middle corresponds to dust in our Milky Way galaxy. The black dots indicate the location of galaxy clust"
+    },
+    {
+      "id": "nasa:PIA13779",
+      "category": "real-photo",
+      "viewpoint": "cosmology-cmb-expansion",
+      "source": "NASA Image & Video Library",
+      "title": "Clumps of Cold Stuff Across the Sky",
+      "date": "2011-01-11",
+      "center": "JPL",
+      "previewUrl": "https://images-assets.nasa.gov/image/PIA13779/PIA13779~medium.jpg",
+      "pageUrl": "https://images.nasa.gov/details/PIA13779",
+      "summary": "This map illustrates the numerous star-forming clouds, called cold cores, that European Space Agency Planck observed throughout our Milky Way galaxy. Planck detected around 10,000 of these cores, thousands of which had n"
+    },
+    {
+      "id": "nasa:PIA18048",
+      "category": "real-photo",
+      "viewpoint": "cosmology-cmb-expansion",
+      "source": "NASA Image & Video Library",
+      "title": "Magnetic Map of Milky Way",
+      "date": "2014-05-06",
+      "center": "JPL",
+      "previewUrl": "https://images-assets.nasa.gov/image/PIA18048/PIA18048~small.jpg",
+      "pageUrl": "https://images.nasa.gov/details/PIA18048",
+      "summary": "The magnetic field of our Milky Way galaxy as seen by ESA Planck satellite. This image was compiled from the first all-sky observations of polarized light emitted by interstellar dust in the Milky Way."
+    },
+    {
+      "id": "nasa:PIA16873",
+      "category": "real-photo",
+      "viewpoint": "cosmology-cmb-expansion",
+      "source": "NASA Image & Video Library",
+      "title": "Best Map Ever of the Universe",
+      "date": "2013-03-21",
+      "center": "JPL",
+      "previewUrl": "https://images-assets.nasa.gov/image/PIA16873/PIA16873~medium.jpg",
+      "pageUrl": "https://images.nasa.gov/details/PIA16873",
+      "summary": "This map shows the oldest light in our universe, as detected with the greatest precision yet by ESA Planck mission. The ancient light, called the cosmic microwave background, was imprinted on the sky when the universe wa"
+    },
+    {
+      "id": "nasa:PIA18914",
+      "category": "real-photo",
+      "viewpoint": "cosmology-cmb-expansion",
+      "source": "NASA Image & Video Library",
+      "title": "Universal Matter",
+      "date": "2015-02-05",
+      "center": "JPL",
+      "previewUrl": "https://images-assets.nasa.gov/image/PIA18914/PIA18914~medium.jpg",
+      "pageUrl": "https://images.nasa.gov/details/PIA18914",
+      "summary": "Matter lying between Earth and the edge of the observable universe is shown in this all-sky map from Planck, a European Space Agency mission with important NASA contributions."
+    },
+    {
+      "id": "nasa:PIA16882",
+      "category": "simulation-or-concept",
+      "viewpoint": "cosmology-cmb-expansion",
+      "source": "NASA Image & Video Library",
+      "title": "A Journey of Light Through Space and Time",
+      "date": "2013-03-21",
+      "center": "JPL",
+      "previewUrl": "https://images-assets.nasa.gov/image/PIA16882/PIA16882~small.jpg",
+      "pageUrl": "https://images.nasa.gov/details/PIA16882",
+      "summary": "This frame from an artist animation depicts the life of a photon, or particle of light, as it travels across space and time, from the very early universe ESA Planck satellite."
+    },
+    {
+      "id": "nasa:PIA16466",
+      "category": "real-photo",
+      "viewpoint": "cosmology-cmb-expansion",
+      "source": "NASA Image & Video Library",
+      "title": "Bridging Cities of Galaxies",
+      "date": "2012-11-21",
+      "center": "JPL",
+      "previewUrl": "https://images-assets.nasa.gov/image/PIA16466/PIA16466~medium.jpg",
+      "pageUrl": "https://images.nasa.gov/details/PIA16466",
+      "summary": "Planck has discovered a bridge of hot gas that connects galaxy clusters Abell 399 lower center and Abell 401 top left. The galaxy pair is located about a billion light-years from Earth."
+    },
+    {
+      "id": "nasa:PIA16881",
+      "category": "real-photo",
+      "viewpoint": "cosmology-cmb-expansion",
+      "source": "NASA Image & Video Library",
+      "title": "Sounds of the Ancient Universe",
+      "date": "2013-03-21",
+      "center": "JPL",
+      "previewUrl": "https://images-assets.nasa.gov/image/PIA16881/PIA16881~medium.jpg",
+      "pageUrl": "https://images.nasa.gov/details/PIA16881",
+      "summary": "Tones represents sound waves that traveled through the early universe, and were later heard by ESA Planck space telescope. The primordial sound waves have been translated into frequencies we can hear."
+    },
+    {
+      "id": "nasa:PIA16875",
+      "category": "real-photo",
+      "viewpoint": "cosmology-cmb-expansion",
+      "source": "NASA Image & Video Library",
+      "title": "Map of Matter in the Universe",
+      "date": "2013-03-21",
+      "center": "JPL",
+      "previewUrl": "https://images-assets.nasa.gov/image/PIA16875/PIA16875~medium.jpg",
+      "pageUrl": "https://images.nasa.gov/details/PIA16875",
+      "summary": "This full-sky map from ESA Planck mission shows matter between Earth and the edge of the observable universe. Regions with less mass show up as lighter areas while regions with more mass are darker."
+    },
+    {
+      "id": "nasa:PIA12963",
+      "category": "real-photo",
+      "viewpoint": "cosmology-cmb-expansion",
+      "source": "NASA Image & Video Library",
+      "title": "Milky Way Dust at Different Scales",
+      "date": "2010-03-17",
+      "center": "JPL",
+      "previewUrl": "https://images-assets.nasa.gov/image/PIA12963/PIA12963~thumb.jpg",
+      "pageUrl": "https://images.nasa.gov/details/PIA12963",
+      "summary": "Filamentary structures in our Milky Way galaxy are apparent at large scales, as shown in this ESA image from Planck image, on the right, and small scales as seen the Herschel image on the left."
+    },
+    {
+      "id": "nasa:PIA16874",
+      "category": "real-photo",
+      "viewpoint": "cosmology-cmb-expansion",
+      "source": "NASA Image & Video Library",
+      "title": "The Universe Comes into Sharper Focus",
+      "date": "2013-03-21",
+      "center": "JPL",
+      "previewUrl": "https://images-assets.nasa.gov/image/PIA16874/PIA16874~medium.jpg",
+      "pageUrl": "https://images.nasa.gov/details/PIA16874",
+      "summary": "This graphic illustrates the evolution of satellites designed to measure ancient light leftover from the big bang that created our universe 13.8 billion years ago; NASA COBE Explorer left and WMAP middle, and ESA Planck "
+    },
+    {
+      "id": "nasa:PIA16692",
+      "category": "simulation-or-concept",
+      "viewpoint": "desi-euclid-dark-energy",
+      "source": "NASA Image & Video Library",
+      "title": "Euclid in Space Artist Concept",
+      "date": "2013-02-12",
+      "center": "JPL",
+      "previewUrl": "https://images-assets.nasa.gov/image/PIA16692/PIA16692~medium.jpg",
+      "pageUrl": "https://images.nasa.gov/details/PIA16692",
+      "summary": "ESA Euclid spacecraft, shown in this artist impression, is scheduled to launch in 2020 with participation from NASA."
+    },
+    {
+      "id": "nasa:PIA25783",
+      "category": "real-photo",
+      "viewpoint": "desi-euclid-dark-energy",
+      "source": "NASA Image & Video Library",
+      "title": "Euclid Spacecraft in Cleanroom",
+      "date": "2023-07-01",
+      "center": "JPL",
+      "previewUrl": "https://images-assets.nasa.gov/image/PIA25783/PIA25783~medium.jpg",
+      "pageUrl": "https://images.nasa.gov/details/PIA25783",
+      "summary": "The ESA (European Space Agency) Euclid telescope, with contributions from NASA, is shown here on Friday 23 June, being secured to the adaptor of a SpaceX Falcon 9 rocket before launch. Black solar panels line the right s"
+    },
+    {
+      "id": "nasa:9507232",
+      "category": "real-photo",
+      "viewpoint": "desi-euclid-dark-energy",
+      "source": "NASA Image & Video Library",
+      "title": "Space Shuttle Projects",
+      "date": "1995-06-06",
+      "center": "MSFC",
+      "previewUrl": "https://images-assets.nasa.gov/image/9507232/9507232~medium.jpg",
+      "pageUrl": "https://images.nasa.gov/details/9507232",
+      "summary": "The crew patch of STS-73, the second flight of the United States Microgravity Laboratory (USML-2), depicts the Space Shuttle Columbia in the vastness of space. In the foreground are the classic regular polyhedrons that w"
+    },
+    {
+      "id": "nasa:STS073-S-001",
+      "category": "simulation-or-concept",
+      "viewpoint": "desi-euclid-dark-energy",
+      "source": "NASA Image & Video Library",
+      "title": "STS-73 crew insignia",
+      "date": "1996-03-04",
+      "center": "JSC",
+      "previewUrl": "https://images-assets.nasa.gov/image/STS073-S-001/STS073-S-001~medium.jpg",
+      "pageUrl": "https://images.nasa.gov/details/STS073-S-001",
+      "summary": "STS073-S-001 (May 1995) --- The crew patch of STS-73, the second flight of the United States Microgravity Laboratory (USML-2), depicts the space shuttle Columbia in the vastness of space. In the foreground are the classi"
+    },
+    {
+      "id": "nasa:PIA14094",
+      "category": "simulation-or-concept",
+      "viewpoint": "accelerating-cosmos",
+      "source": "NASA Image & Video Library",
+      "title": "Dark Energy and Gravity: Yin and Yang of the Universe Artist Concept",
+      "date": "2011-05-19",
+      "center": "JPL",
+      "previewUrl": "https://images-assets.nasa.gov/image/PIA14094/PIA14094~medium.jpg",
+      "pageUrl": "https://images.nasa.gov/details/PIA14094",
+      "summary": "New results from NASA Galaxy Evolution Explorer and the Anglo-Australian Telescope atop Siding Spring Mountain in Australia confirm that dark energy is a smooth, uniform force that now dominates over the effects of gravi"
+    },
+    {
+      "id": "nasa:NHQ20261211_admin_0005",
+      "category": "real-photo",
+      "viewpoint": "accelerating-cosmos",
+      "source": "NASA Image & Video Library",
+      "title": "NSF-DOE Vera C. Rubin Observatory Inauguration",
+      "date": "2026-12-11",
+      "center": "KSC",
+      "previewUrl": "https://images-assets.nasa.gov/image/NHQ20261211_admin_0005/NHQ20261211_admin_0005~large.jpg",
+      "pageUrl": "https://images.nasa.gov/details/NHQ20261211_admin_0005",
+      "summary": "NASA Administrator Jared Isaacman, left; Dr. Charles Simonyi, a Microsoft technical fellow and Rubin Observatory benefactor, center; and U.S. Deputy Secretary of Energy James P. Danly, right, pose for a photograph, Frida"
+    },
+    {
+      "id": "nasa:KSC-20260830-PH-SER01_0002",
+      "category": "real-photo",
+      "viewpoint": "accelerating-cosmos",
+      "source": "NASA Image & Video Library",
+      "title": "NASA's Nancy Grace Roman Space Telescope Launch",
+      "date": "2026-08-30",
+      "center": "KSC",
+      "previewUrl": "https://images-assets.nasa.gov/image/KSC-20260830-PH-SER01_0002/KSC-20260830-PH-SER01_0002~large.jpg",
+      "pageUrl": "https://images.nasa.gov/details/KSC-20260830-PH-SER01_0002",
+      "summary": "NASA’s Nancy Grace Roman Space Telescope rises to space atop a SpaceX Falcon Heavy rocket from Launch Complex 39A at the agency’s Kennedy Space Center in Florida on Sunday, Aug. 30, 2026. The milestone begins the observa"
+    },
+    {
+      "id": "nasa:KSC-20260830-PH-SER01_0004",
+      "category": "real-photo",
+      "viewpoint": "accelerating-cosmos",
+      "source": "NASA Image & Video Library",
+      "title": "NASA's Nancy Grace Roman Space Telescope Launch",
+      "date": "2026-08-30",
+      "center": "KSC",
+      "previewUrl": "https://images-assets.nasa.gov/image/KSC-20260830-PH-SER01_0004/KSC-20260830-PH-SER01_0004~large.jpg",
+      "pageUrl": "https://images.nasa.gov/details/KSC-20260830-PH-SER01_0004",
+      "summary": "NASA’s Nancy Grace Roman Space Telescope rises to space atop a SpaceX Falcon Heavy rocket from Launch Complex 39A at the agency’s Kennedy Space Center in Florida on Sunday, Aug. 30, 2026. The milestone begins the observa"
+    },
+    {
+      "id": "nasa:KSC-20260829-PH-KLS02_0104",
+      "category": "real-photo",
+      "viewpoint": "accelerating-cosmos",
+      "source": "NASA Image & Video Library",
+      "title": "Roman Space Telescope Prelaunch News Conference",
+      "date": "2026-08-29",
+      "center": "KSC",
+      "previewUrl": "https://images-assets.nasa.gov/image/KSC-20260829-PH-KLS02_0104/KSC-20260829-PH-KLS02_0104~large.jpg",
+      "pageUrl": "https://images.nasa.gov/details/KSC-20260829-PH-KLS02_0104",
+      "summary": "Lucas Paganini, Roman telescope program executive, NASA Headquarters in Washington, participates in a prelaunch news conference for the agency’s Nancy Grace Roman Space Telescope inside the NASA News Center’s John Hollim"
+    },
+    {
+      "id": "nasa:KSC-20260830-PH-SER01_0001",
+      "category": "real-photo",
+      "viewpoint": "accelerating-cosmos",
+      "source": "NASA Image & Video Library",
+      "title": "NASA's Nancy Grace Roman Space Telescope Launch",
+      "date": "2026-08-30",
+      "center": "KSC",
+      "previewUrl": "https://images-assets.nasa.gov/image/KSC-20260830-PH-SER01_0001/KSC-20260830-PH-SER01_0001~large.jpg",
+      "pageUrl": "https://images.nasa.gov/details/KSC-20260830-PH-SER01_0001",
+      "summary": "NASA’s Nancy Grace Roman Space Telescope rises to space atop a SpaceX Falcon Heavy rocket from Launch Complex 39A at the agency’s Kennedy Space Center in Florida on Sunday, Aug. 30, 2026. The milestone begins the observa"
+    },
+    {
+      "id": "nasa:KSC-20260829-PH-KLS02_0085",
+      "category": "real-photo",
+      "viewpoint": "accelerating-cosmos",
+      "source": "NASA Image & Video Library",
+      "title": "Roman Space Telescope Prelaunch News Conference",
+      "date": "2026-08-29",
+      "center": "KSC",
+      "previewUrl": "https://images-assets.nasa.gov/image/KSC-20260829-PH-KLS02_0085/KSC-20260829-PH-KLS02_0085~large.jpg",
+      "pageUrl": "https://images.nasa.gov/details/KSC-20260829-PH-KLS02_0085",
+      "summary": "Julianna Scheiman, director, NASA Science and Dragon Programs, SpaceX, participates in a prelaunch news conference for the agency’s Nancy Grace Roman Space Telescope inside the NASA News Center’s John Holliman Auditorium"
+    },
+    {
+      "id": "nasa:KSC-20260829-PH-SPX01_0009",
+      "category": "real-photo",
+      "viewpoint": "accelerating-cosmos",
+      "source": "NASA Image & Video Library",
+      "title": "Roman Space Telescope Vertical at LC 39A",
+      "date": "2026-08-29",
+      "center": "KSC",
+      "previewUrl": "https://images-assets.nasa.gov/image/KSC-20260829-PH-SPX01_0009/KSC-20260829-PH-SPX01_0009~large.jpg",
+      "pageUrl": "https://images.nasa.gov/details/KSC-20260829-PH-SPX01_0009",
+      "summary": "NASA’s Nancy Grace Roman Space Telescope, encapsulated in the SpaceX Falcon Heavy rocket’s fairing, stands vertical on the pad at Launch Complex 39A at NASA’s Kennedy Space Center on Saturday, Aug. 29, 2026. Roman will i"
+    },
+    {
+      "id": "nasa:KSC-20260829-PH-SPX01_0011",
+      "category": "real-photo",
+      "viewpoint": "accelerating-cosmos",
+      "source": "NASA Image & Video Library",
+      "title": "Roman Space Telescope Vertical at LC 39A",
+      "date": "2026-08-29",
+      "center": "KSC",
+      "previewUrl": "https://images-assets.nasa.gov/image/KSC-20260829-PH-SPX01_0011/KSC-20260829-PH-SPX01_0011~large.jpg",
+      "pageUrl": "https://images.nasa.gov/details/KSC-20260829-PH-SPX01_0011",
+      "summary": "NASA’s Nancy Grace Roman Space Telescope, encapsulated in the SpaceX Falcon Heavy rocket’s fairing, stands vertical on the pad at Launch Complex 39A at NASA’s Kennedy Space Center on Saturday, Aug. 29, 2026. Roman will i"
+    },
+    {
+      "id": "nasa:KSC-20260830-PH-SPX02_0002",
+      "category": "real-photo",
+      "viewpoint": "accelerating-cosmos",
+      "source": "NASA Image & Video Library",
+      "title": "NASA's Nancy Grace Roman Space Telescope Liftoff, Launch Comple",
+      "date": "2026-08-30",
+      "center": "KSC",
+      "previewUrl": "https://images-assets.nasa.gov/image/KSC-20260830-PH-SPX02_0002/KSC-20260830-PH-SPX02_0002~large.jpg",
+      "pageUrl": "https://images.nasa.gov/details/KSC-20260830-PH-SPX02_0002",
+      "summary": "One of SpaceX’s Falcon Heavy side boosters that launched NASA’s Nancy Grace Roman Space Telescope from Launch Complex 39A at the agency’s Kennedy Space Center in Florida on Sunday, Aug. 30, 2026, returns to land at Landi"
+    },
+    {
+      "id": "nasa:NHQ202608300013-2",
+      "category": "real-photo",
+      "viewpoint": "accelerating-cosmos",
+      "source": "NASA Image & Video Library",
+      "title": "Nancy Grace Roman Space Telescope Launch",
+      "date": "2026-08-30",
+      "center": "HQ",
+      "previewUrl": "https://images-assets.nasa.gov/image/NHQ202608300013-2/NHQ202608300013-2~large.jpg",
+      "pageUrl": "https://images.nasa.gov/details/NHQ202608300013-2",
+      "summary": "A SpaceX Falcon Heavy rocket launches with NASA’S Nancy Grace Roman Space Telescope onboard from Launch Complex 39A, Sunday, Aug. 30, 2026, at NASA’s Kennedy Space Center in Florida. Roman will investigate dark energy an"
+    },
+    {
+      "id": "nasa:NHQ202608300017",
+      "category": "real-photo",
+      "viewpoint": "accelerating-cosmos",
+      "source": "NASA Image & Video Library",
+      "title": "Nancy Grace Roman Space Telescope Launch",
+      "date": "2026-08-30",
+      "center": "HQ",
+      "previewUrl": "https://images-assets.nasa.gov/image/NHQ202608300017/NHQ202608300017~large.jpg",
+      "pageUrl": "https://images.nasa.gov/details/NHQ202608300017",
+      "summary": "A SpaceX Falcon Heavy rocket launches with NASA’S Nancy Grace Roman Space Telescope onboard from Launch Complex 39A, Sunday, Aug. 30, 2026, at NASA’s Kennedy Space Center in Florida. Roman will investigate dark energy an"
+    },
+    {
+      "id": "nasa:KSC-20260829-PH-KLS02_0112",
+      "category": "real-photo",
+      "viewpoint": "accelerating-cosmos",
+      "source": "NASA Image & Video Library",
+      "title": "Roman Space Telescope Prelaunch News Conference",
+      "date": "2026-08-29",
+      "center": "KSC",
+      "previewUrl": "https://images-assets.nasa.gov/image/KSC-20260829-PH-KLS02_0112/KSC-20260829-PH-KLS02_0112~large.jpg",
+      "pageUrl": "https://images.nasa.gov/details/KSC-20260829-PH-KLS02_0112",
+      "summary": "Leah Martin, NASA Communications, participates in a prelaunch news conference for the agency’s Nancy Grace Roman Space Telescope inside the NASA News Center’s John Holliman Auditorium at Kennedy Space Center in Florida, "
+    },
+    {
+      "id": "nasa:NHQ202608300041",
+      "category": "real-photo",
+      "viewpoint": "accelerating-cosmos",
+      "source": "NASA Image & Video Library",
+      "title": "Nancy Grace Roman Space Telescope Launch",
+      "date": "2026-08-30",
+      "center": "HQ",
+      "previewUrl": "https://images-assets.nasa.gov/image/NHQ202608300041/NHQ202608300041~large.jpg",
+      "pageUrl": "https://images.nasa.gov/details/NHQ202608300041",
+      "summary": "A SpaceX Falcon Heavy rocket launches with NASA’S Nancy Grace Roman Space Telescope onboard from Launch Complex 39A, Sunday, Aug. 30, 2026, at NASA’s Kennedy Space Center in Florida. Roman will investigate dark energy an"
+    },
+    {
+      "id": "nasa:NHQ202608300023",
+      "category": "real-photo",
+      "viewpoint": "accelerating-cosmos",
+      "source": "NASA Image & Video Library",
+      "title": "Nancy Grace Roman Space Telescope Launch",
+      "date": "2026-08-30",
+      "center": "HQ",
+      "previewUrl": "https://images-assets.nasa.gov/image/NHQ202608300023/NHQ202608300023~large.jpg",
+      "pageUrl": "https://images.nasa.gov/details/NHQ202608300023",
+      "summary": "A SpaceX Falcon Heavy rocket launches with NASA’S Nancy Grace Roman Space Telescope onboard from Launch Complex 39A, Sunday, Aug. 30, 2026, at NASA’s Kennedy Space Center in Florida. Roman will investigate dark energy an"
+    },
+    {
+      "id": "nasa:NHQ202608300003",
+      "category": "real-photo",
+      "viewpoint": "accelerating-cosmos",
+      "source": "NASA Image & Video Library",
+      "title": "Nancy Grace Roman Space Telescope Launch",
+      "date": "2026-08-30",
+      "center": "HQ",
+      "previewUrl": "https://images-assets.nasa.gov/image/NHQ202608300003/NHQ202608300003~large.jpg",
+      "pageUrl": "https://images.nasa.gov/details/NHQ202608300003",
+      "summary": "A SpaceX Falcon Heavy rocket launches with NASA’S Nancy Grace Roman Space Telescope onboard from Launch Complex 39A, Sunday, Aug. 30, 2026, at NASA’s Kennedy Space Center in Florida. Roman will investigate dark energy an"
+    },
+    {
+      "id": "nasa:NHQ202608300009",
+      "category": "real-photo",
+      "viewpoint": "accelerating-cosmos",
+      "source": "NASA Image & Video Library",
+      "title": "Nancy Grace Roman Space Telescope Launch",
+      "date": "2026-08-30",
+      "center": "HQ",
+      "previewUrl": "https://images-assets.nasa.gov/image/NHQ202608300009/NHQ202608300009~large.jpg",
+      "pageUrl": "https://images.nasa.gov/details/NHQ202608300009",
+      "summary": "A SpaceX Falcon Heavy side booster is seen as it lands at LZ-2 following the launch of NASA’S Nancy Grace Roman Space Telescope from Launch Complex 39A, Sunday, Aug. 30, 2026, at NASA’s Kennedy Space Center in Florida. R"
+    },
+    {
+      "id": "nasa:NHQ202608300031",
+      "category": "real-photo",
+      "viewpoint": "accelerating-cosmos",
+      "source": "NASA Image & Video Library",
+      "title": "Nancy Grace Roman Space Telescope Launch",
+      "date": "2026-08-30",
+      "center": "HQ",
+      "previewUrl": "https://images-assets.nasa.gov/image/NHQ202608300031/NHQ202608300031~large.jpg",
+      "pageUrl": "https://images.nasa.gov/details/NHQ202608300031",
+      "summary": "In this black and white infrared image, a SpaceX Falcon Heavy rocket launches with NASA’S Nancy Grace Roman Space Telescope onboard from Launch Complex 39A, Sunday, Aug. 30, 2026, at NASA’s Kennedy Space Center in Florid"
+    },
+    {
+      "id": "nasa:NHQ202608290007",
+      "category": "real-photo",
+      "viewpoint": "accelerating-cosmos",
+      "source": "NASA Image & Video Library",
+      "title": "Nancy Grace Roman Space Telescope Prelaunch",
+      "date": "2026-08-29",
+      "center": "HQ",
+      "previewUrl": "https://images-assets.nasa.gov/image/NHQ202608290007/NHQ202608290007~large.jpg",
+      "pageUrl": "https://images.nasa.gov/details/NHQ202608290007",
+      "summary": "A SpaceX Falcon Heavy rocket with NASA’s Nancy Grace Roman Space Telescope, encapsulated in a protective payload fairing, is seen on the pad at Launch Complex 39A as preparations continue for launch Saturday, Aug. 29, 20"
+    },
+    {
+      "id": "nasa:NHQ202608300040",
+      "category": "real-photo",
+      "viewpoint": "accelerating-cosmos",
+      "source": "NASA Image & Video Library",
+      "title": "Nancy Grace Roman Space Telescope Launch",
+      "date": "2026-08-30",
+      "center": "HQ",
+      "previewUrl": "https://images-assets.nasa.gov/image/NHQ202608300040/NHQ202608300040~large.jpg",
+      "pageUrl": "https://images.nasa.gov/details/NHQ202608300040",
+      "summary": "A SpaceX Falcon Heavy rocket launches with NASA’S Nancy Grace Roman Space Telescope onboard from Launch Complex 39A, Sunday, Aug. 30, 2026, at NASA’s Kennedy Space Center in Florida. Roman will investigate dark energy an"
+    },
+    {
+      "id": "nasa:KSC-20260830-PH-KLS01_0091",
+      "category": "real-photo",
+      "viewpoint": "accelerating-cosmos",
+      "source": "NASA Image & Video Library",
+      "title": "Roman Space Telescope Broadcast Launch VAB Roof",
+      "date": "2026-08-30",
+      "center": "KSC",
+      "previewUrl": "https://images-assets.nasa.gov/image/KSC-20260830-PH-KLS01_0091/KSC-20260830-PH-KLS01_0091~large.jpg",
+      "pageUrl": "https://images.nasa.gov/details/KSC-20260830-PH-KLS01_0091",
+      "summary": "NASA’s Nancy Grace Roman Space Telescope rises to space atop a SpaceX Falcon Heavy rocket from Launch Complex 39A at the agency’s Kennedy Space Center in Florida on Sunday, Aug. 30, 2026. The milestone begins the observa"
+    },
+    {
+      "id": "nasa:NHQ202608300001",
+      "category": "real-photo",
+      "viewpoint": "accelerating-cosmos",
+      "source": "NASA Image & Video Library",
+      "title": "Nancy Grace Roman Space Telescope Launch",
+      "date": "2026-08-30",
+      "center": "HQ",
+      "previewUrl": "https://images-assets.nasa.gov/image/NHQ202608300001/NHQ202608300001~large.jpg",
+      "pageUrl": "https://images.nasa.gov/details/NHQ202608300001",
+      "summary": "A SpaceX Falcon Heavy rocket launches with NASA’S Nancy Grace Roman Space Telescope onboard from Launch Complex 39A, Sunday, Aug. 30, 2026, at NASA’s Kennedy Space Center in Florida. Roman will investigate dark energy an"
+    },
+    {
+      "id": "nasa:NHQ202608290005",
+      "category": "real-photo",
+      "viewpoint": "accelerating-cosmos",
+      "source": "NASA Image & Video Library",
+      "title": "Nancy Grace Roman Space Telescope Prelaunch",
+      "date": "2026-08-29",
+      "center": "HQ",
+      "previewUrl": "https://images-assets.nasa.gov/image/NHQ202608290005/NHQ202608290005~large.jpg",
+      "pageUrl": "https://images.nasa.gov/details/NHQ202608290005",
+      "summary": "NASA’s Nancy Grace Roman Space Telescope, encapsulated in a protective payload fairing atop a SpaceX Falcon Heavy rocket, is seen at sunrise, Saturday, Aug. 29, 2026, at Launch Complex 39A at NASA’s Kennedy Space Center "
+    },
+    {
+      "id": "nasa:NHQ20261211_admin_0004",
+      "category": "real-photo",
+      "viewpoint": "accelerating-cosmos",
+      "source": "NASA Image & Video Library",
+      "title": "NSF-DOE Vera C. Rubin Observatory Inauguration",
+      "date": "2026-12-11",
+      "center": "KSC",
+      "previewUrl": "https://images-assets.nasa.gov/image/NHQ20261211_admin_0004/NHQ20261211_admin_0004~large.jpg",
+      "pageUrl": "https://images.nasa.gov/details/NHQ20261211_admin_0004",
+      "summary": "NASA Administrator Jared Isaacman is seen during a tour of NSF-DOE Vera C. Rubin Observatory, Friday, Dec. 11, 2026, on Cerro Pachón in Chile. U.S., Chilean, and other international partners gathered for a two-day inaugu"
+    },
+    {
+      "id": "nasa:PIA07813",
+      "category": "real-photo",
+      "viewpoint": "general-relativity-metric",
+      "source": "NASA Image & Video Library",
+      "title": "Relative Dating Via Fractures",
+      "date": "2005-04-01",
+      "center": "JPL",
+      "previewUrl": "https://images-assets.nasa.gov/image/PIA07813/PIA07813~medium.jpg",
+      "pageUrl": "https://images.nasa.gov/details/PIA07813",
+      "summary": "Relative Dating Via Fractures"
+    },
+    {
+      "id": "nasa:PIA07922",
+      "category": "real-photo",
+      "viewpoint": "general-relativity-metric",
+      "source": "NASA Image & Video Library",
+      "title": "Opportunity Sol 446 Position, with Relative Heights",
+      "date": "2005-05-06",
+      "center": "JPL",
+      "previewUrl": "https://images-assets.nasa.gov/image/PIA07922/PIA07922~medium.jpg",
+      "pageUrl": "https://images.nasa.gov/details/PIA07922",
+      "summary": "Opportunity Sol 446 Position, with Relative Heights"
+    },
+    {
+      "id": "nasa:KSC-03pd3281",
+      "category": "real-photo",
+      "viewpoint": "general-relativity-metric",
+      "source": "NASA Image & Video Library",
+      "title": "VANDENBERG AFB, CALIF. -  In the NASA spacecraft processing facility on North Vandenberg Air Force Base, the Gravity Probe B spacecraft is seen with all four solar array panels installed.  Installing each array is a 3-day process and includes a functional deployment test.  The Gravity Probe B mission is a relativity experiment developed by NASA’s Marshall Space Flight Center, Stanford University and Lockheed Martin.  The spacecraft will test two extraordinary predictions of Albert Einstein’s general theory of relativity that he advanced in 1916: the geodetic effect (how space and time are warped by the presence of the Earth) and frame dragging (how Earth’s rotation drags space and time around with it).  Gravity Probe B consists of four sophisticated gyroscopes that will provide an almost perfect space-time reference system.  The mission will look in a precision manner for tiny changes in the direction of spin.",
+      "date": "2003-11-04",
+      "center": "KSC",
+      "previewUrl": "https://images-assets.nasa.gov/image/KSC-03pd3281/KSC-03pd3281~medium.jpg",
+      "pageUrl": "https://images.nasa.gov/details/KSC-03pd3281",
+      "summary": "VANDENBERG AFB, CALIF. - In the NASA spacecraft processing facility on North Vandenberg Air Force Base, the Gravity Probe B spacecraft is seen with all four solar array panels installed. Installing each array is a 3-day "
+    },
+    {
+      "id": "nasa:KSC-03pd3280",
+      "category": "real-photo",
+      "viewpoint": "general-relativity-metric",
+      "source": "NASA Image & Video Library",
+      "title": "VANDENBERG AFB, CALIF. -  In the NASA spacecraft processing facility on North Vandenberg Air Force Base, the Gravity Probe B spacecraft is seen with two solar array panels installed.  Installing each array is a 3-day process and includes a functional deployment test.  The Gravity Probe B mission is a relativity experiment developed by NASA’s Marshall Space Flight Center, Stanford University and Lockheed Martin.  The spacecraft will test two extraordinary predictions of Albert Einstein’s general theory of relativity that he advanced in 1916: the geodetic effect (how space and time are warped by the presence of the Earth) and frame dragging (how Earth’s rotation drags space and time around with it).  Gravity Probe B consists of four sophisticated gyroscopes that will provide an almost perfect space-time reference system.  The mission will look in a precision manner for tiny changes in the direction of spin.",
+      "date": "2003-11-04",
+      "center": "KSC",
+      "previewUrl": "https://images-assets.nasa.gov/image/KSC-03pd3280/KSC-03pd3280~medium.jpg",
+      "pageUrl": "https://images.nasa.gov/details/KSC-03pd3280",
+      "summary": "VANDENBERG AFB, CALIF. - In the NASA spacecraft processing facility on North Vandenberg Air Force Base, the Gravity Probe B spacecraft is seen with two solar array panels installed. Installing each array is a 3-day proce"
+    },
+    {
+      "id": "nasa:KSC-03pd3275",
+      "category": "real-photo",
+      "viewpoint": "general-relativity-metric",
+      "source": "NASA Image & Video Library",
+      "title": "VANDENBERG AFB, CALIF. -  In the NASA spacecraft processing facility on North Vandenberg Air Force Base, workers prepare to attach the top of a solar array panel onto the Gravity Probe B spacecraft.  Installing each array is a 3-day process and includes a functional deployment test.  The Gravity Probe B mission is a relativity experiment developed by NASA’s Marshall Space Flight Center, Stanford University and Lockheed Martin.  The spacecraft will test two extraordinary predictions of Albert Einstein’s general theory of relativity that he advanced in 1916: the geodetic effect (how space and time are warped by the presence of the Earth) and frame dragging (how Earth’s rotation drags space and time around with it).  Gravity Probe B consists of four sophisticated gyroscopes that will provide an almost perfect space-time reference system.  The mission will look in a precision manner for tiny changes in the direction of spin.",
+      "date": "2003-11-04",
+      "center": "KSC",
+      "previewUrl": "https://images-assets.nasa.gov/image/KSC-03pd3275/KSC-03pd3275~medium.jpg",
+      "pageUrl": "https://images.nasa.gov/details/KSC-03pd3275",
+      "summary": "VANDENBERG AFB, CALIF. - In the NASA spacecraft processing facility on North Vandenberg Air Force Base, workers prepare to attach the top of a solar array panel onto the Gravity Probe B spacecraft. Installing each array "
+    },
+    {
+      "id": "nasa:KSC-03pd3269",
+      "category": "real-photo",
+      "viewpoint": "general-relativity-metric",
+      "source": "NASA Image & Video Library",
+      "title": "VANDENBERG AFB, CALIF. - A worker in the NASA spacecraft processing facility on North Vandenberg Air Force Base adjust the supports on a solar array panel to be lifted and  installed on the Gravity Probe B spacecraft.  Installing each array is a 3-day process and includes a functional deployment test.  The Gravity Probe B mission is a relativity experiment developed by NASA’s Marshall Space Flight Center, Stanford University and Lockheed Martin.  The spacecraft will test two extraordinary predictions of Albert Einstein’s general theory of relativity that he advanced in 1916: the geodetic effect (how space and time are warped by the presence of the Earth) and frame dragging (how Earth’s rotation drags space and time around with it).  Gravity Probe B consists of four sophisticated gyroscopes that will provide an almost perfect space-time reference system.  The mission will look in a precision manner for tiny changes in the direction of spin.",
+      "date": "2003-11-03",
+      "center": "KSC",
+      "previewUrl": "https://images-assets.nasa.gov/image/KSC-03pd3269/KSC-03pd3269~medium.jpg",
+      "pageUrl": "https://images.nasa.gov/details/KSC-03pd3269",
+      "summary": "VANDENBERG AFB, CALIF. - A worker in the NASA spacecraft processing facility on North Vandenberg Air Force Base adjust the supports on a solar array panel to be lifted and installed on the Gravity Probe B spacecraft. Ins"
+    },
+    {
+      "id": "nasa:KSC-03pd3279",
+      "category": "real-photo",
+      "viewpoint": "general-relativity-metric",
+      "source": "NASA Image & Video Library",
+      "title": "VANDENBERG AFB, CALIF. -  In the NASA spacecraft processing facility on North Vandenberg Air Force Base, workers stand by as the balloon at right is released to lift the solar array panel into position for installation on the Gravity Probe B spacecraft.  Installing each array is a 3-day process and includes a functional deployment test.  The Gravity Probe B mission is a relativity experiment developed by NASA’s Marshall Space Flight Center, Stanford University and Lockheed Martin.  The spacecraft will test two extraordinary predictions of Albert Einstein’s general theory of relativity that he advanced in 1916: the geodetic effect (how space and time are warped by the presence of the Earth) and frame dragging (how Earth’s rotation drags space and time around with it).  Gravity Probe B consists of four sophisticated gyroscopes that will provide an almost perfect space-time reference system.  The mission will look in a precision manner for tiny changes in the direction of spin.",
+      "date": "2003-11-04",
+      "center": "KSC",
+      "previewUrl": "https://images-assets.nasa.gov/image/KSC-03pd3279/KSC-03pd3279~medium.jpg",
+      "pageUrl": "https://images.nasa.gov/details/KSC-03pd3279",
+      "summary": "VANDENBERG AFB, CALIF. - In the NASA spacecraft processing facility on North Vandenberg Air Force Base, workers stand by as the balloon at right is released to lift the solar array panel into position for installation on"
+    },
+    {
+      "id": "nasa:KSC-03pd3270",
+      "category": "real-photo",
+      "viewpoint": "general-relativity-metric",
+      "source": "NASA Image & Video Library",
+      "title": "VANDENBERG AFB, CALIF. - Workers in the NASA spacecraft processing facility on North Vandenberg Air Force Base attach a solar array panel on the Gravity Probe B spacecraft.  Installing each array is a 3-day process and includes a functional deployment test.  The Gravity Probe B mission is a relativity experiment developed by NASA’s Marshall Space Flight Center, Stanford University and Lockheed Martin.  The spacecraft will test two extraordinary predictions of Albert Einstein’s general theory of relativity that he advanced in 1916: the geodetic effect (how space and time are warped by the presence of the Earth) and frame dragging (how Earth’s rotation drags space and time around with it).  Gravity Probe B consists of four sophisticated gyroscopes that will provide an almost perfect space-time reference system.  The mission will look in a precision manner for tiny changes in the direction of spin.",
+      "date": "2003-11-03",
+      "center": "KSC",
+      "previewUrl": "https://images-assets.nasa.gov/image/KSC-03pd3270/KSC-03pd3270~medium.jpg",
+      "pageUrl": "https://images.nasa.gov/details/KSC-03pd3270",
+      "summary": "VANDENBERG AFB, CALIF. - Workers in the NASA spacecraft processing facility on North Vandenberg Air Force Base attach a solar array panel on the Gravity Probe B spacecraft. Installing each array is a 3-day process and in"
+    },
+    {
+      "id": "nasa:KSC-03pd3282",
+      "category": "real-photo",
+      "viewpoint": "general-relativity-metric",
+      "source": "NASA Image & Video Library",
+      "title": "VANDENBERG AFB, CALIF. -  In the NASA spacecraft processing facility on North Vandenberg Air Force Base,  Dr. Francis Everitt, principal investigator, and Brad Parkinson, co-principal investigator, both from Stanford University, hold one of the small gyroscopes used in the Gravity Probe B spacecraft.  The GP-B towers behind them.  The Gravity Probe B mission is a relativity experiment developed by NASA’s Marshall Space Flight Center, Stanford University and Lockheed Martin.  The spacecraft will test two extraordinary predictions of Albert Einstein’s general theory of relativity that he advanced in 1916: the geodetic effect (how space and time are warped by the presence of the Earth) and frame dragging (how Earth’s rotation drags space and time around with it).  Gravity Probe B consists of four sophisticated gyroscopes that will provide an almost perfect space-time reference system.  The mission will look in a precision manner for tiny changes in the direction of spin.",
+      "date": "2003-11-10",
+      "center": "KSC",
+      "previewUrl": "https://images-assets.nasa.gov/image/KSC-03pd3282/KSC-03pd3282~medium.jpg",
+      "pageUrl": "https://images.nasa.gov/details/KSC-03pd3282",
+      "summary": "VANDENBERG AFB, CALIF. - In the NASA spacecraft processing facility on North Vandenberg Air Force Base, Dr. Francis Everitt, principal investigator, and Brad Parkinson, co-principal investigator, both from Stanford Unive"
+    },
+    {
+      "id": "nasa:KSC-03pd3277",
+      "category": "real-photo",
+      "viewpoint": "general-relativity-metric",
+      "source": "NASA Image & Video Library",
+      "title": "VANDENBERG AFB, CALIF. -  In the NASA spacecraft processing facility on North Vandenberg Air Force Base, a worker checks the installation of a solar array panel onto the Gravity Probe B spacecraft.  Installing each array is a 3-day process and includes a functional deployment test.  The Gravity Probe B mission is a relativity experiment developed by NASA’s Marshall Space Flight Center, Stanford University and Lockheed Martin.  The spacecraft will test two extraordinary predictions of Albert Einstein’s general theory of relativity that he advanced in 1916: the geodetic effect (how space and time are warped by the presence of the Earth) and frame dragging (how Earth’s rotation drags space and time around with it).  Gravity Probe B consists of four sophisticated gyroscopes that will provide an almost perfect space-time reference system.  The mission will look in a precision manner for tiny changes in the direction of spin.",
+      "date": "2003-11-04",
+      "center": "KSC",
+      "previewUrl": "https://images-assets.nasa.gov/image/KSC-03pd3277/KSC-03pd3277~medium.jpg",
+      "pageUrl": "https://images.nasa.gov/details/KSC-03pd3277",
+      "summary": "VANDENBERG AFB, CALIF. - In the NASA spacecraft processing facility on North Vandenberg Air Force Base, a worker checks the installation of a solar array panel onto the Gravity Probe B spacecraft. Installing each array i"
+    },
+    {
+      "id": "nasa:KSC-03pd3276",
+      "category": "real-photo",
+      "viewpoint": "general-relativity-metric",
+      "source": "NASA Image & Video Library",
+      "title": "VANDENBERG AFB, CALIF. -  In the NASA spacecraft processing facility on North Vandenberg Air Force Base, workers prepare to attach the top of a solar array panel onto the Gravity Probe B spacecraft.  Installing each array is a 3-day process and includes a functional deployment test.  The Gravity Probe B mission is a relativity experiment developed by NASA’s Marshall Space Flight Center, Stanford University and Lockheed Martin.  The spacecraft will test two extraordinary predictions of Albert Einstein’s general theory of relativity that he advanced in 1916: the geodetic effect (how space and time are warped by the presence of the Earth) and frame dragging (how Earth’s rotation drags space and time around with it).  Gravity Probe B consists of four sophisticated gyroscopes that will provide an almost perfect space-time reference system.  The mission will look in a precision manner for tiny changes in the direction of spin.",
+      "date": "2003-11-04",
+      "center": "KSC",
+      "previewUrl": "https://images-assets.nasa.gov/image/KSC-03pd3276/KSC-03pd3276~medium.jpg",
+      "pageUrl": "https://images.nasa.gov/details/KSC-03pd3276",
+      "summary": "VANDENBERG AFB, CALIF. - In the NASA spacecraft processing facility on North Vandenberg Air Force Base, workers prepare to attach the top of a solar array panel onto the Gravity Probe B spacecraft. Installing each array "
+    },
+    {
+      "id": "nasa:KSC-03pd3278",
+      "category": "real-photo",
+      "viewpoint": "general-relativity-metric",
+      "source": "NASA Image & Video Library",
+      "title": "VANDENBERG AFB, CALIF. -  In the NASA spacecraft processing facility on North Vandenberg Air Force Base, a balloon gently lifts the solar array panel to be installed on the Gravity Probe B spacecraft.  Installing each array is a 3-day process and includes a functional deployment test.  The Gravity Probe B mission is a relativity experiment developed by NASA’s Marshall Space Flight Center, Stanford University and Lockheed Martin.  The spacecraft will test two extraordinary predictions of Albert Einstein’s general theory of relativity that he advanced in 1916: the geodetic effect (how space and time are warped by the presence of the Earth) and frame dragging (how Earth’s rotation drags space and time around with it).  Gravity Probe B consists of four sophisticated gyroscopes that will provide an almost perfect space-time reference system.  The mission will look in a precision manner for tiny changes in the direction of spin.",
+      "date": "2003-11-04",
+      "center": "KSC",
+      "previewUrl": "https://images-assets.nasa.gov/image/KSC-03pd3278/KSC-03pd3278~medium.jpg",
+      "pageUrl": "https://images.nasa.gov/details/KSC-03pd3278",
+      "summary": "VANDENBERG AFB, CALIF. - In the NASA spacecraft processing facility on North Vandenberg Air Force Base, a balloon gently lifts the solar array panel to be installed on the Gravity Probe B spacecraft. Installing each arra"
+    },
+    {
+      "id": "nasa:KSC-03pd3271",
+      "category": "real-photo",
+      "viewpoint": "general-relativity-metric",
+      "source": "NASA Image & Video Library",
+      "title": "VANDENBERG AFB, CALIF. -  Workers in the NASA spacecraft processing facility on North Vandenberg Air Force Base attach a solar array panel on the Gravity Probe B spacecraft.  Installing each array is a 3-day process and includes a functional deployment test.  The Gravity Probe B mission is a relativity experiment developed by NASA’s Marshall Space Flight Center, Stanford University and Lockheed Martin.  The spacecraft will test two extraordinary predictions of Albert Einstein’s general theory of relativity that he advanced in 1916: the geodetic effect (how space and time are warped by the presence of the Earth) and frame dragging (how Earth’s rotation drags space and time around with it).  Gravity Probe B consists of four sophisticated gyroscopes that will provide an almost perfect space-time reference system.  The mission will look in a precision manner for tiny changes in the direction of spin.",
+      "date": "2003-11-03",
+      "center": "KSC",
+      "previewUrl": "https://images-assets.nasa.gov/image/KSC-03pd3271/KSC-03pd3271~medium.jpg",
+      "pageUrl": "https://images.nasa.gov/details/KSC-03pd3271",
+      "summary": "VANDENBERG AFB, CALIF. - Workers in the NASA spacecraft processing facility on North Vandenberg Air Force Base attach a solar array panel on the Gravity Probe B spacecraft. Installing each array is a 3-day process and in"
+    },
+    {
+      "id": "nasa:PIA13180",
+      "category": "real-photo",
+      "viewpoint": "general-relativity-metric",
+      "source": "NASA Image & Video Library",
+      "title": "Relative Age",
+      "date": "2010-06-04",
+      "center": "JPL",
+      "previewUrl": "https://images-assets.nasa.gov/image/PIA13180/PIA13180~medium.jpg",
+      "pageUrl": "https://images.nasa.gov/details/PIA13180",
+      "summary": "In some regions of Mars the relative ages of different materials can be determined. In this image, captured by NASA 2001 Mars Odyssey, the younger lava flows of Daedalia Planum are on top of the older Terra Sirenum mater"
+    },
+    {
+      "id": "nasa:PIA22859",
+      "category": "real-photo",
+      "viewpoint": "general-relativity-metric",
+      "source": "NASA Image & Video Library",
+      "title": "Relatively Young",
+      "date": "2018-11-29",
+      "center": "JPL",
+      "previewUrl": "https://images-assets.nasa.gov/image/PIA22859/PIA22859~medium.jpg",
+      "pageUrl": "https://images.nasa.gov/details/PIA22859",
+      "summary": "This VIS image shows half of an unnamed crater in Noachis Terra. The complex rim and rough floor are indicative of a relatively young crater. With time and erosion, craters fill in with sediment, creating flatter floors "
+    },
+    {
+      "id": "nasa:jsc2022e043859",
+      "category": "real-photo",
+      "viewpoint": "general-relativity-metric",
+      "source": "NASA Image & Video Library",
+      "title": "Hi-Rel",
+      "date": "2014-01-27",
+      "center": "JSC",
+      "previewUrl": "https://images-assets.nasa.gov/image/jsc2022e043859/jsc2022e043859~medium.jpg",
+      "pageUrl": "https://images.nasa.gov/details/jsc2022e043859",
+      "summary": "The Orion team visits Hi-Rel Laboratories in Spokane, WA on Jan. 27, 2014. Part of Batch image transfer from Flickr."
+    },
+    {
+      "id": "nasa:jsc2022e043860",
+      "category": "real-photo",
+      "viewpoint": "general-relativity-metric",
+      "source": "NASA Image & Video Library",
+      "title": "Hi-Rel",
+      "date": "2014-01-27",
+      "center": "JSC",
+      "previewUrl": "https://images-assets.nasa.gov/image/jsc2022e043860/jsc2022e043860~medium.jpg",
+      "pageUrl": "https://images.nasa.gov/details/jsc2022e043860",
+      "summary": "The Orion team visits Hi-Rel Laboratories in Spokane, WA on Jan. 27, 2014. Part of Batch image transfer from Flickr."
+    },
+    {
+      "id": "nasa:jsc2022e043858",
+      "category": "real-photo",
+      "viewpoint": "general-relativity-metric",
+      "source": "NASA Image & Video Library",
+      "title": "Hi-Rel",
+      "date": "2014-01-27",
+      "center": "JSC",
+      "previewUrl": "https://images-assets.nasa.gov/image/jsc2022e043858/jsc2022e043858~medium.jpg",
+      "pageUrl": "https://images.nasa.gov/details/jsc2022e043858",
+      "summary": "The Orion team visits Hi-Rel Laboratories in Spokane, WA on Jan. 27, 2014. Part of Batch image transfer from Flickr."
+    },
+    {
+      "id": "nasa:jsc2022e043856",
+      "category": "real-photo",
+      "viewpoint": "general-relativity-metric",
+      "source": "NASA Image & Video Library",
+      "title": "Hi-Rel",
+      "date": "2014-01-27",
+      "center": "JSC",
+      "previewUrl": "https://images-assets.nasa.gov/image/jsc2022e043856/jsc2022e043856~medium.jpg",
+      "pageUrl": "https://images.nasa.gov/details/jsc2022e043856",
+      "summary": "The Orion team visits Hi-Rel Laboratories in Spokane, WA on Jan. 27, 2014. Part of Batch image transfer from Flickr."
+    },
+    {
+      "id": "nasa:jsc2022e043857",
+      "category": "real-photo",
+      "viewpoint": "general-relativity-metric",
+      "source": "NASA Image & Video Library",
+      "title": "Hi-Rel",
+      "date": "2014-01-27",
+      "center": "JSC",
+      "previewUrl": "https://images-assets.nasa.gov/image/jsc2022e043857/jsc2022e043857~medium.jpg",
+      "pageUrl": "https://images.nasa.gov/details/jsc2022e043857",
+      "summary": "The Orion team visits Hi-Rel Laboratories in Spokane, WA on Jan. 27, 2014. Part of Batch image transfer from Flickr."
+    },
+    {
+      "id": "nasa:PIA14112",
+      "category": "real-photo",
+      "viewpoint": "general-relativity-metric",
+      "source": "NASA Image & Video Library",
+      "title": "Relative Positions of Distant Spacecraft",
+      "date": "2011-04-29",
+      "center": "JPL",
+      "previewUrl": "https://images-assets.nasa.gov/image/PIA14112/PIA14112~small.jpg",
+      "pageUrl": "https://images.nasa.gov/details/PIA14112",
+      "summary": "This graphic shows the relative positions of NASA most distant spacecraft in early 2011, looking at the solar system from the side. Voyager 1 is the most distant spacecraft, 10.9 billion miles away from the sun at a nort"
+    },
+    {
+      "id": "nasa:PIA01041",
+      "category": "real-photo",
+      "viewpoint": "general-relativity-metric",
+      "source": "NASA Image & Video Library",
+      "title": "Evidence for Recent Liquid Water on Mars: Clues Regarding the Relative Youth of Martian Gullies",
+      "date": "2000-06-22",
+      "center": "JPL",
+      "previewUrl": "https://images-assets.nasa.gov/image/PIA01041/PIA01041~medium.jpg",
+      "pageUrl": "https://images.nasa.gov/details/PIA01041",
+      "summary": "Evidence for Recent Liquid Water on Mars: Clues Regarding the Relative Youth of Martian Gullies"
+    },
+    {
+      "id": "nasa:PIA00523",
+      "category": "real-photo",
+      "viewpoint": "general-relativity-metric",
+      "source": "NASA Image & Video Library",
+      "title": "Average Tropical Relative Humidity from AIRS, Dec-Feb 2002-2005",
+      "date": "2007-01-19",
+      "center": "JPL",
+      "previewUrl": "https://images-assets.nasa.gov/image/PIA00523/PIA00523~thumb.jpg",
+      "pageUrl": "https://images.nasa.gov/details/PIA00523",
+      "summary": "The average tropospheric relative humidity from the Atmospheric Infrared Sounder AIRS onboard NASA Aqua satellite for the four December-February periods during 2002 through 2005."
+    },
+    {
+      "id": "nasa:0400536",
+      "category": "real-photo",
+      "viewpoint": "general-relativity-metric",
+      "source": "NASA Image & Video Library",
+      "title": "Space Science",
+      "date": "2004-01-01",
+      "center": "MSFC",
+      "previewUrl": "https://images-assets.nasa.gov/image/0400536/0400536~medium.jpg",
+      "pageUrl": "https://images.nasa.gov/details/0400536",
+      "summary": "In this photo, the Gravity Probe B (GP-B) space vehicle is being encapsulated atop the Delta II launch vehicle. The GP-B is the relativity experiment developed at Stanford University to test two extraordinary predictions"
+    },
+    {
+      "id": "wiki:2615879",
+      "category": "simulation-or-concept",
+      "viewpoint": "gauss-bonnet-holonomy",
+      "source": "Wikimedia Commons",
+      "title": "Parallel transport sphere",
+      "previewUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/f7/Parallel_transport_sphere.svg/960px-Parallel_transport_sphere.svg.png?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+      "pageUrl": "https://commons.wikimedia.org/wiki/File:Parallel_transport_sphere.svg"
+    },
+    {
+      "id": "wiki:21262471",
+      "category": "simulation-or-concept",
+      "viewpoint": "gauss-bonnet-holonomy",
+      "source": "Wikimedia Commons",
+      "title": "Geodesic deviation on a sphere",
+      "previewUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a2/Geodesic_deviation_on_a_sphere.svg/960px-Geodesic_deviation_on_a_sphere.svg.png?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+      "pageUrl": "https://commons.wikimedia.org/wiki/File:Geodesic_deviation_on_a_sphere.svg"
+    },
+    {
+      "id": "wiki:33579691",
+      "category": "simulation-or-concept",
+      "viewpoint": "gauss-bonnet-holonomy",
+      "source": "Wikimedia Commons",
+      "title": "Parallel transport sphere2",
+      "previewUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/24/Parallel_transport_sphere2.svg/960px-Parallel_transport_sphere2.svg.png?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+      "pageUrl": "https://commons.wikimedia.org/wiki/File:Parallel_transport_sphere2.svg"
+    },
+    {
+      "id": "wiki:35124171",
+      "category": "simulation-or-concept",
+      "viewpoint": "gauss-bonnet-holonomy",
+      "source": "Wikimedia Commons",
+      "title": "Parallel Transport",
+      "previewUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/7d/Parallel_Transport.svg/960px-Parallel_Transport.svg.png?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+      "pageUrl": "https://commons.wikimedia.org/wiki/File:Parallel_Transport.svg"
+    },
+    {
+      "id": "wiki:102322171",
+      "category": "real-photo",
+      "viewpoint": "gauss-bonnet-holonomy",
+      "source": "Wikimedia Commons",
+      "title": "Quadrature of a sphere 97fb6bd5-d62a-4ded-b9c2-a648d9bc752e figure1",
+      "previewUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/b3/Quadrature_of_a_sphere_97fb6bd5-d62a-4ded-b9c2-a648d9bc752e_figure1.png/960px-Quadrature_of_a_sphere_97fb6bd5-d62a-4ded-b9c2-a648d9bc752e_figure1.png?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+      "pageUrl": "https://commons.wikimedia.org/wiki/File:Quadrature_of_a_sphere_97fb6bd5-d62a-4ded-b9c2-a648d9bc752e_figure1.png"
+    },
+    {
+      "id": "wiki:114394116",
+      "category": "real-photo",
+      "viewpoint": "gauss-bonnet-holonomy",
+      "source": "Wikimedia Commons",
+      "title": "Holonomy-vis-with-label",
+      "previewUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/f0/Holonomy-vis-with-label.png/960px-Holonomy-vis-with-label.png?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+      "pageUrl": "https://commons.wikimedia.org/wiki/File:Holonomy-vis-with-label.png"
+    },
+    {
+      "id": "wiki:125611796",
+      "category": "real-photo",
+      "viewpoint": "gauss-bonnet-holonomy",
+      "source": "Wikimedia Commons",
+      "title": "Quadrature of a sphere 97fb6bd5-d62a-4ded-b9c2-a648d9bc752e figure1 (cropped)",
+      "previewUrl": "https://upload.wikimedia.org/wikipedia/commons/2/26/Quadrature_of_a_sphere_97fb6bd5-d62a-4ded-b9c2-a648d9bc752e_figure1_%28cropped%29.png?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail_unscaled",
+      "pageUrl": "https://commons.wikimedia.org/wiki/File:Quadrature_of_a_sphere_97fb6bd5-d62a-4ded-b9c2-a648d9bc752e_figure1_(cropped).png"
+    },
+    {
+      "id": "doi:10.1016/j.dark.2025.101935",
+      "category": "scientific-paper",
+      "viewpoint": "peer-reviewed-science",
+      "source": "Physics of the Dark Universe",
+      "title": "A search for sterile neutrinos in interacting dark energy models using DESI baryon acoustic oscillations and DES supernovae data",
+      "date": "2025",
+      "citedBy": 34,
+      "authors": [
+        "Lu Feng",
+        "Tian-Nuo Li",
+        "Guo-Hong Du"
+      ],
+      "pageUrl": "https://doi.org/10.1016/j.dark.2025.101935"
+    },
+    {
+      "id": "doi:10.1051/0004-6361/202662861",
+      "category": "scientific-paper",
+      "viewpoint": "peer-reviewed-science",
+      "source": "Astronomy &amp; Astrophysics",
+      "title": "Thermodynamic parameterizations of dark energy in light of DESI DR2 baryon acoustic oscillations",
+      "date": "2026",
+      "citedBy": 0,
+      "authors": [
+        "Himanshu Chaudhary",
+        "Salvatore Capozziello",
+        "Anil Kandel"
+      ],
+      "pageUrl": "https://doi.org/10.1051/0004-6361/202662861"
+    },
+    {
+      "id": "doi:10.3847/2041-8213/ae1a64",
+      "category": "scientific-paper",
+      "viewpoint": "peer-reviewed-science",
+      "source": "The Astrophysical Journal Letters",
+      "title": "Cosmological Constraints on Nonphantom Dynamical Dark Energy with DESI Data Release 2 Baryon Acoustic Oscillations: A 3 <i>σ</i> + Lensing Anomaly",
+      "date": "2025",
+      "citedBy": 37,
+      "authors": [
+        "Shouvik Roy Choudhury",
+        "Teppei Okumura",
+        "Keiichi Umetsu"
+      ],
+      "pageUrl": "https://doi.org/10.3847/2041-8213/ae1a64"
+    },
+    {
+      "id": "doi:10.65932/car-2025-1-5",
+      "category": "scientific-paper",
+      "viewpoint": "peer-reviewed-science",
+      "source": "Cosmological and Astrobiological Review: Journal for the Study of the Universe, Life and the Natural Sciences",
+      "title": "DESI baryon acoustic oscillation measurements and the evolving dark energy hypothesis — the end of the cosmological constant?",
+      "date": "2025",
+      "citedBy": 2,
+      "authors": [
+        "Suresh Yadav"
+      ],
+      "pageUrl": "https://doi.org/10.65932/car-2025-1-5"
+    },
+    {
+      "id": "doi:10.3847/2041-8213/ad8c26",
+      "category": "scientific-paper",
+      "viewpoint": "peer-reviewed-science",
+      "source": "The Astrophysical Journal Letters",
+      "title": "Updated Cosmological Constraints in Extended Parameter Space with Planck PR4, DESI Baryon Acoustic Oscillations, and Supernovae: Dynamical Dark Energy, Neutrino Masses, Lensing Anomaly, and the Hubble Tension",
+      "date": "2024",
+      "citedBy": 140,
+      "authors": [
+        "Shouvik Roy Choudhury",
+        "Teppei Okumura"
+      ],
+      "pageUrl": "https://doi.org/10.3847/2041-8213/ad8c26"
+    },
+    {
+      "id": "doi:10.3847/2041-8213/ade1cc",
+      "category": "scientific-paper",
+      "viewpoint": "peer-reviewed-science",
+      "source": "The Astrophysical Journal Letters",
+      "title": "Cosmology in Extended Parameter Space with DESI Data Release 2 Baryon Acoustic Oscillations: A 2 <i>σ</i> + Detection of Nonzero Neutrino Masses with an Update on Dynamical Dark Energy and Lensing Anomaly",
+      "date": "2025",
+      "citedBy": 98,
+      "authors": [
+        "Shouvik Roy Choudhury"
+      ],
+      "pageUrl": "https://doi.org/10.3847/2041-8213/ade1cc"
+    },
+    {
+      "id": "doi:10.1103/physrevlett.133.251003",
+      "category": "scientific-paper",
+      "viewpoint": "peer-reviewed-science",
+      "source": "Physical Review Letters",
+      "title": "Interacting Dark Energy after DESI Baryon Acoustic Oscillation Measurements",
+      "date": "2024",
+      "citedBy": 173,
+      "authors": [
+        "William Giarè",
+        "Miguel A. Sabogal",
+        "Rafael C. Nunes"
+      ],
+      "pageUrl": "https://doi.org/10.1103/physrevlett.133.251003"
+    },
+    {
+      "id": "doi:10.1007/s11433-025-2771-5",
+      "category": "scientific-paper",
+      "viewpoint": "peer-reviewed-science",
+      "source": "Science China Physics, Mechanics &amp; Astronomy",
+      "title": "Probing the sign-changeable interaction between dark energy and dark matter with DESI baryon acoustic oscillations and DES supernovae data",
+      "date": "2025",
+      "citedBy": 80,
+      "authors": [
+        "Tian-Nuo Li",
+        "Guo-Hong Du",
+        "Yun-He Li"
+      ],
+      "pageUrl": "https://doi.org/10.1007/s11433-025-2771-5"
+    },
+    {
+      "id": "doi:10.3847/2041-8213/ae58a8",
+      "category": "scientific-paper",
+      "viewpoint": "peer-reviewed-science",
+      "source": "The Astrophysical Journal Letters",
+      "title": "ERRATUM: “Cosmology in Extended Parameter Space with DESI Data Release 2 Baryon Acoustic Oscillations: A 2 <i>σ</i> + Detection of Nonzero Neutrino Masses with an Update on Dynamical Dark Energy and Lensing Anomaly” (2025, ApJL, 986, L31)",
+      "date": "2026",
+      "citedBy": 7,
+      "authors": [
+        "Shouvik Roy Choudhury"
+      ],
+      "pageUrl": "https://doi.org/10.3847/2041-8213/ae58a8"
+    },
+    {
+      "id": "doi:10.1016/j.jheap.2024.05.005",
+      "category": "scientific-paper",
+      "viewpoint": "peer-reviewed-science",
+      "source": "Journal of High Energy Astrophysics",
+      "title": "f(T) gravity after DESI Baryon acoustic oscillation and DES supernovae 2024 data",
+      "date": "2024",
+      "citedBy": 37,
+      "authors": [
+        "Celia Escamilla-Rivera",
+        "Rodrigo Sandoval-Orozco"
+      ],
+      "pageUrl": "https://doi.org/10.1016/j.jheap.2024.05.005"
+    },
+    {
+      "id": "doi:10.1088/1361-6382/ad26aa",
+      "category": "scientific-paper",
+      "viewpoint": "peer-reviewed-science",
+      "source": "Classical and Quantum Gravity",
+      "title": "Constant velocity physical warp drive solution",
+      "date": "2024",
+      "citedBy": 12,
+      "authors": [
+        "Jared Fuchs",
+        "Christopher Helmerich",
+        "Alexey Bobrick"
+      ],
+      "pageUrl": "https://doi.org/10.1088/1361-6382/ad26aa"
+    },
+    {
+      "id": "doi:10.1088/1361-6382/ad2e42",
+      "category": "scientific-paper",
+      "viewpoint": "peer-reviewed-science",
+      "source": "Classical and Quantum Gravity",
+      "title": "Analyzing warp drive spacetimes with Warp Factory",
+      "date": "2024",
+      "citedBy": 5,
+      "authors": [
+        "Christopher Helmerich",
+        "Jared Fuchs",
+        "Alexey Bobrick"
+      ],
+      "pageUrl": "https://doi.org/10.1088/1361-6382/ad2e42"
+    },
+    {
+      "id": "doi:10.1088/1361-6382/abdf6e",
+      "category": "scientific-paper",
+      "viewpoint": "peer-reviewed-science",
+      "source": "Classical and Quantum Gravity",
+      "title": "Introducing physical warp drives",
+      "date": "2021",
+      "citedBy": 43,
+      "authors": [
+        "Alexey Bobrick",
+        "Gianni Martire"
+      ],
+      "pageUrl": "https://doi.org/10.1088/1361-6382/abdf6e"
+    },
+    {
+      "id": "doi:10.1140/epjp/s13360-021-01899-7",
+      "category": "scientific-paper",
+      "viewpoint": "peer-reviewed-science",
+      "source": "The European Physical Journal Plus",
+      "title": "Perfect fluid warp drive solutions with the cosmological constant",
+      "date": "2021",
+      "citedBy": 15,
+      "authors": [
+        "Osvaldo L. Santos-Pereira",
+        "Everton M. C. Abreu",
+        "Marcelo B. Ribeiro"
+      ],
+      "pageUrl": "https://doi.org/10.1140/epjp/s13360-021-01899-7"
+    },
+    {
+      "id": "doi:10.1211/pj.2024.1.332473",
+      "category": "scientific-paper",
+      "viewpoint": "peer-reviewed-science",
+      "source": "Pharmaceutical Journal",
+      "title": "Warp drive: conducting experiments in space allows speedy results",
+      "date": "2024",
+      "citedBy": 0,
+      "authors": [],
+      "pageUrl": "https://doi.org/10.1211/pj.2024.1.332473"
+    },
+    {
+      "id": "doi:10.4006/1.3029218",
+      "category": "scientific-paper",
+      "viewpoint": "peer-reviewed-science",
+      "source": "Physics Essays",
+      "title": "SETI, the Velocity‐of‐Light Limitation, and the Alcubierre Warp Drive: An Integrating Overview",
+      "date": "1996",
+      "citedBy": 10,
+      "authors": [
+        "H. E. Puthoff"
+      ],
+      "pageUrl": "https://doi.org/10.4006/1.3029218"
+    },
+    {
+      "id": "doi:10.1103/physrevd.62.044005",
+      "category": "scientific-paper",
+      "viewpoint": "peer-reviewed-science",
+      "source": "Physical Review D",
+      "title": "Warp drive space-time",
+      "date": "2000",
+      "citedBy": 28,
+      "authors": [
+        "Pedro F. González-Díaz"
+      ],
+      "pageUrl": "https://doi.org/10.1103/physrevd.62.044005"
+    },
+    {
+      "id": "doi:10.1103/physrevd.53.7365",
+      "category": "scientific-paper",
+      "viewpoint": "peer-reviewed-science",
+      "source": "Physical Review D",
+      "title": "Warp drive and causality",
+      "date": "1996",
+      "citedBy": 88,
+      "authors": [
+        "Allen E. Everett"
+      ],
+      "pageUrl": "https://doi.org/10.1103/physrevd.53.7365"
+    },
+    {
+      "id": "doi:10.3390/universe9040162",
+      "category": "scientific-paper",
+      "viewpoint": "peer-reviewed-science",
+      "source": "Universe",
+      "title": "A Cylindrical Optical-Space Black Hole Induced from High-Pressure Acoustics in a Dense Fluid",
+      "date": "2023",
+      "citedBy": 1,
+      "authors": [
+        "Edward A. Rietman",
+        "Brandon Melcher",
+        "Alexey Bobrick"
+      ],
+      "pageUrl": "https://doi.org/10.3390/universe9040162"
+    },
+    {
+      "id": "doi:10.1103/physrevb.84.113103",
+      "category": "scientific-paper",
+      "viewpoint": "peer-reviewed-science",
+      "source": "Physical Review B",
+      "title": "Metamaterial-based model of the Alcubierre warp drive",
+      "date": "2011",
+      "citedBy": 12,
+      "authors": [
+        "Igor I. Smolyaninov"
+      ],
+      "pageUrl": "https://doi.org/10.1103/physrevb.84.113103"
+    },
+    {
+      "id": "doi:10.1103/physrevd.108.104040",
+      "category": "scientific-paper",
+      "viewpoint": "peer-reviewed-science",
+      "source": "Physical Review D",
+      "title": "Searching for gravitational wave echoes from black hole binary events in the third observing run of LIGO, Virgo, and KAGRA collaborations",
+      "date": "2023",
+      "citedBy": 11,
+      "authors": [
+        "Nami Uchikata",
+        "Tatsuya Narikawa",
+        "Hiroyuki Nakano"
+      ],
+      "pageUrl": "https://doi.org/10.1103/physrevd.108.104040"
+    },
+    {
+      "id": "doi:10.3847/1538-4357/ae4d37",
+      "category": "scientific-paper",
+      "viewpoint": "peer-reviewed-science",
+      "source": "The Astrophysical Journal",
+      "title": "Multimessenger Constraints on LIGO/Virgo/KAGRA Gravitational-wave Binary Black Holes Merging in Active Galactic Nucleus Disks",
+      "date": "2026",
+      "citedBy": 5,
+      "authors": [
+        "T. Cabrera",
+        "A. Palmese",
+        "M. Fishbach"
+      ],
+      "pageUrl": "https://doi.org/10.3847/1538-4357/ae4d37"
+    },
+    {
+      "id": "doi:10.1103/zphk-3ld9",
+      "category": "scientific-paper",
+      "viewpoint": "peer-reviewed-science",
+      "source": "Physical Review D",
+      "title": "Search for a gravitational wave background from primordial black hole binaries using data from the first three LIGO-Virgo-KAGRA observing runs",
+      "date": "2025",
+      "citedBy": 16,
+      "authors": [
+        "Tore Boybeyi",
+        "Sebastien Clesse",
+        "Sachiko Kuroyanagi"
+      ],
+      "pageUrl": "https://doi.org/10.1103/zphk-3ld9"
+    },
+    {
+      "id": "doi:10.1063/pt.6.1.20170927a",
+      "category": "scientific-paper",
+      "viewpoint": "peer-reviewed-science",
+      "source": "Physics Today",
+      "title": "LIGO and Virgo team up to spot black hole merger",
+      "date": "2017",
+      "citedBy": 1,
+      "authors": [],
+      "pageUrl": "https://doi.org/10.1063/pt.6.1.20170927a"
+    },
+    {
+      "id": "doi:10.1103/physrevd.111.l061305",
+      "category": "scientific-paper",
+      "viewpoint": "peer-reviewed-science",
+      "source": "Physical Review D",
+      "title": "Nonparametric analysis of correlations in the binary black hole population with LIGO-Virgo-KAGRA data",
+      "date": "2025",
+      "citedBy": 36,
+      "authors": [
+        "Jack Heinzel",
+        "Matthew Mould",
+        "Salvatore Vitale"
+      ],
+      "pageUrl": "https://doi.org/10.1103/physrevd.111.l061305"
+    },
+    {
+      "id": "doi:10.3390/universe12010021",
+      "category": "scientific-paper",
+      "viewpoint": "peer-reviewed-science",
+      "source": "Universe",
+      "title": "Two-Step Localization Method for Electromagnetic Follow-Up of LIGO-Virgo-KAGRA Gravitational-Wave Triggers",
+      "date": "2026",
+      "citedBy": 1,
+      "authors": [
+        "Daniel Skorohod",
+        "Ofek Birnholtz"
+      ],
+      "pageUrl": "https://doi.org/10.3390/universe12010021"
+    },
+    {
+      "id": "doi:10.1103/physrevd.105.023004",
+      "category": "scientific-paper",
+      "viewpoint": "peer-reviewed-science",
+      "source": "Physical Review D",
+      "title": "Merger rate density of stellar-mass binary black holes from young massive clusters, open clusters, and isolated binaries: Comparisons with LIGO-Virgo-KAGRA results",
+      "date": "2022",
+      "citedBy": 15,
+      "authors": [
+        "Sambaran Banerjee"
+      ],
+      "pageUrl": "https://doi.org/10.1103/physrevd.105.023004"
+    },
+    {
+      "id": "doi:10.3847/1538-4357/ae47ea",
+      "category": "scientific-paper",
+      "viewpoint": "peer-reviewed-science",
+      "source": "The Astrophysical Journal",
+      "title": "Constraining the Fraction of LIGO/Virgo/KAGRA Binary Black Hole Merger Events Associated with Active Galactic Nucleus Flares",
+      "date": "2026",
+      "citedBy": 5,
+      "authors": [
+        "Liang-Gui 良贵 Zhu 朱",
+        "Lei 雷 He 贺",
+        "Xian 弦 Chen 陈"
+      ],
+      "pageUrl": "https://doi.org/10.3847/1538-4357/ae47ea"
+    },
+    {
+      "id": "doi:10.1134/s1063779623050192",
+      "category": "scientific-paper",
+      "viewpoint": "peer-reviewed-science",
+      "source": "Physics of Particles and Nuclei",
+      "title": "On the Primordial Binary Black Hole Mergings in LIGO-Virgo-Kagra Data",
+      "date": "2023",
+      "citedBy": 5,
+      "authors": [
+        "K. A. Postnov",
+        "N. A. Mitichkin"
+      ],
+      "pageUrl": "https://doi.org/10.1134/s1063779623050192"
+    },
+    {
+      "id": "doi:10.1103/physrevd.110.043036",
+      "category": "scientific-paper",
+      "viewpoint": "peer-reviewed-science",
+      "source": "Physical Review D",
+      "title": "Optimized search for a binary black hole merger population in LIGO-Virgo O3 data",
+      "date": "2024",
+      "citedBy": 19,
+      "authors": [
+        "Praveen Kumar",
+        "Thomas Dent"
+      ],
+      "pageUrl": "https://doi.org/10.1103/physrevd.110.043036"
+    },
+    {
+      "id": "doi:10.2307/2370251",
+      "category": "scientific-paper",
+      "viewpoint": "peer-reviewed-science",
+      "source": "American Journal of Mathematics",
+      "title": "Generalizations of Geodesic Curvature and a Theorem of Gauss Concerning Geodesic Triangles",
+      "date": "1915",
+      "citedBy": 3,
+      "authors": [
+        "Gilbert Ames Bliss"
+      ],
+      "pageUrl": "https://doi.org/10.2307/2370251"
+    },
+    {
+      "id": "doi:10.1016/0001-8708(74)90029-2",
+      "category": "scientific-paper",
+      "viewpoint": "peer-reviewed-science",
+      "source": "Advances in Mathematics",
+      "title": "The Gauss-Bonnet inequality and almost-geodesic loops",
+      "date": "1974",
+      "citedBy": 5,
+      "authors": [
+        "David D Bleecker"
+      ],
+      "pageUrl": "https://doi.org/10.1016/0001-8708(74)90029-2"
+    },
+    {
+      "id": "doi:10.1140/epjc/s10052-026-16115-y",
+      "category": "scientific-paper",
+      "viewpoint": "peer-reviewed-science",
+      "source": "The European Physical Journal C",
+      "title": "Scalarization of holonomy-corrected Schwarzschild black holes in Einstein–scalar–Gauss–Bonnet theory",
+      "date": "2026",
+      "citedBy": 0,
+      "authors": [
+        "Lu Chen",
+        "Chunxia Wang"
+      ],
+      "pageUrl": "https://doi.org/10.1140/epjc/s10052-026-16115-y"
+    },
+    {
+      "id": "doi:10.1515/ans-2018-2021",
+      "category": "scientific-paper",
+      "viewpoint": "peer-reviewed-science",
+      "source": "Advanced Nonlinear Studies",
+      "title": "Prescribing Gaussian and Geodesic Curvature on Disks",
+      "date": "2018",
+      "citedBy": 19,
+      "authors": [
+        "Sergio Cruz-Blázquez",
+        "David Ruiz"
+      ],
+      "pageUrl": "https://doi.org/10.1515/ans-2018-2021"
+    },
+    {
+      "id": "doi:10.4153/cjm-1974-060-x",
+      "category": "scientific-paper",
+      "viewpoint": "peer-reviewed-science",
+      "source": "Canadian Journal of Mathematics",
+      "title": "On Gaussian and Geodesic Curvature of Riemannian Manifolds",
+      "date": "1974",
+      "citedBy": 0,
+      "authors": [
+        "Hansklaus Rummler"
+      ],
+      "pageUrl": "https://doi.org/10.4153/cjm-1974-060-x"
+    },
+    {
+      "id": "doi:10.4310/cjm.2017.v5.n1.a2",
+      "category": "scientific-paper",
+      "viewpoint": "peer-reviewed-science",
+      "source": "Cambridge Journal of Mathematics",
+      "title": "Geodesic period integrals of eigenfunctions on Riemannian surfaces and the Gauss–Bonnet Theorem",
+      "date": "2017",
+      "citedBy": 17,
+      "authors": [
+        "Christopher D. Sogge",
+        "Yakun Xi",
+        "Cheng Zhang"
+      ],
+      "pageUrl": "https://doi.org/10.4310/cjm.2017.v5.n1.a2"
+    },
+    {
+      "id": "doi:10.4236/am.2017.89098",
+      "category": "scientific-paper",
+      "viewpoint": "peer-reviewed-science",
+      "source": "Applied Mathematics",
+      "title": "On Finding Geodesic Equation of Normal Distribution and Gaussian Curvature",
+      "date": "2017",
+      "citedBy": 0,
+      "authors": [
+        "William W. S. Chen"
+      ],
+      "pageUrl": "https://doi.org/10.4236/am.2017.89098"
+    },
+    {
+      "id": "arxiv:2606.30527v1",
+      "category": "scientific-paper-2025-2026",
+      "viewpoint": "frontier-preprint",
+      "source": "arXiv",
+      "title": "Universal distance modes from DESI BAO and Type Ia supernovae: what do cosmological rulers actually measure?",
+      "date": "2026-06-29",
+      "pageUrl": "http://arxiv.org/abs/2606.30527v1",
+      "summary": "We use an SVD decomposition of the low-redshift distance measurements from DESI BAO and three Type Ia supernova compilations to identify the leading linear directions probed by the data and to localize the tension with t"
+    },
+    {
+      "id": "arxiv:2507.01380v3",
+      "category": "scientific-paper-2025-2026",
+      "viewpoint": "frontier-preprint",
+      "source": "arXiv",
+      "title": "Comparing LambdaCDM, wCDM, and w0waCDM models with DESI DR2 BAO: Redshift-Resolved Diagnostics and the Role of rd",
+      "date": "2025-07-02",
+      "pageUrl": "http://arxiv.org/abs/2507.01380v3",
+      "summary": "We reanalyze DESI DR2 baryon acoustic oscillation (BAO) measurements to compare LambdaCDM, wCDM, and w0waCDM. Using DM/rd, DH/rd in seven redshift bins, we reconstruct the covariance and run Markov Chain Monte Carlo in O"
+    },
+    {
+      "id": "arxiv:2612.23057v1",
+      "category": "scientific-paper-2025-2026",
+      "viewpoint": "frontier-preprint",
+      "source": "arXiv",
+      "title": "New Perspective on Warp Drive Spacetimes: Energy Redistribution in $f(R)$ Gravity",
+      "date": "2026-12-05",
+      "pageUrl": "http://arxiv.org/abs/2612.23057v1",
+      "summary": "We examine the influence of modified gravitational dynamics on the energy-density distribution of the Alcubierre warp-drive spacetime in metric $f(R)$ gravity. We consider the Starobinsky model and derive a closed-form e"
+    },
+    {
+      "id": "arxiv:2609.36211v1",
+      "category": "scientific-paper-2025-2026",
+      "viewpoint": "frontier-preprint",
+      "source": "arXiv",
+      "title": "Zero expansion is not free: the sharp minimum of Eulerian negative energy in Natário warp drives",
+      "date": "2026-09-28",
+      "pageUrl": "http://arxiv.org/abs/2609.36211v1",
+      "summary": "Natário's warp drive replaces the contraction and expansion of the Alcubierre bubble by a divergence-free shift. We determine exactly how much Eulerian negative energy this construction requires. For the Lobo-Visser volu"
+    },
+    {
+      "id": "arxiv:2609.05554v1",
+      "category": "scientific-paper-2025-2026",
+      "viewpoint": "frontier-preprint",
+      "source": "arXiv",
+      "title": "Quantum-gravity-inspired Alcubierre warp-drive geometries",
+      "date": "2026-09-03",
+      "pageUrl": "http://arxiv.org/abs/2609.05554v1",
+      "summary": "String T-duality, through its correspondence with path-integral duality, endows the low-energy propagator with a zero-point length $l_0=2π\\sqrt{α'}$ that softens the short-distance behavior of gravitational fields. Motiv"
+    },
+    {
+      "id": "arxiv:2608.08213v2",
+      "category": "scientific-paper-2025-2026",
+      "viewpoint": "frontier-preprint",
+      "source": "arXiv",
+      "title": "Exploring Particle Geodesics in a Warp Drive Spacetime",
+      "date": "2026-08-08",
+      "pageUrl": "http://arxiv.org/abs/2608.08213v2",
+      "summary": "Although the Alcubierre Warp Drive is theoretically capable of providing faster-than-light travel, it may be difficult to use for this purpose. But is it useful for slower-than-light travel? We begin by observing the tha"
+    },
+    {
+      "id": "arxiv:2605.03653v1",
+      "category": "scientific-paper-2025-2026",
+      "viewpoint": "frontier-preprint",
+      "source": "arXiv",
+      "title": "Novel Realizations of Warp Drive Spacetimes as Solutions of General Relativity",
+      "date": "2026-05-05",
+      "pageUrl": "http://arxiv.org/abs/2605.03653v1",
+      "summary": "We first take a closer look at the original warp drive proposal by Alcubierre, examine its kinematics in the context of a covariant 3+1 setting, and explain some drawbacks of this construction. In this model, changes of "
+    },
+    {
+      "id": "arxiv:2512.20738v1",
+      "category": "scientific-paper-2025-2026",
+      "viewpoint": "frontier-preprint",
+      "source": "arXiv",
+      "title": "Visualization and analysis of the curvature invariants in the Alcubierre warp-drive spacetime",
+      "date": "2025-12-23",
+      "pageUrl": "http://arxiv.org/abs/2512.20738v1",
+      "summary": "In the Alcubierre warp-drive spacetime, we investigate the following scalar curvature invariants: the scalar $I$, derived from a quadratic contraction of the Weyl tensor, the trace $R$ of the Ricci tensor, and the quadra"
+    },
+    {
+      "id": "arxiv:2512.19837v1",
+      "category": "scientific-paper-2025-2026",
+      "viewpoint": "frontier-preprint",
+      "source": "arXiv",
+      "title": "A Closer Look at Natário's Zero-Expansion Warp Drive",
+      "date": "2025-12-22",
+      "pageUrl": "http://arxiv.org/abs/2512.19837v1",
+      "summary": "We conduct a detailed analysis of Nat'{a}rio's ``zero-expansion'' warp drive spacetime, focusing on scalar curvature invariants within the 3+1 formalism. This paper has four primary objectives: First, we establish the Pe"
+    },
+    {
+      "id": "arxiv:2512.18008v1",
+      "category": "scientific-paper-2025-2026",
+      "viewpoint": "frontier-preprint",
+      "source": "arXiv",
+      "title": "A warp drive with predominantly positive invariant energy density and global Hawking-Ellis Type I",
+      "date": "2025-12-19",
+      "pageUrl": "http://arxiv.org/abs/2512.18008v1",
+      "summary": "We present the first fully explicit, continuous, analytically derived warp-drive spacetime within General Relativity whose shift-vector flow is kinematically irrotational. Building on Santiago \\emph{et al.} that scalar-p"
+    },
+    {
+      "id": "arxiv:2512.12541v1",
+      "category": "scientific-paper-2025-2026",
+      "viewpoint": "frontier-preprint",
+      "source": "arXiv",
+      "title": "Matching the Alcubierre and Minkowski spacetimes",
+      "date": "2025-12-14",
+      "pageUrl": "http://arxiv.org/abs/2512.12541v1",
+      "summary": "This work analyzes the Darmois junction conditions matching an interior Alcubierre warp drive spacetime to an exterior Minkowski geometry. The joining hypersurface requires that the shift vector of the warp drive spaceti"
+    },
+    {
+      "id": "arxiv:2511.18251v1",
+      "category": "scientific-paper-2025-2026",
+      "viewpoint": "frontier-preprint",
+      "source": "arXiv",
+      "title": "Violations of the Weak Energy Condition for Lentz Warp Drives",
+      "date": "2025-11-23",
+      "pageUrl": "http://arxiv.org/abs/2511.18251v1",
+      "summary": "Warp drive spacetimes capable of superluminal transportation, were first introduced in 1994 by Miguel Alcubierre and then generalized by others. These spacetimes violated the Weak Energy Condition (WEC). Lentz proposed a"
+    },
+    {
+      "id": "arxiv:2510.11836v3",
+      "category": "scientific-paper-2025-2026",
+      "viewpoint": "frontier-preprint",
+      "source": "arXiv",
+      "title": "Shift vector sign reversal in the Alcubierre warp drive spacetime geometry and nonlinear Burgers-type dynamics",
+      "date": "2025-10-13",
+      "pageUrl": "http://arxiv.org/abs/2510.11836v3",
+      "summary": "This work investigates a sign reversal of the shift vector in the Alcubierre Warp Drive geometry and its effect on the nonlinear reduced structure of the Einstein equations. Previous analyses showed that Burgers-type equ"
+    },
+    {
+      "id": "arxiv:2508.20348v1",
+      "category": "scientific-paper-2025-2026",
+      "viewpoint": "frontier-preprint",
+      "source": "arXiv",
+      "title": "The Warp Drive: Superluminal Travel within General Relativity",
+      "date": "2025-08-28",
+      "pageUrl": "http://arxiv.org/abs/2508.20348v1",
+      "summary": "In 1994, Miguel Alcubierre proposed that the well-known special relativistic limitation that particles cannot travel with velocities higher than light speed can be bypassed when such trips are considered globally within "
+    },
+    {
+      "id": "arxiv:2407.18993v2",
+      "category": "scientific-paper-2025-2026",
+      "viewpoint": "frontier-preprint",
+      "source": "arXiv",
+      "title": "Looping back to the past through free fall in a controlled warp drive spacetime",
+      "date": "2024-07-26",
+      "pageUrl": "http://arxiv.org/abs/2407.18993v2",
+      "summary": "We present a modification to a 'rotating' version of the dynamical Alcubierre spacetime, which was previously shown to permit closed timelike curves. We find that if the effective rotation rate is made dependent on the s"
+    },
+    {
+      "id": "arxiv:2406.02466v2",
+      "category": "scientific-paper-2025-2026",
+      "viewpoint": "frontier-preprint",
+      "source": "arXiv",
+      "title": "What no one has seen before: gravitational waveforms from warp drive collapse",
+      "date": "2024-06-04",
+      "pageUrl": "http://arxiv.org/abs/2406.02466v2",
+      "summary": "Despite originating in science fiction, warp drives have a concrete description in general relativity, with Alcubierre first proposing a spacetime metric that supported faster-than-light travel. Whilst there are numerous"
+    },
+    {
+      "id": "arxiv:2405.02709v1",
+      "category": "scientific-paper-2025-2026",
+      "viewpoint": "frontier-preprint",
+      "source": "arXiv",
+      "title": "Constant Velocity Physical Warp Drive Solution",
+      "date": "2024-05-04",
+      "pageUrl": "http://arxiv.org/abs/2405.02709v1",
+      "summary": "Warp drives are exotic solutions of general relativity that offer novel means of transportation. In this study, we present a solution for a constant-velocity subluminal warp drive that satisfies all of the energy conditi"
+    },
+    {
+      "id": "arxiv:2404.15948v3",
+      "category": "scientific-paper-2025-2026",
+      "viewpoint": "frontier-preprint",
+      "source": "arXiv",
+      "title": "Warp Drives and Martel-Poisson charts",
+      "date": "2024-04-24",
+      "pageUrl": "http://arxiv.org/abs/2404.15948v3",
+      "summary": "We extend the construction of Alcubierre-Natário class of warp drives to an infinite class of spacetimes with similar properties. This is achieved by utilising the Martel-Poisson charts which closely resembles the Weak P"
+    }
+  ]
+}

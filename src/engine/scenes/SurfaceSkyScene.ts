@@ -57,17 +57,17 @@ function terrainHeightAt(x: number, z: number): number {
   const xInCorridor = 1 - THREE.MathUtils.smoothstep(Math.abs(x), 34.0, 48.0);
   const corridorPlain = zInCorridor * xInCorridor;
 
-  // Sculptural wind-swept S-curved desert dunes across foreground (z in [-13, +11]), smoothly flat at colonnade z = -20
+  // Sculptural wind-swept S-curved desert dunes across foreground (z in [-15, +12]), smoothly flat at colonnade z = -20
   const fgDuneMask =
-    THREE.MathUtils.smoothstep(z, -16.5, -10.5) *
+    THREE.MathUtils.smoothstep(z, -16.8, -11.2) *
     (1 - THREE.MathUtils.smoothstep(z, 9.5, 13.5)) *
-    (1 - THREE.MathUtils.smoothstep(Math.abs(x), 24.0, 38.0));
-  const dunePhaseA = x * 0.145 + z * 0.245 + Math.sin(z * 0.18 + 0.5) * 1.15;
-  const dunePhaseB = x * 0.095 - z * 0.195 + Math.cos(x * 0.12 - 0.3) * 0.85;
-  const fgRidge1 = Math.pow(0.5 + 0.5 * Math.sin(dunePhaseA), 1.65) * 0.52;
-  const fgRidge2 = Math.pow(0.5 + 0.5 * Math.cos(dunePhaseB), 1.85) * 0.34;
-  const fgSlipFace = (1 - Math.abs(Math.sin(dunePhaseA * 0.5 + 0.4))) * 0.24;
-  const fgDunes = (fgRidge1 + fgRidge2 + fgSlipFace - 0.38) * fgDuneMask;
+    (1 - THREE.MathUtils.smoothstep(Math.abs(x), 26.0, 40.0));
+  const dunePhaseA = x * 0.165 + z * 0.275 + Math.sin(z * 0.19 + 0.5) * 1.25;
+  const dunePhaseB = x * 0.11 - z * 0.22 + Math.cos(x * 0.14 - 0.3) * 0.92;
+  const fgRidge1 = Math.pow(0.5 + 0.5 * Math.sin(dunePhaseA), 1.45) * 0.92;
+  const fgRidge2 = Math.pow(0.5 + 0.5 * Math.cos(dunePhaseB), 1.65) * 0.58;
+  const fgSlipFace = (1 - Math.abs(Math.sin(dunePhaseA * 0.5 + 0.4))) * 0.42;
+  const fgDunes = (fgRidge1 + fgRidge2 + fgSlipFace - 0.68) * fgDuneMask;
   const outerRelief =
     basinBlend * (oct1 + oct2 + oct3 + ridgeCrease + bowl) * (1 - corridorPlain * 0.92);
   let h = micro + sandRipple * 0.65 + fgDunes + outerRelief;
@@ -170,7 +170,7 @@ export class SurfaceSkyScene implements ISceneController {
   private disposed = false;
   private surfaceLastPreset = "";
   private lastSimTime = 0;
-  private lastAimCounter = 0;
+  private lastAimCounter = -1;
   private lastShadowX = 0;
   private lastShadowY = 0;
   private lastShadowZ = 0;
@@ -378,17 +378,17 @@ export class SurfaceSkyScene implements ISceneController {
     planeGeo.computeVertexNormals();
 
     this.surfaceTerrainMat = new THREE.MeshPhysicalMaterial({
-      color: "#f6e4bc",
+      color: "#f2dba6",
       map: assets.terrainPBR.map,
       normalMap: assets.terrainPBR.normalMap,
-      normalScale: new THREE.Vector2(1.45, 1.45),
+      normalScale: new THREE.Vector2(2.05, 2.05),
       roughnessMap: assets.terrainPBR.roughnessMap,
       vertexColors: true,
-      roughness: 0.92,
+      roughness: 0.86,
       metalness: 0.0,
-      specularIntensity: 0.12,
-      ior: 1.40,
-      envMapIntensity: 0.12,
+      specularIntensity: 0.24,
+      ior: 1.44,
+      envMapIntensity: 0.10,
     });
     const terrain = new THREE.Mesh(planeGeo, this.surfaceTerrainMat);
     terrain.receiveShadow = true;
@@ -698,10 +698,10 @@ export class SurfaceSkyScene implements ISceneController {
       tierGeo.dispose();
     }
 
-    // Terraced stone steps framing Rehydration Basin rim (outside frontal colonnade corridor)
+    // Terraced stone steps framing Rehydration Basin rim (sunk cleanly behind observer plaza, outside frontal dune vista)
     const lakeStep = new THREE.RingGeometry(6.3, 7.6, 36, 1, Math.PI * 0.75, Math.PI * 1.5);
     lakeStep.rotateX(-Math.PI / 2);
-    pushPart(envStoneParts, lakeStep, 0, -0.05, 25.5);
+    pushPart(envStoneParts, lakeStep, 0, -0.32, 34.0);
     lakeStep.dispose();
 
     // Dehydration Scroll Storage Vaults recessed into distant outer flank ridges (well outside colonnade vista)
@@ -726,13 +726,13 @@ export class SurfaceSkyScene implements ISceneController {
     const plinthPadGeo = new THREE.BoxGeometry(2.68, 0.22, 0.92);
     const crossbarGeo = new THREE.CylinderGeometry(0.042, 0.042, 2.65, 10);
     crossbarGeo.rotateZ(Math.PI / 2);
-    const wireGeo = new THREE.CylinderGeometry(0.013, 0.013, 3.15, 6);
-    const bobGeo = new THREE.SphereGeometry(0.36, 18, 14);
+    const wireGeo = new THREE.CylinderGeometry(0.015, 0.015, 3.15, 6);
+    const bobGeo = new THREE.SphereGeometry(0.42, 18, 14);
     const dustPuffMat = new THREE.SpriteMaterial({
       map: assets.coronaTex,
-      color: "#d9b97a",
+      color: "#c8a363",
       transparent: true,
-      opacity: 0.32,
+      opacity: 0.44,
       depthWrite: false,
     });
     const wingPosMatrix = new THREE.Matrix4();
@@ -846,7 +846,7 @@ export class SurfaceSkyScene implements ISceneController {
 
     this.group.add(monumentGroup);
 
-    this.surfaceHemiLight = new THREE.HemisphereLight("#e8c88c", "#4b361e", 0.52);
+    this.surfaceHemiLight = new THREE.HemisphereLight("#e4c07a", "#322212", 0.42);
     this.group.add(this.surfaceHemiLight);
 
     const temps = [5850, 4300, 7900];
@@ -855,15 +855,15 @@ export class SurfaceSkyScene implements ISceneController {
     this.shadowKeyLight = new THREE.DirectionalLight("#ffffff", 0);
     this.shadowKeyLight.castShadow = true;
     this.shadowKeyLight.shadow.mapSize.set(shadowSize, shadowSize);
-    this.shadowKeyLight.shadow.radius = 1.6;
+    this.shadowKeyLight.shadow.radius = 1.4;
     this.shadowKeyLight.shadow.camera.near = 2;
-    this.shadowKeyLight.shadow.camera.far = 110;
-    this.shadowKeyLight.shadow.camera.left = -34;
-    this.shadowKeyLight.shadow.camera.right = 34;
+    this.shadowKeyLight.shadow.camera.far = 115;
+    this.shadowKeyLight.shadow.camera.left = -38;
+    this.shadowKeyLight.shadow.camera.right = 38;
     this.shadowKeyLight.shadow.camera.top = 24;
-    this.shadowKeyLight.shadow.camera.bottom = -16;
+    this.shadowKeyLight.shadow.camera.bottom = -26;
     this.shadowKeyLight.shadow.bias = 0.00035;
-    this.shadowKeyLight.shadow.normalBias = 0.075;
+    this.shadowKeyLight.shadow.normalBias = 0.055;
     const sk = this.shadowKeyLight;
     sk.shadow.camera.updateProjectionMatrix();
     this.shadowKeyLight.target.position.set(0, 0, pyrZ);
@@ -1003,10 +1003,10 @@ export class SurfaceSkyScene implements ISceneController {
       }
       const best = sky.stars[bestIdx];
       this.surfaceYawOffsetRad = best
-        ? THREE.MathUtils.degToRad(best.azimuthDeg - 13.5)
+        ? THREE.MathUtils.degToRad(best.azimuthDeg - 10.5)
         : 0;
-      const altDeg = best?.altitudeDeg ?? 16.5;
-      this.surfaceAltOffsetDeg = THREE.MathUtils.clamp(altDeg, 14.5, 18.5) - altDeg;
+      const altDeg = best?.altitudeDeg ?? 14.5;
+      this.surfaceAltOffsetDeg = THREE.MathUtils.clamp(altDeg, 12.8, 16.0) - altDeg;
       if (Math.abs(state.surfaceSkyAltOffsetDeg - this.surfaceAltOffsetDeg) > 1e-4) {
         useObservatoryStore.getState().patch({
           surfaceSkyAltOffsetDeg: this.surfaceAltOffsetDeg,
@@ -1199,9 +1199,13 @@ export class SurfaceSkyScene implements ISceneController {
     if (state.surfaceAimCounter !== this.lastAimCounter && state.surfaceAimTarget) {
       this.lastAimCounter = state.surfaceAimCounter;
       if (state.surfaceAimTarget === "ziggurat") {
-        ctx.aimCameraAtDirection(this.tmpPos.set(0, 0.04, -1).normalize(), 56);
+        const obsPos = new THREE.Vector3(...this.camera.pos);
+        ctx.aimCameraAtDirection(this.tmpPos.set(0, 0.035, -1).normalize(), 54, obsPos);
       } else if (state.surfaceAimTarget === "colonnade") {
-        ctx.aimCameraAtDirection(this.tmpPos.set(0.32, 0.05, -0.94).normalize(), 40);
+        // Dramatic perspective looking down the right stone pendulum colonnade toward the Great Pyramid
+        const alleyPos = new THREE.Vector3(29.8, 2.35, -16.8);
+        const lookAtPyr = this.tmpPos.set(0.0, 3.35, -25.0).sub(alleyPos).normalize();
+        ctx.aimCameraAtDirection(lookAtPyr, 44, alleyPos);
       } else {
         const sunIdx = state.surfaceAimTarget === "sun-0" ? 0 : state.surfaceAimTarget === "sun-1" ? 1 : 2;
         const targetDir = this.smoothSkyDirs[sunIdx];
@@ -1226,8 +1230,8 @@ export class SurfaceSkyScene implements ISceneController {
     }
     this.fog.color.multiplyScalar(0.18 + 0.82 * daylight);
     // Restrained ambient fill preserves dramatic backlit pyramid & monolith chiaroscuro silhouettes
-    this.surfaceHemiLight.intensity = 0.44 + 0.46 * daylight;
-    this.surfaceHemiLight.color.copy(this.fog.color).lerp(this.tmpColB, 0.52);
+    this.surfaceHemiLight.intensity = 0.32 + 0.36 * daylight;
+    this.surfaceHemiLight.color.copy(this.fog.color).lerp(this.tmpColB, 0.45);
 
     this.tmpColA.set("#c8a872");
     this.tmpColB.set("#dec088");

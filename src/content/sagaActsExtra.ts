@@ -67,9 +67,9 @@ export const DROPLET_QCD_ACT: ObservatoryActSpec = {
   },
   l3: {
     copy: {
-      ru: "Трёхмерные квантовые расчёты (**Xia et al., 2024**) показывают, что слой ядерной пасты составляет до ~25% массы внутренней коры нейтронной звезды, определяя её сдвиговую упругость и остывание, а набор фаз зависит от наклона энергии симметрии $L$.\n\n**Почему Капля из романа невозможна при нулевом давлении:** принцип запрета Паули создаёт колоссальное давление вырождения нейтронов ($P_F \\sim 10^{32}\\text{–}10^{33}\\text{ Па}$ на границе коры и ядра и $10^{33}\\text{–}10^{34}\\text{ Па}$ глубже во внешнем ядре с учётом отталкивания сильных сил). Без собственного тяготения масштаба $\\sim 1{,}4\\,M_\\odot$ (или гипотетической самосвязанной странной кварковой материи Бодмера — Виттена) макроскопический кусок ядерного вещества мгновенно взорвался бы.",
-      en: "**Dense QCD (2024–2026):** Large-scale 3D quantum simulations show nuclear pasta occupies up to ~25% of a neutron star's inner-crust mass, governed by the nuclear symmetry-energy slope $L$. Why **Liu Cixin's zero-pressure Droplet fails**: Pauli exclusion generates enormous ideal neutron degeneracy pressure ($P_F \\sim 10^{32}\\text{–}10^{33}\\,\\text{Pa}$ near the crust–core boundary, reaching $10^{33}\\text{–}10^{34}\\,\\text{Pa}$ deeper in the outer core with repulsive strong interactions) — without $\\sim 1.4 M_\\odot$ gravity (or speculative Bodmer–Witten strange quark matter), bulk nuclear matter violently decompresses.",
-      "zh-CN": "**致密 QCD 前沿（2024–2026）：** 大规模三维量子模拟表明，核面食可占中子星内壳质量约25%，其相序受核对称能斜率 $L$ 控制。**零压水滴为何在现实中不可能：** 泡利不相容原理产生高达 $P_F \\sim 10^{32}\\text{–}10^{33}\\,\\text{Pa}$ 的中子简并压（进入外核 $n \\gtrsim 2n_0$ 叠加核力排斥后达 $10^{33}\\text{–}10^{34}\\,\\text{Pa}$）——若没有约 $1.4 M_\\odot$ 引力束缚（或尚未证实的奇异夸克物质），宏观核物质会瞬间剧烈解压爆炸。",
+      ru: "**Плотная КХД и данные NICER/LIGO (декабрь 2026):** рентгеновское моделирование профилей импульсов **NICER** (PSR J0437−4715: $M = 1{,}418\\,M_\\odot$, $R = 11{,}36 \\pm 0{,}35\\text{ км}$; PSR J0740+6620: $M \\simeq 2{,}08\\,M_\\odot$, $R = 12{,}39 \\pm 0{,}74\\text{ км}$; PSR J0614−3329: $R = 10{,}29^{+1{,}01}_{-0{,}86}\\text{ км}$) совместно с **GW170817** ($\\Lambda_{1{,}4} = 190^{+390}_{-120}$) жёстко ограничивают уравнение состояния нейтронной материи (резкий кварковый фазовый переход не подтверждён). В холодной коре ($Y_p \\approx 0{,}02\\text{–}0{,}05$) 3D-расчёты (**Xia et al., 2024**) дают последовательность фаз пасты с $\\pm 20\\text{–}30\\%$ модельным разбросом порогов по наклону энергии симметрии $L$ (тогда как «вафли» Каплана характерны для более высокой доли протонов $Y_p \\approx 0{,}3$ в сверхновых).\n\n**Почему 3,5-метровая Капля невозможна при нулевом давлении:** принцип Паули создаёт давление вырождения нейтронов $P_F \\sim 10^{32}\\text{–}10^{33}\\text{ Па}$ на границе коры и ядра ($10^{33}\\text{–}10^{34}\\text{ Па}$ глубже во внешнем ядре). Без тяготения $\\sim 1{,}4\\,M_\\odot$ (или гипотетических самосвязанных странных капель Бодмера — Виттена) объект размером $3{,}5\\text{ м}$ разлетелся бы за $R/v_F \\sim 3 \\times 10^{-8}\\text{ с}$ (причинный предел $R/c \\simeq 1{,}2 \\times 10^{-8}\\text{ с}$).",
+      en: "**Dense QCD & NICER/GW Constraints (Dec 2026):** NICER pulse-profile modeling (PSR J0437−4715: $M = 1.418\\,M_\\odot$, $R = 11.36 \\pm 0.35\\,\\text{km}$; PSR J0740+6620: $M \\simeq 2.08\\,M_\\odot$, $R = 12.39 \\pm 0.74\\,\\text{km}$; PSR J0614−3329: $R = 10.29^{+1.01}_{-0.86}\\,\\text{km}$) combined with **GW170817** ($\\Lambda_{1.4} = 190^{+390}_{-120}$) tightly constrains the dense EOS with no confirmed first-order quark transition. In cold crusts ($Y_p \\approx 0.02\\text{–}0.05$), 3D simulations (**Xia et al., 2024**) yield pasta phase boundaries with $\\pm 20\\text{–}30\\%$ EOS spread governed by $L$ (Caplan waffle phases arise primarily at higher supernova proton fractions $Y_p \\approx 0.3$).\n\n**Why a 3.5 m zero-pressure Droplet fails:** Pauli exclusion creates $P_F \\sim 10^{32}\\text{–}10^{33}\\,\\text{Pa}$ at the crust–core boundary ($10^{33}\\text{–}10^{34}\\,\\text{Pa}$ deeper in the core). Without $\\sim 1.4\\,M_\\odot$ self-gravity (or speculative Bodmer–Witten strangelets), a 3.5 m bulk nuclear object would violently decompress in $R/v_F \\sim 3 \\times 10^{-8}\\,\\text{s}$ (causal floor $R/c \\simeq 1.2 \\times 10^{-8}\\,\\text{s}$).",
+      "zh-CN": "**致密 QCD 与 NICER/LIGO 观测约束（2026年12月）：** NICER 脉冲轮廓测量（PSR J0437−4715：$1.418\\,M_\\odot, R = 11.36 \\pm 0.35\\,\\text{km}$；PSR J0740+6620：$2.08\\,M_\\odot, R = 12.39 \\pm 0.74\\,\\text{km}$；PSR J0614−3329：$R = 10.29^{+1.01}_{-0.86}\\,\\text{km}$）与 **GW170817**（$\\Lambda_{1.4} = 190^{+390}_{-120}$）共同严格限制了致密核物态方程，尚未证实一级夸克相变。在冷中子星内壳（$Y_p \\approx 0.02\\text{–}0.05$）中，三维量子模拟（**Xia et al., 2024**）给出的核面食相变密度随对称能斜率 $L$ 有约 $\\pm 20\\text{–}30\\%$ 的模型不确定度。\n\n**为何3.5米零压“水滴”在现实中无法稳定：** 泡利不相容原理在壳核边界产生高达 $10^{32}\\text{–}10^{33}\\,\\text{Pa}$ 的中子简并压。缺乏约 $1.4\\,M_\\odot$ 引力束缚（或尚未证实的奇异夸克物质）时，3.5米宏观核物质会在 $R/v_F \\sim 3 \\times 10^{-8}\\,\\text{s}$ 内剧烈解压瓦解（因果下限 $R/c \\simeq 1.2 \\times 10^{-8}\\,\\text{s}$）。",
     },
     equations: [
       String.raw`\mathcal{L}_{\text{QCD}} = \sum_f \bar{\psi}_f(i\gamma^\mu D_\mu - m_f)\psi_f - \tfrac{1}{4}G_{\mu\nu}^a G^{a\mu\nu}`,
@@ -77,9 +77,14 @@ export const DROPLET_QCD_ACT: ObservatoryActSpec = {
     ],
     citations: [
       {
-        label: "Caplan & Horowitz — Colloquium: Astromaterial Science and Nuclear Pasta (Rev. Mod. Phys. 89)",
-        url: "https://arxiv.org/abs/1606.03646",
-        year: "2017",
+        label: "Choudhury et al. — NICER PSR J0437−4715 Mass & Radius (ApJL 971)",
+        url: "https://arxiv.org/abs/2407.06789",
+        year: "2024",
+      },
+      {
+        label: "Mauviard et al. — NICER PSR J0614−3329 Radius Constraint (arXiv:2506.14883)",
+        url: "https://arxiv.org/abs/2506.14883",
+        year: "2025",
       },
       {
         label: "Xia, Maruyama, Yasutake et al. — Elastic Properties of 3D Nuclear Pasta (arXiv:2411.19013)",
@@ -337,9 +342,9 @@ export const REDEMPTION_TIME_ACT: ObservatoryActSpec = {
   },
   l3: {
     copy: {
-      ru: "В работе **Meissner & Penrose (2025)** (`arXiv:2503.24263`) уточнён физический механизм сшивки эонов в конформной циклической космологии (**CCC**) через эпоху гравитационных волн и сохранение массы-энергии на границе, связывающее гипотетические «точки Хокинга» в CMB с испарением сверхмассивных чёрных дыр предыдущего эона.\n\n*Граница с романом:* мифологическое противостояние «Хозяина и Соглядатая» у Баошу — художественная аллегория. В теоретической физике конкурируют модели **CCC**, петлевого Большого отскока (**LQC**) и вечной инфляции, а направленность времени задаётся малой начальной энтропией тензора Вейля (Гипотеза Прошлого).",
-      en: "**2025–2026 Theoretical Cosmology Frontier:** **Meissner & Penrose (2025)** (`arXiv:2503.24263`) formalized the **CCC** aeon crossover via a Gravitational Wave Epoch (GWE) and boundary mass-energy conservation linking putative CMB 'Hawking points' to evaporated SMBHs of the prior aeon. *Epistemic distinction:* Baoshu's Master vs. Lurker war is mythic fiction; real physics compares **CCC**, **Loop Quantum Big Bounce**, and **Eternal Inflation**, with the thermodynamic arrow of time anchored by the low-entropy Weyl Curvature / Past Hypothesis.",
-      "zh-CN": "**2025–2026 理论宇宙学前沿：** **Meissner & Penrose（2025）**（`arXiv:2503.24263`）通过“引力波纪元（GWE）”与边界质能守恒，形式化了**共形循环宇宙（CCC）**的世代衔接，将微波背景中的假想“霍金点”与上一世代超大质量黑洞蒸发相连。*科学界线：* 宝树笔下的“主宰 vs 潜伏者”属于神话隐喻；真实物理学正检验 **CCC**、**圈量子大反弹（LQC）**与**永恒暴胀**，时间之箭源于低熵外尔曲率（过去假说）。",
+      ru: "В работе **Meissner & Penrose (2025)** (`arXiv:2503.24263`) уточнён механизм сшивки эонов в конформной циклической космологии (**CCC**) через эпоху гравитационных волн и сохранение энергии на границе; однако независимый статистический анализ карт Planck (**Jow & Scott, 2020**) не подтвердил статистическую значимость «точек Хокинга» — гипотеза остаётся активно дискутируемой. Тем временем телескоп **JWST** (2024–2026) открыл галактики Космического рассвета при $z > 14$ (`JADES-GS-z14-0`, `MoM-z14`), напрямую тестируя раннюю инфляцию и рост структур.\n\n*Важное эпистемическое разграничение:* **10D-компактификация Калаби–Яу** относится к теории суперструн, тогда как **CCC Пенроуза** — строго 4-мерная конформная теория; мифология «Хозяина и Соглядатая» у Баошу — художественная аллегория.",
+      en: "**2025–2026 Theoretical Cosmology Frontier:** **Meissner & Penrose (2025)** (`arXiv:2503.24263`) formalized the **CCC** aeon crossover via a Gravitational Wave Epoch (GWE), yet independent Planck analyses (**Jow & Scott, 2020**) found no statistically significant excess of CMB 'Hawking points' — the claim remains contested. Meanwhile, **JWST** (2024–2026) pushed Cosmic Dawn observations past $z > 14$ (`JADES-GS-z14-0`, `MoM-z14`), constraining early structure formation.\n\n*Epistemic distinction:* **10D Calabi–Yau compactification** belongs to superstring theory, whereas **Penrose CCC** is strictly a 4D conformal spacetime proposal; Baoshu's Master vs. Lurker war is mythic fiction.",
+      "zh-CN": "**2025–2026 理论宇宙学前沿：** **Meissner & Penrose（2025）**（`arXiv:2503.24263`）形式化了**共形循环宇宙（CCC）**的引力波纪元跨界机制，但独立 Planck 统计检验（**Jow & Scott, 2020**）未发现显著的“霍金点”超额，学界仍存争议。与此同时，**JWST**（2024–2026）将宇宙黎明观测推进至 $z > 14$（`JADES-GS-z14-0`、`MoM-z14`），直接约束早期宇宙结构演化。\n\n*科学界线：* **十维卡拉比-丘紧致化**属于超弦理论，而 **彭罗斯 CCC** 是严格的四维共形时空假说；宝树笔下的“主宰 vs 潜伏者”属于神话隐喻。",
     },
     equations: [
       String.raw`C_{\alpha\beta\gamma\delta}\big|_{\mathcal{B}} = 0 \quad \text{(Weyl Curvature Hypothesis)}`,
@@ -352,14 +357,14 @@ export const REDEMPTION_TIME_ACT: ObservatoryActSpec = {
         year: "2025",
       },
       {
-        label: "Hanson — Visualizing Calabi–Yau Manifolds (Indiana Univ. / String Compactification)",
-        url: "https://legacy.cs.indiana.edu/~hanson/calabiyau/",
-        year: "1994",
+        label: "Jow & Scott — Re-evaluating evidence for Hawking points in the CMB (JCAP 03)",
+        url: "https://arxiv.org/abs/1909.09672",
+        year: "2020",
       },
       {
-        label: "Ashtekar & Singh — Loop Quantum Cosmology & Big Bounce Review (CQG 28)",
-        url: "https://arxiv.org/abs/1108.0893",
-        year: "2011",
+        label: "Carniani et al. — Spectroscopic confirmation of JADES-GS-z14-0 at z = 14.32 (Nature 633)",
+        url: "https://arxiv.org/abs/2405.18485",
+        year: "2024",
       },
     ],
   },

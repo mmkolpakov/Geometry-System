@@ -165,10 +165,10 @@ export const WORMHOLE_PORTAL_FRAGMENT = /* glsl */ `
     float tHit = -bHalf - sqrt(disc);
     vec3 entryPos = rayOrigin + rayDir * max(0.0, tHit);
 
-    // Radial coordinates across the doorway opening so the throat fills the obsidian Gate cleanly
+    // Isotropic circular Einstein throat projection inside the obsidian Gate (zero 1.57:1 oval squash)
     vec3 localOff = (vWorldPos - uPortalCenter) / max(0.1, uPortalScale);
-    vec2 doorEllip = vec2(localOff.x / 0.175, localOff.y / 0.275);
-    float doorR = length(doorEllip);
+    vec2 doorIso = localOff.xy / 0.185;
+    float doorR = length(doorIso);
 
     // Impact parameter relative to scaled optical throat radius
     vec3 crossOrb = cross(entryPos, rayDir);
@@ -1011,8 +1011,9 @@ export const DROPLET_MIRROR_FRAGMENT = /* glsl */ `
           }
           float limb = safePow(clamp(1.0 - abs(dot(pN, -R)), 0.0, 1.0), 2.4);
           vec3 atmoTint = uIsEarth > 0.5 ? vec3(0.35, 0.72, 1.25) : vec3(0.92, 0.76, 0.55);
-          vec3 planetRefl = pCol * pLit * 1.18 + atmoTint * limb * 0.30 * (0.30 + 0.70 * pLit);
-          planetCoverage = smoothstep(0.0, 0.14, abs(dot(pN, -R)));
+          // Restrained planetary reflectance keeps liquid-mercury contrast crisp even on Jovian-facing oblique angles
+          vec3 planetRefl = pCol * pLit * 0.92 + atmoTint * limb * 0.24 * (0.28 + 0.72 * pLit);
+          planetCoverage = smoothstep(0.0, 0.18, abs(dot(pN, -R))) * (uIsBattle > 0.5 ? 0.84 : 1.0);
           refl = mix(refl, planetRefl, planetCoverage);
         }
       }

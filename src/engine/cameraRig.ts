@@ -228,13 +228,18 @@ export class ObservatoryCameraRig {
     }
   }
 
-  aimAtDirection(dir: THREE.Vector3, fov?: number): void {
+  aimAtDirection(dir: THREE.Vector3, fov?: number, observerPos?: THREE.Vector3): void {
     const lookDir = this.tmpVec.copy(dir);
     if (lookDir.lengthSq() < 1e-6) lookDir.set(0, 0.25, -1);
     lookDir.normalize();
     const orbitRadius = Math.max(0.08, this.activeMinDist);
-    this.targetCamLook.copy(this.controls.target);
-    this.targetCamPos.copy(this.targetCamLook).addScaledVector(lookDir, -orbitRadius);
+    if (observerPos) {
+      this.targetCamPos.copy(observerPos);
+      this.targetCamLook.copy(observerPos).addScaledVector(lookDir, orbitRadius);
+    } else {
+      this.targetCamLook.copy(this.controls.target);
+      this.targetCamPos.copy(this.targetCamLook).addScaledVector(lookDir, -orbitRadius);
+    }
     this.beginTransition();
 
     if (fov !== undefined && this.zoomMode === "fov") {

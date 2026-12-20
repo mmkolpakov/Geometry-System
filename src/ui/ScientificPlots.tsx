@@ -232,13 +232,15 @@ export const CosmologyPlot = memo(function CosmologyPlot({
   const todayX = 12 + (14 / 69) * 240;
   const todayY = 88 - (1 / 5) * 78;
 
+  const okDisp = Math.abs(active.omegaK) < 0.005 ? 0 : active.omegaK;
+
   return (
     <PlotCard
       title={title}
       meta={
         <>
-          Ω<sub>k</sub> = {active.omegaK >= 0 ? "+" : ""}
-          {active.omegaK.toFixed(2)}
+          Ω<sub>k</sub> = {okDisp > 0 ? "+" : ""}
+          {okDisp.toFixed(2)}
         </>
       }
       metaTone="amber"

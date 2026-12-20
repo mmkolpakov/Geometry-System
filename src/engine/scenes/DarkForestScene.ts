@@ -369,7 +369,7 @@ export class DarkForestScene implements ISceneController {
           color: lm.fictionalMarker ? PALETTE.amber : new THREE.Color(r, g, b),
         }),
       );
-      const xOff = lm.id === "alpha-cen-b" ? 0.26 : lm.id === "proxima" ? -0.18 : 0;
+      const xOff = lm.id === "alpha-cen-b" ? 0.26 : lm.id === "proxima-cen" ? -0.18 : 0;
       mesh.position.set(lm.position[0] + xOff, lm.position[1], lm.position[2]);
       mesh.userData = { landmarkId: lm.id };
       if (!lm.fictionalMarker) {
@@ -451,11 +451,11 @@ export class DarkForestScene implements ISceneController {
       this.redCoastEquatorRing.scale.setScalar(redCoastRadius);
     }
 
-    // Book II chronology: Luo Ji broadcasts 187J3X1 coordinates (~2015), 49.5 ly outbound +
-    // Dark Forest photoid strike + 49.5 ly returning light places Earth observation >= 2070.
+    // Relativistic causality & Book II chronology: Luo Ji broadcasts 187J3X1 (49.5 ly) in ~2015.
+    // Outbound wave arrives at 49.5 ly (~2064.5); minimum causal round-trip observation at Earth is >= 2114 (canon ~2194).
     const spellTarget = this.landmarkMarkers.get("187j3x1-ref");
     if (spellTarget && state.radioYear >= 2015) {
-      const spellTravel = THREE.MathUtils.clamp((state.radioYear - 2015) / 55, 0.04, 1.0);
+      const spellTravel = THREE.MathUtils.clamp((state.radioYear - 2015) / 49.5, 0.04, 1.0);
       this.spellBeamLine.visible = true;
       this.spellBeamPosAttr.setXYZ(0, 0, 0, 0);
       this.spellBeamPosAttr.setXYZ(
@@ -476,7 +476,7 @@ export class DarkForestScene implements ISceneController {
       this.spellPulseSprite.visible = false;
     }
 
-    if (spellTarget && state.radioYear >= 2070) {
+    if (spellTarget && state.radioYear >= 2114) {
       this.spellRemnantGroup.visible = true;
       this.spellRemnantGroup.position.copy(spellTarget.position);
       this.spellRemnantGroup.rotation.z += dt * 0.48;
@@ -512,7 +512,7 @@ export class DarkForestScene implements ISceneController {
       } else if (!lm.highlight && lm.id !== state.selectedLandmarkId) {
         continue;
       }
-      const xOff = lm.id === "alpha-cen-b" ? 0.26 : lm.id === "proxima" ? -0.18 : 0;
+      const xOff = lm.id === "alpha-cen-b" ? 0.26 : lm.id === "proxima-cen" ? -0.18 : 0;
       this.tmpPos.set(lm.position[0] + xOff, lm.position[1] + 1.15, lm.position[2]);
       const scr = ctx.projectToScreen(this.tmpPos);
       labelsOut.push({
@@ -542,7 +542,7 @@ export class DarkForestScene implements ISceneController {
       const scrDx = ctx.projectToScreen(this.tmpPos);
       labelsOut.push({
         id: "dx3906-beacon",
-        text: `DX3906 · 286.5 ${unitLy}`,
+        text: `→ DX3906 · 286.5 ${unitLy}`,
         x: scrDx.x,
         y: scrDx.y,
         visible: scrDx.visible,

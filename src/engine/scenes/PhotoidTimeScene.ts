@@ -170,21 +170,32 @@ export class PhotoidTimeScene implements ISceneController {
       this.companionBaseY.push(c.pos[1]);
     }
 
-    // Doomed rocky Trisolaran world orbiting the struck star (scorches as stellar envelope unbinds)
+    // Doomed rocky Trisolaran world orbiting the struck star (lit dayside + scorches as stellar envelope unbinds)
     this.doomedPlanetMat = new THREE.MeshStandardMaterial({
       map: ctx.assets.terrainPBR.map,
       bumpMap: ctx.assets.rockyBumpTex,
       bumpScale: 0.012,
-      color: "#c69e74",
-      roughness: 0.86,
+      color: "#d8b082",
+      roughness: 0.80,
       metalness: 0.04,
-      emissive: "#ff4e1a",
-      emissiveIntensity: 0.0,
+      emissive: "#ff6a2a",
+      emissiveIntensity: 0.18,
     });
     this.doomedPlanetMesh = new THREE.Mesh(
       new THREE.SphereGeometry(0.115, 24, 16),
       this.doomedPlanetMat,
     );
+    const doomedAtmo = new THREE.Mesh(
+      new THREE.SphereGeometry(0.128, 20, 14),
+      new THREE.MeshBasicMaterial({
+        color: "#e6b87c",
+        transparent: true,
+        opacity: 0.24,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+      }),
+    );
+    this.doomedPlanetMesh.add(doomedAtmo);
     const orbitPts: THREE.Vector3[] = [];
     for (let i = 0; i <= 72; i++) {
       const a = (i / 72) * Math.PI * 2;
@@ -680,7 +691,7 @@ export class PhotoidTimeScene implements ISceneController {
         metrics.canUnbindSun && shockRadius > 1.45
           ? THREE.MathUtils.clamp((shockRadius - 1.45) / 0.85, 0, 1) * (1 - breakoutPhase * 0.55)
           : 0;
-      this.doomedPlanetMat.emissiveIntensity = scorch * 2.4;
+      this.doomedPlanetMat.emissiveIntensity = 0.18 + scorch * 2.4;
       (this.doomedOrbitRing.material as THREE.LineBasicMaterial).opacity =
         0.22 * (1 - 0.75 * starDissolveT);
     } else {
@@ -691,7 +702,8 @@ export class PhotoidTimeScene implements ISceneController {
       this.clockRoot.visible = true;
       if (this.gargantuaGroup.visible) {
         this.gargantuaHandle.material.uniforms.uTime.value = elapsed;
-        this.gargantuaHandle.material.uniforms.uBetaMax.value = 0.35 + rs * 0.55;
+        // Decouple physical Schwarzschild ISCO disk velocity (~0.56c) from test-clock orbital radius slider
+        this.gargantuaHandle.material.uniforms.uBetaMax.value = 0.56;
         this.gargantuaHandle.material.uniforms.uOpacity.value =
           rs > 0.08 ? 1.0 : THREE.MathUtils.clamp((rs - 0.02) / 0.06, 0, 1);
         this.gargantuaHandle.material.uniforms.uHasStarEnv.value = ctx.assets.milkyWayTex.image ? 1 : 0;

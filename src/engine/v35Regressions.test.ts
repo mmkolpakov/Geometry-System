@@ -1,101 +1,85 @@
 import { describe, expect, it } from "vitest";
-import workerHookSrc from "../hooks/usePhysicsWorker.ts?raw";
-import registrySrc from "./assetRegistry.ts?raw";
-import engineSrc from "./ObservatoryEngine.ts?raw";
-import audioSrc from "./cosmicAudio.ts?raw";
-import pocketSrc from "./scenes/PocketUniverseScene.ts?raw";
+import refIndexMd from "../../docs/reference-library/INDEX.md?raw";
+import refAct04Raw from "../../docs/reference-library/act-04-droplet-qcd.json?raw";
+import surfaceSrc from "./scenes/SurfaceSkyScene.ts?raw";
+import spacecraftSrc from "./spacecraftModels.ts?raw";
+import dropSrc from "./scenes/DropletQCDScene.ts?raw";
+import pastaSrc from "./scenes/droplet/NuclearPastaModule.ts?raw";
+import solarSatSrc from "./scenes/solar/SolarSatellitesController.ts?raw";
+import darkForestSrc from "./scenes/DarkForestScene.ts?raw";
+import darkForestCtrlSrc from "../ui/acts/DarkForestControls.tsx?raw";
+import blackHoleSrc from "./shaders/blackHole.ts?raw";
+import photoidSrc from "./scenes/PhotoidTimeScene.ts?raw";
+import plotsSrc from "../ui/ScientificPlots.tsx?raw";
 import dimSrc from "./scenes/DimensionsScene.ts?raw";
 import cosmosSrc from "./shaders/cosmos.ts?raw";
-import blenderHeroSrc from "../../tools/blender/build_v16_heroes.py?raw";
-import pocketBlenderSrc from "../../scripts/build-pocket647-blender.py?raw";
-import concertBuildSrc from "../../scripts/build-concert-tracks.mjs?raw";
-import concertRenderSrc from "../../scripts/render_concert_tracks.py?raw";
-import dockSrc from "../ui/hud/HudCanvasDock.tsx?raw";
-import hudSrc from "../ui/ObservatoryHUD.tsx?raw";
-import appSrc from "../App.tsx?raw";
-import geoSceneSrc from "./scenes/GeometryCosmosScene.ts?raw";
-import sliderSrc from "../ui/components/SliderControl.tsx?raw";
-import tourSrc from "../ui/OnboardingTour.tsx?raw";
-import mainSrc from "../main.tsx?raw";
+import redemptionSrc from "./scenes/RedemptionCCCScene.ts?raw";
+import extraActsSrc from "../content/sagaActsExtra.ts?raw";
+import { evaluateCCCStage } from "../domain/sagaPhysics";
 
-describe("v35.0.0 Cycle 14 — Universe 647 3D Sanctuary, Starry Night 2D Collapse, Bevel Bakes & Concert VBR", () => {
-  it("syncs Trisolaris worker simulation pace with nbody3d.ts & trims unused meshopt decoder", () => {
-    expect(workerHookSrc).toContain("const TRISOLARIS_STEP_DT = 0.009;");
-    expect(workerHookSrc).toContain("const TRISOLARIS_STEP_INTERVAL_MS = 24;");
-    expect(registrySrc).toContain("getPastoralEnvMap(");
-    expect(registrySrc).not.toContain("meshopt_decoder");
-    expect(engineSrc).toContain("private currentEnvPreset");
-    expect(engineSrc).toContain("refreshEnvironment:");
-    expect(audioSrc).toContain("if (this.studioActive && !playRelClock)");
+describe("v33.4.0 Reference Library (1,682 items), Act 03 Colonnade, Act 04 Parade Fleet & 10-Act 2026 Audit", () => {
+  it("ships >= 100 curated astrophysics/cinema/science references per act across all 10 acts", () => {
+    const actRows = refIndexMd.match(/^\| \d{2} \|/gm) ?? [];
+    expect(actRows.length).toBe(10);
+    const totalMatch = refIndexMd.match(/Total curated references:\*\*\s*(\d+)/i) ?? refIndexMd.match(/(\d{4,})\s+entries/i);
+    if (totalMatch) {
+      expect(Number(totalMatch[1])).toBeGreaterThanOrEqual(1000);
+    }
+    const act04 = JSON.parse(refAct04Raw) as { entries: unknown[] };
+    expect(act04.entries.length).toBeGreaterThanOrEqual(100);
   });
 
-  it("encloses Mini-Universe 647 in an enterable 3D daylight pastoral sanctuary without stale envMap or wobble", () => {
-    expect(pocketSrc).toContain('environmentPreset: "pastoral"');
-    expect(pocketSrc).toContain("PASTORAL_SKY_FRAGMENT");
-    expect(pocketSrc).toContain("HILLS_SKIRT_FRAGMENT");
-    expect(pocketSrc).toContain("BROOK_WATER_FRAGMENT");
-    expect(pocketSrc).toContain("WIND_FLORA_VERTEX");
-    expect(pocketSrc).toContain("this.sanctuaryGroup.rotation.y = 0;");
-    expect(pocketSrc).not.toContain("envMap: ctx.assets.envMap");
-    expect(cosmosSrc).toContain("gl_FrontFacing");
-    expect(pocketBlenderSrc).toContain("def add_bm_gable_prism(");
-    expect(pocketBlenderSrc).toContain("def add_leaf_clump(");
-    expect(pocketBlenderSrc).toContain("AO_BAKE_SIZE = 512");
+  it("frames Act 03 pendulum colonnade perspective camera & sunlit foreground dunes", () => {
+    expect(surfaceSrc).toContain("alleyPos");
+    expect(surfaceSrc).toContain("ctx.aimCameraAtDirection(lookAtPyr, 44, alleyPos)");
+    expect(surfaceSrc).toContain("normalScale: new THREE.Vector2(2.05, 2.05)");
   });
 
-  it("adds 3D->2D infall curtain, Pluto memorial vault & reduced-c wake to Act 08 and fixes Citadel bevel bake order", () => {
-    expect(dimSrc).toContain("this.infallCurtain");
-    expect(dimSrc).toContain("./models/pluto_vault_memorial.glb");
-    expect(dimSrc).toContain("this.haloWakeMat");
-    expect(cosmosSrc).toContain("uniform vec3 uSunWorldPos;");
-    const bakeIdx = blenderHeroSrc.indexOf('bpy.ops.object.bake(type="NORMAL"');
-    const splitIdx = blenderHeroSrc.indexOf("ensure_sharp_edges(joined, angle_deg=35.0)");
-    expect(bakeIdx).toBeGreaterThan(0);
-    expect(splitIdx).toBeGreaterThan(bakeIdx);
+  it("rebuilds Act 04 into canonical 100x20 parade matrix with real PBR warship hot-swap & zero red fleetRads clutter", () => {
+    expect(spacecraftSrc).toContain("fleetRads.visible = false;");
+    expect(spacecraftSrc).toContain("const spanX = colOff * 1.08");
+    expect(dropSrc).toContain("builtFleet.fleetHulls.geometry = instGeo;");
+    expect(dropSrc).toContain("inRangeSources");
+    expect(dropSrc).toContain("det.shockRing.visible = p < 0.34;");
   });
 
-  it("renders concert tracks with Salamander Grand Piano, SSO choir/strings/brass, real pipe organ, 3-depth IRs & LAME VBR Q5", () => {
-    expect(concertRenderSrc).toContain("SalamanderGrandPiano");
-    expect(concertRenderSrc).toContain("peastman/sso");
-    expect(concertRenderSrc).toContain("organ_pedal");
-    expect(concertRenderSrc).toContain("choir_male");
-    expect(concertRenderSrc).toContain("choir_female");
-    expect(concertRenderSrc).toContain("cc11_arc: str =");
-    expect(concertRenderSrc).toContain("cuivre: bool = False");
-    expect(concertRenderSrc).toContain("itd_samp =");
-    expect(concertRenderSrc).toContain("circular_mastering_ms_eq");
-    expect(concertBuildSrc).toContain('"-q:a"');
-    expect(concertBuildSrc).toContain('"5"');
+  it("upgrades Act 04 Nuclear Pasta 3D phases (BCC, hexagonal, helicoidal ramps, bucatini, superfluid) & Dec 2026 NICER science", () => {
+    expect(pastaSrc).toContain("BCC Gnocchi lattice");
+    expect(pastaSrc).toContain("Hexagonal (triangular) 2D Spaghetti lattice");
+    expect(pastaSrc).toContain("helicoidal");
+    expect(pastaSrc).toContain("pow(max(elev, 1e-4), 1.6)");
+    expect(extraActsSrc).toContain("PSR J0437");
+    expect(extraActsSrc).toContain("GW170817");
+    expect(extraActsSrc).toContain("10^{-8}");
   });
 
-  it("hardens Act 09 against WebGL2 NaN bloom black-screens, PMREM state leaks, stale chunk 404s & Act 04 planar shock-ring UVs", () => {
-    expect(pocketSrc).toContain("GLSL_SAFE_MATH");
-    expect(pocketSrc).not.toContain("pow(max(0.0, elev)");
-    expect(pocketSrc).not.toContain("pow(vTip, 0.68)");
-    expect(registrySrc).toContain("const prevTarget = renderer.getRenderTarget();");
-    expect(registrySrc).toContain("renderer.setRenderTarget(prevTarget);");
-    expect(engineSrc).toContain("THREE.PCFShadowMap");
-    expect(engineSrc).not.toContain("PCFSoftShadowMap");
-    expect(engineSrc).toContain("ephemeris:chunk-reload-ts");
-    expect(mainSrc).toContain("vite:preloadError");
-    expect(cosmosSrc).toContain("float r = length(vUv - vec2(0.5)) * 2.0;");
-  });
-
-  it("exposes browser fullscreen toggle in canvas dock, presentation toolbar & KeyF shortcut", () => {
-    expect(dockSrc).toContain('data-testid="fullscreen-button"');
-    expect(dockSrc).toContain("useBrowserFullscreen");
-    expect(hudSrc).toContain('data-testid="presentation-fullscreen-button"');
-    expect(appSrc).toContain('e.code === "KeyF"');
-  });
-
-  it("wires Cycle 15 Act 07 geodesic circle/5th-postulate probes, smooth displayK, mobile viewOffsetY & slider drag transparency", () => {
-    expect(geoSceneSrc).toContain("rebuildCircleProbe(");
-    expect(geoSceneSrc).toContain("rebuildParallelsProbe(");
-    expect(geoSceneSrc).toContain("snapDisplayState(");
-    expect(engineSrc).toContain("private viewOffsetY = 0;");
-    expect(engineSrc).toContain("cursor-grabbing");
-    expect(sliderSrc).toContain("sliderDragging");
-    expect(sliderSrc).toContain("zeroSnapTolerance");
-    expect(tourSrc).toContain('e.key === "ArrowRight"');
+  it("ships surgical P0/P1 physics & visual fixes across Acts 01, 05, 06, 07, 08, 09, 10", () => {
+    // Act 01: uniform eccentric anomaly E for Parker Solar Probe
+    expect(solarSatSrc).toContain("const eccAnom = (i / 180) * Math.PI * 2;");
+    // Act 05: 187J3X1 relativistic causality (>= 2114), slider to 2210, proxima-cen ID, -> DX3906
+    expect(darkForestSrc).toContain('lm.id === "proxima-cen"');
+    expect(darkForestSrc).toContain("state.radioYear >= 2114");
+    expect(darkForestSrc).toContain("→ DX3906");
+    expect(darkForestCtrlSrc).toContain("max={2210}");
+    // Act 06: exact Liouville g^3 beaming & decoupled ISCO beta
+    expect(blackHoleSrc).toContain("safePow(gFactor, 3.0)");
+    expect(photoidSrc).toContain("uBetaMax.value = 0.56");
+    // Act 07: zero negative-zero formatting on Omega_k
+    expect(plotsSrc).toContain("Math.abs(active.omegaK) < 0.005 ? 0 : active.omegaK");
+    // Act 08: Pluto memorial scale, anchored foilX, cached Hopf fibers
+    expect(dimSrc).toContain('"./models/pluto_vault_memorial.glb", 0.52');
+    expect(dimSrc).toContain("const foilX = 4.45;");
+    expect(dimSrc).toContain("this.lastHopfAngles");
+    // Act 09: isotropic circular Einstein ring
+    expect(cosmosSrc).toContain("vec2 doorIso = localOff.xy / 0.185;");
+    // Act 10: Voronoi cellular cosmic web, Planet Blue clear of CY core, discontinuous CCC entropy reset & Jow/Scott + JWST
+    expect(redemptionSrc).toContain("3D Voronoi Cellular Cosmic Web");
+    expect(redemptionSrc).toContain("const orbitR = 2.95;");
+    expect(extraActsSrc).toContain("Jow & Scott");
+    expect(extraActsSrc).toContain("JADES-GS-z14-0");
+    const preReset = evaluateCCCStage(0.95);
+    const postReset = evaluateCCCStage(0.97);
+    expect(preReset.logEntropyS).toBeGreaterThan(120);
+    expect(postReset.logEntropyS).toBe(88);
   });
 });

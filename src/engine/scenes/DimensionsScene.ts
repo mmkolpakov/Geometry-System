@@ -82,6 +82,7 @@ export class DimensionsScene implements ISceneController {
   // Hopf fibration S^1 -> S^3 -> S^2 linked fibers
   private hopfGroup = new THREE.Group();
   private hopfLines: THREE.Line[] = [];
+  private lastHopfAngles = { xw: NaN, yw: NaN, zw: NaN, xy: NaN };
 
   // Blue Space 4D Droplet Ambush 3-sphere vault
   private vaultGroup = new THREE.Group();
@@ -468,10 +469,10 @@ export class DimensionsScene implements ISceneController {
         museumHalo.rotation.x = Math.PI / 2;
         mesh.add(museumHalo);
         void assets
-          .loadNormalizedGLB("./models/pluto_vault_memorial.glb", 1.15)
+          .loadNormalizedGLB("./models/pluto_vault_memorial.glb", 0.52)
           .then((vault) => {
             if (!vault || this.disposed) return;
-            vault.position.set(0, 1.12, 0);
+            vault.position.set(0, 0.96, 0);
             mesh.add(vault);
           });
       }
@@ -837,19 +838,28 @@ export class DimensionsScene implements ISceneController {
           this.sliceEdgeGeo.setDrawRange(0, edgeVerts);
         }
       } else if (state.dimObject === "hopf") {
-        const fibers = buildHopfFibrationFibers(angles, HOPF_LAT, HOPF_PER, HOPF_STEPS, 0.92);
-        for (let i = 0; i < this.hopfLines.length && i < fibers.length; i++) {
-          const fAttr = this.hopfLines[i].geometry.getAttribute(
-            "position",
-          ) as THREE.BufferAttribute;
-          const arr = fAttr.array as Float32Array;
-          const pts = fibers[i].points;
-          for (let k = 0; k < pts.length; k++) {
-            arr[k * 3] = pts[k][0];
-            arr[k * 3 + 1] = pts[k][1];
-            arr[k * 3 + 2] = pts[k][2];
+        // Cache Hopf fibers when 4D rotation angles are unchanged (zero redundant CPU recomputation while paused)
+        if (
+          Math.abs(angles.xw - this.lastHopfAngles.xw) > 1e-4 ||
+          Math.abs(angles.yw - this.lastHopfAngles.yw) > 1e-4 ||
+          Math.abs(angles.zw - this.lastHopfAngles.zw) > 1e-4 ||
+          Math.abs(angles.xy - this.lastHopfAngles.xy) > 1e-4
+        ) {
+          this.lastHopfAngles = { ...angles };
+          const fibers = buildHopfFibrationFibers(angles, HOPF_LAT, HOPF_PER, HOPF_STEPS, 0.92);
+          for (let i = 0; i < this.hopfLines.length && i < fibers.length; i++) {
+            const fAttr = this.hopfLines[i].geometry.getAttribute(
+              "position",
+            ) as THREE.BufferAttribute;
+            const arr = fAttr.array as Float32Array;
+            const pts = fibers[i].points;
+            for (let k = 0; k < pts.length; k++) {
+              arr[k * 3] = pts[k][0];
+              arr[k * 3 + 1] = pts[k][1];
+              arr[k * 3 + 2] = pts[k][2];
+            }
+            fAttr.needsUpdate = true;
           }
-          fAttr.needsUpdate = true;
         }
       } else {
         // Blue Space 4D Droplet Ambush Vault
@@ -893,7 +903,8 @@ export class DimensionsScene implements ISceneController {
       this.flatten2DGroup.scale.setScalar(scale);
       this.flatten2DGroup.position.x = -scale * 1.22;
       const f = this.localFlatten;
-      const foilX = THREE.MathUtils.lerp(4.45, 0.2, f);
+      // Anchor dual-vector foil slip at outer Solar entry while the 2D collapse horizon expands radially across all orbits
+      const foilX = 4.45;
       this.flattenPlane.position.set(foilX, 0.0, 0);
       this.foilCard.position.set(foilX, 0.18, 0);
       this.foilCard.rotation.z = -0.24 + 0.045 * Math.sin(elapsed);
@@ -901,7 +912,7 @@ export class DimensionsScene implements ISceneController {
       this.flattenPlaneMat.uniforms.uTime.value = elapsed;
       this.flattenPlaneMat.uniforms.uFoilOrigin.value.set(foilX, 0);
 
-      const waveWorldR = (0.06 + f * 0.96) * 6.4;
+      const waveWorldR = (0.06 + f * 0.96) * 9.8;
       this.infallCurtain.position.set(foilX, 0.0, 0);
       this.infallCurtain.scale.set(waveWorldR, 0.75 + 0.45 * Math.sin(f * Math.PI), waveWorldR);
       this.infallCurtainMat.uniforms.uOpacity.value =

@@ -363,10 +363,12 @@ export function evaluateCCCStage(progress01: number): CCCStageMetrics {
   const p = Math.max(0, Math.min(1, progress01));
   const effectiveDimensions = p < 0.25 ? 10 - (p / 0.25) * 7 : 3;
 
+  // Thermodynamic entropy increases monotonically across the aeon (10^88 -> 10^122 k_B) and resets discontinuously
+  // only at the Penrose conformal crossover boundary (p >= 0.96) when black-hole evaporation removes Weyl degrees of freedom.
   const logEntropyS =
-    p < 0.92
-      ? 88 + 34 * Math.pow(p / 0.92, 1.4)
-      : 122 - ((p - 0.92) / 0.08) * 34;
+    p < 0.96
+      ? 88 + 34 * Math.pow(p / 0.96, 1.4)
+      : 88;
 
   const eraKey: CCCStageMetrics["eraKey"] =
     p < 0.25

@@ -1,0 +1,1867 @@
+{
+  "actNumber": "02",
+  "actId": "three-suns",
+  "title": "Three-Body Problem, Chaos & Alpha Centauri",
+  "generatedAt": "2026-12-20T08:54:11.348Z",
+  "counts": {
+    "total": 156,
+    "realPhoto": 67,
+    "simulationOrConcept": 17,
+    "scientificPaper": 72
+  },
+  "viewpoints": [
+    "alpha-centauri-system",
+    "multi-star-orbits",
+    "triple-star-dynamics",
+    "nbody-stellar-dynamics",
+    "lagrange-stability",
+    "centauri-astrometry",
+    "peer-reviewed-science",
+    "frontier-preprint"
+  ],
+  "entries": [
+    {
+      "id": "nasa:GSFC_20171208_Archive_e000214",
+      "category": "real-photo",
+      "viewpoint": "alpha-centauri-system",
+      "source": "NASA Image & Video Library",
+      "title": "Hubble's Best Image of Alpha Centauri A and B",
+      "date": "2017-12-08",
+      "center": "GSFC",
+      "previewUrl": "https://images-assets.nasa.gov/image/GSFC_20171208_Archive_e000214/GSFC_20171208_Archive_e000214~small.jpg",
+      "pageUrl": "https://images.nasa.gov/details/GSFC_20171208_Archive_e000214",
+      "summary": "The closest star system to the Earth is the famous Alpha Centauri group. Located in the constellation of Centaurus (The Centaur), at a distance of 4.3 light-years, this system is made up of the binary formed by the stars"
+    },
+    {
+      "id": "nasa:sts075-351-022",
+      "category": "real-photo",
+      "viewpoint": "alpha-centauri-system",
+      "source": "NASA Image & Video Library",
+      "title": "View of Southern Cross, Alpha and Beta Centauri",
+      "date": "1996-03-18",
+      "center": "JSC",
+      "previewUrl": "https://images-assets.nasa.gov/image/sts075-351-022/sts075-351-022~medium.jpg",
+      "pageUrl": "https://images.nasa.gov/details/sts075-351-022",
+      "summary": "STS075-351-022 (22 Feb.- 9 March 1996) --- The space shuttle Columbia's vertical stabilizer appears to point to the four stars of the Southern Cross. The scene was captured with a 35mm camera just prior to a sunrise. The"
+    },
+    {
+      "id": "nasa:GSFC_20171208_Archive_e000382",
+      "category": "real-photo",
+      "viewpoint": "alpha-centauri-system",
+      "source": "NASA Image & Video Library",
+      "title": "Hubble Sees a Star ‘Inflating’ a Giant Bubble",
+      "date": "2017-12-08",
+      "center": "GSFC",
+      "previewUrl": "https://images-assets.nasa.gov/image/GSFC_20171208_Archive_e000382/GSFC_20171208_Archive_e000382~small.jpg",
+      "pageUrl": "https://images.nasa.gov/details/GSFC_20171208_Archive_e000382",
+      "summary": "For the 26th birthday of NASA’s Hubble Space Telescope, astronomers are highlighting a Hubble image of an enormous bubble being blown into space by a super-hot, massive star. The Hubble image of the Bubble Nebula, or NGC"
+    },
+    {
+      "id": "nasa:GSFC_20171208_Archive_e001171",
+      "category": "simulation-or-concept",
+      "viewpoint": "alpha-centauri-system",
+      "source": "NASA Image & Video Library",
+      "title": "Solar System, in Perspective",
+      "date": "2017-12-08",
+      "center": "GSFC",
+      "previewUrl": "https://images-assets.nasa.gov/image/GSFC_20171208_Archive_e001171/GSFC_20171208_Archive_e001171~small.jpg",
+      "pageUrl": "https://images.nasa.gov/details/GSFC_20171208_Archive_e001171",
+      "summary": "This artist's concept puts solar system distances in perspective. The scale bar is in astronomical units, with each set distance beyond 1 AU representing 10 times the previous distance. One AU is the distance from the su"
+    },
+    {
+      "id": "nasa:GSFC_20171208_Archive_e000383",
+      "category": "real-photo",
+      "viewpoint": "alpha-centauri-system",
+      "source": "NASA Image & Video Library",
+      "title": "Hubble Sees a Star ‘Inflating’ a Giant Bubble",
+      "date": "2017-12-08",
+      "center": "GSFC",
+      "previewUrl": "https://images-assets.nasa.gov/image/GSFC_20171208_Archive_e000383/GSFC_20171208_Archive_e000383~medium.jpg",
+      "pageUrl": "https://images.nasa.gov/details/GSFC_20171208_Archive_e000383",
+      "summary": "For the 26th birthday of NASA’s Hubble Space Telescope, astronomers are highlighting a Hubble image of an enormous bubble being blown into space by a super-hot, massive star. The Hubble image of the Bubble Nebula, or NGC"
+    },
+    {
+      "id": "nasa:PIA09931",
+      "category": "simulation-or-concept",
+      "viewpoint": "multi-star-orbits",
+      "source": "NASA Image & Video Library",
+      "title": "Birth of an Earth-like Planet Artist Xoncept",
+      "date": "2007-10-03",
+      "center": "JPL",
+      "previewUrl": "https://images-assets.nasa.gov/image/PIA09931/PIA09931~medium.jpg",
+      "pageUrl": "https://images.nasa.gov/details/PIA09931",
+      "summary": "This artist conception shows a binary-star, or two-star, system, called HD 113766, where astronomers suspect a rocky Earth-like planet is forming around one of the stars."
+    },
+    {
+      "id": "nasa:PIA17836",
+      "category": "simulation-or-concept",
+      "viewpoint": "multi-star-orbits",
+      "source": "NASA Image & Video Library",
+      "title": "Wobbly Planet Orbital Schematic Illustration",
+      "date": "2014-02-04",
+      "center": "JPL",
+      "previewUrl": "https://images-assets.nasa.gov/image/PIA17836/PIA17836~medium.jpg",
+      "pageUrl": "https://images.nasa.gov/details/PIA17836",
+      "summary": "This illustration shows the unusual orbit of planet Kepler-413b around a close pair of orange and red dwarf stars. The planet 66-day orbit is tilted 2.5 degrees with respect to the plane of the binary stars orbit."
+    },
+    {
+      "id": "nasa:PIA13347",
+      "category": "simulation-or-concept",
+      "viewpoint": "multi-star-orbits",
+      "source": "NASA Image & Video Library",
+      "title": "Before the Smashup Artist Concept",
+      "date": "2010-08-23",
+      "center": "JPL",
+      "previewUrl": "https://images-assets.nasa.gov/image/PIA13347/PIA13347~medium.jpg",
+      "pageUrl": "https://images.nasa.gov/details/PIA13347",
+      "summary": "This artist concept illustrates an imminent planetary collision around a pair of double stars. NASA Spitzer Space Telescope found evidence that such collisions could be common around a certain type of tight double, or bi"
+    },
+    {
+      "id": "nasa:PIA17992",
+      "category": "real-photo",
+      "viewpoint": "multi-star-orbits",
+      "source": "NASA Image & Video Library",
+      "title": "Brown Dwarfs in our Backyard",
+      "date": "2014-03-07",
+      "center": "JPL",
+      "previewUrl": "https://images-assets.nasa.gov/image/PIA17992/PIA17992~medium.jpg",
+      "pageUrl": "https://images.nasa.gov/details/PIA17992",
+      "summary": "The third closest star system to the sun, called WISE J104915.57-531906, center of large image, which was taken by NASA WISE. It appeared to be a single object, but a sharper image from Gemini Observatory, revealed that "
+    },
+    {
+      "id": "nasa:PIA16689",
+      "category": "simulation-or-concept",
+      "viewpoint": "multi-star-orbits",
+      "source": "NASA Image & Video Library",
+      "title": "Artist Impression of Pulsating Object LRLL 54361",
+      "date": "2013-02-07",
+      "center": "JPL",
+      "previewUrl": "https://images-assets.nasa.gov/image/PIA16689/PIA16689~small.jpg",
+      "pageUrl": "https://images.nasa.gov/details/PIA16689",
+      "summary": "Two young binary stars may be the source of mysterious clock-like bursts of light from an object called LRLL 54361 that lies inside the star-forming region IC 348, located 950 light-years away."
+    },
+    {
+      "id": "nasa:PIA17848",
+      "category": "simulation-or-concept",
+      "viewpoint": "multi-star-orbits",
+      "source": "NASA Image & Video Library",
+      "title": "Star System Bonanza Illustration",
+      "date": "2014-02-27",
+      "center": "JPL",
+      "previewUrl": "https://images-assets.nasa.gov/image/PIA17848/PIA17848~small.jpg",
+      "pageUrl": "https://images.nasa.gov/details/PIA17848",
+      "summary": "This illustration shows the unusual orbit of planet Kepler-413b around a close pair of orange and red dwarf stars. The planet 66-day orbit is tilted 2.5 degrees with respect to the plane of the binary stars orbit."
+    },
+    {
+      "id": "nasa:PIA13149",
+      "category": "real-photo",
+      "viewpoint": "multi-star-orbits",
+      "source": "NASA Image & Video Library",
+      "title": "Blobs House Twin Stars",
+      "date": "2010-05-20",
+      "center": "JPL",
+      "previewUrl": "https://images-assets.nasa.gov/image/PIA13149/PIA13149~medium.jpg",
+      "pageUrl": "https://images.nasa.gov/details/PIA13149",
+      "summary": "This image is one of six images taken by NASA Spitzer Space Telescope, showing that tight-knit twin, or binary stars might be triggered to form by asymmetrical envelopes."
+    },
+    {
+      "id": "nasa:PIA09219",
+      "category": "real-photo",
+      "viewpoint": "multi-star-orbits",
+      "source": "NASA Image & Video Library",
+      "title": "Ghostly Remnant of an Explosive Past",
+      "date": "2007-03-07",
+      "center": "JPL",
+      "previewUrl": "https://images-assets.nasa.gov/image/PIA09219/PIA09219~medium.jpg",
+      "pageUrl": "https://images.nasa.gov/details/PIA09219",
+      "summary": "This enhanced image from the far-ultraviolet detector on NASA Galaxy Evolution shows a ghostly shell of ionized gas around Z Camelopardalis, a binary, or double-star system featuring a collapsed, dead star known as a whi"
+    },
+    {
+      "id": "nasa:PIA09227",
+      "category": "simulation-or-concept",
+      "viewpoint": "multi-star-orbits",
+      "source": "NASA Image & Video Library",
+      "title": "Where Planets Take up Residence",
+      "date": "2007-03-29",
+      "center": "JPL",
+      "previewUrl": "https://images-assets.nasa.gov/image/PIA09227/PIA09227~medium.jpg",
+      "pageUrl": "https://images.nasa.gov/details/PIA09227",
+      "summary": "This diagram illustrates that mature planetary systems like our own might be more common around twin, or binary, stars that are either really close together, or really far apart."
+    },
+    {
+      "id": "nasa:PIA21418",
+      "category": "simulation-or-concept",
+      "viewpoint": "multi-star-orbits",
+      "source": "NASA Image & Video Library",
+      "title": "The Rapid Burster",
+      "date": "2017-01-31",
+      "center": "JPL",
+      "previewUrl": "https://images-assets.nasa.gov/image/PIA21418/PIA21418~medium.jpg",
+      "pageUrl": "https://images.nasa.gov/details/PIA21418",
+      "summary": "These four images show an artist's impression of gas accreting onto the neutron star in the binary system MXB 1730-335, also known as the \"Rapid Burster.\" In such a binary system, the gravitational pull of the dense neut"
+    },
+    {
+      "id": "nasa:PIA09228",
+      "category": "simulation-or-concept",
+      "viewpoint": "multi-star-orbits",
+      "source": "NASA Image & Video Library",
+      "title": "Alien Sunset Artist Concept",
+      "date": "2007-03-29",
+      "center": "JPL",
+      "previewUrl": "https://images-assets.nasa.gov/image/PIA09228/PIA09228~medium.jpg",
+      "pageUrl": "https://images.nasa.gov/details/PIA09228",
+      "summary": "Observations from NASA Spitzer Space Telescope have revealed that mature planetary systems -- dusty disks of asteroids, comets and possibly planets -- are more frequent around close-knit twin, or binary, stars than singl"
+    },
+    {
+      "id": "nasa:PIA21470",
+      "category": "simulation-or-concept",
+      "viewpoint": "multi-star-orbits",
+      "source": "NASA Image & Video Library",
+      "title": "Water World Artist Concept",
+      "date": "2017-04-12",
+      "center": "JPL",
+      "previewUrl": "https://images-assets.nasa.gov/image/PIA21470/PIA21470~small.jpg",
+      "pageUrl": "https://images.nasa.gov/details/PIA21470",
+      "summary": "This artist's concept shows a hypothetical planet covered in water around the binary star system of Kepler-35A and B. In a 2017 study in the journal Nature Communications, researchers investigating the climates of exopla"
+    },
+    {
+      "id": "nasa:PIA21071",
+      "category": "simulation-or-concept",
+      "viewpoint": "multi-star-orbits",
+      "source": "NASA Image & Video Library",
+      "title": "Cannonballs Shoot from Star (Artist Concept)",
+      "date": "2016-10-06",
+      "center": "JPL",
+      "previewUrl": "https://images-assets.nasa.gov/image/PIA21071/PIA21071~medium.jpg",
+      "pageUrl": "https://images.nasa.gov/details/PIA21071",
+      "summary": "This four-panel graphic illustrates how the binary-star system V Hydrae is launching balls of plasma into space. Panel 1 shows the two stars orbiting each other. One of the stars is nearing the end of its life and has sw"
+    },
+    {
+      "id": "nasa:smoke-ring-for-a-halo_22611665165_o",
+      "category": "real-photo",
+      "viewpoint": "multi-star-orbits",
+      "source": "NASA Image & Video Library",
+      "title": "Smoke ring for a halo",
+      "date": "2015-10-26",
+      "center": "GSFC",
+      "previewUrl": "https://images-assets.nasa.gov/image/smoke-ring-for-a-halo_22611665165_o/smoke-ring-for-a-halo_22611665165_o~medium.jpg",
+      "pageUrl": "https://images.nasa.gov/details/smoke-ring-for-a-halo_22611665165_o",
+      "summary": "Two stars shine through the centre of a ring of cascading dust in this image taken by the NASA/ESA Hubble Space Telescope. The star system is named DI Cha, and while only two stars are apparent, it is actually a quadrupl"
+    },
+    {
+      "id": "nasa:GSFC_20171208_Archive_e000993",
+      "category": "simulation-or-concept",
+      "viewpoint": "multi-star-orbits",
+      "source": "NASA Image & Video Library",
+      "title": "Hubble Finds Supernova Companion Star after Two Decades of Searching",
+      "date": "2017-12-08",
+      "center": "GSFC",
+      "previewUrl": "https://images-assets.nasa.gov/image/GSFC_20171208_Archive_e000993/GSFC_20171208_Archive_e000993~thumb.jpg",
+      "pageUrl": "https://images.nasa.gov/details/GSFC_20171208_Archive_e000993",
+      "summary": "This is an artist's impression of supernova 1993J, an exploding star in the galaxy M81 whose light reached us 21 years ago. The supernova originated in a double-star system where one member was a massive star that explod"
+    },
+    {
+      "id": "nasa:deml241_lmc_p3_circled",
+      "category": "real-photo",
+      "viewpoint": "multi-star-orbits",
+      "source": "NASA Image & Video Library",
+      "title": "LMC P3",
+      "date": "2016-10-10",
+      "center": "GSFC",
+      "previewUrl": "https://images-assets.nasa.gov/image/deml241_lmc_p3_circled/deml241_lmc_p3_circled~small.jpg",
+      "pageUrl": "https://images.nasa.gov/details/deml241_lmc_p3_circled",
+      "summary": "This composite image contains data from Chandra (purple) that provides evidence for the survival of a companion star from the blast of a supernova explosion. Chandra's X-rays reveal a point-like source in the supernova r"
+    },
+    {
+      "id": "nasa:deml241",
+      "category": "real-photo",
+      "viewpoint": "multi-star-orbits",
+      "source": "NASA Image & Video Library",
+      "title": "Hardy Star Survives Supernova Blast",
+      "date": "2014-03-20",
+      "center": "GSFC",
+      "previewUrl": "https://images-assets.nasa.gov/image/deml241/deml241~small.jpg",
+      "pageUrl": "https://images.nasa.gov/details/deml241",
+      "summary": "This composite image contains data from Chandra (purple) that provides evidence for the survival of a companion star from the blast of a supernova explosion. Chandra's X-rays reveal a point-like source in the supernova r"
+    },
+    {
+      "id": "nasa:PIA21867",
+      "category": "simulation-or-concept",
+      "viewpoint": "multi-star-orbits",
+      "source": "NASA Image & Video Library",
+      "title": "A Kuiper Belt Pair? Artist's Concept of 2014 MU69 as a Binary Object",
+      "date": "2017-08-03",
+      "center": "JPL",
+      "previewUrl": "https://images-assets.nasa.gov/image/PIA21867/PIA21867~medium.jpg",
+      "pageUrl": "https://images.nasa.gov/details/PIA21867",
+      "summary": "This is one artist's concept of Kuiper Belt object 2014 MU69, the next flyby target for NASA's New Horizons mission. This binary concept is based on telescope observations made at Patagonia, Argentina, on July 17, 2017, "
+    },
+    {
+      "id": "nasa:hubble-sees-the-wings-of-a-butterfly-the-twin-jet-nebula_20283986193_o",
+      "category": "real-photo",
+      "viewpoint": "multi-star-orbits",
+      "source": "NASA Image & Video Library",
+      "title": "The Twin Jet Nebula",
+      "date": "2015-08-26",
+      "center": "GSFC",
+      "previewUrl": "https://images-assets.nasa.gov/image/hubble-sees-the-wings-of-a-butterfly-the-twin-jet-nebula_20283986193_o/hubble-sees-the-wings-of-a-butterfly-the-twin-jet-nebula_20283986193_o~small.jpg",
+      "pageUrl": "https://images.nasa.gov/details/hubble-sees-the-wings-of-a-butterfly-the-twin-jet-nebula_20283986193_o",
+      "summary": "The Twin Jet Nebula, or PN M2-9, is a striking example of a bipolar planetary nebula. Bipolar planetary nebulae are formed when the central object is not a single star, but a binary system, Studies have shown that the ne"
+    },
+    {
+      "id": "nasa:8911183",
+      "category": "real-photo",
+      "viewpoint": "multi-star-orbits",
+      "source": "NASA Image & Video Library",
+      "title": "Spacelab",
+      "date": "1989-01-01",
+      "center": "MSFC",
+      "previewUrl": "https://images-assets.nasa.gov/image/8911183/8911183~medium.jpg",
+      "pageUrl": "https://images.nasa.gov/details/8911183",
+      "summary": "In 1986, NASA introduced a Shuttle-borne ultraviolet observatory called Astro. The Astro Observatory was designed to explore the universe by observing and measuring the ultraviolet radiation from celestial objects. Astro"
+    },
+    {
+      "id": "nasa:PIA25431",
+      "category": "real-photo",
+      "viewpoint": "multi-star-orbits",
+      "source": "NASA Image & Video Library",
+      "title": "Comparing Sizes: the Sun and WR 140",
+      "date": "2022-10-12",
+      "center": "JPL",
+      "previewUrl": "https://images-assets.nasa.gov/image/PIA25431/PIA25431~medium.jpg",
+      "pageUrl": "https://images.nasa.gov/details/PIA25431",
+      "summary": "This graphic shows the relative size of the Sun, upper left, compared to the two stars in the binary system known as Wolf-Rayet 140, or WR 140. The O-type star is roughly 30 times the mass of the Sun, while its companion"
+    },
+    {
+      "id": "nasa:GSFC_20171208_Archive_e000282",
+      "category": "real-photo",
+      "viewpoint": "multi-star-orbits",
+      "source": "NASA Image & Video Library",
+      "title": "Hubble Friday - Heavy Metal Stars",
+      "date": "2017-12-08",
+      "center": "GSFC",
+      "previewUrl": "https://images-assets.nasa.gov/image/GSFC_20171208_Archive_e000282/GSFC_20171208_Archive_e000282~small.jpg",
+      "pageUrl": "https://images.nasa.gov/details/GSFC_20171208_Archive_e000282",
+      "summary": "Hubble rocks out with heavy metal stars! This 10.5-billion-year-old globular cluster, NGC 6496, is home to heavy-metal stars of a celestial kind! The stars comprising this spectacular spherical cluster are enriched with "
+    },
+    {
+      "id": "nasa:hubble-friday---heavy-metal-stars_26829267114_o",
+      "category": "real-photo",
+      "viewpoint": "multi-star-orbits",
+      "source": "NASA Image & Video Library",
+      "title": "A heavy-metal home",
+      "date": "2016-05-30",
+      "center": "GSFC",
+      "previewUrl": "https://images-assets.nasa.gov/image/hubble-friday---heavy-metal-stars_26829267114_o/hubble-friday---heavy-metal-stars_26829267114_o~small.jpg",
+      "pageUrl": "https://images.nasa.gov/details/hubble-friday---heavy-metal-stars_26829267114_o",
+      "summary": "This 10.5-billion-year-old globular cluster, NGC 6496, is home to heavy-metal stars of a celestial kind! The stars comprising this spectacular spherical cluster are enriched with much higher proportions of metals — eleme"
+    },
+    {
+      "id": "nasa:9010026",
+      "category": "real-photo",
+      "viewpoint": "multi-star-orbits",
+      "source": "NASA Image & Video Library",
+      "title": "Spacelab",
+      "date": "1990-03-20",
+      "center": "MSFC",
+      "previewUrl": "https://images-assets.nasa.gov/image/9010026/9010026~medium.jpg",
+      "pageUrl": "https://images.nasa.gov/details/9010026",
+      "summary": "This photograph was taken during the integration of the Astro-1 mission payloads at the Kennedy Space Center on March 20, 1990, showing the Broad Band X-Ray Telescope (BBXRT) at the left, as three telescopes for the Astr"
+    },
+    {
+      "id": "nasa:PIA03521",
+      "category": "simulation-or-concept",
+      "viewpoint": "triple-star-dynamics",
+      "source": "NASA Image & Video Library",
+      "title": "Circus Family of Stars Artist Concept",
+      "date": "2005-07-13",
+      "center": "JPL",
+      "previewUrl": "https://images-assets.nasa.gov/image/PIA03521/PIA03521~medium.jpg",
+      "pageUrl": "https://images.nasa.gov/details/PIA03521",
+      "summary": "This frame from an artist animation shows the clockwork-like orbits of a triple-star system called HD 188753, which was discovered to harbor a gas giant, or hot Jupiter, planet."
+    },
+    {
+      "id": "nasa:PIA03520",
+      "category": "simulation-or-concept",
+      "viewpoint": "triple-star-dynamics",
+      "source": "NASA Image & Video Library",
+      "title": "Land of Three Suns Artist Concept Animation",
+      "date": "2005-07-13",
+      "center": "JPL",
+      "previewUrl": "https://images-assets.nasa.gov/image/PIA03520/PIA03520~medium.jpg",
+      "pageUrl": "https://images.nasa.gov/details/PIA03520",
+      "summary": "This frame from an artist animation shows the view from a hypothetical moon in orbit around the first known planet to reside in a tight-knit triple-star system. HD 188553 Ab is a gas giant planet, about 1.14 times the ma"
+    },
+    {
+      "id": "nasa:GSFC_20171208_Archive_e001017",
+      "category": "real-photo",
+      "viewpoint": "nbody-stellar-dynamics",
+      "source": "NASA Image & Video Library",
+      "title": "Hubble Revisits a Globular Cluster’s Age",
+      "date": "2017-12-08",
+      "center": "GSFC",
+      "previewUrl": "https://images-assets.nasa.gov/image/GSFC_20171208_Archive_e001017/GSFC_20171208_Archive_e001017~medium.jpg",
+      "pageUrl": "https://images.nasa.gov/details/GSFC_20171208_Archive_e001017",
+      "summary": "This new NASA/ESA Hubble Space Telescope image shows the globular cluster IC 4499. Globular clusters are big balls of old stars that orbit around their host galaxy. It has long been believed that all the stars within a g"
+    },
+    {
+      "id": "nasa:GSFC_20171208_Archive_e000846",
+      "category": "real-photo",
+      "viewpoint": "nbody-stellar-dynamics",
+      "source": "NASA Image & Video Library",
+      "title": "Hubble Sees an Ancient Globular Cluster",
+      "date": "2017-12-08",
+      "center": "GSFC",
+      "previewUrl": "https://images-assets.nasa.gov/image/GSFC_20171208_Archive_e000846/GSFC_20171208_Archive_e000846~small.jpg",
+      "pageUrl": "https://images.nasa.gov/details/GSFC_20171208_Archive_e000846",
+      "summary": "This image captures the stunning NGC 6535, a globular cluster 22,000 light-years away in the constellation of Serpens (The Serpent) that measures one light-year across. Globular clusters are tightly bound groups of stars"
+    },
+    {
+      "id": "nasa:GSFC_20171208_Archive_e000191",
+      "category": "real-photo",
+      "viewpoint": "nbody-stellar-dynamics",
+      "source": "NASA Image & Video Library",
+      "title": "Hubble Admires a Youthful Globular Star Cluster",
+      "date": "2017-12-08",
+      "center": "GSFC",
+      "previewUrl": "https://images-assets.nasa.gov/image/GSFC_20171208_Archive_e000191/GSFC_20171208_Archive_e000191~medium.jpg",
+      "pageUrl": "https://images.nasa.gov/details/GSFC_20171208_Archive_e000191",
+      "summary": "Hubble sees an unusal global cluster that is enriching the interstellar medium with metals Globular clusters offer some of the most spectacular sights in the night sky. These ornate spheres contain hundreds of thousands "
+    },
+    {
+      "id": "nasa:GSFC_20171208_Archive_e002090",
+      "category": "simulation-or-concept",
+      "viewpoint": "nbody-stellar-dynamics",
+      "source": "NASA Image & Video Library",
+      "title": "Ancient Planet in a Globular Cluster Core",
+      "date": "2017-12-08",
+      "center": "GSFC",
+      "previewUrl": "https://images-assets.nasa.gov/image/GSFC_20171208_Archive_e002090/GSFC_20171208_Archive_e002090~medium.jpg",
+      "pageUrl": "https://images.nasa.gov/details/GSFC_20171208_Archive_e002090",
+      "summary": "Release Date: July 10, 2003 A rich starry sky fills the view from an ancient gas-giant planet in the core of the globular star cluster M4, as imagined in this artist's concept. The 13-billion-year-old planet orbits a hel"
+    },
+    {
+      "id": "nasa:PIA07908",
+      "category": "real-photo",
+      "viewpoint": "nbody-stellar-dynamics",
+      "source": "NASA Image & Video Library",
+      "title": "Globular Cluster NGC 1851 in the Southern Constellation Columba",
+      "date": "2005-05-05",
+      "center": "JPL",
+      "previewUrl": "https://images-assets.nasa.gov/image/PIA07908/PIA07908~small.jpg",
+      "pageUrl": "https://images.nasa.gov/details/PIA07908",
+      "summary": "This ultraviolet image from NASA Galaxy Evolution Explorer is of the globular cluster NGC 1851 in the southern constellation Columba."
+    },
+    {
+      "id": "nasa:PIA04926",
+      "category": "real-photo",
+      "viewpoint": "nbody-stellar-dynamics",
+      "source": "NASA Image & Video Library",
+      "title": "Globular Cluster Messier 2 in Aquarius",
+      "date": "2003-12-11",
+      "center": "JPL",
+      "previewUrl": "https://images-assets.nasa.gov/image/PIA04926/PIA04926~small.jpg",
+      "pageUrl": "https://images.nasa.gov/details/PIA04926",
+      "summary": "This image of the Globular cluster Messier 2 (M2) was taken by Galaxy Evolution Explorer on August 20, 2003. This image is a small section of a single All Sky Imaging Survey exposure of only 129 seconds in the constellat"
+    },
+    {
+      "id": "nasa:PIA04202",
+      "category": "real-photo",
+      "viewpoint": "nbody-stellar-dynamics",
+      "source": "NASA Image & Video Library",
+      "title": "Globular Cluster M22",
+      "date": "1999-12-01",
+      "center": "JPL",
+      "previewUrl": "https://images-assets.nasa.gov/image/PIA04202/PIA04202~thumb.jpg",
+      "pageUrl": "https://images.nasa.gov/details/PIA04202",
+      "summary": "Scientists are mystified by what may be unexpected, wandering, planet-sized objects. This image taken by NASA Hubble Space Telescope implies the presence of these objects."
+    },
+    {
+      "id": "nasa:PIA12788",
+      "category": "real-photo",
+      "viewpoint": "nbody-stellar-dynamics",
+      "source": "NASA Image & Video Library",
+      "title": "Catching a Cluster of Stars",
+      "date": "2010-07-20",
+      "center": "JPL",
+      "previewUrl": "https://images-assets.nasa.gov/image/PIA12788/PIA12788~small.jpg",
+      "pageUrl": "https://images.nasa.gov/details/PIA12788",
+      "summary": "While NASA Cassini spacecraft was pointed to study Saturn F ring, it happened to catch a globular star cluster passing through the camera field of view. Animations are available at the Photojournal."
+    },
+    {
+      "id": "nasa:PIA04221",
+      "category": "real-photo",
+      "viewpoint": "nbody-stellar-dynamics",
+      "source": "NASA Image & Video Library",
+      "title": "Galaxy NGC 1850",
+      "date": "1999-12-03",
+      "center": "JPL",
+      "previewUrl": "https://images-assets.nasa.gov/image/PIA04221/PIA04221~thumb.jpg",
+      "pageUrl": "https://images.nasa.gov/details/PIA04221",
+      "summary": "By spying on a neighboring galaxy, NASA Hubble Space Telescope has captured an image of a young, globular-like star cluster—a type of object unknown in our Milky Way Galaxy."
+    },
+    {
+      "id": "nasa:hubble-checks-out-a-home-for-old-stars_23521659649_o",
+      "category": "real-photo",
+      "viewpoint": "nbody-stellar-dynamics",
+      "source": "NASA Image & Video Library",
+      "title": "A home for old stars",
+      "date": "2015-12-14",
+      "center": "GSFC",
+      "previewUrl": "https://images-assets.nasa.gov/image/hubble-checks-out-a-home-for-old-stars_23521659649_o/hubble-checks-out-a-home-for-old-stars_23521659649_o~small.jpg",
+      "pageUrl": "https://images.nasa.gov/details/hubble-checks-out-a-home-for-old-stars_23521659649_o",
+      "summary": "This image, taken with the Wide Field Planetary Camera 2 on board the NASA/ESA Hubble Space Telescope, shows the globular cluster Terzan 1. Lying around 20 000 light-years from us in the constellation of Scorpius (The Sc"
+    },
+    {
+      "id": "nasa:hubble-sees-a-youthful-cluster_20330747093_o",
+      "category": "real-photo",
+      "viewpoint": "nbody-stellar-dynamics",
+      "source": "NASA Image & Video Library",
+      "title": "A youthful cluster",
+      "date": "2015-08-24",
+      "center": "GSFC",
+      "previewUrl": "https://images-assets.nasa.gov/image/hubble-sees-a-youthful-cluster_20330747093_o/hubble-sees-a-youthful-cluster_20330747093_o~small.jpg",
+      "pageUrl": "https://images.nasa.gov/details/hubble-sees-a-youthful-cluster_20330747093_o",
+      "summary": "Shown here in a new image taken with the Advanced Camera for Surveys (ACS) on board the NASA/ESA Hubble Space Telescope, is the globular cluster NGC 1783. This is one of the biggest globular clusters in the Large Magella"
+    },
+    {
+      "id": "nasa:PIA04231",
+      "category": "real-photo",
+      "viewpoint": "nbody-stellar-dynamics",
+      "source": "NASA Image & Video Library",
+      "title": "White Dwarf Stars",
+      "date": "1999-12-01",
+      "center": "JPL",
+      "previewUrl": "https://images-assets.nasa.gov/image/PIA04231/PIA04231~small.jpg",
+      "pageUrl": "https://images.nasa.gov/details/PIA04231",
+      "summary": "Peering deep inside a cluster of several hundred thousand stars, NASA Hubble Space Telescope has uncovered the oldest burned-out stars in our Milky Way Galaxy, giving astronomers a fresh reading on the age of the univers"
+    },
+    {
+      "id": "nasa:GSFC_20171208_Archive_e000498",
+      "category": "real-photo",
+      "viewpoint": "nbody-stellar-dynamics",
+      "source": "NASA Image & Video Library",
+      "title": "Hubble Checks out a Home for Old Stars",
+      "date": "2017-12-08",
+      "center": "GSFC",
+      "previewUrl": "https://images-assets.nasa.gov/image/GSFC_20171208_Archive_e000498/GSFC_20171208_Archive_e000498~small.jpg",
+      "pageUrl": "https://images.nasa.gov/details/GSFC_20171208_Archive_e000498",
+      "summary": "This image, taken with the Wide Field Planetary Camera 2 on board the NASA/ESA Hubble Space Telescope, shows the globular cluster Terzan 1. Lying around 20,000 light-years from us in the constellation of Scorpius (The Sc"
+    },
+    {
+      "id": "nasa:PIA09653",
+      "category": "real-photo",
+      "viewpoint": "nbody-stellar-dynamics",
+      "source": "NASA Image & Video Library",
+      "title": "Galaxy Evolution Explorer Spies Band of Stars",
+      "date": "2007-06-20",
+      "center": "JPL",
+      "previewUrl": "https://images-assets.nasa.gov/image/PIA09653/PIA09653~medium.jpg",
+      "pageUrl": "https://images.nasa.gov/details/PIA09653",
+      "summary": "Globular star cluster NGC 362, in a false-color image from NASA's Galaxy Evolution Explorer. Image credit: NASA/JPL-Caltech/Univ. of Virginia The Galaxy Evolution Explorer's ultraviolet eyes have captured a globular star"
+    },
+    {
+      "id": "nasa:GSFC_20171208_Archive_e000256",
+      "category": "real-photo",
+      "viewpoint": "nbody-stellar-dynamics",
+      "source": "NASA Image & Video Library",
+      "title": "A Hubble Sky Full of Stars",
+      "date": "2017-12-08",
+      "center": "GSFC",
+      "previewUrl": "https://images-assets.nasa.gov/image/GSFC_20171208_Archive_e000256/GSFC_20171208_Archive_e000256~small.jpg",
+      "pageUrl": "https://images.nasa.gov/details/GSFC_20171208_Archive_e000256",
+      "summary": "So Coldplay isn't the only one to see a sky full of stars, these are 22K light-years away Located approximately 22,000 light-years away in the constellation of Musca (The Fly), this tightly packed collection of stars — k"
+    },
+    {
+      "id": "nasa:hubble-catches-stellar-exodus-in-action_17644845341_o",
+      "category": "real-photo",
+      "viewpoint": "nbody-stellar-dynamics",
+      "source": "NASA Image & Video Library",
+      "title": "Hubble Catches Stellar Exodus in Action",
+      "date": "2015-05-14",
+      "center": "GSFC",
+      "previewUrl": "https://images-assets.nasa.gov/image/hubble-catches-stellar-exodus-in-action_17644845341_o/hubble-catches-stellar-exodus-in-action_17644845341_o~medium.jpg",
+      "pageUrl": "https://images.nasa.gov/details/hubble-catches-stellar-exodus-in-action_17644845341_o",
+      "summary": "Using NASA’s Hubble Space Telescope, astronomers have captured for the first time snapshots of fledging white dwarf stars beginning their slow-paced, 40-million-year migration from the crowded center of an ancient star c"
+    },
+    {
+      "id": "nasa:GSFC_20171208_Archive_e001116",
+      "category": "real-photo",
+      "viewpoint": "nbody-stellar-dynamics",
+      "source": "NASA Image & Video Library",
+      "title": "Cosmic Fairy Lights",
+      "date": "2017-12-08",
+      "center": "GSFC",
+      "previewUrl": "https://images-assets.nasa.gov/image/GSFC_20171208_Archive_e001116/GSFC_20171208_Archive_e001116~small.jpg",
+      "pageUrl": "https://images.nasa.gov/details/GSFC_20171208_Archive_e001116",
+      "summary": "This sparkling jumble is Messier 5 — a globular cluster consisting of hundreds of thousands of stars bound together by their collective gravity. But Messier 5 is no normal globular cluster. At 13 billion years old it dat"
+    },
+    {
+      "id": "nasa:GSFC_20171208_Archive_e000635",
+      "category": "real-photo",
+      "viewpoint": "nbody-stellar-dynamics",
+      "source": "NASA Image & Video Library",
+      "title": "Hubble Sees a Youthful Cluster",
+      "date": "2017-12-08",
+      "center": "GSFC",
+      "previewUrl": "https://images-assets.nasa.gov/image/GSFC_20171208_Archive_e000635/GSFC_20171208_Archive_e000635~small.jpg",
+      "pageUrl": "https://images.nasa.gov/details/GSFC_20171208_Archive_e000635",
+      "summary": "Shown here in a new image taken with the Advanced Camera for Surveys (ACS) on board the NASA/ESA Hubble Space Telescope is the globular cluster NGC 1783. This is one of the biggest globular clusters in the Large Magellan"
+    },
+    {
+      "id": "nasa:hubble-views-a-galactic-mega-merger_24314964401_o",
+      "category": "real-photo",
+      "viewpoint": "nbody-stellar-dynamics",
+      "source": "NASA Image & Video Library",
+      "title": "A galactic mega-merger",
+      "date": "2016-01-11",
+      "center": "GSFC",
+      "previewUrl": "https://images-assets.nasa.gov/image/hubble-views-a-galactic-mega-merger_24314964401_o/hubble-views-a-galactic-mega-merger_24314964401_o~small.jpg",
+      "pageUrl": "https://images.nasa.gov/details/hubble-views-a-galactic-mega-merger_24314964401_o",
+      "summary": "The subject of this NASA/ESA Hubble Space Telescope image is known as NGC 3597. It is the product of a collision between two good-sized galaxies, and is slowly evolving to become a giant elliptical galaxy. This type of g"
+    },
+    {
+      "id": "nasa:GSFC_20171208_Archive_e000722",
+      "category": "real-photo",
+      "viewpoint": "nbody-stellar-dynamics",
+      "source": "NASA Image & Video Library",
+      "title": "Hubble Catches Stellar Exodus in Action",
+      "date": "2017-12-08",
+      "center": "GSFC",
+      "previewUrl": "https://images-assets.nasa.gov/image/GSFC_20171208_Archive_e000722/GSFC_20171208_Archive_e000722~medium.jpg",
+      "pageUrl": "https://images.nasa.gov/details/GSFC_20171208_Archive_e000722",
+      "summary": "Using NASA’s Hubble Space Telescope, astronomers have captured for the first time snapshots of fledging white dwarf stars beginning their slow-paced, 40-million-year migration from the crowded center of an ancient star c"
+    },
+    {
+      "id": "nasa:bedin1",
+      "category": "real-photo",
+      "viewpoint": "nbody-stellar-dynamics",
+      "source": "NASA Image & Video Library",
+      "title": "Hubble Accidentally Discovers a New Galaxy in Cosmic Neighborhoo",
+      "date": "2019-01-31",
+      "center": "GSFC",
+      "previewUrl": "https://images-assets.nasa.gov/image/bedin1/bedin1~small.jpg",
+      "pageUrl": "https://images.nasa.gov/details/bedin1",
+      "summary": "This is a Hubble Space Telescope image of a concentration of stars within the globular cluster NGC 6752. Hidden among the stars is an image of a background galaxy that is much farther away. The diminutive galaxy, named b"
+    },
+    {
+      "id": "nasa:GSFC_20171208_Archive_e000262",
+      "category": "real-photo",
+      "viewpoint": "nbody-stellar-dynamics",
+      "source": "NASA Image & Video Library",
+      "title": "Hubble Views a Galaxy Fit to Burst",
+      "date": "2017-12-08",
+      "center": "GSFC",
+      "previewUrl": "https://images-assets.nasa.gov/image/GSFC_20171208_Archive_e000262/GSFC_20171208_Archive_e000262~small.jpg",
+      "pageUrl": "https://images.nasa.gov/details/GSFC_20171208_Archive_e000262",
+      "summary": "This NASA/ESA Hubble Space Telescope image reveals the vibrant core of the galaxy NGC 3125. Discovered by John Herschel in 1835, NGC 3125 is a great example of a starburst galaxy — a galaxy in which unusually high number"
+    },
+    {
+      "id": "nasa:KSC-20250721-PH-CNR01_0001",
+      "category": "real-photo",
+      "viewpoint": "lagrange-stability",
+      "source": "NASA Image & Video Library",
+      "title": "Arrival of Carruthers Rideshare for IMAP Mission",
+      "date": "2025-07-21",
+      "center": "KSC",
+      "previewUrl": "https://images-assets.nasa.gov/image/KSC-20250721-PH-CNR01_0001/KSC-20250721-PH-CNR01_0001~medium.jpg",
+      "pageUrl": "https://images.nasa.gov/details/KSC-20250721-PH-CNR01_0001",
+      "summary": "Technicians offloaded NASA’s Carruthers Geocorona Observatory following the spacecraft’s arrival on Monday, July 201, 2025, at the Astrotech Space Operations Facility near the agency’s Kennedy Space Center in Florida. Th"
+    },
+    {
+      "id": "nasa:KSC-20250720-PH-LNL01_0003",
+      "category": "real-photo",
+      "viewpoint": "lagrange-stability",
+      "source": "NASA Image & Video Library",
+      "title": "Arrival of SWFO-L1 and Carruthers Rideshares for IMAP Mission",
+      "date": "2025-07-20",
+      "center": "KSC",
+      "previewUrl": "https://images-assets.nasa.gov/image/KSC-20250720-PH-LNL01_0003/KSC-20250720-PH-LNL01_0003~medium.jpg",
+      "pageUrl": "https://images.nasa.gov/details/KSC-20250720-PH-LNL01_0003",
+      "summary": "Technicians offloaded NASA’s Carruthers Geocorona Observatory following the spacecraft’s arrival on Sunday, July 20, 2025, at the Astrotech Space Operations Facility near the agency’s Kennedy Space Center in Florida. The"
+    },
+    {
+      "id": "nasa:KSC-20250828-PH-KLS01_0039",
+      "category": "real-photo",
+      "viewpoint": "lagrange-stability",
+      "source": "NASA Image & Video Library",
+      "title": "IMAP Media Day",
+      "date": "2025-08-28",
+      "center": "KSC",
+      "previewUrl": "https://images-assets.nasa.gov/image/KSC-20250828-PH-KLS01_0039/KSC-20250828-PH-KLS01_0039~medium.jpg",
+      "pageUrl": "https://images.nasa.gov/details/KSC-20250828-PH-KLS01_0039",
+      "summary": "The two rideshare spacecraft on NASA’s IMAP (Interstellar Mapping and Acceleration Probe) mission – NASA’s exosphere-studying Carruthers Geocorona Observatory and the National Oceanic and Atmospheric Administration’s (NO"
+    },
+    {
+      "id": "nasa:KSC-20250721-PH-KLS01_0003",
+      "category": "real-photo",
+      "viewpoint": "lagrange-stability",
+      "source": "NASA Image & Video Library",
+      "title": "Unboxing of Carruthers Rideshare for IMAP Mission",
+      "date": "2025-07-21",
+      "center": "KSC",
+      "previewUrl": "https://images-assets.nasa.gov/image/KSC-20250721-PH-KLS01_0003/KSC-20250721-PH-KLS01_0003~medium.jpg",
+      "pageUrl": "https://images.nasa.gov/details/KSC-20250721-PH-KLS01_0003",
+      "summary": "Technicians prepare to remove the protective casing covering NASA’s Carruthers Geocorona Observatory on Monday, July 21, 2025, at the Astrotech Space Operations Facility near the agency’s Kennedy Space Center in Florida."
+    },
+    {
+      "id": "nasa:KSC-20250721-PH-KLS01_0013",
+      "category": "real-photo",
+      "viewpoint": "lagrange-stability",
+      "source": "NASA Image & Video Library",
+      "title": "Unboxing of Carruthers Rideshare for IMAP Mission",
+      "date": "2025-07-21",
+      "center": "KSC",
+      "previewUrl": "https://images-assets.nasa.gov/image/KSC-20250721-PH-KLS01_0013/KSC-20250721-PH-KLS01_0013~medium.jpg",
+      "pageUrl": "https://images.nasa.gov/details/KSC-20250721-PH-KLS01_0013",
+      "summary": "Technicians remove the protective casing covering NASA’s Carruthers Geocorona Observatory on Monday, July 21, 2025, at the Astrotech Space Operations Facility near the agency’s Kennedy Space Center in Florida. The Carrut"
+    },
+    {
+      "id": "nasa:KSC-20250721-PH-KLS01_0009",
+      "category": "real-photo",
+      "viewpoint": "lagrange-stability",
+      "source": "NASA Image & Video Library",
+      "title": "Unboxing of Carruthers Rideshare for IMAP Mission",
+      "date": "2025-07-21",
+      "center": "KSC",
+      "previewUrl": "https://images-assets.nasa.gov/image/KSC-20250721-PH-KLS01_0009/KSC-20250721-PH-KLS01_0009~medium.jpg",
+      "pageUrl": "https://images.nasa.gov/details/KSC-20250721-PH-KLS01_0009",
+      "summary": "Technicians prepare to remove the protective casing covering NASA’s Carruthers Geocorona Observatory on Monday, July 21, 2025, at the Astrotech Space Operations Facility near the agency’s Kennedy Space Center in Florida."
+    },
+    {
+      "id": "nasa:KSC-20250721-PH-KLS01_0006",
+      "category": "real-photo",
+      "viewpoint": "lagrange-stability",
+      "source": "NASA Image & Video Library",
+      "title": "Unboxing of Carruthers Rideshare for IMAP Mission",
+      "date": "2025-07-21",
+      "center": "KSC",
+      "previewUrl": "https://images-assets.nasa.gov/image/KSC-20250721-PH-KLS01_0006/KSC-20250721-PH-KLS01_0006~medium.jpg",
+      "pageUrl": "https://images.nasa.gov/details/KSC-20250721-PH-KLS01_0006",
+      "summary": "Technicians prepare to remove the protective casing covering NASA’s Carruthers Geocorona Observatory on Monday, July 21, 2025, at the Astrotech Space Operations Facility near the agency’s Kennedy Space Center in Florida."
+    },
+    {
+      "id": "nasa:KSC-20250721-PH-KLS01_0020",
+      "category": "real-photo",
+      "viewpoint": "lagrange-stability",
+      "source": "NASA Image & Video Library",
+      "title": "Unboxing of Carruthers Rideshare for IMAP Mission",
+      "date": "2025-07-21",
+      "center": "KSC",
+      "previewUrl": "https://images-assets.nasa.gov/image/KSC-20250721-PH-KLS01_0020/KSC-20250721-PH-KLS01_0020~medium.jpg",
+      "pageUrl": "https://images.nasa.gov/details/KSC-20250721-PH-KLS01_0020",
+      "summary": "Technicians remove the protective casing covering NASA’s Carruthers Geocorona Observatory on Monday, July 21, 2025, at the Astrotech Space Operations Facility near the agency’s Kennedy Space Center in Florida. The Carrut"
+    },
+    {
+      "id": "nasa:KSC-20250723-PH-BAE01_0004",
+      "category": "real-photo",
+      "viewpoint": "lagrange-stability",
+      "source": "NASA Image & Video Library",
+      "title": "IMAP Rideshare Processing - Carruthers",
+      "date": "2025-07-23",
+      "center": "KSC",
+      "previewUrl": "https://images-assets.nasa.gov/image/KSC-20250723-PH-BAE01_0004/KSC-20250723-PH-BAE01_0004~medium.jpg",
+      "pageUrl": "https://images.nasa.gov/details/KSC-20250723-PH-BAE01_0004",
+      "summary": "A photographer captures a photo of NASA’s Carruthers Geocorona Observatory on Wednesday, July 23, 2025, following arrival and unboxing of the observatory at the Astrotech Space Operations Facility near the agency’s Kenne"
+    },
+    {
+      "id": "nasa:KSC-20250721-PH-KLS01_0011",
+      "category": "real-photo",
+      "viewpoint": "lagrange-stability",
+      "source": "NASA Image & Video Library",
+      "title": "Unboxing of Carruthers Rideshare for IMAP Mission",
+      "date": "2025-07-21",
+      "center": "KSC",
+      "previewUrl": "https://images-assets.nasa.gov/image/KSC-20250721-PH-KLS01_0011/KSC-20250721-PH-KLS01_0011~medium.jpg",
+      "pageUrl": "https://images.nasa.gov/details/KSC-20250721-PH-KLS01_0011",
+      "summary": "Technicians remove the protective casing covering NASA’s Carruthers Geocorona Observatory on Monday, July 21, 2025, at the Astrotech Space Operations Facility near the agency’s Kennedy Space Center in Florida. The Carrut"
+    },
+    {
+      "id": "nasa:KSC-20250724-PH-BAE01_0005",
+      "category": "real-photo",
+      "viewpoint": "lagrange-stability",
+      "source": "NASA Image & Video Library",
+      "title": "IMAP Rideshare Processing - Carruthers",
+      "date": "2025-07-24",
+      "center": "KSC",
+      "previewUrl": "https://images-assets.nasa.gov/image/KSC-20250724-PH-BAE01_0005/KSC-20250724-PH-BAE01_0005~medium.jpg",
+      "pageUrl": "https://images.nasa.gov/details/KSC-20250724-PH-BAE01_0005",
+      "summary": "A crane lifts NASA’s Carruthers Geocorona Observatory on Thursday, July 24, 2025, at the Astrotech Space Operations Facility near the agency’s Kennedy Space Center in Florida. The Carruthers Geocorona Observatory is a sm"
+    },
+    {
+      "id": "nasa:KSC-20250723-PH-BAE01_0005",
+      "category": "real-photo",
+      "viewpoint": "lagrange-stability",
+      "source": "NASA Image & Video Library",
+      "title": "IMAP Rideshare Processing - Carruthers",
+      "date": "2025-07-23",
+      "center": "KSC",
+      "previewUrl": "https://images-assets.nasa.gov/image/KSC-20250723-PH-BAE01_0005/KSC-20250723-PH-BAE01_0005~medium.jpg",
+      "pageUrl": "https://images.nasa.gov/details/KSC-20250723-PH-BAE01_0005",
+      "summary": "Technicians inspect the solar array panel attached to NASA’s Carruthers Geocorona Observatory on Wednesday, July 23, 2025, at the Astrotech Space Operations Facility near the agency’s Kennedy Space Center in Florida. The"
+    },
+    {
+      "id": "nasa:KSC-20250723-PH-BAE01_0002",
+      "category": "real-photo",
+      "viewpoint": "lagrange-stability",
+      "source": "NASA Image & Video Library",
+      "title": "IMAP Rideshare Processing - Carruthers",
+      "date": "2025-07-23",
+      "center": "KSC",
+      "previewUrl": "https://images-assets.nasa.gov/image/KSC-20250723-PH-BAE01_0002/KSC-20250723-PH-BAE01_0002~medium.jpg",
+      "pageUrl": "https://images.nasa.gov/details/KSC-20250723-PH-BAE01_0002",
+      "summary": "Technicians inspect NASA’s Carruthers Geocorona Observatory on Wednesday, July 23, 2025, following arrival and unboxing of the observatory at the Astrotech Space Operations Facility near the agency’s Kennedy Space Center"
+    },
+    {
+      "id": "nasa:KSC-20250722-PH-BAE01_0001",
+      "category": "real-photo",
+      "viewpoint": "lagrange-stability",
+      "source": "NASA Image & Video Library",
+      "title": "IMAP Rideshare Processing - Carruthers",
+      "date": "2025-07-22",
+      "center": "KSC",
+      "previewUrl": "https://images-assets.nasa.gov/image/KSC-20250722-PH-BAE01_0001/KSC-20250722-PH-BAE01_0001~medium.jpg",
+      "pageUrl": "https://images.nasa.gov/details/KSC-20250722-PH-BAE01_0001",
+      "summary": "Technicians inspect a motorized light band for NASA’s Carruthers Geocorona Observatory on Tuesday, July 22, 2025, at the Astrotech Space Operations Facility near the agency’s Kennedy Space Center in Florida. The Carruthe"
+    },
+    {
+      "id": "nasa:KSC-20250721-PH-BAE01_0004",
+      "category": "real-photo",
+      "viewpoint": "lagrange-stability",
+      "source": "NASA Image & Video Library",
+      "title": "IMAP Rideshare Processing - Carruthers",
+      "date": "2025-07-21",
+      "center": "KSC",
+      "previewUrl": "https://images-assets.nasa.gov/image/KSC-20250721-PH-BAE01_0004/KSC-20250721-PH-BAE01_0004~medium.jpg",
+      "pageUrl": "https://images.nasa.gov/details/KSC-20250721-PH-BAE01_0004",
+      "summary": "Technicians remove the transport container covering NASA’s Carruthers Geocorona Observatory on Monday, July 21, 2025, at the Astrotech Space Operations Facility near the agency’s Kennedy Space Center in Florida. The Carr"
+    },
+    {
+      "id": "nasa:KSC-20250724-PH-BAE01_0001",
+      "category": "real-photo",
+      "viewpoint": "lagrange-stability",
+      "source": "NASA Image & Video Library",
+      "title": "IMAP Rideshare Processing - Carruthers",
+      "date": "2025-07-24",
+      "center": "KSC",
+      "previewUrl": "https://images-assets.nasa.gov/image/KSC-20250724-PH-BAE01_0001/KSC-20250724-PH-BAE01_0001~medium.jpg",
+      "pageUrl": "https://images.nasa.gov/details/KSC-20250724-PH-BAE01_0001",
+      "summary": "A crane lifts NASA’s Carruthers Geocorona Observatory on Thursday, July 24, 2025, at the Astrotech Space Operations Facility near the agency’s Kennedy Space Center in Florida. The Carruthers Geocorona Observatory is a sm"
+    },
+    {
+      "id": "nasa:KSC-20250721-PH-KLS01_0017",
+      "category": "real-photo",
+      "viewpoint": "lagrange-stability",
+      "source": "NASA Image & Video Library",
+      "title": "Unboxing of Carruthers Rideshare for IMAP Mission",
+      "date": "2025-07-21",
+      "center": "KSC",
+      "previewUrl": "https://images-assets.nasa.gov/image/KSC-20250721-PH-KLS01_0017/KSC-20250721-PH-KLS01_0017~medium.jpg",
+      "pageUrl": "https://images.nasa.gov/details/KSC-20250721-PH-KLS01_0017",
+      "summary": "Technicians remove the protective casing covering NASA’s Carruthers Geocorona Observatory on Monday, July 21, 2025, at the Astrotech Space Operations Facility near the agency’s Kennedy Space Center in Florida. The Carrut"
+    },
+    {
+      "id": "nasa:KSC-20250723-PH-BAE01_0001",
+      "category": "real-photo",
+      "viewpoint": "lagrange-stability",
+      "source": "NASA Image & Video Library",
+      "title": "IMAP Rideshare Processing - Carruthers",
+      "date": "2025-07-23",
+      "center": "KSC",
+      "previewUrl": "https://images-assets.nasa.gov/image/KSC-20250723-PH-BAE01_0001/KSC-20250723-PH-BAE01_0001~medium.jpg",
+      "pageUrl": "https://images.nasa.gov/details/KSC-20250723-PH-BAE01_0001",
+      "summary": "Technicians inspect NASA’s Carruthers Geocorona Observatory on Wednesday, July 23, 2025, following arrival and unboxing of the observatory at the Astrotech Space Operations Facility near the agency’s Kennedy Space Center"
+    },
+    {
+      "id": "nasa:KSC-20250724-PH-BAE01_0004",
+      "category": "real-photo",
+      "viewpoint": "lagrange-stability",
+      "source": "NASA Image & Video Library",
+      "title": "IMAP Rideshare Processing - Carruthers",
+      "date": "2025-07-24",
+      "center": "KSC",
+      "previewUrl": "https://images-assets.nasa.gov/image/KSC-20250724-PH-BAE01_0004/KSC-20250724-PH-BAE01_0004~medium.jpg",
+      "pageUrl": "https://images.nasa.gov/details/KSC-20250724-PH-BAE01_0004",
+      "summary": "A crane lifts NASA’s Carruthers Geocorona Observatory on Thursday, July 24, 2025, at the Astrotech Space Operations Facility near the agency’s Kennedy Space Center in Florida. The Carruthers Geocorona Observatory is a sm"
+    },
+    {
+      "id": "nasa:KSC-20250724-PH-BAE01_0003",
+      "category": "real-photo",
+      "viewpoint": "lagrange-stability",
+      "source": "NASA Image & Video Library",
+      "title": "IMAP Rideshare Processing - Carruthers",
+      "date": "2025-07-24",
+      "center": "KSC",
+      "previewUrl": "https://images-assets.nasa.gov/image/KSC-20250724-PH-BAE01_0003/KSC-20250724-PH-BAE01_0003~medium.jpg",
+      "pageUrl": "https://images.nasa.gov/details/KSC-20250724-PH-BAE01_0003",
+      "summary": "A crane lifts NASA’s Carruthers Geocorona Observatory on Thursday, July 24, 2025, at the Astrotech Space Operations Facility near the agency’s Kennedy Space Center in Florida. The Carruthers Geocorona Observatory is a sm"
+    },
+    {
+      "id": "nasa:KSC-20250828-PH-KLS01_0027",
+      "category": "real-photo",
+      "viewpoint": "lagrange-stability",
+      "source": "NASA Image & Video Library",
+      "title": "IMAP Media Day",
+      "date": "2025-08-28",
+      "center": "KSC",
+      "previewUrl": "https://images-assets.nasa.gov/image/KSC-20250828-PH-KLS01_0027/KSC-20250828-PH-KLS01_0027~medium.jpg",
+      "pageUrl": "https://images.nasa.gov/details/KSC-20250828-PH-KLS01_0027",
+      "summary": "Technicians inspect NASA’s IMAP (Interstellar Mapping and Acceleration Probe) spacecraft on a spacecraft dolly inside Astrotech Space Operations Facility near the agency’s Kennedy Space Center in Florida during a NASA-ho"
+    },
+    {
+      "id": "nasa:KSC-20250921-PH-CSH02-0015",
+      "category": "real-photo",
+      "viewpoint": "lagrange-stability",
+      "source": "NASA Image & Video Library",
+      "title": "IMAP Science Briefing",
+      "date": "2025-09-21",
+      "center": "KSC",
+      "previewUrl": "https://images-assets.nasa.gov/image/KSC-20250921-PH-CSH02-0015/KSC-20250921-PH-CSH02-0015~medium.jpg",
+      "pageUrl": "https://images.nasa.gov/details/KSC-20250921-PH-CSH02-0015",
+      "summary": "Lara Waldrop, Carruthers Geocorona Observatory principal investigator, University of Illinois Urbana-Champaign, participates in a science briefing on NASA’s IMAP (Interstellar Mapping and Acceleration Probe) mission and "
+    },
+    {
+      "id": "nasa:KSC-20250921-PH-CSH02-0005",
+      "category": "real-photo",
+      "viewpoint": "lagrange-stability",
+      "source": "NASA Image & Video Library",
+      "title": "IMAP Science Briefing",
+      "date": "2025-09-21",
+      "center": "KSC",
+      "previewUrl": "https://images-assets.nasa.gov/image/KSC-20250921-PH-CSH02-0005/KSC-20250921-PH-CSH02-0005~medium.jpg",
+      "pageUrl": "https://images.nasa.gov/details/KSC-20250921-PH-CSH02-0005",
+      "summary": "Sarah Frazier, NASA Communications, participates in a science briefing on NASA’s IMAP (Interstellar Mapping and Acceleration Probe) mission and its two rideshares – NASA’s exosphere-studying Carruthers Geocorona Observat"
+    },
+    {
+      "id": "wiki:41900755",
+      "category": "real-photo",
+      "viewpoint": "centauri-astrometry",
+      "source": "Wikimedia Commons",
+      "title": "Relative positions of Sun, Alpha Centauri AB and Proxima Centauri",
+      "previewUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/5f/Relative_positions_of_Sun%2C_Alpha_Centauri_AB_and_Proxima_Centauri.png/960px-Relative_positions_of_Sun%2C_Alpha_Centauri_AB_and_Proxima_Centauri.png?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+      "pageUrl": "https://commons.wikimedia.org/wiki/File:Relative_positions_of_Sun,_Alpha_Centauri_AB_and_Proxima_Centauri.png"
+    },
+    {
+      "id": "wiki:54922306",
+      "category": "real-photo",
+      "viewpoint": "centauri-astrometry",
+      "source": "Wikimedia Commons",
+      "title": "The Very Large Telescope and the star system Alpha Centauri",
+      "previewUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/d2/The_Very_Large_Telescope_and_the_star_system_Alpha_Centauri.jpg/960px-The_Very_Large_Telescope_and_the_star_system_Alpha_Centauri.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+      "pageUrl": "https://commons.wikimedia.org/wiki/File:The_Very_Large_Telescope_and_the_star_system_Alpha_Centauri.jpg"
+    },
+    {
+      "id": "wiki:78351601",
+      "category": "real-photo",
+      "viewpoint": "centauri-astrometry",
+      "source": "Wikimedia Commons",
+      "title": "Alpha Centauri AB over limb of Saturn PIA10406",
+      "previewUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/81/Alpha_Centauri_AB_over_limb_of_Saturn_PIA10406.png/960px-Alpha_Centauri_AB_over_limb_of_Saturn_PIA10406.png?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+      "pageUrl": "https://commons.wikimedia.org/wiki/File:Alpha_Centauri_AB_over_limb_of_Saturn_PIA10406.png"
+    },
+    {
+      "id": "wiki:91415426",
+      "category": "real-photo",
+      "viewpoint": "centauri-astrometry",
+      "source": "Wikimedia Commons",
+      "title": "Milky way seen from bolivian high altiplano 03",
+      "previewUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/03/Milky_way_seen_from_bolivian_high_altiplano_03.jpg/960px-Milky_way_seen_from_bolivian_high_altiplano_03.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+      "pageUrl": "https://commons.wikimedia.org/wiki/File:Milky_way_seen_from_bolivian_high_altiplano_03.jpg"
+    },
+    {
+      "id": "wiki:162355542",
+      "category": "real-photo",
+      "viewpoint": "centauri-astrometry",
+      "source": "Wikimedia Commons",
+      "title": "Alpha centauri compared to sun 3 1 1 1",
+      "previewUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/00/Alpha_centauri_compared_to_sun_3_1_1_1.png/960px-Alpha_centauri_compared_to_sun_3_1_1_1.png?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+      "pageUrl": "https://commons.wikimedia.org/wiki/File:Alpha_centauri_compared_to_sun_3_1_1_1.png"
+    },
+    {
+      "id": "wiki:170570589",
+      "category": "real-photo",
+      "viewpoint": "centauri-astrometry",
+      "source": "Wikimedia Commons",
+      "title": "The sky around Alpha Centauri and Proxima Centauri (annotated) (eso1629f)",
+      "previewUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/44/The_sky_around_Alpha_Centauri_and_Proxima_Centauri_%28annotated%29_%28eso1629f%29.jpg/960px-The_sky_around_Alpha_Centauri_and_Proxima_Centauri_%28annotated%29_%28eso1629f%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+      "pageUrl": "https://commons.wikimedia.org/wiki/File:The_sky_around_Alpha_Centauri_and_Proxima_Centauri_(annotated)_(eso1629f).jpg"
+    },
+    {
+      "id": "wiki:170570694",
+      "category": "real-photo",
+      "viewpoint": "centauri-astrometry",
+      "source": "Wikimedia Commons",
+      "title": "The sky around Alpha Centauri and Proxima Centauri (eso1629i)",
+      "previewUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/31/The_sky_around_Alpha_Centauri_and_Proxima_Centauri_%28eso1629i%29.jpg/960px-The_sky_around_Alpha_Centauri_and_Proxima_Centauri_%28eso1629i%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+      "pageUrl": "https://commons.wikimedia.org/wiki/File:The_sky_around_Alpha_Centauri_and_Proxima_Centauri_(eso1629i).jpg"
+    },
+    {
+      "id": "wiki:170570859",
+      "category": "simulation-or-concept",
+      "viewpoint": "centauri-astrometry",
+      "source": "Wikimedia Commons",
+      "title": "Artist's impression of the planet orbiting Proxima Centauri (eso1629e)",
+      "previewUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/ca/Artist%27s_impression_of_the_planet_orbiting_Proxima_Centauri_%28eso1629e%29.jpg/960px-Artist%27s_impression_of_the_planet_orbiting_Proxima_Centauri_%28eso1629e%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+      "pageUrl": "https://commons.wikimedia.org/wiki/File:Artist%27s_impression_of_the_planet_orbiting_Proxima_Centauri_(eso1629e).jpg"
+    },
+    {
+      "id": "doi:10.1038/s41586-019-1833-8",
+      "category": "scientific-paper",
+      "viewpoint": "peer-reviewed-science",
+      "source": "Nature",
+      "title": "A statistical solution to the chaotic, non-hierarchical three-body problem",
+      "date": "2019",
+      "citedBy": 109,
+      "authors": [
+        "Nicholas C. Stone",
+        "Nathan W. C. Leigh"
+      ],
+      "pageUrl": "https://doi.org/10.1038/s41586-019-1833-8"
+    },
+    {
+      "id": "doi:10.1093/mnras/stab1689",
+      "category": "scientific-paper",
+      "viewpoint": "peer-reviewed-science",
+      "source": "Monthly Notices of the Royal Astronomical Society",
+      "title": "Testing the flux-based statistical prediction of the three-body problem",
+      "date": "2021",
+      "citedBy": 21,
+      "authors": [
+        "Viraj Manwadkar",
+        "Barak Kol",
+        "Alessandro A Trani"
+      ],
+      "pageUrl": "https://doi.org/10.1093/mnras/stab1689"
+    },
+    {
+      "id": "doi:10.1007/bf01228579",
+      "category": "scientific-paper",
+      "viewpoint": "peer-reviewed-science",
+      "source": "Celestial Mechanics",
+      "title": "Sufficient conditions for hyperbolic-elliptic escape and for ?ejection without escape? in the three-body problem",
+      "date": "1974",
+      "citedBy": 17,
+      "authors": [
+        "Christian Marchal"
+      ],
+      "pageUrl": "https://doi.org/10.1007/bf01228579"
+    },
+    {
+      "id": "doi:10.25236/fsst.2021.030214",
+      "category": "scientific-paper",
+      "viewpoint": "peer-reviewed-science",
+      "source": "The Frontiers of Society, Science and Technology",
+      "title": "Chaotic system and special cases in restricted three-body problem",
+      "date": "2021",
+      "citedBy": 0,
+      "authors": [],
+      "pageUrl": "https://doi.org/10.25236/fsst.2021.030214"
+    },
+    {
+      "id": "doi:10.1007/bf01176373",
+      "category": "scientific-paper",
+      "viewpoint": "peer-reviewed-science",
+      "source": "Acta Mechanica",
+      "title": "Chaotic instability in the three-body problem",
+      "date": "1986",
+      "citedBy": 0,
+      "authors": [
+        "M. Zak"
+      ],
+      "pageUrl": "https://doi.org/10.1007/bf01176373"
+    },
+    {
+      "id": "doi:10.62051/azaavz06",
+      "category": "scientific-paper",
+      "viewpoint": "peer-reviewed-science",
+      "source": "Transactions on Computer Science and Intelligent Systems Research",
+      "title": "Escape Orbits in the Three-Body Problem",
+      "date": "2025",
+      "citedBy": 0,
+      "authors": [
+        "Jia Geng"
+      ],
+      "pageUrl": "https://doi.org/10.62051/azaavz06"
+    },
+    {
+      "id": "doi:10.1007/bf01230319",
+      "category": "scientific-paper",
+      "viewpoint": "peer-reviewed-science",
+      "source": "Celestial Mechanics",
+      "title": "Sufficient conditions for escape in the three-body problem",
+      "date": "1971",
+      "citedBy": 49,
+      "authors": [
+        "E. Myles Standish"
+      ],
+      "pageUrl": "https://doi.org/10.1007/bf01230319"
+    },
+    {
+      "id": "doi:10.1515/zna-2003-0102",
+      "category": "scientific-paper",
+      "viewpoint": "peer-reviewed-science",
+      "source": "Zeitschrift für Naturforschung A",
+      "title": "Chaotic Amplification in the Relativistic Restricted Three-body Problem",
+      "date": "2003",
+      "citedBy": 4,
+      "authors": [
+        "Lucas F. Wanex"
+      ],
+      "pageUrl": "https://doi.org/10.1515/zna-2003-0102"
+    },
+    {
+      "id": "doi:10.1016/j.asr.2025.02.017",
+      "category": "scientific-paper",
+      "viewpoint": "peer-reviewed-science",
+      "source": "Advances in Space Research",
+      "title": "Escape criterion for restricted three-body problem",
+      "date": "2025",
+      "citedBy": 3,
+      "authors": [
+        "Shuyue Fu",
+        "Shengping Gong"
+      ],
+      "pageUrl": "https://doi.org/10.1016/j.asr.2025.02.017"
+    },
+    {
+      "id": "doi:10.1134/s1560354707050012",
+      "category": "scientific-paper",
+      "viewpoint": "peer-reviewed-science",
+      "source": "Regular and Chaotic Dynamics",
+      "title": "Symbolic dynamics in the planar three-body problem",
+      "date": "2007",
+      "citedBy": 18,
+      "authors": [
+        "R. Moeckel"
+      ],
+      "pageUrl": "https://doi.org/10.1134/s1560354707050012"
+    },
+    {
+      "id": "doi:10.1063/pt.5.0210056",
+      "category": "scientific-paper",
+      "viewpoint": "peer-reviewed-science",
+      "source": "Physics Today",
+      "title": "Proxima Centauri, closest star to the Sun, hosts a planet in the habitable zone",
+      "date": "2016",
+      "citedBy": 0,
+      "authors": [],
+      "pageUrl": "https://doi.org/10.1063/pt.5.0210056"
+    },
+    {
+      "id": "doi:10.47422/ac.v1i1.1",
+      "category": "scientific-paper",
+      "viewpoint": "peer-reviewed-science",
+      "source": "Alpha Centauri",
+      "title": "Editorial Alpha Centauri",
+      "date": "2020",
+      "citedBy": 0,
+      "authors": [
+        "Journal Alpha Centauri"
+      ],
+      "pageUrl": "https://doi.org/10.47422/ac.v1i1.1"
+    },
+    {
+      "id": "doi:10.47422/ac.v2i1.24",
+      "category": "scientific-paper",
+      "viewpoint": "peer-reviewed-science",
+      "source": "Alpha Centauri",
+      "title": "Editorial Alpha Centauri",
+      "date": "2021",
+      "citedBy": 0,
+      "authors": [
+        "Journal Alpha Centauri"
+      ],
+      "pageUrl": "https://doi.org/10.47422/ac.v2i1.24"
+    },
+    {
+      "id": "doi:10.47422/ac.v1i2.7",
+      "category": "scientific-paper",
+      "viewpoint": "peer-reviewed-science",
+      "source": "Alpha Centauri",
+      "title": "Editorial Alpha Centauri",
+      "date": "2020",
+      "citedBy": 0,
+      "authors": [
+        "Journal Alpha Centauri"
+      ],
+      "pageUrl": "https://doi.org/10.47422/ac.v1i2.7"
+    },
+    {
+      "id": "doi:10.1111/j.1365-2966.2012.20698.x",
+      "category": "scientific-paper",
+      "viewpoint": "peer-reviewed-science",
+      "source": "Monthly Notices of the Royal Astronomical Society",
+      "title": "Oscillations in the habitable zone around α Centauri B",
+      "date": "2012",
+      "citedBy": 24,
+      "authors": [
+        "Duncan Forgan"
+      ],
+      "pageUrl": "https://doi.org/10.1111/j.1365-2966.2012.20698.x"
+    },
+    {
+      "id": "doi:10.47422/ac.v1i3.14",
+      "category": "scientific-paper",
+      "viewpoint": "peer-reviewed-science",
+      "source": "Alpha Centauri",
+      "title": "Editorial Alpha Centauri",
+      "date": "2020",
+      "citedBy": 0,
+      "authors": [
+        "Journal Alpha Centauri"
+      ],
+      "pageUrl": "https://doi.org/10.47422/ac.v1i3.14"
+    },
+    {
+      "id": "doi:10.3847/0004-637x/831/2/170",
+      "category": "scientific-paper",
+      "viewpoint": "peer-reviewed-science",
+      "source": "The Astrophysical Journal",
+      "title": "EFFECTS OF PROXIMA CENTAURI ON PLANET FORMATION IN ALPHA CENTAURI",
+      "date": "2016",
+      "citedBy": 8,
+      "authors": [
+        "R. Worth",
+        "S. Sigurdsson"
+      ],
+      "pageUrl": "https://doi.org/10.3847/0004-637x/831/2/170"
+    },
+    {
+      "id": "doi:10.1086/104871",
+      "category": "scientific-paper",
+      "viewpoint": "peer-reviewed-science",
+      "source": "The Astronomical Journal",
+      "title": "Alpha and Proxima Centauri",
+      "date": "1928",
+      "citedBy": 3,
+      "authors": [
+        "Harold L. Alden"
+      ],
+      "pageUrl": "https://doi.org/10.1086/104871"
+    },
+    {
+      "id": "doi:10.1086/183140",
+      "category": "scientific-paper",
+      "viewpoint": "peer-reviewed-science",
+      "source": "The Astrophysical Journal",
+      "title": "Alpha-Centauri and Proxima-Centauri - Radial Velocities and the Bound State",
+      "date": "1979",
+      "citedBy": 6,
+      "authors": [
+        "D. G. Walke"
+      ],
+      "pageUrl": "https://doi.org/10.1086/183140"
+    },
+    {
+      "id": "doi:10.47422/ac.v2i2.30",
+      "category": "scientific-paper",
+      "viewpoint": "peer-reviewed-science",
+      "source": "Alpha Centauri",
+      "title": "Editorial Alpha Centauri",
+      "date": "2021",
+      "citedBy": 0,
+      "authors": [
+        "JORGE RAFAEL DIAZ DUMONT"
+      ],
+      "pageUrl": "https://doi.org/10.47422/ac.v2i2.30"
+    },
+    {
+      "id": "doi:10.1016/j.cpc.2005.10.007",
+      "category": "scientific-paper",
+      "viewpoint": "peer-reviewed-science",
+      "source": "Computer Physics Communications",
+      "title": "A fourth-order symplectic exponentially fitted integrator",
+      "date": "2006",
+      "citedBy": 47,
+      "authors": [
+        "Hans Van de Vyver"
+      ],
+      "pageUrl": "https://doi.org/10.1016/j.cpc.2005.10.007"
+    },
+    {
+      "id": "doi:10.1063/1.1362288",
+      "category": "scientific-paper",
+      "viewpoint": "peer-reviewed-science",
+      "source": "The Journal of Chemical Physics",
+      "title": "Fourth order gradient symplectic integrator methods for solving the time-dependent Schrödinger equation",
+      "date": "2001",
+      "citedBy": 71,
+      "authors": [
+        "Siu A. Chin",
+        "C. R. Chen"
+      ],
+      "pageUrl": "https://doi.org/10.1063/1.1362288"
+    },
+    {
+      "id": "doi:10.2528/pierl10031501",
+      "category": "scientific-paper",
+      "viewpoint": "peer-reviewed-science",
+      "source": "Progress In Electromagnetics Research Letters",
+      "title": "EFFICIENT 4x4 PROPAGATION MATRIX METHOD USING A FOURTH-ORDER SYMPLECTIC INTEGRATOR FOR THE OPTICS OF ONE-DIMENSIONAL CONTINUOUS INHOMOGENEOUS MATERIALS",
+      "date": "2010",
+      "citedBy": 5,
+      "authors": [
+        "Zhao Lu"
+      ],
+      "pageUrl": "https://doi.org/10.2528/pierl10031501"
+    },
+    {
+      "id": "doi:10.1088/1009-9271/7/4/18",
+      "category": "scientific-paper",
+      "viewpoint": "peer-reviewed-science",
+      "source": "Chinese Journal of Astronomy and Astrophysics",
+      "title": "A Survey of Newtonian Core-Shell Systems with Pseudo High Order Symplectic Integrator and Fast Lyapunov Indicator",
+      "date": "2007",
+      "citedBy": 6,
+      "authors": [
+        "Jun-Fang Zhu",
+        "Xin Wu",
+        "Da-Zhu Ma"
+      ],
+      "pageUrl": "https://doi.org/10.1088/1009-9271/7/4/18"
+    },
+    {
+      "id": "doi:10.1140/epjp/i2011-11073-1",
+      "category": "scientific-paper",
+      "viewpoint": "peer-reviewed-science",
+      "source": "The European Physical Journal Plus",
+      "title": "Application of the fourth-order three-stage symplectic integrators in chaos determination",
+      "date": "2011",
+      "citedBy": 7,
+      "authors": [
+        "Rong Li",
+        "Xin Wu"
+      ],
+      "pageUrl": "https://doi.org/10.1140/epjp/i2011-11073-1"
+    },
+    {
+      "id": "doi:10.1093/mnras/stab057",
+      "category": "scientific-paper",
+      "viewpoint": "peer-reviewed-science",
+      "source": "Monthly Notices of the Royal Astronomical Society",
+      "title": "<tt>frost</tt>: a momentum-conserving CUDA implementation of a hierarchical fourth-order forward symplectic integrator",
+      "date": "2021",
+      "citedBy": 29,
+      "authors": [
+        "Antti Rantala",
+        "Thorsten Naab",
+        "Volker Springel"
+      ],
+      "pageUrl": "https://doi.org/10.1093/mnras/stab057"
+    },
+    {
+      "id": "doi:10.1109/22.942578",
+      "category": "scientific-paper",
+      "viewpoint": "peer-reviewed-science",
+      "source": "IEEE Transactions on Microwave Theory and Techniques",
+      "title": "A three-dimensional fourth-order finite-difference time-domain scheme using a symplectic integrator propagator",
+      "date": "2001",
+      "citedBy": 98,
+      "authors": [
+        "T. Hirono",
+        "Wayne Lui",
+        "S. Seki"
+      ],
+      "pageUrl": "https://doi.org/10.1109/22.942578"
+    },
+    {
+      "id": "doi:10.1140/epjc/s10052-013-2413-y",
+      "category": "scientific-paper",
+      "viewpoint": "peer-reviewed-science",
+      "source": "The European Physical Journal C",
+      "title": "On preference of Yoshida construction over Forest–Ruth fourth-order symplectic algorithm",
+      "date": "2013",
+      "citedBy": 55,
+      "authors": [
+        "Lijie Mei",
+        "Xin Wu",
+        "Fuyao Liu"
+      ],
+      "pageUrl": "https://doi.org/10.1140/epjc/s10052-013-2413-y"
+    },
+    {
+      "id": "doi:10.1111/j.1365-2966.2011.18431.x",
+      "category": "scientific-paper",
+      "viewpoint": "peer-reviewed-science",
+      "source": "Monthly Notices of the Royal Astronomical Society",
+      "title": "The Global Symplectic Integrator: an efficient tool for stability studies of dynamical systems. Application to the Kozai resonance in the restricted three-body problem",
+      "date": "2011",
+      "citedBy": 3,
+      "authors": [
+        "A.-S. Libert",
+        "Ch. Hubaux",
+        "T. Carletti"
+      ],
+      "pageUrl": "https://doi.org/10.1111/j.1365-2966.2011.18431.x"
+    },
+    {
+      "id": "doi:10.3390/math9101103",
+      "category": "scientific-paper",
+      "viewpoint": "peer-reviewed-science",
+      "source": "Mathematics",
+      "title": "A Fourth Order Symplectic and Conjugate-Symplectic Extension of the Midpoint and Trapezoidal Methods",
+      "date": "2021",
+      "citedBy": 4,
+      "authors": [
+        "Felice Iavernaro",
+        "Francesca Mazzia"
+      ],
+      "pageUrl": "https://doi.org/10.3390/math9101103"
+    },
+    {
+      "id": "doi:10.1086/110671",
+      "category": "scientific-paper",
+      "viewpoint": "peer-reviewed-science",
+      "source": "The Astronomical Journal",
+      "title": "Families of Figure-Eight Orbits in the Restricted Three-Body Problem",
+      "date": "1968",
+      "citedBy": 3,
+      "authors": [
+        "G. Bozis"
+      ],
+      "pageUrl": "https://doi.org/10.1086/110671"
+    },
+    {
+      "id": "doi:10.1103/physreve.83.056603",
+      "category": "scientific-paper",
+      "viewpoint": "peer-reviewed-science",
+      "source": "Physical Review E",
+      "title": "Approximate action-angle variables for the figure-eight and periodic three-body orbits",
+      "date": "2011",
+      "citedBy": 6,
+      "authors": [
+        "Milovan Šuvakov",
+        "V. Dmitrašinović"
+      ],
+      "pageUrl": "https://doi.org/10.1103/physreve.83.056603"
+    },
+    {
+      "id": "doi:10.1086/109963",
+      "category": "scientific-paper",
+      "viewpoint": "peer-reviewed-science",
+      "source": "The Astronomical Journal",
+      "title": "Periodic orbits in the three-dimensional three-body problem",
+      "date": "1966",
+      "citedBy": 6,
+      "authors": [
+        "William H. Jefferys"
+      ],
+      "pageUrl": "https://doi.org/10.1086/109963"
+    },
+    {
+      "id": "doi:10.2422/2036-2145.2004.1.06",
+      "category": "scientific-paper",
+      "viewpoint": "peer-reviewed-science",
+      "source": "ANNALI SCUOLA NORMALE SUPERIORE - CLASSE DI SCIENZE",
+      "title": "Periodic orbits close to elliptic tori and applications to the three-body problem",
+      "date": "2009",
+      "citedBy": 3,
+      "authors": [
+        "Massimiliano Berti",
+        "Luca Biasco",
+        "Enrico Valdinoci"
+      ],
+      "pageUrl": "https://doi.org/10.2422/2036-2145.2004.1.06"
+    },
+    {
+      "id": "doi:10.3390/universe6060072",
+      "category": "scientific-paper",
+      "viewpoint": "peer-reviewed-science",
+      "source": "Universe",
+      "title": "Numerical Investigation for Periodic Orbits in the Hill Three-Body Problem",
+      "date": "2020",
+      "citedBy": 27,
+      "authors": [
+        "Vassilis S. Kalantonis"
+      ],
+      "pageUrl": "https://doi.org/10.3390/universe6060072"
+    },
+    {
+      "id": "doi:10.1088/1751-8121/ad97fc",
+      "category": "scientific-paper",
+      "viewpoint": "peer-reviewed-science",
+      "source": "Journal of Physics A: Mathematical and Theoretical",
+      "title": "Bifurcation analysis of figure-eight choreography in the three-body problem based on crystallographic point groups",
+      "date": "2024",
+      "citedBy": 0,
+      "authors": [
+        "Hiroshi Fukuda",
+        "Hiroshi Ozaki"
+      ],
+      "pageUrl": "https://doi.org/10.1088/1751-8121/ad97fc"
+    },
+    {
+      "id": "doi:10.1086/109169",
+      "category": "scientific-paper",
+      "viewpoint": "peer-reviewed-science",
+      "source": "The Astronomical Journal",
+      "title": "A Stability Criterion for Periodic Orbits in the Restricted Three-Body Problem.",
+      "date": "1963",
+      "citedBy": 0,
+      "authors": [
+        "Su-Shu Huang"
+      ],
+      "pageUrl": "https://doi.org/10.1086/109169"
+    },
+    {
+      "id": "doi:10.1007/bf01230227",
+      "category": "scientific-paper",
+      "viewpoint": "peer-reviewed-science",
+      "source": "Celestial Mechanics",
+      "title": "The three-dimensional general three-body problem: Determination of periodic orbits",
+      "date": "1980",
+      "citedBy": 14,
+      "authors": [
+        "V. V. Markellos"
+      ],
+      "pageUrl": "https://doi.org/10.1007/bf01230227"
+    },
+    {
+      "id": "doi:10.1007/bf01586865",
+      "category": "scientific-paper",
+      "viewpoint": "peer-reviewed-science",
+      "source": "Celestial Mechanics",
+      "title": "Families of periodic orbits in the three-body problem",
+      "date": "1974",
+      "citedBy": 57,
+      "authors": [
+        "M. Hénon"
+      ],
+      "pageUrl": "https://doi.org/10.1007/bf01586865"
+    },
+    {
+      "id": "doi:10.1016/j.newast.2019.01.003",
+      "category": "scientific-paper",
+      "viewpoint": "peer-reviewed-science",
+      "source": "New Astronomy",
+      "title": "Collisionless periodic orbits in the free-fall three-body problem",
+      "date": "2019",
+      "citedBy": 35,
+      "authors": [
+        "Xiaoming Li",
+        "Shijun Liao"
+      ],
+      "pageUrl": "https://doi.org/10.1016/j.newast.2019.01.003"
+    },
+    {
+      "id": "arxiv:2612.03274v1",
+      "category": "scientific-paper-2025-2026",
+      "viewpoint": "frontier-preprint",
+      "source": "arXiv",
+      "title": "Frame dependence of transient eigenvalue excursions of periodic orbits and the Conley-Zehnder index",
+      "date": "2026-12-02",
+      "pageUrl": "http://arxiv.org/abs/2612.03274v1",
+      "summary": "The eigenvalues of the state transition matrix (STM) of a periodic orbit are often monitored within a period; their excursions off the unit circle have been interpreted as transient instability. We show that these eigenv"
+    },
+    {
+      "id": "arxiv:2610.25042v1",
+      "category": "scientific-paper-2025-2026",
+      "viewpoint": "frontier-preprint",
+      "source": "arXiv",
+      "title": "Moser Regularization of the CR3BP for Symmetric Orbits: Bifurcation Networks of Lunar Orbits",
+      "date": "2026-10-18",
+      "pageUrl": "http://arxiv.org/abs/2610.25042v1",
+      "summary": "We develop a computational framework based on Moser regularization for the analysis of symmetric periodic orbits in the spatial Circular Restricted Three-Body Problem (CR3BP). The formulation enables the numerical contin"
+    },
+    {
+      "id": "arxiv:2610.04358v2",
+      "category": "scientific-paper-2025-2026",
+      "viewpoint": "frontier-preprint",
+      "source": "arXiv",
+      "title": "How dust particles orbiting white dwarfs can reveal undetected co-orbiting exoplanets II. Exoplanets on elliptic orbits",
+      "date": "2026-10-03",
+      "pageUrl": "http://arxiv.org/abs/2610.04358v2",
+      "summary": "Abridged. We aim to extend Paper I to the eccentric secondary orbit case and now analyse the elliptic restricted three-body problem (ERTBP). Our secondary masses include Ceres, Mercury, Earth, and Neptune so that we can "
+    },
+    {
+      "id": "arxiv:2609.24405v2",
+      "category": "scientific-paper-2025-2026",
+      "viewpoint": "frontier-preprint",
+      "source": "arXiv",
+      "title": "How dust particles orbiting white dwarfs can reveal undetected co-orbiting exoplanets I. Exoplanet on a circular orbit",
+      "date": "2026-09-21",
+      "pageUrl": "http://arxiv.org/abs/2609.24405v2",
+      "summary": "Abridged. Mounting observations of transiting dusty debris orbiting WDs display complex signatures that often feature orbital period drifts. The asteroid or planet progenitor of this debris might still be partly intact o"
+    },
+    {
+      "id": "arxiv:2609.01585v2",
+      "category": "scientific-paper-2025-2026",
+      "viewpoint": "frontier-preprint",
+      "source": "arXiv",
+      "title": "Families of relative periodic orbits in the planar three-body problem via consecutive alignments",
+      "date": "2026-09-01",
+      "pageUrl": "http://arxiv.org/abs/2609.01585v2",
+      "summary": "Relative periodic orbits (RPOs) are solutions of the three-body problem that are periodic in a uniformly rotating reference frame and, in general, quasi-periodic in inertial coordinates. We present a numerical procedure "
+    },
+    {
+      "id": "arxiv:2606.14426v1",
+      "category": "scientific-paper-2025-2026",
+      "viewpoint": "frontier-preprint",
+      "source": "arXiv",
+      "title": "A Floquet Mode LQR for Orbital Station-Keeping in Cislunar Space",
+      "date": "2026-06-12",
+      "pageUrl": "http://arxiv.org/abs/2606.14426v1",
+      "summary": "A linear optimal control law for orbital station-keeping in the Earth-Moon Restricted Three Body Problem (R3BP) is developed via Linear Quadratic Regulator (LQR) theory. First, the cost function is established considerin"
+    },
+    {
+      "id": "arxiv:2605.31543v2",
+      "category": "scientific-paper-2025-2026",
+      "viewpoint": "frontier-preprint",
+      "source": "arXiv",
+      "title": "Orbital Networks in the Three-Body Problem",
+      "date": "2026-05-29",
+      "pageUrl": "http://arxiv.org/abs/2605.31543v2",
+      "summary": "Orbital transfers in multi-body systems are often studied as isolated trajectory design problems, making it difficult to identify the larger transport structure connecting families of periodic orbits, including which fam"
+    },
+    {
+      "id": "arxiv:2604.26332v1",
+      "category": "scientific-paper-2025-2026",
+      "viewpoint": "frontier-preprint",
+      "source": "arXiv",
+      "title": "Approximating Periodic Orbits with Algebraic Curves and Related Minimal Problems",
+      "date": "2026-04-29",
+      "pageUrl": "http://arxiv.org/abs/2604.26332v1",
+      "summary": "The Circular Restricted Three-Body Problem (CR3BP) models the motion of a massless body under the gravitational influence of two primaries. We present a method for approximating a given family of periodic orbits by low-d"
+    },
+    {
+      "id": "arxiv:2604.00679v1",
+      "category": "scientific-paper-2025-2026",
+      "viewpoint": "frontier-preprint",
+      "source": "arXiv",
+      "title": "Arches of chaos, heteroclinic connections of first-order MMRs and the chaotic transport of small bodies in the Sun-Jupiter system",
+      "date": "2026-04-01",
+      "pageUrl": "http://arxiv.org/abs/2604.00679v1",
+      "summary": "We investigate the heteroclinic connections between stable and unstable manifolds of unstable periodic orbits associated with the most important mean motion resonances (MMRs) in the Sun-Jupiter planar restricted three-bo"
+    },
+    {
+      "id": "arxiv:2602.16354v2",
+      "category": "scientific-paper-2025-2026",
+      "viewpoint": "frontier-preprint",
+      "source": "arXiv",
+      "title": "Comet-type periodic motions and their out-of-plane bifurcations in the Earth-Moon CR3BP: a computational symplectic analysis",
+      "date": "2026-02-18",
+      "pageUrl": "http://arxiv.org/abs/2602.16354v2",
+      "summary": "Comet-type periodic orbits of the circular restricted three-body problem (CR3BP) are periodic solutions that are generated from very large retrograde and direct circular Keplerian motions around the common center of mass"
+    },
+    {
+      "id": "arxiv:2512.03849v3",
+      "category": "scientific-paper-2025-2026",
+      "viewpoint": "frontier-preprint",
+      "source": "arXiv",
+      "title": "Bifurcations of highly inclined near halo orbits using Moser regularization",
+      "date": "2025-12-03",
+      "pageUrl": "http://arxiv.org/abs/2512.03849v3",
+      "summary": "We study the bifurcation structure of highly inclined near halo orbits with close approaches to the light primary, in the circular restricted three-body problem (CR3BP). Using a Hamiltonian formulation together with Mose"
+    },
+    {
+      "id": "arxiv:2509.12675v2",
+      "category": "scientific-paper-2025-2026",
+      "viewpoint": "frontier-preprint",
+      "source": "arXiv",
+      "title": "Cislunar Resonant Transport and Heteroclinic Pathways: From 3:1 to 2:1 to L1",
+      "date": "2025-09-16",
+      "pageUrl": "http://arxiv.org/abs/2509.12675v2",
+      "summary": "Understanding the dynamical structure of cislunar space beyond geosynchronous orbit is critical for both lunar exploration and for high-Earth-orbiting trajectories. In this study, we investigate the role of mean-motion r"
+    },
+    {
+      "id": "arxiv:2509.12671v1",
+      "category": "scientific-paper-2025-2026",
+      "viewpoint": "frontier-preprint",
+      "source": "arXiv",
+      "title": "Identifying Fixed Points in the Three-Body Problem Using a High-Order Transfer Map",
+      "date": "2025-09-16",
+      "pageUrl": "http://arxiv.org/abs/2509.12671v1",
+      "summary": "Periodic orbits (POs) play a central role in the circular restricted three-body problem (CRTBP). This paper introduces a method to search for POs by identifying single- and multiple-revolution fixed points in chosen Poin"
+    },
+    {
+      "id": "arxiv:2509.07336v1",
+      "category": "scientific-paper-2025-2026",
+      "viewpoint": "frontier-preprint",
+      "source": "arXiv",
+      "title": "Optimal Multi-Mode Propulsion Mission Design Using Direct Collocation",
+      "date": "2025-09-09",
+      "pageUrl": "http://arxiv.org/abs/2509.07336v1",
+      "summary": "The problem of minimizing the transfer time between periodic orbits in the Earth-Moon elliptic restricted three-body problem using a multi-mode propulsion system is considered. By employing the true anomaly on the primar"
+    },
+    {
+      "id": "arxiv:2508.17286v3",
+      "category": "scientific-paper-2025-2026",
+      "viewpoint": "frontier-preprint",
+      "source": "arXiv",
+      "title": "Exploration of vertical self-resonant bifurcations from Distant Retrograde Orbits (DROs) in the Earth-Moon Circular Restricted Three-Body Problem (CR3BP)",
+      "date": "2025-08-24",
+      "pageUrl": "http://arxiv.org/abs/2508.17286v3",
+      "summary": "This paper investigates vertical self-resonant bifurcations from the Distant Retrograde Orbit (DRO) family in the Earth-Moon circular restricted three-body problem. Using a predictor-corrector continuation algorithm, we "
+    },
+    {
+      "id": "arxiv:2508.08568v1",
+      "category": "scientific-paper-2025-2026",
+      "viewpoint": "frontier-preprint",
+      "source": "arXiv",
+      "title": "Discovery of 10,059 new three-dimensional periodic orbits of general three-body problem",
+      "date": "2025-08-12",
+      "pageUrl": "http://arxiv.org/abs/2508.08568v1",
+      "summary": "A very few three-dimensional (3D) periodic orbits of general three-body problem (with three finite masses) have been discovered since Newton mentioned it in 1680s. Using a high-accuracy numerical strategy we discovered 1"
+    },
+    {
+      "id": "arxiv:2603.14683v1",
+      "category": "scientific-paper-2025-2026",
+      "viewpoint": "frontier-preprint",
+      "source": "arXiv",
+      "title": "The TOLIMAN mission: A low-cost space telescope for high precision narrow-angle astrometry",
+      "date": "2026-03-16",
+      "pageUrl": "http://arxiv.org/abs/2603.14683v1",
+      "summary": "The TOLIMAN project is engaged with the construction, launch and operation of a low-cost space telescope of unorthodox optical design. Its primary science goal targets an exhaustive search for temperate-orbit rocky plane"
+    },
+    {
+      "id": "arxiv:2406.19177v1",
+      "category": "scientific-paper-2025-2026",
+      "viewpoint": "frontier-preprint",
+      "source": "arXiv",
+      "title": "Stability of the Potential Super Jupiter in Alpha Centauri System",
+      "date": "2024-06-27",
+      "pageUrl": "http://arxiv.org/abs/2406.19177v1",
+      "summary": "The stability of potential exoplanets in binary star systems remains a critical challenge in celestial mechanics. This study investigates the stability of a hypothetical Jupiter-mass planet in the Alpha Centauri AB syste"
+    },
+    {
+      "id": "arxiv:2405.13247v1",
+      "category": "scientific-paper-2025-2026",
+      "viewpoint": "frontier-preprint",
+      "source": "arXiv",
+      "title": "Improving Earth-like planet detection in radial velocity using deep learning",
+      "date": "2024-05-21",
+      "pageUrl": "http://arxiv.org/abs/2405.13247v1",
+      "summary": "Many novel methods have been proposed to mitigate stellar activity for exoplanet detection as the presence of stellar activity in radial velocity (RV) measurements is the current major limitation. Unlike traditional meth"
+    },
+    {
+      "id": "arxiv:2401.16003v1",
+      "category": "scientific-paper-2025-2026",
+      "viewpoint": "frontier-preprint",
+      "source": "arXiv",
+      "title": "Alpha Centauri: Disc Dynamics, Planet Stability, Detectability",
+      "date": "2024-01-29",
+      "pageUrl": "http://arxiv.org/abs/2401.16003v1",
+      "summary": "Alpha Centauri is a triple stellar system, and it contains the closest star to Earth (Proxima Centauri). Over the last decades, the stars in Alpha Cen and their orbits have been investigated in great detail. However, the"
+    },
+    {
+      "id": "arxiv:2304.13779v1",
+      "category": "scientific-paper-2025-2026",
+      "viewpoint": "frontier-preprint",
+      "source": "arXiv",
+      "title": "Simulation of the Earth's radio leakage from mobile towers as seen from selected nearby stellar systems",
+      "date": "2023-04-26",
+      "pageUrl": "http://arxiv.org/abs/2304.13779v1",
+      "summary": "Mobile communication towers represent a relatively new but growing contributor to the total radio leakage associated with planet Earth. We investigate the overall power contribution of mobile communication towers to the "
+    },
+    {
+      "id": "arxiv:2302.10961v1",
+      "category": "scientific-paper-2025-2026",
+      "viewpoint": "frontier-preprint",
+      "source": "arXiv",
+      "title": "Imaging of exocomets with infrared interferometry",
+      "date": "2023-02-21",
+      "pageUrl": "http://arxiv.org/abs/2302.10961v1",
+      "summary": "Active comets have been detected in several exoplanetary systems, although so far only indirectly, when the dust or gas in the extended coma has transited in front of the stellar disk. The large optical surface and relat"
+    },
+    {
+      "id": "arxiv:2301.11314v1",
+      "category": "scientific-paper-2025-2026",
+      "viewpoint": "frontier-preprint",
+      "source": "arXiv",
+      "title": "From exo-Earths to exo-Venuses -- Flux and Polarization Signatures of Reflected Light",
+      "date": "2023-01-26",
+      "pageUrl": "http://arxiv.org/abs/2301.11314v1",
+      "summary": "Terrestrial exoplanets in habitable zones are ubiquitous. It is, however, unknown which have Earth-like or Venus-like climates. Distinguishing different planet-types is crucial for determining whether a planet could be h"
+    },
+    {
+      "id": "arxiv:2107.14378v1",
+      "category": "scientific-paper-2025-2026",
+      "viewpoint": "frontier-preprint",
+      "source": "arXiv",
+      "title": "Imaging low-mass planets within the habitable zones of nearby stars with ground-based mid-infrared imaging",
+      "date": "2021-07-30",
+      "pageUrl": "http://arxiv.org/abs/2107.14378v1",
+      "summary": "Giant exoplanets on 10-100 au orbits have been directly imaged around young stars. The peak of the thermal emission from these warm young planets is in the near-infrared (~1-5 microns), whereas mature, temperate exoplane"
+    },
+    {
+      "id": "arxiv:2102.05159v2",
+      "category": "scientific-paper-2025-2026",
+      "viewpoint": "frontier-preprint",
+      "source": "arXiv",
+      "title": "Imaging low-mass planets within the habitable zone of α Centauri",
+      "date": "2021-02-09",
+      "pageUrl": "http://arxiv.org/abs/2102.05159v2",
+      "summary": "Giant exoplanets on wide orbits have been directly imaged around young stars. If the thermal background in the mid-infrared can be mitigated, then exoplanets with lower masses can also be imaged. Here we present a ground"
+    },
+    {
+      "id": "arxiv:2101.04118v1",
+      "category": "scientific-paper-2025-2026",
+      "viewpoint": "frontier-preprint",
+      "source": "arXiv",
+      "title": "The Copernican Principle Rules Out BLC1 as a Technological Radio Signal from the Alpha Centauri System",
+      "date": "2021-01-11",
+      "pageUrl": "http://arxiv.org/abs/2101.04118v1",
+      "summary": "Without evidence for occupying a special time or location, we should not assume that we inhabit privileged circumstances in the Universe. As a result, within the context of all Earth-like planets orbiting Sun-like stars,"
+    },
+    {
+      "id": "arxiv:1910.09709v1",
+      "category": "scientific-paper-2025-2026",
+      "viewpoint": "frontier-preprint",
+      "source": "arXiv",
+      "title": "Searching for Planets Orbiting Alpha Centauri A with the James Webb Space Telescope",
+      "date": "2019-10-22",
+      "pageUrl": "http://arxiv.org/abs/1910.09709v1",
+      "summary": "Alpha Centauri A is the closest solar-type star to the Sun and offers an excellent opportunity to detect the thermal emission of a mature planet heated by its host star. The MIRI coronagraph on JWST can search the 1-3 AU"
+    },
+    {
+      "id": "arxiv:1811.05955v2",
+      "category": "scientific-paper-2025-2026",
+      "viewpoint": "frontier-preprint",
+      "source": "arXiv",
+      "title": "A candidate super-Earth planet orbiting near the snow line of Barnard's star",
+      "date": "2018-11-14",
+      "pageUrl": "http://arxiv.org/abs/1811.05955v2",
+      "summary": "At a distance of 1.8 parsecs, Barnard's star (Gl 699) is a red dwarf with the largest apparent motion of any known stellar object. It is the closest single star to the Sun, second only to the alpha Centauri triple stella"
+    },
+    {
+      "id": "arxiv:1711.06320v1",
+      "category": "scientific-paper-2025-2026",
+      "viewpoint": "frontier-preprint",
+      "source": "arXiv",
+      "title": "Planet Detectability in the Alpha Centauri System",
+      "date": "2017-11-16",
+      "pageUrl": "http://arxiv.org/abs/1711.06320v1",
+      "summary": "We use more than a decade of radial velocity measurements for $α$ Cen A, B, and Proxima Centauri from HARPS, CHIRON, and UVES to identify the $M \\sin i$ and orbital periods of planets that could have been detected if the"
+    },
+    {
+      "id": "arxiv:1711.04685v2",
+      "category": "scientific-paper-2025-2026",
+      "viewpoint": "frontier-preprint",
+      "source": "arXiv",
+      "title": "Exocomets in the Proxima Centauri system and their importance for water transport",
+      "date": "2017-11-13",
+      "pageUrl": "http://arxiv.org/abs/1711.04685v2",
+      "summary": "The scenario and efficiency of water transport by icy asteroids and comets are still amongst the most important unresolved questions of planetary systems. A better understanding of cometary dynamics in extrasolar systems"
+    },
+    {
+      "id": "arxiv:1709.03560v3",
+      "category": "scientific-paper-2025-2026",
+      "viewpoint": "frontier-preprint",
+      "source": "arXiv",
+      "title": "Was Proxima captured by alpha Centauri A and B?",
+      "date": "2017-09-11",
+      "pageUrl": "http://arxiv.org/abs/1709.03560v3",
+      "summary": "The nearest stellar system consists of the stars Proxima, alpha Centauri A and B and at least one planet Proxima b. The habitability of Proxima b and any other planets are likely to be significantly influenced by the orb"
+    },
+    {
+      "id": "arxiv:1707.03026v1",
+      "category": "scientific-paper-2025-2026",
+      "viewpoint": "frontier-preprint",
+      "source": "arXiv",
+      "title": "Lidov-Kozai stability regions in the alpha Centauri system",
+      "date": "2017-07-10",
+      "pageUrl": "http://arxiv.org/abs/1707.03026v1",
+      "summary": "The stability of planets in the alpha-Centauri AB stellar system has been studied extensively. However, most studies either focus on the orbital plane of the binary or consider inclined circular orbits. Here, we numerica"
+    }
+  ]
+}

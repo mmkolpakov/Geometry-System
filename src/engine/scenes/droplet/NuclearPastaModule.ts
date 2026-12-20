@@ -40,80 +40,111 @@ export function createNuclearPastaModule(
     return mat;
   };
 
+  // 1) BCC Gnocchi lattice (body-centered cubic minimizes Coulomb energy in the inner crust)
   const buildGnocchi = (): THREE.Group => {
     const g = new THREE.Group();
-    const geo = new THREE.IcosahedronGeometry(0.24, 3);
+    const geo = new THREE.IcosahedronGeometry(0.22, 3);
     const pos = geo.attributes.position as THREE.BufferAttribute;
     for (let i = 0; i < pos.count; i++) {
       const x = pos.getX(i);
       const y = pos.getY(i);
       const z = pos.getZ(i);
-      const warp = 1 + 0.08 * Math.sin(x * 16 + y * 11) * Math.cos(z * 14);
+      const warp = 1 + 0.075 * Math.sin(x * 16 + y * 11) * Math.cos(z * 14);
       pos.setXYZ(i, x * warp, y * warp, z * warp);
     }
     geo.computeVertexNormals();
 
     const mat = createPastaShader("#d69a4b", "#ffd79c");
-    const inst = new THREE.InstancedMesh(geo, mat, 27);
-    const dummy = new THREE.Object3D();
-    let idx = 0;
-    for (const x of [-0.84, 0, 0.84]) {
-      for (const y of [-0.84, 0, 0.84]) {
-        for (const z of [-0.84, 0, 0.84]) {
-          dummy.position.set(
-            x + Math.sin(idx * 2.1) * 0.06,
-            y + Math.cos(idx * 1.7) * 0.06,
-            z + Math.sin(idx * 3.3) * 0.06,
-          );
-          dummy.rotation.set(idx * 0.5, idx * 0.8, 0);
-          dummy.scale.set(1 + (idx % 3) * 0.06, 0.94 + ((idx + 1) % 3) * 0.06, 1);
-          dummy.updateMatrix();
-          inst.setMatrixAt(idx++, dummy.matrix);
+    const coords: [number, number, number][] = [];
+    for (const x of [-0.90, 0, 0.90]) {
+      for (const y of [-0.90, 0, 0.90]) {
+        for (const z of [-0.90, 0, 0.90]) {
+          coords.push([x, y, z]);
         }
       }
+    }
+    for (const x of [-0.45, 0.45]) {
+      for (const y of [-0.45, 0.45]) {
+        for (const z of [-0.45, 0.45]) {
+          coords.push([x, y, z]);
+        }
+      }
+    }
+    const inst = new THREE.InstancedMesh(geo, mat, coords.length);
+    const dummy = new THREE.Object3D();
+    for (let idx = 0; idx < coords.length; idx++) {
+      const [x, y, z] = coords[idx];
+      dummy.position.set(
+        x + Math.sin(idx * 2.1) * 0.045,
+        y + Math.cos(idx * 1.7) * 0.045,
+        z + Math.sin(idx * 3.3) * 0.045,
+      );
+      dummy.rotation.set(idx * 0.5, idx * 0.8, 0);
+      dummy.scale.set(1 + (idx % 3) * 0.05, 0.95 + ((idx + 1) % 3) * 0.05, 1);
+      dummy.updateMatrix();
+      inst.setMatrixAt(idx, dummy.matrix);
     }
     inst.instanceMatrix.needsUpdate = true;
     g.add(inst);
     return g;
   };
 
+  // 2) Hexagonal (triangular) 2D Spaghetti lattice (ground-state rod packing at 0.035–0.050 fm^-3)
   const buildSpaghetti = (): THREE.Group => {
     const g = new THREE.Group();
     const mat = createPastaShader("#c87c45", "#f6bd7c");
-    const capGeo = new THREE.SphereGeometry(0.175, 12, 10);
-    for (const x of [-0.82, 0, 0.82]) {
-      for (const z of [-0.82, 0, 0.82]) {
-        const pts: THREE.Vector3[] = [];
-        const phase = x * 1.9 + z * 2.7;
-        for (let k = 0; k <= 12; k++) {
-          const y = -1.14 + (k / 12) * 2.28;
-          pts.push(
-            new THREE.Vector3(
-              x + Math.sin(y * 2.3 + phase) * 0.09,
-              y,
-              z + Math.cos(y * 2.1 - phase) * 0.09,
-            ),
-          );
-        }
-        g.add(
-          new THREE.Mesh(
-            new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 24, 0.175, 14, false),
-            mat,
+    const capGeo = new THREE.SphereGeometry(0.165, 12, 10);
+    const spacing = 0.72;
+    const rowDy = spacing * Math.sqrt(3) * 0.5;
+    const rodCenters: [number, number][] = [
+      [0, 0],
+      [-spacing, 0],
+      [spacing, 0],
+      [-spacing * 0.5, -rowDy],
+      [spacing * 0.5, -rowDy],
+      [-spacing * 0.5, rowDy],
+      [spacing * 0.5, rowDy],
+      [-spacing * 1.5, -rowDy],
+      [spacing * 1.5, -rowDy],
+      [-spacing * 1.5, rowDy],
+      [spacing * 1.5, rowDy],
+      [0, -rowDy * 2],
+      [0, rowDy * 2],
+    ];
+    for (const [x, z] of rodCenters) {
+      if (Math.hypot(x, z) > 1.24) continue;
+      const pts: THREE.Vector3[] = [];
+      const phase = x * 2.1 + z * 2.9;
+      for (let k = 0; k <= 12; k++) {
+        const y = -1.14 + (k / 12) * 2.28;
+        pts.push(
+          new THREE.Vector3(
+            x + Math.sin(y * 2.3 + phase) * 0.075,
+            y,
+            z + Math.cos(y * 2.1 - phase) * 0.075,
           ),
         );
-        const capBot = new THREE.Mesh(capGeo, mat);
-        capBot.position.copy(pts[0]);
-        const capTop = new THREE.Mesh(capGeo, mat);
-        capTop.position.copy(pts[pts.length - 1]);
-        g.add(capBot, capTop);
       }
+      g.add(
+        new THREE.Mesh(
+          new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 24, 0.165, 14, false),
+          mat,
+        ),
+      );
+      const capBot = new THREE.Mesh(capGeo, mat);
+      capBot.position.copy(pts[0]);
+      const capTop = new THREE.Mesh(capGeo, mat);
+      capTop.position.copy(pts[pts.length - 1]);
+      g.add(capBot, capTop);
     }
     return g;
   };
 
+  // 3) Lasagna sheets linked by helicoidal "parking-garage" topological screw ramps (Berry et al. 2016)
   const buildLasagna = (): THREE.Group => {
     const g = new THREE.Group();
     const mat = createPastaShader("#4695b8", "#9ce3f7");
+    const rampMat = createPastaShader("#58aad0", "#bceeff");
     for (let idx = 0; idx < 4; idx++) {
       const yBase = [-0.95, -0.32, 0.32, 0.95][idx];
       const geo = new THREE.BoxGeometry(2.55, 0.16, 2.55, 18, 2, 18);
@@ -122,74 +153,97 @@ export function createNuclearPastaModule(
         const x = pos.getX(i);
         const y = pos.getY(i);
         const z = pos.getZ(i);
-        pos.setY(i, y + Math.sin(x * 2.4 + idx) * Math.cos(z * 2.2 - idx) * 0.055);
+        pos.setY(i, y + Math.sin(x * 2.4 + idx) * Math.cos(z * 2.2 - idx) * 0.052);
       }
       geo.computeVertexNormals();
       const m = new THREE.Mesh(geo, mat);
       m.position.y = yBase;
       g.add(m);
     }
+    // Two opposite-handed helicoidal screw ramps bridging all four lasagna layers
+    for (const [cx, cz, handed] of [[-0.48, 0.38, 1], [0.52, -0.42, -1]] as const) {
+      const rampPts: THREE.Vector3[] = [];
+      for (let k = 0; k <= 28; k++) {
+        const t = k / 28;
+        const ang = handed * t * Math.PI * 3.0;
+        rampPts.push(new THREE.Vector3(cx + Math.cos(ang) * 0.28, -0.94 + t * 1.88, cz + Math.sin(ang) * 0.28));
+      }
+      g.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(rampPts), 36, 0.095, 10, false), rampMat));
+    }
     return g;
   };
 
+  // 4) Anti-Spaghetti (Bucatini) / Swiss-Cheese inverted phase: solid nuclear matrix perforated by hexagonal neutron-gas tunnels
   const buildAntiLasagna = (): THREE.Group => {
     const g = new THREE.Group();
     const shape = new THREE.Shape();
-    const half = 1.12;
+    const half = 1.14;
     shape.moveTo(-half, -half);
     shape.lineTo(half, -half);
     shape.lineTo(half, half);
     shape.lineTo(-half, half);
     shape.closePath();
 
-    for (const hx of [-0.56, 0.56]) {
-      for (const hy of [-0.56, 0.56]) {
-        const hole = new THREE.Path();
-        hole.absarc(hx, hy, 0.31, 0, Math.PI * 2, true);
-        shape.holes.push(hole);
-      }
+    const holeCoords: [number, number][] = [
+      [0, 0],
+      [-0.64, -0.58],
+      [0.64, -0.58],
+      [-0.64, 0.58],
+      [0.64, 0.58],
+    ];
+    for (const [hx, hy] of holeCoords) {
+      const hole = new THREE.Path();
+      hole.absarc(hx, hy, 0.24, 0, Math.PI * 2, true);
+      shape.holes.push(hole);
     }
 
-    const slabGeo = new THREE.ExtrudeGeometry(shape, {
-      depth: 0.16,
+    const blockGeo = new THREE.ExtrudeGeometry(shape, {
+      depth: 1.92,
       bevelEnabled: true,
-      bevelThickness: 0.025,
-      bevelSize: 0.025,
+      bevelThickness: 0.05,
+      bevelSize: 0.04,
       bevelSegments: 2,
-      curveSegments: 16,
+      curveSegments: 18,
     });
-    slabGeo.rotateX(Math.PI / 2);
-    slabGeo.translate(0, 0.08, 0);
+    blockGeo.rotateX(Math.PI / 2);
+    blockGeo.translate(0, 0.96, 0);
 
     const mat = createPastaShader("#5b84c7", "#a5c8ff");
-    for (let i = 0; i < 3; i++) {
-      const m = new THREE.Mesh(slabGeo, mat);
-      m.position.y = [-0.74, 0, 0.74][i];
-      m.rotation.y = i * 0.22;
-      g.add(m);
-    }
+    g.add(new THREE.Mesh(blockGeo, mat));
     return g;
   };
 
+  // 5) Uniform npeμ superfluid core: continuous volumetric Fermi fluid density shells (zero boxy cube-around-ball)
   const buildUniformCore = (): THREE.Group => {
     const g = new THREE.Group();
-    const outer = new THREE.Mesh(
-      new THREE.BoxGeometry(2.44, 2.44, 2.44),
-      new THREE.MeshStandardMaterial({
-        color: "#6ea4e0",
-        emissive: "#234a82",
-        emissiveIntensity: 0.42,
-        transparent: true,
-        opacity: 0.28,
-        depthWrite: false,
-        roughness: 0.18,
-      }),
-    );
     const inner = new THREE.Mesh(
-      new THREE.IcosahedronGeometry(0.95, 3),
+      new THREE.IcosahedronGeometry(0.92, 4),
       createPastaShader("#8ec0f7", "#d8ecff"),
     );
-    g.add(inner, outer);
+    const midShell = new THREE.Mesh(
+      new THREE.IcosahedronGeometry(1.18, 3),
+      new THREE.MeshPhysicalMaterial({
+        color: "#7ab4ef",
+        emissive: "#23528e",
+        emissiveIntensity: 0.36,
+        transparent: true,
+        opacity: 0.24,
+        depthWrite: false,
+        roughness: 0.14,
+        transmission: 0.25,
+      }),
+    );
+    const outerHalo = new THREE.Mesh(
+      new THREE.IcosahedronGeometry(1.38, 3),
+      new THREE.MeshBasicMaterial({
+        color: "#69a6e8",
+        transparent: true,
+        opacity: 0.11,
+        depthWrite: false,
+        blending: THREE.AdditiveBlending,
+      }),
+    );
+    g.add(inner, midShell, outerHalo);
     return g;
   };
 
@@ -245,7 +299,7 @@ export function createNuclearPastaModule(
           float elev = clamp(1.0 - abs(vDir.y), 0.0, 1.0);
           vec3 zenith = vec3(0.003, 0.006, 0.013);
           vec3 equator = vec3(0.008, 0.017, 0.036);
-          vec3 col = mix(zenith, equator, pow(elev, 1.6));
+          vec3 col = mix(zenith, equator, pow(max(elev, 1e-4), 1.6));
           gl_FragColor = vec4(col, 1.0);
         }
       `,

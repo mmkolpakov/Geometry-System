@@ -337,21 +337,50 @@ export class RedemptionCCCScene implements ISceneController {
     this.cccHourglassGroup.visible = false;
     this.group.add(this.cccHourglassGroup);
 
-    // 3,000-particle GPU Cosmic Web filament field (zero per-frame CPU loop or buffer uploads!)
+    // 3,000-particle 3D Voronoi Cellular Cosmic Web (filaments & nodes along void-wall intersections, zero pinwheel)
     const webCount = 3000;
     const webPos = new Float32Array(webCount * 3);
     const webSeed = new Float32Array(webCount);
+    const voidSeeds: [number, number, number][] = [];
+    for (let s = 0; s < 18; s++) {
+      const sx = (hashIndex(s + 11, 1) - 0.5) * 9.5;
+      const sy = (hashIndex(s + 11, 2) - 0.5) * 4.2;
+      const sz = (hashIndex(s + 11, 3) - 0.5) * 9.5;
+      voidSeeds.push([sx, sy, sz]);
+    }
+    // Build filament edges connecting nearby Voronoi void-boundary nodes
+    const filEdges: [[number, number, number], [number, number, number]][] = [];
+    for (let a = 0; a < voidSeeds.length; a++) {
+      for (let b = a + 1; b < voidSeeds.length; b++) {
+        const dx = voidSeeds[a][0] - voidSeeds[b][0];
+        const dy = voidSeeds[a][1] - voidSeeds[b][1];
+        const dz = voidSeeds[a][2] - voidSeeds[b][2];
+        const d = Math.hypot(dx, dy, dz);
+        if (d > 1.8 && d < 5.2) {
+          filEdges.push([voidSeeds[a], voidSeeds[b]]);
+        }
+      }
+    }
     for (let i = 0; i < webCount; i++) {
-      const arm = i % 5;
+      const edge = filEdges[i % Math.max(1, filEdges.length)];
       const t = hashIndex(i, 1);
-      const u = hashIndex(i, 2);
-      const v = hashIndex(i, 3);
-      const r = 0.85 + Math.pow(t, 0.72) * 5.2;
-      const theta = arm * ((Math.PI * 2) / 5) + r * 0.62 + (u - 0.5) * 1.15;
-      const y = (v - 0.5) * 2.8 * (0.45 + 0.55 * (1 - Math.min(1, r / 6.0)));
-      webPos[i * 3] = Math.cos(theta) * r;
-      webPos[i * 3 + 1] = y;
-      webPos[i * 3 + 2] = Math.sin(theta) * r;
+      const jx = (hashIndex(i, 2) - 0.5) * 0.42;
+      const jy = (hashIndex(i, 3) - 0.5) * 0.34;
+      const jz = (hashIndex(i, 4) - 0.5) * 0.42;
+      let px = edge[0][0] + (edge[1][0] - edge[0][0]) * t + jx;
+      let py = edge[0][1] + (edge[1][1] - edge[0][1]) * t + jy;
+      let pz = edge[0][2] + (edge[1][2] - edge[0][2]) * t + jz;
+      // Keep central Calabi-Yau core clear while enveloping it in a realistic cellular supercluster web
+      const rad = Math.hypot(px, py, pz);
+      if (rad < 1.55) {
+        const push = 1.55 / Math.max(0.15, rad);
+        px *= push;
+        py *= push;
+        pz *= push;
+      }
+      webPos[i * 3] = px;
+      webPos[i * 3 + 1] = py;
+      webPos[i * 3 + 2] = pz;
       webSeed[i] = hashIndex(i, 7) * 6.28318;
     }
     const webGeo = new THREE.BufferGeometry();
@@ -570,11 +599,11 @@ export class RedemptionCCCScene implements ISceneController {
     // Grounded Planet Blue (DX3906) sanctuary orb (hidden in compactification & CCC hourglass modes)
     this.planetBlueGroup.visible = view === "calabi-yau";
     if (this.planetBlueGroup.visible) {
-      const orbitR = 2.34;
-      const orbitAng = elapsed * 0.26 + 0.6;
+      const orbitR = 2.95;
+      const orbitAng = elapsed * 0.24 + 0.6;
       this.planetBlueGroup.position.set(
         Math.cos(orbitAng) * orbitR,
-        Math.sin(orbitAng * 0.5) * 0.35 + 0.18,
+        Math.sin(orbitAng * 0.5) * 0.32 + 0.24,
         Math.sin(orbitAng) * orbitR,
       );
       this.planetBlueGroup.rotation.y = elapsed * 0.45;

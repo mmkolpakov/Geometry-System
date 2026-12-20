@@ -50,7 +50,7 @@ import type {
 } from "./types";
 
 const MAX_DPR = 1.5;
-const APP_VERSION = "33.3.0";
+const APP_VERSION = "33.4.0";
 const MAX_RENDER_PIXELS_HW = 2_600_000;
 const MAX_RENDER_PIXELS_SW = 1_200_000;
 const FRAME_RING_LEN = 60;
@@ -279,7 +279,8 @@ export class ObservatoryEngine {
       setCameraLimits: (minDist, maxDist, near) =>
         this.cameraRig.setLimits(minDist, maxDist, near),
       getCameraPosition: (out) => this.camera.getWorldPosition(out),
-      aimCameraAtDirection: (dir, fov) => this.cameraRig.aimAtDirection(dir, fov),
+      aimCameraAtDirection: (dir, fov, observerPos) =>
+        this.cameraRig.aimAtDirection(dir, fov, observerPos),
       refreshEnvironment: () => {
         const st = useObservatoryStore.getState();
         const active = this.controllers.get(st.act);

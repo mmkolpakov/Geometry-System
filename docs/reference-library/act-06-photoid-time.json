@@ -1,0 +1,1561 @@
+{
+  "actNumber": "06",
+  "actId": "photoid-time",
+  "title": "Relativistic Photoid, Kerr Black Hole & Gravitational Time Dilation",
+  "generatedAt": "2026-12-20T08:54:29.358Z",
+  "counts": {
+    "total": 132,
+    "realPhoto": 55,
+    "simulationOrConcept": 22,
+    "scientificPaper": 55
+  },
+  "viewpoints": [
+    "relativistic-raytracing",
+    "eht-black-hole-shadow",
+    "stellar-photoid-disruption",
+    "doppler-beaming-jet",
+    "einstein-ring-lensing",
+    "relativistic-shock-optics",
+    "peer-reviewed-science",
+    "frontier-preprint"
+  ],
+  "entries": [
+    {
+      "id": "nasa:PIA23866",
+      "category": "real-photo",
+      "viewpoint": "relativistic-raytracing",
+      "source": "NASA Image & Video Library",
+      "title": "Echo Mapping in a Black Hole Accretion Disk and Torus (Animation)",
+      "date": "2020-10-01",
+      "center": "JPL",
+      "previewUrl": "https://images-assets.nasa.gov/image/PIA23866/PIA23866~medium.jpg",
+      "pageUrl": "https://images.nasa.gov/details/PIA23866",
+      "summary": "This animation shows the events that serve as the basis of an astrophysics technique called \"echo mapping,\" also known as reverberation mapping. At center is a supermassive black hole surrounded by a disk of material cal"
+    },
+    {
+      "id": "nasa:PIA16697",
+      "category": "simulation-or-concept",
+      "viewpoint": "relativistic-raytracing",
+      "source": "NASA Image & Video Library",
+      "title": "Two Models of Black Hole Spin Artist Concept",
+      "date": "2013-02-27",
+      "center": "JPL",
+      "previewUrl": "https://images-assets.nasa.gov/image/PIA16697/PIA16697~medium.jpg",
+      "pageUrl": "https://images.nasa.gov/details/PIA16697",
+      "summary": "Scientists measure the spin rates of supermassive black holes by spreading the X-ray light into different colors. The light comes from accretion disks that swirl around black holes, as shown in both of the artist concept"
+    },
+    {
+      "id": "nasa:PIA22085",
+      "category": "simulation-or-concept",
+      "viewpoint": "relativistic-raytracing",
+      "source": "NASA Image & Video Library",
+      "title": "Black Hole With Jet (Artist's Concept)",
+      "date": "2017-11-02",
+      "center": "JPL",
+      "previewUrl": "https://images-assets.nasa.gov/image/PIA22085/PIA22085~medium.jpg",
+      "pageUrl": "https://images.nasa.gov/details/PIA22085",
+      "summary": "This artist's concept shows a black hole with an accretion disk -- a flat structure of material orbiting the black hole -- and a jet of hot gas, called plasma. Using NASA's NuSTAR space telescope and a fast camera called"
+    },
+    {
+      "id": "nasa:GSFC_20171208_Archive_e000698",
+      "category": "simulation-or-concept",
+      "viewpoint": "relativistic-raytracing",
+      "source": "NASA Image & Video Library",
+      "title": "NASA Missions Monitor a Waking Black Hole",
+      "date": "2017-12-08",
+      "center": "GSFC",
+      "previewUrl": "https://images-assets.nasa.gov/image/GSFC_20171208_Archive_e000698/GSFC_20171208_Archive_e000698~small.jpg",
+      "pageUrl": "https://images.nasa.gov/details/GSFC_20171208_Archive_e000698",
+      "summary": "On June 15, NASA's Swift caught the onset of a rare X-ray outburst from a stellar-mass black hole in the binary system V404 Cygni. Astronomers around the world are watching the event. In this system, a stream of gas from"
+    },
+    {
+      "id": "nasa:GSFC_20171208_Archive_e000719",
+      "category": "real-photo",
+      "viewpoint": "relativistic-raytracing",
+      "source": "NASA Image & Video Library",
+      "title": "Large Hubble Survey Confirms Link between Mergers and Supermassive Black Holes with Relativistic Jets",
+      "date": "2017-12-08",
+      "center": "GSFC",
+      "previewUrl": "https://images-assets.nasa.gov/image/GSFC_20171208_Archive_e000719/GSFC_20171208_Archive_e000719~small.jpg",
+      "pageUrl": "https://images.nasa.gov/details/GSFC_20171208_Archive_e000719",
+      "summary": "Tidal disruption event Every galaxy has a black hole at its center. Usually they are quiet, without gas accretions, like the one in our Milky Way. But if a star creeps too close to the black hole, the gravitational tides"
+    },
+    {
+      "id": "nasa:GSFC_20171208_Archive_e000149",
+      "category": "simulation-or-concept",
+      "viewpoint": "relativistic-raytracing",
+      "source": "NASA Image & Video Library",
+      "title": "Hubble Gazes Into a Black Hole of Puzzling Light",
+      "date": "2017-12-08",
+      "center": "GSFC",
+      "previewUrl": "https://images-assets.nasa.gov/image/GSFC_20171208_Archive_e000149/GSFC_20171208_Archive_e000149~thumb.jpg",
+      "pageUrl": "https://images.nasa.gov/details/GSFC_20171208_Archive_e000149",
+      "summary": "The beautiful spiral galaxy visible in the center of the image is known as RX J1140.1+0307, a galaxy in the Virgo constellation imaged by the NASA/ESA Hubble Space Telescope, and it presents an interesting puzzle. At fir"
+    },
+    {
+      "id": "nasa:PIA23122",
+      "category": "real-photo",
+      "viewpoint": "eht-black-hole-shadow",
+      "source": "NASA Image & Video Library",
+      "title": "Spitzer Captures Messier 87",
+      "date": "2019-04-25",
+      "center": "JPL",
+      "previewUrl": "https://images-assets.nasa.gov/image/PIA23122/PIA23122~medium.jpg",
+      "pageUrl": "https://images.nasa.gov/details/PIA23122",
+      "summary": "This image from NASA's Spitzer Space Telescope shows the elliptical galaxy Messier 87 (M87), the home galaxy of the supermassive black hole recently imaged by the Event Horizon Telescope (EHT). Spitzer's infrared view sh"
+    },
+    {
+      "id": "nasa:PIA20200",
+      "category": "real-photo",
+      "viewpoint": "eht-black-hole-shadow",
+      "source": "NASA Image & Video Library",
+      "title": "Layered Craters and Icy Plains",
+      "date": "2015-12-05",
+      "center": "JPL",
+      "previewUrl": "https://images-assets.nasa.gov/image/PIA20200/PIA20200~medium.jpg",
+      "pageUrl": "https://images.nasa.gov/details/PIA20200",
+      "summary": "This highest-resolution image from NASA's New Horizons spacecraft reveals new details of Pluto's rugged, icy cratered plains. Notice the layering in the interior walls of many craters (the large crater at upper right is "
+    },
+    {
+      "id": "nasa:KSC-08pd2694",
+      "category": "real-photo",
+      "viewpoint": "eht-black-hole-shadow",
+      "source": "NASA Image & Video Library",
+      "title": "KSC-08pd2694",
+      "date": "2008-09-19",
+      "center": "KSC",
+      "previewUrl": "https://images-assets.nasa.gov/image/KSC-08pd2694/KSC-08pd2694~medium.jpg",
+      "pageUrl": "https://images.nasa.gov/details/KSC-08pd2694",
+      "summary": "CAPE CANAVERAL, Fla. - An aerial view south along the seashore shows shuttles on both launch pads. The Atlantic Ocean is a thin line on the horizon. At left is space shuttle Atlantis, preparing for its launch on the STS-"
+    },
+    {
+      "id": "nasa:behemoth-black-hole-found-in-an-unlikely-place_26209716511_o",
+      "category": "real-photo",
+      "viewpoint": "eht-black-hole-shadow",
+      "source": "NASA Image & Video Library",
+      "title": "Behemoth Black Hole Found in an Unlikely Place",
+      "date": "2016-04-06",
+      "center": "GSFC",
+      "previewUrl": "https://images-assets.nasa.gov/image/behemoth-black-hole-found-in-an-unlikely-place_26209716511_o/behemoth-black-hole-found-in-an-unlikely-place_26209716511_o~medium.jpg",
+      "pageUrl": "https://images.nasa.gov/details/behemoth-black-hole-found-in-an-unlikely-place_26209716511_o",
+      "summary": "This computer-simulated image shows a supermassive black hole at the core of a galaxy. The black region in the center represents the black hole’s event horizon, where no light can escape the massive object’s gravitationa"
+    },
+    {
+      "id": "nasa:KSC-08pd2693",
+      "category": "real-photo",
+      "viewpoint": "eht-black-hole-shadow",
+      "source": "NASA Image & Video Library",
+      "title": "KSC-08pd2693",
+      "date": "2008-09-19",
+      "center": "KSC",
+      "previewUrl": "https://images-assets.nasa.gov/image/KSC-08pd2693/KSC-08pd2693~medium.jpg",
+      "pageUrl": "https://images.nasa.gov/details/KSC-08pd2693",
+      "summary": "CAPE CANAVERAL, Fla. - Space shuttle Endeavour is viewed from the air on Launch Pad 39B after the rollout from the Vehicle Assembly Building at NASA's Kennedy Space Center. At left of the shuttle is the open rotating ser"
+    },
+    {
+      "id": "nasa:GSFC_20171208_Archive_e000984",
+      "category": "simulation-or-concept",
+      "viewpoint": "eht-black-hole-shadow",
+      "source": "NASA Image & Video Library",
+      "title": "Hubble Helps Find Smallest Known Galaxy Containing a Supermassive Black Hole",
+      "date": "2017-12-08",
+      "center": "GSFC",
+      "previewUrl": "https://images-assets.nasa.gov/image/GSFC_20171208_Archive_e000984/GSFC_20171208_Archive_e000984~medium.jpg",
+      "pageUrl": "https://images.nasa.gov/details/GSFC_20171208_Archive_e000984",
+      "summary": "This is an illustration of a supermassive black hole, weighing as much as 21 million suns, located in the middle of the ultradense galaxy M60-UCD1. The dwarf galaxy is so dense that millions of stars fill the sky as seen"
+    },
+    {
+      "id": "nasa:GSFC_20171208_Archive_e000386",
+      "category": "real-photo",
+      "viewpoint": "eht-black-hole-shadow",
+      "source": "NASA Image & Video Library",
+      "title": "Behemoth Black Hole Found in an Unlikely Place",
+      "date": "2017-12-08",
+      "center": "GSFC",
+      "previewUrl": "https://images-assets.nasa.gov/image/GSFC_20171208_Archive_e000386/GSFC_20171208_Archive_e000386~medium.jpg",
+      "pageUrl": "https://images.nasa.gov/details/GSFC_20171208_Archive_e000386",
+      "summary": "This computer-simulated image shows a supermassive black hole at the core of a galaxy. The black region in the center represents the black hole’s event horizon, where no light can escape the massive object’s gravitationa"
+    },
+    {
+      "id": "nasa:GSFC_20171208_Archive_e001097",
+      "category": "simulation-or-concept",
+      "viewpoint": "eht-black-hole-shadow",
+      "source": "NASA Image & Video Library",
+      "title": "Neutron Stars Rip Each Other Apart to Form Black Hole",
+      "date": "2017-12-08",
+      "center": "GSFC",
+      "previewUrl": "https://images-assets.nasa.gov/image/GSFC_20171208_Archive_e001097/GSFC_20171208_Archive_e001097~small.jpg",
+      "pageUrl": "https://images.nasa.gov/details/GSFC_20171208_Archive_e001097",
+      "summary": "This supercomputer simulation shows one of the most violent events in the universe: a pair of neutron stars colliding, merging and forming a black hole. A neutron star is the compressed core left behind when a star born "
+    },
+    {
+      "id": "nasa:GSFC_20171208_Archive_e001099",
+      "category": "simulation-or-concept",
+      "viewpoint": "eht-black-hole-shadow",
+      "source": "NASA Image & Video Library",
+      "title": "Neutron Stars Rip Each Other Apart to Form Black Hole",
+      "date": "2017-12-08",
+      "center": "GSFC",
+      "previewUrl": "https://images-assets.nasa.gov/image/GSFC_20171208_Archive_e001099/GSFC_20171208_Archive_e001099~medium.jpg",
+      "pageUrl": "https://images.nasa.gov/details/GSFC_20171208_Archive_e001099",
+      "summary": "Simulation frames from this NASA Goddard neutron star merger animation: <a href=\"http://bit.ly/1jolBYY\" rel=\"nofollow\">bit.ly/1jolBYY</a> Credit: NASA's Goddard Space Flight Center This supercomputer simulation shows one"
+    },
+    {
+      "id": "nasa:GSFC_20171208_Archive_e001098",
+      "category": "simulation-or-concept",
+      "viewpoint": "eht-black-hole-shadow",
+      "source": "NASA Image & Video Library",
+      "title": "Neutron Stars Rip Each Other Apart to Form Black Hole",
+      "date": "2017-12-08",
+      "center": "GSFC",
+      "previewUrl": "https://images-assets.nasa.gov/image/GSFC_20171208_Archive_e001098/GSFC_20171208_Archive_e001098~medium.jpg",
+      "pageUrl": "https://images.nasa.gov/details/GSFC_20171208_Archive_e001098",
+      "summary": "Simulation frames from this NASA Goddard neutron star merger animation: <a href=\"http://bit.ly/1jolBYY\" rel=\"nofollow\">bit.ly/1jolBYY</a> Credit: NASA's Goddard Space Flight Center This supercomputer simulation shows one"
+    },
+    {
+      "id": "nasa:GSFC_20171208_Archive_e001102",
+      "category": "simulation-or-concept",
+      "viewpoint": "eht-black-hole-shadow",
+      "source": "NASA Image & Video Library",
+      "title": "Neutron Stars Rip Each Other Apart to Form Black Hole",
+      "date": "2017-12-08",
+      "center": "GSFC",
+      "previewUrl": "https://images-assets.nasa.gov/image/GSFC_20171208_Archive_e001102/GSFC_20171208_Archive_e001102~medium.jpg",
+      "pageUrl": "https://images.nasa.gov/details/GSFC_20171208_Archive_e001102",
+      "summary": "Simulation frames from this NASA Goddard neutron star merger animation: <a href=\"http://bit.ly/1jolBYY\" rel=\"nofollow\">bit.ly/1jolBYY</a> Credit: NASA's Goddard Space Flight Center This supercomputer simulation shows one"
+    },
+    {
+      "id": "nasa:GSFC_20171208_Archive_e001100",
+      "category": "simulation-or-concept",
+      "viewpoint": "eht-black-hole-shadow",
+      "source": "NASA Image & Video Library",
+      "title": "Neutron Stars Rip Each Other Apart to Form Black Hole",
+      "date": "2017-12-08",
+      "center": "GSFC",
+      "previewUrl": "https://images-assets.nasa.gov/image/GSFC_20171208_Archive_e001100/GSFC_20171208_Archive_e001100~medium.jpg",
+      "pageUrl": "https://images.nasa.gov/details/GSFC_20171208_Archive_e001100",
+      "summary": "Simulation frames from this NASA Goddard neutron star merger animation: <a href=\"http://bit.ly/1jolBYY\" rel=\"nofollow\">bit.ly/1jolBYY</a> Credit: NASA's Goddard Space Flight Center This supercomputer simulation shows one"
+    },
+    {
+      "id": "nasa:GSFC_20171208_Archive_e001101",
+      "category": "simulation-or-concept",
+      "viewpoint": "eht-black-hole-shadow",
+      "source": "NASA Image & Video Library",
+      "title": "Neutron Stars Rip Each Other Apart to Form Black Hole",
+      "date": "2017-12-08",
+      "center": "GSFC",
+      "previewUrl": "https://images-assets.nasa.gov/image/GSFC_20171208_Archive_e001101/GSFC_20171208_Archive_e001101~small.jpg",
+      "pageUrl": "https://images.nasa.gov/details/GSFC_20171208_Archive_e001101",
+      "summary": "Simulation frames from this NASA Goddard neutron star merger animation: <a href=\"http://bit.ly/1jolBYY\" rel=\"nofollow\">bit.ly/1jolBYY</a> Credit: NASA's Goddard Space Flight Center This supercomputer simulation shows one"
+    },
+    {
+      "id": "nasa:GSFC_20171208_Archive_e002134",
+      "category": "real-photo",
+      "viewpoint": "stellar-photoid-disruption",
+      "source": "NASA Image & Video Library",
+      "title": "Supernova Remnant W49B",
+      "date": "2017-12-08",
+      "center": "GSFC",
+      "previewUrl": "https://images-assets.nasa.gov/image/GSFC_20171208_Archive_e002134/GSFC_20171208_Archive_e002134~medium.jpg",
+      "pageUrl": "https://images.nasa.gov/details/GSFC_20171208_Archive_e002134",
+      "summary": "Release date Dec. 30, 2009 In the supernova remnant W49B, Suzaku found another fossil fireball. It detected X-rays produced when heavily ionized iron atoms recapture an electron. This view combines infrared images from t"
+    },
+    {
+      "id": "nasa:GSFC_20171208_Archive_e001896",
+      "category": "real-photo",
+      "viewpoint": "stellar-photoid-disruption",
+      "source": "NASA Image & Video Library",
+      "title": "NASA's Hubble Sees A New Supernova Remnant Light Up",
+      "date": "2017-12-08",
+      "center": "GSFC",
+      "previewUrl": "https://images-assets.nasa.gov/image/GSFC_20171208_Archive_e001896/GSFC_20171208_Archive_e001896~medium.jpg",
+      "pageUrl": "https://images.nasa.gov/details/GSFC_20171208_Archive_e001896",
+      "summary": "NASA image release June 10, 2011 Astronomers using NASA's Hubble Space Telescope are witnessing the unprecedented transition of a supernova to a supernova remnant, where light from an exploding star in a neighboring gala"
+    },
+    {
+      "id": "nasa:PIA11435",
+      "category": "real-photo",
+      "viewpoint": "stellar-photoid-disruption",
+      "source": "NASA Image & Video Library",
+      "title": "Vivid View of Tycho Supernova Remnant",
+      "date": "2008-12-03",
+      "center": "JPL",
+      "previewUrl": "https://images-assets.nasa.gov/image/PIA11435/PIA11435~small.jpg",
+      "pageUrl": "https://images.nasa.gov/details/PIA11435",
+      "summary": "This composite image of the Tycho supernova remnant combines infrared and X-ray observations obtained with NASA Spitzer and Chandra space observatories, respectively,"
+    },
+    {
+      "id": "nasa:PIA11748",
+      "category": "simulation-or-concept",
+      "viewpoint": "stellar-photoid-disruption",
+      "source": "NASA Image & Video Library",
+      "title": "Supernova Remnant in 3-D",
+      "date": "2009-01-06",
+      "center": "JPL",
+      "previewUrl": "https://images-assets.nasa.gov/image/PIA11748/PIA11748~thumb.jpg",
+      "pageUrl": "https://images.nasa.gov/details/PIA11748",
+      "summary": "For the first time, a multiwavelength three-dimensional reconstruction of a supernova remnant has been created. This visualization of Cassiopeia A, or Cas A, the result of an explosion approximately 330 years ago, uses d"
+    },
+    {
+      "id": "nasa:PIA06909",
+      "category": "real-photo",
+      "viewpoint": "stellar-photoid-disruption",
+      "source": "NASA Image & Video Library",
+      "title": "Kepler Supernova Remnant: A View from Hubble Space Telescope",
+      "date": "2004-10-06",
+      "center": "JPL",
+      "previewUrl": "https://images-assets.nasa.gov/image/PIA06909/PIA06909~medium.jpg",
+      "pageUrl": "https://images.nasa.gov/details/PIA06909",
+      "summary": "This image represents a view of NASA Kepler supernova remnant taken in X-rays, visible light, and infrared radiation, indicating that the bubble of gas that makes up the supernova remnant appears different in various typ"
+    },
+    {
+      "id": "nasa:PIA22569",
+      "category": "real-photo",
+      "viewpoint": "stellar-photoid-disruption",
+      "source": "NASA Image & Video Library",
+      "title": "Supernova Remnant G54",
+      "date": "2018-11-16",
+      "center": "JPL",
+      "previewUrl": "https://images-assets.nasa.gov/image/PIA22569/PIA22569~medium.jpg",
+      "pageUrl": "https://images.nasa.gov/details/PIA22569",
+      "summary": "This image of supernova remnant G54.1+0.3 includes radio, infrared and X-ray light. The saturated yellow point at the center of the image indicates strong X-ray source at the center of the supernova remnant. This is an i"
+    },
+    {
+      "id": "nasa:GSFC_20171208_Archive_e001552",
+      "category": "real-photo",
+      "viewpoint": "stellar-photoid-disruption",
+      "source": "NASA Image & Video Library",
+      "title": "NASA's Fermi Proves Supernova Remnants Produce Cosmic Rays",
+      "date": "2017-12-08",
+      "center": "GSFC",
+      "previewUrl": "https://images-assets.nasa.gov/image/GSFC_20171208_Archive_e001552/GSFC_20171208_Archive_e001552~small.jpg",
+      "pageUrl": "https://images.nasa.gov/details/GSFC_20171208_Archive_e001552",
+      "summary": "The W44 supernova remnant is nestled within and interacting with the molecular cloud that formed its parent star. Fermi's LAT detects GeV gamma rays (magenta) produced when the gas is bombarded by cosmic rays, primarily "
+    },
+    {
+      "id": "nasa:PIA06910",
+      "category": "real-photo",
+      "viewpoint": "stellar-photoid-disruption",
+      "source": "NASA Image & Video Library",
+      "title": "Kepler Supernova Remnant: A View from Spitzer Space Telescope",
+      "date": "2004-10-06",
+      "center": "JPL",
+      "previewUrl": "https://images-assets.nasa.gov/image/PIA06910/PIA06910~small.jpg",
+      "pageUrl": "https://images.nasa.gov/details/PIA06910",
+      "summary": "This Spitzer false-color image is a composite of data from the 24 micron channel of Spitzer's multiband imaging photometer (red), and three channels of its infrared array camera: 8 micron (yellow), 5.6 micron (blue), and"
+    },
+    {
+      "id": "nasa:PIA06907",
+      "category": "real-photo",
+      "viewpoint": "stellar-photoid-disruption",
+      "source": "NASA Image & Video Library",
+      "title": "Three Great Eyes on Kepler Supernova   Remnant",
+      "date": "2004-10-06",
+      "center": "JPL",
+      "previewUrl": "https://images-assets.nasa.gov/image/PIA06907/PIA06907~small.jpg",
+      "pageUrl": "https://images.nasa.gov/details/PIA06907",
+      "summary": "NASA's three Great Observatories -- the Hubble Space Telescope, the SpitzerSpace Telescope, and the Chandra X-ray Observatory -- joined forces to probe theexpanding remains of a supernova, called Kepler's supernova remna"
+    },
+    {
+      "id": "nasa:PIA22564",
+      "category": "real-photo",
+      "viewpoint": "stellar-photoid-disruption",
+      "source": "NASA Image & Video Library",
+      "title": "Spitzer Spies Supernova Remnant HBH 3",
+      "date": "2018-08-02",
+      "center": "JPL",
+      "previewUrl": "https://images-assets.nasa.gov/image/PIA22564/PIA22564~small.jpg",
+      "pageUrl": "https://images.nasa.gov/details/PIA22564",
+      "summary": "Thin, red veins of energized gas mark the location of the supernova remnant HBH 3 in this image from NASA's Spitzer Space Telescope. The puffy, white feature in the image is a portion of the star forming regions W3, W4 a"
+    },
+    {
+      "id": "nasa:ctb1cgpsvla",
+      "category": "real-photo",
+      "viewpoint": "stellar-photoid-disruption",
+      "source": "NASA Image & Video Library",
+      "title": "CTB 1 supernova remnant",
+      "date": "2019-03-19",
+      "center": "GSFC",
+      "previewUrl": "https://images-assets.nasa.gov/image/ctb1cgpsvla/ctb1cgpsvla~medium.jpg",
+      "pageUrl": "https://images.nasa.gov/details/ctb1cgpsvla",
+      "summary": "The CTB 1 supernova remnant resembles a ghostly bubble in this image, which combines new 1.5 gigahertz observations from the Very Large Array (VLA) radio telescope (orange, near center) with older observations from the D"
+    },
+    {
+      "id": "nasa:PIA06908",
+      "category": "real-photo",
+      "viewpoint": "stellar-photoid-disruption",
+      "source": "NASA Image & Video Library",
+      "title": "Kepler Supernova Remnant: A View from Chandra X-Ray Observatory",
+      "date": "2004-10-06",
+      "center": "JPL",
+      "previewUrl": "https://images-assets.nasa.gov/image/PIA06908/PIA06908~medium.jpg",
+      "pageUrl": "https://images.nasa.gov/details/PIA06908",
+      "summary": "The images indicate that the bubble of gas that makes up the supernova remnant appears different in various types of light. Chandra reveals the hottest gas [colored blue and colored green], which radiates in X-rays. http"
+    },
+    {
+      "id": "nasa:0203043",
+      "category": "real-photo",
+      "viewpoint": "stellar-photoid-disruption",
+      "source": "NASA Image & Video Library",
+      "title": "Space Science",
+      "date": "2000-01-01",
+      "center": "MSFC",
+      "previewUrl": "https://images-assets.nasa.gov/image/0203043/0203043~medium.jpg",
+      "pageUrl": "https://images.nasa.gov/details/0203043",
+      "summary": "The colorful streamers that float across the sky in this photo taken by NASA's Hubble Space Telescope (HST) were created by the universe's biggest firecracker, the titanic supernova explosion of a massive star. The light"
+    },
+    {
+      "id": "nasa:0200145",
+      "category": "real-photo",
+      "viewpoint": "stellar-photoid-disruption",
+      "source": "NASA Image & Video Library",
+      "title": "History of Chandra X-Ray Observatory",
+      "date": "2000-11-01",
+      "center": "MSFC",
+      "previewUrl": "https://images-assets.nasa.gov/image/0200145/0200145~medium.jpg",
+      "pageUrl": "https://images.nasa.gov/details/0200145",
+      "summary": "This image is a color composite of the supernova remnant E0102-72: x-ray (blue), optical (green), and radio (red). E0102-72 is the remnant of a star that exploded in a nearby galaxy known as the Small Magellanic Cloud. T"
+    },
+    {
+      "id": "nasa:PIA14884",
+      "category": "real-photo",
+      "viewpoint": "stellar-photoid-disruption",
+      "source": "NASA Image & Video Library",
+      "title": "Ancient Supernova Revealed",
+      "date": "2011-12-10",
+      "center": "JPL",
+      "previewUrl": "https://images-assets.nasa.gov/image/PIA14884/PIA14884~medium.jpg",
+      "pageUrl": "https://images.nasa.gov/details/PIA14884",
+      "summary": "Seen as a red dusty cloud in this image from NASA Wide-field Infrared Survey Explorer, Puppis A is the remnant of a supernova explosion."
+    },
+    {
+      "id": "nasa:PIA17563",
+      "category": "real-photo",
+      "viewpoint": "stellar-photoid-disruption",
+      "source": "NASA Image & Video Library",
+      "title": "Crab Nebula, as Seen by Herschel and Hubble",
+      "date": "2013-12-12",
+      "center": "JPL",
+      "previewUrl": "https://images-assets.nasa.gov/image/PIA17563/PIA17563~medium.jpg",
+      "pageUrl": "https://images.nasa.gov/details/PIA17563",
+      "summary": "This image shows a composite view of the Crab nebula, an iconic supernova remnant in our Milky Way galaxy, as viewed by the Herschel Space Observatory and the Hubble Space Telescope."
+    },
+    {
+      "id": "nasa:0301839",
+      "category": "real-photo",
+      "viewpoint": "stellar-photoid-disruption",
+      "source": "NASA Image & Video Library",
+      "title": "History of Chandra X-Ray Observatory",
+      "date": "2000-09-20",
+      "center": "MSFC",
+      "previewUrl": "https://images-assets.nasa.gov/image/0301839/0301839~medium.jpg",
+      "pageUrl": "https://images.nasa.gov/details/0301839",
+      "summary": "This Chandra image reveals, in detail, the turbulent debris created by a supernova explosion that was observed by the Danish Astronomer Tycho Brahe in the year 1572. The colors show different x-ray energies, with red, gr"
+    },
+    {
+      "id": "nasa:PIA15480",
+      "category": "real-photo",
+      "viewpoint": "stellar-photoid-disruption",
+      "source": "NASA Image & Video Library",
+      "title": "Echoes of a Stellar Ending",
+      "date": "2012-03-14",
+      "center": "JPL",
+      "previewUrl": "https://images-assets.nasa.gov/image/PIA15480/PIA15480~medium.jpg",
+      "pageUrl": "https://images.nasa.gov/details/PIA15480",
+      "summary": "Listed as Cassiopeia A, this remnant of the supernova is one of the brightest radio sources in the known universe. More recently, NASA WISE telescope detected infrared echoes of the flash of light rippling outwards from "
+    },
+    {
+      "id": "nasa:PIA11213",
+      "category": "real-photo",
+      "viewpoint": "stellar-photoid-disruption",
+      "source": "NASA Image & Video Library",
+      "title": "Supernova Flashback",
+      "date": "2008-10-01",
+      "center": "JPL",
+      "previewUrl": "https://images-assets.nasa.gov/image/PIA11213/PIA11213~medium.jpg",
+      "pageUrl": "https://images.nasa.gov/details/PIA11213",
+      "summary": "The Cassiopeia A supernova first flash of radiation makes six clumps of dust circled in annotated version unusually hot. The supernova remnant is the large white ball in the center. This infrared picture was taken by NAS"
+    },
+    {
+      "id": "nasa:PIA17842",
+      "category": "real-photo",
+      "viewpoint": "stellar-photoid-disruption",
+      "source": "NASA Image & Video Library",
+      "title": "The Case of Missing Iron in Cassiopeia A",
+      "date": "2014-02-19",
+      "center": "JPL",
+      "previewUrl": "https://images-assets.nasa.gov/image/PIA17842/PIA17842~small.jpg",
+      "pageUrl": "https://images.nasa.gov/details/PIA17842",
+      "summary": "When astronomers first looked at images of a supernova remnant called Cassiopeia A, captured by NASA NuSTAR. The mystery of Cassiopeia A Cas A, a massive star that exploded in a supernova more than 11,000 years ago conti"
+    },
+    {
+      "id": "nasa:PIA03519",
+      "category": "real-photo",
+      "viewpoint": "stellar-photoid-disruption",
+      "source": "NASA Image & Video Library",
+      "title": "Cassiopeia A: Death Becomes Her",
+      "date": "2005-06-10",
+      "center": "JPL",
+      "previewUrl": "https://images-assets.nasa.gov/image/PIA03519/PIA03519~medium.jpg",
+      "pageUrl": "https://images.nasa.gov/details/PIA03519",
+      "summary": "This false-color image from three of NASA Great Observatories provides one example of a star that died in a fiery supernova blast. Called Cassiopeia A, this supernova remnant is located 10,000 light-years away in the con"
+    },
+    {
+      "id": "nasa:8003547",
+      "category": "simulation-or-concept",
+      "viewpoint": "stellar-photoid-disruption",
+      "source": "NASA Image & Video Library",
+      "title": "High Energy Astronomy Observatory (HEAO)",
+      "date": "1980-01-01",
+      "center": "MSFC",
+      "previewUrl": "https://images-assets.nasa.gov/image/8003547/8003547~medium.jpg",
+      "pageUrl": "https://images.nasa.gov/details/8003547",
+      "summary": "This x-ray photograph of the Supernova remnant Cassiopeia A, taken with the High Energy Astronomy Observatory (HEAO) 2/Einstein Observatory, shows that the regions with fast moving knots of material in the expanding shel"
+    },
+    {
+      "id": "nasa:PIA17839",
+      "category": "real-photo",
+      "viewpoint": "stellar-photoid-disruption",
+      "source": "NASA Image & Video Library",
+      "title": "Adding a New Color to Palate of Cassiopeia A Images",
+      "date": "2014-02-19",
+      "center": "JPL",
+      "previewUrl": "https://images-assets.nasa.gov/image/PIA17839/PIA17839~small.jpg",
+      "pageUrl": "https://images.nasa.gov/details/PIA17839",
+      "summary": "NASA NuSTAR is complementing previous observations of the Cassiopeia A supernova remnant red and green by providing the first maps of radioactive material forged in the fiery explosion blue."
+    },
+    {
+      "id": "nasa:8000103",
+      "category": "simulation-or-concept",
+      "viewpoint": "stellar-photoid-disruption",
+      "source": "NASA Image & Video Library",
+      "title": "High Energy Astronomy Observatory (HEAO)",
+      "date": "1980-01-01",
+      "center": "MSFC",
+      "previewUrl": "https://images-assets.nasa.gov/image/8000103/8000103~medium.jpg",
+      "pageUrl": "https://images.nasa.gov/details/8000103",
+      "summary": "Like the Crab Nebula, the Vela Supernova Remnant has a radio pulsar at its center. In this image taken by the High Energy Astronomy Observatory (HEAO)-2/Einstein Observatory, the pulsar appears as a point source surround"
+    },
+    {
+      "id": "nasa:PIA22355",
+      "category": "simulation-or-concept",
+      "viewpoint": "doppler-beaming-jet",
+      "source": "NASA Image & Video Library",
+      "title": "Black Hole vs. Star: A Tidal Disruption Event (Artist's Concept)",
+      "date": "2018-06-15",
+      "center": "JPL",
+      "previewUrl": "https://images-assets.nasa.gov/image/PIA22355/PIA22355~medium.jpg",
+      "pageUrl": "https://images.nasa.gov/details/PIA22355",
+      "summary": "An artist's concept of a tidal disruption event (TDE) that happens when a star passes fatally close to a supermassive black hole, which reacts by launching a relativistic jet. https://photojournal.jpl.nasa.gov/catalog/PI"
+    },
+    {
+      "id": "nasa:PIA23641",
+      "category": "real-photo",
+      "viewpoint": "einstein-ring-lensing",
+      "source": "NASA Image & Video Library",
+      "title": "Gravitational Lensing Graphic",
+      "date": "2020-01-08",
+      "center": "JPL",
+      "previewUrl": "https://images-assets.nasa.gov/image/PIA23641/PIA23641~medium.jpg",
+      "pageUrl": "https://images.nasa.gov/details/PIA23641",
+      "summary": "This graphic illustrates how a faraway quasar (an extremely bright region in the center of some distant galaxies) is altered by a massive foreground galaxy. The galaxy's powerful gravity warps and magnifies the quasar's "
+    },
+    {
+      "id": "nasa:PIA22079",
+      "category": "real-photo",
+      "viewpoint": "einstein-ring-lensing",
+      "source": "NASA Image & Video Library",
+      "title": "NASA's Hubble Spots Embryonic Galaxy SPT0615-JD",
+      "date": "2018-01-11",
+      "center": "JPL",
+      "previewUrl": "https://images-assets.nasa.gov/image/PIA22079/PIA22079~small.jpg",
+      "pageUrl": "https://images.nasa.gov/details/PIA22079",
+      "summary": "This Hubble Space Telescope image shows the farthest galaxy yet seen in an image that has been stretched and amplified by a phenomenon called gravitational lensing. The embryonic galaxy, named SPT0615-JD, existed when th"
+    },
+    {
+      "id": "nasa:PIA17559",
+      "category": "real-photo",
+      "viewpoint": "einstein-ring-lensing",
+      "source": "NASA Image & Video Library",
+      "title": "Warped Galaxies Quiz",
+      "date": "2013-11-26",
+      "center": "JPL",
+      "previewUrl": "https://images-assets.nasa.gov/image/PIA17559/PIA17559~thumb.jpg",
+      "pageUrl": "https://images.nasa.gov/details/PIA17559",
+      "summary": "Warping occurs naturally in nature in a phenomenon called strong gravitational lensing as shown in this image simulated from original images from NASA Hubble Space Telescope."
+    },
+    {
+      "id": "nasa:PIA17448",
+      "category": "simulation-or-concept",
+      "viewpoint": "einstein-ring-lensing",
+      "source": "NASA Image & Video Library",
+      "title": "Ancient Light Deflected",
+      "date": "2013-10-21",
+      "center": "JPL",
+      "previewUrl": "https://images-assets.nasa.gov/image/PIA17448/PIA17448~small.jpg",
+      "pageUrl": "https://images.nasa.gov/details/PIA17448",
+      "summary": "This artist impression shows how photons from the early universe are deflected by the gravitational lensing effect of massive cosmic structures as they travel across the universe."
+    },
+    {
+      "id": "nasa:PIA18794",
+      "category": "real-photo",
+      "viewpoint": "einstein-ring-lensing",
+      "source": "NASA Image & Video Library",
+      "title": "Smile, and the Universe Smiles With You",
+      "date": "2015-02-10",
+      "center": "JPL",
+      "previewUrl": "https://images-assets.nasa.gov/image/PIA18794/PIA18794~small.jpg",
+      "pageUrl": "https://images.nasa.gov/details/PIA18794",
+      "summary": "This image from the NASA/ESA Hubble Space Telescope shows a galaxy cluster, SDSS J1038+4849, that appears to have two eyes and a nose as part of a happy face. The face is the result of gravitational lensing."
+    },
+    {
+      "id": "nasa:PIA16885",
+      "category": "simulation-or-concept",
+      "viewpoint": "einstein-ring-lensing",
+      "source": "NASA Image & Video Library",
+      "title": "Dead Star Warps Light of Red Star Artist Animation",
+      "date": "2013-04-04",
+      "center": "JPL",
+      "previewUrl": "https://images-assets.nasa.gov/image/PIA16885/PIA16885~medium.jpg",
+      "pageUrl": "https://images.nasa.gov/details/PIA16885",
+      "summary": "This artist concept depicts an ultra-dense dead star, called a white dwarf, passing in front of a small red star. NASA planet-hunting Kepler was able to detect gravitational lensing by measuring a strangely subtle dip in"
+    },
+    {
+      "id": "nasa:PIA23410",
+      "category": "real-photo",
+      "viewpoint": "einstein-ring-lensing",
+      "source": "NASA Image & Video Library",
+      "title": "Quasars' Multiple Images Shed Light on Tiny Dark Matter Clumps",
+      "date": "2020-01-08",
+      "center": "JPL",
+      "previewUrl": "https://images-assets.nasa.gov/image/PIA23410/PIA23410~medium.jpg",
+      "pageUrl": "https://images.nasa.gov/details/PIA23410",
+      "summary": "Each of these Hubble Space Telescope snapshots reveals four distorted images of a background quasar (an extremely bright region in the center of some distant galaxies) and its host galaxy surrounding the core of a foregr"
+    },
+    {
+      "id": "nasa:hubble-spies-big-bang-frontiers_22202541749_o",
+      "category": "real-photo",
+      "viewpoint": "einstein-ring-lensing",
+      "source": "NASA Image & Video Library",
+      "title": "Hubble Frontier Fields view of MACSJ0717.5+3745",
+      "date": "2015-10-22",
+      "center": "GSFC",
+      "previewUrl": "https://images-assets.nasa.gov/image/hubble-spies-big-bang-frontiers_22202541749_o/hubble-spies-big-bang-frontiers_22202541749_o~small.jpg",
+      "pageUrl": "https://images.nasa.gov/details/hubble-spies-big-bang-frontiers_22202541749_o",
+      "summary": "This image from the NASA/ESA Hubble Space Telescope shows the galaxy cluster MACSJ0717.5+3745. This is one of six being studied by the Hubble Frontier Fields programme, which together have produced the deepest images of "
+    },
+    {
+      "id": "nasa:potw1903a",
+      "category": "real-photo",
+      "viewpoint": "einstein-ring-lensing",
+      "source": "NASA Image & Video Library",
+      "title": "Peering into the past",
+      "date": "2019-01-21",
+      "center": "GSFC",
+      "previewUrl": "https://images-assets.nasa.gov/image/potw1903a/potw1903a~medium.jpg",
+      "pageUrl": "https://images.nasa.gov/details/potw1903a",
+      "summary": "This picture showcases a gravitational lensing system called SDSS J0928+2031. Astronomers are using NASA/ESA Hubble Space Telescope observations of this type of lensing to research how stars form and evolve in distant ga"
+    },
+    {
+      "id": "nasa:GSFC_20171208_Archive_e000791",
+      "category": "simulation-or-concept",
+      "viewpoint": "einstein-ring-lensing",
+      "source": "NASA Image & Video Library",
+      "title": "Hubble Sees A Smiling Lens",
+      "date": "2017-12-08",
+      "center": "GSFC",
+      "previewUrl": "https://images-assets.nasa.gov/image/GSFC_20171208_Archive_e000791/GSFC_20171208_Archive_e000791~small.jpg",
+      "pageUrl": "https://images.nasa.gov/details/GSFC_20171208_Archive_e000791",
+      "summary": "In the center of this image, taken with the NASA/ESA Hubble Space Telescope, is the galaxy cluster SDSS J1038+4849 — and it seems to be smiling. You can make out its two orange eyes and white button nose. In the case of "
+    },
+    {
+      "id": "nasa:PIA19331",
+      "category": "real-photo",
+      "viewpoint": "einstein-ring-lensing",
+      "source": "NASA Image & Video Library",
+      "title": "Time Delay in Microlensing Event",
+      "date": "2015-04-14",
+      "center": "JPL",
+      "previewUrl": "https://images-assets.nasa.gov/image/PIA19331/PIA19331~medium.jpg",
+      "pageUrl": "https://images.nasa.gov/details/PIA19331",
+      "summary": "This plot shows data obtained from NASA's Spitzer Space Telescope and the Optical Gravitational Lensing Experiment, or OGLE, telescope located in Chile, during a \"microlensing\" event. Microlensing events occur when one s"
+    },
+    {
+      "id": "nasa:potw1844a",
+      "category": "real-photo",
+      "viewpoint": "einstein-ring-lensing",
+      "source": "NASA Image & Video Library",
+      "title": "Hubble Gets a Celestial Boost",
+      "date": "2019-02-08",
+      "center": "GSFC",
+      "previewUrl": "https://images-assets.nasa.gov/image/potw1844a/potw1844a~small.jpg",
+      "pageUrl": "https://images.nasa.gov/details/potw1844a",
+      "summary": "The NASA/ESA Hubble Space Telescope doesn’t usually get much assistance from its celestial subjects — but to take this image, the telescope opted for teamwork and made good use of a fascinating cosmic phenomenon known as"
+    },
+    {
+      "id": "nasa:GSFC_20171208_Archive_e002077",
+      "category": "real-photo",
+      "viewpoint": "einstein-ring-lensing",
+      "source": "NASA Image & Video Library",
+      "title": "Hubble confirms cosmic acceleration with weak lensing",
+      "date": "2017-12-08",
+      "center": "GSFC",
+      "previewUrl": "https://images-assets.nasa.gov/image/GSFC_20171208_Archive_e002077/GSFC_20171208_Archive_e002077~medium.jpg",
+      "pageUrl": "https://images.nasa.gov/details/GSFC_20171208_Archive_e002077",
+      "summary": "NASA/ESA Hubble Release Date: March 25, 2010 This image shows a smoothed reconstruction of the total (mostly dark) matter distribution in the COSMOS field, created from data taken by the NASA/ESA Hubble Space Telescope a"
+    },
+    {
+      "id": "nasa:PIA20054",
+      "category": "real-photo",
+      "viewpoint": "einstein-ring-lensing",
+      "source": "NASA Image & Video Library",
+      "title": "Faint Compact Galaxy in the Early Universe",
+      "date": "2015-12-03",
+      "center": "JPL",
+      "previewUrl": "https://images-assets.nasa.gov/image/PIA20054/PIA20054~medium.jpg",
+      "pageUrl": "https://images.nasa.gov/details/PIA20054",
+      "summary": "This is a Hubble Space Telescope view of a very massive cluster of galaxies, MACS J0416.1-2403, located roughly 4 billion light-years away and weighing as much as a million billion suns. The cluster's immense gravitation"
+    },
+    {
+      "id": "nasa:PIA20920",
+      "category": "real-photo",
+      "viewpoint": "einstein-ring-lensing",
+      "source": "NASA Image & Video Library",
+      "title": "Pandora Cluster Seen by Spitzer",
+      "date": "2016-09-28",
+      "center": "JPL",
+      "previewUrl": "https://images-assets.nasa.gov/image/PIA20920/PIA20920~small.jpg",
+      "pageUrl": "https://images.nasa.gov/details/PIA20920",
+      "summary": "This image of galaxy cluster Abell 2744, also called Pandora's Cluster, was taken by the Spitzer Space Telescope. The gravity of this galaxy cluster is strong enough that it acts as a lens to magnify images of more dista"
+    },
+    {
+      "id": "nasa:PIA19333",
+      "category": "simulation-or-concept",
+      "viewpoint": "einstein-ring-lensing",
+      "source": "NASA Image & Video Library",
+      "title": "Map of Exoplanets Found in Our Galaxy Artist Concept",
+      "date": "2015-04-14",
+      "center": "JPL",
+      "previewUrl": "https://images-assets.nasa.gov/image/PIA19333/PIA19333~medium.jpg",
+      "pageUrl": "https://images.nasa.gov/details/PIA19333",
+      "summary": "Astronomers have discovered one of the most distant planets known, a gas giant about 13,000 light-years from Earth, called OGLE-2014-BLG-0124L. The planet was discovered using a technique called microlensing, and the hel"
+    },
+    {
+      "id": "nasa:PIA20697",
+      "category": "simulation-or-concept",
+      "viewpoint": "einstein-ring-lensing",
+      "source": "NASA Image & Video Library",
+      "title": "Black Hole with Wobbling Disk Artist Concept",
+      "date": "2016-07-12",
+      "center": "JPL",
+      "previewUrl": "https://images-assets.nasa.gov/image/PIA20697/PIA20697~medium.jpg",
+      "pageUrl": "https://images.nasa.gov/details/PIA20697",
+      "summary": "This artist's impression depicts the accretion disc surrounding a black hole, in which the inner region of the disc precesses. \"Precession\" means that the orbit of material surrounding the black hole changes orientation "
+    },
+    {
+      "id": "nasa:GSFC_20171208_Archive_e000211",
+      "category": "simulation-or-concept",
+      "viewpoint": "einstein-ring-lensing",
+      "source": "NASA Image & Video Library",
+      "title": "Hubble Finds Planet Orbiting Pair of Stars",
+      "date": "2017-12-08",
+      "center": "GSFC",
+      "previewUrl": "https://images-assets.nasa.gov/image/GSFC_20171208_Archive_e000211/GSFC_20171208_Archive_e000211~medium.jpg",
+      "pageUrl": "https://images.nasa.gov/details/GSFC_20171208_Archive_e000211",
+      "summary": "Two's company, but three might not always be a crowd — at least in space. Astronomers using NASA's Hubble Space Telescope, and a trick of nature, have confirmed the existence of a planet orbiting two stars in the system "
+    },
+    {
+      "id": "nasa:GSFC_20171208_Archive_e001983",
+      "category": "real-photo",
+      "viewpoint": "einstein-ring-lensing",
+      "source": "NASA Image & Video Library",
+      "title": "Galaxy Cluster Abell 1689",
+      "date": "2017-12-08",
+      "center": "GSFC",
+      "previewUrl": "https://images-assets.nasa.gov/image/GSFC_20171208_Archive_e001983/GSFC_20171208_Archive_e001983~medium.jpg",
+      "pageUrl": "https://images.nasa.gov/details/GSFC_20171208_Archive_e001983",
+      "summary": "Image release August 19, 2010 An international team of astronomers using gravitational lensing observations from the NASA/ESA Hubble Space Telescope has taken an important step forward in the quest to solve the riddle of"
+    },
+    {
+      "id": "nasa:GSFC_20171208_Archive_e000995",
+      "category": "real-photo",
+      "viewpoint": "einstein-ring-lensing",
+      "source": "NASA Image & Video Library",
+      "title": "Hubble Sees Spiral in Serpens",
+      "date": "2017-12-08",
+      "center": "GSFC",
+      "previewUrl": "https://images-assets.nasa.gov/image/GSFC_20171208_Archive_e000995/GSFC_20171208_Archive_e000995~small.jpg",
+      "pageUrl": "https://images.nasa.gov/details/GSFC_20171208_Archive_e000995",
+      "summary": "This new NASA/ESA Hubble Space Telescope image shows a beautiful spiral galaxy known as PGC 54493, located in the constellation of Serpens (The Serpent). This galaxy is part of a galaxy cluster that has been studied by a"
+    },
+    {
+      "id": "nasa:GSFC_20171208_Archive_e001901",
+      "category": "real-photo",
+      "viewpoint": "einstein-ring-lensing",
+      "source": "NASA Image & Video Library",
+      "title": "NASA Telescopes Help Discover Surprisingly Young Galaxy",
+      "date": "2017-12-08",
+      "center": "GSFC",
+      "previewUrl": "https://images-assets.nasa.gov/image/GSFC_20171208_Archive_e001901/GSFC_20171208_Archive_e001901~medium.jpg",
+      "pageUrl": "https://images.nasa.gov/details/GSFC_20171208_Archive_e001901",
+      "summary": "NASA image release April 12, 2011 Astronomers have uncovered one of the youngest galaxies in the distant universe, with stars that formed 13.5 billion years ago, a mere 200 million years after the Big Bang. The finding a"
+    },
+    {
+      "id": "nasa:GSFC_20171208_Archive_e001152",
+      "category": "real-photo",
+      "viewpoint": "einstein-ring-lensing",
+      "source": "NASA Image & Video Library",
+      "title": "Hubble’s cross-section of the cosmos",
+      "date": "2017-12-08",
+      "center": "GSFC",
+      "previewUrl": "https://images-assets.nasa.gov/image/GSFC_20171208_Archive_e001152/GSFC_20171208_Archive_e001152~medium.jpg",
+      "pageUrl": "https://images.nasa.gov/details/GSFC_20171208_Archive_e001152",
+      "summary": "This new Hubble image showcases a remarkable variety of objects at different distances from us, extending back over halfway to the edge of the observable Universe. The galaxies in this image mostly lie about five billion"
+    },
+    {
+      "id": "nasa:GSFC_20171208_Archive_e001539",
+      "category": "real-photo",
+      "viewpoint": "einstein-ring-lensing",
+      "source": "NASA Image & Video Library",
+      "title": "Hubble Nabs Space Invaders?",
+      "date": "2017-12-08",
+      "center": "GSFC",
+      "previewUrl": "https://images-assets.nasa.gov/image/GSFC_20171208_Archive_e001539/GSFC_20171208_Archive_e001539~medium.jpg",
+      "pageUrl": "https://images.nasa.gov/details/GSFC_20171208_Archive_e001539",
+      "summary": "The gravitational field surrounding this massive cluster of galaxies, Abell 68, acts as a natural lens in space to brighten and magnify the light coming from very distant background galaxies. Like a fun house mirror, len"
+    },
+    {
+      "id": "nasa:GSFC_20171208_Archive_e001538",
+      "category": "real-photo",
+      "viewpoint": "einstein-ring-lensing",
+      "source": "NASA Image & Video Library",
+      "title": "Hubble Nabs Space Invaders?",
+      "date": "2017-12-08",
+      "center": "GSFC",
+      "previewUrl": "https://images-assets.nasa.gov/image/GSFC_20171208_Archive_e001538/GSFC_20171208_Archive_e001538~medium.jpg",
+      "pageUrl": "https://images.nasa.gov/details/GSFC_20171208_Archive_e001538",
+      "summary": "The gravitational field surrounding this massive cluster of galaxies, Abell 68, acts as a natural lens in space to brighten and magnify the light coming from very distant background galaxies. Like a fun house mirror, len"
+    },
+    {
+      "id": "wiki:637092",
+      "category": "simulation-or-concept",
+      "viewpoint": "relativistic-shock-optics",
+      "source": "Wikimedia Commons",
+      "title": "Cherenkov",
+      "previewUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/6b/Cherenkov.svg/960px-Cherenkov.svg.png?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+      "pageUrl": "https://commons.wikimedia.org/wiki/File:Cherenkov.svg"
+    },
+    {
+      "id": "wiki:5200537",
+      "category": "real-photo",
+      "viewpoint": "relativistic-shock-optics",
+      "source": "Wikimedia Commons",
+      "title": "Cerenkov Effect",
+      "previewUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/6b/Cerenkov_Effect.jpg/960px-Cerenkov_Effect.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+      "pageUrl": "https://commons.wikimedia.org/wiki/File:Cerenkov_Effect.jpg"
+    },
+    {
+      "id": "wiki:8713199",
+      "category": "real-photo",
+      "viewpoint": "relativistic-shock-optics",
+      "source": "Wikimedia Commons",
+      "title": "Cherenkov's Light",
+      "previewUrl": "https://upload.wikimedia.org/wikipedia/commons/1/11/Cherenkov%27s_Light.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail_unscaled",
+      "pageUrl": "https://commons.wikimedia.org/wiki/File:Cherenkov%27s_Light.jpg"
+    },
+    {
+      "id": "wiki:27024528",
+      "category": "real-photo",
+      "viewpoint": "relativistic-shock-optics",
+      "source": "Wikimedia Commons",
+      "title": "Advanced Test Reactor",
+      "previewUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/f2/Advanced_Test_Reactor.jpg/960px-Advanced_Test_Reactor.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+      "pageUrl": "https://commons.wikimedia.org/wiki/File:Advanced_Test_Reactor.jpg"
+    },
+    {
+      "id": "wiki:47246241",
+      "category": "real-photo",
+      "viewpoint": "relativistic-shock-optics",
+      "source": "Wikimedia Commons",
+      "title": "Cherenkov-Effekt beim Brennelementwechsel im Reaktor Ispra 1, um 1968",
+      "previewUrl": "https://upload.wikimedia.org/wikipedia/commons/d/d3/Cherenkov-Effekt_beim_Brennelementwechsel_im_Reaktor_Ispra_1%2C_um_1968.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail_unscaled",
+      "pageUrl": "https://commons.wikimedia.org/wiki/File:Cherenkov-Effekt_beim_Brennelementwechsel_im_Reaktor_Ispra_1,_um_1968.jpg"
+    },
+    {
+      "id": "wiki:50529886",
+      "category": "real-photo",
+      "viewpoint": "relativistic-shock-optics",
+      "source": "Wikimedia Commons",
+      "title": "Cherenkov-breast",
+      "previewUrl": "https://upload.wikimedia.org/wikipedia/commons/4/4d/Cherenkov-breast.png?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail_unscaled",
+      "pageUrl": "https://commons.wikimedia.org/wiki/File:Cherenkov-breast.png"
+    },
+    {
+      "id": "wiki:116535738",
+      "category": "real-photo",
+      "viewpoint": "relativistic-shock-optics",
+      "source": "Wikimedia Commons",
+      "title": "17 mCi Ac-225(NO3)3 at ORNL by Dr Andrew R Burgoyne",
+      "previewUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/da/17_mCi_Ac-225%28NO3%293_at_ORNL_by_Dr_Andrew_R_Burgoyne.jpg/960px-17_mCi_Ac-225%28NO3%293_at_ORNL_by_Dr_Andrew_R_Burgoyne.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+      "pageUrl": "https://commons.wikimedia.org/wiki/File:17_mCi_Ac-225(NO3)3_at_ORNL_by_Dr_Andrew_R_Burgoyne.jpg"
+    },
+    {
+      "id": "wiki:120732475",
+      "category": "real-photo",
+      "viewpoint": "relativistic-shock-optics",
+      "source": "Wikimedia Commons",
+      "title": "Reactor-core-from-above-1400-opt tcm18-278435",
+      "previewUrl": "https://upload.wikimedia.org/wikipedia/commons/f/f5/Reactor-core-from-above-1400-opt_tcm18-278435.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail_unscaled",
+      "pageUrl": "https://commons.wikimedia.org/wiki/File:Reactor-core-from-above-1400-opt_tcm18-278435.jpg"
+    },
+    {
+      "id": "wiki:142460827",
+      "category": "real-photo",
+      "viewpoint": "relativistic-shock-optics",
+      "source": "Wikimedia Commons",
+      "title": "Radiasi Cherenkov",
+      "previewUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/9b/Radiasi_Cherenkov.jpg/960px-Radiasi_Cherenkov.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+      "pageUrl": "https://commons.wikimedia.org/wiki/File:Radiasi_Cherenkov.jpg"
+    },
+    {
+      "id": "doi:10.1119/1.4916949",
+      "category": "scientific-paper",
+      "viewpoint": "peer-reviewed-science",
+      "source": "American Journal of Physics",
+      "title": "Visualizing <i>Interstellar</i>'s Wormhole",
+      "date": "2015",
+      "citedBy": 59,
+      "authors": [
+        "Oliver James",
+        "Eugénie von Tunzelmann",
+        "Paul Franklin"
+      ],
+      "pageUrl": "https://doi.org/10.1119/1.4916949"
+    },
+    {
+      "id": "doi:10.1063/pt.5.028273",
+      "category": "scientific-paper",
+      "viewpoint": "peer-reviewed-science",
+      "source": "Physics Today",
+      "title": "Planck interstellar dust map clouds gravitational wave results",
+      "date": "2014",
+      "citedBy": 0,
+      "authors": [],
+      "pageUrl": "https://doi.org/10.1063/pt.5.028273"
+    },
+    {
+      "id": "doi:10.1016/j.actaastro.2017.10.022",
+      "category": "scientific-paper",
+      "viewpoint": "peer-reviewed-science",
+      "source": "Acta Astronautica",
+      "title": "Interstellar communication. II. Application to the solar gravitational lens",
+      "date": "2018",
+      "citedBy": 6,
+      "authors": [
+        "Michael Hippke"
+      ],
+      "pageUrl": "https://doi.org/10.1016/j.actaastro.2017.10.022"
+    },
+    {
+      "id": "doi:10.1093/pasj/41.4.763",
+      "category": "scientific-paper",
+      "viewpoint": "peer-reviewed-science",
+      "source": "Publications of the Astronomical Society of Japan",
+      "title": "X-Ray Spectra at Infinity from a Relativistic Accretion Disk around a Kerr Black Hole",
+      "date": "1989",
+      "citedBy": 2,
+      "authors": [
+        "Ikuko Asaoka"
+      ],
+      "pageUrl": "https://doi.org/10.1093/pasj/41.4.763"
+    },
+    {
+      "id": "doi:10.1093/mnras/stz2875",
+      "category": "scientific-paper",
+      "viewpoint": "peer-reviewed-science",
+      "source": "Monthly Notices of the Royal Astronomical Society",
+      "title": "Scale-invariance of black hole accretion: modelling emission from a black hole X-ray binary with relativistic accretion flow simulations",
+      "date": "2019",
+      "citedBy": 2,
+      "authors": [
+        "M Mościbrodzka"
+      ],
+      "pageUrl": "https://doi.org/10.1093/mnras/stz2875"
+    },
+    {
+      "id": "doi:10.1086/427278",
+      "category": "scientific-paper",
+      "viewpoint": "peer-reviewed-science",
+      "source": "The Astrophysical Journal",
+      "title": "Relativistic Accretion Disk Models of High‐State Black Hole X‐Ray Binary Spectra",
+      "date": "2005",
+      "citedBy": 249,
+      "authors": [
+        "Shane W. Davis",
+        "Omer M. Blaes",
+        "Ivan Hubeny"
+      ],
+      "pageUrl": "https://doi.org/10.1086/427278"
+    },
+    {
+      "id": "doi:10.1103/physrevd.105.103010",
+      "category": "scientific-paper",
+      "viewpoint": "peer-reviewed-science",
+      "source": "Physical Review D",
+      "title": "Self-lensing flares from black hole binaries: General-relativistic ray tracing of black hole binaries",
+      "date": "2022",
+      "citedBy": 47,
+      "authors": [
+        "Jordy Davelaar",
+        "Zoltán Haiman"
+      ],
+      "pageUrl": "https://doi.org/10.1103/physrevd.105.103010"
+    },
+    {
+      "id": "doi:10.1103/physrevd.109.103014",
+      "category": "scientific-paper",
+      "viewpoint": "peer-reviewed-science",
+      "source": "Physical Review D",
+      "title": "Self-lensing flares from black hole binaries: General-relativistic ray tracing of circumbinary accretion simulations",
+      "date": "2024",
+      "citedBy": 19,
+      "authors": [
+        "Luke Major Krauth",
+        "Jordy Davelaar",
+        "Zoltán Haiman"
+      ],
+      "pageUrl": "https://doi.org/10.1103/physrevd.109.103014"
+    },
+    {
+      "id": "doi:10.3847/2515-5172/ac75ed",
+      "category": "scientific-paper",
+      "viewpoint": "peer-reviewed-science",
+      "source": "Research Notes of the AAS",
+      "title": "Probing X-Ray Continua with Accretion-Disk Wind in Black Hole X-Ray Binaries",
+      "date": "2022",
+      "citedBy": 0,
+      "authors": [
+        "Cory Jones",
+        "Keigo Fukumura"
+      ],
+      "pageUrl": "https://doi.org/10.3847/2515-5172/ac75ed"
+    },
+    {
+      "id": "doi:10.1086/318312",
+      "category": "scientific-paper",
+      "viewpoint": "peer-reviewed-science",
+      "source": "The Astrophysical Journal",
+      "title": "Relativistic Effects on Neutrino Pair Annihilation above a Kerr Black Hole with the Accretion Disk",
+      "date": "2001",
+      "citedBy": 51,
+      "authors": [
+        "Katsuaki Asano",
+        "Takeshi Fukuyama"
+      ],
+      "pageUrl": "https://doi.org/10.1086/318312"
+    },
+    {
+      "id": "doi:10.1086/518823",
+      "category": "scientific-paper",
+      "viewpoint": "peer-reviewed-science",
+      "source": "The Astrophysical Journal",
+      "title": "Modeling the Accretion Disk X‐Ray Continuum of Black Hole Candidates",
+      "date": "2007",
+      "citedBy": 4,
+      "authors": [
+        "Gabor Pszota",
+        "Wei Cui"
+      ],
+      "pageUrl": "https://doi.org/10.1086/518823"
+    },
+    {
+      "id": "doi:10.1017/s007418090019446x",
+      "category": "scientific-paper",
+      "viewpoint": "peer-reviewed-science",
+      "source": "Symposium - International Astronomical Union",
+      "title": "Accretion Disk Oscillations and QPOs in Black Hole X-ray Binaries",
+      "date": "2003",
+      "citedBy": 0,
+      "authors": [
+        "Xue-Bing Wu"
+      ],
+      "pageUrl": "https://doi.org/10.1017/s007418090019446x"
+    },
+    {
+      "id": "doi:10.1017/s0074180900073988",
+      "category": "scientific-paper",
+      "viewpoint": "peer-reviewed-science",
+      "source": "Symposium - International Astronomical Union",
+      "title": "Comptonized X-Ray Emission from the Accretion Disk Around a Massive Black Hole",
+      "date": "1981",
+      "citedBy": 2,
+      "authors": [
+        "F. Takahara"
+      ],
+      "pageUrl": "https://doi.org/10.1017/s0074180900073988"
+    },
+    {
+      "id": "doi:10.3847/1538-4357/acb8b0",
+      "category": "scientific-paper",
+      "viewpoint": "peer-reviewed-science",
+      "source": "The Astrophysical Journal",
+      "title": "The Mass Fallback Rate of the Debris in Relativistic Stellar Tidal Disruption Events",
+      "date": "2023",
+      "citedBy": 15,
+      "authors": [
+        "T. Jankovič",
+        "A. Gomboc"
+      ],
+      "pageUrl": "https://doi.org/10.3847/1538-4357/acb8b0"
+    },
+    {
+      "id": "doi:10.1088/0004-637x/804/2/85",
+      "category": "scientific-paper",
+      "viewpoint": "peer-reviewed-science",
+      "source": "The Astrophysical Journal",
+      "title": "GENERAL RELATIVISTIC HYDRODYNAMIC SIMULATION OF ACCRETION FLOW FROM A STELLAR TIDAL DISRUPTION",
+      "date": "2015",
+      "citedBy": 308,
+      "authors": [
+        "Hotaka Shiokawa",
+        "Julian H. Krolik",
+        "Roseanne M. Cheng"
+      ],
+      "pageUrl": "https://doi.org/10.1088/0004-637x/804/2/85"
+    },
+    {
+      "id": "doi:10.1007/s12648-020-01884-3",
+      "category": "scientific-paper",
+      "viewpoint": "peer-reviewed-science",
+      "source": "Indian Journal of Physics",
+      "title": "Relativistic anisotropic models of ultra-dense stellar objects under embedding class I",
+      "date": "2020",
+      "citedBy": 6,
+      "authors": [
+        "Satyanarayana Gedela",
+        "Ravindra K. Bisht",
+        "Neeraj Pant"
+      ],
+      "pageUrl": "https://doi.org/10.1007/s12648-020-01884-3"
+    },
+    {
+      "id": "doi:10.1038/s41467-022-32301-4",
+      "category": "scientific-paper",
+      "viewpoint": "peer-reviewed-science",
+      "source": "Nature Communications",
+      "title": "Searching for ultra-light bosons and constraining black hole spin distributions with stellar tidal disruption events",
+      "date": "2022",
+      "citedBy": 24,
+      "authors": [
+        "Peizhi Du",
+        "Daniel Egaña-Ugrinovic",
+        "Rouven Essig"
+      ],
+      "pageUrl": "https://doi.org/10.1038/s41467-022-32301-4"
+    },
+    {
+      "id": "doi:10.3847/0004-637x/823/2/113",
+      "category": "scientific-paper",
+      "viewpoint": "peer-reviewed-science",
+      "source": "The Astrophysical Journal",
+      "title": "MICRO-TIDAL DISRUPTION EVENTS BY STELLAR COMPACT OBJECTS AND THE PRODUCTION OF ULTRA-LONG GRBs",
+      "date": "2016",
+      "citedBy": 110,
+      "authors": [
+        "Hagai B. Perets",
+        "Zhuo Li",
+        "James C. Lombardi"
+      ],
+      "pageUrl": "https://doi.org/10.3847/0004-637x/823/2/113"
+    },
+    {
+      "id": "doi:10.1111/j.1365-2966.2011.18274.x",
+      "category": "scientific-paper",
+      "viewpoint": "peer-reviewed-science",
+      "source": "Monthly Notices of the Royal Astronomical Society",
+      "title": "Type Ia supernovae and stellar winds in relativistic bubbles driven by active galactic nuclei",
+      "date": "2011",
+      "citedBy": 4,
+      "authors": [
+        "N. N. Chugai",
+        "E. M. Churazov",
+        "R. A. Sunyaev"
+      ],
+      "pageUrl": "https://doi.org/10.1111/j.1365-2966.2011.18274.x"
+    },
+    {
+      "id": "doi:10.1016/j.newast.2017.07.010",
+      "category": "scientific-paper",
+      "viewpoint": "peer-reviewed-science",
+      "source": "New Astronomy",
+      "title": "Dynamic collapses of relativistic degenerate stellar cores and radiation pressure dominated stellar interiors",
+      "date": "2018",
+      "citedBy": 2,
+      "authors": [
+        "Chun-Hui Shi",
+        "Yu-Qing Lou"
+      ],
+      "pageUrl": "https://doi.org/10.1016/j.newast.2017.07.010"
+    },
+    {
+      "id": "doi:10.1007/bf00656047",
+      "category": "scientific-paper",
+      "viewpoint": "peer-reviewed-science",
+      "source": "Astrophysics and Space Science",
+      "title": "Relativistic stellar dynamics as an example of relativistic statistical mechanics",
+      "date": "1986",
+      "citedBy": 1,
+      "authors": [
+        "Henry E. Kandrup"
+      ],
+      "pageUrl": "https://doi.org/10.1007/bf00656047"
+    },
+    {
+      "id": "doi:10.1086/149693",
+      "category": "scientific-paper",
+      "viewpoint": "peer-reviewed-science",
+      "source": "The Astrophysical Journal",
+      "title": "Relativistic Stellar Dynamics",
+      "date": "1968",
+      "citedBy": 46,
+      "authors": [
+        "Edward D. Fackerell"
+      ],
+      "pageUrl": "https://doi.org/10.1086/149693"
+    },
+    {
+      "id": "doi:10.1111/j.1365-2966.2010.17925.x",
+      "category": "scientific-paper",
+      "viewpoint": "peer-reviewed-science",
+      "source": "Monthly Notices of the Royal Astronomical Society",
+      "title": "Relativistic encounters in dense stellar systems",
+      "date": "2011",
+      "citedBy": 3,
+      "authors": [
+        "Pau Amaro-Seoane",
+        "Marc Dewi Freitag"
+      ],
+      "pageUrl": "https://doi.org/10.1111/j.1365-2966.2010.17925.x"
+    },
+    {
+      "id": "arxiv:2611.22936v1",
+      "category": "scientific-paper-2025-2026",
+      "viewpoint": "frontier-preprint",
+      "source": "arXiv",
+      "title": "Probing the Macroscopic Imprints of Singularity Resolution: Polarization Diagnostics of Rotating ABG Black Holes",
+      "date": "2026-11-17",
+      "pageUrl": "http://arxiv.org/abs/2611.22936v1",
+      "summary": "Recent observations by the Event Horizon Telescope have revealed important electromagnetic information around the supermassive black holes $\\text{M87}^*$ and $\\text{Sgr A}^*$, providing experimental supports for investig"
+    },
+    {
+      "id": "arxiv:2610.03943v1",
+      "category": "scientific-paper-2025-2026",
+      "viewpoint": "frontier-preprint",
+      "source": "arXiv",
+      "title": "Polarimetry of Black Hole Spin and Axisymmetric Emission Geometry",
+      "date": "2026-10-02",
+      "pageUrl": "http://arxiv.org/abs/2610.03943v1",
+      "summary": "The Event Horizon Telescope array has measured the average polarimetric spiral morphology of black hole accretion disks using the so-called ``$β_2$'' coefficient. This measurement is dominated by the weakly lensed, direc"
+    },
+    {
+      "id": "arxiv:2609.38553v1",
+      "category": "scientific-paper-2025-2026",
+      "viewpoint": "frontier-preprint",
+      "source": "arXiv",
+      "title": "Nonthermal hotspot orbiting the supermassive black hole Sgr A*",
+      "date": "2026-09-29",
+      "pageUrl": "http://arxiv.org/abs/2609.38553v1",
+      "summary": "Recent millimeter wavelength observations at 230 GHz by the Event Horizon Telescope have resolved the innermost structure of the Galactic Center, Sgr A*, revealing a ring-like structure consistent with synchrotron emissi"
+    },
+    {
+      "id": "arxiv:2607.14218v1",
+      "category": "scientific-paper-2025-2026",
+      "viewpoint": "frontier-preprint",
+      "source": "arXiv",
+      "title": "Signatures of Black Hole Spin in Horizon-Scale Polarimetry",
+      "date": "2026-07-15",
+      "pageUrl": "http://arxiv.org/abs/2607.14218v1",
+      "summary": "The angular momentum of a black hole, usually expressed in terms of a dimensionless \"spin,\" both shapes the strong-field spacetime and provides a reservoir of rotational energy that can be exchanged with surrounding plas"
+    },
+    {
+      "id": "arxiv:2606.19320v1",
+      "category": "scientific-paper-2025-2026",
+      "viewpoint": "frontier-preprint",
+      "source": "arXiv",
+      "title": "GRMHD and GRRT Simulations of Black Hole Accretion: Flares, Precession, and Complex Spacetimes",
+      "date": "2026-06-17",
+      "pageUrl": "http://arxiv.org/abs/2606.19320v1",
+      "summary": "This dissertation studies the electromagnetic signatures of accreting supermassive black holes using general relativistic magnetohydrodynamic simulations and covariant radiative-transfer calculations. It develops a unifi"
+    },
+    {
+      "id": "arxiv:2606.01699v2",
+      "category": "scientific-paper-2025-2026",
+      "viewpoint": "frontier-preprint",
+      "source": "arXiv",
+      "title": "Ellis-Bronnikov Wormhole Shadows with Spherically Symmetric Accretion Flow",
+      "date": "2026-06-01",
+      "pageUrl": "http://arxiv.org/abs/2606.01699v2",
+      "summary": "We investigate the observational differences between the Ellis--Bronnikov (EB) wormhole and the Schwarzschild black hole (BH) by performing general relativistic radiative transfer (GRRT) simulations. We consider a spheri"
+    },
+    {
+      "id": "arxiv:2605.16461v1",
+      "category": "scientific-paper-2025-2026",
+      "viewpoint": "frontier-preprint",
+      "source": "arXiv",
+      "title": "Particle Dynamics, Shadow and Hawking Sparsity of a Kalb-Ramond Black Hole Coupled to Nonlinear Electrodynamics",
+      "date": "2026-05-15",
+      "pageUrl": "http://arxiv.org/abs/2605.16461v1",
+      "summary": "We study the timelike and null geodesic structure of a static, spherically symmetric black hole sourced by a Kalb--Ramond (KR) field coupled to nonlinear electrodynamics (NED). The geometry is characterized by the mass $"
+    },
+    {
+      "id": "arxiv:2604.06128v2",
+      "category": "scientific-paper-2025-2026",
+      "viewpoint": "frontier-preprint",
+      "source": "arXiv",
+      "title": "Observational distinguishability of the Kerr and Kerr-Hayward metrics to EHT",
+      "date": "2026-04-07",
+      "pageUrl": "http://arxiv.org/abs/2604.06128v2",
+      "summary": "Astrophysical black holes appear well-represented by the Kerr metric, whose maximal analytic extension contains a ringlike curvature singularity. We study a phenomenological regularized modification of Kerr, the modified"
+    },
+    {
+      "id": "arxiv:2603.02520v2",
+      "category": "scientific-paper-2025-2026",
+      "viewpoint": "frontier-preprint",
+      "source": "arXiv",
+      "title": "Observational Properties of Near-Maximally Spinning Supermassive Black Holes",
+      "date": "2026-03-03",
+      "pageUrl": "http://arxiv.org/abs/2603.02520v2",
+      "summary": "Black holes described by the Kerr metric can have a theoretical maximum dimensionless spin parameter of $a_\\bullet = 1$, but several effects may limit the maximum spin parameter in astrophysical systems. We perform gener"
+    },
+    {
+      "id": "arxiv:2602.12195v2",
+      "category": "scientific-paper-2025-2026",
+      "viewpoint": "frontier-preprint",
+      "source": "arXiv",
+      "title": "A simple model for extracting astrophysics from black hole images",
+      "date": "2026-02-12",
+      "pageUrl": "http://arxiv.org/abs/2602.12195v2",
+      "summary": "The Event Horizon Telescope (EHT) is providing unprecedented high-resolution images of supermassive black holes. These images are fundamentally related to properties of the luminous accretion disks, since black holes the"
+    },
+    {
+      "id": "arxiv:2602.00025v1",
+      "category": "scientific-paper-2025-2026",
+      "viewpoint": "frontier-preprint",
+      "source": "arXiv",
+      "title": "Impact of Perfect Fluid Dark Matter on the Appearance of Rotating Black Hole",
+      "date": "2026-01-17",
+      "pageUrl": "http://arxiv.org/abs/2602.00025v1",
+      "summary": "Understanding how dark matter affects the immediate environment of black holes (BHs) is crucial for interpreting horizon-scale observations. We study rotating BHs surrounded by perfect fluid dark matter (PFDM), exploring"
+    },
+    {
+      "id": "arxiv:2601.06313v2",
+      "category": "scientific-paper-2025-2026",
+      "viewpoint": "frontier-preprint",
+      "source": "arXiv",
+      "title": "The Role of Interferometric Phase in Measuring Black Hole Photon Rings",
+      "date": "2026-01-09",
+      "pageUrl": "http://arxiv.org/abs/2601.06313v2",
+      "summary": "The Event Horizon Telescope (EHT) captured the first images of a black hole using Very Long Baseline Interferometry (VLBI). In the near future, extensions of the EHT such as the Black Hole Explorer (BHEX) will allow acce"
+    },
+    {
+      "id": "arxiv:2511.20756v1",
+      "category": "scientific-paper-2025-2026",
+      "viewpoint": "frontier-preprint",
+      "source": "arXiv",
+      "title": "High-Order Photon Rings around Kerr Naked Singularities",
+      "date": "2025-11-25",
+      "pageUrl": "http://arxiv.org/abs/2511.20756v1",
+      "summary": "We present a detailed study of higher-order photon rings of an accreting Kerr naked singularity (KNS) with dimensionless spin parameter $a=1.01$; i.e., a horizonless, overly spinning compact object. Motivated by horizon-"
+    },
+    {
+      "id": "arxiv:2509.23628v1",
+      "category": "scientific-paper-2025-2026",
+      "viewpoint": "frontier-preprint",
+      "source": "arXiv",
+      "title": "Interferometric inference of black hole spin from photon ring size and brightness",
+      "date": "2025-09-28",
+      "pageUrl": "http://arxiv.org/abs/2509.23628v1",
+      "summary": "The $n=1$ photon ring is a full image of the astrophysical source around a black hole, produced by photons that execute $n\\approx1$ half-orbit around the event horizon on their way to an observer. The Black Hole Explorer"
+    },
+    {
+      "id": "arxiv:2502.16058v2",
+      "category": "scientific-paper-2025-2026",
+      "viewpoint": "frontier-preprint",
+      "source": "arXiv",
+      "title": "Modeling the shadow of Sgr A* through an eclipsing black hole",
+      "date": "2025-02-22",
+      "pageUrl": "http://arxiv.org/abs/2502.16058v2",
+      "summary": "The Event Horizon Telescope (EHT) observations of Sgr\\,A* resolved the shadow image and emission ring-like structure, which is associated to the photon ring of the supermassive black hole, at the galactic centre, reveali"
+    },
+    {
+      "id": "arxiv:2411.17884v2",
+      "category": "scientific-paper-2025-2026",
+      "viewpoint": "frontier-preprint",
+      "source": "arXiv",
+      "title": "Multi-Frequency Models of Black Hole Photon Rings from Low-Luminosity Accretion Disks",
+      "date": "2024-11-26",
+      "pageUrl": "http://arxiv.org/abs/2411.17884v2",
+      "summary": "Images of black holes encode both astrophysical and gravitational properties. Detecting highly-lensed features in images can differentiate between these two effects. We present an accretion disk emission model coupled to"
+    },
+    {
+      "id": "arxiv:2609.08989v1",
+      "category": "scientific-paper-2025-2026",
+      "viewpoint": "frontier-preprint",
+      "source": "arXiv",
+      "title": "TARTARUS: A High-Performance Python Code for Ray Tracing in Curved Spacetimes",
+      "date": "2026-09-08",
+      "pageUrl": "http://arxiv.org/abs/2609.08989v1",
+      "summary": "The recent observations of the supermassive black holes M87* and Sagittarius A* by the Event Horizon Telescope collaboration (EHT) have shown the need for robust, efficient, and accessible numerical tools to model light "
+    },
+    {
+      "id": "arxiv:2608.15487v2",
+      "category": "scientific-paper-2025-2026",
+      "viewpoint": "frontier-preprint",
+      "source": "arXiv",
+      "title": "Observational Signatures of Thin Accretion Disks around Rotating Black Holes Embedded in Dark Matter Halos",
+      "date": "2026-08-16",
+      "pageUrl": "http://arxiv.org/abs/2608.15487v2",
+      "summary": "Black holes embedded in a dark matter background represent an important candidate model that extends the standard vacuum case, characterizing the strong gravitational environments at galactic centers and the gravitationa"
+    },
+    {
+      "id": "arxiv:2607.20945v1",
+      "category": "scientific-paper-2025-2026",
+      "viewpoint": "frontier-preprint",
+      "source": "arXiv",
+      "title": "Using horizon shadows to distinguish a black hole and a white hole",
+      "date": "2026-07-23",
+      "pageUrl": "http://arxiv.org/abs/2607.20945v1",
+      "summary": "Within theoretical frameworks such as loop quantum gravity, black holes may evolve into white holes through a quantum bounce. This paper uses general relativistic ray-tracing techniques to calculate the ray-traced imagin"
+    },
+    {
+      "id": "arxiv:2604.20499v3",
+      "category": "scientific-paper-2025-2026",
+      "viewpoint": "frontier-preprint",
+      "source": "arXiv",
+      "title": "Reshaping the inner shadow of a Kerr black hole by a torn accretion disk",
+      "date": "2026-04-22",
+      "pageUrl": "http://arxiv.org/abs/2604.20499v3",
+      "summary": "When an accretion flow extends to the event horizon, their intersection defines the contour of the inner shadow. However, the morphological evolution of this critical feature remains largely unexplored within a torn accr"
+    },
+    {
+      "id": "arxiv:2604.11652v1",
+      "category": "scientific-paper-2025-2026",
+      "viewpoint": "frontier-preprint",
+      "source": "arXiv",
+      "title": "Optical Appearance of Scalarized Kerr-Newman Black Holes with Multiple Light Rings",
+      "date": "2026-04-13",
+      "pageUrl": "http://arxiv.org/abs/2604.11652v1",
+      "summary": "This study investigates the optical appearance of rotating scalarized Kerr-Newman black holes in the Einstein-Maxwell-scalar theory with exponential coupling. By analyzing equatorial null geodesics, these black holes are"
+    },
+    {
+      "id": "arxiv:2603.08796v1",
+      "category": "scientific-paper-2025-2026",
+      "viewpoint": "frontier-preprint",
+      "source": "arXiv",
+      "title": "Images of the Thin Accretion Disk Around Kerr Black Holes coupled to time periodic scalar fields",
+      "date": "2026-03-09",
+      "pageUrl": "http://arxiv.org/abs/2603.08796v1",
+      "summary": "We investigate the orbital structure and observable appearance of rotating Kerr black holes endowed with synchronized scalar hair described by two time-periodic scalar fields with a flat target-space geometry. The presen"
+    },
+    {
+      "id": "arxiv:2602.14458v1",
+      "category": "scientific-paper-2025-2026",
+      "viewpoint": "frontier-preprint",
+      "source": "arXiv",
+      "title": "Circular orbits and observational features of the rotating Simpson-Visser black hole surrounded by a thin accretion disk",
+      "date": "2026-02-16",
+      "pageUrl": "http://arxiv.org/abs/2602.14458v1",
+      "summary": "We present a systematic investigation of the radiative properties and optical appearance of rotating SV black holes surrounded by a thin accretion disks, and mainly analyze the influence of the regularization parameter $"
+    },
+    {
+      "id": "arxiv:2509.05803v1",
+      "category": "scientific-paper-2025-2026",
+      "viewpoint": "frontier-preprint",
+      "source": "arXiv",
+      "title": "Probing Horndeski Gravity via Kerr Black Hole: Insights from Thin Accretion Disks and Shadows with EHT Observations",
+      "date": "2025-09-06",
+      "pageUrl": "http://arxiv.org/abs/2509.05803v1",
+      "summary": "In this study, we have considered the Kerr-like black hole (BH) model in Horndeski gravity and analyse the visual characteristics of shadow images under two illumination models, such as a celestial light source and a thi"
+    },
+    {
+      "id": "arxiv:2501.06778v2",
+      "category": "scientific-paper-2025-2026",
+      "viewpoint": "frontier-preprint",
+      "source": "arXiv",
+      "title": "Optical appearance of the Konoplya-Zhidenko rotating non-Kerr black hole surrounded by a thin accretion disk",
+      "date": "2025-01-12",
+      "pageUrl": "http://arxiv.org/abs/2501.06778v2",
+      "summary": "In this study, we investigate the optical appearance of rotating Konoplya-Zhidenko non-Kerr black holes in the presence of thin accretion disks, with the aim of examining whether the information of deformation parameters"
+    },
+    {
+      "id": "arxiv:2412.08447v2",
+      "category": "scientific-paper-2025-2026",
+      "viewpoint": "frontier-preprint",
+      "source": "arXiv",
+      "title": "Observational Features of Thin Accretion Disk Around Rotating Regular Black Hole",
+      "date": "2024-12-11",
+      "pageUrl": "http://arxiv.org/abs/2412.08447v2",
+      "summary": "Rotating regular black hole, as a promising extension beyond general relativity, offer a phenomenological model that resolves spacetime singularities. In this study, we investigate the observational features of thin accr"
+    },
+    {
+      "id": "arxiv:2410.09445v3",
+      "category": "scientific-paper-2025-2026",
+      "viewpoint": "frontier-preprint",
+      "source": "arXiv",
+      "title": "Novel inner shadows of the Kerr black hole with a tilted thin accretion disk",
+      "date": "2024-10-12",
+      "pageUrl": "http://arxiv.org/abs/2410.09445v3",
+      "summary": "The inner shadow of a black hole, as a projection of the event horizon, is regarded as a potential tool for testing gravitational theories and constraining system parameters. Whether this holds in the case of a tilted ac"
+    },
+    {
+      "id": "arxiv:2311.12393v2",
+      "category": "scientific-paper-2025-2026",
+      "viewpoint": "frontier-preprint",
+      "source": "arXiv",
+      "title": "Thin accretion disk images of rotating hairy Horndeski black holes",
+      "date": "2023-11-21",
+      "pageUrl": "http://arxiv.org/abs/2311.12393v2",
+      "summary": "By considering the steady-state Novikov-Thorne model, we study thin accretion disk processes for rotating hairy black holes in the framework of the Horndeski gravity. We obtain the electromagnetic properties of accretion"
+    },
+    {
+      "id": "arxiv:2202.00086v1",
+      "category": "scientific-paper-2025-2026",
+      "viewpoint": "frontier-preprint",
+      "source": "arXiv",
+      "title": "OSIRIS: A New Code for Ray Tracing Around Compact Objects",
+      "date": "2022-01-31",
+      "pageUrl": "http://arxiv.org/abs/2202.00086v1",
+      "summary": "The radiation observed in quasars and active galactic nuclei is mainly produced by a relativistic plasma orbiting close to the black hole event horizon, where strong gravitational effects are relevant. The observational "
+    },
+    {
+      "id": "arxiv:2110.09820v1",
+      "category": "scientific-paper-2025-2026",
+      "viewpoint": "frontier-preprint",
+      "source": "arXiv",
+      "title": "Thin accretion disks around traversable wormholes",
+      "date": "2021-10-19",
+      "pageUrl": "http://arxiv.org/abs/2110.09820v1",
+      "summary": "In this paper, we aim to investigate various physical properties and characteristics of radiation emerging from the surface of accretion disks, in a rotating traversable axially symmetric wormhole spacetime of the Teo cl"
+    },
+    {
+      "id": "arxiv:1811.11492v1",
+      "category": "scientific-paper-2025-2026",
+      "viewpoint": "frontier-preprint",
+      "source": "arXiv",
+      "title": "Magnetized accretion disks around Kerr black holes with scalar hair - I. Constant angular momentum disks",
+      "date": "2018-11-28",
+      "pageUrl": "http://arxiv.org/abs/1811.11492v1",
+      "summary": "Testing the true nature of black holes - the no-hair hypothesis - will become increasingly more precise in the next few years as new observational data is collected in both the gravitational wave channel and the electrom"
+    },
+    {
+      "id": "arxiv:1210.5679v2",
+      "category": "scientific-paper-2025-2026",
+      "viewpoint": "frontier-preprint",
+      "source": "arXiv",
+      "title": "A code to compute the emission of thin accretion disks in non-Kerr space-times and test the nature of black hole candidates",
+      "date": "2012-10-21",
+      "pageUrl": "http://arxiv.org/abs/1210.5679v2",
+      "summary": "Astrophysical black hole candidates are thought to be the Kerr black holes predicted by General Relativity, but the actual nature of these objects has still to be proven. The analysis of the electromagnetic radiation emi"
+    }
+  ]
+}

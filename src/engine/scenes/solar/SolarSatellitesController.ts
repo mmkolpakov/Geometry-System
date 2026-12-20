@@ -281,10 +281,9 @@ export class SolarSatellitesController {
     const pts: THREE.Vector3[] = [];
     const pYr = PARKER_PROBE_SPEC.periodDays / ASTRO.JULIAN_YEAR_DAYS;
     const e = Math.min(0.99, Math.max(0, PARKER_PROBE_SPEC.e));
-    const rootRatio = Math.sqrt((1 - e) / (1 + e));
-    for (let i = 0; i <= 160; i++) {
-      const nu = (i / 160) * Math.PI * 2;
-      const eccAnom = 2 * Math.atan2(rootRatio * Math.sin(nu * 0.5), Math.cos(nu * 0.5));
+    // Sample uniformly in eccentric anomaly E so high-eccentricity (e = 0.881) aphelion stays smoothly curved
+    for (let i = 0; i <= 180; i++) {
+      const eccAnom = (i / 180) * Math.PI * 2;
       const meanAnom = eccAnom - e * Math.sin(eccAnom);
       const pk = heliocentricKeplerPositionAu(
         PARKER_PROBE_SPEC,

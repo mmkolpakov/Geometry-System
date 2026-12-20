@@ -401,6 +401,44 @@ export class DropletQCDScene implements ISceneController {
             : clampMat(mesh.material);
         });
         hg.add(shipClone);
+
+        // Hot-swap the 180 near parade-matrix hulls with the real Cycles-baked Blender PBR dreadnought hull (0 KB extra bundle!)
+        if (h === 3) {
+          loaded.updateMatrixWorld(true);
+          let bestMesh: THREE.Mesh | null = null;
+          let bestVerts = 0;
+          loaded.traverse((child) => {
+            const m = child as THREE.Mesh;
+            if (!m.isMesh) return;
+            const cnt = m.geometry.attributes.position?.count ?? 0;
+            if (cnt > bestVerts) {
+              bestVerts = cnt;
+              bestMesh = m;
+            }
+          });
+          if (bestMesh) {
+            const srcMesh = bestMesh as THREE.Mesh;
+            const instGeo = srcMesh.geometry.clone();
+            instGeo.applyMatrix4(srcMesh.matrixWorld);
+            // Scale from hero extent (2.05) down to parade formation warship length (~0.66 units)
+            instGeo.scale(0.32, 0.32, 0.32);
+            instGeo.computeBoundingSphere();
+            const rawMat = Array.isArray(srcMesh.material) ? srcMesh.material[0] : srcMesh.material;
+            let instMat: THREE.Material = rawMat;
+            if (rawMat instanceof THREE.MeshStandardMaterial) {
+              const clonedMat = rawMat.clone();
+              clonedMat.emissiveIntensity = Math.min(clonedMat.emissiveIntensity, 0.65);
+              clonedMat.roughness = Math.max(clonedMat.roughness, 0.36);
+              clonedMat.envMapIntensity = Math.max(clonedMat.envMapIntensity, 0.95);
+              instMat = clonedMat;
+            }
+            const oldGeo = builtFleet.fleetHulls.geometry;
+            builtFleet.fleetHulls.geometry = instGeo;
+            builtFleet.fleetHulls.material = instMat;
+            builtFleet.fleetHulls.computeBoundingSphere();
+            oldGeo.dispose();
+          }
+        }
       });
     }
 
@@ -658,36 +696,48 @@ export class DropletQCDScene implements ISceneController {
     this.battleBeamMat = new THREE.ShaderMaterial({
       vertexShader: `
         varying vec2 vUv;
+        varying vec3 vNormal;
+        varying vec3 vViewDir;
         void main() {
           vUv = uv;
-          vec4 mv = vec4(position, 1.0);
+          vec4 localPos = vec4(position, 1.0);
+          vec3 localNorm = normal;
           #ifdef USE_INSTANCING
-            mv = instanceMatrix * mv;
+            localPos = instanceMatrix * localPos;
+            localNorm = mat3(instanceMatrix) * localNorm;
           #endif
-          gl_Position = projectionMatrix * modelViewMatrix * mv;
+          vec4 mv = modelViewMatrix * localPos;
+          vNormal = normalize(normalMatrix * localNorm);
+          vViewDir = normalize(-mv.xyz);
+          gl_Position = projectionMatrix * mv;
         }
       `,
       fragmentShader: `
         uniform vec3 uColor;
         uniform float uOpacity;
         varying vec2 vUv;
+        varying vec3 vNormal;
+        varying vec3 vViewDir;
         void main() {
-          float fade = smoothstep(0.0, 0.18, vUv.y) * smoothstep(1.0, 0.56, vUv.y);
-          float alpha = fade * uOpacity;
-          if (alpha < 0.01) discard;
-          gl_FragColor = vec4(uColor * (0.85 + 0.55 * fade), alpha);
+          float axial = smoothstep(0.0, 0.22, vUv.y) * smoothstep(1.0, 0.62, vUv.y);
+          float ndv = clamp(abs(dot(normalize(vNormal), normalize(vViewDir))), 0.0, 1.0);
+          float core = ndv > 1e-4 ? pow(ndv, 1.8) : 0.0;
+          float alpha = axial * core * uOpacity;
+          if (alpha < 0.008) discard;
+          gl_FragColor = vec4(uColor * (0.82 + 0.45 * core), alpha);
         }
       `,
       uniforms: {
-        uColor: { value: new THREE.Color(0.62, 1.25, 1.58) },
-        uOpacity: { value: 0.22 },
+        uColor: { value: new THREE.Color(0.58, 1.12, 1.45) },
+        uOpacity: { value: 0.14 },
       },
       transparent: true,
       blending: THREE.AdditiveBlending,
       depthWrite: false,
+      side: THREE.DoubleSide,
     });
     this.battleBeams = new THREE.InstancedMesh(
-      new THREE.CylinderGeometry(0.0085, 0.0115, 1.0, 8, 1, true),
+      new THREE.CylinderGeometry(0.0055, 0.0075, 1.0, 8, 1, true),
       this.battleBeamMat,
       8,
     );
@@ -1217,13 +1267,18 @@ export class DropletQCDScene implements ISceneController {
             det.flashCore.scale.setScalar(0.08 + p * 0.24);
             det.flashMat.opacity = 0.38 * pinch;
 
-            const fireRadius = 0.09 + p * 0.22;
+            const fireRadius = 0.07 + p * 0.16;
             det.fireball.scale.setScalar(fireRadius);
             det.fireballMat.uniforms.uProgress.value = p;
-            det.fireballMat.uniforms.uOpacity.value = 0.56 * Math.sin(Math.pow(p, 0.55) * Math.PI);
-            det.shockRing.lookAt(this.tmpCamPos);
-            det.shockRing.scale.setScalar(0.14 + p * 0.40);
-            det.shockRingMat.uniforms.uOpacity.value = 0.36 * (1 - p) * (1 - p);
+            det.fireballMat.uniforms.uOpacity.value = 0.44 * Math.sin(Math.pow(p, 0.55) * Math.PI) * (1 - p * 0.45);
+            // Brief sub-second ionization ring only at hull-breach onset (eliminates floating blue sticker discs)
+            det.shockRing.visible = p < 0.34;
+            if (det.shockRing.visible) {
+              const rp = p / 0.34;
+              det.shockRing.lookAt(this.tmpCamPos);
+              det.shockRing.scale.setScalar(0.10 + rp * 0.24);
+              det.shockRingMat.uniforms.uOpacity.value = 0.16 * (1 - rp) * (1 - rp);
+            }
 
             const flashLux = 2.2 * Math.exp(-p * 6.0);
             if (flashLux > peakLightIntensity) {
@@ -1256,18 +1311,29 @@ export class DropletQCDScene implements ISceneController {
         this.breachLight2.intensity = Math.min(1.5, peakLightIntensity2 * 0.75);
         this.lastPeakBreachLight = peakLightIntensity;
 
-        // Pulsed HDR dreadnought laser lances + 4 true surface-contact specular ricochets (zero gap or interior clip)
+        // Short pulsed close-range dreadnought laser lances (only within 8.5 units, zero cross-screen spider-whisker rods)
         const beamPulse = Math.max(0, Math.sin(elapsed * 4.4));
-        if (beamPulse > 0.22 && liveAnchLen >= 2) {
+        const inRangeSources = activeFireSources.filter(
+          (src) => src.distanceToSquared(this.tmpDropletPos) < 72.0,
+        );
+        if (beamPulse > 0.38 && inRangeSources.length >= 1) {
           this.battleBeams.visible = true;
-          this.battleBeamMat.uniforms.uOpacity.value = 0.20 * beamPulse;
+          this.battleBeamMat.uniforms.uOpacity.value = 0.13 * beamPulse;
           const hullClear = 0.28;
           const dropScale = this.dropletGroup.scale.x;
           const semiAxisA = Math.max(hullClear * 0.85, 0.76 * dropScale);
           const semiAxisB = Math.max(0.11, 0.265 * dropScale);
+          const activePairs = Math.min(2, inRangeSources.length);
           for (let b = 0; b < 4; b++) {
-            const shipIdx = (Math.floor(elapsed * 1.8) + b * 3) % liveAnchLen;
-            const src = activeFireSources[shipIdx];
+            if (b >= activePairs) {
+              this.tmpDummy.scale.setScalar(0.0001);
+              this.tmpDummy.updateMatrix();
+              this.battleBeams.setMatrixAt(b * 2, this.tmpDummy.matrix);
+              this.battleBeams.setMatrixAt(b * 2 + 1, this.tmpDummy.matrix);
+              continue;
+            }
+            const shipIdx = (Math.floor(elapsed * 1.4) + b) % inRangeSources.length;
+            const src = inRangeSources[shipIdx];
             // Incident beam: dreadnought -> exact ellipsoidal hull surface contact point
             this.tmpNextPos.copy(this.tmpDropletPos).sub(src);
             const rawLen = Math.max(semiAxisA + 0.05, this.tmpNextPos.length());
@@ -1293,7 +1359,7 @@ export class DropletQCDScene implements ISceneController {
               .addScaledVector(this.tmpDir, -0.95)
               .setY(this.tmpNextPos.y + (b % 2 === 0 ? 0.42 : -0.38))
               .normalize();
-            const ricLen = 1.28;
+            const ricLen = 0.85;
             this.tmpBeamMid.set(
               hitX + this.tmpReflectPos.x * ricLen * 0.5,
               hitY + this.tmpReflectPos.y * ricLen * 0.5,
@@ -1302,7 +1368,7 @@ export class DropletQCDScene implements ISceneController {
             this.tmpQuat.setFromUnitVectors(this.tmpAxisY, this.tmpReflectPos);
             this.tmpDummy.position.copy(this.tmpBeamMid);
             this.tmpDummy.quaternion.copy(this.tmpQuat);
-            this.tmpDummy.scale.set(0.78, ricLen, 0.78);
+            this.tmpDummy.scale.set(0.68, ricLen, 0.68);
             this.tmpDummy.updateMatrix();
             this.battleBeams.setMatrixAt(b * 2 + 1, this.tmpDummy.matrix);
           }

@@ -50,7 +50,7 @@ export function DarkForestControls({ depth }: { depth: DepthLevel }) {
         valueText={`${radioYear} (${radiusLy.toFixed(0)} ${ui.units.ly})`}
         tone="cyan"
         min={1936}
-        max={2100}
+        max={2210}
         step={1}
         value={radioYear}
         onChange={(v) => patch({ radioYear: Math.round(v) })}

@@ -81,7 +81,8 @@ export const GARGANTUA_RAYMARCH_FRAGMENT = /* glsl */ `
     float dopplerD = 1.0 / (gammaD * max(0.20, 1.0 - cosTheta * radialBeta));
     float gravRedshift = sqrt(max(0.08, 1.0 - 0.42 / max(r, 0.48)));
     float gFactor = clamp(dopplerD * gravRedshift, 0.24, 2.48);
-    float beam = clamp(safePow(gFactor, 2.75), 0.16, 2.35);
+    // Exact Liouville phase-space invariant I_nu / nu^3 => specific intensity scales as g^3
+    float beam = clamp(safePow(gFactor, 3.0), 0.14, 2.55);
 
     // Planck blackbody thermal emission: 9200 K ISCO inner plasma -> 4600 K golden mid-disk -> 1800 K ember edge
     vec3 cIsco = vec3(1.88, 1.94, 2.18);

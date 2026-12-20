@@ -1,0 +1,1757 @@
+{
+  "actNumber": "03",
+  "actId": "surface-sky",
+  "title": "Planetary Surface Sky, Extreme Climates & Pendulum Citadel",
+  "generatedAt": "2026-12-20T08:54:16.343Z",
+  "counts": {
+    "total": 145,
+    "realPhoto": 91,
+    "simulationOrConcept": 4,
+    "scientificPaper": 50
+  },
+  "viewpoints": [
+    "alien-desert-dunes-horizon",
+    "backlit-dust-scattering",
+    "chaotic-era-atmosphere",
+    "planetary-surface-panoramas",
+    "circumbinary-multi-sun-sky",
+    "monumental-desert-architecture",
+    "peer-reviewed-science",
+    "frontier-preprint"
+  ],
+  "entries": [
+    {
+      "id": "nasa:PIA11241",
+      "category": "real-photo",
+      "viewpoint": "alien-desert-dunes-horizon",
+      "source": "NASA Image & Video Library",
+      "title": "Panorama with Active Linear Dune in Gale Crater, Mars",
+      "date": "2017-05-04",
+      "center": "JPL",
+      "previewUrl": "https://images-assets.nasa.gov/image/PIA11241/PIA11241~medium.jpg",
+      "pageUrl": "https://images.nasa.gov/details/PIA11241",
+      "summary": "This 360-degree mosaic from the Mast Camera (Mastcam) on NASA's Curiosity Mars rover looks out over a portion of the Bagnold Dunes, which stretch for several miles. From early February to early April 2017, the rover exam"
+    },
+    {
+      "id": "nasa:PIA19962",
+      "category": "real-photo",
+      "viewpoint": "alien-desert-dunes-horizon",
+      "source": "NASA Image & Video Library",
+      "title": "Aeolian Features of Scandia Cavi",
+      "date": "2015-09-30",
+      "center": "JPL",
+      "previewUrl": "https://images-assets.nasa.gov/image/PIA19962/PIA19962~medium.jpg",
+      "pageUrl": "https://images.nasa.gov/details/PIA19962",
+      "summary": "This image from NASA Mars Reconnaissance Orbiter spacecraft shows modified barchan dunes with shapes that resemble raptor claws. The unusual morphology of these dunes suggests a limited supply of windblown sand. Winds li"
+    },
+    {
+      "id": "nasa:PIA21934",
+      "category": "real-photo",
+      "viewpoint": "alien-desert-dunes-horizon",
+      "source": "NASA Image & Video Library",
+      "title": "Opposing Dunes, Opposing Winds",
+      "date": "2017-09-04",
+      "center": "JPL",
+      "previewUrl": "https://images-assets.nasa.gov/image/PIA21934/PIA21934~medium.jpg",
+      "pageUrl": "https://images.nasa.gov/details/PIA21934",
+      "summary": "On the west (left) side of this image from NASA's Mars Reconnaissance Orbiter, fairly textbook-looking barchan sand dunes sit atop the bedrock. Barchan dunes pointing in the opposite direction are just a few kilometers a"
+    },
+    {
+      "id": "nasa:PIA11833",
+      "category": "real-photo",
+      "viewpoint": "alien-desert-dunes-horizon",
+      "source": "NASA Image & Video Library",
+      "title": "Sand Dunes and Ripples in Proctor Crater, Mars",
+      "date": "2009-03-17",
+      "center": "JPL",
+      "previewUrl": "https://images-assets.nasa.gov/image/PIA11833/PIA11833~medium.jpg",
+      "pageUrl": "https://images.nasa.gov/details/PIA11833",
+      "summary": "Sand Dunes and Ripples in Proctor Crater, Mars"
+    },
+    {
+      "id": "nasa:PIA22173",
+      "category": "real-photo",
+      "viewpoint": "alien-desert-dunes-horizon",
+      "source": "NASA Image & Video Library",
+      "title": "Investigating Mars: Kaiser Crater Dunes",
+      "date": "2018-01-24",
+      "center": "JPL",
+      "previewUrl": "https://images-assets.nasa.gov/image/PIA22173/PIA22173~medium.jpg",
+      "pageUrl": "https://images.nasa.gov/details/PIA22173",
+      "summary": "This VIS image of Kaiser Crater shows individual dunes and where the dunes have coalesced into longer dune forms. The addition of sand makes the dunes larger and the intra-dune areas go from sand-free to complete coverag"
+    },
+    {
+      "id": "nasa:PIA11242",
+      "category": "real-photo",
+      "viewpoint": "alien-desert-dunes-horizon",
+      "source": "NASA Image & Video Library",
+      "title": "Textures Where Curiosity Rover Studied a Martian Dune",
+      "date": "2017-05-04",
+      "center": "JPL",
+      "previewUrl": "https://images-assets.nasa.gov/image/PIA11242/PIA11242~medium.jpg",
+      "pageUrl": "https://images.nasa.gov/details/PIA11242",
+      "summary": "This view from the Mast Camera (Mastcam) on NASA's Curiosity Mars rover shows two scales of ripples, plus other textures, in an area where the mission examined a linear-shaped dune in the Bagnold dune field on lower Moun"
+    },
+    {
+      "id": "nasa:PIA13661",
+      "category": "real-photo",
+      "viewpoint": "alien-desert-dunes-horizon",
+      "source": "NASA Image & Video Library",
+      "title": "Mars Odyssey All Stars: Dunes Engulf Crater",
+      "date": "2010-12-09",
+      "center": "JPL",
+      "previewUrl": "https://images-assets.nasa.gov/image/PIA13661/PIA13661~small.jpg",
+      "pageUrl": "https://images.nasa.gov/details/PIA13661",
+      "summary": "A vast dune field lies near the northern polar cap of Mars. Seen here in summer, the dunes have partially buried an impact crater about 1,000 3,300 feet wide. This image is from NASA Mars Odyssey."
+    },
+    {
+      "id": "nasa:PIA15283",
+      "category": "real-photo",
+      "viewpoint": "alien-desert-dunes-horizon",
+      "source": "NASA Image & Video Library",
+      "title": "Dunes in Noachis Terra Region of Mars",
+      "date": "2012-01-25",
+      "center": "JPL",
+      "previewUrl": "https://images-assets.nasa.gov/image/PIA15283/PIA15283~medium.jpg",
+      "pageUrl": "https://images.nasa.gov/details/PIA15283",
+      "summary": "This enhanced-color image from NASA Mars Reconnaissance Orbiter shows sand dunes trapped in an impact crater in Noachis Terra, Mars."
+    },
+    {
+      "id": "nasa:PIA22261",
+      "category": "real-photo",
+      "viewpoint": "alien-desert-dunes-horizon",
+      "source": "NASA Image & Video Library",
+      "title": "Investigating Mars: Kaiser Crater Dunes",
+      "date": "2018-01-29",
+      "center": "JPL",
+      "previewUrl": "https://images-assets.nasa.gov/image/PIA22261/PIA22261~medium.jpg",
+      "pageUrl": "https://images.nasa.gov/details/PIA22261",
+      "summary": "This VIS image of Kaiser Crater shows a region of the dunes with varied appearances. The different dune forms developed due to different amounts of available sand, different wind directions, and the texture of the crater"
+    },
+    {
+      "id": "nasa:PIA24420",
+      "category": "real-photo",
+      "viewpoint": "alien-desert-dunes-horizon",
+      "source": "NASA Image & Video Library",
+      "title": "Frosty Sand Dunes of Mars",
+      "date": "2021-03-22",
+      "center": "JPL",
+      "previewUrl": "https://images-assets.nasa.gov/image/PIA24420/PIA24420~medium.jpg",
+      "pageUrl": "https://images.nasa.gov/details/PIA24420",
+      "summary": "A field of sand dunes occupies this frosty 5-kilometer diameter crater in the high-latitudes of the northern plains of Mars. Some dunes have separated from the main field and appear to be climbing up the crater slope alo"
+    },
+    {
+      "id": "nasa:PIA22262",
+      "category": "real-photo",
+      "viewpoint": "alien-desert-dunes-horizon",
+      "source": "NASA Image & Video Library",
+      "title": "Investigating Mars: Kaiser Crater Dunes",
+      "date": "2018-01-30",
+      "center": "JPL",
+      "previewUrl": "https://images-assets.nasa.gov/image/PIA22262/PIA22262~medium.jpg",
+      "pageUrl": "https://images.nasa.gov/details/PIA22262",
+      "summary": "At the top of this VIS image crescent shaped dunes are visible. As the dunes approach a break in elevation the forms change to connect the crescents together forming long aligned dune forms. Kaiser Crater is located in t"
+    },
+    {
+      "id": "nasa:PIA15680",
+      "category": "real-photo",
+      "viewpoint": "alien-desert-dunes-horizon",
+      "source": "NASA Image & Video Library",
+      "title": "Ripple Movement on Sand Dune in Nili Patera, Mars",
+      "date": "2012-05-09",
+      "center": "JPL",
+      "previewUrl": "https://images-assets.nasa.gov/image/PIA15680/PIA15680~thumb.jpg",
+      "pageUrl": "https://images.nasa.gov/details/PIA15680",
+      "summary": "This image, one of two from a two-image animation from NASA Mars Reconnaissance Orbiter, shows movement of ripples covering a sand dune on Mars."
+    },
+    {
+      "id": "nasa:PIA12993",
+      "category": "real-photo",
+      "viewpoint": "alien-desert-dunes-horizon",
+      "source": "NASA Image & Video Library",
+      "title": "Dunes on Floor of Samara Valles, Mars",
+      "date": "2010-03-31",
+      "center": "JPL",
+      "previewUrl": "https://images-assets.nasa.gov/image/PIA12993/PIA12993~thumb.jpg",
+      "pageUrl": "https://images.nasa.gov/details/PIA12993",
+      "summary": "This image taken by NASA Mars Reconnaissance Orbiter shows Samara Valles, one of the longest ancient valley systems on Mars; its surface is mantled with dust as evidenced by the system of dunes that line the valley floor"
+    },
+    {
+      "id": "nasa:PIA15295",
+      "category": "real-photo",
+      "viewpoint": "alien-desert-dunes-horizon",
+      "source": "NASA Image & Video Library",
+      "title": "Advancing Dune in Nili Patera, Mars",
+      "date": "2012-05-09",
+      "center": "JPL",
+      "previewUrl": "https://images-assets.nasa.gov/image/PIA15295/PIA15295~orig.jpg",
+      "pageUrl": "https://images.nasa.gov/details/PIA15295",
+      "summary": "This image, from an animation from NASA Mars Reconnaissance Orbiter shows a dark, rippled sand dune overlying bright-toned rock."
+    },
+    {
+      "id": "nasa:PIA22175",
+      "category": "real-photo",
+      "viewpoint": "alien-desert-dunes-horizon",
+      "source": "NASA Image & Video Library",
+      "title": "Investigating Mars: Kaiser Crater Dunes",
+      "date": "2018-01-26",
+      "center": "JPL",
+      "previewUrl": "https://images-assets.nasa.gov/image/PIA22175/PIA22175~medium.jpg",
+      "pageUrl": "https://images.nasa.gov/details/PIA22175",
+      "summary": "This VIS image of Kaiser Crater shows a region of the dunes with varied appearances. The different dune forms developed due to different amounts of available sand, different wind directions, and the texture of the crater"
+    },
+    {
+      "id": "nasa:PIA20282",
+      "category": "real-photo",
+      "viewpoint": "alien-desert-dunes-horizon",
+      "source": "NASA Image & Video Library",
+      "title": "Downwind Side of Namib Sand Dune on Mars, Stereo",
+      "date": "2016-01-04",
+      "center": "JPL",
+      "previewUrl": "https://images-assets.nasa.gov/image/PIA20282/PIA20282~small.jpg",
+      "pageUrl": "https://images.nasa.gov/details/PIA20282",
+      "summary": "This stereo view from NASA's Curiosity Mars Rover shows the downwind side of \"Namib Dune,\" which stands about 13 feet (4 meters) high. The image appears three-dimensional when viewed through red-blue glasses with the red"
+    },
+    {
+      "id": "nasa:PIA22300",
+      "category": "real-photo",
+      "viewpoint": "alien-desert-dunes-horizon",
+      "source": "NASA Image & Video Library",
+      "title": "Investigating Mars: Arabia Terra Dunes",
+      "date": "2018-03-21",
+      "center": "JPL",
+      "previewUrl": "https://images-assets.nasa.gov/image/PIA22300/PIA22300~medium.jpg",
+      "pageUrl": "https://images.nasa.gov/details/PIA22300",
+      "summary": "This image is located southeast of the region of the large sand dune deposit. Here there is still limited amounts of available sand and the dunes formed are smaller individual features. The rocky floor of the crater is v"
+    },
+    {
+      "id": "nasa:PIA22301",
+      "category": "real-photo",
+      "viewpoint": "alien-desert-dunes-horizon",
+      "source": "NASA Image & Video Library",
+      "title": "Investigating Mars: Arabia Terra Dunes",
+      "date": "2018-03-22",
+      "center": "JPL",
+      "previewUrl": "https://images-assets.nasa.gov/image/PIA22301/PIA22301~medium.jpg",
+      "pageUrl": "https://images.nasa.gov/details/PIA22301",
+      "summary": "The small crater in the middle of the image is at the upwind side of the dune field. There is a considerable amount of sand within the crater, with a relatively smooth surface and few dune forms. It is likely that this c"
+    },
+    {
+      "id": "nasa:PIA20284",
+      "category": "real-photo",
+      "viewpoint": "alien-desert-dunes-horizon",
+      "source": "NASA Image & Video Library",
+      "title": "Full-Circle Panorama Beside Namib Dune on Mars",
+      "date": "2016-01-04",
+      "center": "JPL",
+      "previewUrl": "https://images-assets.nasa.gov/image/PIA20284/PIA20284~medium.jpg",
+      "pageUrl": "https://images.nasa.gov/details/PIA20284",
+      "summary": "This view of the downwind face of \"Namib Dune\" on Mars covers 360 degrees, including a portion of Mount Sharp on the horizon. The site is part of the dark-sand \"Bagnold Dunes\" field along the northwestern flank of Mount "
+    },
+    {
+      "id": "nasa:PIA21519",
+      "category": "real-photo",
+      "viewpoint": "alien-desert-dunes-horizon",
+      "source": "NASA Image & Video Library",
+      "title": "Rabe Dunes in IR",
+      "date": "2017-03-28",
+      "center": "JPL",
+      "previewUrl": "https://images-assets.nasa.gov/image/PIA21519/PIA21519~thumb.jpg",
+      "pageUrl": "https://images.nasa.gov/details/PIA21519",
+      "summary": "This image of Rabe Crater and the region around it was collected using the IR (infrared) camera. The brighter the material, the warmer the surface is. Most dunes on Mars are dark in visible wavelengths and bright in infr"
+    },
+    {
+      "id": "nasa:PIA13662",
+      "category": "real-photo",
+      "viewpoint": "alien-desert-dunes-horizon",
+      "source": "NASA Image & Video Library",
+      "title": "Mars Odyssey All Stars: Polar Dunes",
+      "date": "2010-12-09",
+      "center": "JPL",
+      "previewUrl": "https://images-assets.nasa.gov/image/PIA13662/PIA13662~medium.jpg",
+      "pageUrl": "https://images.nasa.gov/details/PIA13662",
+      "summary": "A sea of dark dunes, sculpted by the wind into long lines, surrounds the northern polar cap covering an area as big as Texas in this false-color image from NASA Mars Odyssey, the longest-working Mars spacecraft in histor"
+    },
+    {
+      "id": "nasa:PIA12858",
+      "category": "real-photo",
+      "viewpoint": "alien-desert-dunes-horizon",
+      "source": "NASA Image & Video Library",
+      "title": "Changes on Dune Slip Face, Nili Patera, Mars",
+      "date": "2010-03-04",
+      "center": "JPL",
+      "previewUrl": "https://images-assets.nasa.gov/image/PIA12858/PIA12858~thumb.jpg",
+      "pageUrl": "https://images.nasa.gov/details/PIA12858",
+      "summary": "Before and after images from NASA Mars Reconnaissance Orbiter illustrate occurrence of new streaks on the slip face of a dark sand dune in the Nili Patera region of Mars."
+    },
+    {
+      "id": "nasa:PIA13663",
+      "category": "real-photo",
+      "viewpoint": "alien-desert-dunes-horizon",
+      "source": "NASA Image & Video Library",
+      "title": "Mars Odyssey All Stars: Reptilian Dunes",
+      "date": "2010-12-09",
+      "center": "JPL",
+      "previewUrl": "https://images-assets.nasa.gov/image/PIA13663/PIA13663~thumb.jpg",
+      "pageUrl": "https://images.nasa.gov/details/PIA13663",
+      "summary": "Although this may look like a hostile alien life form, it actually a complex line of sand dunes near the northern ice cap of Mars. This image is from NASA Mars Odyssey, one of an All Star set."
+    },
+    {
+      "id": "nasa:PIA12859",
+      "category": "real-photo",
+      "viewpoint": "alien-desert-dunes-horizon",
+      "source": "NASA Image & Video Library",
+      "title": "Changes at Edges of Dark Dunes in Nili Patera, Mars",
+      "date": "2010-03-04",
+      "center": "JPL",
+      "previewUrl": "https://images-assets.nasa.gov/image/PIA12859/PIA12859~thumb.jpg",
+      "pageUrl": "https://images.nasa.gov/details/PIA12859",
+      "summary": "Two pairs of side-by-side, before and after images from NASA Mars Reconnaissance Orbiter illustrate changes in the shape of edges of dark sand dunes in the Nili Patera region of Mars."
+    },
+    {
+      "id": "nasa:PIA07453",
+      "category": "real-photo",
+      "viewpoint": "backlit-dust-scattering",
+      "source": "NASA Image & Video Library",
+      "title": "Sunset on Mars from Pathfinder Images",
+      "date": "2005-03-11",
+      "center": "JPL",
+      "previewUrl": "https://images-assets.nasa.gov/image/PIA07453/PIA07453~thumb.jpg",
+      "pageUrl": "https://images.nasa.gov/details/PIA07453",
+      "summary": "Sunset on Mars from Pathfinder Images"
+    },
+    {
+      "id": "nasa:PIA04893",
+      "category": "simulation-or-concept",
+      "viewpoint": "backlit-dust-scattering",
+      "source": "NASA Image & Video Library",
+      "title": "Mars Science Laboratory at Sunset Artist Concept",
+      "date": "2003-12-01",
+      "center": "JPL",
+      "previewUrl": "https://images-assets.nasa.gov/image/PIA04893/PIA04893~medium.jpg",
+      "pageUrl": "https://images.nasa.gov/details/PIA04893",
+      "summary": "Sunset on Mars catches NASA Mars Science Laboratory in the foreground in this artist concept. The mission is under development for launch in 2009 and a precision landing on Mars in 2010."
+    },
+    {
+      "id": "nasa:PIA23202",
+      "category": "real-photo",
+      "viewpoint": "backlit-dust-scattering",
+      "source": "NASA Image & Video Library",
+      "title": "InSight Images a Sunset on Mars",
+      "date": "2019-05-01",
+      "center": "JPL",
+      "previewUrl": "https://images-assets.nasa.gov/image/PIA23202/PIA23202~small.jpg",
+      "pageUrl": "https://images.nasa.gov/details/PIA23202",
+      "summary": "NASA's InSight lander used the Instrument Deployment Camera (IDC) on the end of its robotic arm to image this sunset on Mars on April 25, 2019, the 145th Martian day, or sol, of the mission. This was taken around 6:30 p."
+    },
+    {
+      "id": "nasa:PIA19400",
+      "category": "real-photo",
+      "viewpoint": "backlit-dust-scattering",
+      "source": "NASA Image & Video Library",
+      "title": "Sunset in Mars Gale Crater",
+      "date": "2015-05-08",
+      "center": "JPL",
+      "previewUrl": "https://images-assets.nasa.gov/image/PIA19400/PIA19400~small.jpg",
+      "pageUrl": "https://images.nasa.gov/details/PIA19400",
+      "summary": "NASA's Curiosity Mars rover recorded this view of the sun setting at the close of the mission's 956th Martian day, or sol (April 15, 2015), from the rover's location in Gale Crater. This was the first sunset observed in "
+    },
+    {
+      "id": "nasa:PIA19401",
+      "category": "real-photo",
+      "viewpoint": "backlit-dust-scattering",
+      "source": "NASA Image & Video Library",
+      "title": "Sunset Sequence in Mars Gale Crater Animation",
+      "date": "2015-05-08",
+      "center": "JPL",
+      "previewUrl": "https://images-assets.nasa.gov/image/PIA19401/PIA19401~small.jpg",
+      "pageUrl": "https://images.nasa.gov/details/PIA19401",
+      "summary": "NASA's Curiosity Mars rover recorded this sequence of views of the sun setting at the close of the mission's 956th Martian day, or sol (April 15, 2015), from the rover's location in Gale Crater. The four images shown in "
+    },
+    {
+      "id": "nasa:PIA17270",
+      "category": "real-photo",
+      "viewpoint": "backlit-dust-scattering",
+      "source": "NASA Image & Video Library",
+      "title": "Phobos Passing Overhead",
+      "date": "2013-07-02",
+      "center": "JPL",
+      "previewUrl": "https://images-assets.nasa.gov/image/PIA17270/PIA17270~thumb.jpg",
+      "pageUrl": "https://images.nasa.gov/details/PIA17270",
+      "summary": "This frame from an animation shows Phobos, the larger of the two moons of Mars, passing overhead, as observed by NASA Mars rover Curiosity, centered straight overhead starting shortly after sunset."
+    },
+    {
+      "id": "nasa:PIA00783",
+      "category": "real-photo",
+      "viewpoint": "backlit-dust-scattering",
+      "source": "NASA Image & Video Library",
+      "title": "Sunset over \"Twin Peaks\"",
+      "date": "1997-08-06",
+      "center": "JPL",
+      "previewUrl": "https://images-assets.nasa.gov/image/PIA00783/PIA00783~thumb.jpg",
+      "pageUrl": "https://images.nasa.gov/details/PIA00783",
+      "summary": "This image was taken by the Imager for Mars Pathfinder (IMP) about one minute after sunset on Mars on Sol 21. The prominent hills dubbed \"Twin Peaks\" form a dark silhouette at the horizon, while the setting sun casts a p"
+    },
+    {
+      "id": "nasa:PIA00696",
+      "category": "real-photo",
+      "viewpoint": "backlit-dust-scattering",
+      "source": "NASA Image & Video Library",
+      "title": "Sunset over Ares Vallis",
+      "date": "1997-07-22",
+      "center": "JPL",
+      "previewUrl": "https://images-assets.nasa.gov/image/PIA00696/PIA00696~thumb.jpg",
+      "pageUrl": "https://images.nasa.gov/details/PIA00696",
+      "summary": "Every several days, Mars Pathfinder will image the sunrise and sunset on Mars. Future images will show a larger area -- we have a higher data rate than we expected when we planned this image, so we can get more informati"
+    },
+    {
+      "id": "nasa:PIA00619",
+      "category": "real-photo",
+      "viewpoint": "backlit-dust-scattering",
+      "source": "NASA Image & Video Library",
+      "title": "Rover, Airbags, & Surrounding Rocks",
+      "date": "1997-07-05",
+      "center": "JPL",
+      "previewUrl": "https://images-assets.nasa.gov/image/PIA00619/PIA00619~small.jpg",
+      "pageUrl": "https://images.nasa.gov/details/PIA00619",
+      "summary": "This image of the Martian surface was taken by the Imager for Mars Pathfinder (IMP) before sunset on July 4, 1997 (Sol 1), the spacecraft's first day on Mars. The airbags have been partially retracted, and portions the p"
+    },
+    {
+      "id": "nasa:PIA25739",
+      "category": "real-photo",
+      "viewpoint": "backlit-dust-scattering",
+      "source": "NASA Image & Video Library",
+      "title": "Curiosity Views First Martian 'Sun Rays'",
+      "date": "2023-03-06",
+      "center": "JPL",
+      "previewUrl": "https://images-assets.nasa.gov/image/PIA25739/PIA25739~medium.jpg",
+      "pageUrl": "https://images.nasa.gov/details/PIA25739",
+      "summary": "NASA's Curiosity Mars rover captured these \"sun rays\" shining through clouds at sunset on Feb. 2, 2023, the 3,730th Martian day, or sol, of the mission. It was the first time that sun rays, also known as crepuscular rays"
+    },
+    {
+      "id": "nasa:PIA24935",
+      "category": "real-photo",
+      "viewpoint": "backlit-dust-scattering",
+      "source": "NASA Image & Video Library",
+      "title": "Mastcam-Z's First Martian Sunset",
+      "date": "2021-11-17",
+      "center": "JPL",
+      "previewUrl": "https://images-assets.nasa.gov/image/PIA24935/PIA24935~medium.jpg",
+      "pageUrl": "https://images.nasa.gov/details/PIA24935",
+      "summary": "This sunset on Mars was captured by NASA's Perseverance Mars rover using its Mastcam-Z camera system on Nov. 9, 2021, the 257th Martian day, or sol, of the mission. Martian sunsets typically stand out for their distincti"
+    },
+    {
+      "id": "nasa:PIA26673",
+      "category": "real-photo",
+      "viewpoint": "backlit-dust-scattering",
+      "source": "NASA Image & Video Library",
+      "title": "Curiosity Works Its Robotic Arm During Sunset",
+      "date": "2025-09-22",
+      "center": "JPL",
+      "previewUrl": "https://images-assets.nasa.gov/image/PIA26673/PIA26673~thumb.jpg",
+      "pageUrl": "https://images.nasa.gov/details/PIA26673",
+      "summary": "NASA's Curiosity Mars rover captured this view of its robotic arm during sunset on Sept. 16, 2025, the 4,661st Martian day, or sol, of the mission. This series of six images shows the rover's 7-foot-long (2.5-meter-long)"
+    },
+    {
+      "id": "nasa:PIA24645",
+      "category": "real-photo",
+      "viewpoint": "backlit-dust-scattering",
+      "source": "NASA Image & Video Library",
+      "title": "Curiosity Navigation Cameras Spot Twilight Clouds on Sol 3075",
+      "date": "2021-05-28",
+      "center": "JPL",
+      "previewUrl": "https://images-assets.nasa.gov/image/PIA24645/PIA24645~medium.jpg",
+      "pageUrl": "https://images.nasa.gov/details/PIA24645",
+      "summary": "Using the navigation cameras on its mast, NASA's Curiosity Mars rover took these images of clouds just after sunset on March 31, 2021, the 3,075th so, or Martian day, of the mission. These noctilucent, or twilight clouds"
+    },
+    {
+      "id": "nasa:PIA24646",
+      "category": "real-photo",
+      "viewpoint": "backlit-dust-scattering",
+      "source": "NASA Image & Video Library",
+      "title": "Curiosity Navigation Cameras Spot Twilight Clouds on Sol 3072",
+      "date": "2021-05-28",
+      "center": "JPL",
+      "previewUrl": "https://images-assets.nasa.gov/image/PIA24646/PIA24646~medium.jpg",
+      "pageUrl": "https://images.nasa.gov/details/PIA24646",
+      "summary": "Using the navigation cameras on its mast, NASA's Curiosity Mars rover took these images of clouds just after sunset on March 28, 2021, the 3,072nd so, or Martian day, of the mission. These noctilucent, or twilight clouds"
+    },
+    {
+      "id": "nasa:PIA24622",
+      "category": "real-photo",
+      "viewpoint": "backlit-dust-scattering",
+      "source": "NASA Image & Video Library",
+      "title": "Curiosity Spots Clouds Over Mont Mercou",
+      "date": "2021-05-28",
+      "center": "JPL",
+      "previewUrl": "https://images-assets.nasa.gov/image/PIA24622/PIA24622~medium.jpg",
+      "pageUrl": "https://images.nasa.gov/details/PIA24622",
+      "summary": "NASA's Curiosity Mars rover captured these clouds just after sunset on March 19, 2021, the 3,063rd Martian day, or sol, of the rover's mission. The image is made up of 21 individual images stitched together and color cor"
+    },
+    {
+      "id": "nasa:PIA23180",
+      "category": "real-photo",
+      "viewpoint": "backlit-dust-scattering",
+      "source": "NASA Image & Video Library",
+      "title": "InSight Images Clouds on Mars",
+      "date": "2019-05-01",
+      "center": "JPL",
+      "previewUrl": "https://images-assets.nasa.gov/image/PIA23180/PIA23180~small.jpg",
+      "pageUrl": "https://images.nasa.gov/details/PIA23180",
+      "summary": "NASA's InSight used its Instrument Context Camera (ICC) beneath the lander's deck to image these drifting clouds at sunset. This series of images was taken on April 25, 2019, the 145th Martian day, or sol, of the mission"
+    },
+    {
+      "id": "nasa:PIA20480",
+      "category": "real-photo",
+      "viewpoint": "backlit-dust-scattering",
+      "source": "NASA Image & Video Library",
+      "title": "Night Vision",
+      "date": "2016-03-10",
+      "center": "JPL",
+      "previewUrl": "https://images-assets.nasa.gov/image/PIA20480/PIA20480~medium.jpg",
+      "pageUrl": "https://images.nasa.gov/details/PIA20480",
+      "summary": "It's hard to see in the dark. Most HiRISE images are are taken when the sun is at least 15 degrees above the horizon. (If you hold your hand at arm's length with fingers together, it's about five degrees wide on average."
+    },
+    {
+      "id": "nasa:PIA25740",
+      "category": "real-photo",
+      "viewpoint": "backlit-dust-scattering",
+      "source": "NASA Image & Video Library",
+      "title": "Curiosity Views Feather-Shaped Iridescent Cloud",
+      "date": "2023-03-06",
+      "center": "JPL",
+      "previewUrl": "https://images-assets.nasa.gov/image/PIA25740/PIA25740~medium.jpg",
+      "pageUrl": "https://images.nasa.gov/details/PIA25740",
+      "summary": "NASA's Curiosity Mars rover captured this feather-shaped iridescent cloud just after sunset on Jan. 27, 2023, the 3,724th Martian day, or sol, of the mission. Studying the colors in iridescent clouds tells scientists som"
+    },
+    {
+      "id": "nasa:KSC-99pp0407",
+      "category": "real-photo",
+      "viewpoint": "backlit-dust-scattering",
+      "source": "NASA Image & Video Library",
+      "title": "KSC-99pp0407",
+      "date": "1999-04-08",
+      "center": "KSC",
+      "previewUrl": "https://images-assets.nasa.gov/image/KSC-99pp0407/KSC-99pp0407~medium.jpg",
+      "pageUrl": "https://images.nasa.gov/details/KSC-99pp0407",
+      "summary": "KENNEDY SPACE CENTER, FLA. -- The newly added Robot Scouts exhibit at the KSC Visitor Complex is situated next to the Rocket Garden. Part of the $13 million expansion to the Visitor Complex, the exhibit helps describe fo"
+    },
+    {
+      "id": "nasa:KSC-20161026-PH_SWW01_0001",
+      "category": "real-photo",
+      "viewpoint": "backlit-dust-scattering",
+      "source": "NASA Image & Video Library",
+      "title": "Orion Underway Recovery Test 5 (URT-5)",
+      "date": "2016-10-26",
+      "center": "KSC",
+      "previewUrl": "https://images-assets.nasa.gov/image/KSC-20161026-PH_SWW01_0001/KSC-20161026-PH_SWW01_0001~medium.jpg",
+      "pageUrl": "https://images.nasa.gov/details/KSC-20161026-PH_SWW01_0001",
+      "summary": "A colorful sunset illuminates the water as the USS San Diego prepares for Underway Recovery Test 5 in the Pacific Ocean off the coast of California. Using a test version of the Orion crew module, NASA's Ground Systems De"
+    },
+    {
+      "id": "nasa:KSC-99pp0401",
+      "category": "real-photo",
+      "viewpoint": "backlit-dust-scattering",
+      "source": "NASA Image & Video Library",
+      "title": "KSC-99pp0401",
+      "date": "1999-04-08",
+      "center": "KSC",
+      "previewUrl": "https://images-assets.nasa.gov/image/KSC-99pp0401/KSC-99pp0401~medium.jpg",
+      "pageUrl": "https://images.nasa.gov/details/KSC-99pp0401",
+      "summary": "KENNEDY SPACE CENTER, FLA. -- Part of the Robot Scouts exhibit in the $13 million expansion to KSC's Visitor Complex, this display offers a view of how data from robotic probes might be used to build a human habitat for "
+    },
+    {
+      "id": "nasa:PIA26516",
+      "category": "real-photo",
+      "viewpoint": "backlit-dust-scattering",
+      "source": "NASA Image & Video Library",
+      "title": "MARDI Peeks Under Curiosity",
+      "date": "2024-12-19",
+      "center": "JPL",
+      "previewUrl": "https://images-assets.nasa.gov/image/PIA26516/PIA26516~medium.jpg",
+      "pageUrl": "https://images.nasa.gov/details/PIA26516",
+      "summary": "This pair of images shows the Martian surface captured by NASA's Curiosity rover using its Mars Descent Imager (MARDI) camera on Nov. 7, 2024, the 4,357th Martian day, or sol, of the mission. The raw image on the left ha"
+    },
+    {
+      "id": "nasa:PIA22519",
+      "category": "real-photo",
+      "viewpoint": "chaotic-era-atmosphere",
+      "source": "NASA Image & Video Library",
+      "title": "2018 Giant Dust Storm on Mars",
+      "date": "2018-06-13",
+      "center": "JPL",
+      "previewUrl": "https://images-assets.nasa.gov/image/PIA22519/PIA22519~small.jpg",
+      "pageUrl": "https://images.nasa.gov/details/PIA22519",
+      "summary": "This set of images from NASA's Mars Reconnaissance Orbiter (MRO) shows a fierce, giant dust storm is kicking up on Mars, with rovers on the surface indicated as icons. The spread of the storm can be seen in the salmon-co"
+    },
+    {
+      "id": "nasa:PIA02985",
+      "category": "real-photo",
+      "viewpoint": "chaotic-era-atmosphere",
+      "source": "NASA Image & Video Library",
+      "title": "Dust storm in the Thaumasia region of Mars",
+      "date": "2000-11-04",
+      "center": "JPL",
+      "previewUrl": "https://images-assets.nasa.gov/image/PIA02985/PIA02985~small.jpg",
+      "pageUrl": "https://images.nasa.gov/details/PIA02985",
+      "summary": "Dust storm in the Thaumasia region of Mars"
+    },
+    {
+      "id": "nasa:PIA02807",
+      "category": "real-photo",
+      "viewpoint": "chaotic-era-atmosphere",
+      "source": "NASA Image & Video Library",
+      "title": "Recent Mars and Earth Dust Storms Compared",
+      "date": "2000-09-12",
+      "center": "JPL",
+      "previewUrl": "https://images-assets.nasa.gov/image/PIA02807/PIA02807~small.jpg",
+      "pageUrl": "https://images.nasa.gov/details/PIA02807",
+      "summary": "Recent Mars and Earth Dust Storms Compared"
+    },
+    {
+      "id": "nasa:PIA10789",
+      "category": "real-photo",
+      "viewpoint": "chaotic-era-atmosphere",
+      "source": "NASA Image & Video Library",
+      "title": "Early Spring Dust Storms at the North Pole of Mars",
+      "date": "2008-06-13",
+      "center": "JPL",
+      "previewUrl": "https://images-assets.nasa.gov/image/PIA10789/PIA10789~medium.jpg",
+      "pageUrl": "https://images.nasa.gov/details/PIA10789",
+      "summary": "Early Spring Dust Storms at the North Pole of Mars"
+    },
+    {
+      "id": "nasa:PIA22487",
+      "category": "real-photo",
+      "viewpoint": "chaotic-era-atmosphere",
+      "source": "NASA Image & Video Library",
+      "title": "Mars Before and After Dust Storm",
+      "date": "2018-07-19",
+      "center": "JPL",
+      "previewUrl": "https://images-assets.nasa.gov/image/PIA22487/PIA22487~small.jpg",
+      "pageUrl": "https://images.nasa.gov/details/PIA22487",
+      "summary": "The view from May shows Valles Marineris chasms (left), Meridiani center, an autumn dust storm in Acidalia (top) and the early spring south polar cap (bottom). The view from July shows the same regions, but most of the s"
+    },
+    {
+      "id": "nasa:PIA22329",
+      "category": "real-photo",
+      "viewpoint": "chaotic-era-atmosphere",
+      "source": "NASA Image & Video Library",
+      "title": "Dust Storm Covers Opportunity",
+      "date": "2018-06-10",
+      "center": "JPL",
+      "previewUrl": "https://images-assets.nasa.gov/image/PIA22329/PIA22329~medium.jpg",
+      "pageUrl": "https://images.nasa.gov/details/PIA22329",
+      "summary": "This global map of Mars shows a growing dust storm as of June 6, 2018. The map was produced by the Mars Color Imager (MARCI) camera on NASA's Mars Reconnaissance Orbiter spacecraft. The blue dot shows the approximate loc"
+    },
+    {
+      "id": "nasa:PIA22737",
+      "category": "real-photo",
+      "viewpoint": "chaotic-era-atmosphere",
+      "source": "NASA Image & Video Library",
+      "title": "Mars Climate Sounder Studies 2018 Dust Storm",
+      "date": "2018-10-30",
+      "center": "JPL",
+      "previewUrl": "https://images-assets.nasa.gov/image/PIA22737/PIA22737~small.jpg",
+      "pageUrl": "https://images.nasa.gov/details/PIA22737",
+      "summary": "This image is from an animation that shows the evolution of the 2018 Mars global dust storm from late May to September. The animation shows the optical depth tau -- a measure of how much light is being blocked by atmosph"
+    },
+    {
+      "id": "nasa:PIA00607",
+      "category": "real-photo",
+      "viewpoint": "chaotic-era-atmosphere",
+      "source": "NASA Image & Video Library",
+      "title": "Hubble and Mars Global Surveyor Views of Dust Storm on Mars",
+      "date": "1997-07-04",
+      "center": "JPL",
+      "previewUrl": "https://images-assets.nasa.gov/image/PIA00607/PIA00607~thumb.jpg",
+      "pageUrl": "https://images.nasa.gov/details/PIA00607",
+      "summary": "A comparison of images taken by the Hubble Space Telescope Wide Field/Planetary Camera (HST/WFPC) and the Mars Global Surveyor Orbiter Camera (MGS/MOC) shows the progress of a regional dust storm within the Valles Marine"
+    },
+    {
+      "id": "nasa:PIA21484",
+      "category": "real-photo",
+      "viewpoint": "chaotic-era-atmosphere",
+      "source": "NASA Image & Video Library",
+      "title": "Back-to-Back Martian Dust Storms",
+      "date": "2017-03-09",
+      "center": "JPL",
+      "previewUrl": "https://images-assets.nasa.gov/image/PIA21484/PIA21484~small.jpg",
+      "pageUrl": "https://images.nasa.gov/details/PIA21484",
+      "summary": "This frame from a movie clip of hundreds of images from NASA's Mars Reconnaissance Orbiter shows a global map of Mars with atmospheric changes from Feb. 18, 2017 through March 6, 2017, a period when two regional-scale du"
+    },
+    {
+      "id": "nasa:PIA20747",
+      "category": "real-photo",
+      "viewpoint": "chaotic-era-atmosphere",
+      "source": "NASA Image & Video Library",
+      "title": "Mars Atmospheric Temperature and Dust Storm Tracking",
+      "date": "2016-06-09",
+      "center": "JPL",
+      "previewUrl": "https://images-assets.nasa.gov/image/PIA20747/PIA20747~medium.jpg",
+      "pageUrl": "https://images.nasa.gov/details/PIA20747",
+      "summary": "This graphic overlays Martian atmospheric temperature data as curtains over an image of Mars taken during a regional dust storm. The temperature profiles extend from the surface to about 50 miles (80 kilometers) up. Temp"
+    },
+    {
+      "id": "nasa:PIA20855",
+      "category": "real-photo",
+      "viewpoint": "chaotic-era-atmosphere",
+      "source": "NASA Image & Video Library",
+      "title": "2016 Resembles Past Global Dust Storm Years on Mars",
+      "date": "2016-10-05",
+      "center": "JPL",
+      "previewUrl": "https://images-assets.nasa.gov/image/PIA20855/PIA20855~medium.jpg",
+      "pageUrl": "https://images.nasa.gov/details/PIA20855",
+      "summary": "This graphic indicates a similarity between 2016 (dark blue line) and five past years in which Mars has experienced a global dust storm (orange lines and band), compared to years with no global dust storm (blue-green lin"
+    },
+    {
+      "id": "nasa:PIA25412",
+      "category": "real-photo",
+      "viewpoint": "chaotic-era-atmosphere",
+      "source": "NASA Image & Video Library",
+      "title": "Mars Dust Storm in Relation to InSight, Curiosity and Perseverance",
+      "date": "2022-10-07",
+      "center": "JPL",
+      "previewUrl": "https://images-assets.nasa.gov/image/PIA25412/PIA25412~medium.jpg",
+      "pageUrl": "https://images.nasa.gov/details/PIA25412",
+      "summary": "The beige clouds seen in this flat global map of Mars are a continent-size dust storm captured on Sept. 29, 2022 by the Mars Color Imager (MARCI) camera aboard NASA's Mars Reconnaissance Orbiter (MRO). As MRO passes over"
+    },
+    {
+      "id": "nasa:PIA01245",
+      "category": "real-photo",
+      "viewpoint": "chaotic-era-atmosphere",
+      "source": "NASA Image & Video Library",
+      "title": "Hubble Look at Mars Shows Canyon Dust Storm, Cloudy Conditions for Pathfinder Landing",
+      "date": "1998-05-02",
+      "center": "JPL",
+      "previewUrl": "https://images-assets.nasa.gov/image/PIA01245/PIA01245~medium.jpg",
+      "pageUrl": "https://images.nasa.gov/details/PIA01245",
+      "summary": "Hubble Look at Mars Shows Canyon Dust Storm, Cloudy Conditions for Pathfinder Landing"
+    },
+    {
+      "id": "nasa:PIA22080",
+      "category": "real-photo",
+      "viewpoint": "chaotic-era-atmosphere",
+      "source": "NASA Image & Video Library",
+      "title": "Water Vapor Reaches Mars' Middle Atmosphere During Global Dust Storm",
+      "date": "2018-01-23",
+      "center": "JPL",
+      "previewUrl": "https://images-assets.nasa.gov/image/PIA22080/PIA22080~small.jpg",
+      "pageUrl": "https://images.nasa.gov/details/PIA22080",
+      "summary": "Rising air during a 2007 global dust storm on Mars lofted water vapor into the planet's middle atmosphere, researchers learned from data graphed here, derived from observations by the Mars Climate Sounder instrument on N"
+    },
+    {
+      "id": "nasa:PIA08482",
+      "category": "real-photo",
+      "viewpoint": "chaotic-era-atmosphere",
+      "source": "NASA Image & Video Library",
+      "title": "Closing Window",
+      "date": "2006-05-24",
+      "center": "JPL",
+      "previewUrl": "https://images-assets.nasa.gov/image/PIA08482/PIA08482~small.jpg",
+      "pageUrl": "https://images.nasa.gov/details/PIA08482",
+      "summary": "This MOC image shows billowing clouds of dust rising from a storm southeast of Hellas Planitia. The dust storm in this case obscured the Mars Orbiter Camera view of the martian surface"
+    },
+    {
+      "id": "nasa:PIA16450",
+      "category": "real-photo",
+      "viewpoint": "chaotic-era-atmosphere",
+      "source": "NASA Image & Video Library",
+      "title": "Martian Dust Storm, Nov. 18, 2012",
+      "date": "2012-11-21",
+      "center": "JPL",
+      "previewUrl": "https://images-assets.nasa.gov/image/PIA16450/PIA16450~medium.jpg",
+      "pageUrl": "https://images.nasa.gov/details/PIA16450",
+      "summary": "This nearly global mosaic of observations from NASA Mars Reconnaissance Orbiter on Nov. 18, 2012, shows a dust storm in Mars southern hemisphere. Small white arrows outline the area where dust from the storm is apparent "
+    },
+    {
+      "id": "nasa:PIA15959",
+      "category": "real-photo",
+      "viewpoint": "chaotic-era-atmosphere",
+      "source": "NASA Image & Video Library",
+      "title": "Martian Dust Storm",
+      "date": "2012-08-02",
+      "center": "JPL",
+      "previewUrl": "https://images-assets.nasa.gov/image/PIA15959/PIA15959~medium.jpg",
+      "pageUrl": "https://images.nasa.gov/details/PIA15959",
+      "summary": "This close-up image of a dust storm on Mars was acquired by the Mars Color Imager instrument on NASA Mars Reconnaissance Orbiter on Nov. 7, 2007. This image is centered on Utopia Planitia."
+    },
+    {
+      "id": "nasa:PIA10672",
+      "category": "real-photo",
+      "viewpoint": "chaotic-era-atmosphere",
+      "source": "NASA Image & Video Library",
+      "title": "Clear Skies Ahead",
+      "date": "2008-05-24",
+      "center": "JPL",
+      "previewUrl": "https://images-assets.nasa.gov/image/PIA10672/PIA10672~thumb.jpg",
+      "pageUrl": "https://images.nasa.gov/details/PIA10672",
+      "summary": "This false-color polar map was generated from images obtained by the Mars Reconnaissance Orbiter Mars Color Imager MARCI. It shows a large local dust storm that researchers were monitoring on May 25, 2008."
+    },
+    {
+      "id": "nasa:PIA20746",
+      "category": "real-photo",
+      "viewpoint": "chaotic-era-atmosphere",
+      "source": "NASA Image & Video Library",
+      "title": "Seasonal Temperature Pattern Indicating Martian Dust Storms",
+      "date": "2016-06-09",
+      "center": "JPL",
+      "previewUrl": "https://images-assets.nasa.gov/image/PIA20746/PIA20746~thumb.jpg",
+      "pageUrl": "https://images.nasa.gov/details/PIA20746",
+      "summary": "This graphic shows Martian atmospheric temperature data related to seasonal patterns in occurrence of large regional dust storms. The data shown here were collected by the Mars Climate Sounder instrument on NASA's Mars R"
+    },
+    {
+      "id": "nasa:PIA16454",
+      "category": "real-photo",
+      "viewpoint": "chaotic-era-atmosphere",
+      "source": "NASA Image & Video Library",
+      "title": "Regional Dust Storm Weakening, Nov. 25, 2012",
+      "date": "2012-11-27",
+      "center": "JPL",
+      "previewUrl": "https://images-assets.nasa.gov/image/PIA16454/PIA16454~medium.jpg",
+      "pageUrl": "https://images.nasa.gov/details/PIA16454",
+      "summary": "A regional dust storm visible in the southern hemisphere of Mars in this nearly global mosaic of observations made by the Mars Color Imager on NASA Mars Reconnaissance Orbiter on Nov. 25, 2012, has contracted from its si"
+    },
+    {
+      "id": "nasa:PIA22330",
+      "category": "real-photo",
+      "viewpoint": "chaotic-era-atmosphere",
+      "source": "NASA Image & Video Library",
+      "title": "Duluth After Dust Storm",
+      "date": "2018-06-20",
+      "center": "JPL",
+      "previewUrl": "https://images-assets.nasa.gov/image/PIA22330/PIA22330~small.jpg",
+      "pageUrl": "https://images.nasa.gov/details/PIA22330",
+      "summary": "Two images from the Mast Camera (Mastcam) on NASA's Curiosity rover depict the change in the color of light illuminating the Martian surface since a dust storm engulfed Gale Crater. The left image shows the \"Duluth\" dril"
+    },
+    {
+      "id": "nasa:PIA21485",
+      "category": "real-photo",
+      "viewpoint": "chaotic-era-atmosphere",
+      "source": "NASA Image & Video Library",
+      "title": "Active Lifting During Martian Dust Storm",
+      "date": "2017-03-09",
+      "center": "JPL",
+      "previewUrl": "https://images-assets.nasa.gov/image/PIA21485/PIA21485~thumb.jpg",
+      "pageUrl": "https://images.nasa.gov/details/PIA21485",
+      "summary": "This false-color scene from the panoramic camera (Pancam) on NASA's Mars Exploration Rover Opportunity documents movement of dust as a regional dust storm approached the rover's location on Feb. 24, 2017, during the 4,65"
+    },
+    {
+      "id": "nasa:PIA22521",
+      "category": "real-photo",
+      "viewpoint": "chaotic-era-atmosphere",
+      "source": "NASA Image & Video Library",
+      "title": "Shades of Martian Darkness",
+      "date": "2018-06-13",
+      "center": "JPL",
+      "previewUrl": "https://images-assets.nasa.gov/image/PIA22521/PIA22521~small.jpg",
+      "pageUrl": "https://images.nasa.gov/details/PIA22521",
+      "summary": "This series of images shows simulated views of a darkening Martian sky blotting out the Sun from NASA's Opportunity rover's point of view, with the right side simulating Opportunity's current view in the global dust stor"
+    },
+    {
+      "id": "nasa:PIA24546",
+      "category": "real-photo",
+      "viewpoint": "planetary-surface-panoramas",
+      "source": "NASA Image & Video Library",
+      "title": "Mastcam-Z Views Santa Cruz on Mars",
+      "date": "2021-05-11",
+      "center": "JPL",
+      "previewUrl": "https://images-assets.nasa.gov/image/PIA24546/PIA24546~small.jpg",
+      "pageUrl": "https://images.nasa.gov/details/PIA24546",
+      "summary": "NASA's Perseverance Mars rover used its dual-camera Mastcam-Z imager to capture this image of \"Santa Cruz,\" a hill about 1.5 miles (2.5 kilometers) away from the rover, on April 29, 2021, the 68th Martian day, or sol, of"
+    },
+    {
+      "id": "nasa:PIA22074",
+      "category": "real-photo",
+      "viewpoint": "planetary-surface-panoramas",
+      "source": "NASA Image & Video Library",
+      "title": "View From Within 'Perseverance Valley' on Mars",
+      "date": "2017-12-06",
+      "center": "JPL",
+      "previewUrl": "https://images-assets.nasa.gov/image/PIA22074/PIA22074~medium.jpg",
+      "pageUrl": "https://images.nasa.gov/details/PIA22074",
+      "summary": "This view from within \"Perseverance Valley,\" on the inner slope of the western rim of Endurance Crater on Mars, includes wheel tracks from the Opportunity rover's descent of the valley. The Panoramic Camera (Pancam) on O"
+    },
+    {
+      "id": "nasa:PIA22073",
+      "category": "real-photo",
+      "viewpoint": "planetary-surface-panoramas",
+      "source": "NASA Image & Video Library",
+      "title": "View From Within 'Perseverance Valley' on Mars (Enhanced Color)",
+      "date": "2017-12-06",
+      "center": "JPL",
+      "previewUrl": "https://images-assets.nasa.gov/image/PIA22073/PIA22073~medium.jpg",
+      "pageUrl": "https://images.nasa.gov/details/PIA22073",
+      "summary": "This enhanced-color view from within \"Perseverance Valley,\" on the inner slope of the western rim of Endurance Crater on Mars, includes wheel tracks from the Opportunity rover's descent of the valley. The Panoramic Camer"
+    },
+    {
+      "id": "nasa:PIA24593",
+      "category": "real-photo",
+      "viewpoint": "planetary-surface-panoramas",
+      "source": "NASA Image & Video Library",
+      "title": "First Aerial Color Image of Mars",
+      "date": "2021-04-23",
+      "center": "JPL",
+      "previewUrl": "https://images-assets.nasa.gov/image/PIA24593/PIA24593~medium.jpg",
+      "pageUrl": "https://images.nasa.gov/details/PIA24593",
+      "summary": "This is the first color image of the Martian surface taken by an aerial vehicle while it was aloft. The Ingenuity Mars Helicopter captured it with its color camera during its second successful flight test on April 22, 20"
+    },
+    {
+      "id": "nasa:PIA25881",
+      "category": "real-photo",
+      "viewpoint": "planetary-surface-panoramas",
+      "source": "NASA Image & Video Library",
+      "title": "Ingenuity at Two Years on Mars",
+      "date": "2023-04-18",
+      "center": "JPL",
+      "previewUrl": "https://images-assets.nasa.gov/image/PIA25881/PIA25881~medium.jpg",
+      "pageUrl": "https://images.nasa.gov/details/PIA25881",
+      "summary": "This enhanced color image of NASA's Ingenuity Mars Helicopter was taken by the Mastcam-Z instrument aboard Perseverance on April 16, 2023, the 766th Martian day, or sol, of the rover's mission. At the time the image was "
+    },
+    {
+      "id": "nasa:PIA22910",
+      "category": "real-photo",
+      "viewpoint": "planetary-surface-panoramas",
+      "source": "NASA Image & Video Library",
+      "title": "Opportunity Legacy Pan (Anaglyph)",
+      "date": "2019-03-12",
+      "center": "JPL",
+      "previewUrl": "https://images-assets.nasa.gov/image/PIA22910/PIA22910~thumb.jpg",
+      "pageUrl": "https://images.nasa.gov/details/PIA22910",
+      "summary": "This image is a shortened version of a 360-degree panorama taken by the Opportunity rover's Panoramic Camera (Pancam) from May 13 through June 10, 2018, or sols (Martian days) 5,084 through 5,111. This is the last panora"
+    },
+    {
+      "id": "nasa:PIA22909",
+      "category": "real-photo",
+      "viewpoint": "planetary-surface-panoramas",
+      "source": "NASA Image & Video Library",
+      "title": "Opportunity Legacy Pan (True Color)",
+      "date": "2019-03-12",
+      "center": "JPL",
+      "previewUrl": "https://images-assets.nasa.gov/image/PIA22909/PIA22909~thumb.jpg",
+      "pageUrl": "https://images.nasa.gov/details/PIA22909",
+      "summary": "This 360-degree panorama is composed of 354 images taken by the Opportunity rover's Panoramic Camera (Pancam) from May 13 through June 10, 2018, or sols (Martian days) 5,084 through 5,111. This is the last panorama Oppor"
+    },
+    {
+      "id": "nasa:PIA22908",
+      "category": "real-photo",
+      "viewpoint": "planetary-surface-panoramas",
+      "source": "NASA Image & Video Library",
+      "title": "Opportunity Legacy Pan (False Color)",
+      "date": "2019-03-12",
+      "center": "JPL",
+      "previewUrl": "https://images-assets.nasa.gov/image/PIA22908/PIA22908~thumb.jpg",
+      "pageUrl": "https://images.nasa.gov/details/PIA22908",
+      "summary": "This 360-degree panorama is composed of 354 images taken by the Opportunity rover's Panoramic Camera (Pancam) from May 13 through June 10, 2018, or sols (Martian days) 5,084 through 5,111. This is the last panorama Oppor"
+    },
+    {
+      "id": "nasa:PIA25212",
+      "category": "real-photo",
+      "viewpoint": "planetary-surface-panoramas",
+      "source": "NASA Image & Video Library",
+      "title": "Jezero Crater's Delta Is Getting Closer",
+      "date": "2022-04-19",
+      "center": "JPL",
+      "previewUrl": "https://images-assets.nasa.gov/image/PIA25212/PIA25212~medium.jpg",
+      "pageUrl": "https://images.nasa.gov/details/PIA25212",
+      "summary": "NASA's Perseverance Mars rover looks out at the expanse of Jezero Crater's river delta on April 11, 2022, the 406th Martian day, or sol, of the mission. This panorama is made up of 64 individual images from the rover's M"
+    },
+    {
+      "id": "nasa:PIA21721",
+      "category": "real-photo",
+      "viewpoint": "planetary-surface-panoramas",
+      "source": "NASA Image & Video Library",
+      "title": "Panorama Above 'Perseverance Valley' on Mars (Stereo)",
+      "date": "2017-07-20",
+      "center": "JPL",
+      "previewUrl": "https://images-assets.nasa.gov/image/PIA21721/PIA21721~small.jpg",
+      "pageUrl": "https://images.nasa.gov/details/PIA21721",
+      "summary": "This June 2017 stereo scene from NASA's Mars Exploration Rover Opportunity rover shows the area just above \"Perseverance Valley\" on the rim of Endeavour Crater. The view combines images from the left eye and right eye of"
+    },
+    {
+      "id": "nasa:PIA21722",
+      "category": "real-photo",
+      "viewpoint": "planetary-surface-panoramas",
+      "source": "NASA Image & Video Library",
+      "title": "Panorama Above 'Perseverance Valley' (Enhanced Color)",
+      "date": "2017-07-20",
+      "center": "JPL",
+      "previewUrl": "https://images-assets.nasa.gov/image/PIA21722/PIA21722~small.jpg",
+      "pageUrl": "https://images.nasa.gov/details/PIA21722",
+      "summary": "Toward the right side of this enhanced-color scene is a broad notch in the crest of the western rim of Endeavour Crater. Wheel tracks in that area were left by NASA's Mars Exploration Rover Opportunity as it observed \"Pe"
+    },
+    {
+      "id": "nasa:PIA21723",
+      "category": "real-photo",
+      "viewpoint": "planetary-surface-panoramas",
+      "source": "NASA Image & Video Library",
+      "title": "Panorama Above 'Perseverance Valley' on Mars",
+      "date": "2017-07-20",
+      "center": "JPL",
+      "previewUrl": "https://images-assets.nasa.gov/image/PIA21723/PIA21723~small.jpg",
+      "pageUrl": "https://images.nasa.gov/details/PIA21723",
+      "summary": "Toward the right side of this enhanced-color scene is a broad notch in the crest of the western rim of Endeavour Crater. Wheel tracks in that area were left by NASA's Mars Exploration Rover Opportunity as it observed \"Pe"
+    },
+    {
+      "id": "nasa:PIA23727",
+      "category": "real-photo",
+      "viewpoint": "planetary-surface-panoramas",
+      "source": "NASA Image & Video Library",
+      "title": "Perseverance's Mastcam-Z First High-Resolution Panorama",
+      "date": "2021-03-02",
+      "center": "JPL",
+      "previewUrl": "https://images-assets.nasa.gov/image/PIA23727/PIA23727~medium.jpg",
+      "pageUrl": "https://images.nasa.gov/details/PIA23727",
+      "summary": "Stitched together from 79 individual images, this Mastcam-Z right-eye 110-mm zoom mosaic is from the camera's first high-resolution panorama imaging sequence. These images were taken on the afternoon of Sol 4 (Feb. 22, 2"
+    },
+    {
+      "id": "nasa:PIA26574",
+      "category": "real-photo",
+      "viewpoint": "planetary-surface-panoramas",
+      "source": "NASA Image & Video Library",
+      "title": "Dust Devil Photobombs Perseverance's Selfie",
+      "date": "2025-05-21",
+      "center": "JPL",
+      "previewUrl": "https://images-assets.nasa.gov/image/PIA26574/PIA26574~medium.jpg",
+      "pageUrl": "https://images.nasa.gov/details/PIA26574",
+      "summary": "NASA's Perseverance rover took this selfie on May 10, 2025, marking its 1,500th Martian day, or sol, exploring the Red Planet. A dust devil twirls in the background, about 3 miles (5 kilometers) away, to the left of the "
+    },
+    {
+      "id": "nasa:PIA14725",
+      "category": "simulation-or-concept",
+      "viewpoint": "circumbinary-multi-sun-sky",
+      "source": "NASA Image & Video Library",
+      "title": "Three Eclipsing Bodies Artist Concept",
+      "date": "2011-09-15",
+      "center": "JPL",
+      "previewUrl": "https://images-assets.nasa.gov/image/PIA14725/PIA14725~medium.jpg",
+      "pageUrl": "https://images.nasa.gov/details/PIA14725",
+      "summary": "This artist image illustrates Kepler-16b, the first directly detected circumbinary planet, which is a planet that orbits two stars."
+    },
+    {
+      "id": "nasa:PIA14727",
+      "category": "simulation-or-concept",
+      "viewpoint": "circumbinary-multi-sun-sky",
+      "source": "NASA Image & Video Library",
+      "title": "Bird Eye View of Kepler-16 System Artist Concept",
+      "date": "2011-09-15",
+      "center": "JPL",
+      "previewUrl": "https://images-assets.nasa.gov/image/PIA14727/PIA14727~medium.jpg",
+      "pageUrl": "https://images.nasa.gov/details/PIA14727",
+      "summary": "This artist conception illustrates the Kepler-16 system white from an overhead view, showing its planet Kepler-16b and the eccentric orbits of the two stars it circles labeled A and B."
+    },
+    {
+      "id": "nasa:PIA14724",
+      "category": "simulation-or-concept",
+      "viewpoint": "circumbinary-multi-sun-sky",
+      "source": "NASA Image & Video Library",
+      "title": "Where the Sun Sets Twice Artist Concept",
+      "date": "2011-09-15",
+      "center": "JPL",
+      "previewUrl": "https://images-assets.nasa.gov/image/PIA14724/PIA14724~medium.jpg",
+      "pageUrl": "https://images.nasa.gov/details/PIA14724",
+      "summary": "NASA Kepler mission has discovered a world where two suns set over the horizon instead of just one. The planet, called Kepler-16b, is the most Tatooine-like planet yet found in our galaxy and is depicted here in this art"
+    },
+    {
+      "id": "nasa:STS099-714-060",
+      "category": "real-photo",
+      "viewpoint": "monumental-desert-architecture",
+      "source": "NASA Image & Video Library",
+      "title": "Earth observation views of Egypt taken from OV-105 during STS-99",
+      "date": "2000-03-27",
+      "center": "JSC",
+      "previewUrl": "https://images-assets.nasa.gov/image/STS099-714-060/STS099-714-060~medium.jpg",
+      "pageUrl": "https://images.nasa.gov/details/STS099-714-060",
+      "summary": "STS099-714-060 (11-22 February 2000) ---One of the STS-99 astronauts aboard the Space Shuttle Endeavour recorded this 70mm image of Cairo, one of the fastest growing cities in the world. The city is moving outside the da"
+    },
+    {
+      "id": "nasa:iss007e12914",
+      "category": "real-photo",
+      "viewpoint": "monumental-desert-architecture",
+      "source": "NASA Image & Video Library",
+      "title": "Earth observations taken by the Expedition Seven crew",
+      "date": "2003-08-18",
+      "center": "JSC",
+      "previewUrl": "https://images-assets.nasa.gov/image/iss007e12914/iss007e12914~medium.jpg",
+      "pageUrl": "https://images.nasa.gov/details/iss007e12914",
+      "summary": "ISS007-E-12914 (18 August 2003) --- This view featuring Egypt&#0146;s Great pyramids of Giza (right center) was taken by an Expedition 7 crewmember onboard the International Space Station (ISS). Giza is a royal burial pl"
+    },
+    {
+      "id": "nasa:iss007e12915",
+      "category": "real-photo",
+      "viewpoint": "monumental-desert-architecture",
+      "source": "NASA Image & Video Library",
+      "title": "Earth observations taken by the Expedition Seven crew",
+      "date": "2003-08-18",
+      "center": "JSC",
+      "previewUrl": "https://images-assets.nasa.gov/image/iss007e12915/iss007e12915~medium.jpg",
+      "pageUrl": "https://images.nasa.gov/details/iss007e12915",
+      "summary": "ISS007-E-12915 (18 August 2003) --- This view featuring Egypt&#0146;s Great pyramids of Giza (right center) was taken by an Expedition 7 crewmember onboard the International Space Station (ISS). Giza is a royal burial pl"
+    },
+    {
+      "id": "nasa:iss032e009123",
+      "category": "real-photo",
+      "viewpoint": "monumental-desert-architecture",
+      "source": "NASA Image & Video Library",
+      "title": "Earth Observation",
+      "date": "2012-07-25",
+      "center": "JSC",
+      "previewUrl": "https://images-assets.nasa.gov/image/iss032e009123/iss032e009123~medium.jpg",
+      "pageUrl": "https://images.nasa.gov/details/iss032e009123",
+      "summary": "ISS032-E-009123 (26 July 2012) --- Pyramids at Giza, Egypt are featured in this image photographed by an Expedition 32 crew member on the International Space Station. The Great Pyramids at Giza (center) are the last of t"
+    },
+    {
+      "id": "nasa:STS062-108-058",
+      "category": "real-photo",
+      "viewpoint": "monumental-desert-architecture",
+      "source": "NASA Image & Video Library",
+      "title": "Cairo, Egypt as seen from STS-62",
+      "date": "1994-03-05",
+      "center": "JSC",
+      "previewUrl": "https://images-assets.nasa.gov/image/STS062-108-058/STS062-108-058~medium.jpg",
+      "pageUrl": "https://images.nasa.gov/details/STS062-108-058",
+      "summary": "STS062-108-058 (4-18 March 1994) --- Cairo lies at the apex of the great delta of the Nile: the delta is marked by the strong greens of cultivated lands, Cairo by the gray sprawl along the river and the eastern delta ape"
+    },
+    {
+      "id": "nasa:sts066-110-041",
+      "category": "real-photo",
+      "viewpoint": "monumental-desert-architecture",
+      "source": "NASA Image & Video Library",
+      "title": "Cairo, Egypt/Nile River viewed from STS-66 Atlantis",
+      "date": "1994-11-14",
+      "center": "JSC",
+      "previewUrl": "https://images-assets.nasa.gov/image/sts066-110-041/sts066-110-041~medium.jpg",
+      "pageUrl": "https://images.nasa.gov/details/sts066-110-041",
+      "summary": "This close-up view of the intensively cultivated Nile River flood plain near Cairo presents a sharp color contrast to the virtually non-vegetated, sandy desert, located to the west of the vegetated area. Some rectangular"
+    },
+    {
+      "id": "nasa:iss017e008285",
+      "category": "real-photo",
+      "viewpoint": "monumental-desert-architecture",
+      "source": "NASA Image & Video Library",
+      "title": "Earth Observations taken by the Expedition 17 Crew",
+      "date": "2008-05-30",
+      "center": "JSC",
+      "previewUrl": "https://images-assets.nasa.gov/image/iss017e008285/iss017e008285~medium.jpg",
+      "pageUrl": "https://images.nasa.gov/details/iss017e008285",
+      "summary": "ISS017-E-008285 (30 May 2008) --- Pyramids of Dashur, Egypt are featured in this image photographed by an Expedition 17 crewmember on the International Space Station. While the pyramids of Giza are perhaps the most famou"
+    },
+    {
+      "id": "nasa:PIA01793",
+      "category": "real-photo",
+      "viewpoint": "monumental-desert-architecture",
+      "source": "NASA Image & Video Library",
+      "title": "Space Radar Image of Giza Egypt - with Enlargement",
+      "date": "1999-04-15",
+      "center": "JPL",
+      "previewUrl": "https://images-assets.nasa.gov/image/PIA01793/PIA01793~medium.jpg",
+      "pageUrl": "https://images.nasa.gov/details/PIA01793",
+      "summary": "This radar image shows the area west of the Nile River near Cairo, Egypt. The Nile River is the dark band along the right side of the image and it flows approximately due North from the bottom to the right. The boundary "
+    },
+    {
+      "id": "nasa:STS106-701-025",
+      "category": "real-photo",
+      "viewpoint": "monumental-desert-architecture",
+      "source": "NASA Image & Video Library",
+      "title": "\"Nile River Delta, Cairo and the Pyramids taken from Atlantis during STS-106\"",
+      "date": "2000-09-09",
+      "center": "JSC",
+      "previewUrl": "https://images-assets.nasa.gov/image/STS106-701-025/STS106-701-025~medium.jpg",
+      "pageUrl": "https://images.nasa.gov/details/STS106-701-025",
+      "summary": "STS106-701-025 (8-20 September 2000) --- One of the STS-106 crew members on board the Space Shuttle Atlantis used a handheld 70mm camera to photograph this image of Cairo, Egypt, the largest city in Africa. Its populatio"
+    },
+    {
+      "id": "doi:10.1029/2023eo230308",
+      "category": "scientific-paper",
+      "viewpoint": "peer-reviewed-science",
+      "source": "Eos",
+      "title": "Subsurface Oceans Could Boost Exoplanet Habitability",
+      "date": "2023",
+      "citedBy": 0,
+      "authors": [
+        "Javier Barbuzano"
+      ],
+      "pageUrl": "https://doi.org/10.1029/2023eo230308"
+    },
+    {
+      "id": "doi:10.1029/2016eo058083",
+      "category": "scientific-paper",
+      "viewpoint": "peer-reviewed-science",
+      "source": "Eos",
+      "title": "Closest Ever Terrestrial Exoplanet Found, Habitability Debated",
+      "date": "2016",
+      "citedBy": 0,
+      "authors": [
+        "JoAnna Wendel"
+      ],
+      "pageUrl": "https://doi.org/10.1029/2016eo058083"
+    },
+    {
+      "id": "doi:10.1126/science.1232226",
+      "category": "scientific-paper",
+      "viewpoint": "peer-reviewed-science",
+      "source": "Science",
+      "title": "Exoplanet Habitability",
+      "date": "2013",
+      "citedBy": 230,
+      "authors": [
+        "Sara Seager"
+      ],
+      "pageUrl": "https://doi.org/10.1126/science.1232226"
+    },
+    {
+      "id": "doi:10.1016/s0262-4079(12)62727-4",
+      "category": "scientific-paper",
+      "viewpoint": "peer-reviewed-science",
+      "source": "New Scientist",
+      "title": "Exoplanet ‘paparazzi’ to hound worlds for habitability",
+      "date": "2012",
+      "citedBy": 0,
+      "authors": [],
+      "pageUrl": "https://doi.org/10.1016/s0262-4079(12)62727-4"
+    },
+    {
+      "id": "doi:10.1016/j.jqsrt.2021.107708",
+      "category": "scientific-paper",
+      "viewpoint": "peer-reviewed-science",
+      "source": "Journal of Quantitative Spectroscopy and Radiative Transfer",
+      "title": "Absorption in exoplanet atmospheres: Combining experimental and theoretical databases to facilitate calculations of the molecular opacities of water",
+      "date": "2021",
+      "citedBy": 14,
+      "authors": [
+        "Vincent Kofman",
+        "Geronimo L. Villanueva"
+      ],
+      "pageUrl": "https://doi.org/10.1016/j.jqsrt.2021.107708"
+    },
+    {
+      "id": "doi:10.47611/jsr.v13i3.2636",
+      "category": "scientific-paper",
+      "viewpoint": "peer-reviewed-science",
+      "source": "Journal of Student Research",
+      "title": "Exploring Factors That Influence Exoplanet Habitability",
+      "date": "2024",
+      "citedBy": 0,
+      "authors": [
+        "Ian Kozloski"
+      ],
+      "pageUrl": "https://doi.org/10.47611/jsr.v13i3.2636"
+    },
+    {
+      "id": "doi:10.3847/1538-4357/aad6e0",
+      "category": "scientific-paper",
+      "viewpoint": "peer-reviewed-science",
+      "source": "The Astrophysical Journal",
+      "title": "Habitability of Exoplanet Waterworlds",
+      "date": "2018",
+      "citedBy": 111,
+      "authors": [
+        "Edwin S. Kite",
+        "Eric B. Ford"
+      ],
+      "pageUrl": "https://doi.org/10.3847/1538-4357/aad6e0"
+    },
+    {
+      "id": "doi:10.1038/s41467-022-30799-2",
+      "category": "scientific-paper",
+      "viewpoint": "peer-reviewed-science",
+      "source": "Nature Communications",
+      "title": "Salty ice and the dilemma of ocean exoplanet habitability",
+      "date": "2022",
+      "citedBy": 13,
+      "authors": [
+        "Baptiste Journaux"
+      ],
+      "pageUrl": "https://doi.org/10.1038/s41467-022-30799-2"
+    },
+    {
+      "id": "doi:10.70121/001c.177393",
+      "category": "scientific-paper",
+      "viewpoint": "peer-reviewed-science",
+      "source": "Scholarly Review Journal",
+      "title": "Machine Learning and Deterministic Approaches to Exoplanet Habitability Classification",
+      "date": "2026",
+      "citedBy": 0,
+      "authors": [
+        "Justin Zhao"
+      ],
+      "pageUrl": "https://doi.org/10.70121/001c.177393"
+    },
+    {
+      "id": "doi:10.3847/1538-4357/ac47fe",
+      "category": "scientific-paper",
+      "viewpoint": "peer-reviewed-science",
+      "source": "The Astrophysical Journal",
+      "title": "TRIDENT: A Rapid 3D Radiative-transfer Model for Exoplanet Transmission Spectra",
+      "date": "2022",
+      "citedBy": 76,
+      "authors": [
+        "Ryan J. MacDonald",
+        "Nikole K. Lewis"
+      ],
+      "pageUrl": "https://doi.org/10.3847/1538-4357/ac47fe"
+    },
+    {
+      "id": "doi:10.22158/asir.v6n4p21",
+      "category": "scientific-paper",
+      "viewpoint": "peer-reviewed-science",
+      "source": "Applied Science and Innovative Research",
+      "title": "On the Unification of the Precession of the Foucault Pendulum, the Earth’s “Precession” and the Mercury Precession by Constructing the Vortex Gravitational Mechanism",
+      "date": "2022",
+      "citedBy": 0,
+      "authors": [
+        "Yuan Lixin"
+      ],
+      "pageUrl": "https://doi.org/10.22158/asir.v6n4p21"
+    },
+    {
+      "id": "doi:10.1119/1.16729",
+      "category": "scientific-paper",
+      "viewpoint": "peer-reviewed-science",
+      "source": "American Journal of Physics",
+      "title": "The precession of a Foucault pendulum viewed as a beat phenomenon of a conical pendulum subject to a Coriolis force",
+      "date": "1991",
+      "citedBy": 15,
+      "authors": [
+        "Geoffrey I. Opat"
+      ],
+      "pageUrl": "https://doi.org/10.1119/1.16729"
+    },
+    {
+      "id": "doi:10.1119/1.12655",
+      "category": "scientific-paper",
+      "viewpoint": "peer-reviewed-science",
+      "source": "American Journal of Physics",
+      "title": "Short Foucault pendulum: A way to eliminate the precession due to ellipticity",
+      "date": "1981",
+      "citedBy": 14,
+      "authors": [
+        "H. Richard Crane"
+      ],
+      "pageUrl": "https://doi.org/10.1119/1.12655"
+    },
+    {
+      "id": "doi:10.1590/1806-9126-rbef-2019-0140",
+      "category": "scientific-paper",
+      "viewpoint": "peer-reviewed-science",
+      "source": "Revista Brasileira de Ensino de Física",
+      "title": "Foucault pendulum revisited, the determination of precession angular velocity using Cartesian coordinates",
+      "date": "2021",
+      "citedBy": 3,
+      "authors": [
+        "José A. Giacometti"
+      ],
+      "pageUrl": "https://doi.org/10.1590/1806-9126-rbef-2019-0140"
+    },
+    {
+      "id": "doi:10.1179/030801894789766077",
+      "category": "scientific-paper",
+      "viewpoint": "peer-reviewed-science",
+      "source": "Interdisciplinary Science Reviews",
+      "title": "Foucault, His Pendulum and the Rotation of the Earth",
+      "date": "1994",
+      "citedBy": 0,
+      "authors": [
+        "William Tobin",
+        "Brian Pippard"
+      ],
+      "pageUrl": "https://doi.org/10.1179/030801894789766077"
+    },
+    {
+      "id": "doi:10.5802/crphys.28",
+      "category": "scientific-paper",
+      "viewpoint": "peer-reviewed-science",
+      "source": "Comptes Rendus. Physique",
+      "title": "From the geometry of Foucault pendulum to the topology of planetary waves",
+      "date": "2020",
+      "citedBy": 8,
+      "authors": [
+        "Pierre Delplace",
+        "Antoine Venaille"
+      ],
+      "pageUrl": "https://doi.org/10.5802/crphys.28"
+    },
+    {
+      "id": "doi:10.1179/isr.1994.19.4.326",
+      "category": "scientific-paper",
+      "viewpoint": "peer-reviewed-science",
+      "source": "Interdisciplinary Science Reviews",
+      "title": "Foucault, His Pendulum and the Rotation of the Earth",
+      "date": "1994",
+      "citedBy": 5,
+      "authors": [
+        "William Tobin",
+        "Brian Pippard"
+      ],
+      "pageUrl": "https://doi.org/10.1179/isr.1994.19.4.326"
+    },
+    {
+      "id": "doi:10.1063/1.1748960",
+      "category": "scientific-paper",
+      "viewpoint": "peer-reviewed-science",
+      "source": "Review of Scientific Instruments",
+      "title": "A FOUCAULT PENDULUM WITH MAINTAINED AMPLITUDE AND THE MEASUREMENT OF ITS APPARENT ROTATION",
+      "date": "1932",
+      "citedBy": 0,
+      "authors": [
+        "Will. C. Baker"
+      ],
+      "pageUrl": "https://doi.org/10.1063/1.1748960"
+    },
+    {
+      "id": "doi:10.3367/ufne.0179.200908e.0873",
+      "category": "scientific-paper",
+      "viewpoint": "peer-reviewed-science",
+      "source": "Physics-Uspekhi",
+      "title": "Rotation of the swing plane of Foucault's pendulum and Thomas spin precession: two sides of one coin",
+      "date": "2009",
+      "citedBy": 6,
+      "authors": [
+        "Mikhail I Krivoruchenko"
+      ],
+      "pageUrl": "https://doi.org/10.3367/ufne.0179.200908e.0873"
+    },
+    {
+      "id": "doi:10.1016/0016-0032(51)90993-3",
+      "category": "scientific-paper",
+      "viewpoint": "peer-reviewed-science",
+      "source": "Journal of the Franklin Institute",
+      "title": "Physical demonstration of the rotation of the earth by means of the pendulum",
+      "date": "1851",
+      "citedBy": 9,
+      "authors": [
+        "M.L. Foucault"
+      ],
+      "pageUrl": "https://doi.org/10.1016/0016-0032(51)90993-3"
+    },
+    {
+      "id": "doi:10.1002/jgrd.56425",
+      "category": "scientific-paper",
+      "viewpoint": "peer-reviewed-science",
+      "source": "Journal of Geophysical Research: Atmospheres",
+      "title": "Retraction Statement: Dependence of Climate States of Gray Atmosphere on Solar Constant: From the Runaway Greenhouse to the Snowball States",
+      "date": "2020",
+      "citedBy": 0,
+      "authors": [],
+      "pageUrl": "https://doi.org/10.1002/jgrd.56425"
+    },
+    {
+      "id": "doi:10.1029/2006jd007368",
+      "category": "scientific-paper",
+      "viewpoint": "peer-reviewed-science",
+      "source": "Journal of Geophysical Research: Atmospheres",
+      "title": "Retracted: Dependence of climate states of gray atmosphere on solar constant: From the runaway greenhouse to the snowball states",
+      "date": "2007",
+      "citedBy": 15,
+      "authors": [
+        "M. Ishiwatari",
+        "K. Nakajima",
+        "S. Takehiro"
+      ],
+      "pageUrl": "https://doi.org/10.1029/2006jd007368"
+    },
+    {
+      "id": "doi:10.1029/2019jd031761",
+      "category": "scientific-paper",
+      "viewpoint": "peer-reviewed-science",
+      "source": "Journal of Geophysical Research: Atmospheres",
+      "title": "Revision of “Dependence of Climate States of Gray Atmosphere on Solar Constant: From the Runaway Greenhouse to the Snowball States” by Ishiwatari et al. (2007)",
+      "date": "2021",
+      "citedBy": 1,
+      "authors": [
+        "M. Ishiwatari",
+        "K. Nakajima",
+        "S. Takehiro"
+      ],
+      "pageUrl": "https://doi.org/10.1029/2019jd031761"
+    },
+    {
+      "id": "doi:10.1016/s0262-4079(11)62597-9",
+      "category": "scientific-paper",
+      "viewpoint": "peer-reviewed-science",
+      "source": "New Scientist",
+      "title": "Climate known: Greenhouse gases are warming the planet",
+      "date": "2011",
+      "citedBy": 0,
+      "authors": [
+        "Michael Le Page"
+      ],
+      "pageUrl": "https://doi.org/10.1016/s0262-4079(11)62597-9"
+    },
+    {
+      "id": "doi:10.3847/psj/acf57f",
+      "category": "scientific-paper",
+      "viewpoint": "peer-reviewed-science",
+      "source": "The Planetary Science Journal",
+      "title": "Bioverse: The Habitable Zone Inner Edge Discontinuity as an Imprint of Runaway Greenhouse Climates on Exoplanet Demographics",
+      "date": "2024",
+      "citedBy": 25,
+      "authors": [
+        "Martin Schlecker",
+        "Dániel Apai",
+        "Tim Lichtenberg"
+      ],
+      "pageUrl": "https://doi.org/10.3847/psj/acf57f"
+    },
+    {
+      "id": "doi:10.1126/science.285.5433.1471a",
+      "category": "scientific-paper",
+      "viewpoint": "peer-reviewed-science",
+      "source": "Science",
+      "title": "Stellar Small Fry, or Runaway Planet?",
+      "date": "1999",
+      "citedBy": 2,
+      "authors": [
+        "Govert Schilling"
+      ],
+      "pageUrl": "https://doi.org/10.1126/science.285.5433.1471a"
+    },
+    {
+      "id": "doi:10.4236/acs.2017.71009",
+      "category": "scientific-paper",
+      "viewpoint": "peer-reviewed-science",
+      "source": "Atmospheric and Climate Sciences",
+      "title": "An Analysis of the Spectral Energetics for a Planet Experiencing Rapid Greenhouse Gas Emissions",
+      "date": "2017",
+      "citedBy": 1,
+      "authors": [
+        "André Ferreira Aranha",
+        "José Augusto P. Veiga"
+      ],
+      "pageUrl": "https://doi.org/10.4236/acs.2017.71009"
+    },
+    {
+      "id": "doi:10.1021/cen-v085n016.p014",
+      "category": "scientific-paper",
+      "viewpoint": "peer-reviewed-science",
+      "source": "Chemical &amp; Engineering News Archive",
+      "title": "A WARMING PLANET",
+      "date": "2007",
+      "citedBy": 0,
+      "authors": [
+        "BETTE HILEMAN"
+      ],
+      "pageUrl": "https://doi.org/10.1021/cen-v085n016.p014"
+    },
+    {
+      "id": "arxiv:2609.38128v1",
+      "category": "scientific-paper-2025-2026",
+      "viewpoint": "frontier-preprint",
+      "source": "arXiv",
+      "title": "Atmospheric dynamics and variability of periodically irradiated tidally locked planets",
+      "date": "2026-09-29",
+      "pageUrl": "http://arxiv.org/abs/2609.38128v1",
+      "summary": "Time-variable stellar heating may create new climate states, such as permanently hot or cold hemispheres, on asynchronous planets. Planets on eccentric orbits, circumbinary planets and planets on polar orbits around grav"
+    },
+    {
+      "id": "arxiv:2501.09644v1",
+      "category": "scientific-paper-2025-2026",
+      "viewpoint": "frontier-preprint",
+      "source": "arXiv",
+      "title": "Planetary Rhythms: Synchronous Circulation on Variably Irradiated Asynchronous Planets",
+      "date": "2025-01-16",
+      "pageUrl": "http://arxiv.org/abs/2501.09644v1",
+      "summary": "Tidal locking of planets to their host stars results in an atmospheric circulation with a hotspot fixed to the frame of reference of the planet. On the other hand, asynchronously rotating planets feature moving hotspots "
+    },
+    {
+      "id": "arxiv:1911.05577v1",
+      "category": "scientific-paper-2025-2026",
+      "viewpoint": "frontier-preprint",
+      "source": "arXiv",
+      "title": "Constraining the magnitude of climate extremes from time-varying instellation on a circumbinary terrestrial planet",
+      "date": "2019-11-13",
+      "pageUrl": "http://arxiv.org/abs/1911.05577v1",
+      "summary": "Planets that revolve around a binary pair of stars are known as circumbinary planets. The orbital motion of the stars around their center of mass causes a periodic variation in the total instellation incident upon a circ"
+    },
+    {
+      "id": "arxiv:1911.02983v1",
+      "category": "scientific-paper-2025-2026",
+      "viewpoint": "frontier-preprint",
+      "source": "arXiv",
+      "title": "Habitable Zone Boundaries for Circumbinary Planets",
+      "date": "2019-11-08",
+      "pageUrl": "http://arxiv.org/abs/1911.02983v1",
+      "summary": "We use a one-dimensional (1-D) cloud-free climate model to estimate habitable zone (HZ) boundaries for terrestrial planets of masses 0.1 M$_{E}$ and 5 M$_{E}$ around circumbinary stars of various spectral type combinatio"
+    },
+    {
+      "id": "arxiv:1802.06856v2",
+      "category": "scientific-paper-2025-2026",
+      "viewpoint": "frontier-preprint",
+      "source": "arXiv",
+      "title": "The Habitable Zone of Kepler-16: Impact of Binarity and Climate Models",
+      "date": "2018-01-21",
+      "pageUrl": "http://arxiv.org/abs/1802.06856v2",
+      "summary": "We continue to investigate the binary system Kepler-16, consisting of a K-type main-sequence star, a red dwarf, and a circumbinary Saturnian planet. As part of our study, we describe the system's habitable zone based on "
+    },
+    {
+      "id": "arxiv:1310.3611v1",
+      "category": "scientific-paper-2025-2026",
+      "viewpoint": "frontier-preprint",
+      "source": "arXiv",
+      "title": "Assessing Circumbinary Habitable Zones using Latitudinal Energy Balance Modelling",
+      "date": "2013-10-14",
+      "pageUrl": "http://arxiv.org/abs/1310.3611v1",
+      "summary": "Previous attempts to describe circumbinary habitable zones have been concerned with the spatial extent of the zone, calculated analytically according to the combined radiation field of both stars. By contrast to these \"s"
+    },
+    {
+      "id": "arxiv:2607.06857v1",
+      "category": "scientific-paper-2025-2026",
+      "viewpoint": "frontier-preprint",
+      "source": "arXiv",
+      "title": "Climates of temperate rocky planets with He-dominated atmospheres",
+      "date": "2026-07-07",
+      "pageUrl": "http://arxiv.org/abs/2607.06857v1",
+      "summary": "We present radiative-convective modeling of rocky exoplanets with $He$-dominated atmospheres and low envelope mass fractions. Helium has a steeper adiabatic temperature profile than $N_2$ and $H_2$ as it has fewer degree"
+    },
+    {
+      "id": "arxiv:2605.29445v1",
+      "category": "scientific-paper-2025-2026",
+      "viewpoint": "frontier-preprint",
+      "source": "arXiv",
+      "title": "Optical transmission spectrum of HAT-P-47b: evidence for aerosols and tentative TiO absorption",
+      "date": "2026-05-28",
+      "pageUrl": "http://arxiv.org/abs/2605.29445v1",
+      "summary": "Transmission spectroscopy enables the characterization of exoplanet atmospheres by probing absorption features in their terminator regions. In the optical, it is particularly sensitive to metal oxides and atomic species "
+    },
+    {
+      "id": "arxiv:2602.19986v1",
+      "category": "scientific-paper-2025-2026",
+      "viewpoint": "frontier-preprint",
+      "source": "arXiv",
+      "title": "LRG-BEASTS: Detection of sodium and evidence for water absorption in the hot Saturn HAT-P-44b",
+      "date": "2026-02-23",
+      "pageUrl": "http://arxiv.org/abs/2602.19986v1",
+      "summary": "We present the low-resolution optical transmission spectrum of the inflated hot Saturn HAT-P-44b. The planet is a close sibling in radius (1.24 $\\mathrm{R_{Jup}}$), temperature (1100 K), and mass (0.35 $\\mathrm{M_{Jup}}$"
+    },
+    {
+      "id": "arxiv:2509.19172v1",
+      "category": "scientific-paper-2025-2026",
+      "viewpoint": "frontier-preprint",
+      "source": "arXiv",
+      "title": "A Scatter of Light from a Polarized World",
+      "date": "2025-09-23",
+      "pageUrl": "http://arxiv.org/abs/2509.19172v1",
+      "summary": "Many known exoplanets harbor clouds, which lead to degeneracies in spectroscopic models between particle composition and size. Polarimetry, however, provides independent assessment. Here we report the $7.2 σ$ discovery o"
+    },
+    {
+      "id": "arxiv:2509.13415v1",
+      "category": "scientific-paper-2025-2026",
+      "viewpoint": "frontier-preprint",
+      "source": "arXiv",
+      "title": "Planet Earth in reflected and polarized light -- III. Modeling and analysis of a decade-long catalog of Earthshine observations",
+      "date": "2025-09-16",
+      "pageUrl": "http://arxiv.org/abs/2509.13415v1",
+      "summary": "Earthshine observations offer a unique opportunity to study Earth as an exoplanet seen from the Moon. As the Sun-Earth-Moon geometry changes, Earth can be observed as a spatially unresolved exoplanet at different phase a"
+    },
+    {
+      "id": "arxiv:2503.19290v1",
+      "category": "scientific-paper-2025-2026",
+      "viewpoint": "frontier-preprint",
+      "source": "arXiv",
+      "title": "HST SHEL: Revealing Haze and Confirming Elevated Metallicity in the Warm Neptune HAT-P-26b",
+      "date": "2025-03-25",
+      "pageUrl": "http://arxiv.org/abs/2503.19290v1",
+      "summary": "We present a new and extended transmission spectrum of the warm Neptune HAT-P-26b spanning wavelengths between 0.29 - 5.0 microns. This spectrum is derived from new HST STIS G430L observations from the PanCET program, a "
+    },
+    {
+      "id": "arxiv:2410.18450v1",
+      "category": "scientific-paper-2025-2026",
+      "viewpoint": "frontier-preprint",
+      "source": "arXiv",
+      "title": "Low-resolution Transit Spectroscopy of Three Hot Jupiters Using the 2m Himalayan Chandra Telescope",
+      "date": "2024-10-24",
+      "pageUrl": "http://arxiv.org/abs/2410.18450v1",
+      "summary": "Here, we present the low-resolution transmission spectroscopy of three giant planets using the Himalayan Faint Object Spectrograph Camera (HFOSC) on the 2m Himalayan Chandra Telescope (HCT) in Hanle, India. It is the fir"
+    },
+    {
+      "id": "arxiv:2408.00084v1",
+      "category": "scientific-paper-2025-2026",
+      "viewpoint": "frontier-preprint",
+      "source": "arXiv",
+      "title": "Approximating Rayleigh Scattering in Exoplanetary Atmospheres using Physics-informed Neural Networks (PINNs)",
+      "date": "2024-07-31",
+      "pageUrl": "http://arxiv.org/abs/2408.00084v1",
+      "summary": "This research introduces an innovative application of physics-informed neural networks (PINNs) to tackle the intricate challenges of radiative transfer (RT) modeling in exoplanetary atmospheres, with a special focus on e"
+    },
+    {
+      "id": "arxiv:2406.15136v1",
+      "category": "scientific-paper-2025-2026",
+      "viewpoint": "frontier-preprint",
+      "source": "arXiv",
+      "title": "Transmission Spectroscopy of the Habitable Zone Exoplanet LHS 1140 b with JWST/NIRISS",
+      "date": "2024-06-21",
+      "pageUrl": "http://arxiv.org/abs/2406.15136v1",
+      "summary": "LHS 1140 b is the second-closest temperate transiting planet to the Earth with an equilibrium temperature low enough to support surface liquid water. At 1.730$\\pm$0.025 R$_\\oplus$, LHS 1140 b falls within the radius vall"
+    },
+    {
+      "id": "arxiv:2406.07749v1",
+      "category": "scientific-paper-2025-2026",
+      "viewpoint": "frontier-preprint",
+      "source": "arXiv",
+      "title": "Influence of Orbit and Mass Constraints on Reflected Light Characterization of Directly Imaged Rocky Exoplanets",
+      "date": "2024-06-11",
+      "pageUrl": "http://arxiv.org/abs/2406.07749v1",
+      "summary": "Survey strategies for upcoming exoplanet direct imaging missions have considered varying assumptions of prior knowledge. Precursor radial velocity surveys could have detected nearby exo-Earths and provided prior orbit an"
+    },
+    {
+      "id": "arxiv:2403.15631v1",
+      "category": "scientific-paper-2025-2026",
+      "viewpoint": "frontier-preprint",
+      "source": "arXiv",
+      "title": "Stellar obliquity measurements of six gas giants",
+      "date": "2024-03-22",
+      "pageUrl": "http://arxiv.org/abs/2403.15631v1",
+      "summary": "One can infer the orbital alignment of exoplanets with respect to the spin of their host stars using the Rossiter-McLaughlin effect, thereby giving us the chance to test planet formation and migration theories and improv"
+    },
+    {
+      "id": "arxiv:2308.13253v1",
+      "category": "scientific-paper-2025-2026",
+      "viewpoint": "frontier-preprint",
+      "source": "arXiv",
+      "title": "Impact of hot exozodiacal dust on the polarimetric analysis of close-in exoplanets",
+      "date": "2023-08-25",
+      "pageUrl": "http://arxiv.org/abs/2308.13253v1",
+      "summary": "Hot exozodiacal dust (HEZD) found around main-sequence stars through interferometric observations in the photometric bands H to L is located close to the dust sublimation radius, potentially at orbital radii comparable t"
+    },
+    {
+      "id": "arxiv:2307.15137v1",
+      "category": "scientific-paper-2025-2026",
+      "viewpoint": "frontier-preprint",
+      "source": "arXiv",
+      "title": "Chasing rainbows and ocean glints: Inner working angle constraints for the Habitable Worlds Observatory",
+      "date": "2023-07-27",
+      "pageUrl": "http://arxiv.org/abs/2307.15137v1",
+      "summary": "NASA is engaged in planning for a Habitable Worlds Observatory (HabWorlds), a coronagraphic space mission to detect rocky planets in habitable zones and establish their habitability. Surface liquid water is central to th"
+    },
+    {
+      "id": "arxiv:2305.17001v2",
+      "category": "scientific-paper-2025-2026",
+      "viewpoint": "frontier-preprint",
+      "source": "arXiv",
+      "title": "Awesome SOSS: Transmission Spectroscopy of WASP-96b with NIRISS/SOSS",
+      "date": "2023-05-26",
+      "pageUrl": "http://arxiv.org/abs/2305.17001v2",
+      "summary": "The future is now - after its long-awaited launch in December 2021, JWST began science operations in July 2022 and is already revolutionizing exoplanet astronomy. The Early Release Observations (ERO) program was designed"
+    },
+    {
+      "id": "arxiv:2305.16887v1",
+      "category": "scientific-paper-2025-2026",
+      "viewpoint": "frontier-preprint",
+      "source": "arXiv",
+      "title": "Awesome SOSS: Atmospheric Characterisation of WASP-96 b using the JWST Early Release Observations",
+      "date": "2023-05-26",
+      "pageUrl": "http://arxiv.org/abs/2305.16887v1",
+      "summary": "The newly operational JWST offers the potential to study the atmospheres of distant worlds with precision that has not been achieved before. One of the first exoplanets observed by JWST in the summer of 2022 was WASP-96 "
+    },
+    {
+      "id": "arxiv:2303.13202v1",
+      "category": "scientific-paper-2025-2026",
+      "viewpoint": "frontier-preprint",
+      "source": "arXiv",
+      "title": "Tentative detection of titanium oxide in the atmosphere of WASP-69 b with a 4m ground-based telescope",
+      "date": "2023-03-23",
+      "pageUrl": "http://arxiv.org/abs/2303.13202v1",
+      "summary": "Transiting planets provide unique opportunities for the atmospheric characterization of exoplanets as they can reveal composition and the temperature structures at the day-night terminator regions in planetary atmosphere"
+    }
+  ]
+}

@@ -83,7 +83,7 @@ export interface EngineContext {
   ): THREE.Sprite;
   setCameraLimits(minDistance: number, maxDistance: number, near?: number): void;
   getCameraPosition(out: THREE.Vector3): THREE.Vector3;
-  aimCameraAtDirection(dir: THREE.Vector3, fov?: number): void;
+  aimCameraAtDirection(dir: THREE.Vector3, fov?: number, observerPos?: THREE.Vector3): void;
   refreshEnvironment?(): void;
   disposeTree(root: THREE.Group): void;
 }

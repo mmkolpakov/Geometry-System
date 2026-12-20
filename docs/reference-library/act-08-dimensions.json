@@ -1,0 +1,1746 @@
+{
+  "actNumber": "08",
+  "actId": "dimensions",
+  "title": "4D Space Fragment, Dual-Vector Foil & Pluto Memorial Vault",
+  "generatedAt": "2026-12-20T08:54:40.814Z",
+  "counts": {
+    "total": 144,
+    "realPhoto": 64,
+    "simulationOrConcept": 21,
+    "scientificPaper": 59
+  },
+  "viewpoints": [
+    "pluto-memorial-surface",
+    "pluto-ice-plains",
+    "2d-foil-infall-glow",
+    "2d-disk-projection",
+    "solar-system-flattening",
+    "peer-reviewed-science",
+    "frontier-preprint"
+  ],
+  "entries": [
+    {
+      "id": "nasa:PIA09234",
+      "category": "real-photo",
+      "viewpoint": "pluto-memorial-surface",
+      "source": "NASA Image & Video Library",
+      "title": "New Horizons Sees Pluto",
+      "date": "2007-04-02",
+      "center": "JPL",
+      "previewUrl": "https://images-assets.nasa.gov/image/PIA09234/PIA09234~small.jpg",
+      "pageUrl": "https://images.nasa.gov/details/PIA09234",
+      "summary": "The Long Range Reconnaissance Imager on NASA New Horizons acquired images of the Pluto field three days apart in late September 2006, in order to see Pluto motion against a dense background of stars."
+    },
+    {
+      "id": "nasa:PIA09232",
+      "category": "real-photo",
+      "viewpoint": "pluto-memorial-surface",
+      "source": "NASA Image & Video Library",
+      "title": "New Horizons Sees Pluto Sept. 21",
+      "date": "2007-04-02",
+      "center": "JPL",
+      "previewUrl": "https://images-assets.nasa.gov/image/PIA09232/PIA09232~small.jpg",
+      "pageUrl": "https://images.nasa.gov/details/PIA09232",
+      "summary": "A white arrow marks Pluto in this NASA New Horizons Long Range Reconnaissance Imager picture taken Sept. 21, 2006. Pluto is little more than a faint point of light among a dense field of stars."
+    },
+    {
+      "id": "nasa:PIA09233",
+      "category": "real-photo",
+      "viewpoint": "pluto-memorial-surface",
+      "source": "NASA Image & Video Library",
+      "title": "New Horizons Sees Pluto Sept. 24",
+      "date": "2007-04-02",
+      "center": "JPL",
+      "previewUrl": "https://images-assets.nasa.gov/image/PIA09233/PIA09233~small.jpg",
+      "pageUrl": "https://images.nasa.gov/details/PIA09233",
+      "summary": "A white arrow marks Pluto in this NASA New Horizons Long Range Reconnaissance Imager picture taken Sept. 24, 2006. Pluto is little more than a faint point of light among a dense field of stars."
+    },
+    {
+      "id": "nasa:PIA20201",
+      "category": "real-photo",
+      "viewpoint": "pluto-memorial-surface",
+      "source": "NASA Image & Video Library",
+      "title": "New Horizons Very Best View of Pluto Mosiac",
+      "date": "2015-12-05",
+      "center": "JPL",
+      "previewUrl": "https://images-assets.nasa.gov/image/PIA20201/PIA20201~medium.jpg",
+      "pageUrl": "https://images.nasa.gov/details/PIA20201",
+      "summary": "This mosaic is composed of the sharpest views of Pluto that NASA's New Horizons spacecraft obtained during its flyby of the distant planet on July 14, 2015. The pictures are part of a sequence taken near New Horizons' cl"
+    },
+    {
+      "id": "nasa:PIA20202",
+      "category": "real-photo",
+      "viewpoint": "pluto-memorial-surface",
+      "source": "NASA Image & Video Library",
+      "title": "New Horizons Very Best View of Pluto",
+      "date": "2015-12-05",
+      "center": "JPL",
+      "previewUrl": "https://images-assets.nasa.gov/image/PIA20202/PIA20202~small.jpg",
+      "pageUrl": "https://images.nasa.gov/details/PIA20202",
+      "summary": "This frame from a movie is composed of the sharpest views of Pluto that NASA's New Horizons spacecraft obtained during its flyby of the distant planet on July 14, 2015. The pictures are part of a sequence taken near New "
+    },
+    {
+      "id": "nasa:PIA14458",
+      "category": "real-photo",
+      "viewpoint": "pluto-memorial-surface",
+      "source": "NASA Image & Video Library",
+      "title": "New Horizons Best Close-Up of Pluto Surface",
+      "date": "2016-05-27",
+      "center": "JPL",
+      "previewUrl": "https://images-assets.nasa.gov/image/PIA14458/PIA14458~small.jpg",
+      "pageUrl": "https://images.nasa.gov/details/PIA14458",
+      "summary": "This mosaic strip, extending across the hemisphere that faced the New Horizons spacecraft as it flew past Pluto on July 14, 2015, now includes all of the highest-resolution images taken by the NASA probe."
+    },
+    {
+      "id": "nasa:PIA20336",
+      "category": "real-photo",
+      "viewpoint": "pluto-memorial-surface",
+      "source": "NASA Image & Video Library",
+      "title": "Pluto Icy Plains Captured in Highest-Resolution Views from New Horizons",
+      "date": "2016-01-08",
+      "center": "JPL",
+      "previewUrl": "https://images-assets.nasa.gov/image/PIA20336/PIA20336~small.jpg",
+      "pageUrl": "https://images.nasa.gov/details/PIA20336",
+      "summary": "NASA's New Horizons spacecraft continues to transmit the sharpest views of Pluto that it obtained (and recorded) during its flyby of the distant planet on July 14, 2015. The newest image, returned on Dec. 24, 2015, exten"
+    },
+    {
+      "id": "nasa:PIA14457",
+      "category": "real-photo",
+      "viewpoint": "pluto-memorial-surface",
+      "source": "NASA Image & Video Library",
+      "title": "New Horizons Best Close-Up of Pluto Surface",
+      "date": "2016-05-27",
+      "center": "JPL",
+      "previewUrl": "https://images-assets.nasa.gov/image/PIA14457/PIA14457~thumb.jpg",
+      "pageUrl": "https://images.nasa.gov/details/PIA14457",
+      "summary": "This frame from a movie, which extends across the hemisphere that faced New Horizons spacecraft as it flew past Pluto on July 14, 2015, includes all of the highest-resolution images taken by the NASA probe. With a resolu"
+    },
+    {
+      "id": "nasa:PIA09700",
+      "category": "real-photo",
+      "viewpoint": "pluto-memorial-surface",
+      "source": "NASA Image & Video Library",
+      "title": "First Pluto-Charon Color Image from New Horizons",
+      "date": "2015-04-14",
+      "center": "JPL",
+      "previewUrl": "https://images-assets.nasa.gov/image/PIA09700/PIA09700~thumb.jpg",
+      "pageUrl": "https://images.nasa.gov/details/PIA09700",
+      "summary": "This image of Pluto and its largest moon, Charon, was taken by the Ralph color imager aboard NASA New Horizons spacecraft on April 9 and downlinked to Earth the following day."
+    },
+    {
+      "id": "nasa:PIA21590",
+      "category": "real-photo",
+      "viewpoint": "pluto-memorial-surface",
+      "source": "NASA Image & Video Library",
+      "title": "Blue Rays: New Horizons High-Res Farewell to Pluto",
+      "date": "2017-03-24",
+      "center": "JPL",
+      "previewUrl": "https://images-assets.nasa.gov/image/PIA21590/PIA21590~medium.jpg",
+      "pageUrl": "https://images.nasa.gov/details/PIA21590",
+      "summary": "This is the highest-resolution color departure shot of Pluto's receding crescent from NASA's New Horizons spacecraft, taken when the spacecraft was 120,000 miles (200,000 kilometers) away from Pluto. Shown in approximate"
+    },
+    {
+      "id": "nasa:PIA17806",
+      "category": "real-photo",
+      "viewpoint": "pluto-memorial-surface",
+      "source": "NASA Image & Video Library",
+      "title": "So Far, All Clear: New Horizons Team Completes First Search for Pluto System Hazards",
+      "date": "2015-05-28",
+      "center": "JPL",
+      "previewUrl": "https://images-assets.nasa.gov/image/PIA17806/PIA17806~small.jpg",
+      "pageUrl": "https://images.nasa.gov/details/PIA17806",
+      "summary": "This image shows the results of the New Horizons team first search for potentially hazardous material around Pluto, conducted May 11-12, 2015, from a range of 47 million miles 76 million kilometers."
+    },
+    {
+      "id": "nasa:PIA11217",
+      "category": "real-photo",
+      "viewpoint": "pluto-memorial-surface",
+      "source": "NASA Image & Video Library",
+      "title": "A Moon over Pluto Animation",
+      "date": "2014-08-07",
+      "center": "JPL",
+      "previewUrl": "https://images-assets.nasa.gov/image/PIA11217/PIA11217~small.jpg",
+      "pageUrl": "https://images.nasa.gov/details/PIA11217",
+      "summary": "This animation of Pluto and its largest moon, Charon, was taken by NASA New Horizons spacecraft as it raced toward Pluto in July 2014."
+    },
+    {
+      "id": "nasa:GSFC_20171208_Archive_e000684",
+      "category": "real-photo",
+      "viewpoint": "pluto-memorial-surface",
+      "source": "NASA Image & Video Library",
+      "title": "New Horizons Flyby of Pluto",
+      "date": "2017-12-08",
+      "center": "GSFC",
+      "previewUrl": "https://images-assets.nasa.gov/image/GSFC_20171208_Archive_e000684/GSFC_20171208_Archive_e000684~small.jpg",
+      "pageUrl": "https://images.nasa.gov/details/GSFC_20171208_Archive_e000684",
+      "summary": "Pluto nearly fills the frame in this image from the Long Range Reconnaissance Imager (LORRI) aboard NASA’s New Horizons spacecraft, taken on July 13, 2015, when the spacecraft was 476,000 miles (768,000 kilometers) from "
+    },
+    {
+      "id": "nasa:PIA19873",
+      "category": "real-photo",
+      "viewpoint": "pluto-memorial-surface",
+      "source": "NASA Image & Video Library",
+      "title": "Flying Past Pluto Animation",
+      "date": "2015-08-28",
+      "center": "JPL",
+      "previewUrl": "https://images-assets.nasa.gov/image/PIA19873/PIA19873~small.jpg",
+      "pageUrl": "https://images.nasa.gov/details/PIA19873",
+      "summary": "This dramatic view of the Pluto system is as NASA's New Horizons spacecraft saw it in July 2015. The animation, made with real images taken by New Horizons, begins with Pluto flying in for its close-up on July 14; we the"
+    },
+    {
+      "id": "nasa:PIA20464",
+      "category": "real-photo",
+      "viewpoint": "pluto-memorial-surface",
+      "source": "NASA Image & Video Library",
+      "title": "Pluto Mysterious, Floating Hills",
+      "date": "2016-02-04",
+      "center": "JPL",
+      "previewUrl": "https://images-assets.nasa.gov/image/PIA20464/PIA20464~medium.jpg",
+      "pageUrl": "https://images.nasa.gov/details/PIA20464",
+      "summary": "NASA New Horizons spacecraft took this image of Pluto vast nitrogen ice plain informally named Sputnik Planum."
+    },
+    {
+      "id": "nasa:PIA20536",
+      "category": "real-photo",
+      "viewpoint": "pluto-memorial-surface",
+      "source": "NASA Image & Video Library",
+      "title": "Pluto Haze",
+      "date": "2016-03-17",
+      "center": "JPL",
+      "previewUrl": "https://images-assets.nasa.gov/image/PIA20536/PIA20536~small.jpg",
+      "pageUrl": "https://images.nasa.gov/details/PIA20536",
+      "summary": "This image of haze layers above Pluto limb was taken by NASA New Horizons spacecraft. About 20 haze layers are seen."
+    },
+    {
+      "id": "nasa:PIA19697",
+      "category": "real-photo",
+      "viewpoint": "pluto-memorial-surface",
+      "source": "NASA Image & Video Library",
+      "title": "The Other Red Planet Animation",
+      "date": "2015-07-03",
+      "center": "JPL",
+      "previewUrl": "https://images-assets.nasa.gov/image/PIA19697/PIA19697~small.jpg",
+      "pageUrl": "https://images.nasa.gov/details/PIA19697",
+      "summary": "What color is Pluto? The answer, revealed in the first maps made from New Horizons data, turns out to be shades of reddish brown. The mission's first map of Pluto is in approximate true color -- that is, the color you wo"
+    },
+    {
+      "id": "nasa:PIA20742",
+      "category": "real-photo",
+      "viewpoint": "pluto-memorial-surface",
+      "source": "NASA Image & Video Library",
+      "title": "Imagine a Landing on Pluto",
+      "date": "2016-07-14",
+      "center": "JPL",
+      "previewUrl": "https://images-assets.nasa.gov/image/PIA20742/PIA20742~small.jpg",
+      "pageUrl": "https://images.nasa.gov/details/PIA20742",
+      "summary": "Imagine a future spacecraft following New Horizons' trailblazing path to Pluto, but instead of flying past its target -- as New Horizons needed to do to explore Pluto and the Kuiper Belt beyond -- the next visitor touche"
+    },
+    {
+      "id": "nasa:201408250007HQ",
+      "category": "real-photo",
+      "viewpoint": "pluto-memorial-surface",
+      "source": "NASA Image & Video Library",
+      "title": "New Horizons Event: The First Mission to the Pluto System",
+      "date": "2014-08-25",
+      "center": "HQ",
+      "previewUrl": "https://images-assets.nasa.gov/image/201408250007HQ/201408250007HQ~medium.jpg",
+      "pageUrl": "https://images.nasa.gov/details/201408250007HQ",
+      "summary": "Audience members view slides from a presentation by Dr. Jim Green, Dr. Ed Stone, and Dr. Alan Stern at the \"New Horizons: The First Mission to the Pluto System and the Kuiper Belt\" Event at NASA Headquarters in Washingto"
+    },
+    {
+      "id": "nasa:201408250008HQ",
+      "category": "real-photo",
+      "viewpoint": "pluto-memorial-surface",
+      "source": "NASA Image & Video Library",
+      "title": "New Horizons Event: The First Mission to the Pluto System",
+      "date": "2014-08-25",
+      "center": "HQ",
+      "previewUrl": "https://images-assets.nasa.gov/image/201408250008HQ/201408250008HQ~medium.jpg",
+      "pageUrl": "https://images.nasa.gov/details/201408250008HQ",
+      "summary": "An audience member asks the panelists a question at the \"New Horizons: The First Mission to the Pluto System and the Kuiper Belt\" Event at NASA Headquarters in Washington, DC Monday, August 25, 2014. Scientists discussed"
+    },
+    {
+      "id": "nasa:201408250005HQ",
+      "category": "real-photo",
+      "viewpoint": "pluto-memorial-surface",
+      "source": "NASA Image & Video Library",
+      "title": "New Horizons Event: The First Mission to the Pluto System",
+      "date": "2014-08-25",
+      "center": "HQ",
+      "previewUrl": "https://images-assets.nasa.gov/image/201408250005HQ/201408250005HQ~medium.jpg",
+      "pageUrl": "https://images.nasa.gov/details/201408250005HQ",
+      "summary": "Audience members view images of Neptune taken by Voyager while scientists discuss how the first images of Pluto and its moons will be captured during the \"New Horizons: The First Mission to the Pluto System and the Kuipe"
+    },
+    {
+      "id": "nasa:PIA11708",
+      "category": "real-photo",
+      "viewpoint": "pluto-memorial-surface",
+      "source": "NASA Image & Video Library",
+      "title": "Charon in Plutoshine",
+      "date": "2017-01-20",
+      "center": "JPL",
+      "previewUrl": "https://images-assets.nasa.gov/image/PIA11708/PIA11708~small.jpg",
+      "pageUrl": "https://images.nasa.gov/details/PIA11708",
+      "summary": "This beautiful image obtained with the Ralph/Multispectral Visible Imaging Camera aboard NASA's New Horizons spacecraft shows the night side of Pluto's large, Texas-sized moon Charon, against a star field, lit by faint, "
+    },
+    {
+      "id": "nasa:PIA10234",
+      "category": "real-photo",
+      "viewpoint": "pluto-memorial-surface",
+      "source": "NASA Image & Video Library",
+      "title": "Pluto in Hi-Def",
+      "date": "2008-01-24",
+      "center": "JPL",
+      "previewUrl": "https://images-assets.nasa.gov/image/PIA10234/PIA10234~small.jpg",
+      "pageUrl": "https://images.nasa.gov/details/PIA10234",
+      "summary": "This image demonstrates the first detection of Pluto using the high-resolution mode on the NASA New Horizons Long-Range Reconnaissance Imager. The mode provides a clear separation between Pluto and numerous nearby backgr"
+    },
+    {
+      "id": "nasa:PIA17805",
+      "category": "real-photo",
+      "viewpoint": "pluto-memorial-surface",
+      "source": "NASA Image & Video Library",
+      "title": "More Detail as New Horizons Draws Closer",
+      "date": "2015-05-27",
+      "center": "JPL",
+      "previewUrl": "https://images-assets.nasa.gov/image/PIA17805/PIA17805~small.jpg",
+      "pageUrl": "https://images.nasa.gov/details/PIA17805",
+      "summary": "This image of Pluto is part of series of New Horizons Long Range Reconnaissance Imager LORRI photos taken May 8-12, 2015; the image at left shows LORRI view of Pluto just one month earlier."
+    },
+    {
+      "id": "nasa:PIA21025",
+      "category": "real-photo",
+      "viewpoint": "pluto-ice-plains",
+      "source": "NASA Image & Video Library",
+      "title": "Pluto Methane Snowcaps on the Edge of Darkness context",
+      "date": "2016-08-31",
+      "center": "JPL",
+      "previewUrl": "https://images-assets.nasa.gov/image/PIA21025/PIA21025~medium.jpg",
+      "pageUrl": "https://images.nasa.gov/details/PIA21025",
+      "summary": "This area is south of Pluto's dark equatorial band informally named Cthulhu Regio, and southwest of the vast nitrogen ice plains informally named Sputnik Planitia. North is at the top; in the western portion of the image"
+    },
+    {
+      "id": "nasa:PIA21026",
+      "category": "real-photo",
+      "viewpoint": "pluto-ice-plains",
+      "source": "NASA Image & Video Library",
+      "title": "Pluto Methane Snowcaps on the Edge of Darkness",
+      "date": "2016-08-31",
+      "center": "JPL",
+      "previewUrl": "https://images-assets.nasa.gov/image/PIA21026/PIA21026~small.jpg",
+      "pageUrl": "https://images.nasa.gov/details/PIA21026",
+      "summary": "This area is south of Pluto's dark equatorial band informally named Cthulhu Regio, and southwest of the vast nitrogen ice plains informally named Sputnik Planitia. North is at the top; in the western portion of the image"
+    },
+    {
+      "id": "nasa:PIA21863",
+      "category": "simulation-or-concept",
+      "viewpoint": "pluto-ice-plains",
+      "source": "NASA Image & Video Library",
+      "title": "Soaring over Pluto",
+      "date": "2017-07-14",
+      "center": "JPL",
+      "previewUrl": "https://images-assets.nasa.gov/image/PIA21863/PIA21863~medium.jpg",
+      "pageUrl": "https://images.nasa.gov/details/PIA21863",
+      "summary": "In July 2015, NASA's New Horizons spacecraft sent home the first close-up pictures of Pluto and its moons. Using actual New Horizons data and digital elevation models of Pluto and its largest moon, Charon, mission scient"
+    },
+    {
+      "id": "nasa:PIA21862",
+      "category": "real-photo",
+      "viewpoint": "pluto-ice-plains",
+      "source": "NASA Image & Video Library",
+      "title": "Global Mosaics of Pluto and Charon",
+      "date": "2017-07-14",
+      "center": "JPL",
+      "previewUrl": "https://images-assets.nasa.gov/image/PIA21862/PIA21862~medium.jpg",
+      "pageUrl": "https://images.nasa.gov/details/PIA21862",
+      "summary": "Global mosaics of Pluto and Charon projected at 300 meters (985 feet) per pixel that have been assembled from most of the highest resolution images obtained by the Long-Range Reconnaissance Imager (LORRI) and the Multisp"
+    },
+    {
+      "id": "nasa:PIA11709",
+      "category": "real-photo",
+      "viewpoint": "pluto-ice-plains",
+      "source": "NASA Image & Video Library",
+      "title": "A Colorful Landing on Pluto",
+      "date": "2017-01-21",
+      "center": "JPL",
+      "previewUrl": "https://images-assets.nasa.gov/image/PIA11709/PIA11709~small.jpg",
+      "pageUrl": "https://images.nasa.gov/details/PIA11709",
+      "summary": "What would it be like to actually land on Pluto? This image is one of more than 100 images taken by NASA's New Horizons spacecraft over six weeks of approach and close flyby in the summer of 2015. A video offers a trip d"
+    },
+    {
+      "id": "nasa:PIA11707",
+      "category": "real-photo",
+      "viewpoint": "pluto-ice-plains",
+      "source": "NASA Image & Video Library",
+      "title": "Pluto Color Map",
+      "date": "2017-01-20",
+      "center": "JPL",
+      "previewUrl": "https://images-assets.nasa.gov/image/PIA11707/PIA11707~medium.jpg",
+      "pageUrl": "https://images.nasa.gov/details/PIA11707",
+      "summary": "This new, detailed global mosaic color map of Pluto is based on a series of three color filter images obtained by the Ralph/Multispectral Visual Imaging Camera aboard New Horizons during the NASA spacecraft's close flyby"
+    },
+    {
+      "id": "nasa:PIA20531",
+      "category": "real-photo",
+      "viewpoint": "pluto-ice-plains",
+      "source": "NASA Image & Video Library",
+      "title": "What Eating at Pluto?",
+      "date": "2016-03-10",
+      "center": "JPL",
+      "previewUrl": "https://images-assets.nasa.gov/image/PIA20531/PIA20531~small.jpg",
+      "pageUrl": "https://images.nasa.gov/details/PIA20531",
+      "summary": "Scientists on NASA's New Horizons mission have discovered what looks like a giant bite-mark on the planet's surface. In this image, north is up. The southern portion of the left inset above shows the cratered plateau upl"
+    },
+    {
+      "id": "nasa:PIA21944",
+      "category": "real-photo",
+      "viewpoint": "pluto-ice-plains",
+      "source": "NASA Image & Video Library",
+      "title": "First Official Pluto Feature Names",
+      "date": "2017-09-06",
+      "center": "JPL",
+      "previewUrl": "https://images-assets.nasa.gov/image/PIA21944/PIA21944~medium.jpg",
+      "pageUrl": "https://images.nasa.gov/details/PIA21944",
+      "summary": "The International Astronomical Union (IAU), the internationally recognized authority for naming celestial bodies and their surface features, approved names of 14 surface features on Pluto in August 2017. The names were p"
+    },
+    {
+      "id": "nasa:PIA21861",
+      "category": "real-photo",
+      "viewpoint": "pluto-ice-plains",
+      "source": "NASA Image & Video Library",
+      "title": "Pluto's Surface in Detail",
+      "date": "2017-07-14",
+      "center": "JPL",
+      "previewUrl": "https://images-assets.nasa.gov/image/PIA21861/PIA21861~small.jpg",
+      "pageUrl": "https://images.nasa.gov/details/PIA21861",
+      "summary": "On July 14, 2015, NASA's New Horizons spacecraft made its historic flight through the Pluto system. This detailed, high-quality global mosaic of Pluto was assembled from nearly all of the highest-resolution images obtain"
+    },
+    {
+      "id": "nasa:GSFC_20171208_Archive_e001465",
+      "category": "simulation-or-concept",
+      "viewpoint": "2d-foil-infall-glow",
+      "source": "NASA Image & Video Library",
+      "title": "Planetary Nebula",
+      "date": "2017-12-08",
+      "center": "GSFC",
+      "previewUrl": "https://images-assets.nasa.gov/image/GSFC_20171208_Archive_e001465/GSFC_20171208_Archive_e001465~small.jpg",
+      "pageUrl": "https://images.nasa.gov/details/GSFC_20171208_Archive_e001465",
+      "summary": "This planetary nebula's simple, graceful appearance is thought to be due to perspective: our view from Earth looking straight into what is actually a barrel-shaped cloud of gas shrugged off by a dying central star. Hot b"
+    },
+    {
+      "id": "nasa:PIA07902",
+      "category": "real-photo",
+      "viewpoint": "2d-foil-infall-glow",
+      "source": "NASA Image & Video Library",
+      "title": "Planetary Nebula NGC 7293 also Known as the Helix Nebula",
+      "date": "2005-05-05",
+      "center": "JPL",
+      "previewUrl": "https://images-assets.nasa.gov/image/PIA07902/PIA07902~medium.jpg",
+      "pageUrl": "https://images.nasa.gov/details/PIA07902",
+      "summary": "This ultraviolet image from NASA Galaxy Evolution Explorer is of the planetary nebula NGC 7293 also known as the Helix Nebula. It is the nearest example of what happens to a star, like our own Sun, as it approaches the e"
+    },
+    {
+      "id": "nasa:PIA11968",
+      "category": "real-photo",
+      "viewpoint": "2d-foil-infall-glow",
+      "source": "NASA Image & Video Library",
+      "title": "The Extended Region Around the Planetary Nebula NGC 3242",
+      "date": "2009-04-03",
+      "center": "JPL",
+      "previewUrl": "https://images-assets.nasa.gov/image/PIA11968/PIA11968~medium.jpg",
+      "pageUrl": "https://images.nasa.gov/details/PIA11968",
+      "summary": "This ultraviolet image from NASA Galaxy Evolution Explorer shows NGC 3242, a planetary nebula frequently referred to as Jupiter Ghost. The small circular white and blue area at the center of the image is the well-known p"
+    },
+    {
+      "id": "nasa:PIA15420",
+      "category": "real-photo",
+      "viewpoint": "2d-foil-infall-glow",
+      "source": "NASA Image & Video Library",
+      "title": "NASA SOFIA Captures Images of the Planetary Nebula M2-9",
+      "date": "2012-03-29",
+      "center": "JPL",
+      "previewUrl": "https://images-assets.nasa.gov/image/PIA15420/PIA15420~medium.jpg",
+      "pageUrl": "https://images.nasa.gov/details/PIA15420",
+      "summary": "Researchers using NASA Stratospheric Observatory for Infrared Astronomy SOFIA have captured infrared images of the last exhalations of a dying sun-like star. This image is of the planetary Nebula M2-9."
+    },
+    {
+      "id": "nasa:PIA17552",
+      "category": "real-photo",
+      "viewpoint": "2d-foil-infall-glow",
+      "source": "NASA Image & Video Library",
+      "title": "Death Beckons Three Aging Stars",
+      "date": "2013-10-28",
+      "center": "JPL",
+      "previewUrl": "https://images-assets.nasa.gov/image/PIA17552/PIA17552~medium.jpg",
+      "pageUrl": "https://images.nasa.gov/details/PIA17552",
+      "summary": "This trio of ghostly images from NASA Spitzer Space Telescope shows the disembodied remains of dying stars called planetary nebulas. Planetary nebulas are a late stage in a sun-like star life."
+    },
+    {
+      "id": "nasa:PIA14442",
+      "category": "real-photo",
+      "viewpoint": "2d-foil-infall-glow",
+      "source": "NASA Image & Video Library",
+      "title": "Hubble Finds an Hourglass Nebula around a Dying Star",
+      "date": "1996-01-16",
+      "center": "JPL",
+      "previewUrl": "https://images-assets.nasa.gov/image/PIA14442/PIA14442~medium.jpg",
+      "pageUrl": "https://images.nasa.gov/details/PIA14442",
+      "summary": "This Hubble telescope snapshot of MyCn18, a young planetary nebula, reveals that the object has an hourglass shape with an intricate pattern of etchings in its walls. A planetary nebula is the glowing relic of a dying, S"
+    },
+    {
+      "id": "nasa:PIA14443",
+      "category": "real-photo",
+      "viewpoint": "2d-foil-infall-glow",
+      "source": "NASA Image & Video Library",
+      "title": "Looking Down a Barrel of Gas at a Doomed Star",
+      "date": "1999-01-06",
+      "center": "JPL",
+      "previewUrl": "https://images-assets.nasa.gov/image/PIA14443/PIA14443~small.jpg",
+      "pageUrl": "https://images.nasa.gov/details/PIA14443",
+      "summary": "NASA Hubble Space Telescope captured this sharpest view yet of the most famous of all planetary nebulae: the Ring Nebula M57. The colors are approximately true colors."
+    },
+    {
+      "id": "nasa:9700401",
+      "category": "real-photo",
+      "viewpoint": "2d-foil-infall-glow",
+      "source": "NASA Image & Video Library",
+      "title": "History of Hubble Space Telescope (HST)",
+      "date": "1997-01-01",
+      "center": "MSFC",
+      "previewUrl": "https://images-assets.nasa.gov/image/9700401/9700401~medium.jpg",
+      "pageUrl": "https://images.nasa.gov/details/9700401",
+      "summary": "This is a photograph of giant twisters and star wisps in the Lagoon Nebula. This superb Hubble Space Telescope (HST) image reveals a pair of one-half light-year long interstellar twisters, eerie furnels and twisted rope "
+    },
+    {
+      "id": "nasa:GSFC_20171208_Archive_e000657",
+      "category": "real-photo",
+      "viewpoint": "2d-foil-infall-glow",
+      "source": "NASA Image & Video Library",
+      "title": "Hubble Finds a Little Gem",
+      "date": "2017-12-08",
+      "center": "GSFC",
+      "previewUrl": "https://images-assets.nasa.gov/image/GSFC_20171208_Archive_e000657/GSFC_20171208_Archive_e000657~medium.jpg",
+      "pageUrl": "https://images.nasa.gov/details/GSFC_20171208_Archive_e000657",
+      "summary": "This colorful bubble is a planetary nebula called NGC 6818, also known as the Little Gem Nebula. It is located in the constellation of Sagittarius (The Archer), roughly 6,000 light-years away from us. The rich glow of th"
+    },
+    {
+      "id": "nasa:PIA14417",
+      "category": "real-photo",
+      "viewpoint": "2d-foil-infall-glow",
+      "source": "NASA Image & Video Library",
+      "title": "Weighing in on the Dumbbell Nebula",
+      "date": "2011-08-10",
+      "center": "JPL",
+      "previewUrl": "https://images-assets.nasa.gov/image/PIA14417/PIA14417~medium.jpg",
+      "pageUrl": "https://images.nasa.gov/details/PIA14417",
+      "summary": "The Dumbbell nebula, also known as Messier 27, pumps out infrared light in this image from NASA Spitzer Space Telescope. Planetary nebulae are now known to be the remains of stars that once looked a lot like our sun."
+    },
+    {
+      "id": "nasa:PIA07343",
+      "category": "real-photo",
+      "viewpoint": "2d-foil-infall-glow",
+      "source": "NASA Image & Video Library",
+      "title": "Ring Beholds a Delicate Flower",
+      "date": "2005-02-11",
+      "center": "JPL",
+      "previewUrl": "https://images-assets.nasa.gov/image/PIA07343/PIA07343~medium.jpg",
+      "pageUrl": "https://images.nasa.gov/details/PIA07343",
+      "summary": "NASA Spitzer Space Telescope finds a delicate flower in the Ring Nebula, as shown in this image. The outer shell of this planetary nebula looks surprisingly similar to the delicate petals of a camellia blossom."
+    },
+    {
+      "id": "nasa:9601394",
+      "category": "real-photo",
+      "viewpoint": "2d-foil-infall-glow",
+      "source": "NASA Image & Video Library",
+      "title": "History of Hubble Space Telescope (HST)",
+      "date": "1969-01-01",
+      "center": "MSFC",
+      "previewUrl": "https://images-assets.nasa.gov/image/9601394/9601394~medium.jpg",
+      "pageUrl": "https://images.nasa.gov/details/9601394",
+      "summary": "This image of the Egg Nebula, also known as CRL-2688 and located roughly 3,000 light-years from us, was taken in red light with the Wide Field Planetary Camera 2 (WF/PC2) aboard the Hubble Space Telescope (HST). The imag"
+    },
+    {
+      "id": "nasa:PIA13551",
+      "category": "simulation-or-concept",
+      "viewpoint": "2d-foil-infall-glow",
+      "source": "NASA Image & Video Library",
+      "title": "Extragalactic Space Balls Artist Concept",
+      "date": "2010-10-27",
+      "center": "JPL",
+      "previewUrl": "https://images-assets.nasa.gov/image/PIA13551/PIA13551~medium.jpg",
+      "pageUrl": "https://images.nasa.gov/details/PIA13551",
+      "summary": "An infrared photo of the Small Magellanic Cloud taken by NASA Spitzer Space Telescope is shown in this artist illustration; an example of a planetary nebula, and a magnified depiction of buckyballs."
+    },
+    {
+      "id": "nasa:9605592",
+      "category": "real-photo",
+      "viewpoint": "2d-foil-infall-glow",
+      "source": "NASA Image & Video Library",
+      "title": "History of Hubble Space Telescope (HST)",
+      "date": "1996-01-16",
+      "center": "MSFC",
+      "previewUrl": "https://images-assets.nasa.gov/image/9605592/9605592~medium.jpg",
+      "pageUrl": "https://images.nasa.gov/details/9605592",
+      "summary": "Taken by the Wide Field Planetary Camera 2 (WFPC2) of the Hubble Space Telescope (HST), this image of MyCn18, a young planetary nebula located about 8,000 light-years away, reveals its true shape to be an hourglass with "
+    },
+    {
+      "id": "nasa:PIA11827",
+      "category": "real-photo",
+      "viewpoint": "2d-foil-infall-glow",
+      "source": "NASA Image & Video Library",
+      "title": "Galactic Dust Bunnies Found to Contain Carbon After All",
+      "date": "2009-03-12",
+      "center": "JPL",
+      "previewUrl": "https://images-assets.nasa.gov/image/PIA11827/PIA11827~medium.jpg",
+      "pageUrl": "https://images.nasa.gov/details/PIA11827",
+      "summary": "NASA’s Spitzer Space Telescope captured the Cat’s Eye nebula, or NGC 6543, is a well-studied example of a planetary nebula. Such objects are the glowing remnants of dust and gas expelled from moderate-sized stars during "
+    },
+    {
+      "id": "nasa:PIA15658",
+      "category": "real-photo",
+      "viewpoint": "2d-foil-infall-glow",
+      "source": "NASA Image & Video Library",
+      "title": "NGC 7293, the Helix Nebula",
+      "date": "2012-05-16",
+      "center": "JPL",
+      "previewUrl": "https://images-assets.nasa.gov/image/PIA15658/PIA15658~medium.jpg",
+      "pageUrl": "https://images.nasa.gov/details/PIA15658",
+      "summary": "NGC 7293, better known as the Helix nebula, displays its ultraviolet glow courtesy of NASA GALEX. The Helix is the nearest example of a planetary nebula, which is the eventual fate of a star, like our own Sun, as it appr"
+    },
+    {
+      "id": "nasa:ACD17-0168-001",
+      "category": "real-photo",
+      "viewpoint": "2d-foil-infall-glow",
+      "source": "NASA Image & Video Library",
+      "title": "SOFIA Science Imagery",
+      "date": "2017-09-14",
+      "center": "ARC",
+      "previewUrl": "https://images-assets.nasa.gov/image/ACD17-0168-001/ACD17-0168-001~medium.jpg",
+      "pageUrl": "https://images.nasa.gov/details/ACD17-0168-001",
+      "summary": "SCI2012_0003: SOFIA mid-infrared image of the planetary nebula Minkowski 2-9 (M2-9), also known as the Butterfly Nebula, compared with a visual-wavelength Hubble Space Telescope image at the same scale and orientation. T"
+    },
+    {
+      "id": "nasa:PIA18164",
+      "category": "real-photo",
+      "viewpoint": "2d-foil-infall-glow",
+      "source": "NASA Image & Video Library",
+      "title": "Iridescent Glory of Nearby Helix Nebula",
+      "date": "2014-04-04",
+      "center": "JPL",
+      "previewUrl": "https://images-assets.nasa.gov/image/PIA18164/PIA18164~medium.jpg",
+      "pageUrl": "https://images.nasa.gov/details/PIA18164",
+      "summary": "This composite picture is a seamless blend of ultra-sharp NASA Hubble Space Telescope (HST) images combined with the wide view of the Mosaic Camera on the National Science Foundation's 0.9-meter telescope at Kitt Peak Na"
+    },
+    {
+      "id": "nasa:PIA04214",
+      "category": "real-photo",
+      "viewpoint": "2d-foil-infall-glow",
+      "source": "NASA Image & Video Library",
+      "title": "Mysterious object He2-90",
+      "date": "1999-12-01",
+      "center": "JPL",
+      "previewUrl": "https://images-assets.nasa.gov/image/PIA04214/PIA04214~medium.jpg",
+      "pageUrl": "https://images.nasa.gov/details/PIA04214",
+      "summary": "Astronomers using NASA Hubble Space Telescope stumbled upon a mysterious object that grudgingly yielded clues to its identity. The object is classified as a planetary nebula, the glowing remains of a dying, lightweight s"
+    },
+    {
+      "id": "nasa:PIA14548",
+      "category": "simulation-or-concept",
+      "viewpoint": "2d-foil-infall-glow",
+      "source": "NASA Image & Video Library",
+      "title": "Graphene in Space Artist Concept",
+      "date": "2011-08-15",
+      "center": "JPL",
+      "previewUrl": "https://images-assets.nasa.gov/image/PIA14548/PIA14548~small.jpg",
+      "pageUrl": "https://images.nasa.gov/details/PIA14548",
+      "summary": "This is an artist concept, based on data from NASA Spitzer Space Telescope, of graphene, buckyballs and C70 superimposed on an image of the Helix planetary nebula, a puffed-out cloud of material expelled by a dying star."
+    },
+    {
+      "id": "nasa:hubble-sees-the-wings-of-a-butterfly-the-twin-jet-nebula_20283986193_o",
+      "category": "real-photo",
+      "viewpoint": "2d-foil-infall-glow",
+      "source": "NASA Image & Video Library",
+      "title": "The Twin Jet Nebula",
+      "date": "2015-08-26",
+      "center": "GSFC",
+      "previewUrl": "https://images-assets.nasa.gov/image/hubble-sees-the-wings-of-a-butterfly-the-twin-jet-nebula_20283986193_o/hubble-sees-the-wings-of-a-butterfly-the-twin-jet-nebula_20283986193_o~small.jpg",
+      "pageUrl": "https://images.nasa.gov/details/hubble-sees-the-wings-of-a-butterfly-the-twin-jet-nebula_20283986193_o",
+      "summary": "The Twin Jet Nebula, or PN M2-9, is a striking example of a bipolar planetary nebula. Bipolar planetary nebulae are formed when the central object is not a single star, but a binary system, Studies have shown that the ne"
+    },
+    {
+      "id": "nasa:9514774",
+      "category": "real-photo",
+      "viewpoint": "2d-foil-infall-glow",
+      "source": "NASA Image & Video Library",
+      "title": "History of Hubble Space Telescope (HST)",
+      "date": "1995-01-01",
+      "center": "MSFC",
+      "previewUrl": "https://images-assets.nasa.gov/image/9514774/9514774~medium.jpg",
+      "pageUrl": "https://images.nasa.gov/details/9514774",
+      "summary": "These eerie, dark, pillar-like structures are actually columns of cool interstellar hydrogen gas and dust that are also incubators for new stars. The pillars protrude from the interior wall of a dark molecular cloud like"
+    },
+    {
+      "id": "nasa:PIA13446",
+      "category": "real-photo",
+      "viewpoint": "2d-foil-infall-glow",
+      "source": "NASA Image & Video Library",
+      "title": "A Dying Star in a Different Light",
+      "date": "2010-11-17",
+      "center": "JPL",
+      "previewUrl": "https://images-assets.nasa.gov/image/PIA13446/PIA13446~small.jpg",
+      "pageUrl": "https://images.nasa.gov/details/PIA13446",
+      "summary": "This image composite shows two views of a puffy, dying star, or planetary nebula, known as NGC 1514. At left is a view from a ground-based, visible-light telescope; the view on the right shows the object in infrared ligh"
+    },
+    {
+      "id": "nasa:PIA04277",
+      "category": "real-photo",
+      "viewpoint": "2d-foil-infall-glow",
+      "source": "NASA Image & Video Library",
+      "title": "Hubble View of a Dying Star",
+      "date": "2003-05-21",
+      "center": "JPL",
+      "previewUrl": "https://images-assets.nasa.gov/image/PIA04277/PIA04277~thumb.jpg",
+      "pageUrl": "https://images.nasa.gov/details/PIA04277",
+      "summary": "This image of a dying star, protoplanetary nebula IRAS22036+5306, containing strange, complex structures may help explain the death throes of stars and defy our current understanding of physics. Taken by NASA Wide Field "
+    },
+    {
+      "id": "nasa:PIA20645",
+      "category": "simulation-or-concept",
+      "viewpoint": "2d-disk-projection",
+      "source": "NASA Image & Video Library",
+      "title": "Protoplanetary Disk Artist Concept",
+      "date": "2016-04-26",
+      "center": "JPL",
+      "previewUrl": "https://images-assets.nasa.gov/image/PIA20645/PIA20645~medium.jpg",
+      "pageUrl": "https://images.nasa.gov/details/PIA20645",
+      "summary": "This illustration shows a star surrounded by a protoplanetary disk."
+    },
+    {
+      "id": "nasa:PIA01319",
+      "category": "real-photo",
+      "viewpoint": "2d-disk-projection",
+      "source": "NASA Image & Video Library",
+      "title": "A Star Close Encounter",
+      "date": "2006-10-03",
+      "center": "JPL",
+      "previewUrl": "https://images-assets.nasa.gov/image/PIA01319/PIA01319~thumb.jpg",
+      "pageUrl": "https://images.nasa.gov/details/PIA01319",
+      "summary": "The potential planet-forming disk (or \"protoplanetary disk\") of a sun-like star is being violently ripped away by the powerful winds of a nearby hot O-type star in this image from NASA's Spitzer Space Telescope. At up to"
+    },
+    {
+      "id": "nasa:jsc2026e034366",
+      "category": "real-photo",
+      "viewpoint": "2d-disk-projection",
+      "source": "NASA Image & Video Library",
+      "title": "jsc2026e034366",
+      "date": "2026-04-28",
+      "center": "JSC",
+      "previewUrl": "https://images-assets.nasa.gov/image/jsc2026e034366/jsc2026e034366~medium.jpg",
+      "pageUrl": "https://images.nasa.gov/details/jsc2026e034366",
+      "summary": "jsc2026e034366 (April 28, 2026) --- Examples of astronomical images of protoplanetary disks, phenomena that may be better understood via Laplace testing. Laplace studies two phenomena: the evolution and growth of dust ag"
+    },
+    {
+      "id": "nasa:jsc2021e037903",
+      "category": "real-photo",
+      "viewpoint": "2d-disk-projection",
+      "source": "NASA Image & Video Library",
+      "title": "jsc2021e037903",
+      "date": "2021-08-24",
+      "center": "JSC",
+      "previewUrl": "https://images-assets.nasa.gov/image/jsc2021e037903/jsc2021e037903~medium.jpg",
+      "pageUrl": "https://images.nasa.gov/details/jsc2021e037903",
+      "summary": "jsc2021e037903 (8/24/2021) --- Dr. Amilcar Rincon-Charris and Edwardivan Labarca-Torres working with the integration of the PRCuNaR2 payload. The Puerto Rico CubeSat NanoRocks 2 (PR-CuNaR2) is an educational and scientif"
+    },
+    {
+      "id": "nasa:jsc2021e037904",
+      "category": "real-photo",
+      "viewpoint": "2d-disk-projection",
+      "source": "NASA Image & Video Library",
+      "title": "jsc2021e037904",
+      "date": "2021-08-24",
+      "center": "JSC",
+      "previewUrl": "https://images-assets.nasa.gov/image/jsc2021e037904/jsc2021e037904~medium.jpg",
+      "pageUrl": "https://images.nasa.gov/details/jsc2021e037904",
+      "summary": "jsc2021e037904 (8/24/2021) --- Group photo of the PRCuNaR2 development team. From top left to right, Hector Gonzalez, Carlos Gibson, Lucas Soto, Amilcar Rincon, Xavier Alvarez, Ian Ortiz and Jesus Marrero. From bottom le"
+    },
+    {
+      "id": "nasa:PIA12365",
+      "category": "real-photo",
+      "viewpoint": "solar-system-flattening",
+      "source": "NASA Image & Video Library",
+      "title": "A Color View of the Solar System Innermost Planet",
+      "date": "2009-11-03",
+      "center": "JPL",
+      "previewUrl": "https://images-assets.nasa.gov/image/PIA12365/PIA12365~small.jpg",
+      "pageUrl": "https://images.nasa.gov/details/PIA12365",
+      "summary": "A Color View of the Solar System Innermost Planet"
+    },
+    {
+      "id": "nasa:PIA10969",
+      "category": "simulation-or-concept",
+      "viewpoint": "solar-system-flattening",
+      "source": "NASA Image & Video Library",
+      "title": "Solar System Montage with Eight Planets Artist Concept",
+      "date": "2008-07-21",
+      "center": "JPL",
+      "previewUrl": "https://images-assets.nasa.gov/image/PIA10969/PIA10969~medium.jpg",
+      "pageUrl": "https://images.nasa.gov/details/PIA10969",
+      "summary": "This is an artist conception of a solar-system montage of the eight planets, a comet and an asteroid."
+    },
+    {
+      "id": "nasa:PIA11800",
+      "category": "simulation-or-concept",
+      "viewpoint": "solar-system-flattening",
+      "source": "NASA Image & Video Library",
+      "title": "Our Solar System Features Eight Planets",
+      "date": "2008-11-19",
+      "center": "JPL",
+      "previewUrl": "https://images-assets.nasa.gov/image/PIA11800/PIA11800~medium.jpg",
+      "pageUrl": "https://images.nasa.gov/details/PIA11800",
+      "summary": "Our solar system features eight planets, seen in this artist’s diagram. This representation is intentionally fanciful, as the planets are depicted far closer together than they really are."
+    },
+    {
+      "id": "nasa:PIA24373",
+      "category": "real-photo",
+      "viewpoint": "solar-system-flattening",
+      "source": "NASA Image & Video Library",
+      "title": "TRAPPIST-1 and Solar System Planet Stats",
+      "date": "2021-01-22",
+      "center": "JPL",
+      "previewUrl": "https://images-assets.nasa.gov/image/PIA24373/PIA24373~medium.jpg",
+      "pageUrl": "https://images.nasa.gov/details/PIA24373",
+      "summary": "Detailed measurements of the physical properties of the seven rocky TRAPPIST-1 planets and the four terrestrial planets in our solar system help scientists find similarities and differences between the two planet familie"
+    },
+    {
+      "id": "nasa:PIA17000",
+      "category": "simulation-or-concept",
+      "viewpoint": "solar-system-flattening",
+      "source": "NASA Image & Video Library",
+      "title": "Kepler-69 and the Solar System",
+      "date": "2013-04-18",
+      "center": "JPL",
+      "previewUrl": "https://images-assets.nasa.gov/image/PIA17000/PIA17000~medium.jpg",
+      "pageUrl": "https://images.nasa.gov/details/PIA17000",
+      "summary": "This diagram compares the planets of the inner solar system to Kepler-69, a two-planet system about 2,700 light-years from Earth in the constellation Cygnus."
+    },
+    {
+      "id": "nasa:PIA02973",
+      "category": "real-photo",
+      "viewpoint": "solar-system-flattening",
+      "source": "NASA Image & Video Library",
+      "title": "The New Solar System",
+      "date": "2000-11-06",
+      "center": "JPL",
+      "previewUrl": "https://images-assets.nasa.gov/image/PIA02973/PIA02973~medium.jpg",
+      "pageUrl": "https://images.nasa.gov/details/PIA02973",
+      "summary": "This solar system montage of the nine planets and four large moons of Jupiter in our solar system are set against a false-color view of the Rosette Nebula."
+    },
+    {
+      "id": "nasa:PIA22193",
+      "category": "simulation-or-concept",
+      "viewpoint": "solar-system-flattening",
+      "source": "NASA Image & Video Library",
+      "title": "Kepler-90 System Compared to Our Solar System (Artist's Concept)",
+      "date": "2017-12-14",
+      "center": "JPL",
+      "previewUrl": "https://images-assets.nasa.gov/image/PIA22193/PIA22193~small.jpg",
+      "pageUrl": "https://images.nasa.gov/details/PIA22193",
+      "summary": "Our solar system now is tied for most number of planets around a single star, with the recent discovery of an eighth planet circling Kepler-90, a Sun-like star 2,545 light years from Earth. The planet was discovered in d"
+    },
+    {
+      "id": "nasa:PIA22192",
+      "category": "simulation-or-concept",
+      "viewpoint": "solar-system-flattening",
+      "source": "NASA Image & Video Library",
+      "title": "Kepler-90 system (Artist's Concept)",
+      "date": "2017-12-14",
+      "center": "JPL",
+      "previewUrl": "https://images-assets.nasa.gov/image/PIA22192/PIA22192~medium.jpg",
+      "pageUrl": "https://images.nasa.gov/details/PIA22192",
+      "summary": "Our solar system now is tied for most number of planets around a single star, with the recent discovery of an eighth planet circling Kepler-90, a Sun-like star 2,545 light years from Earth. The planet was discovered in d"
+    },
+    {
+      "id": "nasa:PIA16694",
+      "category": "simulation-or-concept",
+      "viewpoint": "solar-system-flattening",
+      "source": "NASA Image & Video Library",
+      "title": "A Moon-size Line Up Artist Concept",
+      "date": "2013-02-20",
+      "center": "JPL",
+      "previewUrl": "https://images-assets.nasa.gov/image/PIA16694/PIA16694~medium.jpg",
+      "pageUrl": "https://images.nasa.gov/details/PIA16694",
+      "summary": "NASA Kepler mission compares artist concepts of the planets in the Kepler-37 system to the moon and planets in the solar system. The smallest planet, Kepler-37b, is slightly larger than our moon."
+    },
+    {
+      "id": "nasa:GSFC_20220520_M14162_SaturnMoons",
+      "category": "simulation-or-concept",
+      "viewpoint": "solar-system-flattening",
+      "source": "NASA Image & Video Library",
+      "title": "Saturn Moons Concept Art",
+      "date": "2022-05-19",
+      "center": "GSFC",
+      "previewUrl": "https://images-assets.nasa.gov/image/GSFC_20220520_M14162_SaturnMoons/GSFC_20220520_M14162_SaturnMoons~medium.jpg",
+      "pageUrl": "https://images.nasa.gov/details/GSFC_20220520_M14162_SaturnMoons",
+      "summary": "Saturn has long inspired astronomers, from Galileo’s first glimpse of its rings in 1610 to the last pictures taken by the Cassini spacecraft as it descended toward the planet’s atmosphere in 2017. But after four centurie"
+    },
+    {
+      "id": "nasa:PIA16889",
+      "category": "simulation-or-concept",
+      "viewpoint": "solar-system-flattening",
+      "source": "NASA Image & Video Library",
+      "title": "Kepler-62 and the Solar System",
+      "date": "2013-04-18",
+      "center": "JPL",
+      "previewUrl": "https://images-assets.nasa.gov/image/PIA16889/PIA16889~medium.jpg",
+      "pageUrl": "https://images.nasa.gov/details/PIA16889",
+      "summary": "This diagram compares the planets of the inner solar system to Kepler-62, a five-planet system about 1,200 light-years from Earth in the constellation Lyra. At seven billion years old, the star is somewhat older than the"
+    },
+    {
+      "id": "nasa:PIA18000",
+      "category": "simulation-or-concept",
+      "viewpoint": "solar-system-flattening",
+      "source": "NASA Image & Video Library",
+      "title": "Kepler-186 and the Solar System",
+      "date": "2014-04-17",
+      "center": "JPL",
+      "previewUrl": "https://images-assets.nasa.gov/image/PIA18000/PIA18000~medium.jpg",
+      "pageUrl": "https://images.nasa.gov/details/PIA18000",
+      "summary": "This diagram compares the planets of our inner solar system to Kepler-186, a five-planet star system about 500 light-years from Earth in the constellation Cygnus."
+    },
+    {
+      "id": "nasa:PIA10107",
+      "category": "simulation-or-concept",
+      "viewpoint": "solar-system-flattening",
+      "source": "NASA Image & Video Library",
+      "title": "Our Solar System Cousin?  Artist Concept",
+      "date": "2007-11-06",
+      "center": "JPL",
+      "previewUrl": "https://images-assets.nasa.gov/image/PIA10107/PIA10107~small.jpg",
+      "pageUrl": "https://images.nasa.gov/details/PIA10107",
+      "summary": "This artist concept illustrates two planetary systems -- 55 Cancri top and our own. Blue lines show the orbits of planets, including the dwarf planet Pluto in our solar system."
+    },
+    {
+      "id": "nasa:PIA17998",
+      "category": "simulation-or-concept",
+      "viewpoint": "solar-system-flattening",
+      "source": "NASA Image & Video Library",
+      "title": "Moon or Planet? The Exomoon Hunt Continues Artist Concept",
+      "date": "2014-04-10",
+      "center": "JPL",
+      "previewUrl": "https://images-assets.nasa.gov/image/PIA17998/PIA17998~medium.jpg",
+      "pageUrl": "https://images.nasa.gov/details/PIA17998",
+      "summary": "Researchers have detected the first exomoon candidate -- a moon orbiting a planet that lies outside our solar system. Using a technique called microlensing, they observed what could be either a moon and a planet -- or a "
+    },
+    {
+      "id": "nasa:PIA15805",
+      "category": "simulation-or-concept",
+      "viewpoint": "solar-system-flattening",
+      "source": "NASA Image & Video Library",
+      "title": "Ice from the Solar System Edge Artist Concept",
+      "date": "2012-09-18",
+      "center": "JPL",
+      "previewUrl": "https://images-assets.nasa.gov/image/PIA15805/PIA15805~small.jpg",
+      "pageUrl": "https://images.nasa.gov/details/PIA15805",
+      "summary": "Researchers are brewing up icy, organic concoctions in the lab to mimic materials at the edge of our solar system and beyond. The lab is shown at right, and a very young solar system, with its swirling planet-forming dis"
+    },
+    {
+      "id": "nasa:PIA22096",
+      "category": "real-photo",
+      "viewpoint": "solar-system-flattening",
+      "source": "NASA Image & Video Library",
+      "title": "TRAPPIST-1 Compared to Jovian Moons and Inner Solar System - Updated Feb. 2018",
+      "date": "2018-02-05",
+      "center": "JPL",
+      "previewUrl": "https://images-assets.nasa.gov/image/PIA22096/PIA22096~medium.jpg",
+      "pageUrl": "https://images.nasa.gov/details/PIA22096",
+      "summary": "All seven planets discovered in orbit around the red dwarf star TRAPPIST-1 could easily fit inside the orbit of Mercury, the innermost planet of our solar system. In fact, they would have room to spare. TRAPPIST-1 also i"
+    },
+    {
+      "id": "nasa:PIA17250",
+      "category": "simulation-or-concept",
+      "viewpoint": "solar-system-flattening",
+      "source": "NASA Image & Video Library",
+      "title": "Toxic Wasteland or Lush Paradise? Artist Concept",
+      "date": "2013-07-17",
+      "center": "JPL",
+      "previewUrl": "https://images-assets.nasa.gov/image/PIA17250/PIA17250~medium.jpg",
+      "pageUrl": "https://images.nasa.gov/details/PIA17250",
+      "summary": "This artist concept shows a Super Venus planet on the left, and a Super Earth on the right. Researchers use a concept known as the habitable zone to distinguish between these two types of planets, which exist beyond our "
+    },
+    {
+      "id": "nasa:PIA02862",
+      "category": "real-photo",
+      "viewpoint": "solar-system-flattening",
+      "source": "NASA Image & Video Library",
+      "title": "Ganymede and Jupiter",
+      "date": "2000-12-23",
+      "center": "JPL",
+      "previewUrl": "https://images-assets.nasa.gov/image/PIA02862/PIA02862~small.jpg",
+      "pageUrl": "https://images.nasa.gov/details/PIA02862",
+      "summary": "The solar system largest moon, Ganymede, is captured here alongside the planet Jupiter in a color picture taken by NASA Cassini spacecraft on Dec. 3, 2000."
+    },
+    {
+      "id": "nasa:PIA09715",
+      "category": "real-photo",
+      "viewpoint": "solar-system-flattening",
+      "source": "NASA Image & Video Library",
+      "title": "Exoplanet Forecast: Hot and Wet",
+      "date": "2007-07-11",
+      "center": "JPL",
+      "previewUrl": "https://images-assets.nasa.gov/image/PIA09715/PIA09715~medium.jpg",
+      "pageUrl": "https://images.nasa.gov/details/PIA09715",
+      "summary": "This plot of data from NASA Spitzer Space Telescope tells astronomers that a toasty gas exoplanet, or a planet beyond our solar system, contains water vapor."
+    },
+    {
+      "id": "nasa:PIA07853",
+      "category": "simulation-or-concept",
+      "viewpoint": "solar-system-flattening",
+      "source": "NASA Image & Video Library",
+      "title": "Alien Asteroid Belt Compared to our Own  Artist Concept",
+      "date": "2005-04-20",
+      "center": "JPL",
+      "previewUrl": "https://images-assets.nasa.gov/image/PIA07853/PIA07853~medium.jpg",
+      "pageUrl": "https://images.nasa.gov/details/PIA07853",
+      "summary": "This artist concept shows what the night sky might look like from a hypothetical alien planet in a star system with an asteroid belt 25 times as massive as the one in our own solar system."
+    },
+    {
+      "id": "nasa:PIA14886",
+      "category": "real-photo",
+      "viewpoint": "solar-system-flattening",
+      "source": "NASA Image & Video Library",
+      "title": "Earth-class Planets Line Up",
+      "date": "2011-12-20",
+      "center": "JPL",
+      "previewUrl": "https://images-assets.nasa.gov/image/PIA14886/PIA14886~medium.jpg",
+      "pageUrl": "https://images.nasa.gov/details/PIA14886",
+      "summary": "This chart compares the first Earth-size planets found around a sun-like star to planets in our own solar system, Earth and Venus. NASA Kepler mission discovered the newfound planets, called Kepler-20e and Kepler-20f."
+    },
+    {
+      "id": "nasa:PIA12014",
+      "category": "simulation-or-concept",
+      "viewpoint": "solar-system-flattening",
+      "source": "NASA Image & Video Library",
+      "title": "Bizarre Planetary System  Artist Concept",
+      "date": "2009-05-28",
+      "center": "JPL",
+      "previewUrl": "https://images-assets.nasa.gov/image/PIA12014/PIA12014~medium.jpg",
+      "pageUrl": "https://images.nasa.gov/details/PIA12014",
+      "summary": "This artist diagram compares our solar system below to the VB 10 star system. Astronomers successfully used the astrometry planet-hunting method for the first time to discover a gas planet, called VB 10b, around a very t"
+    },
+    {
+      "id": "nasa:PIA07096",
+      "category": "simulation-or-concept",
+      "viewpoint": "solar-system-flattening",
+      "source": "NASA Image & Video Library",
+      "title": "A Distant Solar System Artist Concept",
+      "date": "2004-12-09",
+      "center": "JPL",
+      "previewUrl": "https://images-assets.nasa.gov/image/PIA07096/PIA07096~medium.jpg",
+      "pageUrl": "https://images.nasa.gov/details/PIA07096",
+      "summary": "This artist concept depicts a distant hypothetical solar system, similar in age to our own. Looking inward from the system outer fringes, a ring of dusty debris can be seen, and within it, planets circling a star the siz"
+    },
+    {
+      "id": "doi:10.1103/physreve.76.016705",
+      "category": "scientific-paper",
+      "viewpoint": "peer-reviewed-science",
+      "source": "Physical Review E",
+      "title": "Symmetric four-dimensional polytope and visualization method in four, eight, and sixteen dimensions using Hopf maps",
+      "date": "2007",
+      "citedBy": 4,
+      "authors": [
+        "Eric Lewin Altschuler",
+        "Antonio Pérez-Garrido"
+      ],
+      "pageUrl": "https://doi.org/10.1103/physreve.76.016705"
+    },
+    {
+      "id": "doi:10.1103/physreva.87.013814",
+      "category": "scientific-paper",
+      "viewpoint": "peer-reviewed-science",
+      "source": "Physical Review A",
+      "title": "Four-dimensional photonic lattices and discrete tesseract solitons",
+      "date": "2013",
+      "citedBy": 60,
+      "authors": [
+        "D. Jukić",
+        "H. Buljan"
+      ],
+      "pageUrl": "https://doi.org/10.1103/physreva.87.013814"
+    },
+    {
+      "id": "doi:10.1107/s0567739473001683",
+      "category": "scientific-paper",
+      "viewpoint": "peer-reviewed-science",
+      "source": "Acta Crystallographica Section A",
+      "title": "The hyper-stereographic projection of the four-dimensional hyper-sphere",
+      "date": "1973",
+      "citedBy": 3,
+      "authors": [
+        "E. J. W. Whittaker"
+      ],
+      "pageUrl": "https://doi.org/10.1107/s0567739473001683"
+    },
+    {
+      "id": "doi:10.1007/s00025-025-02498-z",
+      "category": "scientific-paper",
+      "viewpoint": "peer-reviewed-science",
+      "source": "Results in Mathematics",
+      "title": "On the Order of Four-Dimensional Regular Polytope Numbers",
+      "date": "2025",
+      "citedBy": 0,
+      "authors": [
+        "Anji Dong",
+        "The Nguyen",
+        "Alexandru Zaharescu"
+      ],
+      "pageUrl": "https://doi.org/10.1007/s00025-025-02498-z"
+    },
+    {
+      "id": "doi:10.55959/msu0579-9392.80.2530405",
+      "category": "scientific-paper",
+      "viewpoint": "peer-reviewed-science",
+      "source": "Vestnik Moskovskogo Universiteta, Seriya 3: Fizika, Astronomiya",
+      "title": "Quantum Communication Scheme Described by a Regular Four-Dimensional Complex Polytope",
+      "date": "2025",
+      "citedBy": 0,
+      "authors": [
+        "A. Yu. Vlasov"
+      ],
+      "pageUrl": "https://doi.org/10.55959/msu0579-9392.80.2530405"
+    },
+    {
+      "id": "doi:10.3103/s0027134925700535",
+      "category": "scientific-paper",
+      "viewpoint": "peer-reviewed-science",
+      "source": "Moscow University Physics Bulletin",
+      "title": "Quantum Communication Scheme Described by a Regular Four-Dimensional Complex Polytope",
+      "date": "2025",
+      "citedBy": 0,
+      "authors": [
+        "A. Yu. Vlasov"
+      ],
+      "pageUrl": "https://doi.org/10.3103/s0027134925700535"
+    },
+    {
+      "id": "doi:10.1103/physrevd.21.3305",
+      "category": "scientific-paper",
+      "viewpoint": "peer-reviewed-science",
+      "source": "Physical Review D",
+      "title": "Gravitational effects on and of vacuum decay",
+      "date": "1980",
+      "citedBy": 1273,
+      "authors": [
+        "Sidney Coleman",
+        "Frank De Luccia"
+      ],
+      "pageUrl": "https://doi.org/10.1103/physrevd.21.3305"
+    },
+    {
+      "id": "doi:10.1103/physrevd.44.3052",
+      "category": "scientific-paper",
+      "viewpoint": "peer-reviewed-science",
+      "source": "Physical Review D",
+      "title": "Effect of gravity on false-vacuum decay rates for O(4)-symmetric bubble nucleation",
+      "date": "1991",
+      "citedBy": 27,
+      "authors": [
+        "David A. Samuel",
+        "William A. Hiscock"
+      ],
+      "pageUrl": "https://doi.org/10.1103/physrevd.44.3052"
+    },
+    {
+      "id": "doi:10.1103/physrevd.99.025002",
+      "category": "scientific-paper",
+      "viewpoint": "peer-reviewed-science",
+      "source": "Physical Review D",
+      "title": "Vacuum decay and bubble nucleation in <mml:math xmlns:mml=\"http://www.w3.org/1998/Math/MathML\" display=\"inline\"><mml:mi>f</mml:mi><mml:mo stretchy=\"false\">(</mml:mo><mml:mi>R</mml:mi><mml:mo stretchy=\"false\">)</mml:mo></mml:math> gravity",
+      "date": "2019",
+      "citedBy": 5,
+      "authors": [
+        "Borna Salehian",
+        "Hassan Firouzjahi"
+      ],
+      "pageUrl": "https://doi.org/10.1103/physrevd.99.025002"
+    },
+    {
+      "id": "doi:10.1103/physrevd.20.3168",
+      "category": "scientific-paper",
+      "viewpoint": "peer-reviewed-science",
+      "source": "Physical Review D",
+      "title": "Induced vacuum decay",
+      "date": "1979",
+      "citedBy": 40,
+      "authors": [
+        "Ian K. Affleck",
+        "Frank De Luccia"
+      ],
+      "pageUrl": "https://doi.org/10.1103/physrevd.20.3168"
+    },
+    {
+      "id": "doi:10.1007/jhep09(2022)151",
+      "category": "scientific-paper",
+      "viewpoint": "peer-reviewed-science",
+      "source": "Journal of High Energy Physics",
+      "title": "Vacuum decay and bubble nucleation in the anti-de Sitter black holes",
+      "date": "2022",
+      "citedBy": 3,
+      "authors": [
+        "Ran Li",
+        "Jin Wang"
+      ],
+      "pageUrl": "https://doi.org/10.1007/jhep09(2022)151"
+    },
+    {
+      "id": "doi:10.1103/physrevd.25.2074",
+      "category": "scientific-paper",
+      "viewpoint": "peer-reviewed-science",
+      "source": "Physical Review D",
+      "title": "Relativistic detonation waves and bubble growth in false vacuum decay",
+      "date": "1982",
+      "citedBy": 244,
+      "authors": [
+        "Paul Joseph Steinhardt"
+      ],
+      "pageUrl": "https://doi.org/10.1103/physrevd.25.2074"
+    },
+    {
+      "id": "doi:10.1103/kqzq-fnr4",
+      "category": "scientific-paper",
+      "viewpoint": "peer-reviewed-science",
+      "source": "Physical Review Letters",
+      "title": "Probing False Vacuum Decay and Bubble Nucleation in a Rydberg Atom Array",
+      "date": "2026",
+      "citedBy": 4,
+      "authors": [
+        "Yu-Xin Chao",
+        "Peiyun Ge",
+        "Zhen-Xing Hua"
+      ],
+      "pageUrl": "https://doi.org/10.1103/kqzq-fnr4"
+    },
+    {
+      "id": "doi:10.1103/physrevd.32.2049",
+      "category": "scientific-paper",
+      "viewpoint": "peer-reviewed-science",
+      "source": "Physical Review D",
+      "title": "Quantum corrections to false vacuum decay in the Coleman-Weinberg potential",
+      "date": "1985",
+      "citedBy": 1,
+      "authors": [
+        "Fred Cooper",
+        "Richard W. Haymaker",
+        "Takayuki Matsuki"
+      ],
+      "pageUrl": "https://doi.org/10.1103/physrevd.32.2049"
+    },
+    {
+      "id": "doi:10.1038/s41567-023-02345-4",
+      "category": "scientific-paper",
+      "viewpoint": "peer-reviewed-science",
+      "source": "Nature Physics",
+      "title": "False vacuum decay via bubble formation in ferromagnetic superfluids",
+      "date": "2024",
+      "citedBy": 61,
+      "authors": [
+        "A. Zenesini",
+        "A. Berti",
+        "R. Cominotti"
+      ],
+      "pageUrl": "https://doi.org/10.1038/s41567-023-02345-4"
+    },
+    {
+      "id": "doi:10.1016/0550-3213(83)90072-x",
+      "category": "scientific-paper",
+      "viewpoint": "peer-reviewed-science",
+      "source": "Nuclear Physics B",
+      "title": "Decay of the false vacuum at finite temperature",
+      "date": "1983",
+      "citedBy": 184,
+      "authors": [],
+      "pageUrl": "https://doi.org/10.1016/0550-3213(83)90072-x"
+    },
+    {
+      "id": "doi:10.1103/physrevd.76.064022",
+      "category": "scientific-paper",
+      "viewpoint": "peer-reviewed-science",
+      "source": "Physical Review D",
+      "title": "Hawking radiation from squashed Kaluza-Klein black holes: A window to extra dimensions",
+      "date": "2007",
+      "citedBy": 29,
+      "authors": [
+        "Hideki Ishihara",
+        "Jiro Soda"
+      ],
+      "pageUrl": "https://doi.org/10.1103/physrevd.76.064022"
+    },
+    {
+      "id": "doi:10.3847/1538-3881/ac24a6",
+      "category": "scientific-paper",
+      "viewpoint": "peer-reviewed-science",
+      "source": "The Astronomical Journal",
+      "title": "New Investigations of Dark-floored Pits In the Volatile Ice of Sputnik Planitia on Pluto",
+      "date": "2021",
+      "citedBy": 3,
+      "authors": [
+        "S. Alan Stern",
+        "Brian Keeney",
+        "Rachael Hoover"
+      ],
+      "pageUrl": "https://doi.org/10.3847/1538-3881/ac24a6"
+    },
+    {
+      "id": "doi:10.1038/s41586-021-04095-w",
+      "category": "scientific-paper",
+      "viewpoint": "peer-reviewed-science",
+      "source": "Nature",
+      "title": "Sublimation-driven convection in Sputnik Planitia on Pluto",
+      "date": "2021",
+      "citedBy": 16,
+      "authors": [
+        "Adrien Morison",
+        "Stéphane Labrosse",
+        "Gaël Choblet"
+      ],
+      "pageUrl": "https://doi.org/10.1038/s41586-021-04095-w"
+    },
+    {
+      "id": "doi:10.1016/j.icarus.2018.05.007",
+      "category": "scientific-paper",
+      "viewpoint": "peer-reviewed-science",
+      "source": "Icarus",
+      "title": "Primordial N2 provides a cosmochemical explanation for the existence of Sputnik Planitia, Pluto",
+      "date": "2018",
+      "citedBy": 29,
+      "authors": [
+        "Christopher R. Glein",
+        "J. Hunter Waite"
+      ],
+      "pageUrl": "https://doi.org/10.1016/j.icarus.2018.05.007"
+    },
+    {
+      "id": "doi:10.1029/2026gl121638",
+      "category": "scientific-paper",
+      "viewpoint": "peer-reviewed-science",
+      "source": "Geophysical Research Letters",
+      "title": "Localized Convection in Sputnik Planitia, Pluto",
+      "date": "2026",
+      "citedBy": 2,
+      "authors": [
+        "C. Jain",
+        "V. S. Solomatov",
+        "W. B. McKinnon"
+      ],
+      "pageUrl": "https://doi.org/10.1029/2026gl121638"
+    },
+    {
+      "id": "doi:10.1016/j.icarus.2026.117371",
+      "category": "scientific-paper",
+      "viewpoint": "peer-reviewed-science",
+      "source": "Icarus",
+      "title": "Understanding convection in Sputnik Planitia, Pluto, requires additional rheological measurements of volatile ices",
+      "date": "2027",
+      "citedBy": 0,
+      "authors": [
+        "William B. McKinnon",
+        "C. Jain",
+        "V.S. Solomatov"
+      ],
+      "pageUrl": "https://doi.org/10.1016/j.icarus.2026.117371"
+    },
+    {
+      "id": "doi:10.1016/j.icarus.2017.09.018",
+      "category": "scientific-paper",
+      "viewpoint": "peer-reviewed-science",
+      "source": "Icarus",
+      "title": "Sublimation pit distribution indicates convection cell surface velocities of ∼10 cm per year in Sputnik Planitia, Pluto",
+      "date": "2018",
+      "citedBy": 21,
+      "authors": [
+        "Peter B. Buhler",
+        "Andrew P. Ingersoll"
+      ],
+      "pageUrl": "https://doi.org/10.1016/j.icarus.2017.09.018"
+    },
+    {
+      "id": "doi:10.1038/nature20120",
+      "category": "scientific-paper",
+      "viewpoint": "peer-reviewed-science",
+      "source": "Nature",
+      "title": "Reorientation and faulting of Pluto due to volatile loading within Sputnik Planitia",
+      "date": "2016",
+      "citedBy": 77,
+      "authors": [
+        "James T. Keane",
+        "Isamu Matsuyama",
+        "Shunichi Kamata"
+      ],
+      "pageUrl": "https://doi.org/10.1038/nature20120"
+    },
+    {
+      "id": "doi:10.1029/2021je006964",
+      "category": "scientific-paper",
+      "viewpoint": "peer-reviewed-science",
+      "source": "Journal of Geophysical Research: Planets",
+      "title": "Tectonism and Enhanced Cryovolcanic Potential Around a Loaded Sputnik Planitia Basin, Pluto",
+      "date": "2021",
+      "citedBy": 15,
+      "authors": [
+        "P. J. McGovern",
+        "O. L. White",
+        "P. M. Schenk"
+      ],
+      "pageUrl": "https://doi.org/10.1029/2021je006964"
+    },
+    {
+      "id": "doi:10.1038/s41550-024-02248-1",
+      "category": "scientific-paper",
+      "viewpoint": "peer-reviewed-science",
+      "source": "Nature Astronomy",
+      "title": "Sputnik Planitia as an impactor remnant indicative of an ancient rocky mascon in an oceanless Pluto",
+      "date": "2024",
+      "citedBy": 6,
+      "authors": [
+        "Harry A. Ballantyne",
+        "Erik Asphaug",
+        "C. Adeene Denton"
+      ],
+      "pageUrl": "https://doi.org/10.1038/s41550-024-02248-1"
+    },
+    {
+      "id": "doi:10.1016/j.pepi.2026.107588",
+      "category": "scientific-paper",
+      "viewpoint": "peer-reviewed-science",
+      "source": "Physics of the Earth and Planetary Interiors",
+      "title": "Numerical determination of the nonlinear convection threshold in nitrogen ice: Application to the margins of the cellular plains in Sputnik Planitia, Pluto",
+      "date": "2026",
+      "citedBy": 1,
+      "authors": [
+        "Chhavi Jain",
+        "Viatcheslav S. Solomatov",
+        "William B. McKinnon"
+      ],
+      "pageUrl": "https://doi.org/10.1016/j.pepi.2026.107588"
+    },
+    {
+      "id": "arxiv:2612.28300v1",
+      "category": "scientific-paper-2025-2026",
+      "viewpoint": "frontier-preprint",
+      "source": "arXiv",
+      "title": "From local bubble nucleation to global conversion: real-time false-vacuum decay in three spatial dimensions",
+      "date": "2026-12-17",
+      "pageUrl": "http://arxiv.org/abs/2612.28300v1",
+      "summary": "We study thermal false-vacuum decay in three spatial dimensions using both Langevin and Hamiltonian lattice dynamics. On each trajectory we record when a growing domain first reaches a reference size (cluster crossing) a"
+    },
+    {
+      "id": "arxiv:2612.02575v1",
+      "category": "scientific-paper-2025-2026",
+      "viewpoint": "frontier-preprint",
+      "source": "arXiv",
+      "title": "Bubble nucleation at the horizon: CDL done doubly well",
+      "date": "2026-12-01",
+      "pageUrl": "http://arxiv.org/abs/2612.02575v1",
+      "summary": "For gravity-dominated vacuum decays of de Sitter (dS) space, a direct geometric interpretation of the Coleman-De Luccia transition fails to explain how bubbles of new vacuum can locally form at late times in an exponenti"
+    },
+    {
+      "id": "arxiv:2611.18794v2",
+      "category": "scientific-paper-2025-2026",
+      "viewpoint": "frontier-preprint",
+      "source": "arXiv",
+      "title": "Nonperturbative lattice simulation of the nucleation rate in thermal first-order phase transitions",
+      "date": "2026-11-13",
+      "pageUrl": "http://arxiv.org/abs/2611.18794v2",
+      "summary": "We present a nonperturbative lattice study of vacuum decay through bubble nucleation in a three-dimensional real scalar field theory at finite temperature. The vacuum decay rate is computed by combining an expanded-ensem"
+    },
+    {
+      "id": "arxiv:2609.38052v1",
+      "category": "scientific-paper-2025-2026",
+      "viewpoint": "frontier-preprint",
+      "source": "arXiv",
+      "title": "Logarithmic gravity from a very slow roll limit of inflation",
+      "date": "2026-09-29",
+      "pageUrl": "http://arxiv.org/abs/2609.38052v1",
+      "summary": "We study the inflationary no-boundary wavefunction in a ``linear-roll limit,'' in which $G_N \\to 0$ while the Hubble scale $H$ and the slope of the inflaton potential are held fixed. Although bulk graviton fluctuations a"
+    },
+    {
+      "id": "arxiv:2607.03274v2",
+      "category": "scientific-paper-2025-2026",
+      "viewpoint": "frontier-preprint",
+      "source": "arXiv",
+      "title": "False vacuum decay in long-range interacting quantum systems",
+      "date": "2026-07-03",
+      "pageUrl": "http://arxiv.org/abs/2607.03274v2",
+      "summary": "We formulate false-vacuum decay in a mixed-field Ising chain with $r^{-(1+σ)}$ interactions as a spatially nonlocal Euclidean $φ^4$ theory featuring a fractional spatial kinetic term $\\sim |q|^σ$. The nonlocal bounce is "
+    },
+    {
+      "id": "arxiv:2607.01994v1",
+      "category": "scientific-paper-2025-2026",
+      "viewpoint": "frontier-preprint",
+      "source": "arXiv",
+      "title": "False vacuum decay in a two-dimensional quantum spin system",
+      "date": "2026-07-02",
+      "pageUrl": "http://arxiv.org/abs/2607.01994v1",
+      "summary": "False vacuum decay describes the relaxation of a metastable state through the nucleation and growth of bubbles of the stable phase. Despite describing a broad variety of phenomena across different fields, the quantum ver"
+    },
+    {
+      "id": "arxiv:2606.21653v1",
+      "category": "scientific-paper-2025-2026",
+      "viewpoint": "frontier-preprint",
+      "source": "arXiv",
+      "title": "Globally Charged Vacuum Decay",
+      "date": "2026-06-19",
+      "pageUrl": "http://arxiv.org/abs/2606.21653v1",
+      "summary": "Vacuum decay at zero temperature is generically described by a real $O(4)$-symmetric Coleman bounce. When the scalar field driving the decay carries a conserved global charge, this picture changes qualitatively: the path"
+    },
+    {
+      "id": "arxiv:2605.30259v1",
+      "category": "scientific-paper-2025-2026",
+      "viewpoint": "frontier-preprint",
+      "source": "arXiv",
+      "title": "Late-time Quantum Vacuum Decay and its Cosmological Implications",
+      "date": "2026-05-28",
+      "pageUrl": "http://arxiv.org/abs/2605.30259v1",
+      "summary": "The existence of a landscape of metastable vacua raises the possibility that our Universe may have undergone quantum vacuum decay at late times. This work explores how such a transition can be tested with cosmological ob"
+    },
+    {
+      "id": "arxiv:2602.05501v2",
+      "category": "scientific-paper-2025-2026",
+      "viewpoint": "frontier-preprint",
+      "source": "arXiv",
+      "title": "Simulating first-order phase transition during inflation",
+      "date": "2026-02-05",
+      "pageUrl": "http://arxiv.org/abs/2602.05501v2",
+      "summary": "Ending the inflation by vacuum decay is considered infeasible due to the graceful exit problem. Even if considering an alternative field other than the inflaton to realize a first-order phase transition (FoPT) during inf"
+    },
+    {
+      "id": "arxiv:2601.05793v2",
+      "category": "scientific-paper-2025-2026",
+      "viewpoint": "frontier-preprint",
+      "source": "arXiv",
+      "title": "Towards Accurate Gravitational Wave Predictions: Gauge-Invariant Nucleation in the Electroweak Phase Transition",
+      "date": "2026-01-09",
+      "pageUrl": "http://arxiv.org/abs/2601.05793v2",
+      "summary": "The vacuum decay in the early Universe should be gauge-invariant. In this work, we study the gauge dependence of the vacuum decay occurring through a first-order phase transition and the associated gravitational wave pro"
+    },
+    {
+      "id": "arxiv:2512.04637v2",
+      "category": "scientific-paper-2025-2026",
+      "viewpoint": "frontier-preprint",
+      "source": "arXiv",
+      "title": "Probing False Vacuum Decay and Bubble Nucleation in a Rydberg Atom Array",
+      "date": "2025-12-04",
+      "pageUrl": "http://arxiv.org/abs/2512.04637v2",
+      "summary": "In quantum field theory (QFT), the \"vacuum\" is not just empty space but the lowest-energy state of a quantum field. If the energy landscape has multiple local minima, the local ground states are the false vacuum (FV) whi"
+    },
+    {
+      "id": "arxiv:2508.13645v1",
+      "category": "scientific-paper-2025-2026",
+      "viewpoint": "frontier-preprint",
+      "source": "arXiv",
+      "title": "Real-time bubble nucleation and growth for false vacuum decay on the lattice",
+      "date": "2025-08-19",
+      "pageUrl": "http://arxiv.org/abs/2508.13645v1",
+      "summary": "We revisit quantum false vacuum decay for the one-dimensional Ising model, focusing on the real-time nucleation and growth of true vacuum bubbles. Via matrix product state simulations, we demonstrate that for a wide rang"
+    },
+    {
+      "id": "arxiv:2506.17388v2",
+      "category": "scientific-paper-2025-2026",
+      "viewpoint": "frontier-preprint",
+      "source": "arXiv",
+      "title": "Qumode Tensor Networks for False Vacuum Decay in Quantum Field Theory",
+      "date": "2025-06-20",
+      "pageUrl": "http://arxiv.org/abs/2506.17388v2",
+      "summary": "False vacuum decay in scalar quantum field theory (QFT) is a cornerstone of early Universe cosmology and high energy physics, yet its real-time dynamics is essentially inaccessible to classical computation due to its non"
+    },
+    {
+      "id": "arxiv:2504.02829v3",
+      "category": "scientific-paper-2025-2026",
+      "viewpoint": "frontier-preprint",
+      "source": "arXiv",
+      "title": "Bubbles in a box: Eliminating edge nucleation in cold-atom simulators of vacuum decay",
+      "date": "2025-04-03",
+      "pageUrl": "http://arxiv.org/abs/2504.02829v3",
+      "summary": "The decay of metastable 'false vacuum' states via bubble nucleation plays a crucial role in many cosmological scenarios. Cold-atom analog experiments will soon provide the first empirical probes of this process, with pot"
+    },
+    {
+      "id": "arxiv:2408.06411v2",
+      "category": "scientific-paper-2025-2026",
+      "viewpoint": "frontier-preprint",
+      "source": "arXiv",
+      "title": "Thermal false vacuum decay in (1+1)-dimensions: Evidence for non-equilibrium dynamics",
+      "date": "2024-08-12",
+      "pageUrl": "http://arxiv.org/abs/2408.06411v2",
+      "summary": "We numerically study the evolution of a classical real scalar field in ${(1+1)}$ dimensions with initial conditions describing thermal fluctuations around a metastable vacuum. We track false vacuum decay in real time and"
+    },
+    {
+      "id": "arxiv:2407.06263v2",
+      "category": "scientific-paper-2025-2026",
+      "viewpoint": "frontier-preprint",
+      "source": "arXiv",
+      "title": "Thermal False Vacuum Decay Is More Than It Seems",
+      "date": "2024-07-08",
+      "pageUrl": "http://arxiv.org/abs/2407.06263v2",
+      "summary": "We study the decay of a thermally excited metastable vacuum in classical field theory using real-time numerical simulations. We find a significantly lower decay rate than predicted by standard thermal theory at moderate "
+    },
+    {
+      "id": "arxiv:2606.27200v1",
+      "category": "scientific-paper-2025-2026",
+      "viewpoint": "frontier-preprint",
+      "source": "arXiv",
+      "title": "Evidence for possible N2 basal flow beneath Pluto northern Sputnik Planitia",
+      "date": "2026-06-25",
+      "pageUrl": "http://arxiv.org/abs/2606.27200v1",
+      "summary": "Sputnik Planitia (SP) on Pluto is a large, predominantly N2 ice-filled basin with a surface area of one million square kilometers; it is among the most spectacular surface features on the planet. The northern extent of S"
+    },
+    {
+      "id": "arxiv:2408.00625v1",
+      "category": "scientific-paper-2025-2026",
+      "viewpoint": "frontier-preprint",
+      "source": "arXiv",
+      "title": "Nitrogen Loss from Pluto's Birth to the Present Day via Atmospheric Escape, Photochemical Destruction, and Impact Erosion",
+      "date": "2024-08-01",
+      "pageUrl": "http://arxiv.org/abs/2408.00625v1",
+      "summary": "We estimate the loss of nitrogen from Pluto over its lifetime, including the giant planet instability period, which we term the \"Wild Years.\" We analyze the orbital migration of 53 simulated Plutinos, which are Kuiper Be"
+    },
+    {
+      "id": "arxiv:2310.10904v2",
+      "category": "scientific-paper-2025-2026",
+      "viewpoint": "frontier-preprint",
+      "source": "arXiv",
+      "title": "Kiladze Caldera: A Possible Cryovolcano on Pluto",
+      "date": "2023-10-17",
+      "pageUrl": "http://arxiv.org/abs/2310.10904v2",
+      "summary": "In contrast with regional primarily methane composition, Kiladze and its surroundings exhibit a water-ice spectral signature that carries an ammoniated compound, similar to two other cryovolcanic sites on Pluto. The faul"
+    },
+    {
+      "id": "arxiv:2306.06350v1",
+      "category": "scientific-paper-2025-2026",
+      "viewpoint": "frontier-preprint",
+      "source": "arXiv",
+      "title": "N$_2$ accretion, metamorphism of organic nitrogen, or both processes likely contributed to the origin of Pluto's N$_2$",
+      "date": "2023-06-10",
+      "pageUrl": "http://arxiv.org/abs/2306.06350v1",
+      "summary": "N$_2$ plays a profound role in supporting processes on the surface and in the atmosphere of Pluto, yet the origin of Pluto's N$_2$ remains a mystery. However, this may begin to change as the $^{14}$N/$^{15}$N ratio of N$"
+    },
+    {
+      "id": "arxiv:2212.00880v1",
+      "category": "scientific-paper-2025-2026",
+      "viewpoint": "frontier-preprint",
+      "source": "arXiv",
+      "title": "Dynamic reorientation of tidally locked bodies: application to Pluto",
+      "date": "2022-12-01",
+      "pageUrl": "http://arxiv.org/abs/2212.00880v1",
+      "summary": "Planets and moons reorient in space due to mass redistribution associated with various types of internal and external processes. While the equilibrium orientation of a tidally locked body is well understood, much less ex"
+    },
+    {
+      "id": "arxiv:2110.00662v1",
+      "category": "scientific-paper-2025-2026",
+      "viewpoint": "frontier-preprint",
+      "source": "arXiv",
+      "title": "Evaluation of short-term temporal evolution of Pluto's surface composition from 2014-2017 with APO/TripleSpec",
+      "date": "2021-10-01",
+      "pageUrl": "http://arxiv.org/abs/2110.00662v1",
+      "summary": "In this work we present the results of a spectral observing campaign of Pluto to search for temporal changes in surface composition on 1- to 3-year timescales. Near-infrared spectra of Pluto were obtained from June 2014 "
+    },
+    {
+      "id": "arxiv:2109.11479v1",
+      "category": "scientific-paper-2025-2026",
+      "viewpoint": "frontier-preprint",
+      "source": "arXiv",
+      "title": "New Constraints on Pluto's Sputnik Planitia Ice Sheet from a Coupled Reorientation-Climate Model",
+      "date": "2021-09-23",
+      "pageUrl": "http://arxiv.org/abs/2109.11479v1",
+      "summary": "We present a coupled reorientation and climate model, to understand how true polar wander (TPW) and atmospheric condensation worked together to create the Sputnik Planitia (SP) ice sheet and reorient it to its present-da"
+    },
+    {
+      "id": "arxiv:2109.01025v1",
+      "category": "scientific-paper-2025-2026",
+      "viewpoint": "frontier-preprint",
+      "source": "arXiv",
+      "title": "New Investigations of Dark Floored Pits in the Volatile Ice of Sputnik Planitia on Pluto",
+      "date": "2021-09-02",
+      "pageUrl": "http://arxiv.org/abs/2109.01025v1",
+      "summary": "Sputnik Planitia, Pluto's gigantic ice glacier, hosts numerous scientific mysteries, including the presence of thousands of elongated pit structures. We examine various attributes of these pit structures in New Horizons "
+    },
+    {
+      "id": "arxiv:2011.04737v4",
+      "category": "scientific-paper-2025-2026",
+      "viewpoint": "frontier-preprint",
+      "source": "arXiv",
+      "title": "Study of Pluto's Atmosphere Based on 2020 Stellar Occultation Light Curve Results",
+      "date": "2020-11-09",
+      "pageUrl": "http://arxiv.org/abs/2011.04737v4",
+      "summary": "On 6 Jun 2020, Pluto's stellar occultation was successfully observed at a ground-based observatory and Pluto's atmospheric parameters were investigated. We used an atmospheric model of Pluto (DO15), assuming a spherical "
+    },
+    {
+      "id": "arxiv:2008.10716v1",
+      "category": "scientific-paper-2025-2026",
+      "viewpoint": "frontier-preprint",
+      "source": "arXiv",
+      "title": "Modeling Pluto's Minimum Pressure: Implications for Haze Production",
+      "date": "2020-08-24",
+      "pageUrl": "http://arxiv.org/abs/2008.10716v1",
+      "summary": "Pluto has a heterogeneous surface, despite a global haze deposition rate of ~1 micrometer per orbit (Cheng et al., 2017; Grundy et al., 2018). While there could be spatial variation in the deposition rate, this has not y"
+    },
+    {
+      "id": "arxiv:2005.09189v1",
+      "category": "scientific-paper-2025-2026",
+      "viewpoint": "frontier-preprint",
+      "source": "arXiv",
+      "title": "Evidence for a rapid decrease in Pluto's atmospheric pressure revealed by a stellar occultation in 2019",
+      "date": "2020-05-19",
+      "pageUrl": "http://arxiv.org/abs/2005.09189v1",
+      "summary": "We report observations of a stellar occultation by Pluto on 2019 July 17. A single-chord high-speed (time resolution $= 2\\,$s) photometry dataset was obtained with a CMOS camera mounted on the Tohoku University 60 cm tel"
+    },
+    {
+      "id": "arxiv:1912.02333v1",
+      "category": "scientific-paper-2025-2026",
+      "viewpoint": "frontier-preprint",
+      "source": "arXiv",
+      "title": "Distribution and Energy Balance of Pluto's Nitrogen Ice, as seen by New Horizons in 2015",
+      "date": "2019-12-05",
+      "pageUrl": "http://arxiv.org/abs/1912.02333v1",
+      "summary": "Pluto's surface is geologically complex because of volatile ices that are mobile on seasonal and longer time scales. Here we analyzed New Horizons LEISA spectral data to globally map the nitrogen ice, including nitrogen "
+    },
+    {
+      "id": "arxiv:1910.08833v1",
+      "category": "scientific-paper-2025-2026",
+      "viewpoint": "frontier-preprint",
+      "source": "arXiv",
+      "title": "Plutos Far Side",
+      "date": "2019-10-19",
+      "pageUrl": "http://arxiv.org/abs/1910.08833v1",
+      "summary": "The New Horizons spacecraft provided near global observations of Pluto that far exceed the resolution of Earth-based data sets. Most Pluto New Horizons analysis hitherto has focused on the encounter hemisphere of Pluto ("
+    },
+    {
+      "id": "arxiv:1903.05574v1",
+      "category": "scientific-paper-2025-2026",
+      "viewpoint": "frontier-preprint",
+      "source": "arXiv",
+      "title": "Reorientation of Sputnik Planitia implies a Subsurface Ocean on Pluto",
+      "date": "2019-03-13",
+      "pageUrl": "http://arxiv.org/abs/1903.05574v1",
+      "summary": "The deep nitrogen-covered Sputnik Planitia (SP; informal name) basin on Pluto is located very close to the longitude of Pluto's tidal axis[1] and may be an impact feature [2], by analogy with other large basins in the so"
+    },
+    {
+      "id": "arxiv:1903.03728v1",
+      "category": "scientific-paper-2025-2026",
+      "viewpoint": "frontier-preprint",
+      "source": "arXiv",
+      "title": "Pluto's Haze as a Surface Material",
+      "date": "2019-03-09",
+      "pageUrl": "http://arxiv.org/abs/1903.03728v1",
+      "summary": "Pluto's atmospheric haze settles out rapidly compared with geological timescales. It needs to be accounted for as a surface material, distinct from Pluto's icy bedrock and from the volatile ices that migrate via sublimat"
+    },
+    {
+      "id": "arxiv:1903.02315v1",
+      "category": "scientific-paper-2025-2026",
+      "viewpoint": "frontier-preprint",
+      "source": "arXiv",
+      "title": "Pluto's lower atmosphere and pressure evolution from ground-based stellar occultations, 1988-2016",
+      "date": "2019-03-06",
+      "pageUrl": "http://arxiv.org/abs/1903.02315v1",
+      "summary": "Context. Pluto's tenuous nitrogen (N2) atmosphere undergoes strong seasonal effects due to high obliquity and orbital eccentricity, and has been recently (July 2015) observed by the New Horizons spacecraft. Goals are (i)"
+    }
+  ]
+}

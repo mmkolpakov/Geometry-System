@@ -1,4 +1,4 @@
-# Ephemeris v33.3.0 — UX/UI Contract Matrix
+# Ephemeris v33.4.0 — UX/UI Contract Matrix
 
 Authoritative specification for HUD hierarchy, unified global controls, dual-audience clarity (Grade 8 intuition + MIPT/MIT quantitative rigor), localization, and responsive layout across all 10 acts.
 
