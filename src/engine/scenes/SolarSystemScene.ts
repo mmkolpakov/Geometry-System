@@ -73,6 +73,14 @@ export class SolarSystemScene implements ISceneController {
     this.group.add(new THREE.PointLight("#ffeed4", 2.75, 0, 0.34));
 
     this.planets = new SolarPlanetBuilder(this.group, ctx, this.targets);
+    // Start Jupiter with the GRS-facing longitude visible. The source map places the oval at u~0.53.
+    const jupiterSurface = this.planets.planetSurfaces.get("jupiter");
+    if (jupiterSurface) {
+      jupiterSurface.rotation.y = -0.53 * Math.PI * 2;
+      if (jupiterSurface.material instanceof THREE.ShaderMaterial) {
+        jupiterSurface.material.uniforms.uPlanetKind.value = 2;
+      }
+    }
     this.group.add(this.earthInertialGroup);
     // Physically motivated cool blue Earthshine bounce fill for LEO/MEO stations & space elevators
     const earthshineFill = new THREE.PointLight("#7eb6ff", 0.42, 1.35, 1.4);

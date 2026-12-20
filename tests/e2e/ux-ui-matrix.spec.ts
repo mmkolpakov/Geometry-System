@@ -88,7 +88,8 @@ test.describe("Ephemeris v22.0 UX/UI & Controls Matrix Contracts", () => {
       await page.goto(`/?lang=ru&act=${actId}&depth=L2`);
       await expect(page.getByTestId("global-transport-dock")).toBeVisible();
       await expect(page.getByTestId("hud-expand-button")).toBeVisible();
-      await expect(page.getByTestId("mobile-tomoko-launcher")).toBeVisible();
+      await expect(page.getByTestId("tomoko-toggle-button")).toBeVisible();
+      await expect(page.getByTestId("tomoko-toggle-button")).toHaveCount(1);
 
       const collapsedOverflow = await page.evaluate(
         () => document.documentElement.scrollWidth - document.documentElement.clientWidth,

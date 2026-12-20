@@ -76,6 +76,8 @@ export function TomokoNarratorPanel() {
     locale,
     text: spokenText,
     enabled: tomokoOpen && voiceEnabled,
+    actId: currentAct.id,
+    isGreeting: activeHintIdx === null,
   });
 
   // Reset active hint & trigger organic speech cadence on act/depth change or opening
@@ -92,7 +94,7 @@ export function TomokoNarratorPanel() {
 
   // Show honest notice ONLY if the OS actually reports synthesis failure after user click
   useEffect(() => {
-    if (voiceEnabled && speech.status === "no-voices") {
+    if (voiceEnabled && speech.status === "no-voices" && !speech.bundledAvailable && activeHintIdx !== null) {
       setVoiceEnabled(false);
       writeStringStorage("ephemeris:tomoko:voice", "0");
       setVoiceNotice(true);
@@ -113,7 +115,7 @@ export function TomokoNarratorPanel() {
     if (next) {
       // Synchronous user-gesture invocation works on mobile Safari/Chrome even when getVoices() is initially empty
       const started = speech.speakNow(spokenText);
-      if (!started) {
+      if (!started && activeHintIdx !== null) {
         setVoiceEnabled(false);
         writeStringStorage("ephemeris:tomoko:voice", "0");
         setVoiceNotice(true);

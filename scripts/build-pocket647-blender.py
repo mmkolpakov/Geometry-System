@@ -192,9 +192,9 @@ def generate_atlas(size=ATLAS_SIZE):
     place(
         "meadow",
         np.stack([
-            0.22 + blades * 0.72 + clover * 0.03,
-            0.39 + blades * 0.95 + clover * 0.02,
-            0.13 + blades * 0.42,
+            0.16 + blades * 0.48 + clover * 0.02,
+            0.29 + blades * 0.62 + clover * 0.018,
+            0.105 + blades * 0.30,
         ], axis=-1),
         0.91 + noise_soft * 0.03,
         0.0,
@@ -244,7 +244,7 @@ def generate_atlas(size=ATLAS_SIZE):
             0.75 + st_var - rain_streak - damp_base * 0.92,
             0.66 + st_var * 0.9 - rain_streak - damp_base * 0.85,
         ], axis=-1),
-        0.89 + noise_soft * 0.04,
+        0.86 + noise_soft * 0.04,
         0.0,
         noise_med * 0.52 + noise_soft * 0.22,
         n_strength=0.48,
@@ -283,7 +283,7 @@ def generate_atlas(size=ATLAS_SIZE):
     place(
         "timber",
         np.stack([0.27 + t_base, 0.175 + t_base * 0.72, 0.105 + t_base * 0.48], axis=-1),
-        np.where(plank_seam, 0.95, 0.78 + noise_soft * 0.06),
+        np.where(plank_seam, 0.95, 0.80 + noise_soft * 0.05),
         0.0,
         np.where(plank_seam, -0.58, t_grain * 2.2 + noise_soft * 0.25),
         n_strength=0.72,
@@ -303,7 +303,7 @@ def generate_atlas(size=ATLAS_SIZE):
     place(
         "stone",
         np.stack([0.46 + stp - st_moss * 0.08, 0.43 + stp + st_moss * 0.08, 0.375 + stp - st_moss * 0.06], axis=-1),
-        np.where(st_mortar, 0.96, 0.86 + noise_soft * 0.06),
+        np.where(st_mortar, 0.96, 0.88 + noise_soft * 0.05),
         0.0,
         np.where(st_mortar, -0.78, noise_med * 0.95 + noise_soft * 0.35),
         n_strength=0.88,
@@ -345,8 +345,8 @@ def generate_atlas(size=ATLAS_SIZE):
     place(
         "obsidian",
         np.stack([0.045 + ob_g, 0.048 + ob_g, 0.056 + ob_g], axis=-1),
-        0.30 + noise_soft * 0.04,
-        0.78,
+        0.32 + noise_soft * 0.04,
+        0.0,
         ob_g * 0.55,
         n_strength=0.36,
     )
@@ -770,13 +770,13 @@ def build_organic_landscape(mat):
 
     # Full-scale deciduous orchard & oak trees framing the farmhouse & valley (real architectural height h=0.44..0.64!)
     trees = [
-        (-0.92, 0.54, 0.62, "foliage"),
-        (-0.74, 0.78, 0.50, "foliage2"),
-        (-0.30, 0.80, 0.44, "foliage"),
-        (0.76, 0.64, 0.58, "foliage2"),
-        (0.92, 0.22, 0.48, "foliage"),
-        (0.84, -0.44, 0.44, "foliage2"),
-        (-0.96, -0.06, 0.46, "foliage2"),
+        (-1.14, 0.78, 0.58, "foliage"),
+        (-1.15, -0.42, 0.50, "foliage2"),
+        (1.04, 0.78, 0.58, "foliage2"),
+        (1.08, 0.14, 0.48, "foliage"),
+        (1.04, -0.62, 0.44, "foliage2"),
+        (-1.12, -0.78, 0.46, "foliage2"),
+        (1.12, 0.98, 0.46, "foliage"),
     ]
     for ti, (tx, ty, h, f_tile) in enumerate(trees):
         gz = island_height(tx, ty) - 0.015

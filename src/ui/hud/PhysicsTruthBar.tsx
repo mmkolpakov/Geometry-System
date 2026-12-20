@@ -1,4 +1,4 @@
-import { FlaskConical, RotateCcw, X } from "lucide-react";
+import { Gauge, RotateCcw, X } from "lucide-react";
 import { useShallow } from "zustand/react/shallow";
 import { useObservatoryStore, type Locale } from "../../state/observatoryStore";
 
@@ -110,7 +110,7 @@ export function PhysicsTruthBar() {
       className="pointer-events-auto mx-auto mt-1 flex max-w-full flex-wrap items-center justify-center gap-x-2.5 gap-y-1 rounded-xl border border-cyan/45 bg-slate-950/85 px-2.5 py-1 font-mono-tabular text-[11px] text-cyan-bright shadow-lg backdrop-blur-md"
     >
       <span className="inline-flex items-center gap-1 font-semibold tracking-wider text-cyan">
-        <FlaskConical size={12} />
+        <Gauge size={12} />
         {copy.badge}
       </span>
       <span className="hidden text-ink-muted sm:inline">·</span>

@@ -301,12 +301,12 @@ const HILLS_SKIRT_FRAGMENT = /* glsl */ `
     // Seamless transition from sanctuary GLB meadow turf (r ~ 1.15) into countryside parcels
     float sqEdge = max(abs(p.x), abs(p.y));
     float nearSeam = 1.0 - smoothstep(1.05, 3.3, sqEdge + (grain - 0.5) * 0.42);
-    vec3 sanctuaryTurf = vec3(0.095, 0.215, 0.055) * (0.84 + 0.32 * grain);
-    vec3 moss = vec3(0.075, 0.155, 0.045);
-    vec3 clover = vec3(0.145, 0.285, 0.072);
-    vec3 pasture = vec3(0.285, 0.355, 0.105);
-    vec3 wheat = vec3(0.56, 0.405, 0.135);
-    vec3 cypress = vec3(0.042, 0.105, 0.040);
+    vec3 sanctuaryTurf = vec3(0.070, 0.145, 0.050) * (0.86 + 0.24 * grain);
+    vec3 moss = vec3(0.060, 0.115, 0.045);
+    vec3 clover = vec3(0.115, 0.205, 0.072);
+    vec3 pasture = vec3(0.235, 0.285, 0.115);
+    vec3 wheat = vec3(0.48, 0.355, 0.145);
+    vec3 cypress = vec3(0.035, 0.075, 0.034);
 
     vec3 farCol = mix(clover, pasture, smoothstep(0.18, 0.82, meadow));
     farCol = mix(farCol, moss, hollow * 0.65);
@@ -484,7 +484,7 @@ const OAK_FOLIAGE_FRAGMENT = /* glsl */ `
     // Smooth wrapped canopy lighting + interior self-shadow AO + sunlit subsurface translucency
     float ndl = dot(N, L);
     float wrapDiff = clamp((ndl + 0.36) / 1.36, 0.0, 1.0);
-    float ao = mix(0.34, 1.06, clamp(vCanopyAo, 0.0, 1.0));
+    float ao = mix(0.24, 0.92, clamp(vCanopyAo, 0.0, 1.0));
     float sss = safePow(max(0.0, dot(V, -L)), 2.6) * (0.32 + 0.68 * vCanopyAo) * (0.45 + 0.55 * wrapDiff);
     vec3 H = safeNormalize(V + L, vec3(0.0, 1.0, 0.0));
     float leafSheen = safePow(max(0.0, dot(N, H)), 24.0) * 0.075 * vCanopyAo;
@@ -506,7 +506,7 @@ const OAK_FOLIAGE_FRAGMENT = /* glsl */ `
 
 function createOakLeafSprayTexture(): THREE.Texture {
   if (typeof document === "undefined") {
-    const data = new Uint8Array([92, 138, 64, 255]);
+    const data = new Uint8Array([63, 82, 43, 255]);
     const fallback = new THREE.DataTexture(data, 1, 1, THREE.RGBAFormat);
     fallback.needsUpdate = true;
     return fallback;
@@ -517,7 +517,7 @@ function createOakLeafSprayTexture(): THREE.Texture {
   canvas.height = size;
   const c = canvas.getContext("2d");
   if (!c) {
-    const data = new Uint8Array([92, 138, 64, 255]);
+    const data = new Uint8Array([63, 82, 43, 255]);
     const fallback = new THREE.DataTexture(data, 1, 1, THREE.RGBAFormat);
     fallback.needsUpdate = true;
     return fallback;
@@ -555,9 +555,9 @@ function createOakLeafSprayTexture(): THREE.Texture {
     c.save();
     c.translate(cx, cy);
     c.rotate(ang);
-    const hue = 84 + rand() * 28;
-    const sat = 36 + rand() * 18;
-    const baseL = 24 + lightBoost * 16 + rand() * 8;
+    const hue = 76 + rand() * 28;
+    const sat = 24 + rand() * 16;
+    const baseL = 17 + lightBoost * 14 + rand() * 7;
     const grad = c.createLinearGradient(0, 0, len, 0);
     grad.addColorStop(0, `hsl(${hue - 4}, ${sat}%, ${Math.max(14, baseL - 7)}%)`);
     grad.addColorStop(0.55, `hsl(${hue}, ${sat + 4}%, ${baseL + 4}%)`);
@@ -989,7 +989,7 @@ export class PocketUniverseScene implements ISceneController {
     });
 
     const wheatCount = ctx.isSoftwareRenderer ? 420 : 1150;
-    const wheatGeo = buildCrossBladeGeometry(0.115, 0.014);
+    const wheatGeo = buildCrossBladeGeometry(0.13, 0.0075);
     this.wheatInstanced = new THREE.InstancedMesh(wheatGeo, this.floraMat, wheatCount);
     const dummy = new THREE.Object3D();
     const tmpCol = new THREE.Color();
@@ -1013,7 +1013,7 @@ export class PocketUniverseScene implements ISceneController {
       dummy.scale.set(s, s * (0.85 + nextRand() * 0.35), s);
       dummy.updateMatrix();
       this.wheatInstanced.setMatrixAt(i, dummy.matrix);
-      tmpCol.setHSL(0.105 + nextRand() * 0.025, 0.68, 0.48 + nextRand() * 0.16);
+      tmpCol.setHSL(0.105 + nextRand() * 0.025, 0.42, 0.40 + nextRand() * 0.14);
       this.wheatInstanced.setColorAt(i, tmpCol);
     }
     this.wheatInstanced.instanceMatrix.needsUpdate = true;
@@ -1021,7 +1021,7 @@ export class PocketUniverseScene implements ISceneController {
     this.sanctuaryGroup.add(this.wheatInstanced);
 
     const grassCount = ctx.isSoftwareRenderer ? 620 : 2100;
-    const grassGeo = buildCrossBladeGeometry(0.068, 0.017);
+    const grassGeo = buildCrossBladeGeometry(0.074, 0.0075);
     this.grassInstanced = new THREE.InstancedMesh(grassGeo, this.floraMat, grassCount);
     let placedGrass = 0;
     let attempts = 0;
@@ -1058,8 +1058,10 @@ export class PocketUniverseScene implements ISceneController {
         tmpCol.setHSL(0.13 + nextRand() * 0.02, 0.75, 0.68); // warm buttercup
       } else if (flowerRoll > 0.93) {
         tmpCol.setHSL(0.16, 0.22, 0.78); // soft white chamomile
+      } else if (flowerRoll < 0.18) {
+        tmpCol.setHSL(0.105 + nextRand() * 0.035, 0.42, 0.34 + nextRand() * 0.16);
       } else {
-        tmpCol.setHSL(0.23 + nextRand() * 0.065, 0.42 + nextRand() * 0.18, 0.22 + nextRand() * 0.15);
+        tmpCol.setHSL(0.20 + nextRand() * 0.075, 0.28 + nextRand() * 0.16, 0.18 + nextRand() * 0.14);
       }
       this.grassInstanced.setColorAt(placedGrass, tmpCol);
       placedGrass++;
@@ -1086,13 +1088,13 @@ export class PocketUniverseScene implements ISceneController {
 
     // Exact match to trees[] in scripts/build-pocket647-blender.py (Blender Z-up -> Three.js Y-up: z = -y_b)
     const oakTrees: [number, number, number, number][] = [
-      [-0.92, 0.54, 0.62, 0],
-      [-0.74, 0.78, 0.50, 1],
-      [-0.30, 0.80, 0.44, 0],
-      [0.76, 0.64, 0.58, 1],
-      [0.92, 0.22, 0.48, 0],
-      [0.84, -0.44, 0.44, 1],
-      [-0.96, -0.06, 0.46, 1],
+      [-1.14, 0.78, 0.58, 0],
+      [-1.15, -0.42, 0.50, 1],
+      [1.04, 0.78, 0.58, 1],
+      [1.08, 0.14, 0.48, 0],
+      [1.04, -0.62, 0.44, 1],
+      [-1.12, -0.78, 0.46, 1],
+      [1.12, 0.98, 0.46, 0],
     ];
     const perLobe = ctx.isSoftwareRenderer ? 22 : 38;
     const gardenHerbCount = 64;
@@ -1120,7 +1122,7 @@ export class PocketUniverseScene implements ISceneController {
 
       // 4 primary forked bough lobes + 1 sunlit apex lobe matching Blender's connected add_bm_limb tips
       const lobes: [number, number, number, number][] = [
-        [tx + leanX * 1.2, gz + h * 0.88, -(tyB + leanYB * 1.2), h * 0.27],
+        [tx + leanX * 1.2, gz + h * 0.88, -(tyB + leanYB * 1.2), h * 0.19],
       ];
       for (let bi = 0; bi < 4; bi++) {
         const ba = ti * 1.35 + bi * (Math.PI * 0.5) + 0.28 * Math.sin(bi + ti);
@@ -1128,7 +1130,7 @@ export class PocketUniverseScene implements ISceneController {
         const btx = tx + leanX + Math.cos(ba) * blen * 0.86;
         const btyB = tyB + leanYB + Math.sin(ba) * blen * 0.86;
         const btz = gz + h * 0.54 + blen * 0.54;
-        lobes.push([btx, btz, -btyB, h * 0.255]);
+        lobes.push([btx, btz, -btyB, h * 0.18]);
       }
 
       for (const [lx, ly, lz, lRad] of lobes) {
@@ -1148,7 +1150,7 @@ export class PocketUniverseScene implements ISceneController {
             nextRand() * Math.PI * 2,
             (nextRand() - 0.5) * 0.85,
           );
-          const sc = (0.76 + nextRand() * 0.62) * (h / 0.52);
+          const sc = (0.58 + nextRand() * 0.34) * (h / 0.52);
           dummy.scale.set(sc, sc * (0.85 + nextRand() * 0.3), sc);
           dummy.updateMatrix();
           this.oakFoliageInstanced.setMatrixAt(fIdx, dummy.matrix);
@@ -1169,9 +1171,9 @@ export class PocketUniverseScene implements ISceneController {
           // Rich natural deciduous palette: deep moss-olive shadows -> warm golden-green sunlit crown tips
           const hueBase = variant === 0 ? 0.255 : 0.215;
           const hueShift = (nextRand() - 0.5) * 0.045 - canopyAoArr[fIdx] * 0.025;
-          const sat = 0.40 + nextRand() * 0.16;
-          const lum = 0.48 + canopyAoArr[fIdx] * 0.34 + (nextRand() - 0.5) * 0.12;
-          tmpCol.setHSL(hueBase + hueShift, sat, Math.min(0.88, Math.max(0.32, lum)));
+          const sat = 0.25 + nextRand() * 0.12;
+          const lum = 0.30 + canopyAoArr[fIdx] * 0.26 + (nextRand() - 0.5) * 0.08;
+          tmpCol.setHSL(hueBase + hueShift, sat, Math.min(0.64, Math.max(0.20, lum)));
           this.oakFoliageInstanced.setColorAt(fIdx, tmpCol);
           fIdx++;
         }
@@ -1202,12 +1204,12 @@ export class PocketUniverseScene implements ISceneController {
 
     // Soft pastoral shrubs & ferns tucking the cottage plinth, bridge abutments & pasture fence into the meadow
     const bushCenters: [number, number, number][] = [
-      [-0.84, -0.10, 0.11],
-      [-0.24, -0.36, 0.10],
-      [-0.31, 0.02, 0.09],
-      [0.21, 0.04, 0.10],
-      [-0.86, 0.24, 0.11],
-      [0.64, -0.52, 0.12],
+      [-1.08, -0.48, 0.10],
+      [-1.08, 0.68, 0.10],
+      [1.02, 0.58, 0.10],
+      [1.08, -0.18, 0.09],
+      [1.02, -0.76, 0.10],
+      [0.72, -0.78, 0.09],
     ];
     const perBush = Math.floor(hedgeBushCount / bushCenters.length);
     for (const [bx, bz, brad] of bushCenters) {
@@ -1267,7 +1269,7 @@ export class PocketUniverseScene implements ISceneController {
     );
     this.sanctuaryGroup.add(this.pollenPoints);
 
-    const smokeN = 26;
+    const smokeN = 34;
     const smokeGeo = new THREE.BufferGeometry();
     smokeGeo.setAttribute("position", new THREE.BufferAttribute(new Float32Array(smokeN * 3), 3));
     this.smokePoints = new THREE.Points(
@@ -1275,9 +1277,9 @@ export class PocketUniverseScene implements ISceneController {
       new THREE.PointsMaterial({
         color: "#ece9e2",
         map: ctx.assets.coronaTex,
-        size: 0.095,
+        size: 0.12,
         transparent: true,
-        opacity: 0.22,
+        opacity: 0.14,
         depthWrite: false,
       }),
     );
@@ -1635,15 +1637,15 @@ export class PocketUniverseScene implements ISceneController {
     // Gentle hearth chimney smoke curl & sunlit pollen drift (portal3d only)
     if (isPortal) {
       const smkAttr = this.smokePoints.geometry.getAttribute("position") as THREE.BufferAttribute;
-      const chimX = -0.65;
-      const chimZ = -0.29;
-      const chimY = islandGroundY(chimX, chimZ) + 0.565;
+      const chimX = -0.67;
+      const chimZ = -0.295;
+      const chimY = islandGroundY(-0.52, 0.22) - 0.012 + 0.625;
       for (let i = 0; i < smkAttr.count; i++) {
         const ph = (elapsed * 0.16 + i / smkAttr.count) % 1;
         smkAttr.setXYZ(
           i,
           chimX + ph * 0.26 + Math.sin(elapsed * 0.9 + i * 0.7) * 0.025 * ph,
-          chimY + ph * 0.44,
+          chimY + ph * 0.50,
           chimZ + ph * 0.09 + Math.cos(elapsed * 0.8 + i) * 0.02 * ph,
         );
       }

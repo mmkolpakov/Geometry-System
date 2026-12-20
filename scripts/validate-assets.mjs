@@ -17,6 +17,7 @@ const MAX_DIST_BYTES = 22_000_000;
 const MODELS_DIR = "public/models";
 const TEXTURES_DIR = "public/textures";
 const AUDIO_TRACKS_DIR = "public/audio/tracks";
+const AUDIO_VOICE_DIR = "public/audio/voice";
 const REQUIRED_GLBS = [
   "iss.glb",
   "jwst.glb",
@@ -85,6 +86,11 @@ const REQUIRED_TRACKS = [
   "droplet-menace.mp3",
   "bunker-requiem.mp3",
   "arrival-eternity.mp3",
+];
+const VOICE_LOCALES = ["ru", "en", "zh-CN"];
+const VOICE_ACTS = [
+  "red-coast", "three-suns", "surface-sky", "droplet-qcd", "dark-forest",
+  "photoid-time", "geometry-cosmos", "dimensions", "pocket-universe", "redemption-time",
 ];
 const DRACO_FILES = ["public/draco/draco_decoder.wasm", "public/draco/draco_wasm_wrapper.js"];
 const REQUIRED_CONTRACTS = [
@@ -240,6 +246,21 @@ for (const tr of REQUIRED_TRACKS) {
     }
   }
 }
+let voiceCount = 0;
+for (const locale of VOICE_LOCALES) {
+  for (const act of VOICE_ACTS) {
+    const file = `${act}.mp3`;
+    const p = join(AUDIO_VOICE_DIR, locale, file);
+    const distPath = join("dist/audio/voice", locale, file);
+    if (existsSync(p)) {
+      if (statSync(p).size < 1_000) throw new Error(`Tomoko voice clip is truncated: ${p}`);
+      voiceCount++;
+      if (!existsSync(distPath) || statSync(distPath).size < 1_000) {
+        throw new Error(`Missing copied Tomoko voice clip: ${distPath}`);
+      }
+    }
+  }
+}
 
 // Fail if Vite accidentally bundled duplicate Three.js Draco JS/WASM chunks into dist/assets/
 const distAssetsDir = "dist/assets";
@@ -278,10 +299,11 @@ const manifest = {
   models: modelManifest,
   texturesCount: referencedTextures.size + 2,
   audioCount: REQUIRED_TRACKS.length,
+  voiceCount,
 };
 writeFileSync("dist/build-manifest.json", JSON.stringify(manifest, null, 2));
 
 console.log(
   `[validate-assets] OK: ${modelFiles.length} GLBs (${totalPrimitives} primitives, draco=${needsDraco}, meshopt=${needsMeshopt}, duplicateDecoderBytes=${duplicateDecoderBytes}), ` +
-    `${referencedTextures.size + 2} textures + ${REQUIRED_TRACKS.length} MP3s verified, dist=${(distBytes / 1_000_000).toFixed(2)} MB <= ${(MAX_DIST_BYTES / 1_000_000).toFixed(2)} MB`,
+    `${referencedTextures.size + 2} textures + ${REQUIRED_TRACKS.length} tracks + ${voiceCount} Tomoko voices verified, dist=${(distBytes / 1_000_000).toFixed(2)} MB <= ${(MAX_DIST_BYTES / 1_000_000).toFixed(2)} MB`,
 );

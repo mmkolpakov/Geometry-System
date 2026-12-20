@@ -37,7 +37,7 @@ function measureLoudnormPass1(wavPath) {
       "-i",
       wavPath,
       "-af",
-      "loudnorm=I=-17:TP=-1.8:LRA=11:print_format=json",
+      "loudnorm=I=-14:TP=-1.5:LRA=9:print_format=json",
       "-f",
       "null",
       "-",
@@ -127,7 +127,7 @@ for (const name of TRACKS) {
   const mp3 = join(OUT_DIR, `${name}.mp3`);
   const stats = measureLoudnormPass1(wav);
   const af = [
-    "loudnorm=I=-17:TP=-1.8:LRA=11",
+    "loudnorm=I=-14:TP=-1.5:LRA=9",
     `measured_I=${stats.input_i}`,
     `measured_LRA=${stats.input_lra}`,
     `measured_TP=${stats.input_tp}`,
@@ -153,8 +153,8 @@ for (const name of TRACKS) {
       "2",
       "-c:a",
       "libmp3lame",
-      "-q:a",
-      "5",
+      "-b:a",
+      "112k",
       "-joint_stereo",
       "1",
       mp3,
@@ -179,7 +179,7 @@ for (const name of TRACKS) {
     Number.isFinite(q.crest) && q.crest >= 4.2 &&
     Number.isFinite(q.peakDb) && q.peakDb <= -1.0 &&
     Number.isFinite(q.flatFactor) && q.flatFactor <= 0.5 &&
-    Number.isFinite(q.lufs) && q.lufs >= -21.0 && q.lufs <= -15.0;
+    Number.isFinite(q.lufs) && q.lufs >= -15.0 && q.lufs <= -13.0;
   const tag = ok ? "PASS" : "FAIL";
   console.log(
     `  [${tag}] ${name}.mp3: ${(sz / 1_000_000).toFixed(2)} MB | crest=${q.crest.toFixed(2)} | peak=${q.peakDb.toFixed(2)} dBFS | flat=${q.flatFactor.toFixed(4)} | I=${q.lufs.toFixed(1)} LUFS | LRA=${q.lra.toFixed(1)} LU`,

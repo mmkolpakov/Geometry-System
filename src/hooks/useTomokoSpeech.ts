@@ -1,16 +1,19 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { setGlobalVoiceDucking } from "../engine/cosmicAudio";
-import type { Locale } from "../state/observatoryStore";
+import type { ActId, Locale } from "../state/observatoryStore";
 
 type TomokoSpeechOptions = {
   locale: Locale;
   text: string;
   enabled: boolean;
+  actId: ActId;
+  isGreeting: boolean;
 };
 
 export type TomokoSpeechResult = {
   supported: boolean;
   hasVoices: boolean;
+  bundledAvailable: boolean;
   active: boolean;
   status: "ready" | "speaking" | "no-voices";
   speakNow: (overrideText?: string) => boolean;
@@ -18,13 +21,11 @@ export type TomokoSpeechResult = {
 };
 
 const VOICE_LOAD_TIMEOUT_MS = 750;
-
 const PREFERRED_LANGUAGES: Record<Locale, readonly string[]> = {
   ru: ["ru-RU"],
   en: ["en-GB", "en-US"],
   "zh-CN": ["zh-CN"],
 };
-
 const PREFERRED_VOICES: Record<Locale, readonly string[]> = {
   ru: ["svetlana", "irina", "milena", "katya", "alena", "tatyana"],
   en: ["sonia", "libby", "serena", "samantha", "aria", "jenny", "hazel", "zira", "karen"],
@@ -33,222 +34,167 @@ const PREFERRED_VOICES: Record<Locale, readonly string[]> = {
 
 function getSpeechSynthesis(): SpeechSynthesis | null {
   try {
-    if (
-      typeof window === "undefined" ||
-      typeof window.SpeechSynthesisUtterance !== "function"
-    ) {
-      return null;
-    }
+    if (typeof window === "undefined" || typeof window.SpeechSynthesisUtterance !== "function") return null;
     const synthesis = window.speechSynthesis;
-    if (
-      !synthesis ||
-      typeof synthesis.speak !== "function" ||
-      typeof synthesis.cancel !== "function" ||
-      typeof synthesis.getVoices !== "function"
-    ) {
-      return null;
-    }
-    return synthesis;
+    return synthesis && typeof synthesis.speak === "function" && typeof synthesis.cancel === "function" &&
+      typeof synthesis.getVoices === "function" ? synthesis : null;
   } catch {
     return null;
   }
 }
 
-function selectVoice(
-  voices: readonly SpeechSynthesisVoice[],
-  locale: Locale,
-): SpeechSynthesisVoice | null {
-  const languages = PREFERRED_LANGUAGES[locale].map((l) => l.toLowerCase());
-  const preferredNames = PREFERRED_VOICES[locale];
-  const primaryLang = languages[0].split("-")[0];
-
-  let bestVoice: SpeechSynthesisVoice | null = null;
+function selectVoice(voices: readonly SpeechSynthesisVoice[], locale: Locale): SpeechSynthesisVoice | null {
+  const languages = PREFERRED_LANGUAGES[locale].map((value) => value.toLowerCase());
+  const names = PREFERRED_VOICES[locale];
+  const primary = languages[0].split("-")[0];
+  let best: SpeechSynthesisVoice | null = null;
   let bestScore = -Infinity;
-
   for (const voice of voices) {
     const lang = voice.lang.toLowerCase().replace(/_/g, "-");
-    const name = voice.name.toLowerCase();
-    const languageIndex = languages.indexOf(lang);
-
-    if (lang.split("-")[0] !== primaryLang) continue;
-    if (
-      locale === "zh-CN" &&
-      lang !== "zh" &&
-      lang !== "zh-cn" &&
-      lang !== "zh-hans" &&
-      lang !== "zh-hans-cn"
-    ) {
-      continue;
-    }
-
-    let score = languageIndex >= 0 ? 100 - languageIndex * 10 : 40;
-    const nameIndex = preferredNames.findIndex((c) => name.includes(c));
+    if (lang.split("-")[0] !== primary) continue;
+    if (locale === "zh-CN" && !["zh", "zh-cn", "zh-hans", "zh-hans-cn"].includes(lang)) continue;
+    let score = languages.indexOf(lang) >= 0 ? 100 : 40;
+    const nameIndex = names.findIndex((value) => voice.name.toLowerCase().includes(value));
     if (nameIndex >= 0) score += 40 - nameIndex;
-    if (/\bfemale\b/i.test(name)) score += 25;
-    if (/\bmale\b/i.test(name)) score -= 40;
-    if (/\b(natural|neural|premium|enhanced)\b/i.test(name)) score += 20;
+    if (/female/i.test(voice.name)) score += 25;
+    if (/male/i.test(voice.name)) score -= 40;
+    if (/(natural|neural|premium|enhanced)/i.test(voice.name)) score += 20;
     if (voice.default) score += 3;
-    if (voice.localService) score += 1;
-
     if (score > bestScore) {
       bestScore = score;
-      bestVoice = voice;
+      best = voice;
     }
   }
-  return bestVoice ?? voices[0] ?? null;
+  return best;
 }
 
-export function useTomokoSpeech({
-  locale,
-  text,
-  enabled,
-}: TomokoSpeechOptions): TomokoSpeechResult {
+export function useTomokoSpeech({ locale, text, enabled, actId, isGreeting }: TomokoSpeechOptions): TomokoSpeechResult {
   const [supported, setSupported] = useState(false);
   const [hasVoices, setHasVoices] = useState(false);
   const [speechFailed, setSpeechFailed] = useState(false);
   const [active, setActive] = useState(false);
-
+  const [bundledAvailable, setBundledAvailable] = useState(false);
   const synthesisRef = useRef<SpeechSynthesis | null>(null);
   const voicesRef = useRef<readonly SpeechSynthesisVoice[]>([]);
   const utteranceRef = useRef<SpeechSynthesisUtterance | null>(null);
-  const startWatchRef = useRef<number | null>(null);
-  const lastSpokenKeyRef = useRef<string | null>(null);
+  const audioRef = useRef<HTMLAudioElement | null>(null);
+  const watchRef = useRef<number | null>(null);
   const tokenRef = useRef(0);
+  const lastSpokenKeyRef = useRef<string | null>(null);
   const mountedRef = useRef(false);
+  const bundledUrl = `./audio/voice/${locale}/${actId}.mp3`;
 
   const stop = useCallback(() => {
     tokenRef.current += 1;
     lastSpokenKeyRef.current = null;
-    if (startWatchRef.current !== null) {
-      window.clearTimeout(startWatchRef.current);
-      startWatchRef.current = null;
+    if (watchRef.current !== null) window.clearTimeout(watchRef.current);
+    watchRef.current = null;
+    const audio = audioRef.current;
+    audioRef.current = null;
+    if (audio) {
+      audio.onended = null;
+      audio.onerror = null;
+      audio.pause();
+      audio.currentTime = 0;
     }
     const utterance = utteranceRef.current;
     utteranceRef.current = null;
     if (utterance) {
-      try {
-        utterance.onstart = null;
-        utterance.onend = null;
-        utterance.onerror = null;
-      } catch {
-        // Ignore incomplete Web Speech implementations
-      }
+      utterance.onstart = null;
+      utterance.onend = null;
+      utterance.onerror = null;
     }
-    try {
-      synthesisRef.current?.cancel();
-    } catch {
-      // Ignore synthesis errors
-    }
+    try { synthesisRef.current?.cancel(); } catch { /* incomplete browser implementation */ }
     setGlobalVoiceDucking(false);
     if (mountedRef.current) setActive(false);
   }, []);
 
   const refreshVoices = useCallback(() => {
     const synthesis = synthesisRef.current;
-    if (!synthesis) {
-      voicesRef.current = [];
-      if (mountedRef.current) setHasVoices(false);
-      return [] as SpeechSynthesisVoice[];
-    }
-    let list: SpeechSynthesisVoice[] = [];
-    try {
-      list = synthesis.getVoices() ?? [];
-    } catch {
-      list = [];
-    }
-    voicesRef.current = list;
+    let voices: SpeechSynthesisVoice[] = [];
+    try { voices = synthesis?.getVoices() ?? []; } catch { voices = []; }
+    voicesRef.current = voices;
     if (mountedRef.current) {
-      setHasVoices(list.length > 0);
-      if (list.length > 0) setSpeechFailed(false);
+      setHasVoices(voices.length > 0);
+      if (voices.length > 0) setSpeechFailed(false);
     }
-    return list;
+    return voices;
   }, []);
 
-  // Synchronous user-gesture speech trigger (works on Android/iOS even when getVoices() is initially empty)
-  const speakNow = useCallback(
-    (overrideText?: string): boolean => {
-      const synthesis = synthesisRef.current;
-      const content = (overrideText ?? text).trim();
-      if (!synthesis || !content) return false;
-      // Avoid redundant cancel() on idle iOS Safari/WebKit in the same click tick before first speak()
-      if (utteranceRef.current !== null || synthesis.speaking || synthesis.pending) {
-        stop();
-      }
-      const voices = voicesRef.current.length > 0 ? voicesRef.current : refreshVoices();
-
-      const token = ++tokenRef.current;
-      const isCurrent = () => mountedRef.current && tokenRef.current === token;
-      let started = false;
-
-      const finish = () => {
-        if (!isCurrent()) return;
-        if (startWatchRef.current !== null) {
-          window.clearTimeout(startWatchRef.current);
-          startWatchRef.current = null;
-        }
-        tokenRef.current += 1;
-        utteranceRef.current = null;
-        lastSpokenKeyRef.current = null;
-        setGlobalVoiceDucking(false);
-        setActive(false);
-      };
-
-      try {
-        setSpeechFailed(false);
-        const utterance = new window.SpeechSynthesisUtterance(content);
-        const voice = voices.length > 0 ? selectVoice(voices, locale) : null;
-        utterance.lang = voice?.lang ?? PREFERRED_LANGUAGES[locale][0];
-        if (voice) utterance.voice = voice;
-        utterance.rate = 0.94;
-        utterance.pitch = 1.02;
-        utterance.volume = 1.0;
-        utterance.onstart = () => {
-          if (!isCurrent()) return;
-          started = true;
-          if (startWatchRef.current !== null) {
-            window.clearTimeout(startWatchRef.current);
-            startWatchRef.current = null;
-          }
-          setSpeechFailed(false);
-          setGlobalVoiceDucking(true);
-          setActive(true);
-        };
-        utterance.onend = finish;
-        utterance.onerror = (ev) => {
-          const errCode = (ev as SpeechSynthesisErrorEvent | undefined)?.error ?? "";
-          if (
-            errCode === "voice-unavailable" ||
-            errCode === "synthesis-unavailable" ||
-            errCode === "language-unavailable" ||
-            errCode === "audio-hardware"
-          ) {
-            if (isCurrent()) setSpeechFailed(true);
-          }
+  const speakBrowser = useCallback((content: string): boolean => {
+    const synthesis = synthesisRef.current;
+    if (!synthesis || !content) return false;
+    const token = ++tokenRef.current;
+    let started = false;
+    const current = () => mountedRef.current && tokenRef.current === token;
+    const finish = () => {
+      if (!current()) return;
+      if (watchRef.current !== null) window.clearTimeout(watchRef.current);
+      watchRef.current = null;
+      utteranceRef.current = null;
+      lastSpokenKeyRef.current = null;
+      setGlobalVoiceDucking(false);
+      setActive(false);
+    };
+    try {
+      const utterance = new window.SpeechSynthesisUtterance(content);
+      const voice = selectVoice(voicesRef.current.length ? voicesRef.current : refreshVoices(), locale);
+      utterance.lang = voice?.lang ?? PREFERRED_LANGUAGES[locale][0];
+      if (voice) utterance.voice = voice;
+      utterance.rate = 0.94;
+      utterance.pitch = 1.02;
+      utterance.onstart = () => { if (current()) { started = true; setActive(true); setGlobalVoiceDucking(true); } };
+      utterance.onend = finish;
+      utterance.onerror = finish;
+      utteranceRef.current = utterance;
+      lastSpokenKeyRef.current = `${locale}:${actId}:${isGreeting}:${content}`;
+      synthesis.speak(utterance);
+      watchRef.current = window.setTimeout(() => {
+        watchRef.current = null;
+        if (current() && !started && !synthesis.speaking && !synthesis.pending) {
+          setSpeechFailed(true);
           finish();
-        };
-        utteranceRef.current = utterance;
-        lastSpokenKeyRef.current = `${locale}::${content}`;
-        setGlobalVoiceDucking(true);
-        synthesis.speak(utterance);
-        // Only flag missing OS TTS voices if tab is visible, voices list is still empty, and speech genuinely never starts
-        startWatchRef.current = window.setTimeout(() => {
-          startWatchRef.current = null;
-          if (!isCurrent() || started) return;
-          if (typeof document !== "undefined" && document.visibilityState !== "visible") return;
-          if (!synthesis.speaking && !synthesis.pending && refreshVoices().length === 0) {
-            setSpeechFailed(true);
-            finish();
-          }
-        }, 2800);
-        return true;
-      } catch {
-        if (isCurrent()) setSpeechFailed(true);
-        finish();
-        return false;
-      }
-    },
-    [locale, refreshVoices, stop, text],
-  );
+        }
+      }, 2800);
+      return true;
+    } catch {
+      finish();
+      setSpeechFailed(true);
+      return false;
+    }
+  }, [actId, isGreeting, locale, refreshVoices]);
+
+  const speakNow = useCallback((overrideText?: string): boolean => {
+    const content = (overrideText ?? text).trim();
+    if (!content) return false;
+    stop();
+    if (isGreeting && typeof window !== "undefined" && typeof window.Audio === "function") {
+      const token = ++tokenRef.current;
+      const audio = new Audio(bundledUrl);
+      audio.preload = "auto";
+      audioRef.current = audio;
+      audio.onended = () => {
+        if (tokenRef.current !== token) return;
+        audioRef.current = null;
+        setActive(false);
+        setGlobalVoiceDucking(false);
+      };
+      audio.onerror = () => {
+        if (tokenRef.current !== token) return;
+        audioRef.current = null;
+        setBundledAvailable(false);
+        setActive(false);
+        setGlobalVoiceDucking(false);
+        speakBrowser(content);
+      };
+      setBundledAvailable(true);
+      setActive(true);
+      setGlobalVoiceDucking(true);
+      void audio.play().catch(() => audio.onerror?.(new Event("error")));
+      return true;
+    }
+    return speakBrowser(content);
+  }, [bundledUrl, isGreeting, speakBrowser, stop, text]);
 
   useEffect(() => {
     mountedRef.current = true;
@@ -256,42 +202,24 @@ export function useTomokoSpeech({
     synthesisRef.current = synthesis;
     setSupported(synthesis !== null);
     refreshVoices();
-    const retryTimer = window.setTimeout(refreshVoices, VOICE_LOAD_TIMEOUT_MS);
-    try {
-      synthesis?.addEventListener("voiceschanged", refreshVoices);
-    } catch {
-      // Safe fallback
-    }
+    const timer = window.setTimeout(refreshVoices, VOICE_LOAD_TIMEOUT_MS);
+    try { synthesis?.addEventListener("voiceschanged", refreshVoices); } catch { /* safe fallback */ }
     return () => {
       mountedRef.current = false;
-      window.clearTimeout(retryTimer);
-      try {
-        synthesis?.removeEventListener("voiceschanged", refreshVoices);
-      } catch {
-        // Safe fallback
-      }
+      window.clearTimeout(timer);
+      try { synthesis?.removeEventListener("voiceschanged", refreshVoices); } catch { /* safe fallback */ }
       stop();
       synthesisRef.current = null;
     };
   }, [refreshVoices, stop]);
 
   useEffect(() => {
-    if (!enabled) {
-      stop();
-      return;
-    }
-    if (!supported) return;
-    const key = `${locale}::${text.trim()}`;
-    // Preserve synchronous user-gesture utterance started in toggleVoice() on mobile Safari/Chrome
-    if (lastSpokenKeyRef.current === key && utteranceRef.current !== null) return;
+    if (!enabled) { stop(); return; }
+    const key = `${locale}:${actId}:${isGreeting}:${text.trim()}`;
+    if (lastSpokenKeyRef.current === key) return;
     speakNow(text);
-  }, [enabled, locale, speakNow, stop, supported, text]);
+  }, [actId, enabled, isGreeting, locale, speakNow, stop, text]);
 
-  const status: TomokoSpeechResult["status"] = active
-    ? "speaking"
-    : !supported || speechFailed
-      ? "no-voices"
-      : "ready";
-
-  return { supported, hasVoices, active, status, speakNow, stop };
+  const status: TomokoSpeechResult["status"] = active ? "speaking" : !supported || speechFailed ? "no-voices" : "ready";
+  return { supported, hasVoices, bundledAvailable, active, status, speakNow, stop };
 }

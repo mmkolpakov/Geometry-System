@@ -1,4 +1,4 @@
-import { Eye, FlaskConical, Maximize, Minimize, Pause, Play, RotateCcw, ZoomIn, ZoomOut } from "lucide-react";
+import { Eye, Gauge, Maximize, Minimize, Pause, Play, RotateCcw, ZoomIn, ZoomOut } from "lucide-react";
 import { useShallow } from "zustand/react/shallow";
 import { UI_STRINGS } from "../../content/uiStrings";
 import { useBrowserFullscreen } from "../../hooks/useBrowserFullscreen";
@@ -138,7 +138,7 @@ export function HudCanvasDock() {
             : "text-ink-secondary hover:text-cyan-bright"
         }`}
       >
-        <FlaskConical size={14} />
+        <Gauge size={14} />
       </button>
       <button
         type="button"

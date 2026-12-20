@@ -31,7 +31,6 @@ export function HudInspector({
     hudCollapsed,
     tomokoOpen,
     toggleHudCollapsed,
-    setTomokoOpen,
     patch,
   } = useObservatoryStore(
     useShallow((s) => ({
@@ -41,7 +40,6 @@ export function HudInspector({
       hudCollapsed: s.hudCollapsed,
       tomokoOpen: s.tomokoOpen,
       toggleHudCollapsed: s.toggleHudCollapsed,
-      setTomokoOpen: s.setTomokoOpen,
       patch: s.patch,
     })),
   );
@@ -70,24 +68,6 @@ export function HudInspector({
             {currentAct.index}
           </span>
         </button>
-
-        {!tomokoOpen && (
-          <button
-            type="button"
-            data-testid="mobile-tomoko-launcher"
-            onClick={() => setTomokoOpen(true)}
-            className="obs-panel obs-touch-target flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl border-cyan/35 px-2.5 py-2 text-xs font-medium text-cyan-bright transition hover:border-amber/60 md:hidden"
-          >
-            <img
-              src="./images/tomoko-avatar.webp"
-              alt=""
-              width={20}
-              height={20}
-              className="h-5 w-5 rounded-full object-cover ring-1 ring-amber/50"
-            />
-            <span>{tomokoUi.openButton}</span>
-          </button>
-        )}
 
         <span className="obs-bar hidden rounded-xl px-2.5 py-2 font-mono-tabular text-xs text-cyan sm:inline-block md:hidden">
           <CompactScaleReadout />

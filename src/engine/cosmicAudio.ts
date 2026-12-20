@@ -130,6 +130,7 @@ export class CosmicAudioEngine implements VoiceHost {
   pinkNoiseBuffer: AudioBuffer | null = null;
 
   private masterGain: GainNode | null = null;
+  private musicDuckGain: GainNode | null = null;
   private analyser: AnalyserNode | null = null;
   private analyserBins: Float32Array<ArrayBuffer> | null = null;
   private stems: MixerStems | null = null;
@@ -181,17 +182,17 @@ export class CosmicAudioEngine implements VoiceHost {
   private masterGainTarget(): number {
     return this.volume <= 0.001
       ? 0.0001
-      : Math.pow(this.volume, 1.8) * 0.78 * this.voiceDuckMultiplier;
+      : Math.pow(this.volume, 1.8) * 0.78;
   }
 
   setVoiceDucking(ducked: boolean): void {
     const next = ducked ? 0.22 : 1.0;
     if (Math.abs(this.voiceDuckMultiplier - next) < 1e-3) return;
     this.voiceDuckMultiplier = next;
-    if (!this.audioCtx || !this.masterGain || !this.enabled || document.hidden) return;
+    if (!this.audioCtx || !this.musicDuckGain || !this.enabled || document.hidden) return;
     const now = this.audioCtx.currentTime;
-    cancelAndHoldParam(this.masterGain.gain, now);
-    this.masterGain.gain.setTargetAtTime(this.masterGainTarget(), now, ducked ? 0.06 : 0.14);
+    cancelAndHoldParam(this.musicDuckGain.gain, now);
+    this.musicDuckGain.gain.setTargetAtTime(next, now, ducked ? 0.09 : 0.18);
   }
 
   private tryResumeContext = (): void => {
@@ -477,19 +478,19 @@ export class CosmicAudioEngine implements VoiceHost {
     airLift.gain.value = 0.8;
 
     const procCompressor = ctx.createDynamicsCompressor();
-    procCompressor.threshold.value = -16;
-    procCompressor.knee.value = 14;
-    procCompressor.ratio.value = 2.5;
-    procCompressor.attack.value = 0.015;
-    procCompressor.release.value = 0.22;
+    procCompressor.threshold.value = -12;
+    procCompressor.knee.value = 18;
+    procCompressor.ratio.value = 1.6;
+    procCompressor.attack.value = 0.035;
+    procCompressor.release.value = 0.35;
 
     // Transparent master safety limiter (replaces un-oversampled WaveShaper distortion)
     const safetyLimiter = ctx.createDynamicsCompressor();
-    safetyLimiter.threshold.value = -2.5;
-    safetyLimiter.knee.value = 6;
-    safetyLimiter.ratio.value = 12;
-    safetyLimiter.attack.value = 0.003;
-    safetyLimiter.release.value = 0.12;
+    safetyLimiter.threshold.value = -1.5;
+    safetyLimiter.knee.value = 4;
+    safetyLimiter.ratio.value = 10;
+    safetyLimiter.attack.value = 0.005;
+    safetyLimiter.release.value = 0.24;
 
     const analyser = ctx.createAnalyser();
     analyser.fftSize = 256;
@@ -497,6 +498,9 @@ export class CosmicAudioEngine implements VoiceHost {
 
     const masterGain = ctx.createGain();
     masterGain.gain.value = 0.0001;
+
+    const musicDuckGain = ctx.createGain();
+    musicDuckGain.gain.value = 1.0;
 
     const musicMixGain = ctx.createGain();
     musicMixGain.gain.value = 1.0;
@@ -509,7 +513,7 @@ export class CosmicAudioEngine implements VoiceHost {
     studioFilter.frequency.value = 16500;
     studioFilter.Q.value = 0.55;
     studioMixGain.connect(studioFilter);
-    studioFilter.connect(masterGain);
+    studioFilter.connect(musicDuckGain);
 
     const drySumBus = ctx.createGain();
     drySumBus.gain.value = 0.9;
@@ -518,7 +522,8 @@ export class CosmicAudioEngine implements VoiceHost {
     warmthShelf.connect(mudCut);
     mudCut.connect(airLift);
     airLift.connect(procCompressor);
-    procCompressor.connect(masterGain);
+    procCompressor.connect(musicDuckGain);
+    musicDuckGain.connect(masterGain);
 
     // Single crisp Cathedral ConvolverNode (1.55s stereo diffused tail)
     const wetSendBus = ctx.createGain();
@@ -676,6 +681,7 @@ export class CosmicAudioEngine implements VoiceHost {
     this.brassDriveCurve = waveBank.brassDriveCurve;
     this.pinkNoiseBuffer = waveBank.pinkNoiseBuffer;
     this.masterGain = masterGain;
+    this.musicDuckGain = musicDuckGain;
     this.analyser = analyser;
     this.analyserBins = analyserBins;
     this.stems = stems;
@@ -1409,6 +1415,7 @@ export class CosmicAudioEngine implements VoiceHost {
       void this.audioCtx.close().catch(() => {});
       this.audioCtx = null;
       this.masterGain = null;
+      this.musicDuckGain = null;
       this.analyser = null;
       this.analyserBins = null;
       this.stems = null;

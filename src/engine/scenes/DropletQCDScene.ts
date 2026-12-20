@@ -90,6 +90,7 @@ export class DropletQCDScene implements ISceneController {
   private nearHitAt: Float32Array;
   private farHitAt: Float32Array;
   private heroHitAt: Float32Array;
+  private shipHitAt: Float32Array;
   private breachSlots: { pos: THREE.Vector3; normal: THREE.Vector3; hitTime: number }[] = [];
   private breachWriteCursor = 0;
   private lastBreachSpawnTime = -1;
@@ -263,7 +264,8 @@ export class DropletQCDScene implements ISceneController {
       }),
     );
     this.jupiterLimb.position.set(5.8, -9.6, -19.2);
-    this.jupiterLimb.rotation.z = 0.22;
+    // The source map places Jupiter's Great Red Spot near u=0.53, v=0.406.
+    this.jupiterLimb.rotation.set(3.13 * THREE.MathUtils.DEG2RAD, -0.53 * Math.PI * 2, 0.22);
     this.jupiterLimb.add(
       new THREE.Mesh(
         new THREE.SphereGeometry(10.8, 48, 32),
@@ -339,6 +341,7 @@ export class DropletQCDScene implements ISceneController {
     this.nearHitAt = new Float32Array(builtFleet.nearBasePositions.length).fill(-1);
     this.farHitAt = new Float32Array(builtFleet.farBasePositions.length).fill(-1);
     this.heroHitAt = new Float32Array(builtFleet.heroBaseTransforms.length).fill(-1);
+    this.shipHitAt = new Float32Array(this.shipAnchors.length).fill(-1);
     this.attackWaypoints = builtFleet.sweepWaypoints;
     this.buildArcDistances(this.attackWaypoints, this.attackCumDist, (t) => {
       this.attackTotalDist = t;
@@ -731,9 +734,9 @@ export class DropletQCDScene implements ISceneController {
 
     const sunRim = new THREE.DirectionalLight("#fff3dc", 2.35);
     sunRim.position.set(-60, 45, 35);
-    const orbitStarFill = new THREE.DirectionalLight("#dce5f2", 1.12);
+    const orbitStarFill = new THREE.DirectionalLight("#d8d3c9", 0.62);
     orbitStarFill.position.set(45, -18, -35);
-    const jupiterBounce = new THREE.PointLight("#d99a62", 3.1, 38);
+    const jupiterBounce = new THREE.PointLight("#c98754", 2.0, 38);
     jupiterBounce.position.set(5.5, -6.8, -11.5);
     this.exteriorGroup.add(sunRim, orbitStarFill, jupiterBounce);
 
@@ -744,12 +747,12 @@ export class DropletQCDScene implements ISceneController {
   getEnvironment(): ActEnvironmentConfig {
     return {
       selfLit: true,
-      ambientIntensity: 0.12,
+      ambientIntensity: 0.045,
       keyIntensity: 0,
-      environmentIntensity: 0.60,
+      environmentIntensity: 0.12,
       showAmbientStars: true,
       showMilkyWay: true,
-      bloomStrength: 0.18,
+      bloomStrength: 0.10,
       shadowMapEnabled: false,
       fog: null,
     };
@@ -895,6 +898,7 @@ export class DropletQCDScene implements ISceneController {
     this.breachWriteCursor = 0;
     this.lastBreachSpawnTime = -1;
     this.lastBattleSpeedNorm = -1;
+    this.shipHitAt.fill(-1);
   }
 
   onEnter(ctx: EngineContext, state: ObservatoryState): void {
@@ -1061,6 +1065,7 @@ export class DropletQCDScene implements ISceneController {
             (base.pos.x - dxPos) ** 2 + (base.pos.y - dyPos) ** 2 + (base.pos.z - dzPos) ** 2;
           if (this.heroHitAt[h] < 0 && d2 < heroKillSq) {
             this.heroHitAt[h] = elapsed;
+            this.shipHitAt[h] = elapsed;
             this.spawnBreachAt(base.pos, elapsed, true);
             for (const plume of fh.heroPlumes[h] ?? []) {
               plume.visible = false;
@@ -1091,6 +1096,11 @@ export class DropletQCDScene implements ISceneController {
             const d2 = (bp.x - dxPos) ** 2 + (bp.y - dyPos) ** 2 + (bp.z - dzPos) ** 2;
             if (d2 < nearKillSq) {
               this.nearHitAt[i] = elapsed;
+              for (let aIdx = 0; aIdx < this.shipAnchorNearIndices.length; aIdx++) {
+                if (this.shipAnchorNearIndices[aIdx] === i) {
+                  this.shipHitAt[fh.heroGroups.length + aIdx] = elapsed;
+                }
+              }
               this.spawnBreachAt(bp, elapsed, i % 9 === 0);
             }
           }
@@ -1194,11 +1204,10 @@ export class DropletQCDScene implements ISceneController {
         const activeFireSources = this.activeFireSources;
         activeFireSources.length = 0;
         for (let h = 0; h < fh.heroGroups.length; h++) {
-          if (this.heroHitAt[h] < 0) activeFireSources.push(this.shipAnchors[h]);
+          if (this.shipHitAt[h] < 0) activeFireSources.push(this.shipAnchors[h]);
         }
         for (let aIdx = 0; aIdx < this.shipAnchorNearIndices.length; aIdx++) {
-          const nearIdx = this.shipAnchorNearIndices[aIdx];
-          if (this.nearHitAt[nearIdx] !== -1) continue;
+          if (this.shipHitAt[fh.heroGroups.length + aIdx] >= 0) continue;
           const srcPos = this.shipAnchors[fh.heroGroups.length + aIdx];
           if (srcPos && srcPos.distanceToSquared(this.tmpDropletPos) > 2.2) {
             activeFireSources.push(srcPos);

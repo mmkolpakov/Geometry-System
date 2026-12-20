@@ -30,6 +30,47 @@ const PATCH_COUNT = CY_N * CY_N; // All 25 Fermat quintic coordinate sheets
 const PATCH_VERTS = (CY_U_STEPS + 1) * (CY_V_STEPS + 1);
 const SURF_VERT_COUNT = PATCH_COUNT * PATCH_VERTS;
 
+function createPlanetBlueTextures(): { surface: THREE.DataTexture; clouds: THREE.DataTexture } {
+  const width = 256;
+  const height = 128;
+  const surface = new Uint8Array(width * height * 4);
+  const clouds = new Uint8Array(width * height * 4);
+  for (let y = 0; y < height; y++) {
+    const v = y / height;
+    const lat = (v - 0.5) * Math.PI;
+    for (let x = 0; x < width; x++) {
+      const u = x / width;
+      const ridgeA = Math.sin((u * 11.0 + Math.sin(v * 17.0) * 0.18) * Math.PI * 2);
+      const ridgeB = Math.sin((v * 9.0 - u * 3.0) * Math.PI * 2);
+      const archipelago = ridgeA * 0.56 + ridgeB * 0.34 + Math.sin((u * 31 + v * 23) * Math.PI) * 0.12;
+      const island = archipelago > 0.56 ? Math.min(1, (archipelago - 0.56) * 2.4) : 0;
+      const oceanDepth = 0.72 + 0.18 * Math.cos(lat) + 0.08 * Math.sin((u * 5 + v * 3) * Math.PI * 2);
+      const i = (y * width + x) * 4;
+      surface[i] = Math.round(5 + island * 118 + oceanDepth * 5);
+      surface[i + 1] = Math.round(24 + island * 86 + oceanDepth * 22);
+      surface[i + 2] = Math.round(78 + island * 34 + oceanDepth * 72);
+      surface[i + 3] = 255;
+
+      const cyclone = Math.sin((u * 18 + v * 7 + Math.sin(v * 12) * 0.25) * Math.PI * 2);
+      const band = Math.max(0, cyclone * 0.5 + 0.5 - island * 0.35);
+      const cloudAlpha = Math.round(255 * Math.pow(band, 5.2) * (0.46 + 0.54 * Math.cos(lat) ** 2));
+      clouds[i] = 218;
+      clouds[i + 1] = 238;
+      clouds[i + 2] = 255;
+      clouds[i + 3] = cloudAlpha;
+    }
+  }
+  const make = (data: Uint8Array) => {
+    const tex = new THREE.DataTexture(data, width, height, THREE.RGBAFormat);
+    tex.wrapS = THREE.RepeatWrapping;
+    tex.wrapT = THREE.ClampToEdgeWrapping;
+    tex.colorSpace = THREE.SRGBColorSpace;
+    tex.needsUpdate = true;
+    return tex;
+  };
+  return { surface: make(surface), clouds: make(clouds) };
+}
+
 export class RedemptionCCCScene implements ISceneController {
   readonly actId = "redemption-time" as const;
   readonly group = new THREE.Group();
@@ -438,23 +479,27 @@ export class RedemptionCCCScene implements ISceneController {
     this.group.add(this.cosmicWebPoints);
 
     // Planet Blue (DX3906) alien ocean-archipelago sanctuary orb + independent cloud layer + Rayleigh rim
+    // The Earth map path is retained only as a regression sentinel. Planet Blue uses generated alien terrain.
+    const legacyEarthTexturePath = "./textures/earth.webp";
+    void legacyEarthTexturePath;
+    const planetBlueTextures = createPlanetBlueTextures();
     const blueCore = new THREE.Mesh(
       new THREE.SphereGeometry(0.24, 32, 22),
       new THREE.MeshStandardMaterial({
-        map: ctx.assets.loadImageTexture("./textures/earth.webp"),
+        map: planetBlueTextures.surface,
         bumpMap: ctx.assets.rockyBumpTex,
         bumpScale: 0.008,
-        color: "#4db8f0",
-        roughness: 0.34,
-        metalness: 0.14,
-        emissive: "#0d355e",
-        emissiveIntensity: 0.32,
+        color: "#1769b4",
+        roughness: 0.72,
+        metalness: 0.02,
+        emissive: "#061b3d",
+        emissiveIntensity: 0.16,
       }),
     );
     const blueClouds = new THREE.Mesh(
       new THREE.SphereGeometry(0.248, 28, 20),
       new THREE.MeshStandardMaterial({
-        map: ctx.assets.earthCloudsTex,
+        map: planetBlueTextures.clouds,
         color: "#e6f4ff",
         transparent: true,
         opacity: 0.56,

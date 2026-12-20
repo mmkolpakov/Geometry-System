@@ -35,8 +35,10 @@ export const MILKY_WAY_FRAGMENT = /* glsl */ `
         texture2D(uMilkyWayMap, vec2(uB, v)).rgb,
         wB
       );
-      vec3 deepBase = vec3(0.00022, 0.00024, 0.00030);
-      vec3 col = deepBase + skyTex * 0.62;
+      // Crush sensor blue floor in Gaia DR2 skymap so deep space stays neutral photographic black
+      vec3 skyClean = max(skyTex - vec3(0.010, 0.014, 0.024), vec3(0.0));
+      vec3 deepBase = vec3(0.00018, 0.00018, 0.00020);
+      vec3 col = deepBase + skyClean * 0.64;
       gl_FragColor = vec4(col, 1.0);
       return;
     }

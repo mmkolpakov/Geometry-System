@@ -1027,8 +1027,8 @@ def circular_mastering_ms_eq(audio: np.ndarray, theme: str) -> np.ndarray:
     return np.column_stack([mid_f + side_f, mid_f - side_f])
 
 
-def circular_bus_glue(audio: np.ndarray, threshold: float = 0.38, ratio: float = 2.0) -> np.ndarray:
-    """Gentle SSL-style 2:1 orchestral bus glue (30 ms attack, 140 ms release, loop-exact pre-roll)."""
+def circular_bus_glue(audio: np.ndarray, threshold: float = 0.42, ratio: float = 1.6) -> np.ndarray:
+    """Gentle orchestral bus glue with a slow release that avoids audible pumping."""
     n = audio.shape[0]
     pre_n = min(n, int(0.80 * SR))
     env_in = np.maximum(np.abs(audio[:, 0]), np.abs(audio[:, 1]))
@@ -1038,8 +1038,8 @@ def circular_bus_glue(audio: np.ndarray, threshold: float = 0.38, ratio: float =
     nb = (m + block - 1) // block
     pad = np.pad(ext, (0, nb * block - m))
     b_rms = np.sqrt(np.mean(pad.reshape(nb, block) ** 2, axis=1))
-    att = math.exp(-block / (0.030 * SR))
-    rel = math.exp(-block / (0.140 * SR))
+    att = math.exp(-block / (0.050 * SR))
+    rel = math.exp(-block / (0.280 * SR))
     sm = np.empty(nb, dtype=np.float64)
     cur = 0.0
     for i in range(nb):
@@ -1053,8 +1053,8 @@ def circular_bus_glue(audio: np.ndarray, threshold: float = 0.38, ratio: float =
     return audio * gain[:, None]
 
 
-def circular_peak_limiter(audio: np.ndarray, threshold: float = 0.74) -> np.ndarray:
-    """Circular pre-rolled envelope peak limiter (zero gain jump at loop wrap)."""
+def circular_peak_limiter(audio: np.ndarray, threshold: float = 0.78) -> np.ndarray:
+    """Circular pre-rolled peak limiter with a musical release and no loop-wrap gain jump."""
     n = audio.shape[0]
     pre_n = min(n, int(0.60 * SR))
     peak_env = np.maximum(np.abs(audio[:, 0]), np.abs(audio[:, 1]))
@@ -1065,7 +1065,7 @@ def circular_peak_limiter(audio: np.ndarray, threshold: float = 0.74) -> np.ndar
     pad = np.pad(ext, (0, nb * block - m))
     b_max = pad.reshape(nb, block).max(axis=1)
     att = math.exp(-block / (0.004 * SR))
-    rel = math.exp(-block / (0.090 * SR))
+    rel = math.exp(-block / (0.160 * SR))
     sm = np.empty(nb, dtype=np.float64)
     cur = 0.0
     for i in range(nb):
