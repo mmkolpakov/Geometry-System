@@ -50,7 +50,7 @@ import type {
 } from "./types";
 
 const MAX_DPR = 1.5;
-const APP_VERSION = "33.12.0";
+const APP_VERSION = "33.13.0";
 const MAX_RENDER_PIXELS_HW = 2_600_000;
 const MAX_RENDER_PIXELS_SW = 1_200_000;
 const FRAME_RING_LEN = 60;
@@ -115,6 +115,7 @@ export class ObservatoryEngine {
   private uninstallObsHook: (() => void) | null = null;
 
   private lastAct: ActId;
+  private lastTruthOverlay = false;
   private currentEnvPreset: "cosmic" | "pastoral" = "cosmic";
   private lastCamReset = 0;
   private lastFlyTo = 0;
@@ -593,7 +594,7 @@ export class ObservatoryEngine {
     this.milkyWayDome.visible = env.showMilkyWay ?? true;
     this.renderer.toneMappingExposure = env.toneMappingExposure ?? 0.88;
     if (this.bloomPass) {
-      this.bloomPass.strength = env.bloomStrength ?? 0.34;
+      this.bloomPass.strength = state.truthOverlay ? 0 : (env.bloomStrength ?? 0.34);
       this.bloomPass.threshold = env.bloomThreshold ?? 1.18;
     }
     this.keyLight.intensity = env.keyIntensity ?? (env.selfLit ? 0 : 1.05);
@@ -1020,6 +1021,11 @@ export class ObservatoryEngine {
       this.controllers.get(this.lastAct)?.onExit?.(this.ctx);
       this.lastAct = state.act;
       this.activateAct(state.act, false);
+    }
+    if (state.truthOverlay !== this.lastTruthOverlay) {
+      this.lastTruthOverlay = state.truthOverlay;
+      const activeCtrl = this.controllers.get(state.act);
+      if (activeCtrl) this.applyEnvironmentOnly(state.act, activeCtrl, state);
     }
     if (state.cameraResetCounter !== this.lastCamReset) {
       const resetTarget = this.controllers.get(state.act);

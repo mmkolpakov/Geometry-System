@@ -11,6 +11,7 @@ import { HudActStepper } from "./hud/HudActStepper";
 import { HudCanvasDock } from "./hud/HudCanvasDock";
 import { HudInspector } from "./hud/HudInspector";
 import { HudTopBar } from "./hud/HudTopBar";
+import { PhysicsTruthBar } from "./hud/PhysicsTruthBar";
 import { TomokoNarratorPanel } from "./hud/TomokoNarratorPanel";
 import { OnboardingTour } from "./OnboardingTour";
 
@@ -19,6 +20,11 @@ const HelpPopover = lazy(() =>
 );
 const SagaMapOverlay = lazy(() =>
   import("./SagaMapOverlay").then((m) => ({ default: m.SagaMapOverlay })),
+);
+const ObservatoryLabModal = lazy(() =>
+  import("./lab/ObservatoryLabModal").then((m) => ({
+    default: m.ObservatoryLabModal,
+  })),
 );
 
 export function ObservatoryHUD({
@@ -209,6 +215,7 @@ export function ObservatoryHUD({
         onExitXR={onExitXR}
         onToggleGyro={onToggleGyro}
       />
+      <PhysicsTruthBar />
 
       <div className="relative my-1.5 flex min-h-0 min-w-0 flex-1 flex-col justify-end gap-2 md:my-2 md:flex-row md:items-stretch md:justify-between">
         <div className="flex min-h-0 min-w-0 flex-col justify-end md:justify-start">
@@ -231,6 +238,11 @@ export function ObservatoryHUD({
       {activeModal === "help" && (
         <Suspense fallback={null}>
           <HelpPopover open onClose={closeModal} />
+        </Suspense>
+      )}
+      {activeModal === "lab" && (
+        <Suspense fallback={null}>
+          <ObservatoryLabModal onCaptureWallpaper={onCaptureWallpaper} />
         </Suspense>
       )}
     </div>

@@ -1,0 +1,239 @@
+/**
+ * 10-Act Canon vs. December 2026 Observational Astrophysics Split-Compare dataset.
+ * Each entry pairs Liu Cixin / Baoshu narrative assumptions against verified 2026 physics
+ * with a 1-click deep-link query that opens the corresponding 3D demonstration.
+ */
+
+import type { ActId, Locale } from "../state/observatoryStore";
+
+export type CanonVerdict = "real" | "extrapolated" | "speculative";
+
+export interface CanonRealityEntry {
+  act: ActId;
+  verdict: CanonVerdict;
+  title: Record<Locale, string>;
+  canon: Record<Locale, string>;
+  reality2026: Record<Locale, string>;
+  demoQuery: string;
+}
+
+export const CANON_VERDICT_LABELS: Record<Locale, Record<CanonVerdict, string>> = {
+  ru: {
+    real: "Реальная физика",
+    extrapolated: "Научная экстраполяция",
+    speculative: "Граница фантастики",
+  },
+  en: {
+    real: "Verified Physics",
+    extrapolated: "Physical Extrapolation",
+    speculative: "Hard Sci-Fi Frontier",
+  },
+  "zh-CN": {
+    real: "实证物理",
+    extrapolated: "科学外推",
+    speculative: "硬科幻边界",
+  },
+};
+
+export const CANON_VS_REALITY: readonly CanonRealityEntry[] = [
+  {
+    act: "red-coast",
+    verdict: "extrapolated",
+    title: {
+      ru: "01 · Красный берег и солнечное усиление",
+      en: "01 · Red Coast & Solar Amplification",
+      "zh-CN": "01 · 红岸工程与太阳增益",
+    },
+    canon: {
+      ru: "Радиолуч «Красного берега» отражается от конвективной зоны Солнца и усиливается в миллионы раз, улетая к Альфе Центавра.",
+      en: "Red Coast beams a radio message into the Sun's convection zone, using it as a giant amplifier toward Alpha Centauri.",
+      "zh-CN": "红岸基地向太阳对流层发射电波，借太阳放大效应向半人马座阿尔法星广播。",
+    },
+    reality2026: {
+      ru: "Солнце не усиливает радиоволны отражением, зато его гравитационный фокус (550+ а.е.) реально даёт усиление >10¹⁰. Орбиты МКС, JWST, «Вояджеров» и планет рассчитаны по эфемеридам JPL Horizons и NORAD.",
+      en: "The Sun does not amplify radio by reflection, though its 550+ AU solar gravitational lens can amplify signals by >10¹⁰. Planet, ISS, JWST, and Voyager tracks follow live JPL Horizons and NORAD ephemerides.",
+      "zh-CN": "太阳不会通过反射放大电波，但550天文单位外的太阳引力透镜可实现超10¹⁰倍增益。行星与航天器轨迹均基于 JPL Horizons 与 NORAD 实测星历。",
+    },
+    demoQuery: "act=red-coast&era=real-2026",
+  },
+  {
+    act: "three-suns",
+    verdict: "real",
+    title: {
+      ru: "02 · Хаос задачи трёх тел",
+      en: "02 · Three-Body Orbital Chaos",
+      "zh-CN": "02 · 三体轨道混沌",
+    },
+    canon: {
+      ru: "Три звезды сопоставимой массы движутся непредсказуемо; малейшая ошибка начальных условий ломает прогноз эпох.",
+      en: "Three comparable stars move unpredictably; a tiny error in initial conditions destroys any long-term forecast.",
+      "zh-CN": "三颗质量相近的恒星运动不可预测，初始条件的微小误差会彻底摧毁长期预报。",
+    },
+    reality2026: {
+      ru: "Полностью подтверждено: симплектические интеграторы показывают экспоненциальную расходимость по Ляпунову, а статистику распада описывает теория Стоуна — Ли (2019) и Джината — Переца (2024). Реальная Альфа Центавра иерархична и устойчива.",
+      en: "Fully verified: symplectic integration reproduces Lyapunov divergence and Stone-Leigh (2019) / Ginat-Perets (2024) decay statistics. Real Alpha Centauri is hierarchical and long-term stable.",
+      "zh-CN": "完全符合实证物理：辛积分重现李雅普诺夫指数发散及 Stone-Leigh (2019) 统计分布；而真实的半人马座阿尔法星系呈稳定层级结构。",
+    },
+    demoQuery: "act=three-suns&preset=chaotic",
+  },
+  {
+    act: "surface-sky",
+    verdict: "real",
+    title: {
+      ru: "03 · Эры Стабильности и Хаоса",
+      en: "03 · Stable & Chaotic Climate Eras",
+      "zh-CN": "03 · 恒纪元与乱纪元气候",
+    },
+    canon: {
+      ru: "Неравномерный поток от трёх светил бросает планету из умеренного климата в пекло или ледяную ночь; жители пережидают катастрофы в дегидратации.",
+      en: "Varying flux from three suns plunges the world between temperate eras, scorching heat, and deep freeze.",
+      "zh-CN": "三星辐射剧烈起伏，使行星在宜居、炙烤与冰封之间反复切换。",
+    },
+    reality2026: {
+      ru: "Радиационное равновесие по закону Стефана — Больцмана T_eq ∝ F^(1/4) даёт реальные перепады сотни кельвинов при вытянутой орбите. Звёздное небо пересчитано из Gaia DR3 с точным параллаксом Солнца (m_V ≈ +0.45 в Кассиопее).",
+      en: "Stefan-Boltzmann radiative equilibrium T_eq ∝ F^(1/4) genuinely produces >150 K swings on eccentric orbits. The night sky is projected from Gaia DR3 with Sol at m_V ≈ +0.45 in Cassiopeia.",
+      "zh-CN": "斯特藩-玻尔兹曼辐射平衡 T_eq ∝ F^(1/4) 在高偏心率轨道上确实产生上百开尔文温差；夜空由盖亚 DR3 实时投影，太阳位于仙后座（+0.45等）。",
+    },
+    demoQuery: "act=surface-sky&preset=chaotic",
+  },
+  {
+    act: "droplet-qcd",
+    verdict: "speculative",
+    title: {
+      ru: "04 · Капля сильного взаимодействия и ядерная паста",
+      en: "04 · Strong-Interaction Droplet & Nuclear Pasta",
+      "zh-CN": "04 · 强互作用力水滴与核面食相",
+    },
+    canon: {
+      ru: "Зеркальный зонд длиной 3,5 м удерживается сильным ядерным взаимодействием и насквозь пробивает две тысячи кораблей флота.",
+      en: "A 3.5-meter mirror probe locked by the strong nuclear force pierces two thousand warships without a scratch.",
+      "zh-CN": "3.5米长的强互作用力镜面水滴毫发无损地贯穿两千艘人类战舰。",
+    },
+    reality2026: {
+      ru: "Сильное взаимодействие действует на радиусе ~1–2 фм; без гравитации нейтронной звезды сплошная ядерная материя мгновенно распадается. Реальные фазы «ядерной пасты» (гноччи, спагетти, лазанья) и данные NICER (PSR J0437) показаны во вкладке КХД.",
+      en: "The strong force saturates at ~1–2 fm; macroscopic nuclear matter needs neutron-star gravity to avoid instant β-decay and explosion. Real nuclear pasta phases and NICER PSR J0437 bounds are modeled in the QCD view.",
+      "zh-CN": "强核力力程仅约1–2飞米，脱离中子星引力束缚无法稳定存在；中子星壳层内真实的核面食相与 NICER (PSR J0437) 观测约束展示于量子色动力学视图。",
+    },
+    demoQuery: "act=droplet-qcd&droplet=exterior",
+  },
+  {
+    act: "dark-forest",
+    verdict: "extrapolated",
+    title: {
+      ru: "05 · Тёмный лес и радиосфера Земли",
+      en: "05 · Dark Forest & Earth's Radio Sphere",
+      "zh-CN": "05 · 黑暗森林与地球电波球",
+    },
+    canon: {
+      ru: "Цепочка подозрений и технологический взрыв делают любую обнаруженную цивилизацию целью превентивного удара.",
+      en: "Chains of suspicion and technological explosions turn any broadcast location into a preemptive strike target.",
+      "zh-CN": "猜疑链与技术爆炸使任何暴露坐标的文明面临先发制人的打击。",
+    },
+    reality2026: {
+      ru: "Внутри 130 световых лет от Солнца по Gaia DR3 находятся десятки тысяч звёзд, но к 2026 году телескопы не выявили ни одной подтверждённой техносигнатуры, а обычные земные радиоутечки тонут в космическом шуме уже на дистанции нескольких световых лет.",
+      en: "Gaia DR3 maps tens of thousands of stars within 130 ly, yet no technosignature has been detected by 2026, and uncollimated Earth radio leakage fades below cosmic noise within a few light-years.",
+      "zh-CN": "盖亚 DR3 测绘了130光年内数万颗恒星，但截至2026年尚未发现确认技术特征，地球非定向无线电泄漏在数光年内即淹没于宇宙背景噪声。",
+    },
+    demoQuery: "act=dark-forest&year=2135",
+  },
+  {
+    act: "photoid-time",
+    verdict: "real",
+    title: {
+      ru: "06 · Релятивистский фотоид и замедление времени",
+      en: "06 · Relativistic Photoid & Time Dilation",
+      "zh-CN": "06 · 相对论光粒与引力时间膨胀",
+    },
+    canon: {
+      ru: "Малое тело, разогнанное почти до скорости света, разрушает звезду; рядом с чёрной дырой часы почти останавливаются.",
+      en: "A tiny projectile near light speed unbinds a star; near a black hole horizon, clocks nearly freeze.",
+      "zh-CN": "接近光速的微小质量可击碎恒星；黑洞视界附近的时间流逝近乎停滞。",
+    },
+    reality2026: {
+      ru: "Энергия (γ − 1)mc² и гравитационное замедление времени √(1 − r_s/r) строго точны в СТО и ОТО; релятивистское доплеровское усиление I_obs = g³ I_emit и тень чёрной дыры подтверждены наблюдениями EHT (M87*, Sgr A*).",
+      en: "Kinetic energy (γ − 1)mc² and gravitational dilation √(1 − r_s/r) are exact in SR/GR; Liouville g³ beaming and black-hole shadows are confirmed by EHT observations of M87* and Sgr A*.",
+      "zh-CN": "相对论动能 (γ − 1)mc² 与引力时间膨胀 √(1 − r_s/r) 严格精确；刘维尔 g³ 聚束与黑洞阴影已被事件视界望远镜 (M87*、Sgr A*) 证实。",
+    },
+    demoQuery: "act=photoid-time&mode=dilation",
+  },
+  {
+    act: "geometry-cosmos",
+    verdict: "extrapolated",
+    title: {
+      ru: "07 · Кривизна, варп-пузырь и тёмная энергия",
+      en: "07 · Curvature, Warp Drive & Dark Energy",
+      "zh-CN": "07 · 空间曲率、曲速泡与暗能量",
+    },
+    canon: {
+      ru: "Двигатель кривизны разгоняет «Звёздное кольцо» до скорости света и оставляет за собой след пониженного c (линию смерти).",
+      en: "Curvature propulsion accelerates Halo to light speed and leaves a permanent reduced-c death-line wake.",
+      "zh-CN": "曲率引擎将星环号加速至光速，并在舰尾留下局部光速永久降低的死线。",
+    },
+    reality2026: {
+      ru: "Метрики пузыря (Алькубьерре 1994; Бобрик — Мартире 2021; Фукс и др. 2024) допускают досветовые решения без отрицательной энергии, но не позволяют «переписать» константу c. Космологический пресет откалиброван по DESI DR2 (динамика w0/wa).",
+      en: "Subluminal warp metrics (Bobrick-Martire 2021; Fuchs et al. 2024) remove negative-energy needs yet cannot alter local c. The cosmology deck uses DESI DR2 + CMB CPL dark energy constraints.",
+      "zh-CN": "亚光速曲速解（Bobrick-Martire 2021；Fuchs 等 2024）可避免负能量，但无法永久改变局域光速 c；宇宙学参数采用 DESI DR2 动态暗能量约束。",
+    },
+    demoQuery: "act=geometry-cosmos&warp=1",
+  },
+  {
+    act: "dimensions",
+    verdict: "speculative",
+    title: {
+      ru: "08 · Четвёртое измерение и двумерная фольга",
+      en: "08 · 4D Fragment & Dual-Vector Foil",
+      "zh-CN": "08 · 四维碎块与二向箔降维",
+    },
+    canon: {
+      ru: "В четырёхмерном фрагменте закрытая оболочка открыта изнутри, а двумерная фольга сворачивает всю Солнечную систему в плоскость.",
+      en: "A 4D fragment exposes any sealed 3D interior, while a dual-vector foil collapses the Solar System into two dimensions.",
+      "zh-CN": "四维空间中封闭三维结构毫无遮挡；二向箔则将整个太阳系塌缩进二维平面。",
+    },
+    reality2026: {
+      ru: "Геометрия 4D-срезов (тессеракт, 16- и 24-ячейники, расслоение Хопфа) математически точна, но эксперименты БАК, гравволны LIGO/Virgo и орбиты планет исключают большие дополнительные измерения и распад числа макроизмерений.",
+      en: "4D polytope cross-sections and Hopf fibrations are exact mathematics, while LHC, LIGO/Virgo, and planetary tests rule out large extra spatial dimensions or macroscopic dimensional collapse.",
+      "zh-CN": "四维多胞体切片与霍普夫纤维丛具有严格数学基础，但对撞机、引力波与行星轨道观测均排除了大尺度额外空间维度及维度塌缩。",
+    },
+    demoQuery: "act=dimensions&dim=slice4d",
+  },
+  {
+    act: "pocket-universe",
+    verdict: "speculative",
+    title: {
+      ru: "09 · Мини-вселенная № 647 и баланс массы Ω",
+      en: "09 · Pocket Universe 647 & Cosmic Mass Ω",
+      "zh-CN": "09 · 647号小宇宙与宇宙临界质量 Ω",
+    },
+    canon: {
+      ru: "Скрытая в автономных мини-вселенных масса мешает большой Вселенной сжаться, пока цивилизации не вернут вещество обратно.",
+      en: "Mass hidden inside private pocket universes prevents the parent cosmos from recollapsing until returned.",
+      "zh-CN": "藏匿于小宇宙中的质量会令大宇宙无法坍缩重启，直到各文明归还质量。",
+    },
+    reality2026: {
+      ru: "В ОТО обсуждаются кротовые норы и дочерние инфляционные области, но наблюдаемая Вселенная (Ω_m ≈ 0.31, Ω_Λ ≈ 0.69) ускоренно расширяется, а управляемого способа отделить замкнутый карман пространства не существует.",
+      en: "GR studies traversable wormholes and baby inflationary regions, yet our observed universe (Ω_m ≈ 0.31, Ω_Λ ≈ 0.69) is accelerating, and no known physics can engineer a habitable pocket universe.",
+      "zh-CN": "广义相对论探讨过虫洞与婴儿宇宙，但实测宇宙 (Ω_m ≈ 0.31, Ω_Λ ≈ 0.69) 正在加速膨胀，且目前尚无物理机制可制造可控宜居小宇宙。",
+    },
+    demoQuery: "act=pocket-universe",
+  },
+  {
+    act: "redemption-time",
+    verdict: "speculative",
+    title: {
+      ru: "10 · Многообразия Калаби — Яу и циклы Пенроуза",
+      en: "10 · Calabi-Yau Manifolds & Penrose CCC",
+      "zh-CN": "10 · 卡拉比-丘流形与彭罗斯循环宇宙",
+    },
+    canon: {
+      ru: "В «Возрождении времени» Баошу скрытые измерения и смена космологических циклов дают Вселенной новый старт.",
+      en: "Baoshu's sequel weaves hidden dimensions and cyclic cosmic rebirth into a new beginning for time.",
+      "zh-CN": "宝树续作将隐藏维度与宇宙循环重启融为一体，赋予时间新的开端。",
+    },
+    reality2026: {
+      ru: "Квинтика Калаби — Яу — точная дифференциальная геометрия теории струн, но компактифицированные измерения экспериментально не обнаружены; анализ CMB (Jow & Scott) не подтвердил статистическую значимость кругов CCC Пенроуза.",
+      en: "The Fermat quintic Calabi-Yau is exact string geometry without direct experimental proof; CMB analyses (Jow & Scott) find no statistically robust evidence for Penrose CCC circles.",
+      "zh-CN": "费马五次卡拉比-丘流形是严格的弦论几何模型，但尚无直接实验证据；微波背景圆环分析 (Jow & Scott) 亦未证实彭罗斯共形循环宇宙学。",
+    },
+    demoQuery: "act=redemption-time",
+  },
+];

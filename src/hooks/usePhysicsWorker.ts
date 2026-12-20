@@ -87,6 +87,10 @@ export function usePhysicsWorker(): PhysicsController {
       preset: s.triplePreset,
       integrator: s.integrator,
       perturbationVx: s.perturbationVx,
+      customBodies: s.customTripleSystem?.bodies,
+      customAuPerUnit: s.customTripleSystem?.auPerUnit,
+      customAlbedo: s.customTripleSystem?.albedo,
+      customSofteningSq: s.customTripleSystem?.softeningSq,
     } satisfies WorkerCommand);
     if (s.act === "surface-sky") {
       w.postMessage({
@@ -145,7 +149,11 @@ export function usePhysicsWorker(): PhysicsController {
     const unsub = useObservatoryStore.subscribe((next, prev) => {
       const w = workerRef.current;
       if (!w) return;
-      if (next.triplePreset !== prev.triplePreset || next.perturbationVx !== prev.perturbationVx) {
+      if (
+        next.triplePreset !== prev.triplePreset ||
+        next.perturbationVx !== prev.perturbationVx ||
+        next.customTripleSystem !== prev.customTripleSystem
+      ) {
         sendInit();
       } else if (next.integrator !== prev.integrator) {
         w.postMessage({

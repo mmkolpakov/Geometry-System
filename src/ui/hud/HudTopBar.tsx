@@ -1,4 +1,4 @@
-import { CircleQuestionMark, Map as MapIcon } from "lucide-react";
+import { CircleQuestionMark, FlaskConical, Map as MapIcon } from "lucide-react";
 import { useShallow } from "zustand/react/shallow";
 import { TOMOKO_UI } from "../../content/tomokoGuide";
 import { UI_STRINGS } from "../../content/uiStrings";
@@ -8,7 +8,7 @@ import { SettingsPopover } from "../components/SettingsPopover";
 import { StereoXRPopover, type StereoXRPopoverProps } from "../components/StereoXRPopover";
 
 export function HudTopBar({ onEnterXR, onExitXR, onToggleGyro }: StereoXRPopoverProps = {}) {
-  const { locale, activeModal, tomokoOpen, toggleTomoko, toggleSagaMap, toggleHelp } =
+  const { locale, activeModal, tomokoOpen, toggleTomoko, toggleSagaMap, toggleHelp, openLab } =
     useObservatoryStore(
       useShallow((s) => ({
         locale: s.locale,
@@ -17,6 +17,7 @@ export function HudTopBar({ onEnterXR, onExitXR, onToggleGyro }: StereoXRPopover
         toggleTomoko: s.toggleTomoko,
         toggleSagaMap: s.toggleSagaMap,
         toggleHelp: s.toggleHelp,
+        openLab: s.openLab,
       })),
     );
 
@@ -30,8 +31,8 @@ export function HudTopBar({ onEnterXR, onExitXR, onToggleGyro }: StereoXRPopover
     >
       {/* Left: Brand + Saga Map */}
       <div className="pointer-events-auto flex min-w-0 items-center gap-1 sm:gap-2">
-        <div className="obs-bar flex min-w-0 items-center gap-1.5 rounded-xl px-2 py-1.5 sm:px-3">
-          <span className="truncate font-editorial text-[11px] font-semibold tracking-tight text-amber sm:text-base sm:tracking-widest">
+        <div className="obs-bar flex min-w-0 items-center gap-1.5 rounded-xl px-1.5 py-1.5 sm:px-3">
+          <span className="truncate font-editorial text-[10px] font-semibold tracking-tighter text-amber sm:text-base sm:tracking-widest">
             {ui.brand}
           </span>
           <span className="hidden h-3.5 w-px bg-white/15 xl:inline-block" />
@@ -52,6 +53,34 @@ export function HudTopBar({ onEnterXR, onExitXR, onToggleGyro }: StereoXRPopover
         >
           <MapIcon size={14} />
           <span className="hidden xl:inline">{ui.sagaMap}</span>
+        </button>
+
+        <button
+          type="button"
+          data-testid="lab-open-button"
+          onClick={() => openLab()}
+          title={
+            locale === "ru"
+              ? "Лаборатория: импорт, миссии, запись"
+              : locale === "zh-CN"
+                ? "实验室：导入、任务、录屏"
+                : "Lab: Import, Missions, Share, Record"
+          }
+          aria-label={
+            locale === "ru" ? "Лаборатория" : locale === "zh-CN" ? "实验室" : "Lab"
+          }
+          aria-expanded={activeModal === "lab"}
+          aria-haspopup="dialog"
+          className={`obs-bar obs-topbar-btn flex shrink-0 items-center justify-center gap-1.5 rounded-xl px-1 py-1.5 text-xs font-medium transition sm:px-2.5 sm:py-2 ${
+            activeModal === "lab"
+              ? "border-cyan/70 bg-cyan/16 text-cyan-bright"
+              : "text-cyan-bright hover:border-cyan/50"
+          }`}
+        >
+          <FlaskConical size={14} />
+          <span className="hidden xl:inline">
+            {locale === "ru" ? "Лаб" : locale === "zh-CN" ? "实验" : "Lab"}
+          </span>
         </button>
       </div>
 

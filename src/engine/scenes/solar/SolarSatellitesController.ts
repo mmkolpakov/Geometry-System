@@ -368,6 +368,7 @@ export class SolarSatellitesController {
     }
     const satSimSec = this.simElapsedSec;
     this.ensureOrbitalsBuilt(state.orbitals, physical);
+    this.syncCustomOrbitals(state.customOrbitals, state.orbitals?.epoch ?? "");
     if (scaleChanged && this.orbitalsBuilt) {
       this.rebuildEuropaTransferArc(physical);
     }
@@ -404,7 +405,14 @@ export class SolarSatellitesController {
       for (const [stId, mesh] of this.stationMeshes.entries()) {
         const el = this.stationData.get(stId);
         if (!el) continue;
-        const a = stId === "iss" ? 0.192 : stId === "tiangong" ? 0.172 : 0.54;
+        const a =
+          stId === "iss"
+            ? 0.192
+            : stId === "tiangong"
+              ? 0.172
+              : stId === "arktika-m1"
+                ? 0.54
+                : Math.min(0.62, Math.max(0.18, 0.18 + (16 - Math.min(16, el.meanMotion)) * 0.03));
         const epShiftDays = this.stationEpochOffsetDays.get(stId) ?? 0;
         const meanMotionRadPerDay = el.meanMotion * Math.PI * 2;
         const phase =
@@ -590,6 +598,52 @@ export class SolarSatellitesController {
         attr.setXYZ(1, this.tmpPos.x, 0, this.tmpPos.z);
         attr.needsUpdate = true;
       }
+    }
+  }
+
+  private syncCustomOrbitals(customOrbitals: OrbitalElement[], catEpoch: string): void {
+    if (!this.orbitalsBuilt || customOrbitals.length === 0) return;
+    const { assets } = this.ctx;
+    const catEpochMs = Date.parse(catEpoch);
+    for (const st of customOrbitals) {
+      if (this.stationMeshes.has(st.id)) continue;
+      const e = Math.min(0.75, st.eccentricity);
+      const clampedEl = { ...st, eccentricity: e };
+      const a = Math.min(0.62, Math.max(0.18, 0.18 + (16 - Math.min(16, st.meanMotion)) * 0.03));
+      this.stationData.set(st.id, clampedEl);
+      const stEpochMs = Date.parse(st.epoch);
+      this.stationEpochOffsetDays.set(
+        st.id,
+        Number.isFinite(stEpochMs) && Number.isFinite(catEpochMs)
+          ? (catEpochMs - stEpochMs) / ASTRO.MS_PER_DAY
+          : 0,
+      );
+      const pts: THREE.Vector3[] = [];
+      const segs = e > 0.25 ? 192 : 128;
+      for (let k = 0; k < segs; k++) {
+        const eccAnom = (k / segs) * Math.PI * 2;
+        const meanAnom = eccAnom - e * Math.sin(eccAnom);
+        evaluateKeplerPoint(clampedEl, a, meanAnom, this.tmpKepler);
+        pts.push(new THREE.Vector3(this.tmpKepler.x, this.tmpKepler.y, this.tmpKepler.z));
+      }
+      if (pts.length > 0) pts.push(pts[0].clone());
+      const loop = new THREE.Line(
+        new THREE.BufferGeometry().setFromPoints(pts),
+        new THREE.LineBasicMaterial({ color: "#4de2c5", transparent: true, opacity: 0.62 }),
+      );
+      loop.visible = this.orbitsVisible;
+      this.earthRealOrbitGroup.add(loop);
+      this.earthOrbitLines.push(loop);
+
+      const mesh = buildArktikaSatellite(assets.metalNormalTex, assets.envMap, st.id);
+      mesh.scale.setScalar(0.19);
+      this.stationMeshes.set(st.id, mesh);
+      this.earthRealOrbitGroup.add(mesh);
+      this.targets.set(st.id, {
+        object: mesh,
+        flyDist: (phys) => (phys ? 0.007 : 0.12),
+        bias: "default",
+      });
     }
   }
 

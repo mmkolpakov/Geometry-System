@@ -50,6 +50,9 @@ import solarPlanetSrc from "./scenes/solar/SolarPlanetBuilder.ts?raw";
 import solarSceneSrc from "./scenes/SolarSystemScene.ts?raw";
 import planetShaderSrc from "./shaders/planet.ts?raw";
 import starShaderSrc from "./shaders/star.ts?raw";
+import schemaV1Raw from "../../public/schemas/ephemeris-config-v1.schema.json?raw";
+import { BUILTIN_CLASSROOM_MISSIONS } from "../content/classroomMissions";
+import { CANON_VS_REALITY } from "../content/canonVsReality";
 
 describe("v33.4.0 Reference Library (1,682 items), Act 03 Colonnade, Act 04 Parade Fleet & 10-Act 2026 Audit", () => {
   it("ships >= 100 curated astrophysics/cinema/science references per act across all 10 acts", () => {
@@ -219,5 +222,21 @@ describe("v33.4.0 Reference Library (1,682 items), Act 03 Colonnade, Act 04 Para
     expect(counts.scorching).toBeGreaterThan(150);
     expect(counts.frozen).toBeGreaterThan(150);
     expect(firstChaoticSec).toBeLessThan(30);
+
+    // v33.13.0: neutral achromatic liquid-mercury Droplet, distortion-free rigid Tomoko, Schema v1, 5x15 Missions & 10-Act Canon vs Reality
+    expect(cosmosSrc).toContain("vec3 mercuryBase = vec3(0.014, 0.014, 0.015);");
+    expect(cosmosSrc).toContain("vec3 schlickChrome = mix(vec3(0.88, 0.88, 0.88), vec3(1.0), fresnel5);");
+    expect(tomokoPortraitSrc).toContain("float headRigid = smoothstep(0.04, 0.22, skull);");
+    expect(tomokoPortraitSrc).not.toContain("jawStretch");
+    expect(engineSrc).toContain("state.truthOverlay ? 0 : (env.bloomStrength ?? 0.34)");
+    const schemaObj = JSON.parse(schemaV1Raw) as { $schema: string; properties: Record<string, unknown> };
+    expect(schemaObj.$schema).toContain("2020-12");
+    expect(Object.keys(schemaObj.properties)).toContain("orbitals");
+    expect(Object.keys(schemaObj.properties)).toContain("tripleSystem");
+    expect(Object.keys(schemaObj.properties)).toContain("landmarks");
+    expect(Object.keys(schemaObj.properties)).toContain("cosmology");
+    expect(Object.keys(schemaObj.properties)).toContain("missions");
+    expect(BUILTIN_CLASSROOM_MISSIONS).toHaveLength(5);
+    expect(CANON_VS_REALITY).toHaveLength(10);
   });
 });

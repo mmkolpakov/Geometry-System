@@ -71,43 +71,31 @@ void main() {
   float sway = sin(t * TAU * 0.113 + 0.7) + 0.30 * sin(t * TAU * 0.271);
   float nod = uVoice * (0.65 * sin(t * TAU * 1.17) + 0.35 * sin(t * TAU * 1.83 + 0.8));
 
-  // Strict anatomical foreground silhouette: background (shoji walls/lattice) stays 100% rock-solid static!
-  float skull = oval(uv, vec2(0.505, 0.362), vec2(0.205, 0.255), 0.30);
-  float neck = oval(uv, vec2(0.520, 0.605), vec2(0.105, 0.120), 0.35);
+  // Anatomically rigid living motion (ZERO rubber-face shear or perspective warp across any scene!)
+  float skull = oval(uv, vec2(0.505, 0.362), vec2(0.215, 0.265), 0.28);
+  float neck = oval(uv, vec2(0.515, 0.605), vec2(0.110, 0.120), 0.32);
   float face = oval(uv, vec2(0.495, 0.415), vec2(0.165, 0.215), 0.36);
-  float nose = oval(uv, vec2(0.488, 0.435), vec2(0.068, 0.105), 0.72);
-  float shoulders = oval(uv, vec2(0.515, 0.905), vec2(0.435, 0.265), 0.30);
+  float shoulders = oval(uv, vec2(0.515, 0.905), vec2(0.440, 0.265), 0.30);
   float fgMask = clamp(max(max(skull, neck), shoulders), 0.0, 1.0);
-  float headRig = smoothstep(0.22, 0.68, skull);
-  float chest = shoulders * (1.0 - 0.85 * skull);
+  // Flat 1.0 plateau across entire face/hair so eyes, nose, and jaw move rigidly together (zero distortion!)
+  float headRigid = smoothstep(0.04, 0.22, skull);
+  float chest = shoulders * (1.0 - headRigid);
 
-  // True 3D depth relief strictly inside foreground Tomoko (z == 0 everywhere on background)
-  float z = fgMask * (0.24 * shoulders + 0.38 * skull + 0.24 * face + 0.14 * nose);
-
-  // Real 3D head yaw / pitch / roll around neck pivot (zero background warp!)
-  vec3 pivot = vec3(0.48, 0.62, 0.22);
-  vec3 q = vec3(uv, z) - pivot;
-
-  float yaw = headRig * clamp(uLook.x * 0.14 + 0.018 * sway, -0.18, 0.18);
-  float pitch = headRig * clamp(uLook.y * 0.09 + 0.014 * nod + 0.008 * breath, -0.12, 0.12);
-  float roll = headRig * clamp(0.014 * sway - 0.018 * uLook.x, -0.05, 0.05);
-
-  float cy = cos(yaw), sy = sin(yaw);
-  q = vec3(cy * q.x + sy * q.z, q.y, -sy * q.x + cy * q.z);
-  float cp = cos(pitch), sp = sin(pitch);
-  q = vec3(q.x, cp * q.y - sp * q.z, sp * q.y + cp * q.z);
+  // Subtle rigid Euclidean rotation (<= 1.1 deg) + micro parallax around neck base; background stays 100% locked
+  vec2 pivot = vec2(0.505, 0.635);
+  vec2 rel = uv - pivot;
+  float roll = headRigid * clamp(0.011 * sway - 0.014 * uLook.x, -0.019, 0.019);
   float cr = cos(roll), sr = sin(roll);
-  q = vec3(cr * q.x - sr * q.y, sr * q.x + cr * q.y, q.z);
+  vec2 rotRel = vec2(cr * rel.x - sr * rel.y, sr * rel.x + cr * rel.y);
 
-  vec3 pos3 = q + pivot;
-  pos3.y -= 0.007 * breath * chest;
-  pos3.x += (uv.x - 0.50) * 0.0045 * breath * chest;
+  vec2 headShift = vec2(
+    clamp(uLook.x * 0.0065 + 0.0022 * sway, -0.009, 0.009),
+    clamp(uLook.y * 0.0045 + 0.0018 * nod - 0.0025 * breath, -0.007, 0.007)
+  ) * headRigid;
+  vec2 chestShift = vec2(0.0, -0.0032 * breath * chest);
 
-  // Perspective foreshortening applied strictly proportional to fgMask so background edges stay locked at [0, 1]
-  float persp = 1.0 / (2.40 - pos3.z * 0.45);
-  float perspRef = 1.0 / 2.40;
-  vec2 projFg = (pos3.xy - vec2(0.5)) * (persp / perspRef) + vec2(0.5);
-  vec2 screenUV = mix(uv, projFg, smoothstep(0.05, 0.35, fgMask));
+  vec2 projFg = pivot + rotRel + headShift + chestShift;
+  vec2 screenUV = mix(uv, projFg, smoothstep(0.06, 0.30, fgMask));
 
   vUV = uv;
   vScreenUV = screenUV;
@@ -162,58 +150,45 @@ void main() {
   // 1. Rock-solid static shoji background sampled at unwarped screen coordinates
   vec4 bgStatic = frameAt(vScreenUV, vec2(0.0, 0.0));
 
-  // 2. Real-time facial rig warps (eyelids, eyebrows, syllabic lip/jaw articulation)
-  float eyes = oval(uv, uEyes.xy, uEyes.zw, 0.42);
-  float mouth = oval(uv, uMouth.xy, uMouth.zw, 0.44);
-  float expression = oval(uv, uExpr.xy, uExpr.zw, 0.40);
+  // 2. Distortion-free keyframe facial blend (eyes blink, mouth speak, serene micro-smile — zero rubber UV stretch)
+  float eyes = oval(uv, uEyes.xy, uEyes.zw, 0.46);
+  float mouth = oval(uv, uMouth.xy, uMouth.zw, 0.48);
+  float expression = oval(uv, uExpr.xy, uExpr.zw, 0.44);
 
-  vec2 lidUV = uv;
-  float upperLid = smoothstep(0.40, 0.34, uv.y) * smoothstep(0.31, 0.37, uv.y) * eyes;
-  lidUV.y -= 0.0055 * uBlink * upperLid;
-
-  vec2 speakUV = uv;
-  float jawStretch = 1.0 + 0.045 * uSpeak;
-  speakUV.y = uMouth.y + (uv.y - uMouth.y) / jawStretch;
-  // Subtle eyebrow micro-lift on vocal emphasis
-  float browMask = oval(uv, vec2(0.468, 0.326), vec2(0.165, 0.032), 0.55);
-  vec2 baseUV = uv;
-  baseUV.y += 0.0038 * uVoice * browMask;
-
-  vec4 fg = frameAt(baseUV, vec2(0.0, 0.0));
+  vec4 fg = frameAt(uv, vec2(0.0, 0.0));
   float sereneWeight = uSerene * (1.0 - 0.85 * uSpeak);
   if (sereneWeight > 0.001 && expression > 0.0) {
-    fg = mix(fg, frameAt(baseUV, vec2(1.0, 1.0)), sereneWeight * expression);
+    fg = mix(fg, frameAt(uv, vec2(1.0, 1.0)), sereneWeight * expression);
   }
 
-  // 3. Independent live eyeball/iris gaze tracking + involuntary micro-saccades
+  // 3. Subtle live cornea catchlights + micro-gaze strictly inside the irises (never distorts eyelids or nose)
   float openEyes = 1.0 - smoothstep(0.25, 0.85, uBlink);
   if (openEyes > 0.02) {
     vec2 saccade = vec2(
-      0.0024 * sin(t * 5.7) + 0.0011 * sin(t * 11.9 + 1.4),
-      0.0014 * cos(t * 4.3 + 0.5)
+      0.0012 * sin(t * 4.9) + 0.0006 * sin(t * 10.3 + 1.4),
+      0.0007 * cos(t * 3.7 + 0.5)
     );
-    vec2 gaze = clamp(uLook * vec2(0.0075, 0.0045) + saccade, vec2(-0.009, -0.0055), vec2(0.009, 0.0055));
+    vec2 gaze = clamp(uLook * vec2(0.0032, 0.0020) + saccade, vec2(-0.0042, -0.0026), vec2(0.0042, 0.0026));
     vec2 lCenter = vec2(0.403, 0.363);
     vec2 rCenter = vec2(0.526, 0.361);
-    float lIris = oval(uv, lCenter, vec2(0.023, 0.019), 0.38);
-    float rIris = oval(uv, rCenter, vec2(0.023, 0.019), 0.38);
+    float lIris = oval(uv, lCenter, vec2(0.018, 0.015), 0.45);
+    float rIris = oval(uv, rCenter, vec2(0.018, 0.015), 0.45);
     if (lIris > 0.005) {
-      fg = mix(fg, frameAt(uv - gaze * lIris, vec2(0.0, 0.0)), lIris * openEyes * 0.88);
+      fg = mix(fg, frameAt(uv - gaze * lIris, vec2(0.0, 0.0)), lIris * openEyes * 0.72);
     }
     if (rIris > 0.005) {
-      fg = mix(fg, frameAt(uv - gaze * rIris, vec2(0.0, 0.0)), rIris * openEyes * 0.88);
+      fg = mix(fg, frameAt(uv - gaze * rIris, vec2(0.0, 0.0)), rIris * openEyes * 0.72);
     }
-    // Live moving cornea catchlights
-    float glintL = gauss(uv, lCenter + gaze * 0.65 + vec2(-0.004, -0.003), vec2(0.0065, 0.0055));
-    float glintR = gauss(uv, rCenter + gaze * 0.65 + vec2(-0.004, -0.003), vec2(0.0065, 0.0055));
-    fg.rgb += vec3(0.96, 0.95, 0.92) * (glintL + glintR) * 0.16 * openEyes;
+    float glintL = gauss(uv, lCenter + gaze * 0.55 + vec2(-0.003, -0.002), vec2(0.0055, 0.0045));
+    float glintR = gauss(uv, rCenter + gaze * 0.55 + vec2(-0.003, -0.002), vec2(0.0055, 0.0045));
+    fg.rgb += vec3(0.96, 0.95, 0.92) * (glintL + glintR) * 0.14 * openEyes;
   }
 
   if (uBlink > 0.001 && eyes > 0.0) {
-    fg = mix(fg, frameAt(lidUV, vec2(1.0, 0.0)), uBlink * eyes);
+    fg = mix(fg, frameAt(uv, vec2(1.0, 0.0)), uBlink * eyes);
   }
   if (uSpeak > 0.001 && mouth > 0.0) {
-    fg = mix(fg, frameAt(speakUV, vec2(0.0, 1.0)), uSpeak * mouth);
+    fg = mix(fg, frameAt(uv, vec2(0.0, 1.0)), uSpeak * mouth);
   }
 
   // Composite animated foreground cleanly over rock-solid static background (zero oval halo seam)

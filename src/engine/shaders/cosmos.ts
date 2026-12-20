@@ -1034,25 +1034,25 @@ export const DROPLET_MIRROR_FRAGMENT = /* glsl */ `
     galaxy *= mix(0.85, 2.25, smoothstep(0.005, 0.13, galLum));
     galaxy /= vec3(1.0) + galaxy * 0.22;
 
-    // Studio-grade liquid-chrome curved horizon contrast (deep dark mirror core + crisp liquid-silver specular bands)
+    // Pure achromatic liquid-mercury curved horizon contrast (zero bluish steel tint — true strong-interaction silver mirror)
     float horizonStripe = exp(-pow((R.y + 0.06) * 4.2, 2.0));
     float upperSweep = smoothstep(0.18, 0.78, R.y) * smoothstep(0.98, 0.55, R.y);
     float solarWrap = max(0.0, dot(R, sunD));
     float solarSheen = safePow(solarWrap, 14.0);
     float solarRidge = safePow(max(0.0, dot(N, sunD)), 3.2);
-    vec3 mercuryBase = vec3(0.012, 0.017, 0.026);
-    mercuryBase += vec3(0.15, 0.185, 0.24) * horizonStripe * (0.45 + 0.55 * solarRidge);
-    mercuryBase += vec3(0.085, 0.105, 0.145) * upperSweep;
-    mercuryBase += vec3(0.46, 0.50, 0.58) * solarSheen * (0.55 + 0.45 * (1.0 - ndv));
+    vec3 mercuryBase = vec3(0.014, 0.014, 0.015);
+    mercuryBase += vec3(0.185, 0.185, 0.188) * horizonStripe * (0.45 + 0.55 * solarRidge);
+    mercuryBase += vec3(0.102, 0.102, 0.105) * upperSweep;
+    mercuryBase += vec3(0.53, 0.52, 0.50) * solarSheen * (0.55 + 0.45 * (1.0 - ndv));
 
     vec3 refl = mercuryBase + galaxy * 1.28 + dmStarfield(R, px);
 
-    // 3. Glossy Curved-Mirror Reflection of Jupiter / Earth (vivid chrome-mirrored planet, never matte brown or washed grey)
+    // 3. Glossy Curved-Mirror Reflection of Jupiter / Earth (vivid chrome-mirrored planet, never matte brown or bluish)
     float planetCoverage = 0.0;
     if (hitPlanet) {
       float pLit = max(0.05, dot(pN, sunD));
       float pLuma = dot(rawPlanetTex, vec3(0.299, 0.587, 0.114));
-      vec3 chromePlanet = mix(rawPlanetTex, vec3(pLuma * 0.96, pLuma * 1.00, pLuma * 1.05), 0.14);
+      vec3 chromePlanet = mix(rawPlanetTex, vec3(pLuma), 0.12);
       float limb = safePow(clamp(1.0 - abs(dot(pN, -R)), 0.0, 1.0), 2.4);
       vec3 atmoTint = uIsEarth > 0.5 ? vec3(0.35, 0.72, 1.25) : vec3(0.92, 0.78, 0.58);
       vec3 planetRefl = chromePlanet * (0.12 + 0.88 * pLit) + atmoTint * limb * 0.24 * (0.28 + 0.72 * pLit);
@@ -1082,13 +1082,13 @@ export const DROPLET_MIRROR_FRAGMENT = /* glsl */ `
     float fresnel5 = safePow(1.0 - ndv, 5.0);
     float rimPow = safePow(1.0 - ndv, 3.8);
     float sunWrap = smoothstep(-0.35, 0.85, dot(N, sunD));
-    vec3 schlickChrome = mix(vec3(0.78, 0.84, 0.92), vec3(1.0), fresnel5);
-    vec3 coolChrome = schlickChrome * (0.018 + 0.34 * rimPow * (0.34 + 0.66 * sunWrap) + 0.36 * fresnel5);
-    vec3 warmSunRim = vec3(1.00, 0.92, 0.78) * (0.20 * rimPow * sunWrap * sunWrap);
-    vec3 rimSheen = coolChrome + warmSunRim;
+    vec3 schlickChrome = mix(vec3(0.88, 0.88, 0.88), vec3(1.0), fresnel5);
+    vec3 neutralChrome = schlickChrome * (0.018 + 0.34 * rimPow * (0.34 + 0.66 * sunWrap) + 0.36 * fresnel5);
+    vec3 warmSunRim = vec3(1.00, 0.94, 0.84) * (0.20 * rimPow * sunWrap * sunWrap);
+    vec3 rimSheen = neutralChrome + warmSunRim;
 
-    // Pure distortion-lensed liquid-mercury reflection with hue-preserving radiance ceiling <= 1.10
-    vec3 finalCol = refl * mix(vec3(0.86, 0.91, 0.98), vec3(1.0), fresnel5) + rimSheen + specTint;
+    // Pure achromatic distortion-lensed liquid-mercury reflection with hue-preserving radiance ceiling <= 1.10
+    vec3 finalCol = refl * mix(vec3(0.92, 0.92, 0.92), vec3(1.0), fresnel5) + rimSheen + specTint;
     float peak = max(finalCol.r, max(finalCol.g, finalCol.b));
     finalCol *= min(1.0, 1.10 / max(peak, 0.00001));
     gl_FragColor = vec4(min(finalCol, vec3(1.10)), 1.0);

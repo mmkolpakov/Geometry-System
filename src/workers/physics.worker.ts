@@ -32,6 +32,10 @@ export type WorkerCommand =
       preset: TriplePresetId;
       integrator: IntegratorId;
       perturbationVx: number;
+      customBodies?: Body3D[] | undefined;
+      customAuPerUnit?: number | undefined;
+      customAlbedo?: number | undefined;
+      customSofteningSq?: number | undefined;
     }
   | { type: "setIntegrator"; epoch: number; integrator: IntegratorId }
   | { type: "step"; epoch: number; dt: number; substeps?: number; needSky?: boolean }
@@ -64,6 +68,7 @@ let currentEpoch = 0;
 let currentPreset: TriplePresetId = "chaotic";
 let softeningSq = presetSofteningSq(currentPreset);
 let auPerUnit = presetModelAuPerUnit(currentPreset);
+let surfaceAlbedo = 0.3;
 let bodies: Body3D[] = [];
 let ghostBodies: Body3D[] | null = null;
 let tangentBodies: Body3D[] | null = null;
@@ -147,7 +152,7 @@ function emitState(poincare: PoincarePoint | null = null, needSky = true): void 
   const twinRms = ghostBodies ? rmsSeparation3D(bodies, ghostBodies) : 0;
   const lyapunovEst = currentLyapunov();
   if (needSky || !lastSkyState) {
-    lastSkyState = computeSurfaceSky(bodies, simTime, 0.3, auPerUnit);
+    lastSkyState = computeSurfaceSky(bodies, simTime, surfaceAlbedo, auPerUnit);
   }
 
   const msg: WorkerEvent = {
@@ -182,14 +187,19 @@ self.onmessage = (event: MessageEvent<WorkerCommand>) => {
   if (cmd.type === "init") {
     currentEpoch = cmd.epoch;
     currentPreset = cmd.preset;
-    softeningSq = presetSofteningSq(currentPreset);
-    auPerUnit = presetModelAuPerUnit(currentPreset);
+    softeningSq = cmd.customSofteningSq ?? presetSofteningSq(currentPreset);
+    auPerUnit = cmd.customAuPerUnit ?? presetModelAuPerUnit(currentPreset);
+    surfaceAlbedo = cmd.customAlbedo ?? 0.3;
     integrator = cmd.integrator;
-    bodies = createTriplePreset(cmd.preset, 0);
-    ghostBodies =
-      Math.abs(cmd.perturbationVx) > 0
-        ? createTriplePreset(cmd.preset, cmd.perturbationVx)
-        : null;
+    bodies = cmd.customBodies?.length
+      ? cloneBodies(cmd.customBodies)
+      : createTriplePreset(cmd.preset, 0);
+    if (Math.abs(cmd.perturbationVx) > 0) {
+      ghostBodies = cloneBodies(bodies);
+      if (ghostBodies.length > 0) ghostBodies[0].vel[0] += cmd.perturbationVx;
+    } else {
+      ghostBodies = null;
+    }
     tangentBodies = createTangentShadow(bodies);
     benettinLogSum = 0;
     benettinTime = 0;

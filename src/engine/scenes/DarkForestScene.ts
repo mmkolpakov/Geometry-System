@@ -52,7 +52,6 @@ export class DarkForestScene implements ISceneController {
   private spellBeamLine: THREE.Line;
   private spellBeamPosAttr: THREE.BufferAttribute;
   private spellPulseSprite: THREE.Sprite;
-  private landmarksBuilt = false;
   private tmpPos = new THREE.Vector3();
 
   constructor(ctx: EngineContext) {
@@ -356,11 +355,11 @@ export class DarkForestScene implements ISceneController {
   }
 
   private syncLandmarks(landmarks: LandmarkStar[], ctx: EngineContext): void {
-    if (this.landmarksBuilt || landmarks.length === 0) return;
-    this.landmarksBuilt = true;
+    if (landmarks.length === 0) return;
     const stemVerts: number[] = [];
 
     for (const lm of landmarks) {
+      if (this.landmarkMarkers.has(lm.id)) continue;
       const [r, g, b] = kelvinToLinearRgb(lm.tempK);
       const radius = lm.fictionalMarker ? 0.28 : lm.highlight ? 0.22 : 0.14;
       const mesh = new THREE.Mesh(

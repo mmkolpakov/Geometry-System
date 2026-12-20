@@ -21,6 +21,12 @@ import {
   TRIPLE_PRESET_IDS,
 } from "../domain/nbody3d";
 import { COSMOLOGY_PRESETS } from "../domain/frontier";
+import type {
+  ClassroomMission,
+  CustomNBodySystem,
+  ImportProvenance,
+  NormalizedObservatoryImport,
+} from "../domain/importers/types";
 import {
   readEnumStorage,
   readNumberStorage,
@@ -103,7 +109,8 @@ export type XrRuntimeStatus =
   | "unsupported"
   | "error";
 
-export type ActiveModal = "none" | "saga-map" | "help";
+export type LabTabId = "import" | "missions" | "stars" | "compare" | "record";
+export type ActiveModal = "none" | "saga-map" | "help" | "lab";
 
 const TOUR_STORAGE_KEY = "ephemeris:tour:v1:done";
 const AUDIO_VOL_KEY = "ephemeris:audio:vol";
@@ -244,7 +251,14 @@ export interface ObservatoryState {
   act: ActId;
   presentationMode: boolean;
   presentationCaptions: boolean;
+  truthOverlay: boolean;
+  labTab: LabTabId;
   activeModal: ActiveModal;
+  customOrbitals: OrbitalElement[];
+  customTripleSystem: CustomNBodySystem | null;
+  customMissions: ClassroomMission[];
+  importProvenance: ImportProvenance | null;
+  canonicalLandmarks: LandmarkStar[];
   audioEnabled: boolean;
   audioVolume: number;
   audioTheme: AudioThemeId;
@@ -367,6 +381,11 @@ export interface ObservatoryState {
   stepAct: (delta: -1 | 1) => void;
   togglePresentationMode: () => void;
   togglePresentationCaptions: () => void;
+  toggleTruthOverlay: () => void;
+  openLab: (tab?: LabTabId) => void;
+  applyImportedConfig: (imp: NormalizedObservatoryImport) => void;
+  resetCanonicalConfig: () => void;
+  applyDeepLinkQuery: (queryStr: string) => void;
   setActiveModal: (modal: ActiveModal) => void;
   toggleSagaMap: () => void;
   toggleHelp: () => void;
@@ -539,6 +558,19 @@ export function parseObservatoryQuery(search: string): Partial<ObservatoryState>
   const stereo = q.get("stereo");
   if (stereo === "sbs" || stereo === "anaglyph") out.stereoMode = stereo;
 
+  if (q.get("truth") === "1") out.truthOverlay = true;
+  const tool = q.get("tool");
+  if (tool === "import" || tool === "missions" || tool === "stars" || tool === "compare" || tool === "record") {
+    out.activeModal = "lab";
+    out.labTab = tool;
+  }
+  const year = parseFiniteParam(q, "year", 1900, 2210);
+  if (year !== null) out.radioYear = Math.round(year);
+  const mode = q.get("mode");
+  if (mode === "strike" || mode === "dilation") out.photoidMode = mode;
+  const droplet = q.get("droplet");
+  if (droplet === "exterior" || droplet === "pasta") out.dropletView = droplet;
+
   return out;
 }
 
@@ -608,6 +640,9 @@ export function serializeObservatoryQuery(state: ObservatoryState): string {
   if (state.stereoMode === "sbs" || state.stereoMode === "anaglyph") {
     q.set("stereo", state.stereoMode);
   }
+  if (state.truthOverlay) {
+    q.set("truth", "1");
+  }
   return q.toString();
 }
 
@@ -672,7 +707,14 @@ export const useObservatoryStore = create<ObservatoryState>((set, get) => ({
   act: urlInit.act ?? DEFAULT_OBSERVATORY_PARAMS.act,
   presentationMode: false,
   presentationCaptions: false,
-  activeModal: "none",
+  truthOverlay: urlInit.truthOverlay ?? false,
+  labTab: urlInit.labTab ?? "import",
+  activeModal: urlInit.activeModal ?? "none",
+  customOrbitals: [],
+  customTripleSystem: null,
+  customMissions: [],
+  importProvenance: null,
+  canonicalLandmarks: [],
   audioEnabled: false,
   audioVolume: initialAudioVol,
   audioTheme: initialAudioTheme,
@@ -818,6 +860,99 @@ export const useObservatoryStore = create<ObservatoryState>((set, get) => ({
     set((s) => ({
       presentationCaptions: !s.presentationCaptions,
     })),
+  toggleTruthOverlay: () =>
+    set((s) => ({
+      truthOverlay: !s.truthOverlay,
+    })),
+  openLab: (tab) =>
+    set((s) => ({
+      activeModal: s.activeModal === "lab" && (!tab || s.labTab === tab) ? "none" : "lab",
+      labTab: tab ?? s.labTab,
+    })),
+  applyImportedConfig: (imp) =>
+    set((s) => {
+      const next: Partial<ObservatoryState> = {
+        importProvenance: imp.provenance,
+      };
+      if (imp.orbitals?.length) {
+        next.customOrbitals = imp.orbitals;
+        if (s.orbitals) {
+          const existingIds = new Set(imp.orbitals.map((o) => o.id));
+          next.orbitals = {
+            ...s.orbitals,
+            stations: [
+              ...s.orbitals.stations.filter((st) => !existingIds.has(st.id)),
+              ...imp.orbitals,
+            ],
+          };
+        }
+        next.act = "red-coast";
+        next.solarEra = "real-2026";
+      }
+      if (imp.tripleSystem) {
+        next.customTripleSystem = imp.tripleSystem;
+        if (s.act !== "three-suns" && s.act !== "surface-sky") {
+          next.act = "three-suns";
+        }
+      }
+      if (imp.landmarks?.length) {
+        const base = s.canonicalLandmarks.length ? s.canonicalLandmarks : s.landmarks;
+        const added: LandmarkStar[] = imp.landmarks.map((st) => ({
+          id: st.id,
+          name: { ru: st.name, en: st.name, "zh-CN": st.name },
+          ra: st.ra,
+          dec: st.dec,
+          distLy: st.distLy,
+          tempK: st.tempK,
+          spectral: st.spectral,
+          absMag: st.absMag,
+          highlight: true,
+          position: st.position,
+          note: { ru: st.note, en: st.note, "zh-CN": st.note },
+        }));
+        const addedIds = new Set(added.map((a) => a.id));
+        next.landmarks = [...base.filter((b) => !addedIds.has(b.id)), ...added];
+        next.selectedLandmarkId = added[0].id;
+        next.act = "dark-forest";
+      }
+      if (imp.cosmology) {
+        next.omegaM = imp.cosmology.omegaM;
+        next.omegaL = imp.cosmology.omegaL;
+        next.w0 = imp.cosmology.w0;
+        next.wa = imp.cosmology.wa;
+        if (imp.cosmology.curvatureK !== undefined) {
+          next.curvatureK = imp.cosmology.curvatureK;
+        }
+        next.act = "geometry-cosmos";
+      }
+      if (imp.missions?.length) {
+        const ids = new Set(imp.missions.map((m) => m.id));
+        next.customMissions = [
+          ...s.customMissions.filter((m) => !ids.has(m.id)),
+          ...imp.missions,
+        ];
+      }
+      return next;
+    }),
+  resetCanonicalConfig: () =>
+    set((s) => ({
+      customOrbitals: [],
+      customTripleSystem: null,
+      customMissions: [],
+      importProvenance: null,
+      landmarks: s.canonicalLandmarks.length ? s.canonicalLandmarks : s.landmarks,
+      ...COSMOLOGY_PRESETS["desi-2026"],
+      cosmologyPreset: "desi-2026",
+    })),
+  applyDeepLinkQuery: (queryStr) => {
+    const clean = queryStr.startsWith("?") ? queryStr : `?${queryStr}`;
+    const parsed = parseObservatoryQuery(clean);
+    set((s) => ({
+      ...parsed,
+      activeModal: "none",
+      solarYearsRev: parsed.solarYears !== undefined ? s.solarYearsRev + 1 : s.solarYearsRev,
+    }));
+  },
   setActiveModal: (activeModal) => set({ activeModal }),
   toggleSagaMap: () =>
     set((s) => ({
@@ -927,7 +1062,7 @@ export const useObservatoryStore = create<ObservatoryState>((set, get) => ({
   requestPhotoidReplay: () =>
     set((s) => ({ photoidReplayCounter: s.photoidReplayCounter + 1 })),
   setCatalogData: (catalogMeta, landmarks, spacecraft) =>
-    set({ catalogMeta, landmarks, spacecraft }),
+    set({ catalogMeta, landmarks, canonicalLandmarks: landmarks, spacecraft }),
   setOrbitals: (orbitals) => set({ orbitals }),
   setHrStars: (hrStars) => set({ hrStars }),
   setSolarTimeline: (years, nextEra, fallbackBody) =>

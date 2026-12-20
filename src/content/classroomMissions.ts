@@ -1,0 +1,379 @@
+/**
+ * 5×15-Minute Interactive Classroom Mission Packs (Physics Lyceum Grades 8–11 & MIT Seminar).
+ * Every step carries a safe relative deep-link query AND a live telemetry/state check predicate
+ * evaluated directly against ObservatoryState.
+ */
+
+import type { ClassroomMission } from "../domain/importers/types";
+import type { Locale, ObservatoryState } from "../state/observatoryStore";
+
+export interface LocalizedClassroomMission {
+  id: string;
+  act: string;
+  durationMin: number;
+  audience: Record<Locale, string>;
+  title: Record<Locale, string>;
+  summary: Record<Locale, string>;
+  steps: Array<{
+    id: string;
+    prompt: Record<Locale, string>;
+    hint: Record<Locale, string>;
+    query: string;
+    checkKey?: string;
+    checkMin?: number;
+    checkMax?: number;
+    checkEquals?: string | number | boolean;
+  }>;
+}
+
+export const BUILTIN_CLASSROOM_MISSIONS: readonly LocalizedClassroomMission[] = [
+  {
+    id: "mission-solar-light-time",
+    act: "red-coast",
+    durationMin: 15,
+    audience: {
+      ru: "8–9 класс · Физмат лицей",
+      en: "Grades 8–9 · Physics Class",
+      "zh-CN": "初中物理 · 15分钟实验",
+    },
+    title: {
+      ru: "Масштаб Солнечной системы и скорость света",
+      en: "Solar System Scale & Light-Time Lag",
+      "zh-CN": "太阳系尺度与光速延迟",
+    },
+    summary: {
+      ru: "Замерьте задержку радиосигнала до планет, переключитесь на реальный масштаб 1:1 и осмотрите Солнце и Юпитер вблизи.",
+      en: "Measure light-time lag across the planets, toggle true 1:1 scale, and inspect live solar prominences and Jupiter.",
+      "zh-CN": "测量无线电波抵达各行星的光时延迟，切换1:1真实尺度并近距离观测太阳与木星。",
+    },
+    steps: [
+      {
+        id: "m1-pulse",
+        prompt: {
+          ru: "Запустите «Импульс света c» и проследите, сколько минут фронт идёт до Земли и Юпитера.",
+          en: "Launch the Light Pulse c and observe how long the wavefront takes to reach Earth and Jupiter.",
+          "zh-CN": "启动光脉冲 c，观察波前抵达地球与木星所需时间。",
+        },
+        hint: {
+          ru: "Кнопка «Импульс света c» в левом пульте Акта 01.",
+          en: "Click 'Light Pulse c' in Act 01 controls.",
+          "zh-CN": "点击第01幕控制栏中的「光脉冲 c」。",
+        },
+        query: "act=red-coast&era=real-2026&depth=L1",
+        checkKey: "lightPulseActive",
+        checkEquals: true,
+      },
+      {
+        id: "m1-scale",
+        prompt: {
+          ru: "Включите честный физический масштаб 1:1 (и при желании режим «Наука» в доке).",
+          en: "Switch to true 1:1 physical scale to see how sparse interplanetary space really is.",
+          "zh-CN": "切换至1:1真实物理尺度，体会行星际空间的空旷。",
+        },
+        hint: {
+          ru: "Нажмите «Обзорный масштаб» → «Физический 1:1».",
+          en: "Toggle 'True Scale 1:1' in Act 01.",
+          "zh-CN": "切换第01幕中的尺度按钮。",
+        },
+        query: "act=red-coast&phys=1&truth=1",
+        checkKey: "solarPhysicalScale",
+        checkEquals: true,
+      },
+      {
+        id: "m1-jupiter",
+        prompt: {
+          ru: "Приблизьте Юпитер («Юпитер крупно») и рассмотрите полярные сияния и спутники Галилея.",
+          en: "Focus Jupiter close-up to observe zonal jets, the Great Red Spot, and polar auroras.",
+          "zh-CN": "近距观察木星，查看带状气流、大红斑与极光。",
+        },
+        hint: {
+          ru: "Нажмите «Юпитер крупно» в левой панели.",
+          en: "Click 'Jupiter Close-Up' in the left panel.",
+          "zh-CN": "点击左侧栏的「近看木星」。",
+        },
+        query: "act=red-coast&era=real-2026",
+        checkKey: "selectedSolarBody",
+        checkEquals: "jupiter",
+      },
+    ],
+  },
+  {
+    id: "mission-three-body-chaos",
+    act: "three-suns",
+    durationMin: 15,
+    audience: {
+      ru: "9–11 класс / ВУЗ · Механика",
+      en: "High School / MIT · Mechanics",
+      "zh-CN": "高中/大学 · 天体力学",
+    },
+    title: {
+      ru: "Хаос трёх тел, горизонт Ляпунова и интеграторы",
+      en: "Three-Body Chaos, Lyapunov Horizon & Integrators",
+      "zh-CN": "三体混沌、李雅普诺夫视野与数值积分",
+    },
+    summary: {
+      ru: "Сравните устойчивую иерархию Альфы Центавра с хаотической тройкой и проверьте дрейф энергии RK4 против Yoshida-4.",
+      en: "Contrast hierarchical Alpha Centauri against a chaotic triple, then compare RK4 secular energy drift against symplectic Yoshida-4.",
+      "zh-CN": "对比稳定的半人马座阿尔法星与混沌三星，比较 RK4 与辛积分 Yoshida-4 的能量漂移。",
+    },
+    steps: [
+      {
+        id: "m2-twin",
+        prompt: {
+          ru: "Задайте малое возмущение скорости Δv_x ≥ 0.005 и пронаблюдайте расхождение теневого двойника.",
+          en: "Set initial perturbation dv_x >= 0.005 to watch the shadow twin diverge exponentially.",
+          "zh-CN": "将速度微扰设为 Δv_x ≥ 0.005，观察影子轨迹的指数分岔。",
+        },
+        hint: {
+          ru: "Ползунок возмущения в Акте 02 (или L2/L3).",
+          en: "Adjust the perturbation slider in Act 02.",
+          "zh-CN": "拖动第02幕中的初始速度微扰滑块。",
+        },
+        query: "act=three-suns&preset=chaotic&depth=L2",
+        checkKey: "perturbationVx",
+        checkMin: 0.005,
+      },
+      {
+        id: "m2-rk4",
+        prompt: {
+          ru: "Переключите интегратор на RK4 и сравните сохранение полной энергии с симплектическим Yoshida-4.",
+          en: "Switch to RK4 and inspect the energy-drift curve vs. time-reversible Yoshida-4.",
+          "zh-CN": "切换至 RK4 积分器，对比其与 Yoshida-4 的能量守恒误差。",
+        },
+        hint: {
+          ru: "Включите уровень «Наука» (L3) и переключите RK4.",
+          en: "Select L3 and switch Integrator to RK4.",
+          "zh-CN": "切换到 L3 并在控制栏选择 RK4。",
+        },
+        query: "act=three-suns&preset=chaotic&depth=L3",
+        checkKey: "integrator",
+        checkEquals: "rk4",
+      },
+      {
+        id: "m2-alpha",
+        prompt: {
+          ru: "Переключитесь на реальную иерархию «Альфа Центавра» и объясните, почему планета не улетает.",
+          en: "Switch to real 'Alpha Centauri' and verify why its hierarchical orbit stays stable.",
+          "zh-CN": "切换至真实的半人马座阿尔法星，验证层级轨道为何稳定。",
+        },
+        hint: {
+          ru: "Выберите пресет «Альфа Центавра A/B/C».",
+          en: "Pick the 'Alpha Centauri A/B/C' preset.",
+          "zh-CN": "选择「半人马座阿尔法 A/B/C」预设。",
+        },
+        query: "act=three-suns&preset=alpha-centauri&depth=L2",
+        checkKey: "triplePreset",
+        checkEquals: "alpha-centauri",
+      },
+    ],
+  },
+  {
+    id: "mission-relativity-blackhole",
+    act: "photoid-time",
+    durationMin: 15,
+    audience: {
+      ru: "10–11 класс / MIT · СТО и ОТО",
+      en: "AP Physics / MIT · Relativity",
+      "zh-CN": "大学物理 · 相对论实验",
+    },
+    title: {
+      ru: "Энергия фотоида и гравитационное замедление времени",
+      en: "Relativistic Photoid Energy & Horizon Clocks",
+      "zh-CN": "光粒动能与黑洞引力钟慢",
+    },
+    summary: {
+      ru: "Поднимите скорость фотоида до 0.999999999999 c, а затем подведите наблюдателя к горизонту чёрной дыры.",
+      en: "Push photoid speed toward extreme Lorentz factors, then lower an observer clock toward the Schwarzschild radius.",
+      "zh-CN": "将光粒速度推向极端洛伦兹因子，再将时钟移近黑洞史瓦西半径。",
+    },
+    steps: [
+      {
+        id: "m3-nines",
+        prompt: {
+          ru: "В режиме удара фотоида увеличьте число «девяток» скорости до ≥ 12 и сравните энергию с энергией связи звезды.",
+          en: "In Photoid Strike mode, raise velocity nines to >= 12 and compare kinetic energy against stellar binding energy.",
+          "zh-CN": "在光粒模式将速度的9的位数提高至 ≥ 12，比较动能与恒星结合能。",
+        },
+        hint: {
+          ru: "Ползунок числа девяток в Акте 06.",
+          en: "Drag the speed-nines slider in Act 06.",
+          "zh-CN": "拖动第06幕速度精度滑块。",
+        },
+        query: "act=photoid-time&mode=strike&depth=L2",
+        checkKey: "photoidSpeedNines",
+        checkMin: 12,
+      },
+      {
+        id: "m3-bh",
+        prompt: {
+          ru: "Переключитесь на «Замедление времени» и приблизьте орбиту к r/r_s ≤ 2.2.",
+          en: "Switch to Time Dilation and move the observer inward to r/r_s <= 2.2.",
+          "zh-CN": "切换至时间膨胀模式，将轨道半径调至 r/r_s ≤ 2.2。",
+        },
+        hint: {
+          ru: "Переключите режим и сдвиньте ползунок расстояния r/r_s.",
+          en: "Select Time Dilation and reduce r/r_s.",
+          "zh-CN": "切换到黑洞时钟并减小 r/r_s。",
+        },
+        query: "act=photoid-time&mode=dilation&depth=L2",
+        checkKey: "dilationRsRatio",
+        checkMax: 2.2,
+      },
+    ],
+  },
+  {
+    id: "mission-curvature-4d",
+    act: "geometry-cosmos",
+    durationMin: 15,
+    audience: {
+      ru: "Физмат лицей / Олимпиада · Геометрия",
+      en: "Honors Math / MIT · Geometry",
+      "zh-CN": "数学物理 · 非欧与高维几何",
+    },
+    title: {
+      ru: "Неевклидова кривизна и 4D-срезы пространства",
+      en: "Non-Euclidean Curvature & 4D Hyperslices",
+      "zh-CN": "非欧几何曲率与四维空间切片",
+    },
+    summary: {
+      ru: "Сверните геодезическую сетку в сферу (K = +1), сравните с седлом (K = −1) и сделайте срез 4D-тессеракта по оси w.",
+      en: "Roll the geodesic grid into a closed sphere (K = +1), compare a saddle (K = -1), and sweep a 4D hypercube across w.",
+      "zh-CN": "将测地网格卷曲为闭合球面 (K = +1) 与马鞍面 (K = -1)，并沿第四维 w 切分超立方体。",
+    },
+    steps: [
+      {
+        id: "m4-sphere",
+        prompt: {
+          ru: "Установите положительную кривизну K ≥ 0.90 и проверьте избыток суммы углов треугольника сверх 180°.",
+          en: "Set curvature K >= 0.90 and verify the spherical triangle angle excess above 180°.",
+          "zh-CN": "将曲率调至 K ≥ 0.90，观察球面三角形内角和超出180°的角盈。",
+        },
+        hint: {
+          ru: "Ползунок кривизны K в Акте 07.",
+          en: "Drag the curvature K slider in Act 07.",
+          "zh-CN": "在第07幕拖动曲率 K 滑块。",
+        },
+        query: "act=geometry-cosmos&depth=L2",
+        checkKey: "curvatureK",
+        checkMin: 0.9,
+      },
+      {
+        id: "m4-4d",
+        prompt: {
+          ru: "Перейдите в Акт 08 и выберите режим «2D-лист (фольга)» для сравнения с 4D-срезом.",
+          en: "Open Act 08 and switch to 2D Dual-Vector Foil collapse to contrast with 4D slicing.",
+          "zh-CN": "进入第08幕，切换至二向箔降维模式与四维切片对比。",
+        },
+        hint: {
+          ru: "Кнопка «2D-лист» в Акте 08.",
+          en: "Click '2D Foil' in Act 08.",
+          "zh-CN": "点击第08幕的「二向箔」模式。",
+        },
+        query: "act=dimensions&dim=slice4d&depth=L2",
+        checkKey: "dimMode",
+        checkEquals: "flatten2d",
+      },
+    ],
+  },
+  {
+    id: "mission-dark-forest-gaia",
+    act: "dark-forest",
+    durationMin: 15,
+    audience: {
+      ru: "Астрономия / Проектная работа",
+      en: "Astronomy Lab · Gaia DR3",
+      "zh-CN": "天文观测 · 盖亚 DR3 实验",
+    },
+    title: {
+      ru: "Окрестности Солнца по Gaia DR3 и предел радиосвязи",
+      en: "Gaia DR3 Neighborhood & Causal Radio Horizon",
+      "zh-CN": "盖亚 DR3 太阳邻域与无线电因果视界",
+    },
+    summary: {
+      ru: "Проследите расширение радиосферы до 2135 года и найдите реальные ближайшие звёзды с экзопланетами.",
+      en: "Expand Earth's radio sphere past 2135 CE and locate nearby real stars from Gaia DR3.",
+      "zh-CN": "推进地球无线电球至2135年，并在盖亚 DR3 星表中定位近邻真实恒星。",
+    },
+    steps: [
+      {
+        id: "m5-radio",
+        prompt: {
+          ru: "Передвиньте год радиосферы на ≥ 2130 и проверьте, какие ориентиры уже попали внутрь сферы.",
+          en: "Advance the radio sphere year to >= 2130 CE to see which landmarks lie inside the causal horizon.",
+          "zh-CN": "将电波球年份推进至 ≥ 2130，查看哪些恒星进入因果视界内。",
+        },
+        hint: {
+          ru: "Ползунок года в Акте 05.",
+          en: "Drag the year slider in Act 05.",
+          "zh-CN": "拖动第05幕年份滑块。",
+        },
+        query: "act=dark-forest&year=2026&depth=L1",
+        checkKey: "radioYear",
+        checkMin: 2130,
+      },
+      {
+        id: "m5-proxima",
+        prompt: {
+          ru: "Выберите Проксиму Центавра (или найдите любую звезду через вкладку «Звезда + Открытка»).",
+          en: "Select Proxima Centauri (or search any star in the Star Finder tab).",
+          "zh-CN": "选中比邻星（或在「恒星搜索」标签中检索任意恒星）。",
+        },
+        hint: {
+          ru: "Кликните по Проксиме Центавра или используйте поиск.",
+          en: "Pick Proxima Centauri in Act 05.",
+          "zh-CN": "在第05幕点选比邻星。",
+        },
+        query: "act=dark-forest&year=2135",
+        checkKey: "selectedLandmarkId",
+        checkEquals: "proxima-cen",
+      },
+    ],
+  },
+];
+
+export function localizeBuiltinMission(
+  m: LocalizedClassroomMission,
+  locale: Locale,
+): ClassroomMission {
+  return {
+    id: m.id,
+    title: m.title[locale],
+    summary: m.summary[locale],
+    audience: m.audience[locale],
+    act: m.act,
+    durationMin: m.durationMin,
+    steps: m.steps.map((s) => ({
+      id: s.id,
+      prompt: s.prompt[locale],
+      hint: s.hint[locale],
+      query: s.query,
+      checkKey: s.checkKey,
+      checkMin: s.checkMin,
+      checkMax: s.checkMax,
+      checkEquals: s.checkEquals,
+    })),
+  };
+}
+
+/** Pure predicate evaluator checking whether a ClassroomMissionStep is satisfied by live ObservatoryState. */
+export function evaluateMissionStep(
+  step: {
+    checkKey?: string | undefined;
+    checkMin?: number | undefined;
+    checkMax?: number | undefined;
+    checkEquals?: string | number | boolean | undefined;
+  },
+  state: ObservatoryState,
+): boolean {
+  if (!step.checkKey) return false;
+  const val = (state as unknown as Record<string, unknown>)[step.checkKey];
+  if (step.checkEquals !== undefined) {
+    return val === step.checkEquals;
+  }
+  if (typeof val === "number" && Number.isFinite(val)) {
+    if (step.checkMin !== undefined && val < step.checkMin) return false;
+    if (step.checkMax !== undefined && val > step.checkMax) return false;
+    return step.checkMin !== undefined || step.checkMax !== undefined;
+  }
+  return false;
+}
