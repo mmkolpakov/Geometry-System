@@ -47,7 +47,7 @@ Interactive 3D astrophysics observatory built around Liu Cixin's *Remembrance of
 ## Controls & Local Development
 
 - **Camera:** Drag to orbit, scroll/pinch to zoom (optical telescope zoom on Trisolaris sky), click any body to fly to it, click empty space to collapse the panel.
-- **Shortcuts:** `←` / `→` switch scene · `1` / `2` / `3` depth · `M` chapter map & Story Beats · `H` or `P` clean presentation mode & 4K PNG capture · `F` browser fullscreen.
+- **Shortcuts:** `←` / `→` switch scene · `1` / `2` / `3` depth · `T` Tomoko narrator · `M` chapter map & Story Beats · `H` or `P` clean presentation mode & 4K PNG capture · `F` browser fullscreen.
 
 ```bash
 npm install

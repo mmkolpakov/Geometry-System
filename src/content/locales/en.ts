@@ -83,8 +83,8 @@ export const EN_STRINGS: UIStringsSchema = {
       body: "Use the bottom timeline (or press M for the scene map) to switch scenes. Drag to orbit, scroll to zoom (or telescope zoom on Trisolaris), click a body to fly to it, or click empty space to collapse the panel.",
     },
     {
-      title: "Three Depth Tracks: 1 / 2 / 3",
-      body: "Switch anytime between Basics (clear intuition, zero equations), Models (laws and live charts), and Research (Dec 2026 frontier physics & numerical diagnostics).",
+      title: "Tomoko & Three Depth Levels: 1 / 2 / 3",
+      body: "On the right, Tomoko (key T) serves as your living narrator housing Basics, Models, and Research (1 / 2 / 3), scene hints, and optional speech. The left deck stays dedicated to simulation controls.",
     },
     {
       title: "Story Filter, Music Deck & 3D/VR",
@@ -373,13 +373,13 @@ export const EN_STRINGS: UIStringsSchema = {
     audioHeading: "Soundtrack Deck & Motif Matrix",
     shortcutsHeading: "3D & Keyboard Controls",
     shortcutsBody:
-      "Drag to orbit, scroll to zoom (telescope zoom on Trisolaris sky), click any body to fly to it, or click empty space to collapse the panel. Keys: ← / → scenes · 1 / 2 / 3 level · M map · H/P clean view & 4K PNG.",
+      "Drag to orbit, scroll to zoom (telescope zoom on Trisolaris sky), click any body to fly to it, or click empty space to collapse panels. Keys: ← / → scenes · 1 / 2 / 3 level · T Tomoko · M map · H/P clean view & 4K PNG · F fullscreen.",
     techHeading: "How It's Built & Data Sources",
     techItems: [
       "Solar System Ephemerides: VSOP87 orbital model (astronomy-engine) verified against NASA JPL DE440.",
       "Spacecraft & Orbits (Dec 2026): NASA JPL Horizons (Voyager 1/2, New Horizons, Pluto, JWST L2, Europa Clipper, Tesla Roadster/Starman) + CelesTrak NORAD GP (ISS, Tiangong, Arktika-M, 28 GLONASS, 12,354 Starlink satellites).",
       "Stellar Catalog (Scene 05): pre-compiled catalog containing 18,657 Gaia DR3 + Hipparcos bright stars (Caltech IRSA) and 207 exoplanets from the NASA Exoplanet Archive.",
-      "Engine, 3D/VR & Audio Stack: Off-thread Web Worker N-body integrator (Yoshida-4 vs RK4, Montgomery Shape Sphere), Three.js WebGL2 HDR rendering, WebXR immersive-vr + SBS + Dubois anaglyph stereo, KaTeX typesetting, 9 concert-hall MP3 tracks mastered from CC0 VSCO 2 CE multi-samples (−14 LUFS), and procedural Web Audio API SFX.",
+      "Engine, 3D/VR & Audio Stack: Off-thread Web Worker N-body integrator (Yoshida-4 vs RK4, Montgomery Shape Sphere), Three.js WebGL2 HDR rendering, WebGL2 2.5D living Tomoko narrator portrait, WebXR immersive-vr + SBS + Dubois anaglyph stereo, KaTeX typesetting, 9 concert-hall MP3 tracks mastered at −17 LUFS (Salamander Grand Piano, VSCO 2 CE, Sonatina Symphonic Orchestra, Guzheng, Erhu, Dizi & Bianzhong), and procedural Web Audio API SFX.",
     ],
   },
   units: {

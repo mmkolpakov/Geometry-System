@@ -47,7 +47,7 @@
 ## 操控与本地运行
 
 - **三维操作：** 鼠标左键拖拽旋转、滚轮或双指缩放（三体地表控制望远镜光学倍率）、点击天体飞近聚焦、点击空白背景折叠侧栏。
-- **快捷键：** `←` / `→` 切换幕次 · `1` / `2` / `3` 深度 · `M` 剧情图谱与经典场景 · `H` 或 `P` 纯净模式并保存 4K PNG 壁纸 · `F` 浏览器全屏。
+- **快捷键：** `←` / `→` 切换幕次 · `1` / `2` / `3` 深度 · `T` 智子导览 · `M` 剧情图谱与经典场景 · `H` 或 `P` 纯净模式并保存 4K PNG 壁纸 · `F` 浏览器全屏。
 
 ```bash
 npm install
@@ -59,6 +59,6 @@ npm run audit:matrix
 
 - **质量与界面矩阵：** [测试与验证矩阵](docs/TEST_MATRIX.md) · [UX/UI 矩阵](docs/UX_UI_MATRIX.md)（通过 `npm run audit:matrix` 与 Playwright 视觉测试自动校验）。
 
-基于 React、TypeScript、Three.js WebGL2、KaTeX 与音乐厅交响母带配乐（Salamander Grand Piano、VSCO 2 CE、Sonatina Symphonic Orchestra）构建。天文数据源自 NASA SDO/HMI、NASA/JPL Horizons、ESA Gaia、NASA 系外行星档案馆与 CelesTrak。
+基于 React、TypeScript、Three.js WebGL2、KaTeX、动态 **智子（Tomoko）** 导览肖像（WebGL2 2.5D）以及融合西洋管弦乐（Salamander Grand Piano、VSCO 2 CE、Sonatina Symphonic Orchestra）与中国传统民族乐器（古筝、二胡、笛子、编钟）的音乐厅交响母带配乐构建。天文数据源自 NASA SDO/HMI、NASA/JPL Horizons、ESA Gaia、NASA 系外行星档案馆与 CelesTrak。
 
 **许可协议与强制共同作者署名：** 源代码采用 [**GNU AGPL-3.0-or-later**（含第7条强制共同作者署名条款）](LICENSE)；原创三维模型、交响配乐与文献库采用 [**CC BY-SA 4.0**](LICENSE-ASSETS.md)。任何衍生项目、修改版本或网络部署均须完整保留 [NOTICE](NOTICE) 并将 **Maksim Kolpakov（Колпаков Максим）** 列为原作者/共同作者。

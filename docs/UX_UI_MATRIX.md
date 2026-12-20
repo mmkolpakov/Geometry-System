@@ -1,4 +1,4 @@
-# Ephemeris v33.9.0 — UX/UI Contract Matrix
+# Ephemeris v33.10.0 — UX/UI Contract Matrix
 
 Authoritative specification for HUD hierarchy, unified global controls, dual-audience clarity (Grade 8 intuition + MIPT/MIT quantitative rigor), localization, and responsive layout across all 10 acts.
 
@@ -6,9 +6,10 @@ Authoritative specification for HUD hierarchy, unified global controls, dual-aud
 
 | Zone / Component | Test ID / Selector | Desktop (`>= md`, `1440x900`) | Mobile (`< md`, `390x844`) | Ownership Invariant |
 | :--- | :--- | :--- | :--- | :--- |
-| Top Navigation Bar (`HudTopBar`) | `[data-hud-role="topbar"]` | Always visible (except `H` Presentation Mode) | 2 compact rows (brand + depth L1/L2/L3 + 3D/VR + deck/settings/help) | Controls Depth (`L1`/`L2`/`L3`), Saga Map (`M`), **3D Glasses / WebXR** (`StereoXRPopover`), Music Deck, Locale (`ru`/`en`/`zh-CN`), Help |
-| Global Transport Dock (`HudCanvasDock`) | `[data-testid="global-transport-dock"]` | Bottom-right dock above footer | Visible when bottom sheet collapsed (`hudCollapsed`) | Single global owner of Play/Pause (`global-play-toggle`), Zoom In/Out, Reset View, Presentation Mode (`dock-presentation-button`). Zero duplicate Play/Pause inside Act 01/02 controls. |
-| Inspector (`HudInspector`) | `[data-testid="observatory-inspector"]` | Responsive left sidebar (`304px` `md` / `336px` `lg` / `356–368px` `xl`), single unified scroll container | Bottom sheet (`max-h-[48dvh]`), 2-tab switcher (`Controls` / `Theory`), both independently scrollable | **Controls-First on Desktop:** Interactive Controls (`[data-hud-section="controls"]`) ALWAYS render above Theory (`[data-hud-section="theory"]`) so L2/L3 prose never buries sliders off-screen. |
+| Top Navigation Bar (`HudTopBar`) | `[data-hud-role="topbar"]` | Always visible (except `H` Presentation Mode) | Single compact 42 px row (brand + Saga Map + Tomoko toggle + 3D/VR + deck/settings/help) | Controls Saga Map (`M`), **Tomoko toggle (`T`)**, **3D Glasses / WebXR** (`StereoXRPopover`), Music Deck, Locale (`ru`/`en`/`zh-CN`), Help |
+| Global Transport Dock (`HudCanvasDock`) | `[data-testid="global-transport-dock"]` | Bottom-right dock below Tomoko & above footer | Visible when both Controls & Tomoko sheets are collapsed | Single global owner of Play/Pause (`global-play-toggle`), Zoom In/Out, Reset View, Presentation Mode (`dock-presentation-button`), Fullscreen (`F`). Zero duplicate Play/Pause inside Act 01/02 controls. |
+| Simulation Controls (`HudInspector`) | `[data-testid="observatory-inspector"]` | Responsive left control deck (`292px` `md` / `324px` `lg` / `344px` `xl`), pure controls without theory walls | Exclusive bottom sheet (`max-h-[46dvh]`), automatically collapses Tomoko on open | **Pure Controls Deck ("Пульт"):** Act title, Quick Story Beats, and interactive `<ActControls />` cleanly decoupled from narration. |
+| Tomoko Living Narrator (`TomokoNarratorPanel`) | `[data-testid="tomoko-narrator-panel"]` | Right narrator dock (`300px–356px`, open by default `>= 1180px`) with live WebGL2 2.5D animated portrait | Exclusive bottom sheet (`max-h-[50dvh]`), automatically collapses Controls on open | Owns **Depth (`L1`/`L2`/`L3`)**, canonical spoken quote + optional Web Speech voice, 2 clickable contextual hints, KaTeX equations & 2026 citations (`[data-hud-section="theory"]`). |
 | Quick Story Beats (`HudInspector`) | `[data-testid="quick-story-beats"]` | Inline pill strip right below act `<h1>` | Compact wrapping pills in inspector header | 1-click signature visual moments per act using localized RU/EN/ZH-CN titles (`SCENE_CONTRACTS[act].storyBeats`). |
 | Act Stepper (`HudActStepper`) | `[data-hud-role="footer"]` | Bottom navigation bar + `CompactScaleReadout` | Horizontal scrollable act strip | Switching acts updates scene + keeps `CompactScaleReadout` synced cleanly without label clipping. |
 
@@ -31,4 +32,4 @@ Authoritative specification for HUD hierarchy, unified global controls, dual-aud
 
 - **CJK Typography (`zh-CN`):** `:root:lang(zh-CN)` prioritizes `"Noto Serif SC"` and `"Noto Sans SC"` across serif, sans, and tabular mono tokens so short bold UI buttons never fall back to tofu boxes.
 - **Collision & Overflow Gates:** Zero overlapping HUD bounding boxes between `topbar`, `inspector`, `transport-dock`, and `footer`; `katexClippedCount = 0`, `labelOverlapCount = 0`; touch targets `>= 44px` on mobile coarse pointers.
-- **WCAG 2A/2AA (`axe-core`):** 0 critical/serious automated violations across main flows, native `<dialog>` modals (`M`, `?`), and keyboard shortcuts (`←`/`→`, `1`/`2`/`3`, `H`, `P`, `M`, `Escape`).
+- **WCAG 2A/2AA (`axe-core`):** 0 critical/serious automated violations across main flows, native `<dialog>` modals (`M`, `?`), and keyboard shortcuts (`←`/`→`, `1`/`2`/`3`, `T`, `H`, `P`, `F`, `M`, `Escape`).

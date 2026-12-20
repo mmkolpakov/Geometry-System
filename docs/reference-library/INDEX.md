@@ -19,3 +19,5 @@
 | 10 | **Conformal Cyclic Cosmology, Black Hole Evaporation & Cosmic Rebirth** | **199** | 105 | 27 | 67 | cosmic-dawn-deep-field, deep-time-galaxies, ccc-cmb-hawking-points, black-hole-era-decay | `act-10-redemption-time.json` |
 
 Воспроизводимая пересборка библиотеки: `node scripts/build-reference-library.mjs`.
+
+- **Референс-пак рассказчицы Томоко (智子) и 2.5D WebGL2-рига:** [`tomoko-sophon-references.json`](./tomoko-sophon-references.json) (литературный канон *Death's End*, костюм/свет, калибровка UV-областей экспрессионного атласа и 2026 LivePortrait / WebGL2 стек).

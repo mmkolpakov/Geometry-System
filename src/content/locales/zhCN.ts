@@ -83,8 +83,8 @@ export const ZH_CN_STRINGS: UIStringsSchema = {
       body: "点击底部时间轴（或按 M 打开图谱）切换场景。鼠标拖拽旋转、滚轮缩放（三体地表支持光学望远镜变焦）、点击天体飞近，轻击空白宇宙折叠面板。",
     },
     {
-      title: "三种深度阅读：1 / 2 / 3",
-      body: "随时在“基础”（零公式直觉实验）、“模型”（规律与实时图表）和“前沿”（2026年12月最新论文）间切换。",
+      title: "智子导览与三种深度：1 / 2 / 3",
+      body: "右侧的动态智子面板（按 T 键）担任导览与讲述者，内含“基础”“模型”“前沿”三级深度（1 / 2 / 3）、场景提示与可选语音；左侧“控制台”则专用于模拟操控。",
     },
     {
       title: "剧透过滤、配乐与3D/VR",
@@ -372,13 +372,13 @@ export const ZH_CN_STRINGS: UIStringsSchema = {
     audioHeading: "音轨控制台与曲风矩阵",
     shortcutsHeading: "三维操作与快捷键",
     shortcutsBody:
-      "左键拖拽旋转、滚轮缩放（地表模式支持望远镜光学变焦）、点击天体飞近、轻击空白宇宙折叠面板。快捷键：← / → 切换幕次 · 1 / 2 / 3 深度 · M 图谱 · H/P 纯净视图与 4K 壁纸。",
+      "左键拖拽旋转、滚轮缩放（地表模式支持望远镜光学变焦）、点击天体飞近、轻击空白宇宙折叠面板。快捷键：← / → 切换幕次 · 1 / 2 / 3 深度 · T 智子 · M 图谱 · H/P 纯净视图与 4K 壁纸 · F 全屏。",
     techHeading: "项目架构与数据来源",
     techItems: [
       "太阳系星历：VSOP87 轨道模型，与 NASA JPL DE440 核对。",
       "探测器与人造卫星（2026年12月）：NASA JPL Horizons（旅行者1/2、新视野、冥王星、JWST、Europa Clipper、Roadster）+ CelesTrak NORAD（国际空间站、天宫、北极-M、28 颗格洛纳斯、12,354 颗星链）。",
       "恒星与系外行星星图：离线构建的 Gaia DR3 + Hipparcos（18,657 颗恒星）及 NASA 系外行星档案馆 207 颗系外行星。",
-      "渲染、3D/VR 与音频：Web Worker 多体积分（Yoshida-4 与 RK4 · 蒙哥马利形状球），Three.js WebGL2 HDR 渲染，WebXR immersive-vr / SBS / 杜布瓦红青立体模式，KaTeX 公式排版，9 首基于 CC0 VSCO 2 CE 多采样母带制作（−14 LUFS）的音乐会 MP3 曲目与 Web Audio API 实时音效。",
+      "渲染、3D/VR 与音频：Web Worker 多体积分（Yoshida-4 与 RK4 · 蒙哥马利形状球），Three.js WebGL2 HDR 渲染，WebGL2 2.5D 动态智子导览肖像，WebXR immersive-vr / SBS / 杜布瓦红青立体模式，KaTeX 公式排版，9 首统一母带至 −17 LUFS 的音乐会 MP3 原声（Salamander Grand Piano、VSCO 2 CE、Sonatina Symphonic Orchestra、古筝、二胡、笛子与编钟）及 Web Audio API 实时音效。",
     ],
   },
   units: {
