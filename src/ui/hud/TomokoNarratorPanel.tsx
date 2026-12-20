@@ -90,24 +90,35 @@ export function TomokoNarratorPanel() {
     return () => window.clearTimeout(t);
   }, [act, depth, activeHintIdx, tomokoOpen, locale]);
 
+  // Show honest notice ONLY if the OS actually reports synthesis failure after user click
+  useEffect(() => {
+    if (voiceEnabled && speech.status === "no-voices") {
+      setVoiceEnabled(false);
+      writeStringStorage("ephemeris:tomoko:voice", "0");
+      setVoiceNotice(true);
+      const t = window.setTimeout(() => setVoiceNotice(false), 4500);
+      return () => window.clearTimeout(t);
+    }
+    return undefined;
+  }, [voiceEnabled, speech.status]);
+
   if (!tomokoOpen) return null;
 
   const isSpeakingNow = speaking || speech.active;
   const toggleVoice = () => {
     const next = !voiceEnabled;
-    if (next && !speech.hasVoices) {
-      setVoiceEnabled(false);
-      writeStringStorage("ephemeris:tomoko:voice", "0");
-      setVoiceNotice(true);
-      window.setTimeout(() => setVoiceNotice(false), 4200);
-      return;
-    }
     setVoiceNotice(false);
     setVoiceEnabled(next);
     writeStringStorage("ephemeris:tomoko:voice", next ? "1" : "0");
     if (next) {
-      // Synchronous user-gesture invocation prevents browser autoplay block
-      speech.speakNow(spokenText);
+      // Synchronous user-gesture invocation works on mobile Safari/Chrome even when getVoices() is initially empty
+      const started = speech.speakNow(spokenText);
+      if (!started) {
+        setVoiceEnabled(false);
+        writeStringStorage("ephemeris:tomoko:voice", "0");
+        setVoiceNotice(true);
+        window.setTimeout(() => setVoiceNotice(false), 4500);
+      }
     } else {
       speech.stop();
     }

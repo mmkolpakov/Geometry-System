@@ -429,9 +429,9 @@ export const TOMOKO_ACT_GUIDES: Record<ActId, TomokoActGuide> = {
   "pocket-universe": {
     mood: "tea-ceremony",
     greeting: {
-      ru: "Убежище № 647: тихое поле, ручей, японский дом и врата за горизонт. Возвращатели ждут, вернут ли им массу.",
-      en: "Sanctuary 647: quiet meadow, stream, timber pavilion, and a gate beyond the horizon. The Returners await the mass.",
-      "zh-CN": "647号小宇宙：麦田、溪水、木屋与通向大宇宙的门。归零者正等待质量归还。",
+      ru: "Вселенная № 647: около одного кубического километра — поля, ручей, скромный сельский дом, искусственное солнце и врата в большой космос. Возвращатели ждут возврата массы.",
+      en: "Universe 647: roughly one cubic kilometer — farmland, brook, modest rural farmhouse, miniature sun, and a door back to the Great Universe. The Returners await the mass.",
+      "zh-CN": "647号小宇宙：约一立方公里——农田、小溪、乡间农舍、微型太阳与通往大宇宙的门。归零者正等待质量归还。",
     },
     hints: [
       {
@@ -456,9 +456,9 @@ export const TOMOKO_ACT_GUIDES: Record<ActId, TomokoActGuide> = {
           "zh-CN": "归还质量",
         },
         tip: {
-          ru: "Возврат вещества через врата восстанавливает критический баланс Ω, оставляя лишь пятиграммовую эко-сферу.",
-          en: "Returning matter through the gate restores the critical Ω balance, leaving only a five-gram ecosphere.",
-          "zh-CN": "将质量送回大宇宙以恢复临界密度 Ω，仅留下五克重的生态球。",
+          ru: "Возврат вещества через врата восстанавливает критический баланс Ω, оставляя лишь пятикилограммовую экосферу с водой и золотой рыбкой.",
+          en: "Returning matter through the gate restores the critical Ω balance, leaving only a five-kilogram ecological sphere.",
+          "zh-CN": "将质量送回大宇宙以恢复临界密度 Ω，仅留下五公斤重的生态球。",
         },
         action: { kind: "patch", values: { pocketMassWithdrawnPct: 0 } },
       },

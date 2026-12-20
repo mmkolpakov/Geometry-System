@@ -51,6 +51,7 @@ import solarSceneSrc from "./scenes/SolarSystemScene.ts?raw";
 import planetShaderSrc from "./shaders/planet.ts?raw";
 import starShaderSrc from "./shaders/star.ts?raw";
 import schemaV1Raw from "../../public/schemas/ephemeris-config-v1.schema.json?raw";
+import pocketPySrc from "../../scripts/build-pocket647-blender.py?raw";
 import { BUILTIN_CLASSROOM_MISSIONS } from "../content/classroomMissions";
 import { CANON_VS_REALITY } from "../content/canonVsReality";
 
@@ -238,5 +239,13 @@ describe("v33.4.0 Reference Library (1,682 items), Act 03 Colonnade, Act 04 Para
     expect(Object.keys(schemaObj.properties)).toContain("missions");
     expect(BUILTIN_CLASSROOM_MISSIONS).toHaveLength(5);
     expect(CANON_VS_REALITY).toHaveLength(10);
+
+    // v33.14.0: mobile TTS never blocks on empty getVoices(), canonical 5-kg ecosphere, remastered Pocket 647 Blender architecture
+    expect(tomokoSpeechSrc).not.toContain("if (voices.length === 0) return false;");
+    expect(tomokoSpeechSrc).toContain("speechFailed");
+    expect(tomokoGuideSrc).toContain("пятикилограммовую");
+    expect(tomokoGuideSrc).not.toContain("пятиграммовую");
+    expect(pocketPySrc).toContain("fit_tile=True");
+    expect(pocketPySrc).toContain("ATLAS_SIZE = 1280");
   });
 });

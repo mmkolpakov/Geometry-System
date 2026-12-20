@@ -188,27 +188,27 @@ const BROOK_WATER_FRAGMENT = /* glsl */ `
     float ndv = clamp(dot(n, viewDir), 0.02, 1.0);
     float fresnel = safePow(max(0.0, 1.0 - ndv), 3.6);
 
-    // Clear emerald-teal shallow riverbed tint transitioning to bright sky reflection
+    // Deep clear mountain-brook water with authentic Fresnel sky reflection & dancing sunlit ripples (no opaque cyan ribbon)
     float bankDist = abs(vUv.x - 0.5) * 2.0;
-    vec3 shallowCol = vec3(0.14, 0.34, 0.30);
-    vec3 deepCol = vec3(0.08, 0.23, 0.28);
-    vec3 waterTint = mix(deepCol, shallowCol, smoothstep(0.35, 0.95, bankDist));
-    vec3 skyRefl = vec3(0.62, 0.78, 0.92);
+    vec3 shallowCol = vec3(0.09, 0.19, 0.14);
+    vec3 deepCol = vec3(0.035, 0.085, 0.105);
+    vec3 waterTint = mix(deepCol, shallowCol, smoothstep(0.32, 0.94, bankDist));
+    vec3 skyRefl = vec3(0.56, 0.72, 0.86);
 
     vec3 hVec = safeNormalize(sunDir + viewDir, vec3(0.0, 1.0, 0.0));
-    float spec = safePow(max(0.0, dot(n, hVec)), 96.0) * 1.45;
+    float spec = safePow(max(0.0, dot(n, hVec)), 140.0) * 1.95;
+    float caustic = smoothstep(0.35, 0.95, 0.5 + 0.5 * (w1 * w2)) * (1.0 - bankDist * 0.4) * 0.14;
 
-    // Gentle white foam ripples near riverbank rocks & footbridge crossing (vUv.y ~ 0.5)
-    float bfD = (vUv.y - 0.5) * 14.0;
-    float bridgeFoam = exp(-(bfD * bfD)) * 0.24 * (0.5 + 0.5 * w2);
-    float bankFoam = smoothstep(0.76, 0.98, bankDist) * 0.28 * (0.55 + 0.45 * w1);
+    float bfD = (vUv.y - 0.5) * 15.0;
+    float bridgeFoam = exp(-(bfD * bfD)) * 0.16 * (0.5 + 0.5 * w2);
+    float bankFoam = smoothstep(0.80, 0.98, bankDist) * 0.18 * (0.55 + 0.45 * w1);
 
-    vec3 col = mix(waterTint, skyRefl, clamp(fresnel * 0.78 + 0.14, 0.0, 0.92));
-    col += vec3(1.0, 0.93, 0.78) * spec;
-    col = mix(col, vec3(0.88, 0.93, 0.94), clamp(bridgeFoam + bankFoam, 0.0, 0.45));
+    vec3 col = mix(waterTint + vec3(0.16, 0.22, 0.14) * caustic, skyRefl, clamp(fresnel * 0.76 + 0.06, 0.0, 0.88));
+    col += vec3(1.0, 0.93, 0.76) * spec;
+    col = mix(col, vec3(0.86, 0.90, 0.90), clamp(bridgeFoam + bankFoam, 0.0, 0.34));
 
-    float edgeAlpha = (1.0 - smoothstep(0.84, 1.0, bankDist)) * 0.84;
-    gl_FragColor = vec4(clamp(col, vec3(0.0), vec3(3.0)), clamp(edgeAlpha + fresnel * 0.15, 0.0, 0.94));
+    float edgeAlpha = (1.0 - smoothstep(0.60, 1.0, bankDist)) * 0.72;
+    gl_FragColor = vec4(clamp(col, vec3(0.0), vec3(3.0)), clamp(edgeAlpha + fresnel * 0.24, 0.0, 0.90));
   }
 `;
 
@@ -419,6 +419,230 @@ const WIND_FLORA_FRAGMENT = /* glsl */ `
   }
 `;
 
+const OAK_FOLIAGE_VERTEX = /* glsl */ `
+  attribute vec3 aCrownNorm;
+  attribute float aCanopyAo;
+
+  uniform float uTime;
+
+  varying vec2 vUv;
+  varying vec3 vColor;
+  varying vec3 vCrownNorm;
+  varying float vCanopyAo;
+  varying vec3 vWorldPos;
+
+  void main() {
+    vUv = uv;
+    #ifdef USE_INSTANCING_COLOR
+      vColor = instanceColor;
+    #else
+      vColor = vec3(0.24, 0.38, 0.15);
+    #endif
+    vCanopyAo = aCanopyAo;
+
+    vec4 instOrigin = modelMatrix * instanceMatrix * vec4(0.0, 0.0, 0.0, 1.0);
+    float phase = dot(instOrigin.xz, vec2(4.7, 3.9)) + instOrigin.y * 5.2;
+    float gust = sin(uTime * 1.45 + phase) * 0.65 + sin(uTime * 3.1 + phase * 1.7) * 0.35;
+    vec3 localPos = position;
+    float swayAmp = (0.004 + 0.009 * aCanopyAo) * (0.4 + 0.6 * uv.y);
+    localPos.x += gust * swayAmp;
+    localPos.z += cos(uTime * 1.75 + phase * 1.3) * swayAmp * 0.72;
+
+    vec4 wp = modelMatrix * instanceMatrix * vec4(localPos, 1.0);
+    vWorldPos = wp.xyz;
+    vCrownNorm = normalize(mat3(modelMatrix) * aCrownNorm);
+    gl_Position = projectionMatrix * viewMatrix * wp;
+  }
+`;
+
+const OAK_FOLIAGE_FRAGMENT = /* glsl */ `
+  uniform sampler2D uLeafMap;
+  uniform vec3 uSunDir;
+  uniform vec3 uFogColor;
+  uniform float uFogDensity;
+
+  varying vec2 vUv;
+  varying vec3 vColor;
+  varying vec3 vCrownNorm;
+  varying float vCanopyAo;
+  varying vec3 vWorldPos;
+
+  ${GLSL_SAFE_MATH}
+
+  void main() {
+    vec4 tex = texture2D(uLeafMap, vUv);
+    if (tex.a < 0.44) discard;
+
+    // Decode sRGB canvas leaf spray into linear space for rich ACES-filmic foliage (pow(vec3, vec3) on strictly positive clamp)
+    vec3 leafLin = pow(max(tex.rgb, vec3(0.001)), vec3(2.2));
+    vec3 albedo = leafLin * vColor;
+
+    vec3 N = safeNormalize(vCrownNorm, vec3(0.0, 1.0, 0.0));
+    vec3 L = safeNormalize(uSunDir, vec3(0.55, 0.65, 0.52));
+    vec3 V = safeNormalize(cameraPosition - vWorldPos, vec3(0.0, 1.0, 0.0));
+
+    // Smooth wrapped canopy lighting + interior self-shadow AO + sunlit subsurface translucency
+    float ndl = dot(N, L);
+    float wrapDiff = clamp((ndl + 0.36) / 1.36, 0.0, 1.0);
+    float ao = mix(0.34, 1.06, clamp(vCanopyAo, 0.0, 1.0));
+    float sss = safePow(max(0.0, dot(V, -L)), 2.6) * (0.32 + 0.68 * vCanopyAo) * (0.45 + 0.55 * wrapDiff);
+    vec3 H = safeNormalize(V + L, vec3(0.0, 1.0, 0.0));
+    float leafSheen = safePow(max(0.0, dot(N, H)), 24.0) * 0.075 * vCanopyAo;
+
+    vec3 skyBounce = mix(vec3(0.11, 0.14, 0.07), vec3(0.24, 0.35, 0.50), N.y * 0.5 + 0.5);
+    vec3 sunCol = vec3(1.18, 0.99, 0.72);
+    vec3 col = albedo * (skyBounce * ao + sunCol * wrapDiff * (0.58 + 0.62 * ao));
+    col += albedo * vec3(1.15, 0.95, 0.38) * sss * 0.85;
+    col += sunCol * leafSheen;
+
+    float dist = length(cameraPosition - vWorldPos);
+    float fd = dist * uFogDensity * 0.65;
+    float fogFactor = 1.0 - exp(-(fd * fd));
+    col = mix(col, uFogColor, clamp(fogFactor * 0.45, 0.0, 0.45));
+
+    gl_FragColor = vec4(clamp(col, vec3(0.0), vec3(2.8)), 1.0);
+  }
+`;
+
+function createOakLeafSprayTexture(): THREE.Texture {
+  if (typeof document === "undefined") {
+    const data = new Uint8Array([92, 138, 64, 255]);
+    const fallback = new THREE.DataTexture(data, 1, 1, THREE.RGBAFormat);
+    fallback.needsUpdate = true;
+    return fallback;
+  }
+  const size = 256;
+  const canvas = document.createElement("canvas");
+  canvas.width = size;
+  canvas.height = size;
+  const c = canvas.getContext("2d");
+  if (!c) {
+    const data = new Uint8Array([92, 138, 64, 255]);
+    const fallback = new THREE.DataTexture(data, 1, 1, THREE.RGBAFormat);
+    fallback.needsUpdate = true;
+    return fallback;
+  }
+  c.clearRect(0, 0, size, size);
+
+  let s = 647901;
+  const rand = () => {
+    s = (s * 1664525 + 1013904223) >>> 0;
+    return s / 4294967296;
+  };
+
+  // Fine branching woody twigs radiating from the base of the sprig
+  c.lineCap = "round";
+  c.strokeStyle = "rgba(68, 52, 34, 0.92)";
+  const twigs = [
+    [128, 224, 128, 68],
+    [128, 198, 68, 128],
+    [128, 194, 188, 124],
+    [128, 152, 62, 76],
+    [128, 148, 194, 72],
+    [128, 112, 92, 46],
+    [128, 110, 164, 48],
+  ];
+  for (const [x0, y0, x1, y1] of twigs) {
+    c.lineWidth = 3.2;
+    c.beginPath();
+    c.moveTo(x0, y0);
+    c.quadraticCurveTo((x0 + x1) * 0.5 + (rand() - 0.5) * 14, (y0 + y1) * 0.5, x1, y1);
+    c.stroke();
+  }
+
+  // Paint 38 overlapping botanical lobed oak/orchard leaves for crisp silhouette & depth
+  const drawLeaf = (cx: number, cy: number, ang: number, len: number, wid: number, lightBoost: number) => {
+    c.save();
+    c.translate(cx, cy);
+    c.rotate(ang);
+    const hue = 84 + rand() * 28;
+    const sat = 36 + rand() * 18;
+    const baseL = 24 + lightBoost * 16 + rand() * 8;
+    const grad = c.createLinearGradient(0, 0, len, 0);
+    grad.addColorStop(0, `hsl(${hue - 4}, ${sat}%, ${Math.max(14, baseL - 7)}%)`);
+    grad.addColorStop(0.55, `hsl(${hue}, ${sat + 4}%, ${baseL + 4}%)`);
+    grad.addColorStop(1, `hsl(${hue + 6}, ${sat + 6}%, ${Math.min(62, baseL + 11)}%)`);
+    c.fillStyle = grad;
+
+    // Lobed deciduous leaf silhouette (smooth natural serrations)
+    c.beginPath();
+    c.moveTo(0, 0);
+    c.bezierCurveTo(len * 0.22, -wid * 0.92, len * 0.48, -wid * 1.05, len * 0.64, -wid * 0.68);
+    c.bezierCurveTo(len * 0.78, -wid * 0.84, len * 0.92, -wid * 0.36, len, 0);
+    c.bezierCurveTo(len * 0.92, wid * 0.36, len * 0.78, wid * 0.84, len * 0.64, wid * 0.68);
+    c.bezierCurveTo(len * 0.48, wid * 1.05, len * 0.22, wid * 0.92, 0, 0);
+    c.closePath();
+    c.fill();
+
+    // Subtle midrib vein
+    c.strokeStyle = `hsla(${hue + 8}, ${sat}%, ${Math.min(72, baseL + 18)}%, 0.42)`;
+    c.lineWidth = 1.25;
+    c.beginPath();
+    c.moveTo(len * 0.08, 0);
+    c.lineTo(len * 0.86, 0);
+    c.stroke();
+    c.restore();
+  };
+
+  for (let i = 0; i < 40; i++) {
+    const r = Math.sqrt(rand()) * 78;
+    const th = rand() * Math.PI * 2;
+    const cx = 128 + Math.cos(th) * r * 0.96;
+    const cy = 124 + Math.sin(th) * r * 0.94;
+    const outAng = Math.atan2(cy - 134, cx - 128) + (rand() - 0.5) * 1.15;
+    const len = 30 + rand() * 24;
+    const wid = len * (0.34 + rand() * 0.14);
+    drawLeaf(cx, cy, outAng, len, wid, i / 40);
+  }
+
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.generateMipmaps = true;
+  tex.minFilter = THREE.LinearMipmapLinearFilter;
+  tex.magFilter = THREE.LinearFilter;
+  tex.needsUpdate = true;
+  return tex;
+}
+
+function buildLeafClusterGeometry(radius: number): THREE.BufferGeometry {
+  const positions: number[] = [];
+  const uvs: number[] = [];
+  const indices: number[] = [];
+  const angles = [0, Math.PI / 3, (2 * Math.PI) / 3];
+  const tilts = [0.24, -0.22, 0.18];
+  let vBase = 0;
+
+  for (let k = 0; k < angles.length; k++) {
+    const ca = Math.cos(angles[k]);
+    const sa = Math.sin(angles[k]);
+    const ct = Math.cos(tilts[k]);
+    const st = Math.sin(tilts[k]);
+    const corners: [number, number][] = [
+      [-radius, -radius],
+      [radius, -radius],
+      [radius, radius],
+      [-radius, radius],
+    ];
+    for (const [lx, ly] of corners) {
+      // Tilt slightly around local X so top-down cameras never see edge-on paper strips
+      const ry = ly * ct;
+      const rz = ly * st;
+      const wx = lx * ca - rz * sa;
+      const wz = lx * sa + rz * ca;
+      positions.push(wx, ry, wz);
+    }
+    uvs.push(0, 0, 1, 0, 1, 1, 0, 1);
+    indices.push(vBase, vBase + 1, vBase + 2, vBase, vBase + 2, vBase + 3);
+    vBase += 4;
+  }
+
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));
+  geo.setAttribute("uv", new THREE.Float32BufferAttribute(uvs, 2));
+  geo.setIndex(indices);
+  geo.computeVertexNormals();
+  return geo;
+}
+
 function buildOrganicFish(mat: THREE.Material): { group: THREE.Group; tail: THREE.Mesh } {
   const fish = new THREE.Group();
   const body = new THREE.Mesh(new THREE.SphereGeometry(0.024, 14, 10), mat);
@@ -525,9 +749,9 @@ export class PocketUniverseScene implements ISceneController {
   readonly actId = "pocket-universe" as const;
   readonly group = new THREE.Group();
   readonly camera: CameraPreset = {
-    pos: [2.15, 0.88, 2.45],
-    target: [-0.04, 0.32, -0.22],
-    fov: 40,
+    pos: [1.34, 0.74, 2.06],
+    target: [-0.08, 0.27, -0.25],
+    fov: 38,
     near: 0.08,
     far: 1200,
     minDistance: 0.25,
@@ -549,6 +773,9 @@ export class PocketUniverseScene implements ISceneController {
   private hillsMat: THREE.ShaderMaterial;
   private brookMat: THREE.ShaderMaterial;
   private floraMat: THREE.ShaderMaterial;
+  private oakFoliageMat: THREE.ShaderMaterial;
+  private leafSprayTex: THREE.Texture;
+  private oakFoliageInstanced: THREE.InstancedMesh;
   private wheatInstanced: THREE.InstancedMesh;
   private grassInstanced: THREE.InstancedMesh;
   private pollenPoints: THREE.Points;
@@ -710,11 +937,11 @@ export class PocketUniverseScene implements ISceneController {
         ctx.renderer.shadowMap.needsUpdate = true;
       });
 
-    // Winding animated GLSL brook surface ribbon with proper (u,v) flow coords
+    // Winding animated GLSL brook surface ribbon with smooth 72-step banks
     const brookPts: number[] = [];
     const brookUvs: number[] = [];
-    const brookSegs = 36;
-    const hw = 0.12;
+    const brookSegs = 72;
+    const hw = 0.132;
     for (let i = 0; i < brookSegs; i++) {
       const t0 = i / brookSegs;
       const t1 = (i + 1) / brookSegs;
@@ -722,7 +949,7 @@ export class PocketUniverseScene implements ISceneController {
       const z1 = -1.04 + 2.08 * t1;
       const x0 = 0.18 * Math.sin(-z0 * 2.1 + 0.4) - 0.06;
       const x1 = 0.18 * Math.sin(-z1 * 2.1 + 0.4) - 0.06;
-      const y = -0.022;
+      const y = -0.026;
       brookPts.push(
         x0 - hw, y, z0, x0 + hw, y, z0, x1 + hw, y, z1,
         x0 - hw, y, z0, x1 + hw, y, z1, x1 - hw, y, z1,
@@ -842,6 +1069,180 @@ export class PocketUniverseScene implements ISceneController {
     if (this.grassInstanced.instanceColor) this.grassInstanced.instanceColor.needsUpdate = true;
     this.sanctuaryGroup.add(this.grassInstanced);
 
+    // 4b. Photorealistic GPU-Instanced Backlit Botanical Oak-Leaf Canopy, Orchard Boughs & Kitchen Garden Foliage (0 KB GLB!)
+    this.leafSprayTex = createOakLeafSprayTexture();
+    this.oakFoliageMat = new THREE.ShaderMaterial({
+      vertexShader: OAK_FOLIAGE_VERTEX,
+      fragmentShader: OAK_FOLIAGE_FRAGMENT,
+      uniforms: {
+        uLeafMap: { value: this.leafSprayTex },
+        uTime: { value: 0 },
+        uSunDir: { value: this.sunDirVec.clone() },
+        uFogColor: { value: new THREE.Color("#c0d8e8") },
+        uFogDensity: { value: 0.032 },
+      },
+      side: THREE.DoubleSide,
+    });
+
+    // Exact match to trees[] in scripts/build-pocket647-blender.py (Blender Z-up -> Three.js Y-up: z = -y_b)
+    const oakTrees: [number, number, number, number][] = [
+      [-0.92, 0.54, 0.62, 0],
+      [-0.74, 0.78, 0.50, 1],
+      [-0.30, 0.80, 0.44, 0],
+      [0.76, 0.64, 0.58, 1],
+      [0.92, 0.22, 0.48, 0],
+      [0.84, -0.44, 0.44, 1],
+      [-0.96, -0.06, 0.46, 1],
+    ];
+    const perLobe = ctx.isSoftwareRenderer ? 22 : 38;
+    const gardenHerbCount = 64;
+    const hedgeBushCount = 96;
+    const totalCanopyClusters = oakTrees.length * 5 * perLobe + gardenHerbCount + hedgeBushCount;
+    const leafClusterGeo = buildLeafClusterGeometry(0.068);
+    const crownNormArr = new Float32Array(totalCanopyClusters * 3);
+    const canopyAoArr = new Float32Array(totalCanopyClusters);
+    this.oakFoliageInstanced = new THREE.InstancedMesh(
+      leafClusterGeo,
+      this.oakFoliageMat,
+      totalCanopyClusters,
+    );
+
+    let fIdx = 0;
+    const normTmp = new THREE.Vector3();
+    for (let ti = 0; ti < oakTrees.length; ti++) {
+      const [tx, tyB, h, variant] = oakTrees[ti];
+      const gz = islandGroundY(tx, -tyB) - 0.015;
+      const leanX = 0.024 * Math.sin(ti * 2.1);
+      const leanYB = 0.020 * Math.cos(ti * 1.7);
+      const crownCenterX = tx + leanX;
+      const crownCenterY = gz + h * 0.78;
+      const crownCenterZ = -(tyB + leanYB);
+
+      // 4 primary forked bough lobes + 1 sunlit apex lobe matching Blender's connected add_bm_limb tips
+      const lobes: [number, number, number, number][] = [
+        [tx + leanX * 1.2, gz + h * 0.88, -(tyB + leanYB * 1.2), h * 0.27],
+      ];
+      for (let bi = 0; bi < 4; bi++) {
+        const ba = ti * 1.35 + bi * (Math.PI * 0.5) + 0.28 * Math.sin(bi + ti);
+        const blen = h * (0.34 + 0.06 * (bi % 2));
+        const btx = tx + leanX + Math.cos(ba) * blen * 0.86;
+        const btyB = tyB + leanYB + Math.sin(ba) * blen * 0.86;
+        const btz = gz + h * 0.54 + blen * 0.54;
+        lobes.push([btx, btz, -btyB, h * 0.255]);
+      }
+
+      for (const [lx, ly, lz, lRad] of lobes) {
+        for (let k = 0; k < perLobe; k++) {
+          // Volumetric shell distribution biased slightly toward outer sunlit twigs
+          const u = nextRand() * 2 - 1;
+          const phi = nextRand() * Math.PI * 2;
+          const rShell = Math.pow(0.25 + 0.75 * nextRand(), 0.58) * lRad;
+          const sinT = Math.sqrt(Math.max(0, 1 - u * u));
+          const px = lx + sinT * Math.cos(phi) * rShell * 1.15;
+          const py = ly + u * rShell * 0.78;
+          const pz = lz + sinT * Math.sin(phi) * rShell * 1.15;
+
+          dummy.position.set(px, py, pz);
+          dummy.rotation.set(
+            (nextRand() - 0.5) * 0.85,
+            nextRand() * Math.PI * 2,
+            (nextRand() - 0.5) * 0.85,
+          );
+          const sc = (0.76 + nextRand() * 0.62) * (h / 0.52);
+          dummy.scale.set(sc, sc * (0.85 + nextRand() * 0.3), sc);
+          dummy.updateMatrix();
+          this.oakFoliageInstanced.setMatrixAt(fIdx, dummy.matrix);
+
+          // Spherical foliage-proxy normal from whole tree crown center for smooth cinema lighting
+          normTmp.set(px - crownCenterX, (py - crownCenterY) * 1.25 + 0.04, pz - crownCenterZ);
+          const distFromCenter = normTmp.length();
+          if (distFromCenter > 1e-4) normTmp.divideScalar(distFromCenter);
+          else normTmp.set(0, 1, 0);
+          crownNormArr[fIdx * 3] = normTmp.x;
+          crownNormArr[fIdx * 3 + 1] = normTmp.y;
+          crownNormArr[fIdx * 3 + 2] = normTmp.z;
+
+          const radialAo = Math.min(1, Math.max(0.08, distFromCenter / (h * 0.44)));
+          const heightAo = Math.min(1, Math.max(0.12, (py - (gz + h * 0.46)) / (h * 0.62)));
+          canopyAoArr[fIdx] = Math.min(1, radialAo * 0.55 + heightAo * 0.45);
+
+          // Rich natural deciduous palette: deep moss-olive shadows -> warm golden-green sunlit crown tips
+          const hueBase = variant === 0 ? 0.255 : 0.215;
+          const hueShift = (nextRand() - 0.5) * 0.045 - canopyAoArr[fIdx] * 0.025;
+          const sat = 0.40 + nextRand() * 0.16;
+          const lum = 0.48 + canopyAoArr[fIdx] * 0.34 + (nextRand() - 0.5) * 0.12;
+          tmpCol.setHSL(hueBase + hueShift, sat, Math.min(0.88, Math.max(0.32, lum)));
+          this.oakFoliageInstanced.setColorAt(fIdx, tmpCol);
+          fIdx++;
+        }
+      }
+    }
+
+    // Cultivated leafy vegetable/herb rows growing inside the raised timber kitchen garden bed (x=-0.60, z=+0.52)
+    for (let r = 0; r < 4; r++) {
+      const rz = 0.52 + 0.135 - r * 0.090;
+      for (let c = 0; c < 16; c++) {
+        const rx = -0.60 - 0.165 + (c / 15) * 0.33 + (nextRand() - 0.5) * 0.014;
+        const ry = islandGroundY(rx, rz) + 0.048;
+        dummy.position.set(rx, ry, rz);
+        dummy.rotation.set((nextRand() - 0.5) * 0.35, nextRand() * Math.PI * 2, (nextRand() - 0.5) * 0.35);
+        const sc = 0.34 + nextRand() * 0.14;
+        dummy.scale.set(sc, sc * 0.72, sc);
+        dummy.updateMatrix();
+        this.oakFoliageInstanced.setMatrixAt(fIdx, dummy.matrix);
+        crownNormArr[fIdx * 3] = 0;
+        crownNormArr[fIdx * 3 + 1] = 1;
+        crownNormArr[fIdx * 3 + 2] = 0;
+        canopyAoArr[fIdx] = 0.78;
+        tmpCol.setHSL(0.28 + (r % 2) * 0.03 + (nextRand() - 0.5) * 0.02, 0.52, 0.56 + nextRand() * 0.16);
+        this.oakFoliageInstanced.setColorAt(fIdx, tmpCol);
+        fIdx++;
+      }
+    }
+
+    // Soft pastoral shrubs & ferns tucking the cottage plinth, bridge abutments & pasture fence into the meadow
+    const bushCenters: [number, number, number][] = [
+      [-0.84, -0.10, 0.11],
+      [-0.24, -0.36, 0.10],
+      [-0.31, 0.02, 0.09],
+      [0.21, 0.04, 0.10],
+      [-0.86, 0.24, 0.11],
+      [0.64, -0.52, 0.12],
+    ];
+    const perBush = Math.floor(hedgeBushCount / bushCenters.length);
+    for (const [bx, bz, brad] of bushCenters) {
+      const by = islandGroundY(bx, bz) + 0.036;
+      for (let k = 0; k < perBush && fIdx < totalCanopyClusters; k++) {
+        const ang = nextRand() * Math.PI * 2;
+        const rr = Math.sqrt(nextRand()) * brad;
+        const px = bx + Math.cos(ang) * rr;
+        const pz = bz + Math.sin(ang) * rr;
+        const py = by + nextRand() * brad * 0.55;
+        dummy.position.set(px, py, pz);
+        dummy.rotation.set((nextRand() - 0.5) * 0.5, nextRand() * Math.PI * 2, (nextRand() - 0.5) * 0.5);
+        const sc = 0.44 + nextRand() * 0.24;
+        dummy.scale.set(sc, sc * 0.85, sc);
+        dummy.updateMatrix();
+        this.oakFoliageInstanced.setMatrixAt(fIdx, dummy.matrix);
+        normTmp.set(px - bx, 0.12, pz - bz).normalize();
+        crownNormArr[fIdx * 3] = normTmp.x;
+        crownNormArr[fIdx * 3 + 1] = normTmp.y;
+        crownNormArr[fIdx * 3 + 2] = normTmp.z;
+        canopyAoArr[fIdx] = 0.45 + nextRand() * 0.45;
+        tmpCol.setHSL(0.24 + nextRand() * 0.06, 0.44, 0.44 + nextRand() * 0.24);
+        this.oakFoliageInstanced.setColorAt(fIdx, tmpCol);
+        fIdx++;
+      }
+    }
+
+    leafClusterGeo.setAttribute("aCrownNorm", new THREE.InstancedBufferAttribute(crownNormArr, 3));
+    leafClusterGeo.setAttribute("aCanopyAo", new THREE.InstancedBufferAttribute(canopyAoArr, 1));
+    this.oakFoliageInstanced.count = fIdx;
+    this.oakFoliageInstanced.frustumCulled = false;
+    this.oakFoliageInstanced.instanceMatrix.needsUpdate = true;
+    if (this.oakFoliageInstanced.instanceColor) this.oakFoliageInstanced.instanceColor.needsUpdate = true;
+    this.sanctuaryGroup.add(this.oakFoliageInstanced);
+
     // Sunlit drifting pollen / blossom motes & gentle curling cottage hearth smoke
     const pollenN = 72;
     const pollenPos = new Float32Array(pollenN * 3);
@@ -932,6 +1333,11 @@ export class PocketUniverseScene implements ISceneController {
 
     this.hemiLight = new THREE.HemisphereLight("#b8daf6", "#3d5428", 0.68);
     this.sanctuaryGroup.add(this.hemiLight);
+
+    // Warm golden porch lantern glow illuminating the recessed cottage veranda & oak doorway
+    const porchLight = new THREE.PointLight("#ffbe72", 0.28, 0.95, 2.0);
+    porchLight.position.set(-0.56, islandGroundY(-0.56, -0.04) + 0.19, -0.02);
+    this.sanctuaryGroup.add(porchLight);
 
     // 7. Human-tabletop-scale 5-kg sealed crystal aquatic ecosphere resting on its obsidian/brass plinth beside the Gate
     // (Scale is CONSTANT — proportionate to the cottage doorway, never inflated by macro-universe mass withdrawal!)
@@ -1139,6 +1545,7 @@ export class PocketUniverseScene implements ISceneController {
 
     this.flammGroup.visible = !isPortal;
     this.pastoralWorldGroup.visible = isPortal;
+    this.oakFoliageInstanced.visible = isPortal;
     this.wheatInstanced.visible = isPortal;
     this.grassInstanced.visible = isPortal;
     this.pollenPoints.visible = isPortal;
@@ -1207,6 +1614,8 @@ export class PocketUniverseScene implements ISceneController {
     this.brookMat.uniforms.uSunDir.value.copy(this.sunDirVec);
     this.floraMat.uniforms.uTime.value = elapsed;
     this.floraMat.uniforms.uSunDir.value.copy(this.sunDirVec);
+    this.oakFoliageMat.uniforms.uTime.value = elapsed;
+    this.oakFoliageMat.uniforms.uSunDir.value.copy(this.sunDirVec);
 
     // Living goldfish with organic tail-wag + rising photosynthetic oxygen micro-bubbles (portal3d only)
     if (isPortal) {
@@ -1344,6 +1753,7 @@ export class PocketUniverseScene implements ISceneController {
 
   dispose(ctx: EngineContext): void {
     this.disposed = true;
+    this.leafSprayTex.dispose();
     ctx.disposeTree(this.group);
   }
 }
