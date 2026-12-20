@@ -1,14 +1,20 @@
 import { useMemo } from "react";
 import { useShallow } from "zustand/react/shallow";
 import { UI_STRINGS } from "../../content/uiStrings";
-import { createTriangle } from "../../domain/geometry";
+import {
+  computeGeodesicCircle,
+  computeParallelPencil,
+  createTriangle,
+} from "../../domain/geometry";
 import { COSMOLOGY_PRESETS, integrateCosmology } from "../../domain/frontier";
 import { classifyWarpDrive } from "../../domain/sagaPhysics";
 import {
   COSMOLOGY_PRESET_IDS,
+  GEOMETRY_PROBE_IDS,
   useObservatoryStore,
   type CosmologyPresetId,
   type DepthLevel,
+  type GeometryProbeId,
 } from "../../state/observatoryStore";
 import { SegmentedControl } from "../components/SegmentedControl";
 import { SliderControl } from "../components/SliderControl";
@@ -20,6 +26,7 @@ export function GeometryControls({ depth }: { depth: DepthLevel }) {
   const {
     locale,
     curvatureK,
+    geometryProbe,
     triangleScale,
     measuredHolonomyDeg,
     gwRipples,
@@ -36,6 +43,7 @@ export function GeometryControls({ depth }: { depth: DepthLevel }) {
     useShallow((s) => ({
       locale: s.locale,
       curvatureK: s.curvatureK,
+      geometryProbe: s.geometryProbe,
       triangleScale: s.triangleScale,
       measuredHolonomyDeg: s.measuredHolonomyDeg,
       gwRipples: s.gwRipples,
@@ -62,6 +70,21 @@ export function GeometryControls({ depth }: { depth: DepthLevel }) {
     const tri = createTriangle(curvatureK >= 0 ? "sphere" : "hyperbolic", triangleScale);
     return 180 + Math.abs(curvatureK) * (tri.angleSum - 180);
   }, [mode, curvatureK, triangleScale, measuredHolonomyDeg]);
+
+  const circleMetrics = useMemo(
+    () => computeGeodesicCircle(curvatureK, 1.05 * triangleScale),
+    [curvatureK, triangleScale],
+  );
+  const parallelMetrics = useMemo(
+    () => computeParallelPencil(curvatureK, 0.72 * triangleScale, 9),
+    [curvatureK, triangleScale],
+  );
+  const regimeKey =
+    Math.abs(curvatureK) < 0.02
+      ? "flat"
+      : curvatureK > 0
+        ? "sphere"
+        : "hyperbolic";
 
   const warp = classifyWarpDrive(warpBeta);
   const cosmoParams = useMemo(
@@ -111,6 +134,17 @@ export function GeometryControls({ depth }: { depth: DepthLevel }) {
 
       {mode === "curvature" && (
         <div className="space-y-2.5">
+          <SegmentedControl
+            colsClass="grid-cols-3"
+            tone="cyan"
+            value={geometryProbe}
+            onChange={(next) => patch({ geometryProbe: next as GeometryProbeId })}
+            options={GEOMETRY_PROBE_IDS.map((id) => ({
+              id,
+              label: ui.geometryProbeLabels[id],
+              testId: `geom-probe-${id}`,
+            }))}
+          />
           <SliderControl
             label={ui.curvatureLabel}
             valueText={curvatureK.toFixed(2)}
@@ -118,6 +152,13 @@ export function GeometryControls({ depth }: { depth: DepthLevel }) {
             max={1}
             step={0.05}
             value={curvatureK}
+            zeroSnapTolerance={0.06}
+            marks={[
+              { value: -1, label: "−1" },
+              { value: 0, label: "0" },
+              { value: 1, label: "+1" },
+            ]}
+            ariaValueText={`${ui.curvatureRegimeLabels[regimeKey]}, K = ${curvatureK.toFixed(2)}`}
             hint={depth === "L1" ? undefined : ui.controlHints.curvatureK}
             onChange={(v) => patch({ curvatureK: v })}
           />
@@ -131,9 +172,42 @@ export function GeometryControls({ depth }: { depth: DepthLevel }) {
             value={triangleScale}
             onChange={(v) => patch({ triangleScale: v })}
           />
-          <div className="obs-card flex items-center justify-between rounded-xl px-3 py-2 font-mono-tabular text-xs">
-            <span className="text-ink-secondary">{ui.angleSumLabel}</span>
-            <span className="text-amber">{angleSumDeg.toFixed(1)}°</span>
+          <div
+            data-testid="geom-probe-readout"
+            className="obs-card space-y-1 rounded-xl px-3 py-2 font-mono-tabular text-xs"
+          >
+            <div className="flex items-center justify-between text-[11px] text-ink-muted">
+              <span>{ui.curvatureRegimeLabels[regimeKey]}</span>
+              <span>
+                {geometryProbe === "triangle"
+                  ? "K=0: 180.0°"
+                  : geometryProbe === "circle"
+                    ? "K=0: 2.00 π"
+                    : depth === "L1"
+                      ? "K=0: 1 ∥"
+                      : `${ui.lobachevskyAngleLabel} = ${parallelMetrics.angleOfParallelismDeg.toFixed(1)}°`}
+              </span>
+            </div>
+            <div className="flex items-center justify-between">
+              <span className="text-ink-secondary">
+                {geometryProbe === "triangle"
+                  ? ui.angleSumLabel
+                  : geometryProbe === "circle"
+                    ? ui.circleRatioLabel
+                    : ui.parallelsCountLabel}
+              </span>
+              <span className="text-amber">
+                {geometryProbe === "triangle"
+                  ? `${angleSumDeg.toFixed(1)}°`
+                  : geometryProbe === "circle"
+                    ? `${circleMetrics.ratioLOverPiR.toFixed(2)} π (${circleMetrics.ratioLOverR.toFixed(2)})`
+                    : parallelMetrics.kind === "sphere"
+                      ? "0"
+                      : parallelMetrics.kind === "flat"
+                        ? "1"
+                        : `∞ (${parallelMetrics.parallelCount}/9)`}
+              </span>
+            </div>
           </div>
         </div>
       )}

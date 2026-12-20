@@ -50,7 +50,7 @@ import type {
 } from "./types";
 
 const MAX_DPR = 1.5;
-const APP_VERSION = "33.1.0";
+const APP_VERSION = "33.2.0";
 const MAX_RENDER_PIXELS_HW = 2_600_000;
 const MAX_RENDER_PIXELS_SW = 1_200_000;
 const FRAME_RING_LEN = 60;
@@ -104,6 +104,7 @@ export class ObservatoryEngine {
   private elapsedSec = 0;
   private lastLabelsEmpty = false;
   private viewOffsetX = 0;
+  private viewOffsetY = 0;
   private readonly glRendererName: string;
   private readonly frameTimesMs = new Float32Array(FRAME_RING_LEN);
   private frameTimeCursor = 0;
@@ -162,7 +163,7 @@ export class ObservatoryEngine {
     this.renderer.toneMappingExposure = 1.0;
     this.renderer.shadowMap.enabled = false;
     this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-    this.renderer.domElement.className = "block w-full h-full";
+    this.renderer.domElement.className = "block w-full h-full cursor-grab";
     this.container.appendChild(this.renderer.domElement);
 
     this.scene = new THREE.Scene();
@@ -376,6 +377,7 @@ export class ObservatoryEngine {
           act.onFlyToSelected?.(st, this.ctx);
         }
         this.cameraRig.snapPendingTransition(act, st);
+        (act as { snapDisplayState?: (s: ObservatoryState) => void } | undefined)?.snapDisplayState?.(st);
       };
     }
     this.renderer.setAnimationLoop(this.tick);
@@ -679,14 +681,38 @@ export class ObservatoryEngine {
     return Math.min(190, w * 0.135);
   }
 
+  private targetViewOffsetY(
+    w: number,
+    h: number,
+    state = useObservatoryStore.getState(),
+  ): number {
+    if (
+      state.presentationMode ||
+      state.hudCollapsed ||
+      state.stereoMode !== "off" ||
+      this.renderer.xr.isPresenting ||
+      w >= 768 ||
+      h <= 0
+    ) {
+      return 0;
+    }
+    const inspector = document.querySelector('[data-hud-role="inspector"]') as HTMLElement | null;
+    const panelH = inspector ? Math.min(h * 0.48, inspector.getBoundingClientRect().height) : h * 0.36;
+    return Math.max(0, panelH * 0.42);
+  }
+
   private applyCameraViewOffset(w: number, h: number, snap: boolean): void {
     if (this.renderer.xr.isPresenting) return;
-    const target = this.targetViewOffsetX(w);
-    if (snap) this.viewOffsetX = target;
-    if (Math.abs(this.viewOffsetX) < 0.5) {
+    const targetX = this.targetViewOffsetX(w);
+    const targetY = this.targetViewOffsetY(w, h);
+    if (snap) {
+      this.viewOffsetX = targetX;
+      this.viewOffsetY = targetY;
+    }
+    if (Math.abs(this.viewOffsetX) < 0.5 && Math.abs(this.viewOffsetY) < 0.5) {
       this.camera.clearViewOffset();
     } else {
-      this.camera.setViewOffset(w, h, -this.viewOffsetX, 0, w, h);
+      this.camera.setViewOffset(w, h, -this.viewOffsetX, this.viewOffsetY, w, h);
     }
   }
 
@@ -698,22 +724,28 @@ export class ObservatoryEngine {
     const w = this.viewportW;
     const h = this.viewportH;
     if (w <= 0 || h <= 0) return;
-    const target = this.targetViewOffsetX(w, state);
-    if (Math.abs(this.viewOffsetX - target) <= 0.4) {
-      if (this.viewOffsetX !== target) {
-        this.viewOffsetX = target;
-        if (target === 0) this.camera.clearViewOffset();
-        else this.camera.setViewOffset(w, h, -target, 0, w, h);
+    const targetX = this.targetViewOffsetX(w, state);
+    const targetY = this.targetViewOffsetY(w, h, state);
+    if (
+      Math.abs(this.viewOffsetX - targetX) <= 0.4 &&
+      Math.abs(this.viewOffsetY - targetY) <= 0.4
+    ) {
+      if (this.viewOffsetX !== targetX || this.viewOffsetY !== targetY) {
+        this.viewOffsetX = targetX;
+        this.viewOffsetY = targetY;
+        if (targetX === 0 && targetY === 0) this.camera.clearViewOffset();
+        else this.camera.setViewOffset(w, h, -targetX, targetY, w, h);
         this.camera.updateProjectionMatrix();
       }
       return;
     }
     const alpha = 1 - Math.exp(-dt * 11);
-    this.viewOffsetX = THREE.MathUtils.lerp(this.viewOffsetX, target, alpha);
-    if (Math.abs(this.viewOffsetX) < 0.4) {
+    this.viewOffsetX = THREE.MathUtils.lerp(this.viewOffsetX, targetX, alpha);
+    this.viewOffsetY = THREE.MathUtils.lerp(this.viewOffsetY, targetY, alpha);
+    if (Math.abs(this.viewOffsetX) < 0.4 && Math.abs(this.viewOffsetY) < 0.4) {
       this.camera.clearViewOffset();
     } else {
-      this.camera.setViewOffset(w, h, -this.viewOffsetX, 0, w, h);
+      this.camera.setViewOffset(w, h, -this.viewOffsetX, this.viewOffsetY, w, h);
     }
     this.camera.updateProjectionMatrix();
   }
@@ -806,6 +838,10 @@ export class ObservatoryEngine {
 
   private onPointerDown = (e: PointerEvent): void => {
     this.activePointers.add(e.pointerId);
+    if (e.button === 0) {
+      this.renderer.domElement.classList.remove("cursor-grab");
+      this.renderer.domElement.classList.add("cursor-grabbing");
+    }
     if (this.activePointers.size > 1) {
       this.hadMultiTouch = true;
     }
@@ -834,6 +870,8 @@ export class ObservatoryEngine {
     this.activePointers.delete(e.pointerId);
     if (this.activePointers.size === 0) {
       this.hadMultiTouch = false;
+      this.renderer.domElement.classList.remove("cursor-grabbing");
+      this.renderer.domElement.classList.add("cursor-grab");
     }
   };
 
@@ -842,6 +880,8 @@ export class ObservatoryEngine {
     this.activePointers.delete(e.pointerId);
     if (this.activePointers.size === 0) {
       this.hadMultiTouch = false;
+      this.renderer.domElement.classList.remove("cursor-grabbing");
+      this.renderer.domElement.classList.add("cursor-grab");
     }
     if (wasMulti || this.pointerDownButton !== 0) return;
     const moved = Math.max(
@@ -937,6 +977,7 @@ export class ObservatoryEngine {
       this.lastStereoMode = state.stereoMode;
       if (state.stereoMode !== "off" && !xrPresenting) {
         this.viewOffsetX = 0;
+        this.viewOffsetY = 0;
         this.camera.clearViewOffset();
         this.camera.updateProjectionMatrix();
       }

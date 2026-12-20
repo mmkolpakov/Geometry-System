@@ -7,12 +7,18 @@
 import * as THREE from "three";
 import { UI_STRINGS } from "../../content/uiStrings";
 import {
+  computeGeodesicCircle,
+  computeParallelPencil,
   computeParallelTransportLoop,
   signedAngleInTangentPlane,
   type Point3,
 } from "../../domain/geometry";
 import { warpExpansionField } from "../../domain/sagaPhysics";
-import { useObservatoryStore, type ObservatoryState } from "../../state/observatoryStore";
+import {
+  useObservatoryStore,
+  type GeometryProbeId,
+  type ObservatoryState,
+} from "../../state/observatoryStore";
 import { PALETTE } from "../palette";
 import {
   CURVATURE_SURFACE_FRAGMENT,
@@ -379,7 +385,21 @@ export class GeometryCosmosScene implements ISceneController {
   private gwRingPoints: THREE.Points;
   private gwBinaryGroup = new THREE.Group();
   private warpOverlay: WarpMetricOverlay;
-  private lastCurvQuantized = { k: NaN, s: NaN, gw: false };
+  private circleProbeGroup = new THREE.Group();
+  private circleLoopMesh: THREE.Mesh | null = null;
+  private circleSpokeMesh: THREE.Mesh | null = null;
+  private circleCenterPin: THREE.Mesh;
+  private circleTubeMat: THREE.MeshStandardMaterial;
+  private parallelsProbeGroup = new THREE.Group();
+  private parallelMeshes: THREE.Mesh[] = [];
+  private parallelCrossPins: THREE.Mesh[] = [];
+  private parallelBaseMat: THREE.MeshStandardMaterial;
+  private parallelBrightMat: THREE.MeshStandardMaterial;
+  private parallelFaintMat: THREE.MeshBasicMaterial;
+  private parallelCrossMat: THREE.MeshBasicMaterial;
+  private parallelPinP: THREE.Mesh;
+  private displayK = useObservatoryStore.getState().curvatureK;
+  private lastCurvQuantized = { k: NaN, s: NaN, gw: false, probe: "triangle" as GeometryProbeId };
   private tmpVec = new THREE.Vector3();
   private tmpLabelPos = new THREE.Vector3();
   private tmpQuat = new THREE.Quaternion();
@@ -535,6 +555,52 @@ export class GeometryCosmosScene implements ISceneController {
     this.warpOverlay = new WarpMetricOverlay(ctx);
     this.warpOverlay.group.visible = false;
     this.group.add(this.warpOverlay.group);
+
+    // Geodesic Circle (L/R vs 2pi) & Euclid's 5th Postulate (Parallel Geodesic Pencil) probes
+    this.circleTubeMat = new THREE.MeshStandardMaterial({
+      color: new THREE.Color(0.32, 0.88, 1.12),
+      emissive: PALETTE.cyan,
+      emissiveIntensity: 0.95,
+      roughness: 0.28,
+      metalness: 0.3,
+    });
+    this.circleCenterPin = new THREE.Mesh(
+      new THREE.SphereGeometry(0.052, 14, 10),
+      new THREE.MeshBasicMaterial({ color: PALETTE.amberBright }),
+    );
+    this.circleProbeGroup.add(this.circleCenterPin);
+    this.circleProbeGroup.visible = false;
+    this.group.add(this.circleProbeGroup);
+
+    this.parallelBaseMat = new THREE.MeshStandardMaterial({
+      color: new THREE.Color(1.3, 0.95, 0.35),
+      emissive: PALETTE.amberBright,
+      emissiveIntensity: 1.05,
+      roughness: 0.28,
+      metalness: 0.3,
+    });
+    this.parallelBrightMat = new THREE.MeshStandardMaterial({
+      color: new THREE.Color(0.32, 0.96, 1.15),
+      emissive: PALETTE.cyanBright,
+      emissiveIntensity: 0.95,
+      roughness: 0.25,
+      metalness: 0.25,
+    });
+    this.parallelFaintMat = new THREE.MeshBasicMaterial({
+      color: "#94afd1",
+      transparent: true,
+      opacity: 0.42,
+    });
+    this.parallelCrossMat = new THREE.MeshBasicMaterial({
+      color: "#ff9a62",
+    });
+    this.parallelPinP = new THREE.Mesh(
+      new THREE.SphereGeometry(0.056, 14, 10),
+      new THREE.MeshBasicMaterial({ color: PALETTE.amberBright }),
+    );
+    this.parallelsProbeGroup.add(this.parallelPinP);
+    this.parallelsProbeGroup.visible = false;
+    this.group.add(this.parallelsProbeGroup);
   }
 
   getEnvironment(): ActEnvironmentConfig {
@@ -706,10 +772,220 @@ export class GeometryCosmosScene implements ISceneController {
     return pts;
   }
 
+  private rebuildCircleProbe(K: number, scale: number): void {
+    if (this.circleLoopMesh) {
+      this.circleLoopMesh.geometry.dispose();
+      this.circleProbeGroup.remove(this.circleLoopMesh);
+      this.circleLoopMesh = null;
+    }
+    if (this.circleSpokeMesh) {
+      this.circleSpokeMesh.geometry.dispose();
+      this.circleProbeGroup.remove(this.circleSpokeMesh);
+      this.circleSpokeMesh = null;
+    }
+    const rNorm = THREE.MathUtils.clamp(0.56 * scale, 0.16, 0.72);
+    const segs = 72;
+    const ringPts: THREE.Vector3[] = [];
+    for (let i = 0; i <= segs; i++) {
+      const az = (i / segs) * Math.PI * 2;
+      ringPts.push(this.mapPolarCurvature(rNorm, az, K, new THREE.Vector3(), 0.024));
+    }
+    const ringPath = new THREE.CurvePath<THREE.Vector3>();
+    for (let i = 0; i < segs; i++) {
+      ringPath.add(new THREE.LineCurve3(ringPts[i], ringPts[i + 1]));
+    }
+    this.circleLoopMesh = new THREE.Mesh(
+      new THREE.TubeGeometry(ringPath, 80, 0.014, 8, true),
+      this.circleTubeMat,
+    );
+    this.circleLoopMesh.renderOrder = 2;
+
+    // Visible geodesic radius spoke from center to perimeter
+    const spokePts: THREE.Vector3[] = [];
+    const spokeSegs = 24;
+    for (let i = 0; i <= spokeSegs; i++) {
+      spokePts.push(
+        this.mapPolarCurvature((rNorm * i) / spokeSegs, Math.PI * 0.25, K, new THREE.Vector3(), 0.026),
+      );
+    }
+    const spokePath = new THREE.CurvePath<THREE.Vector3>();
+    for (let i = 0; i < spokeSegs; i++) {
+      spokePath.add(new THREE.LineCurve3(spokePts[i], spokePts[i + 1]));
+    }
+    this.circleSpokeMesh = new THREE.Mesh(
+      new THREE.TubeGeometry(spokePath, 24, 0.012, 8, false),
+      this.geodesicTubeMat,
+    );
+    this.circleSpokeMesh.renderOrder = 2;
+
+    this.mapPolarCurvature(0, 0, K, this.circleCenterPin.position, 0.032);
+    this.circleProbeGroup.add(this.circleLoopMesh, this.circleSpokeMesh);
+  }
+
+  private rebuildParallelsProbe(K: number, scale: number): void {
+    for (const m of this.parallelMeshes) {
+      m.geometry.dispose();
+      this.parallelsProbeGroup.remove(m);
+    }
+    this.parallelMeshes = [];
+    for (const pin of this.parallelCrossPins) {
+      pin.geometry.dispose();
+      this.parallelsProbeGroup.remove(pin);
+    }
+    this.parallelCrossPins = [];
+
+    const makeTube = (pts: THREE.Vector3[], radius: number, mat: THREE.Material) => {
+      const path = new THREE.CurvePath<THREE.Vector3>();
+      for (let k = 0; k < pts.length - 1; k++) {
+        path.add(new THREE.LineCurve3(pts[k], pts[k + 1]));
+      }
+      const mesh = new THREE.Mesh(
+        new THREE.TubeGeometry(path, Math.max(16, pts.length), radius, 6, false),
+        mat,
+      );
+      mesh.renderOrder = 2;
+      this.parallelsProbeGroup.add(mesh);
+      this.parallelMeshes.push(mesh);
+      return mesh;
+    };
+
+    const pencil = computeParallelPencil(K, 0.72 * scale, 9, 42);
+    const midIdx = Math.floor(pencil.rays.length / 2);
+
+    if (K > 0.008) {
+      // Exact spherical great circles on S^2 positioned cleanly on the front (+Z) hemisphere
+      const kEff = Math.min(1, K);
+      const rClosed = THREE.MathUtils.lerp(2.05 / Math.PI, 1.42, kEff);
+      const rCap = rClosed / kEff;
+      const centerY = kEff * rClosed - rCap;
+      const liftR = rCap + 0.024;
+      const toSurface = (u: THREE.Vector3, extraLift = 0) =>
+        new THREE.Vector3(
+          u.x * (liftR + extraLift),
+          centerY + u.y * (liftR + extraLift),
+          u.z * (liftR + extraLift),
+        );
+
+      const sEff = THREE.MathUtils.clamp(scale, 0.55, 1.0);
+      const halfArc = Math.min(Math.PI * 0.56, kEff * Math.PI * (0.58 * sEff + 0.14));
+      const thBase = kEff * Math.PI * THREE.MathUtils.lerp(0.18, 0.46, kEff);
+      const thP = kEff * Math.PI * THREE.MathUtils.lerp(0.06, 0.16, kEff);
+
+      const baseCenter = new THREE.Vector3(0, Math.cos(thBase), Math.sin(thBase)).normalize();
+      const east = new THREE.Vector3(1, 0, 0);
+      const basePts: THREE.Vector3[] = [];
+      for (let s = 0; s <= 40; s++) {
+        const phi = THREE.MathUtils.lerp(-halfArc, halfArc, s / 40);
+        const dir = baseCenter
+          .clone()
+          .multiplyScalar(Math.cos(phi))
+          .addScaledVector(east, Math.sin(phi))
+          .normalize();
+        basePts.push(toSurface(dir));
+      }
+      makeTube(basePts, 0.017, this.parallelBaseMat);
+
+      const pDir = new THREE.Vector3(0, Math.cos(thP), Math.sin(thP)).normalize();
+      const southP = new THREE.Vector3(0, -Math.sin(thP), Math.cos(thP)).normalize();
+      this.parallelPinP.position.copy(toSurface(pDir, 0.016));
+
+      const nBase = new THREE.Vector3().crossVectors(baseCenter, east).normalize();
+      const crossGeo = new THREE.SphereGeometry(0.036, 12, 8);
+
+      for (let i = 0; i < pencil.rays.length; i++) {
+        const ray = pencil.rays[i];
+        const tDir = east
+          .clone()
+          .multiplyScalar(Math.cos(ray.angleFromBaseRad))
+          .addScaledVector(southP, Math.sin(ray.angleFromBaseRad))
+          .normalize();
+        const rayPts: THREE.Vector3[] = [];
+        for (let s = 0; s <= 40; s++) {
+          const phi = THREE.MathUtils.lerp(-halfArc, halfArc, s / 40);
+          const dir = pDir
+            .clone()
+            .multiplyScalar(Math.cos(phi))
+            .addScaledVector(tDir, Math.sin(phi))
+            .normalize();
+          rayPts.push(toSurface(dir));
+        }
+        const isMid = i === midIdx;
+        const mat = isMid ? this.parallelBaseMat : this.parallelFaintMat;
+        const rTube = isMid ? 0.012 : 0.0075;
+        makeTube(rayPts, rTube, mat);
+
+        // Place exact great-circle intersection markers where rays cross the amber base geodesic
+        if (K > 0.2 && (isMid || i === 1 || i === pencil.rays.length - 2)) {
+          const nRay = new THREE.Vector3().crossVectors(pDir, tDir).normalize();
+          const xVec = new THREE.Vector3().crossVectors(nBase, nRay);
+          if (xVec.lengthSq() > 1e-6) {
+            xVec.normalize();
+            for (const sign of [-1, 1]) {
+              const cand = xVec.clone().multiplyScalar(sign);
+              const angFromBase = Math.acos(THREE.MathUtils.clamp(cand.dot(baseCenter), -1, 1));
+              const angFromP = Math.acos(THREE.MathUtils.clamp(cand.dot(pDir), -1, 1));
+              if (angFromBase <= halfArc + 0.04 && angFromP <= halfArc + 0.04 && cand.z > -0.18) {
+                const pin = new THREE.Mesh(crossGeo.clone(), this.parallelCrossMat);
+                pin.position.copy(toSurface(cand, 0.012));
+                this.parallelsProbeGroup.add(pin);
+                this.parallelCrossPins.push(pin);
+              }
+            }
+          }
+        }
+      }
+      crossGeo.dispose();
+      return;
+    }
+
+    // K <= 0: Euclidean plane & hyperbolic saddle geodesic fan
+    const sEff = THREE.MathUtils.clamp(scale, 0.45, 0.95);
+    const offsetD = 0.24 * sEff;
+    const span = 0.68 * Math.max(0.65, sEff);
+    const baseA = new THREE.Vector2(-span, -offsetD * 0.7);
+    const baseB = new THREE.Vector2(span, -offsetD * 0.7);
+    const pPoint = new THREE.Vector2(0, offsetD * 0.95);
+
+    const basePts = this.buildContinuousEdgePoints(baseA, baseB, K, 36);
+    makeTube(basePts, 0.015, this.parallelBaseMat);
+
+    this.mapPolarCurvature(
+      Math.min(0.86, pPoint.length()),
+      Math.atan2(pPoint.y, pPoint.x),
+      K,
+      this.parallelPinP.position,
+      0.036,
+    );
+
+    for (let i = 0; i < pencil.rays.length; i++) {
+      const ray = pencil.rays[i];
+      const dx = Math.cos(ray.angleFromBaseRad) * span;
+      const dy = Math.sin(ray.angleFromBaseRad) * span;
+      const endA = new THREE.Vector2(pPoint.x - dx, pPoint.y - dy);
+      const endB = new THREE.Vector2(pPoint.x + dx, pPoint.y + dy);
+      if (endA.length() > 0.86) endA.setLength(0.86);
+      if (endB.length() > 0.86) endB.setLength(0.86);
+
+      const leftHalf = this.buildContinuousEdgePoints(endA, pPoint, K, 20);
+      const rightHalf = this.buildContinuousEdgePoints(pPoint, endB, K, 20);
+      const fullPts = leftHalf.concat(rightHalf.slice(1));
+
+      const isMid = i === midIdx;
+      const mat = isMid
+        ? this.parallelBaseMat
+        : ray.intersectsBase
+          ? this.parallelFaintMat
+          : this.parallelBrightMat;
+      const rTube = isMid ? 0.011 : ray.intersectsBase ? 0.0055 : 0.0095;
+      makeTube(fullPts, rTube, mat);
+    }
+  }
+
   private updateCurvatureGeometry(
     K: number,
     scale: number,
     gwActive: boolean,
+    probe: GeometryProbeId,
   ): void {
     const kQ = Math.round(K * 100);
     const sQ = Math.round(scale * 100);
@@ -722,11 +998,13 @@ export class GeometryCosmosScene implements ISceneController {
     const changed =
       kQ !== this.lastCurvQuantized.k ||
       sQ !== this.lastCurvQuantized.s ||
-      gwActive !== this.lastCurvQuantized.gw;
+      gwActive !== this.lastCurvQuantized.gw ||
+      probe !== this.lastCurvQuantized.probe;
     if (changed) {
       this.lastCurvQuantized.k = kQ;
       this.lastCurvQuantized.s = sQ;
       this.lastCurvQuantized.gw = gwActive;
+      this.lastCurvQuantized.probe = probe;
       let idx = 0;
       for (let ir = 0; ir <= CURVATURE_RAD_SEGS; ir++) {
         const rNorm = ir / CURVATURE_RAD_SEGS;
@@ -955,8 +1233,22 @@ export class GeometryCosmosScene implements ISceneController {
           this.holonomyRotArrow.group.visible = false;
           for (const bc of this.holonomyBreadcrumbs) bc.handle.group.visible = false;
         }
+
+        if (probe === "circle") {
+          this.rebuildCircleProbe(K, scale);
+        } else if (probe === "parallels") {
+          this.rebuildParallelsProbe(K, scale);
+        }
       }
     }
+  }
+
+  onEnter(_ctx: EngineContext, state: ObservatoryState): void {
+    this.displayK = state.curvatureK;
+  }
+
+  snapDisplayState(state: ObservatoryState): void {
+    this.displayK = state.curvatureK;
   }
 
   update(
@@ -967,9 +1259,26 @@ export class GeometryCosmosScene implements ISceneController {
     labelsOut: ScreenLabel[],
   ): void {
     const ui = UI_STRINGS[state.locale];
+    const probe = state.geometryProbe;
+    const isCurv = !state.warpMode && !state.gwRipples;
     this.curvatureMesh.visible = !state.warpMode;
-    this.geodesicGroup.visible = !state.warpMode && !state.gwRipples;
+    this.geodesicGroup.visible = isCurv && probe === "triangle";
+    this.circleProbeGroup.visible = isCurv && probe === "circle";
+    this.parallelsProbeGroup.visible = isCurv && probe === "parallels";
     this.warpOverlay.group.visible = state.warpMode;
+
+    const prefersReduced =
+      typeof window !== "undefined" &&
+      window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+    if (prefersReduced || Math.abs(this.displayK - state.curvatureK) < 0.002) {
+      this.displayK = state.curvatureK;
+    } else {
+      this.displayK = THREE.MathUtils.lerp(
+        this.displayK,
+        state.curvatureK,
+        1 - Math.exp(-dt * 6.5),
+      );
+    }
 
     this.curvatureMat.uniforms.uTime.value = elapsed;
     if (state.warpMode) {
@@ -1004,14 +1313,15 @@ export class GeometryCosmosScene implements ISceneController {
       }
     } else {
       this.updateCurvatureGeometry(
-        state.curvatureK,
+        this.displayK,
         state.triangleScale,
         state.gwRipples,
+        probe,
       );
       // Keep curvature dome & geodesics stationary facing the viewer (no involuntary spin confusion)
       this.curvatureMesh.rotation.y = 0;
       this.geodesicGroup.rotation.y = 0;
-      if (!state.gwRipples) {
+      if (!state.gwRipples && probe === "triangle") {
         const samples = this.holonomySamples;
         if (samples.length >= 2) {
           // 11.1 s eased cycle with 0.55 s corner dwells at V1 & V2 and 1.8 s hold at V0
@@ -1082,6 +1392,41 @@ export class GeometryCosmosScene implements ISceneController {
           visible: pHol.visible,
           accent: true,
         });
+      } else if (!state.gwRipples && probe === "circle") {
+        const cm = computeGeodesicCircle(this.displayK, 1.05 * state.triangleScale);
+        this.circleProbeGroup.updateMatrixWorld();
+        this.circleCenterPin.getWorldPosition(this.tmpLabelPos);
+        this.tmpLabelPos.y += 0.24;
+        const pCirc = ctx.projectToScreen(this.tmpLabelPos);
+        labelsOut.push({
+          id: "geo-circle",
+          text: ui.geometryProbeLabels.circle,
+          subtext: `L/R = ${cm.ratioLOverPiR.toFixed(2)}π`,
+          x: pCirc.x,
+          y: pCirc.y,
+          visible: pCirc.visible,
+          accent: true,
+        });
+      } else if (!state.gwRipples && probe === "parallels") {
+        const pm = computeParallelPencil(this.displayK, 0.72 * state.triangleScale, 9);
+        this.parallelsProbeGroup.updateMatrixWorld();
+        this.parallelPinP.getWorldPosition(this.tmpLabelPos);
+        this.tmpLabelPos.y += 0.24;
+        const pPar = ctx.projectToScreen(this.tmpLabelPos);
+        labelsOut.push({
+          id: "geo-parallels",
+          text: "P",
+          subtext:
+            pm.kind === "sphere"
+              ? "0 ∥"
+              : pm.kind === "flat"
+                ? "1 ∥"
+                : `∞ ∥ · Π=${pm.angleOfParallelismDeg.toFixed(0)}°`,
+          x: pPar.x,
+          y: pPar.y,
+          visible: pPar.visible,
+          accent: true,
+        });
       }
     }
 
@@ -1110,6 +1455,11 @@ export class GeometryCosmosScene implements ISceneController {
     this.geodesicTubeMat.dispose();
     this.geodesicFillMat.dispose();
     this.holonomyArcMat.dispose();
+    this.circleTubeMat.dispose();
+    this.parallelBaseMat.dispose();
+    this.parallelBrightMat.dispose();
+    this.parallelFaintMat.dispose();
+    this.parallelCrossMat.dispose();
     ctx.disposeTree(this.group);
   }
 }

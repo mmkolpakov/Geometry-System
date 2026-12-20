@@ -73,6 +73,11 @@
     background: rgba(13, 16, 22, 0.94);
     border: 1px solid rgba(255, 255, 255, 0.14);
     box-shadow: 0 18px 42px rgba(0, 0, 0, 0.48);
+    transition: background-color 90ms ease-out;
+  }
+
+  .obs-panel[data-slider-dragging="true"] {
+    background: rgba(13, 16, 22, 0.54);
   }
 
   .obs-bar {

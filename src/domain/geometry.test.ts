@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
+  computeGeodesicCircle,
+  computeParallelPencil,
   computeParallelTransportLoop,
   createTriangle,
   signedAngleInTangentPlane,
@@ -269,5 +271,49 @@ describe('Levi-Civita parallel transport holonomy', () => {
     const holonomyDeg =
       signedAngleInTangentPlane(samples[0].dir, samples.at(-1)!.dir, samples[0].normal) * DEGREES;
     expect(holonomyDeg).toBeLessThan(-1);
+  });
+
+  it('computes continuous finite geodesic circle L/R & area across K = -1, 0, +1', () => {
+    const flat = computeGeodesicCircle(0, 1.0);
+    expect(flat.kind).toBe('flat');
+    expect(flat.ratioLOverPiR).toBeCloseTo(2.0, 10);
+    expect(flat.area).toBeCloseTo(Math.PI, 10);
+
+    const epsNeg = computeGeodesicCircle(-1e-7, 1.0);
+    const epsPos = computeGeodesicCircle(1e-7, 1.0);
+    expect(Number.isFinite(epsNeg.ratioLOverR)).toBe(true);
+    expect(Number.isFinite(epsPos.ratioLOverR)).toBe(true);
+    expect(epsNeg.ratioLOverPiR).toBeCloseTo(2.0, 5);
+    expect(epsPos.ratioLOverPiR).toBeCloseTo(2.0, 5);
+
+    const sph = computeGeodesicCircle(1.0, Math.PI / 2);
+    expect(sph.kind).toBe('sphere');
+    expect(sph.ratioLOverR).toBeCloseTo(4.0, 6);
+    expect(sph.ratioLOverPiR).toBeLessThan(2.0);
+    expect(sph.area).toBeCloseTo(2 * Math.PI, 6);
+
+    const hyp = computeGeodesicCircle(-1.0, 1.0);
+    expect(hyp.kind).toBe('hyperbolic');
+    expect(hyp.ratioLOverR).toBeCloseTo(2 * Math.PI * Math.sinh(1), 6);
+    expect(hyp.ratioLOverPiR).toBeGreaterThan(2.0);
+    expect(hyp.areaRatioToFlat).toBeGreaterThan(1.0);
+  });
+
+  it('evaluates Euclid 5th Postulate & exact Lobachevsky angle of parallelism Π(d)', () => {
+    const sph = computeParallelPencil(1.0, 0.85, 9);
+    expect(sph.kind).toBe('sphere');
+    expect(sph.parallelCount).toBe(0);
+    expect(sph.rays.every((r) => r.intersectsBase)).toBe(true);
+
+    const flat = computeParallelPencil(0, 0.85, 9);
+    expect(flat.kind).toBe('flat');
+    expect(flat.parallelCount).toBe(1);
+    expect(flat.angleOfParallelismDeg).toBe(90);
+
+    const hyp = computeParallelPencil(-1.0, 0.85, 9);
+    expect(hyp.kind).toBe('hyperbolic');
+    const expectedPiDeg = 2 * Math.atan(Math.exp(-0.85)) * DEGREES;
+    expect(hyp.angleOfParallelismDeg).toBeCloseTo(expectedPiDeg, 6);
+    expect(hyp.parallelCount).toBeGreaterThan(1);
   });
 });

@@ -187,6 +187,11 @@ export interface UIStringsSchema {
   photoidPresetSafe: string;
   photoidPresetUnbind: string;
   curvatureModeLabel: string;
+  geometryProbeLabels: Record<"triangle" | "circle" | "parallels", string>;
+  curvatureRegimeLabels: Record<"sphere" | "flat" | "hyperbolic", string>;
+  circleRatioLabel: string;
+  parallelsCountLabel: string;
+  lobachevskyAngleLabel: string;
   gwShortLabel: string;
   warpShortLabel: string;
   flattenSnapZero: string;

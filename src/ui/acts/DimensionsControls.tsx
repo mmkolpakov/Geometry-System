@@ -131,6 +131,12 @@ export function DimensionsControls({ depth }: { depth: DepthLevel }) {
               max={1.15}
               step={0.05}
               value={sliceW}
+              zeroSnapTolerance={0.05}
+              marks={[
+                { value: -1, label: "−1" },
+                { value: 0, label: "0" },
+                { value: 1, label: "+1" },
+              ]}
               hint={depth === "L1" ? undefined : ui.controlHints.sliceW}
               onChange={(v) => patch({ sliceW: v })}
             />

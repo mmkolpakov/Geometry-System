@@ -13,6 +13,9 @@ import concertRenderSrc from "../../scripts/render_concert_tracks.py?raw";
 import dockSrc from "../ui/hud/HudCanvasDock.tsx?raw";
 import hudSrc from "../ui/ObservatoryHUD.tsx?raw";
 import appSrc from "../App.tsx?raw";
+import geoSceneSrc from "./scenes/GeometryCosmosScene.ts?raw";
+import sliderSrc from "../ui/components/SliderControl.tsx?raw";
+import tourSrc from "../ui/OnboardingTour.tsx?raw";
 
 describe("v35.0.0 Cycle 14 — Universe 647 3D Sanctuary, Starry Night 2D Collapse, Bevel Bakes & Concert VBR", () => {
   it("syncs Trisolaris worker simulation pace with nbody3d.ts & trims unused meshopt decoder", () => {
@@ -63,5 +66,16 @@ describe("v35.0.0 Cycle 14 — Universe 647 3D Sanctuary, Starry Night 2D Collap
     expect(dockSrc).toContain("useBrowserFullscreen");
     expect(hudSrc).toContain('data-testid="presentation-fullscreen-button"');
     expect(appSrc).toContain('e.code === "KeyF"');
+  });
+
+  it("wires Cycle 15 Act 07 geodesic circle/5th-postulate probes, smooth displayK, mobile viewOffsetY & slider drag transparency", () => {
+    expect(geoSceneSrc).toContain("rebuildCircleProbe(");
+    expect(geoSceneSrc).toContain("rebuildParallelsProbe(");
+    expect(geoSceneSrc).toContain("snapDisplayState(");
+    expect(engineSrc).toContain("private viewOffsetY = 0;");
+    expect(engineSrc).toContain("cursor-grabbing");
+    expect(sliderSrc).toContain("sliderDragging");
+    expect(sliderSrc).toContain("zeroSnapTolerance");
+    expect(tourSrc).toContain('e.key === "ArrowRight"');
   });
 });

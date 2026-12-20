@@ -338,3 +338,176 @@ export function computeParallelTransportLoop(
 
   return out;
 }
+
+export interface GeodesicCircleMetrics {
+  kind: GeometryKind;
+  curvature: number;
+  geodesicRadius: number;
+  circumference: number;
+  ratioLOverR: number;
+  ratioLOverPiR: number;
+  area: number;
+  areaRatioToFlat: number;
+}
+
+/**
+ * Exact intrinsic geodesic circle circumference & area on a constant-Gaussian-curvature K surface.
+ * Uses Taylor-safe sinc/sinhc around K = 0 so measurements stay C-infinity continuous with zero NaN/Infinity.
+ */
+export function computeGeodesicCircle(
+  curvatureK: number,
+  geodesicRadius: number,
+): GeodesicCircleMetrics {
+  if (!Number.isFinite(curvatureK) || !Number.isFinite(geodesicRadius) || geodesicRadius <= 0) {
+    throw new RangeError('Curvature K must be finite and geodesicRadius must be > 0.');
+  }
+  const absK = Math.abs(curvatureK);
+  const sqrtAbsK = Math.sqrt(absK);
+  const rawX = geodesicRadius * sqrtAbsK;
+  // On S^2 (K > 0), geodesic radius cannot reach or exceed the antipodal pole (x < pi)
+  const x = curvatureK > 0 ? Math.min(rawX, Math.PI - 1e-4) : rawX;
+  const rEff = curvatureK > 0 && sqrtAbsK > 1e-12 ? x / sqrtAbsK : geodesicRadius;
+
+  let sincLike: number;
+  let areaRatio: number;
+  if (x < 1e-4) {
+    const x2 = x * x;
+    const sgn = curvatureK >= 0 ? -1 : 1;
+    sincLike = 1 + (sgn * x2) / 6 + (x2 * x2) / 120;
+    areaRatio = 1 + (sgn * x2) / 12 + (x2 * x2) / 360;
+  } else if (curvatureK > 0) {
+    sincLike = Math.sin(x) / x;
+    areaRatio = (2 * (1 - Math.cos(x))) / (x * x);
+  } else {
+    sincLike = Math.sinh(x) / x;
+    areaRatio = (2 * (Math.cosh(x) - 1)) / (x * x);
+  }
+
+  const ratioLOverR = 2 * Math.PI * sincLike;
+  const circumference = ratioLOverR * rEff;
+  const area = Math.PI * rEff * rEff * areaRatio;
+  const kind: GeometryKind =
+    absK < 1e-6 ? 'flat' : curvatureK > 0 ? 'sphere' : 'hyperbolic';
+
+  return {
+    kind,
+    curvature: curvatureK,
+    geodesicRadius: rEff,
+    circumference,
+    ratioLOverR,
+    ratioLOverPiR: 2 * sincLike,
+    area,
+    areaRatioToFlat: areaRatio,
+  };
+}
+
+export type ParallelRayClass =
+  | 'unique-parallel'
+  | 'limiting-parallel'
+  | 'ultraparallel'
+  | 'intersecting';
+
+export interface ParallelPencilRay {
+  angleFromBaseRad: number;
+  angleFromBaseDeg: number;
+  classification: ParallelRayClass;
+  intersectsBase: boolean;
+}
+
+export interface ParallelPencilMetrics {
+  kind: GeometryKind;
+  curvature: number;
+  distanceD: number;
+  /** Lobachevsky angle of parallelism Π(d) in degrees (90° on plane, <90° on H², 0° on S²). */
+  angleOfParallelismDeg: number;
+  /** Half-width of the non-intersecting ultraparallel wedge around the central ray (90° - Π(d)). */
+  parallelWedgeHalfDeg: number;
+  parallelCount: number;
+  rays: ParallelPencilRay[];
+}
+
+/**
+ * Exact 5th Postulate / Lobachevsky parallel geodesic pencil through point P at perpendicular
+ * geodesic distance d from a base geodesic on a constant-curvature K manifold.
+ */
+export function computeParallelPencil(
+  curvatureK: number,
+  distanceD: number,
+  rayCount = 9,
+  maxSpreadDeg = 44,
+): ParallelPencilMetrics {
+  if (!Number.isFinite(curvatureK) || !Number.isFinite(distanceD) || distanceD <= 0) {
+    throw new RangeError('Curvature K must be finite and distanceD must be > 0.');
+  }
+  const n = Math.max(3, Math.min(21, Math.round(rayCount) | 1));
+  const absK = Math.abs(curvatureK);
+  const kind: GeometryKind =
+    absK < 1e-4 ? 'flat' : curvatureK > 0 ? 'sphere' : 'hyperbolic';
+
+  let angleOfParallelismDeg: number;
+  let parallelWedgeHalfDeg: number;
+  if (kind === 'sphere') {
+    angleOfParallelismDeg = 0;
+    parallelWedgeHalfDeg = 0;
+  } else if (kind === 'flat') {
+    angleOfParallelismDeg = 90;
+    parallelWedgeHalfDeg = 0;
+  } else {
+    // Exact Lobachevsky formula: Π(d) = 2 * atan(exp(-d * sqrt(-K)))
+    const piRad = 2 * Math.atan(Math.exp(-distanceD * Math.sqrt(-curvatureK)));
+    angleOfParallelismDeg = piRad * DEGREES;
+    parallelWedgeHalfDeg = Math.max(0, 90 - angleOfParallelismDeg);
+  }
+
+  const rays: ParallelPencilRay[] = [];
+  let parallelCount = 0;
+  for (let i = 0; i < n; i++) {
+    const frac = n === 1 ? 0 : -1 + (2 * i) / (n - 1);
+    const deg = frac * maxSpreadDeg;
+    const absDeg = Math.abs(deg);
+    let classification: ParallelRayClass;
+    let intersectsBase: boolean;
+
+    if (kind === 'sphere') {
+      classification = 'intersecting';
+      intersectsBase = true;
+    } else if (kind === 'flat') {
+      if (absDeg < 1e-6) {
+        classification = 'unique-parallel';
+        intersectsBase = false;
+      } else {
+        classification = 'intersecting';
+        intersectsBase = true;
+      }
+    } else {
+      if (Math.abs(absDeg - parallelWedgeHalfDeg) < 1.2) {
+        classification = 'limiting-parallel';
+        intersectsBase = false;
+      } else if (absDeg < parallelWedgeHalfDeg) {
+        classification = 'ultraparallel';
+        intersectsBase = false;
+      } else {
+        classification = 'intersecting';
+        intersectsBase = true;
+      }
+    }
+
+    if (!intersectsBase) parallelCount++;
+    rays.push({
+      angleFromBaseRad: (deg * Math.PI) / 180,
+      angleFromBaseDeg: deg,
+      classification,
+      intersectsBase,
+    });
+  }
+
+  return {
+    kind,
+    curvature: curvatureK,
+    distanceD,
+    angleOfParallelismDeg,
+    parallelWedgeHalfDeg,
+    parallelCount,
+    rays,
+  };
+}

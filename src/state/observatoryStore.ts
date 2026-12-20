@@ -94,6 +94,8 @@ export type Act10ViewId = (typeof ACT10_VIEW_IDS)[number];
 
 export const STEREO_MODES = ["off", "sbs", "anaglyph", "xr"] as const;
 export type StereoMode = (typeof STEREO_MODES)[number];
+export const GEOMETRY_PROBE_IDS = ["triangle", "circle", "parallels"] as const;
+export type GeometryProbeId = (typeof GEOMETRY_PROBE_IDS)[number];
 export type XrRuntimeStatus =
   | "idle"
   | "requesting"
@@ -321,6 +323,7 @@ export interface ObservatoryState {
 
   // Act 07: Curvature, Warp Drive, GW & Cosmology 2026
   curvatureK: number;
+  geometryProbe: GeometryProbeId;
   triangleScale: number;
   measuredHolonomyDeg: number | null;
   gwRipples: boolean;
@@ -520,6 +523,9 @@ export function parseObservatoryQuery(search: string): Partial<ObservatoryState>
   const k = parseFiniteParam(q, "k", -1, 1);
   if (k !== null) out.curvatureK = k;
 
+  const probe = q.get("probe");
+  if (isOneOf(probe, GEOMETRY_PROBE_IDS)) out.geometryProbe = probe;
+
   const wd = parseFiniteParam(q, "wd", 0, 44);
   if (wd !== null) out.pocketMassWithdrawnPct = Math.round(wd);
 
@@ -573,6 +579,9 @@ export function serializeObservatoryQuery(state: ObservatoryState): string {
     if (state.warpMode) q.set("warp", "1");
     if (Math.abs(state.curvatureK - DEFAULT_OBSERVATORY_PARAMS.curvatureK) > 0.01) {
       q.set("k", state.curvatureK.toFixed(2));
+    }
+    if (state.geometryProbe !== "triangle") {
+      q.set("probe", state.geometryProbe);
     }
     if (state.cosmologyPreset !== DEFAULT_OBSERVATORY_PARAMS.cosmologyPreset) {
       q.set("cosmo", state.cosmologyPreset);
@@ -754,6 +763,7 @@ export const useObservatoryStore = create<ObservatoryState>((set, get) => ({
   photoidReplayCounter: 0,
 
   curvatureK: urlInit.curvatureK ?? DEFAULT_OBSERVATORY_PARAMS.curvatureK,
+  geometryProbe: urlInit.geometryProbe ?? "triangle",
   triangleScale: 0.85,
   measuredHolonomyDeg: null,
   gwRipples: urlInit.gwRipples ?? false,
