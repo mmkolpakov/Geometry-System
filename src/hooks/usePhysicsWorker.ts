@@ -2,8 +2,9 @@ import { useCallback, useEffect, useMemo, useRef } from "react";
 import { useObservatoryStore } from "../state/observatoryStore";
 import type { WorkerCommand, WorkerEvent } from "../workers/physics.worker";
 
-const TRISOLARIS_STEP_DT = 0.008;
-const TRISOLARIS_STEP_INTERVAL_MS = 33;
+// Synchronized with single-source-of-truth constants in src/domain/nbody3d.ts (kept inline so nbody3d stays lazy-loaded)
+const TRISOLARIS_STEP_DT = 0.009;
+const TRISOLARIS_STEP_INTERVAL_MS = 24;
 
 async function runFallbackEnsemble(): Promise<void> {
   const { runStoneLeighEnsemble } = await import("../domain/nbody3d");

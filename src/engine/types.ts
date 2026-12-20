@@ -44,6 +44,7 @@ export interface ActEnvironmentConfig {
   ambientIntensity?: number;
   keyIntensity?: number;
   environmentIntensity?: number;
+  environmentPreset?: "cosmic" | "pastoral";
   showAmbientStars?: boolean;
   showMilkyWay?: boolean;
   bloomStrength?: number;
@@ -83,6 +84,7 @@ export interface EngineContext {
   setCameraLimits(minDistance: number, maxDistance: number, near?: number): void;
   getCameraPosition(out: THREE.Vector3): THREE.Vector3;
   aimCameraAtDirection(dir: THREE.Vector3, fov?: number): void;
+  refreshEnvironment?(): void;
   disposeTree(root: THREE.Group): void;
 }
 

@@ -101,8 +101,11 @@ export class DimensionsScene implements ISceneController {
   private haloCoils: THREE.MeshBasicMaterial[] = [];
   private haloPlumeMat: THREE.ShaderMaterial | null = null;
   private flattenPlane: THREE.Mesh;
+  private infallCurtain: THREE.Mesh;
+  private infallCurtainMat: THREE.ShaderMaterial;
   private foilCard: THREE.Mesh;
   private flattenPlaneMat: THREE.ShaderMaterial;
+  private haloWakeMat: THREE.ShaderMaterial;
   private localFlatten = useObservatoryStore.getState().flattenProgress;
   private lastStoreFlatten = this.localFlatten;
   private lastFlattenSyncMs = 0;
@@ -403,6 +406,7 @@ export class DimensionsScene implements ISceneController {
           uMap: { value: map },
           uTime: ctx.uGlobalTime,
           uCollapse: { value: 0 },
+          uSunWorldPos: { value: new THREE.Vector3(0, 0, 0) },
         },
       });
       const mesh = new THREE.Mesh(assets.sphereMed, mat);
@@ -450,7 +454,7 @@ export class DimensionsScene implements ISceneController {
         mesh.add(ring);
       }
       if (s.isPluto) {
-        // Subtle golden Tomb of Humanity / Museum of Earth locator ring on Pluto
+        // Mount canonical Museum of Earth / Tomb of Humanity memorial vault on Pluto
         const museumHalo = new THREE.Mesh(
           new THREE.RingGeometry(1.45, 1.72, 32),
           new THREE.MeshBasicMaterial({
@@ -463,6 +467,13 @@ export class DimensionsScene implements ISceneController {
         );
         museumHalo.rotation.x = Math.PI / 2;
         mesh.add(museumHalo);
+        void assets
+          .loadNormalizedGLB("./models/pluto_vault_memorial.glb", 1.15)
+          .then((vault) => {
+            if (!vault || this.disposed) return;
+            vault.position.set(0, 1.12, 0);
+            mesh.add(vault);
+          });
       }
       const pts: THREE.Vector3[] = [];
       for (let k = 0; k <= 96; k++) {
@@ -514,6 +525,49 @@ export class DimensionsScene implements ISceneController {
     this.flattenPlane.position.set(4.45, 0.0, 0);
     this.flatten2DGroup.add(this.flattenPlane);
 
+    // Vertical 3D -> 2D matter/plasma infall curtain draining down at the expanding Dual-Vector Foil wavefront
+    this.infallCurtainMat = new THREE.ShaderMaterial({
+      vertexShader: /* glsl */ `
+        varying vec2 vUv;
+        void main() {
+          vUv = uv;
+          gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+        }
+      `,
+      fragmentShader: /* glsl */ `
+        uniform float uTime;
+        uniform float uOpacity;
+        varying vec2 vUv;
+        void main() {
+          float y = vUv.y;
+          float ang = vUv.x * 6.2831853;
+          float stream1 = 0.5 + 0.5 * sin(ang * 24.0 + y * 9.0 + uTime * 3.8);
+          float stream2 = 0.5 + 0.5 * cos(ang * 41.0 - y * 14.0 + uTime * 5.2);
+          float filaments = smoothstep(0.35, 0.92, stream1 * 0.62 + stream2 * 0.38);
+          // Intense bright seam where 3D space touches the 2D sheet (y=0), tapering upward
+          float baseGlow = exp(-y * 5.4);
+          float topFade = 1.0 - smoothstep(0.55, 1.0, y);
+          vec3 col = mix(vec3(0.32, 0.78, 1.25), vec3(1.55, 1.12, 0.44), baseGlow * 0.75 + stream1 * 0.25);
+          float alpha = clamp((baseGlow * 0.72 + filaments * 0.46) * topFade * uOpacity, 0.0, 0.85);
+          if (alpha < 0.01) discard;
+          gl_FragColor = vec4(col, alpha);
+        }
+      `,
+      uniforms: {
+        uTime: ctx.uGlobalTime,
+        uOpacity: { value: 0 },
+      },
+      transparent: true,
+      blending: THREE.AdditiveBlending,
+      side: THREE.DoubleSide,
+      depthWrite: false,
+    });
+    const curtainGeo = new THREE.CylinderGeometry(1.06, 1.0, 1.1, 64, 1, true);
+    curtainGeo.translate(0, 0.55, 0);
+    this.infallCurtain = new THREE.Mesh(curtainGeo, this.infallCurtainMat);
+    this.infallCurtain.position.set(4.45, 0.0, 0);
+    this.flatten2DGroup.add(this.infallCurtain);
+
     // Canonical credit-card-sized milky-white Dual-Vector Foil slip (no oversized billboard)
     this.foilCard = new THREE.Mesh(new THREE.PlaneGeometry(0.28, 0.17), new THREE.ShaderMaterial({
       vertexShader: DUAL_VECTOR_FOIL_VERTEX,
@@ -550,21 +604,49 @@ export class DimensionsScene implements ISceneController {
     this.haloCoils = coilMaterials;
     this.haloPlumeMat = plumeMaterial;
     this.haloEscapeShip.add(haloCraft);
-    // Subtle curvature-drive Cherenkov wake cone trailing aft (-X) behind Halo as it escapes the 2D Foil
-    const escapeWakeGeo = new THREE.CylinderGeometry(0.14, 0.014, 0.92, 16, 1, true);
+    // Relativistic Death-Line reduced-c curvature wake trailing aft (-X) behind Halo as it escapes the 2D Foil
+    const escapeWakeGeo = new THREE.CylinderGeometry(0.155, 0.018, 1.12, 20, 1, true);
     escapeWakeGeo.rotateZ(Math.PI / 2);
-    const escapeWake = new THREE.Mesh(
-      escapeWakeGeo,
-      new THREE.MeshBasicMaterial({
-        color: "#5ec8ff",
-        transparent: true,
-        opacity: 0.11,
-        blending: THREE.AdditiveBlending,
-        depthWrite: false,
-        side: THREE.DoubleSide,
-      }),
-    );
-    escapeWake.position.set(-0.76, 0, 0);
+    this.haloWakeMat = new THREE.ShaderMaterial({
+      vertexShader: /* glsl */ `
+        varying vec2 vUv;
+        varying vec3 vNormal;
+        varying vec3 vViewDir;
+        void main() {
+          vUv = uv;
+          vec4 mv = modelViewMatrix * vec4(position, 1.0);
+          vNormal = normalize(normalMatrix * normal);
+          vViewDir = normalize(-mv.xyz);
+          gl_Position = projectionMatrix * mv;
+        }
+      `,
+      fragmentShader: /* glsl */ `
+        uniform float uTime;
+        varying vec2 vUv;
+        varying vec3 vNormal;
+        varying vec3 vViewDir;
+        void main() {
+          float axial = vUv.y;
+          float ndv = abs(dot(normalize(vNormal), normalize(vViewDir)));
+          float rim = pow(1.0 - ndv, 2.2);
+          float ripple = 0.65 + 0.35 * sin(axial * 28.0 - uTime * 9.0);
+          // Dark reduced-c curvature core framed by razor-thin cyan-violet Cherenkov boundary
+          vec3 coreDark = vec3(0.015, 0.025, 0.06);
+          vec3 cherenkov = mix(vec3(0.32, 0.84, 1.35), vec3(0.68, 0.42, 1.25), axial) * ripple;
+          vec3 col = mix(coreDark, cherenkov, clamp(rim * 1.45, 0.0, 1.0));
+          float fade = smoothstep(0.0, 0.14, axial) * (1.0 - smoothstep(0.55, 1.0, axial));
+          float alpha = clamp((0.26 * (1.0 - rim) + 0.58 * rim) * fade, 0.0, 0.72);
+          if (alpha < 0.01) discard;
+          gl_FragColor = vec4(col, alpha);
+        }
+      `,
+      uniforms: { uTime: ctx.uGlobalTime },
+      transparent: true,
+      depthWrite: false,
+      side: THREE.DoubleSide,
+    });
+    const escapeWake = new THREE.Mesh(escapeWakeGeo, this.haloWakeMat);
+    escapeWake.position.set(-0.84, 0, 0);
     this.haloEscapeShip.add(escapeWake);
     const haloFill = new THREE.PointLight("#c7e4ff", 2.4, 9.5, 1.5);
     haloFill.position.set(0.8, 0.9, 1.2);
@@ -820,6 +902,12 @@ export class DimensionsScene implements ISceneController {
       this.flattenPlaneMat.uniforms.uFoilOrigin.value.set(foilX, 0);
 
       const waveWorldR = (0.06 + f * 0.96) * 6.4;
+      this.infallCurtain.position.set(foilX, 0.0, 0);
+      this.infallCurtain.scale.set(waveWorldR, 0.75 + 0.45 * Math.sin(f * Math.PI), waveWorldR);
+      this.infallCurtainMat.uniforms.uOpacity.value =
+        f < 0.02 || f > 0.99 ? 0 : Math.sin(f * Math.PI) * 0.78;
+      this.infallCurtain.visible = f >= 0.02 && f <= 0.99;
+
       const distSun = Math.hypot(foilX, 0);
       const sunCollapse = THREE.MathUtils.smoothstep(waveWorldR - distSun, -0.35, 0.55);
       const sunSpread = 1 + sunCollapse * 0.48;
@@ -829,6 +917,7 @@ export class DimensionsScene implements ISceneController {
         Math.max(0.015, 1 - sunCollapse * 0.985),
         sunSpread,
       );
+      this.flatSunMesh.getWorldPosition(this.tmpB);
 
       for (const p of this.flattenPlanets) {
         const angle = elapsed * p.speed + p.phase;
@@ -840,6 +929,7 @@ export class DimensionsScene implements ISceneController {
           f < 0.005 ? 0 : THREE.MathUtils.smoothstep(waveWorldR - dWave, -0.35, 0.45);
         p.mesh.position.set(x, y3d * (1 - collapse), z);
         p.mat.uniforms.uCollapse.value = collapse;
+        p.mat.uniforms.uSunWorldPos.value.copy(this.tmpB);
         if (p.clouds) {
           p.clouds.scale.set(1 + collapse * 0.62, Math.max(0.015, 1 - collapse * 0.985), 1 + collapse * 0.62);
         }

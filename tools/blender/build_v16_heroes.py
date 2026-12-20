@@ -217,13 +217,9 @@ def bake_ao_and_bevel_normals(
                 v.co = (joined.matrix_world @ v.co) - pivot
             joined.matrix_world = Matrix.Translation(pivot)
             joined.data.update()
-        if arch:
-            ensure_sharp_edges(joined, angle_deg=35.0)
         smooth_and_uv(joined, margin=0.004 if (cad and not arch) else 0.012 if arch else 0.025)
         if cad and not arch:
             joined.data.set_sharp_from_angle(angle=math.radians(32))
-        elif arch:
-            joined.data.set_sharp_from_angle(angle=math.radians(35))
         merged_objs.append(joined)
 
     default_res = res
@@ -300,6 +296,12 @@ def bake_ao_and_bevel_normals(
         gltf_out = nodes.new("ShaderNodeGroup")
         gltf_out.node_tree = gltf_ng
         links.new(ao_tex.outputs["Color"], gltf_out.inputs["Occlusion"])
+
+    # Apply sharp architectural edge splits AFTER Cycles ShaderNodeBevel bake so stone edges bake real bevel normals
+    if asset_id == "trisolaris_citadel":
+        for joined in merged_objs:
+            ensure_sharp_edges(joined, angle_deg=35.0)
+            joined.data.set_sharp_from_angle(angle=math.radians(35))
 
 
 def make_pbr_mat(
@@ -630,7 +632,7 @@ def build_trisolaris_citadel() -> None:
         os.path.join(MODELS_DIR, "trisolaris_citadel.glb"),
         "trisolaris_citadel_root",
         preserve_scale=True,
-        webp_quality=76,
+        webp_quality=64,
     )
 
 

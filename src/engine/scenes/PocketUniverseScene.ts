@@ -1,13 +1,17 @@
 /**
  * Act 09 — Pocket Universe 647 & Morris–Thorne Wormhole:
- *  - `portal3d`: Canonical Death's End (Liu Cixin) 1 km² pastoral sanctuary diorama
- *    (Blender 4.5 PBR GLB: meadow, tilled dark soil, golden wheat, winding brook,
- *    whitewashed European cottage, wooden footbridge, orchard trees, sleek matte-black
- *    Gate/Door framing the live Morris–Thorne wormhole aperture, orbiting miniature
- *    artificial sun with warm golden shadows, and the fixed 5-kg crystal ecosphere
- *    with organic swimming goldfish resting on its pedestal).
- *  - `embedding`: Analytical Flamm Paraboloid (seam-free analytical normals & mass-fate
- *    coupled sheet) + live mass-return stream + Universe 647 miniature nested below.
+ *  - `portal3d`: Canonical Death's End (Liu Cixin) enclosed 1 km² pastoral sanctuary
+ *    (Blender 4.5 PBR GLB cottage, footbridge, pasture fence, branching deciduous orchard
+ *    trees, obsidian Gate/Door, and human-scale plinth — seamlessly embedded inside a
+ *    continuous sunlit rolling-hills landscape under a procedural Rayleigh/cumulus sky vault
+ *    with subtle supermembrane zenith resonance, custom GLSL flowing brook, GPU-instanced
+ *    wind-swaying wheat & meadow grass, drifting sunlit pollen & hearth smoke, orbiting
+ *    miniature artificial sun with crisp shadows, refracting 5-kg sealed crystal ecosphere
+ *    with oxygen bubbles & swimming goldfish, and an opaque relativistic Doorway looking OUT
+ *    into the pitch-black dying Great Universe).
+ *  - `embedding`: Analytical 2D radial Flamm Paraboloid metric cross-section diagram
+ *    (seam-free analytical normals & mass-fate coupled sheet) + live mass-return stream +
+ *    Universe 647 miniature nested below.
  */
 
 import * as THREE from "three";
@@ -19,7 +23,6 @@ import {
 import type { ObservatoryState } from "../../state/observatoryStore";
 import { PALETTE } from "../palette";
 import {
-  createWaveShellMaterial,
   WORMHOLE_PORTAL_FRAGMENT,
   WORMHOLE_PORTAL_VERTEX,
 } from "../shaders";
@@ -58,26 +61,271 @@ function islandGroundY(x: number, z: number): number {
   return h;
 }
 
-function buildOrganicFish(mat: THREE.Material): THREE.Group {
+const PASTORAL_SKY_VERTEX = /* glsl */ `
+  varying vec3 vWorldDir;
+  void main() {
+    vec4 wp = modelMatrix * vec4(position, 1.0);
+    vWorldDir = normalize(position);
+    gl_Position = projectionMatrix * viewMatrix * wp;
+  }
+`;
+
+const PASTORAL_SKY_FRAGMENT = /* glsl */ `
+  uniform float uTime;
+  uniform vec3 uSunDir;
+  uniform float uRecollapse;
+  uniform float uReturnerPulse;
+  varying vec3 vWorldDir;
+
+  float hash21(vec2 p) {
+    p = fract(p * vec2(123.34, 456.21));
+    p += dot(p, p + 45.32);
+    return fract(p.x * p.y);
+  }
+
+  float vnoise(vec2 p) {
+    vec2 i = floor(p);
+    vec2 f = fract(p);
+    f = f * f * (3.0 - 2.0 * f);
+    float a = hash21(i);
+    float b = hash21(i + vec2(1.0, 0.0));
+    float c = hash21(i + vec2(0.0, 1.0));
+    float d = hash21(i + vec2(1.0, 1.0));
+    return mix(mix(a, b, f.x), mix(c, d, f.x), f.y);
+  }
+
+  float fbmClouds(vec2 p) {
+    float v = 0.0;
+    float a = 0.5;
+    for (int i = 0; i < 4; i++) {
+      v += a * vnoise(p);
+      p = p * 2.04 + vec2(1.7, 9.2);
+      a *= 0.5;
+    }
+    return v;
+  }
+
+  void main() {
+    vec3 dir = normalize(vWorldDir);
+    float elev = clamp(dir.y, -0.25, 1.0);
+    vec3 sunDir = normalize(uSunDir);
+    float sunDot = max(0.0, dot(dir, sunDir));
+
+    // Rayleigh atmospheric sky gradient (clear crisp afternoon sky so clouds & horizon pop!)
+    vec3 zenithWarm = vec3(0.10, 0.32, 0.72);
+    vec3 zenithCool = vec3(0.08, 0.22, 0.54);
+    vec3 horizonWarm = vec3(0.76, 0.85, 0.90);
+    vec3 horizonCool = vec3(0.60, 0.74, 0.88);
+    vec3 zenithCol = mix(zenithCool, zenithWarm, uRecollapse);
+    vec3 horizonCol = mix(horizonCool, horizonWarm, uRecollapse);
+    vec3 sky = mix(horizonCol, zenithCol, pow(max(0.0, elev), 0.42));
+
+    // Mie golden solar aureole & horizon scatter
+    float sunMie = pow(sunDot, 7.0) * 0.32 + pow(sunDot, 64.0) * 0.42;
+    sky += vec3(1.0, 0.86, 0.62) * sunMie * smoothstep(-0.08, 0.15, elev);
+    float horizonBand = exp(-abs(elev) * 11.0);
+    sky = mix(sky, vec3(0.92, 0.88, 0.79), horizonBand * 0.36);
+
+    // Soft layered cumulus wisps projected onto upper sky dome
+    if (elev > 0.02) {
+      vec2 cloudUv = dir.xz / (elev + 0.24) * 1.45 + vec2(uTime * 0.008, -uTime * 0.004);
+      float c1 = fbmClouds(cloudUv);
+      float c2 = fbmClouds(cloudUv * 2.1 + vec2(3.4, -1.8));
+      float cloudMask = smoothstep(0.47, 0.76, c1 * 0.72 + c2 * 0.28) * smoothstep(0.02, 0.18, elev) * (1.0 - smoothstep(0.75, 0.98, elev));
+      vec3 cloudLit = mix(vec3(0.74, 0.79, 0.85), vec3(1.0, 0.96, 0.89), 0.55 + 0.45 * pow(sunDot, 2.0));
+      sky = mix(sky, cloudLit, cloudMask * 0.68);
+    }
+
+    // Subtle artificial supermembrane zenith shimmer (pulses delicately on Returner broadcast / mass changes)
+    float zenithMask = smoothstep(0.42, 0.94, elev);
+    float angle = atan(dir.z, dir.x);
+    float ringWave = sin(elev * 36.0 - uTime * 2.4) * 0.5 + 0.5;
+    float hexShimmer = abs(sin(angle * 6.0 + uTime * 0.18)) * ringWave;
+    vec3 memTint = mix(vec3(0.45, 0.80, 1.0), vec3(1.0, 0.84, 0.48), uRecollapse);
+    sky += memTint * zenithMask * (0.022 + 0.12 * uReturnerPulse) * (0.45 + 0.55 * hexShimmer);
+
+    // Below-horizon soft pastoral ground bounce
+    if (elev < 0.0) {
+      sky = mix(horizonCol, vec3(0.28, 0.36, 0.22), clamp(-elev * 5.0, 0.0, 1.0));
+    }
+
+    gl_FragColor = vec4(sky, 1.0);
+  }
+`;
+
+const BROOK_WATER_VERTEX = /* glsl */ `
+  varying vec2 vUv;
+  varying vec3 vWorldPos;
+  void main() {
+    vUv = uv;
+    vec4 wp = modelMatrix * vec4(position, 1.0);
+    vWorldPos = wp.xyz;
+    gl_Position = projectionMatrix * viewMatrix * wp;
+  }
+`;
+
+const BROOK_WATER_FRAGMENT = /* glsl */ `
+  uniform float uTime;
+  uniform vec3 uSunDir;
+  varying vec2 vUv;
+  varying vec3 vWorldPos;
+
+  void main() {
+    // Dual-scroll capillary ripple field flowing along brook length (vUv.y)
+    float flow = uTime * 0.65;
+    float w1 = sin(vUv.y * 42.0 - flow * 3.1 + sin(vUv.x * 16.0) * 0.8);
+    float w2 = cos(vUv.y * 67.0 - flow * 4.4 - vUv.x * 24.0);
+    float w3 = sin((vUv.y * 28.0 + vUv.x * 19.0) - flow * 2.3);
+    vec3 n = normalize(vec3((w1 * 0.08 + w2 * 0.05), 1.0, (w2 * 0.07 + w3 * 0.06)));
+
+    vec3 viewDir = normalize(cameraPosition - vWorldPos);
+    vec3 sunDir = normalize(uSunDir);
+    float ndv = max(0.02, dot(n, viewDir));
+    float fresnel = pow(1.0 - ndv, 3.6);
+
+    // Clear emerald-teal shallow riverbed tint transitioning to bright sky reflection
+    float bankDist = abs(vUv.x - 0.5) * 2.0;
+    vec3 shallowCol = vec3(0.14, 0.34, 0.30);
+    vec3 deepCol = vec3(0.08, 0.23, 0.28);
+    vec3 waterTint = mix(deepCol, shallowCol, smoothstep(0.35, 0.95, bankDist));
+    vec3 skyRefl = vec3(0.62, 0.78, 0.92);
+
+    vec3 hVec = normalize(sunDir + viewDir);
+    float spec = pow(max(0.0, dot(n, hVec)), 96.0) * 1.45;
+
+    // Gentle white foam ripples near riverbank rocks & footbridge crossing (vUv.y ~ 0.5)
+    float bridgeFoam = exp(-pow((vUv.y - 0.5) * 14.0, 2.0)) * 0.24 * (0.5 + 0.5 * w2);
+    float bankFoam = smoothstep(0.76, 0.98, bankDist) * 0.28 * (0.55 + 0.45 * w1);
+
+    vec3 col = mix(waterTint, skyRefl, clamp(fresnel * 0.78 + 0.14, 0.0, 0.92));
+    col += vec3(1.0, 0.93, 0.78) * spec;
+    col = mix(col, vec3(0.88, 0.93, 0.94), clamp(bridgeFoam + bankFoam, 0.0, 0.45));
+
+    float edgeAlpha = (1.0 - smoothstep(0.84, 1.0, bankDist)) * 0.84;
+    gl_FragColor = vec4(col, clamp(edgeAlpha + fresnel * 0.15, 0.0, 0.94));
+  }
+`;
+
+const HILLS_SKIRT_VERTEX = /* glsl */ `
+  varying vec3 vWorldPos;
+  varying vec3 vWorldNormal;
+  varying float vRadial;
+  void main() {
+    vec4 wp = modelMatrix * vec4(position, 1.0);
+    vWorldPos = wp.xyz;
+    vWorldNormal = normalize(mat3(modelMatrix) * normal);
+    vRadial = length(wp.xz);
+    gl_Position = projectionMatrix * viewMatrix * wp;
+  }
+`;
+
+const HILLS_SKIRT_FRAGMENT = /* glsl */ `
+  uniform vec3 uSunDir;
+  uniform vec3 uFogColor;
+  uniform float uFogDensity;
+  varying vec3 vWorldPos;
+  varying vec3 vWorldNormal;
+  varying float vRadial;
+
+  float h21(vec2 p) {
+    p = fract(p * vec2(234.34, 435.345));
+    p += dot(p, p + 34.23);
+    return fract(p.x * p.y);
+  }
+  float n2(vec2 p) {
+    vec2 i = floor(p);
+    vec2 f = fract(p);
+    f = f * f * (3.0 - 2.0 * f);
+    return mix(
+      mix(h21(i), h21(i + vec2(1.0, 0.0)), f.x),
+      mix(h21(i + vec2(0.0, 1.0)), h21(i + vec2(1.0, 1.0)), f.x),
+      f.y
+    );
+  }
+
+  void main() {
+    vec2 p = vWorldPos.xz;
+    float m1 = n2(p * 0.55);
+    float m2 = n2(p * 1.9 + vec2(4.2, -2.7));
+    float fieldPatch = smoothstep(0.35, 0.72, n2(p * 0.18 + vec2(1.1, 2.3)));
+
+    // Natural pastoral meadows + golden distant pasture fields + dark hedgerow treelines
+    vec3 lushMeadow = vec3(0.20, 0.36, 0.13);
+    vec3 oliveSlope = vec3(0.28, 0.40, 0.16);
+    vec3 goldenField = vec3(0.56, 0.45, 0.19);
+    vec3 baseCol = mix(lushMeadow, oliveSlope, m1 * 0.65 + m2 * 0.35);
+    baseCol = mix(baseCol, goldenField, fieldPatch * smoothstep(2.4, 7.5, vRadial) * 0.42);
+    // Subtle dark distant hedgerow bands
+    float hedge = smoothstep(0.76, 0.84, abs(sin(p.x * 0.42 + m1 * 1.6)) * abs(cos(p.y * 0.36 - m2))) * smoothstep(2.2, 6.0, vRadial);
+    baseCol = mix(baseCol, vec3(0.11, 0.21, 0.08), hedge * 0.55);
+
+    vec3 n = normalize(vWorldNormal);
+    vec3 sunDir = normalize(uSunDir);
+    float ndl = max(0.0, dot(n, sunDir));
+    vec3 lit = baseCol * (vec3(0.32, 0.39, 0.44) + vec3(1.08, 0.96, 0.78) * ndl);
+
+    // Smooth aerial-perspective mist blending hills seamlessly into the daylight sky horizon
+    float dist = length(cameraPosition - vWorldPos);
+    float fogFactor = 1.0 - exp(-pow(dist * uFogDensity, 2.0));
+    float edgeFade = smoothstep(18.0, 35.0, vRadial);
+    vec3 col = mix(lit, uFogColor, clamp(max(fogFactor, edgeFade), 0.0, 1.0));
+    gl_FragColor = vec4(col, 1.0);
+  }
+`;
+
+const WIND_FLORA_VERTEX = /* glsl */ `
+  uniform float uTime;
+  varying float vTip;
+  varying vec3 vColor;
+  void main() {
+    vTip = clamp(position.y / 0.11, 0.0, 1.0);
+    #ifdef USE_INSTANCING_COLOR
+      vColor = instanceColor;
+    #else
+      vColor = vec3(0.78, 0.62, 0.22);
+    #endif
+    vec4 instWorld = instanceMatrix * vec4(0.0, 0.0, 0.0, 1.0);
+    float phase = instWorld.x * 3.8 + instWorld.z * 2.9 - uTime * 2.15;
+    float gust = (sin(phase) * 0.65 + sin(phase * 1.9 + 1.3) * 0.35) * 0.024 * vTip * vTip;
+    vec3 displaced = position;
+    displaced.x += gust;
+    displaced.z += gust * 0.55;
+    vec4 mvPos = modelViewMatrix * instanceMatrix * vec4(displaced, 1.0);
+    gl_Position = projectionMatrix * mvPos;
+  }
+`;
+
+const WIND_FLORA_FRAGMENT = /* glsl */ `
+  uniform vec3 uSunDir;
+  varying float vTip;
+  varying vec3 vColor;
+  void main() {
+    // Rich root AO darkening -> sunlit translucent golden/emerald tip
+    float rootAo = mix(0.46, 1.16, pow(vTip, 0.68));
+    vec3 col = vColor * rootAo;
+    col += vec3(0.24, 0.18, 0.05) * smoothstep(0.62, 1.0, vTip);
+    gl_FragColor = vec4(col, 1.0);
+  }
+`;
+
+function buildOrganicFish(mat: THREE.Material): { group: THREE.Group; tail: THREE.Mesh } {
   const fish = new THREE.Group();
-  // Streamlined ellipsoid body
   const body = new THREE.Mesh(new THREE.SphereGeometry(0.024, 14, 10), mat);
   body.scale.set(1.65, 0.78, 0.48);
-  // Forked tail fin
   const tailGeo = new THREE.BufferGeometry();
   tailGeo.setAttribute(
     "position",
     new THREE.Float32BufferAttribute(
       [
-        -0.032, 0.0, 0.0, -0.068, 0.026, 0.0, -0.056, 0.0, 0.0,
-        -0.032, 0.0, 0.0, -0.056, 0.0, 0.0, -0.068, -0.026, 0.0,
+        0.0, 0.0, 0.0, -0.038, 0.026, 0.0, -0.024, 0.0, 0.0,
+        0.0, 0.0, 0.0, -0.024, 0.0, 0.0, -0.038, -0.026, 0.0,
       ],
       3,
     ),
   );
   tailGeo.computeVertexNormals();
   const tail = new THREE.Mesh(tailGeo, mat);
-  // Dorsal fin
+  tail.position.x = -0.032;
   const dorsalGeo = new THREE.BufferGeometry();
   dorsalGeo.setAttribute(
     "position",
@@ -89,20 +337,92 @@ function buildOrganicFish(mat: THREE.Material): THREE.Group {
   dorsalGeo.computeVertexNormals();
   const dorsal = new THREE.Mesh(dorsalGeo, mat);
   fish.add(body, tail, dorsal);
-  return fish;
+  return { group: fish, tail };
+}
+
+function buildRollingHillsSkirtGeometry(): THREE.BufferGeometry {
+  const radSegs = 28;
+  const angSegs = 72;
+  const rInner = 0.88;
+  const rOuter = 38.0;
+  const positions: number[] = [];
+  const indices: number[] = [];
+
+  for (let ir = 0; ir <= radSegs; ir++) {
+    const t = ir / radSegs;
+    const r = rInner + (rOuter - rInner) * Math.pow(t, 2.35);
+    const blend = Math.min(1, Math.max(0, (r - 1.16) / 2.2));
+    const smoothBlend = blend * blend * (3 - 2 * blend);
+    for (let ia = 0; ia <= angSegs; ia++) {
+      const a = (ia / angSegs) * Math.PI * 2;
+      const x = Math.cos(a) * r;
+      const z = Math.sin(a) * r;
+      // Seamlessly hug the sanctuary perimeter, then roll gently into distant 1 km² pastoral hills
+      const baseH =
+        islandGroundY(
+          Math.max(-1.14, Math.min(1.14, x)),
+          Math.max(-1.14, Math.min(1.14, z)),
+        ) - 0.008;
+      const rolling =
+        Math.sin(x * 0.24 + 0.5) * Math.cos(z * 0.21 - 0.3) * 0.28 +
+        Math.sin(x * 0.10 - z * 0.13 + 1.4) * 0.42 +
+        Math.max(0, (r - 12.0) * 0.022);
+      // Gentle valley behind the obsidian Gate so the doorway & cottage frame cleanly against blue sky & cumulus clouds
+      const behindGateDip = Math.exp(-((x * 0.24) ** 2 + Math.max(0, -z - 0.4) ** 2 * 0.02));
+      const y = baseH * (1 - smoothBlend) + (rolling * (1 - 0.60 * behindGateDip) - 0.03) * smoothBlend;
+      positions.push(x, y, z);
+    }
+  }
+
+  const stride = angSegs + 1;
+  for (let ir = 0; ir < radSegs; ir++) {
+    for (let ia = 0; ia < angSegs; ia++) {
+      const a = ir * stride + ia;
+      const b = a + stride;
+      // Upward-facing (+Y) normals in Three.js XZ plane
+      indices.push(a, a + 1, b, b, a + 1, b + 1);
+    }
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));
+  geo.setIndex(indices);
+  geo.computeVertexNormals();
+  return geo;
+}
+
+function buildCrossBladeGeometry(height: number, width: number): THREE.BufferGeometry {
+  const hw = width * 0.5;
+  const h = height;
+  const hMid = h * 0.58;
+  const pos = new Float32Array([
+    // Plane 1 along X
+    -hw, 0, 0,  hw, 0, 0,  hw * 0.45, hMid, 0,
+    -hw, 0, 0,  hw * 0.45, hMid, 0,  -hw * 0.45, hMid, 0,
+    -hw * 0.45, hMid, 0,  hw * 0.45, hMid, 0,  0, h, 0.008,
+    // Plane 2 along Z
+    0, 0, -hw,  0, 0, hw,  0, hMid, hw * 0.45,
+    0, 0, -hw,  0, hMid, hw * 0.45,  0, hMid, -hw * 0.45,
+    0, hMid, -hw * 0.45,  0, hMid, hw * 0.45,  0.008, h, 0,
+  ]);
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute("position", new THREE.BufferAttribute(pos, 3));
+  geo.computeVertexNormals();
+  return geo;
 }
 
 export class PocketUniverseScene implements ISceneController {
   readonly actId = "pocket-universe" as const;
   readonly group = new THREE.Group();
   readonly camera: CameraPreset = {
-    pos: [2.75, 1.95, 3.65],
-    target: [0, 0.22, -0.08],
-    fov: 42,
-    near: 0.1,
-    far: 1400,
+    pos: [2.15, 0.88, 2.45],
+    target: [-0.04, 0.32, -0.22],
+    fov: 40,
+    near: 0.08,
+    far: 1200,
     minDistance: 0.25,
-    maxDistance: 85,
+    maxDistance: 24,
+    minPolarAngle: 0.16,
+    maxPolarAngle: Math.PI * 0.485,
   };
 
   private flammGroup = new THREE.Group();
@@ -113,21 +433,33 @@ export class PocketUniverseScene implements ISceneController {
 
   private sanctuaryGroup = new THREE.Group();
   private sanctuaryFallback = new THREE.Group();
+  private pastoralWorldGroup = new THREE.Group();
+  private skyVaultMat: THREE.ShaderMaterial;
+  private hillsMat: THREE.ShaderMaterial;
+  private brookMat: THREE.ShaderMaterial;
+  private floraMat: THREE.ShaderMaterial;
+  private wheatInstanced: THREE.InstancedMesh;
+  private grassInstanced: THREE.InstancedMesh;
+  private pollenPoints: THREE.Points;
+  private smokePoints: THREE.Points;
   private portalApertureMesh: THREE.Mesh;
   private portalMat: THREE.ShaderMaterial;
   private miniSunMesh: THREE.Mesh;
   private miniSunLight: THREE.DirectionalLight;
   private hemiLight: THREE.HemisphereLight;
-  private supermembraneDome: THREE.Mesh;
   private ecoGroup = new THREE.Group();
   private ecoFishPivot = new THREE.Group();
+  private ecoFishTail: THREE.Mesh;
+  private ecoBubbles: THREE.Points;
   private ecoWorldPos = new THREE.Vector3();
   private gateWorldPos = new THREE.Vector3();
-  private brookMat: THREE.MeshPhysicalMaterial;
+  private sunDirVec = new THREE.Vector3(0.55, 0.65, 0.52).normalize();
+  private readonly pastoralFog = new THREE.FogExp2("#c8dce8", 0.024);
 
   private disposed = false;
   private lastThroat = -1;
   private lastWithdrawnPct = -1;
+  private returnerPulse = 0;
   private cachedRecollapse = true;
   private lastFateRecollapse: boolean | null = null;
   private lastViewIsPortal: boolean | null = null;
@@ -207,17 +539,48 @@ export class PocketUniverseScene implements ISceneController {
     );
     this.matterStream.frustumCulled = false;
     this.flammGroup.add(this.throatSolid, this.throatWire, this.einsteinRing, this.matterStream);
-    this.flammGroup.scale.setScalar(0.56);
-    this.flammGroup.position.set(0, 0.42, 0);
+    this.flammGroup.scale.setScalar(0.48);
+    this.flammGroup.position.set(0, 0.46, 0);
     this.group.add(this.flammGroup);
 
-    // 2. Canonical Universe 647 Pastoral Sanctuary Diorama (Blender 4.5 PBR GLB)
+    // 2. Enclosed 1 km² Pastoral World Enclosure (Sky Vault + Seamless Rolling Hills — portal3d only)
+    this.skyVaultMat = new THREE.ShaderMaterial({
+      vertexShader: PASTORAL_SKY_VERTEX,
+      fragmentShader: PASTORAL_SKY_FRAGMENT,
+      uniforms: {
+        uTime: { value: 0 },
+        uSunDir: { value: this.sunDirVec.clone() },
+        uRecollapse: { value: 1.0 },
+        uReturnerPulse: { value: 0.0 },
+      },
+      side: THREE.BackSide,
+      depthWrite: false,
+      fog: false,
+    });
+    const skyVault = new THREE.Mesh(new THREE.SphereGeometry(48, 44, 24), this.skyVaultMat);
+    this.pastoralWorldGroup.add(skyVault);
+
+    this.hillsMat = new THREE.ShaderMaterial({
+      vertexShader: HILLS_SKIRT_VERTEX,
+      fragmentShader: HILLS_SKIRT_FRAGMENT,
+      uniforms: {
+        uSunDir: { value: this.sunDirVec.clone() },
+        uFogColor: { value: new THREE.Color("#c0d8e8") },
+        uFogDensity: { value: 0.032 },
+      },
+      side: THREE.DoubleSide,
+      fog: false,
+    });
+    const hillsSkirt = new THREE.Mesh(buildRollingHillsSkirtGeometry(), this.hillsMat);
+    this.pastoralWorldGroup.add(hillsSkirt);
+    this.group.add(this.pastoralWorldGroup);
+
+    // 3. Canonical Universe 647 Pastoral Sanctuary (Blender 4.5 PBR GLB)
     this.group.add(this.sanctuaryGroup);
     this.sanctuaryGroup.add(this.sanctuaryFallback);
-    // Clean non-spiral fallback island while GLB decodes
     const fallbackSlab = new THREE.Mesh(
       new THREE.CylinderGeometry(1.18, 0.92, 0.24, 16),
-      new THREE.MeshStandardMaterial({ color: "#3b6b33", roughness: 0.92 }),
+      new THREE.MeshStandardMaterial({ color: "#3d6230", roughness: 0.92 }),
     );
     fallbackSlab.position.y = -0.12;
     fallbackSlab.receiveShadow = true;
@@ -236,13 +599,16 @@ export class PocketUniverseScene implements ISceneController {
         ctx.renderer.shadowMap.needsUpdate = true;
       });
 
-    // Winding shimmering brook surface ribbon matching Blender channel x = 0.18 * sin(yb * 2.1 + 0.4) - 0.06
+    // Winding animated GLSL brook surface ribbon with proper (u,v) flow coords
     const brookPts: number[] = [];
-    const brookSegs = 28;
-    const hw = 0.115;
+    const brookUvs: number[] = [];
+    const brookSegs = 36;
+    const hw = 0.12;
     for (let i = 0; i < brookSegs; i++) {
-      const z0 = -1.02 + (2.04 * i) / brookSegs;
-      const z1 = -1.02 + (2.04 * (i + 1)) / brookSegs;
+      const t0 = i / brookSegs;
+      const t1 = (i + 1) / brookSegs;
+      const z0 = -1.04 + 2.08 * t0;
+      const z1 = -1.04 + 2.08 * t1;
       const x0 = 0.18 * Math.sin(-z0 * 2.1 + 0.4) - 0.06;
       const x1 = 0.18 * Math.sin(-z1 * 2.1 + 0.4) - 0.06;
       const y = -0.022;
@@ -250,32 +616,145 @@ export class PocketUniverseScene implements ISceneController {
         x0 - hw, y, z0, x0 + hw, y, z0, x1 + hw, y, z1,
         x0 - hw, y, z0, x1 + hw, y, z1, x1 - hw, y, z1,
       );
+      brookUvs.push(
+        0, t0, 1, t0, 1, t1,
+        0, t0, 1, t1, 0, t1,
+      );
     }
     const brookGeo = new THREE.BufferGeometry();
     brookGeo.setAttribute("position", new THREE.Float32BufferAttribute(brookPts, 3));
+    brookGeo.setAttribute("uv", new THREE.Float32BufferAttribute(brookUvs, 2));
     brookGeo.computeVertexNormals();
-    this.brookMat = new THREE.MeshPhysicalMaterial({
-      color: "#43a8c9",
-      roughness: 0.1,
-      metalness: 0.1,
-      clearcoat: 1.0,
+    this.brookMat = new THREE.ShaderMaterial({
+      vertexShader: BROOK_WATER_VERTEX,
+      fragmentShader: BROOK_WATER_FRAGMENT,
+      uniforms: {
+        uTime: { value: 0 },
+        uSunDir: { value: this.sunDirVec.clone() },
+      },
       transparent: true,
-      opacity: 0.78,
-      envMap: ctx.assets.envMap,
+      depthWrite: false,
+      side: THREE.DoubleSide,
     });
     const brookMesh = new THREE.Mesh(brookGeo, this.brookMat);
-    brookMesh.receiveShadow = true;
     this.sanctuaryGroup.add(brookMesh);
 
-    // Subtle translucent supermembrane sky vault enclosing Universe 647
-    this.supermembraneDome = new THREE.Mesh(
-      new THREE.SphereGeometry(1.42, 40, 20, 0, Math.PI * 2, 0, Math.PI * 0.56),
-      createWaveShellMaterial(new THREE.Color(0.36, 0.72, 1.05), 0.1),
-    );
-    this.supermembraneDome.position.y = -0.06;
-    this.sanctuaryGroup.add(this.supermembraneDome);
+    // 4. Live GTA-6 GPU Wind-Swaying Wheat Field & Meadow Grass Tufts (0 KB GLB cost!)
+    this.floraMat = new THREE.ShaderMaterial({
+      vertexShader: WIND_FLORA_VERTEX,
+      fragmentShader: WIND_FLORA_FRAGMENT,
+      uniforms: {
+        uTime: { value: 0 },
+        uSunDir: { value: this.sunDirVec.clone() },
+      },
+      side: THREE.DoubleSide,
+    });
 
-    // Morris–Thorne 3D portal aperture nestled inside the matte-black monolithic Gate/Door
+    const wheatCount = ctx.isSoftwareRenderer ? 420 : 1150;
+    const wheatGeo = buildCrossBladeGeometry(0.115, 0.014);
+    this.wheatInstanced = new THREE.InstancedMesh(wheatGeo, this.floraMat, wheatCount);
+    const dummy = new THREE.Object3D();
+    const tmpCol = new THREE.Color();
+    let seed = 647101;
+    const nextRand = () => {
+      seed = (seed * 1664525 + 1013904223) >>> 0;
+      return seed / 4294967296;
+    };
+    for (let i = 0; i < wheatCount; i++) {
+      // Exact wheat field bounds in Three.js Y-up (Blender yb in [-0.82,-0.18] => z in [0.18,0.82])
+      const wx = 0.28 + nextRand() * 0.64;
+      const wz = 0.19 + nextRand() * 0.62;
+      const wy = islandGroundY(wx, wz) - 0.008;
+      dummy.position.set(wx, wy, wz);
+      dummy.rotation.set(
+        (nextRand() - 0.5) * 0.16,
+        nextRand() * Math.PI * 2,
+        (nextRand() - 0.5) * 0.16,
+      );
+      const s = 0.78 + nextRand() * 0.48;
+      dummy.scale.set(s, s * (0.85 + nextRand() * 0.35), s);
+      dummy.updateMatrix();
+      this.wheatInstanced.setMatrixAt(i, dummy.matrix);
+      tmpCol.setHSL(0.105 + nextRand() * 0.025, 0.68, 0.48 + nextRand() * 0.16);
+      this.wheatInstanced.setColorAt(i, tmpCol);
+    }
+    this.wheatInstanced.instanceMatrix.needsUpdate = true;
+    if (this.wheatInstanced.instanceColor) this.wheatInstanced.instanceColor.needsUpdate = true;
+    this.sanctuaryGroup.add(this.wheatInstanced);
+
+    const grassCount = ctx.isSoftwareRenderer ? 220 : 560;
+    const grassGeo = buildCrossBladeGeometry(0.068, 0.018);
+    this.grassInstanced = new THREE.InstancedMesh(grassGeo, this.floraMat, grassCount);
+    let placedGrass = 0;
+    let attempts = 0;
+    while (placedGrass < grassCount && attempts < grassCount * 6) {
+      attempts++;
+      const gx = (nextRand() * 2 - 1) * 1.06;
+      const gz = (nextRand() * 2 - 1) * 1.06;
+      // Avoid cottage footprint, tilled soil, wheat patch, brook bed & Gate terrace
+      const brookCx = 0.18 * Math.sin(-gz * 2.1 + 0.4) - 0.06;
+      if (Math.abs(gx - brookCx) < 0.145) continue;
+      if (gx > 0.24 && gx < 0.96 && gz > 0.14 && gz < 0.86) continue;
+      if (gx > -0.96 && gx < -0.24 && gz > 0.18 && gz < 0.86) continue;
+      if (gx > -0.82 && gx < -0.22 && gz > -0.45 && gz < 0.06) continue;
+      if (Math.abs(gx) < 0.42 && gz < -0.40 && gz > -0.88) continue;
+      const gy = islandGroundY(gx, gz) - 0.006;
+      dummy.position.set(gx, gy, gz);
+      dummy.rotation.set((nextRand() - 0.5) * 0.2, nextRand() * Math.PI * 2, (nextRand() - 0.5) * 0.2);
+      const gs = 0.72 + nextRand() * 0.55;
+      dummy.scale.set(gs, gs, gs);
+      dummy.updateMatrix();
+      this.grassInstanced.setMatrixAt(placedGrass, dummy.matrix);
+      tmpCol.setHSL(0.24 + nextRand() * 0.055, 0.46 + nextRand() * 0.16, 0.28 + nextRand() * 0.14);
+      this.grassInstanced.setColorAt(placedGrass, tmpCol);
+      placedGrass++;
+    }
+    this.grassInstanced.count = placedGrass;
+    this.grassInstanced.instanceMatrix.needsUpdate = true;
+    if (this.grassInstanced.instanceColor) this.grassInstanced.instanceColor.needsUpdate = true;
+    this.sanctuaryGroup.add(this.grassInstanced);
+
+    // Sunlit drifting pollen / blossom motes & gentle curling cottage hearth smoke
+    const pollenN = 72;
+    const pollenPos = new Float32Array(pollenN * 3);
+    for (let i = 0; i < pollenN; i++) {
+      pollenPos[i * 3] = (nextRand() * 2 - 1) * 1.15;
+      pollenPos[i * 3 + 1] = 0.12 + nextRand() * 0.75;
+      pollenPos[i * 3 + 2] = (nextRand() * 2 - 1) * 1.15;
+    }
+    const pollenGeo = new THREE.BufferGeometry();
+    pollenGeo.setAttribute("position", new THREE.BufferAttribute(pollenPos, 3));
+    this.pollenPoints = new THREE.Points(
+      pollenGeo,
+      new THREE.PointsMaterial({
+        color: "#fff2c6",
+        map: ctx.assets.coronaTex,
+        size: 0.028,
+        transparent: true,
+        opacity: 0.62,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+      }),
+    );
+    this.sanctuaryGroup.add(this.pollenPoints);
+
+    const smokeN = 26;
+    const smokeGeo = new THREE.BufferGeometry();
+    smokeGeo.setAttribute("position", new THREE.BufferAttribute(new Float32Array(smokeN * 3), 3));
+    this.smokePoints = new THREE.Points(
+      smokeGeo,
+      new THREE.PointsMaterial({
+        color: "#ece9e2",
+        map: ctx.assets.coronaTex,
+        size: 0.095,
+        transparent: true,
+        opacity: 0.22,
+        depthWrite: false,
+      }),
+    );
+    this.sanctuaryGroup.add(this.smokePoints);
+
+    // 5. Morris–Thorne 3D portal aperture nestled inside the matte-black monolithic Gate/Door
     this.portalMat = new THREE.ShaderMaterial({
       vertexShader: WORMHOLE_PORTAL_VERTEX,
       fragmentShader: WORMHOLE_PORTAL_FRAGMENT,
@@ -297,55 +776,55 @@ export class PocketUniverseScene implements ISceneController {
       new THREE.PlaneGeometry(0.365, 0.575),
       this.portalMat,
     );
-    this.portalApertureMesh.position.set(0, gateY + 0.365, -0.64);
+    this.portalApertureMesh.position.set(0, gateY + 0.368, -0.64);
     this.sanctuaryGroup.add(this.portalApertureMesh);
 
-    // Orbiting miniature artificial sun casting warm golden-hour shadows across cottage & furrows
+    // 6. Orbiting miniature artificial sun casting warm golden-hour shadows across cottage & furrows
     this.miniSunMesh = new THREE.Mesh(
-      new THREE.SphereGeometry(0.085, 20, 14),
-      new THREE.MeshBasicMaterial({ color: new THREE.Color(1.85, 1.48, 0.85) }),
+      new THREE.SphereGeometry(0.068, 20, 14),
+      new THREE.MeshBasicMaterial({ color: new THREE.Color(1.9, 1.54, 0.92) }),
     );
-    const sunHalo = ctx.createCoronaSprite(5400, 0.75, 0.65);
+    const sunHalo = ctx.createCoronaSprite(5400, 0.58, 0.55);
     this.miniSunMesh.add(sunHalo);
     this.sanctuaryGroup.add(this.miniSunMesh);
 
-    this.miniSunLight = new THREE.DirectionalLight("#ffe2b0", 2.35);
+    this.miniSunLight = new THREE.DirectionalLight("#ffe6be", 2.65);
     this.miniSunLight.castShadow = true;
     const shSize = ctx.isSoftwareRenderer ? 1024 : 2048;
     this.miniSunLight.shadow.mapSize.set(shSize, shSize);
-    this.miniSunLight.shadow.camera.near = 0.5;
-    this.miniSunLight.shadow.camera.far = 14;
-    this.miniSunLight.shadow.camera.left = -2.2;
-    this.miniSunLight.shadow.camera.right = 2.2;
-    this.miniSunLight.shadow.camera.top = 2.2;
-    this.miniSunLight.shadow.camera.bottom = -2.2;
-    this.miniSunLight.shadow.bias = -0.0004;
-    this.miniSunLight.shadow.normalBias = 0.02;
+    this.miniSunLight.shadow.camera.near = 0.4;
+    this.miniSunLight.shadow.camera.far = 9.5;
+    this.miniSunLight.shadow.camera.left = -1.65;
+    this.miniSunLight.shadow.camera.right = 1.65;
+    this.miniSunLight.shadow.camera.top = 1.65;
+    this.miniSunLight.shadow.camera.bottom = -1.65;
+    this.miniSunLight.shadow.bias = -0.0002;
+    this.miniSunLight.shadow.normalBias = 0.004;
     this.sanctuaryGroup.add(this.miniSunLight, this.miniSunLight.target);
 
-    this.hemiLight = new THREE.HemisphereLight("#b8ddf7", "#486832", 0.78);
+    this.hemiLight = new THREE.HemisphereLight("#c6e4ff", "#496534", 0.92);
     this.sanctuaryGroup.add(this.hemiLight);
 
-    // 3. Fixed 5-kg sealed crystal aquatic ecosphere resting on its obsidian/brass pedestal beside the Gate
+    // 7. Human-scale 5-kg sealed crystal aquatic ecosphere resting on its obsidian/brass plinth beside the Gate
     // (Scale is CONSTANT — never inflated or shrunk by macro-universe mass withdrawal!)
-    const pedX = 0.58;
-    const pedZ = -0.34;
-    const pedTopY = islandGroundY(pedX, pedZ) - 0.01 + 0.22;
-    this.ecoGroup.position.set(pedX, pedTopY + 0.142, pedZ);
-    this.ecoGroup.scale.setScalar(0.54);
+    const pedX = 0.44;
+    const pedZ = -0.40;
+    const pedTopY = islandGroundY(pedX, pedZ) - 0.01 + 0.165;
+    this.ecoGroup.position.set(pedX, pedTopY + 0.094, pedZ);
+    this.ecoGroup.scale.setScalar(0.36);
 
     const ecoShell = new THREE.Mesh(
       new THREE.SphereGeometry(0.26, 28, 18),
       new THREE.MeshPhysicalMaterial({
-        color: "#e6f8ff",
+        color: "#eefaff",
         transparent: true,
-        opacity: 0.26,
-        roughness: 0.04,
+        opacity: 0.28,
+        roughness: 0.03,
         clearcoat: 1.0,
-        ior: 1.48,
-        metalness: 0.06,
+        clearcoatRoughness: 0.03,
+        ior: 1.5,
+        metalness: 0.04,
         depthWrite: false,
-        envMap: ctx.assets.envMap,
       }),
     );
     const waterBody = new THREE.Mesh(
@@ -353,21 +832,20 @@ export class PocketUniverseScene implements ISceneController {
       new THREE.MeshPhysicalMaterial({
         color: "#43b5da",
         transparent: true,
-        opacity: 0.34,
-        roughness: 0.08,
+        opacity: 0.32,
+        roughness: 0.06,
         depthWrite: false,
       }),
     );
-    // Flat meniscus water surface cap closing the top of the aquatic volume
     const waterTopY = 0.236 * Math.cos(Math.PI * 0.34);
     const waterTopR = 0.236 * Math.sin(Math.PI * 0.34);
     const meniscus = new THREE.Mesh(
       new THREE.CircleGeometry(waterTopR, 28),
       new THREE.MeshPhysicalMaterial({
-        color: "#8ce2fa",
+        color: "#9ae8ff",
         transparent: true,
         opacity: 0.44,
-        roughness: 0.06,
+        roughness: 0.04,
         side: THREE.DoubleSide,
         depthWrite: false,
       }),
@@ -383,24 +861,58 @@ export class PocketUniverseScene implements ISceneController {
       metalness: 0.12,
       side: THREE.DoubleSide,
     });
-    const fish = buildOrganicFish(fishMat);
-    fish.position.set(0.095, -0.02, 0);
-    fish.rotation.y = Math.PI / 2;
-    this.ecoFishPivot.add(fish);
+    const builtFish = buildOrganicFish(fishMat);
+    builtFish.group.position.set(0.095, -0.02, 0);
+    builtFish.group.rotation.y = Math.PI / 2;
+    this.ecoFishTail = builtFish.tail;
+    this.ecoFishPivot.add(builtFish.group);
 
-    this.ecoGroup.add(waterBody, meniscus, this.ecoFishPivot, ecoShell);
+    // Rising micro oxygen bubbles produced by photosynthetic Vallisneria inside the sealed glass orb
+    const bubGeo = new THREE.BufferGeometry();
+    bubGeo.setAttribute("position", new THREE.BufferAttribute(new Float32Array(16 * 3), 3));
+    this.ecoBubbles = new THREE.Points(
+      bubGeo,
+      new THREE.PointsMaterial({
+        color: "#e8fbff",
+        map: ctx.assets.coronaTex,
+        size: 0.016,
+        transparent: true,
+        opacity: 0.72,
+        depthWrite: false,
+      }),
+    );
+
+    this.ecoGroup.add(waterBody, meniscus, this.ecoFishPivot, this.ecoBubbles, ecoShell);
     this.sanctuaryGroup.add(this.ecoGroup);
 
     this.updateSheetColors(true);
     this.updateThroatInPlace(0.55);
   }
 
-  getEnvironment(): ActEnvironmentConfig {
+  getEnvironment(state: ObservatoryState): ActEnvironmentConfig {
+    const isPortal = state.wormholeView === "portal3d";
+    if (isPortal) {
+      return {
+        selfLit: false,
+        ambientIntensity: 0.14,
+        keyIntensity: 0,
+        environmentPreset: "pastoral",
+        environmentIntensity: 0.92,
+        showAmbientStars: false,
+        showMilkyWay: false,
+        bloomStrength: 0.22,
+        bloomThreshold: 1.18,
+        toneMappingExposure: 0.96,
+        shadowMapEnabled: true,
+        fog: this.pastoralFog,
+      };
+    }
     return {
       selfLit: false,
       ambientIntensity: 0.16,
-      keyIntensity: 0.65,
-      environmentIntensity: 0.38,
+      keyIntensity: 0.58,
+      environmentPreset: "cosmic",
+      environmentIntensity: 0.42,
       showAmbientStars: true,
       showMilkyWay: true,
       bloomStrength: 0.28,
@@ -447,7 +959,6 @@ export class PocketUniverseScene implements ISceneController {
       const r = b0 + (this.rMax - b0) * t * t;
       const y = (s >= 0 ? 1 : -1) * morrisThorneEmbeddingZ(r, b0);
 
-      // Exact C-infinity signed Flamm paraboloid meridian normal across the throat (s = 0)
       const drDs = drCoeff * s;
       const dyDs = dyCoeff;
       const nLen = Math.max(1e-6, Math.hypot(dyDs, drDs));
@@ -499,10 +1010,17 @@ export class PocketUniverseScene implements ISceneController {
     const isPortal = state.wormholeView === "portal3d";
 
     this.flammGroup.visible = !isPortal;
+    this.pastoralWorldGroup.visible = isPortal;
+    this.wheatInstanced.visible = isPortal;
+    this.grassInstanced.visible = isPortal;
+    this.pollenPoints.visible = isPortal;
+    this.smokePoints.visible = isPortal;
 
     if (this.lastViewIsPortal !== isPortal) {
       this.lastViewIsPortal = isPortal;
       this.lastThroat = -1;
+      ctx.refreshEnvironment?.();
+      ctx.renderer.shadowMap.needsUpdate = true;
     }
 
     if (Math.abs(b0 - this.lastThroat) > 0.01) {
@@ -511,26 +1029,32 @@ export class PocketUniverseScene implements ISceneController {
     }
 
     if (state.pocketMassWithdrawnPct !== this.lastWithdrawnPct) {
+      if (this.lastWithdrawnPct >= 0) {
+        this.returnerPulse = 1.0;
+      }
       this.lastWithdrawnPct = state.pocketMassWithdrawnPct;
       this.cachedRecollapse = evaluatePocketMassLedger(
         state.pocketMassWithdrawnPct,
       ).recollapsePreserved;
     }
+    this.returnerPulse = Math.max(0, this.returnerPulse - dt * 0.45);
     const recollapsePreserved = this.cachedRecollapse;
     if (recollapsePreserved !== this.lastFateRecollapse) {
       this.lastFateRecollapse = recollapsePreserved;
       this.updateSheetColors(recollapsePreserved);
     }
 
-    // Update orbiting miniature artificial sun across warm pastoral sky arc
-    const sunArc = 0.55 + Math.sin(elapsed * 0.14) * 0.52;
-    const sx = Math.cos(sunArc) * 1.15;
-    const sy = 0.85 + Math.sin(sunArc) * 0.42;
-    const sz = Math.sin(sunArc) * 0.55 - 0.18;
+    // Orbiting miniature artificial sun casting warm golden-hour shadows across cottage, orchard & wheat
+    const sunArc = 0.62 + Math.sin(elapsed * 0.11) * 0.42;
+    const sx = Math.cos(sunArc) * 1.48;
+    const sy = 1.18 + Math.sin(sunArc) * 0.38;
+    const sz = Math.sin(sunArc) * 0.85 + 0.35;
     this.miniSunMesh.position.set(sx, sy, sz);
-    this.miniSunLight.position.set(sx * 2.1, sy * 2.4, sz * 2.1 + 0.8);
-    this.miniSunLight.intensity = recollapsePreserved ? 2.35 : 1.75;
-    this.hemiLight.intensity = recollapsePreserved ? 0.78 : 0.52;
+    this.sunDirVec.set(sx, sy, sz).normalize();
+    this.miniSunLight.position.copy(this.sunDirVec).multiplyScalar(3.6);
+    this.miniSunLight.intensity = recollapsePreserved ? 2.65 : 1.95;
+    this.hemiLight.intensity = recollapsePreserved ? 0.92 : 0.62;
+
     const lsx = this.miniSunLight.position.x;
     const lsy = this.miniSunLight.position.y;
     const lsz = this.miniSunLight.position.z;
@@ -544,27 +1068,62 @@ export class PocketUniverseScene implements ISceneController {
       ctx.renderer.shadowMap.needsUpdate = true;
     }
 
-    // Gentle living aquatic fish motion inside the constant 5-kg crystal ecosphere
-    this.ecoFishPivot.rotation.y = elapsed * 0.95;
-    this.ecoFishPivot.position.y = Math.sin(elapsed * 1.6) * 0.018;
-    this.brookMat.roughness = 0.09 + 0.025 * Math.sin(elapsed * 2.2);
+    // Update pastoral world, brook water & wind-swaying wheat uniforms
+    this.skyVaultMat.uniforms.uTime.value = elapsed;
+    this.skyVaultMat.uniforms.uSunDir.value.copy(this.sunDirVec);
+    this.skyVaultMat.uniforms.uRecollapse.value = recollapsePreserved ? 1.0 : 0.0;
+    this.skyVaultMat.uniforms.uReturnerPulse.value = this.returnerPulse;
+    this.hillsMat.uniforms.uSunDir.value.copy(this.sunDirVec);
+    this.brookMat.uniforms.uTime.value = elapsed;
+    this.brookMat.uniforms.uSunDir.value.copy(this.sunDirVec);
+    this.floraMat.uniforms.uTime.value = elapsed;
+    this.floraMat.uniforms.uSunDir.value.copy(this.sunDirVec);
 
-    // Update sanctuary transform BEFORE reading portal world position (eliminates 1-frame stale uPortalCenter)
+    // Living goldfish with organic tail-wag + rising photosynthetic oxygen micro-bubbles
+    this.ecoFishPivot.rotation.y = elapsed * 0.88;
+    this.ecoFishPivot.position.y = Math.sin(elapsed * 1.55) * 0.016;
+    this.ecoFishTail.rotation.y = Math.sin(elapsed * 9.2) * 0.36;
+    const bubAttr = this.ecoBubbles.geometry.getAttribute("position") as THREE.BufferAttribute;
+    for (let i = 0; i < bubAttr.count; i++) {
+      const ph = (elapsed * 0.24 + i * 0.173) % 1;
+      const ang = i * 2.1 + elapsed * 0.4;
+      const rad = 0.03 + (i % 4) * 0.022 + Math.sin(ph * 6.0 + i) * 0.01;
+      bubAttr.setXYZ(i, Math.cos(ang) * rad, -0.15 + ph * 0.24, Math.sin(ang) * rad);
+    }
+    bubAttr.needsUpdate = true;
+
+    // Gentle hearth chimney smoke curl & sunlit pollen drift (portal3d only)
     if (isPortal) {
-      // Full-scale canonical Universe 647 pastoral sanctuary diorama
+      const smkAttr = this.smokePoints.geometry.getAttribute("position") as THREE.BufferAttribute;
+      const chimX = -0.65;
+      const chimZ = -0.29;
+      const chimY = islandGroundY(chimX, chimZ) + 0.565;
+      for (let i = 0; i < smkAttr.count; i++) {
+        const ph = (elapsed * 0.16 + i / smkAttr.count) % 1;
+        smkAttr.setXYZ(
+          i,
+          chimX + ph * 0.26 + Math.sin(elapsed * 0.9 + i * 0.7) * 0.025 * ph,
+          chimY + ph * 0.44,
+          chimZ + ph * 0.09 + Math.cos(elapsed * 0.8 + i) * 0.02 * ph,
+        );
+      }
+      smkAttr.needsUpdate = true;
+      this.pollenPoints.rotation.y = elapsed * 0.03;
+      this.pollenPoints.position.y = Math.sin(elapsed * 0.45) * 0.025;
+    }
+
+    // Grounded sanctuary in portal3d (ZERO toy turntable wobble!), nested miniature in Flamm diagram
+    if (isPortal) {
       this.sanctuaryGroup.position.set(0, 0, 0);
       this.sanctuaryGroup.scale.setScalar(1.0);
-      this.sanctuaryGroup.rotation.y = Math.sin(elapsed * 0.08) * 0.14;
-      this.supermembraneDome.visible = true;
+      this.sanctuaryGroup.rotation.y = 0;
     } else {
-      // Flamm paraboloid embedding mode: sanctuary miniature nested cleanly beneath lower sheet
       const lowerZ = morrisThorneEmbeddingZ(this.rMax, b0);
       const flammScale = this.flammGroup.scale.y;
       const flammY = this.flammGroup.position.y;
       this.sanctuaryGroup.position.set(0, flammY - (lowerZ + 0.42) * flammScale, 0);
-      this.sanctuaryGroup.scale.setScalar(0.42);
-      this.sanctuaryGroup.rotation.y = elapsed * 0.18;
-      this.supermembraneDome.visible = false;
+      this.sanctuaryGroup.scale.setScalar(0.38);
+      this.sanctuaryGroup.rotation.y = elapsed * 0.16;
     }
     this.sanctuaryGroup.updateMatrixWorld();
 
@@ -572,14 +1131,14 @@ export class PocketUniverseScene implements ISceneController {
     this.portalApertureMesh.getWorldPosition(this.gateWorldPos);
     this.portalMat.uniforms.uTime.value = elapsed;
     this.portalMat.uniforms.uThroatB0.value = b0;
-    this.portalMat.uniforms.uPortalScale.value = isPortal ? 1.0 : 0.42;
+    this.portalMat.uniforms.uPortalScale.value = isPortal ? 1.0 : 0.38;
     this.portalMat.uniforms.uRecollapse.value = recollapsePreserved ? 1.0 : 0.0;
     this.portalMat.uniforms.uPortalCenter.value.copy(this.gateWorldPos);
     this.portalMat.uniforms.uHasStarEnv.value = ctx.assets.milkyWayTex.image ? 1 : 0;
 
     if (isPortal) {
       this.ecoGroup.getWorldPosition(this.ecoWorldPos);
-      this.ecoWorldPos.y += 0.24;
+      this.ecoWorldPos.y += 0.18;
       const ptEco = ctx.projectToScreen(this.ecoWorldPos);
       labelsOut.push({
         id: "pocket-eco-sphere",
@@ -591,8 +1150,8 @@ export class PocketUniverseScene implements ISceneController {
       });
 
       this.portalApertureMesh.getWorldPosition(this.gateWorldPos);
-      this.gateWorldPos.x -= 0.16;
-      this.gateWorldPos.y += 0.48;
+      this.gateWorldPos.x -= 0.12;
+      this.gateWorldPos.y += 0.44;
       const ptGate = ctx.projectToScreen(this.gateWorldPos);
       labelsOut.push({
         id: "pocket-throat",
@@ -620,7 +1179,7 @@ export class PocketUniverseScene implements ISceneController {
       attr.needsUpdate = true;
 
       this.ecoGroup.getWorldPosition(this.ecoWorldPos);
-      this.ecoWorldPos.y += 0.22;
+      this.ecoWorldPos.y += 0.16;
       const ptEco = ctx.projectToScreen(this.ecoWorldPos);
       labelsOut.push({
         id: "pocket-eco-sphere",
@@ -648,21 +1207,12 @@ export class PocketUniverseScene implements ISceneController {
 
   onEnter(ctx: EngineContext): void {
     this.lastShadowX = Number.NaN;
-    ctx.renderer.shadowMap.autoUpdate = false;
+    this.lastViewIsPortal = null;
     ctx.renderer.shadowMap.needsUpdate = true;
-  }
-
-  onExit(ctx: EngineContext): void {
-    ctx.renderer.shadowMap.autoUpdate = true;
-    if (this.miniSunLight.shadow.map) {
-      this.miniSunLight.shadow.map.dispose();
-      this.miniSunLight.shadow.map = null;
-    }
   }
 
   dispose(ctx: EngineContext): void {
     this.disposed = true;
-    ctx.renderer.shadowMap.autoUpdate = true;
     ctx.disposeTree(this.group);
   }
 }

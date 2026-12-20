@@ -55,10 +55,8 @@ describe("v23.0.0 cinema look-dev regressions", () => {
     expect(CALABI_YAU_FRAGMENT).toContain("backLit");
   });
 
-  it("fades Wormhole Portal 647 outer lens seamlessly and caps alpha at 0.86", () => {
-    expect(WORMHOLE_PORTAL_FRAGMENT).toContain("outerLensFade");
-    expect(WORMHOLE_PORTAL_FRAGMENT).toContain(
-      "clamp(baseAlpha + 0.34 * einstein, 0.0, 0.86)",
-    );
+  it("renders Wormhole Portal 647 doorway with front/back polarity and clean frame edge mask", () => {
+    expect(WORMHOLE_PORTAL_FRAGMENT).toContain("gl_FrontFacing");
+    expect(WORMHOLE_PORTAL_FRAGMENT).toContain("edgeMask");
   });
 });

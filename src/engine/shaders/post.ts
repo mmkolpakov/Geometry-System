@@ -37,14 +37,14 @@ export const DISPLAY_GRADE_SHADER = {
       float b = texture2D(tDiffuse, clamp(vUv - shift, vec2(0.001), vec2(0.999))).b;
       vec3 col = max(vec3(r, base.g, b), vec3(0.0));
 
-      // Toe-preserving filmic sRGB S-curve (maps 0->0 cleanly without crushing deep space) + vibrance
-      col = mix(col, col * col * (3.0 - 2.0 * col), 0.14);
+      // Gentle highlight-preserving contrast & vibrance (zero shadow crush)
+      col = mix(col, col * col * (3.0 - 2.0 * col), 0.06);
       float luma = dot(col, vec3(0.2126, 0.7152, 0.0722));
       float maxC = max(col.r, max(col.g, col.b));
       float minC = min(col.r, min(col.g, col.b));
       float satCur = maxC - minC;
-      float vibGain = 1.0 + 0.12 * (1.0 - satCur);
-      col = max(mix(vec3(luma), col, vibGain * 1.06), vec3(0.0));
+      float vibGain = 1.0 + 0.10 * (1.0 - satCur);
+      col = max(mix(vec3(luma), col, vibGain * 1.04), vec3(0.0));
 
       // Zero-fetch analytical lens vignette
       float vignette = clamp(1.0 - uVignette * r2, 0.0, 1.0);

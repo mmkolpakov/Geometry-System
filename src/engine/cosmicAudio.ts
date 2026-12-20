@@ -825,6 +825,17 @@ export class CosmicAudioEngine implements VoiceHost {
         return;
       }
 
+      const prof = this.activeProfile();
+      const playRelClock =
+        this.currentAct === "photoid-time" ||
+        this.currentAct === "black-domain" ||
+        (this.theme === "interstellar" && prof.flavor === "interstellar");
+
+      // Fast-exit when pre-rendered concert studio track is active and no live clock ticks are needed
+      if (this.studioActive && !playRelClock) {
+        return;
+      }
+
       const now = this.audioCtx.currentTime;
       if (this.nextNoteTime < now - 0.35) {
         this.nextNoteTime = now + 0.02;
@@ -834,30 +845,23 @@ export class CosmicAudioEngine implements VoiceHost {
       }
 
       const horizon = now + 0.19;
-      const prof = this.activeProfile();
-      const stepDurSec = prof.stepMs / 1000;
-      let stepsScheduled = 0;
+      if (!this.studioActive) {
+        const stepDurSec = prof.stepMs / 1000;
+        let stepsScheduled = 0;
 
-      while (this.nextNoteTime < horizon && stepsScheduled < 2) {
-        const scheduledT = Math.max(now + 0.008, this.nextNoteTime);
-        // Advance BEFORE scheduling so a single bad note can never trap nextNoteTime in an error loop
-        this.nextNoteTime = scheduledT + stepDurSec;
-        stepsScheduled++;
-        if (this.studioActive) {
-          this.stepCount++;
-          continue;
-        }
-        try {
-          this.scheduleStepAt(scheduledT);
-        } catch (err) {
-          console.warn("[audio] scheduleStepAt error:", err);
+        while (this.nextNoteTime < horizon && stepsScheduled < 2) {
+          const scheduledT = Math.max(now + 0.008, this.nextNoteTime);
+          // Advance BEFORE scheduling so a single bad note can never trap nextNoteTime in an error loop
+          this.nextNoteTime = scheduledT + stepDurSec;
+          stepsScheduled++;
+          try {
+            this.scheduleStepAt(scheduledT);
+          } catch (err) {
+            console.warn("[audio] scheduleStepAt error:", err);
+          }
         }
       }
 
-      const playRelClock =
-        this.currentAct === "photoid-time" ||
-        this.currentAct === "black-domain" ||
-        (this.theme === "interstellar" && prof.flavor === "interstellar");
       if (playRelClock && this.stems) {
         let ticks = 0;
         while (this.nextClockTime < horizon && ticks < 2) {

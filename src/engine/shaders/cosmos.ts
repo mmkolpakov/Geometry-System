@@ -109,8 +109,11 @@ export const WORMHOLE_PORTAL_FRAGMENT = /* glsl */ `
   ${GLSL_NOISE_3D}
 
   vec3 sampleCosmos(vec3 dir) {
+    vec3 nd = safeNormalize(dir, vec3(0.0, 0.0, 1.0));
+    float fw = max(fwidth(dir.x), max(fwidth(dir.y), fwidth(dir.z)));
+    float starAa = clamp(1.0 - fw * 14.0, 0.0, 1.0);
+    vec3 bg = vec3(0.002, 0.003, 0.006);
     if (uHasStarEnv > 0.5) {
-      vec3 nd = safeNormalize(dir, vec3(0.0, 0.0, 1.0));
       float v = asin(clamp(nd.y, -1.0, 1.0)) / 3.14159265359 + 0.5;
       vec2 xz = vec2(nd.x, nd.z);
       if (length(xz) < 1e-5) xz = vec2(1.0, 0.0);
@@ -121,37 +124,33 @@ export const WORMHOLE_PORTAL_FRAGMENT = /* glsl */ `
         texture2D(uStarEnvMap, vec2(uB, v)).rgb,
         smoothstep(0.2, -0.2, nd.x)
       );
-      return pow(max(texCol, vec3(0.0)), vec3(1.12)) * 1.05;
+      bg = pow(max(texCol, vec3(0.0)), vec3(1.18)) * 1.12;
+    } else {
+      float galLat = dot(nd, normalize(vec3(0.45, 0.49, -0.74))) * 4.5;
+      float band = exp(-(galLat * galLat));
+      float neb = noise(nd * 4.8 + vec3(0.2, 0.1, -0.1));
+      bg += vec3(0.05, 0.055, 0.075) * band * (0.45 + 0.65 * neb);
     }
-    float galLat = dot(dir, normalize(vec3(0.45, 0.49, -0.74))) * 4.5;
-    float band = exp(-(galLat * galLat));
-    float neb = noise(dir * 4.8 + vec3(0.2, 0.1, -0.1));
-    float stars = safePow(max(0.0, noise(dir * 38.0)), 10.0) * 4.2;
-    return vec3(0.002, 0.0025, 0.004) + vec3(0.04, 0.045, 0.058) * band * (0.5 + 0.6 * neb) + vec3(0.92, 0.94, 1.0) * stars;
+    // Crisp band-limited deep-space star pinpoints & dying-universe redshifted embers
+    float starCell = smoothstep(0.84, 0.96, noise(nd * 22.0));
+    float warmStar = smoothstep(0.86, 0.97, noise(nd * 15.0 + vec3(4.1, -2.7, 1.3)));
+    vec3 stars = (vec3(0.88, 0.93, 1.0) * starCell * 1.35 + vec3(1.0, 0.68, 0.42) * warmStar * 1.05) * starAa;
+    return bg + stars;
   }
 
   vec3 samplePocket647(vec3 dir) {
-    // Coherent sunlit Universe 647 pastoral sanctuary visible through the Gate aperture
+    // Sunlit Universe 647 pastoral daylight reflection bent around the outer Einstein rim
     float horizon = exp(-dir.y * dir.y * 6.5);
-    float swirl = noise(dir * 3.8 + vec3(uTime * 0.025, -uTime * 0.015, 0.0));
-    float meadow = smoothstep(-0.38, 0.04, -dir.y);
+    float swirl = noise(dir * 3.6 + vec3(uTime * 0.02, -uTime * 0.012, 0.0));
+    float meadow = smoothstep(-0.36, 0.04, -dir.y);
     float skyDome = smoothstep(-0.04, 0.65, dir.y);
-    // Warm miniature artificial sun nestled in upper sky vault
-    vec3 miniSunDir = normalize(vec3(0.32, 0.42, -0.84));
+    vec3 miniSunDir = normalize(vec3(0.35, 0.46, -0.82));
     float sunDot = max(0.0, dot(dir, miniSunDir));
-    vec3 miniSun = vec3(1.15, 0.92, 0.56) * (smoothstep(0.985, 0.998, sunDot) * 0.85 + safePow(sunDot, 16.0) * 0.35);
-    // Pastoral hillside contour & warm golden horizon glow
-    float hills = smoothstep(0.01, -0.05, dir.y - (0.045 * sin(dir.x * 5.0 + 0.6) + 0.02));
-    vec3 goldHorizon = mix(vec3(0.18, 0.14, 0.06), vec3(0.76, 0.62, 0.38), horizon * (0.68 + 0.32 * swirl));
-    vec3 meadowGreen = mix(vec3(0.16, 0.44, 0.20), vec3(0.34, 0.58, 0.24), 0.5 + 0.5 * swirl) * max(meadow, hills * 0.85);
-    vec3 upperDome = mix(vec3(0.18, 0.36, 0.58), vec3(0.09, 0.22, 0.48), skyDome) * skyDome;
-    // Band-limited (fwidth-damped) faint stars peeking through upper supermembrane vault
-    float fw = max(fwidth(dir.x), max(fwidth(dir.y), fwidth(dir.z)));
-    float starAa = clamp(1.0 - fw * 18.0, 0.0, 1.0);
-    float starField = smoothstep(0.82, 0.95, noise(dir * 12.0));
-    float stars = starField * starAa * smoothstep(0.28, 0.72, dir.y) * 0.42;
-    vec3 pocketCol = vec3(0.04, 0.06, 0.10) + goldHorizon + meadowGreen + upperDome + miniSun + vec3(0.95, 0.90, 0.78) * stars;
-    return min(pocketCol * mix(vec3(0.84, 0.92, 1.06), vec3(1.08, 1.02, 0.94), uRecollapse), vec3(1.15));
+    vec3 miniSun = vec3(1.15, 0.92, 0.56) * (smoothstep(0.985, 0.998, sunDot) * 0.8 + safePow(sunDot, 14.0) * 0.32);
+    vec3 goldHorizon = mix(vec3(0.22, 0.20, 0.14), vec3(0.82, 0.72, 0.52), horizon * (0.68 + 0.32 * swirl));
+    vec3 meadowGreen = mix(vec3(0.18, 0.38, 0.16), vec3(0.32, 0.50, 0.20), 0.5 + 0.5 * swirl) * meadow;
+    vec3 upperDome = mix(vec3(0.28, 0.52, 0.78), vec3(0.14, 0.32, 0.62), skyDome) * skyDome;
+    return min((goldHorizon + meadowGreen + upperDome + miniSun) * 0.85, vec3(1.15));
   }
 
   void main() {
@@ -159,35 +158,40 @@ export const WORMHOLE_PORTAL_FRAGMENT = /* glsl */ `
     vec3 rayDir = safeNormalize(vWorldPos - vCamWorld, vec3(0.0, 0.0, -1.0));
     float outerR = max(1.55, uThroatB0 * 2.95);
 
-    // Intersect analytical sphere of radius outerR centered at origin
+    // Intersect analytical sphere of radius outerR centered at doorway center
     float bHalf = dot(rayOrigin, rayDir);
     float cTerm = dot(rayOrigin, rayOrigin) - outerR * outerR;
     float disc = max(0.0, bHalf * bHalf - cTerm);
     float tHit = -bHalf - sqrt(disc);
     vec3 entryPos = rayOrigin + rayDir * max(0.0, tHit);
 
-    // Impact parameter relative to scaled optical throat radius framed cleanly inside the Universe 647 Gate doorway
+    // Radial coordinates across the doorway opening so the throat fills the obsidian Gate cleanly
+    vec3 localOff = (vWorldPos - uPortalCenter) / max(0.1, uPortalScale);
+    vec2 doorEllip = vec2(localOff.x / 0.175, localOff.y / 0.275);
+    float doorR = length(doorEllip);
+
+    // Impact parameter relative to scaled optical throat radius
     vec3 crossOrb = cross(entryPos, rayDir);
     float bImpact = length(crossOrb);
-    float b0 = clamp(uThroatB0 * 0.15, 0.06, 0.165) * max(0.1, uPortalScale);
+    float b0 = clamp(0.14 + uThroatB0 * 0.085, 0.15, 0.255) * max(0.1, uPortalScale);
 
     // Exact Ellis-Morris-Thorne null-geodesic integral along proper radial coordinate l
-    bool crossedThroat = bImpact < b0;
+    bool crossedThroat = (bImpact < b0) || (doorR < 0.84);
     float deltaPhi = 0.0;
-    if (crossedThroat) {
+    if (bImpact < b0) {
       float lMax = sqrt(max(0.0, outerR * outerR - b0 * b0));
-      float dl = lMax / 24.0;
+      float dl = lMax / 20.0;
       float bDiff2 = max(1e-4, b0 * b0 - bImpact * bImpact);
-      for (int i = 0; i < 24; i++) {
+      for (int i = 0; i < 20; i++) {
         float lMid = (float(i) + 0.5) * dl;
         float r2 = b0 * b0 + lMid * lMid;
         deltaPhi += (2.0 * bImpact * dl) / sqrt(r2 * (bDiff2 + lMid * lMid));
       }
     } else {
       float sMax = sqrt(max(0.0, outerR * outerR - bImpact * bImpact));
-      float ds = sMax / 24.0;
+      float ds = sMax / 20.0;
       float bOver2 = max(1e-4, bImpact * bImpact - b0 * b0);
-      for (int i = 0; i < 24; i++) {
+      for (int i = 0; i < 20; i++) {
         float sMid = (float(i) + 0.5) * ds;
         float s2 = sMid * sMid;
         deltaPhi += (2.0 * bImpact * ds) / sqrt(max(1e-5, (bImpact * bImpact + s2) * (bOver2 + s2)));
@@ -195,7 +199,7 @@ export const WORMHOLE_PORTAL_FRAGMENT = /* glsl */ `
     }
 
     float flatSweep = 2.0 * acos(clamp(bImpact / outerR, 0.0, 1.0));
-    float totalDefl = clamp(deltaPhi - flatSweep, -12.0, 12.0);
+    float totalDefl = clamp(deltaPhi - flatSweep, -9.0, 9.0);
 
     vec3 rotAxis = safeNormalize(crossOrb, vec3(0.0, 1.0, 0.0));
     float ca = cos(totalDefl);
@@ -203,30 +207,28 @@ export const WORMHOLE_PORTAL_FRAGMENT = /* glsl */ `
     vec3 deflectedDir = rayDir * ca + cross(rotAxis, rayDir) * sa + rotAxis * dot(rotAxis, rayDir) * (1.0 - ca);
     deflectedDir = safeNormalize(deflectedDir, rayDir);
 
-    // Inside Universe 647 looking out through the matte-black Gate: throat opens to parent cosmos, outer rim bends local light
-    vec3 col = crossedThroat
-      ? sampleCosmos(deflectedDir) * mix(vec3(0.76, 0.88, 1.24), vec3(1.05, 1.02, 0.96), uRecollapse)
-      : samplePocket647(deflectedDir);
+    // Front/back doorway polarity: looking OUT from sunlit 647 through the Gate reveals the pitch-black Main Universe
+    vec3 cosmosView = sampleCosmos(deflectedDir) * mix(vec3(0.72, 0.88, 1.28), vec3(1.06, 0.98, 0.90), uRecollapse);
+    vec3 pocketView = samplePocket647(deflectedDir);
+    vec3 col = gl_FrontFacing
+      ? (crossedThroat ? cosmosView : mix(cosmosView, pocketView, 0.22))
+      : (crossedThroat ? pocketView : cosmosView);
 
-    // Balanced Einstein photon-sphere ring precisely where b_impact -> b0 (amber recollapse vs cool heat-death shift)
-    float eDelta = (bImpact - b0) / max(0.014, b0 * 0.11);
-    float einstein = exp(-(eDelta * eDelta));
-    float eCaustic = exp(-(eDelta * eDelta) * 5.2);
+    // Single razor-sharp relativistic Einstein photon-ring caustic hugging the obsidian doorway throat rim
+    float throatScale = clamp(0.76 + (uThroatB0 - 0.55) * 0.22, 0.64, 0.90);
+    float ringDist = (doorR - throatScale) / 0.095;
+    float einstein = exp(-(ringDist * ringDist));
+    float eCaustic = exp(-(ringDist * ringDist) * 6.5);
     vec3 ringTint = mix(
-      vec3(0.38, 0.72, 1.25),
-      mix(vec3(0.48, 1.12, 1.55), vec3(1.52, 1.02, 0.38), crossedThroat ? 0.68 : 0.30),
+      vec3(0.36, 0.72, 1.24),
+      vec3(1.38, 0.98, 0.42),
       uRecollapse
     );
-    col += ringTint * (einstein * mix(0.58, 0.82, uRecollapse) + eCaustic * 0.42);
+    col += ringTint * (einstein * 0.42 + eCaustic * 0.32);
 
-    // Soft sphere silhouette fade at outer portal rim
-    vec3 surfN = safeNormalize(vNormal, vec3(0.0, 1.0, 0.0));
-    float rimFade = smoothstep(0.02, 0.28, abs(dot(surfN, -rayDir)));
-    float outerLensFade = 1.0 - smoothstep(b0 * 1.04, outerR * 0.94, bImpact);
-    float baseAlpha = crossedThroat
-      ? (0.14 + 0.64 * rimFade)
-      : (0.42 * outerLensFade * rimFade);
-    gl_FragColor = vec4(col, clamp(baseAlpha + 0.34 * einstein, 0.0, 0.86));
+    // Opaque deep-space portal opening inside the solid obsidian frame (no 2D sticker fade at oblique angles!)
+    float edgeMask = 1.0 - smoothstep(0.96, 1.02, max(abs(localOff.x / 0.182), abs(localOff.y / 0.287)));
+    gl_FragColor = vec4(col, clamp(0.96 * edgeMask + 0.04 * einstein, 0.0, 1.0));
   }
 `;
 
@@ -617,6 +619,8 @@ export const UNFOLD_2D_VERTEX = /* glsl */ `
   uniform float uCollapse;
   varying vec2 vUv;
   varying vec3 vNormal;
+  varying vec3 vWorldPos;
+  varying vec3 vWorldNormal;
   varying float vCollapse;
 
   ${GLSL_SAFE_MATH}
@@ -624,23 +628,32 @@ export const UNFOLD_2D_VERTEX = /* glsl */ `
   void main() {
     vUv = uv;
     vCollapse = clamp(uCollapse, 0.0, 1.0);
-    // Unfold sphere smoothly into y = 0 planar spiral painting without losing world surface continuity
+    // Unfold 3D planetary volume smoothly into y = 0 Starry Night spiral canvas
     vec3 pos = position;
-    float spread = 1.0 + vCollapse * 0.62;
+    float spread = 1.0 + vCollapse * 0.72;
     pos.x *= spread;
     pos.z *= spread;
     pos.y *= max(0.015, 1.0 - vCollapse * 0.985);
-    vNormal = safeNormalize(normalMatrix * mix(normal, vec3(0.0, 1.0, 0.0), vCollapse * 0.85), vec3(0.0, 1.0, 0.0));
-    gl_Position = projectionMatrix * modelViewMatrix * vec4(pos, 1.0);
+    vec4 wp = modelMatrix * vec4(pos, 1.0);
+    vWorldPos = wp.xyz;
+    vec3 blendedN = mix(normal, vec3(0.0, 1.0, 0.0), vCollapse * 0.88);
+    vWorldNormal = safeNormalize(mat3(modelMatrix) * blendedN, vec3(0.0, 1.0, 0.0));
+    vNormal = safeNormalize(normalMatrix * blendedN, vec3(0.0, 1.0, 0.0));
+    gl_Position = projectionMatrix * viewMatrix * wp;
   }
 `;
 
 export const UNFOLD_2D_FRAGMENT = /* glsl */ `
   uniform sampler2D uMap;
   uniform float uTime;
+  uniform vec3 uSunWorldPos;
   varying vec2 vUv;
   varying vec3 vNormal;
+  varying vec3 vWorldPos;
+  varying vec3 vWorldNormal;
   varying float vCollapse;
+
+  ${GLSL_SAFE_MATH}
 
   vec2 unfoldVortex(vec2 p, vec2 c, float radius, float spin) {
     vec2 q = p - c;
@@ -651,26 +664,39 @@ export const UNFOLD_2D_FRAGMENT = /* glsl */ `
   }
 
   void main() {
-    float f = smoothstep(0.08, 0.96, vCollapse);
-    // Counter-rotating Van Gogh impasto vortices stretching planetary bands into 2D painting strokes
+    float f = smoothstep(0.06, 0.96, vCollapse);
+    // Counter-rotating Van Gogh Starry Night impasto vortices unfolding planetary strata into 2D oil painting
     vec2 p = vUv * 2.0 - 1.0;
     vec2 q = p;
-    q = unfoldVortex(q, vec2(-0.32,  0.18), 0.52,  3.8 * f);
-    q = unfoldVortex(q, vec2( 0.36, -0.14), 0.40, -4.4 * f);
-    q = unfoldVortex(q, vec2( 0.04,  0.48), 0.30,  2.6 * f);
-    q.x += 0.055 * f * sin(12.0 * q.y + 2.1 * sin(5.0 * q.x) - uTime * 0.25 * (1.0 - f));
+    q = unfoldVortex(q, vec2(-0.32,  0.18), 0.54,  4.2 * f);
+    q = unfoldVortex(q, vec2( 0.36, -0.14), 0.42, -4.8 * f);
+    q = unfoldVortex(q, vec2( 0.04,  0.48), 0.32,  3.0 * f);
+    q.x += 0.062 * f * sin(12.0 * q.y + 2.1 * sin(5.0 * q.x) - uTime * 0.25 * (1.0 - f));
     vec2 swirlUv = vec2(q.x * 0.5 + 0.5, clamp(q.y * 0.5 + 0.5, 0.002, 0.998));
 
     vec3 tex = texture2D(uMap, mix(vUv, swirlUv, f)).rgb;
-    float key = 0.42 + 0.58 * max(0.0, dot(normalize(vNormal), normalize(vec3(0.45, 0.85, 0.35))));
 
-    // Derivative-filtered painted brushstroke ridges (zero shimmer, freezes once 2D collapse finishes)
+    // Physical radial solar lighting & atmospheric limb Fresnel in 3D before collapse
+    vec3 wn = safeNormalize(vWorldNormal, vec3(0.0, 1.0, 0.0));
+    vec3 toSun = safeNormalize(uSunWorldPos - vWorldPos, vec3(0.45, 0.85, 0.35));
+    vec3 viewDir = safeNormalize(cameraPosition - vWorldPos, vec3(0.0, 0.0, 1.0));
+    float sunDot = dot(wn, toSun);
+    float dayLit = 0.08 + 1.05 * smoothstep(-0.18, 0.62, sunDot);
+    float fresnel = safePow(1.0 - clamp(abs(dot(wn, viewDir)), 0.0, 1.0), 3.2);
+    vec3 atmoLimb = vec3(0.42, 0.72, 1.05) * fresnel * (0.18 + 0.45 * max(0.0, sunDot)) * (1.0 - f);
+    vec3 lit3d = tex * dayLit + atmoLimb;
+
+    // Derivative-filtered painted brushstroke ridges + transitional cobalt/gold dimensional unbinding flash
     float phase = 145.0 * q.y + 4.5 * sin(8.5 * q.x) + 2.2 * sin(19.0 * q.x + 6.5 * q.y);
     float aa = 1.0 - smoothstep(0.8, 3.14, fwidth(phase));
     float stroke = pow(0.5 + 0.5 * cos(phase), 4.0) * aa;
+    float unbindFlash = sin(f * 3.14159265) * 0.45;
+    vec3 starPalette = mix(vec3(0.10, 0.26, 0.62), vec3(1.18, 0.82, 0.28), stroke);
+    vec3 painted = mix(tex, starPalette, 0.24 * f) * (1.05 + f * 0.30 * (stroke - 0.18))
+      + f * stroke * vec3(0.18, 0.12, 0.05)
+      + vec3(0.45, 0.88, 1.15) * unbindFlash * (0.35 + 0.65 * fresnel);
 
-    vec3 painted = tex * (1.0 + f * 0.28 * (stroke - 0.22)) + f * stroke * vec3(0.14, 0.095, 0.042);
-    vec3 col = mix(tex * key, painted, f * 0.85);
+    vec3 col = mix(lit3d, painted, f * 0.90);
     gl_FragColor = vec4(col, 1.0);
   }
 `;

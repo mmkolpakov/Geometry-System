@@ -238,6 +238,8 @@ export class EngineAssetRegistry {
 
   private readonly isSoftware: boolean;
   private envRenderTarget: THREE.WebGLRenderTarget | null;
+  private pastoralEnvRenderTarget: THREE.WebGLRenderTarget | null = null;
+  private pastoralEnvMap: THREE.Texture | null = null;
   private readonly staleEnvTargets: THREE.WebGLRenderTarget[] = [];
   private readonly milkyWayReadyQueue: (() => void)[] = [];
   private readonly sunHmiReadyQueue: (() => void)[] = [];
@@ -453,6 +455,62 @@ export class EngineAssetRegistry {
     this.milkyWayReadyQueue.push(buildFromLoaded);
   }
 
+  /**
+   * Lazily builds a luminous HDR daylight-pastoral PMREM (blue zenith, warm horizon,
+   * golden-hour HDR sun disc, sunlit olive-meadow ground bounce) for Act 09 Universe 647.
+   */
+  getPastoralEnvMap(renderer: THREE.WebGLRenderer): THREE.Texture | null {
+    if (this.pastoralEnvMap) return this.pastoralEnvMap;
+    if (this.disposed) return null;
+    const pmrem = new THREE.PMREMGenerator(renderer);
+    const envScene = new THREE.Scene();
+
+    const skyMat = new THREE.ShaderMaterial({
+      side: THREE.BackSide,
+      vertexShader: /* glsl */ `
+        varying vec3 vDir;
+        void main() {
+          vDir = normalize(position);
+          gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+        }
+      `,
+      fragmentShader: /* glsl */ `
+        varying vec3 vDir;
+        void main() {
+          vec3 d = normalize(vDir);
+          float h = d.y;
+          vec3 zenith = vec3(0.24, 0.54, 0.92);
+          vec3 horizon = vec3(0.95, 0.87, 0.72);
+          vec3 ground = vec3(0.18, 0.30, 0.12);
+          vec3 col = h >= 0.0
+            ? mix(horizon, zenith, pow(clamp(h, 0.0, 1.0), 0.55))
+            : mix(horizon * 0.72, ground, pow(clamp(-h, 0.0, 1.0), 0.42));
+          vec3 sunDir = normalize(vec3(0.68, 0.56, 0.28));
+          float sd = max(0.0, dot(d, sunDir));
+          col += vec3(1.2, 0.92, 0.54) * pow(sd, 10.0) * 0.65;
+          col += vec3(7.2, 5.8, 3.8) * smoothstep(0.992, 0.999, sd);
+          gl_FragColor = vec4(col, 1.0);
+        }
+      `,
+    });
+    const dome = new THREE.Mesh(new THREE.SphereGeometry(20, 32, 16), skyMat);
+    envScene.add(dome);
+    try {
+      const rt = pmrem.fromScene(envScene, 0.025);
+      this.pastoralEnvRenderTarget = rt;
+      this.pastoralEnvMap = rt.texture;
+      this.protectedTextures.add(rt.texture);
+      return rt.texture;
+    } catch (err) {
+      console.warn("[Ephemeris] Failed to build pastoral PMREM:", err);
+      return this.envMap;
+    } finally {
+      dome.geometry.dispose();
+      skyMat.dispose();
+      pmrem.dispose();
+    }
+  }
+
   onMilkyWayReady(cb: (tex: THREE.Texture) => void): void {
     if (this.milkyWayTex.image) {
       cb(this.milkyWayTex);
@@ -501,14 +559,13 @@ export class EngineAssetRegistry {
         this.gltfLoaderPromise = Promise.all([
           import("three/addons/loaders/GLTFLoader.js"),
           import("three/addons/loaders/DRACOLoader.js"),
-          import("three/addons/libs/meshopt_decoder.module.js"),
-        ]).then(([{ GLTFLoader }, { DRACOLoader }, { MeshoptDecoder }]) => {
+        ]).then(([{ GLTFLoader }, { DRACOLoader }]) => {
           if (this.disposed) return null;
           const draco = new DRACOLoader()
             .setDecoderPath(dracoPath)
             .setWorkerLimit(this.isSoftware ? 1 : 2);
           this.dracoLoader = draco;
-          return new GLTFLoader().setDRACOLoader(draco).setMeshoptDecoder(MeshoptDecoder);
+          return new GLTFLoader().setDRACOLoader(draco);
         });
       }
       promise = this.gltfLoaderPromise
@@ -704,6 +761,9 @@ export class EngineAssetRegistry {
   dispose(): void {
     this.disposed = true;
     this.envRenderTarget?.dispose();
+    this.pastoralEnvRenderTarget?.dispose();
+    this.pastoralEnvRenderTarget = null;
+    this.pastoralEnvMap = null;
     for (const stale of this.staleEnvTargets) {
       stale.dispose();
     }

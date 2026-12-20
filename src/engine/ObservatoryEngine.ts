@@ -12,7 +12,12 @@ import { UnrealBloomPass } from "three/addons/postprocessing/UnrealBloomPass.js"
 import { OutputPass } from "three/addons/postprocessing/OutputPass.js";
 import { FXAAShader } from "three/addons/shaders/FXAAShader.js";
 import { kelvinToLinearRgb } from "../domain/blackbody";
-import { ACT_ORDER, useObservatoryStore, type ActId } from "../state/observatoryStore";
+import {
+  ACT_ORDER,
+  useObservatoryStore,
+  type ActId,
+  type ObservatoryState,
+} from "../state/observatoryStore";
 import { EngineAssetRegistry } from "./assetRegistry";
 import { ObservatoryCameraRig } from "./cameraRig";
 import { PALETTE } from "./palette";
@@ -107,6 +112,7 @@ export class ObservatoryEngine {
   private uninstallObsHook: (() => void) | null = null;
 
   private lastAct: ActId;
+  private currentEnvPreset: "cosmic" | "pastoral" = "cosmic";
   private lastCamReset = 0;
   private lastFlyTo = 0;
   private lastCamZoomCounter = 0;
@@ -210,7 +216,7 @@ export class ObservatoryEngine {
       this.scene.environment = this.assets.envMap;
     }
     this.assets.upgradeCosmicEnvMap(this.renderer, (envMap) => {
-      if (!this.disposed) {
+      if (!this.disposed && this.currentEnvPreset === "cosmic") {
         this.scene.environment = envMap;
       }
     });
@@ -273,6 +279,11 @@ export class ObservatoryEngine {
         this.cameraRig.setLimits(minDist, maxDist, near),
       getCameraPosition: (out) => this.camera.getWorldPosition(out),
       aimCameraAtDirection: (dir, fov) => this.cameraRig.aimAtDirection(dir, fov),
+      refreshEnvironment: () => {
+        const st = useObservatoryStore.getState();
+        const active = this.controllers.get(st.act);
+        if (active) this.applyEnvironmentOnly(st.act, active, st);
+      },
       disposeTree: (root) => disposeSceneGroup(root, this.assets),
     };
 
@@ -564,16 +575,11 @@ export class ObservatoryEngine {
     }, 900);
   }
 
-  private applyActiveEnvironment(
+  private applyEnvironmentOnly(
     act: ActId,
     active: ISceneController,
-    instantCamera: boolean,
+    state: ObservatoryState,
   ): void {
-    for (const [id, ctrl] of this.controllers.entries()) {
-      ctrl.group.visible = id === act;
-    }
-
-    const state = useObservatoryStore.getState();
     const env = active.getEnvironment?.(state) ?? {};
     if (this.ambientStars) {
       this.ambientStars.visible = env.showAmbientStars ?? true;
@@ -588,8 +594,27 @@ export class ObservatoryEngine {
     this.keyLight.intensity = env.keyIntensity ?? (env.selfLit ? 0 : 1.05);
     this.ambientLight.intensity = env.ambientIntensity ?? (env.selfLit ? 0.12 : 0.16);
     this.scene.environmentIntensity = env.environmentIntensity ?? (env.selfLit ? 0.24 : 0.32);
+    const envPreset = env.environmentPreset ?? "cosmic";
+    this.currentEnvPreset = envPreset;
+    this.scene.environment =
+      envPreset === "pastoral"
+        ? this.assets.getPastoralEnvMap(this.renderer)
+        : this.assets.envMap;
     this.renderer.shadowMap.enabled = env.shadowMapEnabled ?? false;
     this.scene.fog = env.fog ?? null;
+  }
+
+  private applyActiveEnvironment(
+    act: ActId,
+    active: ISceneController,
+    instantCamera: boolean,
+  ): void {
+    for (const [id, ctrl] of this.controllers.entries()) {
+      ctrl.group.visible = id === act;
+    }
+
+    const state = useObservatoryStore.getState();
+    this.applyEnvironmentOnly(act, active, state);
 
     this.cameraRig.applyPreset(active.camera, instantCamera);
     active.onEnter?.(this.ctx, state);
