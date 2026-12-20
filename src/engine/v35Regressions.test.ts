@@ -25,6 +25,14 @@ import cosmosSrc from "./shaders/cosmos.ts?raw";
 import redemptionSrc from "./scenes/RedemptionCCCScene.ts?raw";
 import extraActsSrc from "../content/sagaActsExtra.ts?raw";
 import { evaluateCCCStage } from "../domain/sagaPhysics";
+import {
+  computeSurfaceSky,
+  createTriplePreset,
+  presetModelAuPerUnit,
+  presetSofteningSq,
+  stepBodies3D,
+  TRISOLARIS_UNITS_PER_SEC,
+} from "../domain/nbody3d";
 import { TOMOKO_ACT_GUIDES } from "../content/tomokoGuide";
 import { ACT_ORDER } from "../state/observatoryStore";
 import tomokoPortraitSrc from "../ui/hud/TomokoLivePortrait.tsx?raw";
@@ -35,6 +43,13 @@ import viteCfgSrc from "../../vite.config.ts?raw";
 import solarEraSrc from "./scenes/solar/SolarEraStructures.ts?raw";
 import orbitalModelsSrc from "./orbitalModels.ts?raw";
 import tomokoRefRaw from "../../docs/reference-library/tomoko-sophon-references.json?raw";
+import cosmicAudioSrc from "./cosmicAudio.ts?raw";
+import tomokoSpeechSrc from "../hooks/useTomokoSpeech.ts?raw";
+import tomokoGuideSrc from "../content/tomokoGuide.ts?raw";
+import solarPlanetSrc from "./scenes/solar/SolarPlanetBuilder.ts?raw";
+import solarSceneSrc from "./scenes/SolarSystemScene.ts?raw";
+import planetShaderSrc from "./shaders/planet.ts?raw";
+import starShaderSrc from "./shaders/star.ts?raw";
 
 describe("v33.4.0 Reference Library (1,682 items), Act 03 Colonnade, Act 04 Parade Fleet & 10-Act 2026 Audit", () => {
   it("ships >= 100 curated astrophysics/cinema/science references per act across all 10 acts", () => {
@@ -73,8 +88,9 @@ describe("v33.4.0 Reference Library (1,682 items), Act 03 Colonnade, Act 04 Para
   });
 
   it("ships surgical P0/P1 physics & visual fixes across Acts 01, 05, 06, 07, 08, 09, 10", () => {
-    // Act 01: uniform eccentric anomaly E for Parker Solar Probe
-    expect(solarSatSrc).toContain("const eccAnom = (i / 180) * Math.PI * 2;");
+    // Act 01: uniform true-anomaly 240-step sampling offset by m0Rad for Parker Solar Probe (zero perihelion corners)
+    expect(solarSatSrc).toContain("const nu = (i / 240) * Math.PI * 2;");
+    expect(solarSatSrc).toContain("const m0Rad = (PARKER_PROBE_SPEC.m0Deg * Math.PI) / 180;");
     // Act 05: 187J3X1 relativistic causality (>= 2114), slider to 2210, proxima-cen ID, -> DX3906
     expect(darkForestSrc).toContain('lm.id === "proxima-cen"');
     expect(darkForestSrc).toContain("state.radioYear >= 2114");
@@ -157,5 +173,51 @@ describe("v33.4.0 Reference Library (1,682 items), Act 03 Colonnade, Act 04 Para
     expect(heroesPySrc).not.toContain("g_strap");
     expect(heroesPySrc).toContain("g_pier_");
     expect(redCoastCtrlSrc).not.toContain("xl:grid-cols-4");
+    // v33.12.0: co-authors, static-bg 3D Tomoko mesh, voice ducking, live Sun/Jupiter, smooth Kepler orbits, black-screen guards
+    expect(noticeTxt).toContain("Maxim Maksimovich Kolpakov");
+    expect(noticeTxt).toContain("Fedor Maksimovich Kolpakov");
+    expect(noticeTxt).toContain("Колпаков Максим Максимович");
+    expect(noticeTxt).toContain("Колпаков Фёдор Максимович");
+    expect(tomokoPortraitSrc).toContain("buildGridGeometry");
+    expect(tomokoPortraitSrc).toContain("bgStatic");
+    expect(cosmicAudioSrc).toContain("setGlobalVoiceDucking");
+    expect(tomokoSpeechSrc).toContain("setGlobalVoiceDucking");
+    expect(tomokoSpeechSrc).toContain("speakNow");
+    expect(tomokoGuideSrc).toContain("runTomokoHintAction");
+    expect(redCoastCtrlSrc).toContain('data-testid="solar-live-sun"');
+    expect(redCoastCtrlSrc).toContain('data-testid="solar-live-jupiter"');
+    expect(solarSatSrc).toContain("const segs = e > 0.25 ? 192 : 128;");
+    expect(solarPlanetSrc).toContain("const MOON_ORBIT_SEGS = 128;");
+    expect(solarSceneSrc).toContain('state.selectedSolarBody !== "sun" && this.tmpPos.length() < sunR * 1.15');
+    expect(planetShaderSrc).toContain("polarOval");
+    expect(starShaderSrc).toContain("prominence");
+    expect(dropSrc).not.toContain("jupiterOrbitArc");
+
+    // Authentic Trisolaris Chaotic Era frequency: both scorching & frozen eras occur frequently (>= 10 transitions, first within 30s at 1x)
+    const bodies = createTriplePreset("chaotic");
+    const soft = presetSofteningSq("chaotic");
+    const au = presetModelAuPerUnit("chaotic");
+    const counts = { stable: 0, scorching: 0, frozen: 0 };
+    let lastEra = computeSurfaceSky(bodies, 0, 0.3, au).era;
+    let transitions = 0;
+    let firstChaoticSec = Infinity;
+    for (let s = 1; s <= 9100; s++) {
+      stepBodies3D(bodies, 0.022, "yoshida4", 4, soft);
+      if (s % 5 !== 0) continue;
+      const t = s * 0.022;
+      const sky = computeSurfaceSky(bodies, t, 0.3, au);
+      counts[sky.era]++;
+      if (sky.era !== lastEra) {
+        transitions++;
+        lastEra = sky.era;
+      }
+      if (sky.era !== "stable" && firstChaoticSec === Infinity) {
+        firstChaoticSec = t / TRISOLARIS_UNITS_PER_SEC;
+      }
+    }
+    expect(transitions).toBeGreaterThanOrEqual(10);
+    expect(counts.scorching).toBeGreaterThan(150);
+    expect(counts.frozen).toBeGreaterThan(150);
+    expect(firstChaoticSec).toBeLessThan(30);
   });
 });

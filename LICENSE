@@ -666,7 +666,12 @@ ADDITIONAL TERMS UNDER SECTION 7 OF THE GNU AGPLv3
 MANDATORY CO-AUTHORSHIP & ATTRIBUTION PRESERVATION
 ================================================================================
 
-Copyright (C) 2024-2026 Maksim Kolpakov (Колпаков Максим) <mkolpakov2002@yandex.ru>
+Copyright (C) 2024-2026
+  Maksim Kolpakov / Maxim Maksimovich Kolpakov (Колпаков Максим Максимович),
+  Scientific Programming Centre (SPC), Moscow Institute of Physics and Technology (MIPT),
+  Institutsky per. 9, Dolgoprudny, Moscow Region, 141701, Russia <mkolpakov2002@yandex.ru>
+  Fedor Maksimovich Kolpakov (Колпаков Фёдор Максимович),
+  Physics and Mathematics Lyceum No. 5, Dolgoprudny (Физмат лицей № 5, г. Долгопрудный)
 Project: Ephemeris — 3D Astrophysics & Cosmology Observatory
 Repository: https://github.com/mmkolpakov/Geometry-System
 
@@ -679,8 +684,10 @@ media renders, and network-accessible deployments of this work:
    Every copy, modified version, derivative application, public deployment, or
    published material incorporating code, shaders, physics kernels, 3D scenes,
    or architecture from Ephemeris MUST preserve the file `NOTICE` intact and
-   MUST prominently credit **Maksim Kolpakov (Колпаков Максим)** as Original
-   Author / Co-Author of Ephemeris, together with a clear link to the upstream
+   MUST prominently credit **Maksim Kolpakov / Maxim Maksimovich Kolpakov
+   (Колпаков Максим Максимович, SPC MIPT)** and **Fedor Maksimovich Kolpakov
+   (Колпаков Фёдор Максимович, Physics and Mathematics Lyceum No. 5, Dolgoprudny)**
+   as Original Co-Authors of Ephemeris, together with a clear link to the upstream
    repository (https://github.com/mmkolpakov/Geometry-System), in:
      (a) the project README / documentation;
      (b) the user-visible About / Credits / Footer or Legal Notice of any
@@ -690,8 +697,9 @@ media renders, and network-accessible deployments of this work:
 2. Prohibition of Misrepresentation of Origin (Section 7(c)):
    Modified versions must be clearly marked as changed from the original
    Ephemeris release so that their changes will not be attributed to the
-   original author, while continuing to list Maksim Kolpakov (Колпаков Максим)
-   as Co-Author of the underlying work.
+   original authors, while continuing to list Maksim Kolpakov / Maxim Maksimovich
+   Kolpakov (Колпаков Максим Максимович) and Fedor Maksimovich Kolpakov
+   (Колпаков Фёдор Максимович) as Co-Authors of the underlying work.
 
 3. Network Copyleft (Section 13):
    If you run a modified version on a server or provide remote network access
@@ -704,4 +712,6 @@ media renders, and network-accessible deployments of this work:
    compositions, and curated scientific/visual reference libraries are
    additionally governed by Creative Commons Attribution-ShareAlike 4.0
    International (CC BY-SA 4.0) — see `LICENSE-ASSETS.md` — requiring the same
-   mandatory co-author attribution to Maksim Kolpakov (Колпаков Максим).
+   mandatory co-author attribution to Maksim Kolpakov (Колпаков Максим Максимович,
+   SPC MIPT) and Fedor Maksimovich Kolpakov (Колпаков Фёдор Максимович,
+   Physics and Mathematics Lyceum No. 5, Dolgoprudny).

@@ -6,7 +6,7 @@ export const EN_STRINGS: UIStringsSchema = {
   languageLabel: "Language",
   depthGroupLabel: "Level:",
   spoilerGroupLabel: "Story:",
-  controlsSectionTitle: "Scene Controls",
+  controlsSectionTitle: "Navigation",
   tabControls: "Controls",
   tabTheory: "Theory",
   settingsButton: "Settings",

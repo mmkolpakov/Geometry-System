@@ -84,7 +84,6 @@ export class DropletQCDScene implements ISceneController {
     inclination: number;
   }[] = [];
   private distantSun: THREE.Group;
-  private jupiterOrbitArc: THREE.Line;
   private swordMoonMesh: THREE.Mesh;
   private fleetGroup: THREE.Group;
   private fleetHandle: DoomsdayFleetHandle;
@@ -324,24 +323,7 @@ export class DropletQCDScene implements ISceneController {
       });
     }
 
-    // Removed miniature floating Saturn sticker above Jupiter so the Jovian limb horizon stays monumental
-
-    const eclPts: THREE.Vector3[] = [];
-    for (let i = -20; i <= 20; i++) {
-      const a = i * 0.03;
-      eclPts.push(
-        new THREE.Vector3(
-          7.5 + Math.sin(a) * 95,
-          -11.5 + Math.sin(a * 0.5) * 2.5,
-          -20.5 - (1 - Math.cos(a)) * 85,
-        ),
-      );
-    }
-    this.jupiterOrbitArc = new THREE.Line(
-      new THREE.BufferGeometry().setFromPoints(eclPts),
-      new THREE.LineBasicMaterial({ color: "#79a8d8", transparent: true, opacity: 0.14 }),
-    );
-    this.exteriorGroup.add(this.jupiterOrbitArc);
+    // Removed miniature floating Saturn sticker & disembodied ecliptic orbit stub behind Jupiter
 
     const builtFleet = buildDoomsdayFleet(
       assets.metalNormalTex,
@@ -1020,7 +1002,6 @@ export class DropletQCDScene implements ISceneController {
       }
       this.fleetGroup.visible = isBattle;
       this.jupiterLimb.visible = !isSword;
-      this.jupiterOrbitArc.visible = isBattle;
       for (const gm of this.jupiterMoonEntries) gm.mesh.visible = isBattle;
       this.swordholderGroup.visible = isSword;
 

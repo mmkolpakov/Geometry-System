@@ -1,17 +1,67 @@
-import type { ActId, Locale } from "../state/observatoryStore";
+import {
+  useObservatoryStore,
+  type ActId,
+  type Locale,
+  type ObservatoryState,
+  type SolarEra,
+  type SurfaceAimTarget,
+} from "../state/observatoryStore";
 
 export type TomokoMood = "tea-ceremony" | "warning" | "elegy" | "cosmos";
+
+export type TomokoHintAction =
+  | { kind: "solarTimeline"; years: number; era: SolarEra; body: string }
+  | { kind: "lightPulse" }
+  | { kind: "patch"; values: Partial<ObservatoryState> }
+  | { kind: "aimSurface"; target: SurfaceAimTarget }
+  | { kind: "cycleDropletScenario" }
+  | { kind: "togglePhotoidMode" };
 
 export interface TomokoHint {
   id: string;
   label: Record<Locale, string>;
   tip: Record<Locale, string>;
+  action?: TomokoHintAction;
 }
 
 export interface TomokoActGuide {
   mood: TomokoMood;
   greeting: Record<Locale, string>;
   hints: [TomokoHint, TomokoHint];
+}
+
+export function runTomokoHintAction(action: TomokoHintAction): void {
+  const store = useObservatoryStore.getState();
+  switch (action.kind) {
+    case "solarTimeline":
+      store.setSolarTimeline(action.years, action.era, action.body);
+      store.requestFlyToSelected();
+      break;
+    case "lightPulse":
+      store.patch({ lightPulseActive: true, lightPulseHours: 0.05 });
+      break;
+    case "patch":
+      store.patch(action.values);
+      break;
+    case "aimSurface":
+      store.requestSurfaceAim(action.target);
+      break;
+    case "cycleDropletScenario": {
+      const next =
+        store.dropletScenario === "battle"
+          ? "swordholder"
+          : store.dropletScenario === "swordholder"
+            ? "inspect"
+            : "battle";
+      store.patch({ dropletView: "exterior", dropletScenario: next });
+      break;
+    }
+    case "togglePhotoidMode":
+      store.patch({
+        photoidMode: store.photoidMode === "strike" ? "dilation" : "strike",
+      });
+      break;
+  }
 }
 
 export const TOMOKO_UI: Record<
@@ -21,49 +71,53 @@ export const TOMOKO_UI: Record<
     subtitle: string;
     openButton: string;
     closeButton: string;
-    narratorHeading: string;
     controlsHeading: string;
     hintsHeading: string;
     depthPrompt: string;
     voiceOn: string;
     voiceOff: string;
+    showAction: string;
+    noVoiceHint: string;
   }
 > = {
   ru: {
     name: "Томоко",
-    subtitle: "Посол Трисоляриса · Рассказчик",
+    subtitle: "Софон · 智子",
     openButton: "Томоко",
-    closeButton: "Скрыть рассказчика",
-    narratorHeading: "Слово посла",
+    closeButton: "Скрыть",
     controlsHeading: "Пульт",
-    hintsHeading: "Наблюдения",
-    depthPrompt: "Глубина изложения",
-    voiceOn: "Выключить голос Томоко",
-    voiceOff: "Озвучить слово Томоко",
+    hintsHeading: "Сюжетные акценты",
+    depthPrompt: "Глубина",
+    voiceOn: "Выключить озвучку",
+    voiceOff: "Озвучить голосом (TTS)",
+    showAction: "Показать",
+    noVoiceHint: "В браузере/ОС не установлены голосовые пакеты TTS.",
   },
   en: {
     name: "Tomoko",
-    subtitle: "Trisolaran Envoy · Narrator",
+    subtitle: "Sophon · 智子",
     openButton: "Tomoko",
-    closeButton: "Hide narrator",
-    narratorHeading: "Words of the Envoy",
+    closeButton: "Hide",
     controlsHeading: "Controls",
-    hintsHeading: "Observations",
-    depthPrompt: "Depth of exposition",
-    voiceOn: "Mute Tomoko voice",
-    voiceOff: "Speak Tomoko narration",
+    hintsHeading: "Scene notes",
+    depthPrompt: "Depth",
+    voiceOn: "Mute voice",
+    voiceOff: "Read aloud (TTS)",
+    showAction: "Show",
+    noVoiceHint: "No system TTS voices are installed in this browser.",
   },
   "zh-CN": {
     name: "智子",
-    subtitle: "三体世界使者 · 导览",
+    subtitle: "三体世界",
     openButton: "智子",
-    closeButton: "收起导览",
-    narratorHeading: "使者之言",
+    closeButton: "收起",
     controlsHeading: "控制台",
-    hintsHeading: "观察提示",
-    depthPrompt: "阐述深度",
-    voiceOn: "关闭智子朗读",
-    voiceOff: "开启智子朗读",
+    hintsHeading: "场景提示",
+    depthPrompt: "深度",
+    voiceOn: "关闭朗读",
+    voiceOff: "语音朗读 (TTS)",
+    showAction: "演示",
+    noVoiceHint: "当前浏览器或系统未安装语音合成包。",
   },
 };
 
@@ -71,369 +125,380 @@ export const TOMOKO_ACT_GUIDES: Record<ActId, TomokoActGuide> = {
   "red-coast": {
     mood: "tea-ceremony",
     greeting: {
-      ru: "Добро пожаловать, гость. Здесь всё началось: сигнал Красного берега, усиленный Солнцем, и ответ, изменивший ход веков.",
-      en: "Welcome, honored guest. Every history begins here: a signal amplified by the Sun, and an answer that altered centuries.",
-      "zh-CN": "欢迎您，尊贵的客人。一切历史都始于红岸：经由太阳放大的电波，以及改写数个世纪的回音。",
+      ru: "Сигнал «Красного берега» ушёл через Солнце со скоростью света. До Альфы Центавра ему идти больше четырёх лет.",
+      en: "The Red Coast signal left via the Sun at light speed. Reaching Alpha Centauri still takes over four years.",
+      "zh-CN": "红岸信号借太阳放大后以光速离去，抵达半人马座阿尔法仍需四年多。",
     },
     hints: [
       {
         id: "rc-eras",
         label: {
-          ru: "Эпохи Солнечной системы",
-          en: "Solar System Eras",
-          "zh-CN": "太阳系纪元",
+          ru: "Эра Бункеров",
+          en: "Bunker Era",
+          "zh-CN": "掩体纪元",
         },
         tip: {
-          ru: "Переключайте эпохи на пульте: от станций 2026 года и «Вояджера-1» за световым днём к космолифтам и бункерам у Юпитера.",
-          en: "Switch eras on the control deck: from 2026 stations and Voyager 1 beyond one light-day to space elevators and Jovian bunkers.",
-          "zh-CN": "在控制台切换纪元：从2026年的空间站与越过一光日的旅行者1号，步入太空电梯与木星掩体时代。",
+          ru: "К 2368 году человечество спрятало города-бункеры в тени Юпитера, спасаясь от фотоида.",
+          en: "By 2368 CE, humanity sheltered O'Neill bunker cities behind Jupiter against a photoid strike.",
+          "zh-CN": "到2368年，人类将掩体太空城藏在木星背光阴影中以躲避光粒打击。",
         },
+        action: { kind: "solarTimeline", years: 368, era: "bunker-era", body: "bunker-jupiter" },
       },
       {
         id: "rc-sun",
         label: {
-          ru: "Солнечный усилитель",
-          en: "Solar Amplifier",
-          "zh-CN": "太阳放大器",
+          ru: "Импульс света",
+          en: "Light pulse",
+          "zh-CN": "光速脉冲",
         },
         tip: {
-          ru: "Запустите световой импульс с Красного берега и проследите, как медленно даже свет покидает внутренние орбиты.",
-          en: "Launch the Red Coast light pulse and watch how patiently even light crosses the inner planetary orbits.",
-          "zh-CN": "发射红岸光脉冲，静观即便是光速，穿越内太阳系轨道也显得如此从容。",
+          ru: "Волна доходит до Земли за 8 минут, до Юпитера за 43 минуты, а до «Вояджера-1» почти за сутки.",
+          en: "Light reaches Earth in 8 minutes, Jupiter in 43 minutes, and Voyager 1 in nearly a full day.",
+          "zh-CN": "光波到达地球需8分钟，到木星43分钟，追上旅行者1号接近一整天。",
         },
+        action: { kind: "lightPulse" },
       },
     ],
   },
-
   "three-suns": {
     mood: "warning",
     greeting: {
-      ru: "Три солнца не знают покоя. Не ищите здесь устойчивого порядка — наблюдайте, как малое возмущение раскалывает судьбу.",
-      en: "Three suns know no rest. Do not seek permanent order here—watch how a whisper of perturbation fractures destiny.",
-      "zh-CN": "三颗太阳永无宁日。莫在此寻觅永恒秩序——请静观一丝微扰如何撕裂整个世界的命运。",
+      ru: "Три сопоставимые звезды не держат периодических орбит. Крошечное возмущение полностью меняет исход.",
+      en: "Three comparable stars do not hold periodic orbits. A tiny perturbation rewrites their future.",
+      "zh-CN": "三颗质量相近的恒星无法维持稳定周期轨道，微小扰动即可改写命运。",
     },
     hints: [
       {
         id: "ts-chaos",
         label: {
           ru: "Тень хаоса",
-          en: "Shadow of Chaos",
-          "zh-CN": "混沌之影",
+          en: "Chaos shadow",
+          "zh-CN": "混沌分岔",
         },
         tip: {
-          ru: "Сдвиньте начальную скорость на пульте и увидите двойника-призрака: через считаные витки траектории разойдутся.",
-          en: "Nudge initial velocity on the control deck to reveal the ghost twin—within a few revolutions their paths diverge.",
-          "zh-CN": "在控制台微调初始速度，便可见幽灵轨迹浮现：寥寥数圈后，两条命运便分道扬镳。",
+          ru: "Сдвиг двойника на доли процента разводит траектории за несколько витков: таков горизонт Ляпунова.",
+          en: "A tiny twin offset separates both trajectories within a few orbits: that is the Lyapunov horizon.",
+          "zh-CN": "将影子系统偏移微小数额，数圈之内轨迹就会彻底分叉。",
         },
+        action: { kind: "patch", values: { perturbationVx: 0.012 } },
       },
       {
-        id: "ts-choreography",
+        id: "ts-choreo",
         label: {
-          ru: "Редкие гармонии",
-          en: "Rare Harmonies",
-          "zh-CN": "罕见周期解",
+          ru: "Восьмёрка 2000",
+          en: "Figure-8 orbit",
+          "zh-CN": "八字形轨道",
         },
         tip: {
-          ru: "Попробуйте «Восьмёрку» или «Фортепианное трио»: даже в хаосе трёх тел существуют хрупкие острова симметрии.",
-          en: "Try the Figure-8 or Piano-Trio preset: even inside three-body chaos, fragile islands of periodic symmetry endure.",
-          "zh-CN": "尝试“8字形”或“钢琴三重奏”预设：即便在三体混沌之中，依然存在脆弱而优雅的周期对称孤岛。",
+          ru: "Редкие хореографии вроде «Восьмёрки» возможны математически, но разрушаются любым внешним толчком.",
+          en: "Choreographies like the Figure-8 exist on paper, yet any external perturbation breaks them.",
+          "zh-CN": "八字形等周期解在数学上存在，却经不起任何外界微扰。",
         },
+        action: { kind: "patch", values: { triplePreset: "figure-eight" } },
       },
     ],
   },
-
   "surface-sky": {
     mood: "tea-ceremony",
     greeting: {
-      ru: "Поднимите взгляд к небу Трисоляриса. Между пылью пустыни и колоннадой маятников решается, наступит ли Эра Стабильности.",
-      en: "Lift your gaze to the Trisolaran sky. Between desert dust and the pendulum colonnade, each Stable Era is weighed.",
-      "zh-CN": "请仰望三体世界的天空。在荒漠风沙与巨摆石柱之间，决定着恒纪元能否降临。",
+      ru: "Внизу пустыня Трисоляриса и колоннада маятников. Когда светила выстраиваются в ряд, начинается Эра Хаоса.",
+      en: "Below lies Trisolaris's desert and pendulum colonnade. When the suns align or crowd the sky, a Chaotic Era begins.",
+      "zh-CN": "下方是三体荒漠与巨摆廊柱。三星聚散不定，乱纪元随时降临。",
     },
     hints: [
       {
-        id: "ss-pendulum",
+        id: "ss-alley",
         label: {
           ru: "Аллея маятников",
           en: "Pendulum Alley",
-          "zh-CN": "巨摆柱廊",
+          "zh-CN": "巨摆大道",
         },
         tip: {
-          ru: "Поверните камеру к колоннаде маятников или наведите оптический зум на любое из трёх светил на горизонте.",
-          en: "Aim toward the pendulum colonnade or use optical zoom to inspect any of the three suns crossing the horizon.",
-          "zh-CN": "将视角转向巨摆柱廊，或启用光学变焦，近距离审视掠过地平线的任意一颗太阳。",
+          ru: "Каменные порталы держат тяжёлые маятники перед пирамидой. В хаотические эпохи приливная тяга сбивает их ритм.",
+          en: "Stone portals hold heavy pendulums before the pyramid. Tidal pull disturbs their swing during Chaotic Eras.",
+          "zh-CN": "石柱门廊悬着巨型铁摆，乱纪元潮汐力会扰乱摆动节律。",
         },
+        action: { kind: "aimSurface", target: "colonnade" },
       },
       {
         id: "ss-syzygy",
         label: {
-          ru: "Три светила в ряд",
-          en: "Triple Alignment",
-          "zh-CN": "三星连珠",
+          ru: "Навести на солнце",
+          en: "Track dominant sun",
+          "zh-CN": "追踪恒星",
         },
         tip: {
-          ru: "Когда три солнца сходятся на небосводе, гравитация и жар лишают планету воды — мир уходит в дегидратацию.",
-          en: "When three suns gather overhead, tides and heat strip the surface bare—civilization retreats into dehydration.",
-          "zh-CN": "当三颗太阳齐聚苍穹，潮汐与酷热将大地烤干——文明唯有脱水沉眠。",
+          ru: "Угловой размер звезды в небе зависит от расстояния, а поток тепла растёт обратно квадрату дистанции.",
+          en: "A star's apparent disc scales inversely with distance, while thermal flux climbs as the inverse square.",
+          "zh-CN": "恒星视直径随距离反比变化，热流则按距离平方反比急剧攀升。",
         },
+        action: { kind: "aimSurface", target: "sun-0" },
       },
     ],
   },
-
   "droplet-qcd": {
     mood: "warning",
     greeting: {
-      ru: "Капля гладка, как капля росы, и непреклонна, как приговор. Присмотритесь: её блеск — отражение вашей собственной уверенности.",
-      en: "The Droplet is smooth as morning dew and unyielding as a verdict. Look closely: its sheen mirrors your own certainty.",
-      "zh-CN": "水滴光滑如晨露，冷酷如判决。请细看：它镜面般的微光，映照的正是人类自身的笃定。",
+      ru: "Три с половиной метра зеркальной оболочки сильного взаимодействия против двух тысяч кораблей земного флота.",
+      en: "Three and a half meters of strong-interaction mirror hull against two thousand warships of Earth's fleet.",
+      "zh-CN": "三点五米长的强互作用力镜面水滴，正面对两千艘人类战舰。",
     },
     hints: [
       {
         id: "dq-scenarios",
         label: {
-          ru: "Сценарии удара",
-          en: "Strike Scenarios",
-          "zh-CN": "打击情景",
+          ru: "Сменить сценарий",
+          en: "Switch scenario",
+          "zh-CN": "切换场景",
         },
         tip: {
-          ru: "Сравните разгром линейного строя у Юпитера с ударом по антеннам Держателя Меча и осмотром зеркальной оболочки вблизи.",
-          en: "Compare the Jovian parade battle with the Swordholder antenna strike and a close inspection of the mirror shell.",
-          "zh-CN": "对比木星前的检阅舰队之战、执剑人引力波天线被毁，以及近距离审视强相互作用力外壳。",
+          ru: "Переключайтесь между боем у Юпитера, ударом по антеннам Меченосца и осмотром Капли вблизи.",
+          en: "Cycle between the Doomsday Battle near Jupiter, the Swordholder relay strike, and 3.5 m close inspection.",
+          "zh-CN": "可在木星末日战役、执剑人引力波天线袭击与3.5米近距检视间切换。",
         },
+        action: { kind: "cycleDropletScenario" },
       },
       {
         id: "dq-pasta",
         label: {
           ru: "Ядерная паста",
-          en: "Nuclear Pasta",
-          "zh-CN": "核意面相态",
+          en: "Nuclear pasta",
+          "zh-CN": "核面食相",
         },
         tip: {
-          ru: "Переключитесь на срез материи на пульте и меняйте плотность: от фазы ньокки до слоёв лазаньи и сверхтекучего ядра.",
-          en: "Switch to the dense-matter cutaway on the control deck and sweep density from gnocchi through lasagna to the core.",
-          "zh-CN": "在控制台切换至致密核物质剖面，滑动密度参数，观察从丸状、柱状、层状直至超流核心的相变。",
+          ru: "В коре нейтронной звезды конкуренция сильного притяжения и кулоновского отталкивания рождает фазы ядерной пасты.",
+          en: "Inside a neutron star crust, strong attraction and Coulomb repulsion sculpt nuclear pasta phases.",
+          "zh-CN": "中子星壳层内强核力与库仑斥力竞争，形成团块、意面与千层面状核物质。",
         },
+        action: { kind: "patch", values: { dropletView: "pasta" } },
       },
     ],
   },
-
   "dark-forest": {
     mood: "warning",
     greeting: {
-      ru: "Вселенная — тёмный лес, где каждый мир хранит молчание. Любой свет, посланный в ночь, раскрывает координаты дома.",
-      en: "The cosmos is a dark forest where every world keeps silent. Any lantern raised in the night reveals the coordinates of home.",
-      "zh-CN": "宇宙是一座黑暗森林，每个文明都屏息静默。在长夜中点亮的任何微光，都会暴露家园的坐标。",
+      ru: "Перед вами 18 657 реальных звёзд из каталога Gaia DR3. Синяя сфера показывает, куда уже долетели земные радиоволны.",
+      en: "Around you are 18,657 real stars from Gaia DR3. The blue shell marks how far Earth's radio broadcasts have reached.",
+      "zh-CN": "眼前是盖亚 DR3 的 18,657 颗真实恒星，蓝色球壳标出地球无线电波的传播边界。",
     },
     hints: [
       {
         id: "df-spell",
         label: {
           ru: "Заклятие 187J3X1",
-          en: "Spell on 187J3X1",
-          "zh-CN": "187J3X1咒语",
+          en: "187J3X1 spell",
+          "zh-CN": "187J3X1 咒语",
         },
         tip: {
-          ru: "Сдвиньте шкалу лет после 2114 года: вы увидите, с какой задержкой весть о гибели звезды доходит до Земли.",
-          en: "Advance the timeline past 2114 to watch how light-speed delay separates a star's demise from its observation on Earth.",
-          "zh-CN": "将时间轴拨至2114年之后，观察光速延迟如何使恒星毁灭与地球目击相隔数十载。",
+          ru: "В 2135 году радиосфера накрывает ориентир в 50 световых годах, после чего приходит световой отклик гибели звезды.",
+          en: "By 2135 CE the radio shell passes the 50-light-year mark, followed by the delayed light of the star's destruction.",
+          "zh-CN": "2135年前后，电波覆盖50光年处的目标星，随后传来其毁灭的延迟光讯。",
         },
+        action: { kind: "patch", values: { radioYear: 2135 } },
       },
       {
-        id: "df-neighborhood",
+        id: "df-stars",
         label: {
-          ru: "Ближайшие звёзды",
-          en: "Nearby Stars",
-          "zh-CN": "近邻恒星",
+          ru: "Проксима Центавра",
+          en: "Proxima Centauri",
+          "zh-CN": "比邻星",
         },
         tip: {
-          ru: "Выберите Альфу Центавра, Тау Кита или DX3906 на звёздной карте — их истинные расстояния взяты из каталога Gaia.",
-          en: "Select Alpha Centauri, Tau Ceti, or DX3906 on the star map—every distance follows the Gaia astrometric catalog.",
-          "zh-CN": "在星图中点选半人马座α、天仓五或DX3906——每颗真实恒星的距离均源自盖亚天体测量星表。",
+          ru: "Нажмите на любую звезду-ориентир, чтобы увидеть её спектральный класс, расстояние и реальный параллакс.",
+          en: "Select any landmark star to inspect its spectral class, distance, and Gaia parallax.",
+          "zh-CN": "点选任意地标恒星，即可查看其光谱型、真实距离与盖亚视差。",
         },
+        action: { kind: "patch", values: { selectedLandmarkId: "proxima-cen" } },
       },
     ],
   },
-
   "photoid-time": {
-    mood: "warning",
+    mood: "elegy",
     greeting: {
-      ru: "Крупица массы на пороге скорости света способна разорвать звезду. Рядом с горизонтом само время замедляет свой шаг.",
-      en: "A grain of mass near lightspeed can unbind a star. Beside an event horizon, time itself slows its stride.",
-      "zh-CN": "一粒近光速的微小质量足以撕裂恒星；而在视界边缘，连时间本身也会放缓脚步。",
+      ru: "Крупица массы на релятивистской скорости несёт энергию взрыва звезды. Рядом с горизонтом чёрной дыры время почти замирает.",
+      en: "A tiny mass near light speed carries enough energy to unbind a star. Near a black hole horizon, clocks crawl.",
+      "zh-CN": "近光速的微小质量足以击碎恒星；而在黑洞视界旁，时间近乎停滞。",
     },
     hints: [
       {
-        id: "pt-modes",
+        id: "pt-strike",
         label: {
-          ru: "Удар и замедление",
-          en: "Strike & Dilation",
-          "zh-CN": "打击与钟慢",
+          ru: "Чёрная дыра",
+          en: "Black hole clock",
+          "zh-CN": "黑洞钟慢",
         },
         tip: {
-          ru: "Переключайтесь между релятивистским ударом фотоида по звезде и замедлением времени у вращающейся чёрной дыры.",
-          en: "Switch between the relativistic photoid stellar strike and gravitational time dilation beside a spinning black hole.",
-          "zh-CN": "在“光粒打击恒星”与“旋转黑洞引力时间膨胀”两种模式间切换，体会相对论的冷峻尺度。",
+          ru: "Переключите сцену между ударом фотоида по звезде и замедлением времени у вращающейся чёрной дыры.",
+          en: "Toggle between the relativistic photoid strike and gravitational time dilation near a spinning black hole.",
+          "zh-CN": "可在光粒击碎恒星与旋转黑洞旁的引力时间膨胀之间切换。",
         },
+        action: { kind: "togglePhotoidMode" },
       },
       {
         id: "pt-nines",
         label: {
-          ru: "Девятки после запятой",
-          en: "Nines of c",
-          "zh-CN": "光速小数点后的9",
+          ru: "Разрушить звезду",
+          en: "Unbind star",
+          "zh-CN": "击碎恒星",
         },
         tip: {
-          ru: "Каждая новая девятка в доле скорости света умножает энергию удара в разы — проследите за фактором Лоренца γ.",
-          en: "Each extra nine after 0.99c multiplies impact energy dramatically—watch the Lorentz factor γ climb.",
-          "zh-CN": "速度每多出一个9，动能便呈数量级跃升——请留意洛伦兹因子 γ 的急剧攀升。",
+          ru: "Каждая новая девятка после запятой в скорости умножает фактор Лоренца и кинетическую энергию более чем втрое.",
+          en: "Each extra nine in velocity multiplies the Lorentz factor and kinetic energy by more than three.",
+          "zh-CN": "速度小数点后每多一个九，洛伦兹因子与动能都会增长三倍以上。",
         },
+        action: { kind: "patch", values: { photoidMode: "strike", photoidSpeedNines: 14 } },
       },
     ],
   },
-
   "geometry-cosmos": {
     mood: "cosmos",
     greeting: {
-      ru: "Геометрия пространства не высечена в камне. Искривляя метрику, можно либо уйти к звёздам, либо замкнуть себя в чёрном домене.",
-      en: "The geometry of space is not carved in stone. By curving the metric, one either sails to the stars or seals a black domain.",
-      "zh-CN": "空间的几何并非一成不变。弯曲度规，既可驶向群星，亦可将自身封入低光速黑域。",
+      ru: "Геометрия пространства задаёт судьбу Вселенной и предел скорости света. След двигателя кривизны снижает этот предел навсегда.",
+      en: "Spacetime curvature sets both cosmic geometry and the speed of light. A curvature drive wake lowers that limit permanently.",
+      "zh-CN": "空间曲率决定宇宙几何与光速上限，曲率引擎尾迹则会永久压低局部光速。",
     },
     hints: [
       {
-        id: "gc-modes",
+        id: "gc-warp",
         label: {
-          ru: "Кривизна и варп",
-          en: "Curvature & Warp",
-          "zh-CN": "曲率与曲率驱动",
+          ru: "Пузырь 2024",
+          en: "Warp bubble 2024",
+          "zh-CN": "2024曲速泡",
         },
         tip: {
-          ru: "Меняйте кривизну K от седла до сферы, затем откройте режим физического варпа или гравитационные волны двойной системы.",
-          en: "Sweep curvature K from saddle to sphere, then switch to physical warp drive or inspiraling gravitational waves.",
-          "zh-CN": "将空间曲率 K 从双曲马鞍滑向球面，再切换至物理曲率驱动或双黑洞引力波涟漪。",
+          ru: "Корабль «Звёздное кольцо» летит внутри метрики пузыря, оставляя за кормой след линии смерти.",
+          en: "Starship Halo rides a warp metric bubble, leaving a darkened death-line wake astern.",
+          "zh-CN": "星环号在曲速泡度规内航行，舰尾拖出光速降低的死线尾迹。",
         },
+        action: { kind: "patch", values: { warpMode: true } },
       },
       {
-        id: "gc-desi",
+        id: "gc-cosmo",
         label: {
-          ru: "Космология 2026",
-          en: "2026 Cosmology",
-          "zh-CN": "2026宇宙学",
+          ru: "Замкнутая сфера K=+1",
+          en: "Closed sphere K=+1",
+          "zh-CN": "闭合球面 K=+1",
         },
         tip: {
-          ru: "Сравните классическую ΛCDM с данными DESI и сценарием замкнутого сжатия — форма Вселенной определяет её финал.",
-          en: "Compare standard ΛCDM against DESI evolving dark energy and closed recollapse—geometry decides the cosmic finale.",
-          "zh-CN": "对比标准 ΛCDM、DESI 动态暗能量与闭合坍缩方案——宇宙的几何决定了它的终局。",
+          ru: "При положительной кривизне K = +1 геодезическая сетка сворачивается в сферу, а сумма углов треугольника превышает 180°.",
+          en: "At positive curvature K = +1, the geodesic grid closes into a sphere and triangle angles exceed 180°.",
+          "zh-CN": "正曲率 K = +1 时，测地网格闭合为球面，三角形内角和超过180°。",
         },
+        action: { kind: "patch", values: { warpMode: false, curvatureK: 1 } },
       },
     ],
   },
-
   dimensions: {
     mood: "elegy",
     greeting: {
-      ru: "Когда объём сворачивается в лист, мир не исчезает — он застывает навеки в двумерной фреске. Не прикасайтесь к её краю.",
-      en: "When volume folds into a sheet, a world does not vanish—it freezes forever into a flat fresco. Do not touch its edge.",
-      "zh-CN": "当三维空间跌落为平面，世界并未消失——它化作一幅永恒静止的二维画卷。请勿触碰它的边缘。",
+      ru: "Для наблюдателя в четвёртом измерении закрытый сейф открыт насквозь. Двумерная фольга сворачивает объём в плоскую картину.",
+      en: "From a fourth dimension, a sealed vault lies wide open. A dual-vector foil collapses volume into a flat canvas.",
+      "zh-CN": "从四维视角看，封闭保险库毫无遮挡；而二向箔则将立体空间塌缩为平面画卷。",
     },
     hints: [
       {
         id: "dm-4d",
         label: {
-          ru: "Четырёхмерный фрагмент",
-          en: "4D Fragment",
-          "zh-CN": "四维碎片",
+          ru: "Засада на Каплю",
+          en: "4D Droplet vault",
+          "zh-CN": "四维水滴解剖",
         },
         tip: {
-          ru: "Вращайте тессеракт, 24-ячейник или Могилу в плоскости XW — трёхмерное сечение меняет форму прямо на глазах.",
-          en: "Rotate the tesseract, 24-cell, or 4D Tomb in the XW plane—its 3D cross-section transforms before your eyes.",
-          "zh-CN": "在 XW 平面旋转超立方体、二十四胞体或四维魔戒墓地，观察三维截面在眼前重构。",
+          ru: "Срез четвёртой координаты w открывает внутренность Капли без единого пробоя её трёхмерной брони.",
+          en: "Sweeping the fourth coordinate w exposes the Droplet's interior without breaching its 3D shell.",
+          "zh-CN": "滑动第四维坐标 w，无需击穿三维外壳即可直达水滴内部。",
         },
+        action: { kind: "patch", values: { dimMode: "slice4d", dimObject: "vault4d" } },
       },
       {
         id: "dm-foil",
         label: {
-          ru: "Двумерный фольговый лист",
-          en: "Dual-Vector Foil",
-          "zh-CN": "二向箔坍缩",
+          ru: "Двумерный лист",
+          en: "2D Foil collapse",
+          "zh-CN": "二向箔降维",
         },
         tip: {
-          ru: "Перейдите к двумерному коллапсу: среди угасающих орбит на Плутоне ещё хранится гранитный Музей земной цивилизации.",
-          en: "Switch to 2D flattening: beyond the collapsing orbits, Pluto still keeps the granite Earth Civilization Museum.",
-          "zh-CN": "切换至二维化模式：在崩塌的轨道尽头，冥王星上仍矗立着花岗岩地球文明博物馆。",
+          ru: "Планеты и Солнце втягиваются в двумерную плоскость, пока корабль на скорости света успевает уйти за край.",
+          en: "Planets and the Sun flatten into a 2D sheet while a light-speed vessel escapes past the edge.",
+          "zh-CN": "行星与太阳坠入二维平面，唯独光速飞船得以越过逃逸边界。",
         },
+        action: { kind: "patch", values: { dimMode: "flatten2d" } },
       },
     ],
   },
-
   "pocket-universe": {
-    mood: "cosmos",
+    mood: "tea-ceremony",
     greeting: {
-      ru: "Вселенная № 647 — тихий сад вне времени. Я с радостью подам вам чай, гость, пока вы решаете, вернуть ли массу большому миру.",
-      en: "Universe #647 is a quiet garden outside time. I am glad to pour your tea, guest, while you weigh returning its mass.",
-      "zh-CN": "647号小宇宙是时间之外的静谧庭园。客人请用茶，静思是否将质量归还给大宇宙。",
+      ru: "Убежище № 647: тихое поле, ручей, японский дом и врата за горизонт. Возвращатели ждут, вернут ли им массу.",
+      en: "Sanctuary 647: quiet meadow, stream, timber pavilion, and a gate beyond the horizon. The Returners await the mass.",
+      "zh-CN": "647号小宇宙：麦田、溪水、木屋与通向大宇宙的门。归零者正等待质量归还。",
     },
     hints: [
       {
-        id: "pu-647",
+        id: "pu-gate",
         label: {
-          ru: "Портал и экосфера",
-          en: "Portal & Ecosphere",
-          "zh-CN": "门户与生态球",
+          ru: "Закрыть убежище",
+          en: "Keep mass sealed",
+          "zh-CN": "封闭小宇宙",
         },
         tip: {
-          ru: "Загляните сквозь трёхмерную горловину Морриса — Торна внутрь 647-й вселенной: там остались экосфера весом 5 кг и табличка послания.",
-          en: "Peer through the Morris–Thorne throat into Universe #647 to spot the 5 kg ecosphere and the Returners' message tablet.",
-          "zh-CN": "透过莫里斯—索恩虫洞喉部望向647号小宇宙：那里留存着五公斤生态球与归零者留言碑。",
+          ru: "Если удержать массу внутри 647-й, большой Вселенной может не хватить плотности для нового сжатия.",
+          en: "Keeping mass locked inside 647 leaves the parent universe short of the critical density to recollapse.",
+          "zh-CN": "若将质量留在647号内，大宇宙或许会因密度不足而永远膨胀下去。",
         },
+        action: { kind: "patch", values: { pocketMassWithdrawnPct: 32 } },
       },
       {
-        id: "pu-return",
+        id: "pu-mass",
         label: {
-          ru: "Баланс массы",
-          en: "Cosmic Mass Ledger",
-          "zh-CN": "宇宙质量账本",
+          ru: "Вернуть массу",
+          en: "Return the mass",
+          "zh-CN": "归还质量",
         },
         tip: {
-          ru: "Измените долю удержанной массы на пульте: лишь несколько лишних процентов решают, сомкнётся ли космос для нового рождения.",
-          en: "Adjust withheld mass on the control deck: a sliver of missing matter decides whether the cosmos recollapses or drifts cold.",
-          "zh-CN": "在控制台调节截留质量比例：哪怕寥寥几个百分点，也决定大宇宙是重归奇点还是永恒冷寂。",
+          ru: "Возврат вещества через врата восстанавливает критический баланс Ω, оставляя лишь пятиграммовую эко-сферу.",
+          en: "Returning matter through the gate restores the critical Ω balance, leaving only a five-gram ecosphere.",
+          "zh-CN": "将质量送回大宇宙以恢复临界密度 Ω，仅留下五克重的生态球。",
         },
+        action: { kind: "patch", values: { pocketMassWithdrawnPct: 0 } },
       },
     ],
   },
-
   "redemption-time": {
-    mood: "elegy",
+    mood: "cosmos",
     greeting: {
-      ru: "Время помнит всё, что было утрачено. За десятью измерениями Калаби — Яу и рубежом эонов прощание звучит как начало.",
-      en: "Time remembers all that was surrendered. Beyond Calabi–Yau dimensions and conformal aeons, farewell sounds like dawn.",
-      "zh-CN": "时间铭记一切曾被交出之物。在卡拉比—丘十维流形与共形世代的尽头，告别亦是新生。",
+      ru: "Шесть скрытых измерений свёрнуты в многообразие Калаби — Яу. На рубеже эонов время обнуляется и цикл начинается снова.",
+      en: "Six hidden dimensions fold into a Calabi-Yau manifold. At the aeon boundary, conformal time resets the cycle.",
+      "zh-CN": "六个额外维卷曲于卡拉比—丘流形之中；纪元尽头，共形时间重启轮回。",
     },
     hints: [
       {
         id: "rt-cy",
         label: {
-          ru: "Свёрнутые измерения",
-          en: "Compact Dimensions",
-          "zh-CN": "紧致化维度",
+          ru: "Квинтика Калаби-Яу",
+          en: "Calabi-Yau quintic",
+          "zh-CN": "卡拉比-丘五次面",
         },
         tip: {
-          ru: "Исследуйте многообразие Калаби — Яу и сравните его со схемой компактификации: скрытые измерения определяют законы физики.",
-          en: "Inspect the Calabi–Yau manifold alongside compactification: curled-up geometry sets the laws of low-energy physics.",
-          "zh-CN": "观察卡拉比—丘流形与维度紧致化：蜷缩在微观尺度的几何，决定了宏观宇宙的物理定律。",
+          ru: "Двумерный срез квинтики Ферма показывает геометрию шести компактных измерений теории струн.",
+          en: "This 2D slice of the Fermat quintic visualizes the six compactified dimensions of string theory.",
+          "zh-CN": "费马五次曲面的二维切片展示了弦论中六个紧致化维度的几何形态。",
         },
+        action: { kind: "patch", values: { act10View: "calabi-yau" } },
       },
       {
         id: "rt-ccc",
         label: {
-          ru: "Эоны и возвращение",
-          en: "Conformal Aeons",
-          "zh-CN": "共形世代轮回",
+          ru: "Конформные эоны",
+          en: "Conformal aeons",
+          "zh-CN": "共形循环纪元",
         },
         tip: {
-          ru: "Проведите шкалу эонов до конформного сброса энтропии: конец пустой Вселенной становится новой точкой отсчёта.",
-          en: "Advance the aeon slider to the conformal entropy reset: the cold end of one universe seeds the birth of the next.",
-          "zh-CN": "推动世代滑块至共形熵重置之处：一个空寂宇宙的终结，正孕育着下一纪元的曙光。",
+          ru: "В модели Пенроуза остывший эон без массивных частиц конформно стыкуется с новым Большим взрывом.",
+          en: "In Penrose's CCC, a cold massless aeon rescales conformally into the Big Bang of the next.",
+          "zh-CN": "在彭罗斯共形循环宇宙学中，无质量冷寂纪元可平滑衔接为下一场大爆炸。",
         },
+        action: { kind: "patch", values: { act10View: "ccc-aeons", cccProgress: 0.92 } },
       },
     ],
   },

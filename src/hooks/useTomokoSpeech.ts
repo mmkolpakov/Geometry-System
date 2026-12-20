@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { setGlobalVoiceDucking } from "../engine/cosmicAudio";
 import type { Locale } from "../state/observatoryStore";
 
 type TomokoSpeechOptions = {
@@ -7,9 +8,12 @@ type TomokoSpeechOptions = {
   enabled: boolean;
 };
 
-type TomokoSpeechResult = {
+export type TomokoSpeechResult = {
   supported: boolean;
+  hasVoices: boolean;
   active: boolean;
+  status: "ready" | "speaking" | "no-voices";
+  speakNow: (overrideText?: string) => boolean;
   stop: () => void;
 };
 
@@ -91,7 +95,7 @@ function selectVoice(
       bestVoice = voice;
     }
   }
-  return bestVoice;
+  return bestVoice ?? voices[0] ?? null;
 }
 
 export function useTomokoSpeech({
@@ -100,19 +104,17 @@ export function useTomokoSpeech({
   enabled,
 }: TomokoSpeechOptions): TomokoSpeechResult {
   const [supported, setSupported] = useState(false);
+  const [hasVoices, setHasVoices] = useState(false);
   const [active, setActive] = useState(false);
 
   const synthesisRef = useRef<SpeechSynthesis | null>(null);
+  const voicesRef = useRef<readonly SpeechSynthesisVoice[]>([]);
   const utteranceRef = useRef<SpeechSynthesisUtterance | null>(null);
-  const pendingCleanupRef = useRef<(() => void) | null>(null);
   const tokenRef = useRef(0);
   const mountedRef = useRef(false);
 
   const stop = useCallback(() => {
     tokenRef.current += 1;
-    pendingCleanupRef.current?.();
-    pendingCleanupRef.current = null;
-
     const utterance = utteranceRef.current;
     utteranceRef.current = null;
     if (utterance) {
@@ -129,63 +131,49 @@ export function useTomokoSpeech({
     } catch {
       // Ignore synthesis errors
     }
+    setGlobalVoiceDucking(false);
     if (mountedRef.current) setActive(false);
   }, []);
 
-  useEffect(() => {
-    mountedRef.current = true;
-    synthesisRef.current = getSpeechSynthesis();
-    setSupported(synthesisRef.current !== null);
-    return () => {
-      mountedRef.current = false;
-      stop();
-      synthesisRef.current = null;
-    };
-  }, [stop]);
-
-  useEffect(() => {
-    stop();
+  const refreshVoices = useCallback(() => {
     const synthesis = synthesisRef.current;
-    const content = text.trim();
-    if (!enabled || !synthesis || !content) return;
-
-    const token = ++tokenRef.current;
-    const isCurrent = () => mountedRef.current && tokenRef.current === token;
-
-    let timeoutId: number | undefined;
-    let listening = false;
-    let submitted = false;
-
-    function cleanupPending() {
-      if (timeoutId !== undefined) {
-        window.clearTimeout(timeoutId);
-        timeoutId = undefined;
-      }
-      if (listening) {
-        try {
-          synthesis?.removeEventListener("voiceschanged", handleVoicesChanged);
-        } catch {
-          // Safe to ignore
-        }
-        listening = false;
-      }
-      if (pendingCleanupRef.current === cleanupPending) {
-        pendingCleanupRef.current = null;
-      }
+    if (!synthesis) {
+      voicesRef.current = [];
+      if (mountedRef.current) setHasVoices(false);
+      return [] as SpeechSynthesisVoice[];
     }
-
-    function finish() {
-      if (!isCurrent()) return;
-      tokenRef.current += 1;
-      utteranceRef.current = null;
-      cleanupPending();
-      setActive(false);
+    let list: SpeechSynthesisVoice[] = [];
+    try {
+      list = synthesis.getVoices() ?? [];
+    } catch {
+      list = [];
     }
+    voicesRef.current = list;
+    if (mountedRef.current) setHasVoices(list.length > 0);
+    return list;
+  }, []);
 
-    function speak(voices: readonly SpeechSynthesisVoice[]) {
-      if (!isCurrent() || submitted || !synthesis) return;
-      submitted = true;
-      cleanupPending();
+  // Synchronous user-gesture speech trigger (ducks concert music cleanly while speaking)
+  const speakNow = useCallback(
+    (overrideText?: string): boolean => {
+      stop();
+      const synthesis = synthesisRef.current;
+      const content = (overrideText ?? text).trim();
+      if (!synthesis || !content) return false;
+      const voices = voicesRef.current.length > 0 ? voicesRef.current : refreshVoices();
+      if (voices.length === 0) return false;
+
+      const token = ++tokenRef.current;
+      const isCurrent = () => mountedRef.current && tokenRef.current === token;
+
+      const finish = () => {
+        if (!isCurrent()) return;
+        tokenRef.current += 1;
+        utteranceRef.current = null;
+        setGlobalVoiceDucking(false);
+        setActive(false);
+      };
+
       try {
         const utterance = new window.SpeechSynthesisUtterance(content);
         const voice = selectVoice(voices, locale);
@@ -193,52 +181,66 @@ export function useTomokoSpeech({
         if (voice) utterance.voice = voice;
         utterance.rate = 0.94;
         utterance.pitch = 1.02;
-        utterance.volume = 0.9;
+        utterance.volume = 1.0;
         utterance.onstart = () => {
-          if (isCurrent()) setActive(true);
+          if (isCurrent()) {
+            setGlobalVoiceDucking(true);
+            setActive(true);
+          }
         };
         utterance.onend = finish;
         utterance.onerror = finish;
         utteranceRef.current = utterance;
+        setGlobalVoiceDucking(true);
         synthesis.speak(utterance);
+        return true;
       } catch {
         finish();
+        return false;
       }
-    }
+    },
+    [locale, refreshVoices, stop, text],
+  );
 
-    function getVoices(): SpeechSynthesisVoice[] {
+  useEffect(() => {
+    mountedRef.current = true;
+    const synthesis = getSpeechSynthesis();
+    synthesisRef.current = synthesis;
+    setSupported(synthesis !== null);
+    refreshVoices();
+    const retryTimer = window.setTimeout(refreshVoices, VOICE_LOAD_TIMEOUT_MS);
+    try {
+      synthesis?.addEventListener("voiceschanged", refreshVoices);
+    } catch {
+      // Safe fallback
+    }
+    return () => {
+      mountedRef.current = false;
+      window.clearTimeout(retryTimer);
       try {
-        return synthesis?.getVoices() ?? [];
+        synthesis?.removeEventListener("voiceschanged", refreshVoices);
       } catch {
-        return [];
+        // Safe fallback
       }
+      stop();
+      synthesisRef.current = null;
+    };
+  }, [refreshVoices, stop]);
+
+  useEffect(() => {
+    if (!enabled) {
+      stop();
+      return;
     }
+    if (!hasVoices) return;
+    speakNow(text);
+  }, [enabled, hasVoices, locale, speakNow, stop, text]);
 
-    function handleVoicesChanged() {
-      if (!isCurrent() || submitted) return;
-      const voices = getVoices();
-      if (voices.length > 0) speak(voices);
-    }
+  const status: TomokoSpeechResult["status"] = active
+    ? "speaking"
+    : hasVoices
+      ? "ready"
+      : "no-voices";
 
-    const voices = getVoices();
-    if (voices.length > 0) {
-      speak(voices);
-    } else {
-      pendingCleanupRef.current = cleanupPending;
-      try {
-        synthesis.addEventListener("voiceschanged", handleVoicesChanged);
-        listening = true;
-      } catch {
-        // Fallback timeout below
-      }
-      timeoutId = window.setTimeout(() => {
-        if (isCurrent()) speak(getVoices());
-      }, VOICE_LOAD_TIMEOUT_MS);
-      handleVoicesChanged();
-    }
-
-    return cleanupPending;
-  }, [enabled, locale, text, stop]);
-
-  return { supported, active, stop };
+  return { supported, hasVoices, active, status, speakNow, stop };
 }

@@ -50,7 +50,7 @@ import type {
 } from "./types";
 
 const MAX_DPR = 1.5;
-const APP_VERSION = "33.11.0";
+const APP_VERSION = "33.12.0";
 const MAX_RENDER_PIXELS_HW = 2_600_000;
 const MAX_RENDER_PIXELS_SW = 1_200_000;
 const FRAME_RING_LEN = 60;
@@ -634,9 +634,7 @@ export class ObservatoryEngine {
       return;
     }
 
-    for (const ctrl of this.controllers.values()) {
-      ctrl.group.visible = false;
-    }
+    // Keep currently visible act rendered until incoming lazy scene resolves (prevents black-screen flashes on switch)
     void this.preloadAct(act)
       .then((loaded) => {
         if (!this.disposed && this.lastAct === act) {
@@ -1051,9 +1049,21 @@ export class ObservatoryEngine {
     labels.length = 0;
     this.frameProjectedAnchorCount = 0;
     if (active) {
-      active.update(dt, this.elapsedSec, state, this.ctx, labels);
+      try {
+        active.update(dt, this.elapsedSec, state, this.ctx, labels);
+      } catch (err) {
+        console.warn(`[Ephemeris] Scene update error in "${state.act}":`, err);
+      }
       if (!xrPresenting) {
         this.cameraRig.update(camDt, active, state);
+        if (
+          !Number.isFinite(this.camera.position.x) ||
+          !Number.isFinite(this.camera.position.y) ||
+          !Number.isFinite(this.camera.position.z) ||
+          !Number.isFinite(this.cameraRig.controls.target.x)
+        ) {
+          this.cameraRig.applyPreset(active.camera, true);
+        }
       }
     }
     if (xrPresenting) {

@@ -43,7 +43,7 @@ import {
 import { ORBIT_LINE_FRAGMENT, ORBIT_LINE_VERTEX } from "../../shaders/sky";
 import { createSolarProminenceLoops } from "../../shaders/star";
 
-const MOON_ORBIT_SEGS = 72;
+const MOON_ORBIT_SEGS = 128;
 const PLANET_SPIN_RATES: Readonly<Record<string, number>> = {
   mercury: 0.017,
   venus: -0.004,
@@ -107,10 +107,10 @@ export class SolarPlanetBuilder {
   private hildaBeltMesh: THREE.InstancedMesh | null = null;
   private trojanBeltMesh: THREE.InstancedMesh | null = null;
   private kuiperBeltMesh: THREE.InstancedMesh | null = null;
-  private asteroidSeeds: { aAu: number; angle: number; yOff: number; scale: number; omega: number }[] = [];
+  private asteroidSeeds: { aAu: number; e: number; incRad: number; nodeRad: number; argPeriRad: number; angle: number; scale: number; omega: number }[] = [];
   private hildaSeeds: { aAu: number; relAngle: number; yOff: number; scale: number }[] = [];
-  private trojanSeeds: { aAu: number; lAngleOffset: number; yOff: number; scale: number }[] = [];
-  private kuiperSeeds: { aAu: number; angle: number; yOff: number; scale: number; omega: number }[] = [];
+  private trojanSeeds: { aAu: number; lAngleOffset: number; libAmp: number; libPhase: number; yOff: number; scale: number }[] = [];
+  private kuiperSeeds: { aAu: number; e: number; incRad: number; nodeRad: number; argPeriRad: number; angle: number; scale: number; omega: number }[] = [];
   private solarOrbits = new Map<string, THREE.Line>();
   private cometOrbits = new Map<string, THREE.Line>();
   private orbitsVisible = true;
@@ -357,6 +357,8 @@ export class SolarPlanetBuilder {
         object: root,
         flyDist: (physical) => {
           const r = getPlanetVisualRadius(body.id, body.radiusKm, cfg.radius, physical);
+          if (body.id === "sun") return physical ? r * 3.1 : r * 2.85;
+          if (body.id === "jupiter") return physical ? Math.max(0.024, r * 3.2) : r * 3.15;
           if (body.id === "saturn") return physical ? r * 4.8 : r * 4.5;
           return physical ? Math.max(0.022, r * 3.8) : Math.max(0.28, cfg.radius * 4.2);
         },
@@ -526,6 +528,8 @@ export class SolarPlanetBuilder {
       }
     }
 
+    // Guarantee exact closed-loop vertex closure so nodal precession never leaves a visible orbit seam/stub
+    posAttr.setXYZ(segs, posAttr.getX(0), posAttr.getY(0), posAttr.getZ(0));
     posAttr.needsUpdate = true;
     line.geometry.computeBoundingSphere();
   }
@@ -582,7 +586,7 @@ export class SolarPlanetBuilder {
       });
     }
 
-    // 1. Main Asteroid Belt (1200 bodies between 4:1..2:1 Kirkwood gaps via area-weighted sampling)
+    // 1. Main Asteroid Belt (1200 bodies on true 3D inclined elliptical Keplerian orbits respecting 4:1..2:1 Kirkwood gaps)
     const mainCount = 1200;
     this.asteroidBeltMesh = new THREE.InstancedMesh(
       beltGeo,
@@ -595,21 +599,30 @@ export class SolarPlanetBuilder {
       const h1 = hashIndex(i + 7, 1);
       const h2 = hashIndex(i + 7, 2);
       const h3 = hashIndex(i + 7, 3);
+      const h4 = hashIndex(i + 7, 4);
+      const h5 = hashIndex(i + 7, 5);
       const aAu = sampleMainBeltSemiMajorAu(h1);
+      // Authentic Main Belt eccentricity (Rayleigh-like 0.02..0.20) & inclination (0..15 deg)
+      const e = 0.02 + 0.18 * h4 * h4;
+      const incRad = (0.015 + 0.245 * h3 * h3) * (i % 2 === 0 ? 1 : -1);
       this.asteroidSeeds.push({
         aAu,
+        e,
+        incRad,
+        nodeRad: h5 * Math.PI * 2,
+        argPeriRad: hashIndex(i + 7, 6) * Math.PI * 2,
         angle: h2 * Math.PI * 2,
-        yOff: (h3 - 0.5) * 0.28,
         scale: 0.0095 + (i % 6) * 0.0030,
         omega: (Math.PI * 2) / Math.pow(aAu, 1.5),
       });
-      const specIdx = i % 5;
-      if (specIdx === 0 || specIdx === 1) {
-        colTmp.setRGB(0.58 + h1 * 0.14, 0.50 + h1 * 0.12, 0.41 + h1 * 0.09);
-      } else if (specIdx === 4) {
-        colTmp.setRGB(0.52 + h1 * 0.16, 0.54 + h1 * 0.16, 0.58 + h1 * 0.16);
+      // Spectral zoning: inner belt S-type silicate -> outer belt C-type carbonaceous + M-type metallic
+      const outerMix = THREE.MathUtils.smoothstep(aAu, 2.35, 3.05);
+      if (i % 12 === 0) {
+        colTmp.setRGB(0.56 + h1 * 0.14, 0.58 + h1 * 0.14, 0.62 + h1 * 0.14);
+      } else if (h4 > outerMix) {
+        colTmp.setRGB(0.60 + h1 * 0.12, 0.51 + h1 * 0.10, 0.42 + h1 * 0.08);
       } else {
-        colTmp.setRGB(0.34 + h1 * 0.10, 0.35 + h1 * 0.10, 0.38 + h1 * 0.10);
+        colTmp.setRGB(0.32 + h1 * 0.10, 0.34 + h1 * 0.10, 0.37 + h1 * 0.10);
       }
       this.asteroidBeltMesh.setColorAt(i, colTmp);
     }
@@ -655,10 +668,12 @@ export class SolarPlanetBuilder {
       const h2 = hashIndex(i + 401, 2);
       const h3 = hashIndex(i + 401, 3);
       const branch = i % 2 === 0 ? Math.PI / 3 : -Math.PI / 3;
-      const lSpread = (h1 + h2 - 1.0) * 0.32;
+      const lSpread = (h1 + h2 - 1.0) * 0.28;
       this.trojanSeeds.push({
-        aAu: 5.204 + (h2 - 0.5) * 0.34,
+        aAu: 5.204 + (h2 - 0.5) * 0.30,
         lAngleOffset: branch + lSpread,
+        libAmp: 0.08 + hashIndex(i + 401, 4) * 0.11,
+        libPhase: hashIndex(i + 401, 5) * Math.PI * 2,
         yOff: (h3 - 0.5) * 0.38,
         scale: 0.011 + (i % 5) * 0.003,
       });
@@ -692,10 +707,17 @@ export class SolarPlanetBuilder {
         yAmp = 1.45;
         colTmp.setRGB(0.76, 0.68, 0.62);
       }
+      const h4 = hashIndex(i + 101, 14);
+      const h5 = hashIndex(i + 101, 15);
+      const eK = i < 155 ? 0.12 + h4 * 0.16 : i < 496 ? 0.02 + h4 * 0.08 : 0.18 + h4 * 0.24;
+      const incK = (yAmp * 0.18) * (0.2 + 0.8 * h3) * (i % 2 === 0 ? 1 : -1);
       this.kuiperSeeds.push({
         aAu,
+        e: eK,
+        incRad: incK,
+        nodeRad: h5 * Math.PI * 2,
+        argPeriRad: hashIndex(i + 101, 16) * Math.PI * 2,
         angle: h2 * Math.PI * 2,
-        yOff: (h3 - 0.5) * yAmp,
         scale: 0.013 + (i % 5) * 0.0038,
         omega: (Math.PI * 2) / Math.pow(aAu, 1.5),
       });
@@ -812,6 +834,7 @@ export class SolarPlanetBuilder {
       const pts = trail.points.map((p) =>
         solarScalePoint(p.x, p.y, p.z, physical, pTmp).clone(),
       );
+      if (pts.length > 1) pts[pts.length - 1].copy(pts[0]);
       const body = SYSTEM_BODIES.solar.find((b) => b.id === trail.id);
       const line = new THREE.Line(
         new THREE.BufferGeometry().setFromPoints(pts),
@@ -834,6 +857,7 @@ export class SolarPlanetBuilder {
     const plutoPts = plutoTrailAu().map((p) =>
       solarScalePoint(p.x, p.y, p.z, physical, pTmp).clone(),
     );
+    if (plutoPts.length > 1) plutoPts[plutoPts.length - 1].copy(plutoPts[0]);
     const plutoLine = new THREE.Line(
       new THREE.BufferGeometry().setFromPoints(plutoPts),
       new THREE.ShaderMaterial({
@@ -980,7 +1004,7 @@ export class SolarPlanetBuilder {
 
   private layoutBeltInstances(
     mesh: THREE.InstancedMesh | null,
-    seeds: { aAu: number; angle: number; yOff: number; scale: number; omega: number }[],
+    seeds: { aAu: number; e: number; incRad: number; nodeRad: number; argPeriRad: number; angle: number; scale: number; omega: number }[],
     physical: boolean,
     deltaYr: number,
   ): void {
@@ -989,10 +1013,25 @@ export class SolarPlanetBuilder {
     const scaleFactor = physical ? 0.22 : 1.0;
     for (let i = 0; i < seeds.length; i++) {
       const s = seeds[i];
-      const rVis = solarScaleRadius(s.aAu, physical);
-      const a = s.angle + deltaYr * s.omega;
-      d.position.set(Math.cos(a) * rVis, s.yOff * scaleFactor, -Math.sin(a) * rVis);
-      d.rotation.set(i * 0.5 + deltaYr * 0.4, a, i * 0.3);
+      // Fast 1-step Newton Kepler solver for authentic inclined elliptical belt orbits
+      const M = s.angle + deltaYr * s.omega;
+      const E = M + s.e * Math.sin(M) + 0.5 * s.e * s.e * Math.sin(2 * M);
+      const xOrb = s.aAu * (Math.cos(E) - s.e);
+      const yOrb = s.aAu * Math.sqrt(Math.max(0.01, 1 - s.e * s.e)) * Math.sin(E);
+      const cosW = Math.cos(s.argPeriRad);
+      const sinW = Math.sin(s.argPeriRad);
+      const x1 = xOrb * cosW - yOrb * sinW;
+      const y1 = xOrb * sinW + yOrb * cosW;
+      const cosI = Math.cos(s.incRad);
+      const sinI = Math.sin(s.incRad);
+      const y2 = y1 * cosI;
+      const zEcl = y1 * sinI;
+      const cosO = Math.cos(s.nodeRad);
+      const sinO = Math.sin(s.nodeRad);
+      const xEcl = x1 * cosO - y2 * sinO;
+      const yEcl = x1 * sinO + y2 * cosO;
+      solarScalePoint(xEcl, yEcl, zEcl, physical, d.position);
+      d.rotation.set(i * 0.5 + deltaYr * 0.4, M, i * 0.3);
       d.scale.set(
         s.scale * scaleFactor,
         s.scale * 0.72 * scaleFactor,
@@ -1004,14 +1043,17 @@ export class SolarPlanetBuilder {
     mesh.instanceMatrix.needsUpdate = true;
   }
 
-  private layoutTrojans(physical: boolean, jupAngle: number): void {
+  private layoutTrojans(physical: boolean, jupAngle: number, deltaYr = 0): void {
     const scaleFactor = physical ? 0.22 : 1.0;
     const d = this.dummy;
+    // Authentic ~148-yr libration cycle around Jupiter L4/L5 Lagrange equilibria
+    const libOmega = (Math.PI * 2) / 148;
     if (this.trojanBeltMesh && this.trojanSeeds.length > 0) {
       for (let i = 0; i < this.trojanSeeds.length; i++) {
         const s = this.trojanSeeds[i];
-        const rVis = solarScaleRadius(s.aAu, physical);
-        const a = jupAngle + s.lAngleOffset;
+        const lib = s.libAmp * Math.sin(deltaYr * libOmega + s.libPhase);
+        const rVis = solarScaleRadius(s.aAu + lib * 0.22, physical);
+        const a = jupAngle + s.lAngleOffset + lib;
         d.position.set(Math.cos(a) * rVis, s.yOff * scaleFactor, -Math.sin(a) * rVis);
         d.rotation.set(i * 0.4, a, i * 0.25);
         d.scale.set(s.scale * scaleFactor, s.scale * 0.76 * scaleFactor, s.scale * 1.1 * scaleFactor);

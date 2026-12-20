@@ -101,7 +101,7 @@ export function HudInspector({
       data-hud-role="inspector"
       data-testid="observatory-inspector"
       aria-label={tomokoUi.controlsHeading}
-      className="obs-panel pointer-events-auto flex max-h-[46dvh] w-full min-w-0 max-w-full flex-col overflow-hidden rounded-2xl p-3 text-ink-primary md:max-h-full md:w-[292px] md:p-3.5 lg:w-[324px] xl:w-[344px]"
+      className="obs-panel pointer-events-auto flex max-h-[46dvh] w-full min-w-0 max-w-full flex-col overflow-hidden rounded-2xl p-3 text-ink-primary md:max-h-full md:w-[280px] md:p-3 lg:w-[300px] xl:w-[316px]"
     >
       {/* Control Deck Header */}
       <div className="flex shrink-0 items-start justify-between gap-2">

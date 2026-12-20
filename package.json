@@ -1,9 +1,20 @@
 {
   "name": "ephemeris-observatory",
   "private": true,
-  "version": "33.11.0",
+  "version": "33.12.0",
   "license": "AGPL-3.0-or-later",
-  "author": "Maksim Kolpakov <mkolpakov2002@yandex.ru>",
+  "author": "Maksim Maksimovich Kolpakov <mkolpakov2002@yandex.ru>",
+  "contributors": [
+    {
+      "name": "Maksim Maksimovich Kolpakov (Колпаков Максим Максимович)",
+      "email": "mkolpakov2002@yandex.ru",
+      "affiliation": "Scientific Programming Centre (SPC), Moscow Institute of Physics and Technology (MIPT), Dolgoprudny"
+    },
+    {
+      "name": "Fedor Maksimovich Kolpakov (Колпаков Фёдор Максимович)",
+      "affiliation": "Physics and Mathematics Lyceum No. 5, Dolgoprudny (Физмат лицей № 5, г. Долгопрудный)"
+    }
+  ],
   "type": "module",
   "scripts": {
     "dev": "vite --host 0.0.0.0",

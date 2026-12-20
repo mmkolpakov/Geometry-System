@@ -116,6 +116,12 @@ function scheduleCosineFade(
   }
 }
 
+const voiceDuckListeners = new Set<(ducked: boolean) => void>();
+
+export function setGlobalVoiceDucking(ducked: boolean): void {
+  for (const fn of voiceDuckListeners) fn(ducked);
+}
+
 export class CosmicAudioEngine implements VoiceHost {
   private audioCtx: AudioContext | null = null;
   ctx!: AudioContext;
@@ -144,6 +150,14 @@ export class CosmicAudioEngine implements VoiceHost {
 
   private enabled = false;
   private volume = 0.52;
+  private voiceDuckMultiplier = 1.0;
+  private readonly onGlobalVoiceDuck = (ducked: boolean): void => {
+    this.setVoiceDucking(ducked);
+  };
+
+  constructor() {
+    voiceDuckListeners.add(this.onGlobalVoiceDuck);
+  }
   private theme: AudioThemeId = "auto";
   private currentAct: AudioTrackId = "red-coast";
   private tension01 = 0.25;
@@ -165,7 +179,19 @@ export class CosmicAudioEngine implements VoiceHost {
   private gestureRecoveryArmed = false;
 
   private masterGainTarget(): number {
-    return this.volume <= 0.001 ? 0.0001 : Math.pow(this.volume, 1.8) * 0.78;
+    return this.volume <= 0.001
+      ? 0.0001
+      : Math.pow(this.volume, 1.8) * 0.78 * this.voiceDuckMultiplier;
+  }
+
+  setVoiceDucking(ducked: boolean): void {
+    const next = ducked ? 0.22 : 1.0;
+    if (Math.abs(this.voiceDuckMultiplier - next) < 1e-3) return;
+    this.voiceDuckMultiplier = next;
+    if (!this.audioCtx || !this.masterGain || !this.enabled || document.hidden) return;
+    const now = this.audioCtx.currentTime;
+    cancelAndHoldParam(this.masterGain.gain, now);
+    this.masterGain.gain.setTargetAtTime(this.masterGainTarget(), now, ducked ? 0.06 : 0.14);
   }
 
   private tryResumeContext = (): void => {
@@ -1328,6 +1354,7 @@ export class CosmicAudioEngine implements VoiceHost {
   }
 
   dispose(): void {
+    voiceDuckListeners.delete(this.onGlobalVoiceDuck);
     this.enabled = false;
     this.stepCount = 0;
     this.prevLeadHz = 0;

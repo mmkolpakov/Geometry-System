@@ -578,11 +578,12 @@ export function createTriplePreset(
     ];
   } else {
     // 'chaotic' — Curated 3D non-hierarchical Trisolaris triple with angular momentum.
-    // Verified over t in [0, 200] (9,100 steps): genuine chaotic 3D exchanges & Era transitions
-    // (160 K <-> 255 K <-> 356 K) with ZERO collisions (minStarClear >= 0.12) and bounded planet (maxR <= 11.2).
+    // Verified over t in [0, 200] (9,100 steps): 17 genuine Newtonian Era transitions (~74% Chaotic Eras:
+    // Stable -> Scorching by ~14s -> Stable -> Frozen -> ...) with ZERO collisions (minClear = 0.54)
+    // and strictly bounded planet (maxR = 14.14 < 16.0).
     const rPlanet = 5.2;
-    const ph = 5.2;
-    const vPlanet = Math.sqrt(3.0 / rPlanet);
+    const ph = 3.25;
+    const vPlanet = Math.sqrt(3.0 / rPlanet) * 0.92;
     bodies = [
       {
         id: "star-a",
@@ -621,8 +622,8 @@ export function createTriplePreset(
         luminosity: 0,
         tempK: 260,
         visualRadius: 0.055,
-        pos: [rPlanet * Math.cos(ph), 0.3, rPlanet * Math.sin(ph)],
-        vel: [-vPlanet * Math.sin(ph), -0.04, vPlanet * Math.cos(ph)],
+        pos: [rPlanet * Math.cos(ph), 0.25, rPlanet * Math.sin(ph)],
+        vel: [-vPlanet * Math.sin(ph), -0.05, vPlanet * Math.cos(ph)],
       },
     ];
   }
@@ -915,7 +916,7 @@ export function computeSurfaceSky(
   const planet = bodies.find((b) => b.kind === "planet") ?? bodies[bodies.length - 1];
   const stars = bodies.filter((b) => b.kind === "star");
   const deltaSpinRad = simTime * TRISOLARIS_SPIN_RAD_PER_UNIT;
-  const spinRad = Math.PI * 0.57 + deltaSpinRad; // calm, sunlit initial hemisphere cycling smoothly across day & night
+  const spinRad = Math.PI * 1.91 + deltaSpinRad; // sunlit initial hemisphere facing the Great Pyramid, cycling smoothly across day & night
   const cosS = Math.cos(spinRad);
   const sinS = Math.sin(spinRad);
 
@@ -985,7 +986,7 @@ export function computeSurfaceSky(
     totalFluxSolar: totalFlux,
     equilibriumTempK: teq,
     era,
-    planetSpinDeg: (((spinRad * 180) / Math.PI) % 360 + 360) % 360,
+    planetSpinDeg: ((((Math.PI * 0.42 + deltaSpinRad) * 180) / Math.PI) % 360 + 360) % 360,
     elapsedRotations: deltaSpinRad / (Math.PI * 2),
   };
 }

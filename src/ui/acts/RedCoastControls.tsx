@@ -182,20 +182,7 @@ export function RedCoastControls({
         <div className="grid grid-cols-3 gap-1">
           {SOLAR_ERAS_META.map(({ id, testId }) => {
             const active = solarEra === id;
-            const resolveEraFallbackBody = (nextEra: SolarEra): string | undefined => {
-    const nextAllowed: readonly string[] = [
-      ...TARGET_ORDER,
-      ...(nextEra === "real-2026" ? REAL_2026_TARGETS : []),
-      ...(nextEra === "crisis-deterrence" ? CRISIS_TARGETS : []),
-      ...(nextEra === "bunker-era" ? BUNKER_TARGETS : []),
-    ];
-    if (nextAllowed.includes(selectedSolarBody)) return undefined;
-    if (nextEra === "bunker-era") return "bunker-jupiter";
-    if (nextEra === "crisis-deterrence") return "space-elevator";
-    return "earth";
-  };
-
-  return (
+            return (
               <button
                 key={id}
                 type="button"
@@ -218,7 +205,7 @@ export function RedCoastControls({
           })}
         </div>
         <SliderControl
-          label={locale === "ru" ? "Год (эфемерида)" : locale === "zh-CN" ? "纪元年" : "Epoch Year"}
+          label={locale === "ru" ? "Год" : locale === "zh-CN" ? "年份" : "Year"}
           valueText={
             locale === "ru"
               ? `${Math.round(2000 + solarYears)} г.`
@@ -238,28 +225,6 @@ export function RedCoastControls({
             setSolarTimeline(nextYears, nextEra, fallbackBody);
           }}
         />
-        <div className="flex gap-1">
-          {[
-            { ce: 2026, era: "real-2026" as SolarEra, years: SOLAR_ERA_DEFAULT_YEARS["real-2026"] },
-            { ce: 2208, era: "crisis-deterrence" as SolarEra, years: SOLAR_ERA_DEFAULT_YEARS["crisis-deterrence"] },
-            { ce: 2368, era: "bunker-era" as SolarEra, years: SOLAR_ERA_DEFAULT_YEARS["bunker-era"] },
-          ].map((m) => (
-            <button
-              key={m.ce}
-              type="button"
-              onClick={() => {
-                setSolarTimeline(m.years, m.era, resolveEraFallbackBody(m.era));
-              }}
-              className={`flex-1 rounded border px-1.5 py-0.5 font-mono-tabular text-[10px] transition ${
-                Math.abs(2000 + solarYears - m.ce) < 4
-                  ? "border-cyan/60 bg-cyan/15 text-cyan-bright"
-                  : "border-white/10 bg-white/4 text-ink-muted hover:text-ink-primary"
-              }`}
-            >
-              {m.ce}
-            </button>
-          ))}
-        </div>
       </div>
 
       {/* Real 2026 Orbital Strip */}
@@ -395,31 +360,67 @@ export function RedCoastControls({
         </button>
       </div>
 
-      {/* Framing Presets */}
-      <div className="grid grid-cols-2 gap-1">
-        {(
-          [
-            { id: "inner", label: ui.frameInner },
-            { id: "earth", label: ui.frameEarth },
-            { id: "outer", label: ui.frameOuter },
-            { id: "full", label: ui.frameFull },
-          ] as { id: SolarFramePreset; label: string }[]
-        ).map((fr) => (
+      {/* Live Surface / Atmosphere Close-Ups & System Framing */}
+      <div className="space-y-1">
+        <div className="grid grid-cols-2 gap-1">
           <button
-            key={fr.id}
             type="button"
-            data-testid={`solar-frame-${fr.id}`}
-            aria-pressed={solarFramePreset === fr.id}
-            onClick={() => requestSolarFrame(fr.id)}
+            data-testid="solar-live-sun"
+            aria-pressed={selectedSolarBody === "sun" && !solarFramePreset}
+            onClick={() => {
+              patch({ selectedSolarBody: "sun", solarFramePreset: null });
+              requestFlyToSelected();
+            }}
             className={`min-w-0 rounded-lg border px-2 py-1 text-[11px] leading-snug font-medium transition ${
-              solarFramePreset === fr.id
-                ? "border-cyan/60 bg-cyan/15 text-cyan-bright"
-                : "border-white/12 bg-white/4 text-ink-secondary hover:bg-white/10 hover:text-white"
+              selectedSolarBody === "sun" && !solarFramePreset
+                ? "border-amber/70 bg-amber/18 text-amber-bright"
+                : "border-amber/25 bg-amber/6 text-amber-bright/90 hover:bg-amber/14"
             }`}
           >
-            {fr.label}
+            {locale === "ru" ? "Солнце крупно" : locale === "zh-CN" ? "太阳近景" : "Sun close-up"}
           </button>
-        ))}
+          <button
+            type="button"
+            data-testid="solar-live-jupiter"
+            aria-pressed={selectedSolarBody === "jupiter" && !solarFramePreset}
+            onClick={() => {
+              patch({ selectedSolarBody: "jupiter", solarFramePreset: null });
+              requestFlyToSelected();
+            }}
+            className={`min-w-0 rounded-lg border px-2 py-1 text-[11px] leading-snug font-medium transition ${
+              selectedSolarBody === "jupiter" && !solarFramePreset
+                ? "border-amber/70 bg-amber/18 text-amber-bright"
+                : "border-amber/25 bg-amber/6 text-amber-bright/90 hover:bg-amber/14"
+            }`}
+          >
+            {locale === "ru" ? "Юпитер крупно" : locale === "zh-CN" ? "木星近景" : "Jupiter close-up"}
+          </button>
+        </div>
+        <div className="grid grid-cols-2 gap-1">
+          {(
+            [
+              { id: "inner", label: ui.frameInner },
+              { id: "earth", label: ui.frameEarth },
+              { id: "outer", label: ui.frameOuter },
+              { id: "full", label: ui.frameFull },
+            ] as { id: SolarFramePreset; label: string }[]
+          ).map((fr) => (
+            <button
+              key={fr.id}
+              type="button"
+              data-testid={`solar-frame-${fr.id}`}
+              aria-pressed={solarFramePreset === fr.id}
+              onClick={() => requestSolarFrame(fr.id)}
+              className={`min-w-0 rounded-lg border px-2 py-1 text-[11px] leading-snug font-medium transition ${
+                solarFramePreset === fr.id
+                  ? "border-cyan/60 bg-cyan/15 text-cyan-bright"
+                  : "border-white/12 bg-white/4 text-ink-secondary hover:bg-white/10 hover:text-white"
+              }`}
+            >
+              {fr.label}
+            </button>
+          ))}
+        </div>
       </div>
 
       {solarEra === "crisis-deterrence" && (
@@ -455,34 +456,43 @@ export function RedCoastControls({
         </button>
       )}
 
-      <div className="space-y-1.5">
-        <SliderControl
-          label={ui.solarSpeedLabel}
-          valueText={`${solarSpeed < 10 ? solarSpeed.toFixed(1) : Math.round(solarSpeed)} ${locale === "ru" ? "сут/с" : locale === "zh-CN" ? "天/秒" : "d/s"}`}
-          min={0.5}
-          max={120}
-          step={0.5}
-          value={solarSpeed}
-          onChange={(v) => patch({ solarSpeed: v })}
-        />
-        <div className="flex gap-1.5">
-          {[1, 12, 60].map((preset) => (
-            <button
-              key={preset}
-              type="button"
-              aria-pressed={Math.abs(solarSpeed - preset) < 0.25}
-              onClick={() => patch({ solarSpeed: preset })}
-              className={`flex-1 rounded-lg border px-2 py-1 text-[11px] font-mono-tabular transition ${
-                Math.abs(solarSpeed - preset) < 0.25
-                  ? "border-amber/60 bg-amber/15 text-amber-bright"
-                  : "border-white/12 bg-white/4 text-ink-secondary hover:bg-white/10"
-              }`}
-            >
-              {preset} {locale === "ru" ? "сут/с" : locale === "zh-CN" ? "天/秒" : "d/s"}
-            </button>
-          ))}
+      <details className="obs-card rounded-xl px-2.5 py-2">
+        <summary className="cursor-pointer select-none text-[11px] font-medium text-ink-secondary hover:text-white">
+          {ui.solarSpeedLabel}:{" "}
+          <span className="font-mono-tabular text-amber">
+            {solarSpeed < 10 ? solarSpeed.toFixed(1) : Math.round(solarSpeed)}{" "}
+            {locale === "ru" ? "сут/с" : locale === "zh-CN" ? "天/秒" : "d/s"}
+          </span>
+        </summary>
+        <div className="mt-2 space-y-1.5">
+          <SliderControl
+            label={ui.solarSpeedLabel}
+            valueText={`${solarSpeed < 10 ? solarSpeed.toFixed(1) : Math.round(solarSpeed)} ${locale === "ru" ? "сут/с" : locale === "zh-CN" ? "天/秒" : "d/s"}`}
+            min={0.5}
+            max={120}
+            step={0.5}
+            value={solarSpeed}
+            onChange={(v) => patch({ solarSpeed: v })}
+          />
+          <div className="flex gap-1.5">
+            {[1, 12, 60].map((preset) => (
+              <button
+                key={preset}
+                type="button"
+                aria-pressed={Math.abs(solarSpeed - preset) < 0.25}
+                onClick={() => patch({ solarSpeed: preset })}
+                className={`flex-1 rounded-lg border px-2 py-1 text-[11px] font-mono-tabular transition ${
+                  Math.abs(solarSpeed - preset) < 0.25
+                    ? "border-amber/60 bg-amber/15 text-amber-bright"
+                    : "border-white/12 bg-white/4 text-ink-secondary hover:bg-white/10"
+                }`}
+              >
+                {preset} {locale === "ru" ? "сут/с" : locale === "zh-CN" ? "天/秒" : "d/s"}
+              </button>
+            ))}
+          </div>
         </div>
-      </div>
+      </details>
 
       {lightPulseActive && (
         <div className="obs-card flex items-center justify-between rounded-xl px-3 py-1.5 font-mono-tabular text-xs">

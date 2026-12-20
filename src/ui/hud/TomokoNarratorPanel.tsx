@@ -1,8 +1,9 @@
-import { ChevronDown, ChevronUp, ExternalLink, MessageCircle, Volume2, VolumeX, X } from "lucide-react";
+import { ChevronDown, ChevronUp, ExternalLink, Eye, Volume2, VolumeX, X } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useShallow } from "zustand/react/shallow";
 import { OBSERVATORY_ACTS } from "../../content/acts";
 import {
+  runTomokoHintAction,
   TOMOKO_ACT_GUIDES,
   TOMOKO_UI,
   type TomokoMood,
@@ -55,6 +56,7 @@ export function TomokoNarratorPanel() {
 
   const [activeHintIdx, setActiveHintIdx] = useState<number | null>(null);
   const [speaking, setSpeaking] = useState(true);
+  const [voiceNotice, setVoiceNotice] = useState(false);
   const [voiceEnabled, setVoiceEnabled] = useState(
     () => readStringStorage("ephemeris:tomoko:voice") === "1",
   );
@@ -93,9 +95,22 @@ export function TomokoNarratorPanel() {
   const isSpeakingNow = speaking || speech.active;
   const toggleVoice = () => {
     const next = !voiceEnabled;
+    if (next && !speech.hasVoices) {
+      setVoiceEnabled(false);
+      writeStringStorage("ephemeris:tomoko:voice", "0");
+      setVoiceNotice(true);
+      window.setTimeout(() => setVoiceNotice(false), 4200);
+      return;
+    }
+    setVoiceNotice(false);
     setVoiceEnabled(next);
     writeStringStorage("ephemeris:tomoko:voice", next ? "1" : "0");
-    if (!next) speech.stop();
+    if (next) {
+      // Synchronous user-gesture invocation prevents browser autoplay block
+      speech.speakNow(spokenText);
+    } else {
+      speech.stop();
+    }
   };
 
   return (
@@ -104,7 +119,7 @@ export function TomokoNarratorPanel() {
       data-hud-role="tomoko"
       data-testid="tomoko-narrator-panel"
       aria-label={tomokoUi.name}
-      className="obs-panel pointer-events-auto flex max-h-[50dvh] w-full min-w-0 max-w-full flex-col overflow-hidden rounded-2xl p-3 text-ink-primary md:max-h-full md:w-[300px] md:p-3.5 lg:w-[336px] xl:w-[356px]"
+      className="obs-panel pointer-events-auto flex max-h-[50dvh] w-full min-w-0 max-w-full flex-col overflow-hidden rounded-2xl p-3 text-ink-primary md:max-h-full md:w-[286px] md:p-3 lg:w-[308px] xl:w-[324px]"
     >
       {/* Living Portrait + Persona Header */}
       <div className="flex shrink-0 items-center gap-3">
@@ -198,17 +213,35 @@ export function TomokoNarratorPanel() {
         tabIndex={0}
         className="obs-scroll mt-2.5 min-h-0 flex-1 space-y-2.5 overflow-y-auto overscroll-contain pr-1 text-sm leading-relaxed focus-visible:outline-2 focus-visible:outline-amber"
       >
-        {/* Tomoko Spoken Line */}
+        {/* Tomoko Spoken Line (direct voice, zero redundant role badge) */}
         <blockquote
           data-testid="tomoko-speech"
           aria-live="polite"
           className={`rounded-xl border px-3 py-2 text-xs leading-relaxed text-ink-primary ${MOOD_ACCENTS[guide.mood]}`}
         >
-          <span className="mb-0.5 flex items-center gap-1.5 text-[10px] font-semibold tracking-wider uppercase text-amber-bright">
-            <MessageCircle size={11} />
-            <span>{tomokoUi.narratorHeading}</span>
-          </span>
           <p>{spokenText}</p>
+          {activeHintIdx !== null && guide.hints[activeHintIdx]?.action && (
+            <button
+              type="button"
+              data-testid="tomoko-hint-action"
+              onClick={() => {
+                const actObj = guide.hints[activeHintIdx]?.action;
+                if (actObj) runTomokoHintAction(actObj);
+                if (window.matchMedia("(max-width: 767px)").matches) {
+                  setTomokoOpen(false);
+                }
+              }}
+              className="mt-2 inline-flex items-center gap-1.5 rounded-lg border border-amber/45 bg-amber/14 px-2.5 py-1 text-[11px] font-medium text-amber-bright transition hover:bg-amber/24"
+            >
+              <Eye size={12} aria-hidden="true" />
+              <span>{tomokoUi.showAction}</span>
+            </button>
+          )}
+          {voiceNotice && (
+            <p className="mt-1.5 text-[11px] text-amber-bright/90">
+              {tomokoUi.noVoiceHint}
+            </p>
+          )}
         </blockquote>
 
         {/* Interactive Contextual Hints */}

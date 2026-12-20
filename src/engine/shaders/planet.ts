@@ -811,16 +811,30 @@ export const PLANET_BESPOKE_FRAGMENT = /* glsl */ `
       rimStrength = 0.58;
       scatterMix = 0.48;
     } else if (uPlanetKind < 2.5) {
-      // Jupiter: counter-flowing zonal belts (single sheared sample, zero GRS double-exposure or fract() seam)
-      float jet = sin(lat * 26.0) * 0.008;
-      vec2 jUv = vec2(vUv.x + jet * sin(uTime * 0.05) + uTime * 0.0012, vUv.y);
+      // Live Jupiter: counter-rotating zonal jet streams, swirling Great Red Spot anticyclone & Juno polar auroral ovals
+      float jetSpeed = sin(lat * 22.0) * 0.016 + sin(lat * 44.0) * 0.005;
+      float eddy = fbm2(vec2(vUv.x * 14.0 + uTime * 0.022 * sign(sin(lat * 22.0)), vUv.y * 10.0)) - 0.5;
+      vec2 jUv = vec2(vUv.x + jetSpeed * uTime * 0.14 + eddy * 0.012, vUv.y + eddy * 0.004);
+      // Swirling anticyclonic Great Red Spot vortex at ~22°S (vUv.y ~ 0.37)
+      vec2 grsDelta = vec2(fract(vUv.x - 0.58 + 0.5) - 0.5, (vUv.y - 0.37) * 1.85);
+      float grsR = length(grsDelta);
+      float grsSwirl = exp(-(grsR * grsR) * 240.0);
+      float swAng = grsSwirl * (1.25 + 0.35 * sin(uTime * 0.45));
+      vec2 rotD = vec2(
+        grsDelta.x * cos(swAng) - grsDelta.y * sin(swAng),
+        grsDelta.x * sin(swAng) + grsDelta.y * cos(swAng)
+      );
+      jUv += (rotD - grsDelta) * vec2(0.55, 0.28) * grsSwirl;
       albedo = texture2D(uMap, jUv).rgb;
-      float grsLat = (lat + 0.37) / 0.11;
-      float grsMask = exp(-(grsLat * grsLat)) * smoothstep(0.58, 0.88, fbm2(jUv * vec2(18.0, 10.0)));
-      albedo = mix(albedo, vec3(0.86, 0.38, 0.22), 0.28 * grsMask);
+      float grsBand = exp(-pow((lat + 0.37) / 0.11, 2.0)) * smoothstep(0.52, 0.86, fbm2(jUv * vec2(18.0, 10.0) + vec2(uTime * 0.015, 0.0)));
+      albedo = mix(albedo, vec3(0.88, 0.36, 0.20), clamp(0.24 * grsBand + 0.32 * grsSwirl, 0.0, 0.46));
+      // Shimmering Juno/JWST UV-cyan polar auroral ovals (emissive across both day and nightside!)
+      float polarOval = exp(-pow((abs(lat) - 0.88) / 0.045, 2.0));
+      float aurWave = 0.55 + 0.45 * sin(vUv.x * 37.699 + uTime * 1.4 + fbm2(vec2(vUv.x * 8.0, uTime * 0.25)) * 4.5);
+      albedo += vec3(0.22, 0.58, 1.05) * polarOval * aurWave * 0.36;
       rimCol = vec3(0.94, 0.82, 0.66);
       rimPow = 3.4;
-      rimStrength = 0.36;
+      rimStrength = 0.38;
       scatterMix = 0.42;
     } else if (uPlanetKind < 3.5) {
       // Uranus: hazy cryogenic cyan-aquamarine methane stratosphere

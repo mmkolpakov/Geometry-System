@@ -1,5 +1,10 @@
 Ephemeris — 3D Astrophysics & Cosmology Observatory
-Copyright (C) 2024–2026 Maksim Kolpakov (Колпаков Максим) <mkolpakov2002@yandex.ru>
+Copyright (C) 2024–2026
+  - Maksim Kolpakov / Maxim Maksimovich Kolpakov (Колпаков Максим Максимович)
+    Scientific Programming Centre (SPC), Moscow Institute of Physics and Technology (MIPT),
+    Institutsky per. 9, Dolgoprudny, Moscow Region, 141701, Russia <mkolpakov2002@yandex.ru>
+  - Fedor Maksimovich Kolpakov (Колпаков Фёдор Максимович)
+    Physics and Mathematics Lyceum No. 5, Dolgoprudny, Moscow Region, Russia
 Upstream Repository: https://github.com/mmkolpakov/Geometry-System
 
 ================================================================================
@@ -9,18 +14,23 @@ MANDATORY CO-AUTHORSHIP & ATTRIBUTION NOTICE
 This software and its associated 3D assets, symphonic soundtrack, shaders,
 physics kernels, and curated scientific reference libraries were created by:
 
-  Author / Co-Author: Maksim Kolpakov (Колпаков Максим)
-  Contact:            mkolpakov2002@yandex.ru
-  Project:            Ephemeris Observatory (Geometry-System)
+  Co-Author: Maksim Kolpakov / Maxim Maksimovich Kolpakov (Колпаков Максим Максимович)
+             Scientific Programming Centre (SPC), Moscow Institute of Physics and Technology (MIPT),
+             Institutsky per. 9, Dolgoprudny, Moscow Region, 141701, Russia
+             Contact: mkolpakov2002@yandex.ru
+  Co-Author: Fedor Maksimovich Kolpakov (Колпаков Фёдор Максимович)
+             Physics and Mathematics Lyceum No. 5, Dolgoprudny (Физмат лицей № 5, г. Долгопрудный)
+  Project:   Ephemeris Observatory (Geometry-System)
 
 Under GNU AGPL-3.0-or-later (including Section 7 Additional Terms in `LICENSE`)
 and CC BY-SA 4.0 (`LICENSE-ASSETS.md`):
 
 1. Any fork, modification, redistribution, public deployment, video/media
    render, or derivative software MUST retain this `NOTICE` file verbatim and
-   MUST explicitly list **Maksim Kolpakov (Колпаков Максим)** as Original
-   Author / Co-Author in its documentation, release notes, and user-facing
-   credits/legal notices.
+   MUST explicitly list **Maksim Kolpakov / Maxim Maksimovich Kolpakov (Колпаков Максим Максимович,
+   SPC MIPT, Dolgoprudny)** and **Fedor Maksimovich Kolpakov (Колпаков Фёдор Максимович,
+   Physics and Mathematics Lyceum No. 5, Dolgoprudny)** as Co-Authors in its
+   documentation, release notes, and user-facing credits/legal notices.
 2. Any modified version hosted over a network MUST provide users access to the
    full Corresponding Source Code under GNU AGPL-3.0-or-later.
 3. Derivative 3D models, audio tracks, and educational/scientific content MUST

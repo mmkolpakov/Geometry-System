@@ -61,4 +61,4 @@ npm run audit:matrix
 
 基于 React、TypeScript、Three.js WebGL2、KaTeX、动态 **智子（Tomoko）** 导览肖像（WebGL2 2.5D）以及融合西洋管弦乐（Salamander Grand Piano、VSCO 2 CE、Sonatina Symphonic Orchestra）与中国传统民族乐器（古筝、二胡、笛子、编钟）的音乐厅交响母带配乐构建。天文数据源自 NASA SDO/HMI、NASA/JPL Horizons、ESA Gaia、NASA 系外行星档案馆与 CelesTrak。
 
-**许可协议与强制共同作者署名：** 源代码采用 [**GNU AGPL-3.0-or-later**（含第7条强制共同作者署名条款）](LICENSE)；原创三维模型、交响配乐与文献库采用 [**CC BY-SA 4.0**](LICENSE-ASSETS.md)。任何衍生项目、修改版本或网络部署均须完整保留 [NOTICE](NOTICE) 并将 **Maksim Kolpakov（Колпаков Максим）** 列为原作者/共同作者。
+**许可协议与强制共同作者署名：** 源代码采用 [**GNU AGPL-3.0-or-later**（含第7条强制共同作者署名条款）](LICENSE)；原创三维模型、交响配乐与文献库采用 [**CC BY-SA 4.0**](LICENSE-ASSETS.md)。任何衍生项目、修改版本或网络部署均须完整保留 [NOTICE](NOTICE) 并明确署名共同作者：**Maksim Maksimovich Kolpakov**（莫斯科物理技术学院科学编程中心，多尔戈普鲁德内）与 **Fedor Maksimovich Kolpakov**（多尔戈普鲁德内第五物理数学中学）。

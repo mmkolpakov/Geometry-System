@@ -6,7 +6,7 @@ export const RU_STRINGS: UIStringsSchema = {
   languageLabel: "Язык интерфейса",
   depthGroupLabel: "Уровень:",
   spoilerGroupLabel: "Сюжет:",
-  controlsSectionTitle: "Управление сценой",
+  controlsSectionTitle: "Навигация",
   tabControls: "Пульт",
   tabTheory: "Теория",
   settingsButton: "Настройки",

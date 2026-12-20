@@ -155,6 +155,17 @@ export class SolarSystemScene implements ISceneController {
           this.ctx,
           this.targets,
         );
+        const st = useObservatoryStore.getState();
+        this.eras.update(
+          0,
+          0,
+          st.solarYears,
+          st.solarPhysicalScale,
+          this.planets.planetRoots,
+          this.planets.planetSurfaces,
+          st,
+        );
+        this.group.updateMatrixWorld(true);
       })
       .catch((err) => {
         console.warn("[Ephemeris] Failed to load SolarEraStructures chunk:", err);
@@ -225,7 +236,23 @@ export class SolarSystemScene implements ISceneController {
     );
     const entry = this.targets.get(state.selectedSolarBody);
     if (!entry) return;
+    entry.object.updateWorldMatrix(true, false);
     entry.object.getWorldPosition(this.tmpPos);
+    const sunR = state.solarPhysicalScale ? 0.068 : 0.78;
+    // Guard: never fly camera inside the opaque Sun sphere if an async era target hasn't hydrated yet
+    if (state.selectedSolarBody !== "sun" && this.tmpPos.length() < sunR * 1.15) {
+      const fallback = this.targets.get(state.solarEra === "bunker-era" ? "jupiter" : "earth");
+      if (!fallback) return;
+      fallback.object.updateWorldMatrix(true, false);
+      fallback.object.getWorldPosition(this.tmpPos);
+      ctx.flyToSolarTarget?.(
+        this.tmpPos,
+        state.solarEra === "bunker-era" ? "jupiter" : "earth",
+        fallback.flyDist(state.solarPhysicalScale),
+        fallback.bias,
+      );
+      return;
+    }
     ctx.flyToSolarTarget?.(
       this.tmpPos,
       state.selectedSolarBody,

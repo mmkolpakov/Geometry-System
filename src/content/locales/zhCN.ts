@@ -6,7 +6,7 @@ export const ZH_CN_STRINGS: UIStringsSchema = {
   languageLabel: "界面语言",
   depthGroupLabel: "深度:",
   spoilerGroupLabel: "剧情:",
-  controlsSectionTitle: "场景控制",
+  controlsSectionTitle: "导航",
   tabControls: "控制台",
   tabTheory: "原理",
   settingsButton: "设置",

@@ -1,7 +1,12 @@
 # Co-Authorship & Attribution Notice
 
 Ephemeris — 3D Astrophysics & Cosmology Observatory
-Copyright (C) 2024–2026 Maksim Kolpakov (Колпаков Максим) <mkolpakov2002@yandex.ru>
+Copyright (C) 2024–2026
+  - Maksim Kolpakov / Maxim Maksimovich Kolpakov (Колпаков Максим Максимович)
+    Scientific Programming Centre (SPC), Moscow Institute of Physics and Technology (MIPT),
+    Institutsky per. 9, Dolgoprudny, Moscow Region, 141701, Russia <mkolpakov2002@yandex.ru>
+  - Fedor Maksimovich Kolpakov (Колпаков Фёдор Максимович)
+    Physics and Mathematics Lyceum No. 5, Dolgoprudny, Moscow Region, Russia
 Upstream Repository: https://github.com/mmkolpakov/Geometry-System
 
 ================================================================================
@@ -11,18 +16,23 @@ MANDATORY CO-AUTHORSHIP & ATTRIBUTION NOTICE
 This software and its associated 3D assets, symphonic soundtrack, shaders,
 physics kernels, and curated scientific reference libraries were created by:
 
-  Author / Co-Author: Maksim Kolpakov (Колпаков Максим)
-  Contact:            mkolpakov2002@yandex.ru
-  Project:            Ephemeris Observatory (Geometry-System)
+  Co-Author: Maksim Kolpakov / Maxim Maksimovich Kolpakov (Колпаков Максим Максимович)
+             Scientific Programming Centre (SPC), Moscow Institute of Physics and Technology (MIPT),
+             Institutsky per. 9, Dolgoprudny, Moscow Region, 141701, Russia
+             Contact: mkolpakov2002@yandex.ru
+  Co-Author: Fedor Maksimovich Kolpakov (Колпаков Фёдор Максимович)
+             Physics and Mathematics Lyceum No. 5, Dolgoprudny (Физмат лицей № 5, г. Долгопрудный)
+  Project:   Ephemeris Observatory (Geometry-System)
 
 Under GNU AGPL-3.0-or-later (including Section 7 Additional Terms in `LICENSE`)
 and CC BY-SA 4.0 (`LICENSE-ASSETS.md`):
 
 1. Any fork, modification, redistribution, public deployment, video/media
    render, or derivative software MUST retain this `NOTICE` file verbatim and
-   MUST explicitly list **Maksim Kolpakov (Колпаков Максим)** as Original
-   Author / Co-Author in its documentation, release notes, and user-facing
-   credits/legal notices.
+   MUST explicitly list **Maksim Kolpakov / Maxim Maksimovich Kolpakov (Колпаков Максим Максимович,
+   SPC MIPT, Dolgoprudny)** and **Fedor Maksimovich Kolpakov (Колпаков Фёдор Максимович,
+   Physics and Mathematics Lyceum No. 5, Dolgoprudny)** as Co-Authors in its
+   documentation, release notes, and user-facing credits/legal notices.
 2. Any modified version hosted over a network MUST provide users access to the
    full Corresponding Source Code under GNU AGPL-3.0-or-later.
 3. Derivative 3D models, audio tracks, and educational/scientific content MUST
@@ -702,7 +712,12 @@ ADDITIONAL TERMS UNDER SECTION 7 OF THE GNU AGPLv3
 MANDATORY CO-AUTHORSHIP & ATTRIBUTION PRESERVATION
 ================================================================================
 
-Copyright (C) 2024-2026 Maksim Kolpakov (Колпаков Максим) <mkolpakov2002@yandex.ru>
+Copyright (C) 2024-2026
+  Maksim Kolpakov / Maxim Maksimovich Kolpakov (Колпаков Максим Максимович),
+  Scientific Programming Centre (SPC), Moscow Institute of Physics and Technology (MIPT),
+  Institutsky per. 9, Dolgoprudny, Moscow Region, 141701, Russia <mkolpakov2002@yandex.ru>
+  Fedor Maksimovich Kolpakov (Колпаков Фёдор Максимович),
+  Physics and Mathematics Lyceum No. 5, Dolgoprudny (Физмат лицей № 5, г. Долгопрудный)
 Project: Ephemeris — 3D Astrophysics & Cosmology Observatory
 Repository: https://github.com/mmkolpakov/Geometry-System
 
@@ -715,8 +730,10 @@ media renders, and network-accessible deployments of this work:
    Every copy, modified version, derivative application, public deployment, or
    published material incorporating code, shaders, physics kernels, 3D scenes,
    or architecture from Ephemeris MUST preserve the file `NOTICE` intact and
-   MUST prominently credit **Maksim Kolpakov (Колпаков Максим)** as Original
-   Author / Co-Author of Ephemeris, together with a clear link to the upstream
+   MUST prominently credit **Maksim Kolpakov / Maxim Maksimovich Kolpakov
+   (Колпаков Максим Максимович, SPC MIPT)** and **Fedor Maksimovich Kolpakov
+   (Колпаков Фёдор Максимович, Physics and Mathematics Lyceum No. 5, Dolgoprudny)**
+   as Original Co-Authors of Ephemeris, together with a clear link to the upstream
    repository (https://github.com/mmkolpakov/Geometry-System), in:
      (a) the project README / documentation;
      (b) the user-visible About / Credits / Footer or Legal Notice of any
@@ -726,8 +743,9 @@ media renders, and network-accessible deployments of this work:
 2. Prohibition of Misrepresentation of Origin (Section 7(c)):
    Modified versions must be clearly marked as changed from the original
    Ephemeris release so that their changes will not be attributed to the
-   original author, while continuing to list Maksim Kolpakov (Колпаков Максим)
-   as Co-Author of the underlying work.
+   original authors, while continuing to list Maksim Kolpakov / Maxim Maksimovich
+   Kolpakov (Колпаков Максим Максимович) and Fedor Maksimovich Kolpakov
+   (Колпаков Фёдор Максимович) as Co-Authors of the underlying work.
 
 3. Network Copyleft (Section 13):
    If you run a modified version on a server or provide remote network access
@@ -740,14 +758,16 @@ media renders, and network-accessible deployments of this work:
    compositions, and curated scientific/visual reference libraries are
    additionally governed by Creative Commons Attribution-ShareAlike 4.0
    International (CC BY-SA 4.0) — see `LICENSE-ASSETS.md` — requiring the same
-   mandatory co-author attribution to Maksim Kolpakov (Колпаков Максим).
+   mandatory co-author attribution to Maksim Kolpakov (Колпаков Максим Максимович,
+   SPC MIPT) and Fedor Maksimovich Kolpakov (Колпаков Фёдор Максимович,
+   Physics and Mathematics Lyceum No. 5, Dolgoprudny).
 
 
 # Creative Assets License (CC BY-SA 4.0)
 
 # Creative Assets, Soundtrack & Curated Libraries License (CC BY-SA 4.0)
 
-Copyright (C) 2024–2026 **Maksim Kolpakov (Колпаков Максим)** (`mkolpakov2002@yandex.ru`)
+Copyright (C) 2024–2026 **Maksim Kolpakov / Maxim Maksimovich Kolpakov (Колпаков Максим Максимович, SPC MIPT, Dolgoprudny)** (`mkolpakov2002@yandex.ru`) & **Fedor Maksimovich Kolpakov (Колпаков Фёдор Максимович, Physics and Mathematics Lyceum No. 5, Dolgoprudny)**
 
 All original non-code creative works in this repository — including:
 - Custom Blender 3D models (`public/models/*.glb`, `tools/blender/*.py`, `scripts/build-*-blender.py`)
@@ -760,9 +780,9 @@ https://creativecommons.org/licenses/by-sa/4.0/
 
 ## Mandatory Co-Author Attribution
 When reusing, remixing, adapting, performing, broadcasting, or publishing any of these assets (in whole or in part), you **must**:
-1. **Credit `Maksim Kolpakov (Колпаков Максим)` as Co-Author / Original Creator** with a link to `https://github.com/mmkolpakov/Geometry-System` and a copy of [`NOTICE`](./NOTICE).
+1. **Credit `Maksim Kolpakov / Maxim Maksimovich Kolpakov (Колпаков Максим Максимович, SPC MIPT)` and `Fedor Maksimovich Kolpakov (Колпаков Фёдор Максимович, Physics and Mathematics Lyceum No. 5, Dolgoprudny)` as Co-Authors / Original Creators** with a link to `https://github.com/mmkolpakov/Geometry-System` and a copy of [`NOTICE`](./NOTICE).
 2. **Indicate changes** if any modifications were made.
-3. **ShareAlike:** distribute any adapted or derivative assets under the **same CC BY-SA 4.0 license** (no proprietary re-licensing without explicit written permission from Maksim Kolpakov).
+3. **ShareAlike:** distribute any adapted or derivative assets under the **same CC BY-SA 4.0 license** (no proprietary re-licensing without explicit written permission from the Co-Authors).
 
 > Third-party underlying samples and public-domain NASA/ESA data remain under their respective original licenses (CC0, CC-BY 3.0, CC Sampling Plus 1.0, NASA/ESA Public Domain) as documented in [`public/THIRD_PARTY_NOTICES.txt`](./public/THIRD_PARTY_NOTICES.txt).
 

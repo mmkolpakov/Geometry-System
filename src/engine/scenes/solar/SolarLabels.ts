@@ -13,6 +13,7 @@ import type { SolarPlanetBuilder } from "./SolarPlanetBuilder";
 import type { SolarSatellitesController } from "./SolarSatellitesController";
 
 const tmpPos = new THREE.Vector3();
+const tmpCamPos = new THREE.Vector3();
 
 export function emitSolarLabels(
   state: ObservatoryState,
@@ -30,6 +31,16 @@ export function emitSolarLabels(
   const selectedId = state.selectedSolarBody;
   const isReal = state.solarEra === "real-2026";
 
+  // Detect close-up inspection of a planet or the Sun so distant background labels never stamp across its face
+  let isPlanetCloseup = false;
+  const selRoot = planets.planetRoots.get(selectedId);
+  const selSurf = planets.planetSurfaces.get(selectedId);
+  if (selRoot && selSurf) {
+    ctx.getCameraPosition(tmpCamPos);
+    selRoot.getWorldPosition(tmpPos);
+    isPlanetCloseup = tmpCamPos.distanceTo(tmpPos) < Math.max(0.45, selSurf.scale.x * 6.5);
+  }
+
   if (lightPulseVisible) {
     const scrWave = ctx.projectToScreen(tmpPos.set(lightPulseRadius * 0.88, 0.35, 0));
     labelsOut.push({
@@ -44,6 +55,7 @@ export function emitSolarLabels(
   }
 
   for (const id of ["earth", "mars", "jupiter", "saturn", "neptune"] as const) {
+    if (isPlanetCloseup && selectedId !== id) continue;
     const root = planets.planetRoots.get(id);
     const surf = planets.planetSurfaces.get(id);
     if (!root || !surf) continue;
@@ -60,7 +72,7 @@ export function emitSolarLabels(
     });
   }
 
-  if (planets.plutoSurface) {
+  if (planets.plutoSurface && (!isPlanetCloseup || selectedId === "pluto" || selectedId === "pluto-vault")) {
     tmpPos.copy(planets.plutoRoot.position);
     tmpPos.y += planets.plutoSurface.scale.y * 1.8 + (state.solarPhysicalScale ? 0.014 : 0.08);
     const scr = ctx.projectToScreen(tmpPos);
@@ -79,6 +91,7 @@ export function emitSolarLabels(
 
   if (isReal && state.orbitals) {
     for (const p of state.orbitals.deepSpace) {
+      if (isPlanetCloseup && selectedId !== p.id) continue;
       const m = satellites.deepSpaceMarkers.get(p.id);
       if (!m || !isObjectTreeVisible(m)) continue;
       tmpPos.copy(m.position);
@@ -113,6 +126,7 @@ export function emitSolarLabels(
       });
     }
     for (const [cid, comet] of planets.cometGroups.entries()) {
+      if (isPlanetCloseup && cid !== selectedId) continue;
       if (cid !== selectedId && cid !== "halley") continue;
       tmpPos.copy(comet.root.position);
       tmpPos.y += state.solarPhysicalScale ? 0.025 : 0.18;
