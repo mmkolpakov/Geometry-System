@@ -534,18 +534,72 @@ export class GeometryCosmosScene implements ISceneController {
     this.gwRingPoints.frustumCulled = false;
     this.group.add(this.gwRingPoints);
 
+    // Relativistic inspiraling black-hole binary with Doppler-beamed accretion discs & Fresnel photon rings
     const bhMat = new THREE.MeshBasicMaterial({ color: "#000000" });
-    const rimMat = new THREE.MeshBasicMaterial({
-      color: new THREE.Color(1.75, 1.15, 0.42),
+    const photonRimMat = new THREE.ShaderMaterial({
+      vertexShader: /* glsl */ `
+        varying vec3 vNormal;
+        varying vec3 vViewDir;
+        void main() {
+          vec4 mv = modelViewMatrix * vec4(position, 1.0);
+          vNormal = normalize(normalMatrix * normal);
+          vViewDir = normalize(-mv.xyz);
+          gl_Position = projectionMatrix * mv;
+        }
+      `,
+      fragmentShader: /* glsl */ `
+        varying vec3 vNormal;
+        varying vec3 vViewDir;
+        void main() {
+          float ndv = clamp(abs(dot(normalize(vNormal), normalize(vViewDir))), 0.0, 1.0);
+          float rim = pow(clamp(1.0 - ndv, 0.0, 1.0), 3.2);
+          vec3 col = mix(vec3(1.15, 0.56, 0.16), vec3(1.65, 1.48, 1.12), rim);
+          gl_FragColor = vec4(col * rim * 1.45, rim * 0.92);
+        }
+      `,
+      transparent: true,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
     });
-    const bhGeo = new THREE.SphereGeometry(0.14, 20, 14);
-    const rimGeo = new THREE.TorusGeometry(0.175, 0.012, 10, 48);
+    const binaryDiskMat = new THREE.ShaderMaterial({
+      uniforms: { uTime: ctx.uGlobalTime },
+      vertexShader: /* glsl */ `
+        varying vec2 vUv;
+        void main() {
+          vUv = uv;
+          gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+        }
+      `,
+      fragmentShader: /* glsl */ `
+        uniform float uTime;
+        varying vec2 vUv;
+        void main() {
+          vec2 p = (vUv - 0.5) * 2.0;
+          float r = length(p);
+          if (r < 0.42 || r > 1.0) discard;
+          float ang = atan(p.y, p.x);
+          float doppler = 0.65 + 0.55 * cos(ang + uTime * 3.8);
+          float streak = 0.68 + 0.32 * sin(ang * 5.0 - r * 14.0 + uTime * 5.2);
+          float radial = smoothstep(0.42, 0.52, r) * (1.0 - smoothstep(0.70, 1.0, r));
+          vec3 col = mix(vec3(1.25, 0.48, 0.12), vec3(1.70, 1.45, 1.15), clamp(doppler * 0.68, 0.0, 1.0));
+          gl_FragColor = vec4(col * doppler * streak, radial * 0.88);
+        }
+      `,
+      transparent: true,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+      side: THREE.DoubleSide,
+    });
+    const bhGeo = new THREE.SphereGeometry(0.135, 24, 16);
+    const haloGeo = new THREE.SphereGeometry(0.162, 24, 16);
+    const diskGeo = new THREE.RingGeometry(0.15, 0.34, 48);
     for (const side of [-1, 1]) {
       const bh = new THREE.Mesh(bhGeo, bhMat);
-      const ring = new THREE.Mesh(rimGeo, rimMat);
-      ring.rotation.x = Math.PI / 2;
-      bh.add(ring);
-      bh.position.x = side * 0.42;
+      const halo = new THREE.Mesh(haloGeo, photonRimMat);
+      const disk = new THREE.Mesh(diskGeo, binaryDiskMat);
+      disk.rotation.x = Math.PI / 2;
+      bh.add(halo, disk);
+      bh.position.x = side * 0.44;
       this.gwBinaryGroup.add(bh);
     }
     this.gwBinaryGroup.position.y = 0.45;

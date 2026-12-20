@@ -113,7 +113,15 @@ def build_palette(asset_id: str) -> dict[str, bpy.types.Material]:
     mid = 256 if asset_id == "iss" else 384
     pal = {
         "gold_kapton": make_pbr_mat(f"{asset_id}_kapton", (0.86, 0.62, 0.16), 0.24, 0.90, 36.0, 0.14, mid),
-        "solar_gaas": make_pbr_mat(f"{asset_id}_solar", (0.04, 0.11, 0.30), 0.22, 0.56, 48.0, 0.10, hi),
+        "solar_gaas": make_pbr_mat(
+            f"{asset_id}_solar",
+            (0.62, 0.36, 0.12) if asset_id == "iss" else (0.04, 0.11, 0.30),
+            0.24 if asset_id == "iss" else 0.22,
+            0.78 if asset_id == "iss" else 0.56,
+            48.0,
+            0.10,
+            hi,
+        ),
         "carbon_tps": make_pbr_mat(f"{asset_id}_carbon", (0.06, 0.07, 0.09), 0.56, 0.28, 34.0, 0.12, mid),
         "thermal_white": make_pbr_mat(f"{asset_id}_white", (0.84, 0.86, 0.88), 0.44, 0.14, 26.0, 0.09, hi),
         "ti_truss": make_pbr_mat(f"{asset_id}_truss", (0.62, 0.67, 0.73), 0.32, 0.84, 30.0, 0.11, mid),

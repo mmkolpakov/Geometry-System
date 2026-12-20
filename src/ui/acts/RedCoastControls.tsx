@@ -142,6 +142,19 @@ export function RedCoastControls({
     [quantizedSolarYears],
   );
 
+  const resolveEraFallbackBody = (nextEra: SolarEra): string | undefined => {
+    const nextAllowed: readonly string[] = [
+      ...TARGET_ORDER,
+      ...(nextEra === "real-2026" ? REAL_2026_TARGETS : []),
+      ...(nextEra === "crisis-deterrence" ? CRISIS_TARGETS : []),
+      ...(nextEra === "bunker-era" ? BUNKER_TARGETS : []),
+    ];
+    if (nextAllowed.includes(selectedSolarBody)) return undefined;
+    if (nextEra === "bunker-era") return "bunker-jupiter";
+    if (nextEra === "crisis-deterrence") return "space-elevator";
+    return "earth";
+  };
+
   return (
     <div className="space-y-3">
       {/* Solar System Era Switcher */}
@@ -169,7 +182,20 @@ export function RedCoastControls({
         <div className="grid grid-cols-3 gap-1">
           {SOLAR_ERAS_META.map(({ id, testId }) => {
             const active = solarEra === id;
-            return (
+            const resolveEraFallbackBody = (nextEra: SolarEra): string | undefined => {
+    const nextAllowed: readonly string[] = [
+      ...TARGET_ORDER,
+      ...(nextEra === "real-2026" ? REAL_2026_TARGETS : []),
+      ...(nextEra === "crisis-deterrence" ? CRISIS_TARGETS : []),
+      ...(nextEra === "bunker-era" ? BUNKER_TARGETS : []),
+    ];
+    if (nextAllowed.includes(selectedSolarBody)) return undefined;
+    if (nextEra === "bunker-era") return "bunker-jupiter";
+    if (nextEra === "crisis-deterrence") return "space-elevator";
+    return "earth";
+  };
+
+  return (
               <button
                 key={id}
                 type="button"
@@ -178,20 +204,7 @@ export function RedCoastControls({
                 onClick={() => {
                   const nextEra = id as SolarEra;
                   const nextYears = SOLAR_ERA_DEFAULT_YEARS[nextEra];
-                  const nextAllowed: readonly string[] = [
-                    ...TARGET_ORDER,
-                    ...(nextEra === "real-2026" ? REAL_2026_TARGETS : []),
-                    ...(nextEra === "crisis-deterrence" ? CRISIS_TARGETS : []),
-                    ...(nextEra === "bunker-era" ? BUNKER_TARGETS : []),
-                  ];
-                  const fallbackBody = !nextAllowed.includes(selectedSolarBody)
-                    ? nextEra === "bunker-era"
-                      ? "bunker-jupiter"
-                      : nextEra === "crisis-deterrence"
-                        ? "space-elevator"
-                        : "earth"
-                    : undefined;
-                  setSolarTimeline(nextYears, nextEra, fallbackBody);
+                  setSolarTimeline(nextYears, nextEra, resolveEraFallbackBody(nextEra));
                 }}
                 className={`rounded-lg px-2 py-1.5 text-xs transition ${
                   active
@@ -220,20 +233,8 @@ export function RedCoastControls({
           onChange={(ceYear) => {
             const nextYears = ceYear - 2000;
             const nextEra = solarEraForYears(nextYears) as SolarEra;
-            const nextAllowed: readonly string[] = [
-              ...TARGET_ORDER,
-              ...(nextEra === "real-2026" ? REAL_2026_TARGETS : []),
-              ...(nextEra === "crisis-deterrence" ? CRISIS_TARGETS : []),
-              ...(nextEra === "bunker-era" ? BUNKER_TARGETS : []),
-            ];
             const fallbackBody =
-              nextEra !== solarEra && !nextAllowed.includes(selectedSolarBody)
-                ? nextEra === "bunker-era"
-                  ? "bunker-jupiter"
-                  : nextEra === "crisis-deterrence"
-                    ? "space-elevator"
-                    : "earth"
-                : undefined;
+              nextEra !== solarEra ? resolveEraFallbackBody(nextEra) : undefined;
             setSolarTimeline(nextYears, nextEra, fallbackBody);
           }}
         />
@@ -247,20 +248,7 @@ export function RedCoastControls({
               key={m.ce}
               type="button"
               onClick={() => {
-                const nextAllowed: readonly string[] = [
-                  ...TARGET_ORDER,
-                  ...(m.era === "real-2026" ? REAL_2026_TARGETS : []),
-                  ...(m.era === "crisis-deterrence" ? CRISIS_TARGETS : []),
-                  ...(m.era === "bunker-era" ? BUNKER_TARGETS : []),
-                ];
-                const fallbackBody = !nextAllowed.includes(selectedSolarBody)
-                  ? m.era === "bunker-era"
-                    ? "bunker-jupiter"
-                    : m.era === "crisis-deterrence"
-                      ? "space-elevator"
-                      : "earth"
-                  : undefined;
-                setSolarTimeline(m.years, m.era, fallbackBody);
+                setSolarTimeline(m.years, m.era, resolveEraFallbackBody(m.era));
               }}
               className={`flex-1 rounded border px-1.5 py-0.5 font-mono-tabular text-[10px] transition ${
                 Math.abs(2000 + solarYears - m.ce) < 4

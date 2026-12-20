@@ -1062,12 +1062,19 @@ def build_staircase_sail_probe() -> None:
     carbon = finish("st_spar", (.11, .13, .17), 256, .70, .34)
     beacon = finish("st_beacon", (.34, .82, 1.0), glow=2.0)
 
-    # Articulated carbon spine + beveled Kapton cryostasis brain-vault capsule (+X forward)
+    # Articulated carbon spine + beveled Kapton cryostasis brain-vault capsule + nuclear-pulse pusher ring & dampers (+X forward)
     beam("spine", (-.34, 0, 0), (.42, 0, 0), .010, carbon)
     create_cyl("cryo_bus", .050, .044, .16, 16, (.28, 0, 0), gold_foil, X_AXIS)
     create_cyl("cryo_collar", .056, .056, .016, 16, (.22, 0, 0), carbon, X_AXIS)
     create_cyl("cryo_collar2", .052, .052, .016, 16, (.34, 0, 0), carbon, X_AXIS)
     create_cyl("probe_dome", .042, .012, .062, 16, (.39, 0, 0), carbon, X_AXIS)
+    # Optical star-tracker baffle & laser-comm head on cryo-vault flank
+    create_cyl("star_tracker", .011, .015, .036, 12, (.31, .046, .022), carbon, (0.35, 0.25, 0))
+    # Annular nuclear-pulse pusher shield + 4 hydraulic shock dampers behind sail hub
+    create_cyl("pusher_ring", .072, .058, .018, 20, (-.32, 0, 0), carbon, X_AXIS)
+    for k in range(4):
+        a = k * (math.pi / 2.0) + math.pi / 4.0
+        beam("damper", (-.31, math.cos(a) * .048, math.sin(a) * .048), (-.20, math.cos(a) * .038, math.sin(a) * .038), .0055, gold_foil)
     ring((.22, 0, 0), .058, .006, beacon, X_AXIS)
     ring((-.20, 0, 0), .044, .009, gold_foil, X_AXIS)
 
@@ -1140,9 +1147,13 @@ def build_gw_relay_antenna() -> None:
     gold = finish("gw_kapton", (.88, .62, .16), 384, .88, .22)
     cyan = finish("gw_laser", (.28, .82, 1.0), glow=2.1)
 
-    # Central superconducting cryo spindle + flanged quadrupole containment drum
-    create_cyl("gw_spindle", .054, .054, .88, 20, (0, 0, 0), dark, Y_AXIS)
-    create_cyl("gw_core_hub", .118, .118, .25, 16, (0, 0, 0), gold, Y_AXIS)
+    # Central superconducting cryo string-resonator tube + flanged quadrupole containment drum + 4 liquid-helium dewars
+    create_cyl("gw_spindle", .072, .072, .90, 24, (0, 0, 0), dark, Y_AXIS)
+    create_cyl("gw_core_hub", .132, .132, .28, 20, (0, 0, 0), gold, Y_AXIS)
+    for k in range(4):
+        a = k * (math.pi / 2.0) + math.pi / 4.0
+        create_cyl(f"gw_dewar_{k}", .032, .032, .22, 12, (math.cos(a) * .168, 0, math.sin(a) * .168), gold, Y_AXIS)
+        beam("gw_dewar_tie", (math.cos(a) * .072, 0, math.sin(a) * .072), (math.cos(a) * .168, 0, math.sin(a) * .168), .008, alloy)
     for y_pos, r_maj in ((-.28, .26), (0.0, .35), (.28, .26)):
         ring((0, y_pos, 0), r_maj, .017, alloy, Y_AXIS)
         ring((0, y_pos, 0), r_maj - .030, .0075, gold, Y_AXIS)
@@ -1175,41 +1186,40 @@ def build_gw_relay_antenna() -> None:
 
 
 def build_pluto_vault_memorial() -> None:
-    """Act 01 Pluto Earth Civilization Museum / Memorial Vault (monumental stepped basalt & titanium archive)."""
+    """Act 01/08 Pluto Earth Civilization Museum / Tomb of Humanity (austere dark-basalt & engraved granite archive)."""
     reset_scene()
-    obsidian = finish("pv_obsidian", (.08, .10, .14), 384, .68, .32)
-    titanium = finish("pv_titanium", (.54, .60, .66), 384, .78, .30)
-    gold = finish("pv_gold_rib", (.88, .66, .20), 256, .88, .22)
-    beacon = finish("pv_beacon", (.34, .82, 1.0), glow=1.9)
+    obsidian = finish("pv_obsidian", (.09, .10, .13), 384, .62, .38)
+    titanium = finish("pv_granite", (.46, .49, .54), 384, .48, .52)
+    gold = finish("pv_gold_rib", (.84, .64, .24), 256, .86, .26)
+    warm_hall = finish("pv_warm_hall", (.96, .74, .34), glow=1.35)
 
-    # 3-tier monumental stepped ziggurat foundation plinth + ceremonial entry stairs
-    create_box("pv_base_lo", (.80, .80, .08), (0, 0, .04), obsidian, bevel_width=.012)
-    create_box("pv_base_mid", (.66, .66, .09), (0, 0, .115), titanium, bevel_width=.012)
-    create_box("pv_base_hi", (.54, .54, .08), (0, 0, .19), obsidian, bevel_width=.012)
+    # Circular sunken amphitheater foundation plinth + ceremonial entry stairs (Death's End nitrogen-plain archive)
+    create_cyl("pv_base_lo", .48, .50, .07, 24, (0, 0, .035), obsidian)
+    create_cyl("pv_base_mid", .39, .41, .07, 24, (0, 0, .105), titanium)
+    create_box("pv_base_hi", (.52, .52, .07), (0, 0, .175), obsidian, bevel_width=.012)
     for st in range(4):
-        create_box(f"pv_step_{st}", (.22, .055, .036), (0, -.37 + st * .045, .02 + st * .038), titanium, bevel_width=.004)
-    # Main archive sarcophagus hall with 16 fluted gold-trimmed colonnade pilasters
-    create_box("pv_vault", (.44, .44, .24), (0, 0, .34), obsidian, bevel_width=.014)
-    create_box("pv_cornice", (.48, .48, .036), (0, 0, .465), titanium, bevel_width=.008)
-    for side_x, side_y in ((.228, 0), (-.228, 0), (0, .228), (0, -.228)):
-        for off in (-.15, -.05, .05, .15):
+        create_box(f"pv_step_{st}", (.22, .055, .034), (0, -.37 + st * .045, .02 + st * .036), titanium, bevel_width=.004)
+    # Cyclopean low-profile archive hall with warm recessed amber museum slits (replaces neon-cyan RTS obelisk!)
+    create_box("pv_vault", (.44, .44, .22), (0, 0, .32), obsidian, bevel_width=.014)
+    create_box("pv_cornice", (.49, .49, .038), (0, 0, .445), titanium, bevel_width=.008)
+    for side_x, side_y in ((.226, 0), (-.226, 0), (0, .226), (0, -.226)):
+        for off in (-.14, -.045, .045, .14):
             if side_x != 0:
-                create_box("pv_rib", (.024, .026, .23), (side_x, off, .34), gold, bevel_width=.004)
+                create_box("pv_rib", (.022, .024, .21), (side_x, off, .32), gold, bevel_width=.004)
             else:
-                create_box("pv_rib", (.026, .024, .23), (off, side_y, .34), gold, bevel_width=.004)
-    # Recessed illuminated vault entrance portal
-    create_box("pv_portal_frame", (.14, .035, .17), (0, -.222, .31), titanium, bevel_width=.006)
-    create_box("pv_portal_glow", (.08, .022, .13), (0, -.228, .30), beacon, bevel_width=.003)
-    # Monumental tapered obelisk spire with carved inscription collars & beacon pyramidion
-    create_cyl("pv_spire", .128, .042, .48, 4, (0, 0, .70), obsidian, rot=(0, 0, math.pi / 4))
-    for cz, cr in ((.50, .128), (.64, .100), (.78, .072)):
-        create_cyl("pv_collar", cr * 1.05, cr * 0.96, .026, 4, (0, 0, cz), gold, rot=(0, 0, math.pi / 4))
-    create_cyl("pv_beacon_cap", .038, .010, .062, 4, (0, 0, .96), beacon, rot=(0, 0, math.pi / 4))
-    # 4 corner memorial beacon pylons anchored into the terrace
+                create_box("pv_rib", (.024, .022, .21), (off, side_y, .32), gold, bevel_width=.004)
+    # Recessed warm-lit Museum of Earth entrance portal
+    create_box("pv_portal_frame", (.15, .036, .16), (0, -.222, .295), titanium, bevel_width=.006)
+    create_box("pv_portal_glow", (.085, .020, .125), (0, -.228, .288), warm_hall, bevel_width=.003)
+    # Stepped granite & bronze archival cenotaph dome (austere silhouette instead of glowing sci-fi needle)
+    create_box("pv_cenotaph_lo", (.30, .30, .10), (0, 0, .51), obsidian, bevel_width=.012)
+    create_box("pv_cenotaph_hi", (.19, .19, .08), (0, 0, .60), titanium, bevel_width=.010)
+    create_cyl("pv_cap_ring", .095, .082, .022, 16, (0, 0, .65), gold)
+    # 4 perimeter engraved granite memorial steles ("Give years to civilization, not civilization to years")
     for sx in (-1, 1):
         for sy in (-1, 1):
-            create_box("pv_pylon", (.060, .060, .34), (sx * .29, sy * .29, .26), titanium, bevel_width=.008)
-            create_box("pv_pylon_tip", (.044, .044, .048), (sx * .29, sy * .29, .45), beacon, bevel_width=.005)
+            create_box("pv_stele", (.072, .032, .24), (sx * .31, sy * .31, .21), titanium, rot=(0, 0, math.atan2(sy, sx) + math.pi / 4), bevel_width=.006)
+            create_box("pv_stele_inlay", (.044, .036, .14), (sx * .31, sy * .31, .22), gold, rot=(0, 0, math.atan2(sy, sx) + math.pi / 4), bevel_width=.002)
     bake_cad("pluto_vault_memorial")
 
 
