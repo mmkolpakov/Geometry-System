@@ -436,7 +436,7 @@ export class SolarEraStructures {
               c.emissive.copy(tint);
               c.emissiveIntensity = 0.055;
             } else {
-              c.emissiveIntensity = Math.min(c.emissiveIntensity, 0.85);
+              c.emissiveIntensity = Math.min(Math.max(c.emissiveIntensity, 0.95), 1.15);
             }
           }
           return c;
@@ -461,9 +461,9 @@ export class SolarEraStructures {
     const { assets } = this.ctx;
 
     const jupSpecs: { pos: [number, number, number]; rot: [number, number, number]; accent: string }[] = [
-      { pos: [0, 0.085, 0], rot: [0.18, 0.4, 0.1], accent: "#ffd98c" },
-      { pos: [-0.18, -0.06, 0.13], rot: [-0.25, 1.25, 0.4], accent: "#8ce2ff" },
-      { pos: [0.18, -0.06, -0.12], rot: [0.32, -0.75, -0.25], accent: "#ffd98c" },
+      { pos: [0, 0.165, 0], rot: [0.16, 0.38, 0.08], accent: "#ffd98c" },
+      { pos: [-0.31, -0.105, 0.23], rot: [-0.22, 1.18, 0.34], accent: "#8ce2ff" },
+      { pos: [0.31, -0.095, -0.21], rot: [0.28, -0.72, -0.22], accent: "#ffd98c" },
     ];
     for (const spec of jupSpecs) {
       this.mountBunkerHero(this.bunkerJupiterRoot, spec.pos, spec.rot, 0.25, "bunker-jupiter", spec.accent);

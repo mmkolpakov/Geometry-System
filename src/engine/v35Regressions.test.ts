@@ -32,6 +32,8 @@ import tomokoPanelSrc from "../ui/hud/TomokoNarratorPanel.tsx?raw";
 import pocketSrc from "./scenes/PocketUniverseScene.ts?raw";
 import appSrc from "../App.tsx?raw";
 import viteCfgSrc from "../../vite.config.ts?raw";
+import solarEraSrc from "./scenes/solar/SolarEraStructures.ts?raw";
+import orbitalModelsSrc from "./orbitalModels.ts?raw";
 import tomokoRefRaw from "../../docs/reference-library/tomoko-sophon-references.json?raw";
 
 describe("v33.4.0 Reference Library (1,682 items), Act 03 Colonnade, Act 04 Parade Fleet & 10-Act 2026 Audit", () => {
@@ -145,5 +147,9 @@ describe("v33.4.0 Reference Library (1,682 items), Act 03 Colonnade, Act 04 Para
     expect(pocketSrc).toContain("vec3 hillFBM(vec2 p)");
     expect(pocketSrc).toContain("float backLit = safePow");
     expect(viteCfgSrc).toContain('name: "content-i18n"');
+    expect(solarEraSrc).toContain("pos: [-0.31, -0.105, 0.23]");
+    expect(orbitalModelsSrc).toContain("const spreaderGeo");
+    expect(orbitalModelsSrc).toContain("const ballastFinGeo");
+    expect(tomokoPortraitSrc).toContain("zenIdle");
   });
 });

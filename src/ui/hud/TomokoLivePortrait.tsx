@@ -446,9 +446,12 @@ export function TomokoLivePortrait({
       const t = pose.time;
       const current = live.current;
 
-      if (now - pointerAt > 2600) targetX = targetY = 0;
-      const wanderX = 0.055 * Math.sin(t * 0.73 + phase);
-      const wanderY = 0.030 * Math.sin(t * 0.47 + phase);
+      const idleMs = now - pointerAt;
+      if (idleMs > 2600) targetX = targetY = 0;
+      const zenIdle = !current.speaking && idleMs > 10_000 ? 1 : 0;
+      const wanderScale = zenIdle ? 0.65 : 1.0;
+      const wanderX = 0.055 * wanderScale * Math.sin(t * 0.73 + phase);
+      const wanderY = 0.030 * wanderScale * Math.sin(t * 0.47 + phase);
       pose.lookX = damp(pose.lookX, targetX * 0.95 + wanderX, 6.5, dt);
       pose.lookY = damp(pose.lookY, targetY * 0.95 + wanderY, 6.0, dt);
       pose.blink = blinkAt(t);
@@ -480,7 +483,7 @@ export function TomokoLivePortrait({
 
       const calm = current.mood === "tea-ceremony" || current.mood === "cosmos";
       const smileTarget = calm
-        ? 0.42 +
+        ? (zenIdle ? 0.52 : 0.42) +
           0.14 * Math.sin(t * 0.59 + phase) +
           0.07 * Math.sin(t * 0.97 + 0.4)
         : current.mood === "elegy"
@@ -489,8 +492,9 @@ export function TomokoLivePortrait({
       pose.serene = damp(pose.serene, smileTarget, 2.2, dt);
 
       const targetRim = RIMS[current.mood];
+      const rimBoost = zenIdle ? 1.14 : 1.0;
       for (let i = 0; i < 3; i++) {
-        pose.rim[i] = damp(pose.rim[i], targetRim[i], 3.5, dt);
+        pose.rim[i] = damp(pose.rim[i], Math.min(1.0, targetRim[i] * rimBoost), 3.5, dt);
       }
 
       renderer?.draw(pose);

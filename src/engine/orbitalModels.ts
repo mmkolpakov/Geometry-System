@@ -431,21 +431,24 @@ export function buildSpaceElevators(
   envMap: THREE.Texture | null = null,
 ) {
   const group = new THREE.Group();
-  const carbonRibbon = createMetalMaterial("#2e3c4d", 0.72, 0.34, metalNormalTex, envMap);
-  carbonRibbon.emissive = new THREE.Color("#1a4e6b");
-  carbonRibbon.emissiveIntensity = 0.38;
-  const titaniumMat = createMetalMaterial("#c8d6e8", 0.86, 0.24, metalNormalTex, envMap);
+  const carbonRibbon = createMetalMaterial("#5a6d82", 0.84, 0.28, metalNormalTex, envMap);
+  carbonRibbon.emissive = new THREE.Color("#2a4258");
+  carbonRibbon.emissiveIntensity = 0.10;
+  const titaniumMat = createMetalMaterial("#cfdbe8", 0.86, 0.24, metalNormalTex, envMap);
   const anchorGold = createMetalMaterial(PALETTE.amberGold, 0.88, 0.22, metalNormalTex, envMap);
   const stationGlowMat = new THREE.MeshBasicMaterial({
-    color: new THREE.Color(0.74, 0.98, 1.24),
+    color: new THREE.Color(0.84, 0.96, 1.12),
   });
   const climberMat = new THREE.MeshStandardMaterial({
-    color: "#e6c98e",
-    emissive: "#d97a24",
-    emissiveIntensity: 0.28,
-    metalness: 0.72,
-    roughness: 0.30,
+    color: "#d9e1ea",
+    emissive: "#283546",
+    emissiveIntensity: 0.14,
+    metalness: 0.68,
+    roughness: 0.32,
     envMap,
+  });
+  const climberWindowMat = new THREE.MeshBasicMaterial({
+    color: new THREE.Color(1.25, 0.92, 0.48),
   });
 
   // GEO is compressed with the rest of the overview orbits.
@@ -460,19 +463,26 @@ export function buildSpaceElevators(
   const ribbonParts: THREE.BufferGeometry[] = [];
   const glowParts: THREE.BufferGeometry[] = [];
 
-  const tetherGeo = new THREE.BoxGeometry(len, 0.00065, 0.0011);
-  const counterCable = new THREE.CylinderGeometry(0.00075, 0.00075, 0.054, 6);
+  const tetherGeo = new THREE.BoxGeometry(len, 0.00042, 0.00072);
+  const spreaderGeo = new THREE.BoxGeometry(0.0014, 0.0018, 0.0062);
+  const counterCable = new THREE.CylinderGeometry(0.00055, 0.00055, 0.056, 6);
   const pontoon = new THREE.BoxGeometry(0.003, 0.019, 0.004);
   const harborDeckGeo = new THREE.CylinderGeometry(0.007, 0.009, 0.0025, 8);
   const harborCollarGeo = new THREE.TorusGeometry(0.007, 0.0014, 8, 16);
   const harborPylonGeo = new THREE.CylinderGeometry(0.0014, 0.0028, 0.011, 6);
   const harborBeaconGeo = new THREE.TorusGeometry(0.0085, 0.0008, 6, 16);
 
-  // Compact GEO Counterweight Dock anchor (hero GLB mounted cleanly in SolarEraStructures)
+  // Compact GEO Counterweight Dock anchor + multi-fin counterweight ballast assembly
   const geoHubGeo = new THREE.TorusGeometry(0.011, 0.0020, 8, 20).rotateY(Math.PI / 2);
-  const geoBallastGeo = new THREE.CylinderGeometry(0.0055, 0.0075, 0.012, 8);
-  const podGeo = new THREE.CylinderGeometry(0.0042, 0.0055, 0.012, 8).rotateZ(-Math.PI / 2);
-  const pulseGeo = new THREE.TorusGeometry(0.0036, 0.00062, 5, 12).rotateY(Math.PI / 2);
+  const geoBallastGeo = new THREE.CylinderGeometry(0.0052, 0.0072, 0.013, 10);
+  const ballastFinGeo = new THREE.BoxGeometry(0.0014, 0.018, 0.010);
+  const podGeo = mergeStaticParts([
+    new THREE.CylinderGeometry(0.0036, 0.0046, 0.011, 12).rotateZ(-Math.PI / 2),
+    new THREE.TorusGeometry(0.0044, 0.0007, 6, 14).rotateY(Math.PI / 2).translate(0.0038, 0, 0),
+    new THREE.TorusGeometry(0.0048, 0.0007, 6, 14).rotateY(Math.PI / 2).translate(-0.0038, 0, 0),
+  ]);
+  const podWinGeo = new THREE.TorusGeometry(0.0043, 0.00055, 6, 16).rotateY(Math.PI / 2);
+  const pulseGeo = new THREE.TorusGeometry(0.0034, 0.00055, 5, 12).rotateY(Math.PI / 2);
   const jawGeo = mergeStaticParts([
     new THREE.BoxGeometry(0.016, 0.0016, 0.002),
     ...[-1, 1].map(s => new THREE.CylinderGeometry(0.002, 0.002, 0.005, 10)
@@ -507,6 +517,9 @@ export function buildSpaceElevators(
     for (const tz of [-0.0022, 0, 0.0022]) {
       pushArm(ribbonParts, tetherGeo, anchorR + len * 0.5, 0, tz);
     }
+    for (let s = 1; s <= 4; s++) {
+      pushArm(structParts, spreaderGeo, anchorR + len * (s / 5), 0, 0);
+    }
     for (const side of [-1, 1]) {
       pushArm(structParts, pontoon, anchorR, 0, side * 0.007);
       pushArm(goldParts, harborPylonGeo, anchorR + 0.006, side * 0.005, 0, 0, 0, -Math.PI / 2);
@@ -515,9 +528,12 @@ export function buildSpaceElevators(
     pushArm(structParts, harborCollarGeo, anchorR + 0.002, 0, 0, 0, Math.PI / 2, 0);
     pushArm(glowParts, harborBeaconGeo, anchorR + 0.003, 0, 0, 0, Math.PI / 2, 0);
 
-    pushArm(ribbonParts, counterCable, topRadius + 0.027, 0, 0, 0, 0, -Math.PI / 2);
-    pushArm(structParts, geoBallastGeo, topRadius + 0.054, 0, 0, 0, 0, -Math.PI / 2);
-    pushArm(goldParts, harborCollarGeo, topRadius + 0.05, 0, 0, 0, Math.PI / 2, 0);
+    pushArm(ribbonParts, counterCable, topRadius + 0.028, 0, 0, 0, 0, -Math.PI / 2);
+    pushArm(structParts, geoBallastGeo, topRadius + 0.056, 0, 0, 0, 0, -Math.PI / 2);
+    pushArm(structParts, ballastFinGeo, topRadius + 0.056, 0, 0, 0, 0, 0);
+    pushArm(structParts, ballastFinGeo, topRadius + 0.056, 0, 0, Math.PI / 2, 0, 0);
+    pushArm(goldParts, harborCollarGeo, topRadius + 0.051, 0, 0, 0, Math.PI / 2, 0);
+    pushArm(glowParts, harborBeaconGeo, topRadius + 0.062, 0, 0, 0, Math.PI / 2, 0);
 
     const arm = new THREE.Group();
     arm.rotation.y = ang;
@@ -527,14 +543,15 @@ export function buildSpaceElevators(
     mount.add(fallback);
     const climber = new THREE.Group();
     const receiver = new THREE.Mesh(collector, anchorGold);
-    receiver.position.x = -0.008;
+    receiver.position.x = -0.0075;
+    const cabinWin = new THREE.Mesh(podWinGeo, climberWindowMat);
     const jaws = [-1, 1].map(side => {
       const jaw = new THREE.Mesh(jawGeo, titaniumMat);
       jaw.position.y = side * 0.005;
       if (side < 0) jaw.rotation.x = Math.PI;
       return jaw;
     });
-    climber.add(new THREE.Mesh(podGeo, climberMat), receiver, ...jaws);
+    climber.add(new THREE.Mesh(podGeo, climberMat), cabinWin, receiver, ...jaws);
     const pulse = new THREE.Mesh(pulseGeo, stationGlowMat);
     arm.add(climber, mount, pulse);
     arms.push({ mount, fallback, climber, jaws, pulse, rotors: [] });
@@ -543,6 +560,7 @@ export function buildSpaceElevators(
 
   for (const g of [
     tetherGeo,
+    spreaderGeo,
     harborDeckGeo,
     harborCollarGeo,
     harborPylonGeo,
@@ -550,6 +568,7 @@ export function buildSpaceElevators(
     counterCable,
     pontoon,
     geoBallastGeo,
+    ballastFinGeo,
   ]) {
     g.dispose();
   }
