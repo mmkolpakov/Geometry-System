@@ -275,6 +275,7 @@ export default function App() {
       else if (e.key === "3") st.setDepth("L3");
       else if (e.code === "KeyH" || e.code === "KeyP") st.togglePresentationMode();
       else if (e.code === "KeyF") void toggleBrowserFullscreen();
+      else if (e.code === "KeyT" && !st.presentationMode && !e.repeat) st.toggleTomoko();
       else if (e.code === "KeyM" && !st.presentationMode) st.toggleSagaMap();
     };
     window.addEventListener("keydown", onKeyDown);

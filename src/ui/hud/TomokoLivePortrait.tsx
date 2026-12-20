@@ -120,8 +120,9 @@ void main() {
   float expression = oval(uv, uExpr.xy, uExpr.zw, 0.40);
 
   vec4 color = frameAt(uv, vec2(0.0, 0.0));
-  if (uSerene > 0.001 && expression > 0.0) {
-    color = mix(color, frameAt(uv, vec2(1.0, 1.0)), uSerene * expression);
+  float sereneWeight = uSerene * (1.0 - 0.85 * uSpeak);
+  if (sereneWeight > 0.001 && expression > 0.0) {
+    color = mix(color, frameAt(uv, vec2(1.0, 1.0)), sereneWeight * expression);
   }
   if (uBlink > 0.001 && eyes > 0.0) {
     color = mix(color, frameAt(uv, vec2(1.0, 0.0)), uBlink * eyes);
@@ -142,11 +143,11 @@ void main() {
   vec2 bodyN = (uv - vec2(0.51, 0.96)) / vec2(0.60, 0.36);
   float d = min(length(headN), length(bodyN));
   float nz = sqrt(max(0.0, 1.0 - min(d * d, 1.0)));
-  float fresnel = pow(1.0 - nz, 2.2);
+  float fresnel = pow(max(0.0, 1.0 - nz), 2.2);
   float silhouette = (1.0 - smoothstep(0.975, 1.055, d))
                    * smoothstep(0.68, 0.97, d);
   float key = 0.48 + 0.52 * smoothstep(0.20, 0.84, uv.x);
-  float rim = (0.032 + 0.13 * fresnel) * silhouette * key;
+  float rim = min(0.65, (0.032 + 0.13 * fresnel) * silhouette * key);
   color.rgb += (1.0 - color.rgb) * uRim * rim;
   fragColor = color;
 }`;

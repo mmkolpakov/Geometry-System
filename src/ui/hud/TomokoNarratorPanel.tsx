@@ -1,4 +1,4 @@
-import { ChevronDown, ChevronUp, ExternalLink, MessageCircle, X } from "lucide-react";
+import { ChevronDown, ChevronUp, ExternalLink, MessageCircle, Volume2, VolumeX, X } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useShallow } from "zustand/react/shallow";
 import { OBSERVATORY_ACTS } from "../../content/acts";
@@ -8,6 +8,8 @@ import {
   type TomokoMood,
 } from "../../content/tomokoGuide";
 import { UI_STRINGS } from "../../content/uiStrings";
+import { useTomokoSpeech } from "../../hooks/useTomokoSpeech";
+import { readStringStorage, writeStringStorage } from "../../state/storage";
 import {
   DEPTH_LEVELS,
   useObservatoryStore,
@@ -53,12 +55,26 @@ export function TomokoNarratorPanel() {
 
   const [activeHintIdx, setActiveHintIdx] = useState<number | null>(null);
   const [speaking, setSpeaking] = useState(true);
+  const [voiceEnabled, setVoiceEnabled] = useState(
+    () => readStringStorage("ephemeris:tomoko:voice") === "1",
+  );
 
   const ui = UI_STRINGS[locale];
   const tomokoUi = TOMOKO_UI[locale];
   const currentAct =
     OBSERVATORY_ACTS.find((a) => a.id === act) ?? OBSERVATORY_ACTS[0];
   const guide = TOMOKO_ACT_GUIDES[currentAct.id];
+
+  const spokenText =
+    activeHintIdx !== null
+      ? guide.hints[activeHintIdx].tip[locale]
+      : guide.greeting[locale];
+
+  const speech = useTomokoSpeech({
+    locale,
+    text: spokenText,
+    enabled: tomokoOpen && voiceEnabled,
+  });
 
   // Reset active hint & trigger organic speech cadence on act/depth change or opening
   useEffect(() => {
@@ -74,10 +90,13 @@ export function TomokoNarratorPanel() {
 
   if (!tomokoOpen) return null;
 
-  const spokenText =
-    activeHintIdx !== null
-      ? guide.hints[activeHintIdx].tip[locale]
-      : guide.greeting[locale];
+  const isSpeakingNow = speaking || speech.active;
+  const toggleVoice = () => {
+    const next = !voiceEnabled;
+    setVoiceEnabled(next);
+    writeStringStorage("ephemeris:tomoko:voice", next ? "1" : "0");
+    if (!next) speech.stop();
+  };
 
   return (
     <aside
@@ -93,7 +112,7 @@ export function TomokoNarratorPanel() {
           className={`relative shrink-0 rounded-2xl p-0.5 ring-2 ${MOOD_RINGS[guide.mood]}`}
         >
           <TomokoLivePortrait
-            speaking={speaking}
+            speaking={isSpeakingNow}
             mood={guide.mood}
             size="lg"
             ariaLabel={`${tomokoUi.name} — ${tomokoUi.subtitle}`}
@@ -102,7 +121,7 @@ export function TomokoNarratorPanel() {
           <span
             aria-hidden="true"
             className={`absolute -right-0.5 -bottom-0.5 h-2.5 w-2.5 rounded-full ring-2 ring-surface ${
-              speaking ? "animate-pulse bg-amber-bright" : "bg-cyan"
+              isSpeakingNow ? "animate-pulse bg-amber-bright" : "bg-cyan"
             }`}
           />
         </div>
@@ -112,16 +131,35 @@ export function TomokoNarratorPanel() {
             <h2 className="truncate font-editorial text-base font-semibold text-ink-primary">
               {tomokoUi.name}
             </h2>
-            <button
-              type="button"
-              data-testid="tomoko-close-button"
-              onClick={() => setTomokoOpen(false)}
-              title={tomokoUi.closeButton}
-              aria-label={tomokoUi.closeButton}
-              className="obs-touch-target flex shrink-0 items-center justify-center rounded-lg p-1.5 text-ink-muted transition hover:bg-white/10 hover:text-white"
-            >
-              <X size={15} />
-            </button>
+            <div className="flex shrink-0 items-center gap-0.5">
+              {speech.supported && (
+                <button
+                  type="button"
+                  data-testid="tomoko-voice-button"
+                  aria-pressed={voiceEnabled}
+                  onClick={toggleVoice}
+                  title={voiceEnabled ? tomokoUi.voiceOn : tomokoUi.voiceOff}
+                  aria-label={voiceEnabled ? tomokoUi.voiceOn : tomokoUi.voiceOff}
+                  className={`obs-touch-target flex shrink-0 items-center justify-center rounded-lg p-1.5 transition ${
+                    voiceEnabled
+                      ? "bg-amber/18 text-amber-bright"
+                      : "text-ink-muted hover:bg-white/10 hover:text-white"
+                  }`}
+                >
+                  {voiceEnabled ? <Volume2 size={14} /> : <VolumeX size={14} />}
+                </button>
+              )}
+              <button
+                type="button"
+                data-testid="tomoko-close-button"
+                onClick={() => setTomokoOpen(false)}
+                title={tomokoUi.closeButton}
+                aria-label={tomokoUi.closeButton}
+                className="obs-touch-target flex shrink-0 items-center justify-center rounded-lg p-1.5 text-ink-muted transition hover:bg-white/10 hover:text-white"
+              >
+                <X size={15} />
+              </button>
+            </div>
           </div>
           <p className="truncate text-[11px] text-cyan">{tomokoUi.subtitle}</p>
 

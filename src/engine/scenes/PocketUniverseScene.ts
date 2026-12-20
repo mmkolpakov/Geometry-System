@@ -236,53 +236,123 @@ const HILLS_SKIRT_FRAGMENT = /* glsl */ `
   ${GLSL_SAFE_MATH}
 
   float h21(vec2 p) {
-    p = fract(p * vec2(234.34, 435.345));
-    p += dot(p, p + 34.23);
-    return fract(p.x * p.y);
+    vec3 q = fract(vec3(p.xyx) * vec3(0.1031, 0.1030, 0.0973));
+    q += dot(q, q.yzx + 33.33);
+    return fract((q.x + q.y) * q.z);
   }
-  float n2(vec2 p) {
+
+  // Value noise with analytical derivatives (val, d/dx, d/dz)
+  vec3 n2d(vec2 p) {
     vec2 i = floor(p);
     vec2 f = fract(p);
-    f = f * f * (3.0 - 2.0 * f);
-    return mix(
-      mix(h21(i), h21(i + vec2(1.0, 0.0)), f.x),
-      mix(h21(i + vec2(0.0, 1.0)), h21(i + vec2(1.0, 1.0)), f.x),
-      f.y
+    vec2 u = f * f * (3.0 - 2.0 * f);
+    vec2 du = 6.0 * f * (1.0 - f);
+    float a = h21(i);
+    float b = h21(i + vec2(1.0, 0.0));
+    float c = h21(i + vec2(0.0, 1.0));
+    float d = h21(i + vec2(1.0, 1.0));
+    float k = a - b - c + d;
+    return vec3(
+      a + (b - a) * u.x + (c - a) * u.y + k * u.x * u.y,
+      du.x * (b - a + k * u.y),
+      du.y * (c - a + k * u.x)
     );
   }
 
+  vec3 hillFBM(vec2 p) {
+    const mat2 R = mat2(0.80, 0.60, -0.60, 0.80);
+    mat2 J = mat2(1.0);
+    vec3 res = vec3(0.0);
+    float amp = 0.57142857;
+    for (int i = 0; i < 3; i++) {
+      vec3 o = n2d(p);
+      res.x += amp * o.x;
+      res.yz += amp * (o.yz * J);
+      p = R * p * 2.03 + vec2(17.17, 31.73);
+      J = R * J * 2.03;
+      amp *= 0.5;
+    }
+    return res;
+  }
+
   void main() {
-    vec2 p = vWorldPos.xz;
-    float m1 = n2(p * 0.55);
-    float m2 = n2(p * 1.9 + vec2(4.2, -2.7));
-    float m3 = n2(p * 5.2 - vec2(1.9, 3.1));
-    float fieldPatch = smoothstep(0.35, 0.72, n2(p * 0.18 + vec2(1.1, 2.3)));
-
-    // Seamless transition from rich GLB sanctuary turf (r ~ 1.15) into rolling golden-olive pastures
-    float sqEdge = max(abs(p.x), abs(p.y));
-    float nearSeam = 1.0 - smoothstep(1.05, 3.4, sqEdge + (m2 - 0.5) * 0.45);
-    vec3 sanctuaryTurf = vec3(0.095, 0.215, 0.055) * (0.86 + 0.28 * m3);
-    vec3 lushMeadow = vec3(0.145, 0.275, 0.088);
-    vec3 oliveSlope = vec3(0.22, 0.32, 0.115);
-    vec3 goldenField = vec3(0.46, 0.37, 0.15);
-    vec3 farCol = mix(lushMeadow, oliveSlope, m1 * 0.65 + m2 * 0.35);
-    farCol = mix(farCol, goldenField, fieldPatch * smoothstep(2.6, 8.0, vRadial) * 0.46);
-    vec3 baseCol = mix(farCol, sanctuaryTurf, nearSeam * 0.88);
-    // Distant dark cypress/orchard hedgerow bands for true 1 km² depth cues
-    float hedge = smoothstep(0.75, 0.84, abs(sin(p.x * 0.40 + m1 * 1.6)) * abs(cos(p.y * 0.34 - m2))) * smoothstep(2.5, 6.2, vRadial);
-    baseCol = mix(baseCol, vec3(0.075, 0.155, 0.055), hedge * 0.62);
-
-    vec3 n = safeNormalize(vWorldNormal, vec3(0.0, 1.0, 0.0));
-    vec3 sunDir = safeNormalize(uSunDir, vec3(0.55, 0.65, 0.52));
-    float ndl = max(0.0, dot(n, sunDir));
-    vec3 lit = baseCol * (vec3(0.24, 0.30, 0.36) + vec3(1.05, 0.90, 0.68) * ndl);
-
-    // Smooth aerial-perspective mist blending hills seamlessly into the daylight sky horizon
+    vec3 N = safeNormalize(vWorldNormal, vec3(0.0, 1.0, 0.0));
+    vec3 L = safeNormalize(uSunDir, vec3(0.55, 0.65, 0.52));
+    vec3 V = safeNormalize(cameraPosition - vWorldPos, vec3(0.0, 1.0, 0.0));
     float dist = length(cameraPosition - vWorldPos);
-    float fd = dist * uFogDensity;
+    float radialNorm = clamp((vRadial - 1.1) / 24.0, 0.0, 1.0);
+    vec2 p = vWorldPos.xz;
+
+    vec2 warp = vec2(n2d(p * 0.14 + 13.4).x, n2d(p * 0.14 - 27.8).x) - 0.5;
+    vec2 fieldUV = mat2(0.86, 0.51, -0.51, 0.86) * (p * 0.24 + warp * 0.65);
+    fieldUV.y *= 1.42;
+    vec2 parcel = floor(fieldUV);
+    vec2 edgeUV = abs(fract(fieldUV) - 0.5);
+    float edge = 0.5 - max(edgeUV.x, edgeUV.y);
+    float crop = h21(parcel + 41.7);
+    float meadow = n2d(p * 0.45 + warp).x;
+    float broad = n2d(p * 0.18 + 8.2).x;
+
+    vec3 detail = hillFBM(p * 2.15);
+    float grain = detail.x;
+    float slope = 1.0 - clamp(N.y, 0.0, 1.0);
+    float hollow = (1.0 - smoothstep(0.25, 0.68, broad)) * (1.0 - smoothstep(0.12, 0.55, slope));
+
+    // Seamless transition from sanctuary GLB meadow turf (r ~ 1.15) into countryside parcels
+    float sqEdge = max(abs(p.x), abs(p.y));
+    float nearSeam = 1.0 - smoothstep(1.05, 3.3, sqEdge + (grain - 0.5) * 0.42);
+    vec3 sanctuaryTurf = vec3(0.095, 0.215, 0.055) * (0.84 + 0.32 * grain);
+    vec3 moss = vec3(0.075, 0.155, 0.045);
+    vec3 clover = vec3(0.145, 0.285, 0.072);
+    vec3 pasture = vec3(0.285, 0.355, 0.105);
+    vec3 wheat = vec3(0.56, 0.405, 0.135);
+    vec3 cypress = vec3(0.042, 0.105, 0.040);
+
+    vec3 farCol = mix(clover, pasture, smoothstep(0.18, 0.82, meadow));
+    farCol = mix(farCol, moss, hollow * 0.65);
+    float wheatMask = smoothstep(0.56, 0.78, crop) * smoothstep(2.4, 7.5, vRadial) * (1.0 - smoothstep(0.10, 0.40, slope));
+    farCol = mix(farCol, wheat, wheatMask * 0.72);
+    float hedge = (1.0 - smoothstep(0.012, 0.048, edge)) * smoothstep(0.28, 0.54, n2d(p * 0.62 + 7.1).x) * smoothstep(2.5, 6.0, vRadial);
+    farCol = mix(farCol, cypress, hedge * 0.80);
+    farCol *= 0.86 + 0.28 * grain;
+
+    vec3 albedo = mix(farCol, sanctuaryTurf, nearSeam * 0.86);
+
+    // Tangent-projected analytical micro-normals for sunlit raking grass grain
+    float detailFade = 1.0 / (1.0 + 0.0028 * dist * dist);
+    vec3 grad = vec3(detail.y, 0.0, detail.z) * 2.15;
+    grad -= N * dot(N, grad);
+    vec3 microN = safeNormalize(N - grad * (0.095 * detailFade), N);
+
+    float macroLight = dot(N, L);
+    float microLight = dot(microN, L);
+    float raking = 1.0 - smoothstep(0.05, 0.70, abs(macroLight));
+    float vis = smoothstep(-0.14, 0.25, microLight);
+    float microShadow = mix(1.0, 0.56 + 0.44 * vis, raking * detailFade);
+    float diffuse = max(microLight, 0.0) * microShadow;
+    float ao = (1.0 - 0.22 * hollow) * (1.0 - 0.20 * hedge);
+
+    vec3 skyLight = vec3(0.28, 0.34, 0.42) * (0.55 + 0.45 * max(N.y, 0.0));
+    vec3 sunLight = vec3(1.12, 0.95, 0.70);
+    vec3 col = albedo * (skyLight * ao + sunLight * diffuse);
+
+    // Subtle morning dew sheen at grazing angle
+    vec3 H = safeNormalize(V + L, vec3(0.0, 1.0, 0.0));
+    float fresnel = safePow(1.0 - clamp(dot(microN, V), 0.0, 1.0), 4.0);
+    float dew = safePow(max(dot(microN, H), 0.0), 36.0) * (0.015 + 0.085 * fresnel) * vis * (1.0 - 0.72 * wheatMask);
+    col += sunLight * dew;
+
+    // Golden-blue atmospheric horizon haze matching daylight sky vault
+    float horizon = safePow(1.0 - clamp(abs(V.y), 0.0, 1.0), 3.0);
+    float sunward = safePow(max(dot(-V, L), 0.0), 5.0);
+    vec3 blueHaze = mix(uFogColor, vec3(0.55, 0.70, 0.86), 0.26);
+    vec3 goldHaze = mix(uFogColor, vec3(0.96, 0.80, 0.56), 0.48);
+    vec3 atmosphere = mix(uFogColor, mix(blueHaze, goldHaze, sunward * 0.78), horizon);
+
+    float fd = dist * uFogDensity * (1.0 + 0.42 * horizon + 0.30 * radialNorm);
     float fogFactor = 1.0 - exp(-(fd * fd));
     float edgeFade = smoothstep(18.0, 35.0, vRadial);
-    vec3 col = mix(lit, uFogColor, clamp(max(fogFactor, edgeFade), 0.0, 1.0));
+    col = mix(col, atmosphere, clamp(max(fogFactor, edgeFade), 0.0, 1.0));
     gl_FragColor = vec4(clamp(col, vec3(0.0), vec3(3.0)), 1.0);
   }
 `;
@@ -290,38 +360,62 @@ const HILLS_SKIRT_FRAGMENT = /* glsl */ `
 const WIND_FLORA_VERTEX = /* glsl */ `
   uniform float uTime;
   varying float vTip;
+  varying float vGust;
   varying vec3 vColor;
+  varying vec3 vWorldPos;
+
   void main() {
-    vTip = clamp(position.y / 0.11, 0.0, 1.0);
+    vTip = clamp(position.y / 0.115, 0.0, 1.0);
     #ifdef USE_INSTANCING_COLOR
       vColor = instanceColor;
     #else
       vColor = vec3(0.78, 0.62, 0.22);
     #endif
     vec4 instWorld = instanceMatrix * vec4(0.0, 0.0, 0.0, 1.0);
-    float phase = instWorld.x * 3.8 + instWorld.z * 2.9 - uTime * 2.15;
-    float gust = (sin(phase) * 0.65 + sin(phase * 1.9 + 1.3) * 0.35) * 0.024 * vTip * vTip;
+    vec2 p = instWorld.xz;
+    vec2 wind = vec2(0.8944, 0.4472);
+    vec2 crossW = vec2(-wind.y, wind.x);
+    float along = dot(p, wind);
+    float across = dot(p, crossW);
+    float phase = fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453) * 6.2831853;
+
+    float swell = sin(along * 2.4 - uTime * 1.35 + 0.6 * sin(across * 1.4 + uTime * 0.32));
+    float front = sin(along * 4.8 - uTime * 2.45 + across * 0.9 + 0.4 * swell);
+    float gust = smoothstep(-0.5, 0.9, swell * 0.72 + front * 0.28);
+    float flutter = sin(uTime * 5.8 + phase + along * 3.1);
+    vGust = gust;
+
+    float bend = vTip * vTip;
+    vec2 defl = wind * (0.008 + 0.024 * gust + 0.004 * flutter) + crossW * (0.006 * sin(across * 2.2 - uTime * 1.5));
     vec3 displaced = position;
-    displaced.x += gust;
-    displaced.z += gust * 0.55;
-    vec4 mvPos = modelViewMatrix * instanceMatrix * vec4(displaced, 1.0);
-    gl_Position = projectionMatrix * mvPos;
+    displaced.xz += defl * bend;
+    displaced.y -= 0.18 * dot(defl, defl) * bend * vTip * 8.0;
+
+    vec4 wp = modelMatrix * instanceMatrix * vec4(displaced, 1.0);
+    vWorldPos = wp.xyz;
+    gl_Position = projectionMatrix * viewMatrix * wp;
   }
 `;
 
 const WIND_FLORA_FRAGMENT = /* glsl */ `
   uniform vec3 uSunDir;
   varying float vTip;
+  varying float vGust;
   varying vec3 vColor;
+  varying vec3 vWorldPos;
 
   ${GLSL_SAFE_MATH}
 
   void main() {
-    // Rich root AO darkening -> sunlit translucent golden/emerald tip (NaN-free via safePow)
-    float rootAo = mix(0.42, 1.12, safePow(max(0.0, vTip), 0.68));
+    vec3 L = safeNormalize(uSunDir, vec3(0.55, 0.65, 0.52));
+    vec3 V = safeNormalize(cameraPosition - vWorldPos, vec3(0.0, 1.0, 0.0));
+    // Deep root ambient occlusion -> sunlit translucent golden/emerald tip
+    float rootAo = mix(0.28, 1.12, safePow(max(0.0, vTip), 0.72));
+    float backLit = safePow(max(0.0, dot(V, -L)), 3.0) * smoothstep(0.35, 1.0, vTip);
     vec3 col = vColor * rootAo;
-    col += vec3(0.22, 0.16, 0.04) * smoothstep(0.62, 1.0, vTip);
-    gl_FragColor = vec4(clamp(col, vec3(0.0), vec3(2.5)), 1.0);
+    col += vec3(0.28, 0.22, 0.07) * smoothstep(0.58, 1.0, vTip) * (0.65 + 0.35 * vGust);
+    col += vec3(0.42, 0.34, 0.12) * backLit * 0.65;
+    gl_FragColor = vec4(clamp(col, vec3(0.0), vec3(2.6)), 1.0);
   }
 `;
 
@@ -699,20 +793,20 @@ export class PocketUniverseScene implements ISceneController {
     if (this.wheatInstanced.instanceColor) this.wheatInstanced.instanceColor.needsUpdate = true;
     this.sanctuaryGroup.add(this.wheatInstanced);
 
-    const grassCount = ctx.isSoftwareRenderer ? 340 : 820;
-    const grassGeo = buildCrossBladeGeometry(0.072, 0.020);
+    const grassCount = ctx.isSoftwareRenderer ? 620 : 2100;
+    const grassGeo = buildCrossBladeGeometry(0.068, 0.017);
     this.grassInstanced = new THREE.InstancedMesh(grassGeo, this.floraMat, grassCount);
     let placedGrass = 0;
     let attempts = 0;
     while (placedGrass < grassCount && attempts < grassCount * 6) {
       attempts++;
-      // Extend wild meadow tufts across the GLB perimeter (up to +-1.55) to erase the square seam naturally
-      const isPerimeterTuft = placedGrass > grassCount * 0.62;
+      // Extend dense meadow tufts & wildflower clusters seamlessly across the GLB perimeter (up to +-2.2)
+      const isPerimeterTuft = placedGrass > grassCount * 0.56;
       const gx = isPerimeterTuft
-        ? (nextRand() * 2 - 1) * 1.58
+        ? (nextRand() * 2 - 1) * 2.25
         : (nextRand() * 2 - 1) * 1.08;
       const gz = isPerimeterTuft
-        ? (nextRand() * 2 - 1) * 1.58
+        ? (nextRand() * 2 - 1) * 2.25
         : (nextRand() * 2 - 1) * 1.08;
       if (isPerimeterTuft && Math.max(Math.abs(gx), Math.abs(gz)) < 0.94) continue;
       // Avoid cottage footprint, tilled soil, wheat patch, brook bed & Gate terrace
@@ -726,12 +820,20 @@ export class PocketUniverseScene implements ISceneController {
       const clampedZ = Math.max(-1.14, Math.min(1.14, gz));
       const gy = islandGroundY(clampedX, clampedZ) - 0.012;
       dummy.position.set(gx, gy, gz);
-      dummy.rotation.set((nextRand() - 0.5) * 0.22, nextRand() * Math.PI * 2, (nextRand() - 0.5) * 0.22);
-      const gs = (isPerimeterTuft ? 0.92 : 0.72) + nextRand() * 0.58;
+      dummy.rotation.set((nextRand() - 0.5) * 0.24, nextRand() * Math.PI * 2, (nextRand() - 0.5) * 0.24);
+      const gs = (isPerimeterTuft ? 0.95 : 0.70) + nextRand() * 0.62;
       dummy.scale.set(gs, gs, gs);
       dummy.updateMatrix();
       this.grassInstanced.setMatrixAt(placedGrass, dummy.matrix);
-      tmpCol.setHSL(0.24 + nextRand() * 0.055, 0.44 + nextRand() * 0.16, 0.24 + nextRand() * 0.14);
+      // 7% subtle chamomile/buttercup meadow wildflowers woven organically through olive-emerald turf
+      const flowerRoll = nextRand();
+      if (flowerRoll > 0.965) {
+        tmpCol.setHSL(0.13 + nextRand() * 0.02, 0.75, 0.68); // warm buttercup
+      } else if (flowerRoll > 0.93) {
+        tmpCol.setHSL(0.16, 0.22, 0.78); // soft white chamomile
+      } else {
+        tmpCol.setHSL(0.23 + nextRand() * 0.065, 0.42 + nextRand() * 0.18, 0.22 + nextRand() * 0.15);
+      }
       this.grassInstanced.setColorAt(placedGrass, tmpCol);
       placedGrass++;
     }

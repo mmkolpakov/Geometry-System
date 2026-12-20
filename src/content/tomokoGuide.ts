@@ -25,6 +25,8 @@ export const TOMOKO_UI: Record<
     controlsHeading: string;
     hintsHeading: string;
     depthPrompt: string;
+    voiceOn: string;
+    voiceOff: string;
   }
 > = {
   ru: {
@@ -36,6 +38,8 @@ export const TOMOKO_UI: Record<
     controlsHeading: "Пульт",
     hintsHeading: "Наблюдения",
     depthPrompt: "Глубина изложения",
+    voiceOn: "Выключить голос Томоко",
+    voiceOff: "Озвучить слово Томоко",
   },
   en: {
     name: "Tomoko",
@@ -46,6 +50,8 @@ export const TOMOKO_UI: Record<
     controlsHeading: "Controls",
     hintsHeading: "Observations",
     depthPrompt: "Depth of exposition",
+    voiceOn: "Mute Tomoko voice",
+    voiceOff: "Speak Tomoko narration",
   },
   "zh-CN": {
     name: "智子",
@@ -56,6 +62,8 @@ export const TOMOKO_UI: Record<
     controlsHeading: "控制台",
     hintsHeading: "观察提示",
     depthPrompt: "阐述深度",
+    voiceOn: "关闭智子朗读",
+    voiceOff: "开启智子朗读",
   },
 };
 

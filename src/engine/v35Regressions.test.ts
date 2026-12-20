@@ -28,6 +28,10 @@ import { evaluateCCCStage } from "../domain/sagaPhysics";
 import { TOMOKO_ACT_GUIDES } from "../content/tomokoGuide";
 import { ACT_ORDER } from "../state/observatoryStore";
 import tomokoPortraitSrc from "../ui/hud/TomokoLivePortrait.tsx?raw";
+import tomokoPanelSrc from "../ui/hud/TomokoNarratorPanel.tsx?raw";
+import pocketSrc from "./scenes/PocketUniverseScene.ts?raw";
+import appSrc from "../App.tsx?raw";
+import viteCfgSrc from "../../vite.config.ts?raw";
 import tomokoRefRaw from "../../docs/reference-library/tomoko-sophon-references.json?raw";
 
 describe("v33.4.0 Reference Library (1,682 items), Act 03 Colonnade, Act 04 Parade Fleet & 10-Act 2026 Audit", () => {
@@ -134,5 +138,12 @@ describe("v33.4.0 Reference Library (1,682 items), Act 03 Colonnade, Act 04 Para
     expect(renderAudioSrc).toContain("def synth_erhu_note");
     expect(renderAudioSrc).toContain("def synth_dizi_note");
     expect(renderAudioSrc).toContain("def synth_bianzhong_bell");
+    expect(renderAudioSrc).toContain("lfilter([1.0], a_den, x_in)");
+    expect(tomokoPanelSrc).toContain("useTomokoSpeech");
+    expect(tomokoPanelSrc).toContain('data-testid="tomoko-voice-button"');
+    expect(appSrc).toContain('e.code === "KeyT"');
+    expect(pocketSrc).toContain("vec3 hillFBM(vec2 p)");
+    expect(pocketSrc).toContain("float backLit = safePow");
+    expect(viteCfgSrc).toContain('name: "content-i18n"');
   });
 });

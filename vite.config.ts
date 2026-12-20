@@ -76,6 +76,16 @@ export default defineConfig({
               test: /node_modules\/astronomy-engine\//,
               priority: 15,
             },
+            {
+              name: "content-i18n",
+              test: /src\/content\//,
+              priority: 12,
+            },
+            {
+              name: "plots-audio",
+              test: /src\/(ui\/ScientificPlots|engine\/cosmicAudio|engine\/audio\/)/,
+              priority: 11,
+            },
           ],
         },
       },
