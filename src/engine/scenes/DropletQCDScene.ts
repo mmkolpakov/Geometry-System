@@ -509,8 +509,9 @@ export class DropletQCDScene implements ISceneController {
             varying vec3 vNormal;
             varying vec3 vViewDir;
             void main() {
-              float axial = smoothstep(0.0, 0.16, vUv.y) * pow(max(0.0, 1.0 - vUv.y), 2.1);
-              float edge = pow(abs(dot(normalize(vNormal), normalize(vViewDir))), 2.2);
+              float axial = smoothstep(0.0, 0.16, vUv.y) * (1.0 - vUv.y > 1e-4 ? pow(1.0 - vUv.y, 2.1) : 0.0);
+              float ndvBeam = abs(dot(normalize(vNormal), normalize(vViewDir)));
+              float edge = ndvBeam > 1e-4 ? pow(ndvBeam, 2.2) : 0.0;
               float pulse = 0.78 + 0.22 * sin(vUv.y * 14.0 - uTime * 3.2 + uPhase);
               vec3 col = vec3(0.48, 0.84, 1.02) * pulse;
               gl_FragColor = vec4(col, axial * edge * 0.13);
@@ -1216,13 +1217,13 @@ export class DropletQCDScene implements ISceneController {
             det.flashCore.scale.setScalar(0.08 + p * 0.24);
             det.flashMat.opacity = 0.38 * pinch;
 
-            const fireRadius = 0.18 + p * 0.42;
+            const fireRadius = 0.09 + p * 0.22;
             det.fireball.scale.setScalar(fireRadius);
             det.fireballMat.uniforms.uProgress.value = p;
-            det.fireballMat.uniforms.uOpacity.value = 0.66 * Math.sin(Math.pow(p, 0.55) * Math.PI);
+            det.fireballMat.uniforms.uOpacity.value = 0.56 * Math.sin(Math.pow(p, 0.55) * Math.PI);
             det.shockRing.lookAt(this.tmpCamPos);
-            det.shockRing.scale.setScalar(0.24 + p * 0.86);
-            det.shockRingMat.uniforms.uOpacity.value = 0.42 * (1 - p);
+            det.shockRing.scale.setScalar(0.14 + p * 0.40);
+            det.shockRingMat.uniforms.uOpacity.value = 0.36 * (1 - p) * (1 - p);
 
             const flashLux = 2.2 * Math.exp(-p * 6.0);
             if (flashLux > peakLightIntensity) {

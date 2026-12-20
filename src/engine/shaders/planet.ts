@@ -580,7 +580,7 @@ export const SATURN_SURFACE_FRAGMENT = /* glsl */ `
     }
 
     vec3 albedo = texture2D(uMap, vUv).rgb;
-    albedo = pow(max(albedo, vec3(0.0)), vec3(1.10)) * 1.12;
+    albedo = pow(max(albedo, vec3(1e-4)), vec3(1.10)) * 1.12;
     // Lommel-Seeliger atmospheric cloud scatter + tight golden-blue limb haze (zero flat face wash)
     float ls = ndl > 0.0 ? (2.0 * ndl) / (ndl + max(0.05, ndv)) : 0.0;
     float limbDiff = mix(ndl, ls, 0.34);
@@ -839,7 +839,7 @@ export const PLANET_BESPOKE_FRAGMENT = /* glsl */ `
       scatterMix = 0.44;
     }
 
-    albedo = pow(max(albedo, vec3(0.0)), vec3(1.12)) * 1.14;
+    albedo = pow(max(albedo, vec3(1e-4)), vec3(1.12)) * 1.14;
     float ls = ndl > 0.0 ? (2.0 * ndl) / (ndl + max(0.05, ndv)) : 0.0;
     float lit = mix(ndl, ls, scatterMix * 0.72);
     float limbHaze = safePow(1.0 - ndv, rimPow + 0.8) * smoothstep(-0.18, 0.38, ndl);

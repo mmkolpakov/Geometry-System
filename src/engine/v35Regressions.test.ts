@@ -16,6 +16,7 @@ import appSrc from "../App.tsx?raw";
 import geoSceneSrc from "./scenes/GeometryCosmosScene.ts?raw";
 import sliderSrc from "../ui/components/SliderControl.tsx?raw";
 import tourSrc from "../ui/OnboardingTour.tsx?raw";
+import mainSrc from "../main.tsx?raw";
 
 describe("v35.0.0 Cycle 14 — Universe 647 3D Sanctuary, Starry Night 2D Collapse, Bevel Bakes & Concert VBR", () => {
   it("syncs Trisolaris worker simulation pace with nbody3d.ts & trims unused meshopt decoder", () => {
@@ -53,12 +54,31 @@ describe("v35.0.0 Cycle 14 — Universe 647 3D Sanctuary, Starry Night 2D Collap
     expect(splitIdx).toBeGreaterThan(bakeIdx);
   });
 
-  it("renders concert tracks with expressive bow vibrato, brass cuivre, ITD staging & LAME VBR Q5", () => {
-    expect(concertRenderSrc).toContain("expressive_bow: bool = False");
+  it("renders concert tracks with Salamander Grand Piano, SSO choir/strings/brass, real pipe organ, 3-depth IRs & LAME VBR Q5", () => {
+    expect(concertRenderSrc).toContain("SalamanderGrandPiano");
+    expect(concertRenderSrc).toContain("peastman/sso");
+    expect(concertRenderSrc).toContain("organ_pedal");
+    expect(concertRenderSrc).toContain("choir_male");
+    expect(concertRenderSrc).toContain("choir_female");
+    expect(concertRenderSrc).toContain("cc11_arc: str =");
     expect(concertRenderSrc).toContain("cuivre: bool = False");
     expect(concertRenderSrc).toContain("itd_samp =");
+    expect(concertRenderSrc).toContain("circular_mastering_ms_eq");
     expect(concertBuildSrc).toContain('"-q:a"');
     expect(concertBuildSrc).toContain('"5"');
+  });
+
+  it("hardens Act 09 against WebGL2 NaN bloom black-screens, PMREM state leaks, stale chunk 404s & Act 04 planar shock-ring UVs", () => {
+    expect(pocketSrc).toContain("GLSL_SAFE_MATH");
+    expect(pocketSrc).not.toContain("pow(max(0.0, elev)");
+    expect(pocketSrc).not.toContain("pow(vTip, 0.68)");
+    expect(registrySrc).toContain("const prevTarget = renderer.getRenderTarget();");
+    expect(registrySrc).toContain("renderer.setRenderTarget(prevTarget);");
+    expect(engineSrc).toContain("THREE.PCFShadowMap");
+    expect(engineSrc).not.toContain("PCFSoftShadowMap");
+    expect(engineSrc).toContain("ephemeris:chunk-reload-ts");
+    expect(mainSrc).toContain("vite:preloadError");
+    expect(cosmosSrc).toContain("float r = length(vUv - vec2(0.5)) * 2.0;");
   });
 
   it("exposes browser fullscreen toggle in canvas dock, presentation toolbar & KeyF shortcut", () => {

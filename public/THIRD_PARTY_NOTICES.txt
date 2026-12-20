@@ -377,6 +377,18 @@ https://github.com/google/draco
 
 # Concert-Hall Audio Mastering Samples (public/audio/tracks/*.mp3)
 
-Versilian Studios Chamber Orchestra 2 Community Edition (VSCO 2 CE)
-Source repository: https://github.com/sgossner/VSCO-2-CE
-License: CC0 1.0 Universal (Public Domain Dedication) — Sam Gossner & Versilian Studios.
+1. Salamander Grand Piano V3 (Yamaha C5 Concert Grand)
+   Author: Alexander Holm | Source: https://github.com/sfzinstruments/SalamanderGrandPiano
+   License: Creative Commons Attribution 3.0 Unported (CC-BY 3.0).
+
+2. Sonatina Symphonic Orchestra (Strings, Brass, Choir, Harp, Timpani & Percussion)
+   Author: Mattias Westlund | Mirror: https://github.com/peastman/sso
+   License: Creative Commons Sampling Plus 1.0.
+
+3. Versilian Studios Chamber Orchestra 2 Community Edition (Pipe Organ & Orchestral Percussion)
+   Author: Sam Gossner & Versilian Studios | Source: https://github.com/sgossner/VSCO-2-CE
+   License: CC0 1.0 Universal (Public Domain Dedication).
+
+4. Web Audio Acoustic Impulse Responses
+   Source: https://github.com/GoogleChromeLabs/web-audio-samples
+   License: Apache License 2.0.

@@ -37,9 +37,18 @@ if (existsSync("public/draco/draco_decoder.wasm")) {
 if (existsSync("public/audio/tracks")) {
   result +=
     "\n\n# Concert-Hall Audio Mastering Samples (public/audio/tracks/*.mp3)\n\n" +
-    "Versilian Studios Chamber Orchestra 2 Community Edition (VSCO 2 CE)\n" +
-    "Source repository: https://github.com/sgossner/VSCO-2-CE\n" +
-    "License: CC0 1.0 Universal (Public Domain Dedication) — Sam Gossner & Versilian Studios.\n";
+    "1. Salamander Grand Piano V3 (Yamaha C5 Concert Grand)\n" +
+    "   Author: Alexander Holm | Source: https://github.com/sfzinstruments/SalamanderGrandPiano\n" +
+    "   License: Creative Commons Attribution 3.0 Unported (CC-BY 3.0).\n\n" +
+    "2. Sonatina Symphonic Orchestra (Strings, Brass, Choir, Harp, Timpani & Percussion)\n" +
+    "   Author: Mattias Westlund | Mirror: https://github.com/peastman/sso\n" +
+    "   License: Creative Commons Sampling Plus 1.0.\n\n" +
+    "3. Versilian Studios Chamber Orchestra 2 Community Edition (Pipe Organ & Orchestral Percussion)\n" +
+    "   Author: Sam Gossner & Versilian Studios | Source: https://github.com/sgossner/VSCO-2-CE\n" +
+    "   License: CC0 1.0 Universal (Public Domain Dedication).\n\n" +
+    "4. Web Audio Acoustic Impulse Responses\n" +
+    "   Source: https://github.com/GoogleChromeLabs/web-audio-samples\n" +
+    "   License: Apache License 2.0.\n";
 }
 
 mkdirSync("public", { recursive: true });

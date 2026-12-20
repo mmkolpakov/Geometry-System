@@ -50,7 +50,7 @@ import type {
 } from "./types";
 
 const MAX_DPR = 1.5;
-const APP_VERSION = "33.2.0";
+const APP_VERSION = "33.3.0";
 const MAX_RENDER_PIXELS_HW = 2_600_000;
 const MAX_RENDER_PIXELS_SW = 1_200_000;
 const FRAME_RING_LEN = 60;
@@ -162,7 +162,7 @@ export class ObservatoryEngine {
     this.renderer.toneMapping = THREE.NeutralToneMapping;
     this.renderer.toneMappingExposure = 1.0;
     this.renderer.shadowMap.enabled = false;
-    this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    this.renderer.shadowMap.type = THREE.PCFShadowMap;
     this.renderer.domElement.className = "block w-full h-full cursor-grab";
     this.container.appendChild(this.renderer.domElement);
 
@@ -642,6 +642,32 @@ export class ObservatoryEngine {
       })
       .catch((err) => {
         console.warn(`[Ephemeris] Failed to load act "${act}":`, err);
+        // Recover from stale hashed JS chunks after a live deploy instead of leaving a black screen
+        const msg = err instanceof Error ? err.message : String(err);
+        const isChunkError =
+          /Failed to fetch dynamically imported module|Importing a module script failed|Loading chunk|ChunkLoadError|404/i.test(
+            msg,
+          );
+        if (isChunkError && typeof window !== "undefined") {
+          try {
+            const key = "ephemeris:chunk-reload-ts";
+            const lastTs = Number(window.sessionStorage.getItem(key) ?? "0");
+            if (!Number.isFinite(lastTs) || Date.now() - lastTs > 15_000) {
+              window.sessionStorage.setItem(key, String(Date.now()));
+              const url = new URL(window.location.href);
+              url.searchParams.set("act", act);
+              window.location.replace(url.toString());
+              return;
+            }
+          } catch {
+            // sessionStorage unavailable; fall through to fallback recovery
+          }
+        }
+        // Fallback: keep current loaded controller visible instead of leaving all scenes hidden
+        const fallback = this.controllers.get(this.lastAct) ?? this.controllers.values().next().value;
+        if (fallback && !this.disposed) {
+          fallback.group.visible = true;
+        }
       });
   }
 

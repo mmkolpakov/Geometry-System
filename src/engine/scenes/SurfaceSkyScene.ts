@@ -336,9 +336,9 @@ export class SurfaceSkyScene implements ISceneController {
     const posAttr = planeGeo.attributes.position as THREE.BufferAttribute;
     const uvAttr = planeGeo.attributes.uv as THREE.BufferAttribute;
     const colArr = new Float32Array(posAttr.count * 3);
-    const cBasin = new THREE.Color("#a88652");
-    const cSlope = new THREE.Color("#cda76c");
-    const cRidge = new THREE.Color("#e8ca8e");
+    const cBasin = new THREE.Color("#7c5b30");
+    const cSlope = new THREE.Color("#b88c50");
+    const cRidge = new THREE.Color("#e8c584");
     const cTmp = new THREE.Color();
 
     for (let i = 0; i < posAttr.count; i++) {
@@ -381,7 +381,7 @@ export class SurfaceSkyScene implements ISceneController {
       color: "#f6e4bc",
       map: assets.terrainPBR.map,
       normalMap: assets.terrainPBR.normalMap,
-      normalScale: new THREE.Vector2(1.1, 1.1),
+      normalScale: new THREE.Vector2(1.45, 1.45),
       roughnessMap: assets.terrainPBR.roughnessMap,
       vertexColors: true,
       roughness: 0.92,
@@ -410,7 +410,8 @@ export class SurfaceSkyScene implements ISceneController {
         varying vec2 vUv;
         void main() {
           float yFade = smoothstep(0.0, 0.18, vUv.y) * smoothstep(1.0, 0.62, vUv.y);
-          float hor = exp(-pow((vUv.y - 0.26) * 2.2, 2.0)) * yFade;
+          float dy = (vUv.y - 0.26) * 2.2;
+          float hor = exp(-(dy * dy)) * yFade;
           float xFade = smoothstep(0.0, 0.22, vUv.x) * smoothstep(1.0, 0.78, vUv.x);
           float ray = 0.68 + 0.32 * sin(vUv.x * 16.0 - vUv.y * 5.0 + uTime * 0.22);
           float wisp = 0.74 + 0.26 * sin(vUv.x * 7.5 + uTime * 0.14);
@@ -421,7 +422,7 @@ export class SurfaceSkyScene implements ISceneController {
       uniforms: {
         uTime: { value: 0 },
         uColor: { value: new THREE.Color("#ecd090") },
-        uStrength: { value: 0.26 },
+        uStrength: { value: 0.19 },
       },
       transparent: true,
       depthWrite: false,
@@ -430,11 +431,11 @@ export class SurfaceSkyScene implements ISceneController {
     });
     this.dustVeilGroup = new THREE.Group();
     const veilSpecs: [number, number, number, number, number, number][] = [
-      [0, 5.2, -33.0, 58, 16, 0.0],
-      [-16, 4.4, -26.5, 42, 14, 0.18],
-      [16, 4.6, -27.0, 44, 14, -0.16],
-      [-6, 3.4, -14.5, 46, 10, 0.08],
-      [8, 3.6, -13.0, 46, 10, -0.09],
+      [0, 5.4, -36.0, 62, 17, 0.0],
+      [-18, 4.6, -29.0, 44, 14, 0.18],
+      [18, 4.8, -29.5, 46, 14, -0.16],
+      [-7, 3.8, -24.0, 46, 11, 0.08],
+      [9, 4.0, -23.0, 46, 11, -0.09],
     ];
     for (const [vx, vy, vz, vw, vh, ry] of veilSpecs) {
       const veil = new THREE.Mesh(new THREE.PlaneGeometry(vw, vh), this.dustShaftMat);
@@ -942,7 +943,7 @@ export class SurfaceSkyScene implements ISceneController {
   getEnvironment(): ActEnvironmentConfig {
     return {
       selfLit: true,
-      ambientIntensity: 0.18,
+      ambientIntensity: 0.11,
       keyIntensity: 0,
       environmentIntensity: 0.14,
       showAmbientStars: false,

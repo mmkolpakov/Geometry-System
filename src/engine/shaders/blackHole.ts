@@ -114,7 +114,7 @@ export const GARGANTUA_RAYMARCH_FRAGMENT = /* glsl */ `
         smoothstep(0.2, -0.2, nd.x)
       );
       vec3 starPeak = max(realSky - vec3(0.06), vec3(0.0));
-      return pow(starPeak, vec3(1.15)) * (0.85 + deflection * 1.35);
+      return pow(max(starPeak, vec3(1e-4)), vec3(1.15)) * (0.85 + deflection * 1.35);
     }
     // Synchronous fallback starfield before milkyway-2020.webp finishes uploading
     vec3 arcCoord = vec3(nd.x * (1.0 - deflection * 0.45), nd.y, nd.z * (1.0 + deflection * 0.45));

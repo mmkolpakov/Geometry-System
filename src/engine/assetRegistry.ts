@@ -458,10 +458,15 @@ export class EngineAssetRegistry {
   /**
    * Lazily builds a luminous HDR daylight-pastoral PMREM (blue zenith, warm horizon,
    * golden-hour HDR sun disc, sunlit olive-meadow ground bounce) for Act 09 Universe 647.
+   * Saves & restores WebGLRenderer state so calling mid-loop never corrupts EffectComposer.
    */
   getPastoralEnvMap(renderer: THREE.WebGLRenderer): THREE.Texture | null {
     if (this.pastoralEnvMap) return this.pastoralEnvMap;
     if (this.disposed) return null;
+    const prevTarget = renderer.getRenderTarget();
+    const prevShadowEnabled = renderer.shadowMap.enabled;
+    const prevShadowAuto = renderer.shadowMap.autoUpdate;
+    const prevToneMapping = renderer.toneMapping;
     const pmrem = new THREE.PMREMGenerator(renderer);
     const envScene = new THREE.Scene();
 
@@ -476,26 +481,31 @@ export class EngineAssetRegistry {
       `,
       fragmentShader: /* glsl */ `
         varying vec3 vDir;
+        float spow(float b, float e) {
+          return b > 1e-5 ? pow(b, e) : 0.0;
+        }
         void main() {
           vec3 d = normalize(vDir);
           float h = d.y;
-          vec3 zenith = vec3(0.24, 0.54, 0.92);
-          vec3 horizon = vec3(0.95, 0.87, 0.72);
-          vec3 ground = vec3(0.18, 0.30, 0.12);
+          vec3 zenith = vec3(0.22, 0.50, 0.88);
+          vec3 horizon = vec3(0.94, 0.84, 0.66);
+          vec3 ground = vec3(0.14, 0.24, 0.09);
           vec3 col = h >= 0.0
-            ? mix(horizon, zenith, pow(clamp(h, 0.0, 1.0), 0.55))
-            : mix(horizon * 0.72, ground, pow(clamp(-h, 0.0, 1.0), 0.42));
-          vec3 sunDir = normalize(vec3(0.68, 0.56, 0.28));
+            ? mix(horizon, zenith, spow(clamp(h, 0.0, 1.0), 0.55))
+            : mix(horizon * 0.68, ground, spow(clamp(-h, 0.0, 1.0), 0.42));
+          vec3 sunDir = normalize(vec3(0.68, 0.48, 0.34));
           float sd = max(0.0, dot(d, sunDir));
-          col += vec3(1.2, 0.92, 0.54) * pow(sd, 10.0) * 0.65;
-          col += vec3(7.2, 5.8, 3.8) * smoothstep(0.992, 0.999, sd);
-          gl_FragColor = vec4(col, 1.0);
+          col += vec3(1.25, 0.90, 0.50) * spow(sd, 10.0) * 0.65;
+          col += vec3(6.4, 5.1, 3.2) * smoothstep(0.992, 0.999, sd);
+          gl_FragColor = vec4(clamp(col, vec3(0.0), vec3(12.0)), 1.0);
         }
       `,
     });
     const dome = new THREE.Mesh(new THREE.SphereGeometry(20, 32, 16), skyMat);
     envScene.add(dome);
     try {
+      renderer.shadowMap.enabled = false;
+      renderer.shadowMap.autoUpdate = false;
       const rt = pmrem.fromScene(envScene, 0.025);
       this.pastoralEnvRenderTarget = rt;
       this.pastoralEnvMap = rt.texture;
@@ -505,6 +515,10 @@ export class EngineAssetRegistry {
       console.warn("[Ephemeris] Failed to build pastoral PMREM:", err);
       return this.envMap;
     } finally {
+      renderer.setRenderTarget(prevTarget);
+      renderer.shadowMap.enabled = prevShadowEnabled;
+      renderer.shadowMap.autoUpdate = prevShadowAuto;
+      renderer.toneMapping = prevToneMapping;
       dome.geometry.dispose();
       skyMat.dispose();
       pmrem.dispose();

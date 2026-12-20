@@ -124,7 +124,7 @@ export const WORMHOLE_PORTAL_FRAGMENT = /* glsl */ `
         texture2D(uStarEnvMap, vec2(uB, v)).rgb,
         smoothstep(0.2, -0.2, nd.x)
       );
-      bg = pow(max(texCol, vec3(0.0)), vec3(1.18)) * 1.12;
+      bg = pow(max(texCol, vec3(1e-4)), vec3(1.18)) * 1.12;
     } else {
       float galLat = dot(nd, normalize(vec3(0.45, 0.49, -0.74))) * 4.5;
       float band = exp(-(galLat * galLat));
@@ -741,14 +741,14 @@ export const PLASMA_DETONATION_FRAGMENT = /* glsl */ `
     vec3 col = mix(uOuterColor, uCoreColor, smoothstep(0.2, 0.95, heat));
     col += vec3(1.45, 1.32, 1.05) * safePow(max(0.0, heat - 0.55), 2.0) * 1.4;
 
-    float fresnelFade = smoothstep(0.02, 0.42, ndv);
-    float alpha = clamp((0.35 + 0.65 * filament) * fresnelFade * uOpacity, 0.0, 0.95);
+    float fresnelFade = smoothstep(0.24, 0.78, ndv);
+    float alpha = clamp((0.28 + 0.72 * filament) * fresnelFade * uOpacity, 0.0, 0.90);
     if (alpha < 0.01) discard;
-    gl_FragColor = vec4(col * (0.9 + filament * 0.9), alpha);
+    gl_FragColor = vec4(col * (0.95 + filament * 0.85), alpha);
   }
 `;
 
-/** Expanding relativistic shockwave ring. */
+/** Expanding relativistic shockwave ring (polar radial distance from RingGeometry planar UVs). */
 export const SHOCK_RING_VERTEX = /* glsl */ `
   varying vec2 vUv;
   void main() {
@@ -765,11 +765,12 @@ export const SHOCK_RING_FRAGMENT = /* glsl */ `
   ${GLSL_SAFE_MATH}
 
   void main() {
-    float radial = 1.0 - abs(vUv.y - 0.5) * 2.0;
-    float sharp = safePow(clamp(radial, 0.0, 1.0), 2.8);
+    float r = length(vUv - vec2(0.5)) * 2.0;
+    float radial = smoothstep(0.68, 0.85, r) * (1.0 - smoothstep(0.85, 1.0, r));
+    float sharp = safePow(clamp(radial, 0.0, 1.0), 1.9);
     float alpha = sharp * uOpacity;
     if (alpha < 0.008) discard;
-    gl_FragColor = vec4(uColor * (1.2 + sharp * 0.9), alpha);
+    gl_FragColor = vec4(uColor * (1.15 + sharp * 0.85), alpha);
   }
 `;
 
@@ -1036,9 +1037,13 @@ export const DROPLET_MIRROR_FRAGMENT = /* glsl */ `
     float sunHalo = exp2(-5.2 * sunDist / max(sunWidth, 0.012));
     vec3 specTint = vec3(1.00, 0.96, 0.88) * (1.10 * sunDisc + 0.065 * sunHalo) * sunEnergy * (1.0 - planetCoverage);
 
-    float rimPow = safePow(1.0 - ndv, 7.5);
-    float rimSunBias = 0.28 + 0.72 * smoothstep(-0.35, 0.85, dot(N, sunD));
-    vec3 rimSheen = vec3(0.58, 0.74, 0.92) * (0.014 * safePow(1.0 - ndv, 4.0) + 0.088 * rimPow * rimSunBias);
+    float rimPow = safePow(1.0 - ndv, 4.2);
+    float rimTight = safePow(1.0 - ndv, 9.0);
+    float sunWrap = smoothstep(-0.45, 0.85, dot(N, sunD));
+    float rimSunBias = 0.34 + 0.66 * sunWrap;
+    vec3 coolChrome = vec3(0.72, 0.84, 0.98) * (0.045 * safePow(1.0 - ndv, 2.2) + 0.22 * rimPow * rimSunBias + 0.28 * rimTight);
+    vec3 warmSunRim = vec3(1.00, 0.90, 0.72) * (0.14 * rimPow * sunWrap * sunWrap);
+    vec3 rimSheen = coolChrome + warmSunRim;
 
     // Pure distortion-lensed liquid-mercury reflection with hue-preserving radiance ceiling <= 1.10
     vec3 finalCol = refl + rimSheen + specTint;
