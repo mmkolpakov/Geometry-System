@@ -36,6 +36,10 @@ import {
   type StarSystemPresetV1,
 } from "../data/starSystems";
 import {
+  GPU_BACKEND_PREFS,
+  type GpuBackendPreference,
+} from "../engine/gpu/webgpuGate";
+import {
   readEnumStorage,
   readNumberStorage,
   readStringStorage,
@@ -289,6 +293,8 @@ export interface ObservatoryState {
   stereoDepthScale: number;
   /** Adaptive render governor mode: `auto` (DRS), `quality` (full DPR), `eco` (DPR <= 1). */
   performanceMode: PerformanceMode;
+  /** Progressive WebGPU compute backend preference (`auto` | `webgl2` | `webgpu`). */
+  gpuBackendPreference: GpuBackendPreference;
   /** Optional live FPS / render telemetry badge (off by default). */
   showFpsMeter: boolean;
   gyroEnabled: boolean;
@@ -607,9 +613,11 @@ export function parseObservatoryQuery(search: string): Partial<ObservatoryState>
   const stereo = q.get("stereo");
   if (stereo === "sbs" || stereo === "anaglyph") out.stereoMode = stereo;
 
-  // Render governor override: `?perf=auto|quality|eco` and `?fps=1` (read-only telemetry badge)
+  // Render governor override: `?perf=auto|quality|eco`, `?gpu=webgl2|auto|webgpu`, and `?fps=1`
   const perf = q.get("perf");
   if (isOneOf(perf, PERFORMANCE_MODES)) out.performanceMode = perf;
+  const gpu = q.get("gpu");
+  if (isOneOf(gpu, GPU_BACKEND_PREFS)) out.gpuBackendPreference = gpu;
   if (q.get("fps") === "1") out.showFpsMeter = true;
 
   if (q.get("truth") === "1") out.truthOverlay = true;
@@ -765,7 +773,8 @@ const hasExplicitDeepLink =
   urlInit.dimMode === "flatten2d" ||
   urlInit.cosmologyPreset !== undefined ||
   urlInit.curvatureK !== undefined ||
-  urlInit.stereoMode !== undefined;
+  urlInit.stereoMode !== undefined ||
+  urlInit.activeStarSystemId !== undefined;
 const shouldAutoOpenTour =
   typeof globalThis.document !== "undefined" &&
   !urlInit.testMode &&
@@ -790,7 +799,7 @@ export const useObservatoryStore = create<ObservatoryState>((set, get) => ({
   customTripleSystem: null,
   customMissions: [],
   customSceneProfiles: {},
-  activeStarSystemId: DEFAULT_STAR_SYSTEM_ID,
+  activeStarSystemId: urlInit.activeStarSystemId ?? DEFAULT_STAR_SYSTEM_ID,
   customStarSystem: null,
   configRevision: 0,
   importProvenance: null,
@@ -802,6 +811,7 @@ export const useObservatoryStore = create<ObservatoryState>((set, get) => ({
   stereoIpdMm: initialStereoIpdMm,
   stereoDepthScale: initialStereoDepthScale,
   performanceMode: urlInit.performanceMode ?? initialPerformanceMode,
+  gpuBackendPreference: urlInit.gpuBackendPreference ?? "auto",
   showFpsMeter: urlInit.showFpsMeter ?? false,
   gyroEnabled: false,
   xrSupported: false,
@@ -830,7 +840,7 @@ export const useObservatoryStore = create<ObservatoryState>((set, get) => ({
   showSolarOrbits: true,
   solarPlaying: true,
   solarSpeed: 12,
-  selectedSolarBody: "earth",
+  selectedSolarBody: urlInit.selectedSolarBody ?? "earth",
   solarFramePreset: null,
   solarFrameCounter: 0,
   lightPulseActive: false,

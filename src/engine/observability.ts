@@ -4,6 +4,7 @@
  */
 
 import type { AssetTelemetrySnapshot } from "./assetRegistry";
+import type { WebGpuGateSnapshot } from "./gpu/webgpuGate";
 import type { SceneDiagnostics } from "./types";
 import type { TraceCounters, TraceQueryOptions, TraceSnapshot } from "./tracing/traceRing";
 
@@ -47,6 +48,8 @@ export interface EphemerisObsSnapshot {
     performanceMode: string;
     /** Current adaptive resolution scale chosen by the DRS governor (1.0 = no downscale). */
     adaptiveDprScale: number;
+    /** 6-step progressive WebGPU hardware compute capability gate telemetry. */
+    webgpuGate?: WebGpuGateSnapshot;
   };
   camera: {
     position: [number, number, number];

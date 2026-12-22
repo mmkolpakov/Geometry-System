@@ -27,6 +27,12 @@ import {
 } from "../state/observatoryStore";
 import { EngineAssetRegistry } from "./assetRegistry";
 import { ObservatoryCameraRig } from "./cameraRig";
+import {
+  createInitialWebGpuSnapshot,
+  probeWebGpuCapability,
+  type WebGpuDeviceLike,
+  type WebGpuGateSnapshot,
+} from "./gpu/webgpuGate";
 import { PALETTE } from "./palette";
 import { disposeObjectTree } from "./gpuDispose";
 import {
@@ -61,7 +67,7 @@ const MAX_DPR = 1.5;
 const PASSIVE_LISTENER: AddEventListenerOptions = { passive: true };
 /** removeEventListener only honours `capture`; this matches the passive registrations above. */
 const PASSIVE_REMOVE: EventListenerOptions = { capture: false };
-const APP_VERSION = "33.37.0";
+const APP_VERSION = "34.0.0";
 const MAX_RENDER_PIXELS_HW = 2_600_000;
 const MAX_RENDER_PIXELS_SW = 1_200_000;
 const FRAME_RING_LEN = 60;
@@ -171,6 +177,10 @@ export class ObservatoryEngine {
   }[] = [];
   private frameProjectedAnchorCount = 0;
   private readonly tmpProjectedPoint: ProjectedPoint = { x: 0, y: 0, visible: false };
+  private webgpuGateSnapshot: WebGpuGateSnapshot = createInitialWebGpuSnapshot(
+    useObservatoryStore.getState().gpuBackendPreference,
+  );
+  private webgpuDevice: WebGpuDeviceLike | null = null;
 
   constructor(
     container: HTMLElement,
@@ -329,6 +339,39 @@ export class ObservatoryEngine {
       },
       disposeTree: (root) => disposeSceneGroup(root, this.assets),
     };
+
+    const bootState = useObservatoryStore.getState();
+    this.webgpuGateSnapshot = {
+      ...createInitialWebGpuSnapshot(bootState.gpuBackendPreference),
+      status: bootState.gpuBackendPreference === "webgl2" ? "fallback" : "probing",
+    };
+    let probeDeviceLost = false;
+    void probeWebGpuCapability({
+      preference: bootState.gpuBackendPreference,
+      testMode: bootState.testMode,
+      isSoftwareRenderer: this.ctx.isSoftwareRenderer,
+      onDeviceLost: (reason) => {
+        probeDeviceLost = true;
+        if (this.disposed) return;
+        this.webgpuDevice = null;
+        this.webgpuGateSnapshot = {
+          ...this.webgpuGateSnapshot,
+          status: "fallback",
+          computeReady: false,
+          reason: `device-lost:${reason}`,
+          failedStep: 6,
+        };
+      },
+    })
+      .then((res) => {
+        if (this.disposed || probeDeviceLost) {
+          res.device?.destroy();
+          return;
+        }
+        this.webgpuGateSnapshot = res.snapshot;
+        this.webgpuDevice = res.device;
+      })
+      .catch(() => {});
 
     void loadRealGaiaStarfield(
       dpr,
@@ -670,6 +713,7 @@ export class ObservatoryEngine {
         fps: avg > 0 ? Math.round(1000 / avg) : 0,
         performanceMode: state.performanceMode,
         adaptiveDprScale: this.adaptiveDprScale,
+        webgpuGate: this.webgpuGateSnapshot,
       },
       camera: {
         position: [
@@ -1734,6 +1778,10 @@ export class ObservatoryEngine {
     this.composerTarget?.dispose();
     this.sceneMsaaTarget?.dispose();
     this.assets.dispose();
+    if (this.webgpuDevice) {
+      this.webgpuDevice.destroy();
+      this.webgpuDevice = null;
+    }
     this.renderer.dispose();
     if (this.renderer.domElement.parentElement === this.container) {
       this.container.removeChild(this.renderer.domElement);
