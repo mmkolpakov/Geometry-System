@@ -191,40 +191,63 @@ const BROOK_WATER_FRAGMENT = /* glsl */ `
 
   ${GLSL_SAFE_MATH}
 
+  float bHash(vec2 p) {
+    vec3 q = fract(vec3(p.xyx) * vec3(0.1031, 0.1030, 0.0973));
+    q += dot(q, q.yzx + 33.33);
+    return fract((q.x + q.y) * q.z);
+  }
+
+  vec3 bNoiseD(vec2 p) {
+    vec2 i = floor(p);
+    vec2 f = fract(p);
+    vec2 u = f * f * (3.0 - 2.0 * f);
+    vec2 du = 6.0 * f * (1.0 - f);
+    float a = bHash(i);
+    float b = bHash(i + vec2(1.0, 0.0));
+    float c = bHash(i + vec2(0.0, 1.0));
+    float d = bHash(i + vec2(1.0, 1.0));
+    float k = a - b - c + d;
+    return vec3(a + (b - a) * u.x + (c - a) * u.y + k * u.x * u.y, du.x * (b - a + k * u.y), du.y * (c - a + k * u.x));
+  }
+
   void main() {
-    // Dual-scroll capillary ripple field flowing along brook length (vUv.y)
-    float flow = uTime * 0.65;
-    float w1 = sin(vUv.y * 42.0 - flow * 3.1 + sin(vUv.x * 16.0) * 0.8);
-    float w2 = cos(vUv.y * 67.0 - flow * 4.4 - vUv.x * 24.0);
-    float w3 = sin((vUv.y * 28.0 + vUv.x * 19.0) - flow * 2.3);
-    vec3 n = safeNormalize(vec3((w1 * 0.08 + w2 * 0.05), 1.0, (w2 * 0.07 + w3 * 0.06)), vec3(0.0, 1.0, 0.0));
+    // 2-octave scrolled analytical-derivative capillary water flow along brook length (vUv.y)
+    float flow = uTime * 0.72;
+    vec3 n1 = bNoiseD(vec2(vUv.x * 11.0, vUv.y * 28.0 - flow * 2.1));
+    vec3 n2 = bNoiseD(vec2(vUv.x * 23.0 + 4.1, vUv.y * 54.0 - flow * 3.4));
+    vec2 slope = n1.yz * 0.065 + n2.yz * 0.038;
+    vec3 n = safeNormalize(vec3(-slope.x, 1.0, -slope.y), vec3(0.0, 1.0, 0.0));
 
     vec3 viewDir = safeNormalize(cameraPosition - vWorldPos, vec3(0.0, 1.0, 0.0));
     vec3 sunDir = safeNormalize(uSunDir, vec3(0.55, 0.65, 0.52));
     float ndv = clamp(dot(n, viewDir), 0.02, 1.0);
     float fresnel = safePow(max(0.0, 1.0 - ndv), 3.6);
 
-    // Deep clear mountain-brook water with authentic Fresnel sky reflection & dancing sunlit ripples (no opaque cyan ribbon)
+    // Beer-Lambert depth absorption + analytical reflected sky/sun-aureole gradient
     float bankDist = abs(vUv.x - 0.5) * 2.0;
-    vec3 shallowCol = vec3(0.09, 0.19, 0.14);
-    vec3 deepCol = vec3(0.035, 0.085, 0.105);
-    vec3 waterTint = mix(deepCol, shallowCol, smoothstep(0.32, 0.94, bankDist));
-    vec3 skyRefl = vec3(0.56, 0.72, 0.86);
+    float depth = mix(1.0, 0.14, smoothstep(0.20, 0.96, bankDist));
+    vec3 bedCol = vec3(0.14, 0.17, 0.11);
+    vec3 waterTint = bedCol * exp(-depth * vec3(1.15, 0.58, 0.44)) + vec3(0.025, 0.065, 0.085) * depth;
+    vec3 reflDir = reflect(-viewDir, n);
+    float reflElev = clamp(reflDir.y, 0.0, 1.0);
+    float sunRefl = max(0.0, dot(reflDir, sunDir));
+    vec3 skyRefl = mix(vec3(0.76, 0.72, 0.62), vec3(0.36, 0.56, 0.78), safePow(reflElev, 0.6));
+    skyRefl += vec3(0.42, 0.32, 0.16) * safePow(sunRefl, 8.0);
 
     vec3 hVec = safeNormalize(sunDir + viewDir, vec3(0.0, 1.0, 0.0));
-    float spec = safePow(max(0.0, dot(n, hVec)), 140.0) * 1.95;
-    float caustic = smoothstep(0.35, 0.95, 0.5 + 0.5 * (w1 * w2)) * (1.0 - bankDist * 0.4) * 0.14;
+    float spec = safePow(max(0.0, dot(n, hVec)), 160.0) * 2.15;
+    float caustic = smoothstep(0.38, 0.88, n1.x * 0.6 + n2.x * 0.4) * (1.0 - bankDist * 0.45) * 0.16;
 
     float bfD = (vUv.y - 0.5) * 15.0;
-    float bridgeFoam = exp(-(bfD * bfD)) * 0.16 * (0.5 + 0.5 * w2);
-    float bankFoam = smoothstep(0.80, 0.98, bankDist) * 0.18 * (0.55 + 0.45 * w1);
+    float bridgeFoam = exp(-(bfD * bfD)) * 0.18 * (0.45 + 0.55 * n2.x);
+    float bankFoam = smoothstep(0.80, 0.98, bankDist) * 0.20 * (0.45 + 0.55 * n1.x);
 
-    vec3 col = mix(waterTint + vec3(0.16, 0.22, 0.14) * caustic, skyRefl, clamp(fresnel * 0.76 + 0.06, 0.0, 0.88));
+    vec3 col = mix(waterTint + vec3(0.18, 0.24, 0.14) * caustic, skyRefl, clamp(fresnel * 0.78 + 0.06, 0.0, 0.88));
     col += vec3(1.0, 0.93, 0.76) * spec;
-    col = mix(col, vec3(0.86, 0.90, 0.90), clamp(bridgeFoam + bankFoam, 0.0, 0.34));
+    col = mix(col, vec3(0.88, 0.91, 0.90), clamp(bridgeFoam + bankFoam, 0.0, 0.34));
 
-    float edgeAlpha = (1.0 - smoothstep(0.60, 1.0, bankDist)) * 0.72;
-    gl_FragColor = vec4(clamp(col, vec3(0.0), vec3(3.0)), clamp(edgeAlpha + fresnel * 0.24, 0.0, 0.90));
+    float edgeAlpha = (1.0 - smoothstep(0.60, 1.0, bankDist)) * 0.74;
+    gl_FragColor = vec4(clamp(col, vec3(0.0), vec3(3.0)), clamp(edgeAlpha + fresnel * 0.24, 0.0, 0.92));
   }
 `;
 
@@ -380,6 +403,7 @@ const WIND_FLORA_VERTEX = /* glsl */ `
   varying float vGust;
   varying vec3 vColor;
   varying vec3 vWorldPos;
+  varying vec3 vGustNorm;
 
   void main() {
     vTip = clamp(position.y / 0.115, 0.0, 1.0);
@@ -408,6 +432,7 @@ const WIND_FLORA_VERTEX = /* glsl */ `
     displaced.xz += defl * bend;
     displaced.y -= 0.18 * dot(defl, defl) * bend * vTip * 8.0;
 
+    vGustNorm = normalize(vec3(defl.x * 16.0 * vTip, 1.0, defl.y * 16.0 * vTip));
     vec4 wp = modelMatrix * vec4(displaced, 1.0);
     vWorldPos = wp.xyz;
     gl_Position = projectionMatrix * viewMatrix * wp;
@@ -420,16 +445,19 @@ const WIND_FLORA_FRAGMENT = /* glsl */ `
   varying float vGust;
   varying vec3 vColor;
   varying vec3 vWorldPos;
+  varying vec3 vGustNorm;
 
   ${GLSL_SAFE_MATH}
 
   void main() {
     vec3 L = safeNormalize(uSunDir, vec3(0.55, 0.65, 0.52));
     vec3 V = safeNormalize(cameraPosition - vWorldPos, vec3(0.0, 1.0, 0.0));
-    // Deep root ambient occlusion -> sunlit translucent golden/emerald tip
+    vec3 N = safeNormalize(vGustNorm, vec3(0.0, 1.0, 0.0));
+    // Deep root ambient occlusion -> sunlit directional gust sheen & translucent tip
     float rootAo = mix(0.28, 1.12, safePow(max(0.0, vTip), 0.72));
+    float sunWrap = 0.72 + 0.36 * clamp(dot(N, L), -0.2, 1.0);
     float backLit = safePow(max(0.0, dot(V, -L)), 3.0) * smoothstep(0.35, 1.0, vTip);
-    vec3 col = vColor * rootAo;
+    vec3 col = vColor * rootAo * sunWrap;
     col += vec3(0.28, 0.22, 0.07) * smoothstep(0.58, 1.0, vTip) * (0.65 + 0.35 * vGust);
     col += vec3(0.42, 0.34, 0.12) * backLit * 0.65;
     gl_FragColor = vec4(clamp(col, vec3(0.0), vec3(2.6)), 1.0);
@@ -1485,20 +1513,69 @@ export class PocketUniverseScene implements ISceneController {
     );
     this.sanctuaryGroup.add(this.pollenPoints);
 
-    const smokeN = 34;
+    const smokeN = 36;
     const smokeGeo = new THREE.BufferGeometry();
-    smokeGeo.setAttribute("position", new THREE.BufferAttribute(new Float32Array(smokeN * 3), 3));
+    const chimX = -0.67;
+    const chimZ = -0.295;
+    const chimY = islandGroundY(-0.52, -0.22) - 0.012 + 0.625;
+    const smokePos = new Float32Array(smokeN * 3);
+    const smokePhase = new Float32Array(smokeN);
+    for (let i = 0; i < smokeN; i++) {
+      smokePos[i * 3] = chimX;
+      smokePos[i * 3 + 1] = chimY;
+      smokePos[i * 3 + 2] = chimZ;
+      smokePhase[i] = i / smokeN;
+    }
+    smokeGeo.setAttribute("position", new THREE.BufferAttribute(smokePos, 3));
+    smokeGeo.setAttribute("aPhase", new THREE.BufferAttribute(smokePhase, 1));
     this.smokePoints = new THREE.Points(
       smokeGeo,
-      new THREE.PointsMaterial({
-        color: "#ece9e2",
-        map: ctx.assets.coronaTex,
-        size: 0.12,
+      new THREE.ShaderMaterial({
+        uniforms: {
+          uTime: ctx.uGlobalTime,
+          uOrigin: { value: new THREE.Vector3(chimX, chimY, chimZ) },
+        },
+        vertexShader: /* glsl */ `
+          attribute float aPhase;
+          uniform float uTime;
+          uniform vec3 uOrigin;
+          varying float vAge;
+          varying float vSeed;
+          void main() {
+            float age = fract(uTime * 0.16 + aPhase);
+            vAge = age;
+            vSeed = aPhase * 6.28318;
+            vec3 p = uOrigin + vec3(
+              age * 0.28 + sin(uTime * 0.85 + aPhase * 22.0) * 0.028 * age,
+              age * 0.54,
+              age * 0.09 + cos(uTime * 0.72 + aPhase * 19.0) * 0.022 * age
+            );
+            vec4 mv = modelViewMatrix * vec4(p, 1.0);
+            gl_PointSize = clamp((28.0 + 44.0 * age) / max(0.8, -mv.z), 4.0, 46.0);
+            gl_Position = projectionMatrix * mv;
+          }
+        `,
+        fragmentShader: /* glsl */ `
+          varying float vAge;
+          varying float vSeed;
+          void main() {
+            vec2 uv = gl_PointCoord * 2.0 - 1.0;
+            float r2 = dot(uv, uv);
+            if (r2 > 1.0) discard;
+            float puff = exp(-r2 * 2.8) * (1.0 - smoothstep(0.55, 1.0, r2));
+            float wisp = 0.78 + 0.22 * sin(uv.x * 5.0 + vSeed) * cos(uv.y * 5.0 - vSeed * 0.7);
+            float env = sin(vAge * 3.14159265) * (1.0 - 0.35 * vAge);
+            float alpha = puff * wisp * env * 0.19;
+            if (alpha < 0.004) discard;
+            vec3 col = mix(vec3(0.88, 0.84, 0.78), vec3(0.95, 0.94, 0.91), vAge);
+            gl_FragColor = vec4(col, alpha);
+          }
+        `,
         transparent: true,
-        opacity: 0.14,
         depthWrite: false,
       }),
     );
+    this.smokePoints.frustumCulled = false;
     this.sanctuaryGroup.add(this.smokePoints);
 
     // 5. Morris–Thorne 3D portal aperture nestled inside the matte-black monolithic Gate/Door
@@ -1863,22 +1940,8 @@ export class PocketUniverseScene implements ISceneController {
       bubAttr.needsUpdate = true;
     }
 
-    // Gentle hearth chimney smoke curl & sunlit pollen drift (portal3d only)
+    // Sunlit pollen drift (portal3d only; hearth chimney smoke is advected purely on GPU via uTime)
     if (isPortal) {
-      const smkAttr = this.smokePoints.geometry.getAttribute("position") as THREE.BufferAttribute;
-      const chimX = -0.67;
-      const chimZ = -0.295;
-      const chimY = islandGroundY(-0.52, -0.22) - 0.012 + 0.625;
-      for (let i = 0; i < smkAttr.count; i++) {
-        const ph = (elapsed * 0.16 + i / smkAttr.count) % 1;
-        smkAttr.setXYZ(
-          i,
-          chimX + ph * 0.26 + Math.sin(elapsed * 0.9 + i * 0.7) * 0.025 * ph,
-          chimY + ph * 0.50,
-          chimZ + ph * 0.09 + Math.cos(elapsed * 0.8 + i) * 0.02 * ph,
-        );
-      }
-      smkAttr.needsUpdate = true;
       this.pollenPoints.rotation.y = elapsed * 0.03;
       this.pollenPoints.position.y = Math.sin(elapsed * 0.45) * 0.025;
     }

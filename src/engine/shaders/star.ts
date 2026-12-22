@@ -338,16 +338,19 @@ export const POTENTIAL_WELL_FRAGMENT = /* glsl */ `
     float radialFade = 1.0 - smoothstep(uMaxRadius * 0.68, uMaxRadius * 0.98, r);
     if (radialFade <= 0.004) discard;
 
-    // Exact per-pixel analytic gravitational potential eliminates polygon octagon faceting on contours
+    // Exact per-pixel analytic gravitational potential & 2D gradient pull for warped spacetime grid
     float yRef = -0.35;
     float phi = 0.0;
+    vec2 gradPhi = vec2(0.0);
     for (int i = 0; i < 3; i++) {
       vec4 st = uWellStars[i];
       if (st.w > 0.0) {
         vec2 d2 = vXZ - st.xz;
         float dy = st.y - yRef;
-        float dist = sqrt(dot(d2, d2) + dy * dy * 0.35 + 0.24);
+        float distSq = dot(d2, d2) + dy * dy * 0.35 + 0.24;
+        float dist = sqrt(distSq);
         phi -= st.w / dist;
+        gradPhi += (st.w / (distSq * dist)) * d2;
       }
     }
     float x = clamp(-phi * 0.34, 0.0, 12.0);
@@ -360,7 +363,9 @@ export const POTENTIAL_WELL_FRAGMENT = /* glsl */ `
     float cDist = abs(fract(contourCoord + 0.5) - 0.5) / fw;
     float contourLine = (1.0 - smoothstep(0.0, 1.35, cDist)) * (1.0 - smoothstep(0.35, 0.78, fw));
 
-    vec2 gCoord = vXZ;
+    // Spacetime coordinate grid physically pinches inward around each stellar gravity well
+    vec2 pull = clamp(gradPhi * 0.14, vec2(-0.48), vec2(0.48));
+    vec2 gCoord = vXZ + pull;
     vec2 gDist = abs(fract(gCoord - 0.5) - 0.5) / max(vec2(0.0005), fwidth(gCoord));
     float gridLine = 1.0 - min(smoothstep(0.0, 1.25, gDist.x), smoothstep(0.0, 1.25, gDist.y));
 

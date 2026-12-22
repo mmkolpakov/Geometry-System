@@ -182,8 +182,12 @@ export class TripleSunsScene implements ISceneController {
       const ring = new Float32Array(TRAIL_CAPACITY * 3);
       const cols = new Float32Array(TRAIL_CAPACITY * 3);
       const geo = new THREE.BufferGeometry();
-      geo.setAttribute("position", new THREE.BufferAttribute(ring, 3));
-      geo.setAttribute("color", new THREE.BufferAttribute(cols, 3));
+      const posAttr = new THREE.BufferAttribute(ring, 3);
+      posAttr.setUsage(THREE.DynamicDrawUsage);
+      const colAttr = new THREE.BufferAttribute(cols, 3);
+      colAttr.setUsage(THREE.DynamicDrawUsage);
+      geo.setAttribute("position", posAttr);
+      geo.setAttribute("color", colAttr);
       geo.setDrawRange(0, 0);
       // White base material color so per-vertex trail fade colors are never squared!
       const line = new THREE.Line(

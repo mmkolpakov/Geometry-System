@@ -445,14 +445,16 @@ export const WARP_METRIC_FRAGMENT = /* glsl */ `
     float eqBelt = exp(-dir.x * dir.x * 9.0) * uFtlViolation;
     thetaCol = mix(thetaCol, vec3(1.45, 0.22, 0.38), eqBelt * 0.88);
 
-    // Seamless gravitational lensing warp volume (zero hard soap-bubble eggshell silhouette)
+    // Seamless gravitational lensing warp volume + subtle relativistic Cherenkov bow-edge lensing
     float outerSoft = safePow(ndv, 1.35) * smoothstep(0.0, 0.45, ndv);
-    float metricBands = 0.62 + 0.38 * sin(vLocalPos.x * 14.0 - uWarpPhase * 4.6);
+    float azRipple = 0.88 + 0.12 * sin(atan(vLocalPos.z, vLocalPos.y) * 6.0 + uWarpPhase * 2.4);
+    float metricBands = (0.62 + 0.38 * sin(vLocalPos.x * 14.0 - uWarpPhase * 4.6)) * azRipple;
     float volumeTerm = outerSoft * metricBands;
+    float bowLens = rim * smoothstep(0.05, 0.85, bow) * 0.35;
 
-    float alpha = (volumeTerm * 0.34 + eqBelt * outerSoft * 0.38) * wave;
+    float alpha = (volumeTerm * 0.34 + eqBelt * outerSoft * 0.38 + bowLens * 0.24) * wave;
     if (alpha < 0.004) discard;
-    gl_FragColor = vec4(thetaCol * (0.72 + volumeTerm * 0.62), clamp(alpha, 0.0, 0.42));
+    gl_FragColor = vec4(thetaCol * (0.72 + volumeTerm * 0.62) + contractBow * bowLens * 0.85, clamp(alpha, 0.0, 0.44));
   }
 `;
 
@@ -495,7 +497,10 @@ export const SLICE_4D_STRUT_FRAGMENT = /* glsl */ `
     vec3 obsidianSapphire = mix(vec3(0.008, 0.025, 0.075), vec3(0.04, 0.22, 0.52), wTint);
     vec3 crystalCol = mix(obsidianSapphire, vec3(0.78, 0.46, 0.12), smoothstep(0.55, 1.0, wTint));
     vec3 rimCol = mix(vec3(0.32, 0.88, 1.45), vec3(1.45, 0.92, 0.34), wTint);
-    vec3 finalCol = crystalCol * key + rimCol * fresnel * 1.1 + vec3(1.38, 1.42, 1.5) * spec * 1.25;
+    // Subtle optical thin-film iridescence along grazed 4D hyperplane facets
+    float iriPhase = (1.0 - ndv) * 6.283 + uSliceW * 2.2;
+    vec3 iridescence = 0.5 + 0.5 * cos(iriPhase + vec3(0.0, 2.094, 4.188));
+    vec3 finalCol = crystalCol * key + (rimCol + iridescence * 0.28) * fresnel * 1.12 + vec3(1.38, 1.42, 1.5) * spec * 1.25;
     gl_FragColor = vec4(finalCol, clamp(uOpacity * (0.58 + 0.42 * fresnel), 0.0, 0.94));
   }
 `;
@@ -613,9 +618,11 @@ export const DUAL_VECTOR_FOIL_FRAGMENT = /* glsl */ `
     paint += mix(turquoise, cadmiumGold, glints) * ridges * 0.78;
 
     float slip = uProgress < 0.3 ? exp(-dot(dp, dp) * 280.0) * (1.0 - smoothstep(0.12, 0.3, uProgress)) : 0.0;
-    vec3 rim = mix(vec3(0.65, 1.32, 1.65), vec3(1.75, 1.12, 0.48), 0.55) * edge;
+    float crackle = 0.82 + 0.36 * eddyN;
+    vec3 rim = mix(vec3(0.65, 1.32, 1.65), vec3(1.82, 1.18, 0.52), 0.52) * edge * crackle;
+    vec3 unbindCore = vec3(1.35, 1.65, 2.0) * exp(-dEdge * dEdge * 18.0) * (0.35 + 0.65 * eddyN);
 
-    vec3 col = paint * inside + rim + vec3(1.2, 1.6, 1.9) * slip;
+    vec3 col = paint * inside + rim + unbindCore * 0.35 + vec3(1.2, 1.6, 1.9) * slip;
     float alpha = clamp(inside * (0.34 + impasto * 0.38 + solarCore * 0.24 + ridges * 0.25) + edge * 0.92 + slip * 0.85, 0.0, 0.95);
     if (alpha < 0.005) discard;
     gl_FragColor = vec4(col, alpha);

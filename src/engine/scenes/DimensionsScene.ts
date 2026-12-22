@@ -266,6 +266,7 @@ export class DimensionsScene implements ISceneController {
       }),
       MAX_POLYTOPE_EDGES,
     );
+    this.polytopeStruts.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
     this.polytopeStruts.frustumCulled = false;
     this.slice4DGroup.add(this.polytopeStruts);
 
@@ -274,6 +275,7 @@ export class DimensionsScene implements ISceneController {
       new THREE.MeshBasicMaterial({ color: "#ffffff", transparent: true, opacity: 0.92 }),
       MAX_POLYTOPE_VERTS,
     );
+    this.polytopeBeads.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
     this.polytopeBeads.frustumCulled = false;
     this.slice4DGroup.add(this.polytopeBeads);
 

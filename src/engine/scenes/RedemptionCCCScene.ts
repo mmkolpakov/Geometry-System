@@ -15,6 +15,7 @@ import {
   CALABI_YAU_VERTEX,
   createAtmosphereRimMaterial,
 } from "../shaders";
+import { GLSL_FBM_3D, GLSL_SAFE_MATH } from "../shaders/common";
 import type {
   ActEnvironmentConfig,
   CameraPreset,
@@ -30,46 +31,72 @@ const PATCH_COUNT = CY_N * CY_N; // All 25 Fermat quintic coordinate sheets
 const PATCH_VERTS = (CY_U_STEPS + 1) * (CY_V_STEPS + 1);
 const SURF_VERT_COUNT = PATCH_COUNT * PATCH_VERTS;
 
-function createPlanetBlueTextures(): { surface: THREE.DataTexture; clouds: THREE.DataTexture } {
-  const width = 256;
-  const height = 128;
-  const surface = new Uint8Array(width * height * 4);
-  const clouds = new Uint8Array(width * height * 4);
-  for (let y = 0; y < height; y++) {
-    const v = y / height;
-    const lat = (v - 0.5) * Math.PI;
-    for (let x = 0; x < width; x++) {
-      const u = x / width;
-      const ridgeA = Math.sin((u * 11.0 + Math.sin(v * 17.0) * 0.18) * Math.PI * 2);
-      const ridgeB = Math.sin((v * 9.0 - u * 3.0) * Math.PI * 2);
-      const archipelago = ridgeA * 0.56 + ridgeB * 0.34 + Math.sin((u * 31 + v * 23) * Math.PI) * 0.12;
-      const island = archipelago > 0.56 ? Math.min(1, (archipelago - 0.56) * 2.4) : 0;
-      const oceanDepth = 0.72 + 0.18 * Math.cos(lat) + 0.08 * Math.sin((u * 5 + v * 3) * Math.PI * 2);
-      const i = (y * width + x) * 4;
-      surface[i] = Math.round(5 + island * 118 + oceanDepth * 5);
-      surface[i + 1] = Math.round(24 + island * 86 + oceanDepth * 22);
-      surface[i + 2] = Math.round(78 + island * 34 + oceanDepth * 72);
-      surface[i + 3] = 255;
-
-      const cyclone = Math.sin((u * 18 + v * 7 + Math.sin(v * 12) * 0.25) * Math.PI * 2);
-      const band = Math.max(0, cyclone * 0.5 + 0.5 - island * 0.35);
-      const cloudAlpha = Math.round(255 * Math.pow(band, 5.2) * (0.46 + 0.54 * Math.cos(lat) ** 2));
-      clouds[i] = 218;
-      clouds[i + 1] = 238;
-      clouds[i + 2] = 255;
-      clouds[i + 3] = cloudAlpha;
-    }
+const PLANET_BLUE_VERTEX = /* glsl */ `
+  varying vec3 vLocalPos;
+  varying vec3 vWorldPos;
+  varying vec3 vWorldNormal;
+  void main() {
+    vLocalPos = normalize(position);
+    vec4 wp = modelMatrix * vec4(position, 1.0);
+    vWorldPos = wp.xyz;
+    vWorldNormal = normalize(mat3(modelMatrix) * normal);
+    gl_Position = projectionMatrix * viewMatrix * wp;
   }
-  const make = (data: Uint8Array) => {
-    const tex = new THREE.DataTexture(data, width, height, THREE.RGBAFormat);
-    tex.wrapS = THREE.RepeatWrapping;
-    tex.wrapT = THREE.ClampToEdgeWrapping;
-    tex.colorSpace = THREE.SRGBColorSpace;
-    tex.needsUpdate = true;
-    return tex;
-  };
-  return { surface: make(surface), clouds: make(clouds) };
-}
+`;
+
+const PLANET_BLUE_FRAGMENT = /* glsl */ `
+  varying vec3 vLocalPos;
+  varying vec3 vWorldPos;
+  varying vec3 vWorldNormal;
+  ${GLSL_SAFE_MATH}
+  ${GLSL_FBM_3D}
+  void main() {
+    vec3 p = safeNormalize(vLocalPos, vec3(0.0, 1.0, 0.0));
+    float continent = fbm(p * 3.1 + vec3(1.7, -0.9, 2.3));
+    float detail = fbm(p * 8.4 + vec3(-2.1, 1.4, 0.8));
+    float elev = continent * 0.72 + detail * 0.28;
+    float land = smoothstep(0.555, 0.61, elev);
+    float shelf = smoothstep(0.46, 0.56, elev) * (1.0 - land);
+    float poleIce = smoothstep(0.82, 0.94, abs(p.y) + detail * 0.08);
+
+    vec3 deepOcean = vec3(0.018, 0.095, 0.28);
+    vec3 shallowSea = vec3(0.05, 0.34, 0.52);
+    vec3 archipCol = mix(vec3(0.14, 0.36, 0.22), vec3(0.48, 0.42, 0.26), smoothstep(0.60, 0.76, elev));
+    vec3 baseCol = mix(deepOcean, shallowSea, shelf);
+    baseCol = mix(baseCol, archipCol, land);
+    baseCol = mix(baseCol, vec3(0.84, 0.91, 0.97), poleIce * 0.85);
+
+    vec3 N = safeNormalize(vWorldNormal, vec3(0.0, 1.0, 0.0));
+    vec3 L = normalize(vec3(0.55, 0.46, 0.70));
+    vec3 V = safeNormalize(cameraPosition - vWorldPos, vec3(0.0, 0.0, 1.0));
+    float ndl = max(0.0, dot(N, L));
+    float term = smoothstep(-0.12, 0.24, dot(N, L));
+    vec3 H = safeNormalize(L + V, N);
+    float oceanGlint = safePow(max(0.0, dot(N, H)), 64.0) * (1.0 - land) * (1.0 - poleIce) * term;
+
+    vec3 col = baseCol * (0.14 + 0.95 * ndl) + vec3(0.65, 0.84, 1.0) * oceanGlint * 0.55;
+    gl_FragColor = vec4(col, 1.0);
+  }
+`;
+
+const PLANET_BLUE_CLOUDS_FRAGMENT = /* glsl */ `
+  varying vec3 vLocalPos;
+  varying vec3 vWorldNormal;
+  ${GLSL_SAFE_MATH}
+  ${GLSL_FBM_3D}
+  void main() {
+    vec3 p = safeNormalize(vLocalPos, vec3(0.0, 1.0, 0.0));
+    float swirl = fbm(p * 3.8 + vec3(0.4, 2.2, -1.5));
+    vec3 warped = p * 5.2 + vec3(swirl * 1.4, -swirl * 0.8, swirl * 1.1);
+    float band = fbm(warped);
+    float latWeight = 0.45 + 0.55 * (1.0 - p.y * p.y);
+    float alpha = smoothstep(0.49, 0.78, band) * latWeight * 0.62;
+    if (alpha < 0.01) discard;
+    vec3 N = safeNormalize(vWorldNormal, vec3(0.0, 1.0, 0.0));
+    float ndl = 0.22 + 0.88 * max(0.0, dot(N, normalize(vec3(0.55, 0.46, 0.70))));
+    gl_FragColor = vec4(vec3(0.88, 0.95, 1.0) * ndl, alpha);
+  }
+`;
 
 export class RedemptionCCCScene implements ISceneController {
   readonly actId = "redemption-time" as const;
@@ -380,10 +407,11 @@ export class RedemptionCCCScene implements ISceneController {
     this.cccHourglassGroup.visible = false;
     this.group.add(this.cccHourglassGroup);
 
-    // 3,000-particle 3D Voronoi Cellular Cosmic Web (filaments & nodes along void-wall intersections, zero pinwheel)
+    // 3,000-particle 3D Voronoi Cellular Cosmic Web (curved Bezier filaments + warm supercluster halos)
     const webCount = 3000;
     const webPos = new Float32Array(webCount * 3);
     const webSeed = new Float32Array(webCount);
+    const webNodeWeight = new Float32Array(webCount);
     const voidSeeds: [number, number, number][] = [];
     for (let s = 0; s < 18; s++) {
       const sx = (hashIndex(s + 11, 1) - 0.5) * 9.5;
@@ -391,8 +419,8 @@ export class RedemptionCCCScene implements ISceneController {
       const sz = (hashIndex(s + 11, 3) - 0.5) * 9.5;
       voidSeeds.push([sx, sy, sz]);
     }
-    // Build filament edges connecting nearby Voronoi void-boundary nodes
-    const filEdges: [[number, number, number], [number, number, number]][] = [];
+    // Build filament edges with curved Bezier control midpoints connecting nearby supercluster nodes
+    const filEdges: [[number, number, number], [number, number, number], [number, number, number]][] = [];
     for (let a = 0; a < voidSeeds.length; a++) {
       for (let b = a + 1; b < voidSeeds.length; b++) {
         const dx = voidSeeds[a][0] - voidSeeds[b][0];
@@ -400,19 +428,45 @@ export class RedemptionCCCScene implements ISceneController {
         const dz = voidSeeds[a][2] - voidSeeds[b][2];
         const d = Math.hypot(dx, dy, dz);
         if (d > 1.8 && d < 5.2) {
-          filEdges.push([voidSeeds[a], voidSeeds[b]]);
+          const eSeed = a * 31 + b * 17;
+          const mid: [number, number, number] = [
+            0.5 * (voidSeeds[a][0] + voidSeeds[b][0]) + (hashIndex(eSeed, 1) - 0.5) * 1.15,
+            0.5 * (voidSeeds[a][1] + voidSeeds[b][1]) + (hashIndex(eSeed, 2) - 0.5) * 0.72,
+            0.5 * (voidSeeds[a][2] + voidSeeds[b][2]) + (hashIndex(eSeed, 3) - 0.5) * 1.15,
+          ];
+          filEdges.push([voidSeeds[a], mid, voidSeeds[b]]);
         }
       }
     }
+    const clusterCutoff = Math.floor(webCount * 0.22);
     for (let i = 0; i < webCount; i++) {
-      const edge = filEdges[i % Math.max(1, filEdges.length)];
-      const t = hashIndex(i, 1);
-      const jx = (hashIndex(i, 2) - 0.5) * 0.42;
-      const jy = (hashIndex(i, 3) - 0.5) * 0.34;
-      const jz = (hashIndex(i, 4) - 0.5) * 0.42;
-      let px = edge[0][0] + (edge[1][0] - edge[0][0]) * t + jx;
-      let py = edge[0][1] + (edge[1][1] - edge[0][1]) * t + jy;
-      let pz = edge[0][2] + (edge[1][2] - edge[0][2]) * t + jz;
+      let px: number;
+      let py: number;
+      let pz: number;
+      let nodeW: number;
+      if (i < clusterCutoff) {
+        // Concentrated Gaussian supercluster node halo around voidSeeds
+        const seed = voidSeeds[i % voidSeeds.length];
+        const rHalo = Math.pow(hashIndex(i, 1), 1.65) * 0.62;
+        const th = hashIndex(i, 2) * Math.PI * 2;
+        const ph = Math.acos(2 * hashIndex(i, 3) - 1);
+        px = seed[0] + rHalo * Math.sin(ph) * Math.cos(th);
+        py = seed[1] + rHalo * Math.cos(ph) * 0.72;
+        pz = seed[2] + rHalo * Math.sin(ph) * Math.sin(th);
+        nodeW = 1.0 - Math.min(1.0, rHalo / 0.62) * 0.45;
+      } else {
+        const edge = filEdges[i % Math.max(1, filEdges.length)];
+        const t = hashIndex(i, 1);
+        const omt = 1 - t;
+        const jScale = 0.22 + 0.20 * Math.sin(t * Math.PI);
+        const jx = (hashIndex(i, 2) - 0.5) * jScale;
+        const jy = (hashIndex(i, 3) - 0.5) * jScale * 0.8;
+        const jz = (hashIndex(i, 4) - 0.5) * jScale;
+        px = omt * omt * edge[0][0] + 2 * omt * t * edge[1][0] + t * t * edge[2][0] + jx;
+        py = omt * omt * edge[0][1] + 2 * omt * t * edge[1][1] + t * t * edge[2][1] + jy;
+        pz = omt * omt * edge[0][2] + 2 * omt * t * edge[1][2] + t * t * edge[2][2] + jz;
+        nodeW = Math.pow(Math.abs(t - 0.5) * 2.0, 2.2) * 0.55;
+      }
       // Keep central Calabi-Yau core clear while enveloping it in a realistic cellular supercluster web
       const rad = Math.hypot(px, py, pz);
       if (rad < 1.55) {
@@ -425,22 +479,28 @@ export class RedemptionCCCScene implements ISceneController {
       webPos[i * 3 + 1] = py;
       webPos[i * 3 + 2] = pz;
       webSeed[i] = hashIndex(i, 7) * 6.28318;
+      webNodeWeight[i] = nodeW;
     }
     const webGeo = new THREE.BufferGeometry();
     webGeo.setAttribute("position", new THREE.BufferAttribute(webPos, 3));
     webGeo.setAttribute("aSeed", new THREE.BufferAttribute(webSeed, 1));
+    webGeo.setAttribute("aNodeWeight", new THREE.BufferAttribute(webNodeWeight, 1));
     this.cosmicWebMat = new THREE.ShaderMaterial({
       uniforms: {
         uTime: { value: 0 },
         uProgress: { value: 0.5 },
         uOpacity: { value: 0.52 },
+        uPixelRatio: { value: 1.0 },
         uMap: { value: ctx.assets.coronaTex },
       },
       vertexShader: /* glsl */ `
         attribute float aSeed;
+        attribute float aNodeWeight;
         uniform float uTime;
         uniform float uProgress;
+        uniform float uPixelRatio;
         varying float vFlicker;
+        varying float vNodeWeight;
         void main() {
           // Smooth continuous CCC evolution: compactification -> de Sitter expansion -> conformal rescaling (zero jump at 0.78)
           float expandT = smoothstep(0.18, 0.84, uProgress);
@@ -449,8 +509,10 @@ export class RedemptionCCCScene implements ISceneController {
           float yScale = mix(1.0, 0.42, rescaleT);
           vec3 p = position * vec3(radialScale, yScale, radialScale);
           vFlicker = 0.68 + 0.32 * sin(aSeed + uTime * 1.5);
+          vNodeWeight = aNodeWeight;
           vec4 mv = modelViewMatrix * vec4(p, 1.0);
-          gl_PointSize = clamp(24.0 / max(1.0, -mv.z), 1.5, 9.0);
+          float basePx = mix(20.0, 34.0, aNodeWeight) * uPixelRatio;
+          gl_PointSize = clamp(basePx / max(1.0, -mv.z), 1.5, 11.0 * uPixelRatio);
           gl_Position = projectionMatrix * mv;
         }
       `,
@@ -459,17 +521,20 @@ export class RedemptionCCCScene implements ISceneController {
         uniform float uProgress;
         uniform float uOpacity;
         varying float vFlicker;
+        varying float vNodeWeight;
         void main() {
           float texA = texture2D(uMap, gl_PointCoord).a;
           if (texA < 0.02) discard;
           vec3 col10d = vec3(1.18, 0.82, 0.28);
-          vec3 col3d = vec3(0.48, 0.78, 1.18);
+          vec3 col3d = vec3(0.42, 0.72, 1.18);
           vec3 colCross = vec3(0.76, 0.56, 1.18);
           vec3 baseCol = mix(col10d, col3d, smoothstep(0.18, 0.62, uProgress));
           baseCol = mix(baseCol, colCross, smoothstep(0.72, 0.94, uProgress));
+          vec3 nodeGold = vec3(1.32, 1.16, 0.82);
+          baseCol = mix(baseCol, nodeGold, vNodeWeight * 0.62);
           float rebirth = smoothstep(0.86, 1.0, uProgress);
-          vec3 col = min(baseCol + vec3(0.55, 0.68, 0.46) * rebirth, vec3(1.30)) * vFlicker;
-          gl_FragColor = vec4(col, texA * uOpacity * vFlicker);
+          vec3 col = min(baseCol + vec3(0.55, 0.68, 0.46) * rebirth, vec3(1.38)) * vFlicker;
+          gl_FragColor = vec4(col, texA * uOpacity * (0.85 + 0.35 * vNodeWeight) * vFlicker);
         }
       `,
       transparent: true,
@@ -480,33 +545,24 @@ export class RedemptionCCCScene implements ISceneController {
     this.cosmicWebPoints.frustumCulled = false;
     this.group.add(this.cosmicWebPoints);
 
-    // Planet Blue (DX3906) alien ocean-archipelago sanctuary orb + independent cloud layer + Rayleigh rim
+    // Planet Blue (DX3906) infinite-resolution 3D FBM alien ocean-archipelago + procedural cyclone clouds + Rayleigh rim
     // The Earth map path is retained only as a regression sentinel. Planet Blue uses generated alien terrain.
     const legacyEarthTexturePath = "./textures/earth.webp";
     void legacyEarthTexturePath;
-    const planetBlueTextures = createPlanetBlueTextures();
     const blueCore = new THREE.Mesh(
-      new THREE.SphereGeometry(0.24, 32, 22),
-      new THREE.MeshStandardMaterial({
-        map: planetBlueTextures.surface,
-        bumpMap: ctx.assets.rockyBumpTex,
-        bumpScale: 0.008,
-        color: "#1769b4",
-        roughness: 0.72,
-        metalness: 0.02,
-        emissive: "#061b3d",
-        emissiveIntensity: 0.16,
+      new THREE.SphereGeometry(0.24, 40, 28),
+      new THREE.ShaderMaterial({
+        vertexShader: PLANET_BLUE_VERTEX,
+        fragmentShader: PLANET_BLUE_FRAGMENT,
       }),
     );
     this.blueClouds = new THREE.Mesh(
-      new THREE.SphereGeometry(0.248, 28, 20),
-      new THREE.MeshStandardMaterial({
-        map: planetBlueTextures.clouds,
-        color: "#e6f4ff",
+      new THREE.SphereGeometry(0.248, 32, 24),
+      new THREE.ShaderMaterial({
+        vertexShader: PLANET_BLUE_VERTEX,
+        fragmentShader: PLANET_BLUE_CLOUDS_FRAGMENT,
         transparent: true,
-        opacity: 0.56,
         depthWrite: false,
-        roughness: 0.92,
       }),
     );
     const blueAtmo = new THREE.Mesh(
@@ -744,6 +800,10 @@ export class RedemptionCCCScene implements ISceneController {
         visible: pbScr.visible,
       });
     }
+  }
+
+  onResize(dpr: number): void {
+    this.cosmicWebMat.uniforms.uPixelRatio.value = Math.min(dpr, 2);
   }
 
   dispose(ctx: EngineContext): void {

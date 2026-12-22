@@ -259,9 +259,9 @@ export const ACT_MOTIFS: Record<AudioTrackId, MotifProfile> = {
     celloLevel: 0.62,
   },
 
-  // Act 03: Trisolaris Sky — Barren cathedral organ, lonely horn & cello (C minor, zero drums)
+  // Act 03: Trisolaris Sky — Barren desert elegy, lonely horn & cello (C minor, zero drums)
   "surface-sky": {
-    ...THEME_MOTIFS.interstellar,
+    ...THEME_MOTIFS["red-coast-elegy"],
     stepMs: 365,
     transposeSemis: -2,
     cutoffBase: 1180,
@@ -297,9 +297,9 @@ export const ACT_MOTIFS: Record<AudioTrackId, MotifProfile> = {
     celloLevel: 0.68,
   },
 
-  // Act 05: Dark Forest Deterrence — Gravitas F minor organ, brooding cello & tight sub pulse
+  // Act 05: Dark Forest Deterrence — Gravitas F minor requiem, brooding cello & tight sub pulse
   "dark-forest": {
-    ...THEME_MOTIFS.interstellar,
+    ...THEME_MOTIFS["bunker-requiem"],
     stepMs: 350,
     transposeSemis: 3,
     cutoffBase: 1120,

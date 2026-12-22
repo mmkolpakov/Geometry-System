@@ -796,8 +796,10 @@ export class SurfaceSkyScene implements ISceneController {
 
     // Batch all 20 pendulum wires + 10 bobs into 2 InstancedMeshes (30 -> 2 draw calls, -10 shadow draws)
     this.pendulumWiresInstanced = new THREE.InstancedMesh(wireGeo, ironBronzeMat, this.pendulumGates.length * 2);
+    this.pendulumWiresInstanced.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
     this.pendulumWiresInstanced.frustumCulled = false;
     this.pendulumBobsInstanced = new THREE.InstancedMesh(bobGeo, ironBronzeMat, this.pendulumGates.length);
+    this.pendulumBobsInstanced.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
     this.pendulumBobsInstanced.castShadow = true;
     this.pendulumBobsInstanced.frustumCulled = false;
     monumentGroup.add(this.pendulumWiresInstanced, this.pendulumBobsInstanced);

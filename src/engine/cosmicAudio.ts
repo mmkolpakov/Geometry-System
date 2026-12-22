@@ -102,6 +102,7 @@ function scheduleCosineFade(
   startTime: number,
   durationSec: number,
   segments = 6,
+  equalPower = false,
 ): void {
   const dur = Math.max(0.015, durationSec);
   const s0 = Math.max(0.0001, startVal);
@@ -110,7 +111,11 @@ function scheduleCosineFade(
   param.setValueAtTime(s0, startTime);
   for (let i = 1; i <= segments; i++) {
     const u = i / segments;
-    const w = 0.5 - 0.5 * Math.cos(u * Math.PI);
+    const w = equalPower
+      ? s1 >= s0
+        ? Math.sin(u * Math.PI * 0.5)
+        : 1 - Math.cos(u * Math.PI * 0.5)
+      : 0.5 - 0.5 * Math.cos(u * Math.PI);
     const val = Math.max(0.0001, s0 + (s1 - s0) * w);
     param.linearRampToValueAtTime(val, startTime + u * dur);
   }
@@ -439,10 +444,10 @@ export class CosmicAudioEngine implements VoiceHost {
       this.nextNoteTime = startAt;
       this.nextClockTime = startAt + 0.025;
       if (this.enabled && !document.hidden) {
-        if (!hasCachedStudio) {
+        if (!hasCachedStudio && !this.activeStudioSource) {
           this.studioActive = false;
           cancelAndHoldParam(stems.musicMixGain.gain, now);
-          stems.musicMixGain.gain.setTargetAtTime(1.0, now, 0.025);
+          stems.musicMixGain.gain.setTargetAtTime(0.68, now, 0.025);
           try {
             this.scheduleStepAt(startAt);
           } catch (err) {
@@ -774,7 +779,7 @@ export class CosmicAudioEngine implements VoiceHost {
         }
       };
       if (fadeSec > 0.005) {
-        scheduleCosineFade(g.gain, curGain, 0.0001, now, fadeSec, 6);
+        scheduleCosineFade(g.gain, curGain, 0.0001, now, fadeSec, 6, true);
         src.stop(now + fadeSec + 0.03);
       } else {
         g.gain.setValueAtTime(0.0001, now);
@@ -812,7 +817,7 @@ export class CosmicAudioEngine implements VoiceHost {
 
       const g = curCtx.createGain();
       g.gain.setValueAtTime(0.0001, t);
-      scheduleCosineFade(g.gain, 0.0001, 1.0, t, Math.max(0.02, fadeSec), 8);
+      scheduleCosineFade(g.gain, 0.0001, 1.0, t, Math.max(0.02, fadeSec), 8, true);
 
       src.connect(g);
       g.connect(this.studioMixGain);
@@ -835,19 +840,37 @@ export class CosmicAudioEngine implements VoiceHost {
       return;
     }
 
-    // Keep procedural Web Audio active immediately as zero-latency bridge while MP3 decodes
-    if (this.activeStudioSource) {
-      this.stopStudioPlayback(0.18);
-    }
-    this.studioActive = false;
-    if (this.audioCtx && this.stems) {
-      const t = this.audioCtx.currentTime;
-      cancelAndHoldParam(this.stems.musicMixGain.gain, t);
-      this.stems.musicMixGain.gain.setTargetAtTime(1.0, t, 0.04);
+    // Keep outgoing studio track gliding while next MP3 decodes; fall back to procedural bridge on slow net (>450ms) or decode failure
+    const activateProceduralBridge = (fadeOutSec: number, rampTau: number) => {
+      if (seq !== this.studioRequestSeq || !this.enabled) return;
+      if (this.activeStudioSource) {
+        this.stopStudioPlayback(fadeOutSec);
+      }
+      this.studioActive = false;
+      if (this.audioCtx && this.stems) {
+        const t = this.audioCtx.currentTime;
+        cancelAndHoldParam(this.stems.musicMixGain.gain, t);
+        this.stems.musicMixGain.gain.setTargetAtTime(0.68, t, rampTau);
+      }
+    };
+    let fallbackTimer: number | null = null;
+    if (!this.activeStudioSource) {
+      activateProceduralBridge(0.18, 0.04);
+    } else if (typeof window !== "undefined") {
+      fallbackTimer = window.setTimeout(() => {
+        fallbackTimer = null;
+        activateProceduralBridge(0.28, 0.08);
+      }, 450);
     }
     const decoded = await this.loadStudioTrack(flavor);
-    if (decoded && seq === this.studioRequestSeq && this.enabled) {
-      activateBuffer(decoded, 1.1);
+    if (fallbackTimer !== null && typeof window !== "undefined") {
+      window.clearTimeout(fallbackTimer);
+    }
+    if (seq !== this.studioRequestSeq || !this.enabled) return;
+    if (decoded) {
+      activateBuffer(decoded, 0.95);
+    } else {
+      activateProceduralBridge(0.28, 0.08);
     }
   }
 

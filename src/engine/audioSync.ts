@@ -125,7 +125,7 @@ export function syncAudioFromState(state: ObservatoryState): void {
         : 0;
   const entropy =
     state.act === "redemption-time"
-      ? state.cccProgress
+      ? Math.sin(state.cccProgress * Math.PI) * 0.65
       : state.act === "dimensions" && state.dimMode === "flatten2d"
         ? state.flattenProgress
         : 0;

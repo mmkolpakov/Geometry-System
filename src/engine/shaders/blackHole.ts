@@ -190,6 +190,13 @@ export const GARGANTUA_RAYMARCH_FRAGMENT = /* glsl */ `
         }
       }
 
+      // Subtle volumetric coronal haze above/below thin accretion plane (skipped in eco mode)
+      if (uMaxSteps > 42 && abs(pos.y) < 0.14 && r > 1.18 && r < 2.75) {
+        float hzMask = exp(-pos.y * pos.y * 95.0) * smoothstep(1.18, 1.45, r) * (1.0 - smoothstep(2.15, 2.75, r));
+        vec3 hzCol = mix(vec3(1.15, 0.62, 0.22), vec3(1.45, 1.25, 0.95), smoothstep(2.2, 1.35, r));
+        accumCol += trans * hzCol * hzMask * stepSize * 0.42;
+      }
+
       pos = nextPos;
       dir = nextDir;
     }
@@ -197,16 +204,17 @@ export const GARGANTUA_RAYMARCH_FRAGMENT = /* glsl */ `
     float lastAz = atan(pos.z, pos.x);
     float lastR = length(pos);
     bool trappedShadow = !escaped && (lastR < rs * 1.68 || minR < rs * 1.56);
-    // Photon sphere ring at Schwarzschild r_ph = 1.50*rs and critical impact parameter (b_crit = 2.598*rs)
+    // Photon sphere ring at Schwarzschild r_ph = 1.50*rs with Kerr-like approaching-side Doppler crescent
     float rPh = 1.50 * rs;
     float bCrit = 2.598 * rs;
     float dPh = (minR - rPh) * 56.0;
     float dCrit = (h - bCrit) * 28.0;
+    float kerrAsym = 0.74 + 0.44 * clamp(-cos(lastAz), -0.6, 1.0);
     float photonRing =
       exp(-(dPh * dPh)) * (captured || trappedShadow ? 0.28 : 1.25) +
       exp(-(dCrit * dCrit)) * 0.52;
     float caustic = 0.88 + 0.22 * sin(lastAz * 6.0 - uTime * 2.2) * cos(uTime * 1.3 + minR * 8.0);
-    vec3 ringCol = vec3(1.58, 1.24, 0.76) * photonRing * caustic * 0.86;
+    vec3 ringCol = vec3(1.58, 1.24, 0.76) * photonRing * caustic * kerrAsym * 0.86;
 
     if (captured || trappedShadow || (!escaped && trans < 0.05)) {
       // Event horizon shadow is 100% opaque pitch-black behind foreground accretion emission

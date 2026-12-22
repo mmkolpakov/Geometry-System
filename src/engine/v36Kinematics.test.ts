@@ -11,6 +11,7 @@ import {
 } from "../domain/geometry4d";
 import { getLiveSimFrame, setLiveSimFrame } from "../state/liveSimBridge";
 import { useObservatoryStore } from "../state/observatoryStore";
+import { ACT_MOTIFS } from "./audio/motifs";
 import { createBatchedProminenceLoops } from "./prominenceBatch";
 import { getPlanetPoleDirectionScene } from "./scenes/solar/solarConfig";
 
@@ -120,5 +121,10 @@ describe("v33.23.0–v33.24.0 behavioral & kinematic invariants", () => {
 
     setLiveSimFrame(null);
     expect(getLiveSimFrame(fallback)).toBe(fallback);
+  });
+
+  it("maps bundled red-coast-elegy and bunker-requiem concert tracks into Acts 03 & 05", () => {
+    expect(ACT_MOTIFS["surface-sky"].flavor).toBe("red-coast-elegy");
+    expect(ACT_MOTIFS["dark-forest"].flavor).toBe("bunker-requiem");
   });
 });
