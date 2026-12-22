@@ -65,6 +65,7 @@ export class SolarSystemScene implements ISceneController {
   private isCanonicalSolar = true;
   private lastActiveStarSystemId: string = SOLAR_SYSTEM_PRESET.id;
   private lastCustomStarSystemRef: StarSystemPresetV1 | null = null;
+  private lastConfigRevision: number = useObservatoryStore.getState().configRevision;
   private activeFrameConfig = SOLAR_FRAME_CONFIG;
   private readonly earthInertialGroup = new THREE.Group();
   private readonly lightPulseShell: THREE.Mesh;
@@ -164,16 +165,18 @@ export class SolarSystemScene implements ISceneController {
       : this.exoRenderer.targets;
   }
 
-  /** O(1) per-frame hot-swap check: rebuilds exoplanet renderer only when active preset or custom bundle changes. */
+  /** O(1) per-frame hot-swap check: rebuilds exoplanet renderer only when active preset, custom bundle, or configRevision changes. */
   private syncActiveStarSystem(state: ObservatoryState): boolean {
     if (
       state.activeStarSystemId === this.lastActiveStarSystemId &&
-      state.customStarSystem === this.lastCustomStarSystemRef
+      state.customStarSystem === this.lastCustomStarSystemRef &&
+      state.configRevision === this.lastConfigRevision
     ) {
       return false;
     }
     this.lastActiveStarSystemId = state.activeStarSystemId;
     this.lastCustomStarSystemRef = state.customStarSystem;
+    this.lastConfigRevision = state.configRevision;
 
     const nextPreset = getStarSystemPreset(
       state.activeStarSystemId,
@@ -202,6 +205,7 @@ export class SolarSystemScene implements ISceneController {
     if (this.isCanonicalSolar) {
       this.solarRoot.visible = true;
       this.exoRoot.visible = false;
+      this.primaryLight.position.set(0, 0, 0);
       this.primaryLight.color.set("#ffeed4");
       this.primaryLight.intensity = 2.75;
       this.planets.setOrbitsVisible(effectiveOrbits);
@@ -218,6 +222,9 @@ export class SolarSystemScene implements ISceneController {
       renderer.applyScale(state.solarPhysicalScale);
       this.localExoYears = 0;
       renderer.updatePositions(this.localExoYears, state.solarPhysicalScale);
+      if (!renderer.getPrimaryStarPosition(this.primaryLight.position)) {
+        this.primaryLight.position.set(0, 0, 0);
+      }
       this.exoRenderer = renderer;
       this.lastSolarYears = Number.NaN;
     }
@@ -546,6 +553,7 @@ export class SolarSystemScene implements ISceneController {
       if (needSolarPosUpdate) {
         this.lastSolarYears = solarYears;
         this.exoRenderer.updatePositions(solarYears, physical);
+        this.exoRenderer.getPrimaryStarPosition(this.primaryLight.position);
       }
       this.exoRenderer.updateSpin(dt, solarYears, state.solarPlaying, state.solarSpeed);
 

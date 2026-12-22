@@ -134,15 +134,19 @@ export function stepDustPopulationCpu(
   }
 }
 
-// WebGPU GPUBufferUsage flag constants (W3C WebGPU spec, avoids global GPUBufferUsage dependency)
+// WebGPU GPUBufferUsage & GPUMapMode flag constants (W3C WebGPU spec, avoids global WebGPU dependency)
+const GPU_USAGE_MAP_READ = 0x0001;
 const GPU_USAGE_COPY_SRC = 0x0004;
 const GPU_USAGE_COPY_DST = 0x0008;
 const GPU_USAGE_UNIFORM = 0x0040;
 const GPU_USAGE_STORAGE = 0x0080;
+const GPU_MAP_MODE_READ = 0x0001;
 
 export interface WgslDustComputeRunner {
   readonly count: number;
   dispatch(deltaYears: number): boolean;
+  /** Dispatch compute pass and asynchronously copy positions into `outPositions` via a reusable MAP_READ staging buffer. */
+  dispatchAndReadback(deltaYears: number, outPositions: Float32Array): Promise<boolean>;
   dispose(): void;
 }
 
@@ -178,6 +182,8 @@ export function createWgslDustComputeRunner(
   };
 
   let uniformBuf: WebGpuBufferLike;
+  let outBuf: WebGpuBufferLike;
+  let stagingBuf: WebGpuBufferLike | null = null;
   let pipeline: { getBindGroupLayout?: (index: number) => unknown };
   let bindGroup: unknown;
 
@@ -200,7 +206,7 @@ export function createWgslDustComputeRunner(
     });
     buffers.push(orbitBuf);
 
-    const outBuf = device.createBuffer({
+    outBuf = device.createBuffer({
       size: byteLen,
       usage: GPU_USAGE_STORAGE | GPU_USAGE_COPY_SRC,
     });
@@ -240,6 +246,7 @@ export function createWgslDustComputeRunner(
   uniformU32[1] = count;
 
   let disposed = false;
+  let readbackInFlight = false;
   const workgroups = computeDustWorkgroupCount(count);
 
   return {
@@ -259,9 +266,73 @@ export function createWgslDustComputeRunner(
       device.queue.submit([enc.finish()]);
       return true;
     },
+    async dispatchAndReadback(deltaYears: number, outPositions: Float32Array): Promise<boolean> {
+      if (
+        disposed ||
+        readbackInFlight ||
+        !Number.isFinite(deltaYears) ||
+        outPositions.length < count * DUST_FLOATS_PER_VEC4 ||
+        !device.queue ||
+        !device.createCommandEncoder ||
+        !device.createBuffer
+      ) {
+        return false;
+      }
+      if (!stagingBuf) {
+        try {
+          stagingBuf = device.createBuffer({
+            size: byteLen,
+            usage: GPU_USAGE_MAP_READ | GPU_USAGE_COPY_DST,
+          });
+          buffers.push(stagingBuf);
+        } catch {
+          return false;
+        }
+      }
+      if (
+        typeof stagingBuf.mapAsync !== "function" ||
+        typeof stagingBuf.getMappedRange !== "function" ||
+        typeof stagingBuf.unmap !== "function"
+      ) {
+        return false;
+      }
+      readbackInFlight = true;
+      let mapped = false;
+      try {
+        uniformF32[0] = deltaYears;
+        device.queue.writeBuffer(uniformBuf, 0, uniformData);
+        const enc = device.createCommandEncoder();
+        const pass = enc.beginComputePass();
+        pass.setPipeline(pipeline);
+        pass.setBindGroup(0, bindGroup);
+        pass.dispatchWorkgroups(workgroups);
+        pass.end();
+        enc.copyBufferToBuffer(outBuf, 0, stagingBuf, 0, byteLen);
+        device.queue.submit([enc.finish()]);
+
+        await stagingBuf.mapAsync(GPU_MAP_MODE_READ);
+        mapped = true;
+        if (disposed) return false;
+        const mappedSlice = new Float32Array(stagingBuf.getMappedRange(), 0, count * DUST_FLOATS_PER_VEC4);
+        outPositions.set(mappedSlice);
+        return true;
+      } catch {
+        return false;
+      } finally {
+        if (mapped && !disposed) {
+          try {
+            stagingBuf.unmap();
+          } catch {
+            // Buffer may already be destroyed if device lost mid-readback
+          }
+        }
+        readbackInFlight = false;
+      }
+    },
     dispose(): void {
       if (disposed) return;
       disposed = true;
+      stagingBuf = null;
       destroyAllocated();
     },
   };

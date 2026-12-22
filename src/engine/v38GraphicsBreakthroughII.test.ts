@@ -1,6 +1,9 @@
 import { describe, expect, it } from "vitest";
 import {
   ATMO_MS_MAX_RADIANCE,
+  ATMO_MS_SIZE,
+  ATMO_TRANS_HEIGHT,
+  ATMO_TRANS_WIDTH,
   computeTransmittanceRgb,
   EARTH_ATMO_PARAMS,
   generateHillaireAtmosphereLuts,
@@ -8,7 +11,11 @@ import {
   raySphereExitDistanceKm,
   sampleAtmoLutRgba,
 } from "../domain/atmosphereLut";
-import { EARTH_SURFACE_FRAGMENT, SURFACE_SKY_FRAGMENT } from "./shaders/planet";
+import {
+  EARTH_SURFACE_FRAGMENT,
+  GLSL_HILLAIRE_ATMO_LUT,
+  SURFACE_SKY_FRAGMENT,
+} from "./shaders/planet";
 import { DROPLET_MIRROR_FRAGMENT } from "./shaders/cosmos";
 import surfaceSkySrc from "./scenes/SurfaceSkyScene.ts?raw";
 import pocketSrc from "./scenes/PocketUniverseScene.ts?raw";
@@ -53,6 +60,25 @@ describe("v33.37.0 Graphics Breakthrough II — Hillaire Atmosphere LUT, Local S
     expect(msNoon[2]).toBeGreaterThan(0.015);
     expect(msTwil[0]).toBeGreaterThan(0); // red channel survives twilight with sqrt companding!
 
+    // Ground-albedo multi-scattering bounce (Hillaire 2020 §5.5.2) strictly raises near-surface MS radiance
+    const zeroAlbedoLuts = generateHillaireAtmosphereLuts(
+      { ...EARTH_ATMO_PARAMS, groundAlbedo: 0.0 },
+      ATMO_TRANS_WIDTH,
+      ATMO_TRANS_HEIGHT,
+      ATMO_MS_SIZE,
+    );
+    const msNoonZeroAlbedo = sampleAtmoLutRgba(
+      zeroAlbedoLuts.multiScatterRgba,
+      ATMO_MS_SIZE,
+      ATMO_MS_SIZE,
+      0.9,
+      0.02,
+      ATMO_MS_MAX_RADIANCE,
+      true,
+    );
+    expect(msNoon[0]).toBeGreaterThan(msNoonZeroAlbedo[0]);
+    expect(msNoon[2]).toBeGreaterThan(msNoonZeroAlbedo[2]);
+
     // Verify full 8-bit dynamic range utilization (>= 32 distinct codes per R/G/B channel across 32x32 MS LUT)
     for (let ch = 0; ch < 3; ch++) {
       const codes = new Set<number>();
@@ -61,7 +87,9 @@ describe("v33.37.0 Graphics Breakthrough II — Hillaire Atmosphere LUT, Local S
     }
   });
 
-  it("wires Hillaire LUT into Acts 01, 03, 04 (Earth), and 09, plus local Droplet fireball reflections & gated God Rays", () => {
+  it("wires shared Hillaire LUT SSOT into Acts 01, 03, 04 (Earth), and 09, plus local Droplet fireball reflections & spec-valid God Rays", () => {
+    expect(GLSL_HILLAIRE_ATMO_LUT).toContain("atmoLutUv");
+    expect(GLSL_HILLAIRE_ATMO_LUT).toContain(ATMO_MS_MAX_RADIANCE.toFixed(4));
     expect(SURFACE_SKY_FRAGMENT).toContain("uAtmoTransLut");
     expect(SURFACE_SKY_FRAGMENT).toContain("uAtmoMsLut");
     expect(EARTH_SURFACE_FRAGMENT).toContain("uAtmoTransLut");
@@ -71,6 +99,11 @@ describe("v33.37.0 Graphics Breakthrough II — Hillaire Atmosphere LUT, Local S
     expect(dropletSrc).toContain("uAtmoTransLut");
     expect(surfaceSkySrc).toContain("uAtmoTransLut");
     expect(pocketSrc).toContain("uAtmoTransLut");
+    expect(pocketSrc).toContain("GLSL_HILLAIRE_ATMO_LUT");
+    expect(pocketSrc).not.toContain("samplePastoralMs");
+    // GLSL ES spec guard: never pass inverted edge0 > edge1 into smoothstep()
+    expect(pocketSrc).not.toContain("smoothstep(1.0, 0.25");
+    expect(pocketSrc).not.toContain("smoothstep(1.0, 0.58");
 
     // Act 04 localized 3D fireball specular projection across Droplet liquid-mercury hull
     expect(DROPLET_MIRROR_FRAGMENT).toContain("uniform vec3 uBreachWorldPos;");

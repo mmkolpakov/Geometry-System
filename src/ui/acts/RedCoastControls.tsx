@@ -176,10 +176,15 @@ export function RedCoastControls({
       }
     }
     for (const m of activePreset.moons) {
-      if (majorIds.has(m.parentId)) items.push({ id: m.id, label: m.id });
+      if (majorIds.has(m.parentId)) {
+        const localized = Object.prototype.hasOwnProperty.call(ui.solarBodyNames, m.id)
+          ? ui.solarBodyNames[m.id as keyof typeof ui.solarBodyNames]
+          : m.id.replace(/[-_]+/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
+        items.push({ id: m.id, label: localized });
+      }
     }
     return items;
-  }, [isCanonicalSolar, activePreset]);
+  }, [isCanonicalSolar, activePreset, ui.solarBodyNames]);
 
   const primaryStarId = activePreset.stars[0]?.id ?? "sun";
   const focusPlanetId =
@@ -362,7 +367,9 @@ export function RedCoastControls({
         </div>
       </div>
 
-      {isCanonicalSolar && depth !== "L1" && selectedSolarBody in PLANET_MOON_COUNTS_2026 && (
+      {isCanonicalSolar &&
+        depth !== "L1" &&
+        Object.prototype.hasOwnProperty.call(PLANET_MOON_COUNTS_2026, selectedSolarBody) && (
         <div className="obs-card flex items-center justify-between gap-2 rounded-xl px-3 py-1.5 text-xs">
           <span className="min-w-0 leading-snug text-ink-secondary">{ui.planetMoonsLabel}</span>
           <span className="shrink-0 font-mono-tabular font-semibold text-cyan-bright">

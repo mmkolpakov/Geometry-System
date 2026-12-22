@@ -43,6 +43,9 @@ export const EARTH_ATMO_PARAMS: AtmosphereLutParams = {
 
 export const ATMO_LUT_COS_MIN = -0.15;
 export const ATMO_LUT_COS_MAX = 1.0;
+export const ATMO_TRANS_WIDTH = 64;
+export const ATMO_TRANS_HEIGHT = 32;
+export const ATMO_MS_SIZE = 32;
 /**
  * Multi-scattering LUT encodes sqrt-companded linear radiance:
  * `encoded = sqrt(clamp(psi / ATMO_MS_MAX_RADIANCE, 0, 1))`, decoded as `raw * raw * ATMO_MS_MAX_RADIANCE`.
@@ -175,9 +178,9 @@ function sampleTransTable(
  */
 export function generateHillaireAtmosphereLuts(
   params: AtmosphereLutParams = EARTH_ATMO_PARAMS,
-  transWidth = 64,
-  transHeight = 32,
-  msSize = 32,
+  transWidth = ATMO_TRANS_WIDTH,
+  transHeight = ATMO_TRANS_HEIGHT,
+  msSize = ATMO_MS_SIZE,
 ): HillaireAtmosphereLuts {
   const transFloat = new Float32Array(transWidth * transHeight * 3);
   const transmittanceRgba = new Uint8Array(transWidth * transHeight * 4);
@@ -300,13 +303,30 @@ export function generateHillaireAtmosphereLuts(
           throughputB *= stepTrB;
         }
 
-        if (hitsGround && muSun > -0.02) {
-          const [gTrR, gTrG, gTrB] = sampleTransTable(transFloat, transWidth, transHeight, muSun, 0);
-          const ndl = Math.max(0, muSun);
-          const gFactor = (params.groundAlbedo / Math.PI) * ndl;
-          segLR += throughputR * gTrR * gFactor;
-          segLG += throughputG * gTrG * gFactor;
-          segLB += throughputB * gTrB * gFactor;
+        if (hitsGround) {
+          const gx = dx * maxDist;
+          const gy = r0 + dy * maxDist;
+          const gz = dz * maxDist;
+          const gLen = Math.max(1e-4, Math.hypot(gx, gy, gz));
+          const groundMuSun = (gx * sunX + gy * sunY) / gLen;
+          if (groundMuSun > -0.02) {
+            const [gTrR, gTrG, gTrB] = sampleTransTable(
+              transFloat,
+              transWidth,
+              transHeight,
+              groundMuSun,
+              0,
+            );
+            const ndl = Math.max(0, groundMuSun);
+            const gFactor = (params.groundAlbedo / Math.PI) * ndl;
+            segLR += throughputR * gTrR * gFactor;
+            segLG += throughputG * gTrG * gFactor;
+            segLB += throughputB * gTrB * gFactor;
+          }
+          // Lambertian ground bounce contribution to isotropic multi-scattering transfer f_ms (Hillaire 2020 §5.5.2)
+          segFR += throughputR * params.groundAlbedo;
+          segFG += throughputG * params.groundAlbedo;
+          segFB += throughputB * params.groundAlbedo;
         }
 
         l2R += segLR * isoPhase * dOmega;

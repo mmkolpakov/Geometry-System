@@ -244,6 +244,21 @@ export async function probeWebGpuCapability(
     return fail(6, "no-webgpu-device", adapterLabel);
   }
 
+  // Re-verify granted device limits (a requested device may expose stricter defaults than its adapter)
+  if (device.limits) {
+    const devWgStorage = device.limits.maxComputeWorkgroupStorageSize ?? wgStorage;
+    const devMaxStorage = device.limits.maxStorageBufferBindingSize ?? maxStorage;
+    const devMaxInvoc = device.limits.maxComputeInvocationsPerWorkgroup ?? maxInvoc;
+    if (
+      devWgStorage < MIN_WORKGROUP_STORAGE_BYTES ||
+      devMaxStorage < MIN_STORAGE_BINDING_BYTES ||
+      devMaxInvoc < MIN_INVOCATIONS_PER_WORKGROUP
+    ) {
+      device.destroy();
+      return fail(6, "insufficient-device-limits", adapterLabel);
+    }
+  }
+
   try {
     const mod = device.createShaderModule({ code: WGSL_SMOKE_SHADER });
     if (typeof mod.getCompilationInfo === "function") {

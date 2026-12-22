@@ -40,6 +40,7 @@ import {
   WORMHOLE_PORTAL_VERTEX,
 } from "../shaders";
 import { GLSL_SAFE_MATH } from "../shaders/common";
+import { GLSL_HILLAIRE_ATMO_LUT } from "../shaders/planet";
 import type {
   ActEnvironmentConfig,
   CameraPreset,
@@ -115,14 +116,7 @@ const PASTORAL_SKY_FRAGMENT = /* glsl */ `
   varying vec3 vWorldDir;
 
   ${GLSL_SAFE_MATH}
-
-  vec3 samplePastoralTrans(float cosZ, float altNorm) {
-    return texture2D(uAtmoTransLut, vec2(clamp((cosZ + 0.15) / 1.15, 0.0, 1.0), clamp(altNorm, 0.0, 1.0))).rgb;
-  }
-  vec3 samplePastoralMs(float cosSunZ, float altNorm) {
-    vec3 enc = texture2D(uAtmoMsLut, vec2(clamp((cosSunZ + 0.15) / 1.15, 0.0, 1.0), clamp(altNorm, 0.0, 1.0))).rgb;
-    return enc * enc * 0.12;
-  }
+  ${GLSL_HILLAIRE_ATMO_LUT}
 
   float hash21(vec2 p) {
     p = fract(p * vec2(123.34, 456.21));
@@ -168,8 +162,8 @@ const PASTORAL_SKY_FRAGMENT = /* glsl */ `
     vec3 sky = mix(horizonCol, zenithCol, safePow(max(0.0, elev), 0.34));
 
     // Mie golden solar aureole & Hillaire (2020) spherical-shell multi-scattering horizon lift
-    vec3 lutSunTrans = samplePastoralTrans(sunDir.y, 0.02);
-    vec3 lutMsBounce = samplePastoralMs(sunDir.y, 0.04);
+    vec3 lutSunTrans = sampleHillaireTrans(uAtmoTransLut, sunDir.y, 0.02);
+    vec3 lutMsBounce = sampleHillaireMs(uAtmoMsLut, sunDir.y, 0.04);
     float sunMie = safePow(sunDot, 7.0) * 0.36 + safePow(sunDot, 64.0) * 0.48;
     sky += mix(vec3(1.0, 0.84, 0.56), lutSunTrans * vec3(1.18, 1.04, 0.82), 0.55) * sunMie * smoothstep(-0.08, 0.16, elev);
     float horizonBand = exp(-abs(elev) * 10.5);
@@ -224,6 +218,7 @@ const BROOK_WATER_FRAGMENT = /* glsl */ `
   varying vec3 vWorldPos;
 
   ${GLSL_SAFE_MATH}
+  ${GLSL_HILLAIRE_ATMO_LUT}
 
   float bHash(vec2 p) {
     vec3 q = fract(vec3(p.xyx) * vec3(0.1031, 0.1030, 0.0973));
@@ -265,9 +260,8 @@ const BROOK_WATER_FRAGMENT = /* glsl */ `
     vec3 reflDir = reflect(-viewDir, n);
     float reflElev = clamp(reflDir.y, 0.0, 1.0);
     float sunRefl = max(0.0, dot(reflDir, sunDir));
-    vec3 lutTrans = texture2D(uAtmoTransLut, vec2(clamp((sunDir.y + 0.15) / 1.15, 0.0, 1.0), 0.02)).rgb;
-    vec3 lutMsEnc = texture2D(uAtmoMsLut, vec2(clamp((sunDir.y + 0.15) / 1.15, 0.0, 1.0), 0.04)).rgb;
-    vec3 lutMs = lutMsEnc * lutMsEnc * 0.12;
+    vec3 lutTrans = sampleHillaireTrans(uAtmoTransLut, sunDir.y, 0.02);
+    vec3 lutMs = sampleHillaireMs(uAtmoMsLut, sunDir.y, 0.04);
     vec3 skyRefl = mix(vec3(0.76, 0.72, 0.62) + lutMs * 1.45, vec3(0.36, 0.56, 0.78), safePow(reflElev, 0.6));
     skyRefl += mix(vec3(0.42, 0.32, 0.16), lutTrans * 0.48, 0.45) * safePow(sunRefl, 8.0);
 
@@ -1311,8 +1305,8 @@ export class PocketUniverseScene implements ISceneController {
         varying vec3 vWorldPos;
         varying vec3 vWorldNormal;
         void main() {
-          float axial = smoothstep(0.0, 0.22, vUv.y) * smoothstep(1.0, 0.25, vUv.y);
-          float radial = smoothstep(0.0, 0.42, vUv.x) * smoothstep(1.0, 0.58, vUv.x);
+          float axial = smoothstep(0.0, 0.22, vUv.y) * (1.0 - smoothstep(0.25, 1.0, vUv.y));
+          float radial = smoothstep(0.0, 0.42, vUv.x) * (1.0 - smoothstep(0.58, 1.0, vUv.x));
           vec3 V = normalize(cameraPosition - vWorldPos);
           vec3 S = normalize(uSunDir);
           float grazing = smoothstep(0.10, 0.52, abs(dot(normalize(vWorldNormal), V)));

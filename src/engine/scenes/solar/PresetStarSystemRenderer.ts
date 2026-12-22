@@ -115,6 +115,15 @@ export class PresetStarSystemRenderer {
     return kelvinToLinearRgb(this.primaryStarTempK);
   }
 
+  /** Copies the primary star's current local position into `out` (supports barycentric binaries). */
+  getPrimaryStarPosition(out: THREE.Vector3): boolean {
+    const firstId = this.preset.stars[0]?.id;
+    const entry = firstId ? this.stars.get(firstId) : undefined;
+    if (!entry) return false;
+    out.copy(entry.root.position);
+    return true;
+  }
+
   private buildStars(visualMap: Record<string, PlanetVisualConfig>): void {
     const { assets } = this.ctx;
     for (const s of this.preset.stars) {

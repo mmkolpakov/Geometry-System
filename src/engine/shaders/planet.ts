@@ -2,6 +2,14 @@
  * Planetary sky dome, atmosphere rim, Earth surface (aurora + ocean glint), clouds, and Saturn ring shaders.
  */
 
+import {
+  ATMO_LUT_COS_MAX,
+  ATMO_LUT_COS_MIN,
+  ATMO_MS_MAX_RADIANCE,
+  ATMO_MS_SIZE,
+  ATMO_TRANS_HEIGHT,
+  ATMO_TRANS_WIDTH,
+} from "../../domain/atmosphereLut";
 import { GLSL_NOISE_2D, GLSL_SAFE_MATH } from "./common";
 
 /**
@@ -152,21 +160,30 @@ export const SURFACE_SKY_VERTEX = /* glsl */ `
   }
 `;
 
+const ATMO_COS_MIN_GLSL = ATMO_LUT_COS_MIN.toFixed(4);
+const ATMO_COS_SPAN_GLSL = (ATMO_LUT_COS_MAX - ATMO_LUT_COS_MIN).toFixed(4);
+const ATMO_MS_MAX_GLSL = ATMO_MS_MAX_RADIANCE.toFixed(4);
+const ATMO_TW_GLSL = ATMO_TRANS_WIDTH.toFixed(1);
+const ATMO_TH_GLSL = ATMO_TRANS_HEIGHT.toFixed(1);
+const ATMO_MS_GLSL = ATMO_MS_SIZE.toFixed(1);
+
 /**
- * Hillaire (2020) Spherical-Shell Transmittance & Multi-Scattering LUT samplers.
- * Maps cos(zenith) in [-0.15, 1.0] and normalized altitude in [0, 1].
+ * Hillaire (2020) Spherical-Shell Transmittance & Multi-Scattering LUT samplers (shared SSOT).
+ * Maps cos(zenith) in [ATMO_LUT_COS_MIN, ATMO_LUT_COS_MAX] and normalized altitude in [0, 1]
+ * with exact half-texel center alignment matching `generateHillaireAtmosphereLuts`.
  */
-const GLSL_HILLAIRE_ATMO_LUT = /* glsl */ `
-  vec3 sampleHillaireTrans(sampler2D lut, float cosZenith, float altNorm) {
-    float u = clamp((cosZenith + 0.15) / 1.15, 0.0, 1.0);
+export const GLSL_HILLAIRE_ATMO_LUT = /* glsl */ `
+  vec2 atmoLutUv(float cosVal, float altNorm, float w, float h) {
+    float u = clamp((cosVal - (${ATMO_COS_MIN_GLSL})) / ${ATMO_COS_SPAN_GLSL}, 0.0, 1.0);
     float v = clamp(altNorm, 0.0, 1.0);
-    return texture2D(lut, vec2(u, v)).rgb;
+    return vec2((0.5 + u * (w - 1.0)) / w, (0.5 + v * (h - 1.0)) / h);
+  }
+  vec3 sampleHillaireTrans(sampler2D lut, float cosZenith, float altNorm) {
+    return texture2D(lut, atmoLutUv(cosZenith, altNorm, ${ATMO_TW_GLSL}, ${ATMO_TH_GLSL})).rgb;
   }
   vec3 sampleHillaireMs(sampler2D lut, float cosSunZenith, float altNorm) {
-    float u = clamp((cosSunZenith + 0.15) / 1.15, 0.0, 1.0);
-    float v = clamp(altNorm, 0.0, 1.0);
-    vec3 enc = texture2D(lut, vec2(u, v)).rgb;
-    return enc * enc * 0.12;
+    vec3 enc = texture2D(lut, atmoLutUv(cosSunZenith, altNorm, ${ATMO_MS_GLSL}, ${ATMO_MS_GLSL})).rgb;
+    return enc * enc * ${ATMO_MS_MAX_GLSL};
   }
 `;
 

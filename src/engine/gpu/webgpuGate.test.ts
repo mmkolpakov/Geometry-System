@@ -219,6 +219,84 @@ describe("v34.0.0 Progressive WebGPU 6-Step Capability Gate & WGSL Dust Compute"
     await Promise.resolve();
     expect(onLost).toHaveBeenCalledWith("destroyed");
 
+    // Verify granted device limits are re-checked at Step 6 and undersized devices are destroyed
+    const tightDevMock = makeHealthyMockGpu({
+      adapter: {
+        limits: {
+          maxComputeWorkgroupStorageSize: 32 * 1024,
+          maxStorageBufferBindingSize: 128 * 1024 * 1024,
+          maxComputeInvocationsPerWorkgroup: 256,
+        },
+      },
+      device: {
+        limits: {
+          maxComputeWorkgroupStorageSize: 8 * 1024,
+          maxStorageBufferBindingSize: 128 * 1024 * 1024,
+          maxComputeInvocationsPerWorkgroup: 256,
+        },
+      },
+    });
+    const r6Tight = await probeWebGpuCapability({
+      preference: "auto",
+      testMode: false,
+      isSoftwareRenderer: false,
+      gpu: tightDevMock.gpu,
+    });
+    expect(r6Tight.snapshot.failedStep).toBe(6);
+    expect(r6Tight.snapshot.reason).toBe("insufficient-device-limits");
+    expect(tightDevMock.destroyed()).toBe(true);
+
+    // Verify dispatchAndReadback copies mapped floats, blocks re-entrancy, and unmaps/destroys cleanly
+    const payload = new Float32Array(count * 4);
+    payload[0] = 2.5;
+    payload[1] = -1.25;
+    payload[2] = 0.35;
+    payload[3] = 0.75;
+    let mapResolve!: () => void;
+    const unmapSpy = vi.fn();
+    const destroyStagingSpy = vi.fn();
+    const copySpy = vi.fn();
+    const readbackDevice: WebGpuDeviceLike = {
+      ...res.device!,
+      createBuffer: (desc) => {
+        if ((desc.usage & 0x0001) !== 0) {
+          return {
+            destroy: destroyStagingSpy,
+            mapAsync: () =>
+              new Promise<void>((resolve) => {
+                mapResolve = resolve;
+              }),
+            getMappedRange: () => payload.buffer,
+            unmap: unmapSpy,
+          };
+        }
+        return { destroy: vi.fn() };
+      },
+      createCommandEncoder: () => ({
+        beginComputePass: () => ({
+          setPipeline: vi.fn(),
+          setBindGroup: vi.fn(),
+          dispatchWorkgroups: vi.fn(),
+          end: vi.fn(),
+        }),
+        copyBufferToBuffer: copySpy,
+        finish: () => ({}),
+      }),
+    };
+    const rbRunner = createWgslDustComputeRunner(readbackDevice, seeds, orbits)!;
+    const outArr = new Float32Array(count * 4);
+    const p1 = rbRunner.dispatchAndReadback(0.5, outArr);
+    // Concurrent call while staging buffer is mapped/in-flight returns false safely
+    expect(await rbRunner.dispatchAndReadback(0.6, outArr)).toBe(false);
+    mapResolve();
+    expect(await p1).toBe(true);
+    expect(copySpy).toHaveBeenCalledTimes(1);
+    expect(unmapSpy).toHaveBeenCalledTimes(1);
+    expect(outArr[0]).toBeCloseTo(2.5, 5);
+    expect(outArr[1]).toBeCloseTo(-1.25, 5);
+    rbRunner.dispose();
+    expect(destroyStagingSpy).toHaveBeenCalledTimes(1);
+
     // Verify allocated GPU buffers are destroyed cleanly if compute pipeline setup throws
     const destroyedBuffers: number[] = [];
     let bufCounter = 0;
