@@ -282,8 +282,8 @@ export class DropletQCDScene implements ISceneController {
       new THREE.Mesh(
         new THREE.SphereGeometry(10.8, 48, 32),
         createAtmosphereRimMaterial(
-          new THREE.Color(0.88, 0.72, 0.52),
-          0.85,
+          new THREE.Color(0.46, 0.66, 0.96),
+          0.76,
           new THREE.Vector3(-60, 45, 35),
         ),
       ),
@@ -754,11 +754,11 @@ export class DropletQCDScene implements ISceneController {
     sunRim.position.set(-60, 45, 35);
     const orbitStarFill = new THREE.DirectionalLight("#b9d4ff", 1.15);
     orbitStarFill.position.set(45, -18, -35);
-    const jupiterBounceRim = new THREE.DirectionalLight("#f2c185", 1.25);
+    const jupiterBounceRim = new THREE.DirectionalLight("#f2c185", 1.55);
     jupiterBounceRim.position.copy(this.jupiterLimb.position);
     jupiterBounceRim.target.position.copy(this.attackWaypoints[3]);
-    const jupiterBounce = new THREE.PointLight("#c98754", 2.0, 38);
-    jupiterBounce.position.set(5.5, -6.8, -11.5);
+    const jupiterBounce = new THREE.PointLight("#e4a672", 2.85, 48);
+    jupiterBounce.position.set(5.5, -6.2, -11.0);
     this.exteriorGroup.add(sunRim, orbitStarFill, jupiterBounceRim, jupiterBounceRim.target, jupiterBounce);
 
     this.pasta = createNuclearPastaModule(assets);
@@ -768,12 +768,13 @@ export class DropletQCDScene implements ISceneController {
   getEnvironment(): ActEnvironmentConfig {
     return {
       selfLit: true,
-      ambientIntensity: 0.045,
+      ambientIntensity: 0.055,
       keyIntensity: 0,
-      environmentIntensity: 0.50,
+      environmentIntensity: 0.66,
       showAmbientStars: true,
       showMilkyWay: true,
-      bloomStrength: 0.10,
+      bloomStrength: 0.24,
+      bloomThreshold: 1.05,
       shadowMapEnabled: false,
       fog: null,
     };

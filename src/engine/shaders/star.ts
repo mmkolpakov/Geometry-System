@@ -337,7 +337,7 @@ export const POTENTIAL_WELL_FRAGMENT = /* glsl */ `
 
   void main() {
     float r = length(vXZ);
-    float radialFade = 1.0 - smoothstep(uMaxRadius * 0.68, uMaxRadius * 0.98, r);
+    float radialFade = 1.0 - smoothstep(uMaxRadius * 0.42, uMaxRadius * 0.92, r);
     if (radialFade <= 0.004) discard;
 
     // Exact per-pixel analytic gravitational potential & 2D gradient pull for warped spacetime grid

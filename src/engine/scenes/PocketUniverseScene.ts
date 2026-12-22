@@ -264,6 +264,21 @@ const HILLS_SKIRT_VERTEX = /* glsl */ `
   }
 `;
 
+// Single source of truth for the 7 perimeter oak trees (Blender Z-up -> Three.js Y-up: z = -y_b)
+const OAK_TREES: readonly [number, number, number, number][] = [
+  [-1.14, 0.78, 0.58, 0],
+  [-1.15, -0.42, 0.50, 1],
+  [1.04, 0.78, 0.58, 1],
+  [1.08, 0.14, 0.48, 0],
+  [1.04, -0.62, 0.44, 1],
+  [-1.12, -0.78, 0.46, 1],
+  [1.12, 0.98, 0.46, 0],
+];
+
+const OAK_TREES_GLSL = OAK_TREES.map(
+  ([tx, tyB, h], i) => `    oaks[${i}] = vec3(${tx.toFixed(2)}, ${(-tyB).toFixed(2)}, ${h.toFixed(2)});`,
+).join("\n");
+
 const HILLS_SKIRT_FRAGMENT = /* glsl */ `
   uniform vec3 uSunDir;
   uniform vec3 uFogColor;
@@ -372,27 +387,20 @@ const HILLS_SKIRT_FRAGMENT = /* glsl */ `
     float diffuse = max(microLight, 0.0) * microShadow;
     float ao = (1.0 - 0.22 * hollow) * (1.0 - 0.20 * hedge);
 
-    // Projected directional canopy shadows & trunk contact AO for the 7 perimeter oak trees
-    // (Blender Z-up -> Three.js Y-up: z = -y_b; matches oakTrees[] in PocketUniverseScene.ts)
+    // Projected directional canopy shadows & trunk contact AO generated from OAK_TREES SSOT
     vec2 shDir = -L.xz / max(0.42, L.y);
     float treeShade = 1.0;
-    vec3 oaks[7];
-    oaks[0] = vec3(-1.14, -0.78, 0.58);
-    oaks[1] = vec3(-1.15,  0.42, 0.50);
-    oaks[2] = vec3( 1.04, -0.78, 0.58);
-    oaks[3] = vec3( 1.08, -0.14, 0.48);
-    oaks[4] = vec3( 1.04,  0.62, 0.44);
-    oaks[5] = vec3(-1.12,  0.78, 0.46);
-    oaks[6] = vec3( 1.12, -0.98, 0.46);
-    for (int i = 0; i < 7; i++) {
+    vec3 oaks[${OAK_TREES.length}];
+${OAK_TREES_GLSL}
+    for (int i = 0; i < ${OAK_TREES.length}; i++) {
       vec2 baseXZ = oaks[i].xy;
       float th = oaks[i].z;
       vec2 canopyProj = baseXZ + shDir * (th * 0.68);
       float dCanopy = length(p - canopyProj) / (th * 0.52);
       float dTrunk = length(p - baseXZ) / (th * 0.28);
-      float cMask = smoothstep(0.32, 1.18, dCanopy);
-      float tMask = smoothstep(0.25, 1.05, dTrunk);
-      treeShade = min(treeShade, mix(0.42, 1.0, cMask) * mix(0.68, 1.0, tMask));
+      float cMask = smoothstep(0.30, 1.18, dCanopy);
+      float tMask = smoothstep(0.24, 1.04, dTrunk);
+      treeShade = min(treeShade, mix(0.30, 1.0, cMask) * mix(0.62, 1.0, tMask));
     }
     diffuse *= treeShade;
     ao *= mix(0.76, 1.0, treeShade);
@@ -414,9 +422,9 @@ const HILLS_SKIRT_FRAGMENT = /* glsl */ `
     vec3 goldHaze = mix(uFogColor, vec3(0.96, 0.80, 0.56), 0.48);
     vec3 atmosphere = mix(uFogColor, mix(blueHaze, goldHaze, sunward * 0.78), horizon);
 
-    float fd = dist * uFogDensity * (1.0 + 0.55 * horizon + 0.45 * radialNorm);
+    float fd = dist * uFogDensity * (1.0 + 0.50 * horizon + 0.40 * radialNorm);
     float fogFactor = 1.0 - exp(-(fd * fd));
-    float edgeFade = smoothstep(10.0, 25.0, vRadial);
+    float edgeFade = smoothstep(13.0, 28.0, vRadial);
     col = mix(col, atmosphere, clamp(max(fogFactor, edgeFade), 0.0, 1.0));
     gl_FragColor = vec4(clamp(col, vec3(0.0), vec3(3.0)), 1.0);
   }
@@ -1187,7 +1195,7 @@ export class PocketUniverseScene implements ISceneController {
       uniforms: {
         uSunDir: { value: this.sunDirVec.clone() },
         uFogColor: { value: new THREE.Color("#c0d8e8") },
-        uFogDensity: { value: 0.052 },
+        uFogDensity: { value: 0.041 },
       },
       side: THREE.DoubleSide,
       fog: false,
@@ -1349,16 +1357,7 @@ export class PocketUniverseScene implements ISceneController {
       side: THREE.DoubleSide,
     });
 
-    // Exact match to trees[] in scripts/build-pocket647-blender.py (Blender Z-up -> Three.js Y-up: z = -y_b)
-    const oakTrees: [number, number, number, number][] = [
-      [-1.14, 0.78, 0.58, 0],
-      [-1.15, -0.42, 0.50, 1],
-      [1.04, 0.78, 0.58, 1],
-      [1.08, 0.14, 0.48, 0],
-      [1.04, -0.62, 0.44, 1],
-      [-1.12, -0.78, 0.46, 1],
-      [1.12, 0.98, 0.46, 0],
-    ];
+    const oakTrees = OAK_TREES;
     const perLobe = ctx.isSoftwareRenderer ? 22 : 38;
     const gardenHerbCount = 64;
     const hedgeBushCount = 96;

@@ -989,7 +989,7 @@ export class DimensionsScene implements ISceneController {
             this.dummy.scale.set(0.48 + wMid * 1.15, len, 0.48 + wMid * 1.15);
             this.dummy.updateMatrix();
             this.polytopeStruts.setMatrixAt(eIdx, this.dummy.matrix);
-            this.tmpColC.copy(this.tmpColA).lerp(this.tmpColB, wMid).multiplyScalar(0.42 + wMid * 1.68);
+            this.tmpColC.copy(this.tmpColA).lerp(this.tmpColB, wMid).multiplyScalar(0.40 + wMid * 1.38);
             this.polytopeStruts.setColorAt(eIdx, this.tmpColC);
           }
           this.polytopeStruts.instanceMatrix.needsUpdate = true;
@@ -1000,7 +1000,7 @@ export class DimensionsScene implements ISceneController {
           this.polytopeBeads.count = vCount;
           for (let i = 0; i < vCount; i++) {
             const wi = THREE.MathUtils.clamp((this.tmpRot4[i][3] + 1.5) / 3.0, 0, 1);
-            this.tmpColC.copy(this.tmpColA).lerp(this.tmpColB, wi).multiplyScalar(0.48 + wi * 1.78);
+            this.tmpColC.copy(this.tmpColA).lerp(this.tmpColB, wi).multiplyScalar(0.45 + wi * 1.42);
             this.dummy.position.set(this.tmpProj3[i][0], this.tmpProj3[i][1], this.tmpProj3[i][2]);
             this.dummy.rotation.set(0, 0, 0);
             this.dummy.scale.setScalar(0.55 + wi * 1.05);

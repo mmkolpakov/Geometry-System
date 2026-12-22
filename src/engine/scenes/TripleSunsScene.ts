@@ -126,8 +126,8 @@ export class TripleSunsScene implements ISceneController {
       let prominences: THREE.Object3D | null = null;
       let ptLight: THREE.PointLight | null = null;
       if (isStar) {
-        corona = ctx.createCoronaSprite(b.tempK, 3.4, 0.62);
-        coronaShell = ctx.createCoronaShell(b.tempK, 1.48);
+        corona = ctx.createCoronaSprite(b.tempK, 5.4, 0.85);
+        coronaShell = ctx.createCoronaShell(b.tempK, 1.72);
         prominences = createBatchedProminenceLoops(b.tempK, ctx.uGlobalTime, 4);
         mesh.add(corona, coronaShell, prominences);
         ptLight = new THREE.PointLight(new THREE.Color(lr, lg, lb), 3.0, 42, 0.42);
@@ -312,9 +312,9 @@ export class TripleSunsScene implements ISceneController {
       environmentIntensity: 0.18,
       showAmbientStars: true,
       showMilkyWay: true,
-      bloomStrength: 0.32,
-      bloomThreshold: 1.15,
-      toneMappingExposure: 0.88,
+      bloomStrength: 0.44,
+      bloomThreshold: 0.95,
+      toneMappingExposure: 0.94,
       shadowMapEnabled: false,
       fog: null,
     };
