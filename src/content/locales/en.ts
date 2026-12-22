@@ -534,4 +534,11 @@ export const EN_STRINGS: UIStringsSchema = {
     activeBadgeAnaglyph: "3D",
     activeBadgeXr: "VR",
   },
+  performanceLabel: "Performance",
+  performanceModes: {
+    auto: "Auto 60 FPS",
+    quality: "Max",
+    eco: "Eco",
+  },
+  fpsMeterLabel: "FPS & Render Telemetry",
 };

@@ -157,7 +157,7 @@ def export_clean_glb(
     )
     size_kb = os.path.getsize(out_path) / 1024.0
     print(f"[EXPORT] {os.path.basename(out_path)}: {size_kb:.1f} KB, meshes={len(meshes)}")
-    max_kb = 480.0 if os.path.basename(out_path) == "trisolaris_citadel.glb" else 350.0
+    max_kb = 420.0 if os.path.basename(out_path) == "trisolaris_citadel.glb" else 350.0
     if size_kb > max_kb:
         raise RuntimeError(f"GLB {out_path} exceeded budget: {size_kb:.1f} KB > {max_kb:.1f} KB")
 
@@ -365,6 +365,114 @@ def make_pbr_mat(
     return mat
 
 
+def load_cc0_pbr_maps(tile_name: str) -> dict[str, str]:
+    """Return the available CC0 PBR map paths for a cached material tile."""
+    tile_dir = os.path.join(REPO_ROOT, ".cache", "cc0-pbr", tile_name)
+    if not os.path.isdir(tile_dir):
+        return {}
+
+    maps: dict[str, str] = {}
+    for channel in ("diffuse", "normal", "rough"):
+        for ext in ("jpg", "png"):
+            path = os.path.join(tile_dir, f"{channel}.{ext}")
+            if os.path.isfile(path):
+                maps[channel] = path
+                break
+    return maps
+
+
+def wire_cc0_box_pbr(
+    mat: bpy.types.Material,
+    tile_name: str,
+    scale: float = 0.34,
+    mix_fac: float = 0.68,
+    normal_strength: float = 0.62,
+    rough_range: tuple[float, float] = (0.72, 0.96),
+) -> bpy.types.Material:
+    """Layer an optional photographic CC0 tile over a procedural PBR material."""
+    maps = load_cc0_pbr_maps(tile_name)
+    if not maps:
+        return mat
+
+    nodes = mat.node_tree.nodes
+    links = mat.node_tree.links
+    bsdf = next((node for node in nodes if node.type == "BSDF_PRINCIPLED"), None)
+    if bsdf is None:
+        return mat
+
+    coord = nodes.new("ShaderNodeTexCoord")
+    coord.label = f"{tile_name} Object Coordinates"
+    mapping = nodes.new("ShaderNodeMapping")
+    mapping.label = f"{tile_name} Box Scale"
+    mapping.inputs["Scale"].default_value = (scale, scale, scale)
+    links.new(coord.outputs["Object"], mapping.inputs["Vector"])
+
+    def load_box_texture(channel: str, colorspace: str) -> bpy.types.Node | None:
+        path = maps.get(channel)
+        if not path:
+            return None
+        image = bpy.data.images.load(path, check_existing=True)
+        image.colorspace_settings.name = colorspace
+        texture = nodes.new("ShaderNodeTexImage")
+        texture.label = f"{tile_name} {channel} Box"
+        texture.projection = "BOX"
+        texture.projection_blend = 0.25
+        texture.image = image
+        links.new(mapping.outputs["Vector"], texture.inputs["Vector"])
+        return texture
+
+    diffuse_tex = load_box_texture("diffuse", "sRGB")
+    if diffuse_tex is not None:
+        diffuse_mix = nodes.new("ShaderNodeMixRGB")
+        diffuse_mix.label = f"{tile_name} Diffuse Blend"
+        diffuse_mix.blend_type = "MIX"
+        diffuse_mix.inputs["Fac"].default_value = mix_fac
+        color_input = bsdf.inputs["Base Color"]
+        if color_input.is_linked:
+            links.new(color_input.links[0].from_socket, diffuse_mix.inputs[1])
+        else:
+            diffuse_mix.inputs[1].default_value = color_input.default_value
+        links.new(diffuse_tex.outputs["Color"], diffuse_mix.inputs[2])
+        links.new(diffuse_mix.outputs["Color"], color_input)
+
+    normal_tex = load_box_texture("normal", "Non-Color")
+    if normal_tex is not None:
+        normal_map = nodes.new("ShaderNodeNormalMap")
+        normal_map.label = f"{tile_name} Normal Detail"
+        normal_map.inputs["Strength"].default_value = normal_strength
+        links.new(normal_tex.outputs["Color"], normal_map.inputs["Color"])
+        bump = next((node for node in nodes if node.type == "BUMP"), None)
+        if bump is not None:
+            links.new(normal_map.outputs["Normal"], bump.inputs["Normal"])
+        else:
+            links.new(normal_map.outputs["Normal"], bsdf.inputs["Normal"])
+
+    rough_tex = load_box_texture("rough", "Non-Color")
+    if rough_tex is not None:
+        rough_ramp = nodes.new("ShaderNodeValToRGB")
+        rough_ramp.label = f"{tile_name} Roughness Range"
+        rough_ramp.color_ramp.elements[0].position = 0.0
+        rough_ramp.color_ramp.elements[0].color = (rough_range[0],) * 3 + (1.0,)
+        rough_ramp.color_ramp.elements[1].position = 1.0
+        rough_ramp.color_ramp.elements[1].color = (rough_range[1],) * 3 + (1.0,)
+        links.new(rough_tex.outputs["Color"], rough_ramp.inputs["Fac"])
+
+        rough_mix = nodes.new("ShaderNodeMixRGB")
+        rough_mix.label = f"{tile_name} Roughness Blend"
+        rough_mix.blend_type = "MIX"
+        rough_mix.inputs["Fac"].default_value = mix_fac
+        rough_input = bsdf.inputs["Roughness"]
+        if rough_input.is_linked:
+            links.new(rough_input.links[0].from_socket, rough_mix.inputs[1])
+        else:
+            rough_value = float(rough_input.default_value)
+            rough_mix.inputs[1].default_value = (rough_value,) * 3 + (1.0,)
+        links.new(rough_ramp.outputs["Color"], rough_mix.inputs[2])
+        links.new(rough_mix.outputs["Color"], rough_input)
+
+    return mat
+
+
 def create_box(name: str, size: tuple[float, float, float], loc: tuple[float, float, float], mat: bpy.types.Material, rot: tuple[float, float, float] = (0, 0, 0), bevel_width: float = 0.0) -> bpy.types.Object:
     bm = bmesh.new()
     bmesh.ops.create_cube(bm, size=1.0)
@@ -470,6 +578,14 @@ def build_trisolaris_citadel() -> None:
         noise_color_shift=0.22,
     )
     sand_mat["bake_size"] = 1024
+    wire_cc0_box_pbr(
+        sand_mat,
+        "sandstone_blocks",
+        scale=0.34,
+        mix_fac=0.68,
+        normal_strength=0.62,
+        rough_range=(0.72, 0.96),
+    )
     stone_mat = make_pbr_mat(
         "citadel_monolith",
         (0.48, 0.36, 0.22),
@@ -480,6 +596,14 @@ def build_trisolaris_citadel() -> None:
         noise_color_shift=0.24,
     )
     stone_mat["bake_size"] = 1024
+    wire_cc0_box_pbr(
+        stone_mat,
+        "sandstone_weathered",
+        scale=0.34,
+        mix_fac=0.68,
+        normal_strength=0.62,
+        rough_range=(0.72, 0.96),
+    )
     bronze_mat = make_pbr_mat(
         "citadel_iron",
         (0.15, 0.12, 0.09),
@@ -489,6 +613,14 @@ def build_trisolaris_citadel() -> None:
         bump_strength=0.10,
     )
     bronze_mat["bake_size"] = 512
+    wire_cc0_box_pbr(
+        bronze_mat,
+        "rusty_iron",
+        scale=0.34,
+        mix_fac=0.68,
+        normal_strength=0.62,
+        rough_range=(0.72, 0.96),
+    )
 
     objs: list[bpy.types.Object] = []
     # Monumental smooth-sloped Great Pyramid of Khufu with 36 weathered desert ashlar courses

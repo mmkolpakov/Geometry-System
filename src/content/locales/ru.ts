@@ -534,4 +534,11 @@ export const RU_STRINGS: UIStringsSchema = {
     activeBadgeAnaglyph: "3D",
     activeBadgeXr: "VR",
   },
+  performanceLabel: "Производительность",
+  performanceModes: {
+    auto: "Авто 60 FPS",
+    quality: "Макс.",
+    eco: "Эко",
+  },
+  fpsMeterLabel: "Счётчик FPS и нагрузки",
 };

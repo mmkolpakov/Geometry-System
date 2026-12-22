@@ -4,9 +4,11 @@ import { useShallow } from "zustand/react/shallow";
 import { UI_STRINGS } from "../../content/uiStrings";
 import {
   LOCALES,
+  PERFORMANCE_MODES,
   SPOILER_TIERS,
   useObservatoryStore,
   type Locale,
+  type PerformanceMode,
   type SpoilerTier,
 } from "../../state/observatoryStore";
 
@@ -17,17 +19,31 @@ const LOCALE_LABELS: Record<Locale, string> = {
 };
 
 export function SettingsPopover() {
-  const { locale, spoilerTier, setLocale, setSpoilerTier, requestCameraReset, togglePresentationMode } =
-    useObservatoryStore(
-      useShallow((s) => ({
-        locale: s.locale,
-        spoilerTier: s.spoilerTier,
-        setLocale: s.setLocale,
-        setSpoilerTier: s.setSpoilerTier,
-        requestCameraReset: s.requestCameraReset,
-        togglePresentationMode: s.togglePresentationMode,
-      })),
-    );
+  const {
+    locale,
+    spoilerTier,
+    performanceMode,
+    showFpsMeter,
+    setLocale,
+    setSpoilerTier,
+    setPerformanceMode,
+    toggleFpsMeter,
+    requestCameraReset,
+    togglePresentationMode,
+  } = useObservatoryStore(
+    useShallow((s) => ({
+      locale: s.locale,
+      spoilerTier: s.spoilerTier,
+      performanceMode: s.performanceMode,
+      showFpsMeter: s.showFpsMeter,
+      setLocale: s.setLocale,
+      setSpoilerTier: s.setSpoilerTier,
+      setPerformanceMode: s.setPerformanceMode,
+      toggleFpsMeter: s.toggleFpsMeter,
+      requestCameraReset: s.requestCameraReset,
+      togglePresentationMode: s.togglePresentationMode,
+    })),
+  );
 
   const [open, setOpen] = useState(false);
   const [copied, setCopied] = useState(false);
@@ -144,6 +160,57 @@ export function SettingsPopover() {
               ))}
             </select>
           </label>
+
+          <div className="space-y-1">
+            <div className="text-ink-muted">{ui.performanceLabel}</div>
+            <div
+              className="grid grid-cols-3 gap-1 rounded-xl border border-white/10 bg-white/4 p-1"
+              role="group"
+              aria-label={ui.performanceLabel}
+            >
+              {PERFORMANCE_MODES.map((mode: PerformanceMode) => (
+                <button
+                  key={mode}
+                  type="button"
+                  data-testid={`perf-${mode}`}
+                  aria-pressed={performanceMode === mode}
+                  onClick={() => setPerformanceMode(mode)}
+                  className={`rounded-lg px-1.5 py-1.5 font-medium transition ${
+                    performanceMode === mode
+                      ? "bg-amber font-semibold text-canvas"
+                      : "text-ink-secondary hover:bg-white/8 hover:text-white"
+                  }`}
+                >
+                  {ui.performanceModes[mode]}
+                </button>
+              ))}
+            </div>
+            <button
+              type="button"
+              data-testid="fps-meter-toggle"
+              aria-pressed={showFpsMeter}
+              onClick={toggleFpsMeter}
+              className={`obs-touch-target flex w-full items-center justify-between gap-2 rounded-lg border px-3 py-2 text-xs transition ${
+                showFpsMeter
+                  ? "border-cyan/50 bg-white/8 text-cyan-bright"
+                  : "border-white/10 bg-white/5 text-ink-secondary hover:bg-white/12 hover:text-white"
+              }`}
+            >
+              <span>{ui.fpsMeterLabel}</span>
+              <span
+                aria-hidden="true"
+                className={`relative h-4 w-7 shrink-0 rounded-full transition ${
+                  showFpsMeter ? "bg-cyan/60" : "bg-white/15"
+                }`}
+              >
+                <span
+                  className={`absolute top-0.5 h-3 w-3 rounded-full bg-white transition-all ${
+                    showFpsMeter ? "left-3.5" : "left-0.5"
+                  }`}
+                />
+              </span>
+            </button>
+          </div>
 
           <div className="grid grid-cols-1 gap-1.5 border-t border-white/10 pt-2.5">
             <button

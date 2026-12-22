@@ -17,6 +17,7 @@ import {
   useObservatoryStore,
   type ActId,
   type ObservatoryState,
+  type PerformanceMode,
 } from "../state/observatoryStore";
 import { EngineAssetRegistry } from "./assetRegistry";
 import { ObservatoryCameraRig } from "./cameraRig";
@@ -54,10 +55,16 @@ const MAX_DPR = 1.5;
 const PASSIVE_LISTENER: AddEventListenerOptions = { passive: true };
 /** removeEventListener only honours `capture`; this matches the passive registrations above. */
 const PASSIVE_REMOVE: EventListenerOptions = { capture: false };
-const APP_VERSION = "33.18.0";
+const APP_VERSION = "33.19.0";
 const MAX_RENDER_PIXELS_HW = 2_600_000;
 const MAX_RENDER_PIXELS_SW = 1_200_000;
 const FRAME_RING_LEN = 60;
+/** Adaptive resolution (DRS) notches, best quality first. */
+const ADAPTIVE_DPR_STEPS = [1.0, 0.88, 0.78, 0.72] as const;
+const ADAPTIVE_EVAL_INTERVAL_MS = 1800;
+const ADAPTIVE_STEP_DOWN_MIN_MS = 1800;
+const ADAPTIVE_STEP_UP_MIN_MS = 3200;
+const ADAPTIVE_MIN_SAMPLES = 45;
 
 export class ObservatoryEngine {
   private readonly container: HTMLElement;
@@ -115,8 +122,14 @@ export class ObservatoryEngine {
   private lastMobileInspectorPollMs = 0;
   private readonly glRendererName: string;
   private readonly frameTimesMs = new Float32Array(FRAME_RING_LEN);
+  /** Pre-allocated sort scratch for the DRS governor / telemetry getter (no per-frame arrays). */
+  private readonly scratchFrameTimes = new Float32Array(FRAME_RING_LEN);
   private frameTimeCursor = 0;
   private frameTimeCount = 0;
+  private adaptiveDprScale = 1.0;
+  private lastAdaptiveEvalMs = 0;
+  private lastAdaptiveStepMs = 0;
+  private lastPerfMode: PerformanceMode = useObservatoryStore.getState().performanceMode;
   private lastStereoMode = "off";
   private uninstallObsHook: (() => void) | null = null;
   private lastSceneDrawCalls = 0;
@@ -396,6 +409,10 @@ export class ObservatoryEngine {
         configurable: true,
         get: () => this.buildAuditSnapshot(),
       });
+      Object.defineProperty(window, "__EPHEMERIS_PERF__", {
+        configurable: true,
+        get: () => this.buildPerfSnapshot(),
+      });
     }
     if (typeof window !== "undefined") {
       window.__EPHEMERIS_CAMERA_ORBIT__ = (dThetaRad: number, dPhiRad = 0) => {
@@ -425,6 +442,107 @@ export class ObservatoryEngine {
 
   toggleGyro(enable: boolean): Promise<boolean> {
     return this.stereoXR.requestGyro(enable);
+  }
+
+  /**
+   * Copies the frame-time ring into the pre-allocated scratch buffer and sorts it in place
+   * (insertion sort on <= 60 floats: no allocation, no GC churn).
+   */
+  private sortFrameTimesIntoScratch(): number {
+    const count = this.frameTimeCount;
+    const scratch = this.scratchFrameTimes;
+    for (let i = 0; i < count; i++) scratch[i] = this.frameTimesMs[i];
+    for (let i = 1; i < count; i++) {
+      const value = scratch[i];
+      let j = i - 1;
+      while (j >= 0 && scratch[j] > value) {
+        scratch[j + 1] = scratch[j];
+        j--;
+      }
+      scratch[j + 1] = value;
+    }
+    return count;
+  }
+
+  /** P90 frame time (ms) across the ring buffer, zero allocations. */
+  private computeFrameTimeP90(): number {
+    const count = this.sortFrameTimesIntoScratch();
+    if (count === 0) return 0;
+    return this.scratchFrameTimes[Math.min(count - 1, Math.floor(count * 0.9))];
+  }
+
+  /**
+   * Hysteresis DRS governor: nudges the adaptive resolution scale one notch at a time,
+   * never below 0.72 and never in deterministic / software / XR paths.
+   */
+  private updateAdaptiveDpr(
+    nowMs: number,
+    state: ObservatoryState,
+    xrPresenting: boolean,
+  ): void {
+    if (
+      state.performanceMode !== "auto" ||
+      state.testMode ||
+      this.ctx.isSoftwareRenderer ||
+      xrPresenting ||
+      this.frameTimeCount < ADAPTIVE_MIN_SAMPLES
+    ) {
+      return;
+    }
+    if (nowMs - this.lastAdaptiveEvalMs < ADAPTIVE_EVAL_INTERVAL_MS) return;
+    this.lastAdaptiveEvalMs = nowMs;
+
+    const p90 = this.computeFrameTimeP90();
+    let index = 0;
+    for (let i = 0; i < ADAPTIVE_DPR_STEPS.length; i++) {
+      if (Math.abs(ADAPTIVE_DPR_STEPS[i] - this.adaptiveDprScale) < 1e-6) {
+        index = i;
+        break;
+      }
+    }
+
+    if (
+      p90 > 24.5 &&
+      this.adaptiveDprScale > 0.72 &&
+      index < ADAPTIVE_DPR_STEPS.length - 1 &&
+      nowMs - this.lastAdaptiveStepMs >= ADAPTIVE_STEP_DOWN_MIN_MS
+    ) {
+      this.adaptiveDprScale = ADAPTIVE_DPR_STEPS[index + 1];
+      this.lastAdaptiveStepMs = nowMs;
+      this.resizeDirty = true;
+    } else if (
+      p90 < 17.5 &&
+      this.adaptiveDprScale < 1.0 &&
+      index > 0 &&
+      nowMs - this.lastAdaptiveStepMs >= ADAPTIVE_STEP_UP_MIN_MS
+    ) {
+      this.adaptiveDprScale = ADAPTIVE_DPR_STEPS[index - 1];
+      this.lastAdaptiveStepMs = nowMs;
+      this.resizeDirty = true;
+    }
+  }
+
+  /** Lazy render telemetry for the optional FPS badge and QA scripts. */
+  private buildPerfSnapshot() {
+    const info = this.renderer.info;
+    const count = this.sortFrameTimesIntoScratch();
+    let sum = 0;
+    for (let i = 0; i < count; i++) sum += this.scratchFrameTimes[i];
+    const avg = count > 0 ? sum / count : 0;
+    const p95 =
+      count > 0
+        ? this.scratchFrameTimes[Math.min(count - 1, Math.floor(count * 0.95))]
+        : 0;
+    return {
+      fps: avg > 0 ? Math.round(1000 / avg) : 0,
+      frameMsAvg: Number(avg.toFixed(2)),
+      frameMsP95: Number(p95.toFixed(2)),
+      dpr: this.lastRenderDpr || Math.min(window.devicePixelRatio || 1, MAX_DPR),
+      drawCalls: this.lastSceneDrawCalls || info.render.calls,
+      triangles: this.lastSceneTriangles || info.render.triangles,
+      performanceMode: useObservatoryStore.getState().performanceMode,
+      adaptiveDprScale: this.adaptiveDprScale,
+    };
   }
 
   private buildAuditSnapshot() {
@@ -480,6 +598,9 @@ export class ObservatoryEngine {
         shadowMapEnabled: this.renderer.shadowMap.enabled,
         frameTimeMsAvg: avg,
         frameTimeMsP95: p95,
+        fps: avg > 0 ? Math.round(1000 / avg) : 0,
+        performanceMode: state.performanceMode,
+        adaptiveDprScale: this.adaptiveDprScale,
       },
       camera: {
         position: [
@@ -755,10 +876,20 @@ export class ObservatoryEngine {
   };
 
   private computeEffectiveDpr(w: number, h: number): number {
+    const state = useObservatoryStore.getState();
     const rawDpr = Math.min(window.devicePixelRatio || 1, MAX_DPR);
     const budget = this.ctx.isSoftwareRenderer ? MAX_RENDER_PIXELS_SW : MAX_RENDER_PIXELS_HW;
     const capDpr = Math.sqrt(budget / Math.max(1, w * h));
-    return Math.max(0.75, Math.min(rawDpr, capDpr));
+    let dpr = state.performanceMode === "eco" ? Math.min(rawDpr, 1.0) : rawDpr;
+    if (
+      state.performanceMode === "auto" &&
+      !state.testMode &&
+      !this.capturingWallpaper &&
+      !this.renderer.xr.isPresenting
+    ) {
+      dpr *= this.adaptiveDprScale;
+    }
+    return Math.max(0.75, Math.min(dpr, MAX_DPR, capDpr));
   }
 
   private targetViewOffsetX(
@@ -902,7 +1033,11 @@ export class ObservatoryEngine {
   /** UnrealBloomPass.setSize internally halves dimensions once; pass 0.5x (SW) / 1.0x (HW). */
   private syncBloomResolution(w: number, h: number, dpr: number): void {
     if (!this.bloomPass) return;
-    const bloomScale = this.ctx.isSoftwareRenderer ? 0.5 : 1.0;
+    const bloomScale =
+      this.ctx.isSoftwareRenderer ||
+      useObservatoryStore.getState().performanceMode === "eco"
+        ? 0.5
+        : 1.0;
     const bloomDpr = Math.min(dpr, 1.5);
     this.bloomPass.setSize(
       Math.max(1, Math.floor(w * bloomDpr * bloomScale)),
@@ -1074,6 +1209,19 @@ export class ObservatoryEngine {
 
     const state = useObservatoryStore.getState();
     this.uGlobalTime.value = this.elapsedSec;
+
+    if (state.performanceMode !== this.lastPerfMode) {
+      this.lastPerfMode = state.performanceMode;
+      this.adaptiveDprScale = 1.0;
+      this.resizeDirty = true;
+      this.syncBloomResolution(
+        this.viewportW,
+        this.viewportH,
+        this.computeEffectiveDpr(this.viewportW, this.viewportH),
+      );
+    }
+
+    this.updateAdaptiveDpr(nowMs, state, xrPresenting);
 
     if (state.stereoMode !== this.lastStereoMode) {
       if (this.lastStereoMode === "anaglyph" && state.stereoMode !== "anaglyph") {
@@ -1341,6 +1489,7 @@ export class ObservatoryEngine {
     if (typeof window !== "undefined") {
       delete window.__EPHEMERIS_CAMERA_ORBIT__;
       delete window.__EPHEMERIS_SETTLE_CAMERA__;
+      Reflect.deleteProperty(window, "__EPHEMERIS_PERF__");
     }
     this.cancelPendingPreload();
     this.renderer.setAnimationLoop(null);

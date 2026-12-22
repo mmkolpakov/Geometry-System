@@ -11,7 +11,10 @@ ROOT = Path(__file__).resolve().parents[1]
 CACHE_DIR = ROOT / ".cache" / "cc0-pbr"
 UA = {"User-Agent": "EphemerisObservatory/33.17 (CC0-PBR-Pipeline)"}
 
-# Curated CC0 1.0 Public Domain photographic scans for Act 09 (Pocket Universe 647)
+# Curated CC0 1.0 Public Domain photographic scans:
+# - Act 09 (Pocket Universe 647): slate, stucco, stone, timber, bark, meadow, soil, brook
+# - Act 03 (Trisolaris Citadel): sandstone_blocks, sandstone_weathered, desert_sand, rusty_iron
+# - Act 04 (Doomsday Warships): armor_plate, armor_plate_dark, armor_plate_blue
 MATERIALS = {
     "slate": "roof_slates_02",
     "stucco": "clay_plaster",
@@ -21,12 +24,20 @@ MATERIALS = {
     "meadow": "leafy_grass",
     "soil": "farm_soil",
     "brook": "dry_river_pebbles",
+    "sandstone_blocks": "large_sandstone_blocks",
+    "sandstone_weathered": "old_sandstone_02",
+    "desert_sand": "coast_sand_04",
+    "rusty_iron": "rusty_metal_02",
+    "armor_plate": "metal_plate",
+    "armor_plate_dark": "metal_plate_02",
+    "armor_plate_blue": "blue_metal_plate",
 }
 
 CHANNEL_KEYS = {
     "diffuse": ("Diffuse",),
     "normal": ("nor_gl", "nor_dx"),
     "rough": ("Rough", "arm"),
+    "metal": ("Metal",),
 }
 
 

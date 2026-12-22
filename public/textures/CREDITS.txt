@@ -67,5 +67,22 @@ reproducible asset audits.
 - Dry river pebbles (`brook`) — dry_river_pebbles
   https://polyhaven.com/a/dry_river_pebbles
 
+Act 03 Trisolaris Citadel & Act 04 Warships photographic PBR materials
+----------------------------------------------------------------------
+- Large sandstone blocks (`sandstone_blocks`) — large_sandstone_blocks
+  https://polyhaven.com/a/large_sandstone_blocks
+- Weathered sandstone (`sandstone_weathered`) — old_sandstone_02
+  https://polyhaven.com/a/old_sandstone_02
+- Desert sand (`desert_sand`) — coast_sand_04
+  https://polyhaven.com/a/coast_sand_04
+- Oxidized iron (`rusty_iron`) — rusty_metal_02
+  https://polyhaven.com/a/rusty_metal_02
+- Brushed hull armor plate (`armor_plate`) — metal_plate
+  https://polyhaven.com/a/metal_plate
+- Dark hull armor plate (`armor_plate_dark`) — metal_plate_02
+  https://polyhaven.com/a/metal_plate_02
+- Blue-slate titanium plate (`armor_plate_blue`) — blue_metal_plate
+  https://polyhaven.com/a/blue_metal_plate
+
 License: CC0 1.0 Universal (Public Domain)
 Provider: Poly Haven — https://polyhaven.com

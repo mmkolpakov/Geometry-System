@@ -172,8 +172,21 @@ export default function App() {
       );
     };
 
+    // HUD transitions emit bursts of ResizeObserver callbacks: coalesce them into one
+    // pending animation frame so layout measurement never thrashes during animations.
+    let pendingBoundsRaf: number | null = null;
+    const scheduleRefreshBounds = () => {
+      if (pendingBoundsRaf !== null) return;
+      pendingBoundsRaf = window.requestAnimationFrame(() => {
+        pendingBoundsRaf = null;
+        refreshBounds();
+      });
+    };
+
     const hudResizeObserver =
-      typeof ResizeObserver !== "undefined" ? new ResizeObserver(refreshBounds) : null;
+      typeof ResizeObserver !== "undefined"
+        ? new ResizeObserver(scheduleRefreshBounds)
+        : null;
     const attachObservers = () => {
       hudResizeObserver?.disconnect();
       document
@@ -223,6 +236,10 @@ export default function App() {
     return () => {
       unsubLayout();
       window.removeEventListener("resize", refreshBounds);
+      if (pendingBoundsRaf !== null) {
+        window.cancelAnimationFrame(pendingBoundsRaf);
+        pendingBoundsRaf = null;
+      }
       hudResizeObserver?.disconnect();
       engineRef.current = null;
       engine?.dispose();

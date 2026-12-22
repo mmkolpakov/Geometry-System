@@ -27,6 +27,50 @@ const ObservatoryLabModal = lazy(() =>
   })),
 );
 
+type PerfTelemetry = {
+  fps: number;
+  frameMsAvg: number;
+  dpr: number;
+  drawCalls: number;
+};
+
+/**
+ * Isolated live telemetry pill: polls the engine's lazy `window.__EPHEMERIS_PERF__`
+ * getter on its own 500 ms timer so the rest of the HUD never re-renders.
+ */
+function FpsMeterBadge() {
+  const [perf, setPerf] = useState<PerfTelemetry | null>(null);
+
+  useEffect(() => {
+    const read = () => {
+      const snap = window.__EPHEMERIS_PERF__;
+      if (!snap) return;
+      setPerf({
+        fps: snap.fps,
+        frameMsAvg: snap.frameMsAvg,
+        dpr: snap.dpr,
+        drawCalls: snap.drawCalls,
+      });
+    };
+    read();
+    const timer = window.setInterval(read, 500);
+    return () => window.clearInterval(timer);
+  }, []);
+
+  if (!perf) return null;
+
+  return (
+    <div
+      data-testid="fps-meter-pill"
+      className="obs-bar pointer-events-none fixed left-3 top-14 z-20 rounded-xl px-2.5 py-1 font-mono-tabular text-[11px] text-ink-secondary"
+    >
+      {`${Math.round(perf.fps)} FPS · ${Math.round(perf.frameMsAvg)}ms · ${Number(
+        perf.dpr.toFixed(2),
+      )}× · ${Math.round(perf.drawCalls)} DC`}
+    </div>
+  );
+}
+
 export function ObservatoryHUD({
   physics,
   onCaptureWallpaper,
@@ -49,6 +93,7 @@ export function ObservatoryHUD({
     presentationCaptions,
     stereoMode,
     activeModal,
+    showFpsMeter,
     togglePresentationMode,
     togglePresentationCaptions,
     setStereoMode,
@@ -61,6 +106,7 @@ export function ObservatoryHUD({
       presentationCaptions: s.presentationCaptions,
       stereoMode: s.stereoMode,
       activeModal: s.activeModal,
+      showFpsMeter: s.showFpsMeter,
       togglePresentationMode: s.togglePresentationMode,
       togglePresentationCaptions: s.togglePresentationCaptions,
       setStereoMode: s.setStereoMode,
@@ -216,6 +262,8 @@ export function ObservatoryHUD({
         onToggleGyro={onToggleGyro}
       />
       <PhysicsTruthBar />
+
+      {showFpsMeter && <FpsMeterBadge />}
 
       <div className="relative my-1.5 flex min-h-0 min-w-0 flex-1 flex-col justify-end gap-2 md:my-2 md:flex-row md:items-stretch md:justify-between">
         <div className="flex min-h-0 min-w-0 flex-col justify-end md:justify-start">

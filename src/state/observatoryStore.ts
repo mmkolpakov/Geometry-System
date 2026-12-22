@@ -100,6 +100,10 @@ export type Act10ViewId = (typeof ACT10_VIEW_IDS)[number];
 
 export const STEREO_MODES = ["off", "sbs", "anaglyph", "xr"] as const;
 export type StereoMode = (typeof STEREO_MODES)[number];
+
+export const PERFORMANCE_MODES = ["auto", "quality", "eco"] as const;
+export type PerformanceMode = (typeof PERFORMANCE_MODES)[number];
+
 export const GEOMETRY_PROBE_IDS = ["triangle", "circle", "parallels"] as const;
 export type GeometryProbeId = (typeof GEOMETRY_PROBE_IDS)[number];
 export type XrRuntimeStatus =
@@ -117,6 +121,7 @@ const AUDIO_VOL_KEY = "ephemeris:audio:vol";
 const AUDIO_THEME_KEY = "ephemeris:audio:theme";
 const STEREO_IPD_KEY = "ephemeris:stereo:ipd";
 const STEREO_DEPTH_KEY = "ephemeris:stereo:depth";
+const PERF_MODE_KEY = "ephemeris:perf:mode";
 
 export const ACT_ORDER = [
   "red-coast",
@@ -270,6 +275,10 @@ export interface ObservatoryState {
   stereoMode: StereoMode;
   stereoIpdMm: number;
   stereoDepthScale: number;
+  /** Adaptive render governor mode: `auto` (DRS), `quality` (full DPR), `eco` (DPR <= 1). */
+  performanceMode: PerformanceMode;
+  /** Optional live FPS / render telemetry badge (off by default). */
+  showFpsMeter: boolean;
   gyroEnabled: boolean;
   xrSupported: boolean;
   xrStatus: XrRuntimeStatus;
@@ -401,6 +410,8 @@ export interface ObservatoryState {
   setStereoMode: (mode: StereoMode) => void;
   setStereoIpdMm: (mm: number) => void;
   setStereoDepthScale: (scale: number) => void;
+  setPerformanceMode: (mode: PerformanceMode) => void;
+  toggleFpsMeter: () => void;
   setGyroEnabled: (enabled: boolean) => void;
   setXrRuntime: (partial: {
     xrSupported?: boolean;
@@ -573,6 +584,11 @@ export function parseObservatoryQuery(search: string): Partial<ObservatoryState>
   const stereo = q.get("stereo");
   if (stereo === "sbs" || stereo === "anaglyph") out.stereoMode = stereo;
 
+  // Render governor override: `?perf=auto|quality|eco` and `?fps=1` (read-only telemetry badge)
+  const perf = q.get("perf");
+  if (isOneOf(perf, PERFORMANCE_MODES)) out.performanceMode = perf;
+  if (q.get("fps") === "1") out.showFpsMeter = true;
+
   if (q.get("truth") === "1") out.truthOverlay = true;
   const tool = q.get("tool");
   if (tool === "import" || tool === "missions" || tool === "stars" || tool === "compare" || tool === "record") {
@@ -705,6 +721,11 @@ const initialStereoDepthScale = readNumberStorage(
   0.5,
   2.0,
 );
+const initialPerformanceMode = readEnumStorage(
+  PERF_MODE_KEY,
+  PERFORMANCE_MODES,
+  "auto",
+);
 const hasExplicitDeepLink =
   (urlInit.act !== undefined && urlInit.act !== DEFAULT_OBSERVATORY_PARAMS.act) ||
   Boolean(urlInit.solarPhysicalScale) ||
@@ -746,6 +767,8 @@ export const useObservatoryStore = create<ObservatoryState>((set, get) => ({
   stereoMode: urlInit.stereoMode ?? DEFAULT_OBSERVATORY_PARAMS.stereoMode,
   stereoIpdMm: initialStereoIpdMm,
   stereoDepthScale: initialStereoDepthScale,
+  performanceMode: urlInit.performanceMode ?? initialPerformanceMode,
+  showFpsMeter: urlInit.showFpsMeter ?? false,
   gyroEnabled: false,
   xrSupported: false,
   xrStatus: "idle",
@@ -1014,6 +1037,11 @@ export const useObservatoryStore = create<ObservatoryState>((set, get) => ({
     writeStringStorage(STEREO_DEPTH_KEY, clamped.toFixed(2));
     set({ stereoDepthScale: clamped });
   },
+  setPerformanceMode: (performanceMode) => {
+    writeStringStorage(PERF_MODE_KEY, performanceMode);
+    set({ performanceMode });
+  },
+  toggleFpsMeter: () => set((s) => ({ showFpsMeter: !s.showFpsMeter })),
   setGyroEnabled: (gyroEnabled) => set({ gyroEnabled }),
   setXrRuntime: (partial) => set(partial),
   toggleHudCollapsed: () =>

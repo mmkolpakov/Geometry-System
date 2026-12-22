@@ -39,6 +39,12 @@ export interface EphemerisObsSnapshot {
     shadowMapEnabled: boolean;
     frameTimeMsAvg: number;
     frameTimeMsP95: number;
+    /** Instantaneous smoothed frame rate derived from the frame-time ring buffer. */
+    fps: number;
+    /** Active render governor mode (`auto` / `quality` / `eco`). */
+    performanceMode: string;
+    /** Current adaptive resolution scale chosen by the DRS governor (1.0 = no downscale). */
+    adaptiveDprScale: number;
   };
   camera: {
     position: [number, number, number];
@@ -170,6 +176,17 @@ declare global {
     readonly __EPHEMERIS_AUDIT__?: {
       version: string; act: string; drawCalls: number; triangles: number; geometries: number; textures: number;
       cameraPos: [number, number, number]; cameraTarget: [number, number, number]; visibleLabelCount: number;
+    };
+    /** Lazy render telemetry getter: zero per-frame allocation, fresh on every read. */
+    readonly __EPHEMERIS_PERF__?: {
+      fps: number;
+      frameMsAvg: number;
+      frameMsP95: number;
+      dpr: number;
+      drawCalls: number;
+      triangles: number;
+      performanceMode: string;
+      adaptiveDprScale: number;
     };
   }
 }

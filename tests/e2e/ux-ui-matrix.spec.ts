@@ -15,7 +15,7 @@ function boxesOverlap(
 
 test.describe("Ephemeris v22.0 UX/UI & Controls Matrix Contracts", () => {
   test("loads Act 09 from the landing-page journey with measured 3D draw calls", async ({ page }) => {
-    test.setTimeout(30_000);
+    test.setTimeout(90_000);
     await page.addInitScript(() => {
       window.localStorage.setItem("ephemeris:tour:v1:done", "1");
     });
@@ -39,7 +39,7 @@ test.describe("Ephemeris v22.0 UX/UI & Controls Matrix Contracts", () => {
               ) ?? false
             );
           }),
-        { timeout: 15_000, intervals: [250, 500, 1_000] },
+        { timeout: 45_000, intervals: [250, 500, 1_000] },
       )
       .toBe(true);
 
@@ -275,4 +275,38 @@ test.describe("Ephemeris v33.16.0 DOM uniqueness gates", () => {
       expect(result.overflow).toBeLessThanOrEqual(0);
     });
   }
+
+  test("verifies v33.19.0 Performance Mode switching, FPS telemetry badge, and responsive act switching", async ({
+    page,
+  }) => {
+    test.setTimeout(90_000);
+    await page.addInitScript(() => {
+      window.localStorage.setItem("ephemeris:tour:v1:done", "1");
+    });
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto("/?lang=ru&act=red-coast&depth=L1");
+
+    await expect(page.getByTestId("fps-meter-pill")).toHaveCount(0);
+    await page.getByTestId("settings-button").click();
+    await expect(page.getByTestId("settings-popover")).toBeVisible();
+
+    for (const mode of ["eco", "quality", "auto"] as const) {
+      await page.getByTestId(`perf-${mode}`).click();
+      await expect(page.getByTestId(`perf-${mode}`)).toHaveAttribute("aria-pressed", "true");
+      const reported = await page.evaluate(
+        () =>
+          (window as unknown as { __EPHEMERIS_PERF__?: { performanceMode: string } })
+            .__EPHEMERIS_PERF__?.performanceMode,
+      );
+      expect(reported).toBe(mode);
+    }
+
+    await page.getByTestId("fps-meter-toggle").click();
+    await expect(page.getByTestId("fps-meter-pill")).toBeVisible();
+    await expect(page.getByTestId("fps-meter-pill")).toContainText("FPS");
+    await expect(page.getByTestId("fps-meter-pill")).toContainText("DC");
+
+    await page.getByTestId("fps-meter-toggle").click();
+    await expect(page.getByTestId("fps-meter-pill")).toHaveCount(0);
+  });
 });

@@ -421,4 +421,11 @@ export interface UIStringsSchema {
     activeBadgeAnaglyph: string;
     activeBadgeXr: string;
   };
+  performanceLabel: string;
+  performanceModes: {
+    auto: string;
+    quality: string;
+    eco: string;
+  };
+  fpsMeterLabel: string;
 }

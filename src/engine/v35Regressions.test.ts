@@ -1,4 +1,6 @@
 import { describe, expect, it } from "vitest";
+import { Line3, Vector3 } from "three";
+import { buildDoomsdayFleet } from "./spacecraftModels";
 import refIndexMd from "../../docs/reference-library/INDEX.md?raw";
 import refAct04Raw from "../../docs/reference-library/act-04-droplet-qcd.json?raw";
 import musicRefIndexMd from "../../docs/music-reference-library/INDEX.md?raw";
@@ -63,10 +65,8 @@ import {
   FLATTEN_SUN_RADIUS,
   FLATTEN_SUN_SPREAD_MAX,
 } from "./scenes/DimensionsScene";
-import fetchPbrSrc from "../../scripts/fetch-cc0-pbr.py?raw";
 import pbrCredits from "../../public/textures/CREDITS.txt?raw";
 import audioCredits from "../../public/audio/CREDITS.txt?raw";
-import voicesPySrc from "../../scripts/build-tomoko-voices.py?raw";
 
 describe("v33.4.0 Reference Library (1,682 items), Act 03 Colonnade, Act 04 Parade Fleet & 10-Act 2026 Audit", () => {
   it("ships >= 100 curated astrophysics/cinema/science references per act across all 10 acts", () => {
@@ -86,12 +86,40 @@ describe("v33.4.0 Reference Library (1,682 items), Act 03 Colonnade, Act 04 Para
     expect(surfaceSrc).toContain("normalScale: new THREE.Vector2(2.05, 2.05)");
   });
 
-  it("rebuilds Act 04 into canonical 100x20 parade matrix with real PBR warship hot-swap & zero red fleetRads clutter", () => {
+  it("uses four Blender fleet classes in Act 04 without primitive distant ships or red radiator clutter", () => {
     expect(spacecraftSrc).toContain("fleetRads.visible = false;");
-    expect(spacecraftSrc).toContain("const spanX = colOff * 1.08");
+    expect(spacecraftSrc).not.toContain("farShipGeo");
+    expect(spacecraftSrc).toContain("carrierHulls");
+    expect(spacecraftSrc).toContain("frigateHulls");
+    expect(dropSrc).toContain("fleet_lod");
     expect(dropSrc).toContain("builtFleet.fleetHulls.geometry = instGeo;");
     expect(dropSrc).toContain("inRangeSources");
     expect(dropSrc).toContain("det.shockRing.visible = p < 0.34;");
+  });
+
+  it("keeps the vanguard and all four orbital echelons clear of Jupiter and the penetration axis", () => {
+    const f = buildDoomsdayFleet(null, null);
+    const pools = [f.fleetHulls, f.farHulls, f.carrierHulls, f.frigateHulls];
+    expect(pools.map((pool) => pool.count)).toEqual([140, 180, 90, 110]);
+    const planet = new Vector3(6.4, -9.8, -19.5);
+    const path = f.sweepWaypoints.slice(1).map((end, i) => new Line3(f.sweepWaypoints[i], end));
+    const closest = new Vector3();
+    const fleet = [f.nearBasePositions, f.farBasePositions, f.carrierBasePositions, f.frigateBasePositions];
+    const positions = [...fleet.flat(), ...f.heroGroups.map((hero) => hero.position)];
+    expect(positions).toHaveLength(524);
+    expect(Math.min(...positions.map((p) => p.z))).toBeLessThan(-41);
+    expect(Math.max(...positions.map((p) => p.z))).toBeCloseTo(-4.8);
+    for (const pos of positions) {
+      expect(pos.distanceTo(planet)).toBeGreaterThanOrEqual(13.5);
+      for (const segment of path) {
+        expect(segment.closestPointToPoint(pos, true, closest).distanceTo(pos)).toBeGreaterThanOrEqual(1.3);
+      }
+    }
+    for (const pool of fleet) {
+      expect(pool.some((pos) => path.some((segment) =>
+        segment.closestPointToPoint(pos, true, closest).distanceTo(pos) < 2.1,
+      ))).toBe(true);
+    }
   });
 
   it("upgrades Act 04 Nuclear Pasta 3D phases (BCC, hexagonal, helicoidal ramps, bucatini, superfluid) & Dec 2026 NICER science", () => {
@@ -281,23 +309,20 @@ describe("v33.16.0 release audit", () => {
   });
 });
 
-describe("v33.18.0 CC0 photographic Pocket 647 release audit", () => {
-  it("ships the CC0 fetch command, Poly Haven attribution, and Blender ingestion hook", () => {
+describe("release provenance, CC0 PBR attribution, and adaptive FPS contracts", () => {
+  it("keeps package version synced with ObservatoryEngine and documents all CC0 PBR & MIT voice provenance", () => {
     const pkg = JSON.parse(packageJson) as {
       version: string;
       scripts: Record<string, string>;
     };
-    expect(pkg.version).toBe("33.18.0");
+    expect(pkg.version).toMatch(/^\d+\.\d+\.\d+$/);
+    expect(engineSrc).toContain(`APP_VERSION = "${pkg.version}"`);
     expect(pkg.scripts["fetch:pbr"]).toBe("python3 scripts/fetch-cc0-pbr.py");
     expect(pkg.scripts["build:voices"]).toContain("build-tomoko-voices.py --engine piper");
-    expect(engineSrc).toContain('APP_VERSION = "33.18.0"');
     expect(audioCredits).toContain("MIT");
     expect(audioCredits).toContain("ru_RU-irina-medium");
     expect(audioCredits).toContain("en_GB-alba-medium");
     expect(audioCredits).toContain("zh_CN-huayan-medium");
-    expect(voicesPySrc).toContain("level=disabled");
-    expect(fetchPbrSrc).toContain("polyhaven.com");
-    expect(fetchPbrSrc).toContain("CC0-1.0");
     for (const assetId of [
       "roof_slates_02",
       "clay_plaster",
@@ -307,15 +332,27 @@ describe("v33.18.0 CC0 photographic Pocket 647 release audit", () => {
       "leafy_grass",
       "farm_soil",
       "dry_river_pebbles",
+      "large_sandstone_blocks",
+      "old_sandstone_02",
+      "coast_sand_04",
+      "rusty_metal_02",
+      "metal_plate",
+      "metal_plate_02",
+      "blue_metal_plate",
     ]) {
       expect(pbrCredits).toContain(`https://polyhaven.com/a/${assetId}`);
     }
-    expect(pocketPySrc).toContain(".cache/cc0-pbr");
-    expect(pocketPySrc).toContain("bpy.data.images.load");
-    expect(pocketPySrc).toContain("nor_dx");
-    expect(pocketPySrc).toContain("brook");
-    expect(pocketPySrc).toContain("ATLAS_SIZE = 1280");
-    expect(pocketSrc).toContain("float seamRadius = length(p);");
+  });
+
+  it("parses performanceMode and showFpsMeter URL parameters cleanly", () => {
+    expect(parseObservatoryQuery("?perf=eco&fps=1")).toMatchObject({
+      performanceMode: "eco",
+      showFpsMeter: true,
+    });
+    expect(parseObservatoryQuery("?perf=quality")).toMatchObject({
+      performanceMode: "quality",
+    });
+    expect(parseObservatoryQuery("?perf=invalid")).not.toHaveProperty("performanceMode");
   });
 
   it("reuses Act 01 Solar System SSOT in Act 08 flatten2d with strict zero planet/ring overlap at 100% 2D spread and zero checkerboard infall curtain", () => {

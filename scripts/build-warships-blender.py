@@ -8,7 +8,8 @@ dewars, louvered thermal radiators, point-defense turrets, RCS quads, and magnet
 fusion nozzles, paired with a 1024x1024 brushed-titanium armor trim atlas (UV0) and real
 Blender Cycles GPU-baked Ambient Occlusion (UV1).
 
-Exports 2-primitive Draco-compressed WebP GLBs (<= 450 KB each) directly into public/models/.
+Exports Draco-compressed WebP GLBs (<= 420 KB each) with a shared-material fleet LOD
+for each warship, directly into public/models/.
 
 Usage:
   blender --background --factory-startup --python scripts/build-warships-blender.py
@@ -64,12 +65,97 @@ def generate_hull_atlas(size=ATLAS_SIZE):
     emissive = np.zeros((size, size, 3), dtype=np.float32)
 
     yy, xx = np.mgrid[0:size, 0:size].astype(np.float32)
+
+    def load_resized_tile(tile_name, channel):
+        """Load a cached CC0 channel and resize it with wrap-safe numpy indexing."""
+        tile_dir = os.path.join(REPO_ROOT, ".cache", "cc0-pbr", tile_name)
+        if not os.path.isdir(tile_dir):
+            return None
+        path = None
+        for ext in ("jpg", "png"):
+            candidate = os.path.join(tile_dir, f"{channel}.{ext}")
+            if os.path.isfile(candidate):
+                path = candidate
+                break
+        if path is None:
+            return None
+        try:
+            image = bpy.data.images.load(path, check_existing=True)
+            width, height = int(image.size[0]), int(image.size[1])
+            if width < 1 or height < 1:
+                return None
+            pixels = np.empty(width * height * 4, dtype=np.float32)
+            image.pixels.foreach_get(pixels)
+            rgba = pixels.reshape((height, width, 4))[:, :, :3]
+            y_idx = (np.arange(size, dtype=np.int64) * height // size) % height
+            x_idx = (np.arange(size, dtype=np.int64) * width // size) % width
+            return rgba[y_idx[:, None], x_idx[None, :], :].copy()
+        except Exception as exc:
+            print(f"[CC0] Could not load {tile_name}/{channel}: {exc}")
+            return None
+
+    photo_tiles = {}
+    for tile_name in ("armor_plate", "armor_plate_dark", "armor_plate_blue"):
+        diffuse = load_resized_tile(tile_name, "diffuse")
+        roughness = load_resized_tile(tile_name, "rough")
+        normal = load_resized_tile(tile_name, "normal")
+        metalness = load_resized_tile(tile_name, "metal")
+        if diffuse is not None or roughness is not None or normal is not None or metalness is not None:
+            photo_tiles[tile_name] = {
+                "diffuse": diffuse,
+                "rough": roughness,
+                "normal": normal,
+                "metal": metalness,
+            }
+
+    photo_albedo = None
+    photo_rough = None
+    photo_metal = None
+    photo_normal = None
+    if photo_tiles:
+        x_norm = xx / max(1.0, float(size - 1))
+        y_norm = yy / max(1.0, float(size - 1))
+        dark_weight = np.clip((y_norm - 0.30) / 0.70, 0.0, 1.0) ** 1.35
+        blue_weight = (
+            np.clip((0.78 - y_norm) / 0.78, 0.0, 1.0)
+            * np.clip((x_norm - 0.18) / 0.82, 0.0, 1.0)
+        )
+        tile_weights = {
+            "armor_plate": np.ones((size, size), dtype=np.float32),
+            "armor_plate_dark": dark_weight.astype(np.float32),
+            "armor_plate_blue": blue_weight.astype(np.float32),
+        }
+
+        def blend_photo_channel(channel):
+            available = [
+                (tile_weights[tile_name], photo_tiles[tile_name][channel])
+                for tile_name in tile_weights
+                if tile_name in photo_tiles and photo_tiles[tile_name][channel] is not None
+            ]
+            if not available:
+                return None
+            result = np.zeros((size, size, 3), dtype=np.float32)
+            channel_weight = np.zeros((size, size), dtype=np.float32)
+            for weight, values in available:
+                result += values * weight[:, :, None]
+                channel_weight += weight
+            return result / np.maximum(channel_weight, 1e-5)[:, :, None]
+
+        photo_albedo = blend_photo_channel("diffuse")
+        photo_rough = blend_photo_channel("rough")
+        photo_metal = blend_photo_channel("metal")
+        photo_normal = blend_photo_channel("normal")
+
     brush_x = rng.normal(0.0, 0.014, (size, 1)).astype(np.float32)
     grain = rng.normal(0.0, 0.011, (size, size)).astype(np.float32)
     base_col = np.array([0.45, 0.49, 0.55], dtype=np.float32)
     albedo[:, :, 0] = np.clip(base_col[0] + brush_x + grain, 0.14, 0.92)
     albedo[:, :, 1] = np.clip(base_col[1] + brush_x + grain, 0.14, 0.92)
     albedo[:, :, 2] = np.clip(base_col[2] + brush_x + grain, 0.16, 0.95)
+    if photo_albedo is not None:
+        photo_mean = np.maximum(photo_albedo.mean(axis=(0, 1)), 1e-3)
+        photo_surface = np.clip(photo_albedo * (base_col / photo_mean)[None, None, :] * 1.15, 0.08, 0.96)
+        albedo = np.clip(albedo * 0.34 + photo_surface * 0.66, 0.05, 0.98)
 
     def draw_plate_grid(nx, ny, seam_px, height_amp, tone_jitter, min_r, max_r, min_m, max_m):
         pw = size // nx
@@ -142,6 +228,12 @@ def generate_hull_atlas(size=ATLAS_SIZE):
 
     draw_plate_grid(8, 8, 3, 0.88, 0.08, 0.26, 0.58, 0.66, 0.90)
     draw_plate_grid(24, 24, 2, 0.38, 0.028, 0.32, 0.66, 0.58, 0.88)
+    if photo_rough is not None:
+        rough_photo = np.clip(photo_rough.mean(axis=2), 0.12, 0.96)
+        rough = np.clip(rough * 0.72 + rough_photo * 0.28, 0.16, 0.94)
+    if photo_metal is not None:
+        metal_photo = np.clip(photo_metal.mean(axis=2), 0.12, 0.96)
+        metal = np.clip(metal * 0.72 + metal_photo * 0.28, 0.25, 0.96)
 
     for y in range(size // 4, (size // 4) + 64, 8):
         h_idx[y:y + 3, :] -= 0.78
@@ -171,6 +263,12 @@ def generate_hull_atlas(size=ATLAS_SIZE):
         (ny_n / norm_len) * 0.5 + 0.5,
         (nz_n / norm_len) * 0.5 + 0.5,
     ], axis=-1)
+    if photo_normal is not None:
+        procedural_normal = normal_rgb * 2.0 - 1.0
+        photographic_normal = np.clip(photo_normal, 0.0, 1.0) * 2.0 - 1.0
+        blended_normal = procedural_normal * 0.72 + photographic_normal * 0.28
+        normal_len = np.linalg.norm(blended_normal, axis=-1, keepdims=True) + 1e-6
+        normal_rgb = np.clip(blended_normal / normal_len * 0.5 + 0.5, 0.0, 1.0)
 
     rm_rgb = np.stack([
         np.ones_like(rough),
@@ -687,6 +785,32 @@ def build_curvature_halo(hull_mat, eng_mat):
     return [hull, engines]
 
 
+def prune_lod_fittings(mesh):
+    # COLLAPSE cannot merge disconnected parts. Reserve the triangle budget
+    # for armor, rings and radiators rather than hundreds of tiny RCS fittings.
+    bm = bmesh.new()
+    bm.from_mesh(mesh)
+    islands = []
+    for seed in bm.verts:
+        if seed.tag:
+            continue
+        seed.tag = True
+        island = [seed]
+        for vert in island:
+            for edge in vert.link_edges:
+                other = edge.other_vert(vert)
+                if not other.tag:
+                    other.tag = True
+                    island.append(other)
+        faces = {face for vert in island for face in vert.link_faces}
+        islands.append((math.fsum(face.calc_area() for face in faces), island))
+    islands.sort(key=lambda item: item[0], reverse=True)
+    fittings = [vert for _, island in islands[40:] for vert in island]
+    bmesh.ops.delete(bm, geom=fittings, context="VERTS")
+    bm.to_mesh(mesh)
+    bm.free()
+
+
 def export_glb(filename, builder_fn, atlas_paths):
     clear_scene()
     bpy.context.scene["remastered"] = True
@@ -695,6 +819,33 @@ def export_glb(filename, builder_fn, atlas_paths):
     objs = builder_fn(hull_mat, eng_mat)
     for o in objs:
         o["remastered"] = True
+    if filename in {
+        "dreadnought_hero.glb", "natural_selection_cruiser.glb",
+        "asian_fleet_ring_carrier.glb", "gravity_gw_frigate.glb",
+    }:
+        # Copy the baked UV sets, not the material or its atlas images.
+        lod_obj = objs[0].copy()
+        lod_obj.data = objs[0].data.copy()
+        stem = os.path.splitext(filename)[0]
+        lod_obj.name = lod_obj.data.name = f"{stem}_fleet_lod"
+        bpy.context.collection.objects.link(lod_obj)
+        bpy.context.view_layer.objects.active = lod_obj
+        lod_obj.select_set(True)
+        prune_lod_fittings(lod_obj.data)
+        # COLLAPSE counts triangles, not the original mix of quads and n-gons.
+        poly_count = len(lod_obj.data.loop_triangles)
+        decimate = lod_obj.modifiers.new(name="FleetLOD", type="DECIMATE")
+        decimate.decimate_type = "COLLAPSE"
+        decimate.ratio = min(0.45, max(0.05, 500.0 / max(1, poly_count)))
+        decimate.use_collapse_triangulate = True
+        bpy.ops.object.modifier_apply(modifier=decimate.name)
+        lod_obj["fleetLod"] = True
+        lod_obj["remastered"] = True
+        # Other acts load the entire GLB as a hero. Keep the LOD node dormant
+        # there; Act 04 restores unit scale before baking its instance geometry.
+        lod_obj.scale = (0, 0, 0)
+        objs.append(lod_obj)
+
     bpy.ops.object.select_all(action="DESELECT")
     for o in objs:
         o.select_set(True)

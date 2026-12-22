@@ -533,4 +533,11 @@ export const ZH_CN_STRINGS: UIStringsSchema = {
     activeBadgeAnaglyph: "3D",
     activeBadgeXr: "VR",
   },
+  performanceLabel: "性能模式",
+  performanceModes: {
+    auto: "自动 60 FPS",
+    quality: "高画质",
+    eco: "节能",
+  },
+  fpsMeterLabel: "帧率与渲染监测",
 };
