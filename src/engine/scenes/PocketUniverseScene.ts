@@ -372,8 +372,33 @@ const HILLS_SKIRT_FRAGMENT = /* glsl */ `
     float diffuse = max(microLight, 0.0) * microShadow;
     float ao = (1.0 - 0.22 * hollow) * (1.0 - 0.20 * hedge);
 
-    vec3 skyLight = vec3(0.28, 0.34, 0.42) * (0.55 + 0.45 * max(N.y, 0.0));
-    vec3 sunLight = vec3(1.16, 0.94, 0.68);
+    // Projected directional canopy shadows & trunk contact AO for the 7 perimeter oak trees
+    // (Blender Z-up -> Three.js Y-up: z = -y_b; matches oakTrees[] in PocketUniverseScene.ts)
+    vec2 shDir = -L.xz / max(0.42, L.y);
+    float treeShade = 1.0;
+    vec3 oaks[7];
+    oaks[0] = vec3(-1.14, -0.78, 0.58);
+    oaks[1] = vec3(-1.15,  0.42, 0.50);
+    oaks[2] = vec3( 1.04, -0.78, 0.58);
+    oaks[3] = vec3( 1.08, -0.14, 0.48);
+    oaks[4] = vec3( 1.04,  0.62, 0.44);
+    oaks[5] = vec3(-1.12,  0.78, 0.46);
+    oaks[6] = vec3( 1.12, -0.98, 0.46);
+    for (int i = 0; i < 7; i++) {
+      vec2 baseXZ = oaks[i].xy;
+      float th = oaks[i].z;
+      vec2 canopyProj = baseXZ + shDir * (th * 0.68);
+      float dCanopy = length(p - canopyProj) / (th * 0.52);
+      float dTrunk = length(p - baseXZ) / (th * 0.28);
+      float cMask = smoothstep(0.32, 1.18, dCanopy);
+      float tMask = smoothstep(0.25, 1.05, dTrunk);
+      treeShade = min(treeShade, mix(0.42, 1.0, cMask) * mix(0.68, 1.0, tMask));
+    }
+    diffuse *= treeShade;
+    ao *= mix(0.76, 1.0, treeShade);
+
+    vec3 skyLight = vec3(0.24, 0.31, 0.42) * (0.55 + 0.45 * max(N.y, 0.0));
+    vec3 sunLight = vec3(1.24, 0.98, 0.68);
     vec3 col = albedo * (skyLight * ao + sunLight * diffuse);
 
     // Subtle morning dew sheen at grazing angle
@@ -389,9 +414,9 @@ const HILLS_SKIRT_FRAGMENT = /* glsl */ `
     vec3 goldHaze = mix(uFogColor, vec3(0.96, 0.80, 0.56), 0.48);
     vec3 atmosphere = mix(uFogColor, mix(blueHaze, goldHaze, sunward * 0.78), horizon);
 
-    float fd = dist * uFogDensity * (1.0 + 0.42 * horizon + 0.30 * radialNorm);
+    float fd = dist * uFogDensity * (1.0 + 0.55 * horizon + 0.45 * radialNorm);
     float fogFactor = 1.0 - exp(-(fd * fd));
-    float edgeFade = smoothstep(18.0, 35.0, vRadial);
+    float edgeFade = smoothstep(10.0, 25.0, vRadial);
     col = mix(col, atmosphere, clamp(max(fogFactor, edgeFade), 0.0, 1.0));
     gl_FragColor = vec4(clamp(col, vec3(0.0), vec3(3.0)), 1.0);
   }
@@ -1162,7 +1187,7 @@ export class PocketUniverseScene implements ISceneController {
       uniforms: {
         uSunDir: { value: this.sunDirVec.clone() },
         uFogColor: { value: new THREE.Color("#c0d8e8") },
-        uFogDensity: { value: 0.032 },
+        uFogDensity: { value: 0.052 },
       },
       side: THREE.DoubleSide,
       fog: false,
@@ -1612,7 +1637,7 @@ export class PocketUniverseScene implements ISceneController {
     this.miniSunMesh.add(sunHalo);
     this.sanctuaryGroup.add(this.miniSunMesh);
 
-    this.miniSunLight = new THREE.DirectionalLight("#ffdbad", 2.62);
+    this.miniSunLight = new THREE.DirectionalLight("#ffd9a6", 3.18);
     this.miniSunLight.castShadow = true;
     const shSize = ctx.isSoftwareRenderer ? 1024 : 2048;
     this.miniSunLight.shadow.mapSize.set(shSize, shSize);
@@ -1626,8 +1651,8 @@ export class PocketUniverseScene implements ISceneController {
     this.miniSunLight.shadow.normalBias = 0.004;
     this.sanctuaryGroup.add(this.miniSunLight, this.miniSunLight.target);
 
-    // Cool sky fill keeps the photographic normal relief readable under warm sunlight.
-    this.hemiLight = new THREE.HemisphereLight("#d8ddcf", "#465b32", 0.70);
+    // Cool sky fill balanced against warm golden-hour key so cast shadows stay crisp and dimensional.
+    this.hemiLight = new THREE.HemisphereLight("#c4d6eb", "#3b4e2b", 0.44);
     this.sanctuaryGroup.add(this.hemiLight);
 
     // Warm golden porch lantern glow illuminating the recessed cottage veranda & oak doorway
@@ -1724,10 +1749,10 @@ export class PocketUniverseScene implements ISceneController {
     if (isPortal) {
       return {
         selfLit: false,
-        ambientIntensity: 0.14,
+        ambientIntensity: 0.06,
         keyIntensity: 0,
         environmentPreset: "pastoral",
-        environmentIntensity: 0.92,
+        environmentIntensity: 0.58,
         showAmbientStars: false,
         showMilkyWay: false,
         bloomStrength: 0.22,

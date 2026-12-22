@@ -493,7 +493,7 @@ describe("release provenance, CC0 PBR attribution, and adaptive FPS contracts", 
     expect(cosmosSrc).not.toContain("float horizonStripe");
   });
 
-  it("enforces v33.26.0 contracts: no redundant TTS notice, single-mesh warp overlay, soft corona edge & Haas-free concert DSP", () => {
+  it("enforces v33.26–v33.28 contracts: no redundant TTS notice, single-mesh warp, scene-only MSAA, OpenAIR ER/LR DSP & shadowed Act 09", () => {
     expect(tomokoPanelSrc).not.toContain("voiceNotice");
     expect(geomCosmosSrc).not.toContain("private wireMesh");
     expect(starShaderSrc).toContain("float outerFade = smoothstep(0.0, 0.76, ndv);");
@@ -505,5 +505,9 @@ describe("release provenance, CC0 PBR attribution, and adaptive FPS contracts", 
     expect(engineSrc).toContain("private sceneMsaaTarget: THREE.WebGLRenderTarget | null = null;");
     expect(renderAudioSrc).toContain("used_real = True");
     expect(tomokoGuideSrc).not.toContain("noVoiceHint");
+    // v33.28.0: autocorrelation phase-coherent sustain loop, ER/LR split OpenAIR acoustics & Act 09 projected canopy shadows
+    expect(renderAudioSrc).toContain("def _measure_period");
+    expect(renderAudioSrc).toContain("def build_hybrid_ir_pair");
+    expect(pocketSrc).toContain("canopyProj");
   });
 });

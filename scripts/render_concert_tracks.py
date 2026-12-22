@@ -20,6 +20,7 @@ and circular pre-rolled peak limiting for zero endpoint seam clicks (< 0.0005).
 """
 
 import concurrent.futures
+import hashlib
 import math
 import os
 import re
@@ -354,6 +355,31 @@ def cubic_sample_stereo(src: np.ndarray, p_idx: np.ndarray) -> np.ndarray:
     )
 
 
+_PERF = {"rng": np.random.default_rng(20261222)}
+
+
+def perf_reset(seed_str: str) -> None:
+    """Seeds deterministic per-cue ensemble humanization (tuning, vibrato, bow life)."""
+    _PERF["rng"] = np.random.default_rng(
+        int.from_bytes(hashlib.blake2b(seed_str.encode("utf-8"), digest_size=8).digest(), "little")
+    )
+
+
+def _measure_period(mono: np.ndarray, i0: int, f0: float) -> float:
+    """Autocorrelation period measurement in source samples (prevents odd-cycle loop cancellation)."""
+    w = min(8192, len(mono) - i0 - 1)
+    if w < 128 or f0 < 20.0:
+        return SR / max(24.0, f0)
+    seg = mono[i0 : i0 + w] - float(np.mean(mono[i0 : i0 + w]))
+    spec = np.fft.rfft(seg, 2 * w)
+    ac = np.fft.irfft(spec * np.conj(spec), 2 * w)[:w]
+    lo = max(8, int(SR / f0 * 0.90))
+    hi = min(w - 8, int(SR / f0 * 1.10))
+    if hi <= lo + 2:
+        return SR / max(24.0, f0)
+    return float(lo + int(np.argmax(ac[lo:hi])))
+
+
 def render_note(
     zones: list[dict],
     midi: float,
@@ -367,44 +393,77 @@ def render_note(
     expressive_vib: bool = False,
     cuivre: bool = False,
 ) -> np.ndarray:
-    """Renders a velocity-accurate, phase-looped acoustic note (<= 1.5 st shift) with CC11 expression."""
+    """Renders a velocity-accurate, phase-coherent acoustic note with human tuning, bow life & dynamic timbre."""
+    rng = _PERF["rng"]
     z = min(zones, key=lambda item: abs(item["midi"] - midi))
-    ratio = 2.0 ** ((midi - z["midi"]) / 12.0)
+    detune_c = float(rng.uniform(-3.0, 3.0)) if (sustain_loop or expressive_vib) else float(rng.uniform(-1.2, 1.2))
+    ratio = 2.0 ** ((midi - z["midi"] + detune_c / 100.0) / 12.0)
     src = z["buf"]
 
     total_s = dur_s + release_s
     out_n = max(64, int(round(total_s * SR)))
     t_arr = np.arange(out_n, dtype=np.float64) / SR
 
-    if expressive_vib and dur_s > 0.45:
-        vib_depth = np.clip((t_arr - 0.22) / 0.42, 0.0, 1.0) * (7.5 / 1200.0)
-        vib_ratio = 2.0 ** (vib_depth * np.sin(2.0 * np.pi * 5.2 * t_arr))
+    if (expressive_vib or (sustain_loop and dur_s > 0.75)) and dur_s > 0.40:
+        vib_rate = float(rng.uniform(4.85, 5.95))
+        vib_max_c = (3.0 + 7.5 * vel) if expressive_vib else (1.8 + 3.2 * vel)
+        vib_dep_c = float(rng.uniform(vib_max_c * 0.65, vib_max_c))
+        vib_on = float(rng.uniform(0.14, 0.30))
+        vib_ramp = float(rng.uniform(0.32, 0.68))
+        wob = 1.0 + 0.06 * np.sin(2.0 * np.pi * float(rng.uniform(0.20, 0.36)) * t_arr + float(rng.uniform(0.0, 6.283)))
+        ph = np.cumsum(2.0 * np.pi * vib_rate * wob / SR) + float(rng.uniform(0.0, 6.283))
+        denv = np.clip((t_arr - vib_on) / vib_ramp, 0.0, 1.0) ** 1.4
+        denv *= 1.0 - 0.38 * np.exp(-np.maximum(0.0, dur_s - t_arr) / 0.16)
+        vib_ratio = 2.0 ** ((vib_dep_c / 1200.0) * denv * np.sin(ph))
         idx_f = np.cumsum(np.full(out_n, ratio, dtype=np.float64) * vib_ratio) - ratio
     else:
         idx_f = np.arange(out_n, dtype=np.float64) * ratio
 
     if sustain_loop and src.shape[0] > int(0.65 * SR):
-        ls = int(src.shape[0] * 0.24)
-        le = int(src.shape[0] * 0.78)
-        period_samp = SR / max(24.0, midi_to_hz(z["midi"]))
-        raw_span = max(int(0.28 * SR), le - ls)
-        n_cycles = max(4, int(round(raw_span / period_samp)))
-        span = max(int(0.22 * SR), min(raw_span, int(round(n_cycles * period_samp))))
+        n_src = src.shape[0]
+        mono = np.mean(src, axis=1)
+        ls = int(float(rng.uniform(0.18, 0.28)) * n_src)
+        per = _measure_period(mono, ls, midi_to_hz(z["midi"]))
+        n_cycles = max(6, int(round((0.30 * SR) / max(per, 8.0))))
+        n_cycles += n_cycles % 2  # strictly even cycles prevent odd-harmonic phase cancellation
+        span = max(int(0.22 * SR), min(int(0.42 * n_src), int(round(n_cycles * per))))
+        ls2 = ls + span + int(0.025 * SR)
+        ok_b = (ls2 + span) < int(0.92 * n_src)
 
-        idx_direct = np.clip(idx_f, 1.0, src.shape[0] - 3.001)
-        loop_pos = ls + np.mod(np.maximum(0.0, idx_f - ls), span)
-        phase = np.mod(np.maximum(0.0, idx_f - ls), span) / span
-        loop_pos_b = ls + np.mod(phase + 0.5, 1.0) * span
-        in_loop = np.clip((idx_f - ls) / (0.14 * SR), 0.0, 1.0)
+        v = np.maximum(0.0, idx_f - ls)
+        loop_pos = ls + np.mod(v, span)
+        phase = np.mod(v, span) / span
 
-        s_direct = cubic_sample_stereo(src, idx_direct)
-        s_a = cubic_sample_stereo(src, loop_pos)
-        s_b = cubic_sample_stereo(src, loop_pos_b)
-        tri = 1.0 - np.abs(phase * 2.0 - 1.0)
-        g_a = np.sin(tri * np.pi * 0.5)[:, None]
-        g_b = np.cos(tri * np.pi * 0.5)[:, None]
-        s_loop = s_a * g_a + s_b * g_b
-        out = s_direct * (1.0 - in_loop[:, None]) + s_loop * in_loop[:, None]
+        s_direct = cubic_sample_stereo(src, np.clip(idx_f, 1.0, n_src - 3.001))
+        s_a = cubic_sample_stereo(src, np.clip(loop_pos, 1.0, n_src - 3.001))
+        if ok_b:
+            s_b = cubic_sample_stereo(src, np.clip(ls2 + np.mod(v, span), 1.0, n_src - 3.001))
+        else:
+            s_b = cubic_sample_stereo(src, np.clip(ls + np.mod(v * 1.0008, span), 1.0, n_src - 3.001))
+
+        # Smooth Hann-shaped equal-power crossfade between decorrelated regions (zero 7 Hz flutter/click)
+        w = (0.5 - 0.5 * np.cos(np.pi * (0.5 - 0.5 * np.cos(2.0 * np.pi * phase))))[:, None]
+        s_loop = s_a * np.cos(w * np.pi * 0.5) + s_b * np.sin(w * np.pi * 0.5)
+
+        # Equal-power hand-off from direct attack to sustain loop (eliminates -3 dB dip & comb)
+        in_loop = np.clip((idx_f - ls) / (0.20 * SR), 0.0, 1.0)[:, None]
+        out = s_direct * np.cos(in_loop * np.pi * 0.5) + s_loop * np.sin(in_loop * np.pi * 0.5)
+
+        # Organic slow bow-pressure micro-drift (+-0.14 dB) + subtle bow-change breath on long holds
+        out *= (1.0 + 0.016 * np.sin(2.0 * np.pi * float(rng.uniform(0.12, 0.34)) * t_arr + float(rng.uniform(0.0, 6.283))))[:, None]
+        if dur_s > 2.0 and HAS_SCIPY:
+            per_b = float(rng.uniform(1.8, 3.2))
+            k = per_b
+            sos_rosin = butter(2, [1400.0 / (SR * 0.5), 5400.0 / (SR * 0.5)], btype="band", output="sos")
+            while k < dur_s - 0.22:
+                i0 = int(k * SR)
+                n_b = int(0.042 * SR)
+                if i0 + n_b < out_n:
+                    dip = 1.0 - 0.30 * np.hanning(n_b)
+                    out[i0 : i0 + n_b] *= dip[:, None]
+                    nz = sosfilt(sos_rosin, rng.standard_normal((n_b, 2)), axis=0)
+                    out[i0 : i0 + n_b] += nz * (np.exp(-np.arange(n_b) / (0.010 * SR)) * 0.025 * vel)[:, None]
+                k += per_b * float(rng.uniform(0.85, 1.15))
     else:
         max_i = src.shape[0] - 3.001
         valid = idx_f < max_i
@@ -418,6 +477,13 @@ def render_note(
         swell_c = np.sin(np.clip(t_arr / max(dur_s, 0.25), 0.0, 1.0) * np.pi)[:, None]
         brassy = np.tanh(out * (drive * 1.35)) / (drive * 1.18)
         out = out * (1.0 - 0.28 * swell_c) + brassy * (0.28 * swell_c)
+
+    # Velocity-dependent acoustic brightness tilt (pp stays warm/dark, ff opens bow/brass harmonics)
+    if HAS_SCIPY:
+        tilt_db = float(np.clip(6.5 * (vel - 0.50), -3.8, 4.2))
+        if abs(tilt_db) > 0.30:
+            hf = sosfilt(butter(1, 2200.0 / (SR * 0.5), btype="high", output="sos"), out, axis=0)
+            out = out + hf * (10.0 ** (tilt_db / 20.0) - 1.0)
 
     if cutoff_hz > 250.0 and cutoff_hz < 19500.0 and HAS_SCIPY:
         sos = butter(2, cutoff_hz / (SR * 0.5), btype="low", output="sos")
@@ -435,7 +501,9 @@ def render_note(
         # Rising tension build into next downbeat
         env *= 0.42 + 0.76 * (pos_frac ** 1.35)
 
-    a_samp = min(out_n, max(16, int(round(attack_s * SR))))
+    # Keep short percussive/spiccato transients intact (1.5 ms de-click); scale expressive bow attacks by velocity
+    eff_attack = 0.0015 if attack_s <= 0.015 else attack_s * (1.25 - 0.55 * float(np.clip(vel, 0.0, 1.0)))
+    a_samp = min(out_n, max(16, int(round(eff_attack * SR))))
     env[:a_samp] *= np.sin(np.linspace(0, np.pi * 0.5, a_samp)) ** 1.3
     r_samp = min(out_n, max(32, int(round(release_s * SR))))
     env[-r_samp:] *= np.cos(np.linspace(0, np.pi * 0.5, r_samp)) ** 1.5
@@ -912,40 +980,54 @@ def mix_stereo(bus: np.ndarray, clip: np.ndarray, start_s: float, pan: float = 0
             bus[: m - first, ch_idx] += sig[first:]
 
 
-def build_hybrid_real_ir(rt60_mid: float, predelay_ms: float, real_ir_rel: str | None = None) -> np.ndarray:
-    """Uses full-length recorded true-stereo OpenAIR concert-hall/cathedral IRs with clean HPF & RT60 shaping."""
-    rt60_lo = rt60_mid * 1.28
-    rt60_hi = rt60_mid * 0.50
+def build_hybrid_ir_pair(
+    rt60_mid: float,
+    predelay_ms: float,
+    real_ir_rel: str | None = None,
+    er_ms: float = 70.0,
+    damp_hi_hz: float = 4200.0,
+) -> tuple[np.ndarray, np.ndarray]:
+    """Splits full-length recorded OpenAIR hall IRs into pristine Early Reflections (ER) and damped Late Reverb (LR)."""
     pd_samp = max(0, int(round(predelay_ms * SR / 1000.0)))
     ir_len = int(round((rt60_mid * 1.15 + 0.35) * SR)) + pd_samp
-    ir = np.zeros((ir_len, 2), dtype=np.float64)
+    n_er = int(round(er_ms * 1e-3 * SR))
+    full_er = np.zeros((ir_len, 2), dtype=np.float64)
+    full_lr = np.zeros((ir_len, 2), dtype=np.float64)
 
-    # Layer 1 (Primary): Full-length genuine recorded true-stereo OpenAIR acoustic impulse response
     used_real = False
     if real_ir_rel is not None:
         try:
             p = download_asset("ir", real_ir_rel)
             real_buf = decode_audio_48k_stereo(p)
-            skip = int(0.004 * SR)  # skip direct-path impulse so dry bus never doubles at t=0
-            if real_buf.shape[0] > skip + int(0.050 * SR):
-                rec = real_buf[skip:].copy()
+            mono_env = np.max(np.abs(real_buf), axis=1)
+            pk_env = float(np.max(mono_env)) if len(mono_env) else 0.0
+            onset = int(np.argmax(mono_env > 0.02 * pk_env)) if pk_env > 1e-6 else 0
+            # Skip only the 2.5 ms direct spike after true arrival so ER localization stays intact
+            start = onset + int(0.0025 * SR)
+            if real_buf.shape[0] > start + int(0.080 * SR):
+                rec = real_buf[start:].copy()
                 rec_len = min(rec.shape[0], ir_len - pd_samp)
                 rec = rec[:rec_len]
-                # High-pass >= 165 Hz keeps sub-bass rock-solid; gentle 8.5 kHz air rolloff smooths hall sheen
-                if HAS_SCIPY:
-                    sos_hp = butter(4, 165.0 / (SR * 0.5), btype="high", output="sos")
-                    sos_lp = butter(2, 8500.0 / (SR * 0.5), btype="low", output="sos")
-                    for ch in range(2):
-                        rec[:, ch] = sosfilt(sos_lp, sosfilt(sos_hp, rec[:, ch]))
-                t_rec = np.arange(rec_len, dtype=np.float64) / SR
-                # Gentle RT60 envelope shaping preserves 100% of recorded hall modes & reflections
-                env_shape = np.exp(-t_rec / max(0.35, rt60_mid * 0.62))
-                fade_in = min(int(0.004 * SR), rec_len)
-                fade_out = min(int(0.120 * SR), rec_len // 3)
-                env_shape[:fade_in] *= np.linspace(0.0, 1.0, fade_in)
+                rec -= np.mean(rec, axis=0, keepdims=True)
+
+                er = rec[: min(rec_len, n_er)].copy()
+                lr = rec.copy()
+                r_hand = min(len(lr), n_er)
+                if r_hand > 1:
+                    lr[:r_hand] *= (np.linspace(0.0, 1.0, r_hand) ** 2)[:, None]
+                t_lr = np.arange(len(lr), dtype=np.float64) / SR
+                lr *= np.exp(-t_lr / max(0.35, rt60_mid * 0.72))[:, None]
+                fade_out = min(int(0.120 * SR), len(lr) // 3)
                 if fade_out > 1:
-                    env_shape[-fade_out:] *= np.cos(np.linspace(0.0, np.pi * 0.5, fade_out)) ** 1.4
-                ir[pd_samp : pd_samp + rec_len] = rec * env_shape[:, None]
+                    lr[-fade_out:] *= (np.cos(np.linspace(0.0, np.pi * 0.5, fade_out)) ** 1.4)[:, None]
+
+                if HAS_SCIPY:
+                    er = sosfilt(butter(2, 180.0 / (SR * 0.5), btype="high", output="sos"), er, axis=0)
+                    lr = sosfilt(butter(2, 180.0 / (SR * 0.5), btype="high", output="sos"), lr, axis=0)
+                    lr = sosfilt(butter(1, damp_hi_hz / (SR * 0.5), btype="low", output="sos"), lr, axis=0)
+
+                full_er[pd_samp : pd_samp + len(er)] = er
+                full_lr[pd_samp : pd_samp + len(lr)] = lr
                 used_real = True
         except Exception as exc:
             print(f"  [warn] IR fallback for {real_ir_rel}: {exc}")
@@ -957,31 +1039,22 @@ def build_hybrid_real_ir(rt60_mid: float, predelay_ms: float, real_ir_rel: str |
         pd_s = predelay_ms / 1000.0
         onset = np.clip((t - pd_s) / 0.065, 0.0, 1.0)
         t_rel = np.maximum(0.0, t - pd_s)
-        dec_lo = (10.0 ** (-3.0 * t_rel / rt60_lo)) * onset
         dec_mid = (10.0 ** (-3.0 * t_rel / rt60_mid)) * onset
-        dec_hi = (10.0 ** (-3.0 * t_rel / rt60_hi)) * onset
         for ch in range(2):
             n_raw = rng.standard_normal(ir_len)
             if HAS_SCIPY:
-                sos_lo = butter(4, [165.0 / (SR * 0.5), 340.0 / (SR * 0.5)], btype="band", output="sos")
-                sos_mid = butter(4, [240.0 / (SR * 0.5), 3400.0 / (SR * 0.5)], btype="band", output="sos")
-                sos_hi = butter(4, [3400.0 / (SR * 0.5), 14500.0 / (SR * 0.5)], btype="band", output="sos")
-                ir[:, ch] += (
-                    sosfilt(sos_lo, n_raw) * dec_lo * 0.058
-                    + sosfilt(sos_mid, n_raw) * dec_mid * 0.072
-                    + sosfilt(sos_hi, n_raw) * dec_hi * 0.036
-                )
+                sos_mid = butter(2, [220.0 / (SR * 0.5), damp_hi_hz / (SR * 0.5)], btype="band", output="sos")
+                full_lr[:, ch] = sosfilt(sos_mid, n_raw) * dec_mid
             else:
-                ir[:, ch] += n_raw * dec_mid * 0.06
-        ir_l = ir[:, 0] * 0.88 + ir[:, 1] * 0.24
-        ir_r = ir[:, 1] * 0.88 + ir[:, 0] * 0.24
-        ir[:, 0], ir[:, 1] = ir_l, ir_r
+                full_lr[:, ch] = n_raw * dec_mid
+        full_er[: min(ir_len, pd_samp + n_er)] = full_lr[: min(ir_len, pd_samp + n_er)] * 0.5
 
-    ir -= np.mean(ir, axis=0, keepdims=True)
-    for ch in range(2):
-        energy = float(np.sqrt(np.sum(ir[:, ch] ** 2)))
-        ir[:, ch] /= max(energy, 1e-6)
-    return ir
+    for arr in (full_er, full_lr):
+        arr -= np.mean(arr, axis=0, keepdims=True)
+        for ch in range(2):
+            energy = float(np.sqrt(np.sum(arr[:, ch] ** 2)))
+            arr[:, ch] /= max(energy, 1e-6)
+    return full_er, full_lr
 
 
 def convolve_circular(audio: np.ndarray, ir: np.ndarray) -> np.ndarray:
@@ -1044,11 +1117,12 @@ def circular_mastering_ms_eq(audio: np.ndarray, theme: str) -> np.ndarray:
     sub_bump = 10.0 ** ((sub_db / 20.0) * np.exp(-((np.log2(f_safe / 56.0)) ** 2) / 0.72))
     mud_dip = 10.0 ** ((-2.0 / 20.0) * np.exp(-((np.log2(f_safe / 260.0)) ** 2) / 0.55))
     pres = 10.0 ** ((1.8 / 20.0) * np.exp(-((np.log2(f_safe / 2800.0)) ** 2) / 0.95))
-    air_mid = 10.0 ** ((1.4 / 20.0) * (1.0 / (1.0 + (7800.0 / f_safe) ** 2)))
-    air_side = 10.0 ** ((2.4 / 20.0) * (1.0 / (1.0 + (6800.0 / f_safe) ** 2)))
+    air_mid = 10.0 ** ((1.1 / 20.0) * (1.0 / (1.0 + (8200.0 / f_safe) ** 2)))
+    # Keep Side air restrained (+0.7 dB) so diffuse reverb tail never shines brighter than dry instruments
+    air_side = 10.0 ** ((0.7 / 20.0) * (1.0 / (1.0 + (7500.0 / f_safe) ** 2)))
 
     mid_f = np.fft.irfft(np.fft.rfft(mid) * (hp_mid * sub_bump * mud_dip * pres * air_mid), n=n)
-    side_f = np.fft.irfft(np.fft.rfft(side) * (hp_side * mud_dip * pres * air_side * 1.12), n=n)
+    side_f = np.fft.irfft(np.fft.rfft(side) * (hp_side * mud_dip * pres * air_side * 1.03), n=n)
     return np.column_stack([mid_f + side_f, mid_f - side_f])
 
 
@@ -1108,27 +1182,70 @@ def circular_peak_limiter(audio: np.ndarray, threshold: float = 0.78) -> np.ndar
 
 
 def render_cue(name: str, bpm: float, beats_per_bar: float, bars: int, builder_fn, bank: dict, irs: dict) -> Path:
-    """Renders a 3-depth acoustic scoring-stage cue with seamless circular reverb & Zimmer mastering."""
+    """Renders a 3-depth Abbey Road scoring-stage cue with split ER/LR OpenAIR acoustics & distance air absorption."""
+    perf_reset(name)
     step_s = (60.0 / bpm) * 0.5  # eighth note
     total_s = bars * beats_per_bar * (60.0 / bpm)
     n_samp = int(round(total_s * SR))
 
-    front_bus = np.zeros((n_samp, 2), dtype=np.float64)     # Close room (0.75s): Piano, Percussion, Sub, Soloists
-    mid_bus = np.zeros((n_samp, 2), dtype=np.float64)       # Concert hall (2.4s): Strings, Horns, Trombones, Tuba, Harp
-    back_bus = np.zeros((n_samp, 2), dtype=np.float64)      # Great cathedral (4.6s): Pipe Organ, Choir, Pads, Chimes
+    front_bus = np.zeros((n_samp, 2), dtype=np.float64)     # Close stage: Piano, Percussion, Sub, Soloists
+    mid_bus = np.zeros((n_samp, 2), dtype=np.float64)       # Mid orchestra: Strings, Horns, Trombones, Tuba, Harp
+    back_bus = np.zeros((n_samp, 2), dtype=np.float64)      # Rear loft: Pipe Organ, Choir, Pads, Chimes
 
     builder_fn(bank, step_s, beats_per_bar, bars, front_bus, mid_bus, back_bus)
 
-    wet_front = convolve_circular(front_bus, irs["front"])
-    wet_mid = convolve_circular(mid_bus, irs["mid"])
-    wet_back = convolve_circular(back_bus, irs["back"])
+    def _distance_bus(bus: np.ndarray, delay_ms: float, hf_cut_hz: float, gain: float) -> np.ndarray:
+        d = int(round(delay_ms * SR / 1000.0)) % n_samp
+        b = np.concatenate([bus[-d:], bus[:-d]], axis=0) if d > 0 else bus
+        if hf_cut_hz > 0.0 and HAS_SCIPY:
+            b = sosfilt(butter(1, hf_cut_hz / (SR * 0.5), btype="low", output="sos"), b, axis=0)
+        return b * gain
 
-    # 3-depth genuine OpenAIR scoring-stage spatial balance (clear & spacious, zero reverb wash)
-    master = (
-        front_bus * 0.96 + wet_front * 0.11
-        + mid_bus * 0.84 + wet_mid * 0.27
-        + back_bus * 0.66 + wet_back * 0.42
+    def _reverb_send(bus: np.ndarray) -> np.ndarray:
+        """Abbey Road reverb send EQ (230 Hz .. 5.8 kHz) keeps mud & sibilance out of the hall."""
+        if not HAS_SCIPY:
+            return bus
+        b = sosfilt(butter(2, 230.0 / (SR * 0.5), btype="high", output="sos"), bus, axis=0)
+        return sosfilt(butter(1, 5800.0 / (SR * 0.5), btype="low", output="sos"), b, axis=0)
+
+    dry_front = _distance_bus(front_bus, 0.0, 0.0, 1.00)
+    dry_mid = _distance_bus(mid_bus, 12.0, 11200.0, 0.90)
+    dry_back = _distance_bus(back_bus, 24.0, 5400.0, 0.64)
+
+    send_f = _reverb_send(front_bus)
+    send_m = _reverb_send(mid_bus)
+    send_b = _reverb_send(back_bus)
+
+    wet_er = (
+        convolve_circular(send_f, irs["front"][0]) * 0.22
+        + convolve_circular(send_m, irs["mid"][0]) * 0.19
+        + convolve_circular(send_b, irs["back"][0]) * 0.14
     )
+    wet_lr = (
+        convolve_circular(send_f, irs["front"][1]) * 0.055
+        + convolve_circular(send_m, irs["mid"][1]) * 0.125
+        + convolve_circular(send_b, irs["back"][1]) * 0.175
+    )
+
+    # Gentle sidechain ducking on late tail under dry front transients so attacks stay crisp & articulate
+    blk = 64
+    nb = (n_samp + blk - 1) // blk
+    dry_abs = np.max(np.abs(front_bus), axis=1)
+    pad_d = np.pad(dry_abs, (0, nb * blk - n_samp))
+    blk_env = np.sqrt(np.mean(pad_d.reshape(nb, blk) ** 2, axis=1))
+    sm_env = np.empty(nb, dtype=np.float64)
+    c_env = 0.0
+    a_d = math.exp(-blk / (0.018 * SR))
+    r_d = math.exp(-blk / (0.240 * SR))
+    for i_b in range(nb):
+        v_b = blk_env[i_b]
+        c_env = (a_d if v_b > c_env else r_d) * c_env + (1.0 - (a_d if v_b > c_env else r_d)) * v_b
+        sm_env[i_b] = c_env
+    duck_env = np.interp(np.arange(n_samp), np.arange(nb) * blk, sm_env)
+    duck_gain = 1.0 / (1.0 + 1.15 * np.minimum(duck_env / max(float(np.mean(duck_env)) + 1e-6, 0.04), 2.5) * 0.22)
+    wet_lr = wet_lr * duck_gain[:, None]
+
+    master = dry_front + dry_mid + dry_back + wet_er + wet_lr
     master -= np.mean(master, axis=0, keepdims=True)
     master = circular_mastering_ms_eq(master, name)
 
@@ -1964,9 +2081,9 @@ def main():
     print(f"[zimmer-master] Orchestra ready: {len(bank)} instruments, {total_zones} chromatic zones (max shift <= 1.5 st).")
 
     irs = {
-        "front": build_hybrid_real_ir(0.85, 10.0, "src/sounds/impulse-responses/cardiod-true-stereo-15-8.wav"),
-        "mid": build_hybrid_real_ir(2.45, 24.0, "src/sounds/impulse-responses/super-ceiling-35-10.wav"),
-        "back": build_hybrid_real_ir(4.50, 38.0, "src/sounds/impulse-responses/omni-35-10.wav"),
+        "front": build_hybrid_ir_pair(0.85, 8.0, "src/sounds/impulse-responses/cardiod-true-stereo-15-8.wav", er_ms=55.0, damp_hi_hz=4800.0),
+        "mid": build_hybrid_ir_pair(2.35, 18.0, "src/sounds/impulse-responses/super-ceiling-35-10.wav", er_ms=70.0, damp_hi_hz=4200.0),
+        "back": build_hybrid_ir_pair(3.80, 30.0, "src/sounds/impulse-responses/omni-35-10.wav", er_ms=80.0, damp_hi_hz=3600.0),
     }
 
     cues = [

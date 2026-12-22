@@ -58,9 +58,9 @@ export const CALABI_YAU_FRAGMENT = /* glsl */ `
       ? mix(deepObsidian, sapphire, w01 * 2.0)
       : mix(sapphire, moltenGold, (w01 - 0.5) * 2.0);
 
-    // Subtle back-lit translucent subsurface sheen + cosine phase iridescence along grazing curvature
+    // Subtle back-lit translucent subsurface sheen + thin-film crystalline iridescence along grazing curvature
     float backLit = safePow(max(0.0, dot(-v, normalize(vec3(0.45, 0.85, 0.4)))), 2.8) * (0.28 + 0.72 * fresnel);
-    vec3 iridescence = 0.5 + 0.5 * cos(6.28318 * (w01 * 0.62 + (1.0 - ndv) * 0.45 + vec3(0.0, 0.28, 0.56)));
+    vec3 iridescence = 0.5 + 0.5 * cos(6.28318 * (w01 * 0.65 + (1.0 - ndv) * 1.15 + vec3(0.0, 0.33, 0.67)));
 
     // Analytical screen-space holomorphic coordinate grid lines across all 25 Fermat patches
     vec2 gCoord = vPatchUv * 4.0;
@@ -68,11 +68,11 @@ export const CALABI_YAU_FRAGMENT = /* glsl */ `
     vec2 gridDist = abs(fract(gCoord - 0.5) - 0.5) / gridFw;
     float gridLine = 1.0 - min(min(gridDist.x, gridDist.y), 1.0);
 
-    vec3 rimCol = mix(vec3(0.28, 0.78, 1.28), vec3(1.42, 0.94, 0.34), w01);
-    vec3 col = baseCol * (key + backFill)
-      + rimCol * (fresnel * 0.88 + gridLine * 0.12)
-      + iridescence * (fresnel * 0.36 + backLit * 0.42)
-      + vec3(1.42, 1.28, 1.02) * spec * 1.35;
+    vec3 rimCol = mix(vec3(0.26, 0.78, 1.32), vec3(1.42, 0.92, 0.32), w01);
+    vec3 col = baseCol * (0.48 * key + 0.35 * backFill)
+      + rimCol * (fresnel * 1.12 + gridLine * 0.12)
+      + iridescence * (fresnel * 0.82 + backLit * 0.46)
+      + vec3(1.25, 1.18, 1.05) * spec * 0.24;
     gl_FragColor = vec4(col, 1.0);
   }
 `;
