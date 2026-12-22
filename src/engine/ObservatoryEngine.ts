@@ -16,6 +16,7 @@ import {
   applyEnvironmentOverride,
   getActCameraPreset,
 } from "../data/sceneProfiles";
+import { warpOpticalBeta } from "../domain/relativisticOptics";
 import { runtimeTrace } from "./tracing/traceRing";
 import {
   ACT_ORDER,
@@ -60,7 +61,7 @@ const MAX_DPR = 1.5;
 const PASSIVE_LISTENER: AddEventListenerOptions = { passive: true };
 /** removeEventListener only honours `capture`; this matches the passive registrations above. */
 const PASSIVE_REMOVE: EventListenerOptions = { capture: false };
-const APP_VERSION = "33.32.0";
+const APP_VERSION = "33.33.0";
 const MAX_RENDER_PIXELS_HW = 2_600_000;
 const MAX_RENDER_PIXELS_SW = 1_200_000;
 const FRAME_RING_LEN = 60;
@@ -195,7 +196,7 @@ export class ObservatoryEngine {
     this.renderer.setPixelRatio(dpr);
     this.renderer.setClearColor(PALETTE.obsidianBg, 1);
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
-    this.renderer.toneMapping = THREE.NeutralToneMapping;
+    this.renderer.toneMapping = THREE.AgXToneMapping;
     this.renderer.toneMappingExposure = 1.0;
     this.renderer.shadowMap.enabled = false;
     this.renderer.shadowMap.type = THREE.PCFShadowMap;
@@ -271,6 +272,8 @@ export class ObservatoryEngine {
       uniforms: {
         uMilkyWayMap: { value: this.assets.milkyWayTex },
         uHasMilkyWayMap: { value: this.assets.milkyWayTex.image ? 1 : 0 },
+        uRelBeta: { value: 0.0 },
+        uRelDir: { value: new THREE.Vector3(1, 0, 0) },
       },
       side: THREE.BackSide,
       depthWrite: false,
@@ -863,7 +866,7 @@ export class ObservatoryEngine {
       this.ambientStars.geometry.setDrawRange(0, act === "dark-forest" ? Infinity : 2800);
     }
     this.milkyWayDome.visible = env.showMilkyWay ?? true;
-    this.renderer.toneMappingExposure = env.toneMappingExposure ?? 0.88;
+    this.renderer.toneMappingExposure = env.toneMappingExposure ?? 0.94;
     if (this.bloomPass) {
       this.bloomPass.strength = state.truthOverlay ? 0 : (env.bloomStrength ?? 0.34);
       this.bloomPass.threshold = env.bloomThreshold ?? 1.18;
@@ -1478,6 +1481,21 @@ export class ObservatoryEngine {
     this.camera.getWorldPosition(this.tmpCamWorld);
     this.milkyWayDome.position.copy(this.tmpCamWorld);
     if (this.ambientStars) this.ambientStars.position.copy(this.tmpCamWorld);
+    // Act 07 WarpMetricOverlay locks the curvature vessel bow strictly along world +X (matching uRelDir = (1, 0, 0))
+    const relBeta =
+      state.act === "geometry-cosmos"
+        ? warpOpticalBeta(state.warpMode, state.warpBeta)
+        : 0.0;
+    const mwMat = this.milkyWayDome.material as THREE.ShaderMaterial;
+    if (mwMat.uniforms.uRelBeta.value !== relBeta) {
+      mwMat.uniforms.uRelBeta.value = relBeta;
+    }
+    if (this.ambientStars) {
+      const stMat = this.ambientStars.material as THREE.ShaderMaterial;
+      if (stMat.uniforms.uRelBeta.value !== relBeta) {
+        stMat.uniforms.uRelBeta.value = relBeta;
+      }
+    }
 
     // Sync projected label screen coordinates with the exact current-frame camera matrix & positive view depth
     const anchorCount = this.frameProjectedAnchorCount;

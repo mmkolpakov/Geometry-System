@@ -96,7 +96,7 @@ export const DUBOIS_ANAGLYPH_SHADER = {
     uniform float uExposure;
     varying vec2 vUv;
 
-    // Matches THREE.NeutralToneMapping (Khronos PBR Neutral)
+    // Red-cyan Dubois anaglyph intentionally uses Khronos PBR Neutral (zero inset-matrix cross-bleed into opposite eye channel)
     vec3 pbrNeutralToneMapping(vec3 color) {
       const float StartCompression = 0.8 - 0.04;
       const float Desaturation = 0.15;

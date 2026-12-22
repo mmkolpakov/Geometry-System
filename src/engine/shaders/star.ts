@@ -12,18 +12,40 @@ export const GAIA_STAR_VERTEX = /* glsl */ `
   varying vec3 vColor;
   varying float vAlpha;
   varying float vSpikeGain;
+  varying float vDoppler;
   uniform float uPixelRatio;
   uniform float uScale;
+  uniform float uRelBeta;
+  uniform vec3 uRelDir;
 
   void main() {
     vColor = aColor;
-    vec4 mvPos = modelViewMatrix * vec4(position, 1.0);
+    vec3 starPos = position;
+    float doppler = 1.0;
+    float beta = clamp(uRelBeta, 0.0, 0.94);
+    if (beta > 0.001) {
+      float rad = length(starPos);
+      if (rad > 1e-4) {
+        vec3 d = starPos / rad;
+        vec3 vHat = normalize(length(uRelDir) > 1e-4 ? uRelDir : vec3(1.0, 0.0, 0.0));
+        float cosT = clamp(dot(d, vHat), -1.0, 1.0);
+        float invGamma = sqrt(max(1e-5, 1.0 - beta * beta));
+        float denom = max(1e-4, 1.0 + beta * cosT);
+        vec3 dPerp = d - cosT * vHat;
+        vec3 dPrime = normalize(((cosT + beta) * vHat + invGamma * dPerp) / denom);
+        starPos = dPrime * rad;
+        doppler = clamp(denom / invGamma, 0.25, 3.8);
+      }
+    }
+    vDoppler = doppler;
+    vec4 mvPos = modelViewMatrix * vec4(starPos, 1.0);
     float dist = max(1.5, -mvPos.z);
     float px = max(1.0, uPixelRatio);
     float ptSize = aSize * uScale * px * (82.0 / pow(dist, 0.80));
     gl_PointSize = clamp(ptSize, 0.9 * px, 9.0 * px);
     vSpikeGain = smoothstep(4.2 * px, 8.2 * px, gl_PointSize);
-    vAlpha = clamp(1.35 / pow(dist * 0.015 + 1.0, 0.42), 0.28, 1.0);
+    float beamBoost = mix(1.0, clamp(pow(doppler, 0.65), 0.42, 1.55), step(0.001, beta));
+    vAlpha = clamp((1.35 / pow(dist * 0.015 + 1.0, 0.42)) * beamBoost, 0.20, 1.0);
     gl_Position = projectionMatrix * mvPos;
   }
 `;
@@ -32,6 +54,7 @@ export const GAIA_STAR_FRAGMENT = /* glsl */ `
   varying vec3 vColor;
   varying float vAlpha;
   varying float vSpikeGain;
+  varying float vDoppler;
 
   void main() {
     vec2 p = gl_PointCoord * 2.0 - 1.0;
@@ -41,11 +64,23 @@ export const GAIA_STAR_FRAGMENT = /* glsl */ `
     float core = exp(-28.0 * r2);
     float halo = pow(1.0 + 8.0 * r2, -2.5);
     float edgeTaper = 1.0 - smoothstep(0.72, 1.0, r2);
-    float spikeH = exp(-abs(p.y) * 16.0) * exp(-abs(p.x) * 3.8);
-    float spikeV = exp(-abs(p.x) * 16.0) * exp(-abs(p.y) * 3.8);
-    float diffraction = (spikeH + spikeV) * 0.16 * vSpikeGain;
+    // JWST 6-spike hexagonal Fraunhofer diffraction PSF (0 deg, 60 deg, 120 deg axes)
+    vec2 a60 = vec2(0.5, 0.8660254);
+    vec2 a120 = vec2(-0.5, 0.8660254);
+    float s0 = exp(-abs(p.y) * 18.0) * exp(-abs(p.x) * 3.8);
+    float s60 = exp(-abs(dot(p, vec2(-a60.y, a60.x))) * 18.0) * exp(-abs(dot(p, a60)) * 3.8);
+    float s120 = exp(-abs(dot(p, vec2(-a120.y, a120.x))) * 18.0) * exp(-abs(dot(p, a120)) * 3.8);
+    float diffraction = (s0 + s60 + s120) * 0.125 * vSpikeGain;
     float intensity = (0.86 * core + 0.14 * halo + diffraction) * edgeTaper;
-    vec3 col = mix(vColor, vec3(1.0), core * 0.48) * intensity * 1.14;
+
+    vec3 starTint = vColor;
+    if (abs(vDoppler - 1.0) > 0.015) {
+      float blueAmt = clamp((vDoppler - 1.0) * 0.72, 0.0, 0.88);
+      float redAmt = clamp((1.0 - vDoppler) * 1.15, 0.0, 0.88);
+      starTint = mix(starTint, vec3(0.52, 0.76, 1.38), blueAmt);
+      starTint = mix(starTint, vec3(1.22, 0.42, 0.16), redAmt);
+    }
+    vec3 col = mix(starTint, vec3(1.0), core * 0.48) * intensity * 1.14;
     gl_FragColor = vec4(col, clamp(intensity * vAlpha, 0.0, 1.0));
   }
 `;

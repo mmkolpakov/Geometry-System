@@ -27,6 +27,18 @@ const GLSL_ECLIPSE_MATH = /* glsl */ `
   }
 `;
 
+/**
+ * Hapke (1986, 2012) Shadow-Hiding Opposition Effect (SHOE) for porous airless regolith:
+ * peaks sharply near zero phase angle (L dot V -> 1) and decays over ~5-15 deg.
+ */
+const GLSL_HAPKE_REGOLITH = /* glsl */ `
+  float hapkeOppositionSurge(float cosPhase, float b0, float h) {
+    float alpha = acos(clamp(cosPhase, -1.0, 1.0));
+    float halfA = min(alpha * 0.5, 1.54);
+    return b0 / (1.0 + tan(halfA) / max(0.01, h));
+  }
+`;
+
 export const MOON_SURFACE_VERTEX = /* glsl */ `
   varying vec2 vUv;
   varying vec3 vWorldPos;
@@ -69,6 +81,7 @@ export const MOON_SURFACE_FRAGMENT = /* glsl */ `
 
   ${GLSL_SAFE_MATH}
   ${GLSL_ECLIPSE_MATH}
+  ${GLSL_HAPKE_REGOLITH}
 
   void main() {
     vec3 N = safeNormalize(vWorldNormal, vec3(0.0, 1.0, 0.0));
@@ -98,9 +111,11 @@ export const MOON_SURFACE_FRAGMENT = /* glsl */ `
     float sunVis = 1.0 - eclipse;
 
     vec3 albedo = texture2D(uMap, vUv).rgb * uTint;
-    // Lommel-Seeliger lunar regolith scattering (opposition-like limb brightness)
+    // Hapke regolith Lommel-Seeliger BRDF + shadow-hiding opposition surge (SHOE)
     float ls = ndl > 0.0 ? (2.0 * ndl) / (ndl + max(0.08, ndv)) : 0.0;
-    vec3 directCol = albedo * mix(ndl, ls, 0.45) * sunVis * 1.18;
+    float shoe = hapkeOppositionSurge(dot(L, V), 0.62, 0.085);
+    float regolithLit = mix(ndl, ls, 0.52) * (1.0 + 0.36 * shoe);
+    vec3 directCol = albedo * regolithLit * sunVis * 1.14;
 
     // Rayleigh-scattered copper-red Blood Moon refraction glow inside Earth's umbra
     vec3 bloodGlow = vec3(0.0);
@@ -754,7 +769,7 @@ export const PLANET_BESPOKE_FRAGMENT = /* glsl */ `
   uniform vec3 uShadowMoonPos;
   uniform float uShadowMoonRadius;
   uniform float uTime;
-  // uPlanetKind: 0 = Mars, 1 = Venus, 2 = Jupiter, 3 = Uranus, 4 = Neptune
+  // uPlanetKind: 0 = Mars, 1 = Venus, 2 = Jupiter, 3 = Uranus, 4 = Neptune, 5 = Mercury, 6 = Pluto
   uniform float uPlanetKind;
 
   varying vec2 vUv;
@@ -765,6 +780,7 @@ export const PLANET_BESPOKE_FRAGMENT = /* glsl */ `
   ${GLSL_SAFE_MATH}
   ${GLSL_NOISE_2D}
   ${GLSL_ECLIPSE_MATH}
+  ${GLSL_HAPKE_REGOLITH}
 
   void main() {
     vec3 geomN = safeNormalize(vWorldNormal, vec3(0.0, 1.0, 0.0));
@@ -844,7 +860,7 @@ export const PLANET_BESPOKE_FRAGMENT = /* glsl */ `
       rimPow = 2.9;
       rimStrength = 0.52;
       scatterMix = 0.46;
-    } else {
+    } else if (uPlanetKind < 4.5) {
       // Neptune: deep azure methane atmosphere + bright high-altitude cirrus wisps
       float cirrusBand = smoothstep(0.66, 0.88, fbm2(vUv * vec2(14.0, 7.0) + vec2(uTime * 0.02, 0.0)));
       albedo = mix(albedo, vec3(0.82, 0.92, 1.0), 0.34 * cirrusBand * (1.0 - abs(lat)));
@@ -852,11 +868,35 @@ export const PLANET_BESPOKE_FRAGMENT = /* glsl */ `
       rimPow = 3.0;
       rimStrength = 0.55;
       scatterMix = 0.44;
+    } else if (uPlanetKind < 5.5) {
+      // Mercury: airless silicate cratered regolith (Hapke opposition surge, zero atmospheric rim)
+      float regGrain = fbm2(vUv * vec2(26.0, 13.0));
+      albedo *= 0.90 + 0.20 * regGrain;
+      rimCol = vec3(0.0);
+      rimPow = 4.0;
+      rimStrength = 0.0;
+      scatterMix = 0.62;
+    } else {
+      // Pluto: New Horizons tholin plains + N2/CH4 Tombaugh Regio frost sheen + tenuous blue N2 haze
+      float frostMask = smoothstep(0.56, 0.82, dot(albedo, vec3(0.299, 0.587, 0.114)));
+      vec3 H = safeNormalize(L + V, N);
+      float frostSpec = safePow(max(0.0, dot(N, H)), 38.0) * frostMask * smoothstep(0.02, 0.25, ndl);
+      albedo += vec3(0.32, 0.35, 0.40) * frostSpec;
+      rimCol = vec3(0.42, 0.68, 1.02);
+      rimPow = 3.8;
+      rimStrength = 0.34;
+      scatterMix = 0.54;
     }
 
     albedo = pow(max(albedo, vec3(1e-4)), vec3(1.12)) * 1.14;
     float ls = ndl > 0.0 ? (2.0 * ndl) / (ndl + max(0.05, ndv)) : 0.0;
     float lit = mix(ndl, ls, scatterMix * 0.72);
+    if (uPlanetKind > 4.5) {
+      float b0 = uPlanetKind < 5.5 ? 0.68 : 0.52;
+      float hParam = uPlanetKind < 5.5 ? 0.075 : 0.095;
+      float shoe = hapkeOppositionSurge(dot(L, V), b0, hParam);
+      lit *= 1.0 + 0.34 * shoe;
+    }
     float limbHaze = safePow(1.0 - ndv, rimPow + 0.8) * smoothstep(-0.18, 0.38, ndl);
     float moonTransitShadow = uShadowMoonRadius > 0.0
       ? computeSphereEclipse(vWorldPos, uSunWorldPos, uSunRadius, uShadowMoonPos, uShadowMoonRadius)

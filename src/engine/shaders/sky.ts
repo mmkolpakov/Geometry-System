@@ -16,12 +16,26 @@ export const MILKY_WAY_VERTEX = /* glsl */ `
 export const MILKY_WAY_FRAGMENT = /* glsl */ `
   uniform sampler2D uMilkyWayMap;
   uniform float uHasMilkyWayMap;
+  uniform float uRelBeta;
+  uniform vec3 uRelDir;
   varying vec3 vDir;
 
   ${GLSL_FBM_3D}
 
   void main() {
     vec3 d = normalize(vDir);
+    float doppler = 1.0;
+    float beta = clamp(uRelBeta, 0.0, 0.94);
+    if (beta > 0.001) {
+      vec3 vHat = normalize(length(uRelDir) > 1e-4 ? uRelDir : vec3(1.0, 0.0, 0.0));
+      float cosPrime = clamp(dot(d, vHat), -1.0, 1.0);
+      float invGamma = sqrt(max(1e-5, 1.0 - beta * beta));
+      float invDenom = max(1e-4, 1.0 - beta * cosPrime);
+      vec3 dPerp = d - cosPrime * vHat;
+      // Inverse Lorentz aberration maps viewer sky direction d' back to rest-frame celestial sphere d
+      d = normalize(((cosPrime - beta) * vHat + invGamma * dPerp) / invDenom);
+      doppler = clamp(invGamma / invDenom, 0.28, 3.6);
+    }
     if (uHasMilkyWayMap > 0.5) {
       // Sample real NASA SVS 4851 Gaia DR2 + Tycho-2 celestial sky map seam-free (dual-chart longitude)
       float v = asin(clamp(d.y, -1.0, 1.0)) / 3.14159265359 + 0.5;
@@ -39,6 +53,12 @@ export const MILKY_WAY_FRAGMENT = /* glsl */ `
       float skyLum = dot(skyTex, vec3(0.2126, 0.7152, 0.0722));
       float dustGate = smoothstep(0.022, 0.14, skyLum);
       vec3 skyClean = max(skyTex - vec3(0.008, 0.011, 0.020), vec3(0.0)) * dustGate;
+      if (beta > 0.001) {
+        vec3 dTint = doppler >= 1.0
+          ? mix(vec3(1.0), vec3(0.72, 0.88, 1.38), clamp((doppler - 1.0) * 0.55, 0.0, 0.78))
+          : mix(vec3(1.0), vec3(1.28, 0.62, 0.32), clamp((1.0 - doppler) * 0.95, 0.0, 0.78));
+        skyClean *= dTint * clamp(pow(doppler, 0.75), 0.35, 1.85);
+      }
       vec3 deepBase = vec3(0.00018, 0.00018, 0.00020);
       vec3 col = deepBase + skyClean * 0.54;
       gl_FragColor = vec4(col, 1.0);
@@ -66,6 +86,12 @@ export const MILKY_WAY_FRAGMENT = /* glsl */ `
       col += sapphireArm * band * (0.42 + 0.68 * cloud + 0.35 * starCloud);
       col += mix(bulgeGold, bulgeRose, 0.32) * (core * 0.75 + bulgeScatter * 0.55);
       col *= 1.0 - dustRift * 0.68;
+      if (beta > 0.001) {
+        vec3 dTint = doppler >= 1.0
+          ? mix(vec3(1.0), vec3(0.72, 0.88, 1.38), clamp((doppler - 1.0) * 0.55, 0.0, 0.78))
+          : mix(vec3(1.0), vec3(1.28, 0.62, 0.32), clamp((1.0 - doppler) * 0.95, 0.0, 0.78));
+        col = deepSpace + (col - deepSpace) * dTint * clamp(pow(doppler, 0.75), 0.35, 1.85);
+      }
     }
 
     gl_FragColor = vec4(col, 1.0);

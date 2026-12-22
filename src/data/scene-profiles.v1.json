@@ -19,8 +19,8 @@
         "showAmbientStars": true,
         "showMilkyWay": true,
         "bloomStrength": 0.34,
-        "bloomThreshold": 1.02,
-        "toneMappingExposure": 0.98,
+        "bloomThreshold": 1.08,
+        "toneMappingExposure": 1.04,
         "shadowMapEnabled": false
       },
       "budgets": {
@@ -47,9 +47,9 @@
         "environmentIntensity": 0.18,
         "showAmbientStars": true,
         "showMilkyWay": true,
-        "bloomStrength": 0.44,
-        "bloomThreshold": 1.02,
-        "toneMappingExposure": 0.94,
+        "bloomStrength": 0.42,
+        "bloomThreshold": 1.08,
+        "toneMappingExposure": 1.0,
         "shadowMapEnabled": false
       },
       "budgets": {
@@ -83,9 +83,9 @@
         "environmentIntensity": 0.14,
         "showAmbientStars": false,
         "showMilkyWay": false,
-        "bloomStrength": 0.17,
-        "bloomThreshold": 1.24,
-        "toneMappingExposure": 0.98,
+        "bloomStrength": 0.16,
+        "bloomThreshold": 1.32,
+        "toneMappingExposure": 1.04,
         "shadowMapEnabled": true
       },
       "budgets": {
@@ -112,8 +112,9 @@
         "environmentIntensity": 0.66,
         "showAmbientStars": true,
         "showMilkyWay": true,
-        "bloomStrength": 0.24,
-        "bloomThreshold": 1.05,
+        "bloomStrength": 0.22,
+        "bloomThreshold": 1.18,
+        "toneMappingExposure": 0.98,
         "shadowMapEnabled": false
       },
       "budgets": {
@@ -140,6 +141,7 @@
         "showAmbientStars": false,
         "showMilkyWay": true,
         "bloomStrength": 0.28,
+        "toneMappingExposure": 1.04,
         "shadowMapEnabled": false
       },
       "budgets": {
@@ -166,6 +168,7 @@
         "showAmbientStars": true,
         "showMilkyWay": true,
         "bloomStrength": 0.24,
+        "toneMappingExposure": 1.02,
         "shadowMapEnabled": false
       },
       "budgets": {
@@ -192,9 +195,9 @@
         "environmentIntensity": 0.28,
         "showAmbientStars": true,
         "showMilkyWay": true,
-        "bloomStrength": 0.34,
-        "bloomThreshold": 1.16,
-        "toneMappingExposure": 0.90,
+        "bloomStrength": 0.32,
+        "bloomThreshold": 1.22,
+        "toneMappingExposure": 0.96,
         "shadowMapEnabled": false
       },
       "budgets": {
@@ -221,6 +224,7 @@
         "showAmbientStars": true,
         "showMilkyWay": true,
         "bloomStrength": 0.32,
+        "toneMappingExposure": 1.02,
         "shadowMapEnabled": false
       },
       "budgets": {
@@ -250,9 +254,9 @@
         "environmentIntensity": 0.58,
         "showAmbientStars": false,
         "showMilkyWay": false,
-        "bloomStrength": 0.22,
-        "bloomThreshold": 1.18,
-        "toneMappingExposure": 0.98,
+        "bloomStrength": 0.20,
+        "bloomThreshold": 1.28,
+        "toneMappingExposure": 1.08,
         "shadowMapEnabled": true
       },
       "variants": {
@@ -294,9 +298,9 @@
         "environmentIntensity": 0.28,
         "showAmbientStars": true,
         "showMilkyWay": true,
-        "bloomStrength": 0.34,
-        "bloomThreshold": 1.16,
-        "toneMappingExposure": 0.90,
+        "bloomStrength": 0.32,
+        "bloomThreshold": 1.22,
+        "toneMappingExposure": 0.96,
         "shadowMapEnabled": false
       },
       "budgets": {

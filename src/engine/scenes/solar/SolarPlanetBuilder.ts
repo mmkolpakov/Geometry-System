@@ -103,6 +103,8 @@ export class SolarPlanetBuilder {
 
   private earthSurfaceMat: THREE.ShaderMaterial | null = null;
   private earthCloudsMat: THREE.ShaderMaterial | null = null;
+  /** Pre-indexed list of planetary ShaderMaterials requiring per-frame uSunWorldPos sync (zero per-frame Map iterator GC). */
+  private readonly sunSyncedMats: THREE.ShaderMaterial[] = [];
   private earthCloudsMesh: THREE.Mesh | null = null;
   private jupiterSurfaceMat: THREE.ShaderMaterial | null = null;
   private moonMats = new Map<string, THREE.ShaderMaterial>();
@@ -253,6 +255,7 @@ export class SolarPlanetBuilder {
         });
         mat = this.saturnSurfaceMat;
       } else if (
+        body.id === "mercury" ||
         body.id === "mars" ||
         body.id === "venus" ||
         body.id === "jupiter" ||
@@ -261,7 +264,9 @@ export class SolarPlanetBuilder {
       ) {
         const map = cfg.texFile
           ? assets.loadImageTexture(`./textures/${cfg.texFile}`)
-          : assets.uranusTex;
+          : body.id === "mercury"
+            ? assets.mercuryTex
+            : assets.uranusTex;
         const normalMap = cfg.normalFile
           ? assets.loadImageTexture(`./textures/${cfg.normalFile}`, false)
           : null;
@@ -275,6 +280,7 @@ export class SolarPlanetBuilder {
           jupiter: 2,
           uranus: 3,
           neptune: 4,
+          mercury: 5,
         };
         mat = new THREE.ShaderMaterial({
           vertexShader: PLANET_BESPOKE_VERTEX,
@@ -419,18 +425,26 @@ export class SolarPlanetBuilder {
       });
     }
 
-    // Pluto
+    // Pluto (Hapke regolith + Tombaugh Regio N2 frost sheen + New Horizons blue haze)
     this.group.add(this.plutoRoot);
     this.plutoRoot.userData = { bodyId: "pluto", baseRadius: 0.08 };
     const plutoTex = assets.loadImageTexture("./textures/pluto.jpg");
     this.plutoSurface = new THREE.Mesh(
       assets.sphereMed,
-      new THREE.MeshStandardMaterial({
-        map: plutoTex,
-        bumpMap: assets.rockyBumpTex,
-        bumpScale: 0.015,
-        roughness: 0.88,
-        metalness: 0.04,
+      new THREE.ShaderMaterial({
+        vertexShader: PLANET_BESPOKE_VERTEX,
+        fragmentShader: PLANET_BESPOKE_FRAGMENT,
+        uniforms: {
+          uMap: { value: plutoTex },
+          uNormalMap: { value: plutoTex },
+          uHasNormalMap: { value: 0.0 },
+          uSunWorldPos: { value: new THREE.Vector3(0, 0, 0) },
+          uSunRadius: { value: PLANET_VISUALS.sun.radius },
+          uShadowMoonPos: { value: new THREE.Vector3(999, 0, 0) },
+          uShadowMoonRadius: { value: 0 },
+          uTime: this.ctx.uGlobalTime,
+          uPlanetKind: { value: 6.0 },
+        },
       }),
     );
     this.plutoSurface.scale.setScalar(0.08);
@@ -442,6 +456,17 @@ export class SolarPlanetBuilder {
       flyDist: (physical) => (physical ? 0.032 : 0.48),
       bias: "pluto",
     });
+
+    // Populate flat zero-GC array for floating-origin uSunWorldPos sync in updateLighting()
+    this.sunSyncedMats.length = 0;
+    for (const surf of this.planetSurfaces.values()) {
+      if (surf.material instanceof THREE.ShaderMaterial && surf.material.uniforms.uSunWorldPos) {
+        this.sunSyncedMats.push(surf.material);
+      }
+    }
+    if (this.saturnRingMat?.uniforms.uSunWorldPos) {
+      this.sunSyncedMats.push(this.saturnRingMat);
+    }
   }
 
   private buildMoons(): void {
@@ -1728,6 +1753,15 @@ export class SolarPlanetBuilder {
       const sunRoot = this.planetRoots.get("sun");
       if (sunRoot) sunRoot.getWorldPosition(this.tmpNext);
       else this.tmpNext.set(0, 0, 0);
+
+      // Keep every custom planetary shader synced with world-space Sun position (floating-origin & barycenter safe, zero GC)
+      for (let i = 0; i < this.sunSyncedMats.length; i++) {
+        const sMat = this.sunSyncedMats[i];
+        (sMat.uniforms.uSunWorldPos.value as THREE.Vector3).copy(this.tmpNext);
+        if (sMat.uniforms.uSunRadius) {
+          sMat.uniforms.uSunRadius.value = sunR;
+        }
+      }
 
       // Moon eclipses & planetshine
       for (const [mId, { mesh, spec }] of this.moonMeshes.entries()) {

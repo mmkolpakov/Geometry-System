@@ -55,7 +55,12 @@ export function buildAmbientFallbackStars(dpr: number): THREE.Points {
     new THREE.ShaderMaterial({
       vertexShader: GAIA_STAR_VERTEX,
       fragmentShader: GAIA_STAR_FRAGMENT,
-      uniforms: { uPixelRatio: { value: dpr }, uScale: { value: 1.8 } },
+      uniforms: {
+        uPixelRatio: { value: dpr },
+        uScale: { value: 1.8 },
+        uRelBeta: { value: 0.0 },
+        uRelDir: { value: new THREE.Vector3(1, 0, 0) },
+      },
       transparent: true,
       depthWrite: false,
       blending: THREE.AdditiveBlending,
@@ -111,7 +116,12 @@ export async function loadRealGaiaStarfield(
       new THREE.ShaderMaterial({
         vertexShader: GAIA_STAR_VERTEX,
         fragmentShader: GAIA_STAR_FRAGMENT,
-        uniforms: { uPixelRatio: { value: dpr }, uScale: { value: 1.55 } },
+        uniforms: {
+          uPixelRatio: { value: dpr },
+          uScale: { value: 1.55 },
+          uRelBeta: { value: 0.0 },
+          uRelDir: { value: new THREE.Vector3(1, 0, 0) },
+        },
         transparent: true,
         depthWrite: false,
         blending: THREE.AdditiveBlending,

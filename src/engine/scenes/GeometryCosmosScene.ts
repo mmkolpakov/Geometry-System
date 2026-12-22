@@ -14,6 +14,7 @@ import {
   type Point3,
 } from "../../domain/geometry";
 import { warpExpansionField } from "../../domain/sagaPhysics";
+import { blackDomainOptics, warpOpticalBeta } from "../../domain/relativisticOptics";
 import {
   useObservatoryStore,
   type GeometryProbeId,
@@ -237,7 +238,7 @@ class WarpMetricOverlay {
     this.necTorus.rotation.y = Math.PI / 2;
     this.shipGroup.add(this.necTorus);
 
-    // Book III optical reduced-c Death Line lensing wake (dark-violet/cyan chromatic caustic refraction)
+    // Book III optical reduced-c Black Domain / Death Line TIR light-trap wake (n = c / 16.7 km/s)
     this.deathLineGroup = new THREE.Group();
     const voidGeo = new THREE.CylinderGeometry(0.012, 0.088, 1.0, 28, 1, true);
     voidGeo.rotateZ(Math.PI / 2);
@@ -257,22 +258,31 @@ class WarpMetricOverlay {
       `,
       fragmentShader: /* glsl */ `
         uniform float uTime;
+        uniform float uBeta;
         varying vec2 vUv;
         varying vec3 vNormal;
         varying vec3 vViewDir;
         void main() {
           float ndv = clamp(abs(dot(normalize(vNormal), normalize(vViewDir))), 0.0, 1.0);
-          float rim = pow(1.0 - ndv, 2.2);
-          float axial = smoothstep(0.0, 0.14, vUv.y) * smoothstep(1.0, 0.25, vUv.y);
-          float ripple = 0.72 + 0.28 * sin(vUv.y * 28.0 - uTime * 5.2 + vUv.x * 12.566);
-          vec3 coreDark = vec3(0.01, 0.015, 0.045);
-          vec3 lensEdge = mix(vec3(0.28, 0.18, 0.78), vec3(0.18, 0.78, 1.05), clamp(vUv.y * 1.15, 0.0, 1.0));
-          vec3 col = mix(coreDark, lensEdge * ripple * 1.25, rim);
-          float alpha = axial * (0.34 + 0.56 * rim);
-          gl_FragColor = vec4(col, alpha);
+          // Reduced-c Black Domain refractive shell: pitch-black light-trapping core + grazing TIR chromatic caustic
+          float tirEdge = pow(1.0 - ndv, 3.2);
+          float fresnelSkin = smoothstep(0.08, 0.42, 1.0 - ndv);
+          float axial = smoothstep(0.0, 0.14, vUv.y) * smoothstep(1.0, 0.22, vUv.y);
+          float ripple = 0.76 + 0.24 * sin(vUv.y * 30.0 - uTime * (4.4 + uBeta * 2.4) + vUv.x * 12.566);
+          // Pitch-black reduced-c interior (escape cone ~ 1.55e-9 at c_local = 16.7 km/s)
+          vec3 coreVoid = vec3(0.002, 0.003, 0.008);
+          // Chromatic dispersion at critical TIR angle: violet -> cyan -> subtle amber fringe
+          vec3 dispViolet = vec3(0.32, 0.18, 0.88);
+          vec3 dispCyan = vec3(0.18, 0.86, 1.18);
+          vec3 dispGold = vec3(1.12, 0.72, 0.28);
+          vec3 causticEdge = mix(dispViolet, dispCyan, clamp(vUv.y * 1.15, 0.0, 1.0));
+          causticEdge = mix(causticEdge, dispGold, smoothstep(0.68, 0.98, 1.0 - ndv) * 0.42);
+          vec3 col = mix(coreVoid, causticEdge * ripple * (1.10 + 0.35 * clamp(uBeta, 0.0, 1.5)), tirEdge);
+          float alpha = axial * (0.48 * (1.0 - fresnelSkin * 0.25) + 0.52 * tirEdge);
+          gl_FragColor = vec4(col, clamp(alpha, 0.0, 0.92));
         }
       `,
-      uniforms: { uTime: { value: 0 } },
+      uniforms: { uTime: { value: 0 }, uBeta: { value: 0.65 } },
       transparent: true,
       depthWrite: false,
       side: THREE.DoubleSide,
@@ -311,6 +321,7 @@ class WarpMetricOverlay {
     if (this.deathLineGroup.visible) {
       this.deathLineGroup.scale.set(0.55 + Math.min(1.8, Math.abs(beta) * 1.45), 1, 1);
       this.deathLineMat.uniforms.uTime.value = elapsed;
+      this.deathLineMat.uniforms.uBeta.value = Math.abs(beta);
     }
     this.drivePlumeMat.uniforms.uTime.value = elapsed;
 
@@ -1524,6 +1535,8 @@ export class GeometryCosmosScene implements ISceneController {
         geometryProbe: state.geometryProbe,
         warpMode: state.warpMode,
         warpBeta: Number(state.warpBeta.toFixed(3)),
+        relBeta: Number(warpOpticalBeta(state.warpMode, state.warpBeta).toFixed(3)),
+        blackDomainRefractiveN: Math.round(blackDomainOptics().refractiveIndexN),
         gwRipples: state.gwRipples,
         measuredHolonomyDeg:
           this.measuredHolonomyDeg !== null

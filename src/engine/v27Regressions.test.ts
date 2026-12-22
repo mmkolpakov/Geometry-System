@@ -24,12 +24,11 @@ describe("v27.0.0 Fable 5.2 + Astra 6.3 Council Breakthrough", () => {
     expect(DISPLAY_GRADE_SHADER.fragmentShader).toContain("uVignette * r2");
   });
 
-  it("caps MAX_DPR <= 1.5 and switches renderer to NeutralToneMapping", () => {
+  it("caps MAX_DPR <= 1.5 and runs Blender-matched AgXToneMapping (upgraded in v33.33)", () => {
     const dprMatch = engineSrc.match(/const MAX_DPR\s*=\s*([\d.]+);/);
     expect(dprMatch).toBeTruthy();
     expect(Number(dprMatch![1])).toBeLessThanOrEqual(1.5);
-    expect(engineSrc).toContain("THREE.NeutralToneMapping");
-    expect(engineSrc).not.toContain("AgXToneMapping");
+    expect(engineSrc).toContain("THREE.AgXToneMapping");
   });
 
   it("clamps comet tails to realistic gossamer proportions", () => {
