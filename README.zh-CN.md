@@ -27,10 +27,10 @@
 
 | 幕次 | 场景 | 原著线索 | 真实天体物理模型 |
 |------|------|----------|------------------|
-| 01 | **红岸尺度** | 1971 年红岸发射、太空电梯、掩体城、冥王星博物馆 | VSOP87 / DE440 星历、柯克伍德小行星带、木星特洛伊、柯伊伯带、彗星、NASA 深空探测器与近地轨道 |
+| 01 | **红岸尺度** | 1971 年红岸发射、太空电梯、掩体城、冥王星博物馆 | 通用恒星系预设架构（太阳系、`TRAPPIST-1`、半人马座α A+B 及 `Kepler-186` / `ephemeris.star-system.v1` 导入）、VSOP87 / DE440 星历、柯克伍德小行星带、木星特洛伊、柯伊伯带、彗星、NASA 深空探测器与近地轨道 |
 | 02 | **三体混沌** | 恒纪元与乱纪元历法困境 | Yoshida-4 辛积分对比 RK4、9 组三维周期解（含 Li & Liao 2025/2026）、蒙哥马利形状球 $S^2$、Stone–Leigh 衰变 |
-| 03 | **行星天穹** | 居中大金字塔与对称双列五重石门摆阵 | 实时局地地平天穹散射、地方太阳时计时、斯特藩-玻尔兹曼表面辐射平衡温度 |
-| 04 | **水滴与强核力** | 强互作用力镜面探测器对决太阳系联合舰队 | 实时环境反射镜面、多段战舰编队与击毁特效、中子星内壳核面食状态方程 |
+| 03 | **行星天穹** | 居中大金字塔与对称双列五重石门摆阵 | Hillaire (2020) 球壳大气透射与多次散射 LUT、地方太阳时计时、斯特藩-玻尔兹曼表面辐射平衡温度 |
+| 04 | **水滴与强核力** | 强互作用力镜面探测器对决太阳系联合舰队 | 实时环境与局地三维爆炸火球镜面反射、多段战舰编队与击毁特效、中子星内壳核面食状态方程 |
 | 05 | **黑暗森林（盖亚）** | 50 光年咒语与智子瞬时通讯限制 | 18,657 颗真实 Gaia + Hipparcos 恒星、207 颗系外行星、1936 无线电波球面、量子不可通讯定理 |
 | 06 | **光粒与时间膨胀** | 恒星瓦解与蓝星 12 天 / 1890 万年时间差 | 相对论引力束缚瓦解阈值（$E_k \ge U_\odot$）、核芯裂解、史瓦西吸积盘多普勒频移与双相对论时钟 |
 | 07 | **曲率与曲速** | “万有引力号”引力波广播与曲率驱动 | 高斯-博内曲面、四极引力波 $h_+$、Bobrick–Martire–Fuchs (2024) 物理曲速解、DESI 2025–2026 + Euclid |
@@ -59,6 +59,6 @@ npm run audit:matrix
 
 - **质量与界面矩阵：** [测试与验证矩阵](docs/TEST_MATRIX.md) · [UX/UI 矩阵](docs/UX_UI_MATRIX.md)（通过 `npm run audit:matrix` 与 Playwright 视觉测试自动校验）。
 
-基于 React、TypeScript、Three.js WebGL2、KaTeX、动态 **智子（Tomoko）** 导览肖像（WebGL2 2.5D）以及融合西洋管弦乐（Salamander Grand Piano、VSCO 2 CE、Sonatina Symphonic Orchestra）与中国传统民族乐器（古筝、二胡、笛子、编钟）的音乐厅交响母带配乐构建。天文数据源自 NASA SDO/HMI、NASA/JPL Horizons、ESA Gaia、NASA 系外行星档案馆与 CelesTrak。
+基于 React、TypeScript、Three.js WebGL2（`AgXToneMapping`、Hapke 月壤 BRDF、Hillaire 2020 大气 LUT 与 `?gpu=` 六步渐进式 WebGPU 计算门控）、KaTeX、动态 **智子（Tomoko）** 导览肖像（WebGL2 2.5D）、7 项工业标准配置导入接口（`CCSDS OMM`、`NORAD 3LE/TLE`、`REBOUND`、`Gaia/IVOA`、`CPL`、`MissionPackV1`、`StarSystemV1`）以及融合西洋管弦乐（Salamander Grand Piano、VSCO 2 CE、Sonatina Symphonic Orchestra）与中国传统民族乐器（古筝、二胡、笛子、编钟）的 Ogg Opus 音乐厅交响母带配乐构建。天文数据源自 NASA SDO/HMI、NASA/JPL Horizons、ESA Gaia、NASA 系外行星档案馆与 CelesTrak。
 
 **许可协议与强制共同作者署名：** 源代码采用 [**GNU AGPL-3.0-or-later**（含第7条强制共同作者署名条款）](LICENSE)；原创三维模型、交响配乐与文献库采用 [**CC BY-SA 4.0**](LICENSE-ASSETS.md)。任何衍生项目、修改版本或网络部署均须完整保留 [NOTICE](NOTICE) 并明确署名共同作者：**Maksim Maksimovich Kolpakov**（莫斯科物理技术学院科学编程中心，多尔戈普鲁德内）与 **Fedor Maksimovich Kolpakov**（多尔戈普鲁德内第五物理数学中学）。

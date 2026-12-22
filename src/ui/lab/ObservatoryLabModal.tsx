@@ -23,9 +23,11 @@ import {
 } from "../../content/classroomMissions";
 import { exportObservatoryConfigV1 } from "../../domain/importers/parsers";
 import {
+  computeStarSystemHash,
   DEFAULT_STAR_SYSTEM_ID,
   getStarSystemPreset,
 } from "../../data/starSystems";
+import type { EphemerisObsSnapshot } from "../../engine/observability";
 import { defaultImporterRegistry, IMPORT_TEMPLATES } from "../../domain/importers/registry";
 import type { ImportResult } from "../../domain/importers/types";
 import {
@@ -191,6 +193,24 @@ export function ObservatoryLabModal({
 
   const open = state.activeModal === "lab";
   const copy = LAB_COPY[state.locale];
+  const activePresetMeta = useMemo(() => {
+    const preset = getStarSystemPreset(state.activeStarSystemId, state.customStarSystem);
+    return {
+      id: preset.id,
+      hash: computeStarSystemHash(preset).slice(0, 8),
+    };
+  }, [state.activeStarSystemId, state.customStarSystem]);
+  const runtimeSnap = useMemo<EphemerisObsSnapshot | null>(() => {
+    if (!open || typeof window === "undefined") return null;
+    const obsFn = (window as unknown as { __EPHEMERIS_OBS__?: () => EphemerisObsSnapshot })
+      .__EPHEMERIS_OBS__;
+    if (typeof obsFn !== "function") return null;
+    try {
+      return obsFn();
+    } catch {
+      return null;
+    }
+  }, [open, state.labTab]);
 
   const allMissions = useMemo(() => {
     const builtins = BUILTIN_CLASSROOM_MISSIONS.map((m) =>
@@ -348,7 +368,7 @@ export function ObservatoryLabModal({
           <div className="space-y-3.5">
             <p className="text-xs leading-relaxed text-ink-secondary">{copy.importIntro}</p>
 
-            {/* 6 1-click industry templates */}
+            {/* 7 1-click industry templates */}
             <div>
               <div className="mb-1.5 text-[11px] font-semibold tracking-wider text-ink-muted uppercase">
                 {copy.templatesHeading}
@@ -494,6 +514,9 @@ export function ObservatoryLabModal({
                           parseResult.data.missions?.length
                             ? `missions=${parseResult.data.missions.length}`
                             : null,
+                          parseResult.data.starSystem
+                            ? `starSystem=${parseResult.data.starSystem.id} (${parseResult.data.starSystem.planets.length} pl.)`
+                            : null,
                         ]
                           .filter(Boolean)
                           .join(" · ")}
@@ -593,6 +616,24 @@ export function ObservatoryLabModal({
 
         {/* TAB 5: Cinema Recorder (16:9 / 9:16 WebM) */}
         {state.labTab === "record" && <CinemaRecorderTab />}
+
+        <div
+          data-testid="lab-runtime-telemetry"
+          className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-white/10 bg-inset/70 px-3 py-1.5 font-mono-tabular text-[11px] text-ink-secondary"
+        >
+          <span>
+            WebGL2 · AgX ·{" "}
+            <span className="text-cyan">
+              WebGPU:{" "}
+              {runtimeSnap?.render.webgpuGate?.computeReady
+                ? `ready (${runtimeSnap.render.webgpuGate.adapterInfo ?? "hardware"})`
+                : `fallback (${runtimeSnap?.render.webgpuGate?.reason ?? "idle"})`}
+            </span>
+          </span>
+          <span className="text-ink-muted">
+            {activePresetMeta.id} · #{activePresetMeta.hash}
+          </span>
+        </div>
       </div>
     </ModalDialog>
   );
