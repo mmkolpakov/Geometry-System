@@ -1043,12 +1043,12 @@ export const DROPLET_MIRROR_FRAGMENT = /* glsl */ `
     float solarWrap = max(0.0, dot(R, sunD));
     float solarSheen = safePow(solarWrap, 10.0);
     float solarRidge = safePow(max(0.0, dot(N, sunD)), 2.4);
-    vec3 mercuryBase = vec3(0.014, 0.014, 0.015);
-    mercuryBase += limbSkyBounce * (0.48 + 0.52 * solarRidge);
-    mercuryBase += planetBounceTint * planetBroadBounce * 0.52;
-    mercuryBase += vec3(0.56, 0.55, 0.52) * solarSheen * (0.55 + 0.45 * (1.0 - ndv));
+    vec3 mercuryBase = vec3(0.018, 0.018, 0.019);
+    mercuryBase += limbSkyBounce * (0.52 + 0.52 * solarRidge);
+    mercuryBase += planetBounceTint * planetBroadBounce * 0.56;
+    mercuryBase += vec3(0.58, 0.57, 0.54) * solarSheen * (0.57 + 0.45 * (1.0 - ndv));
 
-    vec3 refl = mercuryBase + galaxy * 1.45 + dmStarfield(R, px);
+    vec3 refl = mercuryBase + galaxy * 1.52 + dmStarfield(R, px);
 
     // 3. Glossy Curved-Mirror Reflection of Jupiter / Earth (vivid chrome-mirrored planet, never matte brown or bluish)
     float planetCoverage = 0.0;
@@ -1085,9 +1085,9 @@ export const DROPLET_MIRROR_FRAGMENT = /* glsl */ `
     float fresnel5 = safePow(1.0 - ndv, 5.0);
     float rimPow = safePow(1.0 - ndv, 3.8);
     float sunWrap = smoothstep(-0.35, 0.85, dot(N, sunD));
-    vec3 schlickChrome = mix(vec3(0.88, 0.88, 0.88), vec3(1.0), fresnel5);
-    vec3 neutralChrome = schlickChrome * (0.042 + 0.48 * rimPow * (0.42 + 0.58 * sunWrap) + 0.44 * fresnel5);
-    vec3 warmSunRim = vec3(1.00, 0.94, 0.84) * (0.26 * rimPow * sunWrap * sunWrap);
+    vec3 schlickChrome = mix(vec3(0.90, 0.90, 0.90), vec3(1.0), fresnel5);
+    vec3 neutralChrome = schlickChrome * (0.046 + 0.52 * rimPow * (0.42 + 0.58 * sunWrap) + 0.48 * fresnel5);
+    vec3 warmSunRim = vec3(1.00, 0.94, 0.84) * (0.28 * rimPow * sunWrap * sunWrap);
     vec3 rimSheen = neutralChrome + warmSunRim;
 
     // Pure achromatic distortion-lensed liquid-mercury reflection with hue-preserving radiance ceiling <= 1.10

@@ -36,7 +36,7 @@ export class PhotoidTimeScene implements ISceneController {
   readonly actId = "photoid-time" as const;
   readonly group = new THREE.Group();
   readonly camera: CameraPreset = {
-    pos: [0, 2.4, 7.4],
+    pos: [0, 1.85, 5.5],
     target: [0, 0, 0],
     fov: 44,
     near: 0.1,

@@ -28,9 +28,9 @@ export function HudActStepper() {
   return (
     <footer
       data-hud-role="footer"
-      className="flex flex-wrap items-center justify-between gap-2"
+      className="flex min-w-0 max-w-full flex-wrap items-center justify-between gap-2"
     >
-      <div className="pointer-events-auto flex min-w-0 flex-1 items-center gap-1.5">
+      <div className="pointer-events-auto flex min-w-0 max-w-full flex-1 items-center gap-1">
         <button
           type="button"
           onClick={() => stepAct(-1)}
@@ -45,7 +45,7 @@ export function HudActStepper() {
         <nav
           ref={navRef}
           aria-label={ui.sagaMapTitle}
-          className="obs-bar obs-scroll flex min-w-0 flex-1 items-center gap-1 overflow-x-auto rounded-xl p-1"
+          className="obs-bar obs-scroll flex min-w-0 flex-1 items-center gap-0.5 overflow-x-auto overscroll-contain rounded-xl p-1 touch-pan-x sm:gap-1"
         >
           {OBSERVATORY_ACTS.map((item) => {
             const active = item.id === act;
@@ -56,7 +56,7 @@ export function HudActStepper() {
                 data-testid={`act-${item.id}`}
                 aria-current={active ? "step" : undefined}
                 onClick={() => setAct(item.id)}
-                className={`flex shrink-0 items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs transition ${
+                className={`flex shrink-0 items-center gap-1.5 rounded-lg px-2 py-1.5 text-xs transition sm:px-2.5 ${
                   active
                     ? "bg-amber font-semibold text-canvas"
                     : "text-ink-secondary hover:bg-white/8 hover:text-white"

@@ -31,9 +31,20 @@ export function HudTopBar({ onEnterXR, onExitXR, onToggleGyro }: StereoXRPopover
     >
       {/* Left: Brand + Saga Map */}
       <div className="pointer-events-auto flex min-w-0 items-center gap-1 sm:gap-2">
-        <div className="obs-bar flex min-w-0 items-center gap-1.5 rounded-xl px-1.5 py-1.5 sm:px-3">
-          <span className="truncate font-editorial text-[10px] font-semibold tracking-tighter text-amber sm:text-base sm:tracking-widest">
-            {ui.brand}
+        <div className="obs-bar flex shrink-0 items-center gap-1.5 rounded-xl px-1.5 py-1.5 sm:px-3">
+          <span
+            role="img"
+            aria-label={ui.brand}
+            title={ui.brand}
+            className="shrink-0 font-editorial text-[10px] font-semibold tracking-tighter text-amber sm:text-base sm:tracking-widest"
+          >
+            <span className="hidden whitespace-nowrap sm:inline">{ui.brand}</span>
+            <span
+              aria-hidden="true"
+              className="inline-flex h-5 w-5 items-center justify-center rounded-full border border-amber/70 leading-none sm:hidden"
+            >
+              {ui.brand.charAt(0)}
+            </span>
           </span>
           <span className="hidden h-3.5 w-px bg-white/15 xl:inline-block" />
           <span className="hidden text-xs text-ink-secondary xl:inline">
