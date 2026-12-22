@@ -59,7 +59,6 @@ export function TomokoNarratorPanel() {
   const setActiveHintIdx = (idx: number | null) =>
     setHintState(idx === null ? null : { act, idx });
   const [speaking, setSpeaking] = useState(true);
-  const [voiceNotice, setVoiceNotice] = useState(false);
   const [voiceEnabled, setVoiceEnabled] = useState(
     () => readStringStorage("ephemeris:tomoko:voice") === "1",
   );
@@ -91,36 +90,19 @@ export function TomokoNarratorPanel() {
     return () => window.clearTimeout(t);
   }, [act, depth, activeHintIdx, tomokoOpen, locale]);
 
-  // Show honest notice ONLY if synthesis / audio playback actually fails after user click
-  useEffect(() => {
-    if (voiceEnabled && speech.status === "no-voices" && (!speech.bundledAvailable || activeHintIdx !== null)) {
-      setVoiceEnabled(false);
-      writeStringStorage("ephemeris:tomoko:voice", "0");
-      setVoiceNotice(true);
-      const t = window.setTimeout(() => setVoiceNotice(false), 4500);
-      return () => window.clearTimeout(t);
-    }
-    return undefined;
-  }, [voiceEnabled, speech.status, speech.bundledAvailable, activeHintIdx]);
-
   if (!tomokoOpen) return null;
 
   const isSpeakingNow = speaking || speech.active;
   const toggleVoice = () => {
     const next = !voiceEnabled;
-    setVoiceNotice(false);
-    setVoiceEnabled(next);
-    writeStringStorage("ephemeris:tomoko:voice", next ? "1" : "0");
     if (next) {
       // Synchronous user-gesture invocation works on mobile Safari/Chrome even when getVoices() is initially empty
       const started = speech.speakNow(spokenText);
-      if (!started) {
-        setVoiceEnabled(false);
-        writeStringStorage("ephemeris:tomoko:voice", "0");
-        setVoiceNotice(true);
-        window.setTimeout(() => setVoiceNotice(false), 4500);
-      }
+      setVoiceEnabled(started);
+      writeStringStorage("ephemeris:tomoko:voice", started ? "1" : "0");
     } else {
+      setVoiceEnabled(false);
+      writeStringStorage("ephemeris:tomoko:voice", "0");
       speech.stop();
     }
   };
@@ -248,11 +230,6 @@ export function TomokoNarratorPanel() {
               <Eye size={12} aria-hidden="true" />
               <span>{tomokoUi.showAction}</span>
             </button>
-          )}
-          {voiceNotice && (
-            <p className="mt-1.5 text-[11px] text-amber-bright/90">
-              {tomokoUi.noVoiceHint}
-            </p>
           )}
         </blockquote>
 

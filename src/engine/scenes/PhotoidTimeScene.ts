@@ -116,13 +116,35 @@ export class PhotoidTimeScene implements ISceneController {
     );
     this.starRoot.add(this.starMesh);
 
-    // Stripped white-blue degenerate core remnant revealed briefly when outer solar envelope unbinds
+    // Stripped white-blue degenerate core remnant with Fresnel limb glow
     this.remnantCore = new THREE.Mesh(
       new THREE.SphereGeometry(0.14, 24, 16),
-      new THREE.MeshBasicMaterial({
-        color: new THREE.Color(2.4, 3.2, 4.6),
+      new THREE.ShaderMaterial({
+        vertexShader: /* glsl */ `
+          varying vec3 vNormal;
+          varying vec3 vViewDir;
+          void main() {
+            vec4 mv = modelViewMatrix * vec4(position, 1.0);
+            vNormal = normalize(normalMatrix * normal);
+            vViewDir = normalize(-mv.xyz);
+            gl_Position = projectionMatrix * mv;
+          }
+        `,
+        fragmentShader: /* glsl */ `
+          uniform float uOpacity;
+          varying vec3 vNormal;
+          varying vec3 vViewDir;
+          void main() {
+            float ndv = clamp(abs(dot(normalize(vNormal), normalize(vViewDir))), 0.0, 1.0);
+            float core = pow(ndv, 0.55);
+            float rim = pow(1.0 - ndv, 2.2);
+            vec3 col = mix(vec3(1.4, 2.5, 4.6), vec3(3.2, 3.6, 4.4), core) + vec3(0.8, 1.6, 3.2) * rim;
+            gl_FragColor = vec4(col, uOpacity);
+          }
+        `,
+        uniforms: { uOpacity: { value: 0 } },
         transparent: true,
-        opacity: 0,
+        depthWrite: false,
       }),
     );
     this.remnantCore.visible = false;
@@ -312,9 +334,11 @@ export class PhotoidTimeScene implements ISceneController {
       vertexShader: /* glsl */ `
         attribute vec4 aSeed;
         uniform float uPostCycle;
+        uniform float uPixelRatio;
         varying float vAlpha;
         varying float vHeat;
         varying float vBeam;
+        varying vec2 vScreenDir;
         void main() {
           float theta = aSeed.x * 6.2831853;
           float phi = acos(2.0 * aSeed.y - 1.0);
@@ -333,19 +357,29 @@ export class PhotoidTimeScene implements ISceneController {
           vHeat = clamp(1.0 - uPostCycle * (0.45 + 0.45 * aSeed.w), 0.0, 1.0);
           vAlpha = smoothstep(0.02, 0.14, uPostCycle) * (1.0 - smoothstep(0.68, 1.0, uPostCycle));
           vec4 mv = modelViewMatrix * vec4(pos, 1.0);
-          gl_PointSize = clamp((36.0 * (0.5 + 0.7 * aSeed.z)) / max(1.0, -mv.z), 2.5, 16.0);
-          gl_Position = projectionMatrix * mv;
+          vec4 clip0 = projectionMatrix * mv;
+          vec4 clip1 = projectionMatrix * (modelViewMatrix * vec4(pos + dir * 0.18, 1.0));
+          vec2 sd = (clip1.xy / max(0.001, clip1.w)) - (clip0.xy / max(0.001, clip0.w));
+          float sdLen = length(sd);
+          vScreenDir = sdLen > 1e-4 ? vec2(sd.x, -sd.y) / sdLen : vec2(1.0, 0.0);
+          gl_PointSize = clamp((38.0 * uPixelRatio * (0.5 + 0.7 * aSeed.z)) / max(1.0, -mv.z), 2.5, 22.0 * uPixelRatio);
+          gl_Position = clip0;
         }
       `,
       fragmentShader: /* glsl */ `
         varying float vAlpha;
         varying float vHeat;
         varying float vBeam;
+        varying vec2 vScreenDir;
         void main() {
           vec2 uv = gl_PointCoord - 0.5;
-          float r = length(uv);
-          if (r > 0.5 || vAlpha < 0.01) discard;
-          float core = exp(-r * r * 18.0);
+          float along = dot(uv, vScreenDir);
+          float across = dot(uv, vec2(-vScreenDir.y, vScreenDir.x));
+          // Relativistic velocity-stretched ejecta streak along projected blast trajectory
+          vec2 stretched = vec2(along * 1.1, across * 2.7);
+          float r2 = dot(stretched, stretched);
+          if (r2 > 0.25 || vAlpha < 0.01) discard;
+          float core = exp(-r2 * 18.0);
           vec3 hot = vec3(1.52, 1.46, 1.42);
           vec3 ember = vec3(1.28, 0.50, 0.15);
           vec3 col = mix(ember, hot, vHeat) * vBeam;
@@ -354,6 +388,7 @@ export class PhotoidTimeScene implements ISceneController {
       `,
       uniforms: {
         uPostCycle: { value: 0 },
+        uPixelRatio: { value: 1.0 },
       },
       transparent: true,
       blending: THREE.AdditiveBlending,
@@ -643,7 +678,7 @@ export class PhotoidTimeScene implements ISceneController {
       if (this.remnantCore.visible) {
         const remFade = 1 - THREE.MathUtils.smoothstep(breakoutPhase, 0.65, 1.0);
         this.remnantCore.scale.setScalar(1.0 + breakoutPhase * 1.8);
-        (this.remnantCore.material as THREE.MeshBasicMaterial).opacity = 0.92 * remFade;
+        (this.remnantCore.material as THREE.ShaderMaterial).uniforms.uOpacity.value = 0.92 * remFade;
       }
 
       (this.starCorona.material as THREE.SpriteMaterial).opacity =
@@ -651,10 +686,17 @@ export class PhotoidTimeScene implements ISceneController {
       if (this.starCoronaShell.material instanceof THREE.ShaderMaterial && this.starCoronaShell.material.uniforms.uOpacity) {
         this.starCoronaShell.material.uniforms.uOpacity.value = 0.55 * (1 - starDissolveT);
       }
-      for (const ch of this.starProminences.children) {
-        const pm = (ch as THREE.Mesh).material;
+      if (this.starProminences instanceof THREE.Mesh) {
+        const pm = this.starProminences.material;
         if (pm instanceof THREE.ShaderMaterial && pm.uniforms.uOpacity) {
           pm.uniforms.uOpacity.value = 0.72 * (1 - starDissolveT);
+        }
+      } else {
+        for (const ch of this.starProminences.children) {
+          const pm = (ch as THREE.Mesh).material;
+          if (pm instanceof THREE.ShaderMaterial && pm.uniforms.uOpacity) {
+            pm.uniforms.uOpacity.value = 0.72 * (1 - starDissolveT);
+          }
         }
       }
 
@@ -778,6 +820,10 @@ export class PhotoidTimeScene implements ISceneController {
         accent: true,
       });
     }
+  }
+
+  onResize(dpr: number): void {
+    this.debrisMat.uniforms.uPixelRatio.value = Math.min(dpr, 2);
   }
 
   dispose(ctx: EngineContext): void {

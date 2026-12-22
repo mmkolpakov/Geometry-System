@@ -492,4 +492,14 @@ describe("release provenance, CC0 PBR attribution, and adaptive FPS contracts", 
     // Verify Droplet shader has zero matte grey horizonStripe artifact
     expect(cosmosSrc).not.toContain("float horizonStripe");
   });
+
+  it("enforces v33.26.0 contracts: no redundant TTS notice, single-mesh warp overlay, soft corona edge & Haas-free concert DSP", () => {
+    expect(tomokoPanelSrc).not.toContain("voiceNotice");
+    expect(geomCosmosSrc).not.toContain("private wireMesh");
+    expect(starShaderSrc).toContain("float outerFade = smoothstep(0.0, 0.76, ndv);");
+    // Zero np.roll Haas mono-comb delays on Chinese solo instruments; authentic Bianzhong overtones
+    expect(renderAudioSrc).not.toContain("np.roll(");
+    expect(renderAudioSrc).toContain("f_side = f0 * (2.0 ** (3.0 / 12.0))");
+    expect(renderAudioSrc).toContain("(2.7, 0.34, 2.25)");
+  });
 });

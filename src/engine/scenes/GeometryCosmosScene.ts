@@ -114,7 +114,6 @@ function orientArrowInTangentFrame(
 class WarpMetricOverlay {
   readonly group = new THREE.Group();
   private solidMesh: THREE.Mesh;
-  private wireMesh: THREE.Mesh;
   private shipGroup = new THREE.Group();
   private warpShellMat: THREE.ShaderMaterial;
   private warpPhase = 0;
@@ -137,61 +136,61 @@ class WarpMetricOverlay {
       new THREE.BufferAttribute(new Float32Array(geo.attributes.position.count * 3), 3),
     );
 
+    // Unified single-pass warp metric sheet: slope shading + York heatmap + analytical grid + fwidth height contours (-25,088 tris, -1 DC)
     this.solidMesh = new THREE.Mesh(
-      geo,
-      new THREE.MeshStandardMaterial({
-        vertexColors: true,
-        roughness: 0.58,
-        metalness: 0.18,
-        transparent: true,
-        opacity: 0.82,
-        side: THREE.DoubleSide,
-        polygonOffset: true,
-        polygonOffsetFactor: 1,
-        polygonOffsetUnits: 1,
-      }),
-    );
-    this.wireMesh = new THREE.Mesh(
       geo,
       new THREE.ShaderMaterial({
         vertexShader: /* glsl */ `
           varying vec3 vWorldPos;
+          varying vec3 vWorldNormal;
           varying vec3 vVertColor;
           void main() {
             vVertColor = color;
             vec4 wp = modelMatrix * vec4(position, 1.0);
             vWorldPos = wp.xyz;
+            vWorldNormal = normalize(mat3(modelMatrix) * normal);
             gl_Position = projectionMatrix * viewMatrix * wp;
           }
         `,
         fragmentShader: /* glsl */ `
           varying vec3 vWorldPos;
+          varying vec3 vWorldNormal;
           varying vec3 vVertColor;
           void main() {
             float r = length(vWorldPos.xz);
-            float radialFade = 1.0 - smoothstep(1.95, 3.1, r);
+            float radialFade = 1.0 - smoothstep(2.05, 3.15, r);
             if (radialFade <= 0.004) discard;
+
+            vec3 fN = cross(dFdx(vWorldPos), dFdy(vWorldPos));
+            vec3 n = length(fN) > 1e-6 ? normalize(fN) : normalize(vWorldNormal);
+            float ndl = 0.42 + 0.58 * abs(dot(n, normalize(vec3(0.45, 0.85, 0.35))));
+            vec3 base = vVertColor * ndl;
+
             vec2 minorCoord = vWorldPos.xz * 2.5;
             vec2 majorCoord = vWorldPos.xz * 0.5;
             vec2 minorD = abs(fract(minorCoord - 0.5) - 0.5) / max(vec2(0.0005), fwidth(minorCoord));
             vec2 majorD = abs(fract(majorCoord - 0.5) - 0.5) / max(vec2(0.0005), fwidth(majorCoord));
             float minorLine = 1.0 - min(smoothstep(0.0, 1.25, minorD.x), smoothstep(0.0, 1.25, minorD.y));
             float majorLine = 1.0 - min(smoothstep(0.0, 1.35, majorD.x), smoothstep(0.0, 1.35, majorD.y));
-            float alpha = clamp((minorLine * 0.07 + majorLine * 0.22) * radialFade, 0.0, 0.34);
-            if (alpha < 0.003) discard;
-            vec3 tint = mix(vec3(0.45, 0.82, 1.15), vVertColor * 1.45 + vec3(0.20, 0.35, 0.52), 0.55);
-            gl_FragColor = vec4(tint, alpha);
+
+            float hCoord = vWorldPos.y * 5.2;
+            float hFw = max(0.0005, fwidth(hCoord));
+            float hDist = abs(fract(hCoord - 0.5) - 0.5) / hFw;
+            float contour = (1.0 - smoothstep(0.0, 1.3, hDist)) * (1.0 - smoothstep(0.32, 0.72, hFw));
+
+            vec3 gridTint = mix(vec3(0.45, 0.82, 1.15), vVertColor * 1.45 + vec3(0.20, 0.35, 0.52), 0.55);
+            vec3 col = base + gridTint * (minorLine * 0.14 + majorLine * 0.36 + contour * 0.48);
+            float alpha = clamp((0.68 + majorLine * 0.18 + contour * 0.22) * radialFade, 0.0, 0.90);
+            gl_FragColor = vec4(col, alpha);
           }
         `,
         vertexColors: true,
         transparent: true,
         depthWrite: false,
-        blending: THREE.AdditiveBlending,
         side: THREE.DoubleSide,
       }),
     );
-    this.wireMesh.position.y = 0.006;
-    this.group.add(this.solidMesh, this.wireMesh);
+    this.group.add(this.solidMesh);
 
     const built = buildCurvatureStarship(ctx.assets);
     this.fieldRingsMat = built.coilMaterials;

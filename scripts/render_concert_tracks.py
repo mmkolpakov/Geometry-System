@@ -561,39 +561,47 @@ def synth_guzheng_note(midi: float, dur_s: float, vel: float = 0.65, bend_cents:
 
     body = np.zeros(n, dtype=np.float64)
     if HAS_SCIPY:
-        for fc, q, g in ((210.0, 3.8, 0.72), (465.0, 4.8, 0.58), (1080.0, 5.8, 0.44), (2450.0, 7.5, 0.26)):
+        for fc, q, g in ((180.0, 3.6, 0.74), (320.0, 4.4, 0.60), (900.0, 5.4, 0.44), (2400.0, 7.0, 0.24)):
             sos = _ch_bp_sos(fc, q)
             if sos is not None:
                 body += g * sosfilt(sos, ks)
     t = np.arange(n, dtype=np.float64) / SR
-    shimmer = 0.10 * np.sin(2.0 * np.pi * f0 * 2.0 * t) * np.exp(-t * 2.8)
-    x = 0.68 * ks + 0.48 * body + shimmer
+    # Natural double-string micro-detune (+2.8 cents) instead of synthetic 2nd-harmonic shimmer
+    ks2 = np.interp(np.arange(n) * (2.0 ** (2.8 / 1200.0)), np.arange(n), ks, right=0.0)
+    l_sig = 0.56 * ks + 0.18 * ks2 + 0.48 * body
+    r_sig = 0.56 * ks2 + 0.18 * ks + 0.48 * body
 
-    # Fingernail tortoise-shell pick attack transient
+    # Fingernail tortoise-shell pick attack transient (symmetric on both channels)
     tn = min(int(0.011 * SR), n)
     if tn > 8 and HAS_SCIPY:
         click = rng.standard_normal(tn) * np.exp(-np.arange(tn) / (0.0022 * SR))
         sos_hp = _ch_bp_sos(4200.0, 1.4)
         if sos_hp is not None:
-            x[:tn] += (0.18 + 0.22 * vel) * sosfilt(sos_hp, click)
+            atk = (0.18 + 0.22 * vel) * sosfilt(sos_hp, click)
+            l_sig[:tn] += atk
+            r_sig[:tn] += atk
 
-    # Optional yanyin (left-hand pitch press vibrato)
+    # Optional yanyin (left-hand pitch press vibrato — applied to both channels to preserve stereo pitch lock)
     if abs(bend_cents) > 1.0:
         cents = bend_cents * np.sin(np.pi * np.clip(t / max(0.25, dur * 0.65), 0.0, 1.0)) * np.exp(-t * 1.4)
         ph = 2.0 * np.pi * np.cumsum(f0 * (2.0 ** (cents / 1200.0))) / SR
-        x = 0.80 * x + 0.24 * np.sin(ph) * np.exp(-t * 2.2)
+        bend_wave = 0.24 * np.sin(ph) * np.exp(-t * 2.2)
+        l_sig = 0.80 * l_sig + bend_wave
+        r_sig = 0.80 * r_sig + bend_wave
 
     fi = min(int(0.0015 * SR), n // 4)
     fo = min(int(0.06 * SR), n // 2)
     if fi > 1:
-        x[:fi] *= np.linspace(0.0, 1.0, fi)
+        ramp_in = np.linspace(0.0, 1.0, fi)
+        l_sig[:fi] *= ramp_in
+        r_sig[:fi] *= ramp_in
     if fo > 1:
-        x[-fo:] *= np.cos(np.linspace(0.0, np.pi * 0.5, fo)) ** 1.4
-    x = np.nan_to_num(x, nan=0.0, posinf=0.0, neginf=0.0) * (vel * 0.30)
-    # Subtle natural soundboard stereo width (18-sample Haas spread)
-    r_sig = np.roll(x, 18)
-    r_sig[:18] = 0.0
-    return np.column_stack([x, 0.96 * r_sig])
+        ramp_out = np.cos(np.linspace(0.0, np.pi * 0.5, fo)) ** 1.4
+        l_sig[-fo:] *= ramp_out
+        r_sig[-fo:] *= ramp_out
+    l_sig = np.nan_to_num(l_sig, nan=0.0, posinf=0.0, neginf=0.0) * (vel * 0.30)
+    r_sig = np.nan_to_num(r_sig, nan=0.0, posinf=0.0, neginf=0.0) * (vel * 0.30)
+    return np.column_stack([l_sig, r_sig])
 
 
 def add_guzheng_guazou(bus: np.ndarray, t_start: float, chord_midis: list[float], vel: float = 0.46, pan: float = 0.24, up: bool = True, gain: float = 0.72) -> None:
@@ -620,12 +628,12 @@ def synth_erhu_note(midi: float, prev_midi: float | None, dur_s: float, vel: flo
     f1 = midi_to_hz(midi)
     f0 = midi_to_hz(prev_midi) if prev_midi is not None else f1 * (2.0 ** (-45.0 / 1200.0))
 
-    # Hua-yin expressive portamento slide into pitch over initial 115 ms
-    glide = np.exp(-t / 0.042)
+    # Hua-yin expressive portamento slide into pitch (~78 ms natural legato glide)
+    glide = np.exp(-t / 0.078)
     inst_f = f1 + (f0 - f1) * glide
-    # Delayed warm singing vibrato (5.35 Hz, ~24 cents)
-    vib_env = np.clip((t - 0.16) / 0.28, 0.0, 1.0)
-    inst_f = inst_f * (2.0 ** ((24.0 * vib_env * np.sin(2.0 * np.pi * 5.35 * t)) / 1200.0))
+    # Delayed warm singing vibrato (>=190 ms onset, 5.5 Hz, 15 cents amplitude-coupled)
+    vib_env = np.clip((t - 0.19) / 0.30, 0.0, 1.0)
+    inst_f = inst_f * (2.0 ** ((15.0 * vib_env * np.sin(2.0 * np.pi * 5.5 * t)) / 1200.0))
     phase = 2.0 * np.pi * np.cumsum(inst_f) / SR
 
     # Bowed Helmholtz harmonic spectrum
@@ -652,10 +660,10 @@ def synth_erhu_note(midi: float, prev_midi: float | None, dur_s: float, vel: flo
         if sos_r is not None:
             wave_sig[:bn] += 0.14 * vel * sosfilt(sos_r, rosin)
 
-    # Hexagonal python-skin resonator formant bank
+    # Hexagonal python-skin resonator formant bank (500 / 1200 / 2500 / 3750 Hz)
     shaped = np.zeros(n, dtype=np.float64)
     if HAS_SCIPY:
-        for fc, q, g in ((520.0, 2.8, 0.78), (1280.0, 3.8, 0.64), (2550.0, 5.2, 0.42), (3820.0, 6.8, 0.22)):
+        for fc, q, g in ((500.0, 2.8, 0.78), (1200.0, 3.8, 0.64), (2500.0, 5.2, 0.42), (3750.0, 6.8, 0.20)):
             sos = _ch_bp_sos(fc, q)
             if sos is not None:
                 shaped += g * sosfilt(sos, wave_sig)
@@ -663,9 +671,7 @@ def synth_erhu_note(midi: float, prev_midi: float | None, dur_s: float, vel: flo
     peak = np.max(np.abs(y)) + 1e-12
     y = (y / max(1.0, peak)) * (vel * 0.24)
     y = np.nan_to_num(y, nan=0.0, posinf=0.0, neginf=0.0)
-    r_sig = np.roll(y, 12)
-    r_sig[:12] = 0.0
-    return np.column_stack([y, r_sig])
+    return np.column_stack([y, y])
 
 
 def synth_dizi_note(midi: float, dur_s: float, vel: float = 0.55) -> np.ndarray:
@@ -701,9 +707,7 @@ def synth_dizi_note(midi: float, dur_s: float, vel: float = 0.55) -> np.ndarray:
 
     x = (tone * env + dimo) * (vel * 0.22)
     x = np.nan_to_num(x, nan=0.0, posinf=0.0, neginf=0.0)
-    r_sig = np.roll(x, 10)
-    r_sig[:10] = 0.0
-    return np.column_stack([x, r_sig])
+    return np.column_stack([x, x])
 
 
 def synth_bianzhong_bell(midi: float, dur_s: float, vel: float = 0.45) -> np.ndarray:
@@ -714,11 +718,16 @@ def synth_bianzhong_bell(midi: float, dur_s: float, vel: float = 0.45) -> np.nda
     t = np.arange(n, dtype=np.float64) / SR
     f0 = midi_to_hz(midi)
     x = np.zeros(n, dtype=np.float64)
-    for ratio, amp, decay in ((1.0, 1.0, 1.15), (2.38, 0.48, 1.95), (3.82, 0.28, 2.95), (5.45, 0.14, 4.4)):
+    # Measured Bianzhong bronze modal ratios (1, 2.0, 2.7, 4.1, 5.4) + subtle almond side-strike minor-third overtone
+    for ratio, amp, decay in ((1.0, 1.0, 0.95), (2.0, 0.52, 1.55), (2.7, 0.34, 2.25), (4.1, 0.20, 3.2), (5.4, 0.11, 4.5)):
         f = f0 * ratio
         if f < SR * 0.44:
-            beat = 0.86 + 0.14 * np.cos(2.0 * np.pi * (0.55 + 0.14 * ratio) * t)
+            beat = 0.88 + 0.12 * np.cos(2.0 * np.pi * (0.48 + 0.12 * ratio) * t)
             x += amp * np.exp(-t * decay) * np.sin(2.0 * np.pi * f * t) * beat
+    # Faint sympathetic side-tone (minor 3rd above fundamental) characteristic of Marquis Yi bronze bells
+    f_side = f0 * (2.0 ** (3.0 / 12.0))
+    if f_side < SR * 0.44:
+        x += 0.14 * np.exp(-t * 2.4) * np.sin(2.0 * np.pi * f_side * t)
 
     rng = np.random.default_rng(int(midi * 313) & 0xFFFFFFFF)
     tn = min(int(0.018 * SR), n)
@@ -734,9 +743,7 @@ def synth_bianzhong_bell(midi: float, dur_s: float, vel: float = 0.45) -> np.nda
     if fo > 1:
         rel[-fo:] = np.cos(np.linspace(0.0, np.pi * 0.5, fo)) ** 1.4
     x = np.nan_to_num(x * att * rel, nan=0.0, posinf=0.0, neginf=0.0) * (vel * 0.24)
-    r_sig = np.roll(x, 22)
-    r_sig[:22] = 0.0
-    return np.column_stack([x, r_sig])
+    return np.column_stack([x, x])
 
 
 # ==============================================================================
@@ -912,23 +919,28 @@ def build_hybrid_real_ir(rt60_mid: float, predelay_ms: float, real_ir_rel: str |
     ir_len = int(round((rt60_lo + 0.30) * SR))
     ir = np.zeros((ir_len, 2), dtype=np.float64)
 
-    # Layer 1: Genuine recorded acoustic impulse response (if fetched cleanly)
+    # Layer 1: Genuine recorded acoustic early reflections (4..90 ms window skips direct-path impulse)
     if real_ir_rel is not None:
         try:
             p = download_asset("ir", real_ir_rel)
             real_buf = decode_audio_48k_stereo(p)
-            m = min(real_buf.shape[0], ir_len)
-            real_rms = float(np.sqrt(np.mean(real_buf[:m] ** 2))) + 1e-8
-            fade = np.exp(-np.arange(m, dtype=np.float64) / (rt60_mid * 0.55 * SR))
-            ir[:m] += (real_buf[:m] / real_rms) * fade[:, None] * 0.08
+            er_len = min(real_buf.shape[0], int(0.090 * SR))
+            if er_len > int(0.006 * SR):
+                skip = int(0.004 * SR)
+                er_slice = real_buf[skip:er_len]
+                real_rms = float(np.sqrt(np.mean(er_slice ** 2))) + 1e-8
+                er_win = np.cos(np.linspace(0.0, np.pi * 0.5, er_slice.shape[0])) ** 1.3
+                fade_in = min(int(0.003 * SR), er_slice.shape[0])
+                er_win[:fade_in] *= np.linspace(0.0, 1.0, fade_in)
+                ir[skip:er_len] += (er_slice / real_rms) * er_win[:, None] * 0.085
         except Exception as exc:
             print(f"  [warn] IR fallback for {real_ir_rel}: {exc}")
 
-    # Layer 2: Rich frequency-damped diffuse concert tail (warm bass decay, silky damped highs)
+    # Layer 2: Rich frequency-damped diffuse concert tail (HPF >= 165 Hz keeps sub-bass dry & tight)
     rng = np.random.default_rng(int(20261220 + rt60_mid * 137))
     t = np.arange(ir_len, dtype=np.float64) / SR
     pd_s = predelay_ms / 1000.0
-    onset = np.clip((t - pd_s) / 0.055, 0.0, 1.0)
+    onset = np.clip((t - pd_s) / 0.065, 0.0, 1.0)
     t_rel = np.maximum(0.0, t - pd_s)
     dec_lo = (10.0 ** (-3.0 * t_rel / rt60_lo)) * onset
     dec_mid = (10.0 ** (-3.0 * t_rel / rt60_mid)) * onset
@@ -937,7 +949,7 @@ def build_hybrid_real_ir(rt60_mid: float, predelay_ms: float, real_ir_rel: str |
     for ch in range(2):
         n_raw = rng.standard_normal(ir_len)
         if HAS_SCIPY:
-            sos_lo = butter(4, [42.0 / (SR * 0.5), 240.0 / (SR * 0.5)], btype="band", output="sos")
+            sos_lo = butter(4, [165.0 / (SR * 0.5), 340.0 / (SR * 0.5)], btype="band", output="sos")
             sos_mid = butter(4, [240.0 / (SR * 0.5), 3400.0 / (SR * 0.5)], btype="band", output="sos")
             sos_hi = butter(4, [3400.0 / (SR * 0.5), 14500.0 / (SR * 0.5)], btype="band", output="sos")
             ir[:, ch] += (

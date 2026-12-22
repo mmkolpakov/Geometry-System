@@ -16,6 +16,7 @@ export function createWaveShellMaterial(
     uniforms: {
       uColor: { value: new THREE.Color(color) },
       uOpacity: { value: opacity },
+      uTime: { value: 0 },
     },
     transparent: true,
     depthWrite: false,

@@ -8,7 +8,14 @@ import { ASTRO } from "../../domain/constants";
 import { UI_STRINGS } from "../../content/uiStrings";
 import type { LandmarkStar, ObservatoryState } from "../../state/observatoryStore";
 import { PALETTE } from "../palette";
-import { WAVE_SHELL_FRAGMENT, WAVE_SHELL_VERTEX } from "../shaders";
+import {
+  PHOTOID_DEBRIS_FRAGMENT,
+  PHOTOID_DEBRIS_VERTEX,
+  SHOCK_RING_FRAGMENT,
+  SHOCK_RING_VERTEX,
+  WAVE_SHELL_FRAGMENT,
+  WAVE_SHELL_VERTEX,
+} from "../shaders";
 import type {
   ActEnvironmentConfig,
   CameraPreset,
@@ -91,6 +98,7 @@ export class DarkForestScene implements ISceneController {
         uniforms: {
           uColor: { value: new THREE.Color("#70b8ff") },
           uOpacity: { value: 0.14 },
+          uTime: ctx.uGlobalTime,
         },
         transparent: true,
         depthWrite: false,
@@ -120,6 +128,7 @@ export class DarkForestScene implements ISceneController {
         uniforms: {
           uColor: { value: new THREE.Color("#ffae4a") },
           uOpacity: { value: 0.14 },
+          uTime: ctx.uGlobalTime,
         },
         transparent: true,
         depthWrite: false,
@@ -254,21 +263,36 @@ export class DarkForestScene implements ISceneController {
     this.dx3906BeaconGroup.visible = false;
     this.group.add(this.dx3906BeaconGroup);
 
-    // Post-spell shattered remnant shock halo around destroyed 187J3X1 once radio sphere >= 2070
+    // Post-spell shattered supernova remnant around destroyed 187J3X1 once radio sphere >= 2114
     this.spellRemnantGroup = new THREE.Group();
-    const remRing = new THREE.Mesh(
-      new THREE.TorusGeometry(1.15, 0.045, 10, 48),
-      new THREE.MeshBasicMaterial({ color: "#ff5c38", transparent: true, opacity: 0.78 }),
-    );
-    remRing.rotation.x = Math.PI / 2.6;
-    this.spellShockWaveRing = new THREE.Mesh(
-      new THREE.TorusGeometry(1.65, 0.032, 8, 56),
-      new THREE.MeshBasicMaterial({
-        color: "#ff9a52",
+    const remShell = new THREE.Mesh(
+      new THREE.SphereGeometry(1.18, 28, 20),
+      new THREE.ShaderMaterial({
+        vertexShader: PHOTOID_DEBRIS_VERTEX,
+        fragmentShader: PHOTOID_DEBRIS_FRAGMENT,
+        uniforms: {
+          uTime: ctx.uGlobalTime,
+          uOpacity: { value: 0.72 },
+        },
         transparent: true,
-        opacity: 0.45,
         blending: THREE.AdditiveBlending,
         depthWrite: false,
+        side: THREE.DoubleSide,
+      }),
+    );
+    this.spellShockWaveRing = new THREE.Mesh(
+      new THREE.RingGeometry(0.92, 1.65, 56),
+      new THREE.ShaderMaterial({
+        vertexShader: SHOCK_RING_VERTEX,
+        fragmentShader: SHOCK_RING_FRAGMENT,
+        uniforms: {
+          uOpacity: { value: 0.55 },
+          uColor: { value: new THREE.Color(1.35, 0.65, 0.28) },
+        },
+        transparent: true,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+        side: THREE.DoubleSide,
       }),
     );
     this.spellShockWaveRing.rotation.x = Math.PI / 2;
@@ -277,13 +301,13 @@ export class DarkForestScene implements ISceneController {
         map: ctx.assets.coronaTex,
         color: "#ff7242",
         transparent: true,
-        opacity: 0.72,
+        opacity: 0.68,
         blending: THREE.AdditiveBlending,
         depthWrite: false,
       }),
     );
     remGlow.scale.setScalar(3.4);
-    this.spellRemnantGroup.add(remRing, this.spellShockWaveRing, remGlow);
+    this.spellRemnantGroup.add(remShell, this.spellShockWaveRing, remGlow);
     this.spellRemnantGroup.visible = false;
     this.group.add(this.spellRemnantGroup);
 
@@ -542,8 +566,10 @@ export class DarkForestScene implements ISceneController {
       this.spellRemnantGroup.rotation.z += dt * 0.48;
       const shockCycle = (_elapsed * 0.55) % 1;
       this.spellShockWaveRing.scale.setScalar(0.85 + shockCycle * 1.9);
-      (this.spellShockWaveRing.material as THREE.MeshBasicMaterial).opacity =
-        Math.sin(shockCycle * Math.PI) * 0.62;
+      const shockMat = this.spellShockWaveRing.material;
+      if (shockMat instanceof THREE.ShaderMaterial && shockMat.uniforms.uOpacity) {
+        shockMat.uniforms.uOpacity.value = Math.sin(shockCycle * Math.PI) * 0.62;
+      }
     } else {
       this.spellRemnantGroup.visible = false;
     }

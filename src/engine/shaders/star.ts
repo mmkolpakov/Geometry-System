@@ -226,8 +226,9 @@ export const STAR_CORONA_SHELL_FRAGMENT = /* glsl */ `
 
   void main() {
     float ndv = clamp(abs(dot(safeNormalize(vNormal, vec3(0.0, 0.0, 1.0)), safeNormalize(vViewDir, vec3(0.0, 0.0, 1.0)))), 0.0, 1.0);
-    float outerFade = smoothstep(0.0, 0.58, ndv);
-    float band = outerFade * outerFade * safePow(clamp(1.0 - smoothstep(0.30, 0.96, ndv), 0.0, 1.0), 2.8);
+    // Soft photographic K-corona falloff (eliminates concentric outer-shell ring edge)
+    float outerFade = smoothstep(0.0, 0.76, ndv);
+    float band = safePow(outerFade, 2.6) * safePow(clamp(1.0 - smoothstep(0.24, 0.94, ndv), 0.0, 1.0), 2.4);
     // Radial dipole helmet streamers near solar equator & polar plumes (SOHO/LASCO white-light K-corona)
     float phi = atan(vLocalPos.z, vLocalPos.x);
     float lat = abs(vLocalPos.y);
@@ -270,6 +271,7 @@ export const WAVE_SHELL_VERTEX = /* glsl */ `
 export const WAVE_SHELL_FRAGMENT = /* glsl */ `
   uniform vec3 uColor;
   uniform float uOpacity;
+  uniform float uTime;
   varying vec3 vNormal;
   varying vec3 vViewDir;
 
@@ -279,9 +281,9 @@ export const WAVE_SHELL_FRAGMENT = /* glsl */ `
     float ndv = clamp(abs(dot(safeNormalize(vNormal, vec3(0.0, 0.0, 1.0)), safeNormalize(vViewDir, vec3(0.0, 0.0, 1.0)))), 0.0, 1.0);
     // Razor-thin grazing-angle electromagnetic wavefront: keeps interior deep space pitch-black
     float rim = exp(-9.5 * ndv);
-    float bandPhase = 68.0 * ndv;
-    float bandAa = 1.0 - smoothstep(0.6, 2.4, fwidth(bandPhase));
-    float bands = mix(1.0, 0.72 + 0.28 * cos(bandPhase), bandAa);
+    float bandPhase = 68.0 * ndv - uTime * 2.4;
+    float bandAa = 1.0 - smoothstep(0.6, 2.4, fwidth(68.0 * ndv));
+    float bands = mix(1.0, 0.76 + 0.24 * cos(bandPhase), bandAa);
     float fresnel = safePow(1.0 - ndv, 4.2);
     float alpha = (rim * bands * 0.75 + fresnel * 0.35) * uOpacity;
     if (!gl_FrontFacing) alpha *= 0.35;
