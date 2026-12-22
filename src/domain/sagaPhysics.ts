@@ -242,10 +242,57 @@ export function morrisThorneEmbeddingZ(r: number, throatRadius = 0.55): number {
   return 2 * Math.sqrt(throatRadius * (r - throatRadius));
 }
 
+export const OBSERVABLE_UNIVERSE_MATTER_MASS_KG = 1.5e53;
+export const POCKET_ECOSPHERE_MASS_KG = 5.0;
+
+export interface FiveKgDeficitMetrics {
+  ecosphereMassKg: number;
+  observableUniverseMassKg: number;
+  deltaOmegaFraction: number;
+}
+
+/**
+ * Computes the dimensionless cosmic mass-density deficit introduced by retaining
+ * Cheng Xin's 5-kg sealed ecological sphere inside Mini-Universe No. 647 relative to
+ * the ~1.5e53 kg total matter mass inside the observable horizon.
+ */
+export function evaluateFiveKgDeficit(
+  ecosphereMassKg: number = POCKET_ECOSPHERE_MASS_KG,
+): FiveKgDeficitMetrics {
+  const m = Math.max(0, Number.isFinite(ecosphereMassKg) ? ecosphereMassKg : POCKET_ECOSPHERE_MASS_KG);
+  return {
+    ecosphereMassKg: m,
+    observableUniverseMassKg: OBSERVABLE_UNIVERSE_MATTER_MASS_KG,
+    deltaOmegaFraction: m / OBSERVABLE_UNIVERSE_MATTER_MASS_KG,
+  };
+}
+
+const SUPERSCRIPT_DIGITS: Readonly<Record<string, string>> = {
+  "0": "⁰", "1": "¹", "2": "²", "3": "³", "4": "⁴",
+  "5": "⁵", "6": "⁶", "7": "⁷", "8": "⁸", "9": "⁹",
+  "-": "⁻", "+": "",
+};
+
+/** Formats a dimensionless ΔΩ fraction (e.g. 3.333e-53) as "3.33×10⁻⁵³" directly from numeric state. */
+export function formatDeltaOmegaScientific(deltaOmega: number, digits = 2): string {
+  if (!Number.isFinite(deltaOmega) || deltaOmega <= 0) return "0";
+  const [mantissa, rawExp] = deltaOmega.toExponential(digits).split("e");
+  const expNum = Number.parseInt(rawExp ?? "0", 10);
+  const expSup = String(expNum)
+    .split("")
+    .map((ch) => SUPERSCRIPT_DIGITS[ch] ?? ch)
+    .join("");
+  return `${mantissa}×10${expSup}`;
+}
+
+const DEFAULT_FIVE_KG_DEFICIT = evaluateFiveKgDeficit(POCKET_ECOSPHERE_MASS_KG);
+
 export interface PocketMassLedgerResult {
   massWithdrawnPct: number; // 0 .. 45% hidden in pocket universes
   effectiveOmegaM: number;
   effectiveOmegaK: number;
+  ecosphereMassKg: number;
+  ecosphereDeltaOmega: number;
   track: CosmologyTrack;
   recollapsePreserved: boolean;
 }
@@ -262,6 +309,7 @@ export function evaluatePocketMassLedger(
   const baseOmegaM = 1.28;
   const effectiveOmegaM = baseOmegaM * (1 - pct / 100);
   const omegaL = 0;
+  const eco = DEFAULT_FIVE_KG_DEFICIT;
   const track = integrateCosmology({
     omegaM: effectiveOmegaM,
     omegaL,
@@ -273,6 +321,8 @@ export function evaluatePocketMassLedger(
     massWithdrawnPct: pct,
     effectiveOmegaM,
     effectiveOmegaK: track.omegaK,
+    ecosphereMassKg: eco.ecosphereMassKg,
+    ecosphereDeltaOmega: eco.deltaOmegaFraction,
     track,
     recollapsePreserved: track.fate === "recollapsing",
   };

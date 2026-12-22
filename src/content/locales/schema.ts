@@ -389,6 +389,9 @@ export interface UIStringsSchema {
     planetBlueDx3906: string;
     trisolarisPlanet: string;
     solInCassiopeia: string;
+    naturalSelectionEscape: string;
+    blueSpaceTomb: string;
+    singerFoilVector: string;
   };
   solarBodyNames: Record<SolarBodyId, string>;
   presets: Record<TriplePresetId, string>;

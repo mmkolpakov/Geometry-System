@@ -28,7 +28,10 @@ import {
 } from "../../data/sceneProfiles";
 import {
   evaluatePocketMassLedger,
+  formatDeltaOmegaScientific,
   morrisThorneEmbeddingZ,
+  POCKET_ECOSPHERE_MASS_KG,
+  type PocketMassLedgerResult,
 } from "../../domain/sagaPhysics";
 import type { ObservatoryState } from "../../state/observatoryStore";
 import { PALETTE } from "../palette";
@@ -865,6 +868,7 @@ export class PocketUniverseScene implements ISceneController {
   private lastWithdrawnPct = -1;
   private returnerPulse = 0;
   private cachedRecollapse = true;
+  private cachedLedger: PocketMassLedgerResult = evaluatePocketMassLedger(0);
   private lastFateRecollapse: boolean | null = null;
   private lastViewIsPortal: boolean | null = null;
   private lastShadowX = Number.NaN;
@@ -1876,9 +1880,10 @@ export class PocketUniverseScene implements ISceneController {
         this.returnerPulse = 1.0;
       }
       this.lastWithdrawnPct = state.pocketMassWithdrawnPct;
-      this.cachedRecollapse = evaluatePocketMassLedger(
+      this.cachedLedger = evaluatePocketMassLedger(
         state.pocketMassWithdrawnPct,
-      ).recollapsePreserved;
+      );
+      this.cachedRecollapse = this.cachedLedger.recollapsePreserved;
     }
     this.returnerPulse = Math.max(0, this.returnerPulse - dt * 0.45);
     const recollapsePreserved = this.cachedRecollapse;
@@ -2017,9 +2022,12 @@ export class PocketUniverseScene implements ISceneController {
       this.ecoGroup.getWorldPosition(this.ecoWorldPos);
       this.ecoWorldPos.y += 0.16;
       const ptEco = ctx.projectToScreen(this.ecoWorldPos);
+      const massUnit = UI_STRINGS[state.locale].units.kg;
+      const deltaOmegaLabel = formatDeltaOmegaScientific(this.cachedLedger.ecosphereDeltaOmega, 2);
       labelsOut.push({
         id: "pocket-eco-sphere",
         text: UI_STRINGS[state.locale].sceneLabels.pocketEcoSphere,
+        subtext: `${POCKET_ECOSPHERE_MASS_KG} ${massUnit} · ΔΩ ≈ ${deltaOmegaLabel}`,
         x: ptEco.x,
         y: ptEco.y,
         visible: ptEco.visible,
@@ -2033,6 +2041,7 @@ export class PocketUniverseScene implements ISceneController {
       labelsOut.push({
         id: "pocket-throat",
         text: UI_STRINGS[state.locale].sceneLabels.wormholeThroat,
+        subtext: `Ωₘ = ${this.cachedLedger.effectiveOmegaM.toFixed(2)}`,
         x: ptThroat.x,
         y: ptThroat.y,
         visible: ptThroat.visible,
@@ -2078,6 +2087,9 @@ export class PocketUniverseScene implements ISceneController {
         oakCount,
         layoutHash: POCKET647_LAYOUT_HASH,
         withdrawnPct: state.pocketMassWithdrawnPct,
+        effectiveOmegaM: Number(this.cachedLedger.effectiveOmegaM.toFixed(3)),
+        ecosphereMassKg: this.cachedLedger.ecosphereMassKg,
+        ecosphereDeltaOmega: this.cachedLedger.ecosphereDeltaOmega,
       },
       invariants: [
         {

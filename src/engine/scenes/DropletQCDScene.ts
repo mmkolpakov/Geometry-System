@@ -1443,6 +1443,24 @@ export class DropletQCDScene implements ISceneController {
           visible: fleetScr.visible,
           accent: true,
         });
+        // Diegetic continuity anchor: Natural Selection (heroGroups[0] escape flagship) breaking free during battle
+        if (
+          this.battleSeconds > FIRST_STRIKE * 0.6 &&
+          this.battleSeconds < LAST_STRIKE &&
+          this.fleetHandle.heroGroups[0]?.visible
+        ) {
+          this.tmpLeadPos.copy(this.fleetHandle.heroGroups[0].position);
+          this.tmpLeadPos.y += 0.42;
+          const nsScr = ctx.projectToScreen(this.tmpLeadPos);
+          labelsOut.push({
+            id: "droplet-natural-selection",
+            text: ui.sceneLabels.naturalSelectionEscape,
+            x: nsScr.x,
+            y: nsScr.y,
+            visible: nsScr.visible,
+            accent: true,
+          });
+        }
         const jupScr = ctx.projectToScreen(this.tmpLeadPos.set(9.5, -2.4, -19.5));
         labelsOut.push({
           id: "droplet-jupiter",

@@ -434,6 +434,9 @@ export const RU_STRINGS: UIStringsSchema = {
     planetBlueDx3906: "Планета Голубая (DX3906)",
     trisolarisPlanet: "Трисолярис",
     solInCassiopeia: "Солнце (Кассиопея)",
+    naturalSelectionEscape: "«Естественный отбор» · Вперёд IV",
+    blueSpaceTomb: "«Синее пространство» · 4D-гробница",
+    singerFoilVector: "След броска Певца",
   },
   solarBodyNames: {
     sun: "Солнце",

@@ -189,7 +189,12 @@ export class DimensionsScene implements ISceneController {
   private vaultCore = new THREE.Group();
   private vaultSliceRing: THREE.Mesh;
   private tombRing: THREE.Mesh;
+  private tombEvapRing: THREE.Mesh;
+  private tombEvapMat: THREE.MeshBasicMaterial;
   private blueSpaceMount = new THREE.Group();
+  private singerTrailLine: THREE.Line;
+  private singerTrailMat: THREE.LineBasicMaterial;
+  private singerOriginLocal = new THREE.Vector3(10.8, 2.45, -2.85);
   private sliceMotes: THREE.Points;
   private beltPts: THREE.Points;
   private vaultPhase = 0;
@@ -482,6 +487,22 @@ export class DimensionsScene implements ISceneController {
     tombInnerArc.rotation.set(0.84, 0.78, -0.48);
     this.tombRing.add(tombMidArc, tombInnerArc);
     this.vaultGroup.add(this.tombRing);
+
+    // Book III 4D Tomb "drying puddle" evaporating 4D-bubble horizon ring
+    this.tombEvapMat = new THREE.MeshBasicMaterial({
+      color: "#d99b4e",
+      transparent: true,
+      opacity: 0.34,
+      side: THREE.DoubleSide,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+    });
+    this.tombEvapRing = new THREE.Mesh(
+      new THREE.RingGeometry(2.18, 2.34, 72),
+      this.tombEvapMat,
+    );
+    this.tombEvapRing.rotation.set(0.38, -0.45, 0.18);
+    this.vaultGroup.add(this.tombEvapRing);
 
     this.blueSpaceMount.position.set(-1.72, 0.42, 0.78);
     this.blueSpaceMount.rotation.set(0.08, -0.34, -0.06);
@@ -807,6 +828,31 @@ export class DimensionsScene implements ISceneController {
     this.foilCard.rotation.set(-0.52, 0.24, -0.24);
     this.foilCard.renderOrder = 2;
     this.flatten2DGroup.add(this.foilCard);
+
+    // Singer's incoming ballistic trajectory arc arriving from outer deep space toward the Dual-Vector Foil
+    const singerCurvePts: THREE.Vector3[] = [];
+    const singerCtrl = new THREE.Vector3(8.7, 1.55, -1.35);
+    const singerEnd = new THREE.Vector3(6.2, 0.18, 0);
+    for (let i = 0; i <= 24; i++) {
+      const t = i / 24;
+      const omt = 1 - t;
+      singerCurvePts.push(
+        new THREE.Vector3(
+          omt * omt * this.singerOriginLocal.x + 2 * omt * t * singerCtrl.x + t * t * singerEnd.x,
+          omt * omt * this.singerOriginLocal.y + 2 * omt * t * singerCtrl.y + t * t * singerEnd.y,
+          omt * omt * this.singerOriginLocal.z + 2 * omt * t * singerCtrl.z + t * t * singerEnd.z,
+        ),
+      );
+    }
+    const singerGeo = new THREE.BufferGeometry().setFromPoints(singerCurvePts);
+    this.singerTrailMat = new THREE.LineBasicMaterial({
+      color: "#9b87ff",
+      transparent: true,
+      opacity: 0.52,
+      depthWrite: false,
+    });
+    this.singerTrailLine = new THREE.Line(singerGeo, this.singerTrailMat);
+    this.flatten2DGroup.add(this.singerTrailLine);
     // Frame the outgoing ship as well as the Sun; wave distances stay in system units.
 
     // Hard-sci-fi Halo curvature-drive ship escaping at v = c
@@ -1095,6 +1141,11 @@ export class DimensionsScene implements ISceneController {
         this.vaultCore.rotation.x = this.vaultPhase * 0.45;
         this.vaultCore.scale.setScalar(Math.min(1.0, sliceR * 0.62));
         this.tombRing.rotation.z = this.vaultPhase * 0.08;
+        // 4D Tomb evaporating puddle horizon contracts smoothly as |w| approaches the 3D boundary
+        const puddleScale = 1.0 - Math.min(0.46, Math.abs(state.sliceW) * 0.44);
+        this.tombEvapRing.scale.setScalar(puddleScale);
+        this.tombEvapRing.rotation.z = -this.vaultPhase * 0.12;
+        this.tombEvapMat.opacity = 0.22 + 0.18 * (0.5 + 0.5 * Math.sin(this.vaultPhase * 1.4)) * puddleScale;
         this.blueSpaceMount.position.y = 0.42 + Math.sin(this.vaultPhase * 0.8) * 0.04;
         if (this.droplet4DHull.visible) {
           const pt = ctx.projectToScreen(this.vaultCore.position);
@@ -1105,6 +1156,18 @@ export class DimensionsScene implements ISceneController {
             y: pt.y,
             visible: pt.visible,
             accent: true,
+          });
+        }
+        if (this.vaultGroup.visible && this.blueSpaceMount.visible) {
+          this.blueSpaceMount.getWorldPosition(this.tmpA);
+          this.tmpA.y += 0.34;
+          const bsPt = ctx.projectToScreen(this.tmpA);
+          labelsOut.push({
+            id: "dim-blue-space-tomb",
+            text: ui.sceneLabels.blueSpaceTomb,
+            x: bsPt.x,
+            y: bsPt.y,
+            visible: bsPt.visible,
           });
         }
       }
@@ -1228,6 +1291,23 @@ export class DimensionsScene implements ISceneController {
           visible: foilPt.visible,
           accent: true,
         });
+      }
+      const singerFade = 1 - THREE.MathUtils.smoothstep(f, 0.08, 0.44);
+      this.singerTrailLine.visible = singerFade > 0.02;
+      if (this.singerTrailLine.visible) {
+        this.singerTrailMat.opacity = 0.52 * singerFade;
+        if (f < 0.30) {
+          this.flatten2DGroup.updateMatrixWorld();
+          this.tmpA.copy(this.singerOriginLocal).applyMatrix4(this.flatten2DGroup.matrixWorld);
+          const sPt = ctx.projectToScreen(this.tmpA);
+          labelsOut.push({
+            id: "dim-singer-vector",
+            text: ui.sceneLabels.singerFoilVector,
+            x: sPt.x,
+            y: sPt.y,
+            visible: sPt.visible,
+          });
+        }
       }
     }
   }

@@ -434,6 +434,9 @@ export const EN_STRINGS: UIStringsSchema = {
     planetBlueDx3906: "Planet Blue (DX3906)",
     trisolarisPlanet: "Trisolaris",
     solInCassiopeia: "Sol (Cassiopeia)",
+    naturalSelectionEscape: "Natural Selection · Ahead Four",
+    blueSpaceTomb: "Blue Space · 4D Tomb",
+    singerFoilVector: "Singer's Foil Vector",
   },
   solarBodyNames: {
     sun: "Sun",

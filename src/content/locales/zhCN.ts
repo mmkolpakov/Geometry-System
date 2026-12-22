@@ -433,6 +433,9 @@ export const ZH_CN_STRINGS: UIStringsSchema = {
     planetBlueDx3906: "蓝星 (DX3906)",
     trisolarisPlanet: "三体行星",
     solInCassiopeia: "太阳（仙后座）",
+    naturalSelectionEscape: "“自然选择号”·前进四",
+    blueSpaceTomb: "“蓝色空间号”·四维墓地",
+    singerFoilVector: "歌者二向箔弹道",
   },
   solarBodyNames: {
     sun: "太阳",
