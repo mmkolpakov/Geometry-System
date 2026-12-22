@@ -16,6 +16,7 @@ import {
   TRISOLARIS_OBSERVER_LAT_DEG,
 } from "../../domain/trisolarisSky";
 import { UI_STRINGS } from "../../content/uiStrings";
+import { getLiveSimFrame } from "../../state/liveSimBridge";
 import { useObservatoryStore, type ObservatoryState } from "../../state/observatoryStore";
 import { getCachedGaiaCatalog, subscribeGaiaCatalog } from "../starfieldLoader";
 import {
@@ -151,7 +152,11 @@ export class SurfaceSkyScene implements ISceneController {
   private tmpGalN: [number, number, number] = [0, 1, 0];
   private tmpGalC: [number, number, number] = [0, 0, -1];
   private tmpSolHoriz: [number, number, number] = [0, 1, 0];
-  private surfacePendulumPivots: THREE.Group[] = [];
+  private pendulumGates: { x: number; y: number; z: number }[] = [];
+  private pendulumWiresInstanced!: THREE.InstancedMesh;
+  private pendulumBobsInstanced!: THREE.InstancedMesh;
+  private pendulumsInitialized = false;
+  private readonly tmpPendulumDummy = new THREE.Object3D();
   private pendulumDustSprites: THREE.Sprite[] = [];
   private surfaceSunLights: THREE.DirectionalLight[] = [];
   private desertFillLight: THREE.DirectionalLight;
@@ -778,29 +783,24 @@ export class SurfaceSkyScene implements ISceneController {
         }
         pushGatePart(ironParts, crossbarGeo, 0, 4.15, 0);
 
-        const gateRoot = new THREE.Group();
-        gateRoot.position.set(gx, gy, gz);
-        const pivot = new THREE.Group();
-        pivot.position.set(0, 4.15, 0);
-        const wireL = new THREE.Mesh(wireGeo, ironBronzeMat);
-        wireL.position.set(-0.11, -1.575, 0);
-        const wireR = new THREE.Mesh(wireGeo, ironBronzeMat);
-        wireR.position.set(0.11, -1.575, 0);
-        const bob = new THREE.Mesh(bobGeo, ironBronzeMat);
-        bob.position.y = -3.15;
-        bob.castShadow = true;
-        pivot.add(wireL, wireR, bob);
-        this.surfacePendulumPivots.push(pivot);
+        this.pendulumGates.push({ x: gx, y: gy + 4.15, z: gz });
 
         const dustPuff = new THREE.Sprite(dustPuffMat.clone());
-        dustPuff.position.set(0, 0.62, 0);
+        dustPuff.position.set(gx, gy + 0.62, gz);
         dustPuff.scale.set(1.85, 0.95, 1);
         this.pendulumDustSprites.push(dustPuff);
-
-        gateRoot.add(pivot, dustPuff);
-        monumentGroup.add(gateRoot);
+        monumentGroup.add(dustPuff);
       }
     }
+    dustPuffMat.dispose();
+
+    // Batch all 20 pendulum wires + 10 bobs into 2 InstancedMeshes (30 -> 2 draw calls, -10 shadow draws)
+    this.pendulumWiresInstanced = new THREE.InstancedMesh(wireGeo, ironBronzeMat, this.pendulumGates.length * 2);
+    this.pendulumWiresInstanced.frustumCulled = false;
+    this.pendulumBobsInstanced = new THREE.InstancedMesh(bobGeo, ironBronzeMat, this.pendulumGates.length);
+    this.pendulumBobsInstanced.castShadow = true;
+    this.pendulumBobsInstanced.frustumCulled = false;
+    monumentGroup.add(this.pendulumWiresInstanced, this.pendulumBobsInstanced);
     blk0Geo.dispose();
     blk1Geo.dispose();
     blk2Geo.dispose();
@@ -998,12 +998,13 @@ export class SurfaceSkyScene implements ISceneController {
   ): void {
     const stepDt = state.triplePlaying ? dt * state.tripleSpeed : 0;
     this.surfaceLocalTime += stepDt;
-    const sky = state.sim.sky;
+    const sim = getLiveSimFrame(state.sim);
+    const sky = sim.sky;
     const tempNorm = Math.max(0, Math.min(1, (sky.equilibriumTempK - 165) / 210));
     this.skyDomeMat.uniforms.uTempNorm.value = tempNorm;
 
-    const simReset = state.sim.time < this.lastSimTime - 0.4;
-    this.lastSimTime = state.sim.time;
+    const simReset = sim.time < this.lastSimTime - 0.4;
+    this.lastSimTime = sim.time;
 
     const skyRotationJumped =
       Number.isFinite(this.lastSkyRotations) &&
@@ -1299,22 +1300,45 @@ export class SurfaceSkyScene implements ISceneController {
       .lerp(this.tmpColC.set("#e2b878"), 0.62);
 
     // Dual-cable heavy iron pendulums swing cleanly perpendicular to the crossbar around local X,
-    // with amplitude subtly driven by multi-sun tidal irradiance gradient during Chaotic Eras.
-    const tidalAmp = 0.25 + Math.min(0.24, Math.sqrt(Math.max(0, sky.totalFluxSolar)) * 0.09);
-    const tidalFreq = 0.92 + Math.min(0.36, sky.totalFluxSolar * 0.04);
-    for (let i = 0; i < this.surfacePendulumPivots.length; i++) {
-      const p = this.surfacePendulumPivots[i];
-      const swing = Math.sin(sTime * tidalFreq + i * 0.62) * tidalAmp;
-      p.rotation.x = swing;
-      p.rotation.y = 0;
-      p.rotation.z = 0;
-      const dust = this.pendulumDustSprites[i];
-      if (dust) {
-        const centerLift = 1.0 - Math.min(1.0, Math.abs(swing) / Math.max(0.1, tidalAmp));
-        dust.position.set(0, 0.42 + centerLift * 0.18, Math.sin(swing) * 0.28);
-        dust.scale.set(1.15 + centerLift * 1.05, 0.50 + centerLift * 0.40, 1);
-        (dust.material as THREE.SpriteMaterial).opacity = 0.20 * centerLift;
+    // batched into 2 InstancedMeshes (wires + bobs) with amplitude driven by multi-sun tidal flux.
+    if (stepDt > 0 || !this.pendulumsInitialized) {
+      this.pendulumsInitialized = true;
+      const tidalAmp = 0.25 + Math.min(0.24, Math.sqrt(Math.max(0, sky.totalFluxSolar)) * 0.09);
+      const tidalFreq = 0.92 + Math.min(0.36, sky.totalFluxSolar * 0.04);
+      const dummy = this.tmpPendulumDummy;
+      for (let i = 0; i < this.pendulumGates.length; i++) {
+        const g = this.pendulumGates[i];
+        const swing = Math.sin(sTime * tidalFreq + i * 0.62) * tidalAmp;
+        const sinS = Math.sin(swing);
+        const cosS = Math.cos(swing);
+
+        // Two suspension cables (left/right at +/-0.11 X, center -1.575 along hanging vector)
+        dummy.rotation.set(swing, 0, 0);
+        dummy.scale.set(1, 1, 1);
+        const wireY = g.y - 1.575 * cosS;
+        const wireZ = g.z - 1.575 * sinS;
+        dummy.position.set(g.x - 0.11, wireY, wireZ);
+        dummy.updateMatrix();
+        this.pendulumWiresInstanced.setMatrixAt(i * 2, dummy.matrix);
+        dummy.position.set(g.x + 0.11, wireY, wireZ);
+        dummy.updateMatrix();
+        this.pendulumWiresInstanced.setMatrixAt(i * 2 + 1, dummy.matrix);
+
+        // Heavy bronze bob at -3.15 along hanging vector
+        dummy.position.set(g.x, g.y - 3.15 * cosS, g.z - 3.15 * sinS);
+        dummy.updateMatrix();
+        this.pendulumBobsInstanced.setMatrixAt(i, dummy.matrix);
+
+        const dust = this.pendulumDustSprites[i];
+        if (dust) {
+          const centerLift = 1.0 - Math.min(1.0, Math.abs(swing) / Math.max(0.1, tidalAmp));
+          dust.position.set(g.x, g.y - 4.15 + 0.42 + centerLift * 0.18, g.z + sinS * 0.28);
+          dust.scale.set(1.15 + centerLift * 1.05, 0.50 + centerLift * 0.40, 1);
+          (dust.material as THREE.SpriteMaterial).opacity = 0.20 * centerLift;
+        }
       }
+      this.pendulumWiresInstanced.instanceMatrix.needsUpdate = true;
+      this.pendulumBobsInstanced.instanceMatrix.needsUpdate = true;
     }
   }
 

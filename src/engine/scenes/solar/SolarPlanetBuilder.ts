@@ -4,7 +4,6 @@
  */
 
 import * as THREE from "three";
-import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { ASTRO } from "../../../domain/constants";
 import { hashIndex } from "../../../domain/random";
 import {
@@ -42,7 +41,7 @@ import {
   SATURN_SURFACE_VERTEX,
 } from "../../shaders/planet";
 import { GLSL_SAFE_MATH } from "../../shaders/common";
-import { createSolarProminenceLoops } from "../../shaders/star";
+import { createBatchedProminenceLoops } from "../../prominenceBatch";
 
 const MOON_ORBIT_SEGS = 128;
 const COMET_ORBIT_STEPS = 256;
@@ -192,63 +191,8 @@ export class SolarPlanetBuilder {
     this.applyScaleAndRebuildOrbits(false);
   }
 
-  /**
-   * Merges the per-loop solar prominence tubes into ONE additive mesh (7 draws -> 1).
-   * Each loop's `uSeed` uniform becomes a per-vertex `aSeed` attribute so the animated
-   * strand/pulse phases stay identical; additive blending makes draw order irrelevant.
-   * Falls back to the upstream per-loop group if the shader shape ever changes.
-   */
   private createBatchedProminenceLoops(count: number): THREE.Object3D {
-    const group = createSolarProminenceLoops(ASTRO.SOLAR_TEFF_K, this.ctx.uGlobalTime, count);
-    const loops = group.children.filter((c): c is THREE.Mesh => c instanceof THREE.Mesh);
-    const baseMat = loops[0]?.material;
-    if (loops.length <= 1 || !(baseMat instanceof THREE.ShaderMaterial)) return group;
-
-    const patchedVertex = baseMat.vertexShader
-      .replace("varying vec2 vUv;", "attribute float aSeed;\nvarying vec2 vUv;\nvarying float vSeed;")
-      .replace("vUv = uv;", "vUv = uv;\n    vSeed = aSeed;");
-    const patchedFragment = baseMat.fragmentShader
-      .replace("uniform float uSeed;", "")
-      .replace("varying vec2 vUv;", "varying vec2 vUv;\nvarying float vSeed;")
-      .replace(/uSeed/g, "vSeed");
-    if (
-      patchedVertex === baseMat.vertexShader ||
-      patchedFragment === baseMat.fragmentShader ||
-      !patchedVertex.includes("vSeed = aSeed;") ||
-      !patchedFragment.includes("varying float vSeed;")
-    ) {
-      return group;
-    }
-
-    const geos: THREE.BufferGeometry[] = [];
-    for (const loop of loops) {
-      const mat = loop.material as THREE.ShaderMaterial;
-      const geo = loop.geometry.clone();
-      const seed = (mat.uniforms.uSeed?.value as number) ?? 0;
-      geo.setAttribute(
-        "aSeed",
-        new THREE.Float32BufferAttribute(
-          new Float32Array(geo.attributes.position.count).fill(seed),
-          1,
-        ),
-      );
-      geos.push(geo);
-    }
-    const merged = mergeGeometries(geos, false);
-    for (const g of geos) g.dispose();
-    if (!merged) return group;
-
-    baseMat.vertexShader = patchedVertex;
-    baseMat.fragmentShader = patchedFragment;
-    delete baseMat.uniforms.uSeed;
-    baseMat.needsUpdate = true;
-    for (const loop of loops) {
-      if (loop.material !== baseMat) (loop.material as THREE.Material).dispose();
-      loop.geometry.dispose();
-    }
-    const mergedMesh = new THREE.Mesh(merged, baseMat);
-    mergedMesh.renderOrder = 12;
-    return mergedMesh;
+    return createBatchedProminenceLoops(ASTRO.SOLAR_TEFF_K, this.ctx.uGlobalTime, count);
   }
 
   private buildBodies(): void {

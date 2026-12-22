@@ -1,6 +1,7 @@
 /**
- * Behavioral & geometric regression tests for v33.22.0–v33.23.0 kinematic,
- * 4D Hopf batching, planetary pole alignment, and diurnal-sky invariants.
+ * Behavioral & geometric regression tests for v33.22.0–v33.24.0 kinematic,
+ * 4D Hopf batching, planetary pole alignment, diurnal-sky continuity,
+ * liveSimBridge decoupling, and prominence loop batching invariants.
  */
 import * as THREE from "three";
 import { describe, expect, it } from "vitest";
@@ -8,9 +9,12 @@ import {
   buildHopfFibrationFibers,
   writeHopfFibrationSegments,
 } from "../domain/geometry4d";
+import { getLiveSimFrame, setLiveSimFrame } from "../state/liveSimBridge";
+import { useObservatoryStore } from "../state/observatoryStore";
+import { createBatchedProminenceLoops } from "./prominenceBatch";
 import { getPlanetPoleDirectionScene } from "./scenes/solar/solarConfig";
 
-describe("v33.23.0 behavioral & kinematic invariants", () => {
+describe("v33.23.0–v33.24.0 behavioral & kinematic invariants", () => {
   it("writes zero-allocation Hopf fibration LineSegments matching buildHopfFibrationFibers exactly", () => {
     const angles = { xw: 0.42, yw: -0.31, zw: 0.19, xy: 0.55, yz: -0.22 };
     const lat = 4;
@@ -70,7 +74,6 @@ describe("v33.23.0 behavioral & kinematic invariants", () => {
   });
 
   it("detects only discrete sky rotation jumps (>0.05 rev/frame) and never triggers during smooth diurnal drift", () => {
-    // Models the exact frame-to-frame jump guard used by SurfaceSkyScene
     let lastSkyRotations = Number.NaN;
     let jumpCount = 0;
     const stepFrame = (elapsedRotations: number) => {
@@ -82,15 +85,40 @@ describe("v33.23.0 behavioral & kinematic invariants", () => {
       return jumped;
     };
 
-    // 100 smooth frames advancing 0.004 rev/frame (0.4 full planetary rotations) must trigger 0 jumps
     for (let i = 0; i <= 100; i++) {
       expect(stepFrame(i * 0.004)).toBe(false);
     }
     expect(jumpCount).toBe(0);
 
-    // Explicit seek / stale-sky jump (+0.35 rotations in 1 frame) must trigger exactly 1 reframe
     expect(stepFrame(0.75)).toBe(true);
     expect(jumpCount).toBe(1);
     expect(stepFrame(0.754)).toBe(false);
+  });
+
+  it("batches multi-loop solar prominences into a single merged Mesh with per-vertex aSeed attribute", () => {
+    const obj = createBatchedProminenceLoops(5778, { value: 0 }, 6);
+    expect(obj).toBeInstanceOf(THREE.Mesh);
+    const mesh = obj as THREE.Mesh;
+    const aSeed = mesh.geometry.getAttribute("aSeed");
+    expect(aSeed).toBeDefined();
+    expect(aSeed.count).toBe(mesh.geometry.getAttribute("position").count);
+    const mat = mesh.material as THREE.ShaderMaterial;
+    expect(mat.vertexShader).toContain("vSeed = aSeed;");
+    expect(mat.fragmentShader).toContain("varying float vSeed;");
+    mesh.geometry.dispose();
+    mat.dispose();
+  });
+
+  it("decouples high-rate liveSimBridge frames cleanly from store fallback", () => {
+    const fallback = useObservatoryStore.getState().sim;
+    setLiveSimFrame(null);
+    expect(getLiveSimFrame(fallback)).toBe(fallback);
+
+    const synthetic = { ...fallback, time: fallback.time + 1.25 };
+    setLiveSimFrame(synthetic);
+    expect(getLiveSimFrame(fallback).time).toBeCloseTo(fallback.time + 1.25, 6);
+
+    setLiveSimFrame(null);
+    expect(getLiveSimFrame(fallback)).toBe(fallback);
   });
 });

@@ -22,8 +22,8 @@ describe("v31.0.0 Act 03 Citadel Remaster & Act 04 360° Defect Elimination", ()
     expect(surfaceSrc).toContain("const pyrTiers = 36;");
     expect(surfaceSrc).toContain("const gx = sideSign * THREE.MathUtils.lerp(11.4, 26.2, t);");
     expect(surfaceSrc).toContain("const gz = 5.5;");
-    expect(surfaceSrc).toContain("pivot.position.set(0, 4.15, 0);");
-    expect(surfaceSrc).toContain("bob.position.y = -3.15;");
+    expect(surfaceSrc).toContain("y: gy + 4.15");
+    expect(surfaceSrc).toContain("3.15 * cosS");
     expect(surfaceSrc).toContain("pos: [0, 2.75, 14.2]");
   });
 

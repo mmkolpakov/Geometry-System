@@ -6,17 +6,18 @@ import * as THREE from "three";
 import { UI_STRINGS } from "../../content/uiStrings";
 import { kelvinToLinearRgb } from "../../domain/blackbody";
 import { TRISOLARIS_SPIN_RAD_PER_UNIT } from "../../domain/nbody3d";
+import { getLiveSimFrame } from "../../state/liveSimBridge";
 import {
   useObservatoryStore,
   type ObservatoryState,
 } from "../../state/observatoryStore";
 import { PALETTE } from "../palette";
+import { createBatchedProminenceLoops } from "../prominenceBatch";
 import {
   ATMOSPHERE_RIM_VERTEX,
   POTENTIAL_WELL_FRAGMENT,
   POTENTIAL_WELL_VERTEX,
   TRISOLARIS_ATMO_FRAGMENT,
-  createSolarProminenceLoops,
 } from "../shaders";
 import type {
   ActEnvironmentConfig,
@@ -71,7 +72,7 @@ export class TripleSunsScene implements ISceneController {
   private tripleMeshes: THREE.Mesh[] = [];
   private tripleCoronas: (THREE.Sprite | null)[] = [];
   private tripleCoronaShells: (THREE.Mesh | null)[] = [];
-  private tripleProminences: (THREE.Group | null)[] = [];
+  private tripleProminences: (THREE.Object3D | null)[] = [];
   private tripleLights: (THREE.PointLight | null)[] = [];
   private planetAtmoMat: THREE.ShaderMaterial | null = null;
   private tripleGhostMeshes: THREE.Mesh[] = [];
@@ -122,12 +123,12 @@ export class TripleSunsScene implements ISceneController {
 
       let corona: THREE.Sprite | null = null;
       let coronaShell: THREE.Mesh | null = null;
-      let prominences: THREE.Group | null = null;
+      let prominences: THREE.Object3D | null = null;
       let ptLight: THREE.PointLight | null = null;
       if (isStar) {
         corona = ctx.createCoronaSprite(b.tempK, 3.4, 0.62);
         coronaShell = ctx.createCoronaShell(b.tempK, 1.48);
-        prominences = createSolarProminenceLoops(b.tempK, ctx.uGlobalTime, 4);
+        prominences = createBatchedProminenceLoops(b.tempK, ctx.uGlobalTime, 4);
         mesh.add(corona, coronaShell, prominences);
         ptLight = new THREE.PointLight(new THREE.Color(lr, lg, lb), 3.0, 42, 0.42);
         mesh.add(ptLight);
@@ -380,9 +381,10 @@ export class TripleSunsScene implements ISceneController {
     ctx: EngineContext,
     labelsOut: ScreenLabel[],
   ): void {
+    const sim = getLiveSimFrame(state.sim);
     const timeJumped =
-      state.sim.time < this.lastTripleSimTime ||
-      Math.abs(state.sim.time - this.lastTripleSimTime) > 0.6;
+      sim.time < this.lastTripleSimTime ||
+      Math.abs(sim.time - this.lastTripleSimTime) > 0.6;
     if (
       state.triplePreset !== this.lastTriplePreset ||
       state.perturbationVx !== this.lastTriplePerturbation ||
@@ -392,11 +394,11 @@ export class TripleSunsScene implements ISceneController {
       this.lastTriplePerturbation = state.perturbationVx;
       this.resetTrails();
     }
-    const advanced = state.sim.time > this.lastTripleSimTime + 1e-6;
-    this.lastTripleSimTime = state.sim.time;
+    const advanced = sim.time > this.lastTripleSimTime + 1e-6;
+    this.lastTripleSimTime = sim.time;
 
-    const bodies = state.sim.bodies;
-    const ghosts = state.sim.ghostBodies;
+    const bodies = sim.bodies;
+    const ghosts = sim.ghostBodies;
     let mSum = 0;
     let comX = 0;
     let comY = 0;
@@ -437,7 +439,7 @@ export class TripleSunsScene implements ISceneController {
       const starScale = b.kind === "star" ? b.visualRadius * 1.18 : b.visualRadius;
       mesh.scale.setScalar(starScale);
       if (b.kind === "planet") {
-        mesh.rotation.y = state.sim.time * TRISOLARIS_SPIN_RAD_PER_UNIT;
+        mesh.rotation.y = sim.time * TRISOLARIS_SPIN_RAD_PER_UNIT;
       }
 
       const [lr, lg, lb] =

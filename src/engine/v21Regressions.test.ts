@@ -23,11 +23,11 @@ describe("v21.0.0 regressions", () => {
     expect(darkForestSrc).toContain("this.spellRemnantGroup.rotation.z += dt * 0.48;");
   });
 
-  it("populates SurfaceSkyScene dustVeilGroup and swings pendulums around local X only", () => {
+  it("populates SurfaceSkyScene dustVeilGroup and swings batched pendulums around local X only", () => {
     expect(surfaceSkySrc).toContain("this.dustVeilGroup.add(veil);");
-    expect(surfaceSkySrc).toContain("p.rotation.x = swing;");
-    expect(surfaceSkySrc).toContain("p.rotation.y = 0;");
-    expect(surfaceSkySrc).toContain("p.rotation.z = 0;");
+    expect(surfaceSkySrc).toContain("dummy.rotation.set(swing, 0, 0);");
+    expect(surfaceSkySrc).toContain("pendulumWiresInstanced");
+    expect(surfaceSkySrc).toContain("pendulumBobsInstanced");
   });
 
   it("sets depthWrite: false on PocketUniverseScene portal material", () => {

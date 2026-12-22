@@ -11,6 +11,7 @@ import { computePhotoidImpact, computeTimeDilation } from "../../domain/sagaPhys
 import type { ObservatoryState } from "../../state/observatoryStore";
 import { createGargantuaBlackHole, type GargantuaHandle } from "../shaders/blackHole";
 import { PALETTE } from "../palette";
+import { createBatchedProminenceLoops } from "../prominenceBatch";
 import {
   MACH_WAKE_FRAGMENT,
   MACH_WAKE_VERTEX,
@@ -22,7 +23,6 @@ import {
   SHOCK_RING_VERTEX,
   VACUUM_JET_FRAGMENT,
   VACUUM_JET_VERTEX,
-  createSolarProminenceLoops,
 } from "../shaders";
 import type {
   ActEnvironmentConfig,
@@ -50,7 +50,7 @@ export class PhotoidTimeScene implements ISceneController {
   private starMat: THREE.ShaderMaterial;
   private starCorona: THREE.Sprite;
   private starCoronaShell: THREE.Mesh;
-  private starProminences: THREE.Group;
+  private starProminences: THREE.Object3D;
   private remnantCore: THREE.Mesh;
   private exitJetMesh: THREE.Mesh;
   private exitJetMat: THREE.ShaderMaterial;
@@ -107,7 +107,7 @@ export class PhotoidTimeScene implements ISceneController {
       new THREE.SphereGeometry(0.62, 48, 30),
       this.starMat,
     );
-    this.starProminences = createSolarProminenceLoops(ASTRO.SOLAR_TEFF_K, ctx.uGlobalTime, 6);
+    this.starProminences = createBatchedProminenceLoops(ASTRO.SOLAR_TEFF_K, ctx.uGlobalTime, 6);
     this.starProminences.scale.setScalar(0.62);
     this.starMesh.add(
       this.starCorona,
@@ -718,6 +718,8 @@ export class PhotoidTimeScene implements ISceneController {
       this.clockRoot.visible = true;
       if (this.gargantuaGroup.visible) {
         this.gargantuaHandle.material.uniforms.uTime.value = elapsed;
+        this.gargantuaHandle.material.uniforms.uMaxSteps.value =
+          state.performanceMode === "eco" ? 42 : ctx.isSoftwareRenderer ? 46 : 60;
         // Decouple physical Schwarzschild ISCO disk velocity (~0.56c) from test-clock orbital radius slider
         this.gargantuaHandle.material.uniforms.uBetaMax.value = 0.56;
         this.gargantuaHandle.material.uniforms.uOpacity.value =

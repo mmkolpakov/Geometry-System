@@ -1,10 +1,12 @@
 import { useCallback, useEffect, useMemo, useRef } from "react";
+import { setLiveSimFrame } from "../state/liveSimBridge";
 import { useObservatoryStore } from "../state/observatoryStore";
 import type { WorkerCommand, WorkerEvent } from "../workers/physics.worker";
 
 // Synchronized with single-source-of-truth constants in src/domain/nbody3d.ts (kept inline so nbody3d stays lazy-loaded)
 const TRISOLARIS_STEP_DT = 0.009;
 const TRISOLARIS_STEP_INTERVAL_MS = 24;
+const REACT_SIM_SYNC_INTERVAL_MS = 100;
 
 async function runFallbackEnsemble(): Promise<void> {
   const { runStoneLeighEnsemble } = await import("../domain/nbody3d");
@@ -23,6 +25,7 @@ export function usePhysicsWorker(): PhysicsController {
   const ensembleWorkerRef = useRef<Worker | null>(null);
   const epochRef = useRef<number>(1);
   const inFlightRef = useRef<boolean>(false);
+  const lastReactPushMsRef = useRef<number>(0);
 
   const act = useObservatoryStore((s) => s.act);
 
@@ -38,23 +41,33 @@ export function usePhysicsWorker(): PhysicsController {
         if (msg.type === "state") {
           if (msg.epoch !== epochRef.current) return;
           inFlightRef.current = false;
-          useObservatoryStore.getState().pushSimState(
-            {
-              time: msg.time,
-              bodies: msg.bodies,
-              ghostBodies: msg.ghostBodies,
-              diagnostics: msg.diagnostics,
-              initialEnergy: msg.initialEnergy,
-              energyDrift: msg.energyDrift,
-              angularDrift: msg.angularDrift,
-              twinRms: msg.twinRms,
-              lyapunovEst: msg.lyapunovEst,
-              sky: msg.sky,
-            },
-            msg.poincare,
-            msg.shapePoint,
-            msg.time === 0,
-          );
+          const frame = {
+            time: msg.time,
+            bodies: msg.bodies,
+            ghostBodies: msg.ghostBodies,
+            diagnostics: msg.diagnostics,
+            initialEnergy: msg.initialEnergy,
+            energyDrift: msg.energyDrift,
+            angularDrift: msg.angularDrift,
+            twinRms: msg.twinRms,
+            lyapunovEst: msg.lyapunovEst,
+            sky: msg.sky,
+          };
+          setLiveSimFrame(frame);
+          const nowMs = typeof performance !== "undefined" ? performance.now() : Date.now();
+          const mustFlush =
+            msg.time === 0 ||
+            Boolean(msg.poincare) ||
+            nowMs - lastReactPushMsRef.current >= REACT_SIM_SYNC_INTERVAL_MS;
+          if (mustFlush) {
+            lastReactPushMsRef.current = nowMs;
+            useObservatoryStore.getState().pushSimState(
+              frame,
+              msg.poincare,
+              msg.shapePoint,
+              msg.time === 0,
+            );
+          }
         } else if (msg.type === "ensemble") {
           useObservatoryStore.setState({
             ensembleResult: msg.result,
@@ -81,6 +94,8 @@ export function usePhysicsWorker(): PhysicsController {
     const s = useObservatoryStore.getState();
     const nextEpoch = ++epochRef.current;
     inFlightRef.current = false;
+    lastReactPushMsRef.current = 0;
+    setLiveSimFrame(null);
     w.postMessage({
       type: "init",
       epoch: nextEpoch,

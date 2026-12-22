@@ -26,6 +26,7 @@ export const GARGANTUA_RAYMARCH_FRAGMENT = /* glsl */ `
   uniform float uBetaMax;
   uniform float uOpacity;
   uniform float uProxyRadius;
+  uniform int uMaxSteps;
   uniform sampler2D uStarEnvMap;
   uniform float uHasStarEnv;
   varying vec3 vLocalPos;
@@ -156,6 +157,7 @@ export const GARGANTUA_RAYMARCH_FRAGMENT = /* glsl */ `
     float minR = 10.0;
 
     for (int i = 0; i < MAX_STEPS; i++) {
+      if (i >= uMaxSteps) break;
       float r = length(pos);
       minR = min(minR, r);
       if (r < rs) {
@@ -246,6 +248,7 @@ export function createGargantuaBlackHole(
       uBetaMax: { value: 0.58 },
       uOpacity: { value: 1.0 },
       uProxyRadius: { value: proxyRadius },
+      uMaxSteps: { value: isSoftware ? 46 : 60 },
       uStarEnvMap: { value: starEnvMap },
       uHasStarEnv: { value: starEnvMap?.image ? 1 : 0 },
     },

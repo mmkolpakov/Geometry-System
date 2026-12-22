@@ -55,7 +55,7 @@ const MAX_DPR = 1.5;
 const PASSIVE_LISTENER: AddEventListenerOptions = { passive: true };
 /** removeEventListener only honours `capture`; this matches the passive registrations above. */
 const PASSIVE_REMOVE: EventListenerOptions = { capture: false };
-const APP_VERSION = "33.23.0";
+const APP_VERSION = "33.24.0";
 const MAX_RENDER_PIXELS_HW = 2_600_000;
 const MAX_RENDER_PIXELS_SW = 1_200_000;
 const FRAME_RING_LEN = 60;
@@ -744,7 +744,13 @@ export class ObservatoryEngine {
     const start = () => {
       this.preloadTimer = null;
       this.preloadUsesIdleCallback = false;
-      if (!this.disposed) void this.preloadAct(nextAct).catch(() => {});
+      if (!this.disposed) {
+        if (nextAct === "pocket-universe") {
+          // Pre-warm pastoral PMREM cubemap during idle time to eliminate first-switch hitch into Act 09
+          this.assets.getPastoralEnvMap(this.renderer);
+        }
+        void this.preloadAct(nextAct).catch(() => {});
+      }
     };
     // Defer to an idle period so background scene imports never interrupt camera drags or UI clicks.
     const idleWindow = window as Window & {

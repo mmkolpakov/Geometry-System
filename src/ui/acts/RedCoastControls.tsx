@@ -90,15 +90,12 @@ export function RedCoastControls({
   const {
     locale,
     solarEra,
-    solarYears,
     solarPhysicalScale,
     showSolarOrbits,
     solarSpeed,
     solarFramePreset,
     selectedSolarBody,
     lightPulseActive,
-    lightPulseHours,
-    spacecraft,
     orbitals,
     setSolarTimeline,
     patch,
@@ -108,15 +105,12 @@ export function RedCoastControls({
     useShallow((s) => ({
       locale: s.locale,
       solarEra: s.solarEra,
-      solarYears: s.solarYears,
       solarPhysicalScale: s.solarPhysicalScale,
       showSolarOrbits: s.showSolarOrbits,
       solarSpeed: s.solarSpeed,
       solarFramePreset: s.solarFramePreset,
       selectedSolarBody: s.selectedSolarBody,
       lightPulseActive: s.lightPulseActive,
-      lightPulseHours: s.lightPulseHours,
-      spacecraft: s.spacecraft,
       orbitals: s.orbitals,
       setSolarTimeline: s.setSolarTimeline,
       patch: s.patch,
@@ -127,19 +121,14 @@ export function RedCoastControls({
 
   const ui = UI_STRINGS[locale];
   const [activeStripId, setActiveStripId] = useState<string | null>(null);
-  const eraTargets: readonly string[] = [
-    ...TARGET_ORDER,
-    ...(solarEra === "real-2026" ? REAL_2026_TARGETS : []),
-    ...(solarEra === "crisis-deterrence" ? CRISIS_TARGETS : []),
-    ...(solarEra === "bunker-era" ? BUNKER_TARGETS : []),
-  ];
-  const quantizedSolarYears = Math.round(solarYears * 20) / 20;
-  const earthSnap = useMemo(
-    () =>
-      systemSnapshot("solar", quantizedSolarYears).bodies.find(
-        (b) => b.id === "earth",
-      ),
-    [quantizedSolarYears],
+  const eraTargets = useMemo<readonly string[]>(
+    () => [
+      ...TARGET_ORDER,
+      ...(solarEra === "real-2026" ? REAL_2026_TARGETS : []),
+      ...(solarEra === "crisis-deterrence" ? CRISIS_TARGETS : []),
+      ...(solarEra === "bunker-era" ? BUNKER_TARGETS : []),
+    ],
+    [solarEra],
   );
 
   const resolveEraFallbackBody = (nextEra: SolarEra): string | undefined => {
@@ -159,26 +148,7 @@ export function RedCoastControls({
     <div className="space-y-3">
       {/* Solar System Era Switcher */}
       <div className="obs-card space-y-1.5 rounded-xl p-2.5">
-        <div className="flex flex-col gap-0.5 text-xs text-ink-secondary">
-          <div className="flex items-center justify-between gap-2">
-            <span>{ui.solarEraLabel}</span>
-            <span className="font-mono-tabular text-[11px] text-cyan">
-              {solarDate(solarYears).toISOString().slice(0, 10)}
-            </span>
-          </div>
-          <span
-            data-testid="solar-era-badge"
-            className="font-mono-tabular text-[11px] leading-snug text-amber"
-          >
-            {Math.abs(2000 + solarYears - 2026.95) < 1.2 && solarEra === "real-2026"
-              ? ui.solarEras[solarEra].badge
-              : locale === "ru"
-                ? `${Math.round(2000 + solarYears)} г. · ${ui.solarEras[solarEra].short}`
-                : locale === "zh-CN"
-                  ? `${Math.round(2000 + solarYears)} 年 · ${ui.solarEras[solarEra].short}`
-                  : `${Math.round(2000 + solarYears)} CE · ${ui.solarEras[solarEra].short}`}
-          </span>
-        </div>
+        <SolarTimelineHeader locale={locale} solarEra={solarEra} />
         <div className="grid grid-cols-3 gap-1">
           {SOLAR_ERAS_META.map(({ id, testId }) => {
             const active = solarEra === id;
@@ -204,26 +174,10 @@ export function RedCoastControls({
             );
           })}
         </div>
-        <SliderControl
-          label={locale === "ru" ? "Год" : locale === "zh-CN" ? "年份" : "Year"}
-          valueText={
-            locale === "ru"
-              ? `${Math.round(2000 + solarYears)} г.`
-              : locale === "zh-CN"
-                ? `${Math.round(2000 + solarYears)} 年`
-                : `${Math.round(2000 + solarYears)} CE`
-          }
-          min={2000}
-          max={2420}
-          step={1}
-          value={Math.max(2000, Math.min(2420, Math.round(2000 + solarYears)))}
-          onChange={(ceYear) => {
-            const nextYears = ceYear - 2000;
-            const nextEra = solarEraForYears(nextYears) as SolarEra;
-            const fallbackBody =
-              nextEra !== solarEra ? resolveEraFallbackBody(nextEra) : undefined;
-            setSolarTimeline(nextYears, nextEra, fallbackBody);
-          }}
+        <SolarYearSlider
+          locale={locale}
+          solarEra={solarEra}
+          resolveEraFallbackBody={resolveEraFallbackBody}
         />
       </div>
 
@@ -494,79 +448,10 @@ export function RedCoastControls({
         </div>
       </details>
 
-      {lightPulseActive && (
-        <div className="obs-card flex items-center justify-between rounded-xl px-3 py-1.5 font-mono-tabular text-xs">
-          <span className="text-cyan">c · Δt = {lightPulseHours.toFixed(1)} {ui.units.h}</span>
-          <span className="text-amber">
-            {(lightPulseHours * ASTRO.AU_PER_LIGHT_HOUR).toFixed(1)} {ui.units.au}
-          </span>
-        </div>
-      )}
+      <LightPulseBanner locale={locale} />
 
-      {/* Voyager 1 / 2 & New Horizons Deep-Space Probe Cards (synchronized propagation) */}
-      {spacecraft.length > 0 && (
-        <div className="space-y-1.5">
-          {depth !== "L1" && (
-            <div className="text-[11px] text-ink-muted">{ui.probeEpochBadge}</div>
-          )}
-          <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-3 md:grid-cols-1 lg:grid-cols-3">
-            {spacecraft.map((sc) => {
-              const prop = propagateDeepSpaceProbe(sc, solarYears);
-              const earthPos = earthSnap?.position;
-              const earthLightHours = earthPos
-                ? Math.hypot(
-                    prop.positionAu.x - earthPos.x,
-                    prop.positionAu.y - earthPos.y,
-                    prop.positionAu.z - earthPos.z,
-                  ) / ASTRO.AU_PER_LIGHT_HOUR
-                : prop.lightHours;
-              const isOneLightDay = sc.id === "voyager-1" && earthLightHours >= 24;
-              const selected = selectedSolarBody === sc.id;
-              return (
-                <button
-                  key={sc.id}
-                  type="button"
-                  data-testid={`sc-card-${sc.id}`}
-                  aria-pressed={selected}
-                  onClick={() => {
-                    patch({ selectedSolarBody: sc.id });
-                    requestFlyToSelected();
-                  }}
-                  className={`min-w-0 overflow-hidden rounded-xl border px-2 py-1.5 text-left transition ${
-                    selected
-                      ? "border-amber/75 bg-amber/12"
-                      : "border-white/10 bg-white/4 hover:border-white/25 hover:bg-white/8"
-                  }`}
-                >
-                  <div
-                    title={sc.name[locale]}
-                    className="truncate text-[11px] font-medium text-ink-primary"
-                  >
-                    {sc.name[locale]}
-                  </div>
-                  <div className="mt-0.5 font-mono-tabular text-xs text-cyan">
-                    {prop.distanceAu.toFixed(1)} {ui.units.au}
-                  </div>
-                  <div className="flex flex-wrap items-center justify-between gap-x-1 gap-y-0.5 font-mono-tabular text-[11px] text-ink-muted">
-                    <span>
-                      {prop.lightHours.toFixed(1)} {ui.units.lh}
-                    </span>
-                    {isOneLightDay && (
-                      <span
-                        data-testid="voyager-1ld-badge"
-                        title={ui.probeEpochBadge}
-                        className="whitespace-nowrap rounded bg-amber/20 px-1 py-0.5 text-[9.5px] font-semibold leading-none text-amber-bright"
-                      >
-                        {ui.voyagerOneLightDayBadge}
-                      </span>
-                    )}
-                  </div>
-                </button>
-              );
-            })}
-          </div>
-        </div>
-      )}
+      {/* Voyager 1 / 2 & New Horizons Deep-Space Probe Cards (isolated subscriber) */}
+      <DeepSpaceProbeCards locale={locale} depth={depth} />
 
       {orbitals && depth === "L3" && (
         <div className="obs-card rounded-xl px-3 py-2 text-xs text-ink-secondary">
@@ -575,6 +460,187 @@ export function RedCoastControls({
           </span>
         </div>
       )}
+    </div>
+  );
+}
+
+function SolarTimelineHeader({
+  locale,
+  solarEra,
+}: {
+  locale: "ru" | "en" | "zh-CN";
+  solarEra: SolarEra;
+}) {
+  const solarYears = useObservatoryStore((s) => s.solarYears);
+  const ui = UI_STRINGS[locale];
+  return (
+    <div className="flex flex-col gap-0.5 text-xs text-ink-secondary">
+      <div className="flex items-center justify-between gap-2">
+        <span>{ui.solarEraLabel}</span>
+        <span className="font-mono-tabular text-[11px] text-cyan">
+          {solarDate(solarYears).toISOString().slice(0, 10)}
+        </span>
+      </div>
+      <span
+        data-testid="solar-era-badge"
+        className="font-mono-tabular text-[11px] leading-snug text-amber"
+      >
+        {Math.abs(2000 + solarYears - 2026.95) < 1.2 && solarEra === "real-2026"
+          ? ui.solarEras[solarEra].badge
+          : locale === "ru"
+            ? `${Math.round(2000 + solarYears)} г. · ${ui.solarEras[solarEra].short}`
+            : locale === "zh-CN"
+              ? `${Math.round(2000 + solarYears)} 年 · ${ui.solarEras[solarEra].short}`
+              : `${Math.round(2000 + solarYears)} CE · ${ui.solarEras[solarEra].short}`}
+      </span>
+    </div>
+  );
+}
+
+function SolarYearSlider({
+  locale,
+  solarEra,
+  resolveEraFallbackBody,
+}: {
+  locale: "ru" | "en" | "zh-CN";
+  solarEra: SolarEra;
+  resolveEraFallbackBody: (nextEra: SolarEra) => string | undefined;
+}) {
+  const ceYearRounded = useObservatoryStore((s) => Math.round(2000 + s.solarYears));
+  const setSolarTimeline = useObservatoryStore((s) => s.setSolarTimeline);
+  return (
+    <SliderControl
+      label={locale === "ru" ? "Год" : locale === "zh-CN" ? "年份" : "Year"}
+      valueText={
+        locale === "ru"
+          ? `${ceYearRounded} г.`
+          : locale === "zh-CN"
+            ? `${ceYearRounded} 年`
+            : `${ceYearRounded} CE`
+      }
+      min={2000}
+      max={2420}
+      step={1}
+      value={Math.max(2000, Math.min(2420, ceYearRounded))}
+      onChange={(ceYear) => {
+        const nextYears = ceYear - 2000;
+        const nextEra = solarEraForYears(nextYears) as SolarEra;
+        const fallbackBody =
+          nextEra !== solarEra ? resolveEraFallbackBody(nextEra) : undefined;
+        setSolarTimeline(nextYears, nextEra, fallbackBody);
+      }}
+    />
+  );
+}
+
+function LightPulseBanner({ locale }: { locale: "ru" | "en" | "zh-CN" }) {
+  const { lightPulseActive, lightPulseHours } = useObservatoryStore(
+    useShallow((s) => ({
+      lightPulseActive: s.lightPulseActive,
+      lightPulseHours: s.lightPulseHours,
+    })),
+  );
+  if (!lightPulseActive) return null;
+  const ui = UI_STRINGS[locale];
+  return (
+    <div className="obs-card flex items-center justify-between rounded-xl px-3 py-1.5 font-mono-tabular text-xs">
+      <span className="text-cyan">
+        c · Δt = {lightPulseHours.toFixed(1)} {ui.units.h}
+      </span>
+      <span className="text-amber">
+        {(lightPulseHours * ASTRO.AU_PER_LIGHT_HOUR).toFixed(1)} {ui.units.au}
+      </span>
+    </div>
+  );
+}
+
+function DeepSpaceProbeCards({
+  locale,
+  depth,
+}: {
+  locale: "ru" | "en" | "zh-CN";
+  depth: DepthLevel;
+}) {
+  const { quantizedSolarYears, spacecraft, selectedSolarBody, patch, requestFlyToSelected } =
+    useObservatoryStore(
+      useShallow((s) => ({
+        quantizedSolarYears: Math.round(s.solarYears * 20) / 20,
+        spacecraft: s.spacecraft,
+        selectedSolarBody: s.selectedSolarBody,
+        patch: s.patch,
+        requestFlyToSelected: s.requestFlyToSelected,
+      })),
+    );
+  const earthSnap = useMemo(
+    () =>
+      systemSnapshot("solar", quantizedSolarYears).bodies.find(
+        (b) => b.id === "earth",
+      ),
+    [quantizedSolarYears],
+  );
+  if (spacecraft.length === 0) return null;
+  const ui = UI_STRINGS[locale];
+  return (
+    <div className="space-y-1.5">
+      {depth !== "L1" && (
+        <div className="text-[11px] text-ink-muted">{ui.probeEpochBadge}</div>
+      )}
+      <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-3 md:grid-cols-1 lg:grid-cols-3">
+        {spacecraft.map((sc) => {
+          const prop = propagateDeepSpaceProbe(sc, quantizedSolarYears);
+          const earthPos = earthSnap?.position;
+          const earthLightHours = earthPos
+            ? Math.hypot(
+                prop.positionAu.x - earthPos.x,
+                prop.positionAu.y - earthPos.y,
+                prop.positionAu.z - earthPos.z,
+              ) / ASTRO.AU_PER_LIGHT_HOUR
+            : prop.lightHours;
+          const isOneLightDay = sc.id === "voyager-1" && earthLightHours >= 24;
+          const selected = selectedSolarBody === sc.id;
+          return (
+            <button
+              key={sc.id}
+              type="button"
+              data-testid={`sc-card-${sc.id}`}
+              aria-pressed={selected}
+              onClick={() => {
+                patch({ selectedSolarBody: sc.id });
+                requestFlyToSelected();
+              }}
+              className={`min-w-0 overflow-hidden rounded-xl border px-2 py-1.5 text-left transition ${
+                selected
+                  ? "border-amber/75 bg-amber/12"
+                  : "border-white/10 bg-white/4 hover:border-white/25 hover:bg-white/8"
+              }`}
+            >
+              <div
+                title={sc.name[locale]}
+                className="truncate text-[11px] font-medium text-ink-primary"
+              >
+                {sc.name[locale]}
+              </div>
+              <div className="mt-0.5 font-mono-tabular text-xs text-cyan">
+                {prop.distanceAu.toFixed(1)} {ui.units.au}
+              </div>
+              <div className="flex flex-wrap items-center justify-between gap-x-1 gap-y-0.5 font-mono-tabular text-[11px] text-ink-muted">
+                <span>
+                  {prop.lightHours.toFixed(1)} {ui.units.lh}
+                </span>
+                {isOneLightDay && (
+                  <span
+                    data-testid="voyager-1ld-badge"
+                    title={ui.probeEpochBadge}
+                    className="whitespace-nowrap rounded bg-amber/20 px-1 py-0.5 text-[9.5px] font-semibold leading-none text-amber-bright"
+                  >
+                    {ui.voyagerOneLightDayBadge}
+                  </span>
+                )}
+              </div>
+            </button>
+          );
+        })}
+      </div>
     </div>
   );
 }
