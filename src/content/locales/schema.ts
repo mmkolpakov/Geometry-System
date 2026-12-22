@@ -200,6 +200,8 @@ export interface UIStringsSchema {
   scaleOverview: string;
   scalePhysical: string;
   lightPulse: string;
+  starSystemPresetLabel: string;
+  starSystemCustomTag: string;
   solarEraLabel: string;
   solarEras: Record<
     "real-2026" | "crisis-deterrence" | "bunker-era",

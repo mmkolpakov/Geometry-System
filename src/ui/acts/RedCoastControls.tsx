@@ -2,6 +2,13 @@ import { Radio } from "lucide-react";
 import { useMemo, useState } from "react";
 import { useShallow } from "zustand/react/shallow";
 import { UI_STRINGS } from "../../content/uiStrings";
+import {
+  computeStarSystemHash,
+  getStarSystemPreset,
+  listStarSystemPresets,
+  SOLAR_SYSTEM_PRESET,
+  SOLAR_SYSTEM_PRESET_HASH,
+} from "../../data/starSystems";
 import { ASTRO, SOLAR_ERA_DEFAULT_YEARS, solarEraForYears } from "../../domain/constants";
 import {
   PLANET_MOON_COUNTS_2026,
@@ -97,7 +104,10 @@ export function RedCoastControls({
     selectedSolarBody,
     lightPulseActive,
     orbitals,
+    activeStarSystemId,
+    customStarSystem,
     setSolarTimeline,
+    setActiveStarSystem,
     patch,
     requestFlyToSelected,
     requestSolarFrame,
@@ -112,7 +122,10 @@ export function RedCoastControls({
       selectedSolarBody: s.selectedSolarBody,
       lightPulseActive: s.lightPulseActive,
       orbitals: s.orbitals,
+      activeStarSystemId: s.activeStarSystemId,
+      customStarSystem: s.customStarSystem,
       setSolarTimeline: s.setSolarTimeline,
+      setActiveStarSystem: s.setActiveStarSystem,
       patch: s.patch,
       requestFlyToSelected: s.requestFlyToSelected,
       requestSolarFrame: s.requestSolarFrame,
@@ -121,6 +134,61 @@ export function RedCoastControls({
 
   const ui = UI_STRINGS[locale];
   const [activeStripId, setActiveStripId] = useState<string | null>(null);
+  const activePreset = useMemo(
+    () => getStarSystemPreset(activeStarSystemId, customStarSystem),
+    [activeStarSystemId, customStarSystem],
+  );
+  const isCanonicalSolar = useMemo(
+    () =>
+      activePreset.id === SOLAR_SYSTEM_PRESET.id &&
+      computeStarSystemHash(activePreset) === SOLAR_SYSTEM_PRESET_HASH,
+    [activePreset],
+  );
+  const starSystemOptions = useMemo(() => {
+    const builtins = listStarSystemPresets();
+    if (!customStarSystem) {
+      return builtins.map((p) => ({ id: p.id, label: p.name[locale] }));
+    }
+    const replacesBuiltin = builtins.some((b) => b.id === customStarSystem.id);
+    const base = builtins.map((p) =>
+      p.id === customStarSystem.id
+        ? { id: p.id, label: `${customStarSystem.name[locale]} (${ui.starSystemCustomTag})` }
+        : { id: p.id, label: p.name[locale] },
+    );
+    if (!replacesBuiltin) {
+      base.push({
+        id: customStarSystem.id,
+        label: `${customStarSystem.name[locale]} (${ui.starSystemCustomTag})`,
+      });
+    }
+    return base;
+  }, [customStarSystem, locale, ui.starSystemCustomTag]);
+
+  const presetBodyOptions = useMemo(() => {
+    if (isCanonicalSolar) return null;
+    const items: { id: string; label: string }[] = [];
+    const majorIds = new Set<string>();
+    for (const s of activePreset.stars) items.push({ id: s.id, label: s.name });
+    for (const p of activePreset.planets) {
+      if (p.category === "major") {
+        majorIds.add(p.id);
+        items.push({ id: p.id, label: p.name });
+      }
+    }
+    for (const m of activePreset.moons) {
+      if (majorIds.has(m.parentId)) items.push({ id: m.id, label: m.id });
+    }
+    return items;
+  }, [isCanonicalSolar, activePreset]);
+
+  const primaryStarId = activePreset.stars[0]?.id ?? "sun";
+  const focusPlanetId =
+    activePreset.framePresets.earth.bodyId ??
+    activePreset.planets[0]?.id ??
+    primaryStarId;
+  const focusPlanetName =
+    activePreset.planets.find((p) => p.id === focusPlanetId)?.name ?? focusPlanetId;
+
   const eraTargets = useMemo<readonly string[]>(
     () => [
       ...TARGET_ORDER,
@@ -146,43 +214,76 @@ export function RedCoastControls({
 
   return (
     <div className="space-y-3">
-      {/* Solar System Era Switcher */}
-      <div className="obs-card space-y-1.5 rounded-xl p-2.5">
-        <SolarTimelineHeader locale={locale} solarEra={solarEra} />
-        <div className="grid grid-cols-3 gap-1">
-          {SOLAR_ERAS_META.map(({ id, testId }) => {
-            const active = solarEra === id;
-            return (
-              <button
-                key={id}
-                type="button"
-                data-testid={testId}
-                aria-pressed={active}
-                onClick={() => {
-                  const nextEra = id as SolarEra;
-                  const nextYears = SOLAR_ERA_DEFAULT_YEARS[nextEra];
-                  setSolarTimeline(nextYears, nextEra, resolveEraFallbackBody(nextEra));
-                }}
-                className={`rounded-lg px-2 py-1.5 text-xs transition ${
-                  active
-                    ? "bg-amber font-semibold text-canvas"
-                    : "bg-white/6 text-ink-secondary hover:bg-white/12 hover:text-ink-primary"
-                }`}
-              >
-                {ui.solarEras[id].short}
-              </button>
-            );
-          })}
-        </div>
-        <SolarYearSlider
-          locale={locale}
-          solarEra={solarEra}
-          resolveEraFallbackBody={resolveEraFallbackBody}
-        />
+      {/* Star System Preset Selector */}
+      <div className="space-y-1">
+        <div className="text-[11px] text-ink-muted">{ui.starSystemPresetLabel}</div>
+        <select
+          aria-label={ui.starSystemPresetLabel}
+          data-testid="star-system-select"
+          value={activePreset.id}
+          onChange={(e) => setActiveStarSystem(e.target.value)}
+          className="w-full min-w-0 truncate cursor-pointer rounded-lg border border-white/12 bg-inset px-2.5 py-1.5 text-base font-medium text-ink-primary md:text-xs"
+        >
+          {starSystemOptions.map((opt) => (
+            <option key={opt.id} value={opt.id} className="bg-surface">
+              {opt.label}
+            </option>
+          ))}
+        </select>
+        {!isCanonicalSolar && activePreset.stars[0] && (
+          <div
+            data-testid="exo-system-meta"
+            className="obs-card flex flex-wrap items-center justify-between gap-1 rounded-xl px-2.5 py-1.5 font-mono-tabular text-[11px] text-ink-secondary"
+          >
+            <span className="truncate text-amber">{activePreset.epoch}</span>
+            <span className="shrink-0 text-cyan">
+              {Math.round(activePreset.stars[0].tempK)} K ·{" "}
+              {activePreset.planets.filter((p) => p.category === "major").length}{" "}
+              {locale === "ru" ? "пл." : locale === "zh-CN" ? "行星" : "pl."}
+            </span>
+          </div>
+        )}
       </div>
 
+      {/* Solar System Era Switcher (canonical Solar System only) */}
+      {isCanonicalSolar && (
+        <div className="obs-card space-y-1.5 rounded-xl p-2.5">
+          <SolarTimelineHeader locale={locale} solarEra={solarEra} />
+          <div className="grid grid-cols-3 gap-1">
+            {SOLAR_ERAS_META.map(({ id, testId }) => {
+              const active = solarEra === id;
+              return (
+                <button
+                  key={id}
+                  type="button"
+                  data-testid={testId}
+                  aria-pressed={active}
+                  onClick={() => {
+                    const nextEra = id as SolarEra;
+                    const nextYears = SOLAR_ERA_DEFAULT_YEARS[nextEra];
+                    setSolarTimeline(nextYears, nextEra, resolveEraFallbackBody(nextEra));
+                  }}
+                  className={`rounded-lg px-2 py-1.5 text-xs transition ${
+                    active
+                      ? "bg-amber font-semibold text-canvas"
+                      : "bg-white/6 text-ink-secondary hover:bg-white/12 hover:text-ink-primary"
+                  }`}
+                >
+                  {ui.solarEras[id].short}
+                </button>
+              );
+            })}
+          </div>
+          <SolarYearSlider
+            locale={locale}
+            solarEra={solarEra}
+            resolveEraFallbackBody={resolveEraFallbackBody}
+          />
+        </div>
+      )}
+
       {/* Real 2026 Orbital Strip */}
-      {solarEra === "real-2026" && (
+      {isCanonicalSolar && solarEra === "real-2026" && (
         <div className="flex flex-wrap gap-1">
           {(
             [
@@ -231,6 +332,7 @@ export function RedCoastControls({
         <div className="flex items-center gap-1.5">
           <select
             aria-label={ui.solarTargetLabel}
+            data-testid="solar-target-select"
             value={selectedSolarBody}
             onChange={(e) => {
               patch({ selectedSolarBody: e.target.value, solarFramePreset: null });
@@ -238,11 +340,17 @@ export function RedCoastControls({
             }}
             className="min-w-0 flex-1 truncate cursor-pointer rounded-lg border border-white/12 bg-inset px-2.5 py-1.5 text-base font-medium text-ink-primary md:text-xs"
           >
-            {eraTargets.map((id) => (
-              <option key={id} value={id} className="bg-surface">
-                {ui.solarBodyNames[id as keyof typeof ui.solarBodyNames] ?? id}
-              </option>
-            ))}
+            {presetBodyOptions
+              ? presetBodyOptions.map((item) => (
+                  <option key={item.id} value={item.id} className="bg-surface">
+                    {item.label}
+                  </option>
+                ))
+              : eraTargets.map((id) => (
+                  <option key={id} value={id} className="bg-surface">
+                    {ui.solarBodyNames[id as keyof typeof ui.solarBodyNames] ?? id}
+                  </option>
+                ))}
           </select>
           <button
             type="button"
@@ -254,7 +362,7 @@ export function RedCoastControls({
         </div>
       </div>
 
-      {depth !== "L1" && selectedSolarBody in PLANET_MOON_COUNTS_2026 && (
+      {isCanonicalSolar && depth !== "L1" && selectedSolarBody in PLANET_MOON_COUNTS_2026 && (
         <div className="obs-card flex items-center justify-between gap-2 rounded-xl px-3 py-1.5 text-xs">
           <span className="min-w-0 leading-snug text-ink-secondary">{ui.planetMoonsLabel}</span>
           <span className="shrink-0 font-mono-tabular font-semibold text-cyan-bright">
@@ -264,26 +372,28 @@ export function RedCoastControls({
       )}
 
       <div className="flex flex-wrap items-center gap-1.5">
-        <button
-          type="button"
-          aria-pressed={lightPulseActive}
-          onClick={() => {
-            if (lightPulseActive) {
-              patch({ lightPulseActive: false });
-            } else {
-              patch({ lightPulseActive: true, lightPulseHours: 0.05 });
-              onPulseSound("radio");
-            }
-          }}
-          className={`flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-medium transition ${
-            lightPulseActive
-              ? "border-cyan/60 bg-cyan/16 text-cyan-bright"
-              : "border-white/15 bg-white/6 text-ink-secondary hover:bg-white/12"
-          }`}
-        >
-          <Radio size={13} />
-          <span>{ui.lightPulse}</span>
-        </button>
+        {isCanonicalSolar && (
+          <button
+            type="button"
+            aria-pressed={lightPulseActive}
+            onClick={() => {
+              if (lightPulseActive) {
+                patch({ lightPulseActive: false });
+              } else {
+                patch({ lightPulseActive: true, lightPulseHours: 0.05 });
+                onPulseSound("radio");
+              }
+            }}
+            className={`flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-medium transition ${
+              lightPulseActive
+                ? "border-cyan/60 bg-cyan/16 text-cyan-bright"
+                : "border-white/15 bg-white/6 text-ink-secondary hover:bg-white/12"
+            }`}
+          >
+            <Radio size={13} />
+            <span>{ui.lightPulse}</span>
+          </button>
+        )}
 
         <button
           type="button"
@@ -320,42 +430,78 @@ export function RedCoastControls({
           <button
             type="button"
             data-testid="solar-live-sun"
-            aria-pressed={selectedSolarBody === "sun" && !solarFramePreset}
+            aria-pressed={selectedSolarBody === (isCanonicalSolar ? "sun" : primaryStarId) && !solarFramePreset}
             onClick={() => {
-              patch({ selectedSolarBody: "sun", solarFramePreset: null });
+              patch({
+                selectedSolarBody: isCanonicalSolar ? "sun" : primaryStarId,
+                solarFramePreset: null,
+              });
               requestFlyToSelected();
             }}
-            className={`min-w-0 rounded-lg border px-2 py-1 text-[11px] leading-snug font-medium transition ${
-              selectedSolarBody === "sun" && !solarFramePreset
+            className={`min-w-0 truncate rounded-lg border px-2 py-1 text-[11px] leading-snug font-medium transition ${
+              selectedSolarBody === (isCanonicalSolar ? "sun" : primaryStarId) && !solarFramePreset
                 ? "border-amber/70 bg-amber/18 text-amber-bright"
                 : "border-amber/25 bg-amber/6 text-amber-bright/90 hover:bg-amber/14"
             }`}
           >
-            {locale === "ru" ? "Солнце крупно" : locale === "zh-CN" ? "太阳近景" : "Sun close-up"}
+            {isCanonicalSolar
+              ? locale === "ru"
+                ? "Солнце крупно"
+                : locale === "zh-CN"
+                  ? "太阳近景"
+                  : "Sun close-up"
+              : activePreset.stars[0]?.name ?? primaryStarId}
           </button>
           <button
             type="button"
             data-testid="solar-live-jupiter"
-            aria-pressed={selectedSolarBody === "jupiter" && !solarFramePreset}
+            aria-pressed={selectedSolarBody === (isCanonicalSolar ? "jupiter" : focusPlanetId) && !solarFramePreset}
             onClick={() => {
-              patch({ selectedSolarBody: "jupiter", solarFramePreset: null });
+              patch({
+                selectedSolarBody: isCanonicalSolar ? "jupiter" : focusPlanetId,
+                solarFramePreset: null,
+              });
               requestFlyToSelected();
             }}
-            className={`min-w-0 rounded-lg border px-2 py-1 text-[11px] leading-snug font-medium transition ${
-              selectedSolarBody === "jupiter" && !solarFramePreset
+            className={`min-w-0 truncate rounded-lg border px-2 py-1 text-[11px] leading-snug font-medium transition ${
+              selectedSolarBody === (isCanonicalSolar ? "jupiter" : focusPlanetId) && !solarFramePreset
                 ? "border-amber/70 bg-amber/18 text-amber-bright"
                 : "border-amber/25 bg-amber/6 text-amber-bright/90 hover:bg-amber/14"
             }`}
           >
-            {locale === "ru" ? "Юпитер крупно" : locale === "zh-CN" ? "木星近景" : "Jupiter close-up"}
+            {isCanonicalSolar
+              ? locale === "ru"
+                ? "Юпитер крупно"
+                : locale === "zh-CN"
+                  ? "木星近景"
+                  : "Jupiter close-up"
+              : focusPlanetName}
           </button>
         </div>
         <div className="grid grid-cols-2 gap-1">
           {(
             [
               { id: "inner", label: ui.frameInner },
-              { id: "earth", label: ui.frameEarth },
-              { id: "outer", label: ui.frameOuter },
+              {
+                id: "earth",
+                label: isCanonicalSolar
+                  ? ui.frameEarth
+                  : locale === "ru"
+                    ? "Фокус"
+                    : locale === "zh-CN"
+                      ? "焦点"
+                      : "Focus",
+              },
+              {
+                id: "outer",
+                label: isCanonicalSolar
+                  ? ui.frameOuter
+                  : locale === "ru"
+                    ? "Внешние"
+                    : locale === "zh-CN"
+                      ? "外轨道"
+                      : "Outer",
+              },
               { id: "full", label: ui.frameFull },
             ] as { id: SolarFramePreset; label: string }[]
           ).map((fr) => (
@@ -377,7 +523,7 @@ export function RedCoastControls({
         </div>
       </div>
 
-      {solarEra === "crisis-deterrence" && (
+      {isCanonicalSolar && solarEra === "crisis-deterrence" && (
         <button
           type="button"
           data-testid="jump-to-doomsday-btn"
@@ -394,7 +540,7 @@ export function RedCoastControls({
         </button>
       )}
 
-      {solarEra === "bunker-era" && (
+      {isCanonicalSolar && solarEra === "bunker-era" && (
         <button
           type="button"
           data-testid="jump-to-photoid-btn"
@@ -448,12 +594,12 @@ export function RedCoastControls({
         </div>
       </details>
 
-      <LightPulseBanner locale={locale} />
+      {isCanonicalSolar && <LightPulseBanner locale={locale} />}
 
       {/* Voyager 1 / 2 & New Horizons Deep-Space Probe Cards (isolated subscriber) */}
-      <DeepSpaceProbeCards locale={locale} depth={depth} />
+      {isCanonicalSolar && <DeepSpaceProbeCards locale={locale} depth={depth} />}
 
-      {orbitals && depth === "L3" && (
+      {isCanonicalSolar && orbitals && depth === "L3" && (
         <div className="obs-card rounded-xl px-3 py-2 text-xs text-ink-secondary">
           <span className="font-mono-tabular text-cyan">
             {orbitals.sources.gp} · {orbitals.sources.ephemeris}

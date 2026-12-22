@@ -91,7 +91,7 @@ test.describe("Ephemeris Observatory E2E (Trilogy + Sequel)", () => {
     await expect(page.getByTestId("observatory-inspector")).toContainText("Плутон");
     await expect(page.locator('option[value="bunker-uranus"]')).toBeAttached();
     await expect(page.locator('option[value="iss"]')).toHaveCount(0);
-    await expect(page.locator('select').nth(0)).not.toHaveValue("iss");
+    await expect(page.getByTestId("solar-target-select")).not.toHaveValue("iss");
     await page.getByTestId("era-real-2026").click();
     await expect(page.getByTestId("orbital-btn-iss")).toBeVisible();
     await page.getByTestId("orbital-btn-iss").click();
@@ -487,5 +487,121 @@ test.describe("Ephemeris Observatory E2E (Trilogy + Sequel)", () => {
     await expect(page.locator(".katex").first()).toBeVisible();
     const overflowWidth = await page.evaluate(() => document.documentElement.scrollWidth);
     expect(overflowWidth).toBeLessThanOrEqual(390);
+  });
+
+  test("hot-swaps Act 01 live between Solar System, TRAPPIST-1, and Alpha Centauri A with diagnostics parity", async ({
+    page,
+  }) => {
+    const errors: string[] = [];
+    page.on("pageerror", (e) => errors.push(e.message));
+    page.on("console", (msg) => {
+      if (msg.type() === "error") errors.push(msg.text());
+    });
+
+    await page.goto("/");
+    await expect(page.getByTestId("star-system-select")).toBeVisible();
+
+    const readSolarDiag = () =>
+      page.evaluate(() => {
+        const w = window as unknown as {
+          __EPHEMERIS_AUDIT__?: {
+            diagnostics?: {
+              ready?: boolean;
+              metrics?: Record<string, unknown>;
+              invariants?: { id: string; ok: boolean }[];
+            } | null;
+          };
+        };
+        return w.__EPHEMERIS_AUDIT__?.diagnostics ?? null;
+      });
+
+    // Switch live to TRAPPIST-1
+    await page.getByTestId("star-system-select").selectOption("trappist-1");
+    await expect(page.getByTestId("exo-system-meta")).toContainText("2566 K");
+    await expect(page.getByTestId("solar-target-select")).toHaveValue("trappist-1e");
+    await expect
+      .poll(async () => {
+        const d = await readSolarDiag();
+        return {
+          ready: d?.ready,
+          rendered: d?.metrics?.renderedStarSystemId,
+          selected: d?.metrics?.selectedStarSystemId,
+          hashMatch:
+            typeof d?.metrics?.renderedStarSystemHash === "string" &&
+            d?.metrics?.renderedStarSystemHash === d?.metrics?.selectedStarSystemHash,
+          synced: d?.invariants?.find((i) => i.id === "solar.star_system_synced")?.ok,
+          planets: d?.metrics?.planetCount,
+        };
+      })
+      .toEqual({
+        ready: true,
+        rendered: "trappist-1",
+        selected: "trappist-1",
+        hashMatch: true,
+        synced: true,
+        planets: 7,
+      });
+
+    // Toggle physical scale & framing on TRAPPIST-1
+    await page.getByTestId("solar-scale-toggle").click();
+    await page.getByTestId("solar-frame-earth").click();
+
+    // Switch live to Alpha Centauri A
+    await page.getByTestId("star-system-select").selectOption("alpha-cen-ab");
+    await expect(page.getByTestId("exo-system-meta")).toContainText("5790 K");
+    await expect(page.getByTestId("solar-target-select")).toHaveValue("alpha-cen-a-c1");
+    await expect
+      .poll(async () => {
+        const d = await readSolarDiag();
+        return {
+          ready: d?.ready,
+          rendered: d?.metrics?.renderedStarSystemId,
+          selected: d?.metrics?.selectedStarSystemId,
+          hashMatch:
+            typeof d?.metrics?.renderedStarSystemHash === "string" &&
+            d?.metrics?.renderedStarSystemHash === d?.metrics?.selectedStarSystemHash,
+          synced: d?.invariants?.find((i) => i.id === "solar.star_system_synced")?.ok,
+          planets: d?.metrics?.planetCount,
+        };
+      })
+      .toEqual({
+        ready: true,
+        rendered: "alpha-cen-ab",
+        selected: "alpha-cen-ab",
+        hashMatch: true,
+        synced: true,
+        planets: 2,
+      });
+
+    // Switch cleanly back to canonical Solar System (J2000) and verify Solar epoch was preserved (>= 26.0 yr, i.e. 2026+)
+    await page.getByTestId("star-system-select").selectOption("solar-j2000");
+    await expect(page.getByTestId("era-real-2026")).toBeVisible();
+    await expect
+      .poll(async () => {
+        const d = await readSolarDiag();
+        const sy = typeof d?.metrics?.solarYears === "number" ? d.metrics.solarYears : -1;
+        return {
+          ready: d?.ready,
+          rendered: d?.metrics?.renderedStarSystemId,
+          selected: d?.metrics?.selectedStarSystemId,
+          hashMatch:
+            typeof d?.metrics?.renderedStarSystemHash === "string" &&
+            d?.metrics?.renderedStarSystemHash === d?.metrics?.selectedStarSystemHash,
+          synced: d?.invariants?.find((i) => i.id === "solar.star_system_synced")?.ok,
+          planets: d?.metrics?.planetCount,
+          solarEpochPreserved: sy >= 26.0 && sy <= 30.0,
+        };
+      })
+      .toEqual({
+        ready: true,
+        rendered: "solar-j2000",
+        selected: "solar-j2000",
+        hashMatch: true,
+        synced: true,
+        planets: 9,
+        solarEpochPreserved: true,
+      });
+
+    expect(errors).toEqual([]);
   });
 });

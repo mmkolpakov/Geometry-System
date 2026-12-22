@@ -201,6 +201,8 @@ export const EN_STRINGS: UIStringsSchema = {
   scaleOverview: "Logarithmic overview",
   scalePhysical: "Physical 1:1 scale",
   lightPulse: "Light front c",
+  starSystemPresetLabel: "Star System",
+  starSystemCustomTag: "custom",
   solarEraLabel: "System Era:",
   solarEras: {
     "real-2026": {

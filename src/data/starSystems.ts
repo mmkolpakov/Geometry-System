@@ -179,12 +179,16 @@ export function listStarSystemPresets(): StarSystemPresetV1[] {
   return Object.values(BUILTIN_STAR_SYSTEM_PRESETS);
 }
 
+export function hasBuiltinStarSystemPreset(id: string | null | undefined): boolean {
+  return typeof id === "string" && Object.prototype.hasOwnProperty.call(BUILTIN_STAR_SYSTEM_PRESETS, id);
+}
+
 export function getStarSystemPreset(
   id: string | null | undefined,
   custom?: StarSystemPresetV1 | null,
 ): StarSystemPresetV1 {
   if (custom && (!id || id === custom.id)) return custom;
-  if (id && id in BUILTIN_STAR_SYSTEM_PRESETS) {
+  if (id && hasBuiltinStarSystemPreset(id)) {
     return BUILTIN_STAR_SYSTEM_PRESETS[id];
   }
   return SOLAR_SYSTEM_PRESET;
@@ -215,9 +219,9 @@ export function computeStarSystemHash(preset: StarSystemPresetV1): string {
       p.visual,
     ]),
     moons: preset.moons.map((m) => [m.id, m.parentId, m.ephemerisSource, m.kepler ?? null, m.visual]),
-    minorBodies: preset.minorBodies.map((b) => [b.id, b.aAu, b.e, b.periodDays]),
-    comets: preset.comets.map((c) => [c.id, c.aAu, c.e, c.periodDays]),
-    probes: preset.probes.map((p) => [p.id, p.aAu, p.e, p.periodDays]),
+    minorBodies: preset.minorBodies.map((b) => [b.id, b.aAu, b.e, b.iDeg, b.omDeg, b.wDeg, b.m0Deg, b.periodDays]),
+    comets: preset.comets.map((c) => [c.id, c.aAu, c.e, c.iDeg, c.omDeg, c.wDeg, c.m0Deg, c.periodDays]),
+    probes: preset.probes.map((p) => [p.id, p.aAu, p.e, p.iDeg, p.omDeg, p.wDeg, p.m0Deg, p.periodDays]),
     belts: preset.belts ?? null,
     framePresets: preset.framePresets,
   });

@@ -20,6 +20,7 @@ import {
   listStarSystemPresets,
   SOLAR_SYSTEM_PRESET,
   SOLAR_SYSTEM_PRESET_HASH,
+  type StarSystemPresetV1,
 } from "../../data/starSystems";
 import type {
   ActEnvironmentConfig,
@@ -29,11 +30,13 @@ import type {
   SceneDiagnostics,
   ScreenLabel,
 } from "../types";
+import { PresetStarSystemRenderer } from "./solar/PresetStarSystemRenderer";
 import type { SolarEraStructures } from "./solar/SolarEraStructures";
 import { emitSolarLabels } from "./solar/SolarLabels";
 import { SolarPlanetBuilder } from "./solar/SolarPlanetBuilder";
 import { SolarSatellitesController } from "./solar/SolarSatellitesController";
 import {
+  buildPresetFrameConfig,
   isObjectTreeVisible,
   SOLAR_FRAME_CONFIG,
   solarScaleRadius,
@@ -46,6 +49,9 @@ export class SolarSystemScene implements ISceneController {
   readonly camera: CameraPreset = getActCameraPreset("red-coast");
 
   private readonly targets = new Map<string, TargetEntry>();
+  private readonly solarRoot = new THREE.Group();
+  private readonly exoRoot = new THREE.Group();
+  private readonly primaryLight: THREE.PointLight;
   private readonly planets: SolarPlanetBuilder;
   private readonly satellites: SolarSatellitesController;
   private readonly ctx: EngineContext;
@@ -53,6 +59,13 @@ export class SolarSystemScene implements ISceneController {
   private erasLoading: Promise<void> | null = null;
   private pendingFlyToBody: string | null = null;
   private disposed = false;
+  private exoRenderer: PresetStarSystemRenderer | null = null;
+  private renderedPreset: StarSystemPresetV1 = SOLAR_SYSTEM_PRESET;
+  private renderedPresetHash: string = SOLAR_SYSTEM_PRESET_HASH;
+  private isCanonicalSolar = true;
+  private lastActiveStarSystemId: string = SOLAR_SYSTEM_PRESET.id;
+  private lastCustomStarSystemRef: StarSystemPresetV1 | null = null;
+  private activeFrameConfig = SOLAR_FRAME_CONFIG;
   private readonly earthInertialGroup = new THREE.Group();
   private readonly lightPulseShell: THREE.Mesh;
   private readonly zodiacalRing: THREE.Mesh;
@@ -62,6 +75,7 @@ export class SolarSystemScene implements ISceneController {
   private lastFrameCounter = 0;
 
   private localSolarYears = useObservatoryStore.getState().solarYears;
+  private localExoYears = 0;
   private localLightPulseHours = useObservatoryStore.getState().lightPulseHours;
   private lastSolarYearsRev = useObservatoryStore.getState().solarYearsRev;
   private lastSolarStorePulse = this.localLightPulseHours;
@@ -75,9 +89,13 @@ export class SolarSystemScene implements ISceneController {
   constructor(ctx: EngineContext) {
     const { assets } = ctx;
 
-    this.group.add(new THREE.PointLight("#ffeed4", 2.75, 0, 0.34));
+    this.primaryLight = new THREE.PointLight("#ffeed4", 2.75, 0, 0.34);
+    this.group.add(this.primaryLight);
+    this.group.add(this.solarRoot);
+    this.group.add(this.exoRoot);
+    this.exoRoot.visible = false;
 
-    this.planets = new SolarPlanetBuilder(this.group, ctx, this.targets);
+    this.planets = new SolarPlanetBuilder(this.solarRoot, ctx, this.targets);
     // Start Jupiter with the GRS-facing longitude visible. The source map places the oval at u~0.53.
     const jupiterSurface = this.planets.planetSurfaces.get("jupiter");
     if (jupiterSurface) {
@@ -86,14 +104,14 @@ export class SolarSystemScene implements ISceneController {
         jupiterSurface.material.uniforms.uPlanetKind.value = 2;
       }
     }
-    this.group.add(this.earthInertialGroup);
+    this.solarRoot.add(this.earthInertialGroup);
     // Physically motivated cool blue Earthshine bounce fill for LEO/MEO stations & space elevators
     const earthshineFill = new THREE.PointLight("#7eb6ff", 0.42, 1.35, 1.4);
     earthshineFill.position.set(0.08, -0.05, 0.08);
     this.earthInertialGroup.add(earthshineFill);
     this.ctx = ctx;
     this.satellites = new SolarSatellitesController(
-      this.group,
+      this.solarRoot,
       this.earthInertialGroup,
       ctx,
       this.targets,
@@ -106,7 +124,7 @@ export class SolarSystemScene implements ISceneController {
         0.17,
       ),
     );
-    this.group.add(this.lightPulseShell);
+    this.solarRoot.add(this.lightPulseShell);
 
     this.zodiacalRing = new THREE.Mesh(
       new THREE.RingGeometry(0.95, 19.5, 96, 1),
@@ -137,7 +155,74 @@ export class SolarSystemScene implements ISceneController {
     this.zodiacalRing.rotation.x = -Math.PI / 2;
     this.zodiacalRing.position.y = -0.025;
     this.zodiacalRing.renderOrder = -1;
-    this.group.add(this.zodiacalRing);
+    this.solarRoot.add(this.zodiacalRing);
+  }
+
+  private getActiveTargets(): Map<string, TargetEntry> {
+    return this.isCanonicalSolar || !this.exoRenderer
+      ? this.targets
+      : this.exoRenderer.targets;
+  }
+
+  /** O(1) per-frame hot-swap check: rebuilds exoplanet renderer only when active preset or custom bundle changes. */
+  private syncActiveStarSystem(state: ObservatoryState): boolean {
+    if (
+      state.activeStarSystemId === this.lastActiveStarSystemId &&
+      state.customStarSystem === this.lastCustomStarSystemRef
+    ) {
+      return false;
+    }
+    this.lastActiveStarSystemId = state.activeStarSystemId;
+    this.lastCustomStarSystemRef = state.customStarSystem;
+
+    const nextPreset = getStarSystemPreset(
+      state.activeStarSystemId,
+      state.customStarSystem,
+    );
+    const nextHash = computeStarSystemHash(nextPreset);
+    if (nextHash === this.renderedPresetHash) {
+      return false;
+    }
+
+    this.renderedPreset = nextPreset;
+    this.renderedPresetHash = nextHash;
+    this.isCanonicalSolar =
+      nextPreset.id === SOLAR_SYSTEM_PRESET.id &&
+      nextHash === SOLAR_SYSTEM_PRESET_HASH;
+    this.activeFrameConfig = this.isCanonicalSolar
+      ? SOLAR_FRAME_CONFIG
+      : buildPresetFrameConfig(nextPreset);
+
+    if (this.exoRenderer) {
+      this.exoRenderer.dispose(this.ctx);
+      this.exoRenderer = null;
+    }
+
+    const effectiveOrbits = state.showSolarOrbits && !state.presentationMode;
+    if (this.isCanonicalSolar) {
+      this.solarRoot.visible = true;
+      this.exoRoot.visible = false;
+      this.primaryLight.color.set("#ffeed4");
+      this.primaryLight.intensity = 2.75;
+      this.planets.setOrbitsVisible(effectiveOrbits);
+      this.satellites.setOrbitsVisible(effectiveOrbits);
+      this.lastSolarYears = Number.NaN;
+    } else {
+      this.solarRoot.visible = false;
+      this.exoRoot.visible = true;
+      const renderer = new PresetStarSystemRenderer(this.exoRoot, this.ctx, nextPreset);
+      const [lr, lg, lb] = renderer.primaryStarLinearRgb;
+      this.primaryLight.color.setRGB(lr, lg, lb);
+      this.primaryLight.intensity = 2.85;
+      renderer.setOrbitsVisible(effectiveOrbits);
+      renderer.applyScale(state.solarPhysicalScale);
+      this.localExoYears = 0;
+      renderer.updatePositions(this.localExoYears, state.solarPhysicalScale);
+      this.exoRenderer = renderer;
+      this.lastSolarYears = Number.NaN;
+    }
+    this.group.updateMatrixWorld(true);
+    return true;
   }
 
   getEnvironment(): ActEnvironmentConfig {
@@ -150,7 +235,7 @@ export class SolarSystemScene implements ISceneController {
       .then(({ SolarEraStructures }) => {
         if (this.disposed || this.eras) return;
         this.eras = new SolarEraStructures(
-          this.group,
+          this.solarRoot,
           this.earthInertialGroup,
           this.planets.plutoRoot,
           this.ctx,
@@ -184,27 +269,34 @@ export class SolarSystemScene implements ISceneController {
     this.applyCameraScaleLimits(ctx, state.solarPhysicalScale);
     const effectiveOrbits = state.showSolarOrbits && !state.presentationMode;
     this.lastShowOrbits = effectiveOrbits;
+    this.syncActiveStarSystem(state);
     this.planets.setOrbitsVisible(effectiveOrbits);
     this.satellites.setOrbitsVisible(effectiveOrbits);
-    const snap = systemSnapshot("solar", state.solarYears);
-    this.planets.updatePositions(
-      snap.bodies,
-      state.solarYears,
-      state.solarPhysicalScale,
-      state.solarSpeed,
-    );
-    if (state.solarEra !== "real-2026") {
-      this.ensureErasLoaded();
+    this.exoRenderer?.setOrbitsVisible(effectiveOrbits);
+    if (this.isCanonicalSolar) {
+      const snap = systemSnapshot("solar", state.solarYears);
+      this.planets.updatePositions(
+        snap.bodies,
+        state.solarYears,
+        state.solarPhysicalScale,
+        state.solarSpeed,
+      );
+      if (state.solarEra !== "real-2026") {
+        this.ensureErasLoaded();
+      }
+      this.eras?.update(
+        0,
+        0,
+        state.solarYears,
+        state.solarPhysicalScale,
+        this.planets.planetRoots,
+        this.planets.planetSurfaces,
+        state,
+      );
+    } else {
+      this.exoRenderer?.applyScale(state.solarPhysicalScale);
+      this.exoRenderer?.updatePositions(this.localExoYears, state.solarPhysicalScale);
     }
-    this.eras?.update(
-      0,
-      0,
-      state.solarYears,
-      state.solarPhysicalScale,
-      this.planets.planetRoots,
-      this.planets.planetSurfaces,
-      state,
-    );
   }
 
   private applyCameraScaleLimits(ctx: EngineContext, physical: boolean): void {
@@ -220,13 +312,37 @@ export class SolarSystemScene implements ISceneController {
     _state: ObservatoryState,
     out: THREE.Vector3,
   ): boolean {
-    const entry = this.targets.get(targetId);
+    const entry = this.getActiveTargets().get(targetId);
     if (!entry) return false;
     entry.object.getWorldPosition(out);
     return true;
   }
 
   onFlyToSelected(state: ObservatoryState, ctx: EngineContext): void {
+    this.syncActiveStarSystem(state);
+    if (!this.isCanonicalSolar && this.exoRenderer) {
+      const activeTargets = this.getActiveTargets();
+      const primaryStarId = this.renderedPreset.stars[0]?.id ?? "";
+      const fallbackId =
+        this.renderedPreset.framePresets.earth.bodyId ??
+        this.renderedPreset.planets[0]?.id ??
+        primaryStarId;
+      const targetId = activeTargets.has(state.selectedSolarBody)
+        ? state.selectedSolarBody
+        : fallbackId;
+      const entry = activeTargets.get(targetId);
+      if (!entry) return;
+      entry.object.updateWorldMatrix(true, false);
+      entry.object.getWorldPosition(this.tmpPos);
+      ctx.flyToSolarTarget?.(
+        this.tmpPos,
+        targetId,
+        entry.flyDist(state.solarPhysicalScale),
+        entry.bias,
+      );
+      return;
+    }
+
     if (state.solarEra !== "real-2026") {
       this.ensureErasLoaded();
     }
@@ -279,11 +395,14 @@ export class SolarSystemScene implements ISceneController {
     state: ObservatoryState,
     ctx: EngineContext,
   ): boolean {
-    const rawCandidates = [
-      ...this.planets.getPickCandidates(),
-      ...this.satellites.getPickCandidates(),
-      ...(this.eras ? this.eras.getPickCandidates() : []),
-    ];
+    this.syncActiveStarSystem(state);
+    const rawCandidates = this.isCanonicalSolar
+      ? [
+          ...this.planets.getPickCandidates(),
+          ...this.satellites.getPickCandidates(),
+          ...(this.eras ? this.eras.getPickCandidates() : []),
+        ]
+      : (this.exoRenderer?.getPickCandidates() ?? []);
     const candidates = rawCandidates.filter(
       (obj): obj is THREE.Object3D => obj != null && isObjectTreeVisible(obj),
     );
@@ -296,7 +415,7 @@ export class SolarSystemScene implements ISceneController {
         ? instancedIds[firstHit.instanceId]
         : (firstHit?.object.userData?.bodyId as string | undefined);
     if (!bodyId) return false;
-    const entry = this.targets.get(bodyId);
+    const entry = this.getActiveTargets().get(bodyId);
     if (!entry) return false;
     state.patch({ selectedSolarBody: bodyId, solarFramePreset: null });
     entry.object.getWorldPosition(this.tmpPos);
@@ -311,11 +430,12 @@ export class SolarSystemScene implements ISceneController {
 
   private handleSolarFramePreset(state: ObservatoryState, ctx: EngineContext): void {
     if (!state.solarFramePreset) return;
-    const cfg = SOLAR_FRAME_CONFIG[state.solarFramePreset];
+    const cfg = this.activeFrameConfig[state.solarFramePreset];
     if (!cfg) return;
     const physical = state.solarPhysicalScale;
+    const activeTargets = this.getActiveTargets();
     if (cfg.bodyId) {
-      const targetEntry = this.targets.get(cfg.bodyId);
+      const targetEntry = activeTargets.get(cfg.bodyId);
       if (targetEntry) {
         targetEntry.object.getWorldPosition(this.tmpPos);
         state.patch({ selectedSolarBody: cfg.bodyId });
@@ -338,6 +458,8 @@ export class SolarSystemScene implements ISceneController {
     ctx: EngineContext,
     labelsOut: ScreenLabel[],
   ): void {
+    const presetSwapped = this.syncActiveStarSystem(state);
+
     if (state.solarYearsRev !== this.lastSolarYearsRev) {
       this.localSolarYears = state.solarYears;
       this.lastSolarYearsRev = state.solarYearsRev;
@@ -347,15 +469,23 @@ export class SolarSystemScene implements ISceneController {
       this.lastSolarStorePulse = state.lightPulseHours;
     }
 
+    const activeDuration = this.isCanonicalSolar
+      ? SYSTEM_DURATION.solar
+      : Math.max(0.01, this.renderedPreset.durationYears);
     if (state.solarPlaying) {
       // solarSpeed is expressed directly in Earth days per second (1.0 = 1 Earth day / s)
-      this.localSolarYears =
-        (this.localSolarYears + (dt * state.solarSpeed) / 365.256) % SYSTEM_DURATION.solar;
+      if (this.isCanonicalSolar) {
+        this.localSolarYears =
+          (this.localSolarYears + (dt * state.solarSpeed) / 365.256) % activeDuration;
+      } else {
+        this.localExoYears =
+          (this.localExoYears + (dt * state.solarSpeed) / 365.256) % activeDuration;
+      }
     }
-    if (state.lightPulseActive) {
+    if (this.isCanonicalSolar && state.lightPulseActive) {
       this.localLightPulseHours = (this.localLightPulseHours + dt * 2.2) % 26;
     }
-    if (state.solarPlaying || state.lightPulseActive) {
+    if (this.isCanonicalSolar && (state.solarPlaying || state.lightPulseActive)) {
       const nowMs = performance.now();
       if (nowMs - this.lastSolarStoreSyncMs > 90) {
         this.lastSolarStoreSyncMs = nowMs;
@@ -376,18 +506,20 @@ export class SolarSystemScene implements ISceneController {
       }
     }
 
-    const solarYears = this.localSolarYears;
+    const solarYears = this.isCanonicalSolar ? this.localSolarYears : this.localExoYears;
     const physical = state.solarPhysicalScale;
     const effectiveOrbits = state.showSolarOrbits && !state.presentationMode;
     if (effectiveOrbits !== this.lastShowOrbits) {
       this.lastShowOrbits = effectiveOrbits;
       this.planets.setOrbitsVisible(effectiveOrbits);
       this.satellites.setOrbitsVisible(effectiveOrbits);
+      this.exoRenderer?.setOrbitsVisible(effectiveOrbits);
     }
+    const activeTargets = this.getActiveTargets();
     const scaleChanged = physical !== this.lastPhysical;
     let prevCamDist = Number.POSITIVE_INFINITY;
     if (scaleChanged) {
-      const entry = this.targets.get(state.selectedSolarBody);
+      const entry = activeTargets.get(state.selectedSolarBody);
       if (entry) {
         entry.object.updateWorldMatrix(true, false);
         entry.object.getWorldPosition(this.tmpPos);
@@ -397,6 +529,7 @@ export class SolarSystemScene implements ISceneController {
     if (scaleChanged) {
       this.lastPhysical = physical;
       this.planets.applyScaleAndRebuildOrbits(physical);
+      this.exoRenderer?.applyScale(physical);
       this.zodiacalRing.scale.setScalar(
         physical ? solarScaleRadius(4.2, true) / 19.5 : 1.0,
       );
@@ -404,9 +537,39 @@ export class SolarSystemScene implements ISceneController {
     }
 
     const needSolarPosUpdate =
+      presetSwapped ||
       !Number.isFinite(this.lastSolarYears) ||
       Math.abs(solarYears - this.lastSolarYears) > 1e-6 ||
       scaleChanged;
+
+    if (!this.isCanonicalSolar && this.exoRenderer) {
+      if (needSolarPosUpdate) {
+        this.lastSolarYears = solarYears;
+        this.exoRenderer.updatePositions(solarYears, physical);
+      }
+      this.exoRenderer.updateSpin(dt, solarYears, state.solarPlaying, state.solarSpeed);
+
+      if (scaleChanged && prevCamDist < 2.5) {
+        const entry = activeTargets.get(state.selectedSolarBody);
+        if (entry) {
+          entry.object.getWorldPosition(this.tmpPos);
+          ctx.flyToSolarTarget?.(
+            this.tmpPos,
+            state.selectedSolarBody,
+            entry.flyDist(physical),
+            entry.bias,
+          );
+        }
+      }
+
+      if (state.solarFrameCounter !== this.lastFrameCounter) {
+        this.lastFrameCounter = state.solarFrameCounter;
+        this.handleSolarFramePreset(state, ctx);
+      }
+
+      this.exoRenderer.emitLabels(state, ctx, labelsOut);
+      return;
+    }
 
     if (needSolarPosUpdate) {
       this.lastSolarYears = solarYears;
@@ -509,32 +672,47 @@ export class SolarSystemScene implements ISceneController {
   }
 
   getDiagnostics(state: ObservatoryState): SceneDiagnostics {
-    const planetCount = this.planets.planetRoots.size;
-    const targetCount = this.targets.size;
-    const finiteYear = Number.isFinite(this.localSolarYears);
+    const selectedPreset = getStarSystemPreset(
+      state.activeStarSystemId,
+      state.customStarSystem,
+    );
+    const selectedPresetHash = computeStarSystemHash(selectedPreset);
+    const planetCount = this.isCanonicalSolar
+      ? this.planets.planetRoots.size
+      : (this.exoRenderer?.majorPlanetCount ?? 0);
+    const expectedMinPlanets = this.isCanonicalSolar
+      ? 8
+      : Math.max(1, this.renderedPreset.planets.filter((p) => p.category === "major").length);
+    const targetCount = this.getActiveTargets().size;
+    const expectedMinTargets = this.isCanonicalSolar
+      ? 10
+      : this.renderedPreset.stars.length + expectedMinPlanets;
+    const activeYears = this.isCanonicalSolar ? this.localSolarYears : this.localExoYears;
+    const finiteYear = Number.isFinite(activeYears);
     const validEra =
       state.solarEra === "real-2026" ||
       state.solarEra === "crisis-deterrence" ||
       state.solarEra === "bunker-era";
+    const presetSynced = this.renderedPresetHash === selectedPresetHash;
     const invariants: SceneDiagnostics["invariants"] = [
       {
         id: "solar.planets_loaded",
-        ok: planetCount >= 8,
+        ok: planetCount >= expectedMinPlanets,
         actual: planetCount,
-        expected: ">= 8 planets",
+        expected: `>= ${expectedMinPlanets} planets`,
         severity: "error",
       },
       {
         id: "solar.targets_registered",
-        ok: targetCount >= 10,
+        ok: targetCount >= expectedMinTargets,
         actual: targetCount,
-        expected: ">= 10 selectable targets",
+        expected: `>= ${expectedMinTargets} selectable targets`,
         severity: "error",
       },
       {
         id: "solar.finite_year",
         ok: finiteYear,
-        actual: Number(this.localSolarYears.toFixed(3)),
+        actual: Number(activeYears.toFixed(3)),
         expected: "finite simulation year",
         severity: "error",
       },
@@ -545,24 +723,27 @@ export class SolarSystemScene implements ISceneController {
         expected: "real-2026 | crisis-deterrence | bunker-era",
         severity: "error",
       },
+      {
+        id: "solar.star_system_synced",
+        ok: presetSynced,
+        actual: this.renderedPreset.id,
+        expected: selectedPreset.id,
+        severity: "error",
+      },
     ];
-    const selectedPreset = getStarSystemPreset(
-      state.activeStarSystemId,
-      state.customStarSystem,
-    );
     return {
       actId: this.actId,
-      ready: !this.disposed && planetCount >= 8,
+      ready: !this.disposed && planetCount >= expectedMinPlanets && presetSynced,
       metrics: {
-        renderedStarSystemId: SOLAR_SYSTEM_PRESET.id,
-        renderedStarSystemHash: SOLAR_SYSTEM_PRESET_HASH,
+        renderedStarSystemId: this.renderedPreset.id,
+        renderedStarSystemHash: this.renderedPresetHash,
         selectedStarSystemId: selectedPreset.id,
-        selectedStarSystemHash: computeStarSystemHash(selectedPreset),
+        selectedStarSystemHash: selectedPresetHash,
         starSystemPresetCount: listStarSystemPresets().length,
         planetCount,
         targetCount,
         solarEra: state.solarEra,
-        solarYears: Number(this.localSolarYears.toFixed(3)),
+        solarYears: Number(activeYears.toFixed(3)),
         physicalScale: state.solarPhysicalScale,
         erasLoaded: Boolean(this.eras),
       },
@@ -572,6 +753,10 @@ export class SolarSystemScene implements ISceneController {
 
   dispose(ctx: EngineContext): void {
     this.disposed = true;
+    if (this.exoRenderer) {
+      this.exoRenderer.dispose(ctx);
+      this.exoRenderer = null;
+    }
     ctx.disposeTree(this.group);
   }
 }

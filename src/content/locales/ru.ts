@@ -201,6 +201,8 @@ export const RU_STRINGS: UIStringsSchema = {
   scaleOverview: "Обзорный масштаб (логарифмический)",
   scalePhysical: "Физический масштаб 1:1",
   lightPulse: "Импульс света c",
+  starSystemPresetLabel: "Звёздная система",
+  starSystemCustomTag: "польз.",
   solarEraLabel: "Эпоха системы:",
   solarEras: {
     "real-2026": {

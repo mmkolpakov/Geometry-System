@@ -201,6 +201,8 @@ export const ZH_CN_STRINGS: UIStringsSchema = {
   scaleOverview: "对数总览尺度",
   scalePhysical: "1:1 真实尺度",
   lightPulse: "光速脉冲 c",
+  starSystemPresetLabel: "恒星系统",
+  starSystemCustomTag: "自定义",
   solarEraLabel: "太阳系纪元:",
   solarEras: {
     "real-2026": {

@@ -32,9 +32,15 @@ import {
   solarScaleRadius,
 } from "../engine/scenes/solar/solarConfig";
 import { ephemerisBundleImporter, exportObservatoryConfigV1 } from "../domain/importers/parsers";
-import { useObservatoryStore } from "../state/observatoryStore";
+import {
+  parseObservatoryQuery,
+  serializeObservatoryQuery,
+  useObservatoryStore,
+} from "../state/observatoryStore";
 import systemsSrc from "../domain/systems.ts?raw";
 import solarBuilderSrc from "../engine/scenes/solar/SolarPlanetBuilder.ts?raw";
+import solarSceneSrc from "../engine/scenes/SolarSystemScene.ts?raw";
+import presetRendererSrc from "../engine/scenes/solar/PresetStarSystemRenderer.ts?raw";
 import dimSrc from "../engine/scenes/DimensionsScene.ts?raw";
 import starSystemSchemaRaw from "../../public/schemas/ephemeris-star-system-v1.schema.json?raw";
 
@@ -266,5 +272,56 @@ describe("v33.35.0 Generalized Star-System Preset Architecture (ephemeris.star-s
     expect(dimSrc).toContain("getPlanetSpinRates(");
     expect(dimSrc).toContain("getPlanetInclinationsDeg(");
     expect(dimSrc).toContain("getPlanetCanonicalPhases(");
+  });
+
+  it("supports live Act 01 preset hot-swap, URL deep-link round-trip, and minor-body angle hash sensitivity", () => {
+    // Minor-body/comet/probe orbital angle sensitivity in provenance hash
+    const cometAngleMutated = {
+      ...SOLAR_SYSTEM_PRESET,
+      comets: SOLAR_SYSTEM_PRESET.comets.map((c, idx) =>
+        idx === 0 ? { ...c, iDeg: c.iDeg + 1.5 } : c,
+      ),
+    };
+    expect(computeStarSystemHash(cometAngleMutated)).not.toBe(SOLAR_SYSTEM_PRESET_HASH);
+
+    // Store action switches preset + focuses its primary planet + requests full framing
+    useObservatoryStore.getState().setActiveStarSystem("trappist-1");
+    let st = useObservatoryStore.getState();
+    expect(st.activeStarSystemId).toBe("trappist-1");
+    expect(st.selectedSolarBody).toBe("trappist-1e");
+    expect(st.solarFramePreset).toBe("full");
+
+    // URL query round-trip for non-default builtin star system + prototype-chain safety
+    const qs = serializeObservatoryQuery({ ...st, act: "red-coast" });
+    expect(qs).toContain("starSystem=trappist-1");
+    const parsed = parseObservatoryQuery(`?${qs}`);
+    expect(parsed.activeStarSystemId).toBe("trappist-1");
+    expect(parsed.selectedSolarBody).toBe("trappist-1e");
+
+    // Prototype keys must never crash boot URL parsing or preset lookup
+    for (const protoKey of ["constructor", "__proto__", "toString", "hasOwnProperty"]) {
+      const badParsed = parseObservatoryQuery(`?act=red-coast&starSystem=${protoKey}`);
+      expect(badParsed.activeStarSystemId).toBeUndefined();
+      expect(getStarSystemPreset(protoKey)).toBe(SOLAR_SYSTEM_PRESET);
+    }
+
+    // Switch to Alpha Centauri A & back to Solar System
+    useObservatoryStore.getState().setActiveStarSystem("alpha-cen-ab");
+    st = useObservatoryStore.getState();
+    expect(st.activeStarSystemId).toBe("alpha-cen-ab");
+    expect(st.selectedSolarBody).toBe("alpha-cen-a-c1");
+
+    useObservatoryStore.getState().setActiveStarSystem("solar-j2000");
+    st = useObservatoryStore.getState();
+    expect(st.activeStarSystemId).toBe("solar-j2000");
+    expect(st.selectedSolarBody).toBe("earth");
+
+    // Verify live hot-swap wiring & GPU cleanup in SolarSystemScene + PresetStarSystemRenderer
+    expect(solarSceneSrc).toContain("new PresetStarSystemRenderer(");
+    expect(solarSceneSrc).toContain("this.exoRenderer.dispose(this.ctx)");
+    expect(solarSceneSrc).toContain("solar.star_system_synced");
+    expect(presetRendererSrc).toContain("evaluateStarSystemSnapshot(");
+    expect(presetRendererSrc).toContain("evaluateStarSystemTrails(");
+    expect(presetRendererSrc).toContain("STELLAR_COMPANION_MIN_RADIUS_KM");
   });
 });

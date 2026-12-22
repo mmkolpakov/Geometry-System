@@ -22,6 +22,10 @@ import {
   localizeBuiltinMission,
 } from "../../content/classroomMissions";
 import { exportObservatoryConfigV1 } from "../../domain/importers/parsers";
+import {
+  DEFAULT_STAR_SYSTEM_ID,
+  getStarSystemPreset,
+} from "../../data/starSystems";
 import { defaultImporterRegistry, IMPORT_TEMPLATES } from "../../domain/importers/registry";
 import type { ImportResult } from "../../domain/importers/types";
 import {
@@ -162,6 +166,8 @@ export function ObservatoryLabModal({
       customTripleSystem: s.customTripleSystem,
       customMissions: s.customMissions,
       customSceneProfiles: s.customSceneProfiles,
+      activeStarSystemId: s.activeStarSystemId,
+      customStarSystem: s.customStarSystem,
       importProvenance: s.importProvenance,
       omegaM: s.omegaM,
       omegaL: s.omegaL,
@@ -232,6 +238,10 @@ export function ObservatoryLabModal({
       sceneProfiles:
         Object.keys(state.customSceneProfiles).length > 0
           ? state.customSceneProfiles
+          : undefined,
+      starSystem:
+        state.customStarSystem || state.activeStarSystemId !== DEFAULT_STAR_SYSTEM_ID
+          ? getStarSystemPreset(state.activeStarSystemId, state.customStarSystem)
           : undefined,
     });
     const blob = new Blob([json], { type: "application/json" });

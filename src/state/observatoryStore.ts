@@ -29,7 +29,10 @@ import type {
 } from "../domain/importers/types";
 import type { CustomSceneProfileMap } from "../data/sceneProfiles";
 import {
+  BUILTIN_STAR_SYSTEM_PRESETS,
   DEFAULT_STAR_SYSTEM_ID,
+  getStarSystemPreset,
+  hasBuiltinStarSystemPreset,
   type StarSystemPresetV1,
 } from "../data/starSystems";
 import {
@@ -448,6 +451,7 @@ export interface ObservatoryState {
   setOrbitals: (orbitals: OrbitalCatalog) => void;
   setHrStars: (hrStars: HRStarSample[]) => void;
   setSolarTimeline: (years: number, nextEra?: SolarEra, fallbackBody?: string) => void;
+  setActiveStarSystem: (presetId: string) => void;
   patch: (partial: Partial<ObservatoryState>) => void;
   pushSimState: (
     next: Omit<SimTelemetry, "energyHistory" | "poincarePoints" | "shapeTrace">,
@@ -509,6 +513,16 @@ export function parseObservatoryQuery(search: string): Partial<ObservatoryState>
   if (isOneOf(era, SOLAR_ERA_IDS)) {
     out.solarEra = era;
     out.solarYears = SOLAR_ERA_DEFAULT_YEARS[era];
+  }
+  const starSystem = q.get("starSystem");
+  if (starSystem && hasBuiltinStarSystemPreset(starSystem)) {
+    const sysPreset = BUILTIN_STAR_SYSTEM_PRESETS[starSystem];
+    out.activeStarSystemId = sysPreset.id;
+    out.selectedSolarBody =
+      sysPreset.framePresets.earth.bodyId ??
+      sysPreset.planets[0]?.id ??
+      sysPreset.stars[0]?.id ??
+      "earth";
   }
   if (q.get("phys") === "1") out.solarPhysicalScale = true;
 
@@ -635,6 +649,13 @@ export function serializeObservatoryQuery(state: ObservatoryState): string {
   }
   if (state.act === "red-coast" && state.solarPhysicalScale) {
     q.set("phys", "1");
+  }
+  if (
+    state.act === "red-coast" &&
+    state.activeStarSystemId !== DEFAULT_STAR_SYSTEM_ID &&
+    hasBuiltinStarSystemPreset(state.activeStarSystemId)
+  ) {
+    q.set("starSystem", state.activeStarSystemId);
   }
   if (state.act === "three-suns" || state.act === "surface-sky") {
     if (state.triplePreset !== DEFAULT_OBSERVATORY_PARAMS.triplePreset) {
@@ -1013,9 +1034,35 @@ export const useObservatoryStore = create<ObservatoryState>((set, get) => ({
       if (imp.starSystem) {
         next.customStarSystem = imp.starSystem;
         next.activeStarSystemId = imp.starSystem.id;
+        const focusId =
+          imp.starSystem.framePresets.earth.bodyId ??
+          imp.starSystem.planets[0]?.id ??
+          imp.starSystem.stars[0]?.id ??
+          "earth";
+        next.selectedSolarBody = focusId;
+        next.solarFramePreset = "full";
+        next.solarFrameCounter = s.solarFrameCounter + 1;
+        if (!imp.tripleSystem && !imp.landmarks?.length && !imp.cosmology) {
+          next.act = "red-coast";
+        }
       }
       next.configRevision = s.configRevision + 1;
       return next;
+    }),
+  setActiveStarSystem: (presetId) =>
+    set((s) => {
+      const target = getStarSystemPreset(presetId, s.customStarSystem);
+      const focusId =
+        target.framePresets.earth.bodyId ??
+        target.planets[0]?.id ??
+        target.stars[0]?.id ??
+        "earth";
+      return {
+        activeStarSystemId: target.id,
+        selectedSolarBody: focusId,
+        solarFramePreset: "full",
+        solarFrameCounter: s.solarFrameCounter + 1,
+      };
     }),
   resetCanonicalConfig: () =>
     set((s) => ({
@@ -1025,6 +1072,8 @@ export const useObservatoryStore = create<ObservatoryState>((set, get) => ({
       customSceneProfiles: {},
       activeStarSystemId: DEFAULT_STAR_SYSTEM_ID,
       customStarSystem: null,
+      selectedSolarBody: "earth",
+      solarFramePreset: null,
       configRevision: s.configRevision + 1,
       importProvenance: null,
       landmarks: s.canonicalLandmarks.length ? s.canonicalLandmarks : s.landmarks,
