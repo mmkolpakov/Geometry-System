@@ -282,8 +282,8 @@ export class DropletQCDScene implements ISceneController {
       new THREE.Mesh(
         new THREE.SphereGeometry(10.8, 48, 32),
         createAtmosphereRimMaterial(
-          new THREE.Color(0.46, 0.66, 0.96),
-          0.76,
+          new THREE.Color(0.42, 0.62, 0.92),
+          0.54,
           new THREE.Vector3(-60, 45, 35),
         ),
       ),
@@ -321,7 +321,9 @@ export class DropletQCDScene implements ISceneController {
         assets.sphereLow,
         new THREE.MeshStandardMaterial({
           map: assets.loadImageTexture(gm.tex),
-          roughness: 0.86,
+          bumpMap: assets.rockyBumpTex,
+          bumpScale: gm.id === "io" ? 0.032 : 0.018,
+          roughness: 0.88,
           metalness: 0.04,
         }),
       );
@@ -610,7 +612,10 @@ export class DropletQCDScene implements ISceneController {
 
     this.breachLight = new THREE.PointLight("#bfe8ff", 0, 22, 2);
     this.breachLight2 = new THREE.PointLight("#ffad64", 0, 18, 2);
-    this.exteriorGroup.add(this.breachLight, this.breachLight2);
+    // Physically motivated warm Jovian cloud-top albedo bounce illuminating hero flagship undersides
+    const jovianBounceLight = new THREE.PointLight("#e8c8a2", 1.35, 36, 1.1);
+    jovianBounceLight.position.set(4.5, -4.6, -10.5);
+    this.exteriorGroup.add(this.breachLight, this.breachLight2, jovianBounceLight);
 
     for (let k = 0; k < 8; k++) {
       this.breachSlots.push({ pos: new THREE.Vector3(), normal: new THREE.Vector3(1, 0, 0), hitTime: -1 });
@@ -725,7 +730,7 @@ export class DropletQCDScene implements ISceneController {
         varying vec3 vNormal;
         varying vec3 vViewDir;
         void main() {
-          float axial = smoothstep(0.0, 0.22, vUv.y) * smoothstep(1.0, 0.62, vUv.y);
+          float axial = smoothstep(0.0, 0.22, vUv.y) * (1.0 - smoothstep(0.62, 1.0, vUv.y));
           float ndv = clamp(abs(dot(normalize(vNormal), normalize(vViewDir))), 0.0, 1.0);
           float core = ndv > 1e-4 ? pow(ndv, 1.8) : 0.0;
           float alpha = axial * core * uOpacity;

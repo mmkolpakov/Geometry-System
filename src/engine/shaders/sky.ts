@@ -43,7 +43,7 @@ export const MILKY_WAY_FRAGMENT = /* glsl */ `
       if (length(xz) < 1e-5) xz = vec2(1.0, 0.0);
       float uA = atan(xz.y, xz.x) / 6.28318530718 + 0.5;
       float uB = atan(-xz.y, -xz.x) / 6.28318530718 + 1.0;
-      float wB = smoothstep(0.2, -0.2, d.x);
+      float wB = 1.0 - smoothstep(-0.2, 0.2, d.x);
       vec3 skyTex = mix(
         texture2D(uMilkyWayMap, vec2(uA, v)).rgb,
         texture2D(uMilkyWayMap, vec2(uB, v)).rgb,

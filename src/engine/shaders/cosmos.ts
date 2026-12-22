@@ -70,9 +70,11 @@ export const CALABI_YAU_FRAGMENT = /* glsl */ `
 
     vec3 rimCol = mix(vec3(0.26, 0.78, 1.32), vec3(1.42, 0.92, 0.32), w01);
     vec3 col = baseCol * (0.48 * key + 0.35 * backFill)
-      + rimCol * (fresnel * 1.12 + gridLine * 0.12)
-      + iridescence * (fresnel * 0.82 + backLit * 0.46)
-      + vec3(1.25, 1.18, 1.05) * spec * 0.24;
+      + rimCol * (fresnel * 0.96 + gridLine * 0.12)
+      + iridescence * (fresnel * 0.68 + backLit * 0.42)
+      + vec3(1.25, 1.18, 1.05) * spec * 0.22;
+    // Soft highlight rolloff prevents blown white specular clipping at Fermat patch seams
+    col = col / (vec3(1.0) + col * 0.22);
     gl_FragColor = vec4(col, 1.0);
   }
 `;
@@ -125,7 +127,7 @@ export const WORMHOLE_PORTAL_FRAGMENT = /* glsl */ `
       vec3 texCol = mix(
         texture2D(uStarEnvMap, vec2(uA, v)).rgb,
         texture2D(uStarEnvMap, vec2(uB, v)).rgb,
-        smoothstep(0.2, -0.2, nd.x)
+        1.0 - smoothstep(-0.2, 0.2, nd.x)
       );
       bg = pow(max(texCol, vec3(1e-4)), vec3(1.18)) * 1.12;
     } else {
@@ -901,7 +903,7 @@ export const DROPLET_MIRROR_FRAGMENT = /* glsl */ `
     // Blending on d.x in [-0.2, +0.2] guarantees zero 180-deg ghosting and zero mipmap seam from any 360-deg view.
     float uA = atan(xz.y, xz.x) / 6.28318530718 + 0.5;
     float uB = atan(-xz.y, -xz.x) / 6.28318530718 + 1.0;
-    float wB = smoothstep(0.2, -0.2, d.x);
+    float wB = 1.0 - smoothstep(-0.2, 0.2, d.x);
     vec3 sA = texture2D(tex, vec2(uA, v)).rgb;
     vec3 sB = texture2D(tex, vec2(uB, v)).rgb;
     return mix(sA, sB, wB);
@@ -974,7 +976,7 @@ export const DROPLET_MIRROR_FRAGMENT = /* glsl */ `
     float align = dot(R, fDir);
     if (align < 0.52) return vec3(0.0);
     vec2 proj = vec2(R.x - fDir.x * align, (R.y - fDir.y * align) * 2.15) / max(align, 0.25);
-    float wedgeMask = smoothstep(0.62, 0.34, abs(proj.x)) * smoothstep(0.30, 0.12, abs(proj.y));
+    float wedgeMask = (1.0 - smoothstep(0.34, 0.62, abs(proj.x))) * (1.0 - smoothstep(0.12, 0.30, abs(proj.y)));
     if (wedgeMask < 0.005) return vec3(0.0);
     vec2 gp = proj * 34.0;
     vec2 gid = floor(gp);

@@ -230,15 +230,14 @@ export const SURFACE_SKY_FRAGMENT = /* glsl */ `
     }
     vec3 starTint = incidentSum > 1e-4 ? incidentSpec / incidentSum : vec3(0.75, 0.85, 1.0);
 
-    vec3 dayZenith = mix(
-      vec3(0.09, 0.10, 0.11) * mix(vec3(1.0), starTint, 0.34),
-      mix(vec3(0.18, 0.21, 0.14), vec3(0.31, 0.27, 0.16), max(0.0, uTempNorm - 0.35) * 1.4),
-      clamp(0.44 + uTempNorm * 0.56, 0.0, 1.0)
-    );
+    // Physical Rayleigh cobalt-cerulean zenith held across temperate eras; shifts to dusty terracotta-ochre only in scorching Chaotic heat
+    vec3 temperateZenith = vec3(0.055, 0.145, 0.34) * mix(vec3(1.0), starTint, 0.36);
+    vec3 scorchingZenith = vec3(0.32, 0.24, 0.14);
+    vec3 dayZenith = mix(temperateZenith, scorchingZenith, smoothstep(0.55, 0.92, uTempNorm));
     vec3 dayHorizon = mix(
-      vec3(0.62, 0.56, 0.40) * mix(vec3(1.0), starTint, 0.42),
-      mix(vec3(0.90, 0.80, 0.58), vec3(1.02, 0.86, 0.62), max(0.0, uTempNorm - 0.25) * 1.35),
-      clamp(0.58 + uTempNorm * 0.42, 0.0, 1.0)
+      vec3(0.64, 0.56, 0.42) * mix(vec3(1.0), starTint, 0.42),
+      mix(vec3(0.90, 0.78, 0.56), vec3(1.04, 0.84, 0.58), max(0.0, uTempNorm - 0.25) * 1.35),
+      clamp(0.55 + uTempNorm * 0.45, 0.0, 1.0)
     );
     vec3 nightZenith = vec3(0.004, 0.005, 0.008);
     vec3 nightHorizon = vec3(0.014, 0.016, 0.022);
@@ -763,7 +762,7 @@ export const SURFACE_CLOUDS_FRAGMENT = /* glsl */ `
     for (int s = 0; s < 3; s++) {
       vec3 sD = safeNormalize(uStarDirs[s], vec3(0.0, 1.0, 0.0));
       if (sD.y > -0.02) {
-        sunClear *= smoothstep(0.9965, 0.982, dot(d, sD));
+        sunClear *= 1.0 - smoothstep(0.982, 0.9965, dot(d, sD));
       }
     }
     float coverScale = mix(0.65, 1.02, smoothstep(0.15, 0.55, uTempNorm)) * (1.0 - 0.55 * smoothstep(0.68, 1.0, uTempNorm));

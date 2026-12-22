@@ -119,4 +119,28 @@ describe("v33.37.0 Graphics Breakthrough II — Hillaire Atmosphere LUT, Local S
     expect(surfaceSkySrc).toContain('this.dustVeilGroup.visible = state.performanceMode !== "eco"');
     expect(surfaceSkySrc).toContain("uSunDir");
   });
+
+  it("enforces GLSL ES spec compliance: zero inverted smoothstep(a, b, x) with a >= b across all engine shaders", () => {
+    const engineSources = import.meta.glob<string>("./**/*.ts", {
+      query: "?raw",
+      import: "default",
+      eager: true,
+    });
+    const violations: string[] = [];
+    const pat = /smoothstep\(\s*(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)\s*,/g;
+    let scannedFiles = 0;
+    for (const [relPath, text] of Object.entries(engineSources)) {
+      if (relPath.endsWith(".test.ts")) continue;
+      scannedFiles++;
+      pat.lastIndex = 0;
+      let m: RegExpExecArray | null;
+      while ((m = pat.exec(text)) !== null) {
+        if (Number(m[1]) >= Number(m[2])) {
+          violations.push(`${relPath}: ${m[0]}`);
+        }
+      }
+    }
+    expect(scannedFiles).toBeGreaterThan(20);
+    expect(violations).toEqual([]);
+  });
 });

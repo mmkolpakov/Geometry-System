@@ -99,7 +99,7 @@ export const GARGANTUA_RAYMARCH_FRAGMENT = /* glsl */ `
       vec3 realSky = mix(
         texture2D(uStarEnvMap, vec2(uA, v)).rgb,
         texture2D(uStarEnvMap, vec2(uB, v)).rgb,
-        smoothstep(0.2, -0.2, nd.x)
+        1.0 - smoothstep(-0.2, 0.2, nd.x)
       );
       vec3 starPeak = max(realSky - vec3(0.06), vec3(0.0));
       return pow(max(starPeak, vec3(1e-4)), vec3(1.15)) * (0.85 + deflection * 1.35);
@@ -193,7 +193,7 @@ export const GARGANTUA_RAYMARCH_FRAGMENT = /* glsl */ `
       // Subtle volumetric coronal haze above/below thin accretion plane (skipped in eco mode)
       if (uMaxSteps > 42 && abs(pos.y) < 0.14 && r > 1.18 && r < 2.75) {
         float hzMask = exp(-pos.y * pos.y * 95.0) * smoothstep(1.18, 1.45, r) * (1.0 - smoothstep(2.15, 2.75, r));
-        vec3 hzCol = mix(vec3(1.15, 0.62, 0.22), vec3(1.45, 1.25, 0.95), smoothstep(2.2, 1.35, r));
+        vec3 hzCol = mix(vec3(1.15, 0.62, 0.22), vec3(1.45, 1.25, 0.95), 1.0 - smoothstep(1.35, 2.2, r));
         accumCol += trans * hzCol * hzMask * stepSize * 0.42;
       }
 

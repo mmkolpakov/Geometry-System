@@ -152,14 +152,14 @@ const PASTORAL_SKY_FRAGMENT = /* glsl */ `
     vec3 sunDir = safeNormalize(uSunDir, vec3(0.55, 0.65, 0.52));
     float sunDot = max(0.0, dot(dir, sunDir));
 
-    // Rayleigh atmospheric sky gradient (golden afternoon warmth + deep azure zenith, NaN-free via safePow)
-    vec3 zenithWarm = vec3(0.04, 0.19, 0.56);
-    vec3 zenithCool = vec3(0.04, 0.14, 0.42);
-    vec3 horizonWarm = vec3(0.84, 0.84, 0.78);
-    vec3 horizonCool = vec3(0.60, 0.73, 0.86);
+    // Rayleigh atmospheric sky gradient (vivid pastoral azure zenith + golden afternoon horizon, NaN-free via safePow)
+    vec3 zenithWarm = vec3(0.032, 0.21, 0.62);
+    vec3 zenithCool = vec3(0.035, 0.14, 0.44);
+    vec3 horizonWarm = vec3(0.88, 0.82, 0.69);
+    vec3 horizonCool = vec3(0.58, 0.72, 0.86);
     vec3 zenithCol = mix(zenithCool, zenithWarm, uRecollapse);
     vec3 horizonCol = mix(horizonCool, horizonWarm, uRecollapse);
-    vec3 sky = mix(horizonCol, zenithCol, safePow(max(0.0, elev), 0.34));
+    vec3 sky = mix(horizonCol, zenithCol, safePow(max(0.0, elev), 0.30));
 
     // Mie golden solar aureole & Hillaire (2020) spherical-shell multi-scattering horizon lift
     vec3 lutSunTrans = sampleHillaireTrans(uAtmoTransLut, sunDir.y, 0.02);
@@ -176,8 +176,8 @@ const PASTORAL_SKY_FRAGMENT = /* glsl */ `
       float c1 = fbmClouds(cloudUv);
       float c2 = fbmClouds(cloudUv * 2.1 + vec2(3.4, -1.8));
       float cloudMask = smoothstep(0.47, 0.76, c1 * 0.72 + c2 * 0.28) * smoothstep(0.02, 0.18, elev) * (1.0 - smoothstep(0.75, 0.98, elev));
-      vec3 cloudLit = mix(vec3(0.74, 0.78, 0.84), vec3(1.0, 0.94, 0.84), 0.55 + 0.45 * safePow(sunDot, 2.0));
-      sky = mix(sky, cloudLit, cloudMask * 0.68);
+      vec3 cloudLit = mix(vec3(0.62, 0.70, 0.82), vec3(1.0, 0.95, 0.86), 0.45 + 0.55 * safePow(sunDot, 1.8));
+      sky = mix(sky, cloudLit, cloudMask * 0.74);
     }
 
     // Subtle artificial supermembrane zenith shimmer (pulses delicately on Returner broadcast / mass changes)
@@ -388,10 +388,9 @@ const HILLS_SKIRT_FRAGMENT = /* glsl */ `
     float hollow = (1.0 - smoothstep(0.25, 0.68, broad)) * (1.0 - smoothstep(0.12, 0.55, slope));
 
     // Seamless transition from the post-grade leafy_grass atlas tile into countryside parcels.
-    // The value is the measured photographic tile mean after the Blender-side CC0 grade.
     float seamRadius = length(p);
-    float nearSeam = 1.0 - smoothstep(1.18, 4.4, seamRadius + (grain - 0.5) * 0.42);
-    vec3 sanctuaryTurf = vec3(0.37, 0.42, 0.23) * (0.92 + 0.14 * grain);
+    float nearSeam = 1.0 - smoothstep(1.15, 4.6, seamRadius + (grain - 0.5) * 0.46);
+    vec3 sanctuaryTurf = vec3(0.24, 0.34, 0.15) * (0.90 + 0.16 * grain);
     vec3 moss = vec3(0.060, 0.115, 0.045);
     vec3 clover = vec3(0.115, 0.205, 0.072);
     vec3 pasture = vec3(0.235, 0.285, 0.115);
@@ -437,8 +436,14 @@ ${OAK_TREES_GLSL}
       float tMask = smoothstep(0.24, 1.04, dTrunk);
       treeShade = min(treeShade, mix(0.30, 1.0, cMask) * mix(0.62, 1.0, tMask));
     }
-    diffuse *= treeShade;
-    ao *= mix(0.76, 1.0, treeShade);
+    // Analytical contact ambient occlusion under sanctuary structures (cottage, obsidian Gate, raised bed, pedestal)
+    float cottageAo = smoothstep(0.18, 0.62, length((p - vec2(-0.48, -0.22)) * vec2(1.0, 1.25)));
+    float gateAo = smoothstep(0.12, 0.46, length((p - vec2(0.0, -0.64)) * vec2(1.15, 1.65)));
+    float bedAo = smoothstep(0.14, 0.44, length((p - vec2(-0.62, 0.50)) * vec2(1.0, 1.1)));
+    float pedAo = smoothstep(0.05, 0.20, length(p - vec2(0.30, -0.58)));
+    float propAo = mix(0.46, 1.0, cottageAo) * mix(0.42, 1.0, gateAo) * mix(0.58, 1.0, bedAo) * mix(0.55, 1.0, pedAo);
+    diffuse *= treeShade * mix(0.68, 1.0, propAo);
+    ao *= mix(0.76, 1.0, treeShade) * propAo;
 
     vec3 skyLight = vec3(0.24, 0.31, 0.42) * (0.55 + 0.45 * max(N.y, 0.0));
     vec3 sunLight = vec3(1.24, 0.98, 0.68);
@@ -521,14 +526,14 @@ const WIND_FLORA_FRAGMENT = /* glsl */ `
     vec3 L = safeNormalize(uSunDir, vec3(0.55, 0.65, 0.52));
     vec3 V = safeNormalize(cameraPosition - vWorldPos, vec3(0.0, 1.0, 0.0));
     vec3 N = safeNormalize(vGustNorm, vec3(0.0, 1.0, 0.0));
-    // Deep root ambient occlusion -> sunlit directional gust sheen & translucent tip
-    float rootAo = mix(0.28, 1.12, safePow(max(0.0, vTip), 0.72));
-    float sunWrap = 0.72 + 0.36 * clamp(dot(N, L), -0.2, 1.0);
+    // Deep root ambient occlusion -> sunlit directional gust sheen & warm golden translucent tip
+    float rootAo = mix(0.16, 1.04, safePow(max(0.0, vTip), 0.85));
+    float sunWrap = 0.70 + 0.38 * clamp(dot(N, L), -0.2, 1.0);
     float backLit = safePow(max(0.0, dot(V, -L)), 3.0) * smoothstep(0.35, 1.0, vTip);
     vec3 col = vColor * rootAo * sunWrap;
-    col += vec3(0.28, 0.22, 0.07) * smoothstep(0.58, 1.0, vTip) * (0.65 + 0.35 * vGust);
-    col += vec3(0.42, 0.34, 0.12) * backLit * 0.65;
-    gl_FragColor = vec4(clamp(col, vec3(0.0), vec3(2.6)), 1.0);
+    col += vec3(0.34, 0.23, 0.04) * smoothstep(0.52, 1.0, vTip) * (0.62 + 0.38 * vGust);
+    col += vec3(0.46, 0.33, 0.08) * backLit * 0.62;
+    gl_FragColor = vec4(clamp(col, vec3(0.0), vec3(2.4)), 1.0);
   }
 `;
 
@@ -1380,7 +1385,7 @@ export class PocketUniverseScene implements ISceneController {
       dummy.scale.set(s, s * (0.85 + nextRand() * 0.35), s);
       dummy.updateMatrix();
       this.wheatInstanced.setMatrixAt(i, dummy.matrix);
-      tmpCol.setHSL(0.105 + nextRand() * 0.025, 0.42, 0.40 + nextRand() * 0.14);
+      tmpCol.setHSL(0.095 + nextRand() * 0.024, 0.72, 0.30 + nextRand() * 0.12);
       this.wheatInstanced.setColorAt(i, tmpCol);
     }
     this.wheatInstanced.instanceMatrix.needsUpdate = true;
@@ -1424,9 +1429,9 @@ export class PocketUniverseScene implements ISceneController {
       } else if (flowerRoll > 0.93) {
         tmpCol.setHSL(0.16, 0.22, 0.78); // soft white chamomile
       } else if (flowerRoll < 0.18) {
-        tmpCol.setHSL(0.105 + nextRand() * 0.035, 0.42, 0.34 + nextRand() * 0.16);
+        tmpCol.setHSL(0.10 + nextRand() * 0.032, 0.64, 0.28 + nextRand() * 0.12);
       } else {
-        tmpCol.setHSL(0.20 + nextRand() * 0.075, 0.28 + nextRand() * 0.16, 0.18 + nextRand() * 0.14);
+        tmpCol.setHSL(0.22 + nextRand() * 0.075, 0.44 + nextRand() * 0.16, 0.16 + nextRand() * 0.12);
       }
       this.grassInstanced.setColorAt(placedGrass, tmpCol);
       placedGrass++;

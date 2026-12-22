@@ -308,7 +308,7 @@ export class RedemptionCCCScene implements ISceneController {
             float fwAx = max(fwidth(ax), 0.02);
             float meridian = 1.0 - smoothstep(0.0, fwAz * 1.45, abs(fract(az - 0.5) - 0.5));
             float slice = 1.0 - smoothstep(0.0, fwAx * 1.45, abs(fract(ax - 0.5) - 0.5));
-            float axialFade = smoothstep(0.0, 0.12, vUv.y) * smoothstep(1.0, 0.84, vUv.y);
+            float axialFade = smoothstep(0.0, 0.12, vUv.y) * (1.0 - smoothstep(0.84, 1.0, vUv.y));
             float lum = 0.20 + fresnel * 0.52 + meridian * 0.62 + slice * 0.52;
             float alpha = clamp(axialFade * (0.14 + fresnel * 0.38 + meridian * 0.32 + slice * 0.26), 0.0, 0.62);
             if (alpha < 0.008) discard;

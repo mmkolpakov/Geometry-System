@@ -421,10 +421,10 @@ export class SurfaceSkyScene implements ISceneController {
         varying vec3 vWorldPos;
         varying vec3 vWorldNormal;
         void main() {
-          float yFade = smoothstep(0.0, 0.18, vUv.y) * smoothstep(1.0, 0.62, vUv.y);
+          float yFade = smoothstep(0.0, 0.18, vUv.y) * (1.0 - smoothstep(0.62, 1.0, vUv.y));
           float dy = (vUv.y - 0.26) * 2.2;
           float hor = exp(-(dy * dy)) * yFade;
-          float xFade = smoothstep(0.0, 0.22, vUv.x) * smoothstep(1.0, 0.78, vUv.x);
+          float xFade = smoothstep(0.0, 0.22, vUv.x) * (1.0 - smoothstep(0.78, 1.0, vUv.x));
           vec3 V = normalize(cameraPosition - vWorldPos);
           vec3 S = normalize(uSunDir);
           float grazingFade = smoothstep(0.08, 0.45, abs(dot(normalize(vWorldNormal), V)));
@@ -947,7 +947,7 @@ export class SurfaceSkyScene implements ISceneController {
           vec3 iceCol = vec3(0.75, 0.90, 1.15);
           vec3 emberCol = vec3(1.45, 0.58, 0.16);
           vec3 col = mix(iceCol, emberCol, smoothstep(0.32, 0.78, uTempNorm));
-          float coldGate = smoothstep(0.26, 0.10, uTempNorm);
+          float coldGate = 1.0 - smoothstep(0.10, 0.26, uTempNorm);
           float hotGate = smoothstep(0.66, 0.85, uTempNorm);
           float eraGate = max(coldGate, hotGate) * 0.55;
           if (eraGate < 0.005) discard;

@@ -267,7 +267,7 @@ class WarpMetricOverlay {
           // Reduced-c Black Domain refractive shell: pitch-black light-trapping core + grazing TIR chromatic caustic
           float tirEdge = pow(1.0 - ndv, 3.2);
           float fresnelSkin = smoothstep(0.08, 0.42, 1.0 - ndv);
-          float axial = smoothstep(0.0, 0.14, vUv.y) * smoothstep(1.0, 0.22, vUv.y);
+          float axial = smoothstep(0.0, 0.14, vUv.y) * (1.0 - smoothstep(0.22, 1.0, vUv.y));
           float ripple = 0.76 + 0.24 * sin(vUv.y * 30.0 - uTime * (4.4 + uBeta * 2.4) + vUv.x * 12.566);
           // Pitch-black reduced-c interior (escape cone ~ 1.55e-9 at c_local = 16.7 km/s)
           vec3 coreVoid = vec3(0.002, 0.003, 0.008);
