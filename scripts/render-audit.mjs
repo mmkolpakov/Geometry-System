@@ -14,8 +14,9 @@ async function audioAudit() {
   const log = `${out}/ffmpeg-${process.pid}.log`;
   for (const [dir, min, max] of [["tracks", -16, -12.5], ["voice", -18.5, -13.5]]) {
     const base = `public/audio/${dir}`;
-    const files = readdirSync(base, { recursive: dir === "voice" }).filter(f => /\.mp3$/i.test(f)).sort();
-    if (!files.length) throw new Error(`No MP3s found in ${base}`);
+    const extRe = dir === "tracks" ? /\.ogg$/i : /\.mp3$/i;
+    const files = readdirSync(base, { recursive: dir === "voice" }).filter(f => extRe.test(f)).sort();
+    if (!files.length) throw new Error(`No audio files found in ${base}`);
     for (const name of files) {
       const file = `${base}/${name}`;
       const fd = openSync(log, "w");
@@ -302,13 +303,20 @@ async function visualAudit() {
       }
       for (let step = 0; step < 9; step++) {
         const expectedAct = acts[step + 1];
+        const minEnters = step + 2;
         await switchPage.keyboard.press("ArrowRight");
         await switchPage.waitForFunction(
-          (target) => {
+          ({ target, enters }) => {
             const a = window.__EPHEMERIS_AUDIT__;
-            return Boolean(a && a.act === target && a.ready === true);
+            const tr = window.__EPHEMERIS_TRACE__?.();
+            return Boolean(
+              a &&
+                a.act === target &&
+                a.ready === true &&
+                (tr?.counters?.byKind?.["act:enter"] ?? 0) >= enters,
+            );
           },
-          expectedAct,
+          { target: expectedAct, enters: minEnters },
           { timeout: 8000 },
         ).catch(() => {});
         const snap = await switchPage.evaluate(() => window.__EPHEMERIS_AUDIT__ ?? null);

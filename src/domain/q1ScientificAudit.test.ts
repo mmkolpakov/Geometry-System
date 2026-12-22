@@ -22,6 +22,8 @@ import {
 } from "./sagaPhysics";
 import { propagateOsculatingHeliocentric } from "./systems";
 import { icrsRaDecToUnitDir } from "./trisolarisSky";
+import scienceProvenance from "../data/science-provenance.v1.json";
+import { CANON_VS_REALITY } from "../content/canonVsReality";
 
 describe("Q1 Peer-Review Scientific Conservation & Accuracy Benchmarks (v29.0.0)", () => {
   it("keeps the Lagrange equilateral preset strictly inside Gascheau stability (< 1/27)", () => {
@@ -249,5 +251,28 @@ describe("Q1 Peer-Review Scientific Conservation & Accuracy Benchmarks (v29.0.0)
     expect(DESI_1917_MILESTONE.feH).toBeLessThan(-5.5);
     expect(DESI_1917_MILESTONE.dateIso).toBe("2026-12-18");
     expect(DESI_1917_MILESTONE.reference).toContain("Aguado");
+  });
+
+  it("tracks December 2026 Q1 provenance (Gaia DR4, JWST alpha Cen A candidate, DESI+DES Y6, 16.7 km/s third cosmic velocity)", () => {
+    expect(scienceProvenance.schemaVersion).toBe("ephemeris.science-provenance.v1");
+    expect(scienceProvenance.datasets["gaia-dr4"].releaseDate).toBe("2026-12-02");
+    expect(scienceProvenance.datasets["jwst-alpha-cen-a"].status).toBe("candidate");
+    const bd = scienceProvenance.datasets["black-domain-escape"];
+    expect(bd.thirdCosmicSpeedKmS).toBe(16.7);
+    const derivedThirdCosmic = Math.hypot(
+      bd.earthSurfaceEscapeKmS,
+      bd.solarEscape1AuKmS - bd.earthOrbitalSpeedKmS,
+    );
+    expect(Math.abs(derivedThirdCosmic - bd.thirdCosmicSpeedKmS)).toBeLessThan(0.15);
+    expect(bd.convention).toContain("Earth-surface");
+    const surfaceEntry = CANON_VS_REALITY.find((e) => e.act === "surface-sky")!;
+    const darkForestEntry = CANON_VS_REALITY.find((e) => e.act === "dark-forest")!;
+    const geomEntry = CANON_VS_REALITY.find((e) => e.act === "geometry-cosmos")!;
+    for (const loc of ["ru", "en", "zh-CN"] as const) {
+      expect(surfaceEntry.reality2026[loc]).toContain("Gaia DR4");
+      expect(darkForestEntry.reality2026[loc]).toContain("Gaia DR4");
+      expect(geomEntry.reality2026[loc]).toMatch(/16[.,]7/);
+      expect(geomEntry.reality2026[loc]).toMatch(/11[.,]2/);
+    }
   });
 });

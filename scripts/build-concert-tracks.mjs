@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 /**
- * Builds 9 concert-hall film-score MP3 cues from CC0 VSCO 2 CE acoustic multi-samples,
+ * Builds 9 concert-hall film-score Ogg Opus cues from CC0 VSCO 2 CE acoustic multi-samples,
  * applies two-pass linear loudnorm (preserving natural orchestral dynamics), and runs
- * strict FFmpeg astats/ebur128 audio quality gates on every output MP3.
+ * strict FFmpeg astats/ebur128 audio quality gates on every output Ogg Opus track.
  */
 
 import { execFileSync, spawnSync } from "node:child_process";
@@ -37,7 +37,7 @@ function measureLoudnormPass1(wavPath) {
       "-i",
       wavPath,
       "-af",
-      "loudnorm=I=-14:TP=-1.5:LRA=9:print_format=json",
+      "loudnorm=I=-14.2:TP=-2.2:LRA=9:print_format=json",
       "-f",
       "null",
       "-",
@@ -54,14 +54,14 @@ function measureLoudnormPass1(wavPath) {
   return JSON.parse(match[0]);
 }
 
-function measureMp3Quality(mp3Path) {
+function measureTrackQuality(trackPath) {
   const res = spawnSync(
     ffmpegPath,
     [
       "-hide_banner",
       "-nostats",
       "-i",
-      mp3Path,
+      trackPath,
       "-af",
       "astats=metadata=0:reset=0,ebur128=framelog=quiet",
       "-f",
@@ -124,10 +124,10 @@ try {
 
 for (const name of TRACKS) {
   const wav = join(MASTER_DIR, `${name}.wav`);
-  const mp3 = join(OUT_DIR, `${name}.mp3`);
+  const outTrack = join(OUT_DIR, `${name}.ogg`);
   const stats = measureLoudnormPass1(wav);
   const af = [
-    "loudnorm=I=-14:TP=-1.5:LRA=9",
+    "loudnorm=I=-14.2:TP=-2.2:LRA=9",
     `measured_I=${stats.input_i}`,
     `measured_LRA=${stats.input_lra}`,
     `measured_TP=${stats.input_tp}`,
@@ -152,17 +152,23 @@ for (const name of TRACKS) {
       "-ac",
       "2",
       "-c:a",
-      "libmp3lame",
+      "libopus",
       "-b:a",
-      "112k",
-      "-joint_stereo",
-      "1",
-      mp3,
+      "80k",
+      "-vbr",
+      "on",
+      "-application",
+      "audio",
+      "-frame_duration",
+      "60",
+      "-compression_level",
+      "10",
+      outTrack,
     ],
     { stdio: "inherit" },
   );
   console.log(
-    `[loudnorm] ${name}.mp3: input=${stats.input_i} LUFS, tp=${stats.input_tp} dBTP, offset=${stats.target_offset} dB`,
+    `[loudnorm] ${name}.ogg: input=${stats.input_i} LUFS, tp=${stats.input_tp} dBTP, offset=${stats.target_offset} dB`,
   );
 }
 }
@@ -171,10 +177,10 @@ console.log("\n[build-concert-tracks] Running audio quality gate (astats + ebur1
 let totalBytes = 0;
 const failures = [];
 for (const name of TRACKS) {
-  const mp3 = join(OUT_DIR, `${name}.mp3`);
-  const sz = statSync(mp3).size;
+  const outTrack = join(OUT_DIR, `${name}.ogg`);
+  const sz = statSync(outTrack).size;
   totalBytes += sz;
-  const q = measureMp3Quality(mp3);
+  const q = measureTrackQuality(outTrack);
   const ok =
     Number.isFinite(q.crest) && q.crest >= 4.2 &&
     Number.isFinite(q.peakDb) && q.peakDb <= -1.0 &&
@@ -182,7 +188,7 @@ for (const name of TRACKS) {
     Number.isFinite(q.lufs) && q.lufs >= -15.0 && q.lufs <= -13.0;
   const tag = ok ? "PASS" : "FAIL";
   console.log(
-    `  [${tag}] ${name}.mp3: ${(sz / 1_000_000).toFixed(2)} MB | crest=${q.crest.toFixed(2)} | peak=${q.peakDb.toFixed(2)} dBFS | flat=${q.flatFactor.toFixed(4)} | I=${q.lufs.toFixed(1)} LUFS | LRA=${q.lra.toFixed(1)} LU`,
+    `  [${tag}] ${name}.ogg: ${(sz / 1_000_000).toFixed(2)} MB | crest=${q.crest.toFixed(2)} | peak=${q.peakDb.toFixed(2)} dBFS | flat=${q.flatFactor.toFixed(4)} | I=${q.lufs.toFixed(1)} LUFS | LRA=${q.lra.toFixed(1)} LU`,
   );
   if (!ok) {
     failures.push({ name, ...q });

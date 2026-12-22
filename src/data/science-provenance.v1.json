@@ -1,0 +1,35 @@
+{
+  "schemaVersion": "ephemeris.science-provenance.v1",
+  "calibratedDate": "2026-12-22",
+  "datasets": {
+    "gaia-dr4": {
+      "catalog": "ESA Gaia Data Release 4",
+      "releaseDate": "2026-12-02",
+      "epoch": "J2016.0",
+      "subsampleCount": 18657,
+      "qualityFilter": "RUWE <= 1.4, parallax_over_error >= 5",
+      "brightStarNote": "Alpha Centauri A/B (V ~ 0.0) exceed Gaia nominal bright saturation; positions use Hipparcos/Tycho + VLTI/GRAVITY astrometry while the 18,657-star neighborhood uses Gaia astrometry."
+    },
+    "jwst-alpha-cen-a": {
+      "instrument": "JWST/MIRI coronagraphy",
+      "status": "candidate",
+      "massOrder": "Saturn-order (model-dependent)",
+      "redetectionWindow": "2026-08",
+      "scientificCaveat": "Unconfirmed contrast-limited candidate with reported non-detections at intermediate epochs; a habitable-zone gas giant is not a rocky habitable world and does not replace canonical Trisolaris."
+    },
+    "desi-des-y6-cmb": {
+      "probes": ["DESI BAO", "DES Year-6", "CMB", "Type Ia SNe (Pantheon+/Union3/DES-Y6)"],
+      "cplDirection": { "w0GreaterThan": -1.0, "waLessThan": 0.0 },
+      "tensionSigmaRange": [2.3, 3.2],
+      "scientificCaveat": "Significance depends on SN sample; CPL (w0, wa) direction is a dynamical-dark-energy hint, not proof of phantom-divide crossing or conformal cyclic cosmology."
+    },
+    "black-domain-escape": {
+      "thirdCosmicSpeedKmS": 16.7,
+      "earthSurfaceEscapeKmS": 11.2,
+      "solarEscape1AuKmS": 42.1,
+      "earthOrbitalSpeedKmS": 29.8,
+      "progradeOrbitDeltaVKmS": 12.3,
+      "convention": "16.7 km/s is the geocentric third cosmic velocity for an ideal Earth-surface prograde launch (sqrt(11.2^2 + (42.1 - 29.8)^2) ≈ 16.64 km/s), distinct from the 42.1 km/s bare solar escape speed at 1 AU and the ~12.3 km/s ideal prograde delta-v from 1 AU Earth orbit; lowered local c remains hard sci-fi."
+    }
+  }
+}

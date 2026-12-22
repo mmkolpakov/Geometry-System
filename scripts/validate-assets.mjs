@@ -77,15 +77,15 @@ const CAD_LIMITS = new Map([
   ["pocket_universe_647.glb", 420_000],
 ]);
 const REQUIRED_TRACKS = [
-  "interstellar.mp3",
-  "kino-pulse.mp3",
-  "solaris-80s.mp3",
-  "vangelis-cosmos.mp3",
-  "glass-minimal.mp3",
-  "red-coast-elegy.mp3",
-  "droplet-menace.mp3",
-  "bunker-requiem.mp3",
-  "arrival-eternity.mp3",
+  "interstellar.ogg",
+  "kino-pulse.ogg",
+  "solaris-80s.ogg",
+  "vangelis-cosmos.ogg",
+  "glass-minimal.ogg",
+  "red-coast-elegy.ogg",
+  "droplet-menace.ogg",
+  "bunker-requiem.ogg",
+  "arrival-eternity.ogg",
 ];
 const VOICE_LOCALES = ["ru", "en", "zh-CN"];
 const VOICE_ACTS = [
@@ -242,7 +242,7 @@ for (const tr of REQUIRED_TRACKS) {
   for (const base of [AUDIO_TRACKS_DIR, "dist/audio/tracks"]) {
     const p = join(base, tr);
     if (!existsSync(p) || statSync(p).size <= 100_000) {
-      throw new Error(`Missing or truncated concert MP3 track: ${p}`);
+      throw new Error(`Missing or truncated concert Opus track: ${p}`);
     }
   }
 }

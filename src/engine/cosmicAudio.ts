@@ -736,7 +736,7 @@ export class CosmicAudioEngine implements VoiceHost {
     let task!: Promise<AudioBuffer | null>;
     task = (async (): Promise<AudioBuffer | null> => {
       try {
-        const res = await fetch(`./audio/tracks/${flavor}.mp3`);
+        const res = await fetch(`./audio/tracks/${flavor}.ogg`);
         if (!res.ok) return null;
         const raw = await res.arrayBuffer();
         if (this.audioCtx !== targetCtx) return null;
