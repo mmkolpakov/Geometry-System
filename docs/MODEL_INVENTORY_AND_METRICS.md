@@ -1,22 +1,22 @@
-# Инвентаризация 3D-моделей и метрики качества (Ephemeris `v33.16.0`)
+# Инвентаризация 3D-моделей и метрики качества (Ephemeris `v33.17.0`)
 
 Документ фиксирует полный реестр всех **20 production-моделей `.glb`** (`100 / 100` по `npm run audit:models`), оставшихся процедурных сборок Three.js, источники перекрёстного опыления (NASA 3D Resources Public Domain) и актуальные метрики сборки.
 
 ---
 
-## 1. Сводные метрики: `v31.0.0` → `v33.16.0`
+## 1. Сводные метрики: `v31.0.0` → `v33.17.0`
 
-| Метрика | `v31.0.0` | `v33.16.0` | Дельта |
+| Метрика | `v31.0.0` | `v33.17.0` | Дельта |
 |---|---:|---:|---:|
 | Всего `.glb` в `public/models/` | `17` | **`20`** | `+3` героя Blender (`pocket_universe_647`, др.) |
 | `remastered` (Cycles AO + Normal + WebP + Draco) | `12 / 17` (`70.6%`) | **`20 / 20` (`100%`)** | **`+29.4 п.п.`** |
 | Неиспользуемые модели (`orphans`) | `1` (`juno.glb`) | **`0`** | **`-1`** (`juno.glb` → `europa-clipper`) |
 | Всего примитивов (draw calls) | `160` | **`63`** | **`-60.6%` (`-97`)** |
 | Всего треугольников (20 GLB) | ~`430 000` | **`233 944`** | Оптимизировано с Draco-сжатием |
-| Суммарный вес всех `.glb` | `5 368 KB` | **`5 265.0 KB`** | **`-103 KB`** при +3 моделях и 1024² Cycles-фасках |
+| Суммарный вес всех `.glb` | `5 368 KB` | **`5 216.1 KB`** | **`-151.9 KB`** при +3 моделях и компактной Cycles-фаске Pocket 647 |
 | Средняя оценка `npm run audit:models` | ~`74 / 100` | **`100 / 100`** | **`+26.0`** |
 | Обрезка формул (`clippedKatex`) / перекрытия подписей | `4` | **`0`** | Чисто по матрице |
-| Бюджет `dist/` (GitHub Pages) | `19.85 MB` | **`21.58 MB <= 22.00 MB`** | Жёсткий CI gate |
+| Бюджет `dist/` (GitHub Pages) | `19.85 MB` | **`21.41 MB <= 22.00 MB`** | Жёсткий CI gate |
 
 ---
 
@@ -45,7 +45,7 @@
 | `natural_selection_cruiser.glb` | `258.9` | `2` | `6 008` | `NAW` (5 WebP) | Ephemeris Blender 4.5 (CC0/MIT) | `DropletQCDScene.ts`, `SolarEraStructures.ts`, `DimensionsScene.ts` | **`100`** |
 | `parker.glb` | `338.3` | `3` | `17 998` | `NAW` (6 WebP) | NASA 3D Resources (PD), ремастер Blender 4.5 | `SolarSatellitesController.ts` (Parker) | **`100`** |
 | `pluto_vault_memorial.glb` | `100.6` | `4` | `2 160` | `NAW` (6 WebP) | Ephemeris Blender 4.5 (CC0/MIT) | `SolarEraStructures.ts`, `DimensionsScene.ts` (музей Плутона) | **`100`** |
-| `pocket_universe_647.glb` | `335.0` | `2` | `12 012` | `NAW` (6 WebP) | Ephemeris Blender 4.5 (CC0/MIT) | `PocketUniverseScene.ts` (Акт 09, Вселенная 647) | **`100`** |
+| `pocket_universe_647.glb` | `401.1` | `2` | `13 424` | `NAW` (6 WebP) | Ephemeris Blender 4.5 + Poly Haven CC0 PBR | `PocketUniverseScene.ts` (Акт 09, Вселенная 647) | **`100`** |
 | `space_elevator_terminal.glb` | `206.8` | `4` | `11 976` | `NAW` (9 WebP) | Ephemeris Blender 4.5 (CC0/MIT) | `SolarEraStructures.ts` (космолифты) | **`100`** |
 | `staircase_sail_probe.glb` | `98.1` | `4` | `2 948` | `NAW` (6 WebP) | Ephemeris Blender 4.5 (CC0/MIT) | `SolarEraStructures.ts` (зонд «Лестница») | **`100`** |
 | `tiangong_css.glb` | `239.0` | `4` | `10 928` | `NAW` (12 WebP) | Ephemeris Blender 4.5 (CC0/MIT) | `SolarSatellitesController.ts` (Тяньгун) | **`100`** |

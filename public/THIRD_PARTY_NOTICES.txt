@@ -1105,6 +1105,33 @@ Continuum intensity map (Fe I 6173 A), de-limb-darkened 1024 x 512 equirectangul
 https://sdo.gsfc.nasa.gov/assets/img/latest/latest_2048_HMIIC.jpg
 Credit: NASA/SDO and the AIA, EVE, and HMI science teams (Public Domain).
 
+Act 09 Pocket Universe 647 photographic PBR materials
+-------------------------------------------------------
+All eight material sets below are CC0 1.0 Universal (Public Domain) scans from Poly Haven.
+The build uses the cached 1K Diffuse, nor_gl tangent Normal, and Rough maps from
+`.cache/cc0-pbr/` when present. Attribution and source URLs are retained here for
+reproducible asset audits.
+
+- Slate shingles (`slate`) — roof_slates_02
+  https://polyhaven.com/a/roof_slates_02
+- Clay plaster (`stucco`) — clay_plaster
+  https://polyhaven.com/a/clay_plaster
+- Mossy fieldstone (`stone`) — mossy_stone_wall
+  https://polyhaven.com/a/mossy_stone_wall
+- Oak planks (`timber`) — oak_wood_planks
+  https://polyhaven.com/a/oak_wood_planks
+- Brown bark (`bark`) — bark_brown_01
+  https://polyhaven.com/a/bark_brown_01
+- Leafy meadow grass (`meadow`) — leafy_grass
+  https://polyhaven.com/a/leafy_grass
+- Farm soil (`soil`) — farm_soil
+  https://polyhaven.com/a/farm_soil
+- Dry river pebbles (`brook`) — dry_river_pebbles
+  https://polyhaven.com/a/dry_river_pebbles
+
+License: CC0 1.0 Universal (Public Domain)
+Provider: Poly Haven — https://polyhaven.com
+
 # 3D model credits
 
 NASA 3D Resources — Remastered Public Domain Spacecraft Models (.glb, Blender 4.5 Cycles AO/Normal PBR + Draco)

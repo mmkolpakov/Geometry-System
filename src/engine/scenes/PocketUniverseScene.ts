@@ -298,10 +298,11 @@ const HILLS_SKIRT_FRAGMENT = /* glsl */ `
     float slope = 1.0 - clamp(N.y, 0.0, 1.0);
     float hollow = (1.0 - smoothstep(0.25, 0.68, broad)) * (1.0 - smoothstep(0.12, 0.55, slope));
 
-    // Seamless transition from sanctuary GLB meadow turf (r ~ 1.15) into countryside parcels
-    float sqEdge = max(abs(p.x), abs(p.y));
-    float nearSeam = 1.0 - smoothstep(1.05, 3.3, sqEdge + (grain - 0.5) * 0.42);
-    vec3 sanctuaryTurf = vec3(0.070, 0.145, 0.050) * (0.86 + 0.24 * grain);
+    // Seamless transition from the post-grade leafy_grass atlas tile into countryside parcels.
+    // The value is the measured photographic tile mean after the Blender-side CC0 grade.
+    float seamRadius = length(p);
+    float nearSeam = 1.0 - smoothstep(1.05, 3.3, seamRadius + (grain - 0.5) * 0.42);
+    vec3 sanctuaryTurf = vec3(0.507, 0.512, 0.310) * (0.92 + 0.12 * grain);
     vec3 moss = vec3(0.060, 0.115, 0.045);
     vec3 clover = vec3(0.115, 0.205, 0.072);
     vec3 pasture = vec3(0.235, 0.285, 0.115);
@@ -932,6 +933,19 @@ export class PocketUniverseScene implements ISceneController {
       })
       .then((diorama) => {
         if (!diorama || this.disposed) return;
+        diorama.traverse((child) => {
+          if (!(child instanceof THREE.Mesh)) return;
+          const materials = Array.isArray(child.material) ? child.material : [child.material];
+          for (const material of materials) {
+            if (
+              material instanceof THREE.MeshStandardMaterial ||
+              material instanceof THREE.MeshPhysicalMaterial
+            ) {
+              material.normalScale.setScalar(1.08);
+              material.envMapIntensity = 0.72;
+            }
+          }
+        });
         this.sanctuaryFallback.visible = false;
         this.sanctuaryGroup.add(diorama);
         ctx.renderer.shadowMap.needsUpdate = true;
@@ -1319,7 +1333,7 @@ export class PocketUniverseScene implements ISceneController {
     this.miniSunMesh.add(sunHalo);
     this.sanctuaryGroup.add(this.miniSunMesh);
 
-    this.miniSunLight = new THREE.DirectionalLight("#ffe6be", 2.65);
+    this.miniSunLight = new THREE.DirectionalLight("#ffe6be", 2.55);
     this.miniSunLight.castShadow = true;
     const shSize = ctx.isSoftwareRenderer ? 1024 : 2048;
     this.miniSunLight.shadow.mapSize.set(shSize, shSize);
@@ -1333,7 +1347,8 @@ export class PocketUniverseScene implements ISceneController {
     this.miniSunLight.shadow.normalBias = 0.004;
     this.sanctuaryGroup.add(this.miniSunLight, this.miniSunLight.target);
 
-    this.hemiLight = new THREE.HemisphereLight("#b8daf6", "#3d5428", 0.68);
+    // Cool sky fill keeps the photographic normal relief readable under warm sunlight.
+    this.hemiLight = new THREE.HemisphereLight("#c8e0f4", "#405a30", 0.74);
     this.sanctuaryGroup.add(this.hemiLight);
 
     // Warm golden porch lantern glow illuminating the recessed cottage veranda & oak doorway
@@ -1438,7 +1453,7 @@ export class PocketUniverseScene implements ISceneController {
         showMilkyWay: false,
         bloomStrength: 0.22,
         bloomThreshold: 1.18,
-        toneMappingExposure: 0.96,
+        toneMappingExposure: 1.02,
         shadowMapEnabled: true,
         fog: this.pastoralFog,
       };
@@ -1589,8 +1604,8 @@ export class PocketUniverseScene implements ISceneController {
     this.miniSunMesh.position.set(sx, sy, sz);
     this.sunDirVec.set(sx, sy, sz).normalize();
     this.miniSunLight.position.copy(this.sunDirVec).multiplyScalar(3.6);
-    this.miniSunLight.intensity = recollapsePreserved ? 2.85 : 2.05;
-    this.hemiLight.intensity = recollapsePreserved ? 0.68 : 0.46;
+    this.miniSunLight.intensity = recollapsePreserved ? 2.75 : 1.98;
+    this.hemiLight.intensity = recollapsePreserved ? 0.74 : 0.52;
 
     const lsx = this.miniSunLight.position.x;
     const lsy = this.miniSunLight.position.y;

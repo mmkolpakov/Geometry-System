@@ -1,7 +1,7 @@
 {
   "name": "ephemeris-observatory",
   "private": true,
-  "version": "33.16.0",
+  "version": "33.17.0",
   "license": "AGPL-3.0-or-later",
   "author": "Maksim Maksimovich Kolpakov <mkolpakov2002@yandex.ru>",
   "contributors": [
@@ -21,6 +21,7 @@
     "build": "node scripts/generate-notices.mjs && vite build",
     "bake:data": "python3 data-pipeline/bake_observatory_data.py",
     "bake:orbitals": "node scripts/bake-orbitals.mjs",
+    "fetch:pbr": "python3 scripts/fetch-cc0-pbr.py",
     "preview": "vite preview --host 0.0.0.0",
     "test": "vitest run",
     "test:watch": "vitest",

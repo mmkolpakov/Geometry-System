@@ -14,14 +14,15 @@ as a 2-primitive Draco-compressed WebP PBR GLB (`public/models/pocket_universe_6
                                chimney, arched wooden footbridge, pasture fence, carved matte-black
                                obsidian & antique-brass Gate/Door, and human-scale ecosphere plinth.
 
-Features a per-tile clamped-Sobel 1024x1024 semantic 4x4 PBR atlas (UV0) paired with real
-Blender 4.5 Cycles GPU-raytraced 512x512 Ambient Occlusion (UV1).
+Features a per-tile clamped-Sobel 1280x1280 semantic 4x4 PBR atlas (UV0) paired with real
+Blender 4.5 Cycles GPU-raytraced compact Ambient Occlusion (UV1).
 
 Usage:
   blender --background --python scripts/build-pocket647-blender.py
 """
 
 import math
+import json
 import os
 import bpy
 import bmesh
@@ -35,7 +36,22 @@ os.makedirs(ATLAS_DIR, exist_ok=True)
 os.makedirs(MODELS_DIR, exist_ok=True)
 
 ATLAS_SIZE = 1280
-AO_BAKE_SIZE = 512
+AO_BAKE_SIZE = 192
+CC0_PBR_CACHE_DIR = os.path.join(REPO_ROOT, ".cache/cc0-pbr")
+CC0_PBR_TILES = ("slate", "stucco", "stone", "timber", "bark", "meadow", "soil", "brook")
+
+# Gentle photographic balancing keeps the scans cohesive with the warm pastoral grade while
+# preserving the real material response. Values are per-channel gain, saturation, and contrast.
+CC0_COLOR_GRADE = {
+    "slate": ((0.94, 0.98, 1.04), 0.90, 1.00),
+    "stucco": ((1.04, 1.01, 0.94), 0.86, 1.02),
+    "stone": ((1.02, 1.02, 0.97), 0.88, 1.00),
+    "timber": ((1.05, 1.00, 0.91), 0.92, 1.02),
+    "bark": ((1.02, 0.96, 0.88), 0.90, 1.00),
+    "meadow": ((0.86, 1.00, 0.76), 0.84, 0.96),
+    "soil": ((1.04, 0.94, 0.82), 0.88, 1.00),
+    "brook": ((0.94, 1.00, 1.02), 0.84, 0.98),
+}
 
 # Semantic 4x4 tile UV lookup (col, row) where row 0 is top of image (v near 1 in Blender)
 TILES = {
@@ -146,9 +162,96 @@ def smooth2d(arr, passes=2):
     return out
 
 
+def _cc0_map_path(tile_name, channel):
+    for ext in ("jpg", "png"):
+        path = os.path.join(CC0_PBR_CACHE_DIR, tile_name, f"{channel}.{ext}")
+        if os.path.isfile(path):
+            return path
+    return None
+
+
+def _load_cc0_image(path, tile_px, colorspace):
+    """Load and downscale a cached map using Blender's embedded image loader only."""
+    image = None
+    try:
+        image = bpy.data.images.load(path, check_existing=False)
+        image.colorspace_settings.name = colorspace
+        image.scale(tile_px, tile_px)
+        rgba = np.array(image.pixels[:], dtype=np.float32).reshape(tile_px, tile_px, 4)
+        # Blender stores image pixels bottom-up. Keep the atlas working buffer top-down.
+        return np.flipud(rgba[:, :, :3]).copy()
+    except Exception as exc:
+        print(f"[build-pocket647] CC0 map skipped ({path}): {exc}")
+        return None
+    finally:
+        if image is not None:
+            bpy.data.images.remove(image)
+
+
+def _grade_cc0_diffuse(rgb, tile_name):
+    gains, saturation, contrast = CC0_COLOR_GRADE[tile_name]
+    graded = rgb * np.asarray(gains, dtype=np.float32)
+    luminance = np.sum(graded * np.asarray((0.2126, 0.7152, 0.0722), dtype=np.float32), axis=-1, keepdims=True)
+    graded = luminance + (graded - luminance) * saturation
+    graded = 0.5 + (graded - 0.5) * contrast
+    return np.clip(graded, 0.01, 0.98)
+
+
+def load_cc0_pbr_tiles(tile_px):
+    """Return complete cached photographic PBR triplets, leaving missing tiles procedural."""
+    if not os.path.isdir(CC0_PBR_CACHE_DIR):
+        print("[build-pocket647] CC0 cache absent, using procedural PBR fallback for all tiles")
+        return {}
+
+    manifest = {}
+    manifest_path = os.path.join(CC0_PBR_CACHE_DIR, "MANIFEST.json")
+    if os.path.isfile(manifest_path):
+        try:
+            with open(manifest_path, "r", encoding="utf-8") as handle:
+                manifest = json.load(handle).get("materials", {})
+        except Exception as exc:
+            print(f"[build-pocket647] CC0 manifest unreadable, inferring map channels: {exc}")
+
+    loaded = {}
+    for tile_name in CC0_PBR_TILES:
+        diffuse_path = _cc0_map_path(tile_name, "diffuse")
+        normal_path = _cc0_map_path(tile_name, "normal")
+        rough_path = _cc0_map_path(tile_name, "rough")
+        if not all((diffuse_path, normal_path, rough_path)):
+            print(f"[build-pocket647] CC0 {tile_name}: incomplete cache, using procedural fallback")
+            continue
+
+        diffuse = _load_cc0_image(diffuse_path, tile_px, "sRGB")
+        normal = _load_cc0_image(normal_path, tile_px, "Non-Color")
+        rough = _load_cc0_image(rough_path, tile_px, "Non-Color")
+        if diffuse is None or normal is None or rough is None:
+            print(f"[build-pocket647] CC0 {tile_name}: image load failed, using procedural fallback")
+            continue
+
+        normal_channel = (
+            manifest.get(tile_name, {}).get("maps", {}).get("normal", {}).get("channel", "nor_gl")
+        )
+        if normal_channel == "nor_dx":
+            normal[:, :, 1] = 1.0 - normal[:, :, 1]
+
+        roughness = np.clip(rough.mean(axis=-1), 0.05, 0.98)
+        if tile_name == "brook":
+            # A damp creek-bed sheen keeps the photographic pebbles between 0.35 and 0.50.
+            roughness = 0.35 + roughness * 0.15
+
+        loaded[tile_name] = {
+            "diffuse": _grade_cc0_diffuse(diffuse, tile_name),
+            "normal": np.clip(normal, 0.0, 1.0),
+            "rough": roughness,
+        }
+        print(f"[build-pocket647] CC0 {tile_name}: photographic Diffuse + {normal_channel} Normal + Rough")
+    return loaded
+
+
 def generate_atlas(size=ATLAS_SIZE):
     rng = np.random.default_rng(647202614)
     ts = size // 4
+    cc0_tiles = load_cc0_pbr_tiles(ts)
     albedo = np.zeros((size, size, 3), dtype=np.float32)
     rough = np.full((size, size), 0.80, dtype=np.float32)
     metal = np.zeros((size, size), dtype=np.float32)
@@ -417,6 +520,16 @@ def generate_atlas(size=ATLAS_SIZE):
         n_strength=0.42,
     )
 
+    # Replace only the eight curated tiles when all three real maps are available. Every other
+    # tile, and every missing or incomplete CC0 tile, remains on the deterministic fallback.
+    for tile_name, maps in cc0_tiles.items():
+        c, r = TILES[tile_name]
+        x0, x1 = c * ts, (c + 1) * ts
+        y0, y1 = r * ts, (r + 1) * ts
+        albedo[y0:y1, x0:x1] = maps["diffuse"]
+        normal_rgb[y0:y1, x0:x1] = maps["normal"]
+        rough[y0:y1, x0:x1] = maps["rough"]
+
     rm_rgb = np.stack([np.ones_like(rough), rough, metal], axis=-1)
 
     def save_png(arr, path):
@@ -473,7 +586,7 @@ def make_atlas_material(name, atlas_paths, backface_culling=True):
     nt.links.new(sep.outputs["Blue"], bsdf.inputs["Metallic"])
 
     nrm_node = nt.nodes.new("ShaderNodeNormalMap")
-    nrm_node.inputs["Strength"].default_value = 0.92
+    nrm_node.inputs["Strength"].default_value = 1.05
     nt.links.new(t_nrm.outputs["Color"], nrm_node.inputs["Color"])
     nt.links.new(nrm_node.outputs["Normal"], bsdf.inputs["Normal"])
     nt.links.new(t_em.outputs["Color"], bsdf.inputs["Emission Color"])
@@ -919,6 +1032,7 @@ def build_architectural_sanctuary(mat):
     # Stepped dressed fieldstone chimney with flashing collar, stone crown & twin flue pots
     add_bm_box(bm, (cx - 0.15, cy + 0.075, gz + 0.478), (0.078, 0.078, 0.195), "stone", bevel=0.005, fit_tile=True)
     add_bm_box(bm, (cx - 0.15, cy + 0.075, gz + 0.582), (0.094, 0.094, 0.020), "stone", bevel=0.003, fit_tile=True)
+    # Preserve the canonical flue-pot rim anchor (-0.67, +0.295, gz + 0.625).
     add_bm_cyl(bm, (cx - 0.165, cy + 0.075, gz + 0.608), 0.014, 0.011, 0.036, 10, "timber")
     add_bm_cyl(bm, (cx - 0.135, cy + 0.075, gz + 0.606), 0.014, 0.011, 0.032, 10, "timber")
     # Covered timber veranda, stone entry steps, chamfered oak posts with knee braces & hanging porch lantern
@@ -1093,9 +1207,9 @@ def main():
         export_normals=True,
         export_materials="EXPORT",
         export_image_format="WEBP",
-        export_image_quality=54,
+        export_image_quality=48,
         export_draco_mesh_compression_enable=True,
-        export_draco_mesh_compression_level=7,
+        export_draco_mesh_compression_level=10,
         export_draco_position_quantization=12,
         export_draco_normal_quantization=9,
         export_draco_texcoord_quantization=10,

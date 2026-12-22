@@ -57,6 +57,8 @@ import schemaV1Raw from "../../public/schemas/ephemeris-config-v1.schema.json?ra
 import pocketPySrc from "../../scripts/build-pocket647-blender.py?raw";
 import { BUILTIN_CLASSROOM_MISSIONS } from "../content/classroomMissions";
 import { CANON_VS_REALITY } from "../content/canonVsReality";
+import fetchPbrSrc from "../../scripts/fetch-cc0-pbr.py?raw";
+import pbrCredits from "../../public/textures/CREDITS.txt?raw";
 
 describe("v33.4.0 Reference Library (1,682 items), Act 03 Colonnade, Act 04 Parade Fleet & 10-Act 2026 Audit", () => {
   it("ships >= 100 curated astrophysics/cinema/science references per act across all 10 acts", () => {
@@ -268,5 +270,37 @@ describe("v33.16.0 release audit", () => {
       "audit:render": "node scripts/render-audit.mjs",
       "audit:audio": "node scripts/render-audit.mjs --audio-only",
     });
+  });
+});
+
+describe("v33.17.0 CC0 photographic Pocket 647 release audit", () => {
+  it("ships the CC0 fetch command, Poly Haven attribution, and Blender ingestion hook", () => {
+    const pkg = JSON.parse(packageJson) as {
+      version: string;
+      scripts: Record<string, string>;
+    };
+    expect(pkg.version).toBe("33.17.0");
+    expect(pkg.scripts["fetch:pbr"]).toBe("python3 scripts/fetch-cc0-pbr.py");
+    expect(engineSrc).toContain('APP_VERSION = "33.17.0"');
+    expect(fetchPbrSrc).toContain("polyhaven.com");
+    expect(fetchPbrSrc).toContain("CC0-1.0");
+    for (const assetId of [
+      "roof_slates_02",
+      "clay_plaster",
+      "mossy_stone_wall",
+      "oak_wood_planks",
+      "bark_brown_01",
+      "leafy_grass",
+      "farm_soil",
+      "dry_river_pebbles",
+    ]) {
+      expect(pbrCredits).toContain(`https://polyhaven.com/a/${assetId}`);
+    }
+    expect(pocketPySrc).toContain(".cache/cc0-pbr");
+    expect(pocketPySrc).toContain("bpy.data.images.load");
+    expect(pocketPySrc).toContain("nor_dx");
+    expect(pocketPySrc).toContain("brook");
+    expect(pocketPySrc).toContain("ATLAS_SIZE = 1280");
+    expect(pocketSrc).toContain("float seamRadius = length(p);");
   });
 });
