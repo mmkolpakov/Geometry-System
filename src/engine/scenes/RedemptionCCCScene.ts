@@ -92,7 +92,9 @@ export class RedemptionCCCScene implements ISceneController {
   private cccHawkingRings: THREE.Mesh[] = [];
   private cosmicWebPoints: THREE.Points;
   private cosmicWebMat: THREE.ShaderMaterial;
+  private cosmicWebAngle = 0;
   private planetBlueGroup = new THREE.Group();
+  private blueClouds: THREE.Mesh;
   private cccUniformTime = { value: 0 };
   private lastAlpha = -1;
   private tmpPosA = new THREE.Vector3();
@@ -496,7 +498,7 @@ export class RedemptionCCCScene implements ISceneController {
         emissiveIntensity: 0.16,
       }),
     );
-    const blueClouds = new THREE.Mesh(
+    this.blueClouds = new THREE.Mesh(
       new THREE.SphereGeometry(0.248, 28, 20),
       new THREE.MeshStandardMaterial({
         map: planetBlueTextures.clouds,
@@ -515,7 +517,7 @@ export class RedemptionCCCScene implements ISceneController {
         new THREE.Vector3(6, 5, 8),
       ),
     );
-    this.planetBlueGroup.add(blueCore, blueClouds, blueAtmo);
+    this.planetBlueGroup.add(blueCore, this.blueClouds, blueAtmo);
     this.group.add(this.planetBlueGroup);
 
     // Outer Aeon Rings shared across views
@@ -615,7 +617,7 @@ export class RedemptionCCCScene implements ISceneController {
   }
 
   update(
-    _dt: number,
+    dt: number,
     elapsed: number,
     state: ObservatoryState,
     ctx: EngineContext,
@@ -636,7 +638,8 @@ export class RedemptionCCCScene implements ISceneController {
 
     // GPU-driven cosmic-web filament field (zero per-frame CPU loop / upload)
     this.cosmicWebPoints.visible = true;
-    this.cosmicWebPoints.rotation.y = elapsed * (0.045 + progress * 0.08);
+    this.cosmicWebAngle += dt * (0.045 + progress * 0.08);
+    this.cosmicWebPoints.rotation.y = this.cosmicWebAngle;
     this.cosmicWebMat.uniforms.uTime.value = elapsed;
     this.cosmicWebMat.uniforms.uProgress.value = progress;
     this.cosmicWebMat.uniforms.uOpacity.value = view === "compactification" ? 0.22 : 0.36;
@@ -644,6 +647,7 @@ export class RedemptionCCCScene implements ISceneController {
     // Grounded Planet Blue (DX3906) sanctuary orb (hidden in compactification & CCC hourglass modes)
     this.planetBlueGroup.visible = view === "calabi-yau";
     if (this.planetBlueGroup.visible) {
+      this.blueClouds.rotation.y = elapsed * 0.12;
       const orbitR = 2.95;
       const orbitAng = elapsed * 0.24 + 0.6;
       this.planetBlueGroup.position.set(

@@ -67,6 +67,7 @@ export class SolarSatellitesController {
 
   private lastSpacecraftYears = Number.NaN;
   private lastSpacecraftPhysical: boolean | null = null;
+  private lastDeepSpacePhysical: boolean | null = null;
   private lastStationsYears = Number.NaN;
   private lastStationsPhysical: boolean | null = null;
   private lastOrbitalsUpdateMs = 0;
@@ -218,7 +219,7 @@ export class SolarSatellitesController {
         void assets.loadNormalizedGLB("./models/jwst.glb", 0.052).then((loaded) => {
           if (!loaded) return;
           const hero = loaded.clone();
-          hero.rotation.set(0, Math.PI, 0);
+          hero.rotation.set(Math.PI / 2, Math.PI, 0);
           hero.traverse((obj) => {
             const mesh = obj as THREE.Mesh;
             if (!mesh.isMesh) return;
@@ -265,7 +266,14 @@ export class SolarSatellitesController {
 
     // Wire NASA Parker Solar Probe (parker.glb) on its close-perihelion heliocentric ellipse
     this.parkerGroup = buildEuropaClipper(assets.metalNormalTex, assets.envMap, "parker");
-    upgradeGroupWithNASA_GLB(this.parkerGroup, "./models/parker.glb", 0.14, assets, "parker", [0, 0, 0]);
+    upgradeGroupWithNASA_GLB(
+      this.parkerGroup,
+      "./models/parker.glb",
+      0.14,
+      assets,
+      "parker",
+      [0, Math.PI, 0],
+    );
     this.deepSpaceGroup.add(this.parkerGroup);
     this.targets.set("parker", {
       object: this.parkerGroup,
@@ -368,12 +376,17 @@ export class SolarSatellitesController {
     }
     const satSimSec = this.simElapsedSec;
     this.ensureOrbitalsBuilt(state.orbitals, physical);
-    this.syncCustomOrbitals(state.customOrbitals, state.orbitals?.epoch ?? "");
+    const customOrbitalsChanged = this.syncCustomOrbitals(
+      state.customOrbitals,
+      state.orbitals?.epoch ?? "",
+    );
     if (scaleChanged && this.orbitalsBuilt) {
       this.rebuildEuropaTransferArc(physical);
     }
 
     const isReal = state.solarEra === "real-2026";
+    if (!isReal) this.lastDeepSpacePhysical = null;
+    const deepSpaceScaleChanged = isReal && this.lastDeepSpacePhysical !== physical;
     // Stay visible across Overview AND 1:1 Physical scale (parent earthInertialGroup scales cleanly!)
     this.earthRealOrbitGroup.visible = isReal;
     this.deepSpaceGroup.visible = isReal;
@@ -382,6 +395,7 @@ export class SolarSatellitesController {
     const needKeplerSatellites =
       state.solarPlaying ||
       scaleChanged ||
+      customOrbitalsChanged ||
       !Number.isFinite(this.lastStationsYears) ||
       Math.abs(solarYears - this.lastStationsYears) > 1e-6 ||
       this.lastStationsPhysical !== physical;
@@ -459,7 +473,7 @@ export class SolarSatellitesController {
       }
     }
 
-    if (isReal && state.orbitals && (needSolarPosUpdate || scaleChanged)) {
+    if (isReal && state.orbitals && (needSolarPosUpdate || scaleChanged || deepSpaceScaleChanged)) {
       const moonSpec = MAJOR_MOONS[0];
       const moonOrbitR = physical ? moonSpec.physicalOrbitRadius : moonSpec.orbitRadius;
       for (const p of state.orbitals.deepSpace) {
@@ -505,9 +519,10 @@ export class SolarSatellitesController {
         this.parkerGroup.scale.setScalar(physical ? 0.055 : 0.78);
         this.parkerGroup.lookAt(0, 0, 0);
       }
-      if (scaleChanged && this.parkerOrbitLine) {
+      if ((scaleChanged || deepSpaceScaleChanged) && this.parkerOrbitLine) {
         this.rebuildParkerOrbitLine(physical);
       }
+      this.lastDeepSpacePhysical = physical;
     }
 
     const trackingDeepSpace =
@@ -601,12 +616,14 @@ export class SolarSatellitesController {
     }
   }
 
-  private syncCustomOrbitals(customOrbitals: OrbitalElement[], catEpoch: string): void {
-    if (!this.orbitalsBuilt || customOrbitals.length === 0) return;
+  private syncCustomOrbitals(customOrbitals: OrbitalElement[], catEpoch: string): boolean {
+    if (!this.orbitalsBuilt || customOrbitals.length === 0) return false;
     const { assets } = this.ctx;
     const catEpochMs = Date.parse(catEpoch);
+    let added = false;
     for (const st of customOrbitals) {
       if (this.stationMeshes.has(st.id)) continue;
+      added = true;
       const e = Math.min(0.75, st.eccentricity);
       const clampedEl = { ...st, eccentricity: e };
       const a = Math.min(0.62, Math.max(0.18, 0.18 + (16 - Math.min(16, st.meanMotion)) * 0.03));
@@ -645,6 +662,7 @@ export class SolarSatellitesController {
         bias: "default",
       });
     }
+    return added;
   }
 
   getParkerGroup(): THREE.Group | null {

@@ -117,6 +117,7 @@ class WarpMetricOverlay {
   private wireMesh: THREE.Mesh;
   private shipGroup = new THREE.Group();
   private warpShellMat: THREE.ShaderMaterial;
+  private warpPhase = 0;
   private necTorus: THREE.Mesh;
   private deathLineGroup: THREE.Group;
   private deathLineMat: THREE.ShaderMaterial;
@@ -202,6 +203,7 @@ class WarpMetricOverlay {
       fragmentShader: WARP_METRIC_FRAGMENT,
       uniforms: {
         uTime: ctx.uGlobalTime,
+        uWarpPhase: { value: 0 },
         uBeta: { value: 0.65 },
         uFtlViolation: { value: 0 },
       },
@@ -219,7 +221,7 @@ class WarpMetricOverlay {
 
     // Alcubierre exotic negative-energy belt shown exclusively for superluminal v >= c
     this.necTorus = new THREE.Mesh(
-      new THREE.TorusGeometry(1.06, 0.015, 12, 72),
+      new THREE.TorusGeometry(0.88, 0.015, 12, 72),
       new THREE.MeshBasicMaterial({
         color: new THREE.Color(1.42, 0.34, 0.48),
         transparent: true,
@@ -228,7 +230,7 @@ class WarpMetricOverlay {
         depthWrite: false,
       }),
     );
-    this.necTorus.rotation.x = Math.PI / 2;
+    this.necTorus.rotation.y = Math.PI / 2;
     this.shipGroup.add(this.necTorus);
 
     // Book III optical reduced-c Death Line lensing wake (dark-violet/cyan chromatic caustic refraction)
@@ -258,7 +260,7 @@ class WarpMetricOverlay {
           float ndv = clamp(abs(dot(normalize(vNormal), normalize(vViewDir))), 0.0, 1.0);
           float rim = pow(1.0 - ndv, 2.2);
           float axial = smoothstep(0.0, 0.14, vUv.y) * smoothstep(1.0, 0.25, vUv.y);
-          float ripple = 0.72 + 0.28 * sin(vUv.y * 28.0 + uTime * 5.2 + vUv.x * 12.566);
+          float ripple = 0.72 + 0.28 * sin(vUv.y * 28.0 - uTime * 5.2 + vUv.x * 12.566);
           vec3 coreDark = vec3(0.01, 0.015, 0.045);
           vec3 lensEdge = mix(vec3(0.28, 0.18, 0.78), vec3(0.18, 0.78, 1.05), clamp(vUv.y * 1.15, 0.0, 1.0));
           vec3 col = mix(coreDark, lensEdge * ripple * 1.25, rim);
@@ -293,10 +295,12 @@ class WarpMetricOverlay {
     this.group.add(this.shipGroup);
   }
 
-  update(beta: number, elapsed: number): void {
+  update(beta: number, elapsed: number, dt: number): void {
     this.shipGroup.position.y = 0.65 + Math.sin(elapsed * 2.0) * 0.035;
     const isFtl = Math.abs(beta) >= 1;
+    this.warpPhase += dt * (0.4 + Math.abs(beta));
     this.warpShellMat.uniforms.uBeta.value = beta;
+    this.warpShellMat.uniforms.uWarpPhase.value = this.warpPhase;
     this.warpShellMat.uniforms.uFtlViolation.value = isFtl ? 1.0 : 0.0;
     this.necTorus.visible = isFtl;
     this.deathLineGroup.visible = Math.abs(beta) > 0.12;
@@ -1336,7 +1340,7 @@ export class GeometryCosmosScene implements ISceneController {
 
     this.curvatureMat.uniforms.uTime.value = elapsed;
     if (state.warpMode) {
-      this.warpOverlay.update(state.warpBeta, elapsed);
+      this.warpOverlay.update(state.warpBeta, elapsed, dt);
       const pCon = ctx.projectToScreen(this.tmpLabelPos.set(1.65, 0.95, 0));
       labelsOut.push({
         id: "warp-contract",

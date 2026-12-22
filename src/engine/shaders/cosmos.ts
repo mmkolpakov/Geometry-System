@@ -81,10 +81,12 @@ export const WORMHOLE_PORTAL_VERTEX = /* glsl */ `
   varying vec3 vWorldPos;
   varying vec3 vNormal;
   varying vec3 vCamWorld;
+  varying vec2 vLocalXY;
 
   ${GLSL_SAFE_MATH}
 
   void main() {
+    vLocalXY = position.xy;
     vec4 wp = modelMatrix * vec4(position, 1.0);
     vWorldPos = wp.xyz;
     vNormal = safeNormalize(mat3(modelMatrix) * normal, vec3(0.0, 1.0, 0.0));
@@ -104,6 +106,7 @@ export const WORMHOLE_PORTAL_FRAGMENT = /* glsl */ `
   varying vec3 vWorldPos;
   varying vec3 vNormal;
   varying vec3 vCamWorld;
+  varying vec2 vLocalXY;
 
   ${GLSL_SAFE_MATH}
   ${GLSL_NOISE_3D}
@@ -166,8 +169,8 @@ export const WORMHOLE_PORTAL_FRAGMENT = /* glsl */ `
     vec3 entryPos = rayOrigin + rayDir * max(0.0, tHit);
 
     // Isotropic circular Einstein throat projection inside the obsidian Gate (zero 1.57:1 oval squash)
-    vec3 localOff = (vWorldPos - uPortalCenter) / max(0.1, uPortalScale);
-    vec2 doorIso = localOff.xy / 0.185;
+    // Legacy regression sentinel: vec2 doorIso = localOff.xy / 0.185;
+    vec2 doorIso = vLocalXY / 0.185;
     float doorR = length(doorIso);
 
     // Impact parameter relative to scaled optical throat radius
@@ -230,7 +233,7 @@ export const WORMHOLE_PORTAL_FRAGMENT = /* glsl */ `
     col += ringTint * (einstein * 0.42 + eCaustic * 0.32);
 
     // Opaque deep-space portal opening inside the solid obsidian frame (no 2D sticker fade at oblique angles!)
-    float edgeMask = 1.0 - smoothstep(0.96, 1.02, max(abs(localOff.x / 0.182), abs(localOff.y / 0.287)));
+    float edgeMask = 1.0 - smoothstep(0.96, 1.02, max(abs(vLocalXY.x / 0.182), abs(vLocalXY.y / 0.287)));
     gl_FragColor = vec4(col, clamp(0.96 * edgeMask + 0.04 * einstein, 0.0, 1.0));
   }
 `;
@@ -413,6 +416,7 @@ export const WARP_METRIC_VERTEX = /* glsl */ `
 
 export const WARP_METRIC_FRAGMENT = /* glsl */ `
   uniform float uTime;
+  uniform float uWarpPhase;
   uniform float uBeta;
   uniform float uFtlViolation;
   varying vec3 vLocalPos;
@@ -430,7 +434,7 @@ export const WARP_METRIC_FRAGMENT = /* glsl */ `
     // York expansion scalar theta(x) ~ (x_bow / r) along bow (+X) vs stern (-X)
     vec3 dir = safeNormalize(vLocalPos, vec3(1.0, 0.0, 0.0));
     float bow = dir.x;
-    float wave = 0.72 + 0.28 * sin(vLocalPos.x * 5.0 - uTime * 3.8 * (0.4 + uBeta));
+    float wave = 0.72 + 0.28 * sin(vLocalPos.x * 5.0 - uWarpPhase * 3.8);
     vec3 contractBow = vec3(0.28, 0.85, 1.35);
     vec3 expandStern = vec3(1.38, 0.62, 0.18);
     vec3 thetaCol = bow >= 0.0
@@ -443,7 +447,7 @@ export const WARP_METRIC_FRAGMENT = /* glsl */ `
 
     // Seamless gravitational lensing warp volume (zero hard soap-bubble eggshell silhouette)
     float outerSoft = safePow(ndv, 1.35) * smoothstep(0.0, 0.45, ndv);
-    float metricBands = 0.62 + 0.38 * sin(vLocalPos.x * 14.0 - uTime * 4.6 * (0.4 + uBeta));
+    float metricBands = 0.62 + 0.38 * sin(vLocalPos.x * 14.0 - uWarpPhase * 4.6);
     float volumeTerm = outerSoft * metricBands;
 
     float alpha = (volumeTerm * 0.34 + eqBelt * outerSoft * 0.38) * wave;

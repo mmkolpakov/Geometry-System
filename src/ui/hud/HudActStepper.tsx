@@ -45,7 +45,7 @@ export function HudActStepper() {
         <nav
           ref={navRef}
           aria-label={ui.sagaMapTitle}
-          className="obs-bar obs-scroll flex min-w-0 flex-1 items-center gap-0.5 overflow-x-auto overscroll-contain rounded-xl p-1 touch-pan-x sm:gap-1"
+          className="obs-bar obs-scroll flex min-w-0 flex-1 items-center gap-0.5 overflow-x-auto overscroll-contain rounded-xl p-1 touch-pan-x sm:gap-1 max-sm:[mask-image:linear-gradient(to_right,transparent,black_14px,black_calc(100%_-_14px),transparent)]"
         >
           {OBSERVATORY_ACTS.map((item) => {
             const active = item.id === act;
@@ -69,7 +69,9 @@ export function HudActStepper() {
                 >
                   {item.index}
                 </span>
-                <span className="whitespace-nowrap">{item.shortNav[locale]}</span>
+                <span className={active ? "whitespace-nowrap" : "hidden whitespace-nowrap sm:inline"}>
+                  {item.shortNav[locale]}
+                </span>
               </button>
             );
           })}

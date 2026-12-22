@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { Line3, Vector3 } from "three";
+import { Group, Line3, Matrix4, Mesh, MeshStandardMaterial, Ray, SphereGeometry, Texture, Vector3 } from "three";
+import { DropletQCDScene } from "./scenes/DropletQCDScene";
+import type { EngineContext } from "./types";
 import { buildDoomsdayFleet } from "./spacecraftModels";
 import refIndexMd from "../../docs/reference-library/INDEX.md?raw";
 import refAct04Raw from "../../docs/reference-library/act-04-droplet-qcd.json?raw";
@@ -39,7 +41,7 @@ import { TOMOKO_ACT_GUIDES } from "../content/tomokoGuide";
 import agents from "../../AGENTS.md?raw";
 import auditScript from "../../scripts/render-audit.mjs?raw";
 import packageJson from "../../package.json?raw";
-import { ACT_ORDER, parseObservatoryQuery } from "../state/observatoryStore";
+import { ACT_ORDER, parseObservatoryQuery, useObservatoryStore } from "../state/observatoryStore";
 import tomokoPortraitSrc from "../ui/hud/TomokoLivePortrait.tsx?raw";
 import tomokoPanelSrc from "../ui/hud/TomokoNarratorPanel.tsx?raw";
 import pocketSrc from "./scenes/PocketUniverseScene.ts?raw";
@@ -87,7 +89,6 @@ describe("v33.4.0 Reference Library (1,682 items), Act 03 Colonnade, Act 04 Para
   });
 
   it("uses four Blender fleet classes in Act 04 without primitive distant ships or red radiator clutter", () => {
-    expect(spacecraftSrc).toContain("fleetRads.visible = false;");
     expect(spacecraftSrc).not.toContain("farShipGeo");
     expect(spacecraftSrc).toContain("carrierHulls");
     expect(spacecraftSrc).toContain("frigateHulls");
@@ -97,29 +98,101 @@ describe("v33.4.0 Reference Library (1,682 items), Act 03 Colonnade, Act 04 Para
     expect(dropSrc).toContain("det.shockRing.visible = p < 0.34;");
   });
 
-  it("keeps the vanguard and all four orbital echelons clear of Jupiter and the penetration axis", () => {
+  it("rams every combat hull once on a sharp serpentine sweep clear of Natural Selection and Jupiter", () => {
     const f = buildDoomsdayFleet(null, null);
     const pools = [f.fleetHulls, f.farHulls, f.carrierHulls, f.frigateHulls];
     expect(pools.map((pool) => pool.count)).toEqual([140, 180, 90, 110]);
     const planet = new Vector3(6.4, -9.8, -19.5);
     const path = f.sweepWaypoints.slice(1).map((end, i) => new Line3(f.sweepWaypoints[i], end));
     const closest = new Vector3();
-    const fleet = [f.nearBasePositions, f.farBasePositions, f.carrierBasePositions, f.frigateBasePositions];
-    const positions = [...fleet.flat(), ...f.heroGroups.map((hero) => hero.position)];
-    expect(positions).toHaveLength(524);
-    expect(Math.min(...positions.map((p) => p.z))).toBeLessThan(-41);
-    expect(Math.max(...positions.map((p) => p.z))).toBeCloseTo(-4.8);
-    for (const pos of positions) {
-      expect(pos.distanceTo(planet)).toBeGreaterThanOrEqual(13.5);
-      for (const segment of path) {
-        expect(segment.closestPointToPoint(pos, true, closest).distanceTo(pos)).toBeGreaterThanOrEqual(1.3);
+    const clearance = (p: Vector3) => Math.min(...path.map((line) =>
+      line.closestPointToPoint(p, true, closest).distanceTo(p)));
+    const matrix = new Matrix4();
+    const combat = new Map<string, Vector3>();
+    for (const [h, hero] of f.heroGroups.entries()) {
+      if (h !== 0) combat.set(`hero:${h}`, hero.position);
+    }
+    for (const [kind, pool] of pools.entries()) {
+      for (let i = 0; i < pool.count; i++) {
+        pool.getMatrixAt(i, matrix);
+        combat.set(`${kind}:${i}`, new Vector3().setFromMatrixPosition(matrix));
       }
     }
-    for (const pool of fleet) {
-      expect(pool.some((pos) => path.some((segment) =>
-        segment.closestPointToPoint(pos, true, closest).distanceTo(pos) < 2.1,
-      ))).toBe(true);
+    expect(combat.size).toBe(523);
+    const escape = f.heroGroups[0].position;
+    for (const pos of [escape, ...combat.values()]) expect(pos.distanceTo(planet)).toBeGreaterThanOrEqual(13.5);
+    expect(clearance(escape)).toBeGreaterThan(2);
+    const flight = new Ray(escape, f.escapeHeading);
+    expect(Math.min(...path.map(({ start, end }) => flight.distanceSqToSegment(start, end)))).toBeGreaterThan(4);
+    expect(Math.max(...Array.from(combat.values(), clearance))).toBeLessThanOrEqual(0.15);
+    const directions = path.map((segment) => segment.delta(new Vector3()));
+    expect(directions.filter((d, i) => i && d.angleTo(directions[i - 1]) > Math.PI / 4).length).toBeGreaterThanOrEqual(10);
+    for (const { pool, index, waypoint } of f.sweepTargets) {
+      const key = `${pool}:${index}`;
+      expect(combat.get(key)?.distanceTo(f.sweepWaypoints[waypoint])).toBeLessThan(0.00001);
+      combat.delete(key);
     }
+    expect(combat.size).toBe(0);
+  });
+
+  it("keeps nearby drives lit until contact, sweeps skipped frames and restores the fleet on loop", async () => {
+    // Only replace asset loading and the renderer. Exercise the actual scene update and GPU buffers.
+    const texture = new Texture();
+    const ctx = {
+      renderer: { domElement: { clientWidth: 1280, clientHeight: 720 } },
+      assets: {
+        milkyWayTex: texture, coronaTex: texture, metalNormalTex: null, envMap: null,
+        earthCloudsTex: texture, earthCityLightsTex: texture,
+        loadImageTexture: () => texture,
+        loadNormalizedGLB: async () => new Group().add(new Mesh(new SphereGeometry(), new MeshStandardMaterial())),
+      },
+      uGlobalTime: { value: 0 }, createStarMaterial: () => new MeshStandardMaterial(),
+      createCoronaSprite: () => new Group(), getCameraPosition: () => {}, projectToScreen: () => ({}),
+    } as unknown as EngineContext;
+    const scene = new DropletQCDScene(ctx);
+    await Promise.resolve();
+    const state = { ...useObservatoryStore.getState(), testMode: true, dropletScenario: "battle", dropletView: "exterior" } as const;
+    scene.onEnter(ctx, state);
+    const frame = (t: number) => scene.update(0, t, state, ctx, []);
+    const f = scene["fleetHandle"];
+    expect(f.heroGroups.every((hero) => hero.visible && !hero.frustumCulled)).toBe(true);
+    expect(f.group.children.filter((obj) => obj instanceof Mesh)).toHaveLength(5); // four hull pools and plumes
+    const driveColors = f.farDrives.geometry.getAttribute("color").array;
+    const lit = () => f.heroPlumes.map((plumes) => plumes.every((p) => p.visible));
+    frame(0);
+    const initial = f.fleetHulls.instanceMatrix.array.slice();
+    const opening = f.sweepWaypoints[0].distanceTo(f.heroGroups[1].position);
+    frame(2 * (1 - 1 / opening)); // one world unit short of the first hull
+    expect(lit()).toEqual([true, true, true, true]);
+    frame(2);
+    expect(lit()).toEqual([true, false, true, true]);
+    // A proximity fuse would also kill the next file and adjacent rank here.
+    const legs = f.sweepWaypoints.slice(2).map((p, i) => p.distanceTo(f.sweepWaypoints[i + 1]));
+    const speed = legs.reduce((sum, d) => sum + d, 0) / 19;
+    const toFirstRank = legs[0] + legs[1] + legs[2];
+    const pools = [f.fleetHulls, f.farHulls, f.carrierHulls, f.frigateHulls];
+    const wreckCount = () => {
+      let total = 0;
+      for (const pool of pools) {
+        for (let i = 0; i < pool.count; i++) if (pool.instanceColor!.getX(i) < 0.4) total++;
+      }
+      return total;
+    };
+    frame(2 + (toFirstRank - 1) / speed);
+    expect(wreckCount()).toBe(0);
+    frame(2 + (toFirstRank + 0.1) / speed);
+    expect(wreckCount()).toBe(1);
+    frame(21);
+    expect(lit()).toEqual([true, false, false, false]);
+    expect(f.heroGroups[0].position.distanceTo(f.heroBaseTransforms[0].pos)).toBeGreaterThan(2);
+    expect(driveColors.every((c) => c === 0)).toBe(true);
+    expect(wreckCount()).toBe(520);
+    expect(f.fleetPlumes.instanceMatrix.array.every((v, i) => i % 16 === 15 || v === 0)).toBe(true);
+    expect(f.fleetHulls.instanceMatrix.array).not.toEqual(initial);
+    frame(22);
+    expect(lit()).toEqual([true, true, true, true]);
+    expect(driveColors).toEqual(f.farDriveColors);
+    expect(f.fleetHulls.instanceMatrix.array).toEqual(initial);
   });
 
   it("upgrades Act 04 Nuclear Pasta 3D phases (BCC, hexagonal, helicoidal ramps, bucatini, superfluid) & Dec 2026 NICER science", () => {
@@ -322,11 +395,14 @@ describe("release provenance, CC0 PBR attribution, and adaptive FPS contracts", 
     expect(pkg.version).toMatch(/^\d+\.\d+\.\d+$/);
     expect(engineSrc).toContain(`APP_VERSION = "${pkg.version}"`);
     expect(pkg.scripts["fetch:pbr"]).toBe("python3 scripts/fetch-cc0-pbr.py");
-    expect(pkg.scripts["build:voices"]).toContain("build-tomoko-voices.py --engine piper");
+    expect(pkg.scripts["build:voices"]).toContain("build-tomoko-voices.py --engine studio");
     expect(audioCredits).toContain("MIT");
-    expect(audioCredits).toContain("ru_RU-irina-medium");
-    expect(audioCredits).toContain("en_GB-alba-medium");
-    expect(audioCredits).toContain("zh_CN-huayan-medium");
+    expect(audioCredits).toContain("Apache-2.0");
+    expect(audioCredits).toContain("Silero TTS v5_6_ru");
+    expect(audioCredits).toContain("Kokoro-82M");
+    expect(audioCredits).toContain("xenia");
+    expect(audioCredits).toContain("bf_emma");
+    expect(audioCredits).toContain("zf_xiaoxiao");
     for (const assetId of [
       "roof_slates_02",
       "clay_plaster",

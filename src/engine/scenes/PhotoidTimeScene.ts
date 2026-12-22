@@ -81,6 +81,7 @@ export class PhotoidTimeScene implements ISceneController {
   private gargantuaHandle: GargantuaHandle;
   private horizonOccluder!: THREE.Mesh;
   private gargantuaGroup = new THREE.Group();
+  private haloGroup = new THREE.Group();
   private tmpClockPosA = new THREE.Vector3();
   private tmpClockPosB = new THREE.Vector3();
   private readonly strikeBroadsideDir = new THREE.Vector3(0, 0.31, 0.95).normalize();
@@ -476,9 +477,24 @@ export class PhotoidTimeScene implements ISceneController {
     // Upgrade horizon clock marker with miniature Halo curvature starship GLB
     void ctx.assets.loadNormalizedGLB("./models/curvature_halo.glb", 0.52).then((haloGlb) => {
       if (!haloGlb || this.disposed) return;
-      haloGlb.rotation.y = Math.PI / 2;
-      (this.innerHand.material as THREE.MeshBasicMaterial).opacity = 0;
-      this.innerHand.add(haloGlb);
+      haloGlb.rotation.y = -Math.PI / 2;
+      haloGlb.traverse((obj) => {
+        if (!(obj as THREE.Mesh).isMesh) return;
+        const mesh = obj as THREE.Mesh;
+        const cloneMaterial = (material: THREE.Material): THREE.Material => {
+          const cloned = material.clone();
+          cloned.transparent = true;
+          cloned.depthTest = true;
+          cloned.depthWrite = true;
+          return cloned;
+        };
+        mesh.material = Array.isArray(mesh.material)
+          ? mesh.material.map(cloneMaterial)
+          : cloneMaterial(mesh.material);
+        mesh.renderOrder = 3;
+      });
+      this.innerHand.visible = false;
+      this.haloGroup.add(haloGlb);
     });
     this.innerBar = new THREE.Mesh(
       new THREE.CylinderGeometry(0.005, 0.005, 1.0, 8),
@@ -492,7 +508,7 @@ export class PhotoidTimeScene implements ISceneController {
     this.innerBar.rotation.z = -Math.PI / 2;
     this.innerBar.scale.set(1, 0.72, 1);
     this.innerBar.position.set(1.69, 0, 0);
-    this.clockInnerPivot.add(this.innerHand, this.innerBar);
+    this.clockInnerPivot.add(this.innerHand, this.innerBar, this.haloGroup);
 
     clockRoot.add(this.clockOuterPivot, this.clockInnerPivot);
     clockRoot.traverse((obj) => {
@@ -707,13 +723,14 @@ export class PhotoidTimeScene implements ISceneController {
         this.gargantuaHandle.material.uniforms.uOpacity.value =
           rs > 0.08 ? 1.0 : THREE.MathUtils.clamp((rs - 0.02) / 0.06, 0, 1);
         this.gargantuaHandle.material.uniforms.uHasStarEnv.value = ctx.assets.milkyWayTex.image ? 1 : 0;
-        this.gargantuaGroup.scale.setScalar(0.56 + rs * 0.32);
+        this.gargantuaGroup.scale.setScalar((0.56 + rs * 0.32) * portraitClockScale);
       }
 
       // Dynamic Schwarzschild test clock orbit shrinks as r_s / r approaches the horizon
       const innerR = THREE.MathUtils.lerp(2.14, 1.18, THREE.MathUtils.clamp(rs / 0.98, 0, 1));
       this.innerRing.scale.set(innerR, innerR, 1);
       this.innerHand.position.set(innerR, 0, 0);
+      this.haloGroup.position.set(innerR, 0, 0);
       const barStart = innerR * 0.58;
       const barLen = Math.max(0.18, innerR - barStart);
       this.innerBar.scale.set(1, barLen, 1);

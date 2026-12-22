@@ -47,6 +47,7 @@ export class SolarSystemScene implements ISceneController {
   private readonly ctx: EngineContext;
   private eras: SolarEraStructures | null = null;
   private erasLoading: Promise<void> | null = null;
+  private pendingFlyToBody: string | null = null;
   private disposed = false;
   private readonly earthInertialGroup = new THREE.Group();
   private readonly lightPulseShell: THREE.Mesh;
@@ -174,6 +175,10 @@ export class SolarSystemScene implements ISceneController {
           st,
         );
         this.group.updateMatrixWorld(true);
+        if (this.pendingFlyToBody === st.selectedSolarBody) {
+          this.pendingFlyToBody = null;
+          this.onFlyToSelected(st, this.ctx);
+        }
       })
       .catch((err) => {
         console.warn("[Ephemeris] Failed to load SolarEraStructures chunk:", err);
@@ -232,6 +237,14 @@ export class SolarSystemScene implements ISceneController {
   onFlyToSelected(state: ObservatoryState, ctx: EngineContext): void {
     if (state.solarEra !== "real-2026") {
       this.ensureErasLoaded();
+    }
+    if (
+      !this.eras &&
+      state.solarEra !== "real-2026" &&
+      !this.targets.has(state.selectedSolarBody)
+    ) {
+      this.pendingFlyToBody = state.selectedSolarBody;
+      return;
     }
     this.eras?.update(
       0,
@@ -380,6 +393,15 @@ export class SolarSystemScene implements ISceneController {
       this.satellites.setOrbitsVisible(effectiveOrbits);
     }
     const scaleChanged = physical !== this.lastPhysical;
+    let prevCamDist = Number.POSITIVE_INFINITY;
+    if (scaleChanged) {
+      const entry = this.targets.get(state.selectedSolarBody);
+      if (entry) {
+        entry.object.updateWorldMatrix(true, false);
+        entry.object.getWorldPosition(this.tmpPos);
+        prevCamDist = ctx.getCameraPosition(this.tmpCam).distanceTo(this.tmpPos);
+      }
+    }
     if (scaleChanged) {
       this.lastPhysical = physical;
       this.planets.applyScaleAndRebuildOrbits(physical);
@@ -439,7 +461,7 @@ export class SolarSystemScene implements ISceneController {
     );
 
     // If scale toggled while inspecting a target up close, proportionally reframe so it doesn't vanish
-    if (scaleChanged) {
+    if (scaleChanged && prevCamDist < 2.5) {
       const entry = this.targets.get(state.selectedSolarBody);
       if (entry) {
         entry.object.getWorldPosition(this.tmpPos);

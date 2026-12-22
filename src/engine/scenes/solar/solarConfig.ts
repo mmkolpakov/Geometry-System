@@ -66,6 +66,7 @@ export function getPlanetVisualRadius(
 export interface PlanetVisualConfig {
   radius: number;
   obliquityRad: number;
+  poleDirectionScene: [number, number, number];
   texFile?: string;
   normalFile?: string;
   isGas?: boolean;
@@ -73,12 +74,36 @@ export interface PlanetVisualConfig {
   atmo?: { radiusMult: number; rgb: [number, number, number]; intensity: number };
 }
 
+function poleDirectionFromInclinationRaan(
+  inclinationDeg: number,
+  raanDeg: number,
+): [number, number, number] {
+  const inclination = inclinationDeg * DEG2RAD;
+  const raan = raanDeg * DEG2RAD;
+  return [
+    Math.sin(raan) * Math.sin(inclination),
+    Math.cos(inclination),
+    Math.cos(raan) * Math.sin(inclination),
+  ];
+}
+
 export const PLANET_VISUALS: Record<string, PlanetVisualConfig> = {
-  sun: { radius: 0.78, obliquityRad: 7.25 * DEG2RAD, roughness: 1 },
-  mercury: { radius: 0.09, obliquityRad: 0.03 * DEG2RAD, roughness: 0.86 },
+  sun: {
+    radius: 0.78,
+    obliquityRad: 7.25 * DEG2RAD,
+    poleDirectionScene: poleDirectionFromInclinationRaan(7.25, 180),
+    roughness: 1,
+  },
+  mercury: {
+    radius: 0.09,
+    obliquityRad: 0.03 * DEG2RAD,
+    poleDirectionScene: poleDirectionFromInclinationRaan(0.03, 180),
+    roughness: 0.86,
+  },
   venus: {
     radius: 0.135,
     obliquityRad: 177.4 * DEG2RAD,
+    poleDirectionScene: poleDirectionFromInclinationRaan(177.4, 180),
     texFile: "venus.jpg",
     roughness: 0.84,
     atmo: { radiusMult: 1.052, rgb: [0.95, 0.78, 0.45], intensity: 0.92 },
@@ -86,6 +111,7 @@ export const PLANET_VISUALS: Record<string, PlanetVisualConfig> = {
   earth: {
     radius: 0.145,
     obliquityRad: 23.44 * DEG2RAD,
+    poleDirectionScene: [0, Math.cos(23.44 * DEG2RAD), -Math.sin(23.44 * DEG2RAD)],
     texFile: "earth.webp",
     roughness: 0.72,
     atmo: { radiusMult: 1.056, rgb: [0.35, 0.72, 1.35], intensity: 1.25 },
@@ -93,16 +119,50 @@ export const PLANET_VISUALS: Record<string, PlanetVisualConfig> = {
   mars: {
     radius: 0.105,
     obliquityRad: 25.19 * DEG2RAD,
+    poleDirectionScene: poleDirectionFromInclinationRaan(26.0, 47.0),
     texFile: "mars.webp",
     normalFile: "mars-normal.webp",
     roughness: 0.84,
     atmo: { radiusMult: 1.048, rgb: [0.92, 0.48, 0.28], intensity: 0.62 },
   },
-  jupiter: { radius: 0.34, obliquityRad: 3.13 * DEG2RAD, texFile: "jupiter.jpg", isGas: true, roughness: 0.82 },
-  saturn: { radius: 0.28, obliquityRad: 26.73 * DEG2RAD, texFile: "saturn.jpg", isGas: true, roughness: 0.82 },
-  uranus: { radius: 0.20, obliquityRad: 97.77 * DEG2RAD, isGas: true, roughness: 0.84 },
-  neptune: { radius: 0.20, obliquityRad: 28.32 * DEG2RAD, texFile: "neptune.jpg", isGas: true, roughness: 0.84 },
+  jupiter: {
+    radius: 0.34,
+    obliquityRad: 3.13 * DEG2RAD,
+    poleDirectionScene: poleDirectionFromInclinationRaan(3.13, 180),
+    texFile: "jupiter.jpg",
+    isGas: true,
+    roughness: 0.82,
+  },
+  saturn: {
+    radius: 0.28,
+    obliquityRad: 26.73 * DEG2RAD,
+    poleDirectionScene: poleDirectionFromInclinationRaan(26.73, 169.5),
+    texFile: "saturn.jpg",
+    isGas: true,
+    roughness: 0.82,
+  },
+  uranus: {
+    radius: 0.20,
+    obliquityRad: 97.77 * DEG2RAD,
+    poleDirectionScene: poleDirectionFromInclinationRaan(97.8, 167.0),
+    isGas: true,
+    roughness: 0.84,
+  },
+  neptune: {
+    radius: 0.20,
+    obliquityRad: 28.32 * DEG2RAD,
+    poleDirectionScene: poleDirectionFromInclinationRaan(28.32, 180),
+    texFile: "neptune.jpg",
+    isGas: true,
+    roughness: 0.84,
+  },
 };
+
+export function getPlanetPoleDirectionScene(bodyId: string): THREE.Vector3 {
+  const cfg = PLANET_VISUALS[bodyId];
+  if (!cfg) return new THREE.Vector3(0, 1, 0);
+  return new THREE.Vector3(...cfg.poleDirectionScene).normalize();
+}
 
 export interface MoonVisualSpec {
   id: string;

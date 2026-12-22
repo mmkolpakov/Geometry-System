@@ -43,6 +43,8 @@ export class DarkForestScene implements ISceneController {
   private redCoastEquatorRing: THREE.Mesh;
   private gaiaField: THREE.Points | null = null;
   private landmarkMarkers = new Map<string, THREE.Mesh>();
+  private landmarkStems: THREE.LineSegments | null = null;
+  private landmarkSignature = "";
   private bh21BeaconGroup: THREE.Group;
   private bh21Pos = new THREE.Vector3();
   private dx3906BeaconGroup: THREE.Group;
@@ -355,11 +357,62 @@ export class DarkForestScene implements ISceneController {
   }
 
   private syncLandmarks(landmarks: LandmarkStar[], ctx: EngineContext): void {
-    if (landmarks.length === 0) return;
+    const activeIds = new Set(landmarks.map((lm) => lm.id));
+    for (const [id, marker] of this.landmarkMarkers) {
+      if (!activeIds.has(id)) {
+        this.group.remove(marker);
+        marker.traverse((obj) => {
+          const renderable = obj as THREE.Mesh;
+          if (renderable.geometry) renderable.geometry.dispose();
+          const material = renderable.material as THREE.Material | THREE.Material[] | undefined;
+          if (Array.isArray(material)) {
+            for (const mat of material) mat.dispose();
+          } else {
+            material?.dispose();
+          }
+        });
+        this.landmarkMarkers.delete(id);
+      }
+    }
+
+    const nextSignature = landmarks
+      .map((lm) => `${lm.id}:${lm.position.join(",")}:${lm.tempK}:${lm.highlight}:${lm.fictionalMarker}`)
+      .join("|");
+    const landmarksChanged = nextSignature !== this.landmarkSignature;
+    this.landmarkSignature = nextSignature;
     const stemVerts: number[] = [];
 
     for (const lm of landmarks) {
-      if (this.landmarkMarkers.has(lm.id)) continue;
+      const markerSignature = `${lm.position.join(",")}:${lm.tempK}:${lm.highlight}:${lm.fictionalMarker}`;
+      const existing = this.landmarkMarkers.get(lm.id);
+      if (existing?.userData.landmarkSignature === markerSignature) {
+        if (lm.highlight) {
+          const xOff = lm.id === "alpha-cen-b" ? 0.26 : lm.id === "proxima-cen" ? -0.18 : 0;
+          stemVerts.push(
+            lm.position[0] + xOff,
+            lm.position[1],
+            lm.position[2],
+            lm.position[0] + xOff,
+            0,
+            lm.position[2],
+          );
+        }
+        continue;
+      }
+      if (existing) {
+        this.group.remove(existing);
+        existing.traverse((obj) => {
+          const renderable = obj as THREE.Mesh;
+          if (renderable.geometry) renderable.geometry.dispose();
+          const material = renderable.material as THREE.Material | THREE.Material[] | undefined;
+          if (Array.isArray(material)) {
+            for (const mat of material) mat.dispose();
+          } else {
+            material?.dispose();
+          }
+        });
+        this.landmarkMarkers.delete(lm.id);
+      }
       const [r, g, b] = kelvinToLinearRgb(lm.tempK);
       const radius = lm.fictionalMarker ? 0.28 : lm.highlight ? 0.22 : 0.14;
       const mesh = new THREE.Mesh(
@@ -370,7 +423,7 @@ export class DarkForestScene implements ISceneController {
       );
       const xOff = lm.id === "alpha-cen-b" ? 0.26 : lm.id === "proxima-cen" ? -0.18 : 0;
       mesh.position.set(lm.position[0] + xOff, lm.position[1], lm.position[2]);
-      mesh.userData = { landmarkId: lm.id };
+      mesh.userData = { landmarkId: lm.id, landmarkSignature: markerSignature };
       if (!lm.fictionalMarker) {
         mesh.add(ctx.createCoronaSprite(lm.tempK, 1.9, 0.52));
       }
@@ -389,19 +442,26 @@ export class DarkForestScene implements ISceneController {
       }
     }
 
-    if (stemVerts.length > 0) {
+    if (landmarksChanged) {
+      if (this.landmarkStems) {
+        this.group.remove(this.landmarkStems);
+        this.landmarkStems.geometry.dispose();
+        (this.landmarkStems.material as THREE.Material).dispose();
+        this.landmarkStems = null;
+      }
+    }
+    if (landmarksChanged && stemVerts.length > 0) {
       const sGeo = new THREE.BufferGeometry();
       sGeo.setAttribute("position", new THREE.Float32BufferAttribute(stemVerts, 3));
-      this.group.add(
-        new THREE.LineSegments(
-          sGeo,
-          new THREE.LineBasicMaterial({
-            color: PALETTE.cyan,
-            transparent: true,
-            opacity: 0.25,
-          }),
-        ),
+      this.landmarkStems = new THREE.LineSegments(
+        sGeo,
+        new THREE.LineBasicMaterial({
+          color: PALETTE.cyan,
+          transparent: true,
+          opacity: 0.25,
+        }),
       );
+      this.group.add(this.landmarkStems);
     }
   }
 
@@ -420,6 +480,7 @@ export class DarkForestScene implements ISceneController {
   }
 
   onFlyToSelected(state: ObservatoryState, ctx: EngineContext): void {
+    this.syncLandmarks(state.landmarks, ctx);
     const m = this.landmarkMarkers.get(state.selectedLandmarkId);
     if (m) ctx.flyToPoint(m.position, 14.0);
   }
@@ -467,7 +528,7 @@ export class DarkForestScene implements ISceneController {
 
       this.spellPulseSprite.visible = spellTravel < 0.995;
       if (this.spellPulseSprite.visible) {
-        const pulseFrac = (spellTravel + ((_elapsed * 0.28) % 1) * spellTravel) % Math.max(0.05, spellTravel);
+        const pulseFrac = ((_elapsed * 0.28) % 1) * spellTravel;
         this.spellPulseSprite.position.copy(spellTarget.position).multiplyScalar(pulseFrac);
       }
     } else {

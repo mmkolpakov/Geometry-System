@@ -55,6 +55,17 @@ const MAX_SLICE_EDGE_VERTS = 512;
 const HOPF_LAT = 4;
 const HOPF_PER = 8;
 const HOPF_STEPS = 72;
+const FLATTEN_PLANET_SPIN_RATES: Readonly<Record<string, number>> = {
+  mercury: 0.017,
+  venus: -0.004,
+  earth: 1.0,
+  mars: 0.974,
+  jupiter: 2.41,
+  saturn: 2.24,
+  uranus: -1.39,
+  neptune: 1.49,
+  pluto: 0.156,
+};
 
 export interface CanonicalFlattenPlanetSpec {
   id: string;
@@ -183,6 +194,8 @@ export class DimensionsScene implements ISceneController {
   private tombRing: THREE.Mesh;
   private blueSpaceMount = new THREE.Group();
   private sliceMotes: THREE.Points;
+  private beltPts: THREE.Points;
+  private vaultPhase = 0;
   private disposed = false;
 
   // Unified y=0 Dual-Vector Foil 2D projection collapse
@@ -205,11 +218,18 @@ export class DimensionsScene implements ISceneController {
     mesh: THREE.Mesh;
     mat: THREE.ShaderMaterial;
     clouds: THREE.Mesh | null;
+    atmoShell: THREE.Mesh | null;
+    atmoMat: THREE.ShaderMaterial | null;
+    atmoRadiusMult: number;
+    atmoBaseIntensity: number;
+    museumHalo: THREE.Mesh | null;
+    vault: THREE.Group | null;
     ring: THREE.Mesh | null;
     ringTilt: number;
     orbit: THREE.Line;
     radius: number;
     speed: number;
+    spinRate: number;
     incl: number;
     phase: number;
   }[] = [];
@@ -493,7 +513,7 @@ export class DimensionsScene implements ISceneController {
     }
     const beltGeo = new THREE.BufferGeometry();
     beltGeo.setAttribute("position", new THREE.BufferAttribute(beltPos, 3));
-    const beltPts = new THREE.Points(
+    this.beltPts = new THREE.Points(
       beltGeo,
       new THREE.PointsMaterial({
         color: "#8f8578",
@@ -503,7 +523,7 @@ export class DimensionsScene implements ISceneController {
         depthWrite: false,
       }),
     );
-    this.flatten2DGroup.add(beltPts);
+    this.flatten2DGroup.add(this.beltPts);
 
     // Full canonical Solar System reused directly from Act 01 SSOT (zero duplicated planet tables, zero 2D overlaps)
     const spec = buildCanonicalFlattenSolarSpec();
@@ -527,15 +547,19 @@ export class DimensionsScene implements ISceneController {
       const mesh = new THREE.Mesh(assets.sphereMed, mat);
       mesh.scale.setScalar(s.size);
       const visCfg = PLANET_VISUALS[s.id];
+      let atmoShell: THREE.Mesh | null = null;
+      let atmoMat: THREE.ShaderMaterial | null = null;
+      let atmoRadiusMult = 1;
+      let atmoBaseIntensity = 0;
       if (visCfg?.atmo) {
-        const atmoShell = new THREE.Mesh(
-          assets.sphereLow,
-          createAtmosphereRimMaterial(
-            new THREE.Color(...visCfg.atmo.rgb),
-            visCfg.atmo.intensity * 0.55,
-            new THREE.Vector3(0, 0, 0),
-          ),
+        atmoRadiusMult = visCfg.atmo.radiusMult;
+        atmoBaseIntensity = visCfg.atmo.intensity * 0.55;
+        atmoMat = createAtmosphereRimMaterial(
+          new THREE.Color(...visCfg.atmo.rgb),
+          atmoBaseIntensity,
+          new THREE.Vector3(0, 0, 0),
         );
+        atmoShell = new THREE.Mesh(assets.sphereLow, atmoMat);
         atmoShell.scale.setScalar(visCfg.atmo.radiusMult);
         mesh.add(atmoShell);
       }
@@ -581,9 +605,11 @@ export class DimensionsScene implements ISceneController {
         ring.rotation.x = Math.PI / 2 - s.ringTilt;
         mesh.add(ring);
       }
+      let museumHalo: THREE.Mesh | null = null;
+      let vault: THREE.Group | null = null;
       if (s.isPluto) {
         // Mount canonical Museum of Earth / Tomb of Humanity memorial vault on Pluto
-        const museumHalo = new THREE.Mesh(
+        museumHalo = new THREE.Mesh(
           new THREE.RingGeometry(1.45, 1.72, 32),
           new THREE.MeshBasicMaterial({
             color: PALETTE.amberBright,
@@ -597,10 +623,13 @@ export class DimensionsScene implements ISceneController {
         mesh.add(museumHalo);
         void assets
           .loadNormalizedGLB("./models/pluto_vault_memorial.glb", 0.52)
-          .then((vault) => {
-            if (!vault || this.disposed) return;
-            vault.position.set(0, 0.96, 0);
-            mesh.add(vault);
+          .then((loadedVault) => {
+            if (!loadedVault || this.disposed) return;
+            vault = loadedVault;
+            const planetEntry = this.flattenPlanets.find((p) => p.mesh === mesh);
+            if (planetEntry) planetEntry.vault = loadedVault;
+            loadedVault.position.set(0, 0.96, 0);
+            mesh.add(loadedVault);
           });
       }
       const pts: THREE.Vector3[] = [];
@@ -623,11 +652,18 @@ export class DimensionsScene implements ISceneController {
         mesh,
         mat,
         clouds,
+        atmoShell,
+        atmoMat,
+        atmoRadiusMult,
+        atmoBaseIntensity,
+        museumHalo,
+        vault,
         ring,
         ringTilt: s.ringTilt ?? 0.32,
         orbit,
         radius: s.r,
         speed: s.speed,
+        spinRate: FLATTEN_PLANET_SPIN_RATES[s.id] ?? 1,
         incl: s.incl,
         phase: s.phase,
       });
@@ -1043,6 +1079,7 @@ export class DimensionsScene implements ISceneController {
         }
       } else {
         // Blue Space 4D Droplet Ambush Vault
+        if (state.dimPlaying) this.vaultPhase += dt;
         this.vaultMat.uniforms.uSliceW.value = state.sliceW;
         const sliceR = hypersphereSliceRadius(1.05, state.sliceW);
         this.vaultOuterShell.visible = sliceR > 0.02;
@@ -1054,16 +1091,17 @@ export class DimensionsScene implements ISceneController {
           this.vaultOuterShell.scale.setScalar(sliceR);
           this.vaultSliceRing.scale.setScalar(sliceR);
           this.sliceMotes.scale.setScalar(sliceR);
-          this.sliceMotes.rotation.y = -elapsed * 0.25;
+          this.sliceMotes.rotation.y = -this.vaultPhase * 0.25;
           // Bound 4D droplet strictly inside shrinking S^3 vault slice so hull never pokes through
           this.droplet4DHull.scale.setScalar(Math.min(0.75 + sliceR * 0.28, sliceR * 0.62));
-          this.droplet4DHull.rotation.y = elapsed * 0.35;
+          this.droplet4DHull.rotation.y = this.vaultPhase * 0.35;
           this.droplet4DHull.rotation.x = 0.25 + state.sliceW * 0.6;
         }
-        this.vaultCore.rotation.y = elapsed * 0.7;
-        this.vaultCore.rotation.x = elapsed * 0.45;
-        this.tombRing.rotation.z += dt * 0.08;
-        this.blueSpaceMount.position.y = 0.42 + Math.sin(elapsed * 0.8) * 0.04;
+        this.vaultCore.rotation.y = this.vaultPhase * 0.7;
+        this.vaultCore.rotation.x = this.vaultPhase * 0.45;
+        this.vaultCore.scale.setScalar(Math.min(1.0, sliceR * 0.62));
+        this.tombRing.rotation.z = this.vaultPhase * 0.08;
+        this.blueSpaceMount.position.y = 0.42 + Math.sin(this.vaultPhase * 0.8) * 0.04;
         if (this.droplet4DHull.visible) {
           const pt = ctx.projectToScreen(this.vaultCore.position);
           labelsOut.push({
@@ -1119,16 +1157,44 @@ export class DimensionsScene implements ISceneController {
         const collapse =
           f < 0.005 ? 0 : THREE.MathUtils.smoothstep(waveWorldR - dWave, -0.35, 0.45);
         p.mesh.position.set(x, y3d * (1 - collapse), z);
+        p.mesh.rotation.y += dt * p.spinRate * (1 - collapse);
         p.mat.uniforms.uCollapse.value = collapse;
         p.mat.uniforms.uSunWorldPos.value.copy(this.tmpB);
+        if (p.atmoShell && p.atmoMat) {
+          const atmoSpread = 1 + collapse * 0.72;
+          p.atmoShell.scale.set(
+            p.atmoRadiusMult * atmoSpread,
+            p.atmoRadiusMult * Math.max(0.015, 1 - collapse * 0.985),
+            p.atmoRadiusMult * atmoSpread,
+          );
+          p.atmoMat.uniforms.uSunWorldPos.value.copy(this.tmpB);
+          p.atmoMat.uniforms.uIntensity.value = p.atmoBaseIntensity * (1 - collapse);
+        }
         if (p.clouds) {
-          p.clouds.scale.set(1 + collapse * 0.62, Math.max(0.015, 1 - collapse * 0.985), 1 + collapse * 0.62);
+          const cSpread = 1.03 * (1 + collapse * 0.72);
+          p.clouds.scale.set(cSpread, Math.max(0.022, 1.03 * (1 - collapse * 0.985)), cSpread);
+          p.clouds.rotation.y += dt * p.spinRate * 1.06 * (1 - collapse);
+        }
+        if (p.vault) {
+          const vaultY = Math.max(0.015, 1 - collapse * 0.985);
+          p.vault.position.y = 0.96 * vaultY;
+          p.vault.scale.set(
+            0.52 * (1 + collapse * 0.72),
+            0.52 * vaultY,
+            0.52 * (1 + collapse * 0.72),
+          );
+        }
+        if (p.museumHalo) {
+          p.museumHalo.scale.setScalar(1 + collapse * 0.72);
         }
         if (p.ring) {
           p.ring.rotation.x = THREE.MathUtils.lerp(Math.PI / 2 - p.ringTilt, Math.PI / 2, collapse);
         }
         p.orbit.scale.set(1, Math.max(0.0005, 1 - collapse), 1);
       }
+      const beltCollapse = THREE.MathUtils.smoothstep(waveWorldR - 2.8, -0.35, 0.45);
+      this.beltPts.rotation.y += dt * 0.055 * (1 - beltCollapse);
+      this.beltPts.scale.y = Math.max(0.0005, 1 - beltCollapse);
 
       const escapeShift = Math.max(0, f - 0.14) * 3.1;
       this.haloEscapeShip.visible = f > 0.06;

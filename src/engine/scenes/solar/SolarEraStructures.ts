@@ -21,6 +21,7 @@ import { buildGravityBlueSpacePair } from "../../spacecraftModels";
 import type { EngineContext } from "../../types";
 import {
   getPlanetVisualRadius,
+  getPlanetPoleDirectionScene,
   PLANET_VISUALS,
   solarScalePoint,
   type TargetEntry,
@@ -53,9 +54,11 @@ export class SolarEraStructures {
   readonly bunkerUranusRoot = new THREE.Group();
   readonly bunkerNeptuneRoot = new THREE.Group();
   private plutoVaultGroup: THREE.Group | null = null;
+  private readonly plutoVaultPivot = new THREE.Group();
 
   private crisisBuilt = false;
   private bunkerBuilt = false;
+  private playElapsed = 0;
 
   private readonly plutoVaultNormal = new THREE.Vector3(
     Math.cos(THREE.MathUtils.degToRad(28)) * Math.cos(THREE.MathUtils.degToRad(35)),
@@ -82,7 +85,10 @@ export class SolarEraStructures {
     this.targets = targets;
     this.crisisSpaceGroup.visible = false;
     this.bunkerGroup.visible = false;
-    this.earthElevatorTiltPivot.rotation.z = PLANET_VISUALS.earth.obliquityRad;
+    this.earthElevatorTiltPivot.quaternion.setFromUnitVectors(
+      this.upAxis,
+      getPlanetPoleDirectionScene("earth"),
+    );
     this.earthInertialGroup.add(this.earthElevatorTiltPivot);
     this.group.add(this.crisisSpaceGroup, this.bunkerGroup);
     this.bunkerPlacements = [
@@ -178,7 +184,7 @@ export class SolarEraStructures {
       0.56,
       assets,
       "staircase-probe",
-      [0, 0, 0],
+      [0, -Math.PI / 2, 0],
     );
     this.staircaseProbe.userData.baseAu = { x: 1.85, y: 1.35, z: 0.22 };
     this.crisisSpaceGroup.add(this.staircaseProbe);
@@ -326,7 +332,7 @@ export class SolarEraStructures {
       const hero = ship.clone();
       clampHeroMaterial(hero);
       hero.position.set(-0.14, 0.04, 0.08);
-      hero.rotation.y = Math.PI / 2;
+      hero.rotation.y = -Math.PI / 2;
       tagObjectTree(hero, "doomsday-fleet");
       dfGroup.add(hero);
     });
@@ -335,7 +341,7 @@ export class SolarEraStructures {
       const hero = ship.clone();
       clampHeroMaterial(hero);
       hero.position.set(0.15, -0.03, 0.04);
-      hero.rotation.y = Math.PI / 2;
+      hero.rotation.y = -Math.PI / 2;
       tagObjectTree(hero, "doomsday-fleet");
       dfGroup.add(hero);
     });
@@ -515,7 +521,8 @@ export class SolarEraStructures {
     this.plutoVaultGroup.quaternion.setFromUnitVectors(this.upAxis, this.plutoVaultNormal);
     this.plutoVaultGroup.scale.setScalar(0.11);
     this.plutoVaultGroup.visible = false;
-    this.plutoRoot.add(this.plutoVaultGroup);
+    this.plutoVaultPivot.add(this.plutoVaultGroup);
+    this.plutoRoot.add(this.plutoVaultPivot);
     const vaultGroup = this.plutoVaultGroup;
     void assets.loadNormalizedGLB("./models/pluto_vault_memorial.glb", 0.095 / 0.11).then((vault) => {
       if (!vault) return;
@@ -571,7 +578,7 @@ export class SolarEraStructures {
 
   update(
     dt: number,
-    elapsed: number,
+    _elapsed: number,
     solarYears: number,
     physical: boolean,
     planetRoots: Map<string, THREE.Group>,
@@ -597,21 +604,33 @@ export class SolarEraStructures {
           this.climberPhase =
             (this.climberPhase + dt * Math.min(2.4, Math.max(0.12, state.solarSpeed * 0.08)) * 0.22) % 1;
         }
-        this.crisisEarthElevators.animate(this.climberPhase, elapsed);
+        if (state.solarPlaying) {
+          this.playElapsed += dt;
+        }
+        this.crisisEarthElevators.animate(this.climberPhase, this.playElapsed);
       }
     }
 
     if (this.crisisGWArray) {
       this.crisisGWArray.visible = isCrisis;
       if (isCrisis) {
-        const rotor = this.crisisGWArray.userData.rotor as THREE.Group | undefined;
         const ring = this.crisisGWArray.userData.waveRing as THREE.Mesh | undefined;
-        if (rotor && rotor.visible && rotor.parent) rotor.rotation.z += dt * 1.4;
-        if (ring && ring.visible && ring.parent) {
-          const pulse = 1 + 0.35 * ((elapsed * 0.9) % 1);
-          ring.scale.setScalar(pulse);
-          (ring.material as THREE.MeshBasicMaterial).opacity =
-            0.72 * (1 - ((elapsed * 0.9) % 1));
+        const loadedRotor = this.crisisGWArray.children.find(
+          (child) => child.userData.bodyId === "gw-earth",
+        );
+        if (loadedRotor && this.crisisGWArray.userData.rotor !== loadedRotor) {
+          this.crisisGWArray.userData.rotor = loadedRotor;
+          if (ring && ring.parent !== this.crisisGWArray) this.crisisGWArray.add(ring);
+        }
+        const rotor = this.crisisGWArray.userData.rotor as THREE.Group | undefined;
+        if (state.solarPlaying) {
+          if (rotor && rotor.visible && rotor.parent) rotor.rotation.z += dt * 1.4;
+          if (ring && ring.visible && ring.parent) {
+            const pulse = 1 + 0.35 * ((this.playElapsed * 0.9) % 1);
+            ring.scale.setScalar(pulse);
+            (ring.material as THREE.MeshBasicMaterial).opacity =
+              0.72 * (1 - ((this.playElapsed * 0.9) % 1));
+          }
         }
       }
     }
@@ -682,12 +701,13 @@ export class SolarEraStructures {
           this.haloCityRoot.scale.setScalar(physical ? relScale : 1.0);
           this.haloCityRoot.lookAt(planet.position);
           for (const city of this.haloCityRoot.children) {
-            if (city.visible && city.userData.spinner) city.userData.spinner.rotation.z += dt * 0.45;
+            const sp = city.userData.spinner as THREE.Group | undefined;
+            if (state.solarPlaying && city.visible && sp) sp.rotation.z += dt * 0.45;
           }
         }
         for (const ch of root.children) {
           const sp = ch.userData.spinner as THREE.Group | undefined;
-          if (sp) sp.rotation.z += dt * 0.45;
+          if (state.solarPlaying && ch.visible && sp) sp.rotation.z += dt * 0.45;
         }
 
         const coneEntry = this.umbraCones.get(id);
@@ -711,6 +731,8 @@ export class SolarEraStructures {
         this.plutoVaultGroup.scale.setScalar(physical ? 0.0045 : 0.11);
       }
     }
+    const plutoSurface = planetSurfaces.get("pluto");
+    if (plutoSurface) this.plutoVaultPivot.rotation.y = plutoSurface.rotation.y;
   }
 
   getPickCandidates(): THREE.Object3D[] {

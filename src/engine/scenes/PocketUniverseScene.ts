@@ -62,6 +62,22 @@ function islandGroundY(x: number, z: number): number {
   return h;
 }
 
+function pastoralTerrainY(x: number, z: number): number {
+  const r = Math.hypot(x, z);
+  const blend = Math.min(1, Math.max(0, (r - 1.18) / (3.8 - 1.18)));
+  const smoothBlend = blend * blend * (3 - 2 * blend);
+  const baseH = islandGroundY(
+    Math.max(-1.24, Math.min(1.24, x)),
+    Math.max(-1.24, Math.min(1.24, z)),
+  );
+  const rolling =
+    Math.sin(x * 0.24 + 0.5) * Math.cos(z * 0.21 - 0.3) * 0.28 +
+    Math.sin(x * 0.10 - z * 0.13 + 1.4) * 0.42 +
+    Math.max(0, (r - 12.0) * 0.022);
+  const behindGateDip = Math.exp(-((x * 0.24) ** 2 + Math.max(0, -z - 0.4) ** 2 * 0.02));
+  return baseH * (1 - smoothBlend) + (rolling * (1 - 0.60 * behindGateDip) - 0.03) * smoothBlend;
+}
+
 const PASTORAL_SKY_VERTEX = /* glsl */ `
   varying vec3 vWorldDir;
   void main() {
@@ -388,11 +404,11 @@ const WIND_FLORA_VERTEX = /* glsl */ `
 
     float bend = vTip * vTip;
     vec2 defl = wind * (0.008 + 0.024 * gust + 0.004 * flutter) + crossW * (0.006 * sin(across * 2.2 - uTime * 1.5));
-    vec3 displaced = position;
+    vec3 displaced = (instanceMatrix * vec4(position, 1.0)).xyz;
     displaced.xz += defl * bend;
     displaced.y -= 0.18 * dot(defl, defl) * bend * vTip * 8.0;
 
-    vec4 wp = modelMatrix * instanceMatrix * vec4(displaced, 1.0);
+    vec4 wp = modelMatrix * vec4(displaced, 1.0);
     vWorldPos = wp.xyz;
     gl_Position = projectionMatrix * viewMatrix * wp;
   }
@@ -687,24 +703,12 @@ function buildRollingHillsSkirtGeometry(): THREE.BufferGeometry {
   for (let ir = 0; ir <= radSegs; ir++) {
     const t = ir / radSegs;
     const r = rInner + (rOuter - rInner) * Math.pow(t, 2.35);
-    const blend = Math.min(1, Math.max(0, (r - 1.18) / (3.8 - 1.18)));
-    const smoothBlend = blend * blend * (3 - 2 * blend);
     for (let ia = 0; ia <= angSegs; ia++) {
       const a = (ia / angSegs) * Math.PI * 2;
       const x = Math.cos(a) * r;
       const z = Math.sin(a) * r;
       // Seamlessly hug the sanctuary perimeter, then roll gently into distant 1 km² pastoral hills
-      const baseH = islandGroundY(
-        Math.max(-1.24, Math.min(1.24, x)),
-        Math.max(-1.24, Math.min(1.24, z)),
-      );
-      const rolling =
-        Math.sin(x * 0.24 + 0.5) * Math.cos(z * 0.21 - 0.3) * 0.28 +
-        Math.sin(x * 0.10 - z * 0.13 + 1.4) * 0.42 +
-        Math.max(0, (r - 12.0) * 0.022);
-      // Gentle valley behind the obsidian Gate so the doorway & cottage frame cleanly against blue sky & cumulus clouds
-      const behindGateDip = Math.exp(-((x * 0.24) ** 2 + Math.max(0, -z - 0.4) ** 2 * 0.02));
-      const y = baseH * (1 - smoothBlend) + (rolling * (1 - 0.60 * behindGateDip) - 0.03) * smoothBlend;
+      const y = pastoralTerrainY(x, z);
       positions.push(x, y, z);
     }
   }
@@ -1251,9 +1255,7 @@ export class PocketUniverseScene implements ISceneController {
       if (gx > -0.96 && gx < -0.24 && gz > 0.18 && gz < 0.86) continue;
       if (gx > -0.82 && gx < -0.22 && gz > -0.45 && gz < 0.06) continue;
       if (Math.abs(gx) < 0.42 && gz < -0.40 && gz > -0.88) continue;
-      const clampedX = Math.max(-1.14, Math.min(1.14, gx));
-      const clampedZ = Math.max(-1.14, Math.min(1.14, gz));
-      const gy = islandGroundY(clampedX, clampedZ) - 0.012;
+      const gy = pastoralTerrainY(gx, gz) - 0.012;
       dummy.position.set(gx, gy, gz);
       dummy.rotation.set((nextRand() - 0.5) * 0.24, nextRand() * Math.PI * 2, (nextRand() - 0.5) * 0.24);
       const gs = (isPerimeterTuft ? 0.95 : 0.70) + nextRand() * 0.62;
@@ -1762,7 +1764,7 @@ export class PocketUniverseScene implements ISceneController {
 
     this.flammGroup.visible = !isPortal;
     this.pastoralWorldGroup.visible = isPortal;
-    this.oakFoliageInstanced.visible = isPortal;
+    this.oakFoliageInstanced.visible = true;
     this.wheatInstanced.visible = isPortal;
     this.grassInstanced.visible = isPortal;
     this.pollenPoints.visible = isPortal;
@@ -1802,8 +1804,10 @@ export class PocketUniverseScene implements ISceneController {
     const sy = 1.18 + Math.sin(sunArc) * 0.38;
     const sz = Math.sin(sunArc) * 0.85 + 0.35;
     this.miniSunMesh.position.set(sx, sy, sz);
+    this.miniSunMesh.visible = isPortal;
     this.sunDirVec.set(sx, sy, sz).normalize();
     this.miniSunLight.position.copy(this.sunDirVec).multiplyScalar(3.6);
+    this.miniSunLight.castShadow = isPortal;
     this.miniSunLight.intensity = recollapsePreserved ? 2.82 : 2.04;
     this.hemiLight.intensity = recollapsePreserved ? 0.70 : 0.50;
 
@@ -1854,7 +1858,7 @@ export class PocketUniverseScene implements ISceneController {
       const smkAttr = this.smokePoints.geometry.getAttribute("position") as THREE.BufferAttribute;
       const chimX = -0.67;
       const chimZ = -0.295;
-      const chimY = islandGroundY(-0.52, 0.22) - 0.012 + 0.625;
+      const chimY = islandGroundY(-0.52, -0.22) - 0.012 + 0.625;
       for (let i = 0; i < smkAttr.count; i++) {
         const ph = (elapsed * 0.16 + i / smkAttr.count) % 1;
         smkAttr.setXYZ(

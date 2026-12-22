@@ -1,5 +1,18 @@
 #!/usr/bin/env python3
-"""Build Tomoko's 30 bundled neural greeting clips with offline MIT-licensed Piper TTS (or optional --engine edge)."""
+"""
+Build Tomoko's 30 bundled neural voice clips with license-clean offline studio TTS:
+  - RU:    Silero TTS v5_6_ru (MIT, 48 kHz, speaker 'xenia') with frozen explicit '+' stress markup
+           (stress marker placed BEFORE the stressed vowel) and spelled-out numerals/acronyms.
+  - EN:    Kokoro-82M v1.0 ONNX (Apache-2.0, 24 kHz, speaker 'bf_emma').
+  - ZH-CN: Kokoro-82M v1.0 ONNX + misaki ZHG2P (Apache-2.0, 24 kHz, speaker 'zf_xiaoxiao').
+
+Usage:
+  uv run --with "torch" --with "soundfile" --with "omegaconf" \
+         --with "kokoro-onnx" --with "misaki[zh]" \
+         python3 scripts/build-tomoko-voices.py --force
+"""
+
+from __future__ import annotations
 
 import argparse
 import hashlib
@@ -8,150 +21,253 @@ import re
 import shutil
 import subprocess
 import tempfile
-import time
 import urllib.request
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 GUIDE = ROOT / "src/content/tomokoGuide.ts"
 OUT = ROOT / "public/audio/voice"
-PIPER_CACHE = ROOT / ".cache/piper-voices"
+SILERO_CACHE = ROOT / ".cache/silero-voices"
+KOKORO_CACHE = ROOT / ".cache/kokoro-voices"
+
 ACTS = [
     "red-coast", "three-suns", "surface-sky", "droplet-qcd", "dark-forest",
     "photoid-time", "geometry-cosmos", "dimensions", "pocket-universe", "redemption-time",
 ]
-EDGE_VOICES = {"ru": "ru-RU-SvetlanaNeural", "en": "en-GB-SoniaNeural", "zh-CN": "zh-CN-XiaoxiaoNeural"}
-PIPER_VOICES = {
-    "ru": {
-        "name": "ru_RU-irina-medium",
-        "path": "ru/ru_RU/irina/medium/ru_RU-irina-medium.onnx",
-        "license": "MIT (rhasspy/piper-voices)",
-        "length_scale": "1.04",
-    },
-    "en": {
-        "name": "en_GB-alba-medium",
-        "path": "en/en_GB/alba/medium/en_GB-alba-medium.onnx",
-        "license": "MIT / CC-BY-4.0 (rhasspy/piper-voices)",
-        "length_scale": "1.02",
-    },
-    "zh-CN": {
-        "name": "zh_CN-huayan-medium",
-        "path": "zh/zh_CN/huayan/medium/zh_CN-huayan-medium.onnx",
-        "license": "MIT (rhasspy/piper-voices)",
-        "length_scale": "1.04",
-    },
+
+SILERO_URL = "https://models.silero.ai/models/tts/ru/v5_6_ru.pt"
+KOKORO_BASE = "https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.0"
+UA = {"User-Agent": "EphemerisObservatory/33.22 (Studio-Offline-TTS)"}
+
+# Frozen Russian voice scripts for Silero v5_6_ru (native neural stress + explicit '+' ONLY on rare/sci-fi/book terms).
+# All numerals and Latin acronyms are spelled out phonetically so Silero v5_6_ru speaks naturally without stumbles.
+RU_STRESSED_GREETINGS: dict[str, str] = {
+    "red-coast": (
+        "Сигнал Красного берега ушёл через Солнце со скоростью света. "
+        "До Альфы Центавра ему идти больше четырёх лет."
+    ),
+    "three-suns": (
+        "Три сопоставимые звезды не держат периодических орбит. "
+        "Крошечное возмущение полностью меняет исход."
+    ),
+    "surface-sky": (
+        "Внизу — пустыня Трисол+яриса и колоннада м+аятников. "
+        "Когда светила выстраиваются в ряд, начинается Эра Хаоса."
+    ),
+    "droplet-qcd": (
+        "Три с половиной метра зеркальной оболочки сильного взаимодействия "
+        "против двух тысяч кораблей земного флота."
+    ),
+    "dark-forest": (
+        "Перед вами восемнадцать тысяч шестьсот пятьдесят семь реальных звёзд "
+        "из каталога Г+айя, дэ, эр, три. "
+        "Синяя сфера показывает, куда уже долетели земные радиоволны."
+    ),
+    "photoid-time": (
+        "Крупица массы на релятив+истской скорости несёт энергию взрыва звезды. "
+        "Рядом с горизонтом чёрной дыры время почти замирает."
+    ),
+    "geometry-cosmos": (
+        "Геометрия пространства задаёт судьбу Вселенной и предел скорости света. "
+        "След двигателя кривизн+ы снижает этот предел навсегда."
+    ),
+    "dimensions": (
+        "Для наблюдателя в четвёртом измерении закрытый сейф открыт насквозь. "
+        "Двумерная фольга сворачивает объём в плоскую картину."
+    ),
+    "pocket-universe": (
+        "Вселенная номер шестьсот сорок семь: около одного кубического километра — "
+        "поля, ручей, скромный сельский дом, искусственное солнце и врата в большой космос. "
+        "Возвращ+атели ждут возврата массы."
+    ),
+    "redemption-time": (
+        "Шесть скрытых измерений свёрнуты в многообразие Кал+аби Яу. "
+        "На рубеже э+онов время обнуляется, и цикл начинается снова."
+    ),
 }
-HF_BASE = "https://huggingface.co/rhasspy/piper-voices/resolve/main"
-UA = {"User-Agent": "EphemerisObservatory/33.18 (Piper-Offline-TTS)"}
+
+EN_SPOKEN_OVERRIDES: dict[str, str] = {
+    "dark-forest": (
+        "Around you are eighteen thousand six hundred fifty seven real stars from Gaia D R 3. "
+        "The blue shell marks how far Earth's radio broadcasts have reached."
+    ),
+    "pocket-universe": (
+        "Universe six forty seven: roughly one cubic kilometer, farmland, brook, modest rural farmhouse, "
+        "miniature sun, and a door back to the Great Universe. The Returners await the mass."
+    ),
+    "redemption-time": (
+        "Six hidden dimensions fold into a Calabi Yau manifold. "
+        "At the aeon boundary, conformal time resets the cycle."
+    ),
+}
+
+ZH_SPOKEN_OVERRIDES: dict[str, str] = {
+    "dark-forest": "眼前是盖亚第三版星表的一万八千六百五十七颗真实恒星，蓝色球壳标出地球无线电波的传播边界。",
+    "pocket-universe": "六百四十七号小宇宙：约一立方公里，农田、小溪、乡间农舍、微型太阳与通往大宇宙的门。归零者正等待质量归还。",
+}
 
 
-def greetings():
+def read_guide_greetings() -> dict[str, dict[str, str]]:
     source = GUIDE.read_text(encoding="utf-8")
-    result = {}
+    result: dict[str, dict[str, str]] = {}
     for act in ACTS:
-        block_match = re.search(rf'^  "?{re.escape(act)}"?: \{{(.*?)(?=^  "?[a-z0-9-]+"?: \{{|^\}};)', source, re.M | re.S)
+        block_match = re.search(
+            rf'^  "?{re.escape(act)}"?: \{{(.*?)(?=^  "?[a-z0-9-]+"?: \{{|^\}};)',
+            source,
+            re.M | re.S,
+        )
         if not block_match:
             raise RuntimeError(f"missing guide block for {act}")
-        block = block_match.group(1)
-        greeting = re.search(r"greeting:\s*\{(.*?)(?=\n\s*\},\n\s*hints:)", block, re.S)
+        greeting = re.search(r"greeting:\s*\{(.*?)(?=\n\s*\},\n\s*hints:)", block_match.group(1), re.S)
         if not greeting:
             raise RuntimeError(f"missing greeting for {act}")
         result[act] = {}
-        for locale in EDGE_VOICES:
+        for locale in ("ru", "en", "zh-CN"):
             match = re.search(rf'^\s*"?{re.escape(locale)}"?:\s*"((?:\\.|[^"\\])*)"', greeting.group(1), re.M)
             if not match:
                 raise RuntimeError(f"missing {locale} greeting for {act}")
-            result[act][locale] = match.group(1).replace(r'\"', '"').replace(r'\\', '\\')
+            result[act][locale] = match.group(1).replace(r'\"', '"').replace(r"\\", "\\")
     return result
 
 
-def run(*args, input_text=None):
+def download_if_missing(url: str, dst: Path) -> Path:
+    dst.parent.mkdir(parents=True, exist_ok=True)
+    if not dst.exists() or dst.stat().st_size < 1024:
+        print(f"[download] {url} -> {dst.name}")
+        req = urllib.request.Request(url, headers=UA)
+        with urllib.request.urlopen(req, timeout=180) as resp:
+            dst.write_bytes(resp.read())
+    return dst
+
+
+def split_ru_sentences(text: str) -> list[str]:
+    parts = [p.strip() for p in re.split(r"(?<=[.!?])\s+", text.strip()) if p.strip()]
+    return parts or [text.strip()]
+
+
+def encode_mp3(raw_wav: Path, target_mp3: Path) -> None:
+    target_mp3.parent.mkdir(parents=True, exist_ok=True)
     subprocess.run(
-        args,
+        [
+            "ffmpeg", "-y", "-hide_banner", "-loglevel", "error",
+            "-i", str(raw_wav),
+            "-af",
+            "highpass=f=75,acompressor=threshold=-20dB:ratio=2.4:attack=12:release=160,"
+            "loudnorm=I=-16:TP=-2.0:LRA=7,alimiter=limit=0.78:level=disabled:attack=3:release=40,"
+            "silenceremove=start_periods=1:start_duration=0.03:start_threshold=-48dB,"
+            "areverse,silenceremove=start_periods=1:start_duration=0.05:start_threshold=-48dB,areverse,"
+            "apad=pad_dur=0.06",
+            "-ar", "24000", "-ac", "1", "-c:a", "libmp3lame", "-b:a", "24k",
+            str(target_mp3),
+        ],
         check=True,
         cwd=ROOT,
-        input=input_text.encode("utf-8") if input_text is not None else None,
     )
 
 
-def ensure_piper_models():
-    PIPER_CACHE.mkdir(parents=True, exist_ok=True)
-    manifest = {"engine": "piper-tts", "source": "https://huggingface.co/rhasspy/piper-voices", "voices": {}}
-    paths = {}
-    for locale, cfg in PIPER_VOICES.items():
-        onnx_dst = PIPER_CACHE / f"{cfg['name']}.onnx"
-        json_dst = PIPER_CACHE / f"{cfg['name']}.onnx.json"
-        for rel, dst in ((cfg["path"], onnx_dst), (cfg["path"] + ".json", json_dst)):
-            if not dst.exists() or dst.stat().st_size < 1024:
-                url = f"{HF_BASE}/{rel}"
-                print(f"[piper] downloading {rel} ...")
-                req = urllib.request.Request(url, headers=UA)
-                with urllib.request.urlopen(req, timeout=120) as resp:
-                    dst.write_bytes(resp.read())
-        sha = hashlib.sha256(onnx_dst.read_bytes()).hexdigest()[:16]
-        manifest["voices"][locale] = {
-            "name": cfg["name"],
-            "license": cfg["license"],
-            "url": f"{HF_BASE}/{cfg['path']}",
-            "sha256": sha,
-            "bytes": onnx_dst.stat().st_size,
-        }
-        paths[locale] = (onnx_dst, json_dst, cfg["length_scale"])
-    (PIPER_CACHE / "MANIFEST.json").write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
-    return paths
-
-
-def main():
+def main() -> None:
     parser = argparse.ArgumentParser()
-    parser.add_argument("--engine", choices=("piper", "edge"), default="piper")
+    parser.add_argument("--engine", choices=("studio",), default="studio")
     parser.add_argument("--force", action="store_true", help="Overwrite existing clips")
     args = parser.parse_args()
 
     if not shutil.which("ffmpeg"):
         raise SystemExit("ffmpeg is required")
 
-    piper_models = ensure_piper_models() if args.engine == "piper" else None
+    import numpy as np
+    import soundfile as sf
+    import torch
+    from kokoro_onnx import Kokoro
+    from misaki import zh as misaki_zh
 
-    with tempfile.TemporaryDirectory(prefix="tomoko-voices-") as tmp:
+    torch.set_num_threads(2)
+    torch.manual_seed(1337)
+
+    silero_pt = download_if_missing(SILERO_URL, SILERO_CACHE / "v5_6_ru.pt")
+    kokoro_onnx = download_if_missing(f"{KOKORO_BASE}/kokoro-v1.0.onnx", KOKORO_CACHE / "kokoro-v1.0.onnx")
+    kokoro_voices = download_if_missing(f"{KOKORO_BASE}/voices-v1.0.bin", KOKORO_CACHE / "voices-v1.0.bin")
+
+    manifest = {
+        "engine": "silero-v5_6_ru + kokoro-82m-onnx",
+        "voices": {
+            "ru": {
+                "engine": "Silero TTS v5_6_ru",
+                "speaker": "xenia",
+                "license": "MIT (snakers4/silero-models)",
+                "sha256": hashlib.sha256(silero_pt.read_bytes()).hexdigest()[:16],
+            },
+            "en": {
+                "engine": "Kokoro-82M v1.0 ONNX",
+                "speaker": "bf_emma",
+                "license": "Apache-2.0 (hexgrad/Kokoro-82M) + MIT (kokoro-onnx)",
+                "sha256": hashlib.sha256(kokoro_onnx.read_bytes()).hexdigest()[:16],
+            },
+            "zh-CN": {
+                "engine": "Kokoro-82M v1.0 ONNX + misaki ZHG2P",
+                "speaker": "zf_xiaoxiao",
+                "license": "Apache-2.0 (hexgrad/Kokoro-82M) + Apache-2.0 (misaki)",
+                "sha256": hashlib.sha256(kokoro_voices.read_bytes()).hexdigest()[:16],
+            },
+        },
+    }
+    (SILERO_CACHE / "MANIFEST.json").write_text(json.dumps(manifest, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+
+    silero_model = torch.package.PackageImporter(str(silero_pt)).load_pickle("tts_models", "model")
+    silero_model.to(torch.device("cpu"))
+
+    kokoro = Kokoro(str(kokoro_onnx), str(kokoro_voices))
+    g2p_zh = misaki_zh.ZHG2P()
+
+    guide_texts = read_guide_greetings()
+    pause_ru = np.zeros(int(48000 * 0.18), dtype=np.float32)
+
+    with tempfile.TemporaryDirectory(prefix="tomoko-studio-") as tmp:
         tmp_path = Path(tmp)
-        for act, texts in greetings().items():
-            for locale in ("ru", "en", "zh-CN"):
-                target = OUT / locale / f"{act}.mp3"
-                target.parent.mkdir(parents=True, exist_ok=True)
-                if not args.force and target.exists() and target.stat().st_size > 4096:
-                    print(f"[tomoko] skip existing {target.relative_to(ROOT)} ({target.stat().st_size} bytes)")
-                    continue
-                spoken = texts[locale].replace(" — ", ", ").replace("—", ", ")
-                if args.engine == "piper":
-                    raw = tmp_path / f"{locale}-{act}.wav"
-                    onnx_path, cfg_path, lscale = piper_models[locale]
-                    run(
-                        "uvx", "--from", "piper-tts", "piper",
-                        "-m", str(onnx_path),
-                        "-c", str(cfg_path),
-                        "--length-scale", lscale,
-                        "-f", str(raw),
-                        input_text=spoken + "\n",
+        for act in ACTS:
+            # 1. Russian (Silero v5_6_ru, xenia, 48 kHz, explicit '+' stress markup)
+            ru_mp3 = OUT / "ru" / f"{act}.mp3"
+            if args.force or not ru_mp3.exists():
+                ru_text = RU_STRESSED_GREETINGS[act]
+                chunks = split_ru_sentences(ru_text)
+                waves = []
+                for idx, chunk in enumerate(chunks):
+                    wav_t = silero_model.apply_tts(
+                        text=chunk,
+                        speaker="xenia",
+                        sample_rate=48000,
+                        put_accent=True,
+                        put_yo=True,
+                        put_stress_homo=True,
+                        put_yo_homo=True,
                     )
-                else:
-                    raw = tmp_path / f"{locale}-{act}.mp3"
-                    voice = EDGE_VOICES[locale]
-                    for attempt in range(1, 5):
-                        try:
-                            run("uvx", "--from", "edge-tts", "edge-tts", "--voice", voice, "--text", spoken, "--write-media", str(raw))
-                            break
-                        except subprocess.CalledProcessError:
-                            if attempt == 4:
-                                raise
-                            time.sleep(1.8 * attempt)
-                run(
-                    "ffmpeg", "-y", "-hide_banner", "-loglevel", "error",
-                    "-i", str(raw),
-                    "-af", "highpass=f=80,loudnorm=I=-16:TP=-2.5:LRA=7,alimiter=limit=0.75:level=disabled:attack=3:release=40",
-                    "-ar", "24000", "-ac", "1", "-c:a", "libmp3lame", "-b:a", "24k",
-                    str(target),
-                )
-                print(f"[tomoko:{args.engine}] {target.relative_to(ROOT)} {target.stat().st_size} bytes")
+                    waves.append(wav_t.numpy().astype(np.float32))
+                    if idx + 1 < len(chunks):
+                        waves.append(pause_ru)
+                raw = tmp_path / f"ru-{act}.wav"
+                sf.write(str(raw), np.concatenate(waves), 48000)
+                encode_mp3(raw, ru_mp3)
+                print(f"[ru:silero-v5_6] {ru_mp3.relative_to(ROOT)} {ru_mp3.stat().st_size} B")
+
+            # 2. English (Kokoro-82M v1.0, bf_emma, 24 kHz)
+            en_mp3 = OUT / "en" / f"{act}.mp3"
+            if args.force or not en_mp3.exists():
+                en_text = EN_SPOKEN_OVERRIDES.get(act, guide_texts[act]["en"]).replace(" — ", ", ").replace("—", ", ")
+                samples, sr = kokoro.create(en_text, voice="bf_emma", speed=0.95, lang="en-gb")
+                raw = tmp_path / f"en-{act}.wav"
+                sf.write(str(raw), samples, sr)
+                encode_mp3(raw, en_mp3)
+                print(f"[en:kokoro-82m] {en_mp3.relative_to(ROOT)} {en_mp3.stat().st_size} B")
+
+            # 3. Chinese (Kokoro-82M v1.0 + misaki ZHG2P, zf_xiaoxiao, 24 kHz)
+            zh_mp3 = OUT / "zh-CN" / f"{act}.mp3"
+            if args.force or not zh_mp3.exists():
+                zh_text = ZH_SPOKEN_OVERRIDES.get(act, guide_texts[act]["zh-CN"]).replace("——", "，")
+                ph_zh, _ = g2p_zh(zh_text)
+                samples, sr = kokoro.create(ph_zh, voice="zf_xiaoxiao", speed=0.94, is_phonemes=True)
+                raw = tmp_path / f"zh-{act}.wav"
+                sf.write(str(raw), samples, sr)
+                encode_mp3(raw, zh_mp3)
+                print(f"[zh:kokoro-82m] {zh_mp3.relative_to(ROOT)} {zh_mp3.stat().st_size} B")
 
 
 if __name__ == "__main__":

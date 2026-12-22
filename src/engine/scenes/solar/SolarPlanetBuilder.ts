@@ -48,12 +48,12 @@ const MOON_ORBIT_SEGS = 128;
 const COMET_ORBIT_STEPS = 256;
 const PLANET_SPIN_RATES: Readonly<Record<string, number>> = {
   mercury: 0.017,
-  venus: -0.004,
+  venus: 0.004,
   earth: 1.0,
   mars: 0.974,
   jupiter: 2.41,
   saturn: 2.24,
-  uranus: -1.39,
+  uranus: 1.39,
   neptune: 1.49,
 };
 import type { EngineContext } from "../../types";
@@ -63,6 +63,7 @@ import {
   PLANET_VISUALS,
   solarScalePoint,
   solarScaleRadius,
+  getPlanetPoleDirectionScene,
   type MoonVisualSpec,
   type TargetEntry,
 } from "./solarConfig";
@@ -161,6 +162,8 @@ export class SolarPlanetBuilder {
   private marsMoonAccumYears: number = ASTRO.SOLAR_DEFAULT_YEARS;
   private outerMoonAccumYears: number = ASTRO.SOLAR_DEFAULT_YEARS;
   private lastMoonOrbitRebuildYr: number = ASTRO.SOLAR_DEFAULT_YEARS;
+  private lastMarsMoonOrbitRebuildYr: number = ASTRO.SOLAR_DEFAULT_YEARS;
+  private lastOuterMoonOrbitRebuildYr: number = ASTRO.SOLAR_DEFAULT_YEARS;
   private lastMoonOrbitPhysical: boolean | null = null;
 
   private dummy = new THREE.Object3D();
@@ -256,7 +259,10 @@ export class SolarPlanetBuilder {
       this.planetRoots.set(body.id, root);
 
       const tiltPivot = new THREE.Group();
-      tiltPivot.rotation.z = cfg.obliquityRad;
+      tiltPivot.quaternion.setFromUnitVectors(
+        this.tmpAxisY,
+        getPlanetPoleDirectionScene(body.id),
+      );
       tiltPivot.userData = { isTiltPivot: true };
       root.add(tiltPivot);
       this.planetTiltPivots.set(body.id, tiltPivot);
@@ -482,6 +488,7 @@ export class SolarPlanetBuilder {
     this.plutoSurface.scale.setScalar(0.08);
     this.plutoSurface.userData = { bodyId: "pluto", baseRadius: 0.08 };
     this.plutoRoot.add(this.plutoSurface);
+    this.planetSurfaces.set("pluto", this.plutoSurface);
     this.targets.set("pluto", {
       object: this.plutoRoot,
       flyDist: (physical) => (physical ? 0.032 : 0.48),
@@ -1638,13 +1645,26 @@ export class SolarPlanetBuilder {
     const marsMoonYears = this.marsMoonAccumYears;
     const outerMoonYears = this.outerMoonAccumYears;
 
-    // Keep ephemeris & precessing Kepler moon orbit rings synced across nodal precession & physical scale switches
-    if (
-      this.lastMoonOrbitPhysical !== physical ||
-      Math.abs(moonYears - this.lastMoonOrbitRebuildYr) > 0.45
-    ) {
+    // Keep ephemeris & precessing Kepler moon orbit rings synced across nodal precession & physical scale switches.
+    const forceMoonOrbitRebuild = Math.abs(stepYr) > 0.25;
+    const physicalMoonOrbitChange = this.lastMoonOrbitPhysical !== physical;
+    const rebuildEarthMoon =
+      physicalMoonOrbitChange ||
+      forceMoonOrbitRebuild ||
+      Math.abs(moonYears - this.lastMoonOrbitRebuildYr) > 0.08;
+    const rebuildMarsMoons =
+      physicalMoonOrbitChange ||
+      forceMoonOrbitRebuild ||
+      Math.abs(marsMoonYears - this.lastMarsMoonOrbitRebuildYr) > 0.015;
+    const rebuildOuterMoons =
+      physicalMoonOrbitChange ||
+      forceMoonOrbitRebuild ||
+      Math.abs(outerMoonYears - this.lastOuterMoonOrbitRebuildYr) > 0.45;
+    if (rebuildEarthMoon || rebuildMarsMoons || rebuildOuterMoons) {
       this.lastMoonOrbitPhysical = physical;
-      this.lastMoonOrbitRebuildYr = moonYears;
+      if (rebuildEarthMoon) this.lastMoonOrbitRebuildYr = moonYears;
+      if (rebuildMarsMoons) this.lastMarsMoonOrbitRebuildYr = marsMoonYears;
+      if (rebuildOuterMoons) this.lastOuterMoonOrbitRebuildYr = outerMoonYears;
       for (const mId of [
         "moon",
         "io",
@@ -1657,7 +1677,13 @@ export class SolarPlanetBuilder {
         "triton",
       ] as const) {
         const entry = this.moonMeshes.get(mId);
-        if (entry) {
+        const shouldRebuild =
+          mId === "moon"
+            ? rebuildEarthMoon
+            : mId === "phobos" || mId === "deimos"
+              ? rebuildMarsMoons
+              : rebuildOuterMoons;
+        if (entry && shouldRebuild) {
           const orbR = physical ? entry.spec.physicalOrbitRadius : entry.spec.orbitRadius;
           const mEpoch =
             mId === "moon"
@@ -1690,6 +1716,8 @@ export class SolarPlanetBuilder {
         const dir = majorMoonUnitDirectionEcl(spec.keplerSpec, mYr);
         mesh.position.set(dir.x * r, dir.z * r, -dir.y * r);
       }
+      const lockOffset = spec.id === "phobos" || spec.id === "deimos" ? -Math.PI / 2 : 0;
+      mesh.rotation.y = Math.atan2(-mesh.position.x, -mesh.position.z) + lockOffset;
     }
     // Parents moved this frame: re-offset the batched moon loops (single upload, 1 draw call)
     this.syncMoonOrbitBatch();
@@ -1724,6 +1752,10 @@ export class SolarPlanetBuilder {
       }
     }
     if (this.plutoSurface) this.plutoSurface.rotation.y += spinStepRad * 0.156;
+    if (this.ceresMesh) this.ceresMesh.rotation.y += spinStepRad * 0.08;
+    for (const mesh of this.minorBodyMeshes.values()) {
+      mesh.rotation.y += spinStepRad * 0.06;
+    }
 
     const saturnRoot = this.planetRoots.get("saturn");
     if (saturnRoot && this.saturnSurfaceMat && this.saturnRingMat && this.saturnRingMesh) {

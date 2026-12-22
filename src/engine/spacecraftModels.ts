@@ -283,45 +283,54 @@ function buildStellarDreadnought(
   return ship;
 }
 
-function buildCompactDreadnoughtGeo(): {
-  hullGeo: THREE.BufferGeometry;
-  radGeo: THREE.BufferGeometry;
-  plumeGeo: THREE.BufferGeometry;
-} {
-  const hullParts: THREE.BufferGeometry[] = [];
-  const spineGeo = new THREE.CylinderGeometry(0.028, 0.040, 0.36, 8);
-  const prowDisc = new THREE.CylinderGeometry(0.088, 0.094, 0.055, 8);
-  const tipCone = new THREE.ConeGeometry(0.068, 0.09, 8);
-  const habCollar = new THREE.TorusGeometry(0.082, 0.012, 6, 14);
-  const engineBlock = new THREE.CylinderGeometry(0.052, 0.048, 0.11, 8);
-  pushPart(hullParts, spineGeo, -0.02, 0, 0, 0, 0, Math.PI / 2);
-  pushPart(hullParts, prowDisc, 0.17, 0, 0, 0, 0, Math.PI / 2, 1.15, 0.48, 1.32);
-  pushPart(hullParts, tipCone, 0.25, 0, 0, 0, 0, -Math.PI / 2, 1, 0.56, 1.18);
-  pushPart(hullParts, habCollar, 0.01, 0, 0, 0, Math.PI / 2, 0);
-  pushPart(hullParts, engineBlock, -0.19, 0, 0, 0, 0, Math.PI / 2);
-  spineGeo.dispose();
-  prowDisc.dispose();
-  tipCone.dispose();
-  habCollar.dispose();
-  engineBlock.dispose();
-
-  const radParts: THREE.BufferGeometry[] = [];
-  const radWing = new THREE.BoxGeometry(0.16, 0.008, 0.22);
-  pushPart(radParts, radWing, -0.12, 0, 0, 0.58, 0, 0);
-  pushPart(radParts, radWing, -0.12, 0, 0, -0.58, 0, 0);
-  radWing.dispose();
-
-  const plumeGeo = new THREE.CylinderGeometry(0.014, 0.032, 0.22, 8, 1, true);
-  plumeGeo.rotateZ(-Math.PI / 2);
-
-  return {
-    hullGeo: mergeNonIndexedParts(hullParts),
-    radGeo: mergeNonIndexedParts(radParts),
-    plumeGeo,
-  };
+interface SweepTarget {
+  pool: number | "hero";
+  index: number;
+  waypoint: number;
 }
 
-export interface DoomsdayFleetHandle {
+// Orthogonal file and rank steps. The plane itself clears Jupiter, so no
+// per-ship height corrections can bend a firing line out of alignment.
+const fileStep = new THREE.Vector3(1, 0.23, 0);
+const rankStep = new THREE.Vector3(-0.23 * 0.31, 0.31, -1).multiplyScalar(1.22);
+const files = 20;
+const ranks = 26;
+
+function orbitalPoint(file: number, rank: number): THREE.Vector3 {
+  return new THREE.Vector3(1.8, 2.22, -12)
+    .addScaledVector(fileStep, file - (files - 1) / 2)
+    .addScaledVector(rankStep, rank);
+}
+
+/** Each target is an exact arc vertex, including collinear interior hulls. */
+export function buildDoomsdaySweep(
+  heroes: readonly THREE.Vector3[],
+  pools: readonly THREE.Vector3[][],
+  classes: readonly number[],
+) {
+  const sweepWaypoints = [new THREE.Vector3(-4.1, -0.65, 1.2)];
+  const sweepTargets: SweepTarget[] = [];
+  function visit(pool: SweepTarget["pool"], index: number, pos: THREE.Vector3) {
+    sweepTargets.push({ pool, index, waypoint: sweepWaypoints.length });
+    sweepWaypoints.push(pos);
+  }
+  // Zhang Beihai has already taken Natural Selection out of formation.
+  for (let h = 1; h < heroes.length; h++) visit("hero", h, heroes[h]);
+  const next = pools.map(() => 0);
+  for (let rank = 0; rank < ranks; rank++) {
+    const row = classes.slice(rank * files, (rank + 1) * files).map((pool) => ({ pool, index: next[pool]++ }));
+    if (rank % 2) row.reverse();
+    for (const { pool, index } of row) visit(pool, index, pools[pool][index]);
+    if (rank + 1 < ranks) {
+      // A single sharp reversal beyond the edge between consecutive ranks.
+      sweepWaypoints.push(orbitalPoint(rank % 2 ? -1.6 : files + 0.6, rank + 0.5));
+    }
+  }
+  return { sweepWaypoints, sweepTargets };
+}
+
+export interface DoomsdayFleetHandle extends ReturnType<typeof buildDoomsdaySweep> {
+  escapeHeading: THREE.Vector3;
   group: THREE.Group;
   shipAnchors: THREE.Vector3[];
   shipAnchorNearIndices: number[];
@@ -332,7 +341,6 @@ export interface DoomsdayFleetHandle {
   farHulls: THREE.InstancedMesh;
   carrierHulls: THREE.InstancedMesh;
   frigateHulls: THREE.InstancedMesh;
-  fleetRads: THREE.InstancedMesh;
   fleetPlumes: THREE.InstancedMesh;
   farDrives: THREE.Points;
   farDriveColors: Float32Array;
@@ -344,7 +352,6 @@ export interface DoomsdayFleetHandle {
   farBaseQuats: THREE.Quaternion[];
   carrierBaseQuats: THREE.Quaternion[];
   frigateBaseQuats: THREE.Quaternion[];
-  sweepWaypoints: THREE.Vector3[];
 }
 
 export function buildDoomsdayFleet(
@@ -357,48 +364,28 @@ export function buildDoomsdayFleet(
   const group = new THREE.Group();
   const rng = mulberry32(20261222);
   const jitter = (amount: number) => (2 * rng() - 1) * amount;
-  const planet = new THREE.Vector3(6.4, -9.8, -19.5);
-  const tilt = Math.tan(THREE.MathUtils.degToRad(18));
-  const spread = THREE.MathUtils.degToRad(4);
-
-  // Depth is measured along -Z. Bend both wings over the same orbital arc;
-  // the zero-offset curve is also the Droplet's flight path.
-  function orbitalPoint(depth: number, lateral: number, altitude = 0): THREE.Vector3 {
-    const x = -3.8 + 0.405 * (depth + 1.2) + lateral;
-    const y = 4.55 - 0.012 * (depth - 19.5) ** 2 + tilt * lateral - 0.009 * lateral ** 2;
-    // Lift along +Y, never radially: preserve the breach and depth spacing.
-    const minY = planet.y + Math.sqrt(Math.max(0, 13.5 ** 2 - (x - planet.x) ** 2 - (depth + planet.z) ** 2));
-    return new THREE.Vector3(x, Math.max(y + altitude, minY), -depth);
-  }
-  function heading(depth: number, lateral: number): THREE.Euler {
-    const yaw = -0.38 + 0.009 * (depth - 16) + jitter(spread);
-    const slope = tilt - 0.018 * lateral;
-    return new THREE.Euler(jitter(spread), yaw, Math.atan(slope), "YXZ");
-  }
-  const sweepWaypoints = [
-    new THREE.Vector3(-3.8, 0.45, 1.2),
-    ...[5, 8, 11, 14, 17, 20, 23, 26].map((depth) => orbitalPoint(depth, 0)),
-  ];
-
+  const escapeHeading = new THREE.Vector3(1, 0.68, -0.28).normalize();
+  const heading = new THREE.Euler(0, -0.36, 0.19, "YXZ");
   const plumeMat = createFusionPlumeMaterial([0.75, 1.15, 1.45], [0.18, 0.45, 0.95], 0.52, uTime);
   const shipAnchors: THREE.Vector3[] = [];
   const shipAnchorNearIndices: number[] = [];
   const heroGroups: THREE.Group[] = [];
   const heroPlumes: THREE.Mesh[][] = [];
   const heroBaseTransforms: DoomsdayFleetHandle["heroBaseTransforms"] = [];
-  // Natural Selection, ring carrier, Gravity and the dreadnought lead the two wings.
   const heroSpecs = [
-    { depth: 4.8, lateral: -2.15, scale: 0.67 },
-    { depth: 5.65, lateral: 2.35, scale: 0.70 },
-    { depth: 7.45, lateral: 4.45, scale: 0.62 },
-    { depth: 8.6, lateral: -4.55, scale: 0.73 },
+    { pos: new THREE.Vector3(8.1, 4.9, -8.65), scale: 0.67 },
+    { pos: new THREE.Vector3(3.4, 0.1, -5), scale: 0.70 },
+    { pos: new THREE.Vector3(-3.4, -0.65, -7), scale: 0.62 },
+    { pos: new THREE.Vector3(4.9, 1.8, -9), scale: 0.73 },
   ];
   const exhaust = new THREE.CylinderGeometry(0.034, 0.068, 0.56, 14, 1, true);
   exhaust.rotateZ(-Math.PI / 2);
-  for (const { depth, lateral, scale } of heroSpecs) {
+  for (const [h, { pos, scale }] of heroSpecs.entries()) {
     const hero = new THREE.Group();
-    const pos = orbitalPoint(depth, lateral);
-    const rot = heading(depth, lateral);
+    hero.frustumCulled = false;
+    const rot = h === 0
+      ? new THREE.Euler().setFromQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(1, 0, 0), escapeHeading))
+      : heading;
     hero.position.copy(pos);
     hero.rotation.copy(rot);
     hero.scale.setScalar(scale);
@@ -407,6 +394,7 @@ export function buildDoomsdayFleet(
     for (const y of [-1, 1]) {
       for (const z of [-1, 1]) {
         const plume = new THREE.Mesh(exhaust, plumeMat);
+        plume.frustumCulled = false;
         plume.position.set(0, y, z);
         plumes.push(plume);
         hero.add(plume);
@@ -419,16 +407,15 @@ export function buildDoomsdayFleet(
     heroBaseTransforms.push({ pos, rot, scale });
   }
 
-  const { hullGeo, radGeo, plumeGeo } = buildCompactDreadnoughtGeo();
+  // Keep the pools empty and hidden until their respective Blender LODs load.
+  const hullGeo = new THREE.BufferGeometry();
+  const plumeGeo = new THREE.CylinderGeometry(0.014, 0.032, 0.22, 8, 1, true);
+  plumeGeo.rotateZ(-Math.PI / 2);
   const alloy = createMetalMaterial("#a4b4c8", 0.86, 0.26, hullPBR?.normalMap ?? metalNormalTex, envMap);
-  // Frame-zero geometry is shared until all four independent loads have settled.
   const fleetHulls = new THREE.InstancedMesh(hullGeo, alloy, 140);
   const farHulls = new THREE.InstancedMesh(hullGeo, alloy, 180);
   const carrierHulls = new THREE.InstancedMesh(hullGeo, alloy, 90);
   const frigateHulls = new THREE.InstancedMesh(hullGeo, alloy, 110);
-  const fleetRads = new THREE.InstancedMesh(radGeo, alloy, fleetHulls.count);
-  fleetRads.visible = false;
-  fleetRads.frustumCulled = false;
   const fleetPlumes = new THREE.InstancedMesh(plumeGeo, plumeMat, fleetHulls.count);
   fleetPlumes.visible = false;
   fleetPlumes.frustumCulled = false;
@@ -450,57 +437,49 @@ export function buildDoomsdayFleet(
   const tmpCol = new THREE.Color();
   const aft = new THREE.Vector3();
   let slot = 0;
-  // Widen the flanks as perspective opens up. Offset successive ranks and
-  // stagger squadrons in depth, keeping the vanguard slots free for the heroes.
-  for (let rank = 0; rank < 26; rank++) {
-    const lanes = rank < 4 ? 6 : rank < 10 ? 9 : rank < 20 ? 11 : 12;
-    for (const side of [-1, 1]) {
-      for (let lane = 0; lane < lanes; lane++) {
-        const lateral = side * (1.67 + lane * 1.32 + 0.09 * Math.sin(rank * 1.7) + jitter(0.24));
-        let depth = 6.5 + rank * (35.5 / 25) + 0.28 * Math.sin(lane * 1.75 + side) + jitter(0.22);
-        if (rank < 3 && lane === 2) depth += side > 0 ? 3.8 : 4.6;
-        const pos = orbitalPoint(depth, lateral, jitter(0.42));
-        const quat = new THREE.Quaternion().setFromEuler(heading(depth, lateral));
-        const kind = classes[slot++];
-        const pool = pools[kind];
-        const i = positions[kind].length;
-        positions[kind].push(pos);
-        quats[kind].push(quat);
-        dummy.position.copy(pos);
-        dummy.quaternion.copy(quat);
-        dummy.scale.setScalar(1);
-        dummy.updateMatrix();
-        pool.setMatrixAt(i, dummy.matrix);
-        const shade = 0.95 + jitter(0.10);
-        tmpCol.setRGB(shade, shade * 1.01, shade * 1.03);
-        if (pool === fleetHulls) {
-          const nearIdx = i;
-          fleetHulls.setColorAt(nearIdx, tmpCol);
-          if (lane < 4 && rank < 16) {
-            shipAnchors.push(pos);
-            shipAnchorNearIndices.push(nearIdx);
-          }
-          dummy.position.add(aft.set(-0.435, 0, 0).applyQuaternion(quat));
-          const plumeLength = 0.72 + rng() * 0.33;
-          dummy.scale.set(plumeLength, 0.72, 0.72);
-          dummy.rotateX((rng() - 0.5) * 0.08);
-          dummy.rotateY((rng() - 0.5) * 0.08);
-          dummy.rotateZ((rng() - 0.5) * 0.16);
-          dummy.updateMatrix();
-          fleetPlumes.setMatrixAt(i, dummy.matrix);
-        } else {
-          if (pool === farHulls) {
-            const farIdx = i;
-            farHulls.setColorAt(farIdx, tmpCol);
-          } else {
-            pool.setColorAt(i, tmpCol);
-          }
-          const offset = pool === farHulls ? 0 : farHulls.count + (pool === carrierHulls ? 0 : carrierHulls.count);
-          const length = pool === farHulls ? 2.15 : pool === carrierHulls ? 2.25 : 1.92;
-          aft.set(-length * 0.18, 0, 0).applyQuaternion(quat).add(pos).toArray(drivePos, 3 * (offset + i));
-          tmpCol.setHSL(0.575 + jitter(0.015), 0.72, 0.7 + jitter(0.08));
-          tmpCol.toArray(farDriveColors, 3 * (offset + i));
+  for (let rank = 0; rank < ranks; rank++) {
+    for (let file = 0; file < files; file++) {
+      const pos = orbitalPoint(file, rank);
+      const quat = new THREE.Quaternion().setFromEuler(heading);
+      const kind = classes[slot++];
+      const pool = pools[kind];
+      const i = positions[kind].length;
+      positions[kind].push(pos);
+      quats[kind].push(quat);
+      dummy.position.copy(pos);
+      dummy.quaternion.copy(quat);
+      dummy.scale.setScalar(1);
+      dummy.updateMatrix();
+      pool.setMatrixAt(i, dummy.matrix);
+      const shade = 0.95 + jitter(0.10);
+      tmpCol.setRGB(shade, shade * 1.01, shade * 1.03);
+      if (pool === fleetHulls) {
+        const nearIdx = i;
+        fleetHulls.setColorAt(nearIdx, tmpCol);
+        if (file % 3 === 0) {
+          shipAnchors.push(pos);
+          shipAnchorNearIndices.push(nearIdx);
         }
+        dummy.position.add(aft.set(-0.435, 0, 0).applyQuaternion(quat));
+        const plumeLength = 0.72 + rng() * 0.33;
+        dummy.scale.set(plumeLength, 0.72, 0.72);
+        dummy.rotateX((rng() - 0.5) * 0.08);
+        dummy.rotateY((rng() - 0.5) * 0.08);
+        dummy.rotateZ((rng() - 0.5) * 0.16);
+        dummy.updateMatrix();
+        fleetPlumes.setMatrixAt(i, dummy.matrix);
+      } else {
+        if (pool === farHulls) {
+          const farIdx = i;
+          farHulls.setColorAt(farIdx, tmpCol);
+        } else {
+          pool.setColorAt(i, tmpCol);
+        }
+        const offset = pool === farHulls ? 0 : farHulls.count + (pool === carrierHulls ? 0 : carrierHulls.count);
+        const length = pool === farHulls ? 2.15 : pool === carrierHulls ? 2.25 : 1.92;
+        aft.set(-length * 0.18, 0, 0).applyQuaternion(quat).add(pos).toArray(drivePos, 3 * (offset + i));
+        tmpCol.setHSL(0.575 + jitter(0.015), 0.72, 0.7 + jitter(0.08));
+        tmpCol.toArray(farDriveColors, 3 * (offset + i));
       }
     }
   }
@@ -514,7 +493,7 @@ export function buildDoomsdayFleet(
   if (carrierHulls.instanceColor) carrierHulls.instanceColor.needsUpdate = true;
   if (frigateHulls.instanceColor) frigateHulls.instanceColor.needsUpdate = true;
   fleetPlumes.instanceMatrix.needsUpdate = true;
-  group.add(...pools, fleetRads, fleetPlumes);
+  group.add(...pools, fleetPlumes);
 
   const driveGeo = new THREE.BufferGeometry();
   driveGeo.setAttribute("position", new THREE.BufferAttribute(drivePos, 3));
@@ -538,12 +517,13 @@ export function buildDoomsdayFleet(
   group.add(farDrives);
   return {
     group, shipAnchors, shipAnchorNearIndices, heroGroups, heroPlumes, heroBaseTransforms,
-    fleetHulls, farHulls, carrierHulls, frigateHulls, fleetRads, fleetPlumes, farDrives, farDriveColors,
+    fleetHulls, farHulls, carrierHulls, frigateHulls, fleetPlumes, farDrives, farDriveColors,
     nearBasePositions: positions[0], farBasePositions: positions[1],
     carrierBasePositions: positions[2], frigateBasePositions: positions[3],
     nearBaseQuats: quats[0], farBaseQuats: quats[1],
     carrierBaseQuats: quats[2], frigateBaseQuats: quats[3],
-    sweepWaypoints,
+    escapeHeading,
+    ...buildDoomsdaySweep(heroBaseTransforms.map(({ pos }) => pos), positions, classes),
   };
 }
 

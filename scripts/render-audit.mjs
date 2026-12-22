@@ -58,7 +58,7 @@ function chimneyAudit() {
   const midpoint = fn => pots.reduce((sum, pot) => sum + fn(pot.map(Number)), 0) / 2;
   const chimney = [cx - midpoint(p => p[1]), midpoint(p => p[3] + p[4] / 2) - inset, -cy - midpoint(p => p[2])];
   const smoke = [+x[1], +ground[4] - ground[3], +z[1]];
-  const ok = cx === +ground[1] && cy === +ground[2] && chimney.every((v, i) => Math.abs(v - smoke[i]) <= 0.002);
+  const ok = cx === +ground[1] && -cy === +ground[2] && chimney.every((v, i) => Math.abs(v - smoke[i]) <= 0.002);
   return { ok, chimney, smoke };
 }
 

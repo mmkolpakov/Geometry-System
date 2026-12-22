@@ -39,13 +39,17 @@ import type {
   ScreenLabel,
 } from "../types";
 
+const FIRST_STRIKE = 2;
+const LAST_STRIKE = 21;
+const BATTLE_PERIOD = 22;
+
 export class DropletQCDScene implements ISceneController {
   readonly actId = "droplet-qcd" as const;
   readonly group = new THREE.Group();
   readonly camera: CameraPreset = {
-    pos: [-2.8, 2.2, 7.2],
-    target: [0.4, -0.4, -8.5],
-    fov: 38,
+    pos: [-2.8, 0.35, 7.2],
+    target: [0.4, -0.35, -8.5],
+    fov: 43,
     near: 0.15,
     far: 1600,
     minDistance: 0.22,
@@ -65,7 +69,7 @@ export class DropletQCDScene implements ISceneController {
   private milkyWayTex: THREE.Texture;
   private disposed = false;
   private canvasEl: HTMLCanvasElement;
-  private wakeCapacity = 48;
+  private wakeCapacity = 72;
   private wakeTrailPts: THREE.Vector3[] = [];
   private wakePosArr: Float32Array;
   private wakeColArr: Float32Array;
@@ -99,9 +103,13 @@ export class DropletQCDScene implements ISceneController {
   private heroHitAt: Float32Array;
   private breachSlots: { pos: THREE.Vector3; normal: THREE.Vector3; hitTime: number }[] = [];
   private breachWriteCursor = 0;
-  private lastBreachSpawnTime = -1;
-  private lastBattleSpeedNorm = -1;
-  private battleSeconds = 0;
+  private battleSeconds = -1;
+  private battleStart = 0;
+  private nextTarget = 0;
+  private attackSegment = 0;
+  private heroMaterials = new Map<THREE.Mesh, THREE.Mesh["material"]>();
+  private charred = new THREE.MeshStandardMaterial({ color: 0x332422, roughness: 0.95 });
+  private embers: THREE.Points;
   private shipAnchors: THREE.Vector3[] = [];
   private shipAnchorNearIndices: number[] = [];
   private attackWaypoints: THREE.Vector3[] = [];
@@ -153,7 +161,7 @@ export class DropletQCDScene implements ISceneController {
     const { assets } = ctx;
     const canvas = ctx.renderer.domElement;
     this.canvasEl = canvas;
-    if (canvas.clientWidth < canvas.clientHeight) this.camera.fov = 72;
+    this.onResize();
     this.milkyWayTex = assets.milkyWayTex;
 
     const pts: THREE.Vector2[] = [];
@@ -360,6 +368,15 @@ export class DropletQCDScene implements ISceneController {
     this.buildArcDistances(this.attackWaypoints, this.attackCumDist, (t) => {
       this.attackTotalDist = t;
     }, false);
+    const emberGeo = new THREE.BufferGeometry();
+    emberGeo.setAttribute("position", new THREE.Float32BufferAttribute(new Float32Array(builtFleet.sweepTargets.length * 3), 3));
+    emberGeo.setDrawRange(0, 0);
+    this.embers = new THREE.Points(emberGeo, new THREE.PointsMaterial({
+      color: 0xff6b24, map: assets.coronaTex, size: 0.44, transparent: true,
+      blending: THREE.AdditiveBlending, depthWrite: false, opacity: 0.92,
+    }));
+    this.embers.frustumCulled = false;
+    this.fleetGroup.add(this.embers);
     this.exteriorGroup.add(this.fleetGroup);
 
     const heroClasses: readonly { url: string; extent: number; plumeX: number; plumeY: number }[] = [
@@ -375,6 +392,7 @@ export class DropletQCDScene implements ISceneController {
         const shipClone = loaded.clone();
         const meshes: THREE.Mesh[] = [];
         shipClone.traverse((child) => {
+          child.frustumCulled = false;
           if (!(child instanceof THREE.Mesh)) return;
           if (child.userData?.fleetLod || child.name.includes("fleet_lod")) {
             child.visible = false;
@@ -394,7 +412,15 @@ export class DropletQCDScene implements ISceneController {
         const pool = this.battlePools[(h + 1) % 4];
         if (h === 3) builtFleet.fleetHulls.geometry = instGeo;
         else pool.hulls.geometry = instGeo;
-        pool.hulls.material = srcMesh.material;
+        // The atlas has emissive windows independent of instanceColor. Use the
+        // separate drive layer for LOD lighting so a dead hull stays dark.
+        const lodMaterial = (source: THREE.Material) => {
+          const material = source.clone();
+          if (material instanceof THREE.MeshStandardMaterial) material.emissiveIntensity = 0;
+          return material;
+        };
+        pool.hulls.material = Array.isArray(srcMesh.material)
+          ? srcMesh.material.map(lodMaterial) : lodMaterial(srcMesh.material);
         pool.hulls.computeBoundingSphere();
         pool.hulls.visible = true;
         if (this.battlePools.every(({ hulls }) => hulls.geometry !== frameZeroGeo)) frameZeroGeo.dispose();
@@ -405,12 +431,16 @@ export class DropletQCDScene implements ISceneController {
         }
         hg.add(shipClone);
         hg.visible = true;
+        if (this.heroHitAt[h] >= 0) this.charHero(h);
         if (h === 3) {
           builtFleet.fleetPlumes.visible = true;
         } else {
           const colors = builtFleet.farDrives.geometry.getAttribute("color");
-          const start = pool.driveOffset * 3;
-          colors.array.set(builtFleet.farDriveColors.subarray(start, start + pool.hulls.count * 3), start);
+          for (let i = 0; i < pool.hulls.count; i++) {
+            if (pool.hitAt[i] >= 0) continue;
+            const start = (pool.driveOffset + i) * 3;
+            colors.array.set(builtFleet.farDriveColors.subarray(start, start + 3), start);
+          }
           colors.needsUpdate = true;
         }
       });
@@ -720,9 +750,9 @@ export class DropletQCDScene implements ISceneController {
     this.battleBeams.renderOrder = 6;
     this.exteriorGroup.add(this.battleBeams);
 
-    const sunRim = new THREE.DirectionalLight("#fff3dc", 2.35);
+    const sunRim = new THREE.DirectionalLight("#fff3dc", 3.15);
     sunRim.position.set(-60, 45, 35);
-    const orbitStarFill = new THREE.DirectionalLight("#b9d4ff", 0.90);
+    const orbitStarFill = new THREE.DirectionalLight("#b9d4ff", 1.15);
     orbitStarFill.position.set(45, -18, -35);
     const jupiterBounceRim = new THREE.DirectionalLight("#f2c185", 1.25);
     jupiterBounceRim.position.copy(this.jupiterLimb.position);
@@ -740,7 +770,7 @@ export class DropletQCDScene implements ISceneController {
       selfLit: true,
       ambientIntensity: 0.045,
       keyIntensity: 0,
-      environmentIntensity: 0.32,
+      environmentIntensity: 0.50,
       showAmbientStars: true,
       showMilkyWay: true,
       bloomStrength: 0.10,
@@ -749,15 +779,12 @@ export class DropletQCDScene implements ISceneController {
     };
   }
 
-  private spawnBreachAt(pos: THREE.Vector3, elapsed: number, force = false): void {
-    if (!force && elapsed - this.lastBreachSpawnTime < 0.18) return;
-    if (force && elapsed - this.lastBreachSpawnTime < 0.09) return;
-    this.lastBreachSpawnTime = elapsed;
-    const slot = this.breachSlots[this.breachWriteCursor];
-    this.breachWriteCursor = (this.breachWriteCursor + 1) % this.breachSlots.length;
-    slot.pos.copy(pos);
-    slot.normal.copy(this.tmpDir).normalize();
-    slot.hitTime = elapsed;
+  private charHero(h: number): void {
+    this.fleetHandle.heroGroups[h].traverseVisible((child) => {
+      if (!(child instanceof THREE.Mesh)) return;
+      this.heroMaterials.set(child, child.material);
+      child.material = this.charred;
+    });
   }
 
   private buildArcDistances(
@@ -806,13 +833,16 @@ export class DropletQCDScene implements ISceneController {
   }
 
   private resetFleetBattleState(): void {
-    this.battleSeconds = 0;
+    this.battleSeconds = -1;
+    this.nextTarget = this.attackSegment = 0;
+    this.embers.geometry.setDrawRange(0, 0);
+    for (const [mesh, original] of this.heroMaterials) mesh.material = original;
+    this.heroMaterials.clear();
     this.wakeCount = 0;
     this.wakeGeo.setDrawRange(0, 0);
     const f = this.fleetHandle;
     const drives = f.farDrives.geometry.getAttribute("color");
     for (const { hulls, positions, quats, hitAt, colors, driveOffset } of this.battlePools) {
-      if (!hulls.visible) continue;
       for (let i = 0; i < hitAt.length; i++) {
         if (hitAt[i] === -1) continue;
         this.tmpDummy.position.copy(positions[i]);
@@ -825,7 +855,7 @@ export class DropletQCDScene implements ISceneController {
       hulls.instanceMatrix.needsUpdate = true;
       hulls.instanceColor!.array.set(colors);
       hulls.instanceColor!.needsUpdate = true;
-      if (driveOffset >= 0) {
+      if (driveOffset >= 0 && hulls.visible) {
         const start = driveOffset * 3;
         drives.array.set(f.farDriveColors.subarray(start, start + hulls.count * 3), start);
         drives.needsUpdate = true;
@@ -845,51 +875,117 @@ export class DropletQCDScene implements ISceneController {
     }
     for (const bs of this.breachSlots) bs.hitTime = -1;
     this.breachWriteCursor = 0;
-    this.lastBreachSpawnTime = -1;
-    this.lastBattleSpeedNorm = -1;
   }
 
-  private updateBreachHits(elapsed: number): void {
-    const fleet = this.fleetHandle;
-    const drives = fleet.farDrives.geometry.getAttribute("color");
-    for (const { hulls, positions, quats, hitAt, colors, driveOffset } of this.battlePools) {
-      if (!hulls.visible) continue;
-      let dirty = false;
-      for (let i = 0; i < positions.length; i++) {
-        if (hitAt[i] === -2) continue;
-        const pos = positions[i];
-        if (hitAt[i] === -1) {
-          // The shock front reaches the inner flank, not the empty flight lane.
-          if (pos.distanceToSquared(this.tmpDropletPos) >= 2.1 ** 2) continue;
-          hitAt[i] = elapsed;
-          this.spawnBreachAt(pos, elapsed, i % 9 === 0);
-          if (driveOffset < 0) {
-            this.tmpDummy.matrix.makeScale(0, 0, 0);
-            fleet.fleetPlumes.setMatrixAt(i, this.tmpDummy.matrix);
-            fleet.fleetPlumes.instanceMatrix.needsUpdate = true;
-          } else {
-            drives.setXYZ(driveOffset + i, 0, 0, 0);
-            drives.needsUpdate = true;
-          }
-        }
-        dirty = true;
-        const age = THREE.MathUtils.clamp(elapsed - hitAt[i], 0, 4);
-        const spin = i % 2 === 0 ? age : -age;
-        this.tmpDummy.position.copy(pos);
-        this.tmpDummy.quaternion.copy(quats[i]);
-        this.tmpDummy.rotateX(0.55 * spin);
-        this.tmpDummy.rotateZ(0.35 * spin);
-        this.tmpDummy.scale.setScalar(1);
-        this.tmpDummy.updateMatrix();
-        hulls.setMatrixAt(i, this.tmpDummy.matrix);
-        this.tmpHullColor.fromArray(colors, 3 * i).multiplyScalar(1 - 0.86 * THREE.MathUtils.smoothstep(age, 0, 1.2));
-        hulls.setColorAt(i, this.tmpHullColor);
-        if (age >= 4) hitAt[i] = -2;
-      }
-      if (dirty) {
-        hulls.instanceMatrix.needsUpdate = true;
+  private advanceBattle(seconds: number): void {
+    if (seconds < this.battleSeconds) this.resetFleetBattleState();
+    this.battleSeconds = seconds;
+    const f = this.fleetHandle;
+    const opening = this.attackCumDist[1];
+    const speed = (this.attackTotalDist - opening) / (LAST_STRIKE - FIRST_STRIKE);
+    // Continue straight out past the last rank until the loop resets.
+    let arc = opening + speed * (seconds - FIRST_STRIKE);
+    if (seconds < FIRST_STRIKE) arc = opening * seconds / FIRST_STRIKE;
+    if (seconds >= LAST_STRIKE) arc = this.attackTotalDist + speed * (seconds - LAST_STRIKE);
+    this.sweepContacts(arc, opening, speed);
+    this.updateBattleWake(arc);
+    f.heroGroups[0].position.copy(f.heroBaseTransforms[0].pos)
+      .addScaledVector(f.escapeHeading, 0.24 * seconds + 0.048 * seconds ** 2);
+    this.updateWrecks(seconds);
+  }
+
+  private sweepContacts(arc: number, opening: number, speed: number): void {
+    const f = this.fleetHandle;
+    const points = f.sweepWaypoints;
+    const drives = f.farDrives.geometry.getAttribute("color");
+    // nextTarget is the first vertex beyond the previously swept arc. Consume
+    // every center crossing in order, even across multiple turns in one frame.
+    while (this.nextTarget < f.sweepTargets.length) {
+      const { pool, index, waypoint } = f.sweepTargets[this.nextTarget];
+      const distance = this.attackCumDist[waypoint];
+      if (distance > arc) break;
+      this.nextTarget++;
+      const slot = this.breachSlots[this.breachWriteCursor];
+      this.breachWriteCursor = (this.breachWriteCursor + 1) % this.breachSlots.length;
+      slot.hitTime = FIRST_STRIKE + (distance - opening) / speed;
+      slot.pos.copy(points[waypoint]);
+      slot.normal.subVectors(slot.pos, points[waypoint - 1]).normalize();
+      if (pool === "hero") {
+        this.heroHitAt[index] = slot.hitTime;
+        for (const plume of f.heroPlumes[index]) plume.visible = false;
+        this.charHero(index);
+      } else {
+        const { hitAt, hulls, driveOffset } = this.battlePools[pool];
+        hitAt[index] = slot.hitTime;
+        const emberTone = 0.86 + (index % 5) * 0.08;
+        this.tmpHullColor.setRGB(0.30 * emberTone, 0.14 * emberTone, 0.07 * emberTone);
+        hulls.setColorAt(index, this.tmpHullColor);
         hulls.instanceColor!.needsUpdate = true;
+        if (driveOffset < 0) {
+          f.fleetPlumes.setMatrixAt(index, this.tmpDummy.matrix.makeScale(0, 0, 0));
+          f.fleetPlumes.instanceMatrix.needsUpdate = true;
+        } else {
+          drives.setXYZ(driveOffset + index, 0, 0, 0);
+          drives.needsUpdate = true;
+        }
       }
+    }
+  }
+
+  private updateBattleWake(arc: number): void {
+    const points = this.attackWaypoints;
+    while (this.attackSegment < points.length - 2 && this.attackCumDist[this.attackSegment + 1] <= arc) {
+      this.attackSegment++;
+    }
+    const seg = this.attackSegment;
+    this.tmpDir.subVectors(points[seg + 1], points[seg]).normalize();
+    this.tmpDropletPos.copy(points[seg]).addScaledVector(this.tmpDir, arc - this.attackCumDist[seg]);
+    // Reconstruct from actual vertices, preserving every corner even after a seek.
+    const count = Math.min(this.wakeCapacity, seg + 2);
+    for (let i = 0; i < count; i++) {
+      const p = i === count - 1 ? this.tmpDropletPos : points[seg + 2 - count + i];
+      p.toArray(this.wakePosArr, 3 * i);
+      const glow = i / (count - 1);
+      this.wakeColArr[3 * i] = 0.9 * glow;
+      this.wakeColArr[3 * i + 1] = 2.6 * glow;
+      this.wakeColArr[3 * i + 2] = 4.2 * glow;
+    }
+    this.wakeGeo.attributes.position.needsUpdate = true;
+    this.wakeGeo.attributes.color.needsUpdate = true;
+    this.wakeGeo.setDrawRange(0, count);
+  }
+
+  private updateWrecks(seconds: number): void {
+    const f = this.fleetHandle;
+    const embers = this.embers.geometry.getAttribute("position");
+    for (let n = 0; n < this.nextTarget; n++) {
+      const { pool, index, waypoint } = f.sweepTargets[n];
+      const batch = pool === "hero" ? null : this.battlePools[pool];
+      const wreck = batch ? this.tmpDummy : f.heroGroups[index];
+      const age = seconds - (batch ? batch.hitAt[index] : this.heroHitAt[index]);
+      const spin = age * (n % 2 ? -1 : 1);
+      wreck.position.copy(f.sweepWaypoints[waypoint]);
+      wreck.position.x += 0.012 * spin;
+      wreck.position.y += 0.013 * age;
+      wreck.position.z += 0.01 * age * (n % 3 - 1);
+      if (batch) {
+        wreck.quaternion.copy(batch.quats[index]);
+        wreck.scale.setScalar(1);
+      } else {
+        wreck.rotation.copy(f.heroBaseTransforms[index].rot);
+      }
+      wreck.rotateX(0.26 * spin);
+      wreck.rotateZ(0.18 * spin);
+      if (batch) {
+        wreck.updateMatrix();
+        batch.hulls.setMatrixAt(index, wreck.matrix);
+      }
+      embers.setXYZ(n, wreck.position.x, wreck.position.y + 0.05, wreck.position.z);
+    }
+    if (this.nextTarget > 0) {
+      for (const { hulls } of this.battlePools) hulls.instanceMatrix.needsUpdate = true;
+      embers.needsUpdate = true;
+      this.embers.geometry.setDrawRange(0, this.nextTarget);
     }
   }
 
@@ -1018,66 +1114,22 @@ export class DropletQCDScene implements ISceneController {
       ctx.getCameraPosition(this.tmpCamPos);
 
       if (isBattle && this.attackWaypoints.length >= 2) {
-        // Approach the vanguard, then accelerate down the open orbital corridor.
-        this.battleSeconds += dt;
-        if (this.battleSeconds >= 14) this.resetFleetBattleState();
-        const opening = this.attackCumDist[1] / this.attackTotalDist;
-        const speedNorm = this.battleSeconds < 4
-          ? opening * this.battleSeconds / 4
-          : THREE.MathUtils.lerp(opening, 1, (this.battleSeconds - 4) / 10);
+        if (this.battleSeconds < 0) this.battleStart = state.testMode ? 0 : elapsed - dt;
+        const seconds = THREE.MathUtils.euclideanModulo(elapsed - this.battleStart, BATTLE_PERIOD);
+        this.advanceBattle(seconds);
         this.dropletGroup.scale.setScalar(0.42);
-        this.lastBattleSpeedNorm = speedNorm;
-
-        this.sampleArcPath(
-          this.attackWaypoints,
-          this.attackCumDist,
-          this.attackTotalDist,
-          speedNorm,
-          this.tmpDropletPos,
-          this.tmpDir,
-        );
         this.dropletGroup.position.copy(this.tmpDropletPos);
         this.orientForwardX(this.tmpDir, this.tmpQuat);
         this.dropletGroup.quaternion.copy(this.tmpQuat);
         this.dropletTail.visible = true;
         (this.dropletTail.material as THREE.ShaderMaterial).uniforms.uOpacity.value = 0.22;
         this.wakePoints.visible = true;
-        this.pushWakePoint(this.tmpDropletPos, this.tmpDir);
-
         const fh = this.fleetHandle;
-        for (let h = 0; h < fh.heroGroups.length; h++) {
-          if (!fh.heroGroups[h].visible) continue;
-          const base = fh.heroBaseTransforms[h];
-          if (this.heroHitAt[h] < 0 && base.pos.distanceToSquared(this.tmpDropletPos) < 2.5 ** 2) {
-            this.heroHitAt[h] = elapsed;
-            this.spawnBreachAt(base.pos, elapsed, true);
-            for (const plume of fh.heroPlumes[h] ?? []) {
-              plume.visible = false;
-            }
-          }
-          const hAge = this.heroHitAt[h] >= 0 ? elapsed - this.heroHitAt[h] : -1;
-          if (hAge >= 0) {
-            const drift = Math.min(2.2, hAge * 0.16);
-            const sign = h === 0 || h === 3 ? -1 : 1;
-            fh.heroGroups[h].position.set(
-              base.pos.x + sign * drift * 0.45,
-              base.pos.y + drift * 0.12,
-              base.pos.z - drift * 0.35,
-            );
-            fh.heroGroups[h].rotation.set(
-              base.rot.x + drift * 0.38 * sign,
-              base.rot.y + drift * 0.22,
-              base.rot.z - drift * 0.42 * sign,
-            );
-          }
-        }
-
-        this.updateBreachHits(elapsed);
 
         // Only intact/undestroyed warships fire interceptors and laser lances (zero zombie fire!)
         const activeFireSources = this.activeFireSources;
         activeFireSources.length = 0;
-        for (let h = 0; h < fh.heroGroups.length; h++) {
+        for (let h = 1; h < fh.heroGroups.length; h++) {
           if (fh.heroGroups[h].visible && this.heroHitAt[h] < 0) activeFireSources.push(this.shipAnchors[h]);
         }
         for (let aIdx = 0; aIdx < this.shipAnchorNearIndices.length; aIdx++) {
@@ -1121,26 +1173,26 @@ export class DropletQCDScene implements ISceneController {
         for (let k = 0; k < this.detonations.length; k++) {
           const det = this.detonations[k];
           const slot = this.breachSlots[k];
-          const age = slot && slot.hitTime >= 0 ? elapsed - slot.hitTime : 99;
-          if (age >= 0 && age < 1.65) {
-            const p = age / 1.65;
+          const age = slot.hitTime >= 0 ? seconds - slot.hitTime : 99;
+          if (age >= 0 && age < 0.48) {
+            const p = age / 0.48;
             det.root.visible = true;
             det.root.position.copy(slot.pos);
 
-            const pinch = Math.exp(-p * 8.5);
-            det.flashCore.visible = p < 0.30;
-            det.flashCore.scale.setScalar(0.08 + p * 0.24);
-            det.flashMat.opacity = 0.38 * pinch;
+            const pinch = Math.exp(-p * 10.0);
+            const burstScale = 0.78 + (k % 3) * 0.22;
+            det.flashCore.visible = p < 0.22;
+            det.flashCore.scale.setScalar((0.24 + p * 0.36) * burstScale);
+            det.flashMat.opacity = 0.92 * pinch;
 
-            const fireRadius = 0.07 + p * 0.16;
+            const fireRadius = (0.20 + p * 0.56) * burstScale;
             det.fireball.scale.setScalar(fireRadius);
             det.fireballMat.uniforms.uProgress.value = p;
-            det.fireballMat.uniforms.uOpacity.value = 0.44 * Math.sin(Math.pow(p, 0.55) * Math.PI) * (1 - p * 0.45);
+            det.fireballMat.uniforms.uOpacity.value = 0.94 * Math.sin(Math.pow(p, 0.52) * Math.PI) * (1 - p * 0.42);
             // Brief sub-second ionization ring only at hull-breach onset (eliminates floating blue sticker discs).
-            // Regression reference for the former gate: det.shockRing.visible = p < 0.34;
-            det.shockRing.visible = p < 0.28;
+            det.shockRing.visible = p < 0.34;
             if (det.shockRing.visible) {
-              const rp = p / 0.28;
+              const rp = p / 0.34;
               det.shockRing.lookAt(this.tmpCamPos);
               det.shockRing.scale.setScalar(0.08 + rp * 0.18);
               det.shockRingMat.uniforms.uOpacity.value = 0.09 * (1 - rp) * (1 - rp);
@@ -1266,7 +1318,7 @@ export class DropletQCDScene implements ISceneController {
           this.battleBeams.visible = false;
         }
       } else if (isSword && this.swordWaypoints.length >= 2) {
-        if (this.lastBattleSpeedNorm >= 0) this.resetFleetBattleState();
+        if (this.battleSeconds >= 0) this.resetFleetBattleState();
         this.battleBeams.visible = false;
         this.dropletGroup.scale.setScalar(0.58);
         const cycle = this.sampleArcPath(
@@ -1348,7 +1400,7 @@ export class DropletQCDScene implements ISceneController {
         this.breachLight2.intensity = 0;
         this.lastPeakBreachLight = swordLightIntensity;
       } else {
-        if (this.lastBattleSpeedNorm >= 0) this.resetFleetBattleState();
+        if (this.battleSeconds >= 0) this.resetFleetBattleState();
         this.dropletGroup.scale.setScalar(1.0);
         this.dropletGroup.position.set(0, Math.sin(elapsed * 1.1) * 0.03, 0);
         this.dropletGroup.rotation.set(0, elapsed * 0.28, 0);
@@ -1440,12 +1492,14 @@ export class DropletQCDScene implements ISceneController {
   }
 
   onResize(): void {
-    const isPortrait = this.canvasEl.clientWidth < this.canvasEl.clientHeight;
-    this.camera.fov = isPortrait ? 72 : 38;
+    const aspect = this.canvasEl.clientWidth / Math.max(1, this.canvasEl.clientHeight);
+    this.camera.fov = Math.max(43, THREE.MathUtils.radToDeg(2 * Math.atan(0.51 / Math.max(0.35, aspect))));
   }
 
   dispose(ctx: EngineContext): void {
     this.disposed = true;
+    this.resetFleetBattleState();
+    this.charred.dispose();
     ctx.disposeTree(this.group);
   }
 }

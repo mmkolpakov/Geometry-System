@@ -5,6 +5,7 @@
 import * as THREE from "three";
 import { UI_STRINGS } from "../../content/uiStrings";
 import { kelvinToLinearRgb } from "../../domain/blackbody";
+import { TRISOLARIS_SPIN_RAD_PER_UNIT } from "../../domain/nbody3d";
 import {
   useObservatoryStore,
   type ObservatoryState,
@@ -97,7 +98,7 @@ export class TripleSunsScene implements ISceneController {
   constructor(ctx: EngineContext) {
     const bodies = useObservatoryStore.getState().sim.bodies;
     const unitSphere = new THREE.SphereGeometry(1, 36, 22);
-    const ghostSphere = new THREE.SphereGeometry(0.92, 16, 12);
+    const ghostSphere = new THREE.SphereGeometry(1, 16, 12);
     const trisolarisTex = ctx.assets.terrainPBR.map;
 
     for (let i = 0; i < bodies.length; i++) {
@@ -170,7 +171,9 @@ export class TripleSunsScene implements ISceneController {
           opacity: 0.52,
         }),
       );
-      ghost.scale.setScalar(b.visualRadius);
+      ghost.scale.setScalar(
+        (b.kind === "star" ? b.visualRadius * 1.18 : b.visualRadius) * 1.08,
+      );
       ghost.visible = false;
       this.group.add(ghost);
       this.tripleGhostMeshes.push(ghost);
@@ -433,6 +436,9 @@ export class TripleSunsScene implements ISceneController {
       mesh.position.set(rx, ry, rz);
       const starScale = b.kind === "star" ? b.visualRadius * 1.18 : b.visualRadius;
       mesh.scale.setScalar(starScale);
+      if (b.kind === "planet") {
+        mesh.rotation.y = state.sim.time * TRISOLARIS_SPIN_RAD_PER_UNIT;
+      }
 
       const [lr, lg, lb] =
         b.kind === "star" ? kelvinToLinearRgb(b.tempK) : [0.3, 0.72, 0.9];
@@ -510,7 +516,9 @@ export class TripleSunsScene implements ISceneController {
         const grz = ghosts[i].pos[2] - comZ;
         gMesh.visible = true;
         gTrail.line.visible = true;
-        gMesh.scale.setScalar(b.visualRadius);
+        gMesh.scale.setScalar(
+          (b.kind === "star" ? b.visualRadius * 1.18 : b.visualRadius) * 1.08,
+        );
         gMesh.position.set(grx, gry, grz);
         if (advanced) {
           this.appendTrailPoint(gTrail, grx, gry, grz);

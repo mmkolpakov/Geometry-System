@@ -172,6 +172,7 @@ export class SurfaceSkyScene implements ISceneController {
   private surfaceYawOffsetRad = 0;
   private surfaceAltOffsetDeg = 0;
   private surfaceYawInitialized = false;
+  private lastSkyRotations = Number.NaN;
   private disposed = false;
   private surfaceLastPreset = "";
   private lastSimTime = 0;
@@ -973,6 +974,7 @@ export class SurfaceSkyScene implements ISceneController {
 
     onEnter(ctx: EngineContext, _state: ObservatoryState): void {
       this.surfaceYawInitialized = false;
+      this.lastSkyRotations = Number.NaN;
       this.lastShadowI = -1;
       ctx.renderer.shadowMap.autoUpdate = false;
     }
@@ -1001,9 +1003,18 @@ export class SurfaceSkyScene implements ISceneController {
     const simReset = state.sim.time < this.lastSimTime - 0.4;
     this.lastSimTime = state.sim.time;
 
-    if (!this.surfaceYawInitialized || this.surfaceLastPreset !== state.triplePreset || simReset) {
+    const skyRotationJumped =
+      Number.isFinite(this.lastSkyRotations) &&
+      Math.abs(sky.elapsedRotations - this.lastSkyRotations) > 0.05;
+    if (
+      !this.surfaceYawInitialized ||
+      this.surfaceLastPreset !== state.triplePreset ||
+      simReset ||
+      skyRotationJumped
+    ) {
       this.surfaceLastPreset = state.triplePreset;
       this.surfaceYawInitialized = true;
+      this.lastSkyRotations = sky.elapsedRotations;
       // Aim observatory azimuth & realistic observer latitude so the dominant sun frames above-right of the Pyramid apex
       let bestIdx = 0;
       let bestScore = -1e9;
@@ -1104,7 +1115,12 @@ export class SurfaceSkyScene implements ISceneController {
       const extB = Math.exp(-(0.13 + 0.023) * excessAir);
 
       if (dLight) {
-        dLight.position.set(dir.x * 45, Math.max(0.2, dir.y * 45), dir.z * 45);
+        const target = dLight.target.position;
+        dLight.position.set(
+          target.x + dir.x * 45,
+          Math.max(0.2, target.y + dir.y * 45),
+          target.z + dir.z * 45,
+        );
         dLight.color.setRGB(lr * (0.35 + 0.65 * extR), lg * (0.35 + 0.65 * extG), lb * (0.35 + 0.65 * extB));
         dLight.intensity =
           dir.y > 0.005
@@ -1136,10 +1152,12 @@ export class SurfaceSkyScene implements ISceneController {
     // to eliminate shader-recompilation flicker and avoid double-lighting.
     const domLight = this.surfaceSunLights[dominantSunIdx];
     if (domLight) {
+      const domDir = this.smoothSkyDirs[dominantSunIdx];
+      const target = this.shadowKeyLight.target.position;
       this.shadowKeyLight.position.set(
-        domLight.position.x,
-        Math.max(2.5, domLight.position.y),
-        domLight.position.z,
+        target.x + domDir.x * 45,
+        Math.max(2.5, target.y + domDir.y * 45),
+        target.z + domDir.z * 45,
       );
       this.shadowKeyLight.color.copy(domLight.color);
       this.shadowKeyLight.intensity = domLight.intensity;
@@ -1159,6 +1177,9 @@ export class SurfaceSkyScene implements ISceneController {
       this.lastShadowY = sk.position.y;
       this.lastShadowZ = sk.position.z;
       this.lastShadowI = sk.intensity;
+      ctx.renderer.shadowMap.needsUpdate = true;
+    }
+    if (state.triplePlaying && this.shadowKeyLight.intensity > 0.02) {
       ctx.renderer.shadowMap.needsUpdate = true;
     }
 
@@ -1185,7 +1206,7 @@ export class SurfaceSkyScene implements ISceneController {
     this.cassiopeiaSolMat.opacity = 0.22 * nightFade;
     this.cassiopeiaSolLine.visible = nightFade > 0.02;
     this.trisolarisStarsMesh.visible = nightFade > 0.01;
-    if (daylight < 0.28 && this.tmpSolHoriz[1] > 0.06) {
+    if (nightFade > 0.05 && this.tmpSolHoriz[1] > 0.06) {
       this.tmpPos.set(
         this.tmpSolHoriz[0] * 134,
         this.tmpSolHoriz[1] * 134 + 6.5,

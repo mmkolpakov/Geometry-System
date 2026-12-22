@@ -1,13 +1,15 @@
-Ephemeris Observatory — Audio & Neural Voice Provenance (v33.18.0)
+Ephemeris Observatory — Audio & Neural Voice Provenance (v33.22.0)
 
 1. Tomoko Narrator Voice Clips (public/audio/voice/{ru,en,zh-CN}/*.mp3 — 30 files):
-   Synthesized 100% offline using open-source Piper TTS (MIT License, https://github.com/rhasspy/piper)
-   and official rhasspy/piper-voices ONNX models (https://huggingface.co/rhasspy/piper-voices):
-   - RU: ru_RU-irina-medium (MIT License)
-   - EN: en_GB-alba-medium (MIT / CC BY 4.0)
-   - ZH-CN: zh_CN-huayan-medium (MIT License)
-   Mastered via ffmpeg to -16 LUFS integrated, <= -1.5 dBTP true peak, 24 kbps mono 24 kHz MP3.
-   Rebuild reproducibly offline: `npm run build:voices` (`python3 scripts/build-tomoko-voices.py --engine piper --force`).
+   Synthesized 100% offline using license-clean open-source studio neural TTS:
+   - RU: Silero TTS v5_6_ru (MIT License, https://github.com/snakers4/silero-models),
+     speaker `xenia` @ 48 kHz with frozen explicit '+' stress markup & spelled-out numerals.
+   - EN: Kokoro-82M v1.0 ONNX (Apache-2.0 License, https://huggingface.co/hexgrad/Kokoro-82M;
+     runtime wrapper kokoro-onnx under MIT License), speaker `bf_emma` @ 24 kHz.
+   - ZH-CN: Kokoro-82M v1.0 ONNX + misaki ZHG2P (Apache-2.0 License), speaker `zf_xiaoxiao` @ 24 kHz.
+   Mastered via ffmpeg (highpass 75 Hz, gentle compressor, loudnorm -16 LUFS integrated,
+   <= -1.5 dBTP true peak, edge silence trim) to 24 kbps mono 24 kHz MP3 and verified via Whisper ASR.
+   Rebuild reproducibly offline: `npm run build:voices` (`python3 scripts/build-tomoko-voices.py --engine studio --force`).
 
 2. Concert Soundtrack Tracks (public/audio/tracks/*.mp3 — 9 files):
    Original orchestral & electronic film cues composed by Ephemeris authors (CC BY-SA 4.0),
