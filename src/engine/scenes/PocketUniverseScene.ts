@@ -16,6 +16,16 @@
 
 import * as THREE from "three";
 import { UI_STRINGS } from "../../content/uiStrings";
+import rawPocket647Layout from "../../data/layouts/pocket-647.v1.json";
+import {
+  computeChimneyRimAnchor,
+  computePocket647LayoutHash,
+  type Pocket647LayoutV1,
+} from "../../data/layoutHash";
+import {
+  getActCameraPreset,
+  getActEnvironmentBase,
+} from "../../data/sceneProfiles";
 import {
   evaluatePocketMassLedger,
   morrisThorneEmbeddingZ,
@@ -32,8 +42,13 @@ import type {
   CameraPreset,
   EngineContext,
   ISceneController,
+  SceneDiagnostics,
   ScreenLabel,
 } from "../types";
+
+const POCKET647_LAYOUT = rawPocket647Layout as Pocket647LayoutV1;
+const POCKET647_LAYOUT_HASH = computePocket647LayoutHash(POCKET647_LAYOUT);
+const POCKET647_CHIMNEY_ANCHOR = computeChimneyRimAnchor(POCKET647_LAYOUT);
 
 const RADIAL_SEGS = 28;
 const ANGULAR_SEGS = 52;
@@ -264,16 +279,10 @@ const HILLS_SKIRT_VERTEX = /* glsl */ `
   }
 `;
 
-// Single source of truth for the 7 perimeter oak trees (Blender Z-up -> Three.js Y-up: z = -y_b)
-const OAK_TREES: readonly [number, number, number, number][] = [
-  [-1.14, 0.78, 0.58, 0],
-  [-1.15, -0.42, 0.50, 1],
-  [1.04, 0.78, 0.58, 1],
-  [1.08, 0.14, 0.48, 0],
-  [1.04, -0.62, 0.44, 1],
-  [-1.12, -0.78, 0.46, 1],
-  [1.12, 0.98, 0.46, 0],
-];
+// Cross-toolchain SSOT loaded from `src/data/layouts/pocket-647.v1.json` (Blender Z-up -> Three.js Y-up: z = -y_b)
+const OAK_TREES: readonly [number, number, number, number][] = POCKET647_LAYOUT.oaks.map(
+  (o) => [o.x, o.y, o.height, o.variant] as const,
+);
 
 const OAK_TREES_GLSL = OAK_TREES.map(
   ([tx, tyB, h], i) => `    oaks[${i}] = vec3(${tx.toFixed(2)}, ${(-tyB).toFixed(2)}, ${h.toFixed(2)});`,
@@ -813,17 +822,7 @@ function buildCrossBladeGeometry(height: number, width: number): THREE.BufferGeo
 export class PocketUniverseScene implements ISceneController {
   readonly actId = "pocket-universe" as const;
   readonly group = new THREE.Group();
-  readonly camera: CameraPreset = {
-    pos: [1.34, 0.74, 2.06],
-    target: [-0.08, 0.27, -0.25],
-    fov: 38,
-    near: 0.08,
-    far: 1200,
-    minDistance: 0.25,
-    maxDistance: 24,
-    minPolarAngle: 0.16,
-    maxPolarAngle: Math.PI * 0.485,
-  };
+  readonly camera: CameraPreset = getActCameraPreset("pocket-universe");
 
   private flammGroup = new THREE.Group();
   private throatSolid: THREE.Mesh;
@@ -942,9 +941,9 @@ export class PocketUniverseScene implements ISceneController {
     addCylinder(1.18, 1.25, 0.12, [0, islandBaseY, 0], meadowEdgeMat, 64);
     addCylinder(1.16, 1.19, 0.038, [0, islandBaseY + 0.079, 0], meadowMat, 64);
 
-    // Cottage at the canonical Three.js coordinates x=-0.52, z=-0.22.
-    const cottageX = -0.52;
-    const cottageZ = -0.22;
+    // Cottage at the canonical Three.js coordinates from pocket-647.v1.json.
+    const cottageX = POCKET647_LAYOUT.cottage.x;
+    const cottageZ = -POCKET647_LAYOUT.cottage.y;
     const cottageGroundY = islandGroundY(cottageX, cottageZ);
     addBox([0.62, 0.08, 0.42], [cottageX, cottageGroundY + 0.04, cottageZ], stoneMat);
     addBox([0.54, 0.30, 0.32], [cottageX, cottageGroundY + 0.23, cottageZ], plasterMat);
@@ -984,18 +983,18 @@ export class PocketUniverseScene implements ISceneController {
     }
     addBox([0.075, 0.16, 0.018], [cottageX, cottageGroundY + 0.16, cottageZ + 0.166], timberMat);
 
-    // The chimney body is centered on the canonical smoke origin.
-    const chimneyX = -0.67;
-    const chimneyZ = -0.295;
+    // The chimney body is centered on the canonical smoke origin from pocket-647.v1.json.
+    const chimneyX = POCKET647_CHIMNEY_ANCHOR.x;
+    const chimneyZ = POCKET647_CHIMNEY_ANCHOR.zThree;
     const chimneyGroundY = islandGroundY(chimneyX, chimneyZ);
     addBox([0.10, 0.22, 0.10], [chimneyX, chimneyGroundY + 0.48, chimneyZ], stoneMat);
     addBox([0.12, 0.025, 0.12], [chimneyX, chimneyGroundY + 0.60, chimneyZ], stoneMat);
     addCylinder(0.018, 0.014, 0.045, [chimneyX - 0.016, chimneyGroundY + 0.635, chimneyZ], timberMat, 10);
     addCylinder(0.018, 0.014, 0.045, [chimneyX + 0.016, chimneyGroundY + 0.635, chimneyZ], timberMat, 10);
 
-    // Arched timber footbridge over the brook at x=-0.04, z=0.06.
-    const bridgeX = -0.04;
-    const bridgeZ = 0.06;
+    // Arched timber footbridge over the brook from pocket-647.v1.json (exact Blender -> Three.js Y-up coords).
+    const bridgeX = POCKET647_LAYOUT.bridge.x;
+    const bridgeZ = -POCKET647_LAYOUT.bridge.y;
     const bridgeGroundY = islandGroundY(bridgeX, bridgeZ);
     for (let step = -4; step <= 4; step++) {
       const sx = bridgeX + step * 0.056;
@@ -1011,9 +1010,9 @@ export class PocketUniverseScene implements ISceneController {
       addBox([0.44, 0.018, 0.018], [bridgeX, bridgeGroundY + 0.27, rz], timberMat);
     }
 
-    // Low pasture fence and the raised kitchen garden bed at x=-0.60, z=0.52.
-    const gardenX = -0.60;
-    const gardenZ = 0.52;
+    // Low pasture fence and the raised kitchen garden bed from pocket-647.v1.json.
+    const gardenX = POCKET647_LAYOUT.garden.x;
+    const gardenZ = -POCKET647_LAYOUT.garden.y;
     const gardenGroundY = islandGroundY(gardenX, gardenZ);
     addBox([0.44, 0.045, 0.34], [gardenX, gardenGroundY + 0.035, gardenZ], soilMat);
     for (const side of [-1, 1]) {
@@ -1033,8 +1032,8 @@ export class PocketUniverseScene implements ISceneController {
     addBox([0.68, 0.018, 0.018], [-0.59, gardenGroundY + 0.055, fenceZ], timberMat);
 
     // Obsidian Gate jambs, stepped lintel, and brass aperture trim around the live portal.
-    const gateX = 0;
-    const gateZ = -0.64;
+    const gateX = POCKET647_LAYOUT.gate.x;
+    const gateZ = -POCKET647_LAYOUT.gate.y;
     const gateGroundY = islandGroundY(gateX, gateZ);
     addBox([0.74, 0.05, 0.42], [gateX, gateGroundY + 0.025, gateZ], stoneMat);
     addBox([0.62, 0.035, 0.28], [gateX, gateGroundY + 0.067, gateZ], obsidianMat);
@@ -1047,9 +1046,9 @@ export class PocketUniverseScene implements ISceneController {
     addBox([0.64, 0.028, 0.20], [gateX, gateGroundY + 0.72, gateZ], obsidianMat);
     addBox([0.39, 0.014, 0.012], [gateX, gateGroundY + 0.645, gateZ + 0.088], brassMat);
 
-    // Obsidian and antique-brass ecosphere pedestal at x=0.44, z=-0.40.
-    const pedestalX = 0.44;
-    const pedestalZ = -0.40;
+    // Obsidian and antique-brass ecosphere pedestal from pocket-647.v1.json.
+    const pedestalX = POCKET647_LAYOUT.pedestal.x;
+    const pedestalZ = -POCKET647_LAYOUT.pedestal.y;
     const pedestalGroundY = islandGroundY(pedestalX, pedestalZ);
     addCylinder(0.09, 0.11, 0.035, [pedestalX, pedestalGroundY + 0.018, pedestalZ], obsidianMat);
     addCylinder(0.07, 0.07, 0.016, [pedestalX, pedestalGroundY + 0.043, pedestalZ], brassMat);
@@ -1539,9 +1538,11 @@ export class PocketUniverseScene implements ISceneController {
 
     const smokeN = 36;
     const smokeGeo = new THREE.BufferGeometry();
-    const chimX = -0.67;
-    const chimZ = -0.295;
-    const chimY = islandGroundY(-0.52, -0.22) - 0.012 + 0.625;
+    const chimX = POCKET647_CHIMNEY_ANCHOR.x;
+    const chimZ = POCKET647_CHIMNEY_ANCHOR.zThree;
+    const chimY =
+      islandGroundY(POCKET647_LAYOUT.cottage.x, -POCKET647_LAYOUT.cottage.y) +
+      POCKET647_CHIMNEY_ANCHOR.rimOffsetAboveGround;
     const smokePos = new Float32Array(smokeN * 3);
     const smokePhase = new Float32Array(smokeN);
     for (let i = 0; i < smokeN; i++) {
@@ -1747,34 +1748,11 @@ export class PocketUniverseScene implements ISceneController {
     const isPortal = state.wormholeView === "portal3d";
     if (isPortal) {
       return {
-        selfLit: false,
-        ambientIntensity: 0.06,
-        keyIntensity: 0,
-        environmentPreset: "pastoral",
-        environmentIntensity: 0.58,
-        showAmbientStars: false,
-        showMilkyWay: false,
-        bloomStrength: 0.22,
-        bloomThreshold: 1.18,
-        toneMappingExposure: 0.98,
-        shadowMapEnabled: true,
+        ...getActEnvironmentBase("pocket-universe"),
         fog: this.pastoralFog,
       };
     }
-    return {
-      selfLit: false,
-      ambientIntensity: 0.16,
-      keyIntensity: 0.58,
-      environmentPreset: "cosmic",
-      environmentIntensity: 0.42,
-      showAmbientStars: true,
-      showMilkyWay: true,
-      bloomStrength: 0.28,
-      bloomThreshold: 1.2,
-      toneMappingExposure: 0.94,
-      shadowMapEnabled: false,
-      fog: null,
-    };
+    return getActEnvironmentBase("pocket-universe", "embedding");
   }
 
   private updateSheetColors(recollapsePreserved: boolean): void {
@@ -2077,6 +2055,61 @@ export class PocketUniverseScene implements ISceneController {
       this.miniSunLight.shadow.map.dispose();
       this.miniSunLight.shadow.map = null;
     }
+  }
+
+  getDiagnostics(state: ObservatoryState): SceneDiagnostics {
+    const isPortal = state.wormholeView === "portal3d";
+    const oakCount = OAK_TREES.length;
+    const fallbackActive = !this.sanctuaryGlbLoaded && this.sanctuaryFallback.visible;
+    const ready = !this.disposed && (!isPortal || this.sanctuaryGlbLoaded);
+    return {
+      actId: this.actId,
+      ready,
+      layoutHash: POCKET647_LAYOUT_HASH,
+      assets: {
+        required: ["./models/pocket_universe_647.glb"],
+        loaded: this.sanctuaryGlbLoaded ? ["./models/pocket_universe_647.glb"] : [],
+        fallbackActive,
+      },
+      metrics: {
+        wormholeView: state.wormholeView,
+        glbLoaded: this.sanctuaryGlbLoaded,
+        fallbackActive,
+        oakCount,
+        layoutHash: POCKET647_LAYOUT_HASH,
+        withdrawnPct: state.pocketMassWithdrawnPct,
+      },
+      invariants: [
+        {
+          id: "pocket.glb_loaded",
+          ok: !isPortal || this.sanctuaryGlbLoaded,
+          actual: this.sanctuaryGlbLoaded,
+          expected: "true in portal3d view",
+          severity: "error",
+        },
+        {
+          id: "pocket.no_sticky_fallback",
+          ok: !isPortal || !fallbackActive,
+          actual: fallbackActive,
+          expected: "false after GLB loads",
+          severity: "error",
+        },
+        {
+          id: "pocket.oak_count_ssot",
+          ok: oakCount === 7,
+          actual: oakCount,
+          expected: "=== 7 SSOT oaks",
+          severity: "error",
+        },
+        {
+          id: "pocket.layout_hash_present",
+          ok: POCKET647_LAYOUT_HASH.length === 8,
+          actual: POCKET647_LAYOUT_HASH,
+          expected: "8-char deterministic FNV-1a layout hash",
+          severity: "error",
+        },
+      ],
+    };
   }
 
   dispose(ctx: EngineContext): void {

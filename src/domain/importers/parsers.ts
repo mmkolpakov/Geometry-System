@@ -11,6 +11,10 @@
 import type { OrbitalElement } from "../kepler";
 import type { Body3D } from "../nbody3d";
 import {
+  sanitizeSceneProfileOverrides,
+  type CustomSceneProfileMap,
+} from "../../data/sceneProfiles";
+import {
   cleanText,
   DEFAULT_MAX_IMPORT_BYTES,
   finiteInRange,
@@ -857,15 +861,21 @@ export const ephemerisBundleImporter: ConfigImporter = {
       if (missions.length > 0) out.missions = missions;
     }
 
+    if (env.sceneProfiles !== undefined) {
+      const profiles = sanitizeSceneProfileOverrides(env.sceneProfiles, errors, warnings);
+      if (profiles) out.sceneProfiles = profiles;
+    }
+
     const hasAny =
       Boolean(out.orbitals?.length) ||
       Boolean(out.tripleSystem) ||
       Boolean(out.landmarks?.length) ||
       Boolean(out.cosmology) ||
-      Boolean(out.missions?.length);
+      Boolean(out.missions?.length) ||
+      Boolean(out.sceneProfiles && Object.keys(out.sceneProfiles).length > 0);
 
     if (!hasAny) {
-      if (errors.length === 0) errors.push({ path: "$", message: "Bundle did not contain any valid orbitals, tripleSystem, landmarks, cosmology, or missions." });
+      if (errors.length === 0) errors.push({ path: "$", message: "Bundle did not contain any valid orbitals, tripleSystem, landmarks, cosmology, missions, or sceneProfiles." });
       return { ok: false, warnings, errors };
     }
     return { ok: true, warnings, errors, data: out };
@@ -880,6 +890,7 @@ export function exportObservatoryConfigV1(snapshot: {
   landmarks?: CustomStarLandmark[] | undefined;
   cosmology?: CustomCosmologyConfig | undefined;
   missions?: ClassroomMission[] | undefined;
+  sceneProfiles?: CustomSceneProfileMap | undefined;
 }): string {
   const doc: EphemerisConfigV1Envelope = {
     schemaVersion: "ephemeris.config.v1",
@@ -941,6 +952,9 @@ export function exportObservatoryConfigV1(snapshot: {
   }
   if (snapshot.missions?.length) {
     doc.missions = snapshot.missions;
+  }
+  if (snapshot.sceneProfiles && Object.keys(snapshot.sceneProfiles).length > 0) {
+    doc.sceneProfiles = snapshot.sceneProfiles;
   }
   return JSON.stringify(doc, null, 2);
 }

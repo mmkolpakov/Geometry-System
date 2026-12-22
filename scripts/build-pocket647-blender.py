@@ -31,6 +31,40 @@ from mathutils import Matrix, Vector
 
 REPO_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 MODELS_DIR = os.path.join(REPO_ROOT, "public", "models")
+LAYOUT_SSOT_PATH = os.path.join(REPO_ROOT, "src", "data", "layouts", "pocket-647.v1.json")
+with open(LAYOUT_SSOT_PATH, "r", encoding="utf-8") as _layout_fh:
+    POCKET647_LAYOUT = json.load(_layout_fh)
+
+
+def compute_pocket647_layout_hash(layout):
+    def fmt(v):
+        return f"{0.0 if abs(v) < 5e-5 else v:.4f}"
+
+    cot = layout["cottage"]
+    chm = layout["chimney"]
+    rows = [
+        f"{cot['id']}|cottage|{fmt(cot['x'])}|{fmt(cot['y'])}|{fmt(cot['groundInset'])}",
+        f"{chm['id']}|chimney|{fmt(cot['x'] + chm['offsetX'])}|{fmt(cot['y'] + chm['offsetY'])}|{fmt(chm['rimHeightAboveGround'])}",
+        f"{layout['bridge']['id']}|bridge|{fmt(layout['bridge']['x'])}|{fmt(layout['bridge']['y'])}|{fmt(0.0)}",
+        f"{layout['garden']['id']}|garden|{fmt(layout['garden']['x'])}|{fmt(layout['garden']['y'])}|{fmt(0.0)}",
+        f"{layout['gate']['id']}|gate|{fmt(layout['gate']['x'])}|{fmt(layout['gate']['y'])}|{fmt(layout['gate']['groundInset'])}",
+        f"{layout['pedestal']['id']}|pedestal|{fmt(layout['pedestal']['x'])}|{fmt(layout['pedestal']['y'])}|{fmt(layout['pedestal']['topOffset'])}",
+    ]
+    for pot in chm["pots"]:
+        rows.append(
+            f"{pot['id']}|chimney-pot|{fmt(cot['x'] + pot['dx'])}|{fmt(cot['y'] + pot['dy'])}|{fmt(pot['zCenter'] + pot['depth'] * 0.5)}"
+        )
+    for oak in layout["oaks"]:
+        rows.append(f"{oak['id']}|oak|{fmt(oak['x'])}|{fmt(oak['y'])}|{fmt(oak['height'])}")
+    rows.sort()
+    h = 0x811C9DC5
+    for ch in "\n".join(rows):
+        h ^= ord(ch)
+        h = (h * 0x01000193) & 0xFFFFFFFF
+    return f"{h:08x}"
+
+
+POCKET647_LAYOUT_HASH = compute_pocket647_layout_hash(POCKET647_LAYOUT)
 ATLAS_DIR = "/tmp/ephemeris_pocket647_atlas_c14"
 os.makedirs(ATLAS_DIR, exist_ok=True)
 os.makedirs(MODELS_DIR, exist_ok=True)
@@ -881,15 +915,10 @@ def build_organic_landscape(mat):
         r = 0.024 + 0.011 * (k % 3)
         add_bm_sphere(bm, (bx, by, bz), (r * 1.28, r * 0.96, r * 0.65), 8, 6, "stone", jitter=0.18, seed=k)
 
-    # Full-scale deciduous orchard & oak trees framing the farmhouse & valley (real architectural height h=0.44..0.64!)
+    # Full-scale deciduous orchard & oak trees loaded from cross-toolchain SSOT (`src/data/layouts/pocket-647.v1.json`)
     trees = [
-        (-1.14, 0.78, 0.58, "foliage"),
-        (-1.15, -0.42, 0.50, "foliage2"),
-        (1.04, 0.78, 0.58, "foliage2"),
-        (1.08, 0.14, 0.48, "foliage"),
-        (1.04, -0.62, 0.44, "foliage2"),
-        (-1.12, -0.78, 0.46, "foliage2"),
-        (1.12, 0.98, 0.46, "foliage"),
+        (o["x"], o["y"], o["height"], o["foliageTile"])
+        for o in POCKET647_LAYOUT["oaks"]
     ]
     for ti, (tx, ty, h, f_tile) in enumerate(trees):
         gz = island_height(tx, ty) - 0.015
@@ -926,9 +955,9 @@ def build_organic_landscape(mat):
                 add_bm_limb(bm, p_tip, p_twig, 0.006, 0.0028, 6, "bark")
 
     # Submerged river pebbles & curved Vallisneria ribbons strictly inside the 5-kg sealed crystal ecosphere
-    # Ecosphere center in Three.js is (px=0.44, y=pedTopY+0.058, z=-0.40), R_world = 0.0572, water meniscus = pedTopY + 0.083
-    px, py = 0.44, 0.40
-    ped_top_z = island_height(px, py) - 0.01 + 0.118
+    ped_spec = POCKET647_LAYOUT["pedestal"]
+    px, py = ped_spec["x"], ped_spec["y"]
+    ped_top_z = island_height(px, py) - ped_spec["groundInset"] + ped_spec["topOffset"]
     pebbles = [
         (-0.015, -0.008, 0.013, 0.010, 0.006),
         (0.014, 0.009, 0.012, 0.009, 0.006),
@@ -990,9 +1019,10 @@ def build_architectural_sanctuary(mat):
         sz = island_height(sx, sy) + 0.008
         add_bm_cyl(bm, (sx, sy, sz), 0.046, 0.042, 0.018, 9, "stone")
 
-    # 1. Architectural Stone-and-Timber Rural Farmhouse (Blender X=-0.52, Y=0.22)
-    cx, cy = -0.52, 0.22
-    gz = island_height(cx, cy) - 0.012
+    # 1. Architectural Stone-and-Timber Rural Farmhouse (coordinates from pocket-647.v1.json SSOT)
+    cot_spec = POCKET647_LAYOUT["cottage"]
+    cx, cy = cot_spec["x"], cot_spec["y"]
+    gz = island_height(cx, cy) - cot_spec["groundInset"]
     # Stepped dry-stone foundation plinth + weathered lime-plaster main walls (fit_tile for crisp weathering!)
     add_bm_box(bm, (cx, cy, gz + 0.036), (0.58, 0.38, 0.092), "stone", bevel=0.008, fit_tile=True)
     add_bm_box(bm, (cx, cy, gz + 0.194), (0.52, 0.32, 0.252), "stucco", bevel=0.005, fit_tile=True)
@@ -1029,12 +1059,12 @@ def build_architectural_sanctuary(mat):
     for rx in (-0.28, -0.19, -0.10, 0.0, 0.10, 0.19, 0.28):
         add_bm_box(bm, (cx + rx, cy - 0.205, gz + 0.320), (0.014, 0.072, 0.016), "timber", rot=(0.58, 0, 0))
         add_bm_box(bm, (cx + rx, cy + 0.205, gz + 0.320), (0.014, 0.072, 0.016), "timber", rot=(-0.58, 0, 0))
-    # Stepped dressed fieldstone chimney with flashing collar, stone crown & twin flue pots
-    add_bm_box(bm, (cx - 0.15, cy + 0.075, gz + 0.478), (0.078, 0.078, 0.195), "stone", bevel=0.005, fit_tile=True)
-    add_bm_box(bm, (cx - 0.15, cy + 0.075, gz + 0.582), (0.094, 0.094, 0.020), "stone", bevel=0.003, fit_tile=True)
-    # Preserve the canonical flue-pot rim anchor (-0.67, +0.295, gz + 0.625).
-    add_bm_cyl(bm, (cx - 0.165, cy + 0.075, gz + 0.608), 0.014, 0.011, 0.036, 10, "timber")
-    add_bm_cyl(bm, (cx - 0.135, cy + 0.075, gz + 0.606), 0.014, 0.011, 0.032, 10, "timber")
+    # Stepped dressed fieldstone chimney with flashing collar, stone crown & twin flue pots (SSOT)
+    chm_spec = POCKET647_LAYOUT["chimney"]
+    add_bm_box(bm, (cx + chm_spec["offsetX"], cy + chm_spec["offsetY"], gz + 0.478), (0.078, 0.078, 0.195), "stone", bevel=0.005, fit_tile=True)
+    add_bm_box(bm, (cx + chm_spec["offsetX"], cy + chm_spec["offsetY"], gz + 0.582), (0.094, 0.094, 0.020), "stone", bevel=0.003, fit_tile=True)
+    for pot in chm_spec["pots"]:
+        add_bm_cyl(bm, (cx + pot["dx"], cy + pot["dy"], gz + pot["zCenter"]), 0.014, 0.011, pot["depth"], 10, "timber")
     # Covered timber veranda, stone entry steps, chamfered oak posts with knee braces & hanging porch lantern
     add_bm_box(bm, (cx, cy - 0.215, gz + 0.036), (0.44, 0.125, 0.032), "timber", bevel=0.003, fit_tile=True)
     add_bm_box(bm, (cx, cy - 0.292, gz + 0.018), (0.16, 0.052, 0.026), "stone", bevel=0.004, fit_tile=True)
@@ -1099,7 +1129,8 @@ def build_architectural_sanctuary(mat):
         )
 
     # 2. Arched Stone-and-Oak Footbridge spanning brook with dry-stone abutments & beveled planks
-    bx, by = -0.06, -0.02
+    br_spec = POCKET647_LAYOUT["bridge"]
+    bx, by = br_spec["x"], br_spec["y"]
     for end_s in (-1, 1):
         add_bm_box(bm, (bx + end_s * 0.245, by, -0.005), (0.085, 0.225, 0.062), "stone", bevel=0.008, fit_tile=True)
     for step in range(-4, 5):
@@ -1131,8 +1162,9 @@ def build_architectural_sanctuary(mat):
         add_bm_box(bm, (fx, fy, fz + 0.048), (0.018, 0.018, 0.098), "timber")
     add_bm_box(bm, (-0.59, -0.20, island_height(-0.59, -0.20) + 0.075), (0.68, 0.014, 0.014), "timber")
     add_bm_box(bm, (-0.59, -0.20, island_height(-0.59, -0.20) + 0.038), (0.68, 0.014, 0.014), "timber")
-    # Raised timber-bordered kitchen garden bed with neat tilled soil rows (replaces hard flat soil rectangle)
-    gx_bed, gy_bed = -0.60, -0.52
+    # Raised timber-bordered kitchen garden bed with neat tilled soil rows (SSOT coordinates)
+    gard_spec = POCKET647_LAYOUT["garden"]
+    gx_bed, gy_bed = gard_spec["x"], gard_spec["y"]
     gbz = island_height(gx_bed, gy_bed) + 0.012
     add_bm_box(bm, (gx_bed, gy_bed, gbz + 0.008), (0.44, 0.42, 0.022), "soil", bevel=0.004, fit_tile=True)
     for bside in (-0.218, 0.218):
@@ -1142,9 +1174,10 @@ def build_architectural_sanctuary(mat):
         ry = gy_bed - 0.135 + row_i * 0.090
         add_bm_box(bm, (gx_bed, ry, gbz + 0.020), (0.38, 0.042, 0.014), "soil", bevel=0.005)
 
-    # 4. Canonical matte-black obsidian/titanium Gate/Door to the Great Universe (X=0.0, Y=0.64)
-    gx, gy = 0.0, 0.64
-    gz = island_height(gx, gy) - 0.01
+    # 4. Canonical matte-black obsidian/titanium Gate/Door to the Great Universe (SSOT coordinates)
+    gate_spec = POCKET647_LAYOUT["gate"]
+    gx, gy = gate_spec["x"], gate_spec["y"]
+    gz = island_height(gx, gy) - gate_spec["groundInset"]
     # Two-tier stone threshold terrace + obsidian sill
     add_bm_box(bm, (gx, gy, gz + 0.022), (0.76, 0.44, 0.054), "stone", bevel=0.008)
     add_bm_box(bm, (gx, gy, gz + 0.058), (0.62, 0.28, 0.030), "obsidian", bevel=0.005)
@@ -1161,9 +1194,10 @@ def build_architectural_sanctuary(mat):
         add_bm_box(bm, (gx + 0.186, gy + fy_s, gz + 0.368), (0.014, 0.014, 0.588), "brass")
         add_bm_box(bm, (gx, gy + fy_s, gz + 0.660), (0.386, 0.014, 0.014), "brass")
 
-    # 5. Human-tabletop-scale obsidian & brass plinth for the 5 kg Ecosphere + engraved Returner Message Tablet (Book III canon)
-    px, py = 0.44, 0.40
-    pz = island_height(px, py) - 0.01
+    # 5. Human-tabletop-scale obsidian & brass plinth for the 5 kg Ecosphere + engraved Returner Message Tablet (SSOT)
+    ped_spec = POCKET647_LAYOUT["pedestal"]
+    px, py = ped_spec["x"], ped_spec["y"]
+    pz = island_height(px, py) - ped_spec["groundInset"]
     add_bm_cyl(bm, (px, py, pz + 0.016), 0.088, 0.072, 0.032, 24, "obsidian")
     add_bm_cyl(bm, (px, py, pz + 0.038), 0.068, 0.038, 0.014, 24, "brass")
     add_bm_cyl(bm, (px, py, pz + 0.074), 0.032, 0.026, 0.060, 20, "obsidian")
@@ -1178,6 +1212,7 @@ def build_architectural_sanctuary(mat):
 def main():
     clear_scene()
     bpy.context.scene["remastered"] = True
+    bpy.context.scene["layoutHash"] = POCKET647_LAYOUT_HASH
     atlas_paths = generate_atlas(ATLAS_SIZE)
 
     mat_org = make_atlas_material("Pocket647_Organic_PBR", atlas_paths, backface_culling=False)
@@ -1214,7 +1249,7 @@ def main():
         export_draco_normal_quantization=9,
         export_draco_texcoord_quantization=10,
     )
-    print(f"[build-pocket647] Exported {out_path} ({os.path.getsize(out_path)} bytes)")
+    print(f"[build-pocket647] Exported {out_path} ({os.path.getsize(out_path)} bytes, layoutHash={POCKET647_LAYOUT_HASH})")
 
 
 if __name__ == "__main__":

@@ -28,11 +28,16 @@ import {
   createWaveShellMaterial,
 } from "../shaders";
 import { buildCurvatureStarship } from "../spacecraftModels";
+import {
+  getActCameraPreset,
+  getActEnvironmentBase,
+} from "../../data/sceneProfiles";
 import type {
   ActEnvironmentConfig,
   CameraPreset,
   EngineContext,
   ISceneController,
+  SceneDiagnostics,
   ScreenLabel,
 } from "../types";
 
@@ -348,15 +353,7 @@ class WarpMetricOverlay {
 export class GeometryCosmosScene implements ISceneController {
   readonly actId = "geometry-cosmos" as const;
   readonly group = new THREE.Group();
-  readonly camera: CameraPreset = {
-    pos: [0, 4.45, 3.65],
-    target: [0, 0.42, 0],
-    fov: 44,
-    near: 0.1,
-    far: 1400,
-    minDistance: 0.6,
-    maxDistance: 85,
-  };
+  readonly camera: CameraPreset = getActCameraPreset("geometry-cosmos");
 
   private curvatureMesh: THREE.Mesh;
   private curvatureMat: THREE.ShaderMaterial;
@@ -675,19 +672,7 @@ export class GeometryCosmosScene implements ISceneController {
   }
 
   getEnvironment(): ActEnvironmentConfig {
-    return {
-      selfLit: false,
-      ambientIntensity: 0.12,
-      keyIntensity: 0.95,
-      environmentIntensity: 0.28,
-      showAmbientStars: true,
-      showMilkyWay: true,
-      bloomStrength: 0.34,
-      bloomThreshold: 1.16,
-      toneMappingExposure: 0.90,
-      shadowMapEnabled: false,
-      fog: null,
-    };
+    return getActEnvironmentBase("geometry-cosmos");
   }
 
   private mapPolarCurvature(
@@ -1524,6 +1509,52 @@ export class GeometryCosmosScene implements ISceneController {
       }
       pts.needsUpdate = true;
     }
+  }
+
+  getDiagnostics(state: ObservatoryState): SceneDiagnostics {
+    const kFinite = Number.isFinite(state.curvatureK) && Math.abs(state.curvatureK) <= 1.001;
+    const warpBetaFinite = Number.isFinite(state.warpBeta) && state.warpBeta >= 0;
+    const holonomyOk =
+      this.measuredHolonomyDeg === null || Number.isFinite(this.measuredHolonomyDeg);
+    return {
+      actId: this.actId,
+      ready: kFinite && warpBetaFinite && holonomyOk,
+      metrics: {
+        curvatureK: Number(state.curvatureK.toFixed(3)),
+        geometryProbe: state.geometryProbe,
+        warpMode: state.warpMode,
+        warpBeta: Number(state.warpBeta.toFixed(3)),
+        gwRipples: state.gwRipples,
+        measuredHolonomyDeg:
+          this.measuredHolonomyDeg !== null
+            ? Number(this.measuredHolonomyDeg.toFixed(2))
+            : "n/a",
+        cosmologyPreset: state.cosmologyPreset,
+      },
+      invariants: [
+        {
+          id: "geometry.curvature_in_bounds",
+          ok: kFinite,
+          actual: Number(state.curvatureK.toFixed(3)),
+          expected: "finite K in [-1, 1]",
+          severity: "error",
+        },
+        {
+          id: "geometry.holonomy_finite",
+          ok: holonomyOk,
+          actual: this.measuredHolonomyDeg ?? 0,
+          expected: "null or finite holonomy deg",
+          severity: "error",
+        },
+        {
+          id: "geometry.warp_beta_finite",
+          ok: warpBetaFinite,
+          actual: Number(state.warpBeta.toFixed(3)),
+          expected: "finite >= 0",
+          severity: "error",
+        },
+      ],
+    };
   }
 
   dispose(ctx: EngineContext): void {

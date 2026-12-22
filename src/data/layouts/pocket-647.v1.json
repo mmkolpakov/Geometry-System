@@ -1,0 +1,54 @@
+{
+  "schemaVersion": "ephemeris.layout.v1",
+  "sceneId": "pocket-universe",
+  "coordinateFrame": "blender-z-up",
+  "mappingNote": "Blender (x, y, z) -> Three.js Y-up (x, z, -y)",
+  "cottage": {
+    "id": "cottage",
+    "x": -0.52,
+    "y": 0.22,
+    "groundInset": 0.012
+  },
+  "chimney": {
+    "id": "chimney",
+    "offsetX": -0.15,
+    "offsetY": 0.075,
+    "rimHeightAboveGround": 0.625,
+    "pots": [
+      { "id": "chimney-pot-west", "dx": -0.165, "dy": 0.075, "zCenter": 0.608, "depth": 0.036 },
+      { "id": "chimney-pot-east", "dx": -0.135, "dy": 0.075, "zCenter": 0.606, "depth": 0.032 }
+    ]
+  },
+  "bridge": {
+    "id": "bridge",
+    "x": -0.06,
+    "y": -0.02
+  },
+  "garden": {
+    "id": "garden",
+    "x": -0.60,
+    "y": -0.52
+  },
+  "gate": {
+    "id": "gate",
+    "x": 0.0,
+    "y": 0.64,
+    "groundInset": 0.01
+  },
+  "pedestal": {
+    "id": "pedestal",
+    "x": 0.44,
+    "y": 0.40,
+    "groundInset": 0.01,
+    "topOffset": 0.118
+  },
+  "oaks": [
+    { "id": "oak-0", "x": -1.14, "y": 0.78, "height": 0.58, "foliageTile": "foliage", "variant": 0 },
+    { "id": "oak-1", "x": -1.15, "y": -0.42, "height": 0.50, "foliageTile": "foliage2", "variant": 1 },
+    { "id": "oak-2", "x": 1.04, "y": 0.78, "height": 0.58, "foliageTile": "foliage2", "variant": 1 },
+    { "id": "oak-3", "x": 1.08, "y": 0.14, "height": 0.48, "foliageTile": "foliage", "variant": 0 },
+    { "id": "oak-4", "x": 1.04, "y": -0.62, "height": 0.44, "foliageTile": "foliage2", "variant": 1 },
+    { "id": "oak-5", "x": -1.12, "y": -0.78, "height": 0.46, "foliageTile": "foliage2", "variant": 1 },
+    { "id": "oak-6", "x": 1.12, "y": 0.98, "height": 0.46, "foliageTile": "foliage", "variant": 0 }
+  ]
+}

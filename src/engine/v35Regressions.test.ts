@@ -59,6 +59,9 @@ import planetShaderSrc from "./shaders/planet.ts?raw";
 import starShaderSrc from "./shaders/star.ts?raw";
 import schemaV1Raw from "../../public/schemas/ephemeris-config-v1.schema.json?raw";
 import pocketPySrc from "../../scripts/build-pocket647-blender.py?raw";
+import pocket647Layout from "../data/layouts/pocket-647.v1.json";
+import { computePocket647LayoutHash, type Pocket647LayoutV1 } from "../data/layoutHash";
+import { getActCameraPreset, SCENE_PROFILES_V1 } from "../data/sceneProfiles";
 import { BUILTIN_CLASSROOM_MISSIONS } from "../content/classroomMissions";
 import { CANON_VS_REALITY } from "../content/canonVsReality";
 import {
@@ -487,8 +490,8 @@ describe("release provenance, CC0 PBR attribution, and adaptive FPS contracts", 
     }
     expect(plumeLengths.size).toBeGreaterThan(5);
     // Verify DropletQCDScene camera.far strictly clears the r=1150 Milky Way dome & r=900 Gaia star shell
-    const farMatch = dropSrc.match(/far:\s*(\d+)/);
-    expect(Number(farMatch?.[1] ?? 0)).toBeGreaterThanOrEqual(1400);
+    // Verify Droplet camera far plane >= 1400 in declarative scene-profiles.v1.json SSOT
+    expect(getActCameraPreset("droplet-qcd").far ?? 0).toBeGreaterThanOrEqual(1400);
     // Verify Droplet shader has zero matte grey horizonStripe artifact
     expect(cosmosSrc).not.toContain("float horizonStripe");
   });
@@ -510,11 +513,11 @@ describe("release provenance, CC0 PBR attribution, and adaptive FPS contracts", 
     expect(renderAudioSrc).toContain("def build_hybrid_ir_pair");
     expect(renderAudioSrc).toContain("def _sosfilt_circular");
     expect(pocketSrc).toContain("canopyProj");
-    const tsOaks = [...(pocketSrc.match(/const OAK_TREES[\s\S]*?];/)?.[0].matchAll(/\[\s*(-?\d+\.\d+),\s*(-?\d+\.\d+),\s*(\d+\.\d+)/g) ?? [])]
-      .map((m) => `${Number(m[1]).toFixed(2)},${Number(m[2]).toFixed(2)},${Number(m[3]).toFixed(2)}`);
-    const pyOaks = [...(pocketPySrc.match(/trees = \[[\s\S]*?\]/)?.[0].matchAll(/\(\s*(-?\d+\.\d+),\s*(-?\d+\.\d+),\s*(\d+\.\d+)/g) ?? [])]
-      .map((m) => `${Number(m[1]).toFixed(2)},${Number(m[2]).toFixed(2)},${Number(m[3]).toFixed(2)}`);
-    expect(tsOaks.length).toBe(7);
-    expect(tsOaks).toEqual(pyOaks);
+    // v33.31.0: Cross-toolchain JSON SSOT for Act 09 layout & all 10 declarative scene profiles
+    expect(pocketSrc).toContain("pocket-647.v1.json");
+    expect(pocketPySrc).toContain("pocket-647.v1.json");
+    expect(pocket647Layout.oaks).toHaveLength(7);
+    expect(computePocket647LayoutHash(pocket647Layout as Pocket647LayoutV1)).toMatch(/^[0-9a-f]{8}$/);
+    expect(Object.keys(SCENE_PROFILES_V1.acts)).toHaveLength(10);
   });
 });

@@ -6,6 +6,7 @@
 
 import type { OrbitalElement } from "../kepler";
 import type { Body3D } from "../nbody3d";
+import type { CustomSceneProfileMap } from "../../data/sceneProfiles";
 
 export type ImportFormatId =
   | "ephemeris-config-v1"
@@ -90,6 +91,7 @@ export interface NormalizedObservatoryImport {
   landmarks?: CustomStarLandmark[] | undefined;
   cosmology?: CustomCosmologyConfig | undefined;
   missions?: ClassroomMission[] | undefined;
+  sceneProfiles?: CustomSceneProfileMap | undefined;
   provenance: ImportProvenance;
 }
 
@@ -171,6 +173,7 @@ export interface EphemerisConfigV1Envelope {
   }>;
   cosmology?: CustomCosmologyConfig;
   missions?: ClassroomMission[];
+  sceneProfiles?: CustomSceneProfileMap;
 }
 
 export const DEFAULT_MAX_IMPORT_BYTES = 512 * 1024; // 512 KB hard cap for browser safety

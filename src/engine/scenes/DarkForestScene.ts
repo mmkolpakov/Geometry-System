@@ -16,11 +16,16 @@ import {
   WAVE_SHELL_FRAGMENT,
   WAVE_SHELL_VERTEX,
 } from "../shaders";
+import {
+  getActCameraPreset,
+  getActEnvironmentBase,
+} from "../../data/sceneProfiles";
 import type {
   ActEnvironmentConfig,
   CameraPreset,
   EngineContext,
   ISceneController,
+  SceneDiagnostics,
   ScreenLabel,
 } from "../types";
 
@@ -34,15 +39,7 @@ const L1_CORE_LANDMARK_IDS = new Set([
 export class DarkForestScene implements ISceneController {
   readonly actId = "dark-forest" as const;
   readonly group = new THREE.Group();
-  readonly camera: CameraPreset = {
-    pos: [44, 52, 138],
-    target: [0, 0, 0],
-    fov: 44,
-    near: 0.5,
-    far: 3000,
-    minDistance: 0.25,
-    maxDistance: 360,
-  };
+  readonly camera: CameraPreset = getActCameraPreset("dark-forest");
 
   private radioSphereMesh: THREE.Mesh;
   private radioEquatorRing: THREE.Mesh;
@@ -344,16 +341,7 @@ export class DarkForestScene implements ISceneController {
   }
 
   getEnvironment(): ActEnvironmentConfig {
-    return {
-      selfLit: false,
-      ambientIntensity: 0.48,
-      keyIntensity: 1.35,
-      showAmbientStars: false,
-      showMilkyWay: true,
-      bloomStrength: 0.28,
-      shadowMapEnabled: false,
-      fog: null,
-    };
+    return getActEnvironmentBase("dark-forest");
   }
 
   onGaiaLoaded(points: THREE.Points): void {
@@ -635,6 +623,48 @@ export class DarkForestScene implements ISceneController {
         accent: true,
       });
     }
+  }
+
+  getDiagnostics(state: ObservatoryState): SceneDiagnostics {
+    const landmarkCount = this.landmarkMarkers.size;
+    const gaiaStarCount = this.gaiaField
+      ? (this.gaiaField.geometry.attributes.position?.count ?? 0)
+      : 0;
+    const radioFinite = Number.isFinite(state.radioYear) && state.radioYear >= 1900;
+    return {
+      actId: this.actId,
+      ready: radioFinite && (landmarkCount > 0 || state.landmarks.length === 0),
+      metrics: {
+        landmarkCount,
+        storeLandmarks: state.landmarks.length,
+        gaiaStarCount,
+        radioYear: state.radioYear,
+        selectedLandmarkId: state.selectedLandmarkId,
+      },
+      invariants: [
+        {
+          id: "darkforest.radio_year_finite",
+          ok: radioFinite,
+          actual: state.radioYear,
+          expected: "finite year >= 1900",
+          severity: "error",
+        },
+        {
+          id: "darkforest.landmarks_synced",
+          ok: state.landmarks.length === 0 || landmarkCount === state.landmarks.length,
+          actual: landmarkCount,
+          expected: `=== ${state.landmarks.length} store landmarks`,
+          severity: "error",
+        },
+        {
+          id: "darkforest.gaia_loaded",
+          ok: gaiaStarCount > 0,
+          actual: gaiaStarCount,
+          expected: "> 0 Gaia DR3 stars",
+          severity: "warn",
+        },
+      ],
+    };
   }
 
   dispose(ctx: EngineContext): void {

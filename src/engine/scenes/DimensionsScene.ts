@@ -40,11 +40,16 @@ import {
 } from "../shaders";
 import { buildCurvatureStarship } from "../spacecraftModels";
 import { DEG2RAD, PLANET_VISUALS, solarScaleRadius } from "./solar/solarConfig";
+import {
+  getActCameraPreset,
+  getActEnvironmentBase,
+} from "../../data/sceneProfiles";
 import type {
   ActEnvironmentConfig,
   CameraPreset,
   EngineContext,
   ISceneController,
+  SceneDiagnostics,
   ScreenLabel,
 } from "../types";
 
@@ -156,15 +161,7 @@ export function buildCanonicalFlattenSolarSpec(): CanonicalFlattenPlanetSpec[] {
 export class DimensionsScene implements ISceneController {
   readonly actId = "dimensions" as const;
   readonly group = new THREE.Group();
-  readonly camera: CameraPreset = {
-    pos: [3.2, 2.6, 5.6],
-    target: [0, 0, 0],
-    fov: 44,
-    near: 0.1,
-    far: 1400,
-    minDistance: 0.25,
-    maxDistance: 55,
-  };
+  readonly camera: CameraPreset = getActCameraPreset("dimensions");
 
   private slice4DGroup = new THREE.Group();
   private flatten2DGroup = new THREE.Group();
@@ -877,16 +874,7 @@ export class DimensionsScene implements ISceneController {
   }
 
   getEnvironment(): ActEnvironmentConfig {
-    return {
-      selfLit: true,
-      ambientIntensity: 0.36,
-      keyIntensity: 0,
-      showAmbientStars: true,
-      showMilkyWay: true,
-      bloomStrength: 0.32,
-      shadowMapEnabled: false,
-      fog: null,
-    };
+    return getActEnvironmentBase("dimensions");
   }
 
   update(
@@ -1242,6 +1230,59 @@ export class DimensionsScene implements ISceneController {
         });
       }
     }
+  }
+
+  getDiagnostics(state: ObservatoryState): SceneDiagnostics {
+    const modeValid = state.dimMode === "slice4d" || state.dimMode === "flatten2d";
+    const exclusiveMode = this.slice4DGroup.visible !== this.flatten2DGroup.visible;
+    const flattenPlanetCount = this.flattenPlanets.length;
+    let minOrbitGap = Number.POSITIVE_INFINITY;
+    for (let i = 1; i < this.flattenPlanets.length; i++) {
+      const prev = this.flattenPlanets[i - 1];
+      const cur = this.flattenPlanets[i];
+      const gap =
+        cur.radius -
+        prev.radius -
+        (Math.abs(cur.mesh.scale.x) + Math.abs(prev.mesh.scale.x));
+      if (gap < minOrbitGap) minOrbitGap = gap;
+    }
+    const safeGap = Number.isFinite(minOrbitGap) ? Number(minOrbitGap.toFixed(4)) : 0;
+    return {
+      actId: this.actId,
+      ready: !this.disposed && modeValid && exclusiveMode,
+      metrics: {
+        dimMode: state.dimMode,
+        dimObject: state.dimObject,
+        sliceW: Number(state.sliceW.toFixed(3)),
+        flattenProgress: Number(this.localFlatten.toFixed(3)),
+        flattenPlanetCount,
+        minOrbitClearance: safeGap,
+        sliceVertices: state.dimSliceStats?.vCount ?? 0,
+      },
+      invariants: [
+        {
+          id: "dimensions.valid_mode",
+          ok: modeValid,
+          actual: state.dimMode,
+          expected: "slice4d | flatten2d",
+          severity: "error",
+        },
+        {
+          id: "dimensions.exclusive_mode_groups",
+          ok: exclusiveMode,
+          actual: `${this.slice4DGroup.visible}/${this.flatten2DGroup.visible}`,
+          expected: "exactly one of slice4D/flatten2D visible",
+          severity: "error",
+        },
+        {
+          id: "dimensions.flatten_non_overlap",
+          ok: flattenPlanetCount >= 8 && safeGap > 0,
+          actual: safeGap,
+          expected: "> 0 orbit gap across >= 8 planets",
+          severity: "error",
+        },
+      ],
+    };
   }
 
   dispose(ctx: EngineContext): void {

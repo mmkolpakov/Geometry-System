@@ -44,22 +44,59 @@ async function audioAudit() {
   return rows;
 }
 
+function computePocket647LayoutHash(layout) {
+  const fmt = (v) => (Math.abs(v) < 5e-5 ? 0 : v).toFixed(4);
+  const cot = layout.cottage;
+  const chm = layout.chimney;
+  const rows = [
+    `${cot.id}|cottage|${fmt(cot.x)}|${fmt(cot.y)}|${fmt(cot.groundInset)}`,
+    `${chm.id}|chimney|${fmt(cot.x + chm.offsetX)}|${fmt(cot.y + chm.offsetY)}|${fmt(chm.rimHeightAboveGround)}`,
+    `${layout.bridge.id}|bridge|${fmt(layout.bridge.x)}|${fmt(layout.bridge.y)}|${fmt(0)}`,
+    `${layout.garden.id}|garden|${fmt(layout.garden.x)}|${fmt(layout.garden.y)}|${fmt(0)}`,
+    `${layout.gate.id}|gate|${fmt(layout.gate.x)}|${fmt(layout.gate.y)}|${fmt(layout.gate.groundInset)}`,
+    `${layout.pedestal.id}|pedestal|${fmt(layout.pedestal.x)}|${fmt(layout.pedestal.y)}|${fmt(layout.pedestal.topOffset)}`,
+  ];
+  for (const pot of chm.pots) {
+    rows.push(
+      `${pot.id}|chimney-pot|${fmt(cot.x + pot.dx)}|${fmt(cot.y + pot.dy)}|${fmt(pot.zCenter + pot.depth * 0.5)}`,
+    );
+  }
+  for (const oak of layout.oaks) {
+    rows.push(`${oak.id}|oak|${fmt(oak.x)}|${fmt(oak.y)}|${fmt(oak.height)}`);
+  }
+  rows.sort();
+  let h = 0x811c9dc5;
+  const joined = rows.join("\n");
+  for (let i = 0; i < joined.length; i++) {
+    h ^= joined.charCodeAt(i);
+    h = Math.imul(h, 0x01000193) >>> 0;
+  }
+  return h.toString(16).padStart(8, "0");
+}
+
 function chimneyAudit() {
+  const layout = JSON.parse(read("src/data/layouts/pocket-647.v1.json"));
   const py = read("scripts/build-pocket647-blender.py");
   const ts = read("src/engine/scenes/PocketUniverseScene.ts");
-  const cottage = py.match(/cx, cy = ([-\d.]+), ([-\d.]+)\s+gz = island_height\(cx, cy\) - ([\d.]+)/);
-  const pots = [...py.matchAll(/add_bm_cyl\(bm, \(cx - ([\d.]+), cy \+ ([\d.]+), gz \+ ([\d.]+)\), [\d.]+, [\d.]+, ([\d.]+), 10, "timber"/g)];
-  const ground = ts.match(/chimY = islandGroundY\(([-\d.]+), ([-\d.]+)\) - ([\d.]+) \+ ([\d.]+);/);
-  const x = ts.match(/chimX = ([-\d.]+);/);
-  const z = ts.match(/chimZ = ([-\d.]+);/);
-  if (!cottage || pots.length !== 2 || !ground || !x || !z) return { ok: false, reason: "Unrecognized chimney coordinates" };
-  // Blender (x,y,z) -> Three (x,z,-y). Compare the midpoint of the two flue rims relative to terrain.
-  const [, cx, cy, inset] = cottage.map(Number);
-  const midpoint = fn => pots.reduce((sum, pot) => sum + fn(pot.map(Number)), 0) / 2;
-  const chimney = [cx - midpoint(p => p[1]), midpoint(p => p[3] + p[4] / 2) - inset, -cy - midpoint(p => p[2])];
-  const smoke = [+x[1], +ground[4] - ground[3], +z[1]];
-  const ok = cx === +ground[1] && -cy === +ground[2] && chimney.every((v, i) => Math.abs(v - smoke[i]) <= 0.002);
-  return { ok, chimney, smoke };
+  const layoutHash = computePocket647LayoutHash(layout);
+  const pyUsesSsot = py.includes("pocket-647.v1.json");
+  const tsUsesSsot = ts.includes("pocket-647.v1.json");
+  const pots = layout.chimney.pots ?? [];
+  if (!pyUsesSsot || !tsUsesSsot || pots.length !== 2) {
+    return { ok: false, layoutHash, pyUsesSsot, tsUsesSsot, reason: "Missing pocket-647.v1.json SSOT wiring or twin flue pots" };
+  }
+  const { cottage, chimney } = layout;
+  const meanX = pots.reduce((s, p) => s + cottage.x + p.dx, 0) / pots.length;
+  const meanY = pots.reduce((s, p) => s + cottage.y + p.dy, 0) / pots.length;
+  const meanRim = pots.reduce((s, p) => s + p.zCenter + p.depth / 2, 0) / pots.length;
+  const chimneyPos = [meanX, meanRim - cottage.groundInset, -meanY];
+  const expectedRim = chimney.rimHeightAboveGround - cottage.groundInset;
+  const ok =
+    Math.abs(meanX - (cottage.x + chimney.offsetX)) <= 0.002 &&
+    Math.abs(meanY - (cottage.y + chimney.offsetY)) <= 0.002 &&
+    Math.abs(chimneyPos[1] - expectedRim) <= 0.002 &&
+    layout.oaks.length === 7;
+  return { ok, layoutHash, oakCount: layout.oaks.length, chimney: chimneyPos, pyUsesSsot, tsUsesSsot };
 }
 
 function inspectDOM() {
@@ -129,8 +166,9 @@ async function visualAudit() {
   const { preview } = await import("vite");
   const acts = ["red-coast", "three-suns", "surface-sky", "droplet-qcd", "dark-forest",
     "photoid-time", "geometry-cosmos", "dimensions", "pocket-universe", "redemption-time"];
+  const sceneProfiles = JSON.parse(read("src/data/scene-profiles.v1.json"));
   report.geometry = chimneyAudit();
-  if (!report.geometry.ok) report.warnings.push("Act 09 chimney and smoke coordinates do not match");
+  if (!report.geometry.ok) report.failures.push("Act 09 pocket-647.v1.json layout SSOT mismatch");
   const jobs = acts.map((act, i) => ({ act, label: `${String(i + 1).padStart(2, "0")} ${act}`, width: 1280, height: 720, extraQuery: "", fileBase: act }));
   jobs.push(
     { act: "dimensions", label: "08b flatten2d", width: 1280, height: 720, extraQuery: "&dim=flatten2d&flatten=0.48", fileBase: "dimensions-flatten2d", sheetExclude: true },
@@ -163,22 +201,64 @@ async function visualAudit() {
           }
         }
         if (width !== 1440) {
-          // Let async Draco GLB decoding finish so no cell ever captures a fallback primitive.
-          row.audit = await page.evaluate(async (actName) => {
+          // Let async Draco GLB decoding and scene diagnostics settle so no cell captures a fallback primitive.
+          const settled = await page.evaluate(async (actName) => {
             const geometries = () => window.__EPHEMERIS_AUDIT__?.geometries ?? 0;
             const hasGlb = (sub) =>
               window.__EPHEMERIS_OBS__?.().assets?.loadedModels?.some((m) => m.url.includes(sub)) ?? false;
+            const isReady = () => Boolean(window.__EPHEMERIS_AUDIT__?.ready);
             const until = async (pred, budgetMs) => {
               const deadline = performance.now() + budgetMs;
               while (!pred() && performance.now() < deadline) {
                 await new Promise(resolve => setTimeout(resolve, 50));
               }
             };
-            await until(() => geometries() >= 14, 8000);
-            if (actName === "pocket-universe") await until(() => hasGlb("pocket_universe_647"), 8000);
+            await until(() => geometries() >= 14 && isReady(), 8000);
+            if (actName === "pocket-universe") await until(() => hasGlb("pocket_universe_647") && isReady(), 8000);
             await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
-            return window.__EPHEMERIS_AUDIT__ ?? null;
-          }, act) ?? row.audit;
+            return {
+              audit: window.__EPHEMERIS_AUDIT__ ?? null,
+              trace: window.__EPHEMERIS_TRACE__?.() ?? null,
+            };
+          }, act);
+          if (settled?.audit) row.audit = settled.audit;
+          if (settled?.trace) row.traceCounters = settled.trace.counters;
+          // Deep per-scene diagnostic & trace invariants (zero silent fallbacks / zero dropped spans)
+          if (clean) {
+            const diag = row.audit?.diagnostics;
+            if (!diag) {
+              report.failures.push(`${label}: missing scene diagnostics`);
+            } else {
+              const failedInvs = (diag.invariants ?? []).filter(inv => !inv.ok && inv.severity === "error");
+              for (const inv of failedInvs) {
+                report.failures.push(`${label}: invariant ${inv.id} failed (actual=${inv.actual}, expected=${inv.expected})`);
+              }
+              if (act === "pocket-universe" && diag.layoutHash !== report.geometry.layoutHash) {
+                report.failures.push(`${label}: layoutHash mismatch runtime=${diag.layoutHash} vs ssot=${report.geometry.layoutHash}`);
+              }
+              if (diag.assets?.fallbackActive) {
+                report.failures.push(`${label}: sticky fallback active after settle`);
+              }
+            }
+            if ((row.traceCounters?.dropped ?? 0) > 0) {
+              report.failures.push(`${label}: trace ring dropped ${row.traceCounters.dropped} spans`);
+            }
+            if ((row.audit?.drawCalls ?? 0) <= 0 || (row.audit?.triangles ?? 0) <= 0) {
+              report.failures.push(`${label}: zero rendered drawCalls/triangles`);
+            }
+            const budget = sceneProfiles.acts?.[act]?.budgets;
+            if (budget && row.audit) {
+              if (row.audit.drawCalls > budget.drawCallsMax) {
+                report.warnings.push(`${label}: drawCalls ${row.audit.drawCalls} > budget ${budget.drawCallsMax}`);
+              }
+              if (row.audit.triangles > budget.trianglesMax) {
+                report.warnings.push(`${label}: triangles ${row.audit.triangles} > budget ${budget.trianglesMax}`);
+              }
+              if (row.audit.textures > budget.texturesMax) {
+                report.warnings.push(`${label}: textures ${row.audit.textures} > budget ${budget.texturesMax}`);
+              }
+            }
+          }
           row.screenshot = `${out}/${fileBase}.png`;
           await page.screenshot({ path: row.screenshot, timeout: 90000 });
         }
@@ -202,6 +282,77 @@ async function visualAudit() {
       Object.assign(row, metrics[i]);
       if (row.nearBlackPct > 0.995 || row.meanLuma < 0.002) report.failures.push(`${row.label}: blank screen`);
     });
+    // Multi-act lifecycle & GPU resource stability trace check (step across all 10 acts in one live page)
+    const switchPage = await browser.newPage({ viewport: { width: 1280, height: 720 } });
+    const switchErrors = [];
+    switchPage.on("pageerror", e => switchErrors.push(e.message));
+    try {
+      const transitions = [];
+      await switchPage.goto(`${base}/?testMode=1&t=2.5&act=red-coast`, { waitUntil: "networkidle", timeout: 90000 });
+      const seenActs = new Set();
+      const firstSnap = await switchPage.evaluate(() => window.__EPHEMERIS_AUDIT__ ?? null);
+      if (firstSnap?.act) {
+        seenActs.add(firstSnap.act);
+        transitions.push({
+          act: firstSnap.act,
+          geometries: firstSnap.geometries,
+          textures: firstSnap.textures,
+          invariantsFailed: typeof firstSnap.invariantsFailed === "number" ? firstSnap.invariantsFailed : -1,
+        });
+      }
+      for (let step = 0; step < 9; step++) {
+        const expectedAct = acts[step + 1];
+        await switchPage.keyboard.press("ArrowRight");
+        await switchPage.waitForFunction(
+          (target) => {
+            const a = window.__EPHEMERIS_AUDIT__;
+            return Boolean(a && a.act === target && a.ready === true);
+          },
+          expectedAct,
+          { timeout: 8000 },
+        ).catch(() => {});
+        const snap = await switchPage.evaluate(() => window.__EPHEMERIS_AUDIT__ ?? null);
+        if (snap?.act) {
+          seenActs.add(snap.act);
+          transitions.push({
+            act: snap.act,
+            geometries: snap.geometries,
+            textures: snap.textures,
+            invariantsFailed: typeof snap.invariantsFailed === "number" ? snap.invariantsFailed : -1,
+          });
+        }
+      }
+      const fullTrace = await switchPage.evaluate(() => window.__EPHEMERIS_TRACE__?.() ?? null);
+      report.lifecycleTrace = {
+        visitedActs: [...seenActs],
+        transitions,
+        counters: fullTrace?.counters ?? null,
+        drs: fullTrace?.drs ?? null,
+      };
+      if (!fullTrace) {
+        report.failures.push("lifecycleTrace: window.__EPHEMERIS_TRACE__ missing");
+      } else {
+        if (fullTrace.counters.dropped > 0) {
+          report.failures.push(`lifecycleTrace: dropped=${fullTrace.counters.dropped}`);
+        }
+        if (fullTrace.counters.errorCount > 0) {
+          report.failures.push(`lifecycleTrace: errorCount=${fullTrace.counters.errorCount}`);
+        }
+        if ((fullTrace.counters.byKind["act:enter"] ?? 0) < 10) {
+          report.failures.push(`lifecycleTrace: expected >= 10 act:enter spans (got ${fullTrace.counters.byKind["act:enter"]})`);
+        }
+        if (seenActs.size !== 10) {
+          report.failures.push(`lifecycleTrace: expected all 10 acts visited (got ${seenActs.size})`);
+        }
+        const badTransition = transitions.find(t => t.invariantsFailed !== 0);
+        if (badTransition) {
+          report.failures.push(`lifecycleTrace: transition to ${badTransition.act} reported invariantsFailed=${badTransition.invariantsFailed}`);
+        }
+      }
+      for (const err of switchErrors) report.failures.push(`lifecycleTrace: ${err}`);
+    } finally {
+      await switchPage.close();
+    }
   } finally {
     await browser?.close();
     await server.close();

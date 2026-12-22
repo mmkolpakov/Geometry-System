@@ -13,6 +13,11 @@ import { OutputPass } from "three/addons/postprocessing/OutputPass.js";
 import { FXAAShader } from "three/addons/shaders/FXAAShader.js";
 import { kelvinToLinearRgb } from "../domain/blackbody";
 import {
+  applyEnvironmentOverride,
+  getActCameraPreset,
+} from "../data/sceneProfiles";
+import { runtimeTrace } from "./tracing/traceRing";
+import {
   ACT_ORDER,
   useObservatoryStore,
   type ActId,
@@ -55,7 +60,7 @@ const MAX_DPR = 1.5;
 const PASSIVE_LISTENER: AddEventListenerOptions = { passive: true };
 /** removeEventListener only honours `capture`; this matches the passive registrations above. */
 const PASSIVE_REMOVE: EventListenerOptions = { capture: false };
-const APP_VERSION = "33.30.0";
+const APP_VERSION = "33.31.0";
 const MAX_RENDER_PIXELS_HW = 2_600_000;
 const MAX_RENDER_PIXELS_SW = 1_200_000;
 const FRAME_RING_LEN = 60;
@@ -139,6 +144,11 @@ export class ObservatoryEngine {
 
   private lastAct: ActId;
   private lastTruthOverlay = false;
+  private lastConfigRevision = useObservatoryStore.getState().configRevision;
+  private lastAudioTheme = useObservatoryStore.getState().audioTheme;
+  private activeProfileSource: "bundled" | "imported" = "bundled";
+  private actEnterGeometries = 0;
+  private actEnterTextures = 0;
   private currentEnvPreset: "cosmic" | "pastoral" = "cosmic";
   private lastCamReset = 0;
   private lastFlyTo = 0;
@@ -437,6 +447,7 @@ export class ObservatoryEngine {
         configurable: true,
         get: () => this.buildPerfSnapshot(),
       });
+      window.__EPHEMERIS_TRACE__ = (opts) => runtimeTrace.snapshot(opts);
     }
     if (typeof window !== "undefined") {
       window.__EPHEMERIS_CAMERA_ORBIT__ = (dThetaRad: number, dPhiRad = 0) => {
@@ -534,6 +545,7 @@ export class ObservatoryEngine {
       this.adaptiveDprScale = ADAPTIVE_DPR_STEPS[index + 1];
       this.lastAdaptiveStepMs = nowMs;
       this.resizeDirty = true;
+      runtimeTrace.recordDrsStep(this.adaptiveDprScale, p90);
     } else if (
       p90 < 17.5 &&
       this.adaptiveDprScale < 1.0 &&
@@ -543,6 +555,7 @@ export class ObservatoryEngine {
       this.adaptiveDprScale = ADAPTIVE_DPR_STEPS[index - 1];
       this.lastAdaptiveStepMs = nowMs;
       this.resizeDirty = true;
+      runtimeTrace.recordDrsStep(this.adaptiveDprScale, p90);
     }
   }
 
@@ -572,9 +585,33 @@ export class ObservatoryEngine {
   private buildAuditSnapshot() {
     const info = this.renderer.info;
     const target = this.cameraRig.controls.target;
+    const state = useObservatoryStore.getState();
+    const ctrl = this.controllers.get(state.act);
+    let diagnostics = null;
+    let invariantsFailed = 0;
+    let ready = Boolean(ctrl);
+    if (ctrl?.getDiagnostics) {
+      try {
+        diagnostics = ctrl.getDiagnostics(state);
+        ready = diagnostics.ready;
+        invariantsFailed = diagnostics.invariants.filter(
+          (inv) => !inv.ok && inv.severity === "error",
+        ).length;
+      } catch (err) {
+        runtimeTrace.emit({
+          kind: "error",
+          act: state.act,
+          label: "scene:getDiagnostics",
+          ok: false,
+          detail: err instanceof Error ? err.message : String(err),
+        });
+        ready = false;
+        invariantsFailed = 1;
+      }
+    }
     return {
       version: APP_VERSION,
-      act: useObservatoryStore.getState().act,
+      act: state.act,
       drawCalls: this.lastSceneDrawCalls || info.render.calls,
       triangles: this.lastSceneTriangles || info.render.triangles,
       geometries: info.memory.geometries,
@@ -582,6 +619,11 @@ export class ObservatoryEngine {
       cameraPos: [Number(this.camera.position.x.toFixed(3)), Number(this.camera.position.y.toFixed(3)), Number(this.camera.position.z.toFixed(3))] as [number, number, number],
       cameraTarget: [Number(target.x.toFixed(3)), Number(target.y.toFixed(3)), Number(target.z.toFixed(3))] as [number, number, number],
       visibleLabelCount: this.frameLabels.filter((label) => label.visible !== false).length,
+      ready,
+      diagnostics,
+      invariantsFailed,
+      traceCounters: runtimeTrace.getCounters(),
+      profileSource: this.activeProfileSource,
     };
   }
 
@@ -744,12 +786,20 @@ export class ObservatoryEngine {
       return Promise.resolve(this.registerController(act, syncCtrl));
     }
 
+    const loadStart = performance.now();
     const promise = SCENE_LOADERS[act](this.ctx)
       .then((ctrl) => {
         if (this.disposed) {
           ctrl.dispose(this.ctx);
           return ctrl;
         }
+        runtimeTrace.emit({
+          kind: "act:load",
+          act,
+          label: "lazy-chunk",
+          durationMs: performance.now() - loadStart,
+          ok: true,
+        });
         return this.registerController(act, ctrl);
       })
       .finally(() => {
@@ -805,7 +855,9 @@ export class ObservatoryEngine {
     active: ISceneController,
     state: ObservatoryState,
   ): void {
-    const env = active.getEnvironment?.(state) ?? {};
+    const baseEnv = active.getEnvironment?.(state) ?? {};
+    const { env, source } = applyEnvironmentOverride(act, baseEnv, state.customSceneProfiles);
+    this.activeProfileSource = source;
     if (this.ambientStars) {
       this.ambientStars.visible = env.showAmbientStars ?? true;
       this.ambientStars.geometry.setDrawRange(0, act === "dark-forest" ? Infinity : 2800);
@@ -831,6 +883,16 @@ export class ObservatoryEngine {
     this.scene.fog = env.fog ?? null;
   }
 
+  private resolveActiveCameraPreset(
+    act: ActId,
+    active: ISceneController,
+    state: ObservatoryState,
+  ) {
+    return state.customSceneProfiles?.[act]?.camera
+      ? getActCameraPreset(act, state.customSceneProfiles)
+      : active.camera;
+  }
+
   private applyActiveEnvironment(
     act: ActId,
     active: ISceneController,
@@ -843,8 +905,18 @@ export class ObservatoryEngine {
     const state = useObservatoryStore.getState();
     this.applyEnvironmentOnly(act, active, state);
 
-    this.cameraRig.applyPreset(active.camera, instantCamera);
+    this.cameraRig.applyPreset(this.resolveActiveCameraPreset(act, active, state), instantCamera);
     active.onEnter?.(this.ctx, state);
+    const mem = this.renderer.info.memory;
+    this.actEnterGeometries = mem.geometries;
+    this.actEnterTextures = mem.textures;
+    runtimeTrace.emit({
+      kind: "act:enter",
+      act,
+      label: instantCamera ? "initial" : "switch",
+      ok: true,
+      detail: `profile=${this.activeProfileSource},geo=${mem.geometries},tex=${mem.textures}`,
+    });
     this.scheduleNeighborPreload(act);
   }
 
@@ -1218,6 +1290,13 @@ export class ObservatoryEngine {
   private onContextLost = (e: Event): void => {
     e.preventDefault();
     this.contextLost = true;
+    runtimeTrace.emit({
+      kind: "error",
+      act: this.lastAct,
+      label: "webglcontextlost",
+      ok: false,
+      detail: "WebGL context lost",
+    });
   };
 
   private onContextRestored = (): void => {
@@ -1283,9 +1362,52 @@ export class ObservatoryEngine {
     }
 
     if (state.act !== this.lastAct) {
-      this.controllers.get(this.lastAct)?.onExit?.(this.ctx);
+      const prevAct = this.lastAct;
+      const memBefore = this.renderer.info.memory;
+      this.controllers.get(prevAct)?.onExit?.(this.ctx);
+      const memAfter = this.renderer.info.memory;
+      runtimeTrace.emit({
+        kind: "act:exit",
+        act: prevAct,
+        label: `to:${state.act}`,
+        ok: true,
+        geometriesDelta: memAfter.geometries - this.actEnterGeometries,
+        texturesDelta: memAfter.textures - this.actEnterTextures,
+        detail: `geo=${memBefore.geometries}->${memAfter.geometries},tex=${memBefore.textures}->${memAfter.textures}`,
+      });
       this.lastAct = state.act;
       this.activateAct(state.act, false);
+    }
+    if (state.audioTheme !== this.lastAudioTheme) {
+      const prevTheme = this.lastAudioTheme;
+      this.lastAudioTheme = state.audioTheme;
+      runtimeTrace.emit({
+        kind: "audio:switch",
+        act: state.act,
+        label: state.audioTheme,
+        ok: true,
+        detail: `from=${prevTheme}`,
+      });
+    }
+    if (state.configRevision !== this.lastConfigRevision) {
+      this.lastConfigRevision = state.configRevision;
+      const activeCtrl = this.controllers.get(state.act);
+      if (activeCtrl) {
+        this.applyEnvironmentOnly(state.act, activeCtrl, state);
+        if (state.customSceneProfiles?.[state.act]?.camera && !xrPresenting) {
+          this.cameraRig.applyPreset(
+            this.resolveActiveCameraPreset(state.act, activeCtrl, state),
+            false,
+          );
+        }
+      }
+      runtimeTrace.emit({
+        kind: "config:apply",
+        act: state.act,
+        label: state.importProvenance?.importerId ?? "canonical-reset",
+        ok: true,
+        detail: `rev=${state.configRevision},profile=${this.activeProfileSource}`,
+      });
     }
     if (state.truthOverlay !== this.lastTruthOverlay) {
       this.lastTruthOverlay = state.truthOverlay;
@@ -1297,7 +1419,10 @@ export class ObservatoryEngine {
       if (resetTarget) {
         this.lastCamReset = state.cameraResetCounter;
         if (!xrPresenting) {
-          this.cameraRig.applyPreset(resetTarget.camera, false);
+          this.cameraRig.applyPreset(
+            this.resolveActiveCameraPreset(state.act, resetTarget, state),
+            false,
+          );
         }
       }
     }
@@ -1323,6 +1448,13 @@ export class ObservatoryEngine {
       try {
         active.update(dt, this.elapsedSec, state, this.ctx, labels);
       } catch (err) {
+        runtimeTrace.emit({
+          kind: "error",
+          act: state.act,
+          label: "scene:update",
+          ok: false,
+          detail: err instanceof Error ? err.message : String(err),
+        });
         console.warn(`[Ephemeris] Scene update error in "${state.act}":`, err);
       }
       if (!xrPresenting) {
@@ -1540,6 +1672,7 @@ export class ObservatoryEngine {
     if (typeof window !== "undefined") {
       delete window.__EPHEMERIS_CAMERA_ORBIT__;
       delete window.__EPHEMERIS_SETTLE_CAMERA__;
+      delete window.__EPHEMERIS_TRACE__;
       Reflect.deleteProperty(window, "__EPHEMERIS_PERF__");
     }
     this.cancelPendingPreload();

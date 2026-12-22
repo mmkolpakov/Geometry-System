@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { getActCameraPreset } from "../data/sceneProfiles";
 import { COMET_SPECS, heliocentricKeplerPositionAu } from "../domain/systems";
 import { COMET_TAIL_FRAGMENT } from "./shaders";
 import solarSrc from "./scenes/SolarSystemScene.ts?raw";
@@ -56,9 +57,7 @@ describe("v26.0.0 Lighting, Battle Fleet, Act 04 Fix, JPL Comets & Cosmic Rebirt
   });
 
   it("fixes Act 04 Droplet camera-angle artifacts (no duplicate rim shell, tail clearance, analytical mirror)", () => {
-    const nearMatch = dropSrc.match(/near:\s*([\d.]+)/);
-    expect(nearMatch).toBeTruthy();
-    expect(Number(nearMatch![1])).toBeGreaterThanOrEqual(0.12);
+    expect(getActCameraPreset("droplet-qcd").near ?? 0).toBeGreaterThanOrEqual(0.12);
     expect(dropSrc).not.toContain("dropletRimHeroRoot");
     expect(dropSrc).not.toContain("dropletRimMesh");
     const tailXMatch = dropSrc.match(/this\.dropletTail\.position\.x\s*=\s*(-[\d.]+)/);

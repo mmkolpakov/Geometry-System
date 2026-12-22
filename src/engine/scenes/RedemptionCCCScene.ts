@@ -16,11 +16,16 @@ import {
   createAtmosphereRimMaterial,
 } from "../shaders";
 import { GLSL_FBM_3D, GLSL_SAFE_MATH } from "../shaders/common";
+import {
+  getActCameraPreset,
+  getActEnvironmentBase,
+} from "../../data/sceneProfiles";
 import type {
   ActEnvironmentConfig,
   CameraPreset,
   EngineContext,
   ISceneController,
+  SceneDiagnostics,
   ScreenLabel,
 } from "../types";
 
@@ -101,15 +106,7 @@ const PLANET_BLUE_CLOUDS_FRAGMENT = /* glsl */ `
 export class RedemptionCCCScene implements ISceneController {
   readonly actId = "redemption-time" as const;
   readonly group = new THREE.Group();
-  readonly camera: CameraPreset = {
-    pos: [1.2, 3.6, 8.2],
-    target: [0, 0, 0],
-    fov: 44,
-    near: 0.1,
-    far: 1400,
-    minDistance: 0.25,
-    maxDistance: 85,
-  };
+  readonly camera: CameraPreset = getActCameraPreset("redemption-time");
 
   private cyGroup = new THREE.Group();
   private cyMesh: THREE.Mesh;
@@ -618,19 +615,7 @@ export class RedemptionCCCScene implements ISceneController {
   }
 
   getEnvironment(): ActEnvironmentConfig {
-    return {
-      selfLit: false,
-      ambientIntensity: 0.12,
-      keyIntensity: 0.95,
-      environmentIntensity: 0.28,
-      showAmbientStars: true,
-      showMilkyWay: true,
-      bloomStrength: 0.34,
-      bloomThreshold: 1.16,
-      toneMappingExposure: 0.90,
-      shadowMapEnabled: false,
-      fog: null,
-    };
+    return getActEnvironmentBase("redemption-time");
   }
 
   private updateCalabiYauInPlace(alpha: number): void {
@@ -804,6 +789,53 @@ export class RedemptionCCCScene implements ISceneController {
 
   onResize(dpr: number): void {
     this.cosmicWebMat.uniforms.uPixelRatio.value = Math.min(dpr, 2);
+  }
+
+  getDiagnostics(state: ObservatoryState): SceneDiagnostics {
+    const viewValid =
+      state.act10View === "calabi-yau" ||
+      state.act10View === "compactification" ||
+      state.act10View === "ccc-aeons";
+    const cccFinite =
+      Number.isFinite(state.cccProgress) &&
+      state.cccProgress >= 0 &&
+      state.cccProgress <= 1;
+    const pbRadius = this.planetBlueGroup.position.length();
+    return {
+      actId: this.actId,
+      ready: viewValid && cccFinite && Number.isFinite(pbRadius),
+      metrics: {
+        act10View: state.act10View,
+        cyPatchCount: PATCH_COUNT,
+        cyVertexCount: SURF_VERT_COUNT,
+        cccProgress: Number(state.cccProgress.toFixed(3)),
+        calabiYauAlpha: Number(state.calabiYauAlpha.toFixed(3)),
+        planetBlueRadius: Number(pbRadius.toFixed(3)),
+      },
+      invariants: [
+        {
+          id: "redemption.valid_view",
+          ok: viewValid,
+          actual: state.act10View,
+          expected: "calabi-yau | compactification | ccc-aeons",
+          severity: "error",
+        },
+        {
+          id: "redemption.cy_patch_count",
+          ok: PATCH_COUNT === 25,
+          actual: PATCH_COUNT,
+          expected: "=== 25 Fermat quintic patches",
+          severity: "error",
+        },
+        {
+          id: "redemption.ccc_progress_in_range",
+          ok: cccFinite,
+          actual: Number(state.cccProgress.toFixed(3)),
+          expected: "finite in [0, 1]",
+          severity: "error",
+        },
+      ],
+    };
   }
 
   dispose(ctx: EngineContext): void {

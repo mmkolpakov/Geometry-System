@@ -8,6 +8,7 @@ import * as THREE from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { mulberry32 } from "../domain/random";
 import { disposeObjectTree } from "./gpuDispose";
+import { runtimeTrace } from "./tracing/traceRing";
 import {
   createEarthCityLightsTexture,
   createEarthCloudsTexture,
@@ -835,12 +836,21 @@ export class EngineAssetRegistry {
             }
             this.glbTemplates.push(wrapper);
             this.loadedGlbUrls.add(url);
+            const loadMs = Math.round(performance.now() - startMs);
             this.loadedModels.set(url, {
               url,
               primitives: meshInfos.length,
               remastered: isRemasteredAsset,
               fallbackUsed: false,
-              loadMs: Math.round(performance.now() - startMs),
+              loadMs,
+            });
+            runtimeTrace.emit({
+              kind: "asset:glb",
+              act: "",
+              label: url,
+              durationMs: loadMs,
+              ok: true,
+              detail: `primitives=${meshInfos.length},remastered=${isRemasteredAsset}`,
             });
             (globalThis as { __EPHEMERIS_GLBS__?: string[] }).__EPHEMERIS_GLBS__ = Array.from(
               this.loadedGlbUrls,
@@ -859,6 +869,14 @@ export class EngineAssetRegistry {
       })().catch((err) => {
         this.glbTemplatePromises.delete(cacheKey);
         this.failedModels.add(url);
+        runtimeTrace.emit({
+          kind: "asset:fallback",
+          act: "",
+          label: url,
+          durationMs: Math.round(performance.now() - startMs),
+          ok: false,
+          detail: err instanceof Error ? err.message : String(err),
+        });
         console.warn(`[Ephemeris] Failed to load GLB "${url}":`, err);
         return null;
       });

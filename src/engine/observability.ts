@@ -4,6 +4,8 @@
  */
 
 import type { AssetTelemetrySnapshot } from "./assetRegistry";
+import type { SceneDiagnostics } from "./types";
+import type { TraceCounters, TraceQueryOptions, TraceSnapshot } from "./tracing/traceRing";
 
 export interface DomClarityMetrics {
   katexCount: number;
@@ -171,11 +173,24 @@ export function collectDomClarityMetrics(): DomClarityMetrics {
 declare global {
   interface Window {
     __EPHEMERIS_OBS__?: () => EphemerisObsSnapshot;
+    __EPHEMERIS_TRACE__?: (opts?: TraceQueryOptions) => TraceSnapshot;
     __EPHEMERIS_CAMERA_ORBIT__?: (dThetaRad: number, dPhiRad?: number) => void;
     __EPHEMERIS_SETTLE_CAMERA__?: () => void;
     readonly __EPHEMERIS_AUDIT__?: {
-      version: string; act: string; drawCalls: number; triangles: number; geometries: number; textures: number;
-      cameraPos: [number, number, number]; cameraTarget: [number, number, number]; visibleLabelCount: number;
+      version: string;
+      act: string;
+      drawCalls: number;
+      triangles: number;
+      geometries: number;
+      textures: number;
+      cameraPos: [number, number, number];
+      cameraTarget: [number, number, number];
+      visibleLabelCount: number;
+      ready?: boolean;
+      diagnostics?: SceneDiagnostics | null;
+      invariantsFailed?: number;
+      traceCounters?: TraceCounters;
+      profileSource?: "bundled" | "imported";
     };
     /** Lazy render telemetry getter: zero per-frame allocation, fresh on every read. */
     readonly __EPHEMERIS_PERF__?: {

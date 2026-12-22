@@ -10,11 +10,16 @@ import { kelvinToLinearRgb } from "../../domain/blackbody";
 import { SYSTEM_DURATION, systemSnapshot } from "../../domain/systems";
 import { useObservatoryStore, type ObservatoryState } from "../../state/observatoryStore";
 import { createWaveShellMaterial } from "../shaders/factories";
+import {
+  getActCameraPreset,
+  getActEnvironmentBase,
+} from "../../data/sceneProfiles";
 import type {
   ActEnvironmentConfig,
   CameraPreset,
   EngineContext,
   ISceneController,
+  SceneDiagnostics,
   ScreenLabel,
 } from "../types";
 import type { SolarEraStructures } from "./solar/SolarEraStructures";
@@ -31,15 +36,7 @@ import {
 export class SolarSystemScene implements ISceneController {
   readonly actId = "red-coast" as const;
   readonly group = new THREE.Group();
-  readonly camera: CameraPreset = {
-    pos: [0, 7.8, 14.6],
-    target: [0, 0, 0],
-    fov: 44,
-    near: 0.02,
-    far: 1800,
-    minDistance: 0.05,
-    maxDistance: 260,
-  };
+  readonly camera: CameraPreset = getActCameraPreset("red-coast");
 
   private readonly targets = new Map<string, TargetEntry>();
   private readonly planets: SolarPlanetBuilder;
@@ -137,19 +134,7 @@ export class SolarSystemScene implements ISceneController {
   }
 
   getEnvironment(): ActEnvironmentConfig {
-    return {
-      selfLit: true,
-      ambientIntensity: 0.045,
-      keyIntensity: 0,
-      environmentIntensity: 0.18,
-      showAmbientStars: true,
-      showMilkyWay: true,
-      bloomStrength: 0.34,
-      bloomThreshold: 1.02,
-      toneMappingExposure: 0.98,
-      shadowMapEnabled: false,
-      fog: null,
-    };
+    return getActEnvironmentBase("red-coast");
   }
 
   private ensureErasLoaded(): void {
@@ -514,6 +499,59 @@ export class SolarSystemScene implements ISceneController {
       this.eras,
       labelsOut,
     );
+  }
+
+  getDiagnostics(state: ObservatoryState): SceneDiagnostics {
+    const planetCount = this.planets.planetRoots.size;
+    const targetCount = this.targets.size;
+    const finiteYear = Number.isFinite(this.localSolarYears);
+    const validEra =
+      state.solarEra === "real-2026" ||
+      state.solarEra === "crisis-deterrence" ||
+      state.solarEra === "bunker-era";
+    const invariants: SceneDiagnostics["invariants"] = [
+      {
+        id: "solar.planets_loaded",
+        ok: planetCount >= 8,
+        actual: planetCount,
+        expected: ">= 8 planets",
+        severity: "error",
+      },
+      {
+        id: "solar.targets_registered",
+        ok: targetCount >= 10,
+        actual: targetCount,
+        expected: ">= 10 selectable targets",
+        severity: "error",
+      },
+      {
+        id: "solar.finite_year",
+        ok: finiteYear,
+        actual: Number(this.localSolarYears.toFixed(3)),
+        expected: "finite simulation year",
+        severity: "error",
+      },
+      {
+        id: "solar.valid_era",
+        ok: validEra,
+        actual: state.solarEra,
+        expected: "real-2026 | crisis-deterrence | bunker-era",
+        severity: "error",
+      },
+    ];
+    return {
+      actId: this.actId,
+      ready: !this.disposed && planetCount >= 8,
+      metrics: {
+        planetCount,
+        targetCount,
+        solarEra: state.solarEra,
+        solarYears: Number(this.localSolarYears.toFixed(3)),
+        physicalScale: state.solarPhysicalScale,
+        erasLoaded: Boolean(this.eras),
+      },
+      invariants,
+    };
   }
 
   dispose(ctx: EngineContext): void {

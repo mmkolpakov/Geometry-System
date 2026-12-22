@@ -110,4 +110,40 @@ describe("Industry-standard configuration importers & extension registry", () =>
     expect(safeBundle.ok).toBe(true);
     expect(({} as Record<string, unknown>).polluted).toBeUndefined();
   });
+
+  it("round-trips declarative sceneProfiles overrides with safe scalar clamping", () => {
+    const exported = exportObservatoryConfigV1({
+      name: "Cinema Look Pack",
+      sceneProfiles: {
+        "red-coast": {
+          camera: { pos: [0, 9, 18], target: [0, 0, 0], fov: 40 },
+          environment: { selfLit: true, bloomStrength: 0.42, toneMappingExposure: 1.04 },
+        },
+      },
+    });
+    const reimported = ephemerisBundleImporter.parse(exported);
+    expect(reimported.ok).toBe(true);
+    expect(reimported.data?.sceneProfiles?.["red-coast"]?.camera?.fov).toBe(40);
+    expect(reimported.data?.sceneProfiles?.["red-coast"]?.environment?.selfLit).toBe(true);
+    expect(reimported.data?.sceneProfiles?.["red-coast"]?.environment?.bloomStrength).toBeCloseTo(0.42, 3);
+
+    // Out-of-bounds scalars are clamped safely with warnings; unknown act keys are ignored.
+    const clamped = ephemerisBundleImporter.parse(
+      JSON.stringify({
+        schemaVersion: "ephemeris.config.v1",
+        sceneProfiles: {
+          "unknown-act": { camera: { fov: 50 } },
+          "droplet-qcd": {
+            camera: { fov: 300 },
+            environment: { bloomStrength: 99, toneMappingExposure: 0.01 },
+          },
+        },
+      }),
+    );
+    expect(clamped.ok).toBe(true);
+    expect(clamped.warnings.length).toBeGreaterThanOrEqual(4);
+    expect(clamped.data?.sceneProfiles?.["droplet-qcd"]?.camera?.fov).toBe(110);
+    expect(clamped.data?.sceneProfiles?.["droplet-qcd"]?.environment?.bloomStrength).toBe(1.5);
+    expect(clamped.data?.sceneProfiles?.["droplet-qcd"]?.environment?.toneMappingExposure).toBe(0.25);
+  });
 });

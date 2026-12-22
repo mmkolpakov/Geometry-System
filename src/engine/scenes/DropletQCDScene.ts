@@ -31,11 +31,16 @@ import {
   createNuclearPastaModule,
   type NuclearPastaModule,
 } from "./droplet/NuclearPastaModule";
+import {
+  getActCameraPreset,
+  getActEnvironmentBase,
+} from "../../data/sceneProfiles";
 import type {
   ActEnvironmentConfig,
   CameraPreset,
   EngineContext,
   ISceneController,
+  SceneDiagnostics,
   ScreenLabel,
 } from "../types";
 
@@ -46,15 +51,7 @@ const BATTLE_PERIOD = 22;
 export class DropletQCDScene implements ISceneController {
   readonly actId = "droplet-qcd" as const;
   readonly group = new THREE.Group();
-  readonly camera: CameraPreset = {
-    pos: [-2.8, 0.35, 7.2],
-    target: [0.4, -0.35, -8.5],
-    fov: 43,
-    near: 0.15,
-    far: 1600,
-    minDistance: 0.22,
-    maxDistance: 60,
-  };
+  readonly camera: CameraPreset = getActCameraPreset("droplet-qcd");
 
   private exteriorGroup = new THREE.Group();
   private pasta: NuclearPastaModule;
@@ -766,18 +763,7 @@ export class DropletQCDScene implements ISceneController {
   }
 
   getEnvironment(): ActEnvironmentConfig {
-    return {
-      selfLit: true,
-      ambientIntensity: 0.055,
-      keyIntensity: 0,
-      environmentIntensity: 0.66,
-      showAmbientStars: true,
-      showMilkyWay: true,
-      bloomStrength: 0.24,
-      bloomThreshold: 1.05,
-      shadowMapEnabled: false,
-      fog: null,
-    };
+    return getActEnvironmentBase("droplet-qcd");
   }
 
   private charHero(h: number): void {
@@ -1511,6 +1497,59 @@ export class DropletQCDScene implements ISceneController {
   onResize(): void {
     const aspect = this.canvasEl.clientWidth / Math.max(1, this.canvasEl.clientHeight);
     this.camera.fov = Math.max(43, THREE.MathUtils.radToDeg(2 * Math.atan(0.51 / Math.max(0.35, aspect))));
+  }
+
+  getDiagnostics(state: ObservatoryState): SceneDiagnostics {
+    const heroCount = this.fleetHandle.heroGroups.length;
+    const poolHullCount = this.battlePools.reduce((sum, p) => sum + p.hulls.count, 0);
+    const moonCount = this.jupiterMoonEntries.length;
+    const validScenario =
+      state.dropletScenario === "battle" ||
+      state.dropletScenario === "swordholder" ||
+      state.dropletScenario === "inspect";
+    return {
+      actId: this.actId,
+      ready: !this.disposed && heroCount >= 4 && poolHullCount >= 400,
+      metrics: {
+        view: state.dropletView,
+        scenario: state.dropletScenario,
+        heroCount,
+        poolHullCount,
+        moonCount,
+        waypointCount: this.attackWaypoints.length,
+        pastaLogDensity: Number(state.pastaLogDensity.toFixed(2)),
+      },
+      invariants: [
+        {
+          id: "droplet.hero_fleet_count",
+          ok: heroCount === 4,
+          actual: heroCount,
+          expected: "=== 4 flagship hulls",
+          severity: "error",
+        },
+        {
+          id: "droplet.pool_hull_count",
+          ok: poolHullCount >= 400,
+          actual: poolHullCount,
+          expected: ">= 400 instanced warship hulls",
+          severity: "error",
+        },
+        {
+          id: "droplet.galilean_moons",
+          ok: moonCount === 4,
+          actual: moonCount,
+          expected: "=== 4 Galilean moons",
+          severity: "error",
+        },
+        {
+          id: "droplet.valid_scenario",
+          ok: validScenario,
+          actual: state.dropletScenario,
+          expected: "battle | swordholder | inspect",
+          severity: "error",
+        },
+      ],
+    };
   }
 
   dispose(ctx: EngineContext): void {

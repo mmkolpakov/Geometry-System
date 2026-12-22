@@ -161,6 +161,7 @@ export function ObservatoryLabModal({
       customOrbitals: s.customOrbitals,
       customTripleSystem: s.customTripleSystem,
       customMissions: s.customMissions,
+      customSceneProfiles: s.customSceneProfiles,
       importProvenance: s.importProvenance,
       omegaM: s.omegaM,
       omegaL: s.omegaL,
@@ -228,6 +229,10 @@ export function ObservatoryLabModal({
         curvatureK: state.curvatureK,
       },
       missions: state.customMissions.length ? state.customMissions : undefined,
+      sceneProfiles:
+        Object.keys(state.customSceneProfiles).length > 0
+          ? state.customSceneProfiles
+          : undefined,
     });
     const blob = new Blob([json], { type: "application/json" });
     const url = URL.createObjectURL(blob);

@@ -24,26 +24,23 @@ import {
   VACUUM_JET_FRAGMENT,
   VACUUM_JET_VERTEX,
 } from "../shaders";
+import {
+  getActCameraPreset,
+  getActEnvironmentBase,
+} from "../../data/sceneProfiles";
 import type {
   ActEnvironmentConfig,
   CameraPreset,
   EngineContext,
   ISceneController,
+  SceneDiagnostics,
   ScreenLabel,
 } from "../types";
 
 export class PhotoidTimeScene implements ISceneController {
   readonly actId = "photoid-time" as const;
   readonly group = new THREE.Group();
-  readonly camera: CameraPreset = {
-    pos: [0, 1.85, 5.5],
-    target: [0, 0, 0],
-    fov: 44,
-    near: 0.1,
-    far: 1400,
-    minDistance: 0.25,
-    maxDistance: 65,
-  };
+  readonly camera: CameraPreset = getActCameraPreset("photoid-time");
 
   private starRoot = new THREE.Group();
   private starMesh: THREE.Mesh;
@@ -555,16 +552,7 @@ export class PhotoidTimeScene implements ISceneController {
   }
 
   getEnvironment(): ActEnvironmentConfig {
-    return {
-      selfLit: true,
-      ambientIntensity: 0.16,
-      keyIntensity: 0,
-      showAmbientStars: true,
-      showMilkyWay: true,
-      bloomStrength: 0.24,
-      shadowMapEnabled: false,
-      fog: null,
-    };
+    return getActEnvironmentBase("photoid-time");
   }
 
   update(
@@ -824,6 +812,52 @@ export class PhotoidTimeScene implements ISceneController {
 
   onResize(dpr: number): void {
     this.debrisMat.uniforms.uPixelRatio.value = Math.min(dpr, 2);
+  }
+
+  getDiagnostics(state: ObservatoryState): SceneDiagnostics {
+    const modeValid = state.photoidMode === "strike" || state.photoidMode === "dilation";
+    const impact = computePhotoidImpact(state.photoidMassExp, state.photoidSpeedNines);
+    const dilation = computeTimeDilation(state.dilationSpeedNines, state.dilationRsRatio);
+    const exclusiveRoot = this.starRoot.visible !== this.dilationRoot.visible;
+    return {
+      actId: this.actId,
+      ready: !this.disposed && modeValid && exclusiveRoot,
+      metrics: {
+        photoidMode: state.photoidMode,
+        gamma: Number.isFinite(impact.gamma) ? Number(impact.gamma.toExponential(2)) : -1,
+        kineticRatio: Number.isFinite(impact.ratioToSunBinding)
+          ? Number(impact.ratioToSunBinding.toExponential(2))
+          : -1,
+        properTimeRate: Number.isFinite(dilation.properTimeRate)
+          ? Number(dilation.properTimeRate.toExponential(3))
+          : -1,
+        starVisible: this.starRoot.visible,
+        dilationVisible: this.dilationRoot.visible,
+      },
+      invariants: [
+        {
+          id: "photoid.valid_mode",
+          ok: modeValid,
+          actual: state.photoidMode,
+          expected: "strike | dilation",
+          severity: "error",
+        },
+        {
+          id: "photoid.exclusive_mode_groups",
+          ok: exclusiveRoot,
+          actual: `${this.starRoot.visible}/${this.dilationRoot.visible}`,
+          expected: "exactly one of starRoot/dilationRoot visible",
+          severity: "error",
+        },
+        {
+          id: "photoid.finite_relativity",
+          ok: Number.isFinite(impact.gamma) && Number.isFinite(dilation.properTimeRate),
+          actual: Number.isFinite(impact.gamma) && Number.isFinite(dilation.properTimeRate),
+          expected: "finite Lorentz & Schwarzschild factors",
+          severity: "error",
+        },
+      ],
+    };
   }
 
   dispose(ctx: EngineContext): void {

@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { getActCameraPreset } from "../data/sceneProfiles";
 import surfaceSrc from "./scenes/SurfaceSkyScene.ts?raw";
 import dropSrc from "./scenes/DropletQCDScene.ts?raw";
 import cosmosSrc from "./shaders/cosmos.ts?raw";
@@ -24,7 +25,7 @@ describe("v31.0.0 Act 03 Citadel Remaster & Act 04 360° Defect Elimination", ()
     expect(surfaceSrc).toContain("const gz = 5.5;");
     expect(surfaceSrc).toContain("y: gy + 4.15");
     expect(surfaceSrc).toContain("3.15 * cosS");
-    expect(surfaceSrc).toContain("pos: [0, 2.75, 14.2]");
+    expect(getActCameraPreset("surface-sky").pos).toEqual([0, 2.75, 14.2]);
   });
 
   it("exports single-sided C^2-smooth droplet_strongforce.glb with zero tail pinch", () => {

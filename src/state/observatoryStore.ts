@@ -27,6 +27,7 @@ import type {
   ImportProvenance,
   NormalizedObservatoryImport,
 } from "../domain/importers/types";
+import type { CustomSceneProfileMap } from "../data/sceneProfiles";
 import {
   readEnumStorage,
   readNumberStorage,
@@ -267,6 +268,8 @@ export interface ObservatoryState {
   customOrbitals: OrbitalElement[];
   customTripleSystem: CustomNBodySystem | null;
   customMissions: ClassroomMission[];
+  customSceneProfiles: CustomSceneProfileMap;
+  configRevision: number;
   importProvenance: ImportProvenance | null;
   canonicalLandmarks: LandmarkStar[];
   audioEnabled: boolean;
@@ -759,6 +762,8 @@ export const useObservatoryStore = create<ObservatoryState>((set, get) => ({
   customOrbitals: [],
   customTripleSystem: null,
   customMissions: [],
+  customSceneProfiles: {},
+  configRevision: 0,
   importProvenance: null,
   canonicalLandmarks: [],
   audioEnabled: false,
@@ -980,6 +985,24 @@ export const useObservatoryStore = create<ObservatoryState>((set, get) => ({
           ...imp.missions,
         ];
       }
+      if (imp.sceneProfiles && Object.keys(imp.sceneProfiles).length > 0) {
+        const mergedProfiles = { ...s.customSceneProfiles };
+        for (const [actKey, ov] of Object.entries(imp.sceneProfiles)) {
+          if (!ov) continue;
+          const k = actKey as ActId;
+          const prev = mergedProfiles[k];
+          mergedProfiles[k] = {
+            camera: ov.camera
+              ? { ...prev?.camera, ...ov.camera }
+              : prev?.camera,
+            environment: ov.environment
+              ? { ...prev?.environment, ...ov.environment }
+              : prev?.environment,
+          };
+        }
+        next.customSceneProfiles = mergedProfiles;
+      }
+      next.configRevision = s.configRevision + 1;
       return next;
     }),
   resetCanonicalConfig: () =>
@@ -987,6 +1010,8 @@ export const useObservatoryStore = create<ObservatoryState>((set, get) => ({
       customOrbitals: [],
       customTripleSystem: null,
       customMissions: [],
+      customSceneProfiles: {},
+      configRevision: s.configRevision + 1,
       importProvenance: null,
       landmarks: s.canonicalLandmarks.length ? s.canonicalLandmarks : s.landmarks,
       ...COSMOLOGY_PRESETS["desi-2026"],

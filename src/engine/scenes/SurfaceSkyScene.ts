@@ -25,11 +25,16 @@ import {
   SURFACE_SKY_FRAGMENT,
   SURFACE_SKY_VERTEX,
 } from "../shaders";
+import {
+  getActCameraPreset,
+  getActEnvironmentBase,
+} from "../../data/sceneProfiles";
 import type {
   ActEnvironmentConfig,
   CameraPreset,
   EngineContext,
   ISceneController,
+  SceneDiagnostics,
   ScreenLabel,
 } from "../types";
 
@@ -116,22 +121,7 @@ function terrainHeightAt(x: number, z: number): number {
 export class SurfaceSkyScene implements ISceneController {
   readonly actId = "surface-sky" as const;
   readonly group = new THREE.Group();
-  readonly camera: CameraPreset = {
-    pos: [0, 2.75, 14.2],
-    target: [0, 2.76, 13.95],
-    fov: 54,
-    near: 0.1,
-    far: 420,
-    minDistance: 0.25,
-    maxDistance: 0.25,
-    minPolarAngle: Math.PI * 0.18,
-    maxPolarAngle: Math.PI * 0.97,
-    enablePan: false,
-    zoomMode: "fov",
-    minFov: 14,
-    maxFov: 80,
-    rotateSpeed: 0.85,
-  };
+  readonly camera: CameraPreset = getActCameraPreset("surface-sky");
 
   private readonly fog = new THREE.FogExp2("#bda26c", 0.0092);
   private surfaceLocalTime = 0;
@@ -961,16 +951,7 @@ export class SurfaceSkyScene implements ISceneController {
 
   getEnvironment(): ActEnvironmentConfig {
     return {
-      selfLit: true,
-      ambientIntensity: 0.11,
-      keyIntensity: 0,
-      environmentIntensity: 0.14,
-      showAmbientStars: false,
-      showMilkyWay: false,
-      bloomStrength: 0.17,
-      bloomThreshold: 1.24,
-      toneMappingExposure: 0.98,
-      shadowMapEnabled: true,
+      ...getActEnvironmentBase("surface-sky"),
       fog: this.fog,
     };
   }
@@ -1347,6 +1328,58 @@ export class SurfaceSkyScene implements ISceneController {
 
   onResize(dpr: number): void {
     this.trisolarisStarsMat.uniforms.uPixelRatio.value = Math.min(dpr, 2);
+  }
+
+  getDiagnostics(state: ObservatoryState): SceneDiagnostics {
+    const sky = getLiveSimFrame(state.sim).sky;
+    const sunCount = sky.stars.length;
+    const eqTempK = sky.equilibriumTempK;
+    const validEra =
+      sky.era === "stable" ||
+      sky.era === "scorching" ||
+      sky.era === "frozen";
+    const pendulumCount = this.pendulumGates.length;
+    return {
+      actId: this.actId,
+      ready: !this.disposed && sunCount >= 2 && Number.isFinite(eqTempK),
+      metrics: {
+        era: sky.era,
+        sunCount,
+        equilibriumTempK: Number.isFinite(eqTempK) ? Math.round(eqTempK) : -1,
+        pendulumCount,
+        gaiaSkyLoaded: Boolean(this.trisolarisStarsMesh),
+      },
+      invariants: [
+        {
+          id: "surface.valid_era",
+          ok: validEra,
+          actual: sky.era,
+          expected: "stable | scorching | frozen",
+          severity: "error",
+        },
+        {
+          id: "surface.sun_count",
+          ok: sunCount >= 2,
+          actual: sunCount,
+          expected: ">= 2 visible suns tracked",
+          severity: "error",
+        },
+        {
+          id: "surface.finite_temp",
+          ok: Number.isFinite(eqTempK) && eqTempK > 0,
+          actual: Number.isFinite(eqTempK) ? Math.round(eqTempK) : -1,
+          expected: "> 0 K",
+          severity: "error",
+        },
+        {
+          id: "surface.pendulums_present",
+          ok: pendulumCount > 0,
+          actual: pendulumCount,
+          expected: "> 0 giant pendulums",
+          severity: "error",
+        },
+      ],
+    };
   }
 
   dispose(ctx: EngineContext): void {

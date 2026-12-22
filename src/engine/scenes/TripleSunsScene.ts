@@ -19,11 +19,16 @@ import {
   POTENTIAL_WELL_VERTEX,
   TRISOLARIS_ATMO_FRAGMENT,
 } from "../shaders";
+import {
+  getActCameraPreset,
+  getActEnvironmentBase,
+} from "../../data/sceneProfiles";
 import type {
   ActEnvironmentConfig,
   CameraPreset,
   EngineContext,
   ISceneController,
+  SceneDiagnostics,
   ScreenLabel,
 } from "../types";
 
@@ -59,15 +64,7 @@ function evaluatePotentialY(
 export class TripleSunsScene implements ISceneController {
   readonly actId = "three-suns" as const;
   readonly group = new THREE.Group();
-  readonly camera: CameraPreset = {
-    pos: [0, 6.2, 11.4],
-    target: [0, -0.35, 0],
-    fov: 44,
-    near: 0.1,
-    far: 1400,
-    minDistance: 0.25,
-    maxDistance: 85,
-  };
+  readonly camera: CameraPreset = getActCameraPreset("three-suns");
 
   private tripleMeshes: THREE.Mesh[] = [];
   private tripleCoronas: (THREE.Sprite | null)[] = [];
@@ -305,19 +302,7 @@ export class TripleSunsScene implements ISceneController {
   }
 
   getEnvironment(): ActEnvironmentConfig {
-    return {
-      selfLit: true,
-      ambientIntensity: 0.06,
-      keyIntensity: 0,
-      environmentIntensity: 0.18,
-      showAmbientStars: true,
-      showMilkyWay: true,
-      bloomStrength: 0.44,
-      bloomThreshold: 1.02,
-      toneMappingExposure: 0.94,
-      shadowMapEnabled: false,
-      fog: null,
-    };
+    return getActEnvironmentBase("three-suns");
   }
 
   private resetTrails(): void {
@@ -609,6 +594,73 @@ export class TripleSunsScene implements ISceneController {
         }
       }
     }
+  }
+
+  getDiagnostics(state: ObservatoryState): SceneDiagnostics {
+    const bodies = getLiveSimFrame(state.sim).bodies;
+    const stars = bodies.filter((b) => b.kind === "star");
+    let minStarSep = Number.POSITIVE_INFINITY;
+    let allFinite = true;
+    for (let i = 0; i < bodies.length; i++) {
+      const p = bodies[i].pos;
+      if (!Number.isFinite(p[0]) || !Number.isFinite(p[1]) || !Number.isFinite(p[2])) {
+        allFinite = false;
+      }
+    }
+    for (let i = 0; i < stars.length; i++) {
+      for (let j = i + 1; j < stars.length; j++) {
+        const d = Math.hypot(
+          stars[i].pos[0] - stars[j].pos[0],
+          stars[i].pos[1] - stars[j].pos[1],
+          stars[i].pos[2] - stars[j].pos[2],
+        );
+        if (d < minStarSep) minStarSep = d;
+      }
+    }
+    const safeMinSep = Number.isFinite(minStarSep) ? Number(minStarSep.toFixed(4)) : 0;
+    const energyDrift = state.sim.energyDrift;
+    return {
+      actId: this.actId,
+      ready: stars.length >= 2 && allFinite,
+      metrics: {
+        starCount: stars.length,
+        bodyCount: bodies.length,
+        preset: state.triplePreset,
+        integrator: state.integrator,
+        minStarSeparation: safeMinSep,
+        energyDrift: Number.isFinite(energyDrift) ? Number(energyDrift.toExponential(3)) : -1,
+      },
+      invariants: [
+        {
+          id: "nbody.star_count",
+          ok: stars.length >= 2,
+          actual: stars.length,
+          expected: ">= 2 massive stars",
+          severity: "error",
+        },
+        {
+          id: "nbody.finite_positions",
+          ok: allFinite,
+          actual: allFinite,
+          expected: "all body coordinates finite",
+          severity: "error",
+        },
+        {
+          id: "nbody.positive_separation",
+          ok: safeMinSep > 0,
+          actual: safeMinSep,
+          expected: "> 0",
+          severity: "error",
+        },
+        {
+          id: "nbody.finite_energy",
+          ok: Number.isFinite(state.sim.diagnostics.energy),
+          actual: Number.isFinite(state.sim.diagnostics.energy),
+          expected: "finite Hamiltonian energy",
+          severity: "error",
+        },
+      ],
+    };
   }
 
   dispose(ctx: EngineContext): void {

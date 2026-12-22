@@ -88,11 +88,33 @@ export interface EngineContext {
   disposeTree(root: THREE.Group): void;
 }
 
+export interface SceneInvariant {
+  id: string;
+  ok: boolean;
+  actual: number | string | boolean;
+  expected: string;
+  severity: "error" | "warn";
+}
+
+export interface SceneDiagnostics {
+  actId: ActId;
+  ready: boolean;
+  metrics: Record<string, number | string | boolean>;
+  invariants: SceneInvariant[];
+  assets?: {
+    required: string[];
+    loaded: string[];
+    fallbackActive: boolean;
+  } | undefined;
+  layoutHash?: string | undefined;
+}
+
 export interface ISceneController {
   readonly actId: ActId;
   readonly group: THREE.Group;
   readonly camera: CameraPreset;
   getEnvironment?(state: ObservatoryState): ActEnvironmentConfig;
+  getDiagnostics?(state: ObservatoryState): SceneDiagnostics;
   onEnter?(ctx: EngineContext, state: ObservatoryState): void;
   onExit?(ctx: EngineContext): void;
   onResize?(dpr: number): void;
