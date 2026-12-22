@@ -167,6 +167,10 @@ export function ObservatoryHUD({
   const ui = UI_STRINGS[locale];
   const { supported: fullscreenSupported, isFullscreen, toggleFullscreen } =
     useBrowserFullscreen();
+  // Mirror labelOverlay's suppression rule so the toggle can never claim captions are on
+  // while the overlay is actually hidden (presentation mode without captions, or SBS/XR stereo).
+  const captionsBlockedByStereo = stereoMode === "sbs" || stereoMode === "xr";
+  const captionsOnScreen = presentationCaptions && !captionsBlockedByStereo;
 
   if (presentationMode) {
     return (
@@ -194,16 +198,19 @@ export function ObservatoryHUD({
             <button
               type="button"
               data-testid="presentation-caption-toggle"
-              aria-pressed={presentationCaptions}
+              aria-pressed={captionsOnScreen}
+              data-captions-visible={captionsOnScreen}
+              disabled={captionsBlockedByStereo}
               onClick={togglePresentationCaptions}
               className={`obs-bar obs-touch-target flex items-center gap-1.5 rounded-xl px-3 py-2 text-xs transition ${
-                presentationCaptions
+                captionsOnScreen
                   ? "border-cyan/50 text-cyan-bright"
                   : "text-ink-secondary hover:text-white"
-              }`}
+              } disabled:cursor-not-allowed disabled:opacity-45`}
             >
               <Tag size={13} />
-              <span>{presentationCaptions ? ui.hideCaptions : ui.showCaptions}</span>
+              {/* State-true label: "Captions on" only while captions really are on screen */}
+              <span>{captionsOnScreen ? ui.showCaptions : ui.hideCaptions}</span>
             </button>
 
             {(stereoMode === "sbs" || stereoMode === "anaglyph") && (
@@ -255,7 +262,9 @@ export function ObservatoryHUD({
   }
 
   return (
-    <div className="pointer-events-none fixed inset-0 z-20 flex flex-col justify-between pt-[max(0.625rem,env(safe-area-inset-top))] pr-[max(0.625rem,env(safe-area-inset-right))] pb-[max(0.625rem,env(safe-area-inset-bottom))] pl-[max(0.625rem,env(safe-area-inset-left))] sm:pt-[max(0.875rem,env(safe-area-inset-top))] sm:pr-[max(0.875rem,env(safe-area-inset-right))] sm:pb-[max(0.875rem,env(safe-area-inset-bottom))] sm:pl-[max(0.875rem,env(safe-area-inset-left))]">
+    // Mobile bottom padding keeps the act-stepper digits ("08") clear of the viewport edge
+    // on 390px screens; sm+ keeps the original 0.875rem rhythm.
+    <div className="pointer-events-none fixed inset-0 z-20 flex flex-col justify-between pt-[max(0.625rem,env(safe-area-inset-top))] pr-[max(0.625rem,env(safe-area-inset-right))] pb-[max(0.75rem,env(safe-area-inset-bottom))] pl-[max(0.625rem,env(safe-area-inset-left))] sm:pt-[max(0.875rem,env(safe-area-inset-top))] sm:pr-[max(0.875rem,env(safe-area-inset-right))] sm:pb-[max(0.875rem,env(safe-area-inset-bottom))] sm:pl-[max(0.875rem,env(safe-area-inset-left))]">
       <HudTopBar
         onEnterXR={onEnterXR}
         onExitXR={onExitXR}

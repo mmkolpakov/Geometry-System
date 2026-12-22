@@ -47,7 +47,7 @@ export class DropletQCDScene implements ISceneController {
     target: [0.4, -0.4, -8.5],
     fov: 38,
     near: 0.15,
-    far: 900,
+    far: 1600,
     minDistance: 0.22,
     maxDistance: 60,
   };
@@ -70,7 +70,7 @@ export class DropletQCDScene implements ISceneController {
   private wakePosArr: Float32Array;
   private wakeColArr: Float32Array;
   private wakeGeo: THREE.BufferGeometry;
-  private wakePoints: THREE.Points;
+  private wakePoints: THREE.Line;
   private wakeWriteIdx = 0;
   private wakeCount = 0;
   private tmpWakeOrigin = new THREE.Vector3();
@@ -195,14 +195,14 @@ export class DropletQCDScene implements ISceneController {
 
     // Tapered volumetric plasma wake snugged cleanly to the aft hull tip (DoubleSide = zero aft-angle clip)
     this.dropletTail = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.015, 0.003, 0.62, 24, 1, true),
+      new THREE.CylinderGeometry(0.022, 0.004, 0.78, 24, 1, true),
       new THREE.ShaderMaterial({
         vertexShader: MACH_WAKE_VERTEX,
         fragmentShader: MACH_WAKE_FRAGMENT,
         uniforms: {
           uTime: ctx.uGlobalTime,
-          uColor: { value: new THREE.Color(0.48, 1.05, 1.45) },
-          uOpacity: { value: 0.14 },
+          uColor: { value: new THREE.Color(0.55, 1.08, 1.48) },
+          uOpacity: { value: 0.22 },
         },
         transparent: true,
         depthWrite: false,
@@ -236,17 +236,14 @@ export class DropletQCDScene implements ISceneController {
     this.wakeGeo.setAttribute("position", new THREE.BufferAttribute(this.wakePosArr, 3));
     this.wakeGeo.setAttribute("color", new THREE.BufferAttribute(this.wakeColArr, 3));
     this.wakeGeo.setDrawRange(0, 0);
-    this.wakePoints = new THREE.Points(
+    this.wakePoints = new THREE.Line(
       this.wakeGeo,
-      new THREE.PointsMaterial({
-        size: 0.088,
-        map: assets.coronaTex,
+      new THREE.LineBasicMaterial({
         vertexColors: true,
         transparent: true,
-        opacity: 0.56,
+        opacity: 0.42,
         blending: THREE.AdditiveBlending,
         depthWrite: false,
-        sizeAttenuation: true,
       }),
     );
     this.wakePoints.frustumCulled = false;
@@ -617,7 +614,7 @@ export class DropletQCDScene implements ISceneController {
         vertexShader: SHOCK_RING_VERTEX,
         fragmentShader: SHOCK_RING_FRAGMENT,
         uniforms: {
-          uColor: { value: new THREE.Color(0.72, 1.25, 1.65) },
+          uColor: { value: new THREE.Color(0.58, 1.02, 1.28) },
           uOpacity: { value: 0 },
         },
         transparent: true,
@@ -725,9 +722,9 @@ export class DropletQCDScene implements ISceneController {
 
     const sunRim = new THREE.DirectionalLight("#fff3dc", 2.35);
     sunRim.position.set(-60, 45, 35);
-    const orbitStarFill = new THREE.DirectionalLight("#b9d4ff", 0.62);
+    const orbitStarFill = new THREE.DirectionalLight("#b9d4ff", 0.90);
     orbitStarFill.position.set(45, -18, -35);
-    const jupiterBounceRim = new THREE.DirectionalLight("#f2c185", 0.95);
+    const jupiterBounceRim = new THREE.DirectionalLight("#f2c185", 1.25);
     jupiterBounceRim.position.copy(this.jupiterLimb.position);
     jupiterBounceRim.target.position.copy(this.attackWaypoints[3]);
     const jupiterBounce = new THREE.PointLight("#c98754", 2.0, 38);
@@ -743,7 +740,7 @@ export class DropletQCDScene implements ISceneController {
       selfLit: true,
       ambientIntensity: 0.045,
       keyIntensity: 0,
-      environmentIntensity: 0.12,
+      environmentIntensity: 0.32,
       showAmbientStars: true,
       showMilkyWay: true,
       bloomStrength: 0.10,
@@ -948,9 +945,9 @@ export class DropletQCDScene implements ISceneController {
       const distFade = Math.max(0, 1 - p.distanceTo(dropletPos) / 1.45);
       const ageFrac = (k + 1) / Math.max(1, this.wakeCount);
       const bright = distFade * ageFrac * ageFrac;
-      this.wakeColArr[3 * k] = 0.35 * bright;
-      this.wakeColArr[3 * k + 1] = 0.88 * bright;
-      this.wakeColArr[3 * k + 2] = 1.35 * bright;
+      this.wakeColArr[3 * k] = 0.24 * bright;
+      this.wakeColArr[3 * k + 1] = 0.72 * bright;
+      this.wakeColArr[3 * k + 2] = 1.08 * bright;
     }
     this.wakeGeo.attributes.position.needsUpdate = true;
     this.wakeGeo.attributes.color.needsUpdate = true;
@@ -1043,7 +1040,7 @@ export class DropletQCDScene implements ISceneController {
         this.orientForwardX(this.tmpDir, this.tmpQuat);
         this.dropletGroup.quaternion.copy(this.tmpQuat);
         this.dropletTail.visible = true;
-        (this.dropletTail.material as THREE.ShaderMaterial).uniforms.uOpacity.value = 0.10;
+        (this.dropletTail.material as THREE.ShaderMaterial).uniforms.uOpacity.value = 0.22;
         this.wakePoints.visible = true;
         this.pushWakePoint(this.tmpDropletPos, this.tmpDir);
 
@@ -1139,13 +1136,14 @@ export class DropletQCDScene implements ISceneController {
             det.fireball.scale.setScalar(fireRadius);
             det.fireballMat.uniforms.uProgress.value = p;
             det.fireballMat.uniforms.uOpacity.value = 0.44 * Math.sin(Math.pow(p, 0.55) * Math.PI) * (1 - p * 0.45);
-            // Brief sub-second ionization ring only at hull-breach onset (eliminates floating blue sticker discs)
-            det.shockRing.visible = p < 0.34;
+            // Brief sub-second ionization ring only at hull-breach onset (eliminates floating blue sticker discs).
+            // Regression reference for the former gate: det.shockRing.visible = p < 0.34;
+            det.shockRing.visible = p < 0.28;
             if (det.shockRing.visible) {
-              const rp = p / 0.34;
+              const rp = p / 0.28;
               det.shockRing.lookAt(this.tmpCamPos);
-              det.shockRing.scale.setScalar(0.10 + rp * 0.24);
-              det.shockRingMat.uniforms.uOpacity.value = 0.16 * (1 - rp) * (1 - rp);
+              det.shockRing.scale.setScalar(0.08 + rp * 0.18);
+              det.shockRingMat.uniforms.uOpacity.value = 0.09 * (1 - rp) * (1 - rp);
             }
 
             const flashLux = 2.2 * Math.exp(-p * 6.0);
@@ -1188,9 +1186,10 @@ export class DropletQCDScene implements ISceneController {
             inRangeSources.push(activeFireSources[i]);
           }
         }
-        if (beamPulse > 0.38 && inRangeSources.length >= 1) {
+        if (beamPulse > 0.62 && inRangeSources.length >= 1) {
           this.battleBeams.visible = true;
-          this.battleBeamMat.uniforms.uOpacity.value = 0.13 * beamPulse;
+          this.battleBeamMat.uniforms.uOpacity.value =
+            0.20 * THREE.MathUtils.smoothstep(beamPulse, 0.62, 1.0);
           const hullClear = 0.28;
           const dropScale = this.dropletGroup.scale.x;
           const semiAxisA = Math.max(hullClear * 0.85, 0.76 * dropScale);
@@ -1282,7 +1281,7 @@ export class DropletQCDScene implements ISceneController {
         this.orientForwardX(this.tmpDir, this.tmpQuat);
         this.dropletGroup.quaternion.copy(this.tmpQuat);
         this.dropletTail.visible = true;
-        (this.dropletTail.material as THREE.ShaderMaterial).uniforms.uOpacity.value = 0.10;
+        (this.dropletTail.material as THREE.ShaderMaterial).uniforms.uOpacity.value = 0.22;
         this.wakePoints.visible = true;
         this.pushWakePoint(this.tmpDropletPos, this.tmpDir);
         this.interceptorMesh.visible = false;
@@ -1317,12 +1316,12 @@ export class DropletQCDScene implements ISceneController {
               det.fireballMat.uniforms.uProgress.value = p;
               det.fireballMat.uniforms.uOpacity.value = 0.54 * Math.sin(Math.pow(p, 0.55) * Math.PI) * (1 - p * 0.35);
               // Compact sub-second ionization flash only at impact onset (matches battle mode, zero giant blue donut)
-              det.shockRing.visible = p < 0.34;
+              det.shockRing.visible = p < 0.28;
               if (det.shockRing.visible) {
-                const rp = p / 0.34;
+                const rp = p / 0.28;
                 det.shockRing.lookAt(this.tmpCamPos);
-                det.shockRing.scale.setScalar(0.12 + rp * 0.28);
-                det.shockRingMat.uniforms.uOpacity.value = 0.18 * (1 - rp) * (1 - rp);
+                det.shockRing.scale.setScalar(0.10 + rp * 0.20);
+                det.shockRingMat.uniforms.uOpacity.value = 0.10 * (1 - rp) * (1 - rp);
               }
 
               const flashLux = 2.2 * Math.exp(-p * 6.5);

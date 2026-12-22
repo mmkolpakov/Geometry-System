@@ -334,7 +334,7 @@ const HILLS_SKIRT_FRAGMENT = /* glsl */ `
     float ao = (1.0 - 0.22 * hollow) * (1.0 - 0.20 * hedge);
 
     vec3 skyLight = vec3(0.28, 0.34, 0.42) * (0.55 + 0.45 * max(N.y, 0.0));
-    vec3 sunLight = vec3(1.12, 0.95, 0.70);
+    vec3 sunLight = vec3(1.16, 0.94, 0.68);
     vec3 col = albedo * (skyLight * ao + sunLight * diffuse);
 
     // Subtle morning dew sheen at grazing angle
@@ -491,7 +491,7 @@ const OAK_FOLIAGE_FRAGMENT = /* glsl */ `
     float leafSheen = safePow(max(0.0, dot(N, H)), 24.0) * 0.075 * vCanopyAo;
 
     vec3 skyBounce = mix(vec3(0.11, 0.14, 0.07), vec3(0.24, 0.35, 0.50), N.y * 0.5 + 0.5);
-    vec3 sunCol = vec3(1.18, 0.99, 0.72);
+    vec3 sunCol = vec3(1.20, 0.98, 0.70);
     vec3 col = albedo * (skyBounce * ao + sunCol * wrapDiff * (0.58 + 0.62 * ao));
     col += albedo * vec3(1.15, 0.95, 0.38) * sss * 0.85;
     col += sunCol * leafSheen;
@@ -1527,13 +1527,13 @@ export class PocketUniverseScene implements ISceneController {
     // 6. Orbiting miniature artificial sun casting warm golden-hour shadows across cottage & furrows
     this.miniSunMesh = new THREE.Mesh(
       new THREE.SphereGeometry(0.068, 20, 14),
-      new THREE.MeshBasicMaterial({ color: new THREE.Color(1.9, 1.54, 0.92) }),
+      new THREE.MeshBasicMaterial({ color: new THREE.Color(1.92, 1.48, 0.84) }),
     );
     const sunHalo = ctx.createCoronaSprite(5400, 0.58, 0.55);
     this.miniSunMesh.add(sunHalo);
     this.sanctuaryGroup.add(this.miniSunMesh);
 
-    this.miniSunLight = new THREE.DirectionalLight("#ffe6be", 2.55);
+    this.miniSunLight = new THREE.DirectionalLight("#ffdbad", 2.62);
     this.miniSunLight.castShadow = true;
     const shSize = ctx.isSoftwareRenderer ? 1024 : 2048;
     this.miniSunLight.shadow.mapSize.set(shSize, shSize);
@@ -1548,7 +1548,7 @@ export class PocketUniverseScene implements ISceneController {
     this.sanctuaryGroup.add(this.miniSunLight, this.miniSunLight.target);
 
     // Cool sky fill keeps the photographic normal relief readable under warm sunlight.
-    this.hemiLight = new THREE.HemisphereLight("#c8e0f4", "#405a30", 0.74);
+    this.hemiLight = new THREE.HemisphereLight("#d8ddcf", "#465b32", 0.70);
     this.sanctuaryGroup.add(this.hemiLight);
 
     // Warm golden porch lantern glow illuminating the recessed cottage veranda & oak doorway
@@ -1804,8 +1804,8 @@ export class PocketUniverseScene implements ISceneController {
     this.miniSunMesh.position.set(sx, sy, sz);
     this.sunDirVec.set(sx, sy, sz).normalize();
     this.miniSunLight.position.copy(this.sunDirVec).multiplyScalar(3.6);
-    this.miniSunLight.intensity = recollapsePreserved ? 2.75 : 1.98;
-    this.hemiLight.intensity = recollapsePreserved ? 0.74 : 0.52;
+    this.miniSunLight.intensity = recollapsePreserved ? 2.82 : 2.04;
+    this.hemiLight.intensity = recollapsePreserved ? 0.70 : 0.50;
 
     const lsx = this.miniSunLight.position.x;
     const lsy = this.miniSunLight.position.y;

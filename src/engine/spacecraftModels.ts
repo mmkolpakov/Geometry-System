@@ -428,8 +428,10 @@ export function buildDoomsdayFleet(
   const frigateHulls = new THREE.InstancedMesh(hullGeo, alloy, 110);
   const fleetRads = new THREE.InstancedMesh(radGeo, alloy, fleetHulls.count);
   fleetRads.visible = false;
+  fleetRads.frustumCulled = false;
   const fleetPlumes = new THREE.InstancedMesh(plumeGeo, plumeMat, fleetHulls.count);
   fleetPlumes.visible = false;
+  fleetPlumes.frustumCulled = false;
   fleetPlumes.renderOrder = 3;
   const pools = [fleetHulls, farHulls, carrierHulls, frigateHulls];
   const positions: THREE.Vector3[][] = pools.map(() => []);
@@ -479,7 +481,11 @@ export function buildDoomsdayFleet(
             shipAnchorNearIndices.push(nearIdx);
           }
           dummy.position.add(aft.set(-0.435, 0, 0).applyQuaternion(quat));
-          dummy.scale.setScalar(0.72);
+          const plumeLength = 0.72 + rng() * 0.33;
+          dummy.scale.set(plumeLength, 0.72, 0.72);
+          dummy.rotateX((rng() - 0.5) * 0.08);
+          dummy.rotateY((rng() - 0.5) * 0.08);
+          dummy.rotateZ((rng() - 0.5) * 0.16);
           dummy.updateMatrix();
           fleetPlumes.setMatrixAt(i, dummy.matrix);
         } else {

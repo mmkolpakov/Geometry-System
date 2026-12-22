@@ -12,6 +12,22 @@ import {
 } from "../../domain/sagaPhysics";
 import { useObservatoryStore } from "../../state/observatoryStore";
 
+/**
+ * Locale-aware fixed-decimal formatter: Russian reads decimals with a comma
+ * ("1,42 а.е.", "0,0 сут."), en / zh-CN keep the dot. Keeps every number in the
+ * readout on one separator so a Russian screen never mixes "3,5 м" and "0.0 сут.".
+ */
+function formatNum(value: number, digits: number, locale: string): string {
+  const text = value.toFixed(digits);
+  return locale === "ru" ? text.replace(".", ",") : text;
+}
+
+/** Same rule for exponential notation (mantissa separator only). */
+function formatExp(value: number, digits: number, locale: string): string {
+  const text = value.toExponential(digits);
+  return locale === "ru" ? text.replace(".", ",") : text;
+}
+
 /** Isolated 41Hz scale telemetry badge preventing React selector identity thrashing. */
 export function CompactScaleReadout({ className = "" }: { className?: string }) {
   const {
@@ -67,15 +83,15 @@ export function CompactScaleReadout({ className = "" }: { className?: string }) 
   switch (act) {
     case "red-coast":
       readout = solarPhysicalScale
-        ? `${ui.scalePhysical} · 0.4–30 ${ui.units.au}`
-        : `${ui.scaleOverview} · 0.4–170 ${ui.units.au}`;
+        ? `${ui.scalePhysical} · ${formatNum(0.4, 1, locale)}–30 ${ui.units.au}`
+        : `${ui.scaleOverview} · ${formatNum(0.4, 1, locale)}–170 ${ui.units.au}`;
       break;
     case "three-suns":
-      readout = `1 ${ui.scaleUnitLabel} ≈ ${presetModelAuPerUnit(triplePreset).toFixed(2)} ${ui.units.au} · ${formatEarthDuration(simTime * presetDaysPerSimUnit(triplePreset), locale)}`;
+      readout = `1 ${ui.scaleUnitLabel} ≈ ${formatNum(presetModelAuPerUnit(triplePreset), 2, locale)} ${ui.units.au} · ${formatEarthDuration(simTime * presetDaysPerSimUnit(triplePreset), locale)}`;
       break;
     case "surface-sky": {
       const solUnit = locale === "ru" ? "сут." : locale === "zh-CN" ? "日" : "sol";
-      readout = `${ui.tempLabel}: ${equilibriumTempK.toFixed(0)} K · ${elapsedRotations.toFixed(1)} ${solUnit}`;
+      readout = `${ui.tempLabel}: ${formatNum(equilibriumTempK, 0, locale)} K · ${formatNum(elapsedRotations, 1, locale)} ${solUnit}`;
       break;
     }
     case "droplet-qcd":
@@ -90,13 +106,14 @@ export function CompactScaleReadout({ className = "" }: { className?: string }) 
         const ratio = imp.kineticEnergyJ / SUN_BINDING_ENERGY_J;
         readout = (
           <>
-            E<sub>k</sub>/U<sub>☉</sub> = {ratio >= 100 ? ratio.toExponential(1) : ratio.toFixed(2)}
+            E<sub>k</sub>/U<sub>☉</sub> ={" "}
+            {ratio >= 100 ? formatExp(ratio, 1, locale) : formatNum(ratio, 2, locale)}
           </>
         );
       } else {
         readout = (
           <>
-            r<sub>s</sub>/r = {dilationRsRatio.toFixed(2)}
+            r<sub>s</sub>/r = {formatNum(dilationRsRatio, 2, locale)}
           </>
         );
       }
@@ -104,23 +121,23 @@ export function CompactScaleReadout({ className = "" }: { className?: string }) 
     case "geometry-cosmos":
       readout = warpMode ? (
         <>
-          v<sub>s</sub> = {warpBeta.toFixed(2)}c
+          v<sub>s</sub> = {formatNum(warpBeta, 2, locale)}c
         </>
       ) : (
-        `K = ${curvatureK.toFixed(2)}`
+        `K = ${formatNum(curvatureK, 2, locale)}`
       );
       break;
     case "dimensions":
       readout =
         dimMode === "slice4d"
-          ? `w = ${sliceW.toFixed(2)}`
+          ? `w = ${formatNum(sliceW, 2, locale)}`
           : `2D: ${Math.round(flattenProgress * 100)}%`;
       break;
     case "pocket-universe":
-      readout = `b₀ = ${wormholeThroat.toFixed(2)} · −${pocketMassWithdrawnPct}%`;
+      readout = `b₀ = ${formatNum(wormholeThroat, 2, locale)} · −${pocketMassWithdrawnPct}%`;
       break;
     case "redemption-time":
-      readout = `${evaluateCCCStage(cccProgress).effectiveDimensions.toFixed(1)}D · CCC`;
+      readout = `${formatNum(evaluateCCCStage(cccProgress).effectiveDimensions, 1, locale)}D · CCC`;
       break;
   }
 

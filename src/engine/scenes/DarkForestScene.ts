@@ -28,7 +28,7 @@ export class DarkForestScene implements ISceneController {
   readonly actId = "dark-forest" as const;
   readonly group = new THREE.Group();
   readonly camera: CameraPreset = {
-    pos: [54, 64, 168],
+    pos: [44, 52, 138],
     target: [0, 0, 0],
     fov: 44,
     near: 0.5,

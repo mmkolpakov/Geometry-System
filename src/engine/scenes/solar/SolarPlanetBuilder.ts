@@ -4,6 +4,7 @@
  */
 
 import * as THREE from "three";
+import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { ASTRO } from "../../../domain/constants";
 import { hashIndex } from "../../../domain/random";
 import {
@@ -40,10 +41,11 @@ import {
   SATURN_SURFACE_FRAGMENT,
   SATURN_SURFACE_VERTEX,
 } from "../../shaders/planet";
-import { ORBIT_LINE_FRAGMENT, ORBIT_LINE_VERTEX } from "../../shaders/sky";
+import { GLSL_SAFE_MATH } from "../../shaders/common";
 import { createSolarProminenceLoops } from "../../shaders/star";
 
 const MOON_ORBIT_SEGS = 128;
+const COMET_ORBIT_STEPS = 256;
 const PLANET_SPIN_RATES: Readonly<Record<string, number>> = {
   mercury: 0.017,
   venus: -0.004,
@@ -70,7 +72,15 @@ export class SolarPlanetBuilder {
   private readonly planetTiltPivots = new Map<string, THREE.Group>();
   readonly planetSurfaces = new Map<string, THREE.Mesh>();
   readonly moonMeshes = new Map<string, { mesh: THREE.Mesh; spec: MoonVisualSpec }>();
-  readonly moonOrbitLines = new Map<string, THREE.Line>();
+  /**
+   * Batched moon orbit loops: all 15 Kepler/ephemeris loops live in ONE `THREE.LineSegments`
+   * (group space) instead of 15 per-moon `THREE.Line` draws. Per-moon loop points stay in
+   * `moonOrbitLocal` (parent-local) and are re-offset by their parent root every position update.
+   */
+  private moonOrbitBatch: THREE.LineSegments | null = null;
+  private readonly moonOrbitSlots = new Map<string, number>();
+  private moonOrbitParents: (THREE.Object3D | null)[] = [];
+  private moonOrbitLocal = new Float32Array(0);
   readonly plutoRoot = new THREE.Group();
   plutoSurface: THREE.Mesh | null = null;
   ceresMesh: THREE.Mesh | null = null;
@@ -111,8 +121,38 @@ export class SolarPlanetBuilder {
   private hildaSeeds: { aAu: number; relAngle: number; yOff: number; scale: number }[] = [];
   private trojanSeeds: { aAu: number; lAngleOffset: number; libAmp: number; libPhase: number; yOff: number; scale: number }[] = [];
   private kuiperSeeds: { aAu: number; e: number; incRad: number; nodeRad: number; argPeriRad: number; angle: number; scale: number; omega: number }[] = [];
-  private solarOrbits = new Map<string, THREE.Line>();
-  private cometOrbits = new Map<string, THREE.Line>();
+  /** Batched heliocentric orbit trails: ONE `THREE.LineSegments` replaces 9 per-body draws. */
+  private solarOrbitBatch: THREE.LineSegments | null = null;
+  private readonly solarOrbitHeadIndex = new Map<string, number>();
+  private solarOrbitHeads: THREE.Vector3[] = [];
+  /** Batched comet orbit loops: ONE `THREE.LineSegments` replaces 4 per-comet draws. */
+  private cometOrbitBatch: THREE.LineSegments | null = null;
+  /** Instanced comet nuclei: ONE `InstancedMesh` replaces 4 per-comet nucleus draws. */
+  private cometNuclei: THREE.InstancedMesh | null = null;
+  /**
+   * Batched comet ion + dust tails: 8 per-comet additive draws collapse into ONE mesh whose
+   * vertices are re-baked from the per-comet tail transforms every ephemeris update.
+   */
+  private cometTailBatch: THREE.Mesh | null = null;
+  private cometTailSlots: {
+    carrier: THREE.Object3D;
+    root: THREE.Object3D;
+    templateIndex: number;
+    vertStart: number;
+  }[] = [];
+  private cometTailLayout: { templateIndex: number; vertStart: number; vertCount: number }[] = [];
+  private cometTailTemplates: {
+    pos: Float32Array;
+    nor: Float32Array;
+    vertCount: number;
+    color: THREE.Color;
+    streak: number;
+  }[] = [];
+  private readonly tmpTailMat = new THREE.Matrix4();
+  private readonly tmpTailMat2 = new THREE.Matrix4();
+  private readonly tmpTailNrm = new THREE.Matrix3();
+  private readonly tmpTailVec = new THREE.Vector3();
+  private readonly tmpTailOrigin = new THREE.Vector3(0, 0, 0);
   private orbitsVisible = true;
   private lastDeltaYr = Number.NaN;
   private lastJupAngle = 0;
@@ -143,6 +183,65 @@ export class SolarPlanetBuilder {
     this.buildMoons();
     this.buildCeresAndBelts();
     this.applyScaleAndRebuildOrbits(false);
+  }
+
+  /**
+   * Merges the per-loop solar prominence tubes into ONE additive mesh (7 draws -> 1).
+   * Each loop's `uSeed` uniform becomes a per-vertex `aSeed` attribute so the animated
+   * strand/pulse phases stay identical; additive blending makes draw order irrelevant.
+   * Falls back to the upstream per-loop group if the shader shape ever changes.
+   */
+  private createBatchedProminenceLoops(count: number): THREE.Object3D {
+    const group = createSolarProminenceLoops(ASTRO.SOLAR_TEFF_K, this.ctx.uGlobalTime, count);
+    const loops = group.children.filter((c): c is THREE.Mesh => c instanceof THREE.Mesh);
+    const baseMat = loops[0]?.material;
+    if (loops.length <= 1 || !(baseMat instanceof THREE.ShaderMaterial)) return group;
+
+    const patchedVertex = baseMat.vertexShader
+      .replace("varying vec2 vUv;", "attribute float aSeed;\nvarying vec2 vUv;\nvarying float vSeed;")
+      .replace("vUv = uv;", "vUv = uv;\n    vSeed = aSeed;");
+    const patchedFragment = baseMat.fragmentShader
+      .replace("uniform float uSeed;", "")
+      .replace("varying vec2 vUv;", "varying vec2 vUv;\nvarying float vSeed;")
+      .replace(/uSeed/g, "vSeed");
+    if (
+      patchedVertex === baseMat.vertexShader ||
+      patchedFragment === baseMat.fragmentShader ||
+      !patchedVertex.includes("vSeed = aSeed;") ||
+      !patchedFragment.includes("varying float vSeed;")
+    ) {
+      return group;
+    }
+
+    const geos: THREE.BufferGeometry[] = [];
+    for (const loop of loops) {
+      const mat = loop.material as THREE.ShaderMaterial;
+      const geo = loop.geometry.clone();
+      const seed = (mat.uniforms.uSeed?.value as number) ?? 0;
+      geo.setAttribute(
+        "aSeed",
+        new THREE.Float32BufferAttribute(
+          new Float32Array(geo.attributes.position.count).fill(seed),
+          1,
+        ),
+      );
+      geos.push(geo);
+    }
+    const merged = mergeGeometries(geos, false);
+    for (const g of geos) g.dispose();
+    if (!merged) return group;
+
+    baseMat.vertexShader = patchedVertex;
+    baseMat.fragmentShader = patchedFragment;
+    delete baseMat.uniforms.uSeed;
+    baseMat.needsUpdate = true;
+    for (const loop of loops) {
+      if (loop.material !== baseMat) (loop.material as THREE.Material).dispose();
+      loop.geometry.dispose();
+    }
+    const mergedMesh = new THREE.Mesh(merged, baseMat);
+    mergedMesh.renderOrder = 12;
+    return mergedMesh;
   }
 
   private buildBodies(): void {
@@ -278,7 +377,7 @@ export class SolarPlanetBuilder {
         coronaShell.userData.coronaMult = 1.55;
         root.add(coronaShell);
         root.add(this.ctx.createCoronaSprite(ASTRO.SOLAR_TEFF_K, cfg.radius * 4.2, 0.56));
-        surfaceMesh.add(createSolarProminenceLoops(ASTRO.SOLAR_TEFF_K, this.ctx.uGlobalTime, 7));
+        surfaceMesh.add(this.createBatchedProminenceLoops(7));
         if (mat instanceof THREE.ShaderMaterial) {
           mat.uniforms.uTime = { value: 0 };
         }
@@ -472,35 +571,58 @@ export class SolarPlanetBuilder {
         bias: "default",
       });
 
-      const line = new THREE.Line(
-        new THREE.BufferGeometry(),
-        new THREE.LineBasicMaterial({
-          color: "#8fa8c8",
-          transparent: true,
-          opacity: 0.18,
-        }),
-      );
-      this.rebuildMoonOrbitGeometry(line, ms, ms.orbitRadius);
-      parentRoot.add(line);
-      this.moonOrbitLines.set(ms.id, line);
+      this.moonOrbitSlots.set(ms.id, this.moonOrbitParents.length);
+      this.moonOrbitParents.push(parentRoot);
     }
+    this.buildMoonOrbitBatch();
   }
 
-  private rebuildMoonOrbitGeometry(
-    line: THREE.Line,
+  /** Allocates the single batched moon-orbit LineSegments and seeds every loop at overview scale. */
+  private buildMoonOrbitBatch(): void {
+    const slotCount = this.moonOrbitParents.length;
+    if (slotCount === 0) return;
+    this.moonOrbitLocal = new Float32Array(slotCount * (MOON_ORBIT_SEGS + 1) * 3);
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute(
+      "position",
+      new THREE.BufferAttribute(new Float32Array(slotCount * MOON_ORBIT_SEGS * 2 * 3), 3),
+    );
+    const batch = new THREE.LineSegments(
+      geo,
+      new THREE.LineBasicMaterial({
+        color: "#8fa8c8",
+        transparent: true,
+        opacity: 0.18,
+      }),
+    );
+    batch.frustumCulled = false;
+    batch.visible = this.orbitsVisible;
+    this.group.add(batch);
+    this.moonOrbitBatch = batch;
+    for (const ms of MAJOR_MOONS) {
+      if (!this.moonOrbitSlots.has(ms.id)) continue;
+      this.writeMoonOrbitLoop(ms, ms.orbitRadius);
+    }
+    this.syncMoonOrbitBatch();
+  }
+
+  /** Writes one moon's closed orbit loop (parent-local) into its slot of `moonOrbitLocal`. */
+  private writeMoonOrbitLoop(
     ms: MoonVisualSpec,
     radius: number,
     epochYr: number = ASTRO.SOLAR_DEFAULT_YEARS,
   ): void {
+    const slot = this.moonOrbitSlots.get(ms.id);
+    if (slot === undefined) return;
     const segs = MOON_ORBIT_SEGS;
-    let posAttr = line.geometry.getAttribute("position") as THREE.BufferAttribute | undefined;
-    if (!posAttr || posAttr.count !== segs + 1) {
-      const geo = new THREE.BufferGeometry();
-      posAttr = new THREE.BufferAttribute(new Float32Array((segs + 1) * 3), 3);
-      geo.setAttribute("position", posAttr);
-      line.geometry.dispose();
-      line.geometry = geo;
-    }
+    const out = this.moonOrbitLocal;
+    const base = slot * (segs + 1) * 3;
+    const put = (i: number, x: number, y: number, z: number) => {
+      const o = base + i * 3;
+      out[o] = x;
+      out[o + 1] = y;
+      out[o + 2] = z;
+    };
 
     if (ms.id === "moon") {
       // Sample exact ELP2000/VSOP87 lunar ephemeris over one sidereal month so Moon never drifts off its drawn orbit
@@ -508,7 +630,7 @@ export class SolarPlanetBuilder {
       for (let i = 0; i <= segs; i++) {
         const v = earthMoonPositionAu(epochYr + (i / segs) * periodYr);
         const len = Math.hypot(v.x, v.y, v.z) || 1;
-        posAttr.setXYZ(i, (v.x / len) * radius, (v.z / len) * radius, (-v.y / len) * radius);
+        put(i, (v.x / len) * radius, (v.z / len) * radius, (-v.y / len) * radius);
       }
     } else if (ms.id === "io" || ms.id === "europa" || ms.id === "ganymede" || ms.id === "callisto") {
       const periodDays =
@@ -518,20 +640,210 @@ export class SolarPlanetBuilder {
         const gm = galileanMoonsAu(epochYr + (i / segs) * periodYr);
         const v = gm[ms.id];
         const len = Math.hypot(v.x, v.y, v.z) || 1;
-        posAttr.setXYZ(i, (v.x / len) * radius, (v.z / len) * radius, (-v.y / len) * radius);
+        put(i, (v.x / len) * radius, (v.z / len) * radius, (-v.y / len) * radius);
       }
     } else if (ms.keplerSpec) {
       const periodYr = Math.abs(ms.keplerSpec.periodDays) / ASTRO.JULIAN_YEAR_DAYS;
       for (let i = 0; i <= segs; i++) {
         const dir = majorMoonUnitDirectionEcl(ms.keplerSpec, epochYr + (i / segs) * periodYr);
-        posAttr.setXYZ(i, dir.x * radius, dir.z * radius, -dir.y * radius);
+        put(i, dir.x * radius, dir.z * radius, -dir.y * radius);
       }
     }
 
     // Guarantee exact closed-loop vertex closure so nodal precession never leaves a visible orbit seam/stub
-    posAttr.setXYZ(segs, posAttr.getX(0), posAttr.getY(0), posAttr.getZ(0));
+    put(segs, out[base], out[base + 1], out[base + 2]);
+  }
+
+  /** Re-offsets every moon loop by its (moving) parent root and uploads the batched segment buffer. */
+  private syncMoonOrbitBatch(): void {
+    const batch = this.moonOrbitBatch;
+    if (!batch) return;
+    const posAttr = batch.geometry.getAttribute("position") as THREE.BufferAttribute;
+    const arr = posAttr.array as Float32Array;
+    const local = this.moonOrbitLocal;
+    const segs = MOON_ORBIT_SEGS;
+    let w = 0;
+    for (let slot = 0; slot < this.moonOrbitParents.length; slot++) {
+      const parent = this.moonOrbitParents[slot];
+      const px = parent ? parent.position.x : 0;
+      const py = parent ? parent.position.y : 0;
+      const pz = parent ? parent.position.z : 0;
+      const s = parent ? parent.scale.x : 1;
+      const base = slot * (segs + 1) * 3;
+      for (let i = 0; i < segs; i++) {
+        const a = base + i * 3;
+        const b = a + 3;
+        arr[w++] = local[a] * s + px;
+        arr[w++] = local[a + 1] * s + py;
+        arr[w++] = local[a + 2] * s + pz;
+        arr[w++] = local[b] * s + px;
+        arr[w++] = local[b + 1] * s + py;
+        arr[w++] = local[b + 2] * s + pz;
+      }
+    }
     posAttr.needsUpdate = true;
-    line.geometry.computeBoundingSphere();
+  }
+
+  /**
+   * Builds ONE additive mesh for every comet ion + dust tail (8 draws -> 1).
+   * The per-tail colour / streak frequency / opacity uniforms become vertex attributes and the
+   * tail transforms are re-baked into the position + normal buffers each ephemeris update, so
+   * the `COMET_TAIL_*` shading is unchanged (additive blending is order-independent).
+   * Returns false (and keeps the per-comet meshes) if the upstream shader shape ever changes.
+   */
+  private buildCometTailBatch(ionGeo: THREE.BufferGeometry, dustGeo: THREE.BufferGeometry): boolean {
+    const baseMat = new THREE.ShaderMaterial({
+      vertexShader: COMET_TAIL_VERTEX,
+      fragmentShader: COMET_TAIL_FRAGMENT,
+      uniforms: {
+        uTime: this.ctx.uGlobalTime,
+        uColor: { value: new THREE.Color("#6fb7ff") },
+        uOpacity: { value: 0.16 },
+        uStreakFreq: { value: 5.5 },
+      },
+      transparent: true,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+      side: THREE.DoubleSide,
+    });
+    const patchedVertex = baseMat.vertexShader
+      .replace(
+        "varying vec2 vUv;",
+        "attribute vec3 aColor;\nattribute float aOpacity;\nattribute float aStreak;\nvarying vec2 vUv;\nvarying vec3 vColor;\nvarying float vOpacity;\nvarying float vStreak;",
+      )
+      .replace("vUv = uv;", "vUv = uv;\n    vColor = aColor;\n    vOpacity = aOpacity;\n    vStreak = aStreak;");
+    const patchedFragment = baseMat.fragmentShader
+      .replace("uniform vec3 uColor;", "varying vec3 vColor;")
+      .replace("uniform float uOpacity;", "varying float vOpacity;")
+      .replace("uniform float uStreakFreq;", "varying float vStreak;")
+      .replace(/uColor/g, "vColor")
+      .replace(/uOpacity/g, "vOpacity")
+      .replace(/uStreakFreq/g, "vStreak");
+    if (
+      !patchedVertex.includes("vOpacity = aOpacity;") ||
+      !patchedFragment.includes("varying vec3 vColor;") ||
+      !patchedFragment.includes("varying float vOpacity;") ||
+      !patchedFragment.includes("varying float vStreak;") ||
+      patchedFragment.includes("uColor") ||
+      patchedFragment.includes("uOpacity") ||
+      patchedFragment.includes("uStreakFreq")
+    ) {
+      baseMat.dispose();
+      return false;
+    }
+
+    this.cometTailTemplates = [
+      {
+        pos: new Float32Array((ionGeo.attributes.position as THREE.BufferAttribute).array),
+        nor: new Float32Array((ionGeo.attributes.normal as THREE.BufferAttribute).array),
+        vertCount: ionGeo.attributes.position.count,
+        color: new THREE.Color("#6fb7ff"),
+        streak: 5.5,
+      },
+      {
+        pos: new Float32Array((dustGeo.attributes.position as THREE.BufferAttribute).array),
+        nor: new Float32Array((dustGeo.attributes.normal as THREE.BufferAttribute).array),
+        vertCount: dustGeo.attributes.position.count,
+        color: new THREE.Color("#e8c9a0"),
+        streak: 2.8,
+      },
+    ];
+
+    this.cometTailLayout = [];
+    const indexArr: number[] = [];
+    let vertTotal = 0;
+    for (let i = 0; i < COMET_SPECS.length; i++) {
+      for (let t = 0; t < 2; t++) {
+        const tpl = this.cometTailTemplates[t];
+        const srcIndex = (t === 0 ? ionGeo : dustGeo).index;
+        this.cometTailLayout.push({ templateIndex: t, vertStart: vertTotal, vertCount: tpl.vertCount });
+        if (srcIndex) {
+          for (let k = 0; k < srcIndex.count; k++) indexArr.push(srcIndex.getX(k) + vertTotal);
+        }
+        vertTotal += tpl.vertCount;
+      }
+    }
+
+    const uv = new Float32Array(vertTotal * 2);
+    const col = new Float32Array(vertTotal * 3);
+    const streak = new Float32Array(vertTotal);
+    for (const slot of this.cometTailLayout) {
+      const tpl = this.cometTailTemplates[slot.templateIndex];
+      const srcUv = (slot.templateIndex === 0 ? ionGeo : dustGeo).attributes.uv as THREE.BufferAttribute;
+      for (let v = 0; v < slot.vertCount; v++) {
+        const o = slot.vertStart + v;
+        uv[o * 2] = srcUv.getX(v);
+        uv[o * 2 + 1] = srcUv.getY(v);
+        col[o * 3] = tpl.color.r;
+        col[o * 3 + 1] = tpl.color.g;
+        col[o * 3 + 2] = tpl.color.b;
+        streak[o] = tpl.streak;
+      }
+    }
+
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute("position", new THREE.BufferAttribute(new Float32Array(vertTotal * 3), 3));
+    geo.setAttribute("normal", new THREE.BufferAttribute(new Float32Array(vertTotal * 3), 3));
+    geo.setAttribute("uv", new THREE.BufferAttribute(uv, 2));
+    geo.setAttribute("aColor", new THREE.BufferAttribute(col, 3));
+    geo.setAttribute("aOpacity", new THREE.BufferAttribute(new Float32Array(vertTotal), 1));
+    geo.setAttribute("aStreak", new THREE.BufferAttribute(streak, 1));
+    geo.setIndex(indexArr);
+
+    baseMat.vertexShader = patchedVertex;
+    baseMat.fragmentShader = patchedFragment;
+    delete baseMat.uniforms.uColor;
+    delete baseMat.uniforms.uOpacity;
+    delete baseMat.uniforms.uStreakFreq;
+    baseMat.needsUpdate = true;
+
+    const mesh = new THREE.Mesh(geo, baseMat);
+    mesh.frustumCulled = false;
+    this.group.add(mesh);
+    this.cometTailBatch = mesh;
+    return true;
+  }
+
+  /** Re-bakes every comet tail's world-space vertices/normals/opacity into the batched mesh. */
+  private syncCometTailBatch(): void {
+    const batch = this.cometTailBatch;
+    if (!batch) return;
+    const posAttr = batch.geometry.getAttribute("position") as THREE.BufferAttribute;
+    const norAttr = batch.geometry.getAttribute("normal") as THREE.BufferAttribute;
+    const opaAttr = batch.geometry.getAttribute("aOpacity") as THREE.BufferAttribute;
+    const pos = posAttr.array as Float32Array;
+    const nor = norAttr.array as Float32Array;
+    const opa = opaAttr.array as Float32Array;
+    const v = this.tmpTailVec;
+    for (const slot of this.cometTailSlots) {
+      const tpl = this.cometTailTemplates[slot.templateIndex];
+      // world = T(root.position) * S(root.scale) * R(carrier.quaternion) * S(carrier.scale)
+      this.tmpTailMat.compose(this.tmpTailOrigin, slot.carrier.quaternion, slot.carrier.scale);
+      this.tmpTailMat2
+        .makeScale(slot.root.scale.x, slot.root.scale.y, slot.root.scale.z)
+        .setPosition(slot.root.position)
+        .multiply(this.tmpTailMat);
+      this.tmpTailNrm.getNormalMatrix(this.tmpTailMat2);
+      const opacity = (slot.carrier.userData.tailOpacity as number) ?? 0.16;
+      for (let i = 0; i < tpl.vertCount; i++) {
+        const src = i * 3;
+        const dst = (slot.vertStart + i) * 3;
+        v.set(tpl.pos[src], tpl.pos[src + 1], tpl.pos[src + 2]).applyMatrix4(this.tmpTailMat2);
+        pos[dst] = v.x;
+        pos[dst + 1] = v.y;
+        pos[dst + 2] = v.z;
+        v.set(tpl.nor[src], tpl.nor[src + 1], tpl.nor[src + 2])
+          .applyMatrix3(this.tmpTailNrm)
+          .normalize();
+        nor[dst] = v.x;
+        nor[dst + 1] = v.y;
+        nor[dst + 2] = v.z;
+        opa[slot.vertStart + i] = opacity;
+      }
+    }
+    posAttr.needsUpdate = true;
+    norAttr.needsUpdate = true;
+    opaAttr.needsUpdate = true;
   }
 
   private buildCeresAndBelts(): void {
@@ -733,16 +1045,11 @@ export class SolarPlanetBuilder {
     ionTailGeo.translate(0, 0.5, 0);
     const dustTailGeo = new THREE.CylinderGeometry(0.042, 0.006, 0.80, 12, 1, true);
     dustTailGeo.translate(0, 0.40, 0);
+    const tailsBatched = this.buildCometTailBatch(ionTailGeo, dustTailGeo);
 
     for (const spec of COMET_SPECS) {
       const root = new THREE.Group();
       root.userData = { bodyId: spec.id };
-      const nucleus = new THREE.Mesh(
-        beltGeo,
-        new THREE.MeshBasicMaterial({ color: new THREE.Color(1.25, 1.42, 1.65) }),
-      );
-      nucleus.scale.setScalar(0.012);
-      nucleus.userData = { bodyId: spec.id };
 
       const coma = new THREE.Sprite(
         new THREE.SpriteMaterial({
@@ -790,7 +1097,24 @@ export class SolarPlanetBuilder {
           side: THREE.DoubleSide,
         }),
       );
-      root.add(nucleus, coma, ionTail, dustTail);
+      root.add(coma);
+      if (tailsBatched) {
+        // Tails are drawn by the single batched mesh; the meshes stay as transform carriers
+        for (const [carrier, templateIndex] of [
+          [ionTail, 0],
+          [dustTail, 1],
+        ] as const) {
+          const layout = this.cometTailLayout[this.cometTailSlots.length];
+          this.cometTailSlots.push({
+            carrier,
+            root,
+            templateIndex,
+            vertStart: layout?.vertStart ?? 0,
+          });
+        }
+      } else {
+        root.add(ionTail, dustTail);
+      }
       this.group.add(root);
       this.cometGroups.set(spec.id, { root, ionTail, dustTail, coma, spec });
       this.targets.set(spec.id, {
@@ -799,18 +1123,47 @@ export class SolarPlanetBuilder {
         bias: "default",
       });
 
-      const orbLine = new THREE.Line(
-        new THREE.BufferGeometry(),
-        new THREE.LineBasicMaterial({
-          color: 0xffffff,
-          vertexColors: true,
-          transparent: true,
-          opacity: 0.44,
-        }),
-      );
-      this.group.add(orbLine);
-      this.cometOrbits.set(spec.id, orbLine);
     }
+
+    // One instanced draw for all comet nuclei (identical geometry + HDR emissive colour)
+    const nuclei = new THREE.InstancedMesh(
+      beltGeo,
+      new THREE.MeshBasicMaterial({ color: new THREE.Color(1.25, 1.42, 1.65) }),
+      COMET_SPECS.length,
+    );
+    nuclei.frustumCulled = false;
+    nuclei.userData = { instancedBodyIds: COMET_SPECS.map((s) => s.id) };
+    // Park every instance at zero scale until the first updatePositions() places the comets
+    const zero = new THREE.Matrix4().makeScale(0, 0, 0);
+    for (let i = 0; i < COMET_SPECS.length; i++) nuclei.setMatrixAt(i, zero);
+    nuclei.instanceMatrix.needsUpdate = true;
+    this.group.add(nuclei);
+    this.cometNuclei = nuclei;
+
+    // One batched draw for all comet orbit loops (shared vertex-coloured material)
+    const cometSegs = COMET_ORBIT_STEPS;
+    const cometGeo = new THREE.BufferGeometry();
+    cometGeo.setAttribute(
+      "position",
+      new THREE.BufferAttribute(new Float32Array(COMET_SPECS.length * cometSegs * 2 * 3), 3),
+    );
+    cometGeo.setAttribute(
+      "color",
+      new THREE.BufferAttribute(new Float32Array(COMET_SPECS.length * cometSegs * 2 * 3), 3),
+    );
+    const cometBatch = new THREE.LineSegments(
+      cometGeo,
+      new THREE.LineBasicMaterial({
+        color: 0xffffff,
+        vertexColors: true,
+        transparent: true,
+        opacity: 0.44,
+      }),
+    );
+    cometBatch.frustumCulled = false;
+    cometBatch.visible = this.orbitsVisible;
+    this.group.add(cometBatch);
+    this.cometOrbitBatch = cometBatch;
   }
 
   getPlanetPhysicalScale(bodyId: string, physical: boolean): number {
@@ -821,59 +1174,147 @@ export class SolarPlanetBuilder {
     return getPlanetVisualRadius(bodyId, body?.radiusKm, baseR, true) / baseR;
   }
 
-  applyScaleAndRebuildOrbits(physical: boolean): void {
-    for (const line of this.solarOrbits.values()) {
-      this.group.remove(line);
-      line.geometry.dispose();
-      (line.material as THREE.Material).dispose();
-    }
-    this.solarOrbits.clear();
-
+  /**
+   * Rebuilds every heliocentric orbit trail into ONE `THREE.LineSegments`.
+   * Per-trail colour/opacity ride on vertex attributes and each trail's head position is a
+   * `uHeads[i]` uniform entry, so the phase-faded look of `ORBIT_LINE_*` is preserved exactly
+   * (same maths, same draw order) while collapsing 9 draws into 1.
+   */
+  private rebuildSolarOrbitBatch(physical: boolean): void {
     const pTmp = new THREE.Vector3();
+    const entries: {
+      id: string;
+      points: THREE.Vector3[];
+      color: THREE.Color;
+      opacity: number;
+    }[] = [];
     for (const trail of systemTrails("solar")) {
       const pts = trail.points.map((p) =>
         solarScalePoint(p.x, p.y, p.z, physical, pTmp).clone(),
       );
       if (pts.length > 1) pts[pts.length - 1].copy(pts[0]);
       const body = SYSTEM_BODIES.solar.find((b) => b.id === trail.id);
-      const line = new THREE.Line(
-        new THREE.BufferGeometry().setFromPoints(pts),
-        new THREE.ShaderMaterial({
-          vertexShader: ORBIT_LINE_VERTEX,
-          fragmentShader: ORBIT_LINE_FRAGMENT,
-          uniforms: {
-            uColor: { value: new THREE.Color(body?.color ?? "#8ca4c8") },
-            uOpacity: { value: trail.id === "earth" ? 0.50 : 0.24 },
-            uHeadPos: { value: new THREE.Vector3() },
-          },
-          transparent: true,
-          depthWrite: false,
-        }),
-      );
-      this.group.add(line);
-      this.solarOrbits.set(trail.id, line);
+      entries.push({
+        id: trail.id,
+        points: pts,
+        color: new THREE.Color(body?.color ?? "#8ca4c8"),
+        opacity: trail.id === "earth" ? 0.50 : 0.24,
+      });
     }
-
     const plutoPts = plutoTrailAu().map((p) =>
       solarScalePoint(p.x, p.y, p.z, physical, pTmp).clone(),
     );
     if (plutoPts.length > 1) plutoPts[plutoPts.length - 1].copy(plutoPts[0]);
-    const plutoLine = new THREE.Line(
-      new THREE.BufferGeometry().setFromPoints(plutoPts),
-      new THREE.ShaderMaterial({
-        vertexShader: ORBIT_LINE_VERTEX,
-        fragmentShader: ORBIT_LINE_FRAGMENT,
-        uniforms: {
-          uColor: { value: new THREE.Color("#c5a98b") },
-          uOpacity: { value: 0.22 },
-          uHeadPos: { value: new THREE.Vector3() },
-        },
-        transparent: true,
-        depthWrite: false,
-      }),
-    );
-    this.group.add(plutoLine);
-    this.solarOrbits.set("pluto", plutoLine);
+    entries.push({
+      id: "pluto",
+      points: plutoPts,
+      color: new THREE.Color("#c5a98b"),
+      opacity: 0.22,
+    });
+
+    let segTotal = 0;
+    for (const e of entries) segTotal += Math.max(0, e.points.length - 1);
+    const vertTotal = segTotal * 2;
+    const pos = new Float32Array(vertTotal * 3);
+    const col = new Float32Array(vertTotal * 3);
+    const opa = new Float32Array(vertTotal);
+    const lineIdx = new Float32Array(vertTotal);
+    this.solarOrbitHeadIndex.clear();
+    this.solarOrbitHeads = entries.map(() => new THREE.Vector3());
+
+    let v = 0;
+    entries.forEach((e, li) => {
+      this.solarOrbitHeadIndex.set(e.id, li);
+      for (let i = 0; i < e.points.length - 1; i++) {
+        const a = e.points[i];
+        const b = e.points[i + 1];
+        const w = v * 3;
+        pos[w] = a.x;
+        pos[w + 1] = a.y;
+        pos[w + 2] = a.z;
+        pos[w + 3] = b.x;
+        pos[w + 4] = b.y;
+        pos[w + 5] = b.z;
+        col[w] = e.color.r;
+        col[w + 1] = e.color.g;
+        col[w + 2] = e.color.b;
+        col[w + 3] = e.color.r;
+        col[w + 4] = e.color.g;
+        col[w + 5] = e.color.b;
+        opa[v] = e.opacity;
+        opa[v + 1] = e.opacity;
+        lineIdx[v] = li;
+        lineIdx[v + 1] = li;
+        v += 2;
+      }
+    });
+
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute("position", new THREE.BufferAttribute(pos, 3));
+    geo.setAttribute("aColor", new THREE.BufferAttribute(col, 3));
+    geo.setAttribute("aOpacity", new THREE.BufferAttribute(opa, 1));
+    geo.setAttribute("aLine", new THREE.BufferAttribute(lineIdx, 1));
+
+    const mat = new THREE.ShaderMaterial({
+      vertexShader: /* glsl */ `
+        attribute vec3 aColor;
+        attribute float aOpacity;
+        attribute float aLine;
+        uniform vec3 uHeads[${entries.length}];
+        varying vec3 vLocalPos;
+        varying vec3 vColor;
+        varying float vOpacity;
+        varying vec3 vHeadPos;
+        void main() {
+          vLocalPos = position;
+          vColor = aColor;
+          vOpacity = aOpacity;
+          vHeadPos = uHeads[int(aLine + 0.5)];
+          gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+        }
+      `,
+      fragmentShader: /* glsl */ `
+        varying vec3 vLocalPos;
+        varying vec3 vColor;
+        varying float vOpacity;
+        varying vec3 vHeadPos;
+
+        ${GLSL_SAFE_MATH}
+
+        void main() {
+          float phaseGain = 1.0;
+          if (dot(vHeadPos, vHeadPos) > 1e-6) {
+            vec3 h = safeNormalize(vHeadPos, vec3(1.0, 0.0, 0.0));
+            vec3 p = safeNormalize(vLocalPos, vec3(1.0, 0.0, 0.0));
+            float d = dot(p, h);
+            float side = h.x * p.z - h.z * p.x;
+            // Bright leading 3D orbital arc + soft trailing tail (works across inclined orbits)
+            phaseGain = 0.28 + 0.72 * smoothstep(-0.92, 0.96, d) + 0.16 * max(0.0, side);
+          }
+          gl_FragColor = vec4(vColor, clamp(vOpacity * phaseGain, 0.04, 0.92));
+        }
+      `,
+      uniforms: {
+        uHeads: { value: this.solarOrbitHeads },
+      },
+      transparent: true,
+      depthWrite: false,
+    });
+
+    if (this.solarOrbitBatch) {
+      this.group.remove(this.solarOrbitBatch);
+      this.solarOrbitBatch.geometry.dispose();
+      (this.solarOrbitBatch.material as THREE.Material).dispose();
+    }
+    const batch = new THREE.LineSegments(geo, mat);
+    batch.frustumCulled = false;
+    batch.visible = this.orbitsVisible;
+    this.group.add(batch);
+    this.solarOrbitBatch = batch;
+  }
+
+  applyScaleAndRebuildOrbits(physical: boolean): void {
+    this.rebuildSolarOrbitBatch(physical);
 
     for (const body of SYSTEM_BODIES.solar) {
       const surface = this.planetSurfaces.get(body.id);
@@ -933,36 +1374,35 @@ export class SolarPlanetBuilder {
     }
     for (const { mesh, spec } of this.moonMeshes.values()) {
       mesh.scale.setScalar(physical ? spec.physicalRadius : spec.radius);
-      const orbitLine = this.moonOrbitLines.get(spec.id);
-      if (orbitLine) {
-        const orbitR = physical ? spec.physicalOrbitRadius : spec.orbitRadius;
-        const mEpoch =
-          spec.id === "moon"
-            ? this.moonAccumYears
-            : spec.parentId === "mars"
-              ? this.marsMoonAccumYears
-              : this.outerMoonAccumYears;
-        this.rebuildMoonOrbitGeometry(orbitLine, spec, orbitR, mEpoch);
-        orbitLine.scale.setScalar(1);
-        orbitLine.visible = this.orbitsVisible;
-      }
+      const orbitR = physical ? spec.physicalOrbitRadius : spec.orbitRadius;
+      const mEpoch =
+        spec.id === "moon"
+          ? this.moonAccumYears
+          : spec.parentId === "mars"
+            ? this.marsMoonAccumYears
+            : this.outerMoonAccumYears;
+      this.writeMoonOrbitLoop(spec, orbitR, mEpoch);
+    }
+    if (this.moonOrbitBatch) {
+      this.moonOrbitBatch.visible = this.orbitsVisible;
+      this.syncMoonOrbitBatch();
     }
 
-    for (const line of this.solarOrbits.values()) {
-      line.visible = this.orbitsVisible;
-    }
+    if (this.solarOrbitBatch) this.solarOrbitBatch.visible = this.orbitsVisible;
 
+    const pTmp = new THREE.Vector3();
+    const cometBatch = this.cometOrbitBatch;
+    let cometCursor = 0;
     for (const { root, spec } of this.cometGroups.values()) {
       root.scale.setScalar(physical ? 0.16 : 1.0);
-      const line = this.cometOrbits.get(spec.id);
-      if (line) {
+      if (cometBatch) {
         const pts: THREE.Vector3[] = [];
         const cols: number[] = [];
         const periodYr = spec.periodDays / ASTRO.JULIAN_YEAR_DAYS;
         const e = Math.min(0.992, Math.max(0, spec.e));
         const m0Rad = (spec.m0Deg * Math.PI) / 180;
         // Uniform eccentric-anomaly sampling offset by m0Rad keeps max segment turn < 6.1° even at e = 0.973 (perihelion + aphelion)
-        const steps = 256;
+        const steps = COMET_ORBIT_STEPS;
         for (let i = 0; i <= steps; i++) {
           const eccAnom = (i / steps) * Math.PI * 2;
           const meanAnom = eccAnom - e * Math.sin(eccAnom);
@@ -976,13 +1416,33 @@ export class SolarPlanetBuilder {
             1.05 * (0.38 + 0.62 * periGlow),
           );
         }
-        line.geometry.dispose();
-        const geo = new THREE.BufferGeometry().setFromPoints(pts);
-        geo.setAttribute("color", new THREE.Float32BufferAttribute(cols, 3));
-        line.geometry = geo;
-        line.visible = this.orbitsVisible;
+        const posAttr = cometBatch.geometry.getAttribute("position") as THREE.BufferAttribute;
+        const colAttr = cometBatch.geometry.getAttribute("color") as THREE.BufferAttribute;
+        const posArr = posAttr.array as Float32Array;
+        const colArr = colAttr.array as Float32Array;
+        for (let i = 0; i < steps; i++) {
+          const a = pts[i];
+          const b = pts[i + 1];
+          const w = cometCursor * 3;
+          posArr[w] = a.x;
+          posArr[w + 1] = a.y;
+          posArr[w + 2] = a.z;
+          posArr[w + 3] = b.x;
+          posArr[w + 4] = b.y;
+          posArr[w + 5] = b.z;
+          colArr[w] = cols[i * 3];
+          colArr[w + 1] = cols[i * 3 + 1];
+          colArr[w + 2] = cols[i * 3 + 2];
+          colArr[w + 3] = cols[(i + 1) * 3];
+          colArr[w + 4] = cols[(i + 1) * 3 + 1];
+          colArr[w + 5] = cols[(i + 1) * 3 + 2];
+          cometCursor += 2;
+        }
+        posAttr.needsUpdate = true;
+        colAttr.needsUpdate = true;
       }
     }
+    if (cometBatch) cometBatch.visible = this.orbitsVisible;
     for (const m of this.minorBodyMeshes.values()) {
       m.scale.setScalar(physical ? 0.0022 : 0.035);
     }
@@ -997,9 +1457,9 @@ export class SolarPlanetBuilder {
 
   setOrbitsVisible(visible: boolean): void {
     this.orbitsVisible = visible;
-    for (const l of this.solarOrbits.values()) l.visible = visible;
-    for (const l of this.moonOrbitLines.values()) l.visible = visible;
-    for (const l of this.cometOrbits.values()) l.visible = visible;
+    if (this.solarOrbitBatch) this.solarOrbitBatch.visible = visible;
+    if (this.moonOrbitBatch) this.moonOrbitBatch.visible = visible;
+    if (this.cometOrbitBatch) this.cometOrbitBatch.visible = visible;
   }
 
   private layoutBeltInstances(
@@ -1087,17 +1547,16 @@ export class SolarPlanetBuilder {
       const root = this.planetRoots.get(b.id);
       if (!root) continue;
       solarScalePoint(b.position.x, b.position.y, b.position.z, physical, root.position);
-      const orbitLine = this.solarOrbits.get(b.id);
-      if (orbitLine && orbitLine.material instanceof THREE.ShaderMaterial) {
-        orbitLine.material.uniforms.uHeadPos.value.copy(root.position);
-      }
+      const headIdx = this.solarOrbitHeadIndex.get(b.id);
+      if (headIdx !== undefined) this.solarOrbitHeads[headIdx]?.copy(root.position);
     }
 
     const pp = plutoPositionAu(solarYears);
     solarScalePoint(pp.x, pp.y, pp.z, physical, this.plutoRoot.position);
-    const plutoOrbit = this.solarOrbits.get("pluto");
-    if (plutoOrbit && plutoOrbit.material instanceof THREE.ShaderMaterial) {
-      plutoOrbit.material.uniforms.uHeadPos.value.copy(this.plutoRoot.position);
+    const plutoHeadIdx = this.solarOrbitHeadIndex.get("pluto");
+    if (plutoHeadIdx !== undefined) this.solarOrbitHeads[plutoHeadIdx]?.copy(this.plutoRoot.position);
+    if (this.solarOrbitBatch) {
+      (this.solarOrbitBatch.material as THREE.ShaderMaterial).uniformsNeedUpdate = true;
     }
 
     if (this.ceresMesh) {
@@ -1120,6 +1579,7 @@ export class SolarPlanetBuilder {
       this.tmpDir.copy(root.position).normalize();
       ionTail.quaternion.setFromUnitVectors(this.tmpAxisY, this.tmpDir);
       ionTail.scale.set(0.85 + outgas * 0.25, tailLen, 0.85 + outgas * 0.25);
+      ionTail.userData.tailOpacity = 0.04 + outgas * 0.16;
       if (ionTail.material instanceof THREE.ShaderMaterial) {
         ionTail.material.uniforms.uOpacity.value = 0.04 + outgas * 0.16;
       }
@@ -1129,12 +1589,28 @@ export class SolarPlanetBuilder {
       this.tmpDir.addScaledVector(this.tmpNext, -0.38).normalize();
       dustTail.quaternion.setFromUnitVectors(this.tmpAxisY, this.tmpDir);
       dustTail.scale.set(0.9 + outgas * 0.3, tailLen * 0.82, 0.9 + outgas * 0.3);
+      dustTail.userData.tailOpacity = 0.03 + outgas * 0.11;
       if (dustTail.material instanceof THREE.ShaderMaterial) {
         dustTail.material.uniforms.uOpacity.value = 0.03 + outgas * 0.11;
       }
       coma.scale.setScalar(0.06 + outgas * 0.05);
       coma.material.opacity = Math.min(0.42, Math.max(0.14, 0.14 + outgas * 0.28));
     }
+    if (this.cometNuclei) {
+      const d = this.dummy;
+      let nIdx = 0;
+      for (const { root } of this.cometGroups.values()) {
+        d.position.copy(root.position);
+        d.rotation.set(0, 0, 0);
+        d.scale.setScalar(0.012 * root.scale.x);
+        d.updateMatrix();
+        this.cometNuclei.setMatrixAt(nIdx++, d.matrix);
+      }
+      this.cometNuclei.instanceMatrix.needsUpdate = true;
+      // Keep InstancedMesh raycast bounds fresh (instances move every ephemeris update)
+      this.cometNuclei.computeBoundingSphere();
+    }
+    this.syncCometTailBatch();
 
     const jupRoot = this.planetRoots.get("jupiter");
     if (jupRoot) {
@@ -1181,8 +1657,7 @@ export class SolarPlanetBuilder {
         "triton",
       ] as const) {
         const entry = this.moonMeshes.get(mId);
-        const line = this.moonOrbitLines.get(mId);
-        if (entry && line) {
+        if (entry) {
           const orbR = physical ? entry.spec.physicalOrbitRadius : entry.spec.orbitRadius;
           const mEpoch =
             mId === "moon"
@@ -1190,7 +1665,7 @@ export class SolarPlanetBuilder {
               : mId === "phobos" || mId === "deimos"
                 ? marsMoonYears
                 : outerMoonYears;
-          this.rebuildMoonOrbitGeometry(line, entry.spec, orbR, mEpoch);
+          this.writeMoonOrbitLoop(entry.spec, orbR, mEpoch);
         }
       }
     }
@@ -1216,6 +1691,8 @@ export class SolarPlanetBuilder {
         mesh.position.set(dir.x * r, dir.z * r, -dir.y * r);
       }
     }
+    // Parents moved this frame: re-offset the batched moon loops (single upload, 1 draw call)
+    this.syncMoonOrbitBatch();
   }
 
   updateSpinAndUniforms(
@@ -1350,6 +1827,7 @@ export class SolarPlanetBuilder {
       ...(this.ceresMesh ? [this.ceresMesh] : []),
       ...Array.from(this.minorBodyMeshes.values()),
       ...Array.from(this.cometGroups.values()).map((c) => c.root),
+      ...(this.cometNuclei ? [this.cometNuclei] : []),
       ...Array.from(this.moonMeshes.values()).map((m) => m.mesh),
     ];
   }

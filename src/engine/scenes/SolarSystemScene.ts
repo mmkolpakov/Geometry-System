@@ -32,7 +32,7 @@ export class SolarSystemScene implements ISceneController {
   readonly actId = "red-coast" as const;
   readonly group = new THREE.Group();
   readonly camera: CameraPreset = {
-    pos: [0, 9.6, 17.8],
+    pos: [0, 7.8, 14.6],
     target: [0, 0, 0],
     fov: 44,
     near: 0.02,
@@ -284,7 +284,12 @@ export class SolarSystemScene implements ISceneController {
     );
 
     const hits = raycaster.intersectObjects(candidates, true);
-    const bodyId = hits[0]?.object.userData?.bodyId as string | undefined;
+    const firstHit = hits[0];
+    const instancedIds = firstHit?.object.userData?.instancedBodyIds as string[] | undefined;
+    const bodyId =
+      instancedIds && firstHit.instanceId !== undefined
+        ? instancedIds[firstHit.instanceId]
+        : (firstHit?.object.userData?.bodyId as string | undefined);
     if (!bodyId) return false;
     const entry = this.targets.get(bodyId);
     if (!entry) return false;

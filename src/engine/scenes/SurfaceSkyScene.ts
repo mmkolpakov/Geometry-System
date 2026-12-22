@@ -52,9 +52,9 @@ function terrainHeightAt(x: number, z: number): number {
   const bowl = Math.max(0, dist - 14) * 0.055;
   // Keep the ceremonial colonnade & pyramid horizon open while sculpting sweeping wind-carved foreground dunes
   const zInCorridor =
-    THREE.MathUtils.smoothstep(z, -62.0, -44.0) *
-    (1 - THREE.MathUtils.smoothstep(z, 16.0, 26.0));
-  const xInCorridor = 1 - THREE.MathUtils.smoothstep(Math.abs(x), 34.0, 48.0);
+    THREE.MathUtils.smoothstep(z, -78.0, -30.0) *
+    (1 - THREE.MathUtils.smoothstep(z, -4.0, 6.0));
+  const xInCorridor = 1 - THREE.MathUtils.smoothstep(Math.abs(x), 26.0, 58.0);
   const corridorPlain = zInCorridor * xInCorridor;
 
   // Sculptural wind-swept S-curved desert dunes across foreground (z in [-15, +12]), smoothly flat at colonnade z = -20
@@ -64,10 +64,14 @@ function terrainHeightAt(x: number, z: number): number {
     (1 - THREE.MathUtils.smoothstep(Math.abs(x), 26.0, 40.0));
   const dunePhaseA = x * 0.165 + z * 0.275 + Math.sin(z * 0.19 + 0.5) * 1.25;
   const dunePhaseB = x * 0.11 - z * 0.22 + Math.cos(x * 0.14 - 0.3) * 0.92;
-  const fgRidge1 = Math.pow(0.5 + 0.5 * Math.sin(dunePhaseA), 1.45) * 0.92;
-  const fgRidge2 = Math.pow(0.5 + 0.5 * Math.cos(dunePhaseB), 1.65) * 0.58;
-  const fgSlipFace = (1 - Math.abs(Math.sin(dunePhaseA * 0.5 + 0.4))) * 0.42;
-  const fgDunes = (fgRidge1 + fgRidge2 + fgSlipFace - 0.68) * fgDuneMask;
+  const fgRidge1 = Math.pow(0.5 + 0.5 * Math.sin(dunePhaseA), 1.35) * 1.18;
+  const fgRidge2 = Math.pow(0.5 + 0.5 * Math.cos(dunePhaseB), 1.55) * 0.72;
+  const fgSlipFace = (1 - Math.abs(Math.sin(dunePhaseA * 0.5 + 0.4))) * 0.50;
+  const fineDuneBreak =
+    (Math.sin(x * 3.8 + z * 2.1) * 0.035 +
+      Math.cos(x * 6.1 - z * 3.4) * 0.018) *
+    fgDuneMask;
+  const fgDunes = (fgRidge1 + fgRidge2 + fgSlipFace - 0.78) * fgDuneMask + fineDuneBreak;
   const outerRelief =
     basinBlend * (oct1 + oct2 + oct3 + ridgeCrease + bowl) * (1 - corridorPlain * 0.92);
   let h = micro + sandRipple * 0.65 + fgDunes + outerRelief;
@@ -150,6 +154,7 @@ export class SurfaceSkyScene implements ISceneController {
   private surfacePendulumPivots: THREE.Group[] = [];
   private pendulumDustSprites: THREE.Sprite[] = [];
   private surfaceSunLights: THREE.DirectionalLight[] = [];
+  private desertFillLight: THREE.DirectionalLight;
   private shadowKeyLight: THREE.DirectionalLight;
   private surfaceHemiLight: THREE.HemisphereLight;
   private surfaceTerrainMat: THREE.MeshPhysicalMaterial;
@@ -242,7 +247,7 @@ export class SurfaceSkyScene implements ISceneController {
           vec4 wp = modelMatrix * vec4(position, 1.0);
           float elev = normalize(wp.xyz).y;
           float horExtinct = smoothstep(0.015, 0.18, elev);
-          float nightFade = 1.0 - smoothstep(0.06, 0.36, uDaylight);
+          float nightFade = 1.0 - smoothstep(0.03, 0.11, uDaylight);
           vAlpha = horExtinct * nightFade;
           vec4 mv = viewMatrix * wp;
           float px = max(1.0, uPixelRatio);
@@ -730,10 +735,11 @@ export class SurfaceSkyScene implements ISceneController {
     const bobGeo = new THREE.SphereGeometry(0.42, 18, 14);
     const dustPuffMat = new THREE.SpriteMaterial({
       map: assets.coronaTex,
-      color: "#e4be7a",
+      color: "#c9a368",
       transparent: true,
-      opacity: 0.56,
+      opacity: 0.20,
       depthWrite: false,
+      blending: THREE.NormalBlending,
     });
     const wingPosMatrix = new THREE.Matrix4();
     const wingRotMatrix = new THREE.Matrix4();
@@ -784,7 +790,7 @@ export class SurfaceSkyScene implements ISceneController {
         pivot.add(wireL, wireR, bob);
         this.surfacePendulumPivots.push(pivot);
 
-        const dustPuff = new THREE.Sprite(dustPuffMat);
+        const dustPuff = new THREE.Sprite(dustPuffMat.clone());
         dustPuff.position.set(0, 0.62, 0);
         dustPuff.scale.set(1.85, 0.95, 1);
         this.pendulumDustSprites.push(dustPuff);
@@ -848,6 +854,12 @@ export class SurfaceSkyScene implements ISceneController {
 
     this.surfaceHemiLight = new THREE.HemisphereLight("#f0cf8c", "#6a4a24", 0.52);
     this.group.add(this.surfaceHemiLight);
+
+    this.desertFillLight = new THREE.DirectionalLight("#f3c984", 0);
+    this.desertFillLight.castShadow = false;
+    this.desertFillLight.position.set(24, 20, 18);
+    this.desertFillLight.target.position.set(0, 0, pyrZ - 4.0);
+    this.group.add(this.desertFillLight, this.desertFillLight.target);
 
     const temps = [5850, 4300, 7900];
     const shadowSize = ctx.isSoftwareRenderer ? 1024 : 2048;
@@ -923,8 +935,11 @@ export class SurfaceSkyScene implements ISceneController {
           vec3 iceCol = vec3(0.75, 0.90, 1.15);
           vec3 emberCol = vec3(1.45, 0.58, 0.16);
           vec3 col = mix(iceCol, emberCol, smoothstep(0.32, 0.78, uTempNorm));
-          float eraGate = abs(uTempNorm - 0.45) * 1.45;
-          gl_FragColor = vec4(col, soft * vAlpha * clamp(eraGate, 0.18, 0.65));
+          float coldGate = smoothstep(0.26, 0.10, uTempNorm);
+          float hotGate = smoothstep(0.66, 0.85, uTempNorm);
+          float eraGate = max(coldGate, hotGate) * 0.55;
+          if (eraGate < 0.005) discard;
+          gl_FragColor = vec4(col, soft * vAlpha * eraGate);
         }
       `,
       uniforms: {
@@ -948,9 +963,9 @@ export class SurfaceSkyScene implements ISceneController {
       environmentIntensity: 0.14,
       showAmbientStars: false,
       showMilkyWay: false,
-      bloomStrength: 0.26,
-      bloomThreshold: 1.08,
-      toneMappingExposure: 0.96,
+      bloomStrength: 0.17,
+      bloomThreshold: 1.24,
+      toneMappingExposure: 0.98,
       shadowMapEnabled: true,
       fog: this.fog,
     };
@@ -1003,7 +1018,7 @@ export class SurfaceSkyScene implements ISceneController {
       }
       const best = sky.stars[bestIdx];
       this.surfaceYawOffsetRad = best
-        ? THREE.MathUtils.degToRad(best.azimuthDeg - 7.8)
+        ? THREE.MathUtils.degToRad(best.azimuthDeg - 20.5)
         : 0;
       const altDeg = best?.altitudeDeg ?? 10.5;
       this.surfaceAltOffsetDeg = THREE.MathUtils.clamp(altDeg, 9.2, 11.4) - altDeg;
@@ -1166,7 +1181,7 @@ export class SurfaceSkyScene implements ISceneController {
     (this.skyDomeMat.uniforms.uGalacticNorth.value as THREE.Vector3).set(...this.tmpGalN);
     (this.skyDomeMat.uniforms.uGalacticCenter.value as THREE.Vector3).set(...this.tmpGalC);
     this.trisolarisStarsMat.uniforms.uDaylight.value = daylight;
-    const nightFade = 1.0 - THREE.MathUtils.smoothstep(daylight, 0.06, 0.35);
+    const nightFade = 1.0 - THREE.MathUtils.smoothstep(daylight, 0.03, 0.11);
     this.cassiopeiaSolMat.opacity = 0.22 * nightFade;
     this.cassiopeiaSolLine.visible = nightFade > 0.02;
     this.trisolarisStarsMesh.visible = nightFade > 0.01;
@@ -1232,6 +1247,7 @@ export class SurfaceSkyScene implements ISceneController {
     // Warm desert sand bounce lifts chiaroscuro shadows without washing out monumental silhouettes
     this.surfaceHemiLight.intensity = 0.44 + 0.42 * daylight;
     this.surfaceHemiLight.color.copy(this.fog.color).lerp(this.tmpColB, 0.52);
+    this.desertFillLight.intensity = 0.55 * daylight;
 
     this.tmpColA.set("#d8b67a");
     this.tmpColB.set("#eed096");
@@ -1244,7 +1260,7 @@ export class SurfaceSkyScene implements ISceneController {
     this.surfaceTerrainMat.roughness = tempNorm < 0.35 ? 0.84 + tempNorm * 0.14 : 0.90;
 
     this.dustShaftMat.uniforms.uTime.value = sTime;
-    this.dustShaftMat.uniforms.uStrength.value = 0.30 * THREE.MathUtils.smoothstep(daylight, 0.08, 0.55);
+    this.dustShaftMat.uniforms.uStrength.value = 0.13 * THREE.MathUtils.smoothstep(daylight, 0.08, 0.55);
     const domColor = cols[dominantSunIdx] ?? this.tmpColB;
     (this.dustShaftMat.uniforms.uColor.value as THREE.Color)
       .copy(domColor)
@@ -1267,9 +1283,10 @@ export class SurfaceSkyScene implements ISceneController {
       p.rotation.z = 0;
       const dust = this.pendulumDustSprites[i];
       if (dust) {
-        const speedKick = 1.0 - Math.min(1.0, Math.abs(swing) / Math.max(0.1, tidalAmp));
-        dust.position.set(0, 0.56 + speedKick * 0.22, Math.sin(swing) * 1.45);
-        dust.scale.set(1.55 + speedKick * 1.05, 0.78 + speedKick * 0.42, 1);
+        const centerLift = 1.0 - Math.min(1.0, Math.abs(swing) / Math.max(0.1, tidalAmp));
+        dust.position.set(0, 0.42 + centerLift * 0.18, Math.sin(swing) * 0.28);
+        dust.scale.set(1.15 + centerLift * 1.05, 0.50 + centerLift * 0.40, 1);
+        (dust.material as THREE.SpriteMaterial).opacity = 0.20 * centerLift;
       }
     }
   }

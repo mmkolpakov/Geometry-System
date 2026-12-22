@@ -179,12 +179,12 @@ export const SURFACE_SKY_FRAGMENT = /* glsl */ `
 
     vec3 dayZenith = mix(
       vec3(0.09, 0.10, 0.11) * mix(vec3(1.0), starTint, 0.34),
-      mix(vec3(0.22, 0.21, 0.14), vec3(0.34, 0.24, 0.11), max(0.0, uTempNorm - 0.35) * 1.4),
+      mix(vec3(0.18, 0.21, 0.14), vec3(0.31, 0.27, 0.16), max(0.0, uTempNorm - 0.35) * 1.4),
       clamp(0.44 + uTempNorm * 0.56, 0.0, 1.0)
     );
     vec3 dayHorizon = mix(
-      vec3(0.52, 0.48, 0.36) * mix(vec3(1.0), starTint, 0.42),
-      mix(vec3(0.84, 0.75, 0.50), vec3(0.96, 0.76, 0.38), max(0.0, uTempNorm - 0.25) * 1.35),
+      vec3(0.62, 0.56, 0.40) * mix(vec3(1.0), starTint, 0.42),
+      mix(vec3(0.90, 0.80, 0.58), vec3(1.02, 0.86, 0.62), max(0.0, uTempNorm - 0.25) * 1.35),
       clamp(0.58 + uTempNorm * 0.42, 0.0, 1.0)
     );
     vec3 nightZenith = vec3(0.004, 0.005, 0.008);
@@ -236,15 +236,15 @@ export const SURFACE_SKY_FRAGMENT = /* glsl */ `
         float rNorm = clamp(theta / angR, 0.0, 1.0);
         float mu = sqrt(max(0.0, 1.0 - rNorm * rNorm));
         float limb = 1.0 - 0.36 * (1.0 - mu) - 0.18 * (1.0 - mu) * (1.0 - mu);
-        vec3 discTint = mix(transmittedSun * vec3(1.28, 1.06, 0.68), transmittedSun, 0.35);
-        vec3 discCol = min(mix(discTint * 2.15, vec3(2.35, 2.18, 1.72), 0.48 * mu * mu) * limb, vec3(2.55, 2.34, 1.82));
+        vec3 discTint = mix(transmittedSun * vec3(1.30, 1.12, 0.78), transmittedSun, 0.35);
+        vec3 discCol = min(mix(discTint * 2.15, vec3(2.46, 2.30, 1.88), 0.48 * mu * mu) * limb, vec3(2.62, 2.46, 2.02));
         sky = mix(sky, discCol, discMask * aboveHor);
       }
       // Two-lobe forward-scattering desert-dust Mie aureole: tight solar crown + broad backlit golden haze behind the Pyramid
       float aureoleWidth = max(0.026, angR * (1.65 + 0.48 * dustLoad));
       float kCorona = exp(-max(0.0, theta - angR) / aureoleWidth) * smoothstep(-0.03, 0.03, d.y) * aboveHor;
       float kBroad = exp(-max(0.0, theta - angR) / max(0.14, angR * 5.2)) * smoothstep(-0.04, 0.05, d.y) * aboveHor;
-      vec3 aureole = mix(transmittedSun * vec3(1.30, 1.14, 0.78), vec3(1.74, 1.34, 0.64), 0.48 * lowSun);
+      vec3 aureole = mix(transmittedSun * vec3(1.36, 1.22, 0.88), vec3(1.94, 1.66, 1.12), 0.48 * lowSun);
       sky += aureole * (kCorona * (1.28 + 0.38 * dustLoad) + kBroad * 0.54) * clamp(weight, 0.42, 1.50);
     }
 

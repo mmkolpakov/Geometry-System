@@ -35,10 +35,12 @@ export const MILKY_WAY_FRAGMENT = /* glsl */ `
         texture2D(uMilkyWayMap, vec2(uB, v)).rgb,
         wB
       );
-      // Crush sensor blue floor in Gaia DR2 skymap so deep space stays neutral photographic black
-      vec3 skyClean = max(skyTex - vec3(0.010, 0.014, 0.024), vec3(0.0));
+      // Soft smoothstep noise-floor roll-off prevents WebP dark-block artifacts while keeping deep space neutral black
+      float skyLum = dot(skyTex, vec3(0.2126, 0.7152, 0.0722));
+      float dustGate = smoothstep(0.022, 0.14, skyLum);
+      vec3 skyClean = max(skyTex - vec3(0.008, 0.011, 0.020), vec3(0.0)) * dustGate;
       vec3 deepBase = vec3(0.00018, 0.00018, 0.00020);
-      vec3 col = deepBase + skyClean * 0.64;
+      vec3 col = deepBase + skyClean * 0.54;
       gl_FragColor = vec4(col, 1.0);
       return;
     }

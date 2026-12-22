@@ -1,4 +1,4 @@
-# Ephemeris v33.19.0 — Master Test Matrix
+# Ephemeris v33.20.0 — Master Test Matrix
 
 Versioned verification contract tying physics invariants, orbital geometry, shader telemetry, localization (`ru`, `en`, `zh-CN`), accessibility, and visual regression together across all 10 acts.
 

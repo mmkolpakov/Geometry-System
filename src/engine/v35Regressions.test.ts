@@ -383,4 +383,33 @@ describe("release provenance, CC0 PBR attribution, and adaptive FPS contracts", 
     expect(dimSrc).not.toContain("sin(ang * 24.0 + y * 9.0");
     expect(dimSrc).toContain("veilFbm");
   });
+
+  it("enforces Act 04 360-degree view invariants: no frustum-culled fleet pools/plumes, unclipped Milky Way far plane, and varied plume scales", async () => {
+    const { buildDoomsdayFleet } = await import("./spacecraftModels");
+    const fleet = buildDoomsdayFleet(null, null);
+    for (const obj of [
+      fleet.fleetHulls,
+      fleet.farHulls,
+      fleet.carrierHulls,
+      fleet.frigateHulls,
+      fleet.fleetPlumes,
+      fleet.farDrives,
+    ]) {
+      expect(obj.frustumCulled, "dynamic Act 04 instanced/points layer must disable frustumCulled").toBe(false);
+    }
+    // Verify fleetPlumes scales vary across dreadnoughts (no identical comb array)
+    const plumeLengths = new Set<number>();
+    const mat = fleet.fleetPlumes.instanceMatrix.array;
+    for (let i = 0; i < fleet.fleetPlumes.count; i++) {
+      const o = i * 16;
+      const sx = Math.hypot(mat[o], mat[o + 1], mat[o + 2]);
+      plumeLengths.add(Math.round(sx * 100));
+    }
+    expect(plumeLengths.size).toBeGreaterThan(5);
+    // Verify DropletQCDScene camera.far strictly clears the r=1150 Milky Way dome & r=900 Gaia star shell
+    const farMatch = dropSrc.match(/far:\s*(\d+)/);
+    expect(Number(farMatch?.[1] ?? 0)).toBeGreaterThanOrEqual(1400);
+    // Verify Droplet shader has zero matte grey horizonStripe artifact
+    expect(cosmosSrc).not.toContain("float horizonStripe");
+  });
 });
