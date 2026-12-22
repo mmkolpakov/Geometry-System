@@ -14,6 +14,13 @@ import {
   getActCameraPreset,
   getActEnvironmentBase,
 } from "../../data/sceneProfiles";
+import {
+  computeStarSystemHash,
+  getStarSystemPreset,
+  listStarSystemPresets,
+  SOLAR_SYSTEM_PRESET,
+  SOLAR_SYSTEM_PRESET_HASH,
+} from "../../data/starSystems";
 import type {
   ActEnvironmentConfig,
   CameraPreset,
@@ -539,10 +546,19 @@ export class SolarSystemScene implements ISceneController {
         severity: "error",
       },
     ];
+    const selectedPreset = getStarSystemPreset(
+      state.activeStarSystemId,
+      state.customStarSystem,
+    );
     return {
       actId: this.actId,
       ready: !this.disposed && planetCount >= 8,
       metrics: {
+        renderedStarSystemId: SOLAR_SYSTEM_PRESET.id,
+        renderedStarSystemHash: SOLAR_SYSTEM_PRESET_HASH,
+        selectedStarSystemId: selectedPreset.id,
+        selectedStarSystemHash: computeStarSystemHash(selectedPreset),
+        starSystemPresetCount: listStarSystemPresets().length,
         planetCount,
         targetCount,
         solarEra: state.solarEra,

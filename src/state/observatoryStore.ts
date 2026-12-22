@@ -29,6 +29,10 @@ import type {
 } from "../domain/importers/types";
 import type { CustomSceneProfileMap } from "../data/sceneProfiles";
 import {
+  DEFAULT_STAR_SYSTEM_ID,
+  type StarSystemPresetV1,
+} from "../data/starSystems";
+import {
   readEnumStorage,
   readNumberStorage,
   readStringStorage,
@@ -269,6 +273,8 @@ export interface ObservatoryState {
   customTripleSystem: CustomNBodySystem | null;
   customMissions: ClassroomMission[];
   customSceneProfiles: CustomSceneProfileMap;
+  activeStarSystemId: string;
+  customStarSystem: StarSystemPresetV1 | null;
   configRevision: number;
   importProvenance: ImportProvenance | null;
   canonicalLandmarks: LandmarkStar[];
@@ -763,6 +769,8 @@ export const useObservatoryStore = create<ObservatoryState>((set, get) => ({
   customTripleSystem: null,
   customMissions: [],
   customSceneProfiles: {},
+  activeStarSystemId: DEFAULT_STAR_SYSTEM_ID,
+  customStarSystem: null,
   configRevision: 0,
   importProvenance: null,
   canonicalLandmarks: [],
@@ -1002,6 +1010,10 @@ export const useObservatoryStore = create<ObservatoryState>((set, get) => ({
         }
         next.customSceneProfiles = mergedProfiles;
       }
+      if (imp.starSystem) {
+        next.customStarSystem = imp.starSystem;
+        next.activeStarSystemId = imp.starSystem.id;
+      }
       next.configRevision = s.configRevision + 1;
       return next;
     }),
@@ -1011,6 +1023,8 @@ export const useObservatoryStore = create<ObservatoryState>((set, get) => ({
       customTripleSystem: null,
       customMissions: [],
       customSceneProfiles: {},
+      activeStarSystemId: DEFAULT_STAR_SYSTEM_ID,
+      customStarSystem: null,
       configRevision: s.configRevision + 1,
       importProvenance: null,
       landmarks: s.canonicalLandmarks.length ? s.canonicalLandmarks : s.landmarks,

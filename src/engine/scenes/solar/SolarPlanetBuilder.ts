@@ -42,20 +42,14 @@ import {
 } from "../../shaders/planet";
 import { GLSL_SAFE_MATH } from "../../shaders/common";
 import { createBatchedProminenceLoops } from "../../prominenceBatch";
+import { getPlanetSpinRates, SOLAR_SYSTEM_PRESET } from "../../../data/starSystems";
 
 const MOON_ORBIT_SEGS = 128;
 const COMET_ORBIT_STEPS = 256;
-const PLANET_SPIN_RATES: Readonly<Record<string, number>> = {
-  mercury: 0.017,
-  venus: 0.004,
-  earth: 1.0,
-  mars: 0.974,
-  jupiter: 2.41,
-  saturn: 2.24,
-  uranus: 1.39,
-  neptune: 1.49,
-  pluto: 0.156,
-};
+const PLANET_SPIN_RATES: Readonly<Record<string, number>> = getPlanetSpinRates(
+  SOLAR_SYSTEM_PRESET,
+  false,
+);
 import type { EngineContext } from "../../types";
 import {
   getPlanetVisualRadius,

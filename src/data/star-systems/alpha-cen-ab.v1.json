@@ -1,0 +1,98 @@
+{
+  "schemaVersion": "ephemeris.star-system.v1",
+  "id": "alpha-cen-ab",
+  "name": {
+    "ru": "Альфа Центавра A (JWST C1/S1, 2026)",
+    "en": "Alpha Centauri A (JWST C1/S1, 2026)",
+    "zh-CN": "半人马座α星A（JWST C1/S1 候选体）"
+  },
+  "epoch": "J2026.0 (Beichman & Sanghi 2025 / Gaia DR4)",
+  "frame": "ECLIPTIC_J2000",
+  "durationYears": 120,
+  "propagator": "kepler",
+  "scaleLaw": {
+    "physicalAuScale": 0.42,
+    "overviewBase": 1.55,
+    "overviewLogCoeff": 3.15,
+    "overviewLogScale": 1.35,
+    "starPhysicalRadius": 0.075
+  },
+  "stars": [
+    {
+      "id": "alpha-cen-a",
+      "name": "Alpha Centauri A",
+      "color": "#ffd884",
+      "tempK": 5790,
+      "massSolar": 1.0788,
+      "luminositySolar": 1.5059,
+      "radiusKm": 851100,
+      "visual": {
+        "overviewRadius": 0.84,
+        "physicalRadius": 0.075,
+        "obliquityDeg": 6.0,
+        "poleRaanDeg": 180,
+        "roughness": 1
+      }
+    }
+  ],
+  "planets": [
+    {
+      "id": "alpha-cen-a-c1",
+      "name": "Alpha Cen A C1/S1 (Candidate)",
+      "category": "major",
+      "ephemerisSource": "kepler",
+      "color": "#e3c48d",
+      "semimajorAu": 1.8,
+      "eccentricity": 0.25,
+      "inclinationDeg": 8.5,
+      "periodYears": 2.32,
+      "radiusKm": 58000,
+      "spinRateEarth": 2.1,
+      "confirmedMoonCount": 0,
+      "canonicalPhaseRad": 1.15,
+      "kepler": { "omDeg": 32, "wDeg": 110, "m0Deg": 66 },
+      "visual": {
+        "overviewRadius": 0.27,
+        "physicalRadius": 0.02,
+        "obliquityDeg": 14.0,
+        "poleRaanDeg": 180,
+        "texFile": "saturn.webp",
+        "isGas": true,
+        "roughness": 0.82
+      }
+    },
+    {
+      "id": "alpha-cen-b-companion",
+      "name": "Alpha Centauri B (K1V Companion)",
+      "category": "major",
+      "ephemerisSource": "kepler",
+      "color": "#ffbc6e",
+      "semimajorAu": 23.52,
+      "eccentricity": 0.5179,
+      "inclinationDeg": 79.2,
+      "periodYears": 79.91,
+      "radiusKm": 600800,
+      "spinRateEarth": 0.04,
+      "confirmedMoonCount": 0,
+      "canonicalPhaseRad": 3.8,
+      "kepler": { "omDeg": 204.85, "wDeg": 231.65, "m0Deg": 217 },
+      "visual": {
+        "overviewRadius": 0.42,
+        "physicalRadius": 0.056,
+        "obliquityDeg": 8.0,
+        "poleRaanDeg": 180,
+        "roughness": 0.9
+      }
+    }
+  ],
+  "moons": [],
+  "minorBodies": [],
+  "comets": [],
+  "probes": [],
+  "framePresets": {
+    "inner": { "pos": [0, 3.8, 7.2], "target": [0, 0, 0], "physicalOffset": 1.8, "overviewOffset": 8.2 },
+    "earth": { "bodyId": "alpha-cen-a-c1", "pos": [0, 1.5, 2.4], "target": [0, 0, 0], "physicalOffset": 0.06, "overviewOffset": 0.9 },
+    "outer": { "pos": [0, 11.5, 22.5], "target": [0, 0, 0], "physicalOffset": 11, "overviewOffset": 24 },
+    "full": { "pos": [0, 18, 36], "target": [0, 0, 0], "physicalOffset": 20, "overviewOffset": 38 }
+  }
+}

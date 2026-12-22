@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import actRegistrySrc from "../ui/acts/actRegistry.tsx?raw";
 import solarConfigSrc from "./scenes/solar/solarConfig.ts?raw";
+import { PLANET_VISUALS } from "./scenes/solar/solarConfig";
 import dropletSrc from "./scenes/DropletQCDScene.ts?raw";
 import spacecraftSrc from "./spacecraftModels.ts?raw";
 import hudTopBarSrc from "../ui/hud/HudTopBar.tsx?raw";
@@ -14,7 +15,7 @@ describe("v24.0.0 stack modernization & visual regressions", () => {
   });
 
   it("uses earth.webp instead of legacy earth.png in solarConfig and DropletQCDScene", () => {
-    expect(solarConfigSrc).toContain('texFile: "earth.webp"');
+    expect(PLANET_VISUALS.earth.texFile).toBe("earth.webp");
     expect(solarConfigSrc).not.toContain("earth.png");
     expect(dropletSrc).toContain("./textures/earth.webp");
     expect(dropletSrc).not.toContain("earth.png");

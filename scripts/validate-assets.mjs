@@ -3,7 +3,7 @@
  * CI & release asset gate for Ephemeris v15.5+ (Pure Static GitHub Pages).
  * Validates:
  * 1. Binary GLB headers (`glTF` v2 magic), Draco/Meshopt decoder requirements, and `remastered` status.
- * 2. Every `texFile` / `normalFile` referenced in `src/engine/scenes/solar/solarConfig.ts` exists in `public/textures/`.
+ * 2. Every `texFile` / `normalFile` referenced in `src/data/star-systems/*.json` & `solarConfig.ts` exists in `public/textures/`.
  * 3. Declarative scene contracts exist for all 10 acts in `src/content/sceneContracts.ts`.
  * 4. Zero duplicate Three.js Draco decoder bundles emitted into `dist/assets/`.
  * 5. Total built `dist/` footprint remains strictly <= 22,000,000 bytes (pure GitHub Pages budget),
@@ -217,10 +217,26 @@ const referencedTextures = new Set();
 for (const match of solarConfigSrc.matchAll(/(?:texFile|normalFile):\s*"([^"]+)"/g)) {
   referencedTextures.add(match[1]);
 }
+const starSystemsDir = "src/data/star-systems";
+if (existsSync(starSystemsDir)) {
+  for (const file of readdirSync(starSystemsDir)) {
+    if (!file.endsWith(".json")) continue;
+    const preset = JSON.parse(readFileSync(join(starSystemsDir, file), "utf8"));
+    for (const bucket of [preset.stars ?? [], preset.planets ?? [], preset.moons ?? []]) {
+      for (const entry of bucket) {
+        if (entry?.visual?.texFile) referencedTextures.add(entry.visual.texFile);
+        if (entry?.visual?.normalFile) referencedTextures.add(entry.visual.normalFile);
+      }
+    }
+  }
+}
+if (referencedTextures.size < 18) {
+  throw new Error(`Expected >= 18 referenced planetary/moon textures across star-system presets, found ${referencedTextures.size}`);
+}
 for (const tex of referencedTextures) {
   const full = join(TEXTURES_DIR, tex);
   if (!existsSync(full)) {
-    throw new Error(`Missing texture referenced in solarConfig.ts: ${full}`);
+    throw new Error(`Missing texture referenced in star-system presets / solarConfig.ts: ${full}`);
   }
 }
 if (!existsSync(join(TEXTURES_DIR, "milkyway-2020.webp"))) {

@@ -1,0 +1,262 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://mmkolpakov.github.io/Geometry-System/schemas/ephemeris-star-system-v1.schema.json",
+  "title": "Ephemeris Star-System Preset Schema (v1)",
+  "description": "Complete declarative star-system preset format treating the Solar System (solar-j2000) and exoplanet systems (TRAPPIST-1, Alpha Centauri A, custom imports) identically.",
+  "type": "object",
+  "required": ["schemaVersion", "id", "name", "stars", "planets"],
+  "additionalProperties": false,
+  "$defs": {
+    "vec3": {
+      "type": "array",
+      "items": { "type": "number" },
+      "minItems": 3,
+      "maxItems": 3
+    },
+    "safeId": {
+      "type": "string",
+      "pattern": "^[a-zA-Z0-9][a-zA-Z0-9_-]{0,47}$"
+    },
+    "safeTexFile": {
+      "type": "string",
+      "pattern": "^[a-zA-Z0-9][a-zA-Z0-9_.-]{0,63}\\.(webp|jpg|jpeg|png)$"
+    },
+    "bodyVisual": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["overviewRadius", "physicalRadius", "obliquityDeg", "poleRaanDeg", "roughness"],
+      "properties": {
+        "overviewRadius": { "type": "number", "minimum": 0.03, "maximum": 2.5 },
+        "physicalRadius": { "type": "number", "minimum": 0.001, "maximum": 0.5 },
+        "obliquityDeg": { "type": "number", "minimum": 0, "maximum": 180 },
+        "poleInclinationDeg": { "type": "number", "minimum": 0, "maximum": 180 },
+        "poleRaanDeg": { "type": "number", "minimum": 0, "maximum": 360 },
+        "poleDirectionOverride": { "$ref": "#/$defs/vec3" },
+        "texFile": { "$ref": "#/$defs/safeTexFile" },
+        "normalFile": { "$ref": "#/$defs/safeTexFile" },
+        "isGas": { "type": "boolean" },
+        "roughness": { "type": "number", "minimum": 0.1, "maximum": 1 },
+        "atmo": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["radiusMult", "rgb", "intensity"],
+          "properties": {
+            "radiusMult": { "type": "number", "minimum": 1.005, "maximum": 1.35 },
+            "rgb": { "$ref": "#/$defs/vec3" },
+            "intensity": { "type": "number", "minimum": 0, "maximum": 3 }
+          }
+        }
+      }
+    },
+    "minorBody": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "aAu", "e", "iDeg", "omDeg", "wDeg", "m0Deg", "periodDays"],
+      "properties": {
+        "id": { "$ref": "#/$defs/safeId" },
+        "role": { "type": "string", "enum": ["dwarf", "asteroid"] },
+        "aAu": { "type": "number", "minimum": 0.002, "maximum": 5000 },
+        "e": { "type": "number", "minimum": 0, "maximum": 0.995 },
+        "iDeg": { "type": "number", "minimum": 0, "maximum": 180 },
+        "omDeg": { "type": "number", "minimum": 0, "maximum": 360 },
+        "wDeg": { "type": "number", "minimum": 0, "maximum": 360 },
+        "m0Deg": { "type": "number", "minimum": 0, "maximum": 360 },
+        "periodDays": { "type": "number", "minimum": 0.1, "maximum": 100000000 }
+      }
+    },
+    "frameEntry": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["pos", "target", "physicalOffset", "overviewOffset"],
+      "properties": {
+        "bodyId": { "$ref": "#/$defs/safeId" },
+        "pos": { "$ref": "#/$defs/vec3" },
+        "target": { "$ref": "#/$defs/vec3" },
+        "physicalOffset": { "type": "number", "minimum": 0.005, "maximum": 500 },
+        "overviewOffset": { "type": "number", "minimum": 0.1, "maximum": 500 }
+      }
+    }
+  },
+  "properties": {
+    "schemaVersion": { "const": "ephemeris.star-system.v1" },
+    "id": { "$ref": "#/$defs/safeId" },
+    "name": {
+      "oneOf": [
+        { "type": "string", "maxLength": 80 },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["ru", "en", "zh-CN"],
+          "properties": {
+            "ru": { "type": "string", "maxLength": 80 },
+            "en": { "type": "string", "maxLength": 80 },
+            "zh-CN": { "type": "string", "maxLength": 80 }
+          }
+        }
+      ]
+    },
+    "epoch": { "type": "string", "maxLength": 64 },
+    "frame": { "type": "string", "enum": ["ECLIPTIC_J2000", "ICRS", "BARYCENTRIC"] },
+    "durationYears": { "type": "number", "minimum": 1, "maximum": 10000 },
+    "propagator": { "type": "string", "enum": ["vsop87-hybrid", "kepler"] },
+    "scaleLaw": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["physicalAuScale", "overviewBase", "overviewLogCoeff", "overviewLogScale", "starPhysicalRadius"],
+      "properties": {
+        "physicalAuScale": { "type": "number", "minimum": 0.01, "maximum": 500 },
+        "overviewBase": { "type": "number", "minimum": 0.2, "maximum": 10 },
+        "overviewLogCoeff": { "type": "number", "minimum": 0.2, "maximum": 20 },
+        "overviewLogScale": { "type": "number", "minimum": 0.01, "maximum": 500 },
+        "starPhysicalRadius": { "type": "number", "minimum": 0.005, "maximum": 0.5 }
+      }
+    },
+    "stars": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 4,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "name", "color", "tempK", "massSolar", "luminositySolar", "radiusKm", "visual"],
+        "properties": {
+          "id": { "$ref": "#/$defs/safeId" },
+          "name": { "type": "string", "maxLength": 64 },
+          "color": { "type": "string", "pattern": "^#[0-9a-fA-F]{6}$" },
+          "tempK": { "type": "number", "minimum": 1200, "maximum": 60000 },
+          "massSolar": { "type": "number", "minimum": 0.05, "maximum": 100 },
+          "luminositySolar": { "type": "number", "minimum": 0.00001, "maximum": 1000000 },
+          "radiusKm": { "type": "number", "minimum": 5000, "maximum": 1000000000 },
+          "visual": { "$ref": "#/$defs/bodyVisual" }
+        }
+      }
+    },
+    "planets": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 24,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "name", "category", "ephemerisSource", "color", "semimajorAu", "eccentricity", "inclinationDeg", "periodYears", "radiusKm", "spinRateEarth", "confirmedMoonCount", "canonicalPhaseRad", "visual"],
+        "properties": {
+          "id": { "$ref": "#/$defs/safeId" },
+          "name": { "type": "string", "maxLength": 64 },
+          "category": { "type": "string", "enum": ["major", "dwarf"] },
+          "ephemerisSource": { "type": "string", "enum": ["vsop87", "kepler"] },
+          "color": { "type": "string", "pattern": "^#[0-9a-fA-F]{6}$" },
+          "semimajorAu": { "type": "number", "minimum": 0.002, "maximum": 5000 },
+          "eccentricity": { "type": "number", "minimum": 0, "maximum": 0.95 },
+          "inclinationDeg": { "type": "number", "minimum": 0, "maximum": 180 },
+          "periodYears": { "type": "number", "minimum": 0.0005, "maximum": 500000 },
+          "radiusKm": { "type": "number", "minimum": 100, "maximum": 300000 },
+          "spinRateEarth": { "type": "number", "minimum": -50, "maximum": 50 },
+          "confirmedMoonCount": { "type": "integer", "minimum": 0, "maximum": 500 },
+          "canonicalPhaseRad": { "type": "number", "minimum": 0, "maximum": 6.2832 },
+          "kepler": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["omDeg", "wDeg", "m0Deg"],
+            "properties": {
+              "omDeg": { "type": "number", "minimum": 0, "maximum": 360 },
+              "wDeg": { "type": "number", "minimum": 0, "maximum": 360 },
+              "m0Deg": { "type": "number", "minimum": 0, "maximum": 360 }
+            }
+          },
+          "visual": { "$ref": "#/$defs/bodyVisual" }
+        }
+      }
+    },
+    "moons": {
+      "type": "array",
+      "maxItems": 32,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "parentId", "ephemerisSource", "visual"],
+        "properties": {
+          "id": { "$ref": "#/$defs/safeId" },
+          "parentId": { "$ref": "#/$defs/safeId" },
+          "ephemerisSource": { "type": "string", "enum": ["elp2000", "galilean", "kepler"] },
+          "kepler": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["periodDays", "inclinationDeg", "raanDeg", "meanAnomalyJ2000Deg"],
+            "properties": {
+              "periodDays": { "type": "number", "minimum": -10000, "maximum": 10000 },
+              "inclinationDeg": { "type": "number", "minimum": 0, "maximum": 180 },
+              "raanDeg": { "type": "number", "minimum": 0, "maximum": 360 },
+              "raanRateDegPerYr": { "type": "number", "minimum": -5000, "maximum": 5000 },
+              "meanAnomalyJ2000Deg": { "type": "number", "minimum": 0, "maximum": 360 }
+            }
+          },
+          "visual": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["texFile", "radius", "physicalRadius", "orbitRadius", "physicalOrbitRadius", "physicalAu"],
+            "properties": {
+              "texFile": { "$ref": "#/$defs/safeTexFile" },
+              "normalFile": { "$ref": "#/$defs/safeTexFile" },
+              "radius": { "type": "number", "minimum": 0.002, "maximum": 0.2 },
+              "physicalRadius": { "type": "number", "minimum": 0.0001, "maximum": 0.05 },
+              "orbitRadius": { "type": "number", "minimum": 0.05, "maximum": 4 },
+              "physicalOrbitRadius": { "type": "number", "minimum": 0.002, "maximum": 1 },
+              "physicalAu": { "type": "number", "minimum": 0.00001, "maximum": 0.5 },
+              "hazeColor": { "$ref": "#/$defs/vec3" }
+            }
+          }
+        }
+      }
+    },
+    "minorBodies": {
+      "type": "array",
+      "maxItems": 24,
+      "items": { "$ref": "#/$defs/minorBody" }
+    },
+    "comets": {
+      "type": "array",
+      "maxItems": 24,
+      "items": { "$ref": "#/$defs/minorBody" }
+    },
+    "probes": {
+      "type": "array",
+      "maxItems": 24,
+      "items": { "$ref": "#/$defs/minorBody" }
+    },
+    "belts": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["mainBeltHostSemiMajorAu", "outerHostSemiMajorAu", "kirkwoodResonances"],
+      "properties": {
+        "mainBeltHostSemiMajorAu": { "type": "number", "minimum": 0.05, "maximum": 500 },
+        "outerHostSemiMajorAu": { "type": "number", "minimum": 0.05, "maximum": 5000 },
+        "kirkwoodResonances": {
+          "type": "array",
+          "maxItems": 12,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["ratio", "p", "q", "halfWidthAu"],
+            "properties": {
+              "ratio": { "type": "string", "maxLength": 16 },
+              "p": { "type": "integer", "minimum": 1, "maximum": 20 },
+              "q": { "type": "integer", "minimum": 1, "maximum": 20 },
+              "halfWidthAu": { "type": "number", "minimum": 0.001, "maximum": 2 }
+            }
+          }
+        }
+      }
+    },
+    "framePresets": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["inner", "earth", "outer", "full"],
+      "properties": {
+        "inner": { "$ref": "#/$defs/frameEntry" },
+        "earth": { "$ref": "#/$defs/frameEntry" },
+        "outer": { "$ref": "#/$defs/frameEntry" },
+        "full": { "$ref": "#/$defs/frameEntry" }
+      }
+    }
+  }
+}

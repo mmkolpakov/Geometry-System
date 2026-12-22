@@ -9,6 +9,12 @@ import {
 } from "astronomy-engine";
 import { ASTRO } from "./constants";
 import { solveEccentricAnomaly } from "./kepler";
+import {
+  getPlanetMoonCounts,
+  SOLAR_SYSTEM_PRESET,
+  type PlanetBodyPreset,
+  type StarSystemPresetV1,
+} from "../data/starSystems";
 
 export type SystemId = "solar";
 
@@ -36,21 +42,11 @@ export interface SystemSnapshot {
 }
 
 export const SYSTEM_DURATION: Record<SystemId, number> = {
-  solar: 450,
+  solar: SOLAR_SYSTEM_PRESET.durationYears,
 };
 
-/** Official IAU / MPC confirmed moon counts as of Dec 2026. */
-export const PLANET_MOON_COUNTS_2026: Record<string, number> = {
-  mercury: 0,
-  venus: 0,
-  earth: 1,
-  mars: 2,
-  jupiter: 101,
-  saturn: 285,
-  uranus: 29,
-  neptune: 16,
-  pluto: 5,
-};
+/** Official IAU / MPC confirmed moon counts derived from solar-j2000.v1.json (Dec 2026). */
+export const PLANET_MOON_COUNTS_2026: Record<string, number> = getPlanetMoonCounts(SOLAR_SYSTEM_PRESET);
 
 export function solarDate(years: number): Date {
   if (!Number.isFinite(years))
@@ -58,38 +54,57 @@ export function solarDate(years: number): Date {
   return new Date(ASTRO.J2000_MS + years * ASTRO.JULIAN_YEAR_DAYS * ASTRO.MS_PER_DAY);
 }
 
-/** JPL fitted J2000 semimajor axes, sidereal periods (Julian years), mean radii (km). */
-const planets = [
-  ["mercury", "Mercury", "#b8b0a3", 0.38709927, 0.2408467, 2439.4],
-  ["venus", "Venus", "#e5b97f", 0.72333566, 0.61519726, 6051.8],
-  ["earth", "Earth", "#62a7e8", 1.00000261, 1.0000174, 6371.0084],
-  ["mars", "Mars", "#da7956", 1.52371034, 1.8808476, 3389.5],
-  ["jupiter", "Jupiter", "#d6b592", 5.202887, 11.862615, 69911],
-  ["saturn", "Saturn", "#edce8f", 9.53667594, 29.447498, 58232],
-  ["uranus", "Uranus", "#8edadd", 19.18916464, 84.016846, 25362],
-  ["neptune", "Neptune", "#587ce8", 30.06992276, 164.79132, 24622],
-] as const;
-
-const astronomyBodies = [
-  AstronomyBody.Sun,
-  AstronomyBody.Mercury,
-  AstronomyBody.Venus,
-  AstronomyBody.Earth,
-  AstronomyBody.Mars,
-  AstronomyBody.Jupiter,
-  AstronomyBody.Saturn,
-  AstronomyBody.Uranus,
-  AstronomyBody.Neptune,
-];
+const VSOP87_BODY_MAP: Readonly<Record<string, AstronomyBody>> = {
+  sun: AstronomyBody.Sun,
+  mercury: AstronomyBody.Mercury,
+  venus: AstronomyBody.Venus,
+  earth: AstronomyBody.Earth,
+  mars: AstronomyBody.Mars,
+  jupiter: AstronomyBody.Jupiter,
+  saturn: AstronomyBody.Saturn,
+  uranus: AstronomyBody.Uranus,
+  neptune: AstronomyBody.Neptune,
+  pluto: AstronomyBody.Pluto,
+};
 
 const equatorialToEcliptic = Rotation_EQJ_ECL();
 
-function solarPosition(index: number, years: number): SystemVector {
+function vsop87PositionAu(bodyId: string, years: number): SystemVector | null {
+  const astroBody = VSOP87_BODY_MAP[bodyId];
+  if (astroBody === undefined) return null;
   const v = RotateVector(
     equatorialToEcliptic,
-    HelioVector(astronomyBodies[index], years * ASTRO.JULIAN_YEAR_DAYS),
+    HelioVector(astroBody, years * ASTRO.JULIAN_YEAR_DAYS),
   );
   return { x: v.x, y: v.y, z: v.z };
+}
+
+function keplerPlanetPositionAu(planet: PlanetBodyPreset, years: number): SystemVector {
+  return heliocentricKeplerPositionAu(
+    {
+      id: planet.id,
+      aAu: planet.semimajorAu,
+      e: planet.eccentricity,
+      iDeg: planet.inclinationDeg,
+      omDeg: planet.kepler?.omDeg ?? 0,
+      wDeg: planet.kepler?.wDeg ?? 0,
+      m0Deg: planet.kepler?.m0Deg ?? (planet.canonicalPhaseRad * 180) / Math.PI,
+      periodDays: planet.periodYears * ASTRO.JULIAN_YEAR_DAYS,
+    },
+    years,
+  );
+}
+
+function resolvePlanetPositionAu(
+  planet: PlanetBodyPreset,
+  preset: StarSystemPresetV1,
+  years: number,
+): SystemVector {
+  if (preset.propagator === "vsop87-hybrid" && planet.ephemerisSource === "vsop87") {
+    const exact = vsop87PositionAu(planet.id, years);
+    if (exact) return exact;
+  }
+  return keplerPlanetPositionAu(planet, years);
 }
 
 /** Exact VSOP87/JPL Pluto heliocentric ecliptic J2000 coordinates in AU. */
@@ -147,22 +162,20 @@ export interface MoonKeplerSpec {
   meanAnomalyJ2000Deg: number;
 }
 
-/** Major non-Galilean planetary moons using real J2000 sidereal periods, inclinations & nodal precession. */
-export const MAJOR_KEPLER_MOONS: readonly MoonKeplerSpec[] = [
-  { id: "phobos", parentId: "mars", periodDays: 0.31891, inclinationDeg: 26.0, raanDeg: 47.0, raanRateDegPerYr: -158.8, meanAnomalyJ2000Deg: 90 },
-  { id: "deimos", parentId: "mars", periodDays: 1.26244, inclinationDeg: 27.6, raanDeg: 47.0, raanRateDegPerYr: -6.58, meanAnomalyJ2000Deg: 210 },
-  { id: "enceladus", parentId: "saturn", periodDays: 1.37022, inclinationDeg: 26.73, raanDeg: 169.5, meanAnomalyJ2000Deg: 65 },
-  { id: "rhea", parentId: "saturn", periodDays: 4.51821, inclinationDeg: 26.9, raanDeg: 169.5, meanAnomalyJ2000Deg: 175 },
-  { id: "titan", parentId: "saturn", periodDays: 15.94542, inclinationDeg: 26.7, raanDeg: 169.5, meanAnomalyJ2000Deg: 300 },
-  { id: "iapetus", parentId: "saturn", periodDays: 79.3215, inclinationDeg: 17.28, raanDeg: 140.0, raanRateDegPerYr: -0.11, meanAnomalyJ2000Deg: 22 },
-  // Uranus has 97.77 deg axial tilt -> regular moons orbit nearly perpendicular to ecliptic
-  { id: "titania", parentId: "uranus", periodDays: 8.70623, inclinationDeg: 97.8, raanDeg: 167.0, meanAnomalyJ2000Deg: 50 },
-  { id: "oberon", parentId: "uranus", periodDays: 13.46324, inclinationDeg: 97.8, raanDeg: 167.0, meanAnomalyJ2000Deg: 220 },
-  // Triton orbits Neptune retrograde at 156.87 deg ecliptic inclination (680-yr nodal precession)
-  { id: "triton", parentId: "neptune", periodDays: -5.87685, inclinationDeg: 156.87, raanDeg: 220.0, raanRateDegPerYr: -0.53, meanAnomalyJ2000Deg: 135 },
-  // Charon binary partner around Pluto at ~119.6 deg obliquity
-  { id: "charon", parentId: "pluto", periodDays: 6.38723, inclinationDeg: 119.6, raanDeg: 223.0, meanAnomalyJ2000Deg: 45 },
-];
+/** Major non-Galilean planetary moons derived from solar-j2000.v1.json (real J2000 sidereal periods & nodal precession). */
+export const MAJOR_KEPLER_MOONS: readonly MoonKeplerSpec[] = SOLAR_SYSTEM_PRESET.moons
+  .filter((m) => m.ephemerisSource === "kepler" && m.kepler !== undefined)
+  .map((m) => ({
+    id: m.id,
+    parentId: m.parentId,
+    periodDays: m.kepler!.periodDays,
+    inclinationDeg: m.kepler!.inclinationDeg,
+    raanDeg: m.kepler!.raanDeg,
+    ...(m.kepler!.raanRateDegPerYr !== undefined
+      ? { raanRateDegPerYr: m.kepler!.raanRateDegPerYr }
+      : {}),
+    meanAnomalyJ2000Deg: m.kepler!.meanAnomalyJ2000Deg,
+  }));
 
 /** Evaluates a unit direction vector in ecliptic coordinates for a Keplerian moon spec at `years`. */
 export function majorMoonUnitDirectionEcl(
@@ -224,46 +237,25 @@ export function heliocentricKeplerPositionAu(
   };
 }
 
-const CERES_SPEC: MinorBodyKeplerSpec = {
-  id: "ceres",
-  aAu: 2.7675,
-  e: 0.0758,
-  iDeg: 10.593,
-  omDeg: 80.329,
-  wDeg: 73.597,
-  m0Deg: 95.989,
-  periodDays: 1681.63,
-};
+const CERES_SPEC: MinorBodyKeplerSpec = (() => {
+  const found = SOLAR_SYSTEM_PRESET.minorBodies.find((b) => b.id === "ceres");
+  if (!found) throw new Error("solar-j2000.v1.json missing required ceres minorBody entry");
+  return found;
+})();
 
-export const MINOR_BODY_SPECS: readonly MinorBodyKeplerSpec[] = [
-  { id: "vesta", aAu: 2.3618, e: 0.0887, iDeg: 7.142, omDeg: 103.85, wDeg: 151.2, m0Deg: 205.5, periodDays: 1325.75 },
-  { id: "pallas", aAu: 2.773, e: 0.2305, iDeg: 34.837, omDeg: 173.08, wDeg: 310.05, m0Deg: 40.6, periodDays: 1686.4 },
-];
+export const MINOR_BODY_SPECS: readonly MinorBodyKeplerSpec[] =
+  SOLAR_SYSTEM_PRESET.minorBodies.filter((b) => b.id !== "ceres");
 
-export const COMET_SPECS: readonly MinorBodyKeplerSpec[] = [
-  // 1P/Halley (q = 0.586 AU, Q = 35.08 AU, i = 162.26 deg retrograde; last perihelion 1986-02-09 -> next July 2061)
-  { id: "halley", aAu: 17.834, e: 0.9671, iDeg: 162.26, omDeg: 58.42, wDeg: 111.33, m0Deg: 66.4, periodDays: 27510 },
-  // 67P/Churyumov-Gerasimenko (q = 1.243 AU, Q = 5.68 AU, Jupiter-family; perihelion 2021-11-02)
-  { id: "churyumov", aAu: 3.463, e: 0.641, iDeg: 7.04, omDeg: 50.15, wDeg: 12.78, m0Deg: 219.5, periodDays: 2353 },
-  // 2P/Encke (q = 0.336 AU, Q = 4.09 AU, P = 3.30 yr; perihelion Feb 2027 — blazing in inner Solar System Dec 2026!)
-  { id: "encke", aAu: 2.215, e: 0.8483, iDeg: 11.78, omDeg: 334.57, wDeg: 186.54, m0Deg: 281.6, periodDays: 1204.5 },
-  // C/2023 A3 (Tsuchinshan-ATLAS high-eccentricity inner-system visitor; perihelion Sept 2024, outbound beyond Jupiter Dec 2026)
-  { id: "tsuchinshan", aAu: 14.5, e: 0.973, iDeg: 139.1, omDeg: 21.56, wDeg: 308.49, m0Deg: 198.8, periodDays: 20180 },
-];
+export const COMET_SPECS: readonly MinorBodyKeplerSpec[] = SOLAR_SYSTEM_PRESET.comets;
 
-export const PARKER_PROBE_SPEC: MinorBodyKeplerSpec = {
-  id: "parker",
-  aAu: 0.388,
-  e: 0.881,
-  iDeg: 3.39,
-  omDeg: 118.2,
-  wDeg: 165.0,
-  m0Deg: 54.0,
-  periodDays: 88.2,
-};
+export const PARKER_PROBE_SPEC: MinorBodyKeplerSpec = (() => {
+  const found = SOLAR_SYSTEM_PRESET.probes.find((p) => p.id === "parker");
+  if (!found) throw new Error("solar-j2000.v1.json missing required parker probe entry");
+  return found;
+})();
 
-export const JUPITER_SEMI_MAJOR_AU = 5.204;
-export const NEPTUNE_SEMI_MAJOR_AU = 30.07;
+export const JUPITER_SEMI_MAJOR_AU = SOLAR_SYSTEM_PRESET.belts?.mainBeltHostSemiMajorAu ?? 5.204;
+export const NEPTUNE_SEMI_MAJOR_AU = SOLAR_SYSTEM_PRESET.belts?.outerHostSemiMajorAu ?? 30.07;
 
 export interface KirkwoodGapSpec {
   ratio: string;
@@ -273,14 +265,16 @@ export interface KirkwoodGapSpec {
   halfWidthAu: number;
 }
 
-/** Major mean-motion resonances a(p:q) = a_J * (q / p)^(2/3) cleared by Jupiter perturbations. */
-export const JUPITER_KIRKWOOD_GAPS_AU: readonly KirkwoodGapSpec[] = [
-  { ratio: "4:1", p: 4, q: 1, centerAu: JUPITER_SEMI_MAJOR_AU * Math.pow(1 / 4, 2 / 3), halfWidthAu: 0.044 },
-  { ratio: "3:1", p: 3, q: 1, centerAu: JUPITER_SEMI_MAJOR_AU * Math.pow(1 / 3, 2 / 3), halfWidthAu: 0.046 },
-  { ratio: "5:2", p: 5, q: 2, centerAu: JUPITER_SEMI_MAJOR_AU * Math.pow(2 / 5, 2 / 3), halfWidthAu: 0.036 },
-  { ratio: "7:3", p: 7, q: 3, centerAu: JUPITER_SEMI_MAJOR_AU * Math.pow(3 / 7, 2 / 3), halfWidthAu: 0.026 },
-  { ratio: "2:1", p: 2, q: 1, centerAu: JUPITER_SEMI_MAJOR_AU * Math.pow(1 / 2, 2 / 3), halfWidthAu: 0.052 },
-];
+/** Major mean-motion resonances a(p:q) = a_J * (q / p)^(2/3) derived from solar-j2000.v1.json. */
+export const JUPITER_KIRKWOOD_GAPS_AU: readonly KirkwoodGapSpec[] = (
+  SOLAR_SYSTEM_PRESET.belts?.kirkwoodResonances ?? []
+).map((r) => ({
+  ratio: r.ratio,
+  p: r.p,
+  q: r.q,
+  centerAu: JUPITER_SEMI_MAJOR_AU * Math.pow(r.q / r.p, 2 / 3),
+  halfWidthAu: r.halfWidthAu,
+}));
 
 /** Hilda 3:2 interior resonance (three corotating aphelion vertices at Jupiter lambda +/- 120 deg). */
 export const HILDA_SEMI_MAJOR_AU = JUPITER_SEMI_MAJOR_AU * Math.pow(2 / 3, 2 / 3);
@@ -326,25 +320,31 @@ export function ceresPositionAu(years: number): SystemVector {
   return heliocentricKeplerPositionAu(CERES_SPEC, years);
 }
 
-export const SYSTEM_BODIES: Record<SystemId, readonly SystemBody[]> = {
-  solar: [
-    {
-      id: "sun",
-      name: "Sun",
-      kind: "star",
-      color: "#ffd36d",
-      radiusKm: 695700,
-    },
-    ...planets.map(([id, name, color, semimajorAu, periodYears, radiusKm]) => ({
-      id,
-      name,
-      color,
-      semimajorAu,
-      periodYears,
-      radiusKm,
+/** Build the normalized star + major-planet body list from any StarSystemPresetV1. */
+export function buildPresetSystemBodies(preset: StarSystemPresetV1): SystemBody[] {
+  const starBodies: SystemBody[] = preset.stars.map((s) => ({
+    id: s.id,
+    name: s.name,
+    kind: "star" as const,
+    color: s.color,
+    radiusKm: s.radiusKm,
+  }));
+  const planetBodies: SystemBody[] = preset.planets
+    .filter((p) => p.category === "major")
+    .map((p) => ({
+      id: p.id,
+      name: p.name,
       kind: "planet" as const,
-    })),
-  ],
+      color: p.color,
+      semimajorAu: p.semimajorAu,
+      periodYears: p.periodYears,
+      radiusKm: p.radiusKm,
+    }));
+  return [...starBodies, ...planetBodies];
+}
+
+export const SYSTEM_BODIES: Record<SystemId, readonly SystemBody[]> = {
+  solar: buildPresetSystemBodies(SOLAR_SYSTEM_PRESET),
 };
 
 export interface EphemerisProbeInput {
@@ -464,29 +464,67 @@ export function propagateOsculatingHeliocentric(
   };
 }
 
-/** Raw physical coordinates: AU/Julian years for solar ephemeris. */
-export function systemSnapshot(id: SystemId, time: number): SystemSnapshot {
-  if (!Number.isFinite(time))
-    throw new RangeError("Solar time (years) must be finite.");
-  const bounded = Math.max(0, Math.min(SYSTEM_DURATION[id], time));
+/** Universal star-system snapshot evaluator working identically for solar-j2000, TRAPPIST-1, Alpha Cen, or user presets. */
+export function evaluateStarSystemSnapshot(
+  preset: StarSystemPresetV1,
+  timeYears: number,
+): SystemSnapshot {
+  if (!Number.isFinite(timeYears))
+    throw new RangeError("System time (years) must be finite.");
+  const bounded = Math.max(0, Math.min(preset.durationYears, timeYears));
+  const starBodies: PositionedBody[] = preset.stars.map((s) => ({
+    id: s.id,
+    name: s.name,
+    kind: "star" as const,
+    color: s.color,
+    radiusKm: s.radiusKm,
+    position:
+      preset.propagator === "vsop87-hybrid"
+        ? (vsop87PositionAu(s.id, bounded) ?? { x: 0, y: 0, z: 0 })
+        : { x: 0, y: 0, z: 0 },
+  }));
+  const planetBodies: PositionedBody[] = preset.planets
+    .filter((p) => p.category === "major")
+    .map((p) => ({
+      id: p.id,
+      name: p.name,
+      kind: "planet" as const,
+      color: p.color,
+      semimajorAu: p.semimajorAu,
+      periodYears: p.periodYears,
+      radiusKm: p.radiusKm,
+      position: resolvePlanetPositionAu(p, preset, bounded),
+    }));
   return {
     time: bounded,
     halted: false,
-    bodies: SYSTEM_BODIES.solar.map((body, i) => ({
-      ...body,
-      position: solarPosition(i, bounded),
-    })),
+    bodies: [...starBodies, ...planetBodies],
   };
+}
+
+/** Universal closed orbital trail generator for any StarSystemPresetV1. */
+export function evaluateStarSystemTrails(
+  preset: StarSystemPresetV1,
+  steps = 360,
+): { id: string; points: SystemVector[] }[] {
+  return preset.planets
+    .filter((p) => p.category === "major")
+    .map((p) => ({
+      id: p.id,
+      points: Array.from({ length: steps + 1 }, (_, i) =>
+        resolvePlanetPositionAu(p, preset, (p.periodYears * i) / steps),
+      ),
+    }));
+}
+
+/** Raw physical coordinates: AU/Julian years for solar ephemeris (backed by solar-j2000.v1.json). */
+export function systemSnapshot(_id: SystemId, time: number): SystemSnapshot {
+  return evaluateStarSystemSnapshot(SOLAR_SYSTEM_PRESET, time);
 }
 
 /** Whole paths for scene orientation; display compression belongs only in the renderer. */
 export function systemTrails(
   _id: SystemId,
 ): { id: string; points: SystemVector[] }[] {
-  return SYSTEM_BODIES.solar.slice(1).map((body, index) => ({
-    id: body.id,
-    points: Array.from({ length: 361 }, (_, i) =>
-      solarPosition(index + 1, (body.periodYears! * i) / 360),
-    ),
-  }));
+  return evaluateStarSystemTrails(SOLAR_SYSTEM_PRESET, 360);
 }

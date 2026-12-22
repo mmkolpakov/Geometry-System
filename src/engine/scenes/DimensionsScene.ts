@@ -44,6 +44,12 @@ import {
   getActCameraPreset,
   getActEnvironmentBase,
 } from "../../data/sceneProfiles";
+import {
+  getPlanetCanonicalPhases,
+  getPlanetInclinationsDeg,
+  getPlanetSpinRates,
+  SOLAR_SYSTEM_PRESET,
+} from "../../data/starSystems";
 import type {
   ActEnvironmentConfig,
   CameraPreset,
@@ -60,17 +66,10 @@ const MAX_SLICE_EDGE_VERTS = 512;
 const HOPF_LAT = 4;
 const HOPF_PER = 8;
 const HOPF_STEPS = 72;
-const FLATTEN_PLANET_SPIN_RATES: Readonly<Record<string, number>> = {
-  mercury: 0.017,
-  venus: -0.004,
-  earth: 1.0,
-  mars: 0.974,
-  jupiter: 2.41,
-  saturn: 2.24,
-  uranus: -1.39,
-  neptune: 1.49,
-  pluto: 0.156,
-};
+const FLATTEN_PLANET_SPIN_RATES: Readonly<Record<string, number>> = getPlanetSpinRates(
+  SOLAR_SYSTEM_PRESET,
+  true,
+);
 
 export interface CanonicalFlattenPlanetSpec {
   id: string;
@@ -95,29 +94,11 @@ export const FLATTEN_SUN_SPREAD_MAX = 1.48;
 export const FLATTEN_ORBIT_SCALE = 0.42;
 export const FLATTEN_BODY_SCALE = 0.35;
 
-const J2000_INCLINATION_DEG: Readonly<Record<string, number>> = {
-  mercury: 7.0,
-  venus: 3.39,
-  earth: 0.0,
-  mars: 1.85,
-  jupiter: 1.3,
-  saturn: 2.49,
-  uranus: 0.77,
-  neptune: 1.77,
-  pluto: 17.16,
-};
+const J2000_INCLINATION_DEG: Readonly<Record<string, number>> =
+  getPlanetInclinationsDeg(SOLAR_SYSTEM_PRESET);
 
-const CANONICAL_PHASES: Readonly<Record<string, number>> = {
-  mercury: 0.35,
-  venus: 2.95,
-  earth: 1.32,
-  mars: 4.18,
-  jupiter: 5.15,
-  saturn: 0.82,
-  uranus: 2.38,
-  neptune: 3.74,
-  pluto: 5.65,
-};
+const CANONICAL_PHASES: Readonly<Record<string, number>> =
+  getPlanetCanonicalPhases(SOLAR_SYSTEM_PRESET);
 
 export function buildCanonicalFlattenSolarSpec(): CanonicalFlattenPlanetSpec[] {
   const planets = SYSTEM_BODIES.solar.filter((b) => b.kind === "planet");

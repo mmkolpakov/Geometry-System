@@ -15,6 +15,10 @@ import {
   type CustomSceneProfileMap,
 } from "../../data/sceneProfiles";
 import {
+  sanitizeStarSystemPreset,
+  type StarSystemPresetV1,
+} from "../../data/starSystems";
+import {
   cleanText,
   DEFAULT_MAX_IMPORT_BYTES,
   finiteInRange,
@@ -788,7 +792,11 @@ export const ephemerisBundleImporter: ConfigImporter = {
   targetActs: Array.from(ALLOWED_ACTS),
   canImport(rawText: string): boolean {
     const trimmed = rawText.trim();
-    return trimmed.startsWith("{") && (/"schemaVersion"\s*:\s*"ephemeris\.config\.v1"/.test(trimmed) || /"missions"\s*:/.test(trimmed));
+    return (
+      trimmed.startsWith("{") &&
+      (/"schemaVersion"\s*:\s*"ephemeris\.(?:config|star-system)\.v1"/.test(trimmed) ||
+        /"missions"\s*:/.test(trimmed))
+    );
   },
   parse(rawText: string, ctx?: ImportContext): ImportResult {
     const errors: ImportIssue[] = [];
@@ -866,16 +874,28 @@ export const ephemerisBundleImporter: ConfigImporter = {
       if (profiles) out.sceneProfiles = profiles;
     }
 
+    if (env.schemaVersion === "ephemeris.star-system.v1") {
+      const sys = sanitizeStarSystemPreset(env, errors, warnings);
+      if (sys) {
+        out.starSystem = sys;
+        out.name = sys.name.en;
+      }
+    } else if (env.starSystem !== undefined) {
+      const sys = sanitizeStarSystemPreset(env.starSystem, errors, warnings);
+      if (sys) out.starSystem = sys;
+    }
+
     const hasAny =
       Boolean(out.orbitals?.length) ||
       Boolean(out.tripleSystem) ||
       Boolean(out.landmarks?.length) ||
       Boolean(out.cosmology) ||
       Boolean(out.missions?.length) ||
-      Boolean(out.sceneProfiles && Object.keys(out.sceneProfiles).length > 0);
+      Boolean(out.sceneProfiles && Object.keys(out.sceneProfiles).length > 0) ||
+      Boolean(out.starSystem);
 
     if (!hasAny) {
-      if (errors.length === 0) errors.push({ path: "$", message: "Bundle did not contain any valid orbitals, tripleSystem, landmarks, cosmology, missions, or sceneProfiles." });
+      if (errors.length === 0) errors.push({ path: "$", message: "Bundle did not contain any valid orbitals, tripleSystem, landmarks, cosmology, missions, sceneProfiles, or starSystem." });
       return { ok: false, warnings, errors };
     }
     return { ok: true, warnings, errors, data: out };
@@ -891,6 +911,7 @@ export function exportObservatoryConfigV1(snapshot: {
   cosmology?: CustomCosmologyConfig | undefined;
   missions?: ClassroomMission[] | undefined;
   sceneProfiles?: CustomSceneProfileMap | undefined;
+  starSystem?: StarSystemPresetV1 | null | undefined;
 }): string {
   const doc: EphemerisConfigV1Envelope = {
     schemaVersion: "ephemeris.config.v1",
@@ -955,6 +976,9 @@ export function exportObservatoryConfigV1(snapshot: {
   }
   if (snapshot.sceneProfiles && Object.keys(snapshot.sceneProfiles).length > 0) {
     doc.sceneProfiles = snapshot.sceneProfiles;
+  }
+  if (snapshot.starSystem) {
+    doc.starSystem = snapshot.starSystem;
   }
   return JSON.stringify(doc, null, 2);
 }
