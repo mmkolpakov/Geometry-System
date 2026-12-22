@@ -585,6 +585,11 @@ export function parseObservatoryQuery(search: string): Partial<ObservatoryState>
   if (mode === "strike" || mode === "dilation") out.photoidMode = mode;
   const droplet = q.get("droplet");
   if (droplet === "exterior" || droplet === "pasta") out.dropletView = droplet;
+  const flatten = parseFiniteParam(q, "flatten", 0, 1);
+  if (flatten !== null) {
+    out.flattenProgress = flatten;
+    out.flattenAnimating = false;
+  }
 
   return out;
 }
@@ -849,7 +854,7 @@ export const useObservatoryStore = create<ObservatoryState>((set, get) => ({
   rotYW: 0.35,
   rotZW: 0.35,
   dimSliceStats: null,
-  flattenProgress: 0.0,
+  flattenProgress: urlInit.flattenProgress ?? 0.0,
   flattenAnimating: false,
 
   pocketMassWithdrawnPct:

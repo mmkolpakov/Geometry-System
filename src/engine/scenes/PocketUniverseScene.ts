@@ -115,8 +115,8 @@ const PASTORAL_SKY_FRAGMENT = /* glsl */ `
     float sunDot = max(0.0, dot(dir, sunDir));
 
     // Rayleigh atmospheric sky gradient (golden afternoon warmth + deep clear zenith, NaN-free via safePow)
-    vec3 zenithWarm = vec3(0.09, 0.29, 0.68);
-    vec3 zenithCool = vec3(0.07, 0.20, 0.50);
+    vec3 zenithWarm = vec3(0.07, 0.25, 0.63);
+    vec3 zenithCool = vec3(0.055, 0.17, 0.45);
     vec3 horizonWarm = vec3(0.84, 0.84, 0.78);
     vec3 horizonCool = vec3(0.60, 0.73, 0.86);
     vec3 zenithCol = mix(zenithCool, zenithWarm, uRecollapse);
@@ -127,7 +127,7 @@ const PASTORAL_SKY_FRAGMENT = /* glsl */ `
     float sunMie = safePow(sunDot, 7.0) * 0.36 + safePow(sunDot, 64.0) * 0.48;
     sky += vec3(1.0, 0.84, 0.56) * sunMie * smoothstep(-0.08, 0.16, elev);
     float horizonBand = exp(-abs(elev) * 10.5);
-    sky = mix(sky, vec3(0.93, 0.86, 0.72), horizonBand * 0.42);
+    sky = mix(sky, vec3(0.93, 0.86, 0.72), horizonBand * 0.28);
 
     // Soft layered cumulus wisps projected onto upper sky dome
     if (elev > 0.02) {
@@ -301,8 +301,8 @@ const HILLS_SKIRT_FRAGMENT = /* glsl */ `
     // Seamless transition from the post-grade leafy_grass atlas tile into countryside parcels.
     // The value is the measured photographic tile mean after the Blender-side CC0 grade.
     float seamRadius = length(p);
-    float nearSeam = 1.0 - smoothstep(1.05, 3.3, seamRadius + (grain - 0.5) * 0.42);
-    vec3 sanctuaryTurf = vec3(0.507, 0.512, 0.310) * (0.92 + 0.12 * grain);
+    float nearSeam = 1.0 - smoothstep(1.18, 4.4, seamRadius + (grain - 0.5) * 0.42);
+    vec3 sanctuaryTurf = vec3(0.37, 0.42, 0.23) * (0.92 + 0.14 * grain);
     vec3 moss = vec3(0.060, 0.115, 0.045);
     vec3 clover = vec3(0.115, 0.205, 0.072);
     vec3 pasture = vec3(0.235, 0.285, 0.115);
@@ -677,9 +677,9 @@ function buildOrganicFish(mat: THREE.Material): { group: THREE.Group; tail: THRE
 }
 
 function buildRollingHillsSkirtGeometry(): THREE.BufferGeometry {
-  const radSegs = 28;
-  const angSegs = 72;
-  const rInner = 0.88;
+  const radSegs = 40;
+  const angSegs = 96;
+  const rInner = 0.78;
   const rOuter = 38.0;
   const positions: number[] = [];
   const indices: number[] = [];
@@ -687,18 +687,17 @@ function buildRollingHillsSkirtGeometry(): THREE.BufferGeometry {
   for (let ir = 0; ir <= radSegs; ir++) {
     const t = ir / radSegs;
     const r = rInner + (rOuter - rInner) * Math.pow(t, 2.35);
-    const blend = Math.min(1, Math.max(0, (r - 1.16) / 2.2));
+    const blend = Math.min(1, Math.max(0, (r - 1.18) / (3.8 - 1.18)));
     const smoothBlend = blend * blend * (3 - 2 * blend);
     for (let ia = 0; ia <= angSegs; ia++) {
       const a = (ia / angSegs) * Math.PI * 2;
       const x = Math.cos(a) * r;
       const z = Math.sin(a) * r;
       // Seamlessly hug the sanctuary perimeter, then roll gently into distant 1 km² pastoral hills
-      const baseH =
-        islandGroundY(
-          Math.max(-1.14, Math.min(1.14, x)),
-          Math.max(-1.14, Math.min(1.14, z)),
-        ) - 0.008;
+      const baseH = islandGroundY(
+        Math.max(-1.24, Math.min(1.24, x)),
+        Math.max(-1.24, Math.min(1.24, z)),
+      );
       const rolling =
         Math.sin(x * 0.24 + 0.5) * Math.cos(z * 0.21 - 0.3) * 0.28 +
         Math.sin(x * 0.10 - z * 0.13 + 1.4) * 0.42 +
@@ -769,6 +768,8 @@ export class PocketUniverseScene implements ISceneController {
 
   private sanctuaryGroup = new THREE.Group();
   private sanctuaryFallback = new THREE.Group();
+  private sanctuaryGlbLoaded = false;
+  private sanctuaryGlbLoading = false;
   private pastoralWorldGroup = new THREE.Group();
   private skyVaultMat: THREE.ShaderMaterial;
   private hillsMat: THREE.ShaderMaterial;
@@ -807,6 +808,230 @@ export class PocketUniverseScene implements ISceneController {
   private lastShadowZ = Number.NaN;
   private streamPhase = 0;
   private readonly rMax = 2.75;
+
+  private buildSanctuaryFallback(): void {
+    const fallback = this.sanctuaryFallback;
+    fallback.clear();
+
+    const makeMaterial = (
+      color: THREE.ColorRepresentation,
+      roughness: number,
+      metalness = 0,
+    ) =>
+      new THREE.MeshStandardMaterial({
+        color,
+        roughness,
+        metalness,
+      });
+    const meadowMat = makeMaterial("#708849", 0.94);
+    const meadowEdgeMat = makeMaterial("#536b38", 0.98);
+    const stoneMat = makeMaterial("#8d8c7f", 0.84);
+    const plasterMat = makeMaterial("#d4c5a3", 0.88);
+    const timberMat = makeMaterial("#70452b", 0.78);
+    const roofMat = makeMaterial("#1d2730", 0.76, 0.12);
+    const soilMat = makeMaterial("#6d452e", 0.96);
+    const obsidianMat = makeMaterial("#090b0d", 0.27, 0.72);
+    const brassMat = makeMaterial("#a97736", 0.26, 0.78);
+    const windowMat = new THREE.MeshStandardMaterial({
+      color: "#ffd68b",
+      emissive: "#ff9a3c",
+      emissiveIntensity: 1.65,
+      roughness: 0.28,
+    });
+
+    const addBox = (
+      size: [number, number, number],
+      position: [number, number, number],
+      material: THREE.Material,
+      rotation?: [number, number, number],
+    ): THREE.Mesh => {
+      const mesh = new THREE.Mesh(new THREE.BoxGeometry(...size), material);
+      mesh.position.set(...position);
+      if (rotation) mesh.rotation.set(...rotation);
+      mesh.castShadow = true;
+      mesh.receiveShadow = true;
+      fallback.add(mesh);
+      return mesh;
+    };
+    const addCylinder = (
+      radiusTop: number,
+      radiusBottom: number,
+      height: number,
+      position: [number, number, number],
+      material: THREE.Material,
+      radialSegments = 24,
+    ): THREE.Mesh => {
+      const mesh = new THREE.Mesh(
+        new THREE.CylinderGeometry(radiusTop, radiusBottom, height, radialSegments),
+        material,
+      );
+      mesh.position.set(...position);
+      mesh.castShadow = true;
+      mesh.receiveShadow = true;
+      fallback.add(mesh);
+      return mesh;
+    };
+
+    // A shallow bevelled meadow island gives the immediate proxy the same grounded footprint as the GLB.
+    const islandBaseY = islandGroundY(0, 0) - 0.06;
+    addCylinder(1.18, 1.25, 0.12, [0, islandBaseY, 0], meadowEdgeMat, 64);
+    addCylinder(1.16, 1.19, 0.038, [0, islandBaseY + 0.079, 0], meadowMat, 64);
+
+    // Cottage at the canonical Three.js coordinates x=-0.52, z=-0.22.
+    const cottageX = -0.52;
+    const cottageZ = -0.22;
+    const cottageGroundY = islandGroundY(cottageX, cottageZ);
+    addBox([0.62, 0.08, 0.42], [cottageX, cottageGroundY + 0.04, cottageZ], stoneMat);
+    addBox([0.54, 0.30, 0.32], [cottageX, cottageGroundY + 0.23, cottageZ], plasterMat);
+
+    const gableShape = new THREE.Shape();
+    gableShape.moveTo(-0.24, 0);
+    gableShape.lineTo(0, 0.17);
+    gableShape.lineTo(0.24, 0);
+    gableShape.closePath();
+    const gableGeo = new THREE.ExtrudeGeometry(gableShape, {
+      depth: 0.30,
+      bevelEnabled: true,
+      bevelSegments: 1,
+      bevelSize: 0.004,
+      bevelThickness: 0.004,
+    });
+    const gable = new THREE.Mesh(gableGeo, plasterMat);
+    gable.position.set(cottageX, cottageGroundY + 0.38, cottageZ - 0.15);
+    gable.castShadow = true;
+    gable.receiveShadow = true;
+    fallback.add(gable);
+    addBox([0.34, 0.036, 0.40], [cottageX - 0.13, cottageGroundY + 0.42, cottageZ], roofMat, [0, 0, -0.58]);
+    addBox([0.34, 0.036, 0.40], [cottageX + 0.13, cottageGroundY + 0.42, cottageZ], roofMat, [0, 0, 0.58]);
+    addBox([0.07, 0.05, 0.43], [cottageX, cottageGroundY + 0.505, cottageZ], roofMat);
+
+    // Front porch and warm window accents make the fallback read as a home on frame zero.
+    const porchZ = cottageZ + 0.225;
+    addBox([0.46, 0.034, 0.16], [cottageX, cottageGroundY + 0.098, porchZ], timberMat);
+    addBox([0.48, 0.026, 0.18], [cottageX, cottageGroundY + 0.275, porchZ], roofMat, [-0.16, 0, 0]);
+    for (const px of [-0.20, -0.08, 0.08, 0.20]) {
+      addBox([0.018, 0.20, 0.018], [cottageX + px, cottageGroundY + 0.18, cottageZ + 0.25], timberMat);
+    }
+    for (const wx of [cottageX - 0.15, cottageX + 0.15]) {
+      addBox([0.10, 0.10, 0.014], [wx, cottageGroundY + 0.23, cottageZ + 0.166], windowMat);
+      addBox([0.012, 0.112, 0.020], [wx, cottageGroundY + 0.23, cottageZ + 0.178], timberMat);
+      addBox([0.112, 0.012, 0.020], [wx, cottageGroundY + 0.23, cottageZ + 0.178], timberMat);
+    }
+    addBox([0.075, 0.16, 0.018], [cottageX, cottageGroundY + 0.16, cottageZ + 0.166], timberMat);
+
+    // The chimney body is centered on the canonical smoke origin.
+    const chimneyX = -0.67;
+    const chimneyZ = -0.295;
+    const chimneyGroundY = islandGroundY(chimneyX, chimneyZ);
+    addBox([0.10, 0.22, 0.10], [chimneyX, chimneyGroundY + 0.48, chimneyZ], stoneMat);
+    addBox([0.12, 0.025, 0.12], [chimneyX, chimneyGroundY + 0.60, chimneyZ], stoneMat);
+    addCylinder(0.018, 0.014, 0.045, [chimneyX - 0.016, chimneyGroundY + 0.635, chimneyZ], timberMat, 10);
+    addCylinder(0.018, 0.014, 0.045, [chimneyX + 0.016, chimneyGroundY + 0.635, chimneyZ], timberMat, 10);
+
+    // Arched timber footbridge over the brook at x=-0.04, z=0.06.
+    const bridgeX = -0.04;
+    const bridgeZ = 0.06;
+    const bridgeGroundY = islandGroundY(bridgeX, bridgeZ);
+    for (let step = -4; step <= 4; step++) {
+      const sx = bridgeX + step * 0.056;
+      const arch = 0.052 * (1 - (step / 4.3) ** 2);
+      addBox([0.052, 0.022, 0.22], [sx, bridgeGroundY + 0.10 + arch, bridgeZ], timberMat, [0, -0.14 * (step / 4.3), 0]);
+    }
+    for (const rz of [bridgeZ - 0.10, bridgeZ + 0.10]) {
+      for (const step of [-4, -2, 0, 2, 4]) {
+        const sx = bridgeX + step * 0.056;
+        const arch = 0.052 * (1 - (step / 4.3) ** 2);
+        addBox([0.018, 0.14, 0.018], [sx, bridgeGroundY + 0.18 + arch, rz], timberMat);
+      }
+      addBox([0.44, 0.018, 0.018], [bridgeX, bridgeGroundY + 0.27, rz], timberMat);
+    }
+
+    // Low pasture fence and the raised kitchen garden bed at x=-0.60, z=0.52.
+    const gardenX = -0.60;
+    const gardenZ = 0.52;
+    const gardenGroundY = islandGroundY(gardenX, gardenZ);
+    addBox([0.44, 0.045, 0.34], [gardenX, gardenGroundY + 0.035, gardenZ], soilMat);
+    for (const side of [-1, 1]) {
+      addBox([0.018, 0.07, 0.38], [gardenX + side * 0.23, gardenGroundY + 0.075, gardenZ], timberMat);
+      addBox([0.48, 0.07, 0.018], [gardenX, gardenGroundY + 0.075, gardenZ + side * 0.19], timberMat);
+    }
+    for (let row = 0; row < 4; row++) {
+      addBox([0.38, 0.018, 0.042], [gardenX, gardenGroundY + 0.073, gardenZ - 0.135 + row * 0.09], soilMat);
+    }
+    const fenceZ = 0.79;
+    for (let i = 0; i < 6; i++) {
+      const fx = -0.92 + i * 0.13;
+      const fy = islandGroundY(fx, fenceZ);
+      addBox([0.018, 0.12, 0.018], [fx, fy + 0.06, fenceZ], timberMat);
+    }
+    addBox([0.68, 0.018, 0.018], [-0.59, gardenGroundY + 0.10, fenceZ], timberMat);
+    addBox([0.68, 0.018, 0.018], [-0.59, gardenGroundY + 0.055, fenceZ], timberMat);
+
+    // Obsidian Gate jambs, stepped lintel, and brass aperture trim around the live portal.
+    const gateX = 0;
+    const gateZ = -0.64;
+    const gateGroundY = islandGroundY(gateX, gateZ);
+    addBox([0.74, 0.05, 0.42], [gateX, gateGroundY + 0.025, gateZ], stoneMat);
+    addBox([0.62, 0.035, 0.28], [gateX, gateGroundY + 0.067, gateZ], obsidianMat);
+    for (const side of [-1, 1]) {
+      addBox([0.10, 0.63, 0.16], [gateX + side * 0.235, gateGroundY + 0.315, gateZ], obsidianMat);
+      addBox([0.025, 0.58, 0.18], [gateX + side * 0.285, gateGroundY + 0.30, gateZ], obsidianMat);
+      addBox([0.014, 0.58, 0.012], [gateX + side * 0.186, gateGroundY + 0.30, gateZ + 0.088], brassMat);
+    }
+    addBox([0.59, 0.085, 0.18], [gateX, gateGroundY + 0.665, gateZ], obsidianMat);
+    addBox([0.64, 0.028, 0.20], [gateX, gateGroundY + 0.72, gateZ], obsidianMat);
+    addBox([0.39, 0.014, 0.012], [gateX, gateGroundY + 0.645, gateZ + 0.088], brassMat);
+
+    // Obsidian and antique-brass ecosphere pedestal at x=0.44, z=-0.40.
+    const pedestalX = 0.44;
+    const pedestalZ = -0.40;
+    const pedestalGroundY = islandGroundY(pedestalX, pedestalZ);
+    addCylinder(0.09, 0.11, 0.035, [pedestalX, pedestalGroundY + 0.018, pedestalZ], obsidianMat);
+    addCylinder(0.07, 0.07, 0.016, [pedestalX, pedestalGroundY + 0.043, pedestalZ], brassMat);
+    addCylinder(0.032, 0.028, 0.060, [pedestalX, pedestalGroundY + 0.081, pedestalZ], obsidianMat);
+    addCylinder(0.052, 0.058, 0.016, [pedestalX, pedestalGroundY + 0.119, pedestalZ], brassMat);
+  }
+
+  private ensureSanctuaryGlbLoaded(ctx: EngineContext): void {
+    if (this.disposed || this.sanctuaryGlbLoaded || this.sanctuaryGlbLoading) return;
+    this.sanctuaryGlbLoading = true;
+    const loadOptions = {
+      preserveScale: true,
+      castShadow: true,
+      receiveShadow: true,
+      priority: "high" as const,
+    };
+    void ctx.assets
+      .loadNormalizedGLB("./models/pocket_universe_647.glb", 1, loadOptions)
+      .then((diorama) => {
+        this.sanctuaryGlbLoading = false;
+        if (!diorama || this.disposed) return;
+        diorama.traverse((child) => {
+          if (!(child instanceof THREE.Mesh)) return;
+          const materials = Array.isArray(child.material) ? child.material : [child.material];
+          for (const material of materials) {
+            if (
+              material instanceof THREE.MeshStandardMaterial ||
+              material instanceof THREE.MeshPhysicalMaterial
+            ) {
+              material.normalScale.setScalar(1.08);
+              material.envMapIntensity = 0.72;
+            }
+          }
+        });
+        this.sanctuaryGlbLoaded = true;
+        this.sanctuaryFallback.visible = false;
+        if (this.sanctuaryFallback.children.length > 0) {
+          ctx.disposeTree(this.sanctuaryFallback);
+          this.sanctuaryFallback.clear();
+        }
+        this.sanctuaryGroup.add(diorama);
+        ctx.renderer.shadowMap.needsUpdate = true;
+      })
+      .catch(() => {
+        this.sanctuaryGlbLoading = false;
+      });
+  }
 
   constructor(ctx: EngineContext) {
     // 1. Morris–Thorne Flamm Paraboloid embedding sheet (shown in `embedding` mode)
@@ -917,39 +1142,8 @@ export class PocketUniverseScene implements ISceneController {
     // 3. Canonical Universe 647 Pastoral Sanctuary (Blender 4.5 PBR GLB)
     this.group.add(this.sanctuaryGroup);
     this.sanctuaryGroup.add(this.sanctuaryFallback);
-    const fallbackSlab = new THREE.Mesh(
-      new THREE.CylinderGeometry(1.18, 0.92, 0.24, 16),
-      new THREE.MeshStandardMaterial({ color: "#3d6230", roughness: 0.92 }),
-    );
-    fallbackSlab.position.y = -0.12;
-    fallbackSlab.receiveShadow = true;
-    this.sanctuaryFallback.add(fallbackSlab);
-
-    void ctx.assets
-      .loadNormalizedGLB("./models/pocket_universe_647.glb", 1, {
-        preserveScale: true,
-        castShadow: true,
-        receiveShadow: true,
-      })
-      .then((diorama) => {
-        if (!diorama || this.disposed) return;
-        diorama.traverse((child) => {
-          if (!(child instanceof THREE.Mesh)) return;
-          const materials = Array.isArray(child.material) ? child.material : [child.material];
-          for (const material of materials) {
-            if (
-              material instanceof THREE.MeshStandardMaterial ||
-              material instanceof THREE.MeshPhysicalMaterial
-            ) {
-              material.normalScale.setScalar(1.08);
-              material.envMapIntensity = 0.72;
-            }
-          }
-        });
-        this.sanctuaryFallback.visible = false;
-        this.sanctuaryGroup.add(diorama);
-        ctx.renderer.shadowMap.needsUpdate = true;
-      });
+    this.buildSanctuaryFallback();
+    this.ensureSanctuaryGlbLoaded(ctx);
 
     // Winding animated GLSL brook surface ribbon with smooth 72-step banks
     const brookPts: number[] = [];
@@ -1263,9 +1457,15 @@ export class PocketUniverseScene implements ISceneController {
     const pollenN = 72;
     const pollenPos = new Float32Array(pollenN * 3);
     for (let i = 0; i < pollenN; i++) {
-      pollenPos[i * 3] = (nextRand() * 2 - 1) * 1.15;
+      let px = (nextRand() * 2 - 1) * 1.15;
       pollenPos[i * 3 + 1] = 0.12 + nextRand() * 0.75;
-      pollenPos[i * 3 + 2] = (nextRand() * 2 - 1) * 1.15;
+      const pz = (nextRand() * 2 - 1) * 1.15;
+      // Keep motes out of the obsidian Gate aperture corridor so no bright speck floats in front of it.
+      if (Math.abs(px) < 0.36 && pz < -0.35 && pz > -0.88) {
+        px = (px < 0 ? -1 : 1) * (0.36 + 0.04 + Math.abs(px) * 0.5);
+      }
+      pollenPos[i * 3] = px;
+      pollenPos[i * 3 + 2] = pz;
     }
     const pollenGeo = new THREE.BufferGeometry();
     pollenGeo.setAttribute("position", new THREE.BufferAttribute(pollenPos, 3));
@@ -1274,9 +1474,9 @@ export class PocketUniverseScene implements ISceneController {
       new THREE.PointsMaterial({
         color: "#fff2c6",
         map: ctx.assets.coronaTex,
-        size: 0.028,
+        size: 0.020,
         transparent: true,
-        opacity: 0.62,
+        opacity: 0.30,
         blending: THREE.AdditiveBlending,
         depthWrite: false,
       }),
@@ -1453,7 +1653,7 @@ export class PocketUniverseScene implements ISceneController {
         showMilkyWay: false,
         bloomStrength: 0.22,
         bloomThreshold: 1.18,
-        toneMappingExposure: 1.02,
+        toneMappingExposure: 0.98,
         shadowMapEnabled: true,
         fog: this.pastoralFog,
       };
@@ -1766,6 +1966,7 @@ export class PocketUniverseScene implements ISceneController {
     this.lastShadowX = Number.NaN;
     this.lastViewIsPortal = null;
     ctx.renderer.shadowMap.needsUpdate = true;
+    this.ensureSanctuaryGlbLoaded(ctx);
   }
 
   dispose(ctx: EngineContext): void {

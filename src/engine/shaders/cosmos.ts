@@ -599,14 +599,14 @@ export const DUAL_VECTOR_FOIL_FRAGMENT = /* glsl */ `
     paint = mix(paint, cadmiumGold, max(goldVein * 0.75, solarCore * 0.92));
     paint += ivoryFlare * solarCore * 0.65;
 
-    // Broken arcs advect with the wavefront while the longer brush strokes orbit the Sun.
+    // Broken painter-impasto arcs advect smoothly with the wavefront (avoid atan branch-cut fwidth spikes)
     float az = atan(dp.y, dp.x + 1e-6);
-    float phase = 82.0 * (r - sweepR) + az * 2.0 + 3.4 * eddyN - 0.65 * uTime;
-    float ridgeAa = 1.0 - smoothstep(0.8, 3.0, fwidth(phase));
-    float curl = cos(phase + 0.52 * sin(az * 5.0 + r * 19.0));
+    float phase = 56.0 * (r - sweepR) + az * 2.0 + 3.4 * eddyN - 0.65 * uTime;
+    float ridgeAa = 1.0 - smoothstep(0.012, 0.048, fwidth(r));
+    float curl = cos(phase + 0.52 * sin(az * 5.0 + r * 14.0));
     float ridges = smoothstep(0.71, 0.99, curl) * (0.18 + 0.82 * impasto) * ridgeAa;
-    float glints = smoothstep(0.1, 0.87, sin(az * 9.0 - 34.0 * r + uTime + stroke * 5.0));
-    paint += mix(turquoise, cadmiumGold, glints) * ridges * 0.92;
+    float glints = smoothstep(0.1, 0.87, sin(az * 7.0 - 24.0 * r + uTime + stroke * 5.0));
+    paint += mix(turquoise, cadmiumGold, glints) * ridges * 0.78;
 
     float slip = uProgress < 0.3 ? exp(-dot(dp, dp) * 280.0) * (1.0 - smoothstep(0.12, 0.3, uProgress)) : 0.0;
     vec3 rim = mix(vec3(0.65, 1.32, 1.65), vec3(1.75, 1.12, 0.48), 0.55) * edge;

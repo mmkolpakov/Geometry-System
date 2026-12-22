@@ -50,7 +50,11 @@ import type {
 } from "./types";
 
 const MAX_DPR = 1.5;
-const APP_VERSION = "33.17.0";
+/** Non-blocking listener registration for resize / pointer streams (no preventDefault in these handlers). */
+const PASSIVE_LISTENER: AddEventListenerOptions = { passive: true };
+/** removeEventListener only honours `capture`; this matches the passive registrations above. */
+const PASSIVE_REMOVE: EventListenerOptions = { capture: false };
+const APP_VERSION = "33.18.0";
 const MAX_RENDER_PIXELS_HW = 2_600_000;
 const MAX_RENDER_PIXELS_SW = 1_200_000;
 const FRAME_RING_LEN = 60;
@@ -87,6 +91,7 @@ export class ObservatoryEngine {
   private controllers = new Map<ActId, ISceneController>();
   private loadingActs = new Map<ActId, Promise<ISceneController>>();
   private preloadTimer: number | null = null;
+  private preloadUsesIdleCallback = false;
   private pendingGaiaPoints: THREE.Points | null = null;
   private disposed = false;
   private contextLost = false;
@@ -114,6 +119,8 @@ export class ObservatoryEngine {
   private frameTimeCount = 0;
   private lastStereoMode = "off";
   private uninstallObsHook: (() => void) | null = null;
+  private lastSceneDrawCalls = 0;
+  private lastSceneTriangles = 0;
 
   private lastAct: ActId;
   private lastTruthOverlay = false;
@@ -167,6 +174,8 @@ export class ObservatoryEngine {
     this.renderer.toneMappingExposure = 1.0;
     this.renderer.shadowMap.enabled = false;
     this.renderer.shadowMap.type = THREE.PCFShadowMap;
+    // Manual reset: `info.render` must reflect the real 3D scene pass only, not post-processing quads.
+    this.renderer.info.autoReset = false;
     this.renderer.domElement.className = "block w-full h-full cursor-grab";
     this.container.appendChild(this.renderer.domElement);
 
@@ -318,7 +327,16 @@ export class ObservatoryEngine {
       });
       this.composer = new EffectComposer(this.renderer, this.composerTarget);
       this.composer.setPixelRatio(dpr);
-      this.composer.addPass(new RenderPass(this.scene, this.camera));
+      const renderPass = new RenderPass(this.scene, this.camera);
+      const renderScenePass = renderPass.render.bind(renderPass);
+      renderPass.render = (renderer, writeBuffer, readBuffer, deltaTime, maskActive) => {
+        // Measure the real 3D scene pass alone: reset right before, capture right after.
+        renderer.info.reset();
+        renderScenePass(renderer, writeBuffer, readBuffer, deltaTime, maskActive);
+        this.lastSceneDrawCalls = renderer.info.render.calls;
+        this.lastSceneTriangles = renderer.info.render.triangles;
+      };
+      this.composer.addPass(renderPass);
       this.bloomPass = new UnrealBloomPass(new THREE.Vector2(1, 1), 0.34, 0.68, 1.18);
       this.syncBloomResolution(w, h, dpr);
       this.composer.addPass(this.bloomPass);
@@ -361,21 +379,23 @@ export class ObservatoryEngine {
     this.applyPendingResize();
     this.resizeObserver = new ResizeObserver(() => this.updateViewportMetrics());
     this.resizeObserver.observe(this.container);
-    window.addEventListener("resize", this.updateViewportMetrics);
+    window.addEventListener("resize", this.updateViewportMetrics, PASSIVE_LISTENER);
     document.addEventListener("visibilitychange", this.onVisibilityChange);
     this.renderer.domElement.addEventListener("webglcontextlost", this.onContextLost);
     this.renderer.domElement.addEventListener("webglcontextrestored", this.onContextRestored);
-    this.renderer.domElement.addEventListener("pointerdown", this.onPointerDown);
-    this.renderer.domElement.addEventListener("pointermove", this.onPointerMove);
-    this.renderer.domElement.addEventListener("pointerup", this.onPointerUp);
-    this.renderer.domElement.addEventListener("pointercancel", this.onPointerCancel);
+    this.renderer.domElement.addEventListener("pointerdown", this.onPointerDown, PASSIVE_LISTENER);
+    this.renderer.domElement.addEventListener("pointermove", this.onPointerMove, PASSIVE_LISTENER);
+    this.renderer.domElement.addEventListener("pointerup", this.onPointerUp, PASSIVE_LISTENER);
+    this.renderer.domElement.addEventListener("pointercancel", this.onPointerCancel, PASSIVE_LISTENER);
 
     this.prevFrameMs = performance.now();
     this.uninstallObsHook = installObservabilityHook(() => this.buildObsSnapshot());
     if (typeof window !== "undefined") {
-      let auditSnapshot: { version: string; act: ActId; drawCalls: number; triangles: number; geometries: number; textures: number; cameraPos: [number, number, number]; cameraTarget: [number, number, number]; visibleLabelCount: number } = this.buildAuditSnapshot();
-      Object.defineProperty(window, "__EPHEMERIS_AUDIT__", { configurable: true, get: () => auditSnapshot });
-      this.updateAuditSnapshot = () => { auditSnapshot = this.buildAuditSnapshot(); };
+      // Pure lazy getter: zero per-frame allocation / GC churn, always fresh on read.
+      Object.defineProperty(window, "__EPHEMERIS_AUDIT__", {
+        configurable: true,
+        get: () => this.buildAuditSnapshot(),
+      });
     }
     if (typeof window !== "undefined") {
       window.__EPHEMERIS_CAMERA_ORBIT__ = (dThetaRad: number, dPhiRad = 0) => {
@@ -407,16 +427,14 @@ export class ObservatoryEngine {
     return this.stereoXR.requestGyro(enable);
   }
 
-  private updateAuditSnapshot: () => void = () => {};
-
   private buildAuditSnapshot() {
     const info = this.renderer.info;
     const target = this.cameraRig.controls.target;
     return {
       version: APP_VERSION,
       act: useObservatoryStore.getState().act,
-      drawCalls: info.render.calls,
-      triangles: info.render.triangles,
+      drawCalls: this.lastSceneDrawCalls || info.render.calls,
+      triangles: this.lastSceneTriangles || info.render.triangles,
       geometries: info.memory.geometries,
       textures: info.memory.textures,
       cameraPos: [Number(this.camera.position.x.toFixed(3)), Number(this.camera.position.y.toFixed(3)), Number(this.camera.position.z.toFixed(3))] as [number, number, number],
@@ -455,8 +473,8 @@ export class ObservatoryEngine {
         width: this.viewportW,
         height: this.viewportH,
         dpr: this.lastRenderDpr || Math.min(window.devicePixelRatio || 1, MAX_DPR),
-        drawCalls: info.render.calls,
-        triangles: info.render.triangles,
+        drawCalls: this.lastSceneDrawCalls || info.render.calls,
+        triangles: this.lastSceneTriangles || info.render.triangles,
         geometries: info.memory.geometries,
         textures: info.memory.textures,
         shadowMapEnabled: this.renderer.shadowMap.enabled,
@@ -600,11 +618,35 @@ export class ObservatoryEngine {
     const idx = ACT_ORDER.indexOf(act);
     const nextAct = idx >= 0 ? ACT_ORDER[(idx + 1) % ACT_ORDER.length] : null;
     if (!nextAct || this.controllers.has(nextAct) || this.loadingActs.has(nextAct)) return;
-    if (this.preloadTimer !== null) window.clearTimeout(this.preloadTimer);
-    this.preloadTimer = window.setTimeout(() => {
+    this.cancelPendingPreload();
+    const start = () => {
       this.preloadTimer = null;
+      this.preloadUsesIdleCallback = false;
       if (!this.disposed) void this.preloadAct(nextAct).catch(() => {});
-    }, 900);
+    };
+    // Defer to an idle period so background scene imports never interrupt camera drags or UI clicks.
+    const idleWindow = window as Window & {
+      requestIdleCallback?: (cb: () => void, options?: { timeout: number }) => number;
+    };
+    if (typeof idleWindow.requestIdleCallback === "function") {
+      this.preloadUsesIdleCallback = true;
+      this.preloadTimer = idleWindow.requestIdleCallback(start, { timeout: 1600 });
+    } else {
+      this.preloadUsesIdleCallback = false;
+      this.preloadTimer = window.setTimeout(start, 1100);
+    }
+  }
+
+  private cancelPendingPreload(): void {
+    if (this.preloadTimer === null) return;
+    if (this.preloadUsesIdleCallback) {
+      const idleWindow = window as Window & { cancelIdleCallback?: (handle: number) => void };
+      idleWindow.cancelIdleCallback?.(this.preloadTimer);
+    } else {
+      window.clearTimeout(this.preloadTimer);
+    }
+    this.preloadTimer = null;
+    this.preloadUsesIdleCallback = false;
   }
 
   private applyEnvironmentOnly(
@@ -622,6 +664,8 @@ export class ObservatoryEngine {
     if (this.bloomPass) {
       this.bloomPass.strength = state.truthOverlay ? 0 : (env.bloomStrength ?? 0.34);
       this.bloomPass.threshold = env.bloomThreshold ?? 1.18;
+      // Skip the 5 full-screen blur passes entirely when bloom is effectively off (e.g. truthOverlay).
+      this.bloomPass.enabled = this.bloomPass.strength > 0.005;
     }
     this.keyLight.intensity = env.keyIntensity ?? (env.selfLit ? 0 : 1.05);
     this.ambientLight.intensity = env.ambientIntensity ?? (env.selfLit ? 0.12 : 0.16);
@@ -1145,8 +1189,12 @@ export class ObservatoryEngine {
 
     if (xrPresenting) {
       // NEVER render through EffectComposer while WebXR is presenting
+      this.renderer.info.reset();
       this.renderer.render(this.scene, this.camera);
+      this.lastSceneDrawCalls = this.renderer.info.render.calls;
+      this.lastSceneTriangles = this.renderer.info.render.triangles;
     } else if (state.stereoMode === "sbs") {
+      this.renderer.info.reset();
       this.stereoXR.renderSBS(
         this.scene,
         this.camera,
@@ -1155,7 +1203,10 @@ export class ObservatoryEngine {
         state,
         this.cameraRig.controls.target,
       );
+      this.lastSceneDrawCalls = this.renderer.info.render.calls;
+      this.lastSceneTriangles = this.renderer.info.render.triangles;
     } else if (state.stereoMode === "anaglyph") {
+      this.renderer.info.reset();
       this.stereoXR.renderAnaglyph(
         this.scene,
         this.camera,
@@ -1166,17 +1217,21 @@ export class ObservatoryEngine {
         state,
         this.cameraRig.controls.target,
       );
+      this.lastSceneDrawCalls = this.renderer.info.render.calls;
+      this.lastSceneTriangles = this.renderer.info.render.triangles;
     } else if (this.composer) {
       this.composer.render();
     } else {
+      this.renderer.info.reset();
       this.renderer.render(this.scene, this.camera);
+      this.lastSceneDrawCalls = this.renderer.info.render.calls;
+      this.lastSceneTriangles = this.renderer.info.render.triangles;
     }
 
     if (labels.length > 0 || !this.lastLabelsEmpty) {
       this.lastLabelsEmpty = labels.length === 0;
       this.onLabels(labels);
     }
-    this.updateAuditSnapshot();
   };
 
   async captureWallpaperPng(maxWidth = 3840, maxHeight = 2160): Promise<Blob | null> {
@@ -1287,20 +1342,17 @@ export class ObservatoryEngine {
       delete window.__EPHEMERIS_CAMERA_ORBIT__;
       delete window.__EPHEMERIS_SETTLE_CAMERA__;
     }
-    if (this.preloadTimer !== null) {
-      window.clearTimeout(this.preloadTimer);
-      this.preloadTimer = null;
-    }
+    this.cancelPendingPreload();
     this.renderer.setAnimationLoop(null);
     this.resizeObserver?.disconnect();
-    window.removeEventListener("resize", this.updateViewportMetrics);
+    window.removeEventListener("resize", this.updateViewportMetrics, PASSIVE_REMOVE);
     document.removeEventListener("visibilitychange", this.onVisibilityChange);
     this.renderer.domElement.removeEventListener("webglcontextlost", this.onContextLost);
     this.renderer.domElement.removeEventListener("webglcontextrestored", this.onContextRestored);
-    this.renderer.domElement.removeEventListener("pointerdown", this.onPointerDown);
-    this.renderer.domElement.removeEventListener("pointermove", this.onPointerMove);
-    this.renderer.domElement.removeEventListener("pointerup", this.onPointerUp);
-    this.renderer.domElement.removeEventListener("pointercancel", this.onPointerCancel);
+    this.renderer.domElement.removeEventListener("pointerdown", this.onPointerDown, PASSIVE_REMOVE);
+    this.renderer.domElement.removeEventListener("pointermove", this.onPointerMove, PASSIVE_REMOVE);
+    this.renderer.domElement.removeEventListener("pointerup", this.onPointerUp, PASSIVE_REMOVE);
+    this.renderer.domElement.removeEventListener("pointercancel", this.onPointerCancel, PASSIVE_REMOVE);
     this.cameraRig.dispose();
     this.stereoXR.dispose();
 

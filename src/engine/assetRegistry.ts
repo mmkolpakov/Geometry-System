@@ -201,6 +201,16 @@ export interface LoadedModelProvenance {
   loadMs: number;
 }
 
+interface GltfLoaderLike {
+  loadAsync(url: string): Promise<{
+    scene: THREE.Group;
+    asset?: { extras?: { remastered?: boolean } };
+  }>;
+}
+
+/** Backoff (ms) applied before each GLB load attempt; 3 attempts in total. */
+const GLB_RETRY_BACKOFF_MS = [0, 400, 1200] as const;
+
 export interface AssetTelemetrySnapshot {
   loadedModels: LoadedModelProvenance[];
   failedModels: string[];
@@ -246,7 +256,9 @@ export class EngineAssetRegistry {
   private disposed = false;
   private readonly texLoader = new THREE.TextureLoader();
   private dracoLoader: { dispose(): void } | null = null;
-  private gltfLoaderPromise: Promise<{ loadAsync(url: string): Promise<{ scene: THREE.Group }> } | null> | null = null;
+  private gltfLoaderPromise: Promise<GltfLoaderLike | null> | null = null;
+  private highPriorityInFlight = 0;
+  private readonly normalPriorityQueue: (() => void)[] = [];
   private readonly loadedImageTextures = new Map<string, THREE.Texture>();
   private readonly glbTemplatePromises = new Map<string, Promise<THREE.Group | null>>();
   private readonly glbTemplates: THREE.Group[] = [];
@@ -553,6 +565,88 @@ export class EngineAssetRegistry {
   }
 
   /**
+   * Lazily builds the shared GLTFLoader + self-hosted DRACOLoader pair (absolute decoder path,
+   * hardware-aware worker limit). Any failure is swallowed so callers can retry with a fresh loader.
+   */
+  private ensureGltfLoader(): Promise<GltfLoaderLike | null> {
+    if (!this.gltfLoaderPromise) {
+      const dracoPath = new URL(
+        `${import.meta.env.BASE_URL}draco/`,
+        typeof document !== "undefined" ? document.baseURI : window.location.href,
+      ).href;
+      const workerLimit = this.isSoftware
+        ? 2
+        : Math.min(
+            4,
+            Math.max(
+              2,
+              Math.ceil(
+                (typeof navigator !== "undefined" ? navigator.hardwareConcurrency || 4 : 4) / 2,
+              ),
+            ),
+          );
+      this.gltfLoaderPromise = Promise.all([
+        import("three/addons/loaders/GLTFLoader.js"),
+        import("three/addons/loaders/DRACOLoader.js"),
+      ])
+        .then(([{ GLTFLoader }, { DRACOLoader }]) => {
+          if (this.disposed) return null;
+          const draco = new DRACOLoader()
+            .setDecoderPath(dracoPath)
+            .setWorkerLimit(workerLimit);
+          this.dracoLoader = draco;
+          return new GLTFLoader().setDRACOLoader(draco);
+        })
+        .catch((err) => {
+          this.gltfLoaderPromise = null;
+          console.warn("[Ephemeris] GLTFLoader chunk error:", err);
+          return null;
+        });
+    }
+    return this.gltfLoaderPromise;
+  }
+
+  /**
+   * Drops the cached loader pair so the next attempt rebuilds a fresh DRACOLoader. This keeps a
+   * transient `draco_decoder.wasm` / network blip from permanently poisoning DRACOLoader's
+   * internal `decoderPending` promise for every later load.
+   */
+  private resetGltfLoader(): void {
+    try {
+      this.dracoLoader?.dispose();
+    } catch {
+      // Best-effort: a dead worker pool must never break the retry itself.
+    }
+    this.dracoLoader = null;
+    this.gltfLoaderPromise = null;
+  }
+
+  /** Normal-priority loads wait until in-flight high-priority (hero) loads finish. */
+  private waitForHighPriority(): Promise<void> {
+    if (this.highPriorityInFlight <= 0) return Promise.resolve();
+    return new Promise<void>((resolve) => {
+      let settled = false;
+      const done = () => {
+        if (settled) return;
+        settled = true;
+        const idx = this.normalPriorityQueue.indexOf(done);
+        if (idx >= 0) this.normalPriorityQueue.splice(idx, 1);
+        resolve();
+      };
+      // Safety valve: never hold a normal-priority load longer than 4s behind hero assets.
+      setTimeout(done, 4000);
+      this.normalPriorityQueue.push(done);
+    });
+  }
+
+  private releaseHighPriority(): void {
+    this.highPriorityInFlight = Math.max(0, this.highPriorityInFlight - 1);
+    if (this.highPriorityInFlight === 0) {
+      for (const done of this.normalPriorityQueue.splice(0)) done();
+    }
+  }
+
+  /**
    * Loads an official public-domain `.glb` spacecraft model with self-hosted Draco WASM + Meshopt decoding,
    * prunes detached far-outlier stray sub-meshes, applies PBR material upgrades when un-remastered,
    * normalizes its bounding box to `targetExtent`, registers shared assets as protected, and returns clones.
@@ -560,207 +654,214 @@ export class EngineAssetRegistry {
   async loadNormalizedGLB(
     url: string,
     targetExtent: number,
-    options?: { castShadow?: boolean; receiveShadow?: boolean; preserveScale?: boolean },
+    options?: {
+      castShadow?: boolean;
+      receiveShadow?: boolean;
+      preserveScale?: boolean;
+      priority?: "high" | "normal";
+    },
   ): Promise<THREE.Group | null> {
     if (this.disposed) return null;
     const preserveScale = Boolean(options?.preserveScale);
+    const isHighPriority = options?.priority === "high";
     const cacheKey = `${url}::${preserveScale ? "raw" : "norm"}`;
     let promise = this.glbTemplatePromises.get(cacheKey);
     if (!promise) {
       const startMs = performance.now();
-      if (!this.gltfLoaderPromise) {
-        const dracoPath = `${import.meta.env.BASE_URL}draco/`;
-        this.gltfLoaderPromise = Promise.all([
-          import("three/addons/loaders/GLTFLoader.js"),
-          import("three/addons/loaders/DRACOLoader.js"),
-        ])
-          .then(([{ GLTFLoader }, { DRACOLoader }]) => {
-            if (this.disposed) return null;
-            const draco = new DRACOLoader()
-              .setDecoderPath(dracoPath)
-              .setWorkerLimit(this.isSoftware ? 1 : 2);
-            this.dracoLoader = draco;
-            return new GLTFLoader().setDRACOLoader(draco);
-          })
-          .catch((err) => {
-            this.gltfLoaderPromise = null;
-            console.warn("[Ephemeris] GLTFLoader chunk error:", err);
-            return null;
-          });
-      }
-      promise = this.gltfLoaderPromise
-        .then((loader) => {
-          if (!loader || this.disposed) return null;
-          return loader.loadAsync(url);
-        })
-        .then((gltf) => {
-          if (!gltf || this.disposed) {
-            if (gltf?.scene) disposeObjectTree(gltf.scene);
-            return null;
-          }
-          const raw = gltf.scene;
-          raw.updateMatrixWorld(true);
-
-          // Prune detached far-outlier stray sub-meshes unless marked remastered
-          const isRemasteredAsset = Boolean(
-            raw.userData?.remastered ||
-              raw.children.some((c) => c.userData?.remastered) ||
-              (gltf as { asset?: { extras?: { remastered?: boolean } } }).asset?.extras?.remastered,
-          );
-          const meshInfos: { mesh: THREE.Mesh; center: THREE.Vector3 }[] = [];
-          const tmpBox = new THREE.Box3();
-          raw.traverse((obj) => {
-            if (obj instanceof THREE.Mesh) {
-              tmpBox.setFromObject(obj);
-              meshInfos.push({ mesh: obj, center: tmpBox.getCenter(new THREE.Vector3()) });
+      // Resolve against the document base so nested routes / <base href> never break fetches,
+      // while telemetry keeps recording the original caller-facing `url` string.
+      const loadUrl =
+        typeof document !== "undefined" ? new URL(url, document.baseURI).href : url;
+      promise = (async () => {
+        if (isHighPriority) this.highPriorityInFlight++;
+        else await this.waitForHighPriority();
+        try {
+          for (let attempt = 0; attempt < GLB_RETRY_BACKOFF_MS.length; attempt++) {
+            const backoffMs = GLB_RETRY_BACKOFF_MS[attempt];
+            if (backoffMs > 0) {
+              await new Promise<void>((resolve) => setTimeout(resolve, backoffMs));
             }
-          });
-          if (!isRemasteredAsset && meshInfos.length > 4) {
-            const xs = meshInfos.map((m) => m.center.x).sort((a, b) => a - b);
-            const ys = meshInfos.map((m) => m.center.y).sort((a, b) => a - b);
-            const zs = meshInfos.map((m) => m.center.z).sort((a, b) => a - b);
-            const mid = Math.floor(meshInfos.length / 2);
-            const median = new THREE.Vector3(xs[mid], ys[mid], zs[mid]);
-            const dists = meshInfos.map((m) => m.center.distanceTo(median)).sort((a, b) => a - b);
-            const medRadius = Math.max(2.0, dists[Math.floor(dists.length * 0.75)]);
-            for (const info of meshInfos) {
-              if (info.center.distanceTo(median) > medRadius * 2.2) {
-                info.mesh.visible = false;
-                info.mesh.parent?.remove(info.mesh);
-                disposeObjectTree(info.mesh);
+            if (this.disposed) return null;
+            try {
+              const loader = await this.ensureGltfLoader();
+              if (!loader || this.disposed) return null;
+              const gltf = await loader.loadAsync(loadUrl);
+              if (!gltf || this.disposed) {
+                if (gltf?.scene) disposeObjectTree(gltf.scene);
+                return null;
+              }
+            const raw = gltf.scene;
+            raw.updateMatrixWorld(true);
+
+            // Prune detached far-outlier stray sub-meshes unless marked remastered
+            const isRemasteredAsset = Boolean(
+              raw.userData?.remastered ||
+                raw.children.some((c) => c.userData?.remastered) ||
+                gltf.asset?.extras?.remastered,
+            );
+            const meshInfos: { mesh: THREE.Mesh; center: THREE.Vector3 }[] = [];
+            const tmpBox = new THREE.Box3();
+            raw.traverse((obj) => {
+              if (obj instanceof THREE.Mesh) {
+                tmpBox.setFromObject(obj);
+                meshInfos.push({ mesh: obj, center: tmpBox.getCenter(new THREE.Vector3()) });
+              }
+            });
+            if (!isRemasteredAsset && meshInfos.length > 4) {
+              const xs = meshInfos.map((m) => m.center.x).sort((a, b) => a - b);
+              const ys = meshInfos.map((m) => m.center.y).sort((a, b) => a - b);
+              const zs = meshInfos.map((m) => m.center.z).sort((a, b) => a - b);
+              const mid = Math.floor(meshInfos.length / 2);
+              const median = new THREE.Vector3(xs[mid], ys[mid], zs[mid]);
+              const dists = meshInfos.map((m) => m.center.distanceTo(median)).sort((a, b) => a - b);
+              const medRadius = Math.max(2.0, dists[Math.floor(dists.length * 0.75)]);
+              for (const info of meshInfos) {
+                if (info.center.distanceTo(median) > medRadius * 2.2) {
+                  info.mesh.visible = false;
+                  info.mesh.parent?.remove(info.mesh);
+                  disposeObjectTree(info.mesh);
+                }
               }
             }
-          }
 
-          const wrapper = new THREE.Group();
-          if (!preserveScale) {
-            const box = new THREE.Box3().setFromObject(raw);
-            const center = box.getCenter(new THREE.Vector3());
-            const size = box.getSize(new THREE.Vector3());
-            const maxDim = Math.max(0.001, size.x, size.y, size.z);
-            const scale = 1 / maxDim;
+            const wrapper = new THREE.Group();
+            if (!preserveScale) {
+              const box = new THREE.Box3().setFromObject(raw);
+              const center = box.getCenter(new THREE.Vector3());
+              const size = box.getSize(new THREE.Vector3());
+              const maxDim = Math.max(0.001, size.x, size.y, size.z);
+              const scale = 1 / maxDim;
 
-            raw.position.sub(center).multiplyScalar(scale);
-            raw.scale.multiplyScalar(scale);
-            raw.updateMatrixWorld(true);
-          }
+              raw.position.sub(center).multiplyScalar(scale);
+              raw.scale.multiplyScalar(scale);
+              raw.updateMatrixWorld(true);
+            }
 
-          const batchBuckets = new Map<THREE.Material, THREE.BufferGeometry[]>();
-          const canBatchMeshes = !isRemasteredAsset && meshInfos.length > 48;
+            const batchBuckets = new Map<THREE.Material, THREE.BufferGeometry[]>();
+            const canBatchMeshes = !isRemasteredAsset && meshInfos.length > 48;
 
-          raw.traverse((obj) => {
-            if (obj instanceof THREE.Mesh && obj.visible) {
-              obj.frustumCulled = true;
-              obj.castShadow = false;
-              obj.receiveShadow = false;
-              const hasUv = ensureBoxUVs(obj.geometry);
-              const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
-              for (const m of mats) {
-                if (m instanceof THREE.Material) {
-                  this.protectedMaterials.add(m);
-                }
-                if (m instanceof THREE.MeshStandardMaterial) {
-                  const isRemasteredMat = Boolean(m.userData?.remastered) || isRemasteredAsset;
-                  const tag = `${obj.name} ${m.name}`.toLowerCase();
-                  if (!isRemasteredMat && !m.map) {
-                    const lum = m.color.r * 0.2126 + m.color.g * 0.7152 + m.color.b * 0.0722;
-                    const warmYellow = m.color.r > 0.35 && m.color.g > 0.24 && m.color.b < m.color.g * 0.7;
-                    const coolBlue = m.color.b > m.color.r * 1.35 && m.color.b > 0.18;
+            raw.traverse((obj) => {
+              if (obj instanceof THREE.Mesh && obj.visible) {
+                obj.frustumCulled = true;
+                obj.castShadow = false;
+                obj.receiveShadow = false;
+                const hasUv = ensureBoxUVs(obj.geometry);
+                const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
+                for (const m of mats) {
+                  if (m instanceof THREE.Material) {
+                    this.protectedMaterials.add(m);
+                  }
+                  if (m instanceof THREE.MeshStandardMaterial) {
+                    const isRemasteredMat = Boolean(m.userData?.remastered) || isRemasteredAsset;
+                    const tag = `${obj.name} ${m.name}`.toLowerCase();
+                    if (!isRemasteredMat && !m.map) {
+                      const lum = m.color.r * 0.2126 + m.color.g * 0.7152 + m.color.b * 0.0722;
+                      const warmYellow = m.color.r > 0.35 && m.color.g > 0.24 && m.color.b < m.color.g * 0.7;
+                      const coolBlue = m.color.b > m.color.r * 1.35 && m.color.b > 0.18;
 
-                    if (/mirror|gold|kapton|foil|mylar|mlI|blanket/.test(tag) || warmYellow) {
-                      m.metalness = 0.90;
-                      m.roughness = 0.20;
-                      if (/mirror|gold/.test(tag) || lum < 0.05) m.color.set("#e2b34f");
-                    } else if (/solar|array|cell|panel/.test(tag) || coolBlue) {
-                      m.map = this.solarPanelPBR.map;
-                      m.normalMap = this.solarPanelPBR.normalMap;
-                      m.normalScale.set(0.45, 0.45);
-                      m.color.set("#ffffff");
-                      m.metalness = 0.52;
-                      m.roughness = 0.22;
-                    } else if (/black|carbon|dark|thermal/.test(tag) || lum < 0.12) {
-                      // Preserve dark thermal blankets & carbon composites cleanly
-                      m.metalness = 0.24;
-                      m.roughness = 0.64;
-                    } else if (lum > 0.72) {
-                      // Matte white thermal paint
-                      m.metalness = 0.14;
-                      m.roughness = 0.46;
-                    } else {
-                      m.metalness = 0.80;
-                      m.roughness = 0.30;
+                      if (/mirror|gold|kapton|foil|mylar|mlI|blanket/.test(tag) || warmYellow) {
+                        m.metalness = 0.90;
+                        m.roughness = 0.20;
+                        if (/mirror|gold/.test(tag) || lum < 0.05) m.color.set("#e2b34f");
+                      } else if (/solar|array|cell|panel/.test(tag) || coolBlue) {
+                        m.map = this.solarPanelPBR.map;
+                        m.normalMap = this.solarPanelPBR.normalMap;
+                        m.normalScale.set(0.45, 0.45);
+                        m.color.set("#ffffff");
+                        m.metalness = 0.52;
+                        m.roughness = 0.22;
+                      } else if (/black|carbon|dark|thermal/.test(tag) || lum < 0.12) {
+                        // Preserve dark thermal blankets & carbon composites cleanly
+                        m.metalness = 0.24;
+                        m.roughness = 0.64;
+                      } else if (lum > 0.72) {
+                        // Matte white thermal paint
+                        m.metalness = 0.14;
+                        m.roughness = 0.46;
+                      } else {
+                        m.metalness = 0.80;
+                        m.roughness = 0.30;
+                      }
+                    }
+                    if (!m.normalMap && hasUv) {
+                      m.normalMap = this.metalNormalTex;
+                      m.normalScale.set(0.28, 0.28);
+                    }
+                    if (m.envMapIntensity === undefined || m.envMapIntensity === 1) {
+                      m.envMapIntensity = isRemasteredMat ? 0.72 : 1.05;
+                    }
+                    for (const tex of [m.map, m.normalMap, m.roughnessMap, m.metalnessMap, m.emissiveMap, m.aoMap]) {
+                      if (tex) this.protectedTextures.add(tex);
                     }
                   }
-                  if (!m.normalMap && hasUv) {
-                    m.normalMap = this.metalNormalTex;
-                    m.normalScale.set(0.28, 0.28);
+                }
+
+                if (canBatchMeshes && !Array.isArray(obj.material) && obj.material instanceof THREE.Material) {
+                  const baked = obj.geometry.index ? obj.geometry.toNonIndexed() : obj.geometry.clone();
+                  if (!baked.attributes.normal) baked.computeVertexNormals();
+                  ensureBoxUVs(baked);
+                  // Drop extra attributes (like color/tangent) cleanly before merge
+                  for (const key of Object.keys(baked.attributes)) {
+                    if (key !== "position" && key !== "normal" && key !== "uv") {
+                      baked.deleteAttribute(key);
+                    }
                   }
-                  if (m.envMapIntensity === undefined || m.envMapIntensity === 1) {
-                    m.envMapIntensity = isRemasteredMat ? 0.72 : 1.05;
-                  }
-                  for (const tex of [m.map, m.normalMap, m.roughnessMap, m.metalnessMap, m.emissiveMap, m.aoMap]) {
-                    if (tex) this.protectedTextures.add(tex);
-                  }
+                  baked.applyMatrix4(obj.matrixWorld);
+                  const list = batchBuckets.get(obj.material);
+                  if (list) list.push(baked);
+                  else batchBuckets.set(obj.material, [baked]);
+                  obj.geometry.dispose();
+                } else {
+                  this.protectedGeometries.add(obj.geometry);
                 }
               }
+            });
 
-              if (canBatchMeshes && !Array.isArray(obj.material) && obj.material instanceof THREE.Material) {
-                const baked = obj.geometry.index ? obj.geometry.toNonIndexed() : obj.geometry.clone();
-                if (!baked.attributes.normal) baked.computeVertexNormals();
-                ensureBoxUVs(baked);
-                // Drop extra attributes (like color/tangent) cleanly before merge
-                for (const key of Object.keys(baked.attributes)) {
-                  if (key !== "position" && key !== "normal" && key !== "uv") {
-                    baked.deleteAttribute(key);
-                  }
+            if (canBatchMeshes && batchBuckets.size > 0) {
+              const batchedGroup = new THREE.Group();
+              for (const [mat, parts] of batchBuckets) {
+                const merged = mergeGeometries(parts, false);
+                for (const p of parts) p.dispose();
+                if (merged) {
+                  this.protectedGeometries.add(merged);
+                  const m = new THREE.Mesh(merged, mat);
+                  m.frustumCulled = true;
+                  batchedGroup.add(m);
                 }
-                baked.applyMatrix4(obj.matrixWorld);
-                const list = batchBuckets.get(obj.material);
-                if (list) list.push(baked);
-                else batchBuckets.set(obj.material, [baked]);
-                obj.geometry.dispose();
-              } else {
-                this.protectedGeometries.add(obj.geometry);
               }
+              wrapper.add(batchedGroup);
+            } else {
+              wrapper.add(raw);
             }
-          });
-
-          if (canBatchMeshes && batchBuckets.size > 0) {
-            const batchedGroup = new THREE.Group();
-            for (const [mat, parts] of batchBuckets) {
-              const merged = mergeGeometries(parts, false);
-              for (const p of parts) p.dispose();
-              if (merged) {
-                this.protectedGeometries.add(merged);
-                const m = new THREE.Mesh(merged, mat);
-                m.frustumCulled = true;
-                batchedGroup.add(m);
-              }
+            this.glbTemplates.push(wrapper);
+            this.loadedGlbUrls.add(url);
+            this.loadedModels.set(url, {
+              url,
+              primitives: meshInfos.length,
+              remastered: isRemasteredAsset,
+              fallbackUsed: false,
+              loadMs: Math.round(performance.now() - startMs),
+            });
+            (globalThis as { __EPHEMERIS_GLBS__?: string[] }).__EPHEMERIS_GLBS__ = Array.from(
+              this.loadedGlbUrls,
+            );
+            this.failedModels.delete(url);
+            return wrapper;
+            } catch (err) {
+              this.resetGltfLoader();
+              if (attempt === GLB_RETRY_BACKOFF_MS.length - 1) throw err;
             }
-            wrapper.add(batchedGroup);
-          } else {
-            wrapper.add(raw);
           }
-          this.glbTemplates.push(wrapper);
-          this.loadedGlbUrls.add(url);
-          this.loadedModels.set(url, {
-            url,
-            primitives: meshInfos.length,
-            remastered: isRemasteredAsset,
-            fallbackUsed: false,
-            loadMs: Math.round(performance.now() - startMs),
-          });
-          (globalThis as { __EPHEMERIS_GLBS__?: string[] }).__EPHEMERIS_GLBS__ = Array.from(
-            this.loadedGlbUrls,
-          );
-          return wrapper;
-        })
-        .catch((err) => {
-          this.glbTemplatePromises.delete(cacheKey);
-          this.failedModels.add(url);
-          console.warn(`[Ephemeris] Failed to load GLB "${url}":`, err);
           return null;
-        });
+        } finally {
+          if (isHighPriority) this.releaseHighPriority();
+        }
+      })().catch((err) => {
+        this.glbTemplatePromises.delete(cacheKey);
+        this.failedModels.add(url);
+        console.warn(`[Ephemeris] Failed to load GLB "${url}":`, err);
+        return null;
+      });
       this.glbTemplatePromises.set(cacheKey, promise);
     }
 

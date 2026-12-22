@@ -131,27 +131,30 @@ async function visualAudit() {
     "photoid-time", "geometry-cosmos", "dimensions", "pocket-universe", "redemption-time"];
   report.geometry = chimneyAudit();
   if (!report.geometry.ok) report.warnings.push("Act 09 chimney and smoke coordinates do not match");
-  const jobs = acts.map((act, i) => ({ act, label: `${String(i + 1).padStart(2, "0")} ${act}`, width: 1280, height: 720 }));
-  jobs.push({ act: "pocket-universe", label: "Mobile", width: 360, height: 740 },
-    { act: "pocket-universe", label: "Desktop", width: 1440, height: 810 });
+  const jobs = acts.map((act, i) => ({ act, label: `${String(i + 1).padStart(2, "0")} ${act}`, width: 1280, height: 720, extraQuery: "", fileBase: act }));
+  jobs.push(
+    { act: "dimensions", label: "08b flatten2d", width: 1280, height: 720, extraQuery: "&dim=flatten2d&flatten=0.48", fileBase: "dimensions-flatten2d", sheetExclude: true },
+    { act: "pocket-universe", label: "Mobile", width: 360, height: 740, extraQuery: "", fileBase: "mobile" },
+    { act: "pocket-universe", label: "Desktop", width: 1440, height: 810, extraQuery: "", fileBase: "desktop" },
+  );
   const server = await preview({ configFile: false, preview: { host: "127.0.0.1", port: 0 } });
   const base = `http://127.0.0.1:${server.httpServer.address().port}`;
   let browser;
   try {
     browser = await chromium.launch({ executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH,
       args: ["--use-gl=angle", "--use-angle=swiftshader", "--enable-webgl", "--ignore-gpu-blocklist"] });
-    async function capture({ act, label, width, height }) {
+    async function capture({ act, label, width, height, extraQuery = "", fileBase, sheetExclude = false }) {
       const page = await browser.newPage({ viewport: { width, height } });
       const errors = [];
       page.on("pageerror", e => errors.push(e.message));
       page.on("console", m => { if (m.type() === "error") errors.push(m.text()); });
       try {
         const clean = width === 1280;
-        const url = `/?testMode=1&${clean ? "clean=1&t=2.5&" : ""}act=${act}`;
+        const url = `/?testMode=1&${clean ? "clean=1&t=2.5&" : ""}act=${act}${extraQuery}`;
         await page.goto(base + url, { waitUntil: "networkidle", timeout: 90000 });
         const audit = await page.evaluate(() => window.__EPHEMERIS_AUDIT__ ?? null);
         if (audit?.act !== act) report.warnings.push(`${label}: missing or unexpected snapshot`);
-        const row = { label, url, width, height, errors, audit };
+        const row = { label, url, width, height, errors, audit, sheetExclude };
         if (!clean) {
           const dom = row.dom = await page.evaluate(inspectDOM);
           if (!dom.ok) {
@@ -160,7 +163,23 @@ async function visualAudit() {
           }
         }
         if (width !== 1440) {
-          row.screenshot = `${out}/${clean ? act : "mobile"}.png`;
+          // Let async Draco GLB decoding finish so no cell ever captures a fallback primitive.
+          row.audit = await page.evaluate(async (actName) => {
+            const geometries = () => window.__EPHEMERIS_AUDIT__?.geometries ?? 0;
+            const hasGlb = (sub) =>
+              window.__EPHEMERIS_OBS__?.().assets?.loadedModels?.some((m) => m.url.includes(sub)) ?? false;
+            const until = async (pred, budgetMs) => {
+              const deadline = performance.now() + budgetMs;
+              while (!pred() && performance.now() < deadline) {
+                await new Promise(resolve => setTimeout(resolve, 50));
+              }
+            };
+            await until(() => geometries() >= 14, 8000);
+            if (actName === "pocket-universe") await until(() => hasGlb("pocket_universe_647"), 8000);
+            await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
+            return window.__EPHEMERIS_AUDIT__ ?? null;
+          }, act) ?? row.audit;
+          row.screenshot = `${out}/${fileBase}.png`;
           await page.screenshot({ path: row.screenshot, timeout: 90000 });
         }
         return row;
@@ -173,7 +192,7 @@ async function visualAudit() {
     for (let i = 0; i < jobs.length; i += 4) {
       report.visual.push(...await Promise.all(jobs.slice(i, i + 4).map(capture)));
     }
-    const frames = report.visual.filter(row => row.screenshot);
+    const frames = report.visual.filter(row => row.screenshot && !row.sheetExclude);
     const page = await browser.newPage();
     const { metrics, png } = await page.evaluate(compose, frames.map(({ label, screenshot }) => ({
       label, src: `data:image/png;base64,${readFileSync(screenshot, "base64")}`,

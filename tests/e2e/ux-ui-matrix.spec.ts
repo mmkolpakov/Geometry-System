@@ -14,6 +14,52 @@ function boxesOverlap(
 }
 
 test.describe("Ephemeris v22.0 UX/UI & Controls Matrix Contracts", () => {
+  test("loads Act 09 from the landing-page journey with measured 3D draw calls", async ({ page }) => {
+    test.setTimeout(30_000);
+    await page.addInitScript(() => {
+      window.localStorage.setItem("ephemeris:tour:v1:done", "1");
+    });
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto("/?lang=ru");
+    await page.waitForTimeout(500);
+    await page.getByTestId("act-pocket-universe").click();
+
+    await expect
+      .poll(
+        async () =>
+          await page.evaluate(() => {
+            const w = window as unknown as {
+              __EPHEMERIS_OBS__?: () => {
+                assets: { loadedModels: { url: string }[] };
+              };
+            };
+            return (
+              w.__EPHEMERIS_OBS__?.().assets.loadedModels.some(
+                (model) => model.url === "./models/pocket_universe_647.glb",
+              ) ?? false
+            );
+          }),
+        { timeout: 15_000, intervals: [250, 500, 1_000] },
+      )
+      .toBe(true);
+
+    const telemetry = await page.evaluate(() => {
+      const w = window as unknown as {
+        __EPHEMERIS_OBS__?: () => {
+          assets: { failedModels: string[]; fallbackCount: number };
+        };
+        __EPHEMERIS_AUDIT__?: { drawCalls: number };
+      };
+      return {
+        obs: w.__EPHEMERIS_OBS__?.(),
+        audit: w.__EPHEMERIS_AUDIT__,
+      };
+    });
+    expect(telemetry.obs?.assets.failedModels).toEqual([]);
+    expect(telemetry.obs?.assets.fallbackCount).toBe(0);
+    expect(telemetry.audit?.drawCalls ?? 0).toBeGreaterThan(1);
+  });
+
   test("verifies unified GlobalTransportDock, Quick Story Beats, separate Controls & Tomoko Narrator panels with zero HUD collisions across all 10 acts", async ({
     page,
   }) => {

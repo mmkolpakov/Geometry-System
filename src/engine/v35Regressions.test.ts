@@ -57,8 +57,16 @@ import schemaV1Raw from "../../public/schemas/ephemeris-config-v1.schema.json?ra
 import pocketPySrc from "../../scripts/build-pocket647-blender.py?raw";
 import { BUILTIN_CLASSROOM_MISSIONS } from "../content/classroomMissions";
 import { CANON_VS_REALITY } from "../content/canonVsReality";
+import {
+  buildCanonicalFlattenSolarSpec,
+  FLATTEN_2D_SPREAD_MAX,
+  FLATTEN_SUN_RADIUS,
+  FLATTEN_SUN_SPREAD_MAX,
+} from "./scenes/DimensionsScene";
 import fetchPbrSrc from "../../scripts/fetch-cc0-pbr.py?raw";
 import pbrCredits from "../../public/textures/CREDITS.txt?raw";
+import audioCredits from "../../public/audio/CREDITS.txt?raw";
+import voicesPySrc from "../../scripts/build-tomoko-voices.py?raw";
 
 describe("v33.4.0 Reference Library (1,682 items), Act 03 Colonnade, Act 04 Parade Fleet & 10-Act 2026 Audit", () => {
   it("ships >= 100 curated astrophysics/cinema/science references per act across all 10 acts", () => {
@@ -112,7 +120,7 @@ describe("v33.4.0 Reference Library (1,682 items), Act 03 Colonnade, Act 04 Para
     expect(plotsSrc).toContain("Math.abs(active.omegaK) < 0.005 ? 0 : active.omegaK");
     // Act 08: Pluto memorial scale, anchored foilX, cached Hopf fibers
     expect(dimSrc).toContain('"./models/pluto_vault_memorial.glb", 0.52');
-    expect(dimSrc).toContain("const foilX = 4.45;");
+    expect(dimSrc).toContain("const foilX = 6.2;");
     expect(dimSrc).toContain("this.lastHopfAngles");
     // Act 09: isotropic circular Einstein ring
     expect(cosmosSrc).toContain("vec2 doorIso = localOff.xy / 0.185;");
@@ -273,15 +281,21 @@ describe("v33.16.0 release audit", () => {
   });
 });
 
-describe("v33.17.0 CC0 photographic Pocket 647 release audit", () => {
+describe("v33.18.0 CC0 photographic Pocket 647 release audit", () => {
   it("ships the CC0 fetch command, Poly Haven attribution, and Blender ingestion hook", () => {
     const pkg = JSON.parse(packageJson) as {
       version: string;
       scripts: Record<string, string>;
     };
-    expect(pkg.version).toBe("33.17.0");
+    expect(pkg.version).toBe("33.18.0");
     expect(pkg.scripts["fetch:pbr"]).toBe("python3 scripts/fetch-cc0-pbr.py");
-    expect(engineSrc).toContain('APP_VERSION = "33.17.0"');
+    expect(pkg.scripts["build:voices"]).toContain("build-tomoko-voices.py --engine piper");
+    expect(engineSrc).toContain('APP_VERSION = "33.18.0"');
+    expect(audioCredits).toContain("MIT");
+    expect(audioCredits).toContain("ru_RU-irina-medium");
+    expect(audioCredits).toContain("en_GB-alba-medium");
+    expect(audioCredits).toContain("zh_CN-huayan-medium");
+    expect(voicesPySrc).toContain("level=disabled");
     expect(fetchPbrSrc).toContain("polyhaven.com");
     expect(fetchPbrSrc).toContain("CC0-1.0");
     for (const assetId of [
@@ -302,5 +316,34 @@ describe("v33.17.0 CC0 photographic Pocket 647 release audit", () => {
     expect(pocketPySrc).toContain("brook");
     expect(pocketPySrc).toContain("ATLAS_SIZE = 1280");
     expect(pocketSrc).toContain("float seamRadius = length(p);");
+  });
+
+  it("reuses Act 01 Solar System SSOT in Act 08 flatten2d with strict zero planet/ring overlap at 100% 2D spread and zero checkerboard infall curtain", () => {
+    const spec = buildCanonicalFlattenSolarSpec();
+    expect(spec.map((p) => p.id)).toEqual([
+      "mercury",
+      "venus",
+      "earth",
+      "mars",
+      "jupiter",
+      "saturn",
+      "uranus",
+      "neptune",
+      "pluto",
+    ]);
+    const sunOuter = FLATTEN_SUN_RADIUS * FLATTEN_SUN_SPREAD_MAX;
+    const outerExtent = (p: (typeof spec)[number]) =>
+      p.size * (p.ringOuterMult ?? 1) * FLATTEN_2D_SPREAD_MAX;
+    // Sun vs Mercury clearance at full 2D spread
+    expect(spec[0].r - (sunOuter + outerExtent(spec[0]))).toBeGreaterThan(0.05);
+    // Every adjacent pair of orbits (including Saturn & Uranus flattened rings) must never touch
+    for (let i = 1; i < spec.length; i++) {
+      const gap = spec[i].r - spec[i - 1].r;
+      const sumExtents = outerExtent(spec[i - 1]) + outerExtent(spec[i]);
+      expect(gap - sumExtents, `${spec[i - 1].id} vs ${spec[i].id}`).toBeGreaterThan(0.04);
+    }
+    // Zero opposing diagonal sine-wave checkerboard in infallCurtainMat
+    expect(dimSrc).not.toContain("sin(ang * 24.0 + y * 9.0");
+    expect(dimSrc).toContain("veilFbm");
   });
 });

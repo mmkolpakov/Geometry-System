@@ -18,6 +18,7 @@ import {
   slicePolytope4D,
   type PolytopeId,
 } from "../../domain/geometry4d";
+import { SYSTEM_BODIES } from "../../domain/systems";
 import {
   useObservatoryStore,
   type ObservatoryState,
@@ -34,9 +35,11 @@ import {
   SPHERE_VAULT_4D_VERTEX,
   UNFOLD_2D_FRAGMENT,
   UNFOLD_2D_VERTEX,
+  createAtmosphereRimMaterial,
   createWaveShellMaterial,
 } from "../shaders";
 import { buildCurvatureStarship } from "../spacecraftModels";
+import { DEG2RAD, PLANET_VISUALS, solarScaleRadius } from "./solar/solarConfig";
 import type {
   ActEnvironmentConfig,
   CameraPreset,
@@ -52,6 +55,92 @@ const MAX_SLICE_EDGE_VERTS = 512;
 const HOPF_LAT = 4;
 const HOPF_PER = 8;
 const HOPF_STEPS = 72;
+
+export interface CanonicalFlattenPlanetSpec {
+  id: string;
+  r: number;
+  size: number;
+  color: string;
+  texFile: string | null;
+  useUranusTex?: boolean;
+  hasClouds?: boolean;
+  ringTilt?: number | undefined;
+  ringOuterMult?: number | undefined;
+  isPluto?: boolean;
+  speed: number;
+  incl: number;
+  phase: number;
+}
+
+/** Shared Act-01 Solar System SSOT projected for Act 08 3D->2D collapse with guaranteed zero-overlap clearances at 1.72x 2D spread. */
+export const FLATTEN_2D_SPREAD_MAX = 1.72;
+export const FLATTEN_SUN_RADIUS = PLANET_VISUALS.sun.radius * 0.42;
+export const FLATTEN_SUN_SPREAD_MAX = 1.48;
+export const FLATTEN_ORBIT_SCALE = 0.42;
+export const FLATTEN_BODY_SCALE = 0.35;
+
+const J2000_INCLINATION_DEG: Readonly<Record<string, number>> = {
+  mercury: 7.0,
+  venus: 3.39,
+  earth: 0.0,
+  mars: 1.85,
+  jupiter: 1.3,
+  saturn: 2.49,
+  uranus: 0.77,
+  neptune: 1.77,
+  pluto: 17.16,
+};
+
+const CANONICAL_PHASES: Readonly<Record<string, number>> = {
+  mercury: 0.35,
+  venus: 2.95,
+  earth: 1.32,
+  mars: 4.18,
+  jupiter: 5.15,
+  saturn: 0.82,
+  uranus: 2.38,
+  neptune: 3.74,
+  pluto: 5.65,
+};
+
+export function buildCanonicalFlattenSolarSpec(): CanonicalFlattenPlanetSpec[] {
+  const planets = SYSTEM_BODIES.solar.filter((b) => b.kind === "planet");
+  const out: CanonicalFlattenPlanetSpec[] = planets.map((body) => {
+    const vis = PLANET_VISUALS[body.id];
+    const r = solarScaleRadius(body.semimajorAu ?? 1, false) * FLATTEN_ORBIT_SCALE;
+    const size = (vis?.radius ?? 0.12) * FLATTEN_BODY_SCALE;
+    const isSaturn = body.id === "saturn";
+    const isUranus = body.id === "uranus";
+    const period = Math.max(0.2, body.periodYears ?? 1);
+    return {
+      id: body.id,
+      r,
+      size,
+      color: body.color,
+      texFile: vis?.texFile ?? null,
+      useUranusTex: isUranus,
+      hasClouds: body.id === "earth",
+      ringTilt: isSaturn ? vis.obliquityRad : isUranus ? 1.38 : undefined,
+      ringOuterMult: isSaturn ? 2.25 : isUranus ? 1.85 : undefined,
+      speed: Math.min(1.65, Math.max(0.11, 0.85 / Math.sqrt(period))),
+      incl: (J2000_INCLINATION_DEG[body.id] ?? 0) * DEG2RAD,
+      phase: CANONICAL_PHASES[body.id] ?? 0,
+    };
+  });
+  // Pluto & Museum of Earth (39.48 AU canonical semi-major axis, scaled via shared solarScaleRadius)
+  out.push({
+    id: "pluto",
+    r: solarScaleRadius(39.48, false) * FLATTEN_ORBIT_SCALE,
+    size: 0.075 * FLATTEN_BODY_SCALE,
+    color: "#c9b5a0",
+    texFile: "pluto.jpg",
+    isPluto: true,
+    speed: 0.09,
+    incl: J2000_INCLINATION_DEG.pluto * DEG2RAD,
+    phase: CANONICAL_PHASES.pluto,
+  });
+  return out;
+}
 
 export class DimensionsScene implements ISceneController {
   readonly actId = "dimensions" as const;
@@ -383,36 +472,41 @@ export class DimensionsScene implements ISceneController {
 
     // 4) Unified y=0 Dual-Vector Foil 2D Collapse group
     this.flatSunMesh = new THREE.Mesh(
-      new THREE.SphereGeometry(0.48, 32, 20),
+      new THREE.SphereGeometry(FLATTEN_SUN_RADIUS, 36, 24),
       ctx.createStarMaterial(ASTRO.SOLAR_TEFF_K),
     );
-    const flatSunLight = new THREE.PointLight("#fff2d6", 3.6, 18, 0.3);
+    const flatSunLight = new THREE.PointLight("#fff2d6", 3.6, 24, 0.25);
     this.flatten2DGroup.add(this.flatSunMesh, flatSunLight);
 
-    // Full canonical Solar System (Mercury through Neptune + Pluto / Museum of Earth)
-    const spec: {
-      r: number;
-      size: number;
-      color: string;
-      texFile: string | null;
-      useUranusTex?: boolean;
-      hasClouds?: boolean;
-      ringTilt?: number;
-      isPluto?: boolean;
-      speed: number;
-      incl: number;
-      phase: number;
-    }[] = [
-      { r: 0.84, size: 0.095, color: "#b8b0a3", texFile: null, speed: 2.0, incl: 0.24, phase: 0.2 },
-      { r: 1.16, size: 0.125, color: "#e5c58e", texFile: "venus.jpg", speed: 1.48, incl: -0.14, phase: 3.1 },
-      { r: 1.52, size: 0.14, color: "#62a7e8", texFile: "earth.webp", hasClouds: true, speed: 1.15, incl: -0.20, phase: 1.4 },
-      { r: 1.90, size: 0.115, color: "#da7956", texFile: "mars.webp", speed: 0.82, incl: 0.26, phase: 2.7 },
-      { r: 2.46, size: 0.25, color: "#d6b592", texFile: "jupiter.jpg", speed: 0.48, incl: -0.16, phase: 4.1 },
-      { r: 3.08, size: 0.21, color: "#edce8f", texFile: "saturn.jpg", ringTilt: 0.32, speed: 0.31, incl: 0.22, phase: 5.2 },
-      { r: 3.60, size: 0.155, color: "#8ad4e0", texFile: null, useUranusTex: true, ringTilt: 1.38, speed: 0.22, incl: -0.19, phase: 0.9 },
-      { r: 4.06, size: 0.15, color: "#5282e8", texFile: "neptune.jpg", speed: 0.16, incl: 0.18, phase: 2.1 },
-      { r: 4.46, size: 0.088, color: "#c9b5a0", texFile: "pluto.jpg", isPluto: true, speed: 0.12, incl: 0.34, phase: 3.85 },
-    ];
+    // Subtle Main Asteroid Belt matching Act 01 (2.2..3.2 AU mapped through shared solarScaleRadius)
+    const beltCount = ctx.isSoftwareRenderer ? 180 : 420;
+    const beltPos = new Float32Array(beltCount * 3);
+    for (let i = 0; i < beltCount; i++) {
+      const u = ((i * 2654435761) >>> 0) / 4294967296;
+      const v = (((i + 7919) * 1597334677) >>> 0) / 4294967296;
+      const aAu = 2.2 + u * 1.02;
+      const rBelt = solarScaleRadius(aAu, false) * FLATTEN_ORBIT_SCALE;
+      const ang = (i / beltCount) * Math.PI * 2 + v * 0.28;
+      beltPos[i * 3] = Math.cos(ang) * rBelt;
+      beltPos[i * 3 + 1] = (v - 0.5) * 0.06;
+      beltPos[i * 3 + 2] = Math.sin(ang) * rBelt;
+    }
+    const beltGeo = new THREE.BufferGeometry();
+    beltGeo.setAttribute("position", new THREE.BufferAttribute(beltPos, 3));
+    const beltPts = new THREE.Points(
+      beltGeo,
+      new THREE.PointsMaterial({
+        color: "#8f8578",
+        size: 0.022,
+        transparent: true,
+        opacity: 0.45,
+        depthWrite: false,
+      }),
+    );
+    this.flatten2DGroup.add(beltPts);
+
+    // Full canonical Solar System reused directly from Act 01 SSOT (zero duplicated planet tables, zero 2D overlaps)
+    const spec = buildCanonicalFlattenSolarSpec();
     for (let i = 0; i < spec.length; i++) {
       const s = spec[i];
       const map = s.texFile
@@ -432,6 +526,19 @@ export class DimensionsScene implements ISceneController {
       });
       const mesh = new THREE.Mesh(assets.sphereMed, mat);
       mesh.scale.setScalar(s.size);
+      const visCfg = PLANET_VISUALS[s.id];
+      if (visCfg?.atmo) {
+        const atmoShell = new THREE.Mesh(
+          assets.sphereLow,
+          createAtmosphereRimMaterial(
+            new THREE.Color(...visCfg.atmo.rgb),
+            visCfg.atmo.intensity * 0.55,
+            new THREE.Vector3(0, 0, 0),
+          ),
+        );
+        atmoShell.scale.setScalar(visCfg.atmo.radiusMult);
+        mesh.add(atmoShell);
+      }
       let clouds: THREE.Mesh | null = null;
       if (s.hasClouds) {
         clouds = new THREE.Mesh(
@@ -448,7 +555,7 @@ export class DimensionsScene implements ISceneController {
       let ring: THREE.Mesh | null = null;
       if (s.ringTilt !== undefined) {
         const rIn = s.useUranusTex ? 1.45 : 1.4;
-        const rOut = s.useUranusTex ? 1.85 : 2.25;
+        const rOut = s.ringOuterMult ?? (s.useUranusTex ? 1.85 : 2.25);
         const ringGeo = new THREE.RingGeometry(rIn, rOut, 48);
         const rPos = ringGeo.attributes.position as THREE.BufferAttribute;
         const rUv = ringGeo.attributes.uv as THREE.BufferAttribute;
@@ -497,8 +604,8 @@ export class DimensionsScene implements ISceneController {
           });
       }
       const pts: THREE.Vector3[] = [];
-      for (let k = 0; k <= 96; k++) {
-        const a = (k / 96) * Math.PI * 2;
+      for (let k = 0; k <= 112; k++) {
+        const a = (k / 112) * Math.PI * 2;
         pts.push(
           new THREE.Vector3(
             Math.cos(a) * s.r,
@@ -509,7 +616,7 @@ export class DimensionsScene implements ISceneController {
       }
       const orbit = new THREE.Line(
         new THREE.BufferGeometry().setFromPoints(pts),
-        new THREE.LineBasicMaterial({ color: s.color, transparent: true, opacity: 0.45 }),
+        new THREE.LineBasicMaterial({ color: s.color, transparent: true, opacity: 0.36 }),
       );
       this.flatten2DGroup.add(mesh, orbit);
       this.flattenPlanets.push({
@@ -533,44 +640,90 @@ export class DimensionsScene implements ISceneController {
         uProgress: { value: 0 },
         uTime: { value: 0 },
         uSunWorld: { value: new THREE.Vector2(0, 0) },
-        uFoilOrigin: { value: new THREE.Vector2(4.45, 0) },
-        uWaveRadius: { value: 6.4 },
+        uFoilOrigin: { value: new THREE.Vector2(6.2, 0) },
+        uWaveRadius: { value: 12.6 },
       },
       transparent: true,
       side: THREE.DoubleSide,
       depthWrite: false,
     });
-    const foilCircleGeo = new THREE.CircleGeometry(7.4, 96);
+    const foilCircleGeo = new THREE.CircleGeometry(13.2, 96);
     foilCircleGeo.rotateX(-Math.PI / 2);
     this.flattenPlane = new THREE.Mesh(foilCircleGeo, this.flattenPlaneMat);
-    this.flattenPlane.position.set(4.45, 0.0, 0);
+    this.flattenPlane.position.set(6.2, 0.0, 0);
     this.flatten2DGroup.add(this.flattenPlane);
 
-    // Vertical 3D -> 2D matter/plasma infall curtain draining down at the expanding Dual-Vector Foil wavefront
+    // Vertical 3D -> 2D matter/plasma infall veil draining smoothly into the expanding Dual-Vector Foil horizon (seam-free domain-warped noise, zero diagonal sine checkerboard!)
     this.infallCurtainMat = new THREE.ShaderMaterial({
       vertexShader: /* glsl */ `
         varying vec2 vUv;
+        varying vec3 vWorldPos;
+        varying vec3 vWorldNorm;
         void main() {
           vUv = uv;
-          gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+          vec4 wp = modelMatrix * vec4(position, 1.0);
+          vWorldPos = wp.xyz;
+          vWorldNorm = normalize(mat3(modelMatrix) * normal);
+          gl_Position = projectionMatrix * viewMatrix * wp;
         }
       `,
       fragmentShader: /* glsl */ `
         uniform float uTime;
         uniform float uOpacity;
         varying vec2 vUv;
+        varying vec3 vWorldPos;
+        varying vec3 vWorldNorm;
+
+        float h21(vec2 p) {
+          p = fract(p * vec2(123.34, 456.21));
+          p += dot(p, p + 45.32);
+          return fract(p.x * p.y);
+        }
+
+        float vnoise(vec2 p) {
+          vec2 i = floor(p);
+          vec2 f = fract(p);
+          f = f * f * (3.0 - 2.0 * f);
+          return mix(
+            mix(h21(i), h21(i + vec2(1.0, 0.0)), f.x),
+            mix(h21(i + vec2(0.0, 1.0)), h21(i + vec2(1.0, 1.0)), f.x),
+            f.y
+          );
+        }
+
+        float veilFbm(vec2 p) {
+          float v = 0.0;
+          float a = 0.5;
+          for (int i = 0; i < 4; i++) {
+            v += a * vnoise(p);
+            p = p * 2.07 + vec2(11.3, 7.1);
+            a *= 0.5;
+          }
+          return v;
+        }
+
         void main() {
-          float y = vUv.y;
+          float y = clamp(vUv.y, 0.0, 1.0);
           float ang = vUv.x * 6.2831853;
-          float stream1 = 0.5 + 0.5 * sin(ang * 24.0 + y * 9.0 + uTime * 3.8);
-          float stream2 = 0.5 + 0.5 * cos(ang * 41.0 - y * 14.0 + uTime * 5.2);
-          float filaments = smoothstep(0.35, 0.92, stream1 * 0.62 + stream2 * 0.38);
-          // Intense bright seam where 3D space touches the 2D sheet (y=0), tapering upward
-          float baseGlow = exp(-y * 5.4);
-          float topFade = 1.0 - smoothstep(0.55, 1.0, y);
-          vec3 col = mix(vec3(0.32, 0.78, 1.25), vec3(1.55, 1.12, 0.44), baseGlow * 0.75 + stream1 * 0.25);
-          float alpha = clamp((baseGlow * 0.72 + filaments * 0.46) * topFade * uOpacity, 0.0, 0.85);
-          if (alpha < 0.01) discard;
+          // Periodic cylindrical embedding (cos/sin) so there is zero seam and zero diagonal checkerboard interference
+          vec2 ringCoord = vec2(cos(ang), sin(ang)) * 2.6;
+          float warp = veilFbm(ringCoord * 1.4 + vec2(0.0, y * 1.8 + uTime * 0.45));
+          float wisps = veilFbm(ringCoord * 2.4 + vec2(warp * 1.6, y * 2.6 + uTime * 0.85));
+          float fineMist = smoothstep(0.32, 0.82, wisps);
+
+          // Grazing-angle Fresnel softens the cylinder silhouette instead of showing hard vertical walls
+          vec3 V = normalize(cameraPosition - vWorldPos);
+          float ndv = abs(dot(normalize(vWorldNorm), V));
+          float softEdge = smoothstep(0.04, 0.52, ndv);
+
+          // Bright white-gold dimensional collapse seam right at y = 0, softly dissolving upward into sapphire mist
+          float baseSeam = exp(-y * 8.5);
+          float midGlow = exp(-y * 3.1) * (0.35 + 0.65 * fineMist);
+          float topFade = 1.0 - smoothstep(0.35, 0.96, y);
+
+          vec3 col = mix(vec3(0.26, 0.68, 1.12), vec3(1.55, 1.24, 0.72), clamp(baseSeam * 0.88 + warp * 0.18, 0.0, 1.0));
+          float alpha = clamp((baseSeam * 0.52 + midGlow * 0.28) * topFade * (0.45 + 0.55 * softEdge) * uOpacity, 0.0, 0.68);
+          if (alpha < 0.004) discard;
           gl_FragColor = vec4(col, alpha);
         }
       `,
@@ -583,10 +736,10 @@ export class DimensionsScene implements ISceneController {
       side: THREE.DoubleSide,
       depthWrite: false,
     });
-    const curtainGeo = new THREE.CylinderGeometry(1.06, 1.0, 1.1, 64, 1, true);
-    curtainGeo.translate(0, 0.55, 0);
+    const curtainGeo = new THREE.CylinderGeometry(1.03, 1.0, 0.72, 96, 1, true);
+    curtainGeo.translate(0, 0.36, 0);
     this.infallCurtain = new THREE.Mesh(curtainGeo, this.infallCurtainMat);
-    this.infallCurtain.position.set(4.45, 0.0, 0);
+    this.infallCurtain.position.set(6.2, 0.0, 0);
     this.flatten2DGroup.add(this.infallCurtain);
 
     // Canonical credit-card-sized milky-white Dual-Vector Foil slip (no oversized billboard)
@@ -924,14 +1077,14 @@ export class DimensionsScene implements ISceneController {
         }
       }
     } else {
-      // Unified y = 0 Dual-Vector Foil 2D dimensional collapse
+      // Unified y = 0 Dual-Vector Foil 2D dimensional collapse (canonical Act-01 Solar System scale)
       const aspect = ctx.viewportW / Math.max(1, ctx.viewportH);
-      const scale = THREE.MathUtils.clamp(aspect * 0.69, 0.26, 0.65);
+      const scale = THREE.MathUtils.clamp(aspect * 0.49, 0.21, 0.47);
       this.flatten2DGroup.scale.setScalar(scale);
-      this.flatten2DGroup.position.x = -scale * 1.22;
+      this.flatten2DGroup.position.x = -scale * 0.95;
       const f = this.localFlatten;
-      // Anchor dual-vector foil slip at outer Solar entry while the 2D collapse horizon expands radially across all orbits
-      const foilX = 4.45;
+      // Anchor dual-vector foil slip outside Pluto while the 2D collapse horizon sweeps cleanly across all orbits
+      const foilX = 6.2;
       this.flattenPlane.position.set(foilX, 0.0, 0);
       this.foilCard.position.set(foilX, 0.18, 0);
       this.foilCard.rotation.z = -0.24 + 0.045 * Math.sin(elapsed);
@@ -939,16 +1092,16 @@ export class DimensionsScene implements ISceneController {
       this.flattenPlaneMat.uniforms.uTime.value = elapsed;
       this.flattenPlaneMat.uniforms.uFoilOrigin.value.set(foilX, 0);
 
-      const waveWorldR = (0.06 + f * 0.96) * 9.8;
+      const waveWorldR = (0.06 + f * 0.96) * 12.6;
       this.infallCurtain.position.set(foilX, 0.0, 0);
-      this.infallCurtain.scale.set(waveWorldR, 0.75 + 0.45 * Math.sin(f * Math.PI), waveWorldR);
+      this.infallCurtain.scale.set(waveWorldR, 0.72 + 0.36 * Math.sin(f * Math.PI), waveWorldR);
       this.infallCurtainMat.uniforms.uOpacity.value =
         f < 0.02 || f > 0.99 ? 0 : Math.sin(f * Math.PI) * 0.78;
       this.infallCurtain.visible = f >= 0.02 && f <= 0.99;
 
       const distSun = Math.hypot(foilX, 0);
       const sunCollapse = THREE.MathUtils.smoothstep(waveWorldR - distSun, -0.35, 0.55);
-      const sunSpread = 1 + sunCollapse * 0.48;
+      const sunSpread = 1 + sunCollapse * (FLATTEN_SUN_SPREAD_MAX - 1);
       this.flatSunMesh.position.y = 0;
       this.flatSunMesh.scale.set(
         sunSpread,
