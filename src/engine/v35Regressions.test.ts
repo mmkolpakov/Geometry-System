@@ -146,6 +146,7 @@ describe("v33.4.0 Reference Library (1,682 items), Act 03 Colonnade, Act 04 Para
       assets: {
         milkyWayTex: texture, coronaTex: texture, metalNormalTex: null, envMap: null,
         earthCloudsTex: texture, earthCityLightsTex: texture,
+        atmoLuts: { transmittanceTex: texture, multiScatterTex: texture },
         loadImageTexture: () => texture,
         loadNormalizedGLB: async () => new Group().add(new Mesh(new SphereGeometry(), new MeshStandardMaterial())),
       },

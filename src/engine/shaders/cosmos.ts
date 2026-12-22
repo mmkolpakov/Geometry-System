@@ -877,6 +877,9 @@ export const DROPLET_MIRROR_FRAGMENT = /* glsl */ `
   uniform float uHasMilkyWayMap;
   uniform float uIsBattle;
   uniform float uBreachGlow;
+  uniform vec3 uBreachWorldPos;
+  uniform vec3 uBreachWorldPos2;
+  uniform float uBreachIntensity2;
   uniform float uTime;
 
   varying vec3 vWorldPos;
@@ -1075,12 +1078,30 @@ export const DROPLET_MIRROR_FRAGMENT = /* glsl */ `
       refl = mix(refl, planetRefl + mercuryBase * 0.25, planetCoverage);
     }
 
-    // 4. Battle fleet fusion-drive constellation & live hull-breach reflections (masked by planet)
+    // 4. Battle fleet fusion-drive constellation & local 3D spherical fireball reflections (masked by planet)
     if (uIsBattle > 0.5) {
       refl += dmFleetDrives(R, px) * (1.0 - planetCoverage);
       if (uBreachGlow > 0.005) {
-        float caustic = 0.5 + 0.5 * sin(R.x * 11.0 + uTime * 2.4) * cos(R.z * 9.0 - uTime * 1.7);
-        refl += vec3(0.95, 0.62, 0.28) * uBreachGlow * (0.20 + 0.28 * caustic) * (1.0 - planetCoverage * 0.7);
+        vec3 toB1 = uBreachWorldPos - vWorldPos;
+        float d1 = max(0.35, length(toB1));
+        vec3 dirB1 = toB1 / d1;
+        float align1 = max(0.0, dot(R, dirB1));
+        float atten1 = clamp(18.0 / (d1 * d1 + 6.0), 0.18, 1.65);
+        float core1 = safePow(align1, 64.0) * 1.35;
+        float halo1 = safePow(align1, 9.0) * 0.52;
+        vec3 flash1 = mix(vec3(1.05, 0.52, 0.18), vec3(1.25, 0.96, 0.72), core1 / (core1 + 0.35));
+        float wrap1 = 0.5 + 0.5 * dot(N, dirB1);
+        refl += (flash1 * (core1 + halo1) * atten1 + vec3(0.88, 0.50, 0.22) * wrap1 * 0.18) * uBreachGlow * (1.0 - planetCoverage * 0.7);
+      }
+      if (uBreachIntensity2 > 0.005) {
+        vec3 toB2 = uBreachWorldPos2 - vWorldPos;
+        float d2 = max(0.35, length(toB2));
+        vec3 dirB2 = toB2 / d2;
+        float align2 = max(0.0, dot(R, dirB2));
+        float atten2 = clamp(16.0 / (d2 * d2 + 6.0), 0.15, 1.4);
+        float core2 = safePow(align2, 48.0) * 1.1;
+        float halo2 = safePow(align2, 8.0) * 0.42;
+        refl += vec3(1.08, 0.62, 0.24) * (core2 + halo2) * atten2 * uBreachIntensity2 * (1.0 - planetCoverage * 0.7);
       }
     }
 

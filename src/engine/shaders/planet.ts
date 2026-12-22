@@ -152,6 +152,24 @@ export const SURFACE_SKY_VERTEX = /* glsl */ `
   }
 `;
 
+/**
+ * Hillaire (2020) Spherical-Shell Transmittance & Multi-Scattering LUT samplers.
+ * Maps cos(zenith) in [-0.15, 1.0] and normalized altitude in [0, 1].
+ */
+const GLSL_HILLAIRE_ATMO_LUT = /* glsl */ `
+  vec3 sampleHillaireTrans(sampler2D lut, float cosZenith, float altNorm) {
+    float u = clamp((cosZenith + 0.15) / 1.15, 0.0, 1.0);
+    float v = clamp(altNorm, 0.0, 1.0);
+    return texture2D(lut, vec2(u, v)).rgb;
+  }
+  vec3 sampleHillaireMs(sampler2D lut, float cosSunZenith, float altNorm) {
+    float u = clamp((cosSunZenith + 0.15) / 1.15, 0.0, 1.0);
+    float v = clamp(altNorm, 0.0, 1.0);
+    vec3 enc = texture2D(lut, vec2(u, v)).rgb;
+    return enc * enc * 0.12;
+  }
+`;
+
 export const SURFACE_SKY_FRAGMENT = /* glsl */ `
   uniform vec3 uStarDirs[3];
   uniform vec3 uStarColors[3];
@@ -162,9 +180,12 @@ export const SURFACE_SKY_FRAGMENT = /* glsl */ `
   uniform float uTime;
   uniform vec3 uGalacticNorth;
   uniform vec3 uGalacticCenter;
+  uniform sampler2D uAtmoTransLut;
+  uniform sampler2D uAtmoMsLut;
   varying vec3 vDir;
 
   ${GLSL_SAFE_MATH}
+  ${GLSL_HILLAIRE_ATMO_LUT}
 
   void main() {
     vec3 d = safeNormalize(vDir, vec3(0.0, 1.0, 0.0));
@@ -224,10 +245,12 @@ export const SURFACE_SKY_FRAGMENT = /* glsl */ `
       float cosTheta = clamp(dot(d, sDir), -1.0, 1.0);
       float posCos = max(0.0, cosTheta);
 
-      // Physical Beer-Lambert atmospheric extinction only warms suns near the horizon
+      // Physical spherical-shell Hillaire (2020) LUT transmittance + multi-scattering ambient bounce
+      vec3 lutTrans = sampleHillaireTrans(uAtmoTransLut, starElev, 0.02);
       float sunAirMass = 1.0 / (max(0.018, starElev) + 0.09);
-      vec3 sunExtinct = exp(-(betaR * 0.22 + betaM * 0.14) * max(0.0, sunAirMass - 1.0));
-      vec3 transmittedSun = uStarColors[i] * sunExtinct;
+      vec3 dustExtinct = exp(-betaM * 0.12 * max(0.0, sunAirMass - 1.0));
+      vec3 transmittedSun = uStarColors[i] * lutTrans * dustExtinct;
+      vec3 multiScatter = sampleHillaireMs(uAtmoMsLut, starElev, 0.04) * uStarColors[i];
       float lowSun = 1.0 - smoothstep(0.0, 0.34, max(0.0, starElev));
       float weight = clamp(safePow(max(0.02, uStarFlux[i]), 0.45) * 0.82, 0.10, 1.45);
       twilightDome = max(twilightDome, lowSun * twilight * clamp(weight, 0.0, 1.0));
@@ -240,6 +263,7 @@ export const SURFACE_SKY_FRAGMENT = /* glsl */ `
       vec3 dustGold = mix(horizon, transmittedSun * vec3(1.42, 1.12, 0.58), 0.74);
       float horizonPerspective = horizonBand * (0.58 + 0.42 * safePow(posCos, 1.55));
       sky += dustGold * horizonPerspective * twilight * (0.42 + 0.58 * lowSun) * weight;
+      sky += multiScatter * (1.25 + 2.40 * horizonBand) * twilight * weight;
       sky += transmittedSun * vec3(1.24, 1.08, 0.76) * (mieGlow + 0.068 * rayPhase * (1.0 - viewTransM.b)) * aboveHor * weight;
 
       // Exact analytical circular solar disc directly in sky dome (monumental golden-white core framing the Pyramid)
@@ -401,6 +425,8 @@ export const EARTH_SURFACE_FRAGMENT = /* glsl */ `
   uniform sampler2D uDayMap;
   uniform sampler2D uCloudMap;
   uniform sampler2D uCityLightsMap;
+  uniform sampler2D uAtmoTransLut;
+  uniform sampler2D uAtmoMsLut;
   uniform vec3 uSunWorldPos;
   uniform float uSunRadius;
   uniform vec3 uMoonWorldPos;
@@ -414,6 +440,7 @@ export const EARTH_SURFACE_FRAGMENT = /* glsl */ `
   ${GLSL_SAFE_MATH}
   ${GLSL_NOISE_2D}
   ${GLSL_ECLIPSE_MATH}
+  ${GLSL_HILLAIRE_ATMO_LUT}
 
   void main() {
 
@@ -449,19 +476,25 @@ export const EARTH_SURFACE_FRAGMENT = /* glsl */ `
     float moonEclipse = computeSphereEclipse(vWorldPos, uSunWorldPos, uSunRadius, uMoonWorldPos, uMoonRadius);
     float sunVis = 1.0 - moonEclipse * 0.92;
 
-    // Day/night terminator + warm twilight scatter
+    // Day/night terminator + Hillaire (2020) spherical-shell transmittance & multi-scattered twilight scatter
     float dayMask = smoothstep(-0.10, 0.14, ndl);
     float direct = max(0.0, ndl) * (1.0 - cloudShadow * 0.58) * sunVis;
+    vec3 sunTrans = sampleHillaireTrans(uAtmoTransLut, ndl, 0.03);
+    vec3 atmoMsBounce = sampleHillaireMs(uAtmoMsLut, ndl, 0.04);
     float dTw = (ndl - 0.015) * 6.8;
     float twilight = exp(-(dTw * dTw));
-    vec3 sunsetTint = vec3(1.18, 0.36, 0.11) * twilight * 0.36 * sunVis;
-    sunGlint *= sunVis;
+    vec3 sunsetTint = mix(vec3(1.18, 0.36, 0.11), sunTrans * vec3(1.55, 0.82, 0.38), 0.58) * twilight * 0.36 * sunVis;
+    sunGlint *= sunVis * mix(vec3(1.0), sunTrans, 0.45);
     // Faint warm corona-like amber tint along eclipse penumbra rim
     float eclipseRim = smoothstep(0.05, 0.45, moonEclipse) * (1.0 - smoothstep(0.65, 1.0, moonEclipse));
     vec3 eclipseAmber = vec3(0.42, 0.20, 0.08) * eclipseRim * max(0.0, ndl) * 0.35;
 
-    // Crisp dark night earthshine + coastal metropolitan HDR city glow
-    vec3 dayLit = dayAlbedo * (direct * 1.18 + 0.08 * dayMask * sunVis) + sunsetTint * dayAlbedo + sunGlint + eclipseAmber * dayAlbedo;
+    // Crisp dark night earthshine + Hillaire multi-scattering sky-fill + coastal metropolitan HDR city glow
+    vec3 dayLit =
+      dayAlbedo * (direct * mix(vec3(1.0), sunTrans, 0.32) * 1.18 + (0.06 * dayMask + atmoMsBounce * 1.45) * sunVis) +
+      sunsetTint * dayAlbedo +
+      sunGlint +
+      eclipseAmber * dayAlbedo;
     vec3 nightAmbient = dayAlbedo * vec3(0.014, 0.022, 0.042);
     float nightMask = 1.0 - smoothstep(-0.14, 0.05, ndl);
     float metroSparkle = 0.65 + 0.70 * noise2(vUv * 640.0);

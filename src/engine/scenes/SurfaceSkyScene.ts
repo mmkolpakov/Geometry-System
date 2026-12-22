@@ -218,6 +218,8 @@ export class SurfaceSkyScene implements ISceneController {
         uTime: { value: 0 },
         uGalacticNorth: { value: new THREE.Vector3(0, 1, 0) },
         uGalacticCenter: { value: new THREE.Vector3(0, 0, -1) },
+        uAtmoTransLut: { value: assets.atmoLuts.transmittanceTex },
+        uAtmoMsLut: { value: assets.atmoLuts.multiScatterTex },
       },
       side: THREE.BackSide,
       depthWrite: false,
@@ -396,34 +398,50 @@ export class SurfaceSkyScene implements ISceneController {
     terrain.receiveShadow = true;
     this.group.add(terrain);
 
-    // Backlit golden desert dust haze veils framing the foreground dunes, Pyramid & colonnades
+    // Backlit golden desert crepuscular dust shafts (Mie forward-scattered & view-grazing faded)
     this.dustShaftMat = new THREE.ShaderMaterial({
       vertexShader: /* glsl */ `
         varying vec2 vUv;
+        varying vec3 vWorldPos;
+        varying vec3 vWorldNormal;
         void main() {
           vUv = uv;
-          gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+          vec4 wp = modelMatrix * vec4(position, 1.0);
+          vWorldPos = wp.xyz;
+          vWorldNormal = normalize(mat3(modelMatrix) * normal);
+          gl_Position = projectionMatrix * viewMatrix * wp;
         }
       `,
       fragmentShader: /* glsl */ `
         uniform float uTime;
         uniform vec3 uColor;
+        uniform vec3 uSunDir;
         uniform float uStrength;
         varying vec2 vUv;
+        varying vec3 vWorldPos;
+        varying vec3 vWorldNormal;
         void main() {
           float yFade = smoothstep(0.0, 0.18, vUv.y) * smoothstep(1.0, 0.62, vUv.y);
           float dy = (vUv.y - 0.26) * 2.2;
           float hor = exp(-(dy * dy)) * yFade;
           float xFade = smoothstep(0.0, 0.22, vUv.x) * smoothstep(1.0, 0.78, vUv.x);
+          vec3 V = normalize(cameraPosition - vWorldPos);
+          vec3 S = normalize(uSunDir);
+          float grazingFade = smoothstep(0.08, 0.45, abs(dot(normalize(vWorldNormal), V)));
+          float cosTheta = clamp(dot(-V, S), -1.0, 1.0);
+          float g = 0.72;
+          float miePhase = (1.0 - g * g) / pow(max(0.12, 1.0 + g * g - 2.0 * g * cosTheta), 1.5);
+          float sunBoost = clamp(0.55 + 0.30 * miePhase, 0.55, 1.85);
           float ray = 0.68 + 0.32 * sin(vUv.x * 16.0 - vUv.y * 5.0 + uTime * 0.22);
           float wisp = 0.74 + 0.26 * sin(vUv.x * 7.5 + uTime * 0.14);
-          float alpha = hor * xFade * ray * wisp * uStrength;
+          float alpha = hor * xFade * grazingFade * ray * wisp * uStrength * sunBoost;
           gl_FragColor = vec4(uColor * (0.9 + 0.5 * ray), clamp(alpha, 0.0, 0.38));
         }
       `,
       uniforms: {
         uTime: { value: 0 },
         uColor: { value: new THREE.Color("#ecd090") },
+        uSunDir: { value: new THREE.Vector3(0.3, 0.4, -0.85).normalize() },
         uStrength: { value: 0.19 },
       },
       transparent: true,
@@ -1271,8 +1289,12 @@ export class SurfaceSkyScene implements ISceneController {
     );
     this.surfaceTerrainMat.roughness = tempNorm < 0.35 ? 0.84 + tempNorm * 0.14 : 0.90;
 
+    this.dustVeilGroup.visible = state.performanceMode !== "eco";
     this.dustShaftMat.uniforms.uTime.value = sTime;
     this.dustShaftMat.uniforms.uStrength.value = 0.13 * THREE.MathUtils.smoothstep(daylight, 0.08, 0.55);
+    if (dirs[dominantSunIdx]) {
+      (this.dustShaftMat.uniforms.uSunDir.value as THREE.Vector3).copy(dirs[dominantSunIdx]).normalize();
+    }
     const domColor = cols[dominantSunIdx] ?? this.tmpColB;
     (this.dustShaftMat.uniforms.uColor.value as THREE.Color)
       .copy(domColor)

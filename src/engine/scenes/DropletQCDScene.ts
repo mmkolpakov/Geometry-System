@@ -193,6 +193,9 @@ export class DropletQCDScene implements ISceneController {
         uHasMilkyWayMap: { value: this.milkyWayTex.image ? 1 : 0 },
         uIsBattle: { value: 1 },
         uBreachGlow: { value: 0 },
+        uBreachWorldPos: { value: new THREE.Vector3(0, 0, -6) },
+        uBreachWorldPos2: { value: new THREE.Vector3(2, 0, -8) },
+        uBreachIntensity2: { value: 0 },
         uTime: ctx.uGlobalTime,
       },
     });
@@ -454,6 +457,8 @@ export class DropletQCDScene implements ISceneController {
           uDayMap: { value: this.earthTex },
           uCloudMap: { value: assets.earthCloudsTex },
           uCityLightsMap: { value: assets.earthCityLightsTex },
+          uAtmoTransLut: { value: assets.atmoLuts.transmittanceTex },
+          uAtmoMsLut: { value: assets.atmoLuts.multiScatterTex },
           uSunWorldPos: { value: swordSunPos },
           uSunRadius: { value: 0 },
           uMoonWorldPos: { value: new THREE.Vector3() },
@@ -1432,6 +1437,9 @@ export class DropletQCDScene implements ISceneController {
       u.uHasMilkyWayMap.value = mwReady ? 1 : 0;
       u.uIsBattle.value = isBattle ? 1 : 0;
       u.uBreachGlow.value = THREE.MathUtils.clamp(this.lastPeakBreachLight * 0.35, 0, 1);
+      this.breachLight.getWorldPosition(u.uBreachWorldPos.value as THREE.Vector3);
+      this.breachLight2.getWorldPosition(u.uBreachWorldPos2.value as THREE.Vector3);
+      u.uBreachIntensity2.value = THREE.MathUtils.clamp(this.breachLight2.intensity * 0.45, 0, 1);
 
       if (isBattle) {
         const fleetScr = ctx.projectToScreen(this.attackWaypoints[3]);

@@ -110,9 +110,19 @@ const PASTORAL_SKY_FRAGMENT = /* glsl */ `
   uniform vec3 uSunDir;
   uniform float uRecollapse;
   uniform float uReturnerPulse;
+  uniform sampler2D uAtmoTransLut;
+  uniform sampler2D uAtmoMsLut;
   varying vec3 vWorldDir;
 
   ${GLSL_SAFE_MATH}
+
+  vec3 samplePastoralTrans(float cosZ, float altNorm) {
+    return texture2D(uAtmoTransLut, vec2(clamp((cosZ + 0.15) / 1.15, 0.0, 1.0), clamp(altNorm, 0.0, 1.0))).rgb;
+  }
+  vec3 samplePastoralMs(float cosSunZ, float altNorm) {
+    vec3 enc = texture2D(uAtmoMsLut, vec2(clamp((cosSunZ + 0.15) / 1.15, 0.0, 1.0), clamp(altNorm, 0.0, 1.0))).rgb;
+    return enc * enc * 0.12;
+  }
 
   float hash21(vec2 p) {
     p = fract(p * vec2(123.34, 456.21));
@@ -157,10 +167,13 @@ const PASTORAL_SKY_FRAGMENT = /* glsl */ `
     vec3 horizonCol = mix(horizonCool, horizonWarm, uRecollapse);
     vec3 sky = mix(horizonCol, zenithCol, safePow(max(0.0, elev), 0.34));
 
-    // Mie golden solar aureole & horizon scatter
+    // Mie golden solar aureole & Hillaire (2020) spherical-shell multi-scattering horizon lift
+    vec3 lutSunTrans = samplePastoralTrans(sunDir.y, 0.02);
+    vec3 lutMsBounce = samplePastoralMs(sunDir.y, 0.04);
     float sunMie = safePow(sunDot, 7.0) * 0.36 + safePow(sunDot, 64.0) * 0.48;
-    sky += vec3(1.0, 0.84, 0.56) * sunMie * smoothstep(-0.08, 0.16, elev);
+    sky += mix(vec3(1.0, 0.84, 0.56), lutSunTrans * vec3(1.18, 1.04, 0.82), 0.55) * sunMie * smoothstep(-0.08, 0.16, elev);
     float horizonBand = exp(-abs(elev) * 10.5);
+    sky += lutMsBounce * (1.10 + 1.85 * horizonBand) * smoothstep(-0.05, 0.25, elev);
     sky = mix(sky, vec3(0.93, 0.86, 0.72), horizonBand * 0.28);
 
     // Soft layered cumulus wisps projected onto upper sky dome
@@ -204,6 +217,9 @@ const BROOK_WATER_VERTEX = /* glsl */ `
 const BROOK_WATER_FRAGMENT = /* glsl */ `
   uniform float uTime;
   uniform vec3 uSunDir;
+  uniform vec3 uPortalPos;
+  uniform sampler2D uAtmoTransLut;
+  uniform sampler2D uAtmoMsLut;
   varying vec2 vUv;
   varying vec3 vWorldPos;
 
@@ -249,8 +265,21 @@ const BROOK_WATER_FRAGMENT = /* glsl */ `
     vec3 reflDir = reflect(-viewDir, n);
     float reflElev = clamp(reflDir.y, 0.0, 1.0);
     float sunRefl = max(0.0, dot(reflDir, sunDir));
-    vec3 skyRefl = mix(vec3(0.76, 0.72, 0.62), vec3(0.36, 0.56, 0.78), safePow(reflElev, 0.6));
-    skyRefl += vec3(0.42, 0.32, 0.16) * safePow(sunRefl, 8.0);
+    vec3 lutTrans = texture2D(uAtmoTransLut, vec2(clamp((sunDir.y + 0.15) / 1.15, 0.0, 1.0), 0.02)).rgb;
+    vec3 lutMsEnc = texture2D(uAtmoMsLut, vec2(clamp((sunDir.y + 0.15) / 1.15, 0.0, 1.0), 0.04)).rgb;
+    vec3 lutMs = lutMsEnc * lutMsEnc * 0.12;
+    vec3 skyRefl = mix(vec3(0.76, 0.72, 0.62) + lutMs * 1.45, vec3(0.36, 0.56, 0.78), safePow(reflElev, 0.6));
+    skyRefl += mix(vec3(0.42, 0.32, 0.16), lutTrans * 0.48, 0.45) * safePow(sunRefl, 8.0);
+
+    // Local specular reflection of the 647 Wormhole Portal gateway & overhanging bank oaks
+    vec3 toPortal = uPortalPos - vWorldPos;
+    float pDist = max(0.25, length(toPortal));
+    vec3 pDir = toPortal / pDist;
+    float pAlign = max(0.0, dot(reflDir, pDir));
+    float pGlow = (safePow(pAlign, 22.0) * 0.62 + safePow(pAlign, 5.0) * 0.18) / (1.0 + pDist * pDist * 1.4);
+    skyRefl += vec3(1.18, 0.78, 0.34) * pGlow;
+    float bankCanopy = smoothstep(0.42, 0.92, bankDist) * (1.0 - smoothstep(0.30, 0.72, reflElev));
+    skyRefl = mix(skyRefl, vec3(0.11, 0.19, 0.09), bankCanopy * 0.38);
 
     vec3 hVec = safeNormalize(sunDir + viewDir, vec3(0.0, 1.0, 0.0));
     float spec = safePow(max(0.0, dot(n, hVec)), 160.0) * 2.15;
@@ -841,6 +870,8 @@ export class PocketUniverseScene implements ISceneController {
   private skyVaultMat: THREE.ShaderMaterial;
   private hillsMat: THREE.ShaderMaterial;
   private brookMat: THREE.ShaderMaterial;
+  private sanctuaryGodRaysGroup = new THREE.Group();
+  private godRaysMat: THREE.ShaderMaterial;
   private floraMat: THREE.ShaderMaterial;
   private oakFoliageMat: THREE.ShaderMaterial;
   private leafSprayTex: THREE.Texture;
@@ -1184,6 +1215,8 @@ export class PocketUniverseScene implements ISceneController {
         uSunDir: { value: this.sunDirVec.clone() },
         uRecollapse: { value: 1.0 },
         uReturnerPulse: { value: 0.0 },
+        uAtmoTransLut: { value: ctx.assets.atmoLuts.transmittanceTex },
+        uAtmoMsLut: { value: ctx.assets.atmoLuts.multiScatterTex },
       },
       side: THREE.BackSide,
       depthWrite: false,
@@ -1245,6 +1278,9 @@ export class PocketUniverseScene implements ISceneController {
       uniforms: {
         uTime: { value: 0 },
         uSunDir: { value: this.sunDirVec.clone() },
+        uPortalPos: { value: new THREE.Vector3(0, 0.34, -0.64) },
+        uAtmoTransLut: { value: ctx.assets.atmoLuts.transmittanceTex },
+        uAtmoMsLut: { value: ctx.assets.atmoLuts.multiScatterTex },
       },
       transparent: true,
       depthWrite: false,
@@ -1252,6 +1288,67 @@ export class PocketUniverseScene implements ISceneController {
     });
     const brookMesh = new THREE.Mesh(brookGeo, this.brookMat);
     this.sanctuaryGroup.add(brookMesh);
+
+    // Sun-aligned crepuscular golden-hour shafts filtering past the oak canopy (gated off in eco & SwiftShader CI)
+    this.godRaysMat = new THREE.ShaderMaterial({
+      vertexShader: /* glsl */ `
+        varying vec2 vUv;
+        varying vec3 vWorldPos;
+        varying vec3 vWorldNormal;
+        void main() {
+          vUv = uv;
+          vec4 wp = modelMatrix * vec4(position, 1.0);
+          vWorldPos = wp.xyz;
+          vWorldNormal = normalize(mat3(modelMatrix) * normal);
+          gl_Position = projectionMatrix * viewMatrix * wp;
+        }
+      `,
+      fragmentShader: /* glsl */ `
+        uniform float uTime;
+        uniform vec3 uSunDir;
+        uniform float uStrength;
+        varying vec2 vUv;
+        varying vec3 vWorldPos;
+        varying vec3 vWorldNormal;
+        void main() {
+          float axial = smoothstep(0.0, 0.22, vUv.y) * smoothstep(1.0, 0.25, vUv.y);
+          float radial = smoothstep(0.0, 0.42, vUv.x) * smoothstep(1.0, 0.58, vUv.x);
+          vec3 V = normalize(cameraPosition - vWorldPos);
+          vec3 S = normalize(uSunDir);
+          float grazing = smoothstep(0.10, 0.52, abs(dot(normalize(vWorldNormal), V)));
+          float cosT = clamp(dot(-V, S), -1.0, 1.0);
+          float g = 0.76;
+          float mie = (1.0 - g * g) / pow(max(0.14, 1.0 + g * g - 2.0 * g * cosT), 1.5);
+          float shimmer = 0.78 + 0.22 * sin(vUv.x * 14.0 + uTime * 0.35);
+          float alpha = axial * radial * grazing * shimmer * clamp(0.45 + 0.28 * mie, 0.45, 1.55) * uStrength;
+          if (alpha < 0.004) discard;
+          gl_FragColor = vec4(vec3(1.0, 0.89, 0.66), clamp(alpha, 0.0, 0.16));
+        }
+      `,
+      uniforms: {
+        uTime: { value: 0 },
+        uSunDir: { value: this.sunDirVec.clone() },
+        uStrength: { value: 0.095 },
+      },
+      transparent: true,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+      side: THREE.DoubleSide,
+    });
+    const rayGeo = new THREE.PlaneGeometry(0.48, 1.85);
+    for (const [rx, ry, rz, rotY] of [
+      [-0.42, 0.62, -0.18, 0.28],
+      [0.34, 0.68, -0.12, -0.22],
+      [-0.08, 0.64, 0.24, 0.08],
+    ] as const) {
+      const shaft = new THREE.Mesh(rayGeo, this.godRaysMat);
+      shaft.position.set(rx, ry, rz);
+      shaft.rotation.set(0.18, rotY, -0.34);
+      shaft.renderOrder = 4;
+      this.sanctuaryGodRaysGroup.add(shaft);
+    }
+    this.sanctuaryGodRaysGroup.visible = !ctx.isSoftwareRenderer;
+    this.sanctuaryGroup.add(this.sanctuaryGodRaysGroup);
 
     // 4. Live GTA-6 GPU Wind-Swaying Wheat Field & Meadow Grass Tufts (0 KB GLB cost!)
     this.floraMat = new THREE.ShaderMaterial({
@@ -1927,6 +2024,13 @@ export class PocketUniverseScene implements ISceneController {
     this.hillsMat.uniforms.uSunDir.value.copy(this.sunDirVec);
     this.brookMat.uniforms.uTime.value = elapsed;
     this.brookMat.uniforms.uSunDir.value.copy(this.sunDirVec);
+    this.sanctuaryGodRaysGroup.visible =
+      isPortal && !ctx.isSoftwareRenderer && state.performanceMode !== "eco";
+    if (this.sanctuaryGodRaysGroup.visible) {
+      this.godRaysMat.uniforms.uTime.value = elapsed;
+      this.godRaysMat.uniforms.uSunDir.value.copy(this.sunDirVec);
+      this.godRaysMat.uniforms.uStrength.value = recollapsePreserved ? 0.095 : 0.062;
+    }
     this.floraMat.uniforms.uTime.value = elapsed;
     this.floraMat.uniforms.uSunDir.value.copy(this.sunDirVec);
     this.oakFoliageMat.uniforms.uTime.value = elapsed;
@@ -1968,8 +2072,9 @@ export class PocketUniverseScene implements ISceneController {
     }
     this.sanctuaryGroup.updateMatrixWorld();
 
-    // Update Morris–Thorne portal aperture shader
+    // Update Morris–Thorne portal aperture shader & mirror portal position onto brook water
     this.portalApertureMesh.getWorldPosition(this.gateWorldPos);
+    (this.brookMat.uniforms.uPortalPos.value as THREE.Vector3).copy(this.gateWorldPos);
     this.portalMat.uniforms.uTime.value = elapsed;
     this.portalMat.uniforms.uThroatB0.value = b0;
     this.portalMat.uniforms.uPortalScale.value = isPortal ? 1.0 : 0.38;

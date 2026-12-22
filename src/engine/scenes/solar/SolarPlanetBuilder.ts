@@ -223,6 +223,8 @@ export class SolarPlanetBuilder {
             uDayMap: { value: dayMap },
             uCloudMap: { value: assets.earthCloudsTex },
             uCityLightsMap: { value: assets.earthCityLightsTex },
+            uAtmoTransLut: { value: assets.atmoLuts.transmittanceTex },
+            uAtmoMsLut: { value: assets.atmoLuts.multiScatterTex },
             uSunWorldPos: { value: new THREE.Vector3(0, 0, 0) },
             uSunRadius: { value: PLANET_VISUALS.sun.radius },
             uMoonWorldPos: { value: new THREE.Vector3(999, 0, 0) },

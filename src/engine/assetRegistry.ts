@@ -6,6 +6,7 @@
 
 import * as THREE from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
+import { generateHillaireAtmosphereLuts } from "../domain/atmosphereLut";
 import { mulberry32 } from "../domain/random";
 import { disposeObjectTree } from "./gpuDispose";
 import { runtimeTrace } from "./tracing/traceRing";
@@ -246,6 +247,7 @@ export class EngineAssetRegistry {
   private _terrainPBR: TerrainPBRTextures | null = null;
   private _hullPBR: HullTrimPBRTextures | null = null;
   private _solarPanelPBR: { map: THREE.DataTexture; normalMap: THREE.DataTexture; dispose: () => void } | null = null;
+  private _atmoLuts: { transmittanceTex: THREE.DataTexture; multiScatterTex: THREE.DataTexture } | null = null;
 
   private readonly isSoftware: boolean;
   private envRenderTarget: THREE.WebGLRenderTarget | null;
@@ -358,6 +360,45 @@ export class EngineAssetRegistry {
       this.protectedTextures.add(this._solarPanelPBR.normalMap);
     }
     return this._solarPanelPBR;
+  }
+
+  /** Lazy offline Hillaire (2020) spherical-shell Transmittance + Multi-Scattering atmosphere LUTs (< 2 ms, 12 KiB VRAM). */
+  get atmoLuts(): { transmittanceTex: THREE.DataTexture; multiScatterTex: THREE.DataTexture } {
+    if (!this._atmoLuts) {
+      const luts = generateHillaireAtmosphereLuts();
+      const transmittanceTex = new THREE.DataTexture(
+        luts.transmittanceRgba,
+        luts.transWidth,
+        luts.transHeight,
+        THREE.RGBAFormat,
+      );
+      transmittanceTex.colorSpace = THREE.NoColorSpace;
+      transmittanceTex.magFilter = THREE.LinearFilter;
+      transmittanceTex.minFilter = THREE.LinearFilter;
+      transmittanceTex.wrapS = THREE.ClampToEdgeWrapping;
+      transmittanceTex.wrapT = THREE.ClampToEdgeWrapping;
+      transmittanceTex.generateMipmaps = false;
+      transmittanceTex.needsUpdate = true;
+
+      const multiScatterTex = new THREE.DataTexture(
+        luts.multiScatterRgba,
+        luts.msSize,
+        luts.msSize,
+        THREE.RGBAFormat,
+      );
+      multiScatterTex.colorSpace = THREE.NoColorSpace;
+      multiScatterTex.magFilter = THREE.LinearFilter;
+      multiScatterTex.minFilter = THREE.LinearFilter;
+      multiScatterTex.wrapS = THREE.ClampToEdgeWrapping;
+      multiScatterTex.wrapT = THREE.ClampToEdgeWrapping;
+      multiScatterTex.generateMipmaps = false;
+      multiScatterTex.needsUpdate = true;
+
+      this.protectedTextures.add(transmittanceTex);
+      this.protectedTextures.add(multiScatterTex);
+      this._atmoLuts = { transmittanceTex, multiScatterTex };
+    }
+    return this._atmoLuts;
   }
 
   regenerateEnvMap(renderer: THREE.WebGLRenderer, onReady?: (envMap: THREE.Texture) => void): void {
@@ -904,6 +945,7 @@ export class EngineAssetRegistry {
     this.pastoralEnvRenderTarget?.dispose();
     this.pastoralEnvRenderTarget = null;
     this.pastoralEnvMap = null;
+    this._atmoLuts = null;
     for (const stale of this.staleEnvTargets) {
       stale.dispose();
     }
