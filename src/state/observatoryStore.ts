@@ -250,6 +250,11 @@ export interface ObservatoryState {
   spoilerTier: SpoilerTier;
   act: ActId;
   presentationMode: boolean;
+  /** URL-driven deterministic verification controls. */
+  testMode: boolean;
+  testSeed: number | null;
+  testTime: number | null;
+  testFreeze: boolean;
   presentationCaptions: boolean;
   truthOverlay: boolean;
   labTab: LabTabId;
@@ -457,6 +462,16 @@ export function parseObservatoryQuery(search: string): Partial<ObservatoryState>
   if (!search) return {};
   const q = new URLSearchParams(search);
   const out: Partial<ObservatoryState> = {};
+
+  if (q.get("testMode") === "1") {
+    out.testMode = true;
+    const seed = parseFiniteParam(q, "seed", -2147483648, 2147483647);
+    const testTime = parseFiniteParam(q, "t", -1_000_000_000, 1_000_000_000);
+    out.testSeed = seed === null ? null : Math.trunc(seed);
+    out.testTime = testTime;
+    out.testFreeze = q.get("freeze") === "1";
+    if (q.get("clean") === "1") out.presentationMode = true;
+  }
 
   const lang = q.get("lang");
   if (isOneOf(lang, LOCALES)) out.locale = lang;
@@ -697,6 +712,7 @@ const hasExplicitDeepLink =
   urlInit.stereoMode !== undefined;
 const shouldAutoOpenTour =
   typeof globalThis.document !== "undefined" &&
+  !urlInit.testMode &&
   !hasExplicitDeepLink &&
   readStringStorage(TOUR_STORAGE_KEY) !== "1";
 
@@ -705,7 +721,11 @@ export const useObservatoryStore = create<ObservatoryState>((set, get) => ({
   depth: urlInit.depth ?? DEFAULT_OBSERVATORY_PARAMS.depth,
   spoilerTier: urlInit.spoilerTier ?? DEFAULT_OBSERVATORY_PARAMS.spoilerTier,
   act: urlInit.act ?? DEFAULT_OBSERVATORY_PARAMS.act,
-  presentationMode: false,
+  presentationMode: urlInit.presentationMode ?? false,
+  testMode: urlInit.testMode ?? false,
+  testSeed: urlInit.testSeed ?? null,
+  testTime: urlInit.testTime ?? null,
+  testFreeze: urlInit.testFreeze ?? false,
   presentationCaptions: false,
   truthOverlay: urlInit.truthOverlay ?? false,
   labTab: urlInit.labTab ?? "import",

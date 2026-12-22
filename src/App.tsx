@@ -31,7 +31,13 @@ export default function App() {
 
   const locale = useObservatoryStore((s) => s.locale);
   const act = useObservatoryStore((s) => s.act);
+  const testMode = useObservatoryStore((s) => s.testMode);
   const physics = usePhysicsWorker();
+
+  // Deterministic runs never show the onboarding tour, even when storage is stale.
+  useEffect(() => {
+    if (testMode) useObservatoryStore.getState().closeTour(true);
+  }, [testMode]);
 
   // Sync HTML lang attribute
   useEffect(() => {

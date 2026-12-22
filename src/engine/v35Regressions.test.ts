@@ -34,7 +34,10 @@ import {
   TRISOLARIS_UNITS_PER_SEC,
 } from "../domain/nbody3d";
 import { TOMOKO_ACT_GUIDES } from "../content/tomokoGuide";
-import { ACT_ORDER } from "../state/observatoryStore";
+import agents from "../../AGENTS.md?raw";
+import auditScript from "../../scripts/render-audit.mjs?raw";
+import packageJson from "../../package.json?raw";
+import { ACT_ORDER, parseObservatoryQuery } from "../state/observatoryStore";
 import tomokoPortraitSrc from "../ui/hud/TomokoLivePortrait.tsx?raw";
 import tomokoPanelSrc from "../ui/hud/TomokoNarratorPanel.tsx?raw";
 import pocketSrc from "./scenes/PocketUniverseScene.ts?raw";
@@ -247,5 +250,23 @@ describe("v33.4.0 Reference Library (1,682 items), Act 03 Colonnade, Act 04 Para
     expect(tomokoGuideSrc).not.toContain("пятиграммовую");
     expect(pocketPySrc).toContain("fit_tile=True");
     expect(pocketPySrc).toContain("ATLAS_SIZE = 1280");
+  });
+});
+
+describe("v33.16.0 release audit", () => {
+  it("exposes deterministic capture controls and the engine snapshot", () => {
+    expect(parseObservatoryQuery("?testMode=1&clean=1&t=2.5")).toMatchObject({
+      testMode: true, presentationMode: true, testTime: 2.5,
+    });
+    expect(engineSrc).toContain('Object.defineProperty(window, "__EPHEMERIS_AUDIT__"');
+  });
+
+  it("ships the engineering rules and independent render and audio commands", () => {
+    expect(agents).toContain("npm run audit:audio");
+    expect(auditScript).toContain("--with-audio");
+    expect(JSON.parse(packageJson).scripts).toMatchObject({
+      "audit:render": "node scripts/render-audit.mjs",
+      "audit:audio": "node scripts/render-audit.mjs --audio-only",
+    });
   });
 });

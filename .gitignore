@@ -31,3 +31,5 @@ qa-artifacts/
 tools/blender/staging/
 __pycache__/
 *.pyc
+
+artifacts/

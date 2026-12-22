@@ -50,7 +50,7 @@ import type {
 } from "./types";
 
 const MAX_DPR = 1.5;
-const APP_VERSION = "33.15.0";
+const APP_VERSION = "33.16.0";
 const MAX_RENDER_PIXELS_HW = 2_600_000;
 const MAX_RENDER_PIXELS_SW = 1_200_000;
 const FRAME_RING_LEN = 60;
@@ -102,6 +102,7 @@ export class ObservatoryEngine {
   private canvasTop = 0;
   private prevFrameMs = performance.now();
   private elapsedSec = 0;
+  private deterministicStepPending = false;
   private lastLabelsEmpty = false;
   private viewOffsetX = 0;
   private viewOffsetY = 0;
@@ -350,6 +351,8 @@ export class ObservatoryEngine {
     }
 
     const initialState = useObservatoryStore.getState();
+    this.elapsedSec = initialState.testMode && initialState.testTime !== null ? initialState.testTime : 0;
+    this.deterministicStepPending = initialState.testMode && initialState.testFreeze;
     this.lastAct = initialState.act;
     this.lastCamZoomCounter = initialState.cameraZoomCounter;
     this.activateAct(initialState.act, true);
@@ -369,6 +372,11 @@ export class ObservatoryEngine {
 
     this.prevFrameMs = performance.now();
     this.uninstallObsHook = installObservabilityHook(() => this.buildObsSnapshot());
+    if (typeof window !== "undefined") {
+      let auditSnapshot: { version: string; act: ActId; drawCalls: number; triangles: number; geometries: number; textures: number; cameraPos: [number, number, number]; cameraTarget: [number, number, number]; visibleLabelCount: number } = this.buildAuditSnapshot();
+      Object.defineProperty(window, "__EPHEMERIS_AUDIT__", { configurable: true, get: () => auditSnapshot });
+      this.updateAuditSnapshot = () => { auditSnapshot = this.buildAuditSnapshot(); };
+    }
     if (typeof window !== "undefined") {
       window.__EPHEMERIS_CAMERA_ORBIT__ = (dThetaRad: number, dPhiRad = 0) => {
         this.cameraRig.nudgeOrbit(dThetaRad, dPhiRad);
@@ -397,6 +405,24 @@ export class ObservatoryEngine {
 
   toggleGyro(enable: boolean): Promise<boolean> {
     return this.stereoXR.requestGyro(enable);
+  }
+
+  private updateAuditSnapshot: () => void = () => {};
+
+  private buildAuditSnapshot() {
+    const info = this.renderer.info;
+    const target = this.cameraRig.controls.target;
+    return {
+      version: APP_VERSION,
+      act: useObservatoryStore.getState().act,
+      drawCalls: info.render.calls,
+      triangles: info.render.triangles,
+      geometries: info.memory.geometries,
+      textures: info.memory.textures,
+      cameraPos: [Number(this.camera.position.x.toFixed(3)), Number(this.camera.position.y.toFixed(3)), Number(this.camera.position.z.toFixed(3))] as [number, number, number],
+      cameraTarget: [Number(target.x.toFixed(3)), Number(target.y.toFixed(3)), Number(target.z.toFixed(3))] as [number, number, number],
+      visibleLabelCount: this.frameLabels.filter((label) => label.visible !== false).length,
+    };
   }
 
   private buildObsSnapshot(): EphemerisObsSnapshot {
@@ -997,7 +1023,8 @@ export class ObservatoryEngine {
     this.frameTimesMs[this.frameTimeCursor] = frameMs;
     this.frameTimeCursor = (this.frameTimeCursor + 1) % FRAME_RING_LEN;
     if (this.frameTimeCount < FRAME_RING_LEN) this.frameTimeCount++;
-    const dt = Math.min(rawDt, 0.05);
+    const dt = this.deterministicStepPending ? 0 : Math.min(rawDt, 0.05);
+    this.deterministicStepPending = false;
     const camDt = dt;
     this.elapsedSec += dt;
 
@@ -1149,6 +1176,7 @@ export class ObservatoryEngine {
       this.lastLabelsEmpty = labels.length === 0;
       this.onLabels(labels);
     }
+    this.updateAuditSnapshot();
   };
 
   async captureWallpaperPng(maxWidth = 3840, maxHeight = 2160): Promise<Blob | null> {

@@ -167,6 +167,10 @@ declare global {
     __EPHEMERIS_OBS__?: () => EphemerisObsSnapshot;
     __EPHEMERIS_CAMERA_ORBIT__?: (dThetaRad: number, dPhiRad?: number) => void;
     __EPHEMERIS_SETTLE_CAMERA__?: () => void;
+    readonly __EPHEMERIS_AUDIT__?: {
+      version: string; act: string; drawCalls: number; triangles: number; geometries: number; textures: number;
+      cameraPos: [number, number, number]; cameraTarget: [number, number, number]; visibleLabelCount: number;
+    };
   }
 }
 

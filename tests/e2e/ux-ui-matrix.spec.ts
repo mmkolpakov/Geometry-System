@@ -197,3 +197,36 @@ test.describe("Ephemeris v22.0 UX/UI & Controls Matrix Contracts", () => {
     expect(errors).toEqual([]);
   });
 });
+
+test.describe("Ephemeris v33.16.0 DOM uniqueness gates", () => {
+  for (const viewport of [{ width: 360, height: 740 }, { width: 1440, height: 810 }]) {
+    test(`has unique visible controls at ${viewport.width}x${viewport.height}`, async ({ page }) => {
+      await page.setViewportSize(viewport);
+      await page.goto("/?testMode=1&t=2.5&act=pocket-universe");
+      await expect(page.locator('[data-hud-role="topbar"]')).toBeVisible();
+      const result = await page.evaluate(() => {
+        const visible = (el: Element) => {
+          const node = el as HTMLElement;
+          const style = getComputedStyle(node);
+          const rect = node.getBoundingClientRect();
+          return style.display !== "none" && style.visibility !== "hidden" && rect.width > 0 && rect.height > 0;
+        };
+        const ids = new Map<string, number>();
+        for (const el of document.querySelectorAll("[data-testid]")) {
+          if (visible(el)) ids.set(el.getAttribute("data-testid")!, (ids.get(el.getAttribute("data-testid")!) ?? 0) + 1);
+        }
+        const duplicateTestIds = [...ids.entries()].filter(([, count]) => count > 1);
+        const tomoko = [...document.querySelectorAll('[data-testid="tomoko-toggle-button"]')].filter(visible).length;
+        const bars = [...document.querySelectorAll('[data-hud-role="topbar"] svg path, [data-hud-role="transport-dock"] svg path, [data-hud-role="footer"] svg path')];
+        const signatures = new Map<string, number>();
+        for (const path of bars) { const d = path.getAttribute("d") ?? ""; if (d) signatures.set(d, (signatures.get(d) ?? 0) + 1); }
+        const duplicateIcons = [...signatures.values()].filter((count) => count > 1).length;
+        return { duplicateTestIds, tomoko, duplicateIcons, overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth };
+      });
+      expect(result.duplicateTestIds).toEqual([]);
+      expect(result.tomoko).toBe(1);
+      expect(result.duplicateIcons).toBe(0);
+      expect(result.overflow).toBeLessThanOrEqual(0);
+    });
+  }
+});
