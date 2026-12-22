@@ -171,6 +171,7 @@ export class CosmicAudioEngine implements VoiceHost {
   private narrativeContext: AudioNarrativeContext | null = null;
 
   private schedulerTimer: number | null = null;
+  private studioSilenceTimer: number | null = null;
   private disableTimer: number | null = null;
   private hideSuspendTimer: number | null = null;
   private nextNoteTime = 0;
@@ -220,9 +221,7 @@ export class CosmicAudioEngine implements VoiceHost {
         }
         this.nextNoteTime = Math.max(t + 0.02, this.nextNoteTime);
         this.nextClockTime = Math.max(t + 0.03, this.nextClockTime);
-        if (this.schedulerTimer === null) {
-          this.startScheduler();
-        }
+        this.syncSchedulerState();
         if (!this.studioActive) {
           void this.switchStudioTrack(this.activeProfile().flavor, 0.35);
         }
@@ -380,6 +379,7 @@ export class CosmicAudioEngine implements VoiceHost {
       this.disarmGestureRecovery();
       this.studioRequestSeq++;
       const now = this.audioCtx.currentTime;
+      this.cancelStudioSilence();
       this.stopScheduler();
       this.stopStudioPlayback(0.04);
       cancelAndHoldParam(this.masterGain.gain, now);
@@ -457,7 +457,7 @@ export class CosmicAudioEngine implements VoiceHost {
           this.stepCount = 1;
         }
         this.nextNoteTime = startAt + prof.stepMs / 1000;
-        this.startScheduler();
+        this.syncSchedulerState();
         void this.switchStudioTrack(prof.flavor, crossfade ? 0.65 : 0.35);
       }
     }
@@ -757,7 +757,15 @@ export class CosmicAudioEngine implements VoiceHost {
     return task;
   }
 
+  private cancelStudioSilence(): void {
+    if (this.studioSilenceTimer !== null) {
+      window.clearTimeout(this.studioSilenceTimer);
+      this.studioSilenceTimer = null;
+    }
+  }
+
   private stopStudioPlayback(fadeSec = 0.04): void {
+    this.cancelStudioSilence();
     const ctx = this.audioCtx;
     const src = this.activeStudioSource;
     const g = this.activeStudioGain;
@@ -804,6 +812,7 @@ export class CosmicAudioEngine implements VoiceHost {
         this.studioActive = true;
         cancelAndHoldParam(curStems.musicMixGain.gain, t);
         curStems.musicMixGain.gain.setTargetAtTime(0.0001, t, Math.max(0.05, fadeSec * 0.3));
+        this.syncSchedulerState();
         return;
       }
 
@@ -828,9 +837,27 @@ export class CosmicAudioEngine implements VoiceHost {
       this.activeStudioFlavor = flavor;
       this.studioActive = true;
 
-      // Smooth cosine fade-out for procedural Web Audio bridge once studio buffer plays
+      // Smooth cosine fade-out for procedural Web Audio bridge, then silence ensemble voices & pause idle scheduler
+      const fadeDur = Math.max(0.02, fadeSec);
       const procStart = cancelAndHoldParam(curStems.musicMixGain.gain, t);
-      scheduleCosineFade(curStems.musicMixGain.gain, procStart, 0.0001, t, Math.max(0.02, fadeSec), 8);
+      scheduleCosineFade(curStems.musicMixGain.gain, procStart, 0.0001, t, fadeDur, 8);
+      this.cancelStudioSilence();
+      const finishProceduralHandoff = () => {
+        this.studioSilenceTimer = null;
+        if (!this.enabled || !this.studioActive || !this.audioCtx) return;
+        const nowDone = this.audioCtx.currentTime;
+        this.ensemblePool?.silenceAll(nowDone);
+        this.oneShotPool.stopAll(nowDone);
+        this.syncSchedulerState();
+      };
+      if (fadeDur > 0.05 && typeof window !== "undefined") {
+        this.studioSilenceTimer = window.setTimeout(
+          finishProceduralHandoff,
+          Math.round((fadeDur + 0.04) * 1000),
+        );
+      } else {
+        finishProceduralHandoff();
+      }
     };
 
     const cached = this.studioBuffers.get(flavor);
@@ -843,6 +870,7 @@ export class CosmicAudioEngine implements VoiceHost {
     // Keep outgoing studio track gliding while next MP3 decodes; fall back to procedural bridge on slow net (>450ms) or decode failure
     const activateProceduralBridge = (fadeOutSec: number, rampTau: number) => {
       if (seq !== this.studioRequestSeq || !this.enabled) return;
+      this.cancelStudioSilence();
       if (this.activeStudioSource) {
         this.stopStudioPlayback(fadeOutSec);
       }
@@ -852,6 +880,7 @@ export class CosmicAudioEngine implements VoiceHost {
         cancelAndHoldParam(this.stems.musicMixGain.gain, t);
         this.stems.musicMixGain.gain.setTargetAtTime(0.68, t, rampTau);
       }
+      this.syncSchedulerState();
     };
     let fallbackTimer: number | null = null;
     if (!this.activeStudioSource) {
@@ -874,6 +903,29 @@ export class CosmicAudioEngine implements VoiceHost {
     }
   }
 
+  private needsLiveClock(): boolean {
+    const prof = this.activeProfile();
+    return (
+      this.currentAct === "photoid-time" ||
+      this.currentAct === "black-domain" ||
+      (this.theme === "interstellar" && prof.flavor === "interstellar")
+    );
+  }
+
+  private syncSchedulerState(): void {
+    if (!this.enabled || !this.audioCtx || document.hidden) {
+      this.stopScheduler();
+      return;
+    }
+    if (!this.studioActive || this.studioSilenceTimer !== null || this.needsLiveClock()) {
+      if (this.schedulerTimer === null) {
+        this.startScheduler();
+      }
+    } else {
+      this.stopScheduler();
+    }
+  }
+
   private startScheduler(): void {
     this.stopScheduler();
     if (!this.enabled || !this.audioCtx) return;
@@ -889,13 +941,11 @@ export class CosmicAudioEngine implements VoiceHost {
       }
 
       const prof = this.activeProfile();
-      const playRelClock =
-        this.currentAct === "photoid-time" ||
-        this.currentAct === "black-domain" ||
-        (this.theme === "interstellar" && prof.flavor === "interstellar");
+      const playRelClock = this.needsLiveClock();
 
-      // Fast-exit when pre-rendered concert studio track is active and no live clock ticks are needed
-      if (this.studioActive && !playRelClock) {
+      // Pause idle 28ms interval immediately once studio crossfade finishes and no live clock ticks are needed
+      if (this.studioActive && this.studioSilenceTimer === null && !playRelClock) {
+        this.stopScheduler();
         return;
       }
 
@@ -908,7 +958,7 @@ export class CosmicAudioEngine implements VoiceHost {
       }
 
       const horizon = now + 0.19;
-      if (!this.studioActive) {
+      if (!this.studioActive || this.studioSilenceTimer !== null) {
         const stepDurSec = prof.stepMs / 1000;
         let stepsScheduled = 0;
 
@@ -1258,20 +1308,25 @@ export class CosmicAudioEngine implements VoiceHost {
 
     if (actChanged && this.theme === "auto") {
       this.applyProfileImmediate(true, true);
-    } else if (this.wetCutoffFilter) {
-      const chaosBrightness = ctxInfo?.threeBodyChaos
-        ? ctxInfo.threeBodyChaos * 320
-        : 0;
-      const physicsWet = betaNorm * 420 + curvNorm * 240 - entropyNorm * 320;
-      const targetHz = Math.max(
-        380,
-        Math.min(4600, prof.cutoffBase + this.tension01 * 720 + chaosBrightness + physicsWet),
-      );
-      if (Math.abs(targetHz - this.lastFilterHz) > 8) {
-        this.lastFilterHz = targetHz;
-        const now = this.audioCtx.currentTime;
-        this.wetCutoffFilter.frequency.cancelScheduledValues(now);
-        this.wetCutoffFilter.frequency.setTargetAtTime(targetHz, now, 0.35);
+    } else {
+      if (actChanged) {
+        this.syncSchedulerState();
+      }
+      if (this.wetCutoffFilter) {
+        const chaosBrightness = ctxInfo?.threeBodyChaos
+          ? ctxInfo.threeBodyChaos * 320
+          : 0;
+        const physicsWet = betaNorm * 420 + curvNorm * 240 - entropyNorm * 320;
+        const targetHz = Math.max(
+          380,
+          Math.min(4600, prof.cutoffBase + this.tension01 * 720 + chaosBrightness + physicsWet),
+        );
+        if (Math.abs(targetHz - this.lastFilterHz) > 8) {
+          this.lastFilterHz = targetHz;
+          const now = this.audioCtx.currentTime;
+          this.wetCutoffFilter.frequency.cancelScheduledValues(now);
+          this.wetCutoffFilter.frequency.setTargetAtTime(targetHz, now, 0.35);
+        }
       }
     }
   }
@@ -1401,6 +1456,10 @@ export class CosmicAudioEngine implements VoiceHost {
     if (this.hideSuspendTimer !== null) {
       window.clearTimeout(this.hideSuspendTimer);
       this.hideSuspendTimer = null;
+    }
+    if (this.studioSilenceTimer !== null) {
+      window.clearTimeout(this.studioSilenceTimer);
+      this.studioSilenceTimer = null;
     }
     this.nextNoteTime = 0;
     this.nextClockTime = 0;

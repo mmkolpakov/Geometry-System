@@ -13,13 +13,19 @@ import {
 import { defaultImporterRegistry, IMPORT_TEMPLATES } from "./registry";
 
 describe("Industry-standard configuration importers & extension registry", () => {
-  it("parses all 6 built-in offline templates cleanly through auto-detection", () => {
-    expect(IMPORT_TEMPLATES).toHaveLength(6);
+  it("parses all 7 built-in offline templates cleanly through auto-detection", () => {
+    expect(IMPORT_TEMPLATES).toHaveLength(7);
     for (const tpl of IMPORT_TEMPLATES) {
       const res = defaultImporterRegistry.parseAuto(tpl.content, { filename: tpl.filename });
       expect(res.ok, `Template ${tpl.id} errors: ${JSON.stringify(res.errors)}`).toBe(true);
       expect(res.data?.provenance.importerId).toBe(tpl.formatId);
     }
+    const kepler = IMPORT_TEMPLATES.find((t) => t.id === "tpl-star-system-kepler186")!;
+    const parsedKepler = defaultImporterRegistry.parseAuto(kepler.content, { filename: kepler.filename });
+    expect(parsedKepler.data?.starSystem?.id).toBe("kepler-186");
+    expect(parsedKepler.data?.starSystem?.planets).toHaveLength(5);
+    expect(parsedKepler.data?.starSystem?.planets[4].id).toBe("kepler-186f");
+    expect(parsedKepler.data?.starSystem?.planets[4].semimajorAu).toBeCloseTo(0.432, 3);
   });
 
   it("validates NORAD TLE checksum, satnum matching, epoch pivot, and semi-major axis", () => {

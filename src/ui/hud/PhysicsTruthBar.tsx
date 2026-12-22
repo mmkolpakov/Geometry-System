@@ -1,5 +1,12 @@
 import { Gauge, RotateCcw, X } from "lucide-react";
+import { useMemo } from "react";
 import { useShallow } from "zustand/react/shallow";
+import {
+  computeStarSystemHash,
+  getStarSystemPreset,
+  SOLAR_SYSTEM_PRESET,
+  SOLAR_SYSTEM_PRESET_HASH,
+} from "../../data/starSystems";
 import { useObservatoryStore, type Locale } from "../../state/observatoryStore";
 
 const TRUTH_COPY: Record<
@@ -46,6 +53,8 @@ export function PhysicsTruthBar() {
     truthOverlay,
     solarPhysicalScale,
     solarYears,
+    activeStarSystemId,
+    customStarSystem,
     integrator,
     sim,
     omegaM,
@@ -65,6 +74,8 @@ export function PhysicsTruthBar() {
       truthOverlay: s.truthOverlay,
       solarPhysicalScale: s.solarPhysicalScale,
       solarYears: s.solarYears,
+      activeStarSystemId: s.activeStarSystemId,
+      customStarSystem: s.customStarSystem,
       integrator: s.integrator,
       sim: s.sim,
       omegaM: s.omegaM,
@@ -80,12 +91,27 @@ export function PhysicsTruthBar() {
     })),
   );
 
+  const activePresetInfo = useMemo(() => {
+    const preset = getStarSystemPreset(activeStarSystemId, customStarSystem);
+    const isCanonical =
+      preset.id === SOLAR_SYSTEM_PRESET.id &&
+      computeStarSystemHash(preset) === SOLAR_SYSTEM_PRESET_HASH;
+    return { preset, isCanonical };
+  }, [activeStarSystemId, customStarSystem]);
+
   if (!truthOverlay) return null;
   const copy = TRUTH_COPY[locale];
 
   let telemetry = "";
   if (act === "red-coast") {
-    telemetry = `${solarPhysicalScale ? copy.scaleReal : copy.scaleLog} · J2000+${solarYears.toFixed(2)} yr · R_J/R_⊕=11.21`;
+    const { preset, isCanonical } = activePresetInfo;
+    if (isCanonical) {
+      telemetry = `${solarPhysicalScale ? copy.scaleReal : copy.scaleLog} · J2000+${solarYears.toFixed(2)} yr · R_J/R_⊕=11.21`;
+    } else {
+      const star = preset.stars[0];
+      const majorN = preset.planets.filter((p) => p.category === "major").length;
+      telemetry = `${preset.name[locale]} · T_eff=${Math.round(star?.tempK ?? 5772)} K · ${majorN} pl. · AgX`;
+    }
   } else if (act === "three-suns" || act === "surface-sky") {
     telemetry = `${integrator.toUpperCase()} · ΔE/E₀=${sim.energyDrift.toExponential(1)} · λ=${sim.lyapunovEst.toFixed(3)} · T_eq=${sim.sky.equilibriumTempK.toFixed(1)} K`;
   } else if (act === "dark-forest") {
@@ -101,7 +127,7 @@ export function PhysicsTruthBar() {
   } else if (act === "photoid-time") {
     telemetry = `SR/GR · E=(γ-1)mc² · dτ/dt=√(1-r_s/r) · I_obs=g³I_emit`;
   } else {
-    telemetry = `ACESTone/Neutral · c=299,792,458 m/s · G=6.6743×10⁻¹¹`;
+    telemetry = `AgXToneMapping · c=299,792,458 m/s · G=6.6743×10⁻¹¹`;
   }
 
   return (
