@@ -178,6 +178,7 @@ export class SurfaceSkyScene implements ISceneController {
   private lastSimTime = 0;
   private lastAimCounter = -1;
   private lastShadowX = 0;
+  private shadowPendulumAcc = 0;
   private lastShadowY = 0;
   private lastShadowZ = 0;
   private lastShadowI = -1;
@@ -976,6 +977,7 @@ export class SurfaceSkyScene implements ISceneController {
       this.surfaceYawInitialized = false;
       this.lastSkyRotations = Number.NaN;
       this.lastShadowI = -1;
+      this.shadowPendulumAcc = 0;
       ctx.renderer.shadowMap.autoUpdate = false;
     }
 
@@ -1006,6 +1008,7 @@ export class SurfaceSkyScene implements ISceneController {
     const skyRotationJumped =
       Number.isFinite(this.lastSkyRotations) &&
       Math.abs(sky.elapsedRotations - this.lastSkyRotations) > 0.05;
+    this.lastSkyRotations = sky.elapsedRotations;
     if (
       !this.surfaceYawInitialized ||
       this.surfaceLastPreset !== state.triplePreset ||
@@ -1014,7 +1017,6 @@ export class SurfaceSkyScene implements ISceneController {
     ) {
       this.surfaceLastPreset = state.triplePreset;
       this.surfaceYawInitialized = true;
-      this.lastSkyRotations = sky.elapsedRotations;
       // Aim observatory azimuth & realistic observer latitude so the dominant sun frames above-right of the Pyramid apex
       let bestIdx = 0;
       let bestScore = -1e9;
@@ -1180,7 +1182,11 @@ export class SurfaceSkyScene implements ISceneController {
       ctx.renderer.shadowMap.needsUpdate = true;
     }
     if (state.triplePlaying && this.shadowKeyLight.intensity > 0.02) {
-      ctx.renderer.shadowMap.needsUpdate = true;
+      this.shadowPendulumAcc += dt;
+      if (this.shadowPendulumAcc >= 0.085) {
+        this.shadowPendulumAcc = 0;
+        ctx.renderer.shadowMap.needsUpdate = true;
+      }
     }
 
     const daylight = THREE.MathUtils.clamp(daylightAccum * 1.1, 0.015, 1.0);

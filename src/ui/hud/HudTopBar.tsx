@@ -30,7 +30,7 @@ export function HudTopBar({ onEnterXR, onExitXR, onToggleGyro }: StereoXRPopover
       className="relative flex min-w-0 items-center justify-between gap-1 sm:gap-2"
     >
       {/* Left: Brand + Saga Map */}
-      <div className="pointer-events-auto flex min-w-0 items-center gap-1 sm:gap-2">
+      <div className="pointer-events-auto flex min-w-0 items-center gap-0.5 sm:gap-2">
         <div className="obs-bar flex shrink-0 items-center gap-1.5 rounded-xl px-1.5 py-1.5 sm:px-3">
           <span
             role="img"

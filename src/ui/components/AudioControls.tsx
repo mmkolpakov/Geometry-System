@@ -106,7 +106,7 @@ export function AudioControls({ compact = false }: { compact?: boolean }) {
             }`}
           >
             <AudioLines size={13} className="text-amber" />
-            <ChevronDown size={12} />
+            <ChevronDown size={12} className="hidden sm:inline" />
           </button>
         </div>
 

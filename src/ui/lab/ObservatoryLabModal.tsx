@@ -176,8 +176,6 @@ export function ObservatoryLabModal({
       applyDeepLinkQuery: s.applyDeepLinkQuery,
     })),
   );
-  const fullState = useObservatoryStore();
-
   const [rawInput, setRawInput] = useState("");
   const [filename, setFilename] = useState<string | undefined>(undefined);
   const [parseResult, setParseResult] = useState<ImportResult | null>(null);
@@ -510,77 +508,13 @@ export function ObservatoryLabModal({
           </div>
         )}
 
-        {/* TAB 2: Classroom 5x15 Missions */}
+        {/* TAB 2: Classroom 5x15 Missions (isolated subscriber so non-mission tabs skip 41.7Hz sim ticks) */}
         {state.labTab === "missions" && (
-          <div className="space-y-3">
-            {allMissions.map((mission) => {
-              const doneCount = mission.steps.filter((st) =>
-                evaluateMissionStep(st, fullState),
-              ).length;
-              return (
-                <div
-                  key={mission.id}
-                  className="space-y-2 rounded-xl border border-white/10 bg-white/4 p-3"
-                >
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <div>
-                      <div className="text-sm font-semibold text-ink-primary">
-                        {mission.title}
-                      </div>
-                      <div className="text-[11px] text-ink-muted">
-                        {mission.audience} · {mission.durationMin} min
-                      </div>
-                    </div>
-                    <span className="rounded-lg border border-cyan/35 bg-cyan/10 px-2 py-0.5 font-mono-tabular text-[11px] text-cyan-bright">
-                      {doneCount} / {mission.steps.length}
-                    </span>
-                  </div>
-                  <p className="text-xs leading-relaxed text-ink-secondary">
-                    {mission.summary}
-                  </p>
-                  <div className="space-y-1.5 pt-1">
-                    {mission.steps.map((step) => {
-                      const done = evaluateMissionStep(step, fullState);
-                      return (
-                        <div
-                          key={step.id}
-                          className="flex items-start justify-between gap-2 rounded-lg border border-white/8 bg-slate-950/55 px-2.5 py-2 text-xs"
-                        >
-                          <div className="flex items-start gap-2">
-                            {done ? (
-                              <CheckCircle2 size={14} className="mt-0.5 shrink-0 text-ok" />
-                            ) : (
-                              <Circle size={14} className="mt-0.5 shrink-0 text-ink-muted" />
-                            )}
-                            <div>
-                              <div className={done ? "text-ok" : "text-ink-primary"}>
-                                {step.prompt}
-                              </div>
-                              {step.hint && (
-                                <div className="mt-0.5 text-[11px] text-ink-muted">
-                                  {step.hint}
-                                </div>
-                              )}
-                            </div>
-                          </div>
-                          {step.query && (
-                            <button
-                              type="button"
-                              onClick={() => state.applyDeepLinkQuery(step.query!)}
-                              className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-amber/40 bg-amber/12 px-2 py-1 text-[11px] font-medium text-amber-bright hover:bg-amber/25"
-                            >
-                              <Play size={11} />
-                              <span>{copy.launchStep}</span>
-                            </button>
-                          )}
-                        </div>
-                      );
-                    })}
-                  </div>
-                </div>
-              );
-            })}
-          </div>
+          <LabMissionsTab
+            missions={allMissions}
+            launchLabel={copy.launchStep}
+            onLaunchStep={state.applyDeepLinkQuery}
+          />
         )}
 
         {/* TAB 3: Star Finder & Shareable PNG Postcard */}
@@ -646,5 +580,88 @@ export function ObservatoryLabModal({
         {state.labTab === "record" && <CinemaRecorderTab />}
       </div>
     </ModalDialog>
+  );
+}
+
+function LabMissionsTab({
+  missions,
+  launchLabel,
+  onLaunchStep,
+}: {
+  missions: ReturnType<typeof localizeBuiltinMission>[];
+  launchLabel: string;
+  onLaunchStep: (query: string) => void;
+}) {
+  const fullState = useObservatoryStore();
+  return (
+    <div className="space-y-3">
+      {missions.map((mission) => {
+        const doneCount = mission.steps.filter((st) =>
+          evaluateMissionStep(st, fullState),
+        ).length;
+        return (
+          <div
+            key={mission.id}
+            className="space-y-2 rounded-xl border border-white/10 bg-white/4 p-3"
+          >
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <div className="text-sm font-semibold text-ink-primary">
+                  {mission.title}
+                </div>
+                <div className="text-[11px] text-ink-muted">
+                  {mission.audience} · {mission.durationMin} min
+                </div>
+              </div>
+              <span className="rounded-lg border border-cyan/35 bg-cyan/10 px-2 py-0.5 font-mono-tabular text-[11px] text-cyan-bright">
+                {doneCount} / {mission.steps.length}
+              </span>
+            </div>
+            <p className="text-xs leading-relaxed text-ink-secondary">
+              {mission.summary}
+            </p>
+            <div className="space-y-1.5 pt-1">
+              {mission.steps.map((step) => {
+                const done = evaluateMissionStep(step, fullState);
+                return (
+                  <div
+                    key={step.id}
+                    className="flex items-start justify-between gap-2 rounded-lg border border-white/8 bg-slate-950/55 px-2.5 py-2 text-xs"
+                  >
+                    <div className="flex items-start gap-2">
+                      {done ? (
+                        <CheckCircle2 size={14} className="mt-0.5 shrink-0 text-ok" />
+                      ) : (
+                        <Circle size={14} className="mt-0.5 shrink-0 text-ink-muted" />
+                      )}
+                      <div>
+                        <div className={done ? "text-ok" : "text-ink-primary"}>
+                          {step.prompt}
+                        </div>
+                        {step.hint && (
+                          <div className="mt-0.5 text-[11px] text-ink-muted">
+                            {step.hint}
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                    {step.query && (
+                      <button
+                        type="button"
+                        onClick={() => onLaunchStep(step.query!)}
+                        className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-amber/40 bg-amber/12 px-2 py-1 text-[11px] font-medium text-amber-bright hover:bg-amber/25"
+                      >
+                        <Play size={11} />
+                        <span>{launchLabel}</span>
+                      </button>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        );
+      })}
+    </div>
   );
 }

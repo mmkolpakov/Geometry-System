@@ -465,15 +465,12 @@ export class SolarSystemScene implements ISceneController {
       const entry = this.targets.get(state.selectedSolarBody);
       if (entry) {
         entry.object.getWorldPosition(this.tmpPos);
-        const camDist = ctx.getCameraPosition(this.tmpCam).distanceTo(this.tmpPos);
-        if (camDist < 2.5) {
-          ctx.flyToSolarTarget?.(
-            this.tmpPos,
-            state.selectedSolarBody,
-            entry.flyDist(physical),
-            entry.bias,
-          );
-        }
+        ctx.flyToSolarTarget?.(
+          this.tmpPos,
+          state.selectedSolarBody,
+          entry.flyDist(physical),
+          entry.bias,
+        );
       }
     }
 

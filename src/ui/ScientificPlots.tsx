@@ -634,7 +634,7 @@ export function CCCEntropyPlot({
 }
 
 /** Orthographic projection of Montgomery's Shape Sphere S^2 for 3-body configuration ratios. */
-export function ShapeSpherePlot({
+export const ShapeSpherePlot = memo(function ShapeSpherePlot({
   trace,
   title,
   hint,
@@ -719,4 +719,4 @@ export function ShapeSpherePlot({
       </div>
     </PlotCard>
   );
-}
+});

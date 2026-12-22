@@ -55,7 +55,7 @@ const MAX_DPR = 1.5;
 const PASSIVE_LISTENER: AddEventListenerOptions = { passive: true };
 /** removeEventListener only honours `capture`; this matches the passive registrations above. */
 const PASSIVE_REMOVE: EventListenerOptions = { capture: false };
-const APP_VERSION = "33.22.0";
+const APP_VERSION = "33.23.0";
 const MAX_RENDER_PIXELS_HW = 2_600_000;
 const MAX_RENDER_PIXELS_SW = 1_200_000;
 const FRAME_RING_LEN = 60;
@@ -109,6 +109,7 @@ export class ObservatoryEngine {
   private lastRenderW = 0;
   private lastRenderH = 0;
   private lastRenderDpr = 0;
+  private lastBloomScale = -1;
   private resizeDirty = true;
   private canvasLeft = 0;
   private canvasTop = 0;
@@ -992,41 +993,58 @@ export class ObservatoryEngine {
     const w = this.viewportW;
     const h = this.viewportH;
     const dpr = this.computeEffectiveDpr(w, h);
+    const bloomScale =
+      this.ctx.isSoftwareRenderer ||
+      useObservatoryStore.getState().performanceMode === "eco"
+        ? 0.5
+        : 1.0;
+    const bloomScaleChanged = bloomScale !== this.lastBloomScale;
     if (
       w === this.lastRenderW &&
       h === this.lastRenderH &&
-      Math.abs(dpr - this.lastRenderDpr) < 1e-4
+      Math.abs(dpr - this.lastRenderDpr) < 1e-4 &&
+      !bloomScaleChanged
     ) {
       return;
     }
     const firstResize = this.lastRenderW === 0;
+    const sizeChanged = w !== this.lastRenderW || h !== this.lastRenderH;
     const dprChanged = Math.abs(dpr - this.lastRenderDpr) > 1e-4;
     this.lastRenderW = w;
     this.lastRenderH = h;
     this.lastRenderDpr = dpr;
+    this.lastBloomScale = bloomScale;
 
-    this.camera.aspect = w / h;
-    this.applyCameraViewOffset(w, h, firstResize);
-    this.camera.updateProjectionMatrix();
-    if (Math.abs(this.renderer.getPixelRatio() - dpr) > 1e-4) {
-      this.renderer.setPixelRatio(dpr);
+    if (sizeChanged || dprChanged) {
+      this.camera.aspect = w / h;
+      this.applyCameraViewOffset(w, h, firstResize);
+      this.camera.updateProjectionMatrix();
+      if (Math.abs(this.renderer.getPixelRatio() - dpr) > 1e-4) {
+        this.renderer.setPixelRatio(dpr);
+      }
+      this.renderer.setSize(w, h, false);
+      if (this.composer) {
+        if (dprChanged && !sizeChanged) {
+          // EffectComposer.setPixelRatio internally invokes setSize once; avoid double FBO reallocation on DRS steps
+          this.composer.setPixelRatio(dpr);
+        } else if (sizeChanged) {
+          if (dprChanged) this.composer.setPixelRatio(dpr);
+          this.composer.setSize(w, h);
+        }
+      }
+      this.fxaaPass?.material.uniforms.resolution.value.set(
+        1 / Math.max(1, w * dpr),
+        1 / Math.max(1, h * dpr),
+      );
+      if (this.ambientStars) {
+        (this.ambientStars.material as THREE.ShaderMaterial).uniforms.uPixelRatio.value = dpr;
+      }
+      for (const ctrl of this.controllers.values()) {
+        ctrl.onResize?.(dpr);
+      }
     }
-    this.renderer.setSize(w, h, false);
-    if (this.composer) {
-      if (dprChanged) this.composer.setPixelRatio(dpr);
-      this.composer.setSize(w, h);
-    }
-    this.syncBloomResolution(w, h, dpr);
-    this.fxaaPass?.material.uniforms.resolution.value.set(
-      1 / Math.max(1, w * dpr),
-      1 / Math.max(1, h * dpr),
-    );
-
-    if (this.ambientStars) {
-      (this.ambientStars.material as THREE.ShaderMaterial).uniforms.uPixelRatio.value = dpr;
-    }
-    for (const ctrl of this.controllers.values()) {
-      ctrl.onResize?.(dpr);
+    if (bloomScaleChanged || (bloomScale !== 1.0 && (sizeChanged || dprChanged))) {
+      this.syncBloomResolution(w, h, dpr);
     }
   }
 
@@ -1214,11 +1232,6 @@ export class ObservatoryEngine {
       this.lastPerfMode = state.performanceMode;
       this.adaptiveDprScale = 1.0;
       this.resizeDirty = true;
-      this.syncBloomResolution(
-        this.viewportW,
-        this.viewportH,
-        this.computeEffectiveDpr(this.viewportW, this.viewportH),
-      );
     }
 
     this.updateAdaptiveDpr(nowMs, state, xrPresenting);

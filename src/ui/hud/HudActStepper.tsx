@@ -37,7 +37,7 @@ export function HudActStepper() {
           disabled={currentIdx <= 0}
           title={ui.prevAct}
           aria-label={ui.prevAct}
-          className="obs-bar obs-touch-target flex shrink-0 items-center justify-center rounded-xl p-2 text-ink-secondary transition hover:text-white disabled:opacity-35"
+          className="obs-bar obs-touch-target max-sm:min-w-[36px] flex shrink-0 items-center justify-center rounded-xl p-2 text-ink-secondary transition hover:text-white disabled:opacity-35"
         >
           <ChevronLeft size={15} />
         </button>
@@ -45,7 +45,7 @@ export function HudActStepper() {
         <nav
           ref={navRef}
           aria-label={ui.sagaMapTitle}
-          className="obs-bar obs-scroll flex min-w-0 flex-1 items-center gap-0.5 overflow-x-auto overscroll-contain rounded-xl p-1 touch-pan-x sm:gap-1 max-sm:[mask-image:linear-gradient(to_right,transparent,black_14px,black_calc(100%_-_14px),transparent)]"
+          className="obs-bar obs-scroll flex min-w-0 flex-1 items-center gap-0.5 overflow-x-auto overscroll-contain rounded-xl p-1 max-sm:px-3 touch-pan-x sm:gap-1 max-sm:[mask-image:linear-gradient(to_right,transparent,black_12px,black_calc(100%_-_12px),transparent)]"
         >
           {OBSERVATORY_ACTS.map((item) => {
             const active = item.id === act;
@@ -69,7 +69,7 @@ export function HudActStepper() {
                 >
                   {item.index}
                 </span>
-                <span className={active ? "whitespace-nowrap" : "hidden whitespace-nowrap sm:inline"}>
+                <span className={active ? "max-w-[140px] truncate whitespace-nowrap sm:max-w-none" : "hidden whitespace-nowrap sm:inline"}>
                   {item.shortNav[locale]}
                 </span>
               </button>
@@ -83,7 +83,7 @@ export function HudActStepper() {
           disabled={currentIdx >= ACT_ORDER.length - 1}
           title={ui.nextAct}
           aria-label={ui.nextAct}
-          className="obs-bar obs-touch-target flex shrink-0 items-center justify-center rounded-xl p-2 text-ink-secondary transition hover:text-white disabled:opacity-35"
+          className="obs-bar obs-touch-target max-sm:min-w-[36px] flex shrink-0 items-center justify-center rounded-xl p-2 text-ink-secondary transition hover:text-white disabled:opacity-35"
         >
           <ChevronRight size={15} />
         </button>

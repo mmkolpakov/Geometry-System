@@ -168,11 +168,14 @@ export function useTomokoSpeech({ locale, text, enabled, actId, isGreeting }: To
     const content = (overrideText ?? text).trim();
     if (!content) return false;
     stop();
+    const key = `${locale}:${actId}:${isGreeting}:${content}`;
     if (isGreeting && typeof window !== "undefined" && typeof window.Audio === "function") {
       const token = ++tokenRef.current;
+      let failed = false;
       const audio = new Audio(bundledUrl);
       audio.preload = "auto";
       audioRef.current = audio;
+      lastSpokenKeyRef.current = key;
       audio.onended = () => {
         if (tokenRef.current !== token) return;
         audioRef.current = null;
@@ -180,27 +183,32 @@ export function useTomokoSpeech({ locale, text, enabled, actId, isGreeting }: To
         setGlobalVoiceDucking(false);
       };
       audio.onerror = () => {
-        if (tokenRef.current !== token) return;
+        if (failed || tokenRef.current !== token) return;
+        failed = true;
         audioRef.current = null;
+        lastSpokenKeyRef.current = null;
         setBundledAvailable(false);
         setActive(false);
         setGlobalVoiceDucking(false);
-        speakBrowser(content);
+        if (!speakBrowser(content)) {
+          setSpeechFailed(true);
+        }
       };
       setBundledAvailable(true);
+      setSpeechFailed(false);
       setActive(true);
       setGlobalVoiceDucking(true);
       void audio.play().catch(() => audio.onerror?.(new Event("error")));
       return true;
     }
     return speakBrowser(content);
-  }, [bundledUrl, isGreeting, speakBrowser, stop, text]);
+  }, [actId, bundledUrl, isGreeting, locale, speakBrowser, stop, text]);
 
   useEffect(() => {
     mountedRef.current = true;
     const synthesis = getSpeechSynthesis();
     synthesisRef.current = synthesis;
-    setSupported(synthesis !== null);
+    setSupported(synthesis !== null || typeof window.Audio === "function");
     refreshVoices();
     const timer = window.setTimeout(refreshVoices, VOICE_LOAD_TIMEOUT_MS);
     try { synthesis?.addEventListener("voiceschanged", refreshVoices); } catch { /* safe fallback */ }

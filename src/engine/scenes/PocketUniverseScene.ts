@@ -1671,7 +1671,7 @@ export class PocketUniverseScene implements ISceneController {
       bloomStrength: 0.28,
       bloomThreshold: 1.2,
       toneMappingExposure: 0.94,
-      shadowMapEnabled: true,
+      shadowMapEnabled: false,
       fog: null,
     };
   }
@@ -1771,10 +1771,20 @@ export class PocketUniverseScene implements ISceneController {
     this.smokePoints.visible = isPortal;
 
     if (this.lastViewIsPortal !== isPortal) {
+      const wasInitialized = this.lastViewIsPortal !== null;
       this.lastViewIsPortal = isPortal;
       this.lastThroat = -1;
       ctx.refreshEnvironment?.();
       ctx.renderer.shadowMap.needsUpdate = true;
+      if (wasInitialized) {
+        if (isPortal) {
+          const target = new THREE.Vector3(...this.camera.target);
+          const dir = new THREE.Vector3(...this.camera.pos).sub(target);
+          ctx.flyToPoint(target, dir.length(), dir);
+        } else {
+          ctx.flyToPoint(new THREE.Vector3(0, 0.25, 0), 5.2, new THREE.Vector3(2.8, 2.2, 4.0));
+        }
+      }
     }
 
     if (Math.abs(b0 - this.lastThroat) > 0.01) {
@@ -1969,12 +1979,25 @@ export class PocketUniverseScene implements ISceneController {
   onEnter(ctx: EngineContext): void {
     this.lastShadowX = Number.NaN;
     this.lastViewIsPortal = null;
+    ctx.renderer.shadowMap.autoUpdate = false;
     ctx.renderer.shadowMap.needsUpdate = true;
     this.ensureSanctuaryGlbLoaded(ctx);
   }
 
+  onExit(ctx: EngineContext): void {
+    ctx.renderer.shadowMap.autoUpdate = true;
+    if (this.miniSunLight.shadow.map) {
+      this.miniSunLight.shadow.map.dispose();
+      this.miniSunLight.shadow.map = null;
+    }
+  }
+
   dispose(ctx: EngineContext): void {
     this.disposed = true;
+    if (this.miniSunLight.shadow.map) {
+      this.miniSunLight.shadow.map.dispose();
+      this.miniSunLight.shadow.map = null;
+    }
     this.leafSprayTex.dispose();
     ctx.disposeTree(this.group);
   }

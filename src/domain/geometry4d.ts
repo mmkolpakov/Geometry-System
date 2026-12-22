@@ -532,3 +532,61 @@ export function buildHopfFibrationFibers(
   }
   return fibers;
 }
+
+/**
+ * Allocation-free writer for batched THREE.LineSegments rendering of the Hopf fibration.
+ * Writes `latCircles * fibersPerCircle * stepsPerFiber * 2` vertices (6 floats per segment) directly into `outPos`.
+ */
+export function writeHopfFibrationSegments(
+  angles: Partial<SO4Angles>,
+  outPos: Float32Array,
+  latCircles = 4,
+  fibersPerCircle = 8,
+  stepsPerFiber = 72,
+  worldScale = 0.92,
+): number {
+  const p4: Vec4 = [0, 0, 0, 0];
+  const tmp4: Vec4 = [0, 0, 0, 0];
+  let ptr = 0;
+
+  for (let li = 0; li < latCircles; li++) {
+    const latFrac = (li + 0.5) / latCircles;
+    const eta = latFrac * (Math.PI * 0.44) + 0.14;
+    const r1 = Math.cos(eta);
+    const r2 = Math.sin(eta);
+
+    for (let fi = 0; fi < fibersPerCircle; fi++) {
+      const basePhi = (fi / fibersPerCircle) * Math.PI * 2;
+      let prevX = 0;
+      let prevY = 0;
+      let prevZ = 0;
+
+      for (let s = 0; s <= stepsPerFiber; s++) {
+        const t = (s / stepsPerFiber) * Math.PI * 2;
+        p4[0] = r1 * Math.cos(t);
+        p4[1] = r1 * Math.sin(t);
+        p4[2] = r2 * Math.cos(t + basePhi);
+        p4[3] = r2 * Math.sin(t + basePhi);
+        rotate4DFull(p4, angles, tmp4);
+        const rawDenom = 1.0 - tmp4[3];
+        const denom = rawDenom >= 0.12 ? rawDenom : 0.12;
+        const k = (worldScale * 0.52) / denom;
+        const x = tmp4[0] * k;
+        const y = tmp4[1] * k;
+        const z = tmp4[2] * k;
+        if (s > 0) {
+          outPos[ptr++] = prevX;
+          outPos[ptr++] = prevY;
+          outPos[ptr++] = prevZ;
+          outPos[ptr++] = x;
+          outPos[ptr++] = y;
+          outPos[ptr++] = z;
+        }
+        prevX = x;
+        prevY = y;
+        prevZ = z;
+      }
+    }
+  }
+  return ptr;
+}

@@ -71,7 +71,7 @@ export function HudCanvasDock() {
     <div
       data-testid="global-transport-dock"
       data-hud-role="transport-dock"
-      className={`obs-bar pointer-events-auto items-center gap-0.5 self-end rounded-xl p-1 text-xs shadow-lg ${
+      className={`obs-bar pointer-events-auto max-w-full flex-wrap justify-end items-center gap-0.5 self-end rounded-xl p-1 text-xs shadow-lg ${
         !hudCollapsed || tomokoOpen ? "hidden md:flex" : "flex"
       }`}
     >

@@ -55,6 +55,7 @@ const PLANET_SPIN_RATES: Readonly<Record<string, number>> = {
   saturn: 2.24,
   uranus: 1.39,
   neptune: 1.49,
+  pluto: 0.156,
 };
 import type { EngineContext } from "../../types";
 import {
@@ -156,6 +157,9 @@ export class SolarPlanetBuilder {
   private readonly tmpTailOrigin = new THREE.Vector3(0, 0, 0);
   private orbitsVisible = true;
   private lastDeltaYr = Number.NaN;
+  private lastBeltLayoutMs = 0;
+  private lastEclipseSolarYears = Number.NaN;
+  private lastEclipsePhys: boolean | null = null;
   private lastJupAngle = 0;
   private prevSolarYears: number = ASTRO.SOLAR_DEFAULT_YEARS;
   private moonAccumYears: number = ASTRO.SOLAR_DEFAULT_YEARS;
@@ -289,7 +293,7 @@ export class SolarPlanetBuilder {
         });
         mat = this.earthSurfaceMat;
       } else if (body.id === "saturn") {
-        const satMap = assets.loadImageTexture("./textures/saturn.jpg");
+        const satMap = assets.loadImageTexture("./textures/saturn.webp");
         this.saturnSurfaceMat = new THREE.ShaderMaterial({
           vertexShader: SATURN_SURFACE_VERTEX,
           fragmentShader: SATURN_SURFACE_FRAGMENT,
@@ -1751,33 +1755,38 @@ export class SolarPlanetBuilder {
           (this.earthCloudsMesh.rotation.y - (surf?.rotation.y ?? 0)) / (Math.PI * 2);
       }
     }
-    if (this.plutoSurface) this.plutoSurface.rotation.y += spinStepRad * 0.156;
     if (this.ceresMesh) this.ceresMesh.rotation.y += spinStepRad * 0.08;
     for (const mesh of this.minorBodyMeshes.values()) {
       mesh.rotation.y += spinStepRad * 0.06;
     }
 
-    const saturnRoot = this.planetRoots.get("saturn");
-    if (saturnRoot && this.saturnSurfaceMat && this.saturnRingMat && this.saturnRingMesh) {
-      saturnRoot.getWorldPosition(this.tmpPos);
-      this.saturnSurfaceMat.uniforms.uPlanetCenter.value.copy(this.tmpPos);
-      this.saturnRingMat.uniforms.uPlanetCenter.value.copy(this.tmpPos);
-      this.saturnRingMesh.getWorldQuaternion(this.tmpRingQuat);
-      this.tmpRingNorm.set(0, 0, 1).applyQuaternion(this.tmpRingQuat).normalize();
-      this.saturnSurfaceMat.uniforms.uRingNormal.value.copy(this.tmpRingNorm);
-    }
-
-    // Update analytical eclipse shadows & Lambert-phase planetshine for Earth, Moon, and Galilean system
     const physNow = this.earthCloudsMesh
       ? Math.abs(this.earthCloudsMesh.scale.x - 0.145 * 1.012) > 0.01
       : false;
-    const sunR = physNow ? 0.068 : PLANET_VISUALS.sun.radius;
-    const sunRoot = this.planetRoots.get("sun");
-    if (sunRoot) sunRoot.getWorldPosition(this.tmpNext);
-    else this.tmpNext.set(0, 0, 0);
+    const eclipseDirty =
+      this.lastEclipsePhys !== physNow ||
+      Math.abs(solarYears - this.lastEclipseSolarYears) > 1e-7;
+    if (eclipseDirty) {
+      this.lastEclipseSolarYears = solarYears;
+      this.lastEclipsePhys = physNow;
+      const saturnRoot = this.planetRoots.get("saturn");
+      if (saturnRoot && this.saturnSurfaceMat && this.saturnRingMat && this.saturnRingMesh) {
+        saturnRoot.getWorldPosition(this.tmpPos);
+        this.saturnSurfaceMat.uniforms.uPlanetCenter.value.copy(this.tmpPos);
+        this.saturnRingMat.uniforms.uPlanetCenter.value.copy(this.tmpPos);
+        this.saturnRingMesh.getWorldQuaternion(this.tmpRingQuat);
+        this.tmpRingNorm.set(0, 0, 1).applyQuaternion(this.tmpRingQuat).normalize();
+        this.saturnSurfaceMat.uniforms.uRingNormal.value.copy(this.tmpRingNorm);
+      }
 
-    // Moon eclipses & planetshine
-    for (const [mId, { mesh, spec }] of this.moonMeshes.entries()) {
+      // Update analytical eclipse shadows & Lambert-phase planetshine for Earth, Moon, and Galilean system
+      const sunR = physNow ? 0.068 : PLANET_VISUALS.sun.radius;
+      const sunRoot = this.planetRoots.get("sun");
+      if (sunRoot) sunRoot.getWorldPosition(this.tmpNext);
+      else this.tmpNext.set(0, 0, 0);
+
+      // Moon eclipses & planetshine
+      for (const [mId, { mesh, spec }] of this.moonMeshes.entries()) {
       const mMat = this.moonMats.get(mId);
       if (!mMat) continue;
       const parentObj = spec.parentId === "pluto" ? this.plutoRoot : this.planetRoots.get(spec.parentId);
@@ -1828,11 +1837,12 @@ export class SolarPlanetBuilder {
       }
       this.jupiterSurfaceMat.uniforms.uSunWorldPos.value.copy(this.tmpNext);
       this.jupiterSurfaceMat.uniforms.uSunRadius.value = sunR;
-      if (bestCos > 0.5) {
-        this.jupiterSurfaceMat.uniforms.uShadowMoonPos.value.copy(this.tmpBestShadowPos);
-        this.jupiterSurfaceMat.uniforms.uShadowMoonRadius.value = bestR;
-      } else {
-        this.jupiterSurfaceMat.uniforms.uShadowMoonRadius.value = 0;
+        if (bestCos > 0.5) {
+          this.jupiterSurfaceMat.uniforms.uShadowMoonPos.value.copy(this.tmpBestShadowPos);
+          this.jupiterSurfaceMat.uniforms.uShadowMoonRadius.value = bestR;
+        } else {
+          this.jupiterSurfaceMat.uniforms.uShadowMoonRadius.value = 0;
+        }
       }
     }
 
@@ -1841,13 +1851,18 @@ export class SolarPlanetBuilder {
     if (this.hildaBeltMesh) this.hildaBeltMesh.rotation.y = this.lastJupAngle;
 
     const deltaYr = solarYears - ASTRO.SOLAR_DEFAULT_YEARS;
-    if (!Number.isFinite(this.lastDeltaYr) || Math.abs(deltaYr - this.lastDeltaYr) > 0.008) {
+    const nowMs = typeof performance !== "undefined" ? performance.now() : Date.now();
+    const beltInitial = !Number.isFinite(this.lastDeltaYr);
+    if (
+      beltInitial ||
+      (Math.abs(deltaYr - this.lastDeltaYr) > 0.008 && nowMs - this.lastBeltLayoutMs >= 120)
+    ) {
       const prevDelta = this.lastDeltaYr;
       this.lastDeltaYr = deltaYr;
-      const phys = this.earthCloudsMesh ? Math.abs(this.earthCloudsMesh.scale.x - 0.145 * 1.012) > 0.01 : false;
-      this.layoutBeltInstances(this.asteroidBeltMesh, this.asteroidSeeds, phys, deltaYr);
-      if (!Number.isFinite(prevDelta) || Math.abs(deltaYr - prevDelta) > 0.05) {
-        this.layoutBeltInstances(this.kuiperBeltMesh, this.kuiperSeeds, phys, deltaYr);
+      this.lastBeltLayoutMs = nowMs;
+      this.layoutBeltInstances(this.asteroidBeltMesh, this.asteroidSeeds, physNow, deltaYr);
+      if (beltInitial || Math.abs(deltaYr - prevDelta) > 0.05) {
+        this.layoutBeltInstances(this.kuiperBeltMesh, this.kuiperSeeds, physNow, deltaYr);
       }
     }
   }

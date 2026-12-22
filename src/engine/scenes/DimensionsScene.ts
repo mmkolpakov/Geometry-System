@@ -12,10 +12,10 @@ import {
   type Vec4,
 } from "../../domain/frontier";
 import {
-  buildHopfFibrationFibers,
   POLYTOPES_4D,
   rotate4DFull,
   slicePolytope4D,
+  writeHopfFibrationSegments,
   type PolytopeId,
 } from "../../domain/geometry4d";
 import { SYSTEM_BODIES } from "../../domain/systems";
@@ -179,9 +179,9 @@ export class DimensionsScene implements ISceneController {
   private sliceEdgeLines: THREE.LineSegments;
   private sliceRefRing: THREE.Mesh;
 
-  // Hopf fibration S^1 -> S^3 -> S^2 linked fibers
+  // Hopf fibration S^1 -> S^3 -> S^2 linked fibers (batched single draw call)
   private hopfGroup = new THREE.Group();
-  private hopfLines: THREE.Line[] = [];
+  private hopfSegments: THREE.LineSegments;
   private lastHopfAngles = { xw: NaN, yw: NaN, zw: NaN, xy: NaN, yz: NaN };
 
   // Blue Space 4D Droplet Ambush 3-sphere vault
@@ -210,6 +210,7 @@ export class DimensionsScene implements ISceneController {
   private flattenPlaneMat: THREE.ShaderMaterial;
   private haloWakeMat: THREE.ShaderMaterial;
   private localFlatten = useObservatoryStore.getState().flattenProgress;
+  private flattenOrbitTime = 0;
   private lastStoreFlatten = this.localFlatten;
   private lastFlattenSyncMs = 0;
   private autoRotPhase = 0;
@@ -320,27 +321,32 @@ export class DimensionsScene implements ISceneController {
     this.sliceRefRing.rotation.x = Math.PI / 2;
     this.slice4DGroup.add(this.sliceRefRing);
 
-    // 2) Pre-allocated Linked Hopf Fibration Fibers S^1 -> S^3 -> S^2
+    // 2) Pre-allocated Linked Hopf Fibration Fibers S^1 -> S^3 -> S^2 (1 batched draw call)
+    const hopfSegCount = HOPF_LAT * HOPF_PER * HOPF_STEPS;
+    const hopfPos = new Float32Array(hopfSegCount * 2 * 3);
+    const hopfCol = new Float32Array(hopfSegCount * 2 * 3);
+    const hopfColor = new THREE.Color();
+    let cPtr = 0;
     for (let li = 0; li < HOPF_LAT; li++) {
-      for (let fi = 0; fi < HOPF_PER; fi++) {
-        const fGeo = new THREE.BufferGeometry();
-        const fAttr = new THREE.BufferAttribute(new Float32Array((HOPF_STEPS + 1) * 3), 3);
-        fAttr.setUsage(THREE.DynamicDrawUsage);
-        fGeo.setAttribute("position", fAttr);
-        const col = new THREE.Color().lerpColors(
-          this.tmpColA,
-          this.tmpColB,
-          (li + 0.5) / HOPF_LAT,
-        );
-        const line = new THREE.Line(
-          fGeo,
-          new THREE.LineBasicMaterial({ color: col, transparent: true, opacity: 0.85 }),
-        );
-        line.frustumCulled = false;
-        this.hopfGroup.add(line);
-        this.hopfLines.push(line);
+      hopfColor.lerpColors(this.tmpColA, this.tmpColB, (li + 0.5) / HOPF_LAT);
+      const vertsInLat = HOPF_PER * HOPF_STEPS * 2;
+      for (let v = 0; v < vertsInLat; v++) {
+        hopfCol[cPtr++] = hopfColor.r;
+        hopfCol[cPtr++] = hopfColor.g;
+        hopfCol[cPtr++] = hopfColor.b;
       }
     }
+    const hopfGeo = new THREE.BufferGeometry();
+    const hopfPosAttr = new THREE.BufferAttribute(hopfPos, 3);
+    hopfPosAttr.setUsage(THREE.DynamicDrawUsage);
+    hopfGeo.setAttribute("position", hopfPosAttr);
+    hopfGeo.setAttribute("color", new THREE.BufferAttribute(hopfCol, 3));
+    this.hopfSegments = new THREE.LineSegments(
+      hopfGeo,
+      new THREE.LineBasicMaterial({ vertexColors: true, transparent: true, opacity: 0.85 }),
+    );
+    this.hopfSegments.frustumCulled = false;
+    this.hopfGroup.add(this.hopfSegments);
     this.slice4DGroup.add(this.hopfGroup);
 
     // 3) Blue Space 4D Droplet Ambush Vault (S^3 w-sliced sphere + cutaway strong-force core)
@@ -1062,20 +1068,18 @@ export class DimensionsScene implements ISceneController {
             xy: angles.xy,
             yz: angles.yz,
           };
-          const fibers = buildHopfFibrationFibers(angles, HOPF_LAT, HOPF_PER, HOPF_STEPS, 0.92);
-          for (let i = 0; i < this.hopfLines.length && i < fibers.length; i++) {
-            const fAttr = this.hopfLines[i].geometry.getAttribute(
-              "position",
-            ) as THREE.BufferAttribute;
-            const arr = fAttr.array as Float32Array;
-            const pts = fibers[i].points;
-            for (let k = 0; k < pts.length; k++) {
-              arr[k * 3] = pts[k][0];
-              arr[k * 3 + 1] = pts[k][1];
-              arr[k * 3 + 2] = pts[k][2];
-            }
-            fAttr.needsUpdate = true;
-          }
+          const posAttr = this.hopfSegments.geometry.getAttribute(
+            "position",
+          ) as THREE.BufferAttribute;
+          writeHopfFibrationSegments(
+            angles,
+            posAttr.array as Float32Array,
+            HOPF_LAT,
+            HOPF_PER,
+            HOPF_STEPS,
+            0.92,
+          );
+          posAttr.needsUpdate = true;
         }
       } else {
         // Blue Space 4D Droplet Ambush Vault
@@ -1148,8 +1152,10 @@ export class DimensionsScene implements ISceneController {
       );
       this.flatSunMesh.getWorldPosition(this.tmpB);
 
+      const orbitDt = state.flattenAnimating ? dt : 0;
+      this.flattenOrbitTime += orbitDt;
       for (const p of this.flattenPlanets) {
-        const angle = elapsed * p.speed + p.phase;
+        const angle = this.flattenOrbitTime * p.speed + p.phase;
         const x = Math.cos(angle) * p.radius;
         const y3d = Math.sin(angle) * p.radius * Math.sin(p.incl);
         const z = Math.sin(angle) * p.radius * Math.cos(p.incl);
@@ -1157,7 +1163,7 @@ export class DimensionsScene implements ISceneController {
         const collapse =
           f < 0.005 ? 0 : THREE.MathUtils.smoothstep(waveWorldR - dWave, -0.35, 0.45);
         p.mesh.position.set(x, y3d * (1 - collapse), z);
-        p.mesh.rotation.y += dt * p.spinRate * (1 - collapse);
+        p.mesh.rotation.y += orbitDt * p.spinRate * (1 - collapse);
         p.mat.uniforms.uCollapse.value = collapse;
         p.mat.uniforms.uSunWorldPos.value.copy(this.tmpB);
         if (p.atmoShell && p.atmoMat) {
@@ -1173,7 +1179,7 @@ export class DimensionsScene implements ISceneController {
         if (p.clouds) {
           const cSpread = 1.03 * (1 + collapse * 0.72);
           p.clouds.scale.set(cSpread, Math.max(0.022, 1.03 * (1 - collapse * 0.985)), cSpread);
-          p.clouds.rotation.y += dt * p.spinRate * 1.06 * (1 - collapse);
+          p.clouds.rotation.y += orbitDt * p.spinRate * 1.06 * (1 - collapse);
         }
         if (p.vault) {
           const vaultY = Math.max(0.015, 1 - collapse * 0.985);
@@ -1193,7 +1199,7 @@ export class DimensionsScene implements ISceneController {
         p.orbit.scale.set(1, Math.max(0.0005, 1 - collapse), 1);
       }
       const beltCollapse = THREE.MathUtils.smoothstep(waveWorldR - 2.8, -0.35, 0.45);
-      this.beltPts.rotation.y += dt * 0.055 * (1 - beltCollapse);
+      this.beltPts.rotation.y += orbitDt * 0.055 * (1 - beltCollapse);
       this.beltPts.scale.y = Math.max(0.0005, 1 - beltCollapse);
 
       const escapeShift = Math.max(0, f - 0.14) * 3.1;

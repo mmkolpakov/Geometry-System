@@ -9,11 +9,17 @@ function katexWoff2OnlyPlugin(): Plugin {
     transform(code, id) {
       const cleanId = id.split("?")[0];
       if (!/katex.*\.css$/.test(cleanId)) return null;
+      let out = code.replace(
+        /,\s*url\([^)]+\.(?:woff|ttf)\)\s*format\("(?:woff|truetype)"\)/g,
+        "",
+      );
+      // Strip unused KaTeX font families (0 uses of \mathfrak, \mathscr, \mathsf, \mathtt, bold \mathcal)
+      out = out.replace(
+        /@font-face\s*\{[^}]*KaTeX_(?:Fraktur|SansSerif|Typewriter|Script|Caligraphic-Bold)[^}]*\}/g,
+        "",
+      );
       return {
-        code: code.replace(
-          /,\s*url\([^)]+\.(?:woff|ttf)\)\s*format\("(?:woff|truetype)"\)/g,
-          "",
-        ),
+        code: out,
         map: null,
       };
     },

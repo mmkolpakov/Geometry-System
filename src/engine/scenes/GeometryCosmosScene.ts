@@ -404,6 +404,14 @@ export class GeometryCosmosScene implements ISceneController {
   private parallelPinP: THREE.Mesh;
   private displayK = useObservatoryStore.getState().curvatureK;
   private lastCurvQuantized = { k: NaN, s: NaN, gw: false, probe: "triangle" as GeometryProbeId };
+  private lastHolonomySyncMs = 0;
+  private cachedCircleMetrics: ReturnType<typeof computeGeodesicCircle> | null = null;
+  private cachedParallelMetrics: ReturnType<typeof computeParallelPencil> | null = null;
+  private prefersReducedMotion = false;
+  private reducedMotionMql: MediaQueryList | null = null;
+  private readonly onReducedMotionChange = (e: MediaQueryListEvent) => {
+    this.prefersReducedMotion = e.matches;
+  };
   private tmpVec = new THREE.Vector3();
   private tmpLabelPos = new THREE.Vector3();
   private tmpQuat = new THREE.Quaternion();
@@ -659,6 +667,12 @@ export class GeometryCosmosScene implements ISceneController {
     this.parallelsProbeGroup.add(this.parallelPinP);
     this.parallelsProbeGroup.visible = false;
     this.group.add(this.parallelsProbeGroup);
+
+    if (typeof window !== "undefined" && typeof window.matchMedia === "function") {
+      this.reducedMotionMql = window.matchMedia("(prefers-reduced-motion: reduce)");
+      this.prefersReducedMotion = this.reducedMotionMql.matches;
+      this.reducedMotionMql.addEventListener?.("change", this.onReducedMotionChange);
+    }
   }
 
   getEnvironment(): ActEnvironmentConfig {
@@ -1094,7 +1108,7 @@ export class GeometryCosmosScene implements ISceneController {
       nrmAttr.needsUpdate = true;
       geo.computeBoundingSphere();
 
-      if (!gwActive) {
+      if (!gwActive && probe === "triangle") {
         for (const m of this.geodesicEdges) {
           m.geometry.dispose();
           this.geodesicGroup.remove(m);
@@ -1247,7 +1261,11 @@ export class GeometryCosmosScene implements ISceneController {
             { x: first.normal.x, y: first.normal.y, z: first.normal.z },
           );
           this.measuredHolonomyDeg = THREE.MathUtils.radToDeg(deltaRad);
-          useObservatoryStore.setState({ measuredHolonomyDeg: this.measuredHolonomyDeg });
+          const nowMs = typeof performance !== "undefined" ? performance.now() : Date.now();
+          if (nowMs - this.lastHolonomySyncMs >= 100 || Math.abs(this.displayK - useObservatoryStore.getState().curvatureK) < 0.003) {
+            this.lastHolonomySyncMs = nowMs;
+            useObservatoryStore.setState({ measuredHolonomyDeg: this.measuredHolonomyDeg });
+          }
           // Avoid K = 0 coincident cyan/coral Z-fighting when angle defect vanishes
           this.holonomyRotArrow.group.visible = Math.abs(this.measuredHolonomyDeg) >= 1.0;
 
@@ -1291,11 +1309,14 @@ export class GeometryCosmosScene implements ISceneController {
           this.holonomyRotArrow.group.visible = false;
           for (const bc of this.holonomyBreadcrumbs) bc.handle.group.visible = false;
         }
-
+      }
+      if (!gwActive) {
         if (probe === "circle") {
           this.rebuildCircleProbe(K, scale);
+          this.cachedCircleMetrics = computeGeodesicCircle(K, 1.05 * scale);
         } else if (probe === "parallels") {
           this.rebuildParallelsProbe(K, scale);
+          this.cachedParallelMetrics = computeParallelPencil(K, 0.72 * scale, 9);
         }
       }
     }
@@ -1325,10 +1346,7 @@ export class GeometryCosmosScene implements ISceneController {
     this.parallelsProbeGroup.visible = isCurv && probe === "parallels";
     this.warpOverlay.group.visible = state.warpMode;
 
-    const prefersReduced =
-      typeof window !== "undefined" &&
-      window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
-    if (prefersReduced || Math.abs(this.displayK - state.curvatureK) < 0.002) {
+    if (this.prefersReducedMotion || Math.abs(this.displayK - state.curvatureK) < 0.002) {
       this.displayK = state.curvatureK;
     } else {
       this.displayK = THREE.MathUtils.lerp(
@@ -1451,7 +1469,7 @@ export class GeometryCosmosScene implements ISceneController {
           accent: true,
         });
       } else if (!state.gwRipples && probe === "circle") {
-        const cm = computeGeodesicCircle(this.displayK, 1.05 * state.triangleScale);
+        const cm = this.cachedCircleMetrics ?? computeGeodesicCircle(this.displayK, 1.05 * state.triangleScale);
         this.circleProbeGroup.updateMatrixWorld();
         this.circleCenterPin.getWorldPosition(this.tmpLabelPos);
         this.tmpLabelPos.y += 0.24;
@@ -1466,7 +1484,7 @@ export class GeometryCosmosScene implements ISceneController {
           accent: true,
         });
       } else if (!state.gwRipples && probe === "parallels") {
-        const pm = computeParallelPencil(this.displayK, 0.72 * state.triangleScale, 9);
+        const pm = this.cachedParallelMetrics ?? computeParallelPencil(this.displayK, 0.72 * state.triangleScale, 9);
         this.parallelsProbeGroup.updateMatrixWorld();
         this.parallelPinP.getWorldPosition(this.tmpLabelPos);
         this.tmpLabelPos.y += 0.24;
@@ -1510,6 +1528,7 @@ export class GeometryCosmosScene implements ISceneController {
   }
 
   dispose(ctx: EngineContext): void {
+    this.reducedMotionMql?.removeEventListener?.("change", this.onReducedMotionChange);
     this.geodesicTubeMat.dispose();
     this.geodesicFillMat.dispose();
     this.holonomyArcMat.dispose();

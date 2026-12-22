@@ -179,7 +179,7 @@ export class DropletQCDScene implements ISceneController {
     dropGeo.rotateZ(-Math.PI / 2);
     dropGeo.scale(0.54, 0.54, 0.54);
 
-    this.jupTex = assets.loadImageTexture("./textures/jupiter.jpg");
+    this.jupTex = assets.loadImageTexture("./textures/jupiter.webp");
     this.earthTex = assets.loadImageTexture("./textures/earth.webp");
 
     this.dropletMat = new THREE.ShaderMaterial({
@@ -782,7 +782,9 @@ export class DropletQCDScene implements ISceneController {
   private charHero(h: number): void {
     this.fleetHandle.heroGroups[h].traverseVisible((child) => {
       if (!(child instanceof THREE.Mesh)) return;
-      this.heroMaterials.set(child, child.material);
+      if (!this.heroMaterials.has(child)) {
+        this.heroMaterials.set(child, child.material);
+      }
       child.material = this.charred;
     });
   }
@@ -836,6 +838,7 @@ export class DropletQCDScene implements ISceneController {
     this.battleSeconds = -1;
     this.nextTarget = this.attackSegment = 0;
     this.embers.geometry.setDrawRange(0, 0);
+    (this.embers.material as THREE.PointsMaterial).opacity = 0.92;
     for (const [mesh, original] of this.heroMaterials) mesh.material = original;
     this.heroMaterials.clear();
     this.wakeCount = 0;
@@ -871,6 +874,7 @@ export class DropletQCDScene implements ISceneController {
       f.heroGroups[h].rotation.copy(base.rot);
       for (const plume of f.heroPlumes[h] ?? []) {
         plume.visible = true;
+        plume.scale.set(1, 1, 1);
       }
     }
     for (const bs of this.breachSlots) bs.hitTime = -1;
@@ -888,9 +892,16 @@ export class DropletQCDScene implements ISceneController {
     if (seconds < FIRST_STRIKE) arc = opening * seconds / FIRST_STRIKE;
     if (seconds >= LAST_STRIKE) arc = this.attackTotalDist + speed * (seconds - LAST_STRIKE);
     this.sweepContacts(arc, opening, speed);
-    this.updateBattleWake(arc);
+    const loopFade = seconds > 21.3 ? Math.max(0, (22.0 - seconds) / 0.7) : 1.0;
+    this.updateBattleWake(arc, loopFade);
+    const escapeDist = Math.min(22.0, 0.24 * seconds + 0.048 * seconds ** 2);
     f.heroGroups[0].position.copy(f.heroBaseTransforms[0].pos)
-      .addScaledVector(f.escapeHeading, 0.24 * seconds + 0.048 * seconds ** 2);
+      .addScaledVector(f.escapeHeading, escapeDist);
+    const burnStretch = 1.0 + Math.min(2.4, seconds * 0.14);
+    for (const plume of f.heroPlumes[0] ?? []) {
+      plume.scale.set(1.0 + (burnStretch - 1.0) * 0.25, 1.0, burnStretch);
+    }
+    (this.embers.material as THREE.PointsMaterial).opacity = 0.92 * loopFade;
     this.updateWrecks(seconds);
   }
 
@@ -932,7 +943,7 @@ export class DropletQCDScene implements ISceneController {
     }
   }
 
-  private updateBattleWake(arc: number): void {
+  private updateBattleWake(arc: number, fade = 1.0): void {
     const points = this.attackWaypoints;
     while (this.attackSegment < points.length - 2 && this.attackCumDist[this.attackSegment + 1] <= arc) {
       this.attackSegment++;
@@ -945,7 +956,7 @@ export class DropletQCDScene implements ISceneController {
     for (let i = 0; i < count; i++) {
       const p = i === count - 1 ? this.tmpDropletPos : points[seg + 2 - count + i];
       p.toArray(this.wakePosArr, 3 * i);
-      const glow = i / (count - 1);
+      const glow = (i / (count - 1)) * fade;
       this.wakeColArr[3 * i] = 0.9 * glow;
       this.wakeColArr[3 * i + 1] = 2.6 * glow;
       this.wakeColArr[3 * i + 2] = 4.2 * glow;
@@ -958,6 +969,7 @@ export class DropletQCDScene implements ISceneController {
   private updateWrecks(seconds: number): void {
     const f = this.fleetHandle;
     const embers = this.embers.geometry.getAttribute("position");
+    const dirtyPools = this.battlePools.map(() => false);
     for (let n = 0; n < this.nextTarget; n++) {
       const { pool, index, waypoint } = f.sweepTargets[n];
       const batch = pool === "hero" ? null : this.battlePools[pool];
@@ -979,11 +991,14 @@ export class DropletQCDScene implements ISceneController {
       if (batch) {
         wreck.updateMatrix();
         batch.hulls.setMatrixAt(index, wreck.matrix);
+        dirtyPools[pool as number] = true;
       }
       embers.setXYZ(n, wreck.position.x, wreck.position.y + 0.05, wreck.position.z);
     }
     if (this.nextTarget > 0) {
-      for (const { hulls } of this.battlePools) hulls.instanceMatrix.needsUpdate = true;
+      for (let p = 0; p < this.battlePools.length; p++) {
+        if (dirtyPools[p]) this.battlePools[p].hulls.instanceMatrix.needsUpdate = true;
+      }
       embers.needsUpdate = true;
       this.embers.geometry.setDrawRange(0, this.nextTarget);
     }
@@ -1065,6 +1080,7 @@ export class DropletQCDScene implements ISceneController {
       this.lastView = view;
       ctx.setCameraLimits(0.22, view === "pasta" ? 10.5 : 60);
       if (view === "pasta") {
+        this.resetFleetBattleState();
         ctx.flyToPoint(new THREE.Vector3(0, 0, 0), 4.2);
       } else if (scenario === "inspect") {
         ctx.flyToPoint(new THREE.Vector3(0, 0, 0), 2.35);

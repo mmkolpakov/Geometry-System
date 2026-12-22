@@ -54,7 +54,10 @@ export function TomokoNarratorPanel() {
     })),
   );
 
-  const [activeHintIdx, setActiveHintIdx] = useState<number | null>(null);
+  const [hintState, setHintState] = useState<{ act: typeof act; idx: number } | null>(null);
+  const activeHintIdx = hintState?.act === act ? hintState.idx : null;
+  const setActiveHintIdx = (idx: number | null) =>
+    setHintState(idx === null ? null : { act, idx });
   const [speaking, setSpeaking] = useState(true);
   const [voiceNotice, setVoiceNotice] = useState(false);
   const [voiceEnabled, setVoiceEnabled] = useState(
@@ -80,11 +83,7 @@ export function TomokoNarratorPanel() {
     isGreeting: activeHintIdx === null,
   });
 
-  // Reset active hint & trigger organic speech cadence on act/depth change or opening
-  useEffect(() => {
-    setActiveHintIdx(null);
-  }, [act]);
-
+  // Trigger organic speech cadence on act/depth change or opening
   useEffect(() => {
     if (!tomokoOpen) return;
     setSpeaking(true);
@@ -92,9 +91,9 @@ export function TomokoNarratorPanel() {
     return () => window.clearTimeout(t);
   }, [act, depth, activeHintIdx, tomokoOpen, locale]);
 
-  // Show honest notice ONLY if the OS actually reports synthesis failure after user click
+  // Show honest notice ONLY if synthesis / audio playback actually fails after user click
   useEffect(() => {
-    if (voiceEnabled && speech.status === "no-voices" && !speech.bundledAvailable && activeHintIdx !== null) {
+    if (voiceEnabled && speech.status === "no-voices" && (!speech.bundledAvailable || activeHintIdx !== null)) {
       setVoiceEnabled(false);
       writeStringStorage("ephemeris:tomoko:voice", "0");
       setVoiceNotice(true);
@@ -102,7 +101,7 @@ export function TomokoNarratorPanel() {
       return () => window.clearTimeout(t);
     }
     return undefined;
-  }, [voiceEnabled, speech.status]);
+  }, [voiceEnabled, speech.status, speech.bundledAvailable, activeHintIdx]);
 
   if (!tomokoOpen) return null;
 
@@ -115,7 +114,7 @@ export function TomokoNarratorPanel() {
     if (next) {
       // Synchronous user-gesture invocation works on mobile Safari/Chrome even when getVoices() is initially empty
       const started = speech.speakNow(spokenText);
-      if (!started && activeHintIdx !== null) {
+      if (!started) {
         setVoiceEnabled(false);
         writeStringStorage("ephemeris:tomoko:voice", "0");
         setVoiceNotice(true);

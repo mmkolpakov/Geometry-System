@@ -209,6 +209,10 @@ export class CosmicAudioEngine implements VoiceHost {
         const t = this.audioCtx.currentTime;
         cancelAndHoldParam(this.masterGain.gain, t);
         this.masterGain.gain.setTargetAtTime(this.masterGainTarget(), t, 0.05);
+        if (this.musicDuckGain) {
+          cancelAndHoldParam(this.musicDuckGain.gain, t);
+          this.musicDuckGain.gain.setTargetAtTime(this.voiceDuckMultiplier, t, 0.08);
+        }
         this.nextNoteTime = Math.max(t + 0.02, this.nextNoteTime);
         this.nextClockTime = Math.max(t + 0.03, this.nextClockTime);
         if (this.schedulerTimer === null) {
@@ -362,6 +366,10 @@ export class CosmicAudioEngine implements VoiceHost {
       const now = this.audioCtx.currentTime;
       cancelAndHoldParam(this.masterGain.gain, now);
       this.masterGain.gain.setTargetAtTime(this.masterGainTarget(), now, 0.04);
+      if (this.musicDuckGain) {
+        cancelAndHoldParam(this.musicDuckGain.gain, now);
+        this.musicDuckGain.gain.setTargetAtTime(this.voiceDuckMultiplier, now, 0.08);
+      }
       this.applyProfileImmediate(true, false);
     } else if (this.audioCtx && this.masterGain) {
       this.disarmGestureRecovery();
@@ -500,7 +508,7 @@ export class CosmicAudioEngine implements VoiceHost {
     masterGain.gain.value = 0.0001;
 
     const musicDuckGain = ctx.createGain();
-    musicDuckGain.gain.value = 1.0;
+    musicDuckGain.gain.value = this.voiceDuckMultiplier;
 
     const musicMixGain = ctx.createGain();
     musicMixGain.gain.value = 1.0;

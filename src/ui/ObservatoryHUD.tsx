@@ -94,6 +94,7 @@ export function ObservatoryHUD({
     stereoMode,
     activeModal,
     showFpsMeter,
+    truthOverlay,
     togglePresentationMode,
     togglePresentationCaptions,
     setStereoMode,
@@ -107,6 +108,7 @@ export function ObservatoryHUD({
       stereoMode: s.stereoMode,
       activeModal: s.activeModal,
       showFpsMeter: s.showFpsMeter,
+      truthOverlay: s.truthOverlay,
       togglePresentationMode: s.togglePresentationMode,
       togglePresentationCaptions: s.togglePresentationCaptions,
       setStereoMode: s.setStereoMode,
@@ -270,7 +272,7 @@ export function ObservatoryHUD({
         onExitXR={onExitXR}
         onToggleGyro={onToggleGyro}
       />
-      <PhysicsTruthBar />
+      {truthOverlay && <PhysicsTruthBar />}
 
       {showFpsMeter && <FpsMeterBadge />}
 
