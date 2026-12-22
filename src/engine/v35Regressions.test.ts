@@ -501,5 +501,9 @@ describe("release provenance, CC0 PBR attribution, and adaptive FPS contracts", 
     expect(renderAudioSrc).not.toContain("np.roll(");
     expect(renderAudioSrc).toContain("f_side = f0 * (2.0 ** (3.0 / 12.0))");
     expect(renderAudioSrc).toContain("(2.7, 0.34, 2.25)");
+    // v33.27.0: scene-only MSAA RT -> non-MSAA EffectComposer ping-pong, full-length OpenAIR IRs, zero dead noVoiceHint
+    expect(engineSrc).toContain("private sceneMsaaTarget: THREE.WebGLRenderTarget | null = null;");
+    expect(renderAudioSrc).toContain("used_real = True");
+    expect(tomokoGuideSrc).not.toContain("noVoiceHint");
   });
 });

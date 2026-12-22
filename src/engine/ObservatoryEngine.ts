@@ -55,7 +55,7 @@ const MAX_DPR = 1.5;
 const PASSIVE_LISTENER: AddEventListenerOptions = { passive: true };
 /** removeEventListener only honours `capture`; this matches the passive registrations above. */
 const PASSIVE_REMOVE: EventListenerOptions = { capture: false };
-const APP_VERSION = "33.26.0";
+const APP_VERSION = "33.27.0";
 const MAX_RENDER_PIXELS_HW = 2_600_000;
 const MAX_RENDER_PIXELS_SW = 1_200_000;
 const FRAME_RING_LEN = 60;
@@ -83,6 +83,7 @@ export class ObservatoryEngine {
   private fxaaPass: ShaderPass | null = null;
   private finishPass: ShaderPass | null = null;
   private composerTarget: THREE.WebGLRenderTarget | null = null;
+  private sceneMsaaTarget: THREE.WebGLRenderTarget | null = null;
   private resizeObserver: ResizeObserver | null = null;
 
   private ambientLight: THREE.AmbientLight;
@@ -335,10 +336,22 @@ export class ObservatoryEngine {
       const h = Math.max(1, this.container.clientHeight || window.innerHeight);
       const maxSamples = isSw ? 0 : Math.min(4, this.renderer.capabilities.maxSamples || 0);
       const msaaSamples = maxSamples;
+      // Keep EffectComposer ping-pong targets non-MSAA (samples: 0) so Bloom/Output/Grade skip redundant 4x resolves;
+      // render only the 3D scene pass into a dedicated MSAA target and resolve once before post-processing.
       this.composerTarget = new THREE.WebGLRenderTarget(w, h, {
         type: THREE.HalfFloatType,
-        samples: msaaSamples,
+        samples: 0,
       });
+      if (msaaSamples > 0) {
+        this.sceneMsaaTarget = new THREE.WebGLRenderTarget(
+          Math.max(1, Math.floor(w * dpr)),
+          Math.max(1, Math.floor(h * dpr)),
+          {
+            type: THREE.HalfFloatType,
+            samples: msaaSamples,
+          },
+        );
+      }
       this.composer = new EffectComposer(this.renderer, this.composerTarget);
       this.composer.setPixelRatio(dpr);
       const renderPass = new RenderPass(this.scene, this.camera);
@@ -346,9 +359,17 @@ export class ObservatoryEngine {
       renderPass.render = (renderer, writeBuffer, readBuffer, deltaTime, maskActive) => {
         // Measure the real 3D scene pass alone: reset right before, capture right after.
         renderer.info.reset();
-        renderScenePass(renderer, writeBuffer, readBuffer, deltaTime, maskActive);
-        this.lastSceneDrawCalls = renderer.info.render.calls;
-        this.lastSceneTriangles = renderer.info.render.triangles;
+        if (this.sceneMsaaTarget && this.composer) {
+          renderScenePass(renderer, writeBuffer, this.sceneMsaaTarget, deltaTime, maskActive);
+          this.lastSceneDrawCalls = renderer.info.render.calls;
+          this.lastSceneTriangles = renderer.info.render.triangles;
+          this.composer.copyPass.renderToScreen = false;
+          this.composer.copyPass.render(renderer, readBuffer, this.sceneMsaaTarget, deltaTime, false);
+        } else {
+          renderScenePass(renderer, writeBuffer, readBuffer, deltaTime, maskActive);
+          this.lastSceneDrawCalls = renderer.info.render.calls;
+          this.lastSceneTriangles = renderer.info.render.triangles;
+        }
       };
       this.composer.addPass(renderPass);
       this.bloomPass = new UnrealBloomPass(new THREE.Vector2(1, 1), 0.34, 0.68, 1.18);
@@ -374,7 +395,9 @@ export class ObservatoryEngine {
       this.bloomPass?.dispose();
       this.composer?.dispose();
       this.composerTarget?.dispose();
+      this.sceneMsaaTarget?.dispose();
       this.composerTarget = null;
+      this.sceneMsaaTarget = null;
       this.composer = null;
       this.bloomPass = null;
       this.outputPass = null;
@@ -1038,6 +1061,10 @@ export class ObservatoryEngine {
           this.composer.setSize(w, h);
         }
       }
+      this.sceneMsaaTarget?.setSize(
+        Math.max(1, Math.floor(w * dpr)),
+        Math.max(1, Math.floor(h * dpr)),
+      );
       this.fxaaPass?.material.uniforms.resolution.value.set(
         1 / Math.max(1, w * dpr),
         1 / Math.max(1, h * dpr),
@@ -1437,6 +1464,7 @@ export class ObservatoryEngine {
         this.composer.setPixelRatio(1);
         this.composer.setSize(outW, outH);
       }
+      this.sceneMsaaTarget?.setSize(outW, outH);
       this.bloomPass?.setSize(
         Math.max(1, Math.floor(outW * 0.5)),
         Math.max(1, Math.floor(outH * 0.5)),
@@ -1478,6 +1506,10 @@ export class ObservatoryEngine {
           this.composer.setPixelRatio(restoreDpr);
           this.composer.setSize(rw, rh);
         }
+        this.sceneMsaaTarget?.setSize(
+          Math.max(1, Math.floor(rw * restoreDpr)),
+          Math.max(1, Math.floor(rh * restoreDpr)),
+        );
         this.syncBloomResolution(rw, rh, restoreDpr);
         this.fxaaPass?.material.uniforms.resolution.value.set(
           1 / Math.max(1, rw * restoreDpr),
@@ -1549,6 +1581,7 @@ export class ObservatoryEngine {
     this.bloomPass?.dispose();
     this.composer?.dispose();
     this.composerTarget?.dispose();
+    this.sceneMsaaTarget?.dispose();
     this.assets.dispose();
     this.renderer.dispose();
     if (this.renderer.domElement.parentElement === this.container) {

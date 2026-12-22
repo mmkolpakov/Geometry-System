@@ -179,7 +179,7 @@ class WarpMetricOverlay {
             float contour = (1.0 - smoothstep(0.0, 1.3, hDist)) * (1.0 - smoothstep(0.32, 0.72, hFw));
 
             vec3 gridTint = mix(vec3(0.45, 0.82, 1.15), vVertColor * 1.45 + vec3(0.20, 0.35, 0.52), 0.55);
-            vec3 col = base + gridTint * (minorLine * 0.14 + majorLine * 0.36 + contour * 0.48);
+            vec3 col = min(base + gridTint * (minorLine * 0.14 + majorLine * 0.36 + contour * 0.48), vec3(1.65));
             float alpha = clamp((0.68 + majorLine * 0.18 + contour * 0.22) * radialFade, 0.0, 0.90);
             gl_FragColor = vec4(col, alpha);
           }

@@ -913,57 +913,70 @@ def mix_stereo(bus: np.ndarray, clip: np.ndarray, start_s: float, pan: float = 0
 
 
 def build_hybrid_real_ir(rt60_mid: float, predelay_ms: float, real_ir_rel: str | None = None) -> np.ndarray:
-    """Combines genuine recorded true-stereo acoustic early reflections with smooth damped hall/cathedral tail."""
-    rt60_lo = rt60_mid * 1.32
+    """Uses full-length recorded true-stereo OpenAIR concert-hall/cathedral IRs with clean HPF & RT60 shaping."""
+    rt60_lo = rt60_mid * 1.28
     rt60_hi = rt60_mid * 0.50
-    ir_len = int(round((rt60_lo + 0.30) * SR))
+    pd_samp = max(0, int(round(predelay_ms * SR / 1000.0)))
+    ir_len = int(round((rt60_mid * 1.15 + 0.35) * SR)) + pd_samp
     ir = np.zeros((ir_len, 2), dtype=np.float64)
 
-    # Layer 1: Genuine recorded acoustic early reflections (4..90 ms window skips direct-path impulse)
+    # Layer 1 (Primary): Full-length genuine recorded true-stereo OpenAIR acoustic impulse response
+    used_real = False
     if real_ir_rel is not None:
         try:
             p = download_asset("ir", real_ir_rel)
             real_buf = decode_audio_48k_stereo(p)
-            er_len = min(real_buf.shape[0], int(0.090 * SR))
-            if er_len > int(0.006 * SR):
-                skip = int(0.004 * SR)
-                er_slice = real_buf[skip:er_len]
-                real_rms = float(np.sqrt(np.mean(er_slice ** 2))) + 1e-8
-                er_win = np.cos(np.linspace(0.0, np.pi * 0.5, er_slice.shape[0])) ** 1.3
-                fade_in = min(int(0.003 * SR), er_slice.shape[0])
-                er_win[:fade_in] *= np.linspace(0.0, 1.0, fade_in)
-                ir[skip:er_len] += (er_slice / real_rms) * er_win[:, None] * 0.085
+            skip = int(0.004 * SR)  # skip direct-path impulse so dry bus never doubles at t=0
+            if real_buf.shape[0] > skip + int(0.050 * SR):
+                rec = real_buf[skip:].copy()
+                rec_len = min(rec.shape[0], ir_len - pd_samp)
+                rec = rec[:rec_len]
+                # High-pass >= 165 Hz keeps sub-bass rock-solid; gentle 8.5 kHz air rolloff smooths hall sheen
+                if HAS_SCIPY:
+                    sos_hp = butter(4, 165.0 / (SR * 0.5), btype="high", output="sos")
+                    sos_lp = butter(2, 8500.0 / (SR * 0.5), btype="low", output="sos")
+                    for ch in range(2):
+                        rec[:, ch] = sosfilt(sos_lp, sosfilt(sos_hp, rec[:, ch]))
+                t_rec = np.arange(rec_len, dtype=np.float64) / SR
+                # Gentle RT60 envelope shaping preserves 100% of recorded hall modes & reflections
+                env_shape = np.exp(-t_rec / max(0.35, rt60_mid * 0.62))
+                fade_in = min(int(0.004 * SR), rec_len)
+                fade_out = min(int(0.120 * SR), rec_len // 3)
+                env_shape[:fade_in] *= np.linspace(0.0, 1.0, fade_in)
+                if fade_out > 1:
+                    env_shape[-fade_out:] *= np.cos(np.linspace(0.0, np.pi * 0.5, fade_out)) ** 1.4
+                ir[pd_samp : pd_samp + rec_len] = rec * env_shape[:, None]
+                used_real = True
         except Exception as exc:
             print(f"  [warn] IR fallback for {real_ir_rel}: {exc}")
 
-    # Layer 2: Rich frequency-damped diffuse concert tail (HPF >= 165 Hz keeps sub-bass dry & tight)
-    rng = np.random.default_rng(int(20261220 + rt60_mid * 137))
-    t = np.arange(ir_len, dtype=np.float64) / SR
-    pd_s = predelay_ms / 1000.0
-    onset = np.clip((t - pd_s) / 0.065, 0.0, 1.0)
-    t_rel = np.maximum(0.0, t - pd_s)
-    dec_lo = (10.0 ** (-3.0 * t_rel / rt60_lo)) * onset
-    dec_mid = (10.0 ** (-3.0 * t_rel / rt60_mid)) * onset
-    dec_hi = (10.0 ** (-3.0 * t_rel / rt60_hi)) * onset
+    # Offline fallback only if recorded OpenAIR WAV is unavailable
+    if not used_real:
+        rng = np.random.default_rng(int(20261220 + rt60_mid * 137))
+        t = np.arange(ir_len, dtype=np.float64) / SR
+        pd_s = predelay_ms / 1000.0
+        onset = np.clip((t - pd_s) / 0.065, 0.0, 1.0)
+        t_rel = np.maximum(0.0, t - pd_s)
+        dec_lo = (10.0 ** (-3.0 * t_rel / rt60_lo)) * onset
+        dec_mid = (10.0 ** (-3.0 * t_rel / rt60_mid)) * onset
+        dec_hi = (10.0 ** (-3.0 * t_rel / rt60_hi)) * onset
+        for ch in range(2):
+            n_raw = rng.standard_normal(ir_len)
+            if HAS_SCIPY:
+                sos_lo = butter(4, [165.0 / (SR * 0.5), 340.0 / (SR * 0.5)], btype="band", output="sos")
+                sos_mid = butter(4, [240.0 / (SR * 0.5), 3400.0 / (SR * 0.5)], btype="band", output="sos")
+                sos_hi = butter(4, [3400.0 / (SR * 0.5), 14500.0 / (SR * 0.5)], btype="band", output="sos")
+                ir[:, ch] += (
+                    sosfilt(sos_lo, n_raw) * dec_lo * 0.058
+                    + sosfilt(sos_mid, n_raw) * dec_mid * 0.072
+                    + sosfilt(sos_hi, n_raw) * dec_hi * 0.036
+                )
+            else:
+                ir[:, ch] += n_raw * dec_mid * 0.06
+        ir_l = ir[:, 0] * 0.88 + ir[:, 1] * 0.24
+        ir_r = ir[:, 1] * 0.88 + ir[:, 0] * 0.24
+        ir[:, 0], ir[:, 1] = ir_l, ir_r
 
-    for ch in range(2):
-        n_raw = rng.standard_normal(ir_len)
-        if HAS_SCIPY:
-            sos_lo = butter(4, [165.0 / (SR * 0.5), 340.0 / (SR * 0.5)], btype="band", output="sos")
-            sos_mid = butter(4, [240.0 / (SR * 0.5), 3400.0 / (SR * 0.5)], btype="band", output="sos")
-            sos_hi = butter(4, [3400.0 / (SR * 0.5), 14500.0 / (SR * 0.5)], btype="band", output="sos")
-            ir[:, ch] += (
-                sosfilt(sos_lo, n_raw) * dec_lo * 0.058
-                + sosfilt(sos_mid, n_raw) * dec_mid * 0.072
-                + sosfilt(sos_hi, n_raw) * dec_hi * 0.036
-            )
-        else:
-            ir[:, ch] += n_raw * dec_mid * 0.06
-
-    # Diffuse hall L/R cross-bleed
-    ir_l = ir[:, 0] * 0.88 + ir[:, 1] * 0.24
-    ir_r = ir[:, 1] * 0.88 + ir[:, 0] * 0.24
-    ir[:, 0], ir[:, 1] = ir_l, ir_r
     ir -= np.mean(ir, axis=0, keepdims=True)
     for ch in range(2):
         energy = float(np.sqrt(np.sum(ir[:, ch] ** 2)))
@@ -1110,20 +1123,20 @@ def render_cue(name: str, bpm: float, beats_per_bar: float, bars: int, builder_f
     wet_mid = convolve_circular(mid_bus, irs["mid"])
     wet_back = convolve_circular(back_bus, irs["back"])
 
-    # 3-depth scoring-stage spatial balance
+    # 3-depth genuine OpenAIR scoring-stage spatial balance (clear & spacious, zero reverb wash)
     master = (
-        front_bus * 0.94 + wet_front * 0.14
-        + mid_bus * 0.80 + wet_mid * 0.34
-        + back_bus * 0.62 + wet_back * 0.52
+        front_bus * 0.96 + wet_front * 0.11
+        + mid_bus * 0.84 + wet_mid * 0.27
+        + back_bus * 0.66 + wet_back * 0.42
     )
     master -= np.mean(master, axis=0, keepdims=True)
     master = circular_mastering_ms_eq(master, name)
 
-    # Pre-normalize to consistent headroom before bus glue & warm tape saturation
+    # Pre-normalize to consistent headroom before light acoustic bus glue (preserves concert dynamic crest)
     pk_pre = float(np.max(np.abs(master)))
     if pk_pre > 1e-6:
         master *= (0.72 / pk_pre)
-    master = circular_bus_glue(master, threshold=0.34, ratio=1.85)
+    master = circular_bus_glue(master, threshold=0.45, ratio=1.42)
     # Subtle warm analog console tape sheen (even/odd soft saturation < 1.5% THD)
     master = master - 0.022 * (master ** 3)
     master -= np.mean(master, axis=0, keepdims=True)
@@ -1164,10 +1177,10 @@ def render_cue(name: str, bpm: float, beats_per_bar: float, bars: int, builder_f
     return out_wav
 
 
-def humanize(bar: int, step: float, spread: float = 0.009) -> float:
-    """Loop-exact conductor rubato + micro-humanization."""
+def humanize(bar: int, step: float, spread: float = 0.011) -> float:
+    """Loop-exact conductor rubato + micro-humanization for natural live-ensemble breath."""
     phase = ((bar % 8) + step * 0.125) / 8.0
-    breath = math.sin(phase * math.tau) * 0.012
+    breath = math.sin(phase * math.tau) * 0.016
     rng = np.random.default_rng(bar * 131 + int(step * 97) + 17)
     return breath + float(rng.uniform(-spread, spread))
 
@@ -1496,16 +1509,16 @@ def compose_droplet_menace(bank, step_s, bpb, bars, front, mid, back):
                 tm = render_note(bank["timpani"], p["bass"] + 12, 0.55, 0.46 * arc, attack_s=0.003, release_s=0.38)
                 mix_stereo(mid, tm, t_bar + st * step_s, pan=-0.16, gain=0.80)
 
-        # Massive Zimmer Low Brass Wall + Sub-Braaam every 4 bars!
+        # Massive Zimmer Low Brass Wall + Acoustic Timpani/Tuba weight (subtle Sub-Braaam undertone)
         if bar % 4 == 0 and act >= 1:
-            br = synth_sub_braaam(p["bass"] + 12, bar_s * 2.3, 0.58 * arc)
-            tu = render_note(bank["tuba"], p["bass"] + 12, bar_s * 2.2, 0.58 * arc, sustain_loop=True, attack_s=0.08, release_s=0.72, cc11_arc="swell")
-            tb = render_note(bank["trombones"], p["brass"], bar_s * 2.2, 0.56 * arc, sustain_loop=True, attack_s=0.09, release_s=0.72, cc11_arc="swell", cuivre=True)
-            hn = render_horns(bank, p["brass"] + 7, bar_s * 2.2, 0.58 * arc, attack_s=0.10, release_s=0.72, cc11_arc="swell")
-            mix_stereo(front, br, t_bar, pan=0.0, gain=0.74)
-            mix_stereo(mid, tu, t_bar, pan=0.0, gain=0.86)
-            mix_stereo(mid, tb, t_bar, pan=-0.20, gain=0.86)
-            mix_stereo(mid, hn, t_bar, pan=0.20, gain=0.86)
+            br = synth_sub_braaam(p["bass"] + 12, bar_s * 2.3, 0.44 * arc)
+            tu = render_note(bank["tuba"], p["bass"] + 12, bar_s * 2.2, 0.64 * arc, sustain_loop=True, attack_s=0.08, release_s=0.72, cc11_arc="swell")
+            tb = render_note(bank["trombones"], p["brass"], bar_s * 2.2, 0.58 * arc, sustain_loop=True, attack_s=0.09, release_s=0.72, cc11_arc="swell", cuivre=True)
+            hn = render_horns(bank, p["brass"] + 7, bar_s * 2.2, 0.60 * arc, attack_s=0.10, release_s=0.72, cc11_arc="swell")
+            mix_stereo(front, br, t_bar, pan=0.0, gain=0.48)
+            mix_stereo(mid, tu, t_bar, pan=0.0, gain=0.92)
+            mix_stereo(mid, tb, t_bar + humanize(bar, 1, 0.010), pan=-0.20, gain=0.88)
+            mix_stereo(mid, hn, t_bar + humanize(bar, 2, 0.012), pan=0.20, gain=0.88)
         if act >= 2 and bar % 2 == 0:
             vl = render_note(bank["solovln"], p["chord"][3] + 12, bar_s * 1.4, 0.44 * arc, sustain_loop=True, attack_s=0.10, release_s=0.45, cc11_arc="messa", expressive_vib=True)
             mix_stereo(front, vl, t_bar + step_s, pan=-0.24, gain=0.76)
@@ -1686,27 +1699,32 @@ def compose_kino_pulse(bank, step_s, bpb, bars, front, mid, back):
 
         for st in range(8):
             b_note = p["bass"] + (12 if (st == 4 and bar % 2 == 1) else 0)
-            bv = (0.70 if st % 2 == 0 else 0.52) * energy
+            bv = (0.72 if st % 2 == 0 else 0.50) * energy
             pb = synth_kino_bass(b_note, step_s * 0.92, bv)
-            mix_stereo(front, pb, t_bar + st * step_s, pan=0.0, gain=0.88)
+            mix_stereo(front, pb, t_bar + st * step_s + humanize(bar, st, 0.008), pan=0.0, gain=0.88)
 
         for st in range(8):
             gn = p["guitar"][st]
             mute = (st in (1, 5)) and act < 2
-            gt = synth_kino_guitar(gn, step_s * (0.85 if mute else 1.55), 0.58 * energy, palm_mute=mute)
-            mix_stereo(mid, gt, t_bar + st * step_s, pan=-0.34 if st % 2 == 0 else 0.30, gain=0.80)
+            gt = synth_kino_guitar(gn, step_s * (0.85 if mute else 1.55), (0.62 if st % 2 == 0 else 0.52) * energy, palm_mute=mute)
+            mix_stereo(mid, gt, t_bar + st * step_s + humanize(bar, st + 0.3, 0.011), pan=-0.34 if st % 2 == 0 else 0.30, gain=0.80)
 
         for st in range(8):
             if st in (0, 3, 4) or (act == 2 and st == 6):
                 kc = render_note(bank["bdrum_f"], 29, 0.36, 0.56 * energy, attack_s=0.003, release_s=0.22)
-                mix_stereo(front, kc, t_bar + st * step_s, pan=0.0, gain=0.88)
+                mix_stereo(front, kc, t_bar + st * step_s + humanize(bar, st, 0.006), pan=0.0, gain=0.88)
             if st in (2, 6) or (is_fill and st in (5, 7)):
                 sn_vel = (0.56 if is_fill and st >= 5 else 0.66) * energy
                 sn = synth_gated_snare(sn_vel, seed=bar * 8 + st)
-                mix_stereo(front, sn, t_bar + st * step_s, pan=0.04, gain=0.84)
+                mix_stereo(front, sn, t_bar + st * step_s + humanize(bar, st + 0.1, 0.007), pan=0.04, gain=0.84)
             if act >= 1 or st % 2 == 0:
-                ht = render_note(bank["hat"], 84, 0.22, (0.32 if st % 2 == 0 else 0.18) * energy, attack_s=0.002, release_s=0.14)
-                mix_stereo(front, ht, t_bar + st * step_s, pan=-0.24, gain=0.58)
+                ht = render_note(bank["hat"], 84, 0.22, (0.34 if st % 2 == 0 else 0.17) * energy, attack_s=0.002, release_s=0.14)
+                mix_stereo(front, ht, t_bar + st * step_s + humanize(bar, st + 0.5, 0.009), pan=-0.24, gain=0.58)
+        if bar in (4, 12, 20, 28):
+            # Acoustic clarinet/oboe counter-phrase breathing over the live rhythm section
+            ww_inst = "clarinet" if bar in (4, 20) else "oboe"
+            ww = render_note(bank[ww_inst], p["lead"], bar_s * 1.4, 0.42 * energy, sustain_loop=True, attack_s=0.14, release_s=0.45, cc11_arc="messa", expressive_vib=True)
+            mix_stereo(mid, ww, t_bar + step_s + humanize(bar, 1, 0.012), pan=-0.16, gain=0.72)
         if bar in (8, 16, 24):
             cym = render_note(bank["cymbal"], 72, 2.8, 0.40, attack_s=0.015, release_s=2.0)
             mix_stereo(back, cym, t_bar, pan=0.18, gain=0.64)

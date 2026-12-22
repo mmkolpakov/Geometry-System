@@ -77,7 +77,6 @@ export const TOMOKO_UI: Record<
     voiceOn: string;
     voiceOff: string;
     showAction: string;
-    noVoiceHint: string;
   }
 > = {
   ru: {
@@ -91,7 +90,6 @@ export const TOMOKO_UI: Record<
     voiceOn: "Выключить озвучку",
     voiceOff: "Озвучить голосом (TTS)",
     showAction: "Показать",
-    noVoiceHint: "В браузере/ОС не установлены голосовые пакеты TTS.",
   },
   en: {
     name: "Tomoko",
@@ -104,7 +102,6 @@ export const TOMOKO_UI: Record<
     voiceOn: "Mute voice",
     voiceOff: "Read aloud (TTS)",
     showAction: "Show",
-    noVoiceHint: "No system TTS voices are installed in this browser.",
   },
   "zh-CN": {
     name: "智子",
@@ -117,7 +114,6 @@ export const TOMOKO_UI: Record<
     voiceOn: "关闭朗读",
     voiceOff: "语音朗读 (TTS)",
     showAction: "演示",
-    noVoiceHint: "当前浏览器或系统未安装语音合成包。",
   },
 };
 
