@@ -505,9 +505,16 @@ describe("release provenance, CC0 PBR attribution, and adaptive FPS contracts", 
     expect(engineSrc).toContain("private sceneMsaaTarget: THREE.WebGLRenderTarget | null = null;");
     expect(renderAudioSrc).toContain("used_real = True");
     expect(tomokoGuideSrc).not.toContain("noVoiceHint");
-    // v33.28.0: autocorrelation phase-coherent sustain loop, ER/LR split OpenAIR acoustics & Act 09 projected canopy shadows
+    // v33.28–v33.30: autocorrelation sustain loop, ER/LR split OpenAIR acoustics & TS<->Blender oak tree parity
     expect(renderAudioSrc).toContain("def _measure_period");
     expect(renderAudioSrc).toContain("def build_hybrid_ir_pair");
+    expect(renderAudioSrc).toContain("def _sosfilt_circular");
     expect(pocketSrc).toContain("canopyProj");
+    const tsOaks = [...(pocketSrc.match(/const OAK_TREES[\s\S]*?];/)?.[0].matchAll(/\[\s*(-?\d+\.\d+),\s*(-?\d+\.\d+),\s*(\d+\.\d+)/g) ?? [])]
+      .map((m) => `${Number(m[1]).toFixed(2)},${Number(m[2]).toFixed(2)},${Number(m[3]).toFixed(2)}`);
+    const pyOaks = [...(pocketPySrc.match(/trees = \[[\s\S]*?\]/)?.[0].matchAll(/\(\s*(-?\d+\.\d+),\s*(-?\d+\.\d+),\s*(\d+\.\d+)/g) ?? [])]
+      .map((m) => `${Number(m[1]).toFixed(2)},${Number(m[2]).toFixed(2)},${Number(m[3]).toFixed(2)}`);
+    expect(tsOaks.length).toBe(7);
+    expect(tsOaks).toEqual(pyOaks);
   });
 });

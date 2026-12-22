@@ -313,7 +313,7 @@ export class TripleSunsScene implements ISceneController {
       showAmbientStars: true,
       showMilkyWay: true,
       bloomStrength: 0.44,
-      bloomThreshold: 0.95,
+      bloomThreshold: 1.02,
       toneMappingExposure: 0.94,
       shadowMapEnabled: false,
       fog: null,

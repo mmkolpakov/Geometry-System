@@ -130,14 +130,14 @@ const PASTORAL_SKY_FRAGMENT = /* glsl */ `
     vec3 sunDir = safeNormalize(uSunDir, vec3(0.55, 0.65, 0.52));
     float sunDot = max(0.0, dot(dir, sunDir));
 
-    // Rayleigh atmospheric sky gradient (golden afternoon warmth + deep clear zenith, NaN-free via safePow)
-    vec3 zenithWarm = vec3(0.07, 0.25, 0.63);
-    vec3 zenithCool = vec3(0.055, 0.17, 0.45);
+    // Rayleigh atmospheric sky gradient (golden afternoon warmth + deep azure zenith, NaN-free via safePow)
+    vec3 zenithWarm = vec3(0.04, 0.19, 0.56);
+    vec3 zenithCool = vec3(0.04, 0.14, 0.42);
     vec3 horizonWarm = vec3(0.84, 0.84, 0.78);
     vec3 horizonCool = vec3(0.60, 0.73, 0.86);
     vec3 zenithCol = mix(zenithCool, zenithWarm, uRecollapse);
     vec3 horizonCol = mix(horizonCool, horizonWarm, uRecollapse);
-    vec3 sky = mix(horizonCol, zenithCol, safePow(max(0.0, elev), 0.44));
+    vec3 sky = mix(horizonCol, zenithCol, safePow(max(0.0, elev), 0.34));
 
     // Mie golden solar aureole & horizon scatter
     float sunMie = safePow(sunDot, 7.0) * 0.36 + safePow(sunDot, 64.0) * 0.48;

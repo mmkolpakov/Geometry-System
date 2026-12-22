@@ -1011,6 +1011,9 @@ def build_hybrid_ir_pair(
                 rec -= np.mean(rec, axis=0, keepdims=True)
 
                 er = rec[: min(rec_len, n_er)].copy()
+                er_fade = min(int(0.008 * SR), len(er) // 3)
+                if er_fade > 1:
+                    er[-er_fade:] *= (np.cos(np.linspace(0.0, np.pi * 0.5, er_fade)) ** 1.4)[:, None]
                 lr = rec.copy()
                 r_hand = min(len(lr), n_er)
                 if r_hand > 1:
@@ -1194,19 +1197,25 @@ def render_cue(name: str, bpm: float, beats_per_bar: float, bars: int, builder_f
 
     builder_fn(bank, step_s, beats_per_bar, bars, front_bus, mid_bus, back_bus)
 
+    def _sosfilt_circular(sos: np.ndarray, bus: np.ndarray) -> np.ndarray:
+        """Applies causal SOS filter with wrapped circular pre-roll so bar N -> 0 has zero filter step."""
+        pre = min(n_samp, int(0.15 * SR))
+        ext = np.concatenate([bus[-pre:], bus], axis=0)
+        return sosfilt(sos, ext, axis=0)[pre:]
+
     def _distance_bus(bus: np.ndarray, delay_ms: float, hf_cut_hz: float, gain: float) -> np.ndarray:
         d = int(round(delay_ms * SR / 1000.0)) % n_samp
         b = np.concatenate([bus[-d:], bus[:-d]], axis=0) if d > 0 else bus
         if hf_cut_hz > 0.0 and HAS_SCIPY:
-            b = sosfilt(butter(1, hf_cut_hz / (SR * 0.5), btype="low", output="sos"), b, axis=0)
+            b = _sosfilt_circular(butter(1, hf_cut_hz / (SR * 0.5), btype="low", output="sos"), b)
         return b * gain
 
     def _reverb_send(bus: np.ndarray) -> np.ndarray:
         """Abbey Road reverb send EQ (230 Hz .. 5.8 kHz) keeps mud & sibilance out of the hall."""
         if not HAS_SCIPY:
             return bus
-        b = sosfilt(butter(2, 230.0 / (SR * 0.5), btype="high", output="sos"), bus, axis=0)
-        return sosfilt(butter(1, 5800.0 / (SR * 0.5), btype="low", output="sos"), b, axis=0)
+        b = _sosfilt_circular(butter(2, 230.0 / (SR * 0.5), btype="high", output="sos"), bus)
+        return _sosfilt_circular(butter(1, 5800.0 / (SR * 0.5), btype="low", output="sos"), b)
 
     dry_front = _distance_bus(front_bus, 0.0, 0.0, 1.00)
     dry_mid = _distance_bus(mid_bus, 12.0, 11200.0, 0.90)
