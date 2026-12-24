@@ -434,14 +434,14 @@ ${OAK_TREES_GLSL}
       float dTrunk = length(p - baseXZ) / (th * 0.28);
       float cMask = smoothstep(0.30, 1.18, dCanopy);
       float tMask = smoothstep(0.24, 1.04, dTrunk);
-      treeShade = min(treeShade, mix(0.30, 1.0, cMask) * mix(0.62, 1.0, tMask));
+      treeShade = min(treeShade, mix(0.30, 1.0, cMask) * mix(0.42, 1.0, tMask));
     }
     // Analytical contact ambient occlusion under sanctuary structures (cottage, obsidian Gate, raised bed, pedestal)
     float cottageAo = smoothstep(0.18, 0.62, length((p - vec2(-0.48, -0.22)) * vec2(1.0, 1.25)));
     float gateAo = smoothstep(0.12, 0.46, length((p - vec2(0.0, -0.64)) * vec2(1.15, 1.65)));
     float bedAo = smoothstep(0.14, 0.44, length((p - vec2(-0.62, 0.50)) * vec2(1.0, 1.1)));
     float pedAo = smoothstep(0.05, 0.20, length(p - vec2(0.30, -0.58)));
-    float propAo = mix(0.46, 1.0, cottageAo) * mix(0.42, 1.0, gateAo) * mix(0.58, 1.0, bedAo) * mix(0.55, 1.0, pedAo);
+    float propAo = mix(0.28, 1.0, cottageAo) * mix(0.26, 1.0, gateAo) * mix(0.38, 1.0, bedAo) * mix(0.34, 1.0, pedAo);
     diffuse *= treeShade * mix(0.68, 1.0, propAo);
     ao *= mix(0.76, 1.0, treeShade) * propAo;
 
@@ -1670,10 +1670,11 @@ export class PocketUniverseScene implements ISceneController {
             float age = fract(uTime * 0.16 + aPhase);
             vAge = age;
             vSeed = aPhase * 6.28318;
+            float curl = uTime * 0.42 + aPhase * 6.28318 + age * 5.2;
             vec3 p = uOrigin + vec3(
-              age * 0.28 + sin(uTime * 0.85 + aPhase * 22.0) * 0.028 * age,
-              age * 0.54,
-              age * 0.09 + cos(uTime * 0.72 + aPhase * 19.0) * 0.022 * age
+              age * 0.20 + sin(curl) * 0.075 * age,
+              age * 0.30,
+              sin(curl * 0.78) * 0.065 * age + cos(curl * 1.6) * 0.022 * age
             );
             vec4 mv = modelViewMatrix * vec4(p, 1.0);
             gl_PointSize = clamp((28.0 + 44.0 * age) / max(0.8, -mv.z), 4.0, 46.0);
@@ -1690,7 +1691,8 @@ export class PocketUniverseScene implements ISceneController {
             float puff = exp(-r2 * 2.8) * (1.0 - smoothstep(0.55, 1.0, r2));
             float wisp = 0.78 + 0.22 * sin(uv.x * 5.0 + vSeed) * cos(uv.y * 5.0 - vSeed * 0.7);
             float env = sin(vAge * 3.14159265) * (1.0 - 0.35 * vAge);
-            float alpha = puff * wisp * env * 0.19;
+            float belowHorizonFade = 1.0 - smoothstep(0.38, 0.68, vAge);
+            float alpha = puff * wisp * env * belowHorizonFade * 0.19;
             if (alpha < 0.004) discard;
             vec3 col = mix(vec3(0.88, 0.84, 0.78), vec3(0.95, 0.94, 0.91), vAge);
             gl_FragColor = vec4(col, alpha);

@@ -1028,7 +1028,11 @@ export const DROPLET_MIRROR_FRAGMENT = /* glsl */ `
     vec3 H = safeNormalize(V + sunD, N);
     float chromeHighlight = safePow(max(0.0, dot(N, H)), 56.0) * 0.85
       + safePow(max(0.0, dot(N, H)), 240.0) * 1.95;
-    vec3 convexChrome = vec3(1.0, 0.98, 0.94) * chromeHighlight;
+    vec3 Hkey = safeNormalize(V + normalize(vec3(-0.45, 0.72, 0.52)), N);
+    float keyChromeHighlight = safePow(max(0.0, dot(N, Hkey)), 180.0) * 2.2
+      + safePow(max(0.0, dot(N, Hkey)), 36.0) * 0.45;
+    vec3 convexChrome = vec3(1.0, 0.98, 0.94) * chromeHighlight
+      + vec3(1.0, 0.99, 0.96) * keyChromeHighlight;
     float px = max(length(fwidth(R)) * 0.7071, 0.00001);
 
     // 1. Uniform-control-flow Milky Way & Planet texture fetches (eliminates 2x2 quad GPU mipmap seam shimmer!)
@@ -1072,13 +1076,11 @@ export const DROPLET_MIRROR_FRAGMENT = /* glsl */ `
 
     // Liquid-mercury chrome responds to the reflected view, local curvature, and broad planetary/solar bounce.
     float curvedLimb = safePow(1.0 - ndv, 1.85);
-    float horizonContrast = smoothstep(-0.08, 0.14, R.y);
-    vec3 studioHorizon = mix(
-      vec3(0.96, 0.84, 0.64),
-      vec3(0.008, 0.010, 0.015),
-      horizonContrast
+    vec3 wrapDir = safeNormalize(
+      vec3(R.x * 1.15 + N.x * 0.45, R.y * 0.9 - 0.18 + N.y * 0.35, -abs(R.z) - 0.35),
+      vec3(0.0, 0.0, -1.0)
     );
-    float curvedFresnel = 0.35 + 0.65 * curvedLimb;
+    vec3 wrapPlanetTex = sampleEquirectSeamFree(uPlanetMap, wrapDir);
     vec3 planetDir = safeNormalize(uPlanetPos - vWorldPos, vec3(0.0, -1.0, 0.0));
     float planetBroadBounce = safePow(max(0.0, dot(R, planetDir)), 2.2) * (uPlanetRadius > 0.1 ? 1.0 : 0.0);
     vec3 planetBounceTint = uIsEarth > 0.5 ? vec3(0.16, 0.28, 0.44) : vec3(0.36, 0.26, 0.16);
@@ -1101,15 +1103,26 @@ export const DROPLET_MIRROR_FRAGMENT = /* glsl */ `
     vec3 spaceReflection = vec3(0.008, 0.010, 0.015);
     float solarWrap = max(0.0, dot(R, sunD));
     float solarSheen = safePow(solarWrap, 10.0);
-    float solarRidge = safePow(max(0.0, dot(N, sunD)), 2.4);
+    vec3 upperObsidian = vec3(0.012, 0.015, 0.022)
+      + dmStarfield(R, px) * 1.85
+      + galaxy * 2.1;
+    vec3 reflectedPlanet = uHasPlanetMap > 0.5 ? wrapPlanetTex : curvedPanorama;
+    vec3 jovianBands = vec3(
+      safePow(max(0.0, reflectedPlanet.r), 1.22),
+      safePow(max(0.0, reflectedPlanet.g), 1.22),
+      safePow(max(0.0, reflectedPlanet.b), 1.22)
+    ) * 1.45;
+    vec3 lowerMirror = mix(reflectedPlanet, jovianBands, uHasPlanetMap > 0.5 ? 0.62 : 0.20);
+    float upperMirrorHemisphere = smoothstep(0.02, 0.14, R.y);
+    float lowerCurvedFlank = 1.0 - smoothstep(-0.12, 0.16, R.y);
     vec3 mercuryBase = vec3(0.018, 0.018, 0.019);
     mercuryBase = spaceReflection;
-    mercuryBase += studioHorizon * curvedFresnel * (0.36 + 0.64 * bellyMask);
-    mercuryBase += curvedPanorama * bellyMask * (0.52 + 0.52 * solarRidge);
+    mercuryBase += upperObsidian * upperMirrorHemisphere;
+    mercuryBase += lowerMirror * lowerCurvedFlank * (0.44 + 0.56 * bellyMask);
     mercuryBase += planetBounceTint * planetBroadBounce * 0.56;
     mercuryBase += vec3(0.58, 0.57, 0.54) * solarSheen * (0.57 + 0.45 * (1.0 - ndv));
 
-    vec3 refl = mercuryBase + galaxy * 1.52 + dmStarfield(R, px);
+    vec3 refl = mercuryBase;
 
     // 3. Glossy Curved-Mirror Reflection of Jupiter / Earth (vivid chrome-mirrored planet, never matte brown or bluish)
     float planetCoverage = 0.0;

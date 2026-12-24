@@ -30,9 +30,22 @@ export function emitSolarLabels(
   const ui = UI_STRINGS[state.locale];
   const selectedId = state.selectedSolarBody;
   const isReal = state.solarEra === "real-2026";
-  const quietLanding = state.hudCollapsed && !state.showSolarOrbits;
+  // Quiet Story mode (collapsed Console) keeps only major planets, light wave, and any explicitly selected body
+  const quietLanding = state.hudCollapsed;
   const formatDecimal = (value: number) =>
     state.locale === "ru" ? value.toFixed(1).replace(".", ",") : value.toFixed(1);
+  const avoidLabelCollision = (x: number, y: number, visible: boolean) => {
+    let labelY = y;
+    if (visible) {
+      for (const other of labelsOut) {
+        if (other.visible && Math.abs(other.x - x) < 92 && Math.abs(other.y - labelY) < 26) {
+          labelY += labelY > 540 ? -28 : 28;
+          break;
+        }
+      }
+    }
+    return labelY;
+  };
 
   // Detect close-up inspection of a planet or the Sun so distant background labels never stamp across its face
   let isPlanetCloseup = false;
@@ -96,27 +109,16 @@ export function emitSolarLabels(
     });
   }
 
-  if (!quietLanding && isReal && state.orbitals) {
+  if (isReal && state.orbitals) {
     for (const p of state.orbitals.deepSpace) {
-      if (isPlanetCloseup && selectedId !== p.id) continue;
+      if (quietLanding && selectedId !== p.id) continue;
+      if (!quietLanding && isPlanetCloseup && selectedId !== p.id) continue;
       const m = satellites.deepSpaceMarkers.get(p.id);
       if (!m || !isObjectTreeVisible(m)) continue;
       tmpPos.copy(m.position);
       tmpPos.y += 0.24 * m.scale.y;
       const scr = ctx.projectToScreen(tmpPos);
-      let labelY = scr.y;
-      if (scr.visible) {
-        for (const other of labelsOut) {
-          if (
-            other.visible &&
-            Math.abs(other.x - scr.x) < 92 &&
-            Math.abs(other.y - scr.y) < 26
-          ) {
-            labelY += scr.y > 540 ? -28 : 28;
-            break;
-          }
-        }
-      }
+      const labelY = avoidLabelCollision(scr.x, scr.y, scr.visible);
       labelsOut.push({
         id: `ds-${p.id}`,
         text:
@@ -146,16 +148,18 @@ export function emitSolarLabels(
       });
     }
     for (const [cid, comet] of planets.cometGroups.entries()) {
-      if (isPlanetCloseup && cid !== selectedId) continue;
+      if (quietLanding && cid !== selectedId) continue;
+      if (!quietLanding && isPlanetCloseup && cid !== selectedId) continue;
       if (cid !== selectedId && cid !== "halley") continue;
       tmpPos.copy(comet.root.position);
       tmpPos.y += state.solarPhysicalScale ? 0.025 : 0.18;
       const scr = ctx.projectToScreen(tmpPos);
+      const labelY = avoidLabelCollision(scr.x, scr.y, scr.visible);
       labelsOut.push({
         id: `comet-${cid}`,
         text: ui.solarBodyNames[cid as keyof typeof ui.solarBodyNames] ?? cid,
         x: scr.x,
-        y: scr.y,
+        y: labelY,
         visible: scr.visible,
         accent: selectedId === cid,
       });
@@ -200,49 +204,52 @@ export function emitSolarLabels(
         });
       }
     }
-  } else if (!quietLanding && state.solarEra === "crisis-deterrence" && eras) {
-    if (eras.staircaseProbe) {
+  } else if (state.solarEra === "crisis-deterrence" && eras) {
+    if (eras.staircaseProbe && (!quietLanding || selectedId === "staircase-probe")) {
       tmpPos.copy(eras.staircaseProbe.position);
       tmpPos.y += state.solarPhysicalScale ? 0.04 : 0.34;
       const scr = ctx.projectToScreen(tmpPos);
+      const labelY = avoidLabelCollision(scr.x, scr.y, scr.visible);
       labelsOut.push({
         id: "era-staircase",
         text: ui.sceneLabels.staircaseProbe,
         x: scr.x,
-        y: scr.y,
+        y: labelY,
         visible: scr.visible,
         accent: selectedId === "staircase-probe",
       });
     }
 
-    if (eras.gravityBlueSpace) {
+    if (eras.gravityBlueSpace && (!quietLanding || selectedId === "gravity-bluespace")) {
       tmpPos.copy(eras.gravityBlueSpace.position);
       tmpPos.y += state.solarPhysicalScale ? 0.04 : 0.34;
       const scrGb = ctx.projectToScreen(tmpPos);
+      const labelY = avoidLabelCollision(scrGb.x, scrGb.y, scrGb.visible);
       labelsOut.push({
         id: "era-gravity-bluespace",
         text: ui.sceneLabels.gravityBluespaceShort,
         x: scrGb.x,
-        y: scrGb.y,
+        y: labelY,
         visible: scrGb.visible,
         accent: selectedId === "gravity-bluespace",
       });
     }
 
-    if (eras.crisisDoomsdayFleet) {
+    if (eras.crisisDoomsdayFleet && (!quietLanding || selectedId === "doomsday-fleet")) {
       tmpPos.copy(eras.crisisDoomsdayFleet.position);
       tmpPos.y += state.solarPhysicalScale ? 0.025 : 0.28;
       const scrDf = ctx.projectToScreen(tmpPos);
+      const labelY = avoidLabelCollision(scrDf.x, scrDf.y, scrDf.visible);
       labelsOut.push({
         id: "era-doomsday-fleet",
         text: ui.sceneLabels.doomsdayFleet,
         x: scrDf.x,
-        y: scrDf.y,
+        y: labelY,
         visible: scrDf.visible,
         accent: selectedId === "doomsday-fleet",
       });
     }
-  } else if (!quietLanding && state.solarEra === "bunker-era" && eras) {
+  } else if (state.solarEra === "bunker-era" && eras) {
     for (const [id, root, lbl] of [
       ["bunker-jupiter", eras.bunkerJupiterRoot, ui.sceneLabels.bunkerJupiter],
       ["halo-city", eras.haloCityRoot, ui.sceneLabels.haloCity],
@@ -250,34 +257,37 @@ export function emitSolarLabels(
       ["bunker-uranus", eras.bunkerUranusRoot, ui.sceneLabels.bunkerUranus],
       ["bunker-neptune", eras.bunkerNeptuneRoot, ui.sceneLabels.bunkerNeptune],
     ] as const) {
+      if (quietLanding && selectedId !== id) continue;
       tmpPos.copy(root.position);
       tmpPos.y += state.solarPhysicalScale ? 0.032 : 0.32;
       const scrB = ctx.projectToScreen(tmpPos);
+      const labelY = avoidLabelCollision(scrB.x, scrB.y, scrB.visible);
       labelsOut.push({
         id: `era-${id}`,
         text: lbl,
         x: scrB.x,
-        y: scrB.y,
+        y: labelY,
         visible: scrB.visible,
         accent: selectedId === id,
       });
     }
   }
 
-  if (quietLanding) return;
   for (const sc of state.spacecraft) {
+    if (quietLanding && selectedId !== sc.id) continue;
     const marker = satellites.spacecraftMarkers.get(sc.id);
     if (!marker || !marker.visible) continue;
     const prop = propagateDeepSpaceProbe(sc, solarYears);
     tmpPos.copy(marker.position);
     tmpPos.y += 0.32 * marker.scale.y;
     const scr = ctx.projectToScreen(tmpPos);
+    const labelY = avoidLabelCollision(scr.x, scr.y, scr.visible);
     labelsOut.push({
       id: `sc-${sc.id}`,
       text: sc.name[state.locale],
       subtext: `${formatDecimal(prop.distanceAu)} ${ui.units.au}`,
       x: scr.x,
-      y: scr.y,
+      y: labelY,
       visible: scr.visible,
       accent: selectedId === sc.id,
     });

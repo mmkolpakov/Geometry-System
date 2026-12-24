@@ -172,7 +172,7 @@ export function QuietStoryOverlay({
             </button>
           </div>
 
-          <div className="min-w-0 break-words rounded-lg bg-canvas/45 px-2.5 py-1 text-center font-mono-tabular text-[12px] leading-relaxed text-[#eef2f7] drop-shadow-[0_1px_6px_rgba(4,6,10,0.98)] backdrop-blur-[2px] sm:bg-transparent sm:px-0 sm:py-0 sm:text-right sm:text-[13px] sm:backdrop-blur-none">
+          <div className="min-w-0 break-words rounded-lg bg-canvas/55 px-3 py-1.5 text-center font-mono-tabular text-[12px] leading-relaxed text-[#f1f5f9] drop-shadow-[0_1px_6px_rgba(4,6,10,0.98)] backdrop-blur-[3px] border border-white/8 sm:text-right sm:text-[13px]">
             <div className="hidden sm:block">
               {manifest.entryMetaTop[locale]}
             </div>
