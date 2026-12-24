@@ -92,38 +92,45 @@ export const MOON_SURFACE_FRAGMENT = /* glsl */ `
   ${GLSL_HAPKE_REGOLITH}
 
   void main() {
-    vec3 N = safeNormalize(vWorldNormal, vec3(0.0, 1.0, 0.0));
+    vec3 geoN = safeNormalize(vWorldNormal, vec3(0.0, 1.0, 0.0));
+    vec3 N = geoN;
     if (uHasNormal > 0.5) {
       vec3 mapN = texture2D(uNormalMap, vUv).xyz * 2.0 - 1.0;
-      mapN.xy *= 0.65;
+      mapN.xy *= 1.32;
+      mapN.z = max(mapN.z, 0.25);
       vec3 q1 = dFdx(vWorldPos);
       vec3 q2 = dFdy(vWorldPos);
       vec2 st1 = dFdx(vUv);
       vec2 st2 = dFdy(vUv);
       vec3 T = q1 * st2.t - q2 * st1.t;
+      // Gram-Schmidt orthonormalize T against geoN so perturbed crater normals stay well-conditioned
+      T = T - geoN * dot(geoN, T);
       float tLen = length(T);
       if (tLen > 1e-6) {
         T /= tLen;
-        vec3 B = safeNormalize(cross(N, T), vec3(0.0, 0.0, 1.0));
-        N = safeNormalize(T * mapN.x + B * mapN.y + N * mapN.z, N);
+        vec3 B = safeNormalize(cross(geoN, T), vec3(0.0, 0.0, 1.0));
+        N = safeNormalize(T * mapN.x + B * mapN.y + geoN * mapN.z, geoN);
       }
     }
 
     vec3 L = safeNormalize(uSunWorldPos - vWorldPos, vec3(1.0, 0.0, 0.0));
     vec3 V = safeNormalize(cameraPosition - vWorldPos, vec3(0.0, 0.0, 1.0));
-    float ndl = max(0.0, dot(N, L));
+    // Gate perturbed crater ndl by geometric terminator horizon to avoid dark back-facing speckle
+    float geoHorizon = smoothstep(-0.08, 0.06, dot(geoN, L));
+    float ndl = max(0.0, dot(N, L)) * geoHorizon;
     float ndv = clamp(dot(N, V), 0.0, 1.0);
 
     // Analytical parent-planet umbra & penumbra shadow
     float eclipse = computeSphereEclipse(vWorldPos, uSunWorldPos, uSunRadius, uOccluderPos, uOccluderRadius);
     float sunVis = 1.0 - eclipse;
 
-    vec3 albedo = texture2D(uMap, vUv).rgb * uTint;
-    // Hapke regolith Lommel-Seeliger BRDF + shadow-hiding opposition surge (SHOE)
+    vec3 rawAlbedo = texture2D(uMap, vUv).rgb * uTint;
+    vec3 albedo = pow(max(rawAlbedo, vec3(1e-4)), vec3(1.14)) * 1.12;
+    // Hapke regolith Lommel-Seeliger BRDF + crisp Apollo-grade terminator crater contrast
     float ls = ndl > 0.0 ? (2.0 * ndl) / (ndl + max(0.08, ndv)) : 0.0;
     float shoe = hapkeOppositionSurge(dot(L, V), 0.62, 0.085);
-    float regolithLit = mix(ndl, ls, 0.52) * (1.0 + 0.36 * shoe);
-    vec3 directCol = albedo * regolithLit * sunVis * 1.22;
+    float regolithLit = mix(ndl, ls, 0.34) * (1.0 + 0.34 * shoe);
+    vec3 directCol = albedo * regolithLit * sunVis * 1.26;
 
     // Rayleigh-scattered copper-red Blood Moon refraction glow inside Earth's umbra
     vec3 bloodGlow = vec3(0.0);
@@ -503,9 +510,17 @@ export const EARTH_SURFACE_FRAGMENT = /* glsl */ `
     float moonEclipse = computeSphereEclipse(vWorldPos, uSunWorldPos, uSunRadius, uMoonWorldPos, uMoonRadius);
     float sunVis = 1.0 - moonEclipse * 0.92;
 
-    // Soft film-grade day/night terminator + Hillaire (2020) spherical-shell transmittance & multi-scattered twilight scatter
+    // Soft film-grade day/night terminator + DPR-invariant texel-space sunward continental micro-relief + Hillaire (2020) transmittance
+    vec2 topoStep = vec2(dot(T, L), dot(B, L)) * 0.0014;
+    vec3 daySunSample = texture2D(uDayMap, vec2(fract(vUv.x + topoStep.x), clamp(vUv.y + topoStep.y, 0.001, 0.999))).rgb;
+    float chromaBSun = (daySunSample.b - max(daySunSample.r, daySunSample.g) * 0.88) / (daySunSample.b + daySunSample.g + daySunSample.r + 0.025);
+    float oceanSun = smoothstep(0.12, 0.28, chromaBSun);
+    float interiorLand = (1.0 - ocean) * (1.0 - oceanSun);
+    float landLuma = dot(dayAlbedo, vec3(0.299, 0.587, 0.114));
+    float landLumaSun = dot(daySunSample, vec3(0.299, 0.587, 0.114));
+    float topoBump = clamp(1.0 + (landLuma - landLumaSun) * 2.1 * interiorLand, 0.82, 1.22);
     float dayMask = smoothstep(-0.16, 0.20, ndl);
-    float direct = max(0.0, ndl) * (1.0 - cloudShadow * 0.58) * sunVis;
+    float direct = max(0.0, ndl) * topoBump * (1.0 - cloudShadow * 0.52) * sunVis;
     vec3 sunTrans = sampleHillaireTrans(uAtmoTransLut, ndl, 0.03);
     vec3 atmoMsBounce = sampleHillaireMs(uAtmoMsLut, ndl, 0.04);
     float dTw = (ndl - 0.01) * 5.2;
@@ -583,7 +598,13 @@ export const EARTH_CLOUDS_FRAGMENT = /* glsl */ `
     vec3 L = safeNormalize(uSunWorldPos - vWorldPos, vec3(1.0, 0.0, 0.0));
     vec3 V = safeNormalize(cameraPosition - vWorldPos, vec3(0.0, 0.0, 1.0));
     float ndl = dot(N, L);
+    // Compute sunward tangent offset & sample BOTH cloud taps before any non-uniform discard (zero GLSL ES derivative UB)
+    vec3 T = cross(vec3(0.0, 1.0, 0.0), N);
+    T = length(T) < 1e-4 ? vec3(1.0, 0.0, 0.0) : normalize(T);
+    vec3 B = cross(N, T);
+    vec2 sunStep = vec2(dot(T, L), dot(B, L)) * 0.0052;
     float cRaw = texture2D(uCloudMap, vUv).a;
+    float cSun = texture2D(uCloudMap, vUv + sunStep).a;
     if (cRaw < 0.02) discard;
 
     // Multi-octave wispy trade-wind cumulus & cyclone filament breakup (reveals crisp continents & cobalt seas beneath)
@@ -591,15 +612,10 @@ export const EARTH_CLOUDS_FRAGMENT = /* glsl */ `
       0.50 * noise2(vUv * vec2(84.0, 42.0)) +
       0.32 * noise2(vUv * vec2(196.0, 98.0) + vec2(4.3, 1.9)) +
       0.18 * noise2(vUv * vec2(420.0, 210.0) - vec2(2.1, 3.7));
-    float c = smoothstep(0.30, 0.86, cRaw * (0.42 + 0.98 * detail));
+    float c = smoothstep(0.18, 0.82, cRaw * (0.40 + 1.04 * detail));
     if (c < 0.02) discard;
 
     // 2-scale tangent sunward self-shadowing so macro storm fronts & cumulus towers show volumetric 3D relief
-    vec3 T = cross(vec3(0.0, 1.0, 0.0), N);
-    T = length(T) < 1e-4 ? vec3(1.0, 0.0, 0.0) : normalize(T);
-    vec3 B = cross(N, T);
-    vec2 sunStep = vec2(dot(T, L), dot(B, L)) * 0.0052;
-    float cSun = texture2D(uCloudMap, vUv + sunStep).a;
     float detailSun =
       0.62 * noise2((vUv + sunStep * 0.65) * vec2(84.0, 42.0)) +
       0.38 * noise2((vUv + sunStep * 0.65) * vec2(196.0, 98.0) + vec2(4.3, 1.9));

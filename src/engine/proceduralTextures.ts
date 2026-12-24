@@ -185,17 +185,88 @@ export function createEarthCloudsTexture(
   const w = isSoftware ? 512 : 1024;
   const h = isSoftware ? 256 : 512;
   const data = new Uint8Array(w * h * 4);
+  // 4 seeded mid-latitude extratropical cyclones stored in a flat typed buffer (zero per-pixel iterator allocation):
+  // stride 6 = [cu, cv, rad, dir, invRadSq, cutoffSq]
+  const cycloneBuf = new Float64Array([
+    0.14, 0.26, 0.11, 1, 1 / (0.11 * 0.11), 0.11 * 0.11 * 4.5,
+    0.62, 0.24, 0.10, 1, 1 / (0.10 * 0.10), 0.10 * 0.10 * 4.5,
+    0.36, 0.74, 0.12, -1, 1 / (0.12 * 0.12), 0.12 * 0.12 * 4.5,
+    0.84, 0.72, 0.11, -1, 1 / (0.11 * 0.11), 0.11 * 0.11 * 4.5,
+  ]);
+  const cycloneLen = cycloneBuf.length;
+
   for (let y = 0; y < h; y++) {
-    const v = y / h;
+    const v = (y + 0.5) / h;
+    const latDeg = (v - 0.5) * 180;
+    const absLat = Math.abs(latDeg);
     const latMask = Math.sin(v * Math.PI);
+    // Meteorological Hadley circulation bands: ITCZ equatorial belt + mid-latitude Rossby storm tracks (~46 deg) + drier subtropics (~23 deg)
+    const itcz = Math.exp(-Math.pow(absLat / 9.5, 2));
+    const stormTrack = Math.exp(-Math.pow((absLat - 46) / 15.5, 2));
+    const polarFront = Math.exp(-Math.pow((absLat - 68) / 13, 2));
+    const subtropDry = Math.exp(-Math.pow((absLat - 23) / 9.5, 2));
+    const bandWeight = Math.max(0.22, 0.44 + 0.56 * itcz + 0.72 * stormTrack + 0.34 * polarFront - 0.28 * subtropDry);
+    // Smooth Coriolis parameter f ∝ sin(φ) — zero discontinuity across the equator (lat = 0°)
+    const coriolisSmooth = Math.sin((latDeg * Math.PI) / 180);
+
     for (let x = 0; x < w; x++) {
       const u = x / w;
-      const swirl = tileFbm(u + Math.sin(v * Math.PI * 3) * 0.085, v, 6, 4, 307);
-      const wisps = tileNoise(u, v, 18, 409);
+      // Local polar swirl around extratropical cyclone centers with C1-smooth radial window (zero branch jump)
+      let swirlU = 0;
+      let swirlV = 0;
+      let cycloneBoost = 0;
+      for (let c = 0; c < cycloneLen; c += 6) {
+        const cu = cycloneBuf[c];
+        const cv = cycloneBuf[c + 1];
+        const rad = cycloneBuf[c + 2];
+        const dir = cycloneBuf[c + 3];
+        const invR = cycloneBuf[c + 4];
+        const cutoffSq = cycloneBuf[c + 5];
+        let du = u - cu;
+        if (du > 0.5) du -= 1;
+        else if (du < -0.5) du += 1;
+        const dv = (v - cv) * 0.55;
+        const distSq = du * du + dv * dv;
+        if (distSq < cutoffSq) {
+          const wWin = 1 - distSq / cutoffSq;
+          const smoothWin = wWin * wWin;
+          const falloff = Math.exp(-distSq * invR * 1.15) * smoothWin;
+          const ang = falloff * 2.35 * dir;
+          const s = Math.sin(ang);
+          const cs = Math.cos(ang) - 1;
+          swirlU += (du * cs - dv * s) * 0.85;
+          swirlV += (du * s + dv * cs) * 0.65;
+          const rNorm = Math.sqrt(distSq) / rad;
+          cycloneBoost = Math.max(cycloneBoost, falloff * Math.min(1, rNorm * 2.4) * 0.24);
+        }
+      }
+
+      // Multi-scale domain-warped turbulent curl + trade-wind zonal shear.
+      // tileFbm/tileNoise are periodic across all real (u, v); damping vertical warp by latMask avoids polar flattening/clamping.
+      const warpA = tileFbm(u, v, 5, 3, 211) - 0.5;
+      const warpB = tileFbm(u + 0.37, v + 0.19, 8, 3, 307) - 0.5;
+      const uWarped = u + swirlU + warpA * (0.09 + 0.14 * coriolisSmooth);
+      const vWarped = v + (swirlV + warpB * 0.10) * latMask;
+
+      const fronts = tileFbm(uWarped, vWarped, 7, 4, 353);
+      const cumulus = tileFbm(uWarped, vWarped, 19, 3, 409);
+      const cells = tileNoise(uWarped + warpB * 0.06, vWarped, 38, 613);
+      // Feathered ridged filaments break solid blobs into realistic marine stratocumulus & cirrus wisps
+      const wisps = 1.0 - Math.abs(tileNoise(u + warpA * 0.22, v + warpB * 0.08 * latMask, 28, 739) * 2 - 1);
+
+      const synoptic =
+        0.5 +
+        (fronts - 0.5) * 1.68 +
+        (cumulus - 0.5) * 1.08 +
+        (cells - 0.5) * 0.42 +
+        (wisps - 0.5) * 0.26 +
+        cycloneBoost;
       const density =
-        Math.max(0, (swirl * 0.72 + wisps * 0.28 - 0.43) * 2.4) *
-        (0.42 + 0.58 * latMask);
-      const val = Math.min(245, Math.round(density * 240));
+        Math.max(0, (synoptic - 0.47) * 2.05) *
+        bandWeight *
+        (0.38 + 0.62 * latMask);
+      // Soft feathering curve keeps thin translucent wisps while capping dense storm cores cleanly
+      const val = Math.min(248, Math.round(Math.pow(Math.min(1.0, density), 0.94) * 248));
       const idx = (y * w + x) * 4;
       data[idx] = 255;
       data[idx + 1] = 255;
@@ -203,12 +274,15 @@ export function createEarthCloudsTexture(
       data[idx + 3] = val;
     }
   }
-  return configureRepeatTexture(
+  const tex = configureRepeatTexture(
     new THREE.DataTexture(data, w, h, THREE.RGBAFormat),
     1,
     1,
     Math.min(4, maxAnisotropy),
   );
+  // Equirectangular latitude wraps horizontally (RepeatWrapping) but clamps vertically at poles (never blends N-pole into S-pole)
+  tex.wrapT = THREE.ClampToEdgeWrapping;
+  return tex;
 }
 
 /**
