@@ -113,7 +113,7 @@ export function HudInspector({
       data-hud-role="inspector"
       data-testid="observatory-inspector"
       aria-label={tomokoUi.controlsHeading}
-      className="obs-panel pointer-events-auto flex max-h-[50dvh] w-full min-w-0 max-w-full flex-col overflow-hidden rounded-[2px] border-cyan-bright/25 p-3 text-ink-primary md:max-h-full md:w-[356px] md:p-3.5"
+      className="obs-panel pointer-events-auto flex max-h-[46dvh] w-full min-w-0 max-w-full flex-col overflow-hidden rounded-[2px] border-cyan-bright/25 p-3 text-ink-primary md:max-h-full md:w-[356px]"
     >
       {/* Control Deck Header */}
       <div className="flex shrink-0 items-start justify-between gap-2">
@@ -133,7 +133,7 @@ export function HudInspector({
           {currentAct.id === "red-coast" && !isCanonicalSolar ? (
             <div
               data-testid="quick-story-beats"
-              className="mt-1.5 flex flex-nowrap gap-1 overflow-x-auto pb-0.5 max-sm:pr-6 max-sm:[mask-image:linear-gradient(to_right,black_calc(100%_-_24px),transparent)] sm:flex-wrap sm:overflow-visible"
+              className="mt-1.5 flex min-h-0 flex-nowrap gap-1 overflow-x-auto pb-0.5 max-sm:pr-6 max-sm:[mask-image:linear-gradient(to_right,black_calc(100%_-_24px),transparent)] sm:flex-wrap sm:overflow-visible"
             >
               {starSystemQuickJumps.map((jump) => (
                 <button
@@ -145,7 +145,7 @@ export function HudInspector({
                     requestFlyToSelected();
                     onPulseSound("chime");
                   }}
-                  className="min-h-[38px] rounded-md border border-white/14 bg-white/6 px-2 text-xs font-medium whitespace-nowrap text-ink-primary transition hover:border-amber/55 hover:bg-amber/15 hover:text-amber-bright"
+                  className="min-h-[38px] rounded-md border border-white/14 bg-white/6 px-2 text-xs font-medium whitespace-nowrap text-ink-primary transition hover:border-amber/55 hover:bg-amber/15 hover:text-amber-bright [@media(pointer:fine)]:md:min-h-[32px]"
                 >
                   {jump.label}
                 </button>
@@ -154,7 +154,7 @@ export function HudInspector({
           ) : SCENE_CONTRACTS[currentAct.id]?.storyBeats.length ? (
             <div
               data-testid="quick-story-beats"
-              className="mt-1.5 flex flex-nowrap gap-1 overflow-x-auto pb-0.5 max-sm:pr-6 max-sm:[mask-image:linear-gradient(to_right,black_calc(100%_-_24px),transparent)] sm:flex-wrap sm:overflow-visible"
+              className="mt-1.5 flex min-h-0 flex-nowrap gap-1 overflow-x-auto pb-0.5 max-sm:pr-6 max-sm:[mask-image:linear-gradient(to_right,black_calc(100%_-_24px),transparent)] sm:flex-wrap sm:overflow-visible"
             >
               {SCENE_CONTRACTS[currentAct.id].storyBeats.map((beat) => (
                 <button
@@ -177,7 +177,7 @@ export function HudInspector({
                     }
                     onPulseSound("chime");
                   }}
-                  className="min-h-[38px] rounded-md border border-white/14 bg-white/6 px-2 text-xs font-medium whitespace-nowrap text-ink-primary transition hover:border-amber/55 hover:bg-amber/15 hover:text-amber-bright"
+                  className="min-h-[38px] rounded-md border border-white/14 bg-white/6 px-2 text-xs font-medium whitespace-nowrap text-ink-primary transition hover:border-amber/55 hover:bg-amber/15 hover:text-amber-bright [@media(pointer:fine)]:md:min-h-[32px]"
                 >
                   {beat.label[locale]}
                 </button>
@@ -202,7 +202,7 @@ export function HudInspector({
       <div
         id="hud-panel-controls"
         data-hud-section="controls"
-        className="obs-controls obs-scroll mt-2.5 min-h-0 flex-initial md:flex-1 overflow-y-auto overscroll-contain border-t border-white/10 pt-2.5 pr-1"
+        className="obs-controls obs-scroll mt-1.5 min-h-0 flex-initial md:flex-1 pb-2 overflow-y-auto overscroll-contain border-t border-white/10 pt-1.5 pr-1"
       >
         <div className="mb-2 hidden items-center justify-between gap-2 text-xs font-semibold tracking-wider uppercase text-ink-muted md:flex">
           <span>{ui.controlsSectionTitle}</span>

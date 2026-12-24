@@ -409,6 +409,7 @@ export const EN_STRINGS: UIStringsSchema = {
     jwstShort: "JWST (L2)",
     starmanShort: "Starman",
     europaClipperShort: "Europa Clipper",
+    dropletProbe: "Droplet · strong-force probe",
     staircaseProbe: "Staircase Probe",
     gravityBluespaceShort: "Gravity / Blue Space",
     bunkerJupiter: "Jupiter Bunkers",

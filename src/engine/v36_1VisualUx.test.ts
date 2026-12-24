@@ -28,7 +28,7 @@ describe("v36.1.0 visual and UX regressions", () => {
 
   it("keeps the droplet glint safe and sunlit-only", () => {
     expect(cosmosSrc).toContain(
-      "safePow(max(0.0, dot(N, H)), 260.0) * 1.45",
+      "safePow(max(0.0, dot(N, H)), 320.0) * 1.70",
     );
     expect(cosmosSrc).toContain(
       "vec3(1.0, 0.95, 0.86) * safePow(1.0 - ndv, 5.0) * sunWrap * sunWrap * 0.34",

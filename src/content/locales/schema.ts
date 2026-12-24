@@ -378,6 +378,7 @@ export interface UIStringsSchema {
     sunEarthOrigin: string;
     pocketEcoSphere: string;
     doomsdayFleet: string;
+    dropletProbe: string;
     clockFar: string;
     clockHorizon: string;
     holonomyDefect: string;

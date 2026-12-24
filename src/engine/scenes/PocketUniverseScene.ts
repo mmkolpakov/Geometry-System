@@ -97,6 +97,21 @@ function pastoralTerrainY(x: number, z: number): number {
   return baseH * (1 - smoothBlend) + (rolling * (1 - 0.60 * behindGateDip) - 0.03) * smoothBlend;
 }
 
+/** Integer-harmonic distant valley ridge heights (C^infinity periodic across +-pi azimuth). */
+export function evaluatePastoralRidgeHeights(angleRad: number): {
+  farHeight: number;
+  nearHeight: number;
+} {
+  const ridgeNoiseA =
+    0.5 + 0.5 * Math.sin(angleRad * 3.0 + Math.sin(angleRad * 2.0) * 1.4);
+  const ridgeNoiseB =
+    0.5 + 0.5 * Math.sin(angleRad * 5.0 + 1.4 + Math.sin(angleRad * 3.0) * 1.1);
+  return {
+    farHeight: 0.018 + ridgeNoiseA * 0.034,
+    nearHeight: 0.010 + ridgeNoiseB * 0.020,
+  };
+}
+
 const PASTORAL_SKY_VERTEX = /* glsl */ `
   varying vec3 vWorldDir;
   void main() {
@@ -169,6 +184,24 @@ const PASTORAL_SKY_FRAGMENT = /* glsl */ `
     float horizonBand = exp(-abs(elev) * 10.5);
     sky += lutMsBounce * (1.10 + 1.85 * horizonBand) * smoothstep(-0.05, 0.25, elev);
     sky = mix(sky, vec3(0.46, 0.24, 0.18), horizonBand * 0.22);
+
+    // Integer-harmonic distant ridges (strictly 2pi-periodic across atan +-pi seam) fading cleanly to 0 at elev <= 0.
+    float horizonAngle = atan(dir.z, dir.x);
+    float ridgeNoiseA = 0.5 + 0.5 * sin(horizonAngle * 3.0 + sin(horizonAngle * 2.0) * 1.4);
+    float ridgeNoiseB = 0.5 + 0.5 * sin(horizonAngle * 5.0 + 1.4 + sin(horizonAngle * 3.0) * 1.1);
+    float ridgeHeightA = 0.018 + ridgeNoiseA * 0.034;
+    float ridgeHeightB = 0.010 + ridgeNoiseB * 0.020;
+    float aboveHorizon = smoothstep(0.0, 0.014, elev);
+    float ridgeBandA = (1.0 - smoothstep(ridgeHeightA, ridgeHeightA + 0.018, max(elev, 0.0)))
+      * (1.0 - smoothstep(0.0, 0.085, max(elev, 0.0)))
+      * aboveHorizon;
+    float ridgeBandB = (1.0 - smoothstep(ridgeHeightB, ridgeHeightB + 0.014, max(elev, 0.0)))
+      * (1.0 - smoothstep(0.0, 0.060, max(elev, 0.0)))
+      * aboveHorizon;
+    vec3 ridgeFar = mix(vec3(0.24, 0.16, 0.22), vec3(0.46, 0.26, 0.22), uRecollapse);
+    vec3 ridgeNear = mix(vec3(0.14, 0.11, 0.17), vec3(0.36, 0.20, 0.19), uRecollapse);
+    sky = mix(sky, ridgeFar, ridgeBandA * 0.48);
+    sky = mix(sky, ridgeNear, ridgeBandB * 0.62);
 
     // Soft layered cumulus wisps projected onto upper sky dome
     if (elev > 0.02) {
@@ -497,8 +530,9 @@ ${OAK_TREES_GLSL}
 
     float fd = dist * uFogDensity * (1.0 + 0.50 * horizon + 0.40 * radialNorm);
     float fogFactor = 1.0 - exp(-(fd * fd));
-    float edgeFade = smoothstep(7.5, 20.0, vRadial);
-    col = mix(col, atmosphere, clamp(max(fogFactor, edgeFade), 0.0, 1.0));
+    float edgeFade = smoothstep(4.8, 16.5, vRadial);
+    vec3 valleyMist = mix(atmosphere, vec3(0.48, 0.27, 0.20), 0.16 * horizon);
+    col = mix(col, valleyMist, clamp(max(fogFactor, edgeFade), 0.0, 1.0));
     gl_FragColor = vec4(clamp(col, vec3(0.0), vec3(3.0)), 1.0);
   }
 `;

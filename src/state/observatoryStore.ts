@@ -827,7 +827,7 @@ export const useObservatoryStore = create<ObservatoryState>((set, get) => ({
   solarYears: SOLAR_ERA_DEFAULT_YEARS[urlInit.solarEra ?? DEFAULT_OBSERVATORY_PARAMS.solarEra],
   solarYearsRev: 0,
   solarPhysicalScale: urlInit.solarPhysicalScale ?? false,
-  showSolarOrbits: false,
+  showSolarOrbits: true,
   solarPlaying: true,
   solarSpeed: 12,
   selectedSolarBody: urlInit.selectedSolarBody ?? "earth",

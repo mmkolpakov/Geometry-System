@@ -255,7 +255,7 @@
   .obs-scroll {
     overscroll-behavior: contain;
     scrollbar-width: thin;
-    scrollbar-color: rgba(140, 170, 200, 0.35) transparent;
+    scrollbar-color: rgba(215, 173, 112, 0.62) transparent;
   }
 
   .obs-scroll::-webkit-scrollbar {
@@ -264,7 +264,7 @@
   }
 
   .obs-scroll::-webkit-scrollbar-thumb {
-    background: rgba(140, 170, 200, 0.35);
+    background: rgba(215, 173, 112, 0.62);
     border-radius: 999px;
   }
 

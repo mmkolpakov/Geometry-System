@@ -326,7 +326,7 @@ export function RedCoastControls({
                     const nextYears = SOLAR_ERA_DEFAULT_YEARS[nextEra];
                     setSolarTimeline(nextYears, nextEra, resolveEraFallbackBody(nextEra));
                   }}
-                  className={`min-h-[40px] rounded-lg px-2 py-1.5 text-xs transition ${
+                  className={`min-h-[40px] rounded-lg px-2 py-1.5 text-xs transition [@media(pointer:fine)]:md:min-h-[32px] ${
                     active
                       ? "bg-amber font-semibold text-canvas"
                       : "bg-white/6 text-ink-secondary hover:bg-white/12 hover:text-ink-primary"
@@ -451,7 +451,7 @@ export function RedCoastControls({
                     patch({ selectedSolarBody: item.target });
                     requestFlyToSelected();
                   }}
-                    className={`flex min-h-[40px] flex-auto whitespace-nowrap rounded-lg border px-2.5 py-1.5 text-center text-xs leading-snug font-medium text-ink-primary transition ${
+                    className={`flex min-h-[40px] flex-auto whitespace-nowrap rounded-lg border px-2.5 py-1.5 text-center text-xs leading-snug font-medium text-ink-primary transition [@media(pointer:fine)]:md:min-h-[32px] ${
                     selected
                       ? activeCls
                       : "border-white/12 bg-white/4 text-ink-secondary hover:border-white/25 hover:text-ink-primary"
@@ -557,7 +557,7 @@ export function RedCoastControls({
                 data-testid={`solar-frame-${fr.id}`}
                 aria-pressed={solarFramePreset === fr.id}
                 onClick={() => requestSolarFrame(fr.id)}
-                className={`min-h-[40px] min-w-0 rounded-lg border px-2 py-1 text-xs leading-snug font-medium text-ink-primary transition ${
+                className={`min-h-[40px] min-w-0 rounded-lg border px-2 py-1 text-xs leading-snug font-medium text-ink-primary transition [@media(pointer:fine)]:md:min-h-[32px] ${
                   solarFramePreset === fr.id
                     ? "border-cyan/60 bg-cyan/15 text-cyan-bright"
                     : "border-white/12 bg-white/4 text-ink-secondary hover:bg-white/10 hover:text-white"
@@ -598,7 +598,7 @@ export function RedCoastControls({
             <button
               type="button"
               onClick={() => requestFlyToSelected()}
-              className="min-h-[40px] shrink-0 rounded-lg border border-amber/40 bg-amber/12 px-2.5 py-1.5 text-xs font-medium text-amber-bright transition hover:bg-amber/22"
+              className="min-h-[40px] shrink-0 rounded-lg border border-amber/40 bg-amber/12 px-2.5 py-1.5 text-xs font-medium text-amber-bright transition hover:bg-amber/22 [@media(pointer:fine)]:md:min-h-[32px]"
             >
               {ui.flyTo}
             </button>
@@ -633,7 +633,7 @@ export function RedCoastControls({
                 type="button"
                 aria-pressed={Math.abs(solarSpeed - preset) < 0.25}
                 onClick={() => patch({ solarSpeed: preset })}
-                className={`min-h-[40px] flex-1 rounded-lg border px-2 py-1 text-xs font-mono-tabular text-ink-primary transition ${
+                className={`min-h-[40px] flex-1 rounded-lg border px-2 py-1 text-xs font-mono-tabular text-ink-primary transition [@media(pointer:fine)]:md:min-h-[32px] ${
                   Math.abs(solarSpeed - preset) < 0.25
                     ? "border-amber/60 bg-amber/15 text-amber-bright"
                     : "border-white/12 bg-white/4 text-ink-secondary hover:bg-white/10"

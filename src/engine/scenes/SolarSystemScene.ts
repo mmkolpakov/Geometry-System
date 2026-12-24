@@ -75,6 +75,15 @@ const SECONDARY_ORBIT_TARGET_IDS = new Set([
   "cassini",
 ]);
 
+export function getSolarPortraitFraming(
+  width: number,
+  height: number,
+): { targetOffsetY: number; distanceScale: number } | null {
+  const aspect = width / Math.max(1, height);
+  if (!Number.isFinite(aspect) || aspect >= 0.72) return null;
+  return { targetOffsetY: -0.22, distanceScale: 1.12 };
+}
+
 export class SolarSystemScene implements ISceneController {
   readonly actId = "red-coast" as const;
   readonly group = new THREE.Group();
@@ -327,6 +336,27 @@ export class SolarSystemScene implements ISceneController {
 
   onEnter(ctx: EngineContext, state: ObservatoryState): void {
     this.applyCameraScaleLimits(ctx, state.solarPhysicalScale);
+    const isDefaultOverview =
+      state.selectedSolarBody === "earth" && !state.solarFramePreset;
+    const portraitFraming = isDefaultOverview
+      ? getSolarPortraitFraming(
+          ctx.renderer.domElement.clientWidth,
+          ctx.renderer.domElement.clientHeight,
+        )
+      : null;
+    if (portraitFraming) {
+      this.tmpPos.set(...this.camera.target);
+      this.tmpPos.y += portraitFraming.targetOffsetY;
+      this.tmpCam.set(...this.camera.pos).sub(this.tmpPos);
+      const distance = this.tmpCam.length();
+      if (Number.isFinite(distance) && distance > 0) {
+        ctx.flyToPoint(
+          this.tmpPos.clone(),
+          distance * portraitFraming.distanceScale,
+          this.tmpCam.clone().normalize(),
+        );
+      }
+    }
     this.lastNearPlanetOrbits = false;
     this.syncActiveStarSystem(state);
     const selectedEntry = this.getActiveTargets().get(state.selectedSolarBody);

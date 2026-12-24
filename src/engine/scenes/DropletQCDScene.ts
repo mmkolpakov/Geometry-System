@@ -285,8 +285,16 @@ export class DropletQCDScene implements ISceneController {
       new THREE.Mesh(
         new THREE.SphereGeometry(10.8, 48, 32),
         createAtmosphereRimMaterial(
-          new THREE.Color(0.76, 0.68, 0.56),
-          0.28,
+          new THREE.Color(0.86, 0.78, 0.66),
+          0.36,
+          BATTLE_SUN_POS.clone(),
+        ),
+      ),
+      new THREE.Mesh(
+        new THREE.SphereGeometry(10.92, 48, 32),
+        createAtmosphereRimMaterial(
+          new THREE.Color(0.58, 0.72, 0.86),
+          0.12,
           BATTLE_SUN_POS.clone(),
         ),
       ),
@@ -1488,6 +1496,20 @@ export class DropletQCDScene implements ISceneController {
       u.uBreachIntensity2.value = THREE.MathUtils.clamp(this.breachLight2.intensity * 0.45, 0, 1);
 
       if (isBattle) {
+        this.tmpLeadPos.copy(this.tmpDropletPos);
+        this.tmpLeadPos.x -= 0.34;
+        this.tmpLeadPos.y += 0.48;
+        if (!this.isJupiterOccluded(this.tmpLeadPos)) {
+          const probeScr = ctx.projectToScreen(this.tmpLeadPos);
+          labelsOut.push({
+            id: "droplet-probe",
+            text: ui.sceneLabels.dropletProbe,
+            x: probeScr.x,
+            y: probeScr.y,
+            visible: probeScr.visible,
+            accent: true,
+          });
+        }
         const fleetScr = ctx.projectToScreen(this.attackWaypoints[3]);
         labelsOut.push({
           id: "droplet-fleet",

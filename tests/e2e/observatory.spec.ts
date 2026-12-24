@@ -118,13 +118,7 @@ test.describe("Ephemeris Observatory E2E (Trilogy + Sequel)", () => {
       )
       .toMatchObject({ hasIss: true, hasJwst: true, hasVoyager: true });
 
-    // v35.0.0: solar orbit lines start hidden at 0s and toggle cleanly
-    await expect(page.getByTestId("solar-orbits-toggle")).toHaveAttribute(
-      "aria-pressed",
-      "false",
-    );
-    await openConsoleAdvanced(page);
-    await page.getByTestId("solar-orbits-toggle").click();
+    // v36.6.0: solar orbit lines start visible at 0s and toggle cleanly off/on
     await expect(page.getByTestId("solar-orbits-toggle")).toHaveAttribute(
       "aria-pressed",
       "true",
@@ -134,6 +128,12 @@ test.describe("Ephemeris Observatory E2E (Trilogy + Sequel)", () => {
     await expect(page.getByTestId("solar-orbits-toggle")).toHaveAttribute(
       "aria-pressed",
       "false",
+    );
+    await openConsoleAdvanced(page);
+    await page.getByTestId("solar-orbits-toggle").click();
+    await expect(page.getByTestId("solar-orbits-toggle")).toHaveAttribute(
+      "aria-pressed",
+      "true",
     );
     await page.getByTestId("solar-scale-toggle").click();
     await expect(page.getByTestId("solar-scale-toggle")).toHaveAttribute(

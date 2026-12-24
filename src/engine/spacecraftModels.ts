@@ -546,11 +546,11 @@ export function buildDoomsdayFleet(
   const farDrives = new THREE.Points(
     driveGeo,
     new THREE.PointsMaterial({
-      size: driveTex ? 0.060 : 0.045,
+      size: driveTex ? 0.050 : 0.038,
       map: driveTex,
       vertexColors: true,
       transparent: true,
-      opacity: 0.52,
+      opacity: 0.42,
       alphaTest: 0.05,
       blending: THREE.AdditiveBlending,
       depthWrite: false,

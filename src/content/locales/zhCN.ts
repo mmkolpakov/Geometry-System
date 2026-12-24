@@ -415,6 +415,7 @@ export const ZH_CN_STRINGS: UIStringsSchema = {
     bunkerNeptune: "海王星掩体城",
     haloCity: "星环城（木星 L2）",
     doomsdayFleet: "地球舰队与水滴（木星）",
+    dropletProbe: "水滴 · 强相互作用探测器",
     calabiYau6D: "六个隐藏维度（卡拉比-丘）",
     cccAeonRings: "宇宙世代循环环（CCC）",
     droplet4DInterior: "水滴四维剖面",

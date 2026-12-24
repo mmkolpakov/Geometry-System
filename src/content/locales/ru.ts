@@ -416,6 +416,7 @@ export const RU_STRINGS: UIStringsSchema = {
     bunkerNeptune: "Города-бункеры (Нептун)",
     haloCity: "«Звёздное кольцо» (Юпитер L2)",
     doomsdayFleet: "Флот и Капля (Юпитер)",
+    dropletProbe: "Капля · сильное взаимодействие",
     calabiYau6D: "6 скрытых измерений (Калаби–Яу)",
     cccAeonRings: "Кольца циклов Вселенной (эоны)",
     droplet4DInterior: "4D-срез «Капли»",
