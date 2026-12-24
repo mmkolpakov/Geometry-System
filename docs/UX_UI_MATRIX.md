@@ -1,8 +1,8 @@
-# Ephemeris v36.8.0 — UX/UI Contract Matrix
+# Ephemeris v36.9.0 — UX/UI Contract Matrix
 
 Authoritative specification for HUD hierarchy, unified global controls, dual-audience clarity (Grade 8 intuition + MIPT/MIT quantitative rigor), localization, and responsive layout across all 10 acts.
 
-Release v36.8.0 aligns the year slider with the UTC epoch and restores 2026-12-14 when selecting 2026. At 360×740 and 390×844, verify 44px Tomoko, map and console targets, a single provenance row without JD, and no horizontal overflow. Check the Waterdrop’s amber mirror horizon and the Pocket 647 orb and gate labels against the alpine sunset. The Act 01 star-system selector uses a custom museum-chrome shell with an aligned Lucide chevron and no native operating-system arrow. Range controls use a 16px amber instrument dial with a dark inset border and hover scale. The third Act 01 story beat is labelled “Бункеры у Юпитера” in Russian, “Jupiter Bunkers” in English, and “木星掩体城” in Simplified Chinese. The Act 01 light pulse is a thin additive Fresnel wavefront, the Waterdrop opens above Jupiter’s sunlit limb, and the solar overview uses stronger radial shading with a brighter Saturn ring.
+Release v36.9.0 aligns the year slider with the UTC epoch and restores 2026-12-14 when selecting 2026. At 360×740 and 390×844, verify 44px Tomoko, map and console targets, a single provenance row without JD, and no horizontal overflow. Check the Waterdrop’s amber mirror horizon and the Pocket 647 orb and gate labels against the alpine sunset. The Act 01 star-system selector uses a custom museum-chrome shell with an aligned Lucide chevron and no native operating-system arrow. Range controls use a 16px amber instrument dial with a dark inset border and hover scale. The third Act 01 story beat is labelled “Бункеры у Юпитера” in Russian, “Jupiter Bunkers” in English, and “木星掩体城” in Simplified Chinese. The Act 01 light pulse is a thin additive Fresnel wavefront, the Waterdrop opens above Jupiter’s sunlit limb, and the solar overview uses stronger radial shading with a brighter Saturn ring.
 
 ## 1. Global HUD Ownership & Layout Architecture
 

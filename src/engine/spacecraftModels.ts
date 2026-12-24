@@ -484,12 +484,14 @@ export function buildDoomsdayFleet(
       const kind = classes[shipSlot];
       const pool = pools[kind];
       const i = positions[kind].length;
-      if (kind > 0) {
-        const stagger = computeFleetStaggerOffset(rank, ranks, shipSlot);
-        pos.x += stagger.dx;
-        pos.y += stagger.dy;
-        pos.z += stagger.dz;
-      }
+      // Apply the same small seeded organic break to every rank, including
+      // the near hulls. This softens oblique screen-space striping while the
+      // underlying rectangular wedge and deterministic sweep remain intact.
+      const stagger = computeFleetStaggerOffset(rank, ranks, shipSlot);
+      const nearScale = kind === 0 ? 0.58 : 1;
+      pos.x += stagger.dx * nearScale;
+      pos.y += stagger.dy * nearScale;
+      pos.z += stagger.dz * nearScale;
       positions[kind].push(pos);
       quats[kind].push(quat);
       dummy.position.copy(pos);

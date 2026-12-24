@@ -45,7 +45,7 @@ export const EN_STRINGS: UIStringsSchema = {
   scaleUnitLabel: "u",
   planetMoonsLabel: "Confirmed moons (IAU · Dec 2026)",
   ninesWord: "nines",
-  probeEpochBadge: "NASA JPL Horizons · Dec 14, 2026 · Voyager 1 >1 light-day (Nov 18) · Europa Clipper flyby (Dec 3)",
+  probeEpochBadge: "NASA JPL Horizons · 2026-12-14 · Voyager 1 >1 light-day (Nov 18) · Europa Clipper flyby (Dec 3)",
   voyagerOneLightDayBadge: "> 1 ld",
   photoidPresetSafeL1: "Survivable strike",
   photoidPresetUnbindL1: "Shatter the star",
@@ -206,7 +206,7 @@ export const EN_STRINGS: UIStringsSchema = {
   solarEras: {
     "real-2026": {
       short: "Present",
-      badge: "Reference JPL / NORAD · Dec 14, 2026",
+      badge: "Reference JPL / NORAD · 2026-12-14",
     },
     "crisis-deterrence": {
       short: "Crisis Era",

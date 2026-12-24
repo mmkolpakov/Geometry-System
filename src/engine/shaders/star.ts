@@ -320,11 +320,12 @@ export const WAVE_SHELL_FRAGMENT = /* glsl */ `
     float nearCamFade = smoothstep(0.6, 3.2, camDist);
     float ndv = clamp(abs(dot(safeNormalize(vNormal, vec3(0.0, 0.0, 1.0)), safeNormalize(vViewDir, vec3(0.0, 0.0, 1.0)))), 0.0, 1.0);
     // Razor-thin grazing-angle electromagnetic wavefront: keeps interior deep space pitch-black
-    float rim = safePow(1.0 - ndv, 4.2);
+    float rim = safePow(1.0 - ndv, 4.6) * 1.45;
     float bandPhase = 92.0 * (1.0 - ndv) - uTime * 2.4;
     float bandAa = 1.0 - smoothstep(0.6, 2.4, fwidth(92.0 * (1.0 - ndv)));
     float bands = mix(1.0, 0.76 + 0.24 * cos(bandPhase), bandAa);
-    float alpha = min(0.24, rim * bands * 0.58 * uOpacity) * nearCamFade;
+    float radialPulse = 0.92 + 0.08 * cos(18.0 * (1.0 - ndv) - uTime * 3.2);
+    float alpha = min(0.56, rim * bands * radialPulse * 0.58 * uOpacity) * nearCamFade;
     if (!gl_FrontFacing) alpha *= 0.14;
     if (alpha < 0.004) discard;
     vec3 cyanWave = vec3(0.24, 0.72, 1.02);

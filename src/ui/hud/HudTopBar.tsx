@@ -123,6 +123,7 @@ export function HudTopBar({ onEnterXR, onExitXR, onToggleGyro }: StereoXRPopover
             <span className="font-mono-tabular text-[11px] text-amber-bright/90">
               {String(currentAct.index).padStart(2, "0")}/{String(OBSERVATORY_ACTS.length).padStart(2, "0")}
             </span>
+            <span aria-hidden="true" className="ml-0.5 text-[10px] text-ink-muted">▾</span>
           </span>
         </button>
 

@@ -207,7 +207,7 @@ export function TomokoNarratorPanel() {
       {/* Scrollable Narration Body: Tomoko Voice + Hints + L1/L2/L3 Theory */}
       <div
         tabIndex={0}
-        className="obs-scroll mt-1.5 min-h-0 flex-1 space-y-1.5 overflow-y-auto overscroll-contain pb-1.5 pr-1 text-[13px] leading-snug text-ink-primary focus-visible:outline-2 focus-visible:outline-amber"
+        className="obs-scroll mt-1.5 min-h-0 max-h-[calc(50dvh-8rem)] flex-none space-y-1.5 overflow-y-auto overscroll-contain pb-1.5 pr-1 text-[13px] leading-snug text-ink-primary focus-visible:outline-2 focus-visible:outline-amber md:max-h-[calc(100dvh-18rem)]"
       >
         {/* Tomoko Spoken Line (direct voice, zero redundant role badge) */}
         <blockquote

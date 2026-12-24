@@ -127,7 +127,7 @@ export function HudInspector({
               {ui.epistemic[currentAct.epistemic]}
             </span>
           </div>
-          <h1 className="mt-0.5 font-editorial text-base leading-snug font-medium text-ink-primary md:mt-1 md:text-lg">
+          <h1 className="mt-0.5 text-base leading-snug font-semibold tracking-[-0.02em] text-ink-primary md:mt-1 md:text-lg">
             {currentAct.title[locale]}
           </h1>
           {currentAct.id === "red-coast" && !isCanonicalSolar ? (

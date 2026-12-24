@@ -139,7 +139,10 @@ export function StereoXRPopover({
               : "text-ink-secondary hover:text-white"
         }`}
       >
-        <Glasses size={14} className="shrink-0 text-amber" />
+        <Glasses
+          size={14}
+          className={`shrink-0 ${isStereoActive || open ? "text-amber" : "text-ink-secondary"}`}
+        />
         <span className="hidden font-mono-tabular sm:inline">{activeBadge}</span>
       </button>
 

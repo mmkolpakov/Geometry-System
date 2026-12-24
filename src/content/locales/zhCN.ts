@@ -39,7 +39,7 @@ export const ZH_CN_STRINGS: UIStringsSchema = {
   dropletSpecCardL1: "约3.5米 · 强互作用力镜面外壳",
   planetMoonsLabel: "已知卫星总数（IAU · 2026年12月）",
   ninesWord: "个9",
-  probeEpochBadge: "JPL Horizons · 2026.12.14 · 旅行者1号超1光日 (11.18) · 快船号掠地 (12.03)",
+  probeEpochBadge: "JPL Horizons · 2026-12-14 · 旅行者1号超1光日 (11.18) · 快船号掠地 (12.03)",
   voyagerOneLightDayBadge: "> 1 光日",
   jumpToDoomsdayBtn: "前往末日战役（第04幕）→",
   jumpToPhotoidBtn: "光粒打击恒星 →",

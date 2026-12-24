@@ -80,7 +80,7 @@ export function AudioControls({ compact = false }: { compact?: boolean }) {
             title={audioEnabled ? ui.audioOn : ui.audioOff}
             aria-label={audioEnabled ? ui.audioOn : ui.audioOff}
             aria-pressed={audioEnabled}
-            className={`obs-topbar-btn flex w-8 shrink-0 items-center justify-center gap-1 rounded-lg px-1.5 py-1.5 transition sm:w-auto sm:px-2 ${
+            className={`obs-topbar-btn flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center gap-1 rounded-lg px-1.5 py-1.5 transition sm:min-h-0 sm:min-w-0 sm:w-auto sm:px-2 ${
               audioEnabled
                 ? "bg-amber font-semibold text-canvas"
                 : "text-ink-secondary hover:bg-white/10 hover:text-white"
@@ -99,7 +99,7 @@ export function AudioControls({ compact = false }: { compact?: boolean }) {
             aria-expanded={deckOpen}
             aria-label={ui.audioDeckTitle}
             title={ui.audioThemes[audioTheme]}
-            className={`obs-topbar-btn flex items-center justify-center gap-0.5 rounded-lg px-1 py-1.5 transition sm:gap-1 sm:px-1.5 ${
+            className={`obs-topbar-btn flex min-h-[44px] min-w-[44px] items-center justify-center gap-0.5 rounded-lg px-1 py-1.5 transition sm:min-h-0 sm:min-w-0 sm:gap-1 sm:px-1.5 ${
               deckOpen
                 ? "bg-white/14 text-white"
                 : "text-ink-secondary hover:bg-white/10 hover:text-white"

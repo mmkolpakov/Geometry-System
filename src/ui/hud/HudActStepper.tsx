@@ -28,7 +28,7 @@ export function HudActStepper() {
   return (
     <footer
       data-hud-role="footer"
-      className="flex min-w-0 max-w-full flex-wrap items-center justify-between gap-2"
+      className="flex min-w-0 max-w-full flex-wrap items-center justify-between gap-3"
     >
       <div className="pointer-events-auto flex min-w-0 max-w-full flex-1 items-center gap-1">
         <button
@@ -95,7 +95,7 @@ export function HudActStepper() {
         </button>
       </div>
 
-      <div className="obs-bar pointer-events-auto hidden items-center gap-2 rounded-xl px-3 py-1.5 text-xs lg:flex">
+      <div className="obs-bar pointer-events-auto hidden min-w-0 max-w-full items-center gap-2 rounded-xl px-3 py-1.5 text-xs lg:flex">
         {act === "red-coast" ? (
           <span className="font-mono-tabular text-cyan">
             {locale === "ru"
@@ -110,7 +110,7 @@ export function HudActStepper() {
         {(act === "red-coast" || act === "dark-forest" || act === "surface-sky") && (
           <>
             <span className="text-ink-muted">·</span>
-            <span className="text-ink-muted">
+            <span className="min-w-0 truncate text-ink-muted">
               {act === "surface-sky" ? ui.surfaceDragHint : ui.dragHint}
             </span>
           </>

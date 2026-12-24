@@ -39,7 +39,7 @@ export const RU_STRINGS: UIStringsSchema = {
   dropletSpecCardL1: "~3,5 м · зеркальная оболочка сильного взаимодействия",
   planetMoonsLabel: "Подтверждённые спутники (МАС · дек. 2026)",
   ninesWord: "«9»",
-  probeEpochBadge: "JPL Horizons · 14.12.2026 · «Вояджер-1» > 1 св. дня · пролёт Clipper (03.12)",
+  probeEpochBadge: "JPL Horizons · 2026-12-14 · «Вояджер-1» > 1 св. дня · пролёт Clipper (03.12)",
   voyagerOneLightDayBadge: "> 1 св. дня",
   jumpToDoomsdayBtn: "Перейти к бою Судного дня (Сцена 04) →",
   jumpToPhotoidBtn: "Удар фотоидом по звезде →",
@@ -206,7 +206,7 @@ export const RU_STRINGS: UIStringsSchema = {
   solarEras: {
     "real-2026": {
       short: "Наше время",
-      badge: "Опорная эпоха JPL / NORAD · 14.12.2026",
+      badge: "Опорная эпоха JPL / NORAD · 2026-12-14",
     },
     "crisis-deterrence": {
       short: "Эра Кризиса",

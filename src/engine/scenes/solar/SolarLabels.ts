@@ -74,7 +74,7 @@ export function emitSolarLabels(
     });
   }
 
-  for (const id of ["earth", "mars", "jupiter", "saturn", "neptune"] as const) {
+  for (const id of ["earth", "mars", "jupiter", "saturn", "uranus", "neptune"] as const) {
     if (isPlanetCloseup && selectedId !== id) continue;
     const root = planets.planetRoots.get(id);
     const surf = planets.planetSurfaces.get(id);

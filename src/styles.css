@@ -96,8 +96,8 @@
   /* Quiet 2026->2030 spatial edge scrims (zero backdrop-filter glass slop) */
   .obs-scrim-top {
     background:
-      radial-gradient(640px 150px at 0% 0%, rgba(5, 7, 10, 0.92) 0%, rgba(5, 7, 10, 0.5) 48%, rgba(5, 7, 10, 0.1) 76%, rgba(5, 7, 10, 0) 94%),
-      linear-gradient(180deg, rgba(5, 7, 10, 0.88) 0%, rgba(5, 7, 10, 0.48) 42%, rgba(5, 7, 10, 0.1) 76%, rgba(5, 7, 10, 0) 94%);
+      radial-gradient(680px 160px at 0% 0%, rgba(4, 6, 10, 0.94) 0%, rgba(4, 6, 10, 0.68) 46%, rgba(4, 6, 10, 0.18) 76%, rgba(4, 6, 10, 0) 96%),
+      linear-gradient(180deg, rgba(4, 6, 10, 0.94) 0%, rgba(4, 6, 10, 0.72) 44%, rgba(4, 6, 10, 0.22) 74%, rgba(4, 6, 10, 0) 98%);
   }
 
   .obs-scrim-bottom {

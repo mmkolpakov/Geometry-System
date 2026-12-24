@@ -124,7 +124,7 @@ const PASTORAL_SKY_VERTEX = /* glsl */ `
   }
 `;
 
-const PASTORAL_SKY_FRAGMENT = /* glsl */ `
+export const PASTORAL_SKY_FRAGMENT = /* glsl */ `
   uniform float uTime;
   uniform vec3 uSunDir;
   uniform float uRecollapse;
@@ -230,7 +230,13 @@ const PASTORAL_SKY_FRAGMENT = /* glsl */ `
       sky = mix(horizonCol, vec3(0.32, 0.20, 0.16), clamp(-elev * 5.0, 0.0, 1.0));
     }
 
-    gl_FragColor = vec4(clamp(sky, vec3(0.0), vec3(4.0)), 1.0);
+    // Triangular screen-space dither hides 8-bit gradient steps without
+    // introducing temporal noise or changing the sky's large-scale palette.
+    vec2 ditherCell = floor(gl_FragCoord.xy);
+    float ditherA = hash21(ditherCell);
+    float ditherB = hash21(ditherCell + vec2(17.0, 59.0));
+    float triangularDither = (ditherA - ditherB) * (0.6 / 255.0);
+    gl_FragColor = vec4(clamp(sky + vec3(triangularDither), vec3(0.0), vec3(4.0)), 1.0);
   }
 `;
 
@@ -1452,7 +1458,7 @@ export class PocketUniverseScene implements ISceneController {
     });
 
     const wheatCount = ctx.isSoftwareRenderer ? 420 : 1150;
-    const wheatGeo = buildCrossBladeGeometry(0.13, 0.0075);
+    const wheatGeo = buildCrossBladeGeometry(0.092, 0.0075);
     this.wheatInstanced = new THREE.InstancedMesh(wheatGeo, this.floraMat, wheatCount);
     const dummy = new THREE.Object3D();
     const tmpCol = new THREE.Color();
@@ -1484,7 +1490,7 @@ export class PocketUniverseScene implements ISceneController {
     this.sanctuaryGroup.add(this.wheatInstanced);
 
     const grassCount = ctx.isSoftwareRenderer ? 620 : 2100;
-    const grassGeo = buildCrossBladeGeometry(0.074, 0.0075);
+    const grassGeo = buildCrossBladeGeometry(0.054, 0.0075);
     this.grassInstanced = new THREE.InstancedMesh(grassGeo, this.floraMat, grassCount);
     let placedGrass = 0;
     let attempts = 0;
