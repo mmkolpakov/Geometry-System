@@ -634,7 +634,7 @@ export function RedCoastControls({
             onChange={(v) => patch({ solarSpeed: v })}
           />
           <div className="flex gap-1.5">
-            {[1, 12, 60].map((preset) => (
+            {[2, 12, 60].map((preset) => (
               <button
                 key={preset}
                 type="button"

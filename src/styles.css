@@ -232,8 +232,8 @@
     pointer-events: none;
     user-select: none;
     border-radius: 0.25rem;
-    padding: 0.08rem 0.34rem;
-    font-size: 0.6875rem;
+    padding: 0.12rem 0.42rem;
+    font-size: 0.72rem;
     font-weight: 500;
     line-height: 1.2;
     max-width: min(260px, 72vw);
@@ -241,9 +241,9 @@
     text-overflow: ellipsis;
     white-space: nowrap;
     color: var(--color-ink-primary);
-    background: rgba(6, 9, 15, 0.78);
+    background: rgba(6, 9, 15, 0.88);
     backdrop-filter: blur(4px);
-    border: 1px solid rgba(255, 255, 255, 0.20);
+    border: 1px solid rgba(255, 255, 255, 0.24);
     will-change: transform;
   }
 

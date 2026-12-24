@@ -589,9 +589,13 @@ export class DarkForestScene implements ISceneController {
       const xOff = lm.id === "alpha-cen-b" ? 0.26 : lm.id === "proxima-cen" ? -0.18 : 0;
       this.tmpPos.set(lm.position[0] + xOff, lm.position[1] + 1.15, lm.position[2]);
       const scr = ctx.projectToScreen(this.tmpPos);
+      const labelText =
+        lm.id === "alpha-cen-a" && state.locale === "ru"
+          ? "Альфа Центавра A"
+          : lm.name[state.locale];
       labelsOut.push({
         id: `lm-${lm.id}`,
-        text: lm.name[state.locale],
+        text: labelText,
         subtext: `${lm.distLy.toFixed(1)} ${unitLy}`,
         x: scr.x,
         y: scr.y,

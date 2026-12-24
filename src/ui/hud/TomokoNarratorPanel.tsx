@@ -112,7 +112,7 @@ export function TomokoNarratorPanel() {
       data-hud-role="tomoko"
       data-testid="tomoko-narrator-panel"
       aria-label={tomokoUi.name}
-      className="obs-panel pointer-events-auto flex h-auto max-h-[50dvh] w-full min-w-0 max-w-full flex-col overflow-hidden rounded-[2px] border-amber/30 p-3 text-ink-primary md:h-auto md:max-h-[calc(100dvh-8.25rem)] md:w-[356px]"
+      className="obs-panel bg-[#070b12]/95 pointer-events-auto flex h-auto max-h-[50dvh] w-full min-w-0 max-w-full flex-col overflow-hidden rounded-[2px] border-amber/30 p-3 text-ink-primary md:h-auto md:max-h-[calc(100dvh-8.25rem)] md:w-[356px]"
     >
       {/* Living Museum 4:5 Portrait + Persona Header (zero AI circle, zero animate-pulse) */}
       <div className="flex shrink-0 items-center gap-3.5">
@@ -192,7 +192,7 @@ export function TomokoNarratorPanel() {
                   onClick={() => setDepth(lvl)}
                   className={`border-b-[1.5px] pb-1.5 font-mono-tabular text-[12px] transition ${
                     active
-                      ? "border-amber text-ink-primary"
+                      ? "rounded-md border border-amber/50 bg-amber/16 px-2 py-0.5 text-amber-bright"
                       : "border-transparent text-ink-secondary hover:text-ink-primary"
                   }`}
                 >
@@ -277,7 +277,7 @@ export function TomokoNarratorPanel() {
               <p className="font-medium text-amber-bright">
                 {currentAct.l1.hook[locale]}
               </p>
-              <p className="text-[13px] leading-snug text-ink-primary">
+              <p className="border-l-2 border-amber/40 py-0.5 pl-2.5 text-[12.5px] leading-snug text-ink-secondary">
                 {currentAct.l1.copy[locale]}
               </p>
               <p className="rounded-xl border border-cyan/25 bg-cyan/8 px-3 py-1.5 text-[13px] leading-snug text-cyan-bright">
@@ -288,7 +288,7 @@ export function TomokoNarratorPanel() {
 
           {depth === "L2" && (
             <>
-              <div className="text-[13px] leading-relaxed text-ink-primary">
+              <div className="text-[13px] leading-relaxed text-[#eef2f6]">
                 <RichInline text={currentAct.l2.copy[locale]} />
               </div>
               {currentAct.l2.equations.map((eq, idx) => (
@@ -303,7 +303,7 @@ export function TomokoNarratorPanel() {
 
           {depth === "L3" && (
             <>
-              <div className="text-[13px] leading-relaxed text-ink-primary">
+              <div className="text-[13px] leading-relaxed text-[#eef2f6]">
                 <RichInline text={currentAct.l3.copy[locale]} />
               </div>
               {currentAct.l3.equations.map((eq, idx) => (

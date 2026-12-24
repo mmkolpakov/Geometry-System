@@ -1513,7 +1513,7 @@ export class DropletQCDScene implements ISceneController {
         }
         // Keep the armada chip on the upper-left fleet centroid, clear of the
         // Waterdrop probe chip and stable across the battle camera framing.
-        this.tmpLeadPos.set(-6.4, 4.3, -9.8);
+        this.tmpLeadPos.set(-5.2, 2.55, -8.8);
         const fleetScr = ctx.projectToScreen(this.tmpLeadPos);
         labelsOut.push(this.labels.project("droplet-fleet", ui.sceneLabels.doomsdayFleet, fleetScr, true));
         // Diegetic continuity anchor: Natural Selection (heroGroups[0] escape flagship) breaking free during battle

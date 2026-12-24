@@ -52,7 +52,7 @@ export function HudTopBar({ onEnterXR, onExitXR, onToggleGyro }: StereoXRPopover
           role="img"
           aria-label={ui.brand}
           title={ui.brand}
-          className="min-w-0 truncate text-[15px] tracking-[-0.01em] text-ink-primary sm:text-[16px]"
+          className="shrink-0 whitespace-nowrap text-[15px] tracking-[-0.01em] text-ink-primary sm:text-[16px]"
           style={{ fontVariationSettings: '"wght" 570' }}
         >
           {ui.brand}
@@ -62,7 +62,7 @@ export function HudTopBar({ onEnterXR, onExitXR, onToggleGyro }: StereoXRPopover
           <span className="shrink-0 font-mono-tabular text-[13px] font-medium text-amber-bright">
             {`${currentAct.index} / ${OBSERVATORY_ACTS.length}`}
           </span>
-          <span className="hidden truncate text-[13.5px] text-ink-secondary xl:inline">
+          <span className="hidden min-w-0 truncate text-[13.5px] text-ink-secondary xl:inline">
             {currentAct.title[locale]}
           </span>
         </div>

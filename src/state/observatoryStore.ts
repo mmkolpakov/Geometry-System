@@ -829,7 +829,7 @@ export const useObservatoryStore = create<ObservatoryState>((set, get) => ({
   solarPhysicalScale: urlInit.solarPhysicalScale ?? false,
   showSolarOrbits: true,
   solarPlaying: true,
-  solarSpeed: 12,
+  solarSpeed: 2,
   selectedSolarBody: urlInit.selectedSolarBody ?? "earth",
   solarFramePreset: null,
   solarFrameCounter: 0,

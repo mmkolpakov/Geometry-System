@@ -436,9 +436,9 @@ export const CANON_MANIFEST: Record<ActId, ActCanonEntry> = {
       "zh-CN": "狭义与史瓦西广义相对论",
     },
     entryMetaBottom: {
-      ru: "энергия связи звезды U_☉",
-      en: "stellar binding energy U_☉",
-      "zh-CN": "恒星引力结合能 U_☉",
+      ru: "энергия связи звезды U☉",
+      en: "stellar binding energy U☉",
+      "zh-CN": "恒星引力结合能 U☉",
     },
     animationCanonNote: "Relativistic photoid strike flash, coronal ejection shock, gravitational lensing ring near horizon.",
     cameraPresets: [

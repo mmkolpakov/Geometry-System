@@ -37,6 +37,48 @@ import type {
   ScreenLabel,
 } from "../types";
 
+export const PHOTOID_ATMOSPHERE_VERTEX = /* glsl */ `
+  varying vec3 vNormal;
+  varying vec3 vViewDirection;
+
+  void main() {
+    vec4 mvPosition = modelViewMatrix * vec4(position, 1.0);
+    vNormal = normalize(normalMatrix * normal);
+    vViewDirection = normalize(-mvPosition.xyz);
+    gl_Position = projectionMatrix * mvPosition;
+  }
+`;
+
+export const PHOTOID_ATMOSPHERE_FRAGMENT = /* glsl */ `
+  varying vec3 vNormal;
+  varying vec3 vViewDirection;
+
+  float safePow(float base, float exponent) {
+    return pow(max(base, 0.0), exponent);
+  }
+
+  void main() {
+    float rim = safePow(
+      1.0 - clamp(abs(dot(normalize(vNormal), normalize(vViewDirection))), 0.0, 1.0),
+      3.4
+    );
+    if (rim < 0.002) discard;
+    gl_FragColor = vec4(vec3(0.949, 0.714, 0.427), rim * 0.82);
+  }
+`;
+
+export const PHOTOID_RESTING_EMISSIVE_INTENSITY = 0.015;
+
+export function createPhotoidAtmosphereMaterial(): THREE.ShaderMaterial {
+  return new THREE.ShaderMaterial({
+    vertexShader: PHOTOID_ATMOSPHERE_VERTEX,
+    fragmentShader: PHOTOID_ATMOSPHERE_FRAGMENT,
+    transparent: true,
+    blending: THREE.AdditiveBlending,
+    depthWrite: false,
+  });
+}
+
 export class PhotoidTimeScene implements ISceneController {
   readonly actId = "photoid-time" as const;
   readonly group = new THREE.Group();
@@ -199,7 +241,7 @@ export class PhotoidTimeScene implements ISceneController {
       roughness: 0.80,
       metalness: 0.04,
       emissive: "#ff6a2a",
-      emissiveIntensity: 0.18,
+      emissiveIntensity: PHOTOID_RESTING_EMISSIVE_INTENSITY,
     });
     this.doomedPlanetMesh = new THREE.Mesh(
       new THREE.SphereGeometry(0.115, 24, 16),
@@ -207,13 +249,7 @@ export class PhotoidTimeScene implements ISceneController {
     );
     const doomedAtmo = new THREE.Mesh(
       new THREE.SphereGeometry(0.128, 20, 14),
-      new THREE.MeshBasicMaterial({
-        color: "#e6b87c",
-        transparent: true,
-        opacity: 0.24,
-        blending: THREE.AdditiveBlending,
-        depthWrite: false,
-      }),
+      createPhotoidAtmosphereMaterial(),
     );
     this.doomedPlanetMesh.add(doomedAtmo);
     const orbitPts: THREE.Vector3[] = [];
@@ -737,7 +773,8 @@ export class PhotoidTimeScene implements ISceneController {
         metrics.canUnbindSun && shockRadius > 1.45
           ? THREE.MathUtils.clamp((shockRadius - 1.45) / 0.85, 0, 1) * (1 - breakoutPhase * 0.55)
           : 0;
-      this.doomedPlanetMat.emissiveIntensity = 0.18 + scorch * 2.4;
+      this.doomedPlanetMat.emissiveIntensity =
+        PHOTOID_RESTING_EMISSIVE_INTENSITY + scorch * 2.4;
       (this.doomedOrbitRing.material as THREE.LineBasicMaterial).opacity =
         0.22 * (1 - 0.75 * starDissolveT);
     } else {
