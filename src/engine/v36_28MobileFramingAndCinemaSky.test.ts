@@ -1,0 +1,94 @@
+import * as THREE from "three";
+import { describe, expect, it } from "vitest";
+import { useObservatoryStore, type ObservatoryState } from "../state/observatoryStore";
+import type { EngineAssetRegistry } from "./assetRegistry";
+import { SolarSystemScene } from "./scenes/SolarSystemScene";
+import { EARTH_SURFACE_FRAGMENT } from "./shaders/planet";
+import { MILKY_WAY_FRAGMENT } from "./shaders/sky";
+import type { EngineContext } from "./types";
+
+function makeStubContext(width: number, height: number): EngineContext {
+  const texture = new THREE.Texture();
+  const assets = {
+    coronaTex: texture,
+    milkyWayTex: texture,
+    envMap: null,
+    sphereHigh: new THREE.SphereGeometry(1, 8, 6),
+    sphereMed: new THREE.SphereGeometry(1, 8, 6),
+    sphereLow: new THREE.SphereGeometry(1, 8, 6),
+    mercuryTex: texture,
+    uranusTex: texture,
+    metalNormalTex: texture,
+    saturnRingTex: texture,
+    earthCloudsTex: texture,
+    atmoLuts: { transmittanceTex: texture, multiScatterTex: texture },
+    loadImageTexture: () => texture,
+    loadNormalizedGLB: async () => new THREE.Group(),
+  } as unknown as EngineAssetRegistry;
+  return {
+    renderer: {
+      domElement: { clientWidth: width, clientHeight: height },
+      shadowMap: { needsUpdate: false, autoUpdate: true },
+    },
+    scene: new THREE.Scene(),
+    assets,
+    isSoftwareRenderer: true,
+    uGlobalTime: { value: 0 },
+    viewportW: width,
+    viewportH: height,
+    projectToScreen: () => ({ x: 0, y: 0, visible: true }),
+    flyToPoint: () => undefined,
+    aimCameraAtDirection: () => undefined,
+    createStarMaterial: () => new THREE.MeshBasicMaterial(),
+    createCoronaShell: () => new THREE.Mesh(),
+    createCoronaSprite: () => new THREE.Sprite(),
+    setCameraLimits: () => undefined,
+    getCameraPosition: (out: THREE.Vector3) => out.set(0, 0, 5),
+    disposeTree: () => undefined,
+  } as unknown as EngineContext;
+}
+
+describe("v36.28 Mobile Dual-Body Earth-Moon Framing & Deep-Space Gaia Cinema Sky", () => {
+  it("pulls back 360x780 close-orbital mobile framing so the full Earth disc fits without horizontal edge cropping", () => {
+    const ctx = makeStubContext(360, 780);
+    const scene = new SolarSystemScene(ctx);
+    let captured: { target: THREE.Vector3; distance: number } | null = null;
+    ctx.flyToPoint = (target, distance) => {
+      captured = { target: target.clone(), distance };
+    };
+    const state = {
+      ...useObservatoryStore.getState(),
+      act: "red-coast",
+      selectedSolarBody: "earth",
+      solarFramePreset: null,
+      testMode: true,
+    } as ObservatoryState;
+    scene.onEnter?.(ctx, state);
+
+    expect(captured).not.toBeNull();
+    const baseDist = Math.hypot(
+      scene.camera.pos[0] - scene.camera.target[0],
+      scene.camera.pos[1] - scene.camera.target[1],
+      scene.camera.pos[2] - scene.camera.target[2],
+    );
+    const dist = captured!.distance;
+    expect(dist).toBeGreaterThanOrEqual(baseDist * 1.45);
+    expect(dist).toBeLessThan(baseDist * 2.0);
+
+    // Verify pinhole horizontal projection of Earth (visual radius ~0.145) at 360x780 fits with margin (< 155px half-width)
+    const halfFovRad = ((scene.camera.fov ?? 38) * 0.5 * Math.PI) / 180;
+    const halfWorldWidth = dist * Math.tan(halfFovRad) * (360 / 780);
+    const earthHalfWidthPx = (0.145 / halfWorldWidth) * 180;
+    expect(earthHalfWidthPx).toBeLessThan(155);
+    expect(captured!.target.y).toBeLessThan(scene.camera.target[1]);
+  });
+
+  it("reveals photographic Gaia DR2 galactic dust and sculpted continental contrast cleanly", () => {
+    const gainMatch = MILKY_WAY_FRAGMENT.match(/skyClean \* ([0-9.]+) \*/);
+    expect(gainMatch).not.toBeNull();
+    expect(Number(gainMatch![1])).toBeGreaterThanOrEqual(1.3);
+    expect(Number(gainMatch![1])).toBeLessThanOrEqual(2.2);
+    expect(EARTH_SURFACE_FRAGMENT).toContain("vec3 landGraded = pow(max(dayAlbedo, vec3(1e-4)), vec3(1.10))");
+    expect(EARTH_SURFACE_FRAGMENT).not.toContain("dFdx(landLuma)");
+  });
+});

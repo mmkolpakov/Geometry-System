@@ -51,16 +51,16 @@ export const MILKY_WAY_FRAGMENT = /* glsl */ `
       );
       // Soft smoothstep noise-floor roll-off prevents WebP dark-block artifacts while revealing Gaia Milky Way dust clouds
       float skyLum = dot(skyTex, vec3(0.2126, 0.7152, 0.0722));
-      float dustGate = smoothstep(0.012, 0.11, skyLum);
-      vec3 skyClean = max(skyTex - vec3(0.006, 0.008, 0.014), vec3(0.0)) * dustGate;
+      float dustGate = smoothstep(0.005, 0.068, skyLum);
+      vec3 skyClean = max(skyTex - vec3(0.004, 0.005, 0.009), vec3(0.0)) * dustGate;
       if (beta > 0.001) {
         vec3 dTint = doppler >= 1.0
           ? mix(vec3(1.0), vec3(0.72, 0.88, 1.38), clamp((doppler - 1.0) * 0.55, 0.0, 0.78))
           : mix(vec3(1.0), vec3(1.28, 0.62, 0.32), clamp((1.0 - doppler) * 0.95, 0.0, 0.78));
         skyClean *= dTint * clamp(pow(doppler, 0.75), 0.35, 1.85);
       }
-      vec3 deepBase = vec3(0.00045, 0.00085, 0.0020);
-      vec3 col = deepBase + skyClean * 0.96 * vec3(0.84, 0.94, 1.22);
+      vec3 deepBase = vec3(0.0014, 0.0024, 0.0052);
+      vec3 col = deepBase + skyClean * 1.62 * vec3(0.88, 0.96, 1.28);
       gl_FragColor = vec4(col, 1.0);
       return;
     }

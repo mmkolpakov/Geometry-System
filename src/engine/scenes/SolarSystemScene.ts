@@ -189,8 +189,8 @@ export class SolarSystemScene implements ISceneController {
             float r = length(vPosXZ);
             float t = clamp((r - 0.95) / (19.5 - 0.95), 0.0, 1.0);
             float radialFade = smoothstep(0.0, 0.32, t) * pow(max(0.0, 1.0 - t), 2.8);
-            vec3 col = mix(vec3(0.88, 0.72, 0.50), vec3(0.32, 0.48, 0.76), t);
-            gl_FragColor = vec4(col, radialFade * 0.008);
+            vec3 col = mix(vec3(0.92, 0.74, 0.48), vec3(0.28, 0.46, 0.78), t);
+            gl_FragColor = vec4(col, radialFade * 0.036);
           }
         `,
         transparent: true,
@@ -367,12 +367,24 @@ export class SolarSystemScene implements ISceneController {
         this.camera.pos[2] - this.camera.target[2],
       );
       const isCloseOrbitalHero = baseDist < 2.0;
-      const offsetFactor = isCloseOrbitalHero ? Math.min(1, baseDist / 8.0) * 0.45 : Math.min(1, baseDist / 8.0);
-      const effectiveDistScale = isCloseOrbitalHero ? 0.94 : portraitFraming.distanceScale;
+      const offsetFactor = isCloseOrbitalHero ? Math.min(1, baseDist / 8.0) * 1.15 : Math.min(1, baseDist / 8.0);
+      const effectiveDistScale = isCloseOrbitalHero ? 1.82 : portraitFraming.distanceScale;
       this.tmpPos.y += portraitFraming.targetOffsetY * offsetFactor;
       this.tmpCam.set(...this.camera.pos).sub(this.tmpPos);
       const distance = this.tmpCam.length();
       if (Number.isFinite(distance) && distance > 0) {
+        if (isCloseOrbitalHero) {
+          // Shift portrait look target slightly toward camera-right so both Earth and Moon frame cleanly inside 360px
+          const viewFwdX = -this.tmpCam.x / distance;
+          const viewFwdZ = -this.tmpCam.z / distance;
+          const horizLen = Math.hypot(viewFwdX, viewFwdZ);
+          if (horizLen > 1e-4) {
+            const rightX = -viewFwdZ / horizLen;
+            const rightZ = viewFwdX / horizLen;
+            this.tmpPos.x += rightX * 0.085;
+            this.tmpPos.z += rightZ * 0.085;
+          }
+        }
         ctx.flyToPoint(
           this.tmpPos.clone(),
           distance * effectiveDistScale,

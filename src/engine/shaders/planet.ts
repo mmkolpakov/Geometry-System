@@ -518,7 +518,7 @@ export const EARTH_SURFACE_FRAGMENT = /* glsl */ `
     float interiorLand = (1.0 - ocean) * (1.0 - oceanSun);
     float landLuma = dot(dayAlbedo, vec3(0.299, 0.587, 0.114));
     float landLumaSun = dot(daySunSample, vec3(0.299, 0.587, 0.114));
-    float topoBump = clamp(1.0 + (landLuma - landLumaSun) * 2.1 * interiorLand, 0.82, 1.22);
+    float topoBump = clamp(1.0 + (landLuma - landLumaSun) * 2.6 * interiorLand, 0.78, 1.24);
     float dayMask = smoothstep(-0.16, 0.20, ndl);
     float direct = max(0.0, ndl) * topoBump * (1.0 - cloudShadow * 0.52) * sunVis;
     vec3 sunTrans = sampleHillaireTrans(uAtmoTransLut, ndl, 0.03);
@@ -531,9 +531,10 @@ export const EARTH_SURFACE_FRAGMENT = /* glsl */ `
     float eclipseRim = smoothstep(0.05, 0.45, moonEclipse) * (1.0 - smoothstep(0.65, 1.0, moonEclipse));
     vec3 eclipseAmber = vec3(0.42, 0.20, 0.08) * eclipseRim * max(0.0, ndl) * 0.35;
 
-    // Crisp dark night earthshine + Hillaire multi-scattering sky-fill + continental micro-relief + coastal metropolitan HDR city glow
-    float landMicro = 0.90 + 0.20 * noise2(vUv * vec2(520.0, 260.0));
-    vec3 sharpenedAlbedo = mix(dayAlbedo * landMicro, dayAlbedo * vec3(0.80, 1.05, 1.38), ocean * 0.72);
+    // Crisp dark night earthshine + Hillaire multi-scattering sky-fill + sculpted continental albedo contrast + metropolitan HDR city glow
+    float landMicro = 0.88 + 0.24 * noise2(vUv * vec2(520.0, 260.0));
+    vec3 landGraded = pow(max(dayAlbedo, vec3(1e-4)), vec3(1.10)) * 1.06 * landMicro;
+    vec3 sharpenedAlbedo = mix(landGraded, dayAlbedo * vec3(0.76, 1.04, 1.40), ocean * 0.74);
     vec3 dayLit =
       sharpenedAlbedo * (direct * mix(vec3(1.0), sunTrans, 0.26) * 1.40 + (0.065 * dayMask + atmoMsBounce * 1.55) * sunVis) +
       sunsetTint * dayAlbedo +
