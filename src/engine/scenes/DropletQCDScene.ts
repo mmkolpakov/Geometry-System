@@ -1071,11 +1071,50 @@ export class DropletQCDScene implements ISceneController {
     this.lastView = state.dropletView;
     this.wakeGeo.setDrawRange(0, 0);
     this.resetFleetBattleState();
+    if (
+      state.dropletView === "exterior" &&
+      state.dropletScenario === "battle" &&
+      this.attackWaypoints.length > 0
+    ) {
+      this.dropletGroup.scale.setScalar(0.42);
+      this.dropletGroup.position.copy(this.attackWaypoints[0]);
+    } else if (state.dropletView === "exterior" && state.dropletScenario === "inspect") {
+      this.dropletGroup.scale.setScalar(1.0);
+      this.dropletGroup.position.set(0, 0, 0);
+    }
     if (state.dropletView === "pasta") {
       ctx.flyToPoint(new THREE.Vector3(0, 0, 0), 4.2);
     } else if (state.dropletView === "exterior" && state.dropletScenario === "inspect") {
       ctx.flyToPoint(new THREE.Vector3(0, 0, 0), 2.35);
     }
+  }
+
+  getTrackedTargetPosition(
+    targetId: string,
+    state: ObservatoryState,
+    out: THREE.Vector3,
+  ): boolean {
+    if (targetId !== "droplet" || state.dropletView !== "exterior") return false;
+    this.dropletGroup.updateWorldMatrix(true, false);
+    this.dropletGroup.getWorldPosition(out);
+    return Number.isFinite(out.x) && Number.isFinite(out.y) && Number.isFinite(out.z);
+  }
+
+  getTrackedTargetOffset(
+    targetId: string,
+    state: ObservatoryState,
+    _fallbackOffset: THREE.Vector3,
+    out: THREE.Vector3,
+  ): boolean {
+    if (targetId !== "droplet" || state.dropletView !== "exterior") return false;
+    if (state.dropletScenario === "inspect") {
+      out.set(-1.28, 0.48, 2.65);
+    } else if (state.dropletScenario === "swordholder") {
+      out.set(-0.96, 0.36, 1.96);
+    } else {
+      out.set(-0.88, 0.32, 1.78);
+    }
+    return true;
   }
 
   onExit(_ctx: EngineContext): void {
@@ -1592,6 +1631,9 @@ export class DropletQCDScene implements ISceneController {
         moonCount,
         waypointCount: this.attackWaypoints.length,
         pastaLogDensity: Number(state.pastaLogDensity.toFixed(2)),
+        dropletX: Number(this.dropletGroup.position.x.toFixed(3)),
+        dropletY: Number(this.dropletGroup.position.y.toFixed(3)),
+        dropletZ: Number(this.dropletGroup.position.z.toFixed(3)),
       },
       invariants: [
         {

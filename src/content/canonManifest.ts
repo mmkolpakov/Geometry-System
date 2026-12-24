@@ -6,6 +6,8 @@ export interface DirectorCameraPreset {
   position: readonly [number, number, number];
   target: readonly [number, number, number];
   fov?: number;
+  trackSubject?: string;
+  trackOffset?: readonly [number, number, number];
 }
 
 export interface ActCanonEntry {
@@ -303,7 +305,15 @@ export const CANON_MANIFEST: Record<ActId, ActCanonEntry> = {
     silenceLeadIn: true,
     animationCanonNote: "Waterdrop (Wang Ren, 2015) + My Three-Body S3: flawless mirror probe reflection of fleet & Jupiter, zero debug lines, silence lead-in.",
     cameraPresets: [
-      { id: "waterdrop-mirror", label: { ru: "Отражение Капли", en: "Waterdrop mirror", "zh-CN": "水滴镜面特写" }, position: [-1.4, 0.55, 3.6], target: [0.0, 0.0, 0.0], fov: 36 },
+      {
+        id: "waterdrop-mirror",
+        label: { ru: "Отражение Капли", en: "Waterdrop mirror", "zh-CN": "水滴镜面特写" },
+        position: [-1.4, 0.55, 3.6],
+        target: [0.0, 0.0, 0.0],
+        fov: 36,
+        trackSubject: "droplet",
+        trackOffset: [-0.88, 0.32, 1.78],
+      },
       { id: "fleet-array", label: { ru: "Строй флота", en: "Fleet array", "zh-CN": "舰队矩阵" }, position: [6.5, 4.8, 13.5], target: [0, 0.5, -2], fov: 48 },
       { id: "jupiter-limb", label: { ru: "Лимб Юпитера", en: "Jupiter limb", "zh-CN": "木星边缘" }, position: [-9.2, 2.2, 11.4], target: [1.5, -1.0, -3], fov: 44 },
     ],

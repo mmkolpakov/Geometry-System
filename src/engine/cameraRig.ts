@@ -213,6 +213,56 @@ export class ObservatoryCameraRig {
     this.beginTransition();
   }
 
+  getTrackedSubjectId(): string | null {
+    return this.flyToTrackedId;
+  }
+
+  trackSubject(
+    targetId: string,
+    worldPos: THREE.Vector3,
+    offset: THREE.Vector3,
+    fov?: number,
+    instant = false,
+  ): void {
+    const rawDist = offset.length();
+    const safeDist = THREE.MathUtils.clamp(
+      Number.isFinite(rawDist) && rawDist > 1e-4 ? rawDist : 2.2,
+      this.activeMinDist,
+      this.activeMaxDist,
+    );
+    if (Number.isFinite(rawDist) && rawDist > 1e-4) {
+      this.flyToOffsetDir.copy(offset).divideScalar(rawDist);
+    } else {
+      this.flyToOffsetDir.set(-0.4, 0.16, 0.9).normalize();
+    }
+    this.flyToOffsetDist = safeDist;
+    this.flyToTrackedId = targetId;
+    this.lastTrackedPos.copy(worldPos);
+    this.hasLastTrackedPos = true;
+    this.targetCamLook.copy(worldPos);
+    this.targetCamPos
+      .copy(worldPos)
+      .addScaledVector(this.flyToOffsetDir, this.flyToOffsetDist);
+    if (fov !== undefined && Number.isFinite(fov)) {
+      this.baseFov = THREE.MathUtils.clamp(fov, this.minFov, this.maxFov);
+      this.targetFov = this.baseFov;
+      if (instant) {
+        this.camera.fov = this.baseFov;
+        this.camera.updateProjectionMatrix();
+      }
+    }
+    if (instant) {
+      this.camera.position.copy(this.targetCamPos);
+      this.controls.target.copy(this.targetCamLook);
+      this.camera.lookAt(this.controls.target);
+      this.applyActiveConstraints();
+      this.clearDampingInertia();
+      this.transitioningCamera = false;
+    } else {
+      this.beginTransition();
+    }
+  }
+
   reframeTrackedDistance(offsetDist: number): void {
     this.flyToOffsetDist = THREE.MathUtils.clamp(
       offsetDist,
@@ -383,6 +433,13 @@ export class ObservatoryCameraRig {
         this.flyToTrackedId &&
         active.getTrackedTargetPosition?.(this.flyToTrackedId, state, this.tmpVec2)
       ) {
+        // Co-moving feed-forward: shift current camera & target by subject displacement
+        // so exponential convergence reaches zero steady-state lag even on fast targets.
+        if (this.hasLastTrackedPos) {
+          this.tmpDelta.copy(this.tmpVec2).sub(this.lastTrackedPos);
+          this.camera.position.add(this.tmpDelta);
+          this.controls.target.add(this.tmpDelta);
+        }
         this.lastTrackedPos.copy(this.tmpVec2);
         this.hasLastTrackedPos = true;
         this.targetCamLook.copy(this.tmpVec2);

@@ -137,5 +137,11 @@ export interface ISceneController {
     state: ObservatoryState,
     out: THREE.Vector3,
   ): boolean;
+  getTrackedTargetOffset?(
+    targetId: string,
+    state: ObservatoryState,
+    fallbackOffset: THREE.Vector3,
+    out: THREE.Vector3,
+  ): boolean;
   dispose(ctx: EngineContext): void;
 }
