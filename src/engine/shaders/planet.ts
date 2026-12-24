@@ -594,13 +594,16 @@ export const EARTH_CLOUDS_FRAGMENT = /* glsl */ `
     float c = smoothstep(0.30, 0.86, cRaw * (0.42 + 0.98 * detail));
     if (c < 0.02) discard;
 
-    // 2-tap tangent sunward relief so storm crests catch directional light
+    // 2-scale tangent sunward self-shadowing so macro storm fronts & cumulus towers show volumetric 3D relief
     vec3 T = cross(vec3(0.0, 1.0, 0.0), N);
     T = length(T) < 1e-4 ? vec3(1.0, 0.0, 0.0) : normalize(T);
     vec3 B = cross(N, T);
-    vec2 sunStep = vec2(dot(T, L), dot(B, L)) * 0.0045;
+    vec2 sunStep = vec2(dot(T, L), dot(B, L)) * 0.0052;
     float cSun = texture2D(uCloudMap, vUv + sunStep).a;
-    float relief = clamp(0.78 + (cRaw - cSun) * 3.1 + (detail - 0.5) * 0.36, 0.50, 1.38);
+    float detailSun =
+      0.62 * noise2((vUv + sunStep * 0.65) * vec2(84.0, 42.0)) +
+      0.38 * noise2((vUv + sunStep * 0.65) * vec2(196.0, 98.0) + vec2(4.3, 1.9));
+    float relief = clamp(0.76 + (cRaw - cSun) * 3.4 + (detail - detailSun) * 1.15, 0.46, 1.42);
 
     float moonEclipse = computeSphereEclipse(vWorldPos, uSunWorldPos, uSunRadius, uMoonWorldPos, uMoonRadius);
     float sunVis = 1.0 - moonEclipse * 0.88;
@@ -608,7 +611,9 @@ export const EARTH_CLOUDS_FRAGMENT = /* glsl */ `
     float dTw = (ndl - 0.01) * 5.6;
     float twilight = exp(-(dTw * dTw));
     float forwardScatter = safePow(max(0.0, dot(-V, L)), 5.0) * twilight * 0.65;
+    vec3 skyBounce = vec3(0.14, 0.24, 0.44) * (1.0 - smoothstep(-0.08, 0.28, ndl)) * (1.0 - relief * 0.45);
     vec3 cloudCol = mix(vec3(0.96, 0.98, 1.02), vec3(1.24, 0.60, 0.28), twilight * 0.56) * lit * relief
+      + skyBounce * 0.35
       + vec3(1.35, 0.85, 0.45) * forwardScatter;
     gl_FragColor = vec4(cloudCol, c * (0.24 + 0.68 * smoothstep(-0.15, 0.15, ndl)));
   }
