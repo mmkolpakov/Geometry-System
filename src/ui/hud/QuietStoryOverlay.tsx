@@ -6,6 +6,7 @@ import type { PulseSoundKind } from "../../engine/cosmicAudio";
 import type { PhysicsController } from "../../hooks/usePhysicsWorker";
 import { useTomokoSpeech } from "../../hooks/useTomokoSpeech";
 import { ACT_ORDER, useObservatoryStore } from "../../state/observatoryStore";
+import { triggerActPhenomenon } from "./actPhenomenon";
 
 /**
  * Quiet 2026->2030 spatial storytelling layer (Cycle 8 + Cycle 9):
@@ -32,7 +33,6 @@ export function QuietStoryOverlay({
     requestDirectorPreset,
     setTomokoOpen,
     stepAct,
-    patch,
   } = useObservatoryStore(
     useShallow((s) => ({
       act: s.act,
@@ -45,7 +45,6 @@ export function QuietStoryOverlay({
       requestDirectorPreset: s.requestDirectorPreset,
       setTomokoOpen: s.setTomokoOpen,
       stepAct: s.stepAct,
-      patch: s.patch,
     })),
   );
 
@@ -75,42 +74,22 @@ export function QuietStoryOverlay({
 
   const handlePrimaryAction = () => {
     markActActionDone(currentAct.id);
-    if (currentAct.id === "red-coast") {
-      patch({ lightPulseActive: true, lightPulseHours: 0, showSolarOrbits: true });
-      onPulseSound("radio");
-    } else if (currentAct.id === "three-suns") {
-      const nextDv = 0.001;
-      patch({ perturbationVx: nextDv, triplePlaying: true });
-      physics.reset();
-      onPulseSound("chime");
-    } else if (currentAct.id === "surface-sky") {
-      patch({ tripleSpeed: 2.2, triplePlaying: true });
-      onPulseSound("chime");
-    } else if (currentAct.id === "droplet-qcd") {
-      patch({ dropletScenario: "battle", dropletView: "exterior" });
-      requestDirectorPreset("waterdrop-mirror");
-      onPulseSound("vacuum-silence");
-    } else if (currentAct.id === "dark-forest") {
-      patch({ radioYear: 2026 });
-      onPulseSound("radio");
-    } else if (currentAct.id === "photoid-time") {
-      useObservatoryStore.getState().requestPhotoidReplay();
-      onPulseSound("chirp");
-    } else if (currentAct.id === "geometry-cosmos") {
-      patch({ warpMode: true });
-      onPulseSound("chime");
-    } else if (currentAct.id === "dimensions") {
-      patch({ dimMode: "flatten2d" });
-      requestDirectorPreset("foil-scroll");
-      onPulseSound("glass-crunch");
-    } else if (currentAct.id === "pocket-universe") {
-      patch({ pocketMassWithdrawnPct: 24 });
-      requestDirectorPreset("doorway");
-      onPulseSound("chime");
-    } else if (currentAct.id === "redemption-time") {
-      patch({ act10View: "ccc-aeons", cccProgress: 0.68 });
-      onPulseSound("chime");
-    }
+    triggerActPhenomenon(currentAct.id, {
+      physics,
+      onPulseSound,
+      allowCameraMove: true,
+    });
+  };
+
+  const replayLabel = locale === "ru" ? "Повтор" : locale === "zh-CN" ? "重播" : "Replay";
+
+  const handleReplay = () => {
+    triggerActPhenomenon(currentAct.id, {
+      physics,
+      onPulseSound,
+      allowCameraMove: false,
+      replay: true,
+    });
   };
 
   const handleCycleCamera = () => {
@@ -293,6 +272,17 @@ export function QuietStoryOverlay({
               </span>
             </button>
           )}
+          <button
+            type="button"
+            data-testid="act-replay-button"
+            onClick={handleReplay}
+            aria-label={`↻ ${replayLabel}`}
+            title={replayLabel}
+            className="obs-btn-ghost min-h-[36px] min-w-0 shrink-0 px-2.5 py-2 text-left text-[12px] leading-snug"
+          >
+            <span aria-hidden="true">↻</span>
+            <span>{replayLabel}</span>
+          </button>
           <button
             type="button"
             data-testid="hud-expand-button"

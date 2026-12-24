@@ -19,6 +19,7 @@ import {
 } from "../../state/observatoryStore";
 import { ActControls } from "../acts/actRegistry";
 import { CompactScaleReadout } from "./CompactScaleReadout";
+import { triggerActPhenomenon } from "./actPhenomenon";
 
 /**
  * Pure Simulation Control Deck ("Пульт управления"), separated cleanly from
@@ -61,6 +62,7 @@ export function HudInspector({
     locale === "ru" ? "Пульт" : locale === "zh-CN" ? "控制台" : "Console";
   const collapseLabel =
     locale === "ru" ? "Свернуть" : locale === "zh-CN" ? "收起" : "Close";
+  const replayLabel = locale === "ru" ? "Повтор" : locale === "zh-CN" ? "重播" : "Replay";
   const currentAct =
     OBSERVATORY_ACTS.find((a) => a.id === act) ?? OBSERVATORY_ACTS[0];
   const activePreset = useMemo(
@@ -215,6 +217,24 @@ export function HudInspector({
       </div>
 
       <div className="mt-1.5 pt-1.5 flex shrink-0 justify-end border-t border-white/10">
+        <button
+          type="button"
+          data-testid="inspector-replay-button"
+          onClick={() =>
+            triggerActPhenomenon(currentAct.id, {
+              physics,
+              onPulseSound,
+              allowCameraMove: false,
+              replay: true,
+            })
+          }
+          title={replayLabel}
+          aria-label={`↻ ${replayLabel}`}
+          className="obs-touch-target mr-1.5 inline-flex min-h-[38px] items-center gap-1 rounded-md border border-amber/35 px-2.5 py-1 text-xs text-amber-bright transition hover:border-amber hover:text-white"
+        >
+          <span aria-hidden="true">↻</span>
+          <span>{replayLabel}</span>
+        </button>
         <button
           type="button"
           data-testid="hud-expand-button"

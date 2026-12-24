@@ -15,6 +15,11 @@ import { HudTopBar } from "./hud/HudTopBar";
 import { PhysicsTruthBar } from "./hud/PhysicsTruthBar";
 import { QuietStoryOverlay } from "./hud/QuietStoryOverlay";
 import { TomokoNarratorPanel } from "./hud/TomokoNarratorPanel";
+import {
+  ACT_AUTO_LIVE_MODE,
+  isAutoLiveBlocked,
+  triggerActPhenomenon,
+} from "./hud/actPhenomenon";
 import { OnboardingTour } from "./OnboardingTour";
 
 const HelpPopover = lazy(() =>
@@ -151,6 +156,23 @@ export function ObservatoryHUD({
     const t = window.setTimeout(() => setSavedFlash(false), 2000);
     return () => window.clearTimeout(t);
   }, [savedFlash]);
+
+  useEffect(() => {
+    if (ACT_AUTO_LIVE_MODE[act] !== "auto-live") return;
+    if (isAutoLiveBlocked(useObservatoryStore.getState())) return;
+
+    const timer = window.setTimeout(() => {
+      const state = useObservatoryStore.getState();
+      if (state.act !== act || isAutoLiveBlocked(state)) return;
+      triggerActPhenomenon(act, {
+        physics,
+        onPulseSound,
+        allowCameraMove: false,
+      });
+    }, 1150);
+
+    return () => window.clearTimeout(timer);
+  }, [act, onPulseSound, physics]);
 
   const handleSaveWallpaper = async () => {
     if (capturing || !onCaptureWallpaper) return;

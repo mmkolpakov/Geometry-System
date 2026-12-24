@@ -1,0 +1,135 @@
+import type { PulseSoundKind } from "../../engine/cosmicAudio";
+import type { PhysicsController } from "../../hooks/usePhysicsWorker";
+import {
+  useObservatoryStore,
+  type ActId,
+  type ObservatoryState,
+} from "../../state/observatoryStore";
+
+export const ACT_AUTO_LIVE_MODE: Record<ActId, "interactive-trigger" | "auto-live"> = {
+  "red-coast": "interactive-trigger",
+  "three-suns": "auto-live",
+  "surface-sky": "auto-live",
+  "droplet-qcd": "auto-live",
+  "dark-forest": "interactive-trigger",
+  "photoid-time": "auto-live",
+  "geometry-cosmos": "auto-live",
+  dimensions: "auto-live",
+  "pocket-universe": "interactive-trigger",
+  "redemption-time": "auto-live",
+};
+
+const AUTO_LIVE_CONFLICT_PARAMS: Partial<Record<ActId, readonly string[]>> = {
+  "three-suns": ["dv"],
+  "surface-sky": ["dv"],
+  "droplet-qcd": ["scenario", "pasta", "droplet"],
+  "photoid-time": [],
+  "geometry-cosmos": ["warp"],
+  dimensions: ["dim", "flatten"],
+  "pocket-universe": ["wd"],
+  "redemption-time": ["act10", "ccc"],
+};
+
+function hasExplicitDeepLinkOverride(actId: ActId): boolean {
+  if (typeof window === "undefined") return false;
+  const params = new URLSearchParams(window.location.search);
+  return (AUTO_LIVE_CONFLICT_PARAMS[actId] ?? []).some((key) => params.has(key));
+}
+
+export function isAutoLiveBlocked(state: ObservatoryState): boolean {
+  if (state.testMode) return true;
+  if (
+    typeof window !== "undefined" &&
+    window.matchMedia?.("(prefers-reduced-motion: reduce)").matches
+  ) {
+    return true;
+  }
+  return hasExplicitDeepLinkOverride(state.act);
+}
+
+export type ActPhenomenonOptions = {
+  physics: PhysicsController;
+  onPulseSound?: (kind?: PulseSoundKind) => void;
+  allowCameraMove: boolean;
+  replay?: boolean;
+};
+
+function playPulse(
+  options: ActPhenomenonOptions,
+  kind: PulseSoundKind,
+): void {
+  // Automatic starts have no user gesture. Replay buttons are explicit gestures even
+  // though they intentionally keep the camera where the visitor left it.
+  if (options.onPulseSound && (options.allowCameraMove || options.replay)) {
+    options.onPulseSound(kind);
+  }
+}
+
+export function triggerActPhenomenon(
+  actId: ActId,
+  options: ActPhenomenonOptions,
+): void {
+  const { patch, requestDirectorPreset, requestPhotoidReplay } =
+    useObservatoryStore.getState();
+
+  switch (actId) {
+    case "red-coast":
+      patch({
+        lightPulseActive: true,
+        lightPulseHours: 0,
+        showSolarOrbits: true,
+      });
+      playPulse(options, "radio");
+      break;
+    case "three-suns":
+      patch({ perturbationVx: 0.001, triplePlaying: true });
+      options.physics.reset();
+      playPulse(options, "chime");
+      break;
+    case "surface-sky":
+      patch({ tripleSpeed: 2.2, triplePlaying: true });
+      playPulse(options, "chime");
+      break;
+    case "droplet-qcd":
+      patch({ dropletScenario: "battle", dropletView: "exterior" });
+      if (options.allowCameraMove) requestDirectorPreset("waterdrop-mirror");
+      playPulse(options, "vacuum-silence");
+      break;
+    case "dark-forest":
+      patch({ radioYear: 2026 });
+      playPulse(options, "radio");
+      break;
+    case "photoid-time":
+      requestPhotoidReplay();
+      playPulse(options, "chirp");
+      break;
+    case "geometry-cosmos":
+      patch({ warpMode: true });
+      playPulse(options, "chime");
+      break;
+    case "dimensions": {
+      patch({
+        dimMode: "flatten2d",
+        flattenAnimating: true,
+        flattenProgress: 0,
+      });
+      if (options.allowCameraMove) requestDirectorPreset("foil-scroll");
+      playPulse(options, "glass-crunch");
+      break;
+    }
+    case "pocket-universe":
+      patch({ pocketMassWithdrawnPct: 24 });
+      if (options.allowCameraMove) requestDirectorPreset("doorway");
+      playPulse(options, "chime");
+      break;
+    case "redemption-time":
+      patch({ act10View: "ccc-aeons", cccProgress: 0.68 });
+      playPulse(options, "chime");
+      break;
+    default: {
+      const exhaustiveAct: never = actId;
+      return exhaustiveAct;
+    }
+  }
+}
+
