@@ -1515,14 +1515,32 @@ export class DropletQCDScene implements ISceneController {
             accent: true,
           });
         }
-        const jupScr = ctx.projectToScreen(this.tmpLeadPos.set(4.2, -5.8, -19.5));
-        labelsOut.push({
-          id: "droplet-jupiter",
-          text: ui.solarBodyNames.jupiter,
-          x: jupScr.x,
-          y: jupScr.y,
-          visible: jupScr.visible,
-        });
+        // Keep the Jupiter label on the lower-right terminator rim (near-zero anti-solar
+        // component + occlusion gate) so it never sits over bright clouds or behind the limb.
+        this.jupiterLimb.getWorldPosition(this.tmpJupiterCenter);
+        this.tmpDir.copy(this.tmpJupiterCenter).sub(BATTLE_SUN_POS).normalize();
+        this.tmpAxisY.set(0, 1, 0);
+        this.tmpAxisX.crossVectors(this.tmpDir, this.tmpAxisY);
+        if (this.tmpAxisX.lengthSq() < 1e-8) this.tmpAxisX.set(1, 0, 0);
+        else this.tmpAxisX.normalize();
+        this.tmpLeadPos
+          .copy(this.tmpDir)
+          .multiplyScalar(0.08)
+          .addScaledVector(this.tmpAxisX, 0.90)
+          .addScaledVector(this.tmpAxisY, -0.42)
+          .normalize()
+          .multiplyScalar(JUPITER_OCCLUSION_RADIUS * 1.04)
+          .add(this.tmpJupiterCenter);
+        if (!this.isJupiterOccluded(this.tmpLeadPos)) {
+          const jupScr = ctx.projectToScreen(this.tmpLeadPos);
+          labelsOut.push({
+            id: "droplet-jupiter",
+            text: ui.solarBodyNames.jupiter,
+            x: jupScr.x,
+            y: jupScr.y,
+            visible: jupScr.visible,
+          });
+        }
         for (const gm of this.jupiterMoonEntries) {
           if (gm.id === "io" || gm.id === "europa") {
             gm.mesh.getWorldPosition(this.tmpMoonWorldPos);

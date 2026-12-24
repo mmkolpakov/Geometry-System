@@ -294,7 +294,7 @@ const ranks = 26;
 
 function orbitalPoint(file: number, rank: number): THREE.Vector3 {
   const fileT = (file - (files - 1) * 0.5) / ((files - 1) * 0.5);
-  const tier = rank / (ranks - 1);
+  const tier = ranks > 1 ? rank / (ranks - 1) : 0;
   const tierArch = Math.sin(tier * Math.PI);
   const crescentArch = 1.0 - fileT * fileT;
   const edgeWeight = Math.abs(fileT) * Math.abs(fileT);
@@ -366,6 +366,23 @@ export interface DoomsdayFleetHandle extends ReturnType<typeof buildDoomsdaySwee
   farBaseQuats: THREE.Quaternion[];
   carrierBaseQuats: THREE.Quaternion[];
   frigateBaseQuats: THREE.Quaternion[];
+}
+
+export function computeFleetStaggerOffset(
+  rank: number,
+  ranks: number,
+  shipSlot: number,
+): { dx: number; dy: number; dz: number } {
+  const tier = ranks > 1 ? rank / (ranks - 1) : 0;
+  const longitudinalStagger = (hashIndex(shipSlot, 73) - 0.5) * (0.075 + tier * 0.12);
+  const verticalStagger = (hashIndex(shipSlot, 74) - 0.5) * (0.055 + tier * 0.10);
+  const corridorBreak =
+    (rank % 6 === 2 ? 0.13 : rank % 6 === 5 ? -0.10 : 0) * (0.65 + tier * 0.35);
+  return {
+    dx: longitudinalStagger + corridorBreak,
+    dy: verticalStagger,
+    dz: (hashIndex(shipSlot, 75) - 0.5) * (0.045 + tier * 0.09),
+  };
 }
 
 export function buildDoomsdayFleet(
@@ -461,9 +478,16 @@ export function buildDoomsdayFleet(
         heading.order,
       );
       const quat = new THREE.Quaternion().setFromEuler(shipHeading);
-      const kind = classes[slot++];
+      const shipSlot = slot++;
+      const kind = classes[shipSlot];
       const pool = pools[kind];
       const i = positions[kind].length;
+      if (kind > 0) {
+        const stagger = computeFleetStaggerOffset(rank, ranks, shipSlot);
+        pos.x += stagger.dx;
+        pos.y += stagger.dy;
+        pos.z += stagger.dz;
+      }
       positions[kind].push(pos);
       quats[kind].push(quat);
       dummy.position.copy(pos);

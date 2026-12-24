@@ -231,12 +231,12 @@ export const SURFACE_SKY_FRAGMENT = /* glsl */ `
     vec3 starTint = incidentSum > 1e-4 ? incidentSpec / incidentSum : vec3(0.75, 0.85, 1.0);
 
     // Physical Rayleigh cobalt-cerulean zenith held across temperate eras; shifts to dusty terracotta-ochre only in scorching Chaotic heat
-    vec3 temperateZenith = vec3(0.055, 0.145, 0.34) * mix(vec3(1.0), starTint, 0.36);
+    vec3 temperateZenith = vec3(0.035, 0.105, 0.30) * mix(vec3(1.0), starTint, 0.36);
     vec3 scorchingZenith = vec3(0.32, 0.24, 0.14);
     vec3 dayZenith = mix(temperateZenith, scorchingZenith, smoothstep(0.55, 0.92, uTempNorm));
     vec3 dayHorizon = mix(
-      vec3(0.64, 0.56, 0.42) * mix(vec3(1.0), starTint, 0.42),
-      mix(vec3(0.90, 0.78, 0.56), vec3(1.04, 0.84, 0.58), max(0.0, uTempNorm - 0.25) * 1.35),
+      vec3(0.72, 0.46, 0.30) * mix(vec3(1.0), starTint, 0.42),
+      mix(vec3(0.98, 0.46, 0.16), vec3(1.08, 0.72, 0.36), max(0.0, uTempNorm - 0.25) * 1.35),
       clamp(0.55 + uTempNorm * 0.45, 0.0, 1.0)
     );
     vec3 nightZenith = vec3(0.004, 0.005, 0.008);
@@ -246,7 +246,13 @@ export const SURFACE_SKY_FRAGMENT = /* glsl */ `
     vec3 zenith = mix(nightZenith, dayZenith, lightFloor);
     vec3 horizon = mix(nightHorizon, dayHorizon, lightFloor);
     float rScatter = clamp(1.0 - dot(viewTransR, vec3(0.2, 0.3, 0.5)), 0.0, 1.0);
-    vec3 sky = mix(zenith, horizon, safePow(rScatter, 0.88)) * mix(vec3(1.0), viewTransO, lightFloor * 0.58);
+    vec3 sky = mix(zenith, horizon, safePow(rScatter, 0.80)) * mix(vec3(1.0), viewTransO, lightFloor * 0.58);
+    float chiaroscuro = smoothstep(0.18, 0.78, elev);
+    sky *= mix(
+      vec3(1.0),
+      mix(vec3(1.08, 0.80, 0.58), vec3(0.62, 0.76, 1.10), chiaroscuro),
+      smoothstep(0.08, 0.38, uDaylight)
+    );
 
     float horizonBand = safePow(1.0 - elev, 3.8);
     float twilightDome = 0.0;
@@ -292,7 +298,8 @@ export const SURFACE_SKY_FRAGMENT = /* glsl */ `
         float mu = sqrt(max(0.0, 1.0 - rNorm * rNorm));
         float limb = 1.0 - 0.36 * (1.0 - mu) - 0.18 * (1.0 - mu) * (1.0 - mu);
         vec3 discTint = mix(transmittedSun * vec3(1.30, 1.12, 0.78), transmittedSun, 0.35);
-        vec3 discCol = min(mix(discTint * 2.15, vec3(2.46, 2.30, 1.88), 0.48 * mu * mu) * limb, vec3(2.62, 2.46, 2.02));
+        float discClarity = i == 1 ? 1.18 : 1.0;
+        vec3 discCol = min(mix(discTint * 2.15, vec3(2.46, 2.30, 1.88), 0.48 * mu * mu) * limb * discClarity, vec3(2.90, 2.72, 2.22));
         sky = mix(sky, discCol, discMask * aboveHor);
       }
       // Two-lobe forward-scattering desert-dust Mie aureole: tight solar crown + broad backlit golden haze behind the Pyramid
@@ -300,7 +307,9 @@ export const SURFACE_SKY_FRAGMENT = /* glsl */ `
       float kCorona = exp(-max(0.0, theta - angR) / aureoleWidth) * smoothstep(-0.03, 0.03, d.y) * aboveHor;
       float kBroad = exp(-max(0.0, theta - angR) / max(0.14, angR * 5.2)) * smoothstep(-0.04, 0.05, d.y) * aboveHor;
       vec3 aureole = mix(transmittedSun * vec3(1.36, 1.22, 0.88), vec3(1.94, 1.66, 1.12), 0.48 * lowSun);
-      sky += aureole * (kCorona * (1.28 + 0.38 * dustLoad) + kBroad * 0.54) * clamp(weight, 0.42, 1.50);
+      // Sun A crown breaks over the Great Pyramid apex with a tighter golden-white edge.
+      float crownBoost = i == 0 ? 1.34 : 1.0;
+      sky += aureole * (kCorona * (1.28 + 0.38 * dustLoad) + kBroad * 0.54) * clamp(weight, 0.42, 1.50) * crownBoost;
     }
 
     // Anti-solar Belt of Venus

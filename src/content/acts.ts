@@ -61,9 +61,9 @@ const CORE_ACTS: Record<
         "zh-CN": "光是宇宙中最快的信使（每秒30万公里）。但宇宙空旷得惊人：光从地球到太阳需8分20秒，到海王星需4小时，而到太阳之外最近的恒星则超过4年。",
       },
       tryAction: {
-        ru: "Нажмите «Импульс света c» или переключите «Масштаб 1:1», чтобы проследить, как свет догоняет планеты и «Вояджер-1».",
-        en: "Click 'Light front c' or toggle 1:1 scale to watch an expanding light wave cross the planets and Voyager 1.",
-        "zh-CN": "点击“光速脉冲 c”或切换“1:1 真实尺度”，观察光球如何依次掠过行星与旅行者1号。",
+        ru: "Нажмите «Импульс света (v = c)» или переключите «Масштаб 1:1», чтобы проследить, как свет догоняет планеты и «Вояджер-1».",
+        en: "Click 'Light Pulse (v = c)' or toggle 1:1 scale to watch an expanding light wave cross the planets and Voyager 1.",
+        "zh-CN": "点击“光速脉冲 (v = c)”或切换“1:1 真实尺度”，观察光球如何依次掠过行星与旅行者1号。",
       },
     },
     l2: {

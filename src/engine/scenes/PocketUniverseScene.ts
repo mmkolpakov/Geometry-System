@@ -457,10 +457,11 @@ ${OAK_TREES_GLSL}
     }
     // Analytical contact ambient occlusion under sanctuary structures (cottage, obsidian Gate, raised bed, pedestal)
     float cottageAo = smoothstep(0.18, 0.62, length((p - vec2(-0.48, -0.22)) * vec2(1.0, 1.25)));
+    float bridgeAo = smoothstep(0.10, 0.34, length((p - vec2(-0.06, 0.02)) * vec2(1.8, 0.8)));
     float gateAo = smoothstep(0.12, 0.46, length((p - vec2(0.0, -0.64)) * vec2(1.15, 1.65)));
     float bedAo = smoothstep(0.14, 0.44, length((p - vec2(-0.62, 0.50)) * vec2(1.0, 1.1)));
     float pedAo = smoothstep(0.05, 0.20, length(p - vec2(0.30, -0.58)));
-    float propAo = mix(0.28, 1.0, cottageAo) * mix(0.26, 1.0, gateAo) * mix(0.38, 1.0, bedAo) * mix(0.34, 1.0, pedAo);
+    float propAo = mix(0.22, 1.0, cottageAo) * mix(0.24, 1.0, bridgeAo) * mix(0.20, 1.0, gateAo) * mix(0.34, 1.0, bedAo) * mix(0.30, 1.0, pedAo);
     diffuse *= treeShade * mix(0.68, 1.0, propAo);
     ao *= mix(0.76, 1.0, treeShade) * propAo;
 
@@ -917,6 +918,9 @@ export class PocketUniverseScene implements ISceneController {
   private miniSunLight: THREE.DirectionalLight;
   private hemiLight: THREE.HemisphereLight;
   private ecoGroup = new THREE.Group();
+  private ecoShellMat!: THREE.MeshPhysicalMaterial;
+  private ecoWaterMat!: THREE.MeshPhysicalMaterial;
+  private ecoMeniscusMat!: THREE.MeshPhysicalMaterial;
   private ecoFishPivot = new THREE.Group();
   private ecoFishTail: THREE.Mesh;
   private ecoBubbles: THREE.Points;
@@ -1437,15 +1441,10 @@ export class PocketUniverseScene implements ISceneController {
     let attempts = 0;
     while (placedGrass < grassCount && attempts < grassCount * 6) {
       attempts++;
-      // Extend dense meadow tufts & wildflower clusters seamlessly across the GLB perimeter (up to +-2.2)
-      const isPerimeterTuft = placedGrass > grassCount * 0.56;
-      const gx = isPerimeterTuft
-        ? (nextRand() * 2 - 1) * 2.25
-        : (nextRand() * 2 - 1) * 1.08;
-      const gz = isPerimeterTuft
-        ? (nextRand() * 2 - 1) * 2.25
-        : (nextRand() * 2 - 1) * 1.08;
-      if (isPerimeterTuft && Math.max(Math.abs(gx), Math.abs(gz)) < 0.94) continue;
+      // Keep every tuft inside the sanctuary meadow envelope so distant pastoral hills stay smooth.
+      const gx = (nextRand() * 2 - 1) * 1.08;
+      const gz = (nextRand() * 2 - 1) * 1.08;
+      if (Math.hypot(gx, gz) > 1.24) continue;
       // Avoid cottage footprint, tilled soil, wheat patch, brook bed & Gate terrace
       const brookCx = 0.18 * Math.sin(-gz * 2.1 + 0.4) - 0.06;
       if (Math.abs(gx - brookCx) < 0.145) continue;
@@ -1456,7 +1455,7 @@ export class PocketUniverseScene implements ISceneController {
       const gy = pastoralTerrainY(gx, gz) - 0.012;
       dummy.position.set(gx, gy, gz);
       dummy.rotation.set((nextRand() - 0.5) * 0.24, nextRand() * Math.PI * 2, (nextRand() - 0.5) * 0.24);
-      const gs = (isPerimeterTuft ? 0.95 : 0.70) + nextRand() * 0.62;
+      const gs = 0.70 + nextRand() * 0.62;
       dummy.scale.set(gs, gs, gs);
       dummy.updateMatrix();
       this.grassInstanced.setMatrixAt(placedGrass, dummy.matrix);
@@ -1813,42 +1812,51 @@ export class PocketUniverseScene implements ISceneController {
     this.ecoGroup.position.set(pedX, pedTopY + 0.058, pedZ);
     this.ecoGroup.scale.setScalar(0.22);
 
+    this.ecoShellMat = new THREE.MeshPhysicalMaterial({
+      color: "#eefaff",
+      emissive: "#4cc9d9",
+      emissiveIntensity: 0.12,
+      transparent: true,
+      opacity: 0.28,
+      roughness: 0.03,
+      clearcoat: 1.0,
+      clearcoatRoughness: 0.03,
+      ior: 1.5,
+      metalness: 0.04,
+      depthWrite: false,
+    });
     const ecoShell = new THREE.Mesh(
       new THREE.SphereGeometry(0.26, 28, 18),
-      new THREE.MeshPhysicalMaterial({
-        color: "#eefaff",
-        transparent: true,
-        opacity: 0.28,
-        roughness: 0.03,
-        clearcoat: 1.0,
-        clearcoatRoughness: 0.03,
-        ior: 1.5,
-        metalness: 0.04,
-        depthWrite: false,
-      }),
+      this.ecoShellMat,
     );
+    this.ecoWaterMat = new THREE.MeshPhysicalMaterial({
+      color: "#43b5da",
+      emissive: "#0b5d7a",
+      emissiveIntensity: 0.32,
+      transparent: true,
+      opacity: 0.32,
+      roughness: 0.06,
+      depthWrite: false,
+    });
     const waterBody = new THREE.Mesh(
       new THREE.SphereGeometry(0.236, 24, 16, 0, Math.PI * 2, Math.PI * 0.34, Math.PI * 0.66),
-      new THREE.MeshPhysicalMaterial({
-        color: "#43b5da",
-        transparent: true,
-        opacity: 0.32,
-        roughness: 0.06,
-        depthWrite: false,
-      }),
+      this.ecoWaterMat,
     );
     const waterTopY = 0.236 * Math.cos(Math.PI * 0.34);
     const waterTopR = 0.236 * Math.sin(Math.PI * 0.34);
+    this.ecoMeniscusMat = new THREE.MeshPhysicalMaterial({
+      color: "#9ae8ff",
+      emissive: "#ffd28a",
+      emissiveIntensity: 0.22,
+      transparent: true,
+      opacity: 0.44,
+      roughness: 0.04,
+      side: THREE.DoubleSide,
+      depthWrite: false,
+    });
     const meniscus = new THREE.Mesh(
       new THREE.CircleGeometry(waterTopR, 28),
-      new THREE.MeshPhysicalMaterial({
-        color: "#9ae8ff",
-        transparent: true,
-        opacity: 0.44,
-        roughness: 0.04,
-        side: THREE.DoubleSide,
-        depthWrite: false,
-      }),
+      this.ecoMeniscusMat,
     );
     meniscus.rotation.x = -Math.PI / 2;
     meniscus.position.y = waterTopY;
@@ -1883,7 +1891,13 @@ export class PocketUniverseScene implements ISceneController {
       }),
     );
 
-    this.ecoGroup.add(waterBody, meniscus, this.ecoFishPivot, this.ecoBubbles, ecoShell);
+    this.ecoGroup.add(
+      waterBody,
+      meniscus,
+      this.ecoFishPivot,
+      this.ecoBubbles,
+      ecoShell,
+    );
     this.sanctuaryGroup.add(this.ecoGroup);
 
     this.updateSheetColors(true);
@@ -2046,6 +2060,10 @@ export class PocketUniverseScene implements ISceneController {
     this.miniSunLight.castShadow = isPortal;
     this.miniSunLight.intensity = recollapsePreserved ? 2.82 : 2.04;
     this.hemiLight.intensity = recollapsePreserved ? 0.24 : 0.18;
+    // Cool the sealed 5-kg ecosphere glow when withdrawn mass pushes the cosmos toward heat death
+    this.ecoShellMat.emissiveIntensity = recollapsePreserved ? 0.12 : 0.03;
+    this.ecoWaterMat.emissiveIntensity = recollapsePreserved ? 0.32 : 0.08;
+    this.ecoMeniscusMat.emissiveIntensity = recollapsePreserved ? 0.22 : 0.04;
 
     const lsx = this.miniSunLight.position.x;
     const lsy = this.miniSunLight.position.y;

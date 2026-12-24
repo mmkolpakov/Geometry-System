@@ -199,14 +199,14 @@ export const RU_STRINGS: UIStringsSchema = {
   pocketChartTitle: "Судьба Вселенной при изъятии массы",
   scaleOverview: "Обзорный масштаб (логарифмический)",
   scalePhysical: "Физический масштаб 1:1",
-  lightPulse: "Импульс света c",
+  lightPulse: "Импульс света (v = c)",
   starSystemPresetLabel: "Звёздная система",
   starSystemCustomTag: "польз.",
   solarEraLabel: "Эпоха системы:",
   solarEras: {
     "real-2026": {
-      short: "2026 · Сейчас",
-      badge: "NORAD / CelesTrak + JPL Horizons · 14.12.2026",
+      short: "Наше время",
+      badge: "Опорная эпоха JPL / NORAD · 14.12.2026",
     },
     "crisis-deterrence": {
       short: "Эра Кризиса",
@@ -401,7 +401,7 @@ export const RU_STRINGS: UIStringsSchema = {
   },
   storyBeatsLabel: "Ключевые сцены",
   sceneLabels: {
-    lightWaveFront: "Фронт света c",
+    lightWaveFront: "Фронт света (v = c)",
     plutoHeritage: "Плутон · Музей цивилизации",
     issShort: "МКС",
     tiangongShort: "Тяньгун",

@@ -691,7 +691,13 @@ function SolarTimelineHeader({
       >
         {Math.abs(2000 + solarYears - 2026.95) < 1.2 && solarEra === "real-2026"
           ? ui.solarEras[solarEra].badge
-          : locale === "ru"
+          : solarEra === "real-2026"
+            ? locale === "ru"
+              ? `${Math.round(2000 + solarYears)} г. · ${ui.solarEras["real-2026"].badge}`
+              : locale === "zh-CN"
+                ? `${Math.round(2000 + solarYears)} 年 · ${ui.solarEras["real-2026"].badge}`
+                : `${Math.round(2000 + solarYears)} CE · ${ui.solarEras["real-2026"].badge}`
+            : locale === "ru"
             ? `${Math.round(2000 + solarYears)} г. · ${ui.solarEras[solarEra].short}`
             : locale === "zh-CN"
               ? `${Math.round(2000 + solarYears)} 年 · ${ui.solarEras[solarEra].short}`

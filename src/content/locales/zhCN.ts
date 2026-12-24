@@ -199,14 +199,14 @@ export const ZH_CN_STRINGS: UIStringsSchema = {
   pocketChartTitle: "质量藏匿与大宇宙终局",
   scaleOverview: "对数总览尺度",
   scalePhysical: "1:1 真实尺度",
-  lightPulse: "光速脉冲 c",
+  lightPulse: "光速脉冲 (v = c)",
   starSystemPresetLabel: "恒星系统",
   starSystemCustomTag: "自定义",
   solarEraLabel: "太阳系纪元:",
   solarEras: {
     "real-2026": {
-      short: "2026 · 现实",
-      badge: "NORAD / CelesTrak + JPL Horizons · 2026年12月14日",
+      short: "当代",
+      badge: "JPL / NORAD 参照纪元 · 2026-12-14",
     },
     "crisis-deterrence": {
       short: "危机纪元",
@@ -400,7 +400,7 @@ export const ZH_CN_STRINGS: UIStringsSchema = {
   },
   storyBeatsLabel: "经典场景",
   sceneLabels: {
-    lightWaveFront: "光速波前 c",
+    lightWaveFront: "光速波前 (v = c)",
     plutoHeritage: "冥王星 · 地球文明博物馆",
     issShort: "国际空间站",
     tiangongShort: "天宫空间站",

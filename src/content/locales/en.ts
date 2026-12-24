@@ -199,18 +199,18 @@ export const EN_STRINGS: UIStringsSchema = {
   pocketChartTitle: "Cosmic Fate vs. Withdrawn Mass",
   scaleOverview: "Logarithmic overview",
   scalePhysical: "Physical 1:1 scale",
-  lightPulse: "Light front c",
+  lightPulse: "Light Pulse (v = c)",
   starSystemPresetLabel: "Star System",
   starSystemCustomTag: "custom",
   solarEraLabel: "System Era:",
   solarEras: {
     "real-2026": {
-      short: "2026 · Live",
-      badge: "NORAD / CelesTrak + JPL Horizons · Dec 14, 2026",
+      short: "Present",
+      badge: "Reference JPL / NORAD · Dec 14, 2026",
     },
     "crisis-deterrence": {
       short: "Crisis Era",
-      badge: "Books I–III · Space Elevators, Staircase Probe, GW Array & Jupiter Fleet",
+      badge: "Books I–II · Space Elevators, Staircase Probe & Jupiter Fleet",
     },
     "bunker-era": {
       short: "Bunker Era",
@@ -401,7 +401,7 @@ export const EN_STRINGS: UIStringsSchema = {
   },
   storyBeatsLabel: "Story beats",
   sceneLabels: {
-    lightWaveFront: "Light front c",
+    lightWaveFront: "Light Wavefront (v = c)",
     plutoHeritage: "Pluto · Earth Civilization Museum",
     issShort: "ISS",
     tiangongShort: "Tiangong CSS",

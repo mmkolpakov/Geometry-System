@@ -30,6 +30,49 @@ const AUTO_LIVE_CONFLICT_PARAMS: Partial<Record<ActId, readonly string[]>> = {
   "redemption-time": ["act10", "ccc"],
 };
 
+export function getActControlSignature(
+  actId: ActId,
+  state: ObservatoryState,
+): string {
+  switch (actId) {
+    case "three-suns":
+      return `${state.triplePlaying}:${state.tripleSpeed}:${state.perturbationVx}:${state.triplePreset}`;
+    case "surface-sky":
+      return `${state.triplePlaying}:${state.tripleSpeed}:${state.perturbationVx}:${state.triplePreset}:${state.surfaceAimTarget ?? ""}:${state.surfaceAimCounter}`;
+    case "droplet-qcd":
+      return `${state.dropletScenario}:${state.dropletView}`;
+    case "photoid-time":
+      return `${state.photoidMode}:${state.photoidFocus}:${state.photoidMassExp}:${state.photoidSpeedNines}:${state.photoidReplayCounter}`;
+    case "geometry-cosmos":
+      return `${state.warpMode}:${state.gwRipples}:${state.curvatureK.toFixed(2)}`;
+    case "dimensions":
+      return `${state.dimMode}:${state.dimObject}:${state.flattenAnimating}`;
+    case "redemption-time":
+      return `${state.act10View}:${state.cccProgress.toFixed(2)}`;
+    case "red-coast":
+    case "dark-forest":
+    case "pocket-universe":
+      return "";
+    default: {
+      const exhaustiveAct: never = actId;
+      return exhaustiveAct;
+    }
+  }
+}
+
+export function shouldRunAutoLive(
+  act: ActId,
+  initialSig: string,
+  state: ObservatoryState,
+): boolean {
+  return (
+    state.act === act &&
+    !isAutoLiveBlocked(state) &&
+    !state.actActionDone[act] &&
+    getActControlSignature(act, state) === initialSig
+  );
+}
+
 function hasExplicitDeepLinkOverride(actId: ActId): boolean {
   if (typeof window === "undefined") return false;
   const params = new URLSearchParams(window.location.search);

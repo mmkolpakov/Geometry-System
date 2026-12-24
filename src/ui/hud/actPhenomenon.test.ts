@@ -2,6 +2,8 @@ import { describe, expect, it, vi } from "vitest";
 import { ACT_ORDER, useObservatoryStore } from "../../state/observatoryStore";
 import {
   ACT_AUTO_LIVE_MODE,
+  getActControlSignature,
+  shouldRunAutoLive,
   triggerActPhenomenon,
 } from "./actPhenomenon";
 
@@ -49,5 +51,47 @@ describe("shared act phenomenon launcher", () => {
     expect(physics.reset).not.toHaveBeenCalled();
 
     useObservatoryStore.setState(before);
+  });
+
+  it("blocks stale auto-live triggers when a user changes act controls before 1150ms", () => {
+    const before = useObservatoryStore.getState();
+    try {
+      // Act 04: user clicks Swordholder before auto-live timer fires
+      useObservatoryStore.setState({
+        act: "droplet-qcd",
+        testMode: false,
+        dropletScenario: "battle",
+        dropletView: "exterior",
+        actActionDone: { ...before.actActionDone, "droplet-qcd": false },
+      });
+      const sig04 = getActControlSignature("droplet-qcd", useObservatoryStore.getState());
+      expect(shouldRunAutoLive("droplet-qcd", sig04, useObservatoryStore.getState())).toBe(true);
+      useObservatoryStore.setState({ dropletScenario: "swordholder" });
+      expect(shouldRunAutoLive("droplet-qcd", sig04, useObservatoryStore.getState())).toBe(false);
+
+      // Act 06: user switches to Gargantua dilation before auto-live timer fires
+      useObservatoryStore.setState({
+        act: "photoid-time",
+        photoidMode: "strike",
+        actActionDone: { ...before.actActionDone, "photoid-time": false },
+      });
+      const sig06 = getActControlSignature("photoid-time", useObservatoryStore.getState());
+      expect(shouldRunAutoLive("photoid-time", sig06, useObservatoryStore.getState())).toBe(true);
+      useObservatoryStore.setState({ photoidMode: "dilation" });
+      expect(shouldRunAutoLive("photoid-time", sig06, useObservatoryStore.getState())).toBe(false);
+
+      // Act 07: user toggles GW ripples before auto-live timer fires
+      useObservatoryStore.setState({
+        act: "geometry-cosmos",
+        gwRipples: false,
+        actActionDone: { ...before.actActionDone, "geometry-cosmos": false },
+      });
+      const sig07 = getActControlSignature("geometry-cosmos", useObservatoryStore.getState());
+      expect(shouldRunAutoLive("geometry-cosmos", sig07, useObservatoryStore.getState())).toBe(true);
+      useObservatoryStore.setState({ gwRipples: true });
+      expect(shouldRunAutoLive("geometry-cosmos", sig07, useObservatoryStore.getState())).toBe(false);
+    } finally {
+      useObservatoryStore.setState(before);
+    }
   });
 });

@@ -17,7 +17,8 @@ import { QuietStoryOverlay } from "./hud/QuietStoryOverlay";
 import { TomokoNarratorPanel } from "./hud/TomokoNarratorPanel";
 import {
   ACT_AUTO_LIVE_MODE,
-  isAutoLiveBlocked,
+  getActControlSignature,
+  shouldRunAutoLive,
   triggerActPhenomenon,
 } from "./hud/actPhenomenon";
 import { OnboardingTour } from "./OnboardingTour";
@@ -159,11 +160,11 @@ export function ObservatoryHUD({
 
   useEffect(() => {
     if (ACT_AUTO_LIVE_MODE[act] !== "auto-live") return;
-    if (isAutoLiveBlocked(useObservatoryStore.getState())) return;
+    const initialSig = getActControlSignature(act, useObservatoryStore.getState());
 
     const timer = window.setTimeout(() => {
       const state = useObservatoryStore.getState();
-      if (state.act !== act || isAutoLiveBlocked(state)) return;
+      if (!shouldRunAutoLive(act, initialSig, state)) return;
       triggerActPhenomenon(act, {
         physics,
         onPulseSound,
@@ -294,7 +295,7 @@ export function ObservatoryHUD({
   return (
     <div className="pointer-events-none fixed inset-0 z-20 flex flex-col justify-between pt-[max(0.5rem,env(safe-area-inset-top))] pr-[max(0.625rem,env(safe-area-inset-right))] pb-[max(0.625rem,env(safe-area-inset-bottom))] pl-[max(0.625rem,env(safe-area-inset-left))] sm:pt-[max(0.75rem,env(safe-area-inset-top))] sm:pr-[max(1.5rem,env(safe-area-inset-right))] sm:pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:pl-[max(1.5rem,env(safe-area-inset-left))]">
       {/* Adaptive top edge scrim (no blur rectangle, protects brand over bright planetary limbs) */}
-      <div className="obs-scrim-top pointer-events-none fixed inset-x-0 top-0 z-10 h-[116px]" />
+      <div className="obs-scrim-top pointer-events-none fixed inset-x-0 top-0 z-10 h-[156px]" />
 
       <div className="relative z-30">
         <HudTopBar

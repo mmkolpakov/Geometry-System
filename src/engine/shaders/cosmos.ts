@@ -159,7 +159,7 @@ export const WORMHOLE_PORTAL_FRAGMENT = /* glsl */ `
     vec3 miniSun = vec3(1.15, 0.92, 0.56) * (smoothstep(0.985, 0.998, sunDot) * 0.8 + safePow(sunDot, 14.0) * 0.32);
     vec3 goldHorizon = mix(vec3(0.22, 0.20, 0.14), vec3(0.82, 0.72, 0.52), horizon * (0.68 + 0.32 * swirl));
     vec3 meadowGreen = mix(vec3(0.18, 0.38, 0.16), vec3(0.32, 0.50, 0.20), 0.5 + 0.5 * swirl) * meadow;
-    vec3 upperDome = mix(vec3(0.28, 0.52, 0.78), vec3(0.14, 0.32, 0.62), skyDome) * skyDome;
+    vec3 upperDome = mix(vec3(0.54, 0.25, 0.18), vec3(0.12, 0.16, 0.44), skyDome) * skyDome;
     return min((goldHorizon + meadowGreen + upperDome + miniSun) * 0.85, vec3(1.15));
   }
 
@@ -233,7 +233,7 @@ export const WORMHOLE_PORTAL_FRAGMENT = /* glsl */ `
     vec3 col;
     if (gl_FrontFacing) {
       vec3 cosmosView = sampleCosmos(lensedDir) * cosmosTint;
-      col = crossedThroat ? cosmosView : mix(cosmosView, samplePocket647(lensedDir), 0.22);
+      col = crossedThroat ? cosmosView : mix(cosmosView, samplePocket647(lensedDir), 0.12);
     } else {
       col = crossedThroat ? samplePocket647(lensedDir) : sampleCosmos(lensedDir) * cosmosTint;
     }

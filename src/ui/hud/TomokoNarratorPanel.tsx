@@ -112,7 +112,7 @@ export function TomokoNarratorPanel() {
       data-hud-role="tomoko"
       data-testid="tomoko-narrator-panel"
       aria-label={tomokoUi.name}
-      className="obs-panel pointer-events-auto flex max-h-[54dvh] w-full min-w-0 max-w-full flex-col overflow-hidden rounded-[2px] border-amber/30 p-4 text-ink-primary md:max-h-full md:w-[356px]"
+      className="obs-panel pointer-events-auto flex h-auto max-h-[50dvh] w-full min-w-0 max-w-full flex-col overflow-hidden rounded-[2px] border-amber/30 p-4 text-ink-primary md:h-auto md:max-h-[calc(100dvh-9rem)] md:w-[356px]"
     >
       {/* Living Museum 4:5 Portrait + Persona Header (zero AI circle, zero animate-pulse) */}
       <div className="flex shrink-0 items-center gap-3.5">
@@ -207,13 +207,13 @@ export function TomokoNarratorPanel() {
       {/* Scrollable Narration Body: Tomoko Voice + Hints + L1/L2/L3 Theory */}
       <div
         tabIndex={0}
-        className="obs-scroll mt-2.5 min-h-0 flex-1 space-y-2.5 overflow-y-auto overscroll-contain pr-1 text-sm leading-relaxed focus-visible:outline-2 focus-visible:outline-amber"
+        className="obs-scroll mt-2.5 min-h-0 flex-1 space-y-2.5 overflow-y-auto overscroll-contain pr-1 text-[13px] leading-relaxed text-ink-primary focus-visible:outline-2 focus-visible:outline-amber"
       >
         {/* Tomoko Spoken Line (direct voice, zero redundant role badge) */}
         <blockquote
           data-testid="tomoko-speech"
           aria-live="polite"
-          className={`rounded-xl border px-3 py-2 text-xs leading-relaxed text-ink-primary ${MOOD_ACCENTS[guide.mood]}`}
+          className={`rounded-xl border px-3 py-2 text-[13px] leading-relaxed text-ink-primary ${MOOD_ACCENTS[guide.mood]}`}
         >
           <p>{spokenText}</p>
           {activeHintIdx !== null && guide.hints[activeHintIdx]?.action && (
@@ -268,7 +268,7 @@ export function TomokoNarratorPanel() {
           data-hud-section="theory"
           className="space-y-2.5 border-t border-white/10 pt-2.5"
         >
-          <p className="rounded-xl border border-white/8 bg-white/4 px-3 py-2 text-xs leading-relaxed text-ink-secondary">
+          <p className="rounded-xl border border-white/8 bg-white/4 px-3 py-2 text-[13px] leading-relaxed text-ink-primary">
             {currentAct.storyMotif[spoilerTier][locale]}
           </p>
 
@@ -277,10 +277,10 @@ export function TomokoNarratorPanel() {
               <p className="font-medium text-amber-bright">
                 {currentAct.l1.hook[locale]}
               </p>
-              <p className="text-xs leading-relaxed text-ink-primary">
+              <p className="text-[13px] leading-relaxed text-ink-primary">
                 {currentAct.l1.copy[locale]}
               </p>
-              <p className="rounded-xl border border-cyan/25 bg-cyan/8 px-3 py-2 text-xs text-cyan-bright">
+              <p className="rounded-xl border border-cyan/25 bg-cyan/8 px-3 py-2 text-[13px] leading-relaxed text-cyan-bright">
                 {currentAct.l1.tryAction[locale]}
               </p>
             </>
@@ -288,7 +288,7 @@ export function TomokoNarratorPanel() {
 
           {depth === "L2" && (
             <>
-              <div className="text-xs leading-relaxed text-ink-primary">
+              <div className="text-[13px] leading-relaxed text-ink-primary">
                 <RichInline text={currentAct.l2.copy[locale]} />
               </div>
               {currentAct.l2.equations.map((eq, idx) => (
@@ -303,7 +303,7 @@ export function TomokoNarratorPanel() {
 
           {depth === "L3" && (
             <>
-              <div className="text-xs leading-relaxed text-ink-primary">
+              <div className="text-[13px] leading-relaxed text-ink-primary">
                 <RichInline text={currentAct.l3.copy[locale]} />
               </div>
               {currentAct.l3.equations.map((eq, idx) => (
@@ -318,7 +318,7 @@ export function TomokoNarratorPanel() {
                   <div className="mb-1 text-xs font-semibold tracking-wider uppercase text-ink-muted">
                     {ui.citationsTitle}
                   </div>
-                  <ul className="space-y-1 text-xs">
+                  <ul className="space-y-1 text-[13px] text-ink-primary">
                     {currentAct.l3.citations.map((cit, idx) => (
                       <li key={idx}>
                         <a

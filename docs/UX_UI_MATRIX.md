@@ -1,6 +1,8 @@
-# Ephemeris v36.4.0 — UX/UI Contract Matrix
+# Ephemeris v36.5.0 — UX/UI Contract Matrix
 
 Authoritative specification for HUD hierarchy, unified global controls, dual-audience clarity (Grade 8 intuition + MIPT/MIT quantitative rigor), localization, and responsive layout across all 10 acts.
+
+Release v36.5.0 adds a feathered story scrim with higher-contrast labels, a compact desktop Tomoko drawer with 13 px narration copy, and an explicit JPL / NORAD reference epoch beside the live Act 01 date. Act 03 now uses cobalt-slate zenith and amber horizon chiaroscuro with stronger warm monument rims. Act 04 places the Jupiter label on the dark lower-right terminator and gives distant fleet rows organic depth. Act 09 keeps grass within the sanctuary meadow and warms the portal reflection and sealed ecosphere.
 
 ## 1. Global HUD Ownership & Layout Architecture
 
@@ -17,7 +19,7 @@ Authoritative specification for HUD hierarchy, unified global controls, dual-aud
 
 | Act ID | Core Visual "Aha!" on Screen | Above-the-Fold Controls & Presets | Screen Labels & Readouts |
 | :--- | :--- | :--- | :--- |
-| `red-coast` | Volumetric blazing solar photosphere + coronal loops; bespoke Jupiter/Mars/Venus/Saturn/ice-giant shaders; Kirkwood-gapped Main Belt + Hilda 3:2 triangle + Trojans + Kuiper Belt; smooth elliptical & Halley comet orbits | Epoch switcher (`2026` / `Crisis` / `Bunker`), orbital cards (`ISS`, `Tiangong`, `JWST`, `Voyager 1`), framing (`Inner`/`Earth`/`Outer`/`Full`), speed slider, scale & orbit toggles | Planet/probe badges + `Overview/Physical AU` readout |
+| `red-coast` | Volumetric blazing solar photosphere + coronal loops; bespoke Jupiter/Mars/Venus/Saturn/ice-giant shaders; Kirkwood-gapped Main Belt + Hilda 3:2 triangle + Trojans + Kuiper Belt; smooth elliptical & Halley comet orbits | Epoch switcher (`Present` / `Crisis` / `Bunker`), orbital cards (`ISS`, `Tiangong`, `JWST`, `Voyager 1`), framing (`Inner`/`Earth`/`Outer`/`Full`), speed slider, scale & orbit toggles | Planet/probe badges + `Overview/Physical AU` readout |
 | `three-suns` | Three distinctly colored Planck stars with prominence arcs over sculpted 3D Roche potential contours | 9 orbital presets (`Chaotic`, `3D Piano-Trio`, `Kozai-Lidov`, etc.), Reset, `Kick star`, Speed, Velocity Vectors toggle, Shape Sphere plot (L2+) | `1 unit ≈ X AU` scale readout |
 | `surface-sky` | Golden Trisolaran sand plaza, stepped masonry Khufu Pyramid & 10 rugged stone Foucault pendulum gates under 3 solar disks + day/night dome | Orbit preset pills, Aim sun `0`/`1`/`2` optical zoom buttons, `0.25x/1x/3x` speed, solar alt/flux/temp telemetry | `Sun A/B/C · Teff`, `T_eq`, optical `FOV` |
 | `droplet-qcd` | Specular strong-interaction Droplet streaking past multi-class 3D wedge fleet (`Natural Selection`, `Asian Ring Carrier`, `Gravity Frigate`, `Dreadnought`) / Swordholder antennas, or nuclear pasta cube | `Doomsday Battle` / `Swordholder` / `Inspect 3.5 m` + `3D Fleet` / `Nuclear Pasta` density slider | `3.5 m` / `fm` readout + phase badge (`gnocchi`..`uniform-core`) |

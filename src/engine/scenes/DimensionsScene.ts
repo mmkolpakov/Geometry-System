@@ -1187,6 +1187,7 @@ export class DimensionsScene implements ISceneController {
       this.flatSunMesh.getWorldPosition(this.tmpB);
 
       const orbitDt = state.flattenAnimating ? dt : 0;
+      const memorialDt = state.dimPlaying ? dt : 0;
       this.flattenOrbitTime += orbitDt;
       for (const p of this.flattenPlanets) {
         const angle = this.flattenOrbitTime * p.speed + p.phase;
@@ -1218,6 +1219,10 @@ export class DimensionsScene implements ISceneController {
         if (p.vault) {
           const vaultY = Math.max(0.015, 1 - collapse * 0.985);
           p.vault.position.y = 0.96 * vaultY;
+          p.vault.rotation.y = THREE.MathUtils.euclideanModulo(
+            p.vault.rotation.y + memorialDt * 0.45 * (1 - collapse * 0.55),
+            Math.PI * 2,
+          );
           p.vault.scale.set(
             0.52 * (1 + collapse * 0.72),
             0.52 * vaultY,
@@ -1225,6 +1230,10 @@ export class DimensionsScene implements ISceneController {
           );
         }
         if (p.museumHalo) {
+          p.museumHalo.rotation.y = THREE.MathUtils.euclideanModulo(
+            p.museumHalo.rotation.y + memorialDt * 0.45 * (1 - collapse * 0.55),
+            Math.PI * 2,
+          );
           p.museumHalo.scale.setScalar(1 + collapse * 0.72);
         }
         if (p.ring) {

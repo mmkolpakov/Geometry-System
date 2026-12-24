@@ -8,6 +8,11 @@ import { useTomokoSpeech } from "../../hooks/useTomokoSpeech";
 import { ACT_ORDER, useObservatoryStore } from "../../state/observatoryStore";
 import { triggerActPhenomenon } from "./actPhenomenon";
 
+export const QUIET_STORY_SCRIM_STYLE = {
+  background:
+    "radial-gradient(ellipse 84% 88% at 10% 100%, rgba(4,6,10,0.88) 0%, rgba(4,6,10,0.52) 40%, rgba(4,6,10,0.14) 68%, rgba(4,6,10,0) 92%)",
+} as const;
+
 /**
  * Quiet 2026->2030 spatial storytelling layer (Cycle 8 + Cycle 9):
  * - Before action (0s): 1 crisp fact line + 1 tactile keycap CTA (zero patronizing AI subcaptions).
@@ -121,7 +126,10 @@ export function QuietStoryOverlay({
         className="pointer-events-none fixed inset-x-0 bottom-0 z-20"
       >
         <div className="obs-scrim-bottom pointer-events-none absolute inset-x-0 bottom-0 h-[280px] sm:h-[340px]" />
-        <div className="pointer-events-none absolute inset-x-0 bottom-0 h-[260px] bg-gradient-to-tr from-[#04060a]/88 via-[#04060a]/45 to-transparent sm:h-[300px]" />
+        <div
+          className="pointer-events-none absolute inset-x-0 bottom-0 h-[360px] sm:h-[440px]"
+          style={QUIET_STORY_SCRIM_STYLE}
+        />
         <div className="relative flex flex-col justify-end gap-4 px-4 pb-4 sm:flex-row sm:items-end sm:justify-between sm:px-10 sm:pb-10">
           <div className="pointer-events-auto min-w-0 max-w-[40rem]">
             <div className="mb-2 flex items-center gap-2.5 text-[13px] text-[#e5ebf2] drop-shadow-[0_1px_4px_rgba(4,6,10,0.95)] sm:mb-3 sm:text-[14.5px]">

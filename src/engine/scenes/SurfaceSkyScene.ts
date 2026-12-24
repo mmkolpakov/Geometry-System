@@ -1273,11 +1273,14 @@ export class SurfaceSkyScene implements ISceneController {
       this.fog.color.copy(this.tmpColB).lerp(this.tmpColC, (tempNorm - 0.5) * 2);
     }
     this.fog.color.multiplyScalar(0.18 + 0.82 * daylight);
-    // Warm desert sand light with cool slate shadow bounce for cinematic chiaroscuro on the Pyramid
-    this.surfaceHemiLight.intensity = 0.44 + 0.42 * daylight;
+    // Warm desert sand light with cool slate shadow bounce for cinematic chiaroscuro on the Pyramid.
+    const pyramidRimContrast = 0.86 + daylight * 0.44;
+    this.surfaceHemiLight.intensity = 0.34 + 0.36 * daylight;
     this.surfaceHemiLight.color.copy(this.fog.color).lerp(this.tmpColB, 0.52);
     this.surfaceHemiLight.groundColor.setRGB(0.20 + 0.08 * daylight, 0.26 + 0.10 * daylight, 0.38 + 0.14 * daylight);
-    this.desertFillLight.intensity = 0.55 * daylight;
+    this.desertFillLight.intensity = 0.62 * daylight * pyramidRimContrast;
+    this.surfaceTerrainMat.specularIntensity = 0.24 + 0.12 * pyramidRimContrast;
+    // Sun A crown and crisp Sun B disc are carried by the shader, while this warm key gives the stepped sandstone and pendulums a readable rim.
 
     this.tmpColA.set("#d8b67a");
     this.tmpColB.set("#eed096");

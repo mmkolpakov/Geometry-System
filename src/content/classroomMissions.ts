@@ -50,14 +50,14 @@ export const BUILTIN_CLASSROOM_MISSIONS: readonly LocalizedClassroomMission[] = 
       {
         id: "m1-pulse",
         prompt: {
-          ru: "Запустите «Импульс света c» и проследите, сколько минут фронт идёт до Земли и Юпитера.",
-          en: "Launch the Light Pulse c and observe how long the wavefront takes to reach Earth and Jupiter.",
-          "zh-CN": "启动光脉冲 c，观察波前抵达地球与木星所需时间。",
+          ru: "Запустите «Импульс света (v = c)» и проследите, сколько минут фронт идёт до Земли и Юпитера.",
+          en: "Launch the Light Pulse (v = c) and observe how long the wavefront takes to reach Earth and Jupiter.",
+          "zh-CN": "启动光速脉冲 (v = c)，观察波前抵达地球与木星所需时间。",
         },
         hint: {
-          ru: "Кнопка «Импульс света c» в левом пульте Акта 01.",
-          en: "Click 'Light Pulse c' in Act 01 controls.",
-          "zh-CN": "点击第01幕控制栏中的「光脉冲 c」。",
+          ru: "Кнопка «Импульс света (v = c)» в левом пульте Акта 01.",
+          en: "Click 'Light Pulse (v = c)' in Act 01 controls.",
+          "zh-CN": "点击第01幕控制栏中的「光速脉冲 (v = c)」。",
         },
         query: "act=red-coast&era=real-2026&depth=L1",
         checkKey: "lightPulseActive",

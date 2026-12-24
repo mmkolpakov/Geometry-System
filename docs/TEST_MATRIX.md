@@ -1,6 +1,8 @@
-# Ephemeris v36.4.0 — Master Test Matrix
+# Ephemeris v36.5.0 — Master Test Matrix
 
 Versioned verification contract tying physics invariants, orbital geometry, shader telemetry, localization (`ru`, `en`, `zh-CN`), accessibility, and visual regression together across all 10 acts.
+
+`src/engine/v36_5BlindMatrix.test.ts` behaviorally exercises finite Doomsday Fleet instance matrices with exact class counts and distant-row stagger variance, settled Pluto memorial rotation wrapping, runtime sanctuary grass placement, localized Present / Light Pulse and JPL / NORAD epoch copy, daylight-gated Act 03 sky tint, golden Pocket 647 portal reflection structure, and the radial story scrim style.
 
 ## 1. Automated Verification Suites & Pass Gates
 
