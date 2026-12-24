@@ -716,5 +716,14 @@ test.describe("Ephemeris v33.16.0 DOM uniqueness gates", () => {
 
     await expect(atlas).toBeHidden();
     await expect(page.getByTestId("saga-map-button")).toContainText("04/10");
+
+    // Persistent Spatial Mini-Radar (v36.19.0): hidden on Quiet 0s entry, visible when Console opens on desktop lg+, opens Atlas on click
+    await expect(page.getByTestId("saga-minimap-button")).toHaveCount(0);
+    await page.getByTestId("hud-expand-button").click();
+    const minimap = page.getByTestId("saga-minimap-button");
+    await expect(minimap).toBeVisible();
+    await expect(minimap).toContainText("J04");
+    await minimap.click();
+    await expect(atlas).toBeVisible();
   });
 });

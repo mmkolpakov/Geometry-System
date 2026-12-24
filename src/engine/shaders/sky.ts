@@ -59,8 +59,8 @@ export const MILKY_WAY_FRAGMENT = /* glsl */ `
           : mix(vec3(1.0), vec3(1.28, 0.62, 0.32), clamp((1.0 - doppler) * 0.95, 0.0, 0.78));
         skyClean *= dTint * clamp(pow(doppler, 0.75), 0.35, 1.85);
       }
-      vec3 deepBase = vec3(0.0012, 0.0018, 0.0036);
-      vec3 col = deepBase + skyClean * 1.32 * vec3(0.95, 0.99, 1.14);
+      vec3 deepBase = vec3(0.00045, 0.00085, 0.0020);
+      vec3 col = deepBase + skyClean * 0.96 * vec3(0.84, 0.94, 1.22);
       gl_FragColor = vec4(col, 1.0);
       return;
     }

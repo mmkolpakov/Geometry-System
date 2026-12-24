@@ -334,10 +334,10 @@ export class SolarPlanetBuilder {
         const coronaShell = this.ctx.createCoronaShell(ASTRO.SOLAR_TEFF_K, cfg.radius * 1.92);
         coronaShell.userData.coronaMult = 1.92;
         root.add(coronaShell);
-        root.add(this.ctx.createCoronaSprite(ASTRO.SOLAR_TEFF_K, cfg.radius * 6.4, 0.42));
-        const anamorphicStreak = this.ctx.createCoronaSprite(ASTRO.SOLAR_TEFF_K, 1, 0.24);
-        anamorphicStreak.scale.set(cfg.radius * 15.5, cfg.radius * 0.78, 1);
-        (anamorphicStreak.material as THREE.SpriteMaterial).color.set("#ffe1a6");
+        root.add(this.ctx.createCoronaSprite(ASTRO.SOLAR_TEFF_K, cfg.radius * 3.1, 0.24));
+        const anamorphicStreak = this.ctx.createCoronaSprite(ASTRO.SOLAR_TEFF_K, 1, 0.18);
+        anamorphicStreak.scale.set(cfg.radius * 10.5, cfg.radius * 0.34, 1);
+        (anamorphicStreak.material as THREE.SpriteMaterial).color.set("#ffd996");
         anamorphicStreak.userData.isAnamorphicFlare = true;
         root.add(anamorphicStreak);
         surfaceMesh.add(this.createBatchedProminenceLoops(7));
@@ -1344,9 +1344,9 @@ export class SolarPlanetBuilder {
         }
         if (ch instanceof THREE.Sprite) {
           if (ch.userData.isAnamorphicFlare) {
-            ch.scale.set(propR * 15.5, propR * 0.78, 1);
+            ch.scale.set(propR * 10.5, propR * 0.34, 1);
           } else {
-            ch.scale.setScalar(propR * 6.4);
+            ch.scale.setScalar(propR * 3.1);
           }
         }
       }

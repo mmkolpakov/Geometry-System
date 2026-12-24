@@ -194,34 +194,34 @@ export const STAR_SURFACE_FRAGMENT = /* glsl */ `
 
     vec3 spec = clamp(uColor, vec3(0.04), vec3(1.0));
     float solarWarmth = 1.0 - smoothstep(0.93, 0.995, spec.b);
-    vec3 warmLane = vec3(0.68, 0.24, 0.04);
-    vec3 warmMid = vec3(1.42, 0.78, 0.22);
-    vec3 warmGran = vec3(1.92, 1.32, 0.56);
-    vec3 warmPeak = vec3(2.85, 2.42, 1.62);
-    vec3 warmLimb = vec3(1.18, 0.36, 0.045);
+    vec3 warmLane = vec3(0.46, 0.12, 0.015);
+    vec3 warmMid = vec3(1.16, 0.54, 0.11);
+    vec3 warmGran = vec3(1.66, 0.96, 0.30);
+    vec3 warmPeak = vec3(2.45, 1.82, 0.88);
+    vec3 warmLimb = vec3(0.98, 0.24, 0.025);
 
     vec3 solarDisk = mix(warmMid, warmGran, smoothstep(0.28, 0.82, granuleDome));
-    solarDisk = mix(solarDisk, warmPeak, smoothstep(0.72, 1.0, granuleDome) * 0.68 * mu);
-    solarDisk = mix(warmLimb, solarDisk, smoothstep(0.42, 0.90, mu));
+    solarDisk = mix(solarDisk, warmPeak, smoothstep(0.76, 1.0, granuleDome) * 0.62 * mu);
+    solarDisk = mix(warmLimb, solarDisk, smoothstep(0.44, 0.92, mu));
 
     vec3 hotDisk = mix(pow(spec, vec3(0.90, 1.25, 1.70)), spec * 1.18, smoothstep(0.08, 0.82, mu));
     vec3 laneCol = mix(pow(spec, vec3(0.95, 1.38, 1.95)) * 0.68, warmLane, solarWarmth);
     vec3 domeHdr = mix(hotDisk * 1.12, solarDisk, solarWarmth);
-    vec3 umbraHdr = mix(pow(spec, vec3(1.0, 1.55, 2.2)) * 0.22, vec3(0.18, 0.025, 0.003), solarWarmth);
+    vec3 umbraHdr = mix(pow(spec, vec3(1.0, 1.55, 2.2)) * 0.22, vec3(0.14, 0.018, 0.002), solarWarmth);
 
     float modMask = clamp((photosphereMod - 0.50) / 0.58, 0.0, 1.0);
     vec3 col = mix(laneCol, domeHdr * granule, modMask);
     col = mix(col, umbraHdr, umbra * 0.92 + penumbra * 0.36);
     col *= limb;
-    // Incandescent G2V photospheric core radiance (feeds HDR UnrealBloomPass cleanly while preserving fiery orange limb)
-    col += vec3(1.05, 0.92, 0.62) * pow(mu, 2.2) * solarWarmth * (1.0 - umbra * 0.75);
-    vec3 facCol = mix(spec * 1.22, vec3(1.45, 0.96, 0.42), solarWarmth);
-    col += facCol * faculae * 0.48 * smoothstep(0.08, 0.62, mu);
+    // Controlled golden photospheric core radiance (feeds bloom on bright convective crests without flat white blowout)
+    col += vec3(0.28, 0.18, 0.06) * pow(mu, 3.0) * solarWarmth * (1.0 - umbra * 0.85);
+    vec3 facCol = mix(spec * 1.22, vec3(1.42, 0.92, 0.36), solarWarmth);
+    col += facCol * faculae * 0.45 * smoothstep(0.08, 0.62, mu);
 
     // Fiery golden-orange chromospheric limb rim (blends photosphere smoothly into K-corona)
     float rim = pow(oneMinusMu, 3.6);
-    vec3 chromo = mix(spec * 1.65, vec3(1.78, 0.54, 0.08), solarWarmth);
-    col += chromo * rim * 0.72;
+    vec3 chromo = mix(spec * 1.65, vec3(1.68, 0.46, 0.06), solarWarmth);
+    col += chromo * rim * 0.62;
 
     // Core-outward relativistic photoid disruption cracks (>50,000 K X-ray/UV breakout)
     if (uRupture > 0.001) {

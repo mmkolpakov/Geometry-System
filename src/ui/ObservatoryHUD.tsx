@@ -12,6 +12,7 @@ import { HudActStepper } from "./hud/HudActStepper";
 import { HudCanvasDock } from "./hud/HudCanvasDock";
 import { HudInspector } from "./hud/HudInspector";
 import { HudTopBar } from "./hud/HudTopBar";
+import { SagaMiniRadar } from "./hud/SagaMiniRadar";
 import { PhysicsTruthBar } from "./hud/PhysicsTruthBar";
 import { QuietStoryOverlay } from "./hud/QuietStoryOverlay";
 import { TomokoNarratorPanel } from "./hud/TomokoNarratorPanel";
@@ -312,7 +313,14 @@ export function ObservatoryHUD({
       <div className="relative z-20 my-1.5 flex min-h-0 min-w-0 flex-1 flex-col items-end justify-end gap-2 md:my-2 md:justify-between">
         {!hudCollapsed && <HudInspector physics={physics} onPulseSound={onPulseSound} />}
         {tomokoOpen && <TomokoNarratorPanel />}
-        {(!hudCollapsed || tomokoOpen) && <HudCanvasDock />}
+        {(!hudCollapsed || tomokoOpen) && (
+          <div className="flex w-full items-end justify-between gap-2">
+            <div className="shrink-0">
+              {!hudCollapsed && <SagaMiniRadar />}
+            </div>
+            <HudCanvasDock />
+          </div>
+        )}
       </div>
 
       {/* Quiet 2026->2030 Storytelling Layer (0s CTA -> Post-Action with Tomoko 4:5 & Director Camera) */}

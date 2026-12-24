@@ -3,8 +3,8 @@
   "acts": {
     "red-coast": {
       "camera": {
-        "pos": [3.0, 2.4, -7.8],
-        "target": [-0.6, -0.25, -0.5],
+        "pos": [1.52, 0.56, -5.65],
+        "target": [-0.42, -0.22, -0.50],
         "fov": 44,
         "near": 0.02,
         "far": 1800,
@@ -18,9 +18,9 @@
         "environmentIntensity": 0.22,
         "showAmbientStars": true,
         "showMilkyWay": true,
-        "bloomStrength": 0.38,
-        "bloomThreshold": 1.05,
-        "toneMappingExposure": 1.06,
+        "bloomStrength": 0.22,
+        "bloomThreshold": 1.38,
+        "toneMappingExposure": 1.04,
         "shadowMapEnabled": false
       },
       "budgets": {

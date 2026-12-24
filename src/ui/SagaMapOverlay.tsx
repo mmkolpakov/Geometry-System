@@ -11,51 +11,14 @@ import {
 } from "../state/observatoryStore";
 import { CloseButton } from "./components/CloseButton";
 import { ModalDialog } from "./components/ModalDialog";
+import {
+  SAGA_ATLAS_STARS,
+  SAGA_SCALE_RINGS,
+  SAGA_SPATIAL_NODES,
+  type SagaSpatialNode,
+} from "../content/sagaAtlasData";
 
-export interface SagaSpatialNode {
-  actId: ActId;
-  code: string;
-  x: number;
-  y: number;
-  ring: number;
-  labelAlign: "start" | "end";
-  scaleTag: Record<Locale, string>;
-}
-
-/**
- * Logarithmic cosmic-scale coordinates (viewBox 0 0 560 340) tracing the Three-Body
- * trilogy + Redemption of Time from 1 AU Solar System out to 10D Calabi-Yau / CCC aeons.
- */
-export const SAGA_SPATIAL_NODES: readonly SagaSpatialNode[] = [
-  { actId: "red-coast", code: "S01", x: 280, y: 180, ring: 1, labelAlign: "start", scaleTag: { ru: "1–170 а.е.", en: "1–170 AU", "zh-CN": "1–170 AU" } },
-  { actId: "three-suns", code: "T02", x: 216, y: 138, ring: 2, labelAlign: "end", scaleTag: { ru: "4,24 св. года", en: "4.24 ly", "zh-CN": "4.24 光年" } },
-  { actId: "surface-sky", code: "T03", x: 180, y: 206, ring: 2, labelAlign: "end", scaleTag: { ru: "Горизонт", en: "Horizon", "zh-CN": "行星地表" } },
-  { actId: "droplet-qcd", code: "J04", x: 356, y: 142, ring: 2, labelAlign: "start", scaleTag: { ru: "Юпитер · 3,5 м", en: "Jupiter · 3.5 m", "zh-CN": "木星 · 3.5 米" } },
-  { actId: "dark-forest", code: "G05", x: 384, y: 224, ring: 3, labelAlign: "start", scaleTag: { ru: "130 св. лет", en: "130 ly (Gaia)", "zh-CN": "130 光年" } },
-  { actId: "photoid-time", code: "R06", x: 274, y: 276, ring: 3, labelAlign: "start", scaleTag: { ru: "0,99 c · ОТО", en: "0.99 c · GR", "zh-CN": "0.99 c · 相对论" } },
-  { actId: "geometry-cosmos", code: "W07", x: 152, y: 268, ring: 4, labelAlign: "end", scaleTag: { ru: "Метрика · ГВ", en: "Curvature · GW", "zh-CN": "曲率与引力波" } },
-  { actId: "dimensions", code: "D08", x: 118, y: 92, ring: 4, labelAlign: "start", scaleTag: { ru: "4D → 2D", en: "4D → 2D", "zh-CN": "四维与二向箔" } },
-  { actId: "pocket-universe", code: "P09", x: 296, y: 66, ring: 4, labelAlign: "start", scaleTag: { ru: "1 км³ · Ωc", en: "1 km³ · Ωc", "zh-CN": "647 号小宇宙" } },
-  { actId: "redemption-time", code: "C10", x: 456, y: 108, ring: 5, labelAlign: "end", scaleTag: { ru: "10D · Эоны", en: "10D · CCC", "zh-CN": "十维与共形循环" } },
-];
-
-export const SAGA_SCALE_RINGS: readonly { r: number; label: string }[] = [
-  { r: 52, label: "1 AU" },
-  { r: 108, label: "4.2 ly" },
-  { r: 168, label: "130 ly" },
-  { r: 228, label: "10D · CCC" },
-];
-
-export const SAGA_ATLAS_STARS: readonly { x: number; y: number; r: number; o: number }[] = [
-  { x: 36, y: 28, r: 0.9, o: 0.45 }, { x: 84, y: 52, r: 1.1, o: 0.55 }, { x: 142, y: 34, r: 0.8, o: 0.4 },
-  { x: 204, y: 42, r: 1.0, o: 0.5 }, { x: 262, y: 24, r: 0.8, o: 0.35 }, { x: 344, y: 36, r: 1.2, o: 0.6 },
-  { x: 418, y: 28, r: 0.9, o: 0.45 }, { x: 496, y: 46, r: 1.1, o: 0.55 }, { x: 528, y: 92, r: 0.9, o: 0.42 },
-  { x: 46, y: 128, r: 1.0, o: 0.48 }, { x: 76, y: 196, r: 0.8, o: 0.38 }, { x: 34, y: 274, r: 1.1, o: 0.52 },
-  { x: 96, y: 312, r: 0.9, o: 0.42 }, { x: 186, y: 306, r: 1.0, o: 0.46 }, { x: 244, y: 318, r: 0.8, o: 0.36 },
-  { x: 332, y: 312, r: 1.1, o: 0.52 }, { x: 412, y: 294, r: 0.9, o: 0.45 }, { x: 478, y: 256, r: 1.2, o: 0.58 },
-  { x: 518, y: 194, r: 0.9, o: 0.44 }, { x: 486, y: 156, r: 0.8, o: 0.38 }, { x: 426, y: 186, r: 1.0, o: 0.42 },
-  { x: 148, y: 162, r: 0.8, o: 0.35 }, { x: 356, y: 84, r: 0.9, o: 0.45 }, { x: 226, y: 238, r: 0.8, o: 0.38 },
-];
+export { SAGA_ATLAS_STARS, SAGA_SCALE_RINGS, SAGA_SPATIAL_NODES, type SagaSpatialNode };
 
 export function filterSagaActs(query: string, locale: Locale) {
   const q = query.trim().toLowerCase();
