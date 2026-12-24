@@ -3,6 +3,7 @@ import {
   ALPHA_CEN_AB_PRESET,
   BUILTIN_STAR_SYSTEM_PRESETS,
   computeStarSystemHash,
+  computePresetOrbitalSpeedScale,
   DEFAULT_STAR_SYSTEM_ID,
   getPlanetCanonicalPhases,
   getPlanetInclinationsDeg,
@@ -45,6 +46,24 @@ import dimSrc from "../engine/scenes/DimensionsScene.ts?raw";
 import starSystemSchemaRaw from "../../public/schemas/ephemeris-star-system-v1.schema.json?raw";
 
 describe("v33.35.0 Generalized Star-System Preset Architecture (ephemeris.star-system.v1)", () => {
+  it("normalizes preset orbital cadence while preserving the canonical Solar System speed", () => {
+    const scale = computePresetOrbitalSpeedScale(TRAPPIST_1_PRESET);
+    const minPeriodDays =
+      Math.min(...TRAPPIST_1_PRESET.planets.map((planet) => planet.periodYears * 365.256));
+    const effectiveDaysPerSecond = 12 * scale;
+    const innerOrbitSeconds = minPeriodDays / effectiveDaysPerSecond;
+
+    expect(scale).toBeCloseTo(0.00899, 5);
+    expect(innerOrbitSeconds).toBeGreaterThan(10);
+    expect(innerOrbitSeconds).toBeLessThan(20);
+    expect(1 / innerOrbitSeconds).toBeLessThan(0.2);
+    expect(computePresetOrbitalSpeedScale(SOLAR_SYSTEM_PRESET)).toBe(1);
+    const trappist1e = TRAPPIST_1_PRESET.planets.find((planet) => planet.id === "trappist-1e");
+    expect(trappist1e?.visual.texFile).toBeUndefined();
+    expect(trappist1e?.color).toBe("#5ea2dc");
+    expect(trappist1e?.visual.atmo?.intensity).toBeCloseTo(1.1, 4);
+  });
+
   it("treats the Solar System (solar-j2000) as a first-class preset alongside exoplanet presets", () => {
     const presets = listStarSystemPresets();
     expect(presets.length).toBeGreaterThanOrEqual(3);

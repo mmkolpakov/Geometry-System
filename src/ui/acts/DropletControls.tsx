@@ -40,7 +40,7 @@ export function DropletControls({
   const activeScenario = dropletView === "exterior" ? dropletScenario : null;
 
   return (
-    <div className="space-y-2 md:space-y-3">
+    <div className="space-y-2.5 md:space-y-3">
       <div className="grid grid-cols-3 gap-1">
         <button
           type="button"
@@ -50,7 +50,7 @@ export function DropletControls({
             patch({ dropletView: "exterior", dropletScenario: "battle" });
             onPulseSound("braaam");
           }}
-          className={`min-w-0 flex min-h-[34px] items-center justify-center text-center rounded-lg px-2 py-1.5 text-[11px] leading-tight break-words transition md:min-h-[38px] ${
+          className={`min-w-0 flex min-h-[40px] items-center justify-center text-center rounded-lg px-2 py-1.5 text-xs leading-tight break-words transition ${
             activeScenario === "battle"
               ? "bg-amber font-semibold text-canvas"
               : "bg-white/6 text-ink-secondary hover:bg-white/12 hover:text-ink-primary"
@@ -67,7 +67,7 @@ export function DropletControls({
             patch({ dropletView: "exterior", dropletScenario: "swordholder" });
             onPulseSound("braaam");
           }}
-          className={`min-w-0 flex min-h-[34px] items-center justify-center text-center rounded-lg px-2 py-1.5 text-[11px] leading-tight break-words transition md:min-h-[38px] ${
+          className={`min-w-0 flex min-h-[40px] items-center justify-center text-center rounded-lg px-2 py-1.5 text-xs leading-tight break-words transition ${
             activeScenario === "swordholder"
               ? "bg-amber font-semibold text-canvas"
               : "bg-white/6 text-ink-secondary hover:bg-white/12 hover:text-ink-primary"
@@ -84,7 +84,7 @@ export function DropletControls({
             patch({ dropletView: "exterior", dropletScenario: "inspect" });
             onPulseSound("chime");
           }}
-          className={`min-w-0 flex min-h-[34px] items-center justify-center text-center rounded-lg px-2 py-1.5 text-[11px] leading-tight break-words transition md:min-h-[38px] ${
+          className={`min-w-0 flex min-h-[40px] items-center justify-center text-center rounded-lg px-2 py-1.5 text-xs leading-tight break-words transition ${
             activeScenario === "inspect"
               ? "bg-amber font-semibold text-canvas"
               : "bg-white/6 text-ink-secondary hover:bg-white/12 hover:text-ink-primary"
@@ -126,7 +126,7 @@ export function DropletControls({
               });
               requestFlyToSelected();
             }}
-            className="w-full rounded-xl border border-amber/35 bg-amber/10 px-3 py-1.5 text-xs font-medium text-amber-bright transition hover:bg-amber/20"
+            className="min-h-[40px] w-full rounded-xl border border-amber/35 bg-amber/10 px-3 py-1.5 text-xs font-medium text-amber-bright transition hover:bg-amber/20"
           >
             {ui.jumpToSolarJupiterBtn}
           </button>

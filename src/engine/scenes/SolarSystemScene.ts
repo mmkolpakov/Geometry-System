@@ -16,6 +16,7 @@ import {
 } from "../../data/sceneProfiles";
 import {
   computeStarSystemHash,
+  computePresetOrbitalSpeedScale,
   getStarSystemPreset,
   listStarSystemPresets,
   SOLAR_SYSTEM_PRESET,
@@ -108,6 +109,7 @@ export class SolarSystemScene implements ISceneController {
 
   private localSolarYears = useObservatoryStore.getState().solarYears;
   private localExoYears = 0;
+  private exoSpeedScale = 1;
   private localLightPulseHours = useObservatoryStore.getState().lightPulseHours;
   private lastSolarYearsRev = useObservatoryStore.getState().solarYearsRev;
   private lastSolarStorePulse = this.localLightPulseHours;
@@ -231,6 +233,7 @@ export class SolarSystemScene implements ISceneController {
 
     this.renderedPreset = nextPreset;
     this.renderedPresetHash = nextHash;
+    this.exoSpeedScale = computePresetOrbitalSpeedScale(nextPreset);
     this.isCanonicalSolar =
       nextPreset.id === SOLAR_SYSTEM_PRESET.id &&
       nextHash === SOLAR_SYSTEM_PRESET_HASH;
@@ -545,13 +548,15 @@ export class SolarSystemScene implements ISceneController {
       ? SYSTEM_DURATION.solar
       : Math.max(0.01, this.renderedPreset.durationYears);
     if (state.solarPlaying) {
+      const stepDt = Math.min(Math.max(dt, 0), 0.05);
       // solarSpeed is expressed directly in Earth days per second (1.0 = 1 Earth day / s)
       if (this.isCanonicalSolar) {
         this.localSolarYears =
-          (this.localSolarYears + (dt * state.solarSpeed) / 365.256) % activeDuration;
+          (this.localSolarYears + (stepDt * state.solarSpeed) / 365.256) % activeDuration;
       } else {
+        const effectiveSolarDaysPerSecond = state.solarSpeed * this.exoSpeedScale;
         this.localExoYears =
-          (this.localExoYears + (dt * state.solarSpeed) / 365.256) % activeDuration;
+          (this.localExoYears + (stepDt * effectiveSolarDaysPerSecond) / 365.256) % activeDuration;
       }
     }
     if (this.isCanonicalSolar && state.lightPulseActive) {

@@ -107,7 +107,6 @@
         "physicalRadius": 0.0074,
         "obliquityDeg": 0.1,
         "poleRaanDeg": 180,
-        "texFile": "earth.webp",
         "roughness": 0.72,
         "atmo": { "radiusMult": 1.055, "rgb": [0.35, 0.68, 1.25], "intensity": 1.1 }
       }

@@ -194,6 +194,20 @@ export function getStarSystemPreset(
   return SOLAR_SYSTEM_PRESET;
 }
 
+/** Returns the orbital cadence multiplier used for non-canonical star-system animation. */
+export function computePresetOrbitalSpeedScale(preset: StarSystemPresetV1): number {
+  if (preset.id === SOLAR_SYSTEM_PRESET.id) return 1;
+
+  let minPeriodDays = Number.POSITIVE_INFINITY;
+  for (const planet of preset.planets) {
+    const periodDays = planet.periodYears * 365.256;
+    if (Number.isFinite(periodDays) && periodDays > 0 && periodDays < minPeriodDays) {
+      minPeriodDays = periodDays;
+    }
+  }
+  return Math.max(0.004, Math.min(1, minPeriodDays / 168));
+}
+
 /** Deterministic 32-bit FNV-1a provenance hash covering full preset dynamics, visuals, belts, and camera frames. */
 export function computeStarSystemHash(preset: StarSystemPresetV1): string {
   const payload = JSON.stringify({

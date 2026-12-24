@@ -300,7 +300,7 @@ export function ObservatoryHUD({
 
       {/* Act stepper shown when Console drawer is expanded */}
       {!hudCollapsed && (
-        <div className="relative z-20">
+        <div className="relative z-20 hidden md:block">
           <HudActStepper />
         </div>
       )}

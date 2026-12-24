@@ -1,9 +1,16 @@
 import { Minimize2 } from "lucide-react";
+import { useMemo } from "react";
 import { useShallow } from "zustand/react/shallow";
 import { OBSERVATORY_ACTS } from "../../content/acts";
 import { SCENE_CONTRACTS } from "../../content/sceneContracts";
 import { TOMOKO_UI } from "../../content/tomokoGuide";
 import { UI_STRINGS } from "../../content/uiStrings";
+import {
+  computeStarSystemHash,
+  getStarSystemPreset,
+  SOLAR_SYSTEM_PRESET,
+  SOLAR_SYSTEM_PRESET_HASH,
+} from "../../data/starSystems";
 import type { PulseSoundKind } from "../../engine/cosmicAudio";
 import type { PhysicsController } from "../../hooks/usePhysicsWorker";
 import {
@@ -29,16 +36,22 @@ export function HudInspector({
     depth,
     act,
     hudCollapsed,
+    activeStarSystemId,
+    customStarSystem,
     toggleHudCollapsed,
     patch,
+    requestFlyToSelected,
   } = useObservatoryStore(
     useShallow((s) => ({
       locale: s.locale,
       depth: s.depth,
       act: s.act,
       hudCollapsed: s.hudCollapsed,
+      activeStarSystemId: s.activeStarSystemId,
+      customStarSystem: s.customStarSystem,
       toggleHudCollapsed: s.toggleHudCollapsed,
       patch: s.patch,
+      requestFlyToSelected: s.requestFlyToSelected,
     })),
   );
 
@@ -50,6 +63,43 @@ export function HudInspector({
     locale === "ru" ? "Свернуть" : locale === "zh-CN" ? "收起" : "Close";
   const currentAct =
     OBSERVATORY_ACTS.find((a) => a.id === act) ?? OBSERVATORY_ACTS[0];
+  const activePreset = useMemo(
+    () => getStarSystemPreset(activeStarSystemId, customStarSystem),
+    [activeStarSystemId, customStarSystem],
+  );
+  const isCanonicalSolar = useMemo(
+    () =>
+      activePreset.id === SOLAR_SYSTEM_PRESET.id &&
+      computeStarSystemHash(activePreset) === SOLAR_SYSTEM_PRESET_HASH,
+    [activePreset],
+  );
+  const starSystemQuickJumps = useMemo(() => {
+    const jumps: { id: string; label: string }[] = [];
+    const seen = new Set<string>();
+    const add = (id: string | undefined, label: string | undefined) => {
+      if (!id || !label || seen.has(id)) return;
+      seen.add(id);
+      jumps.push({ id, label });
+    };
+
+    const primaryStar = activePreset.stars[0];
+    add(primaryStar?.id, primaryStar?.name);
+
+    const planets = activePreset.planets
+      .filter((planet) => planet.category === "major")
+      .slice()
+      .sort((a, b) => a.semimajorAu - b.semimajorAu);
+    const innermost = planets[0];
+    const middleId = activePreset.framePresets.earth.bodyId;
+    const middle =
+      planets.find((planet) => planet.id === middleId) ??
+      planets[Math.floor((planets.length - 1) / 2)];
+    const outermost = planets[planets.length - 1];
+    add(innermost?.id, innermost?.name);
+    add(middle?.id, middle?.name);
+    add(outermost?.id, outermost?.name);
+    return jumps;
+  }, [activePreset]);
 
   if (hudCollapsed) {
     return null;
@@ -61,7 +111,7 @@ export function HudInspector({
       data-hud-role="inspector"
       data-testid="observatory-inspector"
       aria-label={tomokoUi.controlsHeading}
-      className="obs-panel pointer-events-auto flex max-h-[43dvh] w-full min-w-0 max-w-full flex-col overflow-hidden rounded-[2px] border-cyan-bright/25 p-2.5 text-ink-primary md:max-h-full md:w-[356px] md:p-3.5"
+      className="obs-panel pointer-events-auto flex max-h-[50dvh] w-full min-w-0 max-w-full flex-col overflow-hidden rounded-[2px] border-cyan-bright/25 p-3 text-ink-primary md:max-h-full md:w-[356px] md:p-3.5"
     >
       {/* Control Deck Header */}
       <div className="flex shrink-0 items-start justify-between gap-2">
@@ -78,7 +128,28 @@ export function HudInspector({
           <h1 className="mt-0.5 font-editorial text-base leading-snug font-medium text-ink-primary md:mt-1 md:text-lg">
             {currentAct.title[locale]}
           </h1>
-          {SCENE_CONTRACTS[currentAct.id]?.storyBeats.length ? (
+          {currentAct.id === "red-coast" && !isCanonicalSolar ? (
+            <div
+              data-testid="quick-story-beats"
+              className="mt-1.5 flex flex-nowrap gap-1 overflow-x-auto pb-0.5 max-sm:pr-6 max-sm:[mask-image:linear-gradient(to_right,black_calc(100%_-_24px),transparent)] sm:flex-wrap sm:overflow-visible"
+            >
+              {starSystemQuickJumps.map((jump) => (
+                <button
+                  key={jump.id}
+                  type="button"
+                  title={jump.label}
+                  onClick={() => {
+                    patch({ selectedSolarBody: jump.id, solarFramePreset: null });
+                    requestFlyToSelected();
+                    onPulseSound("chime");
+                  }}
+                  className="min-h-[38px] rounded-md border border-white/14 bg-white/6 px-2 text-xs font-medium whitespace-nowrap text-ink-primary transition hover:border-amber/55 hover:bg-amber/15 hover:text-amber-bright"
+                >
+                  {jump.label}
+                </button>
+              ))}
+            </div>
+          ) : SCENE_CONTRACTS[currentAct.id]?.storyBeats.length ? (
             <div
               data-testid="quick-story-beats"
               className="mt-1.5 flex flex-nowrap gap-1 overflow-x-auto pb-0.5 max-sm:pr-6 max-sm:[mask-image:linear-gradient(to_right,black_calc(100%_-_24px),transparent)] sm:flex-wrap sm:overflow-visible"
@@ -104,7 +175,7 @@ export function HudInspector({
                     }
                     onPulseSound("chime");
                   }}
-                  className="rounded-md border border-white/14 bg-white/6 px-2 py-0.5 text-[10px] font-medium whitespace-nowrap text-ink-secondary transition hover:border-amber/55 hover:bg-amber/15 hover:text-amber-bright"
+                  className="min-h-[38px] rounded-md border border-white/14 bg-white/6 px-2 text-xs font-medium whitespace-nowrap text-ink-primary transition hover:border-amber/55 hover:bg-amber/15 hover:text-amber-bright"
                 >
                   {beat.label[locale]}
                 </button>
@@ -131,7 +202,7 @@ export function HudInspector({
         data-hud-section="controls"
         className="obs-controls obs-scroll mt-2.5 min-h-0 flex-initial md:flex-1 overflow-y-auto overscroll-contain border-t border-white/10 pt-2.5 pr-1"
       >
-        <div className="mb-2 flex items-center justify-between gap-2 text-[11px] font-semibold tracking-wider uppercase text-ink-muted">
+        <div className="mb-2 hidden items-center justify-between gap-2 text-xs font-semibold tracking-wider uppercase text-ink-muted md:flex">
           <span>{ui.controlsSectionTitle}</span>
           <CompactScaleReadout className="font-mono-tabular text-[11px] font-normal normal-case text-cyan lg:hidden" />
         </div>
@@ -152,7 +223,7 @@ export function HudInspector({
           aria-controls="observatory-inspector"
           aria-label={`${collapseLabel} ${consoleLabel}`}
           title={`${collapseLabel} ${consoleLabel} (C)`}
-          className="obs-touch-target inline-flex min-h-[32px] items-center gap-1 rounded-md border border-cyan-bright/35 px-2.5 py-1 text-[11px] text-cyan-bright transition hover:border-cyan-bright hover:text-white"
+          className="obs-touch-target inline-flex min-h-[38px] items-center gap-1 rounded-md border border-cyan-bright/35 px-2.5 py-1 text-xs text-cyan-bright transition hover:border-cyan-bright hover:text-white"
         >
           <span aria-hidden="true">▾</span>
           <span>{collapseLabel}</span>

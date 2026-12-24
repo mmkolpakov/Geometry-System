@@ -4,10 +4,12 @@ import { useShallow } from "zustand/react/shallow";
 import { UI_STRINGS } from "../../content/uiStrings";
 import {
   computeStarSystemHash,
+  computePresetOrbitalSpeedScale,
   getStarSystemPreset,
   listStarSystemPresets,
   SOLAR_SYSTEM_PRESET,
   SOLAR_SYSTEM_PRESET_HASH,
+  type StarSystemPresetV1,
 } from "../../data/starSystems";
 import { ASTRO, SOLAR_ERA_DEFAULT_YEARS, solarEraForYears } from "../../domain/constants";
 import {
@@ -32,6 +34,61 @@ const SOLAR_ERAS_META = SOLAR_ERA_IDS.map((id) => ({
   id,
   testId: `era-${id}`,
 }));
+
+const EXO_FRAME_LABELS = {
+  ru: {
+    inner: "Ближние орбиты",
+    earth: "Обитаемая зона",
+    outer: "Внешние орбиты",
+    full: "Вся система",
+  },
+  en: {
+    inner: "Inner orbits",
+    earth: "Habitable zone",
+    outer: "Outer orbits",
+    full: "Full system",
+  },
+  "zh-CN": {
+    inner: "内层轨道",
+    earth: "宜居带",
+    outer: "外层轨道",
+    full: "全星系",
+  },
+} as const;
+
+function formatExoplanetCadence(
+  preset: StarSystemPresetV1,
+  solarSpeed: number,
+  locale: "ru" | "en" | "zh-CN",
+): string {
+  let shortestPlanet: StarSystemPresetV1["planets"][number] | undefined;
+  for (const planet of preset.planets) {
+    if (
+      Number.isFinite(planet.periodYears) &&
+      planet.periodYears > 0 &&
+      (!shortestPlanet || planet.periodYears < shortestPlanet.periodYears)
+    ) {
+      shortestPlanet = planet;
+    }
+  }
+  if (!shortestPlanet || !Number.isFinite(shortestPlanet.periodYears) || shortestPlanet.periodYears <= 0) {
+    return "";
+  }
+
+  const effectiveDaysPerSecond = solarSpeed * computePresetOrbitalSpeedScale(preset);
+  const orbitSeconds =
+    (shortestPlanet.periodYears * 365.256) / Math.max(effectiveDaysPerSecond, Number.EPSILON);
+  const formatNumber = (value: number, digits: number) =>
+    value.toFixed(digits).replace(".", locale === "ru" ? "," : ".");
+  const planetShortName = shortestPlanet.id.split("-").pop() ?? shortestPlanet.name;
+  if (locale === "ru") {
+    return `~${formatNumber(effectiveDaysPerSecond, 2)} сут/с · 1 виток ${planetShortName} ≈ ${Math.round(orbitSeconds)} с`;
+  }
+  if (locale === "zh-CN") {
+    return `约 ${formatNumber(effectiveDaysPerSecond, 2)} 天/秒 · ${planetShortName} 一周 ≈ ${Math.round(orbitSeconds)} 秒`;
+  }
+  return `~${formatNumber(effectiveDaysPerSecond, 2)} d/s · ${planetShortName} orbit ≈ ${Math.round(orbitSeconds)} s`;
+}
 
 const TARGET_ORDER: readonly string[] = [
   ...SYSTEM_BODIES.solar.map((b) => b.id),
@@ -219,10 +276,10 @@ export function RedCoastControls({
   };
 
   return (
-    <div className="space-y-3">
+    <div className="space-y-2.5 md:space-y-3">
       {/* Star System Preset Selector */}
       <div className="space-y-1">
-        <div className="text-[11px] text-ink-muted">{ui.starSystemPresetLabel}</div>
+        <div className="text-xs text-ink-secondary">{ui.starSystemPresetLabel}</div>
         <select
           aria-label={ui.starSystemPresetLabel}
           data-testid="star-system-select"
@@ -239,7 +296,7 @@ export function RedCoastControls({
         {!isCanonicalSolar && activePreset.stars[0] && (
           <div
             data-testid="exo-system-meta"
-            className="obs-card flex flex-wrap items-center justify-between gap-1 rounded-xl px-2.5 py-1.5 font-mono-tabular text-[11px] text-ink-secondary"
+            className="obs-card flex flex-wrap items-center justify-between gap-1 rounded-xl px-2.5 py-1.5 font-mono-tabular text-xs text-ink-secondary"
           >
             <span className="truncate text-amber">{activePreset.epoch}</span>
             <span className="shrink-0 text-cyan">
@@ -269,7 +326,7 @@ export function RedCoastControls({
                     const nextYears = SOLAR_ERA_DEFAULT_YEARS[nextEra];
                     setSolarTimeline(nextYears, nextEra, resolveEraFallbackBody(nextEra));
                   }}
-                  className={`rounded-lg px-2 py-1.5 text-xs transition ${
+                  className={`min-h-[40px] rounded-lg px-2 py-1.5 text-xs transition ${
                     active
                       ? "bg-amber font-semibold text-canvas"
                       : "bg-white/6 text-ink-secondary hover:bg-white/12 hover:text-ink-primary"
@@ -394,7 +451,7 @@ export function RedCoastControls({
                     patch({ selectedSolarBody: item.target });
                     requestFlyToSelected();
                   }}
-                  className={`flex-auto whitespace-nowrap rounded-lg border px-2.5 py-1.5 text-center text-[11px] leading-snug font-medium transition ${
+                    className={`flex min-h-[40px] flex-auto whitespace-nowrap rounded-lg border px-2.5 py-1.5 text-center text-xs leading-snug font-medium text-ink-primary transition ${
                     selected
                       ? activeCls
                       : "border-white/12 bg-white/4 text-ink-secondary hover:border-white/25 hover:text-ink-primary"
@@ -478,28 +535,20 @@ export function RedCoastControls({
           <div className="grid grid-cols-2 gap-1">
             {(
               [
-                { id: "inner", label: ui.frameInner },
+                { id: "inner", label: isCanonicalSolar ? ui.frameInner : EXO_FRAME_LABELS[locale].inner },
                 {
                   id: "earth",
                   label: isCanonicalSolar
                     ? ui.frameEarth
-                    : locale === "ru"
-                      ? "Фокус"
-                      : locale === "zh-CN"
-                        ? "焦点"
-                        : "Focus",
+                    : EXO_FRAME_LABELS[locale].earth,
                 },
                 {
                   id: "outer",
                   label: isCanonicalSolar
                     ? ui.frameOuter
-                    : locale === "ru"
-                      ? "Внешние"
-                      : locale === "zh-CN"
-                        ? "外轨道"
-                        : "Outer",
+                    : EXO_FRAME_LABELS[locale].outer,
                 },
-                { id: "full", label: ui.frameFull },
+                { id: "full", label: isCanonicalSolar ? ui.frameFull : EXO_FRAME_LABELS[locale].full },
               ] as { id: SolarFramePreset; label: string }[]
             ).map((fr) => (
               <button
@@ -508,7 +557,7 @@ export function RedCoastControls({
                 data-testid={`solar-frame-${fr.id}`}
                 aria-pressed={solarFramePreset === fr.id}
                 onClick={() => requestSolarFrame(fr.id)}
-                className={`min-w-0 rounded-lg border px-2 py-1 text-[11px] leading-snug font-medium transition ${
+                className={`min-h-[40px] min-w-0 rounded-lg border px-2 py-1 text-xs leading-snug font-medium text-ink-primary transition ${
                   solarFramePreset === fr.id
                     ? "border-cyan/60 bg-cyan/15 text-cyan-bright"
                     : "border-white/12 bg-white/4 text-ink-secondary hover:bg-white/10 hover:text-white"
@@ -522,7 +571,7 @@ export function RedCoastControls({
 
         {/* Target Fly-To Selector & secondary telemetry */}
         <div className="space-y-1">
-          <div className="text-[11px] text-ink-muted">{ui.solarTargetLabel}</div>
+          <div className="text-xs text-ink-secondary">{ui.solarTargetLabel}</div>
           <div className="flex items-center gap-1.5">
             <select
               aria-label={ui.solarTargetLabel}
@@ -549,7 +598,7 @@ export function RedCoastControls({
             <button
               type="button"
               onClick={() => requestFlyToSelected()}
-              className="shrink-0 rounded-lg border border-amber/40 bg-amber/12 px-2.5 py-1.5 text-xs font-medium text-amber-bright transition hover:bg-amber/22"
+              className="min-h-[40px] shrink-0 rounded-lg border border-amber/40 bg-amber/12 px-2.5 py-1.5 text-xs font-medium text-amber-bright transition hover:bg-amber/22"
             >
               {ui.flyTo}
             </button>
@@ -584,7 +633,7 @@ export function RedCoastControls({
                 type="button"
                 aria-pressed={Math.abs(solarSpeed - preset) < 0.25}
                 onClick={() => patch({ solarSpeed: preset })}
-                className={`flex-1 rounded-lg border px-2 py-1 text-[11px] font-mono-tabular transition ${
+                className={`min-h-[40px] flex-1 rounded-lg border px-2 py-1 text-xs font-mono-tabular text-ink-primary transition ${
                   Math.abs(solarSpeed - preset) < 0.25
                     ? "border-amber/60 bg-amber/15 text-amber-bright"
                     : "border-white/12 bg-white/4 text-ink-secondary hover:bg-white/10"
@@ -594,6 +643,14 @@ export function RedCoastControls({
               </button>
             ))}
           </div>
+          {!isCanonicalSolar && (
+            <div
+              data-testid="exo-orbital-cadence"
+              className="obs-card rounded-xl px-3 py-2 text-xs leading-snug text-ink-secondary"
+            >
+              {formatExoplanetCadence(activePreset, solarSpeed, locale)}
+            </div>
+          )}
         </div>
 
         {/* Voyager 1 / 2 & New Horizons Deep-Space Probe Cards (isolated subscriber) */}
