@@ -1,4 +1,4 @@
-import { Compass, Glasses } from "lucide-react";
+import { Box, Compass } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { useShallow } from "zustand/react/shallow";
 import { UI_STRINGS } from "../../content/uiStrings";
@@ -139,7 +139,7 @@ export function StereoXRPopover({
               : "text-ink-secondary hover:text-white"
         }`}
       >
-        <Glasses
+        <Box
           size={14}
           className={`shrink-0 ${isStereoActive || open ? "text-amber" : "text-ink-secondary"}`}
         />

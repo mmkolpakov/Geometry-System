@@ -68,7 +68,7 @@ const MAX_DPR = 1.5;
 const PASSIVE_LISTENER: AddEventListenerOptions = { passive: true };
 /** removeEventListener only honours `capture`; this matches the passive registrations above. */
 const PASSIVE_REMOVE: EventListenerOptions = { capture: false };
-const APP_VERSION = "36.10.0";
+const APP_VERSION = "36.11.0";
 const MAX_RENDER_PIXELS_HW = 2_600_000;
 const MAX_RENDER_PIXELS_SW = 1_200_000;
 const FRAME_RING_LEN = 60;
@@ -78,6 +78,41 @@ const ADAPTIVE_EVAL_INTERVAL_MS = 1800;
 const ADAPTIVE_STEP_DOWN_MIN_MS = 1800;
 const ADAPTIVE_STEP_UP_MIN_MS = 3200;
 const ADAPTIVE_MIN_SAMPLES = 45;
+
+export interface DrawerViewOffsetState {
+  presentationMode: boolean;
+  hudCollapsed: boolean;
+  tomokoOpen: boolean;
+  stereoMode: string;
+}
+
+export function computeDrawerViewOffsetX(
+  w: number,
+  state: Pick<DrawerViewOffsetState, "presentationMode" | "hudCollapsed" | "tomokoOpen" | "stereoMode">,
+): number {
+  const drawerOpen = !state.hudCollapsed || state.tomokoOpen;
+  if (state.presentationMode || !drawerOpen || state.stereoMode !== "off" || w < 768) {
+    return 0;
+  }
+  if (w < 1024) return Math.min(156, w * 0.19);
+  if (w < 1280) return Math.min(176, w * 0.165);
+  return Math.min(190, w * 0.135);
+}
+
+export function applyDrawerViewOffset(
+  camera: THREE.PerspectiveCamera,
+  w: number,
+  h: number,
+  offsetX: number,
+  offsetY: number,
+  epsilon = 0.4,
+): void {
+  if (Math.abs(offsetX) < epsilon && Math.abs(offsetY) < epsilon) {
+    camera.clearViewOffset();
+  } else {
+    camera.setViewOffset(w, h, offsetX, offsetY, w, h);
+  }
+}
 
 export class ObservatoryEngine {
   private readonly container: HTMLElement;
@@ -1048,17 +1083,11 @@ export class ObservatoryEngine {
     state = useObservatoryStore.getState(),
   ): number {
     if (
-      state.presentationMode ||
-      state.hudCollapsed ||
-      state.stereoMode !== "off" ||
-      this.renderer.xr.isPresenting ||
-      w < 768
+      this.renderer.xr.isPresenting
     ) {
       return 0;
     }
-    if (w < 1024) return Math.min(156, w * 0.19);
-    if (w < 1280) return Math.min(176, w * 0.165);
-    return Math.min(190, w * 0.135);
+    return computeDrawerViewOffsetX(w, state);
   }
 
   private targetViewOffsetY(
@@ -1068,7 +1097,6 @@ export class ObservatoryEngine {
   ): number {
     if (
       state.presentationMode ||
-      state.hudCollapsed ||
       state.stereoMode !== "off" ||
       this.renderer.xr.isPresenting ||
       w >= 768 ||
@@ -1076,12 +1104,17 @@ export class ObservatoryEngine {
     ) {
       return 0;
     }
+    const mobileDrawerOpen = !state.hudCollapsed || state.tomokoOpen;
+    if (!mobileDrawerOpen) return 0;
     const now = performance.now();
     if (now - this.lastMobileInspectorPollMs > 300 || this.cachedMobileInspectorH <= 0) {
       this.lastMobileInspectorPollMs = now;
-      const inspector = document.querySelector('[data-hud-role="inspector"]') as HTMLElement | null;
-      this.cachedMobileInspectorH = inspector
-        ? Math.min(h * 0.48, inspector.getBoundingClientRect().height)
+      const selector = state.tomokoOpen
+        ? '[data-hud-role="tomoko"]'
+        : '[data-hud-role="inspector"]';
+      const drawer = document.querySelector(selector) as HTMLElement | null;
+      this.cachedMobileInspectorH = drawer
+        ? Math.min(h * 0.48, drawer.getBoundingClientRect().height)
         : h * 0.36;
     }
     return Math.max(0, this.cachedMobileInspectorH * 0.42);
@@ -1095,11 +1128,7 @@ export class ObservatoryEngine {
       this.viewOffsetX = targetX;
       this.viewOffsetY = targetY;
     }
-    if (Math.abs(this.viewOffsetX) < 0.5 && Math.abs(this.viewOffsetY) < 0.5) {
-      this.camera.clearViewOffset();
-    } else {
-      this.camera.setViewOffset(w, h, -this.viewOffsetX, this.viewOffsetY, w, h);
-    }
+    applyDrawerViewOffset(this.camera, w, h, this.viewOffsetX, this.viewOffsetY, 0.5);
   }
 
   private updateDynamicViewOffset(
@@ -1119,8 +1148,7 @@ export class ObservatoryEngine {
       if (this.viewOffsetX !== targetX || this.viewOffsetY !== targetY) {
         this.viewOffsetX = targetX;
         this.viewOffsetY = targetY;
-        if (targetX === 0 && targetY === 0) this.camera.clearViewOffset();
-        else this.camera.setViewOffset(w, h, -targetX, targetY, w, h);
+        applyDrawerViewOffset(this.camera, w, h, targetX, targetY, 0.001);
         this.camera.updateProjectionMatrix();
       }
       return;
@@ -1128,11 +1156,7 @@ export class ObservatoryEngine {
     const alpha = 1 - Math.exp(-dt * 11);
     this.viewOffsetX = THREE.MathUtils.lerp(this.viewOffsetX, targetX, alpha);
     this.viewOffsetY = THREE.MathUtils.lerp(this.viewOffsetY, targetY, alpha);
-    if (Math.abs(this.viewOffsetX) < 0.4 && Math.abs(this.viewOffsetY) < 0.4) {
-      this.camera.clearViewOffset();
-    } else {
-      this.camera.setViewOffset(w, h, -this.viewOffsetX, this.viewOffsetY, w, h);
-    }
+    applyDrawerViewOffset(this.camera, w, h, this.viewOffsetX, this.viewOffsetY, 0.4);
     this.camera.updateProjectionMatrix();
   }
 

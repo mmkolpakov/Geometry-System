@@ -1740,11 +1740,11 @@ export class PocketUniverseScene implements ISceneController {
     this.pollenPoints = new THREE.Points(
       pollenGeo,
       new THREE.PointsMaterial({
-        color: "#fff2c6",
+        color: "#ffe69a",
         map: ctx.assets.coronaTex,
-        size: 0.020,
+        size: 0.012,
         transparent: true,
-        opacity: 0.30,
+        opacity: 0.18,
         blending: THREE.AdditiveBlending,
         depthWrite: false,
       }),

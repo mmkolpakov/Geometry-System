@@ -371,8 +371,8 @@ export class SolarPlanetBuilder {
       }
 
       if (body.id === "saturn") {
-        const rIn = cfg.radius * 1.38;
-        const rOut = cfg.radius * 2.34;
+        const rIn = cfg.radius * 1.32;
+        const rOut = cfg.radius * 2.55;
         const ringGeo = new THREE.RingGeometry(rIn, rOut, 96);
         const pos = ringGeo.attributes.position as THREE.BufferAttribute;
         const uv = ringGeo.attributes.uv as THREE.BufferAttribute;
@@ -907,12 +907,15 @@ export class SolarPlanetBuilder {
       });
       // Spectral zoning: inner belt S-type silicate -> outer belt C-type carbonaceous + M-type metallic
       const outerMix = THREE.MathUtils.smoothstep(aAu, 2.35, 3.05);
+      const ochre = 0.74 + h1 * 0.16;
+      const amber = 0.56 + h1 * 0.13;
+      const dust = 0.36 + h1 * 0.11;
       if (i % 12 === 0) {
-        colTmp.setRGB(0.56 + h1 * 0.14, 0.58 + h1 * 0.14, 0.62 + h1 * 0.14);
+        colTmp.setRGB(ochre * 1.02, amber * 1.02, dust * 0.98);
       } else if (h4 > outerMix) {
-        colTmp.setRGB(0.60 + h1 * 0.12, 0.51 + h1 * 0.10, 0.42 + h1 * 0.08);
+        colTmp.setRGB(ochre, amber, dust);
       } else {
-        colTmp.setRGB(0.32 + h1 * 0.10, 0.34 + h1 * 0.10, 0.37 + h1 * 0.10);
+        colTmp.setRGB(ochre * 0.82, amber * 0.82, dust * 0.84);
       }
       this.asteroidBeltMesh.setColorAt(i, colTmp);
     }

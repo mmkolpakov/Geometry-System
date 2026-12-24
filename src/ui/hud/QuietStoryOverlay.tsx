@@ -168,6 +168,13 @@ export function QuietStoryOverlay({
             <div className="hidden sm:block">
               {manifest.entryMetaTop[locale]}
             </div>
+            <div className="hidden text-[11px] text-ink-muted/85 sm:block">
+              {locale === "ru"
+                ? "Вращайте мышью · клик по телу — перелёт"
+                : locale === "zh-CN"
+                  ? "拖动旋转 · 点击天体飞掠"
+                  : "Drag to orbit · click a body to fly"}
+            </div>
             <div className="contents sm:flex sm:flex-wrap sm:items-center sm:gap-x-2 sm:gap-y-1 sm:justify-end">
               <span>
                 <span className="sm:hidden">{`${manifest.entryMetaTop[locale]} — `}</span>

@@ -699,10 +699,10 @@ function SolarTimelineHeader({
       </div>
       <span
         data-testid="solar-era-badge"
-        className="font-mono-tabular text-[11px] leading-snug text-amber"
+        className="min-w-0 truncate whitespace-nowrap font-mono-tabular text-[11px] leading-snug text-amber"
       >
-        {formatSolarYear(date.getUTCFullYear(), locale)} · {solarEra === "real-2026"
-          ? ui.solarEras[solarEra].badge
+        {solarEra === "real-2026"
+          ? `JPL / NORAD · ${date.toISOString().slice(0, 10)}`
           : ui.solarEras[solarEra].short}
       </span>
     </div>
@@ -728,6 +728,10 @@ function SolarYearSlider({
       max={2420}
       step={1}
       value={Math.max(2000, Math.min(2420, calendarYear))}
+      marks={[
+        { value: 2000, label: "2000" },
+        { value: 2420, label: "2420" },
+      ]}
       onChange={(ceYear) => {
         const nextYears = solarYearsForCalendarYear(ceYear);
         const nextEra = solarEraForYears(nextYears) as SolarEra;
