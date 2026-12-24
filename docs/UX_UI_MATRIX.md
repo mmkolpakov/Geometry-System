@@ -1,8 +1,8 @@
-# Ephemeris v36.14.0 — UX/UI Contract Matrix
+# Ephemeris v36.15.0 — UX/UI Contract Matrix
 
 Authoritative specification for HUD hierarchy, unified global controls, dual-audience clarity (Grade 8 intuition + MIPT/MIT quantitative rigor), localization, and responsive layout across all 10 acts.
 
-Release v36.14.0 unifies Pocket 647 sky-to-hills horizon haze (eliminating the blue-to-tan seam), sharpens Doomsday Fleet titanium specular contrast, keeps L1/L2 Console overview free of unselected probe labels, and boosts Console header/epoch contrast. Release v36.13.0 preserves right-drawer planet label visibility when Console or Tomoko opens, deepens Sun chromospheric corona bloom and Pocket 647 sunset atmospheric haze, elevates mobile 360×780 solar framing, and aligns desktop/mobile Console drawer indicators. Release v36.12.0 aligns the year slider with the UTC epoch and restores 2026-12-14 when selecting 2026. At 360×740 and 390×844, verify 44px Tomoko, map and console targets, a single provenance row without JD, and no horizontal overflow. Check the Waterdrop’s amber mirror horizon and the Pocket 647 orb and gate labels against the alpine sunset. The Act 01 star-system selector uses a custom museum-chrome shell with an aligned Lucide chevron and no native operating-system arrow. Range controls use a 16px amber instrument dial with a dark inset border and hover scale. The third Act 01 story beat is labelled “Бункеры у Юпитера” in Russian, “Jupiter Bunkers” in English, and “木星掩体城” in Simplified Chinese. The Act 01 light pulse is a thin additive Fresnel wavefront, the Waterdrop opens above Jupiter’s sunlit limb, and the solar overview uses stronger radial shading with a brighter Saturn ring.
+Release v36.15.0 introduces the hardened SOTY head-to-head UX/UI benchmark against `imperium.paulbarbaste.workers.dev` and codifies binary release gates `G1–G10` (split explicitly across Playwright E2E, Vitest, `audit:matrix` contract checks, and 3-family blind visual audits): text-labeled desktop Global Transport Dock (`md+`) with inline `11px` `[H]`/`[F]` keycaps, flat borderless editorial rhythm in Tomoko (eliminating nested box soup), preserved mobile `360×780` `ЭФЕМЕРИДЫ` brand wordmark with `44px`-tall uniform pill/circular targets on one baseline, and `>= 12px` high-contrast telemetry with `[C]` keycap cues. Release v36.14.0 unifies Pocket 647 sky-to-hills horizon haze (eliminating the blue-to-tan seam), sharpens Doomsday Fleet titanium specular contrast, keeps L1/L2 Console overview free of unselected probe labels, and boosts Console header/epoch contrast. Release v36.13.0 preserves right-drawer planet label visibility when Console or Tomoko opens, deepens Sun chromospheric corona bloom and Pocket 647 sunset atmospheric haze, elevates mobile 360×780 solar framing, and aligns desktop/mobile Console drawer indicators. Release v36.12.0 aligns the year slider with the UTC epoch and restores 2026-12-14 when selecting 2026. At 360×740 and 390×844, verify 44px Tomoko, map and console targets, a single provenance row without JD, and no horizontal overflow. Check the Waterdrop’s amber mirror horizon and the Pocket 647 orb and gate labels against the alpine sunset. The Act 01 star-system selector uses a custom museum-chrome shell with an aligned Lucide chevron and no native operating-system arrow. Range controls use a 16px amber instrument dial with a dark inset border and hover scale. The third Act 01 story beat is labelled “Бункеры у Юпитера” in Russian, “Jupiter Bunkers” in English, and “木星掩体城” in Simplified Chinese. The Act 01 light pulse is a thin additive Fresnel wavefront, the Waterdrop opens above Jupiter’s sunlit limb, and the solar overview uses stronger radial shading with a brighter Saturn ring.
 
 ## 1. Global HUD Ownership & Layout Architecture
 
@@ -34,4 +34,35 @@ Release v36.14.0 unifies Pocket 647 sky-to-hills horizon haze (eliminating the b
 
 - **CJK Typography (`zh-CN`):** `:root:lang(zh-CN)` prioritizes `"Noto Serif SC"` and `"Noto Sans SC"` across serif, sans, and tabular mono tokens so short bold UI buttons never fall back to tofu boxes.
 - **Collision & Overflow Gates:** Zero overlapping HUD bounding boxes between `topbar`, `inspector`, `transport-dock`, and `footer`; `katexClippedCount = 0`, `labelOverlapCount = 0`; touch targets `>= 44px` on mobile coarse pointers.
-- **WCAG 2A/2AA (`axe-core`):** 0 critical/serious automated violations across main flows, native `<dialog>` modals (`M`, `?`), and keyboard shortcuts (`←`/`→`, `1`/`2`/`3`, `T`, `H`, `P`, `F`, `M`, `Escape`).
+- **WCAG 2A/2AA (`axe-core`):** 0 critical/serious automated violations across main flows, native `<dialog>` modals (`M`, `?`), and keyboard shortcuts (`←`/`→`, `1`/`2`/`3`, `C`, `T`, `H`, `P`, `F`, `M`, `Escape`).
+
+## 4. Hardened Head-to-Head Benchmark (`imperium.paulbarbaste.workers.dev`) & Binary Fail Gates (`G1–G10`)
+
+Calibrated at **Apple Design Award / Awwwards SOTY** strictness via 3-family blind paired evaluation (`claude-opus-5-6`, `qwen4-max`, `grok-4.7`) comparing Ephemeris against live captures of `https://imperium.paulbarbaste.workers.dev`:
+
+| Dimension (0–10 SOTY Scale) | Ephemeris `v36.14.0` (3-Family Mean) | Imperium Benchmark (3-Family Mean) | Delta (`E − I`) | Strategic Priority |
+| :--- | ---: | ---: | ---: | :--- |
+| **Narrative & Scientific Depth** | **`9.10`** | `6.50` | **`+2.60`** | **PROTECT** (real JPL DE440 ephemerides, light-time physics & Liu Cixin canon) |
+| **Typography & Contrast** | `6.97` | `7.90` | `−0.93` | Enforce `>= 12px` meta floor (`G4`) |
+| **Mobile Ergonomics (`360–390px`)** | `6.20` | `7.83` | `−1.63` | Keep brand wordmark + uniform `44px` single-baseline header (`G6`) |
+| **Interaction Affordance** | `6.23` | `8.13` | `−1.90` | Replace mystery glyphs with text-labeled dock + keycaps (`G5`, `G8`) |
+| **First-Impression Cinema** | `6.43` | `9.10` | `−2.67` | Unobstructed 3D stage, atmospheric rim & volumetric lighting (`G9`) |
+| **Chrome Discipline** | `5.20` | `8.10` | `−2.90` | Minimize competing chrome zones & eliminate duplicates (`G2`) |
+| **Drawer & Panel Elegance** | `5.40` | `8.37` | `−2.97` | Flat hairline editorial hierarchy, max nesting `<= 1` (`G3`) |
+| **Navigation & Spatial Map** | `5.70` | `8.77` | `−3.07` | Persistent scale/orientation cues + inline `[C]`/`[M]`/`[H]`/`[F]` keycaps (`G8`) |
+| **Visual Realism 3D** | `5.27` | `8.83` | `−3.56` | Consistent PBR/atmospheric lighting across all 10 acts |
+| **Overall Product Grade** | **`6.23`** | **`8.23`** | **`−2.00`** | Target: close shell gap to `<= 0.8` while keeping `>= 9.0` scientific depth |
+
+### Mandatory Binary Release Gates (`G1–G10`)
+Enforcement split: `audit:matrix` verifies documentation contract presence & README/screenshot parity; Vitest + Playwright E2E (`tests/e2e/ux-ui-matrix.spec.ts`) verify DOM/visibility/layout gates (`G1`, `G5`, `G6`, `G9`); 3-family blind visual matrices verify perceptual/aesthetic gates (`G2`, `G3`, `G4`, `G7`, `G8`, `G10`).
+
+- **`G1` Single Primary CTA:** Exactly one filled accent CTA per viewport (entry & mobile); secondary controls stay ghost/hairline.
+- **`G2` Chrome Discipline & Zero Duplicates:** Unobstructed perimeter framing; no duplicated visible controls in the same active view.
+- **`G3` Flat Panel Rhythm (Nesting `<= 1`):** Drawers use flat hairline dividers and a single accent rule — never bordered cards nested inside bordered boxes inside a panel.
+- **`G4` Type & Contrast Floor (`>= 12px` meta, `>= 11px` `<kbd>`, `>= 4.5:1`):** All functional telemetry, counters, and hints render at `>= 12px` (inline shortcut `<kbd>` badges `>= 11px`) with `>= 4.5:1` contrast.
+- **`G5` No Mystery Icon Row (Desktop `md+`):** Primary transport actions (`Play/Pause`, `Reset`, `Truth`, `Clean`) render visible text labels from `md+` alongside explicit `[H]`/`[F]` keycaps; compact zoom controls retain accessible names & tooltips.
+- **`G6` Mobile Lockup & Single Baseline:** Mobile `360–390px` header preserves the brand wordmark (`[data-testid="topbar-brand-wordmark"]`) alongside `44px`-tall uniform pill/circular touch targets (`min-h-[44px] min-w-[44px]`) on one horizontal baseline with zero horizontal overflow.
+- **`G7` Epoch Single Source of Truth:** Live simulation date and fixed reference anchor (`Опорная · JPL / NORAD · 2026-12-14`) are explicitly distinguished.
+- **`G8` Orientation & Keycap Discoverability:** Scale readout and inline shortcut keycaps (`[C]`, `[H]`, `[F]`) surface without hiding in docs.
+- **`G9` Canvas Dominance (`<= 25%` Entry Occlusion):** Hero celestial body and 3D labels stay unobstructed by chrome.
+- **`G10` Science in the Sentence:** Quantified physical claim (`8,49 года`, `108,2 Мт ТНТ`, `1 км³`) stays visible on frame 0 without opening any drawer.

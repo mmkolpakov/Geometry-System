@@ -6,7 +6,6 @@ import {
   runTomokoHintAction,
   TOMOKO_ACT_GUIDES,
   TOMOKO_UI,
-  type TomokoMood,
 } from "../../content/tomokoGuide";
 import { UI_STRINGS } from "../../content/uiStrings";
 import { useTomokoSpeech } from "../../hooks/useTomokoSpeech";
@@ -18,13 +17,6 @@ import {
 import { MathFormula } from "../MathFormula";
 import { RichInline } from "../RichInline";
 import { TomokoLivePortrait } from "./TomokoLivePortrait";
-
-const MOOD_ACCENTS: Record<TomokoMood, string> = {
-  "tea-ceremony": "border-amber/45 bg-amber/8",
-  warning: "border-red-400/45 bg-red-500/8",
-  elegy: "border-sky-400/45 bg-sky-500/8",
-  cosmos: "border-cyan/45 bg-cyan/8",
-};
 
 export function TomokoNarratorPanel() {
   const {
@@ -204,16 +196,24 @@ export function TomokoNarratorPanel() {
         </div>
       </div>
 
-      {/* Scrollable Narration Body: Tomoko Voice + Hints + L1/L2/L3 Theory */}
+      {/* Scrollable Narration Body: Flat Editorial Column (Zero Nested Box Soup) */}
       <div
         tabIndex={0}
-        className="obs-scroll mt-1.5 min-h-0 max-h-[calc(50dvh-8rem)] flex-none space-y-1.5 overflow-y-auto overscroll-contain pb-1.5 pr-1 text-[13px] leading-snug text-ink-primary focus-visible:outline-2 focus-visible:outline-amber md:max-h-[calc(100dvh-18rem)]"
+        className="obs-scroll mt-2 min-h-0 max-h-[calc(50dvh-8rem)] flex-none space-y-2.5 overflow-y-auto overscroll-contain pb-2 pr-1 text-[13.5px] leading-relaxed text-[#edf2f7] focus-visible:outline-2 focus-visible:outline-amber md:max-h-[calc(100dvh-18rem)]"
       >
-        {/* Tomoko Spoken Line (direct voice, zero redundant role badge) */}
+        {/* Tomoko Spoken Line — single warm accent bar, no nested border card */}
         <blockquote
           data-testid="tomoko-speech"
           aria-live="polite"
-          className={`rounded-xl border px-3 py-1.5 text-[13px] leading-snug text-ink-primary ${MOOD_ACCENTS[guide.mood]}`}
+          className={`border-l-2 pl-3 py-0.5 text-[13.5px] leading-relaxed text-[#f2f6fb] ${
+            guide.mood === "warning"
+              ? "border-red-400/70"
+              : guide.mood === "elegy"
+                ? "border-sky-400/70"
+                : guide.mood === "cosmos"
+                  ? "border-cyan/70"
+                  : "border-amber/75"
+          }`}
         >
           <p>{spokenText}</p>
           {activeHintIdx !== null && guide.hints[activeHintIdx]?.action && (
@@ -227,7 +227,7 @@ export function TomokoNarratorPanel() {
                   setTomokoOpen(false);
                 }
               }}
-              className="mt-2 inline-flex items-center gap-1.5 rounded-lg border border-amber/45 bg-amber/14 px-2.5 py-1 text-[11px] font-medium text-amber-bright transition hover:bg-amber/24"
+              className="mt-2 inline-flex items-center gap-1.5 rounded-lg border border-amber/45 bg-amber/14 px-2.5 py-1 text-[12px] font-medium text-amber-bright transition hover:bg-amber/24"
             >
               <Eye size={12} aria-hidden="true" />
               <span>{tomokoUi.showAction}</span>
@@ -246,10 +246,10 @@ export function TomokoNarratorPanel() {
                 data-testid={`tomoko-hint-${idx}`}
                 aria-expanded={selected}
                 onClick={() => setActiveHintIdx(selected ? null : idx)}
-                className={`inline-flex min-h-[32px] max-w-full items-center gap-1 rounded-lg border px-2.5 py-1 text-left text-[11px] font-medium transition ${
+                className={`inline-flex min-h-[32px] max-w-full items-center gap-1 rounded-lg border px-2.5 py-1 text-left text-[12px] font-medium transition ${
                   selected
                     ? "border-amber/65 bg-amber/18 text-amber-bright"
-                    : "border-white/12 bg-white/5 text-ink-secondary hover:border-cyan/45 hover:text-white"
+                    : "border-white/14 bg-white/5 text-[#d5e0ee] hover:border-cyan/45 hover:text-white"
                 }`}
               >
                 <span className="truncate">{hint.label[locale]}</span>
@@ -263,12 +263,12 @@ export function TomokoNarratorPanel() {
           })}
         </div>
 
-        {/* Scientific Theory, Equations & 2026 Citations */}
+        {/* Scientific Theory, Equations & 2026 Citations — flat hairline rhythm */}
         <section
           data-hud-section="theory"
-          className="space-y-1.5 border-t border-white/10 pt-2"
+          className="space-y-2 border-t border-white/10 pt-2.5"
         >
-          <p className="rounded-xl border border-white/8 bg-white/4 px-3 py-1.5 text-[13px] leading-snug text-ink-primary">
+          <p className="text-[13px] leading-relaxed text-[#cfdbe9]">
             {currentAct.storyMotif[spoilerTier][locale]}
           </p>
 
@@ -277,10 +277,10 @@ export function TomokoNarratorPanel() {
               <h3 className="pt-1 text-[14px] font-semibold leading-snug text-amber-bright">
                 {currentAct.l1.hook[locale]}
               </h3>
-              <p className="border-l-2 border-amber/45 py-0.5 pl-2.5 text-[13px] leading-relaxed text-[#e6edf5]">
+              <p className="text-[13px] leading-relaxed text-[#edf2f7]">
                 {currentAct.l1.copy[locale]}
               </p>
-              <p className="rounded-xl border border-cyan/30 bg-cyan/10 px-3 py-1.5 text-[13px] leading-relaxed text-cyan-bright">
+              <p className="border-l-2 border-cyan/60 pl-3 py-0.5 text-[13px] leading-relaxed text-[#9ce3ff]">
                 {currentAct.l1.tryAction[locale]}
               </p>
             </>
@@ -355,11 +355,14 @@ export function TomokoNarratorPanel() {
             aria-controls="observatory-inspector"
             aria-label={consoleLabel}
             title={`${consoleLabel} (C)`}
-            className="obs-touch-target inline-flex min-h-[32px] items-center gap-1 rounded-md border border-cyan-bright/35 px-2.5 py-1 text-[11px] text-cyan-bright transition hover:border-cyan-bright hover:text-white"
+            className="obs-touch-target inline-flex min-h-[34px] items-center gap-1.5 rounded-md border border-cyan-bright/35 px-2.5 py-1 text-[12px] text-cyan-bright transition hover:border-cyan-bright hover:text-white"
           >
             <SlidersHorizontal size={12} aria-hidden="true" className="hidden shrink-0 md:inline" />
             <span aria-hidden="true" className="md:hidden">⌃</span>
             <span>{consoleLabel}</span>
+            <kbd className="hidden rounded border border-cyan-bright/30 bg-cyan/10 px-1 font-mono-tabular text-[11px] leading-tight text-cyan-bright md:inline">
+              C
+            </kbd>
           </button>
         </div>
       )}

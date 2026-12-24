@@ -44,6 +44,14 @@ if (!testMatrixDoc.split("\n")[0].includes(expectedTag)) {
 if (!uxMatrixDoc.split("\n")[0].includes(expectedTag)) {
   errors.push(`docs/UX_UI_MATRIX.md header missing current version ${expectedTag}`);
 }
+if (!uxMatrixDoc.includes("imperium.paulbarbaste.workers.dev")) {
+  errors.push("docs/UX_UI_MATRIX.md missing imperium.paulbarbaste.workers.dev head-to-head benchmark");
+}
+for (let g = 1; g <= 10; g++) {
+  if (!uxMatrixDoc.includes(`\`G${g}\``)) {
+    errors.push(`docs/UX_UI_MATRIX.md missing hardened binary gate G${g}`);
+  }
+}
 
 for (const actId of actIds) {
   const hasContract =

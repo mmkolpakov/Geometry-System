@@ -44,15 +44,16 @@ export function HudTopBar({ onEnterXR, onExitXR, onToggleGyro }: StereoXRPopover
   return (
     <header
       data-hud-role="topbar"
-      className="relative flex h-12 min-w-0 items-center gap-2 sm:h-14 sm:justify-between"
+      className="relative flex h-12 min-w-0 items-center justify-between gap-1.5 sm:h-14 sm:gap-2"
     >
-      {/* Left: Quiet editorial brand + current chapter crumb (brand from sm, crumb from lg) */}
-      <div className="hidden min-w-0 items-center gap-3 sm:flex">
+      {/* Left: Editorial brand wordmark preserved across mobile + desktop (G6 mobile lockup) */}
+      <div className="flex min-w-0 items-center gap-1.5 sm:gap-3">
         <span
           role="img"
+          data-testid="topbar-brand-wordmark"
           aria-label={ui.brand}
           title={ui.brand}
-          className="shrink-0 whitespace-nowrap text-[15px] tracking-[-0.01em] text-ink-primary sm:text-[16px]"
+          className="shrink-0 whitespace-nowrap text-[12px] tracking-[0.03em] text-ink-primary sm:text-[16px] sm:tracking-[-0.01em]"
           style={{ fontVariationSettings: '"wght" 570' }}
         >
           {ui.brand}
@@ -68,12 +69,12 @@ export function HudTopBar({ onEnterXR, onExitXR, onToggleGyro }: StereoXRPopover
         </div>
       </div>
 
-      {/* Right: Quiet 2026->2030 hairline navigation with stable mobile spacing */}
+      {/* Right: Quiet 2026->2030 hairline navigation with single mobile baseline */}
       <nav
         aria-label="Observatory navigation"
-        className="pointer-events-auto flex w-full min-w-0 shrink-0 items-center gap-2 sm:w-auto sm:justify-end sm:gap-1.5 lg:gap-3"
+        className="pointer-events-auto flex min-w-0 shrink-0 items-center justify-end gap-1 sm:w-auto sm:gap-1.5 lg:gap-3"
       >
-        {/* C1: Tomoko museum 4:5 portrait trigger (no AI circle, no animate-pulse) */}
+        {/* C1: Tomoko museum 4:5 portrait trigger (uniform 44px mobile touch target) */}
         <button
           type="button"
           data-testid="tomoko-toggle-button"
@@ -82,10 +83,10 @@ export function HudTopBar({ onEnterXR, onExitXR, onToggleGyro }: StereoXRPopover
           aria-controls="tomoko-narrator-panel"
           title={`${tomokoUi.name} (T)`}
           aria-label={tomokoUi.name}
-          className={`obs-touch-target inline-flex min-h-[44px] min-w-[44px] justify-center sm:min-h-0 sm:min-w-0 shrink-0 items-center gap-1.5 border-b-[1.5px] px-0.5 py-1 text-[13px] transition sm:gap-2 sm:px-1 sm:text-[14px] ${
+          className={`obs-touch-target inline-flex min-h-[44px] min-w-[44px] justify-center rounded-full border sm:min-h-0 sm:min-w-0 sm:rounded-none sm:border-0 sm:border-b-[1.5px] shrink-0 items-center gap-1.5 px-0.5 py-1 text-[13px] transition sm:gap-2 sm:px-1 sm:text-[14px] ${
             tomokoOpen
               ? "border-amber text-ink-primary"
-              : "border-transparent text-ink-secondary hover:text-ink-primary"
+              : "border-white/14 bg-white/4 text-ink-secondary hover:text-ink-primary sm:border-transparent sm:bg-transparent"
           }`}
         >
           <span className="obs-tomoko-frame block h-[26px] w-[21px] shrink-0">
@@ -96,34 +97,31 @@ export function HudTopBar({ onEnterXR, onExitXR, onToggleGyro }: StereoXRPopover
               className="block h-full w-full object-cover object-top"
             />
           </span>
-          {/* Name label collapses below 400px so the 360px topbar keeps every control on one row */}
-          <span className="max-[400px]:hidden">{tomokoUi.openButton}</span>
+          {/* Name label collapses below sm so mobile keeps brand + uniform 44px targets on 1 row */}
+          <span className="hidden sm:inline">{tomokoUi.openButton}</span>
         </button>
 
-        <span className="h-3 w-px shrink-0 bg-white/10" />
+        <span className="hidden h-3 w-px shrink-0 bg-white/10 sm:inline-block" />
 
         {/* C9: Canonical 10-act Saga Map / Table of Contents */}
         <button
           type="button"
           data-testid="saga-map-button"
           onClick={toggleSagaMap}
-          title={ui.sagaMap}
+          title={`${ui.sagaMap} (M)`}
           aria-label={ui.sagaMap}
           aria-expanded={activeModal === "saga-map"}
           aria-haspopup="dialog"
-          className={`obs-touch-target inline-flex min-h-[44px] min-w-[44px] justify-center sm:min-h-0 sm:min-w-0 shrink-0 items-center border-b-[1.5px] px-0.5 py-1 text-[13px] transition sm:px-1 sm:text-[14px] ${
+          className={`obs-touch-target inline-flex min-h-[44px] min-w-[44px] justify-center rounded-full border sm:min-h-0 sm:min-w-0 sm:rounded-none sm:border-0 sm:border-b-[1.5px] shrink-0 items-center gap-1 px-1.5 py-1 text-[12px] transition sm:px-1 sm:text-[14px] ${
             activeModal === "saga-map"
               ? "border-amber text-ink-primary"
-              : "border-transparent text-ink-secondary hover:text-ink-primary"
+              : "border-white/14 bg-white/4 text-ink-secondary hover:text-ink-primary sm:border-transparent sm:bg-transparent"
           }`}
         >
           <span className="hidden sm:inline">{tocLabel}</span>
-          <span className="sm:hidden">
-            {locale === "ru" ? "Главы" : tocLabel}{" "}
-            <span className="font-mono-tabular text-[11px] text-amber-bright/90">
-              {String(currentAct.index).padStart(2, "0")}/{String(OBSERVATORY_ACTS.length).padStart(2, "0")}
-            </span>
-            <span aria-hidden="true" className="ml-0.5 text-[10px] text-ink-muted">▾</span>
+          <span className="inline-flex items-center sm:hidden font-mono-tabular text-[12px] font-medium text-amber-bright">
+            {String(currentAct.index).padStart(2, "0")}/{String(OBSERVATORY_ACTS.length).padStart(2, "0")}
+            <span aria-hidden="true" className="ml-0.5 text-[11px] text-[#cbd7e6]">▾</span>
           </span>
         </button>
 
@@ -147,7 +145,7 @@ export function HudTopBar({ onEnterXR, onExitXR, onToggleGyro }: StereoXRPopover
           <span>{labLabel}</span>
         </button>
 
-        <span className="h-3 w-px shrink-0 bg-white/10" />
+        <span className="hidden h-3 w-px shrink-0 bg-white/10 sm:inline-block" />
 
         {/* C2 + C7 + C8 + C10: Quiet Media / View controls cluster */}
         <div className="flex shrink-0 items-center gap-1">

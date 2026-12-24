@@ -4,6 +4,37 @@ import { UI_STRINGS } from "../../content/uiStrings";
 import { useBrowserFullscreen } from "../../hooks/useBrowserFullscreen";
 import { useObservatoryStore } from "../../state/observatoryStore";
 
+export function getCanvasDockLabels(locale: "ru" | "en" | "zh-CN") {
+  if (locale === "ru") {
+    return {
+      pause: "Пауза",
+      play: "Пуск",
+      reset: "Сброс",
+      truth: "Наука",
+      clean: "Чисто",
+      fullscreen: "Экран",
+    };
+  }
+  if (locale === "zh-CN") {
+    return {
+      pause: "暂停",
+      play: "播放",
+      reset: "重置",
+      truth: "科学",
+      clean: "纯净",
+      fullscreen: "全屏",
+    };
+  }
+  return {
+    pause: "Pause",
+    play: "Play",
+    reset: "Reset",
+    truth: "Truth",
+    clean: "Clean",
+    fullscreen: "Full",
+  };
+}
+
 export function HudCanvasDock() {
   const {
     locale,
@@ -42,6 +73,7 @@ export function HudCanvasDock() {
   );
 
   const ui = UI_STRINGS[locale];
+  const labels = getCanvasDockLabels(locale);
   const { supported: fullscreenSupported, isFullscreen, toggleFullscreen } =
     useBrowserFullscreen();
   const hasPlayToggle =
@@ -71,7 +103,7 @@ export function HudCanvasDock() {
     <div
       data-testid="global-transport-dock"
       data-hud-role="transport-dock"
-      className={`obs-bar pointer-events-auto max-w-full flex-wrap justify-end items-center gap-0.5 self-end rounded-xl p-1 text-xs shadow-lg ${
+      className={`obs-bar pointer-events-auto max-w-full flex-wrap justify-end items-center gap-1 self-end rounded-xl px-1.5 py-1 text-xs shadow-lg ${
         !hudCollapsed || tomokoOpen ? "hidden md:flex" : "flex"
       }`}
     >
@@ -82,40 +114,44 @@ export function HudCanvasDock() {
           onClick={togglePlay}
           title={isPlaying ? ui.pause : ui.play}
           aria-label={isPlaying ? ui.pause : ui.play}
-          className="obs-touch-target flex items-center justify-center rounded-lg p-1.5 text-amber-bright transition hover:bg-white/10"
+          className="obs-touch-target inline-flex items-center gap-1.5 rounded-lg bg-amber/12 px-2 py-1.5 text-[12px] font-medium text-amber-bright transition hover:bg-amber/22"
         >
-          {isPlaying ? <Pause size={14} /> : <Play size={14} />}
+          {isPlaying ? <Pause size={13} aria-hidden="true" /> : <Play size={13} aria-hidden="true" />}
+          <span>{isPlaying ? labels.pause : labels.play}</span>
         </button>
       )}
-      <button
-        type="button"
-        data-testid="zoom-in-button"
-        onClick={() => requestCameraZoom(1)}
-        title={ui.zoomIn}
-        aria-label={ui.zoomIn}
-        className="obs-touch-target flex items-center justify-center rounded-lg p-1.5 text-ink-secondary transition hover:bg-white/10 hover:text-white"
-      >
-        <ZoomIn size={14} />
-      </button>
-      <button
-        type="button"
-        data-testid="zoom-out-button"
-        onClick={() => requestCameraZoom(-1)}
-        title={ui.zoomOut}
-        aria-label={ui.zoomOut}
-        className="obs-touch-target flex items-center justify-center rounded-lg p-1.5 text-ink-secondary transition hover:bg-white/10 hover:text-white"
-      >
-        <ZoomOut size={14} />
-      </button>
+      <div className="flex items-center border-x border-white/10 px-0.5">
+        <button
+          type="button"
+          data-testid="zoom-in-button"
+          onClick={() => requestCameraZoom(1)}
+          title={ui.zoomIn}
+          aria-label={ui.zoomIn}
+          className="obs-touch-target flex items-center justify-center rounded-lg px-1.5 py-1.5 text-[#d5e0ee] transition hover:bg-white/10 hover:text-white"
+        >
+          <ZoomIn size={13} aria-hidden="true" />
+        </button>
+        <button
+          type="button"
+          data-testid="zoom-out-button"
+          onClick={() => requestCameraZoom(-1)}
+          title={ui.zoomOut}
+          aria-label={ui.zoomOut}
+          className="obs-touch-target flex items-center justify-center rounded-lg px-1.5 py-1.5 text-[#d5e0ee] transition hover:bg-white/10 hover:text-white"
+        >
+          <ZoomOut size={13} aria-hidden="true" />
+        </button>
+      </div>
       <button
         type="button"
         data-testid="reset-camera-button"
         onClick={requestCameraReset}
         title={ui.resetView}
         aria-label={ui.resetView}
-        className="obs-touch-target flex items-center justify-center rounded-lg p-1.5 text-ink-secondary transition hover:bg-white/10 hover:text-white"
+        className="obs-touch-target inline-flex items-center gap-1 rounded-lg px-2 py-1.5 text-[12px] text-[#d5e0ee] transition hover:bg-white/10 hover:text-white"
       >
-        <RotateCcw size={14} />
+        <RotateCcw size={13} aria-hidden="true" />
+        <span className="hidden md:inline">{labels.reset}</span>
       </button>
       <button
         type="button"
@@ -132,23 +168,28 @@ export function HudCanvasDock() {
         aria-label={
           locale === "ru" ? "Режим Наука" : locale === "zh-CN" ? "科学模式" : "Science mode"
         }
-        className={`obs-touch-target flex items-center justify-center rounded-lg p-1.5 transition hover:bg-white/10 ${
+        className={`obs-touch-target inline-flex items-center gap-1 rounded-lg px-2 py-1.5 text-[12px] transition hover:bg-white/10 ${
           truthOverlay
             ? "bg-cyan/18 text-cyan-bright"
-            : "text-ink-secondary hover:text-cyan-bright"
+            : "text-[#d5e0ee] hover:text-cyan-bright"
         }`}
       >
-        <Gauge size={14} />
+        <Gauge size={13} aria-hidden="true" />
+        <span className="hidden md:inline">{labels.truth}</span>
       </button>
       <button
         type="button"
         data-testid="dock-presentation-button"
         onClick={togglePresentationMode}
-        title={ui.presentation}
+        title={`${ui.presentation} (H)`}
         aria-label={ui.presentation}
-        className="obs-touch-target flex items-center justify-center rounded-lg p-1.5 text-ink-secondary transition hover:bg-white/10 hover:text-amber-bright"
+        className="obs-touch-target inline-flex items-center gap-1 rounded-lg px-2 py-1.5 text-[12px] text-[#d5e0ee] transition hover:bg-white/10 hover:text-amber-bright"
       >
-        <Eye size={14} />
+        <Eye size={13} aria-hidden="true" />
+        <span className="hidden md:inline">{labels.clean}</span>
+        <kbd className="hidden rounded border border-white/18 bg-white/6 px-1 font-mono-tabular text-[11px] leading-tight text-[#c8d4e4] md:inline">
+          H
+        </kbd>
       </button>
       {fullscreenSupported && (
         <button
@@ -156,15 +197,18 @@ export function HudCanvasDock() {
           data-testid="fullscreen-button"
           aria-pressed={isFullscreen}
           onClick={toggleFullscreen}
-          title={isFullscreen ? ui.exitFullscreen : ui.enterFullscreen}
+          title={`${isFullscreen ? ui.exitFullscreen : ui.enterFullscreen} (F)`}
           aria-label={isFullscreen ? ui.exitFullscreen : ui.enterFullscreen}
-          className={`obs-touch-target flex items-center justify-center rounded-lg p-1.5 transition hover:bg-white/10 ${
+          className={`obs-touch-target inline-flex items-center gap-1 rounded-lg px-2 py-1.5 text-[12px] transition hover:bg-white/10 ${
             isFullscreen
               ? "text-amber-bright"
-              : "text-ink-secondary hover:text-amber-bright"
+              : "text-[#d5e0ee] hover:text-amber-bright"
           }`}
         >
-          {isFullscreen ? <Minimize size={14} /> : <Maximize size={14} />}
+          {isFullscreen ? <Minimize size={13} aria-hidden="true" /> : <Maximize size={13} aria-hidden="true" />}
+          <kbd className="hidden rounded border border-white/18 bg-white/6 px-1 font-mono-tabular text-[11px] leading-tight text-[#c8d4e4] md:inline">
+            F
+          </kbd>
         </button>
       )}
     </div>

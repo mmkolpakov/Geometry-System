@@ -169,7 +169,7 @@ export function QuietStoryOverlay({
             <div className="hidden sm:block">
               {manifest.entryMetaTop[locale]}
             </div>
-            <div className="hidden text-[11.5px] text-[#c7d3e3] sm:block">
+            <div className="hidden text-[12px] text-[#d5e0ee] sm:block">
               {locale === "ru"
                 ? "Вращайте мышью · клик по телу — перелёт"
                 : locale === "zh-CN"
@@ -202,11 +202,14 @@ export function QuietStoryOverlay({
                 aria-controls="observatory-inspector"
                 aria-label={consoleLabel}
                 title={`${consoleLabel} (C)`}
-                className="obs-touch-target inline-flex min-h-[44px] sm:min-h-[36px] shrink-0 items-center gap-1 rounded-md border border-cyan-bright/35 px-2.5 py-1 text-[12px] text-cyan-bright transition hover:border-cyan-bright hover:text-white"
+                className="obs-touch-target inline-flex min-h-[44px] sm:min-h-[36px] shrink-0 items-center gap-1.5 rounded-md border border-cyan-bright/35 px-2.5 py-1 text-[12px] text-cyan-bright transition hover:border-cyan-bright hover:text-white"
               >
                 <SlidersHorizontal size={12} aria-hidden="true" className="hidden shrink-0 sm:inline" />
                 <span aria-hidden="true" className="sm:hidden">⌃</span>
                 <span>{consoleLabel}</span>
+                <kbd className="hidden rounded border border-cyan-bright/30 bg-cyan/10 px-1 font-mono-tabular text-[11px] leading-tight text-cyan-bright sm:inline">
+                  C
+                </kbd>
               </button>
             </div>
           </div>

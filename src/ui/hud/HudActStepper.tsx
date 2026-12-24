@@ -95,9 +95,9 @@ export function HudActStepper() {
         </button>
       </div>
 
-      <div className="obs-bar pointer-events-auto hidden min-w-0 max-w-full items-center gap-2 rounded-xl px-3 py-1.5 text-xs lg:flex">
+      <div className="obs-bar pointer-events-auto hidden min-w-0 max-w-full items-center gap-2 rounded-xl px-3 py-1.5 text-[12px] lg:flex">
         {act === "red-coast" ? (
-          <span className="font-mono-tabular text-cyan">
+          <span className="font-mono-tabular text-[#8be0ff]">
             {locale === "ru"
               ? "0,4–170 а.е."
               : locale === "zh-CN"
@@ -105,12 +105,12 @@ export function HudActStepper() {
                 : "0.4–170 AU"}
           </span>
         ) : (
-          <CompactScaleReadout className="font-mono-tabular text-cyan" />
+          <CompactScaleReadout className="font-mono-tabular text-[#8be0ff]" />
         )}
         {(act === "red-coast" || act === "dark-forest" || act === "surface-sky") && (
           <>
-            <span className="text-ink-muted">·</span>
-            <span className="min-w-0 truncate text-ink-muted">
+            <span className="text-white/35">·</span>
+            <span className="min-w-0 truncate text-[#cbd7e6]">
               {act === "surface-sky" ? ui.surfaceDragHint : ui.dragHint}
             </span>
           </>

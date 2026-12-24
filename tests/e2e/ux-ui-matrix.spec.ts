@@ -156,7 +156,8 @@ test.describe("Ephemeris v35.0.0 Quiet 0s load contracts", () => {
       expect(audit.overlaps).toEqual([]);
       expect(audit.outOfBounds).toEqual([]);
 
-      // Topbar stays a single compact row
+      // Topbar stays a single compact row and preserves brand wordmark across mobile + desktop (G6)
+      await expect(page.getByTestId("topbar-brand-wordmark")).toBeVisible();
       const headerBox = await page
         .locator('[data-hud-role="topbar"]')
         .boundingBox();
@@ -260,6 +261,12 @@ test.describe("Ephemeris v35.0.0 mutually exclusive right drawers", () => {
     const inspBox = await inspector.boundingBox();
     expect(inspBox).toBeTruthy();
     expect(inspBox?.width ?? 999).toBeLessThanOrEqual(360);
+    // G5: Desktop global transport dock must expose visible text labels & keycaps (no unlabeled mystery glyph row)
+    await expect(page.getByTestId("global-play-toggle").locator("span")).toBeVisible();
+    await expect(page.getByTestId("reset-camera-button").locator("span")).toBeVisible();
+    await expect(page.getByTestId("truth-overlay-toggle").locator("span")).toBeVisible();
+    await expect(page.getByTestId("dock-presentation-button").locator("span")).toBeVisible();
+    await expect(page.getByTestId("dock-presentation-button").locator("kbd")).toBeVisible();
 
     // Tomoko drawer: narrator panel replaces the Console drawer
     await page.getByTestId("tomoko-toggle-button").click();
