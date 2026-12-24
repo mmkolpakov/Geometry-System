@@ -1,0 +1,288 @@
+import { useShallow } from "zustand/react/shallow";
+import { OBSERVATORY_ACTS } from "../../content/acts";
+import { CANON_MANIFEST } from "../../content/canonManifest";
+import { TOMOKO_ACT_GUIDES, TOMOKO_UI } from "../../content/tomokoGuide";
+import type { PulseSoundKind } from "../../engine/cosmicAudio";
+import type { PhysicsController } from "../../hooks/usePhysicsWorker";
+import { useTomokoSpeech } from "../../hooks/useTomokoSpeech";
+import { ACT_ORDER, useObservatoryStore } from "../../state/observatoryStore";
+
+/**
+ * Quiet 2026->2030 spatial storytelling layer (Cycle 8 + Cycle 9):
+ * - Before action (0s): 1 crisp fact line + 1 tactile keycap CTA (zero patronizing AI subcaptions).
+ * - After action: replaces CTA with a compact 1-row instrument tray containing Tomoko's 4:5 museum card
+ *   (canonical line + audio playback), verified physics readout, signature camera preset switcher, and Next Chapter.
+ * Hidden automatically when either right drawer (Tomoko or Console) is expanded so free3D stays >= 75%.
+ */
+export function QuietStoryOverlay({
+  physics,
+  onPulseSound,
+}: {
+  physics: PhysicsController;
+  onPulseSound: (kind?: PulseSoundKind) => void;
+}) {
+  const {
+    act,
+    locale,
+    hudCollapsed,
+    tomokoOpen,
+    actActionDone,
+    directorPresetId,
+    markActActionDone,
+    requestDirectorPreset,
+    setTomokoOpen,
+    stepAct,
+    patch,
+  } = useObservatoryStore(
+    useShallow((s) => ({
+      act: s.act,
+      locale: s.locale,
+      hudCollapsed: s.hudCollapsed,
+      tomokoOpen: s.tomokoOpen,
+      actActionDone: s.actActionDone,
+      directorPresetId: s.directorPresetId,
+      markActActionDone: s.markActActionDone,
+      requestDirectorPreset: s.requestDirectorPreset,
+      setTomokoOpen: s.setTomokoOpen,
+      stepAct: s.stepAct,
+      patch: s.patch,
+    })),
+  );
+
+  const currentAct =
+    OBSERVATORY_ACTS.find((a) => a.id === act) ?? OBSERVATORY_ACTS[0];
+  const manifest = CANON_MANIFEST[currentAct.id];
+  const guide = TOMOKO_ACT_GUIDES[currentAct.id];
+  const tomokoUi = TOMOKO_UI[locale];
+  const isDone = Boolean(actActionDone[currentAct.id]);
+
+  const speech = useTomokoSpeech({
+    locale,
+    text: guide.greeting[locale],
+    enabled: false,
+    actId: currentAct.id,
+    isGreeting: true,
+  });
+
+  // Hide lower story overlay while a side drawer is open to protect free 3D viewport >= 75%
+  if (!hudCollapsed || tomokoOpen) return null;
+
+  const activePreset =
+    manifest.cameraPresets.find((p) => p.id === directorPresetId) ??
+    manifest.cameraPresets[0];
+
+  const handlePrimaryAction = () => {
+    markActActionDone(currentAct.id);
+    if (currentAct.id === "red-coast") {
+      patch({ lightPulseActive: true, lightPulseHours: 0, showSolarOrbits: true });
+      onPulseSound("radio");
+    } else if (currentAct.id === "three-suns") {
+      const nextDv = 0.001;
+      patch({ perturbationVx: nextDv, triplePlaying: true });
+      physics.reset();
+      onPulseSound("chime");
+    } else if (currentAct.id === "surface-sky") {
+      patch({ tripleSpeed: 2.2, triplePlaying: true });
+      onPulseSound("chime");
+    } else if (currentAct.id === "droplet-qcd") {
+      patch({ dropletScenario: "battle", dropletView: "exterior" });
+      requestDirectorPreset("waterdrop-mirror");
+      onPulseSound("vacuum-silence");
+    } else if (currentAct.id === "dark-forest") {
+      patch({ radioYear: 2026 });
+      onPulseSound("radio");
+    } else if (currentAct.id === "photoid-time") {
+      useObservatoryStore.getState().requestPhotoidReplay();
+      onPulseSound("chirp");
+    } else if (currentAct.id === "geometry-cosmos") {
+      patch({ warpMode: true });
+      onPulseSound("chime");
+    } else if (currentAct.id === "dimensions") {
+      patch({ dimMode: "flatten2d" });
+      requestDirectorPreset("foil-scroll");
+      onPulseSound("glass-crunch");
+    } else if (currentAct.id === "pocket-universe") {
+      patch({ pocketMassWithdrawnPct: 24 });
+      requestDirectorPreset("doorway");
+      onPulseSound("chime");
+    } else if (currentAct.id === "redemption-time") {
+      patch({ act10View: "ccc-aeons", cccProgress: 0.68 });
+      onPulseSound("chime");
+    }
+  };
+
+  const handleCycleCamera = () => {
+    const presets = manifest.cameraPresets;
+    if (!presets.length) return;
+    const idx = presets.findIndex((p) => p.id === activePreset?.id);
+    const next = presets[(idx + 1) % presets.length];
+    requestDirectorPreset(next.id);
+    onPulseSound("chime");
+  };
+
+  const handleToggleVoice = () => {
+    if (speech.active) {
+      speech.stop();
+    } else {
+      speech.speakNow(guide.greeting[locale]);
+    }
+  };
+
+  const nextActIdx = (ACT_ORDER.indexOf(currentAct.id) + 1) % ACT_ORDER.length;
+  const nextActNum = String(nextActIdx + 1).padStart(2, "0");
+
+  if (!isDone) {
+    return (
+      <section
+        data-testid="quiet-entry-overlay"
+        className="pointer-events-none fixed inset-x-0 bottom-0 z-20"
+      >
+        <div className="obs-scrim-bottom pointer-events-none absolute inset-x-0 bottom-0 h-[250px] sm:h-[310px]" />
+        <div className="relative flex flex-col justify-end gap-4 px-4 pb-4 sm:flex-row sm:items-end sm:justify-between sm:px-10 sm:pb-10">
+          <div className="pointer-events-auto min-w-0 max-w-[40rem]">
+            <div className="mb-2 flex items-center gap-2.5 text-[13px] text-ink-secondary sm:mb-3 sm:text-[14.5px]">
+              <span className="font-mono-tabular text-amber-bright">
+                {currentAct.index}
+              </span>
+              <span className="text-ink-muted">—</span>
+              <span className="min-w-0 break-words">{manifest.kicker[locale]}</span>
+            </div>
+            <h1
+              className="mb-4 max-w-[21ch] break-words text-[27px] leading-[1.09] tracking-[-0.024em] text-ink-primary sm:mb-6 sm:text-[42px] lg:text-[46px]"
+              style={{
+                fontVariationSettings: '"wght" 565',
+                textWrap: "balance",
+                marginLeft: "-0.025em",
+              }}
+            >
+              {manifest.heroPrefix[locale]}
+              <span className="text-amber-bright">{manifest.heroHighlight[locale]}</span>
+              {manifest.heroSuffix[locale]}
+            </h1>
+            <button
+              type="button"
+              data-testid="quiet-primary-cta"
+              onClick={handlePrimaryAction}
+              className="obs-btn-key w-full sm:w-auto"
+            >
+              <span>{manifest.ctaLabel[locale]}</span>
+              <span aria-hidden="true" className="font-mono-tabular text-[#3a2e1a]">
+                →
+              </span>
+            </button>
+          </div>
+
+          <div className="min-w-0 break-words font-mono-tabular text-center text-[11.5px] leading-relaxed text-ink-secondary sm:text-right sm:text-[13px]">
+            <div className="hidden text-ink-primary sm:block">
+              {manifest.entryMetaTop[locale]}
+            </div>
+            <div>
+              <span className="sm:hidden">{`${manifest.entryMetaTop[locale]} — `}</span>
+              {manifest.entryMetaBottom[locale]}
+            </div>
+          </div>
+        </div>
+      </section>
+    );
+  }
+
+  return (
+    <section
+      data-testid="quiet-postaction-tray"
+      className="obs-tray pointer-events-auto fixed inset-x-0 bottom-0 z-20 px-4 py-3 sm:px-10 sm:py-3.5"
+    >
+      {/* Single stacked column below lg keeps every row inside the viewport; 4-column instrument row from lg */}
+      <div className="grid grid-cols-1 items-center gap-3 lg:grid-cols-[minmax(0,1.1fr)_1px_minmax(0,1fr)_auto] lg:gap-5">
+        {/* Tomoko 4:5 museum narrator card (no AI circle, no animate-pulse) */}
+        <div className="flex min-w-0 items-center gap-3.5">
+          <button
+            type="button"
+            onClick={() => setTomokoOpen(true)}
+            aria-label={tomokoUi.name}
+            title={tomokoUi.name}
+            className="obs-tomoko-frame h-[58px] w-[46px] shrink-0 transition hover:border-amber-bright"
+          >
+            <span
+              className="block h-full w-full"
+              style={{
+                backgroundImage: "url(./images/tomoko-atlas.webp)",
+                backgroundSize: "200% 200%",
+                backgroundPosition: "0% 0%",
+              }}
+            />
+          </button>
+          <div className="min-w-0 flex-1">
+            <div className="mb-1 flex items-center gap-2.5">
+              <span
+                className="min-w-0 truncate text-[13.5px] text-ink-primary"
+                style={{ fontVariationSettings: '"wght" 560' }}
+              >
+                {tomokoUi.name}
+              </span>
+              <button
+                type="button"
+                data-testid="quiet-tomoko-play"
+                aria-pressed={speech.active}
+                onClick={handleToggleVoice}
+                className="shrink-0 rounded-[2px] border border-amber/45 px-2 py-0.5 font-mono-tabular text-[11.5px] text-amber-bright transition hover:border-amber-bright"
+              >
+                {speech.active
+                  ? `■ ${currentAct.index}`
+                  : `▶ ${currentAct.index}`}
+              </button>
+            </div>
+            <p className="line-clamp-2 text-[13px] leading-[1.42] text-[#dde2e7]">
+              {guide.greeting[locale]}
+            </p>
+          </div>
+        </div>
+
+        <div className="hidden h-12 w-px bg-white/14 lg:block" />
+
+        {/* Verified physics & metrology readout */}
+        <div className="min-w-0 font-mono-tabular">
+          <div className="truncate text-[13.5px] text-amber-bright sm:text-[14.5px]">
+            {manifest.postFormula[locale]}
+          </div>
+          <div className="mt-1 truncate text-[12px] text-ink-secondary">
+            {manifest.postSub[locale]}
+          </div>
+        </div>
+
+        {/* Signature Director camera switch + Next Chapter */}
+        <div className="flex min-w-0 flex-wrap items-center justify-end gap-2.5">
+          {manifest.cameraPresets.length > 1 && activePreset && (
+            <button
+              type="button"
+              data-testid="director-camera-preset-button"
+              onClick={handleCycleCamera}
+              className="obs-btn-ghost min-w-0 max-w-full"
+            >
+              <span className="min-w-0 truncate">
+                {locale === "ru" ? "Ракурс: " : locale === "zh-CN" ? "机位: " : "View: "}
+                {activePreset.label[locale]}
+              </span>
+            </button>
+          )}
+          <button
+            type="button"
+            data-testid="quiet-next-chapter-button"
+            onClick={() => stepAct(1)}
+            className="obs-btn-ghost min-w-0 max-w-full"
+          >
+            <span className="min-w-0 truncate">
+              {locale === "ru"
+                ? `Глава ${nextActNum}`
+                : locale === "zh-CN"
+                  ? `第 ${nextActNum} 章`
+                  : `Ch. ${nextActNum}`}
+            </span>
+            <span aria-hidden="true" className="shrink-0 text-amber-bright">
+              →
+            </span>
+          </button>
+        </div>
+      </div>
+    </section>
+  );
+}

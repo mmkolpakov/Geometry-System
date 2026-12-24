@@ -1,5 +1,6 @@
-import { CircleQuestionMark, FlaskConical, Map as MapIcon } from "lucide-react";
+import { CircleQuestionMark } from "lucide-react";
 import { useShallow } from "zustand/react/shallow";
+import { OBSERVATORY_ACTS } from "../../content/acts";
 import { TOMOKO_UI } from "../../content/tomokoGuide";
 import { UI_STRINGS } from "../../content/uiStrings";
 import { useObservatoryStore } from "../../state/observatoryStore";
@@ -8,50 +9,108 @@ import { SettingsPopover } from "../components/SettingsPopover";
 import { StereoXRPopover, type StereoXRPopoverProps } from "../components/StereoXRPopover";
 
 export function HudTopBar({ onEnterXR, onExitXR, onToggleGyro }: StereoXRPopoverProps = {}) {
-  const { locale, activeModal, tomokoOpen, toggleTomoko, toggleSagaMap, toggleHelp, openLab } =
-    useObservatoryStore(
-      useShallow((s) => ({
-        locale: s.locale,
-        activeModal: s.activeModal,
-        tomokoOpen: s.tomokoOpen,
-        toggleTomoko: s.toggleTomoko,
-        toggleSagaMap: s.toggleSagaMap,
-        toggleHelp: s.toggleHelp,
-        openLab: s.openLab,
-      })),
-    );
+  const {
+    locale,
+    act,
+    activeModal,
+    tomokoOpen,
+    hudCollapsed,
+    toggleTomoko,
+    toggleHudCollapsed,
+    toggleSagaMap,
+    toggleHelp,
+    openLab,
+  } = useObservatoryStore(
+    useShallow((s) => ({
+      locale: s.locale,
+      act: s.act,
+      activeModal: s.activeModal,
+      tomokoOpen: s.tomokoOpen,
+      hudCollapsed: s.hudCollapsed,
+      toggleTomoko: s.toggleTomoko,
+      toggleHudCollapsed: s.toggleHudCollapsed,
+      toggleSagaMap: s.toggleSagaMap,
+      toggleHelp: s.toggleHelp,
+      openLab: s.openLab,
+    })),
+  );
 
   const ui = UI_STRINGS[locale];
   const tomokoUi = TOMOKO_UI[locale];
+  const currentAct =
+    OBSERVATORY_ACTS.find((a) => a.id === act) ?? OBSERVATORY_ACTS[0];
+
+  const tocLabel =
+    locale === "ru" ? "Оглавление" : locale === "zh-CN" ? "目录" : "Chapters";
+  const consoleLabel =
+    locale === "ru" ? "Пульт" : locale === "zh-CN" ? "控制台" : "Console";
+  const labLabel =
+    locale === "ru" ? "Лаборатория" : locale === "zh-CN" ? "实验室" : "Lab";
 
   return (
     <header
       data-hud-role="topbar"
-      className="relative flex min-w-0 items-center justify-between gap-1 sm:gap-2"
+      className="relative flex h-12 min-w-0 items-center justify-between gap-2 sm:h-14"
     >
-      {/* Left: Brand + Saga Map */}
-      <div className="pointer-events-auto flex min-w-0 items-center gap-0.5 sm:gap-2">
-        <div className="obs-bar flex shrink-0 items-center gap-1.5 rounded-xl px-1.5 py-1.5 sm:px-3">
-          <span
-            role="img"
-            aria-label={ui.brand}
-            title={ui.brand}
-            className="shrink-0 font-editorial text-[10px] font-semibold tracking-tighter text-amber sm:text-base sm:tracking-widest"
-          >
-            <span className="hidden whitespace-nowrap sm:inline">{ui.brand}</span>
-            <span
-              aria-hidden="true"
-              className="inline-flex h-5 w-5 items-center justify-center rounded-full border border-amber/70 leading-none sm:hidden"
-            >
-              {ui.brand.charAt(0)}
-            </span>
+      {/* Left: Quiet editorial brand + current chapter crumb (brand from sm, crumb from lg) */}
+      <div className="hidden min-w-0 items-center gap-3 sm:flex">
+        <span
+          role="img"
+          aria-label={ui.brand}
+          title={ui.brand}
+          className="min-w-0 truncate text-[15px] tracking-[-0.01em] text-ink-primary sm:text-[16px]"
+          style={{ fontVariationSettings: '"wght" 570' }}
+        >
+          {ui.brand}
+        </span>
+        <span className="hidden h-3.5 w-px bg-white/20 lg:inline-block" />
+        <div className="hidden min-w-0 items-baseline gap-2.5 lg:flex">
+          <span className="shrink-0 font-mono-tabular text-[13px] font-medium text-amber-bright">
+            {`${currentAct.index} / ${OBSERVATORY_ACTS.length}`}
           </span>
-          <span className="hidden h-3.5 w-px bg-white/15 xl:inline-block" />
-          <span className="hidden text-xs text-ink-secondary xl:inline">
-            {ui.subtitle}
+          <span className="hidden truncate text-[13.5px] text-ink-secondary xl:inline">
+            {currentAct.title[locale]}
           </span>
         </div>
+      </div>
 
+      {/* Right (full-width space-between on mobile <640px): Quiet 2026->2030 hairline navigation */}
+      <nav
+        aria-label="Observatory navigation"
+        className="pointer-events-auto flex w-full min-w-0 shrink-0 items-center justify-between gap-0.5 sm:w-auto sm:justify-end sm:gap-1.5 lg:gap-3"
+      >
+        {/* C1: Tomoko museum 4:5 portrait trigger (no AI circle, no animate-pulse) */}
+        <button
+          type="button"
+          data-testid="tomoko-toggle-button"
+          onClick={toggleTomoko}
+          aria-expanded={tomokoOpen}
+          aria-controls="tomoko-narrator-panel"
+          title={`${tomokoUi.name} (T)`}
+          aria-label={tomokoUi.name}
+          className={`obs-touch-target inline-flex shrink-0 items-center gap-1.5 border-b-[1.5px] px-0.5 py-1 text-[13px] transition sm:gap-2 sm:px-1 sm:text-[14px] ${
+            tomokoOpen
+              ? "border-amber text-ink-primary"
+              : "border-transparent text-ink-secondary hover:text-ink-primary"
+          }`}
+        >
+          <span className="obs-tomoko-frame block h-[26px] w-[21px] shrink-0">
+            <span
+              className="block h-full w-full"
+              style={{
+                backgroundImage: "url(./images/tomoko-atlas.webp)",
+                backgroundSize: "200% 200%",
+                backgroundPosition: "0% 0%",
+              }}
+            />
+          </span>
+          {/* Name label collapses below 400px so the 360px topbar keeps every control on one row */}
+          <span className="max-[400px]:hidden">{tomokoUi.openButton}</span>
+        </button>
+
+        <span className="h-3 w-px shrink-0 bg-white/20" />
+
+        {/* C9: Canonical 10-act Saga Map / Table of Contents */}
         <button
           type="button"
           data-testid="saga-map-button"
@@ -60,91 +119,83 @@ export function HudTopBar({ onEnterXR, onExitXR, onToggleGyro }: StereoXRPopover
           aria-label={ui.sagaMap}
           aria-expanded={activeModal === "saga-map"}
           aria-haspopup="dialog"
-          className="obs-bar obs-topbar-btn flex shrink-0 items-center justify-center gap-1.5 rounded-xl px-1 py-1.5 text-xs font-medium text-amber-bright transition hover:border-amber/50 sm:px-2.5 sm:py-2"
+          className={`obs-touch-target inline-flex shrink-0 items-center border-b-[1.5px] px-0.5 py-1 text-[13px] transition sm:px-1 sm:text-[14px] ${
+            activeModal === "saga-map"
+              ? "border-amber text-ink-primary"
+              : "border-transparent text-ink-secondary hover:text-ink-primary"
+          }`}
         >
-          <MapIcon size={14} />
-          <span className="hidden xl:inline">{ui.sagaMap}</span>
+          <span className="hidden sm:inline">{tocLabel}</span>
+          <span className="sm:hidden">{locale === "ru" ? "Главы" : tocLabel}</span>
         </button>
 
+        <span className="h-3 w-px shrink-0 bg-white/20" />
+
+        {/* C3 + C6: Engineering Console drawer (mutually exclusive with Tomoko, hotkey P) */}
+        <button
+          type="button"
+          data-testid="hud-expand-button"
+          onClick={toggleHudCollapsed}
+          aria-expanded={!hudCollapsed}
+          aria-controls="observatory-inspector"
+          title={`${consoleLabel} (C)`}
+          aria-label={consoleLabel}
+          className={`obs-touch-target inline-flex shrink-0 items-center border-b-[1.5px] px-0.5 py-1 text-[13px] transition sm:px-1 sm:text-[14px] ${
+            !hudCollapsed
+              ? "border-cyan-bright text-ink-primary"
+              : "border-transparent text-ink-secondary hover:text-ink-primary"
+          }`}
+        >
+          <span>{consoleLabel}</span>
+        </button>
+
+        <span className="hidden h-3 w-px shrink-0 bg-white/20 sm:inline-block" />
+
+        {/* C4 + C5: Observatory Lab (7 importers, presets, missions, compare, share, record) */}
         <button
           type="button"
           data-testid="lab-open-button"
           onClick={() => openLab()}
-          title={
-            locale === "ru"
-              ? "Лаборатория: импорт, миссии, запись"
-              : locale === "zh-CN"
-                ? "实验室：导入、任务、录屏"
-                : "Lab: Import, Missions, Share, Record"
-          }
-          aria-label={
-            locale === "ru" ? "Лаборатория" : locale === "zh-CN" ? "实验室" : "Lab"
-          }
+          title={labLabel}
+          aria-label={labLabel}
           aria-expanded={activeModal === "lab"}
           aria-haspopup="dialog"
-          className={`obs-bar obs-topbar-btn flex shrink-0 items-center justify-center gap-1.5 rounded-xl px-1 py-1.5 text-xs font-medium transition sm:px-2.5 sm:py-2 ${
+          className={`obs-touch-target hidden shrink-0 items-center border-b-[1.5px] px-0.5 py-1 text-[13px] transition sm:inline-flex sm:px-1 sm:text-[14px] ${
             activeModal === "lab"
-              ? "border-cyan/70 bg-cyan/16 text-cyan-bright"
-              : "text-cyan-bright hover:border-cyan/50"
+              ? "border-cyan-bright text-ink-primary"
+              : "border-transparent text-ink-secondary hover:text-ink-primary"
           }`}
         >
-          <FlaskConical size={14} />
-          <span className="hidden xl:inline">
-            {locale === "ru" ? "Лаб" : locale === "zh-CN" ? "实验" : "Lab"}
-          </span>
+          <span>{labLabel}</span>
         </button>
-      </div>
 
-      {/* Right: Tomoko Narrator Toggle + 3D/VR + Music Deck + Settings + Help */}
-      <div className="pointer-events-auto flex shrink-0 items-center gap-0.5 sm:gap-1.5">
-        <button
-          type="button"
-          data-testid="tomoko-toggle-button"
-          onClick={toggleTomoko}
-          aria-expanded={tomokoOpen}
-          aria-controls="tomoko-narrator-panel"
-          title={`${tomokoUi.name} — ${tomokoUi.subtitle}`}
-          aria-label={tomokoUi.name}
-          className={`obs-bar obs-topbar-btn relative flex shrink-0 items-center gap-1.5 rounded-xl px-1 py-1 text-xs font-medium transition sm:px-2 sm:py-1.5 ${
-            tomokoOpen
-              ? "border-amber/70 bg-amber/16 text-amber-bright"
-              : "text-ink-secondary hover:border-cyan/50 hover:text-white"
-          }`}
-        >
-          <span className="relative h-6 w-6 shrink-0 overflow-hidden rounded-full ring-1 ring-amber/50">
-            <img
-              src="./images/tomoko-avatar.webp"
-              alt=""
-              width={24}
-              height={24}
-              className="h-full w-full object-cover"
+        <span className="h-3 w-px shrink-0 bg-white/20" />
+
+        {/* C2 + C7 + C8 + C10: Quiet Media / View controls cluster */}
+        <div className="flex shrink-0 items-center gap-1">
+          <AudioControls compact />
+          <div className="hidden md:block">
+            <StereoXRPopover
+              onEnterXR={onEnterXR}
+              onExitXR={onExitXR}
+              onToggleGyro={onToggleGyro}
             />
-          </span>
-          <span className="hidden sm:inline">{tomokoUi.openButton}</span>
-        </button>
-
-        <StereoXRPopover
-          onEnterXR={onEnterXR}
-          onExitXR={onExitXR}
-          onToggleGyro={onToggleGyro}
-        />
-        <AudioControls compact />
-        <SettingsPopover />
-
-        <button
-          type="button"
-          data-testid="help-button"
-          onClick={toggleHelp}
-          title={ui.helpButton}
-          aria-label={ui.helpButton}
-          aria-expanded={activeModal === "help"}
-          aria-haspopup="dialog"
-          className="obs-bar obs-topbar-btn flex shrink-0 items-center justify-center gap-1.5 rounded-xl px-1 py-1.5 text-xs font-medium text-ink-secondary transition hover:border-amber/45 hover:text-white sm:px-2.5 sm:py-2"
-        >
-          <CircleQuestionMark size={14} className="text-amber" />
-          <span className="hidden xl:inline">{ui.helpButton}</span>
-        </button>
-      </div>
+          </div>
+          <SettingsPopover />
+          <button
+            type="button"
+            data-testid="help-button"
+            onClick={toggleHelp}
+            title={ui.helpButton}
+            aria-label={ui.helpButton}
+            aria-expanded={activeModal === "help"}
+            aria-haspopup="dialog"
+            className="obs-touch-target hidden items-center justify-center rounded-[2px] p-1.5 text-ink-secondary transition hover:text-ink-primary lg:inline-flex"
+          >
+            <CircleQuestionMark size={15} />
+          </button>
+        </div>
+      </nav>
     </header>
   );
 }

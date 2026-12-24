@@ -1,0 +1,726 @@
+import type { ActId, Locale } from "../state/observatoryStore";
+
+export interface DirectorCameraPreset {
+  id: string;
+  label: Record<Locale, string>;
+  position: readonly [number, number, number];
+  target: readonly [number, number, number];
+  fov?: number;
+}
+
+export interface ActCanonEntry {
+  actId: ActId;
+  book: 1 | 2 | 3;
+  eraLabel: Record<Locale, string>;
+  titleCardSub: Record<Locale, string>;
+  chronometer: Record<Locale, string>;
+  kicker: Record<Locale, string>;
+  heroPrefix: Record<Locale, string>;
+  heroHighlight: Record<Locale, string>;
+  heroSuffix: Record<Locale, string>;
+  ctaLabel: Record<Locale, string>;
+  postFormula: Record<Locale, string>;
+  postSub: Record<Locale, string>;
+  entryMetaTop: Record<Locale, string>;
+  entryMetaBottom: Record<Locale, string>;
+  silenceLeadIn?: boolean;
+  animationCanonNote: string;
+  cameraPresets: readonly DirectorCameraPreset[];
+}
+
+export const CANON_MANIFEST: Record<ActId, ActCanonEntry> = {
+  "red-coast": {
+    actId: "red-coast",
+    book: 1,
+    eraLabel: {
+      ru: "1971 год — Книга I",
+      en: "Year 1971 — Book I",
+      "zh-CN": "1971年 — 第一部",
+    },
+    titleCardSub: {
+      ru: "Солнечная система (JPL DE440) — радиоимпульс с базы «Красный берег»",
+      en: "Solar System (JPL DE440) — radio pulse from Red Coast Base",
+      "zh-CN": "太阳系（JPL DE440）— 红岸基地无线电脉冲",
+    },
+    chronometer: {
+      ru: "Эпоха 2026-12-14 (JD 2461388.5)",
+      en: "Epoch 2026-12-14 (JD 2461388.5)",
+      "zh-CN": "历元 2026-12-14 (JD 2461388.5)",
+    },
+    kicker: {
+      ru: "База «Красный берег», 1971",
+      en: "Red Coast Base, 1971",
+      "zh-CN": "红岸基地，1971",
+    },
+    heroPrefix: {
+      ru: "Ответ от ближайшей звезды придёт через ",
+      en: "A reply from the nearest star takes ",
+      "zh-CN": "来自最近恒星的回信需要 ",
+    },
+    heroHighlight: {
+      ru: "8,49",
+      en: "8.49",
+      "zh-CN": "8.49",
+    },
+    heroSuffix: {
+      ru: "\u00A0года.",
+      en: "\u00A0years.",
+      "zh-CN": "\u00A0年。",
+    },
+    ctaLabel: {
+      ru: "Послать сигнал",
+      en: "Transmit signal",
+      "zh-CN": "发射信号",
+    },
+    postFormula: {
+      ru: "Проксима Центавра 4,2465 ± 0,0003 св. года",
+      en: "Proxima Centauri 4.2465 ± 0.0003 ly",
+      "zh-CN": "比邻星 4.2465 ± 0.0003 光年",
+    },
+    postSub: {
+      ru: "r = ct / 2 — 40,2 трлн км, туда и обратно 8,493 года",
+      en: "r = ct / 2 — 40.2 trillion km, round trip 8.493 years",
+      "zh-CN": "r = ct / 2 — 40.2 万亿公里，往返 8.493 年",
+    },
+    entryMetaTop: {
+      ru: "JPL DE440",
+      en: "JPL DE440",
+      "zh-CN": "JPL DE440",
+    },
+    entryMetaBottom: {
+      ru: "эпоха 2026-12-14 (JD 2461388.5)",
+      en: "epoch 2026-12-14 (JD 2461388.5)",
+      "zh-CN": "历元 2026-12-14 (JD 2461388.5)",
+    },
+    animationCanonNote: "Clean deep-space framing with zero cluttered orbit lines on 0s; soft dithering on lightPulse sphere.",
+    cameraPresets: [
+      { id: "overview", label: { ru: "Обзор системы", en: "System overview", "zh-CN": "太阳系全景" }, position: [0, 14, 24], target: [0, 0, 0] },
+      { id: "earth-sun", label: { ru: "Земля и Солнце", en: "Earth & Sun", "zh-CN": "地日视角" }, position: [5.5, 4.2, 10.5], target: [0, 0, 0] },
+      { id: "voyager", label: { ru: "Рубеж Вояджера", en: "Voyager edge", "zh-CN": "旅行者边界" }, position: [14, 18, 34], target: [0, 0, 0] },
+    ],
+  },
+  "three-suns": {
+    actId: "three-suns",
+    book: 1,
+    eraLabel: {
+      ru: "Эра Хаоса — Книга I",
+      en: "Chaotic Era — Book I",
+      "zh-CN": "乱纪元 — 第一部",
+    },
+    titleCardSub: {
+      ru: "Три сопоставимые звезды — чувствительность орбит к малому сдвигу",
+      en: "Three comparable stars — Lyapunov sensitivity to perturbation",
+      "zh-CN": "三颗质量相当的恒星 — 轨道对微扰的指数发散",
+    },
+    chronometer: {
+      ru: "Симплектический интегратор Yoshida-4",
+      en: "Yoshida-4 symplectic integrator",
+      "zh-CN": "Yoshida-4 辛积分器",
+    },
+    kicker: {
+      ru: "Система трёх светил",
+      en: "Three-star system",
+      "zh-CN": "三体星系",
+    },
+    heroPrefix: {
+      ru: "Сдвиг на ",
+      en: "A shift of ",
+      "zh-CN": "仅 ",
+    },
+    heroHighlight: {
+      ru: "0,1%",
+      en: "0.1%",
+      "zh-CN": "0.1%",
+    },
+    heroSuffix: {
+      ru: " полностью меняет судьбу орбиты.",
+      en: " rewrites the entire orbital fate.",
+      "zh-CN": " 的扰动便彻底改写轨道命运。",
+    },
+    ctaLabel: {
+      ru: "Сдвинуть звезду",
+      en: "Perturb star",
+      "zh-CN": "施加微扰",
+    },
+    postFormula: {
+      ru: "δ(t) ~ δ₀ · exp(λt) — расхождение Ляпунова",
+      en: "δ(t) ~ δ₀ · exp(λt) — Lyapunov divergence",
+      "zh-CN": "δ(t) ~ δ₀ · exp(λt) — 李雅普诺夫发散",
+    },
+    postSub: {
+      ru: "Численная задача N тел, спектральные светила G / K / M",
+      en: "Numerical N-body integration, G / K / M spectral stars",
+      "zh-CN": "数值 N 体力学，G / K / M 光谱恒星",
+    },
+    entryMetaTop: {
+      ru: "Yoshida-4 · симплектика",
+      en: "Yoshida-4 · symplectic",
+      "zh-CN": "Yoshida-4 · 辛积分",
+    },
+    entryMetaBottom: {
+      ru: "сохранение энергии и импульса",
+      en: "energy & momentum conservation",
+      "zh-CN": "能量与动量守恒",
+    },
+    animationCanonNote: "Neon grid floor disabled by default (moved to Console layer); luminous G/K/M stars with orbital ribbons.",
+    cameraPresets: [
+      { id: "orbital", label: { ru: "Орбитальный", en: "Orbital", "zh-CN": "轨道视角" }, position: [0, 12, 19], target: [0, 0, 0] },
+      { id: "edge-on", label: { ru: "Плоскость эклиптики", en: "Ecliptic plane", "zh-CN": "黄道面" }, position: [18, 2.8, 8], target: [0, 0, 0] },
+    ],
+  },
+  "surface-sky": {
+    actId: "surface-sky",
+    book: 1,
+    eraLabel: {
+      ru: "Сизигия трёх солнц — Книга I",
+      en: "Triple-Sun Syzygy — Book I",
+      "zh-CN": "三日凌空 — 第一部",
+    },
+    titleCardSub: {
+      ru: "Пустыня Трисоляриса и колоннада маятников под тремя светилами",
+      en: "Trisolaris desert & pendulum colonnade under three suns",
+      "zh-CN": "三体荒漠与巨摆柱廊下的三颗恒星",
+    },
+    chronometer: {
+      ru: "Равновесная температура и смена эр",
+      en: "Equilibrium temperature & era shifts",
+      "zh-CN": "平衡温度与纪元更替",
+    },
+    kicker: {
+      ru: "Поверхность планеты",
+      en: "Planetary surface",
+      "zh-CN": "行星地表",
+    },
+    heroPrefix: {
+      ru: "Когда ",
+      en: "When ",
+      "zh-CN": "当 ",
+    },
+    heroHighlight: {
+      ru: "три солнца",
+      en: "three suns",
+      "zh-CN": "三颗太阳",
+    },
+    heroSuffix: {
+      ru: " встают в ряд, наступает Эра Хаоса.",
+      en: " align, a Chaotic Era begins.",
+      "zh-CN": " 凌空时，乱纪元降临。",
+    },
+    ctaLabel: {
+      ru: "Ускорить сутки",
+      en: "Accelerate sky",
+      "zh-CN": "加速天体运行",
+    },
+    postFormula: {
+      ru: "T_eq = [(1 − A) ΣLᵢ / (16πσrᵢ²)]^(1/4)",
+      en: "T_eq = [(1 − A) ΣLᵢ / (16πσrᵢ²)]^(1/4)",
+      "zh-CN": "T_eq = [(1 − A) ΣLᵢ / (16πσrᵢ²)]^(1/4)",
+    },
+    postSub: {
+      ru: "Тройные тени маятников и тепловой срыв климата",
+      en: "Triple pendulum shadows & thermal climate collapse",
+      "zh-CN": "巨摆三重影与气候热失控",
+    },
+    entryMetaTop: {
+      ru: "Закон Стефана — Больцмана",
+      en: "Stefan-Boltzmann balance",
+      "zh-CN": "斯特藩-玻尔兹曼平衡",
+    },
+    entryMetaBottom: {
+      ru: "атмосферное рассеяние Рэлея",
+      en: "Rayleigh atmospheric scattering",
+      "zh-CN": "瑞利大气散射",
+    },
+    animationCanonNote: "High-contrast syzygy suns, deep elongated pendulum shadows, low-horizon dust haze.",
+    cameraPresets: [
+      { id: "colonnade", label: { ru: "Колоннада", en: "Colonnade", "zh-CN": "巨摆柱廊" }, position: [0, 3.5, 16], target: [0, 4, -8] },
+      { id: "ziggurat", label: { ru: "Пирамида", en: "Pyramid", "zh-CN": "金字塔" }, position: [-10, 4.2, 13], target: [0, 5, -6] },
+    ],
+  },
+  "droplet-qcd": {
+    actId: "droplet-qcd",
+    book: 2,
+    eraLabel: {
+      ru: "Эра Кризиса — год 205, Книга II",
+      en: "Crisis Era — Year 205, Book II",
+      "zh-CN": "危机纪元 205 年 — 第二部",
+    },
+    titleCardSub: {
+      ru: "Орбита Юпитера, объединённый флот из 2 000 кораблей — тишина перед касанием",
+      en: "Jupiter orbit, 2,000-ship combined fleet — silence before contact",
+      "zh-CN": "木星轨道，两千艘联合舰队 — 接触前的死寂",
+    },
+    chronometer: {
+      ru: "T − 00:00:04.20 (режим тишины вакуума)",
+      en: "T − 00:00:04.20 (vacuum silence mode)",
+      "zh-CN": "T − 00:00:04.20（真空静默模式）",
+    },
+    kicker: {
+      ru: "Битва Судного дня у Юпитера",
+      en: "Doomsday Battle at Jupiter",
+      "zh-CN": "木星末日之战",
+    },
+    heroPrefix: {
+      ru: "Зеркальный зонд на ",
+      en: "A mirror probe at ",
+      "zh-CN": "以 ",
+    },
+    heroHighlight: {
+      ru: "0,1 c",
+      en: "0.1 c",
+      "zh-CN": "0.1 c",
+    },
+    heroSuffix: {
+      ru: " несёт энергию 108,2 Мт ТНТ.",
+      en: " carries 108.2 Mt TNT kinetic energy.",
+      "zh-CN": " 撞击的镜面水滴携带 108.2 兆吨当量。",
+    },
+    ctaLabel: {
+      ru: "Проверить удар",
+      en: "Run impact",
+      "zh-CN": "模拟撞击",
+    },
+    postFormula: {
+      ru: "E_k = (γ − 1) mc² = 4,53 × 10¹⁷ Дж ≈ 108,2 Мт ТНТ",
+      en: "E_k = (γ − 1) mc² = 4.53 × 10¹⁷ J ≈ 108.2 Mt TNT",
+      "zh-CN": "E_k = (γ − 1) mc² = 4.53 × 10¹⁷ J ≈ 108.2 兆吨 TNT",
+    },
+    postSub: {
+      ru: "γ = 1,00504; 1 т на 0,1 c (2,16 Царь-бомбы) — тишина вакуума",
+      en: "γ = 1.00504; 1 t at 0.1 c (2.16 Tsar Bombas) — vacuum silence",
+      "zh-CN": "γ = 1.00504；1 吨 0.1 c（2.16 枚沙皇炸弹）— 真空静默",
+    },
+    entryMetaTop: {
+      ru: "Модель СТО · 2 000 кораблей",
+      en: "Special Relativity · 2,000 ships",
+      "zh-CN": "狭义相对论 · 2,000 艘战舰",
+    },
+    entryMetaBottom: {
+      ru: "оболочка сильного взаимодействия — допущение романа",
+      en: "strong-interaction hull — novel premise",
+      "zh-CN": "强互作用力外壳 — 小说设定",
+    },
+    silenceLeadIn: true,
+    animationCanonNote: "Waterdrop (Wang Ren, 2015) + My Three-Body S3: flawless mirror probe reflection of fleet & Jupiter, zero debug lines, silence lead-in.",
+    cameraPresets: [
+      { id: "waterdrop-mirror", label: { ru: "Отражение Капли", en: "Waterdrop mirror", "zh-CN": "水滴镜面特写" }, position: [-1.4, 0.55, 3.6], target: [0.0, 0.0, 0.0], fov: 36 },
+      { id: "fleet-array", label: { ru: "Строй флота", en: "Fleet array", "zh-CN": "舰队矩阵" }, position: [6.5, 4.8, 13.5], target: [0, 0.5, -2], fov: 48 },
+      { id: "jupiter-limb", label: { ru: "Лимб Юпитера", en: "Jupiter limb", "zh-CN": "木星边缘" }, position: [-9.2, 2.2, 11.4], target: [1.5, -1.0, -3], fov: 44 },
+    ],
+  },
+  "dark-forest": {
+    actId: "dark-forest",
+    book: 2,
+    eraLabel: {
+      ru: "Эра Сдерживания — Книга II",
+      en: "Deterrence Era — Book II",
+      "zh-CN": "威慑纪元 — 第二部",
+    },
+    titleCardSub: {
+      ru: "18 657 реальных звёзд Gaia DR3 (≤ 130 св. лет) и радиосфера Земли с 1936 года",
+      en: "18,657 real Gaia DR3 stars (≤ 130 ly) & Earth's radiosphere since 1936",
+      "zh-CN": "18,657 颗真实 Gaia DR3 恒星（≤ 130 光年）与地球 1936 年以来的无线电球",
+    },
+    chronometer: {
+      ru: "Радиосфера 90,0 св. лет · 207 экзопланет (≤ 50 св. лет)",
+      en: "Radiosphere 90.0 ly · 207 exoplanets (≤ 50 ly)",
+      "zh-CN": "无线电球 90.0 光年 · 207 颗系外行星（≤ 50 光年）",
+    },
+    kicker: {
+      ru: "Каталог Gaia DR3",
+      en: "Gaia DR3 Catalog",
+      "zh-CN": "Gaia DR3 星表",
+    },
+    heroPrefix: {
+      ru: "Земные радиосигналы уже прошли ",
+      en: "Earth radio waves have crossed ",
+      "zh-CN": "地球无线电波已传播 ",
+    },
+    heroHighlight: {
+      ru: "90 св. лет",
+      en: "90 ly",
+      "zh-CN": "90 光年",
+    },
+    heroSuffix: {
+      ru: " среди 18 657 звёзд.",
+      en: " across 18,657 real stars.",
+      "zh-CN": "，覆盖 18,657 颗真实恒星。",
+    },
+    ctaLabel: {
+      ru: "Расширить радиосферу",
+      en: "Expand radiosphere",
+      "zh-CN": "扩展无线电球",
+    },
+    postFormula: {
+      ru: "Gaia DR3 (≤ 130 св. лет) — 18 657 звёзд; 207 экзопланет (≤ 50 св. лет)",
+      en: "Gaia DR3 (≤ 130 ly) — 18,657 stars; 207 exoplanets (≤ 50 ly)",
+      "zh-CN": "Gaia DR3（≤ 130 光年）— 18,657 颗恒星；207 颗系外行星（≤ 50 光年）",
+    },
+    postSub: {
+      ru: "Радиосфера с 1936 года — 90,0 св. лет; 187J3X1 (~50 св. лет) — вымысел романа",
+      en: "Radiosphere since 1936 — 90.0 ly; 187J3X1 (~50 ly) — novel premise",
+      "zh-CN": "1936 年起无线电球 — 90.0 光年；187J3X1（约 50 光年）— 小说设定",
+    },
+    entryMetaTop: {
+      ru: "Gaia DR3 + Hipparcos",
+      en: "Gaia DR3 + Hipparcos",
+      "zh-CN": "Gaia DR3 + 依巴谷星表",
+    },
+    entryMetaBottom: {
+      ru: "18 657 звёзд (≤ 130 св. лет)",
+      en: "18,657 stars (≤ 130 ly)",
+      "zh-CN": "18,657 颗恒星（≤ 130 光年）",
+    },
+    animationCanonNote: "Calm archival Gaia starfield with crisp 130 ly vs 50 ly exoplanet vs 90 ly radiosphere calibration.",
+    cameraPresets: [
+      { id: "local-bubble", label: { ru: "Окрестность 130 св. лет", en: "130 ly neighborhood", "zh-CN": "130 光年近邻" }, position: [0, 14, 24], target: [0, 0, 0] },
+      { id: "proxima", label: { ru: "Проксима Центавра", en: "Proxima Centauri", "zh-CN": "比邻星" }, position: [4, 3, 7], target: [0, 0, 0] },
+    ],
+  },
+  "photoid-time": {
+    actId: "photoid-time",
+    book: 2,
+    eraLabel: {
+      ru: "Эра Трансляции — Книга II",
+      en: "Broadcast Era — Book II",
+      "zh-CN": "广播纪元 — 第二部",
+    },
+    titleCardSub: {
+      ru: "Релятивистский удар фотоида и замедление времени у горизонта чёрной дыры",
+      en: "Relativistic photoid strike & gravitational time dilation near a black hole",
+      "zh-CN": "光粒相对论打击与黑洞视界引力时间膨胀",
+    },
+    chronometer: {
+      ru: "Лоренц-фактор γ и метрика Шварцшильда",
+      en: "Lorentz factor γ & Schwarzschild metric",
+      "zh-CN": "洛伦兹因子 γ 与史瓦西度规",
+    },
+    kicker: {
+      ru: "Фотоид и горизонт событий",
+      en: "Photoid & event horizon",
+      "zh-CN": "光粒与事件视界",
+    },
+    heroPrefix: {
+      ru: "На ",
+      en: "At ",
+      "zh-CN": "在 ",
+    },
+    heroHighlight: {
+      ru: "0,99 c",
+      en: "0.99 c",
+      "zh-CN": "0.99 c",
+    },
+    heroSuffix: {
+      ru: " крупица массы взрывает звезду.",
+      en: " a sliver of mass shatters a star.",
+      "zh-CN": " 下，一粒质量便足以引爆恒星。",
+    },
+    ctaLabel: {
+      ru: "Запустить фотоид",
+      en: "Fire photoid",
+      "zh-CN": "发射光粒",
+    },
+    postFormula: {
+      ru: "E = (γ − 1) mc² · dτ/dt = √(1 − r_s / r)",
+      en: "E = (γ − 1) mc² · dτ/dt = √(1 − r_s / r)",
+      "zh-CN": "E = (γ − 1) mc² · dτ/dt = √(1 − r_s / r)",
+    },
+    postSub: {
+      ru: "Корональный выброс и гравитационное замедление часов",
+      en: "Coronal mass ejection & gravitational clock dilation",
+      "zh-CN": "日冕物质抛射与引力时钟变慢",
+    },
+    entryMetaTop: {
+      ru: "СТО и ОТО Шварцшильда",
+      en: "SR & Schwarzschild GR",
+      "zh-CN": "狭义与史瓦西广义相对论",
+    },
+    entryMetaBottom: {
+      ru: "энергия связи звезды U_☉",
+      en: "stellar binding energy U_☉",
+      "zh-CN": "恒星引力结合能 U_☉",
+    },
+    animationCanonNote: "Relativistic photoid strike flash, coronal ejection shock, gravitational lensing ring near horizon.",
+    cameraPresets: [
+      { id: "strike", label: { ru: "Удар по звезде", en: "Star strike", "zh-CN": "恒星打击" }, position: [0, 5, 16], target: [0, 0, 0] },
+      { id: "horizon", label: { ru: "Горизонт ЧД", en: "Black hole horizon", "zh-CN": "黑洞视界" }, position: [8, 3, 12], target: [0, 0, 0] },
+    ],
+  },
+  "geometry-cosmos": {
+    actId: "geometry-cosmos",
+    book: 3,
+    eraLabel: {
+      ru: "Эра Бункеров — Книга III",
+      en: "Bunker Era — Book III",
+      "zh-CN": "掩体纪元 — 第三部",
+    },
+    titleCardSub: {
+      ru: "Кривизна пространства-времени, варп-метрика и след «линии смерти»",
+      en: "Spacetime curvature, warp metric & low-lightspeed trail",
+      "zh-CN": "时空曲率、曲率引擎与死线航迹",
+    },
+    chronometer: {
+      ru: "Геометрия Римана и метрика Fuchs et al. (2024)",
+      en: "Riemannian geometry & Fuchs et al. (2024)",
+      "zh-CN": "黎曼几何与 Fuchs 等（2024）度规",
+    },
+    kicker: {
+      ru: "Кривизна и двигатель варпа",
+      en: "Curvature & warp drive",
+      "zh-CN": "曲率与光速飞船",
+    },
+    heroPrefix: {
+      ru: "На искривлённой метрике сумма углов ",
+      en: "On curved space, triangle angles exceed ",
+      "zh-CN": "在弯曲度规中，三角形内角和超过 ",
+    },
+    heroHighlight: {
+      ru: "> 180°",
+      en: "> 180°",
+      "zh-CN": "> 180°",
+    },
+    heroSuffix: {
+      ru: ".",
+      en: ".",
+      "zh-CN": "。",
+    },
+    ctaLabel: {
+      ru: "Включить варп-пузырь",
+      en: "Engage warp bubble",
+      "zh-CN": "启动曲率泡",
+    },
+    postFormula: {
+      ru: "Σα = π + K · Area · v_s < c (Fuchs et al., 2024)",
+      en: "Σα = π + K · Area · v_s < c (Fuchs et al., 2024)",
+      "zh-CN": "Σα = π + K · Area · v_s < c（Fuchs 等，2024）",
+    },
+    postSub: {
+      ru: "След кривизны снижает локальную скорость света (допущение романа)",
+      en: "Curvature wake lowers local lightspeed (novel premise)",
+      "zh-CN": "曲率航迹降低局部光速（小说设定）",
+    },
+    entryMetaTop: {
+      ru: "Геометрия Римана · ОТО",
+      en: "Riemannian Geometry · GR",
+      "zh-CN": "黎曼几何 · 广义相对论",
+    },
+    entryMetaBottom: {
+      ru: "сублюминальная метрика 2024",
+      en: "subluminal warp metric 2024",
+      "zh-CN": "2024 亚光速曲率度规",
+    },
+    animationCanonNote: "Preserve strong 3D warp wake & hull geometry on quiet Cycle 8 HUD.",
+    cameraPresets: [
+      { id: "warp-wake", label: { ru: "След кривизны", en: "Warp wake", "zh-CN": "曲率航迹" }, position: [6, 5, 13], target: [0, 0, 0] },
+      { id: "manifold", label: { ru: "Метрика K", en: "Curvature K", "zh-CN": "曲率面 K" }, position: [0, 10, 14], target: [0, 0, 0] },
+    ],
+  },
+  dimensions: {
+    actId: "dimensions",
+    book: 3,
+    eraLabel: {
+      ru: "Эра Бункеров — год 67, Книга III",
+      en: "Bunker Era — Year 67, Book III",
+      "zh-CN": "掩体纪元 67 年 — 第三部",
+    },
+    titleCardSub: {
+      ru: "4D-фрагмент пространства, двумерный фольговый удар и музей на Плутоне",
+      en: "4D space fragment, dual-vector foil 2D collapse & Pluto museum",
+      "zh-CN": "四维碎片、二向箔降维打击与冥王星文明博物馆",
+    },
+    chronometer: {
+      ru: "Коллапс размерности 3D → 2D (эффект хрустящего стекла)",
+      en: "Dimensional collapse 3D → 2D (crunching-glass acoustics)",
+      "zh-CN": "维度跌落 3D → 2D（碎玻璃声学）",
+    },
+    kicker: {
+      ru: "4D-гробница и двумерная фольга",
+      en: "4D Tomb & Dual-Vector Foil",
+      "zh-CN": "四维墓地与二向箔",
+    },
+    heroPrefix: {
+      ru: "Один ",
+      en: "A single ",
+      "zh-CN": "一张 ",
+    },
+    heroHighlight: {
+      ru: "лист фольги",
+      en: "slip of foil",
+      "zh-CN": "二向箔",
+    },
+    heroSuffix: {
+      ru: " разворачивает Солнечную систему в плоскость.",
+      en: " unrolls the entire Solar System into 2D.",
+      "zh-CN": " 将整个太阳系展开为二维画卷。",
+    },
+    ctaLabel: {
+      ru: "Свернуть в 2D-свиток",
+      en: "Unroll into 2D scroll",
+      "zh-CN": "展开二维画卷",
+    },
+    postFormula: {
+      ru: "dim(M): 4D гиперразрез → 3D → 2D фрактальный свиток",
+      en: "dim(M): 4D interior cutaway → 3D → 2D fractal scroll",
+      "zh-CN": "dim(M): 四维内视剖面 → 三维 → 二维分形画卷",
+    },
+    postSub: {
+      ru: "Срез твёрдого корпуса из 4-й оси и разворот орбит у Плутона",
+      en: "4th-axis solid hull cutaway & orbital unrolling seen from Pluto",
+      "zh-CN": "第四维实体剖视与冥王星视角下的太阳系展开",
+    },
+    entryMetaTop: {
+      ru: "Топология · 4D / 2D",
+      en: "Topology · 4D / 2D",
+      "zh-CN": "拓扑学 · 四维 / 二维",
+    },
+    entryMetaBottom: {
+      ru: "4D-гиперразрез и двумерный свиток",
+      en: "4D cutaway & 2D scroll",
+      "zh-CN": "四维剖面与二维画卷",
+    },
+    animationCanonNote: "My Three-Body S4: 4D solid hull cutaway (not textbook wireframe tesseract), procedural fbm-ink 2D scroll + glass-crunch WebAudio + Pluto museum vista.",
+    cameraPresets: [
+      { id: "cutaway-4d", label: { ru: "4D-гиперразрез", en: "4D cutaway", "zh-CN": "四维剖面" }, position: [4.2, 3.1, 7.6], target: [0, 0, 0] },
+      { id: "foil-scroll", label: { ru: "2D-свиток", en: "2D scroll", "zh-CN": "二维画卷" }, position: [8.5, 6.2, 11.5], target: [1.2, -0.5, 0] },
+      { id: "pluto-museum", label: { ru: "Вид с Плутона", en: "Pluto vista", "zh-CN": "冥王星视角" }, position: [-11.5, 4.4, 14.0], target: [2.0, -0.8, 0] },
+    ],
+  },
+  "pocket-universe": {
+    actId: "pocket-universe",
+    book: 3,
+    eraLabel: {
+      ru: "Эра Галактики — Книга III",
+      en: "Galaxy Era — Book III",
+      "zh-CN": "银河纪元 — 第三部",
+    },
+    titleCardSub: {
+      ru: "Карманная вселенная № 647 (1 км³) и критическая плотность Большой Вселенной",
+      en: "Pocket Universe No. 647 (1 km³) & critical density of the Great Universe",
+      "zh-CN": "647 号小宇宙（1 立方公里）与大宇宙临界密度",
+    },
+    chronometer: {
+      ru: "Planck + BAO: Ω_total = 1,000 ± 0,002",
+      en: "Planck + BAO: Ω_total = 1.000 ± 0.002",
+      "zh-CN": "Planck + BAO：Ω_total = 1.000 ± 0.002",
+    },
+    kicker: {
+      ru: "Вселенная № 647",
+      en: "Pocket Universe 647",
+      "zh-CN": "647 号小宇宙",
+    },
+    heroPrefix: {
+      ru: "Вернуть массу Вселенной или оставить ",
+      en: "Return mass to the cosmos or keep ",
+      "zh-CN": "归还质量，还是留下 ",
+    },
+    heroHighlight: {
+      ru: "1 км³",
+      en: "1 km³",
+      "zh-CN": "1 立方公里",
+    },
+    heroSuffix: {
+      ru: " жизни?",
+      en: " of pastoral life?",
+      "zh-CN": " 的田园？",
+    },
+    ctaLabel: {
+      ru: "Сдвинуть плотность Ω",
+      en: "Shift density Ω",
+      "zh-CN": "调节临界密度 Ω",
+    },
+    postFormula: {
+      ru: "Ω_total = 1,000 ± 0,002 (Ω_m ≈ 0,31; Ω_Λ ≈ 0,69)",
+      en: "Ω_total = 1.000 ± 0.002 (Ω_m ≈ 0.31; Ω_Λ ≈ 0.69)",
+      "zh-CN": "Ω_total = 1.000 ± 0.002（Ω_m ≈ 0.31；Ω_Λ ≈ 0.69）",
+    },
+    postSub: {
+      ru: "Золотой час пасторали 647 и монолитный проём в чёрный вакуум",
+      en: "Golden-hour pastoral 647 & monolithic doorway into black vacuum",
+      "zh-CN": "金色夕光下的 647 田园与通向漆黑真空的独石门",
+    },
+    entryMetaTop: {
+      ru: "Planck + DESI DR2 · FLRW",
+      en: "Planck + DESI DR2 · FLRW",
+      "zh-CN": "Planck + DESI DR2 · FLRW",
+    },
+    entryMetaBottom: {
+      ru: "карманный мир 647 — допущение романа",
+      en: "pocket world 647 — novel premise",
+      "zh-CN": "647 小宇宙 — 小说设定",
+    },
+    animationCanonNote: "Faithful to Liu Cixin pastoral 1 km³ (house, wheat, brook, fishbowl) upgraded to golden-hour ACES chiaroscuro + stark dark monolith portal (no neon ring).",
+    cameraPresets: [
+      { id: "pastoral", label: { ru: "Долина 647", en: "Valley 647", "zh-CN": "647 田园" }, position: [9.5, 4.6, 12.2], target: [0, 1.4, 0] },
+      { id: "doorway", label: { ru: "Дверь в вакуум", en: "Vacuum doorway", "zh-CN": "真空之门" }, position: [3.2, 2.4, 7.6], target: [1.8, 2.0, -0.5] },
+    ],
+  },
+  "redemption-time": {
+    actId: "redemption-time",
+    book: 3,
+    eraLabel: {
+      ru: "Рубеж эонов — Эпилог",
+      en: "Boundary of Aeons — Epilogue",
+      "zh-CN": "纪元之界 — 终章",
+    },
+    titleCardSub: {
+      ru: "6D многообразие Калаби — Яу в 10D и конформная циклическая космология Пенроуза",
+      en: "6D Calabi-Yau manifold in 10D & Penrose Conformal Cyclic Cosmology",
+      "zh-CN": "十维时空中的六维卡拉比-丘流形与彭罗斯共形循环宇宙学",
+    },
+    chronometer: {
+      ru: "10D = 4D пространство-время × 6D Калаби — Яу",
+      en: "10D = 4D spacetime × 6D Calabi-Yau",
+      "zh-CN": "10D = 4D 时空 × 6D 卡拉比-丘流形",
+    },
+    kicker: {
+      ru: "Возрождение времени",
+      en: "The Redemption of Time",
+      "zh-CN": "观想之宙",
+    },
+    heroPrefix: {
+      ru: "Шесть скрытых измерений на рубеже ",
+      en: "Six curled dimensions at the ",
+      "zh-CN": "在 ",
+    },
+    heroHighlight: {
+      ru: "нового эона",
+      en: "next aeon",
+      "zh-CN": "新纪元边界",
+    },
+    heroSuffix: {
+      ru: ".",
+      en: ".",
+      "zh-CN": " 蜷缩的六个维度。",
+    },
+    ctaLabel: {
+      ru: "Пройти рубеж эонов",
+      en: "Cross aeon boundary",
+      "zh-CN": "跨越纪元边界",
+    },
+    postFormula: {
+      ru: "M₁₀ = M₄ × CY₆ · Ω(t) → 0 (CCC Пенроуза)",
+      en: "M₁₀ = M₄ × CY₆ · Ω(t) → 0 (Penrose CCC)",
+      "zh-CN": "M₁₀ = M₄ × CY₆ · Ω(t) → 0（彭罗斯 CCC）",
+    },
+    postSub: {
+      ru: "Гипотезы струнной компактификации и циклической космологии",
+      en: "String compactification & conformal cyclic cosmology hypotheses",
+      "zh-CN": "弦论紧化与共形循环宇宙学假说",
+    },
+    entryMetaTop: {
+      ru: "Гипотеза · CCC / Калаби — Яу",
+      en: "Hypothesis · CCC / Calabi-Yau",
+      "zh-CN": "前沿假说 · CCC / 卡拉比-丘",
+    },
+    entryMetaBottom: {
+      ru: "эпилог по роману Баошу",
+      en: "epilogue after Baoshu",
+      "zh-CN": "宝树续作终章",
+    },
+    animationCanonNote: "Remove cartoonish Earth from CCC rings; emphasize monumental Calabi-Yau & aeon conformal horizon.",
+    cameraPresets: [
+      { id: "calabi-yau", label: { ru: "Калаби — Яу", en: "Calabi-Yau", "zh-CN": "卡拉比-丘" }, position: [0, 3.2, 8.8], target: [0, 0, 0] },
+      { id: "aeon-horizon", label: { ru: "Рубеж эонов", en: "Aeon boundary", "zh-CN": "纪元之界" }, position: [6.4, 5.2, 10.2], target: [0, 0, 0] },
+    ],
+  },
+};

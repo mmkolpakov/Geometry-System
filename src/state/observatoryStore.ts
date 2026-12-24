@@ -42,7 +42,6 @@ import {
 import {
   readEnumStorage,
   readNumberStorage,
-  readStringStorage,
   writeStringStorage,
 } from "./storage";
 
@@ -306,6 +305,10 @@ export interface ObservatoryState {
   theoryCollapsed: boolean;
   tourOpen: boolean;
   tourStep: number;
+  actActionDone: Partial<Record<ActId, boolean>>;
+  directorPresetId: string | null;
+  directorPresetCounter: number;
+  eraCardCounter: number;
   cameraResetCounter: number;
   cameraZoomDelta: number;
   cameraZoomCounter: number;
@@ -439,6 +442,9 @@ export interface ObservatoryState {
   toggleHudCollapsed: () => void;
   toggleTomoko: () => void;
   setTomokoOpen: (open: boolean) => void;
+  markActActionDone: (act: ActId) => void;
+  requestDirectorPreset: (presetId: string) => void;
+  triggerEraCard: () => void;
   startTour: () => void;
   closeTour: (markDone?: boolean) => void;
   setTourStep: (step: number) => void;
@@ -732,10 +738,6 @@ const initialSoftSq = presetSofteningSq(initPreset);
 const initialDiag = diagnostics3D(initialBodies, initialSoftSq);
 const initCosmoPreset =
   urlInit.cosmologyPreset ?? DEFAULT_OBSERVATORY_PARAMS.cosmologyPreset;
-const isMobileInitial =
-  typeof globalThis.innerWidth === "number" ? globalThis.innerWidth < 768 : false;
-const isWideDesktopInitial =
-  typeof globalThis.innerWidth === "number" ? globalThis.innerWidth >= 1180 : true;
 const initialAudioVol = readNumberStorage(
   AUDIO_VOL_KEY,
   DEFAULT_OBSERVATORY_PARAMS.audioVolume,
@@ -764,22 +766,6 @@ const initialPerformanceMode = readEnumStorage(
   PERFORMANCE_MODES,
   "auto",
 );
-const hasExplicitDeepLink =
-  (urlInit.act !== undefined && urlInit.act !== DEFAULT_OBSERVATORY_PARAMS.act) ||
-  Boolean(urlInit.solarPhysicalScale) ||
-  Boolean(urlInit.gwRipples) ||
-  Boolean(urlInit.warpMode) ||
-  urlInit.dropletView === "pasta" ||
-  urlInit.dimMode === "flatten2d" ||
-  urlInit.cosmologyPreset !== undefined ||
-  urlInit.curvatureK !== undefined ||
-  urlInit.stereoMode !== undefined ||
-  urlInit.activeStarSystemId !== undefined;
-const shouldAutoOpenTour =
-  typeof globalThis.document !== "undefined" &&
-  !urlInit.testMode &&
-  !hasExplicitDeepLink &&
-  readStringStorage(TOUR_STORAGE_KEY) !== "1";
 
 export const useObservatoryStore = create<ObservatoryState>((set, get) => ({
   locale: urlInit.locale ?? DEFAULT_OBSERVATORY_PARAMS.locale,
@@ -817,11 +803,15 @@ export const useObservatoryStore = create<ObservatoryState>((set, get) => ({
   xrSupported: false,
   xrStatus: "idle",
   xrError: null,
-  hudCollapsed: isMobileInitial || urlInit.stereoMode === "sbs",
-  tomokoOpen: isWideDesktopInitial && urlInit.stereoMode !== "sbs",
+  hudCollapsed: true,
+  tomokoOpen: false,
   theoryCollapsed: false,
-  tourOpen: shouldAutoOpenTour,
+  tourOpen: false,
   tourStep: 0,
+  actActionDone: {},
+  directorPresetId: null,
+  directorPresetCounter: 0,
+  eraCardCounter: 0,
   cameraResetCounter: 0,
   cameraZoomDelta: 0,
   cameraZoomCounter: 0,
@@ -837,7 +827,7 @@ export const useObservatoryStore = create<ObservatoryState>((set, get) => ({
   solarYears: SOLAR_ERA_DEFAULT_YEARS[urlInit.solarEra ?? DEFAULT_OBSERVATORY_PARAMS.solarEra],
   solarYearsRev: 0,
   solarPhysicalScale: urlInit.solarPhysicalScale ?? false,
-  showSolarOrbits: true,
+  showSolarOrbits: false,
   solarPlaying: true,
   solarSpeed: 12,
   selectedSolarBody: urlInit.selectedSolarBody ?? "earth",
@@ -855,7 +845,7 @@ export const useObservatoryStore = create<ObservatoryState>((set, get) => ({
       ? 0.35
       : 1.0,
   perturbationVx: initDv,
-  showPotentialGrid: true,
+  showPotentialGrid: false,
   showVectors: false,
   surfaceFov: 58,
   surfaceSkyAltOffsetDeg: 0,
@@ -913,7 +903,7 @@ export const useObservatoryStore = create<ObservatoryState>((set, get) => ({
   ...COSMOLOGY_PRESETS[initCosmoPreset],
 
   dimMode: urlInit.dimMode ?? DEFAULT_OBSERVATORY_PARAMS.dimMode,
-  dimObject: urlInit.dimObject ?? "tesseract",
+  dimObject: urlInit.dimObject ?? "vault4d",
   dimPlaying: true,
   dimIsoclinic: false,
   sliceW: 0.0,
@@ -937,11 +927,23 @@ export const useObservatoryStore = create<ObservatoryState>((set, get) => ({
   setLocale: (locale) => set({ locale }),
   setDepth: (depth) => set({ depth }),
   setSpoilerTier: (spoilerTier) => set({ spoilerTier }),
-  setAct: (act) => set({ act, activeModal: "none" }),
+  setAct: (act) =>
+    set((s) => ({
+      act,
+      activeModal: "none",
+      directorPresetId: null,
+      eraCardCounter: s.act === act ? s.eraCardCounter : s.eraCardCounter + 1,
+    })),
   stepAct: (delta) => {
-    const idx = ACT_ORDER.indexOf(get().act);
-    const nextIdx = Math.max(0, Math.min(ACT_ORDER.length - 1, idx + delta));
-    set({ act: ACT_ORDER[nextIdx], activeModal: "none" });
+    const s = get();
+    const idx = ACT_ORDER.indexOf(s.act);
+    const nextIdx = (idx + delta + ACT_ORDER.length) % ACT_ORDER.length;
+    set({
+      act: ACT_ORDER[nextIdx],
+      activeModal: "none",
+      directorPresetId: null,
+      eraCardCounter: s.eraCardCounter + 1,
+    });
   },
   togglePresentationMode: () =>
     set((s) => ({
@@ -1145,11 +1147,10 @@ export const useObservatoryStore = create<ObservatoryState>((set, get) => ({
   toggleHudCollapsed: () =>
     set((s) => {
       const nextCollapsed = !s.hudCollapsed;
-      const isMobile =
-        typeof globalThis.innerWidth === "number" && globalThis.innerWidth < 768;
       return {
         hudCollapsed: nextCollapsed,
-        tomokoOpen: !nextCollapsed && isMobile ? false : s.tomokoOpen,
+        // Mutually exclusive right drawers (Tomoko <-> Console) keep >= 75% free 3D on all viewports
+        tomokoOpen: !nextCollapsed ? false : s.tomokoOpen,
       };
     }),
   toggleTomoko: () => {
@@ -1157,14 +1158,23 @@ export const useObservatoryStore = create<ObservatoryState>((set, get) => ({
     get().setTomokoOpen(!cur);
   },
   setTomokoOpen: (open) =>
-    set((s) => {
-      const isMobile =
-        typeof globalThis.innerWidth === "number" && globalThis.innerWidth < 768;
-      return {
-        tomokoOpen: open,
-        hudCollapsed: open && isMobile ? true : s.hudCollapsed,
-      };
-    }),
+    set((s) => ({
+      tomokoOpen: open,
+      hudCollapsed: open ? true : s.hudCollapsed,
+    })),
+  markActActionDone: (act) =>
+    set((s) => ({
+      actActionDone: { ...s.actActionDone, [act]: true },
+    })),
+  requestDirectorPreset: (presetId) =>
+    set((s) => ({
+      directorPresetId: presetId,
+      directorPresetCounter: s.directorPresetCounter + 1,
+    })),
+  triggerEraCard: () =>
+    set((s) => ({
+      eraCardCounter: s.eraCardCounter + 1,
+    })),
   startTour: () =>
     set((s) => ({
       tourOpen: true,

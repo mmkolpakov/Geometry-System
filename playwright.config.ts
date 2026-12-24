@@ -26,6 +26,7 @@ export default defineConfig({
         "--use-angle=swiftshader",
         "--enable-webgl",
         "--ignore-gpu-blocklist",
+        "--disable-audio-output",
       ],
     },
     trace: "retain-on-failure",

@@ -11,6 +11,7 @@ import { ShaderPass } from "three/addons/postprocessing/ShaderPass.js";
 import { UnrealBloomPass } from "three/addons/postprocessing/UnrealBloomPass.js";
 import { OutputPass } from "three/addons/postprocessing/OutputPass.js";
 import { FXAAShader } from "three/addons/shaders/FXAAShader.js";
+import { CANON_MANIFEST } from "../content/canonManifest";
 import { kelvinToLinearRgb } from "../domain/blackbody";
 import {
   applyEnvironmentOverride,
@@ -67,7 +68,7 @@ const MAX_DPR = 1.5;
 const PASSIVE_LISTENER: AddEventListenerOptions = { passive: true };
 /** removeEventListener only honours `capture`; this matches the passive registrations above. */
 const PASSIVE_REMOVE: EventListenerOptions = { capture: false };
-const APP_VERSION = "34.4.0";
+const APP_VERSION = "35.0.0";
 const MAX_RENDER_PIXELS_HW = 2_600_000;
 const MAX_RENDER_PIXELS_SW = 1_200_000;
 const FRAME_RING_LEN = 60;
@@ -158,6 +159,7 @@ export class ObservatoryEngine {
   private actEnterTextures = 0;
   private currentEnvPreset: "cosmic" | "pastoral" = "cosmic";
   private lastCamReset = 0;
+  private lastDirectorPresetCounter = 0;
   private lastFlyTo = 0;
   private lastCamZoomCounter = 0;
   private raycaster = new THREE.Raycaster();
@@ -1477,6 +1479,21 @@ export class ObservatoryEngine {
       this.lastCamZoomCounter = state.cameraZoomCounter;
       if (!xrPresenting) {
         this.cameraRig.zoomBy(state.cameraZoomDelta);
+      }
+    }
+    if (state.directorPresetCounter !== this.lastDirectorPresetCounter) {
+      this.lastDirectorPresetCounter = state.directorPresetCounter;
+      const manifest = CANON_MANIFEST[state.act];
+      const preset = manifest?.cameraPresets.find((p) => p.id === state.directorPresetId);
+      if (preset && !xrPresenting) {
+        this.cameraRig.applyPreset(
+          {
+            pos: [preset.position[0], preset.position[1], preset.position[2]],
+            target: [preset.target[0], preset.target[1], preset.target[2]],
+            fov: preset.fov ?? 46,
+          },
+          false,
+        );
       }
     }
 

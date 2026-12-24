@@ -31,7 +31,13 @@ import {
 } from "./audio/voices";
 import { getAudioWaveBank, type AudioWaveBank } from "./audio/waves";
 
-export type PulseSoundKind = "radio" | "chirp" | "chime" | "braaam";
+export type PulseSoundKind =
+  | "radio"
+  | "chirp"
+  | "chime"
+  | "braaam"
+  | "vacuum-silence"
+  | "glass-crunch";
 
 export interface AudioDiagnostics {
   enabled: boolean;
@@ -1336,6 +1342,55 @@ export class CosmicAudioEngine implements VoiceHost {
     const stems = this.stems;
     if (!this.enabled || !ctx || !stems || document.hidden) return;
     const now = ctx.currentTime;
+
+    if (kind === "vacuum-silence") {
+      // Waterdrop (2015) / My Three-Body S3: 1.5s eerie vacuum silence dip before kinetic strike (0 KB asset).
+      // Duck musicDuckGain (common bus downstream of both studioMixGain and procedural musicMixGain)
+      // and restore to voiceDuckMultiplier so active Tomoko narration ducking is preserved.
+      if (this.musicDuckGain) {
+        try {
+          cancelAndHoldParam(this.musicDuckGain.gain, now);
+          this.musicDuckGain.gain.setTargetAtTime(0.04, now, 0.06);
+          this.musicDuckGain.gain.setTargetAtTime(this.voiceDuckMultiplier, now + 1.55, 0.45);
+        } catch {
+          // ignore audio automation error on suspended context
+        }
+      }
+      return;
+    }
+
+    if (kind === "glass-crunch") {
+      // My Three-Body S4 Dual-Vector Foil: crisp procedural glass-crystalline crunch (0 KB asset)
+      const dur = 0.42;
+      const bufLen = Math.max(1, Math.floor(ctx.sampleRate * dur));
+      const buf = ctx.createBuffer(1, bufLen, ctx.sampleRate);
+      const data = buf.getChannelData(0);
+      for (let i = 0; i < bufLen; i++) {
+        const env = Math.pow(1 - i / bufLen, 2.2);
+        const crackle = Math.random() > 0.86 ? (Math.random() * 2 - 1) * 1.4 : (Math.random() * 2 - 1) * 0.25;
+        data[i] = crackle * env;
+      }
+      const src = ctx.createBufferSource();
+      src.buffer = buf;
+      const bp = ctx.createBiquadFilter();
+      bp.type = "bandpass";
+      bp.frequency.setValueAtTime(3400, now);
+      bp.frequency.exponentialRampToValueAtTime(6800, now + dur);
+      bp.Q.value = 3.2;
+      const g = ctx.createGain();
+      g.gain.setValueAtTime(0.24, now);
+      g.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+      src.connect(bp);
+      bp.connect(g);
+      g.connect(stems.sfxBus);
+      src.onended = () => {
+        src.disconnect();
+        bp.disconnect();
+        g.disconnect();
+      };
+      src.start(now);
+      return;
+    }
 
     if (kind === "braaam") {
       const explicitFlavor = this.theme === "auto" ? undefined : this.theme;

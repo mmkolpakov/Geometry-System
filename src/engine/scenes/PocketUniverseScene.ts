@@ -152,11 +152,11 @@ const PASTORAL_SKY_FRAGMENT = /* glsl */ `
     vec3 sunDir = safeNormalize(uSunDir, vec3(0.55, 0.65, 0.52));
     float sunDot = max(0.0, dot(dir, sunDir));
 
-    // Rayleigh atmospheric sky gradient (vivid pastoral azure zenith + golden afternoon horizon, NaN-free via safePow)
-    vec3 zenithWarm = vec3(0.032, 0.21, 0.62);
-    vec3 zenithCool = vec3(0.035, 0.14, 0.44);
-    vec3 horizonWarm = vec3(0.88, 0.82, 0.69);
-    vec3 horizonCool = vec3(0.58, 0.72, 0.86);
+    // Golden-hour pastoral chiaroscuro sky gradient (deep indigo-azure zenith + warm amber horizon, NaN-free via safePow)
+    vec3 zenithWarm = vec3(0.028, 0.14, 0.36);
+    vec3 zenithCool = vec3(0.025, 0.10, 0.28);
+    vec3 horizonWarm = vec3(0.96, 0.72, 0.44);
+    vec3 horizonCool = vec3(0.76, 0.64, 0.48);
     vec3 zenithCol = mix(zenithCool, zenithWarm, uRecollapse);
     vec3 horizonCol = mix(horizonCool, horizonWarm, uRecollapse);
     vec3 sky = mix(horizonCol, zenithCol, safePow(max(0.0, elev), 0.30));

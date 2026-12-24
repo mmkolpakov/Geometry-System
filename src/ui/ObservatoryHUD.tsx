@@ -7,11 +7,13 @@ import { useBrowserFullscreen } from "../hooks/useBrowserFullscreen";
 import type { PhysicsController } from "../hooks/usePhysicsWorker";
 import { useObservatoryStore } from "../state/observatoryStore";
 import { CompactScaleReadout } from "./hud/CompactScaleReadout";
+import { EraTitleCard } from "./hud/EraTitleCard";
 import { HudActStepper } from "./hud/HudActStepper";
 import { HudCanvasDock } from "./hud/HudCanvasDock";
 import { HudInspector } from "./hud/HudInspector";
 import { HudTopBar } from "./hud/HudTopBar";
 import { PhysicsTruthBar } from "./hud/PhysicsTruthBar";
+import { QuietStoryOverlay } from "./hud/QuietStoryOverlay";
 import { TomokoNarratorPanel } from "./hud/TomokoNarratorPanel";
 import { OnboardingTour } from "./OnboardingTour";
 
@@ -95,6 +97,8 @@ export function ObservatoryHUD({
     activeModal,
     showFpsMeter,
     truthOverlay,
+    hudCollapsed,
+    tomokoOpen,
     togglePresentationMode,
     togglePresentationCaptions,
     setStereoMode,
@@ -109,6 +113,8 @@ export function ObservatoryHUD({
       activeModal: s.activeModal,
       showFpsMeter: s.showFpsMeter,
       truthOverlay: s.truthOverlay,
+      hudCollapsed: s.hudCollapsed,
+      tomokoOpen: s.tomokoOpen,
       togglePresentationMode: s.togglePresentationMode,
       togglePresentationCaptions: s.togglePresentationCaptions,
       setStereoMode: s.setStereoMode,
@@ -264,29 +270,40 @@ export function ObservatoryHUD({
   }
 
   return (
-    // Mobile bottom padding keeps the act-stepper digits ("08") clear of the viewport edge
-    // on 390px screens; sm+ keeps the original 0.875rem rhythm.
-    <div className="pointer-events-none fixed inset-0 z-20 flex flex-col justify-between pt-[max(0.625rem,env(safe-area-inset-top))] pr-[max(0.625rem,env(safe-area-inset-right))] pb-[max(0.75rem,env(safe-area-inset-bottom))] pl-[max(0.625rem,env(safe-area-inset-left))] sm:pt-[max(0.875rem,env(safe-area-inset-top))] sm:pr-[max(0.875rem,env(safe-area-inset-right))] sm:pb-[max(0.875rem,env(safe-area-inset-bottom))] sm:pl-[max(0.875rem,env(safe-area-inset-left))]">
-      <HudTopBar
-        onEnterXR={onEnterXR}
-        onExitXR={onExitXR}
-        onToggleGyro={onToggleGyro}
-      />
+    <div className="pointer-events-none fixed inset-0 z-20 flex flex-col justify-between pt-[max(0.5rem,env(safe-area-inset-top))] pr-[max(0.625rem,env(safe-area-inset-right))] pb-[max(0.625rem,env(safe-area-inset-bottom))] pl-[max(0.625rem,env(safe-area-inset-left))] sm:pt-[max(0.75rem,env(safe-area-inset-top))] sm:pr-[max(1.5rem,env(safe-area-inset-right))] sm:pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:pl-[max(1.5rem,env(safe-area-inset-left))]">
+      {/* Adaptive top edge scrim (no blur rectangle, protects brand over bright planetary limbs) */}
+      <div className="obs-scrim-top pointer-events-none fixed inset-x-0 top-0 z-10 h-[116px]" />
+
+      <div className="relative z-30">
+        <HudTopBar
+          onEnterXR={onEnterXR}
+          onExitXR={onExitXR}
+          onToggleGyro={onToggleGyro}
+        />
+      </div>
       {truthOverlay && <PhysicsTruthBar />}
 
       {showFpsMeter && <FpsMeterBadge />}
 
-      <div className="relative my-1.5 flex min-h-0 min-w-0 flex-1 flex-col justify-end gap-2 md:my-2 md:flex-row md:items-stretch md:justify-between">
-        <div className="flex min-h-0 min-w-0 flex-col justify-end md:justify-start">
-          <HudInspector physics={physics} onPulseSound={onPulseSound} />
-        </div>
-        <div className="flex min-h-0 min-w-0 flex-col items-end justify-end gap-2 md:ml-auto md:justify-between">
-          <TomokoNarratorPanel />
-          <HudCanvasDock />
-        </div>
+      {/* Mutually exclusive right drawer zone (<= 356px on desktop -> >= 75% free 3D viewport) */}
+      <div className="relative z-20 my-1.5 flex min-h-0 min-w-0 flex-1 flex-col items-end justify-end gap-2 md:my-2 md:justify-between">
+        {!hudCollapsed && <HudInspector physics={physics} onPulseSound={onPulseSound} />}
+        {tomokoOpen && <TomokoNarratorPanel />}
+        {(!hudCollapsed || tomokoOpen) && <HudCanvasDock />}
       </div>
 
-      <HudActStepper />
+      {/* Quiet 2026->2030 Storytelling Layer (0s CTA -> Post-Action with Tomoko 4:5 & Director Camera) */}
+      <QuietStoryOverlay physics={physics} onPulseSound={onPulseSound} />
+
+      {/* Transient 1.8s Cinematic Era Title Card (0 interactive controls) */}
+      <EraTitleCard />
+
+      {/* Act stepper shown when Console drawer is expanded */}
+      {!hudCollapsed && (
+        <div className="relative z-20">
+          <HudActStepper />
+        </div>
+      )}
 
       <OnboardingTour />
       {activeModal === "saga-map" && (

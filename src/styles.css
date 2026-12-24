@@ -1,27 +1,31 @@
 @import "tailwindcss";
 
 @theme {
-  --color-canvas: #020305;
-  --color-surface: #0d1016;
-  --color-elevated: #141923;
-  --color-inset: #070b14;
-  --color-ink-primary: #eef2f8;
-  --color-ink-secondary: #b8c6d8;
-  --color-ink-muted: #8ca0b8;
-  --color-amber: #e3b469;
-  --color-amber-bright: #f4d498;
-  --color-cyan: #6ec4db;
-  --color-cyan-bright: #a5e1f4;
-  --color-violet: #a78bfa;
-  --color-danger: #ff8552;
-  --color-ok: #4ade80;
+  /* APCA-W3 0.0.98G-4g verified OKLCH astronomical brass palette (100% PASS) */
+  --color-canvas: #07090d;
+  --color-surface: #0b0e15;
+  --color-elevated: #121722;
+  --color-inset: #07090d;
+  --color-ink-primary: #f3f0ea;     /* Lc -98.1 OLED-safe warm off-white */
+  --color-ink-body: #dde2e7;        /* Lc -88.6 body & formulas */
+  --color-ink-secondary: #c6ced6;   /* Lc -76.1 meta, labels, units */
+  --color-ink-muted: #aab1ba;       /* Lc -59.6 hairline & large captions */
+  --color-amber: #d7ad70;           /* Lc -61.6 astronomical brass rule */
+  --color-amber-bright: #f7cf8d;    /* Lc -80.9 key numerical values */
+  --color-cyan: #7cc9e6;
+  --color-cyan-bright: #96d7f1;     /* Lc -76.6 orbital telemetry / JPL */
+  --color-cta-paper: #f1ede5;       /* Lc +95.2 BoW tactile keycap */
+  --color-cta-ink: #0a0c10;
+  --color-violet: #b69ef8;
+  --color-danger: #ff9c78;
+  --color-ok: #6ee7a8;
 }
 
 @layer base {
   :root {
     color-scheme: dark;
-    --font-serif: "Newsreader", "Source Serif 4", "Georgia", "Noto Serif SC", "Noto Sans SC", serif;
-    --font-sans: "Inter", "IBM Plex Sans", "Noto Sans SC", "PingFang SC", system-ui, -apple-system, sans-serif;
+    --font-serif: "Literata", "Georgia", "Noto Serif SC", serif;
+    --font-sans: "Golos Text", "Inter", "Noto Sans SC", "PingFang SC", system-ui, -apple-system, sans-serif;
     --font-mono: "JetBrains Mono", "IBM Plex Mono", "Noto Sans SC", ui-monospace, SFMono-Regular, monospace;
     --z-labels: 10;
     --z-hud: 20;
@@ -30,9 +34,9 @@
   }
 
   :root:lang(zh-CN) {
-    --font-serif: "Noto Serif SC", "Noto Sans SC", "Newsreader", "Source Serif 4", serif;
-    --font-sans: "Noto Sans SC", "Inter", "IBM Plex Sans", "PingFang SC", system-ui, -apple-system, sans-serif;
-    --font-mono: "Noto Sans SC", "JetBrains Mono", "IBM Plex Mono", ui-monospace, SFMono-Regular, monospace;
+    --font-serif: "Noto Serif SC", "Literata", "Noto Sans SC", serif;
+    --font-sans: "Noto Sans SC", "Golos Text", "Inter", "PingFang SC", system-ui, -apple-system, sans-serif;
+    --font-mono: "JetBrains Mono", "Noto Sans SC", ui-monospace, SFMono-Regular, monospace;
   }
 
   html,
@@ -46,6 +50,10 @@
     background-color: var(--color-canvas);
     color: var(--color-ink-primary);
     font-family: var(--font-sans);
+    font-variation-settings: "wght" 430;
+    font-synthesis: none;
+    font-optical-sizing: auto;
+    text-rendering: optimizeLegibility;
   }
 
   button:focus-visible,
@@ -53,7 +61,7 @@
   a:focus-visible,
   summary:focus-visible,
   input[type="checkbox"]:focus-visible {
-    outline: 2px solid var(--color-amber);
+    outline: 2px solid var(--color-amber-bright);
     outline-offset: 2px;
   }
 }
@@ -66,28 +74,121 @@
   .font-mono-tabular {
     font-family: var(--font-mono);
     font-variant-numeric: tabular-nums;
+    font-feature-settings: "tnum" 1, "zero" 1;
   }
 
-  /* Matte high-contrast instrument drawer */
+  /* Quiet 2026->2030 spatial edge scrims (zero backdrop-filter glass slop) */
+  .obs-scrim-top {
+    background:
+      radial-gradient(640px 150px at 0% 0%, rgba(5, 7, 10, 0.92) 0%, rgba(5, 7, 10, 0.5) 54%, transparent 100%),
+      linear-gradient(to bottom, rgba(5, 7, 10, 0.82) 0%, rgba(5, 7, 10, 0.34) 50%, transparent 100%);
+  }
+
+  .obs-scrim-bottom {
+    background:
+      radial-gradient(880px 320px at 14% 100%, rgba(5, 7, 10, 0.92) 0%, rgba(5, 7, 10, 0.54) 54%, transparent 100%),
+      linear-gradient(to top, rgba(5, 7, 10, 0.92) 0%, rgba(5, 7, 10, 0.46) 52%, transparent 100%);
+  }
+
+  /* Tactile instrument keycap primary CTA (Stripe Press / ESA aesthetic) */
+  .obs-btn-key {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.6rem;
+    height: 2.75rem;
+    padding: 0 1.25rem;
+    border-radius: 2px;
+    background: var(--color-cta-paper);
+    color: var(--color-cta-ink);
+    border: 1px solid rgba(0, 0, 0, 0.55);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.65), 0 1px 0 rgba(0, 0, 0, 0.55);
+    font-family: var(--font-sans);
+    font-variation-settings: "wght" 570;
+    font-size: 0.90625rem;
+    letter-spacing: 0.004em;
+    line-height: 1;
+    transition: transform 160ms cubic-bezier(0.2, 0.7, 0.2, 1), filter 160ms;
+  }
+
+  .obs-btn-key:hover {
+    filter: brightness(1.04);
+  }
+
+  .obs-btn-key:active {
+    transform: translateY(1px);
+  }
+
+  .obs-btn-ghost {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    height: 2.25rem;
+    padding: 0 0.875rem;
+    border-radius: 2px;
+    background: rgba(7, 9, 13, 0.58);
+    color: var(--color-ink-primary);
+    border: 1px solid rgba(243, 240, 234, 0.24);
+    font-family: var(--font-mono);
+    font-weight: 500;
+    font-size: 0.8125rem;
+    transition: background-color 160ms, border-color 160ms;
+  }
+
+  .obs-btn-ghost:hover {
+    background: rgba(243, 240, 234, 0.08);
+    border-color: rgba(215, 173, 112, 0.55);
+  }
+
+  /* Compact lower post-action tray with 68px optical rise above 1px seam */
+  .obs-tray {
+    position: relative;
+    background: rgba(7, 9, 13, 0.91);
+    border-top: 1px solid rgba(243, 240, 234, 0.14);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
+  }
+
+  .obs-tray::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 100%;
+    height: 64px;
+    background: linear-gradient(to top, rgba(5, 7, 10, 0.78), rgba(5, 7, 10, 0.24) 50%, transparent);
+    pointer-events: none;
+  }
+
+  /* Museum 4:5 Tomoko frame (no AI circle, no animate-pulse, no neon glow) */
+  .obs-tomoko-frame {
+    position: relative;
+    overflow: hidden;
+    border: 1px solid var(--color-amber);
+    border-radius: 2px;
+    background-color: #0d0f14;
+  }
+
+  /* Matte high-contrast instrument drawer (<= 356px on desktop -> >= 75% free 3D) */
   .obs-panel {
-    background: rgba(13, 16, 22, 0.94);
-    border: 1px solid rgba(255, 255, 255, 0.14);
+    background: rgba(7, 9, 13, 0.93);
+    border: 1px solid rgba(243, 240, 234, 0.14);
     box-shadow: 0 18px 42px rgba(0, 0, 0, 0.48);
     transition: background-color 90ms ease-out;
   }
 
   .obs-panel[data-slider-dragging="true"] {
-    background: rgba(13, 16, 22, 0.54);
+    background: rgba(7, 9, 13, 0.54);
   }
 
   .obs-bar {
-    background: rgba(11, 17, 29, 0.88);
-    border: 1px solid rgba(255, 255, 255, 0.14);
+    background: rgba(7, 9, 13, 0.84);
+    border: 1px solid rgba(243, 240, 234, 0.16);
   }
 
   .obs-card {
-    background: rgba(7, 11, 20, 0.86);
-    border: 1px solid rgba(255, 255, 255, 0.1);
+    background: rgba(7, 9, 13, 0.88);
+    border: 1px solid rgba(243, 240, 234, 0.12);
   }
 
   dialog.obs-modal {

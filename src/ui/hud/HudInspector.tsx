@@ -1,4 +1,4 @@
-import { Minimize2, SlidersHorizontal } from "lucide-react";
+import { Minimize2 } from "lucide-react";
 import { useShallow } from "zustand/react/shallow";
 import { OBSERVATORY_ACTS } from "../../content/acts";
 import { SCENE_CONTRACTS } from "../../content/sceneContracts";
@@ -29,7 +29,6 @@ export function HudInspector({
     depth,
     act,
     hudCollapsed,
-    tomokoOpen,
     toggleHudCollapsed,
     patch,
   } = useObservatoryStore(
@@ -38,7 +37,6 @@ export function HudInspector({
       depth: s.depth,
       act: s.act,
       hudCollapsed: s.hudCollapsed,
-      tomokoOpen: s.tomokoOpen,
       toggleHudCollapsed: s.toggleHudCollapsed,
       patch: s.patch,
     })),
@@ -50,38 +48,16 @@ export function HudInspector({
     OBSERVATORY_ACTS.find((a) => a.id === act) ?? OBSERVATORY_ACTS[0];
 
   if (hudCollapsed) {
-    return (
-      <div
-        className={`pointer-events-auto flex-wrap items-center gap-1.5 ${
-          tomokoOpen ? "hidden md:flex" : "flex"
-        }`}
-      >
-        <button
-          type="button"
-          data-testid="hud-expand-button"
-          onClick={toggleHudCollapsed}
-          className="obs-panel obs-touch-target flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl px-3 py-2 text-xs font-medium text-amber-bright transition hover:border-amber/60"
-        >
-          <SlidersHorizontal size={14} />
-          <span>{tomokoUi.controlsHeading}</span>
-          <span className="font-mono-tabular text-ink-muted">
-            {currentAct.index}
-          </span>
-        </button>
-
-        <span className="obs-bar hidden rounded-xl px-2.5 py-2 font-mono-tabular text-xs text-cyan sm:inline-block md:hidden">
-          <CompactScaleReadout />
-        </span>
-      </div>
-    );
+    return null;
   }
 
   return (
     <aside
+      id="observatory-inspector"
       data-hud-role="inspector"
       data-testid="observatory-inspector"
       aria-label={tomokoUi.controlsHeading}
-      className="obs-panel pointer-events-auto flex max-h-[46dvh] w-full min-w-0 max-w-full flex-col overflow-hidden rounded-2xl p-3 text-ink-primary md:max-h-full md:w-[280px] md:p-3 lg:w-[300px] xl:w-[316px]"
+      className="obs-panel pointer-events-auto flex max-h-[54dvh] w-full min-w-0 max-w-full flex-col overflow-hidden rounded-[2px] border-cyan-bright/25 p-3.5 text-ink-primary md:max-h-full md:w-[356px]"
     >
       {/* Control Deck Header */}
       <div className="flex shrink-0 items-start justify-between gap-2">

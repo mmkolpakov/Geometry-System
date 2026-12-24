@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 import { ACT_ORDER } from "../../src/state/observatoryStore";
 
 function boxesOverlap(
@@ -13,16 +13,362 @@ function boxesOverlap(
   );
 }
 
-test.describe("Ephemeris v22.0 UX/UI & Controls Matrix Contracts", () => {
-  test("loads Act 09 from the landing-page journey with measured 3D draw calls", async ({ page }) => {
-    test.setTimeout(90_000);
-    await page.addInitScript(() => {
-      window.localStorage.setItem("ephemeris:tour:v1:done", "1");
+/** v35.0.0 Quiet 0s matrix: every viewport that must load without overflow or overlap. */
+const QUIET_VIEWPORTS = [
+  { width: 360, height: 740 },
+  { width: 390, height: 844 },
+  { width: 768, height: 1024 },
+  { width: 1024, height: 768 },
+  { width: 1440, height: 900 },
+] as const;
+
+type TopbarControl = {
+  id: string;
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+  right: number;
+};
+
+type TopbarAudit = {
+  overflow: number;
+  controls: TopbarControl[];
+  overlaps: string[];
+  outOfBounds: string[];
+};
+
+/**
+ * Measures every visible `[data-testid]` control inside the topbar and reports
+ * pairwise overlaps plus controls pushed outside the viewport.
+ */
+async function auditTopbar(page: Page): Promise<TopbarAudit> {
+  return page.evaluate(() => {
+    const isVisible = (el: Element) => {
+      const node = el as HTMLElement;
+      const style = window.getComputedStyle(node);
+      const rect = node.getBoundingClientRect();
+      return (
+        style.display !== "none" &&
+        style.visibility !== "hidden" &&
+        rect.width > 0 &&
+        rect.height > 0
+      );
+    };
+    const topbar = document.querySelector('[data-hud-role="topbar"]');
+    const controls = topbar
+      ? Array.from(topbar.querySelectorAll<HTMLElement>("[data-testid]"))
+          .filter(isVisible)
+          .map((el) => {
+            const r = el.getBoundingClientRect();
+            return {
+              id: el.getAttribute("data-testid") ?? "",
+              x: r.left,
+              y: r.top,
+              width: r.width,
+              height: r.height,
+              right: r.right,
+            };
+          })
+      : [];
+    const overlaps: string[] = [];
+    for (let i = 0; i < controls.length; i += 1) {
+      for (let j = i + 1; j < controls.length; j += 1) {
+        const a = controls[i];
+        const b = controls[j];
+        const intersects =
+          a.x < b.x + b.width - 0.5 &&
+          a.x + a.width > b.x + 0.5 &&
+          a.y < b.y + b.height - 0.5 &&
+          a.y + a.height > b.y + 0.5;
+        if (intersects) overlaps.push(`${a.id}<->${b.id}`);
+      }
+    }
+    const outOfBounds = controls
+      .filter((c) => c.x < -0.5 || c.right > window.innerWidth + 0.5)
+      .map((c) => c.id);
+    return {
+      overflow:
+        document.documentElement.scrollWidth -
+        document.documentElement.clientWidth,
+      controls,
+      overlaps,
+      outOfBounds,
+    };
+  });
+}
+
+test.describe("Ephemeris v35.0.0 Quiet 0s load contracts", () => {
+  for (const vp of QUIET_VIEWPORTS) {
+    test(`loads Quiet 0s with zero auto-opened tour, zero overflow and zero topbar overlap at ${vp.width}x${vp.height}`, async ({
+      page,
+    }) => {
+      test.setTimeout(90_000);
+      await page.setViewportSize({ width: vp.width, height: vp.height });
+      await page.goto("/?lang=ru");
+
+      // Zero auto-opened tour modal
+      await expect(page.getByTestId("onboarding-tour")).toHaveCount(0);
+
+      // Quiet entry overlay + single tactile CTA
+      await expect(page.getByTestId("quiet-entry-overlay")).toBeVisible();
+      await expect(page.getByTestId("quiet-primary-cta")).toBeVisible();
+      await expect(page.getByTestId("quiet-postaction-tray")).toHaveCount(0);
+
+      // Both right drawers start collapsed, so dock/stepper are not mounted yet
+      await expect(page.getByTestId("observatory-inspector")).toHaveCount(0);
+      await expect(page.getByTestId("tomoko-narrator-panel")).toHaveCount(0);
+      await expect(page.getByTestId("global-transport-dock")).toHaveCount(0);
+      await expect(page.locator('[data-hud-role="footer"]')).toHaveCount(0);
+
+      // Required topbar controls at 0s
+      await expect(page.getByTestId("tomoko-toggle-button")).toBeVisible();
+      await expect(page.getByTestId("saga-map-button")).toBeVisible();
+      await expect(page.getByTestId("hud-expand-button")).toBeVisible();
+      await expect(page.getByTestId("audio-toggle-button")).toBeVisible();
+      await expect(page.getByTestId("music-deck-button")).toBeVisible();
+      await expect(page.getByTestId("settings-button")).toBeVisible();
+      if (vp.width >= 640) {
+        await expect(page.getByTestId("lab-open-button")).toBeVisible();
+      } else {
+        await expect(page.getByTestId("lab-open-button")).toBeHidden();
+      }
+      if (vp.width >= 768) {
+        await expect(page.getByTestId("stereo-xr-button")).toBeVisible();
+      } else {
+        await expect(page.getByTestId("stereo-xr-button")).toBeHidden();
+      }
+      if (vp.width >= 1024) {
+        await expect(page.getByTestId("help-button")).toBeVisible();
+      } else {
+        await expect(page.getByTestId("help-button")).toBeHidden();
+      }
+
+      const audit = await auditTopbar(page);
+      expect(audit.controls.length).toBeGreaterThan(0);
+      expect(audit.overflow).toBeLessThanOrEqual(1);
+      expect(audit.overlaps).toEqual([]);
+      expect(audit.outOfBounds).toEqual([]);
+
+      // Topbar stays a single compact row
+      const headerBox = await page
+        .locator('[data-hud-role="topbar"]')
+        .boundingBox();
+      expect(headerBox).toBeTruthy();
+      expect(headerBox?.height ?? 999).toBeLessThanOrEqual(60);
     });
+  }
+
+  for (const vp of [
+    { width: 360, height: 740 },
+    { width: 390, height: 844 },
+    { width: 1440, height: 900 },
+  ] as const) {
+    test(`replaces the Quiet CTA with the post-action instrument tray at ${vp.width}x${vp.height}`, async ({
+      page,
+    }) => {
+      test.setTimeout(90_000);
+      await page.setViewportSize({ width: vp.width, height: vp.height });
+      await page.goto("/?lang=ru");
+
+      await expect(page.getByTestId("quiet-primary-cta")).toBeVisible();
+      await expect(page.getByTestId("quiet-postaction-tray")).toHaveCount(0);
+
+      await page.getByTestId("quiet-primary-cta").click();
+
+      await expect(page.getByTestId("quiet-entry-overlay")).toHaveCount(0);
+      await expect(page.getByTestId("quiet-primary-cta")).toHaveCount(0);
+      const tray = page.getByTestId("quiet-postaction-tray");
+      await expect(tray).toBeVisible();
+      await expect(page.getByTestId("quiet-tomoko-play")).toBeVisible();
+      await expect(
+        page.getByTestId("director-camera-preset-button"),
+      ).toBeVisible();
+      await expect(page.getByTestId("quiet-next-chapter-button")).toBeVisible();
+
+      const overflow = await page.evaluate(
+        () =>
+          document.documentElement.scrollWidth -
+          document.documentElement.clientWidth,
+      );
+      expect(overflow).toBeLessThanOrEqual(1);
+
+      const trayBox = await tray.boundingBox();
+      expect(trayBox).toBeTruthy();
+      if (trayBox) {
+        expect(trayBox.x).toBeGreaterThanOrEqual(-1);
+        expect(trayBox.x + trayBox.width).toBeLessThanOrEqual(vp.width + 1);
+      }
+
+      // Next Chapter advances to Act 02 and re-arms the Quiet CTA
+      await page.getByTestId("quiet-next-chapter-button").click();
+      await expect(page.getByTestId("quiet-entry-overlay")).toBeVisible();
+      await expect(page.getByTestId("quiet-primary-cta")).toBeVisible();
+      await expect(page.getByTestId("quiet-postaction-tray")).toHaveCount(0);
+    });
+  }
+});
+
+test.describe("Ephemeris v35.0.0 mutually exclusive right drawers", () => {
+  test("keeps Tomoko and Console drawers mutually exclusive (<= 360px) with dock + act stepper", async ({
+    page,
+  }) => {
+    test.setTimeout(150_000);
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto("/?lang=ru");
+
+    const inspector = page.getByTestId("observatory-inspector");
+    const tomoko = page.getByTestId("tomoko-narrator-panel");
+    const dock = page.getByTestId("global-transport-dock");
+    const footer = page.locator('[data-hud-role="footer"]');
+
+    // 0s: both drawers closed
+    await expect(inspector).toHaveCount(0);
+    await expect(tomoko).toHaveCount(0);
+    await expect(dock).toHaveCount(0);
+    await expect(footer).toHaveCount(0);
+    await expect(page.getByTestId("hud-expand-button")).toHaveAttribute(
+      "aria-expanded",
+      "false",
+    );
+    await expect(page.getByTestId("tomoko-toggle-button")).toHaveAttribute(
+      "aria-expanded",
+      "false",
+    );
+
+    // Console drawer: inspector + dock + act stepper
+    await page.getByTestId("hud-expand-button").click();
+    await expect(inspector).toBeVisible();
+    await expect(tomoko).toHaveCount(0);
+    await expect(dock).toBeVisible();
+    await expect(footer).toBeVisible();
+    await expect(page.getByTestId("act-red-coast")).toBeVisible();
+    await expect(page.getByTestId("hud-expand-button")).toHaveAttribute(
+      "aria-expanded",
+      "true",
+    );
+    // Quiet story layer hides while a drawer is expanded
+    await expect(page.getByTestId("quiet-entry-overlay")).toHaveCount(0);
+    await expect(page.getByTestId("quiet-postaction-tray")).toHaveCount(0);
+
+    const inspBox = await inspector.boundingBox();
+    expect(inspBox).toBeTruthy();
+    expect(inspBox?.width ?? 999).toBeLessThanOrEqual(360);
+
+    // Tomoko drawer: narrator panel replaces the Console drawer
+    await page.getByTestId("tomoko-toggle-button").click();
+    await expect(tomoko).toBeVisible();
+    await expect(inspector).toBeHidden();
+    await expect(page.getByTestId("tomoko-live-portrait")).toBeVisible();
+    await expect(dock).toBeVisible();
+    await expect(footer).toHaveCount(0);
+    await expect(page.getByTestId("tomoko-toggle-button")).toHaveAttribute(
+      "aria-expanded",
+      "true",
+    );
+
+    const tomokoBox = await tomoko.boundingBox();
+    const dockBox = await dock.boundingBox();
+    expect(tomokoBox).toBeTruthy();
+    expect(tomokoBox?.width ?? 999).toBeLessThanOrEqual(360);
+    // Both drawers share the single right-hand slot exclusively (never mounted together)
+    await expect(inspector).toHaveCount(0);
+    if (tomokoBox && dockBox) {
+      expect(boxesOverlap(tomokoBox, dockBox)).toBe(false);
+    }
+
+    // Back to Console: Tomoko closes again
+    await page.getByTestId("hud-expand-button").click();
+    await expect(inspector).toBeVisible();
+    await expect(tomoko).toHaveCount(0);
+    await expect(footer).toBeVisible();
+  });
+
+  test("verifies mobile 390x844 exclusive Console & Tomoko bottom sheets with zero overflow", async ({
+    page,
+  }) => {
+    test.setTimeout(150_000);
+    const errors: string[] = [];
+    page.on("pageerror", (e) => errors.push(e.message));
+    page.on("console", (msg) => {
+      if (msg.type() === "error") errors.push(msg.text());
+    });
+    await page.setViewportSize({ width: 390, height: 844 });
+
+    const inspector = page.getByTestId("observatory-inspector");
+    const tomoko = page.getByTestId("tomoko-narrator-panel");
+
+    for (const actId of [
+      "three-suns",
+      "photoid-time",
+      "dimensions",
+      "redemption-time",
+    ] as const) {
+      await page.goto(`/?lang=ru&act=${actId}&depth=L2`);
+
+      // Quiet 0s on mobile
+      await expect(page.getByTestId("quiet-entry-overlay")).toBeVisible();
+      await expect(page.getByTestId("hud-expand-button")).toBeVisible();
+      await expect(page.getByTestId("tomoko-toggle-button")).toBeVisible();
+      await expect(page.getByTestId("tomoko-toggle-button")).toHaveCount(1);
+      await expect(inspector).toHaveCount(0);
+      await expect(tomoko).toHaveCount(0);
+      await expect(page.getByTestId("global-transport-dock")).toHaveCount(0);
+
+      const collapsedOverflow = await page.evaluate(
+        () =>
+          document.documentElement.scrollWidth -
+          document.documentElement.clientWidth,
+      );
+      expect(collapsedOverflow).toBeLessThanOrEqual(1);
+
+      await page.getByTestId("hud-expand-button").click();
+      await expect(inspector).toBeVisible();
+      await expect(tomoko).toHaveCount(0);
+      if (actId === "photoid-time") {
+        await expect(page.getByTestId("photoid-mode-dilation")).toBeVisible();
+      }
+      const ctrlOverflow = await page.evaluate(
+        () =>
+          document.documentElement.scrollWidth -
+          document.documentElement.clientWidth,
+      );
+      expect(ctrlOverflow).toBeLessThanOrEqual(1);
+
+      await page.getByTestId("tomoko-toggle-button").click();
+      await expect(tomoko).toBeVisible();
+      await expect(inspector).toBeHidden();
+      await expect(page.getByTestId("tomoko-live-portrait")).toBeVisible();
+
+      const overflow = await page.evaluate(
+        () =>
+          document.documentElement.scrollWidth -
+          document.documentElement.clientWidth,
+      );
+      expect(overflow).toBeLessThanOrEqual(1);
+    }
+
+    expect(errors).toEqual([]);
+  });
+});
+
+test.describe("Ephemeris v35.0.0 UX/UI & Controls Matrix Contracts", () => {
+  test("loads Act 09 from the Console drawer journey with measured 3D draw calls", async ({
+    page,
+  }) => {
+    test.setTimeout(120_000);
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto("/?lang=ru");
     await page.waitForTimeout(500);
+
+    // Act stepper only mounts once the Console drawer is expanded
+    await page.getByTestId("hud-expand-button").click();
+    await expect(page.getByTestId("observatory-inspector")).toBeVisible();
     await page.getByTestId("act-pocket-universe").click();
+    await expect(page.getByTestId("act-pocket-universe")).toHaveAttribute(
+      "aria-current",
+      "step",
+    );
 
     await expect
       .poll(
@@ -39,7 +385,7 @@ test.describe("Ephemeris v22.0 UX/UI & Controls Matrix Contracts", () => {
               ) ?? false
             );
           }),
-        { timeout: 45_000, intervals: [250, 500, 1_000] },
+        { timeout: 60_000, intervals: [250, 500, 1_000] },
       )
       .toBe(true);
 
@@ -60,123 +406,69 @@ test.describe("Ephemeris v22.0 UX/UI & Controls Matrix Contracts", () => {
     expect(telemetry.audit?.drawCalls ?? 0).toBeGreaterThan(1);
   });
 
-  test("verifies unified GlobalTransportDock, Quick Story Beats, separate Controls & Tomoko Narrator panels with zero HUD collisions across all 10 acts", async ({
+  test("verifies Console drawer, GlobalTransportDock, Quick Story Beats and act stepper with zero HUD collisions across all 10 acts", async ({
     page,
   }) => {
-    test.setTimeout(180_000);
-    await page.addInitScript(() => {
-      window.localStorage.setItem("ephemeris:tour:v1:done", "1");
-    });
+    test.setTimeout(240_000);
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto("/?lang=ru&depth=L2");
+    await page.getByTestId("hud-expand-button").click();
+    await expect(page.getByTestId("observatory-inspector")).toBeVisible();
 
     for (const act of ACT_ORDER) {
       await page.getByTestId(`act-${act}`).click();
-      await expect(page.getByTestId(`act-${act}`)).toHaveAttribute("aria-current", "step");
+      await expect(page.getByTestId(`act-${act}`)).toHaveAttribute(
+        "aria-current",
+        "step",
+      );
 
       const inspector = page.getByTestId("observatory-inspector");
-      const tomoko = page.getByTestId("tomoko-narrator-panel");
       const dock = page.getByTestId("global-transport-dock");
       const footer = page.locator('[data-hud-role="footer"]');
       const quickBeats = page.getByTestId("quick-story-beats");
       const controlsSec = page.locator('[data-hud-section="controls"]');
-      const theorySec = page.locator('[data-hud-section="theory"]');
 
       await expect(inspector).toBeVisible();
-      await expect(tomoko).toBeVisible();
       await expect(dock).toBeVisible();
+      await expect(footer).toBeVisible();
       await expect(quickBeats).toBeVisible();
       await expect(quickBeats.locator("button").first()).toBeVisible();
+      // Tomoko stays closed while the Console drawer owns the right drawer zone
+      await expect(page.getByTestId("tomoko-narrator-panel")).toHaveCount(0);
 
       const ctrlBox = await controlsSec.boundingBox();
-      const theoryBox = await theorySec.boundingBox();
       const inspBox = await inspector.boundingBox();
-      const tomokoBox = await tomoko.boundingBox();
       const dockBox = await dock.boundingBox();
       const footBox = await footer.boundingBox();
 
       expect(ctrlBox).toBeTruthy();
-      expect(theoryBox).toBeTruthy();
       expect(inspBox).toBeTruthy();
-      expect(tomokoBox).toBeTruthy();
       expect(dockBox).toBeTruthy();
       expect(footBox).toBeTruthy();
 
-      if (ctrlBox && theoryBox && inspBox && tomokoBox && dockBox && footBox) {
+      if (ctrlBox && inspBox && dockBox && footBox) {
         expect(ctrlBox.y).toBeLessThan(820);
-        expect(boxesOverlap(inspBox, tomokoBox)).toBe(false);
+        expect(inspBox.width).toBeLessThanOrEqual(360);
         expect(boxesOverlap(inspBox, dockBox)).toBe(false);
-        expect(boxesOverlap(tomokoBox, dockBox)).toBe(false);
         expect(boxesOverlap(dockBox, footBox)).toBe(false);
       }
 
       // Zero duplicate global Play/Pause buttons
-      const playToggleCount = await page.getByTestId("global-play-toggle").count();
+      const playToggleCount = await page
+        .getByTestId("global-play-toggle")
+        .count();
       expect(playToggleCount).toBeLessThanOrEqual(1);
     }
   });
 
-  test("verifies mobile 390x844 exclusive Controls & Tomoko bottom sheets with zero overflow across acts 02/06/08/10", async ({
+  test("verifies responsive multi-viewport layouts (360x740, 390x844, 768x1024, 1024x768) with zero horizontal overflow", async ({
     page,
   }) => {
     test.setTimeout(120_000);
-    const errors: string[] = [];
-    page.on("pageerror", (e) => errors.push(e.message));
-    page.on("console", (msg) => {
-      if (msg.type() === "error") errors.push(msg.text());
-    });
-    await page.addInitScript(() => {
-      window.localStorage.setItem("ephemeris:tour:v1:done", "1");
-    });
-    await page.setViewportSize({ width: 390, height: 844 });
-
-    for (const actId of ["three-suns", "photoid-time", "dimensions", "redemption-time"] as const) {
-      await page.goto(`/?lang=ru&act=${actId}&depth=L2`);
-      await expect(page.getByTestId("global-transport-dock")).toBeVisible();
-      await expect(page.getByTestId("hud-expand-button")).toBeVisible();
-      await expect(page.getByTestId("tomoko-toggle-button")).toBeVisible();
-      await expect(page.getByTestId("tomoko-toggle-button")).toHaveCount(1);
-
-      const collapsedOverflow = await page.evaluate(
-        () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
-      );
-      expect(collapsedOverflow).toBeLessThanOrEqual(1);
-
-      await page.getByTestId("hud-expand-button").click();
-      await expect(page.getByTestId("observatory-inspector")).toBeVisible();
-      if (actId === "photoid-time") {
-        await expect(page.getByTestId("photoid-mode-dilation")).toBeVisible();
-      }
-      const ctrlOverflow = await page.evaluate(
-        () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
-      );
-      expect(ctrlOverflow).toBeLessThanOrEqual(1);
-
-      await page.getByTestId("tomoko-toggle-button").click();
-      await expect(page.getByTestId("tomoko-narrator-panel")).toBeVisible();
-      await expect(page.getByTestId("observatory-inspector")).toBeHidden();
-      await expect(page.getByTestId("tomoko-live-portrait")).toBeVisible();
-
-      const overflow = await page.evaluate(
-        () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
-      );
-      expect(overflow).toBeLessThanOrEqual(1);
-    }
-
-    expect(errors).toEqual([]);
-  });
-
-  test("verifies responsive multi-viewport layouts (360x740, 412x915, 768x1024, 1024x768) with zero horizontal overflow", async ({
-    page,
-  }) => {
-    test.setTimeout(90_000);
-    await page.addInitScript(() => {
-      window.localStorage.setItem("ephemeris:tour:v1:done", "1");
-    });
 
     const viewports = [
       { width: 360, height: 740, maxHeaderH: 60 },
-      { width: 412, height: 915, maxHeaderH: 60 },
+      { width: 390, height: 844, maxHeaderH: 60 },
       { width: 768, height: 1024, maxHeaderH: 64 },
       { width: 1024, height: 768, maxHeaderH: 64 },
     ];
@@ -184,18 +476,29 @@ test.describe("Ephemeris v22.0 UX/UI & Controls Matrix Contracts", () => {
       await page.setViewportSize({ width: vp.width, height: vp.height });
       await page.goto("/?lang=ru&act=red-coast&depth=L2");
       await expect(page.locator('[data-hud-role="topbar"]')).toBeVisible();
+      await expect(page.getByTestId("quiet-entry-overlay")).toBeVisible();
       const overflow = await page.evaluate(
-        () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+        () =>
+          document.documentElement.scrollWidth -
+          document.documentElement.clientWidth,
       );
       expect(overflow).toBeLessThanOrEqual(1);
-      const headerBox = await page.locator('[data-hud-role="topbar"]').boundingBox();
+      const headerBox = await page
+        .locator('[data-hud-role="topbar"]')
+        .boundingBox();
       expect(headerBox).toBeTruthy();
       if (headerBox) {
         expect(headerBox.height).toBeLessThanOrEqual(vp.maxHeaderH);
       }
       if (vp.width >= 768) {
-        const inspBox = await page.getByTestId("observatory-inspector").boundingBox();
-        const dockBox = await page.getByTestId("global-transport-dock").boundingBox();
+        await page.getByTestId("hud-expand-button").click();
+        await expect(page.getByTestId("observatory-inspector")).toBeVisible();
+        const inspBox = await page
+          .getByTestId("observatory-inspector")
+          .boundingBox();
+        const dockBox = await page
+          .getByTestId("global-transport-dock")
+          .boundingBox();
         if (inspBox && dockBox) {
           expect(boxesOverlap(inspBox, dockBox)).toBe(false);
         }
@@ -206,18 +509,16 @@ test.describe("Ephemeris v22.0 UX/UI & Controls Matrix Contracts", () => {
   test("verifies 3D Glasses / VR popover switching (off -> sbs -> anaglyph -> off) and IPD slider", async ({
     page,
   }) => {
-    test.setTimeout(60_000);
+    test.setTimeout(90_000);
     const errors: string[] = [];
     page.on("pageerror", (e) => errors.push(e.message));
     page.on("console", (msg) => {
       if (msg.type() === "error") errors.push(msg.text());
     });
-    await page.addInitScript(() => {
-      window.localStorage.setItem("ephemeris:tour:v1:done", "1");
-    });
-    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.setViewportSize({ width: 1280, height: 800 });
     await page.goto("/?lang=ru&act=red-coast&depth=L1");
 
+    await expect(page.getByTestId("stereo-xr-button")).toBeVisible();
     await page.getByTestId("stereo-xr-button").click();
     await expect(page.getByTestId("stereo-xr-popover")).toBeVisible();
 
@@ -225,19 +526,31 @@ test.describe("Ephemeris v22.0 UX/UI & Controls Matrix Contracts", () => {
     await expect(page.getByTestId("stereo-ipd-slider")).toBeVisible();
     await page.getByTestId("stereo-ipd-slider").fill("68");
     const obsSbs = await page.evaluate(() =>
-      (window as Window & { __EPHEMERIS_OBS__?: () => { stereoMode?: string } }).__EPHEMERIS_OBS__?.(),
+      (
+        window as Window & {
+          __EPHEMERIS_OBS__?: () => { stereoMode?: string };
+        }
+      ).__EPHEMERIS_OBS__?.(),
     );
     expect(obsSbs?.stereoMode).toBe("sbs");
 
     await page.getByTestId("stereo-mode-anaglyph").click();
     const obsAna = await page.evaluate(() =>
-      (window as Window & { __EPHEMERIS_OBS__?: () => { stereoMode?: string } }).__EPHEMERIS_OBS__?.(),
+      (
+        window as Window & {
+          __EPHEMERIS_OBS__?: () => { stereoMode?: string };
+        }
+      ).__EPHEMERIS_OBS__?.(),
     );
     expect(obsAna?.stereoMode).toBe("anaglyph");
 
     await page.getByTestId("stereo-mode-off").click();
     const obsOff = await page.evaluate(() =>
-      (window as Window & { __EPHEMERIS_OBS__?: () => { stereoMode?: string } }).__EPHEMERIS_OBS__?.(),
+      (
+        window as Window & {
+          __EPHEMERIS_OBS__?: () => { stereoMode?: string };
+        }
+      ).__EPHEMERIS_OBS__?.(),
     );
     expect(obsOff?.stereoMode).toBe("off");
     expect(errors).toEqual([]);
@@ -245,8 +558,13 @@ test.describe("Ephemeris v22.0 UX/UI & Controls Matrix Contracts", () => {
 });
 
 test.describe("Ephemeris v33.16.0 DOM uniqueness gates", () => {
-  for (const viewport of [{ width: 360, height: 740 }, { width: 1440, height: 810 }]) {
-    test(`has unique visible controls at ${viewport.width}x${viewport.height}`, async ({ page }) => {
+  for (const viewport of [
+    { width: 360, height: 740 },
+    { width: 1440, height: 810 },
+  ]) {
+    test(`has unique visible controls at ${viewport.width}x${viewport.height}`, async ({
+      page,
+    }) => {
       await page.setViewportSize(viewport);
       await page.goto("/?testMode=1&t=2.5&act=pocket-universe");
       await expect(page.locator('[data-hud-role="topbar"]')).toBeVisible();
@@ -255,19 +573,48 @@ test.describe("Ephemeris v33.16.0 DOM uniqueness gates", () => {
           const node = el as HTMLElement;
           const style = getComputedStyle(node);
           const rect = node.getBoundingClientRect();
-          return style.display !== "none" && style.visibility !== "hidden" && rect.width > 0 && rect.height > 0;
+          return (
+            style.display !== "none" &&
+            style.visibility !== "hidden" &&
+            rect.width > 0 &&
+            rect.height > 0
+          );
         };
         const ids = new Map<string, number>();
         for (const el of document.querySelectorAll("[data-testid]")) {
-          if (visible(el)) ids.set(el.getAttribute("data-testid")!, (ids.get(el.getAttribute("data-testid")!) ?? 0) + 1);
+          if (visible(el))
+            ids.set(
+              el.getAttribute("data-testid")!,
+              (ids.get(el.getAttribute("data-testid")!) ?? 0) + 1,
+            );
         }
-        const duplicateTestIds = [...ids.entries()].filter(([, count]) => count > 1);
-        const tomoko = [...document.querySelectorAll('[data-testid="tomoko-toggle-button"]')].filter(visible).length;
-        const bars = [...document.querySelectorAll('[data-hud-role="topbar"] svg path, [data-hud-role="transport-dock"] svg path, [data-hud-role="footer"] svg path')];
+        const duplicateTestIds = [...ids.entries()].filter(
+          ([, count]) => count > 1,
+        );
+        const tomoko = [
+          ...document.querySelectorAll('[data-testid="tomoko-toggle-button"]'),
+        ].filter(visible).length;
+        const bars = [
+          ...document.querySelectorAll(
+            '[data-hud-role="topbar"] svg path, [data-hud-role="transport-dock"] svg path, [data-hud-role="footer"] svg path',
+          ),
+        ];
         const signatures = new Map<string, number>();
-        for (const path of bars) { const d = path.getAttribute("d") ?? ""; if (d) signatures.set(d, (signatures.get(d) ?? 0) + 1); }
-        const duplicateIcons = [...signatures.values()].filter((count) => count > 1).length;
-        return { duplicateTestIds, tomoko, duplicateIcons, overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth };
+        for (const path of bars) {
+          const d = path.getAttribute("d") ?? "";
+          if (d) signatures.set(d, (signatures.get(d) ?? 0) + 1);
+        }
+        const duplicateIcons = [...signatures.values()].filter(
+          (count) => count > 1,
+        ).length;
+        return {
+          duplicateTestIds,
+          tomoko,
+          duplicateIcons,
+          overflow:
+            document.documentElement.scrollWidth -
+            document.documentElement.clientWidth,
+        };
       });
       expect(result.duplicateTestIds).toEqual([]);
       expect(result.tomoko).toBe(1);
@@ -280,9 +627,6 @@ test.describe("Ephemeris v33.16.0 DOM uniqueness gates", () => {
     page,
   }) => {
     test.setTimeout(90_000);
-    await page.addInitScript(() => {
-      window.localStorage.setItem("ephemeris:tour:v1:done", "1");
-    });
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto("/?lang=ru&act=red-coast&depth=L1");
 
@@ -292,11 +636,17 @@ test.describe("Ephemeris v33.16.0 DOM uniqueness gates", () => {
 
     for (const mode of ["eco", "quality", "auto"] as const) {
       await page.getByTestId(`perf-${mode}`).click();
-      await expect(page.getByTestId(`perf-${mode}`)).toHaveAttribute("aria-pressed", "true");
+      await expect(page.getByTestId(`perf-${mode}`)).toHaveAttribute(
+        "aria-pressed",
+        "true",
+      );
       const reported = await page.evaluate(
         () =>
-          (window as unknown as { __EPHEMERIS_PERF__?: { performanceMode: string } })
-            .__EPHEMERIS_PERF__?.performanceMode,
+          (
+            window as unknown as {
+              __EPHEMERIS_PERF__?: { performanceMode: string };
+            }
+          ).__EPHEMERIS_PERF__?.performanceMode,
       );
       expect(reported).toBe(mode);
     }

@@ -19,13 +19,6 @@ import { MathFormula } from "../MathFormula";
 import { RichInline } from "../RichInline";
 import { TomokoLivePortrait } from "./TomokoLivePortrait";
 
-const MOOD_RINGS: Record<TomokoMood, string> = {
-  "tea-ceremony": "ring-amber/70 shadow-[0_0_18px_rgba(245,158,11,0.22)]",
-  warning: "ring-red-400/75 shadow-[0_0_18px_rgba(248,113,113,0.24)]",
-  elegy: "ring-sky-400/70 shadow-[0_0_18px_rgba(56,189,248,0.22)]",
-  cosmos: "ring-cyan/75 shadow-[0_0_18px_rgba(34,211,238,0.24)]",
-};
-
 const MOOD_ACCENTS: Record<TomokoMood, string> = {
   "tea-ceremony": "border-amber/45 bg-amber/8",
   warning: "border-red-400/45 bg-red-500/8",
@@ -113,31 +106,26 @@ export function TomokoNarratorPanel() {
       data-hud-role="tomoko"
       data-testid="tomoko-narrator-panel"
       aria-label={tomokoUi.name}
-      className="obs-panel pointer-events-auto flex max-h-[50dvh] w-full min-w-0 max-w-full flex-col overflow-hidden rounded-2xl p-3 text-ink-primary md:max-h-full md:w-[286px] md:p-3 lg:w-[308px] xl:w-[324px]"
+      className="obs-panel pointer-events-auto flex max-h-[54dvh] w-full min-w-0 max-w-full flex-col overflow-hidden rounded-[2px] border-amber/30 p-4 text-ink-primary md:max-h-full md:w-[356px]"
     >
-      {/* Living Portrait + Persona Header */}
-      <div className="flex shrink-0 items-center gap-3">
-        <div
-          className={`relative shrink-0 rounded-2xl p-0.5 ring-2 ${MOOD_RINGS[guide.mood]}`}
-        >
+      {/* Living Museum 4:5 Portrait + Persona Header (zero AI circle, zero animate-pulse) */}
+      <div className="flex shrink-0 items-center gap-3.5">
+        <div className="obs-tomoko-frame relative shrink-0">
           <TomokoLivePortrait
             speaking={isSpeakingNow}
             mood={guide.mood}
             size="lg"
             ariaLabel={`${tomokoUi.name} — ${tomokoUi.subtitle}`}
-            className="rounded-[14px]"
-          />
-          <span
-            aria-hidden="true"
-            className={`absolute -right-0.5 -bottom-0.5 h-2.5 w-2.5 rounded-full ring-2 ring-surface ${
-              isSpeakingNow ? "animate-pulse bg-amber-bright" : "bg-cyan"
-            }`}
+            className="rounded-none"
           />
         </div>
 
         <div className="min-w-0 flex-1">
           <div className="flex items-center justify-between gap-1">
-            <h2 className="truncate font-editorial text-base font-semibold text-ink-primary">
+            <h2
+              className="truncate text-[18px] text-ink-primary"
+              style={{ fontVariationSettings: '"wght" 560' }}
+            >
               {tomokoUi.name}
             </h2>
             <div className="flex shrink-0 items-center gap-0.5">
@@ -149,10 +137,10 @@ export function TomokoNarratorPanel() {
                   onClick={toggleVoice}
                   title={voiceEnabled ? tomokoUi.voiceOn : tomokoUi.voiceOff}
                   aria-label={voiceEnabled ? tomokoUi.voiceOn : tomokoUi.voiceOff}
-                  className={`obs-touch-target flex shrink-0 items-center justify-center rounded-lg p-1.5 transition ${
+                  className={`obs-touch-target flex shrink-0 items-center justify-center rounded-[2px] p-1.5 transition ${
                     voiceEnabled
-                      ? "bg-amber/18 text-amber-bright"
-                      : "text-ink-muted hover:bg-white/10 hover:text-white"
+                      ? "border border-amber/50 text-amber-bright"
+                      : "text-ink-secondary hover:text-ink-primary"
                   }`}
                 >
                   {voiceEnabled ? <Volume2 size={14} /> : <VolumeX size={14} />}
@@ -164,19 +152,27 @@ export function TomokoNarratorPanel() {
                 onClick={() => setTomokoOpen(false)}
                 title={tomokoUi.closeButton}
                 aria-label={tomokoUi.closeButton}
-                className="obs-touch-target flex shrink-0 items-center justify-center rounded-lg p-1.5 text-ink-muted transition hover:bg-white/10 hover:text-white"
+                className="obs-touch-target flex shrink-0 items-center justify-center rounded-[2px] p-1.5 text-ink-secondary transition hover:text-ink-primary"
               >
                 <X size={15} />
               </button>
             </div>
           </div>
-          <p className="truncate text-[11px] text-cyan">{tomokoUi.subtitle}</p>
+          <p className="truncate text-[12.5px] text-ink-secondary">
+            {currentAct.id === "red-coast"
+              ? locale === "ru"
+                ? `Рассказчица, глава ${currentAct.index}`
+                : locale === "zh-CN"
+                  ? `讲述者 · 第 ${currentAct.index} 章`
+                  : `Narrator, Chapter ${currentAct.index}`
+              : tomokoUi.subtitle}
+          </p>
 
-          {/* Explanation Depth Selector (L1 / L2 / L3) owned by Tomoko */}
+          {/* Thematic sections (Основы / Модели / Наука) — hairline underline tabs */}
           <div
             role="group"
             aria-label={ui.depthGroupLabel}
-            className="mt-2 grid grid-cols-3 gap-0.5 rounded-xl border border-white/10 bg-white/5 p-0.5"
+            className="mt-2.5 flex items-center gap-4 border-b border-white/10"
           >
             {DEPTH_LEVELS.map((lvl) => {
               const active = depth === lvl;
@@ -188,10 +184,10 @@ export function TomokoNarratorPanel() {
                   aria-pressed={active}
                   title={ui.depthLabels[lvl].hint}
                   onClick={() => setDepth(lvl)}
-                  className={`min-h-[30px] rounded-lg px-1.5 py-1 text-center text-[11px] font-medium transition ${
+                  className={`border-b-[1.5px] pb-1.5 font-mono-tabular text-[12px] transition ${
                     active
-                      ? "bg-amber font-semibold text-canvas"
-                      : "text-ink-secondary hover:bg-white/8 hover:text-white"
+                      ? "border-amber text-ink-primary"
+                      : "border-transparent text-ink-secondary hover:text-ink-primary"
                   }`}
                 >
                   {ui.depthLabels[lvl].short}
