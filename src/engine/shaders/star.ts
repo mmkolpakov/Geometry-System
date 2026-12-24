@@ -284,8 +284,8 @@ export const STAR_CORONA_SHELL_FRAGMENT = /* glsl */ `
     float solarWarmth = 1.0 - smoothstep(0.93, 0.995, spec.b);
     vec3 warmCrown = mix(vec3(1.35, 0.46, 0.06), spec * 1.35, 1.0 - solarWarmth * 0.85);
     // Solar prominence loops stay on the photosphere via createSolarProminenceLoops.
-    vec3 col = warmCrown * glow * 1.42;
-    float alpha = clamp(glow * 0.42, 0.0, 0.74) * uOpacity;
+    vec3 col = warmCrown * glow * 1.72;
+    float alpha = clamp(glow * 0.54, 0.0, 0.84) * uOpacity;
     if (alpha < 0.01) discard;
     gl_FragColor = vec4(col, alpha);
   }

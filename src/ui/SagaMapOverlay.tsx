@@ -39,6 +39,13 @@ export const SAGA_SPATIAL_NODES: readonly SagaSpatialNode[] = [
   { actId: "redemption-time", code: "C10", x: 456, y: 108, ring: 5, labelAlign: "end", scaleTag: { ru: "10D · Эоны", en: "10D · CCC", "zh-CN": "十维与共形循环" } },
 ];
 
+export const SAGA_SCALE_RINGS: readonly { r: number; label: string }[] = [
+  { r: 52, label: "1 AU" },
+  { r: 108, label: "4.2 ly" },
+  { r: 168, label: "130 ly" },
+  { r: 228, label: "10D · CCC" },
+];
+
 export function filterSagaActs(query: string, locale: Locale) {
   const q = query.trim().toLowerCase();
   if (!q) return OBSERVATORY_ACTS;
@@ -177,7 +184,7 @@ export function SagaMapOverlay() {
               onChange={(e) => setQuery(e.target.value)}
               placeholder={searchPlaceholder}
               aria-label={searchPlaceholder}
-              className="w-full rounded-lg border border-white/14 bg-white/5 py-2 pl-8 pr-8 text-[12.5px] text-ink-primary placeholder:text-[#9eb0c6] focus:border-cyan-bright/60 focus:outline-none"
+              className="w-full rounded-lg border border-white/14 bg-white/5 py-2 pl-8 pr-8 text-[12.5px] text-ink-primary placeholder:text-[#9eb0c6] focus:border-cyan-bright/60 focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan-bright/60"
             />
             <kbd
               aria-hidden="true"
@@ -253,17 +260,46 @@ export function SagaMapOverlay() {
               </defs>
               <rect width="560" height="340" fill="url(#sagaCoreGlow)" />
 
-              {/* Logarithmic concentric scale rings */}
-              {[52, 108, 168, 228].map((r, idx) => (
-                <circle
-                  key={r}
-                  cx="280"
-                  cy="176"
-                  r={r}
-                  fill="none"
-                  stroke={idx === 0 ? "rgba(245,158,11,0.22)" : "rgba(148,163,184,0.14)"}
-                  strokeDasharray={idx >= 2 ? "3 5" : undefined}
-                />
+              {/* Subtle astrolabe radial compass hairlines */}
+              {[0, 45, 90, 135].map((deg) => {
+                const rad = (deg * Math.PI) / 180;
+                const dx = Math.cos(rad) * 238;
+                const dy = Math.sin(rad) * 165;
+                return (
+                  <line
+                    key={deg}
+                    x1={280 - dx}
+                    y1={176 - dy}
+                    x2={280 + dx}
+                    y2={176 + dy}
+                    stroke="rgba(148,163,184,0.075)"
+                    strokeWidth="0.75"
+                  />
+                );
+              })}
+
+              {/* Logarithmic concentric scale rings + scale ticks */}
+              {SAGA_SCALE_RINGS.map(({ r, label }, idx) => (
+                <g key={r}>
+                  <circle
+                    cx="280"
+                    cy="176"
+                    r={r}
+                    fill="none"
+                    stroke={idx === 0 ? "rgba(245,158,11,0.26)" : "rgba(148,163,184,0.16)"}
+                    strokeDasharray={idx >= 2 ? "3 5" : undefined}
+                  />
+                  <text
+                    x={280 - r + 5}
+                    y={172}
+                    textAnchor="start"
+                    fill="rgba(148,163,184,0.56)"
+                    fontSize="9.5"
+                    className="font-mono-tabular select-none"
+                  >
+                    {label}
+                  </text>
+                </g>
               ))}
 
               {/* Subtle 10-act light-cone trajectory */}
@@ -285,7 +321,7 @@ export function SagaMapOverlay() {
                   <g
                     key={node.actId}
                     role="button"
-                    tabIndex={0}
+                    tabIndex={matchesFilter ? 0 : -1}
                     data-testid={`saga-node-${node.actId}`}
                     aria-label={`${actObj.index} ${actObj.shortNav[locale]}`}
                     aria-pressed={isFocused}

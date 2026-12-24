@@ -187,9 +187,9 @@ export class SolarSystemScene implements ISceneController {
           void main() {
             float r = length(vPosXZ);
             float t = clamp((r - 0.95) / (19.5 - 0.95), 0.0, 1.0);
-            float radialFade = smoothstep(0.0, 0.35, t) * pow(max(0.0, 1.0 - t), 2.8);
-            vec3 col = mix(vec3(0.76, 0.66, 0.52), vec3(0.36, 0.48, 0.68), t);
-            gl_FragColor = vec4(col, radialFade * 0.012);
+            float radialFade = smoothstep(0.0, 0.32, t) * pow(max(0.0, 1.0 - t), 2.8);
+            vec3 col = mix(vec3(0.88, 0.72, 0.50), vec3(0.32, 0.48, 0.76), t);
+            gl_FragColor = vec4(col, radialFade * 0.028);
           }
         `,
         transparent: true,

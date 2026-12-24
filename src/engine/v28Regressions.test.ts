@@ -15,7 +15,11 @@ describe("v28.0.0 Deep Cinematography & All-10-Acts Bug Purge", () => {
   });
 
   it("softens zodiacal ring and hides it on close-ups / presentation mode", () => {
-    expect(solarSrc).toContain("radialFade * 0.012");
+    const match = solarSrc.match(/radialFade\s*\*\s*([0-9.]+)/);
+    expect(match).not.toBeNull();
+    const alpha = Number(match?.[1]);
+    expect(alpha).toBeGreaterThan(0);
+    expect(alpha).toBeLessThanOrEqual(0.08);
     expect(solarSrc).toContain("this.zodiacalRing.visible = !state.presentationMode && camDistToSel > 1.8");
   });
 

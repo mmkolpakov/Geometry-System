@@ -49,18 +49,18 @@ export const MILKY_WAY_FRAGMENT = /* glsl */ `
         texture2D(uMilkyWayMap, vec2(uB, v)).rgb,
         wB
       );
-      // Soft smoothstep noise-floor roll-off prevents WebP dark-block artifacts while keeping deep space neutral black
+      // Soft smoothstep noise-floor roll-off prevents WebP dark-block artifacts while revealing Gaia Milky Way dust clouds
       float skyLum = dot(skyTex, vec3(0.2126, 0.7152, 0.0722));
-      float dustGate = smoothstep(0.022, 0.14, skyLum);
-      vec3 skyClean = max(skyTex - vec3(0.008, 0.011, 0.020), vec3(0.0)) * dustGate;
+      float dustGate = smoothstep(0.012, 0.11, skyLum);
+      vec3 skyClean = max(skyTex - vec3(0.006, 0.008, 0.014), vec3(0.0)) * dustGate;
       if (beta > 0.001) {
         vec3 dTint = doppler >= 1.0
           ? mix(vec3(1.0), vec3(0.72, 0.88, 1.38), clamp((doppler - 1.0) * 0.55, 0.0, 0.78))
           : mix(vec3(1.0), vec3(1.28, 0.62, 0.32), clamp((1.0 - doppler) * 0.95, 0.0, 0.78));
         skyClean *= dTint * clamp(pow(doppler, 0.75), 0.35, 1.85);
       }
-      vec3 deepBase = vec3(0.00018, 0.00018, 0.00020);
-      vec3 col = deepBase + skyClean * 0.54;
+      vec3 deepBase = vec3(0.0012, 0.0018, 0.0036);
+      vec3 col = deepBase + skyClean * 1.32 * vec3(0.95, 0.99, 1.14);
       gl_FragColor = vec4(col, 1.0);
       return;
     }
@@ -79,9 +79,9 @@ export const MILKY_WAY_FRAGMENT = /* glsl */ `
       float cloud = fbm(d * 3.2 + 4.1);
       float bulgeScatter = exp(-lat * lat * 48.0) * core;
 
-      vec3 sapphireArm = vec3(0.032, 0.035, 0.042);
-      vec3 bulgeGold = vec3(0.14, 0.088, 0.044);
-      vec3 bulgeRose = vec3(0.085, 0.042, 0.056);
+      vec3 sapphireArm = vec3(0.052, 0.064, 0.092);
+      vec3 bulgeGold = vec3(0.18, 0.115, 0.056);
+      vec3 bulgeRose = vec3(0.11, 0.055, 0.072);
 
       col += sapphireArm * band * (0.42 + 0.68 * cloud + 0.35 * starCloud);
       col += mix(bulgeGold, bulgeRose, 0.32) * (core * 0.75 + bulgeScatter * 0.55);
