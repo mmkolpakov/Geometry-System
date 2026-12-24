@@ -81,6 +81,16 @@ describe("v36.28 Mobile Dual-Body Earth-Moon Framing & Deep-Space Gaia Cinema Sk
     const earthHalfWidthPx = (0.145 / halfWorldWidth) * 180;
     expect(earthHalfWidthPx).toBeLessThan(155);
     expect(captured!.target.y).toBeLessThan(scene.camera.target[1]);
+
+    // Verify camera-right dual-body lateral shift (+0.085 along forward x up) so Moon also stays inside 360px
+    const fwdX = scene.camera.target[0] - scene.camera.pos[0];
+    const fwdZ = scene.camera.target[2] - scene.camera.pos[2];
+    const hLen = Math.hypot(fwdX, fwdZ);
+    const rightX = -fwdZ / hLen;
+    const rightZ = fwdX / hLen;
+    const dx = captured!.target.x - scene.camera.target[0];
+    const dz = captured!.target.z - scene.camera.target[2];
+    expect(dx * rightX + dz * rightZ).toBeCloseTo(0.085, 4);
   });
 
   it("reveals photographic Gaia DR2 galactic dust and sculpted continental contrast cleanly", () => {

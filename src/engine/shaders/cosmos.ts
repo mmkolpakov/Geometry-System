@@ -390,9 +390,12 @@ export const CURVATURE_SURFACE_FRAGMENT = /* glsl */ `
     vec3 n = safeNormalize(vNormal, vec3(0.0, 1.0, 0.0));
     if (!gl_FrontFacing) n = -n;
     vec3 v = safeNormalize(vViewDir, vec3(0.0, 0.0, 1.0));
-    float key = 0.36 + 0.64 * max(0.0, dot(n, normalize(vec3(0.4, 0.85, 0.5))));
+    vec3 lightDir = normalize(vec3(0.4, 0.85, 0.5));
+    float key = 0.28 + 0.72 * max(0.0, dot(n, lightDir));
     float ndv = clamp(dot(n, v), 0.0, 1.0);
-    float fresnel = safePow(1.0 - ndv, 2.5);
+    float fresnel = safePow(1.0 - ndv, 2.6);
+    vec3 halfVec = safeNormalize(lightDir + v, n);
+    float glassSpec = safePow(max(0.0, dot(n, halfVec)), 36.0) * 0.22;
 
     // Polar UV grid: fade azimuth lines smoothly at north AND spherical south pole (when K -> +1)
     float radLines = 12.0;
@@ -409,9 +412,10 @@ export const CURVATURE_SURFACE_FRAGMENT = /* glsl */ `
     float line = max(rLine, azLine);
     float majorR = 1.0 - min(abs(fract(vUv.y * 4.0 - 0.5) - 0.5) / max(fwidth(vUv.y * 4.0), 1e-4), 1.0);
 
-    // Constant obsidian-slate geometry palette across ALL curvatures (does not shift hue with K)
-    vec3 surfCol = vec3(0.022, 0.038, 0.072);
-    vec3 lineCol = vec3(0.44, 0.86, 1.04);
+    // Smoked-glass obsidian-indigo manifold palette with restrained coordinate hairlines & champagne-sapphire rim
+    vec3 surfCol = vec3(0.012, 0.022, 0.048);
+    vec3 lineCol = vec3(0.42, 0.76, 0.98);
+    vec3 rimCol = mix(vec3(0.32, 0.68, 1.05), vec3(0.92, 0.74, 0.44), 0.38);
 
     if (uGwActive > 0.5) {
       vec3 gwNeg = vec3(0.04, 0.14, 0.26);
@@ -419,8 +423,11 @@ export const CURVATURE_SURFACE_FRAGMENT = /* glsl */ `
       surfCol = mix(gwNeg, gwPos, smoothstep(-0.18, 0.18, vHeight));
     }
 
-    vec3 col = surfCol * key + lineCol * (line * 0.94 + majorR * 0.48 + fresnel * 0.32);
-    gl_FragColor = vec4(col, 0.92);
+    vec3 col = surfCol * key
+      + vec3(0.76, 0.86, 1.0) * glassSpec
+      + lineCol * (line * 0.34 + majorR * 0.56)
+      + rimCol * (fresnel * 0.58);
+    gl_FragColor = vec4(col, 0.94);
   }
 `;
 

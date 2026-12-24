@@ -249,7 +249,7 @@ export function TomokoNarratorPanel() {
                 className={`inline-flex min-h-[32px] max-w-full items-center gap-1 rounded-lg border px-2.5 py-1 text-left text-[12px] font-medium transition ${
                   selected
                     ? "border-amber/65 bg-amber/18 text-amber-bright"
-                    : "border-white/14 bg-white/5 text-[#d5e0ee] hover:border-cyan/45 hover:text-white"
+                    : "border-white/14 bg-white/5 text-[#d5e0ee] hover:border-[#e8cfa0]/45 hover:text-white"
                 }`}
               >
                 <span className="truncate">{hint.label[locale]}</span>
@@ -280,7 +280,7 @@ export function TomokoNarratorPanel() {
               <p className="text-[13px] leading-relaxed text-[#edf2f7]">
                 {currentAct.l1.copy[locale]}
               </p>
-              <p className="border-l-2 border-cyan/60 pl-3 py-0.5 text-[13px] leading-relaxed text-[#9ce3ff]">
+              <p className="border-l-2 border-[#e8cfa0]/55 pl-3 py-0.5 text-[13px] leading-relaxed text-[#f1ddb6]">
                 {currentAct.l1.tryAction[locale]}
               </p>
             </>
@@ -325,7 +325,7 @@ export function TomokoNarratorPanel() {
                           href={cit.url}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="inline-flex items-baseline gap-1 text-cyan transition hover:text-cyan-bright hover:underline"
+                          className="inline-flex items-baseline gap-1 text-[#e8cfa0] transition hover:text-[#f6e7c6] hover:underline"
                         >
                           <ExternalLink
                             size={11}
@@ -355,12 +355,12 @@ export function TomokoNarratorPanel() {
             aria-controls="observatory-inspector"
             aria-label={consoleLabel}
             title={`${consoleLabel} (C)`}
-            className="obs-touch-target inline-flex min-h-[34px] items-center gap-1.5 rounded-md border border-cyan-bright/35 px-2.5 py-1 text-[12px] text-cyan-bright transition hover:border-cyan-bright hover:text-white"
+            className="obs-touch-target inline-flex min-h-[34px] items-center gap-1.5 rounded-md border border-[#e8cfa0]/35 bg-[#e8cfa0]/8 px-2.5 py-1 text-[12px] text-[#f1ddb6] transition hover:border-[#e8cfa0]/70 hover:text-white"
           >
             <SlidersHorizontal size={12} aria-hidden="true" className="hidden shrink-0 md:inline" />
             <span aria-hidden="true" className="md:hidden">⌃</span>
             <span>{consoleLabel}</span>
-            <kbd className="hidden rounded border border-cyan-bright/30 bg-cyan/10 px-1 font-mono-tabular text-[11px] leading-tight text-cyan-bright md:inline">
+            <kbd className="hidden rounded border border-[#e8cfa0]/30 bg-[#e8cfa0]/10 px-1 font-mono-tabular text-[11px] leading-tight text-[#e8cfa0] md:inline">
               C
             </kbd>
           </button>
