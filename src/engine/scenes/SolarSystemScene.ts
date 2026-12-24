@@ -135,7 +135,7 @@ export class SolarSystemScene implements ISceneController {
   constructor(ctx: EngineContext) {
     const { assets } = ctx;
 
-    this.primaryLight = new THREE.PointLight("#ffeed4", 2.75, 0, 0.34);
+    this.primaryLight = new THREE.PointLight("#ffeed4", 3.0, 0, 0.34);
     this.group.add(this.primaryLight);
     this.group.add(this.solarRoot);
     this.group.add(this.exoRoot);
@@ -269,7 +269,7 @@ export class SolarSystemScene implements ISceneController {
       this.exoRoot.visible = false;
       this.primaryLight.position.set(0, 0, 0);
       this.primaryLight.color.set("#ffeed4");
-      this.primaryLight.intensity = 2.75;
+      this.primaryLight.intensity = 3.0;
       this.planets.setOrbitsVisible(effectiveOrbits, showSecondary, showComets);
       this.satellites.setOrbitsVisible(showSecondary);
       this.lastSolarYears = Number.NaN;
@@ -279,7 +279,7 @@ export class SolarSystemScene implements ISceneController {
       const renderer = new PresetStarSystemRenderer(this.exoRoot, this.ctx, nextPreset);
       const [lr, lg, lb] = renderer.primaryStarLinearRgb;
       this.primaryLight.color.setRGB(lr, lg, lb);
-      this.primaryLight.intensity = 2.85;
+      this.primaryLight.intensity = 3.0;
       renderer.setOrbitsVisible(effectiveOrbits);
       renderer.applyScale(state.solarPhysicalScale);
       this.localExoYears = 0;

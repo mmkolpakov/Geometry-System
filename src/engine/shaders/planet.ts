@@ -123,7 +123,7 @@ export const MOON_SURFACE_FRAGMENT = /* glsl */ `
     float ls = ndl > 0.0 ? (2.0 * ndl) / (ndl + max(0.08, ndv)) : 0.0;
     float shoe = hapkeOppositionSurge(dot(L, V), 0.62, 0.085);
     float regolithLit = mix(ndl, ls, 0.52) * (1.0 + 0.36 * shoe);
-    vec3 directCol = albedo * regolithLit * sunVis * 1.14;
+    vec3 directCol = albedo * regolithLit * sunVis * 1.22;
 
     // Rayleigh-scattered copper-red Blood Moon refraction glow inside Earth's umbra
     vec3 bloodGlow = vec3(0.0);
@@ -146,7 +146,7 @@ export const MOON_SURFACE_FRAGMENT = /* glsl */ `
     float planetHemi = smoothstep(-0.12, 0.75, dot(N, B));
     vec3 shineCol = albedo * uPlanetshineColor * uPlanetshineStrength * max(0.04, lambertPhase) * planetHemi;
 
-    vec3 col = albedo * 0.012 + directCol + bloodGlow + shineCol;
+    vec3 col = albedo * 0.006 + directCol + bloodGlow + shineCol;
     gl_FragColor = vec4(col, 1.0);
   }
 `;
@@ -716,7 +716,7 @@ export const SATURN_RING_FRAGMENT = /* glsl */ `
     float forwardDust = (1.0 - ringAlpha * 0.45) * 0.36 * safePow(max(0.0, -phaseCos), 6.0);
     float saturnShine = max(0.0, dot(safeNormalize(oc, vec3(1.0, 0.0, 0.0)), L)) * (1.0 - vUv.x * 0.55);
 
-    vec3 directCol = tex.rgb * microRing * (backScatter + forwardDust) * planetLit * 1.12;
+    vec3 directCol = tex.rgb * microRing * (backScatter + forwardDust) * planetLit * 1.30;
     vec3 shadowBounce = tex.rgb * vec3(0.06, 0.055, 0.04) + vec3(0.18, 0.13, 0.075) * tex.rgb * saturnShine * (1.0 - planetLit * 0.65);
     gl_FragColor = vec4(directCol + shadowBounce, ringAlpha);
   }

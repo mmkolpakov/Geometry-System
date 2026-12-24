@@ -302,8 +302,14 @@
     margin-top: -5.5px;
     border-radius: 999px;
     background: var(--color-amber);
-    border: 2px solid var(--color-canvas);
+    border: 2px solid #090d14;
     cursor: pointer;
+    transition: transform 140ms ease, box-shadow 140ms ease;
+  }
+
+  .obs-slider:hover::-webkit-slider-thumb {
+    transform: scale(1.12);
+    box-shadow: 0 0 0 3px rgba(226, 178, 92, 0.16);
   }
 
   .obs-slider::-moz-range-thumb {
@@ -311,8 +317,14 @@
     height: 16px;
     border-radius: 999px;
     background: var(--color-amber);
-    border: 2px solid var(--color-canvas);
+    border: 2px solid #090d14;
     cursor: pointer;
+    transition: transform 140ms ease, box-shadow 140ms ease;
+  }
+
+  .obs-slider:hover::-moz-range-thumb {
+    transform: scale(1.12);
+    box-shadow: 0 0 0 3px rgba(226, 178, 92, 0.16);
   }
 
   @media (pointer: coarse), (max-width: 767px) {

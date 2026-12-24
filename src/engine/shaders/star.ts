@@ -60,10 +60,12 @@ export const GAIA_STAR_FRAGMENT = /* glsl */ `
     vec2 p = gl_PointCoord * 2.0 - 1.0;
     float r2 = dot(p, p);
     if (r2 > 1.0) discard;
+    float r = sqrt(r2);
+    float gaussian = exp(-10.5 * r2);
     // Moffat-Airy PSF: sharp diffraction-limited Gaussian core + power-law optical halo
     float core = exp(-28.0 * r2);
     float halo = pow(1.0 + 8.0 * r2, -2.5);
-    float edgeTaper = 1.0 - smoothstep(0.72, 1.0, r2);
+    float edgeTaper = 1.0 - smoothstep(0.55, 1.0, r);
     // JWST 6-spike hexagonal Fraunhofer diffraction PSF (0 deg, 60 deg, 120 deg axes)
     vec2 a60 = vec2(0.5, 0.8660254);
     vec2 a120 = vec2(-0.5, 0.8660254);
@@ -71,7 +73,7 @@ export const GAIA_STAR_FRAGMENT = /* glsl */ `
     float s60 = exp(-abs(dot(p, vec2(-a60.y, a60.x))) * 18.0) * exp(-abs(dot(p, a60)) * 3.8);
     float s120 = exp(-abs(dot(p, vec2(-a120.y, a120.x))) * 18.0) * exp(-abs(dot(p, a120)) * 3.8);
     float diffraction = (s0 + s60 + s120) * 0.125 * vSpikeGain;
-    float intensity = (0.86 * core + 0.14 * halo + diffraction) * edgeTaper;
+    float intensity = (0.72 * gaussian + 0.20 * core + 0.08 * halo + diffraction) * edgeTaper;
 
     vec3 starTint = vColor;
     if (abs(vDoppler - 1.0) > 0.015) {
@@ -184,7 +186,7 @@ export const STAR_SURFACE_FRAGMENT = /* glsl */ `
     // Separate physical T_eff from display chromaticity: G/K stars render rich golden-orange without white washout
     float oneMinusMu = 1.0 - mu;
     // Eddington-style photospheric limb darkening with a stronger amber falloff at the edge.
-    float limb = pow(0.10 + 0.90 * mu, 1.05);
+    float limb = pow(0.08 + 0.92 * mu, 1.12);
     float granule = mix(0.54, 1.28, granuleDome) * (0.84 + 0.28 * intergranular);
 
     vec3 spec = clamp(uColor, vec3(0.04), vec3(1.0));
@@ -263,8 +265,8 @@ export const STAR_CORONA_SHELL_FRAGMENT = /* glsl */ `
   void main() {
     float ndv = clamp(abs(dot(safeNormalize(vNormal, vec3(0.0, 0.0, 1.0)), safeNormalize(vViewDir, vec3(0.0, 0.0, 1.0)))), 0.0, 1.0);
     // Soft photographic K-corona falloff (eliminates concentric outer-shell ring edge)
-    float outerFade = smoothstep(0.0, 0.76, ndv);
-    float band = safePow(outerFade, 2.6) * safePow(clamp(1.0 - smoothstep(0.24, 0.94, ndv), 0.0, 1.0), 2.4);
+    float outerFade = smoothstep(0.0, 0.90, ndv);
+    float band = safePow(outerFade, 2.2) * safePow(clamp(1.0 - smoothstep(0.18, 0.98, ndv), 0.0, 1.0), 2.8);
     // Radial dipole helmet streamers near solar equator & polar plumes (SOHO/LASCO white-light K-corona)
     float phi = atan(vLocalPos.z, vLocalPos.x);
     float lat = abs(vLocalPos.y);
@@ -315,20 +317,19 @@ export const WAVE_SHELL_FRAGMENT = /* glsl */ `
 
   void main() {
     float camDist = length(cameraPosition - vWorldPos);
-    float nearCamFade = smoothstep(2.8, 9.5, camDist);
+    float nearCamFade = smoothstep(0.6, 3.2, camDist);
     float ndv = clamp(abs(dot(safeNormalize(vNormal, vec3(0.0, 0.0, 1.0)), safeNormalize(vViewDir, vec3(0.0, 0.0, 1.0)))), 0.0, 1.0);
     // Razor-thin grazing-angle electromagnetic wavefront: keeps interior deep space pitch-black
-    float rim = exp(-19.0 * ndv);
-    float bandPhase = 68.0 * ndv - uTime * 2.4;
-    float bandAa = 1.0 - smoothstep(0.6, 2.4, fwidth(68.0 * ndv));
+    float rim = safePow(1.0 - ndv, 4.2);
+    float bandPhase = 92.0 * (1.0 - ndv) - uTime * 2.4;
+    float bandAa = 1.0 - smoothstep(0.6, 2.4, fwidth(92.0 * (1.0 - ndv)));
     float bands = mix(1.0, 0.76 + 0.24 * cos(bandPhase), bandAa);
-    float fresnel = safePow(1.0 - ndv, 9.0);
-    float alpha = min(0.24, (rim * bands * 0.52 + fresnel * 0.16) * uOpacity) * nearCamFade;
+    float alpha = min(0.24, rim * bands * 0.58 * uOpacity) * nearCamFade;
     if (!gl_FrontFacing) alpha *= 0.14;
     if (alpha < 0.004) discard;
     vec3 cyanWave = vec3(0.24, 0.72, 1.02);
     vec3 amberWave = vec3(1.42, 0.68, 0.16);
-    vec3 causticTint = mix(cyanWave, amberWave, clamp(rim * 0.82 + fresnel * 0.28, 0.0, 1.0));
+    vec3 causticTint = mix(cyanWave, amberWave, clamp(rim * 0.92, 0.0, 1.0));
     causticTint = mix(causticTint, uColor, 0.14);
     gl_FragColor = vec4(causticTint * (0.92 + 0.72 * rim), alpha);
   }

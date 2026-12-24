@@ -1,8 +1,8 @@
-# Ephemeris v36.6.0 — UX/UI Contract Matrix
+# Ephemeris v36.7.0 — UX/UI Contract Matrix
 
 Authoritative specification for HUD hierarchy, unified global controls, dual-audience clarity (Grade 8 intuition + MIPT/MIT quantitative rigor), localization, and responsive layout across all 10 acts.
 
-Release v36.6.0 keeps the v36.5.0 visual contracts and closes the four blind-matrix blockers. Tomoko and the Controls deck now preserve the final visible item above the footer, with a visible thin scroll cue and breathing room for overflow. Act 01 shows orbital paths by default and applies a pulled-back, lowered portrait frame on narrow mobile screens. Act 04 adds the localized Droplet probe label, a layered Jupiter limb halo, quieter distant drives, and a sharper chrome silhouette. Act 09 adds two atmospheric distant ridge layers and a softened golden-hour terrain fade at the Pocket 647 horizon.
+Release v36.7.0 keeps the v36.6.0 visual contracts and adds bespoke console hardware styling. The Act 01 star-system selector uses a custom museum-chrome shell with an aligned Lucide chevron and no native operating-system arrow. Range controls use a 16px amber instrument dial with a dark inset border and hover scale. The third Act 01 story beat is labelled “Бункеры у Юпитера” in Russian, “Jupiter Bunkers” in English, and “木星掩体城” in Simplified Chinese. The Act 01 light pulse is a thin additive Fresnel wavefront, the Waterdrop opens above Jupiter’s sunlit limb, and the solar overview uses stronger radial shading with a brighter Saturn ring.
 
 ## 1. Global HUD Ownership & Layout Architecture
 

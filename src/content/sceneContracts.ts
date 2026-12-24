@@ -63,7 +63,7 @@ export const SCENE_CONTRACTS: Record<ActId, SceneContract> = {
       },
       {
         id: "bunker-jupiter",
-        label: { ru: "Эра Бункеров", en: "Bunker Era (Jupiter)", "zh-CN": "掩体纪元（木星）" },
+        label: { ru: "Бункеры у Юпитера", en: "Jupiter Bunkers", "zh-CN": "木星掩体城" },
         query: "?lang=ru&act=red-coast&depth=L2&era=bunker-era",
         focus: "Jovian gas-giant shadow Bunker Cities",
       },

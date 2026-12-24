@@ -322,7 +322,9 @@ export function buildDoomsdaySweep(
   pools: readonly THREE.Vector3[][],
   classes: readonly number[],
 ) {
-  const sweepWaypoints = [new THREE.Vector3(-4.1, -0.65, 1.2)];
+  // Establish the Waterdrop in open black sky above Jupiter's projected limb.
+  // The path remains clear of the planet while preserving the exact fleet sweep.
+  const sweepWaypoints = [new THREE.Vector3(-4.1, 2.55, 1.2)];
   const sweepTargets: SweepTarget[] = [];
   function visit(pool: SweepTarget["pool"], index: number, pos: THREE.Vector3) {
     sweepTargets.push({ pool, index, waypoint: sweepWaypoints.length });

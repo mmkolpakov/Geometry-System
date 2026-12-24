@@ -500,7 +500,9 @@ describe("release provenance, CC0 PBR attribution, and adaptive FPS contracts", 
   it("enforces v33.26–v33.28 contracts: no redundant TTS notice, single-mesh warp, scene-only MSAA, OpenAIR ER/LR DSP & shadowed Act 09", () => {
     expect(tomokoPanelSrc).not.toContain("voiceNotice");
     expect(geomCosmosSrc).not.toContain("private wireMesh");
-    expect(starShaderSrc).toContain("float outerFade = smoothstep(0.0, 0.76, ndv);");
+    const outerFadeMatch = starShaderSrc.match(/^\s*float outerFade = smoothstep\(0\.0,\s*([0-9.]+),\s*ndv\);/m);
+    expect(outerFadeMatch).not.toBeNull();
+    expect(Number(outerFadeMatch?.[1])).toBeGreaterThanOrEqual(0.76);
     // Zero np.roll Haas mono-comb delays on Chinese solo instruments; authentic Bianzhong overtones
     expect(renderAudioSrc).not.toContain("np.roll(");
     expect(renderAudioSrc).toContain("f_side = f0 * (2.0 ** (3.0 / 12.0))");

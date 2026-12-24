@@ -1,4 +1,4 @@
-import { Radio } from "lucide-react";
+import { ChevronDown, Radio } from "lucide-react";
 import { useMemo, useState } from "react";
 import { useShallow } from "zustand/react/shallow";
 import { UI_STRINGS } from "../../content/uiStrings";
@@ -280,19 +280,25 @@ export function RedCoastControls({
       {/* Star System Preset Selector */}
       <div className="space-y-1">
         <div className="text-xs text-ink-secondary">{ui.starSystemPresetLabel}</div>
-        <select
-          aria-label={ui.starSystemPresetLabel}
-          data-testid="star-system-select"
-          value={activePreset.id}
-          onChange={(e) => setActiveStarSystem(e.target.value)}
-          className="w-full min-w-0 truncate cursor-pointer rounded-lg border border-white/12 bg-inset px-2.5 py-1.5 text-base font-medium text-ink-primary md:text-xs"
-        >
-          {starSystemOptions.map((opt) => (
-            <option key={opt.id} value={opt.id} className="bg-surface">
-              {opt.label}
-            </option>
-          ))}
-        </select>
+        <div className="relative">
+          <select
+            aria-label={ui.starSystemPresetLabel}
+            data-testid="star-system-select"
+            value={activePreset.id}
+            onChange={(e) => setActiveStarSystem(e.target.value)}
+            className="w-full min-w-0 truncate cursor-pointer appearance-none rounded-lg border border-white/12 bg-inset px-2.5 py-1.5 pr-8 text-base font-medium text-ink-primary md:text-xs"
+          >
+            {starSystemOptions.map((opt) => (
+              <option key={opt.id} value={opt.id} className="bg-surface">
+                {opt.label}
+              </option>
+            ))}
+          </select>
+          <ChevronDown
+            aria-hidden="true"
+            className="pointer-events-none absolute right-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-secondary"
+          />
+        </div>
         {!isCanonicalSolar && activePreset.stars[0] && (
           <div
             data-testid="exo-system-meta"
