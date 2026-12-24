@@ -61,6 +61,13 @@ function evaluatePotentialY(
   return -2.35 * (2 / (1 + Math.exp(-2 * scaled)) - 1);
 }
 
+export const TRIPLE_STAR_VISUAL_MULT = 1.42;
+export const TRISOLARIS_VISUAL_MULT = 1.55;
+
+export function tripleBodyScale(kind: string, visualRadius: number): number {
+  return visualRadius * (kind === "star" ? TRIPLE_STAR_VISUAL_MULT : TRISOLARIS_VISUAL_MULT);
+}
+
 export class TripleSunsScene implements ISceneController {
   readonly actId = "three-suns" as const;
   readonly group = new THREE.Group();
@@ -115,7 +122,7 @@ export class TripleSunsScene implements ISceneController {
             metalness: 0.04,
           });
       const mesh = new THREE.Mesh(unitSphere, mat);
-      const starScale = b.kind === "star" ? b.visualRadius * 1.18 : b.visualRadius;
+      const starScale = tripleBodyScale(b.kind, b.visualRadius);
       mesh.scale.setScalar(starScale);
 
       let corona: THREE.Sprite | null = null;
@@ -123,11 +130,11 @@ export class TripleSunsScene implements ISceneController {
       let prominences: THREE.Object3D | null = null;
       let ptLight: THREE.PointLight | null = null;
       if (isStar) {
-        corona = ctx.createCoronaSprite(b.tempK, 5.4, 0.85);
-        coronaShell = ctx.createCoronaShell(b.tempK, 1.72);
-        prominences = createBatchedProminenceLoops(b.tempK, ctx.uGlobalTime, 4);
+        corona = ctx.createCoronaSprite(b.tempK, 6.2, 0.92);
+        coronaShell = ctx.createCoronaShell(b.tempK, 1.92);
+        prominences = createBatchedProminenceLoops(b.tempK, ctx.uGlobalTime, 5);
         mesh.add(corona, coronaShell, prominences);
-        ptLight = new THREE.PointLight(new THREE.Color(lr, lg, lb), 3.0, 42, 0.42);
+        ptLight = new THREE.PointLight(new THREE.Color(lr, lg, lb), 3.4, 46, 0.42);
         mesh.add(ptLight);
         if (mat instanceof THREE.ShaderMaterial) {
           mat.uniforms.uTime = { value: i * 1.9 };
@@ -144,14 +151,14 @@ export class TripleSunsScene implements ISceneController {
               value: [new THREE.Color(1, 0.9, 0.7), new THREE.Color(1, 0.7, 0.5), new THREE.Color(0.8, 0.9, 1)],
             },
             uSunPower: { value: [1.0, 1.0, 1.0] },
-            uIntensity: { value: 1.35 },
+            uIntensity: { value: 1.85 },
           },
           transparent: true,
           depthWrite: false,
           side: THREE.FrontSide,
           blending: THREE.AdditiveBlending,
         });
-        mesh.add(new THREE.Mesh(new THREE.SphereGeometry(1.16, 24, 16), this.planetAtmoMat));
+        mesh.add(new THREE.Mesh(new THREE.SphereGeometry(1.18, 24, 16), this.planetAtmoMat));
       }
       this.group.add(mesh);
       this.tripleMeshes.push(mesh);
@@ -169,9 +176,7 @@ export class TripleSunsScene implements ISceneController {
           opacity: 0.52,
         }),
       );
-      ghost.scale.setScalar(
-        (b.kind === "star" ? b.visualRadius * 1.18 : b.visualRadius) * 1.08,
-      );
+      ghost.scale.setScalar(tripleBodyScale(b.kind, b.visualRadius) * 1.08);
       ghost.visible = false;
       this.group.add(ghost);
       this.tripleGhostMeshes.push(ghost);
@@ -193,7 +198,7 @@ export class TripleSunsScene implements ISceneController {
           color: 0xffffff,
           vertexColors: true,
           transparent: true,
-          opacity: isStar ? 0.56 : 0.62,
+          opacity: isStar ? 0.72 : 0.78,
         }),
       );
       this.group.add(line);
@@ -425,7 +430,7 @@ export class TripleSunsScene implements ISceneController {
       const rz = b.pos[2] - comZ;
       const mesh = this.tripleMeshes[i];
       mesh.position.set(rx, ry, rz);
-      const starScale = b.kind === "star" ? b.visualRadius * 1.18 : b.visualRadius;
+      const starScale = tripleBodyScale(b.kind, b.visualRadius);
       mesh.scale.setScalar(starScale);
       if (b.kind === "planet") {
         mesh.rotation.y = sim.time * TRISOLARIS_SPIN_RAD_PER_UNIT;
@@ -507,9 +512,7 @@ export class TripleSunsScene implements ISceneController {
         const grz = ghosts[i].pos[2] - comZ;
         gMesh.visible = true;
         gTrail.line.visible = true;
-        gMesh.scale.setScalar(
-          (b.kind === "star" ? b.visualRadius * 1.18 : b.visualRadius) * 1.08,
-        );
+        gMesh.scale.setScalar(tripleBodyScale(b.kind, b.visualRadius) * 1.08);
         gMesh.position.set(grx, gry, grz);
         if (advanced) {
           this.appendTrailPoint(gTrail, grx, gry, grz);

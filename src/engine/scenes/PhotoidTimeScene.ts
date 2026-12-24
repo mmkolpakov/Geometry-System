@@ -139,14 +139,14 @@ export class PhotoidTimeScene implements ISceneController {
     this.starRoot.position.set(0, 0, 0);
     this.group.add(this.starRoot);
 
-    this.starCorona = ctx.createCoronaSprite(ASTRO.SOLAR_TEFF_K, 3.6, 0.56);
-    this.starCoronaShell = ctx.createCoronaShell(ASTRO.SOLAR_TEFF_K, 0.62 * 1.48);
+    this.starCorona = ctx.createCoronaSprite(ASTRO.SOLAR_TEFF_K, 2.55, 0.44);
+    this.starCoronaShell = ctx.createCoronaShell(ASTRO.SOLAR_TEFF_K, 0.62 * 1.62);
     this.starMat = ctx.createStarMaterial(ASTRO.SOLAR_TEFF_K);
     this.starMesh = new THREE.Mesh(
       new THREE.SphereGeometry(0.62, 48, 30),
       this.starMat,
     );
-    this.starProminences = createBatchedProminenceLoops(ASTRO.SOLAR_TEFF_K, ctx.uGlobalTime, 6);
+    this.starProminences = createBatchedProminenceLoops(ASTRO.SOLAR_TEFF_K, ctx.uGlobalTime, 8);
     this.starProminences.scale.setScalar(0.62);
     this.starMesh.add(
       this.starCorona,
@@ -348,6 +348,25 @@ export class PhotoidTimeScene implements ISceneController {
     );
     this.wakeCone.rotation.z = -Math.PI / 2;
     this.wakeCone.position.x = -1.4;
+    // Outer translucent Cherenkov Mach bow-shock envelope inherits wakeCone beamWidth scaling & disposal cleanly
+    const wakeEnvelope = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.012, 0.34, 3.2, 24, 1, true),
+      new THREE.ShaderMaterial({
+        vertexShader: MACH_WAKE_VERTEX,
+        fragmentShader: MACH_WAKE_FRAGMENT,
+        uniforms: {
+          uTime: ctx.uGlobalTime,
+          uColor: { value: new THREE.Color(0.85, 2.2, 6.4) },
+          uOpacity: { value: 0.42 },
+        },
+        transparent: true,
+        side: THREE.DoubleSide,
+        depthWrite: false,
+        blending: THREE.AdditiveBlending,
+      }),
+    );
+    wakeEnvelope.position.y = -0.15;
+    this.wakeCone.add(wakeEnvelope);
     this.photoidGroup.add(core, this.wakeCone);
     this.starRoot.add(this.photoidGroup);
 
