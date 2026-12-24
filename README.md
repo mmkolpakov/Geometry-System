@@ -1,6 +1,6 @@
 # EPHEMERIS · ЭФЕМЕРИДЫ · 星历
 
-**English** · [Русский](README.ru.md) · [简体中文](README.zh-CN.md) · **Release `v36.15.0`**
+**English** · [Русский](README.ru.md) · [简体中文](README.zh-CN.md) · **Release `v36.16.0`**
 
 Interactive 3D astrophysics observatory built around Liu Cixin's *Remembrance of Earth's Past* trilogy (*The Three-Body Problem*, *The Dark Forest*, *Death's End*) and Baoshu's authorized sequel *The Redemption of Time*. Explore real planetary ephemerides, gravitational chaos, relativistic astrophysics, and cosmology in one browser scene (EN / RU / 中文).
 
@@ -9,7 +9,7 @@ Interactive 3D astrophysics observatory built around Liu Cixin's *Remembrance of
 ![Act 01 — Solar System & Light Speed](docs/images/red-coast-l1.png)
 
 <details>
-<summary>Showcase gallery — all 10 scenes, Tomoko narrator &amp; mobile layout (v36.15.0)</summary>
+<summary>Showcase gallery — all 10 scenes, Tomoko narrator &amp; mobile layout (v36.16.0)</summary>
 
 - **Act 02 — Three-Body Chaos:** ![Three Suns Chaos](docs/images/three-suns-l3.png)
 - **Act 03 — Trisolaris Horizon:** ![Trisolaris Surface Sky](docs/images/surface-sky.png)

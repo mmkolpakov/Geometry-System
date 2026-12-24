@@ -676,4 +676,45 @@ test.describe("Ephemeris v33.16.0 DOM uniqueness gates", () => {
     await page.getByTestId("fps-meter-toggle").click();
     await expect(page.getByTestId("fps-meter-pill")).toHaveCount(0);
   });
+
+  test("verifies v36.16.0 3-pane Spatial Saga Atlas search, focus, and warm-gold CTA navigation", async ({
+    page,
+  }) => {
+    test.setTimeout(90_000);
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto("/?lang=ru&act=red-coast&depth=L1");
+
+    await page.getByTestId("saga-map-button").click();
+    const atlas = page.getByTestId("saga-map-overlay");
+    await expect(atlas).toBeVisible();
+
+    // Interactive SVG map must expose chapter buttons to assistive tech (role=group, not role=img)
+    // and sync DOM keyboard focus to a visible focus/selection state (WCAG 2.4.7).
+    const mapSvg = atlas.locator("svg[role='group']");
+    await expect(mapSvg).toBeVisible();
+    const threeSunsNode = page.getByTestId("saga-node-three-suns");
+    await threeSunsNode.focus();
+    await expect(threeSunsNode).toBeFocused();
+    await expect(threeSunsNode).toHaveAttribute("aria-pressed", "true");
+    await expect(threeSunsNode.locator("circle")).toHaveCount(2);
+
+    const search = page.getByTestId("saga-map-search");
+    await expect(search).toBeVisible();
+    await page.keyboard.press("/");
+    await expect(search).toBeFocused();
+
+    await search.fill("J04");
+    const dropletRow = page.getByTestId("saga-row-droplet-qcd");
+    await expect(dropletRow).toBeVisible();
+    await expect(page.getByTestId("saga-row-red-coast")).toHaveCount(0);
+
+    await dropletRow.click();
+    await expect(dropletRow).toHaveAttribute("aria-selected", "true");
+    const cta = page.getByTestId("saga-map-open-cta");
+    await expect(cta).toBeVisible();
+    await cta.click();
+
+    await expect(atlas).toBeHidden();
+    await expect(page.getByTestId("saga-map-button")).toContainText("04/10");
+  });
 });

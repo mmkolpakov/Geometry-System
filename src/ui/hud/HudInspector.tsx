@@ -1,4 +1,4 @@
-import { Minimize2 } from "lucide-react";
+import { X } from "lucide-react";
 import { useEffect, useMemo, useRef } from "react";
 import { useShallow } from "zustand/react/shallow";
 import { OBSERVATORY_ACTS } from "../../content/acts";
@@ -129,7 +129,7 @@ export function HudInspector({
       data-hud-role="inspector"
       data-testid="observatory-inspector"
       aria-label={tomokoUi.controlsHeading}
-      className="obs-panel pointer-events-auto flex max-h-[46dvh] w-full min-w-0 max-w-full flex-col overflow-hidden rounded-[2px] border-cyan-bright/25 p-3 text-ink-primary focus:outline-none focus-visible:ring-1 focus-visible:ring-amber/60 md:max-h-full md:w-[356px]"
+      className="obs-panel pointer-events-auto flex max-h-[46dvh] w-full min-w-0 max-w-full flex-col overflow-hidden rounded-[2px] border-cyan-bright/25 p-3.5 text-ink-primary focus:outline-none focus-visible:ring-1 focus-visible:ring-amber/60 md:max-h-full md:w-[348px]"
     >
       {/* Control Deck Header */}
       <div className="flex shrink-0 items-start justify-between gap-2">
@@ -208,9 +208,9 @@ export function HudInspector({
           onClick={toggleHudCollapsed}
           title={ui.hidePanel}
           aria-label={ui.hidePanel}
-          className="obs-touch-target flex shrink-0 items-center justify-center rounded-lg p-1.5 text-ink-muted transition hover:bg-white/10 hover:text-white"
+          className="obs-touch-target ml-1 flex shrink-0 items-center justify-center rounded-lg p-1.5 text-[#cbd7e6] transition hover:bg-white/10 hover:text-white"
         >
-          <Minimize2 size={14} />
+          <X size={15} />
         </button>
       </div>
 
@@ -222,7 +222,7 @@ export function HudInspector({
       >
         <div className="mb-2 hidden items-center justify-between gap-2 text-xs font-semibold tracking-wider uppercase text-[#b8c7dc] md:flex">
           <span>{ui.controlsSectionTitle}</span>
-          <CompactScaleReadout className="font-mono-tabular text-[11px] font-normal normal-case text-cyan lg:hidden" />
+          <CompactScaleReadout className="font-mono-tabular text-[12px] font-normal normal-case text-[#8be0ff] lg:hidden" />
         </div>
         <ActControls
           actId={currentAct.id}

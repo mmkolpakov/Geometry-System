@@ -335,9 +335,9 @@ export function RedCoastControls({
         )}
       </div>
 
-      {/* Solar System Era Switcher (canonical Solar System only) */}
+      {/* Solar System Era Switcher (flat hairline section — G3 zero nested box soup) */}
       {isCanonicalSolar && (
-        <div className="obs-card space-y-1.5 rounded-xl p-2.5">
+        <div className="space-y-2 border-t border-white/10 pt-2.5">
           <SolarTimelineHeader locale={locale} solarEra={solarEra} />
           <div className="grid grid-cols-3 gap-1">
             {SOLAR_ERAS_META.map(({ id, testId }) => {
@@ -372,7 +372,7 @@ export function RedCoastControls({
         </div>
       )}
 
-      <div className="flex flex-wrap items-center gap-1.5">
+      <div className="flex flex-wrap items-center gap-1.5 border-t border-white/10 pt-2.5">
         {isCanonicalSolar && (
           <button
             type="button"
@@ -773,11 +773,11 @@ function LightPulseBanner({ locale }: { locale: "ru" | "en" | "zh-CN" }) {
   const formatDecimal = (value: number) =>
     locale === "ru" ? value.toFixed(1).replace(".", ",") : value.toFixed(1);
   return (
-    <div className="obs-card flex items-center justify-between rounded-xl px-3 py-1.5 font-mono-tabular text-xs">
-      <span className="text-cyan">
+    <div className="flex items-center justify-between border-t border-white/10 pt-2 font-mono-tabular text-[12px]">
+      <span className="text-[#8be0ff]">
         c · Δt = {formatDecimal(lightPulseHours)} {ui.units.h}
       </span>
-      <span className="text-amber">
+      <span className="text-amber-bright">
         {formatDecimal(lightPulseHours * ASTRO.AU_PER_LIGHT_HOUR)} {ui.units.au}
       </span>
     </div>

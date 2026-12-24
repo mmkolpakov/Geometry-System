@@ -132,12 +132,15 @@ export const UMBRA_CONE_FRAGMENT = /* glsl */ `
   }
 `;
 
-/** Phase-faded orbital loop: brightest ahead of current body direction, gently tapering behind. */
+/** Phase- and depth-faded orbital loop: brightest ahead of current body direction, gently receding at distance. */
 export const ORBIT_LINE_VERTEX = /* glsl */ `
   varying vec3 vLocalPos;
+  varying float vViewDist;
   void main() {
     vLocalPos = position;
-    gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+    vec4 mvPos = modelViewMatrix * vec4(position, 1.0);
+    vViewDist = length(mvPos.xyz);
+    gl_Position = projectionMatrix * mvPos;
   }
 `;
 
@@ -146,6 +149,7 @@ export const ORBIT_LINE_FRAGMENT = /* glsl */ `
   uniform float uOpacity;
   uniform vec3 uHeadPos;
   varying vec3 vLocalPos;
+  varying float vViewDist;
 
   ${GLSL_SAFE_MATH}
 
@@ -159,7 +163,8 @@ export const ORBIT_LINE_FRAGMENT = /* glsl */ `
       // Bright leading 3D orbital arc + soft trailing tail (works across inclined orbits)
       phaseGain = 0.28 + 0.72 * smoothstep(-0.92, 0.96, d) + 0.16 * max(0.0, side);
     }
-    gl_FragColor = vec4(uColor, clamp(uOpacity * phaseGain, 0.04, 0.92));
+    float depthGain = mix(1.12, 0.56, smoothstep(8.0, 58.0, vViewDist));
+    gl_FragColor = vec4(uColor, clamp(uOpacity * phaseGain * depthGain, 0.04, 0.92));
   }
 `;
 

@@ -334,7 +334,7 @@ export class SolarPlanetBuilder {
         const coronaShell = this.ctx.createCoronaShell(ASTRO.SOLAR_TEFF_K, cfg.radius * 1.55);
         coronaShell.userData.coronaMult = 1.55;
         root.add(coronaShell);
-        root.add(this.ctx.createCoronaSprite(ASTRO.SOLAR_TEFF_K, cfg.radius * 4.2, 0.56));
+        root.add(this.ctx.createCoronaSprite(ASTRO.SOLAR_TEFF_K, cfg.radius * 5.6, 0.72));
         surfaceMesh.add(this.createBatchedProminenceLoops(7));
         if (mat instanceof THREE.ShaderMaterial) {
           mat.uniforms.uTime = { value: 0 };
@@ -363,7 +363,10 @@ export class SolarPlanetBuilder {
         }
         const rim = new THREE.Mesh(
           assets.sphereMed,
-          createAtmosphereRimMaterial(new THREE.Color(...cfg.atmo.rgb), cfg.atmo.intensity),
+          createAtmosphereRimMaterial(
+            new THREE.Color(...cfg.atmo.rgb),
+            Math.min(1.85, cfg.atmo.intensity * 1.45),
+          ),
         );
         (rim.material as THREE.ShaderMaterial).side = THREE.FrontSide;
         rim.scale.setScalar(cfg.radius * cfg.atmo.radiusMult);
@@ -1246,12 +1249,15 @@ export class SolarPlanetBuilder {
         varying vec3 vColor;
         varying float vOpacity;
         varying vec3 vHeadPos;
+        varying float vViewDist;
         void main() {
           vLocalPos = position;
           vColor = aColor;
           vOpacity = aOpacity;
           vHeadPos = uHeads[int(aLine + 0.5)];
-          gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+          vec4 mvPos = modelViewMatrix * vec4(position, 1.0);
+          vViewDist = length(mvPos.xyz);
+          gl_Position = projectionMatrix * mvPos;
         }
       `,
       fragmentShader: /* glsl */ `
@@ -1259,6 +1265,7 @@ export class SolarPlanetBuilder {
         varying vec3 vColor;
         varying float vOpacity;
         varying vec3 vHeadPos;
+        varying float vViewDist;
 
         ${GLSL_SAFE_MATH}
 
@@ -1272,7 +1279,8 @@ export class SolarPlanetBuilder {
             // Bright leading 3D orbital arc + soft trailing tail (works across inclined orbits)
             phaseGain = 0.28 + 0.72 * smoothstep(-0.92, 0.96, d) + 0.16 * max(0.0, side);
           }
-          gl_FragColor = vec4(vColor, clamp(vOpacity * phaseGain, 0.04, 0.92));
+          float depthGain = mix(1.12, 0.56, smoothstep(8.0, 58.0, vViewDist));
+          gl_FragColor = vec4(vColor, clamp(vOpacity * phaseGain * depthGain, 0.04, 0.92));
         }
       `,
       uniforms: {
