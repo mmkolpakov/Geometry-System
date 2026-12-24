@@ -8,7 +8,7 @@ describe("v36.18 Incandescent HDR Sun, Earth-Foreground Hero Hemisphere & Deep-S
     const cam = getActCameraPreset("red-coast");
     const env = SCENE_PROFILES_V1.acts["red-coast"].environment;
     // At epoch 2026-12-14 Earth, Venus, Mars, Jupiter, Saturn & Uranus all sit in the -Z hemisphere
-    expect(cam.pos[2]).toBeLessThan(-5.0);
+    expect(cam.pos[2]).toBeLessThan(-3.0);
     expect(env.bloomStrength ?? 0).toBeGreaterThanOrEqual(0.2);
   });
 

@@ -284,7 +284,7 @@ export function SagaMapOverlay() {
                     x={280 - r + 5}
                     y={172}
                     textAnchor="start"
-                    fill="rgba(148,163,184,0.56)"
+                    fill="rgba(203,213,225,0.76)"
                     fontSize="9.5"
                     className="font-mono-tabular select-none"
                   >

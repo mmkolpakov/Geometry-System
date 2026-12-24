@@ -1187,7 +1187,7 @@ export class SolarPlanetBuilder {
         id: trail.id,
         points: pts,
         color: new THREE.Color(body?.color ?? "#8ca4c8"),
-        opacity: trail.id === "earth" ? 0.34 : 0.17,
+        opacity: trail.id === "earth" ? 0.22 : 0.09,
       });
     }
     const plutoPts = plutoTrailAu().map((p) =>

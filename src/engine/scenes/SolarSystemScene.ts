@@ -346,7 +346,12 @@ export class SolarSystemScene implements ISceneController {
       : null;
     if (portraitFraming) {
       this.tmpPos.set(...this.camera.target);
-      this.tmpPos.y += portraitFraming.targetOffsetY;
+      const baseDist = Math.hypot(
+        this.camera.pos[0] - this.camera.target[0],
+        this.camera.pos[1] - this.camera.target[1],
+        this.camera.pos[2] - this.camera.target[2],
+      );
+      this.tmpPos.y += portraitFraming.targetOffsetY * Math.min(1, baseDist / 8.0);
       this.tmpCam.set(...this.camera.pos).sub(this.tmpPos);
       const distance = this.tmpCam.length();
       if (Number.isFinite(distance) && distance > 0) {

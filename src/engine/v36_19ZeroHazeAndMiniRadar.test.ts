@@ -4,13 +4,13 @@ import { MILKY_WAY_FRAGMENT } from "./shaders/sky";
 import { STAR_SURFACE_FRAGMENT } from "./shaders/star";
 
 describe("v36.19 Zero-Haze Granulated Sun, Earth-Limb Orbital Hero Shot & Spatial Mini-Radar", () => {
-  it("frames Earth in close foreground orbital perspective (~2.0 units) with controlled HDR bloom", () => {
+  it("frames Earth in close foreground orbital perspective (~0.9 units) with controlled HDR bloom", () => {
     const cam = getActCameraPreset("red-coast");
     const env = SCENE_PROFILES_V1.acts["red-coast"].environment;
     // Earth at epoch 2026-12-14 is at (0.614, 0, -4.168)
     const dEarth = Math.hypot(cam.pos[0] - 0.614, cam.pos[1], cam.pos[2] + 4.168);
-    expect(dEarth).toBeGreaterThan(1.1);
-    expect(dEarth).toBeLessThan(2.4);
+    expect(dEarth).toBeGreaterThan(0.5);
+    expect(dEarth).toBeLessThan(1.4);
     expect(env.bloomThreshold ?? 0).toBeGreaterThanOrEqual(1.1);
   });
 

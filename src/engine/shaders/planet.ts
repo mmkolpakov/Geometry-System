@@ -515,15 +515,16 @@ export const EARTH_SURFACE_FRAGMENT = /* glsl */ `
     vec3 eclipseAmber = vec3(0.42, 0.20, 0.08) * eclipseRim * max(0.0, ndl) * 0.35;
 
     // Crisp dark night earthshine + Hillaire multi-scattering sky-fill + coastal metropolitan HDR city glow
+    vec3 oceanVibrance = mix(dayAlbedo, dayAlbedo * vec3(0.84, 1.04, 1.32), ocean * 0.65);
     vec3 dayLit =
-      dayAlbedo * (direct * mix(vec3(1.0), sunTrans, 0.32) * 1.18 + (0.06 * dayMask + atmoMsBounce * 1.45) * sunVis) +
+      oceanVibrance * (direct * mix(vec3(1.0), sunTrans, 0.26) * 1.38 + (0.07 * dayMask + atmoMsBounce * 1.55) * sunVis) +
       sunsetTint * dayAlbedo +
-      sunGlint +
+      sunGlint * 1.25 +
       eclipseAmber * dayAlbedo;
-    vec3 nightAmbient = dayAlbedo * vec3(0.014, 0.022, 0.042);
+    vec3 nightAmbient = dayAlbedo * vec3(0.014, 0.024, 0.052);
     float nightMask = 1.0 - smoothstep(-0.14, 0.05, ndl);
-    float metroSparkle = 0.65 + 0.70 * noise2(vUv * 640.0);
-    vec3 cityGlow = vec3(2.35, 1.32, 0.42) * cityDensity * metroSparkle * nightMask * (1.0 - ocean) * (1.0 - cloudAlpha * 0.72);
+    float metroPoints = safePow(clamp(cityDensity, 0.0, 1.0), 2.4) * smoothstep(0.42, 0.88, noise2(vUv * 460.0));
+    vec3 cityGlow = vec3(2.85, 1.55, 0.42) * metroPoints * nightMask * (1.0 - ocean) * (1.0 - cloudAlpha * 0.72);
 
     // Restrained polar auroral oval (~68°-74° latitude, ISS photography scale — zero hemispheric neon blob)
     float absLat = abs(vUv.y * 2.0 - 1.0);
@@ -534,9 +535,9 @@ export const EARTH_SURFACE_FRAGMENT = /* glsl */ `
     vec3 auroraCol = mix(vec3(0.10, 0.56, 0.30), vec3(0.32, 0.14, 0.48), curtain * 0.5) * oval * breakup * nightMask * smoothstep(0.15, 0.75, curtain) * 0.14;
 
     vec3 col = mix(nightAmbient, dayLit, dayMask) + cityGlow + auroraCol;
-    // Slight sunlit Rayleigh atmospheric scatter across planet limb
-    float rim = safePow(1.0 - ndv, 4.2) * smoothstep(-0.22, 0.35, ndl);
-    col += vec3(0.26, 0.54, 0.96) * rim * 0.65;
+    // Luminous orbital NASA ISS Rayleigh cobalt-cyan atmospheric scatter across Earth's curved limb
+    float rim = safePow(1.0 - ndv, 3.6) * smoothstep(-0.26, 0.32, ndl);
+    col += vec3(0.20, 0.62, 1.42) * rim * 1.25;
 
     gl_FragColor = vec4(col, 1.0);
   }
