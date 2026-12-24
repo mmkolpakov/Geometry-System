@@ -210,6 +210,14 @@ export class SolarSystemScene implements ISceneController {
       : this.exoRenderer.targets;
   }
 
+  private isPureCinemaEntry(state: ObservatoryState): boolean {
+    return (
+      state.hudCollapsed &&
+      !state.tomokoOpen &&
+      !state.actActionDone?.[state.act]
+    );
+  }
+
   private shouldShowSecondaryOrbits(state: ObservatoryState): boolean {
     return (
       state.solarFramePreset === "earth" ||
@@ -254,7 +262,8 @@ export class SolarSystemScene implements ISceneController {
       this.exoRenderer = null;
     }
 
-    const effectiveOrbits = state.showSolarOrbits && !state.presentationMode;
+    const effectiveOrbits =
+      state.showSolarOrbits && !state.presentationMode && !this.isPureCinemaEntry(state);
     const showSecondary =
       effectiveOrbits &&
       !state.hudCollapsed &&
@@ -368,7 +377,8 @@ export class SolarSystemScene implements ISceneController {
       }
     }
     this.syncActiveStarSystem(state);
-    const effectiveOrbits = state.showSolarOrbits && !state.presentationMode;
+    const effectiveOrbits =
+      state.showSolarOrbits && !state.presentationMode && !this.isPureCinemaEntry(state);
     const showSecondary =
       effectiveOrbits &&
       !state.hudCollapsed &&
@@ -628,7 +638,8 @@ export class SolarSystemScene implements ISceneController {
       selectedEntry.object.getWorldPosition(this.tmpPos);
       prevCamDist = ctx.getCameraPosition(this.tmpCam).distanceTo(this.tmpPos);
     }
-    const effectiveOrbits = state.showSolarOrbits && !state.presentationMode;
+    const effectiveOrbits =
+      state.showSolarOrbits && !state.presentationMode && !this.isPureCinemaEntry(state);
     const showSecondary =
       effectiveOrbits &&
       !state.hudCollapsed &&

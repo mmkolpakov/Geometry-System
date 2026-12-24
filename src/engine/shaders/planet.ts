@@ -492,23 +492,25 @@ export const EARTH_SURFACE_FRAGMENT = /* glsl */ `
     float ndv = clamp(dot(N, V), 0.0, 1.0);
     float ndh = max(0.0, dot(N, H));
     float fresnel = 0.02 + 0.98 * safePow(1.0 - ndv, 5.0);
-    float glintCore = safePow(ndh, 240.0) * 2.2;
-    float capillary = safePow(ndh, 36.0) * (0.45 + 0.55 * noise2(vUv * 420.0 + uTime * 0.15));
-    float spec = (glintCore + capillary) * ocean * (1.0 - cloudAlpha) * max(0.0, ndl);
-    vec3 sunGlint = vec3(1.9, 1.65, 1.25) * spec * (0.48 + 0.88 * fresnel);
+    // Physically-based Fresnel grazing-weighted ocean micro-glint (eliminates plastic central glare blob)
+    float grazing = smoothstep(0.14, 0.62, 1.0 - ndv);
+    float glintCore = safePow(ndh, 220.0) * 0.95;
+    float capillary = safePow(ndh, 88.0) * 0.22 * (0.35 + 0.65 * noise2(vUv * 560.0 + uTime * 0.14));
+    float spec = (glintCore + capillary) * ocean * (1.0 - cloudAlpha * 0.85) * max(0.0, ndl) * grazing;
+    vec3 sunGlint = vec3(1.55, 1.38, 1.08) * spec * (0.35 + 0.95 * fresnel);
 
     // Analytical Moon solar-eclipse umbra & penumbra shadow cast onto Earth
     float moonEclipse = computeSphereEclipse(vWorldPos, uSunWorldPos, uSunRadius, uMoonWorldPos, uMoonRadius);
     float sunVis = 1.0 - moonEclipse * 0.92;
 
-    // Day/night terminator + Hillaire (2020) spherical-shell transmittance & multi-scattered twilight scatter
-    float dayMask = smoothstep(-0.10, 0.14, ndl);
+    // Soft film-grade day/night terminator + Hillaire (2020) spherical-shell transmittance & multi-scattered twilight scatter
+    float dayMask = smoothstep(-0.16, 0.20, ndl);
     float direct = max(0.0, ndl) * (1.0 - cloudShadow * 0.58) * sunVis;
     vec3 sunTrans = sampleHillaireTrans(uAtmoTransLut, ndl, 0.03);
     vec3 atmoMsBounce = sampleHillaireMs(uAtmoMsLut, ndl, 0.04);
-    float dTw = (ndl - 0.015) * 6.8;
+    float dTw = (ndl - 0.01) * 5.2;
     float twilight = exp(-(dTw * dTw));
-    vec3 sunsetTint = mix(vec3(1.18, 0.36, 0.11), sunTrans * vec3(1.55, 0.82, 0.38), 0.58) * twilight * 0.36 * sunVis;
+    vec3 sunsetTint = mix(vec3(1.24, 0.42, 0.14), sunTrans * vec3(1.62, 0.86, 0.42), 0.58) * twilight * 0.44 * sunVis;
     sunGlint *= sunVis * mix(vec3(1.0), sunTrans, 0.45);
     // Faint warm corona-like amber tint along eclipse penumbra rim
     float eclipseRim = smoothstep(0.05, 0.45, moonEclipse) * (1.0 - smoothstep(0.65, 1.0, moonEclipse));
@@ -536,9 +538,10 @@ export const EARTH_SURFACE_FRAGMENT = /* glsl */ `
     vec3 auroraCol = mix(vec3(0.10, 0.56, 0.30), vec3(0.32, 0.14, 0.48), curtain * 0.5) * oval * breakup * nightMask * smoothstep(0.15, 0.75, curtain) * 0.14;
 
     vec3 col = mix(nightAmbient, dayLit, dayMask) + cityGlow + auroraCol;
-    // Luminous orbital NASA ISS Rayleigh cobalt-cyan atmospheric scatter across Earth's curved limb
-    float rim = safePow(1.0 - ndv, 3.2) * smoothstep(-0.24, 0.34, ndl);
-    col += vec3(0.24, 0.68, 1.55) * rim * 1.38;
+    // Dual-band NASA ISS Rayleigh cobalt veil + crisp cyan-white Mie horizon crown
+    float rim = safePow(1.0 - ndv, 2.8) * smoothstep(-0.26, 0.34, ndl);
+    float rimCrown = safePow(1.0 - ndv, 6.0) * smoothstep(-0.20, 0.38, ndl);
+    col += vec3(0.22, 0.64, 1.52) * rim * 1.18 + vec3(0.72, 0.92, 1.32) * rimCrown * 0.72;
 
     gl_FragColor = vec4(col, 1.0);
   }
@@ -601,11 +604,11 @@ export const EARTH_CLOUDS_FRAGMENT = /* glsl */ `
 
     float moonEclipse = computeSphereEclipse(vWorldPos, uSunWorldPos, uSunRadius, uMoonWorldPos, uMoonRadius);
     float sunVis = 1.0 - moonEclipse * 0.88;
-    float lit = 0.04 + 1.08 * smoothstep(-0.08, 0.18, ndl) * sunVis;
-    float dTw = (ndl - 0.01) * 7.0;
+    float lit = 0.03 + 1.08 * smoothstep(-0.13, 0.20, ndl) * sunVis;
+    float dTw = (ndl - 0.01) * 5.6;
     float twilight = exp(-(dTw * dTw));
     float forwardScatter = safePow(max(0.0, dot(-V, L)), 5.0) * twilight * 0.65;
-    vec3 cloudCol = mix(vec3(0.96, 0.98, 1.02), vec3(1.18, 0.58, 0.28), twilight * 0.44) * lit * relief
+    vec3 cloudCol = mix(vec3(0.96, 0.98, 1.02), vec3(1.24, 0.60, 0.28), twilight * 0.56) * lit * relief
       + vec3(1.35, 0.85, 0.45) * forwardScatter;
     gl_FragColor = vec4(cloudCol, c * (0.24 + 0.68 * smoothstep(-0.15, 0.15, ndl)));
   }
@@ -927,10 +930,10 @@ export const PLANET_BESPOKE_FRAGMENT = /* glsl */ `
       float polarOval = exp(-(polarLat * polarLat));
       float aurWave = 0.55 + 0.45 * sin(vUv.x * 37.699 + uTime * 1.4 + fbm2(vec2(vUv.x * 8.0, uTime * 0.25)) * 4.5);
       albedo += vec3(0.22, 0.58, 1.05) * polarOval * aurWave * 0.36;
-      rimCol = vec3(0.94, 0.82, 0.66);
-      rimPow = 3.4;
-      rimStrength = 0.38;
-      scatterMix = 0.42;
+      rimCol = vec3(0.92, 0.78, 0.60);
+      rimPow = 4.0;
+      rimStrength = 0.24;
+      scatterMix = 0.24;
     } else if (uPlanetKind < 3.5) {
       // Uranus: hazy cryogenic cyan-aquamarine methane stratosphere
       float subtleBand = 0.5 + 0.5 * cos(lat * 11.0);

@@ -165,23 +165,16 @@ export function QuietStoryOverlay({
             </button>
           </div>
 
-          <div className="pointer-events-auto self-end flex w-full items-center justify-between gap-2 text-left sm:w-auto sm:block min-w-0 max-w-full break-words rounded-xl border border-[#e8cfa0]/20 bg-[#0b0a08]/82 px-3.5 py-2 font-mono-tabular text-[12px] leading-relaxed text-balance text-[#f2ece0] drop-shadow-[0_1px_6px_rgba(4,6,10,0.98)] backdrop-blur-md sm:text-right sm:text-[13px]">
-            <div className="hidden font-medium text-[#f2ddb2] sm:block">
-              {manifest.entryMetaTop[locale]}
-            </div>
-            <div className="hidden text-[12px] text-[#cfc5b4] sm:block">
-              {locale === "ru"
-                ? "Вращайте мышью · клик по телу — перелёт"
-                : locale === "zh-CN"
-                  ? "拖动旋转 · 点击天体飞掠"
-                  : "Drag to orbit · click a body to fly"}
-            </div>
-            <div className="contents sm:flex sm:flex-wrap sm:items-center sm:gap-x-2 sm:gap-y-1 sm:justify-end">
-              <span>
-                <span className="sm:hidden">{`${manifest.entryMetaTop[locale]} — `}</span>
+          <div className="pointer-events-auto self-end flex w-full items-center justify-between gap-2.5 text-left sm:w-auto min-w-0 max-w-full break-words rounded-xl border border-[#e8cfa0]/20 bg-[#0b0a08]/82 px-3.5 py-2 font-mono-tabular text-[12px] leading-snug text-[#f2ece0] drop-shadow-[0_1px_6px_rgba(4,6,10,0.98)] backdrop-blur-md sm:text-[12.5px]">
+            <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5">
+              <span className="font-medium text-[#f2ddb2]">
+                {manifest.entryMetaTop[locale]}
+              </span>
+              <span aria-hidden="true" className="text-[#8e8474]">·</span>
+              <span className="text-[#dfd7c8]">
                 {entryMetaParts.map((part, index) =>
                   part.startsWith("(JD") ? (
-                    <span key={index} className="hidden sm:inline">{part}</span>
+                    <span key={index} className="hidden lg:inline text-[#b8ae9c]">{part}</span>
                   ) : /^\d{4}-\d{2}-\d{2}$/.test(part) ? (
                     <span key={`${part}-${index}`} className="whitespace-nowrap">
                       {part}
@@ -191,27 +184,27 @@ export function QuietStoryOverlay({
                   ),
                 )}
               </span>
-              <span aria-hidden="true" className="hidden text-[#8e8474] sm:inline">
-                │
-              </span>
-              <button
-                type="button"
-                data-testid="hud-expand-button"
-                onClick={() => useObservatoryStore.getState().toggleHudCollapsed()}
-                aria-expanded={!hudCollapsed}
-                aria-controls="observatory-inspector"
-                aria-label={consoleLabel}
-                title={`${consoleLabel} (C)`}
-                className="obs-touch-target inline-flex min-h-[44px] sm:min-h-[36px] shrink-0 items-center gap-1.5 rounded-lg border border-[#e8cfa0]/34 bg-[#e8cfa0]/10 px-2.5 py-1 text-[12px] font-medium text-[#f2ddb2] transition hover:border-[#f2ddb2]/75 hover:bg-[#e8cfa0]/18 hover:text-[#fffaf0]"
-              >
-                <SlidersHorizontal size={12} aria-hidden="true" className="hidden shrink-0 sm:inline" />
-                <span aria-hidden="true" className="sm:hidden">⌃</span>
-                <span>{consoleLabel}</span>
-                <kbd className="hidden rounded border border-[#e8cfa0]/30 bg-[#e8cfa0]/12 px-1 font-mono-tabular text-[11px] leading-tight text-[#f2ddb2] sm:inline">
-                  C
-                </kbd>
-              </button>
             </div>
+            <span aria-hidden="true" className="hidden text-[#8e8474] sm:inline">
+              │
+            </span>
+            <button
+              type="button"
+              data-testid="hud-expand-button"
+              onClick={() => useObservatoryStore.getState().toggleHudCollapsed()}
+              aria-expanded={!hudCollapsed}
+              aria-controls="observatory-inspector"
+              aria-label={consoleLabel}
+              title={`${consoleLabel} (C)`}
+              className="obs-touch-target inline-flex min-h-[44px] sm:min-h-[34px] shrink-0 items-center gap-1.5 rounded-lg border border-[#e8cfa0]/34 bg-[#e8cfa0]/10 px-2.5 py-1 text-[12px] font-medium text-[#f2ddb2] transition hover:border-[#f2ddb2]/75 hover:bg-[#e8cfa0]/18 hover:text-[#fffaf0]"
+            >
+              <SlidersHorizontal size={12} aria-hidden="true" className="hidden shrink-0 sm:inline" />
+              <span aria-hidden="true" className="sm:hidden">⌃</span>
+              <span>{consoleLabel}</span>
+              <kbd className="hidden rounded border border-[#e8cfa0]/30 bg-[#e8cfa0]/12 px-1 font-mono-tabular text-[11px] leading-tight text-[#f2ddb2] sm:inline">
+                C
+              </kbd>
+            </button>
           </div>
         </div>
       </section>

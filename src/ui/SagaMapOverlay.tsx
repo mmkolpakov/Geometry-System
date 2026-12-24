@@ -574,7 +574,8 @@ export function SagaMapOverlay() {
                 const matchesFilter = filteredActs.some((a) => a.id === node.actId);
                 const labelText = `${actObj.index} ${actObj.shortNav[locale]}`;
                 const pillW = Math.min(176, Math.max(76, labelText.length * 6.6 + 20));
-                const pillX = node.labelAlign === "end" ? node.x - 14 - pillW : node.x + 14;
+                const dir = node.labelAlign === "end" ? -1 : 1;
+                const pillX = node.labelAlign === "end" ? node.x - 12 - pillW : node.x + 12;
                 return (
                   <g
                     key={node.actId}
@@ -605,6 +606,16 @@ export function SagaMapOverlay() {
                         strokeWidth="1.5"
                       />
                     )}
+                    <line
+                      x1={node.x + dir * 5}
+                      y1={node.y}
+                      x2={node.x + dir * 12}
+                      y2={node.y}
+                      stroke={isFocused ? "rgba(242,221,178,0.85)" : "rgba(232,207,160,0.42)"}
+                      strokeWidth={isFocused ? "1.2" : "0.85"}
+                      aria-hidden="true"
+                      pointerEvents="none"
+                    />
                     <circle
                       cx={node.x}
                       cy={node.y}
@@ -617,12 +628,12 @@ export function SagaMapOverlay() {
                       width={pillW}
                       height={19}
                       rx={5}
-                      fill={isFocused ? "rgba(18,15,11,0.92)" : "rgba(10,9,7,0.74)"}
-                      stroke={isFocused ? "rgba(242,221,178,0.72)" : "rgba(232,207,160,0.18)"}
-                      strokeWidth={isFocused ? "1" : "0.6"}
+                      fill={isFocused ? "rgba(18,15,11,0.92)" : "rgba(10,9,7,0.78)"}
+                      stroke={isFocused ? "rgba(242,221,178,0.75)" : "rgba(232,207,160,0.22)"}
+                      strokeWidth={isFocused ? "1" : "0.65"}
                     />
                     <text
-                      x={node.labelAlign === "end" ? node.x - 20 : node.x + 20}
+                      x={node.labelAlign === "end" ? node.x - 18 : node.x + 18}
                       y={node.y + 3.5}
                       textAnchor={node.labelAlign}
                       fill={isFocused ? "#fffaf0" : "#e5dccb"}
