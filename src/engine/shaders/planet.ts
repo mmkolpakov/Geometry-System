@@ -847,7 +847,6 @@ export const PLANET_BESPOKE_FRAGMENT = /* glsl */ `
     float terminator = (uPlanetKind >= 0.5 && uPlanetKind < 4.5)
       ? smoothstep(-0.14, 0.16, rawGeomNdl)
       : smoothstep(-0.08, 0.08, rawGeomNdl);
-    float ndl = max(0.0, dot(N, L)) * terminator;
     float ndv = clamp(dot(geomN, V), 0.0, 1.0);
     float lat = clamp(vLocalPos.y, -1.0, 1.0);
 
@@ -895,10 +894,17 @@ export const PLANET_BESPOKE_FRAGMENT = /* glsl */ `
       );
       jUv += (rotD - grsDelta) * vec2(0.55, 0.28) * grsSwirl;
       albedo = texture2D(uMap, jUv).rgb;
-      float grsBand = exp(-pow((lat + 0.37) / 0.11, 2.0)) * smoothstep(0.52, 0.86, fbm2(jUv * vec2(18.0, 10.0) + vec2(uTime * 0.015, 0.0)));
+      float grsLat = (lat + 0.37) / 0.11;
+      float grsBand = exp(-(grsLat * grsLat)) * smoothstep(0.52, 0.86, fbm2(jUv * vec2(18.0, 10.0) + vec2(uTime * 0.015, 0.0)));
       albedo = mix(albedo, vec3(0.88, 0.36, 0.20), clamp(0.24 * grsBand + 0.32 * grsSwirl, 0.0, 0.46));
+      // NASA Juno Perijove high-frequency Kelvin-Helmholtz shear micro-filaments
+      float fineJet = fbm2(vec2(jUv.x * 46.0 + eddy * 3.2, jUv.y * 110.0)) - 0.5;
+      float microFil = fbm2(vec2(jUv.x * 92.0 - eddy * 4.5, jUv.y * 220.0)) - 0.5;
+      albedo *= clamp(1.0 + fineJet * 0.18 + microFil * 0.10, 0.80, 1.24);
+      N = safeNormalize(N + vec3(0.0, fineJet * 0.08 + microFil * 0.05, 0.0), N);
       // Shimmering Juno/JWST UV-cyan polar auroral ovals (emissive across both day and nightside!)
-      float polarOval = exp(-pow((abs(lat) - 0.88) / 0.045, 2.0));
+      float polarLat = (abs(lat) - 0.88) / 0.045;
+      float polarOval = exp(-(polarLat * polarLat));
       float aurWave = 0.55 + 0.45 * sin(vUv.x * 37.699 + uTime * 1.4 + fbm2(vec2(vUv.x * 8.0, uTime * 0.25)) * 4.5);
       albedo += vec3(0.22, 0.58, 1.05) * polarOval * aurWave * 0.36;
       rimCol = vec3(0.94, 0.82, 0.66);
@@ -933,7 +939,8 @@ export const PLANET_BESPOKE_FRAGMENT = /* glsl */ `
       // Pluto: New Horizons tholin plains + N2/CH4 Tombaugh Regio frost sheen + tenuous blue N2 haze
       float frostMask = smoothstep(0.56, 0.82, dot(albedo, vec3(0.299, 0.587, 0.114)));
       vec3 H = safeNormalize(L + V, N);
-      float frostSpec = safePow(max(0.0, dot(N, H)), 38.0) * frostMask * smoothstep(0.02, 0.25, ndl);
+      float frostNdl = max(0.0, dot(N, L)) * terminator;
+      float frostSpec = safePow(max(0.0, dot(N, H)), 38.0) * frostMask * smoothstep(0.02, 0.25, frostNdl);
       albedo += vec3(0.32, 0.35, 0.40) * frostSpec;
       rimCol = vec3(0.42, 0.68, 1.02);
       rimPow = 3.8;
@@ -941,6 +948,7 @@ export const PLANET_BESPOKE_FRAGMENT = /* glsl */ `
       scatterMix = 0.54;
     }
 
+    float ndl = max(0.0, dot(N, L)) * terminator;
     albedo = pow(max(albedo, vec3(1e-4)), vec3(1.12)) * 1.14;
     float ls = ndl > 0.0 ? (2.0 * ndl) / (ndl + max(0.05, ndv)) : 0.0;
     float lit = mix(ndl, ls, scatterMix * 0.72);

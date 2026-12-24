@@ -151,6 +151,7 @@ export class SolarPlanetBuilder {
   private readonly tmpTailVec = new THREE.Vector3();
   private readonly tmpTailOrigin = new THREE.Vector3(0, 0, 0);
   private orbitsVisible = true;
+  private secondaryOrbitsVisible = true;
   private lastDeltaYr = Number.NaN;
   private lastBeltLayoutMs = 0;
   private lastEclipseSolarYears = Number.NaN;
@@ -572,7 +573,7 @@ export class SolarPlanetBuilder {
       }),
     );
     batch.frustumCulled = false;
-    batch.visible = this.orbitsVisible;
+    batch.visible = this.secondaryOrbitsVisible;
     this.group.add(batch);
     this.moonOrbitBatch = batch;
     for (const ms of MAJOR_MOONS) {
@@ -1133,11 +1134,11 @@ export class SolarPlanetBuilder {
         color: 0xffffff,
         vertexColors: true,
         transparent: true,
-        opacity: 0.44,
+        opacity: 0.28,
       }),
     );
     cometBatch.frustumCulled = false;
-    cometBatch.visible = this.orbitsVisible;
+    cometBatch.visible = this.secondaryOrbitsVisible;
     this.group.add(cometBatch);
     this.cometOrbitBatch = cometBatch;
   }
@@ -1174,7 +1175,7 @@ export class SolarPlanetBuilder {
         id: trail.id,
         points: pts,
         color: new THREE.Color(body?.color ?? "#8ca4c8"),
-        opacity: trail.id === "earth" ? 0.50 : 0.24,
+        opacity: trail.id === "earth" ? 0.34 : 0.17,
       });
     }
     const plutoPts = plutoTrailAu().map((p) =>
@@ -1185,7 +1186,7 @@ export class SolarPlanetBuilder {
       id: "pluto",
       points: plutoPts,
       color: new THREE.Color("#c5a98b"),
-      opacity: 0.22,
+      opacity: 0.15,
     });
 
     let segTotal = 0;
@@ -1360,7 +1361,7 @@ export class SolarPlanetBuilder {
       this.writeMoonOrbitLoop(spec, orbitR, mEpoch);
     }
     if (this.moonOrbitBatch) {
-      this.moonOrbitBatch.visible = this.orbitsVisible;
+      this.moonOrbitBatch.visible = this.secondaryOrbitsVisible;
       this.syncMoonOrbitBatch();
     }
 
@@ -1418,7 +1419,7 @@ export class SolarPlanetBuilder {
         colAttr.needsUpdate = true;
       }
     }
-    if (cometBatch) cometBatch.visible = this.orbitsVisible;
+    if (cometBatch) cometBatch.visible = this.secondaryOrbitsVisible;
     for (const m of this.minorBodyMeshes.values()) {
       m.scale.setScalar(physical ? 0.0022 : 0.035);
     }
@@ -1431,11 +1432,12 @@ export class SolarPlanetBuilder {
     if (this.hildaBeltMesh) this.hildaBeltMesh.rotation.y = this.lastJupAngle;
   }
 
-  setOrbitsVisible(visible: boolean): void {
+  setOrbitsVisible(visible: boolean, showSecondary = visible): void {
     this.orbitsVisible = visible;
+    this.secondaryOrbitsVisible = visible && showSecondary;
     if (this.solarOrbitBatch) this.solarOrbitBatch.visible = visible;
-    if (this.moonOrbitBatch) this.moonOrbitBatch.visible = visible;
-    if (this.cometOrbitBatch) this.cometOrbitBatch.visible = visible;
+    if (this.moonOrbitBatch) this.moonOrbitBatch.visible = this.secondaryOrbitsVisible;
+    if (this.cometOrbitBatch) this.cometOrbitBatch.visible = this.secondaryOrbitsVisible;
   }
 
   private layoutBeltInstances(

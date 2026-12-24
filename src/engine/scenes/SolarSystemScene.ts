@@ -82,6 +82,7 @@ export class SolarSystemScene implements ISceneController {
   private lastSolarStorePulse = this.localLightPulseHours;
   private lastSolarStoreSyncMs = 0;
   private lastShowOrbits = true;
+  private lastShowSecondaryOrbits = true;
 
   private readonly tmpPos = new THREE.Vector3();
   private readonly tmpCam = new THREE.Vector3();
@@ -202,14 +203,17 @@ export class SolarSystemScene implements ISceneController {
     }
 
     const effectiveOrbits = state.showSolarOrbits && !state.presentationMode;
+    const showSecondary = effectiveOrbits && !state.hudCollapsed;
+    this.lastShowOrbits = effectiveOrbits;
+    this.lastShowSecondaryOrbits = showSecondary;
     if (this.isCanonicalSolar) {
       this.solarRoot.visible = true;
       this.exoRoot.visible = false;
       this.primaryLight.position.set(0, 0, 0);
       this.primaryLight.color.set("#ffeed4");
       this.primaryLight.intensity = 2.75;
-      this.planets.setOrbitsVisible(effectiveOrbits);
-      this.satellites.setOrbitsVisible(effectiveOrbits);
+      this.planets.setOrbitsVisible(effectiveOrbits, showSecondary);
+      this.satellites.setOrbitsVisible(showSecondary);
       this.lastSolarYears = Number.NaN;
     } else {
       this.solarRoot.visible = false;
@@ -275,10 +279,12 @@ export class SolarSystemScene implements ISceneController {
   onEnter(ctx: EngineContext, state: ObservatoryState): void {
     this.applyCameraScaleLimits(ctx, state.solarPhysicalScale);
     const effectiveOrbits = state.showSolarOrbits && !state.presentationMode;
+    const showSecondary = effectiveOrbits && !state.hudCollapsed;
     this.lastShowOrbits = effectiveOrbits;
+    this.lastShowSecondaryOrbits = showSecondary;
     this.syncActiveStarSystem(state);
-    this.planets.setOrbitsVisible(effectiveOrbits);
-    this.satellites.setOrbitsVisible(effectiveOrbits);
+    this.planets.setOrbitsVisible(effectiveOrbits, showSecondary);
+    this.satellites.setOrbitsVisible(showSecondary);
     this.exoRenderer?.setOrbitsVisible(effectiveOrbits);
     if (this.isCanonicalSolar) {
       const snap = systemSnapshot("solar", state.solarYears);
@@ -516,10 +522,15 @@ export class SolarSystemScene implements ISceneController {
     const solarYears = this.isCanonicalSolar ? this.localSolarYears : this.localExoYears;
     const physical = state.solarPhysicalScale;
     const effectiveOrbits = state.showSolarOrbits && !state.presentationMode;
-    if (effectiveOrbits !== this.lastShowOrbits) {
+    const showSecondary = effectiveOrbits && !state.hudCollapsed;
+    if (
+      effectiveOrbits !== this.lastShowOrbits ||
+      showSecondary !== this.lastShowSecondaryOrbits
+    ) {
       this.lastShowOrbits = effectiveOrbits;
-      this.planets.setOrbitsVisible(effectiveOrbits);
-      this.satellites.setOrbitsVisible(effectiveOrbits);
+      this.lastShowSecondaryOrbits = showSecondary;
+      this.planets.setOrbitsVisible(effectiveOrbits, showSecondary);
+      this.satellites.setOrbitsVisible(showSecondary);
       this.exoRenderer?.setOrbitsVisible(effectiveOrbits);
     }
     const activeTargets = this.getActiveTargets();
