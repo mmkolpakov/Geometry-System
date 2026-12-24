@@ -1,4 +1,7 @@
-import { computeTimeDilation } from "../domain/sagaPhysics";
+import {
+  computePhotoidImpactFromExponent,
+  computeTimeDilation,
+} from "../domain/sagaPhysics";
 import type { ActId, ObservatoryState } from "../state/observatoryStore";
 import { cosmicAudio, type AudioNarrativeContext } from "./cosmicAudio";
 
@@ -80,16 +83,26 @@ export function syncAudioFromState(state: ObservatoryState): void {
       break;
     }
     case "photoid-time": {
-      const dil = computeTimeDilation(
+      const impact = computePhotoidImpactFromExponent(
+        state.photoidMassExp,
         state.photoidSpeedNines,
-        state.dilationRsRatio,
       );
+      const isDilation = state.photoidMode === "dilation";
+      const activeNines = isDilation
+        ? state.dilationSpeedNines
+        : state.photoidSpeedNines;
+      const activeRs = isDilation ? state.dilationRsRatio : 0;
+      const dil = computeTimeDilation(activeNines, activeRs);
       dilationFactor = 1 / Math.max(1e-6, dil.properTimeRate);
-      tension = clamp(dil.beta * 0.92, 0.22, 0.98);
-      if (state.solarEra === "bunker-era" && state.dilationRsRatio >= 0.78) {
+      tension = isDilation
+        ? clamp(dil.beta * 0.85, 0.22, 0.92)
+        : impact.canUnbindSun
+          ? 0.94
+          : 0.42;
+      if (isDilation && state.solarEra === "bunker-era" && state.dilationRsRatio >= 0.78) {
         tension = 0.42;
       }
-      climaxKey = state.photoidSpeedNines > 2.5 ? "photoid" : "";
+      climaxKey = !isDilation && impact.canUnbindSun ? "photoid" : "";
       break;
     }
     case "geometry-cosmos":

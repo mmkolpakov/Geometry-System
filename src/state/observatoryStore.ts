@@ -21,6 +21,7 @@ import {
   TRIPLE_PRESET_IDS,
 } from "../domain/nbody3d";
 import { COSMOLOGY_PRESETS } from "../domain/frontier";
+import { PHOTOID_CANONICAL_STRIKE } from "../domain/sagaPhysics";
 import type {
   ClassroomMission,
   CustomNBodySystem,
@@ -884,8 +885,8 @@ export const useObservatoryStore = create<ObservatoryState>((set, get) => ({
   aliceAngleDeg: 45,
 
   photoidMode: urlInit.photoidMode ?? "strike",
-  photoidMassExp: 18,
-  photoidSpeedNines: 10,
+  photoidMassExp: PHOTOID_CANONICAL_STRIKE.massExp,
+  photoidSpeedNines: PHOTOID_CANONICAL_STRIKE.speedNines,
   dilationSpeedNines: 8,
   dilationRsRatio: 0.35,
   photoidFocus: "system",

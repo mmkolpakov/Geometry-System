@@ -1,3 +1,7 @@
+import {
+  computePhotoidImpactFromExponent,
+  PHOTOID_CANONICAL_STRIKE,
+} from "../../domain/sagaPhysics";
 import type { PulseSoundKind } from "../../engine/cosmicAudio";
 import type { PhysicsController } from "../../hooks/usePhysicsWorker";
 import {
@@ -142,10 +146,28 @@ export function triggerActPhenomenon(
       patch({ radioYear: 2026 });
       playPulse(options, "radio");
       break;
-    case "photoid-time":
+    case "photoid-time": {
+      const st = useObservatoryStore.getState();
+      const impact = computePhotoidImpactFromExponent(
+        st.photoidMassExp,
+        st.photoidSpeedNines,
+      );
+      if (!options.replay) {
+        patch({
+          photoidMode: "strike",
+          photoidFocus: "system",
+          ...(impact.canUnbindSun
+            ? {}
+            : {
+                photoidMassExp: PHOTOID_CANONICAL_STRIKE.massExp,
+                photoidSpeedNines: PHOTOID_CANONICAL_STRIKE.speedNines,
+              }),
+        });
+      }
       requestPhotoidReplay();
       playPulse(options, "chirp");
       break;
+    }
     case "geometry-cosmos":
       patch({ warpMode: true });
       playPulse(options, "chime");

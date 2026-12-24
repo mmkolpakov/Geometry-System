@@ -21,7 +21,7 @@ export const SAGA_SPATIAL_NODES: readonly SagaSpatialNode[] = [
   { actId: "surface-sky", code: "T03", x: 374, y: 204, ring: 2, labelAlign: "start", scaleTag: { ru: "Горизонт", en: "Horizon", "zh-CN": "行星地表" } },
   { actId: "droplet-qcd", code: "J04", x: 298, y: 256, ring: 2, labelAlign: "start", scaleTag: { ru: "Юпитер · 3,5 м", en: "Jupiter · 3.5 m", "zh-CN": "木星 · 3.5 米" } },
   { actId: "dark-forest", code: "G05", x: 196, y: 252, ring: 3, labelAlign: "end", scaleTag: { ru: "130 св. лет", en: "130 ly (Gaia)", "zh-CN": "130 光年" } },
-  { actId: "photoid-time", code: "R06", x: 162, y: 184, ring: 3, labelAlign: "end", scaleTag: { ru: "0,99 c · ОТО", en: "0.99 c · GR", "zh-CN": "0.99 c · 相对论" } },
+  { actId: "photoid-time", code: "R06", x: 162, y: 184, ring: 3, labelAlign: "end", scaleTag: { ru: "≈ c · ОТО", en: "≈ c · GR", "zh-CN": "≈ c · 相对论" } },
   { actId: "geometry-cosmos", code: "W07", x: 182, y: 102, ring: 3, labelAlign: "end", scaleTag: { ru: "Метрика · ГВ", en: "Curvature · GW", "zh-CN": "曲率与引力波" } },
   { actId: "dimensions", code: "D08", x: 274, y: 46, ring: 4, labelAlign: "start", scaleTag: { ru: "4D → 2D", en: "4D → 2D", "zh-CN": "四维与二向箔" } },
   { actId: "pocket-universe", code: "P09", x: 378, y: 84, ring: 4, labelAlign: "start", scaleTag: { ru: "1 км³ · Ωc", en: "1 km³ · Ωc", "zh-CN": "647 号小宇宙" } },

@@ -1,0 +1,62 @@
+# Ephemeris — Product Evolution Architecture & Binary Verification Gates (P1–P12)
+
+> **Foundational shift (from `v36.32.0` onward):** Stop iterative heuristic parameter tweaking and synthetic rubric optimization. Every release must close a concrete, falsifiable scientific, cinematic, transition, interaction, or musical defect verified against binary gates (`P1–P12`).
+
+---
+
+## 1. Five Proven Industry Benchmarks Projected onto Ephemeris
+
+Each benchmark below reflects verified shipped capabilities in real production software and film scoring — projected onto concrete Ephemeris modules rather than vague aesthetic wishes.
+
+| # | Proven Reference | Verified Production Capability | Concrete Ephemeris Projection |
+| :--- | :--- | :--- | :--- |
+| **1** | **NASA Eyes** (`eyes.nasa.gov`) | Single authoritative time-dependent simulation state driving trajectories, cameras, readouts, and telemetry without unit drift. | Single-source physics helpers (`computePhotoidImpactFromExponent`, shared snapshot metrics) consumed identically by `observatoryStore`, scene controllers, `CompactScaleReadout`, `audioSync`, and `getDiagnostics()` — zero duplicated exponent/unit math. |
+| **2** | **SpaceEngine** (`spaceengine.org`) | Continuous multi-scale astronomy with explicit physical thresholds, honest model boundaries, and zero scale popping. | Clear scientific provenance separating established physics (`U_☉ = 3GM_☉²/5R_☉` uniform-sphere lower bound, SR/GR Schwarzschild clock dilation) from Liu Cixin's *Remembrance of Earth's Past* extrapolations (compact photoid hydrodynamic coupling, reduced-$c$ Death Line). |
+| **3** | **Dune: Imperium Digital** | Disciplined spatial staging (`establish → inspect → intervene → consequence → contemplate`) with clean focus hierarchy instead of cluttered controls. | Quiet cinematic entry (`establish`) → single primary action CTA (`intervene`) that reliably triggers the advertised physical consequence → progressive `L1 → L2 → L3` depth reveal on demand. |
+| **4** | **Lusion / Active Theory** | Subject-owned tracking cameras, clean screen-space scene cuts between unrelated worlds, and restrained camera breathing / pointer parallax. | Live subject-tracking reflection camera for moving targets (Act 04 Waterdrop mirror chase), hard camera snap under a 260 ms warm-obsidian cross-dissolve curtain between unrelated acts (zero flying through foreign pyramids/planets), and restrained breathing parallax paused during drag / `reduced-motion` / `testMode`. |
+| **5** | **Hans Zimmer (*Interstellar*) + Alexey Rybnikov (*Большое космическое путешествие*, *Звёздный мальчик*) & Eduard Artemyev (*Через тернии к звёздам*, *Солярис*)** | Long-breath lyrical themes (Lydian `#4` & open quartal yearning), staggered solo-to-ensemble entrances, real silence/breath bars, and earned apex climaxes (32' cathedral pipe organ only at the peak). | Refactor `scripts/render_concert_tracks.py` from repetitive 2-bar tutti chord stacks into 16-bar melodic arcs with solo felt piano / solo cello openings, intentional breath rests, and earned cathedral organ apexes — verified by `scripts/audit_concert_tracks.py` (`LRA`, quiet floor, zero seam click, `dist <= 22.00 MB`). |
+
+---
+
+## 2. Binary Verification Gates (`P1–P12`)
+
+Every gate evaluates strictly to **`PASS`**, **`FAIL`**, or **`NOT VERIFIED`** (blocking release for the affected capability). Subjective composite scores never override a failing binary gate.
+
+### A. Scientific & Interaction Integrity
+
+| Gate | Binary PASS Condition | Automated / Live Verification |
+| :--- | :--- | :--- |
+| **P1 — Physical Truth & Unit Parity** | All physics consumers share one unit-safe calculation (`kg`, `J`, `AU`, `rad`); diagnostics, HUD, audio, and renderer report identical derived values; sci-fi extrapolations are explicitly labeled. | Unit tests on `sagaPhysics.ts` & scene `getDiagnostics()` asserting exact agreement with analytical formulas. |
+| **P2 — Action / Outcome Integrity** | Clicking every act's default primary CTA on a fresh load or re-entry reliably produces its promised physical outcome (e.g., Act 06 default photoid unbinds and destroys the star: `canUnbindSun === true`, `E_k / U_☉ >= 1.0`, stellar rupture + plasma shell + debris activate). Sub-critical outcomes remain available as explicit named presets. | Vitest behavioral simulation tests + Playwright E2E action replay + multi-frame contact sheet inspected via `read_file`. |
+| **P3 — Subject Ownership** | Every tracking or inspection shot (`waterdrop-mirror`, planetary focus, etc.) keeps its declared hero subject inside the authored NDC safe-rect (`|x|, |y| <= 0.60`, `z in (-1, 1)`) across the entire live motion sequence — zero staring at empty void after the subject departs. | Multi-timestamp world-to-NDC projection tests across battle/motion waypoints + live PNG visual verification. |
+| **P4 — Lifecycle Determinism** | Every act controller implements deterministic `onEnter()` resets so cold entry, repeated re-entry, and rapid Up/Down switching start cleanly at frame 0 without leaking stale debris, half-finished explosions, or drifted clocks. | All 10 scenes tested across cold entry + mid-cycle exit + re-entry asserting clean initial phase and zero stale state. |
+
+### B. Cinematic & Rendering Integrity
+
+| Gate | Binary PASS Condition | Automated / Live Verification |
+| :--- | :--- | :--- |
+| **P5 — Transition Isolation** | Switching between unrelated acts (`ArrowUp`/`ArrowDown`, `ArrowLeft`/`ArrowRight`, stepper, Saga Map) never interpolates the 3D camera across unrelated world coordinates; transitions execute as crisp screen-space cross-dissolve cuts (instant cut under `prefers-reduced-motion`). | Transition unit/E2E suite verifying immediate camera target/position snap on act change + zero foreign-act geometry intersection. |
+| **P6 — Living Frame** | Every non-paused opening shot exhibits authored causal motion visible on frame 0 without user interaction (orbital motion, coronal flow, clouds, fleet/droplet progression, subtle camera breathing when not in `testMode` or `reduced-motion`). | Multi-timestamp frame delta audit (`t = 0s` vs `t = 2.5s`) + live PNG inspection. |
+| **P7 — Light & Depth Legibility** | Every major shot maintains identifiable illumination, clear figure-ground separation, WCAG AAA/AA typography contrast, and unified Warm Obsidian & Champagne-Gold HUD chrome (no clashing legacy cyan modals). | Playwright axe-core accessibility audit + visual inspection of desktop (`1440×900`) and mobile (`360×780`) renders. |
+| **P8 — Scale Credibility & VRAM Discipline** | Scale boundaries remain continuous without popping; 10-act tour respects bounded LRU scene residency (`MAX_RESIDENT_SCENES = 5`), zero per-frame `update()` heap allocations, zero GLSL ES undefined behavior, and `dist <= 22.00 MB`. | `npm run validate:assets`, LRU residency tests, hardware DRS checks, and strict-blind 2-family Disprover audit. |
+
+### C. Meaning & Musical Integrity
+
+| Gate | Binary PASS Condition | Automated / Live Verification |
+| :--- | :--- | :--- |
+| **P9 — L1 Immediate Comprehension** | A first-time visitor identifies the subject, active phenomenon, and single primary action within seconds without reading docs or hunting through nested drawers. | Quiet entry layout contract (`ux-ui-matrix.spec.ts`) + human/blind visual verification. |
+| **P10 — L2/L3 Intellectual Depth** | Each act connects observable event → physical mechanism → cosmological/canon consequence, honestly flagging real astrophysics vs novel canon. | `canonVsReality.ts`, `sagaActsExtra.ts`, and `audit:matrix` localization parity checks (`ru` / `en` / `zh-CN`). |
+| **P11 — Musical Authorship** | Flagship cues feature genuine multi-bar lyrical themes, staggered instrumentation (solo openings before tutti), intentional silence/breath passages, and single earned apexes rather than flat 2-bar chord loops. | Composition structure checks + `scripts/audit_concert_tracks.py` dynamic-range (`LRA >= 8 LU`), quiet-section ratio, and crest-factor gates. |
+| **P12 — Acoustic & Transport Integrity** | All shipped `.ogg` concert tracks maintain consistent perceived loudness (`-16..-13 LUFS`), zero digital clipping (`peak < -0.5 dBFS`), zero loop-seam click (`|start - end| < 0.002`), and clean act-to-act crossfading without stuck voices. | Automated `scripts/audit_concert_tracks.py` + `npm run validate:assets` + Playwright Web Audio E2E checks. |
+
+---
+
+## 3. Five-Release Overnight Execution Roadmap (`v36.32.0` → `v36.36.0`)
+
+| Release | Target Gates | Concrete Engineering Scope |
+| :--- | :--- | :--- |
+| **`v36.32.0`** | **P1, P2, P4** | Canonical Photoid strike default (`10^18 kg`, `14 nines` → `2.79× U_☉`, `canUnbindSun = true`), fix `PhotoidTimeScene.ts:875` unit bug, add Act 06 `onEnter()` reset, honest CTA & `(1 − 10⁻¹⁴) c` copy, explicit sub-critical (`0.028× U_☉`) educational preset, multi-frame destruction verification. |
+| **`v36.33.0`** | **P3, P4, P6** | Live subject-locked `waterdrop-mirror` reflection chase camera in `DropletQCDScene` + `ObservatoryEngine` tracking moving `dropletGroup.position` & velocity tangent across the fleet (releasing cleanly on manual drag), 0 empty-void frames verified across 20 battle timestamps. |
+| **`v36.34.0`** | **P4, P5** | Hard camera snap (`instantCamera = true`) under a 260 ms warm-obsidian screen-space cinema cross-dissolve curtain on act switches (`prefers-reduced-motion` → instant cut) + deterministic `onEnter()` resets across all 5 remaining scenes (`TripleSunsScene`, `DarkForestScene`, `PhotoidTimeScene`, `DimensionsScene`, `RedemptionCCCScene`). |
+| **`v36.35.0`** | **P6, P7, P8** | Restrained breathing camera + pointer parallax with inertia in `cameraRig.ts` (auto-paused during drag / `testMode` / `reduced-motion`), unified Warm Obsidian & Champagne-Gold styling in secondary modals (`ObservatoryLabModal`, `HelpPopover`), and living-frame delta audit. |
+| **`v36.36.0`** | **P11, P12** | Re-compose flagship concert suites in `scripts/render_concert_tracks.py` (long-breath Lydian/quartal melodies, solo piano/cello openings, real silence/breath bars, earned Temple Church 32' organ apexes), add `scripts/audit_concert_tracks.py`, re-render `.ogg` within `dist <= 22.00 MB`. |

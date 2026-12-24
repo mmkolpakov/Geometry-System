@@ -3,8 +3,10 @@ import { useShallow } from "zustand/react/shallow";
 import { UI_STRINGS } from "../../content/uiStrings";
 import { SI } from "../../domain/constants";
 import {
-  computePhotoidImpact,
+  computePhotoidImpactFromExponent,
   computeTimeDilation,
+  PHOTOID_CANONICAL_STRIKE,
+  PHOTOID_SUBCRITICAL_PRESET,
   SUN_BINDING_ENERGY_J,
 } from "../../domain/sagaPhysics";
 import type { PulseSoundKind } from "../../engine/cosmicAudio";
@@ -42,8 +44,7 @@ export function PhotoidControls({
   );
 
   const ui = UI_STRINGS[locale];
-  const massKg = Math.pow(10, photoidMassExp);
-  const impact = computePhotoidImpact(massKg, photoidSpeedNines);
+  const impact = computePhotoidImpactFromExponent(photoidMassExp, photoidSpeedNines);
   const dil = computeTimeDilation(dilationSpeedNines, dilationRsRatio);
 
   return (
@@ -86,7 +87,11 @@ export function PhotoidControls({
               data-testid="photoid-safe-btn"
               aria-pressed={!impact.canUnbindSun}
               onClick={() => {
-                patch({ photoidMassExp: 14, photoidSpeedNines: 4 });
+                patch({
+                  photoidMassExp: PHOTOID_SUBCRITICAL_PRESET.massExp,
+                  photoidSpeedNines: PHOTOID_SUBCRITICAL_PRESET.speedNines,
+                });
+                requestPhotoidReplay();
                 onPulseSound("chime");
               }}
               className={`rounded-lg border px-2 py-1.5 text-xs transition ${
@@ -103,7 +108,11 @@ export function PhotoidControls({
               data-testid="photoid-unbind-btn"
               aria-pressed={impact.canUnbindSun}
               onClick={() => {
-                patch({ photoidMassExp: 20, photoidSpeedNines: 10 });
+                patch({
+                  photoidMassExp: PHOTOID_CANONICAL_STRIKE.massExp,
+                  photoidSpeedNines: PHOTOID_CANONICAL_STRIKE.speedNines,
+                });
+                requestPhotoidReplay();
                 onPulseSound("chirp");
               }}
               className={`rounded-lg border px-2 py-1.5 text-xs transition ${
@@ -147,7 +156,31 @@ export function PhotoidControls({
             onChange={(v) => patch({ photoidSpeedNines: Math.round(v) })}
           />
 
-          <AdvancedDetails locale={locale} count={3}>
+          <div
+            data-testid="photoid-outcome-badge"
+            className={`flex items-center justify-between gap-2 rounded-xl border px-3 py-1.5 text-xs font-medium ${
+              impact.canUnbindSun
+                ? "border-danger/50 bg-danger/12 text-danger"
+                : "border-amber/40 bg-amber/10 text-amber-bright"
+            }`}
+          >
+            <span>
+              {impact.canUnbindSun
+                ? depth === "L1"
+                  ? ui.photoidUnboundL1
+                  : ui.photoidUnbound
+                : depth === "L1"
+                  ? ui.photoidIntactL1
+                  : ui.photoidIntact}
+            </span>
+            <span className="shrink-0 font-mono-tabular text-[11px] opacity-90">
+              {impact.ratioToSunBinding >= 100
+                ? impact.ratioToSunBinding.toExponential(1)
+                : impact.ratioToSunBinding.toFixed(2)}× U☉
+            </span>
+          </div>
+
+          <AdvancedDetails locale={locale} count={2}>
             <SliderControl
               label={depth === "L1" ? ui.photoidMassL1Label : ui.photoidMassLabel}
               valueText={
@@ -162,27 +195,11 @@ export function PhotoidControls({
               onChange={(v) => patch({ photoidMassExp: v })}
             />
 
-            <div
-              className={`rounded-xl border px-3 py-2 text-xs font-medium ${
-                impact.canUnbindSun
-                  ? "border-danger/50 bg-danger/12 text-danger"
-                  : "border-cyan/45 bg-cyan/12 text-cyan-bright"
-              }`}
-            >
-              {impact.canUnbindSun
-                ? depth === "L1"
-                  ? ui.photoidUnboundL1
-                  : ui.photoidUnbound
-                : depth === "L1"
-                  ? ui.photoidIntactL1
-                  : ui.photoidIntact}
-            </div>
-
             {depth !== "L1" && (
               <div className="grid grid-cols-2 gap-1.5 font-mono-tabular text-xs">
                 <div className="obs-card rounded-xl px-2.5 py-1.5">
                   <div className="text-[11px] text-ink-muted">γ</div>
-                  <div className="text-cyan">{impact.gamma.toExponential(2)}</div>
+                  <div className="text-amber-bright">{impact.gamma.toExponential(2)}</div>
                 </div>
                 <div className="obs-card rounded-xl px-2.5 py-1.5">
                   <div className="text-[11px] text-ink-muted">

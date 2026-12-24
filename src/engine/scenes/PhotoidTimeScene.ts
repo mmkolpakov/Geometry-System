@@ -7,7 +7,11 @@ import * as THREE from "three";
 import { UI_STRINGS } from "../../content/uiStrings";
 import { ASTRO } from "../../domain/constants";
 import { hashIndex } from "../../domain/random";
-import { computePhotoidImpact, computeTimeDilation } from "../../domain/sagaPhysics";
+import {
+  computePhotoidImpactFromExponent,
+  computeTimeDilation,
+  PHOTOID_CANONICAL_STRIKE,
+} from "../../domain/sagaPhysics";
 import type { ObservatoryState } from "../../state/observatoryStore";
 import { createGargantuaBlackHole, type GargantuaHandle } from "../shaders/blackHole";
 import { PALETTE } from "../palette";
@@ -131,9 +135,14 @@ export class PhotoidTimeScene implements ISceneController {
   private lastReplayCounter = 0;
   private replayOffset = 0;
   private lastElapsed = 0;
+  private pendingEntryReset = true;
+  private lastCycle = 0;
   private cachedMassExp = Number.NaN;
   private cachedSpeedNines = Number.NaN;
-  private cachedMetrics = computePhotoidImpact(Math.pow(10, 18), 10);
+  private cachedMetrics = computePhotoidImpactFromExponent(
+    PHOTOID_CANONICAL_STRIKE.massExp,
+    PHOTOID_CANONICAL_STRIKE.speedNines,
+  );
 
   constructor(ctx: EngineContext) {
     this.starRoot.position.set(0, 0, 0);
@@ -610,6 +619,30 @@ export class PhotoidTimeScene implements ISceneController {
     return getActEnvironmentBase("photoid-time");
   }
 
+  onEnter(_ctx: EngineContext, state: ObservatoryState): void {
+    this.pendingEntryReset = true;
+    this.lastMode = state.photoidMode;
+    this.lastReplayCounter = state.photoidReplayCounter;
+    this.lastCycle = 0;
+    const isStrike = state.photoidMode === "strike";
+    this.starRoot.visible = isStrike;
+    this.dilationRoot.visible = !isStrike;
+    this.starMesh.visible = true;
+    this.starMesh.scale.setScalar(1);
+    this.starMat.uniforms.uRupture.value = 0;
+    this.starMat.uniforms.uCoreHeat.value = 0;
+    this.photoidGroup.visible = isStrike;
+    this.photoidGroup.position.set(-5.6, 0, 0);
+    this.exitJetMesh.visible = false;
+    this.remnantCore.visible = false;
+    this.plasmaShell.visible = false;
+    this.shockShell.visible = false;
+    this.equatorialShockRing.visible = false;
+    this.debrisStream.visible = false;
+    this.doomedPlanetMat.emissiveIntensity = PHOTOID_RESTING_EMISSIVE_INTENSITY;
+    this.innerClockAngle = 0;
+  }
+
   update(
     dt: number,
     elapsed: number,
@@ -618,6 +651,10 @@ export class PhotoidTimeScene implements ISceneController {
     labelsOut: ScreenLabel[],
   ): void {
     this.lastElapsed = elapsed;
+    if (this.pendingEntryReset) {
+      this.replayOffset = elapsed;
+      this.pendingEntryReset = false;
+    }
     if (state.photoidReplayCounter !== this.lastReplayCounter) {
       this.lastReplayCounter = state.photoidReplayCounter;
       this.replayOffset = this.lastElapsed;
@@ -650,15 +687,21 @@ export class PhotoidTimeScene implements ISceneController {
     }
 
     const simElapsed = Math.max(0, elapsed - this.replayOffset);
+    const effMassExp = Number.isFinite(state.photoidMassExp)
+      ? state.photoidMassExp
+      : PHOTOID_CANONICAL_STRIKE.massExp;
+    const effSpeedNines = Number.isFinite(state.photoidSpeedNines)
+      ? state.photoidSpeedNines
+      : PHOTOID_CANONICAL_STRIKE.speedNines;
     if (
-      state.photoidMassExp !== this.cachedMassExp ||
-      state.photoidSpeedNines !== this.cachedSpeedNines
+      effMassExp !== this.cachedMassExp ||
+      effSpeedNines !== this.cachedSpeedNines
     ) {
-      this.cachedMassExp = state.photoidMassExp;
-      this.cachedSpeedNines = state.photoidSpeedNines;
-      this.cachedMetrics = computePhotoidImpact(
-        Math.pow(10, state.photoidMassExp),
-        state.photoidSpeedNines,
+      this.cachedMassExp = effMassExp;
+      this.cachedSpeedNines = effSpeedNines;
+      this.cachedMetrics = computePhotoidImpactFromExponent(
+        effMassExp,
+        effSpeedNines,
       );
     }
     const metrics = this.cachedMetrics;
@@ -667,6 +710,7 @@ export class PhotoidTimeScene implements ISceneController {
       // 10.5s multi-stage core-outward disruption cycle
       const period = 10.5;
       const cycle = (simElapsed / period) % 1;
+      this.lastCycle = cycle;
       // Pass continuously into the stellar core right at impact (no mid-air pause at x = +0.05)
       const approachFrac = Math.min(1, cycle / 0.205);
       this.photoidGroup.visible = cycle < 0.205;
@@ -872,7 +916,10 @@ export class PhotoidTimeScene implements ISceneController {
 
   getDiagnostics(state: ObservatoryState): SceneDiagnostics {
     const modeValid = state.photoidMode === "strike" || state.photoidMode === "dilation";
-    const impact = computePhotoidImpact(state.photoidMassExp, state.photoidSpeedNines);
+    const impact = computePhotoidImpactFromExponent(
+      state.photoidMassExp,
+      state.photoidSpeedNines,
+    );
     const dilation = computeTimeDilation(state.dilationSpeedNines, state.dilationRsRatio);
     const exclusiveRoot = this.starRoot.visible !== this.dilationRoot.visible;
     return {
@@ -884,6 +931,14 @@ export class PhotoidTimeScene implements ISceneController {
         kineticRatio: Number.isFinite(impact.ratioToSunBinding)
           ? Number(impact.ratioToSunBinding.toExponential(2))
           : -1,
+        canUnbindSun: impact.canUnbindSun,
+        strikeCycle: Number(this.lastCycle.toFixed(3)),
+        starDestroyedVisible:
+          this.starRoot.visible &&
+          (this.exitJetMesh.visible ||
+            this.plasmaShell.visible ||
+            this.debrisStream.visible ||
+            this.remnantCore.visible),
         properTimeRate: Number.isFinite(dilation.properTimeRate)
           ? Number(dilation.properTimeRate.toExponential(3))
           : -1,

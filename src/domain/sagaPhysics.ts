@@ -112,16 +112,46 @@ export interface PhotoidMetrics {
   canUnbindSun: boolean;
 }
 
+export interface PhotoidPresetSpec {
+  readonly massExp: number;
+  readonly speedNines: number;
+}
+
+/**
+ * Canonical star-unbinding photoid preset:
+ * m = 10^18 kg (~31 km iron-nickel mass), beta = 1 - 10^(-14) =>
+ * gamma ~= 7.071e6, E_k ~= 6.355e41 J ~= 2.79 * U_sun (uniform-sphere lower bound).
+ */
+export const PHOTOID_CANONICAL_STRIKE: PhotoidPresetSpec = {
+  massExp: 18,
+  speedNines: 14,
+};
+
+/**
+ * Explicit sub-critical educational preset (E_k / U_sun ~= 0.028 < 1.0):
+ * same 10^18 kg mass at 10 nines — star survives impact cleanly.
+ */
+export const PHOTOID_SUBCRITICAL_PRESET: PhotoidPresetSpec = {
+  massExp: 18,
+  speedNines: 10,
+};
+
 /**
  * Numerically stable Lorentz factor & relativistic kinetic energy at ultra-relativistic speeds
  * beta = 1 - delta, where delta = 10^(-speedNines).
  * Exact algebra: 1 - beta^2 = delta * (2 - delta), avoiding catastrophic float cancellation.
+ *
+ * Scientific boundary: U_sun = 3 G M_sun^2 / (5 R_sun) is a uniform-sphere energetic lower bound;
+ * real hydrodynamic disruption also depends on energy coupling efficiency eta < 1.
  */
 export function computePhotoidImpact(
   massKg: number,
   speedNines: number,
 ): PhotoidMetrics {
-  const nines = Math.max(0.5, Math.min(28, speedNines));
+  const safeNines = Number.isFinite(speedNines)
+    ? speedNines
+    : PHOTOID_CANONICAL_STRIKE.speedNines;
+  const nines = Math.max(0.5, Math.min(28, safeNines));
   const safeMass = Math.max(1e-6, Number.isFinite(massKg) ? massKg : 1);
   const delta = Math.pow(10, -nines);
   const beta = Math.max(0, Math.min(1, 1 - delta));
@@ -139,6 +169,20 @@ export function computePhotoidImpact(
     ratioToSunBinding,
     canUnbindSun: ratioToSunBinding >= 1.0,
   };
+}
+
+/**
+ * Authoritative exponent-to-kilogram bridge so UI, scenes, audio, and diagnostics
+ * never pass a log10 exponent directly where massKg is expected.
+ */
+export function computePhotoidImpactFromExponent(
+  massExp: number,
+  speedNines: number,
+): PhotoidMetrics {
+  const safeExp = Number.isFinite(massExp)
+    ? Math.max(-6, Math.min(40, massExp))
+    : PHOTOID_CANONICAL_STRIKE.massExp;
+  return computePhotoidImpact(Math.pow(10, safeExp), speedNines);
 }
 
 export interface TimeDilationResult {

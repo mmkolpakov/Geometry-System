@@ -6,7 +6,7 @@ import {
   presetModelAuPerUnit,
 } from "../../domain/nbody3d";
 import {
-  computePhotoidImpact,
+  computePhotoidImpactFromExponent,
   evaluateCCCStage,
   SUN_BINDING_ENERGY_J,
 } from "../../domain/sagaPhysics";
@@ -102,7 +102,7 @@ export function CompactScaleReadout({ className = "" }: { className?: string }) 
       break;
     case "photoid-time":
       if (photoidMode === "strike") {
-        const imp = computePhotoidImpact(Math.pow(10, photoidMassExp), photoidSpeedNines);
+        const imp = computePhotoidImpactFromExponent(photoidMassExp, photoidSpeedNines);
         const ratio = imp.kineticEnergyJ / SUN_BINDING_ENERGY_J;
         readout = (
           <>

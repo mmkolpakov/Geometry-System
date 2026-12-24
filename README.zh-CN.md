@@ -1,6 +1,6 @@
 # 星历 · EPHEMERIS · ЭФЕМЕРИДЫ
 
-[English](README.md) · [Русский](README.ru.md) · **简体中文** · **版本 `v36.31.0`**
+[English](README.md) · [Русский](README.ru.md) · **简体中文** · **版本 `v36.32.0`**
 
 围绕刘慈欣《三体》三部曲（《三体》《黑暗森林》《死神永生》）与宝树授权续作《三体X·观想之宙》（英译 *The Redemption of Time*）打造的纯前端三维天体物理与宇宙学观测站。在同一个实时三维场景中呈现真实太阳系星历、三体混沌力学、相对论天体物理与现代宇宙学演化（中文 / EN / RU）。
 
@@ -9,7 +9,7 @@
 ![第 01 幕 — 太阳系与光速尺度](docs/images/red-coast-l1.png)
 
 <details>
-<summary>十大场景、智子导览与移动端界面截图（v36.31.0）</summary>
+<summary>十大场景、智子导览与移动端界面截图（v36.32.0）</summary>
 
 - **第 02 幕 — 三体混沌：** ![三体混沌](docs/images/three-suns-l3.png)
 - **第 03 幕 — 三体地平线：** ![行星地表视角](docs/images/surface-sky.png)

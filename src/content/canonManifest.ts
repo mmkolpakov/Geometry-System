@@ -406,9 +406,9 @@ export const CANON_MANIFEST: Record<ActId, ActCanonEntry> = {
       "zh-CN": "在 ",
     },
     heroHighlight: {
-      ru: "0,99 c",
-      en: "0.99 c",
-      "zh-CN": "0.99 c",
+      ru: "(1 − 10⁻¹⁴) c",
+      en: "(1 − 10⁻¹⁴) c",
+      "zh-CN": "(1 − 10⁻¹⁴) c",
     },
     heroSuffix: {
       ru: " крупица массы взрывает звезду.",
