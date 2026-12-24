@@ -1,13 +1,16 @@
 #!/usr/bin/env node
 /**
- * Matrix Integrity Audit Gate for Ephemeris v19.0+:
+ * Matrix & Documentation Freshness Audit Gate for Ephemeris v36.12+:
  * Ensures every act in ACT_ORDER is covered across:
  *   1) SCENE_CONTRACTS with non-empty localized RU / EN / ZH-CN storyBeats
  *   2) scripts/capture-matrix.mjs (>= 3 distinct capture cases per act)
  *   3) docs/TEST_MATRIX.md & docs/UX_UI_MATRIX.md documentation matrices
+ *   4) README.md, README.ru.md & README.zh-CN.md version freshness, shortcut parity,
+ *      complete cross-locale screenshot references (>= 12 PNGs, >= 25 KB each),
+ *      and zero unreferenced orphan images in docs/images/.
  */
 
-import { readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import path from "node:path";
 
 const root = process.cwd();
@@ -77,11 +80,72 @@ for (let i = 0; i < labelBlocks.length; i++) {
   }
 }
 
+// Verify trilingual README freshness, shortcut parity, and docs/images/ integrity
+const readmeFiles = ["README.md", "README.ru.md", "README.zh-CN.md"];
+const MIN_IMG_BYTES = 25_000;
+const readmeImageSets = new Map();
+
+for (const rel of readmeFiles) {
+  const text = read(rel);
+  if (!text.includes(expectedTag)) {
+    errors.push(`${rel} missing current release version ${expectedTag}`);
+  }
+  for (const requiredToken of ["`C`", "`T`", "`M`", "Ogg Opus", "MP3", "update:readme-shots"]) {
+    if (!text.includes(requiredToken)) {
+      errors.push(`${rel} missing expected live feature/shortcut token ${requiredToken}`);
+    }
+  }
+  const refs = Array.from(
+    text.matchAll(/!\[[^\]]*\]\((docs\/images\/[^)\s]+)\)/g),
+    (m) => m[1],
+  );
+  const uniqueRefs = [...new Set(refs)].sort();
+  if (uniqueRefs.length < 12) {
+    errors.push(`${rel} references only ${uniqueRefs.length} showcase images (require >= 12)`);
+  }
+  readmeImageSets.set(rel, uniqueRefs);
+  for (const imgRel of uniqueRefs) {
+    const abs = path.join(root, imgRel);
+    if (!existsSync(abs)) {
+      errors.push(`${rel} references missing screenshot ${imgRel}`);
+    } else {
+      const sz = statSync(abs).size;
+      if (sz < MIN_IMG_BYTES) {
+        errors.push(`${rel} screenshot ${imgRel} is suspiciously small (${sz} B < ${MIN_IMG_BYTES} B)`);
+      }
+    }
+  }
+}
+
+// Enforce identical image set across EN / RU / ZH-CN READMEs
+const canonicalImages = readmeImageSets.get("README.md") ?? [];
+for (const rel of ["README.ru.md", "README.zh-CN.md"]) {
+  const cur = readmeImageSets.get(rel) ?? [];
+  if (JSON.stringify(cur) !== JSON.stringify(canonicalImages)) {
+    errors.push(`${rel} image gallery drifted from README.md`);
+  }
+}
+
+// Enforce zero unreferenced orphan files in docs/images/
+const imgDir = path.join(root, "docs", "images");
+const diskImages = existsSync(imgDir)
+  ? readdirSync(imgDir)
+      .filter((f) => /\.(png|jpe?g|webp)$/i.test(f))
+      .map((f) => `docs/images/${f}`)
+      .sort()
+  : [];
+const referencedSet = new Set(canonicalImages);
+for (const diskRel of diskImages) {
+  if (!referencedSet.has(diskRel)) {
+    errors.push(`Unreferenced orphan image in docs/images/: ${diskRel}`);
+  }
+}
+
 if (errors.length > 0) {
   console.error("[audit-matrix] FAIL:\n - " + errors.join("\n - "));
   process.exit(1);
 }
 
 console.log(
-  `[audit-matrix] OK: ${actIds.length} acts, ${labelBlocks.length} localized storyBeats, docs TEST_MATRIX + UX_UI_MATRIX verified (${summary.join(", ")})`,
+  `[audit-matrix] OK: ${actIds.length} acts, ${labelBlocks.length} localized storyBeats, 3 READMEs (${expectedTag}), ${canonicalImages.length} live screenshots verified (${summary.join(", ")})`,
 );

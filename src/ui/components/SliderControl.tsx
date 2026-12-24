@@ -95,7 +95,7 @@ export function SliderControl({
         aria-valuetext={ariaValueText}
       />
       {marks && marks.length > 0 && (
-        <div className="mt-1 flex items-center justify-between gap-1 font-mono-tabular text-[10px] text-ink-muted">
+        <div className="mt-1 flex items-center justify-between gap-1 font-mono-tabular text-[11px] text-[#b7c4d6]">
           {marks.map((m) => {
             const active = Math.abs(value - m.value) <= Math.max(step * 0.55, 0.01);
             return (
@@ -104,7 +104,7 @@ export function SliderControl({
                 type="button"
                 onClick={() => onChange(m.value)}
                 className={`rounded px-1.5 py-0.5 transition hover:bg-white/10 hover:text-white ${
-                  active ? `${valColor} font-semibold` : "text-ink-muted"
+                  active ? `${valColor} font-semibold` : "text-[#b7c4d6]"
                 }`}
               >
                 {m.label}

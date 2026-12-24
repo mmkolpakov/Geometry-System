@@ -1,5 +1,5 @@
 import { Minimize2 } from "lucide-react";
-import { useMemo } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import { useShallow } from "zustand/react/shallow";
 import { OBSERVATORY_ACTS } from "../../content/acts";
 import { SCENE_CONTRACTS } from "../../content/sceneContracts";
@@ -20,6 +20,15 @@ import {
 import { ActControls } from "../acts/actRegistry";
 import { CompactScaleReadout } from "./CompactScaleReadout";
 import { triggerActPhenomenon } from "./actPhenomenon";
+
+export function focusInspectorIfExpanded(
+  hudCollapsed: boolean,
+  el: { focus(options?: FocusOptions): void } | null,
+): boolean {
+  if (hudCollapsed || !el) return false;
+  el.focus({ preventScroll: true });
+  return true;
+}
 
 /**
  * Pure Simulation Control Deck ("Пульт управления"), separated cleanly from
@@ -103,17 +112,24 @@ export function HudInspector({
     return jumps;
   }, [activePreset]);
 
+  const asideRef = useRef<HTMLElement | null>(null);
+  useEffect(() => {
+    focusInspectorIfExpanded(hudCollapsed, asideRef.current);
+  }, [hudCollapsed]);
+
   if (hudCollapsed) {
     return null;
   }
 
   return (
     <aside
+      ref={asideRef}
       id="observatory-inspector"
+      tabIndex={-1}
       data-hud-role="inspector"
       data-testid="observatory-inspector"
       aria-label={tomokoUi.controlsHeading}
-      className="obs-panel pointer-events-auto flex max-h-[46dvh] w-full min-w-0 max-w-full flex-col overflow-hidden rounded-[2px] border-cyan-bright/25 p-3 text-ink-primary md:max-h-full md:w-[356px]"
+      className="obs-panel pointer-events-auto flex max-h-[46dvh] w-full min-w-0 max-w-full flex-col overflow-hidden rounded-[2px] border-cyan-bright/25 p-3 text-ink-primary focus:outline-none focus-visible:ring-1 focus-visible:ring-amber/60 md:max-h-full md:w-[356px]"
     >
       {/* Control Deck Header */}
       <div className="flex shrink-0 items-start justify-between gap-2">

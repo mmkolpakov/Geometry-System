@@ -35,6 +35,20 @@ const SOLAR_ERAS_META = SOLAR_ERA_IDS.map((id) => ({
   id,
   testId: `era-${id}`,
 }));
+export const SOLAR_REFERENCE_ANCHOR = "2026-12-14";
+
+export function formatSolarEraHeader(
+  solarYears: number,
+  solarEra: SolarEra,
+  locale: "ru" | "en" | "zh-CN",
+): { liveDateIso: string; eraBadge: string } {
+  const liveDateIso = solarDate(solarYears).toISOString().slice(0, 10);
+  const eraBadge =
+    solarEra === "real-2026"
+      ? `JPL / NORAD · ${SOLAR_REFERENCE_ANCHOR}`
+      : UI_STRINGS[locale].solarEras[solarEra].short;
+  return { liveDateIso, eraBadge };
+}
 
 const EXO_FRAME_LABELS = {
   ru: {
@@ -687,23 +701,21 @@ function SolarTimelineHeader({
   solarEra: SolarEra;
 }) {
   const solarYears = useObservatoryStore((s) => s.solarYears);
-  const date = solarDate(solarYears);
+  const { liveDateIso, eraBadge } = formatSolarEraHeader(solarYears, solarEra, locale);
   const ui = UI_STRINGS[locale];
   return (
     <div className="flex flex-col gap-0.5 text-xs text-ink-secondary">
       <div className="flex items-center justify-between gap-2">
         <span>{ui.solarEraLabel}</span>
         <span className="font-mono-tabular text-[11px] text-cyan">
-          {date.toISOString().slice(0, 10)}
+          {liveDateIso}
         </span>
       </div>
       <span
         data-testid="solar-era-badge"
         className="min-w-0 truncate whitespace-nowrap font-mono-tabular text-[11px] leading-snug text-amber"
       >
-        {solarEra === "real-2026"
-          ? `JPL / NORAD · ${date.toISOString().slice(0, 10)}`
-          : ui.solarEras[solarEra].short}
+        {eraBadge}
       </span>
     </div>
   );

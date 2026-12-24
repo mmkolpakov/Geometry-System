@@ -1,4 +1,4 @@
-# Ephemeris v36.11.0 — Master Test Matrix
+# Ephemeris v36.12.0 — Master Test Matrix
 
 `v36_8PhotorealAndUX.test.ts` checks projected orb and gate anchors, alpine ridge amplitude and seam continuity, UTC epoch parity, and portal and mirror shader contracts. `v36_9UxAndRealism.test.ts` checks battle label separation, Uranus entry labels, sky dithering, additive wavefront state, and ISO epoch parity.
 
@@ -11,10 +11,10 @@ Versioned verification contract tying physics invariants, orbital geometry, shad
 | Suite | Command | Scope | Pass Criteria |
 | :--- | :--- | :--- | :--- |
 | TypeScript Check | `npm run typecheck` | App + Node scripts (`tsconfig.app.json`, `tsconfig.node.json`) | 0 type errors |
-| Unit & Physics Tests | `npm test` | 48 Vitest suites, including `v36_11ViewOffsetAndOptics.test.ts`, `v36_9UxAndRealism.test.ts`, `v36_8PhotorealAndUX.test.ts`, `v36_6Polish.test.ts` and `v36_7CinemaRealism.test.ts` (Kepler, 3-body Yoshida-4/RK4, 4D geometry, saga physics, orbital smoothness + Kirkwood/Hilda/Plutino belts, audio scores, scene contracts, v21–v36 disposal/WebXR/stereo regressions) | 100% tests pass, max turn angle `< 8 deg` at `1P/Halley` perihelion, 0 asteroids inside 5 Kirkwood gaps |
+| Unit & Physics Tests | `npm test` | 49 Vitest suites, including `v36_12ChiaroscuroAndUX.test.ts`, `v36_11ViewOffsetAndOptics.test.ts`, `v36_9UxAndRealism.test.ts`, `v36_8PhotorealAndUX.test.ts`, `v36_6Polish.test.ts` and `v36_7CinemaRealism.test.ts` (Kepler, 3-body Yoshida-4/RK4, 4D geometry, saga physics, orbital smoothness + Kirkwood/Hilda/Plutino belts, audio scores, scene contracts, v21–v36 disposal/WebXR/stereo regressions) | 100% tests pass, max turn angle `< 8 deg` at `1P/Halley` perihelion, 0 asteroids inside 5 Kirkwood gaps |
 | Production Build | `npm run build` | Vite chunking + license notice generation | Clean exit `0`, zero chunk/runtime errors |
-| Asset & Bundle Gate | `npm run validate:assets` | 20 remastered Draco GLBs, 24 textures, 9 `-14 LUFS` concert MP3s | `dist <= 22.00 MB`, `duplicateDecoderBytes = 0`, 0 missing models/textures |
-| Matrix Integrity Audit | `npm run audit:matrix` | Cross-checks `ACT_ORDER`, `SCENE_CONTRACTS`, `capture-matrix.mjs`, `TEST_MATRIX.md`, `UX_UI_MATRIX.md` | All 10 acts >= 3 captures, all beats localized `ru`/`en`/`zh-CN`, 100% doc coverage |
+| Asset & Bundle Gate | `npm run validate:assets` | 20 remastered Draco GLBs, 24 textures, 9 `-14 LUFS` Ogg Opus concert tracks + 30 localized MP3 Tomoko voices | `dist <= 22.00 MB`, `duplicateDecoderBytes = 0`, 0 missing models/textures |
+| Matrix & Docs Freshness Gate | `npm run audit:matrix` | Cross-checks `ACT_ORDER`, `SCENE_CONTRACTS`, `capture-matrix.mjs`, `TEST_MATRIX.md`, `UX_UI_MATRIX.md`, trilingual `README*.md`, and `docs/images/` | All 10 acts >= 3 captures, all beats localized `ru`/`en`/`zh-CN`, all 3 READMEs match `package.json` version with `>= 12` valid PNGs (`>= 25 KB`) and `0` orphan images |
 | Playwright Functional E2E | `npm run test:e2e -- --workers=2` | Core observatory flows + Web Audio + locales + axe WCAG 2A/2AA | 100% pass, 0 console/page errors, 0 critical/serious axe violations |
 | UX/UI Contract Suite | `tests/e2e/ux-ui-matrix.spec.ts` | All 10 acts x desktop (`1440x900`), tablet (`768x1024`), laptop (`1024x768`), mobile (`360x740`, `390x844`) & 3D stereo popover | Single Global Transport Dock, Quick Story Beats present, Controls above Theory on desktop, zero HUD overlap, SBS/anaglyph mode sync |
 | Visual QA Matrix | `npm run capture:matrix` | 80 screenshots across L1/L2/L3, RU/EN/ZH-CN, `360px`..`2560px` responsive viewports, SBS/Dubois 3D stereo & 12-angle `droplet-qcd` orbit sweep | 0 clipped KaTeX, 0 clipped charts, 0 overlapping labels, 0 fallbacks, sweep `maxAdjacentLumaDelta <= 0.14` |

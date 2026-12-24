@@ -6,6 +6,9 @@ import * as THREE from "three";
 import { kelvinToLinearRgb } from "../../domain/blackbody";
 import { GLSL_FBM_3D, GLSL_SAFE_MATH } from "./common";
 
+export const WAVE_SHELL_NEAR_CAM_FADE = [2.4, 8.2] as const;
+export const WAVE_SHELL_ALPHA_CAP = 0.28;
+
 export const GAIA_STAR_VERTEX = /* glsl */ `
   attribute vec3 aColor;
   attribute float aSize;
@@ -317,15 +320,14 @@ export const WAVE_SHELL_FRAGMENT = /* glsl */ `
 
   void main() {
     float camDist = length(cameraPosition - vWorldPos);
-    float nearCamFade = smoothstep(0.6, 3.2, camDist);
+    float nearCamFade = smoothstep(${WAVE_SHELL_NEAR_CAM_FADE[0]}, ${WAVE_SHELL_NEAR_CAM_FADE[1]}, camDist);
     float ndv = clamp(abs(dot(safeNormalize(vNormal, vec3(0.0, 0.0, 1.0)), safeNormalize(vViewDir, vec3(0.0, 0.0, 1.0)))), 0.0, 1.0);
     // Razor-thin grazing-angle electromagnetic wavefront: keeps interior deep space pitch-black
     float rim = safePow(1.0 - ndv, 4.6) * 1.45;
     float bandPhase = 92.0 * (1.0 - ndv) - uTime * 2.4;
     float bandAa = 1.0 - smoothstep(0.6, 2.4, fwidth(92.0 * (1.0 - ndv)));
     float bands = mix(1.0, 0.76 + 0.24 * cos(bandPhase), bandAa);
-    float radialPulse = 0.92 + 0.08 * cos(18.0 * (1.0 - ndv) - uTime * 3.2);
-    float alpha = min(0.56, rim * bands * radialPulse * 0.58 * uOpacity) * nearCamFade;
+    float alpha = min(${WAVE_SHELL_ALPHA_CAP}, rim * bands * 0.62 * uOpacity) * nearCamFade;
     if (!gl_FrontFacing) alpha *= 0.14;
     if (alpha < 0.004) discard;
     vec3 cyanWave = vec3(0.24, 0.72, 1.02);

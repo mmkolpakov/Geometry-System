@@ -283,11 +283,15 @@ test.describe("Ephemeris v35.0.0 mutually exclusive right drawers", () => {
       expect(boxesOverlap(tomokoBox, dockBox)).toBe(false);
     }
 
-    // Back to Console: Tomoko closes again
-    await page.getByTestId("hud-expand-button").click();
+    // Back to Console via KeyC: Tomoko closes and focus moves into the inspector
+    await page.keyboard.press("KeyC");
     await expect(inspector).toBeVisible();
     await expect(tomoko).toHaveCount(0);
     await expect(footer).toBeVisible();
+    const activeTestId = await page.evaluate(
+      () => document.activeElement?.getAttribute("data-testid") ?? null,
+    );
+    expect(activeTestId).toBe("observatory-inspector");
   });
 
   test("verifies mobile 390x844 exclusive Console & Tomoko bottom sheets with zero overflow", async ({

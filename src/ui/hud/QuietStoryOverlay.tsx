@@ -164,11 +164,11 @@ export function QuietStoryOverlay({
             </button>
           </div>
 
-          <div className="pointer-events-auto self-end flex w-full items-center justify-between gap-2 text-left sm:w-auto sm:block min-w-0 max-w-full break-words rounded-lg border border-white/8 bg-canvas/55 px-3 py-1.5 font-mono-tabular text-[12px] leading-relaxed text-balance text-[#f1f5f9] drop-shadow-[0_1px_6px_rgba(4,6,10,0.98)] backdrop-blur-[3px] sm:text-right sm:text-[13px]">
+          <div className="pointer-events-auto self-end flex w-full items-center justify-between gap-2 text-left sm:w-auto sm:block min-w-0 max-w-full break-words rounded-lg border border-white/14 bg-canvas/72 px-3 py-1.5 font-mono-tabular text-[12px] leading-relaxed text-balance text-[#f1f5f9] drop-shadow-[0_1px_6px_rgba(4,6,10,0.98)] backdrop-blur-[3px] sm:text-right sm:text-[13px]">
             <div className="hidden sm:block">
               {manifest.entryMetaTop[locale]}
             </div>
-            <div className="hidden text-[11px] text-ink-muted/85 sm:block">
+            <div className="hidden text-[11.5px] text-[#c7d3e3] sm:block">
               {locale === "ru"
                 ? "Вращайте мышью · клик по телу — перелёт"
                 : locale === "zh-CN"

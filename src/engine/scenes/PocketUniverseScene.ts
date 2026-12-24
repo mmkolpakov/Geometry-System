@@ -54,6 +54,42 @@ import type {
 const POCKET647_LAYOUT = rawPocket647Layout as Pocket647LayoutV1;
 const POCKET647_LAYOUT_HASH = computePocket647LayoutHash(POCKET647_LAYOUT);
 const POCKET647_CHIMNEY_ANCHOR = computeChimneyRimAnchor(POCKET647_LAYOUT);
+export const POCKET647_SUN_DIRECTION = new THREE.Vector3(0.76, 0.36, -0.54).normalize();
+export const POCKET647_SHADOW_FRUSTUM = 1.45;
+export const POCKET647_MINI_SUN_CAST_SHADOW = true;
+
+export function shouldRefreshPocketShadowMap(
+  isPortal: boolean,
+  lsx: number,
+  lsy: number,
+  lsz: number,
+  lastShadowX: number,
+  lastShadowY: number,
+  lastShadowZ: number,
+): boolean {
+  if (!isPortal) return false;
+  if (!Number.isFinite(lastShadowX)) return true;
+  return (
+    Math.hypot(lsx - lastShadowX, lsy - lastShadowY, lsz - lastShadowZ) > 0.04
+  );
+}
+
+export function configurePocket647SunShadow(
+  light: THREE.DirectionalLight,
+  mapSize: number,
+): void {
+  light.castShadow = POCKET647_MINI_SUN_CAST_SHADOW;
+  light.shadow.mapSize.set(mapSize, mapSize);
+  light.shadow.camera.near = 0.4;
+  light.shadow.camera.far = 9.5;
+  light.shadow.camera.left = -POCKET647_SHADOW_FRUSTUM;
+  light.shadow.camera.right = POCKET647_SHADOW_FRUSTUM;
+  light.shadow.camera.top = POCKET647_SHADOW_FRUSTUM;
+  light.shadow.camera.bottom = -POCKET647_SHADOW_FRUSTUM;
+  light.shadow.camera.updateProjectionMatrix();
+  light.shadow.bias = -0.0002;
+  light.shadow.normalBias = 0.004;
+}
 
 const RADIAL_SEGS = 28;
 const ANGULAR_SEGS = 52;
@@ -465,6 +501,15 @@ const HILLS_SKIRT_FRAGMENT = /* glsl */ `
       * smoothstep(0.22, 0.62, broad)
       * smoothstep(2.5, 6.0, vRadial);
     farCol = mix(farCol, cypress, hedgerow * 0.86);
+    float pastureRidges = smoothstep(0.46, 0.78,
+      sin(p.x * 1.7 + p.y * 0.34 + detail.x * 2.2) * 0.5 + 0.5);
+    pastureRidges *= smoothstep(2.8, 8.8, vRadial) * (1.0 - smoothstep(10.5, 16.0, vRadial));
+    farCol = mix(farCol, vec3(0.42, 0.30, 0.12), pastureRidges * 0.24);
+    float woodedHollow = smoothstep(0.54, 0.82, meadowFBM(p * 0.22 + vec2(5.0, -9.0)));
+    woodedHollow *= smoothstep(5.0, 11.0, vRadial);
+    farCol = mix(farCol, vec3(0.018, 0.030, 0.030), woodedHollow * 0.48);
+    float horizonRelief = smoothstep(8.0, 17.0, vRadial);
+    farCol = mix(farCol, vec3(0.105, 0.12, 0.24), horizonRelief * 0.28);
     farCol *= 0.86 + 0.28 * grain;
 
     vec3 albedo = mix(farCol, sanctuaryTurf, nearSeam * 0.86);
@@ -542,7 +587,8 @@ ${OAK_TREES_GLSL}
     float fogFactor = 1.0 - exp(-(fd * fd));
     float edgeFade = smoothstep(4.8, 16.5, vRadial);
     vec3 valleyMist = mix(atmosphere, vec3(0.48, 0.27, 0.20), 0.16 * horizon);
-    col = mix(col, valleyMist, clamp(mix(fogFactor, 1.0, edgeFade), 0.0, 1.0));
+    vec3 depthFog = mix(valleyMist, vec3(0.16, 0.18, 0.34), smoothstep(0.38, 1.0, radialNorm));
+    col = mix(col, depthFog, clamp(mix(fogFactor, 1.0, edgeFade), 0.0, 1.0));
     gl_FragColor = vec4(clamp(col, vec3(0.0), vec3(3.0)), 1.0);
   }
 `;
@@ -754,12 +800,12 @@ function createOakLeafSprayTexture(): THREE.Texture {
     c.translate(cx, cy);
     c.rotate(ang);
     const hue = 76 + rand() * 28;
-    const sat = 24 + rand() * 16;
-    const baseL = 14 + lightBoost * 22 + rand() * 7;
+    const sat = 34 + rand() * 18;
+    const baseL = 13 + lightBoost * 10 + rand() * 5;
     const grad = c.createLinearGradient(0, 0, len, 0);
     grad.addColorStop(0, `hsl(${hue - 4}, ${sat}%, ${Math.max(14, baseL - 7)}%)`);
     grad.addColorStop(0.55, `hsl(${hue}, ${sat + 4}%, ${baseL + 4}%)`);
-    grad.addColorStop(1, `hsl(${hue - 12}, ${sat + 12}%, ${Math.min(62, baseL + 11)}%)`);
+    grad.addColorStop(1, `hsl(${hue - 12}, ${sat + 12}%, ${Math.min(44, baseL + 11)}%)`);
     c.fillStyle = grad;
 
     // Lobed deciduous leaf silhouette (smooth natural serrations)
@@ -978,7 +1024,7 @@ export class PocketUniverseScene implements ISceneController {
   private ecoBubbles: THREE.Points;
   private ecoWorldPos = new THREE.Vector3();
   private gateWorldPos = new THREE.Vector3();
-  private sunDirVec = new THREE.Vector3(0.88, 0.36, -0.48).normalize();
+  private sunDirVec = POCKET647_SUN_DIRECTION.clone();
   private readonly pastoralFog = new THREE.FogExp2("#34282b", 0.011);
 
   private disposed = false;
@@ -1204,12 +1250,14 @@ export class PocketUniverseScene implements ISceneController {
               material instanceof THREE.MeshPhysicalMaterial
             ) {
               material.normalScale.setScalar(1.08);
-              material.envMapIntensity = 0.32;
+              material.envMapIntensity = 0.85;
               if (!material.transparent && material.metalness < 0.2) {
                 material.roughness = Math.max(material.roughness, 0.78);
               }
             }
           }
+          child.castShadow = true;
+          child.receiveShadow = true;
         });
         this.sanctuaryGlbLoaded = true;
         this.sanctuaryFallback.visible = false;
@@ -1854,22 +1902,13 @@ export class PocketUniverseScene implements ISceneController {
     this.miniSunMesh.add(sunHalo);
     this.sanctuaryGroup.add(this.miniSunMesh);
 
-    this.miniSunLight = new THREE.DirectionalLight("#ffbc72", 4.05);
-    this.miniSunLight.castShadow = true;
+    this.miniSunLight = new THREE.DirectionalLight("#ffba6b", 4.35);
     const shSize = ctx.isSoftwareRenderer ? 1024 : 2048;
-    this.miniSunLight.shadow.mapSize.set(shSize, shSize);
-    this.miniSunLight.shadow.camera.near = 0.4;
-    this.miniSunLight.shadow.camera.far = 9.5;
-    this.miniSunLight.shadow.camera.left = -1.65;
-    this.miniSunLight.shadow.camera.right = 1.65;
-    this.miniSunLight.shadow.camera.top = 1.65;
-    this.miniSunLight.shadow.camera.bottom = -1.65;
-    this.miniSunLight.shadow.bias = -0.0002;
-    this.miniSunLight.shadow.normalBias = 0.004;
+    configurePocket647SunShadow(this.miniSunLight, shSize);
     this.sanctuaryGroup.add(this.miniSunLight, this.miniSunLight.target);
 
     // Deep twilight fill balanced against the warm grazing key for crisp chiaroscuro.
-    this.hemiLight = new THREE.HemisphereLight("#1c2548", "#202a14", 0.18);
+    this.hemiLight = new THREE.HemisphereLight("#182246", "#1d2612", 0.15);
     this.sanctuaryGroup.add(this.hemiLight);
 
     // Warm golden porch lantern glow illuminating the recessed cottage veranda & oak doorway
@@ -2128,17 +2167,16 @@ export class PocketUniverseScene implements ISceneController {
     }
 
     // Orbiting miniature artificial sun casting warm golden-hour shadows across cottage, orchard & wheat
-    const sunArc = 0.48 + Math.sin(elapsed * 0.11) * 0.14;
-    const sx = Math.cos(sunArc) * 1.52;
-    const sy = 0.72 + Math.sin(sunArc) * 0.32;
-    const sz = -(Math.sin(sunArc) * 0.95 + 0.18);
+    const sx = POCKET647_SUN_DIRECTION.x;
+    const sy = POCKET647_SUN_DIRECTION.y;
+    const sz = POCKET647_SUN_DIRECTION.z;
     this.miniSunMesh.position.set(sx, sy, sz);
     this.miniSunMesh.visible = isPortal;
-    this.sunDirVec.set(sx, sy, sz).normalize();
+    this.sunDirVec.set(sx, sy, sz);
     this.miniSunLight.position.copy(this.sunDirVec).multiplyScalar(3.6);
     this.miniSunLight.castShadow = isPortal;
-    this.miniSunLight.intensity = recollapsePreserved ? 4.05 : 2.04;
-    this.hemiLight.intensity = recollapsePreserved ? 0.18 : 0.13;
+    this.miniSunLight.intensity = recollapsePreserved ? 4.35 : 2.04;
+    this.hemiLight.intensity = recollapsePreserved ? 0.15 : 0.13;
     // Cool the sealed 5-kg ecosphere glow when withdrawn mass pushes the cosmos toward heat death
     this.ecoShellMat.emissiveIntensity = recollapsePreserved ? 0.12 : 0.03;
     this.ecoWaterMat.emissiveIntensity = recollapsePreserved ? 0.32 : 0.08;
@@ -2147,10 +2185,18 @@ export class PocketUniverseScene implements ISceneController {
     const lsx = this.miniSunLight.position.x;
     const lsy = this.miniSunLight.position.y;
     const lsz = this.miniSunLight.position.z;
-    if (
-      isPortal &&
-      (!Number.isFinite(this.lastShadowX) ||
-        Math.hypot(lsx - this.lastShadowX, lsy - this.lastShadowY, lsz - this.lastShadowZ) > 0.04)
+    if (!isPortal) {
+      this.lastShadowX = Number.NaN;
+    } else if (
+      shouldRefreshPocketShadowMap(
+        isPortal,
+        lsx,
+        lsy,
+        lsz,
+        this.lastShadowX,
+        this.lastShadowY,
+        this.lastShadowZ,
+      )
     ) {
       this.lastShadowX = lsx;
       this.lastShadowY = lsy;
