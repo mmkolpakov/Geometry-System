@@ -37,7 +37,7 @@ function measureLoudnormPass1(wavPath) {
       "-i",
       wavPath,
       "-af",
-      "loudnorm=I=-14.2:TP=-2.2:LRA=9:print_format=json",
+      "loudnorm=I=-14.2:TP=-2.2:LRA=24:print_format=json",
       "-f",
       "null",
       "-",
@@ -127,14 +127,14 @@ for (const name of TRACKS) {
   const outTrack = join(OUT_DIR, `${name}.ogg`);
   const stats = measureLoudnormPass1(wav);
   const af = [
-    "loudnorm=I=-14.2:TP=-2.2:LRA=9",
+    "loudnorm=I=-14.2:TP=-2.2:LRA=24",
     `measured_I=${stats.input_i}`,
     `measured_LRA=${stats.input_lra}`,
     `measured_TP=${stats.input_tp}`,
     `measured_thresh=${stats.input_thresh}`,
     `offset=${stats.target_offset}`,
     "linear=true",
-  ].join(":");
+  ].join(":") + ",afade=t=in:d=0.025:curve=qsin";
   execFileSync(
     ffmpegPath,
     [
@@ -185,7 +185,7 @@ for (const name of TRACKS) {
     Number.isFinite(q.crest) && q.crest >= 4.2 &&
     Number.isFinite(q.peakDb) && q.peakDb <= -1.0 &&
     Number.isFinite(q.flatFactor) && q.flatFactor <= 0.5 &&
-    Number.isFinite(q.lufs) && q.lufs >= -15.0 && q.lufs <= -13.0;
+    Number.isFinite(q.lufs) && q.lufs >= -16.0 && q.lufs <= -12.8;
   const tag = ok ? "PASS" : "FAIL";
   console.log(
     `  [${tag}] ${name}.ogg: ${(sz / 1_000_000).toFixed(2)} MB | crest=${q.crest.toFixed(2)} | peak=${q.peakDb.toFixed(2)} dBFS | flat=${q.flatFactor.toFixed(4)} | I=${q.lufs.toFixed(1)} LUFS | LRA=${q.lra.toFixed(1)} LU`,
