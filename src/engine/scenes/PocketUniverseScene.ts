@@ -318,6 +318,7 @@ const HILLS_SKIRT_FRAGMENT = /* glsl */ `
   uniform vec3 uSunDir;
   uniform vec3 uFogColor;
   uniform float uFogDensity;
+  uniform float uRecollapse;
   varying vec3 vWorldPos;
   varying vec3 vWorldNormal;
   varying float vRadial;
@@ -364,6 +365,18 @@ const HILLS_SKIRT_FRAGMENT = /* glsl */ `
     return res;
   }
 
+  float meadowFBM(vec2 p) {
+    const mat2 R = mat2(0.80, 0.60, -0.60, 0.80);
+    float value = 0.0;
+    float amp = 0.5;
+    for (int i = 0; i < 4; i++) {
+      value += amp * n2d(p).x;
+      p = R * p * 2.01 + vec2(11.7, 23.4);
+      amp *= 0.5;
+    }
+    return clamp(value / 0.9375, 0.0, 1.0);
+  }
+
   void main() {
     vec3 N = safeNormalize(vWorldNormal, vec3(0.0, 1.0, 0.0));
     vec3 L = safeNormalize(uSunDir, vec3(0.55, 0.65, 0.52));
@@ -372,22 +385,23 @@ const HILLS_SKIRT_FRAGMENT = /* glsl */ `
     float radialNorm = clamp((vRadial - 1.1) / 24.0, 0.0, 1.0);
     vec2 p = vWorldPos.xz;
 
-    vec2 warp = vec2(n2d(p * 0.14 + 13.4).x, n2d(p * 0.14 - 27.8).x) - 0.5;
-    vec2 fieldUV = mat2(0.86, 0.51, -0.51, 0.86) * (p * 0.24 + warp * 0.65);
-    fieldUV.y *= 1.42;
-    vec2 parcel = floor(fieldUV);
-    vec2 edgeUV = abs(fract(fieldUV) - 0.5);
-    float edge = 0.5 - max(edgeUV.x, edgeUV.y);
-    float crop = h21(parcel + 41.7);
-    float meadow = n2d(p * 0.45 + warp).x;
-    float broad = n2d(p * 0.18 + 8.2).x;
+    vec2 warp = vec2(
+      n2d(p * 0.11 + vec2(13.4, 4.8)).x,
+      n2d(p * 0.11 - vec2(27.8, 9.2)).x
+    ) - 0.5;
+    vec2 warpedP = p * 0.24 + warp * 1.35;
+    float meadow = meadowFBM(warpedP);
+    float broad = meadowFBM(p * 0.075 + warp * 0.42 + vec2(4.7, -8.3));
+    float grainField = meadowFBM(p * 0.92 + warp * 1.8 + vec2(-17.0, 6.5));
+    float hedgerowNoise = meadowFBM(p * 0.16 + warp * 0.72 + vec2(21.0, -12.0));
+    float hedgerowCurve = abs(hedgerowNoise - 0.56);
 
     vec3 detail = hillFBM(p * 2.15);
     float grain = detail.x;
     float slope = 1.0 - clamp(N.y, 0.0, 1.0);
     float hollow = (1.0 - smoothstep(0.25, 0.68, broad)) * (1.0 - smoothstep(0.12, 0.55, slope));
 
-    // Seamless transition from the post-grade leafy_grass atlas tile into countryside parcels.
+    // Seamless transition from the post-grade leafy_grass atlas tile into rolling meadows.
     float seamRadius = length(p);
     float nearSeam = 1.0 - smoothstep(1.15, 4.6, seamRadius + (grain - 0.5) * 0.46);
     vec3 sanctuaryTurf = vec3(0.24, 0.34, 0.15) * (0.90 + 0.16 * grain);
@@ -399,10 +413,12 @@ const HILLS_SKIRT_FRAGMENT = /* glsl */ `
 
     vec3 farCol = mix(clover, pasture, smoothstep(0.18, 0.82, meadow));
     farCol = mix(farCol, moss, hollow * 0.65);
-    float wheatMask = smoothstep(0.56, 0.78, crop) * smoothstep(2.4, 7.5, vRadial) * (1.0 - smoothstep(0.10, 0.40, slope));
+    float wheatMask = smoothstep(0.54, 0.78, grainField) * smoothstep(2.4, 7.5, vRadial) * (1.0 - smoothstep(0.10, 0.40, slope));
     farCol = mix(farCol, wheat, wheatMask * 0.72);
-    float hedge = (1.0 - smoothstep(0.012, 0.048, edge)) * smoothstep(0.28, 0.54, n2d(p * 0.62 + 7.1).x) * smoothstep(2.5, 6.0, vRadial);
-    farCol = mix(farCol, cypress, hedge * 0.80);
+    float hedgerow = (1.0 - smoothstep(0.012, 0.070, hedgerowCurve))
+      * smoothstep(0.22, 0.62, broad)
+      * smoothstep(2.5, 6.0, vRadial);
+    farCol = mix(farCol, cypress, hedgerow * 0.58);
     farCol *= 0.86 + 0.28 * grain;
 
     vec3 albedo = mix(farCol, sanctuaryTurf, nearSeam * 0.86);
@@ -419,7 +435,7 @@ const HILLS_SKIRT_FRAGMENT = /* glsl */ `
     float vis = smoothstep(-0.14, 0.25, microLight);
     float microShadow = mix(1.0, 0.56 + 0.44 * vis, raking * detailFade);
     float diffuse = max(microLight, 0.0) * microShadow;
-    float ao = (1.0 - 0.22 * hollow) * (1.0 - 0.20 * hedge);
+    float ao = (1.0 - 0.22 * hollow) * (1.0 - 0.20 * hedgerow);
 
     // Projected directional canopy shadows & trunk contact AO generated from OAK_TREES SSOT
     vec2 shDir = -L.xz / max(0.42, L.y);
@@ -461,13 +477,17 @@ ${OAK_TREES_GLSL}
     // Golden-blue atmospheric horizon haze matching daylight sky vault
     float horizon = safePow(1.0 - clamp(abs(V.y), 0.0, 1.0), 3.0);
     float sunward = safePow(max(dot(-V, L), 0.0), 5.0);
-    vec3 blueHaze = mix(uFogColor, vec3(0.62, 0.36, 0.24), 0.30);
-    vec3 goldHaze = mix(uFogColor, vec3(0.92, 0.52, 0.24), 0.62);
-    vec3 atmosphere = mix(uFogColor, mix(blueHaze, goldHaze, sunward * 0.78), horizon);
+    vec3 horizonCool = vec3(0.34, 0.19, 0.17);
+    vec3 horizonWarm = vec3(0.82, 0.38, 0.14);
+    vec3 horizonSky = mix(horizonCool, horizonWarm, uRecollapse);
+    vec3 blueHaze = mix(uFogColor, horizonSky, 0.30);
+    vec3 goldHaze = mix(uFogColor, horizonWarm, 0.62);
+    vec3 atmosphere = mix(horizonSky, mix(blueHaze, goldHaze, sunward * 0.78), horizon);
+    atmosphere += vec3(1.0, 0.84, 0.56) * safePow(sunward, 7.0) * 0.06 * horizon;
 
     float fd = dist * uFogDensity * (1.0 + 0.50 * horizon + 0.40 * radialNorm);
     float fogFactor = 1.0 - exp(-(fd * fd));
-    float edgeFade = smoothstep(13.0, 28.0, vRadial);
+    float edgeFade = smoothstep(8.5, 22.0, vRadial);
     col = mix(col, atmosphere, clamp(max(fogFactor, edgeFade), 0.0, 1.0));
     gl_FragColor = vec4(clamp(col, vec3(0.0), vec3(3.0)), 1.0);
   }
@@ -1234,6 +1254,7 @@ export class PocketUniverseScene implements ISceneController {
         uSunDir: { value: this.sunDirVec.clone() },
         uFogColor: { value: new THREE.Color("#8c5236") },
         uFogDensity: { value: 0.011 },
+        uRecollapse: { value: 1.0 },
       },
       side: THREE.DoubleSide,
       fog: false,
@@ -2032,6 +2053,7 @@ export class PocketUniverseScene implements ISceneController {
     this.skyVaultMat.uniforms.uRecollapse.value = recollapsePreserved ? 1.0 : 0.0;
     this.skyVaultMat.uniforms.uReturnerPulse.value = this.returnerPulse;
     this.hillsMat.uniforms.uSunDir.value.copy(this.sunDirVec);
+    this.hillsMat.uniforms.uRecollapse.value = recollapsePreserved ? 1.0 : 0.0;
     this.brookMat.uniforms.uTime.value = elapsed;
     this.brookMat.uniforms.uSunDir.value.copy(this.sunDirVec);
     this.sanctuaryGodRaysGroup.visible =

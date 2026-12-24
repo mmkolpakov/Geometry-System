@@ -1026,11 +1026,9 @@ export const DROPLET_MIRROR_FRAGMENT = /* glsl */ `
     float ndv = clamp(dot(N, V), 0.0, 1.0);
     vec3 sunD = safeNormalize(uSunDir, vec3(-0.7, 0.5, 0.4));
     vec3 H = safeNormalize(V + sunD, N);
-    float chromeHighlight = safePow(max(0.0, dot(N, H)), 56.0) * 0.85
-      + safePow(max(0.0, dot(N, H)), 240.0) * 1.95;
+    float chromeHighlight = safePow(max(0.0, dot(N, H)), 240.0) * 1.05;
     vec3 Hkey = safeNormalize(V + normalize(vec3(-0.45, 0.72, 0.52)), N);
-    float keyChromeHighlight = safePow(max(0.0, dot(N, Hkey)), 180.0) * 2.2
-      + safePow(max(0.0, dot(N, Hkey)), 36.0) * 0.45;
+    float keyChromeHighlight = safePow(max(0.0, dot(N, Hkey)), 180.0) * 1.0;
     vec3 convexChrome = vec3(1.0, 0.98, 0.94) * chromeHighlight
       + vec3(1.0, 0.99, 0.96) * keyChromeHighlight;
     float px = max(length(fwidth(R)) * 0.7071, 0.00001);
@@ -1178,9 +1176,10 @@ export const DROPLET_MIRROR_FRAGMENT = /* glsl */ `
     float rimPow = safePow(1.0 - ndv, 3.8);
     float sunWrap = smoothstep(-0.35, 0.85, dot(N, sunD));
     vec3 schlickChrome = mix(vec3(0.90, 0.90, 0.90), vec3(1.0), fresnel5);
-    vec3 neutralChrome = schlickChrome * (0.046 + 0.52 * rimPow * (0.42 + 0.58 * sunWrap) + 0.48 * fresnel5);
-    vec3 warmSunRim = vec3(1.00, 0.94, 0.84) * (0.28 * rimPow * sunWrap * sunWrap);
-    float fresnelRim = safePow(1.0 - ndv, 4.0) * 1.45;
+    // Keep the grazing lift physically restrained so reflection contrast defines the silhouette.
+    vec3 neutralChrome = schlickChrome * (0.022 + 0.034 * rimPow * (0.42 + 0.58 * sunWrap) + 0.020 * fresnel5);
+    vec3 warmSunRim = vec3(1.00, 0.94, 0.84) * (0.024 * rimPow * sunWrap * sunWrap);
+    float fresnelRim = safePow(1.0 - ndv, 4.0) * 0.032;
     float chromeStreak = safePow(max(0.0, dot(reflect(-V, N), sunD)), 120.0);
     vec3 rimSheen = neutralChrome + warmSunRim
       + vec3(0.96, 1.0, 1.05) * fresnelRim

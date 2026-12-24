@@ -124,6 +124,7 @@ export class SolarPlanetBuilder {
   private solarOrbitHeads: THREE.Vector3[] = [];
   /** Batched comet orbit loops: ONE `THREE.LineSegments` replaces 4 per-comet draws. */
   private cometOrbitBatch: THREE.LineSegments | null = null;
+  private cometOrbitsVisible = true;
   /** Instanced comet nuclei: ONE `InstancedMesh` replaces 4 per-comet nucleus draws. */
   private cometNuclei: THREE.InstancedMesh | null = null;
   /**
@@ -1134,7 +1135,7 @@ export class SolarPlanetBuilder {
         color: 0xffffff,
         vertexColors: true,
         transparent: true,
-        opacity: 0.28,
+        opacity: 0.15,
       }),
     );
     cometBatch.frustumCulled = false;
@@ -1419,7 +1420,7 @@ export class SolarPlanetBuilder {
         colAttr.needsUpdate = true;
       }
     }
-    if (cometBatch) cometBatch.visible = this.secondaryOrbitsVisible;
+    if (cometBatch) cometBatch.visible = this.cometOrbitsVisible;
     for (const m of this.minorBodyMeshes.values()) {
       m.scale.setScalar(physical ? 0.0022 : 0.035);
     }
@@ -1432,12 +1433,13 @@ export class SolarPlanetBuilder {
     if (this.hildaBeltMesh) this.hildaBeltMesh.rotation.y = this.lastJupAngle;
   }
 
-  setOrbitsVisible(visible: boolean, showSecondary = visible): void {
+  setOrbitsVisible(visible: boolean, showSecondary = visible, showCometOrbits = showSecondary): void {
     this.orbitsVisible = visible;
     this.secondaryOrbitsVisible = visible && showSecondary;
+    this.cometOrbitsVisible = visible && showCometOrbits;
     if (this.solarOrbitBatch) this.solarOrbitBatch.visible = visible;
     if (this.moonOrbitBatch) this.moonOrbitBatch.visible = this.secondaryOrbitsVisible;
-    if (this.cometOrbitBatch) this.cometOrbitBatch.visible = this.secondaryOrbitsVisible;
+    if (this.cometOrbitBatch) this.cometOrbitBatch.visible = this.cometOrbitsVisible;
   }
 
   private layoutBeltInstances(

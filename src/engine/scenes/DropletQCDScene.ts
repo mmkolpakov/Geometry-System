@@ -847,8 +847,9 @@ export class DropletQCDScene implements ISceneController {
         const rollSeed = hashIndex(i, 97 + poolIndex * 23);
         const pitchSeed = hashIndex(i, 151 + poolIndex * 29);
         const position = pool.positions[i];
-        position.x += (seed - 0.5) * 0.085;
-        position.y += (rollSeed - 0.5) * 0.075;
+        const rankBend = Math.max(0, -position.z - 12);
+        position.x += (seed - 0.5) * 0.085 + rankBend * (rollSeed - 0.5) * 0.006;
+        position.y += (rollSeed - 0.5) * 0.075 + rankBend * (pitchSeed - 0.5) * 0.012;
         position.z += (pitchSeed - 0.5) * 0.12;
 
         const jitterRotation = new THREE.Euler(
@@ -859,7 +860,7 @@ export class DropletQCDScene implements ISceneController {
         );
         pool.quats[i].multiply(new THREE.Quaternion().setFromEuler(jitterRotation));
 
-        const depthFade = THREE.MathUtils.clamp(1.0 - Math.max(0, -position.z - 12) * 0.0105, 0.62, 1.0);
+        const depthFade = THREE.MathUtils.clamp(1.0 - rankBend * 0.014, 0.56, 1.0);
         const color = this.tmpHullColor.fromArray(pool.colors, i * 3).multiplyScalar(depthFade);
         pool.colors[i * 3] = color.r;
         pool.colors[i * 3 + 1] = color.g;
@@ -1511,7 +1512,7 @@ export class DropletQCDScene implements ISceneController {
             accent: true,
           });
         }
-        const jupScr = ctx.projectToScreen(this.tmpLeadPos.set(9.5, -2.4, -19.5));
+        const jupScr = ctx.projectToScreen(this.tmpLeadPos.set(4.2, -5.8, -19.5));
         labelsOut.push({
           id: "droplet-jupiter",
           text: ui.solarBodyNames.jupiter,

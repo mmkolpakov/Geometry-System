@@ -45,7 +45,7 @@ export function HudActStepper() {
         <nav
           ref={navRef}
           aria-label={ui.sagaMapTitle}
-          className="obs-bar obs-scroll flex min-w-0 flex-1 items-center gap-0.5 overflow-x-auto overscroll-contain rounded-xl p-1 px-4 touch-pan-x sm:gap-1 [mask-image:linear-gradient(to_right,transparent,black_16px,black_calc(100%_-_16px),transparent)]"
+          className="obs-bar obs-scroll flex min-w-0 flex-1 items-center gap-0.5 overflow-x-auto overscroll-contain rounded-xl p-1 px-2.5 touch-pan-x [mask-image:linear-gradient(to_right,transparent,black_8px,black_calc(100%_-_8px),transparent)] sm:gap-1 sm:px-4 sm:[mask-image:linear-gradient(to_right,transparent,black_16px,black_calc(100%_-_16px),transparent)]"
         >
           {OBSERVATORY_ACTS.map((item) => {
             const active = item.id === act;
@@ -56,7 +56,7 @@ export function HudActStepper() {
                 data-testid={`act-${item.id}`}
                 aria-current={active ? "step" : undefined}
                 onClick={() => setAct(item.id)}
-                className={`flex shrink-0 items-center gap-1.5 rounded-lg px-2 py-1.5 text-xs transition sm:px-2.5 ${
+                className={`flex shrink-0 items-center gap-1.5 rounded-lg px-1.5 py-1 text-[11px] transition sm:px-2.5 sm:py-1.5 sm:text-xs ${
                   active
                     ? "bg-amber font-semibold text-canvas"
                     : "text-ink-secondary hover:bg-white/8 hover:text-white"
@@ -69,7 +69,7 @@ export function HudActStepper() {
                 >
                   {item.index}
                 </span>
-                <span className={active ? "max-w-[140px] truncate whitespace-nowrap sm:max-w-none" : "hidden whitespace-nowrap sm:inline"}>
+                <span className={active ? "max-w-[116px] truncate whitespace-nowrap sm:max-w-none" : "hidden whitespace-nowrap sm:inline"}>
                   {item.shortNav[locale]}
                 </span>
               </button>

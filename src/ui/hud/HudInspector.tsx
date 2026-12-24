@@ -57,7 +57,7 @@ export function HudInspector({
       data-hud-role="inspector"
       data-testid="observatory-inspector"
       aria-label={tomokoUi.controlsHeading}
-      className="obs-panel pointer-events-auto flex max-h-[54dvh] w-full min-w-0 max-w-full flex-col overflow-hidden rounded-[2px] border-cyan-bright/25 p-3.5 text-ink-primary md:max-h-full md:w-[356px]"
+      className="obs-panel pointer-events-auto flex max-h-[43dvh] w-full min-w-0 max-w-full flex-col overflow-hidden rounded-[2px] border-cyan-bright/25 p-2.5 text-ink-primary md:max-h-full md:w-[356px] md:p-3.5"
     >
       {/* Control Deck Header */}
       <div className="flex shrink-0 items-start justify-between gap-2">
@@ -77,7 +77,7 @@ export function HudInspector({
           {SCENE_CONTRACTS[currentAct.id]?.storyBeats.length ? (
             <div
               data-testid="quick-story-beats"
-              className="mt-1.5 flex flex-wrap gap-1"
+              className="mt-1.5 flex flex-nowrap gap-1 overflow-x-auto pb-0.5 sm:flex-wrap sm:overflow-visible"
             >
               {SCENE_CONTRACTS[currentAct.id].storyBeats.map((beat) => (
                 <button
@@ -100,7 +100,7 @@ export function HudInspector({
                     }
                     onPulseSound("chime");
                   }}
-                  className="rounded-md border border-cyan/25 bg-cyan/8 px-2 py-0.5 text-[10px] font-medium text-cyan-bright transition hover:border-amber/55 hover:bg-amber/15 hover:text-amber-bright"
+                  className="rounded-md border border-white/14 bg-white/6 px-2 py-0.5 text-[10px] font-medium whitespace-nowrap text-ink-secondary transition hover:border-amber/55 hover:bg-amber/15 hover:text-amber-bright"
                 >
                   {beat.label[locale]}
                 </button>

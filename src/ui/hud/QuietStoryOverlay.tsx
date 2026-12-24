@@ -53,7 +53,7 @@ export function QuietStoryOverlay({
     OBSERVATORY_ACTS.find((a) => a.id === act) ?? OBSERVATORY_ACTS[0];
   const manifest = CANON_MANIFEST[currentAct.id];
   const entryMetaBottom = manifest.entryMetaBottom[locale];
-  const jdFootnoteMatch = entryMetaBottom.match(/^(.*?)(\(JD\s*\/?\s*[^)]+\))$/);
+  const entryMetaParts = entryMetaBottom.split(/(\d{4}-\d{2}-\d{2}|\(JD\s*\/?\s*[^)]+\))/g);
   const guide = TOMOKO_ACT_GUIDES[currentAct.id];
   const tomokoUi = TOMOKO_UI[locale];
   const isDone = Boolean(actActionDone[currentAct.id]);
@@ -139,7 +139,8 @@ export function QuietStoryOverlay({
         data-testid="quiet-entry-overlay"
         className="pointer-events-none fixed inset-x-0 bottom-0 z-20"
       >
-        <div className="obs-scrim-bottom pointer-events-none absolute inset-x-0 bottom-0 h-[250px] sm:h-[310px]" />
+        <div className="obs-scrim-bottom pointer-events-none absolute inset-x-0 bottom-0 h-[280px] sm:h-[340px]" />
+        <div className="pointer-events-none absolute inset-x-0 bottom-0 h-[260px] bg-gradient-to-tr from-[#04060a]/88 via-[#04060a]/45 to-transparent sm:h-[300px]" />
         <div className="relative flex flex-col justify-end gap-4 px-4 pb-4 sm:flex-row sm:items-end sm:justify-between sm:px-10 sm:pb-10">
           <div className="pointer-events-auto min-w-0 max-w-[40rem]">
             <div className="mb-2 flex items-center gap-2.5 text-[13px] text-ink-secondary sm:mb-3 sm:text-[14.5px]">
@@ -180,13 +181,14 @@ export function QuietStoryOverlay({
             </div>
             <div>
               <span className="sm:hidden">{`${manifest.entryMetaTop[locale]} — `}</span>
-              {jdFootnoteMatch ? (
-                <>
-                  {jdFootnoteMatch[1]}
-                  <span className="whitespace-nowrap">{jdFootnoteMatch[2]}</span>
-                </>
-              ) : (
-                entryMetaBottom
+              {entryMetaParts.map((part, index) =>
+                /^\d{4}-\d{2}-\d{2}$/.test(part) || /^\(JD\s*\/?\s*[^)]+\)$/.test(part) ? (
+                  <span key={`${part}-${index}`} className="whitespace-nowrap">
+                    {part}
+                  </span>
+                ) : (
+                  part
+                ),
               )}
             </div>
           </div>
