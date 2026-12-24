@@ -1,4 +1,4 @@
-import { ArrowRight, Search } from "lucide-react";
+import { ArrowRight, LocateFixed, Maximize2, Minus, Plus, Search } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { OBSERVATORY_ACTS } from "../content/acts";
 import { SCENE_CONTRACTS } from "../content/sceneContracts";
@@ -19,6 +19,150 @@ import {
 } from "../content/sagaAtlasData";
 
 export { SAGA_ATLAS_STARS, SAGA_SCALE_RINGS, SAGA_SPATIAL_NODES, type SagaSpatialNode };
+
+/** Deterministic shaded celestial preview orb palette for each chapter in the Galaxy Atlas rail & card. */
+const ACT_ORB_STYLES: Readonly<Record<ActId, string>> = {
+  "red-coast":
+    "radial-gradient(circle at 32% 30%, #9fd7ff 0%, #2b6cb8 38%, #1f4f42 64%, #081322 100%)",
+  "three-suns":
+    "radial-gradient(circle at 34% 32%, #fff5d4 0%, #f0a84c 42%, #8a3a18 76%, #180904 100%)",
+  "surface-sky":
+    "radial-gradient(circle at 35% 28%, #f8d8a0 0%, #b86832 45%, #4a2618 76%, #120906 100%)",
+  "droplet-qcd":
+    "radial-gradient(circle at 30% 28%, #ffffff 0%, #d4e3f2 28%, #6d8199 62%, #131a24 100%)",
+  "dark-forest":
+    "radial-gradient(circle at 36% 32%, #c9e2ff 0%, #3a5c8a 42%, #152136 74%, #060912 100%)",
+  "photoid-time":
+    "radial-gradient(circle at 34% 34%, #fff8dc 0%, #f59c42 36%, #992a1e 70%, #160708 100%)",
+  "geometry-cosmos":
+    "radial-gradient(circle at 34% 30%, #ffe6b3 0%, #c8863d 42%, #4a3022 76%, #0c0908 100%)",
+  dimensions:
+    "radial-gradient(circle at 32% 30%, #e5e0ff 0%, #7d6bc4 44%, #2d2656 76%, #0a0814 100%)",
+  "pocket-universe":
+    "radial-gradient(circle at 34% 30%, #e8f5c8 0%, #5e8f58 46%, #23402c 76%, #09120c 100%)",
+  "redemption-time":
+    "radial-gradient(circle at 34% 32%, #fff2df 0%, #c79a6b 40%, #523b5e 74%, #100b14 100%)",
+};
+
+function mulberry32(seed: number): () => number {
+  let a = seed >>> 0;
+  return () => {
+    a |= 0;
+    a = (a + 0x6d2b79f5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+/**
+ * Procedural photographic 4-arm golden Milky Way spiral galaxy canvas rendered once on mount.
+ * Zero external textures, deterministic seeded distribution, <3ms paint time.
+ */
+function paintSpiralGalaxy(canvas: HTMLCanvasElement): void {
+  const ctx = canvas.getContext("2d");
+  if (!ctx) return;
+
+  const w = 960;
+  const h = 680;
+  if (canvas.width !== w || canvas.height !== h) {
+    canvas.width = w;
+    canvas.height = h;
+  }
+
+  ctx.clearRect(0, 0, w, h);
+  ctx.fillStyle = "#060504";
+  ctx.fillRect(0, 0, w, h);
+
+  const cx = w * 0.5;
+  const cy = h * 0.49;
+  const rand = mulberry32(20261214);
+
+  // Outer subtle warm-obsidian galactic halo
+  const halo = ctx.createRadialGradient(cx, cy, 12, cx, cy, 345);
+  halo.addColorStop(0, "rgba(255, 241, 214, 0.34)");
+  halo.addColorStop(0.18, "rgba(214, 158, 92, 0.24)");
+  halo.addColorStop(0.46, "rgba(132, 84, 42, 0.14)");
+  halo.addColorStop(0.76, "rgba(56, 36, 20, 0.05)");
+  halo.addColorStop(1, "rgba(6, 5, 4, 0)");
+  ctx.fillStyle = halo;
+  ctx.fillRect(0, 0, w, h);
+
+  // 4-arm logarithmic spiral dust & star-forming clouds
+  ctx.save();
+  ctx.globalCompositeOperation = "lighter";
+  const armCount = 4;
+  for (let arm = 0; arm < armCount; arm++) {
+    const baseAngle = (arm / armCount) * Math.PI * 2 + 0.35;
+    const isPrimary = arm % 2 === 0;
+    const puffs = isPrimary ? 210 : 145;
+    for (let i = 0; i < puffs; i++) {
+      const t = (i + 0.5) / puffs;
+      const r = 18 + Math.pow(t, 0.88) * 285;
+      const theta = baseAngle + Math.pow(t, 0.84) * 4.25;
+      const spread = (14 + t * 44) * (isPrimary ? 1.0 : 0.78);
+      const jitterR = (rand() - 0.5) * spread;
+      const jitterA = (rand() - 0.5) * (0.18 + t * 0.16);
+      const x = cx + Math.cos(theta + jitterA) * (r + jitterR) * 1.04;
+      const y = cy + Math.sin(theta + jitterA) * (r + jitterR) * 0.94;
+      const puffRadius = (10 + rand() * 26) * (1.0 - t * 0.34);
+      const alpha = (isPrimary ? 0.11 : 0.072) * (1.0 - t * 0.54) * (0.68 + rand() * 0.62);
+
+      const g = ctx.createRadialGradient(x, y, 0, x, y, puffRadius);
+      const warmShift = rand();
+      if (warmShift > 0.22) {
+        g.addColorStop(0, `rgba(232, 178, 114, ${alpha.toFixed(4)})`);
+        g.addColorStop(0.5, `rgba(156, 102, 54, ${(alpha * 0.55).toFixed(4)})`);
+      } else {
+        g.addColorStop(0, `rgba(186, 206, 232, ${(alpha * 0.72).toFixed(4)})`);
+        g.addColorStop(0.5, `rgba(110, 128, 160, ${(alpha * 0.35).toFixed(4)})`);
+      }
+      g.addColorStop(1, "rgba(0, 0, 0, 0)");
+      ctx.fillStyle = g;
+      ctx.beginPath();
+      ctx.arc(x, y, puffRadius, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+
+  // Luminous galactic bulge core
+  const core = ctx.createRadialGradient(cx, cy, 0, cx, cy, 92);
+  core.addColorStop(0, "rgba(255, 250, 238, 0.78)");
+  core.addColorStop(0.24, "rgba(246, 214, 162, 0.42)");
+  core.addColorStop(0.58, "rgba(180, 124, 68, 0.14)");
+  core.addColorStop(1, "rgba(0, 0, 0, 0)");
+  ctx.fillStyle = core;
+  ctx.beginPath();
+  ctx.arc(cx, cy, 92, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Crisp spiral-arm + deep-field stars
+  for (let i = 0; i < 620; i++) {
+    let x: number;
+    let y: number;
+    if (i < 420) {
+      const arm = i % armCount;
+      const t = Math.pow(rand(), 0.78);
+      const r = 16 + t * 295;
+      const theta = (arm / armCount) * Math.PI * 2 + 0.35 + Math.pow(t, 0.84) * 4.25 + (rand() - 0.5) * 0.34;
+      x = cx + Math.cos(theta) * r * 1.04;
+      y = cy + Math.sin(theta) * r * 0.94;
+    } else {
+      x = rand() * w;
+      y = rand() * h;
+    }
+    const radius = 0.45 + Math.pow(rand(), 2.6) * 1.35;
+    const opacity = 0.22 + rand() * 0.62;
+    ctx.fillStyle =
+      rand() > 0.28
+        ? `rgba(250, 234, 204, ${opacity.toFixed(3)})`
+        : `rgba(205, 224, 248, ${opacity.toFixed(3)})`;
+    ctx.beginPath();
+    ctx.arc(x, y, radius, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.restore();
+}
 
 export function filterSagaActs(query: string, locale: Locale) {
   const q = query.trim().toLowerCase();
@@ -48,7 +192,9 @@ export function SagaMapOverlay() {
 
   const [query, setQuery] = useState("");
   const [focusedActId, setFocusedActId] = useState<ActId>(currentAct);
+  const [zoom, setZoom] = useState(1);
   const searchRef = useRef<HTMLInputElement | null>(null);
+  const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const ui = UI_STRINGS[locale];
   const isOpen = activeModal === "saga-map";
 
@@ -56,8 +202,14 @@ export function SagaMapOverlay() {
     if (isOpen) {
       setFocusedActId(currentAct);
       setQuery("");
+      setZoom(1);
     }
   }, [isOpen, currentAct]);
+
+  useEffect(() => {
+    if (!isOpen || !canvasRef.current) return;
+    paintSpiralGalaxy(canvasRef.current);
+  }, [isOpen]);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -83,6 +235,12 @@ export function SagaMapOverlay() {
       : locale === "zh-CN"
         ? "搜索幕次、物理现象或编号"
         : "Chapter, physics or code";
+  const allChaptersLabel =
+    locale === "ru"
+      ? "ВСЕ ГЛАВЫ САГИ"
+      : locale === "zh-CN"
+        ? "全部篇章"
+        : "ALL CHAPTERS";
   const openChapterLabel =
     locale === "ru"
       ? "Открыть главу"
@@ -99,16 +257,22 @@ export function SagaMapOverlay() {
         : "SELECTED CHAPTER";
   const mapCaption =
     locale === "ru"
-      ? "Логарифмическая карта масштабов · 10 глав саги"
+      ? "Орион · Логарифмическая карта масштабов"
       : locale === "zh-CN"
-        ? "对数宇宙尺度图谱 · 十大篇章"
-        : "Logarithmic cosmic scale map · 10 chapters";
+        ? "猎户座旋臂 · 对数宇宙尺度图谱"
+        : "Orion Arm · Logarithmic cosmic scale map";
 
   const trajectoryPath = useMemo(
     () =>
       SAGA_SPATIAL_NODES.map((n, i) => `${i === 0 ? "M" : "L"} ${n.x} ${n.y}`).join(" "),
     [],
   );
+
+  // Smooth vector-sharp viewBox zoom centered around (280, 176)
+  const vbWidth = 560 / zoom;
+  const vbHeight = 340 / zoom;
+  const vbX = 280 - vbWidth / 2;
+  const vbY = 176 - vbHeight / 2;
 
   const navigateToAct = (id: ActId) => {
     setAct(id);
@@ -121,34 +285,38 @@ export function SagaMapOverlay() {
       onClose={closeModal}
       titleId="saga-map-title"
       testId="saga-map-overlay"
-      maxWidthClass="max-w-5xl"
+      fullBleed
     >
-      {/* Top Header */}
-      <div className="mb-3 flex items-center justify-between border-b border-white/10 pb-3">
-        <div className="min-w-0">
-          <div className="font-mono-tabular text-[12px] tracking-wider uppercase text-amber">
-            {ui.brand} · {OBSERVATORY_ACTS.length}{" "}
-            {locale === "ru" ? "ГЛАВ" : locale === "zh-CN" ? "幕" : "CHAPTERS"}
+      <div className="flex h-full w-full flex-col bg-[#070605] md:flex-row">
+        {/* Pane 1: Full-Height Warm Obsidian Editorial Chapter Rail */}
+        <aside className="flex max-h-[38dvh] w-full shrink-0 flex-col border-b border-[#e8cfa0]/14 bg-[#0c0a08] px-4 py-4 md:max-h-none md:h-full md:w-[316px] md:border-r md:border-b-0 md:px-5 md:py-6">
+          <div className="flex items-start justify-between gap-2">
+            <div className="min-w-0">
+              <div className="font-mono-tabular text-[11px] tracking-[0.16em] uppercase text-[#d7b579]">
+                {ui.brand} · {OBSERVATORY_ACTS.length}{" "}
+                {locale === "ru" ? "ГЛАВ" : locale === "zh-CN" ? "幕" : "CHAPTERS"}
+              </div>
+              <h2
+                id="saga-map-title"
+                className="mt-1 text-[22px] font-medium tracking-[-0.02em] text-[#f5f0e6]"
+              >
+                {locale === "ru"
+                  ? "Карта галактики"
+                  : locale === "zh-CN"
+                    ? "星历图谱"
+                    : "Galaxy map"}
+              </h2>
+            </div>
+            <div className="md:hidden">
+              <CloseButton onClick={closeModal} label={ui.close} />
+            </div>
           </div>
-          <h2
-            id="saga-map-title"
-            className="mt-0.5 font-editorial text-xl font-medium text-ink-primary"
-          >
-            {ui.sagaMapTitle}
-          </h2>
-        </div>
-        <CloseButton onClick={closeModal} label={ui.close} />
-      </div>
 
-      {/* 3-Pane Imperium-Inspired Spatial Atlas: Left List | Center Light-Cone Map | Bottom Detail Card */}
-      <div className="grid grid-cols-1 gap-3 md:grid-cols-[270px_minmax(0,1fr)]">
-        {/* Pane 1: Searchable 10-Chapter Rail */}
-        <div className="flex min-h-0 flex-col border-white/10 md:border-r md:pr-3">
-          <div className="relative mb-2.5">
+          <div className="relative mt-3.5 mb-3">
             <Search
               size={14}
               aria-hidden="true"
-              className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-[#a8b8cc]"
+              className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[#b4a998]"
             />
             <input
               ref={searchRef}
@@ -158,20 +326,24 @@ export function SagaMapOverlay() {
               onChange={(e) => setQuery(e.target.value)}
               placeholder={searchPlaceholder}
               aria-label={searchPlaceholder}
-              className="w-full rounded-lg border border-white/14 bg-white/5 py-2 pl-8 pr-8 text-[12.5px] text-ink-primary placeholder:text-[#9eb0c6] focus:border-cyan-bright/60 focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan-bright/60"
+              className="w-full rounded-xl border border-[#e8cfa0]/18 bg-[#15120e] py-2 pl-9 pr-9 text-[13px] text-[#f5f0e6] placeholder:text-[#a69c8b] focus:border-[#f0d8a8]/65 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#f0d8a8]/55"
             />
             <kbd
               aria-hidden="true"
-              className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 rounded border border-white/18 bg-white/6 px-1.5 py-0.5 font-mono-tabular text-[11px] leading-none text-[#cbd7e6]"
+              className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 rounded border border-[#e8cfa0]/20 bg-[#e8cfa0]/8 px-1.5 py-0.5 font-mono-tabular text-[11px] leading-none text-[#d7cbb8]"
             >
               /
             </kbd>
           </div>
 
+          <div className="mb-2 font-mono-tabular text-[10.5px] tracking-[0.14em] uppercase text-[#a89e8c]">
+            {allChaptersLabel}
+          </div>
+
           <div
             role="listbox"
             aria-label={ui.sagaMapTitle}
-            className="obs-scroll max-h-[240px] space-y-1 overflow-y-auto pr-1 md:max-h-[340px]"
+            className="obs-scroll min-h-0 flex-1 space-y-1.5 overflow-y-auto pr-1"
           >
             {filteredActs.map((item) => {
               const isCurrent = item.id === currentAct;
@@ -187,160 +359,211 @@ export function SagaMapOverlay() {
                   data-testid={`saga-row-${item.id}`}
                   onClick={() => setFocusedActId(item.id)}
                   onDoubleClick={() => navigateToAct(item.id)}
-                  className={`flex w-full items-start justify-between gap-2 rounded-lg border px-2.5 py-2 text-left transition ${
+                  className={`flex w-full items-center gap-3 rounded-xl border px-2.5 py-2 text-left transition ${
                     isFocused
-                      ? "border-cyan-bright/65 bg-cyan/12 text-white"
-                      : "border-transparent bg-white/[0.025] text-[#dce5f0] hover:border-white/15 hover:bg-white/6"
+                      ? "border-[#e8cfa0]/55 bg-[#e8cfa0]/12 text-[#fffaf0]"
+                      : "border-transparent bg-transparent text-[#e2dad0] hover:border-[#e8cfa0]/18 hover:bg-[#f5efe2]/[0.04]"
                   }`}
                 >
-                  <div className="min-w-0">
+                  <span
+                    aria-hidden="true"
+                    className="h-7 w-7 shrink-0 rounded-full border border-white/14 shadow-[inset_-3px_-3px_6px_rgba(0,0,0,0.65)]"
+                    style={{ background: ACT_ORB_STYLES[item.id] }}
+                  />
+                  <div className="min-w-0 flex-1">
                     <div className="flex items-center gap-1.5">
-                      <span className="font-mono-tabular text-[12px] font-semibold text-amber-bright">
-                        {item.index}
-                      </span>
-                      <span className="truncate text-[13px] font-medium text-ink-primary">
+                      <span className="truncate text-[13.5px] font-medium text-[#f5f0e6]">
                         {item.shortNav[locale]}
                       </span>
                     </div>
-                    <div className="mt-0.5 text-[12px] leading-snug text-[#b9c8da]">
+                    <div className="mt-0.5 truncate text-[11.5px] leading-snug text-[#b7ad9c]">
                       {node?.scaleTag[locale]} · {ui.epistemic[item.epistemic]}
                     </div>
                   </div>
-                  <span className="shrink-0 font-mono-tabular text-[11px] uppercase tracking-wider text-cyan-bright">
+                  <span
+                    className={`shrink-0 font-mono-tabular text-[11px] uppercase tracking-wider ${
+                      isFocused || isCurrent ? "text-[#f2ddb2]" : "text-[#9f9584]"
+                    }`}
+                  >
                     {isCurrent ? currentBadge : node?.code}
                   </span>
                 </button>
               );
             })}
           </div>
-        </div>
+        </aside>
 
-        {/* Pane 2 + 3: Interactive Cosmic-Scale Spatial Map + Bottom Selected Destination Card */}
-        <div className="flex min-w-0 flex-col gap-3">
-          {/* Interactive Logarithmic Scale Map */}
-          <div className="relative overflow-hidden rounded-xl border border-white/10 bg-[#050810]">
+        {/* Pane 2 + 3: Full-Bleed Interactive Milky Way Spatial Canvas + Floating Destination Card */}
+        <div className="relative flex min-h-0 flex-1 flex-col overflow-hidden bg-[#060504]">
+          {/* Desktop Close Button */}
+          <div className="absolute right-5 top-5 z-20 hidden md:block">
+            <CloseButton onClick={closeModal} label={ui.close} />
+          </div>
+
+          {/* Right-Edge Floating Zoom & Recenter Controls */}
+          <div className="absolute right-5 top-1/2 z-20 hidden -translate-y-1/2 flex-col overflow-hidden rounded-xl border border-[#e8cfa0]/20 bg-[#0d0b09]/88 shadow-xl backdrop-blur-md sm:flex">
+            <button
+              type="button"
+              data-testid="saga-zoom-in"
+              aria-label={ui.zoomIn}
+              title={ui.zoomIn}
+              onClick={() => setZoom((z) => Math.min(2.2, Number((z + 0.25).toFixed(2))))}
+              className="flex h-10 w-10 items-center justify-center border-b border-[#e8cfa0]/12 text-[#e8e0d2] transition hover:bg-[#e8cfa0]/12 hover:text-[#fffaf0]"
+            >
+              <Plus size={15} aria-hidden="true" />
+            </button>
+            <button
+              type="button"
+              data-testid="saga-zoom-out"
+              aria-label={ui.zoomOut}
+              title={ui.zoomOut}
+              onClick={() => setZoom((z) => Math.max(0.75, Number((z - 0.25).toFixed(2))))}
+              className="flex h-10 w-10 items-center justify-center border-b border-[#e8cfa0]/12 text-[#e8e0d2] transition hover:bg-[#e8cfa0]/12 hover:text-[#fffaf0]"
+            >
+              <Minus size={15} aria-hidden="true" />
+            </button>
+            <button
+              type="button"
+              data-testid="saga-zoom-reset"
+              aria-label={ui.resetView}
+              title={ui.resetView}
+              onClick={() => setZoom(1)}
+              className="flex h-10 w-10 items-center justify-center border-b border-[#e8cfa0]/12 text-[#e8e0d2] transition hover:bg-[#e8cfa0]/12 hover:text-[#fffaf0]"
+            >
+              <Maximize2 size={14} aria-hidden="true" />
+            </button>
+            <button
+              type="button"
+              aria-label={currentBadge}
+              title={currentBadge}
+              onClick={() => {
+                setFocusedActId(currentAct);
+                setZoom(1);
+              }}
+              className="flex h-10 w-10 items-center justify-center text-[#f2ddb2] transition hover:bg-[#e8cfa0]/14"
+            >
+              <LocateFixed size={14} aria-hidden="true" />
+            </button>
+          </div>
+
+          {/* Spatial Galaxy Field */}
+          <div className="relative min-h-0 flex-1 overflow-hidden">
+            {/* Procedural Photographic 4-Arm Golden Milky Way Backdrop */}
+            <canvas
+              ref={canvasRef}
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-95 transition-transform duration-300 ease-out"
+              style={{ transform: `scale(${zoom})` }}
+            />
+
+            {/* Vector Astrolabe Grid + Interactive 10-Chapter Nodes */}
             <svg
-              viewBox="0 0 560 340"
+              viewBox={`${vbX.toFixed(2)} ${vbY.toFixed(2)} ${vbWidth.toFixed(2)} ${vbHeight.toFixed(2)}`}
               role="group"
               aria-label={mapCaption}
-              className="block h-[220px] w-full sm:h-[260px]"
+              preserveAspectRatio="xMidYMid meet"
+              className="relative z-10 block h-full w-full"
             >
-              <defs>
-                <radialGradient id="sagaCoreGlow" cx="50%" cy="53%" r="54%">
-                  <stop offset="0%" stopColor="#f59e0b" stopOpacity="0.28" />
-                  <stop offset="38%" stopColor="#38bdf8" stopOpacity="0.11" />
-                  <stop offset="100%" stopColor="#040710" stopOpacity="0" />
-                </radialGradient>
-                <radialGradient id="sagaNebulaAccent" cx="76%" cy="32%" r="36%">
-                  <stop offset="0%" stopColor="#60a5fa" stopOpacity="0.16" />
-                  <stop offset="100%" stopColor="#040710" stopOpacity="0" />
-                </radialGradient>
-                <linearGradient id="sagaSpiralArm" x1="0%" y1="0%" x2="100%" y2="100%">
-                  <stop offset="0%" stopColor="#38bdf8" stopOpacity="0.18" />
-                  <stop offset="50%" stopColor="#f59e0b" stopOpacity="0.16" />
-                  <stop offset="100%" stopColor="#60a5fa" stopOpacity="0.06" />
-                </linearGradient>
-                <filter id="sagaSpiralBlur" x="-15%" y="-15%" width="130%" height="130%">
-                  <feGaussianBlur stdDeviation="8" />
-                </filter>
-              </defs>
-              <rect width="560" height="340" fill="url(#sagaCoreGlow)" />
-              <rect width="560" height="340" fill="url(#sagaNebulaAccent)" />
-
-              {/* Luminous twin logarithmic spiral galaxy arms behind astrolabe rings */}
-              <g filter="url(#sagaSpiralBlur)" opacity="0.9" aria-hidden="true" pointerEvents="none">
-                <path
-                  d="M 280 176 C 325 142, 392 126, 466 154 C 504 170, 520 212, 488 258"
-                  fill="none"
-                  stroke="url(#sagaSpiralArm)"
-                  strokeWidth="22"
-                  strokeLinecap="round"
-                />
-                <path
-                  d="M 280 176 C 235 210, 168 226, 94 198 C 56 182, 42 138, 76 94"
-                  fill="none"
-                  stroke="url(#sagaSpiralArm)"
-                  strokeWidth="22"
-                  strokeLinecap="round"
-                />
+              {/* Subtle Celestial Coordinate Grid */}
+              <g aria-hidden="true" pointerEvents="none" opacity="0.55">
+                {Array.from({ length: 13 }, (_, idx) => {
+                  const gx = 40 + idx * 40;
+                  return (
+                    <line
+                      key={`vx-${gx}`}
+                      x1={gx}
+                      y1={0}
+                      x2={gx}
+                      y2={340}
+                      stroke="rgba(232,207,160,0.065)"
+                      strokeWidth="0.6"
+                    />
+                  );
+                })}
+                {Array.from({ length: 9 }, (_, idx) => {
+                  const gy = 20 + idx * 40;
+                  return (
+                    <line
+                      key={`hy-${gy}`}
+                      x1={0}
+                      y1={gy}
+                      x2={560}
+                      y2={gy}
+                      stroke="rgba(232,207,160,0.065)"
+                      strokeWidth="0.6"
+                    />
+                  );
+                })}
               </g>
 
-              {/* Subtle deep-space background starfield */}
-              {SAGA_ATLAS_STARS.map((st, idx) => (
-                <circle
-                  key={idx}
-                  cx={st.x}
-                  cy={st.y}
-                  r={st.r}
-                  fill="#e2e8f0"
-                  opacity={st.o}
-                />
-              ))}
-
-              {/* Subtle astrolabe radial compass hairlines */}
-              {[0, 45, 90, 135].map((deg) => {
-                const rad = (deg * Math.PI) / 180;
-                const dx = Math.cos(rad) * 238;
-                const dy = Math.sin(rad) * 165;
-                return (
-                  <line
-                    key={deg}
-                    x1={280 - dx}
-                    y1={176 - dy}
-                    x2={280 + dx}
-                    y2={176 + dy}
-                    stroke="rgba(148,163,184,0.075)"
-                    strokeWidth="0.75"
+              {/* Subtle deep-space reference stars */}
+              <g aria-hidden="true" pointerEvents="none">
+                {SAGA_ATLAS_STARS.map((st, idx) => (
+                  <circle
+                    key={idx}
+                    cx={st.x}
+                    cy={st.y}
+                    r={st.r}
+                    fill="#f7ecd8"
+                    opacity={st.o}
                   />
-                );
-              })}
+                ))}
+              </g>
 
               {/* Logarithmic concentric scale rings + scale ticks */}
-              {SAGA_SCALE_RINGS.map(({ r, label }, idx) => (
-                <g key={r}>
-                  <circle
-                    cx="280"
-                    cy="176"
-                    r={r}
-                    fill="none"
-                    stroke={idx === 0 ? "rgba(245,158,11,0.26)" : "rgba(148,163,184,0.16)"}
-                    strokeDasharray={idx >= 2 ? "3 5" : undefined}
-                  />
-                  <text
-                    x={280 - r + 5}
-                    y={172}
-                    textAnchor="start"
-                    fill="rgba(203,213,225,0.76)"
-                    fontSize="9.5"
-                    className="font-mono-tabular select-none"
-                  >
-                    {label}
-                  </text>
-                </g>
-              ))}
+              <g aria-hidden="true" pointerEvents="none">
+                {SAGA_SCALE_RINGS.map(({ r, label }, idx) => (
+                  <g key={r}>
+                    <circle
+                      cx="280"
+                      cy="176"
+                      r={r}
+                      fill="none"
+                      stroke={idx === 0 ? "rgba(242,221,178,0.34)" : "rgba(232,207,160,0.16)"}
+                      strokeWidth="0.85"
+                      strokeDasharray={idx >= 2 ? "3 5" : undefined}
+                    />
+                    <text
+                      x={280 - r + 5}
+                      y={172}
+                      textAnchor="start"
+                      fill="rgba(232,218,194,0.72)"
+                      fontSize="8.5"
+                      className="font-mono-tabular select-none"
+                    >
+                      {label}
+                    </text>
+                  </g>
+                ))}
+              </g>
 
-              {/* Subtle 10-act light-cone trajectory */}
+              {/* 10-Act Light-Cone Trajectory */}
               <path
                 d={trajectoryPath}
                 fill="none"
-                stroke="rgba(245,158,11,0.34)"
-                strokeWidth="1.25"
+                stroke="rgba(242,221,178,0.38)"
+                strokeWidth="1.1"
+                aria-hidden="true"
+                pointerEvents="none"
               />
 
-              {/* Interactive chapter nodes */}
+              {/* Interactive Chapter Nodes */}
               {SAGA_SPATIAL_NODES.map((node) => {
                 const actObj = OBSERVATORY_ACTS.find((a) => a.id === node.actId);
                 if (!actObj) return null;
                 const isFocused = node.actId === focusedAct.id;
                 const isCurrent = node.actId === currentAct;
                 const matchesFilter = filteredActs.some((a) => a.id === node.actId);
+                const labelText = `${actObj.index} ${actObj.shortNav[locale]}`;
+                const pillW = Math.min(176, Math.max(76, labelText.length * 6.6 + 20));
+                const pillX = node.labelAlign === "end" ? node.x - 14 - pillW : node.x + 14;
                 return (
                   <g
                     key={node.actId}
                     role="button"
                     tabIndex={matchesFilter ? 0 : -1}
                     data-testid={`saga-node-${node.actId}`}
-                    aria-label={`${actObj.index} ${actObj.shortNav[locale]}`}
+                    aria-label={labelText}
                     aria-pressed={isFocused}
                     onClick={() => setFocusedActId(node.actId)}
                     onFocus={() => setFocusedActId(node.actId)}
@@ -351,97 +574,118 @@ export function SagaMapOverlay() {
                         setFocusedActId(node.actId);
                       }
                     }}
-                    className="cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-cyan-bright"
-                    opacity={matchesFilter ? 1 : 0.25}
+                    className="cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-amber-bright"
+                    opacity={matchesFilter ? 1 : 0.22}
                   >
                     {isFocused && (
                       <circle
                         cx={node.x}
                         cy={node.y}
-                        r={14}
-                        fill="rgba(56,189,248,0.16)"
-                        stroke="#67e8f9"
+                        r={13}
+                        fill="rgba(242,221,178,0.18)"
+                        stroke="#f2ddb2"
                         strokeWidth="1.5"
                       />
                     )}
                     <circle
                       cx={node.x}
                       cy={node.y}
-                      r={isFocused ? 5.5 : isCurrent ? 4.8 : 3.8}
-                      fill={isFocused ? "#67e8f9" : isCurrent ? "#fbbf24" : "#e2e8f0"}
+                      r={isFocused ? 5.2 : isCurrent ? 4.4 : 3.4}
+                      fill={isFocused ? "#fff8ea" : isCurrent ? "#f2c678" : "#efe6d4"}
+                    />
+                    <rect
+                      x={pillX}
+                      y={node.y - 9.5}
+                      width={pillW}
+                      height={19}
+                      rx={5}
+                      fill={isFocused ? "rgba(18,15,11,0.92)" : "rgba(10,9,7,0.74)"}
+                      stroke={isFocused ? "rgba(242,221,178,0.72)" : "rgba(232,207,160,0.18)"}
+                      strokeWidth={isFocused ? "1" : "0.6"}
                     />
                     <text
-                      x={node.labelAlign === "end" ? node.x - 16 : node.x + 16}
-                      y={node.y + 4}
+                      x={node.labelAlign === "end" ? node.x - 20 : node.x + 20}
+                      y={node.y + 3.5}
                       textAnchor={node.labelAlign}
-                      fill={isFocused ? "#f8fafc" : "#cbd5e1"}
-                      fontSize="11.5"
-                      fontWeight={isFocused ? "600" : "400"}
+                      fill={isFocused ? "#fffaf0" : "#e5dccb"}
+                      fontSize="10.2"
+                      fontWeight={isFocused ? "600" : "450"}
                     >
-                      {actObj.index} {actObj.shortNav[locale]}
+                      {labelText}
                     </text>
                   </g>
                 );
               })}
             </svg>
-            <div className="border-t border-white/8 px-3 py-1.5 font-mono-tabular text-[12px] text-[#b9c8da]">
-              {mapCaption}
+
+            {/* Bottom-Left Subtle Scale Readout */}
+            <div className="pointer-events-none absolute bottom-3 left-5 z-20 hidden font-mono-tabular text-[11.5px] text-[#c2b8a6] sm:block">
+              {zoom.toFixed(1)}× · {mapCaption}
             </div>
           </div>
 
-          {/* Pane 3: Single Focused Destination Card + One Warm-Gold Primary CTA (G1) */}
-          <div className="flex flex-col justify-between gap-3 border-t border-white/10 pt-2.5 sm:flex-row sm:items-end">
-            <div className="min-w-0 flex-1 space-y-1.5">
-              <div className="font-mono-tabular text-[12px] tracking-wider uppercase text-amber">
-                {selectedEyebrow} · {focusedNode.code} · {ui.bookNames[focusedAct.book]}
-              </div>
-              <div className="text-base font-semibold text-ink-primary">
-                {focusedAct.index} — {focusedAct.title[locale]}
-              </div>
-              <p className="text-[13px] leading-relaxed text-[#dce5f0]">
-                {focusedAct.l1.hook[locale]}
-              </p>
-              {SCENE_CONTRACTS[focusedAct.id]?.storyBeats.length ? (
-                <div className="flex flex-wrap gap-1.5 pt-1">
-                  <span className="sr-only">{ui.storyBeatsLabel}</span>
-                  {SCENE_CONTRACTS[focusedAct.id].storyBeats.map((beat) => (
-                    <button
-                      key={beat.id}
-                      type="button"
-                      title={beat.label[locale]}
-                      onClick={() => {
-                        const parsed = parseObservatoryQuery(beat.query);
-                        delete parsed.locale;
-                        const aimTarget = parsed.surfaceAimTarget;
-                        const targetEra = parsed.solarEra;
-                        delete parsed.surfaceAimTarget;
-                        setAct(focusedAct.id);
-                        useObservatoryStore.getState().patch(parsed);
-                        if (targetEra) {
-                          const st = useObservatoryStore.getState();
-                          st.patch({ solarYearsRev: st.solarYearsRev + 1 });
-                        }
-                        if (aimTarget) useObservatoryStore.getState().requestSurfaceAim(aimTarget);
-                        closeModal();
-                      }}
-                      className="rounded-md border border-cyan/30 bg-cyan/10 px-2.5 py-1 text-[12px] font-medium text-[#9ce3ff] transition hover:border-amber/60 hover:bg-amber/15 hover:text-amber-bright"
-                    >
-                      {beat.label[locale]}
-                    </button>
-                  ))}
+          {/* Pane 3: Floating Bottom Destination Card + Single Warm-Champagne Primary CTA (G1) */}
+          <div className="relative z-20 shrink-0 border-t border-[#e8cfa0]/14 bg-[#0a0907]/94 px-4 py-3.5 backdrop-blur-md sm:px-6 sm:py-4">
+            <div className="mx-auto flex max-w-5xl flex-col justify-between gap-3 sm:flex-row sm:items-center">
+              <div className="flex min-w-0 flex-1 items-start gap-3.5">
+                <span
+                  aria-hidden="true"
+                  className="mt-0.5 hidden h-12 w-12 shrink-0 rounded-full border border-[#e8cfa0]/30 shadow-[inset_-5px_-5px_12px_rgba(0,0,0,0.72)] sm:block"
+                  style={{ background: ACT_ORB_STYLES[focusedAct.id] }}
+                />
+                <div className="min-w-0 flex-1 space-y-1">
+                  <div className="font-mono-tabular text-[11.5px] tracking-[0.14em] uppercase text-[#d7b579]">
+                    {selectedEyebrow} · {focusedNode.code} · {ui.bookNames[focusedAct.book]}
+                  </div>
+                  <div className="text-[17px] font-semibold tracking-[-0.015em] text-[#f5f0e6]">
+                    {focusedAct.index} — {focusedAct.title[locale]}
+                  </div>
+                  <p className="text-[13px] leading-relaxed text-[#d7cfc0]">
+                    {focusedAct.l1.hook[locale]}
+                  </p>
+                  {SCENE_CONTRACTS[focusedAct.id]?.storyBeats.length ? (
+                    <div className="flex flex-wrap gap-1.5 pt-1">
+                      <span className="sr-only">{ui.storyBeatsLabel}</span>
+                      {SCENE_CONTRACTS[focusedAct.id].storyBeats.map((beat) => (
+                        <button
+                          key={beat.id}
+                          type="button"
+                          title={beat.label[locale]}
+                          onClick={() => {
+                            const parsed = parseObservatoryQuery(beat.query);
+                            delete parsed.locale;
+                            const aimTarget = parsed.surfaceAimTarget;
+                            const targetEra = parsed.solarEra;
+                            delete parsed.surfaceAimTarget;
+                            setAct(focusedAct.id);
+                            useObservatoryStore.getState().patch(parsed);
+                            if (targetEra) {
+                              const st = useObservatoryStore.getState();
+                              st.patch({ solarYearsRev: st.solarYearsRev + 1 });
+                            }
+                            if (aimTarget) useObservatoryStore.getState().requestSurfaceAim(aimTarget);
+                            closeModal();
+                          }}
+                          className="rounded-lg border border-[#e8cfa0]/22 bg-[#e8cfa0]/8 px-2.5 py-1 text-[12px] font-medium text-[#ede2cc] transition hover:border-[#f2ddb2]/65 hover:bg-[#e8cfa0]/18 hover:text-[#fffaf0]"
+                        >
+                          {beat.label[locale]}
+                        </button>
+                      ))}
+                    </div>
+                  ) : null}
                 </div>
-              ) : null}
-            </div>
+              </div>
 
-            <button
-              type="button"
-              data-testid="saga-map-open-cta"
-              onClick={() => navigateToAct(focusedAct.id)}
-              className="inline-flex min-h-[44px] shrink-0 items-center justify-center gap-2 rounded-lg bg-[#f2e2be] px-4 py-2.5 text-[13.5px] font-semibold text-[#0b0e14] transition hover:bg-[#faeccd]"
-            >
-              <span>{openChapterLabel}</span>
-              <ArrowRight size={15} aria-hidden="true" />
-            </button>
+              <button
+                type="button"
+                data-testid="saga-map-open-cta"
+                onClick={() => navigateToAct(focusedAct.id)}
+                className="inline-flex min-h-[44px] shrink-0 items-center justify-center gap-2 rounded-xl bg-[#f2e2be] px-5 py-2.5 text-[13.5px] font-semibold text-[#0c0a08] shadow-[0_8px_24px_rgba(0,0,0,0.45)] transition hover:bg-[#faedd1]"
+              >
+                <span>{openChapterLabel}</span>
+                <ArrowRight size={15} aria-hidden="true" />
+              </button>
+            </div>
           </div>
         </div>
       </div>

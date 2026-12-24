@@ -307,26 +307,26 @@ export function RedCoastControls({
             data-testid="star-system-select"
             value={activePreset.id}
             onChange={(e) => setActiveStarSystem(e.target.value)}
-            className="w-full min-w-0 truncate cursor-pointer appearance-none rounded-lg border border-white/12 bg-inset px-2.5 py-1.5 pr-8 text-base font-medium text-ink-primary md:text-xs"
+            className="w-full min-w-0 truncate cursor-pointer appearance-none rounded-xl border border-[#e8cfa0]/18 bg-[#15120f] px-3 py-2 pr-8 text-base font-medium text-[#f5f0e6] transition hover:border-[#e8cfa0]/35 focus:border-[#f2ddb2]/65 focus:outline-none md:text-xs"
           >
             {starSystemOptions.map((opt) => (
-              <option key={opt.id} value={opt.id} className="bg-surface">
+              <option key={opt.id} value={opt.id} className="bg-[#110f0d] text-[#f5f0e6]">
                 {opt.label}
               </option>
             ))}
           </select>
           <ChevronDown
             aria-hidden="true"
-            className="pointer-events-none absolute right-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-secondary"
+            className="pointer-events-none absolute right-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#cfc5b4]"
           />
         </div>
         {!isCanonicalSolar && activePreset.stars[0] && (
           <div
             data-testid="exo-system-meta"
-            className="obs-card flex flex-wrap items-center justify-between gap-1 rounded-xl px-2.5 py-1.5 font-mono-tabular text-xs text-ink-secondary"
+            className="obs-card flex flex-wrap items-center justify-between gap-1 rounded-xl px-2.5 py-1.5 font-mono-tabular text-xs text-[#cfc5b4]"
           >
-            <span className="truncate text-amber">{activePreset.epoch}</span>
-            <span className="shrink-0 text-cyan">
+            <span className="truncate text-[#f2ddb2]">{activePreset.epoch}</span>
+            <span className="shrink-0 text-[#d7cbb8]">
               {Math.round(activePreset.stars[0].tempK)} K ·{" "}
               {activePreset.planets.filter((p) => p.category === "major").length}{" "}
               {locale === "ru" ? "пл." : locale === "zh-CN" ? "行星" : "pl."}
@@ -337,9 +337,9 @@ export function RedCoastControls({
 
       {/* Solar System Era Switcher (flat hairline section — G3 zero nested box soup) */}
       {isCanonicalSolar && (
-        <div className="space-y-2 border-t border-white/10 pt-2.5">
+        <div className="space-y-2 border-t border-[#e8cfa0]/12 pt-2.5">
           <SolarTimelineHeader locale={locale} solarEra={solarEra} />
-          <div className="grid grid-cols-3 gap-1">
+          <div className="grid grid-cols-3 gap-1 rounded-xl border border-[#e8cfa0]/14 bg-[#15120f] p-1">
             {SOLAR_ERAS_META.map(({ id, testId }) => {
               const active = solarEra === id;
               return (
@@ -355,8 +355,8 @@ export function RedCoastControls({
                   }}
                   className={`min-h-[40px] rounded-lg px-2 py-1.5 text-xs transition [@media(pointer:fine)]:md:min-h-[32px] ${
                     active
-                      ? "bg-amber font-semibold text-canvas"
-                      : "bg-white/6 text-ink-secondary hover:bg-white/12 hover:text-ink-primary"
+                      ? "bg-[#f2e2be] font-semibold text-[#0c0a08] shadow-sm"
+                      : "bg-transparent text-[#cfc5b4] hover:bg-[#f5efe2]/[0.06] hover:text-[#fffaf0]"
                   }`}
                 >
                   {ui.solarEras[id].short}
@@ -372,7 +372,7 @@ export function RedCoastControls({
         </div>
       )}
 
-      <div className="flex flex-wrap items-center gap-1.5 border-t border-white/10 pt-2.5">
+      <div className="flex flex-wrap items-center gap-2 border-t border-[#e8cfa0]/12 pt-3.5">
         {isCanonicalSolar && (
           <button
             type="button"
@@ -710,16 +710,16 @@ function SolarTimelineHeader({
   const { liveDateIso, eraBadge } = formatSolarEraHeader(solarYears, solarEra, locale);
   const ui = UI_STRINGS[locale];
   return (
-    <div className="flex flex-col gap-0.5 text-xs text-[#d6e0ec]">
+    <div className="flex flex-col gap-1 text-xs text-[#dfd7c8]">
       <div className="flex items-center justify-between gap-2">
-        <span>{ui.solarEraLabel}</span>
-        <span className="font-mono-tabular text-[12px] text-[#8be0ff]">
+        <span className="text-[#cfc5b4]">{ui.solarEraLabel}</span>
+        <span className="font-mono-tabular text-[12.5px] font-medium text-[#f2ddb2]">
           {liveDateIso}
         </span>
       </div>
       <span
         data-testid="solar-era-badge"
-        className="min-w-0 truncate whitespace-nowrap font-mono-tabular text-[11.5px] leading-snug text-amber-bright"
+        className="min-w-0 truncate whitespace-nowrap font-mono-tabular text-[11.5px] leading-snug text-[#c7b99e]"
       >
         {eraBadge}
       </span>
@@ -748,6 +748,8 @@ function SolarYearSlider({
       value={Math.max(2000, Math.min(2420, calendarYear))}
       marks={[
         { value: 2000, label: "2000" },
+        { value: 2100, label: "2100" },
+        { value: 2250, label: "2250" },
         { value: 2420, label: "2420" },
       ]}
       onChange={(ceYear) => {

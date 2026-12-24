@@ -63,6 +63,7 @@ export class SolarSatellitesController {
   private parkerOrbitLine: THREE.Line | null = null;
   private earthOrbitLines: THREE.Line[] = [];
   private orbitsVisible = true;
+  private constellationsVisible = false;
   private orbitalsBuilt = false;
 
   private lastSpacecraftYears = Number.NaN;
@@ -164,6 +165,7 @@ export class SolarSatellitesController {
     if (this.glonassData.length > 0) {
       this.glonassMesh = buildGlonassConstellation(this.glonassData.length, assets.metalNormalTex, assets.envMap);
       this.glonassMesh.frustumCulled = false;
+      this.glonassMesh.visible = this.constellationsVisible;
       this.earthRealOrbitGroup.add(this.glonassMesh);
     }
 
@@ -198,6 +200,7 @@ export class SolarSatellitesController {
         this.starlinkData.length,
       );
       this.starlinkMesh.frustumCulled = false;
+      this.starlinkMesh.visible = this.constellationsVisible;
       this.earthRealOrbitGroup.add(this.starlinkMesh);
     }
 
@@ -321,6 +324,13 @@ export class SolarSatellitesController {
     if (this.europaTransferArc) this.europaTransferArc.visible = visible;
     if (this.parkerOrbitLine) this.parkerOrbitLine.visible = visible;
     for (const stem of this.spacecraftStems.values()) stem.visible = visible;
+  }
+
+  /** Hides dense LEO/MEO satellite swarms (GLONASS/Starlink) on clean hero cinema entry; shows them when Console is active. */
+  setConstellationsVisible(visible: boolean): void {
+    this.constellationsVisible = visible;
+    if (this.glonassMesh) this.glonassMesh.visible = visible;
+    if (this.starlinkMesh) this.starlinkMesh.visible = visible;
   }
 
   rebuildEuropaTransferArc(physical: boolean): void {

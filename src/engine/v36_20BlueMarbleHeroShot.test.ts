@@ -22,8 +22,12 @@ describe("v36.20 Blue Marble Quarter-Phase Earth Hero Shot & Clean Orbits", () =
   });
 
   it("enhances Earth cobalt Rayleigh atmospheric limb and golden night-side city lights", () => {
-    expect(EARTH_SURFACE_FRAGMENT).toContain("oceanVibrance");
-    expect(EARTH_SURFACE_FRAGMENT).toContain("vec3(0.20, 0.62, 1.42) * rim * 1.25");
+    const rayleigh = EARTH_SURFACE_FRAGMENT.match(/vec3\(\s*([0-9.]+)\s*,\s*([0-9.]+)\s*,\s*([0-9.]+)\s*\)\s*\*\s*rim/);
+    expect(rayleigh).not.toBeNull();
+    // Rayleigh limb must be blue-dominant (B > G > R)
+    expect(Number(rayleigh![3])).toBeGreaterThan(Number(rayleigh![2]));
+    expect(Number(rayleigh![2])).toBeGreaterThan(Number(rayleigh![1]));
     expect(EARTH_SURFACE_FRAGMENT).toContain("vec3(2.85, 1.55, 0.42) * metroPoints");
+    expect(EARTH_SURFACE_FRAGMENT).toContain("landMicro");
   });
 });

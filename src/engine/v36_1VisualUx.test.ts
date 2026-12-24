@@ -11,10 +11,11 @@ import testMatrix from "../../docs/TEST_MATRIX.md?raw";
 import uxMatrix from "../../docs/UX_UI_MATRIX.md?raw";
 
 describe("v36.1.0 visual and UX regressions", () => {
-  it("scopes secondary Solar System orbits to close inspection", () => {
-    expect(solarSrc).toContain("lastNearPlanetOrbits");
+  it("scopes secondary Solar System orbits to explicit close inspection and hides constellations on clean entry", () => {
+    expect(solarSrc).toContain("shouldShowSecondaryOrbits");
     expect(solarSrc).toContain("state.solarFramePreset === \"earth\"");
-    expect(solarSrc).toContain("prevCamDist < 5.5");
+    expect(solarSrc).toContain("SECONDARY_ORBIT_TARGET_IDS.has(state.selectedSolarBody)");
+    expect(solarSrc).toContain("setConstellationsVisible");
     expect(solarSrc).toContain("state.selectedSolarBody.startsWith(\"comet-\")");
   });
 
@@ -36,11 +37,11 @@ describe("v36.1.0 visual and UX regressions", () => {
     expect(glint(Math.cos(Math.PI / 18))).toBeLessThan(0.005);
   });
 
-  it("tightens mobile controls, fades story beats, and unclamps desktop Tomoko", () => {
+  it("keeps mobile controls responsive, fades story beats, and unclamps desktop Tomoko", () => {
     expect(inspectorSrc).toContain("flex-initial md:flex-1");
     expect(inspectorSrc).toContain("max-sm:pr-6");
     expect(inspectorSrc).toContain("mask-image:linear-gradient(to_right,black_calc(100%_-_24px),transparent)");
-    expect(inspectorSrc).toContain("mt-1.5 pt-1.5");
+    expect(inspectorSrc).toContain("data-testid=\"inspector-replay-button\"");
     expect(quietStorySrc).toContain("sm:line-clamp-2 lg:line-clamp-none");
   });
 

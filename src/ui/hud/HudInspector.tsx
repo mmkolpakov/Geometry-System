@@ -129,27 +129,27 @@ export function HudInspector({
       data-hud-role="inspector"
       data-testid="observatory-inspector"
       aria-label={tomokoUi.controlsHeading}
-      className="obs-panel pointer-events-auto flex max-h-[46dvh] w-full min-w-0 max-w-full flex-col overflow-hidden rounded-[2px] border-cyan-bright/25 p-3.5 text-ink-primary focus:outline-none focus-visible:ring-1 focus-visible:ring-amber/60 md:max-h-full md:w-[348px]"
+      className="obs-panel pointer-events-auto flex max-h-[46dvh] w-full min-w-0 max-w-full flex-col overflow-hidden rounded-xl border-[#e8cfa0]/18 p-3.5 text-ink-primary focus:outline-none focus-visible:ring-1 focus-visible:ring-amber/60 md:max-h-full md:w-[348px] md:p-4"
     >
       {/* Control Deck Header */}
-      <div className="flex shrink-0 items-start justify-between gap-2">
+      <div className="flex shrink-0 items-start justify-between gap-2.5">
         <div className="min-w-0">
-          <div className="flex flex-wrap items-center gap-1.5 text-xs">
-            <span className="font-mono-tabular font-semibold text-amber">
+          <div className="flex flex-wrap items-center gap-1.5 font-mono-tabular text-[11.5px] tracking-[0.06em]">
+            <span className="font-semibold text-[#f2ddb2]">
               {currentAct.index} / {OBSERVATORY_ACTS.length}
             </span>
-            <span className="text-ink-muted">·</span>
-            <span className="truncate text-[#9dd8ff]">
+            <span className="text-[#8e8474]">·</span>
+            <span className="truncate text-[#cfc5b4]">
               {ui.epistemic[currentAct.epistemic]}
             </span>
           </div>
-          <h1 className="mt-0.5 text-base leading-snug font-semibold tracking-[-0.02em] text-ink-primary md:mt-1 md:text-lg">
+          <h1 className="mt-1 text-base leading-snug font-semibold tracking-[-0.02em] text-[#f5f0e6] md:mt-1.5 md:text-[18.5px]">
             {currentAct.title[locale]}
           </h1>
           {currentAct.id === "red-coast" && !isCanonicalSolar ? (
             <div
               data-testid="quick-story-beats"
-              className="mt-1.5 flex min-h-0 flex-nowrap gap-1 overflow-x-auto pb-0.5 max-sm:pr-6 max-sm:[mask-image:linear-gradient(to_right,black_calc(100%_-_24px),transparent)] sm:flex-wrap sm:overflow-visible"
+              className="mt-2.5 flex min-h-0 flex-nowrap gap-1.5 overflow-x-auto pb-0.5 max-sm:pr-6 max-sm:[mask-image:linear-gradient(to_right,black_calc(100%_-_24px),transparent)] sm:flex-wrap sm:overflow-visible"
             >
               {starSystemQuickJumps.map((jump) => (
                 <button
@@ -161,7 +161,7 @@ export function HudInspector({
                     requestFlyToSelected();
                     onPulseSound("chime");
                   }}
-                  className="min-h-[38px] rounded-md border border-white/14 bg-white/6 px-2 text-xs font-medium whitespace-nowrap text-ink-primary transition hover:border-amber/55 hover:bg-amber/15 hover:text-amber-bright [@media(pointer:fine)]:md:min-h-[32px]"
+                  className="min-h-[38px] rounded-lg border border-[#e8cfa0]/16 bg-[#f5efe2]/[0.045] px-2.5 text-xs font-medium whitespace-nowrap text-[#ece4d6] transition hover:border-[#f2ddb2]/55 hover:bg-[#e8cfa0]/14 hover:text-[#fffaf0] [@media(pointer:fine)]:md:min-h-[32px]"
                 >
                   {jump.label}
                 </button>
@@ -170,7 +170,7 @@ export function HudInspector({
           ) : SCENE_CONTRACTS[currentAct.id]?.storyBeats.length ? (
             <div
               data-testid="quick-story-beats"
-              className="mt-1.5 flex min-h-0 flex-nowrap gap-1 overflow-x-auto pb-0.5 max-sm:pr-6 max-sm:[mask-image:linear-gradient(to_right,black_calc(100%_-_24px),transparent)] sm:flex-wrap sm:overflow-visible"
+              className="mt-2.5 flex min-h-0 flex-nowrap gap-1.5 overflow-x-auto pb-0.5 max-sm:pr-6 max-sm:[mask-image:linear-gradient(to_right,black_calc(100%_-_24px),transparent)] sm:flex-wrap sm:overflow-visible"
             >
               {SCENE_CONTRACTS[currentAct.id].storyBeats.map((beat) => (
                 <button
@@ -193,7 +193,7 @@ export function HudInspector({
                     }
                     onPulseSound("chime");
                   }}
-                  className="min-h-[38px] rounded-md border border-white/14 bg-white/6 px-2 text-xs font-medium whitespace-nowrap text-ink-primary transition hover:border-amber/55 hover:bg-amber/15 hover:text-amber-bright [@media(pointer:fine)]:md:min-h-[32px]"
+                  className="min-h-[38px] rounded-lg border border-[#e8cfa0]/16 bg-[#f5efe2]/[0.045] px-2.5 text-xs font-medium whitespace-nowrap text-[#ece4d6] transition hover:border-[#f2ddb2]/55 hover:bg-[#e8cfa0]/14 hover:text-[#fffaf0] [@media(pointer:fine)]:md:min-h-[32px]"
                 >
                   {beat.label[locale]}
                 </button>
@@ -208,7 +208,7 @@ export function HudInspector({
           onClick={toggleHudCollapsed}
           title={ui.hidePanel}
           aria-label={ui.hidePanel}
-          className="obs-touch-target ml-1 flex shrink-0 items-center justify-center rounded-lg p-1.5 text-[#cbd7e6] transition hover:bg-white/10 hover:text-white"
+          className="obs-touch-target ml-1 flex shrink-0 items-center justify-center rounded-lg p-1.5 text-[#cfc5b4] transition hover:bg-[#e8cfa0]/10 hover:text-[#fffaf0]"
         >
           <X size={15} />
         </button>
@@ -218,11 +218,11 @@ export function HudInspector({
       <div
         id="hud-panel-controls"
         data-hud-section="controls"
-        className="obs-controls obs-scroll mt-1.5 min-h-0 flex-initial md:flex-1 pb-2 overflow-y-auto overscroll-contain border-t border-white/10 pt-1.5 pr-1"
+        className="obs-controls obs-scroll mt-2 min-h-0 flex-initial md:flex-1 pb-2 overflow-y-auto overscroll-contain border-t border-[#e8cfa0]/12 pt-2.5 pr-1"
       >
-        <div className="mb-2 hidden items-center justify-between gap-2 text-xs font-semibold tracking-wider uppercase text-[#b8c7dc] md:flex">
+        <div className="mb-2 hidden items-center justify-between gap-2 font-mono-tabular text-[11px] font-medium tracking-[0.14em] uppercase text-[#b8ae9c] md:flex">
           <span>{ui.controlsSectionTitle}</span>
-          <CompactScaleReadout className="font-mono-tabular text-[12px] font-normal normal-case text-[#8be0ff] lg:hidden" />
+          <CompactScaleReadout className="font-mono-tabular text-[11.5px] font-normal normal-case tracking-normal text-[#f2ddb2] lg:hidden" />
         </div>
         <ActControls
           actId={currentAct.id}
@@ -232,7 +232,7 @@ export function HudInspector({
         />
       </div>
 
-      <div className="mt-1.5 pt-1.5 flex shrink-0 justify-end border-t border-white/10">
+      <div className="mt-2 pt-2.5 flex shrink-0 justify-end gap-2 border-t border-[#e8cfa0]/12">
         <button
           type="button"
           data-testid="inspector-replay-button"
@@ -246,7 +246,7 @@ export function HudInspector({
           }
           title={replayLabel}
           aria-label={`↻ ${replayLabel}`}
-          className="obs-touch-target mr-1.5 inline-flex min-h-[38px] items-center gap-1 rounded-md border border-white/18 bg-white/5 px-2.5 py-1 text-xs text-ink-primary transition hover:border-amber/60 hover:text-amber-bright"
+          className="obs-touch-target inline-flex min-h-[38px] items-center gap-1.5 rounded-lg border border-[#e8cfa0]/18 bg-[#f5efe2]/[0.04] px-3 py-1 text-xs font-medium text-[#ece4d6] transition hover:border-[#f2ddb2]/60 hover:text-[#fffaf0]"
         >
           <span aria-hidden="true">↻</span>
           <span>{replayLabel}</span>
@@ -259,7 +259,7 @@ export function HudInspector({
           aria-controls="observatory-inspector"
           aria-label={`${collapseLabel} ${consoleLabel}`}
           title={`${collapseLabel} ${consoleLabel} (C)`}
-          className="obs-touch-target inline-flex min-h-[38px] items-center gap-1 rounded-md border border-cyan-bright/35 bg-cyan/8 px-2.5 py-1 text-xs text-cyan-bright transition hover:border-cyan-bright hover:text-white"
+          className="obs-touch-target inline-flex min-h-[38px] items-center gap-1.5 rounded-lg border border-[#e8cfa0]/34 bg-[#e8cfa0]/10 px-3 py-1 text-xs font-medium text-[#f2ddb2] transition hover:border-[#f2ddb2]/75 hover:bg-[#e8cfa0]/18 hover:text-[#fffaf0]"
         >
           <span aria-hidden="true" className="md:hidden">▾</span>
           <span aria-hidden="true" className="hidden md:inline">›</span>

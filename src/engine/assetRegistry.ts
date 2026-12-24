@@ -290,8 +290,8 @@ export class EngineAssetRegistry {
     this.envRenderTarget = buildCosmicEnvMap(renderer);
     this.envMap = this.envRenderTarget?.texture ?? null;
 
-    this.sphereHigh = new THREE.SphereGeometry(1, 48, 28);
-    this.sphereMed = new THREE.SphereGeometry(1, 28, 18);
+    this.sphereHigh = new THREE.SphereGeometry(1, 72, 48);
+    this.sphereMed = new THREE.SphereGeometry(1, 48, 32);
     this.sphereLow = new THREE.SphereGeometry(1, 16, 12);
 
     for (const tex of [

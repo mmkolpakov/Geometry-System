@@ -535,7 +535,7 @@ export class SolarPlanetBuilder {
       });
       this.moonMats.set(ms.id, moonMat);
       const moonMesh = new THREE.Mesh(
-        isPotato ? potatoGeo : assets.sphereMed,
+        isPotato ? potatoGeo : ms.id === "moon" ? assets.sphereHigh : assets.sphereMed,
         moonMat,
       );
       moonMesh.scale.setScalar(ms.radius);

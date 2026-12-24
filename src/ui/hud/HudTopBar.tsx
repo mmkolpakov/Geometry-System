@@ -53,12 +53,12 @@ export function HudTopBar({ onEnterXR, onExitXR, onToggleGyro }: StereoXRPopover
           data-testid="topbar-brand-wordmark"
           aria-label={ui.brand}
           title={ui.brand}
-          className="shrink-0 whitespace-nowrap text-[12px] tracking-[0.03em] text-ink-primary sm:text-[16px] sm:tracking-[-0.01em]"
-          style={{ fontVariationSettings: '"wght" 570' }}
+          className="shrink-0 whitespace-nowrap text-[12px] tracking-[0.06em] text-[#f5f0e6] sm:text-[15.5px] sm:tracking-[0.18em]"
+          style={{ fontVariationSettings: '"wght" 500' }}
         >
           {ui.brand}
         </span>
-        <span className="hidden h-3.5 w-px bg-white/10 lg:inline-block" />
+        <span className="hidden h-3.5 w-px bg-[#e8cfa0]/18 lg:inline-block" />
         <div className="hidden min-w-0 items-baseline gap-2.5 lg:flex">
           <span className="shrink-0 font-mono-tabular text-[13px] font-medium text-amber-bright">
             {`${currentAct.index} / ${OBSERVATORY_ACTS.length}`}

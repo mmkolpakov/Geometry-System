@@ -6,6 +6,7 @@ export function ModalDialog({
   titleId,
   testId,
   maxWidthClass = "max-w-xl",
+  fullBleed = false,
   children,
 }: {
   open: boolean;
@@ -13,6 +14,7 @@ export function ModalDialog({
   titleId: string;
   testId?: string;
   maxWidthClass?: string;
+  fullBleed?: boolean;
   children: ReactNode;
 }) {
   const dialogRef = useRef<HTMLDialogElement>(null);
@@ -55,11 +57,19 @@ export function ModalDialog({
       onClick={(e) => {
         if (e.target === dialogRef.current) onClose();
       }}
-      className={`obs-modal pointer-events-auto w-full ${maxWidthClass} text-ink-secondary`}
+      className={
+        fullBleed
+          ? "obs-modal obs-modal-fullbleed pointer-events-auto text-ink-secondary"
+          : `obs-modal pointer-events-auto w-full ${maxWidthClass} text-ink-secondary`
+      }
     >
       {open && (
         <div
-          className="obs-panel obs-scroll max-h-[86dvh] w-full overflow-y-auto rounded-2xl p-5 sm:p-6 text-ink-secondary"
+          className={
+            fullBleed
+              ? "h-full w-full overflow-hidden rounded-xl border border-[#e8cfa0]/14 bg-[#070605] text-ink-secondary shadow-2xl"
+              : "obs-panel obs-scroll max-h-[86dvh] w-full overflow-y-auto rounded-2xl p-5 sm:p-6 text-ink-secondary"
+          }
           onPointerDown={(e) => e.stopPropagation()}
           onClick={(e) => e.stopPropagation()}
         >

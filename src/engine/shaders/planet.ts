@@ -514,12 +514,13 @@ export const EARTH_SURFACE_FRAGMENT = /* glsl */ `
     float eclipseRim = smoothstep(0.05, 0.45, moonEclipse) * (1.0 - smoothstep(0.65, 1.0, moonEclipse));
     vec3 eclipseAmber = vec3(0.42, 0.20, 0.08) * eclipseRim * max(0.0, ndl) * 0.35;
 
-    // Crisp dark night earthshine + Hillaire multi-scattering sky-fill + coastal metropolitan HDR city glow
-    vec3 oceanVibrance = mix(dayAlbedo, dayAlbedo * vec3(0.84, 1.04, 1.32), ocean * 0.65);
+    // Crisp dark night earthshine + Hillaire multi-scattering sky-fill + continental micro-relief + coastal metropolitan HDR city glow
+    float landMicro = 0.90 + 0.20 * noise2(vUv * vec2(520.0, 260.0));
+    vec3 sharpenedAlbedo = mix(dayAlbedo * landMicro, dayAlbedo * vec3(0.80, 1.05, 1.38), ocean * 0.72);
     vec3 dayLit =
-      oceanVibrance * (direct * mix(vec3(1.0), sunTrans, 0.26) * 1.38 + (0.07 * dayMask + atmoMsBounce * 1.55) * sunVis) +
+      sharpenedAlbedo * (direct * mix(vec3(1.0), sunTrans, 0.26) * 1.40 + (0.065 * dayMask + atmoMsBounce * 1.55) * sunVis) +
       sunsetTint * dayAlbedo +
-      sunGlint * 1.25 +
+      sunGlint * 1.30 +
       eclipseAmber * dayAlbedo;
     vec3 nightAmbient = dayAlbedo * vec3(0.014, 0.024, 0.052);
     float nightMask = 1.0 - smoothstep(-0.14, 0.05, ndl);
@@ -536,8 +537,8 @@ export const EARTH_SURFACE_FRAGMENT = /* glsl */ `
 
     vec3 col = mix(nightAmbient, dayLit, dayMask) + cityGlow + auroraCol;
     // Luminous orbital NASA ISS Rayleigh cobalt-cyan atmospheric scatter across Earth's curved limb
-    float rim = safePow(1.0 - ndv, 3.6) * smoothstep(-0.26, 0.32, ndl);
-    col += vec3(0.20, 0.62, 1.42) * rim * 1.25;
+    float rim = safePow(1.0 - ndv, 3.2) * smoothstep(-0.24, 0.34, ndl);
+    col += vec3(0.24, 0.68, 1.55) * rim * 1.38;
 
     gl_FragColor = vec4(col, 1.0);
   }
@@ -582,12 +583,12 @@ export const EARTH_CLOUDS_FRAGMENT = /* glsl */ `
     float cRaw = texture2D(uCloudMap, vUv).a;
     if (cRaw < 0.02) discard;
 
-    // Multi-octave turbulent cumulus & cyclone filament detail (erodes soft cloud edges to 4K ISS sharpness)
+    // Multi-octave wispy trade-wind cumulus & cyclone filament breakup (reveals crisp continents & cobalt seas beneath)
     float detail =
-      0.55 * noise2(vUv * vec2(72.0, 36.0)) +
-      0.30 * noise2(vUv * vec2(168.0, 84.0) + vec2(4.3, 1.9)) +
-      0.15 * noise2(vUv * vec2(340.0, 170.0) - vec2(2.1, 3.7));
-    float c = smoothstep(0.14, 0.86, cRaw * (0.64 + 0.78 * detail));
+      0.50 * noise2(vUv * vec2(84.0, 42.0)) +
+      0.32 * noise2(vUv * vec2(196.0, 98.0) + vec2(4.3, 1.9)) +
+      0.18 * noise2(vUv * vec2(420.0, 210.0) - vec2(2.1, 3.7));
+    float c = smoothstep(0.30, 0.86, cRaw * (0.42 + 0.98 * detail));
     if (c < 0.02) discard;
 
     // 2-tap tangent sunward relief so storm crests catch directional light
@@ -596,7 +597,7 @@ export const EARTH_CLOUDS_FRAGMENT = /* glsl */ `
     vec3 B = cross(N, T);
     vec2 sunStep = vec2(dot(T, L), dot(B, L)) * 0.0045;
     float cSun = texture2D(uCloudMap, vUv + sunStep).a;
-    float relief = clamp(0.84 + (cRaw - cSun) * 2.4 + (detail - 0.5) * 0.28, 0.55, 1.32);
+    float relief = clamp(0.78 + (cRaw - cSun) * 3.1 + (detail - 0.5) * 0.36, 0.50, 1.38);
 
     float moonEclipse = computeSphereEclipse(vWorldPos, uSunWorldPos, uSunRadius, uMoonWorldPos, uMoonRadius);
     float sunVis = 1.0 - moonEclipse * 0.88;

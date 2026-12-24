@@ -165,11 +165,11 @@ export function QuietStoryOverlay({
             </button>
           </div>
 
-          <div className="pointer-events-auto self-end flex w-full items-center justify-between gap-2 text-left sm:w-auto sm:block min-w-0 max-w-full break-words rounded-lg border border-white/14 bg-canvas/72 px-3 py-1.5 font-mono-tabular text-[12px] leading-relaxed text-balance text-[#f1f5f9] drop-shadow-[0_1px_6px_rgba(4,6,10,0.98)] backdrop-blur-[3px] sm:text-right sm:text-[13px]">
-            <div className="hidden sm:block">
+          <div className="pointer-events-auto self-end flex w-full items-center justify-between gap-2 text-left sm:w-auto sm:block min-w-0 max-w-full break-words rounded-xl border border-[#e8cfa0]/20 bg-[#0b0a08]/82 px-3.5 py-2 font-mono-tabular text-[12px] leading-relaxed text-balance text-[#f2ece0] drop-shadow-[0_1px_6px_rgba(4,6,10,0.98)] backdrop-blur-md sm:text-right sm:text-[13px]">
+            <div className="hidden font-medium text-[#f2ddb2] sm:block">
               {manifest.entryMetaTop[locale]}
             </div>
-            <div className="hidden text-[12px] text-[#d5e0ee] sm:block">
+            <div className="hidden text-[12px] text-[#cfc5b4] sm:block">
               {locale === "ru"
                 ? "Вращайте мышью · клик по телу — перелёт"
                 : locale === "zh-CN"
@@ -191,7 +191,7 @@ export function QuietStoryOverlay({
                   ),
                 )}
               </span>
-              <span aria-hidden="true" className="hidden text-ink-muted sm:inline">
+              <span aria-hidden="true" className="hidden text-[#8e8474] sm:inline">
                 │
               </span>
               <button
@@ -202,12 +202,12 @@ export function QuietStoryOverlay({
                 aria-controls="observatory-inspector"
                 aria-label={consoleLabel}
                 title={`${consoleLabel} (C)`}
-                className="obs-touch-target inline-flex min-h-[44px] sm:min-h-[36px] shrink-0 items-center gap-1.5 rounded-md border border-cyan-bright/35 px-2.5 py-1 text-[12px] text-cyan-bright transition hover:border-cyan-bright hover:text-white"
+                className="obs-touch-target inline-flex min-h-[44px] sm:min-h-[36px] shrink-0 items-center gap-1.5 rounded-lg border border-[#e8cfa0]/34 bg-[#e8cfa0]/10 px-2.5 py-1 text-[12px] font-medium text-[#f2ddb2] transition hover:border-[#f2ddb2]/75 hover:bg-[#e8cfa0]/18 hover:text-[#fffaf0]"
               >
                 <SlidersHorizontal size={12} aria-hidden="true" className="hidden shrink-0 sm:inline" />
                 <span aria-hidden="true" className="sm:hidden">⌃</span>
                 <span>{consoleLabel}</span>
-                <kbd className="hidden rounded border border-cyan-bright/30 bg-cyan/10 px-1 font-mono-tabular text-[11px] leading-tight text-cyan-bright sm:inline">
+                <kbd className="hidden rounded border border-[#e8cfa0]/30 bg-[#e8cfa0]/12 px-1 font-mono-tabular text-[11px] leading-tight text-[#f2ddb2] sm:inline">
                   C
                 </kbd>
               </button>
