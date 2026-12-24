@@ -232,12 +232,38 @@ export function SagaMapOverlay() {
                   <stop offset="100%" stopColor="#040710" stopOpacity="0" />
                 </radialGradient>
                 <radialGradient id="sagaNebulaAccent" cx="76%" cy="32%" r="36%">
-                  <stop offset="0%" stopColor="#60a5fa" stopOpacity="0.14" />
+                  <stop offset="0%" stopColor="#60a5fa" stopOpacity="0.16" />
                   <stop offset="100%" stopColor="#040710" stopOpacity="0" />
                 </radialGradient>
+                <linearGradient id="sagaSpiralArm" x1="0%" y1="0%" x2="100%" y2="100%">
+                  <stop offset="0%" stopColor="#38bdf8" stopOpacity="0.18" />
+                  <stop offset="50%" stopColor="#f59e0b" stopOpacity="0.16" />
+                  <stop offset="100%" stopColor="#60a5fa" stopOpacity="0.06" />
+                </linearGradient>
+                <filter id="sagaSpiralBlur" x="-15%" y="-15%" width="130%" height="130%">
+                  <feGaussianBlur stdDeviation="8" />
+                </filter>
               </defs>
               <rect width="560" height="340" fill="url(#sagaCoreGlow)" />
               <rect width="560" height="340" fill="url(#sagaNebulaAccent)" />
+
+              {/* Luminous twin logarithmic spiral galaxy arms behind astrolabe rings */}
+              <g filter="url(#sagaSpiralBlur)" opacity="0.9" aria-hidden="true" pointerEvents="none">
+                <path
+                  d="M 280 176 C 325 142, 392 126, 466 154 C 504 170, 520 212, 488 258"
+                  fill="none"
+                  stroke="url(#sagaSpiralArm)"
+                  strokeWidth="22"
+                  strokeLinecap="round"
+                />
+                <path
+                  d="M 280 176 C 235 210, 168 226, 94 198 C 56 182, 42 138, 76 94"
+                  fill="none"
+                  stroke="url(#sagaSpiralArm)"
+                  strokeWidth="22"
+                  strokeLinecap="round"
+                />
+              </g>
 
               {/* Subtle deep-space background starfield */}
               {SAGA_ATLAS_STARS.map((st, idx) => (

@@ -910,7 +910,7 @@ export class SolarPlanetBuilder {
         nodeRad: h5 * Math.PI * 2,
         argPeriRad: hashIndex(i + 7, 6) * Math.PI * 2,
         angle: h2 * Math.PI * 2,
-        scale: 0.0095 + (i % 6) * 0.0030,
+        scale: 0.0028 + (i % 6) * 0.0008,
         omega: (Math.PI * 2) / Math.pow(aAu, 1.5),
       });
       // Spectral zoning: inner belt S-type silicate -> outer belt C-type carbonaceous + M-type metallic
@@ -951,7 +951,7 @@ export class SolarPlanetBuilder {
         aAu: radialTri,
         relAngle,
         yOff: (h3 - 0.5) * 0.34,
-        scale: 0.010 + (i % 5) * 0.0028,
+        scale: 0.0030 + (i % 5) * 0.0008,
       });
     }
     this.group.add(this.hildaBeltMesh);
@@ -1019,7 +1019,7 @@ export class SolarPlanetBuilder {
         nodeRad: h5 * Math.PI * 2,
         argPeriRad: hashIndex(i + 101, 16) * Math.PI * 2,
         angle: h2 * Math.PI * 2,
-        scale: 0.013 + (i % 5) * 0.0038,
+        scale: 0.0040 + (i % 5) * 0.0011,
         omega: (Math.PI * 2) / Math.pow(aAu, 1.5),
       });
       this.kuiperBeltMesh.setColorAt(i, colTmp);
