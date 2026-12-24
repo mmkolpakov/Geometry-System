@@ -138,7 +138,7 @@ export function HudTopBar({ onEnterXR, onExitXR, onToggleGyro }: StereoXRPopover
           aria-haspopup="dialog"
           className={`obs-touch-target hidden shrink-0 items-center border-b-[1.5px] px-0.5 py-1 text-[13px] transition sm:inline-flex sm:px-1 sm:text-[14px] ${
             activeModal === "lab"
-              ? "border-cyan-bright text-ink-primary"
+              ? "border-[#e8cfa0] text-ink-primary"
               : "border-transparent text-ink-secondary hover:text-ink-primary"
           }`}
         >

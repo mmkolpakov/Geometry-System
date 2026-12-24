@@ -68,16 +68,50 @@ const MAX_DPR = 1.5;
 const PASSIVE_LISTENER: AddEventListenerOptions = { passive: true };
 /** removeEventListener only honours `capture`; this matches the passive registrations above. */
 const PASSIVE_REMOVE: EventListenerOptions = { capture: false };
-const APP_VERSION = "36.30.0";
+const APP_VERSION = "36.31.0";
 const MAX_RENDER_PIXELS_HW = 2_600_000;
 const MAX_RENDER_PIXELS_SW = 1_200_000;
 const FRAME_RING_LEN = 60;
 /** Adaptive resolution (DRS) notches, best quality first. */
 const ADAPTIVE_DPR_STEPS = [1.0, 0.88, 0.78, 0.72] as const;
-const ADAPTIVE_EVAL_INTERVAL_MS = 1800;
-const ADAPTIVE_STEP_DOWN_MIN_MS = 1800;
+const ADAPTIVE_EVAL_INTERVAL_MS = 1200;
+const ADAPTIVE_STEP_DOWN_MIN_MS = 1200;
 const ADAPTIVE_STEP_UP_MIN_MS = 3200;
-const ADAPTIVE_MIN_SAMPLES = 45;
+const ADAPTIVE_MIN_SAMPLES = 30;
+/** Bounded GPU VRAM residency: keep startup + Gaia + active + neighbor + 1 recent scene warm. */
+export const MAX_RESIDENT_SCENES = 5;
+
+const PINNED_SCENE_ACTS: ReadonlySet<ActId> = new Set<ActId>(["red-coast", "dark-forest"]);
+
+/**
+ * Pure LRU scene-eviction selector: returns the oldest unpinned resident act when resident
+ * count exceeds `maxResident`, never evicting startup (`red-coast`), Gaia (`dark-forest`),
+ * `activeAct`, or the immediate next preloaded neighbor.
+ */
+export function selectEvictableSceneAct(
+  residentActs: readonly ActId[],
+  lastUsedTick: ReadonlyMap<ActId, number>,
+  activeAct: ActId,
+  maxResident = MAX_RESIDENT_SCENES,
+): ActId | null {
+  if (residentActs.length <= maxResident) return null;
+  const activeIdx = ACT_ORDER.indexOf(activeAct);
+  const neighborAct =
+    activeIdx >= 0 ? ACT_ORDER[(activeIdx + 1) % ACT_ORDER.length] : null;
+
+  let oldestAct: ActId | null = null;
+  let oldestTick = Infinity;
+  for (let i = 0; i < residentActs.length; i++) {
+    const id = residentActs[i];
+    if (id === activeAct || id === neighborAct || PINNED_SCENE_ACTS.has(id)) continue;
+    const tick = lastUsedTick.get(id) ?? -1;
+    if (tick < oldestTick) {
+      oldestTick = tick;
+      oldestAct = id;
+    }
+  }
+  return oldestAct;
+}
 
 export interface DrawerViewOffsetState {
   presentationMode: boolean;
@@ -145,6 +179,8 @@ export class ObservatoryEngine {
   private readonly frameLabels: ScreenLabel[] = [];
 
   private controllers = new Map<ActId, ISceneController>();
+  private actLastUsedTick = new Map<ActId, number>();
+  private actUseCounter = 0;
   private loadingActs = new Map<ActId, Promise<ISceneController>>();
   private preloadTimer: number | null = null;
   private preloadUsesIdleCallback = false;
@@ -856,7 +892,43 @@ export class ObservatoryEngine {
     ctrl.group.visible = false;
     this.scene.add(ctrl.group);
     this.controllers.set(act, ctrl);
+    this.actLastUsedTick.set(act, ++this.actUseCounter);
+    // Enforce MAX_RESIDENT_SCENES immediately on async preload completion as well as act switches
+    this.evictStaleScenes(this.lastAct);
     return ctrl;
+  }
+
+  private evictStaleScenes(activeAct: ActId): void {
+    // Cap loop iterations to current resident size to guarantee termination even if all acts are pinned
+    const maxSteps = this.controllers.size;
+    for (let step = 0; step < maxSteps && this.controllers.size > MAX_RESIDENT_SCENES; step++) {
+      const residentIds = Array.from(this.controllers.keys());
+      const victim = selectEvictableSceneAct(
+        residentIds,
+        this.actLastUsedTick,
+        activeAct,
+        MAX_RESIDENT_SCENES,
+      );
+      if (!victim) break;
+      const ctrl = this.controllers.get(victim);
+      if (!ctrl) break;
+      const geoBefore = this.renderer.info.memory.geometries;
+      const texBefore = this.renderer.info.memory.textures;
+      this.scene.remove(ctrl.group);
+      ctrl.dispose(this.ctx);
+      this.controllers.delete(victim);
+      this.actLastUsedTick.delete(victim);
+      const memAfter = this.renderer.info.memory;
+      runtimeTrace.emit({
+        kind: "act:exit",
+        act: victim,
+        label: "lru-evict",
+        ok: true,
+        geometriesDelta: memAfter.geometries - geoBefore,
+        texturesDelta: memAfter.textures - texBefore,
+        detail: `resident=${this.controllers.size},geo=${memAfter.geometries},tex=${memAfter.textures}`,
+      });
+    }
   }
 
   private preloadAct(act: ActId): Promise<ISceneController> {
@@ -982,6 +1054,7 @@ export class ObservatoryEngine {
     active: ISceneController,
     instantCamera: boolean,
   ): void {
+    this.actLastUsedTick.set(act, ++this.actUseCounter);
     for (const [id, ctrl] of this.controllers.entries()) {
       ctrl.group.visible = id === act;
     }
@@ -991,6 +1064,7 @@ export class ObservatoryEngine {
 
     this.cameraRig.applyPreset(this.resolveActiveCameraPreset(act, active, state), instantCamera);
     active.onEnter?.(this.ctx, state);
+    this.evictStaleScenes(act);
     const mem = this.renderer.info.memory;
     this.actEnterGeometries = mem.geometries;
     this.actEnterTextures = mem.textures;

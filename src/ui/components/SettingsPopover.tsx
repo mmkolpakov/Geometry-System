@@ -192,7 +192,7 @@ export function SettingsPopover() {
               onClick={toggleFpsMeter}
               className={`obs-touch-target flex w-full items-center justify-between gap-2 rounded-lg border px-3 py-2 text-xs transition ${
                 showFpsMeter
-                  ? "border-cyan/50 bg-white/8 text-cyan-bright"
+                  ? "border-[#e8cfa0]/50 bg-[#e8cfa0]/10 text-[#f6e7c6]"
                   : "border-white/10 bg-white/5 text-ink-secondary hover:bg-white/12 hover:text-white"
               }`}
             >
@@ -200,7 +200,7 @@ export function SettingsPopover() {
               <span
                 aria-hidden="true"
                 className={`relative h-4 w-7 shrink-0 rounded-full transition ${
-                  showFpsMeter ? "bg-cyan/60" : "bg-white/15"
+                  showFpsMeter ? "bg-[#e8cfa0]/75" : "bg-white/15"
                 }`}
               >
                 <span
@@ -229,7 +229,7 @@ export function SettingsPopover() {
               onClick={() => void handleCopyShare()}
               className="obs-touch-target flex items-center gap-2 rounded-lg border border-white/10 bg-white/5 px-3 py-2 text-xs text-ink-secondary transition hover:bg-white/12 hover:text-white"
             >
-              {copied ? <Check size={13} className="shrink-0 text-ok" /> : <Share2 size={13} className="shrink-0 text-cyan" />}
+              {copied ? <Check size={13} className="shrink-0 text-ok" /> : <Share2 size={13} className="shrink-0 text-[#e8cfa0]" />}
               <span>{copied ? ui.copied : ui.share}</span>
             </button>
             <button

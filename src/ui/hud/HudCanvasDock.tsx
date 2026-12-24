@@ -170,8 +170,8 @@ export function HudCanvasDock() {
         }
         className={`obs-touch-target inline-flex items-center gap-1 rounded-lg px-2 py-1.5 text-[12px] transition hover:bg-white/10 ${
           truthOverlay
-            ? "bg-cyan/18 text-cyan-bright"
-            : "text-[#d5e0ee] hover:text-cyan-bright"
+            ? "bg-[#e8cfa0]/18 text-[#f6e7c6]"
+            : "text-[#d5e0ee] hover:text-[#f6e7c6]"
         }`}
       >
         <Gauge size={13} aria-hidden="true" />
