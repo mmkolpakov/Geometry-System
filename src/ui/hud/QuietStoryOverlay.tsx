@@ -52,6 +52,8 @@ export function QuietStoryOverlay({
   const currentAct =
     OBSERVATORY_ACTS.find((a) => a.id === act) ?? OBSERVATORY_ACTS[0];
   const manifest = CANON_MANIFEST[currentAct.id];
+  const entryMetaBottom = manifest.entryMetaBottom[locale];
+  const jdFootnoteMatch = entryMetaBottom.match(/^(.*?)(\(JD\s*\/?\s*[^)]+\))$/);
   const guide = TOMOKO_ACT_GUIDES[currentAct.id];
   const tomokoUi = TOMOKO_UI[locale];
   const isDone = Boolean(actActionDone[currentAct.id]);
@@ -172,13 +174,20 @@ export function QuietStoryOverlay({
             </button>
           </div>
 
-          <div className="min-w-0 break-words rounded-lg bg-canvas/55 px-3 py-1.5 text-center font-mono-tabular text-[12px] leading-relaxed text-[#f1f5f9] drop-shadow-[0_1px_6px_rgba(4,6,10,0.98)] backdrop-blur-[3px] border border-white/8 sm:text-right sm:text-[13px]">
+          <div className="min-w-0 break-words rounded-lg border border-white/8 bg-canvas/55 px-3 py-1.5 text-center font-mono-tabular text-[12px] leading-relaxed text-balance text-[#f1f5f9] drop-shadow-[0_1px_6px_rgba(4,6,10,0.98)] backdrop-blur-[3px] sm:text-right sm:text-[13px]">
             <div className="hidden sm:block">
               {manifest.entryMetaTop[locale]}
             </div>
             <div>
               <span className="sm:hidden">{`${manifest.entryMetaTop[locale]} — `}</span>
-              {manifest.entryMetaBottom[locale]}
+              {jdFootnoteMatch ? (
+                <>
+                  {jdFootnoteMatch[1]}
+                  <span className="whitespace-nowrap">{jdFootnoteMatch[2]}</span>
+                </>
+              ) : (
+                entryMetaBottom
+              )}
             </div>
           </div>
         </div>

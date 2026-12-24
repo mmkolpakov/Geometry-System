@@ -268,23 +268,19 @@ export const STAR_CORONA_SHELL_FRAGMENT = /* glsl */ `
     // Radial dipole helmet streamers near solar equator & polar plumes (SOHO/LASCO white-light K-corona)
     float phi = atan(vLocalPos.z, vLocalPos.x);
     float lat = abs(vLocalPos.y);
-    float eqStreamer = exp(-pow(lat / 0.42, 2.0));
+    float eqT = lat / 0.42;
+    float eqStreamer = exp(-(eqT * eqT));
     float rayMod = 0.72 + 0.28 * cos(phi * 11.0 + uTime * 0.25) * sin(phi * 5.0 - uTime * 0.14);
     float streamerNoise = fbm(vec3(cos(phi) * 3.8, sin(phi) * 3.8, uTime * 0.06));
     float polarPlume = (1.0 - eqStreamer) * fbm(vec3(vLocalPos.x * 9.0, vLocalPos.z * 9.0, uTime * 0.05));
-    // Live animated magnetic prominence arches erupting along active solar latitudes (SDO/AIA 304 Å)
-    float promBand = exp(-pow((lat - 0.32) / 0.16, 2.0));
-    float promArch = pow(max(0.0, sin(phi * 6.0 + uTime * 0.28) * sin(phi * 3.0 - uTime * 0.19)), 2.5);
-    float promFil = smoothstep(0.36, 0.82, fbm(vec3(cos(phi) * 7.5, sin(phi) * 7.5, uTime * 0.16)));
-    float prominence = promBand * promArch * promFil * smoothstep(0.04, 0.38, ndv) * (1.0 - smoothstep(0.38, 0.72, ndv));
     float glow = band * (0.45 + 1.05 * eqStreamer * streamerNoise * rayMod + 0.55 * polarPlume);
     // Warm golden-amber solar corona (never chalky grey) while hot blue stars stay crisp
     vec3 spec = clamp(uColor, vec3(0.05), vec3(1.0));
     float solarWarmth = 1.0 - smoothstep(0.93, 0.995, spec.b);
     vec3 warmCrown = mix(vec3(1.35, 0.46, 0.06), spec * 1.35, 1.0 - solarWarmth * 0.85);
-    vec3 promCol = mix(spec * 1.8, vec3(1.85, 0.42, 0.06), solarWarmth);
-    vec3 col = warmCrown * glow * 1.38 + promCol * prominence * 1.45;
-    float alpha = clamp(glow * 0.34 + prominence * 0.52, 0.0, 0.78) * uOpacity;
+    // Solar prominence loops stay on the photosphere via createSolarProminenceLoops.
+    vec3 col = warmCrown * glow * 1.25;
+    float alpha = clamp(glow * 0.30, 0.0, 0.68) * uOpacity;
     if (alpha < 0.01) discard;
     gl_FragColor = vec4(col, alpha);
   }

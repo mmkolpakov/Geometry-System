@@ -23,22 +23,19 @@ export function AdvancedDetails({
       className="obs-advanced-details border-t border-white/10 pt-2.5"
     >
       <summary className="obs-advanced-summary flex cursor-pointer select-none items-center justify-between gap-2 text-[11px] font-medium text-ink-secondary transition hover:text-ink-primary">
-        <span>{SUMMARY_LABELS[locale]}</span>
-        <span className="flex items-center gap-1.5">
+        <span>
+          {SUMMARY_LABELS[locale]}{" "}
           {count !== undefined && (
-            <span
-              aria-hidden="true"
-              className="rounded-full border border-white/12 px-1.5 py-0.5 font-mono-tabular text-[10px] text-ink-muted"
-            >
-              {count}
+            <span aria-hidden="true" className="ml-1 font-mono-tabular text-[10px] text-ink-muted">
+              ({count})
             </span>
           )}
-          <ChevronDown
-            aria-hidden="true"
-            size={14}
-            className="obs-advanced-chevron text-ink-muted"
-          />
         </span>
+        <ChevronDown
+          aria-hidden="true"
+          size={14}
+          className="obs-advanced-chevron text-ink-muted"
+        />
       </summary>
       <div className="mt-2.5 space-y-3">{children}</div>
     </details>

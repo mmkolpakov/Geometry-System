@@ -448,6 +448,9 @@ ${OAK_TREES_GLSL}
     vec3 skyLight = vec3(0.24, 0.31, 0.42) * (0.55 + 0.45 * max(N.y, 0.0));
     vec3 sunLight = vec3(1.24, 0.98, 0.68);
     vec3 col = albedo * (skyLight * ao + sunLight * diffuse);
+    float portalDist = length(p - vec2(0.0, -0.46));
+    float portalSpill = exp(-(portalDist * portalDist) * 2.4) * smoothstep(-0.78, -0.35, p.y);
+    col += albedo * vec3(1.15, 0.72, 0.32) * portalSpill * 0.48;
 
     // Subtle morning dew sheen at grazing angle
     vec3 H = safeNormalize(V + L, vec3(0.0, 1.0, 0.0));
@@ -1761,6 +1764,11 @@ export class PocketUniverseScene implements ISceneController {
     const porchLight = new THREE.PointLight("#ffad48", 0.38, 1.05, 2.0);
     porchLight.position.set(-0.56, islandGroundY(-0.56, -0.04) + 0.19, -0.02);
     this.sanctuaryGroup.add(porchLight);
+
+    // Warm Einstein-ring illumination spilling across the sanctuary gate and meadow
+    const portalLight = new THREE.PointLight("#ffc878", 0.72, 2.35, 2.0);
+    portalLight.position.set(0.0, 0.36, -0.44);
+    this.sanctuaryGroup.add(portalLight);
 
     // 7. Human-tabletop-scale 5-kg sealed crystal aquatic ecosphere resting on its obsidian/brass plinth beside the Gate
     // (Scale is CONSTANT — proportionate to the cottage doorway, never inflated by macro-universe mass withdrawal!)
