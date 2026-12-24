@@ -46,6 +46,17 @@ export const SAGA_SCALE_RINGS: readonly { r: number; label: string }[] = [
   { r: 228, label: "10D · CCC" },
 ];
 
+export const SAGA_ATLAS_STARS: readonly { x: number; y: number; r: number; o: number }[] = [
+  { x: 36, y: 28, r: 0.9, o: 0.45 }, { x: 84, y: 52, r: 1.1, o: 0.55 }, { x: 142, y: 34, r: 0.8, o: 0.4 },
+  { x: 204, y: 42, r: 1.0, o: 0.5 }, { x: 262, y: 24, r: 0.8, o: 0.35 }, { x: 344, y: 36, r: 1.2, o: 0.6 },
+  { x: 418, y: 28, r: 0.9, o: 0.45 }, { x: 496, y: 46, r: 1.1, o: 0.55 }, { x: 528, y: 92, r: 0.9, o: 0.42 },
+  { x: 46, y: 128, r: 1.0, o: 0.48 }, { x: 76, y: 196, r: 0.8, o: 0.38 }, { x: 34, y: 274, r: 1.1, o: 0.52 },
+  { x: 96, y: 312, r: 0.9, o: 0.42 }, { x: 186, y: 306, r: 1.0, o: 0.46 }, { x: 244, y: 318, r: 0.8, o: 0.36 },
+  { x: 332, y: 312, r: 1.1, o: 0.52 }, { x: 412, y: 294, r: 0.9, o: 0.45 }, { x: 478, y: 256, r: 1.2, o: 0.58 },
+  { x: 518, y: 194, r: 0.9, o: 0.44 }, { x: 486, y: 156, r: 0.8, o: 0.38 }, { x: 426, y: 186, r: 1.0, o: 0.42 },
+  { x: 148, y: 162, r: 0.8, o: 0.35 }, { x: 356, y: 84, r: 0.9, o: 0.45 }, { x: 226, y: 238, r: 0.8, o: 0.38 },
+];
+
 export function filterSagaActs(query: string, locale: Locale) {
   const q = query.trim().toLowerCase();
   if (!q) return OBSERVATORY_ACTS;
@@ -252,13 +263,30 @@ export function SagaMapOverlay() {
               className="block h-[220px] w-full sm:h-[260px]"
             >
               <defs>
-                <radialGradient id="sagaCoreGlow" cx="50%" cy="53%" r="52%">
-                  <stop offset="0%" stopColor="#f59e0b" stopOpacity="0.22" />
-                  <stop offset="45%" stopColor="#38bdf8" stopOpacity="0.08" />
-                  <stop offset="100%" stopColor="#050810" stopOpacity="0" />
+                <radialGradient id="sagaCoreGlow" cx="50%" cy="53%" r="54%">
+                  <stop offset="0%" stopColor="#f59e0b" stopOpacity="0.28" />
+                  <stop offset="38%" stopColor="#38bdf8" stopOpacity="0.11" />
+                  <stop offset="100%" stopColor="#040710" stopOpacity="0" />
+                </radialGradient>
+                <radialGradient id="sagaNebulaAccent" cx="76%" cy="32%" r="36%">
+                  <stop offset="0%" stopColor="#60a5fa" stopOpacity="0.14" />
+                  <stop offset="100%" stopColor="#040710" stopOpacity="0" />
                 </radialGradient>
               </defs>
               <rect width="560" height="340" fill="url(#sagaCoreGlow)" />
+              <rect width="560" height="340" fill="url(#sagaNebulaAccent)" />
+
+              {/* Subtle deep-space background starfield */}
+              {SAGA_ATLAS_STARS.map((st, idx) => (
+                <circle
+                  key={idx}
+                  cx={st.x}
+                  cy={st.y}
+                  r={st.r}
+                  fill="#e2e8f0"
+                  opacity={st.o}
+                />
+              ))}
 
               {/* Subtle astrolabe radial compass hairlines */}
               {[0, 45, 90, 135].map((deg) => {

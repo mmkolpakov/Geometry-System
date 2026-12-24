@@ -334,8 +334,8 @@ export class SolarPlanetBuilder {
         const coronaShell = this.ctx.createCoronaShell(ASTRO.SOLAR_TEFF_K, cfg.radius * 1.92);
         coronaShell.userData.coronaMult = 1.92;
         root.add(coronaShell);
-        root.add(this.ctx.createCoronaSprite(ASTRO.SOLAR_TEFF_K, cfg.radius * 6.4, 0.62));
-        const anamorphicStreak = this.ctx.createCoronaSprite(ASTRO.SOLAR_TEFF_K, 1, 0.28);
+        root.add(this.ctx.createCoronaSprite(ASTRO.SOLAR_TEFF_K, cfg.radius * 6.4, 0.42));
+        const anamorphicStreak = this.ctx.createCoronaSprite(ASTRO.SOLAR_TEFF_K, 1, 0.24);
         anamorphicStreak.scale.set(cfg.radius * 15.5, cfg.radius * 0.78, 1);
         (anamorphicStreak.material as THREE.SpriteMaterial).color.set("#ffe1a6");
         anamorphicStreak.userData.isAnamorphicFlare = true;

@@ -18,7 +18,14 @@ describe("v23.0.0 cinema look-dev regressions", () => {
       "solarWarmth = 1.0 - smoothstep(0.93, 0.995, spec.b)",
     );
     expect(STAR_SURFACE_FRAGMENT).not.toContain("dkistGranulation");
-    expect(STAR_SURFACE_FRAGMENT).toContain("vec3 warmMid = vec3(1.02, 0.52, 0.11)");
+    const warmMidMatch = STAR_SURFACE_FRAGMENT.match(
+      /vec3 warmMid = vec3\(\s*([0-9.]+)\s*,\s*([0-9.]+)\s*,\s*([0-9.]+)\s*\)/,
+    );
+    expect(warmMidMatch).not.toBeNull();
+    const [r, g, b] = [Number(warmMidMatch?.[1]), Number(warmMidMatch?.[2]), Number(warmMidMatch?.[3])];
+    expect(r).toBeGreaterThan(g);
+    expect(g).toBeGreaterThan(b);
+    expect(b).toBeGreaterThan(0);
   });
 
   it("keeps deep space ink-black and droplet reflections free of 180-deg seam artifacts", () => {

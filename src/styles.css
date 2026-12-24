@@ -223,7 +223,7 @@
   }
 
   dialog.obs-modal::backdrop {
-    background: rgba(5, 7, 12, 0.86);
+    background: rgba(3, 5, 10, 0.95);
   }
 
   .obs-label,

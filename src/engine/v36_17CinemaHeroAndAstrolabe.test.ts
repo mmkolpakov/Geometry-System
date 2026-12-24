@@ -21,7 +21,7 @@ describe("v36.17 Cinema Hero Framing, Anamorphic Sun, Gaia Sky & Astrolabe Atlas
     // Asymmetric 3/4 establishing offset on X and golden-zone Y framing above headline
     expect(Math.abs(cam.pos[0])).toBeGreaterThanOrEqual(1.2);
     expect(cam.target[1]).toBeLessThan(0);
-    expect(env.bloomStrength ?? 0).toBeGreaterThanOrEqual(0.42);
+    expect(env.bloomStrength ?? 0).toBeGreaterThanOrEqual(0.36);
     expect(env.showMilkyWay).toBe(true);
   });
 
