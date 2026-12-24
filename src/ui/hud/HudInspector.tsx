@@ -129,7 +129,7 @@ export function HudInspector({
       data-hud-role="inspector"
       data-testid="observatory-inspector"
       aria-label={tomokoUi.controlsHeading}
-      className="obs-panel pointer-events-auto flex max-h-[46dvh] w-full min-w-0 max-w-full flex-col overflow-hidden rounded-xl border-[#e8cfa0]/18 p-3 text-ink-primary focus:outline-none focus-visible:ring-1 focus-visible:ring-amber/60 md:max-h-full md:w-[348px] md:p-3.5"
+      className="obs-panel pointer-events-auto flex max-h-[46dvh] w-full min-w-0 max-w-full flex-col overflow-hidden rounded-2xl border-[#e8cfa0]/18 p-3.5 text-ink-primary focus:outline-none focus-visible:ring-1 focus-visible:ring-amber/60 md:max-h-full md:w-[348px] md:p-4"
     >
       {/* Control Deck Header */}
       <div className="flex shrink-0 items-start justify-between gap-2.5">
@@ -149,7 +149,7 @@ export function HudInspector({
           {currentAct.id === "red-coast" && !isCanonicalSolar ? (
             <div
               data-testid="quick-story-beats"
-              className="mt-1.5 flex min-h-0 flex-nowrap gap-1 overflow-x-auto pb-0.5 max-sm:pr-6 max-sm:[mask-image:linear-gradient(to_right,black_calc(100%_-_24px),transparent)] sm:flex-wrap sm:overflow-visible"
+              className="mt-2 flex min-h-0 flex-nowrap gap-1 overflow-x-auto pb-0.5 max-sm:pr-6 max-sm:[mask-image:linear-gradient(to_right,black_calc(100%_-_24px),transparent)]"
             >
               {starSystemQuickJumps.map((jump) => (
                 <button
@@ -161,7 +161,7 @@ export function HudInspector({
                     requestFlyToSelected();
                     onPulseSound("chime");
                   }}
-                  className="min-h-[36px] rounded-md border border-[#e8cfa0]/16 bg-[#f5efe2]/[0.045] px-2 text-[11.5px] font-medium whitespace-nowrap text-[#ece4d6] transition hover:border-[#f2ddb2]/55 hover:bg-[#e8cfa0]/14 hover:text-[#fffaf0] [@media(pointer:fine)]:md:min-h-[26px]"
+                  className="min-h-[36px] shrink-0 rounded-full border border-[#e8cfa0]/16 bg-[#f5efe2]/[0.04] px-2.5 text-[11px] font-medium whitespace-nowrap text-[#e4dccb] transition hover:border-[#f2ddb2]/55 hover:bg-[#e8cfa0]/14 hover:text-[#fffaf0] [@media(pointer:fine)]:md:min-h-[26px]"
                 >
                   {jump.label}
                 </button>
@@ -170,7 +170,7 @@ export function HudInspector({
           ) : SCENE_CONTRACTS[currentAct.id]?.storyBeats.length ? (
             <div
               data-testid="quick-story-beats"
-              className="mt-1.5 flex min-h-0 flex-nowrap gap-1 overflow-x-auto pb-0.5 max-sm:pr-6 max-sm:[mask-image:linear-gradient(to_right,black_calc(100%_-_24px),transparent)] sm:flex-wrap sm:overflow-visible"
+              className="mt-2 flex min-h-0 flex-nowrap gap-1 overflow-x-auto pb-0.5 max-sm:pr-6 max-sm:[mask-image:linear-gradient(to_right,black_calc(100%_-_24px),transparent)]"
             >
               {SCENE_CONTRACTS[currentAct.id].storyBeats.map((beat) => (
                 <button
@@ -193,7 +193,7 @@ export function HudInspector({
                     }
                     onPulseSound("chime");
                   }}
-                  className="min-h-[36px] rounded-md border border-[#e8cfa0]/16 bg-[#f5efe2]/[0.045] px-2 text-[11.5px] font-medium whitespace-nowrap text-[#ece4d6] transition hover:border-[#f2ddb2]/55 hover:bg-[#e8cfa0]/14 hover:text-[#fffaf0] [@media(pointer:fine)]:md:min-h-[26px]"
+                  className="min-h-[36px] shrink-0 rounded-full border border-[#e8cfa0]/16 bg-[#f5efe2]/[0.04] px-2.5 text-[11px] font-medium whitespace-nowrap text-[#e4dccb] transition hover:border-[#f2ddb2]/55 hover:bg-[#e8cfa0]/14 hover:text-[#fffaf0] [@media(pointer:fine)]:md:min-h-[26px]"
                 >
                   {beat.label[locale]}
                 </button>
@@ -218,9 +218,9 @@ export function HudInspector({
       <div
         id="hud-panel-controls"
         data-hud-section="controls"
-        className="obs-controls obs-scroll mt-2 min-h-0 flex-initial md:flex-1 pb-2 overflow-y-auto overscroll-contain border-t border-[#e8cfa0]/12 pt-2.5 pr-1"
+        className="obs-controls obs-scroll mt-3 min-h-0 flex-initial md:flex-1 pb-2 overflow-y-auto overscroll-contain border-t border-[#e8cfa0]/12 pt-3 pr-1"
       >
-        <div className="mb-2 hidden items-center justify-between gap-2 font-mono-tabular text-[11px] font-medium tracking-[0.14em] uppercase text-[#b8ae9c] md:flex">
+        <div className="mb-2.5 hidden items-center justify-between gap-2 font-mono-tabular text-[10.5px] font-medium tracking-[0.16em] uppercase text-[#a89e8c] md:flex">
           <span>{ui.controlsSectionTitle}</span>
           <CompactScaleReadout className="font-mono-tabular text-[11.5px] font-normal normal-case tracking-normal text-[#f2ddb2] lg:hidden" />
         </div>

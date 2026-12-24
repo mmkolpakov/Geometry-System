@@ -127,6 +127,7 @@ export class SolarSystemScene implements ISceneController {
   private lastShowSecondaryOrbits = true;
   private lastShowCometOrbits = true;
   private lastShowConstellations = false;
+  private lastShowDeepSpace = false;
 
   private readonly tmpPos = new THREE.Vector3();
   private readonly tmpCam = new THREE.Vector3();
@@ -270,10 +271,12 @@ export class SolarSystemScene implements ISceneController {
       this.shouldShowSecondaryOrbits(state);
     const showComets = effectiveOrbits && state.selectedSolarBody.startsWith("comet-");
     const showConstellations = !state.hudCollapsed && !state.presentationMode;
+    const showDeepSpace = !this.isPureCinemaEntry(state);
     this.lastShowOrbits = effectiveOrbits;
     this.lastShowSecondaryOrbits = showSecondary;
     this.lastShowCometOrbits = showComets;
     this.lastShowConstellations = showConstellations;
+    this.lastShowDeepSpace = showDeepSpace;
     if (this.isCanonicalSolar) {
       this.solarRoot.visible = true;
       this.exoRoot.visible = false;
@@ -283,6 +286,7 @@ export class SolarSystemScene implements ISceneController {
       this.planets.setOrbitsVisible(effectiveOrbits, showSecondary, showComets);
       this.satellites.setOrbitsVisible(showSecondary);
       this.satellites.setConstellationsVisible(showConstellations);
+      this.satellites.setDeepSpaceVisible(showDeepSpace);
       this.lastSolarYears = Number.NaN;
     } else {
       this.solarRoot.visible = false;
@@ -385,13 +389,16 @@ export class SolarSystemScene implements ISceneController {
       this.shouldShowSecondaryOrbits(state);
     const showComets = effectiveOrbits && state.selectedSolarBody.startsWith("comet-");
     const showConstellations = !state.hudCollapsed && !state.presentationMode;
+    const showDeepSpace = !this.isPureCinemaEntry(state);
     this.lastShowOrbits = effectiveOrbits;
     this.lastShowSecondaryOrbits = showSecondary;
     this.lastShowCometOrbits = showComets;
     this.lastShowConstellations = showConstellations;
+    this.lastShowDeepSpace = showDeepSpace;
     this.planets.setOrbitsVisible(effectiveOrbits, showSecondary, showComets);
     this.satellites.setOrbitsVisible(showSecondary);
     this.satellites.setConstellationsVisible(showConstellations);
+    this.satellites.setDeepSpaceVisible(showDeepSpace);
     this.exoRenderer?.setOrbitsVisible(effectiveOrbits);
     if (this.isCanonicalSolar) {
       const snap = systemSnapshot("solar", state.solarYears);
@@ -646,19 +653,23 @@ export class SolarSystemScene implements ISceneController {
       this.shouldShowSecondaryOrbits(state);
     const showComets = effectiveOrbits && state.selectedSolarBody.startsWith("comet-");
     const showConstellations = !state.hudCollapsed && !state.presentationMode;
+    const showDeepSpace = !this.isPureCinemaEntry(state);
     if (
       effectiveOrbits !== this.lastShowOrbits ||
       showSecondary !== this.lastShowSecondaryOrbits ||
       showComets !== this.lastShowCometOrbits ||
-      showConstellations !== this.lastShowConstellations
+      showConstellations !== this.lastShowConstellations ||
+      showDeepSpace !== this.lastShowDeepSpace
     ) {
       this.lastShowOrbits = effectiveOrbits;
       this.lastShowSecondaryOrbits = showSecondary;
       this.lastShowCometOrbits = showComets;
       this.lastShowConstellations = showConstellations;
+      this.lastShowDeepSpace = showDeepSpace;
       this.planets.setOrbitsVisible(effectiveOrbits, showSecondary, showComets);
       this.satellites.setOrbitsVisible(showSecondary);
       this.satellites.setConstellationsVisible(showConstellations);
+      this.satellites.setDeepSpaceVisible(showDeepSpace);
       this.exoRenderer?.setOrbitsVisible(effectiveOrbits);
     }
     const scaleChanged = physical !== this.lastPhysical;

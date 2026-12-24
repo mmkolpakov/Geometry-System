@@ -64,6 +64,7 @@ export class SolarSatellitesController {
   private earthOrbitLines: THREE.Line[] = [];
   private orbitsVisible = true;
   private constellationsVisible = false;
+  private deepSpaceVisible = false;
   private orbitalsBuilt = false;
 
   private lastSpacecraftYears = Number.NaN;
@@ -213,10 +214,10 @@ export class SolarSatellitesController {
             ? buildStarmanRoadster(assets.metalNormalTex, assets.envMap, p.id)
             : buildEuropaClipper(assets.metalNormalTex, assets.envMap, p.id);
       if (p.id === "jwst") {
-        // Motivated local fill + cool space rim so gold beryllium mirrors & Kapton shield stay legible
-        const jwstKey = new THREE.PointLight("#fff2d6", 0.55, 1.4, 1.2);
+        // Restrained local fill so gold beryllium mirrors stay legible without triggering rectangular HDR bloom artifacts
+        const jwstKey = new THREE.PointLight("#fff2d6", 0.28, 0.55, 1.4);
         jwstKey.position.set(0.18, 0.14, 0.22);
-        const jwstRim = new THREE.PointLight("#9cc4ff", 0.25, 1.4, 1.2);
+        const jwstRim = new THREE.PointLight("#9cc4ff", 0.16, 0.55, 1.4);
         jwstRim.position.set(-0.20, -0.08, -0.18);
         m.add(jwstKey, jwstRim);
         void assets.loadNormalizedGLB("./models/jwst.glb", 0.052).then((loaded) => {
@@ -333,6 +334,12 @@ export class SolarSatellitesController {
     if (this.starlinkMesh) this.starlinkMesh.visible = visible;
   }
 
+  /** Suppresses heliocentric probe markers during Quiet 0s pure cinema entry so distant spacecraft never distract from the hero globe. */
+  setDeepSpaceVisible(visible: boolean): void {
+    this.deepSpaceVisible = visible;
+    this.deepSpaceGroup.visible = visible;
+  }
+
   rebuildEuropaTransferArc(physical: boolean): void {
     const clipper = this.deepSpaceSpecs.get("europa-clipper");
     if (!clipper) return;
@@ -399,7 +406,7 @@ export class SolarSatellitesController {
     const deepSpaceScaleChanged = isReal && this.lastDeepSpacePhysical !== physical;
     // Stay visible across Overview AND 1:1 Physical scale (parent earthInertialGroup scales cleanly!)
     this.earthRealOrbitGroup.visible = isReal;
-    this.deepSpaceGroup.visible = isReal;
+    this.deepSpaceGroup.visible = isReal && this.deepSpaceVisible;
     if (this.europaTransferArc) this.europaTransferArc.visible = isReal && this.orbitsVisible;
 
     const needKeplerSatellites =

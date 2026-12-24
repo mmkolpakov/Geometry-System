@@ -72,7 +72,7 @@ export function AudioControls({ compact = false }: { compact?: boolean }) {
   if (compact) {
     return (
       <div ref={wrapRef} className="flex items-center sm:relative">
-        <div className="flex items-center gap-1 sm:obs-bar sm:gap-0.5 sm:rounded-xl sm:p-0.5 text-xs">
+        <div className="flex items-center gap-0.5 rounded-full border border-[#e8cfa0]/20 bg-[#0d0b09]/78 p-0.5 sm:obs-bar sm:rounded-xl text-xs">
           <button
             type="button"
             data-testid="audio-toggle-button"
@@ -80,10 +80,10 @@ export function AudioControls({ compact = false }: { compact?: boolean }) {
             title={audioEnabled ? ui.audioOn : ui.audioOff}
             aria-label={audioEnabled ? ui.audioOn : ui.audioOff}
             aria-pressed={audioEnabled}
-            className={`obs-topbar-btn flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center gap-1 rounded-full border border-white/14 bg-white/4 px-1.5 py-1.5 transition sm:min-h-0 sm:min-w-0 sm:w-auto sm:rounded-lg sm:border-0 sm:bg-transparent sm:px-2 ${
+            className={`obs-topbar-btn flex min-h-[40px] min-w-[40px] shrink-0 items-center justify-center gap-1 rounded-full px-1.5 py-1 transition sm:min-h-0 sm:min-w-0 sm:w-auto sm:rounded-lg sm:px-2 sm:py-1.5 ${
               audioEnabled
-                ? "bg-amber font-semibold text-canvas sm:bg-amber"
-                : "text-ink-secondary hover:bg-white/10 hover:text-white"
+                ? "bg-[#f2e2be] font-semibold text-[#0c0a08]"
+                : "text-[#d7cfc0] hover:bg-[#e8cfa0]/12 hover:text-[#fffaf0]"
             }`}
           >
             {audioEnabled ? <Volume2 size={14} /> : <VolumeX size={14} />}
@@ -91,6 +91,7 @@ export function AudioControls({ compact = false }: { compact?: boolean }) {
               {audioEnabled ? ui.audioShortOn : ui.audioShortOff}
             </span>
           </button>
+          <span aria-hidden="true" className="h-4 w-px bg-[#e8cfa0]/16 sm:hidden" />
           <button
             ref={deckBtnRef}
             type="button"
@@ -99,13 +100,13 @@ export function AudioControls({ compact = false }: { compact?: boolean }) {
             aria-expanded={deckOpen}
             aria-label={ui.audioDeckTitle}
             title={ui.audioThemes[audioTheme]}
-            className={`obs-topbar-btn flex min-h-[44px] min-w-[44px] items-center justify-center gap-0.5 rounded-full border border-white/14 bg-white/4 px-1 py-1.5 transition sm:min-h-0 sm:min-w-0 sm:gap-1 sm:rounded-lg sm:border-0 sm:bg-transparent sm:px-1.5 ${
+            className={`obs-topbar-btn flex min-h-[40px] min-w-[40px] items-center justify-center gap-0.5 rounded-full px-1 py-1 transition sm:min-h-0 sm:min-w-0 sm:gap-1 sm:rounded-lg sm:px-1.5 sm:py-1.5 ${
               deckOpen
-                ? "bg-white/14 text-white"
-                : "text-ink-secondary hover:bg-white/10 hover:text-white"
+                ? "bg-[#e8cfa0]/18 text-[#fffaf0]"
+                : "text-[#d7cfc0] hover:bg-[#e8cfa0]/12 hover:text-[#fffaf0]"
             }`}
           >
-            <AudioLines size={13} className="text-amber" />
+            <AudioLines size={13} className="text-[#f2ddb2]" />
             <ChevronDown size={12} className="hidden sm:inline" />
           </button>
         </div>

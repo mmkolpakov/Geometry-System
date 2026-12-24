@@ -18,9 +18,9 @@
         "environmentIntensity": 0.24,
         "showAmbientStars": true,
         "showMilkyWay": true,
-        "bloomStrength": 0.26,
-        "bloomThreshold": 1.18,
-        "toneMappingExposure": 1.08,
+        "bloomStrength": 0.20,
+        "bloomThreshold": 1.45,
+        "toneMappingExposure": 1.06,
         "shadowMapEnabled": false
       },
       "budgets": {

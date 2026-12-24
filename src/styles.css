@@ -185,11 +185,13 @@
     background-color: #0d0f14;
   }
 
-  /* Matte high-contrast warm-obsidian instrument drawer (<= 356px on desktop -> >= 75% free 3D) */
+  /* Frosted warm-obsidian editorial glass drawer (<= 356px on desktop -> >= 75% free 3D) */
   .obs-panel {
-    background: rgba(11, 10, 9, 0.92);
+    background: rgba(12, 10, 8, 0.86);
+    backdrop-filter: blur(18px);
+    -webkit-backdrop-filter: blur(18px);
     border: 1px solid rgba(232, 207, 160, 0.16);
-    box-shadow: 0 22px 54px rgba(0, 0, 0, 0.56);
+    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.58);
     transition: background-color 90ms ease-out;
   }
 
