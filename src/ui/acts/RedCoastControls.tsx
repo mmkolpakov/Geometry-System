@@ -689,13 +689,15 @@ function LightPulseBanner({ locale }: { locale: "ru" | "en" | "zh-CN" }) {
   );
   if (!lightPulseActive) return null;
   const ui = UI_STRINGS[locale];
+  const formatDecimal = (value: number) =>
+    locale === "ru" ? value.toFixed(1).replace(".", ",") : value.toFixed(1);
   return (
     <div className="obs-card flex items-center justify-between rounded-xl px-3 py-1.5 font-mono-tabular text-xs">
       <span className="text-cyan">
-        c · Δt = {lightPulseHours.toFixed(1)} {ui.units.h}
+        c · Δt = {formatDecimal(lightPulseHours)} {ui.units.h}
       </span>
       <span className="text-amber">
-        {(lightPulseHours * ASTRO.AU_PER_LIGHT_HOUR).toFixed(1)} {ui.units.au}
+        {formatDecimal(lightPulseHours * ASTRO.AU_PER_LIGHT_HOUR)} {ui.units.au}
       </span>
     </div>
   );
@@ -727,6 +729,8 @@ function DeepSpaceProbeCards({
   );
   if (spacecraft.length === 0) return null;
   const ui = UI_STRINGS[locale];
+  const formatDecimal = (value: number) =>
+    locale === "ru" ? value.toFixed(1).replace(".", ",") : value.toFixed(1);
   return (
     <div className="space-y-1.5">
       {depth !== "L1" && (
@@ -768,11 +772,11 @@ function DeepSpaceProbeCards({
                 {sc.name[locale]}
               </div>
               <div className="mt-0.5 font-mono-tabular text-xs text-cyan">
-                {prop.distanceAu.toFixed(1)} {ui.units.au}
+                {formatDecimal(prop.distanceAu)} {ui.units.au}
               </div>
               <div className="flex flex-wrap items-center justify-between gap-x-1 gap-y-0.5 font-mono-tabular text-[11px] text-ink-muted">
                 <span>
-                  {prop.lightHours.toFixed(1)} {ui.units.lh}
+                  {formatDecimal(prop.lightHours)} {ui.units.lh}
                 </span>
                 {isOneLightDay && (
                   <span

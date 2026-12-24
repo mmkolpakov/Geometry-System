@@ -31,6 +31,8 @@ export function emitSolarLabels(
   const selectedId = state.selectedSolarBody;
   const isReal = state.solarEra === "real-2026";
   const quietLanding = state.hudCollapsed && !state.showSolarOrbits;
+  const formatDecimal = (value: number) =>
+    state.locale === "ru" ? value.toFixed(1).replace(".", ",") : value.toFixed(1);
 
   // Detect close-up inspection of a planet or the Sun so distant background labels never stamp across its face
   let isPlanetCloseup = false;
@@ -51,7 +53,7 @@ export function emitSolarLabels(
     labelsOut.push({
       id: "solar-light-wave",
       text: ui.sceneLabels.lightWaveFront,
-      subtext: `${lightPulseHours.toFixed(1)} ${ui.units.h}`,
+      subtext: `${formatDecimal(lightPulseHours)} ${ui.units.h}`,
       x: scrWave.x,
       y: scrWave.y,
       visible: scrWave.visible,
@@ -273,7 +275,7 @@ export function emitSolarLabels(
     labelsOut.push({
       id: `sc-${sc.id}`,
       text: sc.name[state.locale],
-      subtext: `${prop.distanceAu.toFixed(1)} ${ui.units.au}`,
+      subtext: `${formatDecimal(prop.distanceAu)} ${ui.units.au}`,
       x: scr.x,
       y: scr.y,
       visible: scr.visible,

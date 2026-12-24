@@ -843,7 +843,11 @@ export const PLANET_BESPOKE_FRAGMENT = /* glsl */ `
     }
     vec3 L = safeNormalize(uSunWorldPos - vWorldPos, vec3(1.0, 0.0, 0.0));
     vec3 V = safeNormalize(cameraPosition - vWorldPos, vec3(0.0, 0.0, 1.0));
-    float ndl = max(0.0, dot(N, L)) * smoothstep(-0.08, 0.08, dot(geomN, L));
+    float rawGeomNdl = dot(geomN, L);
+    float terminator = (uPlanetKind >= 0.5 && uPlanetKind < 4.5)
+      ? smoothstep(-0.14, 0.16, rawGeomNdl)
+      : smoothstep(-0.08, 0.08, rawGeomNdl);
+    float ndl = max(0.0, dot(N, L)) * terminator;
     float ndv = clamp(dot(geomN, V), 0.0, 1.0);
     float lat = clamp(vLocalPos.y, -1.0, 1.0);
 
@@ -952,6 +956,11 @@ export const PLANET_BESPOKE_FRAGMENT = /* glsl */ `
       : 0.0;
     float ambient = 0.018;
     vec3 col = albedo * (ambient + lit * (1.0 - moonTransitShadow * 0.90) * 1.22) + rimCol * limbHaze * (rimStrength * 0.68) * (1.0 - moonTransitShadow * 0.7);
+    if (uPlanetKind > 1.5 && uPlanetKind < 2.5) {
+      float twilightT = (rawGeomNdl - 0.01) / 0.14;
+      float twilight = exp(-(twilightT * twilightT));
+      col += albedo * vec3(0.42, 0.18, 0.05) * twilight * (1.0 - moonTransitShadow * 0.85);
+    }
     gl_FragColor = vec4(col, 1.0);
   }
 `;

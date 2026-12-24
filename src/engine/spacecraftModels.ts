@@ -440,7 +440,13 @@ export function buildDoomsdayFleet(
   for (let rank = 0; rank < ranks; rank++) {
     for (let file = 0; file < files; file++) {
       const pos = orbitalPoint(file, rank);
-      const quat = new THREE.Quaternion().setFromEuler(heading);
+      const shipHeading = new THREE.Euler(
+        heading.x + jitter(0.055),
+        heading.y + jitter(0.075),
+        heading.z + jitter(0.06),
+        heading.order,
+      );
+      const quat = new THREE.Quaternion().setFromEuler(shipHeading);
       const kind = classes[slot++];
       const pool = pools[kind];
       const i = positions[kind].length;
@@ -448,11 +454,11 @@ export function buildDoomsdayFleet(
       quats[kind].push(quat);
       dummy.position.copy(pos);
       dummy.quaternion.copy(quat);
-      dummy.scale.setScalar(1);
+      dummy.scale.setScalar(0.84 + rng() * 0.30);
       dummy.updateMatrix();
       pool.setMatrixAt(i, dummy.matrix);
       const shade = 0.95 + jitter(0.10);
-      tmpCol.setRGB(shade, shade * 1.01, shade * 1.03);
+      tmpCol.setRGB(shade * 1.04, shade * 1.01, shade * 0.96);
       if (pool === fleetHulls) {
         const nearIdx = i;
         fleetHulls.setColorAt(nearIdx, tmpCol);

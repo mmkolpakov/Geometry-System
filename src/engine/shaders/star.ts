@@ -490,7 +490,7 @@ export function createSolarProminenceLoops(
       .normalize();
 
     const halfSpan = 0.16 + (i % 3) * 0.055;
-    const apexHeight = 1.18 + (i % 3) * 0.075;
+    const apexHeight = 1.07 + (i % 3) * 0.032;
     const p0 = tmpAxis
       .clone()
       .multiplyScalar(0.985)
@@ -510,7 +510,7 @@ export function createSolarProminenceLoops(
       .multiplyScalar(apexHeight);
 
     const curve = new THREE.QuadraticBezierCurve3(p0, p1, p2);
-    const tubeGeo = new THREE.TubeGeometry(curve, 24, 0.016 + (i % 2) * 0.006, 6, false);
+    const tubeGeo = new THREE.TubeGeometry(curve, 24, 0.009 + (i % 2) * 0.004, 6, false);
     const mat = new THREE.ShaderMaterial({
       vertexShader: PROMINENCE_ARC_VERTEX,
       fragmentShader: PROMINENCE_ARC_FRAGMENT,
@@ -518,7 +518,7 @@ export function createSolarProminenceLoops(
         uTime,
         uColor: { value: tint },
         uSeed: { value: seed },
-        uOpacity: { value: 1.0 },
+        uOpacity: { value: 0.38 },
       },
       transparent: true,
       depthWrite: false,
