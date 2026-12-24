@@ -206,7 +206,7 @@ export function StarShareTab({
           onChange={(e) => setQuery(e.target.value)}
           placeholder={copy.searchPlaceholder}
           data-testid="star-finder-input"
-          className="w-full rounded-xl border border-white/15 bg-slate-950/70 py-2 pr-3 pl-9 text-xs text-ink-primary placeholder:text-ink-muted focus:border-cyan/60 focus:outline-none"
+          className="w-full rounded-xl border border-white/15 bg-slate-950/70 py-2 pr-3 pl-9 text-xs text-ink-primary placeholder:text-ink-muted focus:border-amber/60 focus:outline-none"
         />
       </div>
 
@@ -219,7 +219,7 @@ export function StarShareTab({
               key={lm.id}
               className={`flex items-center justify-between gap-2 rounded-xl border px-3 py-2 text-xs ${
                 selectedLandmarkId === lm.id
-                  ? "border-cyan/50 bg-cyan/10"
+                  ? "border-amber/50 bg-amber/10"
                   : "border-white/10 bg-white/4"
               }`}
             >
@@ -235,7 +235,7 @@ export function StarShareTab({
                   patch({ act: "dark-forest", selectedLandmarkId: lm.id });
                   closeModal();
                 }}
-                className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-cyan/40 bg-cyan/15 px-2.5 py-1 text-[11px] font-medium text-cyan-bright transition hover:bg-cyan/25"
+                className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-amber/40 bg-amber/15 px-2.5 py-1 text-[11px] font-medium text-amber-bright transition hover:bg-amber/25"
               >
                 <Compass size={12} />
                 <span>{copy.flyTo}</span>
@@ -266,7 +266,7 @@ export function StarShareTab({
             type="button"
             data-testid="copy-deeplink-button"
             onClick={() => void handleCopyLink()}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-white/15 bg-white/5 px-3 py-1.5 text-xs font-medium text-ink-primary transition hover:border-cyan/50 hover:text-white"
+            className="inline-flex items-center gap-1.5 rounded-xl border border-white/15 bg-white/5 px-3 py-1.5 text-xs font-medium text-ink-primary transition hover:border-amber/50 hover:text-white"
           >
             {copied ? <Check size={13} className="text-ok" /> : <Copy size={13} />}
             <span>{copied ? copy.copied : copy.copyLink}</span>

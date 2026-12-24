@@ -81,7 +81,7 @@ export function HelpPopover({
               {ui.audioThemes[audioTheme]}
             </span>
           </p>
-          <p className="mt-0.5 mb-2.5 text-cyan">{ui.audioActHint[act]}</p>
+          <p className="mt-0.5 mb-2.5 text-amber-bright/90">{ui.audioActHint[act]}</p>
           <AudioControls />
         </section>
 
@@ -93,7 +93,7 @@ export function HelpPopover({
         </section>
 
         <details className="obs-card rounded-xl px-3.5 py-2.5">
-          <summary className="cursor-pointer text-xs font-semibold tracking-wider uppercase text-cyan">
+          <summary className="cursor-pointer text-xs font-semibold tracking-wider uppercase text-amber-bright">
             {g.techHeading}
           </summary>
           <ul className="mt-2 list-disc space-y-1.5 pl-4 text-xs leading-relaxed text-ink-secondary">

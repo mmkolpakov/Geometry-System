@@ -68,7 +68,7 @@ const MAX_DPR = 1.5;
 const PASSIVE_LISTENER: AddEventListenerOptions = { passive: true };
 /** removeEventListener only honours `capture`; this matches the passive registrations above. */
 const PASSIVE_REMOVE: EventListenerOptions = { capture: false };
-const APP_VERSION = "36.34.0";
+const APP_VERSION = "36.35.0";
 const MAX_RENDER_PIXELS_HW = 2_600_000;
 const MAX_RENDER_PIXELS_SW = 1_200_000;
 const FRAME_RING_LEN = 60;
@@ -1704,79 +1704,89 @@ export class ObservatoryEngine {
       }
     }
 
-    // Sync projected label screen coordinates with the exact current-frame camera matrix & positive view depth
-    const anchorCount = this.frameProjectedAnchorCount;
-    if (!xrPresenting && state.stereoMode !== "sbs" && labels.length > 0 && anchorCount > 0) {
-      this.camera.updateMatrixWorld();
-      const anchors = this.frameProjectedAnchors;
-      let aCursor = 0;
-      for (let i = 0; i < labels.length; i++) {
-        const lbl = labels[i];
-        let anchor: (typeof anchors)[number] | undefined;
-        for (let step = 0; step < anchorCount; step++) {
-          const idx = (aCursor + step) % anchorCount;
-          const cand = anchors[idx];
-          if (cand.x === lbl.x && cand.y === lbl.y) {
-            anchor = cand;
-            aCursor = (idx + 1) % anchorCount;
-            break;
-          }
-        }
-        if (!anchor) continue;
-        this.tmpVec.set(anchor.wx, anchor.wy, anchor.wz);
-        this.tmpViewPos.copy(this.tmpVec).applyMatrix4(this.camera.matrixWorldInverse);
-        const inFront = this.tmpViewPos.z < -this.camera.near;
-        this.tmpVec.project(this.camera);
-        lbl.x = (this.tmpVec.x * 0.5 + 0.5) * this.viewportW;
-        lbl.y = (-this.tmpVec.y * 0.5 + 0.5) * this.viewportH;
-        lbl.visible =
-          inFront &&
-          this.tmpVec.x > -0.98 &&
-          this.tmpVec.x < 0.98 &&
-          this.tmpVec.y > -0.98 &&
-          this.tmpVec.y < 0.98;
-      }
-    }
-
     if (xrPresenting) {
       // NEVER render through EffectComposer while WebXR is presenting
       this.renderer.info.reset();
       this.renderer.render(this.scene, this.camera);
       this.lastSceneDrawCalls = this.renderer.info.render.calls;
       this.lastSceneTriangles = this.renderer.info.render.triangles;
-    } else if (state.stereoMode === "sbs") {
-      this.renderer.info.reset();
-      this.stereoXR.renderSBS(
-        this.scene,
-        this.camera,
-        this.viewportW,
-        this.viewportH,
-        state,
-        this.cameraRig.controls.target,
-      );
-      this.lastSceneDrawCalls = this.renderer.info.render.calls;
-      this.lastSceneTriangles = this.renderer.info.render.triangles;
-    } else if (state.stereoMode === "anaglyph") {
-      this.renderer.info.reset();
-      this.stereoXR.renderAnaglyph(
-        this.scene,
-        this.camera,
-        this.viewportW,
-        this.viewportH,
-        this.lastRenderDpr || 1,
-        this.ctx.isSoftwareRenderer,
-        state,
-        this.cameraRig.controls.target,
-      );
-      this.lastSceneDrawCalls = this.renderer.info.render.calls;
-      this.lastSceneTriangles = this.renderer.info.render.triangles;
-    } else if (this.composer) {
-      this.composer.render();
     } else {
-      this.renderer.info.reset();
-      this.renderer.render(this.scene, this.camera);
-      this.lastSceneDrawCalls = this.renderer.info.render.calls;
-      this.lastSceneTriangles = this.renderer.info.render.triangles;
+      // Gate P6: apply reversible cinema breathing & pointer micro-parallax before label projection & render,
+      // restoring exact base pose in finally so OrbitControls never accumulates drift.
+      try {
+        this.cameraRig.pushCinemaMicroPose(camDt, state);
+
+        // Sync projected label screen coordinates with the exact current-frame camera matrix & positive view depth
+        const anchorCount = this.frameProjectedAnchorCount;
+        if (state.stereoMode !== "sbs" && labels.length > 0 && anchorCount > 0) {
+          this.camera.updateMatrixWorld();
+          const anchors = this.frameProjectedAnchors;
+          let aCursor = 0;
+          for (let i = 0; i < labels.length; i++) {
+            const lbl = labels[i];
+            let anchor: (typeof anchors)[number] | undefined;
+            for (let step = 0; step < anchorCount; step++) {
+              const idx = (aCursor + step) % anchorCount;
+              const cand = anchors[idx];
+              if (cand.x === lbl.x && cand.y === lbl.y) {
+                anchor = cand;
+                aCursor = (idx + 1) % anchorCount;
+                break;
+              }
+            }
+            if (!anchor) continue;
+            this.tmpVec.set(anchor.wx, anchor.wy, anchor.wz);
+            this.tmpViewPos.copy(this.tmpVec).applyMatrix4(this.camera.matrixWorldInverse);
+            const inFront = this.tmpViewPos.z < -this.camera.near;
+            this.tmpVec.project(this.camera);
+            lbl.x = (this.tmpVec.x * 0.5 + 0.5) * this.viewportW;
+            lbl.y = (-this.tmpVec.y * 0.5 + 0.5) * this.viewportH;
+            lbl.visible =
+              inFront &&
+              this.tmpVec.x > -0.98 &&
+              this.tmpVec.x < 0.98 &&
+              this.tmpVec.y > -0.98 &&
+              this.tmpVec.y < 0.98;
+          }
+        }
+
+        if (state.stereoMode === "sbs") {
+          this.renderer.info.reset();
+          this.stereoXR.renderSBS(
+            this.scene,
+            this.camera,
+            this.viewportW,
+            this.viewportH,
+            state,
+            this.cameraRig.controls.target,
+          );
+          this.lastSceneDrawCalls = this.renderer.info.render.calls;
+          this.lastSceneTriangles = this.renderer.info.render.triangles;
+        } else if (state.stereoMode === "anaglyph") {
+          this.renderer.info.reset();
+          this.stereoXR.renderAnaglyph(
+            this.scene,
+            this.camera,
+            this.viewportW,
+            this.viewportH,
+            this.lastRenderDpr || 1,
+            this.ctx.isSoftwareRenderer,
+            state,
+            this.cameraRig.controls.target,
+          );
+          this.lastSceneDrawCalls = this.renderer.info.render.calls;
+          this.lastSceneTriangles = this.renderer.info.render.triangles;
+        } else if (this.composer) {
+          this.composer.render();
+        } else {
+          this.renderer.info.reset();
+          this.renderer.render(this.scene, this.camera);
+          this.lastSceneDrawCalls = this.renderer.info.render.calls;
+          this.lastSceneTriangles = this.renderer.info.render.triangles;
+        }
+      } finally {
+        this.cameraRig.popCinemaMicroPose();
+      }
     }
 
     if (labels.length > 0 || !this.lastLabelsEmpty) {

@@ -285,7 +285,7 @@ export function CinemaRecorderTab() {
           <a
             href={clipUrl}
             download={`ephemeris-${act}-${aspect.replace(":", "x")}.webm`}
-            className="inline-flex items-center gap-2 rounded-xl border border-cyan/50 bg-cyan/15 px-4 py-2 text-xs font-semibold text-cyan-bright transition hover:bg-cyan/25"
+            className="inline-flex items-center gap-2 rounded-xl border border-amber/50 bg-amber/15 px-4 py-2 text-xs font-semibold text-amber-bright transition hover:bg-amber/25"
           >
             <Download size={14} />
             <span>{copy.download}</span>

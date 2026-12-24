@@ -50,6 +50,24 @@ export class ObservatoryCameraRig {
 
   private pinchStartDist = 0;
 
+  // Reversible cinema micro-parallax & breathing (zero OrbitControls drift)
+  private userInteracting = false;
+  private microPoseActive = false;
+  private reducedMotionMql: MediaQueryList | null = null;
+  private reducedMotion = false;
+  private breathTime = 0;
+  private microBlend = 0;
+  private pointerTargetX = 0;
+  private pointerTargetY = 0;
+  private pointerSmoothX = 0;
+  private pointerSmoothY = 0;
+  private readonly savedBasePos = new THREE.Vector3();
+  private readonly savedBaseQuat = new THREE.Quaternion();
+  private readonly microForward = new THREE.Vector3();
+  private readonly microRight = new THREE.Vector3();
+  private readonly microUp = new THREE.Vector3();
+  private readonly microOffset = new THREE.Vector3();
+
   constructor(camera: THREE.PerspectiveCamera, domElement: HTMLElement) {
     this.camera = camera;
     this.domElement = domElement;
@@ -57,8 +75,12 @@ export class ObservatoryCameraRig {
     this.controls.enableDamping = true;
     this.controls.dampingFactor = 0.06;
     this.controls.addEventListener("start", () => {
+      this.userInteracting = true;
       this.transitioningCamera = false;
       this.applyActiveConstraints();
+    });
+    this.controls.addEventListener("end", () => {
+      this.userInteracting = false;
     });
 
     this.domElement.addEventListener("wheel", this.onWheel, { passive: false, capture: true });
@@ -66,6 +88,13 @@ export class ObservatoryCameraRig {
     this.domElement.addEventListener("touchmove", this.onTouchMove, { passive: false, capture: true });
     this.domElement.addEventListener("touchend", this.onTouchEnd, { passive: true });
     this.domElement.addEventListener("touchcancel", this.onTouchEnd, { passive: true });
+    this.domElement.addEventListener("pointermove", this.onPointerMove, { passive: true });
+    this.domElement.addEventListener("pointerleave", this.onPointerLeave, { passive: true });
+    if (typeof window !== "undefined" && typeof window.matchMedia === "function") {
+      this.reducedMotionMql = window.matchMedia("(prefers-reduced-motion: reduce)");
+      this.reducedMotion = this.reducedMotionMql.matches;
+      this.reducedMotionMql.addEventListener?.("change", this.onReducedMotionChange);
+    }
   }
 
   private clearDampingInertia(): void {
@@ -582,7 +611,104 @@ export class ObservatoryCameraRig {
     }
   }
 
+  private onPointerMove = (e: PointerEvent): void => {
+    if (e.pointerType !== "mouse") return;
+    const rect = this.domElement.getBoundingClientRect();
+    if (rect.width <= 0 || rect.height <= 0) return;
+    this.pointerTargetX = THREE.MathUtils.clamp(((e.clientX - rect.left) / rect.width) * 2 - 1, -1, 1);
+    this.pointerTargetY = THREE.MathUtils.clamp(((e.clientY - rect.top) / rect.height) * 2 - 1, -1, 1);
+  };
+
+  private onPointerLeave = (): void => {
+    this.pointerTargetX = 0;
+    this.pointerTargetY = 0;
+  };
+
+  private onReducedMotionChange = (e: MediaQueryListEvent): void => {
+    this.reducedMotion = e.matches;
+  };
+
+  /**
+   * Applies a restrained, reversible cinema breathing & pointer micro-parallax offset
+   * right before label projection and rendering. Must be paired with popCinemaMicroPose()
+   * in a finally block so OrbitControls never accumulates drift.
+   */
+  pushCinemaMicroPose(camDt: number, state: ObservatoryState): boolean {
+    if (this.microPoseActive) return false;
+    // Hard-suppress immediately (0-frame latency) for deterministic testMode, reduced-motion, or surface FOV mode.
+    if (state.testMode || this.reducedMotion || this.zoomMode === "fov") {
+      this.microBlend = 0;
+      return false;
+    }
+    const safeDt = THREE.MathUtils.clamp(Number.isFinite(camDt) ? camDt : 0, 0, 0.1);
+    const allow = !this.userInteracting && !this.transitioningCamera;
+
+    const blendAlpha = 1 - Math.exp(-safeDt * 3.2);
+    this.microBlend = THREE.MathUtils.lerp(this.microBlend, allow ? 1 : 0, blendAlpha);
+    if (!allow && this.microBlend < 1e-4) {
+      this.microBlend = 0;
+      return false;
+    }
+
+    if (allow) {
+      this.breathTime += safeDt;
+    }
+    const ptrAlpha = 1 - Math.exp(-safeDt * 3.5);
+    this.pointerSmoothX = THREE.MathUtils.lerp(
+      this.pointerSmoothX,
+      allow ? this.pointerTargetX : 0,
+      ptrAlpha,
+    );
+    this.pointerSmoothY = THREE.MathUtils.lerp(
+      this.pointerSmoothY,
+      allow ? this.pointerTargetY : 0,
+      ptrAlpha,
+    );
+
+    const camDist = this.camera.position.distanceTo(this.controls.target);
+    if (!Number.isFinite(camDist) || camDist < 1e-3) return false;
+
+    this.microForward.copy(this.controls.target).sub(this.camera.position).divideScalar(camDist);
+    const upRef = Math.abs(this.microForward.y) > 0.94 ? this.tmpAxis.set(0, 0, 1) : this.tmpUp;
+    this.microRight.crossVectors(this.microForward, upRef);
+    if (this.microRight.lengthSq() < 1e-6) return false;
+    this.microRight.normalize();
+    this.microUp.crossVectors(this.microRight, this.microForward).normalize();
+
+    const bx = Math.sin(this.breathTime * 0.27) * 0.0052 + this.pointerSmoothX * 0.011;
+    const by = Math.cos(this.breathTime * 0.19) * 0.0038 - this.pointerSmoothY * 0.008;
+    const maxMag = camDist * 0.018;
+    this.microOffset
+      .copy(this.microRight)
+      .multiplyScalar(bx * camDist * this.microBlend)
+      .addScaledVector(this.microUp, by * camDist * this.microBlend);
+    const mag = this.microOffset.length();
+    if (mag < 1e-7) return false;
+    if (mag > maxMag) {
+      this.microOffset.multiplyScalar(maxMag / mag);
+    }
+
+    this.savedBasePos.copy(this.camera.position);
+    this.savedBaseQuat.copy(this.camera.quaternion);
+    this.microPoseActive = true;
+
+    this.camera.position.add(this.microOffset);
+    this.camera.lookAt(this.controls.target);
+    this.camera.updateMatrixWorld();
+    return true;
+  }
+
+  /** Restores the exact base OrbitControls camera pose after rendering. */
+  popCinemaMicroPose(): void {
+    if (!this.microPoseActive) return;
+    this.camera.position.copy(this.savedBasePos);
+    this.camera.quaternion.copy(this.savedBaseQuat);
+    this.camera.updateMatrixWorld();
+    this.microPoseActive = false;
+  }
+
   dispose(): void {
+    this.popCinemaMicroPose();
     if (this.fovSyncTimer !== null) {
       window.clearTimeout(this.fovSyncTimer);
       this.fovSyncTimer = null;
@@ -592,6 +718,10 @@ export class ObservatoryCameraRig {
     this.domElement.removeEventListener("touchmove", this.onTouchMove, { capture: true });
     this.domElement.removeEventListener("touchend", this.onTouchEnd);
     this.domElement.removeEventListener("touchcancel", this.onTouchEnd);
+    this.domElement.removeEventListener("pointermove", this.onPointerMove);
+    this.domElement.removeEventListener("pointerleave", this.onPointerLeave);
+    this.reducedMotionMql?.removeEventListener?.("change", this.onReducedMotionChange);
+    this.reducedMotionMql = null;
     this.controls.dispose();
   }
 }
