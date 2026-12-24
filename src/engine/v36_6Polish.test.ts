@@ -146,11 +146,12 @@ describe("v36.6.0 release polish", () => {
       scene.camera.pos
         .map((value, index) => value - scene.camera.target[index])
         .reduce((sum, value) => sum + value * value, 0) ** 0.5;
-    expect(portraitCall?.target.y).toBeCloseTo(
-      scene.camera.target[1] + framing!.targetOffsetY * Math.min(1, baseDist / 8.0),
-      4,
+    expect(portraitCall?.target.y).toBeLessThan(scene.camera.target[1]);
+    expect(portraitCall?.target.y).toBeGreaterThanOrEqual(
+      scene.camera.target[1] + framing!.targetOffsetY,
     );
-    expect(portraitCall?.distance).toBeGreaterThan(baseDist);
+    expect(portraitCall?.distance).toBeGreaterThan(baseDist * 0.75);
+    expect(portraitCall?.distance).toBeLessThan(baseDist * 2.0);
 
     // Custom body focus should not be overwritten by default portrait framing
     const beforeCount = cameraCalls.length;

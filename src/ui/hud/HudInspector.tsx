@@ -129,7 +129,7 @@ export function HudInspector({
       data-hud-role="inspector"
       data-testid="observatory-inspector"
       aria-label={tomokoUi.controlsHeading}
-      className="obs-panel pointer-events-auto flex max-h-[46dvh] w-full min-w-0 max-w-full flex-col overflow-hidden rounded-xl border-[#e8cfa0]/18 p-3.5 text-ink-primary focus:outline-none focus-visible:ring-1 focus-visible:ring-amber/60 md:max-h-full md:w-[348px] md:p-4"
+      className="obs-panel pointer-events-auto flex max-h-[46dvh] w-full min-w-0 max-w-full flex-col overflow-hidden rounded-xl border-[#e8cfa0]/18 p-3 text-ink-primary focus:outline-none focus-visible:ring-1 focus-visible:ring-amber/60 md:max-h-full md:w-[348px] md:p-3.5"
     >
       {/* Control Deck Header */}
       <div className="flex shrink-0 items-start justify-between gap-2.5">
@@ -143,13 +143,13 @@ export function HudInspector({
               {ui.epistemic[currentAct.epistemic]}
             </span>
           </div>
-          <h1 className="mt-1 text-base leading-snug font-semibold tracking-[-0.02em] text-[#f5f0e6] md:mt-1.5 md:text-[18.5px]">
+          <h1 className="mt-0.5 text-base leading-snug font-semibold tracking-[-0.02em] text-[#f5f0e6] md:text-[17px]">
             {currentAct.title[locale]}
           </h1>
           {currentAct.id === "red-coast" && !isCanonicalSolar ? (
             <div
               data-testid="quick-story-beats"
-              className="mt-2.5 flex min-h-0 flex-nowrap gap-1.5 overflow-x-auto pb-0.5 max-sm:pr-6 max-sm:[mask-image:linear-gradient(to_right,black_calc(100%_-_24px),transparent)] sm:flex-wrap sm:overflow-visible"
+              className="mt-1.5 flex min-h-0 flex-nowrap gap-1 overflow-x-auto pb-0.5 max-sm:pr-6 max-sm:[mask-image:linear-gradient(to_right,black_calc(100%_-_24px),transparent)] sm:flex-wrap sm:overflow-visible"
             >
               {starSystemQuickJumps.map((jump) => (
                 <button
@@ -161,7 +161,7 @@ export function HudInspector({
                     requestFlyToSelected();
                     onPulseSound("chime");
                   }}
-                  className="min-h-[38px] rounded-lg border border-[#e8cfa0]/16 bg-[#f5efe2]/[0.045] px-2.5 text-xs font-medium whitespace-nowrap text-[#ece4d6] transition hover:border-[#f2ddb2]/55 hover:bg-[#e8cfa0]/14 hover:text-[#fffaf0] [@media(pointer:fine)]:md:min-h-[32px]"
+                  className="min-h-[36px] rounded-md border border-[#e8cfa0]/16 bg-[#f5efe2]/[0.045] px-2 text-[11.5px] font-medium whitespace-nowrap text-[#ece4d6] transition hover:border-[#f2ddb2]/55 hover:bg-[#e8cfa0]/14 hover:text-[#fffaf0] [@media(pointer:fine)]:md:min-h-[26px]"
                 >
                   {jump.label}
                 </button>
@@ -170,7 +170,7 @@ export function HudInspector({
           ) : SCENE_CONTRACTS[currentAct.id]?.storyBeats.length ? (
             <div
               data-testid="quick-story-beats"
-              className="mt-2.5 flex min-h-0 flex-nowrap gap-1.5 overflow-x-auto pb-0.5 max-sm:pr-6 max-sm:[mask-image:linear-gradient(to_right,black_calc(100%_-_24px),transparent)] sm:flex-wrap sm:overflow-visible"
+              className="mt-1.5 flex min-h-0 flex-nowrap gap-1 overflow-x-auto pb-0.5 max-sm:pr-6 max-sm:[mask-image:linear-gradient(to_right,black_calc(100%_-_24px),transparent)] sm:flex-wrap sm:overflow-visible"
             >
               {SCENE_CONTRACTS[currentAct.id].storyBeats.map((beat) => (
                 <button
@@ -193,7 +193,7 @@ export function HudInspector({
                     }
                     onPulseSound("chime");
                   }}
-                  className="min-h-[38px] rounded-lg border border-[#e8cfa0]/16 bg-[#f5efe2]/[0.045] px-2.5 text-xs font-medium whitespace-nowrap text-[#ece4d6] transition hover:border-[#f2ddb2]/55 hover:bg-[#e8cfa0]/14 hover:text-[#fffaf0] [@media(pointer:fine)]:md:min-h-[32px]"
+                  className="min-h-[36px] rounded-md border border-[#e8cfa0]/16 bg-[#f5efe2]/[0.045] px-2 text-[11.5px] font-medium whitespace-nowrap text-[#ece4d6] transition hover:border-[#f2ddb2]/55 hover:bg-[#e8cfa0]/14 hover:text-[#fffaf0] [@media(pointer:fine)]:md:min-h-[26px]"
                 >
                   {beat.label[locale]}
                 </button>

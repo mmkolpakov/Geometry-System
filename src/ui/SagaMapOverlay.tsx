@@ -12,13 +12,14 @@ import {
 import { CloseButton } from "./components/CloseButton";
 import { ModalDialog } from "./components/ModalDialog";
 import {
+  buildSmoothSpiralPath,
   SAGA_ATLAS_STARS,
   SAGA_SCALE_RINGS,
   SAGA_SPATIAL_NODES,
   type SagaSpatialNode,
 } from "../content/sagaAtlasData";
 
-export { SAGA_ATLAS_STARS, SAGA_SCALE_RINGS, SAGA_SPATIAL_NODES, type SagaSpatialNode };
+export { buildSmoothSpiralPath, SAGA_ATLAS_STARS, SAGA_SCALE_RINGS, SAGA_SPATIAL_NODES, type SagaSpatialNode };
 
 /** Deterministic shaded celestial preview orb palette for each chapter in the Galaxy Atlas rail & card. */
 const ACT_ORB_STYLES: Readonly<Record<ActId, string>> = {
@@ -262,10 +263,14 @@ export function SagaMapOverlay() {
         ? "猎户座旋臂 · 对数宇宙尺度图谱"
         : "Orion Arm · Logarithmic cosmic scale map";
 
-  const trajectoryPath = useMemo(
-    () =>
-      SAGA_SPATIAL_NODES.map((n, i) => `${i === 0 ? "M" : "L"} ${n.x} ${n.y}`).join(" "),
-    [],
+  const trajectoryPath = useMemo(() => buildSmoothSpiralPath(SAGA_SPATIAL_NODES), []);
+  const focusedIndex = useMemo(() => {
+    const idx = SAGA_SPATIAL_NODES.findIndex((n) => n.actId === focusedAct.id);
+    return idx >= 0 ? idx : 0;
+  }, [focusedAct.id]);
+  const activeTrajectoryPath = useMemo(
+    () => buildSmoothSpiralPath(SAGA_SPATIAL_NODES.slice(0, focusedIndex + 1)),
+    [focusedIndex],
   );
 
   // Smooth vector-sharp viewBox zoom centered around (280, 176)
@@ -537,15 +542,28 @@ export function SagaMapOverlay() {
                 ))}
               </g>
 
-              {/* 10-Act Light-Cone Trajectory */}
+              {/* 10-Act Non-Crossing Logarithmic Spiral Trajectory + Lit Active Progression */}
               <path
                 d={trajectoryPath}
                 fill="none"
-                stroke="rgba(242,221,178,0.38)"
-                strokeWidth="1.1"
+                stroke="rgba(232,207,160,0.28)"
+                strokeWidth="1.15"
+                strokeLinecap="round"
                 aria-hidden="true"
                 pointerEvents="none"
               />
+              {focusedIndex > 0 && (
+                <path
+                  d={activeTrajectoryPath}
+                  fill="none"
+                  stroke="#f2ddb2"
+                  strokeWidth="1.85"
+                  strokeLinecap="round"
+                  opacity="0.92"
+                  aria-hidden="true"
+                  pointerEvents="none"
+                />
+              )}
 
               {/* Interactive Chapter Nodes */}
               {SAGA_SPATIAL_NODES.map((node) => {

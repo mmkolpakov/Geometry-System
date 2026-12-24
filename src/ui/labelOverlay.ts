@@ -148,7 +148,15 @@ export function renderScreenLabels(
   if (!container) return;
   const hideInPres = state.presentationMode && !state.presentationCaptions;
   const hideInStereo = state.stereoMode === "sbs" || state.stereoMode === "xr";
-  if (hideInPres || hideInStereo || state.activeModal !== "none" || labels.length === 0) {
+  const hideInQuietEntry =
+    state.hudCollapsed && !state.tomokoOpen && !state.actActionDone?.[state.act];
+  if (
+    hideInPres ||
+    hideInStereo ||
+    hideInQuietEntry ||
+    state.activeModal !== "none" ||
+    labels.length === 0
+  ) {
     if (container.childElementCount > 0) {
       container.textContent = "";
       domCache.clear();

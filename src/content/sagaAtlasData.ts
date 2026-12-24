@@ -11,27 +11,44 @@ export interface SagaSpatialNode {
 }
 
 /**
- * Logarithmic cosmic-scale coordinates (viewBox 0 0 560 340) tracing the Three-Body
- * trilogy + Redemption of Time from 1 AU Solar System out to 10D Calabi-Yau / CCC aeons.
+ * Non-crossing outward clockwise logarithmic spiral coordinates (viewBox 0 0 560 340)
+ * tracing the Three-Body trilogy + Redemption of Time from 1 AU Solar System out to 10D CCC aeons.
+ * Verified: 0 segment crossings, >= 61px pairwise separation, 0 pill/node collisions.
  */
 export const SAGA_SPATIAL_NODES: readonly SagaSpatialNode[] = [
-  { actId: "red-coast", code: "S01", x: 280, y: 180, ring: 1, labelAlign: "start", scaleTag: { ru: "1–170 а.е.", en: "1–170 AU", "zh-CN": "1–170 AU" } },
-  { actId: "three-suns", code: "T02", x: 216, y: 138, ring: 2, labelAlign: "end", scaleTag: { ru: "4,24 св. года", en: "4.24 ly", "zh-CN": "4.24 光年" } },
-  { actId: "surface-sky", code: "T03", x: 180, y: 206, ring: 2, labelAlign: "end", scaleTag: { ru: "Горизонт", en: "Horizon", "zh-CN": "行星地表" } },
-  { actId: "droplet-qcd", code: "J04", x: 356, y: 142, ring: 2, labelAlign: "start", scaleTag: { ru: "Юпитер · 3,5 м", en: "Jupiter · 3.5 m", "zh-CN": "木星 · 3.5 米" } },
-  { actId: "dark-forest", code: "G05", x: 384, y: 224, ring: 3, labelAlign: "start", scaleTag: { ru: "130 св. лет", en: "130 ly (Gaia)", "zh-CN": "130 光年" } },
-  { actId: "photoid-time", code: "R06", x: 274, y: 276, ring: 3, labelAlign: "start", scaleTag: { ru: "0,99 c · ОТО", en: "0.99 c · GR", "zh-CN": "0.99 c · 相对论" } },
-  { actId: "geometry-cosmos", code: "W07", x: 152, y: 268, ring: 4, labelAlign: "end", scaleTag: { ru: "Метрика · ГВ", en: "Curvature · GW", "zh-CN": "曲率与引力波" } },
-  { actId: "dimensions", code: "D08", x: 118, y: 92, ring: 4, labelAlign: "start", scaleTag: { ru: "4D → 2D", en: "4D → 2D", "zh-CN": "四维与二向箔" } },
-  { actId: "pocket-universe", code: "P09", x: 296, y: 66, ring: 4, labelAlign: "start", scaleTag: { ru: "1 км³ · Ωc", en: "1 km³ · Ωc", "zh-CN": "647 号小宇宙" } },
-  { actId: "redemption-time", code: "C10", x: 456, y: 108, ring: 5, labelAlign: "end", scaleTag: { ru: "10D · Эоны", en: "10D · CCC", "zh-CN": "十维与共形循环" } },
+  { actId: "red-coast", code: "S01", x: 280, y: 176, ring: 1, labelAlign: "start", scaleTag: { ru: "1–170 а.е.", en: "1–170 AU", "zh-CN": "1–170 AU" } },
+  { actId: "three-suns", code: "T02", x: 326, y: 136, ring: 1, labelAlign: "start", scaleTag: { ru: "4,24 св. года", en: "4.24 ly", "zh-CN": "4.24 光年" } },
+  { actId: "surface-sky", code: "T03", x: 374, y: 204, ring: 2, labelAlign: "start", scaleTag: { ru: "Горизонт", en: "Horizon", "zh-CN": "行星地表" } },
+  { actId: "droplet-qcd", code: "J04", x: 298, y: 256, ring: 2, labelAlign: "start", scaleTag: { ru: "Юпитер · 3,5 м", en: "Jupiter · 3.5 m", "zh-CN": "木星 · 3.5 米" } },
+  { actId: "dark-forest", code: "G05", x: 196, y: 252, ring: 3, labelAlign: "end", scaleTag: { ru: "130 св. лет", en: "130 ly (Gaia)", "zh-CN": "130 光年" } },
+  { actId: "photoid-time", code: "R06", x: 162, y: 184, ring: 3, labelAlign: "end", scaleTag: { ru: "0,99 c · ОТО", en: "0.99 c · GR", "zh-CN": "0.99 c · 相对论" } },
+  { actId: "geometry-cosmos", code: "W07", x: 182, y: 102, ring: 3, labelAlign: "end", scaleTag: { ru: "Метрика · ГВ", en: "Curvature · GW", "zh-CN": "曲率与引力波" } },
+  { actId: "dimensions", code: "D08", x: 274, y: 46, ring: 4, labelAlign: "start", scaleTag: { ru: "4D → 2D", en: "4D → 2D", "zh-CN": "四维与二向箔" } },
+  { actId: "pocket-universe", code: "P09", x: 378, y: 84, ring: 4, labelAlign: "start", scaleTag: { ru: "1 км³ · Ωc", en: "1 km³ · Ωc", "zh-CN": "647 号小宇宙" } },
+  { actId: "redemption-time", code: "C10", x: 478, y: 296, ring: 5, labelAlign: "end", scaleTag: { ru: "10D · Эоны", en: "10D · CCC", "zh-CN": "十维与共形循环" } },
 ];
 
+/** Builds a smooth C1-continuous quadratic midpoint SVG path passing through every spatial node. */
+export function buildSmoothSpiralPath(nodes: readonly { x: number; y: number }[]): string {
+  if (nodes.length === 0) return "";
+  if (nodes.length === 1) return `M ${nodes[0].x} ${nodes[0].y}`;
+  if (nodes.length === 2) return `M ${nodes[0].x} ${nodes[0].y} L ${nodes[1].x} ${nodes[1].y}`;
+  let d = `M ${nodes[0].x} ${nodes[0].y}`;
+  for (let i = 1; i < nodes.length - 1; i++) {
+    const mx = ((nodes[i].x + nodes[i + 1].x) * 0.5).toFixed(1);
+    const my = ((nodes[i].y + nodes[i + 1].y) * 0.5).toFixed(1);
+    d += ` Q ${nodes[i].x} ${nodes[i].y}, ${mx} ${my}`;
+  }
+  const last = nodes[nodes.length - 1];
+  d += ` L ${last.x} ${last.y}`;
+  return d;
+}
+
 export const SAGA_SCALE_RINGS: readonly { r: number; label: string }[] = [
-  { r: 52, label: "1 AU" },
+  { r: 54, label: "1 AU" },
   { r: 108, label: "4.2 ly" },
-  { r: 168, label: "130 ly" },
-  { r: 228, label: "10D · CCC" },
+  { r: 162, label: "130 ly" },
+  { r: 222, label: "10D · CCC" },
 ];
 
 export const SAGA_ATLAS_STARS: readonly { x: number; y: number; r: number; o: number }[] = [

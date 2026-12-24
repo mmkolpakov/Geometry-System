@@ -353,13 +353,16 @@ export class SolarSystemScene implements ISceneController {
         this.camera.pos[1] - this.camera.target[1],
         this.camera.pos[2] - this.camera.target[2],
       );
-      this.tmpPos.y += portraitFraming.targetOffsetY * Math.min(1, baseDist / 8.0);
+      const isCloseOrbitalHero = baseDist < 2.0;
+      const offsetFactor = isCloseOrbitalHero ? Math.min(1, baseDist / 8.0) * 0.45 : Math.min(1, baseDist / 8.0);
+      const effectiveDistScale = isCloseOrbitalHero ? 0.94 : portraitFraming.distanceScale;
+      this.tmpPos.y += portraitFraming.targetOffsetY * offsetFactor;
       this.tmpCam.set(...this.camera.pos).sub(this.tmpPos);
       const distance = this.tmpCam.length();
       if (Number.isFinite(distance) && distance > 0) {
         ctx.flyToPoint(
           this.tmpPos.clone(),
-          distance * portraitFraming.distanceScale,
+          distance * effectiveDistScale,
           this.tmpCam.clone().normalize(),
         );
       }

@@ -1146,9 +1146,10 @@ export class PocketUniverseScene implements ISceneController {
     gable.castShadow = true;
     gable.receiveShadow = true;
     fallback.add(gable);
-    addBox([0.34, 0.036, 0.40], [cottageX - 0.13, cottageGroundY + 0.42, cottageZ], roofMat, [0, 0, -0.58]);
-    addBox([0.34, 0.036, 0.40], [cottageX + 0.13, cottageGroundY + 0.42, cottageZ], roofMat, [0, 0, 0.58]);
-    addBox([0.07, 0.05, 0.43], [cottageX, cottageGroundY + 0.505, cottageZ], roofMat);
+    // True A-frame pitched gable roof slabs (atan2(0.17, 0.24) ≈ 0.62 rad) sitting flush on the extruded plaster gable
+    addBox([0.34, 0.036, 0.40], [cottageX - 0.135, cottageGroundY + 0.472, cottageZ], roofMat, [0, 0, 0.62]);
+    addBox([0.34, 0.036, 0.40], [cottageX + 0.135, cottageGroundY + 0.472, cottageZ], roofMat, [0, 0, -0.62]);
+    addBox([0.07, 0.044, 0.43], [cottageX, cottageGroundY + 0.558, cottageZ], roofMat);
 
     // Front porch and warm window accents make the fallback read as a home on frame zero.
     const porchZ = cottageZ + 0.225;
