@@ -47,6 +47,7 @@ import type {
 const FIRST_STRIKE = 2;
 const LAST_STRIKE = 21;
 const BATTLE_PERIOD = 22;
+const JUPITER_OCCLUSION_RADIUS = 10.5;
 
 export class DropletQCDScene implements ISceneController {
   readonly actId = "droplet-qcd" as const;
@@ -67,14 +68,10 @@ export class DropletQCDScene implements ISceneController {
   private disposed = false;
   private canvasEl: HTMLCanvasElement;
   private wakeCapacity = 72;
-  private wakeTrailPts: THREE.Vector3[] = [];
   private wakePosArr: Float32Array;
   private wakeColArr: Float32Array;
   private wakeGeo: THREE.BufferGeometry;
   private wakePoints: THREE.Line;
-  private wakeWriteIdx = 0;
-  private wakeCount = 0;
-  private tmpWakeOrigin = new THREE.Vector3();
   private jupiterLimb: THREE.Mesh;
   private jupiterMoonEntries: {
     id: "io" | "europa" | "ganymede" | "callisto";
@@ -150,6 +147,10 @@ export class DropletQCDScene implements ISceneController {
   private tmpLeadPos = new THREE.Vector3();
   private tmpNextPos = new THREE.Vector3();
   private tmpCamPos = new THREE.Vector3();
+  private tmpJupiterCenter = new THREE.Vector3();
+  private tmpMoonWorldPos = new THREE.Vector3();
+  private tmpRayToMoon = new THREE.Vector3();
+  private tmpRayClosest = new THREE.Vector3();
   private tmpDir = new THREE.Vector3(1, 0, 0);
   private tmpQuat = new THREE.Quaternion();
   private tmpAxisX = new THREE.Vector3(1, 0, 0);
@@ -212,7 +213,7 @@ export class DropletQCDScene implements ISceneController {
         uniforms: {
           uTime: ctx.uGlobalTime,
           uColor: { value: new THREE.Color(0.55, 1.08, 1.48) },
-          uOpacity: { value: 0.22 },
+          uOpacity: { value: 0.03 },
         },
         transparent: true,
         depthWrite: false,
@@ -237,9 +238,6 @@ export class DropletQCDScene implements ISceneController {
     this.exteriorGroup.add(this.dropletGroup);
 
     // Camera-angle-independent short ionized plasma wake behind the Droplet tail
-    for (let i = 0; i < this.wakeCapacity; i++) {
-      this.wakeTrailPts.push(new THREE.Vector3());
-    }
     this.wakePosArr = new Float32Array(this.wakeCapacity * 3);
     this.wakeColArr = new Float32Array(this.wakeCapacity * 3);
     this.wakeGeo = new THREE.BufferGeometry();
@@ -888,7 +886,6 @@ export class DropletQCDScene implements ISceneController {
     (this.embers.material as THREE.PointsMaterial).opacity = 0.92;
     for (const [mesh, original] of this.heroMaterials) mesh.material = original;
     this.heroMaterials.clear();
-    this.wakeCount = 0;
     this.wakeGeo.setDrawRange(0, 0);
     const f = this.fleetHandle;
     const drives = f.farDrives.geometry.getAttribute("color");
@@ -1051,7 +1048,6 @@ export class DropletQCDScene implements ISceneController {
   onEnter(ctx: EngineContext, state: ObservatoryState): void {
     this.lastScenario = state.dropletScenario;
     this.lastView = state.dropletView;
-    this.wakeCount = 0;
     this.wakeGeo.setDrawRange(0, 0);
     this.resetFleetBattleState();
     if (state.dropletView === "pasta") {
@@ -1079,34 +1075,24 @@ export class DropletQCDScene implements ISceneController {
     out.setFromRotationMatrix(this.tmpOrientMat);
   }
 
-  private pushWakePoint(dropletPos: THREE.Vector3, dir: THREE.Vector3): void {
-    const cap = this.wakeCapacity;
-    const tailOffset = 0.775 * this.dropletGroup.scale.x + 0.02;
-    this.tmpWakeOrigin.copy(dropletPos).addScaledVector(dir, -tailOffset);
-    if (this.wakeCount === 0 || this.wakeTrailPts[(this.wakeWriteIdx - 1 + cap) % cap].distanceToSquared(this.tmpWakeOrigin) >= 0.003) {
-      this.wakeTrailPts[this.wakeWriteIdx].copy(this.tmpWakeOrigin);
-      this.wakeWriteIdx = (this.wakeWriteIdx + 1) % cap;
-      if (this.wakeCount < cap) this.wakeCount++;
-    }
+  private isJupiterOccluded(target: THREE.Vector3): boolean {
+    this.jupiterLimb.getWorldPosition(this.tmpJupiterCenter);
+    this.tmpRayToMoon.copy(target).sub(this.tmpCamPos);
+    const segmentLengthSq = this.tmpRayToMoon.lengthSq();
+    if (segmentLengthSq <= 1e-8) return false;
 
-    const oldest = (this.wakeWriteIdx - this.wakeCount + cap) % cap;
-    for (let k = 0; k < this.wakeCount; k++) {
-      const idx = (oldest + k) % cap;
-      const p = this.wakeTrailPts[idx];
-      this.wakePosArr[3 * k] = p.x;
-      this.wakePosArr[3 * k + 1] = p.y;
-      this.wakePosArr[3 * k + 2] = p.z;
-
-      const distFade = Math.max(0, 1 - p.distanceTo(dropletPos) / 1.45);
-      const ageFrac = (k + 1) / Math.max(1, this.wakeCount);
-      const bright = distFade * ageFrac * ageFrac;
-      this.wakeColArr[3 * k] = 0.24 * bright;
-      this.wakeColArr[3 * k + 1] = 0.72 * bright;
-      this.wakeColArr[3 * k + 2] = 1.08 * bright;
-    }
-    this.wakeGeo.attributes.position.needsUpdate = true;
-    this.wakeGeo.attributes.color.needsUpdate = true;
-    this.wakeGeo.setDrawRange(0, this.wakeCount);
+    this.tmpRayClosest.copy(this.tmpJupiterCenter).sub(this.tmpCamPos);
+    const closestT = THREE.MathUtils.clamp(
+      this.tmpRayClosest.dot(this.tmpRayToMoon) / segmentLengthSq,
+      0,
+      1,
+    );
+    this.tmpRayClosest.copy(this.tmpCamPos).addScaledVector(this.tmpRayToMoon, closestT);
+    return (
+      closestT < 0.999 &&
+      this.tmpRayClosest.distanceToSquared(this.tmpJupiterCenter) <
+        JUPITER_OCCLUSION_RADIUS * JUPITER_OCCLUSION_RADIUS
+    );
   }
 
   update(
@@ -1182,8 +1168,8 @@ export class DropletQCDScene implements ISceneController {
         this.orientForwardX(this.tmpDir, this.tmpQuat);
         this.dropletGroup.quaternion.copy(this.tmpQuat);
         this.dropletTail.visible = true;
-        (this.dropletTail.material as THREE.ShaderMaterial).uniforms.uOpacity.value = 0.22;
-        this.wakePoints.visible = true;
+        (this.dropletTail.material as THREE.ShaderMaterial).uniforms.uOpacity.value = 0.03;
+        this.wakePoints.visible = false;
         const fh = this.fleetHandle;
 
         // Only intact/undestroyed warships fire interceptors and laser lances (zero zombie fire!)
@@ -1288,6 +1274,8 @@ export class DropletQCDScene implements ISceneController {
         this.breachLight.intensity = peakLightIntensity;
         this.breachLight2.intensity = Math.min(1.5, peakLightIntensity2 * 0.75);
         this.lastPeakBreachLight = peakLightIntensity;
+        (this.dropletTail.material as THREE.ShaderMaterial).uniforms.uOpacity.value =
+          this.lastPeakBreachLight > 0.25 ? 0.24 : 0.03;
 
         // Short pulsed close-range dreadnought laser lances (only within 8.5 units, zero per-frame array allocation)
         const beamPulse = Math.max(0, Math.sin(elapsed * 4.4));
@@ -1393,9 +1381,8 @@ export class DropletQCDScene implements ISceneController {
         this.orientForwardX(this.tmpDir, this.tmpQuat);
         this.dropletGroup.quaternion.copy(this.tmpQuat);
         this.dropletTail.visible = true;
-        (this.dropletTail.material as THREE.ShaderMaterial).uniforms.uOpacity.value = 0.22;
-        this.wakePoints.visible = true;
-        this.pushWakePoint(this.tmpDropletPos, this.tmpDir);
+        (this.dropletTail.material as THREE.ShaderMaterial).uniforms.uOpacity.value = 0.03;
+        this.wakePoints.visible = false;
         this.interceptorMesh.visible = false;
 
         const nSw = this.swordWaypoints.length;
@@ -1459,6 +1446,8 @@ export class DropletQCDScene implements ISceneController {
         this.breachLight.intensity = swordLightIntensity;
         this.breachLight2.intensity = 0;
         this.lastPeakBreachLight = swordLightIntensity;
+        (this.dropletTail.material as THREE.ShaderMaterial).uniforms.uOpacity.value =
+          this.lastPeakBreachLight > 0.25 ? 0.24 : 0.03;
       } else {
         if (this.battleSeconds >= 0) this.resetFleetBattleState();
         this.dropletGroup.scale.setScalar(1.0);
@@ -1531,7 +1520,9 @@ export class DropletQCDScene implements ISceneController {
         });
         for (const gm of this.jupiterMoonEntries) {
           if (gm.id === "io" || gm.id === "europa") {
-            const scrM = ctx.projectToScreen(gm.mesh.position);
+            gm.mesh.getWorldPosition(this.tmpMoonWorldPos);
+            if (this.isJupiterOccluded(this.tmpMoonWorldPos)) continue;
+            const scrM = ctx.projectToScreen(this.tmpMoonWorldPos);
             labelsOut.push({
               id: `droplet-${gm.id}`,
               text: ui.solarBodyNames[gm.id],

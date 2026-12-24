@@ -5,13 +5,23 @@ import { ACT_ORDER } from "../../src/state/observatoryStore";
 
 const pageErrors = new WeakMap<Page, string[]>();
 
-test.beforeEach(({ page }) => {
+async function openConsoleAdvanced(page: Page) {
+  const advanced = page.getByTestId("console-advanced-details");
+  if ((await advanced.getAttribute("open")) === null) {
+    await advanced.locator("> summary").click();
+  }
+}
+
+test.beforeEach(async ({ page }) => {
   const errors: string[] = [];
   pageErrors.set(page, errors);
   page.on("pageerror", (err) => errors.push(err.message));
   page.on("console", (msg) => {
     if (msg.type() === "error") errors.push(msg.text());
   });
+  await page.route(/^https:\/\/fonts\.(googleapis|gstatic)\.com\//, (route) =>
+    route.fulfill({ status: 200, contentType: "text/css", body: "" }),
+  );
 });
 
 test.afterEach(({ page }) => {
@@ -47,6 +57,7 @@ test.describe("Ephemeris Observatory E2E (Trilogy + Sequel)", () => {
     expect(box?.height ?? 0).toBeGreaterThan(600);
 
     // Verify Voyager 1 card shows the > 1 light-day Nov 18, 2026 milestone badge
+    await openConsoleAdvanced(page);
     await expect(page.getByTestId("voyager-1ld-badge")).toBeVisible();
     await page.getByTestId("sc-card-voyager-1").click();
     await expect(page.getByTestId("sc-card-voyager-1")).toHaveAttribute(
@@ -64,6 +75,7 @@ test.describe("Ephemeris Observatory E2E (Trilogy + Sequel)", () => {
     await expect(page.getByTestId("tomoko-narrator-panel")).toHaveCount(0);
 
     // Verify Solar System epoch switcher & live 2026 orbital station telemetry
+    await openConsoleAdvanced(page);
     await page.getByTestId("orbital-btn-iss").click();
     await page.getByTestId("era-crisis-deterrence").click();
     await expect(inspector).toContainText("Космолифты");
@@ -78,10 +90,13 @@ test.describe("Ephemeris Observatory E2E (Trilogy + Sequel)", () => {
     await expect(inspector).toContainText("Плутон");
     await expect(page.locator('option[value="bunker-uranus"]')).toBeAttached();
     await expect(page.locator('option[value="iss"]')).toHaveCount(0);
+    await openConsoleAdvanced(page);
     await expect(page.getByTestId("solar-target-select")).not.toHaveValue("iss");
     await page.getByTestId("era-real-2026").click();
     await expect(page.getByTestId("orbital-btn-iss")).toBeVisible();
+    await openConsoleAdvanced(page);
     await page.getByTestId("orbital-btn-iss").click();
+    await openConsoleAdvanced(page);
     await page.getByTestId("solar-frame-earth").click();
 
     // Verify self-hosted Draco WASM actually decodes NASA spacecraft .glb models
@@ -108,11 +123,13 @@ test.describe("Ephemeris Observatory E2E (Trilogy + Sequel)", () => {
       "aria-pressed",
       "false",
     );
+    await openConsoleAdvanced(page);
     await page.getByTestId("solar-orbits-toggle").click();
     await expect(page.getByTestId("solar-orbits-toggle")).toHaveAttribute(
       "aria-pressed",
       "true",
     );
+    await openConsoleAdvanced(page);
     await page.getByTestId("solar-orbits-toggle").click();
     await expect(page.getByTestId("solar-orbits-toggle")).toHaveAttribute(
       "aria-pressed",
@@ -123,6 +140,7 @@ test.describe("Ephemeris Observatory E2E (Trilogy + Sequel)", () => {
       "aria-pressed",
       "true",
     );
+    await openConsoleAdvanced(page);
     await page.getByTestId("solar-frame-earth").click();
 
     // Verify bottom-right Canvas Micro-Dock & Tomoko interactive hints + close/reopen toggle
@@ -592,6 +610,7 @@ test.describe("Ephemeris Observatory E2E (Trilogy + Sequel)", () => {
     // Switch live to TRAPPIST-1
     await page.getByTestId("star-system-select").selectOption("trappist-1");
     await expect(page.getByTestId("exo-system-meta")).toContainText("2566 K");
+    await openConsoleAdvanced(page);
     await expect(page.getByTestId("solar-target-select")).toHaveValue(
       "trappist-1e",
     );
@@ -622,6 +641,7 @@ test.describe("Ephemeris Observatory E2E (Trilogy + Sequel)", () => {
 
     // Toggle physical scale & framing on TRAPPIST-1
     await page.getByTestId("solar-scale-toggle").click();
+    await openConsoleAdvanced(page);
     await page.getByTestId("solar-frame-earth").click();
 
     // Switch live to Alpha Centauri A

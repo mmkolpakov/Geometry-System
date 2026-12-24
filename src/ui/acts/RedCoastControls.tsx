@@ -288,50 +288,6 @@ export function RedCoastControls({
         </div>
       )}
 
-      {/* Real 2026 Orbital Strip */}
-      {isCanonicalSolar && solarEra === "real-2026" && (
-        <div className="flex flex-wrap gap-1">
-          {(
-            [
-              { id: "iss", target: "iss", tone: "cyan" },
-              { id: "tiangong", target: "tiangong", tone: "amber" },
-              { id: "arktika-m1", target: "arktika-m1", tone: "amber" },
-              { id: "glonass", target: "earth", tone: "cyan" },
-              { id: "starlink", target: "earth", tone: "cyan" },
-            ] as const
-          ).map((item) => {
-            const selected =
-              item.target === "earth"
-                ? selectedSolarBody === "earth" && activeStripId === item.id
-                : selectedSolarBody === item.target;
-            const activeCls =
-              item.tone === "amber"
-                ? "border-amber bg-amber/15 text-amber-bright"
-                : "border-cyan bg-cyan/15 text-cyan-bright";
-            return (
-              <button
-                key={item.id}
-                type="button"
-                data-testid={`orbital-btn-${item.id}`}
-                aria-pressed={selected}
-                onClick={() => {
-                  setActiveStripId(item.id);
-                  patch({ selectedSolarBody: item.target });
-                  requestFlyToSelected();
-                }}
-                className={`flex-auto whitespace-nowrap rounded-lg border px-2.5 py-1.5 text-center text-[11px] leading-snug font-medium transition ${
-                  selected
-                    ? activeCls
-                    : "border-white/12 bg-white/4 text-ink-secondary hover:border-white/25 hover:text-ink-primary"
-                }`}
-              >
-                {ui.orbitalStripLabels[item.id]}
-              </button>
-            );
-          })}
-        </div>
-      )}
-
       <div className="flex flex-wrap items-center gap-1.5">
         {isCanonicalSolar && (
           <button
@@ -370,6 +326,87 @@ export function RedCoastControls({
           {solarPhysicalScale ? ui.scalePhysical : ui.scaleOverview}
         </button>
 
+      </div>
+      {isCanonicalSolar && solarEra === "crisis-deterrence" && (
+        <button
+          type="button"
+          data-testid="jump-to-doomsday-btn"
+          onClick={() =>
+            patch({
+              act: "droplet-qcd",
+              dropletView: "exterior",
+              dropletScenario: "battle",
+            })
+          }
+          className="w-full rounded-xl border border-amber/40 bg-amber/12 px-3 py-1.5 text-xs font-medium text-amber-bright transition hover:bg-amber/22"
+        >
+          {ui.jumpToDoomsdayBtn}
+        </button>
+      )}
+
+      {isCanonicalSolar && solarEra === "bunker-era" && (
+        <button
+          type="button"
+          data-testid="jump-to-photoid-btn"
+          onClick={() =>
+            patch({
+              act: "photoid-time",
+              photoidMode: "strike",
+            })
+          }
+          className="w-full rounded-xl border border-amber/40 bg-amber/12 px-3 py-1.5 text-xs font-medium text-amber-bright transition hover:bg-amber/22"
+        >
+          {ui.jumpToPhotoidBtn}
+        </button>
+      )}
+
+      {isCanonicalSolar && <LightPulseBanner locale={locale} />}
+
+      <AdvancedDetails locale={locale} count={8}>
+        {/* Real 2026 Orbital Strip */}
+        {isCanonicalSolar && solarEra === "real-2026" && (
+          <div className="flex flex-wrap gap-1">
+            {(
+              [
+                { id: "iss", target: "iss", tone: "cyan" },
+                { id: "tiangong", target: "tiangong", tone: "amber" },
+                { id: "arktika-m1", target: "arktika-m1", tone: "amber" },
+                { id: "glonass", target: "earth", tone: "cyan" },
+                { id: "starlink", target: "earth", tone: "cyan" },
+              ] as const
+            ).map((item) => {
+              const selected =
+                item.target === "earth"
+                  ? selectedSolarBody === "earth" && activeStripId === item.id
+                  : selectedSolarBody === item.target;
+              const activeCls =
+                item.tone === "amber"
+                  ? "border-amber bg-amber/15 text-amber-bright"
+                  : "border-cyan bg-cyan/15 text-cyan-bright";
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  data-testid={`orbital-btn-${item.id}`}
+                  aria-pressed={selected}
+                  onClick={() => {
+                    setActiveStripId(item.id);
+                    patch({ selectedSolarBody: item.target });
+                    requestFlyToSelected();
+                  }}
+                  className={`flex-auto whitespace-nowrap rounded-lg border px-2.5 py-1.5 text-center text-[11px] leading-snug font-medium transition ${
+                    selected
+                      ? activeCls
+                      : "border-white/12 bg-white/4 text-ink-secondary hover:border-white/25 hover:text-ink-primary"
+                  }`}
+                >
+                  {ui.orbitalStripLabels[item.id]}
+                </button>
+              );
+            })}
+          </div>
+        )}
+
         <button
           type="button"
           data-testid="solar-orbits-toggle"
@@ -383,108 +420,106 @@ export function RedCoastControls({
         >
           {locale === "ru" ? "Орбиты" : locale === "zh-CN" ? "轨道线" : "Orbits"}
         </button>
-      </div>
 
-      {/* Live Surface / Atmosphere Close-Ups & System Framing */}
-      <div className="space-y-1">
-        <div className="grid grid-cols-2 gap-1">
-          <button
-            type="button"
-            data-testid="solar-live-sun"
-            aria-pressed={selectedSolarBody === (isCanonicalSolar ? "sun" : primaryStarId) && !solarFramePreset}
-            onClick={() => {
-              patch({
-                selectedSolarBody: isCanonicalSolar ? "sun" : primaryStarId,
-                solarFramePreset: null,
-              });
-              requestFlyToSelected();
-            }}
-            className={`min-w-0 truncate rounded-lg border px-2 py-1 text-[11px] leading-snug font-medium transition ${
-              selectedSolarBody === (isCanonicalSolar ? "sun" : primaryStarId) && !solarFramePreset
-                ? "border-amber/70 bg-amber/18 text-amber-bright"
-                : "border-amber/25 bg-amber/6 text-amber-bright/90 hover:bg-amber/14"
-            }`}
-          >
-            {isCanonicalSolar
-              ? locale === "ru"
-                ? "Солнце крупно"
-                : locale === "zh-CN"
-                  ? "太阳近景"
-                  : "Sun close-up"
-              : activePreset.stars[0]?.name ?? primaryStarId}
-          </button>
-          <button
-            type="button"
-            data-testid="solar-live-jupiter"
-            aria-pressed={selectedSolarBody === (isCanonicalSolar ? "jupiter" : focusPlanetId) && !solarFramePreset}
-            onClick={() => {
-              patch({
-                selectedSolarBody: isCanonicalSolar ? "jupiter" : focusPlanetId,
-                solarFramePreset: null,
-              });
-              requestFlyToSelected();
-            }}
-            className={`min-w-0 truncate rounded-lg border px-2 py-1 text-[11px] leading-snug font-medium transition ${
-              selectedSolarBody === (isCanonicalSolar ? "jupiter" : focusPlanetId) && !solarFramePreset
-                ? "border-amber/70 bg-amber/18 text-amber-bright"
-                : "border-amber/25 bg-amber/6 text-amber-bright/90 hover:bg-amber/14"
-            }`}
-          >
-            {isCanonicalSolar
-              ? locale === "ru"
-                ? "Юпитер крупно"
-                : locale === "zh-CN"
-                  ? "木星近景"
-                  : "Jupiter close-up"
-              : focusPlanetName}
-          </button>
-        </div>
-        <div className="grid grid-cols-2 gap-1">
-          {(
-            [
-              { id: "inner", label: ui.frameInner },
-              {
-                id: "earth",
-                label: isCanonicalSolar
-                  ? ui.frameEarth
-                  : locale === "ru"
-                    ? "Фокус"
-                    : locale === "zh-CN"
-                      ? "焦点"
-                      : "Focus",
-              },
-              {
-                id: "outer",
-                label: isCanonicalSolar
-                  ? ui.frameOuter
-                  : locale === "ru"
-                    ? "Внешние"
-                    : locale === "zh-CN"
-                      ? "外轨道"
-                      : "Outer",
-              },
-              { id: "full", label: ui.frameFull },
-            ] as { id: SolarFramePreset; label: string }[]
-          ).map((fr) => (
+        {/* Live Surface / Atmosphere Close-Ups & System Framing */}
+        <div className="space-y-1">
+          <div className="grid grid-cols-2 gap-1">
             <button
-              key={fr.id}
               type="button"
-              data-testid={`solar-frame-${fr.id}`}
-              aria-pressed={solarFramePreset === fr.id}
-              onClick={() => requestSolarFrame(fr.id)}
-              className={`min-w-0 rounded-lg border px-2 py-1 text-[11px] leading-snug font-medium transition ${
-                solarFramePreset === fr.id
-                  ? "border-cyan/60 bg-cyan/15 text-cyan-bright"
-                  : "border-white/12 bg-white/4 text-ink-secondary hover:bg-white/10 hover:text-white"
+              data-testid="solar-live-sun"
+              aria-pressed={selectedSolarBody === (isCanonicalSolar ? "sun" : primaryStarId) && !solarFramePreset}
+              onClick={() => {
+                patch({
+                  selectedSolarBody: isCanonicalSolar ? "sun" : primaryStarId,
+                  solarFramePreset: null,
+                });
+                requestFlyToSelected();
+              }}
+              className={`min-w-0 truncate rounded-lg border px-2 py-1 text-[11px] leading-snug font-medium transition ${
+                selectedSolarBody === (isCanonicalSolar ? "sun" : primaryStarId) && !solarFramePreset
+                  ? "border-amber/70 bg-amber/18 text-amber-bright"
+                  : "border-amber/25 bg-amber/6 text-amber-bright/90 hover:bg-amber/14"
               }`}
             >
-              {fr.label}
+              {isCanonicalSolar
+                ? locale === "ru"
+                  ? "Солнце крупно"
+                  : locale === "zh-CN"
+                    ? "太阳近景"
+                    : "Sun close-up"
+                : activePreset.stars[0]?.name ?? primaryStarId}
             </button>
-          ))}
+            <button
+              type="button"
+              data-testid="solar-live-jupiter"
+              aria-pressed={selectedSolarBody === (isCanonicalSolar ? "jupiter" : focusPlanetId) && !solarFramePreset}
+              onClick={() => {
+                patch({
+                  selectedSolarBody: isCanonicalSolar ? "jupiter" : focusPlanetId,
+                  solarFramePreset: null,
+                });
+                requestFlyToSelected();
+              }}
+              className={`min-w-0 truncate rounded-lg border px-2 py-1 text-[11px] leading-snug font-medium transition ${
+                selectedSolarBody === (isCanonicalSolar ? "jupiter" : focusPlanetId) && !solarFramePreset
+                  ? "border-amber/70 bg-amber/18 text-amber-bright"
+                  : "border-amber/25 bg-amber/6 text-amber-bright/90 hover:bg-amber/14"
+              }`}
+            >
+              {isCanonicalSolar
+                ? locale === "ru"
+                  ? "Юпитер крупно"
+                  : locale === "zh-CN"
+                    ? "木星近景"
+                    : "Jupiter close-up"
+                : focusPlanetName}
+            </button>
+          </div>
+          <div className="grid grid-cols-2 gap-1">
+            {(
+              [
+                { id: "inner", label: ui.frameInner },
+                {
+                  id: "earth",
+                  label: isCanonicalSolar
+                    ? ui.frameEarth
+                    : locale === "ru"
+                      ? "Фокус"
+                      : locale === "zh-CN"
+                        ? "焦点"
+                        : "Focus",
+                },
+                {
+                  id: "outer",
+                  label: isCanonicalSolar
+                    ? ui.frameOuter
+                    : locale === "ru"
+                      ? "Внешние"
+                      : locale === "zh-CN"
+                        ? "外轨道"
+                        : "Outer",
+                },
+                { id: "full", label: ui.frameFull },
+              ] as { id: SolarFramePreset; label: string }[]
+            ).map((fr) => (
+              <button
+                key={fr.id}
+                type="button"
+                data-testid={`solar-frame-${fr.id}`}
+                aria-pressed={solarFramePreset === fr.id}
+                onClick={() => requestSolarFrame(fr.id)}
+                className={`min-w-0 rounded-lg border px-2 py-1 text-[11px] leading-snug font-medium transition ${
+                  solarFramePreset === fr.id
+                    ? "border-cyan/60 bg-cyan/15 text-cyan-bright"
+                    : "border-white/12 bg-white/4 text-ink-secondary hover:bg-white/10 hover:text-white"
+                }`}
+              >
+                {fr.label}
+              </button>
+            ))}
+          </div>
         </div>
-      </div>
 
-      <AdvancedDetails locale={locale} count={5}>
         {/* Target Fly-To Selector & secondary telemetry */}
         <div className="space-y-1">
           <div className="text-[11px] text-ink-muted">{ui.solarTargetLabel}</div>
@@ -560,45 +595,10 @@ export function RedCoastControls({
             ))}
           </div>
         </div>
+
+        {/* Voyager 1 / 2 & New Horizons Deep-Space Probe Cards (isolated subscriber) */}
+        {isCanonicalSolar && <DeepSpaceProbeCards locale={locale} depth={depth} />}
       </AdvancedDetails>
-
-      {isCanonicalSolar && solarEra === "crisis-deterrence" && (
-        <button
-          type="button"
-          data-testid="jump-to-doomsday-btn"
-          onClick={() =>
-            patch({
-              act: "droplet-qcd",
-              dropletView: "exterior",
-              dropletScenario: "battle",
-            })
-          }
-          className="w-full rounded-xl border border-amber/40 bg-amber/12 px-3 py-1.5 text-xs font-medium text-amber-bright transition hover:bg-amber/22"
-        >
-          {ui.jumpToDoomsdayBtn}
-        </button>
-      )}
-
-      {isCanonicalSolar && solarEra === "bunker-era" && (
-        <button
-          type="button"
-          data-testid="jump-to-photoid-btn"
-          onClick={() =>
-            patch({
-              act: "photoid-time",
-              photoidMode: "strike",
-            })
-          }
-          className="w-full rounded-xl border border-amber/40 bg-amber/12 px-3 py-1.5 text-xs font-medium text-amber-bright transition hover:bg-amber/22"
-        >
-          {ui.jumpToPhotoidBtn}
-        </button>
-      )}
-
-      {isCanonicalSolar && <LightPulseBanner locale={locale} />}
-
-      {/* Voyager 1 / 2 & New Horizons Deep-Space Probe Cards (isolated subscriber) */}
-      {isCanonicalSolar && <DeepSpaceProbeCards locale={locale} depth={depth} />}
 
       {isCanonicalSolar && orbitals && depth === "L3" && (
         <div className="obs-card rounded-xl px-3 py-2 text-xs text-ink-secondary">

@@ -190,7 +190,7 @@ const PASTORAL_SKY_FRAGMENT = /* glsl */ `
 
     // Below-horizon soft pastoral ground bounce
     if (elev < 0.0) {
-      sky = mix(horizonCol, vec3(0.07, 0.10, 0.08), clamp(-elev * 5.0, 0.0, 1.0));
+      sky = mix(horizonCol, vec3(0.32, 0.20, 0.16), clamp(-elev * 5.0, 0.0, 1.0));
     }
 
     gl_FragColor = vec4(clamp(sky, vec3(0.0), vec3(4.0)), 1.0);
@@ -458,8 +458,8 @@ ${OAK_TREES_GLSL}
     // Golden-blue atmospheric horizon haze matching daylight sky vault
     float horizon = safePow(1.0 - clamp(abs(V.y), 0.0, 1.0), 3.0);
     float sunward = safePow(max(dot(-V, L), 0.0), 5.0);
-    vec3 blueHaze = mix(uFogColor, vec3(0.12, 0.16, 0.30), 0.30);
-    vec3 goldHaze = mix(uFogColor, vec3(0.88, 0.38, 0.16), 0.58);
+    vec3 blueHaze = mix(uFogColor, vec3(0.62, 0.36, 0.24), 0.30);
+    vec3 goldHaze = mix(uFogColor, vec3(0.92, 0.52, 0.24), 0.62);
     vec3 atmosphere = mix(uFogColor, mix(blueHaze, goldHaze, sunward * 0.78), horizon);
 
     float fd = dist * uFogDensity * (1.0 + 0.50 * horizon + 0.40 * radialNorm);
@@ -1229,7 +1229,7 @@ export class PocketUniverseScene implements ISceneController {
       fragmentShader: HILLS_SKIRT_FRAGMENT,
       uniforms: {
         uSunDir: { value: this.sunDirVec.clone() },
-        uFogColor: { value: new THREE.Color("#34282b") },
+        uFogColor: { value: new THREE.Color("#8c5236") },
         uFogDensity: { value: 0.011 },
       },
       side: THREE.DoubleSide,
@@ -2084,7 +2084,8 @@ export class PocketUniverseScene implements ISceneController {
 
     if (isPortal) {
       this.ecoGroup.getWorldPosition(this.ecoWorldPos);
-      this.ecoWorldPos.y += 0.18;
+      this.ecoWorldPos.x += 0.14;
+      this.ecoWorldPos.y += 0.32;
       const ptEco = ctx.projectToScreen(this.ecoWorldPos);
       labelsOut.push({
         id: "pocket-eco-sphere",

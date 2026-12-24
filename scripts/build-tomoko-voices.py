@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
 """
 Build Tomoko's 30 bundled neural voice clips with license-clean offline studio TTS:
-  - RU:    Silero TTS v5_6_ru (MIT, 48 kHz, speaker 'xenia') with frozen explicit '+' stress markup
+  - RU:    Silero TTS v5_6_ru (MIT, 48 kHz, speaker 'baya') with frozen explicit '+' stress markup
            (stress marker placed BEFORE the stressed vowel) and spelled-out numerals/acronyms.
-  - EN:    Kokoro-82M v1.0 ONNX (Apache-2.0, 24 kHz, speaker 'bf_emma').
-  - ZH-CN: Kokoro-82M v1.0 ONNX + misaki ZHG2P (Apache-2.0, 24 kHz, speaker 'zf_xiaoxiao').
+  - EN:    Quanteex qwen3-tts ('harriet') when QUANTEEX_API_KEY is set, otherwise Kokoro-82M.
+  - ZH-CN: Quanteex qwen3-tts ('fiona') when QUANTEEX_API_KEY is set, otherwise Kokoro-82M.
 
 Usage:
   uv run --with "torch" --with "soundfile" --with "omegaconf" \
@@ -17,10 +17,12 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import os
 import re
 import shutil
 import subprocess
 import tempfile
+import urllib.error
 import urllib.request
 from pathlib import Path
 
@@ -38,6 +40,7 @@ ACTS = [
 SILERO_URL = "https://models.silero.ai/models/tts/ru/v5_6_ru.pt"
 KOKORO_BASE = "https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.0"
 UA = {"User-Agent": "EphemerisObservatory/33.22 (Studio-Offline-TTS)"}
+QUANTEEX_SPEECH_URL = "https://api.quanteex.com/v1/audio/speech"
 
 # Frozen Russian voice scripts for Silero v5_6_ru (native neural stress + explicit '+' ONLY on rare/sci-fi/book terms).
 # All numerals and Latin acronyms are spelled out phonetically so Silero v5_6_ru speaks naturally without stumbles.
@@ -145,14 +148,15 @@ def split_ru_sentences(text: str) -> list[str]:
     return parts or [text.strip()]
 
 
-def encode_mp3(raw_wav: Path, target_mp3: Path) -> None:
+def encode_mp3(raw_wav: Path, target_mp3: Path, audio_eq: str = "") -> None:
     target_mp3.parent.mkdir(parents=True, exist_ok=True)
+    warm_eq = f"{audio_eq}," if audio_eq else ""
     subprocess.run(
         [
             "ffmpeg", "-y", "-hide_banner", "-loglevel", "error",
             "-i", str(raw_wav),
             "-af",
-            "highpass=f=75,acompressor=threshold=-20dB:ratio=2.4:attack=12:release=160,"
+            warm_eq + "highpass=f=75,acompressor=threshold=-20dB:ratio=2.4:attack=12:release=160,"
             "loudnorm=I=-16:TP=-2.0:LRA=7,alimiter=limit=0.78:level=disabled:attack=3:release=40,"
             "silenceremove=start_periods=1:start_duration=0.03:start_threshold=-48dB,"
             "areverse,silenceremove=start_periods=1:start_duration=0.05:start_threshold=-48dB,areverse,"
@@ -163,6 +167,36 @@ def encode_mp3(raw_wav: Path, target_mp3: Path) -> None:
         check=True,
         cwd=ROOT,
     )
+
+
+def synthesize_quanteex(text: str, voice: str, target_wav: Path, api_key: str) -> bool:
+    if not api_key:
+        return False
+    payload = json.dumps(
+        {
+            "model": "qwen3-tts",
+            "voice": voice,
+            "input": text,
+            "response_format": "wav",
+        }
+    ).encode("utf-8")
+    req = urllib.request.Request(
+        QUANTEEX_SPEECH_URL,
+        data=payload,
+        headers={
+            "Authorization": f"Bearer {api_key}",
+            "Content-Type": "application/json",
+            **UA,
+        },
+        method="POST",
+    )
+    try:
+        with urllib.request.urlopen(req, timeout=180) as resp:
+            target_wav.write_bytes(resp.read())
+        return target_wav.stat().st_size > 44
+    except (urllib.error.HTTPError, urllib.error.URLError, TimeoutError, OSError) as exc:
+        print(f"[quanteex:fallback] {voice} unavailable ({type(exc).__name__}), using Kokoro")
+        return False
 
 
 def main() -> None:
@@ -188,23 +222,23 @@ def main() -> None:
     kokoro_voices = download_if_missing(f"{KOKORO_BASE}/voices-v1.0.bin", KOKORO_CACHE / "voices-v1.0.bin")
 
     manifest = {
-        "engine": "silero-v5_6_ru + kokoro-82m-onnx",
+        "engine": "silero-v5_6_ru + optional quanteex-qwen3-tts + kokoro-82m-onnx fallback",
         "voices": {
             "ru": {
                 "engine": "Silero TTS v5_6_ru",
-                "speaker": "xenia",
+                "speaker": "baya",
                 "license": "MIT (snakers4/silero-models)",
                 "sha256": hashlib.sha256(silero_pt.read_bytes()).hexdigest()[:16],
             },
             "en": {
-                "engine": "Kokoro-82M v1.0 ONNX",
-                "speaker": "bf_emma",
+                "engine": "Quanteex qwen3-tts or Kokoro-82M v1.0 ONNX fallback",
+                "speaker": "harriet / bf_emma",
                 "license": "Apache-2.0 (hexgrad/Kokoro-82M) + MIT (kokoro-onnx)",
                 "sha256": hashlib.sha256(kokoro_onnx.read_bytes()).hexdigest()[:16],
             },
             "zh-CN": {
-                "engine": "Kokoro-82M v1.0 ONNX + misaki ZHG2P",
-                "speaker": "zf_xiaoxiao",
+                "engine": "Quanteex qwen3-tts or Kokoro-82M v1.0 ONNX + misaki ZHG2P fallback",
+                "speaker": "fiona / zf_xiaoxiao",
                 "license": "Apache-2.0 (hexgrad/Kokoro-82M) + Apache-2.0 (misaki)",
                 "sha256": hashlib.sha256(kokoro_voices.read_bytes()).hexdigest()[:16],
             },
@@ -219,12 +253,14 @@ def main() -> None:
     g2p_zh = misaki_zh.ZHG2P()
 
     guide_texts = read_guide_greetings()
-    pause_ru = np.zeros(int(48000 * 0.18), dtype=np.float32)
+    pause_ru = np.zeros(int(48000 * 0.42), dtype=np.float32)
+    ru_warm_eq = "bass=g=2.5:f=190,treble=g=-2.5:f=5800"
+    quanteex_api_key = os.environ.get("QUANTEEX_API_KEY", "").strip()
 
     with tempfile.TemporaryDirectory(prefix="tomoko-studio-") as tmp:
         tmp_path = Path(tmp)
         for act in ACTS:
-            # 1. Russian (Silero v5_6_ru, xenia, 48 kHz, explicit '+' stress markup)
+            # 1. Russian (Silero v5_6_ru, baya, 48 kHz, SSML prosody and 420 ms sentence breaks)
             ru_mp3 = OUT / "ru" / f"{act}.mp3"
             if args.force or not ru_mp3.exists():
                 ru_text = RU_STRESSED_GREETINGS[act]
@@ -232,8 +268,8 @@ def main() -> None:
                 waves = []
                 for idx, chunk in enumerate(chunks):
                     wav_t = silero_model.apply_tts(
-                        text=chunk,
-                        speaker="xenia",
+                        ssml_text=f'<speak><prosody rate="86%" pitch="low">{chunk}</prosody></speak>',
+                        speaker="baya",
                         sample_rate=48000,
                         put_accent=True,
                         put_yo=True,
@@ -245,29 +281,35 @@ def main() -> None:
                         waves.append(pause_ru)
                 raw = tmp_path / f"ru-{act}.wav"
                 sf.write(str(raw), np.concatenate(waves), 48000)
-                encode_mp3(raw, ru_mp3)
+                encode_mp3(raw, ru_mp3, ru_warm_eq)
                 print(f"[ru:silero-v5_6] {ru_mp3.relative_to(ROOT)} {ru_mp3.stat().st_size} B")
 
-            # 2. English (Kokoro-82M v1.0, bf_emma, 24 kHz)
+            # 2. English (optional Quanteex qwen3-tts harriet, Kokoro-82M fallback)
             en_mp3 = OUT / "en" / f"{act}.mp3"
             if args.force or not en_mp3.exists():
                 en_text = EN_SPOKEN_OVERRIDES.get(act, guide_texts[act]["en"]).replace(" — ", ", ").replace("—", ", ")
-                samples, sr = kokoro.create(en_text, voice="bf_emma", speed=0.95, lang="en-gb")
                 raw = tmp_path / f"en-{act}.wav"
-                sf.write(str(raw), samples, sr)
+                used_quanteex = synthesize_quanteex(en_text, "harriet", raw, quanteex_api_key)
+                if not used_quanteex:
+                    samples, sr = kokoro.create(en_text, voice="bf_emma", speed=0.95, lang="en-gb")
+                    sf.write(str(raw), samples, sr)
                 encode_mp3(raw, en_mp3)
-                print(f"[en:kokoro-82m] {en_mp3.relative_to(ROOT)} {en_mp3.stat().st_size} B")
+                engine = "quanteex-qwen3-tts" if used_quanteex else "kokoro-82m"
+                print(f"[en:{engine}] {en_mp3.relative_to(ROOT)} {en_mp3.stat().st_size} B")
 
-            # 3. Chinese (Kokoro-82M v1.0 + misaki ZHG2P, zf_xiaoxiao, 24 kHz)
+            # 3. Chinese (optional Quanteex qwen3-tts fiona, Kokoro-82M + misaki fallback)
             zh_mp3 = OUT / "zh-CN" / f"{act}.mp3"
             if args.force or not zh_mp3.exists():
                 zh_text = ZH_SPOKEN_OVERRIDES.get(act, guide_texts[act]["zh-CN"]).replace("——", "，")
-                ph_zh, _ = g2p_zh(zh_text)
-                samples, sr = kokoro.create(ph_zh, voice="zf_xiaoxiao", speed=0.94, is_phonemes=True)
                 raw = tmp_path / f"zh-{act}.wav"
-                sf.write(str(raw), samples, sr)
+                used_quanteex = synthesize_quanteex(zh_text, "fiona", raw, quanteex_api_key)
+                if not used_quanteex:
+                    ph_zh, _ = g2p_zh(zh_text)
+                    samples, sr = kokoro.create(ph_zh, voice="zf_xiaoxiao", speed=0.94, is_phonemes=True)
+                    sf.write(str(raw), samples, sr)
                 encode_mp3(raw, zh_mp3)
-                print(f"[zh:kokoro-82m] {zh_mp3.relative_to(ROOT)} {zh_mp3.stat().st_size} B")
+                engine = "quanteex-qwen3-tts" if used_quanteex else "kokoro-82m"
+                print(f"[zh:{engine}] {zh_mp3.relative_to(ROOT)} {zh_mp3.stat().st_size} B")
 
 
 if __name__ == "__main__":

@@ -86,7 +86,7 @@ export function DropletControls({
           }}
           className={`min-w-0 rounded-lg px-2 py-1.5 text-[11px] leading-tight break-words transition ${
             activeScenario === "inspect"
-              ? "bg-cyan font-semibold text-canvas"
+              ? "bg-amber font-semibold text-canvas"
               : "bg-white/6 text-ink-secondary hover:bg-white/12 hover:text-ink-primary"
           }`}
         >
@@ -95,7 +95,7 @@ export function DropletControls({
       </div>
 
       <SegmentedControl
-        tone="cyan"
+        tone="amber"
         value={dropletView}
         onChange={(id) => {
           patch({ dropletView: id });

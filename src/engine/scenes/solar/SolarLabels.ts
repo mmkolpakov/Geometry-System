@@ -102,6 +102,19 @@ export function emitSolarLabels(
       tmpPos.copy(m.position);
       tmpPos.y += 0.24 * m.scale.y;
       const scr = ctx.projectToScreen(tmpPos);
+      let labelY = scr.y;
+      if (scr.visible) {
+        for (const other of labelsOut) {
+          if (
+            other.visible &&
+            Math.abs(other.x - scr.x) < 92 &&
+            Math.abs(other.y - scr.y) < 26
+          ) {
+            labelY += scr.y > 540 ? -28 : 28;
+            break;
+          }
+        }
+      }
       labelsOut.push({
         id: `ds-${p.id}`,
         text:
@@ -111,7 +124,7 @@ export function emitSolarLabels(
               ? ui.sceneLabels.starmanShort
               : ui.sceneLabels.europaClipperShort,
         x: scr.x,
-        y: scr.y,
+        y: labelY,
         visible: scr.visible,
         accent: selectedId === p.id,
       });

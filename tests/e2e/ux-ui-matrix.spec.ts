@@ -1,6 +1,12 @@
 import { expect, test, type Page } from "@playwright/test";
 import { ACT_ORDER } from "../../src/state/observatoryStore";
 
+test.beforeEach(async ({ page }) => {
+  await page.route(/^https:\/\/fonts\.(googleapis|gstatic)\.com\//, (route) =>
+    route.fulfill({ status: 200, contentType: "text/css", body: "" }),
+  );
+});
+
 function boxesOverlap(
   a: { x: number; y: number; width: number; height: number },
   b: { x: number; y: number; width: number; height: number },
