@@ -15,6 +15,30 @@ export interface HudBounds {
   dockTop: number;
 }
 
+export function computeDrawerLabelExclusion(
+  vw: number,
+  inspectorRect: { left: number; right: number } | null,
+  tomokoRect: { left: number; right: number } | null,
+): { inspectorRight: number; tomokoLeft: number } {
+  let inspectorRight = 0;
+  let tomokoLeft = vw;
+  if (inspectorRect) {
+    if (inspectorRect.left >= vw * 0.5) {
+      tomokoLeft = Math.min(tomokoLeft, Math.floor(inspectorRect.left) - 28);
+    } else {
+      inspectorRight = Math.max(inspectorRight, Math.ceil(inspectorRect.right) + 28);
+    }
+  }
+  if (tomokoRect) {
+    if (tomokoRect.left >= vw * 0.5) {
+      tomokoLeft = Math.min(tomokoLeft, Math.floor(tomokoRect.left) - 28);
+    } else {
+      inspectorRight = Math.max(inspectorRight, Math.ceil(tomokoRect.right) + 28);
+    }
+  }
+  return { inspectorRight, tomokoLeft };
+}
+
 export function measureHudBounds(vw: number, vh: number, st: ObservatoryState): HudBounds {
   if (st.presentationMode) {
     return {
@@ -33,10 +57,10 @@ export function measureHudBounds(vw: number, vh: number, st: ObservatoryState): 
   const dock = document.querySelector<HTMLElement>('[data-hud-role="transport-dock"]');
 
   const headerBottomRaw = header
-    ? Math.ceil(header.getBoundingClientRect().bottom) + 12
+    ? Math.ceil(header.getBoundingClientRect().bottom) + 26
     : vw < 768
-      ? 68
-      : 64;
+      ? 76
+      : 82;
   const footerTop = footer
     ? Math.floor(footer.getBoundingClientRect().top) - 14
     : vh - 72;
@@ -63,14 +87,11 @@ export function measureHudBounds(vw: number, vh: number, st: ObservatoryState): 
     };
   }
 
-  const inspectorRight =
-    !st.hudCollapsed && inspector
-      ? Math.ceil(inspector.getBoundingClientRect().right) + 28
-      : 0;
-  const tomokoLeft =
-    st.tomokoOpen && tomoko
-      ? Math.floor(tomoko.getBoundingClientRect().left) - 28
-      : vw;
+  const { inspectorRight, tomokoLeft } = computeDrawerLabelExclusion(
+    vw,
+    !st.hudCollapsed && inspector ? inspector.getBoundingClientRect() : null,
+    st.tomokoOpen && tomoko ? tomoko.getBoundingClientRect() : null,
+  );
   return { inspectorRight, tomokoLeft, headerBottom: headerBottomRaw, footerTop, dockLeft, dockTop };
 }
 

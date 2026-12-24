@@ -215,14 +215,15 @@ export const PASTORAL_SKY_FRAGMENT = /* glsl */ `
     vec3 horizonCol = mix(horizonCool, horizonWarm, uRecollapse);
     vec3 sky = mix(horizonCol, zenithCol, safePow(max(0.0, elev), 0.30));
 
-    // Mie golden solar aureole & Hillaire (2020) spherical-shell multi-scattering horizon lift
+    // Mie golden solar aureole & smooth exponential sunset horizon haze (eliminates hard elevation banding)
     vec3 lutSunTrans = sampleHillaireTrans(uAtmoTransLut, sunDir.y, 0.02);
     vec3 lutMsBounce = sampleHillaireMs(uAtmoMsLut, sunDir.y, 0.04);
-    float sunMie = safePow(sunDot, 7.0) * 0.36 + safePow(sunDot, 64.0) * 0.48;
-    sky += mix(vec3(1.0, 0.84, 0.56), lutSunTrans * vec3(1.18, 1.04, 0.82), 0.55) * sunMie * smoothstep(-0.08, 0.16, elev);
-    float horizonBand = exp(-abs(elev) * 10.5);
-    sky += lutMsBounce * (1.10 + 1.85 * horizonBand) * smoothstep(-0.05, 0.25, elev);
-    sky = mix(sky, vec3(0.46, 0.24, 0.18), horizonBand * 0.22);
+    float sunMie = safePow(sunDot, 5.0) * 0.46 + safePow(sunDot, 36.0) * 0.62 + safePow(sunDot, 140.0) * 0.55;
+    sky += mix(vec3(1.0, 0.78, 0.44), lutSunTrans * vec3(1.22, 0.98, 0.72), 0.50) * sunMie * smoothstep(-0.12, 0.14, elev);
+    float horizonExp = exp(-max(0.0, elev) * 5.8);
+    vec3 horizonHaze = mix(vec3(0.32, 0.21, 0.24), vec3(0.86, 0.46, 0.22), uRecollapse);
+    sky += lutMsBounce * (0.45 + 0.95 * horizonExp) * smoothstep(-0.08, 0.22, elev);
+    sky = mix(sky, horizonHaze, horizonExp * 0.38);
 
     // Soft layered cumulus wisps projected onto upper sky dome
     if (elev > 0.025) {
@@ -242,16 +243,16 @@ export const PASTORAL_SKY_FRAGMENT = /* glsl */ `
     float ridgeNoiseB = 0.5 + 0.5 * sin(horizonAngle * 5.0 + 1.4 + sin(horizonAngle * 3.0) * 1.1);
     float ridgeHeightA = 0.048 + ridgeNoiseA * 0.064;
     float ridgeHeightB = 0.024 + ridgeNoiseB * 0.038;
-    float aboveHorizon = smoothstep(0.0, 0.014, elev);
-    float ridgeBandA = aboveHorizon * (1.0 - smoothstep(ridgeHeightA, ridgeHeightA + 0.006, elev));
-    float ridgeBandB = aboveHorizon * (1.0 - smoothstep(ridgeHeightB, ridgeHeightB + 0.004, elev));
-    vec3 ridgeFar = mix(vec3(0.14, 0.13, 0.24), vec3(0.24, 0.18, 0.28), uRecollapse);
-    vec3 ridgeNear = mix(vec3(0.08, 0.09, 0.14), vec3(0.15, 0.14, 0.18), uRecollapse);
-    vec3 crest = vec3(0.23, 0.11, 0.035) * sunDot * uRecollapse;
-    ridgeFar += crest * smoothstep(ridgeHeightA - 0.008, ridgeHeightA, elev);
-    ridgeNear += crest * smoothstep(ridgeHeightB - 0.005, ridgeHeightB, elev);
-    sky = mix(sky, ridgeFar, ridgeBandA * 0.83);
-    sky = mix(sky, ridgeNear, ridgeBandB * 0.94);
+    float aboveHorizon = smoothstep(-0.008, 0.018, elev);
+    float ridgeBandA = aboveHorizon * (1.0 - smoothstep(ridgeHeightA, ridgeHeightA + 0.014, elev));
+    float ridgeBandB = aboveHorizon * (1.0 - smoothstep(ridgeHeightB, ridgeHeightB + 0.010, elev));
+    vec3 ridgeFar = mix(vec3(0.14, 0.13, 0.24), vec3(0.28, 0.20, 0.26), uRecollapse);
+    vec3 ridgeNear = mix(vec3(0.08, 0.09, 0.14), vec3(0.17, 0.14, 0.16), uRecollapse);
+    vec3 crest = vec3(0.28, 0.14, 0.045) * sunDot * uRecollapse;
+    ridgeFar = mix(ridgeFar + crest * smoothstep(ridgeHeightA - 0.010, ridgeHeightA, elev), horizonHaze, 0.36);
+    ridgeNear = mix(ridgeNear + crest * smoothstep(ridgeHeightB - 0.008, ridgeHeightB, elev), horizonHaze, 0.20);
+    sky = mix(sky, ridgeFar, ridgeBandA * 0.64);
+    sky = mix(sky, ridgeNear, ridgeBandB * 0.80);
 
     // Subtle artificial supermembrane zenith shimmer (pulses delicately on Returner broadcast / mass changes)
     float zenithMask = smoothstep(0.42, 0.94, elev);
@@ -1898,7 +1899,7 @@ export class PocketUniverseScene implements ISceneController {
       new THREE.SphereGeometry(0.068, 20, 14),
       new THREE.MeshBasicMaterial({ color: new THREE.Color(1.92, 1.48, 0.84) }),
     );
-    const sunHalo = ctx.createCoronaSprite(5400, 0.58, 0.55);
+    const sunHalo = ctx.createCoronaSprite(4600, 1.35, 0.78);
     this.miniSunMesh.add(sunHalo);
     this.sanctuaryGroup.add(this.miniSunMesh);
 
@@ -2273,7 +2274,8 @@ export class PocketUniverseScene implements ISceneController {
 
     if (isPortal) {
       this.ecoGroup.getWorldPosition(this.ecoWorldPos);
-      this.ecoWorldPos.y += 0.14;
+      this.ecoWorldPos.x += 0.06;
+      this.ecoWorldPos.y += 0.19;
       const ptEco = ctx.projectToScreen(this.ecoWorldPos);
       labelsOut.push(this.labels.project("pocket-eco-sphere", UI_STRINGS[state.locale].sceneLabels.pocketEcoSphere, ptEco, true));
 

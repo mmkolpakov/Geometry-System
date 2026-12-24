@@ -246,7 +246,7 @@ export function HudInspector({
           }
           title={replayLabel}
           aria-label={`↻ ${replayLabel}`}
-          className="obs-touch-target mr-1.5 inline-flex min-h-[38px] items-center gap-1 rounded-md border border-amber/35 px-2.5 py-1 text-xs text-amber-bright transition hover:border-amber hover:text-white"
+          className="obs-touch-target mr-1.5 inline-flex min-h-[38px] items-center gap-1 rounded-md border border-white/18 bg-white/5 px-2.5 py-1 text-xs text-ink-primary transition hover:border-amber/60 hover:text-amber-bright"
         >
           <span aria-hidden="true">↻</span>
           <span>{replayLabel}</span>
@@ -259,9 +259,10 @@ export function HudInspector({
           aria-controls="observatory-inspector"
           aria-label={`${collapseLabel} ${consoleLabel}`}
           title={`${collapseLabel} ${consoleLabel} (C)`}
-          className="obs-touch-target inline-flex min-h-[38px] items-center gap-1 rounded-md border border-cyan-bright/35 px-2.5 py-1 text-xs text-cyan-bright transition hover:border-cyan-bright hover:text-white"
+          className="obs-touch-target inline-flex min-h-[38px] items-center gap-1 rounded-md border border-cyan-bright/35 bg-cyan/8 px-2.5 py-1 text-xs text-cyan-bright transition hover:border-cyan-bright hover:text-white"
         >
-          <span aria-hidden="true">▾</span>
+          <span aria-hidden="true" className="md:hidden">▾</span>
+          <span aria-hidden="true" className="hidden md:inline">›</span>
           <span>{collapseLabel}</span>
         </button>
       </div>

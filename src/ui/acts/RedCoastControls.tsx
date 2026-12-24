@@ -43,9 +43,15 @@ export function formatSolarEraHeader(
   locale: "ru" | "en" | "zh-CN",
 ): { liveDateIso: string; eraBadge: string } {
   const liveDateIso = solarDate(solarYears).toISOString().slice(0, 10);
+  const refPrefix =
+    locale === "ru"
+      ? "Опорная · JPL / NORAD"
+      : locale === "zh-CN"
+        ? "基准 · JPL / NORAD"
+        : "Ref · JPL / NORAD";
   const eraBadge =
     solarEra === "real-2026"
-      ? `JPL / NORAD · ${SOLAR_REFERENCE_ANCHOR}`
+      ? `${refPrefix} · ${SOLAR_REFERENCE_ANCHOR}`
       : UI_STRINGS[locale].solarEras[solarEra].short;
   return { liveDateIso, eraBadge };
 }

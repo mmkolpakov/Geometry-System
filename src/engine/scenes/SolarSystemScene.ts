@@ -81,7 +81,7 @@ export function getSolarPortraitFraming(
 ): { targetOffsetY: number; distanceScale: number } | null {
   const aspect = width / Math.max(1, height);
   if (!Number.isFinite(aspect) || aspect >= 0.72) return null;
-  return { targetOffsetY: -0.12, distanceScale: 1.14 };
+  return { targetOffsetY: -0.62, distanceScale: 1.32 };
 }
 
 export class SolarSystemScene implements ISceneController {

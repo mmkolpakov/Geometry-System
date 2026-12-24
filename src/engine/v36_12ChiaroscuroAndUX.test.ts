@@ -78,8 +78,8 @@ describe("v36.12 pocket chiaroscuro and console UX", () => {
 
     expect(epoch0.liveDateIso).toBe("2026-12-14");
     expect(epochLater.liveDateIso).not.toBe(epoch0.liveDateIso);
-    expect(epoch0.eraBadge).toBe("JPL / NORAD · 2026-12-14");
-    expect(epochLater.eraBadge).toBe("JPL / NORAD · 2026-12-14");
+    expect(epoch0.eraBadge).toBe("Опорная · JPL / NORAD · 2026-12-14");
+    expect(epochLater.eraBadge).toBe("Опорная · JPL / NORAD · 2026-12-14");
     expect(crisis.eraBadge).not.toContain("JPL / NORAD");
   });
 

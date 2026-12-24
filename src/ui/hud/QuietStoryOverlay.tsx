@@ -1,3 +1,4 @@
+import { SlidersHorizontal } from "lucide-react";
 import { useShallow } from "zustand/react/shallow";
 import { OBSERVATORY_ACTS } from "../../content/acts";
 import { CANON_MANIFEST } from "../../content/canonManifest";
@@ -203,7 +204,8 @@ export function QuietStoryOverlay({
                 title={`${consoleLabel} (C)`}
                 className="obs-touch-target inline-flex min-h-[44px] sm:min-h-[36px] shrink-0 items-center gap-1 rounded-md border border-cyan-bright/35 px-2.5 py-1 text-[12px] text-cyan-bright transition hover:border-cyan-bright hover:text-white"
               >
-                <span aria-hidden="true">⌃</span>
+                <SlidersHorizontal size={12} aria-hidden="true" className="hidden shrink-0 sm:inline" />
+                <span aria-hidden="true" className="sm:hidden">⌃</span>
                 <span>{consoleLabel}</span>
               </button>
             </div>
@@ -310,7 +312,8 @@ export function QuietStoryOverlay({
             title={`${consoleLabel} (C)`}
             className="obs-btn-ghost min-h-[44px] sm:min-h-[36px] min-w-0 shrink-0 px-2.5 py-2 text-left text-[12px] leading-snug"
           >
-            <span aria-hidden="true">⌃</span>
+            <SlidersHorizontal size={12} aria-hidden="true" className="hidden shrink-0 sm:inline" />
+            <span aria-hidden="true" className="sm:hidden">⌃</span>
             <span>{consoleLabel}</span>
           </button>
           <button

@@ -1,4 +1,4 @@
-import { ChevronDown, ChevronUp, ExternalLink, Eye, Volume2, VolumeX, X } from "lucide-react";
+import { ChevronDown, ChevronUp, ExternalLink, Eye, SlidersHorizontal, Volume2, VolumeX, X } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useShallow } from "zustand/react/shallow";
 import { OBSERVATORY_ACTS } from "../../content/acts";
@@ -274,13 +274,13 @@ export function TomokoNarratorPanel() {
 
           {depth === "L1" && (
             <>
-              <p className="font-medium text-amber-bright">
+              <h3 className="pt-1 text-[14px] font-semibold leading-snug text-amber-bright">
                 {currentAct.l1.hook[locale]}
-              </p>
-              <p className="border-l-2 border-amber/40 py-0.5 pl-2.5 text-[12.5px] leading-snug text-ink-secondary">
+              </h3>
+              <p className="border-l-2 border-amber/45 py-0.5 pl-2.5 text-[13px] leading-relaxed text-[#e6edf5]">
                 {currentAct.l1.copy[locale]}
               </p>
-              <p className="rounded-xl border border-cyan/25 bg-cyan/8 px-3 py-1.5 text-[13px] leading-snug text-cyan-bright">
+              <p className="rounded-xl border border-cyan/30 bg-cyan/10 px-3 py-1.5 text-[13px] leading-relaxed text-cyan-bright">
                 {currentAct.l1.tryAction[locale]}
               </p>
             </>
@@ -357,7 +357,8 @@ export function TomokoNarratorPanel() {
             title={`${consoleLabel} (C)`}
             className="obs-touch-target inline-flex min-h-[32px] items-center gap-1 rounded-md border border-cyan-bright/35 px-2.5 py-1 text-[11px] text-cyan-bright transition hover:border-cyan-bright hover:text-white"
           >
-            <span aria-hidden="true">⌃</span>
+            <SlidersHorizontal size={12} aria-hidden="true" className="hidden shrink-0 md:inline" />
+            <span aria-hidden="true" className="md:hidden">⌃</span>
             <span>{consoleLabel}</span>
           </button>
         </div>

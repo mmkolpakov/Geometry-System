@@ -1,4 +1,4 @@
-# Ephemeris v36.12.0 — Master Test Matrix
+# Ephemeris v36.13.0 — Master Test Matrix
 
 `v36_8PhotorealAndUX.test.ts` checks projected orb and gate anchors, alpine ridge amplitude and seam continuity, UTC epoch parity, and portal and mirror shader contracts. `v36_9UxAndRealism.test.ts` checks battle label separation, Uranus entry labels, sky dithering, additive wavefront state, and ISO epoch parity.
 
@@ -11,7 +11,7 @@ Versioned verification contract tying physics invariants, orbital geometry, shad
 | Suite | Command | Scope | Pass Criteria |
 | :--- | :--- | :--- | :--- |
 | TypeScript Check | `npm run typecheck` | App + Node scripts (`tsconfig.app.json`, `tsconfig.node.json`) | 0 type errors |
-| Unit & Physics Tests | `npm test` | 49 Vitest suites, including `v36_12ChiaroscuroAndUX.test.ts`, `v36_11ViewOffsetAndOptics.test.ts`, `v36_9UxAndRealism.test.ts`, `v36_8PhotorealAndUX.test.ts`, `v36_6Polish.test.ts` and `v36_7CinemaRealism.test.ts` (Kepler, 3-body Yoshida-4/RK4, 4D geometry, saga physics, orbital smoothness + Kirkwood/Hilda/Plutino belts, audio scores, scene contracts, v21–v36 disposal/WebXR/stereo regressions) | 100% tests pass, max turn angle `< 8 deg` at `1P/Halley` perihelion, 0 asteroids inside 5 Kirkwood gaps |
+| Unit & Physics Tests | `npm test` | 50 Vitest suites, including `v36_13VisualAndLabelFix.test.ts`, `v36_12ChiaroscuroAndUX.test.ts`, `v36_11ViewOffsetAndOptics.test.ts`, `v36_9UxAndRealism.test.ts`, `v36_8PhotorealAndUX.test.ts`, `v36_6Polish.test.ts` and `v36_7CinemaRealism.test.ts` (Kepler, 3-body Yoshida-4/RK4, 4D geometry, saga physics, orbital smoothness + Kirkwood/Hilda/Plutino belts, audio scores, scene contracts, v21–v36 disposal/WebXR/stereo regressions) | 100% tests pass, max turn angle `< 8 deg` at `1P/Halley` perihelion, 0 asteroids inside 5 Kirkwood gaps |
 | Production Build | `npm run build` | Vite chunking + license notice generation | Clean exit `0`, zero chunk/runtime errors |
 | Asset & Bundle Gate | `npm run validate:assets` | 20 remastered Draco GLBs, 24 textures, 9 `-14 LUFS` Ogg Opus concert tracks + 30 localized MP3 Tomoko voices | `dist <= 22.00 MB`, `duplicateDecoderBytes = 0`, 0 missing models/textures |
 | Matrix & Docs Freshness Gate | `npm run audit:matrix` | Cross-checks `ACT_ORDER`, `SCENE_CONTRACTS`, `capture-matrix.mjs`, `TEST_MATRIX.md`, `UX_UI_MATRIX.md`, trilingual `README*.md`, and `docs/images/` | All 10 acts >= 3 captures, all beats localized `ru`/`en`/`zh-CN`, all 3 READMEs match `package.json` version with `>= 12` valid PNGs (`>= 25 KB`) and `0` orphan images |
