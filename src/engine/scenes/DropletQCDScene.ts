@@ -94,6 +94,8 @@ export class DropletQCDScene implements ISceneController {
     quats: THREE.Quaternion[];
     hitAt: Float32Array;
     colors: Float32Array;
+    staggerScales: Float32Array;
+    staggerMatrices: Float32Array;
     driveOffset: number;
   }[] = [];
   private plumeMatrices: Float32Array;
@@ -359,6 +361,8 @@ export class DropletQCDScene implements ISceneController {
         hulls, positions, quats, driveOffset,
         hitAt: new Float32Array(hulls.count).fill(-1),
         colors: new Float32Array(hulls.instanceColor!.array),
+        staggerScales: new Float32Array(hulls.count).fill(1),
+        staggerMatrices: new Float32Array(hulls.count * 16),
       });
     };
     addPool(builtFleet.fleetHulls, builtFleet.nearBasePositions, builtFleet.nearBaseQuats, -1);
@@ -366,6 +370,7 @@ export class DropletQCDScene implements ISceneController {
     addPool(builtFleet.carrierHulls, builtFleet.carrierBasePositions, builtFleet.carrierBaseQuats, builtFleet.farHulls.count);
     addPool(builtFleet.frigateHulls, builtFleet.frigateBasePositions, builtFleet.frigateBaseQuats,
       builtFleet.farHulls.count + builtFleet.carrierHulls.count);
+    this.applyFleetDepthStagger();
     this.attackWaypoints = builtFleet.sweepWaypoints;
     this.buildArcDistances(this.attackWaypoints, this.attackCumDist, (t) => {
       this.attackTotalDist = t;
@@ -831,6 +836,51 @@ export class DropletQCDScene implements ISceneController {
     return segIdx + frac;
   }
 
+  /**
+   * Break up the exact phalanx grid with deterministic organic pose variation.
+   * The depth fade keeps the upper-left rear armada readable as a volume while
+   * preserving stable transforms for battle replay and deterministic tests.
+   */
+  private applyFleetDepthStagger(): void {
+    for (const [poolIndex, pool] of this.battlePools.entries()) {
+      for (let i = 0; i < pool.positions.length; i++) {
+        const seed = hashIndex(i, 41 + poolIndex * 17);
+        const rollSeed = hashIndex(i, 97 + poolIndex * 23);
+        const pitchSeed = hashIndex(i, 151 + poolIndex * 29);
+        const position = pool.positions[i];
+        position.x += (seed - 0.5) * 0.085;
+        position.y += (rollSeed - 0.5) * 0.075;
+        position.z += (pitchSeed - 0.5) * 0.12;
+
+        const jitterRotation = new THREE.Euler(
+          (pitchSeed - 0.5) * 0.045,
+          (seed - 0.5) * 0.035,
+          (rollSeed - 0.5) * 0.075,
+          "YXZ",
+        );
+        pool.quats[i].multiply(new THREE.Quaternion().setFromEuler(jitterRotation));
+
+        const depthFade = THREE.MathUtils.clamp(1.0 - Math.max(0, -position.z - 12) * 0.0105, 0.62, 1.0);
+        const color = this.tmpHullColor.fromArray(pool.colors, i * 3).multiplyScalar(depthFade);
+        pool.colors[i * 3] = color.r;
+        pool.colors[i * 3 + 1] = color.g;
+        pool.colors[i * 3 + 2] = color.b;
+        pool.hulls.setColorAt(i, color);
+
+        this.tmpDummy.position.copy(position);
+        this.tmpDummy.quaternion.copy(pool.quats[i]);
+        const scaleJitter = 0.975 + seed * 0.05;
+        pool.staggerScales[i] = scaleJitter;
+        this.tmpDummy.scale.set(scaleJitter, scaleJitter, scaleJitter);
+        this.tmpDummy.updateMatrix();
+        pool.hulls.setMatrixAt(i, this.tmpDummy.matrix);
+      }
+      pool.hulls.instanceMatrix.needsUpdate = true;
+      if (pool.hulls.instanceColor) pool.hulls.instanceColor.needsUpdate = true;
+      pool.staggerMatrices.set(pool.hulls.instanceMatrix.array);
+    }
+  }
+
   private resetFleetBattleState(): void {
     this.battleSeconds = -1;
     this.nextTarget = this.attackSegment = 0;
@@ -842,13 +892,10 @@ export class DropletQCDScene implements ISceneController {
     this.wakeGeo.setDrawRange(0, 0);
     const f = this.fleetHandle;
     const drives = f.farDrives.geometry.getAttribute("color");
-    for (const { hulls, positions, quats, hitAt, colors, driveOffset } of this.battlePools) {
+    for (const { hulls, hitAt, colors, staggerMatrices, driveOffset } of this.battlePools) {
       for (let i = 0; i < hitAt.length; i++) {
         if (hitAt[i] === -1) continue;
-        this.tmpDummy.position.copy(positions[i]);
-        this.tmpDummy.quaternion.copy(quats[i]);
-        this.tmpDummy.scale.setScalar(1);
-        this.tmpDummy.updateMatrix();
+        this.tmpDummy.matrix.fromArray(staggerMatrices, i * 16);
         hulls.setMatrixAt(i, this.tmpDummy.matrix);
         hitAt[i] = -1;
       }

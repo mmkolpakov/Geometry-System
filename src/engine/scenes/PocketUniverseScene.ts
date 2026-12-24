@@ -153,10 +153,10 @@ const PASTORAL_SKY_FRAGMENT = /* glsl */ `
     float sunDot = max(0.0, dot(dir, sunDir));
 
     // Golden-hour pastoral chiaroscuro sky gradient (deep indigo-azure zenith + warm amber horizon, NaN-free via safePow)
-    vec3 zenithWarm = vec3(0.028, 0.14, 0.36);
-    vec3 zenithCool = vec3(0.025, 0.10, 0.28);
-    vec3 horizonWarm = vec3(0.96, 0.72, 0.44);
-    vec3 horizonCool = vec3(0.76, 0.64, 0.48);
+    vec3 zenithWarm = vec3(0.018, 0.055, 0.16);
+    vec3 zenithCool = vec3(0.012, 0.028, 0.09);
+    vec3 horizonWarm = vec3(0.82, 0.38, 0.14);
+    vec3 horizonCool = vec3(0.34, 0.19, 0.17);
     vec3 zenithCol = mix(zenithCool, zenithWarm, uRecollapse);
     vec3 horizonCol = mix(horizonCool, horizonWarm, uRecollapse);
     vec3 sky = mix(horizonCol, zenithCol, safePow(max(0.0, elev), 0.30));
@@ -168,7 +168,7 @@ const PASTORAL_SKY_FRAGMENT = /* glsl */ `
     sky += mix(vec3(1.0, 0.84, 0.56), lutSunTrans * vec3(1.18, 1.04, 0.82), 0.55) * sunMie * smoothstep(-0.08, 0.16, elev);
     float horizonBand = exp(-abs(elev) * 10.5);
     sky += lutMsBounce * (1.10 + 1.85 * horizonBand) * smoothstep(-0.05, 0.25, elev);
-    sky = mix(sky, vec3(0.93, 0.86, 0.72), horizonBand * 0.28);
+    sky = mix(sky, vec3(0.46, 0.24, 0.18), horizonBand * 0.22);
 
     // Soft layered cumulus wisps projected onto upper sky dome
     if (elev > 0.02) {
@@ -176,7 +176,7 @@ const PASTORAL_SKY_FRAGMENT = /* glsl */ `
       float c1 = fbmClouds(cloudUv);
       float c2 = fbmClouds(cloudUv * 2.1 + vec2(3.4, -1.8));
       float cloudMask = smoothstep(0.47, 0.76, c1 * 0.72 + c2 * 0.28) * smoothstep(0.02, 0.18, elev) * (1.0 - smoothstep(0.75, 0.98, elev));
-      vec3 cloudLit = mix(vec3(0.62, 0.70, 0.82), vec3(1.0, 0.95, 0.86), 0.45 + 0.55 * safePow(sunDot, 1.8));
+      vec3 cloudLit = mix(vec3(0.20, 0.22, 0.34), vec3(1.0, 0.58, 0.28), 0.45 + 0.55 * safePow(sunDot, 1.8));
       sky = mix(sky, cloudLit, cloudMask * 0.74);
     }
 
@@ -190,7 +190,7 @@ const PASTORAL_SKY_FRAGMENT = /* glsl */ `
 
     // Below-horizon soft pastoral ground bounce
     if (elev < 0.0) {
-      sky = mix(horizonCol, vec3(0.20, 0.29, 0.15), clamp(-elev * 5.0, 0.0, 1.0));
+      sky = mix(horizonCol, vec3(0.07, 0.10, 0.08), clamp(-elev * 5.0, 0.0, 1.0));
     }
 
     gl_FragColor = vec4(clamp(sky, vec3(0.0), vec3(4.0)), 1.0);
@@ -458,8 +458,8 @@ ${OAK_TREES_GLSL}
     // Golden-blue atmospheric horizon haze matching daylight sky vault
     float horizon = safePow(1.0 - clamp(abs(V.y), 0.0, 1.0), 3.0);
     float sunward = safePow(max(dot(-V, L), 0.0), 5.0);
-    vec3 blueHaze = mix(uFogColor, vec3(0.55, 0.70, 0.86), 0.26);
-    vec3 goldHaze = mix(uFogColor, vec3(0.96, 0.80, 0.56), 0.48);
+    vec3 blueHaze = mix(uFogColor, vec3(0.12, 0.16, 0.30), 0.30);
+    vec3 goldHaze = mix(uFogColor, vec3(0.88, 0.38, 0.16), 0.58);
     vec3 atmosphere = mix(uFogColor, mix(blueHaze, goldHaze, sunward * 0.78), horizon);
 
     float fd = dist * uFogDensity * (1.0 + 0.50 * horizon + 0.40 * radialNorm);
@@ -890,8 +890,8 @@ export class PocketUniverseScene implements ISceneController {
   private ecoBubbles: THREE.Points;
   private ecoWorldPos = new THREE.Vector3();
   private gateWorldPos = new THREE.Vector3();
-  private sunDirVec = new THREE.Vector3(0.55, 0.65, 0.52).normalize();
-  private readonly pastoralFog = new THREE.FogExp2("#c8dce8", 0.024);
+  private sunDirVec = new THREE.Vector3(0.74, 0.27, 0.61).normalize();
+  private readonly pastoralFog = new THREE.FogExp2("#34282b", 0.011);
 
   private disposed = false;
   private lastThroat = -1;
@@ -932,8 +932,8 @@ export class PocketUniverseScene implements ISceneController {
     const brassMat = makeMaterial("#a97736", 0.26, 0.78);
     const windowMat = new THREE.MeshStandardMaterial({
       color: "#ffd68b",
-      emissive: "#ff9a3c",
-      emissiveIntensity: 1.65,
+      emissive: "#ffad48",
+      emissiveIntensity: 2.25,
       roughness: 0.28,
     });
 
@@ -1229,8 +1229,8 @@ export class PocketUniverseScene implements ISceneController {
       fragmentShader: HILLS_SKIRT_FRAGMENT,
       uniforms: {
         uSunDir: { value: this.sunDirVec.clone() },
-        uFogColor: { value: new THREE.Color("#c0d8e8") },
-        uFogDensity: { value: 0.041 },
+        uFogColor: { value: new THREE.Color("#34282b") },
+        uFogDensity: { value: 0.011 },
       },
       side: THREE.DoubleSide,
       fog: false,
@@ -1450,8 +1450,8 @@ export class PocketUniverseScene implements ISceneController {
         uLeafMap: { value: this.leafSprayTex },
         uTime: { value: 0 },
         uSunDir: { value: this.sunDirVec.clone() },
-        uFogColor: { value: new THREE.Color("#c0d8e8") },
-        uFogDensity: { value: 0.032 },
+        uFogColor: { value: new THREE.Color("#34282b") },
+        uFogDensity: { value: 0.011 },
       },
       side: THREE.DoubleSide,
     });
@@ -1737,7 +1737,7 @@ export class PocketUniverseScene implements ISceneController {
     this.miniSunMesh.add(sunHalo);
     this.sanctuaryGroup.add(this.miniSunMesh);
 
-    this.miniSunLight = new THREE.DirectionalLight("#ffd9a6", 3.18);
+    this.miniSunLight = new THREE.DirectionalLight("#ffb86c", 3.65);
     this.miniSunLight.castShadow = true;
     const shSize = ctx.isSoftwareRenderer ? 1024 : 2048;
     this.miniSunLight.shadow.mapSize.set(shSize, shSize);
@@ -1751,12 +1751,12 @@ export class PocketUniverseScene implements ISceneController {
     this.miniSunLight.shadow.normalBias = 0.004;
     this.sanctuaryGroup.add(this.miniSunLight, this.miniSunLight.target);
 
-    // Cool sky fill balanced against warm golden-hour key so cast shadows stay crisp and dimensional.
-    this.hemiLight = new THREE.HemisphereLight("#c4d6eb", "#3b4e2b", 0.44);
+    // Deep twilight fill balanced against the warm grazing key for crisp chiaroscuro.
+    this.hemiLight = new THREE.HemisphereLight("#1b2248", "#263017", 0.36);
     this.sanctuaryGroup.add(this.hemiLight);
 
     // Warm golden porch lantern glow illuminating the recessed cottage veranda & oak doorway
-    const porchLight = new THREE.PointLight("#ffbe72", 0.28, 0.95, 2.0);
+    const porchLight = new THREE.PointLight("#ffad48", 0.38, 1.05, 2.0);
     porchLight.position.set(-0.56, islandGroundY(-0.56, -0.04) + 0.19, -0.02);
     this.sanctuaryGroup.add(porchLight);
 

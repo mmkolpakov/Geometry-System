@@ -111,6 +111,7 @@ export function HudInspector({
 
         <button
           type="button"
+          data-testid="hud-collapse-button"
           onClick={toggleHudCollapsed}
           title={ui.hidePanel}
           aria-label={ui.hidePanel}

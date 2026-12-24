@@ -30,6 +30,7 @@ export function emitSolarLabels(
   const ui = UI_STRINGS[state.locale];
   const selectedId = state.selectedSolarBody;
   const isReal = state.solarEra === "real-2026";
+  const quietLanding = state.hudCollapsed && !state.showSolarOrbits;
 
   // Detect close-up inspection of a planet or the Sun so distant background labels never stamp across its face
   let isPlanetCloseup = false;
@@ -42,7 +43,11 @@ export function emitSolarLabels(
   }
 
   if (lightPulseVisible) {
-    const scrWave = ctx.projectToScreen(tmpPos.set(lightPulseRadius * 0.88, 0.35, 0));
+    const pulseArc = lightPulseRadius * 0.88;
+    const elevation35 = THREE.MathUtils.degToRad(35);
+    const scrWave = ctx.projectToScreen(
+      tmpPos.set(pulseArc * Math.cos(elevation35), pulseArc * Math.sin(elevation35), 0),
+    );
     labelsOut.push({
       id: "solar-light-wave",
       text: ui.sceneLabels.lightWaveFront,
@@ -89,7 +94,7 @@ export function emitSolarLabels(
     });
   }
 
-  if (isReal && state.orbitals) {
+  if (!quietLanding && isReal && state.orbitals) {
     for (const p of state.orbitals.deepSpace) {
       if (isPlanetCloseup && selectedId !== p.id) continue;
       const m = satellites.deepSpaceMarkers.get(p.id);
@@ -180,7 +185,7 @@ export function emitSolarLabels(
         });
       }
     }
-  } else if (state.solarEra === "crisis-deterrence" && eras) {
+  } else if (!quietLanding && state.solarEra === "crisis-deterrence" && eras) {
     if (eras.staircaseProbe) {
       tmpPos.copy(eras.staircaseProbe.position);
       tmpPos.y += state.solarPhysicalScale ? 0.04 : 0.34;
@@ -222,7 +227,7 @@ export function emitSolarLabels(
         accent: selectedId === "doomsday-fleet",
       });
     }
-  } else if (state.solarEra === "bunker-era" && eras) {
+  } else if (!quietLanding && state.solarEra === "bunker-era" && eras) {
     for (const [id, root, lbl] of [
       ["bunker-jupiter", eras.bunkerJupiterRoot, ui.sceneLabels.bunkerJupiter],
       ["halo-city", eras.haloCityRoot, ui.sceneLabels.haloCity],
@@ -244,6 +249,7 @@ export function emitSolarLabels(
     }
   }
 
+  if (quietLanding) return;
   for (const sc of state.spacecraft) {
     const marker = satellites.spacecraftMarkers.get(sc.id);
     if (!marker || !marker.visible) continue;

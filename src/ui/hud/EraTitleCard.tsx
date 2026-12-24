@@ -6,8 +6,8 @@ import { useObservatoryStore } from "../../state/observatoryStore";
 
 /**
  * Non-interactive transient chapter & era title card (My Three-Body / Tencent canon).
- * Auto-fades after 1.8 s, exposes 0 interactive controls, and uses an optical core scrim
- * so text remains APCA Lc >= 85 even over Jupiter's bright limb.
+ * Holds for 3.8 s then smoothly fades over 650 ms (allows early dismiss after 450 ms grace),
+ * exposes 0 interactive controls, and uses an optical core scrim so text stays APCA Lc >= 85.
  */
 export function EraTitleCard() {
   const { act, locale, eraCardCounter, testMode, presentationMode } =
@@ -21,22 +21,57 @@ export function EraTitleCard() {
       })),
     );
 
-  const [visible, setVisible] = useState(false);
+  const [mounted, setMounted] = useState(false);
+  const [fading, setFading] = useState(false);
 
   useEffect(() => {
     if (eraCardCounter === 0 || testMode || presentationMode) {
-      setVisible(false);
+      setMounted(false);
+      setFading(false);
       return;
     }
     const reduced =
       typeof window !== "undefined" &&
       window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
-    setVisible(true);
-    const timer = window.setTimeout(() => setVisible(false), reduced ? 900 : 1850);
-    return () => window.clearTimeout(timer);
+    const holdMs = reduced ? 2200 : 3800;
+    const fadeMs = reduced ? 250 : 650;
+    const shownAt = performance.now();
+
+    setMounted(true);
+    setFading(false);
+
+    let unmountTimer = 0;
+    let fadeStarted = false;
+    const startFade = () => {
+      if (fadeStarted) return;
+      fadeStarted = true;
+      window.clearTimeout(holdTimer);
+      window.removeEventListener("pointerdown", onEarlyDismiss);
+      window.removeEventListener("keydown", onEarlyDismiss);
+      setFading(true);
+      unmountTimer = window.setTimeout(() => {
+        setMounted(false);
+        setFading(false);
+      }, fadeMs);
+    };
+
+    const holdTimer = window.setTimeout(startFade, holdMs);
+    const onEarlyDismiss = (e: Event) => {
+      if (fadeStarted || performance.now() - shownAt < 450) return;
+      if (e.type === "keydown" && (e as KeyboardEvent).key !== "Escape") return;
+      startFade();
+    };
+    window.addEventListener("pointerdown", onEarlyDismiss, { passive: true });
+    window.addEventListener("keydown", onEarlyDismiss, { passive: true });
+    return () => {
+      window.clearTimeout(holdTimer);
+      window.clearTimeout(unmountTimer);
+      window.removeEventListener("pointerdown", onEarlyDismiss);
+      window.removeEventListener("keydown", onEarlyDismiss);
+    };
   }, [act, eraCardCounter, testMode, presentationMode]);
 
-  if (!visible) return null;
+  if (!mounted) return null;
 
   const currentAct =
     OBSERVATORY_ACTS.find((a) => a.id === act) ?? OBSERVATORY_ACTS[0];
@@ -46,7 +81,9 @@ export function EraTitleCard() {
     <div
       data-testid="era-title-card"
       aria-live="polite"
-      className="pointer-events-none fixed inset-0 z-[25] flex items-center justify-center px-6 transition-opacity duration-500"
+      className={`pointer-events-none fixed inset-0 z-[25] flex items-center justify-center px-6 transition-opacity duration-[650ms] ease-out ${
+        fading ? "opacity-0" : "opacity-100"
+      }`}
       style={{
         background:
           "radial-gradient(ellipse 64% 48% at 50% 50%, rgba(5, 7, 10, 0.88) 0%, rgba(5, 7, 10, 0.56) 58%, rgba(5, 7, 10, 0.84) 100%)",

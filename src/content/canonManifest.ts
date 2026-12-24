@@ -78,9 +78,9 @@ export const CANON_MANIFEST: Record<ActId, ActCanonEntry> = {
       "zh-CN": "比邻星 4.2465 ± 0.0003 光年",
     },
     postSub: {
-      ru: "r = ct / 2 — 40,2 трлн км, туда и обратно 8,493 года",
-      en: "r = ct / 2 — 40.2 trillion km, round trip 8.493 years",
-      "zh-CN": "r = ct / 2 — 40.2 万亿公里，往返 8.493 年",
+      ru: "r = ct / 2 = 40,2 трлн км, туда и обратно 8,493 года",
+      en: "r = ct / 2 = 40.2 trillion km, round trip 8.493 years",
+      "zh-CN": "r = ct / 2 = 40.2 万亿公里，往返 8.493 年",
     },
     entryMetaTop: {
       ru: "JPL DE440",
@@ -569,14 +569,14 @@ export const CANON_MANIFEST: Record<ActId, ActCanonEntry> = {
       "zh-CN": "第四维实体剖视与冥王星视角下的太阳系展开",
     },
     entryMetaTop: {
-      ru: "Топология · 4D / 2D",
-      en: "Topology · 4D / 2D",
-      "zh-CN": "拓扑学 · 四维 / 二维",
+      ru: "S³ ⊂ ℝ⁴ · 3D → 2D",
+      en: "S³ ⊂ ℝ⁴ · 3D → 2D",
+      "zh-CN": "S³ ⊂ ℝ⁴ · 3D → 2D",
     },
     entryMetaBottom: {
-      ru: "4D-гиперразрез и двумерный свиток",
-      en: "4D cutaway & 2D scroll",
-      "zh-CN": "四维剖面与二维画卷",
+      ru: "гиперразрез и двумерная фольга",
+      en: "4D cutaway and dual-vector foil",
+      "zh-CN": "四维剖面与二向箔",
     },
     animationCanonNote: "My Three-Body S4: 4D solid hull cutaway (not textbook wireframe tesseract), procedural fbm-ink 2D scroll + glass-crunch WebAudio + Pluto museum vista.",
     cameraPresets: [

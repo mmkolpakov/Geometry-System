@@ -50,7 +50,7 @@ export function HudTopBar({ onEnterXR, onExitXR, onToggleGyro }: StereoXRPopover
   return (
     <header
       data-hud-role="topbar"
-      className="relative flex h-12 min-w-0 items-center justify-between gap-2 sm:h-14"
+      className="relative flex h-12 min-w-0 items-center gap-2 sm:h-14 sm:justify-between"
     >
       {/* Left: Quiet editorial brand + current chapter crumb (brand from sm, crumb from lg) */}
       <div className="hidden min-w-0 items-center gap-3 sm:flex">
@@ -63,7 +63,7 @@ export function HudTopBar({ onEnterXR, onExitXR, onToggleGyro }: StereoXRPopover
         >
           {ui.brand}
         </span>
-        <span className="hidden h-3.5 w-px bg-white/20 lg:inline-block" />
+        <span className="hidden h-3.5 w-px bg-white/10 lg:inline-block" />
         <div className="hidden min-w-0 items-baseline gap-2.5 lg:flex">
           <span className="shrink-0 font-mono-tabular text-[13px] font-medium text-amber-bright">
             {`${currentAct.index} / ${OBSERVATORY_ACTS.length}`}
@@ -74,10 +74,10 @@ export function HudTopBar({ onEnterXR, onExitXR, onToggleGyro }: StereoXRPopover
         </div>
       </div>
 
-      {/* Right (full-width space-between on mobile <640px): Quiet 2026->2030 hairline navigation */}
+      {/* Right: Quiet 2026->2030 hairline navigation with stable mobile spacing */}
       <nav
         aria-label="Observatory navigation"
-        className="pointer-events-auto flex w-full min-w-0 shrink-0 items-center justify-between gap-0.5 sm:w-auto sm:justify-end sm:gap-1.5 lg:gap-3"
+        className="pointer-events-auto flex w-full min-w-0 shrink-0 items-center gap-2 sm:w-auto sm:justify-end sm:gap-1.5 lg:gap-3"
       >
         {/* C1: Tomoko museum 4:5 portrait trigger (no AI circle, no animate-pulse) */}
         <button
@@ -95,20 +95,18 @@ export function HudTopBar({ onEnterXR, onExitXR, onToggleGyro }: StereoXRPopover
           }`}
         >
           <span className="obs-tomoko-frame block h-[26px] w-[21px] shrink-0">
-            <span
-              className="block h-full w-full"
-              style={{
-                backgroundImage: "url(./images/tomoko-atlas.webp)",
-                backgroundSize: "200% 200%",
-                backgroundPosition: "0% 0%",
-              }}
+            <img
+              src="./images/tomoko-avatar.webp"
+              alt=""
+              draggable={false}
+              className="block h-full w-full object-cover object-top"
             />
           </span>
           {/* Name label collapses below 400px so the 360px topbar keeps every control on one row */}
           <span className="max-[400px]:hidden">{tomokoUi.openButton}</span>
         </button>
 
-        <span className="h-3 w-px shrink-0 bg-white/20" />
+        <span className="h-3 w-px shrink-0 bg-white/10" />
 
         {/* C9: Canonical 10-act Saga Map / Table of Contents */}
         <button
@@ -129,7 +127,7 @@ export function HudTopBar({ onEnterXR, onExitXR, onToggleGyro }: StereoXRPopover
           <span className="sm:hidden">{locale === "ru" ? "Главы" : tocLabel}</span>
         </button>
 
-        <span className="h-3 w-px shrink-0 bg-white/20" />
+        <span className="h-3 w-px shrink-0 bg-white/10" />
 
         {/* C3 + C6: Engineering Console drawer (mutually exclusive with Tomoko, hotkey P) */}
         <button
@@ -149,7 +147,7 @@ export function HudTopBar({ onEnterXR, onExitXR, onToggleGyro }: StereoXRPopover
           <span>{consoleLabel}</span>
         </button>
 
-        <span className="hidden h-3 w-px shrink-0 bg-white/20 sm:inline-block" />
+        <span className="hidden h-3 w-px shrink-0 bg-white/10 sm:inline-block" />
 
         {/* C4 + C5: Observatory Lab (7 importers, presets, missions, compare, share, record) */}
         <button
@@ -169,7 +167,7 @@ export function HudTopBar({ onEnterXR, onExitXR, onToggleGyro }: StereoXRPopover
           <span>{labLabel}</span>
         </button>
 
-        <span className="h-3 w-px shrink-0 bg-white/20" />
+        <span className="h-3 w-px shrink-0 bg-white/10" />
 
         {/* C2 + C7 + C8 + C10: Quiet Media / View controls cluster */}
         <div className="flex shrink-0 items-center gap-1">

@@ -80,7 +80,7 @@ export function AudioControls({ compact = false }: { compact?: boolean }) {
             title={audioEnabled ? ui.audioOn : ui.audioOff}
             aria-label={audioEnabled ? ui.audioOn : ui.audioOff}
             aria-pressed={audioEnabled}
-            className={`obs-topbar-btn flex items-center justify-center gap-1 rounded-lg px-1.5 py-1.5 transition sm:px-2 ${
+            className={`obs-topbar-btn flex w-8 shrink-0 items-center justify-center gap-1 rounded-lg px-1.5 py-1.5 transition sm:w-auto sm:px-2 ${
               audioEnabled
                 ? "bg-amber font-semibold text-canvas"
                 : "text-ink-secondary hover:bg-white/10 hover:text-white"

@@ -148,7 +148,7 @@ export function QuietStoryOverlay({
               <span className="min-w-0 break-words">{manifest.kicker[locale]}</span>
             </div>
             <h1
-              className="mb-4 max-w-[21ch] break-words text-[27px] leading-[1.09] tracking-[-0.024em] text-ink-primary sm:mb-6 sm:text-[42px] lg:text-[46px]"
+              className="mb-4 min-h-[84px] max-w-[21ch] break-words text-[24px] leading-[1.09] tracking-[-0.024em] text-ink-primary sm:mb-6 sm:min-h-0 sm:text-[42px] lg:text-[46px]"
               style={{
                 fontVariationSettings: '"wght" 565',
                 textWrap: "balance",
@@ -172,8 +172,8 @@ export function QuietStoryOverlay({
             </button>
           </div>
 
-          <div className="min-w-0 break-words font-mono-tabular text-center text-[11.5px] leading-relaxed text-ink-secondary sm:text-right sm:text-[13px]">
-            <div className="hidden text-ink-primary sm:block">
+          <div className="min-w-0 break-words font-mono-tabular text-center text-[12px] leading-relaxed text-[#cfd6de] sm:text-right sm:text-[13px]">
+            <div className="hidden text-[#cfd6de] sm:block">
               {manifest.entryMetaTop[locale]}
             </div>
             <div>
@@ -202,13 +202,11 @@ export function QuietStoryOverlay({
             title={tomokoUi.name}
             className="obs-tomoko-frame h-[58px] w-[46px] shrink-0 transition hover:border-amber-bright"
           >
-            <span
-              className="block h-full w-full"
-              style={{
-                backgroundImage: "url(./images/tomoko-atlas.webp)",
-                backgroundSize: "200% 200%",
-                backgroundPosition: "0% 0%",
-              }}
+            <img
+              src="./images/tomoko-avatar.webp"
+              alt=""
+              draggable={false}
+              className="block h-full w-full object-cover object-top"
             />
           </button>
           <div className="min-w-0 flex-1">
@@ -231,7 +229,7 @@ export function QuietStoryOverlay({
                   : `▶ ${currentAct.index}`}
               </button>
             </div>
-            <p className="line-clamp-2 text-[13px] leading-[1.42] text-[#dde2e7]">
+            <p className="line-clamp-3 text-[12.5px] leading-snug text-[#dde2e7] sm:line-clamp-2">
               {guide.greeting[locale]}
             </p>
           </div>
@@ -241,24 +239,24 @@ export function QuietStoryOverlay({
 
         {/* Verified physics & metrology readout */}
         <div className="min-w-0 font-mono-tabular">
-          <div className="truncate text-[13.5px] text-amber-bright sm:text-[14.5px]">
+          <div className="whitespace-normal break-words text-[13.5px] leading-snug text-amber-bright sm:text-[14.5px]">
             {manifest.postFormula[locale]}
           </div>
-          <div className="mt-1 truncate text-[12px] text-ink-secondary">
+          <div className="mt-1 whitespace-normal break-words text-[12px] leading-snug text-ink-secondary">
             {manifest.postSub[locale]}
           </div>
         </div>
 
         {/* Signature Director camera switch + Next Chapter */}
-        <div className="flex min-w-0 flex-wrap items-center justify-end gap-2.5">
+        <div className="flex w-full min-w-0 flex-wrap items-center justify-start gap-2.5 sm:w-auto sm:justify-end">
           {manifest.cameraPresets.length > 1 && activePreset && (
             <button
               type="button"
               data-testid="director-camera-preset-button"
               onClick={handleCycleCamera}
-              className="obs-btn-ghost min-w-0 max-w-full"
+              className="obs-btn-ghost h-auto min-w-0 max-w-full whitespace-normal break-words py-2 text-left leading-snug"
             >
-              <span className="min-w-0 truncate">
+              <span className="min-w-0 whitespace-normal break-words leading-snug">
                 {locale === "ru" ? "Ракурс: " : locale === "zh-CN" ? "机位: " : "View: "}
                 {activePreset.label[locale]}
               </span>
@@ -268,9 +266,9 @@ export function QuietStoryOverlay({
             type="button"
             data-testid="quiet-next-chapter-button"
             onClick={() => stepAct(1)}
-            className="obs-btn-ghost min-w-0 max-w-full"
+            className="obs-btn-ghost h-auto min-w-0 max-w-full whitespace-normal break-words py-2 text-left leading-snug"
           >
-            <span className="min-w-0 truncate">
+            <span className="min-w-0 whitespace-normal break-words leading-snug">
               {locale === "ru"
                 ? `Глава ${nextActNum}`
                 : locale === "zh-CN"

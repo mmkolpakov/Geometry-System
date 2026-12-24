@@ -158,7 +158,7 @@ export function TomokoNarratorPanel() {
               </button>
             </div>
           </div>
-          <p className="truncate text-[12.5px] text-ink-secondary">
+          <p className="text-[12.5px] leading-snug text-ink-secondary">
             {currentAct.id === "red-coast"
               ? locale === "ru"
                 ? `Рассказчица, глава ${currentAct.index}`

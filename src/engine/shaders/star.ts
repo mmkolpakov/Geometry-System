@@ -156,8 +156,8 @@ export const STAR_SURFACE_FRAGMENT = /* glsl */ `
     float fineRaw = fbm(pRot * 28.0 - warp * 0.45 - boil * 1.1);
     float intergranular = smoothstep(0.22, 0.78, fineRaw);
     float superGran = warp.x;
-    float conv = mix(0.68, 1.08, granuleDome * 0.56 + superGran * 0.26);
-    conv *= 0.90 + 0.18 * intergranular;
+    float conv = mix(0.56, 1.22, granuleDome * 0.62 + superGran * 0.30);
+    conv *= 0.84 + 0.26 * intergranular;
 
     // NASA SDO/HMI continuum map (6173 A) with true sunspots & pores
     float hmiSample = 0.78;
@@ -183,8 +183,9 @@ export const STAR_SURFACE_FRAGMENT = /* glsl */ `
 
     // Separate physical T_eff from display chromaticity: G/K stars render rich golden-orange without white washout
     float oneMinusMu = 1.0 - mu;
-    float limb = pow(0.22 + 0.78 * mu, 0.64);
-    float granule = mix(0.68, 1.18, granuleDome) * (0.88 + 0.20 * intergranular);
+    // Eddington-style photospheric limb darkening with a stronger amber falloff at the edge.
+    float limb = pow(0.16 + 0.84 * mu, 0.88);
+    float granule = mix(0.54, 1.28, granuleDome) * (0.84 + 0.28 * intergranular);
 
     vec3 spec = clamp(uColor, vec3(0.04), vec3(1.0));
     float solarWarmth = 1.0 - smoothstep(0.93, 0.995, spec.b);
@@ -315,15 +316,16 @@ export const WAVE_SHELL_FRAGMENT = /* glsl */ `
   void main() {
     float ndv = clamp(abs(dot(safeNormalize(vNormal, vec3(0.0, 0.0, 1.0)), safeNormalize(vViewDir, vec3(0.0, 0.0, 1.0)))), 0.0, 1.0);
     // Razor-thin grazing-angle electromagnetic wavefront: keeps interior deep space pitch-black
-    float rim = exp(-9.5 * ndv);
+    float rim = exp(-19.0 * ndv);
     float bandPhase = 68.0 * ndv - uTime * 2.4;
     float bandAa = 1.0 - smoothstep(0.6, 2.4, fwidth(68.0 * ndv));
     float bands = mix(1.0, 0.76 + 0.24 * cos(bandPhase), bandAa);
-    float fresnel = safePow(1.0 - ndv, 4.2);
-    float alpha = (rim * bands * 0.75 + fresnel * 0.35) * uOpacity;
-    if (!gl_FrontFacing) alpha *= 0.35;
+    float fresnel = safePow(1.0 - ndv, 9.0);
+    float alpha = (rim * bands * 0.78 + fresnel * 0.14) * uOpacity;
+    if (!gl_FrontFacing) alpha *= 0.14;
     if (alpha < 0.004) discard;
-    gl_FragColor = vec4(uColor * (1.15 + 1.10 * rim), clamp(alpha, 0.0, 0.92));
+    vec3 causticTint = mix(uColor, vec3(1.18, 0.92, 0.50), rim * 0.65);
+    gl_FragColor = vec4(causticTint * (1.15 + 1.10 * rim), clamp(alpha, 0.0, 0.92));
   }
 `;
 

@@ -210,7 +210,8 @@
     background: rgba(5, 7, 12, 0.86);
   }
 
-  .obs-label {
+  .obs-label,
+  .obs-scene-label {
     position: absolute;
     pointer-events: none;
     user-select: none;
@@ -219,7 +220,7 @@
     font-size: 0.6875rem;
     font-weight: 500;
     line-height: 1.2;
-    max-width: min(200px, 54vw);
+    max-width: min(260px, 72vw);
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;

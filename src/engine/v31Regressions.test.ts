@@ -46,7 +46,7 @@ describe("v31.0.0 Act 03 Citadel Remaster & Act 04 360° Defect Elimination", ()
     expect(dropSrc).toContain("uMoonWorldPos:");
     expect(dropSrc).toContain("uShadowMoonPos:");
     expect(cosmosSrc).toContain("export const DROPLET_MIRROR_FRAGMENT");
-    expect(cosmosSrc).toContain("min(finalCol, vec3(1.10))");
+    expect(cosmosSrc).toContain("min(finalCol, vec3(3.2))");
     expect(cosmosSrc).toContain("float core = safePow(ndv, 1.35);");
   });
 

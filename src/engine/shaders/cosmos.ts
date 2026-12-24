@@ -539,13 +539,29 @@ export const SPHERE_VAULT_4D_FRAGMENT = /* glsl */ `
     vec3 n = safeNormalize(vNormal, vec3(0.0, 0.0, 1.0));
     vec3 v = safeNormalize(vViewDir, vec3(0.0, 0.0, 1.0));
     float ndv = clamp(abs(dot(n, v)), 0.0, 1.0);
-    float fresnel = safePow(1.0 - ndv, 2.2);
+    float fresnel = safePow(1.0 - ndv, 2.8);
     float flow = noise(vLocalPos * 4.2 + vec3(uTime * 0.14, uSliceW * 2.5, -uTime * 0.12));
-    float cutBand = exp(-vLocalPos.y * vLocalPos.y * 28.0) * (0.45 + 0.55 * abs(uSliceW));
-    float opd = (1.0 - ndv) * 6.0 + flow * 3.5 + uSliceW * 2.8;
-    vec3 irid = 0.52 + 0.48 * cos(opd + vec3(0.0, 2.094, 4.188));
-    vec3 col = irid * (0.35 + 1.05 * fresnel) + vec3(1.55, 1.15, 0.45) * cutBand * 0.72;
-    float alpha = (0.12 + 0.65 * fresnel + cutBand * 0.28) * uOpacity;
+    float slice = clamp(uSliceW * 0.5 + 0.5, 0.0, 1.0);
+    float geodesicU = atan(vLocalPos.z, vLocalPos.x) * 4.0 + uTime * 0.06 + slice * 3.0;
+    float geodesicV = asin(clamp(vLocalPos.y, -1.0, 1.0)) * 7.0 - uTime * 0.04;
+    float geodesicLine = 1.0 - smoothstep(
+      0.0,
+      0.16 + fwidth(geodesicU) * 1.4,
+      abs(sin(geodesicU) * sin(geodesicV))
+    );
+    float contourNoise = noise(vLocalPos * 12.0 + vec3(uTime * 0.03, slice * 5.0, -uTime * 0.02));
+    float contourCaustic = geodesicLine * smoothstep(0.34, 0.82, contourNoise);
+    float equatorialW = exp(-vLocalPos.y * vLocalPos.y * 42.0) * (0.55 + 0.45 * abs(uSliceW));
+    vec3 obsidian = vec3(0.004, 0.010, 0.028);
+    vec3 sapphire = vec3(0.025, 0.18, 0.52);
+    vec3 membrane = mix(obsidian, sapphire, smoothstep(0.18, 0.92, fresnel + 0.28 * flow));
+    vec3 iceCyan = vec3(0.34, 0.90, 1.18);
+    vec3 brassGold = vec3(1.42, 0.78, 0.22);
+    vec3 edge = mix(iceCyan, brassGold, smoothstep(0.48, 0.92, slice));
+    vec3 col = membrane * (0.28 + 0.72 * fresnel)
+      + edge * (fresnel * 1.18 + contourCaustic * 0.72)
+      + brassGold * equatorialW * 1.35;
+    float alpha = (0.06 + 0.78 * fresnel + contourCaustic * 0.22 + equatorialW * 0.34) * uOpacity;
     if (alpha < 0.008) discard;
     gl_FragColor = vec4(col, clamp(alpha, 0.0, 0.90));
   }
@@ -1050,17 +1066,34 @@ export const DROPLET_MIRROR_FRAGMENT = /* glsl */ `
     galaxy *= mix(0.85, 2.25, smoothstep(0.005, 0.13, galLum));
     galaxy /= vec3(1.0) + galaxy * 0.22;
 
-    // Liquid-mercury chrome responds to the reflected view, local curvature, and broad planetary/solar bounce (zero painted stripes).
+    // Liquid-mercury chrome responds to the reflected view, local curvature, and broad planetary/solar bounce.
     float curvedLimb = safePow(1.0 - ndv, 1.85);
     vec3 planetDir = safeNormalize(uPlanetPos - vWorldPos, vec3(0.0, -1.0, 0.0));
     float planetBroadBounce = safePow(max(0.0, dot(R, planetDir)), 2.2) * (uPlanetRadius > 0.1 ? 1.0 : 0.0);
     vec3 planetBounceTint = uIsEarth > 0.5 ? vec3(0.16, 0.28, 0.44) : vec3(0.36, 0.26, 0.16);
-    vec3 limbSkyBounce = mix(vec3(0.042, 0.044, 0.048), vec3(0.26, 0.26, 0.28) + skySample * vec3(0.55, 0.52, 0.48), curvedLimb);
+    // A panoramic reflection warped by the hull normal keeps the camera-facing belly liquid and deep.
+    float panoLon = atan(R.z, R.x) + dot(N, vec3(0.0, 0.7, 0.3)) * 0.8;
+    float panoBand = (R.y + 0.18 * sin(panoLon * 2.5 + N.x * 4.0)) * 5.2 + uTime * 0.008;
+    float bandNoise = fbm(vec3(R.xz * 4.2, R.y * 3.0) + N * 2.8);
+    float bandPattern = 0.5 + 0.5 * sin(panoBand + bandNoise * 2.4);
+    vec3 jupiterBand = mix(
+      vec3(0.30, 0.10, 0.035),
+      vec3(1.12, 0.78, 0.38),
+      smoothstep(0.16, 0.84, bandPattern)
+    );
+    jupiterBand = mix(jupiterBand, vec3(0.78, 0.64, 0.45), smoothstep(0.70, 0.96, bandPattern));
+    float cloudBand = smoothstep(0.52, 0.82, fbm(R * 5.6 + N * 3.0));
+    vec3 earthBand = mix(vec3(0.015, 0.08, 0.18), vec3(0.30, 0.78, 1.08), cloudBand);
+    earthBand = mix(earthBand, vec3(0.92, 0.98, 1.05), smoothstep(0.76, 0.94, bandPattern) * cloudBand);
+    vec3 curvedPanorama = mix(jupiterBand, earthBand, step(0.5, uIsEarth));
+    float bellyMask = smoothstep(0.04, 0.82, -N.y + 0.32 * abs(N.z)) * (0.42 + 0.58 * curvedLimb);
+    vec3 spaceReflection = vec3(0.008, 0.010, 0.015);
     float solarWrap = max(0.0, dot(R, sunD));
     float solarSheen = safePow(solarWrap, 10.0);
     float solarRidge = safePow(max(0.0, dot(N, sunD)), 2.4);
     vec3 mercuryBase = vec3(0.018, 0.018, 0.019);
-    mercuryBase += limbSkyBounce * (0.52 + 0.52 * solarRidge);
+    mercuryBase = spaceReflection;
+    mercuryBase += curvedPanorama * bellyMask * (0.52 + 0.52 * solarRidge);
     mercuryBase += planetBounceTint * planetBroadBounce * 0.56;
     mercuryBase += vec3(0.58, 0.57, 0.54) * solarSheen * (0.57 + 0.45 * (1.0 - ndv));
 
@@ -1114,7 +1147,7 @@ export const DROPLET_MIRROR_FRAGMENT = /* glsl */ `
     float sunDisc = 1.0 - smoothstep(sunWidth - px * 0.45, sunWidth + px * 0.45, sunDist);
     float sunEnergy = min(1.0, (sunRadius * sunRadius) / (sunWidth * sunWidth));
     float sunHalo = exp2(-5.4 * sunDist / max(sunWidth, 0.012));
-    vec3 specTint = vec3(1.00, 0.96, 0.90) * (1.08 * sunDisc + 0.12 * sunHalo) * sunEnergy * (1.0 - planetCoverage * 0.72);
+    vec3 specTint = vec3(1.00, 0.96, 0.90) * (2.10 * sunDisc + 0.18 * sunHalo) * sunEnergy * (1.0 - planetCoverage * 0.72);
 
     float fresnel5 = safePow(1.0 - ndv, 5.0);
     float rimPow = safePow(1.0 - ndv, 3.8);
@@ -1122,13 +1155,17 @@ export const DROPLET_MIRROR_FRAGMENT = /* glsl */ `
     vec3 schlickChrome = mix(vec3(0.90, 0.90, 0.90), vec3(1.0), fresnel5);
     vec3 neutralChrome = schlickChrome * (0.046 + 0.52 * rimPow * (0.42 + 0.58 * sunWrap) + 0.48 * fresnel5);
     vec3 warmSunRim = vec3(1.00, 0.94, 0.84) * (0.28 * rimPow * sunWrap * sunWrap);
-    vec3 rimSheen = neutralChrome + warmSunRim;
+    float fresnelRim = safePow(1.0 - ndv, 4.0) * 1.45;
+    float chromeStreak = safePow(max(0.0, dot(reflect(-V, N), sunD)), 120.0);
+    vec3 rimSheen = neutralChrome + warmSunRim
+      + vec3(0.96, 1.0, 1.05) * fresnelRim
+      + vec3(1.18, 1.12, 1.02) * chromeStreak * 2.3;
 
-    // Pure achromatic distortion-lensed liquid-mercury reflection with hue-preserving radiance ceiling <= 1.10
+    // Preserve HDR chrome streaks for the renderer's bloom stage with bounded radiance ceiling.
     vec3 finalCol = refl * mix(vec3(0.92, 0.92, 0.92), vec3(1.0), fresnel5) + rimSheen + specTint;
     float peak = max(finalCol.r, max(finalCol.g, finalCol.b));
-    finalCol *= min(1.0, 1.10 / max(peak, 0.00001));
-    gl_FragColor = vec4(min(finalCol, vec3(1.10)), 1.0);
+    finalCol *= min(1.0, 2.8 / max(peak, 0.00001));
+    gl_FragColor = vec4(min(finalCol, vec3(3.2)), 1.0);
   }
 `;
 
