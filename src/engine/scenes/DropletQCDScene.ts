@@ -48,6 +48,7 @@ const FIRST_STRIKE = 2;
 const LAST_STRIKE = 21;
 const BATTLE_PERIOD = 22;
 const JUPITER_OCCLUSION_RADIUS = 10.5;
+const BATTLE_SUN_POS = new THREE.Vector3(-82, 24, -22);
 
 export class DropletQCDScene implements ISceneController {
   readonly actId = "droplet-qcd" as const;
@@ -186,7 +187,7 @@ export class DropletQCDScene implements ISceneController {
       vertexShader: DROPLET_MIRROR_VERTEX,
       fragmentShader: DROPLET_MIRROR_FRAGMENT,
       uniforms: {
-        uSunDir: { value: new THREE.Vector3(-60, 45, 35).normalize() },
+        uSunDir: { value: BATTLE_SUN_POS.clone().normalize() },
         uPlanetPos: { value: new THREE.Vector3(6.4, -9.8, -19.5) },
         uPlanetRadius: { value: 10.5 },
         uPlanetMap: { value: this.jupTex },
@@ -265,7 +266,7 @@ export class DropletQCDScene implements ISceneController {
         fragmentShader: PLANET_BESPOKE_FRAGMENT,
         uniforms: {
           uMap: { value: this.jupTex },
-          uSunWorldPos: { value: new THREE.Vector3(-60, 45, 35) },
+          uSunWorldPos: { value: BATTLE_SUN_POS.clone() },
           uSunRadius: { value: 0 },
           uShadowMoonPos: { value: new THREE.Vector3() },
           uShadowMoonRadius: { value: 0 },
@@ -282,16 +283,16 @@ export class DropletQCDScene implements ISceneController {
       new THREE.Mesh(
         new THREE.SphereGeometry(10.8, 48, 32),
         createAtmosphereRimMaterial(
-          new THREE.Color(0.42, 0.62, 0.92),
-          0.54,
-          new THREE.Vector3(-60, 45, 35),
+          new THREE.Color(0.76, 0.68, 0.56),
+          0.28,
+          BATTLE_SUN_POS.clone(),
         ),
       ),
     );
     this.exteriorGroup.add(this.jupiterLimb);
 
     // Solar System Continuity Backdrop: Sun along key light, 4 Galilean Moons, distant Saturn & faint ecliptic arc
-    const sunDir = new THREE.Vector3(-60, 45, 35).normalize();
+    const sunDir = BATTLE_SUN_POS.clone().normalize();
     this.distantSun = new THREE.Group();
     this.distantSun.position.copy(sunDir).multiplyScalar(320);
     const sunCore = new THREE.Mesh(assets.sphereMed, ctx.createStarMaterial(ASTRO.SOLAR_TEFF_K));
@@ -761,7 +762,7 @@ export class DropletQCDScene implements ISceneController {
     this.exteriorGroup.add(this.battleBeams);
 
     const sunRim = new THREE.DirectionalLight("#fff3dc", 3.15);
-    sunRim.position.set(-60, 45, 35);
+    sunRim.position.copy(BATTLE_SUN_POS.clone().normalize().multiplyScalar(60));
     const orbitStarFill = new THREE.DirectionalLight("#b9d4ff", 1.15);
     orbitStarFill.position.set(45, -18, -35);
     const jupiterBounceRim = new THREE.DirectionalLight("#f2c185", 1.55);

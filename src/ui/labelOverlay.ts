@@ -160,6 +160,7 @@ export function renderScreenLabels(
   for (let idx = 0; idx < sortedLabels.length; idx++) {
     const lbl = sortedLabels[idx];
     if (!lbl.visible) continue;
+    if (lbl.x < -12 || lbl.x > vw + 12) continue;
     if (candidates.length >= maxVisible) break;
     if (
       inspectorRight > 0 &&

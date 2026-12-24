@@ -184,7 +184,7 @@ export const STAR_SURFACE_FRAGMENT = /* glsl */ `
     // Separate physical T_eff from display chromaticity: G/K stars render rich golden-orange without white washout
     float oneMinusMu = 1.0 - mu;
     // Eddington-style photospheric limb darkening with a stronger amber falloff at the edge.
-    float limb = pow(0.16 + 0.84 * mu, 0.88);
+    float limb = pow(0.10 + 0.90 * mu, 1.05);
     float granule = mix(0.54, 1.28, granuleDome) * (0.84 + 0.28 * intergranular);
 
     vec3 spec = clamp(uColor, vec3(0.04), vec3(1.0));
@@ -192,12 +192,12 @@ export const STAR_SURFACE_FRAGMENT = /* glsl */ `
     vec3 warmLane = vec3(0.58, 0.20, 0.035);
     vec3 warmMid = vec3(1.02, 0.52, 0.11);
     vec3 warmGran = vec3(1.26, 0.78, 0.24);
-    vec3 warmPeak = vec3(1.52, 1.14, 0.52);
-    vec3 warmLimb = vec3(1.18, 0.38, 0.055);
+    vec3 warmPeak = vec3(1.68, 1.32, 0.74);
+    vec3 warmLimb = vec3(0.95, 0.28, 0.03);
 
     vec3 solarDisk = mix(warmMid, warmGran, smoothstep(0.28, 0.82, granuleDome));
     solarDisk = mix(solarDisk, warmPeak, smoothstep(0.76, 1.0, granuleDome) * 0.68 * mu);
-    solarDisk = mix(warmLimb, solarDisk, smoothstep(0.05, 0.72, mu));
+    solarDisk = mix(warmLimb, solarDisk, smoothstep(0.65, 0.95, mu));
 
     vec3 hotDisk = mix(pow(spec, vec3(0.90, 1.25, 1.70)), spec * 1.18, smoothstep(0.08, 0.82, mu));
     vec3 laneCol = mix(pow(spec, vec3(0.95, 1.38, 1.95)) * 0.68, warmLane, solarWarmth);
@@ -212,9 +212,9 @@ export const STAR_SURFACE_FRAGMENT = /* glsl */ `
     col += facCol * faculae * smoothstep(0.08, 0.62, mu);
 
     // Fiery deep-orange chromospheric limb rim (drives subtle golden bloom without bleaching disk)
-    float rim = pow(oneMinusMu, 2.8);
+    float rim = pow(oneMinusMu, 5.2);
     vec3 chromo = mix(spec * 1.65, vec3(1.55, 0.36, 0.03), solarWarmth);
-    col += chromo * rim * 0.72;
+    col += chromo * rim * 0.16;
 
     // Core-outward relativistic photoid disruption cracks (>50,000 K X-ray/UV breakout)
     if (uRupture > 0.001) {

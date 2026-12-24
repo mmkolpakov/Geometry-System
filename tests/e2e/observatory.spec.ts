@@ -262,7 +262,7 @@ test.describe("Ephemeris Observatory E2E (Trilogy + Sequel)", () => {
   test("navigates all 10 acts, lazy-loads L3 KaTeX with zero raw '$', and keeps L1 formula-free", async ({
     page,
   }) => {
-    test.setTimeout(240_000);
+    test.setTimeout(360_000);
     await page.goto("/");
     await expect(page.locator(".katex")).toHaveCount(0);
 

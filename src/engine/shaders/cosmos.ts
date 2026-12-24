@@ -1025,6 +1025,10 @@ export const DROPLET_MIRROR_FRAGMENT = /* glsl */ `
     vec3 R = safeNormalize(reflect(-V, N), N);
     float ndv = clamp(dot(N, V), 0.0, 1.0);
     vec3 sunD = safeNormalize(uSunDir, vec3(-0.7, 0.5, 0.4));
+    vec3 H = safeNormalize(V + sunD, N);
+    float chromeHighlight = safePow(max(0.0, dot(N, H)), 56.0) * 0.85
+      + safePow(max(0.0, dot(N, H)), 240.0) * 1.95;
+    vec3 convexChrome = vec3(1.0, 0.98, 0.94) * chromeHighlight;
     float px = max(length(fwidth(R)) * 0.7071, 0.00001);
 
     // 1. Uniform-control-flow Milky Way & Planet texture fetches (eliminates 2x2 quad GPU mipmap seam shimmer!)
@@ -1068,6 +1072,13 @@ export const DROPLET_MIRROR_FRAGMENT = /* glsl */ `
 
     // Liquid-mercury chrome responds to the reflected view, local curvature, and broad planetary/solar bounce.
     float curvedLimb = safePow(1.0 - ndv, 1.85);
+    float horizonContrast = smoothstep(-0.08, 0.14, R.y);
+    vec3 studioHorizon = mix(
+      vec3(0.96, 0.84, 0.64),
+      vec3(0.008, 0.010, 0.015),
+      horizonContrast
+    );
+    float curvedFresnel = 0.35 + 0.65 * curvedLimb;
     vec3 planetDir = safeNormalize(uPlanetPos - vWorldPos, vec3(0.0, -1.0, 0.0));
     float planetBroadBounce = safePow(max(0.0, dot(R, planetDir)), 2.2) * (uPlanetRadius > 0.1 ? 1.0 : 0.0);
     vec3 planetBounceTint = uIsEarth > 0.5 ? vec3(0.16, 0.28, 0.44) : vec3(0.36, 0.26, 0.16);
@@ -1093,6 +1104,7 @@ export const DROPLET_MIRROR_FRAGMENT = /* glsl */ `
     float solarRidge = safePow(max(0.0, dot(N, sunD)), 2.4);
     vec3 mercuryBase = vec3(0.018, 0.018, 0.019);
     mercuryBase = spaceReflection;
+    mercuryBase += studioHorizon * curvedFresnel * (0.36 + 0.64 * bellyMask);
     mercuryBase += curvedPanorama * bellyMask * (0.52 + 0.52 * solarRidge);
     mercuryBase += planetBounceTint * planetBroadBounce * 0.56;
     mercuryBase += vec3(0.58, 0.57, 0.54) * solarSheen * (0.57 + 0.45 * (1.0 - ndv));
@@ -1162,7 +1174,8 @@ export const DROPLET_MIRROR_FRAGMENT = /* glsl */ `
       + vec3(1.18, 1.12, 1.02) * chromeStreak * 2.3;
 
     // Preserve HDR chrome streaks for the renderer's bloom stage with bounded radiance ceiling.
-    vec3 finalCol = refl * mix(vec3(0.92, 0.92, 0.92), vec3(1.0), fresnel5) + rimSheen + specTint;
+    vec3 finalCol = refl * mix(vec3(0.92, 0.92, 0.92), vec3(1.0), fresnel5)
+      + rimSheen + specTint + convexChrome;
     float peak = max(finalCol.r, max(finalCol.g, finalCol.b));
     finalCol *= min(1.0, 2.8 / max(peak, 0.00001));
     gl_FragColor = vec4(min(finalCol, vec3(3.2)), 1.0);
