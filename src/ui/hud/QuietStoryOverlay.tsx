@@ -260,7 +260,7 @@ export function QuietStoryOverlay({
                   : `▶ ${currentAct.index}`}
               </button>
             </div>
-            <p className="line-clamp-3 text-[12.5px] leading-snug text-[#dde2e7] sm:line-clamp-2">
+            <p className="line-clamp-3 text-[12.5px] leading-snug text-[#dde2e7] sm:line-clamp-2 lg:line-clamp-none">
               {guide.greeting[locale]}
             </p>
           </div>

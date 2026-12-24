@@ -79,7 +79,7 @@ export function HudInspector({
           {SCENE_CONTRACTS[currentAct.id]?.storyBeats.length ? (
             <div
               data-testid="quick-story-beats"
-              className="mt-1.5 flex flex-nowrap gap-1 overflow-x-auto pb-0.5 sm:flex-wrap sm:overflow-visible"
+              className="mt-1.5 flex flex-nowrap gap-1 overflow-x-auto pb-0.5 max-sm:pr-6 max-sm:[mask-image:linear-gradient(to_right,black_calc(100%_-_24px),transparent)] sm:flex-wrap sm:overflow-visible"
             >
               {SCENE_CONTRACTS[currentAct.id].storyBeats.map((beat) => (
                 <button
@@ -127,7 +127,7 @@ export function HudInspector({
       <div
         id="hud-panel-controls"
         data-hud-section="controls"
-        className="obs-controls obs-scroll mt-2.5 min-h-0 flex-1 overflow-y-auto overscroll-contain border-t border-white/10 pt-2.5 pr-1"
+        className="obs-controls obs-scroll mt-2.5 min-h-0 flex-initial md:flex-1 overflow-y-auto overscroll-contain border-t border-white/10 pt-2.5 pr-1"
       >
         <div className="mb-2 flex items-center justify-between gap-2 text-[11px] font-semibold tracking-wider uppercase text-ink-muted">
           <span>{ui.controlsSectionTitle}</span>
@@ -141,7 +141,7 @@ export function HudInspector({
         />
       </div>
 
-      <div className="mt-2 flex shrink-0 justify-end border-t border-white/10 pt-2">
+      <div className="mt-1.5 pt-1.5 flex shrink-0 justify-end border-t border-white/10">
         <button
           type="button"
           data-testid="hud-expand-button"

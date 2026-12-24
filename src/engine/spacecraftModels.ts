@@ -7,7 +7,7 @@
 
 import * as THREE from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
-import { mulberry32 } from "../domain/random";
+import { hashIndex, mulberry32 } from "../domain/random";
 import type { EngineContext } from "./types";
 import { createMetalMaterial, tagObjectTree } from "./modelUtils";
 import { PALETTE } from "./palette";
@@ -289,17 +289,31 @@ interface SweepTarget {
   waypoint: number;
 }
 
-// Orthogonal file and rank steps. The plane itself clears Jupiter, so no
-// per-ship height corrections can bend a firing line out of alignment.
-const fileStep = new THREE.Vector3(1, 0.23, 0);
-const rankStep = new THREE.Vector3(-0.23 * 0.31, 0.31, -1).multiplyScalar(1.22);
 const files = 20;
 const ranks = 26;
 
 function orbitalPoint(file: number, rank: number): THREE.Vector3 {
-  return new THREE.Vector3(1.8, 2.22, -12)
-    .addScaledVector(fileStep, file - (files - 1) / 2)
-    .addScaledVector(rankStep, rank);
+  const fileT = (file - (files - 1) * 0.5) / ((files - 1) * 0.5);
+  const tier = rank / (ranks - 1);
+  const tierArch = Math.sin(tier * Math.PI);
+  const crescentArch = 1.0 - fileT * fileT;
+  const edgeWeight = Math.abs(fileT) * Math.abs(fileT);
+  const slot = file + rank * files;
+  const featherAngle = hashIndex(slot, 72) * Math.PI * 2;
+  const featherRadius = hashIndex(slot, 71);
+  const feather = (0.08 + 0.48 * edgeWeight) * (0.52 + featherRadius * 0.48);
+  const radialX = Math.cos(featherAngle) * feather;
+  const radialY = Math.sin(featherAngle) * feather * 0.72;
+  const rankStep = rank * 0.31 * 1.22;
+  const baseX = 1.8 + file - (files - 1) * 0.5;
+  const baseY = 2.22 + rankStep + fileT * 2.18;
+  const baseZ = -12 - rank * 1.22;
+
+  return new THREE.Vector3(
+    baseX + fileT * 0.48 * (0.35 + 0.65 * crescentArch) + radialX,
+    baseY + crescentArch * 0.65 + radialY + tierArch * 0.22,
+    baseZ + fileT * (0.58 + 0.95 * tierArch) + (tierArch - 0.5) * 0.42,
+  );
 }
 
 /** Each target is an exact arc vertex, including collinear interior hulls. */

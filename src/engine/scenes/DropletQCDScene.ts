@@ -48,7 +48,7 @@ const FIRST_STRIKE = 2;
 const LAST_STRIKE = 21;
 const BATTLE_PERIOD = 22;
 const JUPITER_OCCLUSION_RADIUS = 10.5;
-const BATTLE_SUN_POS = new THREE.Vector3(-82, 24, -22);
+const BATTLE_SUN_POS = new THREE.Vector3(-72, 20, -58);
 
 export class DropletQCDScene implements ISceneController {
   readonly actId = "droplet-qcd" as const;
@@ -860,7 +860,7 @@ export class DropletQCDScene implements ISceneController {
         );
         pool.quats[i].multiply(new THREE.Quaternion().setFromEuler(jitterRotation));
 
-        const depthFade = THREE.MathUtils.clamp(1.0 - rankBend * 0.014, 0.56, 1.0);
+        const depthFade = THREE.MathUtils.clamp(1.0 - rankBend * 0.017, 0.50, 1.0);
         const color = this.tmpHullColor.fromArray(pool.colors, i * 3).multiplyScalar(depthFade);
         pool.colors[i * 3] = color.r;
         pool.colors[i * 3 + 1] = color.g;

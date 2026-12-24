@@ -43,6 +43,37 @@ import {
   type TargetEntry,
 } from "./solar/solarConfig";
 
+const SECONDARY_ORBIT_TARGET_IDS = new Set([
+  "moon",
+  "phobos",
+  "deimos",
+  "io",
+  "europa",
+  "ganymede",
+  "callisto",
+  "enceladus",
+  "rhea",
+  "titan",
+  "iapetus",
+  "titania",
+  "oberon",
+  "triton",
+  "charon",
+  "iss",
+  "tiangong",
+  "arktika-m1",
+  "jwst",
+  "hubble",
+  "juno",
+  "tesla-roadster",
+  "europa-clipper",
+  "parker",
+  "voyager-1",
+  "voyager-2",
+  "new-horizons",
+  "cassini",
+]);
+
 export class SolarSystemScene implements ISceneController {
   readonly actId = "red-coast" as const;
   readonly group = new THREE.Group();
@@ -84,6 +115,7 @@ export class SolarSystemScene implements ISceneController {
   private lastShowOrbits = true;
   private lastShowSecondaryOrbits = true;
   private lastShowCometOrbits = true;
+  private lastNearPlanetOrbits = false;
 
   private readonly tmpPos = new THREE.Vector3();
   private readonly tmpCam = new THREE.Vector3();
@@ -167,6 +199,14 @@ export class SolarSystemScene implements ISceneController {
       : this.exoRenderer.targets;
   }
 
+  private shouldShowSecondaryOrbits(state: ObservatoryState): boolean {
+    return (
+      state.solarFramePreset === "earth" ||
+      this.lastNearPlanetOrbits ||
+      SECONDARY_ORBIT_TARGET_IDS.has(state.selectedSolarBody)
+    );
+  }
+
   /** O(1) per-frame hot-swap check: rebuilds exoplanet renderer only when active preset, custom bundle, or configRevision changes. */
   private syncActiveStarSystem(state: ObservatoryState): boolean {
     if (
@@ -204,7 +244,10 @@ export class SolarSystemScene implements ISceneController {
     }
 
     const effectiveOrbits = state.showSolarOrbits && !state.presentationMode;
-    const showSecondary = effectiveOrbits && !state.hudCollapsed;
+    const showSecondary =
+      effectiveOrbits &&
+      !state.hudCollapsed &&
+      this.shouldShowSecondaryOrbits(state);
     const showComets = effectiveOrbits && state.selectedSolarBody.startsWith("comet-");
     this.lastShowOrbits = effectiveOrbits;
     this.lastShowSecondaryOrbits = showSecondary;
@@ -281,13 +324,24 @@ export class SolarSystemScene implements ISceneController {
 
   onEnter(ctx: EngineContext, state: ObservatoryState): void {
     this.applyCameraScaleLimits(ctx, state.solarPhysicalScale);
+    this.lastNearPlanetOrbits = false;
+    this.syncActiveStarSystem(state);
+    const selectedEntry = this.getActiveTargets().get(state.selectedSolarBody);
+    if (selectedEntry) {
+      selectedEntry.object.updateWorldMatrix(true, false);
+      selectedEntry.object.getWorldPosition(this.tmpPos);
+      this.lastNearPlanetOrbits =
+        ctx.getCameraPosition(this.tmpCam).distanceTo(this.tmpPos) < 5.5;
+    }
     const effectiveOrbits = state.showSolarOrbits && !state.presentationMode;
-    const showSecondary = effectiveOrbits && !state.hudCollapsed;
+    const showSecondary =
+      effectiveOrbits &&
+      !state.hudCollapsed &&
+      this.shouldShowSecondaryOrbits(state);
     const showComets = effectiveOrbits && state.selectedSolarBody.startsWith("comet-");
     this.lastShowOrbits = effectiveOrbits;
     this.lastShowSecondaryOrbits = showSecondary;
     this.lastShowCometOrbits = showComets;
-    this.syncActiveStarSystem(state);
     this.planets.setOrbitsVisible(effectiveOrbits, showSecondary, showComets);
     this.satellites.setOrbitsVisible(showSecondary);
     this.exoRenderer?.setOrbitsVisible(effectiveOrbits);
@@ -526,8 +580,20 @@ export class SolarSystemScene implements ISceneController {
 
     const solarYears = this.isCanonicalSolar ? this.localSolarYears : this.localExoYears;
     const physical = state.solarPhysicalScale;
+    const activeTargets = this.getActiveTargets();
+    const selectedEntry = activeTargets.get(state.selectedSolarBody);
+    let prevCamDist = Number.POSITIVE_INFINITY;
+    if (selectedEntry) {
+      selectedEntry.object.updateWorldMatrix(true, false);
+      selectedEntry.object.getWorldPosition(this.tmpPos);
+      prevCamDist = ctx.getCameraPosition(this.tmpCam).distanceTo(this.tmpPos);
+    }
+    this.lastNearPlanetOrbits = prevCamDist < 5.5;
     const effectiveOrbits = state.showSolarOrbits && !state.presentationMode;
-    const showSecondary = effectiveOrbits && !state.hudCollapsed;
+    const showSecondary =
+      effectiveOrbits &&
+      !state.hudCollapsed &&
+      this.shouldShowSecondaryOrbits(state);
     const showComets = effectiveOrbits && state.selectedSolarBody.startsWith("comet-");
     if (
       effectiveOrbits !== this.lastShowOrbits ||
@@ -541,16 +607,9 @@ export class SolarSystemScene implements ISceneController {
       this.satellites.setOrbitsVisible(showSecondary);
       this.exoRenderer?.setOrbitsVisible(effectiveOrbits);
     }
-    const activeTargets = this.getActiveTargets();
     const scaleChanged = physical !== this.lastPhysical;
-    let prevCamDist = Number.POSITIVE_INFINITY;
     if (scaleChanged) {
-      const entry = activeTargets.get(state.selectedSolarBody);
-      if (entry) {
-        entry.object.updateWorldMatrix(true, false);
-        entry.object.getWorldPosition(this.tmpPos);
-        prevCamDist = ctx.getCameraPosition(this.tmpCam).distanceTo(this.tmpPos);
-      }
+      selectedEntry?.object.updateWorldMatrix(true, false);
     }
     if (scaleChanged) {
       this.lastPhysical = physical;

@@ -2119,7 +2119,7 @@ export class PocketUniverseScene implements ISceneController {
 
     if (isPortal) {
       this.ecoGroup.getWorldPosition(this.ecoWorldPos);
-      this.ecoWorldPos.x += 0.14;
+      this.ecoWorldPos.x += 0.32;
       this.ecoWorldPos.y += 0.32;
       const ptEco = ctx.projectToScreen(this.ecoWorldPos);
       labelsOut.push({
