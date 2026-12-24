@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { OBSERVATORY_ACTS } from "./content/acts";
 import { UI_STRINGS } from "./content/uiStrings";
 import { cosmicAudio, type PulseSoundKind } from "./engine/cosmicAudio";
@@ -28,11 +28,50 @@ export default function App() {
   const labelLayerRef = useRef<HTMLDivElement | null>(null);
   const engineRef = useRef<ObservatoryEngine | null>(null);
   const [webglUnavailable, setWebglUnavailable] = useState(false);
+  const [cutCurtainPhase, setCutCurtainPhase] = useState<"idle" | "flash" | "fade">("idle");
+  const prevActRef = useRef(useObservatoryStore.getState().act);
 
   const locale = useObservatoryStore((s) => s.locale);
   const act = useObservatoryStore((s) => s.act);
   const testMode = useObservatoryStore((s) => s.testMode);
   const physics = usePhysicsWorker();
+
+  // Gate P5: synchronous pre-paint 260ms warm-obsidian cinema cut curtain on cross-act switches
+  // (bypassed & cleared immediately under testMode or prefers-reduced-motion; zero stuck states).
+  useLayoutEffect(() => {
+    if (testMode) {
+      prevActRef.current = act;
+      setCutCurtainPhase("idle");
+      return;
+    }
+    if (prevActRef.current === act) return;
+    prevActRef.current = act;
+    const reduced =
+      typeof window !== "undefined" &&
+      typeof window.matchMedia === "function" &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (reduced) {
+      setCutCurtainPhase("idle");
+      return;
+    }
+    setCutCurtainPhase("flash");
+    let raf2 = 0;
+    let timer: number | null = null;
+    const raf1 = window.requestAnimationFrame(() => {
+      raf2 = window.requestAnimationFrame(() => {
+        setCutCurtainPhase("fade");
+        timer = window.setTimeout(() => {
+          timer = null;
+          setCutCurtainPhase("idle");
+        }, 260);
+      });
+    });
+    return () => {
+      window.cancelAnimationFrame(raf1);
+      if (raf2) window.cancelAnimationFrame(raf2);
+      if (timer !== null) window.clearTimeout(timer);
+    };
+  }, [act, testMode]);
 
   // Deterministic runs never show the onboarding tour, even when storage is stale.
   useEffect(() => {
@@ -347,6 +386,22 @@ export default function App() {
         aria-hidden="true"
         className="pointer-events-none fixed inset-0 z-10 overflow-hidden"
       />
+
+      {cutCurtainPhase !== "idle" && (
+        <div
+          data-testid="act-transition-curtain"
+          aria-hidden="true"
+          className="pointer-events-none fixed inset-0 z-20"
+          style={{
+            backgroundColor: "#05070d",
+            opacity: cutCurtainPhase === "flash" ? 0.82 : 0,
+            transition:
+              cutCurtainPhase === "fade"
+                ? "opacity 240ms cubic-bezier(0.22, 1, 0.36, 1)"
+                : "none",
+          }}
+        />
+      )}
 
       {webglUnavailable && (
         <div className="pointer-events-none fixed inset-0 z-10 flex items-center justify-center p-6">

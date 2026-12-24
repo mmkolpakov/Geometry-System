@@ -618,6 +618,21 @@ export class RedemptionCCCScene implements ISceneController {
     return getActEnvironmentBase("redemption-time");
   }
 
+  onEnter(_ctx: EngineContext, state: ObservatoryState): void {
+    const view = state.act10View;
+    this.cyGroup.visible = view === "calabi-yau";
+    this.compactGroup.visible = view === "compactification";
+    this.cccHourglassGroup.visible = view === "ccc-aeons";
+    this.planetBlueGroup.visible = view === "calabi-yau";
+    this.cosmicWebAngle = 0;
+    this.cosmicWebPoints.rotation.y = 0;
+    this.cccUniformTime.value = 0;
+    this.lastAlpha = -1;
+    for (const pivot of this.aeonPivots) {
+      pivot.rotation.y = 0;
+    }
+  }
+
   private updateCalabiYauInPlace(alpha: number): void {
     const sGeo = this.cyMesh.geometry;
     const sPos = sGeo.attributes.position as THREE.BufferAttribute;

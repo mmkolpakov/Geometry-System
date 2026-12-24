@@ -310,6 +310,13 @@ export class TripleSunsScene implements ISceneController {
     return getActEnvironmentBase("three-suns");
   }
 
+  onEnter(_ctx: EngineContext, state: ObservatoryState): void {
+    this.resetTrails();
+    this.lastTriplePreset = state.triplePreset;
+    this.lastTriplePerturbation = state.perturbationVx;
+    this.lastTripleSimTime = getLiveSimFrame(state.sim).time;
+  }
+
   private resetTrails(): void {
     for (const t of this.tripleTrails) {
       t.count = 0;

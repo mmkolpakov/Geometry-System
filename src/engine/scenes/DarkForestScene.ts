@@ -344,6 +344,32 @@ export class DarkForestScene implements ISceneController {
     return getActEnvironmentBase("dark-forest");
   }
 
+  onEnter(ctx: EngineContext, state: ObservatoryState): void {
+    this.syncLandmarks(state.landmarks, ctx);
+    const showRadio = state.radioYear > 1936;
+    this.radioSphereMesh.visible = showRadio;
+    this.radioEquatorRing.visible = showRadio;
+    if (showRadio) {
+      const r = state.radioYear - 1936;
+      this.radioSphereMesh.scale.setScalar(r);
+      this.radioEquatorRing.scale.setScalar(r);
+    }
+    const redCoastRadius = state.radioYear - 1971;
+    const showRedCoast = redCoastRadius > 0.25;
+    this.redCoastSphereMesh.visible = showRedCoast;
+    this.redCoastEquatorRing.visible = showRedCoast;
+    if (showRedCoast) {
+      this.redCoastSphereMesh.scale.setScalar(redCoastRadius);
+      this.redCoastEquatorRing.scale.setScalar(redCoastRadius);
+    }
+    this.spellBeamLine.visible = false;
+    this.spellPulseSprite.visible = false;
+    this.spellRemnantGroup.visible = false;
+    this.spellRemnantGroup.rotation.z = 0;
+    this.bh21BeaconGroup.visible = false;
+    this.dx3906BeaconGroup.visible = false;
+  }
+
   onGaiaLoaded(points: THREE.Points): void {
     this.attachGaiaPoints(points);
   }

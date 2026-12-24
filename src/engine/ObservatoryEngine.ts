@@ -68,7 +68,7 @@ const MAX_DPR = 1.5;
 const PASSIVE_LISTENER: AddEventListenerOptions = { passive: true };
 /** removeEventListener only honours `capture`; this matches the passive registrations above. */
 const PASSIVE_REMOVE: EventListenerOptions = { capture: false };
-const APP_VERSION = "36.33.0";
+const APP_VERSION = "36.34.0";
 const MAX_RENDER_PIXELS_HW = 2_600_000;
 const MAX_RENDER_PIXELS_SW = 1_200_000;
 const FRAME_RING_LEN = 60;
@@ -183,6 +183,7 @@ export class ObservatoryEngine {
 
   private controllers = new Map<ActId, ISceneController>();
   private actLastUsedTick = new Map<ActId, number>();
+  private actActivationSeq = 0;
   private actUseCounter = 0;
   private loadingActs = new Map<ActId, Promise<ISceneController>>();
   private preloadTimer: number | null = null;
@@ -1055,7 +1056,7 @@ export class ObservatoryEngine {
   private applyActiveEnvironment(
     act: ActId,
     active: ISceneController,
-    instantCamera: boolean,
+    isInitial: boolean,
   ): void {
     this.actLastUsedTick.set(act, ++this.actUseCounter);
     for (const [id, ctrl] of this.controllers.entries()) {
@@ -1065,8 +1066,12 @@ export class ObservatoryEngine {
     const state = useObservatoryStore.getState();
     this.applyEnvironmentOnly(act, active, state);
 
-    this.cameraRig.applyPreset(this.resolveActiveCameraPreset(act, active, state), instantCamera);
+    // Gate P5 (Transition Isolation): always hard-snap camera between unrelated acts
+    // under the screen-space cross-dissolve curtain instead of lerping through foreign geometry,
+    // including any scenario-specific framing requested inside onEnter().
+    this.cameraRig.applyPreset(this.resolveActiveCameraPreset(act, active, state), true);
     active.onEnter?.(this.ctx, state);
+    this.cameraRig.snapPendingTransition(active, state);
     this.evictStaleScenes(act);
     const mem = this.renderer.info.memory;
     this.actEnterGeometries = mem.geometries;
@@ -1074,29 +1079,31 @@ export class ObservatoryEngine {
     runtimeTrace.emit({
       kind: "act:enter",
       act,
-      label: instantCamera ? "initial" : "switch",
+      label: isInitial ? "initial" : "switch",
       ok: true,
       detail: `profile=${this.activeProfileSource},geo=${mem.geometries},tex=${mem.textures}`,
     });
     this.scheduleNeighborPreload(act);
   }
 
-  private activateAct(act: ActId, instantCamera: boolean): void {
+  private activateAct(act: ActId, isInitial: boolean): void {
+    const seq = ++this.actActivationSeq;
     const cached = this.controllers.get(act) ?? createStartupController(act, this.ctx);
     if (cached) {
       const active = this.registerController(act, cached);
-      this.applyActiveEnvironment(act, active, instantCamera);
+      this.applyActiveEnvironment(act, active, isInitial);
       return;
     }
 
     // Keep currently visible act rendered until incoming lazy scene resolves (prevents black-screen flashes on switch)
     void this.preloadAct(act)
       .then((loaded) => {
-        if (!this.disposed && this.lastAct === act) {
-          this.applyActiveEnvironment(act, loaded, instantCamera);
+        if (!this.disposed && this.lastAct === act && this.actActivationSeq === seq) {
+          this.applyActiveEnvironment(act, loaded, isInitial);
         }
       })
       .catch((err) => {
+        if (this.disposed || this.actActivationSeq !== seq) return;
         console.warn(`[Ephemeris] Failed to load act "${act}":`, err);
         // Recover from stale hashed JS chunks after a live deploy instead of leaving a black screen
         const msg = err instanceof Error ? err.message : String(err);

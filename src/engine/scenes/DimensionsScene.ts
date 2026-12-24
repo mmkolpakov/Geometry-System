@@ -904,6 +904,15 @@ export class DimensionsScene implements ISceneController {
     return getActEnvironmentBase("dimensions");
   }
 
+  onEnter(_ctx: EngineContext, state: ObservatoryState): void {
+    this.slice4DGroup.visible = state.dimMode === "slice4d";
+    this.flatten2DGroup.visible = state.dimMode === "flatten2d";
+    this.autoRotPhase = 0;
+    this.localFlatten = state.flattenProgress;
+    this.lastStoreFlatten = state.flattenProgress;
+    this.lastSliceCacheKey = "";
+  }
+
   update(
     dt: number,
     elapsed: number,

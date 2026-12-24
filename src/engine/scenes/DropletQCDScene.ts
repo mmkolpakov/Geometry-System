@@ -1078,6 +1078,9 @@ export class DropletQCDScene implements ISceneController {
     ) {
       this.dropletGroup.scale.setScalar(0.42);
       this.dropletGroup.position.copy(this.attackWaypoints[0]);
+    } else if (state.dropletView === "exterior" && state.dropletScenario === "swordholder") {
+      this.dropletGroup.scale.setScalar(0.42);
+      this.dropletGroup.position.set(0, 0, 0);
     } else if (state.dropletView === "exterior" && state.dropletScenario === "inspect") {
       this.dropletGroup.scale.setScalar(1.0);
       this.dropletGroup.position.set(0, 0, 0);

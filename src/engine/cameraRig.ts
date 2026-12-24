@@ -102,6 +102,12 @@ export class ObservatoryCameraRig {
   }
 
   applyPreset(cam: CameraPreset, instant: boolean): void {
+    if (this.fovSyncTimer !== null) {
+      window.clearTimeout(this.fovSyncTimer);
+      this.fovSyncTimer = null;
+    }
+    this.pinchStartDist = 0;
+    this.controls.enableRotate = true;
     this.zoomMode = cam.zoomMode ?? "distance";
     this.baseFov = cam.fov ?? 44;
     this.minFov = cam.minFov ?? 14;
@@ -393,10 +399,12 @@ export class ObservatoryCameraRig {
   };
 
   private onTouchEnd = (e: TouchEvent): void => {
-    if (e.touches.length < 2) {
+    if (e.touches.length < 2 && this.pinchStartDist > 0) {
       this.pinchStartDist = 0;
       this.controls.enableRotate = true;
-      this.controls.enablePan = this.activeEnablePan;
+      if (!this.transitioningCamera) {
+        this.controls.enablePan = this.activeEnablePan;
+      }
     }
   };
 
