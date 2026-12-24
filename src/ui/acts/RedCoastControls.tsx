@@ -16,6 +16,7 @@ import {
   PLANET_MOON_COUNTS_2026,
   propagateDeepSpaceProbe,
   solarDate,
+  solarYearsForCalendarYear,
   SYSTEM_BODIES,
   systemSnapshot,
 } from "../../domain/systems";
@@ -674,6 +675,10 @@ export function RedCoastControls({
   );
 }
 
+function formatSolarYear(year: number, locale: "ru" | "en" | "zh-CN") {
+  return `${year} ${locale === "ru" ? "г." : locale === "zh-CN" ? "年" : "CE"}`;
+}
+
 function SolarTimelineHeader({
   locale,
   solarEra,
@@ -682,32 +687,23 @@ function SolarTimelineHeader({
   solarEra: SolarEra;
 }) {
   const solarYears = useObservatoryStore((s) => s.solarYears);
+  const date = solarDate(solarYears);
   const ui = UI_STRINGS[locale];
   return (
     <div className="flex flex-col gap-0.5 text-xs text-ink-secondary">
       <div className="flex items-center justify-between gap-2">
         <span>{ui.solarEraLabel}</span>
         <span className="font-mono-tabular text-[11px] text-cyan">
-          {solarDate(solarYears).toISOString().slice(0, 10)}
+          {date.toISOString().slice(0, 10)}
         </span>
       </div>
       <span
         data-testid="solar-era-badge"
         className="font-mono-tabular text-[11px] leading-snug text-amber"
       >
-        {Math.abs(2000 + solarYears - 2026.95) < 1.2 && solarEra === "real-2026"
+        {formatSolarYear(date.getUTCFullYear(), locale)} · {solarEra === "real-2026"
           ? ui.solarEras[solarEra].badge
-          : solarEra === "real-2026"
-            ? locale === "ru"
-              ? `${Math.round(2000 + solarYears)} г. · ${ui.solarEras["real-2026"].badge}`
-              : locale === "zh-CN"
-                ? `${Math.round(2000 + solarYears)} 年 · ${ui.solarEras["real-2026"].badge}`
-                : `${Math.round(2000 + solarYears)} CE · ${ui.solarEras["real-2026"].badge}`
-            : locale === "ru"
-            ? `${Math.round(2000 + solarYears)} г. · ${ui.solarEras[solarEra].short}`
-            : locale === "zh-CN"
-              ? `${Math.round(2000 + solarYears)} 年 · ${ui.solarEras[solarEra].short}`
-              : `${Math.round(2000 + solarYears)} CE · ${ui.solarEras[solarEra].short}`}
+          : ui.solarEras[solarEra].short}
       </span>
     </div>
   );
@@ -722,24 +718,18 @@ function SolarYearSlider({
   solarEra: SolarEra;
   resolveEraFallbackBody: (nextEra: SolarEra) => string | undefined;
 }) {
-  const ceYearRounded = useObservatoryStore((s) => Math.round(2000 + s.solarYears));
+  const calendarYear = useObservatoryStore((s) => solarDate(s.solarYears).getUTCFullYear());
   const setSolarTimeline = useObservatoryStore((s) => s.setSolarTimeline);
   return (
     <SliderControl
       label={locale === "ru" ? "Год" : locale === "zh-CN" ? "年份" : "Year"}
-      valueText={
-        locale === "ru"
-          ? `${ceYearRounded} г.`
-          : locale === "zh-CN"
-            ? `${ceYearRounded} 年`
-            : `${ceYearRounded} CE`
-      }
+      valueText={formatSolarYear(calendarYear, locale)}
       min={2000}
       max={2420}
       step={1}
-      value={Math.max(2000, Math.min(2420, ceYearRounded))}
+      value={Math.max(2000, Math.min(2420, calendarYear))}
       onChange={(ceYear) => {
-        const nextYears = ceYear - 2000;
+        const nextYears = solarYearsForCalendarYear(ceYear);
         const nextEra = solarEraForYears(nextYears) as SolarEra;
         const fallbackBody =
           nextEra !== solarEra ? resolveEraFallbackBody(nextEra) : undefined;

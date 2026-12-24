@@ -4,56 +4,10 @@ import { BUILTIN_CLASSROOM_MISSIONS } from "../content/classroomMissions";
 import { UI_STRINGS } from "../content/uiStrings";
 import { useObservatoryStore, type ObservatoryState } from "../state/observatoryStore";
 import { QUIET_STORY_SCRIM_STYLE } from "../ui/hud/QuietStoryOverlay";
-import type { EngineAssetRegistry } from "./assetRegistry";
+import { makeTestContext } from "./sceneTestContext";
 import { DimensionsScene } from "./scenes/DimensionsScene";
 import { PocketUniverseScene } from "./scenes/PocketUniverseScene";
 import { buildDoomsdayFleet, computeFleetStaggerOffset } from "./spacecraftModels";
-import type { EngineContext } from "./types";
-
-function makeTestAssets(): EngineAssetRegistry {
-  const texture = new THREE.Texture();
-  const sphereMed = new THREE.SphereGeometry(1, 8, 6);
-  const sphereLow = new THREE.SphereGeometry(1, 8, 6);
-  return {
-    coronaTex: texture,
-    milkyWayTex: texture,
-    envMap: null,
-    sphereMed,
-    sphereLow,
-    mercuryTex: texture,
-    uranusTex: texture,
-    metalNormalTex: texture,
-    saturnRingTex: texture,
-    earthCloudsTex: texture,
-    atmoLuts: { transmittanceTex: texture, multiScatterTex: texture },
-    loadImageTexture: () => texture,
-    loadNormalizedGLB: async () => new THREE.Group(),
-  } as unknown as EngineAssetRegistry;
-}
-
-function makeTestContext(): EngineContext {
-  const renderer = {
-    domElement: { clientWidth: 1280, clientHeight: 720 },
-    shadowMap: { needsUpdate: false, autoUpdate: true },
-  };
-  return {
-    renderer,
-    scene: new THREE.Scene(),
-    assets: makeTestAssets(),
-    isSoftwareRenderer: true,
-    uGlobalTime: { value: 0 },
-    viewportW: 1280,
-    viewportH: 720,
-    projectToScreen: () => ({ x: 0, y: 0, visible: true }),
-    flyToPoint: () => undefined,
-    createStarMaterial: () => new THREE.ShaderMaterial(),
-    createCoronaShell: () => new THREE.Mesh(),
-    createCoronaSprite: () => new THREE.Sprite(),
-    setCameraLimits: () => undefined,
-    getCameraPosition: (out: THREE.Vector3) => out.set(0, 0, 5),
-    disposeTree: () => undefined,
-  } as unknown as EngineContext;
-}
 
 function expectFiniteInstanceMatrices(meshes: readonly THREE.InstancedMesh[]): void {
   const matrix = new THREE.Matrix4();
@@ -196,6 +150,6 @@ describe("v36.5.0 production hardening matrix", () => {
 
   it("feathers the quiet story scrim radially to full transparency inside its frame", () => {
     expect(QUIET_STORY_SCRIM_STYLE.background).toMatch(/^radial-gradient\(/);
-    expect(QUIET_STORY_SCRIM_STYLE.background).toContain("rgba(4,6,10,0) 92%");
+    expect(QUIET_STORY_SCRIM_STYLE.background).toContain("rgba(4,6,10,0) 94%");
   });
 });

@@ -10,7 +10,7 @@ import { triggerActPhenomenon } from "./actPhenomenon";
 
 export const QUIET_STORY_SCRIM_STYLE = {
   background:
-    "radial-gradient(ellipse 84% 88% at 10% 100%, rgba(4,6,10,0.88) 0%, rgba(4,6,10,0.52) 40%, rgba(4,6,10,0.14) 68%, rgba(4,6,10,0) 92%)",
+    "radial-gradient(ellipse 84% 88% at 10% 100%, rgba(4,6,10,0.92) 0%, rgba(4,6,10,0.60) 44%, rgba(4,6,10,0.18) 70%, rgba(4,6,10,0) 94%)",
 } as const;
 
 /**
@@ -164,15 +164,17 @@ export function QuietStoryOverlay({
             </button>
           </div>
 
-          <div className="pointer-events-auto self-end min-w-0 max-w-full break-words rounded-lg border border-white/8 bg-canvas/55 px-3 py-1.5 text-center font-mono-tabular text-[12px] leading-relaxed text-balance text-[#f1f5f9] drop-shadow-[0_1px_6px_rgba(4,6,10,0.98)] backdrop-blur-[3px] sm:text-right sm:text-[13px]">
+          <div className="pointer-events-auto self-end flex w-full items-center justify-between gap-2 text-left sm:w-auto sm:block min-w-0 max-w-full break-words rounded-lg border border-white/8 bg-canvas/55 px-3 py-1.5 font-mono-tabular text-[12px] leading-relaxed text-balance text-[#f1f5f9] drop-shadow-[0_1px_6px_rgba(4,6,10,0.98)] backdrop-blur-[3px] sm:text-right sm:text-[13px]">
             <div className="hidden sm:block">
               {manifest.entryMetaTop[locale]}
             </div>
-            <div className="flex flex-wrap items-center justify-center gap-x-2 gap-y-1 sm:justify-end">
+            <div className="contents sm:flex sm:flex-wrap sm:items-center sm:gap-x-2 sm:gap-y-1 sm:justify-end">
               <span>
                 <span className="sm:hidden">{`${manifest.entryMetaTop[locale]} — `}</span>
                 {entryMetaParts.map((part, index) =>
-                  /^\d{4}-\d{2}-\d{2}$/.test(part) || /^\(JD\s*\/?\s*[^)]+\)$/.test(part) ? (
+                  part.startsWith("(JD") ? (
+                    <span key={index} className="hidden sm:inline">{part}</span>
+                  ) : /^\d{4}-\d{2}-\d{2}$/.test(part) ? (
                     <span key={`${part}-${index}`} className="whitespace-nowrap">
                       {part}
                     </span>
@@ -192,7 +194,7 @@ export function QuietStoryOverlay({
                 aria-controls="observatory-inspector"
                 aria-label={consoleLabel}
                 title={`${consoleLabel} (C)`}
-                className="obs-touch-target inline-flex min-h-[36px] shrink-0 items-center gap-1 rounded-md border border-cyan-bright/35 px-2.5 py-1 text-[12px] text-cyan-bright transition hover:border-cyan-bright hover:text-white"
+                className="obs-touch-target inline-flex min-h-[44px] sm:min-h-[36px] shrink-0 items-center gap-1 rounded-md border border-cyan-bright/35 px-2.5 py-1 text-[12px] text-cyan-bright transition hover:border-cyan-bright hover:text-white"
               >
                 <span aria-hidden="true">⌃</span>
                 <span>{consoleLabel}</span>
@@ -299,7 +301,7 @@ export function QuietStoryOverlay({
             aria-controls="observatory-inspector"
             aria-label={consoleLabel}
             title={`${consoleLabel} (C)`}
-            className="obs-btn-ghost min-h-[36px] min-w-0 shrink-0 px-2.5 py-2 text-left text-[12px] leading-snug"
+            className="obs-btn-ghost min-h-[44px] sm:min-h-[36px] min-w-0 shrink-0 px-2.5 py-2 text-left text-[12px] leading-snug"
           >
             <span aria-hidden="true">⌃</span>
             <span>{consoleLabel}</span>

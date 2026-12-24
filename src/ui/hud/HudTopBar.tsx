@@ -82,7 +82,7 @@ export function HudTopBar({ onEnterXR, onExitXR, onToggleGyro }: StereoXRPopover
           aria-controls="tomoko-narrator-panel"
           title={`${tomokoUi.name} (T)`}
           aria-label={tomokoUi.name}
-          className={`obs-touch-target inline-flex shrink-0 items-center gap-1.5 border-b-[1.5px] px-0.5 py-1 text-[13px] transition sm:gap-2 sm:px-1 sm:text-[14px] ${
+          className={`obs-touch-target inline-flex min-h-[44px] min-w-[44px] justify-center sm:min-h-0 sm:min-w-0 shrink-0 items-center gap-1.5 border-b-[1.5px] px-0.5 py-1 text-[13px] transition sm:gap-2 sm:px-1 sm:text-[14px] ${
             tomokoOpen
               ? "border-amber text-ink-primary"
               : "border-transparent text-ink-secondary hover:text-ink-primary"
@@ -111,7 +111,7 @@ export function HudTopBar({ onEnterXR, onExitXR, onToggleGyro }: StereoXRPopover
           aria-label={ui.sagaMap}
           aria-expanded={activeModal === "saga-map"}
           aria-haspopup="dialog"
-          className={`obs-touch-target inline-flex shrink-0 items-center border-b-[1.5px] px-0.5 py-1 text-[13px] transition sm:px-1 sm:text-[14px] ${
+          className={`obs-touch-target inline-flex min-h-[44px] min-w-[44px] justify-center sm:min-h-0 sm:min-w-0 shrink-0 items-center border-b-[1.5px] px-0.5 py-1 text-[13px] transition sm:px-1 sm:text-[14px] ${
             activeModal === "saga-map"
               ? "border-amber text-ink-primary"
               : "border-transparent text-ink-secondary hover:text-ink-primary"

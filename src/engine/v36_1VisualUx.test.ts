@@ -2,10 +2,9 @@ import { describe, expect, it } from "vitest";
 import solarSrc from "./scenes/SolarSystemScene.ts?raw";
 import spacecraftSrc from "./spacecraftModels.ts?raw";
 import dropletSrc from "./scenes/DropletQCDScene.ts?raw";
-import cosmosSrc from "./shaders/cosmos.ts?raw";
+import { DROPLET_MIRROR_FRAGMENT } from "./shaders/cosmos";
 import inspectorSrc from "../ui/hud/HudInspector.tsx?raw";
 import quietStorySrc from "../ui/hud/QuietStoryOverlay.tsx?raw";
-import pocketSrc from "./scenes/PocketUniverseScene.ts?raw";
 import engineSrc from "./ObservatoryEngine.ts?raw";
 import packageJson from "../../package.json";
 import testMatrix from "../../docs/TEST_MATRIX.md?raw";
@@ -27,12 +26,14 @@ describe("v36.1.0 visual and UX regressions", () => {
   });
 
   it("keeps the droplet glint safe and sunlit-only", () => {
-    expect(cosmosSrc).toContain(
-      "safePow(max(0.0, dot(N, H)), 320.0) * 1.70",
+    const specular = DROPLET_MIRROR_FRAGMENT.match(
+      /safePow\(max\(0\.0,\s*dot\(N, H\)\),\s*([\d.]+)\)\s*\*\s*([\d.]+)/,
     );
-    expect(cosmosSrc).toContain(
-      "vec3(1.0, 0.95, 0.86) * safePow(1.0 - ndv, 5.0) * sunWrap * sunWrap * 0.34",
-    );
+    expect(specular).toBeTruthy();
+    const glint = (cosine: number) => Math.max(0, cosine) ** Number(specular![1]) * Number(specular![2]);
+    expect(glint(-1)).toBe(0);
+    expect(glint(1)).toBeCloseTo(2.4);
+    expect(glint(Math.cos(Math.PI / 18))).toBeLessThan(0.005);
   });
 
   it("tightens mobile controls, fades story beats, and unclamps desktop Tomoko", () => {
@@ -41,10 +42,6 @@ describe("v36.1.0 visual and UX regressions", () => {
     expect(inspectorSrc).toContain("mask-image:linear-gradient(to_right,black_calc(100%_-_24px),transparent)");
     expect(inspectorSrc).toContain("mt-1.5 pt-1.5");
     expect(quietStorySrc).toContain("sm:line-clamp-2 lg:line-clamp-none");
-  });
-
-  it("clears the portal3d pocket ecosphere label", () => {
-    expect(pocketSrc).toContain("this.ecoWorldPos.x += 0.32");
   });
 
   it("synchronizes the release version", () => {

@@ -4,6 +4,7 @@
  */
 
 import * as THREE from "three";
+import { SceneLabels } from "../sceneLabels";
 import { UI_STRINGS } from "../../content/uiStrings";
 import { ASTRO } from "../../domain/constants";
 import { hashIndex } from "../../domain/random";
@@ -53,6 +54,7 @@ const JUPITER_OCCLUSION_RADIUS = 10.5;
 const BATTLE_SUN_POS = new THREE.Vector3(-72, 20, -58);
 
 export class DropletQCDScene implements ISceneController {
+  private readonly labels = new SceneLabels();
   readonly actId = "droplet-qcd" as const;
   readonly group = new THREE.Group();
   readonly camera: CameraPreset = getActCameraPreset("droplet-qcd");
@@ -432,7 +434,13 @@ export class DropletQCDScene implements ISceneController {
         // separate drive layer for LOD lighting so a dead hull stays dark.
         const lodMaterial = (source: THREE.Material) => {
           const material = source.clone();
-          if (material instanceof THREE.MeshStandardMaterial) material.emissiveIntensity = 0;
+          if (material instanceof THREE.MeshStandardMaterial) {
+            material.emissiveIntensity = 0;
+            if (pool.driveOffset >= 0) {
+              material.roughness = Math.max(0.48, material.roughness);
+              material.color.multiplyScalar(0.76);
+            }
+          }
           return material;
         };
         pool.hulls.material = Array.isArray(srcMesh.material)
@@ -772,11 +780,11 @@ export class DropletQCDScene implements ISceneController {
     this.battleBeams.renderOrder = 6;
     this.exteriorGroup.add(this.battleBeams);
 
-    const sunRim = new THREE.DirectionalLight("#fff3dc", 3.15);
+    const sunRim = new THREE.DirectionalLight("#ffdcaa", 2.95);
     sunRim.position.copy(BATTLE_SUN_POS.clone().normalize().multiplyScalar(60));
-    const orbitStarFill = new THREE.DirectionalLight("#b9d4ff", 1.15);
+    const orbitStarFill = new THREE.DirectionalLight("#b9d4ff", 0.78);
     orbitStarFill.position.set(45, -18, -35);
-    const jupiterBounceRim = new THREE.DirectionalLight("#f2c185", 1.55);
+    const jupiterBounceRim = new THREE.DirectionalLight("#efae68", 1.32);
     jupiterBounceRim.position.copy(this.jupiterLimb.position);
     jupiterBounceRim.target.position.copy(this.attackWaypoints[3]);
     const jupiterBounce = new THREE.PointLight("#e4a672", 2.85, 48);
@@ -1023,7 +1031,7 @@ export class DropletQCDScene implements ISceneController {
   private updateWrecks(seconds: number): void {
     const f = this.fleetHandle;
     const embers = this.embers.geometry.getAttribute("position");
-    const dirtyPools = this.battlePools.map(() => false);
+    let dirtyPools = 0; // One bit per instanced fleet class.
     for (let n = 0; n < this.nextTarget; n++) {
       const { pool, index, waypoint } = f.sweepTargets[n];
       const batch = pool === "hero" ? null : this.battlePools[pool];
@@ -1045,13 +1053,13 @@ export class DropletQCDScene implements ISceneController {
       if (batch) {
         wreck.updateMatrix();
         batch.hulls.setMatrixAt(index, wreck.matrix);
-        dirtyPools[pool as number] = true;
+        dirtyPools |= 1 << (pool as number);
       }
       embers.setXYZ(n, wreck.position.x, wreck.position.y + 0.05, wreck.position.z);
     }
     if (this.nextTarget > 0) {
       for (let p = 0; p < this.battlePools.length; p++) {
-        if (dirtyPools[p]) this.battlePools[p].hulls.instanceMatrix.needsUpdate = true;
+        if (dirtyPools & (1 << p)) this.battlePools[p].hulls.instanceMatrix.needsUpdate = true;
       }
       embers.needsUpdate = true;
       this.embers.geometry.setDrawRange(0, this.nextTarget);
@@ -1501,24 +1509,10 @@ export class DropletQCDScene implements ISceneController {
         this.tmpLeadPos.y += 0.48;
         if (!this.isJupiterOccluded(this.tmpLeadPos)) {
           const probeScr = ctx.projectToScreen(this.tmpLeadPos);
-          labelsOut.push({
-            id: "droplet-probe",
-            text: ui.sceneLabels.dropletProbe,
-            x: probeScr.x,
-            y: probeScr.y,
-            visible: probeScr.visible,
-            accent: true,
-          });
+          labelsOut.push(this.labels.project("droplet-probe", ui.sceneLabels.dropletProbe, probeScr, true));
         }
         const fleetScr = ctx.projectToScreen(this.attackWaypoints[3]);
-        labelsOut.push({
-          id: "droplet-fleet",
-          text: ui.sceneLabels.doomsdayFleet,
-          x: fleetScr.x,
-          y: fleetScr.y,
-          visible: fleetScr.visible,
-          accent: true,
-        });
+        labelsOut.push(this.labels.project("droplet-fleet", ui.sceneLabels.doomsdayFleet, fleetScr, true));
         // Diegetic continuity anchor: Natural Selection (heroGroups[0] escape flagship) breaking free during battle
         if (
           this.battleSeconds > FIRST_STRIKE * 0.6 &&
@@ -1528,14 +1522,7 @@ export class DropletQCDScene implements ISceneController {
           this.tmpLeadPos.copy(this.fleetHandle.heroGroups[0].position);
           this.tmpLeadPos.y += 0.42;
           const nsScr = ctx.projectToScreen(this.tmpLeadPos);
-          labelsOut.push({
-            id: "droplet-natural-selection",
-            text: ui.sceneLabels.naturalSelectionEscape,
-            x: nsScr.x,
-            y: nsScr.y,
-            visible: nsScr.visible,
-            accent: true,
-          });
+          labelsOut.push(this.labels.project("droplet-natural-selection", ui.sceneLabels.naturalSelectionEscape, nsScr, true));
         }
         // Keep the Jupiter label on the lower-right terminator rim (near-zero anti-solar
         // component + occlusion gate) so it never sits over bright clouds or behind the limb.
@@ -1555,54 +1542,24 @@ export class DropletQCDScene implements ISceneController {
           .add(this.tmpJupiterCenter);
         if (!this.isJupiterOccluded(this.tmpLeadPos)) {
           const jupScr = ctx.projectToScreen(this.tmpLeadPos);
-          labelsOut.push({
-            id: "droplet-jupiter",
-            text: ui.solarBodyNames.jupiter,
-            x: jupScr.x,
-            y: jupScr.y,
-            visible: jupScr.visible,
-          });
+          labelsOut.push(this.labels.project("droplet-jupiter", ui.solarBodyNames.jupiter, jupScr));
         }
         for (const gm of this.jupiterMoonEntries) {
           if (gm.id === "io" || gm.id === "europa") {
             gm.mesh.getWorldPosition(this.tmpMoonWorldPos);
             if (this.isJupiterOccluded(this.tmpMoonWorldPos)) continue;
             const scrM = ctx.projectToScreen(this.tmpMoonWorldPos);
-            labelsOut.push({
-              id: `droplet-${gm.id}`,
-              text: ui.solarBodyNames[gm.id],
-              x: scrM.x,
-              y: scrM.y,
-              visible: scrM.visible,
-            });
+            labelsOut.push(this.labels.project(gm.id === "io" ? "droplet-io" : "droplet-europa", ui.solarBodyNames[gm.id], scrM));
           }
         }
       } else if (isSword) {
         const earthScr = ctx.projectToScreen(this.tmpLeadPos.set(1.2, -1.0, -5.8));
-        labelsOut.push({
-          id: "droplet-earth",
-          text: ui.solarBodyNames.earth,
-          x: earthScr.x,
-          y: earthScr.y,
-          visible: earthScr.visible,
-        });
+        labelsOut.push(this.labels.project("droplet-earth", ui.solarBodyNames.earth, earthScr));
         const moonScr = ctx.projectToScreen(this.swordMoonMesh.position);
-        labelsOut.push({
-          id: "droplet-moon",
-          text: ui.solarBodyNames.moon,
-          x: moonScr.x,
-          y: moonScr.y,
-          visible: moonScr.visible,
-        });
+        labelsOut.push(this.labels.project("droplet-moon", ui.solarBodyNames.moon, moonScr));
       }
       const sunScr = ctx.projectToScreen(this.distantSun.position);
-      labelsOut.push({
-        id: "droplet-sun",
-        text: ui.solarBodyNames.sun,
-        x: sunScr.x,
-        y: sunScr.y,
-        visible: sunScr.visible,
-      });
+      labelsOut.push(this.labels.project("droplet-sun", ui.solarBodyNames.sun, sunScr));
     } else {
       this.pasta.update(dt, elapsed, state.pastaLogDensity);
     }

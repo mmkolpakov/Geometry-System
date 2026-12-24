@@ -7,7 +7,7 @@ import {
   Rotation_EQJ_ECL,
   Vector,
 } from "astronomy-engine";
-import { ASTRO } from "./constants";
+import { ASTRO, SOLAR_ERA_DEFAULT_YEARS } from "./constants";
 import { solveEccentricAnomaly } from "./kepler";
 import {
   getPlanetMoonCounts,
@@ -52,6 +52,13 @@ export function solarDate(years: number): Date {
   if (!Number.isFinite(years))
     throw new RangeError("Solar time (years) must be finite.");
   return new Date(ASTRO.J2000_MS + years * ASTRO.JULIAN_YEAR_DAYS * ASTRO.MS_PER_DAY);
+}
+
+/** Some Julian anniversaries of J2000 fall on December 31 of the preceding UTC year. */
+export function solarYearsForCalendarYear(year: number): number {
+  if (year === 2026) return SOLAR_ERA_DEFAULT_YEARS["real-2026"];
+  const years = year - 2000;
+  return solarDate(years).getUTCFullYear() < year ? years + 1 / ASTRO.JULIAN_YEAR_DAYS : years;
 }
 
 const VSOP87_BODY_MAP: Readonly<Record<string, AstronomyBody>> = {

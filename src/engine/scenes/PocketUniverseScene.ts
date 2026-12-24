@@ -15,6 +15,7 @@
  */
 
 import * as THREE from "three";
+import { SceneLabels } from "../sceneLabels";
 import { UI_STRINGS } from "../../content/uiStrings";
 import rawPocket647Layout from "../../data/layouts/pocket-647.v1.json";
 import {
@@ -102,13 +103,15 @@ export function evaluatePastoralRidgeHeights(angleRad: number): {
   farHeight: number;
   nearHeight: number;
 } {
+  // Canonicalize the shared endpoint before evaluating floating-point sine.
+  if (angleRad === -Math.PI) angleRad = Math.PI;
   const ridgeNoiseA =
     0.5 + 0.5 * Math.sin(angleRad * 3.0 + Math.sin(angleRad * 2.0) * 1.4);
   const ridgeNoiseB =
     0.5 + 0.5 * Math.sin(angleRad * 5.0 + 1.4 + Math.sin(angleRad * 3.0) * 1.1);
   return {
-    farHeight: 0.018 + ridgeNoiseA * 0.034,
-    nearHeight: 0.010 + ridgeNoiseB * 0.020,
+    farHeight: 0.048 + ridgeNoiseA * 0.064,
+    nearHeight: 0.024 + ridgeNoiseB * 0.038,
   };
 }
 
@@ -185,37 +188,38 @@ const PASTORAL_SKY_FRAGMENT = /* glsl */ `
     sky += lutMsBounce * (1.10 + 1.85 * horizonBand) * smoothstep(-0.05, 0.25, elev);
     sky = mix(sky, vec3(0.46, 0.24, 0.18), horizonBand * 0.22);
 
-    // Integer-harmonic distant ridges (strictly 2pi-periodic across atan +-pi seam) fading cleanly to 0 at elev <= 0.
-    float horizonAngle = atan(dir.z, dir.x);
-    float ridgeNoiseA = 0.5 + 0.5 * sin(horizonAngle * 3.0 + sin(horizonAngle * 2.0) * 1.4);
-    float ridgeNoiseB = 0.5 + 0.5 * sin(horizonAngle * 5.0 + 1.4 + sin(horizonAngle * 3.0) * 1.1);
-    float ridgeHeightA = 0.018 + ridgeNoiseA * 0.034;
-    float ridgeHeightB = 0.010 + ridgeNoiseB * 0.020;
-    float aboveHorizon = smoothstep(0.0, 0.014, elev);
-    float ridgeBandA = (1.0 - smoothstep(ridgeHeightA, ridgeHeightA + 0.018, max(elev, 0.0)))
-      * (1.0 - smoothstep(0.0, 0.085, max(elev, 0.0)))
-      * aboveHorizon;
-    float ridgeBandB = (1.0 - smoothstep(ridgeHeightB, ridgeHeightB + 0.014, max(elev, 0.0)))
-      * (1.0 - smoothstep(0.0, 0.060, max(elev, 0.0)))
-      * aboveHorizon;
-    vec3 ridgeFar = mix(vec3(0.24, 0.16, 0.22), vec3(0.46, 0.26, 0.22), uRecollapse);
-    vec3 ridgeNear = mix(vec3(0.14, 0.11, 0.17), vec3(0.36, 0.20, 0.19), uRecollapse);
-    sky = mix(sky, ridgeFar, ridgeBandA * 0.48);
-    sky = mix(sky, ridgeNear, ridgeBandB * 0.62);
-
     // Soft layered cumulus wisps projected onto upper sky dome
-    if (elev > 0.02) {
+    if (elev > 0.025) {
       vec2 cloudUv = dir.xz / (elev + 0.24) * 1.45 + vec2(uTime * 0.008, -uTime * 0.004);
       float c1 = fbmClouds(cloudUv);
       float c2 = fbmClouds(cloudUv * 2.1 + vec2(3.4, -1.8));
-      float cloudMask = smoothstep(0.47, 0.76, c1 * 0.72 + c2 * 0.28) * smoothstep(0.02, 0.18, elev) * (1.0 - smoothstep(0.75, 0.98, elev));
-      vec3 cloudLit = mix(vec3(0.20, 0.22, 0.34), vec3(1.0, 0.58, 0.28), 0.45 + 0.55 * safePow(sunDot, 1.8));
+      float cloudMask = smoothstep(0.47, 0.76, c1 * 0.72 + c2 * 0.28) * smoothstep(0.025, 0.10, elev) * (1.0 - smoothstep(0.75, 0.98, elev));
+      float underside = 1.0 - smoothstep(0.08, 0.40, elev + (c2 - 0.5) * 0.28);
+      float backlight = clamp((0.30 + 0.70 * sunDot) * (0.20 + 0.80 * underside), 0.0, 1.0);
+      vec3 cloudLit = mix(vec3(0.075, 0.088, 0.17), vec3(1.32, 0.57, 0.16), backlight);
       sky = mix(sky, cloudLit, cloudMask * 0.74);
     }
 
+    // Integer-harmonic distant ridges (strictly 2pi-periodic across atan +-pi seam) fading cleanly to 0 at elev <= 0.
+    float horizonAngle = dot(dir.xz, dir.xz) > 1e-10 ? atan(dir.z, dir.x) : 0.0;
+    float ridgeNoiseA = 0.5 + 0.5 * sin(horizonAngle * 3.0 + sin(horizonAngle * 2.0) * 1.4);
+    float ridgeNoiseB = 0.5 + 0.5 * sin(horizonAngle * 5.0 + 1.4 + sin(horizonAngle * 3.0) * 1.1);
+    float ridgeHeightA = 0.048 + ridgeNoiseA * 0.064;
+    float ridgeHeightB = 0.024 + ridgeNoiseB * 0.038;
+    float aboveHorizon = smoothstep(0.0, 0.014, elev);
+    float ridgeBandA = aboveHorizon * (1.0 - smoothstep(ridgeHeightA, ridgeHeightA + 0.006, elev));
+    float ridgeBandB = aboveHorizon * (1.0 - smoothstep(ridgeHeightB, ridgeHeightB + 0.004, elev));
+    vec3 ridgeFar = mix(vec3(0.14, 0.13, 0.24), vec3(0.24, 0.18, 0.28), uRecollapse);
+    vec3 ridgeNear = mix(vec3(0.08, 0.09, 0.14), vec3(0.15, 0.14, 0.18), uRecollapse);
+    vec3 crest = vec3(0.23, 0.11, 0.035) * sunDot * uRecollapse;
+    ridgeFar += crest * smoothstep(ridgeHeightA - 0.008, ridgeHeightA, elev);
+    ridgeNear += crest * smoothstep(ridgeHeightB - 0.005, ridgeHeightB, elev);
+    sky = mix(sky, ridgeFar, ridgeBandA * 0.83);
+    sky = mix(sky, ridgeNear, ridgeBandB * 0.94);
+
     // Subtle artificial supermembrane zenith shimmer (pulses delicately on Returner broadcast / mass changes)
     float zenithMask = smoothstep(0.42, 0.94, elev);
-    float angle = atan(dir.z, dir.x);
+    float angle = horizonAngle;
     float ringWave = sin(elev * 36.0 - uTime * 2.4) * 0.5 + 0.5;
     float hexShimmer = abs(sin(angle * 6.0 + uTime * 0.18)) * ringWave;
     vec3 memTint = mix(vec3(0.45, 0.80, 1.0), vec3(1.0, 0.84, 0.48), uRecollapse);
@@ -444,17 +448,17 @@ const HILLS_SKIRT_FRAGMENT = /* glsl */ `
     vec3 moss = vec3(0.060, 0.115, 0.045);
     vec3 clover = vec3(0.115, 0.205, 0.072);
     vec3 pasture = vec3(0.235, 0.285, 0.115);
-    vec3 wheat = vec3(0.48, 0.355, 0.145);
-    vec3 cypress = vec3(0.035, 0.075, 0.034);
+    vec3 wheat = vec3(0.60, 0.345, 0.092);
+    vec3 cypress = vec3(0.022, 0.046, 0.025);
 
     vec3 farCol = mix(clover, pasture, smoothstep(0.18, 0.82, meadow));
     farCol = mix(farCol, moss, hollow * 0.65);
     float wheatMask = smoothstep(0.54, 0.78, grainField) * smoothstep(2.4, 7.5, vRadial) * (1.0 - smoothstep(0.10, 0.40, slope));
-    farCol = mix(farCol, wheat, wheatMask * 0.72);
+    farCol = mix(farCol, wheat, wheatMask * (0.46 + 0.54 * smoothstep(-0.05, 0.5, dot(N, L))));
     float hedgerow = (1.0 - smoothstep(0.012, 0.070, hedgerowCurve))
       * smoothstep(0.22, 0.62, broad)
       * smoothstep(2.5, 6.0, vRadial);
-    farCol = mix(farCol, cypress, hedgerow * 0.58);
+    farCol = mix(farCol, cypress, hedgerow * 0.86);
     farCol *= 0.86 + 0.28 * grain;
 
     vec3 albedo = mix(farCol, sanctuaryTurf, nearSeam * 0.86);
@@ -471,7 +475,7 @@ const HILLS_SKIRT_FRAGMENT = /* glsl */ `
     float vis = smoothstep(-0.14, 0.25, microLight);
     float microShadow = mix(1.0, 0.56 + 0.44 * vis, raking * detailFade);
     float diffuse = max(microLight, 0.0) * microShadow;
-    float ao = (1.0 - 0.22 * hollow) * (1.0 - 0.20 * hedgerow);
+    float ao = (1.0 - 0.38 * hollow) * (1.0 - 0.32 * hedgerow);
 
     // Projected directional canopy shadows & trunk contact AO generated from OAK_TREES SSOT
     vec2 shDir = -L.xz / max(0.42, L.y);
@@ -532,7 +536,7 @@ ${OAK_TREES_GLSL}
     float fogFactor = 1.0 - exp(-(fd * fd));
     float edgeFade = smoothstep(4.8, 16.5, vRadial);
     vec3 valleyMist = mix(atmosphere, vec3(0.48, 0.27, 0.20), 0.16 * horizon);
-    col = mix(col, valleyMist, clamp(max(fogFactor, edgeFade), 0.0, 1.0));
+    col = mix(col, valleyMist, clamp(mix(fogFactor, 1.0, edgeFade), 0.0, 1.0));
     gl_FragColor = vec4(clamp(col, vec3(0.0), vec3(3.0)), 1.0);
   }
 `;
@@ -656,7 +660,7 @@ const OAK_FOLIAGE_FRAGMENT = /* glsl */ `
 
   void main() {
     vec4 tex = texture2D(uLeafMap, vUv);
-    if (tex.a < 0.44) discard;
+    if (tex.a < 0.36) discard;
 
     // Decode sRGB canvas leaf spray into linear space for rich ACES-filmic foliage (pow(vec3, vec3) on strictly positive clamp)
     vec3 leafLin = pow(max(tex.rgb, vec3(0.001)), vec3(2.2));
@@ -683,7 +687,9 @@ const OAK_FOLIAGE_FRAGMENT = /* glsl */ `
     float dist = length(cameraPosition - vWorldPos);
     float fd = dist * uFogDensity * 0.65;
     float fogFactor = 1.0 - exp(-(fd * fd));
-    col = mix(col, uFogColor, clamp(fogFactor * 0.45, 0.0, 0.45));
+    float distMist = smoothstep(2.4, 6.2, length(vWorldPos.xz)) * 0.56;
+    vec3 hazeCol = mix(uFogColor, vec3(0.46, 0.31, 0.25), 0.35);
+    col = mix(col, hazeCol, clamp(max(fogFactor * 0.45, distMist), 0.0, 0.68));
 
     gl_FragColor = vec4(clamp(col, vec3(0.0), vec3(2.8)), 1.0);
   }
@@ -696,7 +702,7 @@ function createOakLeafSprayTexture(): THREE.Texture {
     fallback.needsUpdate = true;
     return fallback;
   }
-  const size = 256;
+  const size = 512;
   const canvas = document.createElement("canvas");
   canvas.width = size;
   canvas.height = size;
@@ -715,6 +721,7 @@ function createOakLeafSprayTexture(): THREE.Texture {
     return s / 4294967296;
   };
 
+  c.scale(size / 256, size / 256);
   // Fine branching woody twigs radiating from the base of the sprig
   c.lineCap = "round";
   c.strokeStyle = "rgba(68, 52, 34, 0.92)";
@@ -735,27 +742,28 @@ function createOakLeafSprayTexture(): THREE.Texture {
     c.stroke();
   }
 
-  // Paint 38 overlapping botanical lobed oak/orchard leaves for crisp silhouette & depth
+  // Paint 68 overlapping botanical lobed oak/orchard leaves for crisp silhouette & depth
   const drawLeaf = (cx: number, cy: number, ang: number, len: number, wid: number, lightBoost: number) => {
     c.save();
     c.translate(cx, cy);
     c.rotate(ang);
     const hue = 76 + rand() * 28;
     const sat = 24 + rand() * 16;
-    const baseL = 17 + lightBoost * 14 + rand() * 7;
+    const baseL = 14 + lightBoost * 22 + rand() * 7;
     const grad = c.createLinearGradient(0, 0, len, 0);
     grad.addColorStop(0, `hsl(${hue - 4}, ${sat}%, ${Math.max(14, baseL - 7)}%)`);
     grad.addColorStop(0.55, `hsl(${hue}, ${sat + 4}%, ${baseL + 4}%)`);
-    grad.addColorStop(1, `hsl(${hue + 6}, ${sat + 6}%, ${Math.min(62, baseL + 11)}%)`);
+    grad.addColorStop(1, `hsl(${hue - 12}, ${sat + 12}%, ${Math.min(62, baseL + 11)}%)`);
     c.fillStyle = grad;
 
     // Lobed deciduous leaf silhouette (smooth natural serrations)
     c.beginPath();
     c.moveTo(0, 0);
-    c.bezierCurveTo(len * 0.22, -wid * 0.92, len * 0.48, -wid * 1.05, len * 0.64, -wid * 0.68);
-    c.bezierCurveTo(len * 0.78, -wid * 0.84, len * 0.92, -wid * 0.36, len, 0);
-    c.bezierCurveTo(len * 0.92, wid * 0.36, len * 0.78, wid * 0.84, len * 0.64, wid * 0.68);
-    c.bezierCurveTo(len * 0.48, wid * 1.05, len * 0.22, wid * 0.92, 0, 0);
+    for (let i = 1; i <= 24; i++) {
+      const t = i <= 12 ? i / 12 : (24 - i) / 12;
+      const lobe = i % 2 === 0 ? 0.67 : 0.96;
+      c.lineTo(len * t, (i <= 12 ? -wid : wid) * Math.sin(Math.PI * t) * lobe);
+    }
     c.closePath();
     c.fill();
 
@@ -769,15 +777,15 @@ function createOakLeafSprayTexture(): THREE.Texture {
     c.restore();
   };
 
-  for (let i = 0; i < 40; i++) {
-    const r = Math.sqrt(rand()) * 78;
+  for (let i = 0; i < 68; i++) {
+    const r = Math.sqrt(rand()) * 72;
     const th = rand() * Math.PI * 2;
     const cx = 128 + Math.cos(th) * r * 0.96;
     const cy = 124 + Math.sin(th) * r * 0.94;
     const outAng = Math.atan2(cy - 134, cx - 128) + (rand() - 0.5) * 1.15;
     const len = 30 + rand() * 24;
     const wid = len * (0.34 + rand() * 0.14);
-    drawLeaf(cx, cy, outAng, len, wid, i / 40);
+    drawLeaf(cx, cy, outAng, len, wid, r / 72);
   }
 
   const tex = new THREE.CanvasTexture(canvas);
@@ -898,26 +906,30 @@ function buildRollingHillsSkirtGeometry(): THREE.BufferGeometry {
 }
 
 function buildCrossBladeGeometry(height: number, width: number): THREE.BufferGeometry {
-  const hw = width * 0.5;
-  const h = height;
-  const hMid = h * 0.58;
-  const pos = new Float32Array([
-    // Plane 1 along X
-    -hw, 0, 0,  hw, 0, 0,  hw * 0.45, hMid, 0,
-    -hw, 0, 0,  hw * 0.45, hMid, 0,  -hw * 0.45, hMid, 0,
-    -hw * 0.45, hMid, 0,  hw * 0.45, hMid, 0,  0, h, 0.008,
-    // Plane 2 along Z
-    0, 0, -hw,  0, 0, hw,  0, hMid, hw * 0.45,
-    0, 0, -hw,  0, hMid, hw * 0.45,  0, hMid, -hw * 0.45,
-    0, hMid, -hw * 0.45,  0, hMid, hw * 0.45,  0.008, h, 0,
-  ]);
+  const positions: number[] = [];
+  const indices: number[] = [];
+  // Both ribbons follow one bending midrib, tapering to a shared drooping tip.
+  for (const axis of [0, 1]) {
+    const base = positions.length / 3;
+    for (const [rise, bend, taper] of [[0, 0, 1], [0.52, 0.035, 0.76], [0.96, 0.16, 0.39]]) {
+      for (const side of [-1, 1]) {
+        const offset = side * width * taper * 0.5;
+        positions.push(height * bend + axis * offset, height * rise, height * bend + (1 - axis) * offset);
+      }
+    }
+    positions.push(height * 0.32, height * 0.92, height * 0.32);
+    for (const i of [base, base + 2]) indices.push(i, i + 1, i + 3, i, i + 3, i + 2);
+    indices.push(base + 4, base + 5, base + 6);
+  }
   const geo = new THREE.BufferGeometry();
-  geo.setAttribute("position", new THREE.BufferAttribute(pos, 3));
+  geo.setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));
+  geo.setIndex(indices);
   geo.computeVertexNormals();
   return geo;
 }
 
 export class PocketUniverseScene implements ISceneController {
+  private readonly labels = new SceneLabels();
   readonly actId = "pocket-universe" as const;
   readonly group = new THREE.Group();
   readonly camera: CameraPreset = getActCameraPreset("pocket-universe");
@@ -966,6 +978,9 @@ export class PocketUniverseScene implements ISceneController {
   private disposed = false;
   private lastThroat = -1;
   private lastWithdrawnPct = -1;
+  private lastMassLocale: ObservatoryState["locale"] | undefined;
+  private ecoSubtext = "";
+  private throatSubtext = "";
   private returnerPulse = 0;
   private cachedRecollapse = true;
   private cachedLedger: PocketMassLedgerResult = evaluatePocketMassLedger(0);
@@ -1531,7 +1546,8 @@ export class PocketUniverseScene implements ISceneController {
     const perLobe = ctx.isSoftwareRenderer ? 22 : 38;
     const gardenHerbCount = 64;
     const hedgeBushCount = 96;
-    const totalCanopyClusters = oakTrees.length * 5 * perLobe + gardenHerbCount + hedgeBushCount;
+    const valleyGroves = 14;
+    const totalCanopyClusters = valleyGroves * 4 + oakTrees.length * 5 * perLobe + gardenHerbCount + hedgeBushCount;
     const leafClusterGeo = buildLeafClusterGeometry(0.068);
     const crownNormArr = new Float32Array(totalCanopyClusters * 3);
     const canopyAoArr = new Float32Array(totalCanopyClusters);
@@ -1666,6 +1682,28 @@ export class PocketUniverseScene implements ISceneController {
         tmpCol.setHSL(0.24 + nextRand() * 0.06, 0.44, 0.44 + nextRand() * 0.24);
         this.oakFoliageInstanced.setColorAt(fIdx, tmpCol);
         fIdx++;
+      }
+    }
+
+    // Two side arcs of low overlapping wooded copses leave the foreground and Gate sightline clear.
+    for (let grove = 0; grove < valleyGroves; grove++) {
+      const bearing = -1.14 + (grove % 7) * 0.30;
+      const radius = 3.8 + nextRand() * 2.0;
+      for (let tree = 0; tree < 4; tree++) {
+        const angle = bearing + (tree - 1.5) * 0.017;
+        const r = radius + (tree % 2 === 0 ? -0.14 : 0.14) + (nextRand() - 0.5) * 0.18;
+        const x = (grove < 7 ? -1 : 1) * Math.cos(angle) * r;
+        const z = Math.sin(angle) * r;
+        const scale = 1.35 + nextRand() * 0.78;
+        dummy.position.set(x, pastoralTerrainY(x, z) + 0.02 * scale, z);
+        dummy.rotation.set(0, angle + tree * 0.9, 0);
+        dummy.scale.set(scale * 1.48, scale * 0.76, scale * 1.48);
+        dummy.updateMatrix();
+        this.oakFoliageInstanced.setMatrixAt(fIdx, dummy.matrix);
+        tmpCol.setHSL(0.24 + (nextRand() - 0.5) * 0.04, 0.28, 0.22 + nextRand() * 0.10);
+        this.oakFoliageInstanced.setColorAt(fIdx, tmpCol);
+        crownNormArr[fIdx * 3 + 1] = 1;
+        canopyAoArr[fIdx++] = 0.38 + nextRand() * 0.22;
       }
     }
 
@@ -1810,7 +1848,7 @@ export class PocketUniverseScene implements ISceneController {
     this.miniSunMesh.add(sunHalo);
     this.sanctuaryGroup.add(this.miniSunMesh);
 
-    this.miniSunLight = new THREE.DirectionalLight("#ffb86c", 3.65);
+    this.miniSunLight = new THREE.DirectionalLight("#ffbc72", 4.05);
     this.miniSunLight.castShadow = true;
     const shSize = ctx.isSoftwareRenderer ? 1024 : 2048;
     this.miniSunLight.shadow.mapSize.set(shSize, shSize);
@@ -1825,7 +1863,7 @@ export class PocketUniverseScene implements ISceneController {
     this.sanctuaryGroup.add(this.miniSunLight, this.miniSunLight.target);
 
     // Deep twilight fill balanced against the warm grazing key for crisp chiaroscuro.
-    this.hemiLight = new THREE.HemisphereLight("#1b2248", "#263017", 0.24);
+    this.hemiLight = new THREE.HemisphereLight("#1c2548", "#202a14", 0.18);
     this.sanctuaryGroup.add(this.hemiLight);
 
     // Warm golden porch lantern glow illuminating the recessed cottage veranda & oak doorway
@@ -2074,6 +2112,7 @@ export class PocketUniverseScene implements ISceneController {
         state.pocketMassWithdrawnPct,
       );
       this.cachedRecollapse = this.cachedLedger.recollapsePreserved;
+      this.lastMassLocale = undefined;
     }
     this.returnerPulse = Math.max(0, this.returnerPulse - dt * 0.45);
     const recollapsePreserved = this.cachedRecollapse;
@@ -2092,8 +2131,8 @@ export class PocketUniverseScene implements ISceneController {
     this.sunDirVec.set(sx, sy, sz).normalize();
     this.miniSunLight.position.copy(this.sunDirVec).multiplyScalar(3.6);
     this.miniSunLight.castShadow = isPortal;
-    this.miniSunLight.intensity = recollapsePreserved ? 2.82 : 2.04;
-    this.hemiLight.intensity = recollapsePreserved ? 0.24 : 0.18;
+    this.miniSunLight.intensity = recollapsePreserved ? 4.05 : 2.04;
+    this.hemiLight.intensity = recollapsePreserved ? 0.18 : 0.13;
     // Cool the sealed 5-kg ecosphere glow when withdrawn mass pushes the cosmos toward heat death
     this.ecoShellMat.emissiveIntensity = recollapsePreserved ? 0.12 : 0.03;
     this.ecoWaterMat.emissiveIntensity = recollapsePreserved ? 0.32 : 0.08;
@@ -2182,29 +2221,14 @@ export class PocketUniverseScene implements ISceneController {
 
     if (isPortal) {
       this.ecoGroup.getWorldPosition(this.ecoWorldPos);
-      this.ecoWorldPos.x += 0.32;
-      this.ecoWorldPos.y += 0.32;
+      this.ecoWorldPos.y += 0.14;
       const ptEco = ctx.projectToScreen(this.ecoWorldPos);
-      labelsOut.push({
-        id: "pocket-eco-sphere",
-        text: UI_STRINGS[state.locale].sceneLabels.pocketEcoSphere,
-        x: ptEco.x,
-        y: ptEco.y,
-        visible: ptEco.visible,
-        accent: true,
-      });
+      labelsOut.push(this.labels.project("pocket-eco-sphere", UI_STRINGS[state.locale].sceneLabels.pocketEcoSphere, ptEco, true));
 
       this.portalApertureMesh.getWorldPosition(this.gateWorldPos);
-      this.gateWorldPos.x -= 0.12;
-      this.gateWorldPos.y += 0.44;
+      this.gateWorldPos.y += 0.38;
       const ptGate = ctx.projectToScreen(this.gateWorldPos);
-      labelsOut.push({
-        id: "pocket-throat",
-        text: UI_STRINGS[state.locale].sceneLabels.wormholeThroat,
-        x: ptGate.x,
-        y: ptGate.y,
-        visible: ptGate.visible,
-      });
+      labelsOut.push(this.labels.project("pocket-throat", UI_STRINGS[state.locale].sceneLabels.wormholeThroat, ptGate));
     } else {
       this.throatSolid.rotation.y = elapsed * 0.08;
       this.throatWire.rotation.y = elapsed * 0.08;
@@ -2226,31 +2250,20 @@ export class PocketUniverseScene implements ISceneController {
       this.ecoGroup.getWorldPosition(this.ecoWorldPos);
       this.ecoWorldPos.y += 0.16;
       const ptEco = ctx.projectToScreen(this.ecoWorldPos);
-      const massUnit = UI_STRINGS[state.locale].units.kg;
-      const deltaOmegaLabel = formatDeltaOmegaScientific(this.cachedLedger.ecosphereDeltaOmega, 2);
-      labelsOut.push({
-        id: "pocket-eco-sphere",
-        text: UI_STRINGS[state.locale].sceneLabels.pocketEcoSphere,
-        subtext: `${POCKET_ECOSPHERE_MASS_KG} ${massUnit} · ΔΩ ≈ ${deltaOmegaLabel}`,
-        x: ptEco.x,
-        y: ptEco.y,
-        visible: ptEco.visible,
-        accent: true,
-      });
+      if (this.lastMassLocale !== state.locale) {
+        const massUnit = UI_STRINGS[state.locale].units.kg;
+        const delta = formatDeltaOmegaScientific(this.cachedLedger.ecosphereDeltaOmega, 2);
+        this.ecoSubtext = `${POCKET_ECOSPHERE_MASS_KG} ${massUnit} · ΔΩ ≈ ${delta}`;
+        this.throatSubtext = `Ωₘ = ${this.cachedLedger.effectiveOmegaM.toFixed(2)}`;
+        this.lastMassLocale = state.locale;
+      }
+      labelsOut.push(this.labels.project("pocket-eco-sphere", UI_STRINGS[state.locale].sceneLabels.pocketEcoSphere, ptEco, true, this.ecoSubtext));
 
       const flammScale = this.flammGroup.scale.y;
       const flammY = this.flammGroup.position.y;
       this.ecoWorldPos.set((b0 + 0.72) * flammScale, flammY + 0.22 * flammScale, 0.15 * flammScale);
       const ptThroat = ctx.projectToScreen(this.ecoWorldPos);
-      labelsOut.push({
-        id: "pocket-throat",
-        text: UI_STRINGS[state.locale].sceneLabels.wormholeThroat,
-        subtext: `Ωₘ = ${this.cachedLedger.effectiveOmegaM.toFixed(2)}`,
-        x: ptThroat.x,
-        y: ptThroat.y,
-        visible: ptThroat.visible,
-        accent: true,
-      });
+      labelsOut.push(this.labels.project("pocket-throat", UI_STRINGS[state.locale].sceneLabels.wormholeThroat, ptThroat, true, this.throatSubtext));
     }
   }
 
