@@ -444,7 +444,9 @@ export function buildDoomsdayFleet(
   const hullGeo = new THREE.BufferGeometry();
   const plumeGeo = new THREE.CylinderGeometry(0.014, 0.032, 0.22, 8, 1, true);
   plumeGeo.rotateZ(-Math.PI / 2);
-  const alloy = createMetalMaterial("#c4d4e6", 0.62, 0.30, hullPBR?.normalMap ?? metalNormalTex, envMap);
+  const alloy = createMetalMaterial("#e0ecf8", 0.72, 0.24, hullPBR?.normalMap ?? metalNormalTex, envMap);
+  alloy.emissive.set("#223248");
+  alloy.emissiveIntensity = 0.28;
   const fleetHulls = new THREE.InstancedMesh(hullGeo, alloy, 140);
   const farHulls = new THREE.InstancedMesh(hullGeo, alloy, 180);
   const carrierHulls = new THREE.InstancedMesh(hullGeo, alloy, 90);

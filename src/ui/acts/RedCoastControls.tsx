@@ -710,16 +710,16 @@ function SolarTimelineHeader({
   const { liveDateIso, eraBadge } = formatSolarEraHeader(solarYears, solarEra, locale);
   const ui = UI_STRINGS[locale];
   return (
-    <div className="flex flex-col gap-0.5 text-xs text-ink-secondary">
+    <div className="flex flex-col gap-0.5 text-xs text-[#d6e0ec]">
       <div className="flex items-center justify-between gap-2">
         <span>{ui.solarEraLabel}</span>
-        <span className="font-mono-tabular text-[11px] text-cyan">
+        <span className="font-mono-tabular text-[12px] text-[#8be0ff]">
           {liveDateIso}
         </span>
       </div>
       <span
         data-testid="solar-era-badge"
-        className="min-w-0 truncate whitespace-nowrap font-mono-tabular text-[11px] leading-snug text-amber"
+        className="min-w-0 truncate whitespace-nowrap font-mono-tabular text-[11.5px] leading-snug text-amber-bright"
       >
         {eraBadge}
       </span>

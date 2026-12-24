@@ -57,6 +57,8 @@ const POCKET647_CHIMNEY_ANCHOR = computeChimneyRimAnchor(POCKET647_LAYOUT);
 export const POCKET647_SUN_DIRECTION = new THREE.Vector3(0.76, 0.36, -0.54).normalize();
 export const POCKET647_SHADOW_FRUSTUM = 1.45;
 export const POCKET647_MINI_SUN_CAST_SHADOW = true;
+export const POCKET647_HORIZON_HAZE_WARM = [0.86, 0.46, 0.22] as const;
+export const POCKET647_HORIZON_HAZE_COOL = [0.32, 0.21, 0.24] as const;
 
 export function shouldRefreshPocketShadowMap(
   isPortal: boolean,
@@ -221,7 +223,11 @@ export const PASTORAL_SKY_FRAGMENT = /* glsl */ `
     float sunMie = safePow(sunDot, 5.0) * 0.46 + safePow(sunDot, 36.0) * 0.62 + safePow(sunDot, 140.0) * 0.55;
     sky += mix(vec3(1.0, 0.78, 0.44), lutSunTrans * vec3(1.22, 0.98, 0.72), 0.50) * sunMie * smoothstep(-0.12, 0.14, elev);
     float horizonExp = exp(-max(0.0, elev) * 5.8);
-    vec3 horizonHaze = mix(vec3(0.32, 0.21, 0.24), vec3(0.86, 0.46, 0.22), uRecollapse);
+    vec3 horizonHaze = mix(
+      vec3(${POCKET647_HORIZON_HAZE_COOL.map((c) => c.toFixed(2)).join(", ")}),
+      vec3(${POCKET647_HORIZON_HAZE_WARM.map((c) => c.toFixed(2)).join(", ")}),
+      uRecollapse
+    );
     sky += lutMsBounce * (0.45 + 0.95 * horizonExp) * smoothstep(-0.08, 0.22, elev);
     sky = mix(sky, horizonHaze, horizonExp * 0.38);
 
@@ -567,8 +573,7 @@ ${OAK_TREES_GLSL}
     float dew = safePow(max(dot(microN, H), 0.0), 36.0) * (0.015 + 0.085 * fresnel) * vis * (1.0 - 0.72 * wheatMask);
     col += sunLight * dew;
 
-    // Match PASTORAL_SKY_FRAGMENT exactly at elev = 0.0, including Hillaire
-    // transmittance, multi-scattering lift, and the warm horizon remap.
+    // Match PASTORAL_SKY_FRAGMENT identically at elev = 0.0 (zero blue-to-tan horizon stripe).
     float horizon = safePow(1.0 - clamp(abs(V.y), 0.0, 1.0), 3.0);
     vec3 horizonDir = safeNormalize(vec3(-V.x, 0.0, -V.z), vec3(0.0, 0.0, 1.0));
     float horizonSunDot = max(0.0, dot(horizonDir, L));
@@ -577,19 +582,23 @@ ${OAK_TREES_GLSL}
     vec3 horizonSky = mix(horizonCool, horizonWarm, uRecollapse);
     vec3 lutSunTrans = sampleHillaireTrans(uAtmoTransLut, L.y, 0.02);
     vec3 lutMsBounce = sampleHillaireMs(uAtmoMsLut, L.y, 0.04);
-    float sunMie = safePow(horizonSunDot, 7.0) * 0.36 + safePow(horizonSunDot, 64.0) * 0.48;
-    horizonSky += mix(vec3(1.0, 0.84, 0.56), lutSunTrans * vec3(1.18, 1.04, 0.82), 0.55)
-      * sunMie * smoothstep(-0.08, 0.16, 0.0);
-    horizonSky += lutMsBounce * 2.95 * smoothstep(-0.05, 0.25, 0.0);
-    horizonSky = mix(horizonSky, vec3(0.46, 0.24, 0.18), 0.22);
-    vec3 atmosphere = mix(horizonSky, uFogColor, 0.08 * (1.0 - horizon));
+    float sunMie = safePow(horizonSunDot, 5.0) * 0.46 + safePow(horizonSunDot, 36.0) * 0.62 + safePow(horizonSunDot, 140.0) * 0.55;
+    horizonSky += mix(vec3(1.0, 0.78, 0.44), lutSunTrans * vec3(1.22, 0.98, 0.72), 0.50)
+      * sunMie * smoothstep(-0.12, 0.14, 0.0);
+    vec3 horizonHaze = mix(
+      vec3(${POCKET647_HORIZON_HAZE_COOL.map((c) => c.toFixed(2)).join(", ")}),
+      vec3(${POCKET647_HORIZON_HAZE_WARM.map((c) => c.toFixed(2)).join(", ")}),
+      uRecollapse
+    );
+    horizonSky += lutMsBounce * 1.40 * smoothstep(-0.08, 0.22, 0.0);
+    horizonSky = mix(horizonSky, horizonHaze, 0.38);
+    vec3 atmosphere = mix(horizonSky, uFogColor, 0.06 * (1.0 - horizon));
 
     float fd = dist * uFogDensity * (1.0 + 0.50 * horizon + 0.40 * radialNorm);
     float fogFactor = 1.0 - exp(-(fd * fd));
-    float edgeFade = smoothstep(4.8, 16.5, vRadial);
-    vec3 valleyMist = mix(atmosphere, vec3(0.48, 0.27, 0.20), 0.16 * horizon);
-    vec3 depthFog = mix(valleyMist, vec3(0.16, 0.18, 0.34), smoothstep(0.38, 1.0, radialNorm));
-    col = mix(col, depthFog, clamp(mix(fogFactor, 1.0, edgeFade), 0.0, 1.0));
+    float edgeFade = smoothstep(4.6, 15.8, vRadial);
+    vec3 valleyMist = mix(atmosphere, horizonSky, smoothstep(0.25, 0.92, radialNorm));
+    col = mix(col, valleyMist, clamp(mix(fogFactor, 1.0, edgeFade), 0.0, 1.0));
     gl_FragColor = vec4(clamp(col, vec3(0.0), vec3(3.0)), 1.0);
   }
 `;

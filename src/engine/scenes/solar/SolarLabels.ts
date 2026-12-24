@@ -15,6 +15,16 @@ import type { SolarSatellitesController } from "./SolarSatellitesController";
 const tmpPos = new THREE.Vector3();
 const tmpCamPos = new THREE.Vector3();
 
+export function shouldEmitSecondarySolarLabel(
+  state: Pick<ObservatoryState, "hudCollapsed" | "depth" | "selectedSolarBody">,
+  bodyId: string,
+  isPlanetCloseup: boolean,
+): boolean {
+  if (state.selectedSolarBody === bodyId) return true;
+  if (state.hudCollapsed || isPlanetCloseup) return false;
+  return state.depth === "L3";
+}
+
 export function emitSolarLabels(
   state: ObservatoryState,
   ctx: EngineContext,
@@ -111,8 +121,7 @@ export function emitSolarLabels(
 
   if (isReal && state.orbitals) {
     for (const p of state.orbitals.deepSpace) {
-      if (quietLanding && selectedId !== p.id) continue;
-      if (!quietLanding && isPlanetCloseup && selectedId !== p.id) continue;
+      if (!shouldEmitSecondarySolarLabel(state, p.id, isPlanetCloseup)) continue;
       const m = satellites.deepSpaceMarkers.get(p.id);
       if (!m || !isObjectTreeVisible(m)) continue;
       tmpPos.copy(m.position);
@@ -148,8 +157,7 @@ export function emitSolarLabels(
       });
     }
     for (const [cid, comet] of planets.cometGroups.entries()) {
-      if (quietLanding && cid !== selectedId) continue;
-      if (!quietLanding && isPlanetCloseup && cid !== selectedId) continue;
+      if (!shouldEmitSecondarySolarLabel(state, cid, isPlanetCloseup)) continue;
       if (cid !== selectedId && cid !== "halley") continue;
       tmpPos.copy(comet.root.position);
       tmpPos.y += state.solarPhysicalScale ? 0.025 : 0.18;

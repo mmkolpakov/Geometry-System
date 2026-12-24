@@ -139,7 +139,7 @@ export function HudInspector({
               {currentAct.index} / {OBSERVATORY_ACTS.length}
             </span>
             <span className="text-ink-muted">·</span>
-            <span className="truncate text-cyan">
+            <span className="truncate text-[#9dd8ff]">
               {ui.epistemic[currentAct.epistemic]}
             </span>
           </div>
@@ -220,7 +220,7 @@ export function HudInspector({
         data-hud-section="controls"
         className="obs-controls obs-scroll mt-1.5 min-h-0 flex-initial md:flex-1 pb-2 overflow-y-auto overscroll-contain border-t border-white/10 pt-1.5 pr-1"
       >
-        <div className="mb-2 hidden items-center justify-between gap-2 text-xs font-semibold tracking-wider uppercase text-ink-muted md:flex">
+        <div className="mb-2 hidden items-center justify-between gap-2 text-xs font-semibold tracking-wider uppercase text-[#b8c7dc] md:flex">
           <span>{ui.controlsSectionTitle}</span>
           <CompactScaleReadout className="font-mono-tabular text-[11px] font-normal normal-case text-cyan lg:hidden" />
         </div>
