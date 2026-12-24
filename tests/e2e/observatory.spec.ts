@@ -177,7 +177,20 @@ test.describe("Ephemeris Observatory E2E (Trilogy + Sequel)", () => {
 
     await audioBtn.click();
     await expect(audioBtn).toHaveAttribute("aria-pressed", "true");
-    await page.waitForTimeout(450);
+
+    await expect
+      .poll(
+        async () =>
+          page.evaluate(() => {
+            const w = window as unknown as {
+              __ephemerisAudioDiag?: () => AudioDiagnostics;
+            };
+            const ep = w.__ephemerisAudioDiag?.();
+            return ep?.enabled && ep?.state === "running" ? (ep.rms ?? 0) : 0;
+          }),
+        { timeout: 6000 },
+      )
+      .toBeGreaterThan(0.001);
 
     const diag = await page.evaluate(() => {
       const w = window as unknown as {

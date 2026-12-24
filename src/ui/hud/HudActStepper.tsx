@@ -45,10 +45,16 @@ export function HudActStepper() {
         <nav
           ref={navRef}
           aria-label={ui.sagaMapTitle}
-          className="obs-bar obs-scroll flex min-w-0 flex-1 items-center gap-0.5 overflow-x-auto overscroll-contain rounded-xl p-1 px-2.5 touch-pan-x [mask-image:linear-gradient(to_right,transparent,black_8px,black_calc(100%_-_8px),transparent)] sm:gap-1 sm:px-4 sm:[mask-image:linear-gradient(to_right,transparent,black_16px,black_calc(100%_-_16px),transparent)]"
+          className="obs-bar obs-scroll flex min-w-0 flex-1 items-center justify-center gap-0.5 overflow-x-auto overscroll-contain rounded-xl p-1 px-3 scroll-px-3 touch-pan-x sm:justify-start sm:gap-1 sm:px-4 sm:[mask-image:linear-gradient(to_right,transparent,black_16px,black_calc(100%_-_16px),transparent)]"
         >
-          {OBSERVATORY_ACTS.map((item) => {
+          {OBSERVATORY_ACTS.map((item, itemIdx) => {
             const active = item.id === act;
+            const mobileStart = Math.min(
+              Math.max(currentIdx - 2, 0),
+              Math.max(OBSERVATORY_ACTS.length - 5, 0),
+            );
+            const hiddenOnMobile =
+              itemIdx < mobileStart || itemIdx >= mobileStart + 5;
             return (
               <button
                 key={item.id}
@@ -56,7 +62,7 @@ export function HudActStepper() {
                 data-testid={`act-${item.id}`}
                 aria-current={active ? "step" : undefined}
                 onClick={() => setAct(item.id)}
-                className={`flex shrink-0 items-center gap-1.5 rounded-lg px-1.5 py-1 text-[11px] transition sm:px-2.5 sm:py-1.5 sm:text-xs ${
+                className={`${hiddenOnMobile ? "max-sm:hidden " : ""}flex shrink-0 items-center gap-1.5 rounded-lg px-1.5 py-1 text-[11px] transition sm:px-2.5 sm:py-1.5 sm:text-xs ${
                   active
                     ? "bg-amber font-semibold text-canvas"
                     : "text-ink-secondary hover:bg-white/8 hover:text-white"
@@ -90,7 +96,17 @@ export function HudActStepper() {
       </div>
 
       <div className="obs-bar pointer-events-auto hidden items-center gap-2 rounded-xl px-3 py-1.5 text-xs lg:flex">
-        <CompactScaleReadout className="font-mono-tabular text-cyan" />
+        {act === "red-coast" ? (
+          <span className="font-mono-tabular text-cyan">
+            {locale === "ru"
+              ? "0,4–170 а.е."
+              : locale === "zh-CN"
+                ? "0.4–170 天文单位"
+                : "0.4–170 AU"}
+          </span>
+        ) : (
+          <CompactScaleReadout className="font-mono-tabular text-cyan" />
+        )}
         {(act === "red-coast" || act === "dark-forest" || act === "surface-sky") && (
           <>
             <span className="text-ink-muted">·</span>

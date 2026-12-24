@@ -14,9 +14,7 @@ export function HudTopBar({ onEnterXR, onExitXR, onToggleGyro }: StereoXRPopover
     act,
     activeModal,
     tomokoOpen,
-    hudCollapsed,
     toggleTomoko,
-    toggleHudCollapsed,
     toggleSagaMap,
     toggleHelp,
     openLab,
@@ -26,9 +24,7 @@ export function HudTopBar({ onEnterXR, onExitXR, onToggleGyro }: StereoXRPopover
       act: s.act,
       activeModal: s.activeModal,
       tomokoOpen: s.tomokoOpen,
-      hudCollapsed: s.hudCollapsed,
       toggleTomoko: s.toggleTomoko,
-      toggleHudCollapsed: s.toggleHudCollapsed,
       toggleSagaMap: s.toggleSagaMap,
       toggleHelp: s.toggleHelp,
       openLab: s.openLab,
@@ -42,8 +38,6 @@ export function HudTopBar({ onEnterXR, onExitXR, onToggleGyro }: StereoXRPopover
 
   const tocLabel =
     locale === "ru" ? "Оглавление" : locale === "zh-CN" ? "目录" : "Chapters";
-  const consoleLabel =
-    locale === "ru" ? "Пульт" : locale === "zh-CN" ? "控制台" : "Console";
   const labLabel =
     locale === "ru" ? "Лаборатория" : locale === "zh-CN" ? "实验室" : "Lab";
 
@@ -130,26 +124,6 @@ export function HudTopBar({ onEnterXR, onExitXR, onToggleGyro }: StereoXRPopover
               {String(currentAct.index).padStart(2, "0")}/{String(OBSERVATORY_ACTS.length).padStart(2, "0")}
             </span>
           </span>
-        </button>
-
-        <span className="h-3 w-px shrink-0 bg-white/10" />
-
-        {/* C3 + C6: Engineering Console drawer (mutually exclusive with Tomoko, hotkey P) */}
-        <button
-          type="button"
-          data-testid="hud-expand-button"
-          onClick={toggleHudCollapsed}
-          aria-expanded={!hudCollapsed}
-          aria-controls="observatory-inspector"
-          title={`${consoleLabel} (C)`}
-          aria-label={consoleLabel}
-          className={`obs-touch-target inline-flex shrink-0 items-center border-b-[1.5px] px-0.5 py-1 text-[13px] transition sm:px-1 sm:text-[14px] ${
-            !hudCollapsed
-              ? "border-cyan-bright text-ink-primary"
-              : "border-transparent text-ink-secondary hover:text-ink-primary"
-          }`}
-        >
-          <span>{consoleLabel}</span>
         </button>
 
         <span className="hidden h-3 w-px shrink-0 bg-white/10 sm:inline-block" />

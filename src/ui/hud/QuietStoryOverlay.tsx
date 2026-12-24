@@ -132,6 +132,8 @@ export function QuietStoryOverlay({
 
   const nextActIdx = (ACT_ORDER.indexOf(currentAct.id) + 1) % ACT_ORDER.length;
   const nextActNum = String(nextActIdx + 1).padStart(2, "0");
+  const consoleLabel =
+    locale === "ru" ? "Пульт" : locale === "zh-CN" ? "控制台" : "Console";
 
   if (!isDone) {
     return (
@@ -175,21 +177,39 @@ export function QuietStoryOverlay({
             </button>
           </div>
 
-          <div className="min-w-0 break-words rounded-lg border border-white/8 bg-canvas/55 px-3 py-1.5 text-center font-mono-tabular text-[12px] leading-relaxed text-balance text-[#f1f5f9] drop-shadow-[0_1px_6px_rgba(4,6,10,0.98)] backdrop-blur-[3px] sm:text-right sm:text-[13px]">
+          <div className="pointer-events-auto self-end min-w-0 max-w-full break-words rounded-lg border border-white/8 bg-canvas/55 px-3 py-1.5 text-center font-mono-tabular text-[12px] leading-relaxed text-balance text-[#f1f5f9] drop-shadow-[0_1px_6px_rgba(4,6,10,0.98)] backdrop-blur-[3px] sm:text-right sm:text-[13px]">
             <div className="hidden sm:block">
               {manifest.entryMetaTop[locale]}
             </div>
-            <div>
-              <span className="sm:hidden">{`${manifest.entryMetaTop[locale]} — `}</span>
-              {entryMetaParts.map((part, index) =>
-                /^\d{4}-\d{2}-\d{2}$/.test(part) || /^\(JD\s*\/?\s*[^)]+\)$/.test(part) ? (
-                  <span key={`${part}-${index}`} className="whitespace-nowrap">
-                    {part}
-                  </span>
-                ) : (
-                  part
-                ),
-              )}
+            <div className="flex flex-wrap items-center justify-center gap-x-2 gap-y-1 sm:justify-end">
+              <span>
+                <span className="sm:hidden">{`${manifest.entryMetaTop[locale]} — `}</span>
+                {entryMetaParts.map((part, index) =>
+                  /^\d{4}-\d{2}-\d{2}$/.test(part) || /^\(JD\s*\/?\s*[^)]+\)$/.test(part) ? (
+                    <span key={`${part}-${index}`} className="whitespace-nowrap">
+                      {part}
+                    </span>
+                  ) : (
+                    part
+                  ),
+                )}
+              </span>
+              <span aria-hidden="true" className="hidden text-ink-muted sm:inline">
+                │
+              </span>
+              <button
+                type="button"
+                data-testid="hud-expand-button"
+                onClick={() => useObservatoryStore.getState().toggleHudCollapsed()}
+                aria-expanded={!hudCollapsed}
+                aria-controls="observatory-inspector"
+                aria-label={consoleLabel}
+                title={`${consoleLabel} (C)`}
+                className="obs-touch-target inline-flex min-h-[36px] shrink-0 items-center gap-1 rounded-md border border-cyan-bright/35 px-2.5 py-1 text-[12px] text-cyan-bright transition hover:border-cyan-bright hover:text-white"
+              >
+                <span aria-hidden="true">⌃</span>
+                <span>{consoleLabel}</span>
+              </button>
             </div>
           </div>
         </div>
@@ -259,7 +279,7 @@ export function QuietStoryOverlay({
         </div>
 
         {/* Signature Director camera switch + Next Chapter */}
-        <div className="flex w-full min-w-0 flex-wrap items-center justify-start gap-2.5 sm:w-auto sm:justify-end">
+        <div className="flex w-full min-w-0 flex-wrap items-center justify-start gap-2 sm:w-auto sm:justify-end">
           {manifest.cameraPresets.length > 1 && activePreset && (
             <button
               type="button"
@@ -273,6 +293,19 @@ export function QuietStoryOverlay({
               </span>
             </button>
           )}
+          <button
+            type="button"
+            data-testid="hud-expand-button"
+            onClick={() => useObservatoryStore.getState().toggleHudCollapsed()}
+            aria-expanded={!hudCollapsed}
+            aria-controls="observatory-inspector"
+            aria-label={consoleLabel}
+            title={`${consoleLabel} (C)`}
+            className="obs-btn-ghost min-h-[36px] min-w-0 shrink-0 px-2.5 py-2 text-left text-[12px] leading-snug"
+          >
+            <span aria-hidden="true">⌃</span>
+            <span>{consoleLabel}</span>
+          </button>
           <button
             type="button"
             data-testid="quiet-next-chapter-button"

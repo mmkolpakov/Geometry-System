@@ -913,7 +913,7 @@ export class PocketUniverseScene implements ISceneController {
   private ecoBubbles: THREE.Points;
   private ecoWorldPos = new THREE.Vector3();
   private gateWorldPos = new THREE.Vector3();
-  private sunDirVec = new THREE.Vector3(0.74, 0.27, 0.61).normalize();
+  private sunDirVec = new THREE.Vector3(0.88, 0.36, -0.48).normalize();
   private readonly pastoralFog = new THREE.FogExp2("#34282b", 0.011);
 
   private disposed = false;
@@ -1136,7 +1136,10 @@ export class PocketUniverseScene implements ISceneController {
               material instanceof THREE.MeshPhysicalMaterial
             ) {
               material.normalScale.setScalar(1.08);
-              material.envMapIntensity = 0.72;
+              material.envMapIntensity = 0.32;
+              if (!material.transparent && material.metalness < 0.2) {
+                material.roughness = Math.max(material.roughness, 0.78);
+              }
             }
           }
         });
@@ -1778,7 +1781,7 @@ export class PocketUniverseScene implements ISceneController {
     this.sanctuaryGroup.add(this.miniSunLight, this.miniSunLight.target);
 
     // Deep twilight fill balanced against the warm grazing key for crisp chiaroscuro.
-    this.hemiLight = new THREE.HemisphereLight("#1b2248", "#263017", 0.36);
+    this.hemiLight = new THREE.HemisphereLight("#1b2248", "#263017", 0.24);
     this.sanctuaryGroup.add(this.hemiLight);
 
     // Warm golden porch lantern glow illuminating the recessed cottage veranda & oak doorway
@@ -2021,17 +2024,17 @@ export class PocketUniverseScene implements ISceneController {
     }
 
     // Orbiting miniature artificial sun casting warm golden-hour shadows across cottage, orchard & wheat
-    const sunArc = 0.62 + Math.sin(elapsed * 0.11) * 0.42;
-    const sx = Math.cos(sunArc) * 1.48;
-    const sy = 1.18 + Math.sin(sunArc) * 0.38;
-    const sz = Math.sin(sunArc) * 0.85 + 0.35;
+    const sunArc = 0.48 + Math.sin(elapsed * 0.11) * 0.14;
+    const sx = Math.cos(sunArc) * 1.52;
+    const sy = 0.72 + Math.sin(sunArc) * 0.32;
+    const sz = -(Math.sin(sunArc) * 0.95 + 0.18);
     this.miniSunMesh.position.set(sx, sy, sz);
     this.miniSunMesh.visible = isPortal;
     this.sunDirVec.set(sx, sy, sz).normalize();
     this.miniSunLight.position.copy(this.sunDirVec).multiplyScalar(3.6);
     this.miniSunLight.castShadow = isPortal;
     this.miniSunLight.intensity = recollapsePreserved ? 2.82 : 2.04;
-    this.hemiLight.intensity = recollapsePreserved ? 0.70 : 0.50;
+    this.hemiLight.intensity = recollapsePreserved ? 0.24 : 0.18;
 
     const lsx = this.miniSunLight.position.x;
     const lsy = this.miniSunLight.position.y;

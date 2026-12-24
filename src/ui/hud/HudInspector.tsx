@@ -44,6 +44,8 @@ export function HudInspector({
 
   const ui = UI_STRINGS[locale];
   const tomokoUi = TOMOKO_UI[locale];
+  const consoleLabel =
+    locale === "ru" ? "Пульт" : locale === "zh-CN" ? "控制台" : "Console";
   const currentAct =
     OBSERVATORY_ACTS.find((a) => a.id === act) ?? OBSERVATORY_ACTS[0];
 
@@ -137,6 +139,22 @@ export function HudInspector({
           physics={physics}
           onPulseSound={onPulseSound}
         />
+      </div>
+
+      <div className="mt-2 flex shrink-0 justify-end border-t border-white/10 pt-2">
+        <button
+          type="button"
+          data-testid="hud-expand-button"
+          onClick={toggleHudCollapsed}
+          aria-expanded={!hudCollapsed}
+          aria-controls="observatory-inspector"
+          aria-label={consoleLabel}
+          title={`${consoleLabel} (C)`}
+          className="obs-touch-target inline-flex min-h-[32px] items-center gap-1 rounded-md border border-cyan-bright/35 px-2.5 py-1 text-[11px] text-cyan-bright transition hover:border-cyan-bright hover:text-white"
+        >
+          <span>{consoleLabel}</span>
+          <span aria-hidden="true">▾</span>
+        </button>
       </div>
     </aside>
   );

@@ -33,8 +33,10 @@ export function TomokoNarratorPanel() {
     spoilerTier,
     act,
     tomokoOpen,
+    hudCollapsed,
     setDepth,
     setTomokoOpen,
+    toggleHudCollapsed,
   } = useObservatoryStore(
     useShallow((s) => ({
       locale: s.locale,
@@ -42,8 +44,10 @@ export function TomokoNarratorPanel() {
       spoilerTier: s.spoilerTier,
       act: s.act,
       tomokoOpen: s.tomokoOpen,
+      hudCollapsed: s.hudCollapsed,
       setDepth: s.setDepth,
       setTomokoOpen: s.setTomokoOpen,
+      toggleHudCollapsed: s.toggleHudCollapsed,
     })),
   );
 
@@ -58,6 +62,8 @@ export function TomokoNarratorPanel() {
 
   const ui = UI_STRINGS[locale];
   const tomokoUi = TOMOKO_UI[locale];
+  const consoleLabel =
+    locale === "ru" ? "Пульт" : locale === "zh-CN" ? "控制台" : "Console";
   const currentAct =
     OBSERVATORY_ACTS.find((a) => a.id === act) ?? OBSERVATORY_ACTS[0];
   const guide = TOMOKO_ACT_GUIDES[currentAct.id];
@@ -338,6 +344,24 @@ export function TomokoNarratorPanel() {
           )}
         </section>
       </div>
+
+      {hudCollapsed && (
+        <div className="mt-2 flex shrink-0 justify-end border-t border-white/10 pt-2">
+          <button
+            type="button"
+            data-testid="hud-expand-button"
+            onClick={toggleHudCollapsed}
+            aria-expanded={!hudCollapsed}
+            aria-controls="observatory-inspector"
+            aria-label={consoleLabel}
+            title={`${consoleLabel} (C)`}
+            className="obs-touch-target inline-flex min-h-[32px] items-center gap-1 rounded-md border border-cyan-bright/35 px-2.5 py-1 text-[11px] text-cyan-bright transition hover:border-cyan-bright hover:text-white"
+          >
+            <span aria-hidden="true">⌃</span>
+            <span>{consoleLabel}</span>
+          </button>
+        </div>
+      )}
     </aside>
   );
 }
