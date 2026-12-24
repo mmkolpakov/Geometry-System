@@ -172,7 +172,7 @@ export function QuietStoryOverlay({
             </button>
           </div>
 
-          <div className="min-w-0 break-words font-mono-tabular text-center text-[12px] leading-relaxed text-[#cfd6de] sm:text-right sm:text-[13px]">
+          <div className="min-w-0 break-words font-mono-tabular text-center text-[12px] leading-relaxed text-[#cfd6de] drop-shadow-[0_1px_4px_rgba(5,7,10,0.92)] sm:text-right sm:text-[13px]">
             <div className="hidden text-[#cfd6de] sm:block">
               {manifest.entryMetaTop[locale]}
             </div>
@@ -239,10 +239,10 @@ export function QuietStoryOverlay({
 
         {/* Verified physics & metrology readout */}
         <div className="min-w-0 font-mono-tabular">
-          <div className="whitespace-normal break-words text-[13.5px] leading-snug text-amber-bright sm:text-[14.5px]">
+          <div className="whitespace-normal break-words text-[13.5px] font-medium leading-snug text-[#f7cf8d] sm:text-[14.5px]">
             {manifest.postFormula[locale]}
           </div>
-          <div className="mt-1 whitespace-normal break-words text-[12px] leading-snug text-ink-secondary">
+          <div className="mt-1 whitespace-normal break-words text-[12.5px] leading-snug text-[#d2d8e0]">
             {manifest.postSub[locale]}
           </div>
         </div>

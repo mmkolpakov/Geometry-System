@@ -905,7 +905,7 @@ export const useObservatoryStore = create<ObservatoryState>((set, get) => ({
   dimMode: urlInit.dimMode ?? DEFAULT_OBSERVATORY_PARAMS.dimMode,
   dimObject: urlInit.dimObject ?? "vault4d",
   dimPlaying: true,
-  dimIsoclinic: false,
+  dimIsoclinic: urlInit.dimObject === "hopf",
   sliceW: 0.0,
   rotXW: 0.55,
   rotYW: 0.35,

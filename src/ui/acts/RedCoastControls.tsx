@@ -25,6 +25,7 @@ import {
   type SolarEra,
   type SolarFramePreset,
 } from "../../state/observatoryStore";
+import { AdvancedDetails } from "../components/AdvancedDetails";
 import { SliderControl } from "../components/SliderControl";
 
 const SOLAR_ERAS_META = SOLAR_ERA_IDS.map((id) => ({
@@ -331,53 +332,6 @@ export function RedCoastControls({
         </div>
       )}
 
-      {/* Target Fly-To Selector & Play Controls */}
-      <div className="space-y-1">
-        <div className="text-[11px] text-ink-muted">{ui.solarTargetLabel}</div>
-        <div className="flex items-center gap-1.5">
-          <select
-            aria-label={ui.solarTargetLabel}
-            data-testid="solar-target-select"
-            value={selectedSolarBody}
-            onChange={(e) => {
-              patch({ selectedSolarBody: e.target.value, solarFramePreset: null });
-              requestFlyToSelected();
-            }}
-            className="min-w-0 flex-1 truncate cursor-pointer rounded-lg border border-white/12 bg-inset px-2.5 py-1.5 text-base font-medium text-ink-primary md:text-xs"
-          >
-            {presetBodyOptions
-              ? presetBodyOptions.map((item) => (
-                  <option key={item.id} value={item.id} className="bg-surface">
-                    {item.label}
-                  </option>
-                ))
-              : eraTargets.map((id) => (
-                  <option key={id} value={id} className="bg-surface">
-                    {ui.solarBodyNames[id as keyof typeof ui.solarBodyNames] ?? id}
-                  </option>
-                ))}
-          </select>
-          <button
-            type="button"
-            onClick={() => requestFlyToSelected()}
-            className="shrink-0 rounded-lg border border-amber/40 bg-amber/12 px-2.5 py-1.5 text-xs font-medium text-amber-bright transition hover:bg-amber/22"
-          >
-            {ui.flyTo}
-          </button>
-        </div>
-      </div>
-
-      {isCanonicalSolar &&
-        depth !== "L1" &&
-        Object.prototype.hasOwnProperty.call(PLANET_MOON_COUNTS_2026, selectedSolarBody) && (
-        <div className="obs-card flex items-center justify-between gap-2 rounded-xl px-3 py-1.5 text-xs">
-          <span className="min-w-0 leading-snug text-ink-secondary">{ui.planetMoonsLabel}</span>
-          <span className="shrink-0 font-mono-tabular font-semibold text-cyan-bright">
-            {PLANET_MOON_COUNTS_2026[selectedSolarBody as keyof typeof PLANET_MOON_COUNTS_2026]}
-          </span>
-        </div>
-      )}
-
       <div className="flex flex-wrap items-center gap-1.5">
         {isCanonicalSolar && (
           <button
@@ -530,6 +484,84 @@ export function RedCoastControls({
         </div>
       </div>
 
+      <AdvancedDetails locale={locale} count={5}>
+        {/* Target Fly-To Selector & secondary telemetry */}
+        <div className="space-y-1">
+          <div className="text-[11px] text-ink-muted">{ui.solarTargetLabel}</div>
+          <div className="flex items-center gap-1.5">
+            <select
+              aria-label={ui.solarTargetLabel}
+              data-testid="solar-target-select"
+              value={selectedSolarBody}
+              onChange={(e) => {
+                patch({ selectedSolarBody: e.target.value, solarFramePreset: null });
+                requestFlyToSelected();
+              }}
+              className="min-w-0 flex-1 truncate cursor-pointer rounded-lg border border-white/12 bg-inset px-2.5 py-1.5 text-base font-medium text-ink-primary md:text-xs"
+            >
+              {presetBodyOptions
+                ? presetBodyOptions.map((item) => (
+                    <option key={item.id} value={item.id} className="bg-surface">
+                      {item.label}
+                    </option>
+                  ))
+                : eraTargets.map((id) => (
+                    <option key={id} value={id} className="bg-surface">
+                      {ui.solarBodyNames[id as keyof typeof ui.solarBodyNames] ?? id}
+                    </option>
+                  ))}
+            </select>
+            <button
+              type="button"
+              onClick={() => requestFlyToSelected()}
+              className="shrink-0 rounded-lg border border-amber/40 bg-amber/12 px-2.5 py-1.5 text-xs font-medium text-amber-bright transition hover:bg-amber/22"
+            >
+              {ui.flyTo}
+            </button>
+          </div>
+        </div>
+
+        {isCanonicalSolar &&
+          depth !== "L1" &&
+          Object.prototype.hasOwnProperty.call(PLANET_MOON_COUNTS_2026, selectedSolarBody) && (
+          <div className="obs-card flex items-center justify-between gap-2 rounded-xl px-3 py-1.5 text-xs">
+            <span className="min-w-0 leading-snug text-ink-secondary">{ui.planetMoonsLabel}</span>
+            <span className="shrink-0 font-mono-tabular font-semibold text-cyan-bright">
+              {PLANET_MOON_COUNTS_2026[selectedSolarBody as keyof typeof PLANET_MOON_COUNTS_2026]}
+            </span>
+          </div>
+        )}
+
+        <div className="space-y-1.5">
+          <SliderControl
+            label={ui.solarSpeedLabel}
+            valueText={`${solarSpeed < 10 ? solarSpeed.toFixed(1) : Math.round(solarSpeed)} ${locale === "ru" ? "сут/с" : locale === "zh-CN" ? "天/秒" : "d/s"}`}
+            min={0.5}
+            max={120}
+            step={0.5}
+            value={solarSpeed}
+            onChange={(v) => patch({ solarSpeed: v })}
+          />
+          <div className="flex gap-1.5">
+            {[1, 12, 60].map((preset) => (
+              <button
+                key={preset}
+                type="button"
+                aria-pressed={Math.abs(solarSpeed - preset) < 0.25}
+                onClick={() => patch({ solarSpeed: preset })}
+                className={`flex-1 rounded-lg border px-2 py-1 text-[11px] font-mono-tabular transition ${
+                  Math.abs(solarSpeed - preset) < 0.25
+                    ? "border-amber/60 bg-amber/15 text-amber-bright"
+                    : "border-white/12 bg-white/4 text-ink-secondary hover:bg-white/10"
+                }`}
+              >
+                {preset} {locale === "ru" ? "сут/с" : locale === "zh-CN" ? "天/秒" : "d/s"}
+              </button>
+            ))}
+          </div>
+        </div>
+      </AdvancedDetails>
+
       {isCanonicalSolar && solarEra === "crisis-deterrence" && (
         <button
           type="button"
@@ -562,44 +594,6 @@ export function RedCoastControls({
           {ui.jumpToPhotoidBtn}
         </button>
       )}
-
-      <details className="obs-card rounded-xl px-2.5 py-2">
-        <summary className="cursor-pointer select-none text-[11px] font-medium text-ink-secondary hover:text-white">
-          {ui.solarSpeedLabel}:{" "}
-          <span className="font-mono-tabular text-amber">
-            {solarSpeed < 10 ? solarSpeed.toFixed(1) : Math.round(solarSpeed)}{" "}
-            {locale === "ru" ? "сут/с" : locale === "zh-CN" ? "天/秒" : "d/s"}
-          </span>
-        </summary>
-        <div className="mt-2 space-y-1.5">
-          <SliderControl
-            label={ui.solarSpeedLabel}
-            valueText={`${solarSpeed < 10 ? solarSpeed.toFixed(1) : Math.round(solarSpeed)} ${locale === "ru" ? "сут/с" : locale === "zh-CN" ? "天/秒" : "d/s"}`}
-            min={0.5}
-            max={120}
-            step={0.5}
-            value={solarSpeed}
-            onChange={(v) => patch({ solarSpeed: v })}
-          />
-          <div className="flex gap-1.5">
-            {[1, 12, 60].map((preset) => (
-              <button
-                key={preset}
-                type="button"
-                aria-pressed={Math.abs(solarSpeed - preset) < 0.25}
-                onClick={() => patch({ solarSpeed: preset })}
-                className={`flex-1 rounded-lg border px-2 py-1 text-[11px] font-mono-tabular transition ${
-                  Math.abs(solarSpeed - preset) < 0.25
-                    ? "border-amber/60 bg-amber/15 text-amber-bright"
-                    : "border-white/12 bg-white/4 text-ink-secondary hover:bg-white/10"
-                }`}
-              >
-                {preset} {locale === "ru" ? "сут/с" : locale === "zh-CN" ? "天/秒" : "d/s"}
-              </button>
-            ))}
-          </div>
-        </div>
-      </details>
 
       {isCanonicalSolar && <LightPulseBanner locale={locale} />}
 

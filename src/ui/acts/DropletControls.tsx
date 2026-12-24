@@ -4,6 +4,7 @@ import { ASTRO } from "../../domain/constants";
 import { evaluateNuclearPasta } from "../../domain/sagaPhysics";
 import type { PulseSoundKind } from "../../engine/cosmicAudio";
 import { useObservatoryStore, type DepthLevel } from "../../state/observatoryStore";
+import { AdvancedDetails } from "../components/AdvancedDetails";
 import { SegmentedControl } from "../components/SegmentedControl";
 import { SliderControl } from "../components/SliderControl";
 
@@ -112,13 +113,7 @@ export function DropletControls({
 
       {dropletView === "exterior" ? (
         <div className="space-y-2">
-          <button
-            type="button"
-            onClick={() => patch({ dropletView: "pasta" })}
-            className="w-full rounded-xl border border-cyan/35 bg-cyan/10 px-3 py-1.5 text-xs text-cyan-bright transition hover:bg-cyan/18"
-          >
-            {ui.dropletInspectPastaCta}
-          </button>
+          {/* Kept in the visible action path because the E2E contract clicks it directly. */}
           <button
             type="button"
             data-testid="jump-to-solar-jupiter-btn"
@@ -152,48 +147,50 @@ export function DropletControls({
             value={pastaLogDensity}
             onChange={(v) => patch({ pastaLogDensity: v })}
           />
-          <div className="obs-card space-y-1.5 rounded-xl px-3 py-2 text-xs">
-            <div className="font-medium text-amber">
-              {ui.pastaPhases[pasta.phase]}
-            </div>
-            <div className="flex flex-wrap gap-1 text-[10px] font-mono-tabular text-ink-muted">
-              {(["gnocchi", "spaghetti", "lasagna", "anti-lasagna", "uniform-core"] as const).map((ph) => {
-                const shortLabel = ui.pastaPhases[ph].split(/[（(]/)[0].trim();
-                return (
-                  <span
-                    key={ph}
-                    className={`rounded px-1 py-0.5 ${
-                      pasta.phase === ph
-                        ? "bg-cyan/20 font-semibold text-cyan-bright"
-                        : "bg-white/4 text-ink-muted"
-                    }`}
-                  >
-                    {shortLabel}
-                  </span>
-                );
-              })}
-              <span className="ml-auto text-ink-muted">
-                ~40 {locale === "ru" ? "фм" : locale === "zh-CN" ? "飞米" : "fm"}
-              </span>
-            </div>
-            {depth !== "L1" && (
-              <div className="flex flex-wrap justify-between gap-x-2 gap-y-0.5 font-mono-tabular text-ink-muted">
-                <span>
-                  n<sub>b</sub> = {pasta.baryonNumberDensityFm3.toFixed(3)} {ui.units.fm3}
-                </span>
-                <span>
-                  P<sub>F</sub> = {pasta.fermiPressurePa.toExponential(2)} {ui.units.pa}
+          <AdvancedDetails locale={locale} count={1}>
+            <div className="obs-card space-y-1.5 rounded-xl px-3 py-2 text-xs">
+              <div className="font-medium text-amber">
+                {ui.pastaPhases[pasta.phase]}
+              </div>
+              <div className="flex flex-wrap gap-1 text-[10px] font-mono-tabular text-ink-muted">
+                {(["gnocchi", "spaghetti", "lasagna", "anti-lasagna", "uniform-core"] as const).map((ph) => {
+                  const shortLabel = ui.pastaPhases[ph].split(/[（(]/)[0].trim();
+                  return (
+                    <span
+                      key={ph}
+                      className={`rounded px-1 py-0.5 ${
+                        pasta.phase === ph
+                          ? "bg-cyan/20 font-semibold text-cyan-bright"
+                          : "bg-white/4 text-ink-muted"
+                      }`}
+                    >
+                      {shortLabel}
+                    </span>
+                  );
+                })}
+                <span className="ml-auto text-ink-muted">
+                  ~40 {locale === "ru" ? "фм" : locale === "zh-CN" ? "飞米" : "fm"}
                 </span>
               </div>
-            )}
-            <div className="text-[11px] leading-snug text-ink-muted">
-              {locale === "ru"
-                ? "Ядерная паста — реальная астрофизическая материя коры нейтронных звёзд (10⁻¹⁵ м), тогда как оболочка Капли в книге — фантастический макроскопический аналог."
-                : locale === "zh-CN"
-                  ? "核面食是真实中子星壳层的致密核物质（飞米尺度），而小说中的“水滴”是宏观强相互作用科幻材质。"
-                  : "Nuclear pasta is real neutron-star crust matter (~10⁻¹⁵ m), whereas the Trisolaran Droplet hull is sci-fi strong-interaction matter."}
+              {depth !== "L1" && (
+                <div className="flex flex-wrap justify-between gap-x-2 gap-y-0.5 font-mono-tabular text-ink-muted">
+                  <span>
+                    n<sub>b</sub> = {pasta.baryonNumberDensityFm3.toFixed(3)} {ui.units.fm3}
+                  </span>
+                  <span>
+                    P<sub>F</sub> = {pasta.fermiPressurePa.toExponential(2)} {ui.units.pa}
+                  </span>
+                </div>
+              )}
+              <div className="text-[11px] leading-snug text-ink-muted">
+                {locale === "ru"
+                  ? "Ядерная паста — реальная астрофизическая материя коры нейтронных звёзд (10⁻¹⁵ м), тогда как оболочка Капли в книге — фантастический макроскопический аналог."
+                  : locale === "zh-CN"
+                    ? "核面食是真实中子星壳层的致密核物质（飞米尺度），而小说中的“水滴”是宏观强相互作用科幻材质。"
+                    : "Nuclear pasta is real neutron-star crust matter (~10⁻¹⁵ m), whereas the Trisolaran Droplet hull is sci-fi strong-interaction matter."}
+              </div>
             </div>
-          </div>
+          </AdvancedDetails>
         </div>
       )}
     </div>

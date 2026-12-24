@@ -176,7 +176,6 @@ export const ZH_CN_STRINGS: UIStringsSchema = {
   aimSunC: "太阳 C",
   dropletSpecCard:
     "第二部设定：长约 3.5 米 · T ≈ 0 K · 绝对光滑的强互作用力外壳。",
-  dropletInspectPastaCta: "深入强核力物质内部（QCD 核面食）→",
   photoidPresetSafe: "安全掠过",
   photoidPresetUnbind: "瓦解恒星 (Eₖ > U☉)",
   curvatureModeLabel: "空间曲率 K",

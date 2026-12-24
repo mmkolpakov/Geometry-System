@@ -12,6 +12,7 @@ import {
 import type { PulseSoundKind } from "../../engine/cosmicAudio";
 import type { PhysicsController } from "../../hooks/usePhysicsWorker";
 import { useObservatoryStore, type DepthLevel } from "../../state/observatoryStore";
+import { AdvancedDetails } from "../components/AdvancedDetails";
 import { SegmentedControl } from "../components/SegmentedControl";
 import { SliderControl } from "../components/SliderControl";
 import { EnergyDriftPlot, PoincarePlot, ShapeSpherePlot, StoneLeighChart } from "../ScientificPlots";
@@ -215,52 +216,64 @@ export function ThreeSunsControls({
         }))}
       />
 
-      <div className="flex flex-wrap items-center gap-1.5">
-        <button
-          type="button"
-          onClick={() => physics.reset()}
-          className="flex items-center gap-1 rounded-lg border border-white/12 bg-white/4 px-2.5 py-1.5 text-xs text-ink-secondary transition hover:bg-white/10"
-        >
-          <RotateCcw size={13} />
-          <span>{ui.reset}</span>
-        </button>
-
-        <button
-          type="button"
-          onClick={() => {
-            physics.kickStar();
-            onPulseSound("chirp");
-          }}
-          className="flex items-center gap-1 rounded-lg border border-amber/40 bg-amber/12 px-2.5 py-1.5 text-xs font-medium text-amber-bright transition hover:bg-amber/22"
-        >
-          <Zap size={13} />
-          <span>{ui.kickStar}</span>
-        </button>
-
-        {depth !== "L1" && (
-          <ThreeSunsCsvButton
-            triplePreset={triplePreset}
-            integrator={integrator}
-            label={ui.exportCsv}
-          />
-        )}
-      </div>
-
       <ThreeSunsElapsedCard
         triplePreset={triplePreset}
         triplePlaying={triplePlaying}
         tripleSpeed={tripleSpeed}
       />
 
-      <SliderControl
-        label={ui.tripleSpeedLabel}
-        valueText={`${tripleSpeed.toFixed(1)}×`}
-        min={0.1}
-        max={4.0}
-        step={0.1}
-        value={tripleSpeed}
-        onChange={(v) => patch({ tripleSpeed: v })}
-      />
+      <AdvancedDetails locale={locale} count={5}>
+        <div className="flex flex-wrap items-center gap-1.5">
+          <button
+            type="button"
+            onClick={() => physics.reset()}
+            className="flex items-center gap-1 rounded-lg border border-white/12 bg-white/4 px-2.5 py-1.5 text-xs text-ink-secondary transition hover:bg-white/10"
+          >
+            <RotateCcw size={13} />
+            <span>{ui.reset}</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => {
+              physics.kickStar();
+              onPulseSound("chirp");
+            }}
+            className="flex items-center gap-1 rounded-lg border border-amber/40 bg-amber/12 px-2.5 py-1.5 text-xs font-medium text-amber-bright transition hover:bg-amber/22"
+          >
+            <Zap size={13} />
+            <span>{ui.kickStar}</span>
+          </button>
+
+          {depth !== "L1" && (
+            <ThreeSunsCsvButton
+              triplePreset={triplePreset}
+              integrator={integrator}
+              label={ui.exportCsv}
+            />
+          )}
+        </div>
+
+        <SliderControl
+          label={ui.tripleSpeedLabel}
+          valueText={`${tripleSpeed.toFixed(1)}×`}
+          min={0.1}
+          max={4.0}
+          step={0.1}
+          value={tripleSpeed}
+          onChange={(v) => patch({ tripleSpeed: v })}
+        />
+
+        <label className="flex cursor-pointer items-center gap-1.5 text-xs text-ink-secondary">
+          <input
+            type="checkbox"
+            checked={showPotentialGrid}
+            onChange={(e) => patch({ showPotentialGrid: e.target.checked })}
+            className="accent-amber"
+          />
+          <span>{ui.potentialGrid}</span>
+        </label>
+      </AdvancedDetails>
 
       <SliderControl
         label={depth === "L1" ? ui.perturbationL1Label : ui.perturbationLabel}
@@ -278,27 +291,17 @@ export function ThreeSunsControls({
         onChange={(v) => patch({ perturbationVx: v })}
       />
 
-      <div className="flex flex-wrap items-center gap-3 text-xs text-ink-secondary">
-        <label className="flex cursor-pointer items-center gap-1.5">
-          <input
-            type="checkbox"
-            checked={showPotentialGrid}
-            onChange={(e) => patch({ showPotentialGrid: e.target.checked })}
-            className="accent-amber"
-          />
-          <span>{ui.potentialGrid}</span>
-        </label>
-        <label className="flex cursor-pointer items-center gap-1.5">
-          <input
-            type="checkbox"
-            data-testid="velocity-vectors-checkbox"
-            checked={showVectors}
-            onChange={(e) => patch({ showVectors: e.target.checked })}
-            className="accent-cyan"
-          />
-          <span>{ui.velocityVectors}</span>
-        </label>
-      </div>
+      {/* This selector stays visible because the matrix clicks it directly. */}
+      <label className="flex cursor-pointer items-center gap-1.5 text-xs text-ink-secondary">
+        <input
+          type="checkbox"
+          data-testid="velocity-vectors-checkbox"
+          checked={showVectors}
+          onChange={(e) => patch({ showVectors: e.target.checked })}
+          className="accent-cyan"
+        />
+        <span>{ui.velocityVectors}</span>
+      </label>
 
       {depth !== "L1" && (
         <>

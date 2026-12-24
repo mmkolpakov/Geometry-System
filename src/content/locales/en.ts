@@ -176,7 +176,6 @@ export const EN_STRINGS: UIStringsSchema = {
   aimSunC: "Sun C",
   dropletSpecCard:
     "Book II canon: ~3.5 m long · T ≈ 0 K · mirror-smooth strong-interaction shell.",
-  dropletInspectPastaCta: "Inspect strong-interaction matter inside (QCD pasta) →",
   photoidPresetSafe: "Safe flyby",
   photoidPresetUnbind: "Unbind star (Eₖ > U☉)",
   curvatureModeLabel: "Curvature K",

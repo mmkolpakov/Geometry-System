@@ -9,6 +9,7 @@ import {
 } from "../../domain/sagaPhysics";
 import type { PulseSoundKind } from "../../engine/cosmicAudio";
 import { useObservatoryStore, type DepthLevel } from "../../state/observatoryStore";
+import { AdvancedDetails } from "../components/AdvancedDetails";
 import { SliderControl } from "../components/SliderControl";
 
 export function PhotoidControls({
@@ -128,20 +129,6 @@ export function PhotoidControls({
           </button>
 
           <SliderControl
-            label={depth === "L1" ? ui.photoidMassL1Label : ui.photoidMassLabel}
-            valueText={
-              <>
-                10<sup>{photoidMassExp.toFixed(1)}</sup> {ui.units.kg}
-              </>
-            }
-            min={8}
-            max={24}
-            step={0.5}
-            value={photoidMassExp}
-            onChange={(v) => patch({ photoidMassExp: v })}
-          />
-
-          <SliderControl
             label={depth === "L1" ? ui.photoidSpeedL1Label : ui.photoidSpeedLabel}
             valueText={
               depth === "L1" ? (
@@ -160,38 +147,54 @@ export function PhotoidControls({
             onChange={(v) => patch({ photoidSpeedNines: Math.round(v) })}
           />
 
-          <div
-            className={`rounded-xl border px-3 py-2 text-xs font-medium ${
-              impact.canUnbindSun
-                ? "border-danger/50 bg-danger/12 text-danger"
-                : "border-cyan/45 bg-cyan/12 text-cyan-bright"
-            }`}
-          >
-            {impact.canUnbindSun
-              ? depth === "L1"
-                ? ui.photoidUnboundL1
-                : ui.photoidUnbound
-              : depth === "L1"
-                ? ui.photoidIntactL1
-                : ui.photoidIntact}
-          </div>
+          <AdvancedDetails locale={locale} count={3}>
+            <SliderControl
+              label={depth === "L1" ? ui.photoidMassL1Label : ui.photoidMassLabel}
+              valueText={
+                <>
+                  10<sup>{photoidMassExp.toFixed(1)}</sup> {ui.units.kg}
+                </>
+              }
+              min={8}
+              max={24}
+              step={0.5}
+              value={photoidMassExp}
+              onChange={(v) => patch({ photoidMassExp: v })}
+            />
 
-          {depth !== "L1" && (
-            <div className="grid grid-cols-2 gap-1.5 font-mono-tabular text-xs">
-              <div className="obs-card rounded-xl px-2.5 py-1.5">
-                <div className="text-[11px] text-ink-muted">γ</div>
-                <div className="text-cyan">{impact.gamma.toExponential(2)}</div>
-              </div>
-              <div className="obs-card rounded-xl px-2.5 py-1.5">
-                <div className="text-[11px] text-ink-muted">
-                  E<sub>k</sub> / U<sub>☉</sub>
-                </div>
-                <div className={impact.canUnbindSun ? "text-danger" : "text-amber"}>
-                  {(impact.kineticEnergyJ / SUN_BINDING_ENERGY_J).toExponential(2)}
-                </div>
-              </div>
+            <div
+              className={`rounded-xl border px-3 py-2 text-xs font-medium ${
+                impact.canUnbindSun
+                  ? "border-danger/50 bg-danger/12 text-danger"
+                  : "border-cyan/45 bg-cyan/12 text-cyan-bright"
+              }`}
+            >
+              {impact.canUnbindSun
+                ? depth === "L1"
+                  ? ui.photoidUnboundL1
+                  : ui.photoidUnbound
+                : depth === "L1"
+                  ? ui.photoidIntactL1
+                  : ui.photoidIntact}
             </div>
-          )}
+
+            {depth !== "L1" && (
+              <div className="grid grid-cols-2 gap-1.5 font-mono-tabular text-xs">
+                <div className="obs-card rounded-xl px-2.5 py-1.5">
+                  <div className="text-[11px] text-ink-muted">γ</div>
+                  <div className="text-cyan">{impact.gamma.toExponential(2)}</div>
+                </div>
+                <div className="obs-card rounded-xl px-2.5 py-1.5">
+                  <div className="text-[11px] text-ink-muted">
+                    E<sub>k</sub> / U<sub>☉</sub>
+                  </div>
+                  <div className={impact.canUnbindSun ? "text-danger" : "text-amber"}>
+                    {(impact.kineticEnergyJ / SUN_BINDING_ENERGY_J).toExponential(2)}
+                  </div>
+                </div>
+              </div>
+            )}
+          </AdvancedDetails>
         </>
       ) : (
         <>
@@ -214,22 +217,23 @@ export function PhotoidControls({
             onChange={(v) => patch({ dilationSpeedNines: Math.round(v) })}
           />
 
-          <SliderControl
-            label={ui.dilationRsLabel}
-            valueText={
-              <>
-                r<sub>s</sub>/r = {dilationRsRatio.toFixed(2)}
-              </>
-            }
-            min={0}
-            max={0.98}
-            step={0.02}
-            value={dilationRsRatio}
-            hint={depth === "L1" ? undefined : ui.controlHints.dilationRs}
-            onChange={(v) => patch({ dilationRsRatio: v })}
-          />
+          <AdvancedDetails locale={locale} count={2}>
+            <SliderControl
+              label={ui.dilationRsLabel}
+              valueText={
+                <>
+                  r<sub>s</sub>/r = {dilationRsRatio.toFixed(2)}
+                </>
+              }
+              min={0}
+              max={0.98}
+              step={0.02}
+              value={dilationRsRatio}
+              hint={depth === "L1" ? undefined : ui.controlHints.dilationRs}
+              onChange={(v) => patch({ dilationRsRatio: v })}
+            />
 
-          <div className="obs-card space-y-1 rounded-xl px-3 py-2 text-xs">
+            <div className="obs-card space-y-1 rounded-xl px-3 py-2 text-xs">
             <div className="text-ink-secondary">{ui.timeDilationTitle}</div>
             <div className="flex flex-wrap justify-between gap-x-2 gap-y-0.5 font-mono-tabular">
               <span className="text-cyan">dτ/dt = {dil.properTimeRate.toExponential(2)}</span>
@@ -289,7 +293,8 @@ export function PhotoidControls({
                 )}
               </div>
             )}
-          </div>
+            </div>
+          </AdvancedDetails>
         </>
       )}
     </div>

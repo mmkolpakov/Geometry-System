@@ -183,7 +183,6 @@ export interface UIStringsSchema {
   aimSunB: string;
   aimSunC: string;
   dropletSpecCard: string;
-  dropletInspectPastaCta: string;
   photoidPresetSafe: string;
   photoidPresetUnbind: string;
   curvatureModeLabel: string;

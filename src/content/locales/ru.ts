@@ -176,7 +176,6 @@ export const RU_STRINGS: UIStringsSchema = {
   aimSunC: "Солнце C",
   dropletSpecCard:
     "Канон Книги II: длина 3,5 м · T ≈ 0 K · зеркальная оболочка сильного взаимодействия.",
-  dropletInspectPastaCta: "Заглянуть внутрь нейтронной звезды (ядерная паста) →",
   photoidPresetSafe: "Спокойный пролёт",
   photoidPresetUnbind: "Разрушить звезду (Eₖ > U☉)",
   curvatureModeLabel: "Кривизна K",

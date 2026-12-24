@@ -124,7 +124,12 @@ export function HudTopBar({ onEnterXR, onExitXR, onToggleGyro }: StereoXRPopover
           }`}
         >
           <span className="hidden sm:inline">{tocLabel}</span>
-          <span className="sm:hidden">{locale === "ru" ? "Главы" : tocLabel}</span>
+          <span className="sm:hidden">
+            {locale === "ru" ? "Главы" : tocLabel}{" "}
+            <span className="font-mono-tabular text-[11px] text-amber-bright/90">
+              {currentAct.index}/{String(OBSERVATORY_ACTS.length).padStart(2, "0")}
+            </span>
+          </span>
         </button>
 
         <span className="h-3 w-px shrink-0 bg-white/10" />

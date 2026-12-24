@@ -1809,14 +1809,15 @@ export class PocketUniverseScene implements ISceneController {
     meniscus.position.y = waterTopY;
 
     const fishMat = new THREE.MeshStandardMaterial({
-      color: "#ffbe44",
-      emissive: "#c96210",
-      emissiveIntensity: 0.55,
+      color: "#ffb347",
+      emissive: "#ff9933",
+      emissiveIntensity: 0.9,
       roughness: 0.28,
       metalness: 0.12,
       side: THREE.DoubleSide,
     });
     const builtFish = buildOrganicFish(fishMat);
+    builtFish.group.scale.setScalar(1.35);
     builtFish.group.position.set(0.095, -0.02, 0);
     builtFish.group.rotation.y = Math.PI / 2;
     this.ecoFishTail = builtFish.tail;
