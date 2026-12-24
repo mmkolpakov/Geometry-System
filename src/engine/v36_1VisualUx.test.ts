@@ -48,9 +48,10 @@ describe("v36.1.0 visual and UX regressions", () => {
   });
 
   it("synchronizes the release version", () => {
-    expect(packageJson.version).toBe("36.1.0");
-    expect(engineSrc).toContain('const APP_VERSION = "36.1.0"');
-    expect(testMatrix).toContain("# Ephemeris v36.1.0");
-    expect(uxMatrix).toContain("# Ephemeris v36.1.0");
+    const v = packageJson.version;
+    expect(v).toMatch(/^\d+\.\d+\.\d+$/);
+    expect(engineSrc).toContain(`const APP_VERSION = "${v}"`);
+    expect(testMatrix).toContain(`# Ephemeris v${v}`);
+    expect(uxMatrix).toContain(`# Ephemeris v${v}`);
   });
 });

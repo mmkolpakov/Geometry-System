@@ -19,6 +19,8 @@ import {
   MACH_WAKE_VERTEX,
   PLANET_BESPOKE_FRAGMENT,
   PLANET_BESPOKE_VERTEX,
+  PLASMA_TRACER_FRAGMENT,
+  PLASMA_TRACER_VERTEX,
   PLASMA_DETONATION_FRAGMENT,
   PLASMA_DETONATION_VERTEX,
   SHOCK_RING_FRAGMENT,
@@ -597,12 +599,13 @@ export class DropletQCDScene implements ISceneController {
     mGeo.rotateZ(-Math.PI / 2);
     this.interceptorMesh = new THREE.InstancedMesh(
       mGeo,
-      new THREE.MeshBasicMaterial({
-        color: new THREE.Color(2.35, 1.75, 1.05),
+      new THREE.ShaderMaterial({
+        vertexShader: PLASMA_TRACER_VERTEX,
+        fragmentShader: PLASMA_TRACER_FRAGMENT,
         transparent: true,
-        opacity: 0.92,
         blending: THREE.AdditiveBlending,
         depthWrite: false,
+        side: THREE.DoubleSide,
       }),
       44,
     );

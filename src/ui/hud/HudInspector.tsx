@@ -46,6 +46,8 @@ export function HudInspector({
   const tomokoUi = TOMOKO_UI[locale];
   const consoleLabel =
     locale === "ru" ? "Пульт" : locale === "zh-CN" ? "控制台" : "Console";
+  const collapseLabel =
+    locale === "ru" ? "Свернуть" : locale === "zh-CN" ? "收起" : "Close";
   const currentAct =
     OBSERVATORY_ACTS.find((a) => a.id === act) ?? OBSERVATORY_ACTS[0];
 
@@ -148,12 +150,12 @@ export function HudInspector({
           onClick={toggleHudCollapsed}
           aria-expanded={!hudCollapsed}
           aria-controls="observatory-inspector"
-          aria-label={consoleLabel}
-          title={`${consoleLabel} (C)`}
+          aria-label={`${collapseLabel} ${consoleLabel}`}
+          title={`${collapseLabel} ${consoleLabel} (C)`}
           className="obs-touch-target inline-flex min-h-[32px] items-center gap-1 rounded-md border border-cyan-bright/35 px-2.5 py-1 text-[11px] text-cyan-bright transition hover:border-cyan-bright hover:text-white"
         >
-          <span>{consoleLabel}</span>
           <span aria-hidden="true">▾</span>
+          <span>{collapseLabel}</span>
         </button>
       </div>
     </aside>

@@ -129,7 +129,12 @@ export const WORMHOLE_PORTAL_FRAGMENT = /* glsl */ `
         texture2D(uStarEnvMap, vec2(uB, v)).rgb,
         1.0 - smoothstep(-0.2, 0.2, nd.x)
       );
-      bg = pow(max(texCol, vec3(1e-4)), vec3(1.18)) * 1.12;
+      vec3 texSafe = max(texCol, vec3(1e-4));
+      bg = vec3(
+        safePow(texSafe.r, 1.18),
+        safePow(texSafe.g, 1.18),
+        safePow(texSafe.b, 1.18)
+      ) * 1.12;
     } else {
       float galLat = dot(nd, normalize(vec3(0.45, 0.49, -0.74))) * 4.5;
       float band = exp(-(galLat * galLat));
@@ -212,27 +217,45 @@ export const WORMHOLE_PORTAL_FRAGMENT = /* glsl */ `
     vec3 deflectedDir = rayDir * ca + cross(rotAxis, rayDir) * sa + rotAxis * dot(rotAxis, rayDir) * (1.0 - ca);
     deflectedDir = safeNormalize(deflectedDir, rayDir);
 
+    // Radial Einstein lens mapping bends the sampled Great Universe tangentially
+    // into curved arcs instead of leaving the doorway as a flat starfield card.
+    float einsteinR = clamp(0.76 + (b0 - 0.20) * 0.42, 0.70, 0.82);
+    vec2 lensRadial = doorR > 1e-4 ? doorIso / doorR : vec2(1.0, 0.0);
+    float r_lensed = doorR - einsteinR * einsteinR / max(doorR, 0.14);
+    vec2 lensOffset = lensRadial * clamp(r_lensed - doorR, -0.62, 0.42);
+    vec3 lensedDir = safeNormalize(
+      deflectedDir + vec3(lensOffset.x * 0.72, lensOffset.y * 0.72, 0.0),
+      deflectedDir
+    );
+
     // Front/back doorway polarity: evaluate only required hemisphere(s) instead of both unconditionally
     vec3 cosmosTint = mix(vec3(0.72, 0.88, 1.28), vec3(1.06, 0.98, 0.90), uRecollapse);
     vec3 col;
     if (gl_FrontFacing) {
-      vec3 cosmosView = sampleCosmos(deflectedDir) * cosmosTint;
-      col = crossedThroat ? cosmosView : mix(cosmosView, samplePocket647(deflectedDir), 0.22);
+      vec3 cosmosView = sampleCosmos(lensedDir) * cosmosTint;
+      col = crossedThroat ? cosmosView : mix(cosmosView, samplePocket647(lensedDir), 0.22);
     } else {
-      col = crossedThroat ? samplePocket647(deflectedDir) : sampleCosmos(deflectedDir) * cosmosTint;
+      col = crossedThroat ? samplePocket647(lensedDir) : sampleCosmos(lensedDir) * cosmosTint;
     }
 
     // Single razor-sharp relativistic Einstein photon-ring caustic hugging the obsidian doorway throat rim
-    float throatScale = clamp(0.76 + (uThroatB0 - 0.55) * 0.22, 0.64, 0.90);
+    float throatScale = einsteinR;
     float ringDist = (doorR - throatScale) / 0.095;
     float einstein = exp(-(ringDist * ringDist));
     float eCaustic = exp(-(ringDist * ringDist) * 6.5);
+    float arcPhase = atan(lensRadial.y, lensRadial.x) * 3.0 - uTime * 0.18;
+    float arcMask = einstein * (0.56 + 0.44 * (0.5 + 0.5 * sin(arcPhase)));
+    float innerDoppler = 0.76 + 0.42 * clamp(
+      0.5 + 0.5 * dot(lensRadial, vec2(-0.72, 0.38)),
+      0.0,
+      1.0
+    );
     vec3 ringTint = mix(
       vec3(0.36, 0.72, 1.24),
       vec3(1.38, 0.98, 0.42),
       uRecollapse
     );
-    col += ringTint * (einstein * 0.42 + eCaustic * 0.32);
+    col += ringTint * (einstein * 0.30 + arcMask * 0.18 + eCaustic * 0.34 * innerDoppler);
 
     // Opaque deep-space portal opening inside the solid obsidian frame (no 2D sticker fade at oblique angles!)
     float edgeMask = 1.0 - smoothstep(0.96, 1.02, max(abs(vLocalXY.x / 0.182), abs(vLocalXY.y / 0.287)));
@@ -1029,8 +1052,11 @@ export const DROPLET_MIRROR_FRAGMENT = /* glsl */ `
     float chromeHighlight = safePow(max(0.0, dot(N, H)), 260.0) * 1.45;
     vec3 Hkey = safeNormalize(V + normalize(vec3(-0.45, 0.72, 0.52)), N);
     float keyChromeHighlight = safePow(max(0.0, dot(N, Hkey)), 180.0) * 1.0;
+    vec3 Hcam = safeNormalize(V + normalize(vec3(-0.62, 0.52, 0.58)), N);
+    float frontChromeGlint = safePow(max(0.0, dot(N, Hcam)), 180.0) * 1.15;
     vec3 convexChrome = vec3(1.0, 0.98, 0.94) * chromeHighlight
-      + vec3(1.0, 0.99, 0.96) * keyChromeHighlight;
+      + vec3(1.0, 0.99, 0.96) * keyChromeHighlight
+      + vec3(1.32, 1.42, 1.55) * frontChromeGlint;
     float px = max(length(fwidth(R)) * 0.7071, 0.00001);
 
     // 1. Uniform-control-flow Milky Way & Planet texture fetches (eliminates 2x2 quad GPU mipmap seam shimmer!)
@@ -1191,6 +1217,56 @@ export const DROPLET_MIRROR_FRAGMENT = /* glsl */ `
     float peak = max(finalCol.r, max(finalCol.g, finalCol.b));
     finalCol *= min(1.0, 2.8 / max(peak, 0.00001));
     gl_FragColor = vec4(min(finalCol, vec3(3.2)), 1.0);
+  }
+`;
+
+export const PLASMA_TRACER_VERTEX = /* glsl */ `
+  varying float vLeading;
+  varying vec3 vViewNormal;
+  varying vec3 vViewDir;
+
+  void main() {
+    // mGeo = CylinderGeometry(..., 0.44) rotated -PI/2 around Z -> x in [-0.22, +0.22], +X is forward tip.
+    vLeading = clamp(position.x / 0.44 + 0.5, 0.0, 1.0);
+    vec4 mvPos = modelViewMatrix * instanceMatrix * vec4(position, 1.0);
+    // Exact inverse-transpose for orthogonal rotation + non-uniform per-instance scale:
+    // (R * S)^(-T) * n = (R * S) * (n / vec3(|col0|^2, |col1|^2, |col2|^2)).
+    mat3 instMat = mat3(instanceMatrix);
+    vec3 instNorm = instMat * (normal / vec3(
+      max(dot(instMat[0], instMat[0]), 1e-6),
+      max(dot(instMat[1], instMat[1]), 1e-6),
+      max(dot(instMat[2], instMat[2]), 1e-6)
+    ));
+    vViewNormal = normalize(normalMatrix * instNorm);
+    vViewDir = normalize(-mvPos.xyz);
+    gl_Position = projectionMatrix * mvPos;
+  }
+`;
+
+export const PLASMA_TRACER_FRAGMENT = /* glsl */ `
+  varying float vLeading;
+  varying vec3 vViewNormal;
+  varying vec3 vViewDir;
+
+  ${GLSL_SAFE_MATH}
+
+  void main() {
+    float leading = clamp(vLeading, 0.0, 1.0);
+    float ndv = abs(dot(
+      safeNormalize(vViewNormal, vec3(0.0, 0.0, 1.0)),
+      safeNormalize(vViewDir, vec3(0.0, 0.0, 1.0))
+    ));
+    float radial = smoothstep(0.05, 0.85, ndv);
+    float core = safePow(leading, 1.65) * safePow(radial, 0.72);
+    float tail = safePow(1.0 - leading, 0.62) * safePow(radial, 0.92);
+    float shoulder = smoothstep(0.18, 0.82, leading) * safePow(radial, 0.58);
+    vec3 tailAmber = vec3(1.42, 0.42, 0.08);
+    vec3 shoulderGold = vec3(2.08, 0.92, 0.22);
+    vec3 whiteHot = vec3(3.25, 2.55, 1.72);
+    vec3 col = tailAmber * tail + shoulderGold * shoulder + whiteHot * core;
+    float alpha = clamp((0.30 * tail + 0.56 * shoulder + 0.92 * core) * radial, 0.0, 0.96);
+    if (alpha < 0.004) discard;
+    gl_FragColor = vec4(col, alpha);
   }
 `;
 

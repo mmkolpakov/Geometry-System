@@ -319,11 +319,14 @@ const HILLS_SKIRT_FRAGMENT = /* glsl */ `
   uniform vec3 uFogColor;
   uniform float uFogDensity;
   uniform float uRecollapse;
+  uniform sampler2D uAtmoTransLut;
+  uniform sampler2D uAtmoMsLut;
   varying vec3 vWorldPos;
   varying vec3 vWorldNormal;
   varying float vRadial;
 
   ${GLSL_SAFE_MATH}
+  ${GLSL_HILLAIRE_ATMO_LUT}
 
   float h21(vec2 p) {
     vec3 q = fract(vec3(p.xyx) * vec3(0.1031, 0.1030, 0.0973));
@@ -474,20 +477,26 @@ ${OAK_TREES_GLSL}
     float dew = safePow(max(dot(microN, H), 0.0), 36.0) * (0.015 + 0.085 * fresnel) * vis * (1.0 - 0.72 * wheatMask);
     col += sunLight * dew;
 
-    // Golden-blue atmospheric horizon haze matching daylight sky vault
+    // Match PASTORAL_SKY_FRAGMENT exactly at elev = 0.0, including Hillaire
+    // transmittance, multi-scattering lift, and the warm horizon remap.
     float horizon = safePow(1.0 - clamp(abs(V.y), 0.0, 1.0), 3.0);
-    float sunward = safePow(max(dot(-V, L), 0.0), 5.0);
+    vec3 horizonDir = safeNormalize(vec3(-V.x, 0.0, -V.z), vec3(0.0, 0.0, 1.0));
+    float horizonSunDot = max(0.0, dot(horizonDir, L));
     vec3 horizonCool = vec3(0.34, 0.19, 0.17);
     vec3 horizonWarm = vec3(0.82, 0.38, 0.14);
     vec3 horizonSky = mix(horizonCool, horizonWarm, uRecollapse);
-    vec3 blueHaze = mix(uFogColor, horizonSky, 0.30);
-    vec3 goldHaze = mix(uFogColor, horizonWarm, 0.62);
-    vec3 atmosphere = mix(horizonSky, mix(blueHaze, goldHaze, sunward * 0.78), horizon);
-    atmosphere += vec3(1.0, 0.84, 0.56) * safePow(sunward, 7.0) * 0.06 * horizon;
+    vec3 lutSunTrans = sampleHillaireTrans(uAtmoTransLut, L.y, 0.02);
+    vec3 lutMsBounce = sampleHillaireMs(uAtmoMsLut, L.y, 0.04);
+    float sunMie = safePow(horizonSunDot, 7.0) * 0.36 + safePow(horizonSunDot, 64.0) * 0.48;
+    horizonSky += mix(vec3(1.0, 0.84, 0.56), lutSunTrans * vec3(1.18, 1.04, 0.82), 0.55)
+      * sunMie * smoothstep(-0.08, 0.16, 0.0);
+    horizonSky += lutMsBounce * 2.95 * smoothstep(-0.05, 0.25, 0.0);
+    horizonSky = mix(horizonSky, vec3(0.46, 0.24, 0.18), 0.22);
+    vec3 atmosphere = mix(horizonSky, uFogColor, 0.08 * (1.0 - horizon));
 
     float fd = dist * uFogDensity * (1.0 + 0.50 * horizon + 0.40 * radialNorm);
     float fogFactor = 1.0 - exp(-(fd * fd));
-    float edgeFade = smoothstep(8.5, 22.0, vRadial);
+    float edgeFade = smoothstep(7.5, 20.0, vRadial);
     col = mix(col, atmosphere, clamp(max(fogFactor, edgeFade), 0.0, 1.0));
     gl_FragColor = vec4(clamp(col, vec3(0.0), vec3(3.0)), 1.0);
   }
@@ -1258,6 +1267,8 @@ export class PocketUniverseScene implements ISceneController {
         uFogColor: { value: new THREE.Color("#8c5236") },
         uFogDensity: { value: 0.011 },
         uRecollapse: { value: 1.0 },
+        uAtmoTransLut: { value: ctx.assets.atmoLuts.transmittanceTex },
+        uAtmoMsLut: { value: ctx.assets.atmoLuts.multiScatterTex },
       },
       side: THREE.DoubleSide,
       fog: false,

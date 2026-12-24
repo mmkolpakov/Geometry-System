@@ -287,12 +287,15 @@ export const STAR_CORONA_SHELL_FRAGMENT = /* glsl */ `
 `;
 
 export const WAVE_SHELL_VERTEX = /* glsl */ `
+  varying vec3 vWorldPos;
   varying vec3 vNormal;
   varying vec3 vViewDir;
 
   ${GLSL_SAFE_MATH}
 
   void main() {
+    vec4 wp = modelMatrix * vec4(position, 1.0);
+    vWorldPos = wp.xyz;
     vec4 mvPos = modelViewMatrix * vec4(position, 1.0);
     vNormal = safeNormalize(normalMatrix * normal, vec3(0.0, 0.0, 1.0));
     vViewDir = safeNormalize(-mvPos.xyz, vec3(0.0, 0.0, 1.0));
@@ -304,12 +307,15 @@ export const WAVE_SHELL_FRAGMENT = /* glsl */ `
   uniform vec3 uColor;
   uniform float uOpacity;
   uniform float uTime;
+  varying vec3 vWorldPos;
   varying vec3 vNormal;
   varying vec3 vViewDir;
 
   ${GLSL_SAFE_MATH}
 
   void main() {
+    float camDist = length(cameraPosition - vWorldPos);
+    float nearCamFade = smoothstep(2.8, 9.5, camDist);
     float ndv = clamp(abs(dot(safeNormalize(vNormal, vec3(0.0, 0.0, 1.0)), safeNormalize(vViewDir, vec3(0.0, 0.0, 1.0)))), 0.0, 1.0);
     // Razor-thin grazing-angle electromagnetic wavefront: keeps interior deep space pitch-black
     float rim = exp(-19.0 * ndv);
@@ -317,11 +323,14 @@ export const WAVE_SHELL_FRAGMENT = /* glsl */ `
     float bandAa = 1.0 - smoothstep(0.6, 2.4, fwidth(68.0 * ndv));
     float bands = mix(1.0, 0.76 + 0.24 * cos(bandPhase), bandAa);
     float fresnel = safePow(1.0 - ndv, 9.0);
-    float alpha = (rim * bands * 0.78 + fresnel * 0.14) * uOpacity;
+    float alpha = min(0.24, (rim * bands * 0.52 + fresnel * 0.16) * uOpacity) * nearCamFade;
     if (!gl_FrontFacing) alpha *= 0.14;
     if (alpha < 0.004) discard;
-    vec3 causticTint = mix(uColor, vec3(1.18, 0.92, 0.50), rim * 0.65);
-    gl_FragColor = vec4(causticTint * (1.15 + 1.10 * rim), clamp(alpha, 0.0, 0.92));
+    vec3 cyanWave = vec3(0.24, 0.72, 1.02);
+    vec3 amberWave = vec3(1.42, 0.68, 0.16);
+    vec3 causticTint = mix(cyanWave, amberWave, clamp(rim * 0.82 + fresnel * 0.28, 0.0, 1.0));
+    causticTint = mix(causticTint, uColor, 0.14);
+    gl_FragColor = vec4(causticTint * (0.92 + 0.72 * rim), alpha);
   }
 `;
 

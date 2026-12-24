@@ -271,7 +271,7 @@ export const CANON_MANIFEST: Record<ActId, ActCanonEntry> = {
       "zh-CN": "0.1 c",
     },
     heroSuffix: {
-      ru: " несёт энергию 108,2 Мт ТНТ.",
+      ru: " несёт энергию 108,2\u00A0Мт\u00A0ТНТ.",
       en: " carries 108.2 Mt TNT kinetic energy.",
       "zh-CN": " 撞击的镜面水滴携带 108.2 兆吨当量。",
     },
@@ -281,7 +281,7 @@ export const CANON_MANIFEST: Record<ActId, ActCanonEntry> = {
       "zh-CN": "模拟撞击",
     },
     postFormula: {
-      ru: "E_k = (γ − 1) mc² = 4,53 × 10¹⁷ Дж ≈ 108,2 Мт ТНТ",
+      ru: "E_k = (γ − 1) mc² = 4,53 × 10¹⁷ Дж ≈ 108,2 Мт ТНТ",
       en: "E_k = (γ − 1) mc² = 4.53 × 10¹⁷ J ≈ 108.2 Mt TNT",
       "zh-CN": "E_k = (γ − 1) mc² = 4.53 × 10¹⁷ J ≈ 108.2 兆吨 TNT",
     },
