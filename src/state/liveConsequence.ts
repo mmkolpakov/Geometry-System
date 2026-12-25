@@ -18,6 +18,13 @@ type Listener = () => void;
 let currentSnapshot: LiveConsequenceSnapshot | null = null;
 let nextEventId = 1;
 let lastPhotoidCueStage = "";
+let lastThreeSunsStage: "" | "coherent" | "diverging" | "chaotic" = "";
+let lastThreeSunsCueStage = "";
+let lastSurfaceBand: "" | "cold" | "temperate" | "hot" = "";
+let lastSurfaceCueStage = "";
+let lastDarkForestCueStage = "";
+let lastGeometryCueStage = "";
+let lastRedemptionCueStage = "";
 const listeners = new Set<Listener>();
 
 function emit(): void {
@@ -65,9 +72,18 @@ export function publishLiveConsequence(
 }
 
 export function clearLiveConsequence(onlyAct?: ActId): void {
-  if (!onlyAct || onlyAct === "photoid-time") {
-    lastPhotoidCueStage = "";
+  if (!onlyAct || onlyAct === "photoid-time") lastPhotoidCueStage = "";
+  if (!onlyAct || onlyAct === "three-suns") {
+    lastThreeSunsStage = "";
+    lastThreeSunsCueStage = "";
   }
+  if (!onlyAct || onlyAct === "surface-sky") {
+    lastSurfaceBand = "";
+    lastSurfaceCueStage = "";
+  }
+  if (!onlyAct || onlyAct === "dark-forest") lastDarkForestCueStage = "";
+  if (!onlyAct || onlyAct === "geometry-cosmos") lastGeometryCueStage = "";
+  if (!onlyAct || onlyAct === "redemption-time") lastRedemptionCueStage = "";
   if (currentSnapshot === null) return;
   if (onlyAct && currentSnapshot.act !== onlyAct) return;
   currentSnapshot = null;
@@ -78,6 +94,13 @@ export function resetLiveConsequenceForTests(): void {
   currentSnapshot = null;
   nextEventId = 1;
   lastPhotoidCueStage = "";
+  lastThreeSunsStage = "";
+  lastThreeSunsCueStage = "";
+  lastSurfaceBand = "";
+  lastSurfaceCueStage = "";
+  lastDarkForestCueStage = "";
+  lastGeometryCueStage = "";
+  lastRedemptionCueStage = "";
   emit();
 }
 
@@ -530,6 +553,541 @@ export function syncPocketConsequence(
         ru: "Изъятие массы обрекает Большую Вселенную на вечное остывание",
         en: "Withheld mass condemns the Great Universe to eternal heat death",
         "zh-CN": "截留质量将使大宇宙滑向永恒热寂",
+      },
+    });
+  }
+}
+
+/** Act 02 (Three Suns): Yoshida-4 shadow-orbit Lyapunov divergence with Schmitt hysteresis. */
+export function syncThreeSunsConsequence(
+  twinRms: number,
+  perturbationVx: number,
+  triplePlaying: boolean,
+  testMode: boolean,
+): void {
+  if (testMode || !triplePlaying || !Number.isFinite(perturbationVx) || perturbationVx <= 0 || !Number.isFinite(twinRms)) {
+    clearLiveConsequence("three-suns");
+    return;
+  }
+  const rms = Math.max(0, twinRms);
+  let stage: "coherent" | "diverging" | "chaotic";
+  if (lastThreeSunsStage === "chaotic") {
+    stage = rms < 0.30 ? (rms < 0.04 ? "coherent" : "diverging") : "chaotic";
+  } else if (lastThreeSunsStage === "diverging") {
+    stage = rms >= 0.45 ? "chaotic" : rms < 0.04 ? "coherent" : "diverging";
+  } else {
+    stage = rms >= 0.45 ? "chaotic" : rms >= 0.08 ? "diverging" : "coherent";
+  }
+  lastThreeSunsStage = stage;
+
+  const phaseKey = `three-suns:${stage}`;
+  if (isCurrentConsequencePhase("three-suns", phaseKey)) return;
+
+  if (stage === "coherent") {
+    publishLiveConsequence({
+      act: "three-suns",
+      phaseKey,
+      severity: "calm",
+      headline: {
+        ru: "Возмущение δv = 0,1% · тени орбит пока совпадают",
+        en: "Perturbation δv = 0.1% · twin orbits still coherent",
+        "zh-CN": "微扰 δv = 0.1% · 双生轨道暂且重合",
+      },
+      subline: {
+        ru: "Симплектический интегратор Yoshida-4 отслеживает разбегание траекторий",
+        en: "Yoshida-4 symplectic integration tracks shadow-orbit separation |Δr|",
+        "zh-CN": "Yoshida-4 辛积分器正在追踪影轨间距 |Δr|",
+      },
+    });
+  } else if (stage === "diverging") {
+    publishLiveConsequence({
+      act: "three-suns",
+      phaseKey,
+      severity: "escalating",
+      headline: {
+        ru: "Экспоненциальное расхождение · |Δr| растёт",
+        en: "Exponential divergence · |Δr| separating rapidly",
+        "zh-CN": "指数发散 · 影轨间距 |Δr| 迅速拉大",
+      },
+      subline: {
+        ru: "Положительный показатель Ляпунова усиливает крошечный сдвиг",
+        en: "Positive Lyapunov sensitivity amplifies the initial 0.1% shift",
+        "zh-CN": "正李雅普诺夫指数正在放大最初 0.1% 的微扰",
+      },
+    });
+  } else {
+    const shouldFireCue = lastThreeSunsCueStage !== "chaotic";
+    lastThreeSunsCueStage = "chaotic";
+    publishLiveConsequence({
+      act: "three-suns",
+      phaseKey,
+      severity: "critical",
+      ...(shouldFireCue ? { audioCue: "chirp" as const } : {}),
+      headline: {
+        ru: "Горизонт предсказуемости пройден · орбитальный хаос",
+        en: "Predictability horizon crossed · orbital divergence",
+        "zh-CN": "越过可预测视界 · 轨道进入混沌发散",
+      },
+      subline: {
+        ru: "Две почти тождественные системы разошлись к разным судьбам",
+        en: "Two nearly identical initial states now trace completely distinct fates",
+        "zh-CN": "两个近乎相同的初态已演化出截然不同的命运",
+      },
+    });
+  }
+}
+
+/** Act 03 (Surface Sky): Stefan-Boltzmann zero-greenhouse T_eq & triple-sun syzygy with hysteresis. */
+export function syncSurfaceSkyConsequence(
+  equilibriumTempK: number,
+  visibleSunCount: number,
+  triplePlaying: boolean,
+  testMode: boolean,
+): void {
+  if (testMode || !triplePlaying || !Number.isFinite(equilibriumTempK) || equilibriumTempK <= 0) {
+    clearLiveConsequence("surface-sky");
+    return;
+  }
+  const tK = Math.round(equilibriumTempK);
+  let band: "cold" | "temperate" | "hot";
+  if (lastSurfaceBand === "hot") {
+    band = tK < 300 ? (tK < 230 ? "cold" : "temperate") : "hot";
+  } else if (lastSurfaceBand === "cold") {
+    band = tK > 250 ? (tK > 320 ? "hot" : "temperate") : "cold";
+  } else {
+    band = tK > 320 ? "hot" : tK < 230 ? "cold" : "temperate";
+  }
+  lastSurfaceBand = band;
+
+  const syzygy = visibleSunCount >= 3;
+  const stage = syzygy ? "syzygy" : band;
+  const phaseKey = `surface:${stage}`;
+  if (isCurrentConsequencePhase("surface-sky", phaseKey)) return;
+
+  if (stage === "syzygy") {
+    const shouldFireCue = lastSurfaceCueStage !== "syzygy";
+    lastSurfaceCueStage = "syzygy";
+    publishLiveConsequence({
+      act: "surface-sky",
+      phaseKey,
+      severity: "critical",
+      ...(shouldFireCue ? { audioCue: "braaam" as const } : {}),
+      headline: {
+        ru: `Три солнца над горизонтом · T_eq ≈ ${tK} K`,
+        en: `Triple suns above horizon · T_eq ≈ ${tK} K`,
+        "zh-CN": `三日凌空 · 平衡温度 T_eq ≈ ${tK} K`,
+      },
+      subline: {
+        ru: "Суммарный поток трёх светил (Эра Хаоса — мотив романа)",
+        en: "Combined radiative flux of three suns (Chaotic Era — novel motif)",
+        "zh-CN": "三颗恒星辐射叠加（乱纪元 — 小说意象）",
+      },
+    });
+  } else if (stage === "hot") {
+    publishLiveConsequence({
+      act: "surface-sky",
+      phaseKey,
+      severity: "escalating",
+      headline: {
+        ru: `Тепловой срыв · T_eq > 320 K (сейчас ≈ ${tK} K)`,
+        en: `Thermal surge · T_eq > 320 K (now ≈ ${tK} K)`,
+        "zh-CN": `热失控区间 · T_eq > 320 K（当前约 ${tK} K）`,
+      },
+      subline: {
+        ru: "Равновесный баланс Стефана — Больцмана выше земной нормы (~255 K)",
+        en: "Zero-greenhouse Stefan-Boltzmann balance far above Earth's ~255 K",
+        "zh-CN": "无温室效应平衡温度远超地球基准（约 255 K）",
+      },
+    });
+  } else if (stage === "cold") {
+    publishLiveConsequence({
+      act: "surface-sky",
+      phaseKey,
+      severity: "memorial",
+      headline: {
+        ru: `Ледяная эра · T_eq < 230 K (сейчас ≈ ${tK} K)`,
+        en: `Deep freeze · T_eq < 230 K (now ≈ ${tK} K)`,
+        "zh-CN": `极寒区间 · T_eq < 230 K（当前约 ${tK} K）`,
+      },
+      subline: {
+        ru: "Светила удалены; равновесная температура падает ниже точки замерзания",
+        en: "Distant stars drop radiative equilibrium below freezing",
+        "zh-CN": "恒星远离，辐射平衡温度跌破冰点",
+      },
+    });
+  } else {
+    publishLiveConsequence({
+      act: "surface-sky",
+      phaseKey,
+      severity: "calm",
+      headline: {
+        ru: `Умеренный пояс · T_eq ≈ ${tK} K`,
+        en: `Temperate radiative band · T_eq ≈ ${tK} K`,
+        "zh-CN": `温和辐射带 · T_eq ≈ ${tK} K`,
+      },
+      subline: {
+        ru: "Сопоставимо с земным равновесием 255 K (Эра Порядка — мотив романа)",
+        en: "Comparable to Earth's 255 K radiative equilibrium (Stable Era motif)",
+        "zh-CN": "接近地球 255 K 辐射平衡（恒纪元意象）",
+      },
+    });
+  }
+}
+
+/** Act 05 (Dark Forest): light-travel distance since 1936 across the loaded Gaia DR3 catalog. */
+export function syncDarkForestConsequence(
+  radioYear: number,
+  starCount: number,
+  exoplanetCount: number,
+  testMode: boolean,
+): void {
+  if (testMode || !Number.isFinite(radioYear) || radioYear <= 1936) {
+    clearLiveConsequence("dark-forest");
+    return;
+  }
+  const rLy = Math.max(0, radioYear - 1936);
+  let stage: "near-sol" | "proxima" | "spell-50ly" | "radiosphere-90ly" | "spell-return";
+  if (rLy < 4.25) stage = "near-sol";
+  else if (rLy < 49.5) stage = "proxima";
+  else if (rLy < 89.5) stage = "spell-50ly";
+  else if (radioYear < 2114) stage = "radiosphere-90ly";
+  else stage = "spell-return";
+
+  const phaseKey = `dark-forest:${stage}`;
+  if (isCurrentConsequencePhase("dark-forest", phaseKey)) return;
+
+  const starsTxt = starCount > 0 ? starCount.toLocaleString("en-US") : "Gaia DR3";
+  const exoTxt = exoplanetCount > 0 ? String(exoplanetCount) : "200+";
+
+  if (stage === "near-sol") {
+    publishLiveConsequence({
+      act: "dark-forest",
+      phaseKey,
+      severity: "calm",
+      headline: {
+        ru: `Дистанция света с 1936 г. · ${rLy.toFixed(1)} св. лет`,
+        en: `Light-travel distance since 1936 · ${rLy.toFixed(1)} ly`,
+        "zh-CN": `1936 年起光行距离 · ${rLy.toFixed(1)} 光年`,
+      },
+      subline: {
+        ru: "Фронт ещё внутри ближайших 4,25 св. лет до Проксимы Центавра",
+        en: "Wavefront has not yet reached Proxima Centauri (4.2465 ly)",
+        "zh-CN": "波前尚未抵达 4.2465 光年外的比邻星",
+      },
+    });
+  } else if (stage === "proxima") {
+    publishLiveConsequence({
+      act: "dark-forest",
+      phaseKey,
+      severity: "calm",
+      headline: {
+        ru: `Пройден рубеж Проксимы · ${Math.round(rLy)} св. лет`,
+        en: `Past Proxima light-travel shell · ${Math.round(rLy)} ly`,
+        "zh-CN": `越过比邻星光行球 · ${Math.round(rLy)} 光年`,
+      },
+      subline: {
+        ru: "Геометрическая дистанция света c·Δt (реальная заметность слабее)",
+        en: "Geometric light-travel distance c·Δt (real detectability is far smaller)",
+        "zh-CN": "几何光行距离 c·Δt（实际可探测半径远小于此）",
+      },
+    });
+  } else if (stage === "spell-50ly") {
+    publishLiveConsequence({
+      act: "dark-forest",
+      phaseKey,
+      severity: "escalating",
+      headline: {
+        ru: `Рубеж 50 св. лет · ${exoTxt} экзопланет в каталоге`,
+        en: `50 ly benchmark · ${exoTxt} cataloged exoplanets`,
+        "zh-CN": `50 光年基准 · 星表收录 ${exoTxt} 颗系外行星`,
+      },
+      subline: {
+        ru: "Координата «заклятия» 187J3X1 (~50 св. лет) — вымысел романа",
+        en: "187J3X1 broadcast target (~50 ly) — Liu Cixin novel premise",
+        "zh-CN": "187J3X1 咒语目标（约 50 光年）— 刘慈欣小说设定",
+      },
+    });
+  } else if (stage === "radiosphere-90ly") {
+    publishLiveConsequence({
+      act: "dark-forest",
+      phaseKey,
+      severity: "escalating",
+      headline: {
+        ru: `Радиосфера ~${Math.round(rLy)} св. лет · ${starsTxt} звёзд`,
+        en: `Light-travel shell ~${Math.round(rLy)} ly · ${starsTxt} stars`,
+        "zh-CN": `光行球约 ${Math.round(rLy)} 光年 · ${starsTxt} 颗恒星`,
+      },
+      subline: {
+        ru: "Реальные параллаксы Gaia DR3 ≤ 130 св. лет; дистанция света с 1936 г.",
+        en: "Real Gaia DR3 parallaxes ≤ 130 ly; geometric light-travel radius since 1936",
+        "zh-CN": "Gaia DR3 真实视差星表 ≤ 130 光年；1936 年以来光行半径",
+      },
+    });
+  } else {
+    const shouldFireCue = lastDarkForestCueStage !== "spell-return";
+    lastDarkForestCueStage = "spell-return";
+    publishLiveConsequence({
+      act: "dark-forest",
+      phaseKey,
+      severity: "memorial",
+      ...(shouldFireCue ? { audioCue: "radio" as const } : {}),
+      headline: {
+        ru: "Окно обратного света 187J3X1 · год ≥ 2114",
+        en: "187J3X1 causal return window · year ≥ 2114",
+        "zh-CN": "187J3X1 因果回传窗口 · 公元 ≥ 2114 年",
+      },
+      subline: {
+        ru: "Сюжетная проверка «Тёмного леса»: вспышка видна на Земле (вымысел)",
+        en: "Dark Forest deterrence check: remnant light reaches Earth (novel premise)",
+        "zh-CN": "黑暗森林威慑验证：毁灭闪光传回地球（小说设定）",
+      },
+    });
+  }
+}
+
+/** Act 07 (Geometry & Warp): Riemannian curvature K, GW ripples, Fuchs et al. (2024) subluminal warp & novel Death Line. */
+export function syncGeometryCosmosConsequence(
+  warpMode: boolean,
+  warpBeta: number,
+  gwRipples: boolean,
+  curvatureK: number,
+  testMode: boolean,
+): void {
+  if (testMode || !Number.isFinite(curvatureK) || !Number.isFinite(warpBeta)) {
+    clearLiveConsequence("geometry-cosmos");
+    return;
+  }
+  const absBeta = Math.abs(warpBeta);
+  let stage: "warp-deathline" | "warp-subluminal" | "gw" | "flat" | "hyperbolic" | "spherical" | "";
+  if (warpMode && absBeta > 0.12) stage = "warp-deathline";
+  else if (warpMode) stage = "warp-subluminal";
+  else if (gwRipples) stage = "gw";
+  else if (Math.abs(curvatureK) < 0.08) stage = "flat";
+  else if (curvatureK < -0.15) stage = "hyperbolic";
+  else if (Math.abs(curvatureK - 1.0) > 0.18) stage = "spherical";
+  else stage = "";
+
+  if (!stage) {
+    clearLiveConsequence("geometry-cosmos");
+    return;
+  }
+  const phaseKey = `geometry:${stage}`;
+  if (isCurrentConsequencePhase("geometry-cosmos", phaseKey)) return;
+
+  if (stage === "warp-deathline") {
+    const shouldFireCue = lastGeometryCueStage !== "warp-deathline";
+    lastGeometryCueStage = "warp-deathline";
+    publishLiveConsequence({
+      act: "geometry-cosmos",
+      phaseKey,
+      severity: "critical",
+      ...(shouldFireCue ? { audioCue: "chirp" as const } : {}),
+      headline: {
+        ru: `Варп-метрика (v_s < c) · след «линии смерти»`,
+        en: `Subluminal warp (v_s < c) · Death Line wake`,
+        "zh-CN": `亚光速曲率泡（v_s < c）· 死线航迹`,
+      },
+      subline: {
+        ru: "Fuchs et al. (2024): локальное c инвариантно; снижение c — допущение романа",
+        en: "Fuchs et al. (2024): local c is invariant; lowered-c wake is a novel premise",
+        "zh-CN": "Fuchs 等（2024）：局域光速 c 不变；低光速航迹为小说设定",
+      },
+    });
+  } else if (stage === "warp-subluminal") {
+    publishLiveConsequence({
+      act: "geometry-cosmos",
+      phaseKey,
+      severity: "escalating",
+      headline: {
+        ru: "Сублюминальная варп-оболочка · Fuchs et al. (2024)",
+        en: "Subluminal warp shell · Fuchs et al. (2024)",
+        "zh-CN": "亚光速曲率外壳 · Fuchs 等（2024）",
+      },
+      subline: {
+        ru: "Теоретическая метрика без отрицательной энергии; v_s строго ниже c",
+        en: "Theoretical constant-velocity metric with positive matter; v_s < c",
+        "zh-CN": "无需负能量的理论恒速度规；严格满足 v_s < c",
+      },
+    });
+  } else if (stage === "gw") {
+    const shouldFireCue = lastGeometryCueStage !== "gw";
+    lastGeometryCueStage = "gw";
+    publishLiveConsequence({
+      act: "geometry-cosmos",
+      phaseKey,
+      severity: "escalating",
+      ...(shouldFireCue ? { audioCue: "chirp" as const } : {}),
+      headline: {
+        ru: "Гравитационные волны · квадрупольная деформация h₊/hₓ",
+        en: "Gravitational waves · quadrupole strain h₊/hₓ",
+        "zh-CN": "引力波涟漪 · 四极应变 h₊/hₓ",
+      },
+      subline: {
+        ru: "Чирп двойной системы по шаблону LIGO (GW150914: 35 → 250 Гц)",
+        en: "Binary inspiral chirp modeled on LIGO GW150914 (35 → 250 Hz)",
+        "zh-CN": "双星旋进啁啾波，参考 LIGO GW150914（35 → 250 Hz）",
+      },
+    });
+  } else if (stage === "flat") {
+    publishLiveConsequence({
+      act: "geometry-cosmos",
+      phaseKey,
+      severity: "calm",
+      headline: {
+        ru: "Евклидова метрика K ≈ 0 · сумма углов 180°",
+        en: "Euclidean metric K ≈ 0 · triangle sum = 180°",
+        "zh-CN": "欧几里得平直度规 K ≈ 0 · 内角和 180°",
+      },
+      subline: {
+        ru: "Наблюдения Planck согласуются с плоской Вселенной (|Ω_k| ~ 10⁻³)",
+        en: "Planck observations are consistent with spatial flatness (|Ω_k| ~ 10⁻³)",
+        "zh-CN": "Planck 观测结果与空间平直一致（|Ω_k| ~ 10⁻³）",
+      },
+    });
+  } else if (stage === "hyperbolic") {
+    publishLiveConsequence({
+      act: "geometry-cosmos",
+      phaseKey,
+      severity: "calm",
+      headline: {
+        ru: "Седловая кривизна K < 0 · сумма углов < 180°",
+        en: "Hyperbolic toy metric K < 0 · triangle sum < 180°",
+        "zh-CN": "双曲模型曲率 K < 0 · 内角和 < 180°",
+      },
+      subline: {
+        ru: "Параллельные геодезические расходятся (геометрия Лобачевского)",
+        en: "Parallel geodesics diverge exponentially (Lobachevsky geometry)",
+        "zh-CN": "平行测地线呈指数发散（罗巴切夫斯基几何）",
+      },
+    });
+  } else {
+    publishLiveConsequence({
+      act: "geometry-cosmos",
+      phaseKey,
+      severity: "calm",
+      headline: {
+        ru: "Сферическая кривизна K > 0 · сумма углов > 180°",
+        en: "Spherical toy metric K > 0 · triangle sum > 180°",
+        "zh-CN": "球面模型曲率 K > 0 · 内角和 > 180°",
+      },
+      subline: {
+        ru: "Геодезические сходятся на положительно искривлённой поверхности",
+        en: "Geodesics reconverge on a positively curved manifold",
+        "zh-CN": "测地线在正曲率流形上重新汇聚",
+      },
+    });
+  }
+}
+
+/** Act 10 (Redemption & CCC): Penrose conformal crossover hypothesis & narrative Sky Record echo. */
+export function syncRedemptionConsequence(
+  view: "calabi-yau" | "compactification" | "ccc-aeons",
+  cccProgress: number,
+  pocketMassFate: "pending" | "closed-rebirth" | "open-heatdeath",
+  testMode: boolean,
+): void {
+  if (testMode || view === "calabi-yau" || !Number.isFinite(cccProgress)) {
+    clearLiveConsequence("redemption-time");
+    return;
+  }
+  const p = Math.max(0, Math.min(1, cccProgress));
+  let stage: "compactification" | "ccc-late" | "ccc-crossover" | "ccc-rebirth";
+  if (view === "compactification") stage = "compactification";
+  else if (p < 0.45) stage = "ccc-late";
+  else if (p < 0.80) stage = "ccc-crossover";
+  else stage = "ccc-rebirth";
+
+  const phaseKey = `redemption:${stage}:${pocketMassFate}`;
+  if (isCurrentConsequencePhase("redemption-time", phaseKey)) return;
+
+  if (stage === "compactification") {
+    publishLiveConsequence({
+      act: "redemption-time",
+      phaseKey,
+      severity: "calm",
+      headline: {
+        ru: "Компактификация M₄ × CY₃ · 6 скрытых измерений",
+        en: "Compactification M₄ × CY₃ · 6 internal dimensions",
+        "zh-CN": "紧化框架 M₄ × CY₃ · 六个内部维度",
+      },
+      subline: {
+        ru: "Теоретическая рамка теории струн (не подтверждена экспериментально)",
+        en: "Theoretical string-theory framework (unconfirmed experimentally)",
+        "zh-CN": "弦论理论框架（尚未获得实验证实）",
+      },
+    });
+  } else if (stage === "ccc-late") {
+    publishLiveConsequence({
+      act: "redemption-time",
+      phaseKey,
+      severity: "calm",
+      headline: {
+        ru: "Поздний эон · разрежение к конформной границе Ω → 0",
+        en: "Late aeon · thinning toward conformal boundary Ω → 0",
+        "zh-CN": "纪元末期 · 向共形边界 Ω → 0 稀薄演化",
+      },
+      subline: {
+        ru: "Гипотеза CCC Пенроуза: масштабная инвариантность безмассового вакуума",
+        en: "Penrose CCC hypothesis: scale-invariant massless vacuum limit",
+        "zh-CN": "彭罗斯 CCC 假说：无质量真空的尺度不变极限",
+      },
+    });
+  } else if (stage === "ccc-crossover") {
+    const shouldFireCue = lastRedemptionCueStage !== "ccc-crossover";
+    lastRedemptionCueStage = "ccc-crossover";
+    const fateSuffix =
+      pocketMassFate === "closed-rebirth"
+        ? {
+            ru: "Память 647: масса возвращена — золотой резонанс нового цикла",
+            en: "647 memory: mass returned — golden resonance across the boundary",
+            "zh-CN": "647 记忆：质量已归还 — 跨越边界的金色共鸣",
+          }
+        : pocketMassFate === "open-heatdeath"
+          ? {
+              ru: "Память 647: масса удержана — холодный переход к остыванию",
+              en: "647 memory: mass withheld — austere cold-vacuum crossing",
+              "zh-CN": "647 记忆：质量截留 — 走向冷寂的过渡",
+            }
+          : {
+              ru: "Гипотеза Пенроуза (ĝ = Ω²g): конформное склеивание двух эонов",
+              en: "Penrose hypothesis (ĝ = Ω²g): conformal junction between aeons",
+              "zh-CN": "彭罗斯假说（ĝ = Ω²g）：相邻纪元的共形衔接",
+            };
+    publishLiveConsequence({
+      act: "redemption-time",
+      phaseKey,
+      severity: pocketMassFate === "open-heatdeath" ? "memorial" : "escalating",
+      ...(shouldFireCue ? { audioCue: "chime" as const } : {}),
+      headline: {
+        ru: "Рубеж эонов · конформное преобразование ĝ = Ω²g",
+        en: "Aeon boundary · conformal rescaling ĝ = Ω²g",
+        "zh-CN": "纪元边界 · 共形重标度 ĝ = Ω²g",
+      },
+      subline: fateSuffix,
+    });
+  } else {
+    publishLiveConsequence({
+      act: "redemption-time",
+      phaseKey,
+      severity: pocketMassFate === "open-heatdeath" ? "memorial" : "calm",
+      headline: {
+        ru:
+          pocketMassFate === "open-heatdeath"
+            ? "Разреженный предел · эхо удержанной массы 647"
+            : "Новый эон · цикл времени открыт заново",
+        en:
+          pocketMassFate === "open-heatdeath"
+            ? "Austere vacuum limit · echo of withheld 647 mass"
+            : "New aeon · conformal time begins anew",
+        "zh-CN":
+          pocketMassFate === "open-heatdeath"
+            ? "冷寂真空极限 · 647 截留质量的回响"
+            : "新纪元开启 · 共形时间重新归零",
+      },
+      subline: {
+        ru: "Эпилог по Баошу и гипотезе CCC Пенроуза (сюжетная интерпретация)",
+        en: "Epilogue combining Penrose CCC hypothesis & Baoshu's narrative",
+        "zh-CN": "结合彭罗斯 CCC 假说与宝树叙事的终章演绎",
       },
     });
   }

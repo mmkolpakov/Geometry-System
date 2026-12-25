@@ -16,6 +16,7 @@ import {
   TRISOLARIS_OBSERVER_LAT_DEG,
 } from "../../domain/trisolarisSky";
 import { UI_STRINGS } from "../../content/uiStrings";
+import { syncSurfaceSkyConsequence } from "../../state/liveConsequence";
 import { getLiveSimFrame } from "../../state/liveSimBridge";
 import { useObservatoryStore, type ObservatoryState } from "../../state/observatoryStore";
 import { getCachedGaiaCatalog, subscribeGaiaCatalog } from "../starfieldLoader";
@@ -1349,6 +1350,20 @@ export class SurfaceSkyScene implements ISceneController {
       this.pendulumWiresInstanced.instanceMatrix.needsUpdate = true;
       this.pendulumBobsInstanced.instanceMatrix.needsUpdate = true;
     }
+
+    let visibleSunCount = 0;
+    for (let i = 0; i < sky.stars.length; i++) {
+      const s = sky.stars[i];
+      if (s && s.altitudeDeg + this.surfaceAltOffsetDeg > 0) {
+        visibleSunCount++;
+      }
+    }
+    syncSurfaceSkyConsequence(
+      sky.equilibriumTempK,
+      visibleSunCount,
+      state.triplePlaying,
+      state.testMode,
+    );
   }
 
   onResize(dpr: number): void {

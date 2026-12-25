@@ -6,6 +6,7 @@ import * as THREE from "three";
 import { kelvinToLinearRgb } from "../../domain/blackbody";
 import { ASTRO } from "../../domain/constants";
 import { UI_STRINGS } from "../../content/uiStrings";
+import { syncDarkForestConsequence } from "../../state/liveConsequence";
 import type { LandmarkStar, ObservatoryState } from "../../state/observatoryStore";
 import { PALETTE } from "../palette";
 import {
@@ -619,6 +620,13 @@ export class DarkForestScene implements ISceneController {
       this.proximaEchoRing.scale.setScalar(0.88 + echoPulse * 0.42);
       this.proximaEchoMat.opacity = 0.22 + echoPulse * 0.30;
     }
+
+    syncDarkForestConsequence(
+      state.radioYear,
+      state.catalogMeta?.starCount ?? 0,
+      state.catalogMeta?.exoplanetCount ?? 0,
+      state.testMode,
+    );
 
     this.bh21BeaconGroup.visible = state.depth !== "L1";
     this.dx3906BeaconGroup.visible = state.depth !== "L1";

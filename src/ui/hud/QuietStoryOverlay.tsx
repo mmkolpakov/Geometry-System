@@ -161,7 +161,7 @@ export function QuietStoryOverlay({
               }}
             >
               {manifest.heroPrefix[locale]}
-              <span className="text-amber-bright">{manifest.heroHighlight[locale]}</span>
+              <span className="whitespace-nowrap text-amber-bright">{manifest.heroHighlight[locale]}</span>
               {manifest.heroSuffix[locale]}
             </h1>
             <button

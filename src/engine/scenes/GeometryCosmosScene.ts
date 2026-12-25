@@ -15,6 +15,7 @@ import {
 } from "../../domain/geometry";
 import { warpExpansionField } from "../../domain/sagaPhysics";
 import { blackDomainOptics, warpOpticalBeta } from "../../domain/relativisticOptics";
+import { syncGeometryCosmosConsequence } from "../../state/liveConsequence";
 import {
   useObservatoryStore,
   type GeometryProbeId,
@@ -1520,6 +1521,14 @@ export class GeometryCosmosScene implements ISceneController {
       }
       pts.needsUpdate = true;
     }
+
+    syncGeometryCosmosConsequence(
+      state.warpMode,
+      state.warpBeta,
+      state.gwRipples,
+      state.curvatureK,
+      state.testMode,
+    );
   }
 
   getDiagnostics(state: ObservatoryState): SceneDiagnostics {

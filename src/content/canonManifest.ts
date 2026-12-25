@@ -268,9 +268,9 @@ export const CANON_MANIFEST: Record<ActId, ActCanonEntry> = {
       "zh-CN": "以 ",
     },
     heroHighlight: {
-      ru: "0,1 c",
-      en: "0.1 c",
-      "zh-CN": "0.1 c",
+      ru: "0,1\u00A0c",
+      en: "0.1\u00A0c",
+      "zh-CN": "0.1\u00A0c",
     },
     heroSuffix: {
       ru: " несёт энергию 108,2\u00A0Мт\u00A0ТНТ.",
@@ -347,9 +347,9 @@ export const CANON_MANIFEST: Record<ActId, ActCanonEntry> = {
       "zh-CN": "地球无线电波已传播 ",
     },
     heroHighlight: {
-      ru: "90 св. лет",
-      en: "90 ly",
-      "zh-CN": "90 光年",
+      ru: "90\u00A0св.\u00A0лет",
+      en: "90\u00A0ly",
+      "zh-CN": "90\u00A0光年",
     },
     heroSuffix: {
       ru: " среди 18 657 звёзд.",
@@ -416,9 +416,9 @@ export const CANON_MANIFEST: Record<ActId, ActCanonEntry> = {
       "zh-CN": "在 ",
     },
     heroHighlight: {
-      ru: "(1 − 10⁻¹⁴) c",
-      en: "(1 − 10⁻¹⁴) c",
-      "zh-CN": "(1 − 10⁻¹⁴) c",
+      ru: "(1\u00A0−\u00A010⁻¹⁴)\u00A0c",
+      en: "(1\u00A0−\u00A010⁻¹⁴)\u00A0c",
+      "zh-CN": "(1\u00A0−\u00A010⁻¹⁴)\u00A0c",
     },
     heroSuffix: {
       ru: " крупица массы взрывает звезду.",
@@ -485,9 +485,9 @@ export const CANON_MANIFEST: Record<ActId, ActCanonEntry> = {
       "zh-CN": "在弯曲度规中，三角形内角和超过 ",
     },
     heroHighlight: {
-      ru: "> 180°",
-      en: "> 180°",
-      "zh-CN": "> 180°",
+      ru: ">\u00A0180°",
+      en: ">\u00A0180°",
+      "zh-CN": ">\u00A0180°",
     },
     heroSuffix: {
       ru: ".",
@@ -624,9 +624,9 @@ export const CANON_MANIFEST: Record<ActId, ActCanonEntry> = {
       "zh-CN": "归还质量，还是留下 ",
     },
     heroHighlight: {
-      ru: "1 км³",
-      en: "1 km³",
-      "zh-CN": "1 立方公里",
+      ru: "1\u00A0км³",
+      en: "1\u00A0km³",
+      "zh-CN": "1\u00A0立方公里",
     },
     heroSuffix: {
       ru: " жизни?",
@@ -727,7 +727,7 @@ export const CANON_MANIFEST: Record<ActId, ActCanonEntry> = {
       en: "epilogue after Baoshu",
       "zh-CN": "宝树续作终章",
     },
-    animationCanonNote: "Remove cartoonish Earth from CCC rings; emphasize monumental Calabi-Yau & aeon conformal horizon.",
+    animationCanonNote: "Alien Planet Blue (DX3906, generated non-Earth terrain) alongside monumental 10D Calabi-Yau & CCC aeon conformal horizon.",
     cameraPresets: [
       { id: "calabi-yau", label: { ru: "Калаби — Яу", en: "Calabi-Yau", "zh-CN": "卡拉比-丘" }, position: [0, 3.2, 8.8], target: [0, 0, 0] },
       { id: "aeon-horizon", label: { ru: "Рубеж эонов", en: "Aeon boundary", "zh-CN": "纪元之界" }, position: [6.4, 5.2, 10.2], target: [0, 0, 0] },

@@ -158,9 +158,9 @@ def encode_mp3(raw_wav: Path, target_mp3: Path, audio_eq: str = "") -> None:
             "-af",
             warm_eq + "highpass=f=75,acompressor=threshold=-20dB:ratio=2.4:attack=12:release=160,"
             "loudnorm=I=-16:TP=-2.0:LRA=7,alimiter=limit=0.78:level=disabled:attack=3:release=40,"
-            "silenceremove=start_periods=1:start_duration=0.03:start_threshold=-48dB,"
-            "areverse,silenceremove=start_periods=1:start_duration=0.05:start_threshold=-48dB,areverse,"
-            "apad=pad_dur=0.06",
+            "silenceremove=start_periods=1:start_duration=0.03:start_threshold=-52dB,"
+            "areverse,silenceremove=start_periods=1:start_duration=0.08:start_threshold=-58dB,areverse,"
+            "apad=pad_dur=0.22",
             "-ar", "24000", "-ac", "1", "-c:a", "libmp3lame", "-b:a", "24k",
             str(target_mp3),
         ],
@@ -217,21 +217,24 @@ def main() -> None:
 
     import numpy as np
     import soundfile as sf
-    import torch
+    torch = None
     kokoro = None
     g2p_zh = None
+    if want_ru:
+        import torch as _torch
+        torch = _torch
+        torch.set_num_threads(2)
+        torch.manual_seed(1337)
     if want_en or want_zh:
         from kokoro_onnx import Kokoro
+    if want_zh:
         from misaki import zh as misaki_zh
 
-    torch.set_num_threads(2)
-    torch.manual_seed(1337)
-
-    silero_pt = download_if_missing(SILERO_URL, SILERO_CACHE / "v5_6_ru.pt")
+    silero_pt = download_if_missing(SILERO_URL, SILERO_CACHE / "v5_6_ru.pt") if want_ru else (SILERO_CACHE / "v5_6_ru.pt")
     kokoro_onnx = download_if_missing(f"{KOKORO_BASE}/kokoro-v1.0.onnx", KOKORO_CACHE / "kokoro-v1.0.onnx") if (want_en or want_zh) else None
     kokoro_voices = download_if_missing(f"{KOKORO_BASE}/voices-v1.0.bin", KOKORO_CACHE / "voices-v1.0.bin") if (want_en or want_zh) else None
 
-    if want_en or want_zh:
+    if want_ru and (want_en or want_zh):
         manifest = {
             "engine": "silero-v5_6_ru + optional quanteex-qwen3-tts + kokoro-82m-onnx fallback",
             "voices": {
@@ -257,12 +260,13 @@ def main() -> None:
         }
         (SILERO_CACHE / "MANIFEST.json").write_text(json.dumps(manifest, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
 
-    silero_model = torch.package.PackageImporter(str(silero_pt)).load_pickle("tts_models", "model") if want_ru else None
-    if silero_model is not None:
+    silero_model = torch.package.PackageImporter(str(silero_pt)).load_pickle("tts_models", "model") if want_ru and torch is not None else None
+    if silero_model is not None and torch is not None:
         silero_model.to(torch.device("cpu"))
 
     if want_en or want_zh:
         kokoro = Kokoro(str(kokoro_onnx), str(kokoro_voices))
+    if want_zh:
         g2p_zh = misaki_zh.ZHG2P()
 
     guide_texts = read_guide_greetings()

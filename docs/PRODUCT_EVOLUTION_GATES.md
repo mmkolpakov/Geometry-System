@@ -70,3 +70,12 @@ Every gate evaluates strictly to **`PASS`**, **`FAIL`**, or **`NOT VERIFIED`** (
 | **`v36.37.0`** | **P11, P12** | Real-ear DSP purity: kill 0.30 s (3.3 Hz) sustain-loop flutter in `render_note()`, remove robotic `-45c` nasal erhu, re-compose remaining 4 cues (`kino-pulse`, `vangelis-cosmos`, `glass-minimal`, `bunker-requiem`), fix Tomoko RU stress (`звезд+ы`, `э-о+нов`), enforce all 9/9 tracks in `audit:concert` & wire into `npm run check` / CI. |
 | **`v36.38.0`** | **P2, P9, P10, P12** | Dune-Imperium live consequence staging & climax audio coupling: throttled `liveSimBridge` snapshots drive live unfolding physical consequence readouts inside `QuietStoryOverlay` (zero new panels, zero 60 Hz React churn) and phase-synchronized climax audio triggers in `audioSync.ts`. |
 | **`v36.39.0`** | **P6, P9, P10** | Persistent Cosmic Memory ("Nightfall Sky Record"): shader/catalog-level persistent scars across acts (Red Coast Proxima return echo, Droplet fleet memorial wake, Photoid supernova remnant ring, Pocket 647 Ω closure fate in Act 10) — zero HUD bloat, deterministic `testMode` isolation & 1-click reset. |
+
+---
+
+## 5. Wave 3 Execution Roadmap (`v36.40.0` → `v36.41.0` — 4-Family Expanded Council Consensus)
+
+| Release | Target Gates | Concrete Engineering Scope |
+| :--- | :--- | :--- |
+| **`v36.40.0`** | **P2, P9, P10, P12** | 30/30 real-ear voice tail purity (`scripts/build-tomoko-voices.py` soft tail trim + re-rendered `en/pocket-universe.mp3` & `en/dark-forest.mp3`), indivisible physics typography (`\u00A0` + `whitespace-nowrap` on hero highlights), and complete 10/10 live consequence staging (`three-suns`, `surface-sky`, `dark-forest`, `geometry-cosmos`, `redemption-time`) with Schmitt-trigger hysteresis, zero-alloc early exits, and monotonic audio cue latches. |
+| **`v36.41.0`** | **P6, P7, P9, P10** | Durable versioned `localStorage` persistence for `cosmicMemory` (`ephemeris.cosmicMemory.v1`, Safari private-mode guarded, strictly bypassed in `testMode` before hydration), subtle non-interactive champagne-gold scar pips in `SagaMapOverlay`, and refreshed live visual documentation (`docs/images/*.png`). |
