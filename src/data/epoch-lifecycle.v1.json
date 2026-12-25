@@ -17,20 +17,22 @@
       },
       "lifecycleNote": {
         "ru": "1957-10-04 · первый искусственный спутник",
-        "en": "1957-10-04 · первый искусственный спутник",
-        "zh-CN": "1957-10-04 · первый искусственный спутник"
+        "en": "1957-10-04 · first artificial satellite",
+        "zh-CN": "1957-10-04 · 第一颗人造卫星"
       },
       "displayWindowYears": [
         1957,
         1958.9
       ],
       "historicalOrbital": {
-        "altitudeVis": 0.2,
         "inclinationDeg": 65.1,
-        "raanDeg": 0.0,
-        "meanMotionRevPerDay": 15.0,
-        "eccentricity": 0.001,
-        "modelKind": "sputnik"
+        "raanDeg": 18,
+        "meanMotionRevPerDay": 14.97,
+        "eccentricity": 0.0521,
+        "modelKind": "sputnik",
+        "perigeeKm": 215,
+        "apogeeKm": 939,
+        "argPericenterDeg": 58
       }
     },
     {
@@ -45,24 +47,26 @@
       "name": {
         "ru": "Восток-1",
         "en": "Vostok 1",
-        "zh-CN": "Vostok 1"
+        "zh-CN": "东方一号"
       },
       "lifecycleNote": {
         "ru": "12.04.1961 · первый орбитальный полёт человека",
-        "en": "12.04.1961 · первый орбитальный полёт человека",
-        "zh-CN": "12.04.1961 · первый орбитальный полёт человека"
+        "en": "12.04.1961 · first human orbital flight",
+        "zh-CN": "12.04.1961 · 人类首次载人轨道飞行"
       },
       "displayWindowYears": [
         1961,
         1962.0
       ],
       "historicalOrbital": {
-        "altitudeVis": 0.2,
-        "inclinationDeg": 65.0,
-        "raanDeg": 0.0,
-        "meanMotionRevPerDay": 15.5,
-        "eccentricity": 0.01,
-        "modelKind": "vostok"
+        "inclinationDeg": 64.95,
+        "raanDeg": 72,
+        "meanMotionRevPerDay": 16.16,
+        "eccentricity": 0.0119,
+        "modelKind": "vostok",
+        "perigeeKm": 169,
+        "apogeeKm": 327,
+        "argPericenterDeg": 110
       }
     },
     {
@@ -77,20 +81,22 @@
       "name": {
         "ru": "Молния-1",
         "en": "Molniya-1",
-        "zh-CN": "Molniya-1"
+        "zh-CN": "闪电一号"
       },
       "lifecycleNote": {
         "ru": "1965–1975 · высокоэллиптическая связь",
-        "en": "1965–1975 · высокоэллиптическая связь",
-        "zh-CN": "1965–1975 · высокоэллиптическая связь"
+        "en": "1965–1975 · highly elliptical communications orbit",
+        "zh-CN": "1965–1975 · 高椭圆通信轨道"
       },
       "historicalOrbital": {
-        "altitudeVis": 0.54,
         "inclinationDeg": 63.4,
-        "raanDeg": 0.0,
+        "raanDeg": 135,
         "meanMotionRevPerDay": 2.0,
-        "eccentricity": 0.65,
-        "modelKind": "molniya"
+        "eccentricity": 0.722,
+        "modelKind": "molniya",
+        "perigeeKm": 497,
+        "apogeeKm": 39380,
+        "argPericenterDeg": 270
       }
     },
     {
@@ -105,24 +111,26 @@
       "name": {
         "ru": "Салют-1",
         "en": "Salyut 1",
-        "zh-CN": "Salyut 1"
+        "zh-CN": "礼炮一号"
       },
       "lifecycleNote": {
         "ru": "1971 · первая орбитальная станция, год «Красного берега»",
-        "en": "1971 · первая орбитальная станция, год «Красного берега»",
-        "zh-CN": "1971 · первая орбитальная станция, год «Красного берега»"
+        "en": "1971 · first orbital station, the year of Red Coast",
+        "zh-CN": "1971 · 第一座轨道空间站，《红岸》之年"
       },
       "displayWindowYears": [
         1971,
         1972.2
       ],
       "historicalOrbital": {
-        "altitudeVis": 0.2,
         "inclinationDeg": 51.6,
-        "raanDeg": 0.0,
-        "meanMotionRevPerDay": 15.5,
-        "eccentricity": 0.01,
-        "modelKind": "salyut"
+        "raanDeg": 28,
+        "meanMotionRevPerDay": 16.27,
+        "eccentricity": 0.0017,
+        "modelKind": "salyut",
+        "perigeeKm": 200,
+        "apogeeKm": 222,
+        "argPericenterDeg": 40
       }
     },
     {
@@ -137,20 +145,22 @@
       "name": {
         "ru": "Салют-6–7",
         "en": "Salyut 6–7",
-        "zh-CN": "Salyut 6–7"
+        "zh-CN": "礼炮六号至七号"
       },
       "lifecycleNote": {
         "ru": "1977–1991 · советские орбитальные станции",
-        "en": "1977–1991 · советские орбитальные станции",
-        "zh-CN": "1977–1991 · советские орбитальные станции"
+        "en": "1977–1991 · Soviet orbital stations",
+        "zh-CN": "1977–1991 · 苏联轨道空间站"
       },
       "historicalOrbital": {
-        "altitudeVis": 0.2,
         "inclinationDeg": 51.6,
-        "raanDeg": 0.0,
-        "meanMotionRevPerDay": 15.5,
-        "eccentricity": 0.01,
-        "modelKind": "salyut"
+        "raanDeg": 96,
+        "meanMotionRevPerDay": 15.72,
+        "eccentricity": 0.0015,
+        "modelKind": "salyut",
+        "perigeeKm": 335,
+        "apogeeKm": 355,
+        "argPericenterDeg": 145
       }
     },
     {
@@ -165,20 +175,22 @@
       "name": {
         "ru": "Космический шаттл",
         "en": "Space Shuttle",
-        "zh-CN": "Space Shuttle"
+        "zh-CN": "航天飞机"
       },
       "lifecycleNote": {
         "ru": "1981–2011 · 135 миссий STS",
-        "en": "1981–2011 · 135 миссий STS",
-        "zh-CN": "1981–2011 · 135 миссий STS"
+        "en": "1981–2011 · 135 STS missions",
+        "zh-CN": "1981–2011 · 135 次航天飞机任务"
       },
       "historicalOrbital": {
-        "altitudeVis": 0.2,
-        "inclinationDeg": 28.5,
-        "raanDeg": 0.0,
-        "meanMotionRevPerDay": 15.5,
-        "eccentricity": 0.001,
-        "modelKind": "shuttle"
+        "inclinationDeg": 28.47,
+        "raanDeg": 210,
+        "meanMotionRevPerDay": 15.78,
+        "eccentricity": 0.0019,
+        "modelKind": "shuttle",
+        "perigeeKm": 320,
+        "apogeeKm": 345,
+        "argPericenterDeg": 80
       }
     },
     {
@@ -197,16 +209,18 @@
       },
       "lifecycleNote": {
         "ru": "1986–2001 · сход 23.03.2001",
-        "en": "1986–2001 · сход 23.03.2001",
-        "zh-CN": "1986–2001 · сход 23.03.2001"
+        "en": "1986–2001 · deorbited on 23 March 2001",
+        "zh-CN": "1986–2001 · 2001 年 3 月 23 日坠毁"
       },
       "historicalOrbital": {
-        "altitudeVis": 0.2,
         "inclinationDeg": 51.6,
-        "raanDeg": 0.0,
-        "meanMotionRevPerDay": 15.5,
-        "eccentricity": 0.001,
-        "modelKind": "mir"
+        "raanDeg": 152,
+        "meanMotionRevPerDay": 15.67,
+        "eccentricity": 0.0015,
+        "modelKind": "mir",
+        "perigeeKm": 354,
+        "apogeeKm": 374,
+        "argPericenterDeg": 195
       }
     },
     {
@@ -225,20 +239,22 @@
       },
       "lifecycleNote": {
         "ru": "15.11.1988 · беспилотный полёт",
-        "en": "15.11.1988 · беспилотный полёт",
-        "zh-CN": "15.11.1988 · беспилотный полёт"
+        "en": "15.11.1988 · uncrewed flight",
+        "zh-CN": "15.11.1988 · 无人飞行"
       },
       "displayWindowYears": [
         1988,
         1989.5
       ],
       "historicalOrbital": {
-        "altitudeVis": 0.2,
         "inclinationDeg": 51.6,
-        "raanDeg": 0.0,
-        "meanMotionRevPerDay": 15.5,
-        "eccentricity": 0.001,
-        "modelKind": "buran"
+        "raanDeg": 248,
+        "meanMotionRevPerDay": 16.0,
+        "eccentricity": 0.0009,
+        "modelKind": "buran",
+        "perigeeKm": 251,
+        "apogeeKm": 263,
+        "argPericenterDeg": 220
       }
     },
     {
@@ -253,20 +269,22 @@
       "name": {
         "ru": "Телескоп «Хаббл»",
         "en": "Hubble Space Telescope",
-        "zh-CN": "Hubble Space Telescope"
+        "zh-CN": "哈勃空间望远镜"
       },
       "lifecycleNote": {
         "ru": "1990–2035 · орбитальная обсерватория",
-        "en": "1990–2035 · орбитальная обсерватория",
-        "zh-CN": "1990–2035 · орбитальная обсерватория"
+        "en": "1990–2035 · orbital observatory",
+        "zh-CN": "1990–2035 · 轨道天文台"
       },
       "historicalOrbital": {
-        "altitudeVis": 0.2,
-        "inclinationDeg": 28.5,
-        "raanDeg": 0.0,
-        "meanMotionRevPerDay": 15.0,
-        "eccentricity": 0.001,
-        "modelKind": "hubble"
+        "inclinationDeg": 28.47,
+        "raanDeg": 305,
+        "meanMotionRevPerDay": 15.32,
+        "eccentricity": 0.0004,
+        "modelKind": "hubble",
+        "perigeeKm": 470,
+        "apogeeKm": 475,
+        "argPericenterDeg": 310
       }
     },
     {
@@ -285,8 +303,8 @@
       },
       "lifecycleNote": {
         "ru": "1982–2060 · навигационная группировка",
-        "en": "1982–2060 · навигационная группировка",
-        "zh-CN": "1982–2060 · навигационная группировка"
+        "en": "1982–2060 · navigation constellation",
+        "zh-CN": "1982–2060 · 导航星座"
       }
     },
     {
@@ -301,12 +319,12 @@
       "name": {
         "ru": "МКС",
         "en": "International Space Station",
-        "zh-CN": "International Space Station"
+        "zh-CN": "国际空间站"
       },
       "lifecycleNote": {
         "ru": "1998–~2031 · план сведения USDV",
-        "en": "1998–~2031 · план сведения USDV",
-        "zh-CN": "1998–~2031 · план сведения USDV"
+        "en": "1998–~2031 · planned USDV deorbit",
+        "zh-CN": "1998–~2031 · 计划由 USDV 降轨"
       }
     },
     {
@@ -325,8 +343,8 @@
       },
       "lifecycleNote": {
         "ru": "2019–2065 · низкоорбитальная группировка",
-        "en": "2019–2065 · низкоорбитальная группировка",
-        "zh-CN": "2019–2065 · низкоорбитальная группировка"
+        "en": "2019–2065 · low-Earth-orbit constellation",
+        "zh-CN": "2019–2065 · 近地轨道星座"
       }
     },
     {
@@ -341,12 +359,12 @@
       "name": {
         "ru": "Арктика-М 1",
         "en": "Arktika-M 1",
-        "zh-CN": "Arktika-M 1"
+        "zh-CN": "北极-M 1"
       },
       "lifecycleNote": {
         "ru": "2021–2036 · метеорологический спутник",
-        "en": "2021–2036 · метеорологический спутник",
-        "zh-CN": "2021–2036 · метеорологический спутник"
+        "en": "2021–2036 · meteorological satellite",
+        "zh-CN": "2021–2036 · 气象卫星"
       }
     },
     {
@@ -361,12 +379,12 @@
       "name": {
         "ru": "Тяньгун",
         "en": "Tiangong",
-        "zh-CN": "Tiangong"
+        "zh-CN": "天宫"
       },
       "lifecycleNote": {
         "ru": "2021–2040 · китайская орбитальная станция",
-        "en": "2021–2040 · китайская орбитальная станция",
-        "zh-CN": "2021–2040 · китайская орбитальная станция"
+        "en": "2021–2040 · Chinese orbital station",
+        "zh-CN": "2021–2040 · 中国空间站"
       }
     },
     {
@@ -381,12 +399,12 @@
       "name": {
         "ru": "Телескоп «Джеймс Уэбб»",
         "en": "James Webb Space Telescope",
-        "zh-CN": "James Webb Space Telescope"
+        "zh-CN": "詹姆斯·韦布空间望远镜"
       },
       "lifecycleNote": {
         "ru": "2021–2046 · телескоп в L2",
-        "en": "2021–2046 · телескоп в L2",
-        "zh-CN": "2021–2046 · телескоп в L2"
+        "en": "2021–2046 · telescope at L2",
+        "zh-CN": "2021–2046 · 位于 L2 的望远镜"
       }
     },
     {
@@ -401,12 +419,12 @@
       "name": {
         "ru": "Зонд «Паркер»",
         "en": "Parker Solar Probe",
-        "zh-CN": "Parker Solar Probe"
+        "zh-CN": "帕克太阳探测器"
       },
       "lifecycleNote": {
         "ru": "2018–2036 · солнечная миссия",
-        "en": "2018–2036 · солнечная миссия",
-        "zh-CN": "2018–2036 · солнечная миссия"
+        "en": "2018–2036 · solar mission",
+        "zh-CN": "2018–2036 · 太阳探测任务"
       }
     },
     {
@@ -425,8 +443,8 @@
       },
       "lifecycleNote": {
         "ru": "2018– · гелиоцентрическая траектория",
-        "en": "2018– · гелиоцентрическая траектория",
-        "zh-CN": "2018– · гелиоцентрическая траектория"
+        "en": "2018– · heliocentric trajectory",
+        "zh-CN": "2018– · 日心轨道"
       }
     },
     {
@@ -441,12 +459,12 @@
       "name": {
         "ru": "Europa Clipper",
         "en": "Europa Clipper",
-        "zh-CN": "Europa Clipper"
+        "zh-CN": "木卫二快船"
       },
       "lifecycleNote": {
         "ru": "2024–2036 · миссия к Европе",
-        "en": "2024–2036 · миссия к Европе",
-        "zh-CN": "2024–2036 · миссия к Европе"
+        "en": "2024–2036 · mission to Europa",
+        "zh-CN": "2024–2036 · 前往木卫二的任务"
       }
     },
     {
@@ -463,12 +481,12 @@
       "name": {
         "ru": "Вояджер-1",
         "en": "Voyager 1",
-        "zh-CN": "Voyager 1"
+        "zh-CN": "旅行者一号"
       },
       "lifecycleNote": {
         "ru": "1977– · межзвёздная миссия",
-        "en": "1977– · межзвёздная миссия",
-        "zh-CN": "1977– · межзвёздная миссия"
+        "en": "1977– · interstellar mission",
+        "zh-CN": "1977– · 星际任务"
       }
     },
     {
@@ -485,12 +503,12 @@
       "name": {
         "ru": "Вояджер-2",
         "en": "Voyager 2",
-        "zh-CN": "Voyager 2"
+        "zh-CN": "旅行者二号"
       },
       "lifecycleNote": {
         "ru": "1977– · межзвёздная миссия",
-        "en": "1977– · межзвёздная миссия",
-        "zh-CN": "1977– · межзвёздная миссия"
+        "en": "1977– · interstellar mission",
+        "zh-CN": "1977– · 星际任务"
       }
     },
     {
@@ -507,12 +525,12 @@
       "name": {
         "ru": "Новые горизонты",
         "en": "New Horizons",
-        "zh-CN": "New Horizons"
+        "zh-CN": "新视野号"
       },
       "lifecycleNote": {
         "ru": "2006– · миссия к Плутону и далее",
-        "en": "2006– · миссия к Плутону и далее",
-        "zh-CN": "2006– · миссия к Плутону и далее"
+        "en": "2006– · mission to Pluto and beyond",
+        "zh-CN": "2006– · 前往冥王星及更远处的任务"
       }
     },
     {
@@ -527,12 +545,12 @@
       "name": {
         "ru": "Орбитальные лифты",
         "en": "Space Elevators",
-        "zh-CN": "Space Elevators"
+        "zh-CN": "太空电梯"
       },
       "lifecycleNote": {
         "ru": "2080–2270 · канон «Трёх тел»",
-        "en": "2080–2270 · канон «Трёх тел»",
-        "zh-CN": "2080–2270 · канон «Трёх тел»"
+        "en": "2080–2270 · Three-Body canon",
+        "zh-CN": "2080–2270 · 《三体》正典"
       }
     },
     {
@@ -547,12 +565,12 @@
       "name": {
         "ru": "Гравитационно-волновой массив Земли",
         "en": "Earth GW Array",
-        "zh-CN": "Earth GW Array"
+        "zh-CN": "地球引力波阵列"
       },
       "lifecycleNote": {
         "ru": "2115–2270 · канонический объект",
-        "en": "2115–2270 · канонический объект",
-        "zh-CN": "2115–2270 · канонический объект"
+        "en": "2115–2270 · canonical object",
+        "zh-CN": "2115–2270 · 正典对象"
       }
     },
     {
@@ -567,12 +585,12 @@
       "name": {
         "ru": "Зонд «Лестница»",
         "en": "Staircase Probe",
-        "zh-CN": "Staircase Probe"
+        "zh-CN": "阶梯探测器"
       },
       "lifecycleNote": {
         "ru": "2118–2270 · канонический объект",
-        "en": "2118–2270 · канонический объект",
-        "zh-CN": "2118–2270 · канонический объект"
+        "en": "2118–2270 · canonical object",
+        "zh-CN": "2118–2270 · 正典对象"
       }
     },
     {
@@ -587,12 +605,12 @@
       "name": {
         "ru": "«Гравитация» и «Голубое пространство»",
         "en": "Gravity / Blue Space",
-        "zh-CN": "Gravity / Blue Space"
+        "zh-CN": "引力号／蓝色空间号"
       },
       "lifecycleNote": {
         "ru": "2180–2270 · канонический объект",
-        "en": "2180–2270 · канонический объект",
-        "zh-CN": "2180–2270 · канонический объект"
+        "en": "2180–2270 · canonical object",
+        "zh-CN": "2180–2270 · 正典对象"
       }
     },
     {
@@ -607,12 +625,12 @@
       "name": {
         "ru": "Флот Судного дня",
         "en": "Doomsday Fleet",
-        "zh-CN": "Doomsday Fleet"
+        "zh-CN": "末日舰队"
       },
       "lifecycleNote": {
         "ru": "2200–2215 · канонический объект",
-        "en": "2200–2215 · канонический объект",
-        "zh-CN": "2200–2215 · канонический объект"
+        "en": "2200–2215 · canonical object",
+        "zh-CN": "2200–2215 · 正典对象"
       }
     },
     {
@@ -627,12 +645,12 @@
       "name": {
         "ru": "Города-бункеры у Юпитера",
         "en": "Jupiter Bunker Cities",
-        "zh-CN": "Jupiter Bunker Cities"
+        "zh-CN": "木星掩体城市"
       },
       "lifecycleNote": {
         "ru": "2270–2420 · канонический объект",
-        "en": "2270–2420 · канонический объект",
-        "zh-CN": "2270–2420 · канонический объект"
+        "en": "2270–2420 · canonical object",
+        "zh-CN": "2270–2420 · 正典对象"
       }
     },
     {
@@ -647,12 +665,12 @@
       "name": {
         "ru": "Звёздное кольцо",
         "en": "Halo City",
-        "zh-CN": "Halo City"
+        "zh-CN": "光环城"
       },
       "lifecycleNote": {
         "ru": "2270–2420 · канонический объект",
-        "en": "2270–2420 · канонический объект",
-        "zh-CN": "2270–2420 · канонический объект"
+        "en": "2270–2420 · canonical object",
+        "zh-CN": "2270–2420 · 正典对象"
       }
     },
     {
@@ -667,12 +685,12 @@
       "name": {
         "ru": "Города-бункеры у Сатурна",
         "en": "Saturn Bunker Cities",
-        "zh-CN": "Saturn Bunker Cities"
+        "zh-CN": "土星掩体城市"
       },
       "lifecycleNote": {
         "ru": "2270–2420 · канонический объект",
-        "en": "2270–2420 · канонический объект",
-        "zh-CN": "2270–2420 · канонический объект"
+        "en": "2270–2420 · canonical object",
+        "zh-CN": "2270–2420 · 正典对象"
       }
     },
     {
@@ -687,12 +705,12 @@
       "name": {
         "ru": "Города-бункеры у Урана",
         "en": "Uranus Bunker Cities",
-        "zh-CN": "Uranus Bunker Cities"
+        "zh-CN": "天王星掩体城市"
       },
       "lifecycleNote": {
         "ru": "2270–2420 · канонический объект",
-        "en": "2270–2420 · канонический объект",
-        "zh-CN": "2270–2420 · канонический объект"
+        "en": "2270–2420 · canonical object",
+        "zh-CN": "2270–2420 · 正典对象"
       }
     },
     {
@@ -707,12 +725,12 @@
       "name": {
         "ru": "Города-бункеры у Нептуна",
         "en": "Neptune Bunker Cities",
-        "zh-CN": "Neptune Bunker Cities"
+        "zh-CN": "海王星掩体城市"
       },
       "lifecycleNote": {
         "ru": "2270–2420 · канонический объект",
-        "en": "2270–2420 · канонический объект",
-        "zh-CN": "2270–2420 · канонический объект"
+        "en": "2270–2420 · canonical object",
+        "zh-CN": "2270–2420 · 正典对象"
       }
     },
     {
@@ -727,12 +745,12 @@
       "name": {
         "ru": "Плутонский архив",
         "en": "Pluto Vault",
-        "zh-CN": "Pluto Vault"
+        "zh-CN": "冥王星档案库"
       },
       "lifecycleNote": {
         "ru": "2270–2420 · канонический объект",
-        "en": "2270–2420 · канонический объект",
-        "zh-CN": "2270–2420 · канонический объект"
+        "en": "2270–2420 · canonical object",
+        "zh-CN": "2270–2420 · 正典对象"
       }
     }
   ]

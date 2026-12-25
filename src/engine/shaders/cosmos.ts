@@ -491,14 +491,18 @@ export const WARP_METRIC_FRAGMENT = /* glsl */ `
 
     // Seamless gravitational lensing warp volume + subtle relativistic Cherenkov bow-edge lensing
     float outerSoft = safePow(ndv, 1.35) * smoothstep(0.0, 0.45, ndv);
-    float azRipple = 0.88 + 0.12 * sin(atan(vLocalPos.z, vLocalPos.y) * 6.0 + uWarpPhase * 2.4);
-    float metricBands = (0.62 + 0.38 * sin(vLocalPos.x * 14.0 - uWarpPhase * 4.6)) * azRipple;
+    // Cartesian harmonics stay continuous across the poles and the X-axis.
+    float cartRipple = 0.5 + 0.5 * sin(
+      dot(vLocalPos, vec3(3.7, 5.1, 4.3)) + uWarpPhase * 2.4
+    );
+    float metricBands = (0.62 + 0.38 * sin(vLocalPos.x * 14.0 - uWarpPhase * 4.6))
+      * (0.84 + 0.16 * cartRipple);
     float volumeTerm = outerSoft * metricBands;
     float bowLens = rim * smoothstep(0.05, 0.85, bow) * 0.35;
 
     float alpha = (volumeTerm * 0.34 + eqBelt * outerSoft * 0.38 + bowLens * 0.24) * wave;
     if (alpha < 0.004) discard;
-    gl_FragColor = vec4(thetaCol * (0.72 + volumeTerm * 0.62) + contractBow * bowLens * 0.85, clamp(alpha, 0.0, 0.44));
+    gl_FragColor = vec4(min(thetaCol * (0.62 + volumeTerm * 0.42) + contractBow * bowLens * 0.62, vec3(1.28)), clamp(alpha, 0.0, 0.34));
   }
 `;
 
@@ -612,10 +616,12 @@ export const SPHERE_VAULT_4D_FRAGMENT = /* glsl */ `
 export const DUAL_VECTOR_FOIL_VERTEX = /* glsl */ `
   varying vec2 vUv;
   varying vec2 vOffset;
+  varying vec3 vWorldPos;
 
   void main() {
     vUv = uv;
     vec4 wp = modelMatrix * vec4(position, 1.0);
+    vWorldPos = wp.xyz;
     vOffset = position.xz;
     gl_Position = projectionMatrix * viewMatrix * wp;
   }
@@ -629,8 +635,10 @@ export const DUAL_VECTOR_FOIL_FRAGMENT = /* glsl */ `
   uniform float uWaveRadius;
   varying vec2 vUv;
   varying vec2 vOffset;
+  varying vec3 vWorldPos;
 
   ${GLSL_NOISE_2D}
+  ${GLSL_SAFE_MATH}
 
   void main() {
     vec2 dp = vOffset / max(uWaveRadius, 0.2);
@@ -660,13 +668,13 @@ export const DUAL_VECTOR_FOIL_FRAGMENT = /* glsl */ `
     vec3 cobalt = vec3(0.11, 0.34, 0.72);
     vec3 turquoise = vec3(0.34, 0.78, 0.94);
     vec3 cadmiumGold = vec3(1.18, 0.78, 0.24);
-    vec3 ivoryFlare = vec3(1.65, 1.48, 1.12);
+    vec3 ivoryFlare = vec3(0.72, 0.68, 0.54);
 
     vec3 paint = mix(ultramarine, cobalt, impasto * 0.85);
     paint = mix(paint, turquoise, smoothstep(0.55, 0.92, spiral * stroke) * 0.72);
     float goldVein = smoothstep(0.58, 0.86, stroke * (0.45 + 0.55 * cos(sunDist * 11.0 + angle * 2.0 - uTime * 0.7)));
     paint = mix(paint, cadmiumGold, max(goldVein * 0.75, solarCore * 0.92));
-    paint += ivoryFlare * solarCore * 0.65;
+    paint += ivoryFlare * solarCore * 0.32;
 
     // Broken painter-impasto arcs advect smoothly with the wavefront (avoid atan branch-cut fwidth spikes)
     float az = atan(dp.y, dp.x + 1e-6);
@@ -679,11 +687,15 @@ export const DUAL_VECTOR_FOIL_FRAGMENT = /* glsl */ `
 
     float slip = uProgress < 0.3 ? exp(-dot(dp, dp) * 280.0) * (1.0 - smoothstep(0.12, 0.3, uProgress)) : 0.0;
     float crackle = 0.82 + 0.36 * eddyN;
-    vec3 rim = mix(vec3(0.65, 1.32, 1.65), vec3(1.82, 1.18, 0.52), 0.52) * edge * crackle;
-    vec3 unbindCore = vec3(1.35, 1.65, 2.0) * exp(-dEdge * dEdge * 18.0) * (0.35 + 0.65 * eddyN);
+    float ndv = abs(safeNormalize(cameraPosition - vWorldPos, vec3(0.0, 1.0, 0.0)).y);
+    float grazing = safePow(clamp(1.0 - ndv, 0.0, 1.0), 2.2);
+    float thicknessPhase = 18.0 * r + 3.5 * eddyN + uProgress * 4.0;
+    vec3 spectral = 0.5 + 0.5 * cos(thicknessPhase + vec3(0.0, 2.094, 4.188));
+    vec3 rim = mix(vec3(0.18, 0.72, 1.0), vec3(1.0, 0.48, 0.12), spectral.b) * edge * (0.35 + 0.65 * grazing) * crackle;
+    vec3 unbindCore = vec3(0.42, 0.58, 0.78) * exp(-dEdge * dEdge * 32.0) * (0.35 + 0.65 * eddyN);
 
     vec3 col = paint * inside + rim + unbindCore * 0.35 + vec3(1.2, 1.6, 1.9) * slip;
-    float alpha = clamp(inside * (0.34 + impasto * 0.38 + solarCore * 0.24 + ridges * 0.25) + edge * 0.92 + slip * 0.85, 0.0, 0.95);
+    float alpha = clamp(inside * (0.22 + impasto * 0.26 + solarCore * 0.16 + ridges * 0.18) + edge * 0.58 + slip * 0.52, 0.0, 0.74);
     if (alpha < 0.005) discard;
     gl_FragColor = vec4(col, alpha);
   }

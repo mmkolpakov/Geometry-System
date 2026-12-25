@@ -173,7 +173,9 @@ export function triggerActPhenomenon(
       break;
     }
     case "geometry-cosmos":
-      patch({ warpMode: true });
+      // Passive entry keeps the positively curved triangle as the hero. Warp is
+      // an explicit user action or an explicit ?warp=1 deep link.
+      if (options.allowCameraMove || options.replay) patch({ warpMode: true });
       playPulse(options, "chime");
       break;
     case "dimensions": {

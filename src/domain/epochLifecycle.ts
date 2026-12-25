@@ -8,9 +8,24 @@ export type HistoricalModelKind = "sputnik" | "vostok" | "salyut" | "mir" | "bur
 export interface EpochLifecycleEntry {
   id: string; kind: EpochKind; accuracy: EpochAccuracy; startYear: number; endYear: number | null;
   displayWindowYears?: [number, number]; eras: SolarEra[];
-  historicalOrbital?: { altitudeVis: number; inclinationDeg: number; raanDeg: number; meanMotionRevPerDay: number; eccentricity: number; modelKind: HistoricalModelKind };
+  historicalOrbital?: {
+    perigeeKm: number; apogeeKm: number; inclinationDeg: number; raanDeg: number;
+    meanMotionRevPerDay: number; eccentricity: number; argPericenterDeg: number;
+    modelKind: HistoricalModelKind;
+  };
   name: { ru: string; en: string; "zh-CN": string };
   lifecycleNote: { ru: string; en: string; "zh-CN": string };
+}
+/** Compress real Earth-orbit altitudes while preserving ordering and perigee clearance. */
+export function computeHistoricalOrbitVisRadius(
+  perigeeKm: number,
+  apogeeKm: number,
+  eccentricity: number,
+): number {
+  const meanAltitudeKm = Math.max(0, (perigeeKm + apogeeKm) * 0.5);
+  const compressedAltitude = 0.08 * Math.log1p(meanAltitudeKm / 200);
+  const semiMajorClearance = 0.165 / Math.max(0.02, 1 - eccentricity);
+  return Math.max(0.145 + compressedAltitude, semiMajorClearance);
 }
 const entries = registry.entries as EpochLifecycleEntry[];
 const byId = new Map(entries.map((entry) => [entry.id, entry]));

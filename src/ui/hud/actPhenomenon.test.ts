@@ -94,4 +94,23 @@ describe("shared act phenomenon launcher", () => {
       useObservatoryStore.setState(before);
     }
   });
+
+  it("keeps the Act 07 triangle on passive entry and enables warp from the CTA", () => {
+    const before = useObservatoryStore.getState();
+    const physics = { reset: vi.fn(), kickStar: vi.fn(), runEnsemble: vi.fn() };
+    try {
+      useObservatoryStore.setState({
+        act: "geometry-cosmos",
+        warpMode: false,
+        curvatureK: 0.85,
+        geometryProbe: "triangle",
+      });
+      triggerActPhenomenon("geometry-cosmos", { physics, allowCameraMove: false });
+      expect(useObservatoryStore.getState().warpMode).toBe(false);
+      triggerActPhenomenon("geometry-cosmos", { physics, allowCameraMove: true });
+      expect(useObservatoryStore.getState().warpMode).toBe(true);
+    } finally {
+      useObservatoryStore.setState(before);
+    }
+  });
 });

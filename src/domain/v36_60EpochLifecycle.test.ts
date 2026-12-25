@@ -9,6 +9,7 @@ import { SolarSatellitesController } from "../engine/scenes/solar/SolarSatellite
 import { useObservatoryStore, type ObservatoryState, type SolarEra } from "../state/observatoryStore";
 import { resolveEraFallbackBody } from "../ui/acts/RedCoastControls";
 import {
+  computeHistoricalOrbitVisRadius,
   getEarthCityLightsGainForYear, getHistoricalOrbitalEntries, getSolarTimelineMilestones,
   isEpochObjectActive, solarYearsToCalendarYear, solarYearsToJulianDate,
 } from "./epochLifecycle";
@@ -136,6 +137,27 @@ describe("epoch lifecycle", () => {
 
 describe("historical spacecraft geometry", () => {
   const entries = getHistoricalOrbitalEntries();
+  it("uses grounded orbital elements, separated planes, safe compressed radii, and localized notes", () => {
+    const raans = new Set<number>();
+    for (const entry of entries) {
+      const orbit = entry.historicalOrbital!;
+      expect(orbit.perigeeKm).toBeGreaterThan(0);
+      expect(orbit.apogeeKm).toBeGreaterThan(orbit.perigeeKm);
+      expect(orbit.argPericenterDeg).toBeGreaterThanOrEqual(0);
+      expect(orbit.raanDeg).toBeGreaterThanOrEqual(0);
+      raans.add(orbit.raanDeg);
+      const radius = computeHistoricalOrbitVisRadius(
+        orbit.perigeeKm,
+        orbit.apogeeKm,
+        orbit.eccentricity,
+      );
+      expect(radius * (1 - orbit.eccentricity)).toBeGreaterThanOrEqual(0.16);
+      expect(entry.lifecycleNote.en).not.toMatch(/[\u0400-\u04ff]/);
+      expect(entry.lifecycleNote["zh-CN"]).not.toMatch(/[\u0400-\u04ff]/);
+    }
+    expect(raans.size).toBe(entries.length);
+  });
+
   it("covers all eight model kinds including both Salyut entries", () => {
     expect(entries.map(e => e.historicalOrbital!.modelKind).sort()).toEqual([
       "buran", "hubble", "mir", "molniya", "salyut", "salyut", "shuttle", "sputnik", "vostok",

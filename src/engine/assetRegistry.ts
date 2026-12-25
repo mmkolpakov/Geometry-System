@@ -174,7 +174,39 @@ function buildCosmicEnvMap(renderer: THREE.WebGLRenderer): THREE.WebGLRenderTarg
   envScene.add(
     new THREE.Points(
       starGeo,
-      new THREE.PointsMaterial({ size: 0.42, vertexColors: true }),
+      new THREE.ShaderMaterial({
+        vertexShader: /* glsl */ `
+          attribute vec3 color;
+          varying vec3 vColor;
+          uniform float uPixelRatio;
+          uniform float uSize;
+          void main() {
+            vColor = color;
+            vec4 mvPosition = modelViewMatrix * vec4(position, 1.0);
+            float perspective = 42.0 / max(1.0, -mvPosition.z);
+            gl_PointSize = max(1.0, uSize * uPixelRatio * perspective);
+            gl_Position = projectionMatrix * mvPosition;
+          }
+        `,
+        fragmentShader: /* glsl */ `
+          varying vec3 vColor;
+          void main() {
+            vec2 p = gl_PointCoord - 0.5;
+            float d = length(p);
+            if (d > 0.5) discard;
+            float core = exp(-d * d * 22.0);
+            float halo = exp(-d * d * 6.5) * 0.32;
+            gl_FragColor = vec4(vColor * (core + halo), clamp(core + halo, 0.0, 1.0));
+          }
+        `,
+        uniforms: {
+          uPixelRatio: { value: renderer.getPixelRatio() },
+          uSize: { value: 0.42 },
+        },
+        transparent: true,
+        depthWrite: false,
+        blending: THREE.AdditiveBlending,
+      }),
     ),
   );
 

@@ -8,6 +8,12 @@ import {
 import { readEnumStorage, readNumberStorage, readStringStorage } from "./storage";
 
 describe("observatory storage & URL query parsing", () => {
+  it("preserves an explicit Act 08 slice4d deep link", () => {
+    const parsed = parseObservatoryQuery("?act=dimensions&dim=slice4d");
+    expect(parsed.act).toBe("dimensions");
+    expect(parsed.dimMode).toBe("slice4d");
+  });
+
   it("keeps default audio volume 0.72 when storage key is missing or empty", () => {
     expect(readNumberStorage("ephemeris:missing-key", 0.72, 0, 1)).toBe(0.72);
     expect(readEnumStorage("ephemeris:missing-enum", ["auto", "interstellar"], "auto")).toBe("auto");

@@ -7,7 +7,12 @@
 import * as THREE from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { ASTRO } from "../../../domain/constants";
-import { getHistoricalOrbitalEntries, isEpochObjectActive, solarYearsToCalendarYear } from "../../../domain/epochLifecycle";
+import {
+  computeHistoricalOrbitVisRadius,
+  getHistoricalOrbitalEntries,
+  isEpochObjectActive,
+  solarYearsToCalendarYear,
+} from "../../../domain/epochLifecycle";
 import { buildHistoricalOrbitalMesh } from "../../historicalOrbitals";
 import { evaluateKeplerPoint } from "../../../domain/kepler";
 import {
@@ -115,8 +120,9 @@ export class SolarSatellitesController {
         bias: "default",
       });
       // The registry has no measured launch phases. Separate co-orbiting models for picking.
-      const el = { ...orbit, argPericenterDeg: 0, meanAnomalyDeg: 360 * index / historical.length };
-      this.addTrack(id, mesh, el, orbit.altitudeVis, orbit.meanMotionRevPerDay, PALETTE.amber, 0.24);
+      const el = { ...orbit, id, name: entry.name.en, noradId: 0, epoch: "", meanMotion: orbit.meanMotionRevPerDay, meanAnomalyDeg: 360 * index / historical.length };
+      const radius = computeHistoricalOrbitVisRadius(orbit.perigeeKm, orbit.apogeeKm, orbit.eccentricity);
+      this.addTrack(id, mesh, el, radius, orbit.meanMotionRevPerDay, PALETTE.amber, 0.24);
     }
   }
 

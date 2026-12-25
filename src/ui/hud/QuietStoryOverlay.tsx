@@ -205,10 +205,6 @@ export function QuietStoryOverlay({
         <div className="relative flex flex-col justify-end gap-4 px-4 pb-4 sm:flex-row sm:items-end sm:justify-between sm:px-10 sm:pb-10">
           <div className="pointer-events-auto min-w-0 max-w-[40rem]">
             <div className="mb-2 flex items-center gap-2.5 text-[13px] text-[#e5ebf2] drop-shadow-[0_1px_4px_rgba(4,6,10,0.95)] sm:mb-3 sm:text-[14.5px]">
-              <span className="font-mono-tabular text-amber-bright">
-                {currentAct.index}
-              </span>
-              <span className="text-ink-muted">—</span>
               <span className="min-w-0 break-words">{kicker}</span>
             </div>
             <h1

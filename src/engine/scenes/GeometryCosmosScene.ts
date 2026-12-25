@@ -180,10 +180,12 @@ class WarpMetricOverlay {
             float minorLine = 1.0 - min(smoothstep(0.0, 1.25, minorD.x), smoothstep(0.0, 1.25, minorD.y));
             float majorLine = 1.0 - min(smoothstep(0.0, 1.35, majorD.x), smoothstep(0.0, 1.35, majorD.y));
 
-            float hCoord = vWorldPos.y * 5.2;
+            float hCoord = vWorldPos.y * 5.2 + 0.5;
             float hFw = max(0.0005, fwidth(hCoord));
             float hDist = abs(fract(hCoord - 0.5) - 0.5) / hFw;
-            float contour = (1.0 - smoothstep(0.0, 1.3, hDist)) * (1.0 - smoothstep(0.32, 0.72, hFw));
+            float contour = (1.0 - smoothstep(0.0, 1.3, hDist))
+              * (1.0 - smoothstep(0.32, 0.72, hFw))
+              * smoothstep(0.06, 0.22, abs(vWorldPos.y));
 
             vec3 gridTint = mix(vec3(0.45, 0.82, 1.15), vVertColor * 1.45 + vec3(0.20, 0.35, 0.52), 0.55);
             vec3 col = min(base + gridTint * (minorLine * 0.14 + majorLine * 0.36 + contour * 0.48), vec3(1.65));

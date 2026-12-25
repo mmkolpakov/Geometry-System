@@ -178,6 +178,10 @@ const ORBITAL_SHORTCUTS = [
   { id: "starlink", target: "earth", tone: "cyan" },
 ] as const;
 const EPOCH_IDS = [...new Set([...EPOCH_TARGETS, ...ORBITAL_SHORTCUTS.map(({ id }) => id)])];
+const ORBITING_EPOCH_IDS = [
+  "sputnik-1", "vostok-1", "molniya-1", "salyut-1", "salyut-6-7",
+  "space-shuttle", "mir", "buran", "hubble", "iss", "tiangong", "arktika-m1",
+];
 
 export function RedCoastControls({
   depth,
@@ -352,7 +356,7 @@ export function RedCoastControls({
 
       {/* Solar System Era Switcher (flat hairline section — G3 zero nested box soup) */}
       {isCanonicalSolar && (
-        <div className="space-y-2 border-t border-[#e8cfa0]/12 pt-2.5">
+        <div className="space-y-1.5 border-t border-[#e8cfa0]/12 pt-2.5">
           <SolarTimelineHeader locale={locale} solarEra={solarEra} />
           <div className="grid grid-cols-3 gap-1 rounded-xl border border-[#e8cfa0]/14 bg-[#15120f] p-1">
             {SOLAR_ERAS_META.map(({ id, testId }) => {
@@ -381,24 +385,7 @@ export function RedCoastControls({
             })}
           </div>
           <SolarYearSlider locale={locale} />
-          <div className="grid grid-cols-4 gap-1 py-1 font-mono-tabular">
-            {getSolarTimelineMilestones().map((m) => (
-              <button
-                key={m.id}
-                type="button"
-                data-testid={`milestone-${m.id}`}
-                title={m.label[locale]}
-                aria-label={`${m.year} · ${m.label[locale]}`}
-                onClick={() => {
-                  setSolarTimeline(m.solarYears, m.era, m.focusBody);
-                  if (m.focusBody) requestFlyToSelected();
-                }}
-                className="min-h-10 min-w-10 flex-1 rounded border border-white/12 bg-white/4 text-xs text-ink-secondary transition hover:border-amber/60 hover:text-amber-bright focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-amber [@media(pointer:fine)]:md:min-h-8"
-              >
-                {m.year}
-              </button>
-            ))}
-          </div>
+          <ActiveEpochCraftSummary locale={locale} />
         </div>
       )}
 
@@ -790,6 +777,24 @@ function SolarYearSlider({
         setSolarTimeline(nextYears, nextEra, resolveEraFallbackBody(selectedSolarBody, nextYears, nextEra));
       }}
     />
+  );
+}
+
+function ActiveEpochCraftSummary({ locale }: { locale: "ru" | "en" | "zh-CN" }) {
+  const solarYears = useObservatoryStore((s) => s.solarYears);
+  const solarEra = useObservatoryStore((s) => s.solarEra);
+  const calendarYear = solarYearsToCalendarYear(solarYears);
+  const craft = ORBITING_EPOCH_IDS
+    .map((id) => getEpochEntry(id))
+    .filter((entry): entry is NonNullable<typeof entry> =>
+      Boolean(entry && isEpochObjectActive(entry.id, calendarYear, solarEra)),
+    )
+    .map((entry) => entry.name[locale]);
+  const prefix = locale === "ru" ? "На орбите" : locale === "zh-CN" ? "当前轨道" : "In orbit";
+  return (
+    <div data-testid="active-epoch-craft-summary" className="px-2 py-1 text-[11px] leading-snug font-mono-tabular text-ink-muted" aria-live="polite">
+      {prefix} · {craft.length ? craft.join(" · ") : "—"}
+    </div>
   );
 }
 

@@ -515,9 +515,9 @@ export const CANON_MANIFEST: Record<ActId, ActCanonEntry> = {
       "zh-CN": "黎曼几何 · 广义相对论",
     },
     entryMetaBottom: {
-      ru: "сублюминальная метрика 2024",
-      en: "subluminal warp metric 2024",
-      "zh-CN": "2024 亚光速曲率度规",
+      ru: "метрика Алькубьерре — Фукса",
+      en: "subluminal warp metric",
+      "zh-CN": "亚光速曲率度规",
     },
     animationCanonNote: "Preserve strong 3D warp wake & hull geometry on quiet Cycle 8 HUD.",
     cameraPresets: [
@@ -549,13 +549,13 @@ export const CANON_MANIFEST: Record<ActId, ActCanonEntry> = {
       "zh-CN": "四维墓地与二向箔",
     },
     heroPrefix: {
-      ru: "Один ",
-      en: "A single ",
-      "zh-CN": "一张 ",
+      ru: "",
+      en: "A ",
+      "zh-CN": "",
     },
     heroHighlight: {
-      ru: "лист фольги",
-      en: "slip of foil",
+      ru: "Двумерная фольга",
+      en: "dual-vector foil",
       "zh-CN": "二向箔",
     },
     heroSuffix: {
@@ -591,7 +591,7 @@ export const CANON_MANIFEST: Record<ActId, ActCanonEntry> = {
     animationCanonNote: "My Three-Body S4: 4D solid hull cutaway (not textbook wireframe tesseract), procedural fbm-ink 2D scroll + glass-crunch WebAudio + Pluto museum vista.",
     cameraPresets: [
       { id: "cutaway-4d", label: { ru: "4D-гиперразрез", en: "4D cutaway", "zh-CN": "四维剖面" }, position: [4.2, 3.1, 7.6], target: [0, 0, 0] },
-      { id: "foil-scroll", label: { ru: "2D-свиток", en: "2D scroll", "zh-CN": "二维画卷" }, position: [8.5, 6.2, 11.5], target: [1.2, -0.5, 0] },
+      { id: "foil-scroll", label: { ru: "2D-свиток", en: "2D scroll", "zh-CN": "二维画卷" }, position: [8.5, 6.4, 11.5], target: [1.2, 0, 0] },
       { id: "pluto-museum", label: { ru: "Вид с Плутона", en: "Pluto vista", "zh-CN": "冥王星视角" }, position: [-11.5, 4.4, 14.0], target: [2.0, -0.8, 0] },
     ],
   },

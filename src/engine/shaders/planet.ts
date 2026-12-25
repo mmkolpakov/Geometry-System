@@ -475,6 +475,12 @@ export const EARTH_SURFACE_FRAGMENT = /* glsl */ `
   ${GLSL_ECLIPSE_MATH}
   ${GLSL_HILLAIRE_ATMO_LUT}
 
+  float D_GGX(float h, float r) {
+    float alpha = r * r;
+    float denom = h * h * (alpha - 1.0) + 1.0;
+    return alpha / max(1e-4, 3.14159265 * denom * denom);
+  }
+
   void main() {
 
     vec3 N = safeNormalize(vWorldNormal, vec3(0.0, 1.0, 0.0));
@@ -490,27 +496,28 @@ export const EARTH_SURFACE_FRAGMENT = /* glsl */ `
     vec3 T = cross(vec3(0.0, 1.0, 0.0), N);
     T = dot(T, T) < 1e-8 ? vec3(1.0, 0.0, 0.0) : normalize(T);
     vec3 B = cross(N, T);
-    vec2 shadowUv = vec2(vUv.x - uCloudOffset, vUv.y) + vec2(dot(T, L), dot(B, L)) * 0.0085;
+    vec2 shadowUv = vec2(vUv.x - uCloudOffset, vUv.y) + vec2(dot(T, L), dot(B, L)) * 0.0065;
     float cloudShadow = texture2D(uCloudMap, shadowUv).a;
 
-    // Brightness-invariant chromaticity ocean mask + dual-lobe HDR sun-glint with capillary shimmer
+    // Brightness-invariant chromaticity ocean mask + GGX sun-glint with capillary shimmer
     float chromaB = (dayAlbedo.b - max(dayAlbedo.r, dayAlbedo.g) * 0.88) / (dayAlbedo.b + dayAlbedo.g + dayAlbedo.r + 0.025);
     float ocean = smoothstep(0.12, 0.28, chromaB);
     vec3 H = safeNormalize(L + V, N);
     float ndv = clamp(dot(N, V), 0.0, 1.0);
     float ndh = max(0.0, dot(N, H));
-    float fresnel = 0.02 + 0.98 * safePow(1.0 - ndv, 5.0);
-    // Physically-based Fresnel grazing-weighted ocean micro-glint (eliminates plastic central glare blob)
     float grazing = smoothstep(0.14, 0.62, 1.0 - ndv);
-    float glintCore = safePow(ndh, 220.0) * 0.95;
-    float capillary = safePow(ndh, 88.0) * 0.22 * (0.35 + 0.65 * noise2(vUv * 560.0 + uTime * 0.14));
-    float spec = (glintCore + capillary) * ocean * (1.0 - cloudAlpha * 0.85) * max(0.0, ndl) * grazing;
-    vec3 sunGlint = vec3(1.55, 1.38, 1.08) * spec * (0.35 + 0.95 * fresnel);
-
-    // Analytical Moon solar-eclipse umbra & penumbra shadow cast onto Earth
     float moonEclipse = computeSphereEclipse(vWorldPos, uSunWorldPos, uSunRadius, uMoonWorldPos, uMoonRadius);
     float sunVis = 1.0 - moonEclipse * 0.92;
+    float fresnel = 0.02 + 0.98 * safePow(1.0 - ndv, 5.0);
+    float roughness = mix(0.06, 0.14, 0.5 + 0.5 * noise2(vUv * 560.0 + uTime * 0.14));
+    float dGgx = D_GGX(ndh, roughness);
+    float visibility = 0.25 / max(0.08, ndl + ndv - ndl * ndv);
+    float spec = dGgx * visibility * (0.02 + 0.98 * fresnel) * ocean
+      * (1.0 - cloudAlpha * 0.88) * max(0.0, ndl) * sunVis;
+    float grazingSpec = spec * grazing;
+    vec3 sunGlint = vec3(1.18, 1.06, 0.86) * min(grazingSpec, 1.12);
 
+    // Analytical Moon solar-eclipse umbra & penumbra shadow cast onto Earth
     // Soft film-grade day/night terminator + DPR-invariant texel-space sunward continental micro-relief + Hillaire (2020) transmittance
     vec2 topoStep = vec2(dot(T, L), dot(B, L)) * 0.0014;
     vec3 daySunSample = texture2D(uDayMap, vec2(fract(vUv.x + topoStep.x), clamp(vUv.y + topoStep.y, 0.001, 0.999))).rgb;
@@ -521,7 +528,7 @@ export const EARTH_SURFACE_FRAGMENT = /* glsl */ `
     float landLumaSun = dot(daySunSample, vec3(0.299, 0.587, 0.114));
     float topoBump = clamp(1.0 + (landLuma - landLumaSun) * 2.6 * interiorLand, 0.78, 1.24);
     float dayMask = smoothstep(-0.16, 0.20, ndl);
-    float direct = max(0.0, ndl) * topoBump * (1.0 - cloudShadow * 0.52) * sunVis;
+    float direct = max(0.0, ndl) * topoBump * (1.0 - cloudShadow * 0.62) * sunVis;
     vec3 sunTrans = sampleHillaireTrans(uAtmoTransLut, ndl, 0.03);
     vec3 atmoMsBounce = sampleHillaireMs(uAtmoMsLut, ndl, 0.04);
     float dTw = (ndl - 0.01) * 5.2;
@@ -556,9 +563,11 @@ export const EARTH_SURFACE_FRAGMENT = /* glsl */ `
 
     vec3 col = mix(nightAmbient, dayLit, dayMask) + cityGlow * uCityLightsGain + auroraCol;
     // Dual-band NASA ISS Rayleigh cobalt veil + crisp cyan-white Mie horizon crown
-    float rim = safePow(1.0 - ndv, 2.8) * smoothstep(-0.26, 0.34, ndl);
-    float rimCrown = safePow(1.0 - ndv, 6.0) * smoothstep(-0.20, 0.38, ndl);
-    col += vec3(0.22, 0.64, 1.52) * rim * 1.18 + vec3(0.72, 0.92, 1.32) * rimCrown * 0.72;
+    float rim = safePow(1.0 - ndv, 3.6) * smoothstep(-0.26, 0.34, ndl);
+    float rimCrown = safePow(1.0 - ndv, 7.5) * smoothstep(-0.20, 0.38, ndl);
+    float warmTerminator = smoothstep(-0.12, 0.16, ndl) * (1.0 - smoothstep(0.16, 0.42, ndl));
+    col += mix(vec3(0.22, 0.64, 1.52), vec3(1.08, 0.38, 0.12), warmTerminator * 0.42) * rim
+      + vec3(0.72, 0.92, 1.32) * rimCrown * 0.72;
 
     gl_FragColor = vec4(col, 1.0);
   }
