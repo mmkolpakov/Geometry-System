@@ -84,7 +84,7 @@ export const EN_STRINGS: UIStringsSchema = {
     },
     {
       title: "Tomoko & Three Depth Levels: 1 / 2 / 3",
-      body: "On the right, Tomoko (key T) serves as your living narrator housing Basics, Models, and Research (1 / 2 / 3), scene hints, and optional speech. The left deck stays dedicated to simulation controls.",
+      body: "On the right, Tomoko (key T) and the Console (key C) open as mutually exclusive drawers. Tomoko serves as your living narrator with Basics, Models, and Research (1 / 2 / 3), scene hints, and optional speech, while the Console controls the simulation.",
     },
     {
       title: "Story Filter, Music Deck & 3D/VR",

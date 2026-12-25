@@ -260,12 +260,12 @@ export const BUILTIN_CLASSROOM_MISSIONS: readonly LocalizedClassroomMission[] = 
       {
         id: "m4-4d",
         prompt: {
-          ru: "Перейдите в Акт 08 и выберите режим «2D-лист (фольга)» для сравнения с 4D-срезом.",
+          ru: "Перейдите в Акт 08 и выберите режим «2D-фольга» для сравнения с 4D-срезом.",
           en: "Open Act 08 and switch to 2D Dual-Vector Foil collapse to contrast with 4D slicing.",
           "zh-CN": "进入第08幕，切换至二向箔降维模式与四维切片对比。",
         },
         hint: {
-          ru: "Кнопка «2D-лист» в Акте 08.",
+          ru: "Кнопка «2D-фольга» в Акте 08.",
           en: "Click '2D Foil' in Act 08.",
           "zh-CN": "点击第08幕的「二向箔」模式。",
         },

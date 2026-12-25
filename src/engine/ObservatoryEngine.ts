@@ -69,7 +69,7 @@ const MAX_DPR = 1.5;
 const PASSIVE_LISTENER: AddEventListenerOptions = { passive: true };
 /** removeEventListener only honours `capture`; this matches the passive registrations above. */
 const PASSIVE_REMOVE: EventListenerOptions = { capture: false };
-const APP_VERSION = "36.58.0";
+const APP_VERSION = "36.59.0";
 const MAX_RENDER_PIXELS_HW = 2_600_000;
 const MAX_RENDER_PIXELS_SW = 1_200_000;
 const FRAME_RING_LEN = 60;
@@ -399,6 +399,8 @@ export class ObservatoryEngine {
       projectToScreen: (pos) => this.projectToScreen(pos),
       flyToPoint: (worldPos, offsetDist, preferredDir) =>
         this.cameraRig.flyToPoint(worldPos, offsetDist, preferredDir),
+      trackSubject: (targetId, worldPos, offset, fov, instant, lookOffset) =>
+        this.cameraRig.trackSubject(targetId, worldPos, offset, fov, instant, lookOffset),
       flyToSolarTarget: (worldPos, bodyId, offsetDist, bias) =>
         this.cameraRig.flyToSolarTarget(worldPos, bodyId, offsetDist, bias),
       createStarMaterial: (tempK) => this.createStarMaterial(tempK),
@@ -1578,10 +1580,13 @@ export class ObservatoryEngine {
       if (resetTarget) {
         this.lastCamReset = state.cameraResetCounter;
         if (!xrPresenting) {
-          this.cameraRig.applyPreset(
-            this.resolveActiveCameraPreset(state.act, resetTarget, state),
-            false,
-          );
+          const handled = resetTarget.onCameraReset?.(this.ctx, state) ?? false;
+          if (!handled) {
+            this.cameraRig.applyPreset(
+              this.resolveActiveCameraPreset(state.act, resetTarget, state),
+              false,
+            );
+          }
         }
       }
     }

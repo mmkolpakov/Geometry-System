@@ -248,7 +248,7 @@ export const TOMOKO_ACT_GUIDES: Record<ActId, TomokoActGuide> = {
           "zh-CN": "切换场景",
         },
         tip: {
-          ru: "Переключайтесь между боем у Юпитера (где «Естественный отбор» уходит на «Вперёд IV», открывая Битву во Тьме пяти уцелевших кораблей), ударом по антеннам Меченосца и осмотром Капли вблизи.",
+          ru: "Переключайтесь между боем у Юпитера (где «Естественный отбор» уходит на «Вперёд IV», открывая Битву во Тьме пяти уцелевших кораблей), ударом по антеннам Держателя меча и осмотром Капли вблизи.",
           en: "Cycle between the Doomsday Battle near Jupiter (where Natural Selection breaks free at Ahead Four toward the Battle of Darkness), the Swordholder relay strike, and 3.5 m close inspection.",
           "zh-CN": "可在木星末日战役（“自然选择号”前进四突围，拉开五艘幸存战舰黑暗战役序幕）、执剑人引力波天线袭击与3.5米近距检视间切换。",
         },
@@ -400,7 +400,7 @@ export const TOMOKO_ACT_GUIDES: Record<ActId, TomokoActGuide> = {
           "zh-CN": "四维水滴解剖",
         },
         tip: {
-          ru: "Срез четвёртой координаты w открывает внутренность Капли без единого пробоя её трёхмерной брони — «Синее пространство» наносит удар внутри пересыхающей 4D-лужи «Гробницы».",
+          ru: "Срез четвёртой координаты w открывает внутренность Капли без единого пробоя её трёхмерной брони — «Голубое пространство» наносит удар внутри пересыхающей 4D-лужи «Гробницы».",
           en: "Sweeping the fourth coordinate w exposes the Droplet's interior without breaching its 3D shell — Blue Space strikes inside the 4D Tomb's evaporating puddle.",
           "zh-CN": "滑动第四维坐标 w，无需击穿三维外壳即可直达水滴内部——“蓝色空间号”在正在干涸的四维“墓地”水洼中完成伏击。",
         },
@@ -409,7 +409,7 @@ export const TOMOKO_ACT_GUIDES: Record<ActId, TomokoActGuide> = {
       {
         id: "dm-foil",
         label: {
-          ru: "Двумерный лист",
+          ru: "Двумерная фольга",
           en: "2D Foil collapse",
           "zh-CN": "二向箔降维",
         },

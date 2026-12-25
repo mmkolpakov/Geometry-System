@@ -14,6 +14,7 @@ export interface ScreenLabel {
   y: number;
   visible: boolean;
   accent?: boolean;
+  priority?: number;
 }
 
 export interface ProjectedPoint {
@@ -68,6 +69,14 @@ export interface EngineContext {
     offsetDist: number,
     preferredDir?: THREE.Vector3,
   ): void;
+  trackSubject?(
+    targetId: string,
+    worldPos: THREE.Vector3,
+    offset: THREE.Vector3,
+    fov?: number,
+    instant?: boolean,
+    lookOffset?: THREE.Vector3,
+  ): void;
   flyToSolarTarget?(
     worldPos: THREE.Vector3,
     bodyId: string,
@@ -116,6 +125,7 @@ export interface ISceneController {
   getEnvironment?(state: ObservatoryState): ActEnvironmentConfig;
   getDiagnostics?(state: ObservatoryState): SceneDiagnostics;
   onEnter?(ctx: EngineContext, state: ObservatoryState): void;
+  onCameraReset?(ctx: EngineContext, state: ObservatoryState): boolean;
   onExit?(ctx: EngineContext): void;
   onResize?(dpr: number): void;
   onGaiaLoaded?(points: THREE.Points): void;

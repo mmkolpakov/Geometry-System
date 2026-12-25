@@ -52,9 +52,20 @@ describe("v36.28 Mobile Dual-Body Earth-Moon Framing & Deep-Space Gaia Cinema Sk
   it("pulls back 360x780 close-orbital mobile framing so the full Earth disc fits without horizontal edge cropping", () => {
     const ctx = makeStubContext(360, 780);
     const scene = new SolarSystemScene(ctx);
-    let captured: { target: THREE.Vector3; distance: number } | null = null;
-    ctx.flyToPoint = (target, distance) => {
-      captured = { target: target.clone(), distance };
+    let captured: {
+      target: THREE.Vector3;
+      distance: number;
+      earthPos: THREE.Vector3;
+      offset: THREE.Vector3;
+    } | null = null;
+    ctx.trackSubject = (_id, worldPos, offset, _fov, _instant, lookOffset) => {
+      const safeLookOffset = lookOffset?.clone() ?? new THREE.Vector3();
+      captured = {
+        target: worldPos.clone().add(safeLookOffset),
+        distance: offset.length(),
+        earthPos: worldPos.clone(),
+        offset: offset.clone(),
+      };
     };
     const state = {
       ...useObservatoryStore.getState(),
@@ -83,14 +94,17 @@ describe("v36.28 Mobile Dual-Body Earth-Moon Framing & Deep-Space Gaia Cinema Sk
     expect(captured!.target.y).toBeLessThan(scene.camera.target[1]);
 
     // Verify camera-right dual-body lateral shift (+0.085 along forward x up) so Moon also stays inside 360px
-    const fwdX = scene.camera.target[0] - scene.camera.pos[0];
-    const fwdZ = scene.camera.target[2] - scene.camera.pos[2];
-    const hLen = Math.hypot(fwdX, fwdZ);
-    const rightX = -fwdZ / hLen;
-    const rightZ = fwdX / hLen;
-    const dx = captured!.target.x - scene.camera.target[0];
-    const dz = captured!.target.z - scene.camera.target[2];
+    const earthPos = captured!.earthPos;
+    const viewFwdX = -captured!.offset.x / captured!.distance;
+    const viewFwdZ = -captured!.offset.z / captured!.distance;
+    const horizLen = Math.hypot(viewFwdX, viewFwdZ);
+    const rightX = horizLen > 1e-4 ? -viewFwdZ / horizLen : 1;
+    const rightZ = horizLen > 1e-4 ? viewFwdX / horizLen : 0;
+    const dx = captured!.target.x - earthPos.x;
+    const dz = captured!.target.z - earthPos.z;
     expect(dx * rightX + dz * rightZ).toBeCloseTo(0.085, 4);
+    expect(captured!.target.y).toBeLessThan(-0.05);
+    expect(earthHalfWidthPx).toBeLessThan(155);
   });
 
   it("reveals photographic Gaia DR2 galactic dust and sculpted continental contrast cleanly", () => {

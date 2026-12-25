@@ -140,6 +140,11 @@ export class SolarSystemScene implements ISceneController {
   private readonly tmpTrackStar = new THREE.Vector3();
   private readonly tmpTrackPlanet = new THREE.Vector3();
   private readonly tmpTrackDir = new THREE.Vector3();
+  private readonly tmpHeroCamOffset = new THREE.Vector3();
+  private readonly tmpHeroLookOffset = new THREE.Vector3();
+  private readonly tmpHeroSunDir = new THREE.Vector3();
+  private readonly tmpHeroOrbitalRight = new THREE.Vector3();
+  private readonly tmpHeroUp = new THREE.Vector3(0, 1, 0);
 
   constructor(ctx: EngineContext) {
     const { assets } = ctx;
@@ -379,6 +384,73 @@ export class SolarSystemScene implements ISceneController {
     ctx.flyToPoint(this.tmpPos, cfg.offset(physical), this.tmpCam);
   }
 
+  private isDefaultEarthHero(state: ObservatoryState): boolean {
+    return (
+      this.isCanonicalSolar &&
+      state.solarEra === "real-2026" &&
+      !state.solarPhysicalScale &&
+      state.selectedSolarBody === "earth" &&
+      !state.solarFramePreset
+    );
+  }
+
+  private frameDefaultEarthHero(
+    ctx: EngineContext,
+    state: ObservatoryState,
+    instant: boolean,
+  ): boolean {
+    if (!this.isCanonicalSolar || state.solarPhysicalScale || state.solarEra !== "real-2026") return false;
+    const earthRoot = this.planets.planetRoots.get("earth");
+    if (!earthRoot) return false;
+
+    earthRoot.updateWorldMatrix(true, false);
+    earthRoot.getWorldPosition(this.tmpPos);
+    const sunDist = this.tmpPos.length();
+    if (!Number.isFinite(sunDist) || sunDist <= 1e-4) return false;
+    this.tmpHeroSunDir.copy(this.tmpPos).negate().normalize();
+    this.tmpHeroOrbitalRight.set(
+      -this.tmpHeroSunDir.z,
+      0,
+      this.tmpHeroSunDir.x,
+    ).normalize();
+    this.tmpHeroCamOffset
+      .copy(this.tmpHeroSunDir)
+      .multiplyScalar(0.34)
+      .addScaledVector(this.tmpHeroOrbitalRight, -0.78)
+      .addScaledVector(this.tmpHeroUp, 0.36);
+    const baseCamDist = this.tmpHeroCamOffset.length();
+    const viewFwdX = -this.tmpHeroCamOffset.x / baseCamDist;
+    const viewFwdZ = -this.tmpHeroCamOffset.z / baseCamDist;
+    const horizLen = Math.hypot(viewFwdX, viewFwdZ);
+    const camRightX = horizLen > 1e-4 ? -viewFwdZ / horizLen : 1;
+    const camRightZ = horizLen > 1e-4 ? viewFwdX / horizLen : 0;
+
+    const portrait = getSolarPortraitFraming(
+      ctx.renderer.domElement.clientWidth,
+      ctx.renderer.domElement.clientHeight,
+    );
+    if (portrait) {
+      const offsetFactor = Math.min(1, baseCamDist / 8.0) * 1.15;
+      this.tmpHeroLookOffset.set(camRightX * 0.085, -0.05 + portrait.targetOffsetY * offsetFactor, camRightZ * 0.085);
+      this.tmpHeroCamOffset.multiplyScalar(1.82);
+    } else {
+      this.tmpHeroLookOffset.set(-camRightX * 0.08, -0.05, -camRightZ * 0.08);
+    }
+
+    if (ctx.trackSubject) {
+      ctx.trackSubject("earth", this.tmpPos, this.tmpHeroCamOffset, this.camera.fov, instant, this.tmpHeroLookOffset);
+    } else {
+      ctx.flyToPoint(this.tmpPos.clone().add(this.tmpHeroLookOffset), this.tmpHeroCamOffset.length(), this.tmpHeroCamOffset.clone().normalize());
+    }
+    return true;
+  }
+
+  onCameraReset(ctx: EngineContext, state: ObservatoryState): boolean {
+    if (!this.isDefaultEarthHero(state)) return false;
+    this.frameDefaultEarthHero(ctx, state, false);
+    return true;
+  }
+
   onEnter(ctx: EngineContext, state: ObservatoryState): void {
     this.applyCameraScaleLimits(ctx, state.solarPhysicalScale);
     this.syncActiveStarSystem(state);
@@ -390,46 +462,10 @@ export class SolarSystemScene implements ISceneController {
       );
       this.lastFrameCounter = state.solarFrameCounter;
     } else {
-      const isDefaultOverview =
-        state.selectedSolarBody === "earth" && !state.solarFramePreset;
-      const portraitFraming = isDefaultOverview
-        ? getSolarPortraitFraming(
-            ctx.renderer.domElement.clientWidth,
-            ctx.renderer.domElement.clientHeight,
-          )
-        : null;
-      if (portraitFraming) {
-        this.tmpPos.set(...this.camera.target);
-        const baseDist = Math.hypot(
-          this.camera.pos[0] - this.camera.target[0],
-          this.camera.pos[1] - this.camera.target[1],
-          this.camera.pos[2] - this.camera.target[2],
-        );
-        const isCloseOrbitalHero = baseDist < 2.0;
-        const offsetFactor = isCloseOrbitalHero ? Math.min(1, baseDist / 8.0) * 1.15 : Math.min(1, baseDist / 8.0);
-        const effectiveDistScale = isCloseOrbitalHero ? 1.82 : portraitFraming.distanceScale;
-        this.tmpPos.y += portraitFraming.targetOffsetY * offsetFactor;
-        this.tmpCam.set(...this.camera.pos).sub(this.tmpPos);
-        const distance = this.tmpCam.length();
-        if (Number.isFinite(distance) && distance > 0) {
-          if (isCloseOrbitalHero) {
-            // Shift portrait look target slightly toward camera-right so both Earth and Moon frame cleanly inside 360px
-            const viewFwdX = -this.tmpCam.x / distance;
-            const viewFwdZ = -this.tmpCam.z / distance;
-            const horizLen = Math.hypot(viewFwdX, viewFwdZ);
-            if (horizLen > 1e-4) {
-              const rightX = -viewFwdZ / horizLen;
-              const rightZ = viewFwdX / horizLen;
-              this.tmpPos.x += rightX * 0.085;
-              this.tmpPos.z += rightZ * 0.085;
-            }
-          }
-          ctx.flyToPoint(
-            this.tmpPos.clone(),
-            distance * effectiveDistScale,
-            this.tmpCam.clone().normalize(),
-          );
-        }
+      const isDefaultOverview = this.isDefaultEarthHero(state);
+      if (isDefaultOverview) {
+        this.localSolarYears = state.solarYears;
+        this.lastSolarYears = state.solarYears;
       }
     }
     const effectiveOrbits =
@@ -479,6 +515,9 @@ export class SolarSystemScene implements ISceneController {
         this.planets.planetSurfaces,
         state,
       );
+      if (state.selectedSolarBody === "earth" && !state.solarFramePreset) {
+        this.frameDefaultEarthHero(ctx, state, true);
+      }
       if (state.solarEra !== "real-2026" || state.solarPhysicalScale) {
         this.onFlyToSelected(state, ctx);
       }

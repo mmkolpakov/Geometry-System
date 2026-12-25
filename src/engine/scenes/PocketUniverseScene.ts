@@ -2301,12 +2301,12 @@ export class PocketUniverseScene implements ISceneController {
       this.ecoWorldPos.x += 0.06;
       this.ecoWorldPos.y += 0.19;
       const ptEco = ctx.projectToScreen(this.ecoWorldPos);
-      labelsOut.push(this.labels.project("pocket-eco-sphere", UI_STRINGS[state.locale].sceneLabels.pocketEcoSphere, ptEco, true));
+      labelsOut.push(this.labels.project("pocket-eco-sphere", UI_STRINGS[state.locale].sceneLabels.pocketEcoSphere, ptEco, true, undefined, 100));
 
       this.portalApertureMesh.getWorldPosition(this.gateWorldPos);
       this.gateWorldPos.y += 0.38;
       const ptGate = ctx.projectToScreen(this.gateWorldPos);
-      labelsOut.push(this.labels.project("pocket-throat", UI_STRINGS[state.locale].sceneLabels.wormholeThroat, ptGate));
+      labelsOut.push(this.labels.project("pocket-throat", UI_STRINGS[state.locale].sceneLabels.wormholeThroat, ptGate, false, undefined, 92));
     } else {
       this.throatSolid.rotation.y = elapsed * 0.08;
       this.throatWire.rotation.y = elapsed * 0.08;
@@ -2334,13 +2334,13 @@ export class PocketUniverseScene implements ISceneController {
         this.throatSubtext = `Ωₘ = ${this.cachedLedger.effectiveOmegaM.toFixed(2)}`;
         this.lastMassLocale = state.locale;
       }
-      labelsOut.push(this.labels.project("pocket-eco-sphere", UI_STRINGS[state.locale].sceneLabels.pocketEcoSphere, ptEco, true, this.ecoSubtext));
+      labelsOut.push(this.labels.project("pocket-eco-sphere", UI_STRINGS[state.locale].sceneLabels.pocketEcoSphere, ptEco, true, this.ecoSubtext, 100));
 
       const flammScale = this.flammGroup.scale.y;
       const flammY = this.flammGroup.position.y;
       this.ecoWorldPos.set((b0 + 0.72) * flammScale, flammY + 0.22 * flammScale, 0.15 * flammScale);
       const ptThroat = ctx.projectToScreen(this.ecoWorldPos);
-      labelsOut.push(this.labels.project("pocket-throat", UI_STRINGS[state.locale].sceneLabels.wormholeThroat, ptThroat, true, this.throatSubtext));
+      labelsOut.push(this.labels.project("pocket-throat", UI_STRINGS[state.locale].sceneLabels.wormholeThroat, ptThroat, true, this.throatSubtext, 95));
     }
   }
 

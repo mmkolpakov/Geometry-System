@@ -56,6 +56,7 @@ export class ObservatoryCameraRig {
   private readonly targetCamPos = new THREE.Vector3(0, 8.6, 15.8);
   private readonly targetCamLook = new THREE.Vector3(0, 0, 0);
   private readonly lastTrackedPos = new THREE.Vector3();
+  private readonly trackedLookOffset = new THREE.Vector3();
   private hasLastTrackedPos = false;
   private readonly tmpDelta = new THREE.Vector3();
   private readonly tmpVec = new THREE.Vector3();
@@ -200,6 +201,7 @@ export class ObservatoryCameraRig {
 
     this.flyToTrackedId = null;
     this.hasLastTrackedPos = false;
+    this.trackedLookOffset.set(0, 0, 0);
     this.targetCamPos.set(...cam.pos);
     this.targetCamLook.set(...cam.target);
 
@@ -237,6 +239,7 @@ export class ObservatoryCameraRig {
   ): void {
     this.flyToTrackedId = null;
     this.hasLastTrackedPos = false;
+    this.trackedLookOffset.set(0, 0, 0);
     this.targetCamLook.copy(worldPos);
     const dir = preferredDir
       ? this.tmpVec.copy(preferredDir)
@@ -267,6 +270,7 @@ export class ObservatoryCameraRig {
     this.flyToOffsetDist = offsetDist;
     this.lastTrackedPos.copy(worldPos);
     this.hasLastTrackedPos = true;
+    this.trackedLookOffset.set(0, 0, 0);
     this.targetCamLook.copy(worldPos);
     this.targetCamPos.copy(worldPos).addScaledVector(dir, offsetDist);
     this.beginTransition();
@@ -282,6 +286,7 @@ export class ObservatoryCameraRig {
     offset: THREE.Vector3,
     fov?: number,
     instant = false,
+    lookOffset?: THREE.Vector3,
   ): void {
     const rawDist = offset.length();
     const safeDist = THREE.MathUtils.clamp(
@@ -298,9 +303,11 @@ export class ObservatoryCameraRig {
     this.flyToTrackedId = targetId;
     this.lastTrackedPos.copy(worldPos);
     this.hasLastTrackedPos = true;
-    this.targetCamLook.copy(worldPos);
+    if (lookOffset) this.trackedLookOffset.copy(lookOffset);
+    else this.trackedLookOffset.set(0, 0, 0);
+    this.targetCamLook.copy(worldPos).add(this.trackedLookOffset);
     this.targetCamPos
-      .copy(worldPos)
+      .copy(this.targetCamLook)
       .addScaledVector(this.flyToOffsetDir, this.flyToOffsetDist);
     if (fov !== undefined && Number.isFinite(fov)) {
       this.baseFov = THREE.MathUtils.clamp(fov, this.minFov, this.maxFov);
@@ -329,9 +336,9 @@ export class ObservatoryCameraRig {
       this.activeMaxDist,
     );
     if (this.hasLastTrackedPos) {
-      this.targetCamLook.copy(this.lastTrackedPos);
+      this.targetCamLook.copy(this.lastTrackedPos).add(this.trackedLookOffset);
       this.targetCamPos
-        .copy(this.lastTrackedPos)
+        .copy(this.targetCamLook)
         .addScaledVector(this.flyToOffsetDir, this.flyToOffsetDist);
       this.beginTransition();
     }
@@ -503,9 +510,9 @@ export class ObservatoryCameraRig {
         }
         this.lastTrackedPos.copy(this.tmpVec2);
         this.hasLastTrackedPos = true;
-        this.targetCamLook.copy(this.tmpVec2);
+        this.targetCamLook.copy(this.tmpVec2).add(this.trackedLookOffset);
         this.targetCamPos
-          .copy(this.tmpVec2)
+          .copy(this.targetCamLook)
           .addScaledVector(this.flyToOffsetDir, this.flyToOffsetDist);
       }
 
@@ -616,9 +623,9 @@ export class ObservatoryCameraRig {
     ) {
       this.lastTrackedPos.copy(this.tmpVec2);
       this.hasLastTrackedPos = true;
-      this.targetCamLook.copy(this.tmpVec2);
+      this.targetCamLook.copy(this.tmpVec2).add(this.trackedLookOffset);
       this.targetCamPos
-        .copy(this.tmpVec2)
+        .copy(this.targetCamLook)
         .addScaledVector(this.flyToOffsetDir, this.flyToOffsetDist);
     }
     if (this.transitioningCamera) {

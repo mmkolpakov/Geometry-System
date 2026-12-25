@@ -162,7 +162,7 @@ export const SCENE_CONTRACTS: Record<ActId, SceneContract> = {
       },
       {
         id: "swordholder",
-        label: { ru: "Антенны Меченосца", en: "Swordholder Breach", "zh-CN": "执剑人广播摧毁" },
+        label: { ru: "Антенны Держателя меча", en: "Swordholder Breach", "zh-CN": "执剑人广播摧毁" },
         query: "?lang=ru&act=droplet-qcd&depth=L2&pasta=0&scenario=swordholder",
         focus: "Swordholder Earth GW-antenna breach",
       },
@@ -306,7 +306,7 @@ export const SCENE_CONTRACTS: Record<ActId, SceneContract> = {
       },
       {
         id: "foil-2d",
-        label: { ru: "Двумерный лист и «Звёздное кольцо»", en: "2D Foil & Halo", "zh-CN": "二向箔降维与星环号" },
+        label: { ru: "Двумерная фольга и «Звёздное кольцо»", en: "2D Foil & Halo", "zh-CN": "二向箔降维与星环号" },
         query: "?lang=ru&act=dimensions&depth=L2&dim=flatten2d",
         focus: "Dual-Vector Foil dimensional collapse vs Star Ring warp escape",
       },

@@ -1150,6 +1150,7 @@ export class DimensionsScene implements ISceneController {
             y: pt.y,
             visible: pt.visible,
             accent: true,
+            priority: 100,
           });
         }
         if (this.vaultGroup.visible && this.blueSpaceMount.visible) {
@@ -1162,6 +1163,7 @@ export class DimensionsScene implements ISceneController {
             x: bsPt.x,
             y: bsPt.y,
             visible: bsPt.visible,
+            priority: 86,
           });
         }
       }
@@ -1282,6 +1284,7 @@ export class DimensionsScene implements ISceneController {
           y: pt.y,
           visible: pt.visible,
           accent: true,
+          priority: 92,
         });
       }
       if (this.foilCard.visible) {
@@ -1293,6 +1296,7 @@ export class DimensionsScene implements ISceneController {
           y: foilPt.y,
           visible: foilPt.visible,
           accent: true,
+          priority: 100,
         });
       }
       const singerFade = 1 - THREE.MathUtils.smoothstep(f, 0.08, 0.44);
@@ -1309,6 +1313,7 @@ export class DimensionsScene implements ISceneController {
             x: sPt.x,
             y: sPt.y,
             visible: sPt.visible,
+            priority: 78,
           });
         }
       }

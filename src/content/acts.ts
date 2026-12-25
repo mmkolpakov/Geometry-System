@@ -492,7 +492,7 @@ const CORE_ACTS: Record<
     book: 3,
     epistemic: "fiction-bridge",
     shortNav: {
-      ru: "4D и 2D-лист",
+      ru: "4D и 2D-фольга",
       en: "4D & 2D Foil",
       "zh-CN": "四维与二向箔",
     },
@@ -513,7 +513,7 @@ const CORE_ACTS: Record<
         "zh-CN": "空间降维与普通平面投影有何本质区别？为什么二维生物无法看见“上方”？",
       },
       trilogy: {
-        ru: "В «Вечной жизни» экипаж «Синего пространства» обезвреживает каплю изнутри через 4D-фрагмент, а позже Солнечную систему накрывает Двумерный лист (эпизод в стиле звёздной ночи Ван Гога).",
+        ru: "В «Вечной жизни» экипаж «Голубого пространства» обезвреживает каплю изнутри через 4D-фрагмент, а позже Солнечную систему накрывает Двумерная фольга (эпизод в стиле звёздной ночи Ван Гога).",
         en: "In Death's End, Blue Space disables a droplet from the inside via a 4D fragment — before a Dual-Vector Foil flattens the Solar System into a swirling 2D Van Gogh tableau.",
         "zh-CN": "在《死神永生》中，“蓝色空间号”借四维碎块从内部摧毁水滴；随后二向箔将整个太阳系拉入二维平面。",
       },
@@ -535,14 +535,14 @@ const CORE_ACTS: Record<
         "zh-CN": "对纸面上的二维人而言，闭合圆圈是打不开的保险箱，但三维的你一眼就能看见中心！同理，沿第四维坐标轴滑动三维球体的切片，外壳会收缩消隐，无需破壁便能直达核心。",
       },
       tryAction: {
-        ru: "Вскройте 4D-срезом броню «Капли» («Синее пространство»), а затем запустите Двумерный лист и наблюдайте уход «Звёздного кольца».",
+        ru: "Вскройте 4D-срезом броню «Капли» («Голубое пространство»), а затем запустите Двумерную фольгу и наблюдайте уход «Звёздного кольца».",
         en: "Slice open the Droplet hull in 4D (Blue Space ambush), then trigger the Dual-Vector Foil painting collapse as Halo escapes.",
         "zh-CN": "用四维切片剖析水滴外壳（“蓝色空间号”伏击），再展开二向箔观察太阳系二维化与“星环号”曲率逃逸。",
       },
     },
     l2: {
       copy: {
-        ru: "Гиперплоскость $w = w_0$ пересекает 3-сферу $S^3 \\subset \\mathbb{R}^4$ (и броню Капли в засаде «Синего пространства») по сфере радиуса $r(w_0) = \\sqrt{R^2 - w_0^2}$: при $|w_0| > R$ стена исчезает. Плоская проекция от краевого Двумерного листа разворачивает систему в картину (Плутон с музеем в стороне), пока «Звёздное кольцо» уходит на световой тяге ($v = c$).",
+        ru: "Гиперплоскость $w = w_0$ пересекает 3-сферу $S^3 \\subset \\mathbb{R}^4$ (и броню Капли в засаде «Голубого пространства») по сфере радиуса $r(w_0) = \\sqrt{R^2 - w_0^2}$: при $|w_0| > R$ стена исчезает. Плоская проекция от краевой Двумерной фольги разворачивает систему в картину (Плутон с музеем в стороне), пока «Звёздное кольцо» уходит на световой тяге ($v = c$).",
         en: "A hyperplane $w = w_0$ slices a 3-sphere $S^3 \\subset \\mathbb{R}^4$ — and the Droplet's mirror hull during Blue Space's 4D ambush — into radius $r(w_0) = \\sqrt{R^2 - w_0^2}$: once $|w_0| > R$ the outer wall vanishes (Jordan–Brouwer separation). Orthogonal projection from an off-center Dual-Vector Foil unrolls planets into a flat spiral painting while Halo departs at curvature velocity.",
         "zh-CN": "超平面 $w = w_0$ 截三维超球 $S^3 \\subset \\mathbb{R}^4$ 及“蓝色空间号”伏击中的水滴镜面外壳，截面半径 $r(w_0) = \\sqrt{R^2 - w_0^2}$：当 $|w_0| > R$ 时封闭外壳消失。外缘二向箔将太阳系展开为二维画卷，而曲率飞船“星环号”趁机逃离。",
       },

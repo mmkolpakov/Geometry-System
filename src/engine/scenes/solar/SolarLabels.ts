@@ -81,6 +81,7 @@ export function emitSolarLabels(
       y: scrWave.y,
       visible: scrWave.visible,
       accent: true,
+      priority: 100,
     });
   }
 
@@ -99,6 +100,7 @@ export function emitSolarLabels(
       y: scr.y,
       visible: scr.visible,
       accent: selectedId === id,
+      priority: selectedId === id ? 100 : 88,
     });
   }
 
@@ -116,6 +118,7 @@ export function emitSolarLabels(
       y: scr.y,
       visible: scr.visible,
       accent: selectedId === "pluto" || selectedId === "pluto-vault",
+      priority: selectedId === "pluto" || selectedId === "pluto-vault" ? 100 : 82,
     });
   }
 
@@ -140,6 +143,7 @@ export function emitSolarLabels(
         y: labelY,
         visible: scr.visible,
         accent: selectedId === p.id,
+        priority: selectedId === p.id ? 100 : 60,
       });
     }
     const selMinor = planets.minorBodyMeshes.get(selectedId);
@@ -154,6 +158,7 @@ export function emitSolarLabels(
         y: scr.y,
         visible: scr.visible,
         accent: true,
+        priority: 100,
       });
     }
     for (const [cid, comet] of planets.cometGroups.entries()) {
@@ -170,6 +175,7 @@ export function emitSolarLabels(
         y: labelY,
         visible: scr.visible,
         accent: selectedId === cid,
+        priority: selectedId === cid ? 100 : 62,
       });
     }
     if (selectedId === "parker") {
@@ -185,6 +191,7 @@ export function emitSolarLabels(
           y: scr.y,
           visible: scr.visible,
           accent: true,
+          priority: 100,
         });
       }
     }
@@ -209,6 +216,7 @@ export function emitSolarLabels(
           y: scr.y,
           visible: scr.visible,
           accent: true,
+          priority: 100,
         });
       }
     }
@@ -225,6 +233,7 @@ export function emitSolarLabels(
         y: labelY,
         visible: scr.visible,
         accent: selectedId === "staircase-probe",
+        priority: selectedId === "staircase-probe" ? 100 : 64,
       });
     }
 
@@ -240,6 +249,7 @@ export function emitSolarLabels(
         y: labelY,
         visible: scrGb.visible,
         accent: selectedId === "gravity-bluespace",
+        priority: selectedId === "gravity-bluespace" ? 100 : 82,
       });
     }
 
@@ -255,6 +265,7 @@ export function emitSolarLabels(
         y: labelY,
         visible: scrDf.visible,
         accent: selectedId === "doomsday-fleet",
+        priority: selectedId === "doomsday-fleet" ? 100 : 90,
       });
     }
   } else if (state.solarEra === "bunker-era" && eras) {
@@ -277,6 +288,7 @@ export function emitSolarLabels(
         y: labelY,
         visible: scrB.visible,
         accent: selectedId === id,
+        priority: selectedId === id ? 100 : 78,
       });
     }
   }
@@ -298,6 +310,7 @@ export function emitSolarLabels(
       y: labelY,
       visible: scr.visible,
       accent: selectedId === sc.id,
+      priority: selectedId === sc.id ? 100 : 56,
     });
   }
 }

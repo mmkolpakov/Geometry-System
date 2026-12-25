@@ -179,10 +179,13 @@ export function renderScreenLabels(
   sortedLabels.sort((a, b) => {
     const accDiff = (b.accent ? 1 : 0) - (a.accent ? 1 : 0);
     if (accDiff !== 0) return accDiff;
+    const priorityDiff = (b.priority ?? 50) - (a.priority ?? 50);
+    if (priorityDiff !== 0) return priorityDiff;
     return a.id < b.id ? -1 : a.id > b.id ? 1 : 0;
   });
 
   const maxVisible = isNarrow ? 6 : 10;
+  const maxCandidates = maxVisible + 4;
   const deadband = isNarrow ? 1.5 : 0.75;
 
   // PASS 1 (DOM Writes only): filter bounds, create nodes, update changed text/accent
@@ -190,7 +193,7 @@ export function renderScreenLabels(
     const lbl = sortedLabels[idx];
     if (!lbl.visible) continue;
     if (lbl.x < -12 || lbl.x > vw + 12) continue;
-    if (candidates.length >= maxVisible) break;
+    if (candidates.length >= maxCandidates) break;
     if (
       inspectorRight > 0 &&
       lbl.x < inspectorRight &&
@@ -272,6 +275,7 @@ export function renderScreenLabels(
   // PASS 3 (Pure Math Collision Resolve + Transform Writes)
   const yOffsets = [0, -24, 24, -46, 46];
   for (let i = 0; i < candidates.length; i++) {
+    if (placedBoxes.length >= maxVisible) break;
     const c = candidates[i];
     const { lbl, entry, halfW } = c;
     const xPad = Math.min(vw * 0.48, halfW + 8);

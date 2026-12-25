@@ -136,6 +136,7 @@ export class DropletQCDScene implements ISceneController {
     flashMat: THREE.MeshBasicMaterial;
     fireball: THREE.Mesh;
     fireballMat: THREE.ShaderMaterial;
+    fireballScale: THREE.Vector3;
     shockRing: THREE.Mesh;
     shockRingMat: THREE.ShaderMaterial;
     sparks: THREE.Points;
@@ -661,8 +662,8 @@ export class DropletQCDScene implements ISceneController {
         uniforms: {
           uTime: ctx.uGlobalTime,
           uProgress: { value: 0 },
-          uCoreColor: { value: new THREE.Color(0.85, 1.45, 1.95) },
-          uOuterColor: { value: new THREE.Color(1.18, 0.54, 0.16) },
+          uCoreColor: { value: new THREE.Color(1.48, 1.08, 0.56) },
+          uOuterColor: { value: new THREE.Color(1.12, 0.34, 0.08) },
           uOpacity: { value: 0 },
         },
         transparent: true,
@@ -670,6 +671,16 @@ export class DropletQCDScene implements ISceneController {
         blending: THREE.AdditiveBlending,
       });
       const fireball = new THREE.Mesh(fireballGeo, fireballMat);
+      const fireballScale = new THREE.Vector3(
+        0.86 + hashIndex(k, 11) * 0.32,
+        0.86 + hashIndex(k, 17) * 0.32,
+        0.86 + hashIndex(k, 23) * 0.32,
+      );
+      fireball.rotation.set(
+        hashIndex(k, 11) * Math.PI * 2,
+        hashIndex(k, 17) * Math.PI * 2,
+        hashIndex(k, 23) * Math.PI * 2,
+      );
 
       const shockRingMat = new THREE.ShaderMaterial({
         vertexShader: SHOCK_RING_VERTEX,
@@ -719,6 +730,7 @@ export class DropletQCDScene implements ISceneController {
         flashMat,
         fireball,
         fireballMat,
+        fireballScale,
         shockRing,
         shockRingMat,
         sparks,
@@ -1300,7 +1312,11 @@ export class DropletQCDScene implements ISceneController {
             det.flashMat.opacity = 0.92 * pinch;
 
             const fireRadius = (0.20 + p * 0.56) * burstScale;
-            det.fireball.scale.setScalar(fireRadius);
+            det.fireball.scale.set(
+              fireRadius * det.fireballScale.x,
+              fireRadius * det.fireballScale.y,
+              fireRadius * det.fireballScale.z,
+            );
             det.fireballMat.uniforms.uProgress.value = p;
             det.fireballMat.uniforms.uOpacity.value = 0.94 * Math.sin(Math.pow(p, 0.52) * Math.PI) * (1 - p * 0.42);
             // Brief sub-second ionization ring only at hull-breach onset (eliminates floating blue sticker discs).
@@ -1479,7 +1495,12 @@ export class DropletQCDScene implements ISceneController {
               det.flashCore.scale.setScalar(0.10 + p * 0.28);
               det.flashMat.opacity = 0.38 * Math.exp(-p * 9.5);
 
-              det.fireball.scale.setScalar(0.12 + p * 0.28);
+              const fireRadius = 0.12 + p * 0.28;
+              det.fireball.scale.set(
+                fireRadius * det.fireballScale.x,
+                fireRadius * det.fireballScale.y,
+                fireRadius * det.fireballScale.z,
+              );
               det.fireballMat.uniforms.uProgress.value = p;
               det.fireballMat.uniforms.uOpacity.value = 0.54 * Math.sin(Math.pow(p, 0.55) * Math.PI) * (1 - p * 0.35);
               // Compact sub-second ionization flash only at impact onset (matches battle mode, zero giant blue donut)
@@ -1556,13 +1577,13 @@ export class DropletQCDScene implements ISceneController {
         this.tmpLeadPos.y += 0.48;
         if (!this.isJupiterOccluded(this.tmpLeadPos)) {
           const probeScr = ctx.projectToScreen(this.tmpLeadPos);
-          labelsOut.push(this.labels.project("droplet-probe", ui.sceneLabels.dropletProbe, probeScr, true));
+          labelsOut.push(this.labels.project("droplet-probe", ui.sceneLabels.dropletProbe, probeScr, true, undefined, 100));
         }
         // Keep the armada chip on the upper-left fleet centroid, clear of the
         // Waterdrop probe chip and stable across the battle camera framing.
         this.tmpLeadPos.set(-5.2, 2.55, -8.8);
         const fleetScr = ctx.projectToScreen(this.tmpLeadPos);
-        labelsOut.push(this.labels.project("droplet-fleet", ui.sceneLabels.doomsdayFleet, fleetScr, true));
+        labelsOut.push(this.labels.project("droplet-fleet", ui.sceneLabels.doomsdayFleet, fleetScr, true, undefined, 92));
         // Diegetic continuity anchor: Natural Selection (heroGroups[0] escape flagship) breaking free during battle
         if (
           this.battleSeconds > FIRST_STRIKE * 0.6 &&
@@ -1572,7 +1593,7 @@ export class DropletQCDScene implements ISceneController {
           this.tmpLeadPos.copy(this.fleetHandle.heroGroups[0].position);
           this.tmpLeadPos.y += 0.42;
           const nsScr = ctx.projectToScreen(this.tmpLeadPos);
-          labelsOut.push(this.labels.project("droplet-natural-selection", ui.sceneLabels.naturalSelectionEscape, nsScr, true));
+          labelsOut.push(this.labels.project("droplet-natural-selection", ui.sceneLabels.naturalSelectionEscape, nsScr, true, undefined, 95));
         }
         // Keep the Jupiter label on the lower-right terminator rim (near-zero anti-solar
         // component + occlusion gate) so it never sits over bright clouds or behind the limb.
@@ -1592,24 +1613,24 @@ export class DropletQCDScene implements ISceneController {
           .add(this.tmpJupiterCenter);
         if (!this.isJupiterOccluded(this.tmpLeadPos)) {
           const jupScr = ctx.projectToScreen(this.tmpLeadPos);
-          labelsOut.push(this.labels.project("droplet-jupiter", ui.solarBodyNames.jupiter, jupScr));
+          labelsOut.push(this.labels.project("droplet-jupiter", ui.solarBodyNames.jupiter, jupScr, false, undefined, 88));
         }
         for (const gm of this.jupiterMoonEntries) {
           if (gm.id === "io" || gm.id === "europa") {
             gm.mesh.getWorldPosition(this.tmpMoonWorldPos);
             if (this.isJupiterOccluded(this.tmpMoonWorldPos)) continue;
             const scrM = ctx.projectToScreen(this.tmpMoonWorldPos);
-            labelsOut.push(this.labels.project(gm.id === "io" ? "droplet-io" : "droplet-europa", ui.solarBodyNames[gm.id], scrM));
+            labelsOut.push(this.labels.project(gm.id === "io" ? "droplet-io" : "droplet-europa", ui.solarBodyNames[gm.id], scrM, false, undefined, 74));
           }
         }
       } else if (isSword) {
         const earthScr = ctx.projectToScreen(this.tmpLeadPos.set(1.2, -1.0, -5.8));
-        labelsOut.push(this.labels.project("droplet-earth", ui.solarBodyNames.earth, earthScr));
+        labelsOut.push(this.labels.project("droplet-earth", ui.solarBodyNames.earth, earthScr, false, undefined, 88));
         const moonScr = ctx.projectToScreen(this.swordMoonMesh.position);
-        labelsOut.push(this.labels.project("droplet-moon", ui.solarBodyNames.moon, moonScr));
+        labelsOut.push(this.labels.project("droplet-moon", ui.solarBodyNames.moon, moonScr, false, undefined, 74));
       }
       const sunScr = ctx.projectToScreen(this.distantSun.position);
-      labelsOut.push(this.labels.project("droplet-sun", ui.solarBodyNames.sun, sunScr));
+      labelsOut.push(this.labels.project("droplet-sun", ui.solarBodyNames.sun, sunScr, false, undefined, 88));
     } else {
       this.pasta.update(dt, elapsed, state.pastaLogDensity);
     }

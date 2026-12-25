@@ -661,6 +661,7 @@ export class DarkForestScene implements ISceneController {
       y: scrOrigin.y,
       visible: scrOrigin.visible,
       accent: true,
+      priority: 100,
     });
 
     for (const lm of state.landmarks) {
@@ -686,6 +687,7 @@ export class DarkForestScene implements ISceneController {
         y: scr.y,
         visible: scr.visible,
         accent: lm.id === state.selectedLandmarkId || Boolean(lm.fictionalMarker),
+        priority: lm.id === state.selectedLandmarkId ? 100 : Boolean(lm.fictionalMarker) ? 92 : 86,
       });
     }
 
@@ -699,6 +701,7 @@ export class DarkForestScene implements ISceneController {
         y: scrBh.y,
         visible: scrBh.visible,
         accent: false,
+        priority: 70,
       });
 
       this.tmpPos.copy(this.dx3906Pos).setY(this.dx3906Pos.y + 1.8);
@@ -710,6 +713,7 @@ export class DarkForestScene implements ISceneController {
         y: scrDx.y,
         visible: scrDx.visible,
         accent: true,
+        priority: 92,
       });
     }
   }

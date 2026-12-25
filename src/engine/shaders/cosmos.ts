@@ -815,8 +815,9 @@ export const PLASMA_DETONATION_FRAGMENT = /* glsl */ `
     vec3 col = mix(uOuterColor, uCoreColor, smoothstep(0.2, 0.95, heat));
     col += vec3(1.45, 1.32, 1.05) * safePow(max(0.0, heat - 0.55), 2.0) * 1.4;
 
-    float fresnelFade = smoothstep(0.08, 0.72, ndv);
-    float alpha = clamp((0.14 + 0.68 * filament * filament) * fresnelFade * uOpacity, 0.0, 0.88);
+    float radialCore = safePow(ndv, 1.95);
+    float radialLimb = smoothstep(0.18, 0.88, ndv + (n1 - 0.5) * 0.56);
+    float alpha = clamp((0.62 * radialCore + 0.38 * radialLimb) * (0.32 + 0.68 * filament) * uOpacity, 0.0, 0.88);
     gl_FragColor = vec4(col * (0.65 + filament * 0.65), alpha);
   }
 `;

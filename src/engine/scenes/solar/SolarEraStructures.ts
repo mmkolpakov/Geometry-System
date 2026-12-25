@@ -5,7 +5,6 @@
  */
 
 import * as THREE from "three";
-import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { SYSTEM_BODIES } from "../../../domain/systems";
 import type { ObservatoryState } from "../../../state/observatoryStore";
 import { tagObjectTree, upgradeGroupWithNASA_GLB } from "../../modelUtils";
@@ -17,6 +16,7 @@ import {
   buildStaircaseProbe,
 } from "../../orbitalModels";
 import { UMBRA_CONE_FRAGMENT, UMBRA_CONE_VERTEX } from "../../shaders/sky";
+import { DROPLET_MIRROR_FRAGMENT, DROPLET_MIRROR_VERTEX } from "../../shaders";
 import { buildGravityBlueSpacePair } from "../../spacecraftModels";
 import type { EngineContext } from "../../types";
 import {
@@ -43,6 +43,8 @@ export class SolarEraStructures {
   private crisisEarthElevators: ReturnType<typeof buildSpaceElevators> | null = null;
   private crisisGWArray: THREE.Group | null = null;
   crisisDoomsdayFleet: THREE.Group | null = null;
+  private crisisDropletMat: THREE.ShaderMaterial | null = null;
+  private crisisDropletJupiterTex: THREE.Texture | null = null;
   private readonly crisisSpaceGroup = new THREE.Group();
   staircaseProbe: THREE.Group | null = null;
   gravityBlueSpace: THREE.Group | null = null;
@@ -263,20 +265,8 @@ export class SolarEraStructures {
       });
     };
 
-    const hullParts: THREE.BufferGeometry[] = [];
-    const bodyCone = new THREE.ConeGeometry(0.013, 0.145, 7);
-    const radBox = new THREE.BoxGeometry(0.068, 0.004, 0.048);
-    const aftCol = new THREE.CylinderGeometry(0.011, 0.013, 0.042, 7);
-    bodyCone.rotateX(Math.PI / 2);
-    aftCol.rotateX(Math.PI / 2);
-    radBox.translate(0, 0, -0.025);
-    aftCol.translate(0, 0, -0.056);
-    hullParts.push(bodyCone.toNonIndexed(), radBox.toNonIndexed(), aftCol.toNonIndexed());
-    bodyCone.dispose();
-    radBox.dispose();
-    aftCol.dispose();
-    const shipGeo = mergeGeometries(hullParts, false)!;
-    for (const p of hullParts) p.dispose();
+    // Keep the fleet absent until the real Blender hull is available.
+    const placeholderGeo = new THREE.BufferGeometry();
     const hullMat = new THREE.MeshStandardMaterial({
       color: "#7f92aa",
       metalness: 0.72,
@@ -286,7 +276,12 @@ export class SolarEraStructures {
       normalMap: assets.metalNormalTex,
     });
     const escortCount = 36;
-    const fleetInst = new THREE.InstancedMesh(shipGeo, hullMat, escortCount);
+    const fleetInst = new THREE.InstancedMesh<THREE.BufferGeometry, THREE.Material | THREE.Material[]>(
+      placeholderGeo,
+      hullMat,
+      escortCount,
+    );
+    fleetInst.visible = false;
     const drivePos = new Float32Array(escortCount * 3);
     const dummy = new THREE.Object3D();
     const alloyColor = new THREE.Color();
@@ -298,7 +293,7 @@ export class SolarEraStructures {
       const sy = (row - 1.5) * 0.095;
       const sz = -0.22 - (col % 3) * 0.045;
       dummy.position.set(sx, sy, sz);
-      dummy.rotation.set(0, 0, 0);
+      dummy.rotation.set(0, -Math.PI / 2, 0);
       const sc = 0.78 + ((i * 13) % 5) * 0.04;
       dummy.scale.set(sc, sc * 0.85, sc);
       dummy.updateMatrix();
@@ -326,6 +321,7 @@ export class SolarEraStructures {
         depthWrite: false,
       }),
     );
+    drivesPts.visible = false;
 
     void assets.loadNormalizedGLB("./models/natural_selection_cruiser.glb", 0.34).then((ship) => {
       if (!ship) return;
@@ -338,6 +334,40 @@ export class SolarEraStructures {
     });
     void assets.loadNormalizedGLB("./models/dreadnought_hero.glb", 0.32).then((ship) => {
       if (!ship) return;
+      const lodMeshes: THREE.Mesh[] = [];
+      ship.traverse((child) => {
+        const mesh = child as THREE.Mesh;
+        if (!mesh.isMesh) return;
+        mesh.frustumCulled = false;
+        if (mesh.userData?.fleetLod || mesh.name.includes("fleet_lod")) {
+          if (mesh.scale.lengthSq() === 0) mesh.scale.setScalar(1);
+          lodMeshes.push(mesh);
+        }
+      });
+      const srcMesh = lodMeshes[0];
+      if (srcMesh) {
+        ship.updateMatrixWorld(true);
+        const instGeo = srcMesh.geometry.clone().applyMatrix4(srcMesh.matrixWorld);
+        instGeo.scale(0.42, 0.42, 0.42);
+        instGeo.computeBoundingSphere();
+        const lodMaterial = (source: THREE.Material): THREE.Material => {
+          const material = source.clone();
+          if (material instanceof THREE.MeshStandardMaterial) {
+            material.emissiveIntensity = 0;
+            material.roughness = Math.max(0.42, material.roughness);
+          }
+          return material;
+        };
+        fleetInst.geometry = instGeo;
+        fleetInst.material = Array.isArray(srcMesh.material)
+          ? srcMesh.material.map(lodMaterial)
+          : lodMaterial(srcMesh.material);
+        srcMesh.visible = false;
+        fleetInst.visible = true;
+        drivesPts.visible = true;
+        placeholderGeo.dispose();
+        hullMat.dispose();
+      }
       const hero = ship.clone();
       clampHeroMaterial(hero);
       hero.position.set(0.15, -0.03, 0.04);
@@ -346,45 +376,44 @@ export class SolarEraStructures {
       dfGroup.add(hero);
     });
 
-    const dropPts = [
-      new THREE.Vector2(0, -0.022),
-      new THREE.Vector2(0.012, -0.012),
-      new THREE.Vector2(0.015, 0.0),
-      new THREE.Vector2(0.008, 0.018),
-      new THREE.Vector2(0, 0.028),
-    ];
-    const dropGeo = new THREE.LatheGeometry(dropPts, 16);
-    dropGeo.rotateX(Math.PI / 2);
-    const dropletMat = new THREE.MeshPhysicalMaterial({
-      color: "#d4ecff",
-      metalness: 1.0,
-      roughness: 0.02,
-      clearcoat: 1.0,
-      envMap: assets.envMap,
-      envMapIntensity: 1.25,
+    this.crisisDropletJupiterTex = assets.loadImageTexture("./textures/jupiter.webp");
+    const dropletMat = new THREE.ShaderMaterial({
+      vertexShader: DROPLET_MIRROR_VERTEX,
+      fragmentShader: DROPLET_MIRROR_FRAGMENT,
+      uniforms: {
+        uSunDir: { value: new THREE.Vector3(-0.65, 0.32, 0.68).normalize() },
+        uPlanetPos: { value: new THREE.Vector3(6.4, -9.8, -19.5) },
+        uPlanetRadius: { value: 10.5 },
+        uPlanetMap: { value: this.crisisDropletJupiterTex },
+        uHasPlanetMap: { value: this.crisisDropletJupiterTex.image ? 1 : 0 },
+        uIsEarth: { value: 0 },
+        uMilkyWayMap: { value: assets.milkyWayTex },
+        uHasMilkyWayMap: { value: assets.milkyWayTex.image ? 1 : 0 },
+        uIsBattle: { value: 0 },
+        uBreachGlow: { value: 0 },
+        uBreachWorldPos: { value: new THREE.Vector3(0, 0, 0) },
+        uBreachWorldPos2: { value: new THREE.Vector3(0, 0, 0) },
+        uBreachIntensity2: { value: 0 },
+        uTime: this.ctx.uGlobalTime,
+      },
     });
-    const dropletFallback = new THREE.Mesh(dropGeo, dropletMat);
+    this.crisisDropletMat = dropletMat;
     const dropletHolder = new THREE.Group();
     dropletHolder.position.set(0, 0.02, 0.44);
-    dropletHolder.add(dropletFallback);
+    const aftGlint = new THREE.Sprite(new THREE.SpriteMaterial({
+      map: assets.coronaTex,
+      color: "#d9f3ff",
+      transparent: true,
+      opacity: 0.20,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+    }));
+    aftGlint.scale.setScalar(0.042);
+    aftGlint.position.set(0, 0, -0.055);
+    aftGlint.visible = false;
+    dropletHolder.add(aftGlint);
 
-    const bowWakeGeo = new THREE.ConeGeometry(0.042, 0.14, 20, 1, true);
-    bowWakeGeo.rotateX(-Math.PI / 2);
-    const bowWake = new THREE.Mesh(
-      bowWakeGeo,
-      new THREE.MeshBasicMaterial({
-        color: "#6ad8ff",
-        transparent: true,
-        opacity: 0.26,
-        blending: THREE.AdditiveBlending,
-        depthWrite: false,
-        side: THREE.FrontSide,
-      }),
-    );
-    bowWake.position.set(0, 0, -0.04);
-    dropletHolder.add(bowWake);
-
-    void assets.loadNormalizedGLB("./models/droplet_strongforce.glb", 0.095).then((dropGlb) => {
+    void assets.loadNormalizedGLB("./models/droplet_strongforce.glb", 0.12).then((dropGlb) => {
       if (!dropGlb) return;
       const heroDrop = dropGlb.clone();
       heroDrop.traverse((obj) => {
@@ -394,7 +423,7 @@ export class SolarEraStructures {
       });
       heroDrop.rotation.y = Math.PI / 2;
       tagObjectTree(heroDrop, "doomsday-fleet");
-      dropletFallback.visible = false;
+      aftGlint.visible = true;
       dropletHolder.add(heroDrop);
     });
 
@@ -655,19 +684,34 @@ export class SolarEraStructures {
       this.gravityBlueSpace.lookAt(0, 0, 0);
 
       if (this.crisisDoomsdayFleet) {
-        const jup = planetRoots.get("jupiter");
-        if (jup) {
+        const jupRoot = planetRoots.get("jupiter");
+        const jupSurf = planetSurfaces.get("jupiter");
+        if (jupRoot && jupSurf) {
           const jupKm = SOLAR_BODY_RADIUS_KM.get("jupiter");
           const jupR = getPlanetVisualRadius("jupiter", jupKm, PLANET_VISUALS.jupiter.radius, physical);
-          this.tmpDir.copy(jup.position).normalize();
+          this.tmpDir.copy(jupRoot.position).normalize();
           // Keep fleet cleanly outside Callisto's orbit (physical 0.088, overview 1.02)
           const standoff = physical ? jupR * 4.6 : 1.14;
           this.crisisDoomsdayFleet.position
-            .copy(jup.position)
+            .copy(jupRoot.position)
             .addScaledVector(this.tmpDir, -standoff);
           this.crisisDoomsdayFleet.position.y += physical ? 0.014 : 0.16;
           this.crisisDoomsdayFleet.scale.setScalar(physical ? 0.055 : 0.48);
           this.crisisDoomsdayFleet.lookAt(0, 0, 0);
+
+          if (this.crisisDropletMat) {
+            const u = this.crisisDropletMat.uniforms;
+            u.uHasPlanetMap.value = this.crisisDropletJupiterTex?.image ? 1 : 0;
+            u.uHasMilkyWayMap.value = this.ctx.assets.milkyWayTex.image ? 1 : 0;
+            (u.uPlanetPos.value as THREE.Vector3).copy(jupRoot.position);
+            u.uPlanetRadius.value = Math.max(0.05, jupSurf.scale.x);
+            (u.uSunDir.value as THREE.Vector3).copy(this.crisisDoomsdayFleet.position).negate();
+            if (u.uSunDir.value.lengthSq() > 1e-6) {
+              u.uSunDir.value.normalize();
+            } else {
+              u.uSunDir.value.set(-0.65, 0.32, 0.68).normalize();
+            }
+          }
         }
       }
     }
