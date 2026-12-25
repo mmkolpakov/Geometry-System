@@ -66,7 +66,7 @@ const MAX_SLICE_VERTS = 1200;
 const MAX_SLICE_EDGE_VERTS = 512;
 const HOPF_LAT = 4;
 const HOPF_PER = 8;
-const HOPF_STEPS = 72;
+const HOPF_STEPS = 96;
 const FLATTEN_PLANET_SPIN_RATES: Readonly<Record<string, number>> = getPlanetSpinRates(
   SOLAR_SYSTEM_PRESET,
   true,
@@ -1107,6 +1107,7 @@ export class DimensionsScene implements ISceneController {
             HOPF_PER,
             HOPF_STEPS,
             0.92,
+            1.45,
           );
           posAttr.needsUpdate = true;
         }

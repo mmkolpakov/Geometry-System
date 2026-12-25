@@ -202,21 +202,18 @@ export const GARGANTUA_RAYMARCH_FRAGMENT = /* glsl */ `
     }
 
     float lastAz = atan(pos.z, pos.x);
-    float lastR = length(pos);
-    bool trappedShadow = !escaped && (lastR < rs * 1.68 || minR < rs * 1.56);
-    // Photon sphere ring at Schwarzschild r_ph = 1.50*rs with Kerr-like approaching-side Doppler crescent
-    float rPh = 1.50 * rs;
     float bCrit = 2.598 * rs;
-    float dPh = (minR - rPh) * 56.0;
-    float dCrit = (h - bCrit) * 28.0;
+    // Exact Schwarzschild capture condition: every null geodesic with impact parameter h < b_crit = (3*sqrt(3)/2)*rs plunges into the horizon
+    bool isShadow = captured || h < bCrit * 0.992;
+    // Single razor-sharp Schwarzschild photon ring strictly at the shadow rim h = b_crit (distinct from the outer lensed ISCO accretion edge at b_ISCO = sqrt(2)*b_crit)
+    float dCrit = (h - bCrit) * 30.0;
+    float grazing = smoothstep(bCrit * 0.975, bCrit * 1.008, h);
     float kerrAsym = 0.74 + 0.44 * clamp(-cos(lastAz), -0.6, 1.0);
-    float photonRing =
-      exp(-(dPh * dPh)) * (captured || trappedShadow ? 0.28 : 1.25) +
-      exp(-(dCrit * dCrit)) * 0.52;
+    float photonRing = exp(-(dCrit * dCrit)) * grazing * (isShadow ? 0.16 : 1.22);
     float caustic = 0.88 + 0.22 * sin(lastAz * 6.0 - uTime * 2.2) * cos(uTime * 1.3 + minR * 8.0);
     vec3 ringCol = vec3(1.58, 1.24, 0.76) * photonRing * caustic * kerrAsym * 0.86;
 
-    if (captured || trappedShadow || (!escaped && trans < 0.05)) {
+    if (isShadow || (!escaped && trans < 0.05)) {
       // Event horizon shadow is 100% opaque pitch-black behind foreground accretion emission
       vec3 finalCol = (accumCol + ringCol) * uOpacity;
       gl_FragColor = vec4(finalCol, uOpacity);

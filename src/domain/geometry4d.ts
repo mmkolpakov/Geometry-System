@@ -483,6 +483,23 @@ export interface HopfFiberSample {
 }
 
 /**
+ * Computes the 4D -> 3D Hopf projection scale factor for a unit-sphere w-coordinate.
+ * - `projectionPole <= 1.0` (default `1.0`): exact conformal stereographic projection `x_i / (1 - w)`
+ *   with a GPU pole-exclusion horizon (`denom >= 0.12`).
+ * - `projectionPole > 1.0` (e.g. `1.45`): C-infinity central 4D perspective projection from
+ *   `(0, 0, 0, projectionPole)` strictly outside `S^3`, mapping every great-circle Hopf fiber
+ *   to a bounded smooth ellipse with zero pole-clamp spikes under arbitrary `SO(4)` rotations.
+ */
+function hopfProjectionScale(w: number, worldScale: number, projectionPole: number): number {
+  if (projectionPole > 1.0 + 1e-6) {
+    return (worldScale * 1.42) / (projectionPole - w);
+  }
+  const rawDenom = 1.0 - w;
+  const denom = rawDenom >= 0.12 ? rawDenom : 0.12;
+  return (worldScale * 0.52) / denom;
+}
+
+/**
  * Generates stereographically projected linked fibers of the Hopf fibration S^1 -> S^3 -> S^2
  * rotated smoothly in SO(4) (arXiv:2003.09236). Points on S^3 always satisfy ||q||_4 == 1 before projection.
  */
@@ -492,6 +509,7 @@ export function buildHopfFibrationFibers(
   fibersPerCircle = 8,
   stepsPerFiber = 36,
   worldScale = 0.85,
+  projectionPole = 1.0,
 ): HopfFiberSample[] {
   const fibers: HopfFiberSample[] = [];
   const tmp4: Vec4 = [0, 0, 0, 0];
@@ -517,12 +535,7 @@ export function buildHopfFibrationFibers(
           r2 * Math.sin(t + basePhi),
         ];
         rotate4DFull(p4, angles, tmp4);
-        // Exact conformal stereographic projection S^3 \ {N} -> R^3: x_i / (1 - w),
-        // with an explicit GPU pole-exclusion horizon (w > 0.88 -> cap at denom 0.12)
-        // to preserve fixed vertex counts per fiber without diverging to infinity.
-        const rawDenom = 1.0 - tmp4[3];
-        const denom = rawDenom >= 0.12 ? rawDenom : 0.12;
-        const k = (worldScale * 0.52) / denom;
+        const k = hopfProjectionScale(tmp4[3], worldScale, projectionPole);
         points.push([tmp4[0] * k, tmp4[1] * k, tmp4[2] * k]);
         wCoords.push(tmp4[3]);
       }
@@ -542,8 +555,9 @@ export function writeHopfFibrationSegments(
   outPos: Float32Array,
   latCircles = 4,
   fibersPerCircle = 8,
-  stepsPerFiber = 72,
+  stepsPerFiber = 96,
   worldScale = 0.92,
+  projectionPole = 1.0,
 ): number {
   const p4: Vec4 = [0, 0, 0, 0];
   const tmp4: Vec4 = [0, 0, 0, 0];
@@ -568,9 +582,7 @@ export function writeHopfFibrationSegments(
         p4[2] = r2 * Math.cos(t + basePhi);
         p4[3] = r2 * Math.sin(t + basePhi);
         rotate4DFull(p4, angles, tmp4);
-        const rawDenom = 1.0 - tmp4[3];
-        const denom = rawDenom >= 0.12 ? rawDenom : 0.12;
-        const k = (worldScale * 0.52) / denom;
+        const k = hopfProjectionScale(tmp4[3], worldScale, projectionPole);
         const x = tmp4[0] * k;
         const y = tmp4[1] * k;
         const z = tmp4[2] * k;
