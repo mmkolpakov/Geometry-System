@@ -226,18 +226,18 @@ export function QuietStoryOverlay({
   return (
     <section
       data-testid="quiet-postaction-tray"
-      className="obs-tray pointer-events-auto fixed inset-x-0 bottom-0 z-20 px-4 py-3 sm:px-10 sm:py-3.5"
+      className="obs-tray pointer-events-auto fixed inset-x-0 bottom-0 z-20 px-3 py-2.5 sm:px-10 sm:py-3.5"
     >
       {/* Single stacked column below lg keeps every row inside the viewport; 4-column instrument row from lg */}
-      <div className="grid grid-cols-1 items-center gap-3 lg:grid-cols-[minmax(0,1.1fr)_1px_minmax(0,1fr)_auto] lg:gap-5">
+      <div className="grid grid-cols-1 items-center gap-2 sm:gap-3 lg:grid-cols-[minmax(0,1.1fr)_1px_minmax(0,1fr)_auto] lg:gap-5">
         {/* Tomoko 4:5 museum narrator card (no AI circle, no animate-pulse) */}
-        <div className="flex min-w-0 items-center gap-3.5">
+        <div className="flex min-w-0 items-center gap-2.5 sm:gap-3.5">
           <button
             type="button"
             onClick={() => setTomokoOpen(true)}
             aria-label={tomokoUi.name}
             title={tomokoUi.name}
-            className="obs-tomoko-frame h-[58px] w-[46px] shrink-0 transition hover:border-amber-bright"
+            className="obs-tomoko-frame h-[48px] w-[38px] shrink-0 transition hover:border-amber-bright sm:h-[58px] sm:w-[46px]"
           >
             <img
               src="./images/tomoko-avatar.webp"
@@ -247,9 +247,9 @@ export function QuietStoryOverlay({
             />
           </button>
           <div className="min-w-0 flex-1">
-            <div className="mb-1 flex items-center gap-2.5">
+            <div className="mb-0.5 flex items-center gap-2 sm:mb-1 sm:gap-2.5">
               <span
-                className="min-w-0 truncate text-[13.5px] text-ink-primary"
+                className="min-w-0 truncate text-[13px] text-ink-primary sm:text-[13.5px]"
                 style={{ fontVariationSettings: '"wght" 560' }}
               >
                 {tomokoUi.name}
@@ -259,14 +259,14 @@ export function QuietStoryOverlay({
                 data-testid="quiet-tomoko-play"
                 aria-pressed={speech.active}
                 onClick={handleToggleVoice}
-                className="shrink-0 rounded-[2px] border border-amber/45 px-2 py-0.5 font-mono-tabular text-[11.5px] text-amber-bright transition hover:border-amber-bright"
+                className="shrink-0 rounded-[2px] border border-amber/45 px-2 py-0.5 font-mono-tabular text-[11px] text-amber-bright transition hover:border-amber-bright sm:text-[11.5px]"
               >
                 {speech.active
                   ? `■ ${currentAct.index}`
                   : `▶ ${currentAct.index}`}
               </button>
             </div>
-            <p className="line-clamp-3 text-[12.5px] leading-snug text-[#dde2e7] sm:line-clamp-2 lg:line-clamp-none">
+            <p className="text-[11.75px] leading-[1.34] text-[#dde2e7] sm:text-[12.5px] sm:leading-snug">
               {guide.greeting[locale]}
             </p>
           </div>
@@ -303,17 +303,20 @@ export function QuietStoryOverlay({
           );
         })()}
 
-        {/* Signature Director camera switch + Next Chapter */}
-        <div className="flex w-full min-w-0 flex-wrap items-center justify-start gap-2 sm:w-auto sm:justify-end">
+        {/* Signature Director camera switch + Next Chapter (single clean row on mobile >=360px) */}
+        <div className="grid w-full min-w-0 grid-cols-[minmax(0,1fr)_auto_auto_auto] items-center gap-1.5 sm:flex sm:w-auto sm:flex-wrap sm:items-center sm:justify-end sm:gap-2">
           {manifest.cameraPresets.length > 1 && activePreset && (
             <button
               type="button"
               data-testid="director-camera-preset-button"
               onClick={handleCycleCamera}
-              className="obs-btn-ghost h-auto min-w-0 max-w-full whitespace-normal break-words py-2 text-left leading-snug"
+              title={`${locale === "ru" ? "Ракурс: " : locale === "zh-CN" ? "机位: " : "View: "}${activePreset.label[locale]}`}
+              className="obs-btn-ghost min-h-[40px] sm:min-h-[36px] min-w-0 max-w-full overflow-hidden px-2 py-1.5 text-left text-[11.5px] leading-tight sm:px-3 sm:py-2 sm:text-[12px] sm:leading-snug"
             >
-              <span className="min-w-0 whitespace-normal break-words leading-snug">
-                {locale === "ru" ? "Ракурс: " : locale === "zh-CN" ? "机位: " : "View: "}
+              <span className="min-w-0 truncate leading-tight sm:whitespace-normal sm:break-words">
+                <span className="hidden sm:inline">
+                  {locale === "ru" ? "Ракурс: " : locale === "zh-CN" ? "机位: " : "View: "}
+                </span>
                 {activePreset.label[locale]}
               </span>
             </button>
@@ -324,10 +327,10 @@ export function QuietStoryOverlay({
             onClick={handleReplay}
             aria-label={`↻ ${replayLabel}`}
             title={replayLabel}
-            className="obs-btn-ghost min-h-[36px] min-w-0 shrink-0 px-2.5 py-2 text-left text-[12px] leading-snug"
+            className="obs-btn-ghost min-h-[40px] sm:min-h-[36px] min-w-0 shrink-0 px-2.5 py-1.5 text-left text-[12px] leading-snug sm:py-2"
           >
             <span aria-hidden="true">↻</span>
-            <span>{replayLabel}</span>
+            <span className="hidden sm:inline">{replayLabel}</span>
           </button>
           <button
             type="button"
@@ -337,29 +340,38 @@ export function QuietStoryOverlay({
             aria-controls="observatory-inspector"
             aria-label={consoleLabel}
             title={`${consoleLabel} (C)`}
-            className="obs-btn-ghost min-h-[44px] sm:min-h-[36px] min-w-0 shrink-0 px-2.5 py-2 text-left text-[12px] leading-snug"
+            className="obs-btn-ghost min-h-[44px] sm:min-h-[36px] min-w-0 shrink-0 px-2 py-1.5 text-left text-[11.5px] leading-snug sm:px-2.5 sm:py-2 sm:text-[12px]"
           >
             <SlidersHorizontal size={12} aria-hidden="true" className="hidden shrink-0 sm:inline" />
             <span aria-hidden="true" className="sm:hidden">⌃</span>
             <span>{consoleLabel}</span>
           </button>
-          <button
-            type="button"
-            data-testid="quiet-next-chapter-button"
-            onClick={() => stepAct(1)}
-            className="obs-btn-ghost h-auto min-w-0 max-w-full whitespace-normal break-words py-2 text-left leading-snug"
-          >
-            <span className="min-w-0 whitespace-normal break-words leading-snug">
-              {locale === "ru"
+          {(() => {
+            const nextChapterLabel =
+              locale === "ru"
                 ? `Глава ${nextActNum}`
                 : locale === "zh-CN"
                   ? `第 ${nextActNum} 章`
-                  : `Ch. ${nextActNum}`}
-            </span>
-            <span aria-hidden="true" className="shrink-0 text-amber-bright">
-              →
-            </span>
-          </button>
+                  : `Ch. ${nextActNum}`;
+            return (
+              <button
+                type="button"
+                data-testid="quiet-next-chapter-button"
+                aria-label={nextChapterLabel}
+                title={nextChapterLabel}
+                onClick={() => stepAct(1)}
+                className="obs-btn-ghost min-h-[40px] sm:min-h-[36px] min-w-0 shrink-0 px-2 py-1.5 text-left text-[11.5px] leading-snug sm:px-3 sm:py-2 sm:text-[12px]"
+              >
+                <span className="whitespace-nowrap leading-snug">
+                  <span className="sm:hidden">{nextActNum}</span>
+                  <span className="hidden sm:inline">{nextChapterLabel}</span>
+                </span>
+                <span aria-hidden="true" className="shrink-0 text-amber-bright">
+                  →
+                </span>
+              </button>
+            );
+          })()}
         </div>
       </div>
     </section>

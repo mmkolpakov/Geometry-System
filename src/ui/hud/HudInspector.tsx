@@ -129,7 +129,7 @@ export function HudInspector({
       data-hud-role="inspector"
       data-testid="observatory-inspector"
       aria-label={tomokoUi.controlsHeading}
-      className="obs-panel pointer-events-auto flex max-h-[46dvh] w-full min-w-0 max-w-full flex-col overflow-hidden rounded-2xl border-[#e8cfa0]/18 p-3.5 text-ink-primary focus:outline-none focus-visible:ring-1 focus-visible:ring-amber/60 md:max-h-full md:w-[348px] md:p-4"
+      className="obs-panel pointer-events-auto flex max-h-[50dvh] w-full min-w-0 max-w-full flex-col overflow-hidden rounded-2xl border-[#e8cfa0]/18 p-3.5 text-ink-primary focus:outline-none focus-visible:ring-1 focus-visible:ring-amber/60 md:max-h-full md:w-[348px] md:p-4"
     >
       {/* Control Deck Header */}
       <div className="flex shrink-0 items-start justify-between gap-2.5">
@@ -149,7 +149,7 @@ export function HudInspector({
           {currentAct.id === "red-coast" && !isCanonicalSolar ? (
             <div
               data-testid="quick-story-beats"
-              className="mt-2 flex min-h-0 flex-nowrap gap-1 overflow-x-auto pb-0.5 max-sm:pr-6 max-sm:[mask-image:linear-gradient(to_right,black_calc(100%_-_24px),transparent)]"
+              className="mt-2 flex min-h-0 flex-wrap gap-1.5 pb-0.5"
             >
               {starSystemQuickJumps.map((jump) => (
                 <button
@@ -170,7 +170,7 @@ export function HudInspector({
           ) : SCENE_CONTRACTS[currentAct.id]?.storyBeats.length ? (
             <div
               data-testid="quick-story-beats"
-              className="mt-2 flex min-h-0 flex-nowrap gap-1 overflow-x-auto pb-0.5 max-sm:pr-6 max-sm:[mask-image:linear-gradient(to_right,black_calc(100%_-_24px),transparent)]"
+              className="mt-2 flex min-h-0 flex-wrap gap-1.5 pb-0.5"
             >
               {SCENE_CONTRACTS[currentAct.id].storyBeats.map((beat) => (
                 <button
@@ -218,7 +218,7 @@ export function HudInspector({
       <div
         id="hud-panel-controls"
         data-hud-section="controls"
-        className="obs-controls obs-scroll mt-3 min-h-0 flex-initial md:flex-1 pb-2 overflow-y-auto overscroll-contain border-t border-[#e8cfa0]/12 pt-3 pr-1"
+        className="obs-controls obs-scroll mt-3 min-h-0 flex-initial md:flex-1 pb-5 md:pb-2 overflow-y-auto overscroll-contain border-t border-[#e8cfa0]/12 pt-3 pr-1 max-md:[mask-image:linear-gradient(to_bottom,black_calc(100%_-_16px),transparent)]"
       >
         <div className="mb-2.5 hidden items-center justify-between gap-2 font-mono-tabular text-[10.5px] font-medium tracking-[0.16em] uppercase text-[#a89e8c] md:flex">
           <span>{ui.controlsSectionTitle}</span>

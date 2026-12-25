@@ -37,12 +37,13 @@ describe("v36.1.0 visual and UX regressions", () => {
     expect(glint(Math.cos(Math.PI / 18))).toBeLessThan(0.005);
   });
 
-  it("keeps mobile controls responsive, fades story beats, and unclamps desktop Tomoko", () => {
+  it("keeps mobile controls responsive, wraps story beats without mid-word clipping, fades scroll edges, and unclamps Tomoko", () => {
     expect(inspectorSrc).toContain("flex-initial md:flex-1");
-    expect(inspectorSrc).toContain("max-sm:pr-6");
-    expect(inspectorSrc).toContain("mask-image:linear-gradient(to_right,black_calc(100%_-_24px),transparent)");
+    expect(inspectorSrc).toContain("flex-wrap gap-1.5");
+    expect(inspectorSrc).toContain("mask-image:linear-gradient(to_bottom,black_calc(100%_-_16px),transparent)");
     expect(inspectorSrc).toContain("data-testid=\"inspector-replay-button\"");
-    expect(quietStorySrc).toContain("sm:line-clamp-2 lg:line-clamp-none");
+    expect(quietStorySrc).not.toContain("line-clamp-3");
+    expect(quietStorySrc).toContain("grid-cols-[minmax(0,1fr)_auto_auto_auto]");
   });
 
   it("synchronizes the release version", () => {

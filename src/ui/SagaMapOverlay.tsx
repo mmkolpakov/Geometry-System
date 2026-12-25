@@ -400,7 +400,7 @@ export function SagaMapOverlay() {
           <div
             role="listbox"
             aria-label={ui.sagaMapTitle}
-            className="obs-scroll min-h-0 flex-1 space-y-1.5 overflow-y-auto pr-1"
+            className="obs-scroll min-h-0 flex-1 space-y-1.5 overflow-y-auto pr-1 max-md:pb-4 max-md:[mask-image:linear-gradient(to_bottom,black_calc(100%_-_20px),transparent)]"
           >
             {filteredActs.map((item) => {
               const isCurrent = item.id === currentAct;

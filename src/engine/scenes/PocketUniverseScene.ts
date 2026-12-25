@@ -1751,25 +1751,25 @@ export class PocketUniverseScene implements ISceneController {
       }
     }
 
-    // Two side arcs of low overlapping wooded copses leave the foreground and Gate sightline clear.
+    // Two distant rolling-hill woodland arcs leave the foreground meadow and Gate sightline open and cohesive.
     for (let grove = 0; grove < valleyGroves; grove++) {
       const bearing = -1.14 + (grove % 7) * 0.30;
-      const radius = 3.8 + nextRand() * 2.0;
+      const radius = 4.8 + nextRand() * 1.0;
       for (let tree = 0; tree < 4; tree++) {
         const angle = bearing + (tree - 1.5) * 0.017;
-        const r = radius + (tree % 2 === 0 ? -0.14 : 0.14) + (nextRand() - 0.5) * 0.18;
+        const r = Math.min(6.05, radius + (tree % 2 === 0 ? -0.14 : 0.14) + (nextRand() - 0.5) * 0.18);
         const x = (grove < 7 ? -1 : 1) * Math.cos(angle) * r;
         const z = Math.sin(angle) * r;
-        const scale = 1.35 + nextRand() * 0.78;
+        const scale = 1.25 + nextRand() * 0.68;
         dummy.position.set(x, pastoralTerrainY(x, z) + 0.02 * scale, z);
         dummy.rotation.set(0, angle + tree * 0.9, 0);
-        dummy.scale.set(scale * 1.48, scale * 0.76, scale * 1.48);
+        dummy.scale.set(scale * 1.22, scale * 0.96, scale * 1.22);
         dummy.updateMatrix();
         this.oakFoliageInstanced.setMatrixAt(fIdx, dummy.matrix);
-        tmpCol.setHSL(0.24 + (nextRand() - 0.5) * 0.04, 0.28, 0.22 + nextRand() * 0.10);
+        tmpCol.setHSL(0.24 + (nextRand() - 0.5) * 0.04, 0.24, 0.36 + nextRand() * 0.10);
         this.oakFoliageInstanced.setColorAt(fIdx, tmpCol);
         crownNormArr[fIdx * 3 + 1] = 1;
-        canopyAoArr[fIdx++] = 0.38 + nextRand() * 0.22;
+        canopyAoArr[fIdx++] = 0.50 + nextRand() * 0.24;
       }
     }
 
