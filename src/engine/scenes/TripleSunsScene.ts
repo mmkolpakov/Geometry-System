@@ -20,6 +20,26 @@ import {
   POTENTIAL_WELL_VERTEX,
   TRISOLARIS_ATMO_FRAGMENT,
 } from "../shaders";
+import { GLSL_SAFE_MATH } from "../shaders/common";
+
+const GHOST_ECHO_FRAGMENT = /* glsl */ `
+  uniform vec3 uColor;
+  uniform float uOpacity;
+  varying vec3 vWorldPos;
+  varying vec3 vWorldNormal;
+
+  ${GLSL_SAFE_MATH}
+
+  void main() {
+    vec3 N = safeNormalize(vWorldNormal, vec3(0.0, 1.0, 0.0));
+    vec3 V = safeNormalize(cameraPosition - vWorldPos, vec3(0.0, 0.0, 1.0));
+    float ndv = clamp(abs(dot(N, V)), 0.0, 1.0);
+    float rim = safePow(1.0 - ndv, 2.2);
+    float alpha = (0.12 + 0.88 * rim) * uOpacity;
+    if (alpha < 0.004) discard;
+    gl_FragColor = vec4(uColor * (0.85 + 0.65 * rim), alpha);
+  }
+`;
 import {
   getActCameraPreset,
   getActEnvironmentBase,
@@ -104,7 +124,7 @@ export class TripleSunsScene implements ISceneController {
   constructor(ctx: EngineContext) {
     const bodies = useObservatoryStore.getState().sim.bodies;
     const unitSphere = new THREE.SphereGeometry(1, 36, 22);
-    const ghostSphere = new THREE.SphereGeometry(1, 16, 12);
+    const ghostSphere = new THREE.SphereGeometry(1, 28, 20);
     const trisolarisTex = ctx.assets.terrainPBR.map;
 
     for (let i = 0; i < bodies.length; i++) {
@@ -170,14 +190,19 @@ export class TripleSunsScene implements ISceneController {
 
       const ghost = new THREE.Mesh(
         ghostSphere,
-        new THREE.MeshBasicMaterial({
-          color: PALETTE.cyan,
-          wireframe: true,
+        new THREE.ShaderMaterial({
+          vertexShader: ATMOSPHERE_RIM_VERTEX,
+          fragmentShader: GHOST_ECHO_FRAGMENT,
+          uniforms: {
+            uColor: { value: new THREE.Color(PALETTE.cyan) },
+            uOpacity: { value: 0 },
+          },
           transparent: true,
-          opacity: 0.52,
+          depthWrite: false,
+          blending: THREE.AdditiveBlending,
         }),
       );
-      ghost.scale.setScalar(tripleBodyScale(b.kind, b.visualRadius) * 1.08);
+      ghost.scale.setScalar(tripleBodyScale(b.kind, b.visualRadius) * 1.06);
       ghost.visible = false;
       this.group.add(ghost);
       this.tripleGhostMeshes.push(ghost);
@@ -518,9 +543,14 @@ export class TripleSunsScene implements ISceneController {
         const grx = ghosts[i].pos[0] - comX;
         const gry = ghosts[i].pos[1] - comY;
         const grz = ghosts[i].pos[2] - comZ;
-        gMesh.visible = true;
+        const sep = Math.hypot(grx - rx, gry - ry, grz - rz);
+        const fade = THREE.MathUtils.smoothstep(sep, 0.03, 0.32);
+        gMesh.visible = fade > 0.01;
+        if (gMesh.material instanceof THREE.ShaderMaterial) {
+          gMesh.material.uniforms.uOpacity.value = fade * 0.62;
+        }
         gTrail.line.visible = true;
-        gMesh.scale.setScalar(tripleBodyScale(b.kind, b.visualRadius) * 1.08);
+        gMesh.scale.setScalar(tripleBodyScale(b.kind, b.visualRadius) * 1.06);
         gMesh.position.set(grx, gry, grz);
         if (advanced) {
           this.appendTrailPoint(gTrail, grx, gry, grz);
