@@ -7,3 +7,5 @@ export * from "./shaders/planet";
 export * from "./shaders/cosmos";
 export * from "./shaders/post";
 export * from "./shaders/factories";
+export * from "./shaders/materialRegistry";
+export * from "./shaders/pocketUniverse";

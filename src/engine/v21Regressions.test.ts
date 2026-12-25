@@ -31,7 +31,7 @@ describe("v21.0.0 regressions", () => {
   });
 
   it("sets depthWrite: false on PocketUniverseScene portal material", () => {
-    expect(pocketSrc).toMatch(/WORMHOLE_PORTAL_FRAGMENT[\s\S]*?depthWrite:\s*false/);
+    expect(pocketSrc).toMatch(/createPocketShaderMaterial\("pocket\.portal"[\s\S]*?depthWrite:\s*false/);
   });
 
   it("replaces solid black Death Line cone with shader wake and uses Math.abs(beta)", () => {

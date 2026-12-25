@@ -41,3 +41,11 @@ const calls = /\brender_note\s*\(\s*bank\s*\[\s*["'](\w+)["']|\bload_(\w+)\s*\(\
 const banned = [...renderer.matchAll(calls)].filter(match => match.slice(1).some(key => key && soloist.test(key)));
 for (const match of banned) console.error(`render_concert_tracks.py: ${match[0]}`);
 limit("SSO soloist calls", banned.length, 0);
+
+
+const sourceFiles = files.filter(path => path.startsWith("src/"));
+const pointsMaterialSites = sourceFiles.reduce((count, path) => count + (read(path).match(/\bnew\s+(?:THREE\.)?PointsMaterial\s*\(/g)?.length ?? 0), 0);
+limit("PointsMaterial sites", pointsMaterialSites, 0);
+const pocketSource = read("src/engine/scenes/PocketUniverseScene.ts");
+const pocketInlineGlsl = (pocketSource.match(/new\s+THREE\.ShaderMaterial\s*\(/g)?.length ?? 0) + (pocketSource.match(/void\s+main\s*\(/g)?.length ?? 0);
+limit("PocketUniverseScene inline GLSL blocks", pocketInlineGlsl, 0);

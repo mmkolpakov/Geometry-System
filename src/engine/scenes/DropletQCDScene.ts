@@ -4,6 +4,7 @@
  */
 
 import * as THREE from "three";
+import { createRadialPsfPointsMaterial, type RadialPsfPointsMaterial } from "../shaders/materialRegistry";
 import { SceneLabels } from "../sceneLabels";
 import { UI_STRINGS } from "../../content/uiStrings";
 import { ASTRO } from "../../domain/constants";
@@ -111,7 +112,7 @@ export class DropletQCDScene implements ISceneController {
   private attackSegment = 0;
   private heroMaterials = new Map<THREE.Mesh, THREE.Mesh["material"]>();
   private charred = new THREE.MeshStandardMaterial({ color: 0x332422, roughness: 0.95 });
-  private embers: THREE.Points;
+  private embers: THREE.Points<THREE.BufferGeometry, RadialPsfPointsMaterial>;
   private shipAnchors: THREE.Vector3[] = [];
   private shipAnchorNearIndices: number[] = [];
   private attackWaypoints: THREE.Vector3[] = [];
@@ -140,7 +141,7 @@ export class DropletQCDScene implements ISceneController {
     shockRing: THREE.Mesh;
     shockRingMat: THREE.ShaderMaterial;
     sparks: THREE.Points;
-    sparkMat: THREE.PointsMaterial;
+    sparkMat: RadialPsfPointsMaterial;
     sparkDirs: Float32Array;
     sparkPos: Float32Array;
   }[] = [];
@@ -391,7 +392,7 @@ export class DropletQCDScene implements ISceneController {
     const emberGeo = new THREE.BufferGeometry();
     emberGeo.setAttribute("position", new THREE.Float32BufferAttribute(new Float32Array(builtFleet.sweepTargets.length * 3), 3));
     emberGeo.setDrawRange(0, 0);
-    this.embers = new THREE.Points(emberGeo, new THREE.PointsMaterial({
+    this.embers = new THREE.Points(emberGeo, createRadialPsfPointsMaterial({
       color: 0xff6b24, map: assets.coronaTex, size: 0.44, transparent: true,
       blending: THREE.AdditiveBlending, depthWrite: false, opacity: 0.92,
     }));
@@ -710,7 +711,7 @@ export class DropletQCDScene implements ISceneController {
       }
       const sparkGeo = new THREE.BufferGeometry();
       sparkGeo.setAttribute("position", new THREE.BufferAttribute(sparkPos, 3));
-      const sparkMat = new THREE.PointsMaterial({
+      const sparkMat = createRadialPsfPointsMaterial({
         color: new THREE.Color(1.35, 0.92, 0.48),
         map: assets.coronaTex,
         size: 0.075,
@@ -918,7 +919,7 @@ export class DropletQCDScene implements ISceneController {
     this.battleSeconds = -1;
     this.nextTarget = this.attackSegment = 0;
     this.embers.geometry.setDrawRange(0, 0);
-    (this.embers.material as THREE.PointsMaterial).opacity = 0.92;
+    this.embers.material.opacity = 0.92;
     for (const [mesh, original] of this.heroMaterials) mesh.material = original;
     this.heroMaterials.clear();
     this.wakeGeo.setDrawRange(0, 0);
@@ -977,7 +978,7 @@ export class DropletQCDScene implements ISceneController {
     for (const plume of f.heroPlumes[0] ?? []) {
       plume.scale.set(1.0 + (burnStretch - 1.0) * 0.25, 1.0, burnStretch);
     }
-    (this.embers.material as THREE.PointsMaterial).opacity = 0.92 * loopFade;
+    this.embers.material.opacity = 0.92 * loopFade;
     this.updateWrecks(seconds);
   }
 

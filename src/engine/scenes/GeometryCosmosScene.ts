@@ -5,6 +5,7 @@
  */
 
 import * as THREE from "three";
+import { createRadialPsfPointsMaterial } from "../shaders/materialRegistry";
 import { UI_STRINGS } from "../../content/uiStrings";
 import {
   computeGeodesicCircle,
@@ -542,7 +543,7 @@ export class GeometryCosmosScene implements ISceneController {
     ringGeo.setAttribute("position", new THREE.BufferAttribute(new Float32Array(48 * 3), 3));
     this.gwRingPoints = new THREE.Points(
       ringGeo,
-      new THREE.PointsMaterial({
+      createRadialPsfPointsMaterial({
         color: PALETTE.cyan,
         map: ctx.assets.coronaTex,
         size: 0.16,

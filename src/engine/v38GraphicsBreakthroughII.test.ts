@@ -19,6 +19,7 @@ import {
 import { DROPLET_MIRROR_FRAGMENT } from "./shaders/cosmos";
 import surfaceSkySrc from "./scenes/SurfaceSkyScene.ts?raw";
 import pocketSrc from "./scenes/PocketUniverseScene.ts?raw";
+import pocketShaderSrc from "./shaders/pocketUniverse.ts?raw";
 import dropletSrc from "./scenes/DropletQCDScene.ts?raw";
 import solarBuilderSrc from "./scenes/solar/SolarPlanetBuilder.ts?raw";
 
@@ -99,11 +100,11 @@ describe("v33.37.0 Graphics Breakthrough II — Hillaire Atmosphere LUT, Local S
     expect(dropletSrc).toContain("uAtmoTransLut");
     expect(surfaceSkySrc).toContain("uAtmoTransLut");
     expect(pocketSrc).toContain("uAtmoTransLut");
-    expect(pocketSrc).toContain("GLSL_HILLAIRE_ATMO_LUT");
-    expect(pocketSrc).not.toContain("samplePastoralMs");
+    expect(pocketShaderSrc).toContain("GLSL_HILLAIRE_ATMO_LUT");
+    expect(pocketShaderSrc).not.toContain("samplePastoralMs");
     // GLSL ES spec guard: never pass inverted edge0 > edge1 into smoothstep()
-    expect(pocketSrc).not.toContain("smoothstep(1.0, 0.25");
-    expect(pocketSrc).not.toContain("smoothstep(1.0, 0.58");
+    expect(pocketShaderSrc).not.toContain("smoothstep(1.0, 0.25");
+    expect(pocketShaderSrc).not.toContain("smoothstep(1.0, 0.58");
 
     // Act 04 localized 3D fireball specular projection across Droplet liquid-mercury hull
     expect(DROPLET_MIRROR_FRAGMENT).toContain("uniform vec3 uBreachWorldPos;");
@@ -111,7 +112,7 @@ describe("v33.37.0 Graphics Breakthrough II — Hillaire Atmosphere LUT, Local S
     expect(dropletSrc).toContain("uBreachWorldPos");
 
     // Act 09 local Wormhole Portal water reflection + eco/SwiftShader-gated crepuscular God Rays
-    expect(pocketSrc).toContain("uniform vec3 uPortalPos;");
+    expect(pocketShaderSrc).toContain("uniform vec3 uPortalPos;");
     expect(pocketSrc).toContain("sanctuaryGodRaysGroup");
     expect(pocketSrc).toContain("!ctx.isSoftwareRenderer && state.performanceMode !== \"eco\"");
 

@@ -4,6 +4,7 @@
  */
 
 import * as THREE from "three";
+import { createRadialPsfPointsMaterial } from "../../shaders/materialRegistry";
 import { hashIndex } from "../../../domain/random";
 import {
   evaluateNuclearPasta,
@@ -270,7 +271,7 @@ export function createNuclearPastaModule(
   gasGeo.setAttribute("position", new THREE.BufferAttribute(gasPos, 3));
   const neutronGas = new THREE.Points(
     gasGeo,
-    new THREE.PointsMaterial({
+    createRadialPsfPointsMaterial({
       color: "#7ec6e6",
       map: assets.coronaTex,
       size: 0.14,

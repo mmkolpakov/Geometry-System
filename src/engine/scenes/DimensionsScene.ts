@@ -4,6 +4,7 @@
  */
 
 import * as THREE from "three";
+import { createRadialPsfPointsMaterial } from "../shaders/materialRegistry";
 import { UI_STRINGS } from "../../content/uiStrings";
 import { syncDimensionsConsequence } from "../../state/liveConsequence";
 import { ASTRO } from "../../domain/constants";
@@ -367,7 +368,7 @@ export class DimensionsScene implements ISceneController {
     mGeo.setAttribute("position", new THREE.BufferAttribute(mPos, 3));
     this.sliceMotes = new THREE.Points(
       mGeo,
-      new THREE.PointsMaterial({
+      createRadialPsfPointsMaterial({
         color: "#8ce2ff",
         map: assets.coronaTex,
         size: 0.09,
@@ -523,7 +524,7 @@ export class DimensionsScene implements ISceneController {
     beltGeo.setAttribute("position", new THREE.BufferAttribute(beltPos, 3));
     this.beltPts = new THREE.Points(
       beltGeo,
-      new THREE.PointsMaterial({
+      createRadialPsfPointsMaterial({
         color: "#8f8578",
         size: 0.022,
         transparent: true,

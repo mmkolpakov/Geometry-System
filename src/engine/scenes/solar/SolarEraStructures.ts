@@ -5,6 +5,7 @@
  */
 
 import * as THREE from "three";
+import { createRadialPsfPointsMaterial } from "../../shaders/materialRegistry";
 import { isEpochObjectActive, solarYearsToCalendarYear } from "../../../domain/epochLifecycle";
 import { SYSTEM_BODIES } from "../../../domain/systems";
 import type { ObservatoryState } from "../../../state/observatoryStore";
@@ -312,7 +313,7 @@ export class SolarEraStructures {
     driveGeo.setAttribute("position", new THREE.BufferAttribute(drivePos, 3));
     const drivesPts = new THREE.Points(
       driveGeo,
-      new THREE.PointsMaterial({
+      createRadialPsfPointsMaterial({
         color: "#6ad8ff",
         map: assets.coronaTex,
         size: 0.055,

@@ -45,6 +45,7 @@ import { ACT_ORDER, parseObservatoryQuery, useObservatoryStore } from "../state/
 import tomokoPortraitSrc from "../ui/hud/TomokoLivePortrait.tsx?raw";
 import tomokoPanelSrc from "../ui/hud/TomokoNarratorPanel.tsx?raw";
 import pocketSrc from "./scenes/PocketUniverseScene.ts?raw";
+import pocketShaderSrc from "./shaders/pocketUniverse.ts?raw";
 import appSrc from "../App.tsx?raw";
 import viteCfgSrc from "../../vite.config.ts?raw";
 import solarEraSrc from "./scenes/solar/SolarEraStructures.ts?raw";
@@ -282,8 +283,8 @@ describe("v33.4.0 Reference Library (1,682 items), Act 03 Colonnade, Act 04 Para
     expect(tomokoPanelSrc).toContain("useTomokoSpeech");
     expect(tomokoPanelSrc).toContain('data-testid="tomoko-voice-button"');
     expect(appSrc).toContain('e.code === "KeyT"');
-    expect(pocketSrc).toContain("vec3 hillFBM(vec2 p)");
-    expect(pocketSrc).toContain("float backLit = safePow");
+    expect(pocketShaderSrc).toContain("vec3 hillFBM(vec2 p)");
+    expect(pocketShaderSrc).toContain("float backLit = safePow");
     expect(viteCfgSrc).toContain('name: "content-i18n"');
     expect(solarEraSrc).toContain("pos: [-0.31, -0.105, 0.23]");
     expect(orbitalModelsSrc).toContain("const spreaderGeo");
@@ -514,7 +515,7 @@ describe("release provenance, CC0 PBR attribution, and adaptive FPS contracts", 
     expect(renderAudioSrc).toContain("def _measure_period");
     expect(renderAudioSrc).toContain("def build_hybrid_ir_pair");
     expect(renderAudioSrc).toContain("def _sosfilt_circular");
-    expect(pocketSrc).toContain("canopyProj");
+    expect(pocketShaderSrc).toContain("canopyProj");
     // v33.31.0: Cross-toolchain JSON SSOT for Act 09 layout & all 10 declarative scene profiles
     expect(pocketSrc).toContain("pocket-647.v1.json");
     expect(pocketPySrc).toContain("pocket-647.v1.json");

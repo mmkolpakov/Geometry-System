@@ -7,6 +7,18 @@
 import * as THREE from "three";
 import { GLSL_NOISE_2D, GLSL_SAFE_MATH } from "./common";
 
+export const GARGANTUA_DEFAULT_DEFINES = {
+  MAX_STEPS: 60,
+  MIN_STEP: "0.020",
+  MAX_STEP: "0.16",
+} as const;
+
+export const GARGANTUA_SOFTWARE_DEFINES = {
+  MAX_STEPS: 46,
+  MIN_STEP: "0.036",
+  MAX_STEP: "0.18",
+} as const;
+
 export const GARGANTUA_RAYMARCH_VERTEX = /* glsl */ `
   varying vec3 vLocalPos;
   varying vec3 vLocalCam;
@@ -242,12 +254,10 @@ export function createGargantuaBlackHole(
   isSoftware = false,
   starEnvMap: THREE.Texture | null = null,
 ): GargantuaHandle {
-  const stepDefine = isSoftware
-    ? "#define MAX_STEPS 46\n#define MIN_STEP 0.036\n#define MAX_STEP 0.18\n"
-    : "#define MAX_STEPS 60\n#define MIN_STEP 0.020\n#define MAX_STEP 0.16\n";
   const mat = new THREE.ShaderMaterial({
     vertexShader: GARGANTUA_RAYMARCH_VERTEX,
-    fragmentShader: stepDefine + GARGANTUA_RAYMARCH_FRAGMENT,
+    fragmentShader: GARGANTUA_RAYMARCH_FRAGMENT,
+    defines: { ...(isSoftware ? GARGANTUA_SOFTWARE_DEFINES : GARGANTUA_DEFAULT_DEFINES) },
     uniforms: {
       uTime: { value: 0 },
       uBetaMax: { value: 0.58 },

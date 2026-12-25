@@ -6,6 +6,7 @@
  */
 
 import * as THREE from "three";
+import { createRadialPsfPointsMaterial } from "./shaders/materialRegistry";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { hashIndex, mulberry32 } from "../domain/random";
 import type { EngineContext } from "./types";
@@ -551,7 +552,7 @@ export function buildDoomsdayFleet(
   driveGeo.computeBoundingSphere();
   const farDrives = new THREE.Points(
     driveGeo,
-    new THREE.PointsMaterial({
+    createRadialPsfPointsMaterial({
       size: driveTex ? 0.050 : 0.038,
       map: driveTex,
       vertexColors: true,

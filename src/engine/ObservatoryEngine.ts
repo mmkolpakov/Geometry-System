@@ -45,6 +45,7 @@ import {
 import { disposeSceneGroup } from "./sceneHelpers";
 import { DISPLAY_GRADE_SHADER } from "./shaders/post";
 import { MILKY_WAY_FRAGMENT, MILKY_WAY_VERTEX } from "./shaders/sky";
+import { syncRadialPsfViewport } from "./shaders/materialRegistry";
 import {
   STAR_CORONA_SHELL_FRAGMENT,
   STAR_CORONA_SHELL_VERTEX,
@@ -69,7 +70,7 @@ const MAX_DPR = 1.5;
 const PASSIVE_LISTENER: AddEventListenerOptions = { passive: true };
 /** removeEventListener only honours `capture`; this matches the passive registrations above. */
 const PASSIVE_REMOVE: EventListenerOptions = { capture: false };
-const APP_VERSION = "36.67.0";
+const APP_VERSION = "36.68.0";
 const MAX_RENDER_PIXELS_HW = 2_600_000;
 const MAX_RENDER_PIXELS_SW = 1_200_000;
 const FRAME_RING_LEN = 60;
@@ -282,6 +283,7 @@ export class ObservatoryEngine {
 
     const dpr = Math.min(window.devicePixelRatio || 1, MAX_DPR);
     this.renderer.setPixelRatio(dpr);
+    syncRadialPsfViewport(this.viewportH, dpr);
     this.renderer.setClearColor(PALETTE.obsidianBg, 1);
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
     this.renderer.toneMapping = THREE.AgXToneMapping;
@@ -1285,6 +1287,7 @@ export class ObservatoryEngine {
         this.renderer.setPixelRatio(dpr);
       }
       this.renderer.setSize(w, h, false);
+      syncRadialPsfViewport(h, dpr);
       if (this.composer) {
         if (dprChanged && !sizeChanged) {
           // EffectComposer.setPixelRatio internally invokes setSize once; avoid double FBO reallocation on DRS steps
@@ -1838,6 +1841,7 @@ export class ObservatoryEngine {
       this.camera.updateProjectionMatrix();
       this.renderer.setPixelRatio(1);
       this.renderer.setSize(outW, outH, false);
+      syncRadialPsfViewport(outH, 1);
       if (this.composer) {
         this.composer.setPixelRatio(1);
         this.composer.setSize(outW, outH);
@@ -1880,6 +1884,7 @@ export class ObservatoryEngine {
         this.camera.updateProjectionMatrix();
         this.renderer.setPixelRatio(restoreDpr);
         this.renderer.setSize(rw, rh, false);
+        syncRadialPsfViewport(rh, restoreDpr);
         if (this.composer) {
           this.composer.setPixelRatio(restoreDpr);
           this.composer.setSize(rw, rh);

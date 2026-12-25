@@ -1,7 +1,7 @@
 {
   "name": "ephemeris-observatory",
   "private": true,
-  "version": "36.67.0",
+  "version": "36.68.0",
   "license": "AGPL-3.0-or-later",
   "author": "Maksim Maksimovich Kolpakov <mkolpakov2002@yandex.ru>",
   "contributors": [
@@ -30,12 +30,13 @@
     "audit:models": "node scripts/score-models.mjs",
     "audit:matrix": "node scripts/audit-matrix.mjs",
     "audit:arch": "node scripts/check-arch-guardrails.mjs",
+    "audit:shaders": "node scripts/audit-shaders.mjs",
     "audit:responsive": "node scripts/audit-responsive-ui.mjs",
     "audit:concert": "python3 scripts/audit_concert_tracks.py --strict",
     "audit:motion": "node scripts/capture-matrix.mjs --motion",
     "capture:matrix": "node scripts/capture-matrix.mjs",
     "test:e2e": "playwright test",
-    "check": "npm run typecheck && npm test && npm run build && npm run validate:assets && npm run audit:concert && npm run test:e2e && npm run audit:arch",
+    "check": "npm run typecheck && npm test && npm run build && npm run validate:assets && npm run audit:concert && npm run test:e2e && npm run audit:arch && npm run audit:shaders",
     "audit:render": "node scripts/render-audit.mjs",
     "audit:audio": "node scripts/render-audit.mjs --audio-only",
     "update:readme-shots": "node scripts/update-readme-screenshots.mjs",
