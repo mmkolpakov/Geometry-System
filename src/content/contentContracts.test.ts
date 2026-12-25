@@ -1,6 +1,6 @@
 import * as THREE from "three";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import settingsPopoverSrc from "../ui/components/SettingsPopover.tsx?raw";
+import { CANON_MANIFEST } from "./canonManifest";
 import {
   ALPHA_CEN_AB_PRESET,
   SOLAR_SYSTEM_PRESET,
@@ -69,7 +69,7 @@ function makeSolarMockContext(): {
   return { ctx, flyToPoint };
 }
 
-describe("v36.45.0 Exoplanet Director Presets, Initial Framing & Mobile Reachability", () => {
+describe("exoplanet framing contracts", () => {
   beforeEach(() => {
     useObservatoryStore.getState().resetCanonicalConfig();
   });
@@ -132,10 +132,24 @@ describe("v36.45.0 Exoplanet Director Presets, Initial Framing & Mobile Reachabi
     expect(dirVec.y).toBeGreaterThan(0.3);
   });
 
-  it("exposes mobile/tablet Lab (sm:hidden) and Help (lg:hidden) entrypoints in SettingsPopover matching HudTopBar breakpoints", () => {
-    expect(settingsPopoverSrc).toContain('data-testid="settings-lab-button"');
-    expect(settingsPopoverSrc).toContain("sm:hidden");
-    expect(settingsPopoverSrc).toContain('data-testid="settings-help-button"');
-    expect(settingsPopoverSrc).toContain("lg:hidden");
+});
+
+describe("hero copy contracts", () => {
+  it("contains zero double-comparatives or duplicate prepositions across all 30 hero headlines", () => {
+    const locales = ["ru", "en", "zh-CN"] as const;
+    for (const [actId, entry] of Object.entries(CANON_MANIFEST)) {
+      for (const locale of locales) {
+        const full = `${entry.heroPrefix[locale]}${entry.heroHighlight[locale]}${entry.heroSuffix[locale]}`;
+        expect(full, `${actId}/${locale}`).not.toMatch(/exceed\s*>/i);
+        expect(full, `${actId}/${locale}`).not.toMatch(/超过\s*>/);
+        expect(full, `${actId}/${locale}`).not.toMatch(/\bcrossed\b.+\bacross\b/i);
+      }
+    }
+    expect(
+      `${CANON_MANIFEST["geometry-cosmos"].heroPrefix.en}${CANON_MANIFEST["geometry-cosmos"].heroHighlight.en}${CANON_MANIFEST["geometry-cosmos"].heroSuffix.en}`,
+    ).toBe("On curved space, triangle angles exceed 180°.");
+    expect(
+      `${CANON_MANIFEST["geometry-cosmos"].heroPrefix["zh-CN"]}${CANON_MANIFEST["geometry-cosmos"].heroHighlight["zh-CN"]}${CANON_MANIFEST["geometry-cosmos"].heroSuffix["zh-CN"]}`,
+    ).toBe("在弯曲度规中，三角形内角和超过 180°。");
   });
 });

@@ -1,7 +1,7 @@
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { basename, sep } from "node:path";
 
-const BASELINE_WAVE_TESTS = 73;
+const BASELINE_WAVE_TESTS = 48;
 const BASELINE_INLINE_LOCALE_RU = 0;
 const read = path => readFileSync(path, "utf8");
 const files = readdirSync("src", { recursive: true, withFileTypes: true })
@@ -17,6 +17,7 @@ function limit(label, count, baseline) {
 }
 
 limit("Wave-numbered tests", files.filter(path => /^v\d+.*\.test\.ts$/.test(basename(path))).length, BASELINE_WAVE_TESTS);
+limit("Non-engine wave tests", files.filter(path => !path.startsWith("src/engine/") && /^v\d+.*\.test\.ts$/.test(basename(path))).length, 0);
 let inline = 0;
 for (const path of files) {
   if (path.startsWith("src/content/locales/") || /\.test\.ts/.test(path)) continue;
