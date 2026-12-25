@@ -132,6 +132,10 @@ export const SYZYGY = [
 // Local z measured toward the viewer from the pyramid centre.
 export const PENDULUM_APPROACH = [[-15, 7, 1.45], [10, 17, 1.22], [-8, 24, 1.14]] as const;
 
+export function isDiscreteSkyRotationJump(prevRotations: number, nextRotations: number): boolean {
+  return Number.isFinite(prevRotations) && Math.abs(nextRotations - prevRotations) > 0.05;
+}
+
 export class SurfaceSkyScene implements ISceneController {
   readonly actId = "surface-sky" as const;
   readonly group = new THREE.Group();
@@ -1045,9 +1049,7 @@ export class SurfaceSkyScene implements ISceneController {
     const simReset = sim.time < this.lastSimTime - 0.4;
     this.lastSimTime = sim.time;
 
-    const skyRotationJumped =
-      Number.isFinite(this.lastSkyRotations) &&
-      Math.abs(sky.elapsedRotations - this.lastSkyRotations) > 0.05;
+    const skyRotationJumped = isDiscreteSkyRotationJump(this.lastSkyRotations, sky.elapsedRotations);
     this.lastSkyRotations = sky.elapsedRotations;
     if (
       !this.surfaceYawInitialized ||

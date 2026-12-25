@@ -10,21 +10,31 @@ import { disposeObjectTree } from "./modelUtils";
 import { writeHopfFibrationSegments } from "../domain/geometry4d";
 import { PLANET_VISUALS } from "./scenes/solar/solarConfig";
 import { DISPLAY_GRADE_SHADER } from "./shaders/post";
+import { getCanvasDockLabels } from "../ui/hud/HudCanvasDock";
+import { parseObservatoryQuery } from "../state/observatoryStore";
+import { hasAutoLiveDeepLinkConflict, triggerActPhenomenon } from "../ui/hud/actPhenomenon";
+import { formatLabToggleLabel } from "../ui/lab/ObservatoryLabModal";
+import { BUILTIN_CLASSROOM_MISSIONS } from "../content/classroomMissions";
+import { ACT_ORDER, type ActId, useObservatoryStore } from "../state/observatoryStore";
+import { MAX_RESIDENT_SCENES, selectEvictableSceneAct } from "./ObservatoryEngine";
+import { TripleSunsScene } from "./scenes/TripleSunsScene";
+import { makeTestContext } from "./sceneTestContext";
+import { RedemptionCCCScene } from "./scenes/RedemptionCCCScene";
+import { shouldEmitSecondarySolarLabel } from "./scenes/solar/SolarLabels";
+import { buildDoomsdayFleet } from "./spacecraftModels";
+import { POCKET647_HORIZON_HAZE_COOL, POCKET647_HORIZON_HAZE_WARM } from "./scenes/PocketUniverseScene";
 
-function ccw(a: { x: number; y: number }, b: { x: number; y: number }, c: { x: number; y: number }): boolean {
+function ccw_0(a: { x: number; y: number }, b: { x: number; y: number }, c: { x: number; y: number }): boolean {
   return (c.y - a.y) * (b.x - a.x) > (b.y - a.y) * (c.x - a.x);
 }
-
-function segmentsIntersect(a: { x: number; y: number }, b: { x: number; y: number }, c: { x: number; y: number }, d: { x: number; y: number }): boolean {
-  return ccw(a, c, d) !== ccw(b, c, d) && ccw(a, b, c) !== ccw(a, b, d);
+function segmentsIntersect_0(a: { x: number; y: number }, b: { x: number; y: number }, c: { x: number; y: number }, d: { x: number; y: number }): boolean {
+  return ccw_0(a, c, d) !== ccw_0(b, c, d) && ccw_0(a, b, c) !== ccw_0(a, b, d);
 }
-
-function heliocentricDistanceAu(id: string, epochYearsSinceJ2000: number): number {
+function heliocentricDistanceAu_0(id: string, epochYearsSinceJ2000: number): number {
   const spec = COMET_SPECS.find((c) => c.id === id)!;
   const p = heliocentricKeplerPositionAu(spec, epochYearsSinceJ2000);
   return Math.hypot(p.x, p.y, p.z);
 }
-
 describe("scene contracts", () => {
   it("disposes shared geometry and material exactly once", () => {
     const group = new THREE.Group();
@@ -37,14 +47,12 @@ describe("scene contracts", () => {
     expect(geometryDispose).toHaveBeenCalledTimes(1);
     expect(materialDispose).toHaveBeenCalledTimes(1);
   });
-
   it("writes an optional Calabi-Yau scratch tuple identically to the returned point", () => {
     const fresh = calabiYauQuinticPoint4D(0.32, 0.74, 2, 4, 0.55, 0.22, 5);
     const out: [number, number, number, number] = [0, 0, 0, 0];
     expect(calabiYauQuinticPoint4D(0.32, 0.74, 2, 4, 0.55, 0.22, 5, out)).toBe(out);
     expect(out).toEqual(fresh);
   });
-
   it("propagates distinct solar ephemerides through the full 400-year span", () => {
     expect(SYSTEM_DURATION.solar).toBeGreaterThanOrEqual(420);
     const s2026 = systemSnapshot("solar", 26.952);
@@ -56,7 +64,6 @@ describe("scene contracts", () => {
     expect(Math.hypot(j2208.x - j2026.x, j2208.y - j2026.y)).toBeGreaterThan(0.5);
     expect(Math.hypot(j2368.x - j2208.x, j2368.y - j2208.y)).toBeGreaterThan(0.5);
   });
-
   it("keeps lunar and Galilean orbits bounded and applies nodal precession", () => {
     for (const year of [26.952, 208.5, 368.5]) {
       const moon = earthMoonPositionAu(year);
@@ -76,15 +83,13 @@ describe("scene contracts", () => {
     const d1 = majorMoonUnitDirectionEcl(triton, periodsYr);
     expect(Math.hypot(d1.x - d0.x, d1.y - d0.y, d1.z - d0.z)).toBeGreaterThan(0.08);
   });
-
   it("calibrates the three tracked comet perihelia", () => {
-    expect(heliocentricDistanceAu("halley", 2026.95 - 2000)).toBeGreaterThan(30);
-    expect(heliocentricDistanceAu("halley", 2061.43 - 2000)).toBeLessThan(0.7);
-    expect(heliocentricDistanceAu("tsuchinshan", 2024.74 - 2000)).toBeLessThan(0.6);
-    expect(heliocentricDistanceAu("tsuchinshan", 2026.95 - 2000)).toBeGreaterThan(5);
-    expect(heliocentricDistanceAu("encke", 2027.11 - 2000)).toBeLessThan(0.6);
+    expect(heliocentricDistanceAu_0("halley", 2026.95 - 2000)).toBeGreaterThan(30);
+    expect(heliocentricDistanceAu_0("halley", 2061.43 - 2000)).toBeLessThan(0.7);
+    expect(heliocentricDistanceAu_0("tsuchinshan", 2024.74 - 2000)).toBeLessThan(0.6);
+    expect(heliocentricDistanceAu_0("tsuchinshan", 2026.95 - 2000)).toBeGreaterThan(5);
+    expect(heliocentricDistanceAu_0("encke", 2027.11 - 2000)).toBeLessThan(0.6);
   });
-
   it("keeps canonical asset, camera, display-grade, saga atlas, and bloom contracts", () => {
     expect(PLANET_VISUALS.earth.texFile).toBe("earth.webp");
     expect(getActCameraPreset("droplet-qcd").near ?? 0).toBeGreaterThanOrEqual(0.12);
@@ -95,7 +100,7 @@ describe("scene contracts", () => {
     let crossings = 0;
     for (let i = 0; i < SAGA_SPATIAL_NODES.length - 1; i++) {
       for (let j = i + 2; j < SAGA_SPATIAL_NODES.length - 1; j++) {
-        if (segmentsIntersect(SAGA_SPATIAL_NODES[i], SAGA_SPATIAL_NODES[i + 1], SAGA_SPATIAL_NODES[j], SAGA_SPATIAL_NODES[j + 1])) crossings++;
+        if (segmentsIntersect_0(SAGA_SPATIAL_NODES[i], SAGA_SPATIAL_NODES[i + 1], SAGA_SPATIAL_NODES[j], SAGA_SPATIAL_NODES[j + 1])) crossings++;
       }
     }
     expect(crossings).toBe(0);
@@ -107,7 +112,6 @@ describe("scene contracts", () => {
     expect(env.bloomThreshold ?? 0).toBeGreaterThanOrEqual(1.4);
     expect(env.bloomStrength ?? 1).toBeLessThanOrEqual(0.24);
   });
-
   it("keeps Hopf fibration segments bounded and smooth under arbitrary rotations", () => {
     const lat = 4, per = 8, steps = 96;
     const out = new Float32Array(lat * per * steps * 2 * 3);
@@ -135,21 +139,6 @@ describe("scene contracts", () => {
     }
   });
 });
-
-import { getCanvasDockLabels } from "../ui/hud/HudCanvasDock";
-import { parseObservatoryQuery } from "../state/observatoryStore";
-import { hasAutoLiveDeepLinkConflict, triggerActPhenomenon } from "../ui/hud/actPhenomenon";
-import { formatLabToggleLabel } from "../ui/lab/ObservatoryLabModal";
-import { BUILTIN_CLASSROOM_MISSIONS } from "../content/classroomMissions";
-import { ACT_ORDER, type ActId, useObservatoryStore } from "../state/observatoryStore";
-import { MAX_RESIDENT_SCENES, selectEvictableSceneAct } from "./ObservatoryEngine";
-import { TripleSunsScene } from "./scenes/TripleSunsScene";
-import { makeTestContext } from "./sceneTestContext";
-import { RedemptionCCCScene } from "./scenes/RedemptionCCCScene";
-import { shouldEmitSecondarySolarLabel } from "./scenes/solar/SolarLabels";
-import { buildDoomsdayFleet } from "./spacecraftModels";
-import { POCKET647_HORIZON_HAZE_COOL, POCKET647_HORIZON_HAZE_WARM } from "./scenes/PocketUniverseScene";
-
 describe("scene contracts and lifecycle", () => {
   it("keeps localized transport labels visible and distinct", () => {
     for (const locale of ["ru", "en", "zh-CN"] as const) {
@@ -162,7 +151,6 @@ describe("scene contracts and lifecycle", () => {
     expect(getCanvasDockLabels("en").clean).toBe("Clean");
     expect(getCanvasDockLabels("zh-CN").clean).toBe("纯净");
   });
-
   it("maps and filters every Saga Atlas act without duplicate spatial codes", () => {
     expect(SAGA_SPATIAL_NODES).toHaveLength(OBSERVATORY_ACTS.length);
     const actIds = new Set(OBSERVATORY_ACTS.map((a) => a.id));
@@ -183,7 +171,6 @@ describe("scene contracts and lifecycle", () => {
     expect(filterSagaActs("647", "zh-CN").map((a) => a.id)).toEqual(["pocket-universe"]);
     expect(filterSagaActs("nonexistent-xyz-999", "ru")).toHaveLength(0);
   });
-
   it("isolates explicit deep-link modes and localized lab toggles", () => {
     const hyp = parseObservatoryQuery("?act=geometry-cosmos&k=-1");
     expect(hyp.curvatureK).toBe(-1); expect(hyp.warpMode).toBe(false); expect(hyp.gwRipples).toBe(false);
@@ -200,7 +187,6 @@ describe("scene contracts and lifecycle", () => {
     expect(formatLabToggleLabel(true, "en")).toBe("ON"); expect(formatLabToggleLabel(false, "en")).toBe("OFF");
     expect(parseObservatoryQuery("?act=dark-forest&radio=2210").radioYear).toBe(2210);
   });
-
   it("keeps mission audience labels free of duplicated duration text", () => {
     for (const mission of BUILTIN_CLASSROOM_MISSIONS) {
       expect(mission.audience["zh-CN"]).not.toMatch(/\d+\s*分钟/);
@@ -208,7 +194,6 @@ describe("scene contracts and lifecycle", () => {
       expect(mission.audience.en).not.toMatch(/\d+\s*min/i);
     }
   });
-
   it("evicts only eligible least-recently-used scenes", () => {
     const resident: ActId[] = ["red-coast", "three-suns", "surface-sky", "droplet-qcd", "dark-forest"];
     const ticks = new Map<ActId, number>(resident.map((id, idx) => [id, idx + 1]));
@@ -222,7 +207,6 @@ describe("scene contracts and lifecycle", () => {
     for (const act of ACT_ORDER) { live.add(act); liveTicks.set(act, ++clock); evict(act); const next = ACT_ORDER[(ACT_ORDER.indexOf(act) + 1) % ACT_ORDER.length]; live.add(next); liveTicks.set(next, ++clock); evict(act); expect(live.size).toBeLessThanOrEqual(MAX_RESIDENT_SCENES); expect(live.has(act)).toBe(true); expect(live.has(next)).toBe(true); }
     expect(evicted).toBeGreaterThanOrEqual(5); expect(live.has("red-coast")).toBe(true); expect(live.has("dark-forest")).toBe(true);
   });
-
   it("hides coincident spectral ghosts and restores separated echoes", () => {
     const ctx = makeTestContext();
     (ctx.assets as unknown as { terrainPBR: { map: THREE.Texture } }).terrainPBR = { map: new THREE.Texture() };
@@ -237,7 +221,6 @@ describe("scene contracts and lifecycle", () => {
     for (const mesh of meshes) expect(mesh.visible).toBe(true);
     scene.dispose(ctx);
   });
-
   it("lands Act 10 CCC while preserving an explicit Calabi-Yau deep link", () => {
     const parsed = parseObservatoryQuery("?act=redemption-time&redemption=calabi-yau");
     expect(parsed.act10View).toBe("calabi-yau"); expect(hasAutoLiveDeepLinkConflict("redemption-time", "?redemption=calabi-yau")).toBe(true);
@@ -248,12 +231,16 @@ describe("scene contracts and lifecycle", () => {
       const group = (scene as unknown as { cyGroup: { visible: boolean; children: unknown[] } }).cyGroup;
       expect(group.visible).toBe(true); expect(group.children.length).toBeGreaterThan(0); expect(scene.getDiagnostics(state).metrics.cyPatchCount).toBe(25);
       useObservatoryStore.setState({ ...before, act: "redemption-time", act10View: "calabi-yau" });
+      Object.defineProperty(globalThis, "window", { configurable: true, value: { location: { search: "" }, matchMedia: () => ({ matches: false }) } });
+      triggerActPhenomenon("redemption-time", { physics: { reset: () => undefined } as never, allowCameraMove: false });
+      expect(useObservatoryStore.getState().act10View).toBe("ccc-aeons");
+      expect(useObservatoryStore.getState().cccProgress).toBe(0.68);
+      useObservatoryStore.setState({ ...before, act: "redemption-time", act10View: "calabi-yau" });
       Object.defineProperty(globalThis, "window", { configurable: true, value: { location: { search: "?redemption=calabi-yau" }, matchMedia: () => ({ matches: false }) } });
       triggerActPhenomenon("redemption-time", { physics: { reset: () => undefined } as never, allowCameraMove: false });
       expect(useObservatoryStore.getState().act10View).toBe("calabi-yau");
     } finally { scene.dispose(ctx); useObservatoryStore.setState(before, true); delete (globalThis as { window?: unknown }).window; }
   });
-
   it("preserves horizon, label, and fleet material contracts", () => {
     expect(POCKET647_HORIZON_HAZE_WARM).toHaveLength(3); expect(POCKET647_HORIZON_HAZE_COOL).toHaveLength(3);
     for (const c of [...POCKET647_HORIZON_HAZE_WARM, ...POCKET647_HORIZON_HAZE_COOL]) { expect(Number.isFinite(c)).toBe(true); expect(c).toBeGreaterThanOrEqual(0); expect(c).toBeLessThanOrEqual(1); }
