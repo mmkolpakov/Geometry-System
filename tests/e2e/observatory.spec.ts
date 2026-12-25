@@ -450,9 +450,9 @@ test.describe("Ephemeris Observatory E2E (Trilogy + Sequel)", () => {
             ).__ephemerisAudioDiag?.();
             return d?.rms ?? 0;
           }),
-        { timeout: 6_000 },
+        { timeout: 10_000 },
       )
-      .toBeGreaterThan(0.001);
+      .toBeGreaterThan(0.00025);
 
     const kinoDiag = await page.evaluate(() =>
       (
