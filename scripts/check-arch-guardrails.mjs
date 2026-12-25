@@ -1,0 +1,43 @@
+import { existsSync, readFileSync, readdirSync } from "node:fs";
+import { basename, sep } from "node:path";
+
+const BASELINE_WAVE_TESTS = 73;
+const BASELINE_INLINE_LOCALE_RU = 78;
+const read = path => readFileSync(path, "utf8");
+const files = readdirSync("src", { recursive: true, withFileTypes: true })
+  .filter(entry => entry.isFile())
+  .map(entry => `${entry.parentPath}/${entry.name}`.split(sep).join("/"));
+
+function limit(label, count, baseline) {
+  console.log(`${label}: ${count} / ${baseline}`);
+  if (count > baseline) {
+    console.error(`FAIL: ${label} exceeds the architectural ceiling by ${count - baseline}`);
+    process.exitCode = 1;
+  }
+}
+
+limit("Wave-numbered tests", files.filter(path => /^v\d+.*\.test\.ts$/.test(basename(path))).length, BASELINE_WAVE_TESTS);
+let inline = 0;
+for (const path of files) {
+  if (path.startsWith("src/content/locales/") || /\.test\.ts/.test(path)) continue;
+  inline += read(path).match(/\blocale\s*===\s*["']ru["']/g)?.length ?? 0;
+}
+limit("Inline locale === ru", inline, BASELINE_INLINE_LOCALE_RU);
+
+for (const name of ["scores", "voices", "samples", "waves"]) {
+  const path = `src/engine/audio/${name}.ts`;
+  if (existsSync(path)) limit(`Retired module ${path}`, 1, 0);
+}
+const audio = read("src/engine/cosmicAudio.ts");
+limit("cosmicAudio.ts lines", audio.split("\n").length - Number(audio.endsWith("\n")), 650);
+
+const renderer = read("scripts/render_concert_tracks.py");
+for (const [name, text] of [["CREDITS.txt", read("public/audio/CREDITS.txt")], ["render_concert_tracks.py", renderer]]) {
+  limit(`OpenAIR in ${name}`, text.match(/OpenAIR/gi)?.length ?? 0, 0);
+}
+// Check call sites, not historical manifest fixtures or permitted ensemble beds.
+const soloist = /(?:^|_)(?:solo\w*|violin|cello|flute|oboe|clarinet|bassoon|contrabassoon|cor_anglais|english_horn|erhu|trumpet|piccolo|harp)(?:_|$)/i;
+const calls = /\brender_note\s*\(\s*bank\s*\[\s*["'](\w+)["']|\bload_(\w+)\s*\(\s*(?:["'](\w+)["'])?/g;
+const banned = [...renderer.matchAll(calls)].filter(match => match.slice(1).some(key => key && soloist.test(key)));
+for (const match of banned) console.error(`render_concert_tracks.py: ${match[0]}`);
+limit("SSO soloist calls", banned.length, 0);

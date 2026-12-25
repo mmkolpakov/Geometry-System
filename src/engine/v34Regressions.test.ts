@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
 import audioSrc from "./cosmicAudio.ts?raw";
-import voicesSrc from "./audio/voices.ts?raw";
 import heroesSrc from "../../tools/blender/build_v16_heroes.py?raw";
 import surfaceSrc from "./scenes/SurfaceSkyScene.ts?raw";
 import darkForestSrc from "./scenes/DarkForestScene.ts?raw";
@@ -16,7 +15,7 @@ describe("v34.0.0 Concert Audio Hardening, 20-GLB 100/100 Parity, Book Canon & S
     expect(audioSrc).toContain("cancelAndHoldParam");
     expect(audioSrc).not.toContain("setValueCurveAtTime");
     expect(audioSrc).toContain("this.audioCtx.suspend()");
-    expect(voicesSrc).toContain('shaper.oversample = "2x"');
+    expect(audioSrc).toContain('shaper.oversample = "2x"');
   });
 
   it("enforces backface culling, live centrifuge rotor node & zero dead warship builders in Blender heroes", () => {

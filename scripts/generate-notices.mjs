@@ -39,7 +39,7 @@ if (existsSync("public/draco/draco_decoder.wasm")) {
 }
 if (existsSync("public/audio/tracks")) {
   result +=
-    "\n\n# Concert-Hall Audio Mastering Samples (public/audio/tracks/*.mp3)\n\n" +
+    "\n\n# Concert-Hall Audio Mastering Samples (public/audio/tracks/*.ogg)\n\n" +
     "1. Salamander Grand Piano V3 (Yamaha C5 Concert Grand)\n" +
     "   Author: Alexander Holm | Source: https://github.com/sfzinstruments/SalamanderGrandPiano\n" +
     "   License: Creative Commons Attribution 3.0 Unported (CC-BY 3.0).\n\n" +

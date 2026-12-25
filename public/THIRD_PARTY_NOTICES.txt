@@ -1184,7 +1184,7 @@ Copyright 2016 The Draco Authors. Licensed under the Apache License, Version 2.0
 https://github.com/google/draco
 
 
-# Concert-Hall Audio Mastering Samples (public/audio/tracks/*.mp3)
+# Concert-Hall Audio Mastering Samples (public/audio/tracks/*.ogg)
 
 1. Salamander Grand Piano V3 (Yamaha C5 Concert Grand)
    Author: Alexander Holm | Source: https://github.com/sfzinstruments/SalamanderGrandPiano
