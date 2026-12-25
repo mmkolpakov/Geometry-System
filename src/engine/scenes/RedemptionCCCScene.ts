@@ -36,6 +36,11 @@ const PATCH_COUNT = CY_N * CY_N; // All 25 Fermat quintic coordinate sheets
 const PATCH_VERTS = (CY_U_STEPS + 1) * (CY_V_STEPS + 1);
 const SURF_VERT_COUNT = PATCH_COUNT * PATCH_VERTS;
 
+const CCC_RING_DEFAULT_A = new THREE.Color(PALETTE.amberBright);
+const CCC_RING_DEFAULT_B = new THREE.Color(PALETTE.cyan);
+const CCC_RING_REBIRTH_GOLD = new THREE.Color("#f4cb7e");
+const CCC_RING_HEATDEATH_COLD = new THREE.Color("#5d84a8");
+
 const PLANET_BLUE_VERTEX = /* glsl */ `
   varying vec3 vLocalPos;
   varying vec3 vWorldPos;
@@ -698,7 +703,11 @@ export class RedemptionCCCScene implements ISceneController {
     this.cosmicWebPoints.rotation.y = this.cosmicWebAngle;
     this.cosmicWebMat.uniforms.uTime.value = elapsed;
     this.cosmicWebMat.uniforms.uProgress.value = progress;
-    this.cosmicWebMat.uniforms.uOpacity.value = view === "compactification" ? 0.22 : 0.36;
+    const pocketFate = state.testMode ? "pending" : state.cosmicMemory.pocketMassFate;
+    const baseWebOpacity = view === "compactification" ? 0.22 : 0.36;
+    const fateWebScale =
+      pocketFate === "closed-rebirth" ? 1.18 : pocketFate === "open-heatdeath" ? 0.68 : 1.0;
+    this.cosmicWebMat.uniforms.uOpacity.value = baseWebOpacity * fateWebScale;
 
     // Grounded Planet Blue (DX3906) sanctuary orb (hidden in compactification & CCC hourglass modes)
     this.planetBlueGroup.visible = view === "calabi-yau";
@@ -729,8 +738,15 @@ export class RedemptionCCCScene implements ISceneController {
       for (let h = 0; h < this.cccHawkingRings.length; h++) {
         const pulse = (state.cccProgress * 1.4 + h * 0.28 + elapsed * 0.12) % 1;
         this.cccHawkingRings[h].scale.setScalar(0.35 + pulse * 1.15);
-        (this.cccHawkingRings[h].material as THREE.MeshBasicMaterial).opacity =
-          0.76 * Math.sin(pulse * Math.PI);
+        const rMat = this.cccHawkingRings[h].material as THREE.MeshBasicMaterial;
+        rMat.opacity = 0.76 * Math.sin(pulse * Math.PI);
+        if (pocketFate === "closed-rebirth") {
+          rMat.color.copy(CCC_RING_REBIRTH_GOLD);
+        } else if (pocketFate === "open-heatdeath") {
+          rMat.color.copy(CCC_RING_HEATDEATH_COLD);
+        } else {
+          rMat.color.copy(h === 1 ? CCC_RING_DEFAULT_B : CCC_RING_DEFAULT_A);
+        }
       }
       const pPast = ctx.projectToScreen(this.tmpPosA.set(0, -2.05, 0));
       labelsOut.push({
@@ -826,6 +842,7 @@ export class RedemptionCCCScene implements ISceneController {
         cccProgress: Number(state.cccProgress.toFixed(3)),
         calabiYauAlpha: Number(state.calabiYauAlpha.toFixed(3)),
         planetBlueRadius: Number(pbRadius.toFixed(3)),
+        memoryPocketFate: state.testMode ? "pending" : state.cosmicMemory.pocketMassFate,
       },
       invariants: [
         {

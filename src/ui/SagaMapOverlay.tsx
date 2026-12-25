@@ -188,8 +188,18 @@ export function SagaMapOverlay() {
   const activeModal = useObservatoryStore((s) => s.activeModal);
   const locale = useObservatoryStore((s) => s.locale);
   const currentAct = useObservatoryStore((s) => s.act);
+  const testMode = useObservatoryStore((s) => s.testMode);
+  const cosmicMemory = useObservatoryStore((s) => s.cosmicMemory);
+  const resetCosmicMemory = useObservatoryStore((s) => s.resetCosmicMemory);
   const closeModal = useObservatoryStore((s) => s.closeModal);
   const setAct = useObservatoryStore((s) => s.setAct);
+  const scarCount = testMode
+    ? 0
+    : Number(cosmicMemory.redCoastTransmitted) +
+      Number(cosmicMemory.dropletFleetSilenced) +
+      Number(cosmicMemory.photoidStarShattered) +
+      Number(cosmicMemory.foilCollapseWitnessed) +
+      Number(cosmicMemory.pocketMassFate !== "pending");
 
   const [query, setQuery] = useState("");
   const [focusedActId, setFocusedActId] = useState<ActId>(currentAct);
@@ -311,6 +321,25 @@ export function SagaMapOverlay() {
                     ? "星历图谱"
                     : "Galaxy map"}
               </h2>
+              {scarCount > 0 ? (
+                <div className="mt-1.5 flex items-center gap-2 font-mono-tabular text-[11px] text-[#d7b579]/90">
+                  <span>
+                    {locale === "ru"
+                      ? `Память неба: ${scarCount}/5`
+                      : locale === "zh-CN"
+                        ? `星空记忆：${scarCount}/5`
+                        : `Sky record: ${scarCount}/5`}
+                  </span>
+                  <button
+                    type="button"
+                    data-testid="reset-cosmic-memory-btn"
+                    onClick={resetCosmicMemory}
+                    className="rounded border border-[#e8cfa0]/25 px-1.5 py-0.5 text-[10.5px] text-[#ede2cc] transition hover:border-[#f2ddb2]/70 hover:bg-[#e8cfa0]/12"
+                  >
+                    {locale === "ru" ? "Сбросить" : locale === "zh-CN" ? "重置" : "Reset"}
+                  </button>
+                </div>
+              ) : null}
             </div>
             <div className="md:hidden">
               <CloseButton onClick={closeModal} label={ui.close} />

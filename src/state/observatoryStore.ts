@@ -148,6 +148,22 @@ export const ACT_ORDER = [
   "redemption-time",
 ] as const;
 
+export interface CosmicMemory {
+  redCoastTransmitted: boolean;
+  dropletFleetSilenced: boolean;
+  photoidStarShattered: boolean;
+  foilCollapseWitnessed: boolean;
+  pocketMassFate: "pending" | "closed-rebirth" | "open-heatdeath";
+}
+
+export const DEFAULT_COSMIC_MEMORY: CosmicMemory = {
+  redCoastTransmitted: false,
+  dropletFleetSilenced: false,
+  photoidStarShattered: false,
+  foilCollapseWitnessed: false,
+  pocketMassFate: "pending",
+};
+
 export type SolarFramePreset = "inner" | "earth" | "outer" | "full";
 export type SurfaceAimTarget = "ziggurat" | "colonnade" | "sun-0" | "sun-1" | "sun-2";
 
@@ -307,6 +323,7 @@ export interface ObservatoryState {
   tourOpen: boolean;
   tourStep: number;
   actActionDone: Partial<Record<ActId, boolean>>;
+  cosmicMemory: CosmicMemory;
   directorPresetId: string | null;
   directorPresetCounter: number;
   eraCardCounter: number;
@@ -444,6 +461,8 @@ export interface ObservatoryState {
   toggleTomoko: () => void;
   setTomokoOpen: (open: boolean) => void;
   markActActionDone: (act: ActId) => void;
+  recordCosmicMemory: (partial: Partial<CosmicMemory>) => void;
+  resetCosmicMemory: () => void;
   requestDirectorPreset: (presetId: string) => void;
   triggerEraCard: () => void;
   startTour: () => void;
@@ -810,6 +829,7 @@ export const useObservatoryStore = create<ObservatoryState>((set, get) => ({
   tourOpen: false,
   tourStep: 0,
   actActionDone: {},
+  cosmicMemory: { ...DEFAULT_COSMIC_MEMORY },
   directorPresetId: null,
   directorPresetCounter: 0,
   eraCardCounter: 0,
@@ -1083,6 +1103,7 @@ export const useObservatoryStore = create<ObservatoryState>((set, get) => ({
       customTripleSystem: null,
       customMissions: [],
       customSceneProfiles: {},
+      cosmicMemory: { ...DEFAULT_COSMIC_MEMORY },
       activeStarSystemId: DEFAULT_STAR_SYSTEM_ID,
       customStarSystem: null,
       selectedSolarBody: "earth",
@@ -1167,6 +1188,22 @@ export const useObservatoryStore = create<ObservatoryState>((set, get) => ({
     set((s) => ({
       actActionDone: { ...s.actActionDone, [act]: true },
     })),
+  recordCosmicMemory: (partial) =>
+    set((s) => {
+      if (s.testMode) return s;
+      const cur = s.cosmicMemory;
+      let changed = false;
+      for (const k of Object.keys(partial) as Array<keyof CosmicMemory>) {
+        if (partial[k] !== undefined && cur[k] !== partial[k]) {
+          changed = true;
+          break;
+        }
+      }
+      if (!changed) return s;
+      return { cosmicMemory: { ...cur, ...partial } };
+    }),
+  resetCosmicMemory: () =>
+    set({ cosmicMemory: { ...DEFAULT_COSMIC_MEMORY } }),
   requestDirectorPreset: (presetId) =>
     set((s) => ({
       directorPresetId: presetId,

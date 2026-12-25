@@ -1,5 +1,5 @@
 import type { PulseSoundKind } from "../engine/cosmicAudio";
-import type { ActId, Locale } from "./observatoryStore";
+import { useObservatoryStore, type ActId, type Locale } from "./observatoryStore";
 
 export type ConsequenceSeverity = "calm" | "escalating" | "critical" | "memorial";
 
@@ -17,6 +17,7 @@ type Listener = () => void;
 
 let currentSnapshot: LiveConsequenceSnapshot | null = null;
 let nextEventId = 1;
+let lastPhotoidCueStage = "";
 const listeners = new Set<Listener>();
 
 function emit(): void {
@@ -64,6 +65,9 @@ export function publishLiveConsequence(
 }
 
 export function clearLiveConsequence(onlyAct?: ActId): void {
+  if (!onlyAct || onlyAct === "photoid-time") {
+    lastPhotoidCueStage = "";
+  }
   if (currentSnapshot === null) return;
   if (onlyAct && currentSnapshot.act !== onlyAct) return;
   currentSnapshot = null;
@@ -73,6 +77,7 @@ export function clearLiveConsequence(onlyAct?: ActId): void {
 export function resetLiveConsequenceForTests(): void {
   currentSnapshot = null;
   nextEventId = 1;
+  lastPhotoidCueStage = "";
   emit();
 }
 
@@ -96,6 +101,8 @@ export function syncRedCoastConsequence(
   else phaseKey = "red-coast:proxima-reply";
 
   if (isCurrentConsequencePhase("red-coast", phaseKey)) return;
+
+  useObservatoryStore.getState().recordCosmicMemory({ redCoastTransmitted: true });
 
   if (phaseKey === "red-coast:moon") {
     publishLiveConsequence({
@@ -268,6 +275,7 @@ export function syncDropletConsequence(
         "zh-CN": "「自然选择」号与「蓝色空间」号逃向深空",
       },
     });
+    useObservatoryStore.getState().recordCosmicMemory({ dropletFleetSilenced: true });
   }
 }
 
@@ -298,6 +306,7 @@ export function syncPhotoidConsequence(
   if (isCurrentConsequencePhase("photoid-time", phaseKey)) return;
 
   if (stage === "approach") {
+    lastPhotoidCueStage = `${tier}:${stage}`;
     publishLiveConsequence({
       act: "photoid-time",
       phaseKey,
@@ -336,11 +345,14 @@ export function syncPhotoidConsequence(
       },
     });
   } else if (stage === "rupture") {
+    const cueStageKey = `${tier}:${stage}`;
+    const shouldFireCue = lastPhotoidCueStage !== cueStageKey;
+    lastPhotoidCueStage = cueStageKey;
     publishLiveConsequence({
       act: "photoid-time",
       phaseKey,
       severity: canUnbindSun ? "critical" : "calm",
-      audioCue: canUnbindSun ? "braaam" : "chirp",
+      ...(shouldFireCue ? { audioCue: canUnbindSun ? "braaam" : "chirp" } : {}),
       headline: {
         ru: canUnbindSun
           ? `Разрыв ядра · ${ratioLabel} > U☉`
@@ -364,7 +376,11 @@ export function syncPhotoidConsequence(
           : "将速度提升至 14 个 9 以越过恒星瓦解阈值",
       },
     });
+    if (canUnbindSun) {
+      useObservatoryStore.getState().recordCosmicMemory({ photoidStarShattered: true });
+    }
   } else {
+    lastPhotoidCueStage = `${tier}:${stage}`;
     publishLiveConsequence({
       act: "photoid-time",
       phaseKey,
@@ -462,6 +478,7 @@ export function syncDimensionsConsequence(
         "zh-CN": "波前之内不再存在第三空间坐标",
       },
     });
+    useObservatoryStore.getState().recordCosmicMemory({ foilCollapseWitnessed: true });
   }
 }
 
@@ -479,6 +496,10 @@ export function syncPocketConsequence(
   const om = effectiveOmegaM.toFixed(2);
   const phaseKey = recollapsePreserved ? `pocket:closed:${om}` : `pocket:open:${om}`;
   if (isCurrentConsequencePhase("pocket-universe", phaseKey)) return;
+
+  useObservatoryStore.getState().recordCosmicMemory({
+    pocketMassFate: recollapsePreserved ? "closed-rebirth" : "open-heatdeath",
+  });
   if (recollapsePreserved) {
     publishLiveConsequence({
       act: "pocket-universe",

@@ -58,6 +58,8 @@ export class DarkForestScene implements ISceneController {
   private spellBeamLine: THREE.Line;
   private spellBeamPosAttr: THREE.BufferAttribute;
   private spellPulseSprite: THREE.Sprite;
+  private proximaEchoRing: THREE.Mesh;
+  private proximaEchoMat: THREE.MeshBasicMaterial;
   private tmpPos = new THREE.Vector3();
 
   constructor(ctx: EngineContext) {
@@ -207,6 +209,23 @@ export class DarkForestScene implements ISceneController {
     this.bh21BeaconGroup.add(bhCore, bhRing, bhRay, bhStem, bhFoot);
     this.bh21BeaconGroup.visible = false;
     this.group.add(this.bh21BeaconGroup);
+
+    // Persistent Cosmic Memory (v36.39.0): subtle warm-amber Return Echo around Proxima Centauri once Red Coast transmits
+    this.proximaEchoMat = new THREE.MeshBasicMaterial({
+      color: "#f2c672",
+      transparent: true,
+      opacity: 0.34,
+      side: THREE.DoubleSide,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+    });
+    this.proximaEchoRing = new THREE.Mesh(
+      new THREE.RingGeometry(0.95, 1.32, 48),
+      this.proximaEchoMat,
+    );
+    this.proximaEchoRing.rotation.x = -Math.PI / 2;
+    this.proximaEchoRing.visible = false;
+    this.group.add(this.proximaEchoRing);
 
     // Book III DX3906 (Planet Blue / Cheng Xin's star at 286.5 ly) outer-shell directional beacon in clean upper-right quadrant
     const dxRa = THREE.MathUtils.degToRad(68);
@@ -574,7 +593,8 @@ export class DarkForestScene implements ISceneController {
       this.spellPulseSprite.visible = false;
     }
 
-    if (spellTarget && state.radioYear >= 2114) {
+    const photoidScarActive = !state.testMode && state.cosmicMemory.photoidStarShattered;
+    if (spellTarget && (state.radioYear >= 2114 || photoidScarActive)) {
       this.spellRemnantGroup.visible = true;
       this.spellRemnantGroup.position.copy(spellTarget.position);
       this.spellRemnantGroup.rotation.z += dt * 0.48;
@@ -586,6 +606,18 @@ export class DarkForestScene implements ISceneController {
       }
     } else {
       this.spellRemnantGroup.visible = false;
+    }
+
+    const proximaMarker =
+      this.landmarkMarkers.get("proxima-cen") ?? this.landmarkMarkers.get("alpha-cen-a");
+    const redCoastEchoActive =
+      !state.testMode && state.cosmicMemory.redCoastTransmitted && Boolean(proximaMarker);
+    this.proximaEchoRing.visible = redCoastEchoActive;
+    if (redCoastEchoActive && proximaMarker) {
+      this.proximaEchoRing.position.copy(proximaMarker.position);
+      const echoPulse = 0.5 + 0.5 * Math.sin(_elapsed * 1.35);
+      this.proximaEchoRing.scale.setScalar(0.88 + echoPulse * 0.42);
+      this.proximaEchoMat.opacity = 0.22 + echoPulse * 0.30;
     }
 
     this.bh21BeaconGroup.visible = state.depth !== "L1";
@@ -670,6 +702,8 @@ export class DarkForestScene implements ISceneController {
         gaiaStarCount,
         radioYear: state.radioYear,
         selectedLandmarkId: state.selectedLandmarkId,
+        memoryRedCoastEcho: this.proximaEchoRing.visible,
+        memoryPhotoidScar: !state.testMode && state.cosmicMemory.photoidStarShattered,
       },
       invariants: [
         {
