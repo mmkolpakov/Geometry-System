@@ -541,7 +541,7 @@ export class SolarEraStructures {
 
     this.targets.set("bunker-jupiter", {
       object: this.bunkerJupiterRoot,
-      flyDist: (physical) => (physical ? 0.055 : 0.62),
+      flyDist: (physical) => (physical ? 0.085 : 0.95),
       bias: "bunker",
     });
     this.targets.set("halo-city", {

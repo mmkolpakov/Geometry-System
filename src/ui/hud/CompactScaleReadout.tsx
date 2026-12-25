@@ -1,6 +1,11 @@
 import { useShallow } from "zustand/react/shallow";
 import { UI_STRINGS } from "../../content/uiStrings";
 import {
+  getStarSystemPreset,
+  SOLAR_SYSTEM_PRESET,
+  type StarSystemPresetV1,
+} from "../../data/starSystems";
+import {
   formatEarthDuration,
   presetDaysPerSimUnit,
   presetModelAuPerUnit,
@@ -28,12 +33,52 @@ function formatExp(value: number, digits: number, locale: string): string {
   return locale === "ru" ? text.replace(".", ",") : text;
 }
 
+function formatAuEdge(au: number, locale: string): string {
+  const digits = au < 0.2 ? 2 : au < 10 ? 1 : 0;
+  return formatNum(au, digits, locale);
+}
+
+/**
+ * Formats the live orbital span in AU for whichever StarSystemV1 preset is active in Act 01
+ * (Solar System overview 0.4–170 AU / physical 0.4–30 AU; TRAPPIST-1 0.01–0.06 AU; custom presets dynamic).
+ */
+export function formatStarSystemSpanAu(
+  preset: StarSystemPresetV1,
+  solarPhysicalScale: boolean,
+  locale: string,
+  auUnit: string,
+): string {
+  if (preset.id === SOLAR_SYSTEM_PRESET.id) {
+    return solarPhysicalScale
+      ? `${formatNum(0.4, 1, locale)}–30 ${auUnit}`
+      : `${formatNum(0.4, 1, locale)}–170 ${auUnit}`;
+  }
+  let minAu = Number.POSITIVE_INFINITY;
+  let maxAu = 0;
+  for (const p of preset.planets) {
+    const a = p.semimajorAu;
+    if (Number.isFinite(a) && a > 0) {
+      if (a < minAu) minAu = a;
+      if (a > maxAu) maxAu = a;
+    }
+  }
+  if (!Number.isFinite(minAu) || maxAu <= 0) {
+    return `${formatNum(0.1, 1, locale)}–1 ${auUnit}`;
+  }
+  if (Math.abs(maxAu - minAu) < 1e-4) {
+    return `${formatAuEdge(maxAu, locale)} ${auUnit}`;
+  }
+  return `${formatAuEdge(minAu, locale)}–${formatAuEdge(maxAu, locale)} ${auUnit}`;
+}
+
 /** Isolated 41Hz scale telemetry badge preventing React selector identity thrashing. */
 export function CompactScaleReadout({ className = "" }: { className?: string }) {
   const {
     locale,
     act,
     solarPhysicalScale,
+    activeStarSystemId,
+    customStarSystem,
     triplePreset,
     simTime,
     elapsedRotations,
@@ -59,6 +104,8 @@ export function CompactScaleReadout({ className = "" }: { className?: string }) 
       locale: s.locale,
       act: s.act,
       solarPhysicalScale: s.solarPhysicalScale,
+      activeStarSystemId: s.activeStarSystemId,
+      customStarSystem: s.customStarSystem,
       triplePreset: s.triplePreset,
       simTime: s.act === "three-suns" ? s.sim.time : 0,
       elapsedRotations: s.act === "surface-sky" ? s.sim.sky.elapsedRotations : 0,
@@ -85,11 +132,12 @@ export function CompactScaleReadout({ className = "" }: { className?: string }) 
   const ui = UI_STRINGS[locale];
   let readout: React.ReactNode;
   switch (act) {
-    case "red-coast":
-      readout = solarPhysicalScale
-        ? `${ui.scalePhysical} · ${formatNum(0.4, 1, locale)}–30 ${ui.units.au}`
-        : `${ui.scaleOverview} · ${formatNum(0.4, 1, locale)}–170 ${ui.units.au}`;
+    case "red-coast": {
+      const preset = getStarSystemPreset(activeStarSystemId, customStarSystem);
+      const span = formatStarSystemSpanAu(preset, solarPhysicalScale, locale, ui.units.au);
+      readout = `${solarPhysicalScale ? ui.scalePhysical : ui.scaleOverview} · ${span}`;
       break;
+    }
     case "three-suns":
       readout = `1 ${ui.scaleUnitLabel} ≈ ${formatNum(presetModelAuPerUnit(triplePreset), 2, locale)} ${ui.units.au} · ${formatEarthDuration(simTime * presetDaysPerSimUnit(triplePreset), locale)}`;
       break;

@@ -41,6 +41,19 @@ export class ImporterRegistry {
   }
 
   parseAuto(rawText: string, ctx?: ImportContext): ImportResult {
+    if (!rawText.trim()) {
+      return {
+        ok: false,
+        warnings: [],
+        errors: [
+          {
+            path: "$",
+            message:
+              "Input is empty. Paste a configuration or pick one of the 1-click templates above.",
+          },
+        ],
+      };
+    }
     const adapter = this.detect(rawText, ctx?.filename);
     if (!adapter) {
       return {
@@ -50,7 +63,7 @@ export class ImporterRegistry {
           {
             path: "$",
             message:
-              "Unrecognized format. Supported: EphemerisConfigV1 JSON, CCSDS OMM JSON, NORAD TLE/3LE, REBOUND N-body JSON/CSV, Gaia/IVOA CSV, FLRW/CPL Cosmology JSON.",
+              "Unrecognized format. Supported: EphemerisConfigV1 JSON, StarSystemV1 JSON, MissionPackV1 JSON, CCSDS OMM JSON, NORAD TLE/3LE, REBOUND N-body JSON/CSV, Gaia/IVOA CSV, FLRW/CPL Cosmology JSON.",
           },
         ],
       };

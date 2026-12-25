@@ -3,14 +3,26 @@ import { useEffect, useRef } from "react";
 import { useShallow } from "zustand/react/shallow";
 import { OBSERVATORY_ACTS } from "../../content/acts";
 import { UI_STRINGS } from "../../content/uiStrings";
+import { getStarSystemPreset } from "../../data/starSystems";
 import { ACT_ORDER, useObservatoryStore } from "../../state/observatoryStore";
-import { CompactScaleReadout } from "./CompactScaleReadout";
+import { CompactScaleReadout, formatStarSystemSpanAu } from "./CompactScaleReadout";
 
 export function HudActStepper() {
-  const { locale, act, setAct, stepAct } = useObservatoryStore(
+  const {
+    locale,
+    act,
+    solarPhysicalScale,
+    activeStarSystemId,
+    customStarSystem,
+    setAct,
+    stepAct,
+  } = useObservatoryStore(
     useShallow((s) => ({
       locale: s.locale,
       act: s.act,
+      solarPhysicalScale: s.solarPhysicalScale,
+      activeStarSystemId: s.activeStarSystemId,
+      customStarSystem: s.customStarSystem,
       setAct: s.setAct,
       stepAct: s.stepAct,
     })),
@@ -98,11 +110,12 @@ export function HudActStepper() {
       <div className="obs-bar pointer-events-auto hidden min-w-0 max-w-full items-center gap-2 rounded-xl px-3 py-1.5 text-[12px] lg:flex">
         {act === "red-coast" ? (
           <span className="font-mono-tabular text-[#8be0ff]">
-            {locale === "ru"
-              ? "0,4–170 а.е."
-              : locale === "zh-CN"
-                ? "0.4–170 天文单位"
-                : "0.4–170 AU"}
+            {formatStarSystemSpanAu(
+              getStarSystemPreset(activeStarSystemId, customStarSystem),
+              solarPhysicalScale,
+              locale,
+              ui.units.au,
+            )}
           </span>
         ) : (
           <CompactScaleReadout className="font-mono-tabular text-[#8be0ff]" />

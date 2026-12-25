@@ -9,6 +9,40 @@ import { computeSafeNearFar } from "../domain/floatingOrigin";
 import { useObservatoryStore, type ObservatoryState } from "../state/observatoryStore";
 import type { CameraPreset, ISceneController } from "./types";
 
+/**
+ * Computes the normalized camera offset direction for a Solar System target.
+ * - `"bunker"`: positions the camera outward & to the side of anti-solar shadow cities looking
+ *   inward across the O'Neill cylinders toward the host gas giant's sunlit crescent.
+ * - `"pluto"` / `"default"`: 3/4 sunlit terminator angle relative to the Sun at the origin.
+ */
+export function computeSolarFlyDirection(
+  worldPos: THREE.Vector3,
+  bias: "bunker" | "pluto" | "default",
+  out: THREE.Vector3,
+  tmpSunDir = new THREE.Vector3(),
+  tmpSide = new THREE.Vector3(),
+  tmpUp = new THREE.Vector3(0, 1, 0),
+): THREE.Vector3 {
+  tmpSunDir.copy(worldPos).negate();
+  if (tmpSunDir.lengthSq() < 0.01) tmpSunDir.set(0.4, 0.35, 0.85);
+  tmpSunDir.normalize();
+
+  tmpSide.set(-tmpSunDir.z, 0, tmpSunDir.x);
+  if (tmpSide.lengthSq() < 1e-4) tmpSide.set(1, 0, 0);
+  else tmpSide.normalize();
+
+  if (bias === "bunker") {
+    // Place camera outward and to screen-right of the sun-planet axis so the host gas giant
+    // looms on the open left/center canvas (clear of the right-hand Inspector panel).
+    out.copy(tmpSide).multiplyScalar(-0.74).addScaledVector(tmpUp, 0.28).addScaledVector(tmpSunDir, -0.60);
+  } else if (bias === "pluto") {
+    out.copy(tmpSunDir).multiplyScalar(0.65).addScaledVector(tmpSide, 0.55).addScaledVector(tmpUp, 0.45);
+  } else {
+    out.copy(tmpSunDir).multiplyScalar(0.55).addScaledVector(tmpSide, 0.58).addScaledVector(tmpUp, 0.45);
+  }
+  return out.normalize();
+}
+
 export class ObservatoryCameraRig {
   readonly controls: OrbitControls;
 
@@ -219,24 +253,14 @@ export class ObservatoryCameraRig {
     offsetDist: number,
     bias: "bunker" | "pluto" | "default" = "default",
   ): void {
-    const sunDir = this.tmpVec2.copy(worldPos).negate();
-    if (sunDir.lengthSq() < 0.01) sunDir.set(0.4, 0.35, 0.85);
-    sunDir.normalize();
-
-    const side = this.tmpSide.set(-sunDir.z, 0, sunDir.x);
-    if (side.lengthSq() < 1e-4) side.set(1, 0, 0);
-    else side.normalize();
-    const up = this.tmpUp;
-    const dir = this.tmpFlyDir;
-
-    if (bias === "bunker") {
-      dir.copy(side).multiplyScalar(0.76).addScaledVector(up, 0.34).addScaledVector(sunDir, 0.55);
-    } else if (bias === "pluto") {
-      dir.copy(sunDir).multiplyScalar(0.65).addScaledVector(side, 0.55).addScaledVector(up, 0.45);
-    } else {
-      dir.copy(sunDir).multiplyScalar(0.55).addScaledVector(side, 0.58).addScaledVector(up, 0.45);
-    }
-    dir.normalize();
+    const dir = computeSolarFlyDirection(
+      worldPos,
+      bias,
+      this.tmpFlyDir,
+      this.tmpVec2,
+      this.tmpSide,
+      this.tmpUp,
+    );
 
     this.flyToTrackedId = bodyId;
     this.flyToOffsetDir.copy(dir);

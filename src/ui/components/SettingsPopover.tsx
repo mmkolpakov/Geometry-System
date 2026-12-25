@@ -118,7 +118,7 @@ export function SettingsPopover() {
           role="dialog"
           data-testid="settings-popover"
           aria-label={ui.settingsTitle}
-          className="obs-panel obs-scroll absolute inset-x-0 top-full z-40 mt-2 max-h-[min(78dvh,calc(100dvh-5rem))] w-auto space-y-3 overflow-y-auto rounded-2xl p-3.5 text-xs text-ink-primary shadow-2xl sm:left-auto sm:right-0 sm:w-72"
+          className="obs-panel obs-scroll absolute inset-x-0 top-full z-40 mt-2 max-h-[min(78dvh,calc(100dvh-5rem))] w-auto space-y-3 overflow-y-auto rounded-2xl bg-[#0b0a08]/96 p-3.5 text-xs text-ink-primary shadow-2xl backdrop-blur-xl sm:left-auto sm:right-0 sm:w-72"
         >
           <div className="font-semibold tracking-wider uppercase text-amber">
             {ui.settingsTitle}

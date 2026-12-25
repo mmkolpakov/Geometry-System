@@ -187,6 +187,7 @@ export function HudInspector({
                     if (targetEra) {
                       const st = useObservatoryStore.getState();
                       patch({ solarYearsRev: st.solarYearsRev + 1 });
+                      st.requestFlyToSelected();
                     }
                     if (aimTarget) {
                       useObservatoryStore.getState().requestSurfaceAim(aimTarget);

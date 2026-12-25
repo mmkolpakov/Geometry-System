@@ -472,6 +472,9 @@ export class SolarSystemScene implements ISceneController {
         this.planets.planetSurfaces,
         state,
       );
+      if (state.solarEra !== "real-2026") {
+        this.onFlyToSelected(state, ctx);
+      }
     } else {
       this.exoRenderer?.applyScale(state.solarPhysicalScale);
       this.exoRenderer?.updatePositions(this.localExoYears, state.solarPhysicalScale);
@@ -509,7 +512,7 @@ export class SolarSystemScene implements ISceneController {
     out: THREE.Vector3,
   ): boolean {
     const entry = this.getActiveTargets().get(targetId);
-    if (!entry) return false;
+    if (!entry || entry.bias === "bunker") return false;
     const dist = fallbackOffset.length();
     if (!Number.isFinite(dist) || dist <= 1e-4) return false;
 

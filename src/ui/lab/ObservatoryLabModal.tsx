@@ -666,7 +666,8 @@ function LabMissionsTab({
                   {mission.title}
                 </div>
                 <div className="text-[11px] text-ink-muted">
-                  {mission.audience} · {mission.durationMin} min
+                  {mission.audience} · {mission.durationMin}{" "}
+                  {fullState.locale === "ru" ? "мин" : fullState.locale === "zh-CN" ? "分钟" : "min"}
                 </div>
               </div>
               <span className="rounded-lg border border-amber/35 bg-amber/10 px-2 py-0.5 font-mono-tabular text-[11px] text-amber-bright">

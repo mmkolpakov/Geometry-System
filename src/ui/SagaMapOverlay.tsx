@@ -787,6 +787,7 @@ export function SagaMapOverlay() {
                             if (targetEra) {
                               const st = useObservatoryStore.getState();
                               st.patch({ solarYearsRev: st.solarYearsRev + 1 });
+                              st.requestFlyToSelected();
                             }
                             if (aimTarget) useObservatoryStore.getState().requestSurfaceAim(aimTarget);
                             closeModal();

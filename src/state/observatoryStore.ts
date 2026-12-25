@@ -598,6 +598,12 @@ export function parseObservatoryQuery(search: string): Partial<ObservatoryState>
   if (isOneOf(era, SOLAR_ERA_IDS)) {
     out.solarEra = era;
     out.solarYears = SOLAR_ERA_DEFAULT_YEARS[era];
+    out.selectedSolarBody =
+      era === "bunker-era"
+        ? "bunker-jupiter"
+        : era === "crisis-deterrence"
+          ? "space-elevator"
+          : "earth";
   }
   const starSystem = q.get("starSystem");
   if (starSystem && hasBuiltinStarSystemPreset(starSystem)) {

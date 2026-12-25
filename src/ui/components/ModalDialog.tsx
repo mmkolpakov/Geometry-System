@@ -68,7 +68,7 @@ export function ModalDialog({
           className={
             fullBleed
               ? "h-full w-full overflow-hidden rounded-xl border border-[#e8cfa0]/14 bg-[#070605] text-ink-secondary shadow-2xl"
-              : "obs-panel obs-scroll max-h-[86dvh] w-full overflow-y-auto rounded-2xl p-5 sm:p-6 text-ink-secondary"
+              : "obs-panel obs-scroll max-h-[86dvh] w-full overflow-y-auto rounded-2xl bg-[#0b0a08]/96 p-5 sm:p-6 text-ink-secondary backdrop-blur-xl"
           }
           onPointerDown={(e) => e.stopPropagation()}
           onClick={(e) => e.stopPropagation()}
