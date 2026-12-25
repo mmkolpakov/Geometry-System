@@ -44,6 +44,7 @@ export function QuietStoryOverlay({
     testMode,
     hudCollapsed,
     tomokoOpen,
+    tourOpen,
     actActionDone,
     directorPresetId,
     activeStarSystemId,
@@ -59,6 +60,7 @@ export function QuietStoryOverlay({
       testMode: s.testMode,
       hudCollapsed: s.hudCollapsed,
       tomokoOpen: s.tomokoOpen,
+      tourOpen: s.tourOpen,
       actActionDone: s.actActionDone,
       directorPresetId: s.directorPresetId,
       activeStarSystemId: s.activeStarSystemId,
@@ -109,8 +111,8 @@ export function QuietStoryOverlay({
     isGreeting: true,
   });
 
-  // Hide lower story overlay while a side drawer is open to protect free 3D viewport >= 75%
-  if (!hudCollapsed || tomokoOpen) return null;
+  // Hide lower story overlay while a side drawer or onboarding tour is open
+  if (!hudCollapsed || tomokoOpen || tourOpen) return null;
 
   const activePreset =
     effectiveCameraPresets.find((p) => p.id === directorPresetId) ??

@@ -52,13 +52,13 @@ export function OnboardingTour() {
 
   return (
     <div
-      className="pointer-events-none fixed inset-x-3 bottom-[max(5rem,calc(env(safe-area-inset-bottom)+4.5rem))] z-30 flex justify-center md:inset-x-auto md:bottom-24 md:left-1/2 md:-translate-x-1/2"
+      className="pointer-events-none fixed inset-x-3 bottom-[max(1.5rem,calc(env(safe-area-inset-bottom)+1rem))] z-30 flex justify-center md:inset-x-auto md:bottom-10 md:left-1/2 md:-translate-x-1/2"
     >
       <div
         role="region"
         data-testid="onboarding-tour"
         aria-label={ui.tourRegionLabel}
-        className="obs-panel pointer-events-auto w-full max-w-[330px] rounded-2xl border-amber/45 p-3.5 text-ink-primary"
+        className="obs-panel pointer-events-auto w-full max-w-[330px] rounded-2xl border-amber/45 bg-[#0c0a08]/95 p-3.5 text-ink-primary shadow-2xl backdrop-blur-xl"
       >
         <div className="mb-1.5 flex items-center justify-between gap-2">
           <div

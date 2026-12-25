@@ -54,7 +54,7 @@ export function HudTopBar({ onEnterXR, onExitXR, onToggleGyro }: StereoXRPopover
           data-testid="topbar-brand-wordmark"
           aria-label={ui.brand}
           title={ui.brand}
-          className="min-w-0 truncate whitespace-nowrap text-[12px] tracking-[0.06em] text-[#f5f0e6] sm:shrink-0 sm:text-[15.5px] sm:tracking-[0.18em]"
+          className="shrink-0 whitespace-nowrap text-[11.5px] tracking-[0.04em] text-[#f5f0e6] sm:text-[15.5px] sm:tracking-[0.18em]"
           style={{ fontVariationSettings: '"wght" 500' }}
         >
           <span className="sm:hidden">{mobileBrand}</span>
