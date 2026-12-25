@@ -1017,6 +1017,8 @@ export class PocketUniverseScene implements ISceneController {
   private oakFoliageMat: THREE.ShaderMaterial;
   private leafSprayTex: THREE.Texture;
   private oakFoliageInstanced: THREE.InstancedMesh;
+  private oakFoliageSanctuaryCount = 0;
+  private oakFoliageTotalCount = 0;
   private wheatInstanced: THREE.InstancedMesh;
   private grassInstanced: THREE.InstancedMesh;
   private pollenPoints: THREE.Points;
@@ -1751,6 +1753,8 @@ export class PocketUniverseScene implements ISceneController {
       }
     }
 
+    this.oakFoliageSanctuaryCount = fIdx;
+
     // Two distant rolling-hill woodland arcs leave the foreground meadow and Gate sightline open and cohesive.
     for (let grove = 0; grove < valleyGroves; grove++) {
       const bearing = -1.14 + (grove % 7) * 0.30;
@@ -1775,6 +1779,7 @@ export class PocketUniverseScene implements ISceneController {
 
     leafClusterGeo.setAttribute("aCrownNorm", new THREE.InstancedBufferAttribute(crownNormArr, 3));
     leafClusterGeo.setAttribute("aCanopyAo", new THREE.InstancedBufferAttribute(canopyAoArr, 1));
+    this.oakFoliageTotalCount = fIdx;
     this.oakFoliageInstanced.count = fIdx;
     this.oakFoliageInstanced.frustumCulled = false;
     this.oakFoliageInstanced.instanceMatrix.needsUpdate = true;
@@ -2133,6 +2138,9 @@ export class PocketUniverseScene implements ISceneController {
     this.flammGroup.visible = !isPortal;
     this.pastoralWorldGroup.visible = isPortal;
     this.oakFoliageInstanced.visible = true;
+    this.oakFoliageInstanced.count = isPortal
+      ? this.oakFoliageTotalCount
+      : this.oakFoliageSanctuaryCount;
     this.wheatInstanced.visible = isPortal;
     this.grassInstanced.visible = isPortal;
     this.pollenPoints.visible = isPortal;

@@ -418,9 +418,19 @@ export const CURVATURE_SURFACE_FRAGMENT = /* glsl */ `
     vec3 rimCol = mix(vec3(0.32, 0.68, 1.05), vec3(0.92, 0.74, 0.44), 0.38);
 
     if (uGwActive > 0.5) {
-      vec3 gwNeg = vec3(0.04, 0.14, 0.26);
-      vec3 gwPos = vec3(0.28, 0.16, 0.06);
-      surfCol = mix(gwNeg, gwPos, smoothstep(-0.18, 0.18, vHeight));
+      // Deep obsidian-indigo quadrupole spacetime membrane (linear HDR calibrated for AgXToneMapping)
+      float amp = smoothstep(0.015, 0.16, abs(vHeight));
+      vec3 gwBase = vec3(0.004, 0.008, 0.022);
+      vec3 gwTrough = vec3(0.008, 0.065, 0.20);
+      vec3 gwCrest = vec3(0.24, 0.10, 0.015);
+      vec3 waveTint = mix(gwTrough, gwCrest, smoothstep(-0.14, 0.14, vHeight));
+      float edgeFade = 1.0 - smoothstep(0.78, 1.0, vUv.y);
+      vec3 gwCol = mix(gwBase, waveTint, 0.88 * amp) * (0.38 + 0.62 * key)
+        + vec3(0.45, 0.72, 1.0) * glassSpec * 0.18
+        + lineCol * (line * 0.28 + majorR * 0.48) * (0.35 + 0.65 * amp)
+        + rimCol * (fresnel * 0.06);
+      gl_FragColor = vec4(gwCol * edgeFade, 0.94);
+      return;
     }
 
     vec3 col = surfCol * key

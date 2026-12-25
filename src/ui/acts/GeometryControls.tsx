@@ -212,6 +212,25 @@ export function GeometryControls({ depth }: { depth: DepthLevel }) {
         </div>
       )}
 
+      {mode === "gw" && depth === "L1" && (
+        <div
+          data-testid="geom-gw-summary"
+          className="obs-card space-y-1 rounded-xl px-3 py-2 text-xs text-ink-secondary"
+        >
+          <div className="flex items-center justify-between font-mono-tabular text-[11px] text-amber">
+            <span>{ui.gwShortLabel}</span>
+            <span>LIGO O4 · LISA 2035</span>
+          </div>
+          <p className="text-[11px] leading-relaxed text-ink-secondary">
+            {locale === "ru"
+              ? "Двойная система чёрных дыр излучает квадрупольную рябь пространства-времени (h₊ / hₓ), унося орбитальную энергию."
+              : locale === "zh-CN"
+                ? "双黑洞绕转辐射四极时空涟漪（h₊ / hₓ），持续带走轨道能量并令两体旋进并合。"
+                : "An inspiraling binary black hole radiates quadrupole spacetime ripples (h₊ / hₓ), carrying away orbital energy."}
+          </p>
+        </div>
+      )}
+
       {mode === "warp" && (
         <div className="space-y-2.5">
           <SliderControl

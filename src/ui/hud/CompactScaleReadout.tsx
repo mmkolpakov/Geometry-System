@@ -44,9 +44,11 @@ export function CompactScaleReadout({ className = "" }: { className?: string }) 
     photoidSpeedNines,
     dilationRsRatio,
     warpMode,
+    gwRipples,
     warpBeta,
     curvatureK,
     dimMode,
+    dimObject,
     sliceW,
     flattenProgress,
     pocketMassWithdrawnPct,
@@ -67,9 +69,11 @@ export function CompactScaleReadout({ className = "" }: { className?: string }) 
       photoidSpeedNines: s.photoidSpeedNines,
       dilationRsRatio: s.dilationRsRatio,
       warpMode: s.warpMode,
+      gwRipples: s.gwRipples,
       warpBeta: s.warpBeta,
       curvatureK: s.curvatureK,
       dimMode: s.dimMode,
+      dimObject: s.dimObject,
       sliceW: s.sliceW,
       flattenProgress: s.act === "dimensions" ? s.flattenProgress : 0,
       pocketMassWithdrawnPct: s.pocketMassWithdrawnPct,
@@ -123,6 +127,8 @@ export function CompactScaleReadout({ className = "" }: { className?: string }) 
         <>
           v<sub>s</sub> = {formatNum(warpBeta, 2, locale)}c
         </>
+      ) : gwRipples ? (
+        "GW h₊ / hₓ"
       ) : (
         `K = ${formatNum(curvatureK, 2, locale)}`
       );
@@ -130,7 +136,9 @@ export function CompactScaleReadout({ className = "" }: { className?: string }) 
     case "dimensions":
       readout =
         dimMode === "slice4d"
-          ? `w = ${formatNum(sliceW, 2, locale)}`
+          ? dimObject === "hopf"
+            ? "S³ → S²"
+            : `w = ${formatNum(sliceW, 2, locale)}`
           : `2D: ${Math.round(flattenProgress * 100)}%`;
       break;
     case "pocket-universe":

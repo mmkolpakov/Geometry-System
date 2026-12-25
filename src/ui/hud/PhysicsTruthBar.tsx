@@ -65,6 +65,8 @@ export function PhysicsTruthBar() {
     omegaL,
     w0,
     wa,
+    gwRipples,
+    warpMode,
     radioYear,
     landmarks,
     selectedLandmarkId,
@@ -94,6 +96,8 @@ export function PhysicsTruthBar() {
       omegaL: s.omegaL,
       w0: s.w0,
       wa: s.wa,
+      gwRipples: s.gwRipples,
+      warpMode: s.warpMode,
       radioYear: s.radioYear,
       landmarks: s.landmarks,
       selectedLandmarkId: s.selectedLandmarkId,
@@ -142,8 +146,12 @@ export function PhysicsTruthBar() {
       ? `Gaia DR3 + Hipparcos (≤130 ly) · ${sel.name[locale]} RA ${sel.ra.toFixed(2)}° Dec ${sel.dec.toFixed(2)}° · ${sel.distLy.toFixed(2)} ly · R₁₉₃₆=${r1936} ly · R₁₉₇₁=${rRedCoast} ly`
       : `Gaia DR3 + Hipparcos · 18,657 stars (≤130 ly) · R₁₉₃₆=${r1936} ly · R₁₉₇₁=${rRedCoast} ly`;
   } else if (act === "geometry-cosmos") {
-    const ok = 1 - omegaM - omegaL;
-    telemetry = `FLRW+CPL · Ω_m=${omegaM.toFixed(3)} Ω_Λ=${omegaL.toFixed(3)} Ω_k=${ok.toFixed(3)} · w₀=${w0.toFixed(2)} w_a=${wa.toFixed(2)}`;
+    if (gwRipples && !warpMode) {
+      telemetry = `GW Quadrupole · h₊ / hₓ · LIGO O4 / LISA 2035`;
+    } else {
+      const ok = 1 - omegaM - omegaL;
+      telemetry = `FLRW+CPL · Ω_m=${omegaM.toFixed(3)} Ω_Λ=${omegaL.toFixed(3)} Ω_k=${ok.toFixed(3)} · w₀=${w0.toFixed(2)} w_a=${wa.toFixed(2)}`;
+    }
   } else if (act === "droplet-qcd") {
     telemetry = `QCD r₀≈1.2 fm · ρ₀=0.16 fm⁻³ · NICER PSR J0437`;
   } else if (act === "photoid-time") {
