@@ -55,3 +55,15 @@ describe("Audio director", () => {
     expect(engine.getDiagnostics()).toMatchObject({ enabled: false, state: "uninitialized" });
   });
 });
+
+import { AUDIO_THEME_IDS } from "../state/observatoryStore";
+
+describe("audio director contracts", () => {
+  it("wires every canonical soundtrack cue", () => {
+    expect(AUDIO_THEME_IDS).toHaveLength(10);
+    expect(AUDIO_THEME_IDS).toContain("red-coast-elegy");
+    expect(AUDIO_THEME_IDS).toContain("droplet-menace");
+    expect(AUDIO_THEME_IDS).toContain("bunker-requiem");
+    expect(AUDIO_THEME_IDS).toContain("arrival-eternity");
+  });
+});

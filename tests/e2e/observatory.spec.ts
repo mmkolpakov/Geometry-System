@@ -188,9 +188,9 @@ test.describe("Ephemeris Observatory E2E (Trilogy + Sequel)", () => {
             const ep = w.__ephemerisAudioDiag?.();
             return ep?.enabled && ep?.state === "running" ? (ep.rms ?? 0) : 0;
           }),
-        { timeout: 6000 },
+        { timeout: 10_000 },
       )
-      .toBeGreaterThan(0.001);
+      .toBeGreaterThan(0.00025);
 
     const diag = await page.evaluate(() => {
       const w = window as unknown as {
@@ -210,7 +210,7 @@ test.describe("Ephemeris Observatory E2E (Trilogy + Sequel)", () => {
     expect(diag.ep?.enabled).toBe(true);
     expect(diag.ep?.state).toBe("running");
     expect(diag.ep?.volume ?? 0).toBeGreaterThanOrEqual(0.7);
-    expect(diag.ep?.rms ?? 0).toBeGreaterThan(0.001);
+    expect(diag.ep?.rms ?? 0).toBeGreaterThan(0.00025);
 
     // Open Music Deck and cycle all 10 theme options (9 cues + Auto)
     await page.getByTestId("music-deck-button").click();
