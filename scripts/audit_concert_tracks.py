@@ -128,6 +128,10 @@ def audit_track(path: pathlib.Path) -> dict:
             "p11_ok": False,
             "p12_ok": False,
             "p13_ok": False,
+            "p14_ok": False,
+            "lead_sil_s": None,
+            "tail_sil_s": None,
+            "last5_db": None,
             "spec_evol": None,
             "crest": None,
             "error": err_msg,
@@ -251,8 +255,28 @@ def audit_track(path: pathlib.Path) -> dict:
     quiet_pct = (sum(1 for v in rms_db if v < p90 - 7.0) / len(rms_db)) * 100.0
     seam_delta = max(abs(samples[0] - samples[-2]), abs(samples[1] - samples[-1]))
 
+    # Gate P14: physical loop-seam continuity (no prolonged silent intro/outro gap across loop boundary)
+    q_win = 12000  # 0.25 s window
+    n_q = n_frames // q_win
+    q_db = [
+        20.0
+        * math.log10(
+            math.sqrt(
+                sum(v * v for v in samples[i * q_win * 2 : (i + 1) * q_win * 2]) / (q_win * 2) + 1e-12
+            )
+        )
+        for i in range(n_q)
+    ]
+    first_active = next((i for i, d in enumerate(q_db) if d > -36.0), n_q)
+    last_active = max((i for i, d in enumerate(q_db) if d > -36.0), default=-1)
+    lead_sil_s = first_active * 0.25
+    tail_sil_s = max(0.0, dur_s - (last_active + 1) * 0.25)
+    last5_seg = samples[max(0, (n_frames - 48000 * 5) * 2) :]
+    last5_db = 20.0 * math.log10(math.sqrt(sum(v * v for v in last5_seg) / max(1, len(last5_seg)) + 1e-12))
+
     all_finite = all(
-        math.isfinite(x) for x in (dur_s, lufs, lra, peak, dyn_db, quiet_pct, seam_delta, spec_evol, crest)
+        math.isfinite(x)
+        for x in (dur_s, lufs, lra, peak, dyn_db, quiet_pct, seam_delta, spec_evol, crest, lead_sil_s, tail_sil_s, last5_db)
     )
     p12_ok = (
         all_finite
@@ -262,6 +286,7 @@ def audit_track(path: pathlib.Path) -> dict:
         and dur_s >= 30.0  # Retain P12’s transport floor; concert form is strict-only.
     )
     p13_ok = dur_s >= MIN_DURATION_S and math.isfinite(spec_evol) and spec_evol >= P13_MIN_EVOLUTION
+    p14_ok = all_finite and (seam_delta < SEAM_MAX_DELTA) and lead_sil_s <= 3.5 and tail_sil_s <= 3.5 and last5_db >= -36.0
     p11_ok = all_finite and (
         (not is_flagship)
         or (
@@ -286,6 +311,10 @@ def audit_track(path: pathlib.Path) -> dict:
         "p11_ok": p11_ok,
         "p12_ok": p12_ok,
         "p13_ok": p13_ok,
+        "p14_ok": p14_ok,
+        "lead_sil_s": _clean_num(lead_sil_s, 2),
+        "tail_sil_s": _clean_num(tail_sil_s, 2),
+        "last5_db": _clean_num(last5_db, 1),
         "spec_evol": _clean_num(spec_evol, 5),
         "crest": _clean_num(crest, 3),
     }
@@ -311,29 +340,31 @@ def main() -> int:
     if args.json:
         print(json.dumps(rows, indent=2, allow_nan=False))
     else:
-        hdr = f"{'Track':22s} {'KB':>6s} {'Dur':>5s} {'LUFS':>6s} {'LRA':>5s} {'Peak':>6s} {'Dyn':>6s} {'Quiet%':>7s} {'Seam':>7s}   Crest    Evol {'P11':>4s} {'P12':>4s} {'P13':>4s}"
+        hdr = f"{'Track':22s} {'KB':>6s} {'Dur':>5s} {'LUFS':>6s} {'LRA':>5s} {'Peak':>6s} {'Dyn':>6s} {'Quiet%':>7s} {'TailS':>6s} {'End5dB':>7s} {'P11':>4s} {'P12':>4s} {'P13':>4s} {'P14':>4s}"
         print(hdr)
         print("-" * len(hdr))
         for r in rows:
             p11 = "PASS" if r["p11_ok"] else "FAIL"
             p12 = "PASS" if r["p12_ok"] else "FAIL"
             p13 = "PASS" if r["p13_ok"] else "FAIL"
+            p14 = "PASS" if r["p14_ok"] else "FAIL"
             mark = "*" if r["flagship"] else " "
             lufs_s = f"{r['lufs']:6.2f}" if r["lufs"] is not None else "   NaN"
             lra_s = f"{r['lra_lu']:5.2f}" if r["lra_lu"] is not None else "  NaN"
             pk_s = f"{r['peak_dbfs']:6.2f}" if r["peak_dbfs"] is not None else "   NaN"
             dyn_s = f"{r['dyn_span_db']:6.2f}" if r["dyn_span_db"] is not None else "   NaN"
             q_s = f"{r['quiet_pct']:6.1f}%" if r["quiet_pct"] is not None else "   NaN%"
-            sm_s = f"{r['seam_delta']:7.5f}" if r["seam_delta"] is not None else "    NaN"
+            ts_s = f"{r['tail_sil_s']:5.2f}s" if r["tail_sil_s"] is not None else "   NaN"
+            e5_s = f"{r['last5_db']:7.1f}" if r["last5_db"] is not None else "    NaN"
             print(
                 f"{r['track']:21s}{mark} {r['size_kb']:6.1f} {r['dur_s']:5.1f} "
-                f"{lufs_s} {lra_s} {pk_s} {dyn_s} {q_s} {sm_s} {r['crest'] or 0:7.3f} {r['spec_evol'] or 0:7.4f} {p11:>4s} {p12:>4s} {p13:>4s}"
+                f"{lufs_s} {lra_s} {pk_s} {dyn_s} {q_s} {ts_s} {e5_s} {p11:>4s} {p12:>4s} {p13:>4s} {p14:>4s}"
             )
 
     failed = bool(missing_tracks)
     if missing_tracks:
         print(f"MISSING expected tracks: {', '.join(missing_tracks)}", file=sys.stderr)
-    for gate in ("p12", "p11", "p13") if args.strict else ("p12",):
+    for gate in ("p12", "p11", "p13", "p14") if args.strict else ("p12",):
         failures = [r["track"] for r in rows if not r[gate + "_ok"]]
         if failures:
             print(f"[audit-concert-tracks] {gate.upper()} FAIL: {', '.join(failures)}", file=sys.stderr)

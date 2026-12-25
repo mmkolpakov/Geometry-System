@@ -21,3 +21,22 @@ At 60 BPM in 4/4, a 60–75 s loop holds only 15–18¾ bars. Reserve six for th
 The nine grids sum to about **1,126 s**. Stereo Opus at **52 kbps VBR** (`-b:a 52k -vbr on -application audio -frame_duration 60 -compression_level 10`) targets **1,126 × 52,000 / 8 ≈ 7.32 MB** before container overhead. The target is not a ceiling: the nine Ogg files total **7,928,840 bytes**, leaving 14,071,160 bytes for the rest of `dist/`. Measure the final build with `npm run validate:assets` (22,000,000 bytes). Check transparency by level-matching the masters and encodes, especially piano attacks, high strings and fading reverb.
 
 `npm run audit:concert` checks decoded dynamics (P11), transport (P12) and **P13**: ≥115 s and ≥0.08 mean L1 distance over all six quarter pairs. Each quarter uses 64 Hann-windowed spectra at 16 kHz, pooled into 16 half-octaves from 31.25 Hz to 8 kHz. Normalize energy, apply `log(1 + 1000 × share)`, then normalize to unit sum. Gain alone cannot develop a repeated phrase. Timbre changes can pass without a new melody, so audition the returns above as well as the loop seam.
+
+
+## v36.76.0 — Loop-Seam Continuity (Gate P14) & Meta Audiobox Aesthetics Baseline
+
+- **Gate P14 (`scripts/audit_concert_tracks.py --strict`):** enforces `lead_sil_s <= 3.5s`, `tail_sil_s <= 3.5s`, and `last5_db >= -36.0 dBFS` across all 9 cues (`9/9 PASS`: `TailS = 0.00–1.50 s`, `End5dB = -27.6..-35.5 dBFS`, total audio `8.00 MB`).
+- **Independent Neural Perceptual Oracle (`facebookresearch/audiobox-aesthetics 0.0.4`, 4×30 s full-track CPU inference):**
+
+| Track | CE (Enjoyment) | CU (Usefulness) | PQ (Production) | PC (Complexity) |
+| --- | ---: | ---: | ---: | ---: |
+| `vangelis-cosmos.ogg` | 7.031 | 7.453 | 7.376 | 3.971 |
+| `kino-pulse.ogg` | 6.981 | 7.477 | 7.559 | 4.413 |
+| `glass-minimal.ogg` | 6.866 | 7.207 | 6.668 | 3.586 |
+| `red-coast-elegy.ogg` | 6.862 | 7.296 | 6.848 | 3.756 |
+| `interstellar.ogg` | 6.834 | 7.307 | 6.824 | 3.891 |
+| `arrival-eternity.ogg` | 6.630 | 6.938 | 6.778 | 3.949 |
+| `bunker-requiem.ogg` | 5.948 | 6.864 | 6.752 | 4.001 |
+| `solaris-80s.ogg` | 5.698 | 6.739 | 6.636 | 3.721 |
+| `droplet-menace.ogg` | 5.238 | 6.680 | 6.372 | 3.616 |
+| **Mean (9 tracks)** | **6.454** | **7.107** | **6.868** | **3.878** |

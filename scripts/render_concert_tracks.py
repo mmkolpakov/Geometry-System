@@ -1380,13 +1380,15 @@ def compose_interstellar(bank, step_s, bpb, bars, front, mid, back):
         strings(mid, bank, t, span, (b, (c, a), a, (s, [69, 67, 65, 69, 74, 76, 74, 64, 62][i])), 0.56)
         place_piano_phrase(front, bank, line(t, span, (b, b + 12, a, s) * int(span / 2), 0.68), 0.25)
         t += span
+    mix_stereo(back, render_real_organ(bank, 38, 15.6, 0.18, 0.12, True), 112)
+    strings(mid, bank, 112, 15.6, (38, 45, 53), 0.19)
     place_piano_phrase(
         front,
         bank,
-        line(108, 19, (69, 76, 69, 77, 69, 76, 65, 62, 57, 50), 0.115, (1, 1, 1, 1, 2, 2, 3, 4, 5, 8)),
+        line(108, 19.4, (69, 76, 69, 77, 69, 76, 65, 62, 57, 50), 0.21, (1, 1, 1, 1, 2, 2, 2, 2, 3, 4)),
         0.85,
     )
-    place_piano_phrase(front, bank, [(121.6, 57, 4, 0.09)], 0.85)
+    place_piano_phrase(front, bank, [(124.2, 57, 3.2, 0.20), (125.6, 62, 2.0, 0.18)], 0.85)
 
 
 def compose_kino_pulse(bank, step_s, bpb, bars, front, mid, back):
@@ -1398,7 +1400,14 @@ def compose_kino_pulse(bank, step_s, bpb, bars, front, mid, back):
         (40, 47, 55, 64, 59, 55, 62, 59),
     ]
     for i in range(8):
-        mix_stereo(front, render_chorused_guitar_arp(riff[i // 2], bar, 0.14), i * bar, -0.24, 0.44)
+        mix_stereo(front, render_chorused_guitar_arp(riff[i // 2], bar, 0.32), i * bar, -0.24, 0.86)
+    mix_stereo(back, render_analog_pad_chord((45, 52, 60, 64), 4 * bar, 0.30), 0)
+    mix_stereo(back, render_analog_pad_chord((41, 48, 57, 64), 4 * bar, 0.30), 4 * bar)
+    intro_bass = []
+    for i in range(8):
+        root = (45, 45, 41, 41, 48, 48, 40, 40)[i] - 12
+        intro_bass.extend(line(i * bar, bar, (root, root, root + 7, root + 12, root + 7, root, root + 2, root - 1), 0.56))
+    mix_stereo(mid, render_picked_bass_line(intro_bass, 8 * bar + 0.2, 0.30), 0)
     verse = [
         (45, 52, 60, 64),
         (41, 48, 57, 65),
@@ -1496,23 +1505,29 @@ def compose_kino_pulse(bank, step_s, bpb, bars, front, mid, back):
         mix_stereo(back, render_analog_pad_chord(chord, span, 0.27), t)
         glass(mid, t, [chord[-1] + 12], 0.13)
         place_piano_phrase(front, bank, line(t, span, chord[1:], 0.29), 0.85)
+    outro_bass = []
     for i in range(7):
         mix_stereo(
             front,
-            render_chorused_guitar_arp(riff[(1, 1, 2, 2, 3, 3, 0)[i]], bar, 0.13),
+            render_chorused_guitar_arp(riff[(1, 1, 2, 2, 3, 3, 0)[i]], bar, 0.30),
             (45 + i) * bar,
             -0.15,
-            0.41,
+            0.84,
         )
+        root = (41, 41, 48, 48, 40, 40, 45)[i] - 12
+        outro_bass.extend(line(i * bar, bar, (root, root, root + 7, root, root + 7, root, root + 2, root), 0.58 * (1.0 - 0.04 * i)))
+    mix_stereo(mid, render_picked_bass_line(outro_bass, 7 * bar, 0.35), 45 * bar)
+    mix_stereo(back, render_analog_pad_chord((41, 52, 57, 64), 3.5 * bar, 0.28), 45 * bar)
+    mix_stereo(back, render_analog_pad_chord((45, 52, 60, 64), 3.45 * bar, 0.29), 48.5 * bar)
 
 
 def compose_solaris_80s(bank, step_s, bpb, bars, front, mid, back):
     ocean = render_ans_spectral_ocean(128, 43.65, 0.52)
     shape = np.interp(
-        np.arange(len(ocean)) / SR, [0, 22, 54, 81, 98, 108, 127], [0.2, 0.32, 0.49, 0.6, 1, 0.44, 0.2]
+        np.arange(len(ocean)) / SR, [0, 22, 54, 81, 98, 108, 127], [0.34, 0.36, 0.49, 0.6, 1, 0.46, 0.34]
     )
     back += ocean * shape[:, None]
-    place_piano_phrase(front, bank, line(1, 22, (72, 68, 67, 0, 65, 60), 0.135, (2, 1, 4, 2, 3, 4)), 0.85)
+    place_piano_phrase(front, bank, line(1, 22, (72, 68, 67, 0, 65, 60), 0.19, (2, 1, 4, 2, 3, 4)), 0.85)
     # Descending pedal; the alto moves against the sustained cantus.
     chorale = [
         (41, 48, 56, 72),
@@ -1555,8 +1570,10 @@ def compose_solaris_80s(bank, step_s, bpb, bars, front, mid, back):
             0.35 + 0.025 * i,
         )
         place_piano_phrase(front, bank, line(t + 0.25, 3, (s + 12, a + 12, c + 12), 0.4, (1, 2, 3)), 0.25)
-    strings(mid, bank, 108, 3, (41, 48), 0.15)
-    place_piano_phrase(front, bank, line(110, 16, (68, 67, 65, 60, 53), 0.12, (1, 1, 2, 2, 4)), 0.85)
+    strings(mid, bank, 108, 4, (41, 48), 0.20)
+    strings(mid, bank, 112, 15.6, (41, 48, 56), 0.21)
+    mix_stereo(back, render_real_organ(bank, 41, 13.6, 0.19, 0.14, True), 114)
+    place_piano_phrase(front, bank, line(110, 17.2, (68, 67, 65, 60, 53), 0.22, (1, 1, 2, 2, 2.5)), 0.85)
 
 
 def compose_vangelis_cosmos(bank, step_s, bpb, bars, front, mid, back):
@@ -1629,9 +1646,10 @@ def compose_vangelis_cosmos(bank, step_s, bpb, bars, front, mid, back):
                     front, bank, line(pos, d, (chord[0], chord[1], chord[2]), 0.23, (2, 1, 1)), 0.85
                 )
         mix_stereo(front, render_cs80_brass_lead(brass, span + 0.5), t, 0.08)
-    for t, p in ((106, 76), (112, 71), (119, 68)):
-        glass(mid, t, [p, p + 12], 0.09)
-    place_piano_phrase(front, bank, line(107, 19, (64, 71, 68, 63, 61, 49), 0.14, (1, 1, 2, 1, 3, 5)), 0.85)
+    mix_stereo(back, render_analog_pad_chord((37, 49, 56, 61), 13.8, 0.29), 114)
+    for t, p in ((106, 76), (112, 71), (119, 68), (123.5, 64)):
+        glass(mid, t, [p, p + 12], 0.14)
+    place_piano_phrase(front, bank, line(107, 20.4, (64, 71, 68, 63, 61, 49), 0.27, (1, 1, 2, 1, 2, 3)), 0.85)
 
 
 def compose_red_coast_elegy(bank, step_s, bpb, bars, front, mid, back):
@@ -1673,7 +1691,7 @@ def compose_red_coast_elegy(bank, step_s, bpb, bars, front, mid, back):
         (52, 55),
         (53, 50),
     ]
-    for start, span, v in [(22, 30, 0.39), (52, 28, 0.46), (80, 24, 0.73)]:
+    for start, span, v in [(22, 30, 0.39), (52, 28, 0.46), (80, 24, 0.69)]:
         t = start
         for i, ((b, c, a, s), notes) in enumerate(zip(changes, tune)):
             d = span * (1 if i in (6, 7) else 2) / 16
@@ -1688,13 +1706,14 @@ def compose_red_coast_elegy(bank, step_s, bpb, bars, front, mid, back):
                 part += [(u, p + 12, l, w * 0.83) for u, p, l, w in phrase]
             place_piano_phrase(front, bank, phrase + part, 0.25)
             t += d
-    place_piano_phrase(front, bank, line(105, 17, (69, 67, 59, 62, 57, 50), 0.13, (1, 1, 2, 3, 2, 5)), 0.85)
+    strings(mid, bank, 108, 15.8, (38, 45, 53), 0.26)
+    place_piano_phrase(front, bank, line(105, 18.4, (69, 67, 59, 62, 57, 50), 0.26, (1, 1, 2, 2, 2, 3)), 0.85)
 
 
 def compose_bunker_requiem(bank, step_s, bpb, bars, front, mid, back):
-    mix_stereo(back, render_ans_spectral_ocean(22, 58, 0.08), 0)
+    mix_stereo(back, render_ans_spectral_ocean(22, 58, 0.18), 0)
     place_piano_phrase(
-        front, bank, line(1, 20, (70, 65, 68, 66, 65, 0, 61, 58), 0.14, (3, 1, 2, 1, 4, 2, 2, 4)), 0.85
+        front, bank, line(1, 20, (70, 65, 68, 66, 65, 0, 61, 58), 0.21, (3, 1, 2, 1, 4, 2, 2, 4)), 0.85
     )
     ground = [
         (34, 41, 49, 65),
@@ -1733,9 +1752,11 @@ def compose_bunker_requiem(bank, step_s, bpb, bars, front, mid, back):
         t = 78 + 4.8 * i
         strings(mid, bank, t, 4.8, (b - 12, (c, a, c), a, (s, res)), 0.58)
         mix_stereo(back, render_organ_chorale(bank, (b, c, a, (s, res)), 4.8, 0.58, True), t)
-    strings(mid, bank, 102, 3, (0, 53), 0.15)
+    strings(mid, bank, 102, 4, (0, 53), 0.20)
+    strings(mid, bank, 106, 17.6, (34, 41, 49), 0.22)
+    mix_stereo(back, render_real_organ(bank, 34, 15.6, 0.20, 0.16, True), 108)
     place_piano_phrase(
-        front, bank, line(104, 18, (70, 65, 68, 66, 65, 61, 58), 0.12, (2, 1, 2, 2, 3, 3, 6)), 0.85
+        front, bank, line(104, 19.2, (70, 65, 68, 66, 65, 61, 58), 0.22, (2, 1, 2, 2, 2, 2, 3)), 0.85
     )
 
 
@@ -1790,7 +1811,8 @@ def compose_glass_minimal(bank, step_s, bpb, bars, front, mid, back):
             events += [(u, p + 12, d, v * 0.72) for u, p, d, v in events[:8]]
             glass(mid, t, [s + 12], 0.32)
         place_piano_phrase(front, bank, events, 0.85 if vel < 0.2 else 0.25)
-    place_piano_phrase(front, bank, [(117, 40, 2, 0.11), (117.6, 59, 1.5, 0.08)], 0.85)
+    mix_stereo(back, render_analog_pad_chord((40, 47, 55, 59), 11.6, 0.18), 108)
+    place_piano_phrase(front, bank, [(116.5, 40, 2.5, 0.21), (117.6, 59, 2.0, 0.18), (118.6, 52, 1.2, 0.16)], 0.85)
 
 
 def compose_arrival_eternity(bank, step_s, bpb, bars, front, mid, back):
@@ -1837,18 +1859,21 @@ def compose_arrival_eternity(bank, step_s, bpb, bars, front, mid, back):
             line(4 * i, 4, [(68, 71, 78), (76, 73), (71, 75, 78), (80, 76), (75, 71), (66, 64)][i], 0.64)
         )
     mix_stereo(front, render_cs80_brass_lead(lead, 24.5), 84)
-    glass(mid, 110, [83, 76], 0.1)
-    glass(mid, 118, [71], 0.08)
-    place_piano_phrase(front, bank, line(109, 17, (66, 64, 59, 52, 47, 40), 0.12, (1, 1, 2, 3, 3, 5)), 0.85)
+    strings(mid, bank, 112, 15.6, (40, 47, 56), 0.22)
+    glass(mid, 110, [83, 76], 0.11)
+    glass(mid, 118, [71], 0.10)
+    glass(mid, 123, [76, 83], 0.11)
+    place_piano_phrase(front, bank, line(109, 18.2, (66, 64, 59, 52, 47, 40), 0.23, (1, 1, 2, 2, 2, 3)), 0.85)
 
 
 def compose_droplet_menace(bank, step_s, bpb, bars, front, mid, back):
-    for t, d in ((0, 32), (93, 27)):
-        mix_stereo(back, render_bowed_metal_drone(d, 46.25, 0.10), t)
-        add_sub_foundation(front, 30, t, d, 0.01)
-    for i, t in enumerate((5, 14, 21, 26, 29, 31)):
+    for t, d in ((0, 32), (93, 26.8)):
+        mix_stereo(back, render_bowed_metal_drone(d, 46.25, 0.21), t)
+        add_sub_foundation(front, 30, t, d, 0.03)
+    strings(mid, bank, 0, 28, (30, 42), 0.18)
+    for i, t in enumerate((2, 11, 19, 25, 29, 31)):
         mix_stereo(front, _synth_radar_ping(), t, (-1) ** i * 0.27, 0.62)
-    place_piano_phrase(front, bank, line(7, 22, (54, 55, 61, 54), 0.145, (2, 1, 3, 4)), 0.85)
+    place_piano_phrase(front, bank, line(4, 24, (54, 55, 61, 54), 0.20, (2, 1, 3, 3)), 0.85)
     for i, b in enumerate((42, 43, 44, 42, 40, 43)):
         t = 32 + 6 * i
         span = 2 if i == 5 else 6
@@ -1869,7 +1894,9 @@ def compose_droplet_menace(bank, step_s, bpb, bars, front, mid, back):
         strings(mid, bank, t, 9, (30, (43, 46), 50, (58, 55)), 0.58 * v)
         mix_stereo(mid, render_horns(bank, 43, 8, 0.62 * v), t)
         add_sub_foundation(front, 30, t, 9, 0.094 * v)
-    place_piano_phrase(front, bank, line(96, 22, (42, 43, 0, 49, 42), 0.15, (3, 1, 2, 3, 6)), 0.85)
+    strings(mid, bank, 98, 21.6, (30, 42), 0.22)
+    mix_stereo(front, _synth_radar_ping(), 115.5, 0.24, 0.56)
+    place_piano_phrase(front, bank, line(96, 23.2, (42, 43, 0, 49, 42), 0.24, (2, 1, 2, 2, 3)), 0.85)
 
 
 def main():

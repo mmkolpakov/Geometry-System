@@ -57,6 +57,7 @@ const sourceFiles = files.filter(path => path.startsWith("src/"));
 const pointsMaterialSites = sourceFiles.reduce((count, path) => count + (read(path).match(/\bnew\s+(?:THREE\.)?PointsMaterial\s*\(/g)?.length ?? 0), 0);
 limit("PointsMaterial sites", pointsMaterialSites, 0);
 for (const [path, ceiling] of [
+  ["src/engine/ObservatoryEngine.ts", 1150],
   ["src/engine/scenes/PocketUniverseScene.ts", 1000],
   ["src/engine/scenes/DropletQCDScene.ts", 1050],
 ]) {
