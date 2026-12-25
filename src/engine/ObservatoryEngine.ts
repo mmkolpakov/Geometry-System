@@ -19,6 +19,7 @@ import {
 } from "../data/sceneProfiles";
 import { warpOpticalBeta } from "../domain/relativisticOptics";
 import { runtimeTrace } from "./tracing/traceRing";
+import { clearLiveConsequence } from "../state/liveConsequence";
 import {
   ACT_ORDER,
   useObservatoryStore,
@@ -68,7 +69,7 @@ const MAX_DPR = 1.5;
 const PASSIVE_LISTENER: AddEventListenerOptions = { passive: true };
 /** removeEventListener only honours `capture`; this matches the passive registrations above. */
 const PASSIVE_REMOVE: EventListenerOptions = { capture: false };
-const APP_VERSION = "36.37.0";
+const APP_VERSION = "36.38.0";
 const MAX_RENDER_PIXELS_HW = 2_600_000;
 const MAX_RENDER_PIXELS_SW = 1_200_000;
 const FRAME_RING_LEN = 60;
@@ -1069,6 +1070,7 @@ export class ObservatoryEngine {
     // Gate P5 (Transition Isolation): always hard-snap camera between unrelated acts
     // under the screen-space cross-dissolve curtain instead of lerping through foreign geometry,
     // including any scenario-specific framing requested inside onEnter().
+    clearLiveConsequence();
     this.cameraRig.applyPreset(this.resolveActiveCameraPreset(act, active, state), true);
     active.onEnter?.(this.ctx, state);
     this.cameraRig.snapPendingTransition(active, state);

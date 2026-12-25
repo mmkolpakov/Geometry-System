@@ -5,6 +5,7 @@
 
 import * as THREE from "three";
 import { UI_STRINGS } from "../../content/uiStrings";
+import { syncDimensionsConsequence } from "../../state/liveConsequence";
 import { ASTRO } from "../../domain/constants";
 import {
   hypersphereSliceRadius,
@@ -943,6 +944,7 @@ export class DimensionsScene implements ISceneController {
         });
       }
     }
+    syncDimensionsConsequence(this.localFlatten, state.dimMode, state.testMode);
 
     if (state.dimMode === "slice4d") {
       if (state.dimPlaying && state.dimObject !== "vault4d") {

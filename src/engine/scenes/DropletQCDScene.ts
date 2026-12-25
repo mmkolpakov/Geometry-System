@@ -8,6 +8,7 @@ import { SceneLabels } from "../sceneLabels";
 import { UI_STRINGS } from "../../content/uiStrings";
 import { ASTRO } from "../../domain/constants";
 import { hashIndex } from "../../domain/random";
+import { syncDropletConsequence } from "../../state/liveConsequence";
 import type { ObservatoryState } from "../../state/observatoryStore";
 import {
   DROPLET_MIRROR_FRAGMENT,
@@ -1186,6 +1187,9 @@ export class DropletQCDScene implements ISceneController {
 
     this.exteriorGroup.visible = view === "exterior";
     this.pasta.group.visible = view === "pasta";
+    if (view !== "exterior" || scenario !== "battle") {
+      syncDropletConsequence(0, BATTLE_PERIOD, scenario, view, state.testMode);
+    }
 
     if (view === "exterior") {
       const isSword = scenario === "swordholder";
@@ -1226,6 +1230,7 @@ export class DropletQCDScene implements ISceneController {
         if (this.battleSeconds < 0) this.battleStart = state.testMode ? 0 : elapsed - dt;
         const seconds = THREE.MathUtils.euclideanModulo(elapsed - this.battleStart, BATTLE_PERIOD);
         this.advanceBattle(seconds);
+        syncDropletConsequence(seconds, BATTLE_PERIOD, scenario, view, state.testMode);
         this.dropletGroup.scale.setScalar(0.42);
         this.dropletGroup.position.copy(this.tmpDropletPos);
         this.orientForwardX(this.tmpDir, this.tmpQuat);

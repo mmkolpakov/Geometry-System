@@ -8,6 +8,7 @@ import * as THREE from "three";
 import { ASTRO, solarEraForYears } from "../../domain/constants";
 import { kelvinToLinearRgb } from "../../domain/blackbody";
 import { SYSTEM_DURATION, systemSnapshot } from "../../domain/systems";
+import { syncRedCoastConsequence } from "../../state/liveConsequence";
 import { useObservatoryStore, type ObservatoryState } from "../../state/observatoryStore";
 import { createWaveShellMaterial } from "../shaders/factories";
 import {
@@ -626,6 +627,12 @@ export class SolarSystemScene implements ISceneController {
     if (this.isCanonicalSolar && state.lightPulseActive) {
       this.localLightPulseHours = (this.localLightPulseHours + dt * 2.2) % 26;
     }
+    syncRedCoastConsequence(
+      this.localLightPulseHours,
+      state.lightPulseActive,
+      this.isCanonicalSolar,
+      state.testMode,
+    );
     if (this.isCanonicalSolar && (state.solarPlaying || state.lightPulseActive)) {
       const nowMs = performance.now();
       if (nowMs - this.lastSolarStoreSyncMs > 90) {

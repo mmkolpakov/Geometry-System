@@ -2,7 +2,12 @@ import {
   computePhotoidImpactFromExponent,
   computeTimeDilation,
 } from "../domain/sagaPhysics";
-import type { ActId, ObservatoryState } from "../state/observatoryStore";
+import {
+  getLiveConsequence,
+  subscribeLiveConsequence,
+  type LiveConsequenceSnapshot,
+} from "../state/liveConsequence";
+import { useObservatoryStore, type ActId, type ObservatoryState } from "../state/observatoryStore";
 import { cosmicAudio, type AudioNarrativeContext } from "./cosmicAudio";
 
 const clamp = (v: number, lo: number, hi: number): number =>
@@ -11,12 +16,41 @@ const clamp = (v: number, lo: number, hi: number): number =>
 let prevTension = 0.25;
 let lastClimaxMs = -Infinity;
 let prevAct: ActId | null = null;
+let lastConsequenceEventId = 0;
 
 export function resetAudioSyncCache(): void {
   prevTension = 0.25;
   lastClimaxMs = -Infinity;
   prevAct = null;
+  lastConsequenceEventId = 0;
 }
+
+export function handleLiveConsequenceAudio(
+  snapshot: LiveConsequenceSnapshot | null,
+  state: Pick<ObservatoryState, "act" | "testMode">,
+): boolean {
+  if (!snapshot) {
+    lastConsequenceEventId = 0;
+    return false;
+  }
+  if (state.testMode || snapshot.act !== state.act || !snapshot.audioCue) {
+    return false;
+  }
+  if (snapshot.eventId <= lastConsequenceEventId) {
+    return false;
+  }
+  lastConsequenceEventId = snapshot.eventId;
+  if (!cosmicAudio.isEnabled()) {
+    return false;
+  }
+  cosmicAudio.triggerPulse(snapshot.audioCue);
+  return true;
+}
+
+// Subscribe once to discrete phase transitions (<= 0.5 Hz) so climax audio fires at exact physics impact.
+subscribeLiveConsequence(() => {
+  handleLiveConsequenceAudio(getLiveConsequence(), useObservatoryStore.getState());
+});
 
 function maybeTriggerClimax(
   act: ActId,

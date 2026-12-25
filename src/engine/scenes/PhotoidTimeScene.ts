@@ -12,6 +12,7 @@ import {
   computeTimeDilation,
   PHOTOID_CANONICAL_STRIKE,
 } from "../../domain/sagaPhysics";
+import { syncPhotoidConsequence } from "../../state/liveConsequence";
 import type { ObservatoryState } from "../../state/observatoryStore";
 import { createGargantuaBlackHole, type GargantuaHandle } from "../shaders/blackHole";
 import { PALETTE } from "../palette";
@@ -711,6 +712,13 @@ export class PhotoidTimeScene implements ISceneController {
       const period = 10.5;
       const cycle = (simElapsed / period) % 1;
       this.lastCycle = cycle;
+      syncPhotoidConsequence(
+        cycle,
+        "strike",
+        metrics.canUnbindSun,
+        metrics.ratioToSunBinding,
+        state.testMode,
+      );
       // Pass continuously into the stellar core right at impact (no mid-air pause at x = +0.05)
       const approachFrac = Math.min(1, cycle / 0.205);
       this.photoidGroup.visible = cycle < 0.205;
@@ -842,6 +850,7 @@ export class PhotoidTimeScene implements ISceneController {
         0.22 * (1 - 0.75 * starDissolveT);
     } else {
       // Mode B: Relativistic Time Dilation (SR velocity + Schwarzschild gravity well, clocks always visible)
+      syncPhotoidConsequence(0, "dilation", false, 0, state.testMode);
       const rs = state.dilationRsRatio;
       this.gargantuaGroup.visible = rs > 0.02;
       this.horizonOccluder.visible = rs > 0.08;

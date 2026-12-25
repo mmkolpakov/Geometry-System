@@ -1,4 +1,5 @@
 import { SlidersHorizontal } from "lucide-react";
+import { useSyncExternalStore } from "react";
 import { useShallow } from "zustand/react/shallow";
 import { OBSERVATORY_ACTS } from "../../content/acts";
 import { CANON_MANIFEST } from "../../content/canonManifest";
@@ -6,6 +7,10 @@ import { TOMOKO_ACT_GUIDES, TOMOKO_UI } from "../../content/tomokoGuide";
 import type { PulseSoundKind } from "../../engine/cosmicAudio";
 import type { PhysicsController } from "../../hooks/usePhysicsWorker";
 import { useTomokoSpeech } from "../../hooks/useTomokoSpeech";
+import {
+  getLiveConsequence,
+  subscribeLiveConsequence,
+} from "../../state/liveConsequence";
 import { ACT_ORDER, useObservatoryStore } from "../../state/observatoryStore";
 import { triggerActPhenomenon } from "./actPhenomenon";
 
@@ -31,6 +36,7 @@ export function QuietStoryOverlay({
   const {
     act,
     locale,
+    testMode,
     hudCollapsed,
     tomokoOpen,
     actActionDone,
@@ -43,6 +49,7 @@ export function QuietStoryOverlay({
     useShallow((s) => ({
       act: s.act,
       locale: s.locale,
+      testMode: s.testMode,
       hudCollapsed: s.hudCollapsed,
       tomokoOpen: s.tomokoOpen,
       actActionDone: s.actActionDone,
@@ -52,6 +59,11 @@ export function QuietStoryOverlay({
       setTomokoOpen: s.setTomokoOpen,
       stepAct: s.stepAct,
     })),
+  );
+  const liveConsequence = useSyncExternalStore(
+    subscribeLiveConsequence,
+    getLiveConsequence,
+    () => null,
   );
 
   const currentAct =
@@ -262,15 +274,34 @@ export function QuietStoryOverlay({
 
         <div className="hidden h-12 w-px bg-white/14 lg:block" />
 
-        {/* Verified physics & metrology readout */}
-        <div className="min-w-0 font-mono-tabular">
-          <div className="whitespace-normal break-words text-[13.5px] font-medium leading-snug text-[#f7cf8d] sm:text-[14.5px]">
-            {manifest.postFormula[locale]}
-          </div>
-          <div className="mt-1 whitespace-normal break-words text-[12.5px] leading-snug text-[#d2d8e0]">
-            {manifest.postSub[locale]}
-          </div>
-        </div>
+        {/* Verified live consequence or static metrology readout (zero extra overlays, <=0.5 Hz phase updates) */}
+        {(() => {
+          const activeLive =
+            !testMode && liveConsequence && liveConsequence.act === currentAct.id
+              ? liveConsequence
+              : null;
+          const headlineTone =
+            activeLive?.severity === "critical"
+              ? "text-[#ffb878]"
+              : activeLive?.severity === "memorial"
+                ? "text-[#e6d5b5]"
+                : "text-[#f7cf8d]";
+          return (
+            <div
+              className="min-w-0 font-mono-tabular"
+              data-consequence-phase={activeLive?.phaseKey ?? "static"}
+            >
+              <div
+                className={`whitespace-normal break-words text-[13.5px] font-medium leading-snug sm:text-[14.5px] ${headlineTone}`}
+              >
+                {activeLive ? activeLive.headline[locale] : manifest.postFormula[locale]}
+              </div>
+              <div className="mt-1 whitespace-normal break-words text-[12.5px] leading-snug text-[#d2d8e0]">
+                {activeLive ? activeLive.subline[locale] : manifest.postSub[locale]}
+              </div>
+            </div>
+          );
+        })()}
 
         {/* Signature Director camera switch + Next Chapter */}
         <div className="flex w-full min-w-0 flex-wrap items-center justify-start gap-2 sm:w-auto sm:justify-end">

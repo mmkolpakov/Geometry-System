@@ -17,6 +17,7 @@
 import * as THREE from "three";
 import { SceneLabels } from "../sceneLabels";
 import { UI_STRINGS } from "../../content/uiStrings";
+import { syncPocketConsequence } from "../../state/liveConsequence";
 import rawPocket647Layout from "../../data/layouts/pocket-647.v1.json";
 import {
   computeChimneyRimAnchor,
@@ -2172,6 +2173,12 @@ export class PocketUniverseScene implements ISceneController {
     }
     this.returnerPulse = Math.max(0, this.returnerPulse - dt * 0.45);
     const recollapsePreserved = this.cachedRecollapse;
+    syncPocketConsequence(
+      state.pocketMassWithdrawnPct,
+      this.cachedLedger.effectiveOmegaM,
+      recollapsePreserved,
+      state.testMode,
+    );
     if (recollapsePreserved !== this.lastFateRecollapse) {
       this.lastFateRecollapse = recollapsePreserved;
       this.updateSheetColors(recollapsePreserved);
