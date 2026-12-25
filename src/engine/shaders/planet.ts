@@ -135,12 +135,13 @@ export const MOON_SURFACE_FRAGMENT = /* glsl */ `
 
     // Rayleigh-scattered copper-red Blood Moon refraction glow inside Earth's umbra
     vec3 bloodGlow = vec3(0.0);
-    if (uIsEarthMoon > 0.5 && eclipse > 0.05) {
-      float umbraCore = smoothstep(0.15, 0.95, eclipse);
-      float limbBright = 0.72 + 0.55 * pow(max(0.0, 1.0 - ndv), 1.8);
-      // Copper-crimson core shifting warmer amber at penumbral edge (Danjon scale)
-      vec3 refractTint = mix(vec3(0.76, 0.34, 0.14), vec3(0.55, 0.16, 0.08), umbraCore);
-      bloodGlow = albedo * refractTint * umbraCore * (0.28 + 0.72 * ndl) * 1.55 * limbBright;
+    if (uIsEarthMoon > 0.5 && eclipse > 0.65) {
+      // Atmospheric refraction reaches only the Sun-facing lunar hemisphere and only
+      // the deep umbra: the night side remains charcoal with cool Earthshine.
+      float umbraCore = smoothstep(0.65, 0.98, eclipse);
+      float sunFacing = smoothstep(0.06, 0.35, ndl);
+      vec3 refractTint = vec3(0.62, 0.24, 0.10);
+      bloodGlow = albedo * refractTint * umbraCore * sunFacing * 0.20;
     }
 
     // Lambert-phase planetshine bounce on the planet-facing hemisphere

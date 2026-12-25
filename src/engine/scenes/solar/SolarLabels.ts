@@ -27,6 +27,15 @@ export function shouldEmitSecondarySolarLabel(
   return state.depth === "L3";
 }
 
+export function shouldEmitHistoricalLabel(
+  state: Pick<ObservatoryState, "solarFramePreset" | "solarPhysicalScale" | "selectedSolarBody" | "hudCollapsed">,
+  id: string, earthDistance: number,
+): boolean {
+  const near = state.solarFramePreset !== "full" && state.solarFramePreset !== "outer" &&
+    earthDistance < (state.solarPhysicalScale ? 0.14 : 2.4);
+  return state.selectedSolarBody === id || (!state.hudCollapsed && near);
+}
+
 export function emitSolarLabels(
   state: ObservatoryState,
   ctx: EngineContext,
@@ -61,11 +70,14 @@ export function emitSolarLabels(
   };
 
   // Detect close-up inspection of a planet or the Sun so distant background labels never stamp across its face
+  ctx.getCameraPosition(tmpCamPos);
+  const earth = planets.planetRoots.get("earth");
+  const earthDistance = earth ? tmpCamPos.distanceTo(earth.getWorldPosition(tmpPos)) : Infinity;
   let isPlanetCloseup = false;
   const selRoot = planets.planetRoots.get(selectedId);
   const selSurf = planets.planetSurfaces.get(selectedId);
   if (selRoot && selSurf) {
-    ctx.getCameraPosition(tmpCamPos);
+
     selRoot.getWorldPosition(tmpPos);
     isPlanetCloseup = tmpCamPos.distanceTo(tmpPos) < Math.max(0.45, selSurf.scale.x * 6.5);
   }
@@ -128,7 +140,7 @@ export function emitSolarLabels(
   for (let i = 0; i < historicalLabels.length; i++) {
     const { id, years } = historicalLabels[i];
     const selected = selectedId === id;
-    if (!selected && (quietLanding || isPlanetCloseup)) continue;
+    if (!shouldEmitHistoricalLabel(state, id, earthDistance) || (!selected && isPlanetCloseup)) continue;
     if (!isEpochObjectActive(id, calYear, state.solarEra)) continue;
     const mesh = satellites.historicalMeshes.get(id);
     if (!mesh || !isObjectTreeVisible(mesh)) continue;

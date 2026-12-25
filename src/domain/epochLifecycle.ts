@@ -4,14 +4,14 @@ import type { SolarEra } from "../state/observatoryStore";
 
 export type EpochKind = "station" | "shuttle" | "satellite" | "constellation" | "probe" | "megastructure" | "fleet";
 export type EpochAccuracy = "real" | "projected" | "novel-canon";
-export type HistoricalModelKind = "sputnik" | "vostok" | "salyut" | "mir" | "buran" | "shuttle" | "hubble" | "molniya";
+export type HistoricalModelKind = "sputnik" | "vostok" | "salyut" | "mir" | "buran" | "shuttle" | "hubble" | "molniya" | "apollo" | "gateway" | "lunar-city" | "space-city";
 export interface EpochLifecycleEntry {
   id: string; kind: EpochKind; accuracy: EpochAccuracy; startYear: number; endYear: number | null;
   displayWindowYears?: [number, number]; eras: SolarEra[];
   historicalOrbital?: {
     perigeeKm: number; apogeeKm: number; inclinationDeg: number; raanDeg: number;
     meanMotionRevPerDay: number; eccentricity: number; argPericenterDeg: number;
-    modelKind: HistoricalModelKind;
+    modelKind: HistoricalModelKind; center?: "moon" | "earth-moon";
   };
   name: { ru: string; en: string; "zh-CN": string };
   lifecycleNote: { ru: string; en: string; "zh-CN": string };
@@ -25,7 +25,7 @@ export function computeHistoricalOrbitVisRadius(
   const meanAltitudeKm = Math.max(0, (perigeeKm + apogeeKm) * 0.5);
   const compressedAltitude = 0.08 * Math.log1p(meanAltitudeKm / 200);
   const semiMajorClearance = 0.165 / Math.max(0.02, 1 - eccentricity);
-  return Math.max(0.145 + compressedAltitude, semiMajorClearance);
+  return Math.max(0.125 + compressedAltitude, semiMajorClearance);
 }
 const entries = registry.entries as EpochLifecycleEntry[];
 const byId = new Map(entries.map((entry) => [entry.id, entry]));

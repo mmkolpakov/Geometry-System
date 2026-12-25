@@ -328,6 +328,134 @@
       }
     },
     {
+      "id": "apollo-11",
+      "kind": "probe",
+      "accuracy": "real",
+      "startYear": 1969.54,
+      "endYear": 1969.56,
+      "eras": [
+        "real-2026"
+      ],
+      "name": {
+        "ru": "Аполлон-11",
+        "en": "Apollo 11",
+        "zh-CN": "阿波罗11号"
+      },
+      "lifecycleNote": {
+        "ru": "Лунная экспедиция 1969 года; маркер эпохи «Аполлона» до 1972 года.",
+        "en": "1969 lunar mission; Apollo era marker through 1972.",
+        "zh-CN": "1969年登月任务，标记阿波罗时代至1972年。"
+      },
+      "historicalOrbital": {
+        "center": "moon",
+        "modelKind": "apollo",
+        "perigeeKm": 99,
+        "apogeeKm": 122,
+        "inclinationDeg": 1.25,
+        "raanDeg": 71,
+        "meanMotionRevPerDay": 12.1,
+        "eccentricity": 0.006223280480545484,
+        "argPericenterDeg": 90
+      },
+      "displayWindowYears": [
+        1969,
+        1972.95
+      ]
+    },
+    {
+      "id": "artemis-lunar",
+      "kind": "station",
+      "accuracy": "projected",
+      "startYear": 2025,
+      "endYear": 2050,
+      "eras": [
+        "real-2026"
+      ],
+      "name": {
+        "ru": "Артемида · лунная станция Gateway",
+        "en": "Artemis · Lunar Gateway",
+        "zh-CN": "阿耳忒弥斯 · 月球门户"
+      },
+      "lifecycleNote": {
+        "ru": "Проект окололунной станции; условная орбита.",
+        "en": "Projected lunar station; schematic orbit.",
+        "zh-CN": "规划中的月球空间站，示意轨道。"
+      },
+      "historicalOrbital": {
+        "center": "moon",
+        "modelKind": "gateway",
+        "perigeeKm": 1500,
+        "apogeeKm": 70000,
+        "inclinationDeg": 90,
+        "raanDeg": 81,
+        "meanMotionRevPerDay": 0.154,
+        "eccentricity": 0.9136403164796705,
+        "argPericenterDeg": 90
+      }
+    },
+    {
+      "id": "lunar-city",
+      "kind": "megastructure",
+      "accuracy": "novel-canon",
+      "startYear": 2055,
+      "endYear": 2270,
+      "eras": [
+        "crisis-deterrence"
+      ],
+      "name": {
+        "ru": "Лунный город и катапульта",
+        "en": "Lunar City & mass driver",
+        "zh-CN": "月球城与质量投射器"
+      },
+      "lifecycleNote": {
+        "ru": "Лунная база до эвакуации в Эру бункеров.",
+        "en": "Lunar base before the Bunker Era evacuation.",
+        "zh-CN": "掩体纪元撤离前的月球基地。"
+      },
+      "historicalOrbital": {
+        "center": "moon",
+        "modelKind": "lunar-city",
+        "perigeeKm": 180,
+        "apogeeKm": 220,
+        "inclinationDeg": 5,
+        "raanDeg": 91,
+        "meanMotionRevPerDay": 11.3,
+        "eccentricity": 0.010323113451016826,
+        "argPericenterDeg": 90
+      }
+    },
+    {
+      "id": "earth-space-cities",
+      "kind": "megastructure",
+      "accuracy": "novel-canon",
+      "startYear": 2110,
+      "endYear": 2270,
+      "eras": [
+        "crisis-deterrence"
+      ],
+      "name": {
+        "ru": "Орбитальные города и верфи Флота",
+        "en": "Orbital cities & Fleet shipyards",
+        "zh-CN": "轨道城市与舰队船坞"
+      },
+      "lifecycleNote": {
+        "ru": "Между Землёй и Луной до переселения к гигантам.",
+        "en": "Between Earth and Moon before migration to the giants.",
+        "zh-CN": "迁往巨行星前的地月空间城市。"
+      },
+      "historicalOrbital": {
+        "center": "earth-moon",
+        "modelKind": "space-city",
+        "perigeeKm": 180000,
+        "apogeeKm": 200000,
+        "inclinationDeg": 12,
+        "raanDeg": 101,
+        "meanMotionRevPerDay": 0.1,
+        "eccentricity": 0.0509240162753156,
+        "argPericenterDeg": 90
+      }
+    },
+    {
       "id": "starlink",
       "kind": "constellation",
       "accuracy": "projected",

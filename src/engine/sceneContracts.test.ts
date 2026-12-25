@@ -20,7 +20,7 @@ import { MAX_RESIDENT_SCENES, selectEvictableSceneAct } from "./ObservatoryEngin
 import { TripleSunsScene } from "./scenes/TripleSunsScene";
 import { makeTestContext } from "./sceneTestContext";
 import { RedemptionCCCScene } from "./scenes/RedemptionCCCScene";
-import { shouldEmitSecondarySolarLabel } from "./scenes/solar/SolarLabels";
+import { shouldEmitHistoricalLabel, shouldEmitSecondarySolarLabel } from "./scenes/solar/SolarLabels";
 import { buildDoomsdayFleet } from "./spacecraftModels";
 import { POCKET647_HORIZON_HAZE_COOL, POCKET647_HORIZON_HAZE_WARM } from "./scenes/PocketUniverseScene";
 
@@ -248,6 +248,11 @@ describe("scene contracts and lifecycle", () => {
     expect(shouldEmitSecondarySolarLabel({ hudCollapsed: false, depth: "L1", selectedSolarBody: "earth" }, "jwst", false)).toBe(false);
     expect(shouldEmitSecondarySolarLabel({ hudCollapsed: false, depth: "L1", selectedSolarBody: "jwst" }, "jwst", false)).toBe(true);
     expect(shouldEmitSecondarySolarLabel({ hudCollapsed: false, depth: "L3", selectedSolarBody: "earth" }, "jwst", true)).toBe(false);
+    const overview = { solarFramePreset: "full" as const, solarPhysicalScale: false, selectedSolarBody: "earth", hudCollapsed: false };
+    expect(shouldEmitHistoricalLabel(overview, "sputnik-1", 170)).toBe(false);
+    expect(shouldEmitHistoricalLabel({ ...overview, solarFramePreset: null }, "sputnik-1", 2.39)).toBe(true);
+    expect(shouldEmitHistoricalLabel({ ...overview, solarPhysicalScale: true, solarFramePreset: null }, "sputnik-1", 0.139)).toBe(true);
+    expect(shouldEmitHistoricalLabel({ ...overview, selectedSolarBody: "sputnik-1" }, "sputnik-1", 170)).toBe(true);
     const fleet = buildDoomsdayFleet(null, null); const mat = fleet.fleetHulls.material as THREE.MeshStandardMaterial; expect(mat.metalness).toBeGreaterThanOrEqual(0.7); expect(mat.roughness).toBeLessThanOrEqual(0.26); expect(mat.emissiveIntensity).toBeGreaterThan(0.2);
   });
 });

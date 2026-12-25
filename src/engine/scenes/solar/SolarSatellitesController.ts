@@ -50,8 +50,17 @@ const HISTORICAL_ORBITAL_SCALE = 0.038 * 0.48;
 const HISTORICAL_ORBITAL_OVERVIEW_FLY_DIST = 0.105;
 const HISTORICAL_ORBITAL_PHYSICAL_FLY_DIST = 0.009;
 
+export function starlinkSampleCount(year: number, capacity: number): number {
+  if (!Number.isFinite(year) || capacity <= 0 || year < 2019.39 || year > 2065) return 0;
+  const fraction = year < 2021 ? 0.08 : year < 2023 ? 0.28 : year < 2025 ? 0.62 :
+    year < 2046 ? 1 : (2065 - year) / 19;
+  return Math.min(capacity, Math.max(0, Math.round(capacity * fraction)));
+}
+
 export class SolarSatellitesController {
   readonly earthRealOrbitGroup = new THREE.Group();
+  private readonly lunarFrame = new THREE.Group();
+  private readonly cislunarFrame = new THREE.Group();
   readonly deepSpaceGroup = new THREE.Group();
   readonly stationMeshes = new Map<string, THREE.Group>();
   readonly historicalMeshes = new Map<string, THREE.Group>();
@@ -89,6 +98,7 @@ export class SolarSatellitesController {
   private readonly dummy = new THREE.Object3D();
   private readonly tmpPos = new THREE.Vector3();
   private readonly tmpDir = new THREE.Vector3();
+  private readonly tmpScale = new THREE.Vector3();
   private readonly tmpKepler = { x: 0, y: 0, z: 0 };
   private readonly tmpProbe = { positionAu: this.tmpKepler, distanceAu: 0, lightHours: 0 };
 
@@ -102,7 +112,7 @@ export class SolarSatellitesController {
     this.ctx = ctx;
     this.targets = targets;
     earthInertialGroup.add(this.earthRealOrbitGroup);
-    this.group.add(this.deepSpaceGroup);
+    this.group.add(this.deepSpaceGroup, this.lunarFrame, this.cislunarFrame);
     const historical = getHistoricalOrbitalEntries();
     for (const [index, entry] of historical.entries()) {
       const { id } = entry;
@@ -111,7 +121,9 @@ export class SolarSatellitesController {
       mesh.scale.multiplyScalar(HISTORICAL_ORBITAL_SCALE);
       mesh.visible = false;
       this.historicalMeshes.set(id, mesh);
-      this.earthRealOrbitGroup.add(mesh);
+      const frame = orbit.center === "moon" ? this.lunarFrame :
+        orbit.center === "earth-moon" ? this.cislunarFrame : this.earthRealOrbitGroup;
+      frame.add(mesh);
       this.targets.set(id, {
         object: mesh,
         flyDist: phys => phys ? HISTORICAL_ORBITAL_PHYSICAL_FLY_DIST : HISTORICAL_ORBITAL_OVERVIEW_FLY_DIST,
@@ -119,7 +131,15 @@ export class SolarSatellitesController {
       });
       // The registry has no measured launch phases. Separate co-orbiting models for picking.
       const el = { ...orbit, id, name: entry.name.en, noradId: 0, epoch: "", meanMotion: orbit.meanMotionRevPerDay, meanAnomalyDeg: 360 * index / historical.length };
-      const radius = computeHistoricalOrbitVisRadius(orbit.perigeeKm, orbit.apogeeKm, orbit.eccentricity);
+      // Schematic tracks share the same local frame as their rings. Compress the
+      // Gateway ellipse to fit between the lunar surface and the Earth neighborhood.
+      const lunar = MAJOR_MOONS[0];
+      const radius = orbit.center === "moon" ? lunar.radius * (1.5 + orbit.perigeeKm / 1737.4) :
+        orbit.center === "earth-moon" ? lunar.orbitRadius * (6371 + (orbit.perigeeKm + orbit.apogeeKm) / 2) / 384400 :
+        computeHistoricalOrbitVisRadius(orbit.perigeeKm, orbit.apogeeKm, orbit.eccentricity);
+      if (orbit.center === "moon") {
+        el.eccentricity = Math.min(el.eccentricity, 1 - (lunar.radius + HISTORICAL_ORBITAL_SCALE / 2) / radius);
+      }
       this.addTrack(id, mesh, el, radius, orbit.meanMotionRevPerDay, PALETTE.amber, 0.24);
     }
   }
@@ -143,7 +163,7 @@ export class SolarSatellitesController {
     );
     l.visible = false;
     l.name = id;
-    this.earthRealOrbitGroup.add(l);
+    (mesh.parent ?? this.earthRealOrbitGroup).add(l);
     const initialPhase = (this.stationEpochOffsetDays.get(id) ?? 0) * motion * Math.PI * 2;
     this.earthTracks.push({ id, mesh, line: l, el, radius, motion, initialPhase, custom });
   }
@@ -430,10 +450,33 @@ export class SolarSatellitesController {
     const deepSpaceScaleChanged = isReal && this.lastDeepSpacePhysical !== physical;
     // Stay visible across Overview AND 1:1 Physical scale (parent earthInertialGroup scales cleanly!)
     this.earthRealOrbitGroup.visible = isReal;
+    const moon = this.targets.get("moon")?.object;
+    const spec = MAJOR_MOONS[0];
+    this.lunarFrame.visible = !!moon;
+    this.cislunarFrame.visible = !!earthRoot;
+    if (moon) {
+      moon.updateWorldMatrix(true, false);
+      moon.getWorldPosition(this.lunarFrame.position);
+      this.group.worldToLocal(this.lunarFrame.position);
+      const earthScale = this.group.getWorldScale(this.tmpScale).x || 1;
+      const lunarScale = physical ? spec.physicalOrbitRadius / spec.orbitRadius : 1;
+      this.lunarFrame.scale.setScalar(lunarScale / earthScale);
+    }
+    if (earthRoot) {
+      earthRoot.getWorldPosition(this.cislunarFrame.position);
+      this.group.worldToLocal(this.cislunarFrame.position);
+      const earthScale = this.group.getWorldScale(this.tmpScale).x || 1;
+      const lunarScale = physical ? spec.physicalOrbitRadius / spec.orbitRadius : 1;
+      this.cislunarFrame.scale.setScalar(lunarScale / earthScale);
+    }
     this.deepSpaceGroup.visible = isReal && this.deepSpaceVisible;
     if (this.europaTransferArc) this.europaTransferArc.visible = this.orbitsVisible && isEpochObjectActive("europa-clipper", calYear, era);
     if (this.glonassMesh) this.glonassMesh.visible = this.constellationsVisible && isEpochObjectActive("glonass", calYear, era);
-    if (this.starlinkMesh) this.starlinkMesh.visible = this.constellationsVisible && isEpochObjectActive("starlink", calYear, era);
+    if (this.starlinkMesh) {
+      const starlinkActive = isEpochObjectActive("starlink", calYear, era);
+      this.starlinkMesh.count = starlinkActive ? starlinkSampleCount(calYear, this.starlinkData.length) : 0;
+      this.starlinkMesh.visible = this.constellationsVisible && this.starlinkMesh.count > 0;
+    }
     if (this.parkerGroup) this.parkerGroup.visible = isEpochObjectActive("parker", calYear, era);
     for (let i = 0; i < this.earthTracks.length; i++) {
       const track = this.earthTracks[i];
@@ -442,8 +485,10 @@ export class SolarSatellitesController {
       if (!track.mesh.visible || !earthRoot) continue;
       const phase = track.initialPhase + satSimSec * track.motion * 0.16;
       evaluateKeplerPoint(track.el, track.radius, phase, this.tmpKepler);
+      // lunarFrame / cislunarFrame / earthRealOrbitGroup already carry the parent body's position;
+      // child meshes stay strictly in parent-frame local Kepler coordinates matching their orbit ring.
       track.mesh.position.copy(this.tmpKepler);
-      track.mesh.lookAt(earthRoot.position);
+      track.mesh.lookAt(track.mesh.parent!.getWorldPosition(this.tmpPos));
     }
 
     const needKeplerSatellites =
@@ -479,7 +524,7 @@ export class SolarSatellitesController {
 
       if (this.starlinkMesh) {
         const d = this.dummy;
-        for (let i = 0; i < this.starlinkData.length; i++) {
+        for (let i = 0; i < this.starlinkMesh.count; i++) {
           const el = this.starlinkData[i];
           evaluateKeplerPoint(
             el,

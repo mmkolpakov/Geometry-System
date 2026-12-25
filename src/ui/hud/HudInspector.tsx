@@ -137,7 +137,7 @@ export function HudInspector({
             <span className="font-semibold text-[#f2ddb2]">
               {currentAct.index} / {OBSERVATORY_ACTS.length}
             </span>
-            <span className="text-[#8e8474]">·</span>
+            {!!ui.epistemic[currentAct.epistemic]?.trim() && <span className="text-[#8e8474]">·</span>}
             <span className="truncate text-[#cfc5b4]">
               {ui.epistemic[currentAct.epistemic]}
             </span>
@@ -162,7 +162,7 @@ export function HudInspector({
       {currentAct.id === "red-coast" && !isCanonicalSolar ? (
         <div
           data-testid="quick-story-beats"
-          className="obs-scroll-x-clean obs-scroll-x-fade mt-2 flex w-full shrink-0 snap-x snap-proximity flex-nowrap gap-1.5 overflow-x-auto pb-0.5 pr-6 md:flex-wrap md:overflow-visible md:pr-0"
+          className="mt-2 flex w-full shrink-0 flex-wrap gap-1.5 pb-0.5"
         >
           {starSystemQuickJumps.map((jump) => (
             <button
@@ -174,7 +174,7 @@ export function HudInspector({
                 requestFlyToSelected();
                 onPulseSound("chime");
               }}
-              className="min-h-[36px] shrink-0 snap-start rounded-full border border-[#e8cfa0]/16 bg-[#f5efe2]/[0.04] px-2.5 text-[0.6875rem] font-medium whitespace-nowrap text-[#e4dccb] transition hover:border-[#f2ddb2]/55 hover:bg-[#e8cfa0]/14 hover:text-[#fffaf0] [@media(pointer:fine)]:md:min-h-[26px]"
+              className="min-h-[36px] max-w-full rounded-full border border-[#e8cfa0]/16 bg-[#f5efe2]/[0.04] px-2.5 text-[0.6875rem] font-medium whitespace-normal text-[#e4dccb] transition hover:border-[#f2ddb2]/55 hover:bg-[#e8cfa0]/14 hover:text-[#fffaf0] [@media(pointer:fine)]:md:min-h-[26px]"
             >
               {jump.label}
             </button>
@@ -183,7 +183,7 @@ export function HudInspector({
       ) : SCENE_CONTRACTS[currentAct.id]?.storyBeats.length ? (
         <div
           data-testid="quick-story-beats"
-          className="obs-scroll-x-clean obs-scroll-x-fade mt-2 flex w-full shrink-0 snap-x snap-proximity flex-nowrap gap-1.5 overflow-x-auto pb-0.5 pr-6 md:flex-wrap md:overflow-visible md:pr-0"
+          className="mt-2 flex w-full shrink-0 flex-wrap gap-1.5 pb-0.5"
         >
           {SCENE_CONTRACTS[currentAct.id].storyBeats.map((beat) => (
             <button
@@ -207,7 +207,7 @@ export function HudInspector({
                 }
                 onPulseSound("chime");
               }}
-              className="min-h-[36px] shrink-0 snap-start rounded-full border border-[#e8cfa0]/16 bg-[#f5efe2]/[0.04] px-2.5 text-[0.6875rem] font-medium whitespace-nowrap text-[#e4dccb] transition hover:border-[#f2ddb2]/55 hover:bg-[#e8cfa0]/14 hover:text-[#fffaf0] [@media(pointer:fine)]:md:min-h-[26px]"
+              className="min-h-[36px] max-w-full rounded-full border border-[#e8cfa0]/16 bg-[#f5efe2]/[0.04] px-2.5 text-[0.6875rem] font-medium whitespace-normal text-[#e4dccb] transition hover:border-[#f2ddb2]/55 hover:bg-[#e8cfa0]/14 hover:text-[#fffaf0] [@media(pointer:fine)]:md:min-h-[26px]"
             >
               {beat.label[locale]}
             </button>

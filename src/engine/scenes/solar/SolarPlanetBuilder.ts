@@ -927,7 +927,9 @@ export class SolarPlanetBuilder {
       mMat.uniforms.uSunWorldPos.value.copy(this.tmpNext);
       mMat.uniforms.uSunRadius.value = sunR;
       mMat.uniforms.uOccluderPos.value.copy(this.tmpParentWorld);
-      mMat.uniforms.uOccluderRadius.value = pRadius;
+      mMat.uniforms.uOccluderRadius.value = mId === "moon" && !physNow
+        ? Math.min(pRadius, spec.orbitRadius * 0.032)
+        : pRadius;
       if (mId === "moon" && this.earthSurfaceMat) {
         mesh.getWorldPosition(this.tmpMoonWorld);
         this.earthSurfaceMat.uniforms.uSunWorldPos.value.copy(this.tmpNext);

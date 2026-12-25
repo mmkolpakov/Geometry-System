@@ -27,7 +27,7 @@
       "luminositySolar": 1.0,
       "radiusKm": 695700,
       "visual": {
-        "overviewRadius": 0.78,
+        "overviewRadius": 0.92,
         "physicalRadius": 0.068,
         "obliquityDeg": 7.25,
         "poleRaanDeg": 180,
@@ -51,7 +51,7 @@
       "confirmedMoonCount": 0,
       "canonicalPhaseRad": 0.35,
       "visual": {
-        "overviewRadius": 0.09,
+        "overviewRadius": 0.068,
         "physicalRadius": 0.0036,
         "obliquityDeg": 0.03,
         "poleRaanDeg": 180,
@@ -73,7 +73,7 @@
       "confirmedMoonCount": 0,
       "canonicalPhaseRad": 2.95,
       "visual": {
-        "overviewRadius": 0.135,
+        "overviewRadius": 0.115,
         "physicalRadius": 0.0081,
         "obliquityDeg": 177.4,
         "poleRaanDeg": 180,
@@ -97,7 +97,7 @@
       "confirmedMoonCount": 1,
       "canonicalPhaseRad": 1.32,
       "visual": {
-        "overviewRadius": 0.145,
+        "overviewRadius": 0.125,
         "physicalRadius": 0.0085,
         "obliquityDeg": 23.44,
         "poleRaanDeg": 180,
@@ -122,7 +122,7 @@
       "confirmedMoonCount": 2,
       "canonicalPhaseRad": 4.18,
       "visual": {
-        "overviewRadius": 0.105,
+        "overviewRadius": 0.084,
         "physicalRadius": 0.0048,
         "obliquityDeg": 25.19,
         "poleInclinationDeg": 26.0,
@@ -148,7 +148,7 @@
       "confirmedMoonCount": 101,
       "canonicalPhaseRad": 5.15,
       "visual": {
-        "overviewRadius": 0.34,
+        "overviewRadius": 0.42,
         "physicalRadius": 0.024,
         "obliquityDeg": 3.13,
         "poleRaanDeg": 180,
@@ -172,7 +172,7 @@
       "confirmedMoonCount": 285,
       "canonicalPhaseRad": 0.82,
       "visual": {
-        "overviewRadius": 0.28,
+        "overviewRadius": 0.35,
         "physicalRadius": 0.02,
         "obliquityDeg": 26.73,
         "poleRaanDeg": 169.5,
@@ -196,7 +196,7 @@
       "confirmedMoonCount": 29,
       "canonicalPhaseRad": 2.38,
       "visual": {
-        "overviewRadius": 0.2,
+        "overviewRadius": 0.23,
         "physicalRadius": 0.0125,
         "obliquityDeg": 97.77,
         "poleInclinationDeg": 97.8,
@@ -220,7 +220,7 @@
       "confirmedMoonCount": 16,
       "canonicalPhaseRad": 3.74,
       "visual": {
-        "overviewRadius": 0.2,
+        "overviewRadius": 0.22,
         "physicalRadius": 0.0122,
         "obliquityDeg": 28.32,
         "poleRaanDeg": 180,
@@ -258,7 +258,7 @@
       "id": "moon",
       "parentId": "earth",
       "ephemerisSource": "elp2000",
-      "visual": { "texFile": "moon.webp", "normalFile": "moon-normal.webp", "radius": 0.036, "physicalRadius": 0.0023, "orbitRadius": 0.44, "physicalOrbitRadius": 0.042, "physicalAu": 0.00257 }
+      "visual": { "texFile": "moon.webp", "normalFile": "moon-normal.webp", "radius": 0.032, "physicalRadius": 0.0023, "orbitRadius": 0.36, "physicalOrbitRadius": 0.042, "physicalAu": 0.00257 }
     },
     {
       "id": "phobos",

@@ -47,8 +47,20 @@ async function inspect(state) {
     const visible = Math.min(controls.bottom, panel.bottom, innerHeight) - Math.max(controls.top, panel.top, 0);
     check(visible >= 120, `visible controls height ${visible}`);
     if (innerWidth <= 420) {
-      const beats = rect('[data-testid="quick-story-beats"]');
-      check(beats.height > 0 && beats.height <= 54, `story beats height ${beats.height}`);
+      const beatsEl = find('[data-testid="quick-story-beats"]');
+      const beats = beatsEl.getBoundingClientRect();
+      check(beats.height > 0 && beats.height <= 96, `story beats height ${beats.height}`);
+      for (const btn of beatsEl.querySelectorAll("button")) {
+        const br = btn.getBoundingClientRect();
+        check(
+          br.height >= 20 &&
+            br.left >= panel.left - 1 &&
+            br.right <= panel.right + 1 &&
+            br.top >= beats.top - 1 &&
+            br.bottom <= beats.bottom + 1,
+          `story beat clipped: ${btn.textContent?.trim()}`,
+        );
+      }
     }
   } else if (state === "list") {
     if (innerWidth === 3840) {

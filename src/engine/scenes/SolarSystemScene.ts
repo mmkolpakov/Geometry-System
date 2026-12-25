@@ -925,7 +925,7 @@ export class SolarSystemScene implements ISceneController {
 
     const earthRoot = this.planets.planetRoots.get("earth");
     const earthRelScale = this.planets.getPlanetPhysicalScale("earth", physical);
-    const earthPhysRadius = earthRelScale * 0.145;
+    const earthPhysRadius = this.planets.planetSurfaces.get("earth")!.scale.x;
     if (earthRoot) {
       this.earthInertialGroup.position.copy(earthRoot.position);
       this.earthInertialGroup.scale.setScalar(earthRelScale);

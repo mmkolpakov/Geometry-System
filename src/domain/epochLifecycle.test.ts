@@ -5,7 +5,7 @@ import spacecraftCatalog from "../../public/data/spacecraft.json?raw";
 import registry from "../data/epoch-lifecycle.v1.json";
 import { buildHistoricalOrbitalMesh } from "../engine/historicalOrbitals";
 import { makeTestContext } from "../engine/sceneTestContext";
-import { SolarSatellitesController } from "../engine/scenes/solar/SolarSatellitesController";
+import { SolarSatellitesController, starlinkSampleCount } from "../engine/scenes/solar/SolarSatellitesController";
 import { useObservatoryStore, type ObservatoryState, type SolarEra } from "../state/observatoryStore";
 import { resolveEraFallbackBody } from "../ui/acts/RedCoastControls";
 import {
@@ -23,13 +23,13 @@ const modern = [...probes, "hubble", "glonass", "starlink", "tiangong", "arktika
 const epochs: [number, SolarEra, string[]][] = [
   [1957.8, "real-2026", ["sputnik-1"]],
   [1961.3, "real-2026", ["vostok-1"]],
-  [1971.5, "real-2026", ["salyut-1", "molniya-1"]],
+  [1971.5, "real-2026", ["apollo-11", "salyut-1", "molniya-1"]],
   [1988.87, "real-2026", [...voyagers, "glonass", "mir", "buran", "space-shuttle", "salyut-6-7"]],
   [2001.2, "real-2026", [...voyagers, "glonass", "mir", "iss", "space-shuttle", "hubble"]],
-  [2026.95, "real-2026", [...modern, "iss"]],
-  [2035, "real-2026", modern],
+  [2026.95, "real-2026", [...modern, "iss", "artemis-lunar"]],
+  [2035, "real-2026", [...modern, "artemis-lunar"]],
   [2208.5, "crisis-deterrence", [...probes, "doomsday-fleet", "space-elevator", "gw-earth",
-    "staircase-probe", "gravity-bluespace"]],
+    "staircase-probe", "gravity-bluespace", "lunar-city", "earth-space-cities"]],
   [2368.5, "bunker-era", [...probes, "bunker-jupiter", "bunker-saturn", "bunker-uranus",
     "bunker-neptune", "halo-city", "pluto-vault"]],
 ];
@@ -46,6 +46,15 @@ const dates = [
 ] as const;
 
 describe("epoch lifecycle", () => {
+  it("scales Starlink sample count with constellation era", () => {
+    expect(starlinkSampleCount(2018, 100)).toBe(0);
+    expect(starlinkSampleCount(2020, 100)).toBe(8);
+    expect(starlinkSampleCount(2022, 100)).toBe(28);
+    expect(starlinkSampleCount(2024, 100)).toBe(62);
+    expect(starlinkSampleCount(2030, 100)).toBe(100);
+    expect(starlinkSampleCount(2055, 100)).toBeLessThan(100);
+    expect(starlinkSampleCount(2066, 100)).toBe(0);
+  });
   it("propagates the 1971 solar snapshot before J2000", () => {
     const snapshot = systemSnapshot("solar", -29);
     expect(snapshot.time).toBe(-29);
@@ -158,9 +167,22 @@ describe("historical spacecraft geometry", () => {
     expect(raans.size).toBe(entries.length);
   });
 
-  it("covers all eight model kinds including both Salyut entries", () => {
+  it("keeps Buran and Shuttle aft geometry distinct", () => {
+    const buran = buildHistoricalOrbitalMesh("buran", null, null, "buran");
+    const shuttle = buildHistoricalOrbitalMesh("shuttle", null, null, "shuttle");
+    const geometrySignature = (root: THREE.Group) => {
+      const values: number[] = [];
+      root.traverse(node => {
+        if (node instanceof THREE.Mesh) values.push(node.geometry.getAttribute("position").count);
+      });
+      return values.sort((a, b) => a - b);
+    };
+    expect(geometrySignature(buran)).not.toEqual(geometrySignature(shuttle));
+  });
+
+  it("covers all registered model kinds including both Salyut entries", () => {
     expect(entries.map(e => e.historicalOrbital!.modelKind).sort()).toEqual([
-      "buran", "hubble", "mir", "molniya", "salyut", "salyut", "shuttle", "sputnik", "vostok",
+      "apollo", "buran", "gateway", "hubble", "lunar-city", "mir", "molniya", "salyut", "salyut", "shuttle", "space-city", "sputnik", "vostok",
     ]);
   });
 
@@ -224,6 +246,9 @@ it("updates targets and rings across paused scrubs and advances only during play
   const visible = (map: Map<string, THREE.Group>) => [...map].filter(([, o]) => o.visible).map(([id]) => id).sort();
   frame("2026");
   expect(rings()).toEqual(["arktika-m1", "hubble", "iss", "tiangong"]);
+  expect(controller.historicalMeshes.get("artemis-lunar")?.visible).toBe(true);
+  expect(controller.historicalMeshes.get("artemis-lunar")?.parent).not.toBe(controller.earthRealOrbitGroup);
+  expect(controller.historicalMeshes.get("apollo-11")?.visible).toBe(false);
   expect(visible(controller.deepSpaceMarkers)).toEqual(["europa-clipper", "jwst", "tesla-roadster"]);
   expect(controller.getParkerGroup()?.visible).toBe(true);
   const candidates = controller.getPickCandidates();
@@ -234,7 +259,7 @@ it("updates targets and rings across paused scrubs and advances only during play
   }
   frame("1971");
   expect(rings()).toEqual(["molniya-1", "salyut-1"]);
-  expect(visible(controller.historicalMeshes)).toEqual(rings());
+  expect(visible(controller.historicalMeshes)).toEqual(["apollo-11", ...rings()]);
   expect(visible(controller.stationMeshes)).toEqual([]);
   expect(visible(controller.spacecraftMarkers)).toEqual([]);
   expect(visible(controller.deepSpaceMarkers)).toEqual([]);
@@ -261,16 +286,63 @@ it("updates targets and rings across paused scrubs and advances only during play
   expect(rings()).toEqual(["arktika-m1", "tiangong"]);
   frame("2208");
   expect(rings()).toEqual([]);
+  expect(controller.historicalMeshes.get("lunar-city")?.visible).toBe(true);
+  expect(controller.historicalMeshes.get("earth-space-cities")?.visible).toBe(true);
+  expect(controller.historicalMeshes.get("lunar-city")?.parent).not.toBe(controller.earthRealOrbitGroup);
+  expect(controller.historicalMeshes.get("earth-space-cities")?.parent).not.toBe(controller.earthRealOrbitGroup);
   expect(visible(controller.spacecraftMarkers)).toEqual([...probes].sort());
   frame("1957");
   expect(rings()).toEqual(["sputnik-1"]);
   expect(visible(controller.spacecraftMarkers)).toEqual([]);
 });
 
-it("preserves Molniya's apsides and visible perigee clearance", () => {
-  const { perigeeKm, apogeeKm, eccentricity, meanMotionRevPerDay } = getEpochEntry("molniya-1")!.historicalOrbital!;
-  const e = (apogeeKm - perigeeKm) / (apogeeKm + perigeeKm + 2 * 6371);
-  expect(Math.abs(eccentricity - e)).toBeLessThan(0.005);
-  expect(meanMotionRevPerDay).toBe(2.03);
-  expect(computeHistoricalOrbitVisRadius(perigeeKm, apogeeKm, eccentricity) * (1 - eccentricity)).toBeGreaterThanOrEqual(0.165);
-});
+  it("preserves Molniya's apsides and visible perigee clearance", () => {
+    const { perigeeKm, apogeeKm, eccentricity, meanMotionRevPerDay } = getEpochEntry("molniya-1")!.historicalOrbital!;
+    const e = (apogeeKm - perigeeKm) / (apogeeKm + perigeeKm + 2 * 6371);
+    expect(Math.abs(eccentricity - e)).toBeLessThan(0.005);
+    expect(meanMotionRevPerDay).toBe(2.03);
+    expect(computeHistoricalOrbitVisRadius(perigeeKm, apogeeKm, eccentricity) * (1 - eccentricity)).toBeGreaterThanOrEqual(0.165);
+  });
+
+  it("keeps lunar and cislunar craft centered on their parent bodies without double translation and guards Starlink NaN", () => {
+    expect(starlinkSampleCount(Number.NaN, 120)).toBe(0);
+    expect(starlinkSampleCount(2026, 0)).toBe(0);
+    const root = new THREE.Group();
+    const earth = new THREE.Group();
+    earth.position.set(4.2, 0, -1.5);
+    const moon = new THREE.Group();
+    moon.position.set(0.36, 0.02, 0.04);
+    earth.add(moon);
+    root.add(earth);
+    root.updateMatrixWorld(true);
+    const targets: ConstructorParameters<typeof SolarSatellitesController>[3] = new Map([
+      ["moon", { object: moon, flyDist: () => 0.34, bias: "default" }],
+    ]);
+    const controller = new SolarSatellitesController(root, earth, makeTestContext(), targets);
+    const state: ObservatoryState = {
+      ...useObservatoryStore.getState(),
+      orbitals: JSON.parse(orbitalCatalog),
+      spacecraft: JSON.parse(spacecraftCatalog).spacecraft,
+      solarPlaying: false,
+      solarSpeed: 2,
+    };
+    const m2026 = getSolarTimelineMilestones().find((m) => m.id === "2026")!;
+    state.solarYears = m2026.solarYears;
+    state.solarEra = m2026.era;
+    controller.update(1 / 60, state.solarYears, false, false, true, earth, 0.125, state);
+    root.updateMatrixWorld(true);
+    const moonWorld = moon.getWorldPosition(new THREE.Vector3());
+    const earthWorld = earth.getWorldPosition(new THREE.Vector3());
+    const artemisWorld = controller.historicalMeshes.get("artemis-lunar")!.getWorldPosition(new THREE.Vector3());
+    expect(artemisWorld.distanceTo(moonWorld)).toBeLessThan(0.2);
+
+    const m2208 = getSolarTimelineMilestones().find((m) => m.id === "2208")!;
+    state.solarYears = m2208.solarYears;
+    state.solarEra = m2208.era;
+    controller.update(1 / 60, state.solarYears, false, false, true, earth, 0.125, state);
+    root.updateMatrixWorld(true);
+    const lunarCityWorld = controller.historicalMeshes.get("lunar-city")!.getWorldPosition(new THREE.Vector3());
+    const spaceCitiesWorld = controller.historicalMeshes.get("earth-space-cities")!.getWorldPosition(new THREE.Vector3());
+    expect(lunarCityWorld.distanceTo(moonWorld)).toBeLessThan(0.2);
+    expect(spaceCitiesWorld.distanceTo(earthWorld)).toBeLessThan(0.5);
+  });

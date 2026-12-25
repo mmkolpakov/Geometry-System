@@ -171,8 +171,7 @@ const ORBITAL_SHORTCUTS = [
 ] as const;
 const EPOCH_IDS = [...new Set([...EPOCH_TARGETS, ...ORBITAL_SHORTCUTS.map(({ id }) => id)])];
 const ORBITING_EPOCH_IDS = [
-  "sputnik-1", "vostok-1", "molniya-1", "salyut-1", "salyut-6-7",
-  "space-shuttle", "mir", "buran", "hubble", "iss", "tiangong", "arktika-m1",
+...getHistoricalOrbitalEntries().map(({ id }) => id), "iss", "tiangong", "arktika-m1",
 ];
 
 export function RedCoastControls({
@@ -347,8 +346,8 @@ export function RedCoastControls({
       </div>
 
       {/* Solar System Era Switcher (flat hairline section — G3 zero nested box soup) */}
-      {isCanonicalSolar && (
-        <div className="space-y-1.5 border-t border-[#e8cfa0]/12 pt-2.5">
+      <div className="space-y-1.5 border-t border-[#e8cfa0]/12 pt-2.5">
+        {isCanonicalSolar && <>
           <SolarTimelineHeader locale={locale} solarEra={solarEra} />
           <div className="grid grid-cols-3 gap-1 rounded-xl border border-[#e8cfa0]/14 bg-[#15120f] p-1">
             {SOLAR_ERAS_META.map(({ id, testId }) => {
@@ -377,9 +376,46 @@ export function RedCoastControls({
             })}
           </div>
           <SolarYearSlider locale={locale} />
-          <ActiveEpochCraftSummary locale={locale} />
+        </>}
+        <div className="space-y-1.5">
+          <SliderControl
+            label={ui.solarSpeedLabel}
+            valueText={`${solarSpeed < 10 ? solarSpeed.toFixed(1) : Math.round(solarSpeed)} ${UI_STRINGS[locale].archAudit.solarSpeed}`}
+            min={0.5}
+            max={120}
+            step={0.5}
+            value={solarSpeed}
+            onChange={(v) => patch({ solarSpeed: v })}
+          />
+          <div className="flex gap-1.5">
+            {[2, 12, 60].map((preset) => (
+              <button
+                key={preset}
+                type="button"
+                aria-pressed={Math.abs(solarSpeed - preset) < 0.25}
+                onClick={() => patch({ solarSpeed: preset })}
+                className={`min-h-[40px] flex-1 rounded-lg border px-2 py-1 text-xs font-mono-tabular text-ink-primary transition [@media(pointer:fine)]:md:min-h-[32px] ${
+                  Math.abs(solarSpeed - preset) < 0.25
+                    ? "border-amber/60 bg-amber/15 text-amber-bright"
+                    : "border-white/12 bg-white/4 text-ink-secondary hover:bg-white/10"
+                }`}
+              >
+                {preset} {UI_STRINGS[locale].archAudit.solarSpeed}
+              </button>
+            ))}
+          </div>
+          {!isCanonicalSolar && (
+            <div
+              data-testid="exo-orbital-cadence"
+              className="obs-card rounded-xl px-3 py-2 text-xs leading-snug text-ink-secondary"
+            >
+              {formatExoplanetCadence(activePreset, solarSpeed, locale)}
+            </div>
+          )}
         </div>
-      )}
+
+        {isCanonicalSolar && <ActiveEpochCraftSummary locale={locale} />}
+      </div>
 
       <div className="flex flex-wrap items-center gap-2 border-t border-[#e8cfa0]/12 pt-3.5">
         {isCanonicalSolar && (
@@ -455,7 +491,7 @@ export function RedCoastControls({
 
       {isCanonicalSolar && <LightPulseBanner locale={locale} />}
 
-      <AdvancedDetails locale={locale} count={8}>
+      <AdvancedDetails locale={locale} count={7}>
         {/* Real 2026 Orbital Strip */}
         {shortcuts.length > 0 && (
           <div className="flex flex-wrap gap-1">
@@ -479,7 +515,7 @@ export function RedCoastControls({
                     patch({ selectedSolarBody: item.target });
                     requestFlyToSelected();
                   }}
-                    className={`flex min-h-[40px] flex-auto whitespace-nowrap rounded-lg border px-2.5 py-1.5 text-center text-xs leading-snug font-medium text-ink-primary transition [@media(pointer:fine)]:md:min-h-[32px] ${
+                    className={`flex min-h-[40px] flex-initial items-center whitespace-nowrap rounded-lg border px-2.5 py-1.5 text-center text-xs leading-snug font-medium text-ink-primary transition [@media(pointer:fine)]:md:min-h-[32px] ${
                     selected
                       ? activeCls
                       : "border-white/12 bg-white/4 text-ink-secondary hover:border-white/25 hover:text-ink-primary"
@@ -641,43 +677,6 @@ export function RedCoastControls({
             </span>
           </div>
         )}
-
-        <div className="space-y-1.5">
-          <SliderControl
-            label={ui.solarSpeedLabel}
-            valueText={`${solarSpeed < 10 ? solarSpeed.toFixed(1) : Math.round(solarSpeed)} ${UI_STRINGS[locale].archAudit.solarSpeed}`}
-            min={0.5}
-            max={120}
-            step={0.5}
-            value={solarSpeed}
-            onChange={(v) => patch({ solarSpeed: v })}
-          />
-          <div className="flex gap-1.5">
-            {[2, 12, 60].map((preset) => (
-              <button
-                key={preset}
-                type="button"
-                aria-pressed={Math.abs(solarSpeed - preset) < 0.25}
-                onClick={() => patch({ solarSpeed: preset })}
-                className={`min-h-[40px] flex-1 rounded-lg border px-2 py-1 text-xs font-mono-tabular text-ink-primary transition [@media(pointer:fine)]:md:min-h-[32px] ${
-                  Math.abs(solarSpeed - preset) < 0.25
-                    ? "border-amber/60 bg-amber/15 text-amber-bright"
-                    : "border-white/12 bg-white/4 text-ink-secondary hover:bg-white/10"
-                }`}
-              >
-                {preset} {UI_STRINGS[locale].archAudit.solarSpeed}
-              </button>
-            ))}
-          </div>
-          {!isCanonicalSolar && (
-            <div
-              data-testid="exo-orbital-cadence"
-              className="obs-card rounded-xl px-3 py-2 text-xs leading-snug text-ink-secondary"
-            >
-              {formatExoplanetCadence(activePreset, solarSpeed, locale)}
-            </div>
-          )}
-        </div>
 
         {/* Voyager 1 / 2 & New Horizons Deep-Space Probe Cards (isolated subscriber) */}
         {isCanonicalSolar && <DeepSpaceProbeCards locale={locale} depth={depth} activeIds={activeIds} />}

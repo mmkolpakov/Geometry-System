@@ -171,10 +171,10 @@ describe("v36.28 Mobile Dual-Body Earth-Moon Framing & Deep-Space Gaia Cinema Sk
     const dist = captured!.distance;
     expect(dist).toBeGreaterThanOrEqual(baseDist * 1.45);
     expect(dist).toBeLessThan(baseDist * 2.0);
-    // Verify pinhole horizontal projection of Earth (visual radius ~0.145) at 360x780 fits with margin (< 155px half-width)
+    // Verify pinhole horizontal projection of Earth (visual radius ~0.125) at 360x780 fits with margin (< 155px half-width)
     const halfFovRad = ((scene.camera.fov ?? 38) * 0.5 * Math.PI) / 180;
     const halfWorldWidth = dist * Math.tan(halfFovRad) * (360 / 780);
-    const earthHalfWidthPx = (0.145 / halfWorldWidth) * 180;
+    const earthHalfWidthPx = (0.125 / halfWorldWidth) * 180;
     expect(earthHalfWidthPx).toBeLessThan(155);
     expect(captured!.target.y).toBeLessThan(scene.camera.target[1]);
     // Verify camera-right dual-body lateral shift (+0.085 along forward x up) so Moon also stays inside 360px

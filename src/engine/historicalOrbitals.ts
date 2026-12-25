@@ -117,7 +117,7 @@ export function buildHistoricalOrbitalMesh(
     }
     case "buran":
     case "shuttle": {
-      const open = modelKind === "shuttle";
+      const nasaShuttle = modelKind === "shuttle";
       const delta = sheet([[-1.9, -1.9], [-1.84, -1.48], [-0.88, -0.1], [-0.45, 1.2],
         [0.45, 1.2], [0.88, -0.1], [1.84, -1.48], [1.9, -1.9]], 0.08);
       part("graphite", delta.clone(), 0, 0, -0.32);
@@ -125,15 +125,22 @@ export function buildHistoricalOrbitalMesh(
       oval("graphite", 0, 0, -0.27, 0.49, 2.54, 0.17);
       oval("white", 0, 1.48, 0, 0.49, 1.08, 0.39);
       oval("graphite", 0, 2.38, -0.09, 0.28, 0.25, 0.23);
+      if (!nasaShuttle) oval("graphite", 0, 2.5, -0.08, 0.22, 0.16, 0.2);
       oval("graphite", 0, 1.79, 0.29, 0.4, 0.25, 0.12);
       part("white", new THREE.BoxGeometry(0.98, 3.08, 0.32), 0, -0.49, -0.1);
       part("white", new THREE.BoxGeometry(0.96, 0.62, 0.6), 0, -1.8);
       const fin = sheet([[0.22, -1.32], [1.38, -2.1], [1.38, -2.42], [0.22, -2.05]], 0.08);
       part("white", fin.rotateY(-quarter), 0.04);
+      if (!nasaShuttle) {
+        // Buran's rear bulkhead was flush; Energia carried the launch engines.
+        // Its two 17D12 orbital maneuvering nacelles sit beside the tail.
+        for (const side of sides) {
+          part("graphite", new THREE.CylinderGeometry(0.09, 0.13, 0.46, 16), side * 0.46, -2.13, 0.16);
+        }
+      }
       for (const side of sides) {
         oval("white", side * 0.45, -1.61, 0.26, 0.2, 0.65, 0.21);
-        part("graphite", new THREE.CylinderGeometry(0.08, 0.15, 0.38, 16), side * (open ? 0.22 : 0.44), -2.2, open ? -0.12 : 0.22);
-        if (open) {
+        if (nasaShuttle) {
           part("white", new THREE.BoxGeometry(0.07, 2.54, 0.24), side * 0.46, -0.22, 0.17);
           part("white", new THREE.BoxGeometry(0.66, 2.54, 0.05).rotateY(-side * 0.38), side * 0.77, -0.22, 0.39);
           for (let i = 0; i < 4; i++) {
@@ -141,10 +148,21 @@ export function buildHistoricalOrbitalMesh(
           }
         }
       }
-      if (open) {
+      if (nasaShuttle) {
+        // Hinged payload doors, silver radiator panels, and a segmented RMS arm.
         part("graphite", new THREE.BoxGeometry(0.85, 2.5, 0.03), 0, -0.22, 0.07);
-        part("graphite", new THREE.CylinderGeometry(0.08, 0.15, 0.38, 16), 0, -2.2, 0.17);
+        for (const [x, y, z, length] of [[0.48, 0.7, 0.58, 0.62], [0.87, 1.13, 0.58, 0.58], [1.2, 1.54, 0.58, 0.52]]) {
+          part("silver", new THREE.CylinderGeometry(0.035, 0.035, length, 8).rotateZ(0.66), x, y, z);
+          oval("white", x + 0.19, y + 0.14, z, 0.09, 0.09, 0.09);
+        }
+        // Twin OMS pods flank the three main engine bells.
+        for (const side of sides) part("graphite", new THREE.CylinderGeometry(0.07, 0.11, 0.34, 12), side * 0.4, -1.92, 0.23);
+        // Three NASA SSME bells sit on the aft thrust structure.
+        for (const x of [-0.22, 0, 0.22]) part("graphite", new THREE.CylinderGeometry(0.04, 0.13, 0.32, 16), x, -2.2, -0.12);
       } else {
+        // Buran carbon-carbon double-delta leading edges and closed ribbed doors.
+        part("graphite", sheet([[-1.9, -1.9], [-1.84, -1.48], [-0.88, -0.1], [-0.45, 1.2], [-0.37, 1.2], [-0.81, -0.12], [-1.76, -1.51]], 0.025), 0, 0, -0.16);
+        part("graphite", sheet([[1.9, -1.9], [1.84, -1.48], [0.88, -0.1], [0.45, 1.2], [0.37, 1.2], [0.81, -0.12], [1.76, -1.51]], 0.025), 0, 0, -0.16);
         part("white", new THREE.CylinderGeometry(0.49, 0.49, 2.54, 24, 1, false, -quarter, Math.PI).scale(1, 1, 0.64), 0, -0.22, 0.05);
         part("graphite", new THREE.BoxGeometry(0.015, 2.54, 0.016), 0, -0.22, 0.364);
         for (let row = 1; row < 12; row++) {
@@ -152,6 +170,38 @@ export function buildHistoricalOrbitalMesh(
           part("silver", seam.scale(1, 1, 0.64), 0, -1.49 + row * 2.54 / 12, 0.05);
         }
       }
+      break;
+    }
+    case "apollo": {
+      // Apollo CSM + docked LM: service drum, conical command module and SPS bell.
+      drum("silver", -0.55, 0.72, 0.42);
+      part("white", new THREE.CylinderGeometry(0.42, 0.18, 0.68, 24), 0, 0.18);
+      part("graphite", new THREE.CylinderGeometry(0.22, 0.34, 0.38, 20), 0, 0.7);
+      part("foil", new THREE.CylinderGeometry(0.16, 0.28, 0.28, 16), 0, -1.0);
+      // Lunar Module sits transversely on the CSM docking axis.
+      drum("foil", 1.02, 0.22, 0.3);
+      part("white", new THREE.BoxGeometry(1.15, 0.12, 0.72), 0, 1.25);
+      part("silver", new THREE.CylinderGeometry(0.12, 0.22, 0.48, 12), 0, 1.48);
+      part("graphite", new THREE.CylinderGeometry(0.07, 0.16, 0.34, 12), 0, 1.78);
+      for (const side of sides) part("foil", new THREE.BoxGeometry(0.08, 0.5, 0.55), side * 0.57, 1.25);
+      break;
+    }
+    case "gateway": {
+      drum("silver", 0, 1.35, 0.34);
+      for (const side of sides) wing(0, 1.4, 0.5, side === 1 ? 0 : Math.PI);
+      break;
+    }
+    case "lunar-city": {
+      drum("silver", 0, 0.65, 0.48);
+      for (const side of sides) oval("white", side * 0.42, 0.05, 0.18, 0.32, 0.4, 0.2);
+      part("foil", new THREE.CylinderGeometry(0.05, 0.05, 0.9, 12), 0, 0.72);
+      break;
+    }
+    case "space-city": {
+      drum("white", 0, 1.2, 0.38);
+      const ring = new THREE.TorusGeometry(0.58, 0.06, 10, 32);
+      part("foil", ring.rotateX(quarter), 0, 0, 0);
+      wing(0, 1.5, 0.44, 0); wing(0, 1.5, 0.44, Math.PI);
       break;
     }
     case "hubble":
