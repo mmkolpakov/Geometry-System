@@ -1083,6 +1083,7 @@ export class DimensionsScene implements ISceneController {
       } else if (state.dimObject === "hopf") {
         // Cache Hopf fibers when 4D rotation angles are unchanged (zero redundant CPU recomputation while paused)
         if (
+          !Number.isFinite(this.lastHopfAngles.xw) ||
           Math.abs(angles.xw - this.lastHopfAngles.xw) > 1e-4 ||
           Math.abs(angles.yw - this.lastHopfAngles.yw) > 1e-4 ||
           Math.abs(angles.zw - this.lastHopfAngles.zw) > 1e-4 ||

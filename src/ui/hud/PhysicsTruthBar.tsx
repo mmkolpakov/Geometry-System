@@ -69,6 +69,7 @@ export function PhysicsTruthBar() {
     landmarks,
     selectedLandmarkId,
     dimMode,
+    dimObject,
     sliceW,
     flattenProgress,
     pocketMassWithdrawnPct,
@@ -97,6 +98,7 @@ export function PhysicsTruthBar() {
       landmarks: s.landmarks,
       selectedLandmarkId: s.selectedLandmarkId,
       dimMode: s.dimMode,
+      dimObject: s.dimObject,
       sliceW: s.sliceW,
       flattenProgress: s.flattenProgress,
       pocketMassWithdrawnPct: s.pocketMassWithdrawnPct,
@@ -150,7 +152,9 @@ export function PhysicsTruthBar() {
     telemetry =
       dimMode === "flatten2d"
         ? `2D Foil · ${Math.round(flattenProgress * 100)}% · ℝ³→ℝ²`
-        : `4D Cross-Section · w=${sliceW.toFixed(2)} · SO(4) / ℝ⁴→ℝ³`;
+        : dimObject === "hopf"
+          ? `Hopf Fibration · S³→S² · SO(4)`
+          : `4D Cross-Section · w=${sliceW.toFixed(2)} · SO(4) / ℝ⁴→ℝ³`;
   } else if (act === "pocket-universe") {
     const ledger = evaluatePocketMassLedger(pocketMassWithdrawnPct);
     telemetry = `FLRW Closure · Ωeff=${ledger.effectiveOmegaM.toFixed(3)} · ΔM=${ledger.massWithdrawnPct}% · ${ledger.recollapsePreserved ? "closed" : "open"}`;

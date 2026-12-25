@@ -892,7 +892,7 @@ export class PhotoidTimeScene implements ISceneController {
       labelsOut.push({
         id: "photoid-clock-far",
         text: ui.sceneLabels.clockFar,
-        subtext: "1.00×",
+        subtext: "1.000×",
         x: farScr.x,
         y: farScr.y,
         visible: farScr.visible,
