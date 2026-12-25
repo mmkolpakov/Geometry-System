@@ -134,6 +134,7 @@ const AUDIO_THEME_KEY = "ephemeris:audio:theme";
 const STEREO_IPD_KEY = "ephemeris:stereo:ipd";
 const STEREO_DEPTH_KEY = "ephemeris:stereo:depth";
 const PERF_MODE_KEY = "ephemeris:perf:mode";
+export const COSMIC_MEMORY_STORAGE_KEY = "ephemeris:cosmic-memory:v1";
 
 export const ACT_ORDER = [
   "red-coast",
@@ -163,6 +164,58 @@ export const DEFAULT_COSMIC_MEMORY: CosmicMemory = {
   foilCollapseWitnessed: false,
   pocketMassFate: "pending",
 };
+
+const POCKET_MASS_FATES = ["pending", "closed-rebirth", "open-heatdeath"] as const;
+
+export function readCosmicMemoryStorage(testMode: boolean): CosmicMemory {
+  if (testMode) return { ...DEFAULT_COSMIC_MEMORY };
+  try {
+    const storage = globalThis.localStorage;
+    const raw = storage?.getItem(COSMIC_MEMORY_STORAGE_KEY);
+    if (!raw) return { ...DEFAULT_COSMIC_MEMORY };
+    const parsed: unknown = JSON.parse(raw);
+    if (!parsed || typeof parsed !== "object") return { ...DEFAULT_COSMIC_MEMORY };
+    const rec = parsed as Record<string, unknown>;
+    if (rec.version !== 1) return { ...DEFAULT_COSMIC_MEMORY };
+    const fate =
+      typeof rec.pocketMassFate === "string" &&
+      (POCKET_MASS_FATES as readonly string[]).includes(rec.pocketMassFate)
+        ? (rec.pocketMassFate as CosmicMemory["pocketMassFate"])
+        : "pending";
+    return {
+      redCoastTransmitted: rec.redCoastTransmitted === true,
+      dropletFleetSilenced: rec.dropletFleetSilenced === true,
+      photoidStarShattered: rec.photoidStarShattered === true,
+      foilCollapseWitnessed: rec.foilCollapseWitnessed === true,
+      pocketMassFate: fate,
+    };
+  } catch {
+    return { ...DEFAULT_COSMIC_MEMORY };
+  }
+}
+
+export function writeCosmicMemoryStorage(memory: CosmicMemory, testMode: boolean): void {
+  if (testMode) return;
+  try {
+    const storage = globalThis.localStorage;
+    storage?.setItem(
+      COSMIC_MEMORY_STORAGE_KEY,
+      JSON.stringify({ version: 1, ...memory }),
+    );
+  } catch {
+    // Ignore Safari private mode / quota / non-browser storage errors
+  }
+}
+
+export function clearCosmicMemoryStorage(testMode: boolean): void {
+  if (testMode) return;
+  try {
+    const storage = globalThis.localStorage;
+    storage?.removeItem(COSMIC_MEMORY_STORAGE_KEY);
+  } catch {
+    // Ignore storage access errors
+  }
+}
 
 export type SolarFramePreset = "inner" | "earth" | "outer" | "full";
 export type SurfaceAimTarget = "ziggurat" | "colonnade" | "sun-0" | "sun-1" | "sun-2";
@@ -829,7 +882,7 @@ export const useObservatoryStore = create<ObservatoryState>((set, get) => ({
   tourOpen: false,
   tourStep: 0,
   actActionDone: {},
-  cosmicMemory: { ...DEFAULT_COSMIC_MEMORY },
+  cosmicMemory: readCosmicMemoryStorage(Boolean(urlInit.testMode)),
   directorPresetId: null,
   directorPresetCounter: 0,
   eraCardCounter: 0,
@@ -1200,10 +1253,14 @@ export const useObservatoryStore = create<ObservatoryState>((set, get) => ({
         }
       }
       if (!changed) return s;
-      return { cosmicMemory: { ...cur, ...partial } };
+      const next: CosmicMemory = { ...cur, ...partial };
+      writeCosmicMemoryStorage(next, s.testMode);
+      return { cosmicMemory: next };
     }),
-  resetCosmicMemory: () =>
-    set({ cosmicMemory: { ...DEFAULT_COSMIC_MEMORY } }),
+  resetCosmicMemory: () => {
+    clearCosmicMemoryStorage(get().testMode);
+    set({ cosmicMemory: { ...DEFAULT_COSMIC_MEMORY } });
+  },
   requestDirectorPreset: (presetId) =>
     set((s) => ({
       directorPresetId: presetId,

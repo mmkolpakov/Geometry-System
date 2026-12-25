@@ -7,6 +7,7 @@ import {
   parseObservatoryQuery,
   useObservatoryStore,
   type ActId,
+  type CosmicMemory,
   type Locale,
 } from "../state/observatoryStore";
 import { CloseButton } from "./components/CloseButton";
@@ -163,6 +164,28 @@ function paintSpiralGalaxy(canvas: HTMLCanvasElement): void {
     ctx.fill();
   }
   ctx.restore();
+}
+
+export function hasActCosmicScar(
+  actId: ActId,
+  memory: CosmicMemory,
+  testMode: boolean,
+): boolean {
+  if (testMode) return false;
+  switch (actId) {
+    case "red-coast":
+      return memory.redCoastTransmitted;
+    case "droplet-qcd":
+      return memory.dropletFleetSilenced;
+    case "photoid-time":
+      return memory.photoidStarShattered;
+    case "dimensions":
+      return memory.foilCollapseWitnessed;
+    case "pocket-universe":
+      return memory.pocketMassFate !== "pending";
+    default:
+      return false;
+  }
 }
 
 export function filterSagaActs(query: string, locale: Locale) {
@@ -382,6 +405,13 @@ export function SagaMapOverlay() {
             {filteredActs.map((item) => {
               const isCurrent = item.id === currentAct;
               const isFocused = item.id === focusedAct.id;
+              const hasScar = hasActCosmicScar(item.id, cosmicMemory, testMode);
+              const scarLabel =
+                locale === "ru"
+                  ? "Память неба"
+                  : locale === "zh-CN"
+                    ? "星空记忆"
+                    : "Sky record";
               const node = SAGA_SPATIAL_NODES.find((n) => n.actId === item.id);
               return (
                 <button
@@ -409,6 +439,15 @@ export function SagaMapOverlay() {
                       <span className="truncate text-[13.5px] font-medium text-[#f5f0e6]">
                         {item.shortNav[locale]}
                       </span>
+                      {hasScar ? (
+                        <span
+                          data-testid={`saga-scar-pip-${item.id}`}
+                          role="img"
+                          aria-label={scarLabel}
+                          title={scarLabel}
+                          className="pointer-events-none h-1.5 w-1.5 shrink-0 rounded-full bg-[#f2c678] shadow-[0_0_6px_rgba(242,198,120,0.65)]"
+                        />
+                      ) : null}
                     </div>
                     <div className="mt-0.5 truncate text-[11.5px] leading-snug text-[#b7ad9c]">
                       {node?.scaleTag[locale]} · {ui.epistemic[item.epistemic]}
@@ -600,6 +639,7 @@ export function SagaMapOverlay() {
                 if (!actObj) return null;
                 const isFocused = node.actId === focusedAct.id;
                 const isCurrent = node.actId === currentAct;
+                const hasScar = hasActCosmicScar(node.actId, cosmicMemory, testMode);
                 const matchesFilter = filteredActs.some((a) => a.id === node.actId);
                 const labelText = `${actObj.index} ${actObj.shortNav[locale]}`;
                 const pillW = Math.min(176, Math.max(76, labelText.length * 6.6 + 20));
@@ -625,6 +665,19 @@ export function SagaMapOverlay() {
                     className="cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-amber-bright"
                     opacity={matchesFilter ? 1 : 0.22}
                   >
+                    {hasScar && !isFocused && (
+                      <circle
+                        cx={node.x}
+                        cy={node.y}
+                        r={8.2}
+                        fill="none"
+                        stroke="#f2c678"
+                        strokeWidth="1.15"
+                        opacity="0.62"
+                        aria-hidden="true"
+                        pointerEvents="none"
+                      />
+                    )}
                     {isFocused && (
                       <circle
                         cx={node.x}
