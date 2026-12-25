@@ -1,4 +1,4 @@
-# Ephemeris v36.63.0 — Master Test Matrix
+# Ephemeris v36.64.0 — Master Test Matrix
 
 `src/domain/v36_60EpochLifecycle.test.ts` checks nine epoch snapshots, eight dated milestones, eight historical model kinds, target selection, ring visibility, orbital motion and night-light intensity.
 
