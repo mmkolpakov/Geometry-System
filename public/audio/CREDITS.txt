@@ -1,4 +1,4 @@
-Ephemeris Observatory — Audio & Neural Voice Provenance (v36.64.0)
+Ephemeris Observatory — Audio & Neural Voice Provenance (v36.67.0)
 
 1. Tomoko Narrator Voice Clips (public/audio/voice/{ru,en,zh-CN}/*.mp3 — 30 files):
    Synthesized 100% offline using license-clean open-source studio neural TTS:
@@ -19,9 +19,10 @@ Ephemeris Observatory — Audio & Neural Voice Provenance (v36.64.0)
    - VSCO 2 Community Edition (Versilian Studios, CC0 1.0): https://github.com/sgossner/VSCO-2-CE
    - Sonatina Symphonic Orchestra (Mattias Westlund, CC Sampling Plus 1.0): https://github.com/peastman/sso
    - Acoustic Impulse Responses (GoogleChromeLabs web-audio-samples, Apache-2.0): https://github.com/GoogleChromeLabs/web-audio-samples
-   Mastered with ffmpeg two-pass loudnorm (nominal target -14.2 LUFS; strict audited window -16.0..-12.8 LUFS,
-   measured -14.4..-13.1 LUFS, sample peak <= -1.5 dBFS / -1.0 dBTP limiter ceiling).
-   v36.64.0 cinema soundtrack overhaul: combines Salamander Grand Piano V3 (CC BY 3.0), VSCO 2 CE Cathedral
+   v36.67.0 score: nine full-length two-minute compositions in five-section form
+   (four dramatic acts for Droplet Menace). Two-pass ffmpeg loudnorm target: -14.2 LUFS,
+   stereo Opus at 52 kbps VBR, 48 kHz, 60 ms frames. Decoded acceptance: -15.5 to -13.2 LUFS,
+   true peak below -1.0 dBTP. The score combines Salamander Grand Piano V3 (CC BY 3.0), VSCO 2 CE Cathedral
    Pipe Organ (CC0 1.0), SSO ensemble strings (CC Sampling Plus 1.0), and GoogleChromeLabs web-audio-samples
    impulse responses (Apache-2.0, src/sounds/impulse-responses/*.wav) with original vectorized analog pad,
    spectral-ocean, bowed-metal, braaam, chorused guitar, synthesized percussion, felt-piano bloom, dark

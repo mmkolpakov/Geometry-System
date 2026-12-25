@@ -1,4 +1,4 @@
-# Ephemeris v36.66.0 — Master Test Matrix
+# Ephemeris v36.67.0 — Master Test Matrix
 
 After building, run `npm run audit:responsive` to check entry, controls, chapter list and sky map at 360×740, 390×844, 820×1180, 1440×900, 2560×1440 and 3840×2160. Screenshots default to `.tmp-responsive-audit/`; override with `-- --out-dir <path>`. This geometry check does not measure GPU frame rates.
 
@@ -17,10 +17,10 @@ Versioned verification contract tying physics invariants, orbital geometry, shad
 | Suite | Command | Scope | Pass Criteria |
 | :--- | :--- | :--- | :--- |
 | TypeScript Check | `npm run typecheck` | App + Node scripts (`tsconfig.app.json`, `tsconfig.node.json`) | 0 type errors |
-| Unit & Physics Tests | `npm test` | 94 Vitest files / 427 unit tests, including the versioned v36 regression suites (Kepler, 3-body Yoshida-4/RK4, 4D geometry, saga physics, orbital smoothness + Kirkwood/Hilda/Plutino belts, audio scores, scene contracts, and disposal/WebXR/stereo regressions) | 100% tests pass, max turn angle `< 8 deg` at `1P/Halley` perihelion, 0 asteroids inside 5 Kirkwood gaps |
+| Unit & Physics Tests | `npm test` | 95 Vitest files / 436 unit tests, including the versioned v36 regression suites (Kepler, 3-body Yoshida-4/RK4, 4D geometry, saga physics, orbital smoothness + Kirkwood/Hilda/Plutino belts, audio scores, scene contracts, and disposal/WebXR/stereo regressions) | 100% tests pass, max turn angle `< 8 deg` at `1P/Halley` perihelion, 0 asteroids inside 5 Kirkwood gaps |
 | Production Build | `npm run build` | Vite chunking + license notice generation | Clean exit `0`, zero chunk/runtime errors |
 | Asset & Bundle Gate | `npm run validate:assets` | 20 remastered Draco GLBs, 24 textures, 9 wide-LRA (`16–22 LU`) linear-mastered Ogg Opus concert tracks + 30 localized MP3 Tomoko voices | `dist <= 22.00 MB`, `duplicateDecoderBytes = 0`, 0 missing models/textures |
-| Concert Audio Gate (P11–P12) | `npm run audit:concert` (wired in `npm run check`) | All 9/9 `public/audio/tracks/*.ogg` verified via FFmpeg EBU R128 + PCM loop-seam analysis (`scripts/audit_concert_tracks.py --strict`, `ffmpeg-static` fallback) | All 9/9 `-16.0..-12.8 LUFS`, `peak < -0.5 dBFS`, `seam < 0.006`, `LRA >= 10.0 LU` (actual `15.9–23.9 LU`), `Dyn >= 12.0 dB` (actual `17.0–30.4 dB`), `Quiet% >= 25%` (actual `43.5–70.4%`) |
+| Concert Audio Gate (P11–P13) | `npm run audit:concert` | All nine decoded Opus cues; [form and budget](MUSIC_BENCHMARK.md) | P11: LRA ≥11 LU, Dyn ≥14 dB, quiet ≥30%, crest ≥4.8. P12: −15.5…−13.2 LUFS, true peak <−1 dBTP, seam <0.002. P13: ≥115 s and spectral evolution ≥0.08. |
 | Matrix & Docs Freshness Gate | `npm run audit:matrix` | Cross-checks `ACT_ORDER`, `SCENE_CONTRACTS`, `capture-matrix.mjs`, `TEST_MATRIX.md`, `UX_UI_MATRIX.md`, trilingual `README*.md`, and `docs/images/` | All 10 acts >= 3 captures, all beats localized `ru`/`en`/`zh-CN`, all 3 READMEs match `package.json` version with `>= 12` valid PNGs (`>= 25 KB`) and `0` orphan images |
 | Playwright Functional E2E | `npm run test:e2e -- --workers=2` | 26 E2E tests covering core observatory flows + Web Audio + locales + axe WCAG 2A/2AA | 100% pass, 0 console/page errors, 0 critical/serious axe violations |
 | UX/UI Contract Suite | `tests/e2e/ux-ui-matrix.spec.ts` | All 10 acts x desktop (`1440x900`), tablet (`768x1024`), laptop (`1024x768`), mobile (`360x740`, `390x844`) & 3D stereo popover | Single Global Transport Dock, Quick Story Beats present, Controls above Theory on desktop, zero HUD overlap, SBS/anaglyph mode sync |

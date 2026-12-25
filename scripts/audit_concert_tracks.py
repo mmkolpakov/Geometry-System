@@ -1,17 +1,5 @@
 #!/usr/bin/env python3
-"""
-Ephemeris Concert Score Acoustic Auditor (Gates P11 & P12).
-
-Measures objective film-score acoustic health across all 9 Ogg Opus cues in public/audio/tracks/:
-  - Integrated Loudness (EBU R128 I, gate -16.0..-12.8 LUFS)
-  - Loudness Range (EBU R128 LRA, LU — detects flat brick-walled chord loops vs real orchestral arcs)
-  - True Peak (dBFS, must stay < -0.5 dBFS — zero digital clipping)
-  - 1-second RMS Dynamic Span (P95 - P10 dB) & Quiet/Breath Section Ratio (% of track >= 7 dB below P90)
-  - Stereo Loop-Seam Discontinuity (max(|L[0]-L[-1]|, |R[0]-R[-1]|), must stay < 0.006)
-
-Exit code 0 when all expected tracks are present and pass Gate P12 transport checks
-(and --strict enforces flagship P11 dynamic arcs).
-"""
+"""Decoded masters: P12 transport, plus P11 dynamics and P13 evolution in strict mode."""
 
 from __future__ import annotations
 
@@ -25,6 +13,7 @@ import shutil
 import subprocess
 import sys
 
+
 def _resolve_ffmpeg() -> str:
     sys_bin = shutil.which("ffmpeg")
     if sys_bin:
@@ -37,29 +26,32 @@ def _resolve_ffmpeg() -> str:
 
 FFMPEG_BIN = _resolve_ffmpeg()
 
-EXPECTED_TRACKS = frozenset({
-    "interstellar.ogg",
-    "kino-pulse.ogg",
-    "solaris-80s.ogg",
-    "vangelis-cosmos.ogg",
-    "glass-minimal.ogg",
-    "red-coast-elegy.ogg",
-    "droplet-menace.ogg",
-    "bunker-requiem.ogg",
-    "arrival-eternity.ogg",
-})
+EXPECTED_TRACKS = frozenset(
+    {
+        "interstellar.ogg",
+        "kino-pulse.ogg",
+        "solaris-80s.ogg",
+        "vangelis-cosmos.ogg",
+        "glass-minimal.ogg",
+        "red-coast-elegy.ogg",
+        "droplet-menace.ogg",
+        "bunker-requiem.ogg",
+        "arrival-eternity.ogg",
+    }
+)
 
 # All 9 concert suites enforce P11 dynamic arc (solitary pp -> earned climax -> breath)
 FLAGSHIP_DYNAMIC_CUES = EXPECTED_TRACKS
 
-LUFS_MIN = -16.0
-LUFS_MAX = -12.8
-PEAK_MAX_DBFS = -0.5
-SEAM_MAX_DELTA = 0.006
-MIN_DURATION_S = 30.0
-P11_MIN_LRA_LU = 10.0
-P11_MIN_DYN_DB = 12.0
-P11_MIN_QUIET_PCT = 25.0
+LUFS_MIN = -15.5
+LUFS_MAX = -13.2
+PEAK_MAX_DBFS = -1.0
+SEAM_MAX_DELTA = 0.002
+MIN_DURATION_S = 115.0
+P13_MIN_EVOLUTION = 0.08
+P11_MIN_LRA_LU = 11.0
+P11_MIN_DYN_DB = 14.0
+P11_MIN_QUIET_PCT = 30.0
 
 
 def _clean_num(val: float, digits: int) -> float | None:
@@ -72,6 +64,49 @@ def _pct(sorted_vals: list[float], p: float) -> float:
     hi = min(len(sorted_vals) - 1, lo + 1)
     frac = idx - lo
     return sorted_vals[lo] * (1.0 - frac) + sorted_vals[hi] * frac
+
+
+def spectral_evolution(mono: array.array) -> float:
+    """Mean L1 over six pairs of unit-mass log-energy profiles at 16 kHz."""
+    # Stratify 64 Hann windows across each quarter. A radix-2 DFT covers all
+    # bins, not just 16 test tones that may fall between musical partials.
+    n = 1024
+    width = len(mono) // 4
+    if width < n:
+        return 0.0
+    window = [math.sin(math.pi * i / n) ** 2 for i in range(n)]
+    reverse = [int(f"{i:010b}"[::-1], 2) for i in range(n)]
+    roots = [complex(math.cos(math.tau * i / n), -math.sin(math.tau * i / n)) for i in range(n // 2)]
+    bands = [min(15, int(2 * math.log2(k / 2))) for k in range(2, n // 2)]
+    profiles = []
+    for q in range(4):
+        energy = [0.0] * 16
+        for j in range(64):
+            start = q * width + j * (width - n) // 63
+            x = [mono[start + i] * window[i] for i in reverse]
+            half = 1
+            while half < n:
+                twiddles = roots[:: n // (2 * half)]
+                for base in range(0, n, 2 * half):
+                    for k, w in enumerate(twiddles, base):
+                        a, b = x[k], w * x[k + half]
+                        x[k], x[k + half] = a + b, a - b
+                half *= 2
+            for k, band in enumerate(bands, 2):
+                energy[band] += abs(x[k]) ** 2
+        # Relative compression rejects a repeated phrase with only a gain ride.
+        total = sum(energy) or 1.0
+        logs = [math.log1p(1000 * e / total) for e in energy]
+        mass = sum(logs) or 1.0
+        profiles.append([v / mass for v in logs])
+    return (
+        sum(
+            sum(abs(a - b) for a, b in zip(p, other))
+            for i, p in enumerate(profiles)
+            for other in profiles[:i]
+        )
+        / 6
+    )
 
 
 def audit_track(path: pathlib.Path) -> dict:
@@ -92,6 +127,9 @@ def audit_track(path: pathlib.Path) -> dict:
             "flagship": is_flagship,
             "p11_ok": False,
             "p12_ok": False,
+            "p13_ok": False,
+            "spec_evol": None,
+            "crest": None,
             "error": err_msg,
         }
 
@@ -161,6 +199,36 @@ def audit_track(path: pathlib.Path) -> dict:
     if sys.byteorder == "big":
         samples.byteswap()
     n_frames = len(samples) // 2
+    del raw
+    try:
+        mono = array.array("f")
+        mono.frombytes(
+            subprocess.check_output(
+                [
+                    FFMPEG_BIN,
+                    "-nostdin",
+                    "-v",
+                    "error",
+                    "-i",
+                    str(path),
+                    "-ac",
+                    "1",
+                    "-ar",
+                    "16000",
+                    "-f",
+                    "f32le",
+                    "pipe:1",
+                ]
+            )
+        )
+        if sys.byteorder == "big":
+            mono.byteswap()
+    except (subprocess.CalledProcessError, OSError, ValueError) as exc:
+        return fail_row(f"spectral decode failed: {exc}")
+    if abs(len(mono) - n_frames / 3) > 1:
+        return fail_row("inconsistent mono decode length")
+    spec_evol = spectral_evolution(mono)
+    crest = max(abs(x) for x in samples) / max(1e-12, math.sqrt(sum(x * x for x in samples) / len(samples)))
     dur_s = n_frames / 48000.0
     win_frames = 48000  # 1.0 s sliding window, 0.5 s hop
     if n_frames < win_frames:
@@ -184,18 +252,24 @@ def audit_track(path: pathlib.Path) -> dict:
     seam_delta = max(abs(samples[0] - samples[-2]), abs(samples[1] - samples[-1]))
 
     all_finite = all(
-        math.isfinite(x) for x in (dur_s, lufs, lra, peak, dyn_db, quiet_pct, seam_delta)
+        math.isfinite(x) for x in (dur_s, lufs, lra, peak, dyn_db, quiet_pct, seam_delta, spec_evol, crest)
     )
     p12_ok = (
         all_finite
         and (LUFS_MIN <= lufs <= LUFS_MAX)
         and (peak < PEAK_MAX_DBFS)
         and (seam_delta < SEAM_MAX_DELTA)
-        and (dur_s >= MIN_DURATION_S)
+        and dur_s >= 30.0  # Retain P12’s transport floor; concert form is strict-only.
     )
+    p13_ok = dur_s >= MIN_DURATION_S and math.isfinite(spec_evol) and spec_evol >= P13_MIN_EVOLUTION
     p11_ok = all_finite and (
         (not is_flagship)
-        or (lra >= P11_MIN_LRA_LU and dyn_db >= P11_MIN_DYN_DB and quiet_pct >= P11_MIN_QUIET_PCT)
+        or (
+            crest >= 4.8
+            and lra >= P11_MIN_LRA_LU
+            and dyn_db >= P11_MIN_DYN_DB
+            and quiet_pct >= P11_MIN_QUIET_PCT
+        )
     )
 
     return {
@@ -211,13 +285,18 @@ def audit_track(path: pathlib.Path) -> dict:
         "flagship": is_flagship,
         "p11_ok": p11_ok,
         "p12_ok": p12_ok,
+        "p13_ok": p13_ok,
+        "spec_evol": _clean_num(spec_evol, 5),
+        "crest": _clean_num(crest, 3),
     }
 
 
 def main() -> int:
-    ap = argparse.ArgumentParser(description="Audit Ephemeris concert Ogg Opus tracks (P11/P12).")
+    ap = argparse.ArgumentParser(description="Audit Ephemeris concert Ogg Opus tracks (P11/P12/P13).")
     ap.add_argument("--dir", default="public/audio/tracks", help="Directory containing .ogg tracks")
-    ap.add_argument("--strict", action="store_true", help="Fail if any flagship cue is missing or fails P11")
+    ap.add_argument(
+        "--strict", action="store_true", help="Fail if any flagship cue is missing or fails P11 or P13"
+    )
     ap.add_argument("--json", action="store_true", help="Emit strict RFC 8259 JSON report")
     args = ap.parse_args()
 
@@ -232,12 +311,13 @@ def main() -> int:
     if args.json:
         print(json.dumps(rows, indent=2, allow_nan=False))
     else:
-        hdr = f"{'Track':22s} {'KB':>6s} {'Dur':>5s} {'LUFS':>6s} {'LRA':>5s} {'Peak':>6s} {'Dyn':>6s} {'Quiet%':>7s} {'Seam':>7s} {'P11':>4s} {'P12':>4s}"
+        hdr = f"{'Track':22s} {'KB':>6s} {'Dur':>5s} {'LUFS':>6s} {'LRA':>5s} {'Peak':>6s} {'Dyn':>6s} {'Quiet%':>7s} {'Seam':>7s}   Crest    Evol {'P11':>4s} {'P12':>4s} {'P13':>4s}"
         print(hdr)
         print("-" * len(hdr))
         for r in rows:
             p11 = "PASS" if r["p11_ok"] else "FAIL"
             p12 = "PASS" if r["p12_ok"] else "FAIL"
+            p13 = "PASS" if r["p13_ok"] else "FAIL"
             mark = "*" if r["flagship"] else " "
             lufs_s = f"{r['lufs']:6.2f}" if r["lufs"] is not None else "   NaN"
             lra_s = f"{r['lra_lu']:5.2f}" if r["lra_lu"] is not None else "  NaN"
@@ -247,21 +327,18 @@ def main() -> int:
             sm_s = f"{r['seam_delta']:7.5f}" if r["seam_delta"] is not None else "    NaN"
             print(
                 f"{r['track']:21s}{mark} {r['size_kb']:6.1f} {r['dur_s']:5.1f} "
-                f"{lufs_s} {lra_s} {pk_s} {dyn_s} {q_s} {sm_s} {p11:>4s} {p12:>4s}"
+                f"{lufs_s} {lra_s} {pk_s} {dyn_s} {q_s} {sm_s} {r['crest'] or 0:7.3f} {r['spec_evol'] or 0:7.4f} {p11:>4s} {p12:>4s} {p13:>4s}"
             )
 
-    p12_fail = [r["track"] for r in rows if not r["p12_ok"]]
-    p11_fail = [r["track"] for r in rows if not r["p11_ok"]]
+    failed = bool(missing_tracks)
     if missing_tracks:
-        print(f"[audit-concert-tracks] MISSING expected tracks: {', '.join(missing_tracks)}", file=sys.stderr)
-        return 1
-    if p12_fail:
-        print(f"[audit-concert-tracks] P12 FAIL: {', '.join(p12_fail)}", file=sys.stderr)
-        return 1
-    if args.strict and p11_fail:
-        print(f"[audit-concert-tracks] P11 FAIL (flagship dynamic arc): {', '.join(p11_fail)}", file=sys.stderr)
-        return 1
-    return 0
+        print(f"MISSING expected tracks: {', '.join(missing_tracks)}", file=sys.stderr)
+    for gate in ("p12", "p11", "p13") if args.strict else ("p12",):
+        failures = [r["track"] for r in rows if not r[gate + "_ok"]]
+        if failures:
+            print(f"[audit-concert-tracks] {gate.upper()} FAIL: {', '.join(failures)}", file=sys.stderr)
+            failed = True
+    return int(failed)
 
 
 if __name__ == "__main__":

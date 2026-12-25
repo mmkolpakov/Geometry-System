@@ -154,7 +154,7 @@ for (const name of TRACKS) {
       "-c:a",
       "libopus",
       "-b:a",
-      "80k",
+      "52k",
       "-vbr",
       "on",
       "-application",
@@ -182,10 +182,10 @@ for (const name of TRACKS) {
   totalBytes += sz;
   const q = measureTrackQuality(outTrack);
   const ok =
-    Number.isFinite(q.crest) && q.crest >= 4.2 &&
-    Number.isFinite(q.peakDb) && q.peakDb <= -1.0 &&
+    Number.isFinite(q.crest) && q.crest >= 4.8 &&
+    Number.isFinite(q.peakDb) && q.peakDb < -1.0 &&
     Number.isFinite(q.flatFactor) && q.flatFactor <= 0.5 &&
-    Number.isFinite(q.lufs) && q.lufs >= -16.0 && q.lufs <= -12.8;
+    Number.isFinite(q.lufs) && q.lufs >= -15.5 && q.lufs <= -13.2;
   const tag = ok ? "PASS" : "FAIL";
   console.log(
     `  [${tag}] ${name}.ogg: ${(sz / 1_000_000).toFixed(2)} MB | crest=${q.crest.toFixed(2)} | peak=${q.peakDb.toFixed(2)} dBFS | flat=${q.flatFactor.toFixed(4)} | I=${q.lufs.toFixed(1)} LUFS | LRA=${q.lra.toFixed(1)} LU`,

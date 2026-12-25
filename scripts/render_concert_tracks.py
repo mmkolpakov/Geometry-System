@@ -1,22 +1,6 @@
 #!/usr/bin/env python3
-"""
-Hollywood Scoring-Stage Concert Mastering Renderer for Ephemeris (v34.0).
-
-Combines genuine multi-sampled concert-hall orchestral recordings (zero pitch-shift > 1.5 st):
-  - Yamaha C5 Concert Grand Piano (Salamander Grand Piano V3, 3 velocity layers v4/v10/v15, CC-BY 3.0)
-  - Real Cathedral Pipe Organ (VSCO 2 CE Loud/Quiet Manuals + 32'/16' Subbass Pedals, CC0)
-  - Full 5-Section Symphonic Strings + Soloists (Sonatina Symphonic Orchestra: 1st Violins, Violas,
-    Celli, Contrabasses, Spiccato, Solo Cello, Solo Violin — CC Sampling Plus 1.0)
-  - Symphonic Brass Choir (SSO 6-French-Horn Ensemble mp/ff, 3-Trombone Ensemble, Concert Tuba)
-  - Semitone-by-Semitone Symphonic Male & Female Choir (42 real choir recordings, 0 st pitch shift)
-  - Concert Harp, Chromatic Timpani, Gran Cassa Bass Drum, Tubular Chimes, Tam-Tam, Cymbal Swells,
-    and Industrial Metallic Percussion (Brake Drum & Anvil)
-  - Real Recorded Acoustic Impulse Responses (3-depth staging: Close Room / Concert Hall / Cathedral)
-  - Bespoke Analog Layers ONLY where stylistically native (Vangelis CS-80, Kino Strat/P-Bass, Sub-Braaam)
-
-Masters all 9 seamless-loop 48 kHz stereo film cues through 3-depth real convolution reverb,
-mono sub-bass alignment (< 180 Hz), circular FFT cinema EQ, gentle bus glue, warm tape harmonics,
-and circular pre-rolled peak limiting for zero endpoint seam clicks (< 0.0005).
+"""Ephemeris concert renderer: original scores for sampled grand, cathedral organ,
+ensemble strings and horns, with synthesized electronics and three-depth convolution.
 """
 
 import concurrent.futures
@@ -32,7 +16,7 @@ from pathlib import Path
 import numpy as np
 
 try:
-    from scipy.signal import butter, lfilter, sosfilt
+    from scipy.signal import butter, lfilter, sosfilt, oaconvolve
     HAS_SCIPY = True
 except ImportError:
     HAS_SCIPY = False
@@ -100,7 +84,7 @@ def build_manifest() -> dict[str, list[tuple[str, str, float]]]:
         for k in range(64, 95, 3)  # C2 (36) .. F#4 (66)
     ]
 
-    # 3. Full 5-Section Symphonic Strings (SSO), used only as dark background wash.
+    # 3. Four moving ensemble string sections (SSO).
     semi_names = ["c", "c#", "d", "d#", "e", "f", "f#", "g", "g#", "a", "a#", "b"]
     def minor3rds(lo: str, hi: str):
         out = []
@@ -514,27 +498,30 @@ def render_real_organ(bank: dict, midi: float, dur_s: float, vel: float, intensi
 # ==============================================================================
 
 def synth_cs80_brass(midi: float, dur_s: float, vel: float, pad_mode: bool = False) -> np.ndarray:
-    """Vangelis CS-80 dual-oscillator pitch-ribbon poly-brass / luminous warm pad."""
+    """Vangelis CS-80 four-voice pitch-ribbon poly-brass / luminous warm pad."""
     f = midi_to_hz(midi)
     rel_s = 0.95 if pad_mode else 0.58
     n = max(128, int(round((dur_s + rel_s) * SR)))
     t = np.arange(n, dtype=np.float64) / SR
     vib = 5.5 * np.sin(2.0 * np.pi * 5.0 * t) * np.clip((t - 0.25) / 0.45, 0.0, 1.0)
-    ribbon = (-42.0 * np.exp(-t / 0.11)) if not pad_mode else (-14.0 * np.exp(-t / 0.30))
+    ribbon = -12.0 * np.exp(-t / 0.30) if pad_mode else -26.0 * np.exp(-t / 0.14)
 
     stereo = np.zeros((n, 2), dtype=np.float64)
-    for ch_idx, det_cents in enumerate((-7.5, 7.5)):
-        inst_f = f * (2.0 ** ((det_cents + ribbon + vib) / 1200.0))
-        phase = 2.0 * np.pi * np.cumsum(inst_f) / SR
-        max_k = min(24, int(18000.0 / max(28.0, f)))
-        sig = np.zeros(n, dtype=np.float64)
-        for k in range(1, max_k + 1):
-            sig += np.sin(k * phase) / k
-        stereo[:, ch_idx] = sig
+    max_k = min(24, int(18000.0 / max(28.0, f)))
+    for ch_idx, pair in enumerate(((-9.5, -2.5), (2.5, 9.5))):
+        for det_cents in pair:
+            inst_f = f * (2.0 ** ((det_cents + ribbon + vib) / 1200.0))
+            phase = 2.0 * np.pi * np.cumsum(inst_f) / SR
+            sig = np.zeros(n, dtype=np.float64)
+            for k in range(1, max_k + 1):
+                sig += np.sin(k * phase) / (k ** 1.18)
+            if midi >= 54:
+                sig += 0.18 * np.sin(0.5 * phase)
+            stereo[:, ch_idx] += 0.5 * sig
 
     if HAS_SCIPY:
-        fc_lo = 460.0 if pad_mode else 680.0
-        fc_hi = 2800.0 if pad_mode else 5400.0
+        fc_lo = 340.0 if pad_mode else 460.0
+        fc_hi = 1750.0 if pad_mode else 2250.0
         env_f = (1.0 - np.exp(-t / (0.42 if pad_mode else 0.075))) * np.exp(-t / (2.0 if pad_mode else 0.88))
         sos_lo = butter(3, fc_lo / (SR * 0.5), btype="low", output="sos")
         sos_hi = butter(3, min(13000.0, fc_hi) / (SR * 0.5), btype="low", output="sos")
@@ -543,7 +530,8 @@ def synth_cs80_brass(midi: float, dur_s: float, vel: float, pad_mode: bool = Fal
         mix_hi = np.clip(env_f * (0.68 + 0.36 * vel), 0.0, 1.0)[:, None]
         stereo = s_lo * (1.0 - mix_hi) + s_hi * mix_hi
 
-    att_s = 0.42 if pad_mode else 0.055
+    stereo = np.tanh(stereo * 1.15) * 0.90
+    att_s = 0.45 if pad_mode else 0.115
     env = np.ones(n, dtype=np.float64)
     a_samp = min(n, max(32, int(round(att_s * SR))))
     env[:a_samp] = np.sin(np.linspace(0, np.pi * 0.5, a_samp)) ** 1.4
@@ -565,12 +553,11 @@ def synth_kino_guitar(midi: float, dur_s: float, vel: float, palm_mute: bool = F
     buf -= np.mean(buf)
     out = np.zeros(n, dtype=np.float64)
     damp = 0.986 if palm_mute else 0.9964
-    for i in range(n):
-        idx = i % delay
-        nxt = (idx + 1) % delay
-        val = 0.5 * (buf[idx] + buf[nxt]) * damp
-        buf[idx] = val
-        out[i] = val
+    # Process a whole delay cycle at once. The last tap sees the updated first tap.
+    for i in range(0, n, delay):
+        buf[:-1] = .5 * (buf[:-1] + buf[1:]) * damp
+        buf[-1] = .5 * (buf[-1] + buf[0]) * damp
+        out[i:i+delay] = buf[:min(delay, n-i)]
     out = np.tanh(out * 2.0) * 0.72
     if HAS_SCIPY:
         sos = butter(2, [210.0 / (SR * 0.5), (2600.0 if palm_mute else 5400.0) / (SR * 0.5)], btype="band", output="sos")
@@ -773,10 +760,13 @@ def convolve_circular(audio: np.ndarray, ir: np.ndarray) -> np.ndarray:
     n_fft = 1 << int(math.ceil(math.log2(n_sig + n_ir)))
     out = np.zeros_like(audio)
     for ch in range(2):
-        conv = np.fft.irfft(
-            np.fft.rfft(audio[:, ch], n=n_fft) * np.fft.rfft(ir[:, ch], n=n_fft),
-            n=n_fft,
-        )
+        if HAS_SCIPY:
+            # Avoid six pairs of whole-score transforms for short room responses.
+            conv = oaconvolve(audio[:, ch].astype(np.float32), ir[:, ch].astype(np.float32))
+        else:
+            conv = np.fft.irfft(
+                np.fft.rfft(audio[:, ch], n=n_fft) * np.fft.rfft(ir[:, ch], n=n_fft), n=n_fft
+            )
         out[:, ch] += conv[:n_sig]
         tail = conv[n_sig : n_sig + n_ir]
         m = min(len(tail), n_sig)
@@ -897,9 +887,9 @@ def render_cue(name: str, bpm: float, beats_per_bar: float, bars: int, builder_f
     total_s = bars * beats_per_bar * (60.0 / bpm)
     n_samp = int(round(total_s * SR))
 
-    front_bus = np.zeros((n_samp, 2), dtype=np.float64)     # Close stage: Piano, Percussion, Sub, Soloists
-    mid_bus = np.zeros((n_samp, 2), dtype=np.float64)       # Mid orchestra: Strings, Horns, Trombones, Tuba, Harp
-    back_bus = np.zeros((n_samp, 2), dtype=np.float64)      # Rear loft: Pipe Organ, Choir, Pads, Chimes
+    front_bus = np.zeros((n_samp, 2), dtype=np.float64)     # Close stage: Piano, Percussion, Sub
+    mid_bus = np.zeros((n_samp, 2), dtype=np.float64)       # Mid orchestra: Strings, Horns, Trombones, Tuba
+    back_bus = np.zeros((n_samp, 2), dtype=np.float64)      # Rear loft: Pipe Organ, Pads, Chimes
 
     builder_fn(bank, step_s, beats_per_bar, bars, front_bus, mid_bus, back_bus)
 
@@ -962,6 +952,7 @@ def render_cue(name: str, bpm: float, beats_per_bar: float, bars: int, builder_f
 
     master = dry_front + dry_mid + dry_back + wet_er + wet_lr
     master += apply_dark_shimmer_hall(wet_er + wet_lr, amount=0.20)
+    del front_bus, mid_bus, back_bus, dry_front, dry_mid, dry_back, send_f, send_m, send_b, wet_er, wet_lr
     master -= np.mean(master, axis=0, keepdims=True)
     master = circular_mastering_ms_eq(master, name)
 
@@ -1098,6 +1089,7 @@ def render_ans_spectral_ocean(dur_s: float, root_hz: float = 55.0, vel: float = 
         y += w * drift * np.sin(2 * np.pi * f * t + i * np.pi / len(freqs))
     y /= max(np.max(np.abs(y)), 1e-9)
     shift = int(0.003 * SR) % n
+    y *= np.minimum(1., np.minimum(t, dur_s-t) / .45)
     return np.column_stack([y, y[np.mod(np.arange(n) - shift, n)]]) * (vel * 0.12)
 
 
@@ -1120,6 +1112,7 @@ def render_cinema_braaam(dur_s: float = 8.0, root_hz: float = 46.0, vel: float =
     y = np.tanh(y * 1.4) * (1.0 - np.exp(-t / 0.12)) * np.exp(-t / max(3.5, dur_s * 0.72))
     if HAS_SCIPY:
         y = sosfilt(butter(3, 980.0 / (SR * 0.5), btype="low", output="sos"), y)
+    y[-SR:] *= np.linspace(1, 0, SR)
     return np.column_stack([y, y]) * (vel * 0.34)
 
 
@@ -1201,178 +1194,682 @@ def render_glass_harmonics(midis: list[float], dur_s: float, vel: float = 0.22) 
 
 
 # ==============================================================================
-# V36.64 DISTINCT CINEMA COMPOSITIONS
+# V36.67 DISTINCT CINEMA COMPOSITIONS
 # ==============================================================================
 # Legacy regression marker: render_ephemeris_leitmotif
 
 
-def _dark_strings(bank, chord, dur, vel):
-    clips=[]
-    for key, note, gain in (("basses", chord[0], 0.42), ("celli", chord[1], 0.38), ("violas", chord[2], 0.32), ("violins", chord[3], 0.22)):
-        clip=render_note(bank[key], note, dur, vel * gain, sustain_loop=True, attack_s=1.2, release_s=1.8, cc11_arc="swell", cutoff_hz=1500.0)
-        clips.append(clip)
-    n=min(x.shape[0] for x in clips)
-    return sum(x[:n] for x in clips)
+# Performance events: (seconds, MIDI pitch, sounding seconds, velocity).
+def render_cs80_brass_lead(midi_events, total_s, vel_scale=1.0):
+    out = np.zeros((round(total_s * SR), 2))
+    for start, pitch, dur, velocity in midi_events:
+        v = min(1.0, velocity * vel_scale)
+        offset = round(start * SR)
+        t = np.arange(min(len(out) - offset, round((dur + 0.38) * SR))) / SR
+        cents = -32 * np.exp(-t / 0.055) + 9 * np.clip((t - 0.24) / 0.42, 0, 1) * np.sin(32 * t)
+        phase = np.cumsum(midi_to_hz(pitch) * 2 ** (cents / 1200) / SR)
+        # Crossfade resonant two-pole responses, avoiding coefficient steps.
+        wave = (
+            (phase % 1 - 0.5) + 0.62 * ((phase * 1.0031 % 1 < 0.42) - 0.42) + 0.24 * np.sin(np.pi * phase)
+        )
+        bloom = (1 - np.exp(-t / 0.065)) * (0.36 + 0.64 * np.exp(-t / 0.65))
+        if HAS_SCIPY:
+
+            def resonant(hz):
+                omega = math.tau * hz / SR
+                alpha = math.sin(omega) / 2.4
+                b = (1 - math.cos(omega)) / 2
+                return lfilter([b, 2 * b, b], [1 + alpha, -2 * math.cos(omega), 1 - alpha], wave)
+
+            dark = resonant(max(760, midi_to_hz(pitch) * 1.2))
+            wave = dark + bloom * (resonant(1700 + 3200 * v) - dark)
+        env = (1 - np.exp(-t / 0.085)) * np.clip((dur + 0.38 - t) / 0.38, 0, 1) ** 2
+        out[offset : offset + len(t)] += (wave * env * v * 0.29)[:, None]
+    return out
 
 
-def _organ_wash(bank, note, dur, vel, quiet=True):
-    return render_real_organ(bank, note, dur, vel, intensity=0.30 if quiet else 0.88, use_pedal=True)
+def render_organ_chorale(bank, voices_midis, dur_s, vel, plenum=False):
+    """Each part can hold one pitch or subdivide independently."""
+    out = np.zeros((round((dur_s + 0.8) * SR), 2))
+    if len(voices_midis) != 4:
+        raise ValueError("Organ chorale needs four parts")
+    for i, (part, weight, pan) in enumerate(
+        zip(voices_midis, (0.69, 0.61, 0.57, 0.96), (0, -0.23, 0.25, 0.06))
+    ):
+        notes = part if isinstance(part, tuple) else (part,)
+        unit = dur_s / len(notes)
+        for j, pitch in enumerate(notes):
+            note = render_real_organ(
+                bank, pitch, unit * 0.95, vel * weight, 0.94 if plenum else 0.21, i == 0
+            )
+            mix_stereo(out, note, j * unit, pan)
+    return out
 
 
-def _place(bus, clip, t, pan=0.0, gain=1.0):
-    mix_stereo(bus, clip, max(0.0, t), pan=pan, gain=gain)
+STRINGS = ("basses", "celli", "violas", "violins")
 
 
-def compose_red_coast_elegy(bank, step_s, bpb, bars, front, mid, back):
-    # D Dorian, Red Coast 1969. Sparse piano, shortwave air, organ breath, one broadcast swell.
-    bar=bpb*2*step_s
-    chord=[50,57,62,65]
-    for i,t in enumerate((0.0, 7.0, 15.5, 25.0, 39.0, 55.0, 66.0)):
-        _place(front, render_felt_piano_phrase(bank, [50,57,62,65,67,62,57][i], 4.0 if i<6 else 6.0, 0.24 if i<5 else 0.18), t, -0.18, 0.82)
-    _place(back, _organ_wash(bank, 26, 28.0, 0.22), 1.0, 0.0, 0.42)
-    _place(back, render_ans_spectral_ocean(70.0, 52.0, 0.23), 0.0, 0.18, 0.50)
-    carrier=np.sin(2*np.pi*1390*np.arange(int(70*SR))/SR)
-    carrier*=np.exp(-np.arange(len(carrier))/(SR*5.0))*0.012
-    _place(back, np.column_stack([carrier, carrier]), 17.0, -0.2, 0.7)
-    _place(mid, render_analog_pad_chord(chord, 18.0, 0.42, 190.0, 1800.0), 29.0, 0.0, 0.95)
-    _place(mid, _dark_strings(bank, [50,57,62,65], 18.0, 0.26), 30.0, 0.0, 0.52)
-    _place(mid, render_bowed_metal_drone(30.0, 36.7, 0.18), 42.0, 0.0, 0.45)
+def render_string_voice(
+    bank, section_key, midi, dur_s, vel, attack_s=0.55, release_s=1.1, cutoff_hz=1850.0
+):
+    if section_key not in STRINGS:
+        raise ValueError(section_key)
+    return render_note(
+        bank[section_key],
+        midi,
+        dur_s,
+        vel,
+        sustain_loop=True,
+        attack_s=min(attack_s, dur_s * 0.32),
+        release_s=release_s,
+        cutoff_hz=cutoff_hz,
+        cc11_arc="messa",
+        expressive_vib=True,
+    )
+
+
+def place_piano_phrase(front, bank, events, felt=0.5, pan=-0.12, gain=0.80):
+    for t, note, dur, vel in events:
+        v = vel * (1 + 0.045 * math.sin(t * 1.7) + _PERF["rng"].uniform(-0.025, 0.025))
+        onset = max(0, t + 0.012 * math.sin(t * 2.2) + _PERF["rng"].uniform(-0.004, 0.004))
+        play = render_felt_piano_phrase if felt > 0.7 else render_piano
+        clip = play(bank, note, dur, v)
+        if felt < 0.5 and v > 0.38:
+            soft = render_piano(bank, note, dur, 0.33, felt=1.0)
+            clip += soft * felt * 0.45
+        mix_stereo(front, clip, onset, pan, gain)
+
+
+def render_picked_bass_line(events, total_s, vel=0.38):
+    out = np.zeros((round(total_s * SR), 2))
+    for t, pitch, dur, accent in events:
+        mix_stereo(out, synth_kino_bass(pitch, dur, vel * accent), t)
+    return out
+
+
+def line(t, span, notes, velocity, weights=None):
+    """Fit a rhythmic cell to a phrase; zero pitch denotes a breath."""
+    weights = weights or [1] * len(notes)
+    tick = span / sum(weights)
+    for i, (pitch, weight) in enumerate(zip(notes, weights, strict=True)):
+        if pitch:
+            yield t, pitch, 0.91 * tick * weight, velocity * (1 if i == 0 else 0.89)
+        t += tick * weight
+
+
+def strings(bus, bank, t, span, parts, vel):
+    for i, part in enumerate(parts):
+        notes = part if isinstance(part, tuple) else (part,)
+        for start, pitch, dur, v in line(t, span, notes, vel):
+            clip = render_string_voice(bank, STRINGS[i], pitch, dur, v, release_s=min(0.85, dur * 0.45))
+            mix_stereo(bus, clip, start, (0.08, 0.29, -0.18, -0.36)[i], (0.48, 0.54, 0.46, 0.61)[i])
+
+
+def glass(bus, t, notes, vel):
+    clip = render_glass_harmonics(notes, 4, vel)
+    clip[-SR:] *= np.linspace(1, 0, SR)[:, None]
+    mix_stereo(bus, clip, t, 0.32)
 
 
 def compose_interstellar(bank, step_s, bpb, bars, front, mid, back):
-    # D minor to F Lydian, clock-like felt piano into one cathedral apex.
-    bar=bpb*2*step_s
-    for i in range(12):
-        t=i*2.1
-        _place(front, render_felt_piano_phrase(bank, (62,65,69,72)[i%4], 3.0, 0.20+0.012*i), t, -0.12, 0.78)
-    _place(back, _organ_wash(bank, 38, 39.0, 0.30, True), 4.0, 0.0, 0.52)
-    _place(back, _organ_wash(bank, 41, 27.0, 0.48, False), 37.0, 0.0, 0.78)
-    _place(mid, _dark_strings(bank, [38,45,50,57], 25.0, 0.42), 38.0, 0.0, 0.58)
-    _place(back, render_ans_spectral_ocean(31.0, 43.7, 0.12), 38.0, 0.0, 0.42)
-    _place(front, render_felt_piano_phrase(bank, 74, 6.0, 0.18), 61.0, -0.18, 0.80)
-
-
-def compose_solaris_80s(bank, step_s, bpb, bars, front, mid, back):
-    # F minor / E minor unmetered organ chorale over a continuous photo-optical ocean.
-    bar=bpb*2*step_s
-    _place(back, render_ans_spectral_ocean(77.0, 46.0, 0.46), 0.0, 0.0, 0.80)
-    _place(back, _organ_wash(bank, 41, 42.0, 0.22, True), 9.0, -0.1, 0.62)
-    _place(back, _organ_wash(bank, 45, 46.0, 0.30, True), 22.0, 0.12, 0.66)
-    _place(back, _organ_wash(bank, 48, 36.0, 0.40, False), 39.0, 0.0, 0.72)
-    _place(mid, _dark_strings(bank, [41,48,53,60], 34.0, 0.25), 36.0, 0.0, 0.44)
-    _place(front, render_felt_piano_phrase(bank, 65, 4.5, 0.18), 20.0, -0.22, 0.60)
-    _place(front, render_felt_piano_phrase(bank, 64, 5.0, 0.15), 66.0, 0.2, 0.58)
-
-
-def compose_vangelis_cosmos(bank, step_s, bpb, bars, front, mid, back):
-    # C-sharp minor to E major, a breathing void around one CS-80 brass wave.
-    _place(back, render_analog_pad_chord([37,44,49,56], 21.0, 0.15, 180.0, 500.0), 0.0, -0.12, 0.34)
-    _place(mid, render_glass_harmonics([73,80,87], 18.0, 0.18), 4.0, -0.35, 0.60)
-    _place(front, render_felt_piano_phrase(bank, 68, 4.0, 0.14), 8.0, -0.18, 0.56)
-    _place(front, render_felt_piano_phrase(bank, 76, 4.0, 0.12), 18.0, 0.16, 0.48)
-    _place(back, render_analog_pad_chord([37,44,49,56], 25.0, 0.58, 180.0, 3400.0), 22.0, -0.12, 1.0)
-    _place(back, render_analog_pad_chord([40,47,52,59], 25.0, 0.68, 220.0, 3400.0), 34.0, 0.12, 1.0)
-    _place(back, _organ_wash(bank, 40, 24.0, 0.24, True), 29.0, 0.0, 0.52)
-    _place(mid, render_glass_harmonics([76,83,88], 26.0, 0.24), 28.0, 0.35, 0.72)
-    _place(back, render_analog_pad_chord([40,47,52,59], 20.0, 0.15, 180.0, 520.0), 56.0, 0.0, 0.34)
-    _place(front, render_felt_piano_phrase(bank, 76, 7.0, 0.14), 57.0, 0.16, 0.54)
-
-
-def compose_droplet_menace(bank, step_s, bpb, bars, front, mid, back):
-    # F-sharp gravitational terror. Near vacuum, one sustained rupture, then dead air.
-    for start, dur in ((0.0, 28.0), (46.0, 16.0)):
-        _place(back, render_bowed_metal_drone(dur, 46.25, 0.14), start, 0.0, 0.10)
-        add_sub_foundation(front, 34, start, dur, gain=0.015)
-        _place(front, render_ans_spectral_ocean(dur, 46.0, 0.035), start, 0.0, 0.14)
-    for t in (6.5, 14.0, 21.5, 28.5):
-        _place(front, _synth_radar_ping(), t, 0.18 if t in (14.0, 28.5) else -0.18, 1.0)
-    _place(back, render_analog_pad_chord([30, 37, 42, 49], 5.5, 0.42, 90.0, 1200.0),
-           32.0, 0.0, 0.72)
-    _place(front, render_cinema_braaam(9.5, 46.25, 1.0), 37.0, 0.0, 1.22)
-    _place(back, _organ_wash(bank, 30, 8.5, 0.52, False), 37.2, 0.0, 0.78)
-    add_sub_foundation(front, 30, 37.0, 8.5, gain=0.22)
-    _place(front, render_felt_piano_phrase(bank, 42, 4.0, 0.11), 51.0, 0.0, 0.32)
-
-
-def compose_bunker_requiem(bank, step_s, bpb, bars, front, mid, back):
-    # B-flat minor, low-passed ensemble wash, organ pedal, piano sighs, dimensional flattening.
-    _place(back, render_ans_spectral_ocean(70.0, 58.0, 0.14), 0.0, 0.0, 0.22)
-    for t,n in ((4.0,77),(13.0,74),(62.0,66)):
-        _place(front, render_felt_piano_phrase(bank, n, 5.0, 0.11 if t < 20.0 else 0.16), t, -0.18, 0.56)
-    _place(mid, _dark_strings(bank, [46,53,58,65], 34.0, 0.40), 20.0, -0.12, 0.90)
-    _place(mid, _dark_strings(bank, [44,51,56,63], 34.0, 0.50), 28.0, 0.14, 1.0)
-    _place(mid, _dark_strings(bank, [42,49,54,61], 30.0, 0.44), 43.0, 0.0, 0.84)
-    _place(back, _organ_wash(bank, 34, 34.0, 0.56, False), 23.0, 0.0, 1.0)
-    for t,n in ((27.0,77),(39.0,74),(50.0,70)):
-        _place(front, render_felt_piano_phrase(bank, n, 5.0, 0.26), t, -0.08, 0.72)
-
-
-def compose_arrival_eternity(bank, step_s, bpb, bars, front, mid, back):
-    # E Lydian, dual non-integer loop feel, CCC threshold and one E-major-9 rebirth bloom.
-    _place(back, render_ans_spectral_ocean(75.0, 55.0, 0.14), 0.0, 0.0, 0.42)
-    _place(back, render_analog_pad_chord([52,59,64,71], 25.0, 0.28, 170.0, 1700.0), 0.0, -0.18, 0.72)
-    _place(back, render_analog_pad_chord([52,59,64,71], 25.0, 0.30, 210.0, 2100.0), 16.0, 0.18, 0.72)
-    _place(mid, render_glass_harmonics([76,83,90,95], 17.0, 0.26), 7.0, -0.30, 0.78)
-    _place(mid, render_glass_harmonics([80,87,92,99], 17.0, 0.25), 31.0, 0.32, 0.80)
-    _place(front, render_felt_piano_phrase(bank, 64, 5.0, 0.18), 4.0, -0.2, 0.68)
-    _place(front, render_felt_piano_phrase(bank, 71, 5.0, 0.16), 18.0, 0.16, 0.62)
-    _place(front, render_felt_piano_phrase(bank, 64, 4.0, 0.13), 59.0, -0.1, 0.56)
-    _place(back, render_analog_pad_chord([52,59,64,66,71], 9.0, 0.66, 180.0, 3000.0), 66.0, 0.0, 1.0)
-
-
-def compose_glass_minimal(bank, step_s, bpb, bars, front, mid, back):
-    # E Aeolian to G Lydian, legato 5-against-4 piano cycles and a slow phase cloud.
-    for i in range(21):
-        t=i*3.1
-        if t < 22.0:
-            vel = 0.11 + 0.02 * (i / 7.0)
-        elif t < 48.0:
-            vel = 0.16 + 0.18 * ((t - 22.0) / 26.0)
-        else:
-            vel = 0.11
-        _place(front, render_felt_piano_phrase(bank, (64,67,71,74,76)[i%5], 2.8, vel),
-               t, -0.18+0.02*(i%4), 0.64)
-        if 30.0 <= t <= 44.0:
-            _place(front, render_felt_piano_phrase(bank, (64,67,71,74,76)[i%5] - 12, 2.8, vel * 0.48),
-                   t, 0.14, 0.52)
-    _place(back, render_ans_spectral_ocean(65.0, 48.0, 0.12), 0.0, 0.0, 0.30)
-    _place(mid, render_analog_pad_chord([40,47,52,59], 28.0, 0.44, 160.0, 2200.0), 22.0, -0.1, 0.92)
-    _place(back, _organ_wash(bank, 40, 22.0, 0.28, True), 28.0, 0.0, 0.80)
+    piano = []
+    for i, root in enumerate((41, 43, 45, 46)):
+        piano.append((6 * i, root, 4, 0.105))
+        piano.extend(line(6 * i, 6, (69, 76, 69, 77, 69, 76) * 2, 0.09))
+    place_piano_phrase(front, bank, piano, 0.85)
+    # Sixteen short melody cells: question, then a harmonized answer.
+    harmony = [
+        (38, 45, 53, 62),
+        (46, 53, 57, 62),
+        (41, 48, 57, 65),
+        (40, 48, 55, 64),
+        (43, 50, 58, 65),
+        (41, 50, 57, 62),
+        (45, 52, 55, 62),
+        (45, 52, 55, 61),
+    ]
+    theme = [
+        (65, 69, 67),
+        (65, 62),
+        (60, 65, 69),
+        (67, 64),
+        (62, 70, 69),
+        (65, 64, 62),
+        (64, 67, 62),
+        (61, 64),
+    ]
+    for i, chord in enumerate(harmony * 2):
+        t = 24 + i * 1.75
+        bass, tenor, alto, top = chord
+        part = list(
+            line(t, 1.75, theme[i % 8], 0.34 + 0.009 * i, (3, 1, 2) if len(theme[i % 8]) == 3 else (3, 2))
+        )
+        part.extend(line(t, 1.75, (bass, tenor, alto), 0.23))
+        if i >= 8:
+            part.extend(line(t + 0.42, 1.3, (top + 12, alto + 12), 0.21))
+        place_piano_phrase(front, bank, part, 0.25)
+    for i, (bass, tenor, alto, top) in enumerate(harmony[:6]):
+        t = 52 + 4 * i
+        mix_stereo(back, render_real_organ(bank, bass, 4, 0.28, 0.2, True), t)
+        strings(mid, bank, t, 4, (bass, (tenor, alto, tenor)), 0.36)
+        melody = list(line(t, 4, theme[i], 0.51, (3, 1, 2) if len(theme[i]) == 3 else (2, 1)))
+        high = [(a, p + 12, d, v) for a, p, d, v in melody]
+        high += [
+            (a, p + interval, d, v * 0.62)
+            for (a, p, d, v), interval in zip(
+                melody, [(4, 3, 3), (4, 3), (4, 4, 3), (3, 3), (3, 4, 3), (4, 3, 3)][i]
+            )
+        ]
+        place_piano_phrase(front, bank, high + list(line(t, 4, (tenor, alto, top, alto) * 2, 0.31)), 0.25)
+    lift = [
+        (41, 48, 57, 71),
+        harmony[3],
+        (38, 48, 53, 69),
+        harmony[1],
+        (47, 50, 55, 71),
+        (36, 52, 55, 72),
+        (38, 48, 53, 76),
+        harmony[-1],
+        harmony[0],
+    ]
+    t = 76
+    for i, chord in enumerate(lift):
+        span = 2 if i in (6, 7) else 4
+        b, c, a, s = chord
+        mix_stereo(back, render_organ_chorale(bank, chord, span, 0.68, True), t)
+        strings(mid, bank, t, span, (b, (c, a), a, (s, [69, 67, 65, 69, 74, 76, 74, 64, 62][i])), 0.56)
+        place_piano_phrase(front, bank, line(t, span, (b, b + 12, a, s) * int(span / 2), 0.68), 0.25)
+        t += span
+    place_piano_phrase(
+        front,
+        bank,
+        line(108, 19, (69, 76, 69, 77, 69, 76, 65, 62, 57, 50), 0.115, (1, 1, 1, 1, 2, 2, 3, 4, 5, 8)),
+        0.85,
+    )
+    place_piano_phrase(front, bank, [(121.6, 57, 4, 0.09)], 0.85)
 
 
 def compose_kino_pulse(bank, step_s, bpb, bars, front, mid, back):
-    # A minor, 99 BPM, two full bars per chord and a three-act night launch.
-    span = 4.848
-    act_i = ((57, 60, 64), (53, 57, 60), (48, 55, 60), (52, 55, 59))
-    for i, chord in enumerate(act_i):
-        _place(front, render_chorused_guitar_arp(list(chord), span, 0.14),
-               i * span, -0.18 + 0.12 * (i % 3), 0.30)
-    _place(back, render_analog_pad_chord([45, 52, 57, 64], 19.4, 0.07, 180.0, 900.0),
-           0.0, 0.0, 0.25)
+    bar = 8 * step_s
+    riff = [
+        (45, 52, 60, 64, 57, 52, 67, 64),
+        (41, 48, 57, 64, 60, 57, 65, 64),
+        (48, 55, 60, 67, 64, 55, 72, 71),
+        (40, 47, 55, 64, 59, 55, 62, 59),
+    ]
+    for i in range(8):
+        mix_stereo(front, render_chorused_guitar_arp(riff[i // 2], bar, 0.14), i * bar, -0.24, 0.44)
+    verse = [
+        (45, 52, 60, 64),
+        (41, 48, 57, 65),
+        (48, 55, 60, 64),
+        (43, 50, 59, 67),
+        (38, 45, 53, 62),
+        (45, 52, 57, 60),
+        (40, 50, 56, 64),
+        (45, 52, 60, 69),
+    ]
+    chorus = [
+        (41, 52, 57, 65),
+        verse[3],
+        (40, 50, 55, 59),
+        verse[0],
+        verse[1],
+        verse[3],
+        verse[2],
+        verse[6],
+    ]
+    hook = [
+        (69, 72, 76),
+        (74, 71),
+        (67, 71, 74),
+        (72, 69),
+        (69, 72, 79),
+        (78, 74, 71),
+        (76, 72),
+        (71, 68, 64),
+    ]
+    for start, changes, tune, level in [
+        (
+            8,
+            verse,
+            [
+                (64, 60, 59),
+                (57, 60),
+                (64, 67, 64),
+                (62, 59),
+                (57, 62, 65),
+                (64, 60),
+                (59, 56, 59),
+                (60, 57),
+            ],
+            0.34,
+        ),
+        (18, chorus, hook, 0.53),
+        (37, chorus, hook[:-1] + [(71, 68, 69)], 0.77),
+    ]:
+        lengths = [2, 1, 1, 1, 2, 1, 1, 1] if start != 37 else [1] * 8
+        duration = sum(lengths) * bar
+        bass, melody = [], []
+        pos = 0
+        for i, (b, c, a, s) in enumerate(changes):
+            span = lengths[i] * bar
+            root = b - 12 if b >= 40 else b
+            target = changes[(i + 1) % 8][0]
+            target -= 12 if target >= 40 else 0
+            for j in range(lengths[i]):
+                pickup = target - 1 if j == lengths[i] - 1 else root - 1
+                bass.extend(
+                    line(
+                        pos + j * bar,
+                        bar,
+                        (root, root, root + 7, root + 12, root + 7, root, root + 2, pickup),
+                        1,
+                    )
+                )
+            melody.extend(line(pos, span, tune[i], level, (3, 1, 4) if len(tune[i]) == 3 else (5, 3)))
+            t = start * bar + pos
+            mix_stereo(
+                mid, render_chorused_guitar_arp((b, c, a, s, a, c, s + 12, a), span, level * 0.67), t, -0.28
+            )
+            if start != 8:
+                mix_stereo(back, render_analog_pad_chord((b, c, a, s), span, level), t)
+            if start == 37:
+                reply = (72, 74, 71, 69, 76, 74, 72, 68)[i]
+                strings(mid, bank, t, span, (b, c, (a, c + 12), (s, reply)), 0.49)
+            pos += span
+        mix_stereo(mid, render_picked_bass_line(bass, duration + 0.3, level), start * bar)
+        mix_stereo(front, _synth_soft_rim_pulse(duration, 99, level * 1.3), start * bar)
+        if start != 8:
+            mix_stereo(front, render_cs80_brass_lead(melody, duration + 0.5), start * bar, 0.12)
+        place_piano_phrase(
+            front,
+            bank,
+            [(start * bar + t, p - (12 if start != 8 else 0), d, v * 0.83) for t, p, d, v in melody],
+            0.25,
+        )
+    for i, chord in enumerate(
+        [(38, 53, 60, 64), (48, 52, 57, 64), (47, 50, 53, 56), (40, 50, 57, 59), (40, 50, 56, 59)]
+    ):
+        t = (28 + 2 * i) * bar
+        span = bar if i == 4 else 2 * bar
+        mix_stereo(back, render_analog_pad_chord(chord, span, 0.27), t)
+        glass(mid, t, [chord[-1] + 12], 0.13)
+        place_piano_phrase(front, bank, line(t, span, chord[1:], 0.29), 0.85)
+    for i in range(7):
+        mix_stereo(
+            front,
+            render_chorused_guitar_arp(riff[(1, 1, 2, 2, 3, 3, 0)[i]], bar, 0.13),
+            (45 + i) * bar,
+            -0.15,
+            0.41,
+        )
 
-    act_ii = ((57, 60, 64), (53, 57, 60), (48, 55, 60),
-              (55, 59, 62), (57, 60, 64), (53, 57, 60))
-    roots = (33, 29, 36, 31, 33, 29)
-    for i, (chord, root) in enumerate(zip(act_ii, roots)):
-        start = 19.4 + i * span
-        _place(front, render_chorused_guitar_arp(list(chord), span, 0.30),
-               start, -0.18 + 0.12 * (i % 3), 0.58)
-        _place(mid, synth_kino_bass(root, 4.75, 0.42), start, 0.0, 0.95)
-    _place(front, _synth_soft_rim_pulse(29.1, 99.0, 0.78), 19.4, 0.0, 0.95)
-    _place(back, render_analog_pad_chord([45, 52, 57, 64], 14.5, 0.72, 240.0, 3400.0),
-           20.0, 0.0, 1.18)
-    _place(back, render_analog_pad_chord([48, 55, 60, 67], 14.5, 0.72, 240.0, 3400.0),
-           34.5, 0.0, 1.18)
-    _place(mid, _dark_strings(bank, [45, 52, 57, 64], 22.0, 0.38),
-           24.0, 0.0, 0.68)
-    for t, note in ((27.0, 81), (34.0, 84), (41.0, 88), (47.0, 86)):
-        _place(front, render_felt_piano_phrase(bank, note, 3.6, 0.28),
-               t, -0.12 + 0.08 * (note % 3), 0.82)
 
-    act_iii = ((57, 60, 64), (52, 55, 59), (57, 60, 64), (52, 55, 59))
-    for i, chord in enumerate(act_iii):
-        _place(front, render_chorused_guitar_arp(list(chord), span, 0.13),
-               48.5 + i * span, -0.14 + 0.12 * (i % 2), 0.28)
+def compose_solaris_80s(bank, step_s, bpb, bars, front, mid, back):
+    ocean = render_ans_spectral_ocean(128, 43.65, 0.52)
+    shape = np.interp(
+        np.arange(len(ocean)) / SR, [0, 22, 54, 81, 98, 108, 127], [0.2, 0.32, 0.49, 0.6, 1, 0.44, 0.2]
+    )
+    back += ocean * shape[:, None]
+    place_piano_phrase(front, bank, line(1, 22, (72, 68, 67, 0, 65, 60), 0.135, (2, 1, 4, 2, 3, 4)), 0.85)
+    # Descending pedal; the alto moves against the sustained cantus.
+    chorale = [
+        (41, 48, 56, 72),
+        (40, 48, 55, 67),
+        (39, 48, 56, 68),
+        (37, 49, 53, 65),
+        (46, 53, 56, 73),
+        (36, 52, 58, 67),
+        (41, 48, 56, 65),
+    ]
+    for start, spans, v in [(24, (4, 4, 4, 4, 4, 4, 8), 0.31), (84, (4, 2, 2, 4, 4, 4, 4), 0.66)]:
+        t = start
+        for i, ((b, c, a, s), span) in enumerate(zip(chorale, spans)):
+            upper = (s, [70, 72, 70, 68, 72, 65, 67][i]) if i < 6 else s
+            lower = (c, [53, 52, 51, 48, 49, 48, 53][i], c, [52, 51, 49, 53, 52, 53, 48][i])
+            neighbor = [55, 56, 55, 56, 58, 56, 55][i]
+            inner = (a, neighbor, a, c + 12, neighbor, a, c + 12, a) if span >= 4 else (a, neighbor, c + 12, a)
+            mix_stereo(back, render_organ_chorale(bank, (b, lower, inner, upper), span, v, start == 84), t)
+            if start == 84:
+                strings(mid, bank, t, span, (b, (c, a), a, s), 0.53)
+            t += span
+    development = [
+        (44, 51, 60, 68),
+        (43, 51, 58, 70),
+        (41, 51, 56, 72),
+        (37, 49, 56, 73),
+        (39, 49, 55, 70),
+        (44, 51, 60, 72),
+        (43, 49, 53, 70),
+        (36, 52, 58, 67),
+    ]
+    for i, (b, c, a, s) in enumerate(development):
+        t = 56 + 3.5 * i
+        strings(
+            mid,
+            bank,
+            t,
+            3.5,
+            (b, (c, a, c), (a, c + 12), (s, development[(i + 1) % 8][3])),
+            0.35 + 0.025 * i,
+        )
+        place_piano_phrase(front, bank, line(t + 0.25, 3, (s + 12, a + 12, c + 12), 0.4, (1, 2, 3)), 0.25)
+    strings(mid, bank, 108, 3, (41, 48), 0.15)
+    place_piano_phrase(front, bank, line(110, 16, (68, 67, 65, 60, 53), 0.12, (1, 1, 2, 2, 4)), 0.85)
+
+
+def compose_vangelis_cosmos(bank, step_s, bpb, bars, front, mid, back):
+    minor = [
+        (37, 52, 59, 63),
+        (47, 54, 56, 63),
+        (45, 52, 56, 61),
+        (44, 51, 54, 61),
+        (42, 57, 64, 68),
+        (40, 49, 56, 64),
+        (39, 45, 54, 61),
+        (44, 48, 54, 63),
+    ]
+    major = [
+        (40, 47, 56, 64),
+        (39, 47, 54, 63),
+        (37, 47, 52, 68),
+        (45, 52, 57, 69),
+        (44, 47, 52, 71),
+        (42, 49, 57, 64),
+        (47, 51, 57, 66),
+        (40, 52, 56, 64),
+    ]
+    for i, chord in enumerate((minor[0], minor[2], minor[4], minor[3])):
+        mix_stereo(back, render_analog_pad_chord(chord, 6, 0.075), 6 * i)
+        glass(mid, 6 * i, [chord[-1] + 12, 80], 0.075)
+        place_piano_phrase(front, bank, line(6 * i, 6, chord[1:], 0.13, (1, 1, 3)), 0.85)
+    # Call, suspended answer, second ascent and an exposed leading tone.
+    song = [
+        (63, 68, 71, 68),
+        (66, 63, 59),
+        (61, 64, 68, 71),
+        (73, 68, 66),
+        (64, 69, 73, 76),
+        (75, 73, 68),
+        (69, 66, 63, 61),
+        (60, 63, 68),
+    ]
+    ascent = [
+        (68, 71, 76),
+        (75, 71),
+        (73, 68, 71),
+        (69, 73),
+        (76, 71, 68),
+        (69, 66),
+        (63, 66, 69),
+        (68, 64),
+    ]
+    for t, span, changes, tune, vel, register in [
+        (24, 32, minor, song, 0.41, 0),
+        (56, 28, major, ascent, 0.51, 0),
+        (84, 22, minor[:6] + major[-2:], song[:6] + ascent[-2:], 0.79, 12),
+    ]:
+        brass = []
+        d = span / 8
+        for i, (chord, notes) in enumerate(zip(changes, tune)):
+            pos = t + d * i
+            mix_stereo(back, render_analog_pad_chord(chord, d, vel), pos)
+            rhythm = {4: (1, 3, 1, 3), 3: (3, 1, 4), 2: (5, 3)}[len(notes)]
+            brass.extend(line(i * d, d, [p + register for p in notes], vel, rhythm))
+            if t == 56:
+                mix_stereo(back, render_real_organ(bank, chord[0], d, 0.39, 0.32, True), pos)
+                place_piano_phrase(
+                    front, bank, line(pos, d, (*chord, chord[-1] + 12, *chord[:0:-1]), 0.38), 0.25
+                )
+            elif t == 84:
+                strings(mid, bank, pos, d, (*chord[:3], (chord[-1], notes[-1])), 0.58)
+            else:
+                place_piano_phrase(
+                    front, bank, line(pos, d, (chord[0], chord[1], chord[2]), 0.23, (2, 1, 1)), 0.85
+                )
+        mix_stereo(front, render_cs80_brass_lead(brass, span + 0.5), t, 0.08)
+    for t, p in ((106, 76), (112, 71), (119, 68)):
+        glass(mid, t, [p, p + 12], 0.09)
+    place_piano_phrase(front, bank, line(107, 19, (64, 71, 68, 63, 61, 49), 0.14, (1, 1, 2, 1, 3, 5)), 0.85)
+
+
+def compose_red_coast_elegy(bank, step_s, bpb, bars, front, mid, back):
+    for t, level in ((5, 0.002), (16, 0.003), (55, 0.004), (66, 0.006), (77, 0.008), (104, 0.002)):
+        x = np.arange(5 * SR) / SR
+        carrier = level * np.sin(math.tau * 1390 * x) * np.sin(np.pi * x / 5) ** 2
+        mix_stereo(back, np.column_stack((carrier, carrier)), t, -0.31)
+    place_piano_phrase(front, bank, line(0, 21, (38, 57, 62, 69, 67, 0, 43, 59, 65, 64, 62), 0.135), 0.85)
+    changes = [
+        (38, 45, 53, 64),
+        (40, 48, 55, 64),
+        (41, 48, 57, 64),
+        (43, 50, 59, 64),
+        (46, 53, 57, 62),
+        (45, 52, 55, 60),
+        (43, 50, 58, 65),
+        (45, 52, 55, 62),
+        (38, 45, 53, 62),
+    ]
+    tune = [
+        (62, 69, 67, 65),
+        (64, 67, 72),
+        (69, 65, 64, 60),
+        (62, 67, 71, 69),
+        (65, 70, 69),
+        (67, 64, 60),
+        (62, 65, 70, 69),
+        (67, 64, 62),
+        (65, 64, 62),
+    ]
+    answer = [
+        (57, 62, 65),
+        (64, 60),
+        (57, 60, 64),
+        (62, 59),
+        (58, 62, 65),
+        (64, 60),
+        (58, 55, 53),
+        (52, 55),
+        (53, 50),
+    ]
+    for start, span, v in [(22, 30, 0.39), (52, 28, 0.46), (80, 24, 0.73)]:
+        t = start
+        for i, ((b, c, a, s), notes) in enumerate(zip(changes, tune)):
+            d = span * (1 if i in (6, 7) else 2) / 16
+            part = list(line(t, d, (b, c, b + [15, 15, 16, 16, 16, 15, 15, 17, 15][i], c), v * 0.57))
+            phrase = list(line(t, d, notes, v, (3, 1, 2, 2) if len(notes) == 4 else (3, 1, 4)))
+            if start == 52:
+                mix_stereo(back, render_real_organ(bank, b, d, 0.25, 0.2, True), t)
+                strings(mid, bank, t, d, (0, answer[i], (a, s)), 0.39)
+            if start == 80:
+                strings(mid, bank, t, d, (b, answer[i], a, (s, notes[-1])), 0.56)
+                mix_stereo(back, render_analog_pad_chord((b, c, a, s), d, 0.54), t)
+                part += [(u, p + 12, l, w * 0.83) for u, p, l, w in phrase]
+            place_piano_phrase(front, bank, phrase + part, 0.25)
+            t += d
+    place_piano_phrase(front, bank, line(105, 17, (69, 67, 59, 62, 57, 50), 0.13, (1, 1, 2, 3, 2, 5)), 0.85)
+
+
+def compose_bunker_requiem(bank, step_s, bpb, bars, front, mid, back):
+    mix_stereo(back, render_ans_spectral_ocean(22, 58, 0.08), 0)
+    place_piano_phrase(
+        front, bank, line(1, 20, (70, 65, 68, 66, 65, 0, 61, 58), 0.14, (3, 1, 2, 1, 4, 2, 2, 4)), 0.85
+    )
+    ground = [
+        (34, 41, 49, 65),
+        (30, 42, 49, 66),
+        (37, 44, 53, 68),
+        (32, 44, 51, 72),
+        (39, 46, 54, 73),
+        (29, 46, 53, 70),
+        (30, 42, 49, 66),
+        (29, 45, 51, 65),
+    ]
+    # Stagger the same subject in four registers; hand off into the ground.
+    for j in range(4):
+        part = tuple(p + 12 * j for p in (34, 29, 32, 30, 29))
+        strings(mid, bank, 22 + j * 4, 4, [0] * j + [part], 0.27 + j * 0.025)
+    for i, (b, c, a, s) in enumerate(ground):
+        voices = [b, (c, a, c), (a, c + 12), (s, ground[(i + 1) % 8][3])]
+        strings(mid, bank, 22 + i * 4, 4 if i < 7 else 2, voices[: min(i, 4)], 0.32)
+    for i, (b, c, a, s) in enumerate(ground):
+        t = 52 + i * 3.25
+        if i % 2 == 0:
+            pedal = (34, 30, 37, 29)[i // 2]
+            mix_stereo(back, render_real_organ(bank, pedal + 12, 6.5, 0.34, 0.44, True), t)
+        high = (65, 68, 70, 72, 73, 77, 78, 81)[i]
+        strings(mid, bank, t, 3.25, (b, (c, a), a, (s, high)), 0.41)
+        place_piano_phrase(front, bank, [(t + 0.4, s, 2, 0.43), (t + 0.42, s + 12, 2, 0.35)], 0.25)
+    for i, (b, c, a, s, res) in enumerate(
+        [
+            (42, 49, 58, 70, 65),
+            (41, 51, 56, 68, 65),
+            (39, 49, 54, 65, 63),
+            (41, 48, 51, 70, 69),
+            (46, 53, 61, 65, 58),
+        ]
+    ):
+        t = 78 + 4.8 * i
+        strings(mid, bank, t, 4.8, (b - 12, (c, a, c), a, (s, res)), 0.58)
+        mix_stereo(back, render_organ_chorale(bank, (b, c, a, (s, res)), 4.8, 0.58, True), t)
+    strings(mid, bank, 102, 3, (0, 53), 0.15)
+    place_piano_phrase(
+        front, bank, line(104, 18, (70, 65, 68, 66, 65, 61, 58), 0.12, (2, 1, 2, 2, 3, 3, 6)), 0.85
+    )
+
+
+def compose_glass_minimal(bank, step_s, bpb, bars, front, mid, back):
+    cycle = [
+        (40, 52, 55, 59),
+        (36, 52, 55, 59),
+        (45, 55, 60, 71),
+        (47, 51, 57, 66),
+        (40, 47, 55, 64),
+        (43, 54, 59, 62),
+        (38, 54, 59, 62),
+        (36, 52, 55, 59),
+    ]
+    radiant = [
+        (43, 50, 59, 73),
+        (45, 52, 61, 69),
+        (47, 54, 62, 71),
+        (40, 52, 55, 71),
+        (43, 54, 59, 74),
+        (45, 52, 61, 76),
+        (38, 54, 57, 73),
+        (43, 50, 59, 71),
+    ]
+    # The organ anticipates the first piano downbeat, then holds to each change.
+    for i in range(bars):
+        t = i * 8 * step_s
+        if i < 7 or i >= 33:
+            b, c, a, s = cycle[i % 2]
+            vel = 0.095 if i < 7 else 0.13
+        elif i < 25:
+            b, c, a, s = cycle[(i - 7) % 8]
+            vel = 0.32 if i < 16 else 0.44
+        else:
+            b, c, a, s = radiant[i - 25]
+            vel = 0.65
+        events = []
+        for j, p in enumerate((c, a, s, c, s, a, c, s)):
+            if i >= 33 and j >= 40 - i:
+                break
+            events.append((t + j * step_s, p, 0.46, vel * (1 if j in (0, 3, 6) else 0.71)))
+        if 7 <= i < 33:
+            events.extend(e for e in line(t, 3, (b, b + 12, b, b + 12), vel * 0.76) if 22 <= e[0] < 98)
+        if 16 <= i < 25:
+            events.extend(line(t, 3, (a, s, a, c, a), 0.18))
+            events.append((t, (76, 79, 78, 76, 83, 81, 79, 76, 74)[i - 16], 2.73, 0.51))
+            mix_stereo(back, render_analog_pad_chord((b, c, a, s), 3, 0.36), t)
+        if 25 <= i < 33:
+            onset = 74 if i == 25 else t
+            span = min(t + 3, 98) - onset
+            mix_stereo(back, render_organ_chorale(bank, (b, c, a, s), span, 0.68, True), onset)
+            events += [(u, p + 12, d, v * 0.72) for u, p, d, v in events[:8]]
+            glass(mid, t, [s + 12], 0.32)
+        place_piano_phrase(front, bank, events, 0.85 if vel < 0.2 else 0.25)
+    place_piano_phrase(front, bank, [(117, 40, 2, 0.11), (117.6, 59, 1.5, 0.08)], 0.85)
+
+
+def compose_arrival_eternity(bank, step_s, bpb, bars, front, mid, back):
+    for i in range(7):
+        glass(mid, 3.61 * i, [76, 83 if i % 2 == 0 else 82], 0.085)
+    for i in range(10):
+        place_piano_phrase(
+            front, bank, line(i * 2.51, 2.4, [(40, 59, 66), (40, 58, 61)][i % 2], 0.12, (1, 2, 3)), 0.85
+        )
+    for i, chord in enumerate(
+        [(40, 56, 63, 66), (44, 51, 54, 59), (37, 52, 59, 63), (45, 56, 61, 75), (47, 56, 63, 66)]
+    ):
+        t = 26 + i * 6
+        mix_stereo(back, render_real_organ(bank, chord[0], 5.6, 0.34, 0.27, True), t)
+        mix_stereo(mid, render_horns(bank, chord[0] + 12, 4.6, 0.22, 1.2), t + 0.4)
+        place_piano_phrase(
+            front, bank, line(t, 6, (chord[2], chord[3], chord[1], chord[2]), 0.32, (2, 3, 1, 2)), 0.25
+        )
+    rise = [
+        (37, 52, 59, 63),
+        (39, 47, 54, 63),
+        (40, 47, 56, 64),
+        (42, 52, 58, 66),
+        (44, 54, 59, 70),
+        (46, 52, 61, 68),
+        (47, 54, 64, 71),
+        (47, 54, 63, 75),
+    ]
+    for i, (b, c, a, s) in enumerate(rise):
+        t = 56 + 3.5 * i
+        strings(
+            mid, bank, t, 3.5, (b, (c, a, c), (a, c + 12), (s, rise[min(7, i + 1)][3])), 0.34 + 0.032 * i
+        )
+        place_piano_phrase(front, bank, line(t + 0.5, 3, (s, a, c), 0.41), 0.25)
+    lead = []
+    for i, chord in enumerate(
+        [(40, 56, 63, 66), rise[3], rise[4], (45, 52, 56, 73), rise[-1], (40, 56, 63, 66)]
+    ):
+        t = 84 + i * 4
+        mix_stereo(back, render_organ_chorale(bank, chord, 4, 0.64, True), t)
+        mix_stereo(back, render_analog_pad_chord(chord, 4, 0.56), t)
+        strings(mid, bank, t, 4, (*chord[:3], (chord[3], (71, 73, 75, 76, 75, 71)[i])), 0.56)
+        lead.extend(
+            line(4 * i, 4, [(68, 71, 78), (76, 73), (71, 75, 78), (80, 76), (75, 71), (66, 64)][i], 0.64)
+        )
+    mix_stereo(front, render_cs80_brass_lead(lead, 24.5), 84)
+    glass(mid, 110, [83, 76], 0.1)
+    glass(mid, 118, [71], 0.08)
+    place_piano_phrase(front, bank, line(109, 17, (66, 64, 59, 52, 47, 40), 0.12, (1, 1, 2, 3, 3, 5)), 0.85)
+
+
+def compose_droplet_menace(bank, step_s, bpb, bars, front, mid, back):
+    for t, d in ((0, 32), (93, 27)):
+        mix_stereo(back, render_bowed_metal_drone(d, 46.25, 0.10), t)
+        add_sub_foundation(front, 30, t, d, 0.01)
+    for i, t in enumerate((5, 14, 21, 26, 29, 31)):
+        mix_stereo(front, _synth_radar_ping(), t, (-1) ** i * 0.27, 0.62)
+    place_piano_phrase(front, bank, line(7, 22, (54, 55, 61, 54), 0.145, (2, 1, 3, 4)), 0.85)
+    for i, b in enumerate((42, 43, 44, 42, 40, 43)):
+        t = 32 + 6 * i
+        span = 2 if i == 5 else 6
+        v = 0.19 + 0.058 * i
+        mix_stereo(back, render_bowed_metal_drone(span, midi_to_hz(b - 12), v), t)
+        for j in range(span // 2):
+            c = (45, 47, 47, 45, 49, 54)[i]
+            strings(mid, bank, t + 2 * j, 2, ((b - 12, b - 12, b - 12), (b, c, b, c)), v)
+            for k in range(4):
+                add_sub_foundation(front, b - 12, t + 2 * j + k * 0.5, 0.48, v * 0.14)
+    x = np.arange(8 * SR) / SR
+    phi = math.tau * np.cumsum(46.25 * 2 ** (2 * x / 8)) / SR
+    riser = sum(np.sin(k * phi) / k for k in (1, 2, 3, 5, 7)) * (x / 8) ** 2 * np.clip(8 - x, 0, 1)
+    mix_stereo(mid, np.column_stack((riser, riser)) * 0.12, 64)
+    for t, v in ((70, 0.84), (82, 1.0)):
+        mix_stereo(front, render_cinema_braaam(9, 46.25, v), t)
+        mix_stereo(back, render_organ_chorale(bank, (42, 43, 50, 58), 9, 0.55 * v, True), t)
+        strings(mid, bank, t, 9, (30, (43, 46), 50, (58, 55)), 0.58 * v)
+        mix_stereo(mid, render_horns(bank, 43, 8, 0.62 * v), t)
+        add_sub_foundation(front, 30, t, 9, 0.094 * v)
+    place_piano_phrase(front, bank, line(96, 22, (42, 43, 0, 49, 42), 0.15, (3, 1, 2, 3, 6)), 0.85)
 
 
 def main():
@@ -1392,15 +1889,15 @@ def main():
     }
 
     cues = [
-        ("interstellar", 60.0, 4, 17, compose_interstellar),
-        ("kino-pulse", 99.0, 4, 28, compose_kino_pulse),
-        ("solaris-80s", 80.0, 4, 26, compose_solaris_80s),
-        ("vangelis-cosmos", 60.0, 4, 19, compose_vangelis_cosmos),
-        ("glass-minimal", 80.0, 4, 22, compose_glass_minimal),
-        ("red-coast-elegy", 61.62, 4, 19, compose_red_coast_elegy),
-        ("droplet-menace", 120.0, 4, 31, compose_droplet_menace),
-        ("bunker-requiem", 60.0, 4, 18, compose_bunker_requiem),
-        ("arrival-eternity", 60.0, 4, 19, compose_arrival_eternity),
+        ("interstellar", 60, 4, 32, compose_interstellar),
+        ("kino-pulse", 99, 4, 52, compose_kino_pulse),
+        ("solaris-80s", 75, 4, 40, compose_solaris_80s),
+        ("vangelis-cosmos", 60, 4, 32, compose_vangelis_cosmos),
+        ("glass-minimal", 80, 4, 40, compose_glass_minimal),
+        ("red-coast-elegy", 61.94, 4, 32, compose_red_coast_elegy),
+        ("droplet-menace", 120, 4, 60, compose_droplet_menace),
+        ("bunker-requiem", 60, 4, 31, compose_bunker_requiem),
+        ("arrival-eternity", 60, 4, 32, compose_arrival_eternity),
     ]
     selected = {item.strip() for item in args.only.split(",")} if args.only else None
     render_cues = [cue for cue in cues if selected is None or cue[0] in selected]
