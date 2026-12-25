@@ -40,6 +40,7 @@ export function HudTopBar({ onEnterXR, onExitXR, onToggleGyro }: StereoXRPopover
     locale === "ru" ? "Оглавление" : locale === "zh-CN" ? "目录" : "Chapters";
   const labLabel =
     locale === "ru" ? "Лаборатория" : locale === "zh-CN" ? "实验室" : "Lab";
+  const mobileBrand = locale === "zh-CN" ? "星历" : ui.brand;
 
   return (
     <header
@@ -53,10 +54,11 @@ export function HudTopBar({ onEnterXR, onExitXR, onToggleGyro }: StereoXRPopover
           data-testid="topbar-brand-wordmark"
           aria-label={ui.brand}
           title={ui.brand}
-          className="shrink-0 whitespace-nowrap text-[12px] tracking-[0.06em] text-[#f5f0e6] sm:text-[15.5px] sm:tracking-[0.18em]"
+          className="min-w-0 truncate whitespace-nowrap text-[12px] tracking-[0.06em] text-[#f5f0e6] sm:shrink-0 sm:text-[15.5px] sm:tracking-[0.18em]"
           style={{ fontVariationSettings: '"wght" 500' }}
         >
-          {ui.brand}
+          <span className="sm:hidden">{mobileBrand}</span>
+          <span className="hidden sm:inline">{ui.brand}</span>
         </span>
         <span className="hidden h-3.5 w-px bg-[#e8cfa0]/18 lg:inline-block" />
         <div className="hidden min-w-0 items-baseline gap-2.5 lg:flex">

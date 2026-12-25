@@ -529,9 +529,9 @@ export function syncPocketConsequence(
       phaseKey,
       severity: "calm",
       headline: {
-        ru: `Ω_eff = ${om} ≥ 1 · замкнутое возрождение сохранено`,
-        en: `Ω_eff = ${om} ≥ 1 · closed cosmic rebirth preserved`,
-        "zh-CN": `Ω_eff = ${om} ≥ 1 · 宇宙回归坍缩得以保留`,
+        ru: `Ωeff = ${om} ≥ 1 · замкнутое возрождение сохранено`,
+        en: `Ωeff = ${om} ≥ 1 · closed cosmic rebirth preserved`,
+        "zh-CN": `Ωeff = ${om} ≥ 1 · 宇宙回归坍缩得以保留`,
       },
       subline: {
         ru: "Массы достаточно для сжатия Большой Вселенной в новый цикл",
@@ -545,9 +545,9 @@ export function syncPocketConsequence(
       phaseKey,
       severity: "memorial",
       headline: {
-        ru: `Ω_eff = ${om} < 1 · порог сжатия утрачен`,
-        en: `Ω_eff = ${om} < 1 · closure threshold crossed`,
-        "zh-CN": `Ω_eff = ${om} < 1 · 已跌破闭合临界密度`,
+        ru: `Ωeff = ${om} < 1 · порог сжатия утрачен`,
+        en: `Ωeff = ${om} < 1 · closure threshold crossed`,
+        "zh-CN": `Ωeff = ${om} < 1 · 已跌破闭合临界密度`,
       },
       subline: {
         ru: "Изъятие массы обрекает Большую Вселенную на вечное остывание",

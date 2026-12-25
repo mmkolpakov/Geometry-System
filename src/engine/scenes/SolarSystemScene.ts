@@ -137,6 +137,9 @@ export class SolarSystemScene implements ISceneController {
   private readonly tmpPos = new THREE.Vector3();
   private readonly tmpCam = new THREE.Vector3();
   private readonly tmpOrigin = new THREE.Vector3(0, 0, 0);
+  private readonly tmpTrackStar = new THREE.Vector3();
+  private readonly tmpTrackPlanet = new THREE.Vector3();
+  private readonly tmpTrackDir = new THREE.Vector3();
 
   constructor(ctx: EngineContext) {
     const { assets } = ctx;
@@ -491,6 +494,57 @@ export class SolarSystemScene implements ISceneController {
     const entry = this.getActiveTargets().get(targetId);
     if (!entry) return false;
     entry.object.getWorldPosition(out);
+    return true;
+  }
+
+  /**
+   * Orients tracked planetary close-ups (e.g. exoplanet habitable-zone presets) onto the
+   * sunlit 3/4 terminator side relative to the host star so tracked worlds never present
+   * as pitch-black silhouettes. Zero per-frame heap allocations.
+   */
+  getTrackedTargetOffset(
+    targetId: string,
+    _state: ObservatoryState,
+    fallbackOffset: THREE.Vector3,
+    out: THREE.Vector3,
+  ): boolean {
+    const entry = this.getActiveTargets().get(targetId);
+    if (!entry) return false;
+    const dist = fallbackOffset.length();
+    if (!Number.isFinite(dist) || dist <= 1e-4) return false;
+
+    entry.object.getWorldPosition(this.tmpTrackPlanet);
+    if (this.isCanonicalSolar || !this.exoRenderer) {
+      this.tmpTrackStar.set(0, 0, 0);
+    } else if (!this.exoRenderer.getPrimaryStarPosition(this.tmpTrackStar)) {
+      this.tmpTrackStar.set(0, 0, 0);
+    }
+
+    this.tmpTrackDir.subVectors(this.tmpTrackStar, this.tmpTrackPlanet);
+    const starDist = this.tmpTrackDir.length();
+    if (starDist <= 1e-4) return false;
+    this.tmpTrackDir.divideScalar(starDist);
+
+    // Horizontal tangent perpendicular to star-planet line for cinematic 3/4 terminator lighting
+    let tx = -this.tmpTrackDir.z;
+    let tz = this.tmpTrackDir.x;
+    const tLen = Math.hypot(tx, tz);
+    if (tLen > 1e-4) {
+      tx /= tLen;
+      tz /= tLen;
+    } else {
+      tx = 1;
+      tz = 0;
+    }
+
+    out.set(
+      this.tmpTrackDir.x * 0.66 + tx * 0.66,
+      this.tmpTrackDir.y * 0.66 + 0.35,
+      this.tmpTrackDir.z * 0.66 + tz * 0.66,
+    );
+    const outLen = out.length();
+    if (outLen <= 1e-4) return false;
+    out.multiplyScalar(dist / outLen);
     return true;
   }
 
