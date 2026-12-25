@@ -26,15 +26,13 @@ export function ModalDialog({
     if (open) {
       const prevFocus = document.activeElement as HTMLElement | null;
       if (!dialog.open) {
+        dialog.autofocus = true;
         dialog.showModal();
       }
-      const focusable = dialog.querySelector<HTMLElement>(
-        'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), summary, [tabindex]:not([tabindex="-1"])',
-      );
-      focusable?.focus();
+      dialog.focus({ preventScroll: true });
       return () => {
         if (dialog.open) dialog.close();
-        prevFocus?.focus?.();
+        prevFocus?.focus?.({ preventScroll: true });
       };
     }
 
@@ -47,6 +45,7 @@ export function ModalDialog({
   return (
     <dialog
       ref={dialogRef}
+      tabIndex={-1}
       data-testid={testId}
       aria-labelledby={titleId}
       {...({ closedby: "any" } as Record<string, string>)}

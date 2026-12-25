@@ -1,4 +1,6 @@
-# Ephemeris v36.65.0 — Master Test Matrix
+# Ephemeris v36.66.0 — Master Test Matrix
+
+After building, run `npm run audit:responsive` to check entry, controls, chapter list and sky map at 360×740, 390×844, 820×1180, 1440×900, 2560×1440 and 3840×2160. Screenshots default to `.tmp-responsive-audit/`; override with `-- --out-dir <path>`. This geometry check does not measure GPU frame rates.
 
 `src/domain/v36_60EpochLifecycle.test.ts` checks nine epoch snapshots, eight dated milestones, eight historical model kinds, target selection, ring visibility, orbital motion and night-light intensity.
 

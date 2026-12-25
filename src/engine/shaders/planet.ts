@@ -338,9 +338,9 @@ export const SURFACE_SKY_FRAGMENT = /* glsl */ `
       sky += mwCol * band * dustRift * (0.68 + 0.72 * bulge) * nightFactor;
     }
 
-    // Match lower hemisphere smoothly to horizon airlight so hills never hit a black seam
-    vec3 lowerHaze = mix(horizon, horizon * 0.45, clamp(-d.y * 4.5, 0.0, 1.0));
-    sky = mix(sky, lowerHaze, 1.0 - smoothstep(-0.06, 0.01, d.y));
+    // Match lower hemisphere smoothly to horizon airlight so hills never hit a 50/50 seam
+    vec3 lowerHaze = mix(horizon, horizon * 0.42, clamp(-d.y * 2.8, 0.0, 1.0));
+    sky = mix(sky, lowerHaze, 1.0 - smoothstep(-0.22, 0.08, d.y));
     gl_FragColor = vec4(sky, 1.0);
   }
 `;

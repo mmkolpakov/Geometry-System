@@ -190,21 +190,31 @@ export class SolarSystemScene implements ISceneController {
     this.zodiacalRing = new THREE.Mesh(
       new THREE.RingGeometry(0.95, 19.5, 96, 1),
       new THREE.ShaderMaterial({
+        uniforms: {
+          uFade: { value: 0.0 },
+        },
         vertexShader: `
           varying vec2 vPosXZ;
+          varying vec3 vWorldPos;
           void main() {
             vPosXZ = position.xy;
-            gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+            vec4 wp = modelMatrix * vec4(position, 1.0);
+            vWorldPos = wp.xyz;
+            gl_Position = projectionMatrix * viewMatrix * wp;
           }
         `,
         fragmentShader: `
+          uniform float uFade;
           varying vec2 vPosXZ;
+          varying vec3 vWorldPos;
           void main() {
             float r = length(vPosXZ);
             float t = clamp((r - 0.95) / (19.5 - 0.95), 0.0, 1.0);
-            float radialFade = smoothstep(0.0, 0.32, t) * pow(max(0.0, 1.0 - t), 2.8);
+            float radialFade = smoothstep(0.0, 0.36, t) * pow(max(0.0, 1.0 - t), 3.0);
+            vec3 viewDir = normalize(cameraPosition - vWorldPos);
+            float elevFade = pow(smoothstep(0.08, 0.52, abs(viewDir.y)), 1.8);
             vec3 col = mix(vec3(0.92, 0.74, 0.48), vec3(0.28, 0.46, 0.78), t);
-            gl_FragColor = vec4(col, radialFade * 0.036);
+            gl_FragColor = vec4(col, radialFade * 0.032 * elevFade * uFade);
           }
         `,
         transparent: true,
@@ -860,7 +870,7 @@ export class SolarSystemScene implements ISceneController {
     const needSolarPosUpdate =
       presetSwapped ||
       !Number.isFinite(this.lastSolarYears) ||
-      Math.abs(solarYears - this.lastSolarYears) > 1e-6 ||
+      Math.abs(solarYears - this.lastSolarYears) > 1e-9 ||
       scaleChanged;
 
     if (!this.isCanonicalSolar && this.exoRenderer) {
@@ -979,7 +989,14 @@ export class SolarSystemScene implements ISceneController {
       selEntry.object.getWorldPosition(this.tmpPos);
       camDistToSel = ctx.getCameraPosition(this.tmpCam).distanceTo(this.tmpPos);
     }
-    this.zodiacalRing.visible = !state.presentationMode && camDistToSel > 1.8;
+    const zFade = state.presentationMode
+      ? 0
+      : THREE.MathUtils.smoothstep(camDistToSel, 2.2, 6.5);
+    const zMat = this.zodiacalRing.material as THREE.ShaderMaterial;
+    if (zMat.uniforms?.uFade) {
+      zMat.uniforms.uFade.value = zFade;
+    }
+    this.zodiacalRing.visible = zFade > 0.002;
 
     let rVis = 0.85;
     if (state.lightPulseActive) {

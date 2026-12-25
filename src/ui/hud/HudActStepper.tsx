@@ -74,7 +74,7 @@ export function HudActStepper() {
                 data-testid={`act-${item.id}`}
                 aria-current={active ? "step" : undefined}
                 onClick={() => setAct(item.id)}
-                className={`${hiddenOnMobile ? "max-sm:hidden " : ""}flex shrink-0 items-center gap-1.5 rounded-lg px-1.5 py-1 text-[11px] transition sm:px-2.5 sm:py-1.5 sm:text-xs ${
+                className={`${hiddenOnMobile ? "max-sm:hidden " : ""}flex shrink-0 items-center gap-1.5 rounded-lg px-1.5 py-1 text-[0.6875rem] transition sm:px-2.5 sm:py-1.5 sm:text-xs ${
                   active
                     ? "bg-amber font-semibold text-canvas"
                     : "text-ink-secondary hover:bg-white/8 hover:text-white"
@@ -107,7 +107,7 @@ export function HudActStepper() {
         </button>
       </div>
 
-      <div className="obs-bar pointer-events-auto hidden min-w-0 max-w-full items-center gap-2 rounded-xl px-3 py-1.5 text-[12px] lg:flex">
+      <div className="obs-bar pointer-events-auto hidden min-w-0 max-w-full items-center gap-2 rounded-xl px-3 py-1.5 text-[0.75rem] lg:flex">
         {act === "red-coast" ? (
           <span className="font-mono-tabular text-[#8be0ff]">
             {formatStarSystemSpanAu(

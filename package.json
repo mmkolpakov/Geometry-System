@@ -1,7 +1,7 @@
 {
   "name": "ephemeris-observatory",
   "private": true,
-  "version": "36.65.0",
+  "version": "36.66.0",
   "license": "AGPL-3.0-or-later",
   "author": "Maksim Maksimovich Kolpakov <mkolpakov2002@yandex.ru>",
   "contributors": [
@@ -30,6 +30,7 @@
     "audit:models": "node scripts/score-models.mjs",
     "audit:matrix": "node scripts/audit-matrix.mjs",
     "audit:arch": "node scripts/check-arch-guardrails.mjs",
+    "audit:responsive": "node scripts/audit-responsive-ui.mjs",
     "audit:concert": "python3 scripts/audit_concert_tracks.py --strict",
     "audit:motion": "node scripts/capture-matrix.mjs --motion",
     "capture:matrix": "node scripts/capture-matrix.mjs",

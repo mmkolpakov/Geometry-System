@@ -84,13 +84,11 @@ export class SolarSatellitesController {
   private lastDeepSpacePhysical: boolean | null = null;
   private lastStationsYears = Number.NaN;
   private lastStationsPhysical: boolean | null = null;
-  private lastOrbitalsUpdateMs = 0;
   private simElapsedSec = 0;
 
   private readonly dummy = new THREE.Object3D();
   private readonly tmpPos = new THREE.Vector3();
   private readonly tmpDir = new THREE.Vector3();
-  private readonly tmpCam = new THREE.Vector3();
   private readonly tmpKepler = { x: 0, y: 0, z: 0 };
   private readonly tmpProbe = { positionAu: this.tmpKepler, distanceAu: 0, lightHours: 0 };
 
@@ -453,7 +451,7 @@ export class SolarSatellitesController {
       scaleChanged ||
       customOrbitalsChanged ||
       !Number.isFinite(this.lastStationsYears) ||
-      Math.abs(solarYears - this.lastStationsYears) > 1e-6 ||
+      Math.abs(solarYears - this.lastStationsYears) > 1e-9 ||
       this.lastStationsPhysical !== physical;
 
     if (
@@ -465,47 +463,37 @@ export class SolarSatellitesController {
     ) {
       this.lastStationsYears = solarYears;
       this.lastStationsPhysical = physical;
-      const nowMs = performance.now();
-      const camDistEarth = this.ctx
-        .getCameraPosition(this.tmpCam)
-        .distanceTo(earthRoot.position);
-      const closeThreshold = physical ? 0.25 : 3.5;
-      const updateRateMs = camDistEarth > closeThreshold ? 45 : 0;
-
-      if (nowMs - this.lastOrbitalsUpdateMs >= updateRateMs) {
-        this.lastOrbitalsUpdateMs = nowMs;
-        if (this.glonassMesh) {
-          const d = this.dummy;
-          for (let i = 0; i < this.glonassData.length; i++) {
-            const el = this.glonassData[i];
-            evaluateKeplerPoint(el, 0.258, satSimSec * el.meanMotion * 0.16, this.tmpKepler);
-            d.position.set(this.tmpKepler.x, this.tmpKepler.y, this.tmpKepler.z);
-            d.lookAt(0, 0, 0);
-            d.scale.setScalar(1);
-            d.updateMatrix();
-            this.glonassMesh.setMatrixAt(i, d.matrix);
-          }
-          this.glonassMesh.instanceMatrix.needsUpdate = true;
+      if (this.glonassMesh) {
+        const d = this.dummy;
+        for (let i = 0; i < this.glonassData.length; i++) {
+          const el = this.glonassData[i];
+          evaluateKeplerPoint(el, 0.258, satSimSec * el.meanMotion * 0.16, this.tmpKepler);
+          d.position.set(this.tmpKepler.x, this.tmpKepler.y, this.tmpKepler.z);
+          d.lookAt(0, 0, 0);
+          d.scale.setScalar(1);
+          d.updateMatrix();
+          this.glonassMesh.setMatrixAt(i, d.matrix);
         }
+        this.glonassMesh.instanceMatrix.needsUpdate = true;
+      }
 
-        if (this.starlinkMesh) {
-          const d = this.dummy;
-          for (let i = 0; i < this.starlinkData.length; i++) {
-            const el = this.starlinkData[i];
-            evaluateKeplerPoint(
-              el,
-              0.203 + (i % 7) * 0.0014 + ((i * 3) % 11) * 0.00025,
-              satSimSec * el.meanMotion * 0.16,
-              this.tmpKepler,
-            );
-            d.position.set(this.tmpKepler.x, this.tmpKepler.y, this.tmpKepler.z);
-            d.lookAt(0, 0, 0);
-            d.scale.setScalar(0.85);
-            d.updateMatrix();
-            this.starlinkMesh.setMatrixAt(i, d.matrix);
-          }
-          this.starlinkMesh.instanceMatrix.needsUpdate = true;
+      if (this.starlinkMesh) {
+        const d = this.dummy;
+        for (let i = 0; i < this.starlinkData.length; i++) {
+          const el = this.starlinkData[i];
+          evaluateKeplerPoint(
+            el,
+            0.203 + (i % 7) * 0.0014 + ((i * 3) % 11) * 0.00025,
+            satSimSec * el.meanMotion * 0.16,
+            this.tmpKepler,
+          );
+          d.position.set(this.tmpKepler.x, this.tmpKepler.y, this.tmpKepler.z);
+          d.lookAt(0, 0, 0);
+          d.scale.setScalar(0.85);
+          d.updateMatrix();
+          this.starlinkMesh.setMatrixAt(i, d.matrix);
         }
+        this.starlinkMesh.instanceMatrix.needsUpdate = true;
       }
     }
 

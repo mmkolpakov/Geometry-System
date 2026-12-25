@@ -80,7 +80,7 @@ export function AudioControls({ compact = false }: { compact?: boolean }) {
             title={audioEnabled ? ui.audioOn : ui.audioOff}
             aria-label={audioEnabled ? ui.audioOn : ui.audioOff}
             aria-pressed={audioEnabled}
-            className={`obs-topbar-btn flex min-h-[40px] min-w-[40px] shrink-0 items-center justify-center gap-1 rounded-full px-1.5 py-1 transition sm:min-h-0 sm:min-w-0 sm:w-auto sm:rounded-lg sm:px-2 sm:py-1.5 ${
+            className={`obs-topbar-btn flex min-h-[40px] min-w-[clamp(32px,calc(20vw-32px),40px)] shrink-0 items-center justify-center gap-1 rounded-full px-1.5 py-1 transition sm:min-h-0 sm:min-w-0 sm:w-auto sm:rounded-lg sm:px-2 sm:py-1.5 ${
               audioEnabled
                 ? "bg-[#f2e2be] font-semibold text-[#0c0a08]"
                 : "text-[#d7cfc0] hover:bg-[#e8cfa0]/12 hover:text-[#fffaf0]"
@@ -100,7 +100,7 @@ export function AudioControls({ compact = false }: { compact?: boolean }) {
             aria-expanded={deckOpen}
             aria-label={ui.audioDeckTitle}
             title={ui.audioThemes[audioTheme]}
-            className={`obs-topbar-btn flex min-h-[40px] min-w-[40px] items-center justify-center gap-0.5 rounded-full px-1 py-1 transition sm:min-h-0 sm:min-w-0 sm:gap-1 sm:rounded-lg sm:px-1.5 sm:py-1.5 ${
+            className={`obs-topbar-btn flex min-h-[40px] min-w-[clamp(32px,calc(20vw-32px),40px)] items-center justify-center gap-0.5 rounded-full px-1 py-1 transition sm:min-h-0 sm:min-w-0 sm:gap-1 sm:rounded-lg sm:px-1.5 sm:py-1.5 ${
               deckOpen
                 ? "bg-[#e8cfa0]/18 text-[#fffaf0]"
                 : "text-[#d7cfc0] hover:bg-[#e8cfa0]/12 hover:text-[#fffaf0]"

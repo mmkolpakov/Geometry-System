@@ -26,6 +26,7 @@ dist-ssr
 # Browser verification & offline Blender intermediate output
 *.tsbuildinfo
 playwright-report/
+.tmp-responsive-audit/
 test-results*/
 qa-artifacts/
 tools/blender/staging/

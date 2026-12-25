@@ -54,7 +54,7 @@ export function HudTopBar({ onEnterXR, onExitXR, onToggleGyro }: StereoXRPopover
           data-testid="topbar-brand-wordmark"
           aria-label={ui.brand}
           title={ui.brand}
-          className="shrink-0 whitespace-nowrap text-[11.5px] tracking-[0.04em] text-[#f5f0e6] sm:text-[15.5px] sm:tracking-[0.18em]"
+          className="shrink-0 whitespace-nowrap text-[clamp(0.625rem,3.1vw,0.71875rem)] tracking-[0.04em] text-[#f5f0e6] sm:text-[0.96875rem] sm:tracking-[0.18em]"
           style={{ fontVariationSettings: '"wght" 500' }}
         >
           <span className="sm:hidden">{mobileBrand}</span>
@@ -62,16 +62,16 @@ export function HudTopBar({ onEnterXR, onExitXR, onToggleGyro }: StereoXRPopover
         </span>
         <span className="hidden h-3.5 w-px bg-[#e8cfa0]/18 lg:inline-block" />
         <div className="hidden min-w-0 items-baseline gap-2.5 lg:flex">
-          <span className="shrink-0 font-mono-tabular text-[13px] font-medium text-amber-bright">
+          <span className="shrink-0 font-mono-tabular text-[0.8125rem] font-medium text-amber-bright">
             {`${currentAct.index} / ${OBSERVATORY_ACTS.length}`}
           </span>
           <span
             title={currentAct.title[locale]}
-            className="hidden min-w-0 truncate text-[13.5px] text-ink-secondary xl:inline 2xl:hidden"
+            className="hidden min-w-0 truncate text-[0.84375rem] text-ink-secondary xl:inline 2xl:hidden"
           >
             {currentAct.shortNav[locale]}
           </span>
-          <span className="hidden min-w-0 truncate text-[13.5px] text-ink-secondary 2xl:inline">
+          <span className="hidden min-w-0 truncate text-[0.84375rem] text-ink-secondary 2xl:inline">
             {currentAct.title[locale]}
           </span>
         </div>
@@ -80,7 +80,7 @@ export function HudTopBar({ onEnterXR, onExitXR, onToggleGyro }: StereoXRPopover
       {/* Right: Quiet 2026->2030 hairline navigation with single mobile baseline */}
       <nav
         aria-label="Observatory navigation"
-        className="pointer-events-auto flex min-w-0 shrink-0 items-center justify-end gap-1 sm:w-auto sm:gap-1.5 lg:gap-3"
+        className="pointer-events-auto flex min-w-0 shrink-0 items-center justify-end gap-0.5 sm:w-auto sm:gap-1.5 lg:gap-3"
       >
         {/* C1: Tomoko museum 4:5 portrait trigger (uniform 44px mobile touch target) */}
         <button
@@ -91,7 +91,7 @@ export function HudTopBar({ onEnterXR, onExitXR, onToggleGyro }: StereoXRPopover
           aria-controls="tomoko-narrator-panel"
           title={`${tomokoUi.name} (T)`}
           aria-label={tomokoUi.name}
-          className={`obs-touch-target inline-flex min-h-[44px] min-w-[44px] justify-center rounded-full border sm:min-h-0 sm:min-w-0 sm:rounded-none sm:border-0 sm:border-b-[1.5px] shrink-0 items-center gap-1.5 px-0.5 py-1 text-[13px] transition sm:gap-2 sm:px-1 sm:text-[14px] ${
+          className={`obs-touch-target inline-flex min-h-[44px] min-w-[44px] justify-center rounded-full border sm:min-h-0 sm:min-w-0 sm:rounded-none sm:border-0 sm:border-b-[1.5px] shrink-0 items-center gap-1.5 px-0.5 py-1 text-[0.8125rem] transition sm:gap-2 sm:px-1 sm:text-[0.875rem] ${
             tomokoOpen
               ? "border-amber text-ink-primary"
               : "border-white/14 bg-white/4 text-ink-secondary hover:text-ink-primary sm:border-transparent sm:bg-transparent"
@@ -120,16 +120,16 @@ export function HudTopBar({ onEnterXR, onExitXR, onToggleGyro }: StereoXRPopover
           aria-label={ui.sagaMap}
           aria-expanded={activeModal === "saga-map"}
           aria-haspopup="dialog"
-          className={`obs-touch-target inline-flex min-h-[44px] min-w-[44px] justify-center rounded-full border sm:min-h-0 sm:min-w-0 sm:rounded-none sm:border-0 sm:border-b-[1.5px] shrink-0 items-center gap-1 px-1.5 py-1 text-[12px] transition sm:px-1 sm:text-[14px] ${
+          className={`obs-touch-target inline-flex min-h-[44px] min-w-[44px] justify-center rounded-full border sm:min-h-0 sm:min-w-0 sm:rounded-none sm:border-0 sm:border-b-[1.5px] shrink-0 items-center gap-1 px-0.5 py-1 text-[0.75rem] transition sm:px-1 sm:text-[0.875rem] ${
             activeModal === "saga-map"
               ? "border-amber text-ink-primary"
               : "border-white/14 bg-white/4 text-ink-secondary hover:text-ink-primary sm:border-transparent sm:bg-transparent"
           }`}
         >
           <span className="hidden sm:inline">{tocLabel}</span>
-          <span className="inline-flex items-center sm:hidden font-mono-tabular text-[12px] font-medium text-amber-bright">
+          <span className="inline-flex items-center sm:hidden font-mono-tabular text-[0.75rem] font-medium text-amber-bright">
             {String(currentAct.index).padStart(2, "0")}/{String(OBSERVATORY_ACTS.length).padStart(2, "0")}
-            <span aria-hidden="true" className="ml-0.5 text-[11px] text-[#cbd7e6]">▾</span>
+            <span aria-hidden="true" className="ml-0.5 text-[0.6875rem] text-[#cbd7e6]">▾</span>
           </span>
         </button>
 
@@ -144,7 +144,7 @@ export function HudTopBar({ onEnterXR, onExitXR, onToggleGyro }: StereoXRPopover
           aria-label={labLabel}
           aria-expanded={activeModal === "lab"}
           aria-haspopup="dialog"
-          className={`obs-touch-target hidden shrink-0 items-center border-b-[1.5px] px-0.5 py-1 text-[13px] transition sm:inline-flex sm:px-1 sm:text-[14px] ${
+          className={`obs-touch-target hidden shrink-0 items-center border-b-[1.5px] px-0.5 py-1 text-[0.8125rem] transition sm:inline-flex sm:px-1 sm:text-[0.875rem] ${
             activeModal === "lab"
               ? "border-[#e8cfa0] text-ink-primary"
               : "border-transparent text-ink-secondary hover:text-ink-primary"
@@ -156,7 +156,7 @@ export function HudTopBar({ onEnterXR, onExitXR, onToggleGyro }: StereoXRPopover
         <span className="hidden h-3 w-px shrink-0 bg-white/10 sm:inline-block" />
 
         {/* C2 + C7 + C8 + C10: Quiet Media / View controls cluster */}
-        <div className="flex shrink-0 items-center gap-1">
+        <div className="flex shrink-0 items-center gap-0.5 sm:gap-1">
           <AudioControls compact />
           <div className="hidden md:block">
             <StereoXRPopover

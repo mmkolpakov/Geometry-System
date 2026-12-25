@@ -33,29 +33,35 @@ const SAGA_RAIL_EPISTEMIC: Readonly<Record<string, Record<Locale, string>>> = {
 /** Horizontal offset corridor (y = 176 + 46 = 222) between 06 Photoid (y=184) and 05 Dark Forest (y=252). */
 export const SAGA_RING_LABEL_DY = 46;
 
-/** Deterministic shaded celestial preview orb palette for each chapter in the Galaxy Atlas rail & card. */
-const ACT_ORB_STYLES: Readonly<Record<ActId, string>> = {
-  "red-coast":
-    "radial-gradient(circle at 32% 30%, #9fd7ff 0%, #2b6cb8 38%, #1f4f42 64%, #081322 100%)",
-  "three-suns":
-    "radial-gradient(circle at 34% 32%, #fff5d4 0%, #f0a84c 42%, #8a3a18 76%, #180904 100%)",
-  "surface-sky":
-    "radial-gradient(circle at 35% 28%, #f8d8a0 0%, #b86832 45%, #4a2618 76%, #120906 100%)",
-  "droplet-qcd":
-    "radial-gradient(circle at 30% 28%, #ffffff 0%, #d4e3f2 28%, #6d8199 62%, #131a24 100%)",
-  "dark-forest":
-    "radial-gradient(circle at 36% 32%, #c9e2ff 0%, #3a5c8a 42%, #152136 74%, #060912 100%)",
-  "photoid-time":
-    "radial-gradient(circle at 34% 34%, #fff8dc 0%, #f59c42 36%, #992a1e 70%, #160708 100%)",
-  "geometry-cosmos":
-    "radial-gradient(circle at 34% 30%, #ffe6b3 0%, #c8863d 42%, #4a3022 76%, #0c0908 100%)",
-  dimensions:
-    "radial-gradient(circle at 32% 30%, #e5e0ff 0%, #7d6bc4 44%, #2d2656 76%, #0a0814 100%)",
-  "pocket-universe":
-    "radial-gradient(circle at 34% 30%, #e8f5c8 0%, #5e8f58 46%, #23402c 76%, #09120c 100%)",
-  "redemption-time":
-    "radial-gradient(circle at 34% 32%, #fff2df 0%, #c79a6b 40%, #523b5e 74%, #100b14 100%)",
+const MOBILE_TABS: Record<Locale, { list: string; map: string }> = {
+  ru: { list: "Главы", map: "Карта неба" },
+  en: { list: "Chapters", map: "Sky map" },
+  "zh-CN": { list: "篇章", map: "星图" },
 };
+
+function Medallion({ item, destination = false }: { item: { id: ActId }; destination?: boolean }) {
+  return (
+    <img
+      data-testid={destination ? "saga-destination-medallion" : `saga-medallion-${item.id}`}
+      src={`./images/chapters/${item.id}.webp`}
+      alt=""
+      width={40}
+      height={40}
+      decoding="async"
+      draggable={false}
+      className={`${destination ? "h-14 w-14" : "h-10 w-10"} shrink-0 rounded-full bg-[#08090c] object-cover ring-1 ring-[#e8cfa0]/40 shadow-[0_0_14px_rgba(232,207,160,0.16)]`}
+    />
+  );
+}
+
+// A taller spiral gives the numbered targets separate lanes for expanded labels.
+const compactPositions = [
+  [334, 176], [348, 116], [388, 234], [350, 294], [174, 290],
+  [132, 192], [154, 72], [268, -8], [398, 44], [454, 360],
+];
+const compactNodes = SAGA_SPATIAL_NODES.map((node, i) => ({
+  ...node, x: compactPositions[i][0], y: compactPositions[i][1],
+}));
 
 function mulberry32(seed: number): () => number {
   let a = seed >>> 0;
@@ -237,6 +243,8 @@ export function SagaMapOverlay() {
 
   const [query, setQuery] = useState("");
   const [focusedActId, setFocusedActId] = useState<ActId>(currentAct);
+  const [mobileTab, setMobileTab] = useState<"list" | "map">("list");
+  const [compact, setCompact] = useState(() => typeof window !== "undefined" && window.innerWidth < 768);
   const [zoom, setZoom] = useState(1);
   const searchRef = useRef<HTMLInputElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
@@ -247,6 +255,7 @@ export function SagaMapOverlay() {
     if (isOpen) {
       setFocusedActId(currentAct);
       setQuery("");
+      setMobileTab("list");
       setZoom(1);
     }
   }, [isOpen, currentAct]);
@@ -254,6 +263,11 @@ export function SagaMapOverlay() {
   useEffect(() => {
     if (!isOpen || !canvasRef.current) return;
     paintSpiralGalaxy(canvasRef.current);
+    const observer = new ResizeObserver(([{ contentRect }]) => {
+      if (contentRect.width > 0) setCompact(window.innerWidth < 768 || contentRect.width < 480);
+    });
+    observer.observe(canvasRef.current);
+    return () => observer.disconnect();
   }, [isOpen]);
 
   useEffect(() => {
@@ -261,7 +275,8 @@ export function SagaMapOverlay() {
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "/" && document.activeElement !== searchRef.current) {
         e.preventDefault();
-        searchRef.current?.focus();
+        setMobileTab("list");
+        requestAnimationFrame(() => searchRef.current?.focus());
       }
     };
     window.addEventListener("keydown", onKey);
@@ -307,20 +322,21 @@ export function SagaMapOverlay() {
         ? "猎户座旋臂 · 对数宇宙尺度图谱"
         : "Orion Arm · Logarithmic cosmic scale map";
 
-  const trajectoryPath = useMemo(() => buildSmoothSpiralPath(SAGA_SPATIAL_NODES), []);
+  const nodes = compact ? compactNodes : SAGA_SPATIAL_NODES;
+  const trajectoryPath = useMemo(() => buildSmoothSpiralPath(nodes), [nodes]);
   const focusedIndex = useMemo(() => {
     const idx = SAGA_SPATIAL_NODES.findIndex((n) => n.actId === focusedAct.id);
     return idx >= 0 ? idx : 0;
   }, [focusedAct.id]);
   const activeTrajectoryPath = useMemo(
-    () => buildSmoothSpiralPath(SAGA_SPATIAL_NODES.slice(0, focusedIndex + 1)),
-    [focusedIndex],
+    () => buildSmoothSpiralPath(nodes.slice(0, focusedIndex + 1)),
+    [nodes, focusedIndex],
   );
 
   // Smooth vector-sharp viewBox zoom centered around (280, 176)
-  const vbWidth = 560 / zoom;
-  const vbHeight = 340 / zoom;
-  const vbX = 280 - vbWidth / 2;
+  const vbWidth = (compact ? 440 : 560) / zoom;
+  const vbHeight = (compact ? 452 : 340) / zoom;
+  const vbX = (compact ? 290 : 280) - vbWidth / 2;
   const vbY = 176 - vbHeight / 2;
 
   const navigateToAct = (id: ActId) => {
@@ -336,18 +352,33 @@ export function SagaMapOverlay() {
       testId="saga-map-overlay"
       fullBleed
     >
-      <div className="flex h-full w-full flex-col bg-[#070605] md:flex-row">
+      <div className="obs-saga-atlas flex h-full w-full flex-col bg-[#070605] md:flex-row">
+        <div className="flex shrink-0 items-center gap-1 border-b border-[#e8cfa0]/14 p-2 md:hidden">
+          {(["list", "map"] as const).map((tab) => (
+            <button
+              key={tab}
+              type="button"
+              data-testid={`saga-mobile-tab-${tab}`}
+              aria-pressed={mobileTab === tab}
+              onClick={() => setMobileTab(tab)}
+              className="min-h-11 flex-1 rounded-lg text-sm font-medium text-[#d7cfc0] aria-pressed:bg-[#e8cfa0]/15 aria-pressed:text-[#f2ddb2]"
+            >
+              {MOBILE_TABS[locale][tab]}
+            </button>
+          ))}
+          <CloseButton onClick={closeModal} label={ui.close} />
+        </div>
         {/* Pane 1: Full-Height Warm Obsidian Editorial Chapter Rail */}
-        <aside className="flex max-h-[38dvh] w-full shrink-0 flex-col border-b border-[#e8cfa0]/14 bg-[#0c0a08] px-4 py-4 md:max-h-none md:h-full md:w-[316px] md:border-r md:border-b-0 md:px-5 md:py-6">
+        <aside className={`${mobileTab === "list" ? "flex" : "hidden"} min-h-0 w-full flex-1 md:flex md:flex-none flex-col border-b border-[#e8cfa0]/14 bg-[#0c0a08] px-4 py-4 md:h-full md:w-[clamp(19rem,22cqi,31rem)] md:border-r md:border-b-0 md:px-5 md:py-6`}>
           <div className="flex items-start justify-between gap-2">
             <div className="min-w-0">
-              <div className="font-mono-tabular text-[11px] tracking-[0.16em] uppercase text-[#d7b579]">
+              <div className="font-mono-tabular text-[0.6875rem] tracking-[0.16em] uppercase text-[#d7b579]">
                 {ui.brand} · {OBSERVATORY_ACTS.length}{" "}
                 {locale === "ru" ? "ГЛАВ" : locale === "zh-CN" ? "幕" : "CHAPTERS"}
               </div>
               <h2
                 id="saga-map-title"
-                className="mt-1 text-[22px] font-medium tracking-[-0.02em] text-[#f5f0e6]"
+                className="obs-heading-balance mt-1 text-[1.375rem] font-medium tracking-[-0.02em] text-[#f5f0e6]"
               >
                 {locale === "ru"
                   ? "Карта галактики"
@@ -356,7 +387,7 @@ export function SagaMapOverlay() {
                     : "Galaxy map"}
               </h2>
               {scarCount > 0 ? (
-                <div className="mt-1.5 flex items-center gap-2 font-mono-tabular text-[11px] text-[#d7b579]/90">
+                <div className="mt-1.5 flex items-center gap-2 font-mono-tabular text-[0.6875rem] text-[#d7b579]/90">
                   <span>
                     {locale === "ru"
                       ? `Память неба: ${scarCount}/5`
@@ -368,15 +399,12 @@ export function SagaMapOverlay() {
                     type="button"
                     data-testid="reset-cosmic-memory-btn"
                     onClick={resetCosmicMemory}
-                    className="rounded border border-[#e8cfa0]/25 px-1.5 py-0.5 text-[10.5px] text-[#ede2cc] transition hover:border-[#f2ddb2]/70 hover:bg-[#e8cfa0]/12"
+                    className="rounded border border-[#e8cfa0]/25 px-1.5 py-0.5 text-[0.65625rem] text-[#ede2cc] transition hover:border-[#f2ddb2]/70 hover:bg-[#e8cfa0]/12"
                   >
                     {locale === "ru" ? "Сбросить" : locale === "zh-CN" ? "重置" : "Reset"}
                   </button>
                 </div>
               ) : null}
-            </div>
-            <div className="md:hidden">
-              <CloseButton onClick={closeModal} label={ui.close} />
             </div>
           </div>
 
@@ -394,24 +422,24 @@ export function SagaMapOverlay() {
               onChange={(e) => setQuery(e.target.value)}
               placeholder={searchPlaceholder}
               aria-label={searchPlaceholder}
-              className="w-full rounded-xl border border-[#e8cfa0]/18 bg-[#15120e] py-2 pl-9 pr-9 text-[13px] text-[#f5f0e6] placeholder:text-[#a69c8b] focus:border-[#f0d8a8]/65 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#f0d8a8]/55"
+              className="w-full rounded-xl border border-[#e8cfa0]/18 bg-[#15120e] py-2 pl-9 pr-9 text-base md:text-[0.8125rem] text-[#f5f0e6] placeholder:text-[#a69c8b] focus:border-[#f0d8a8]/65 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#f0d8a8]/55"
             />
             <kbd
               aria-hidden="true"
-              className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 rounded border border-[#e8cfa0]/20 bg-[#e8cfa0]/8 px-1.5 py-0.5 font-mono-tabular text-[11px] leading-none text-[#d7cbb8]"
+              className="obs-kbd-hint pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 rounded border border-[#e8cfa0]/20 bg-[#e8cfa0]/8 px-1.5 py-0.5 font-mono-tabular text-[0.6875rem] leading-none text-[#d7cbb8]"
             >
               /
             </kbd>
           </div>
 
-          <div className="mb-2 font-mono-tabular text-[10.5px] tracking-[0.14em] uppercase text-[#a89e8c]">
+          <div className="mb-2 font-mono-tabular text-[0.65625rem] tracking-[0.14em] uppercase text-[#a89e8c]">
             {allChaptersLabel}
           </div>
 
           <div
             role="listbox"
             aria-label={ui.sagaMapTitle}
-            className="obs-scroll min-h-0 flex-1 space-y-1.5 overflow-y-auto pr-1 max-md:pb-4 max-md:[mask-image:linear-gradient(to_bottom,black_calc(100%_-_20px),transparent)]"
+            className="obs-scroll min-h-0 flex-1 space-y-1.5 overflow-y-auto scroll-pt-2 py-2 pr-1"
           >
             {filteredActs.map((item) => {
               const isCurrent = item.id === currentAct;
@@ -440,14 +468,10 @@ export function SagaMapOverlay() {
                       : "border-transparent bg-transparent text-[#e2dad0] hover:border-[#e8cfa0]/18 hover:bg-[#f5efe2]/[0.04]"
                   }`}
                 >
-                  <span
-                    aria-hidden="true"
-                    className="h-7 w-7 shrink-0 rounded-full border border-white/14 shadow-[inset_-3px_-3px_6px_rgba(0,0,0,0.65)]"
-                    style={{ background: ACT_ORB_STYLES[item.id] }}
-                  />
+                  <Medallion item={item} />
                   <div className="min-w-0 flex-1">
                     <div className="flex items-center gap-1.5">
-                      <span className="truncate text-[13.5px] font-medium text-[#f5f0e6]">
+                      <span className="truncate text-[0.84375rem] font-medium text-[#f5f0e6]">
                         {item.shortNav[locale]}
                       </span>
                       {hasScar ? (
@@ -460,12 +484,12 @@ export function SagaMapOverlay() {
                         />
                       ) : null}
                     </div>
-                    <div className="mt-0.5 truncate text-[11.5px] leading-snug text-[#b7ad9c]">
+                    <div className="mt-0.5 truncate text-[0.71875rem] leading-snug text-[#b7ad9c]">
                       {node?.scaleTag[locale]} · {SAGA_RAIL_EPISTEMIC[item.epistemic]?.[locale] ?? ui.epistemic[item.epistemic]}
                     </div>
                   </div>
                   <span
-                    className={`shrink-0 font-mono-tabular text-[11px] uppercase tracking-wider ${
+                    className={`shrink-0 font-mono-tabular text-[0.6875rem] uppercase tracking-wider ${
                       isFocused || isCurrent ? "text-[#f2ddb2]" : "text-[#9f9584]"
                     }`}
                   >
@@ -478,21 +502,21 @@ export function SagaMapOverlay() {
         </aside>
 
         {/* Pane 2 + 3: Full-Bleed Interactive Milky Way Spatial Canvas + Floating Destination Card */}
-        <div className="relative flex min-h-0 flex-1 flex-col overflow-hidden bg-[#060504]">
+        <div className={`relative flex min-h-0 min-w-0 flex-col bg-[#060504] md:flex-1 ${mobileTab === "map" ? "flex-1 overflow-y-auto" : "shrink-0"}`}>
           {/* Desktop Close Button */}
           <div className="absolute right-5 top-5 z-20 hidden md:block">
             <CloseButton onClick={closeModal} label={ui.close} />
           </div>
 
-          {/* Right-Edge Floating Zoom & Recenter Controls */}
-          <div className="absolute right-5 top-1/2 z-20 hidden -translate-y-1/2 flex-col overflow-hidden rounded-xl border border-[#e8cfa0]/20 bg-[#0d0b09]/88 shadow-xl backdrop-blur-md sm:flex">
+          {/* Floating Zoom & Recenter Controls */}
+          <div className={`absolute right-3 top-3 z-20 md:right-20 md:top-5 overflow-hidden rounded-xl border border-[#e8cfa0]/20 bg-[#0d0b09]/88 shadow-xl backdrop-blur-md ${mobileTab === "map" ? "flex" : "hidden"} md:flex`}>
             <button
               type="button"
               data-testid="saga-zoom-in"
               aria-label={ui.zoomIn}
               title={ui.zoomIn}
               onClick={() => setZoom((z) => Math.min(2.2, Number((z + 0.25).toFixed(2))))}
-              className="flex h-10 w-10 items-center justify-center border-b border-[#e8cfa0]/12 text-[#e8e0d2] transition hover:bg-[#e8cfa0]/12 hover:text-[#fffaf0]"
+              className="flex h-11 w-11 items-center justify-center border-r border-[#e8cfa0]/12 text-[#e8e0d2] transition hover:bg-[#e8cfa0]/12 hover:text-[#fffaf0]"
             >
               <Plus size={15} aria-hidden="true" />
             </button>
@@ -501,8 +525,8 @@ export function SagaMapOverlay() {
               data-testid="saga-zoom-out"
               aria-label={ui.zoomOut}
               title={ui.zoomOut}
-              onClick={() => setZoom((z) => Math.max(0.75, Number((z - 0.25).toFixed(2))))}
-              className="flex h-10 w-10 items-center justify-center border-b border-[#e8cfa0]/12 text-[#e8e0d2] transition hover:bg-[#e8cfa0]/12 hover:text-[#fffaf0]"
+              onClick={() => setZoom((z) => Math.max(0.9, Number((z - 0.25).toFixed(2))))}
+              className="flex h-11 w-11 items-center justify-center border-r border-[#e8cfa0]/12 text-[#e8e0d2] transition hover:bg-[#e8cfa0]/12 hover:text-[#fffaf0]"
             >
               <Minus size={15} aria-hidden="true" />
             </button>
@@ -512,7 +536,7 @@ export function SagaMapOverlay() {
               aria-label={ui.resetView}
               title={ui.resetView}
               onClick={() => setZoom(1)}
-              className="flex h-10 w-10 items-center justify-center border-b border-[#e8cfa0]/12 text-[#e8e0d2] transition hover:bg-[#e8cfa0]/12 hover:text-[#fffaf0]"
+              className="flex h-11 w-11 items-center justify-center border-r border-[#e8cfa0]/12 text-[#e8e0d2] transition hover:bg-[#e8cfa0]/12 hover:text-[#fffaf0]"
             >
               <Maximize2 size={14} aria-hidden="true" />
             </button>
@@ -524,14 +548,14 @@ export function SagaMapOverlay() {
                 setFocusedActId(currentAct);
                 setZoom(1);
               }}
-              className="flex h-10 w-10 items-center justify-center text-[#f2ddb2] transition hover:bg-[#e8cfa0]/14"
+              className="flex h-11 w-11 items-center justify-center text-[#f2ddb2] transition hover:bg-[#e8cfa0]/14"
             >
               <LocateFixed size={14} aria-hidden="true" />
             </button>
           </div>
 
           {/* Spatial Galaxy Field */}
-          <div className="relative min-h-0 flex-1 overflow-hidden">
+          <div className={`relative min-h-[46dvh] flex-1 overflow-hidden pt-16 md:flex md:min-h-0 ${mobileTab === "map" ? "flex" : "hidden"}`}>
             {/* Procedural Photographic 4-Arm Golden Milky Way Backdrop */}
             <canvas
               ref={canvasRef}
@@ -546,7 +570,7 @@ export function SagaMapOverlay() {
               role="group"
               aria-label={mapCaption}
               preserveAspectRatio="xMidYMid meet"
-              className="relative z-10 block h-full w-full"
+              className="absolute inset-x-0 bottom-0 z-10 block h-[calc(100%-4rem)] w-full"
             >
               {/* Subtle Celestial Coordinate Grid */}
               <g aria-hidden="true" pointerEvents="none" opacity="0.55">
@@ -615,7 +639,7 @@ export function SagaMapOverlay() {
                         textAnchor="start"
                         fill="rgba(232,218,194,0.72)"
                         fontSize="8.5"
-                        className="font-mono-tabular select-none"
+                        className={compact ? "hidden" : "font-mono-tabular select-none"}
                       >
                         {label}
                       </text>
@@ -648,7 +672,7 @@ export function SagaMapOverlay() {
               )}
 
               {/* Interactive Chapter Nodes */}
-              {SAGA_SPATIAL_NODES.map((node) => {
+              {nodes.map((node) => {
                 const actObj = OBSERVATORY_ACTS.find((a) => a.id === node.actId);
                 if (!actObj) return null;
                 const isFocused = node.actId === focusedAct.id;
@@ -656,9 +680,15 @@ export function SagaMapOverlay() {
                 const hasScar = hasActCosmicScar(node.actId, cosmicMemory, testMode);
                 const matchesFilter = filteredActs.some((a) => a.id === node.actId);
                 const labelText = `${actObj.index} ${actObj.shortNav[locale]}`;
-                const pillW = Math.min(176, Math.max(76, labelText.length * 6.6 + 20));
+                const caption = compact && !isFocused ? actObj.index : labelText;
+                const pillW = compact
+                  ? isFocused ? Math.min(224, caption.length * 11 + 24) : 52
+                  : Math.min(164, Math.max(76, caption.length * 7 + 20));
+                const pillH = compact ? 46 : 20;
                 const dir = node.labelAlign === "end" ? -1 : 1;
-                const pillX = node.labelAlign === "end" ? node.x - 12 - pillW : node.x + 12;
+                const pillX = compact
+                  ? Math.max(80, Math.min(500 - pillW, node.x - pillW / 2))
+                  : dir < 0 ? node.x - 12 - pillW : node.x + 12;
                 return (
                   <g
                     key={node.actId}
@@ -720,23 +750,24 @@ export function SagaMapOverlay() {
                     />
                     <rect
                       x={pillX}
-                      y={node.y - 9.5}
+                      y={node.y - pillH / 2}
                       width={pillW}
-                      height={19}
+                      height={pillH}
                       rx={5}
-                      fill={isFocused ? "rgba(18,15,11,0.92)" : "rgba(10,9,7,0.78)"}
+                      fill={compact ? (isFocused ? "#493922" : "#15120e") : "rgba(10,9,7,0.9)"}
                       stroke={isFocused ? "rgba(242,221,178,0.75)" : "rgba(232,207,160,0.22)"}
                       strokeWidth={isFocused ? "1" : "0.65"}
                     />
                     <text
-                      x={node.labelAlign === "end" ? node.x - 18 : node.x + 18}
-                      y={node.y + 3.5}
-                      textAnchor={node.labelAlign}
+                      x={pillX + pillW / 2}
+                      y={node.y}
+                      dominantBaseline="central"
+                      textAnchor="middle"
                       fill={isFocused ? "#fffaf0" : "#e5dccb"}
-                      fontSize="10.2"
+                      fontSize={compact ? 19 : 12}
                       fontWeight={isFocused ? "600" : "450"}
                     >
-                      {labelText}
+                      {caption}
                     </text>
                   </g>
                 );
@@ -744,32 +775,29 @@ export function SagaMapOverlay() {
             </svg>
 
             {/* Bottom-Left Subtle Scale Readout */}
-            <div className="pointer-events-none absolute bottom-3 left-5 z-20 hidden font-mono-tabular text-[11.5px] text-[#c2b8a6] sm:block">
+            <div className="pointer-events-none absolute bottom-3 left-5 z-20 hidden font-mono-tabular text-[0.71875rem] text-[#c2b8a6] sm:block">
               {zoom.toFixed(1)}× · {mapCaption}
             </div>
           </div>
 
           {/* Pane 3: Floating Bottom Destination Card + Single Warm-Champagne Primary CTA (G1) */}
-          <div className="relative z-20 shrink-0 border-t border-[#e8cfa0]/14 bg-[#0a0907]/94 px-4 py-3.5 backdrop-blur-md sm:px-6 sm:py-4">
-            <div className="mx-auto flex max-w-5xl flex-col justify-between gap-3 sm:flex-row sm:items-center">
+          <div className="relative z-20 shrink-0 border-t border-[#e8cfa0]/14 bg-[#0a0907]/94 px-4 py-3 backdrop-blur-md md:px-6 md:py-4">
+            <div className="mx-auto flex max-w-[76rem] flex-col justify-between gap-3 lg:flex-row lg:items-center">
               <div className="flex min-w-0 flex-1 items-start gap-3.5">
-                <span
-                  aria-hidden="true"
-                  className="mt-0.5 hidden h-12 w-12 shrink-0 rounded-full border border-[#e8cfa0]/30 shadow-[inset_-5px_-5px_12px_rgba(0,0,0,0.72)] sm:block"
-                  style={{ background: ACT_ORB_STYLES[focusedAct.id] }}
-                />
+                <Medallion item={focusedAct} destination />
                 <div className="min-w-0 flex-1 space-y-1">
-                  <div className="font-mono-tabular text-[11.5px] tracking-[0.14em] uppercase text-[#d7b579]">
+                  <div className="hidden md:block font-mono-tabular text-[0.71875rem] tracking-[0.14em] uppercase text-[#d7b579]">
                     {selectedEyebrow} · {focusedNode.code} · {ui.bookNames[focusedAct.book]}
                   </div>
-                  <div className="text-[17px] font-semibold tracking-[-0.015em] text-[#f5f0e6]">
-                    {focusedAct.index} — {focusedAct.title[locale]}
+                  <div className="obs-heading-balance truncate md:whitespace-normal text-[1.0625rem] font-semibold tracking-[-0.015em] text-[#f5f0e6]">
+                    {focusedAct.index} — <span className="md:hidden">{focusedAct.shortNav[locale]}</span>
+                    <span className="hidden md:inline">{focusedAct.title[locale]}</span>
                   </div>
-                  <p className="text-[13px] leading-relaxed text-[#d7cfc0]">
+                  <p className="truncate md:whitespace-normal text-[0.8125rem] leading-relaxed text-[#d7cfc0]">
                     {focusedAct.l1.hook[locale]}
                   </p>
                   {SCENE_CONTRACTS[focusedAct.id]?.storyBeats.length ? (
-                    <div className="flex flex-wrap gap-1.5 pt-1">
+                    <div className="hidden md:flex flex-wrap gap-1.5 pt-1">
                       <span className="sr-only">{ui.storyBeatsLabel}</span>
                       {SCENE_CONTRACTS[focusedAct.id].storyBeats.map((beat) => (
                         <button
@@ -792,7 +820,7 @@ export function SagaMapOverlay() {
                             if (aimTarget) useObservatoryStore.getState().requestSurfaceAim(aimTarget);
                             closeModal();
                           }}
-                          className="rounded-lg border border-[#e8cfa0]/22 bg-[#e8cfa0]/8 px-2.5 py-1 text-[12px] font-medium text-[#ede2cc] transition hover:border-[#f2ddb2]/65 hover:bg-[#e8cfa0]/18 hover:text-[#fffaf0]"
+                          className="rounded-lg border border-[#e8cfa0]/22 bg-[#e8cfa0]/8 px-2.5 py-1 text-[0.75rem] font-medium text-[#ede2cc] transition hover:border-[#f2ddb2]/65 hover:bg-[#e8cfa0]/18 hover:text-[#fffaf0]"
                         >
                           {beat.label[locale]}
                         </button>
@@ -806,7 +834,7 @@ export function SagaMapOverlay() {
                 type="button"
                 data-testid="saga-map-open-cta"
                 onClick={() => navigateToAct(focusedAct.id)}
-                className="inline-flex min-h-[44px] shrink-0 items-center justify-center gap-2 rounded-xl bg-[#f2e2be] px-5 py-2.5 text-[13.5px] font-semibold text-[#0c0a08] shadow-[0_8px_24px_rgba(0,0,0,0.45)] transition hover:bg-[#faedd1]"
+                className="inline-flex min-h-[44px] shrink-0 items-center justify-center gap-2 rounded-xl bg-[#f2e2be] px-5 py-2.5 text-[0.84375rem] font-semibold text-[#0c0a08] shadow-[0_8px_24px_rgba(0,0,0,0.45)] transition hover:bg-[#faedd1]"
               >
                 <span>{openChapterLabel}</span>
                 <ArrowRight size={15} aria-hidden="true" />

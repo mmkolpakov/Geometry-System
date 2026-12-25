@@ -129,12 +129,12 @@ export function HudInspector({
       data-hud-role="inspector"
       data-testid="observatory-inspector"
       aria-label={tomokoUi.controlsHeading}
-      className="obs-panel pointer-events-auto flex max-h-[50dvh] w-full min-w-0 max-w-full flex-col overflow-hidden rounded-2xl border-[#e8cfa0]/18 p-3.5 text-ink-primary focus:outline-none focus-visible:ring-1 focus-visible:ring-amber/60 md:max-h-full md:w-[348px] md:p-4"
+      className="obs-panel obs-inspector-shell pointer-events-auto flex max-h-[min(54dvh,460px)] w-full min-w-0 max-w-full flex-col overflow-hidden rounded-2xl border-[#e8cfa0]/18 p-3.5 text-ink-primary focus:outline-none focus-visible:ring-1 focus-visible:ring-amber/60 md:h-full md:max-h-full md:w-[clamp(21rem,23.5vw,32rem)] md:p-4"
     >
       {/* Control Deck Header */}
       <div className="flex shrink-0 items-start justify-between gap-2.5">
         <div className="min-w-0">
-          <div className="flex flex-wrap items-center gap-1.5 font-mono-tabular text-[11.5px] tracking-[0.06em]">
+          <div className="flex flex-wrap items-center gap-1.5 font-mono-tabular text-[0.71875rem] tracking-[0.06em]">
             <span className="font-semibold text-[#f2ddb2]">
               {currentAct.index} / {OBSERVATORY_ACTS.length}
             </span>
@@ -143,64 +143,9 @@ export function HudInspector({
               {ui.epistemic[currentAct.epistemic]}
             </span>
           </div>
-          <h1 className="mt-0.5 text-base leading-snug font-semibold tracking-[-0.02em] text-[#f5f0e6] md:text-[17px]">
+          <h1 className="obs-heading-balance mt-0.5 text-base leading-snug font-semibold tracking-[-0.02em] text-[#f5f0e6] md:text-[1.0625rem]">
             {currentAct.title[locale]}
           </h1>
-          {currentAct.id === "red-coast" && !isCanonicalSolar ? (
-            <div
-              data-testid="quick-story-beats"
-              className="mt-2 flex min-h-0 flex-wrap gap-1.5 pb-0.5"
-            >
-              {starSystemQuickJumps.map((jump) => (
-                <button
-                  key={jump.id}
-                  type="button"
-                  title={jump.label}
-                  onClick={() => {
-                    patch({ selectedSolarBody: jump.id, solarFramePreset: null });
-                    requestFlyToSelected();
-                    onPulseSound("chime");
-                  }}
-                  className="min-h-[36px] shrink-0 rounded-full border border-[#e8cfa0]/16 bg-[#f5efe2]/[0.04] px-2.5 text-[11px] font-medium whitespace-nowrap text-[#e4dccb] transition hover:border-[#f2ddb2]/55 hover:bg-[#e8cfa0]/14 hover:text-[#fffaf0] [@media(pointer:fine)]:md:min-h-[26px]"
-                >
-                  {jump.label}
-                </button>
-              ))}
-            </div>
-          ) : SCENE_CONTRACTS[currentAct.id]?.storyBeats.length ? (
-            <div
-              data-testid="quick-story-beats"
-              className="mt-2 flex min-h-0 flex-wrap gap-1.5 pb-0.5"
-            >
-              {SCENE_CONTRACTS[currentAct.id].storyBeats.map((beat) => (
-                <button
-                  key={beat.id}
-                  type="button"
-                  title={beat.label[locale]}
-                  onClick={() => {
-                    const parsed = parseObservatoryQuery(beat.query);
-                    delete parsed.locale;
-                    const aimTarget = parsed.surfaceAimTarget;
-                    const targetEra = parsed.solarEra;
-                    delete parsed.surfaceAimTarget;
-                    patch(parsed);
-                    if (targetEra) {
-                      const st = useObservatoryStore.getState();
-                      patch({ solarYearsRev: st.solarYearsRev + 1 });
-                      st.requestFlyToSelected();
-                    }
-                    if (aimTarget) {
-                      useObservatoryStore.getState().requestSurfaceAim(aimTarget);
-                    }
-                    onPulseSound("chime");
-                  }}
-                  className="min-h-[36px] shrink-0 rounded-full border border-[#e8cfa0]/16 bg-[#f5efe2]/[0.04] px-2.5 text-[11px] font-medium whitespace-nowrap text-[#e4dccb] transition hover:border-[#f2ddb2]/55 hover:bg-[#e8cfa0]/14 hover:text-[#fffaf0] [@media(pointer:fine)]:md:min-h-[26px]"
-                >
-                  {beat.label[locale]}
-                </button>
-              ))}
-            </div>
-          ) : null}
         </div>
 
         <button
@@ -215,15 +160,71 @@ export function HudInspector({
         </button>
       </div>
 
+      {currentAct.id === "red-coast" && !isCanonicalSolar ? (
+        <div
+          data-testid="quick-story-beats"
+          className="obs-scroll-x-clean obs-scroll-x-fade mt-2 flex w-full shrink-0 snap-x snap-proximity flex-nowrap gap-1.5 overflow-x-auto pb-0.5 pr-6 md:flex-wrap md:overflow-visible md:pr-0"
+        >
+          {starSystemQuickJumps.map((jump) => (
+            <button
+              key={jump.id}
+              type="button"
+              title={jump.label}
+              onClick={() => {
+                patch({ selectedSolarBody: jump.id, solarFramePreset: null });
+                requestFlyToSelected();
+                onPulseSound("chime");
+              }}
+              className="min-h-[36px] shrink-0 snap-start rounded-full border border-[#e8cfa0]/16 bg-[#f5efe2]/[0.04] px-2.5 text-[0.6875rem] font-medium whitespace-nowrap text-[#e4dccb] transition hover:border-[#f2ddb2]/55 hover:bg-[#e8cfa0]/14 hover:text-[#fffaf0] [@media(pointer:fine)]:md:min-h-[26px]"
+            >
+              {jump.label}
+            </button>
+          ))}
+        </div>
+      ) : SCENE_CONTRACTS[currentAct.id]?.storyBeats.length ? (
+        <div
+          data-testid="quick-story-beats"
+          className="obs-scroll-x-clean obs-scroll-x-fade mt-2 flex w-full shrink-0 snap-x snap-proximity flex-nowrap gap-1.5 overflow-x-auto pb-0.5 pr-6 md:flex-wrap md:overflow-visible md:pr-0"
+        >
+          {SCENE_CONTRACTS[currentAct.id].storyBeats.map((beat) => (
+            <button
+              key={beat.id}
+              type="button"
+              title={beat.label[locale]}
+              onClick={() => {
+                const parsed = parseObservatoryQuery(beat.query);
+                delete parsed.locale;
+                const aimTarget = parsed.surfaceAimTarget;
+                const targetEra = parsed.solarEra;
+                delete parsed.surfaceAimTarget;
+                patch(parsed);
+                if (targetEra) {
+                  const st = useObservatoryStore.getState();
+                  patch({ solarYearsRev: st.solarYearsRev + 1 });
+                  st.requestFlyToSelected();
+                }
+                if (aimTarget) {
+                  useObservatoryStore.getState().requestSurfaceAim(aimTarget);
+                }
+                onPulseSound("chime");
+              }}
+              className="min-h-[36px] shrink-0 snap-start rounded-full border border-[#e8cfa0]/16 bg-[#f5efe2]/[0.04] px-2.5 text-[0.6875rem] font-medium whitespace-nowrap text-[#e4dccb] transition hover:border-[#f2ddb2]/55 hover:bg-[#e8cfa0]/14 hover:text-[#fffaf0] [@media(pointer:fine)]:md:min-h-[26px]"
+            >
+              {beat.label[locale]}
+            </button>
+          ))}
+        </div>
+      ) : null}
+
       {/* Pure Simulation Controls Area */}
       <div
         id="hud-panel-controls"
         data-hud-section="controls"
-        className="obs-controls obs-scroll mt-3 min-h-0 flex-initial md:flex-1 pb-5 overflow-y-auto overscroll-contain border-t border-[#e8cfa0]/12 pt-3 pr-1 [mask-image:linear-gradient(to_bottom,black_calc(100%_-_16px),transparent)]"
+        className="obs-controls obs-scroll mt-3 min-h-[132px] flex-1 overflow-y-auto pb-3 overscroll-contain border-t border-[#e8cfa0]/12 pt-3 pr-1"
       >
-        <div className="mb-2.5 hidden items-center justify-between gap-2 font-mono-tabular text-[10.5px] font-medium tracking-[0.16em] uppercase text-[#a89e8c] md:flex">
+        <div className="mb-2.5 hidden items-center justify-between gap-2 font-mono-tabular text-[0.65625rem] font-medium tracking-[0.16em] uppercase text-[#a89e8c] md:flex">
           <span>{ui.controlsSectionTitle}</span>
-          <CompactScaleReadout className="font-mono-tabular text-[11.5px] font-normal normal-case tracking-normal text-[#f2ddb2] lg:hidden" />
+          <CompactScaleReadout className="font-mono-tabular text-[0.71875rem] font-normal normal-case tracking-normal text-[#f2ddb2] lg:hidden" />
         </div>
         <ActControls
           actId={currentAct.id}

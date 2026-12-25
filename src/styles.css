@@ -221,20 +221,25 @@
   }
 
   dialog.obs-modal-fullbleed {
-    padding: 8px;
+    padding: max(6px, env(safe-area-inset-top)) max(6px, env(safe-area-inset-right))
+      max(6px, env(safe-area-inset-bottom)) max(6px, env(safe-area-inset-left));
     margin: 0;
-    width: 100vw;
+    width: 100dvw;
     height: 100dvh;
-    max-width: 100vw;
+    max-width: 100dvw;
     max-height: 100dvh;
     overflow: hidden;
   }
+
+  dialog.obs-modal:modal { overscroll-behavior: contain; }
 
   dialog.obs-modal:not([open]) {
     display: none;
   }
 
   dialog.obs-modal::backdrop {
+    overflow: hidden;
+    overscroll-behavior: contain;
     background: rgba(5, 4, 3, 0.96);
   }
 
@@ -403,4 +408,27 @@
     animation-duration: 0.01ms !important;
     transition-duration: 0.01ms !important;
   }
+}
+
+@media (min-width: 1681px) {
+  html { font-size: clamp(16px, 0.5rem + 0.58vw, 26px); }
+}
+
+.obs-saga-atlas { container: saga-atlas / inline-size; }
+.obs-inspector-shell { container: hud-inspector / inline-size; }
+.obs-heading-balance { text-wrap: balance; }
+.obs-scroll-x-clean { scrollbar-width: none; }
+.obs-scroll-x-clean::-webkit-scrollbar { display: none; }
+@media (max-width: 767px) {
+  .obs-scroll-x-fade {
+    -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 22px), transparent);
+    mask-image: linear-gradient(to right, #000 calc(100% - 22px), transparent);
+  }
+}
+
+@media (pointer: coarse) {
+  .obs-kbd-hint { display: none !important; }
+  .obs-scroll { scrollbar-color: rgba(215, 173, 112, 0.34) transparent; }
+  .obs-scroll::-webkit-scrollbar { width: 4px; height: 4px; }
+  .obs-scroll::-webkit-scrollbar-thumb { background: rgba(215, 173, 112, 0.34); }
 }

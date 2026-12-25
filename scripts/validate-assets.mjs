@@ -207,6 +207,13 @@ if (!existsSync(contractsPath)) {
 }
 const contractsSrc = readFileSync(contractsPath, "utf8");
 for (const actId of REQUIRED_CONTRACTS) {
+  const path = `images/chapters/${actId}.webp`;
+  const image = readFileSync(join("public", path));
+  if (image.length < 30 || image.toString("ascii", 0, 4) !== "RIFF" ||
+      image.toString("ascii", 8, 12) !== "WEBP" || image.readUInt32LE(4) + 8 !== image.length ||
+      !image.equals(readFileSync(join("dist", path)))) {
+    throw new Error(`Invalid chapter WebP or stale Vite copy: ${path}`);
+  }
   if (!contractsSrc.includes(`"${actId}"`)) {
     throw new Error(`Missing scene contract entry for act "${actId}" in ${contractsPath}`);
   }
@@ -321,5 +328,5 @@ writeFileSync("dist/build-manifest.json", JSON.stringify(manifest, null, 2));
 
 console.log(
   `[validate-assets] OK: ${modelFiles.length} GLBs (${totalPrimitives} primitives, draco=${needsDraco}, meshopt=${needsMeshopt}, duplicateDecoderBytes=${duplicateDecoderBytes}), ` +
-    `${referencedTextures.size + 2} textures + ${REQUIRED_TRACKS.length} tracks + ${voiceCount} Tomoko voices verified, dist=${(distBytes / 1_000_000).toFixed(2)} MB <= ${(MAX_DIST_BYTES / 1_000_000).toFixed(2)} MB`,
+    `${referencedTextures.size + 2} textures + ${REQUIRED_CONTRACTS.length} medallions + ${REQUIRED_TRACKS.length} tracks + ${voiceCount} Tomoko voices verified, dist=${(distBytes / 1_000_000).toFixed(2)} MB <= ${(MAX_DIST_BYTES / 1_000_000).toFixed(2)} MB`,
 );
