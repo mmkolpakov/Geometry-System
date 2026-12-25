@@ -1,5 +1,8 @@
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { CANON_MANIFEST } from "../content/canonManifest";
+import { resetAudioSyncCache, syncAudioFromState } from "../engine/audioSync";
+import { cosmicAudio } from "../engine/cosmicAudio";
+import { triggerActPhenomenon } from "../ui/hud/actPhenomenon";
 import {
   clearLiveConsequence,
   getLiveConsequence,
@@ -10,6 +13,7 @@ import {
   syncSurfaceSkyConsequence,
   syncThreeSunsConsequence,
 } from "./liveConsequence";
+import { useObservatoryStore } from "./observatoryStore";
 
 describe("v36.40.0 complete 10/10 live consequence staging & indivisible physics typography", () => {
   beforeEach(() => {
@@ -147,5 +151,32 @@ describe("v36.40.0 complete 10/10 live consequence staging & indivisible physics
         expect(hl[locale]).not.toContain(" ");
       }
     }
+  });
+
+  it("v36.43.0: prevents duplicate tension-edge braaam in audioSync and syncs Act 10 CTA to aeon-horizon preset", () => {
+    resetAudioSyncCache();
+    const enabledSpy = vi.spyOn(cosmicAudio, "isEnabled").mockReturnValue(true);
+    const pulseSpy = vi.spyOn(cosmicAudio, "triggerPulse").mockImplementation(() => {});
+    const updateSpy = vi.spyOn(cosmicAudio, "update").mockImplementation(() => {});
+    try {
+      const base = useObservatoryStore.getState();
+      syncAudioFromState({ ...base, act: "photoid-time", photoidMode: "strike", photoidMassExp: 14, photoidSpeedNines: 8 });
+      syncAudioFromState({ ...base, act: "photoid-time", photoidMode: "strike", photoidMassExp: 18, photoidSpeedNines: 14 });
+      syncAudioFromState({ ...base, act: "dimensions", dimMode: "flatten2d", flattenProgress: 0.2 });
+      syncAudioFromState({ ...base, act: "dimensions", dimMode: "flatten2d", flattenProgress: 0.9 });
+      expect(pulseSpy).not.toHaveBeenCalled();
+    } finally {
+      enabledSpy.mockRestore();
+      pulseSpy.mockRestore();
+      updateSpy.mockRestore();
+    }
+
+    useObservatoryStore.getState().patch({ act: "redemption-time", act10View: "calabi-yau", directorPresetId: "calabi-yau" });
+    triggerActPhenomenon("redemption-time", {
+      physics: { reset: vi.fn(), step: vi.fn(), pause: vi.fn(), resume: vi.fn(), runEnsemble: vi.fn() } as never,
+      allowCameraMove: true,
+    });
+    expect(useObservatoryStore.getState().act10View).toBe("ccc-aeons");
+    expect(useObservatoryStore.getState().directorPresetId).toBe("aeon-horizon");
   });
 });

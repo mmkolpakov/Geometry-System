@@ -189,6 +189,7 @@ export function triggerActPhenomenon(
       break;
     case "redemption-time":
       patch({ act10View: "ccc-aeons", cccProgress: 0.68 });
+      if (options.allowCameraMove) requestDirectorPreset("aeon-horizon");
       playPulse(options, "chime");
       break;
     default: {

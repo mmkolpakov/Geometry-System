@@ -136,7 +136,7 @@ export function syncAudioFromState(state: ObservatoryState): void {
       if (isDilation && state.solarEra === "bunker-era" && state.dilationRsRatio >= 0.78) {
         tension = 0.42;
       }
-      climaxKey = !isDilation && impact.canUnbindSun ? "photoid" : "";
+      climaxKey = "";
       break;
     }
     case "geometry-cosmos":
@@ -151,8 +151,7 @@ export function syncAudioFromState(state: ObservatoryState): void {
         state.dimMode === "flatten2d"
           ? clamp(0.5 + state.flattenProgress * 0.42, 0.36, 0.92)
           : 0.36;
-      climaxKey =
-        state.dimMode === "flatten2d" && state.flattenProgress > 0.7 ? "foil" : "";
+      climaxKey = "";
       break;
     case "pocket-universe":
       tension = state.pocketMassWithdrawnPct > 21 ? 0.62 : 0.32;
