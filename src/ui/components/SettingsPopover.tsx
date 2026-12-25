@@ -1,4 +1,4 @@
-import { Check, EyeOff, RotateCcw, Settings, Share2 } from "lucide-react";
+import { Check, CircleQuestionMark, EyeOff, FlaskConical, RotateCcw, Settings, Share2 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { useShallow } from "zustand/react/shallow";
 import { UI_STRINGS } from "../../content/uiStrings";
@@ -30,6 +30,8 @@ export function SettingsPopover() {
     toggleFpsMeter,
     requestCameraReset,
     togglePresentationMode,
+    openLab,
+    toggleHelp,
   } = useObservatoryStore(
     useShallow((s) => ({
       locale: s.locale,
@@ -42,6 +44,8 @@ export function SettingsPopover() {
       toggleFpsMeter: s.toggleFpsMeter,
       requestCameraReset: s.requestCameraReset,
       togglePresentationMode: s.togglePresentationMode,
+      openLab: s.openLab,
+      toggleHelp: s.toggleHelp,
     })),
   );
 
@@ -50,6 +54,8 @@ export function SettingsPopover() {
   const wrapRef = useRef<HTMLDivElement | null>(null);
   const triggerRef = useRef<HTMLButtonElement | null>(null);
   const ui = UI_STRINGS[locale];
+  const labLabel =
+    locale === "ru" ? "Лаборатория" : locale === "zh-CN" ? "实验室" : "Lab";
 
   useEffect(() => {
     if (!open) return;
@@ -112,7 +118,7 @@ export function SettingsPopover() {
           role="dialog"
           data-testid="settings-popover"
           aria-label={ui.settingsTitle}
-          className="obs-panel obs-scroll absolute inset-x-0 top-full z-40 mt-2 max-h-[min(68dvh,calc(100dvh-5rem))] w-auto space-y-3 overflow-y-auto rounded-2xl p-3.5 text-xs text-ink-primary shadow-2xl sm:left-auto sm:right-0 sm:w-72"
+          className="obs-panel obs-scroll absolute inset-x-0 top-full z-40 mt-2 max-h-[min(78dvh,calc(100dvh-5rem))] w-auto space-y-3 overflow-y-auto rounded-2xl p-3.5 text-xs text-ink-primary shadow-2xl sm:left-auto sm:right-0 sm:w-72"
         >
           <div className="font-semibold tracking-wider uppercase text-amber">
             {ui.settingsTitle}
@@ -213,6 +219,30 @@ export function SettingsPopover() {
           </div>
 
           <div className="grid grid-cols-1 gap-1.5 border-t border-white/10 pt-2.5">
+            <button
+              type="button"
+              data-testid="settings-lab-button"
+              onClick={() => {
+                openLab();
+                setOpen(false);
+              }}
+              className="obs-touch-target flex items-center gap-2 rounded-lg border border-[#e8cfa0]/25 bg-[#e8cfa0]/8 px-3 py-2 text-xs text-[#f6e7c6] transition hover:bg-[#e8cfa0]/16 sm:hidden"
+            >
+              <FlaskConical size={13} className="shrink-0 text-amber" />
+              <span>{labLabel}</span>
+            </button>
+            <button
+              type="button"
+              data-testid="settings-help-button"
+              onClick={() => {
+                toggleHelp();
+                setOpen(false);
+              }}
+              className="obs-touch-target flex items-center gap-2 rounded-lg border border-white/10 bg-white/5 px-3 py-2 text-xs text-ink-secondary transition hover:bg-white/12 hover:text-white lg:hidden"
+            >
+              <CircleQuestionMark size={13} className="shrink-0 text-ink-muted" />
+              <span>{ui.helpButton}</span>
+            </button>
             <button
               type="button"
               onClick={() => {

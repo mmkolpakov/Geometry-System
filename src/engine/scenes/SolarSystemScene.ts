@@ -9,7 +9,11 @@ import { ASTRO, solarEraForYears } from "../../domain/constants";
 import { kelvinToLinearRgb } from "../../domain/blackbody";
 import { SYSTEM_DURATION, systemSnapshot } from "../../domain/systems";
 import { syncRedCoastConsequence } from "../../state/liveConsequence";
-import { useObservatoryStore, type ObservatoryState } from "../../state/observatoryStore";
+import {
+  useObservatoryStore,
+  type ObservatoryState,
+  type SolarFramePreset,
+} from "../../state/observatoryStore";
 import { createWaveShellMaterial } from "../shaders/factories";
 import {
   getActCameraPreset,
@@ -265,7 +269,8 @@ export class SolarSystemScene implements ISceneController {
     }
 
     const effectiveOrbits =
-      state.showSolarOrbits && !state.presentationMode && !this.isPureCinemaEntry(state);
+      state.showSolarOrbits && !state.presentationMode &&
+      (!this.isPureCinemaEntry(state) || !this.isCanonicalSolar);
     const showSecondary =
       effectiveOrbits &&
       !state.hudCollapsed &&
@@ -350,52 +355,83 @@ export class SolarSystemScene implements ISceneController {
       });
   }
 
+  private frameExoplanetPreset(
+    presetKey: SolarFramePreset,
+    physical: boolean,
+    ctx: EngineContext,
+  ): void {
+    const cfg = this.activeFrameConfig[presetKey] ?? this.activeFrameConfig.full;
+    this.tmpPos.set(cfg.target[0], cfg.target[1], cfg.target[2]);
+    this.tmpCam.set(
+      cfg.pos[0] - cfg.target[0],
+      cfg.pos[1] - cfg.target[1],
+      cfg.pos[2] - cfg.target[2],
+    );
+    const len = this.tmpCam.length();
+    if (len > 1e-4) {
+      this.tmpCam.divideScalar(len);
+    } else {
+      this.tmpCam.set(0, 0.45, 0.89).normalize();
+    }
+    ctx.flyToPoint(this.tmpPos, cfg.offset(physical), this.tmpCam);
+  }
+
   onEnter(ctx: EngineContext, state: ObservatoryState): void {
     this.applyCameraScaleLimits(ctx, state.solarPhysicalScale);
-    const isDefaultOverview =
-      state.selectedSolarBody === "earth" && !state.solarFramePreset;
-    const portraitFraming = isDefaultOverview
-      ? getSolarPortraitFraming(
-          ctx.renderer.domElement.clientWidth,
-          ctx.renderer.domElement.clientHeight,
-        )
-      : null;
-    if (portraitFraming) {
-      this.tmpPos.set(...this.camera.target);
-      const baseDist = Math.hypot(
-        this.camera.pos[0] - this.camera.target[0],
-        this.camera.pos[1] - this.camera.target[1],
-        this.camera.pos[2] - this.camera.target[2],
+    this.syncActiveStarSystem(state);
+    if (!this.isCanonicalSolar) {
+      this.frameExoplanetPreset(
+        state.solarFramePreset ?? "full",
+        state.solarPhysicalScale,
+        ctx,
       );
-      const isCloseOrbitalHero = baseDist < 2.0;
-      const offsetFactor = isCloseOrbitalHero ? Math.min(1, baseDist / 8.0) * 1.15 : Math.min(1, baseDist / 8.0);
-      const effectiveDistScale = isCloseOrbitalHero ? 1.82 : portraitFraming.distanceScale;
-      this.tmpPos.y += portraitFraming.targetOffsetY * offsetFactor;
-      this.tmpCam.set(...this.camera.pos).sub(this.tmpPos);
-      const distance = this.tmpCam.length();
-      if (Number.isFinite(distance) && distance > 0) {
-        if (isCloseOrbitalHero) {
-          // Shift portrait look target slightly toward camera-right so both Earth and Moon frame cleanly inside 360px
-          const viewFwdX = -this.tmpCam.x / distance;
-          const viewFwdZ = -this.tmpCam.z / distance;
-          const horizLen = Math.hypot(viewFwdX, viewFwdZ);
-          if (horizLen > 1e-4) {
-            const rightX = -viewFwdZ / horizLen;
-            const rightZ = viewFwdX / horizLen;
-            this.tmpPos.x += rightX * 0.085;
-            this.tmpPos.z += rightZ * 0.085;
-          }
-        }
-        ctx.flyToPoint(
-          this.tmpPos.clone(),
-          distance * effectiveDistScale,
-          this.tmpCam.clone().normalize(),
+      this.lastFrameCounter = state.solarFrameCounter;
+    } else {
+      const isDefaultOverview =
+        state.selectedSolarBody === "earth" && !state.solarFramePreset;
+      const portraitFraming = isDefaultOverview
+        ? getSolarPortraitFraming(
+            ctx.renderer.domElement.clientWidth,
+            ctx.renderer.domElement.clientHeight,
+          )
+        : null;
+      if (portraitFraming) {
+        this.tmpPos.set(...this.camera.target);
+        const baseDist = Math.hypot(
+          this.camera.pos[0] - this.camera.target[0],
+          this.camera.pos[1] - this.camera.target[1],
+          this.camera.pos[2] - this.camera.target[2],
         );
+        const isCloseOrbitalHero = baseDist < 2.0;
+        const offsetFactor = isCloseOrbitalHero ? Math.min(1, baseDist / 8.0) * 1.15 : Math.min(1, baseDist / 8.0);
+        const effectiveDistScale = isCloseOrbitalHero ? 1.82 : portraitFraming.distanceScale;
+        this.tmpPos.y += portraitFraming.targetOffsetY * offsetFactor;
+        this.tmpCam.set(...this.camera.pos).sub(this.tmpPos);
+        const distance = this.tmpCam.length();
+        if (Number.isFinite(distance) && distance > 0) {
+          if (isCloseOrbitalHero) {
+            // Shift portrait look target slightly toward camera-right so both Earth and Moon frame cleanly inside 360px
+            const viewFwdX = -this.tmpCam.x / distance;
+            const viewFwdZ = -this.tmpCam.z / distance;
+            const horizLen = Math.hypot(viewFwdX, viewFwdZ);
+            if (horizLen > 1e-4) {
+              const rightX = -viewFwdZ / horizLen;
+              const rightZ = viewFwdX / horizLen;
+              this.tmpPos.x += rightX * 0.085;
+              this.tmpPos.z += rightZ * 0.085;
+            }
+          }
+          ctx.flyToPoint(
+            this.tmpPos.clone(),
+            distance * effectiveDistScale,
+            this.tmpCam.clone().normalize(),
+          );
+        }
       }
     }
-    this.syncActiveStarSystem(state);
     const effectiveOrbits =
-      state.showSolarOrbits && !state.presentationMode && !this.isPureCinemaEntry(state);
+      state.showSolarOrbits && !state.presentationMode &&
+      (!this.isPureCinemaEntry(state) || !this.isCanonicalSolar);
     const showSecondary =
       effectiveOrbits &&
       !state.hudCollapsed &&
@@ -588,6 +624,10 @@ export class SolarSystemScene implements ISceneController {
         return;
       }
     }
+    if (!this.isCanonicalSolar) {
+      this.frameExoplanetPreset(state.solarFramePreset, physical, ctx);
+      return;
+    }
     ctx.flyToPoint(this.tmpOrigin.set(0, 0, 0), cfg.offset(physical));
   }
 
@@ -665,7 +705,8 @@ export class SolarSystemScene implements ISceneController {
       prevCamDist = ctx.getCameraPosition(this.tmpCam).distanceTo(this.tmpPos);
     }
     const effectiveOrbits =
-      state.showSolarOrbits && !state.presentationMode && !this.isPureCinemaEntry(state);
+      state.showSolarOrbits && !state.presentationMode &&
+      (!this.isPureCinemaEntry(state) || !this.isCanonicalSolar);
     const showSecondary =
       effectiveOrbits &&
       !state.hudCollapsed &&
@@ -735,6 +776,8 @@ export class SolarSystemScene implements ISceneController {
       if (state.solarFrameCounter !== this.lastFrameCounter) {
         this.lastFrameCounter = state.solarFrameCounter;
         this.handleSolarFramePreset(state, ctx);
+      } else if (presetSwapped) {
+        this.frameExoplanetPreset(state.solarFramePreset ?? "full", physical, ctx);
       }
 
       this.exoRenderer.emitLabels(state, ctx, labelsOut);

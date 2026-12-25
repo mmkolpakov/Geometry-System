@@ -3,7 +3,12 @@ import { useSyncExternalStore } from "react";
 import { useShallow } from "zustand/react/shallow";
 import { OBSERVATORY_ACTS } from "../../content/acts";
 import { CANON_MANIFEST } from "../../content/canonManifest";
+import {
+  getEffectiveDirectorCameraPresets,
+  isCanonicalSolarSystem,
+} from "../../content/directorPresets";
 import { TOMOKO_ACT_GUIDES, TOMOKO_UI } from "../../content/tomokoGuide";
+import { getStarSystemPreset } from "../../data/starSystems";
 import type { PulseSoundKind } from "../../engine/cosmicAudio";
 import type { PhysicsController } from "../../hooks/usePhysicsWorker";
 import { useTomokoSpeech } from "../../hooks/useTomokoSpeech";
@@ -41,6 +46,8 @@ export function QuietStoryOverlay({
     tomokoOpen,
     actActionDone,
     directorPresetId,
+    activeStarSystemId,
+    customStarSystem,
     markActActionDone,
     requestDirectorPreset,
     setTomokoOpen,
@@ -54,6 +61,8 @@ export function QuietStoryOverlay({
       tomokoOpen: s.tomokoOpen,
       actActionDone: s.actActionDone,
       directorPresetId: s.directorPresetId,
+      activeStarSystemId: s.activeStarSystemId,
+      customStarSystem: s.customStarSystem,
       markActActionDone: s.markActActionDone,
       requestDirectorPreset: s.requestDirectorPreset,
       setTomokoOpen: s.setTomokoOpen,
@@ -69,7 +78,24 @@ export function QuietStoryOverlay({
   const currentAct =
     OBSERVATORY_ACTS.find((a) => a.id === act) ?? OBSERVATORY_ACTS[0];
   const manifest = CANON_MANIFEST[currentAct.id];
-  const entryMetaBottom = manifest.entryMetaBottom[locale];
+  const activeStarSystemPreset = getStarSystemPreset(
+    activeStarSystemId,
+    customStarSystem,
+  );
+  const isExoAct1 =
+    currentAct.id === "red-coast" &&
+    !isCanonicalSolarSystem(activeStarSystemPreset);
+  const effectiveCameraPresets = getEffectiveDirectorCameraPresets(
+    currentAct.id,
+    activeStarSystemId,
+    customStarSystem,
+  );
+  const entryMetaTop = isExoAct1
+    ? activeStarSystemPreset.name[locale]
+    : manifest.entryMetaTop[locale];
+  const entryMetaBottom = isExoAct1
+    ? activeStarSystemPreset.epoch
+    : manifest.entryMetaBottom[locale];
   const entryMetaParts = entryMetaBottom.split(/(\d{4}-\d{2}-\d{2}|\(JD\s*\/?\s*[^)]+\))/g);
   const guide = TOMOKO_ACT_GUIDES[currentAct.id];
   const tomokoUi = TOMOKO_UI[locale];
@@ -87,8 +113,8 @@ export function QuietStoryOverlay({
   if (!hudCollapsed || tomokoOpen) return null;
 
   const activePreset =
-    manifest.cameraPresets.find((p) => p.id === directorPresetId) ??
-    manifest.cameraPresets[0];
+    effectiveCameraPresets.find((p) => p.id === directorPresetId) ??
+    effectiveCameraPresets[0];
 
   const handlePrimaryAction = () => {
     markActActionDone(currentAct.id);
@@ -111,7 +137,7 @@ export function QuietStoryOverlay({
   };
 
   const handleCycleCamera = () => {
-    const presets = manifest.cameraPresets;
+    const presets = effectiveCameraPresets;
     if (!presets.length) return;
     const idx = presets.findIndex((p) => p.id === activePreset?.id);
     const next = presets[(idx + 1) % presets.length];
@@ -180,7 +206,7 @@ export function QuietStoryOverlay({
           <div className="pointer-events-auto self-end flex w-full items-center justify-between gap-2.5 text-left sm:w-auto min-w-0 max-w-full break-words rounded-xl border border-[#e8cfa0]/20 bg-[#0b0a08]/82 px-3.5 py-2 font-mono-tabular text-[12px] leading-snug text-[#f2ece0] drop-shadow-[0_1px_6px_rgba(4,6,10,0.98)] backdrop-blur-md sm:text-[12.5px]">
             <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5">
               <span className="font-medium text-[#f2ddb2]">
-                {manifest.entryMetaTop[locale]}
+                {entryMetaTop}
               </span>
               <span aria-hidden="true" className="text-[#8e8474]">·</span>
               <span className="text-[#dfd7c8]">
@@ -286,6 +312,17 @@ export function QuietStoryOverlay({
               : activeLive?.severity === "memorial"
                 ? "text-[#e6d5b5]"
                 : "text-[#f7cf8d]";
+          const fallbackHeadline = isExoAct1
+            ? activeStarSystemPreset.name[locale]
+            : manifest.postFormula[locale];
+          const exoPlanetCount = activeStarSystemPreset.planets.length;
+          const fallbackSubline = isExoAct1
+            ? locale === "ru"
+              ? `${exoPlanetCount} тел в пресете · ${activeStarSystemPreset.epoch}`
+              : locale === "zh-CN"
+                ? `预设含 ${exoPlanetCount} 颗天体 · ${activeStarSystemPreset.epoch}`
+                : `${exoPlanetCount} catalogued bodies · ${activeStarSystemPreset.epoch}`
+            : manifest.postSub[locale];
           return (
             <div
               className="min-w-0 font-mono-tabular"
@@ -294,10 +331,10 @@ export function QuietStoryOverlay({
               <div
                 className={`whitespace-normal break-words text-[13.5px] font-medium leading-snug sm:text-[14.5px] ${headlineTone}`}
               >
-                {activeLive ? activeLive.headline[locale] : manifest.postFormula[locale]}
+                {activeLive ? activeLive.headline[locale] : fallbackHeadline}
               </div>
               <div className="mt-1 whitespace-normal break-words text-[12.5px] leading-snug text-[#d2d8e0]">
-                {activeLive ? activeLive.subline[locale] : manifest.postSub[locale]}
+                {activeLive ? activeLive.subline[locale] : fallbackSubline}
               </div>
             </div>
           );
@@ -305,7 +342,7 @@ export function QuietStoryOverlay({
 
         {/* Signature Director camera switch + Next Chapter (single clean row on mobile >=360px) */}
         <div className="grid w-full min-w-0 grid-cols-[minmax(0,1fr)_auto_auto_auto] items-center gap-1.5 sm:flex sm:w-auto sm:flex-wrap sm:items-center sm:justify-end sm:gap-2">
-          {manifest.cameraPresets.length > 1 && activePreset && (
+          {effectiveCameraPresets.length > 1 && activePreset && (
             <button
               type="button"
               data-testid="director-camera-preset-button"

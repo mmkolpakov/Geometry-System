@@ -1128,6 +1128,7 @@ export const useObservatoryStore = create<ObservatoryState>((set, get) => ({
         next.selectedSolarBody = focusId;
         next.solarFramePreset = "full";
         next.solarFrameCounter = s.solarFrameCounter + 1;
+        next.directorPresetId = null;
         if (!imp.tripleSystem && !imp.landmarks?.length && !imp.cosmology) {
           next.act = "red-coast";
         }
@@ -1148,6 +1149,7 @@ export const useObservatoryStore = create<ObservatoryState>((set, get) => ({
         selectedSolarBody: focusId,
         solarFramePreset: "full",
         solarFrameCounter: s.solarFrameCounter + 1,
+        directorPresetId: null,
       };
     }),
   resetCanonicalConfig: () =>
@@ -1161,6 +1163,7 @@ export const useObservatoryStore = create<ObservatoryState>((set, get) => ({
       customStarSystem: null,
       selectedSolarBody: "earth",
       solarFramePreset: null,
+      directorPresetId: null,
       configRevision: s.configRevision + 1,
       importProvenance: null,
       landmarks: s.canonicalLandmarks.length ? s.canonicalLandmarks : s.landmarks,

@@ -11,7 +11,7 @@ import { ShaderPass } from "three/addons/postprocessing/ShaderPass.js";
 import { UnrealBloomPass } from "three/addons/postprocessing/UnrealBloomPass.js";
 import { OutputPass } from "three/addons/postprocessing/OutputPass.js";
 import { FXAAShader } from "three/addons/shaders/FXAAShader.js";
-import { CANON_MANIFEST } from "../content/canonManifest";
+import { getEffectiveDirectorCameraPresets } from "../content/directorPresets";
 import { kelvinToLinearRgb } from "../domain/blackbody";
 import {
   applyEnvironmentOverride,
@@ -69,7 +69,7 @@ const MAX_DPR = 1.5;
 const PASSIVE_LISTENER: AddEventListenerOptions = { passive: true };
 /** removeEventListener only honours `capture`; this matches the passive registrations above. */
 const PASSIVE_REMOVE: EventListenerOptions = { capture: false };
-const APP_VERSION = "36.44.0";
+const APP_VERSION = "36.45.0";
 const MAX_RENDER_PIXELS_HW = 2_600_000;
 const MAX_RENDER_PIXELS_SW = 1_200_000;
 const FRAME_RING_LEN = 60;
@@ -1617,8 +1617,12 @@ export class ObservatoryEngine {
       }
       if (state.directorPresetCounter !== this.lastDirectorPresetCounter) {
         this.lastDirectorPresetCounter = state.directorPresetCounter;
-        const manifest = CANON_MANIFEST[state.act];
-        const preset = manifest?.cameraPresets.find((p) => p.id === state.directorPresetId);
+        const presets = getEffectiveDirectorCameraPresets(
+          state.act,
+          state.activeStarSystemId,
+          state.customStarSystem,
+        );
+        const preset = presets.find((p) => p.id === state.directorPresetId);
         if (preset && !xrPresenting) {
           if (
             preset.trackSubject &&
