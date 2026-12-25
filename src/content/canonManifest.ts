@@ -352,9 +352,9 @@ export const CANON_MANIFEST: Record<ActId, ActCanonEntry> = {
       "zh-CN": "90\u00A0光年",
     },
     heroSuffix: {
-      ru: " среди 18 657 звёзд.",
-      en: " across 18,657 real stars.",
-      "zh-CN": "，覆盖 18,657 颗真实恒星。",
+      ru: " внутри 130-светового поля звёзд.",
+      en: " within a 130\u00A0ly star field.",
+      "zh-CN": "，位于 130\u00A0光年近邻星场之内。",
     },
     ctaLabel: {
       ru: "Расширить радиосферу",

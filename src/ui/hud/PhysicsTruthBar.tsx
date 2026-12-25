@@ -7,6 +7,10 @@ import {
   SOLAR_SYSTEM_PRESET,
   SOLAR_SYSTEM_PRESET_HASH,
 } from "../../data/starSystems";
+import {
+  evaluateCCCStage,
+  evaluatePocketMassLedger,
+} from "../../domain/sagaPhysics";
 import { useObservatoryStore, type Locale } from "../../state/observatoryStore";
 
 const TRUTH_COPY: Record<
@@ -64,6 +68,12 @@ export function PhysicsTruthBar() {
     radioYear,
     landmarks,
     selectedLandmarkId,
+    dimMode,
+    sliceW,
+    flattenProgress,
+    pocketMassWithdrawnPct,
+    act10View,
+    cccProgress,
     importProvenance,
     toggleTruthOverlay,
     resetCanonicalConfig,
@@ -85,6 +95,12 @@ export function PhysicsTruthBar() {
       radioYear: s.radioYear,
       landmarks: s.landmarks,
       selectedLandmarkId: s.selectedLandmarkId,
+      dimMode: s.dimMode,
+      sliceW: s.sliceW,
+      flattenProgress: s.flattenProgress,
+      pocketMassWithdrawnPct: s.pocketMassWithdrawnPct,
+      act10View: s.act10View,
+      cccProgress: s.cccProgress,
       importProvenance: s.importProvenance,
       toggleTruthOverlay: s.toggleTruthOverlay,
       resetCanonicalConfig: s.resetCanonicalConfig,
@@ -98,6 +114,14 @@ export function PhysicsTruthBar() {
       computeStarSystemHash(preset) === SOLAR_SYSTEM_PRESET_HASH;
     return { preset, isCanonical };
   }, [activeStarSystemId, customStarSystem]);
+
+  const pocketLedger = useMemo(
+    () =>
+      act === "pocket-universe"
+        ? evaluatePocketMassLedger(pocketMassWithdrawnPct)
+        : null,
+    [act, pocketMassWithdrawnPct],
+  );
 
   if (!truthOverlay) return null;
   const copy = TRUTH_COPY[locale];
@@ -116,9 +140,11 @@ export function PhysicsTruthBar() {
     telemetry = `${integrator.toUpperCase()} · ΔE/E₀=${sim.energyDrift.toExponential(1)} · λ=${sim.lyapunovEst.toFixed(3)} · T_eq=${sim.sky.equilibriumTempK.toFixed(1)} K`;
   } else if (act === "dark-forest") {
     const sel = landmarks.find((l) => l.id === selectedLandmarkId);
+    const r1936 = Math.max(0, radioYear - 1936);
+    const rRedCoast = Math.max(0, radioYear - 1971);
     telemetry = sel
-      ? `Gaia DR3 ICRS · ${sel.name[locale]} RA ${sel.ra.toFixed(2)}° Dec ${sel.dec.toFixed(2)}° · ${sel.distLy.toFixed(2)} ly · R_radio=${Math.max(0, radioYear - 1971)} ly`
-      : `Gaia DR3 18,657 stars · R_radio=${Math.max(0, radioYear - 1971)} ly`;
+      ? `Gaia DR3 + Hipparcos (≤130 ly) · ${sel.name[locale]} RA ${sel.ra.toFixed(2)}° Dec ${sel.dec.toFixed(2)}° · ${sel.distLy.toFixed(2)} ly · R₁₉₃₆=${r1936} ly · R₁₉₇₁=${rRedCoast} ly`
+      : `Gaia DR3 + Hipparcos · 18,657 stars (≤130 ly) · R₁₉₃₆=${r1936} ly · R₁₉₇₁=${rRedCoast} ly`;
   } else if (act === "geometry-cosmos") {
     const ok = 1 - omegaM - omegaL;
     telemetry = `FLRW+CPL · Ω_m=${omegaM.toFixed(3)} Ω_Λ=${omegaL.toFixed(3)} Ω_k=${ok.toFixed(3)} · w₀=${w0.toFixed(2)} w_a=${wa.toFixed(2)}`;
@@ -126,6 +152,17 @@ export function PhysicsTruthBar() {
     telemetry = `QCD r₀≈1.2 fm · ρ₀=0.16 fm⁻³ · NICER PSR J0437`;
   } else if (act === "photoid-time") {
     telemetry = `SR/GR · E=(γ-1)mc² · dτ/dt=√(1-r_s/r) · I_obs=g³I_emit`;
+  } else if (act === "dimensions") {
+    telemetry =
+      dimMode === "flatten2d"
+        ? `2D Foil · ${Math.round(flattenProgress * 100)}% · ℝ³→ℝ²`
+        : `4D Cross-Section · w=${sliceW.toFixed(2)} · SO(4) / ℝ⁴→ℝ³`;
+  } else if (act === "pocket-universe") {
+    const ledger = pocketLedger ?? evaluatePocketMassLedger(pocketMassWithdrawnPct);
+    telemetry = `FLRW Closure · Ωeff=${ledger.effectiveOmegaM.toFixed(3)} · ΔM=${ledger.massWithdrawnPct}% · ${ledger.recollapsePreserved ? "closed" : "open"}`;
+  } else if (act === "redemption-time") {
+    const ccc = evaluateCCCStage(cccProgress);
+    telemetry = `Penrose CCC · d=${ccc.effectiveDimensions.toFixed(1)}D · log₁₀S=${ccc.logEntropyS.toFixed(1)} · ${act10View}`;
   } else {
     telemetry = `AgXToneMapping · c=299,792,458 m/s · G=6.6743×10⁻¹¹`;
   }
