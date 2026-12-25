@@ -1,16 +1,4 @@
 import * as THREE from "three";
-import {
-  ATMOSPHERE_RIM_FRAGMENT,
-  ATMOSPHERE_RIM_VERTEX,
-} from "./planet";
-import { WAVE_SHELL_FRAGMENT, WAVE_SHELL_VERTEX } from "./star";
-import {
-  BROOK_WATER_FRAGMENT, BROOK_WATER_VERTEX, GOD_RAYS_FRAGMENT, GOD_RAYS_VERTEX,
-  HILLS_SKIRT_FRAGMENT, HILLS_SKIRT_VERTEX, OAK_FOLIAGE_FRAGMENT, OAK_FOLIAGE_VERTEX,
-  PASTORAL_SKY_FRAGMENT, PASTORAL_SKY_VERTEX, SMOKE_FRAGMENT, SMOKE_VERTEX,
-  WIND_FLORA_FRAGMENT, WIND_FLORA_VERTEX,
-} from "./pocketUniverse";
-import { WORMHOLE_PORTAL_FRAGMENT, WORMHOLE_PORTAL_VERTEX } from "./cosmos";
 
 export type ShaderUniforms = Record<string, THREE.IUniform | { value: unknown }>;
 
@@ -189,27 +177,6 @@ registerShaderSpec("radialPsfPoints", {
   vertexShader: RADIAL_PSF_VERTEX,
   fragmentShader: RADIAL_PSF_FRAGMENT,
 });
-registerShaderSpec("waveShell", {
-  vertexShader: WAVE_SHELL_VERTEX,
-  fragmentShader: WAVE_SHELL_FRAGMENT,
-});
-registerShaderSpec("atmosphereRim", {
-  vertexShader: ATMOSPHERE_RIM_VERTEX,
-  fragmentShader: ATMOSPHERE_RIM_FRAGMENT,
-});
-
-for (const [id, vertexShader, fragmentShader] of [
-  ["pocket.skyVault", PASTORAL_SKY_VERTEX, PASTORAL_SKY_FRAGMENT],
-  ["pocket.hills", HILLS_SKIRT_VERTEX, HILLS_SKIRT_FRAGMENT],
-  ["pocket.brook", BROOK_WATER_VERTEX, BROOK_WATER_FRAGMENT],
-  ["pocket.godRays", GOD_RAYS_VERTEX, GOD_RAYS_FRAGMENT],
-  ["pocket.flora", WIND_FLORA_VERTEX, WIND_FLORA_FRAGMENT],
-  ["pocket.oakFoliage", OAK_FOLIAGE_VERTEX, OAK_FOLIAGE_FRAGMENT],
-  ["pocket.smoke", SMOKE_VERTEX, SMOKE_FRAGMENT],
-  ["pocket.portal", WORMHOLE_PORTAL_VERTEX, WORMHOLE_PORTAL_FRAGMENT],
-] as const) {
-  registerShaderSpec(id, { vertexShader, fragmentShader });
-}
 
 export function createRadialPsfPointsMaterial(
   options: RadialPsfPointsMaterialOptions = {},

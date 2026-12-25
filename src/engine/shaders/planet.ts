@@ -11,6 +11,7 @@ import {
   ATMO_TRANS_WIDTH,
 } from "../../domain/atmosphereLut";
 import { GLSL_NOISE_2D, GLSL_SAFE_MATH } from "./common";
+import { registerShaderSpec } from "./materialRegistry";
 
 /**
  * Analytical ray-sphere angular coverage eclipse test:
@@ -1075,3 +1076,8 @@ export const COMET_TAIL_FRAGMENT = /* glsl */ `
     gl_FragColor = vec4(col, clamp(alpha, 0.0, 0.24));
   }
 `;
+
+registerShaderSpec("atmosphereRim", {
+  vertexShader: ATMOSPHERE_RIM_VERTEX,
+  fragmentShader: ATMOSPHERE_RIM_FRAGMENT,
+});

@@ -37,6 +37,7 @@ import {
 import type { ObservatoryState } from "../../state/observatoryStore";
 import { PALETTE } from "../palette";
 import { createRegisteredShaderMaterial, createRadialPsfPointsMaterial } from "../shaders/materialRegistry";
+import "../shaders/pocketUniverse";
 export * from "../shaders/pocketUniverse";
 import type {
   ActEnvironmentConfig,

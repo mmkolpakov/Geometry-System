@@ -92,6 +92,11 @@ export default defineConfig({
               test: /src\/(ui\/ScientificPlots|engine\/cosmicAudio|engine\/audio\/)/,
               priority: 11,
             },
+            {
+              name: "materialRegistry",
+              test: /src\/engine\/shaders\/materialRegistry\.ts$/,
+              priority: 14,
+            },
           ],
         },
       },

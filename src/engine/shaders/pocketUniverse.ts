@@ -3,6 +3,8 @@
 import { GLSL_SAFE_MATH } from "./common";
 import { GLSL_HILLAIRE_ATMO_LUT } from "./planet";
 import rawPocket647Layout from "../../data/layouts/pocket-647.v1.json";
+import { WORMHOLE_PORTAL_FRAGMENT, WORMHOLE_PORTAL_VERTEX } from "./cosmos";
+import { registerShaderSpec } from "./materialRegistry";
 
 const POCKET647_HORIZON_HAZE_WARM = [0.86, 0.46, 0.22] as const;
 const POCKET647_HORIZON_HAZE_COOL = [0.32, 0.21, 0.24] as const;
@@ -706,3 +708,16 @@ export const SMOKE_FRAGMENT = /* glsl */ `
             gl_FragColor = vec4(col, alpha);
           }
         `;
+
+for (const [id, vertexShader, fragmentShader] of [
+  ["pocket.skyVault", PASTORAL_SKY_VERTEX, PASTORAL_SKY_FRAGMENT],
+  ["pocket.hills", HILLS_SKIRT_VERTEX, HILLS_SKIRT_FRAGMENT],
+  ["pocket.brook", BROOK_WATER_VERTEX, BROOK_WATER_FRAGMENT],
+  ["pocket.godRays", GOD_RAYS_VERTEX, GOD_RAYS_FRAGMENT],
+  ["pocket.flora", WIND_FLORA_VERTEX, WIND_FLORA_FRAGMENT],
+  ["pocket.oakFoliage", OAK_FOLIAGE_VERTEX, OAK_FOLIAGE_FRAGMENT],
+  ["pocket.smoke", SMOKE_VERTEX, SMOKE_FRAGMENT],
+  ["pocket.portal", WORMHOLE_PORTAL_VERTEX, WORMHOLE_PORTAL_FRAGMENT],
+] as const) {
+  registerShaderSpec(id, { vertexShader, fragmentShader });
+}

@@ -34,6 +34,12 @@ for (const name of ["scores", "voices", "samples", "waves"]) {
 }
 const audio = read("src/engine/cosmicAudio.ts");
 limit("cosmicAudio.ts lines", audio.split("\n").length - Number(audio.endsWith("\n")), 650);
+const solarPlanetBuilder = read("src/engine/scenes/solar/SolarPlanetBuilder.ts");
+limit(
+  "SolarPlanetBuilder.ts lines",
+  solarPlanetBuilder.split("\n").length - Number(solarPlanetBuilder.endsWith("\n")),
+  1050,
+);
 
 const renderer = read("scripts/render_concert_tracks.py");
 for (const [name, text] of [["CREDITS.txt", read("public/audio/CREDITS.txt")], ["render_concert_tracks.py", renderer]]) {
