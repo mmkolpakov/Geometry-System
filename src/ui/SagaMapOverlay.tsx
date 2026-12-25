@@ -22,6 +22,17 @@ import {
 
 export { buildSmoothSpiralPath, SAGA_ATLAS_STARS, SAGA_SCALE_RINGS, SAGA_SPATIAL_NODES, type SagaSpatialNode };
 
+/** Compact sidebar epistemic labels that fit cleanly beside scale tags without mid-word truncation. */
+const SAGA_RAIL_EPISTEMIC: Readonly<Record<string, Record<Locale, string>>> = {
+  verified: { ru: "Физика", en: "Verified", "zh-CN": "实证" },
+  "frontier-2026": { ru: "Наука 2026", en: "2026", "zh-CN": "前沿 2026" },
+  "fiction-bridge": { ru: "Канон", en: "Canon", "zh-CN": "对照" },
+  "book4-bridge": { ru: "Книга IV", en: "Book IV", "zh-CN": "观想之宙" },
+};
+
+/** Horizontal offset corridor (y = 176 + 46 = 222) between 06 Photoid (y=184) and 05 Dark Forest (y=252). */
+export const SAGA_RING_LABEL_DY = 46;
+
 /** Deterministic shaded celestial preview orb palette for each chapter in the Galaxy Atlas rail & card. */
 const ACT_ORB_STYLES: Readonly<Record<ActId, string>> = {
   "red-coast":
@@ -450,7 +461,7 @@ export function SagaMapOverlay() {
                       ) : null}
                     </div>
                     <div className="mt-0.5 truncate text-[11.5px] leading-snug text-[#b7ad9c]">
-                      {node?.scaleTag[locale]} · {ui.epistemic[item.epistemic]}
+                      {node?.scaleTag[locale]} · {SAGA_RAIL_EPISTEMIC[item.epistemic]?.[locale] ?? ui.epistemic[item.epistemic]}
                     </div>
                   </div>
                   <span
@@ -583,31 +594,34 @@ export function SagaMapOverlay() {
                 ))}
               </g>
 
-              {/* Logarithmic concentric scale rings + scale ticks */}
+              {/* Logarithmic concentric scale rings + collision-free scale ticks at y = 222 */}
               <g aria-hidden="true" pointerEvents="none">
-                {SAGA_SCALE_RINGS.map(({ r, label }, idx) => (
-                  <g key={r}>
-                    <circle
-                      cx="280"
-                      cy="176"
-                      r={r}
-                      fill="none"
-                      stroke={idx === 0 ? "rgba(242,221,178,0.34)" : "rgba(232,207,160,0.16)"}
-                      strokeWidth="0.85"
-                      strokeDasharray={idx >= 2 ? "3 5" : undefined}
-                    />
-                    <text
-                      x={280 - r + 5}
-                      y={172}
-                      textAnchor="start"
-                      fill="rgba(232,218,194,0.72)"
-                      fontSize="8.5"
-                      className="font-mono-tabular select-none"
-                    >
-                      {label}
-                    </text>
-                  </g>
-                ))}
+                {SAGA_SCALE_RINGS.map(({ r, label }, idx) => {
+                  const dx = Math.sqrt(Math.max(0, r * r - SAGA_RING_LABEL_DY * SAGA_RING_LABEL_DY));
+                  return (
+                    <g key={r}>
+                      <circle
+                        cx="280"
+                        cy="176"
+                        r={r}
+                        fill="none"
+                        stroke={idx === 0 ? "rgba(242,221,178,0.34)" : "rgba(232,207,160,0.16)"}
+                        strokeWidth="0.85"
+                        strokeDasharray={idx >= 2 ? "3 5" : undefined}
+                      />
+                      <text
+                        x={(280 - dx + 4).toFixed(1)}
+                        y={176 + SAGA_RING_LABEL_DY}
+                        textAnchor="start"
+                        fill="rgba(232,218,194,0.72)"
+                        fontSize="8.5"
+                        className="font-mono-tabular select-none"
+                      >
+                        {label}
+                      </text>
+                    </g>
+                  );
+                })}
               </g>
 
               {/* 10-Act Non-Crossing Logarithmic Spiral Trajectory + Lit Active Progression */}

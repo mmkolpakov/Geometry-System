@@ -422,7 +422,7 @@ export const EN_STRINGS: UIStringsSchema = {
     haloEscapeShip: "Halo (Curvature Escape)",
     dualVectorFoil: "Dual-Vector Foil (2D)",
     sunEarthOrigin: "Sun · Earth",
-    pocketEcoSphere: "5-kg Ecological Sphere (Universe 647)",
+    pocketEcoSphere: "Ecosphere 5 kg (#647)",
     doomsdayFleet: "Solar Fleet & Droplet (Jupiter)",
     clockFar: "Distant clock (t∞)",
     clockHorizon: "Hovering clock (τ)",

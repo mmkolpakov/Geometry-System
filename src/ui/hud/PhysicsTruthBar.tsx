@@ -11,7 +11,11 @@ import {
   evaluateCCCStage,
   evaluatePocketMassLedger,
 } from "../../domain/sagaPhysics";
-import { useObservatoryStore, type Locale } from "../../state/observatoryStore";
+import {
+  useObservatoryStore,
+  type Locale,
+  type ObservatoryState,
+} from "../../state/observatoryStore";
 
 const TRUTH_COPY: Record<
   Locale,
@@ -50,6 +54,149 @@ const TRUTH_COPY: Record<
   },
 };
 
+export interface PhysicsTruthTelemetryInput {
+  locale: Locale;
+  act: ObservatoryState["act"];
+  solarPhysicalScale: boolean;
+  solarYears: number;
+  presetName: string;
+  starTempK: number;
+  majorPlanetCount: number;
+  isCanonicalSolar: boolean;
+  integrator: ObservatoryState["integrator"];
+  energyDrift: number;
+  lyapunovEst: number;
+  equilibriumTempK: number;
+  omegaM: number;
+  omegaL: number;
+  w0: number;
+  wa: number;
+  gwRipples: boolean;
+  warpMode: boolean;
+  warpBeta: number;
+  dropletView: ObservatoryState["dropletView"];
+  dropletScenario: ObservatoryState["dropletScenario"];
+  photoidMode: ObservatoryState["photoidMode"];
+  dilationRsRatio: number;
+  photoidSpeedNines: number;
+  radioYear: number;
+  selectedLandmark?: { name: string; ra: number; dec: number; distLy: number } | null;
+  dimMode: ObservatoryState["dimMode"];
+  dimObject: ObservatoryState["dimObject"];
+  sliceW: number;
+  flattenProgress: number;
+  pocketMassWithdrawnPct: number;
+  act10View: ObservatoryState["act10View"];
+  cccProgress: number;
+  calabiYauAlpha: number;
+}
+
+export function formatPhysicsTruthTelemetry(input: PhysicsTruthTelemetryInput): string {
+  const {
+    locale,
+    act,
+    solarPhysicalScale,
+    solarYears,
+    presetName,
+    starTempK,
+    majorPlanetCount,
+    isCanonicalSolar,
+    integrator,
+    energyDrift,
+    lyapunovEst,
+    equilibriumTempK,
+    omegaM,
+    omegaL,
+    w0,
+    wa,
+    gwRipples,
+    warpMode,
+    warpBeta,
+    dropletView,
+    dropletScenario,
+    photoidMode,
+    dilationRsRatio,
+    photoidSpeedNines,
+    radioYear,
+    selectedLandmark,
+    dimMode,
+    dimObject,
+    sliceW,
+    flattenProgress,
+    pocketMassWithdrawnPct,
+    act10View,
+    cccProgress,
+    calabiYauAlpha,
+  } = input;
+  const copy = TRUTH_COPY[locale];
+
+  if (act === "red-coast") {
+    if (isCanonicalSolar) {
+      return `${solarPhysicalScale ? copy.scaleReal : copy.scaleLog} · J2000+${solarYears.toFixed(2)} yr · Rⱼ/R⊕=11.21`;
+    }
+    return `${presetName} · T=${Math.round(starTempK)} K · ${majorPlanetCount} pl. · AgX`;
+  } else if (act === "three-suns" || act === "surface-sky") {
+    return `${integrator.toUpperCase()} · ΔE/E₀=${energyDrift.toExponential(1)} · λ=${lyapunovEst.toFixed(3)} · Tₑq=${equilibriumTempK.toFixed(1)} K`;
+  } else if (act === "dark-forest") {
+    const r1936 = Math.max(0, radioYear - 1936);
+    const rRedCoast = Math.max(0, radioYear - 1971);
+    return selectedLandmark
+      ? `Gaia DR3 + Hipparcos (≤130 ly) · ${selectedLandmark.name} RA ${selectedLandmark.ra.toFixed(2)}° Dec ${selectedLandmark.dec.toFixed(2)}° · ${selectedLandmark.distLy.toFixed(2)} ly · R₁₉₃₆=${r1936} ly · R₁₉₇₁=${rRedCoast} ly`
+      : `Gaia DR3 + Hipparcos · 18,657 stars (≤130 ly) · R₁₉₃₆=${r1936} ly · R₁₉₇₁=${rRedCoast} ly`;
+  } else if (act === "geometry-cosmos") {
+    if (warpMode) {
+      return `Warp Metric (Fuchs et al. 2024) · vₛ=${warpBeta.toFixed(2)}c · ${warpBeta < 1 ? "WEC/NEC satisfied" : "exotic matter (vₛ ≥ c)"}`;
+    }
+    if (gwRipples) {
+      return `GW Quadrupole · h₊ / hₓ · LIGO O4 / LISA 2035`;
+    }
+    const ok = 1 - omegaM - omegaL;
+    return `FLRW+CPL · Ωₘ=${omegaM.toFixed(3)} ΩΛ=${omegaL.toFixed(3)} Ωₖ=${ok.toFixed(3)} · w₀=${w0.toFixed(2)} wₐ=${wa.toFixed(2)}`;
+  } else if (act === "droplet-qcd") {
+    return dropletView === "pasta"
+      ? `QCD r₀≈1.2 fm · ρ₀=0.16 fm⁻³ · NICER PSR J0437`
+      : dropletScenario === "swordholder"
+        ? `Droplet · 3.5 m · T≈0 K · Earth GW-Array Strike`
+        : `Droplet · 3.5 m · T≈0 K · Jupiter Doomsday Orbit`;
+  } else if (act === "photoid-time") {
+    if (photoidMode === "dilation") {
+      const grFactor = Math.sqrt(Math.max(0, 1 - dilationRsRatio));
+      return `GR/SR · √(1−rₛ/r)=${grFactor.toFixed(3)}× · Iₒ=g³Iₑ · EHT M87*/Sgr A*`;
+    }
+    const betaStr = `0.${"9".repeat(Math.max(2, Math.min(8, Math.round(photoidSpeedNines))))}c`;
+    return `SR Photoid · E=(γ−1)mc² · v=${betaStr} · relativistic impact`;
+  } else if (act === "dimensions") {
+    return dimMode === "flatten2d"
+      ? `2D Foil · ${Math.round(flattenProgress * 100)}% · ℝ³→ℝ²`
+      : dimObject === "hopf"
+        ? `Hopf Fibration · S³→S² · SO(4)`
+        : `4D Cross-Section · w=${sliceW.toFixed(2)} · SO(4) / ℝ⁴→ℝ³`;
+  } else if (act === "pocket-universe") {
+    const ledger = evaluatePocketMassLedger(pocketMassWithdrawnPct);
+    return `FLRW Closure · Ωeff=${ledger.effectiveOmegaM.toFixed(3)} · ΔM=${ledger.massWithdrawnPct}% · ${ledger.recollapsePreserved ? "closed" : "open"}`;
+  } else if (act === "redemption-time") {
+    const ccc = evaluateCCCStage(cccProgress);
+    let viewLabel: string;
+    switch (act10View) {
+      case "calabi-yau":
+        viewLabel = `Calabi–Yau α=${calabiYauAlpha.toFixed(2)} rad`;
+        break;
+      case "compactification":
+        viewLabel = "M⁴×CY₆ Lattice";
+        break;
+      case "ccc-aeons":
+        viewLabel = "CCC Aeons";
+        break;
+      default: {
+        const _exhaustive: never = act10View;
+        viewLabel = String(_exhaustive);
+      }
+    }
+    return `Penrose CCC · d=${ccc.effectiveDimensions.toFixed(1)}D · log₁₀S=${ccc.logEntropyS.toFixed(1)} · ${viewLabel}`;
+  }
+  return `AgXToneMapping · c=299,792,458 m/s · G=6.6743×10⁻¹¹`;
+}
+
 export function PhysicsTruthBar() {
   const {
     locale,
@@ -67,6 +214,12 @@ export function PhysicsTruthBar() {
     wa,
     gwRipples,
     warpMode,
+    warpBeta,
+    dropletView,
+    dropletScenario,
+    photoidMode,
+    dilationRsRatio,
+    photoidSpeedNines,
     radioYear,
     landmarks,
     selectedLandmarkId,
@@ -98,6 +251,12 @@ export function PhysicsTruthBar() {
       wa: s.wa,
       gwRipples: s.gwRipples,
       warpMode: s.warpMode,
+      warpBeta: s.warpBeta,
+      dropletView: s.dropletView,
+      dropletScenario: s.dropletScenario,
+      photoidMode: s.photoidMode,
+      dilationRsRatio: s.dilationRsRatio,
+      photoidSpeedNines: s.photoidSpeedNines,
       radioYear: s.radioYear,
       landmarks: s.landmarks,
       selectedLandmarkId: s.selectedLandmarkId,
@@ -125,69 +284,48 @@ export function PhysicsTruthBar() {
 
   if (!truthOverlay) return null;
   const copy = TRUTH_COPY[locale];
-
-  let telemetry = "";
-  if (act === "red-coast") {
-    const { preset, isCanonical } = activePresetInfo;
-    if (isCanonical) {
-      telemetry = `${solarPhysicalScale ? copy.scaleReal : copy.scaleLog} · J2000+${solarYears.toFixed(2)} yr · R_J/R_⊕=11.21`;
-    } else {
-      const star = preset.stars[0];
-      const majorN = preset.planets.filter((p) => p.category === "major").length;
-      telemetry = `${preset.name[locale]} · T_eff=${Math.round(star?.tempK ?? 5772)} K · ${majorN} pl. · AgX`;
-    }
-  } else if (act === "three-suns" || act === "surface-sky") {
-    telemetry = `${integrator.toUpperCase()} · ΔE/E₀=${sim.energyDrift.toExponential(1)} · λ=${sim.lyapunovEst.toFixed(3)} · T_eq=${sim.sky.equilibriumTempK.toFixed(1)} K`;
-  } else if (act === "dark-forest") {
-    const sel = landmarks.find((l) => l.id === selectedLandmarkId);
-    const r1936 = Math.max(0, radioYear - 1936);
-    const rRedCoast = Math.max(0, radioYear - 1971);
-    telemetry = sel
-      ? `Gaia DR3 + Hipparcos (≤130 ly) · ${sel.name[locale]} RA ${sel.ra.toFixed(2)}° Dec ${sel.dec.toFixed(2)}° · ${sel.distLy.toFixed(2)} ly · R₁₉₃₆=${r1936} ly · R₁₉₇₁=${rRedCoast} ly`
-      : `Gaia DR3 + Hipparcos · 18,657 stars (≤130 ly) · R₁₉₃₆=${r1936} ly · R₁₉₇₁=${rRedCoast} ly`;
-  } else if (act === "geometry-cosmos") {
-    if (gwRipples && !warpMode) {
-      telemetry = `GW Quadrupole · h₊ / hₓ · LIGO O4 / LISA 2035`;
-    } else {
-      const ok = 1 - omegaM - omegaL;
-      telemetry = `FLRW+CPL · Ω_m=${omegaM.toFixed(3)} Ω_Λ=${omegaL.toFixed(3)} Ω_k=${ok.toFixed(3)} · w₀=${w0.toFixed(2)} w_a=${wa.toFixed(2)}`;
-    }
-  } else if (act === "droplet-qcd") {
-    telemetry = `QCD r₀≈1.2 fm · ρ₀=0.16 fm⁻³ · NICER PSR J0437`;
-  } else if (act === "photoid-time") {
-    telemetry = `SR/GR · E=(γ-1)mc² · dτ/dt=√(1-r_s/r) · I_obs=g³I_emit`;
-  } else if (act === "dimensions") {
-    telemetry =
-      dimMode === "flatten2d"
-        ? `2D Foil · ${Math.round(flattenProgress * 100)}% · ℝ³→ℝ²`
-        : dimObject === "hopf"
-          ? `Hopf Fibration · S³→S² · SO(4)`
-          : `4D Cross-Section · w=${sliceW.toFixed(2)} · SO(4) / ℝ⁴→ℝ³`;
-  } else if (act === "pocket-universe") {
-    const ledger = evaluatePocketMassLedger(pocketMassWithdrawnPct);
-    telemetry = `FLRW Closure · Ωeff=${ledger.effectiveOmegaM.toFixed(3)} · ΔM=${ledger.massWithdrawnPct}% · ${ledger.recollapsePreserved ? "closed" : "open"}`;
-  } else if (act === "redemption-time") {
-    const ccc = evaluateCCCStage(cccProgress);
-    let viewLabel: string;
-    switch (act10View) {
-      case "calabi-yau":
-        viewLabel = `Calabi–Yau α=${calabiYauAlpha.toFixed(2)} rad`;
-        break;
-      case "compactification":
-        viewLabel = "M⁴×CY₆ Lattice";
-        break;
-      case "ccc-aeons":
-        viewLabel = "CCC Aeons";
-        break;
-      default: {
-        const _exhaustive: never = act10View;
-        viewLabel = String(_exhaustive);
-      }
-    }
-    telemetry = `Penrose CCC · d=${ccc.effectiveDimensions.toFixed(1)}D · log₁₀S=${ccc.logEntropyS.toFixed(1)} · ${viewLabel}`;
-  } else {
-    telemetry = `AgXToneMapping · c=299,792,458 m/s · G=6.6743×10⁻¹¹`;
-  }
+  const { preset, isCanonical } = activePresetInfo;
+  const star = preset.stars[0];
+  const majorN = preset.planets.filter((p) => p.category === "major").length;
+  const sel = landmarks.find((l) => l.id === selectedLandmarkId);
+  const telemetry = formatPhysicsTruthTelemetry({
+    locale,
+    act,
+    solarPhysicalScale,
+    solarYears,
+    presetName: preset.name[locale],
+    starTempK: star?.tempK ?? 5772,
+    majorPlanetCount: majorN,
+    isCanonicalSolar: isCanonical,
+    integrator,
+    energyDrift: sim.energyDrift,
+    lyapunovEst: sim.lyapunovEst,
+    equilibriumTempK: sim.sky.equilibriumTempK,
+    omegaM,
+    omegaL,
+    w0,
+    wa,
+    gwRipples,
+    warpMode,
+    warpBeta,
+    dropletView,
+    dropletScenario,
+    photoidMode,
+    dilationRsRatio,
+    photoidSpeedNines,
+    radioYear,
+    selectedLandmark: sel
+      ? { name: sel.name[locale], ra: sel.ra, dec: sel.dec, distLy: sel.distLy }
+      : null,
+    dimMode,
+    dimObject,
+    sliceW,
+    flattenProgress,
+    pocketMassWithdrawnPct,
+    act10View,
+    cccProgress,
+    calabiYauAlpha,
+  });
 
   return (
     <div

@@ -32,7 +32,6 @@ import {
   evaluatePocketMassLedger,
   formatDeltaOmegaScientific,
   morrisThorneEmbeddingZ,
-  POCKET_ECOSPHERE_MASS_KG,
   type PocketMassLedgerResult,
 } from "../../domain/sagaPhysics";
 import type { ObservatoryState } from "../../state/observatoryStore";
@@ -2330,9 +2329,8 @@ export class PocketUniverseScene implements ISceneController {
       this.ecoWorldPos.y += 0.16;
       const ptEco = ctx.projectToScreen(this.ecoWorldPos);
       if (this.lastMassLocale !== state.locale) {
-        const massUnit = UI_STRINGS[state.locale].units.kg;
         const delta = formatDeltaOmegaScientific(this.cachedLedger.ecosphereDeltaOmega, 2);
-        this.ecoSubtext = `${POCKET_ECOSPHERE_MASS_KG} ${massUnit} · ΔΩ ≈ ${delta}`;
+        this.ecoSubtext = `ΔΩ ≈ ${delta}`;
         this.throatSubtext = `Ωₘ = ${this.cachedLedger.effectiveOmegaM.toFixed(2)}`;
         this.lastMassLocale = state.locale;
       }

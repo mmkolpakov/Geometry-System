@@ -22,6 +22,26 @@ import { CosmologyPlot, GWBenchmarkChart } from "../ScientificPlots";
 
 type GeomMode = "curvature" | "gw" | "warp";
 
+export function getGeometryProbeScaleLabel(
+  probe: GeometryProbeId,
+  locale: "ru" | "en" | "zh-CN",
+  triangleSizeLabel: string,
+): string {
+  if (probe === "triangle") return triangleSizeLabel;
+  if (probe === "circle") {
+    return locale === "ru"
+      ? "Радиус окружности R"
+      : locale === "zh-CN"
+        ? "测地圆半径 R"
+        : "Circle radius R";
+  }
+  return locale === "ru"
+    ? "Удаление прямой d"
+    : locale === "zh-CN"
+      ? "测地线间距 d"
+      : "Geodesic distance d";
+}
+
 export function GeometryControls({ depth }: { depth: DepthLevel }) {
   const {
     locale,
@@ -163,7 +183,7 @@ export function GeometryControls({ depth }: { depth: DepthLevel }) {
             onChange={(v) => patch({ curvatureK: v })}
           />
           <SliderControl
-            label={ui.triangleSizeLabel}
+            label={getGeometryProbeScaleLabel(geometryProbe, locale, ui.triangleSizeLabel)}
             valueText={`${Math.round(triangleScale * 100)}%`}
             tone="cyan"
             min={0.25}
