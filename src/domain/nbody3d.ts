@@ -108,6 +108,7 @@ export function presetSofteningSq(preset: TriplePresetId): number {
 }
 
 // Single-source-of-truth Trisolaris simulation pace (~2.44x calmer than original 0.022 / 0.38)
+import { UI_STRINGS } from "../content/uiStrings";
 export const TRISOLARIS_STEP_DT = 0.009;
 export const TRISOLARIS_STEP_INTERVAL_MS = 24;
 export const TRISOLARIS_UNITS_PER_SEC =
@@ -136,30 +137,22 @@ export function formatEarthDuration(days: number, locale: "ru" | "en" | "zh-CN")
   if (safeDays >= 365.25) {
     const yrs = safeDays / 365.25;
     const text = yrs >= 10 ? yrs.toFixed(1) : yrs.toFixed(2);
-    return locale === "ru" ? `${text} г.` : locale === "zh-CN" ? `${text} 年` : `${text} yr`;
+    return `${text} ${UI_STRINGS[locale].archAudit.yearSuffix}`;
   }
   const text = safeDays >= 10 ? Math.round(safeDays).toString() : safeDays.toFixed(1);
-  return locale === "ru" ? `${text} дн.` : locale === "zh-CN" ? `${text} 天` : `${text} d`;
+  return `${text} ${UI_STRINGS[locale].archAudit.daySuffix}`;
 }
 
 export function formatEarthRate(daysPerSec: number, locale: "ru" | "en" | "zh-CN"): string {
   const safe = Math.max(0, Number.isFinite(daysPerSec) ? daysPerSec : 0);
-  const perSec = locale === "ru" ? "1 с ≈" : locale === "zh-CN" ? "1秒 ≈" : "1 s ≈";
+  const perSec = UI_STRINGS[locale].archAudit.perSecond;
   if (safe >= 365.25) {
     const yrs = safe / 365.25;
     const text = yrs >= 10 ? yrs.toFixed(1) : yrs.toFixed(2);
-    return locale === "ru"
-      ? `${perSec} ${text} г.`
-      : locale === "zh-CN"
-        ? `${perSec} ${text}年`
-        : `${perSec} ${text} yr`;
+    return `${perSec} ${text}${locale === "zh-CN" ? UI_STRINGS[locale].archAudit.yearSuffix : ` ${UI_STRINGS[locale].archAudit.yearSuffix}`}`;
   }
   const text = safe >= 10 ? Math.round(safe).toString() : safe.toFixed(1);
-  return locale === "ru"
-    ? `${perSec} ${text} дн.`
-    : locale === "zh-CN"
-      ? `${perSec} ${text}天`
-      : `${perSec} ${text} d`;
+  return `${perSec} ${text}${locale === "zh-CN" ? UI_STRINGS[locale].archAudit.daySuffix : ` ${UI_STRINGS[locale].archAudit.daySuffix}`}`;
 }
 
 // Reusable scratch buffers for zero-allocation integration in worker & ensemble loops

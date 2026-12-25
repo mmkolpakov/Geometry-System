@@ -442,4 +442,5 @@ export interface UIStringsSchema {
     eco: string;
   };
   fpsMeterLabel: string;
+  archAudit: Record<string, string>;
 }

@@ -482,7 +482,7 @@ export const GaiaHRDiagram = memo(function GaiaHRDiagram({
           fontSize="7"
           className="font-mono-tabular"
         >
-          {locale === "ru" ? "тускл." : locale === "zh-CN" ? "暗弱" : "faint"}
+          {UI_STRINGS[locale].archAudit.scientificFaint}
         </text>
         {starCircles}
         <circle

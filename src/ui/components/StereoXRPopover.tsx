@@ -210,7 +210,7 @@ export function StereoXRPopover({
                 <div className="flex items-center justify-between text-ink-secondary">
                   <span>{s.ipdLabel}</span>
                   <span className="font-mono-tabular text-cyan">
-                    {stereoIpdMm} {locale === "ru" ? "мм" : locale === "zh-CN" ? "毫米" : "mm"}
+                    {stereoIpdMm} {UI_STRINGS[locale].archAudit.stereoMm}
                   </span>
                 </div>
                 <input

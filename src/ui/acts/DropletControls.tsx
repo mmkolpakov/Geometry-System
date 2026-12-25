@@ -150,7 +150,7 @@ export function DropletControls({
             <div className="flex items-center justify-between gap-2">
               <span className="font-medium text-amber">{ui.pastaPhases[pasta.phase]}</span>
               <span className="font-mono-tabular text-[10px] text-ink-muted">
-                ~40 {locale === "ru" ? "фм" : locale === "zh-CN" ? "飞米" : "fm"}
+                ~40 {ui.archAudit.dropletFm}
               </span>
             </div>
             <div className="flex flex-wrap gap-1 text-[10px] font-mono-tabular text-ink-muted">
@@ -184,11 +184,7 @@ export function DropletControls({
                 </div>
               )}
               <div className="text-[11px] leading-snug text-ink-muted">
-                {locale === "ru"
-                  ? "Ядерная паста — реальная астрофизическая материя коры нейтронных звёзд (10⁻¹⁵ м), тогда как оболочка Капли в книге — фантастический макроскопический аналог."
-                  : locale === "zh-CN"
-                    ? "核面食是真实中子星壳层的致密核物质（飞米尺度），而小说中的“水滴”是宏观强相互作用科幻材质。"
-                    : "Nuclear pasta is real neutron-star crust matter (~10⁻¹⁵ m), whereas the Trisolaran Droplet hull is sci-fi strong-interaction matter."}
+                {ui.archAudit.dropletDescription}
               </div>
             </div>
           </AdvancedDetails>

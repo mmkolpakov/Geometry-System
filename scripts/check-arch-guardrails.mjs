@@ -2,7 +2,7 @@ import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { basename, sep } from "node:path";
 
 const BASELINE_WAVE_TESTS = 73;
-const BASELINE_INLINE_LOCALE_RU = 78;
+const BASELINE_INLINE_LOCALE_RU = 0;
 const read = path => readFileSync(path, "utf8");
 const files = readdirSync("src", { recursive: true, withFileTypes: true })
   .filter(entry => entry.isFile())

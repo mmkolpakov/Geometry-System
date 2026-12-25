@@ -235,12 +235,12 @@ export function PhotoidControls({
             <div className="flex flex-wrap items-center justify-between gap-2">
               <span className="text-ink-secondary">{ui.timeDilationTitle}</span>
               <span className="font-mono-tabular font-semibold text-cyan-bright">
-                {locale === "ru" ? "ОТО" : "GR"} {Math.sqrt(Math.max(0, 1 - dilationRsRatio)).toFixed(3)}×
+                {ui.archAudit.photoGr} {Math.sqrt(Math.max(0, 1 - dilationRsRatio)).toFixed(3)}×
               </span>
             </div>
             <div className="flex flex-wrap justify-between gap-x-2 gap-y-0.5 font-mono-tabular text-[11px] text-ink-muted">
               <span>
-                dτ/dt ({locale === "ru" ? "ОТО × СТО" : "GR × SR"}) ={" "}
+                dτ/dt ({ui.archAudit.photoGrSr}) ={" "}
                 <strong className="text-cyan">{dil.properTimeRate.toExponential(2)}</strong>
               </span>
               <span className="text-amber">
@@ -253,7 +253,7 @@ export function PhotoidControls({
             </div>
             <div className="flex flex-wrap justify-between gap-x-2 gap-y-0.5 font-mono-tabular text-[11px] text-ink-muted">
               <span>
-                {locale === "ru" ? "СТО" : "SR"} √(1 − β²) ={" "}
+                {ui.archAudit.photoSr} √(1 − β²) ={" "}
                 <strong className="text-ink-secondary">
                   {Math.sqrt(
                     Math.max(

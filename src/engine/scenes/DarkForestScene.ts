@@ -676,8 +676,8 @@ export class DarkForestScene implements ISceneController {
       this.tmpPos.set(lm.position[0] + xOff, lm.position[1] + 1.15, lm.position[2]);
       const scr = ctx.projectToScreen(this.tmpPos);
       const labelText =
-        lm.id === "alpha-cen-a" && state.locale === "ru"
-          ? "Альфа Центавра A"
+        lm.id === "alpha-cen-a"
+          ? UI_STRINGS[state.locale].archAudit.alphaCenA
           : lm.name[state.locale];
       labelsOut.push({
         id: `lm-${lm.id}`,

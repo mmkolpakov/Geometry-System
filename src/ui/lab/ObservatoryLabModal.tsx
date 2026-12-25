@@ -15,6 +15,7 @@ import {
 } from "lucide-react";
 import { useMemo, useRef, useState } from "react";
 import { useShallow } from "zustand/react/shallow";
+import { UI_STRINGS } from "../../content/uiStrings";
 import { CANON_VERDICT_LABELS, CANON_VS_REALITY } from "../../content/canonVsReality";
 import {
   BUILTIN_CLASSROOM_MISSIONS,
@@ -41,9 +42,8 @@ import { StarShareTab } from "./StarShareTab";
 
 /** Localized ON/OFF toggle label for Lab modal switches. */
 export function formatLabToggleLabel(active: boolean, locale: Locale): string {
-  if (locale === "ru") return active ? "ВКЛ" : "ВЫКЛ";
-  if (locale === "zh-CN") return active ? "开启" : "关闭";
-  return active ? "ON" : "OFF";
+  const arch = UI_STRINGS[locale].archAudit;
+  return active ? arch.labOn : arch.labOff;
 }
 
 const LAB_COPY: Record<
@@ -674,7 +674,7 @@ function LabMissionsTab({
                 </div>
                 <div className="text-[11px] text-ink-muted">
                   {mission.audience} · {mission.durationMin}{" "}
-                  {fullState.locale === "ru" ? "мин" : fullState.locale === "zh-CN" ? "分钟" : "min"}
+                  {UI_STRINGS[fullState.locale].archAudit.minutes}
                 </div>
               </div>
               <span className="rounded-lg border border-amber/35 bg-amber/10 px-2 py-0.5 font-mono-tabular text-[11px] text-amber-bright">

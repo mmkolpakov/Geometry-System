@@ -29,17 +29,9 @@ export function getGeometryProbeScaleLabel(
 ): string {
   if (probe === "triangle") return triangleSizeLabel;
   if (probe === "circle") {
-    return locale === "ru"
-      ? "Радиус окружности R"
-      : locale === "zh-CN"
-        ? "测地圆半径 R"
-        : "Circle radius R";
+    return UI_STRINGS[locale].archAudit.geomCircle;
   }
-  return locale === "ru"
-    ? "Удаление прямой d"
-    : locale === "zh-CN"
-      ? "测地线间距 d"
-      : "Geodesic distance d";
+  return UI_STRINGS[locale].archAudit.geomDistance;
 }
 
 export function GeometryControls({ depth }: { depth: DepthLevel }) {
@@ -242,11 +234,7 @@ export function GeometryControls({ depth }: { depth: DepthLevel }) {
             <span>LIGO O4 · LISA 2035</span>
           </div>
           <p className="text-[11px] leading-relaxed text-ink-secondary">
-            {locale === "ru"
-              ? "Двойная система чёрных дыр излучает квадрупольную рябь пространства-времени (h₊ / hₓ), унося орбитальную энергию."
-              : locale === "zh-CN"
-                ? "双黑洞绕转辐射四极时空涟漪（h₊ / hₓ），持续带走轨道能量并令两体旋进并合。"
-                : "An inspiraling binary black hole radiates quadrupole spacetime ripples (h₊ / hₓ), carrying away orbital energy."}
+            {ui.archAudit.geomGw}
           </p>
         </div>
       )}

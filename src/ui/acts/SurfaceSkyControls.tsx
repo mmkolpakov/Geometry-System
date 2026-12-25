@@ -30,7 +30,7 @@ function SurfaceSkyHeaderReadout() {
   const clockHH = String(Math.floor(totalMins / 60) % 24).padStart(2, "0");
   const clockMM = String(totalMins % 60).padStart(2, "0");
   const trisolaranDays = sky.elapsedRotations.toFixed(1);
-  const solUnit = locale === "ru" ? "сут." : locale === "zh-CN" ? "日" : "sol";
+  const solUnit = ui.archAudit.solUnit;
   const renderedAlt = (rawDeg: number) =>
     Math.max(-85, Math.min(85, rawDeg + surfaceSkyAltOffsetDeg));
   const visibleSunsCount = sky.stars.filter((s) => renderedAlt(s.altitudeDeg) > 0).length;
@@ -58,7 +58,7 @@ function SurfaceSkyHeaderReadout() {
       <div className="obs-card grid grid-cols-3 gap-1.5 rounded-xl p-2 font-mono-tabular text-[11px]">
         <div className="flex flex-col justify-between">
           <div className="text-[10px] leading-tight text-ink-muted">
-            {locale === "ru" ? "Сутки планеты" : locale === "zh-CN" ? "行星地方时" : "Local Solar"}
+            {ui.archAudit.surfaceSolar}
           </div>
           <div className="mt-0.5 text-sm font-semibold text-amber-bright">
             {clockHH}:{clockMM}
@@ -66,7 +66,7 @@ function SurfaceSkyHeaderReadout() {
         </div>
         <div className="flex flex-col justify-between">
           <div className="text-[10px] leading-tight text-ink-muted">
-            {locale === "ru" ? "Обороты" : locale === "zh-CN" ? "自转日数" : "Rotation"}
+            {ui.archAudit.surfaceRotation}
           </div>
           <div className="mt-0.5 text-sm font-semibold text-cyan-bright">
             {trisolaranDays} {solUnit}
@@ -74,7 +74,7 @@ function SurfaceSkyHeaderReadout() {
         </div>
         <div className="flex flex-col justify-between">
           <div className="text-[10px] leading-tight text-ink-muted">
-            {locale === "ru" ? "Над горизонтом" : locale === "zh-CN" ? "地平线上" : "Suns Visible"}
+            {ui.archAudit.surfaceSuns}
           </div>
           <div className="mt-0.5 text-sm font-semibold text-ink-primary">
             {visibleSunsCount} / 3
@@ -95,8 +95,9 @@ function SurfaceSkySpeedSummary({
   const { locale, simTime } = useObservatoryStore(
     useShallow((s) => ({ locale: s.locale, simTime: s.sim.time })),
   );
-  const solUnit = locale === "ru" ? "сут." : locale === "zh-CN" ? "日" : "sol";
-  const secUnit = locale === "ru" ? "с" : locale === "zh-CN" ? "秒" : "s";
+  const ui = UI_STRINGS[locale];
+  const solUnit = ui.archAudit.solUnit;
+  const secUnit = ui.archAudit.secUnit;
   const daySec = Math.round(TRISOLARIS_BASE_DAY_SEC / Math.max(0.05, tripleSpeed));
   const orbitalElapsed = formatEarthDuration(
     simTime * presetDaysPerSimUnit(triplePreset),

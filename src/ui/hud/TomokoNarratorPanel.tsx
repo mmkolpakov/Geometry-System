@@ -54,8 +54,7 @@ export function TomokoNarratorPanel() {
 
   const ui = UI_STRINGS[locale];
   const tomokoUi = TOMOKO_UI[locale];
-  const consoleLabel =
-    locale === "ru" ? "Пульт" : locale === "zh-CN" ? "控制台" : "Console";
+  const consoleLabel = UI_STRINGS[locale].archAudit.console;
   const currentAct =
     OBSERVATORY_ACTS.find((a) => a.id === act) ?? OBSERVATORY_ACTS[0];
   const guide = TOMOKO_ACT_GUIDES[currentAct.id];
@@ -158,11 +157,7 @@ export function TomokoNarratorPanel() {
           </div>
           <p className="text-[12.5px] leading-snug text-ink-secondary">
             {currentAct.id === "red-coast"
-              ? locale === "ru"
-                ? `Рассказчица, глава ${currentAct.index}`
-                : locale === "zh-CN"
-                  ? `讲述者 · 第 ${currentAct.index} 章`
-                  : `Narrator, Chapter ${currentAct.index}`
+              ? `${UI_STRINGS[locale].archAudit.tomokoNarrator} ${currentAct.index}${locale === "zh-CN" ? UI_STRINGS[locale].archAudit.chapterSuffix : ""}`
               : tomokoUi.subtitle}
           </p>
 

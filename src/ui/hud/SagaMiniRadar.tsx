@@ -1,4 +1,5 @@
 import { OBSERVATORY_ACTS } from "../../content/acts";
+import { UI_STRINGS } from "../../content/uiStrings";
 import { buildSmoothSpiralPath, SAGA_SPATIAL_NODES } from "../../content/sagaAtlasData";
 import { useObservatoryStore } from "../../state/observatoryStore";
 
@@ -18,14 +19,9 @@ export function SagaMiniRadar() {
     OBSERVATORY_ACTS.find((a) => a.id === act) ?? OBSERVATORY_ACTS[0];
   const trajectoryPath = buildSmoothSpiralPath(SAGA_SPATIAL_NODES);
 
-  const label =
-    locale === "ru" ? "Атлас" : locale === "zh-CN" ? "图谱" : "Atlas";
-  const ariaLabel =
-    locale === "ru"
-      ? `Мини-карта саги · ${currentAct.index} ${currentAct.shortNav.ru} (открыть Атлас, M)`
-      : locale === "zh-CN"
-        ? `星历微缩图 · ${currentAct.index} ${currentAct.shortNav["zh-CN"]}（打开图谱，M）`
-        : `Saga spatial minimap · ${currentAct.index} ${currentAct.shortNav.en} (open Atlas, M)`;
+  const ui = UI_STRINGS[locale];
+  const label = locale === "zh-CN" ? "图谱" : locale === "en" ? "Atlas" : "Атлас";
+  const ariaLabel = `${label} · ${currentAct.index} ${currentAct.shortNav[locale]} (${ui.sagaMap}, M)`;
 
   return (
     <button

@@ -1,4 +1,5 @@
 import type { LText, CitationRef, ObservatoryActSpec } from "./types";
+import { ACT_MANIFEST } from "./acts.manifest";
 import {
   DROPLET_QCD_ACT,
   PHOTOID_TIME_ACT,
@@ -582,15 +583,26 @@ const CORE_ACTS: Record<
   },
 };
 
+const ACT_SPEC_BY_ID = {
+  "red-coast": CORE_ACTS["red-coast"],
+  "three-suns": CORE_ACTS["three-suns"],
+  "surface-sky": CORE_ACTS["surface-sky"],
+  "droplet-qcd": DROPLET_QCD_ACT,
+  "dark-forest": CORE_ACTS["dark-forest"],
+  "photoid-time": PHOTOID_TIME_ACT,
+  "geometry-cosmos": CORE_ACTS["geometry-cosmos"],
+  dimensions: CORE_ACTS.dimensions,
+  "pocket-universe": POCKET_UNIVERSE_ACT,
+  "redemption-time": REDEMPTION_TIME_ACT,
+} as const;
+
 export const OBSERVATORY_ACTS: readonly ObservatoryActSpec[] = [
-  CORE_ACTS["red-coast"],
-  CORE_ACTS["three-suns"],
-  CORE_ACTS["surface-sky"],
-  DROPLET_QCD_ACT,
-  CORE_ACTS["dark-forest"],
-  PHOTOID_TIME_ACT,
-  CORE_ACTS["geometry-cosmos"],
-  CORE_ACTS.dimensions,
-  POCKET_UNIVERSE_ACT,
-  REDEMPTION_TIME_ACT,
+  ...ACT_MANIFEST.map(({ id }) => ACT_SPEC_BY_ID[id]),
 ];
+
+if (
+  OBSERVATORY_ACTS.length !== ACT_MANIFEST.length ||
+  OBSERVATORY_ACTS.some((act, index) => act.id !== ACT_MANIFEST[index].id || act.index !== ACT_MANIFEST[index].index)
+) {
+  throw new Error("OBSERVATORY_ACTS must match ACT_MANIFEST order and IDs");
+}

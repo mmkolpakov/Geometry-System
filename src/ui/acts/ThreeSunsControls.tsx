@@ -66,14 +66,15 @@ function ThreeSunsElapsedCard({
   const { locale, simTime } = useObservatoryStore(
     useShallow((s) => ({ locale: s.locale, simTime: s.sim.time })),
   );
+  const ui = UI_STRINGS[locale];
   const daysPerUnit = presetDaysPerSimUnit(triplePreset);
   const daysPerSec = TRISOLARIS_UNITS_PER_SEC * tripleSpeed * daysPerUnit;
   const elapsedLabel =
-    locale === "ru" ? "Время орбит" : locale === "zh-CN" ? "轨道时间" : "Orbital time";
+    ui.archAudit.threeElapsed;
   const paceLabel =
-    locale === "ru" ? "Темп" : locale === "zh-CN" ? "时间比例" : "Time scale";
+    ui.archAudit.threePace;
   const pauseLabel =
-    locale === "ru" ? "Пауза" : locale === "zh-CN" ? "已暂停" : "Paused";
+    ui.archAudit.threePaused;
 
   return (
     <div className="obs-card grid grid-cols-2 gap-1.5 rounded-xl px-2.5 py-1.5 font-mono-tabular text-[11px]">

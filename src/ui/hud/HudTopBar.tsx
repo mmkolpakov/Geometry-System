@@ -37,9 +37,9 @@ export function HudTopBar({ onEnterXR, onExitXR, onToggleGyro }: StereoXRPopover
     OBSERVATORY_ACTS.find((a) => a.id === act) ?? OBSERVATORY_ACTS[0];
 
   const tocLabel =
-    locale === "ru" ? "Оглавление" : locale === "zh-CN" ? "目录" : "Chapters";
+    ui.archAudit.toc;
   const labLabel =
-    locale === "ru" ? "Лаборатория" : locale === "zh-CN" ? "实验室" : "Lab";
+    ui.archAudit.lab;
   const mobileBrand = locale === "zh-CN" ? "星历" : ui.brand;
 
   return (

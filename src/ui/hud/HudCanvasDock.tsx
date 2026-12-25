@@ -5,34 +5,8 @@ import { useBrowserFullscreen } from "../../hooks/useBrowserFullscreen";
 import { useObservatoryStore } from "../../state/observatoryStore";
 
 export function getCanvasDockLabels(locale: "ru" | "en" | "zh-CN") {
-  if (locale === "ru") {
-    return {
-      pause: "Пауза",
-      play: "Пуск",
-      reset: "Сброс",
-      truth: "Наука",
-      clean: "Чисто",
-      fullscreen: "Экран",
-    };
-  }
-  if (locale === "zh-CN") {
-    return {
-      pause: "暂停",
-      play: "播放",
-      reset: "重置",
-      truth: "科学",
-      clean: "纯净",
-      fullscreen: "全屏",
-    };
-  }
-  return {
-    pause: "Pause",
-    play: "Play",
-    reset: "Reset",
-    truth: "Truth",
-    clean: "Clean",
-    fullscreen: "Full",
-  };
+  const strings = UI_STRINGS[locale].archAudit;
+  return { pause: strings.canvasPause, play: strings.canvasPlay, reset: strings.canvasReset, truth: strings.canvasTruth, clean: strings.canvasClean, fullscreen: strings.canvasFullscreen };
 }
 
 export function HudCanvasDock() {
@@ -73,6 +47,7 @@ export function HudCanvasDock() {
   );
 
   const ui = UI_STRINGS[locale];
+  const strings = ui.archAudit;
   const labels = getCanvasDockLabels(locale);
   const { supported: fullscreenSupported, isFullscreen, toggleFullscreen } =
     useBrowserFullscreen();
@@ -159,14 +134,10 @@ export function HudCanvasDock() {
         aria-pressed={truthOverlay}
         onClick={toggleTruthOverlay}
         title={
-          locale === "ru"
-            ? "Режим «Наука» (без bloom + физические константы)"
-            : locale === "zh-CN"
-              ? "科学模式（关闭辉光 + 物理参数）"
-              : "Science Truth Overlay (bloom off + live telemetry)"
+          strings.scienceTitle
         }
         aria-label={
-          locale === "ru" ? "Режим Наука" : locale === "zh-CN" ? "科学模式" : "Science mode"
+          strings.scienceAria
         }
         className={`obs-touch-target inline-flex items-center gap-1 rounded-lg px-2 py-1.5 text-[12px] transition hover:bg-white/10 ${
           truthOverlay

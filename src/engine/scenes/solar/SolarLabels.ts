@@ -46,7 +46,7 @@ export function emitSolarLabels(
   // Quiet Story mode (collapsed Console) keeps only major planets, light wave, and any explicitly selected body
   const quietLanding = state.hudCollapsed;
   const formatDecimal = (value: number) =>
-    state.locale === "ru" ? value.toFixed(1).replace(".", ",") : value.toFixed(1);
+    value.toFixed(1).replace(".", UI_STRINGS[state.locale].archAudit.decimalSeparator);
   const avoidLabelCollision = (x: number, y: number, visible: boolean) => {
     let labelY = y;
     if (visible) {

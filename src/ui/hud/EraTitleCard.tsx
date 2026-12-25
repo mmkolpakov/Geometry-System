@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { useShallow } from "zustand/react/shallow";
 import { OBSERVATORY_ACTS } from "../../content/acts";
 import { CANON_MANIFEST } from "../../content/canonManifest";
+import { UI_STRINGS } from "../../content/uiStrings";
 import { useObservatoryStore } from "../../state/observatoryStore";
 
 /**
@@ -98,7 +99,7 @@ export function EraTitleCard() {
           className="text-3xl tracking-[-0.025em] text-ink-primary sm:text-5xl"
           style={{ fontVariationSettings: '"wght" 565' }}
         >
-          {`${locale === "ru" ? "Глава" : locale === "zh-CN" ? "第" : "Chapter"} ${currentAct.index}${locale === "zh-CN" ? "章" : ""} — ${currentAct.title[locale]}`}
+          {`${UI_STRINGS[locale].archAudit.chapter} ${currentAct.index}${UI_STRINGS[locale].archAudit.chapterSuffix} — ${currentAct.title[locale]}`}
         </h2>
         <p className="mt-3 max-w-[54ch] text-sm leading-relaxed text-[#dde2e7] sm:text-base">
           {manifest.titleCardSub[locale]}

@@ -67,11 +67,10 @@ export function HudInspector({
 
   const ui = UI_STRINGS[locale];
   const tomokoUi = TOMOKO_UI[locale];
-  const consoleLabel =
-    locale === "ru" ? "Пульт" : locale === "zh-CN" ? "控制台" : "Console";
-  const collapseLabel =
-    locale === "ru" ? "Свернуть" : locale === "zh-CN" ? "收起" : "Close";
-  const replayLabel = locale === "ru" ? "Повтор" : locale === "zh-CN" ? "重播" : "Replay";
+  const arch = ui.archAudit;
+  const consoleLabel = arch.console;
+  const collapseLabel = arch.collapse;
+  const replayLabel = arch.replay;
   const currentAct =
     OBSERVATORY_ACTS.find((a) => a.id === act) ?? OBSERVATORY_ACTS[0];
   const activePreset = useMemo(

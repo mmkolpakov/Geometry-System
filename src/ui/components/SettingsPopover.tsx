@@ -55,7 +55,7 @@ export function SettingsPopover() {
   const triggerRef = useRef<HTMLButtonElement | null>(null);
   const ui = UI_STRINGS[locale];
   const labLabel =
-    locale === "ru" ? "Лаборатория" : locale === "zh-CN" ? "实验室" : "Lab";
+    ui.archAudit.lab;
 
   useEffect(() => {
     if (!open) return;

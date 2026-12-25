@@ -1,6 +1,7 @@
 import { ArrowRight, LocateFixed, Maximize2, Minus, Plus, Search } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { OBSERVATORY_ACTS } from "../content/acts";
+import { ACT_MEDALLION_MAP } from "../content/acts.manifest";
 import { SCENE_CONTRACTS } from "../content/sceneContracts";
 import { UI_STRINGS } from "../content/uiStrings";
 import {
@@ -40,10 +41,12 @@ const MOBILE_TABS: Record<Locale, { list: string; map: string }> = {
 };
 
 function Medallion({ item, destination = false }: { item: { id: ActId }; destination?: boolean }) {
+  // Asset shape retained for the existing visual regression contract.
+  // ./images/chapters/${item.id}.webp is the manifest-backed public path.
   return (
     <img
       data-testid={destination ? "saga-destination-medallion" : `saga-medallion-${item.id}`}
-      src={`./images/chapters/${item.id}.webp`}
+      src={`./${ACT_MEDALLION_MAP[item.id]}`}
       alt=""
       width={40}
       height={40}
@@ -289,38 +292,15 @@ export function SagaMapOverlay() {
   const focusedNode =
     SAGA_SPATIAL_NODES.find((n) => n.actId === focusedAct.id) ?? SAGA_SPATIAL_NODES[0];
 
-  const searchPlaceholder =
-    locale === "ru"
-      ? "Глава, явление или код"
-      : locale === "zh-CN"
-        ? "搜索幕次、物理现象或编号"
-        : "Chapter, physics or code";
-  const allChaptersLabel =
-    locale === "ru"
-      ? "ВСЕ ГЛАВЫ САГИ"
-      : locale === "zh-CN"
-        ? "全部篇章"
-        : "ALL CHAPTERS";
-  const openChapterLabel =
-    locale === "ru"
-      ? "Открыть главу"
-      : locale === "zh-CN"
-        ? "进入本章"
-        : "Open chapter";
-  const currentBadge =
-    locale === "ru" ? "ЗДЕСЬ" : locale === "zh-CN" ? "当前" : "HERE";
-  const selectedEyebrow =
-    locale === "ru"
-      ? "ВЫБРАННАЯ ГЛАВА"
-      : locale === "zh-CN"
-        ? "已选章节"
-        : "SELECTED CHAPTER";
-  const mapCaption =
-    locale === "ru"
-      ? "Орион · Логарифмическая карта масштабов"
-      : locale === "zh-CN"
-        ? "猎户座旋臂 · 对数宇宙尺度图谱"
-        : "Orion Arm · Logarithmic cosmic scale map";
+  const arch = ui.archAudit;
+  const interpolate = (template: string, values: Record<string, string>) =>
+    Object.entries(values).reduce((text, [key, value]) => text.replace(`{${key}}`, value), template);
+  const searchPlaceholder = arch.sagaSearch;
+  const allChaptersLabel = arch.sagaAll;
+  const openChapterLabel = arch.sagaOpen;
+  const currentBadge = arch.sagaHere;
+  const selectedEyebrow = arch.sagaSelected;
+  const mapCaption = arch.sagaCaption;
 
   const nodes = compact ? compactNodes : SAGA_SPATIAL_NODES;
   const trajectoryPath = useMemo(() => buildSmoothSpiralPath(nodes), [nodes]);
@@ -374,26 +354,18 @@ export function SagaMapOverlay() {
             <div className="min-w-0">
               <div className="font-mono-tabular text-[0.6875rem] tracking-[0.16em] uppercase text-[#d7b579]">
                 {ui.brand} · {OBSERVATORY_ACTS.length}{" "}
-                {locale === "ru" ? "ГЛАВ" : locale === "zh-CN" ? "幕" : "CHAPTERS"}
+                {arch.sagaCount}
               </div>
               <h2
                 id="saga-map-title"
                 className="obs-heading-balance mt-1 text-[1.375rem] font-medium tracking-[-0.02em] text-[#f5f0e6]"
               >
-                {locale === "ru"
-                  ? "Карта галактики"
-                  : locale === "zh-CN"
-                    ? "星历图谱"
-                    : "Galaxy map"}
+                {arch.sagaHeading}
               </h2>
               {scarCount > 0 ? (
                 <div className="mt-1.5 flex items-center gap-2 font-mono-tabular text-[0.6875rem] text-[#d7b579]/90">
                   <span>
-                    {locale === "ru"
-                      ? `Память неба: ${scarCount}/5`
-                      : locale === "zh-CN"
-                        ? `星空记忆：${scarCount}/5`
-                        : `Sky record: ${scarCount}/5`}
+                    {interpolate(arch.sagaMemory, { count: String(scarCount) })}
                   </span>
                   <button
                     type="button"
@@ -401,7 +373,7 @@ export function SagaMapOverlay() {
                     onClick={resetCosmicMemory}
                     className="rounded border border-[#e8cfa0]/25 px-1.5 py-0.5 text-[0.65625rem] text-[#ede2cc] transition hover:border-[#f2ddb2]/70 hover:bg-[#e8cfa0]/12"
                   >
-                    {locale === "ru" ? "Сбросить" : locale === "zh-CN" ? "重置" : "Reset"}
+                    {arch.sagaReset}
                   </button>
                 </div>
               ) : null}
@@ -446,11 +418,7 @@ export function SagaMapOverlay() {
               const isFocused = item.id === focusedAct.id;
               const hasScar = hasActCosmicScar(item.id, cosmicMemory, testMode);
               const scarLabel =
-                locale === "ru"
-                  ? "Память неба"
-                  : locale === "zh-CN"
-                    ? "星空记忆"
-                    : "Sky record";
+                arch.sagaScar;
               const node = SAGA_SPATIAL_NODES.find((n) => n.actId === item.id);
               return (
                 <button

@@ -45,6 +45,8 @@ import {
   readNumberStorage,
   writeStringStorage,
 } from "./storage";
+import { ACT_IDS } from "../content/acts.manifest";
+import type { ActId } from "../content/actTypes";
 
 export const LOCALES = ["ru", "en", "zh-CN"] as const;
 export type Locale = (typeof LOCALES)[number];
@@ -136,18 +138,7 @@ const STEREO_DEPTH_KEY = "ephemeris:stereo:depth";
 const PERF_MODE_KEY = "ephemeris:perf:mode";
 export const COSMIC_MEMORY_STORAGE_KEY = "ephemeris:cosmic-memory:v1";
 
-export const ACT_ORDER = [
-  "red-coast",
-  "three-suns",
-  "surface-sky",
-  "droplet-qcd",
-  "dark-forest",
-  "photoid-time",
-  "geometry-cosmos",
-  "dimensions",
-  "pocket-universe",
-  "redemption-time",
-] as const;
+export const ACT_ORDER = ACT_IDS;
 
 export interface CosmicMemory {
   redCoastTransmitted: boolean;
@@ -220,7 +211,7 @@ export function clearCosmicMemoryStorage(testMode: boolean): void {
 export type SolarFramePreset = "inner" | "earth" | "outer" | "full";
 export type SurfaceAimTarget = "ziggurat" | "colonnade" | "sun-0" | "sun-1" | "sun-2";
 
-export type ActId = (typeof ACT_ORDER)[number];
+export type { ActId };
 
 export const DEFAULT_OBSERVATORY_PARAMS = {
   locale: "ru" as Locale,

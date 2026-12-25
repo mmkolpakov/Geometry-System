@@ -8,6 +8,7 @@ import {
   isCanonicalSolarSystem,
 } from "../../content/directorPresets";
 import { TOMOKO_ACT_GUIDES, TOMOKO_UI } from "../../content/tomokoGuide";
+import { UI_STRINGS } from "../../content/uiStrings";
 import { getStarSystemPreset } from "../../data/starSystems";
 import { ASTRO } from "../../domain/constants";
 import { solarYearsToJulianDate } from "../../domain/epochLifecycle";
@@ -89,6 +90,7 @@ export function QuietStoryOverlay({
       stepAct: s.stepAct,
     })),
   );
+  const ui = UI_STRINGS[locale];
   const liveConsequence = useSyncExternalStore(
     subscribeLiveConsequence,
     getLiveConsequence,
@@ -158,7 +160,7 @@ export function QuietStoryOverlay({
     });
   };
 
-  const replayLabel = locale === "ru" ? "Повтор" : locale === "zh-CN" ? "重播" : "Replay";
+  const replayLabel = ui.archAudit.replay;
 
   const handleReplay = () => {
     triggerActPhenomenon(currentAct.id, {
@@ -189,7 +191,7 @@ export function QuietStoryOverlay({
   const nextActIdx = (ACT_ORDER.indexOf(currentAct.id) + 1) % ACT_ORDER.length;
   const nextActNum = String(nextActIdx + 1).padStart(2, "0");
   const consoleLabel =
-    locale === "ru" ? "Пульт" : locale === "zh-CN" ? "控制台" : "Console";
+    ui.archAudit.console;
 
   if (!isDone) {
     return (
@@ -346,11 +348,7 @@ export function QuietStoryOverlay({
             : manifest.postFormula[locale];
           const exoPlanetCount = activeStarSystemPreset.planets.length;
           const fallbackSubline = isExoAct1
-            ? locale === "ru"
-              ? `${exoPlanetCount} тел в пресете · ${activeStarSystemPreset.epoch}`
-              : locale === "zh-CN"
-                ? `预设含 ${exoPlanetCount} 颗天体 · ${activeStarSystemPreset.epoch}`
-                : `${exoPlanetCount} catalogued bodies · ${activeStarSystemPreset.epoch}`
+            ? ui.archAudit.exoBodies.replace("{count}", String(exoPlanetCount)).replace("{epoch}", activeStarSystemPreset.epoch)
             : manifest.postSub[locale];
           return (
             <div
@@ -376,12 +374,12 @@ export function QuietStoryOverlay({
               type="button"
               data-testid="director-camera-preset-button"
               onClick={handleCycleCamera}
-              title={`${locale === "ru" ? "Ракурс: " : locale === "zh-CN" ? "机位: " : "View: "}${activePreset.label[locale]}`}
+              title={`${ui.archAudit.viewPrefix}${activePreset.label[locale]}`}
               className="obs-btn-ghost min-h-[40px] sm:min-h-[36px] min-w-0 max-w-full overflow-hidden px-2 py-1.5 text-left text-[11.5px] leading-tight sm:px-3 sm:py-2 sm:text-[12px] sm:leading-snug"
             >
               <span className="min-w-0 truncate leading-tight sm:whitespace-normal sm:break-words">
                 <span className="hidden sm:inline">
-                  {locale === "ru" ? "Ракурс: " : locale === "zh-CN" ? "机位: " : "View: "}
+                  {ui.archAudit.viewPrefix}
                 </span>
                 {activePreset.label[locale]}
               </span>
@@ -414,11 +412,7 @@ export function QuietStoryOverlay({
           </button>
           {(() => {
             const nextChapterLabel =
-              locale === "ru"
-                ? `Глава ${nextActNum}`
-                : locale === "zh-CN"
-                  ? `第 ${nextActNum} 章`
-                  : `Ch. ${nextActNum}`;
+              ui.archAudit.nextChapter.replace("{number}", nextActNum);
             return (
               <button
                 type="button"

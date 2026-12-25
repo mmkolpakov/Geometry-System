@@ -1,4 +1,5 @@
 import type { ActId, AudioThemeId } from "../state/observatoryStore";
+import { ACT_DEFAULT_TRACK } from "../content/acts.manifest";
 import {
   ACT_MOTIFS,
   THEME_MOTIFS,
@@ -103,7 +104,9 @@ export class CosmicAudioEngine {
   isEnabled(): boolean { return this.enabled; }
 
   private profile(): MotifProfile {
-    return this.theme === "auto" ? ACT_MOTIFS[this.currentAct] : THEME_MOTIFS[this.theme];
+    if (this.theme !== "auto") return THEME_MOTIFS[this.theme];
+    if (this.currentAct === "black-domain") return ACT_MOTIFS[this.currentAct];
+    return { ...ACT_MOTIFS[this.currentAct], flavor: ACT_DEFAULT_TRACK[this.currentAct] };
   }
 
   getDiagnostics(): AudioDiagnostics {

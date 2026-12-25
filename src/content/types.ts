@@ -1,4 +1,5 @@
-import type { ActId, Locale } from "../state/observatoryStore";
+import type { ActId } from "./actTypes";
+import type { Locale } from "../state/observatoryStore";
 
 export type LText = Record<Locale, string>;
 

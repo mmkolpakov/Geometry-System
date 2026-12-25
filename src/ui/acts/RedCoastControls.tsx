@@ -51,12 +51,7 @@ export function formatSolarEraHeader(
   locale: "ru" | "en" | "zh-CN",
 ): { liveDateIso: string; eraBadge: string } {
   const liveDateIso = solarDate(solarYears).toISOString().slice(0, 10);
-  const refPrefix =
-    locale === "ru"
-      ? "Опорная · JPL / NORAD"
-      : locale === "zh-CN"
-        ? "基准 · JPL / NORAD"
-        : "Ref · JPL / NORAD";
+  const refPrefix = UI_STRINGS[locale].archAudit.solarRef;
   const eraBadge =
     solarEra === "real-2026"
       ? `${refPrefix} · ${SOLAR_REFERENCE_ANCHOR}`
@@ -108,15 +103,12 @@ function formatExoplanetCadence(
   const orbitSeconds =
     (shortestPlanet.periodYears * 365.256) / Math.max(effectiveDaysPerSecond, Number.EPSILON);
   const formatNumber = (value: number, digits: number) =>
-    value.toFixed(digits).replace(".", locale === "ru" ? "," : ".");
+    value.toFixed(digits).replace(".", UI_STRINGS[locale].archAudit.decimalSeparator);
   const planetShortName = shortestPlanet.id.split("-").pop() ?? shortestPlanet.name;
-  if (locale === "ru") {
-    return `~${formatNumber(effectiveDaysPerSecond, 2)} сут/с · 1 виток ${planetShortName} ≈ ${Math.round(orbitSeconds)} с`;
-  }
-  if (locale === "zh-CN") {
-    return `约 ${formatNumber(effectiveDaysPerSecond, 2)} 天/秒 · ${planetShortName} 一周 ≈ ${Math.round(orbitSeconds)} 秒`;
-  }
-  return `~${formatNumber(effectiveDaysPerSecond, 2)} d/s · ${planetShortName} orbit ≈ ${Math.round(orbitSeconds)} s`;
+  const arch = UI_STRINGS[locale].archAudit;
+  if (locale === "zh-CN") return `约 ${formatNumber(effectiveDaysPerSecond, 2)} ${arch.solarSpeed} · ${planetShortName} 一周 ≈ ${Math.round(orbitSeconds)} ${arch.secUnit}`;
+  if (locale === "en") return `~${formatNumber(effectiveDaysPerSecond, 2)} ${arch.solarSpeed} · ${planetShortName} orbit ≈ ${Math.round(orbitSeconds)} ${arch.secUnit}`;
+  return `~${formatNumber(effectiveDaysPerSecond, 2)} ${arch.solarSpeed} · 1 виток ${planetShortName} ≈ ${Math.round(orbitSeconds)} ${arch.secUnit}`;
 }
 
 const TARGET_ORDER: readonly string[] = [
@@ -348,7 +340,7 @@ export function RedCoastControls({
             <span className="shrink-0 text-[#d7cbb8]">
               {Math.round(activePreset.stars[0].tempK)} K ·{" "}
               {activePreset.planets.filter((p) => p.category === "major").length}{" "}
-              {locale === "ru" ? "пл." : locale === "zh-CN" ? "行星" : "pl."}
+              {locale === "zh-CN" ? "行星" : locale === "en" ? "pl." : "пл."}
             </span>
           </div>
         )}
@@ -511,7 +503,7 @@ export function RedCoastControls({
               : "border-white/12 bg-white/4 text-ink-secondary hover:bg-white/10"
           }`}
         >
-          {locale === "ru" ? "Орбиты" : locale === "zh-CN" ? "轨道线" : "Orbits"}
+          {UI_STRINGS[locale].archAudit.solarOrbits}
         </button>
 
         {/* Live Surface / Atmosphere Close-Ups & System Framing */}
@@ -535,11 +527,7 @@ export function RedCoastControls({
               }`}
             >
               {isCanonicalSolar
-                ? locale === "ru"
-                  ? "Солнце крупно"
-                  : locale === "zh-CN"
-                    ? "太阳近景"
-                    : "Sun close-up"
+                ? UI_STRINGS[locale].archAudit.solarCloseSun
                 : activePreset.stars[0]?.name ?? primaryStarId}
             </button>
             <button
@@ -560,11 +548,7 @@ export function RedCoastControls({
               }`}
             >
               {isCanonicalSolar
-                ? locale === "ru"
-                  ? "Юпитер крупно"
-                  : locale === "zh-CN"
-                    ? "木星近景"
-                    : "Jupiter close-up"
+                ? UI_STRINGS[locale].archAudit.solarCloseJupiter
                 : focusPlanetName}
             </button>
           </div>
@@ -661,7 +645,7 @@ export function RedCoastControls({
         <div className="space-y-1.5">
           <SliderControl
             label={ui.solarSpeedLabel}
-            valueText={`${solarSpeed < 10 ? solarSpeed.toFixed(1) : Math.round(solarSpeed)} ${locale === "ru" ? "сут/с" : locale === "zh-CN" ? "天/秒" : "d/s"}`}
+            valueText={`${solarSpeed < 10 ? solarSpeed.toFixed(1) : Math.round(solarSpeed)} ${UI_STRINGS[locale].archAudit.solarSpeed}`}
             min={0.5}
             max={120}
             step={0.5}
@@ -681,7 +665,7 @@ export function RedCoastControls({
                     : "border-white/12 bg-white/4 text-ink-secondary hover:bg-white/10"
                 }`}
               >
-                {preset} {locale === "ru" ? "сут/с" : locale === "zh-CN" ? "天/秒" : "d/s"}
+                {preset} {UI_STRINGS[locale].archAudit.solarSpeed}
               </button>
             ))}
           </div>
@@ -711,7 +695,7 @@ export function RedCoastControls({
 }
 
 function formatSolarYear(year: number, locale: "ru" | "en" | "zh-CN") {
-  return `${year} ${locale === "ru" ? "г." : locale === "zh-CN" ? "年" : "CE"}`;
+  return `${year} ${UI_STRINGS[locale].archAudit.solarYearUnit}`;
 }
 
 function SolarTimelineHeader({
@@ -756,7 +740,7 @@ function SolarYearSlider({
   const setSolarTimeline = useObservatoryStore((s) => s.setSolarTimeline);
   return (
     <SliderControl
-      label={locale === "ru" ? "Год" : locale === "zh-CN" ? "年份" : "Year"}
+      label={locale === "zh-CN" ? "年份" : locale === "en" ? "Year" : "Год"}
       valueText={formatSolarYear(calendarYear, locale)}
       min={1957}
       max={2420}
@@ -788,7 +772,7 @@ function ActiveEpochCraftSummary({ locale }: { locale: "ru" | "en" | "zh-CN" }) 
       const entry = getEpochEntry(id);
       return entry && isEpochObjectActive(id, year, solarEra) ? [entry.name[locale]] : [];
     });
-    const prefix = locale === "ru" ? "На орбите" : locale === "zh-CN" ? "当前轨道" : "In orbit";
+    const prefix = UI_STRINGS[locale].archAudit.solarOrbitPrefix;
     return `${prefix} · ${names.join(" · ") || "—"}`;
   }, [year, solarEra, locale]);
   return (
@@ -808,7 +792,7 @@ function LightPulseBanner({ locale }: { locale: "ru" | "en" | "zh-CN" }) {
   if (!lightPulseActive) return null;
   const ui = UI_STRINGS[locale];
   const formatDecimal = (value: number) =>
-    locale === "ru" ? value.toFixed(1).replace(".", ",") : value.toFixed(1);
+    value.toFixed(1).replace(".", UI_STRINGS[locale].archAudit.decimalSeparator);
   return (
     <div className="flex items-center justify-between border-t border-white/10 pt-2 font-mono-tabular text-[12px]">
       <span className="text-[#8be0ff]">
@@ -851,7 +835,7 @@ function DeepSpaceProbeCards({
   if (activeProbes.length === 0) return null;
   const ui = UI_STRINGS[locale];
   const formatDecimal = (value: number) =>
-    locale === "ru" ? value.toFixed(1).replace(".", ",") : value.toFixed(1);
+    value.toFixed(1).replace(".", UI_STRINGS[locale].archAudit.decimalSeparator);
   return (
     <div className="space-y-1.5">
       {depth !== "L1" && (

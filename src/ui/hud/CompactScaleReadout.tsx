@@ -1,5 +1,6 @@
 import { useShallow } from "zustand/react/shallow";
 import { UI_STRINGS } from "../../content/uiStrings";
+import type { Locale } from "../../state/observatoryStore";
 import {
   getStarSystemPreset,
   SOLAR_SYSTEM_PRESET,
@@ -22,18 +23,18 @@ import { useObservatoryStore } from "../../state/observatoryStore";
  * ("1,42 а.е.", "0,0 сут."), en / zh-CN keep the dot. Keeps every number in the
  * readout on one separator so a Russian screen never mixes "3,5 м" and "0.0 сут.".
  */
-function formatNum(value: number, digits: number, locale: string): string {
+function formatNum(value: number, digits: number, locale: Locale): string {
   const text = value.toFixed(digits);
-  return locale === "ru" ? text.replace(".", ",") : text;
+  return text.replace(".", UI_STRINGS[locale].archAudit.decimalSeparator);
 }
 
 /** Same rule for exponential notation (mantissa separator only). */
-function formatExp(value: number, digits: number, locale: string): string {
+function formatExp(value: number, digits: number, locale: Locale): string {
   const text = value.toExponential(digits);
-  return locale === "ru" ? text.replace(".", ",") : text;
+  return text.replace(".", UI_STRINGS[locale].archAudit.decimalSeparator);
 }
 
-function formatAuEdge(au: number, locale: string): string {
+function formatAuEdge(au: number, locale: Locale): string {
   const digits = au < 0.2 ? 2 : au < 10 ? 1 : 0;
   return formatNum(au, digits, locale);
 }
@@ -45,7 +46,7 @@ function formatAuEdge(au: number, locale: string): string {
 export function formatStarSystemSpanAu(
   preset: StarSystemPresetV1,
   solarPhysicalScale: boolean,
-  locale: string,
+  locale: Locale,
   auUnit: string,
 ): string {
   if (preset.id === SOLAR_SYSTEM_PRESET.id) {
@@ -142,7 +143,7 @@ export function CompactScaleReadout({ className = "" }: { className?: string }) 
       readout = `1 ${ui.scaleUnitLabel} ≈ ${formatNum(presetModelAuPerUnit(triplePreset), 2, locale)} ${ui.units.au} · ${formatEarthDuration(simTime * presetDaysPerSimUnit(triplePreset), locale)}`;
       break;
     case "surface-sky": {
-      const solUnit = locale === "ru" ? "сут." : locale === "zh-CN" ? "日" : "sol";
+      const solUnit = ui.archAudit.solUnit;
       readout = `${ui.tempLabel}: ${formatNum(equilibriumTempK, 0, locale)} K · ${formatNum(elapsedRotations, 1, locale)} ${solUnit}`;
       break;
     }
