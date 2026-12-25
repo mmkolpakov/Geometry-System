@@ -71,7 +71,7 @@ function measureTrackQuality(trackPath) {
     { encoding: "utf8" },
   );
   if (res.status !== 0) {
-    throw new Error(`Audio quality probe failed for ${mp3Path}:\n${res.stderr}`);
+    throw new Error(`Audio quality probe failed for ${trackPath}:\n${res.stderr}`);
   }
   const out = res.stderr;
   // Parse Overall block from astats

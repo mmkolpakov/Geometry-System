@@ -21,8 +21,21 @@ import json
 import math
 import pathlib
 import re
+import shutil
 import subprocess
 import sys
+
+def _resolve_ffmpeg() -> str:
+    sys_bin = shutil.which("ffmpeg")
+    if sys_bin:
+        return sys_bin
+    local_static = pathlib.Path(__file__).resolve().parents[1] / "node_modules" / "ffmpeg-static" / "ffmpeg"
+    if local_static.exists():
+        return str(local_static)
+    return "ffmpeg"
+
+
+FFMPEG_BIN = _resolve_ffmpeg()
 
 EXPECTED_TRACKS = frozenset({
     "interstellar.ogg",
@@ -36,19 +49,17 @@ EXPECTED_TRACKS = frozenset({
     "arrival-eternity.ogg",
 })
 
-FLAGSHIP_DYNAMIC_CUES = frozenset({
-    "interstellar.ogg",
-    "red-coast-elegy.ogg",
-    "droplet-menace.ogg",
-    "solaris-80s.ogg",
-    "arrival-eternity.ogg",
-})
+# All 9 concert suites enforce P11 dynamic arc (solitary pp -> earned climax -> breath)
+FLAGSHIP_DYNAMIC_CUES = EXPECTED_TRACKS
 
 LUFS_MIN = -16.0
 LUFS_MAX = -12.8
 PEAK_MAX_DBFS = -0.5
 SEAM_MAX_DELTA = 0.006
 MIN_DURATION_S = 30.0
+P11_MIN_LRA_LU = 10.0
+P11_MIN_DYN_DB = 12.0
+P11_MIN_QUIET_PCT = 25.0
 
 
 def _clean_num(val: float, digits: int) -> float | None:
@@ -92,7 +103,7 @@ def audit_track(path: pathlib.Path) -> dict:
     try:
         r = subprocess.run(
             [
-                "ffmpeg",
+                FFMPEG_BIN,
                 "-nostdin",
                 "-hide_banner",
                 "-i",
@@ -121,7 +132,7 @@ def audit_track(path: pathlib.Path) -> dict:
     try:
         raw = subprocess.run(
             [
-                "ffmpeg",
+                FFMPEG_BIN,
                 "-nostdin",
                 "-v",
                 "error",
@@ -183,7 +194,8 @@ def audit_track(path: pathlib.Path) -> dict:
         and (dur_s >= MIN_DURATION_S)
     )
     p11_ok = all_finite and (
-        (not is_flagship) or (lra >= 5.5 and dyn_db >= 7.0 and quiet_pct >= 10.0)
+        (not is_flagship)
+        or (lra >= P11_MIN_LRA_LU and dyn_db >= P11_MIN_DYN_DB and quiet_pct >= P11_MIN_QUIET_PCT)
     )
 
     return {

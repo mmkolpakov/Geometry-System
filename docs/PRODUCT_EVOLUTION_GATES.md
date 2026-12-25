@@ -60,3 +60,13 @@ Every gate evaluates strictly to **`PASS`**, **`FAIL`**, or **`NOT VERIFIED`** (
 | **`v36.34.0`** | **P4, P5** | Hard camera snap (`instantCamera = true`) under a 260 ms warm-obsidian screen-space cinema cross-dissolve curtain on act switches (`prefers-reduced-motion` → instant cut) + deterministic `onEnter()` resets across all 5 remaining scenes (`TripleSunsScene`, `DarkForestScene`, `PhotoidTimeScene`, `DimensionsScene`, `RedemptionCCCScene`). |
 | **`v36.35.0`** | **P6, P7, P8** | Restrained breathing camera + pointer parallax with inertia in `cameraRig.ts` (auto-paused during drag / `testMode` / `reduced-motion`), unified Warm Obsidian & Champagne-Gold styling in secondary modals (`ObservatoryLabModal`, `HelpPopover`), and living-frame delta audit. |
 | **`v36.36.0`** | **P11, P12** | Re-compose flagship concert suites in `scripts/render_concert_tracks.py` (long-breath Lydian/quartal melodies, solo piano/cello openings, real silence/breath bars, earned Temple Church 32' organ apexes), add `scripts/audit_concert_tracks.py`, re-render `.ogg` within `dist <= 22.00 MB`. |
+
+---
+
+## 4. Wave 2 Execution Roadmap (`v36.37.0` → `v36.39.0` — 4-Family Expanded Council Consensus)
+
+| Release | Target Gates | Concrete Engineering Scope |
+| :--- | :--- | :--- |
+| **`v36.37.0`** | **P11, P12** | Real-ear DSP purity: kill 0.30 s (3.3 Hz) sustain-loop flutter in `render_note()`, remove robotic `-45c` nasal erhu, re-compose remaining 4 cues (`kino-pulse`, `vangelis-cosmos`, `glass-minimal`, `bunker-requiem`), fix Tomoko RU stress (`звезд+ы`, `э-о+нов`), enforce all 9/9 tracks in `audit:concert` & wire into `npm run check` / CI. |
+| **`v36.38.0`** | **P2, P9, P10, P12** | Dune-Imperium live consequence staging & climax audio coupling: throttled `liveSimBridge` snapshots drive live unfolding physical consequence readouts inside `QuietStoryOverlay` (zero new panels, zero 60 Hz React churn) and phase-synchronized climax audio triggers in `audioSync.ts`. |
+| **`v36.39.0`** | **P6, P9, P10** | Persistent Cosmic Memory ("Nightfall Sky Record"): shader/catalog-level persistent scars across acts (Red Coast Proxima return echo, Droplet fleet memorial wake, Photoid supernova remnant ring, Pocket 647 Ω closure fate in Act 10) — zero HUD bloat, deterministic `testMode` isolation & 1-click reset. |

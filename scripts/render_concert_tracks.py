@@ -419,51 +419,61 @@ def render_note(
     else:
         idx_f = np.arange(out_n, dtype=np.float64) * ratio
 
-    if sustain_loop and src.shape[0] > int(0.65 * SR):
+    avail_s = (src.shape[0] - 8.0) / max(1e-6, ratio * SR)
+    needs_loop = sustain_loop and src.shape[0] > int(0.85 * SR) and total_s > avail_s * 0.94
+
+    if needs_loop:
         n_src = src.shape[0]
         mono = np.mean(src, axis=1)
-        ls = int(float(rng.uniform(0.18, 0.28)) * n_src)
+        # Locate true RMS sustain plateau (never loop inside bow/breath attack transient!)
+        blk = int(0.020 * SR)
+        n_blk = max(1, n_src // blk)
+        blk_rms = np.sqrt(np.mean(mono[: n_blk * blk].reshape(n_blk, blk) ** 2, axis=1) + 1e-12)
+        pk_rms = float(np.percentile(blk_rms, 90))
+        att_blks = np.flatnonzero(blk_rms >= 0.82 * pk_rms)
+        att_end = int(att_blks[0]) * blk if len(att_blks) else int(0.25 * n_src)
+        ls = min(int(0.45 * n_src), max(att_end + int(0.08 * SR), int(0.24 * n_src)))
+
+        tail_blks = np.flatnonzero(blk_rms >= 0.68 * pk_rms)
+        dec_start = int(tail_blks[-1]) * blk if len(tail_blks) else int(0.82 * n_src)
+        le = max(ls + int(0.55 * SR), min(int(0.86 * n_src), dec_start))
+
+        xf = min(int(0.14 * SR), max(int(0.04 * SR), (le - ls) // 5))
+        usable = max(int(0.45 * SR), (le - ls) - xf)
         per = _measure_period(mono, ls, midi_to_hz(z["midi"]))
-        n_cycles = max(6, int(round((0.30 * SR) / max(per, 8.0))))
-        n_cycles += n_cycles % 2  # strictly even cycles prevent odd-harmonic phase cancellation
-        span = max(int(0.22 * SR), min(int(0.42 * n_src), int(round(n_cycles * per))))
-        ls2 = ls + span + int(0.025 * SR)
-        ok_b = (ls2 + span) < int(0.92 * n_src)
+        n_cycles = max(8, int(round(usable / max(per, 8.0))))
+        span = max(int(0.45 * SR), min(usable, int(round(n_cycles * per))))
+        if ls + span + xf >= n_src - 4:
+            span = max(int(0.35 * SR), n_src - 4 - ls - xf)
+            xf = min(xf, max(int(0.03 * SR), span // 5))
 
-        v = np.maximum(0.0, idx_f - ls)
-        loop_pos = ls + np.mod(v, span)
-        phase = np.mod(v, span) / span
+        # RMS-match the loop-wrap tail to loop-head so wraparound has zero loudness bump
+        rms_head = float(np.sqrt(np.mean(mono[ls : ls + xf] ** 2) + 1e-12))
+        rms_tail = float(np.sqrt(np.mean(mono[ls + span : ls + span + xf] ** 2) + 1e-12))
+        tail_gain = float(np.clip(rms_head / max(rms_tail, 1e-6), 0.72, 1.38))
 
-        s_direct = cubic_sample_stereo(src, np.clip(idx_f, 1.0, n_src - 3.001))
-        s_a = cubic_sample_stereo(src, np.clip(loop_pos, 1.0, n_src - 3.001))
-        if ok_b:
-            s_b = cubic_sample_stereo(src, np.clip(ls2 + np.mod(v, span), 1.0, n_src - 3.001))
-        else:
-            s_b = cubic_sample_stereo(src, np.clip(ls + np.mod(v * 1.0008, span), 1.0, n_src - 3.001))
+        # Play natural attack straight through until ls + span, then wrap cleanly with single linear seam crossfade
+        v = idx_f - ls
+        in_loop_mask = idx_f >= (ls + span)
+        out = np.empty((out_n, 2), dtype=np.float64)
 
-        # Smooth Hann-shaped equal-power crossfade between decorrelated regions (zero 7 Hz flutter/click)
-        w = (0.5 - 0.5 * np.cos(np.pi * (0.5 - 0.5 * np.cos(2.0 * np.pi * phase))))[:, None]
-        s_loop = s_a * np.cos(w * np.pi * 0.5) + s_b * np.sin(w * np.pi * 0.5)
+        direct_idx = np.clip(idx_f, 1.0, n_src - 3.001)
+        s_direct = cubic_sample_stereo(src, direct_idx)
+        out[~in_loop_mask] = s_direct[~in_loop_mask]
 
-        # Equal-power hand-off from direct attack to sustain loop (eliminates -3 dB dip & comb)
-        in_loop = np.clip((idx_f - ls) / (0.20 * SR), 0.0, 1.0)[:, None]
-        out = s_direct * np.cos(in_loop * np.pi * 0.5) + s_loop * np.sin(in_loop * np.pi * 0.5)
+        if np.any(in_loop_mask):
+            vl = np.mod(v[in_loop_mask], span)
+            s_main = cubic_sample_stereo(src, np.clip(ls + vl, 1.0, n_src - 3.001))
+            # Linear crossfade ONLY inside the first xf samples of each wrapped cycle (phase-coherent: zero 3.3 Hz flutter!)
+            in_xf = vl < xf
+            if np.any(in_xf):
+                alpha = (vl[in_xf] / float(xf))[:, None]
+                s_tail = cubic_sample_stereo(src, np.clip(ls + span + vl[in_xf], 1.0, n_src - 3.001)) * tail_gain
+                s_main[in_xf] = s_tail * (1.0 - alpha) + s_main[in_xf] * alpha
+            out[in_loop_mask] = s_main
 
-        # Organic slow bow-pressure micro-drift (+-0.14 dB) + subtle bow-change breath on long holds
-        out *= (1.0 + 0.016 * np.sin(2.0 * np.pi * float(rng.uniform(0.12, 0.34)) * t_arr + float(rng.uniform(0.0, 6.283))))[:, None]
-        if dur_s > 2.0 and HAS_SCIPY:
-            per_b = float(rng.uniform(1.8, 3.2))
-            k = per_b
-            sos_rosin = butter(2, [1400.0 / (SR * 0.5), 5400.0 / (SR * 0.5)], btype="band", output="sos")
-            while k < dur_s - 0.22:
-                i0 = int(k * SR)
-                n_b = int(0.042 * SR)
-                if i0 + n_b < out_n:
-                    dip = 1.0 - 0.30 * np.hanning(n_b)
-                    out[i0 : i0 + n_b] *= dip[:, None]
-                    nz = sosfilt(sos_rosin, rng.standard_normal((n_b, 2)), axis=0)
-                    out[i0 : i0 + n_b] += nz * (np.exp(-np.arange(n_b) / (0.010 * SR)) * 0.025 * vel)[:, None]
-                k += per_b * float(rng.uniform(0.85, 1.15))
+        # Subtle slow bow-pressure micro-drift (+-0.08 dB)
+        out *= (1.0 + 0.009 * np.sin(2.0 * np.pi * float(rng.uniform(0.11, 0.24)) * t_arr + float(rng.uniform(0.0, 6.283))))[:, None]
     else:
         max_i = src.shape[0] - 3.001
         valid = idx_f < max_i
@@ -687,57 +697,63 @@ def add_guzheng_guazou(bus: np.ndarray, t_start: float, chord_midis: list[float]
 
 
 def synth_erhu_note(midi: float, prev_midi: float | None, dur_s: float, vel: float = 0.62) -> np.ndarray:
-    """Expressive Chinese Erhu (二胡): hua-yin portamento glide, bow rosin, 5.4 Hz vibrato & python-skin soundbox."""
+    """Warm acoustic Chinese Erhu (二胡): critically-damped hua-yin settle, subtle bow friction & warm woody body."""
     dur = max(0.18, float(dur_s))
     vel = float(np.clip(vel, 0.0, 1.0))
-    rel_s = 0.34
+    rel_s = 0.38
     n = max(256, int(round((dur + rel_s) * SR)))
     t = np.arange(n, dtype=np.float64) / SR
     f1 = midi_to_hz(midi)
-    f0 = midi_to_hz(prev_midi) if prev_midi is not None else f1 * (2.0 ** (-45.0 / 1200.0))
+    if prev_midi is not None and abs(midi - prev_midi) <= 5.0:
+        f0 = midi_to_hz(prev_midi)
+    else:
+        f0 = f1 * (2.0 ** (-12.0 / 1200.0))
 
-    # Hua-yin expressive portamento slide into pitch (~78 ms natural legato glide)
-    glide = np.exp(-t / 0.078)
+    # Critically-damped natural finger settle (no robotic -45c slide)
+    tau = 0.042
+    glide = np.exp(-t / tau) * (1.0 + t / tau)
     inst_f = f1 + (f0 - f1) * glide
-    # Delayed warm singing vibrato (>=190 ms onset, 5.5 Hz, 15 cents amplitude-coupled)
-    vib_env = np.clip((t - 0.19) / 0.30, 0.0, 1.0)
-    inst_f = inst_f * (2.0 ** ((15.0 * vib_env * np.sin(2.0 * np.pi * 5.5 * t)) / 1200.0))
+    # Delayed gentle singing vibrato (>=220 ms onset, 5.1 Hz, 11 cents)
+    vib_env = np.clip((t - 0.22) / 0.34, 0.0, 1.0) ** 1.3
+    inst_f = inst_f * (2.0 ** ((11.0 * vib_env * np.sin(2.0 * np.pi * 5.1 * t)) / 1200.0))
     phase = 2.0 * np.pi * np.cumsum(inst_f) / SR
 
-    # Bowed Helmholtz harmonic spectrum
+    # Warm bowed Helmholtz harmonic spectrum (rolled off upper partials to avoid nasal buzz)
     wave_sig = np.zeros(n, dtype=np.float64)
-    for h, amp in ((1, 1.0), (2, 0.54), (3, 0.36), (4, 0.20), (5, 0.13), (6, 0.075), (7, 0.04)):
-        if h * f1 < SR * 0.42:
+    for h, amp in ((1, 1.0), (2, 0.46), (3, 0.24), (4, 0.11), (5, 0.055), (6, 0.025)):
+        if h * f1 < SR * 0.40:
             wave_sig += amp * np.sin(h * phase)
 
+    # Pitch-locked bow friction texture (~9% bandpassed around 2nd-3rd harmonic)
+    rng = np.random.default_rng(int(midi * 431 + dur * 100) & 0xFFFFFFFF)
+    if HAS_SCIPY:
+        fc_bow = float(np.clip(f1 * 2.5, 900.0, 3600.0))
+        sos_bow = _ch_bp_sos(fc_bow, 1.6)
+        if sos_bow is not None:
+            wave_sig += 0.09 * sosfilt(sos_bow, rng.standard_normal(n))
+
     # Messa di voce bow-pressure contour
-    a_samp = min(n, max(32, int(round(0.12 * SR))))
+    a_samp = min(n, max(32, int(round(0.15 * SR))))
     r_samp = min(n, max(32, int(round(rel_s * SR))))
     env = np.ones(n, dtype=np.float64)
-    env[:a_samp] = np.sin(np.linspace(0.0, np.pi * 0.5, a_samp)) ** 1.3
+    env[:a_samp] = np.sin(np.linspace(0.0, np.pi * 0.5, a_samp)) ** 1.4
     env[-r_samp:] *= np.cos(np.linspace(0.0, np.pi * 0.5, r_samp)) ** 1.5
-    swell = 0.84 + 0.26 * np.sin(np.pi * np.clip(t / max(0.15, dur), 0.0, 1.0))
+    swell = 0.82 + 0.24 * np.sin(np.pi * np.clip(t / max(0.15, dur), 0.0, 1.0))
     wave_sig *= env * swell
 
-    # Subtle horsehair rosin onset
-    rng = np.random.default_rng(int(midi * 431 + dur * 100) & 0xFFFFFFFF)
-    bn = min(int(0.032 * SR), n)
-    if bn > 8 and HAS_SCIPY:
-        rosin = rng.standard_normal(bn) * np.exp(-np.arange(bn) / (0.008 * SR))
-        sos_r = _ch_bp_sos(2800.0, 1.8)
-        if sos_r is not None:
-            wave_sig[:bn] += 0.14 * vel * sosfilt(sos_r, rosin)
-
-    # Hexagonal python-skin resonator formant bank (500 / 1200 / 2500 / 3750 Hz)
+    # Warm wooden python-skin resonator formants (wide Q — zero nasal screech)
     shaped = np.zeros(n, dtype=np.float64)
     if HAS_SCIPY:
-        for fc, q, g in ((500.0, 2.8, 0.78), (1200.0, 3.8, 0.64), (2500.0, 5.2, 0.42), (3750.0, 6.8, 0.20)):
+        for fc, q, g in ((480.0, 2.2, 0.82), (1120.0, 2.8, 0.56), (2200.0, 3.4, 0.24)):
             sos = _ch_bp_sos(fc, q)
             if sos is not None:
                 shaped += g * sosfilt(sos, wave_sig)
-    y = 0.48 * wave_sig + 0.62 * shaped
+        sos_lp = butter(2, 4200.0 / (SR * 0.5), btype="low", output="sos")
+        y = sosfilt(sos_lp, 0.44 * wave_sig + 0.64 * shaped)
+    else:
+        y = 0.48 * wave_sig
     peak = np.max(np.abs(y)) + 1e-12
-    y = (y / max(1.0, peak)) * (vel * 0.24)
+    y = (y / max(1.0, peak)) * (vel * 0.22)
     y = np.nan_to_num(y, nan=0.0, posinf=0.0, neginf=0.0)
     return np.column_stack([y, y])
 
@@ -1567,12 +1583,14 @@ def compose_red_coast_elegy(bank, step_s, bpb, bars, front, mid, back):
         sc = render_note(bank["solocello"], mn, dur_st * step_s, 0.44, sustain_loop=True, attack_s=0.16, release_s=0.62, cc11_arc="messa", expressive_vib=True)
         mix_stereo(front, sc, b_idx * bar_s + st_off * step_s, pan=0.20, gain=0.88)
 
-    # Fragile Erhu opening call (bars 1..2) with real silence before & after
-    erhu_intro = [(1, 1.0, 62, 3.2), (1, 4.5, 65, 2.8), (2, 0.5, 69, 4.5), (2, 5.5, 67, 2.2)]
+    # Fragile acoustic Cor Anglais + whisper Erhu opening call (bars 1..2) with real silence before & after
+    intro_call = [(1, 1.0, 62, 3.2), (1, 4.5, 65, 2.8), (2, 0.5, 69, 4.5), (2, 5.5, 67, 2.2)]
     prev_m = None
-    for b_idx, st_off, em, dur_st in erhu_intro:
-        eh = synth_erhu_note(em, prev_m, dur_st * step_s, 0.30)
-        mix_stereo(front, eh, b_idx * bar_s + st_off * step_s, pan=-0.24, gain=0.72)
+    for b_idx, st_off, em, dur_st in intro_call:
+        ca = render_note(bank["cor_anglais"], em, dur_st * step_s, 0.24, sustain_loop=True, attack_s=0.22, release_s=0.68, cc11_arc="messa", expressive_vib=True)
+        eh = synth_erhu_note(em, prev_m, dur_st * step_s, 0.16)
+        mix_stereo(front, ca, b_idx * bar_s + st_off * step_s, pan=-0.18, gain=0.72)
+        mix_stereo(mid, eh, b_idx * bar_s + st_off * step_s, pan=-0.28, gain=0.45)
         prev_m = em
 
     for bar in range(bars):
@@ -1777,7 +1795,14 @@ def compose_droplet_menace(bank, step_s, bpb, bars, front, mid, back):
 
 
 def compose_vangelis_cosmos(bank, step_s, bpb, bars, front, mid, back):
-    """Vangelis CS-80 Poly-Brass + Full Symphony Orchestra + Real Choir + Concert Harp (F Lydian)."""
+    """
+    Vangelis Cosmos & Blade Runner (F Lydian, 24 bars — ~81s):
+      - Bars 0..4   (pp):  Solitary starlight harp + felt piano harmonics + whisper CS-80 shimmer
+      - Bars 5..11  (mp):  Lone iconic F-Lydian CS-80 & French Horn melody with real cosmic breaths
+      - Bars 12..17 (fff): Transcendent symphonic brass, full strings, choir & CS-80 climax
+      - Bars 18..20 (ppp): Sudden breathless cosmic stillness — distant Bianzhong bell & high harp
+      - Bars 21..23 (p->pp): Warm glowing F-Lydian cadence fading into starlight
+    """
     prog_a = [
         {"bass": 41, "chord": [41, 53, 60, 69], "brass": 65, "ans": 67},
         {"bass": 41, "chord": [41, 55, 62, 71], "brass": 67, "ans": 69},
@@ -1792,70 +1817,85 @@ def compose_vangelis_cosmos(bank, step_s, bpb, bars, front, mid, back):
     ]
     bar_s = bpb * 2 * step_s
     for bar in range(bars):
-        act = bar // 8
-        prog = prog_b if act == 2 else prog_a
-        p = prog[(bar // 2) % len(prog)]
         t_bar = bar * bar_s
-        arc = [0.46, 0.74, 1.0, 0.72 if bar < 28 else 0.50][act]
+        is_intro = bar < 5
+        is_theme = 5 <= bar < 12
+        is_climax = 12 <= bar < 18
+        is_breath = 18 <= bar < 21
+        is_coda = bar >= 21
+
+        prog = prog_b if is_climax else prog_a
+        p = prog[(bar // 2) % len(prog)]
+        if is_intro:
+            arc = 0.15 + 0.11 * (bar / 5.0)
+        elif is_theme:
+            arc = 0.36 + 0.24 * ((bar - 5) / 7.0)
+        elif is_climax:
+            arc = 0.78 + 0.22 * math.sin(((bar - 12) / 6.0) * math.pi)
+        elif is_breath:
+            arc = 0.13
+        else:
+            arc = 0.24 * (1.0 - 0.50 * ((bar - 21) / 3.0))
+
+        # Intimate starlight opening & cosmic breath stillness
+        if is_intro or is_breath:
+            if bar % 2 == 0:
+                cs_w = synth_cs80_brass(p["chord"][1], bar_s * 1.92, 0.18 * (0.7 + 0.5 * arc), pad_mode=True)
+                mix_stereo(back, cs_w, t_bar, pan=0.0, gain=0.58)
+            for st in (0, 4):
+                if is_breath and bar == 19 and st == 4:
+                    continue
+                hp = render_note(bank["harp"], p["chord"][2 + (st // 4)] + 12, 2.2, 0.20, attack_s=0.008, release_s=1.4)
+                mix_stereo(mid, hp, t_bar + st * step_s, pan=-0.26 + 0.14 * st, gain=0.64)
+            if bar in (1, 3, 20):
+                pc = render_piano(bank, p["chord"][3], step_s * 5.0, 0.22, release_s=1.5, felt=1.0)
+                mix_stereo(front, pc, t_bar + step_s * 2, pan=-0.18, gain=0.66)
+            if bar == 18:
+                bz_v = synth_bianzhong_bell(53, 4.4, 0.22)
+                mix_stereo(back, bz_v, t_bar, pan=-0.30, gain=0.58)
+            continue
 
         if bar % 2 == 0:
             dur = bar_s * 1.98
-            add_sub_foundation(front, p["bass"], t_bar, dur, gain=0.14 * arc)
-            cs_pad = synth_cs80_brass(p["chord"][1], dur, 0.48 * arc, pad_mode=True)
-            mix_stereo(back, cs_pad, t_bar, pan=0.0, gain=0.76)
+            add_sub_foundation(front, p["bass"], t_bar, dur, gain=0.12 * arc)
+            cs_pad = synth_cs80_brass(p["chord"][1], dur, 0.36 * arc, pad_mode=True)
+            mix_stereo(back, cs_pad, t_bar, pan=0.0, gain=0.70)
 
-            # Real Male & Female Symphonic Choir halo
-            ch_m = render_real_choir(bank, p["chord"][2], dur, 0.34 * arc, attack_s=0.45, release_s=0.95)
-            mix_stereo(back, ch_m, t_bar + step_s * 0.5, pan=-0.16, gain=0.72)
-            if act >= 1:
-                ch_f = render_real_choir(bank, p["chord"][3], dur, 0.36 * arc, attack_s=0.48, release_s=0.95)
-                mix_stereo(back, ch_f, t_bar + step_s, pan=0.18, gain=0.74)
-
-            # Full 4-section orchestral strings
-            bs = render_note(bank["basses"], p["bass"] - 12 if p["bass"] >= 36 else p["bass"], dur, 0.38 * arc, sustain_loop=True, attack_s=0.42, release_s=0.85, cc11_arc="swell")
-            cl = render_note(bank["celli"], p["chord"][1], dur, 0.40 * arc, sustain_loop=True, attack_s=0.42, release_s=0.85, cc11_arc="swell")
-            va = render_note(bank["violas"], p["chord"][2], dur, 0.36 * arc, sustain_loop=True, attack_s=0.44, release_s=0.85, cc11_arc="swell")
-            vl = render_note(bank["violins"], p["chord"][3], dur, 0.42 * arc, sustain_loop=True, attack_s=0.44, release_s=0.88, cc11_arc="swell")
-            mix_stereo(mid, bs, t_bar, pan=0.20, gain=0.72)
+            bs = render_note(bank["basses"], p["bass"] - 12 if p["bass"] >= 36 else p["bass"], dur, 0.34 * arc, sustain_loop=True, attack_s=0.45, release_s=0.90, cc11_arc="swell")
+            cl = render_note(bank["celli"], p["chord"][1], dur, 0.38 * arc, sustain_loop=True, attack_s=0.45, release_s=0.90, cc11_arc="swell")
+            mix_stereo(mid, bs, t_bar, pan=0.22, gain=0.72)
             mix_stereo(mid, cl, t_bar, pan=0.30, gain=0.76)
-            mix_stereo(mid, va, t_bar, pan=-0.16, gain=0.70)
-            mix_stereo(mid, vl, t_bar, pan=-0.40, gain=0.78)
 
-            # Blade Runner CS-80 brass answered by Real 6-French-Horns + Trombones
-            cs_lead = synth_cs80_brass(p["brass"], bar_s * 1.28, 0.58 * arc, pad_mode=False)
-            mix_stereo(mid, cs_lead, t_bar + step_s * 0.8, pan=-0.18, gain=0.82)
-            tb = render_note(bank["trombones"], p["bass"] + 12, bar_s * 1.75, (0.38 if act < 2 else 0.54) * arc, sustain_loop=True, attack_s=0.24, release_s=0.68, cc11_arc="swell", cuivre=True)
-            mix_stereo(mid, tb, t_bar, pan=0.22, gain=0.78)
-            if act >= 1:
-                hn = render_horns(bank, p["ans"], bar_s * 0.96, 0.54 * arc, attack_s=0.18, release_s=0.60, cc11_arc="swell")
-                mix_stereo(mid, hn, t_bar + bar_s * 1.12, pan=0.20, gain=0.84)
-            if act == 2:
-                cs_hi = synth_cs80_brass(p["ans"] + 12, bar_s * 1.4, 0.42 * arc, pad_mode=False)
-                tr_v = render_note(bank["trumpets"], p["ans"], bar_s * 1.25, 0.34 * arc, sustain_loop=True, attack_s=0.20, release_s=0.62, cc11_arc="swell")
-                mix_stereo(mid, cs_hi, t_bar + step_s * 2, pan=0.24, gain=0.72)
-                mix_stereo(mid, tr_v, t_bar + step_s, pan=0.30, gain=0.68)
-        if bar == 24:
-            render_ephemeris_leitmotif(bank, mid, "oboe", 65, t_bar, step_s, 0.42 * arc, pan=-0.14, major=True, gain=0.74)
+            # Iconic Blade Runner CS-80 lead answered by French Horns (with breathing space)
+            if not is_coda:
+                cs_lead = synth_cs80_brass(p["brass"], bar_s * 1.15, 0.52 * arc, pad_mode=False)
+                mix_stereo(front, cs_lead, t_bar + step_s * 0.6, pan=-0.16, gain=0.78)
+                hn = render_horns(bank, p["ans"], bar_s * 0.92, 0.52 * arc, attack_s=0.22, release_s=0.68, cc11_arc="swell")
+                mix_stereo(mid, hn, t_bar + bar_s * 1.10, pan=0.22, gain=0.82)
 
-        if bar % 2 == 1:
+            if is_climax:
+                va = render_note(bank["violas"], p["chord"][2], dur, 0.38 * arc, sustain_loop=True, attack_s=0.46, release_s=0.92, cc11_arc="swell")
+                vl = render_note(bank["violins"], p["chord"][3] + 12, dur, 0.48 * arc, sustain_loop=True, attack_s=0.48, release_s=0.96, cc11_arc="swell")
+                ch_m = render_real_choir(bank, p["chord"][2], dur, 0.36 * arc, attack_s=0.50, release_s=1.05)
+                ch_f = render_real_choir(bank, p["chord"][3], dur, 0.40 * arc, attack_s=0.52, release_s=1.05)
+                tb = render_note(bank["trombones"], p["bass"] + 12, bar_s * 1.70, 0.52 * arc, sustain_loop=True, attack_s=0.26, release_s=0.75, cc11_arc="swell", cuivre=True)
+                mix_stereo(mid, va, t_bar, pan=-0.16, gain=0.72)
+                mix_stereo(mid, vl, t_bar, pan=-0.42, gain=0.82)
+                mix_stereo(back, ch_m, t_bar, pan=-0.18, gain=0.74)
+                mix_stereo(back, ch_f, t_bar + step_s, pan=0.18, gain=0.78)
+                mix_stereo(mid, tb, t_bar, pan=0.24, gain=0.80)
+                bd = render_note(bank["bdrum_f"], 29, 0.95, 0.48 * arc, attack_s=0.005, release_s=0.80)
+                mix_stereo(front, bd, t_bar, pan=0.0, gain=0.78)
+
+        if bar == 14:
+            render_ephemeris_leitmotif(bank, front, "oboe", 65, t_bar, step_s, 0.44, pan=-0.12, major=True, gain=0.78)
+        if bar in (7, 15):
             for k, hn_n in enumerate([p["chord"][1], p["chord"][2], p["chord"][3], p["chord"][2] + 12]):
-                gl = render_note(bank["harp"], hn_n, 1.45, 0.38 * arc, attack_s=0.007, release_s=1.0)
-                mix_stereo(mid, gl, t_bar + bar_s * 0.5 + k * 0.14, pan=-0.30 + k * 0.20, gain=0.74)
-            # Subtle Chinese Guzheng & Bianzhong starlight shimmer in F Gong pentatonic
-            if bar % 4 == 3:
-                add_guzheng_guazou(mid, t_bar + bar_s * 0.35, [65, 67, 69, 72, 74, 77], vel=0.38 * arc, pan=0.30, up=True, gain=0.60)
-                bz_v = synth_bianzhong_bell(53, 3.2, 0.32 * arc)
-                mix_stereo(back, bz_v, t_bar, pan=-0.32, gain=0.56)
-
-        if act >= 1 and bar % 2 == 0:
-            bd = render_note(bank["bdrum_f"], 29, 0.92, 0.52 * arc, attack_s=0.005, release_s=0.75)
-            mix_stereo(front, bd, t_bar, pan=0.0, gain=0.82)
-            if act == 2:
-                tm = render_note(bank["timpani"], p["bass"] - 12 if p["bass"] >= 36 else p["bass"], 1.1, 0.48 * arc, attack_s=0.005, release_s=0.85)
-                mix_stereo(mid, tm, t_bar, pan=-0.15, gain=0.78)
-        if bar in (15, 23):
-            sw = render_note(bank["cymbal_swell"], 72, bar_s, 0.40, attack_s=0.12, release_s=0.95)
-            mix_stereo(back, sw, t_bar, pan=0.12, gain=0.66)
+                gl = render_note(bank["harp"], hn_n, 1.5, 0.32 * arc, attack_s=0.007, release_s=1.1)
+                mix_stereo(mid, gl, t_bar + bar_s * 0.45 + k * 0.14, pan=-0.28 + k * 0.18, gain=0.70)
+        if bar == 11:
+            sw = render_note(bank["cymbal_swell"], 72, bar_s, 0.38, attack_s=0.12, release_s=0.95)
+            mix_stereo(back, sw, t_bar, pan=0.12, gain=0.64)
 
 
 def compose_solaris_80s(bank, step_s, bpb, bars, front, mid, back):
@@ -1957,7 +1997,14 @@ def compose_solaris_80s(bank, step_s, bpb, bars, front, mid, back):
 
 
 def compose_kino_pulse(bank, step_s, bpb, bars, front, mid, back):
-    """Viktor Tsoi / Kino concert anthem with symphonic scale: BBD Strat, P-Bass, Gated Snare + Full Strings & Brass."""
+    """
+    Nocturnal Kino / Rybnikov Cosmic Ballad (A minor, 24 bars — ~53s):
+      - Bars 0..5   (pp):  Solitary clean chorus guitar arpeggio + whispered solo cello (ZERO drum machine!)
+      - Bars 6..11  (mp):  Heartfelt solo violin & clarinet theme over warm melodic bass & low pulse
+      - Bars 12..17 (ff):  Soaring symphonic post-rock catharsis — full strings, French horns, choir & concert pulse
+      - Bars 18..20 (ppp): Hushed night-sky pause — lone clean guitar + solitary felt piano chord
+      - Bars 21..23 (p->pp): Tender acoustic guitar & solo cello coda fading into night
+    """
     prog_a = [
         {"bass": 33, "guitar": [57, 64, 69, 64, 60, 64, 69, 64], "lead": 72, "strings": [60, 69]},
         {"bass": 29, "guitar": [53, 60, 65, 60, 57, 60, 65, 60], "lead": 69, "strings": [57, 65]},
@@ -1971,68 +2018,101 @@ def compose_kino_pulse(bank, step_s, bpb, bars, front, mid, back):
         {"bass": 29, "guitar": [53, 57, 60, 65, 60, 57, 64, 57], "lead": 71, "strings": [57, 65]},
     ]
     bar_s = bpb * 2 * step_s
-    mel_offsets = [(0, 0, 1.8), (3, -2, 1.5), (5, 0, 2.5)]
+    mel_offsets = [(0, 0, 2.4), (3, -2, 2.0), (5, 0, 2.8)]
     for bar in range(bars):
-        act = bar // 8
-        prog = prog_b if act == 2 else prog_a
-        p = prog[(bar // 2) % len(prog)]
         t_bar = bar * bar_s
-        energy = [0.64, 0.82, 1.0, 0.86 if bar < 28 else 0.66][act]
-        is_fill = bar in (7, 15, 23, 31)
+        is_intro = bar < 6
+        is_build = 6 <= bar < 12
+        is_climax = 12 <= bar < 18
+        is_breath = 18 <= bar < 21
+        is_coda = bar >= 21
 
+        prog = prog_b if is_climax else prog_a
+        p = prog[(bar // 2) % len(prog)]
+        if is_intro:
+            arc = 0.17 + 0.11 * (bar / 6.0)
+        elif is_build:
+            arc = 0.40 + 0.24 * ((bar - 6) / 6.0)
+        elif is_climax:
+            arc = 0.80 + 0.20 * math.sin(((bar - 12) / 6.0) * math.pi)
+        elif is_breath:
+            arc = 0.14
+        else:
+            arc = 0.24 * (1.0 - 0.50 * ((bar - 21) / 3.0))
+
+        # Intimate nocturnal guitar + whispered solo cello (bars 0..5 & 18..20)
+        if is_intro or is_breath:
+            steps = (0, 2, 4, 6) if is_intro else (0, 4)
+            for st in steps:
+                if is_breath and bar == 19 and st == 4:
+                    continue
+                gt = synth_kino_guitar(p["guitar"][st], step_s * 2.6, 0.24 * (0.7 + 0.5 * arc), palm_mute=False)
+                mix_stereo(mid, gt, t_bar + st * step_s + humanize(bar, st, 0.011), pan=-0.22 + 0.06 * st, gain=0.72)
+            if bar in (2, 4):
+                sc = render_note(bank["solocello"], p["strings"][0], bar_s * 1.6, 0.24, sustain_loop=True, attack_s=0.22, release_s=0.75, cc11_arc="messa", expressive_vib=True)
+                mix_stereo(front, sc, t_bar + step_s, pan=0.18, gain=0.76)
+            if is_breath and bar in (18, 20):
+                pc = render_piano(bank, p["strings"][1], step_s * 5.0, 0.20, release_s=1.4, felt=1.0)
+                mix_stereo(front, pc, t_bar, pan=-0.16, gain=0.68)
+            continue
+
+        # Melodic clean guitar arpeggio + warm bass foundation
         for st in range(8):
-            b_note = p["bass"] + (12 if (st == 4 and bar % 2 == 1) else 0)
-            bv = (0.72 if st % 2 == 0 else 0.50) * energy
-            pb = synth_kino_bass(b_note, step_s * 0.92, bv)
-            mix_stereo(front, pb, t_bar + st * step_s + humanize(bar, st, 0.008), pan=0.0, gain=0.88)
+            if is_coda and st % 2 == 1:
+                continue
+            gt = synth_kino_guitar(p["guitar"][st], step_s * (1.8 if not is_climax else 1.4), (0.42 if st % 2 == 0 else 0.32) * arc, palm_mute=(st in (1, 5) and is_build))
+            mix_stereo(mid, gt, t_bar + st * step_s + humanize(bar, st + 0.2, 0.010), pan=-0.30 if st % 2 == 0 else 0.26, gain=0.74)
+            if not is_coda and st in (0, 2, 4, 6):
+                pb = synth_kino_bass(p["bass"] + (12 if st == 4 and bar % 2 == 1 else 0), step_s * 1.7, 0.54 * arc)
+                mix_stereo(front, pb, t_bar + st * step_s + humanize(bar, st, 0.008), pan=0.0, gain=0.80)
 
-        for st in range(8):
-            gn = p["guitar"][st]
-            mute = (st in (1, 5)) and act < 2
-            gt = synth_kino_guitar(gn, step_s * (0.85 if mute else 1.55), (0.62 if st % 2 == 0 else 0.52) * energy, palm_mute=mute)
-            mix_stereo(mid, gt, t_bar + st * step_s + humanize(bar, st + 0.3, 0.011), pan=-0.34 if st % 2 == 0 else 0.30, gain=0.80)
+        # Tasteful orchestral/concert percussion ONLY in build (soft heartbeat) and climax (no 80s drum machine!)
+        if is_build:
+            for st in (0, 4):
+                kc = render_note(bank["bdrum_p"], 29, 0.55, 0.34 * arc, attack_s=0.005, release_s=0.45)
+                mix_stereo(front, kc, t_bar + st * step_s, pan=0.0, gain=0.72)
+        elif is_climax:
+            for st in (0, 3, 4):
+                kc = render_note(bank["bdrum_f"], 29, 0.65, 0.52 * arc, attack_s=0.004, release_s=0.52)
+                mix_stereo(front, kc, t_bar + st * step_s + humanize(bar, st, 0.006), pan=0.0, gain=0.82)
+            for st in (2, 6):
+                sn = render_note(bank["snare"], 50, 0.32, 0.32 * arc, attack_s=0.003, release_s=0.22)
+                mix_stereo(mid, sn, t_bar + st * step_s + humanize(bar, st, 0.007), pan=0.06, gain=0.66)
+        if bar == 11:
+            sw = render_note(bank["cymbal_swell"], 72, bar_s, 0.38, attack_s=0.12, release_s=0.90)
+            mix_stereo(back, sw, t_bar, pan=0.16, gain=0.62)
 
-        for st in range(8):
-            if st in (0, 3, 4) or (act == 2 and st == 6):
-                kc = render_note(bank["bdrum_f"], 29, 0.36, 0.56 * energy, attack_s=0.003, release_s=0.22)
-                mix_stereo(front, kc, t_bar + st * step_s + humanize(bar, st, 0.006), pan=0.0, gain=0.88)
-            if st in (2, 6) or (is_fill and st in (5, 7)):
-                sn_vel = (0.56 if is_fill and st >= 5 else 0.66) * energy
-                sn = synth_gated_snare(sn_vel, seed=bar * 8 + st)
-                mix_stereo(front, sn, t_bar + st * step_s + humanize(bar, st + 0.1, 0.007), pan=0.04, gain=0.84)
-            if act >= 1 or st % 2 == 0:
-                ht = render_note(bank["hat"], 84, 0.22, (0.34 if st % 2 == 0 else 0.17) * energy, attack_s=0.002, release_s=0.14)
-                mix_stereo(front, ht, t_bar + st * step_s + humanize(bar, st + 0.5, 0.009), pan=-0.24, gain=0.58)
-        if bar in (4, 12, 20, 28):
-            # Acoustic clarinet/oboe counter-phrase breathing over the live rhythm section
-            ww_inst = "clarinet" if bar in (4, 20) else "oboe"
-            ww = render_note(bank[ww_inst], p["lead"], bar_s * 1.4, 0.42 * energy, sustain_loop=True, attack_s=0.14, release_s=0.45, cc11_arc="messa", expressive_vib=True)
-            mix_stereo(mid, ww, t_bar + step_s + humanize(bar, 1, 0.012), pan=-0.16, gain=0.72)
-        if bar in (8, 16, 24):
-            cym = render_note(bank["cymbal"], 72, 2.8, 0.40, attack_s=0.015, release_s=2.0)
-            mix_stereo(back, cym, t_bar, pan=0.18, gain=0.64)
-
-        # Symphonic Kino expansion (Real Strings + Horns + Choir in chorus!)
-        if act >= 1 and bar % 2 == 0:
-            cl = render_note(bank["celli"], p["strings"][0] - 12, bar_s * 1.94, 0.42 * energy, sustain_loop=True, attack_s=0.22, release_s=0.52, cc11_arc="swell")
-            vl = render_note(bank["violins"], p["strings"][1] + 12, bar_s * 1.94, 0.44 * energy, sustain_loop=True, attack_s=0.24, release_s=0.55, cc11_arc="swell")
-            mix_stereo(mid, cl, t_bar, pan=0.34, gain=0.74)
-            mix_stereo(mid, vl, t_bar, pan=-0.42, gain=0.76)
-            if act == 2:
-                hn = render_horns(bank, p["strings"][0], bar_s * 1.9, 0.48 * energy, attack_s=0.18, release_s=0.55, cc11_arc="swell")
-                tr_k = render_note(bank["trumpets"], p["lead"], bar_s * 1.35, 0.30 * energy, sustain_loop=True, attack_s=0.12, release_s=0.42, cc11_arc="swell")
-                ch = render_real_choir(bank, p["strings"][1], bar_s * 1.9, 0.34 * energy, attack_s=0.32, release_s=0.75)
-                mix_stereo(mid, hn, t_bar, pan=0.18, gain=0.74)
-                mix_stereo(mid, tr_k, t_bar + step_s, pan=0.28, gain=0.64)
-                mix_stereo(back, ch, t_bar, pan=0.0, gain=0.68)
-        if act in (1, 2) or (act == 3 and bar < 28):
+        # Symphonic expansion (Real Strings, Solo Violin, French Horns & Choir in climax)
+        if bar % 2 == 0:
+            dur = bar_s * 1.94
+            cl = render_note(bank["celli"], p["strings"][0] - 12, dur, 0.42 * arc, sustain_loop=True, attack_s=0.34, release_s=0.75, cc11_arc="swell")
+            mix_stereo(mid, cl, t_bar, pan=0.30, gain=0.76)
+            if is_build or is_climax:
+                vl = render_note(bank["violins"], p["strings"][1] + 12, dur, 0.46 * arc, sustain_loop=True, attack_s=0.36, release_s=0.80, cc11_arc="swell")
+                mix_stereo(mid, vl, t_bar, pan=-0.40, gain=0.78)
+            if is_climax:
+                hn = render_horns(bank, p["strings"][0], bar_s * 1.80, 0.54 * arc, attack_s=0.22, release_s=0.68, cc11_arc="swell")
+                ch = render_real_choir(bank, p["strings"][1], dur, 0.40 * arc, attack_s=0.45, release_s=0.95)
+                mix_stereo(mid, hn, t_bar, pan=0.20, gain=0.82)
+                mix_stereo(back, ch, t_bar, pan=0.0, gain=0.76)
+        if is_build and bar % 4 == 2:
+            ww = render_note(bank["clarinet"], p["lead"], bar_s * 1.4, 0.38 * arc, sustain_loop=True, attack_s=0.16, release_s=0.52, cc11_arc="messa", expressive_vib=True)
+            mix_stereo(front, ww, t_bar + step_s, pan=-0.16, gain=0.74)
+        if is_climax:
             for beat_st, interval, d_st in mel_offsets:
-                mc = render_note(bank["solovln"], p["lead"] + interval, step_s * d_st, 0.48 * energy, sustain_loop=True, attack_s=0.07, release_s=0.38, cc11_arc="messa", expressive_vib=True)
-                mix_stereo(front, mc, t_bar + beat_st * step_s + humanize(bar, beat_st, 0.007), pan=0.14, gain=0.78)
+                mc = render_note(bank["solovln"], p["lead"] + interval, step_s * d_st, 0.48 * arc, sustain_loop=True, attack_s=0.10, release_s=0.48, cc11_arc="messa", expressive_vib=True)
+                mix_stereo(front, mc, t_bar + beat_st * step_s + humanize(bar, beat_st, 0.008), pan=0.14, gain=0.80)
 
 
 def compose_glass_minimal(bank, step_s, bpb, bars, front, mid, back):
-    """Philip Glass / Max Richter 3+3+2 interlocking Yamaha C5 Concert Grand, Harp, Spiccato & Orchestra."""
+    """
+    Philip Glass / Max Richter Minimalist Arc (C minor, 32 bars — ~56s):
+      - Bars 0..5   (pp):  Solitary intimate felt piano 3+3+2 cell in quiet chamber stillness
+      - Bars 6..13  (mp):  Warm Solo Cello long cantus firmus + delicate Concert Harp doubling
+      - Bars 14..21 (ff):  Full Koyaanisqatsi symphonic bloom — spiccato, violins, winds, horns & choir
+      - Bars 22..26 (ppp): Breathless suspension — sparse felt piano half-notes & high violin harmonic
+      - Bars 27..31 (p->pp): Meditative return to the solitary felt piano cell
+    """
     prog_a = [
         {"bass": 36, "cell": [60, 63, 67, 72, 67, 63, 72, 67], "strings": [60, 72], "horn": 67},
         {"bass": 32, "cell": [56, 60, 63, 68, 63, 60, 68, 63], "strings": [56, 68], "horn": 63},
@@ -2047,50 +2127,89 @@ def compose_glass_minimal(bank, step_s, bpb, bars, front, mid, back):
     ]
     bar_s = bpb * 2 * step_s
     for bar in range(bars):
-        act = bar // 8
-        prog = prog_b if act == 2 else prog_a
-        p = prog[(bar // 2) % len(prog)]
         t_bar = bar * bar_s
-        arc = [0.46, 0.72, 1.0, 0.78 if bar < 28 else 0.52][act]
+        is_intro = bar < 6
+        is_build = 6 <= bar < 14
+        is_climax = 14 <= bar < 22
+        is_breath = 22 <= bar < 27
+        is_coda = bar >= 27
 
+        prog = prog_b if is_climax else prog_a
+        p = prog[(bar // 2) % len(prog)]
+        if is_intro:
+            arc = 0.16 + 0.12 * (bar / 6.0)
+        elif is_build:
+            arc = 0.38 + 0.28 * ((bar - 6) / 8.0)
+        elif is_climax:
+            arc = 0.80 + 0.20 * math.sin(((bar - 14) / 8.0) * math.pi)
+        elif is_breath:
+            arc = 0.13
+        else:
+            arc = 0.24 * (1.0 - 0.48 * ((bar - 27) / 5.0))
+
+        # Breathless suspension (bars 22..26)
+        if is_breath:
+            for st in (0, 4):
+                if bar in (23, 24) and st == 4:
+                    continue
+                pc = render_piano(bank, p["cell"][st], step_s * 4.2, 0.18, release_s=1.3, felt=1.0)
+                mix_stereo(front, pc, t_bar + st * step_s, pan=-0.22, gain=0.66)
+            if bar == 22:
+                vh = render_note(bank["solovln"], 84, bar_s * 2.4, 0.18, sustain_loop=True, attack_s=0.35, release_s=1.2, cc11_arc="messa")
+                mix_stereo(back, vh, t_bar, pan=0.14, gain=0.62)
+            continue
+
+        # Interlocking 3+3+2 piano ostinato (whisper felt in intro/coda, crisp concert grand in climax)
         for st in range(8):
-            accent = 1.24 if st in (0, 3, 6) else 0.80
+            if is_intro and bar < 2 and st % 2 == 1:
+                continue
+            accent = 1.24 if st in (0, 3, 6) else 0.78
             pn = p["cell"][st]
-            pc = render_piano(bank, pn, step_s * 1.5, 0.38 * accent * arc, release_s=0.30, felt=(1.0 if act == 0 else 0.0))
-            mix_stereo(front, pc, t_bar + st * step_s + humanize(bar, st, 0.005), pan=-0.26, gain=0.80)
+            pc = render_piano(bank, pn, step_s * 1.5, (0.28 if (is_intro or is_coda) else 0.38) * accent * arc, release_s=0.35, felt=(1.0 if (is_intro or is_coda) else 0.0))
+            mix_stereo(front, pc, t_bar + st * step_s + humanize(bar, st, 0.005), pan=-0.24, gain=0.78)
 
-            if act >= 1:
-                hc = render_note(bank["harp"], pn + (12 if st in (0, 6) else 0), step_s * 1.6, 0.34 * accent * arc, attack_s=0.004, release_s=0.38)
-                mix_stereo(mid, hc, t_bar + st * step_s, pan=0.30, gain=0.72)
+            if is_build or is_climax:
+                hc = render_note(bank["harp"], pn + (12 if st in (0, 6) else 0), step_s * 1.6, 0.30 * accent * arc, attack_s=0.005, release_s=0.45)
+                mix_stereo(mid, hc, t_bar + st * step_s, pan=0.28, gain=0.68)
+            if is_climax and st in (0, 3, 6):
+                sp = render_note(bank["spiccato"], p["bass"] + 12, step_s * 1.1, 0.44 * accent * arc, attack_s=0.004, release_s=0.15)
+                mix_stereo(front, sp, t_bar + st * step_s, pan=0.16, gain=0.80)
 
-            if act >= 1 and st in (0, 3, 6):
-                sp = render_note(bank["spiccato"], p["bass"] + 12, step_s * 1.1, 0.46 * accent * arc, attack_s=0.004, release_s=0.14)
-                mix_stereo(front, sp, t_bar + st * step_s, pan=0.16, gain=0.82)
+        if is_intro or is_coda:
+            continue
 
         if bar % 2 == 0:
             dur = bar_s * 1.96
             add_sub_foundation(front, p["bass"], t_bar, dur, gain=0.11 * arc)
-            bs = render_note(bank["basses"], p["bass"], dur, 0.38 * arc, sustain_loop=True, attack_s=0.30, release_s=0.65, cc11_arc="swell")
-            c0 = render_note(bank["celli"], p["strings"][0] - 12, dur, (0.36 if act == 0 else 0.48) * arc, sustain_loop=True, attack_s=0.32, release_s=0.65, cc11_arc="swell")
-            va = render_note(bank["violas"], p["strings"][0], dur, 0.34 * arc, sustain_loop=True, attack_s=0.34, release_s=0.68, cc11_arc="swell")
+            bs = render_note(bank["basses"], p["bass"], dur, 0.36 * arc, sustain_loop=True, attack_s=0.38, release_s=0.75, cc11_arc="swell")
+            c0 = render_note(bank["celli"], p["strings"][0] - 12, dur, 0.44 * arc, sustain_loop=True, attack_s=0.38, release_s=0.78, cc11_arc="swell")
             mix_stereo(mid, bs, t_bar, pan=0.22, gain=0.74)
-            mix_stereo(mid, c0, t_bar, pan=0.34, gain=0.80)
-            mix_stereo(mid, va, t_bar, pan=-0.16, gain=0.68)
-        if act >= 2 and bar % 2 == 0:
-            v0 = render_note(bank["violins"], p["strings"][1] + 12, bar_s * 1.96, 0.46 * arc, sustain_loop=True, attack_s=0.36, release_s=0.75, cc11_arc="swell")
-            hn = render_horns(bank, p["horn"], bar_s * 1.45, 0.48 * arc, attack_s=0.20, release_s=0.60, cc11_arc="swell")
-            ch = render_real_choir(bank, p["strings"][1], bar_s * 1.92, 0.36 * arc, attack_s=0.42, release_s=0.85)
-            cl_g = render_note(bank["clarinet"], p["cell"][0], bar_s * 1.25, 0.34 * arc, sustain_loop=True, attack_s=0.10, release_s=0.40, cc11_arc="messa")
-            fl_g = render_note(bank["flute"], p["cell"][3], bar_s * 1.15, 0.30 * arc, sustain_loop=True, attack_s=0.12, release_s=0.38, cc11_arc="messa")
-            mix_stereo(mid, v0, t_bar, pan=-0.42, gain=0.80)
-            mix_stereo(mid, hn, t_bar, pan=0.18, gain=0.76)
-            mix_stereo(mid, cl_g, t_bar + step_s, pan=0.14, gain=0.68)
-            mix_stereo(mid, fl_g, t_bar + step_s * 3, pan=-0.14, gain=0.66)
-            mix_stereo(back, ch, t_bar + step_s * 2, pan=0.0, gain=0.74)
+            mix_stereo(mid, c0, t_bar, pan=0.34, gain=0.78)
+            if is_build:
+                sc = render_note(bank["solocello"], p["strings"][0], dur * 0.92, 0.44 * arc, sustain_loop=True, attack_s=0.22, release_s=0.68, cc11_arc="messa", expressive_vib=True)
+                mix_stereo(front, sc, t_bar + step_s, pan=0.18, gain=0.82)
+            if is_climax:
+                va = render_note(bank["violas"], p["strings"][0], dur, 0.38 * arc, sustain_loop=True, attack_s=0.38, release_s=0.78, cc11_arc="swell")
+                v0 = render_note(bank["violins"], p["strings"][1] + 12, dur, 0.48 * arc, sustain_loop=True, attack_s=0.40, release_s=0.85, cc11_arc="swell")
+                hn = render_horns(bank, p["horn"], bar_s * 1.50, 0.52 * arc, attack_s=0.22, release_s=0.65, cc11_arc="swell")
+                ch = render_real_choir(bank, p["strings"][1], bar_s * 1.92, 0.40 * arc, attack_s=0.46, release_s=0.92)
+                fl_g = render_note(bank["flute"], p["cell"][3], bar_s * 1.20, 0.32 * arc, sustain_loop=True, attack_s=0.14, release_s=0.42, cc11_arc="messa")
+                mix_stereo(mid, va, t_bar, pan=-0.16, gain=0.70)
+                mix_stereo(mid, v0, t_bar, pan=-0.42, gain=0.82)
+                mix_stereo(mid, hn, t_bar, pan=0.18, gain=0.80)
+                mix_stereo(mid, fl_g, t_bar + step_s * 3, pan=-0.14, gain=0.68)
+                mix_stereo(back, ch, t_bar + step_s * 2, pan=0.0, gain=0.78)
 
 
 def compose_bunker_requiem(bank, step_s, bpb, bars, front, mid, back):
-    """Dark Bunker Era Requiem in true 7/8 (2+2+3): Cathedral Pipe Organ + Real Choir + Full Brass/Strings + Chimes."""
+    """
+    Subterranean Bunker Era Requiem (Eb minor, true 7/8 2+2+3, 24 bars — ~55s):
+      - Bars 0..4   (pp):  Austere subterranean stillness — quiet 32' pedal, distant chime & lone Cor Anglais
+      - Bars 5..9   (mp):  Whispered modal choir entering from silence over warm contrabasses & soft 7/8 pulse
+      - Bars 10..15 (fff): Monumental Dies Irae 7/8 climax — full Cathedral Organ, 6 Horns, Trombones, Tuba & Choir
+      - Bars 16..19 (ppp): Chilling subterranean vacuum — lone distant chime & whispered soprano halo
+      - Bars 20..23 (p->pp): Solemn quiet organ pedal & solo cello cadence
+    """
     prog_a = [
         {"bass": 27, "organ": [39, 51, 58, 63], "horn": 63, "vln": 75},
         {"bass": 35, "organ": [35, 47, 54, 63], "horn": 61, "vln": 73},
@@ -2105,50 +2224,86 @@ def compose_bunker_requiem(bank, step_s, bpb, bars, front, mid, back):
     ]
     bar_s = 7.0 * step_s
     for bar in range(bars):
-        act = min(2, bar // 8)
-        prog = prog_b if act == 1 else prog_a
-        p = prog[(bar // 2) % len(prog)]
-        arc = [0.48, 1.0, 0.72 if bar < 20 else 0.44][act]
         t_bar = bar * bar_s
+        is_intro = bar < 5
+        is_choir = 5 <= bar < 10
+        is_climax = 10 <= bar < 16
+        is_breath = 16 <= bar < 20
+        is_coda = bar >= 20
+
+        prog = prog_b if is_climax else prog_a
+        p = prog[(bar // 2) % len(prog)]
+        if is_intro:
+            arc = 0.14 + 0.10 * (bar / 5.0)
+        elif is_choir:
+            arc = 0.36 + 0.24 * ((bar - 5) / 5.0)
+        elif is_climax:
+            arc = 0.80 + 0.20 * math.sin(((bar - 10) / 6.0) * math.pi)
+        elif is_breath:
+            arc = 0.12
+        else:
+            arc = 0.22 * (1.0 - 0.50 * ((bar - 20) / 4.0))
+
+        # Austere stillness in intro & subterranean vacuum breath
+        if is_intro or is_breath:
+            if bar % 2 == 0:
+                oc = render_real_organ(bank, p["organ"][0], bar_s * 1.92, 0.20 * (0.7 + 0.5 * arc), intensity=0.10, use_pedal=True)
+                mix_stereo(back, oc, t_bar, pan=0.0, gain=0.64)
+            if bar in (0, 16):
+                chm = render_note(bank["chimes"], p["organ"][2], 3.4, 0.24, attack_s=0.006, release_s=2.6)
+                mix_stereo(back, chm, t_bar, pan=-0.32, gain=0.64)
+            if bar == 2:
+                render_ephemeris_leitmotif(bank, front, "cor_anglais", 63, t_bar, step_s * 0.95, 0.28, pan=-0.12, major=False, gain=0.76)
+            if bar == 18:
+                cf = render_real_choir(bank, p["organ"][3], bar_s * 1.85, 0.18, attack_s=0.55, release_s=1.2)
+                mix_stereo(back, cf, t_bar, pan=0.16, gain=0.64)
+            continue
 
         if bar % 2 == 0:
             dur = bar_s * 1.96
-            add_sub_foundation(front, p["bass"], t_bar, dur, gain=0.14 * arc)
-            # Real Cathedral Pipe Organ + 32' Pedal
+            add_sub_foundation(front, p["bass"], t_bar, dur, gain=0.13 * arc)
             for i, on in enumerate(p["organ"]):
-                oc = render_real_organ(bank, on, dur, (0.34 if i == 0 else 0.24) * arc, intensity=arc, use_pedal=(i == 0))
-                mix_stereo(back, oc, t_bar, pan=(i - 1.5) * 0.26, gain=0.68)
-            # Real Symphonic Male & Female Choir
-            cm = render_real_choir(bank, p["organ"][2], dur, 0.36 * arc, attack_s=0.40, release_s=0.90)
-            cf = render_real_choir(bank, p["organ"][3] + (12 if act == 1 else 0), dur, 0.38 * arc, attack_s=0.45, release_s=0.95)
+                if not is_climax and i > 1:
+                    continue
+                oc = render_real_organ(bank, on, dur, (0.36 if i == 0 else 0.26) * arc, intensity=(arc if is_climax else 0.28), use_pedal=(i == 0))
+                mix_stereo(back, oc, t_bar, pan=(i - 1.5) * 0.26, gain=0.72)
+
+            cm = render_real_choir(bank, p["organ"][2], dur, 0.38 * arc, attack_s=0.45, release_s=0.95)
             mix_stereo(back, cm, t_bar, pan=-0.18, gain=0.76)
-            mix_stereo(back, cf, t_bar + step_s, pan=0.18, gain=0.78)
-            # Funeral Tubular Chime toll every 4 bars
-            if bar % 4 == 0:
-                chm = render_note(bank["chimes"], p["organ"][2], 2.6, 0.34 * arc, attack_s=0.005, release_s=2.0)
-                mix_stereo(back, chm, t_bar, pan=-0.34, gain=0.66)
+            if is_climax:
+                cf = render_real_choir(bank, p["organ"][3] + 12, dur, 0.42 * arc, attack_s=0.48, release_s=1.00)
+                mix_stereo(back, cf, t_bar + step_s, pan=0.18, gain=0.80)
+                if bar in (10, 14):
+                    chm = render_note(bank["chimes"], p["organ"][2], 2.8, 0.38 * arc, attack_s=0.005, release_s=2.2)
+                    mix_stereo(back, chm, t_bar, pan=-0.34, gain=0.68)
 
-        # True 7/8 asymmetrical 2+2+3 heartbeat (eighth indices 0, 2, 4)
-        for q_i in (0, 2, 4):
-            bd = render_note(bank["bdrum_f" if q_i == 0 else "bdrum_p"], 29, 0.58, (0.50 if q_i == 0 else 0.30) * arc, attack_s=0.004, release_s=0.45)
-            mix_stereo(front, bd, t_bar + q_i * step_s, pan=0.0, gain=0.78)
-            sp = render_note(bank["spiccato"], p["organ"][0], step_s * 1.4, 0.42 * arc, attack_s=0.004, release_s=0.14)
-            mix_stereo(front, sp, t_bar + q_i * step_s, pan=0.24, gain=0.78)
+            if is_coda:
+                sc = render_note(bank["solocello"], p["organ"][1], dur * 0.90, 0.26, sustain_loop=True, attack_s=0.28, release_s=1.0, cc11_arc="messa", expressive_vib=True)
+                mix_stereo(front, sc, t_bar + step_s, pan=0.18, gain=0.76)
 
-        if bar % 2 == 0:
-            hn = render_horns(bank, p["horn"], bar_s * 1.72, 0.58 * arc, attack_s=0.20, release_s=0.68, cc11_arc="swell")
+        # True 7/8 asymmetrical 2+2+3 heartbeat ONLY in choir-build (soft) and climax (full)
+        if is_choir or is_climax:
+            for q_i in (0, 2, 4):
+                bd = render_note(bank["bdrum_f" if (is_climax and q_i == 0) else "bdrum_p"], 29, 0.58, (0.50 if q_i == 0 else 0.28) * arc, attack_s=0.005, release_s=0.48)
+                mix_stereo(front, bd, t_bar + q_i * step_s, pan=0.0, gain=0.78)
+                if is_climax:
+                    sp = render_note(bank["spiccato"], p["organ"][0], step_s * 1.4, 0.42 * arc, attack_s=0.004, release_s=0.15)
+                    mix_stereo(front, sp, t_bar + q_i * step_s, pan=0.24, gain=0.78)
+
+        if is_choir and bar % 2 == 0:
+            hn = render_horns(bank, p["horn"], bar_s * 1.65, 0.44 * arc, attack_s=0.26, release_s=0.75, cc11_arc="swell")
+            mix_stereo(mid, hn, t_bar + step_s, pan=0.20, gain=0.82)
+        if is_climax and bar % 2 == 0:
+            hn = render_horns(bank, p["horn"], bar_s * 1.72, 0.58 * arc, attack_s=0.20, release_s=0.70, cc11_arc="swell")
+            tu = render_note(bank["tuba"], p["bass"] + 12 if p["bass"] < 28 else p["bass"], bar_s * 1.85, 0.52 * arc, sustain_loop=True, attack_s=0.24, release_s=0.72, cc11_arc="swell")
+            cbn = render_note(bank["contrabassoon"], max(22, p["bass"]), bar_s * 1.85, 0.42 * arc, sustain_loop=True, attack_s=0.20, release_s=0.65, cc11_arc="swell")
+            tb = render_note(bank["trombones"], p["organ"][1], bar_s * 1.75, 0.52 * arc, sustain_loop=True, attack_s=0.24, release_s=0.68, cc11_arc="swell", cuivre=True)
+            vl = render_note(bank["violins"], p["vln"], bar_s * 1.88, 0.48 * arc, sustain_loop=True, attack_s=0.38, release_s=0.82, cc11_arc="swell")
             mix_stereo(mid, hn, t_bar + step_s, pan=0.20, gain=0.86)
-        if act >= 1 and bar % 2 == 0:
-            tu = render_note(bank["tuba"], p["bass"] + 12 if p["bass"] < 28 else p["bass"], bar_s * 1.85, 0.50 * arc, sustain_loop=True, attack_s=0.22, release_s=0.68, cc11_arc="swell")
-            cbn = render_note(bank["contrabassoon"], max(22, p["bass"]), bar_s * 1.85, 0.40 * arc, sustain_loop=True, attack_s=0.18, release_s=0.60, cc11_arc="swell")
-            tb = render_note(bank["trombones"], p["organ"][1], bar_s * 1.75, 0.48 * arc, sustain_loop=True, attack_s=0.22, release_s=0.65, cc11_arc="swell", cuivre=True)
-            vl = render_note(bank["violins"], p["vln"], bar_s * 1.88, 0.46 * arc, sustain_loop=True, attack_s=0.36, release_s=0.78, cc11_arc="swell")
-            mix_stereo(mid, tu, t_bar, pan=0.05, gain=0.80)
-            mix_stereo(mid, cbn, t_bar, pan=-0.10, gain=0.70)
-            mix_stereo(mid, tb, t_bar, pan=-0.22, gain=0.80)
-            mix_stereo(mid, vl, t_bar, pan=-0.42, gain=0.80)
-        if bar == 16:
-            render_ephemeris_leitmotif(bank, front, "cor_anglais", 63, t_bar, step_s * 0.9, 0.44 * arc, pan=-0.12, major=False, gain=0.76)
+            mix_stereo(mid, tu, t_bar, pan=0.05, gain=0.82)
+            mix_stereo(mid, cbn, t_bar, pan=-0.10, gain=0.72)
+            mix_stereo(mid, tb, t_bar, pan=-0.22, gain=0.82)
+            mix_stereo(mid, vl, t_bar, pan=-0.42, gain=0.82)
 
 
 def compose_arrival_eternity(bank, step_s, bpb, bars, front, mid, back):
@@ -2293,10 +2448,10 @@ def main():
 
     cues = [
         ("interstellar", 92.0, 3, 32, compose_interstellar),
-        ("kino-pulse", 124.0, 4, 32, compose_kino_pulse),
+        ("kino-pulse", 108.0, 4, 24, compose_kino_pulse),
         ("solaris-80s", 82.0, 4, 32, compose_solaris_80s),
-        ("vangelis-cosmos", 71.0, 4, 32, compose_vangelis_cosmos),
-        ("glass-minimal", 144.0, 4, 32, compose_glass_minimal),
+        ("vangelis-cosmos", 71.0, 4, 24, compose_vangelis_cosmos),
+        ("glass-minimal", 136.0, 4, 32, compose_glass_minimal),
         ("red-coast-elegy", 66.0, 4, 24, compose_red_coast_elegy),
         ("droplet-menace", 128.0, 3, 32, compose_droplet_menace),
         ("bunker-requiem", 92.0, 3.5, 24, compose_bunker_requiem),

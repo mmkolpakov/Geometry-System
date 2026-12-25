@@ -67,7 +67,7 @@ RU_STRESSED_GREETINGS: dict[str, str] = {
         "Синяя сфера показывает, куда уже долетели земные радиоволны."
     ),
     "photoid-time": (
-        "Крупица массы на релятив+истской скорости несёт энергию взрыва звезды. "
+        "Крупица массы на релятив+истской скорости несёт энергию взрыва звезд+ы. "
         "Рядом с горизонтом чёрной дыры время почти замирает."
     ),
     "geometry-cosmos": (
@@ -85,7 +85,7 @@ RU_STRESSED_GREETINGS: dict[str, str] = {
     ),
     "redemption-time": (
         "Шесть скрытых измерений свёрнуты в многообразие Кал+аби Яу. "
-        "На рубеже э+онов время обнуляется, и цикл начинается снова."
+        "На рубеже э-о+нов время обнуляется, и цикл начинается снова."
     ),
 }
 
@@ -203,7 +203,14 @@ def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--engine", choices=("studio",), default="studio")
     parser.add_argument("--force", action="store_true", help="Overwrite existing clips")
+    parser.add_argument("--only-acts", default="", help="Comma-separated act IDs to render")
+    parser.add_argument("--only-lang", choices=("all", "ru", "en", "zh-CN"), default="all")
     args = parser.parse_args()
+
+    target_acts = [a.strip() for a in args.only_acts.split(",") if a.strip()] or list(ACTS)
+    want_ru = args.only_lang in ("all", "ru")
+    want_en = args.only_lang in ("all", "en")
+    want_zh = args.only_lang in ("all", "zh-CN")
 
     if not shutil.which("ffmpeg"):
         raise SystemExit("ffmpeg is required")
@@ -211,46 +218,52 @@ def main() -> None:
     import numpy as np
     import soundfile as sf
     import torch
-    from kokoro_onnx import Kokoro
-    from misaki import zh as misaki_zh
+    kokoro = None
+    g2p_zh = None
+    if want_en or want_zh:
+        from kokoro_onnx import Kokoro
+        from misaki import zh as misaki_zh
 
     torch.set_num_threads(2)
     torch.manual_seed(1337)
 
     silero_pt = download_if_missing(SILERO_URL, SILERO_CACHE / "v5_6_ru.pt")
-    kokoro_onnx = download_if_missing(f"{KOKORO_BASE}/kokoro-v1.0.onnx", KOKORO_CACHE / "kokoro-v1.0.onnx")
-    kokoro_voices = download_if_missing(f"{KOKORO_BASE}/voices-v1.0.bin", KOKORO_CACHE / "voices-v1.0.bin")
+    kokoro_onnx = download_if_missing(f"{KOKORO_BASE}/kokoro-v1.0.onnx", KOKORO_CACHE / "kokoro-v1.0.onnx") if (want_en or want_zh) else None
+    kokoro_voices = download_if_missing(f"{KOKORO_BASE}/voices-v1.0.bin", KOKORO_CACHE / "voices-v1.0.bin") if (want_en or want_zh) else None
 
-    manifest = {
-        "engine": "silero-v5_6_ru + optional quanteex-qwen3-tts + kokoro-82m-onnx fallback",
-        "voices": {
-            "ru": {
-                "engine": "Silero TTS v5_6_ru",
-                "speaker": "baya",
-                "license": "MIT (snakers4/silero-models)",
-                "sha256": hashlib.sha256(silero_pt.read_bytes()).hexdigest()[:16],
+    if want_en or want_zh:
+        manifest = {
+            "engine": "silero-v5_6_ru + optional quanteex-qwen3-tts + kokoro-82m-onnx fallback",
+            "voices": {
+                "ru": {
+                    "engine": "Silero TTS v5_6_ru",
+                    "speaker": "baya",
+                    "license": "MIT (snakers4/silero-models)",
+                    "sha256": hashlib.sha256(silero_pt.read_bytes()).hexdigest()[:16],
+                },
+                "en": {
+                    "engine": "Quanteex qwen3-tts or Kokoro-82M v1.0 ONNX fallback",
+                    "speaker": "harriet / bf_emma",
+                    "license": "Apache-2.0 (hexgrad/Kokoro-82M) + MIT (kokoro-onnx)",
+                    "sha256": hashlib.sha256(kokoro_onnx.read_bytes()).hexdigest()[:16],
+                },
+                "zh-CN": {
+                    "engine": "Quanteex qwen3-tts or Kokoro-82M v1.0 ONNX + misaki ZHG2P fallback",
+                    "speaker": "fiona / zf_xiaoxiao",
+                    "license": "Apache-2.0 (hexgrad/Kokoro-82M) + Apache-2.0 (misaki)",
+                    "sha256": hashlib.sha256(kokoro_voices.read_bytes()).hexdigest()[:16],
+                },
             },
-            "en": {
-                "engine": "Quanteex qwen3-tts or Kokoro-82M v1.0 ONNX fallback",
-                "speaker": "harriet / bf_emma",
-                "license": "Apache-2.0 (hexgrad/Kokoro-82M) + MIT (kokoro-onnx)",
-                "sha256": hashlib.sha256(kokoro_onnx.read_bytes()).hexdigest()[:16],
-            },
-            "zh-CN": {
-                "engine": "Quanteex qwen3-tts or Kokoro-82M v1.0 ONNX + misaki ZHG2P fallback",
-                "speaker": "fiona / zf_xiaoxiao",
-                "license": "Apache-2.0 (hexgrad/Kokoro-82M) + Apache-2.0 (misaki)",
-                "sha256": hashlib.sha256(kokoro_voices.read_bytes()).hexdigest()[:16],
-            },
-        },
-    }
-    (SILERO_CACHE / "MANIFEST.json").write_text(json.dumps(manifest, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+        }
+        (SILERO_CACHE / "MANIFEST.json").write_text(json.dumps(manifest, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
 
-    silero_model = torch.package.PackageImporter(str(silero_pt)).load_pickle("tts_models", "model")
-    silero_model.to(torch.device("cpu"))
+    silero_model = torch.package.PackageImporter(str(silero_pt)).load_pickle("tts_models", "model") if want_ru else None
+    if silero_model is not None:
+        silero_model.to(torch.device("cpu"))
 
-    kokoro = Kokoro(str(kokoro_onnx), str(kokoro_voices))
-    g2p_zh = misaki_zh.ZHG2P()
+    if want_en or want_zh:
+        kokoro = Kokoro(str(kokoro_onnx), str(kokoro_voices))
+        g2p_zh = misaki_zh.ZHG2P()
 
     guide_texts = read_guide_greetings()
     pause_ru = np.zeros(int(48000 * 0.42), dtype=np.float32)
@@ -259,10 +272,10 @@ def main() -> None:
 
     with tempfile.TemporaryDirectory(prefix="tomoko-studio-") as tmp:
         tmp_path = Path(tmp)
-        for act in ACTS:
+        for act in target_acts:
             # 1. Russian (Silero v5_6_ru, baya, 48 kHz, SSML prosody and 420 ms sentence breaks)
             ru_mp3 = OUT / "ru" / f"{act}.mp3"
-            if args.force or not ru_mp3.exists():
+            if want_ru and (args.force or not ru_mp3.exists()):
                 ru_text = RU_STRESSED_GREETINGS[act]
                 chunks = split_ru_sentences(ru_text)
                 waves = []
@@ -286,7 +299,7 @@ def main() -> None:
 
             # 2. English (optional Quanteex qwen3-tts harriet, Kokoro-82M fallback)
             en_mp3 = OUT / "en" / f"{act}.mp3"
-            if args.force or not en_mp3.exists():
+            if want_en and (args.force or not en_mp3.exists()):
                 en_text = EN_SPOKEN_OVERRIDES.get(act, guide_texts[act]["en"]).replace(" — ", ", ").replace("—", ", ")
                 raw = tmp_path / f"en-{act}.wav"
                 used_quanteex = synthesize_quanteex(en_text, "harriet", raw, quanteex_api_key)
@@ -299,7 +312,7 @@ def main() -> None:
 
             # 3. Chinese (optional Quanteex qwen3-tts fiona, Kokoro-82M + misaki fallback)
             zh_mp3 = OUT / "zh-CN" / f"{act}.mp3"
-            if args.force or not zh_mp3.exists():
+            if want_zh and (args.force or not zh_mp3.exists()):
                 zh_text = ZH_SPOKEN_OVERRIDES.get(act, guide_texts[act]["zh-CN"]).replace("——", "，")
                 raw = tmp_path / f"zh-{act}.wav"
                 used_quanteex = synthesize_quanteex(zh_text, "fiona", raw, quanteex_api_key)
