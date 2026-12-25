@@ -815,10 +815,9 @@ export const PLASMA_DETONATION_FRAGMENT = /* glsl */ `
     vec3 col = mix(uOuterColor, uCoreColor, smoothstep(0.2, 0.95, heat));
     col += vec3(1.45, 1.32, 1.05) * safePow(max(0.0, heat - 0.55), 2.0) * 1.4;
 
-    float fresnelFade = smoothstep(0.24, 0.78, ndv);
-    float alpha = clamp((0.28 + 0.72 * filament) * fresnelFade * uOpacity, 0.0, 0.90);
-    if (alpha < 0.01) discard;
-    gl_FragColor = vec4(col * (0.95 + filament * 0.85), alpha);
+    float fresnelFade = smoothstep(0.08, 0.72, ndv);
+    float alpha = clamp((0.14 + 0.68 * filament * filament) * fresnelFade * uOpacity, 0.0, 0.88);
+    gl_FragColor = vec4(col * (0.65 + filament * 0.65), alpha);
   }
 `;
 
@@ -1327,13 +1326,18 @@ export const PHOTOID_DEBRIS_FRAGMENT = /* glsl */ `
 
   void main() {
     float ndv = clamp(abs(dot(safeNormalize(vNormal, vec3(0.0, 0.0, 1.0)), safeNormalize(vViewDir, vec3(0.0, 0.0, 1.0)))), 0.0, 1.0);
-    float streaks = fbm(vLocalPos * 6.0 - vec3(uTime * 0.45));
-    float tendrils = smoothstep(0.38, 0.82, streaks);
-    float limb = safePow(clamp(1.0 - ndv * 0.65, 0.0, 1.0), 1.8);
-    vec3 hotCol = mix(vec3(1.15, 0.38, 0.08), vec3(1.65, 1.18, 0.55), tendrils);
-    float alpha = tendrils * limb * uOpacity;
-    if (alpha < 0.01) discard;
-    gl_FragColor = vec4(hotCol, clamp(alpha, 0.0, 0.85));
+    float nLow = fbm(vLocalPos * 4.5 - vec3(uTime * 0.35, -uTime * 0.25, uTime * 0.2));
+    float nHi = fbm(vLocalPos * 11.5 + vec3(uTime * 0.6, uTime * 0.4, -uTime * 0.5));
+    float filament = smoothstep(0.32, 0.86, nLow * 0.58 + nHi * 0.42);
+    float fineWisp = smoothstep(0.45, 0.92, nHi);
+    // Optically-thin limb-brightened supernova shell (ndv=1 at disc center, peaks near ndv≈0.17, ~6.2x center) with smooth outer silhouette feather
+    float limbBright = safePow(clamp(1.0 - ndv * 0.72, 0.0, 1.0), 1.6);
+    float outerFeather = smoothstep(0.0, 0.18, ndv);
+    float shell = limbBright * outerFeather;
+    float alpha = clamp((filament * filament * 0.62 + fineWisp * 0.30) * shell * uOpacity, 0.0, 0.85);
+    vec3 hotCol = mix(vec3(0.85, 0.24, 0.05), vec3(1.85, 1.25, 0.52), filament)
+      + vec3(0.45, 0.72, 1.20) * fineWisp * 0.32;
+    gl_FragColor = vec4(hotCol, alpha);
   }
 `;
 

@@ -165,9 +165,9 @@ export class PhotoidTimeScene implements ISceneController {
     );
     this.starRoot.add(this.starMesh);
 
-    // Stripped white-blue degenerate core remnant with Fresnel limb glow
+    // Stripped white-blue degenerate core remnant with smooth additive Fresnel corona (zero hard disc edge)
     this.remnantCore = new THREE.Mesh(
-      new THREE.SphereGeometry(0.14, 24, 16),
+      new THREE.SphereGeometry(0.16, 32, 24),
       new THREE.ShaderMaterial({
         vertexShader: /* glsl */ `
           varying vec3 vNormal;
@@ -185,15 +185,21 @@ export class PhotoidTimeScene implements ISceneController {
           varying vec3 vViewDir;
           void main() {
             float ndv = clamp(abs(dot(normalize(vNormal), normalize(vViewDir))), 0.0, 1.0);
-            float core = pow(ndv, 0.55);
-            float rim = pow(1.0 - ndv, 2.2);
-            vec3 col = mix(vec3(1.4, 2.5, 4.6), vec3(3.2, 3.6, 4.4), core) + vec3(0.8, 1.6, 3.2) * rim;
-            gl_FragColor = vec4(col, uOpacity);
+            float core = pow(ndv, 3.6);
+            float inner = pow(ndv, 1.8);
+            float halo = pow(ndv, 1.15);
+            vec3 col = vec3(2.8, 3.1, 3.8) * core
+              + vec3(0.45, 0.85, 1.85) * inner
+              + vec3(0.08, 0.24, 0.72) * halo;
+            float falloff = smoothstep(0.0, 0.45, ndv);
+            float alpha = clamp(falloff * falloff * uOpacity, 0.0, 1.0);
+            gl_FragColor = vec4(col, alpha);
           }
         `,
         uniforms: { uOpacity: { value: 0 } },
         transparent: true,
         depthWrite: false,
+        blending: THREE.AdditiveBlending,
       }),
     );
     this.remnantCore.visible = false;
@@ -772,7 +778,7 @@ export class PhotoidTimeScene implements ISceneController {
       this.remnantCore.visible = metrics.canUnbindSun && breakoutPhase > 0.08;
       if (this.remnantCore.visible) {
         const remFade = 1 - THREE.MathUtils.smoothstep(breakoutPhase, 0.65, 1.0);
-        this.remnantCore.scale.setScalar(1.0 + breakoutPhase * 1.8);
+        this.remnantCore.scale.setScalar(0.85 + (1.0 - breakoutPhase) * 0.55);
         (this.remnantCore.material as THREE.ShaderMaterial).uniforms.uOpacity.value = 0.92 * remFade;
       }
 

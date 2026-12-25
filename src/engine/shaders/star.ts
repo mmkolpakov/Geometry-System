@@ -230,10 +230,16 @@ export const STAR_SURFACE_FRAGMENT = /* glsl */ `
       float fissureRaw = 1.0 - abs(fbm(pRot * 5.6 + vec3(0.0, locRupt * 0.4, 0.0)) * 2.0 - 1.0);
       float secondaryCrack = 1.0 - abs(fbm(pRot * 11.2 - vec3(locRupt * 0.3, 0.0, 0.0)) * 2.0 - 1.0);
       float fissure = max(fissureRaw, secondaryCrack * 0.82);
-      float fissureMask = smoothstep(mix(0.96, 0.24, locRupt), mix(0.99, 0.50, locRupt), fissure);
-      vec3 uvBreakout = vec3(5.2, 6.8, 10.8) * (1.0 + uCoreHeat * 1.6);
-      col = mix(col, uvBreakout, fissureMask * smoothstep(0.03, 0.32, locRupt));
-      col += vec3(0.85, 1.25, 2.05) * uCoreHeat * (0.55 + 0.45 * axisBias);
+      // Preserve fractured photospheric plates between incandescent blue-white breakout fissures (zero flat #FFF washout)
+      float crustBreak = smoothstep(mix(0.90, 0.44, locRupt), mix(0.98, 0.72, locRupt), fissure);
+      float fissureCore = smoothstep(mix(0.95, 0.62, locRupt), mix(0.995, 0.86, locRupt), fissure);
+      float ruptWeight = smoothstep(0.03, 0.32, locRupt);
+      vec3 cooledPlate = col * mix(1.0, 0.34, ruptWeight * 0.85) + vec3(0.45, 0.14, 0.02) * ruptWeight * 0.45;
+      vec3 amberSeam = vec3(1.85, 0.82, 0.24) * (1.0 + uCoreHeat * 0.65);
+      vec3 uvBreakout = vec3(2.3, 3.1, 4.8) * (1.0 + uCoreHeat * 0.75);
+      col = mix(cooledPlate, amberSeam, crustBreak * ruptWeight);
+      col = mix(col, uvBreakout, fissureCore * ruptWeight);
+      col += vec3(0.18, 0.34, 0.68) * uCoreHeat * (0.25 + 0.75 * crustBreak) * (0.55 + 0.45 * axisBias);
     }
 
     gl_FragColor = vec4(col, 1.0);

@@ -91,6 +91,21 @@ export interface PhysicsTruthTelemetryInput {
   calabiYauAlpha: number;
 }
 
+const SUPERSCRIPT_DIGITS = "⁰¹²³⁴⁵⁶⁷⁸⁹";
+
+export function formatPhotoidSpeedBeta(nines: number): string {
+  if (!Number.isFinite(nines)) return "0.9999c";
+  const n = Math.max(1, Math.round(nines));
+  if (n <= 6) {
+    return `0.${"9".repeat(n)}c`;
+  }
+  const sup = String(n)
+    .split("")
+    .map((ch) => SUPERSCRIPT_DIGITS[Number(ch)] ?? ch)
+    .join("");
+  return `(1−10⁻${sup})c`;
+}
+
 export function formatPhysicsTruthTelemetry(input: PhysicsTruthTelemetryInput): string {
   const {
     locale,
@@ -163,7 +178,7 @@ export function formatPhysicsTruthTelemetry(input: PhysicsTruthTelemetryInput): 
       const grFactor = Math.sqrt(Math.max(0, 1 - dilationRsRatio));
       return `GR/SR · √(1−rₛ/r)=${grFactor.toFixed(3)}× · Iₒ=g³Iₑ · EHT M87*/Sgr A*`;
     }
-    const betaStr = `0.${"9".repeat(Math.max(2, Math.min(8, Math.round(photoidSpeedNines))))}c`;
+    const betaStr = formatPhotoidSpeedBeta(photoidSpeedNines);
     return `SR Photoid · E=(γ−1)mc² · v=${betaStr} · relativistic impact`;
   } else if (act === "dimensions") {
     return dimMode === "flatten2d"

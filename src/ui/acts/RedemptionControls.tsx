@@ -11,6 +11,50 @@ import { SegmentedControl } from "../components/SegmentedControl";
 import { SliderControl } from "../components/SliderControl";
 import { CCCEntropyPlot } from "../ScientificPlots";
 
+export function getAct10LegendItems(
+  view: Act10ViewId,
+  locale: "ru" | "en" | "zh-CN",
+  defaultLegend: readonly string[],
+): readonly string[] {
+  if (view === "compactification") {
+    if (locale === "ru") {
+      return [
+        "Решётка M⁴ — в каждом узле 4D свёрнут 6D-слой Калаби — Яу (CY₆)",
+        "Ползунок сжимает 10D → 3D при остывании эона",
+      ];
+    }
+    if (locale === "zh-CN") {
+      return [
+        "M⁴ 晶格 — 每个 4D 节点附着紧致化 6D 卡拉比-丘纤维 (CY₆)",
+        "滑块演化有效维度 10D → 3D 远未来",
+      ];
+    }
+    return [
+      "M⁴ lattice — 4D grid with a compact 6D Calabi–Yau fiber (CY₆) at each node",
+      "Slider evolves effective dimensionality from 10D to 3D",
+    ];
+  }
+  if (view === "ccc-aeons") {
+    if (locale === "ru") {
+      return [
+        "Нижний конус (I⁺) — прошлый эон безмассового излучения",
+        "Верхний конус (B) — конформный переход в новый Большой взрыв (CCC)",
+      ];
+    }
+    if (locale === "zh-CN") {
+      return [
+        "下方光锥 (I⁺) — 极端膨胀的上一无质量辐射世代",
+        "上方光锥 (B) — 彭罗斯 CCC 共形衔接新大爆炸",
+      ];
+    }
+    return [
+      "Lower cone (I⁺) — past aeon's massless radiation boundary",
+      "Upper cone (B) — Penrose CCC conformal crossover to next Big Bang",
+    ];
+  }
+  return defaultLegend;
+}
+
 export function RedemptionControls({ depth }: { depth: DepthLevel }) {
   const { locale, cccProgress, calabiYauAlpha, act10View, patch } =
     useObservatoryStore(
@@ -67,7 +111,7 @@ export function RedemptionControls({ depth }: { depth: DepthLevel }) {
       )}
 
       <ul className="obs-card space-y-1 rounded-xl px-3 py-2 text-xs text-ink-secondary">
-        {ui.act10Legend.map((item, i) => (
+        {getAct10LegendItems(act10View, locale, ui.act10Legend).map((item, i) => (
           <li key={i} className="flex gap-1.5">
             <span className="text-amber">•</span>
             <span>{item}</span>
