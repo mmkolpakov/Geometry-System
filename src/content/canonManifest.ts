@@ -343,7 +343,7 @@ export const CANON_MANIFEST: Record<ActId, ActCanonEntry> = {
     },
     heroPrefix: {
       ru: "Земные радиосигналы уже прошли ",
-      en: "Earth radio waves have crossed ",
+      en: "Earth radio waves have swept ",
       "zh-CN": "地球无线电波已传播 ",
     },
     heroHighlight: {
@@ -486,8 +486,8 @@ export const CANON_MANIFEST: Record<ActId, ActCanonEntry> = {
     },
     heroHighlight: {
       ru: ">\u00A0180°",
-      en: ">\u00A0180°",
-      "zh-CN": ">\u00A0180°",
+      en: "180°",
+      "zh-CN": "180°",
     },
     heroSuffix: {
       ru: ".",
