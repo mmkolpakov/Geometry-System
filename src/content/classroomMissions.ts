@@ -34,7 +34,7 @@ export const BUILTIN_CLASSROOM_MISSIONS: readonly LocalizedClassroomMission[] = 
     audience: {
       ru: "8–9 класс · Физмат лицей",
       en: "Grades 8–9 · Physics Class",
-      "zh-CN": "初中物理 · 15分钟实验",
+      "zh-CN": "初中物理 · 光学实验",
     },
     title: {
       ru: "Масштаб Солнечной системы и скорость света",

@@ -637,7 +637,7 @@ export function parseObservatoryQuery(search: string): Partial<ObservatoryState>
   const dv = parseFiniteParam(q, "dv", 0, 0.2);
   if (dv !== null) out.perturbationVx = dv;
 
-  const radio = parseFiniteParam(q, "radio", 1936, 2100);
+  const radio = parseFiniteParam(q, "radio", 1936, 2210);
   if (radio !== null) out.radioYear = Math.round(radio);
 
   if (q.get("pasta") === "1") out.dropletView = "pasta";
@@ -683,10 +683,22 @@ export function parseObservatoryQuery(search: string): Partial<ObservatoryState>
   if (isOneOf(cosmo, COSMOLOGY_PRESET_IDS)) out.cosmologyPreset = cosmo;
 
   const k = parseFiniteParam(q, "k", -1, 1);
-  if (k !== null) out.curvatureK = k;
+  if (k !== null) {
+    out.curvatureK = k;
+    if (q.get("warp") === null && q.get("gw") === null) {
+      out.warpMode = false;
+      out.gwRipples = false;
+    }
+  }
 
   const probe = q.get("probe");
-  if (isOneOf(probe, GEOMETRY_PROBE_IDS)) out.geometryProbe = probe;
+  if (isOneOf(probe, GEOMETRY_PROBE_IDS)) {
+    out.geometryProbe = probe;
+    if (q.get("warp") === null && q.get("gw") === null) {
+      out.warpMode = false;
+      out.gwRipples = false;
+    }
+  }
 
   const wd = parseFiniteParam(q, "wd", 0, 44);
   if (wd !== null) out.pocketMassWithdrawnPct = Math.round(wd);

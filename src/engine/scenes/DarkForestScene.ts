@@ -3,7 +3,6 @@
  */
 
 import * as THREE from "three";
-import { kelvinToLinearRgb } from "../../domain/blackbody";
 import { ASTRO } from "../../domain/constants";
 import { UI_STRINGS } from "../../content/uiStrings";
 import { syncDarkForestConsequence } from "../../state/liveConsequence";
@@ -386,6 +385,8 @@ export class DarkForestScene implements ISceneController {
     this.spellPulseSprite.visible = false;
     this.spellRemnantGroup.visible = false;
     this.spellRemnantGroup.rotation.z = 0;
+    const spellTargetOnEnter = this.landmarkMarkers.get("187j3x1-ref");
+    if (spellTargetOnEnter) spellTargetOnEnter.visible = true;
     this.bh21BeaconGroup.visible = false;
     this.dx3906BeaconGroup.visible = false;
   }
@@ -471,19 +472,35 @@ export class DarkForestScene implements ISceneController {
         });
         this.landmarkMarkers.delete(lm.id);
       }
-      const [r, g, b] = kelvinToLinearRgb(lm.tempK);
       const radius = lm.fictionalMarker ? 0.28 : lm.highlight ? 0.22 : 0.14;
       const mesh = new THREE.Mesh(
-        new THREE.SphereGeometry(radius, 18, 12),
-        new THREE.MeshBasicMaterial({
-          color: lm.fictionalMarker ? PALETTE.amber : new THREE.Color(r, g, b),
-        }),
+        new THREE.SphereGeometry(radius, 24, 16),
+        ctx.createStarMaterial(lm.tempK),
       );
       const xOff = lm.id === "alpha-cen-b" ? 0.26 : lm.id === "proxima-cen" ? -0.18 : 0;
       mesh.position.set(lm.position[0] + xOff, lm.position[1], lm.position[2]);
       mesh.userData = { landmarkId: lm.id, landmarkSignature: markerSignature };
-      if (!lm.fictionalMarker) {
-        mesh.add(ctx.createCoronaSprite(lm.tempK, 1.9, 0.52));
+      mesh.add(
+        ctx.createCoronaSprite(
+          lm.tempK,
+          lm.fictionalMarker ? 2.4 : 1.9,
+          lm.fictionalMarker ? 0.62 : 0.52,
+        ),
+      );
+      if (lm.fictionalMarker) {
+        const reticle = new THREE.Mesh(
+          new THREE.RingGeometry(radius * 1.65, radius * 1.88, 40),
+          new THREE.MeshBasicMaterial({
+            color: PALETTE.amber,
+            transparent: true,
+            opacity: 0.52,
+            side: THREE.DoubleSide,
+            blending: THREE.AdditiveBlending,
+            depthWrite: false,
+          }),
+        );
+        reticle.rotation.x = -Math.PI / 2;
+        mesh.add(reticle);
       }
       this.group.add(mesh);
       this.landmarkMarkers.set(lm.id, mesh);
@@ -596,6 +613,7 @@ export class DarkForestScene implements ISceneController {
 
     const photoidScarActive = !state.testMode && state.cosmicMemory.photoidStarShattered;
     if (spellTarget && (state.radioYear >= 2114 || photoidScarActive)) {
+      spellTarget.visible = false;
       this.spellRemnantGroup.visible = true;
       this.spellRemnantGroup.position.copy(spellTarget.position);
       this.spellRemnantGroup.rotation.z += dt * 0.48;
@@ -606,6 +624,7 @@ export class DarkForestScene implements ISceneController {
         shockMat.uniforms.uOpacity.value = Math.sin(shockCycle * Math.PI) * 0.62;
       }
     } else {
+      if (spellTarget) spellTarget.visible = true;
       this.spellRemnantGroup.visible = false;
     }
 

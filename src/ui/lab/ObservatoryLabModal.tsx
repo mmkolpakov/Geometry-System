@@ -39,6 +39,13 @@ import { ModalDialog } from "../components/ModalDialog";
 import { CinemaRecorderTab } from "./CinemaRecorderTab";
 import { StarShareTab } from "./StarShareTab";
 
+/** Localized ON/OFF toggle label for Lab modal switches. */
+export function formatLabToggleLabel(active: boolean, locale: Locale): string {
+  if (locale === "ru") return active ? "ВКЛ" : "ВЫКЛ";
+  if (locale === "zh-CN") return active ? "开启" : "关闭";
+  return active ? "ON" : "OFF";
+}
+
 const LAB_COPY: Record<
   Locale,
   {
@@ -331,7 +338,7 @@ export function ObservatoryLabModal({
                 : "border-white/15 bg-white/5 text-ink-secondary hover:border-amber/50 hover:text-white"
             }`}
           >
-            {state.truthOverlay ? "ON" : "OFF"}
+            {formatLabToggleLabel(state.truthOverlay, state.locale)}
           </button>
         </div>
 

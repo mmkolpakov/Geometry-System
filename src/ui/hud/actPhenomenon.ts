@@ -27,9 +27,9 @@ const AUTO_LIVE_CONFLICT_PARAMS: Partial<Record<ActId, readonly string[]>> = {
   "three-suns": ["dv"],
   "surface-sky": ["dv"],
   "droplet-qcd": ["scenario", "pasta", "droplet"],
-  "photoid-time": [],
-  "geometry-cosmos": ["warp"],
-  dimensions: ["dim", "flatten"],
+  "photoid-time": ["photoid", "mode"],
+  "geometry-cosmos": ["warp", "gw", "k", "probe"],
+  dimensions: ["dim", "dimObj", "flatten"],
   "pocket-universe": ["wd"],
   "redemption-time": ["act10", "ccc"],
 };
@@ -77,10 +77,14 @@ export function shouldRunAutoLive(
   );
 }
 
+export function hasAutoLiveDeepLinkConflict(actId: ActId, search: string): boolean {
+  const params = new URLSearchParams(search);
+  return (AUTO_LIVE_CONFLICT_PARAMS[actId] ?? []).some((key) => params.has(key));
+}
+
 function hasExplicitDeepLinkOverride(actId: ActId): boolean {
   if (typeof window === "undefined") return false;
-  const params = new URLSearchParams(window.location.search);
-  return (AUTO_LIVE_CONFLICT_PARAMS[actId] ?? []).some((key) => params.has(key));
+  return hasAutoLiveDeepLinkConflict(actId, window.location.search);
 }
 
 export function isAutoLiveBlocked(state: ObservatoryState): boolean {

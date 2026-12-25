@@ -453,6 +453,13 @@ export class SolarSystemScene implements ISceneController {
     this.satellites.setDeepSpaceVisible(showDeepSpace);
     this.exoRenderer?.setOrbitsVisible(effectiveOrbits);
     if (this.isCanonicalSolar) {
+      if (state.solarPhysicalScale !== this.lastPhysical) {
+        this.lastPhysical = state.solarPhysicalScale;
+        this.planets.applyScaleAndRebuildOrbits(state.solarPhysicalScale);
+        this.zodiacalRing.scale.setScalar(
+          state.solarPhysicalScale ? solarScaleRadius(4.2, true) / 19.5 : 1.0,
+        );
+      }
       const snap = systemSnapshot("solar", state.solarYears);
       this.planets.updatePositions(
         snap.bodies,
@@ -472,10 +479,11 @@ export class SolarSystemScene implements ISceneController {
         this.planets.planetSurfaces,
         state,
       );
-      if (state.solarEra !== "real-2026") {
+      if (state.solarEra !== "real-2026" || state.solarPhysicalScale) {
         this.onFlyToSelected(state, ctx);
       }
     } else {
+      this.lastPhysical = state.solarPhysicalScale;
       this.exoRenderer?.applyScale(state.solarPhysicalScale);
       this.exoRenderer?.updatePositions(this.localExoYears, state.solarPhysicalScale);
     }
@@ -755,12 +763,6 @@ export class SolarSystemScene implements ISceneController {
     const physical = state.solarPhysicalScale;
     const activeTargets = this.getActiveTargets();
     const selectedEntry = activeTargets.get(state.selectedSolarBody);
-    let prevCamDist = Number.POSITIVE_INFINITY;
-    if (selectedEntry) {
-      selectedEntry.object.updateWorldMatrix(true, false);
-      selectedEntry.object.getWorldPosition(this.tmpPos);
-      prevCamDist = ctx.getCameraPosition(this.tmpCam).distanceTo(this.tmpPos);
-    }
     const effectiveOrbits =
       state.showSolarOrbits && !state.presentationMode &&
       (!this.isPureCinemaEntry(state) || !this.isCanonicalSolar);
@@ -817,16 +819,21 @@ export class SolarSystemScene implements ISceneController {
       }
       this.exoRenderer.updateSpin(dt, solarYears, state.solarPlaying, state.solarSpeed);
 
-      if (scaleChanged && prevCamDist < 2.5) {
-        const entry = activeTargets.get(state.selectedSolarBody);
-        if (entry) {
-          entry.object.getWorldPosition(this.tmpPos);
-          ctx.flyToSolarTarget?.(
-            this.tmpPos,
-            state.selectedSolarBody,
-            entry.flyDist(physical),
-            entry.bias,
-          );
+      if (scaleChanged) {
+        if (state.solarFramePreset) {
+          this.handleSolarFramePreset(state, ctx);
+        } else {
+          const entry = activeTargets.get(state.selectedSolarBody);
+          if (entry) {
+            entry.object.updateWorldMatrix(true, false);
+            entry.object.getWorldPosition(this.tmpPos);
+            ctx.flyToSolarTarget?.(
+              this.tmpPos,
+              state.selectedSolarBody,
+              entry.flyDist(physical),
+              entry.bias,
+            );
+          }
         }
       }
 
@@ -885,17 +892,22 @@ export class SolarSystemScene implements ISceneController {
       state,
     );
 
-    // If scale toggled while inspecting a target up close, proportionally reframe so it doesn't vanish
-    if (scaleChanged && prevCamDist < 2.5) {
-      const entry = this.targets.get(state.selectedSolarBody);
-      if (entry) {
-        entry.object.getWorldPosition(this.tmpPos);
-        ctx.flyToSolarTarget?.(
-          this.tmpPos,
-          state.selectedSolarBody,
-          entry.flyDist(physical),
-          entry.bias,
-        );
+    // Always reframe active target or preset when toggling 1:1 physical vs logarithmic scale so camera never drops into empty space
+    if (scaleChanged) {
+      if (state.solarFramePreset) {
+        this.handleSolarFramePreset(state, ctx);
+      } else {
+        const entry = this.targets.get(state.selectedSolarBody);
+        if (entry) {
+          entry.object.updateWorldMatrix(true, false);
+          entry.object.getWorldPosition(this.tmpPos);
+          ctx.flyToSolarTarget?.(
+            this.tmpPos,
+            state.selectedSolarBody,
+            entry.flyDist(physical),
+            entry.bias,
+          );
+        }
       }
     }
 
