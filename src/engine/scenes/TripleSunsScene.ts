@@ -56,8 +56,18 @@ import type {
 const TRAIL_CAPACITY = 260;
 const TRAIL_FADE_FULL = Float32Array.from(
   { length: TRAIL_CAPACITY },
-  (_, i) => 0.08 + 1.07 * Math.pow((i + 1) / TRAIL_CAPACITY, 1.8),
+  (_, i) => {
+    const t = (i + 1) / TRAIL_CAPACITY;
+    const cubic = t * t * (3 - 2 * t);
+    return 0.055 + 1.16 * cubic;
+  },
 );
+
+function cubicTrailFade(index: number, count: number): number {
+  const t = (index + 1) / Math.max(1, count);
+  const cubic = t * t * (3 - 2 * t);
+  return 0.055 + 1.16 * cubic;
+}
 
 function evaluatePotentialY(
   x: number,
@@ -387,7 +397,7 @@ export class TripleSunsScene implements ISceneController {
       for (let i = 0; i < n; i++) {
         const fade = isFull
           ? TRAIL_FADE_FULL[i]
-          : 0.08 + 1.07 * Math.pow((i + 1) / Math.max(1, n), 1.8);
+          : cubicTrailFade(i, n);
         const ci = i * 3;
         trail.cols[ci] = r * fade;
         trail.cols[ci + 1] = g * fade;

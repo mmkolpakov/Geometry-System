@@ -118,24 +118,20 @@ it("refreshes live star temperature labels and colors after the syzygy handoff",
         "uStarColors" in child.material.uniforms,
     );
     const skyColor = (skyMesh?.material.uniforms.uStarColors.value as THREE.Color[])[0];
-    const syzygyColor = new THREE.Color(...kelvinToLinearRgb(SYZYGY[0].temp));
+    const syzygyColor = new THREE.Color(...kelvinToLinearRgb(4200));
     expect(skyColor).toBeDefined();
-    expect(
-      Math.abs(skyColor.r - syzygyColor.r) +
-      Math.abs(skyColor.g - syzygyColor.g) +
-      Math.abs(skyColor.b - syzygyColor.b),
-    ).toBeGreaterThan(0.01);
+    expect(skyColor.r).toBeCloseTo(syzygyColor.r, 5);
+    expect(skyColor.g).toBeCloseTo(syzygyColor.g, 5);
+    expect(skyColor.b).toBeCloseTo(syzygyColor.b, 5);
 
     const sunLight = scene.group.children.find(
       (child): child is THREE.DirectionalLight =>
         child instanceof THREE.DirectionalLight && child.intensity === 0,
     );
     expect(sunLight).toBeDefined();
-    expect(
-      Math.abs(sunLight!.color.r - syzygyColor.r) +
-      Math.abs(sunLight!.color.g - syzygyColor.g) +
-      Math.abs(sunLight!.color.b - syzygyColor.b),
-    ).toBeGreaterThan(0.01);
+    expect(sunLight!.color.r).toBeCloseTo(syzygyColor.r, 5);
+    expect(sunLight!.color.g).toBeCloseTo(syzygyColor.g, 5);
+    expect(sunLight!.color.b).toBeCloseTo(syzygyColor.b, 5);
   } finally {
     setLiveSimFrame(null);
     scene.dispose(ctx);

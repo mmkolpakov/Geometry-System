@@ -32,7 +32,7 @@ describe("v36.17 Cinema Hero Framing, Anamorphic Sun, Gaia Sky & Astrolabe Atlas
     const skyGain = MILKY_WAY_FRAGMENT.match(/skyClean\s*\*\s*([0-9.]+)/);
     expect(skyGain).not.toBeNull();
     expect(Number(skyGain?.[1])).toBeGreaterThanOrEqual(0.85);
-    expect(STAR_CORONA_SHELL_FRAGMENT).toContain("warmCrown * glow * 1.72");
+    expect(STAR_CORONA_SHELL_FRAGMENT).toContain("warmCrown * glow * 1.92;");
   });
 
   it("defines strictly increasing logarithmic scale rings for the Spatial Saga Astrolabe", () => {

@@ -275,9 +275,9 @@ export const STAR_CORONA_SHELL_FRAGMENT = /* glsl */ `
 
   void main() {
     float ndv = clamp(abs(dot(safeNormalize(vNormal, vec3(0.0, 0.0, 1.0)), safeNormalize(vViewDir, vec3(0.0, 0.0, 1.0)))), 0.0, 1.0);
-    // Soft photographic K-corona falloff (eliminates concentric outer-shell ring edge)
-    float outerFade = smoothstep(0.0, 0.90, ndv);
-    float band = safePow(outerFade, 2.2) * safePow(clamp(1.0 - smoothstep(0.18, 0.98, ndv), 0.0, 1.0), 2.8);
+    // ndv vanishes at the shell silhouette and increases toward the photosphere.
+    float edgeFade = safePow(smoothstep(0.0, 0.72, ndv), 1.85);
+    float band = edgeFade * smoothstep(0.06, 0.58, ndv);
     // Radial dipole helmet streamers near solar equator & polar plumes (SOHO/LASCO white-light K-corona)
     float phi = atan(vLocalPos.z, vLocalPos.x);
     float lat = abs(vLocalPos.y);
@@ -286,14 +286,14 @@ export const STAR_CORONA_SHELL_FRAGMENT = /* glsl */ `
     float rayMod = 0.72 + 0.28 * cos(phi * 11.0 + uTime * 0.25) * sin(phi * 5.0 - uTime * 0.14);
     float streamerNoise = fbm(vec3(cos(phi) * 3.8, sin(phi) * 3.8, uTime * 0.06));
     float polarPlume = (1.0 - eqStreamer) * fbm(vec3(vLocalPos.x * 9.0, vLocalPos.z * 9.0, uTime * 0.05));
-    float glow = band * (0.45 + 1.05 * eqStreamer * streamerNoise * rayMod + 0.55 * polarPlume);
+    float glow = band * (0.42 + 1.18 * eqStreamer * streamerNoise * rayMod + 0.62 * polarPlume);
     // Warm golden-amber solar corona (never chalky grey) while hot blue stars stay crisp
     vec3 spec = clamp(uColor, vec3(0.05), vec3(1.0));
     float solarWarmth = 1.0 - smoothstep(0.93, 0.995, spec.b);
-    vec3 warmCrown = mix(vec3(1.35, 0.46, 0.06), spec * 1.35, 1.0 - solarWarmth * 0.85);
+    vec3 warmCrown = mix(vec3(1.48, 0.34, 0.025), spec * 1.48, 1.0 - solarWarmth * 0.85);
     // Solar prominence loops stay on the photosphere via createSolarProminenceLoops.
-    vec3 col = warmCrown * glow * 1.72;
-    float alpha = clamp(glow * 0.54, 0.0, 0.84) * uOpacity;
+    vec3 col = warmCrown * glow * 1.92;
+    float alpha = clamp(glow * 0.62, 0.0, 0.84) * uOpacity;
     if (alpha < 0.01) discard;
     gl_FragColor = vec4(col, alpha);
   }

@@ -678,6 +678,14 @@ export function parseObservatoryQuery(search: string): Partial<ObservatoryState>
   if (act10 === "calabi-yau" || act10 === "compactification" || act10 === "ccc-aeons") {
     out.act10View = act10;
   }
+  const redemption = q.get("redemption");
+  if (
+    redemption === "calabi-yau" ||
+    redemption === "compactification" ||
+    redemption === "ccc-aeons"
+  ) {
+    out.act10View = redemption;
+  }
 
   const cosmo = q.get("cosmo");
   if (isOneOf(cosmo, COSMOLOGY_PRESET_IDS)) out.cosmologyPreset = cosmo;

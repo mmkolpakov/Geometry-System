@@ -517,6 +517,19 @@ export class PhotoidTimeScene implements ISceneController {
     );
     outerRing.rotation.x = Math.PI / 2;
     clockRoot.add(outerRing);
+    const outerDial = new THREE.Mesh(
+      new THREE.CircleGeometry(2.43, 96),
+      new THREE.MeshBasicMaterial({
+        color: "#11131a",
+        transparent: true,
+        opacity: 0.94,
+        depthWrite: false,
+      }),
+    );
+    outerDial.rotation.x = Math.PI / 2;
+    outerDial.position.y = -0.002;
+    outerDial.renderOrder = 1;
+    clockRoot.add(outerDial);
 
     this.innerRing = new THREE.Mesh(
       new THREE.TorusGeometry(1.0, 0.0035, 10, 96),
@@ -531,6 +544,20 @@ export class PhotoidTimeScene implements ISceneController {
     this.innerRing.rotation.x = Math.PI / 2;
     this.innerRing.scale.set(2.05, 2.05, 1);
     clockRoot.add(this.innerRing);
+    const innerDial = new THREE.Mesh(
+      new THREE.CircleGeometry(1.0, 72),
+      new THREE.MeshBasicMaterial({
+        color: "#11131a",
+        transparent: true,
+        opacity: 0.98,
+        depthWrite: false,
+      }),
+    );
+    innerDial.rotation.x = Math.PI / 2;
+    innerDial.position.y = -0.002;
+    innerDial.scale.set(2.05, 2.05, 1);
+    innerDial.renderOrder = 1;
+    clockRoot.add(innerDial);
 
     const tickPts: number[] = [];
     for (let i = 0; i < 12; i++) {
@@ -549,7 +576,7 @@ export class PhotoidTimeScene implements ISceneController {
     clockRoot.add(
       new THREE.LineSegments(
         tickGeo,
-        new THREE.LineBasicMaterial({ color: PALETTE.amber, transparent: true, opacity: 0.28 }),
+        new THREE.LineBasicMaterial({ color: "#f4cb7e", transparent: true, opacity: 0.82 }),
       ),
     );
 

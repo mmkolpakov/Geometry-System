@@ -31,7 +31,7 @@ const AUTO_LIVE_CONFLICT_PARAMS: Partial<Record<ActId, readonly string[]>> = {
   "geometry-cosmos": ["warp", "gw", "k", "probe"],
   dimensions: ["dim", "dimObj", "flatten"],
   "pocket-universe": ["wd"],
-  "redemption-time": ["act10", "ccc"],
+  "redemption-time": ["act10", "redemption", "ccc"],
 };
 
 export function getActControlSignature(
@@ -196,11 +196,14 @@ export function triggerActPhenomenon(
       if (options.allowCameraMove) requestDirectorPreset("doorway");
       playPulse(options, "chime");
       break;
-    case "redemption-time":
+    case "redemption-time": {
+      const passive = !options.allowCameraMove && !options.replay;
+      if (passive && hasExplicitDeepLinkOverride(actId)) return;
       patch({ act10View: "ccc-aeons", cccProgress: 0.68 });
       if (options.allowCameraMove) requestDirectorPreset("aeon-horizon");
       playPulse(options, "chime");
       break;
+    }
     default: {
       const exhaustiveAct: never = actId;
       return exhaustiveAct;

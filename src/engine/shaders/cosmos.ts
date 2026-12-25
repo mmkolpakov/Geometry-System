@@ -45,9 +45,9 @@ export const CALABI_YAU_FRAGMENT = /* glsl */ `
     vec3 v = safeNormalize(vViewDir, vec3(0.0, 0.0, 1.0));
     float ndv = clamp(dot(n, v), 0.0, 1.0);
     float fresnel = safePow(1.0 - ndv, 2.5);
-    float key = 0.20 + 0.80 * safePow(max(0.0, dot(n, normalize(vec3(0.45, 0.85, 0.4)))), 1.4);
-    float backFill = 0.18 * max(0.0, dot(n, normalize(vec3(-0.6, -0.5, -0.6))));
-    float spec = safePow(max(0.0, dot(reflect(-v, n), normalize(vec3(0.4, 0.8, 0.5)))), 96.0);
+    float key = 0.20 + 0.80 * safePow(max(0.0, dot(n, safeNormalize(vec3(0.45, 0.85, 0.4), vec3(0.0, 1.0, 0.0)))), 1.4);
+    float backFill = 0.18 * max(0.0, dot(n, safeNormalize(vec3(-0.6, -0.5, -0.6), vec3(0.0, -1.0, 0.0))));
+    float spec = safePow(max(0.0, dot(reflect(-v, n), safeNormalize(vec3(0.4, 0.8, 0.5), vec3(0.0, 1.0, 0.0)))), 96.0);
 
     // Map hidden 4th coordinate wHidden in [-1.2, 1.2] across deep sapphire-obsidian -> sapphire -> molten gold
     float w01 = clamp(vHiddenW * 0.48 + 0.5, 0.0, 1.0);
@@ -70,7 +70,7 @@ export const CALABI_YAU_FRAGMENT = /* glsl */ `
 
     vec3 rimCol = mix(vec3(0.26, 0.78, 1.32), vec3(1.42, 0.92, 0.32), w01);
     vec3 col = baseCol * (0.48 * key + 0.35 * backFill)
-      + rimCol * (fresnel * 0.96 + gridLine * 0.12)
+      + rimCol * (fresnel * 1.04 + gridLine * 0.24)
       + iridescence * (fresnel * 0.68 + backLit * 0.42)
       + vec3(1.25, 1.18, 1.05) * spec * 0.22;
     // Soft highlight rolloff prevents blown white specular clipping at Fermat patch seams

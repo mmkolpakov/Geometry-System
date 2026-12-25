@@ -776,8 +776,10 @@ const OAK_FOLIAGE_FRAGMENT = /* glsl */ `
     float fd = dist * uFogDensity * 0.65;
     float fogFactor = 1.0 - exp(-(fd * fd));
     float distMist = smoothstep(2.4, 6.2, length(vWorldPos.xz)) * 0.56;
-    vec3 hazeCol = mix(uFogColor, vec3(0.78, 0.38, 0.18), 0.64);
-    col = mix(col, hazeCol, clamp(max(fogFactor * 0.45, distMist), 0.0, 0.68));
+    vec3 horizonMist = mix(uFogColor, vec3(0.58, 0.48, 0.20), 0.42);
+    float distFade = clamp(max(fogFactor * 0.45, distMist), 0.0, 0.68);
+    vec3 shrubCol = col;
+    col = mix(shrubCol, horizonMist, distFade);
 
     gl_FragColor = vec4(clamp(col, vec3(0.0), vec3(2.8)), 1.0);
   }

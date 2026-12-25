@@ -626,7 +626,8 @@ export class RedemptionCCCScene implements ISceneController {
 
   onEnter(_ctx: EngineContext, state: ObservatoryState): void {
     const view = state.act10View;
-    this.cyGroup.visible = view === "calabi-yau";
+    // Keep the 25-patch fiber in the conformal waist for the CCC hero shot.
+    this.cyGroup.visible = view === "calabi-yau" || view === "ccc-aeons";
     this.compactGroup.visible = view === "compactification";
     this.cccHourglassGroup.visible = view === "ccc-aeons";
     this.planetBlueGroup.visible = view === "calabi-yau";
@@ -694,7 +695,7 @@ export class RedemptionCCCScene implements ISceneController {
     const view = state.act10View;
     const progress = state.cccProgress;
     this.cccUniformTime.value = elapsed;
-    this.cyGroup.visible = view === "calabi-yau";
+    this.cyGroup.visible = view === "calabi-yau" || view === "ccc-aeons";
     this.compactGroup.visible = view === "compactification";
     this.cccHourglassGroup.visible = view === "ccc-aeons";
 
@@ -727,6 +728,7 @@ export class RedemptionCCCScene implements ISceneController {
     }
 
     if (view === "calabi-yau") {
+      this.cyGroup.position.set(0, 0, 0);
       this.cyGroup.rotation.y = elapsed * 0.22;
       this.cyGroup.rotation.x = Math.sin(elapsed * 0.16) * 0.22;
       this.cyGroup.scale.setScalar(Math.max(0.35, 1.12 - state.cccProgress * 0.65));
@@ -735,6 +737,11 @@ export class RedemptionCCCScene implements ISceneController {
       const latScale = THREE.MathUtils.lerp(1.18, 0.72, state.cccProgress);
       this.compactGroup.scale.setScalar(latScale);
     } else {
+      // Compact the same 25 Fermat sheets into Ω → 0 without hiding either aeon.
+      this.cyGroup.position.set(0, 0.02, 0);
+      this.cyGroup.rotation.y = elapsed * 0.34;
+      this.cyGroup.rotation.x = Math.sin(elapsed * 0.18) * 0.10;
+      this.cyGroup.scale.setScalar(0.42);
       this.cccHourglassGroup.rotation.y = elapsed * 0.14;
       for (let h = 0; h < this.cccHawkingRings.length; h++) {
         const pulse = (state.cccProgress * 1.4 + h * 0.28 + elapsed * 0.12) % 1;

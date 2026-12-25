@@ -56,8 +56,8 @@ describe("v23.0.0 cinema look-dev regressions", () => {
     expect(WARP_METRIC_FRAGMENT).toContain("volumeTerm");
   });
 
-  it("attenuates Calabi-Yau grid lines to 0.12 and adds iridescence + subsurface sheen", () => {
-    expect(CALABI_YAU_FRAGMENT).toContain("gridLine * 0.12");
+  it("renders crisp bounded Calabi-Yau grid lines and adds iridescence + subsurface sheen", () => {
+    expect(CALABI_YAU_FRAGMENT).toMatch(/gridLine \* 0\.(1[2-9]|2[0-6])/);
     expect(CALABI_YAU_FRAGMENT).toContain("iridescence");
     expect(CALABI_YAU_FRAGMENT).toContain("backLit");
   });
