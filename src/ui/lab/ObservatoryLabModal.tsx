@@ -350,7 +350,7 @@ export function ObservatoryLabModal({
                 data-testid={`lab-tab-${id}`}
                 aria-selected={active}
                 onClick={() => state.patch({ labTab: id })}
-                className={`inline-flex items-center gap-1.5 rounded-xl border px-2.5 py-1.5 text-xs font-medium outline-none transition focus-visible:ring-1 focus-visible:ring-amber ${
+                className={`inline-flex items-center gap-1.5 rounded-xl border px-2.5 py-1.5 text-xs font-medium outline-none focus-visible:ring-1 focus-visible:ring-amber ${
                   active
                     ? "border-amber/70 bg-amber/18 text-amber-bright"
                     : "border-white/10 bg-white/4 text-ink-secondary hover:border-white/25 hover:text-white"

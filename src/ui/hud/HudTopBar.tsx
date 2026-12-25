@@ -65,7 +65,13 @@ export function HudTopBar({ onEnterXR, onExitXR, onToggleGyro }: StereoXRPopover
           <span className="shrink-0 font-mono-tabular text-[13px] font-medium text-amber-bright">
             {`${currentAct.index} / ${OBSERVATORY_ACTS.length}`}
           </span>
-          <span className="hidden min-w-0 truncate text-[13.5px] text-ink-secondary xl:inline">
+          <span
+            title={currentAct.title[locale]}
+            className="hidden min-w-0 truncate text-[13.5px] text-ink-secondary xl:inline 2xl:hidden"
+          >
+            {currentAct.shortNav[locale]}
+          </span>
+          <span className="hidden min-w-0 truncate text-[13.5px] text-ink-secondary 2xl:inline">
             {currentAct.title[locale]}
           </span>
         </div>

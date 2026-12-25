@@ -55,9 +55,9 @@ export const BUILTIN_CLASSROOM_MISSIONS: readonly LocalizedClassroomMission[] = 
           "zh-CN": "启动光速脉冲 (v = c)，观察波前抵达地球与木星所需时间。",
         },
         hint: {
-          ru: "Кнопка «Импульс света (v = c)» в левом пульте Акта 01.",
-          en: "Click 'Light Pulse (v = c)' in Act 01 controls.",
-          "zh-CN": "点击第01幕控制栏中的「光速脉冲 (v = c)」。",
+          ru: "Кнопка «Импульс света (v = c)» в пульте Акта 01.",
+          en: "Click 'Light Pulse (v = c)' in Act 01 Console.",
+          "zh-CN": "点击第01幕控制台中的「光速脉冲 (v = c)」。",
         },
         query: "act=red-coast&era=real-2026&depth=L1",
         checkKey: "lightPulseActive",
@@ -87,9 +87,9 @@ export const BUILTIN_CLASSROOM_MISSIONS: readonly LocalizedClassroomMission[] = 
           "zh-CN": "近距观察木星，查看带状气流、大红斑与极光。",
         },
         hint: {
-          ru: "Нажмите «Юпитер крупно» в левой панели.",
-          en: "Click 'Jupiter Close-Up' in the left panel.",
-          "zh-CN": "点击左侧栏的「近看木星」。",
+          ru: "Выберите Юпитер в пульте Акта 01.",
+          en: "Select Jupiter in the Act 01 Console.",
+          "zh-CN": "在第01幕控制台中选择「木星」。",
         },
         query: "act=red-coast&era=real-2026",
         checkKey: "selectedSolarBody",
@@ -120,9 +120,9 @@ export const BUILTIN_CLASSROOM_MISSIONS: readonly LocalizedClassroomMission[] = 
       {
         id: "m2-twin",
         prompt: {
-          ru: "Задайте малое возмущение скорости Δv_x ≥ 0.005 и пронаблюдайте расхождение теневого двойника.",
-          en: "Set initial perturbation dv_x >= 0.005 to watch the shadow twin diverge exponentially.",
-          "zh-CN": "将速度微扰设为 Δv_x ≥ 0.005，观察影子轨迹的指数分岔。",
+          ru: "Задайте малое возмущение скорости Δvₓ ≥ 0.005 и пронаблюдайте расхождение теневого двойника.",
+          en: "Set initial perturbation Δvₓ ≥ 0.005 to watch the shadow twin diverge exponentially.",
+          "zh-CN": "将速度微扰设为 Δvₓ ≥ 0.005，观察影子轨迹的指数分岔。",
         },
         hint: {
           ru: "Ползунок возмущения в Акте 02 (или L2/L3).",

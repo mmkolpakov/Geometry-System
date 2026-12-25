@@ -283,6 +283,12 @@ export function RedCoastControls({
     [solarEra],
   );
 
+  const resolveEraHeroBody = (nextEra: SolarEra): string => {
+    if (nextEra === "bunker-era") return "bunker-jupiter";
+    if (nextEra === "crisis-deterrence") return "space-elevator";
+    return "earth";
+  };
+
   const resolveEraFallbackBody = (nextEra: SolarEra): string | undefined => {
     const nextAllowed: readonly string[] = [
       ...TARGET_ORDER,
@@ -291,9 +297,7 @@ export function RedCoastControls({
       ...(nextEra === "bunker-era" ? BUNKER_TARGETS : []),
     ];
     if (nextAllowed.includes(selectedSolarBody)) return undefined;
-    if (nextEra === "bunker-era") return "bunker-jupiter";
-    if (nextEra === "crisis-deterrence") return "space-elevator";
-    return "earth";
+    return resolveEraHeroBody(nextEra);
   };
 
   return (
@@ -351,7 +355,8 @@ export function RedCoastControls({
                   onClick={() => {
                     const nextEra = id as SolarEra;
                     const nextYears = SOLAR_ERA_DEFAULT_YEARS[nextEra];
-                    setSolarTimeline(nextYears, nextEra, resolveEraFallbackBody(nextEra));
+                    setSolarTimeline(nextYears, nextEra, resolveEraHeroBody(nextEra));
+                    requestFlyToSelected();
                   }}
                   className={`min-h-[40px] rounded-lg px-2 py-1.5 text-xs transition [@media(pointer:fine)]:md:min-h-[32px] ${
                     active
