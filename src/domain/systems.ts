@@ -7,7 +7,7 @@ import {
   Rotation_EQJ_ECL,
   Vector,
 } from "astronomy-engine";
-import { ASTRO, SOLAR_ERA_DEFAULT_YEARS } from "./constants";
+import { ASTRO, SOLAR_ERA_DEFAULT_YEARS, SOLAR_ERA_RANGES } from "./constants";
 import { solveEccentricAnomaly } from "./kepler";
 import {
   getPlanetMoonCounts,
@@ -224,6 +224,7 @@ export interface MinorBodyKeplerSpec {
 export function heliocentricKeplerPositionAu(
   spec: MinorBodyKeplerSpec,
   years: number,
+  out: SystemVector = { x: 0, y: 0, z: 0 },
 ): SystemVector {
   const days = years * ASTRO.JULIAN_YEAR_DAYS;
   const deg = Math.PI / 180;
@@ -237,11 +238,10 @@ export function heliocentricKeplerPositionAu(
   const cO = Math.cos(om), sO = Math.sin(om);
   const cW = Math.cos(w), sW = Math.sin(w);
   const cI = Math.cos(i), sI = Math.sin(i);
-  return {
-    x: (cO * cW - sO * sW * cI) * xp + (-cO * sW - sO * cW * cI) * yp,
-    y: (sO * cW + cO * sW * cI) * xp + (-sO * sW + cO * cW * cI) * yp,
-    z: sW * sI * xp + cW * sI * yp,
-  };
+  out.x = (cO * cW - sO * sW * cI) * xp + (-cO * sW - sO * cW * cI) * yp;
+  out.y = (sO * cW + cO * sW * cI) * xp + (-sO * sW + cO * cW * cI) * yp;
+  out.z = sW * sI * xp + cW * sI * yp;
+  return out;
 }
 
 const CERES_SPEC: MinorBodyKeplerSpec = (() => {
@@ -370,6 +370,7 @@ export interface PropagatedProbeState {
 export function propagateDeepSpaceProbe(
   probe: EphemerisProbeInput,
   solarYears: number,
+  out?: PropagatedProbeState,
 ): PropagatedProbeState {
   const epochMs = Date.parse(probe.epoch);
   const currentMs =
@@ -380,12 +381,17 @@ export function propagateDeepSpaceProbe(
   const x = probe.positionAu.x + probe.velocityAuDay.x * dtDays;
   const y = probe.positionAu.y + probe.velocityAuDay.y * dtDays;
   const z = probe.positionAu.z + probe.velocityAuDay.z * dtDays;
-  const distanceAu = Math.hypot(x, y, z);
-  return {
-    positionAu: { x, y, z },
-    distanceAu,
-    lightHours: distanceAu / ASTRO.AU_PER_LIGHT_HOUR,
-  };
+  return writeProbe(x, y, z, out);
+}
+
+function writeProbe(x: number, y: number, z: number, out?: PropagatedProbeState): PropagatedProbeState {
+  out ??= { positionAu: { x, y, z }, distanceAu: 0, lightHours: 0 };
+  out.positionAu.x = x;
+  out.positionAu.y = y;
+  out.positionAu.z = z;
+  out.distanceAu = Math.hypot(x, y, z);
+  out.lightHours = out.distanceAu / ASTRO.AU_PER_LIGHT_HOUR;
+  return out;
 }
 
 const MU_SUN_AU3_DAY2 = 2.959122082855911e-4;
@@ -397,6 +403,7 @@ const MU_SUN_AU3_DAY2 = 2.959122082855911e-4;
 export function propagateOsculatingHeliocentric(
   probe: EphemerisProbeInput,
   solarYears: number,
+  out?: PropagatedProbeState,
 ): PropagatedProbeState {
   const r0 = probe.positionAu;
   const v0 = probe.velocityAuDay;
@@ -406,41 +413,32 @@ export function propagateOsculatingHeliocentric(
 
   // Fallback to linear if unbound / hyperbolic
   if (invA <= 1e-4) {
-    return propagateDeepSpaceProbe(probe, solarYears);
+    return propagateDeepSpaceProbe(probe, solarYears, out);
   }
 
   const a = 1 / invA;
-  const hVec = {
-    x: r0.y * v0.z - r0.z * v0.y,
-    y: r0.z * v0.x - r0.x * v0.z,
-    z: r0.x * v0.y - r0.y * v0.x,
-  };
-  const hMag = Math.hypot(hVec.x, hVec.y, hVec.z);
-  if (hMag < 1e-8) return propagateDeepSpaceProbe(probe, solarYears);
+  const hx = r0.y * v0.z - r0.z * v0.y;
+  const hy = r0.z * v0.x - r0.x * v0.z;
+  const hz = r0.x * v0.y - r0.y * v0.x;
+  const hMag = Math.hypot(hx, hy, hz);
+  if (hMag < 1e-8) return propagateDeepSpaceProbe(probe, solarYears, out);
 
   const rdota = r0.x * v0.x + r0.y * v0.y + r0.z * v0.z;
-  const eVec = {
-    x: (vSq / MU_SUN_AU3_DAY2 - 1 / rMag) * r0.x - (rdota / MU_SUN_AU3_DAY2) * v0.x,
-    y: (vSq / MU_SUN_AU3_DAY2 - 1 / rMag) * r0.y - (rdota / MU_SUN_AU3_DAY2) * v0.y,
-    z: (vSq / MU_SUN_AU3_DAY2 - 1 / rMag) * r0.z - (rdota / MU_SUN_AU3_DAY2) * v0.z,
-  };
-  const e = Math.hypot(eVec.x, eVec.y, eVec.z);
+  const radial = vSq / MU_SUN_AU3_DAY2 - 1 / rMag;
+  const tangent = rdota / MU_SUN_AU3_DAY2;
+  const ex = radial * r0.x - tangent * v0.x;
+  const ey = radial * r0.y - tangent * v0.y;
+  const ez = radial * r0.z - tangent * v0.z;
+  const e = Math.hypot(ex, ey, ez);
   // Fall back to linear propagation for invalid or nearly parabolic/hyperbolic states
   if (!Number.isFinite(e) || e >= 0.995) {
-    return propagateDeepSpaceProbe(probe, solarYears);
+    return propagateDeepSpaceProbe(probe, solarYears, out);
   }
 
   // Perifocal basis P (toward perihelion), W (angular momentum), Q = W x P
-  const wHat = { x: hVec.x / hMag, y: hVec.y / hMag, z: hVec.z / hMag };
-  const pHat =
-    e > 1e-6
-      ? { x: eVec.x / e, y: eVec.y / e, z: eVec.z / e }
-      : { x: r0.x / rMag, y: r0.y / rMag, z: r0.z / rMag };
-  const qHat = {
-    x: wHat.y * pHat.z - wHat.z * pHat.y,
-    y: wHat.z * pHat.x - wHat.x * pHat.z,
-    z: wHat.x * pHat.y - wHat.y * pHat.x,
-  };
+  const px = e > 1e-6 ? ex / e : r0.x / rMag;
+  const py = e > 1e-6 ? ey / e : r0.y / rMag;
+  const pz = e > 1e-6 ? ez / e : r0.z / rMag;
 
   // Initial eccentric anomaly E0 & mean anomaly M0 at probe.epoch
   const cosE0 = (1 - rMag / a) / Math.max(1e-6, e);
@@ -460,15 +458,10 @@ export function propagateOsculatingHeliocentric(
   const xp = a * (Math.cos(E) - e);
   const yp = a * Math.sqrt(1 - e * e) * Math.sin(E);
 
-  const x = xp * pHat.x + yp * qHat.x;
-  const y = xp * pHat.y + yp * qHat.y;
-  const z = xp * pHat.z + yp * qHat.z;
-  const distanceAu = Math.hypot(x, y, z);
-  return {
-    positionAu: { x, y, z },
-    distanceAu,
-    lightHours: distanceAu / ASTRO.AU_PER_LIGHT_HOUR,
-  };
+  const x = xp * px + yp * (hy * pz - hz * py) / hMag;
+  const y = xp * py + yp * (hz * px - hx * pz) / hMag;
+  const z = xp * pz + yp * (hx * py - hy * px) / hMag;
+  return writeProbe(x, y, z, out);
 }
 
 /** Universal star-system snapshot evaluator working identically for solar-j2000, TRAPPIST-1, Alpha Cen, or user presets. */
@@ -478,7 +471,8 @@ export function evaluateStarSystemSnapshot(
 ): SystemSnapshot {
   if (!Number.isFinite(timeYears))
     throw new RangeError("System time (years) must be finite.");
-  const bounded = Math.max(0, Math.min(preset.durationYears, timeYears));
+  const start = preset === SOLAR_SYSTEM_PRESET ? SOLAR_ERA_RANGES["real-2026"][0] : 0;
+  const bounded = Math.max(start, Math.min(preset.durationYears, timeYears));
   const starBodies: PositionedBody[] = preset.stars.map((s) => ({
     id: s.id,
     name: s.name,

@@ -4,6 +4,7 @@
  */
 
 import * as THREE from "three";
+import { getEarthCityLightsGainForYear, solarYearsToCalendarYear } from "../../../domain/epochLifecycle";
 import { ASTRO } from "../../../domain/constants";
 import { hashIndex } from "../../../domain/random";
 import {
@@ -222,6 +223,7 @@ export class SolarPlanetBuilder {
           vertexShader: EARTH_SURFACE_VERTEX,
           fragmentShader: EARTH_SURFACE_FRAGMENT,
           uniforms: {
+            uCityLightsGain: { value: 1.0 },
             uDayMap: { value: dayMap },
             uCloudMap: { value: assets.earthCloudsTex },
             uCityLightsMap: { value: assets.earthCityLightsTex },
@@ -1719,6 +1721,9 @@ export class SolarPlanetBuilder {
     speed: number,
   ): void {
     // At speed <= 1 (1 Earth day/s), Earth completes literally 2*PI rad (1 full rotation) per second
+    if (this.earthSurfaceMat) {
+      this.earthSurfaceMat.uniforms.uCityLightsGain.value = getEarthCityLightsGainForYear(solarYearsToCalendarYear(solarYears));
+    }
     const spinRevsPerSec = speed <= 1 ? speed : 1 + Math.log1p(speed - 1) * 0.22;
     const spinStepRad = playing ? dt * spinRevsPerSec * Math.PI * 2 : 0;
     for (const [id, surface] of this.planetSurfaces.entries()) {

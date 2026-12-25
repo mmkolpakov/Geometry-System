@@ -50,9 +50,9 @@ export const CANON_MANIFEST: Record<ActId, ActCanonEntry> = {
       "zh-CN": "历元 2026-12-14 (JD 2461388.5)",
     },
     kicker: {
-      ru: "База «Красный берег», 1971",
-      en: "Red Coast Base, 1971",
-      "zh-CN": "红岸基地，1971",
+      ru: "Солнечная система · 2026",
+      en: "Solar System · 2026",
+      "zh-CN": "太阳系 · 2026",
     },
     heroPrefix: {
       ru: "Ответ от ближайшей звезды придёт через ",

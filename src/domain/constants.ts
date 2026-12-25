@@ -43,7 +43,7 @@ export const SOLAR_ERA_DEFAULT_YEARS = {
 } as const;
 
 export const SOLAR_ERA_RANGES = {
-  "real-2026": [0, 70],
+  "real-2026": [-43, 70],
   "crisis-deterrence": [70, 270],
   "bunker-era": [270, 450],
 } as const;

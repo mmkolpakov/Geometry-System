@@ -1,4 +1,6 @@
-# Ephemeris v36.59.0 — UX/UI Contract Matrix
+# Ephemeris v36.60.0 — UX/UI Contract Matrix
+
+Act 01 covers 1957–2420. Each `milestone-${id}` selects its date, era and camera target. The UTC date and midnight JD follow the selected epoch. Scrubbing past a target’s display window returns selection to Earth. The JPL / NORAD reference badge stays at 2026-12-14.
 
 Authoritative specification for HUD hierarchy, unified global controls, dual-audience clarity (Grade 8 intuition + MIPT/MIT quantitative rigor), localization, and responsive layout across all 10 acts.
 

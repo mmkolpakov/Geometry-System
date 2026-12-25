@@ -454,6 +454,7 @@ export const EARTH_SURFACE_VERTEX = /* glsl */ `
 `;
 
 export const EARTH_SURFACE_FRAGMENT = /* glsl */ `
+  uniform float uCityLightsGain;
   uniform sampler2D uDayMap;
   uniform sampler2D uCloudMap;
   uniform sampler2D uCityLightsMap;
@@ -553,7 +554,7 @@ export const EARTH_SURFACE_FRAGMENT = /* glsl */ `
     float curtain = 0.5 + 0.5 * sin(vUv.x * 48.0 + uTime * 0.45) * cos(vUv.x * 19.0 - uTime * 0.30);
     vec3 auroraCol = mix(vec3(0.10, 0.56, 0.30), vec3(0.32, 0.14, 0.48), curtain * 0.5) * oval * breakup * nightMask * smoothstep(0.15, 0.75, curtain) * 0.14;
 
-    vec3 col = mix(nightAmbient, dayLit, dayMask) + cityGlow + auroraCol;
+    vec3 col = mix(nightAmbient, dayLit, dayMask) + cityGlow * uCityLightsGain + auroraCol;
     // Dual-band NASA ISS Rayleigh cobalt veil + crisp cyan-white Mie horizon crown
     float rim = safePow(1.0 - ndv, 2.8) * smoothstep(-0.26, 0.34, ndl);
     float rimCrown = safePow(1.0 - ndv, 6.0) * smoothstep(-0.20, 0.38, ndl);

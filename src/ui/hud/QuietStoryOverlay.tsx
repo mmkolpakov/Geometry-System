@@ -9,6 +9,9 @@ import {
 } from "../../content/directorPresets";
 import { TOMOKO_ACT_GUIDES, TOMOKO_UI } from "../../content/tomokoGuide";
 import { getStarSystemPreset } from "../../data/starSystems";
+import { ASTRO } from "../../domain/constants";
+import { solarYearsToJulianDate } from "../../domain/epochLifecycle";
+import { solarDate } from "../../domain/systems";
 import type { PulseSoundKind } from "../../engine/cosmicAudio";
 import type { PhysicsController } from "../../hooks/usePhysicsWorker";
 import { useTomokoSpeech } from "../../hooks/useTomokoSpeech";
@@ -18,6 +21,21 @@ import {
 } from "../../state/liveConsequence";
 import { ACT_ORDER, useObservatoryStore } from "../../state/observatoryStore";
 import { triggerActPhenomenon } from "./actPhenomenon";
+
+function solarKicker(year: number, locale: "ru" | "en" | "zh-CN") {
+  const name = year <= 1964
+    ? { ru: "Начало космической эры", en: "Dawn of the Space Age", "zh-CN": "航天时代的开端" }
+    : year >= 1968 && year <= 1979
+      ? { ru: "База «Красный берег»", en: "Red Coast Base", "zh-CN": "红岸基地" }
+      : year >= 1980 && year <= 2001
+        ? { ru: "Эпоха «Мира» и шаттлов", en: "Mir & Shuttle Era", "zh-CN": "和平号与航天飞机时代" }
+        : year >= 2271
+          ? { ru: "Эра бункеров", en: "Bunker Era", "zh-CN": "掩体纪元" }
+          : year >= 2071
+            ? { ru: "Эра кризиса и сдерживания", en: "Crisis & Deterrence Era", "zh-CN": "危机与威慑纪元" }
+            : { ru: "Солнечная система", en: "Solar System", "zh-CN": "太阳系" };
+  return `${name[locale]} · ${year}`;
+}
 
 export const QUIET_STORY_SCRIM_STYLE = {
   background:
@@ -87,6 +105,12 @@ export function QuietStoryOverlay({
   const isExoAct1 =
     currentAct.id === "red-coast" &&
     !isCanonicalSolarSystem(activeStarSystemPreset);
+  // J2000 starts at noon. Subscribe to the noon of each UTC day.
+  const epochYears = useObservatoryStore((s) =>
+    currentAct.id === "red-coast" && !isExoAct1
+      ? Math.round(s.solarYears * ASTRO.JULIAN_YEAR_DAYS) / ASTRO.JULIAN_YEAR_DAYS
+      : null,
+  );
   const effectiveCameraPresets = getEffectiveDirectorCameraPresets(
     currentAct.id,
     activeStarSystemId,
@@ -95,9 +119,16 @@ export function QuietStoryOverlay({
   const entryMetaTop = isExoAct1
     ? activeStarSystemPreset.name[locale]
     : manifest.entryMetaTop[locale];
-  const entryMetaBottom = isExoAct1
+  let kicker = manifest.kicker[locale];
+  let entryMetaBottom = isExoAct1
     ? activeStarSystemPreset.epoch
     : manifest.entryMetaBottom[locale];
+  if (epochYears !== null) {
+    const date = solarDate(epochYears);
+    const epoch = { ru: "эпоха", en: "epoch", "zh-CN": "历元" }[locale];
+    kicker = solarKicker(date.getUTCFullYear(), locale);
+    entryMetaBottom = `${epoch} ${date.toISOString().slice(0, 10)} (JD ${solarYearsToJulianDate(epochYears).toFixed(1)})`;
+  }
   const entryMetaParts = entryMetaBottom.split(/(\d{4}-\d{2}-\d{2}|\(JD\s*\/?\s*[^)]+\))/g);
   const guide = TOMOKO_ACT_GUIDES[currentAct.id];
   const tomokoUi = TOMOKO_UI[locale];
@@ -178,7 +209,7 @@ export function QuietStoryOverlay({
                 {currentAct.index}
               </span>
               <span className="text-ink-muted">—</span>
-              <span className="min-w-0 break-words">{manifest.kicker[locale]}</span>
+              <span className="min-w-0 break-words">{kicker}</span>
             </div>
             <h1
               className="mb-4 min-h-[84px] max-w-[21ch] break-words text-[24px] leading-[1.09] tracking-[-0.024em] text-ink-primary sm:mb-6 sm:min-h-0 sm:text-[42px] lg:text-[46px]"

@@ -1,4 +1,6 @@
-# Ephemeris v36.59.0 — Master Test Matrix
+# Ephemeris v36.60.0 — Master Test Matrix
+
+`src/domain/v36_60EpochLifecycle.test.ts` checks nine epoch snapshots, eight dated milestones, eight historical model kinds, target selection, ring visibility, orbital motion and night-light intensity.
 
 > Binary product-evolution release gates (`P1–P12`) and industry-benchmark architecture are codified in [`docs/PRODUCT_EVOLUTION_GATES.md`](PRODUCT_EVOLUTION_GATES.md).
 
@@ -13,7 +15,7 @@ Versioned verification contract tying physics invariants, orbital geometry, shad
 | Suite | Command | Scope | Pass Criteria |
 | :--- | :--- | :--- | :--- |
 | TypeScript Check | `npm run typecheck` | App + Node scripts (`tsconfig.app.json`, `tsconfig.node.json`) | 0 type errors |
-| Unit & Physics Tests | `npm test` | 93 Vitest files / 392 unit tests, including the versioned v36 regression suites (Kepler, 3-body Yoshida-4/RK4, 4D geometry, saga physics, orbital smoothness + Kirkwood/Hilda/Plutino belts, audio scores, scene contracts, and disposal/WebXR/stereo regressions) | 100% tests pass, max turn angle `< 8 deg` at `1P/Halley` perihelion, 0 asteroids inside 5 Kirkwood gaps |
+| Unit & Physics Tests | `npm test` | 94 Vitest files / 427 unit tests, including the versioned v36 regression suites (Kepler, 3-body Yoshida-4/RK4, 4D geometry, saga physics, orbital smoothness + Kirkwood/Hilda/Plutino belts, audio scores, scene contracts, and disposal/WebXR/stereo regressions) | 100% tests pass, max turn angle `< 8 deg` at `1P/Halley` perihelion, 0 asteroids inside 5 Kirkwood gaps |
 | Production Build | `npm run build` | Vite chunking + license notice generation | Clean exit `0`, zero chunk/runtime errors |
 | Asset & Bundle Gate | `npm run validate:assets` | 20 remastered Draco GLBs, 24 textures, 9 wide-LRA (`16–22 LU`) linear-mastered Ogg Opus concert tracks + 30 localized MP3 Tomoko voices | `dist <= 22.00 MB`, `duplicateDecoderBytes = 0`, 0 missing models/textures |
 | Concert Audio Gate (P11–P12) | `npm run audit:concert` (wired in `npm run check`) | All 9/9 `public/audio/tracks/*.ogg` verified via FFmpeg EBU R128 + PCM loop-seam analysis (`scripts/audit_concert_tracks.py --strict`, `ffmpeg-static` fallback) | All 9/9 `-16.0..-12.8 LUFS`, `peak < -0.5 dBFS`, `seam < 0.006`, `LRA >= 10.0 LU` (actual `15.9–23.9 LU`), `Dyn >= 12.0 dB` (actual `17.0–30.4 dB`), `Quiet% >= 25%` (actual `43.5–70.4%`) |

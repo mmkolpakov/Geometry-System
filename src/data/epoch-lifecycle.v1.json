@@ -1,0 +1,739 @@
+{
+  "schemaVersion": "epoch-lifecycle.v1",
+  "entries": [
+    {
+      "id": "sputnik-1",
+      "kind": "satellite",
+      "accuracy": "real",
+      "startYear": 1957.76,
+      "endYear": 1958.02,
+      "eras": [
+        "real-2026"
+      ],
+      "name": {
+        "ru": "Спутник-1",
+        "en": "Sputnik-1",
+        "zh-CN": "Sputnik-1"
+      },
+      "lifecycleNote": {
+        "ru": "1957-10-04 · первый искусственный спутник",
+        "en": "1957-10-04 · первый искусственный спутник",
+        "zh-CN": "1957-10-04 · первый искусственный спутник"
+      },
+      "displayWindowYears": [
+        1957,
+        1958.9
+      ],
+      "historicalOrbital": {
+        "altitudeVis": 0.2,
+        "inclinationDeg": 65.1,
+        "raanDeg": 0.0,
+        "meanMotionRevPerDay": 15.0,
+        "eccentricity": 0.001,
+        "modelKind": "sputnik"
+      }
+    },
+    {
+      "id": "vostok-1",
+      "kind": "probe",
+      "accuracy": "real",
+      "startYear": 1961.28,
+      "endYear": 1961.29,
+      "eras": [
+        "real-2026"
+      ],
+      "name": {
+        "ru": "Восток-1",
+        "en": "Vostok 1",
+        "zh-CN": "Vostok 1"
+      },
+      "lifecycleNote": {
+        "ru": "12.04.1961 · первый орбитальный полёт человека",
+        "en": "12.04.1961 · первый орбитальный полёт человека",
+        "zh-CN": "12.04.1961 · первый орбитальный полёт человека"
+      },
+      "displayWindowYears": [
+        1961,
+        1962.0
+      ],
+      "historicalOrbital": {
+        "altitudeVis": 0.2,
+        "inclinationDeg": 65.0,
+        "raanDeg": 0.0,
+        "meanMotionRevPerDay": 15.5,
+        "eccentricity": 0.01,
+        "modelKind": "vostok"
+      }
+    },
+    {
+      "id": "molniya-1",
+      "kind": "satellite",
+      "accuracy": "real",
+      "startYear": 1965.31,
+      "endYear": 1975.0,
+      "eras": [
+        "real-2026"
+      ],
+      "name": {
+        "ru": "Молния-1",
+        "en": "Molniya-1",
+        "zh-CN": "Molniya-1"
+      },
+      "lifecycleNote": {
+        "ru": "1965–1975 · высокоэллиптическая связь",
+        "en": "1965–1975 · высокоэллиптическая связь",
+        "zh-CN": "1965–1975 · высокоэллиптическая связь"
+      },
+      "historicalOrbital": {
+        "altitudeVis": 0.54,
+        "inclinationDeg": 63.4,
+        "raanDeg": 0.0,
+        "meanMotionRevPerDay": 2.0,
+        "eccentricity": 0.65,
+        "modelKind": "molniya"
+      }
+    },
+    {
+      "id": "salyut-1",
+      "kind": "station",
+      "accuracy": "real",
+      "startYear": 1971.3,
+      "endYear": 1971.78,
+      "eras": [
+        "real-2026"
+      ],
+      "name": {
+        "ru": "Салют-1",
+        "en": "Salyut 1",
+        "zh-CN": "Salyut 1"
+      },
+      "lifecycleNote": {
+        "ru": "1971 · первая орбитальная станция, год «Красного берега»",
+        "en": "1971 · первая орбитальная станция, год «Красного берега»",
+        "zh-CN": "1971 · первая орбитальная станция, год «Красного берега»"
+      },
+      "displayWindowYears": [
+        1971,
+        1972.2
+      ],
+      "historicalOrbital": {
+        "altitudeVis": 0.2,
+        "inclinationDeg": 51.6,
+        "raanDeg": 0.0,
+        "meanMotionRevPerDay": 15.5,
+        "eccentricity": 0.01,
+        "modelKind": "salyut"
+      }
+    },
+    {
+      "id": "salyut-6-7",
+      "kind": "station",
+      "accuracy": "real",
+      "startYear": 1977.74,
+      "endYear": 1991.1,
+      "eras": [
+        "real-2026"
+      ],
+      "name": {
+        "ru": "Салют-6–7",
+        "en": "Salyut 6–7",
+        "zh-CN": "Salyut 6–7"
+      },
+      "lifecycleNote": {
+        "ru": "1977–1991 · советские орбитальные станции",
+        "en": "1977–1991 · советские орбитальные станции",
+        "zh-CN": "1977–1991 · советские орбитальные станции"
+      },
+      "historicalOrbital": {
+        "altitudeVis": 0.2,
+        "inclinationDeg": 51.6,
+        "raanDeg": 0.0,
+        "meanMotionRevPerDay": 15.5,
+        "eccentricity": 0.01,
+        "modelKind": "salyut"
+      }
+    },
+    {
+      "id": "space-shuttle",
+      "kind": "shuttle",
+      "accuracy": "real",
+      "startYear": 1981.28,
+      "endYear": 2011.55,
+      "eras": [
+        "real-2026"
+      ],
+      "name": {
+        "ru": "Космический шаттл",
+        "en": "Space Shuttle",
+        "zh-CN": "Space Shuttle"
+      },
+      "lifecycleNote": {
+        "ru": "1981–2011 · 135 миссий STS",
+        "en": "1981–2011 · 135 миссий STS",
+        "zh-CN": "1981–2011 · 135 миссий STS"
+      },
+      "historicalOrbital": {
+        "altitudeVis": 0.2,
+        "inclinationDeg": 28.5,
+        "raanDeg": 0.0,
+        "meanMotionRevPerDay": 15.5,
+        "eccentricity": 0.001,
+        "modelKind": "shuttle"
+      }
+    },
+    {
+      "id": "mir",
+      "kind": "station",
+      "accuracy": "real",
+      "startYear": 1986.14,
+      "endYear": 2001.23,
+      "eras": [
+        "real-2026"
+      ],
+      "name": {
+        "ru": "Мир",
+        "en": "Mir",
+        "zh-CN": "Mir"
+      },
+      "lifecycleNote": {
+        "ru": "1986–2001 · сход 23.03.2001",
+        "en": "1986–2001 · сход 23.03.2001",
+        "zh-CN": "1986–2001 · сход 23.03.2001"
+      },
+      "historicalOrbital": {
+        "altitudeVis": 0.2,
+        "inclinationDeg": 51.6,
+        "raanDeg": 0.0,
+        "meanMotionRevPerDay": 15.5,
+        "eccentricity": 0.001,
+        "modelKind": "mir"
+      }
+    },
+    {
+      "id": "buran",
+      "kind": "shuttle",
+      "accuracy": "real",
+      "startYear": 1988.87,
+      "endYear": 1988.88,
+      "eras": [
+        "real-2026"
+      ],
+      "name": {
+        "ru": "Буран",
+        "en": "Buran",
+        "zh-CN": "Buran"
+      },
+      "lifecycleNote": {
+        "ru": "15.11.1988 · беспилотный полёт",
+        "en": "15.11.1988 · беспилотный полёт",
+        "zh-CN": "15.11.1988 · беспилотный полёт"
+      },
+      "displayWindowYears": [
+        1988,
+        1989.5
+      ],
+      "historicalOrbital": {
+        "altitudeVis": 0.2,
+        "inclinationDeg": 51.6,
+        "raanDeg": 0.0,
+        "meanMotionRevPerDay": 15.5,
+        "eccentricity": 0.001,
+        "modelKind": "buran"
+      }
+    },
+    {
+      "id": "hubble",
+      "kind": "satellite",
+      "accuracy": "real",
+      "startYear": 1990.31,
+      "endYear": 2035.0,
+      "eras": [
+        "real-2026"
+      ],
+      "name": {
+        "ru": "Телескоп «Хаббл»",
+        "en": "Hubble Space Telescope",
+        "zh-CN": "Hubble Space Telescope"
+      },
+      "lifecycleNote": {
+        "ru": "1990–2035 · орбитальная обсерватория",
+        "en": "1990–2035 · орбитальная обсерватория",
+        "zh-CN": "1990–2035 · орбитальная обсерватория"
+      },
+      "historicalOrbital": {
+        "altitudeVis": 0.2,
+        "inclinationDeg": 28.5,
+        "raanDeg": 0.0,
+        "meanMotionRevPerDay": 15.0,
+        "eccentricity": 0.001,
+        "modelKind": "hubble"
+      }
+    },
+    {
+      "id": "glonass",
+      "kind": "constellation",
+      "accuracy": "real",
+      "startYear": 1982.78,
+      "endYear": 2060.0,
+      "eras": [
+        "real-2026"
+      ],
+      "name": {
+        "ru": "ГЛОНАСС",
+        "en": "GLONASS",
+        "zh-CN": "GLONASS"
+      },
+      "lifecycleNote": {
+        "ru": "1982–2060 · навигационная группировка",
+        "en": "1982–2060 · навигационная группировка",
+        "zh-CN": "1982–2060 · навигационная группировка"
+      }
+    },
+    {
+      "id": "iss",
+      "kind": "station",
+      "accuracy": "projected",
+      "startYear": 1998.89,
+      "endYear": 2031.0,
+      "eras": [
+        "real-2026"
+      ],
+      "name": {
+        "ru": "МКС",
+        "en": "International Space Station",
+        "zh-CN": "International Space Station"
+      },
+      "lifecycleNote": {
+        "ru": "1998–~2031 · план сведения USDV",
+        "en": "1998–~2031 · план сведения USDV",
+        "zh-CN": "1998–~2031 · план сведения USDV"
+      }
+    },
+    {
+      "id": "starlink",
+      "kind": "constellation",
+      "accuracy": "projected",
+      "startYear": 2019.39,
+      "endYear": 2065.0,
+      "eras": [
+        "real-2026"
+      ],
+      "name": {
+        "ru": "Starlink",
+        "en": "Starlink",
+        "zh-CN": "Starlink"
+      },
+      "lifecycleNote": {
+        "ru": "2019–2065 · низкоорбитальная группировка",
+        "en": "2019–2065 · низкоорбитальная группировка",
+        "zh-CN": "2019–2065 · низкоорбитальная группировка"
+      }
+    },
+    {
+      "id": "arktika-m1",
+      "kind": "satellite",
+      "accuracy": "projected",
+      "startYear": 2021.16,
+      "endYear": 2036.0,
+      "eras": [
+        "real-2026"
+      ],
+      "name": {
+        "ru": "Арктика-М 1",
+        "en": "Arktika-M 1",
+        "zh-CN": "Arktika-M 1"
+      },
+      "lifecycleNote": {
+        "ru": "2021–2036 · метеорологический спутник",
+        "en": "2021–2036 · метеорологический спутник",
+        "zh-CN": "2021–2036 · метеорологический спутник"
+      }
+    },
+    {
+      "id": "tiangong",
+      "kind": "station",
+      "accuracy": "projected",
+      "startYear": 2021.32,
+      "endYear": 2040.0,
+      "eras": [
+        "real-2026"
+      ],
+      "name": {
+        "ru": "Тяньгун",
+        "en": "Tiangong",
+        "zh-CN": "Tiangong"
+      },
+      "lifecycleNote": {
+        "ru": "2021–2040 · китайская орбитальная станция",
+        "en": "2021–2040 · китайская орбитальная станция",
+        "zh-CN": "2021–2040 · китайская орбитальная станция"
+      }
+    },
+    {
+      "id": "jwst",
+      "kind": "satellite",
+      "accuracy": "projected",
+      "startYear": 2021.98,
+      "endYear": 2046.0,
+      "eras": [
+        "real-2026"
+      ],
+      "name": {
+        "ru": "Телескоп «Джеймс Уэбб»",
+        "en": "James Webb Space Telescope",
+        "zh-CN": "James Webb Space Telescope"
+      },
+      "lifecycleNote": {
+        "ru": "2021–2046 · телескоп в L2",
+        "en": "2021–2046 · телескоп в L2",
+        "zh-CN": "2021–2046 · телескоп в L2"
+      }
+    },
+    {
+      "id": "parker",
+      "kind": "probe",
+      "accuracy": "real",
+      "startYear": 2018.61,
+      "endYear": 2036.0,
+      "eras": [
+        "real-2026"
+      ],
+      "name": {
+        "ru": "Зонд «Паркер»",
+        "en": "Parker Solar Probe",
+        "zh-CN": "Parker Solar Probe"
+      },
+      "lifecycleNote": {
+        "ru": "2018–2036 · солнечная миссия",
+        "en": "2018–2036 · солнечная миссия",
+        "zh-CN": "2018–2036 · солнечная миссия"
+      }
+    },
+    {
+      "id": "tesla-roadster",
+      "kind": "satellite",
+      "accuracy": "real",
+      "startYear": 2018.1,
+      "endYear": null,
+      "eras": [
+        "real-2026"
+      ],
+      "name": {
+        "ru": "Tesla Roadster / Starman",
+        "en": "Tesla Roadster / Starman",
+        "zh-CN": "Tesla Roadster / Starman"
+      },
+      "lifecycleNote": {
+        "ru": "2018– · гелиоцентрическая траектория",
+        "en": "2018– · гелиоцентрическая траектория",
+        "zh-CN": "2018– · гелиоцентрическая траектория"
+      }
+    },
+    {
+      "id": "europa-clipper",
+      "kind": "probe",
+      "accuracy": "real",
+      "startYear": 2024.78,
+      "endYear": 2036.0,
+      "eras": [
+        "real-2026"
+      ],
+      "name": {
+        "ru": "Europa Clipper",
+        "en": "Europa Clipper",
+        "zh-CN": "Europa Clipper"
+      },
+      "lifecycleNote": {
+        "ru": "2024–2036 · миссия к Европе",
+        "en": "2024–2036 · миссия к Европе",
+        "zh-CN": "2024–2036 · миссия к Европе"
+      }
+    },
+    {
+      "id": "voyager-1",
+      "kind": "probe",
+      "accuracy": "real",
+      "startYear": 1977.68,
+      "endYear": null,
+      "eras": [
+        "real-2026",
+        "crisis-deterrence",
+        "bunker-era"
+      ],
+      "name": {
+        "ru": "Вояджер-1",
+        "en": "Voyager 1",
+        "zh-CN": "Voyager 1"
+      },
+      "lifecycleNote": {
+        "ru": "1977– · межзвёздная миссия",
+        "en": "1977– · межзвёздная миссия",
+        "zh-CN": "1977– · межзвёздная миссия"
+      }
+    },
+    {
+      "id": "voyager-2",
+      "kind": "probe",
+      "accuracy": "real",
+      "startYear": 1977.63,
+      "endYear": null,
+      "eras": [
+        "real-2026",
+        "crisis-deterrence",
+        "bunker-era"
+      ],
+      "name": {
+        "ru": "Вояджер-2",
+        "en": "Voyager 2",
+        "zh-CN": "Voyager 2"
+      },
+      "lifecycleNote": {
+        "ru": "1977– · межзвёздная миссия",
+        "en": "1977– · межзвёздная миссия",
+        "zh-CN": "1977– · межзвёздная миссия"
+      }
+    },
+    {
+      "id": "new-horizons",
+      "kind": "probe",
+      "accuracy": "real",
+      "startYear": 2006.05,
+      "endYear": null,
+      "eras": [
+        "real-2026",
+        "crisis-deterrence",
+        "bunker-era"
+      ],
+      "name": {
+        "ru": "Новые горизонты",
+        "en": "New Horizons",
+        "zh-CN": "New Horizons"
+      },
+      "lifecycleNote": {
+        "ru": "2006– · миссия к Плутону и далее",
+        "en": "2006– · миссия к Плутону и далее",
+        "zh-CN": "2006– · миссия к Плутону и далее"
+      }
+    },
+    {
+      "id": "space-elevator",
+      "kind": "megastructure",
+      "accuracy": "novel-canon",
+      "startYear": 2080,
+      "endYear": 2270,
+      "eras": [
+        "crisis-deterrence"
+      ],
+      "name": {
+        "ru": "Орбитальные лифты",
+        "en": "Space Elevators",
+        "zh-CN": "Space Elevators"
+      },
+      "lifecycleNote": {
+        "ru": "2080–2270 · канон «Трёх тел»",
+        "en": "2080–2270 · канон «Трёх тел»",
+        "zh-CN": "2080–2270 · канон «Трёх тел»"
+      }
+    },
+    {
+      "id": "gw-earth",
+      "kind": "megastructure",
+      "accuracy": "novel-canon",
+      "startYear": 2115,
+      "endYear": 2270,
+      "eras": [
+        "crisis-deterrence"
+      ],
+      "name": {
+        "ru": "Гравитационно-волновой массив Земли",
+        "en": "Earth GW Array",
+        "zh-CN": "Earth GW Array"
+      },
+      "lifecycleNote": {
+        "ru": "2115–2270 · канонический объект",
+        "en": "2115–2270 · канонический объект",
+        "zh-CN": "2115–2270 · канонический объект"
+      }
+    },
+    {
+      "id": "staircase-probe",
+      "kind": "probe",
+      "accuracy": "novel-canon",
+      "startYear": 2118,
+      "endYear": 2270,
+      "eras": [
+        "crisis-deterrence"
+      ],
+      "name": {
+        "ru": "Зонд «Лестница»",
+        "en": "Staircase Probe",
+        "zh-CN": "Staircase Probe"
+      },
+      "lifecycleNote": {
+        "ru": "2118–2270 · канонический объект",
+        "en": "2118–2270 · канонический объект",
+        "zh-CN": "2118–2270 · канонический объект"
+      }
+    },
+    {
+      "id": "gravity-bluespace",
+      "kind": "fleet",
+      "accuracy": "novel-canon",
+      "startYear": 2180,
+      "endYear": 2270,
+      "eras": [
+        "crisis-deterrence"
+      ],
+      "name": {
+        "ru": "«Гравитация» и «Голубое пространство»",
+        "en": "Gravity / Blue Space",
+        "zh-CN": "Gravity / Blue Space"
+      },
+      "lifecycleNote": {
+        "ru": "2180–2270 · канонический объект",
+        "en": "2180–2270 · канонический объект",
+        "zh-CN": "2180–2270 · канонический объект"
+      }
+    },
+    {
+      "id": "doomsday-fleet",
+      "kind": "fleet",
+      "accuracy": "novel-canon",
+      "startYear": 2200,
+      "endYear": 2215,
+      "eras": [
+        "crisis-deterrence"
+      ],
+      "name": {
+        "ru": "Флот Судного дня",
+        "en": "Doomsday Fleet",
+        "zh-CN": "Doomsday Fleet"
+      },
+      "lifecycleNote": {
+        "ru": "2200–2215 · канонический объект",
+        "en": "2200–2215 · канонический объект",
+        "zh-CN": "2200–2215 · канонический объект"
+      }
+    },
+    {
+      "id": "bunker-jupiter",
+      "kind": "megastructure",
+      "accuracy": "novel-canon",
+      "startYear": 2270,
+      "endYear": 2420,
+      "eras": [
+        "bunker-era"
+      ],
+      "name": {
+        "ru": "Города-бункеры у Юпитера",
+        "en": "Jupiter Bunker Cities",
+        "zh-CN": "Jupiter Bunker Cities"
+      },
+      "lifecycleNote": {
+        "ru": "2270–2420 · канонический объект",
+        "en": "2270–2420 · канонический объект",
+        "zh-CN": "2270–2420 · канонический объект"
+      }
+    },
+    {
+      "id": "halo-city",
+      "kind": "megastructure",
+      "accuracy": "novel-canon",
+      "startYear": 2270,
+      "endYear": 2420,
+      "eras": [
+        "bunker-era"
+      ],
+      "name": {
+        "ru": "Звёздное кольцо",
+        "en": "Halo City",
+        "zh-CN": "Halo City"
+      },
+      "lifecycleNote": {
+        "ru": "2270–2420 · канонический объект",
+        "en": "2270–2420 · канонический объект",
+        "zh-CN": "2270–2420 · канонический объект"
+      }
+    },
+    {
+      "id": "bunker-saturn",
+      "kind": "megastructure",
+      "accuracy": "novel-canon",
+      "startYear": 2270,
+      "endYear": 2420,
+      "eras": [
+        "bunker-era"
+      ],
+      "name": {
+        "ru": "Города-бункеры у Сатурна",
+        "en": "Saturn Bunker Cities",
+        "zh-CN": "Saturn Bunker Cities"
+      },
+      "lifecycleNote": {
+        "ru": "2270–2420 · канонический объект",
+        "en": "2270–2420 · канонический объект",
+        "zh-CN": "2270–2420 · канонический объект"
+      }
+    },
+    {
+      "id": "bunker-uranus",
+      "kind": "megastructure",
+      "accuracy": "novel-canon",
+      "startYear": 2270,
+      "endYear": 2420,
+      "eras": [
+        "bunker-era"
+      ],
+      "name": {
+        "ru": "Города-бункеры у Урана",
+        "en": "Uranus Bunker Cities",
+        "zh-CN": "Uranus Bunker Cities"
+      },
+      "lifecycleNote": {
+        "ru": "2270–2420 · канонический объект",
+        "en": "2270–2420 · канонический объект",
+        "zh-CN": "2270–2420 · канонический объект"
+      }
+    },
+    {
+      "id": "bunker-neptune",
+      "kind": "megastructure",
+      "accuracy": "novel-canon",
+      "startYear": 2270,
+      "endYear": 2420,
+      "eras": [
+        "bunker-era"
+      ],
+      "name": {
+        "ru": "Города-бункеры у Нептуна",
+        "en": "Neptune Bunker Cities",
+        "zh-CN": "Neptune Bunker Cities"
+      },
+      "lifecycleNote": {
+        "ru": "2270–2420 · канонический объект",
+        "en": "2270–2420 · канонический объект",
+        "zh-CN": "2270–2420 · канонический объект"
+      }
+    },
+    {
+      "id": "pluto-vault",
+      "kind": "megastructure",
+      "accuracy": "novel-canon",
+      "startYear": 2270,
+      "endYear": 2420,
+      "eras": [
+        "bunker-era"
+      ],
+      "name": {
+        "ru": "Плутонский архив",
+        "en": "Pluto Vault",
+        "zh-CN": "Pluto Vault"
+      },
+      "lifecycleNote": {
+        "ru": "2270–2420 · канонический объект",
+        "en": "2270–2420 · канонический объект",
+        "zh-CN": "2270–2420 · канонический объект"
+      }
+    }
+  ]
+}

@@ -1,5 +1,5 @@
 import { ChevronDown, Radio } from "lucide-react";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useShallow } from "zustand/react/shallow";
 import { UI_STRINGS } from "../../content/uiStrings";
 import {
@@ -12,6 +12,14 @@ import {
   type StarSystemPresetV1,
 } from "../../data/starSystems";
 import { ASTRO, SOLAR_ERA_DEFAULT_YEARS, solarEraForYears } from "../../domain/constants";
+import {
+  formatEpochYears,
+  getEpochEntry,
+  getHistoricalOrbitalEntries,
+  getSolarTimelineMilestones,
+  isEpochObjectActive,
+  solarYearsToCalendarYear,
+} from "../../domain/epochLifecycle";
 import {
   PLANET_MOON_COUNTS_2026,
   propagateDeepSpaceProbe,
@@ -136,11 +144,12 @@ const TARGET_ORDER: readonly string[] = [
   "oberon",
   "triton",
   "charon",
+];
+const EPOCH_TARGETS = [
+  ...getHistoricalOrbitalEntries().map(({ id }) => id),
   "voyager-1",
   "voyager-2",
   "new-horizons",
-];
-const REAL_2026_TARGETS = [
   "iss",
   "tiangong",
   "arktika-m1",
@@ -148,16 +157,11 @@ const REAL_2026_TARGETS = [
   "parker",
   "tesla-roadster",
   "europa-clipper",
-] as const;
-
-const CRISIS_TARGETS = [
   "space-elevator",
   "gw-earth",
   "staircase-probe",
   "gravity-bluespace",
   "doomsday-fleet",
-] as const;
-const BUNKER_TARGETS = [
   "bunker-jupiter",
   "halo-city",
   "bunker-saturn",
@@ -165,6 +169,15 @@ const BUNKER_TARGETS = [
   "bunker-neptune",
   "pluto-vault",
 ] as const;
+
+const ORBITAL_SHORTCUTS = [
+  { id: "iss", target: "iss", tone: "cyan" },
+  { id: "tiangong", target: "tiangong", tone: "amber" },
+  { id: "arktika-m1", target: "arktika-m1", tone: "amber" },
+  { id: "glonass", target: "earth", tone: "cyan" },
+  { id: "starlink", target: "earth", tone: "cyan" },
+] as const;
+const EPOCH_IDS = [...new Set([...EPOCH_TARGETS, ...ORBITAL_SHORTCUTS.map(({ id }) => id)])];
 
 export function RedCoastControls({
   depth,
@@ -273,31 +286,29 @@ export function RedCoastControls({
   const focusPlanetName =
     activePreset.planets.find((p) => p.id === focusPlanetId)?.name ?? focusPlanetId;
 
-  const eraTargets = useMemo<readonly string[]>(
-    () => [
-      ...TARGET_ORDER,
-      ...(solarEra === "real-2026" ? REAL_2026_TARGETS : []),
-      ...(solarEra === "crisis-deterrence" ? CRISIS_TARGETS : []),
-      ...(solarEra === "bunker-era" ? BUNKER_TARGETS : []),
-    ],
-    [solarEra],
+  const activeIds = useObservatoryStore(
+    useShallow((s) => {
+      if (!isCanonicalSolar) return [];
+      const calendarYear = solarYearsToCalendarYear(s.solarYears);
+      return EPOCH_IDS.filter((id) => isEpochObjectActive(id, calendarYear, s.solarEra));
+    }),
   );
+  const eraTargets = useMemo(() => [
+    ...TARGET_ORDER,
+    ...EPOCH_TARGETS.filter((id) => activeIds.includes(id)),
+  ], [activeIds]);
+  const shortcuts = ORBITAL_SHORTCUTS.filter(({ id }) => activeIds.includes(id));
+
+  useEffect(() => {
+    if (isCanonicalSolar && getEpochEntry(selectedSolarBody) && !activeIds.includes(selectedSolarBody)) {
+      patch({ selectedSolarBody: "earth", solarFramePreset: null });
+    }
+  }, [activeIds, isCanonicalSolar, selectedSolarBody, patch]);
 
   const resolveEraHeroBody = (nextEra: SolarEra): string => {
     if (nextEra === "bunker-era") return "bunker-jupiter";
     if (nextEra === "crisis-deterrence") return "space-elevator";
     return "earth";
-  };
-
-  const resolveEraFallbackBody = (nextEra: SolarEra): string | undefined => {
-    const nextAllowed: readonly string[] = [
-      ...TARGET_ORDER,
-      ...(nextEra === "real-2026" ? REAL_2026_TARGETS : []),
-      ...(nextEra === "crisis-deterrence" ? CRISIS_TARGETS : []),
-      ...(nextEra === "bunker-era" ? BUNKER_TARGETS : []),
-    ];
-    if (nextAllowed.includes(selectedSolarBody)) return undefined;
-    return resolveEraHeroBody(nextEra);
   };
 
   return (
@@ -369,11 +380,25 @@ export function RedCoastControls({
               );
             })}
           </div>
-          <SolarYearSlider
-            locale={locale}
-            solarEra={solarEra}
-            resolveEraFallbackBody={resolveEraFallbackBody}
-          />
+          <SolarYearSlider locale={locale} />
+          <div className="grid grid-cols-4 gap-1 py-1 font-mono-tabular">
+            {getSolarTimelineMilestones().map((m) => (
+              <button
+                key={m.id}
+                type="button"
+                data-testid={`milestone-${m.id}`}
+                title={m.label[locale]}
+                aria-label={`${m.year} · ${m.label[locale]}`}
+                onClick={() => {
+                  setSolarTimeline(m.solarYears, m.era, m.focusBody);
+                  if (m.focusBody) requestFlyToSelected();
+                }}
+                className="min-h-10 min-w-10 flex-1 rounded border border-white/12 bg-white/4 text-xs text-ink-secondary transition hover:border-amber/60 hover:text-amber-bright focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-amber [@media(pointer:fine)]:md:min-h-8"
+              >
+                {m.year}
+              </button>
+            ))}
+          </div>
         </div>
       )}
 
@@ -453,17 +478,9 @@ export function RedCoastControls({
 
       <AdvancedDetails locale={locale} count={8}>
         {/* Real 2026 Orbital Strip */}
-        {isCanonicalSolar && solarEra === "real-2026" && (
+        {shortcuts.length > 0 && (
           <div className="flex flex-wrap gap-1">
-            {(
-              [
-                { id: "iss", target: "iss", tone: "cyan" },
-                { id: "tiangong", target: "tiangong", tone: "amber" },
-                { id: "arktika-m1", target: "arktika-m1", tone: "amber" },
-                { id: "glonass", target: "earth", tone: "cyan" },
-                { id: "starlink", target: "earth", tone: "cyan" },
-              ] as const
-            ).map((item) => {
+            {shortcuts.map((item) => {
               const selected =
                 item.target === "earth"
                   ? selectedSolarBody === "earth" && activeStripId === item.id
@@ -621,11 +638,17 @@ export function RedCoastControls({
                       {item.label}
                     </option>
                   ))
-                : eraTargets.map((id) => (
+                : eraTargets.map((id) => {
+                  const entry = getEpochEntry(id);
+                  const name = id === "iss" || id === "tiangong"
+                    ? ui.orbitalStripLabels[id]
+                    : ui.solarBodyNames[id as keyof typeof ui.solarBodyNames] ?? id;
+                  return (
                     <option key={id} value={id} className="bg-surface">
-                      {ui.solarBodyNames[id as keyof typeof ui.solarBodyNames] ?? id}
+                      {entry ? `${name} (${formatEpochYears(entry)})` : name}
                     </option>
-                  ))}
+                  );
+                })}
             </select>
             <button
               type="button"
@@ -686,7 +709,7 @@ export function RedCoastControls({
         </div>
 
         {/* Voyager 1 / 2 & New Horizons Deep-Space Probe Cards (isolated subscriber) */}
-        {isCanonicalSolar && <DeepSpaceProbeCards locale={locale} depth={depth} />}
+        {isCanonicalSolar && <DeepSpaceProbeCards locale={locale} depth={depth} activeIds={activeIds} />}
       </AdvancedDetails>
 
       {isCanonicalSolar && orbitals && depth === "L3" && (
@@ -732,14 +755,15 @@ function SolarTimelineHeader({
   );
 }
 
+export function resolveEraFallbackBody(id: string, years: number, era: SolarEra) {
+  return getEpochEntry(id) && !isEpochObjectActive(id, solarYearsToCalendarYear(years), era)
+    ? "earth" : undefined;
+}
+
 function SolarYearSlider({
   locale,
-  solarEra,
-  resolveEraFallbackBody,
 }: {
   locale: "ru" | "en" | "zh-CN";
-  solarEra: SolarEra;
-  resolveEraFallbackBody: (nextEra: SolarEra) => string | undefined;
 }) {
   const calendarYear = useObservatoryStore((s) => solarDate(s.solarYears).getUTCFullYear());
   const setSolarTimeline = useObservatoryStore((s) => s.setSolarTimeline);
@@ -747,22 +771,23 @@ function SolarYearSlider({
     <SliderControl
       label={locale === "ru" ? "Год" : locale === "zh-CN" ? "年份" : "Year"}
       valueText={formatSolarYear(calendarYear, locale)}
-      min={2000}
+      min={1957}
       max={2420}
       step={1}
-      value={Math.max(2000, Math.min(2420, calendarYear))}
+      value={Math.max(1957, Math.min(2420, calendarYear))}
       marks={[
-        { value: 2000, label: "2000" },
-        { value: 2100, label: "2100" },
-        { value: 2250, label: "2250" },
+        { value: 1957, label: "1957" },
+        { value: 1988, label: "1988" },
+        { value: 2026, label: "2026" },
+        { value: 2208, label: "2208" },
         { value: 2420, label: "2420" },
       ]}
       onChange={(ceYear) => {
-        const nextYears = solarYearsForCalendarYear(ceYear);
-        const nextEra = solarEraForYears(nextYears) as SolarEra;
-        const fallbackBody =
-          nextEra !== solarEra ? resolveEraFallbackBody(nextEra) : undefined;
-        setSolarTimeline(nextYears, nextEra, fallbackBody);
+        const milestone = getSolarTimelineMilestones().find((m) => m.year === ceYear);
+        const nextYears = milestone?.solarYears ?? solarYearsForCalendarYear(ceYear);
+        const nextEra = milestone?.era ?? solarEraForYears(nextYears);
+        const { selectedSolarBody } = useObservatoryStore.getState();
+        setSolarTimeline(nextYears, nextEra, resolveEraFallbackBody(selectedSolarBody, nextYears, nextEra));
       }}
     />
   );
@@ -794,9 +819,11 @@ function LightPulseBanner({ locale }: { locale: "ru" | "en" | "zh-CN" }) {
 function DeepSpaceProbeCards({
   locale,
   depth,
+  activeIds,
 }: {
   locale: "ru" | "en" | "zh-CN";
   depth: DepthLevel;
+  activeIds: readonly string[];
 }) {
   const { quantizedSolarYears, spacecraft, selectedSolarBody, patch, requestFlyToSelected } =
     useObservatoryStore(
@@ -815,7 +842,8 @@ function DeepSpaceProbeCards({
       ),
     [quantizedSolarYears],
   );
-  if (spacecraft.length === 0) return null;
+  const activeProbes = spacecraft.filter((sc) => activeIds.includes(sc.id));
+  if (activeProbes.length === 0) return null;
   const ui = UI_STRINGS[locale];
   const formatDecimal = (value: number) =>
     locale === "ru" ? value.toFixed(1).replace(".", ",") : value.toFixed(1);
@@ -825,7 +853,7 @@ function DeepSpaceProbeCards({
         <div className="text-[11px] text-ink-muted">{ui.probeEpochBadge}</div>
       )}
       <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-3 md:grid-cols-1 lg:grid-cols-3">
-        {spacecraft.map((sc) => {
+        {activeProbes.map((sc) => {
           const prop = propagateDeepSpaceProbe(sc, quantizedSolarYears);
           const earthPos = earthSnap?.position;
           const earthLightHours = earthPos

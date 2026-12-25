@@ -7,6 +7,8 @@
 import * as THREE from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { ASTRO } from "../../../domain/constants";
+import { getHistoricalOrbitalEntries, isEpochObjectActive, solarYearsToCalendarYear } from "../../../domain/epochLifecycle";
+import { buildHistoricalOrbitalMesh } from "../../historicalOrbitals";
 import { evaluateKeplerPoint } from "../../../domain/kepler";
 import {
   heliocentricKeplerPositionAu,
@@ -39,17 +41,21 @@ import {
 import type { EngineContext } from "../../types";
 import { solarScalePoint, type TargetEntry } from "./solarConfig";
 
+const HISTORICAL_ORBITAL_SCALE = 0.038 * 0.48;
+const HISTORICAL_ORBITAL_OVERVIEW_FLY_DIST = 0.105;
+const HISTORICAL_ORBITAL_PHYSICAL_FLY_DIST = 0.009;
+
 export class SolarSatellitesController {
   readonly earthRealOrbitGroup = new THREE.Group();
   readonly deepSpaceGroup = new THREE.Group();
   readonly stationMeshes = new Map<string, THREE.Group>();
+  readonly historicalMeshes = new Map<string, THREE.Group>();
   readonly deepSpaceMarkers = new Map<string, THREE.Group>();
   readonly spacecraftMarkers = new Map<string, THREE.Group>();
 
   private readonly group: THREE.Group;
   private readonly ctx: EngineContext;
   private readonly targets: Map<string, TargetEntry>;
-  private readonly stationData = new Map<string, OrbitalElement>();
   private readonly stationEpochOffsetDays = new Map<string, number>();
   private readonly deepSpaceSpecs = new Map<string, OrbitalCatalog["deepSpace"][number]>();
   private readonly spacecraftStems = new Map<string, THREE.Line>();
@@ -61,14 +67,15 @@ export class SolarSatellitesController {
   private europaTransferArc: THREE.Line | null = null;
   private parkerGroup: THREE.Group | null = null;
   private parkerOrbitLine: THREE.Line | null = null;
-  private earthOrbitLines: THREE.Line[] = [];
+  private readonly earthTracks: {
+    id: string; mesh: THREE.Group; line: THREE.Line; el: Parameters<typeof evaluateKeplerPoint>[0];
+    radius: number; motion: number; initialPhase: number; custom: boolean;
+  }[] = [];
   private orbitsVisible = true;
   private constellationsVisible = false;
   private deepSpaceVisible = false;
   private orbitalsBuilt = false;
 
-  private lastSpacecraftYears = Number.NaN;
-  private lastSpacecraftPhysical: boolean | null = null;
   private lastDeepSpacePhysical: boolean | null = null;
   private lastStationsYears = Number.NaN;
   private lastStationsPhysical: boolean | null = null;
@@ -80,6 +87,7 @@ export class SolarSatellitesController {
   private readonly tmpDir = new THREE.Vector3();
   private readonly tmpCam = new THREE.Vector3();
   private readonly tmpKepler = { x: 0, y: 0, z: 0 };
+  private readonly tmpProbe = { positionAu: this.tmpKepler, distanceAu: 0, lightHours: 0 };
 
   constructor(
     group: THREE.Group,
@@ -92,6 +100,48 @@ export class SolarSatellitesController {
     this.targets = targets;
     earthInertialGroup.add(this.earthRealOrbitGroup);
     this.group.add(this.deepSpaceGroup);
+    const historical = getHistoricalOrbitalEntries();
+    for (const [index, entry] of historical.entries()) {
+      const { id } = entry;
+      const orbit = entry.historicalOrbital!;
+      const mesh = buildHistoricalOrbitalMesh(orbit.modelKind, ctx.assets.metalNormalTex, ctx.assets.envMap, id);
+      mesh.scale.multiplyScalar(HISTORICAL_ORBITAL_SCALE);
+      mesh.visible = false;
+      this.historicalMeshes.set(id, mesh);
+      this.earthRealOrbitGroup.add(mesh);
+      this.targets.set(id, {
+        object: mesh,
+        flyDist: phys => phys ? HISTORICAL_ORBITAL_PHYSICAL_FLY_DIST : HISTORICAL_ORBITAL_OVERVIEW_FLY_DIST,
+        bias: "default",
+      });
+      // The registry has no measured launch phases. Separate co-orbiting models for picking.
+      const el = { ...orbit, argPericenterDeg: 0, meanAnomalyDeg: 360 * index / historical.length };
+      this.addTrack(id, mesh, el, orbit.altitudeVis, orbit.meanMotionRevPerDay, PALETTE.amber, 0.24);
+    }
+  }
+
+  private addTrack(id: string, mesh: THREE.Group, el: Parameters<typeof evaluateKeplerPoint>[0],
+    radius: number, motion: number, color: string, opacity: number, custom = false): void {
+    const e = el.eccentricity;
+    const pts: THREE.Vector3[] = [];
+    // Uniform eccentric-anomaly sampling (192 steps) eliminates polygonal corners at perigee on high-e Molniya orbits (e=0.72)
+    const segs = e > 0.25 ? 192 : 128;
+    for (let k = 0; k < segs; k++) {
+      const eccAnom = (k / segs) * Math.PI * 2;
+      const meanAnom = eccAnom - e * Math.sin(eccAnom);
+      evaluateKeplerPoint(el, radius, meanAnom, this.tmpKepler);
+      pts.push(new THREE.Vector3(this.tmpKepler.x, this.tmpKepler.y, this.tmpKepler.z));
+    }
+    if (pts.length > 0) pts.push(pts[0].clone());
+    const l = new THREE.Line(
+      new THREE.BufferGeometry().setFromPoints(pts),
+      new THREE.LineBasicMaterial({ color, transparent: true, opacity }),
+    );
+    l.visible = false;
+    l.name = id;
+    this.earthRealOrbitGroup.add(l);
+    const initialPhase = (this.stationEpochOffsetDays.get(id) ?? 0) * motion * Math.PI * 2;
+    this.earthTracks.push({ id, mesh, line: l, el, radius, motion, initialPhase, custom });
   }
 
   ensureOrbitalsBuilt(orbitals: OrbitalCatalog | null, physical: boolean): void {
@@ -100,30 +150,7 @@ export class SolarSatellitesController {
     const { assets } = this.ctx;
     const catEpochMs = Date.parse(orbitals.epoch);
 
-    const addLoop = (el: OrbitalElement, a: number, maxE: number, color: string, opacity: number) => {
-      const e = Math.min(maxE, el.eccentricity);
-      const clampedEl = { ...el, eccentricity: e };
-      const pts: THREE.Vector3[] = [];
-      // Uniform eccentric-anomaly sampling (192 steps) eliminates polygonal corners at perigee on high-e Molniya orbits (e=0.72)
-      const segs = e > 0.25 ? 192 : 128;
-      for (let k = 0; k < segs; k++) {
-        const eccAnom = (k / segs) * Math.PI * 2;
-        const meanAnom = eccAnom - e * Math.sin(eccAnom);
-        evaluateKeplerPoint(clampedEl, a, meanAnom, this.tmpKepler);
-        pts.push(new THREE.Vector3(this.tmpKepler.x, this.tmpKepler.y, this.tmpKepler.z));
-      }
-      if (pts.length > 0) pts.push(pts[0].clone());
-      const l = new THREE.Line(
-        new THREE.BufferGeometry().setFromPoints(pts),
-        new THREE.LineBasicMaterial({ color, transparent: true, opacity }),
-      );
-      l.visible = this.orbitsVisible;
-      this.earthRealOrbitGroup.add(l);
-      this.earthOrbitLines.push(l);
-    };
-
     for (const st of orbitals.stations) {
-      this.stationData.set(st.id, st);
       const stEpochMs = Date.parse(st.epoch);
       const deltaDays =
         Number.isFinite(stEpochMs) && Number.isFinite(catEpochMs)
@@ -136,22 +163,19 @@ export class SolarSatellitesController {
         mesh = buildISSStation(assets.metalNormalTex, assets.envMap, st.id);
         upgradeGroupWithNASA_GLB(mesh, "./models/iss.glb", 0.038, assets, st.id);
         const clampedIss = { ...st, eccentricity: Math.min(0.02, st.eccentricity) };
-        this.stationData.set(st.id, clampedIss);
-        addLoop(clampedIss, 0.192, 0.02, PALETTE.cyan, 0.56);
+        this.addTrack(st.id, mesh, clampedIss, 0.192, st.meanMotion, PALETTE.cyan, 0.56);
       } else if (st.id === "tiangong") {
         mesh = buildTiangongStation(assets.metalNormalTex, assets.envMap, st.id);
         mesh.scale.setScalar(0.20);
         upgradeGroupWithNASA_GLB(mesh, "./models/tiangong_css.glb", 0.175, assets, st.id, [0.55, 0, 0]);
         const clampedTg = { ...st, eccentricity: Math.min(0.02, st.eccentricity) };
-        this.stationData.set(st.id, clampedTg);
-        addLoop(clampedTg, 0.172, 0.02, PALETTE.amber, 0.52);
+        this.addTrack(st.id, mesh, clampedTg, 0.172, st.meanMotion, PALETTE.amber, 0.52);
       } else {
         mesh = buildArktikaSatellite(assets.metalNormalTex, assets.envMap, st.id);
         mesh.scale.setScalar(0.22);
         // Authentic high-eccentricity Molniya orbit (~0.68..0.74) sized cleanly outside Earth
         const arktikaEl = { ...st, eccentricity: Math.min(0.72, st.eccentricity) };
-        this.stationData.set(st.id, arktikaEl);
-        addLoop(arktikaEl, 0.54, 0.72, "#988ef2", 0.45);
+        this.addTrack(st.id, mesh, arktikaEl, 0.54, st.meanMotion, "#988ef2", 0.45);
       }
       this.stationMeshes.set(st.id, mesh);
       this.earthRealOrbitGroup.add(mesh);
@@ -321,17 +345,11 @@ export class SolarSatellitesController {
 
   setOrbitsVisible(visible: boolean): void {
     this.orbitsVisible = visible;
-    for (const l of this.earthOrbitLines) l.visible = visible;
-    if (this.europaTransferArc) this.europaTransferArc.visible = visible;
-    if (this.parkerOrbitLine) this.parkerOrbitLine.visible = visible;
-    for (const stem of this.spacecraftStems.values()) stem.visible = visible;
   }
 
   /** Hides dense LEO/MEO satellite swarms (GLONASS/Starlink) on clean hero cinema entry; shows them when Console is active. */
   setConstellationsVisible(visible: boolean): void {
     this.constellationsVisible = visible;
-    if (this.glonassMesh) this.glonassMesh.visible = visible;
-    if (this.starlinkMesh) this.starlinkMesh.visible = visible;
   }
 
   /** Suppresses heliocentric probe markers during Quiet 0s pure cinema entry so distant spacecraft never distract from the hero globe. */
@@ -392,6 +410,8 @@ export class SolarSatellitesController {
       this.simElapsedSec += dt * Math.min(2.4, Math.max(0.12, state.solarSpeed * 0.08));
     }
     const satSimSec = this.simElapsedSec;
+    const calYear = solarYearsToCalendarYear(solarYears);
+    const era = state.solarEra;
     this.ensureOrbitalsBuilt(state.orbitals, physical);
     const customOrbitalsChanged = this.syncCustomOrbitals(
       state.customOrbitals,
@@ -407,7 +427,20 @@ export class SolarSatellitesController {
     // Stay visible across Overview AND 1:1 Physical scale (parent earthInertialGroup scales cleanly!)
     this.earthRealOrbitGroup.visible = isReal;
     this.deepSpaceGroup.visible = isReal && this.deepSpaceVisible;
-    if (this.europaTransferArc) this.europaTransferArc.visible = isReal && this.orbitsVisible;
+    if (this.europaTransferArc) this.europaTransferArc.visible = this.orbitsVisible && isEpochObjectActive("europa-clipper", calYear, era);
+    if (this.glonassMesh) this.glonassMesh.visible = this.constellationsVisible && isEpochObjectActive("glonass", calYear, era);
+    if (this.starlinkMesh) this.starlinkMesh.visible = this.constellationsVisible && isEpochObjectActive("starlink", calYear, era);
+    if (this.parkerGroup) this.parkerGroup.visible = isEpochObjectActive("parker", calYear, era);
+    for (let i = 0; i < this.earthTracks.length; i++) {
+      const track = this.earthTracks[i];
+      track.mesh.visible = track.custom ? isReal : isEpochObjectActive(track.id, calYear, era);
+      track.line.visible = track.mesh.visible && this.orbitsVisible;
+      if (!track.mesh.visible || !earthRoot) continue;
+      const phase = track.initialPhase + satSimSec * track.motion * 0.16;
+      evaluateKeplerPoint(track.el, track.radius, phase, this.tmpKepler);
+      track.mesh.position.copy(this.tmpKepler);
+      track.mesh.lookAt(earthRoot.position);
+    }
 
     const needKeplerSatellites =
       state.solarPlaying ||
@@ -432,26 +465,6 @@ export class SolarSatellitesController {
         .distanceTo(earthRoot.position);
       const closeThreshold = physical ? 0.25 : 3.5;
       const updateRateMs = camDistEarth > closeThreshold ? 45 : 0;
-
-      for (const [stId, mesh] of this.stationMeshes.entries()) {
-        const el = this.stationData.get(stId);
-        if (!el) continue;
-        const a =
-          stId === "iss"
-            ? 0.192
-            : stId === "tiangong"
-              ? 0.172
-              : stId === "arktika-m1"
-                ? 0.54
-                : Math.min(0.62, Math.max(0.18, 0.18 + (16 - Math.min(16, el.meanMotion)) * 0.03));
-        const epShiftDays = this.stationEpochOffsetDays.get(stId) ?? 0;
-        const meanMotionRadPerDay = el.meanMotion * Math.PI * 2;
-        const phase =
-          epShiftDays * meanMotionRadPerDay + satSimSec * el.meanMotion * 0.16;
-        evaluateKeplerPoint(el, a, phase, this.tmpKepler);
-        mesh.position.set(this.tmpKepler.x, this.tmpKepler.y, this.tmpKepler.z);
-        mesh.lookAt(earthRoot.position);
-      }
 
       if (nowMs - this.lastOrbitalsUpdateMs >= updateRateMs) {
         this.lastOrbitalsUpdateMs = nowMs;
@@ -490,12 +503,15 @@ export class SolarSatellitesController {
       }
     }
 
-    if (isReal && state.orbitals && (needSolarPosUpdate || scaleChanged || deepSpaceScaleChanged)) {
+    if (state.orbitals) {
       const moonSpec = MAJOR_MOONS[0];
       const moonOrbitR = physical ? moonSpec.physicalOrbitRadius : moonSpec.orbitRadius;
-      for (const p of state.orbitals.deepSpace) {
+      for (let i = 0; i < state.orbitals.deepSpace.length; i++) {
+        const p = state.orbitals.deepSpace[i];
         const marker = this.deepSpaceMarkers.get(p.id);
         if (!marker) continue;
+        marker.visible = isEpochObjectActive(p.id, calYear, era);
+        if (!marker.visible || !(needSolarPosUpdate || scaleChanged || deepSpaceScaleChanged)) continue;
         if (p.id === "jwst" && earthRoot) {
           marker.scale.setScalar(physical ? 0.05 : 0.95);
           const earthDir = this.tmpDir.copy(earthRoot.position).normalize();
@@ -508,7 +524,7 @@ export class SolarSatellitesController {
           marker.lookAt(earthRoot.position);
         } else {
           marker.scale.setScalar(physical ? 0.035 : 0.72);
-          const prop = propagateOsculatingHeliocentric(p, solarYears);
+          const prop = propagateOsculatingHeliocentric(p, solarYears, this.tmpProbe);
           solarScalePoint(
             prop.positionAu.x,
             prop.positionAu.y,
@@ -530,43 +546,32 @@ export class SolarSatellitesController {
           marker.lookAt(0, 0, 0);
         }
       }
-      if (this.parkerGroup) {
-        const pk = heliocentricKeplerPositionAu(PARKER_PROBE_SPEC, solarYears);
+      if (this.parkerGroup?.visible) {
+        const pk = heliocentricKeplerPositionAu(PARKER_PROBE_SPEC, solarYears, this.tmpKepler);
         solarScalePoint(pk.x, pk.y, pk.z, physical, this.parkerGroup.position);
         this.parkerGroup.scale.setScalar(physical ? 0.055 : 0.78);
         this.parkerGroup.lookAt(0, 0, 0);
       }
-      if ((scaleChanged || deepSpaceScaleChanged) && this.parkerOrbitLine) {
+      if (isReal && (scaleChanged || deepSpaceScaleChanged) && this.parkerOrbitLine) {
         this.rebuildParkerOrbitLine(physical);
       }
-      this.lastDeepSpacePhysical = physical;
+      if (this.parkerOrbitLine) this.parkerOrbitLine.visible = this.orbitsVisible && !!this.parkerGroup?.visible;
+      if (isReal) this.lastDeepSpacePhysical = physical;
     }
 
-    const trackingDeepSpace =
-      state.selectedSolarBody === "voyager-1" ||
-      state.selectedSolarBody === "voyager-2" ||
-      state.selectedSolarBody === "new-horizons";
-
-    if (
-      trackingDeepSpace ||
-      this.lastSpacecraftPhysical !== physical ||
-      !Number.isFinite(this.lastSpacecraftYears) ||
-      Math.abs(solarYears - this.lastSpacecraftYears) > 1e-6 ||
-      this.spacecraftMarkers.size !== state.spacecraft.length
-    ) {
-      this.syncSpacecraftMarkers(state.spacecraft, physical, solarYears);
-      this.lastSpacecraftPhysical = physical;
-      this.lastSpacecraftYears = solarYears;
-    }
+    this.syncSpacecraftMarkers(state.spacecraft, physical, solarYears, calYear, era);
   }
 
   private syncSpacecraftMarkers(
     spacecraft: SpacecraftEntry[],
     physical: boolean,
     solarYears: number,
+    calYear: number,
+    era: ObservatoryState["solarEra"],
   ): void {
     const { assets } = this.ctx;
-    for (const sc of spacecraft) {
+    for (let i = 0; i < spacecraft.length; i++) {
+      const sc = spacecraft[i];
       let markerGroup = this.spacecraftMarkers.get(sc.id);
       let stem = this.spacecraftStems.get(sc.id);
       if (!markerGroup) {
@@ -604,8 +609,7 @@ export class SolarSatellitesController {
         this.spacecraftStems.set(sc.id, stem);
       }
 
-      const launchedYears = Math.max(0, sc.launchYear - 2000);
-      if (solarYears < launchedYears) {
+      if (!isEpochObjectActive(sc.id, calYear, era)) {
         markerGroup.visible = false;
         if (stem) stem.visible = false;
         continue;
@@ -613,7 +617,7 @@ export class SolarSatellitesController {
       markerGroup.visible = true;
       markerGroup.scale.setScalar(physical ? 0.10 : 0.90);
 
-      const prop = propagateDeepSpaceProbe(sc, solarYears);
+      const prop = propagateDeepSpaceProbe(sc, solarYears, this.tmpProbe);
       solarScalePoint(
         prop.positionAu.x,
         prop.positionAu.y,
@@ -644,7 +648,6 @@ export class SolarSatellitesController {
       const e = Math.min(0.75, st.eccentricity);
       const clampedEl = { ...st, eccentricity: e };
       const a = Math.min(0.62, Math.max(0.18, 0.18 + (16 - Math.min(16, st.meanMotion)) * 0.03));
-      this.stationData.set(st.id, clampedEl);
       const stEpochMs = Date.parse(st.epoch);
       this.stationEpochOffsetDays.set(
         st.id,
@@ -652,24 +655,8 @@ export class SolarSatellitesController {
           ? (catEpochMs - stEpochMs) / ASTRO.MS_PER_DAY
           : 0,
       );
-      const pts: THREE.Vector3[] = [];
-      const segs = e > 0.25 ? 192 : 128;
-      for (let k = 0; k < segs; k++) {
-        const eccAnom = (k / segs) * Math.PI * 2;
-        const meanAnom = eccAnom - e * Math.sin(eccAnom);
-        evaluateKeplerPoint(clampedEl, a, meanAnom, this.tmpKepler);
-        pts.push(new THREE.Vector3(this.tmpKepler.x, this.tmpKepler.y, this.tmpKepler.z));
-      }
-      if (pts.length > 0) pts.push(pts[0].clone());
-      const loop = new THREE.Line(
-        new THREE.BufferGeometry().setFromPoints(pts),
-        new THREE.LineBasicMaterial({ color: "#4de2c5", transparent: true, opacity: 0.62 }),
-      );
-      loop.visible = this.orbitsVisible;
-      this.earthRealOrbitGroup.add(loop);
-      this.earthOrbitLines.push(loop);
-
       const mesh = buildArktikaSatellite(assets.metalNormalTex, assets.envMap, st.id);
+      this.addTrack(st.id, mesh, clampedEl, a, st.meanMotion, "#4de2c5", 0.62, true);
       mesh.scale.setScalar(0.19);
       this.stationMeshes.set(st.id, mesh);
       this.earthRealOrbitGroup.add(mesh);
@@ -690,6 +677,7 @@ export class SolarSatellitesController {
     return [
       ...Array.from(this.spacecraftMarkers.values()),
       ...Array.from(this.stationMeshes.values()),
+      ...this.historicalMeshes.values(),
       ...Array.from(this.deepSpaceMarkers.values()),
       ...(this.parkerGroup ? [this.parkerGroup] : []),
     ];

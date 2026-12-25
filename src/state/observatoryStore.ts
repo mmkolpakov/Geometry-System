@@ -1344,7 +1344,7 @@ export const useObservatoryStore = create<ObservatoryState>((set, get) => ({
   setHrStars: (hrStars) => set({ hrStars }),
   setSolarTimeline: (years, nextEra, fallbackBody) =>
     set((s) => {
-      const clamped = Math.max(0, Math.min(420, years));
+      const clamped = Math.max(-43, Math.min(420, years));
       const era = nextEra ?? s.solarEra;
       return {
         solarYears: clamped,

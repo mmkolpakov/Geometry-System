@@ -480,6 +480,7 @@ export class DropletQCDScene implements ISceneController {
         vertexShader: EARTH_SURFACE_VERTEX,
         fragmentShader: EARTH_SURFACE_FRAGMENT,
         uniforms: {
+          uCityLightsGain: { value: 1.0 },
           uDayMap: { value: this.earthTex },
           uCloudMap: { value: assets.earthCloudsTex },
           uCityLightsMap: { value: assets.earthCityLightsTex },

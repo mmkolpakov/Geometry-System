@@ -5,6 +5,7 @@
  */
 
 import * as THREE from "three";
+import { isEpochObjectActive, solarYearsToCalendarYear } from "../../../domain/epochLifecycle";
 import { SYSTEM_BODIES } from "../../../domain/systems";
 import type { ObservatoryState } from "../../../state/observatoryStore";
 import { tagObjectTree, upgradeGroupWithNASA_GLB } from "../../modelUtils";
@@ -616,7 +617,8 @@ export class SolarEraStructures {
   ): void {
     const isCrisis = state.solarEra === "crisis-deterrence";
     const isBunker = state.solarEra === "bunker-era";
-    const hasElevators = isCrisis || isBunker;
+    const calYear = solarYearsToCalendarYear(solarYears);
+    const hasElevators = isEpochObjectActive("space-elevator", calYear, state.solarEra);
 
     if (isCrisis) this.ensureCrisisBuilt();
     else if (isBunker) this.ensureBunkerBuilt();
@@ -641,7 +643,7 @@ export class SolarEraStructures {
     }
 
     if (this.crisisGWArray) {
-      this.crisisGWArray.visible = isCrisis;
+      this.crisisGWArray.visible = isEpochObjectActive("gw-earth", calYear, state.solarEra);
       if (isCrisis) {
         const ring = this.crisisGWArray.userData.waveRing as THREE.Mesh | undefined;
         const loadedRotor = this.crisisGWArray.children.find(
@@ -665,6 +667,9 @@ export class SolarEraStructures {
     }
 
     this.crisisSpaceGroup.visible = isCrisis;
+    if (this.staircaseProbe) this.staircaseProbe.visible = isEpochObjectActive("staircase-probe", calYear, state.solarEra);
+    if (this.gravityBlueSpace) this.gravityBlueSpace.visible = isEpochObjectActive("gravity-bluespace", calYear, state.solarEra);
+    if (this.crisisDoomsdayFleet) this.crisisDoomsdayFleet.visible = isEpochObjectActive("doomsday-fleet", calYear, state.solarEra);
     this.bunkerGroup.visible = isBunker;
     if (this.plutoVaultGroup) this.plutoVaultGroup.visible = isBunker;
 

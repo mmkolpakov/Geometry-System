@@ -5,6 +5,7 @@
 import * as THREE from "three";
 import { UI_STRINGS } from "../../../content/uiStrings";
 import { propagateDeepSpaceProbe } from "../../../domain/systems";
+import { formatEpochYears, getHistoricalOrbitalEntries, isEpochObjectActive, solarYearsToCalendarYear } from "../../../domain/epochLifecycle";
 import type { ObservatoryState } from "../../../state/observatoryStore";
 import type { EngineContext, ScreenLabel } from "../../types";
 import { isObjectTreeVisible } from "./solarConfig";
@@ -14,6 +15,7 @@ import type { SolarSatellitesController } from "./SolarSatellitesController";
 
 const tmpPos = new THREE.Vector3();
 const tmpCamPos = new THREE.Vector3();
+const historicalLabels = getHistoricalOrbitalEntries().map(entry => ({ id: entry.id, years: formatEpochYears(entry) }));
 
 export function shouldEmitSecondarySolarLabel(
   state: Pick<ObservatoryState, "hudCollapsed" | "depth" | "selectedSolarBody">,
@@ -39,6 +41,7 @@ export function emitSolarLabels(
 ): void {
   const ui = UI_STRINGS[state.locale];
   const selectedId = state.selectedSolarBody;
+  const calYear = solarYearsToCalendarYear(solarYears);
   const isReal = state.solarEra === "real-2026";
   // Quiet Story mode (collapsed Console) keeps only major planets, light wave, and any explicitly selected body
   const quietLanding = state.hudCollapsed;
@@ -122,8 +125,25 @@ export function emitSolarLabels(
     });
   }
 
+  for (let i = 0; i < historicalLabels.length; i++) {
+    const { id, years } = historicalLabels[i];
+    const selected = selectedId === id;
+    if (!selected && (quietLanding || isPlanetCloseup)) continue;
+    if (!isEpochObjectActive(id, calYear, state.solarEra)) continue;
+    const mesh = satellites.historicalMeshes.get(id);
+    if (!mesh || !isObjectTreeVisible(mesh)) continue;
+    mesh.getWorldPosition(tmpPos);
+    tmpPos.y += state.solarPhysicalScale ? 0.0009 : 0.0085;
+    const scr = ctx.projectToScreen(tmpPos);
+    labelsOut.push({
+      id: `orb-${id}`, text: ui.solarBodyNames[id as keyof typeof ui.solarBodyNames], subtext: years,
+      x: scr.x, y: avoidLabelCollision(scr.x, scr.y, scr.visible), visible: scr.visible,
+      accent: selected, priority: selected ? 86 : 66,
+    });
+  }
   if (isReal && state.orbitals) {
     for (const p of state.orbitals.deepSpace) {
+      if (!isEpochObjectActive(p.id, calYear, state.solarEra)) continue;
       if (!shouldEmitSecondarySolarLabel(state, p.id, isPlanetCloseup)) continue;
       const m = satellites.deepSpaceMarkers.get(p.id);
       if (!m || !isObjectTreeVisible(m)) continue;
@@ -178,7 +198,7 @@ export function emitSolarLabels(
         priority: selectedId === cid ? 100 : 62,
       });
     }
-    if (selectedId === "parker") {
+    if (selectedId === "parker" && isEpochObjectActive(selectedId, calYear, state.solarEra)) {
       const pk = satellites.getParkerGroup();
       if (pk && isObjectTreeVisible(pk)) {
         tmpPos.copy(pk.position);
@@ -197,7 +217,7 @@ export function emitSolarLabels(
     }
     if (
       (selectedId === "iss" || selectedId === "tiangong" || selectedId === "arktika-m1") &&
-      satellites.stationMeshes.has(selectedId)
+      isEpochObjectActive(selectedId, calYear, state.solarEra) && satellites.stationMeshes.has(selectedId)
     ) {
       const stMesh = satellites.stationMeshes.get(selectedId)!;
       if (isObjectTreeVisible(stMesh)) {
@@ -221,7 +241,7 @@ export function emitSolarLabels(
       }
     }
   } else if (state.solarEra === "crisis-deterrence" && eras) {
-    if (eras.staircaseProbe && (!quietLanding || selectedId === "staircase-probe")) {
+    if (eras.staircaseProbe?.visible && (!quietLanding || selectedId === "staircase-probe")) {
       tmpPos.copy(eras.staircaseProbe.position);
       tmpPos.y += state.solarPhysicalScale ? 0.04 : 0.34;
       const scr = ctx.projectToScreen(tmpPos);
@@ -237,7 +257,7 @@ export function emitSolarLabels(
       });
     }
 
-    if (eras.gravityBlueSpace && (!quietLanding || selectedId === "gravity-bluespace")) {
+    if (eras.gravityBlueSpace?.visible && (!quietLanding || selectedId === "gravity-bluespace")) {
       tmpPos.copy(eras.gravityBlueSpace.position);
       tmpPos.y += state.solarPhysicalScale ? 0.04 : 0.34;
       const scrGb = ctx.projectToScreen(tmpPos);
@@ -253,7 +273,7 @@ export function emitSolarLabels(
       });
     }
 
-    if (eras.crisisDoomsdayFleet && (!quietLanding || selectedId === "doomsday-fleet")) {
+    if (eras.crisisDoomsdayFleet?.visible && (!quietLanding || selectedId === "doomsday-fleet")) {
       tmpPos.copy(eras.crisisDoomsdayFleet.position);
       tmpPos.y += state.solarPhysicalScale ? 0.025 : 0.28;
       const scrDf = ctx.projectToScreen(tmpPos);
@@ -294,6 +314,7 @@ export function emitSolarLabels(
   }
 
   for (const sc of state.spacecraft) {
+    if (!isEpochObjectActive(sc.id, calYear, state.solarEra)) continue;
     if (quietLanding && selectedId !== sc.id) continue;
     const marker = satellites.spacecraftMarkers.get(sc.id);
     if (!marker || !marker.visible) continue;

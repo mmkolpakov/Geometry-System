@@ -1,0 +1,201 @@
+import * as THREE from "three";
+import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
+import type { HistoricalModelKind } from "../domain/epochLifecycle";
+import { createMetalMaterial, tagObjectTree } from "./modelUtils";
+
+const finishes = {
+  silver: ["#dce4ef", 0.91, 0.19],
+  white: ["#f3f1e9", 0.15, 0.58],
+  graphite: ["#222832", 0.23, 0.66],
+  foil: ["#d69a42", 0.78, 0.32],
+  cells: ["#244c93", 0.55, 0.27],
+  green: ["#66877c", 0.4, 0.46],
+} as const;
+type Finish = keyof typeof finishes;
+
+/** +Y points forward, +Z dorsal. Bake dimensions so the controller owns root scale. */
+export function buildHistoricalOrbitalMesh(
+  modelKind: HistoricalModelKind,
+  metalNormalTex: THREE.Texture | null,
+  envMap: THREE.Texture | null,
+  tagId: string,
+): THREE.Group {
+  const batches = new Map<Finish, THREE.BufferGeometry[]>();
+  const bounds = new THREE.Box3();
+  const quarter = Math.PI / 2;
+  const sides = [-1, 1];
+
+  function part(finish: Finish, geometry: THREE.BufferGeometry, x = 0, y = 0, z = 0) {
+    geometry.translate(x, y, z);
+    geometry.computeBoundingBox();
+    bounds.union(geometry.boundingBox!);
+    if (!batches.has(finish)) batches.set(finish, []);
+    batches.get(finish)!.push(geometry.index ? geometry.toNonIndexed() : geometry);
+  }
+  function drum(finish: Finish, y: number, length: number, top: number, bottom = top) {
+    part(finish, new THREE.CylinderGeometry(top, bottom, length, 24), 0, y);
+  }
+  function oval(finish: Finish, x: number, y: number, z: number, a: number, b: number, c: number) {
+    part(finish, new THREE.SphereGeometry(1, 24, 16).scale(a, b, c), x, y, z);
+  }
+  function sheet(points: number[][], thickness: number) {
+    const shape = new THREE.Shape(points.map(([x, y]) => new THREE.Vector2(x, y)));
+    return new THREE.ExtrudeGeometry(shape, { depth: thickness, bevelEnabled: false });
+  }
+
+  // Local +X runs along the boom. Rotate the complete frame and its cell strips together.
+  function wing(y: number, length: number, width: number, angle: number, z = 0) {
+    function panel(finish: Finish, x: number, w: number, h: number, depth: number) {
+      part(finish, new THREE.BoxGeometry(w, h, depth).translate(x, 0, 0).rotateY(angle), 0, y, z);
+    }
+    panel("silver", 0.25, 0.5, 0.045, 0.045);
+    panel("foil", 0.45 + length / 2, length, width, 0.024);
+    for (let i = 0; i < 6; i++) {
+      panel("cells", 0.45 + (i + 0.5) * length / 6, length / 6 - 0.02, width - 0.04, 0.032);
+    }
+  }
+
+  switch (modelKind) {
+    case "sputnik":
+      oval("silver", 0, 0, 0, 0.5, 0.5, 0.5);
+      drum("graphite", 0, 0.018, 0.502);
+      for (let i = 0; i < 4; i++) {
+        const length = i % 2 ? 3.8 : 4.8;
+        const angle = i * quarter;
+        const whip = new THREE.CylinderGeometry(0.022, 0.009, length, 8)
+          .translate(0, -length / 2, 0).rotateZ(0.43).translate(0.35, -0.33, 0);
+        part("silver", whip.rotateY(angle));
+        part("graphite", new THREE.SphereGeometry(0.055, 10, 8).translate(0.35, -0.33, 0).rotateY(angle));
+      }
+      break;
+    case "vostok":
+      oval("green", 0, 0.68, 0, 0.78, 0.78, 0.78);
+      oval("silver", 0, 0.77, 0.75, 0.24, 0.24, 0.055);
+      oval("graphite", 0, 0.77, 0.79, 0.17, 0.17, 0.035);
+      drum("silver", -0.39, 0.8, 0.46, 0.88);
+      drum("green", -0.84, 0.14, 0.9);
+      drum("silver", -1.14, 0.48, 0.88, 0.44);
+      drum("graphite", -1.55, 0.36, 0.15, 0.33);
+      for (let i = 0; i < 8; i++) {
+        part("white", new THREE.SphereGeometry(0.15, 12, 8).translate(0.57, -0.04, 0).rotateY(i * Math.PI / 4));
+      }
+      break;
+    case "salyut":
+    case "mir": {
+      const mir = modelKind === "mir";
+      drum("green", -1.45, 0.48, 0.37);
+      drum("white", -0.65, 1.14, 0.44);
+      drum("silver", 0.04, 0.24, 0.31, 0.44);
+      drum("green", 0.7, 1.1, 0.31);
+      drum("white", 1.45, 0.43, 0.22);
+      drum("graphite", 1.71, 0.1, 0.17);
+      for (const side of sides) {
+        const angle = side === 1 ? 0 : Math.PI;
+        wing(-1.44, mir ? 2.5 : 1.1, 0.38, angle);
+        wing(mir ? 0.38 : 1.42, mir ? 1.85 : 1.1, mir ? 0.58 : 0.38, angle);
+      }
+      if (mir) {
+        // Axial Kvant-1 and the four radial ports on the forward docking node.
+        drum("white", -2.23, 1.1, 0.36);
+        drum("foil", -2.86, 0.18, 0.2);
+        for (let i = 0; i < 4; i++) {
+          const angle = i * quarter;
+          const length = [1.65, 1.9, 1.48, 1.72][i];
+          function moduleSection(finish: Finish, offset: number, height: number, radius: number) {
+            const tube = new THREE.CylinderGeometry(radius, radius, height, 16);
+            part(finish, tube.translate(0, offset, 0).rotateX(quarter).rotateY(angle), 0, 1.42);
+          }
+          moduleSection("silver", 0.3, 0.45, 0.14);
+          moduleSection(i === 2 ? "green" : "white", 0.48 + length / 2, length, 0.25);
+          moduleSection("foil", 0.53 + length, 0.12, 0.2);
+          if (i % 2 === 0) {
+            for (const direction of [0, Math.PI]) wing(1.42, 1.42, 0.46, direction, Math.cos(angle) * 1.6);
+          }
+        }
+      }
+      break;
+    }
+    case "buran":
+    case "shuttle": {
+      const open = modelKind === "shuttle";
+      const delta = sheet([[-1.9, -1.9], [-1.84, -1.48], [-0.88, -0.1], [-0.45, 1.2],
+        [0.45, 1.2], [0.88, -0.1], [1.84, -1.48], [1.9, -1.9]], 0.08);
+      part("graphite", delta.clone(), 0, 0, -0.32);
+      part("white", delta.scale(0.97, 0.97, 1), 0, -0.03, -0.25);
+      oval("graphite", 0, 0, -0.27, 0.49, 2.54, 0.17);
+      oval("white", 0, 1.48, 0, 0.49, 1.08, 0.39);
+      oval("graphite", 0, 2.38, -0.09, 0.28, 0.25, 0.23);
+      oval("graphite", 0, 1.79, 0.29, 0.4, 0.25, 0.12);
+      part("white", new THREE.BoxGeometry(0.98, 3.08, 0.32), 0, -0.49, -0.1);
+      part("white", new THREE.BoxGeometry(0.96, 0.62, 0.6), 0, -1.8);
+      const fin = sheet([[0.22, -1.32], [1.38, -2.1], [1.38, -2.42], [0.22, -2.05]], 0.08);
+      part("white", fin.rotateY(-quarter), 0.04);
+      for (const side of sides) {
+        oval("white", side * 0.45, -1.61, 0.26, 0.2, 0.65, 0.21);
+        part("graphite", new THREE.CylinderGeometry(0.08, 0.15, 0.38, 16), side * (open ? 0.22 : 0.44), -2.2, open ? -0.12 : 0.22);
+        if (open) {
+          part("white", new THREE.BoxGeometry(0.07, 2.54, 0.24), side * 0.46, -0.22, 0.17);
+          part("white", new THREE.BoxGeometry(0.66, 2.54, 0.05).rotateY(-side * 0.38), side * 0.77, -0.22, 0.39);
+          for (let i = 0; i < 4; i++) {
+            part("silver", new THREE.BoxGeometry(0.6, 0.59, 0.02).rotateY(-side * 0.38), side * 0.754, -1.17 + i * 0.63, 0.425);
+          }
+        }
+      }
+      if (open) {
+        part("graphite", new THREE.BoxGeometry(0.85, 2.5, 0.03), 0, -0.22, 0.07);
+        part("graphite", new THREE.CylinderGeometry(0.08, 0.15, 0.38, 16), 0, -2.2, 0.17);
+      } else {
+        part("white", new THREE.CylinderGeometry(0.49, 0.49, 2.54, 24, 1, false, -quarter, Math.PI).scale(1, 1, 0.64), 0, -0.22, 0.05);
+        part("graphite", new THREE.BoxGeometry(0.015, 2.54, 0.016), 0, -0.22, 0.364);
+        for (let row = 1; row < 12; row++) {
+          const seam = new THREE.CylinderGeometry(0.492, 0.492, 0.009, 24, 1, true, -quarter, Math.PI);
+          part("silver", seam.scale(1, 1, 0.64), 0, -1.49 + row * 2.54 / 12, 0.05);
+        }
+      }
+      break;
+    }
+    case "hubble":
+      drum("silver", -0.95, 1.6, 0.57);
+      drum("foil", -1.79, 0.1, 0.46);
+      drum("silver", 0.8, 1.92, 0.44);
+      for (const y of [-1.55, -0.24, 0.14, 1.62]) drum("white", y, 0.05, y < 0 ? 0.58 : 0.45);
+      drum("graphite", 1.765, 0.02, 0.4);
+      part("silver", new THREE.CylinderGeometry(0.45, 0.45, 0.05, 24).rotateX(1.91), 0, 2.18, 0.59);
+      wing(-0.42, 1.85, 0.85, 0);
+      wing(-0.42, 1.85, 0.85, Math.PI);
+      break;
+    case "molniya": {
+      drum("foil", 0, 1.45, 0.28, 0.55);
+      drum("silver", -0.74, 0.12, 0.56);
+      drum("graphite", -0.92, 0.25, 0.12, 0.24);
+      for (let i = 0; i < 6; i++) wing(0, 1.88, 0.42, i * Math.PI / 3);
+      drum("silver", 0.93, 0.43, 0.06);
+      const profile = Array.from({ length: 10 }, (_, i) => {
+        const r = 0.002 + i * 0.07;
+        return new THREE.Vector2(r, 0.55 * r * r);
+      });
+      part("white", new THREE.LatheGeometry(profile, 32), 0, 1.12);
+      drum("silver", 1.34, 0.45, 0.017);
+      drum("foil", 1.58, 0.08, 0.07);
+      break;
+    }
+  }
+
+  const root = new THREE.Group();
+  root.name = tagId;
+  const center = bounds.getCenter(new THREE.Vector3());
+  const size = bounds.getSize(new THREE.Vector3());
+  const scale = 1 / Math.max(size.x, size.y, size.z);
+  for (const [finish, parts] of batches) {
+    const geometry = mergeGeometries(parts);
+    if (!geometry) throw new Error(`Cannot merge ${modelKind} ${finish}`);
+    geometry.translate(-center.x, -center.y, -center.z).scale(scale, scale, scale);
+    const [color, metalness, roughness] = finishes[finish];
+    const material = createMetalMaterial(color, metalness, roughness, metalNormalTex, envMap, {
+      doubleSide: modelKind === "molniya" && finish === "white",
+    });
+    root.add(new THREE.Mesh(geometry, material));
+  }
+  tagObjectTree(root, tagId);
+  return root;
+}

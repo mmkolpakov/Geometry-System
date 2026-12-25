@@ -5,7 +5,7 @@
  */
 
 import * as THREE from "three";
-import { ASTRO, solarEraForYears } from "../../domain/constants";
+import { ASTRO, SOLAR_ERA_RANGES, solarEraForYears } from "../../domain/constants";
 import { kelvinToLinearRgb } from "../../domain/blackbody";
 import { SYSTEM_DURATION, systemSnapshot } from "../../domain/systems";
 import { syncRedCoastConsequence } from "../../state/liveConsequence";
@@ -126,6 +126,7 @@ export class SolarSystemScene implements ISceneController {
   private exoSpeedScale = 1;
   private localLightPulseHours = useObservatoryStore.getState().lightPulseHours;
   private lastSolarYearsRev = useObservatoryStore.getState().solarYearsRev;
+  private flyAfterScrub = false;
   private lastSolarStorePulse = this.localLightPulseHours;
   private lastSolarStoreSyncMs = 0;
   private lastShowOrbits = true;
@@ -235,7 +236,8 @@ export class SolarSystemScene implements ISceneController {
   private shouldShowSecondaryOrbits(state: ObservatoryState): boolean {
     return (
       state.solarFramePreset === "earth" ||
-      SECONDARY_ORBIT_TARGET_IDS.has(state.selectedSolarBody)
+      SECONDARY_ORBIT_TARGET_IDS.has(state.selectedSolarBody) ||
+      this.satellites.historicalMeshes.has(state.selectedSolarBody)
     );
   }
 
@@ -600,6 +602,11 @@ export class SolarSystemScene implements ISceneController {
 
   onFlyToSelected(state: ObservatoryState, ctx: EngineContext): void {
     this.syncActiveStarSystem(state);
+    // Fly requests arrive before update. A milestone also moves Earth and all its orbitals.
+    if (this.isCanonicalSolar && state.solarYearsRev !== this.lastSolarYearsRev) {
+      this.flyAfterScrub = true;
+      return;
+    }
     if (!this.isCanonicalSolar && this.exoRenderer) {
       const activeTargets = this.getActiveTargets();
       const primaryStarId = this.renderedPreset.stars[0]?.id ?? "";
@@ -760,8 +767,14 @@ export class SolarSystemScene implements ISceneController {
       const stepDt = Math.min(Math.max(dt, 0), 0.05);
       // solarSpeed is expressed directly in Earth days per second (1.0 = 1 Earth day / s)
       if (this.isCanonicalSolar) {
+        const minSolarYears = SOLAR_ERA_RANGES["real-2026"][0];
+        const solarSpan = activeDuration - minSolarYears;
         this.localSolarYears =
-          (this.localSolarYears + (stepDt * state.solarSpeed) / 365.256) % activeDuration;
+          minSolarYears +
+          THREE.MathUtils.euclideanModulo(
+            this.localSolarYears + (stepDt * state.solarSpeed) / 365.256 - minSolarYears,
+            solarSpan,
+          );
       } else {
         const effectiveSolarDaysPerSecond = state.solarSpeed * this.exoSpeedScale;
         this.localExoYears =
@@ -931,6 +944,10 @@ export class SolarSystemScene implements ISceneController {
       state,
     );
 
+    if (this.flyAfterScrub) {
+      this.flyAfterScrub = false;
+      this.onFlyToSelected(state, ctx);
+    }
     // Always reframe active target or preset when toggling 1:1 physical vs logarithmic scale so camera never drops into empty space
     if (scaleChanged) {
       if (state.solarFramePreset) {
