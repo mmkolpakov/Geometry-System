@@ -877,11 +877,10 @@ export class PhotoidTimeScene implements ISceneController {
       this.innerBar.scale.set(1, barLen, 1);
       this.innerBar.position.set(barStart + barLen * 0.5, 0, 0);
 
-      const dil = computeTimeDilation(state.dilationSpeedNines, rs);
-      // Logarithmic dial scaling so differences between high 9s remain clearly perceptible on screen
-      const visualRateDiv = Math.max(1, 1 + Math.log10(Math.max(1, 1 / Math.max(1e-12, dil.properTimeRate))) * 2.4);
+      // Exact Schwarzschild gravitational dilation for the static hovering clock at r_s / r
+      const grRate = Math.sqrt(Math.max(1e-6, 1 - THREE.MathUtils.clamp(rs, 0, 0.9999)));
       this.clockOuterPivot.rotation.y = -elapsed * 0.92;
-      this.innerClockAngle -= dt * (0.92 / visualRateDiv);
+      this.innerClockAngle -= dt * (0.92 * grRate);
       this.clockInnerPivot.rotation.y = this.innerClockAngle;
 
       const ui = UI_STRINGS[state.locale];
@@ -903,10 +902,7 @@ export class PhotoidTimeScene implements ISceneController {
       const horSin = Math.sin(this.clockInnerPivot.rotation.y);
       this.tmpClockPosB.set(innerR * 1.06 * cs * horCos, -0.18, -innerR * 1.06 * cs * horSin);
       const horScr = ctx.projectToScreen(this.tmpClockPosB);
-      const rateSub =
-        dil.properTimeRate < 0.01
-          ? `${dil.properTimeRate.toExponential(1)}×`
-          : `${dil.properTimeRate.toFixed(2)}×`;
+      const rateSub = `${grRate.toFixed(3)}×`;
       labelsOut.push({
         id: "photoid-clock-horizon",
         text: ui.sceneLabels.clockHorizon,

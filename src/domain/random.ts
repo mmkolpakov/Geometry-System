@@ -14,10 +14,22 @@ export function mulberry32(seed: number): () => number {
   };
 }
 
-/** Deterministic Knuth multiplicative index hash in [0, 1). */
+/**
+ * Deterministic Murmur3 `fmix32`-finalized index hash in [0, 1).
+ * Uses full 32-bit bit-avalanche mixing so adjacent salts (e.g. 1, 2, 3 for x/y/z)
+ * are statistically independent and free of Marsaglia/XOR hyperplane stripes.
+ */
 export function hashIndex(index: number, salt = 0): number {
-  const mixed = ((index + 1) * 2654435761) ^ Math.imul(salt | 0, 2246822519);
-  return (mixed >>> 0) / 4294967296;
+  let h =
+    (Math.imul((index + 1) | 0, 0x9e3779b1) ^
+      Math.imul((salt + 1) | 0, 0x85ebca77)) >>>
+    0;
+  h ^= h >>> 16;
+  h = Math.imul(h, 0x85ebca6b) >>> 0;
+  h ^= h >>> 13;
+  h = Math.imul(h, 0xc2b2ae35) >>> 0;
+  h ^= h >>> 16;
+  return (h >>> 0) / 4294967296;
 }
 
 /** Deterministic 32-bit integer xorshift hash returning [normalized in [-1, 1], nextSeed]. */

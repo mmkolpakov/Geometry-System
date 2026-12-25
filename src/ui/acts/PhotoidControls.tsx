@@ -216,44 +216,33 @@ export function PhotoidControls({
       ) : (
         <>
           <SliderControl
-            label={depth === "L1" ? ui.photoidSpeedL1Label : ui.photoidSpeedLabel}
+            label={ui.dilationRsLabel}
             valueText={
-              depth === "L1" ? (
-                `${dilationSpeedNines} ${ui.ninesWord}`
-              ) : (
-                <>
-                  (1 − 10<sup>−{dilationSpeedNines}</sup>) c
-                </>
-              )
+              <>
+                r<sub>s</sub>/r = {dilationRsRatio.toFixed(2)}
+              </>
             }
             tone="cyan"
-            min={1}
-            max={14}
-            step={1}
-            value={dilationSpeedNines}
-            onChange={(v) => patch({ dilationSpeedNines: Math.round(v) })}
+            min={0}
+            max={0.98}
+            step={0.01}
+            value={dilationRsRatio}
+            hint={depth === "L1" ? undefined : ui.controlHints.dilationRs}
+            onChange={(v) => patch({ dilationRsRatio: v })}
           />
 
-          <AdvancedDetails locale={locale} count={2}>
-            <SliderControl
-              label={ui.dilationRsLabel}
-              valueText={
-                <>
-                  r<sub>s</sub>/r = {dilationRsRatio.toFixed(2)}
-                </>
-              }
-              min={0}
-              max={0.98}
-              step={0.02}
-              value={dilationRsRatio}
-              hint={depth === "L1" ? undefined : ui.controlHints.dilationRs}
-              onChange={(v) => patch({ dilationRsRatio: v })}
-            />
-
-            <div className="obs-card space-y-1 rounded-xl px-3 py-2 text-xs">
-            <div className="text-ink-secondary">{ui.timeDilationTitle}</div>
-            <div className="flex flex-wrap justify-between gap-x-2 gap-y-0.5 font-mono-tabular">
-              <span className="text-cyan">dτ/dt = {dil.properTimeRate.toExponential(2)}</span>
+          <div className="obs-card space-y-1 rounded-xl px-3 py-2 text-xs">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className="text-ink-secondary">{ui.timeDilationTitle}</span>
+              <span className="font-mono-tabular font-semibold text-cyan-bright">
+                {locale === "ru" ? "ОТО" : "GR"} {Math.sqrt(Math.max(0, 1 - dilationRsRatio)).toFixed(3)}×
+              </span>
+            </div>
+            <div className="flex flex-wrap justify-between gap-x-2 gap-y-0.5 font-mono-tabular text-[11px] text-ink-muted">
+              <span>
+                dτ/dt ({locale === "ru" ? "ОТО × СТО" : "GR × SR"}) ={" "}
+                <strong className="text-cyan">{dil.properTimeRate.toExponential(2)}</strong>
+              </span>
               <span className="text-amber">
                 {(dil.externalYearsFor12ShipDays >= 1000
                   ? dil.externalYearsFor12ShipDays.toExponential(2)
@@ -263,12 +252,6 @@ export function PhotoidControls({
               </span>
             </div>
             <div className="flex flex-wrap justify-between gap-x-2 gap-y-0.5 font-mono-tabular text-[11px] text-ink-muted">
-              <span>
-                {locale === "ru" ? "ОТО" : "GR"} √(1 − r<sub>s</sub>/r) ={" "}
-                <strong className="text-ink-secondary">
-                  {Math.sqrt(Math.max(0, 1 - dilationRsRatio)).toFixed(3)}×
-                </strong>
-              </span>
               <span>
                 {locale === "ru" ? "СТО" : "SR"} √(1 − β²) ={" "}
                 <strong className="text-ink-secondary">
@@ -282,35 +265,40 @@ export function PhotoidControls({
                 </strong>
               </span>
             </div>
-            {depth !== "L1" && (
+            {depth === "L3" && (
               <div className="space-y-0.5 font-mono-tabular text-[11px] text-ink-muted">
                 <div>
-                  dτ/dt = {locale === "ru" ? "ОТО × СТО" : "GR × SR"} ={" "}
-                  {Math.sqrt(Math.max(0, 1 - dilationRsRatio)).toFixed(3)} ·{" "}
-                  {Math.sqrt(
-                    Math.max(
-                      1e-300,
-                      Math.pow(10, -dilationSpeedNines) *
-                        (2 - Math.pow(10, -dilationSpeedNines)),
-                    ),
-                  ).toExponential(2)}
+                  v = (1 − 10<sup>−{dilationSpeedNines}</sup>) · c ≈{" "}
+                  {(SI.C / 1000).toFixed(3)} {ui.units.kms}
                 </div>
-                {depth === "L3" && (
-                  <>
-                    <div>
-                      v = (1 − 10<sup>−{dilationSpeedNines}</sup>) · c ≈{" "}
-                      {(SI.C / 1000).toFixed(3)} {ui.units.kms}
-                    </div>
-                    <div>
-                      {ui.deltaSpeedLabel}{" "}
-                      {(Math.pow(10, -dilationSpeedNines) * SI.C).toExponential(2)}{" "}
-                      {ui.units.ms}
-                    </div>
-                  </>
-                )}
+                <div>
+                  {ui.deltaSpeedLabel}{" "}
+                  {(Math.pow(10, -dilationSpeedNines) * SI.C).toExponential(2)}{" "}
+                  {ui.units.ms}
+                </div>
               </div>
             )}
-            </div>
+          </div>
+
+          <AdvancedDetails locale={locale} count={1}>
+            <SliderControl
+              label={depth === "L1" ? ui.photoidSpeedL1Label : ui.photoidSpeedLabel}
+              valueText={
+                depth === "L1" ? (
+                  `${dilationSpeedNines} ${ui.ninesWord}`
+                ) : (
+                  <>
+                    (1 − 10<sup>−{dilationSpeedNines}</sup>) c
+                  </>
+                )
+              }
+              tone="cyan"
+              min={1}
+              max={14}
+              step={1}
+              value={dilationSpeedNines}
+              onChange={(v) => patch({ dilationSpeedNines: Math.round(v) })}
+            />
           </AdvancedDetails>
         </>
       )}

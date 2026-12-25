@@ -107,12 +107,11 @@ export function DropletControls({
         ]}
       />
 
-      <div className="obs-card rounded-xl px-3 py-2 text-xs text-ink-secondary">
-        {depth === "L1" ? ui.dropletSpecCardL1 : ui.dropletSpecCard}
-      </div>
-
       {dropletView === "exterior" ? (
         <div className="space-y-2">
+          <div className="obs-card rounded-xl px-3 py-2 text-xs text-ink-secondary">
+            {depth === "L1" ? ui.dropletSpecCardL1 : ui.dropletSpecCard}
+          </div>
           {/* Kept in the visible action path because the E2E contract clicks it directly. */}
           <button
             type="button"
@@ -147,31 +146,33 @@ export function DropletControls({
             value={pastaLogDensity}
             onChange={(v) => patch({ pastaLogDensity: v })}
           />
+          <div className="obs-card space-y-1.5 rounded-xl px-3 py-2 text-xs">
+            <div className="flex items-center justify-between gap-2">
+              <span className="font-medium text-amber">{ui.pastaPhases[pasta.phase]}</span>
+              <span className="font-mono-tabular text-[10px] text-ink-muted">
+                ~40 {locale === "ru" ? "фм" : locale === "zh-CN" ? "飞米" : "fm"}
+              </span>
+            </div>
+            <div className="flex flex-wrap gap-1 text-[10px] font-mono-tabular text-ink-muted">
+              {(["gnocchi", "spaghetti", "lasagna", "anti-lasagna", "uniform-core"] as const).map((ph) => {
+                const shortLabel = ui.pastaPhases[ph].split(/[（(]/)[0].trim();
+                return (
+                  <span
+                    key={ph}
+                    className={`rounded px-1 py-0.5 ${
+                      pasta.phase === ph
+                        ? "bg-cyan/20 font-semibold text-cyan-bright"
+                        : "bg-white/4 text-ink-muted"
+                    }`}
+                  >
+                    {shortLabel}
+                  </span>
+                );
+              })}
+            </div>
+          </div>
           <AdvancedDetails locale={locale} count={1}>
             <div className="obs-card space-y-1.5 rounded-xl px-3 py-2 text-xs">
-              <div className="font-medium text-amber">
-                {ui.pastaPhases[pasta.phase]}
-              </div>
-              <div className="flex flex-wrap gap-1 text-[10px] font-mono-tabular text-ink-muted">
-                {(["gnocchi", "spaghetti", "lasagna", "anti-lasagna", "uniform-core"] as const).map((ph) => {
-                  const shortLabel = ui.pastaPhases[ph].split(/[（(]/)[0].trim();
-                  return (
-                    <span
-                      key={ph}
-                      className={`rounded px-1 py-0.5 ${
-                        pasta.phase === ph
-                          ? "bg-cyan/20 font-semibold text-cyan-bright"
-                          : "bg-white/4 text-ink-muted"
-                      }`}
-                    >
-                      {shortLabel}
-                    </span>
-                  );
-                })}
-                <span className="ml-auto text-ink-muted">
-                  ~40 {locale === "ru" ? "фм" : locale === "zh-CN" ? "飞米" : "fm"}
-                </span>
-              </div>
               {depth !== "L1" && (
                 <div className="flex flex-wrap justify-between gap-x-2 gap-y-0.5 font-mono-tabular text-ink-muted">
                   <span>

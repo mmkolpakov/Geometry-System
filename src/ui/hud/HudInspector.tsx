@@ -218,7 +218,7 @@ export function HudInspector({
       <div
         id="hud-panel-controls"
         data-hud-section="controls"
-        className="obs-controls obs-scroll mt-3 min-h-0 flex-initial md:flex-1 pb-5 md:pb-2 overflow-y-auto overscroll-contain border-t border-[#e8cfa0]/12 pt-3 pr-1 max-md:[mask-image:linear-gradient(to_bottom,black_calc(100%_-_16px),transparent)]"
+        className="obs-controls obs-scroll mt-3 min-h-0 flex-initial md:flex-1 pb-5 overflow-y-auto overscroll-contain border-t border-[#e8cfa0]/12 pt-3 pr-1 [mask-image:linear-gradient(to_bottom,black_calc(100%_-_16px),transparent)]"
       >
         <div className="mb-2.5 hidden items-center justify-between gap-2 font-mono-tabular text-[10.5px] font-medium tracking-[0.16em] uppercase text-[#a89e8c] md:flex">
           <span>{ui.controlsSectionTitle}</span>
