@@ -56,6 +56,17 @@ limit("SSO soloist calls", banned.length, 0);
 const sourceFiles = files.filter(path => path.startsWith("src/"));
 const pointsMaterialSites = sourceFiles.reduce((count, path) => count + (read(path).match(/\bnew\s+(?:THREE\.)?PointsMaterial\s*\(/g)?.length ?? 0), 0);
 limit("PointsMaterial sites", pointsMaterialSites, 0);
-const pocketSource = read("src/engine/scenes/PocketUniverseScene.ts");
-const pocketInlineGlsl = (pocketSource.match(/new\s+THREE\.ShaderMaterial\s*\(/g)?.length ?? 0) + (pocketSource.match(/void\s+main\s*\(/g)?.length ?? 0);
-limit("PocketUniverseScene inline GLSL blocks", pocketInlineGlsl, 0);
+for (const [path, ceiling] of [
+  ["src/engine/scenes/PocketUniverseScene.ts", 1000],
+  ["src/engine/scenes/DropletQCDScene.ts", 1050],
+]) {
+  const source = read(path);
+  limit(`${path} lines`, source.split("\n").length - Number(source.endsWith("\n")), ceiling);
+}
+
+const pocketFiles = files.filter(path => path === "src/engine/scenes/PocketUniverseScene.ts" || path.startsWith("src/engine/scenes/pocket/"));
+const pocketInlineGlsl = pocketFiles.reduce((count, path) => {
+  const src = read(path);
+  return count + (src.match(/new\s+THREE\.ShaderMaterial\s*\(/g)?.length ?? 0) + (src.match(/void\s+main\s*\(/g)?.length ?? 0);
+}, 0);
+limit("PocketUniverseScene+pocket/ inline GLSL blocks", pocketInlineGlsl, 0);

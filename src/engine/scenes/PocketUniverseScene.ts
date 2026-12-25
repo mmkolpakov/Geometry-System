@@ -18,12 +18,10 @@ import * as THREE from "three";
 import { SceneLabels } from "../sceneLabels";
 import { UI_STRINGS } from "../../content/uiStrings";
 import { syncPocketConsequence } from "../../state/liveConsequence";
-import rawPocket647Layout from "../../data/layouts/pocket-647.v1.json";
-import {
-  computeChimneyRimAnchor,
-  computePocket647LayoutHash,
-  type Pocket647LayoutV1,
-} from "../../data/layoutHash";
+import { computePocket647LayoutHash } from "../../data/layoutHash";
+import { buildPastoralValley, buildPocketTerrain, islandGroundY, POCKET647_LAYOUT } from "./pocket/PocketTerrainBuilder";
+import { buildPocketPortal, PocketStructuresBuilder } from "./pocket/PocketStructuresBuilder";
+export { evaluatePastoralRidgeHeights } from "./pocket/PocketTerrainBuilder";
 import {
   getActCameraPreset,
   getActEnvironmentBase,
@@ -36,7 +34,7 @@ import {
 } from "../../domain/sagaPhysics";
 import type { ObservatoryState } from "../../state/observatoryStore";
 import { PALETTE } from "../palette";
-import { createRegisteredShaderMaterial, createRadialPsfPointsMaterial } from "../shaders/materialRegistry";
+import { createRadialPsfPointsMaterial } from "../shaders/materialRegistry";
 import "../shaders/pocketUniverse";
 export * from "../shaders/pocketUniverse";
 import type {
@@ -48,14 +46,7 @@ import type {
   ScreenLabel,
 } from "../types";
 
-function createPocketShaderMaterial(id: string, config: THREE.ShaderMaterialParameters): THREE.ShaderMaterial {
-  const { vertexShader: _vertexShader, fragmentShader: _fragmentShader, uniforms, ...params } = config;
-  return createRegisteredShaderMaterial(id, uniforms, params);
-}
-
-const POCKET647_LAYOUT = rawPocket647Layout as Pocket647LayoutV1;
 const POCKET647_LAYOUT_HASH = computePocket647LayoutHash(POCKET647_LAYOUT);
-const POCKET647_CHIMNEY_ANCHOR = computeChimneyRimAnchor(POCKET647_LAYOUT);
 export const POCKET647_SUN_DIRECTION = new THREE.Vector3(0.76, 0.36, -0.54).normalize();
 export const POCKET647_SHADOW_FRUSTUM = 1.45;
 export const POCKET647_MINI_SUN_CAST_SHADOW = true;
@@ -100,207 +91,6 @@ const ANGULAR_SEGS = 52;
 const RINGS = RADIAL_SEGS * 2 + 1;
 const VERT_COUNT = RINGS * (ANGULAR_SEGS + 1);
 
-/** Exact terrain height matching scripts/build-pocket647-blender.py in Three.js Y-up (y_b = -z_t). */
-function islandGroundY(x: number, z: number): number {
-  const yb = -z;
-  let hill =
-    0.11 * Math.exp(-((x + 0.52) ** 2 + (yb - 0.52) ** 2) / 0.65) +
-    0.06 * Math.exp(-((x - 0.62) ** 2 + (yb - 0.48) ** 2) / 0.55);
-  const yardFlat = Math.exp(-((x + 0.45) ** 2 + (yb - 0.22) ** 2) / 0.22);
-  const gateFlat = Math.exp(-(x ** 2 + (yb - 0.65) ** 2) / 0.18);
-  let h = hill * (1.0 - 0.75 * yardFlat) * (1.0 - 0.85 * gateFlat);
-  const brookCx = 0.18 * Math.sin(yb * 2.1 + 0.4) - 0.06;
-  const distB = Math.abs(x - brookCx);
-  if (distB < 0.2) {
-    const t = distB / 0.2;
-    h -= 0.082 * (1.0 - t * t);
-  }
-  const edge = Math.max(Math.abs(x), Math.abs(yb));
-  if (edge > 1.05) {
-    h -= (edge - 1.05) * 0.22;
-  }
-  return h;
-}
-
-function pastoralTerrainY(x: number, z: number): number {
-  const r = Math.hypot(x, z);
-  const blend = Math.min(1, Math.max(0, (r - 1.18) / (3.8 - 1.18)));
-  const smoothBlend = blend * blend * (3 - 2 * blend);
-  const baseH = islandGroundY(
-    Math.max(-1.24, Math.min(1.24, x)),
-    Math.max(-1.24, Math.min(1.24, z)),
-  );
-  const rolling =
-    Math.sin(x * 0.24 + 0.5) * Math.cos(z * 0.21 - 0.3) * 0.28 +
-    Math.sin(x * 0.10 - z * 0.13 + 1.4) * 0.42 +
-    Math.max(0, (r - 12.0) * 0.022);
-  const behindGateDip = Math.exp(-((x * 0.24) ** 2 + Math.max(0, -z - 0.4) ** 2 * 0.02));
-  return baseH * (1 - smoothBlend) + (rolling * (1 - 0.60 * behindGateDip) - 0.03) * smoothBlend;
-}
-
-/** Integer-harmonic distant valley ridge heights (C^infinity periodic across +-pi azimuth). */
-export function evaluatePastoralRidgeHeights(angleRad: number): {
-  farHeight: number;
-  nearHeight: number;
-} {
-  // Canonicalize the shared endpoint before evaluating floating-point sine.
-  if (angleRad === -Math.PI) angleRad = Math.PI;
-  const ridgeNoiseA =
-    0.5 + 0.5 * Math.sin(angleRad * 3.0 + Math.sin(angleRad * 2.0) * 1.4);
-  const ridgeNoiseB =
-    0.5 + 0.5 * Math.sin(angleRad * 5.0 + 1.4 + Math.sin(angleRad * 3.0) * 1.1);
-  return {
-    farHeight: 0.048 + ridgeNoiseA * 0.064,
-    nearHeight: 0.024 + ridgeNoiseB * 0.038,
-  };
-}
-
-// Cross-toolchain SSOT loaded from `src/data/layouts/pocket-647.v1.json` (Blender Z-up -> Three.js Y-up: z = -y_b)
-const OAK_TREES: readonly [number, number, number, number][] = POCKET647_LAYOUT.oaks.map(
-  (o) => [o.x, o.y, o.height, o.variant] as const,
-);
-
-function createOakLeafSprayTexture(): THREE.Texture {
-  if (typeof document === "undefined") {
-    const data = new Uint8Array([63, 82, 43, 255]);
-    const fallback = new THREE.DataTexture(data, 1, 1, THREE.RGBAFormat);
-    fallback.needsUpdate = true;
-    return fallback;
-  }
-  const size = 512;
-  const canvas = document.createElement("canvas");
-  canvas.width = size;
-  canvas.height = size;
-  const c = canvas.getContext("2d");
-  if (!c) {
-    const data = new Uint8Array([63, 82, 43, 255]);
-    const fallback = new THREE.DataTexture(data, 1, 1, THREE.RGBAFormat);
-    fallback.needsUpdate = true;
-    return fallback;
-  }
-  c.clearRect(0, 0, size, size);
-
-  let s = 647901;
-  const rand = () => {
-    s = (s * 1664525 + 1013904223) >>> 0;
-    return s / 4294967296;
-  };
-
-  c.scale(size / 256, size / 256);
-  // Fine branching woody twigs radiating from the base of the sprig
-  c.lineCap = "round";
-  c.strokeStyle = "rgba(68, 52, 34, 0.92)";
-  const twigs = [
-    [128, 224, 128, 68],
-    [128, 198, 68, 128],
-    [128, 194, 188, 124],
-    [128, 152, 62, 76],
-    [128, 148, 194, 72],
-    [128, 112, 92, 46],
-    [128, 110, 164, 48],
-  ];
-  for (const [x0, y0, x1, y1] of twigs) {
-    c.lineWidth = 3.2;
-    c.beginPath();
-    c.moveTo(x0, y0);
-    c.quadraticCurveTo((x0 + x1) * 0.5 + (rand() - 0.5) * 14, (y0 + y1) * 0.5, x1, y1);
-    c.stroke();
-  }
-
-  // Paint 68 overlapping botanical lobed oak/orchard leaves for crisp silhouette & depth
-  const drawLeaf = (cx: number, cy: number, ang: number, len: number, wid: number, lightBoost: number) => {
-    c.save();
-    c.translate(cx, cy);
-    c.rotate(ang);
-    const hue = 76 + rand() * 28;
-    const sat = 34 + rand() * 18;
-    const baseL = 13 + lightBoost * 10 + rand() * 5;
-    const grad = c.createLinearGradient(0, 0, len, 0);
-    grad.addColorStop(0, `hsl(${hue - 4}, ${sat}%, ${Math.max(14, baseL - 7)}%)`);
-    grad.addColorStop(0.55, `hsl(${hue}, ${sat + 4}%, ${baseL + 4}%)`);
-    grad.addColorStop(1, `hsl(${hue - 12}, ${sat + 12}%, ${Math.min(44, baseL + 11)}%)`);
-    c.fillStyle = grad;
-
-    // Lobed deciduous leaf silhouette (smooth natural serrations)
-    c.beginPath();
-    c.moveTo(0, 0);
-    for (let i = 1; i <= 24; i++) {
-      const t = i <= 12 ? i / 12 : (24 - i) / 12;
-      const lobe = i % 2 === 0 ? 0.67 : 0.96;
-      c.lineTo(len * t, (i <= 12 ? -wid : wid) * Math.sin(Math.PI * t) * lobe);
-    }
-    c.closePath();
-    c.fill();
-
-    // Subtle midrib vein
-    c.strokeStyle = `hsla(${hue + 8}, ${sat}%, ${Math.min(72, baseL + 18)}%, 0.42)`;
-    c.lineWidth = 1.25;
-    c.beginPath();
-    c.moveTo(len * 0.08, 0);
-    c.lineTo(len * 0.86, 0);
-    c.stroke();
-    c.restore();
-  };
-
-  for (let i = 0; i < 68; i++) {
-    const r = Math.sqrt(rand()) * 72;
-    const th = rand() * Math.PI * 2;
-    const cx = 128 + Math.cos(th) * r * 0.96;
-    const cy = 124 + Math.sin(th) * r * 0.94;
-    const outAng = Math.atan2(cy - 134, cx - 128) + (rand() - 0.5) * 1.15;
-    const len = 30 + rand() * 24;
-    const wid = len * (0.34 + rand() * 0.14);
-    drawLeaf(cx, cy, outAng, len, wid, r / 72);
-  }
-
-  const tex = new THREE.CanvasTexture(canvas);
-  tex.generateMipmaps = true;
-  tex.minFilter = THREE.LinearMipmapLinearFilter;
-  tex.magFilter = THREE.LinearFilter;
-  tex.needsUpdate = true;
-  return tex;
-}
-
-function buildLeafClusterGeometry(radius: number): THREE.BufferGeometry {
-  const positions: number[] = [];
-  const uvs: number[] = [];
-  const indices: number[] = [];
-  const angles = [0, Math.PI / 3, (2 * Math.PI) / 3];
-  const tilts = [0.24, -0.22, 0.18];
-  let vBase = 0;
-
-  for (let k = 0; k < angles.length; k++) {
-    const ca = Math.cos(angles[k]);
-    const sa = Math.sin(angles[k]);
-    const ct = Math.cos(tilts[k]);
-    const st = Math.sin(tilts[k]);
-    const corners: [number, number][] = [
-      [-radius, -radius],
-      [radius, -radius],
-      [radius, radius],
-      [-radius, radius],
-    ];
-    for (const [lx, ly] of corners) {
-      // Tilt slightly around local X so top-down cameras never see edge-on paper strips
-      const ry = ly * ct;
-      const rz = ly * st;
-      const wx = lx * ca - rz * sa;
-      const wz = lx * sa + rz * ca;
-      positions.push(wx, ry, wz);
-    }
-    uvs.push(0, 0, 1, 0, 1, 1, 0, 1);
-    indices.push(vBase, vBase + 1, vBase + 2, vBase, vBase + 2, vBase + 3);
-    vBase += 4;
-  }
-
-  const geo = new THREE.BufferGeometry();
-  geo.setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));
-  geo.setAttribute("uv", new THREE.Float32BufferAttribute(uvs, 2));
-  geo.setIndex(indices);
-  geo.computeVertexNormals();
-  return geo;
-}
-
 function buildOrganicFish(mat: THREE.Material): { group: THREE.Group; tail: THREE.Mesh } {
   const fish = new THREE.Group();
   const body = new THREE.Mesh(new THREE.SphereGeometry(0.024, 14, 10), mat);
@@ -333,66 +123,6 @@ function buildOrganicFish(mat: THREE.Material): { group: THREE.Group; tail: THRE
   return { group: fish, tail };
 }
 
-function buildRollingHillsSkirtGeometry(): THREE.BufferGeometry {
-  const radSegs = 40;
-  const angSegs = 96;
-  const rInner = 0.78;
-  const rOuter = 38.0;
-  const positions: number[] = [];
-  const indices: number[] = [];
-
-  for (let ir = 0; ir <= radSegs; ir++) {
-    const t = ir / radSegs;
-    const r = rInner + (rOuter - rInner) * Math.pow(t, 2.35);
-    for (let ia = 0; ia <= angSegs; ia++) {
-      const a = (ia / angSegs) * Math.PI * 2;
-      const x = Math.cos(a) * r;
-      const z = Math.sin(a) * r;
-      // Seamlessly hug the sanctuary perimeter, then roll gently into distant 1 km² pastoral hills
-      const y = pastoralTerrainY(x, z);
-      positions.push(x, y, z);
-    }
-  }
-
-  const stride = angSegs + 1;
-  for (let ir = 0; ir < radSegs; ir++) {
-    for (let ia = 0; ia < angSegs; ia++) {
-      const a = ir * stride + ia;
-      const b = a + stride;
-      // Upward-facing (+Y) normals in Three.js XZ plane
-      indices.push(a, a + 1, b, b, a + 1, b + 1);
-    }
-  }
-  const geo = new THREE.BufferGeometry();
-  geo.setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));
-  geo.setIndex(indices);
-  geo.computeVertexNormals();
-  return geo;
-}
-
-function buildCrossBladeGeometry(height: number, width: number): THREE.BufferGeometry {
-  const positions: number[] = [];
-  const indices: number[] = [];
-  // Both ribbons follow one bending midrib, tapering to a shared drooping tip.
-  for (const axis of [0, 1]) {
-    const base = positions.length / 3;
-    for (const [rise, bend, taper] of [[0, 0, 1], [0.52, 0.035, 0.76], [0.96, 0.16, 0.39]]) {
-      for (const side of [-1, 1]) {
-        const offset = side * width * taper * 0.5;
-        positions.push(height * bend + axis * offset, height * rise, height * bend + (1 - axis) * offset);
-      }
-    }
-    positions.push(height * 0.32, height * 0.92, height * 0.32);
-    for (const i of [base, base + 2]) indices.push(i, i + 1, i + 3, i, i + 3, i + 2);
-    indices.push(base + 4, base + 5, base + 6);
-  }
-  const geo = new THREE.BufferGeometry();
-  geo.setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));
-  geo.setIndex(indices);
-  geo.computeVertexNormals();
-  return geo;
-}
-
 export class PocketUniverseScene implements ISceneController {
   private readonly labels = new SceneLabels();
   readonly actId = "pocket-universe" as const;
@@ -406,9 +136,7 @@ export class PocketUniverseScene implements ISceneController {
   private matterStream: THREE.Points;
 
   private sanctuaryGroup = new THREE.Group();
-  private sanctuaryFallback = new THREE.Group();
-  private sanctuaryGlbLoaded = false;
-  private sanctuaryGlbLoading = false;
+  private readonly structures = new PocketStructuresBuilder(this.sanctuaryGroup, () => this.disposed);
   private pastoralWorldGroup = new THREE.Group();
   private skyVaultMat: THREE.ShaderMaterial;
   private hillsMat: THREE.ShaderMaterial;
@@ -458,236 +186,6 @@ export class PocketUniverseScene implements ISceneController {
   private lastShadowZ = Number.NaN;
   private streamPhase = 0;
   private readonly rMax = 2.75;
-
-  private buildSanctuaryFallback(): void {
-    const fallback = this.sanctuaryFallback;
-    fallback.clear();
-
-    const makeMaterial = (
-      color: THREE.ColorRepresentation,
-      roughness: number,
-      metalness = 0,
-    ) =>
-      new THREE.MeshStandardMaterial({
-        color,
-        roughness,
-        metalness,
-      });
-    const meadowMat = makeMaterial("#708849", 0.94);
-    const meadowEdgeMat = makeMaterial("#536b38", 0.98);
-    const stoneMat = makeMaterial("#8d8c7f", 0.84);
-    const plasterMat = makeMaterial("#d4c5a3", 0.88);
-    const timberMat = makeMaterial("#70452b", 0.78);
-    const roofMat = makeMaterial("#1d2730", 0.76, 0.12);
-    const soilMat = makeMaterial("#6d452e", 0.96);
-    const obsidianMat = makeMaterial("#090b0d", 0.27, 0.72);
-    const brassMat = makeMaterial("#a97736", 0.26, 0.78);
-    const windowMat = new THREE.MeshStandardMaterial({
-      color: "#ffd68b",
-      emissive: "#ffad48",
-      emissiveIntensity: 2.25,
-      roughness: 0.28,
-    });
-
-    const addBox = (
-      size: [number, number, number],
-      position: [number, number, number],
-      material: THREE.Material,
-      rotation?: [number, number, number],
-    ): THREE.Mesh => {
-      const mesh = new THREE.Mesh(new THREE.BoxGeometry(...size), material);
-      mesh.position.set(...position);
-      if (rotation) mesh.rotation.set(...rotation);
-      mesh.castShadow = true;
-      mesh.receiveShadow = true;
-      fallback.add(mesh);
-      return mesh;
-    };
-    const addCylinder = (
-      radiusTop: number,
-      radiusBottom: number,
-      height: number,
-      position: [number, number, number],
-      material: THREE.Material,
-      radialSegments = 24,
-    ): THREE.Mesh => {
-      const mesh = new THREE.Mesh(
-        new THREE.CylinderGeometry(radiusTop, radiusBottom, height, radialSegments),
-        material,
-      );
-      mesh.position.set(...position);
-      mesh.castShadow = true;
-      mesh.receiveShadow = true;
-      fallback.add(mesh);
-      return mesh;
-    };
-
-    // A shallow bevelled meadow island gives the immediate proxy the same grounded footprint as the GLB.
-    const islandBaseY = islandGroundY(0, 0) - 0.06;
-    addCylinder(1.18, 1.25, 0.12, [0, islandBaseY, 0], meadowEdgeMat, 64);
-    addCylinder(1.16, 1.19, 0.038, [0, islandBaseY + 0.079, 0], meadowMat, 64);
-
-    // Cottage at the canonical Three.js coordinates from pocket-647.v1.json.
-    const cottageX = POCKET647_LAYOUT.cottage.x;
-    const cottageZ = -POCKET647_LAYOUT.cottage.y;
-    const cottageGroundY = islandGroundY(cottageX, cottageZ);
-    addBox([0.62, 0.08, 0.42], [cottageX, cottageGroundY + 0.04, cottageZ], stoneMat);
-    addBox([0.54, 0.30, 0.32], [cottageX, cottageGroundY + 0.23, cottageZ], plasterMat);
-
-    const gableShape = new THREE.Shape();
-    gableShape.moveTo(-0.24, 0);
-    gableShape.lineTo(0, 0.17);
-    gableShape.lineTo(0.24, 0);
-    gableShape.closePath();
-    const gableGeo = new THREE.ExtrudeGeometry(gableShape, {
-      depth: 0.30,
-      bevelEnabled: true,
-      bevelSegments: 1,
-      bevelSize: 0.004,
-      bevelThickness: 0.004,
-    });
-    const gable = new THREE.Mesh(gableGeo, plasterMat);
-    gable.position.set(cottageX, cottageGroundY + 0.38, cottageZ - 0.15);
-    gable.castShadow = true;
-    gable.receiveShadow = true;
-    fallback.add(gable);
-    // True A-frame pitched gable roof slabs (atan2(0.17, 0.24) ≈ 0.62 rad) sitting flush on the extruded plaster gable
-    addBox([0.34, 0.036, 0.40], [cottageX - 0.135, cottageGroundY + 0.472, cottageZ], roofMat, [0, 0, 0.62]);
-    addBox([0.34, 0.036, 0.40], [cottageX + 0.135, cottageGroundY + 0.472, cottageZ], roofMat, [0, 0, -0.62]);
-    addBox([0.07, 0.044, 0.43], [cottageX, cottageGroundY + 0.558, cottageZ], roofMat);
-
-    // Front porch and warm window accents make the fallback read as a home on frame zero.
-    const porchZ = cottageZ + 0.225;
-    addBox([0.46, 0.034, 0.16], [cottageX, cottageGroundY + 0.098, porchZ], timberMat);
-    addBox([0.48, 0.026, 0.18], [cottageX, cottageGroundY + 0.275, porchZ], roofMat, [-0.16, 0, 0]);
-    for (const px of [-0.20, -0.08, 0.08, 0.20]) {
-      addBox([0.018, 0.20, 0.018], [cottageX + px, cottageGroundY + 0.18, cottageZ + 0.25], timberMat);
-    }
-    for (const wx of [cottageX - 0.15, cottageX + 0.15]) {
-      addBox([0.10, 0.10, 0.014], [wx, cottageGroundY + 0.23, cottageZ + 0.166], windowMat);
-      addBox([0.012, 0.112, 0.020], [wx, cottageGroundY + 0.23, cottageZ + 0.178], timberMat);
-      addBox([0.112, 0.012, 0.020], [wx, cottageGroundY + 0.23, cottageZ + 0.178], timberMat);
-    }
-    addBox([0.075, 0.16, 0.018], [cottageX, cottageGroundY + 0.16, cottageZ + 0.166], timberMat);
-
-    // The chimney body is centered on the canonical smoke origin from pocket-647.v1.json.
-    const chimneyX = POCKET647_CHIMNEY_ANCHOR.x;
-    const chimneyZ = POCKET647_CHIMNEY_ANCHOR.zThree;
-    const chimneyGroundY = islandGroundY(chimneyX, chimneyZ);
-    addBox([0.10, 0.22, 0.10], [chimneyX, chimneyGroundY + 0.48, chimneyZ], stoneMat);
-    addBox([0.12, 0.025, 0.12], [chimneyX, chimneyGroundY + 0.60, chimneyZ], stoneMat);
-    addCylinder(0.018, 0.014, 0.045, [chimneyX - 0.016, chimneyGroundY + 0.635, chimneyZ], timberMat, 10);
-    addCylinder(0.018, 0.014, 0.045, [chimneyX + 0.016, chimneyGroundY + 0.635, chimneyZ], timberMat, 10);
-
-    // Arched timber footbridge over the brook from pocket-647.v1.json (exact Blender -> Three.js Y-up coords).
-    const bridgeX = POCKET647_LAYOUT.bridge.x;
-    const bridgeZ = -POCKET647_LAYOUT.bridge.y;
-    const bridgeGroundY = islandGroundY(bridgeX, bridgeZ);
-    for (let step = -4; step <= 4; step++) {
-      const sx = bridgeX + step * 0.056;
-      const arch = 0.052 * (1 - (step / 4.3) ** 2);
-      addBox([0.052, 0.022, 0.22], [sx, bridgeGroundY + 0.10 + arch, bridgeZ], timberMat, [0, -0.14 * (step / 4.3), 0]);
-    }
-    for (const rz of [bridgeZ - 0.10, bridgeZ + 0.10]) {
-      for (const step of [-4, -2, 0, 2, 4]) {
-        const sx = bridgeX + step * 0.056;
-        const arch = 0.052 * (1 - (step / 4.3) ** 2);
-        addBox([0.018, 0.14, 0.018], [sx, bridgeGroundY + 0.18 + arch, rz], timberMat);
-      }
-      addBox([0.44, 0.018, 0.018], [bridgeX, bridgeGroundY + 0.27, rz], timberMat);
-    }
-
-    // Low pasture fence and the raised kitchen garden bed from pocket-647.v1.json.
-    const gardenX = POCKET647_LAYOUT.garden.x;
-    const gardenZ = -POCKET647_LAYOUT.garden.y;
-    const gardenGroundY = islandGroundY(gardenX, gardenZ);
-    addBox([0.44, 0.045, 0.34], [gardenX, gardenGroundY + 0.035, gardenZ], soilMat);
-    for (const side of [-1, 1]) {
-      addBox([0.018, 0.07, 0.38], [gardenX + side * 0.23, gardenGroundY + 0.075, gardenZ], timberMat);
-      addBox([0.48, 0.07, 0.018], [gardenX, gardenGroundY + 0.075, gardenZ + side * 0.19], timberMat);
-    }
-    for (let row = 0; row < 4; row++) {
-      addBox([0.38, 0.018, 0.042], [gardenX, gardenGroundY + 0.073, gardenZ - 0.135 + row * 0.09], soilMat);
-    }
-    const fenceZ = 0.79;
-    for (let i = 0; i < 6; i++) {
-      const fx = -0.92 + i * 0.13;
-      const fy = islandGroundY(fx, fenceZ);
-      addBox([0.018, 0.12, 0.018], [fx, fy + 0.06, fenceZ], timberMat);
-    }
-    addBox([0.68, 0.018, 0.018], [-0.59, gardenGroundY + 0.10, fenceZ], timberMat);
-    addBox([0.68, 0.018, 0.018], [-0.59, gardenGroundY + 0.055, fenceZ], timberMat);
-
-    // Obsidian Gate jambs, stepped lintel, and brass aperture trim around the live portal.
-    const gateX = POCKET647_LAYOUT.gate.x;
-    const gateZ = -POCKET647_LAYOUT.gate.y;
-    const gateGroundY = islandGroundY(gateX, gateZ);
-    addBox([0.74, 0.05, 0.42], [gateX, gateGroundY + 0.025, gateZ], stoneMat);
-    addBox([0.62, 0.035, 0.28], [gateX, gateGroundY + 0.067, gateZ], obsidianMat);
-    for (const side of [-1, 1]) {
-      addBox([0.10, 0.63, 0.16], [gateX + side * 0.235, gateGroundY + 0.315, gateZ], obsidianMat);
-      addBox([0.025, 0.58, 0.18], [gateX + side * 0.285, gateGroundY + 0.30, gateZ], obsidianMat);
-      addBox([0.014, 0.58, 0.012], [gateX + side * 0.186, gateGroundY + 0.30, gateZ + 0.088], brassMat);
-    }
-    addBox([0.59, 0.085, 0.18], [gateX, gateGroundY + 0.665, gateZ], obsidianMat);
-    addBox([0.64, 0.028, 0.20], [gateX, gateGroundY + 0.72, gateZ], obsidianMat);
-    addBox([0.39, 0.014, 0.012], [gateX, gateGroundY + 0.645, gateZ + 0.088], brassMat);
-
-    // Obsidian and antique-brass ecosphere pedestal from pocket-647.v1.json.
-    const pedestalX = POCKET647_LAYOUT.pedestal.x;
-    const pedestalZ = -POCKET647_LAYOUT.pedestal.y;
-    const pedestalGroundY = islandGroundY(pedestalX, pedestalZ);
-    addCylinder(0.09, 0.11, 0.035, [pedestalX, pedestalGroundY + 0.018, pedestalZ], obsidianMat);
-    addCylinder(0.07, 0.07, 0.016, [pedestalX, pedestalGroundY + 0.043, pedestalZ], brassMat);
-    addCylinder(0.032, 0.028, 0.060, [pedestalX, pedestalGroundY + 0.081, pedestalZ], obsidianMat);
-    addCylinder(0.052, 0.058, 0.016, [pedestalX, pedestalGroundY + 0.119, pedestalZ], brassMat);
-  }
-
-  private ensureSanctuaryGlbLoaded(ctx: EngineContext): void {
-    if (this.disposed || this.sanctuaryGlbLoaded || this.sanctuaryGlbLoading) return;
-    this.sanctuaryGlbLoading = true;
-    const loadOptions = {
-      preserveScale: true,
-      castShadow: true,
-      receiveShadow: true,
-      priority: "high" as const,
-    };
-    void ctx.assets
-      .loadNormalizedGLB("./models/pocket_universe_647.glb", 1, loadOptions)
-      .then((diorama) => {
-        this.sanctuaryGlbLoading = false;
-        if (!diorama || this.disposed) return;
-        diorama.traverse((child) => {
-          if (!(child instanceof THREE.Mesh)) return;
-          const materials = Array.isArray(child.material) ? child.material : [child.material];
-          for (const material of materials) {
-            if (
-              material instanceof THREE.MeshStandardMaterial ||
-              material instanceof THREE.MeshPhysicalMaterial
-            ) {
-              material.normalScale.setScalar(1.08);
-              material.envMapIntensity = 0.85;
-              if (!material.transparent && material.metalness < 0.2) {
-                material.roughness = Math.max(material.roughness, 0.78);
-              }
-            }
-          }
-          child.castShadow = true;
-          child.receiveShadow = true;
-        });
-        this.sanctuaryGlbLoaded = true;
-        this.sanctuaryFallback.visible = false;
-        if (this.sanctuaryFallback.children.length > 0) {
-          ctx.disposeTree(this.sanctuaryFallback);
-          this.sanctuaryFallback.clear();
-        }
-        this.sanctuaryGroup.add(diorama);
-        ctx.renderer.shadowMap.needsUpdate = true;
-      })
-      .catch(() => {
-        this.sanctuaryGlbLoading = false;
-      });
-  }
 
   constructor(ctx: EngineContext) {
     // 1. Morris–Thorne Flamm Paraboloid embedding sheet (shown in `embedding` mode)
@@ -763,470 +261,26 @@ export class PocketUniverseScene implements ISceneController {
     this.flammGroup.position.set(0, 0.46, 0);
     this.group.add(this.flammGroup);
 
-    // 2. Enclosed 1 km² Pastoral World Enclosure (Sky Vault + Seamless Rolling Hills — portal3d only)
-    this.skyVaultMat = createPocketShaderMaterial("pocket.skyVault", {
-      uniforms: {
-        uTime: { value: 0 },
-        uSunDir: { value: this.sunDirVec.clone() },
-        uRecollapse: { value: 1.0 },
-        uReturnerPulse: { value: 0.0 },
-        uAtmoTransLut: { value: ctx.assets.atmoLuts.transmittanceTex },
-        uAtmoMsLut: { value: ctx.assets.atmoLuts.multiScatterTex },
-      },
-      side: THREE.BackSide,
-      depthWrite: false,
-      fog: false,
-    });
-    const skyVault = new THREE.Mesh(new THREE.SphereGeometry(48, 44, 24), this.skyVaultMat);
-    this.pastoralWorldGroup.add(skyVault);
-
-    this.hillsMat = createPocketShaderMaterial("pocket.hills", {
-      uniforms: {
-        uSunDir: { value: this.sunDirVec.clone() },
-        uFogColor: { value: new THREE.Color("#8c5236") },
-        uFogDensity: { value: 0.011 },
-        uRecollapse: { value: 1.0 },
-        uAtmoTransLut: { value: ctx.assets.atmoLuts.transmittanceTex },
-        uAtmoMsLut: { value: ctx.assets.atmoLuts.multiScatterTex },
-      },
-      side: THREE.DoubleSide,
-      fog: false,
-    });
-    const hillsSkirt = new THREE.Mesh(buildRollingHillsSkirtGeometry(), this.hillsMat);
-    this.pastoralWorldGroup.add(hillsSkirt);
-    this.group.add(this.pastoralWorldGroup);
+    ({
+      skyVaultMat: this.skyVaultMat, hillsMat: this.hillsMat,
+    } = buildPastoralValley(ctx, this.group, this.pastoralWorldGroup, this.sunDirVec));
 
     // 3. Canonical Universe 647 Pastoral Sanctuary (Blender 4.5 PBR GLB)
     this.group.add(this.sanctuaryGroup);
-    this.sanctuaryGroup.add(this.sanctuaryFallback);
-    this.buildSanctuaryFallback();
-    this.ensureSanctuaryGlbLoaded(ctx);
+    this.structures.build(ctx);
 
-    // Winding animated GLSL brook surface ribbon with smooth 72-step banks
-    const brookPts: number[] = [];
-    const brookUvs: number[] = [];
-    const brookSegs = 72;
-    const hw = 0.132;
-    for (let i = 0; i < brookSegs; i++) {
-      const t0 = i / brookSegs;
-      const t1 = (i + 1) / brookSegs;
-      const z0 = -1.04 + 2.08 * t0;
-      const z1 = -1.04 + 2.08 * t1;
-      const x0 = 0.18 * Math.sin(-z0 * 2.1 + 0.4) - 0.06;
-      const x1 = 0.18 * Math.sin(-z1 * 2.1 + 0.4) - 0.06;
-      const y = -0.026;
-      brookPts.push(
-        x0 - hw, y, z0, x0 + hw, y, z0, x1 + hw, y, z1,
-        x0 - hw, y, z0, x1 + hw, y, z1, x1 - hw, y, z1,
-      );
-      brookUvs.push(
-        0, t0, 1, t0, 1, t1,
-        0, t0, 1, t1, 0, t1,
-      );
-    }
-    const brookGeo = new THREE.BufferGeometry();
-    brookGeo.setAttribute("position", new THREE.Float32BufferAttribute(brookPts, 3));
-    brookGeo.setAttribute("uv", new THREE.Float32BufferAttribute(brookUvs, 2));
-    brookGeo.computeVertexNormals();
-    this.brookMat = createPocketShaderMaterial("pocket.brook", {
-      uniforms: {
-        uTime: { value: 0 },
-        uSunDir: { value: this.sunDirVec.clone() },
-        uPortalPos: { value: new THREE.Vector3(0, 0.34, -0.64) },
-        uAtmoTransLut: { value: ctx.assets.atmoLuts.transmittanceTex },
-        uAtmoMsLut: { value: ctx.assets.atmoLuts.multiScatterTex },
-      },
-      transparent: true,
-      depthWrite: false,
-      side: THREE.DoubleSide,
-    });
-    const brookMesh = new THREE.Mesh(brookGeo, this.brookMat);
-    this.sanctuaryGroup.add(brookMesh);
+    ({
+      brookMat: this.brookMat, godRaysMat: this.godRaysMat, floraMat: this.floraMat, wheatInstanced:
+      this.wheatInstanced, grassInstanced: this.grassInstanced, leafSprayTex: this.leafSprayTex,
+      oakFoliageMat: this.oakFoliageMat, oakFoliageInstanced: this.oakFoliageInstanced,
+      oakFoliageSanctuaryCount: this.oakFoliageSanctuaryCount, oakFoliageTotalCount:
+      this.oakFoliageTotalCount, pollenPoints: this.pollenPoints,
+    } = buildPocketTerrain(ctx, this.sanctuaryGroup, this.sanctuaryGodRaysGroup, this.sunDirVec));
 
-    // Sun-aligned crepuscular golden-hour shafts filtering past the oak canopy (gated off in eco & SwiftShader CI)
-    this.godRaysMat = createPocketShaderMaterial("pocket.godRays", {
-      uniforms: {
-        uTime: { value: 0 },
-        uSunDir: { value: this.sunDirVec.clone() },
-        uStrength: { value: 0.095 },
-      },
-      transparent: true,
-      depthWrite: false,
-      blending: THREE.AdditiveBlending,
-      side: THREE.DoubleSide,
-    });
-    const rayGeo = new THREE.PlaneGeometry(0.48, 1.85);
-    for (const [rx, ry, rz, rotY] of [
-      [-0.42, 0.62, -0.18, 0.28],
-      [0.34, 0.68, -0.12, -0.22],
-      [-0.08, 0.64, 0.24, 0.08],
-    ] as const) {
-      const shaft = new THREE.Mesh(rayGeo, this.godRaysMat);
-      shaft.position.set(rx, ry, rz);
-      shaft.rotation.set(0.18, rotY, -0.34);
-      shaft.renderOrder = 4;
-      this.sanctuaryGodRaysGroup.add(shaft);
-    }
-    this.sanctuaryGodRaysGroup.visible = !ctx.isSoftwareRenderer;
-    this.sanctuaryGroup.add(this.sanctuaryGodRaysGroup);
-
-    // 4. Live GTA-6 GPU Wind-Swaying Wheat Field & Meadow Grass Tufts (0 KB GLB cost!)
-    this.floraMat = createPocketShaderMaterial("pocket.flora", {
-      uniforms: {
-        uTime: { value: 0 },
-        uSunDir: { value: this.sunDirVec.clone() },
-      },
-      side: THREE.DoubleSide,
-    });
-
-    const wheatCount = ctx.isSoftwareRenderer ? 420 : 1150;
-    const wheatGeo = buildCrossBladeGeometry(0.092, 0.0075);
-    this.wheatInstanced = new THREE.InstancedMesh(wheatGeo, this.floraMat, wheatCount);
-    const dummy = new THREE.Object3D();
-    const tmpCol = new THREE.Color();
-    let seed = 647101;
-    const nextRand = () => {
-      seed = (seed * 1664525 + 1013904223) >>> 0;
-      return seed / 4294967296;
-    };
-    for (let i = 0; i < wheatCount; i++) {
-      // Exact wheat field bounds in Three.js Y-up (Blender yb in [-0.82,-0.18] => z in [0.18,0.82])
-      const wx = 0.28 + nextRand() * 0.64;
-      const wz = 0.19 + nextRand() * 0.62;
-      const wy = islandGroundY(wx, wz) - 0.008;
-      dummy.position.set(wx, wy, wz);
-      dummy.rotation.set(
-        (nextRand() - 0.5) * 0.16,
-        nextRand() * Math.PI * 2,
-        (nextRand() - 0.5) * 0.16,
-      );
-      const s = 0.78 + nextRand() * 0.48;
-      dummy.scale.set(s, s * (0.85 + nextRand() * 0.35), s);
-      dummy.updateMatrix();
-      this.wheatInstanced.setMatrixAt(i, dummy.matrix);
-      tmpCol.setHSL(0.095 + nextRand() * 0.024, 0.72, 0.30 + nextRand() * 0.12);
-      this.wheatInstanced.setColorAt(i, tmpCol);
-    }
-    this.wheatInstanced.instanceMatrix.needsUpdate = true;
-    if (this.wheatInstanced.instanceColor) this.wheatInstanced.instanceColor.needsUpdate = true;
-    this.sanctuaryGroup.add(this.wheatInstanced);
-
-    const grassCount = ctx.isSoftwareRenderer ? 1240 : 4200;
-    const grassGeo = buildCrossBladeGeometry(0.054, 0.0075);
-    this.grassInstanced = new THREE.InstancedMesh(grassGeo, this.floraMat, grassCount);
-    let placedGrass = 0;
-    let attempts = 0;
-    while (placedGrass < grassCount && attempts < grassCount * 6) {
-      attempts++;
-      // Keep every tuft inside the sanctuary meadow envelope so distant pastoral hills stay smooth.
-      const gx = (nextRand() * 2 - 1) * 1.08;
-      const gz = (nextRand() * 2 - 1) * 1.08;
-      if (Math.hypot(gx, gz) > 1.24) continue;
-      // Avoid cottage footprint, tilled soil, wheat patch, brook bed & Gate terrace
-      const brookCx = 0.18 * Math.sin(-gz * 2.1 + 0.4) - 0.06;
-      if (Math.abs(gx - brookCx) < 0.145) continue;
-      if (gx > 0.24 && gx < 0.96 && gz > 0.14 && gz < 0.86) continue;
-      if (gx > -0.96 && gx < -0.24 && gz > 0.18 && gz < 0.86) continue;
-      if (gx > -0.82 && gx < -0.22 && gz > -0.45 && gz < 0.06) continue;
-      if (Math.abs(gx) < 0.42 && gz < -0.40 && gz > -0.88) continue;
-      const gy = pastoralTerrainY(gx, gz) - 0.012;
-      dummy.position.set(gx, gy, gz);
-      dummy.rotation.set((nextRand() - 0.5) * 0.24, nextRand() * Math.PI * 2, (nextRand() - 0.5) * 0.24);
-      const gs = 0.72 + nextRand() * 1.1;
-      dummy.scale.set(gs, gs, gs);
-      dummy.updateMatrix();
-      this.grassInstanced.setMatrixAt(placedGrass, dummy.matrix);
-      // 7% subtle chamomile/buttercup meadow wildflowers woven organically through olive-emerald turf
-      const flowerRoll = nextRand();
-      if (flowerRoll > 0.965) {
-        tmpCol.setHSL(0.13 + nextRand() * 0.02, 0.75, 0.68); // warm buttercup
-      } else if (flowerRoll > 0.93) {
-        tmpCol.setHSL(0.16, 0.22, 0.78); // soft white chamomile
-      } else if (flowerRoll < 0.18) {
-        tmpCol.setHSL(0.10 + nextRand() * 0.032, 0.64, 0.28 + nextRand() * 0.12);
-      } else {
-        tmpCol.setHSL(0.22 + nextRand() * 0.075, 0.44 + nextRand() * 0.16, 0.16 + nextRand() * 0.12);
-      }
-      this.grassInstanced.setColorAt(placedGrass, tmpCol);
-      placedGrass++;
-    }
-    this.grassInstanced.count = placedGrass;
-    this.grassInstanced.instanceMatrix.needsUpdate = true;
-    if (this.grassInstanced.instanceColor) this.grassInstanced.instanceColor.needsUpdate = true;
-    this.sanctuaryGroup.add(this.grassInstanced);
-
-    // 4b. Photorealistic GPU-Instanced Backlit Botanical Oak-Leaf Canopy, Orchard Boughs & Kitchen Garden Foliage (0 KB GLB!)
-    this.leafSprayTex = createOakLeafSprayTexture();
-    this.oakFoliageMat = createPocketShaderMaterial("pocket.oakFoliage", {
-      uniforms: {
-        uLeafMap: { value: this.leafSprayTex },
-        uTime: { value: 0 },
-        uSunDir: { value: this.sunDirVec.clone() },
-        uFogColor: { value: new THREE.Color("#34282b") },
-        uFogDensity: { value: 0.011 },
-      },
-      side: THREE.DoubleSide,
-    });
-
-    const oakTrees = OAK_TREES;
-    const perLobe = ctx.isSoftwareRenderer ? 22 : 38;
-    const gardenHerbCount = 64;
-    const hedgeBushCount = 96;
-    const valleyGroves = 14;
-    const totalCanopyClusters = valleyGroves * 4 + oakTrees.length * 5 * perLobe + gardenHerbCount + hedgeBushCount;
-    const leafClusterGeo = buildLeafClusterGeometry(0.068);
-    const crownNormArr = new Float32Array(totalCanopyClusters * 3);
-    const canopyAoArr = new Float32Array(totalCanopyClusters);
-    this.oakFoliageInstanced = new THREE.InstancedMesh(
-      leafClusterGeo,
-      this.oakFoliageMat,
-      totalCanopyClusters,
-    );
-
-    let fIdx = 0;
-    const normTmp = new THREE.Vector3();
-    for (let ti = 0; ti < oakTrees.length; ti++) {
-      const [tx, tyB, h, variant] = oakTrees[ti];
-      const gz = islandGroundY(tx, -tyB) - 0.015;
-      const leanX = 0.024 * Math.sin(ti * 2.1);
-      const leanYB = 0.020 * Math.cos(ti * 1.7);
-      const crownCenterX = tx + leanX;
-      const crownCenterY = gz + h * 0.78;
-      const crownCenterZ = -(tyB + leanYB);
-
-      // 4 primary forked bough lobes + 1 sunlit apex lobe matching Blender's connected add_bm_limb tips
-      const lobes: [number, number, number, number][] = [
-        [tx + leanX * 1.2, gz + h * 0.88, -(tyB + leanYB * 1.2), h * 0.19],
-      ];
-      for (let bi = 0; bi < 4; bi++) {
-        const ba = ti * 1.35 + bi * (Math.PI * 0.5) + 0.28 * Math.sin(bi + ti);
-        const blen = h * (0.34 + 0.06 * (bi % 2));
-        const btx = tx + leanX + Math.cos(ba) * blen * 0.86;
-        const btyB = tyB + leanYB + Math.sin(ba) * blen * 0.86;
-        const btz = gz + h * 0.54 + blen * 0.54;
-        lobes.push([btx, btz, -btyB, h * 0.18]);
-      }
-
-      for (const [lx, ly, lz, lRad] of lobes) {
-        for (let k = 0; k < perLobe; k++) {
-          // Volumetric shell distribution biased slightly toward outer sunlit twigs
-          const u = nextRand() * 2 - 1;
-          const phi = nextRand() * Math.PI * 2;
-          const rShell = Math.pow(0.25 + 0.75 * nextRand(), 0.58) * lRad;
-          const sinT = Math.sqrt(Math.max(0, 1 - u * u));
-          const px = lx + sinT * Math.cos(phi) * rShell * 1.15;
-          const py = ly + u * rShell * 0.78;
-          const pz = lz + sinT * Math.sin(phi) * rShell * 1.15;
-
-          dummy.position.set(px, py, pz);
-          dummy.rotation.set(
-            (nextRand() - 0.5) * 0.85,
-            nextRand() * Math.PI * 2,
-            (nextRand() - 0.5) * 0.85,
-          );
-          const sc = (0.58 + nextRand() * 0.34) * (h / 0.52);
-          dummy.scale.set(sc, sc * (0.85 + nextRand() * 0.3), sc);
-          dummy.updateMatrix();
-          this.oakFoliageInstanced.setMatrixAt(fIdx, dummy.matrix);
-
-          // Spherical foliage-proxy normal from whole tree crown center for smooth cinema lighting
-          normTmp.set(px - crownCenterX, (py - crownCenterY) * 1.25 + 0.04, pz - crownCenterZ);
-          const distFromCenter = normTmp.length();
-          if (distFromCenter > 1e-4) normTmp.divideScalar(distFromCenter);
-          else normTmp.set(0, 1, 0);
-          crownNormArr[fIdx * 3] = normTmp.x;
-          crownNormArr[fIdx * 3 + 1] = normTmp.y;
-          crownNormArr[fIdx * 3 + 2] = normTmp.z;
-
-          const radialAo = Math.min(1, Math.max(0.08, distFromCenter / (h * 0.44)));
-          const heightAo = Math.min(1, Math.max(0.12, (py - (gz + h * 0.46)) / (h * 0.62)));
-          canopyAoArr[fIdx] = Math.min(1, radialAo * 0.55 + heightAo * 0.45);
-
-          // Rich natural deciduous palette: deep moss-olive shadows -> warm golden-green sunlit crown tips
-          const hueBase = variant === 0 ? 0.255 : 0.215;
-          const hueShift = (nextRand() - 0.5) * 0.045 - canopyAoArr[fIdx] * 0.025;
-          const sat = 0.25 + nextRand() * 0.12;
-          const lum = 0.30 + canopyAoArr[fIdx] * 0.26 + (nextRand() - 0.5) * 0.08;
-          tmpCol.setHSL(hueBase + hueShift, sat, Math.min(0.64, Math.max(0.20, lum)));
-          this.oakFoliageInstanced.setColorAt(fIdx, tmpCol);
-          fIdx++;
-        }
-      }
-    }
-
-    // Cultivated leafy vegetable/herb rows growing inside the raised timber kitchen garden bed (x=-0.60, z=+0.52)
-    for (let r = 0; r < 4; r++) {
-      const rz = 0.52 + 0.135 - r * 0.090;
-      for (let c = 0; c < 16; c++) {
-        const rx = -0.60 - 0.165 + (c / 15) * 0.33 + (nextRand() - 0.5) * 0.014;
-        const ry = islandGroundY(rx, rz) + 0.048;
-        dummy.position.set(rx, ry, rz);
-        dummy.rotation.set((nextRand() - 0.5) * 0.35, nextRand() * Math.PI * 2, (nextRand() - 0.5) * 0.35);
-        const sc = 0.34 + nextRand() * 0.14;
-        dummy.scale.set(sc, sc * 0.72, sc);
-        dummy.updateMatrix();
-        this.oakFoliageInstanced.setMatrixAt(fIdx, dummy.matrix);
-        crownNormArr[fIdx * 3] = 0;
-        crownNormArr[fIdx * 3 + 1] = 1;
-        crownNormArr[fIdx * 3 + 2] = 0;
-        canopyAoArr[fIdx] = 0.78;
-        tmpCol.setHSL(0.28 + (r % 2) * 0.03 + (nextRand() - 0.5) * 0.02, 0.52, 0.56 + nextRand() * 0.16);
-        this.oakFoliageInstanced.setColorAt(fIdx, tmpCol);
-        fIdx++;
-      }
-    }
-
-    // Soft pastoral shrubs & ferns tucking the cottage plinth, bridge abutments & pasture fence into the meadow
-    const bushCenters: [number, number, number][] = [
-      [-1.08, -0.48, 0.10],
-      [-1.08, 0.68, 0.10],
-      [1.02, 0.58, 0.10],
-      [1.08, -0.18, 0.09],
-      [1.02, -0.76, 0.10],
-      [0.72, -0.78, 0.09],
-    ];
-    const perBush = Math.floor(hedgeBushCount / bushCenters.length);
-    for (const [bx, bz, brad] of bushCenters) {
-      const by = islandGroundY(bx, bz) + 0.036;
-      for (let k = 0; k < perBush && fIdx < totalCanopyClusters; k++) {
-        const ang = nextRand() * Math.PI * 2;
-        const rr = Math.sqrt(nextRand()) * brad;
-        const px = bx + Math.cos(ang) * rr;
-        const pz = bz + Math.sin(ang) * rr;
-        const py = by + nextRand() * brad * 0.55;
-        dummy.position.set(px, py, pz);
-        dummy.rotation.set((nextRand() - 0.5) * 0.5, nextRand() * Math.PI * 2, (nextRand() - 0.5) * 0.5);
-        const sc = 0.44 + nextRand() * 0.24;
-        dummy.scale.set(sc, sc * 0.85, sc);
-        dummy.updateMatrix();
-        this.oakFoliageInstanced.setMatrixAt(fIdx, dummy.matrix);
-        normTmp.set(px - bx, 0.12, pz - bz).normalize();
-        crownNormArr[fIdx * 3] = normTmp.x;
-        crownNormArr[fIdx * 3 + 1] = normTmp.y;
-        crownNormArr[fIdx * 3 + 2] = normTmp.z;
-        canopyAoArr[fIdx] = 0.45 + nextRand() * 0.45;
-        tmpCol.setHSL(0.24 + nextRand() * 0.06, 0.44, 0.44 + nextRand() * 0.24);
-        this.oakFoliageInstanced.setColorAt(fIdx, tmpCol);
-        fIdx++;
-      }
-    }
-
-    this.oakFoliageSanctuaryCount = fIdx;
-
-    // Two distant rolling-hill woodland arcs leave the foreground meadow and Gate sightline open and cohesive.
-    for (let grove = 0; grove < valleyGroves; grove++) {
-      const bearing = -1.14 + (grove % 7) * 0.30;
-      const radius = 4.8 + nextRand() * 1.0;
-      for (let tree = 0; tree < 4; tree++) {
-        const angle = bearing + (tree - 1.5) * 0.017;
-        const r = Math.min(6.05, radius + (tree % 2 === 0 ? -0.14 : 0.14) + (nextRand() - 0.5) * 0.18);
-        const x = (grove < 7 ? -1 : 1) * Math.cos(angle) * r;
-        const z = Math.sin(angle) * r;
-        const scale = 1.25 + nextRand() * 0.68;
-        dummy.position.set(x, pastoralTerrainY(x, z) + 0.02 * scale, z);
-        dummy.rotation.set(0, angle + tree * 0.9, 0);
-        dummy.scale.set(scale * 1.22, scale * 0.96, scale * 1.22);
-        dummy.updateMatrix();
-        this.oakFoliageInstanced.setMatrixAt(fIdx, dummy.matrix);
-        tmpCol.setHSL(0.24 + (nextRand() - 0.5) * 0.04, 0.24, 0.36 + nextRand() * 0.10);
-        this.oakFoliageInstanced.setColorAt(fIdx, tmpCol);
-        crownNormArr[fIdx * 3 + 1] = 1;
-        canopyAoArr[fIdx++] = 0.50 + nextRand() * 0.24;
-      }
-    }
-
-    leafClusterGeo.setAttribute("aCrownNorm", new THREE.InstancedBufferAttribute(crownNormArr, 3));
-    leafClusterGeo.setAttribute("aCanopyAo", new THREE.InstancedBufferAttribute(canopyAoArr, 1));
-    this.oakFoliageTotalCount = fIdx;
-    this.oakFoliageInstanced.count = fIdx;
-    this.oakFoliageInstanced.frustumCulled = false;
-    this.oakFoliageInstanced.instanceMatrix.needsUpdate = true;
-    if (this.oakFoliageInstanced.instanceColor) this.oakFoliageInstanced.instanceColor.needsUpdate = true;
-    this.sanctuaryGroup.add(this.oakFoliageInstanced);
-
-    // Sunlit drifting pollen / blossom motes & gentle curling cottage hearth smoke
-    const pollenN = 72;
-    const pollenPos = new Float32Array(pollenN * 3);
-    for (let i = 0; i < pollenN; i++) {
-      let px = (nextRand() * 2 - 1) * 1.15;
-      pollenPos[i * 3 + 1] = 0.12 + nextRand() * 0.75;
-      const pz = (nextRand() * 2 - 1) * 1.15;
-      // Keep motes out of the obsidian Gate aperture corridor so no bright speck floats in front of it.
-      if (Math.abs(px) < 0.36 && pz < -0.35 && pz > -0.88) {
-        px = (px < 0 ? -1 : 1) * (0.36 + 0.04 + Math.abs(px) * 0.5);
-      }
-      pollenPos[i * 3] = px;
-      pollenPos[i * 3 + 2] = pz;
-    }
-    const pollenGeo = new THREE.BufferGeometry();
-    pollenGeo.setAttribute("position", new THREE.BufferAttribute(pollenPos, 3));
-    this.pollenPoints = new THREE.Points(
-      pollenGeo,
-      createRadialPsfPointsMaterial({
-        color: "#ffe69a",
-        map: ctx.assets.coronaTex,
-        size: 0.012,
-        transparent: true,
-        opacity: 0.18,
-        blending: THREE.AdditiveBlending,
-        depthWrite: false,
-      }),
-    );
-    this.sanctuaryGroup.add(this.pollenPoints);
-
-    const smokeN = 36;
-    const smokeGeo = new THREE.BufferGeometry();
-    const chimX = POCKET647_CHIMNEY_ANCHOR.x;
-    const chimZ = POCKET647_CHIMNEY_ANCHOR.zThree;
-    const chimY =
-      islandGroundY(POCKET647_LAYOUT.cottage.x, -POCKET647_LAYOUT.cottage.y) +
-      POCKET647_CHIMNEY_ANCHOR.rimOffsetAboveGround;
-    const smokePos = new Float32Array(smokeN * 3);
-    const smokePhase = new Float32Array(smokeN);
-    for (let i = 0; i < smokeN; i++) {
-      smokePos[i * 3] = chimX;
-      smokePos[i * 3 + 1] = chimY;
-      smokePos[i * 3 + 2] = chimZ;
-      smokePhase[i] = i / smokeN;
-    }
-    smokeGeo.setAttribute("position", new THREE.BufferAttribute(smokePos, 3));
-    smokeGeo.setAttribute("aPhase", new THREE.BufferAttribute(smokePhase, 1));
-    this.smokePoints = new THREE.Points(
-      smokeGeo,
-      createPocketShaderMaterial("pocket.smoke", {
-        uniforms: {
-          uTime: ctx.uGlobalTime,
-          uOrigin: { value: new THREE.Vector3(chimX, chimY, chimZ) },
-        },
-        transparent: true,
-        depthWrite: false,
-      }),
-    );
-    this.smokePoints.frustumCulled = false;
-    this.sanctuaryGroup.add(this.smokePoints);
-
-    // 5. Morris–Thorne 3D portal aperture nestled inside the matte-black monolithic Gate/Door
-    this.portalMat = createPocketShaderMaterial("pocket.portal", {
-      uniforms: {
-        uTime: { value: 0 },
-        uThroatB0: { value: 0.55 },
-        uRecollapse: { value: 1.0 },
-        uPortalCenter: { value: new THREE.Vector3(0, 0, 0) },
-        uPortalScale: { value: 1.0 },
-        uStarEnvMap: { value: ctx.assets.milkyWayTex },
-        uHasStarEnv: { value: ctx.assets.milkyWayTex.image ? 1 : 0 },
-      },
-      transparent: true,
-      depthWrite: false,
-      side: THREE.DoubleSide,
-    });
-    const gateY = islandGroundY(0, -0.64) - 0.01;
-    this.portalApertureMesh = new THREE.Mesh(
-      new THREE.PlaneGeometry(0.365, 0.575),
-      this.portalMat,
-    );
-    this.portalApertureMesh.position.set(0, gateY + 0.368, -0.64);
-    this.sanctuaryGroup.add(this.portalApertureMesh);
+    ({
+      smokePoints: this.smokePoints, portalMat: this.portalMat, portalApertureMesh:
+      this.portalApertureMesh,
+    } = buildPocketPortal(ctx, this.sanctuaryGroup));
 
     // 6. Orbiting miniature artificial sun casting warm golden-hour shadows across cottage & furrows
     this.miniSunMesh = new THREE.Mesh(
@@ -1668,7 +722,7 @@ export class PocketUniverseScene implements ISceneController {
     this.lastViewIsPortal = null;
     ctx.renderer.shadowMap.autoUpdate = false;
     ctx.renderer.shadowMap.needsUpdate = true;
-    this.ensureSanctuaryGlbLoaded(ctx);
+    this.structures.ensureSanctuaryGlbLoaded(ctx);
   }
 
   onExit(ctx: EngineContext): void {
@@ -1681,21 +735,21 @@ export class PocketUniverseScene implements ISceneController {
 
   getDiagnostics(state: ObservatoryState): SceneDiagnostics {
     const isPortal = state.wormholeView === "portal3d";
-    const oakCount = OAK_TREES.length;
-    const fallbackActive = !this.sanctuaryGlbLoaded && this.sanctuaryFallback.visible;
-    const ready = !this.disposed && (!isPortal || this.sanctuaryGlbLoaded);
+    const oakCount = POCKET647_LAYOUT.oaks.length;
+    const fallbackActive = !this.structures.sanctuaryGlbLoaded && this.structures.sanctuaryFallback.visible;
+    const ready = !this.disposed && (!isPortal || this.structures.sanctuaryGlbLoaded);
     return {
       actId: this.actId,
       ready,
       layoutHash: POCKET647_LAYOUT_HASH,
       assets: {
         required: ["./models/pocket_universe_647.glb"],
-        loaded: this.sanctuaryGlbLoaded ? ["./models/pocket_universe_647.glb"] : [],
+        loaded: this.structures.sanctuaryGlbLoaded ? ["./models/pocket_universe_647.glb"] : [],
         fallbackActive,
       },
       metrics: {
         wormholeView: state.wormholeView,
-        glbLoaded: this.sanctuaryGlbLoaded,
+        glbLoaded: this.structures.sanctuaryGlbLoaded,
         fallbackActive,
         oakCount,
         layoutHash: POCKET647_LAYOUT_HASH,
@@ -1707,8 +761,8 @@ export class PocketUniverseScene implements ISceneController {
       invariants: [
         {
           id: "pocket.glb_loaded",
-          ok: !isPortal || this.sanctuaryGlbLoaded,
-          actual: this.sanctuaryGlbLoaded,
+          ok: !isPortal || this.structures.sanctuaryGlbLoaded,
+          actual: this.structures.sanctuaryGlbLoaded,
           expected: "true in portal3d view",
           severity: "error",
         },
