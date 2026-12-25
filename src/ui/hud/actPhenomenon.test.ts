@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { ACT_ORDER, useObservatoryStore } from "../../state/observatoryStore";
+import { parseObservatoryQuery, ACT_ORDER, useObservatoryStore } from "../../state/observatoryStore";
 import {
   ACT_AUTO_LIVE_MODE,
   getActControlSignature,
@@ -113,4 +113,23 @@ describe("shared act phenomenon launcher", () => {
       useObservatoryStore.setState(before);
     }
   });
+});
+
+it("keeps an explicit dilation landing intact even if the passive timer fires", () => {
+  const before = useObservatoryStore.getState();
+  const search = "?act=photoid-time&mode=dilation";
+  vi.stubGlobal("window", { location: { search } });
+  try {
+    useObservatoryStore.setState(parseObservatoryQuery(search));
+    triggerActPhenomenon("photoid-time", {
+      allowCameraMove: false,
+      physics: { reset: vi.fn(), kickStar: vi.fn(), runEnsemble: vi.fn() },
+    });
+    expect(useObservatoryStore.getState()).toMatchObject({
+      photoidMode: "dilation", photoidReplayCounter: before.photoidReplayCounter,
+    });
+  } finally {
+    vi.unstubAllGlobals();
+    useObservatoryStore.setState(before, true);
+  }
 });

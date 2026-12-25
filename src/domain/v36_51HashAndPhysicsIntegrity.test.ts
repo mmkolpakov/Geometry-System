@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { hashIndex } from "./random";
-import photoidSceneSrc from "../engine/scenes/PhotoidTimeScene.ts?raw";
+import { hoveringClockRate } from "../engine/scenes/PhotoidTimeScene";
 import photoidControlsSrc from "../ui/acts/PhotoidControls.tsx?raw";
 import dropletControlsSrc from "../ui/acts/DropletControls.tsx?raw";
 import truthBarSrc from "../ui/hud/PhysicsTruthBar.tsx?raw";
@@ -62,10 +62,9 @@ describe("v36.51.0 Hash Independence, Schwarzschild Hovering Clock & Secondary M
   });
 
   it("drives Act 06 static hovering clock directly from Schwarzschild GR sqrt(1 - r_s/r) and exposes r_s/r as primary Black Hole slider", () => {
-    expect(photoidSceneSrc).toContain(
-      "const grRate = Math.sqrt(Math.max(1e-6, 1 - THREE.MathUtils.clamp(rs, 0, 0.9999)));",
-    );
-    expect(photoidSceneSrc).toContain("const rateSub = `${grRate.toFixed(3)}×`;");
+    expect(hoveringClockRate(0)).toBe(1);
+    expect(hoveringClockRate(0.75)).toBe(0.5);
+    expect(hoveringClockRate(0.99)).toBeCloseTo(0.1);
 
     // In dilation branch, Horizon proximity (dilationRsRatio) must appear before AdvancedDetails
     const dilationBranch = photoidControlsSrc.slice(

@@ -1,6 +1,12 @@
 import { describe, expect, it } from "vitest";
+import * as THREE from "three";
 import { getActCameraPreset } from "../data/sceneProfiles";
-import surfaceSrc from "./scenes/SurfaceSkyScene.ts?raw";
+import { makeTestContext } from "./sceneTestContext";
+import { useObservatoryStore } from "../state/observatoryStore";
+import { setLiveSimFrame } from "../state/liveSimBridge";
+import { kelvinToLinearRgb } from "../domain/blackbody";
+import type { ScreenLabel } from "./types";
+import { SurfaceSkyScene, PENDULUM_APPROACH, SYZYGY } from "./scenes/SurfaceSkyScene";
 import dropSrc from "./scenes/DropletQCDScene.ts?raw";
 import cosmosSrc from "./shaders/cosmos.ts?raw";
 import extraActsSrc from "../content/sagaActsExtra.ts?raw";
@@ -18,14 +24,18 @@ describe("v31.0.0 Act 03 Citadel Remaster & Act 04 360° Defect Elimination", ()
     expect(blenderSrc).toContain("gz_three = 5.5");
   });
 
-  it("syncs Act 03 foreground desert dunes, narrow plaza & straight 5+5 pendulum colonnade", () => {
-    expect(surfaceSrc).toContain("const fgDuneMask =");
-    expect(surfaceSrc).toContain("const pyrTiers = 36;");
-    expect(surfaceSrc).toContain("const gx = sideSign * THREE.MathUtils.lerp(11.4, 26.2, t);");
-    expect(surfaceSrc).toContain("const gz = 5.5;");
-    expect(surfaceSrc).toContain("y: gy + 4.15");
-    expect(surfaceSrc).toContain("3.15 * cosS");
-    expect(getActCameraPreset("surface-sky").pos).toEqual([0, 2.75, 14.2]);
+  it("staggers three scaled pendulums and fits all three solar limbs in the landing view", () => {
+    expect(PENDULUM_APPROACH).toHaveLength(3);
+    expect(new Set(PENDULUM_APPROACH.map(([,z]) => z)).size).toBe(3);
+    expect(new Set(PENDULUM_APPROACH.map(([,,scale]) => scale)).size).toBe(3);
+    const { pos, target, fov } = getActCameraPreset("surface-sky");
+    const pitch = Math.atan2(target[1] - pos[1], pos[2] - target[2]);
+    expect(SYZYGY).toHaveLength(3);
+    for (const { direction, radius } of SYZYGY) {
+      expect(direction.y).toBeGreaterThan(0);
+      expect(Math.atan2(direction.y,-direction.z) + radius - pitch).toBeLessThan(fov! * Math.PI / 360);
+      expect(Math.asin(direction.y)).toBeGreaterThan(radius);
+    }
   });
 
   it("exports single-sided C^2-smooth droplet_strongforce.glb with zero tail pinch", () => {
@@ -54,4 +64,81 @@ describe("v31.0.0 Act 03 Citadel Remaster & Act 04 360° Defect Elimination", ()
     expect(extraActsSrc).toContain(String.raw`\begin{aligned}P_F^{\text{NR}}`);
     expect(extraActsSrc).toContain(String.raw`\begin{aligned}\rho_0`);
   });
+});
+
+it("projects three separated sun labels on the first Act 03 frame", () => {
+  const ctx = makeTestContext();
+  const scene = new SurfaceSkyScene(ctx);
+  const before = useObservatoryStore.getState();
+  const state = { ...before, testMode: true, surfaceAimTarget: null };
+  const labels: ScreenLabel[] = [];
+  try {
+    scene.onEnter(ctx, state);
+    ctx.projectToScreen = (p) => ({ x: p.x, y: p.y, visible: p.z < 0 && p.y > 0 });
+    scene.update(0, 0, state, ctx, labels);
+    const suns = labels.filter(label => label.id.startsWith("sky-sun-"));
+    expect(suns.map(sun => sun.subtext)).toEqual(["5790 K", "5260 K", "3050 K"]);
+    expect(suns.every(sun => sun.visible)).toBe(true);
+    expect(new Set(suns.map(sun => sun.x)).size).toBe(3);
+  } finally {
+    scene.dispose(ctx);
+    useObservatoryStore.setState(before, true);
+  }
+});
+
+it("refreshes live star temperature labels and colors after the syzygy handoff", () => {
+  const ctx = makeTestContext();
+  const before = useObservatoryStore.getState();
+  const scene = new SurfaceSkyScene(ctx);
+  const labels: ScreenLabel[] = [];
+  const liveState = { ...before, testMode: true, triplePlaying: true, surfaceAimTarget: null };
+  const liveFrame = {
+    ...before.sim,
+    sky: {
+      ...before.sim.sky,
+      stars: before.sim.sky.stars.map((star, index) =>
+        index === 0 ? { ...star, tempK: 4200 } : star,
+      ),
+    },
+  };
+
+  try {
+    setLiveSimFrame(liveFrame);
+    scene.onEnter(ctx, liveState);
+    ctx.projectToScreen = (p) => ({ x: p.x, y: p.y, visible: p.z < 0 && p.y > 0 });
+    scene.update(12, 0, liveState, ctx, []);
+    scene.update(0, 12, liveState, ctx, labels);
+
+    const sunA = labels.find((label) => label.id === "sky-sun-0");
+    expect(sunA?.subtext).toBe("4200 K");
+
+    const skyMesh = scene.group.children.find(
+      (child): child is THREE.Mesh<THREE.BufferGeometry, THREE.ShaderMaterial> =>
+        child instanceof THREE.Mesh && child.material instanceof THREE.ShaderMaterial &&
+        "uStarColors" in child.material.uniforms,
+    );
+    const skyColor = (skyMesh?.material.uniforms.uStarColors.value as THREE.Color[])[0];
+    const syzygyColor = new THREE.Color(...kelvinToLinearRgb(SYZYGY[0].temp));
+    expect(skyColor).toBeDefined();
+    expect(
+      Math.abs(skyColor.r - syzygyColor.r) +
+      Math.abs(skyColor.g - syzygyColor.g) +
+      Math.abs(skyColor.b - syzygyColor.b),
+    ).toBeGreaterThan(0.01);
+
+    const sunLight = scene.group.children.find(
+      (child): child is THREE.DirectionalLight =>
+        child instanceof THREE.DirectionalLight && child.intensity === 0,
+    );
+    expect(sunLight).toBeDefined();
+    expect(
+      Math.abs(sunLight!.color.r - syzygyColor.r) +
+      Math.abs(sunLight!.color.g - syzygyColor.g) +
+      Math.abs(sunLight!.color.b - syzygyColor.b),
+    ).toBeGreaterThan(0.01);
+  } finally {
+    setLiveSimFrame(null);
+    scene.dispose(ctx);
+    useObservatoryStore.setState(before, true);
+  }
 });

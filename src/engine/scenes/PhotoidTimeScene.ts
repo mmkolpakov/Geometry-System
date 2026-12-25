@@ -4,6 +4,7 @@
  */
 
 import * as THREE from "three";
+import { SceneLabels } from "../sceneLabels";
 import { UI_STRINGS } from "../../content/uiStrings";
 import { ASTRO } from "../../domain/constants";
 import { hashIndex } from "../../domain/random";
@@ -18,6 +19,7 @@ import { createGargantuaBlackHole, type GargantuaHandle } from "../shaders/black
 import { PALETTE } from "../palette";
 import { createBatchedProminenceLoops } from "../prominenceBatch";
 import {
+  SCORCHED_WORLD_VERTEX, SCORCHED_WORLD_FRAGMENT, PHOTOID_LENS_VERTEX, PHOTOID_LENS_FRAGMENT,
   MACH_WAKE_FRAGMENT,
   MACH_WAKE_VERTEX,
   PHOTOID_DEBRIS_FRAGMENT,
@@ -84,6 +86,10 @@ export function createPhotoidAtmosphereMaterial(): THREE.ShaderMaterial {
   });
 }
 
+export function hoveringClockRate(rs: number): number {
+  return Math.sqrt(Math.max(1e-6, 1 - THREE.MathUtils.clamp(rs, 0, 0.9999)));
+}
+
 export class PhotoidTimeScene implements ISceneController {
   readonly actId = "photoid-time" as const;
   readonly group = new THREE.Group();
@@ -110,7 +116,7 @@ export class PhotoidTimeScene implements ISceneController {
   private companionStars: THREE.Mesh[] = [];
   private companionBaseY: number[] = [];
   private doomedPlanetMesh: THREE.Mesh;
-  private doomedPlanetMat: THREE.MeshStandardMaterial;
+  private doomedPlanetMat: THREE.ShaderMaterial;
   private doomedOrbitRing: THREE.Line;
   private disposed = false;
 
@@ -132,6 +138,11 @@ export class PhotoidTimeScene implements ISceneController {
   private readonly dilationFrameDir = new THREE.Vector3(0.24, 0.34, 0.91).normalize();
 
   private lastMode: "strike" | "dilation" = "strike";
+  private readonly labels = new SceneLabels();
+  private readonly strikeTarget = new THREE.Vector3();
+  private readonly dilationTarget = new THREE.Vector3(0, 0.1, 0);
+  private lastRate = Number.NaN;
+  private rateSub = "";
   private lastFocusCounter = 0;
   private lastReplayCounter = 0;
   private replayOffset = 0;
@@ -249,15 +260,10 @@ export class PhotoidTimeScene implements ISceneController {
     }
 
     // Doomed rocky Trisolaran world orbiting the struck star (lit dayside + scorches as stellar envelope unbinds)
-    this.doomedPlanetMat = new THREE.MeshStandardMaterial({
-      map: ctx.assets.terrainPBR.map,
-      bumpMap: ctx.assets.rockyBumpTex,
-      bumpScale: 0.012,
-      color: "#d8b082",
-      roughness: 0.80,
-      metalness: 0.04,
-      emissive: "#ff6a2a",
-      emissiveIntensity: PHOTOID_RESTING_EMISSIVE_INTENSITY,
+    this.doomedPlanetMat = new THREE.ShaderMaterial({
+      vertexShader: SCORCHED_WORLD_VERTEX,
+      fragmentShader: SCORCHED_WORLD_FRAGMENT,
+      uniforms: { uScorch: { value: PHOTOID_RESTING_EMISSIVE_INTENSITY } },
     });
     this.doomedPlanetMesh = new THREE.Mesh(
       new THREE.SphereGeometry(0.115, 24, 16),
@@ -345,7 +351,12 @@ export class PhotoidTimeScene implements ISceneController {
       new THREE.SphereGeometry(0.036, 16, 12),
       new THREE.MeshBasicMaterial({ color: new THREE.Color(4.5, 6.2, 9.0) }),
     );
-    core.scale.set(2.1, 0.65, 0.65);
+    core.scale.setScalar(0.68);
+    const lens = new THREE.Mesh(new THREE.PlaneGeometry(0.48, 0.48), new THREE.ShaderMaterial({
+      vertexShader: PHOTOID_LENS_VERTEX, fragmentShader: PHOTOID_LENS_FRAGMENT,
+      transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending,
+    }));
+    this.photoidGroup.add(lens);
     this.wakeCone = new THREE.Mesh(
       new THREE.CylinderGeometry(0.018, 0.16, 2.8, 24, 1, true),
       new THREE.ShaderMaterial({
@@ -413,7 +424,7 @@ export class PhotoidTimeScene implements ISceneController {
           float speed = 0.85 + aSeed.z * 2.65;
           // Bias relativistic jet anisotropy along +X impact axis
           vec3 dir = normalize(vec3(sin(phi) * cos(theta) + 0.42, cos(phi) * 0.78, sin(phi) * sin(theta)));
-          float r = 0.25 + uPostCycle * speed * 1.45;
+          float r = 0.62 + uPostCycle * speed * 1.45;
           vec3 pos = dir * r;
           // Normalized relativistic Doppler beaming factor delta^3 / delta_max^3
           vec3 wPos = (modelMatrix * vec4(pos, 1.0)).xyz;
@@ -629,6 +640,7 @@ export class PhotoidTimeScene implements ISceneController {
   onEnter(_ctx: EngineContext, state: ObservatoryState): void {
     this.pendingEntryReset = true;
     this.lastMode = state.photoidMode;
+    if (state.photoidMode === "dilation") this.lastFocusCounter = -1;
     this.lastReplayCounter = state.photoidReplayCounter;
     this.lastCycle = 0;
     const isStrike = state.photoidMode === "strike";
@@ -646,7 +658,7 @@ export class PhotoidTimeScene implements ISceneController {
     this.shockShell.visible = false;
     this.equatorialShockRing.visible = false;
     this.debrisStream.visible = false;
-    this.doomedPlanetMat.emissiveIntensity = PHOTOID_RESTING_EMISSIVE_INTENSITY;
+    this.doomedPlanetMat.uniforms.uScorch.value = PHOTOID_RESTING_EMISSIVE_INTENSITY;
     this.innerClockAngle = 0;
   }
 
@@ -680,13 +692,13 @@ export class PhotoidTimeScene implements ISceneController {
       this.lastFocusCounter = state.photoidFocusCounter;
       if (isStrike) {
         ctx.flyToPoint(
-          new THREE.Vector3(0, 0, 0),
+          this.strikeTarget,
           aspect < 0.85 ? 9.6 : 8.4,
           this.strikeBroadsideDir,
         );
       } else {
         ctx.flyToPoint(
-          new THREE.Vector3(0, 0.1, 0),
+          this.dilationTarget,
           aspect < 0.85 ? 8.8 : 5.6,
           this.dilationFrameDir,
         );
@@ -787,6 +799,7 @@ export class PhotoidTimeScene implements ISceneController {
       if (this.starCoronaShell.material instanceof THREE.ShaderMaterial && this.starCoronaShell.material.uniforms.uOpacity) {
         this.starCoronaShell.material.uniforms.uOpacity.value = 0.55 * (1 - starDissolveT);
       }
+      this.starProminences.scale.setScalar(0.62 * (1 + rupturePhase * energyStrength));
       if (this.starProminences instanceof THREE.Mesh) {
         const pm = this.starProminences.material;
         if (pm instanceof THREE.ShaderMaterial && pm.uniforms.uOpacity) {
@@ -813,7 +826,8 @@ export class PhotoidTimeScene implements ISceneController {
 
       this.shockShell.visible = metrics.canUnbindSun && cycle > 0.42 && breakoutPhase < 0.98 && strength > 0.1;
       const shockMaxSpan = 2.65 + strength * 1.1;
-      const shockRadius = 0.65 + breakoutPhase * shockMaxSpan;
+      // Sedov–Taylor similarity in a uniform medium, starting at the photosphere.
+      const shockRadius = 0.65 + Math.pow(breakoutPhase, 2 / 5) * shockMaxSpan;
       if (this.shockShell.visible) {
         this.shockShell.scale.setScalar(shockRadius);
         (this.shockShell.material as THREE.ShaderMaterial).uniforms.uOpacity.value =
@@ -850,7 +864,7 @@ export class PhotoidTimeScene implements ISceneController {
         metrics.canUnbindSun && shockRadius > 1.45
           ? THREE.MathUtils.clamp((shockRadius - 1.45) / 0.85, 0, 1) * (1 - breakoutPhase * 0.55)
           : 0;
-      this.doomedPlanetMat.emissiveIntensity =
+      this.doomedPlanetMat.uniforms.uScorch.value =
         PHOTOID_RESTING_EMISSIVE_INTENSITY + scorch * 2.4;
       (this.doomedOrbitRing.material as THREE.LineBasicMaterial).opacity =
         0.22 * (1 - 0.75 * starDissolveT);
@@ -884,7 +898,7 @@ export class PhotoidTimeScene implements ISceneController {
       this.innerBar.position.set(barStart + barLen * 0.5, 0, 0);
 
       // Exact Schwarzschild gravitational dilation for the static hovering clock at r_s / r
-      const grRate = Math.sqrt(Math.max(1e-6, 1 - THREE.MathUtils.clamp(rs, 0, 0.9999)));
+      const grRate = hoveringClockRate(rs);
       this.clockOuterPivot.rotation.y = -elapsed * 0.92;
       this.innerClockAngle -= dt * (0.92 * grRate);
       this.clockInnerPivot.rotation.y = this.innerClockAngle;
@@ -895,29 +909,17 @@ export class PhotoidTimeScene implements ISceneController {
       const farSin = Math.sin(this.clockOuterPivot.rotation.y);
       this.tmpClockPosA.set(2.56 * cs * farCos, 0.32, -2.56 * cs * farSin);
       const farScr = ctx.projectToScreen(this.tmpClockPosA);
-      labelsOut.push({
-        id: "photoid-clock-far",
-        text: ui.sceneLabels.clockFar,
-        subtext: "1.000×",
-        x: farScr.x,
-        y: farScr.y,
-        visible: farScr.visible,
-      });
+      labelsOut.push(this.labels.project("photoid-clock-far", ui.sceneLabels.clockFar, farScr, false, "1.000×"));
 
       const horCos = Math.cos(this.clockInnerPivot.rotation.y);
       const horSin = Math.sin(this.clockInnerPivot.rotation.y);
       this.tmpClockPosB.set(innerR * 1.06 * cs * horCos, -0.18, -innerR * 1.06 * cs * horSin);
       const horScr = ctx.projectToScreen(this.tmpClockPosB);
-      const rateSub = `${grRate.toFixed(3)}×`;
-      labelsOut.push({
-        id: "photoid-clock-horizon",
-        text: ui.sceneLabels.clockHorizon,
-        subtext: rateSub,
-        x: horScr.x,
-        y: horScr.y,
-        visible: horScr.visible,
-        accent: true,
-      });
+      if (this.lastRate !== grRate) {
+        this.lastRate = grRate;
+        this.rateSub = `${grRate.toFixed(3)}×`;
+      }
+      labelsOut.push(this.labels.project("photoid-clock-horizon", ui.sceneLabels.clockHorizon, horScr, true, this.rateSub));
     }
   }
 

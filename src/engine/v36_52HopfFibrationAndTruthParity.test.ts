@@ -1,7 +1,10 @@
 import { describe, expect, it } from "vitest";
 import { writeHopfFibrationSegments } from "../domain/geometry4d";
 import dimensionsSceneSrc from "./scenes/DimensionsScene.ts?raw";
-import photoidSceneSrc from "./scenes/PhotoidTimeScene.ts?raw";
+import { PhotoidTimeScene } from "./scenes/PhotoidTimeScene";
+import { makeTestContext } from "./sceneTestContext";
+import { useObservatoryStore } from "../state/observatoryStore";
+import type { ScreenLabel } from "./types";
 import truthBarSrc from "../ui/hud/PhysicsTruthBar.tsx?raw";
 
 describe("v36.52.0 Hopf Fibration NaN Cache Guard, TruthBar Hopf Branch & Clock Precision Symmetry", () => {
@@ -36,7 +39,19 @@ describe("v36.52.0 Hopf Fibration NaN Cache Guard, TruthBar Hopf Branch & Clock 
   });
 
   it("matches Distant clock (1.000x) and Hovering clock (3-decimal GR) precision in Act 06", () => {
-    expect(photoidSceneSrc).toContain('subtext: "1.000×"');
-    expect(photoidSceneSrc).toContain("const rateSub = `${grRate.toFixed(3)}×`;");
+    const ctx = makeTestContext();
+    const scene = new PhotoidTimeScene(ctx);
+    const state = { ...useObservatoryStore.getState(), photoidMode: "dilation" as const, testMode: true, dilationRsRatio: 0.75 };
+    scene.onEnter(ctx, state);
+    const labels: ScreenLabel[] = [];
+    scene.update(0, 0, state, ctx, labels);
+    expect(labels.map(label => label.subtext)).toEqual(["1.000×", "0.500×"]);
+    const horizon = labels[1];
+    labels.length = 0;
+    state.dilationRsRatio = 0.35;
+    scene.update(0.016, 0.016, state, ctx, labels);
+    expect(labels[1]).toBe(horizon);
+    expect(horizon.subtext).toBe("0.806×");
+    scene.dispose(ctx);
   });
 });

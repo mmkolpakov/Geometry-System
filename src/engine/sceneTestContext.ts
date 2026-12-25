@@ -8,6 +8,7 @@ function makeTestAssets(): EngineAssetRegistry {
   const sphereLow = new THREE.SphereGeometry(1, 8, 6);
   return {
     coronaTex: texture,
+    terrainPBR: { map: texture, normalMap: texture, roughnessMap: texture },
     milkyWayTex: texture,
     envMap: null,
     sphereMed,
@@ -38,7 +39,9 @@ export function makeTestContext(): EngineContext {
     viewportH: 720,
     projectToScreen: () => ({ x: 0, y: 0, visible: true }),
     flyToPoint: () => undefined,
-    createStarMaterial: () => new THREE.ShaderMaterial(),
+    createStarMaterial: () => new THREE.ShaderMaterial({
+      uniforms: { uRupture: { value: 0 }, uCoreHeat: { value: 0 } },
+    }),
     createCoronaShell: () => new THREE.Mesh(),
     createCoronaSprite: () => new THREE.Sprite(),
     setCameraLimits: () => undefined,

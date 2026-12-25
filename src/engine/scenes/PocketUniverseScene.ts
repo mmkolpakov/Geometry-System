@@ -215,7 +215,7 @@ export const PASTORAL_SKY_FRAGMENT = /* glsl */ `
     vec3 horizonCool = vec3(0.34, 0.19, 0.17);
     vec3 zenithCol = mix(zenithCool, zenithWarm, uRecollapse);
     vec3 horizonCol = mix(horizonCool, horizonWarm, uRecollapse);
-    vec3 sky = mix(horizonCol, zenithCol, safePow(max(0.0, elev), 0.30));
+    vec3 sky = mix(horizonCol, zenithCol, 1.0 - exp(-max(elev, 0.0) * 6.0));
 
     // Mie golden solar aureole & smooth exponential sunset horizon haze (eliminates hard elevation banding)
     vec3 lutSunTrans = sampleHillaireTrans(uAtmoTransLut, sunDir.y, 0.02);
@@ -231,6 +231,15 @@ export const PASTORAL_SKY_FRAGMENT = /* glsl */ `
     sky += lutMsBounce * (0.45 + 0.95 * horizonExp) * smoothstep(-0.08, 0.22, elev);
     sky = mix(sky, horizonHaze, horizonExp * 0.38);
 
+    // Directional shafts emerge from the solar disc, attenuated by the aerosol column.
+    vec3 tangent = safeNormalize(cross(sunDir, vec3(0.,1.,0.)), vec3(1.,0.,0.));
+    vec2 offsetSun = vec2(dot(dir,tangent), dot(dir,cross(tangent,sunDir)));
+    vec2 spoke = offsetSun / max(length(offsetSun), 0.001);
+    float shafts = fbmClouds(spoke * 9.0 + uTime * 0.018);
+    sky += vec3(1.0,0.49,0.21) * smoothstep(0.0,0.16,elev) *
+      (safePow(sunDot, 12.0) * shafts * shafts + 3.0 * smoothstep(0.99972,0.99988,sunDot));
+    sky += vec3(0.34,0.095,0.11) * horizonExp * (1.0-horizonExp) * (1.0+sunDot*sunDot);
+
     // Soft layered cumulus wisps projected onto upper sky dome
     if (elev > 0.025) {
       vec2 cloudUv = dir.xz / (elev + 0.24) * 1.45 + vec2(uTime * 0.008, -uTime * 0.004);
@@ -241,6 +250,8 @@ export const PASTORAL_SKY_FRAGMENT = /* glsl */ `
       float backlight = clamp((0.30 + 0.70 * sunDot) * (0.20 + 0.80 * underside), 0.0, 1.0);
       vec3 cloudLit = mix(vec3(0.075, 0.088, 0.17), vec3(1.32, 0.57, 0.16), backlight);
       sky = mix(sky, cloudLit, cloudMask * 0.74);
+      float cirrus = fbmClouds(cloudUv * vec2(1.4, 9.0) + c1 * 2.0);
+      sky += vec3(0.45,0.31,0.32) * smoothstep(0.56,0.83,cirrus) * smoothstep(0.08,0.36,elev);
     }
 
     // Integer-harmonic distant ridges (strictly 2pi-periodic across atan +-pi seam) fading cleanly to 0 at elev <= 0.
@@ -261,7 +272,11 @@ export const PASTORAL_SKY_FRAGMENT = /* glsl */ `
     sky = mix(sky, ridgeNear, ridgeBandB * 0.80);
 
     // Subtle artificial supermembrane zenith shimmer (pulses delicately on Returner broadcast / mass changes)
-    float zenithMask = smoothstep(0.42, 0.94, elev);
+    float zenithMask = smoothstep(0.14, 0.36, elev);
+    // Three families of great circles intersect on the enclosed celestial sphere.
+    vec3 arcs = abs(sin(12.0 * vec3(horizonAngle, atan(dir.x, max(dir.y, 0.001)), atan(dir.z, max(dir.y, 0.001)))));
+    float lattice = 1.0 - smoothstep(0.0,0.055,min(arcs.x,min(arcs.y,arcs.z)));
+    sky += zenithMask * lattice * (0.034 + 0.012 * cos(vec3(0.,2.,4.) + elev*18.0 + uTime*0.3));
     float angle = horizonAngle;
     float ringWave = sin(elev * 36.0 - uTime * 2.4) * 0.5 + 0.5;
     float hexShimmer = abs(sin(angle * 6.0 + uTime * 0.18)) * ringWave;
@@ -270,7 +285,7 @@ export const PASTORAL_SKY_FRAGMENT = /* glsl */ `
 
     // Below-horizon soft pastoral ground bounce
     if (elev < 0.0) {
-      sky = mix(horizonCol, vec3(0.32, 0.20, 0.16), clamp(-elev * 5.0, 0.0, 1.0));
+      sky = mix(sky, vec3(0.32, 0.20, 0.16), clamp(-elev * 5.0, 0.0, 1.0));
     }
 
     // Triangular screen-space dither hides 8-bit gradient steps without
@@ -493,7 +508,7 @@ const HILLS_SKIRT_FRAGMENT = /* glsl */ `
     // Seamless transition from the post-grade leafy_grass atlas tile into rolling meadows.
     float seamRadius = length(p);
     float nearSeam = 1.0 - smoothstep(1.15, 4.6, seamRadius + (grain - 0.5) * 0.46);
-    vec3 sanctuaryTurf = vec3(0.24, 0.34, 0.15) * (0.90 + 0.16 * grain);
+    vec3 sanctuaryTurf = mix(vec3(0.022,0.105,0.035), vec3(0.36,0.43,0.085), smoothstep(0.24,0.76,grain));
     vec3 moss = vec3(0.060, 0.115, 0.045);
     vec3 clover = vec3(0.115, 0.205, 0.072);
     vec3 pasture = vec3(0.235, 0.285, 0.115);
@@ -524,6 +539,8 @@ const HILLS_SKIRT_FRAGMENT = /* glsl */ `
     // Tangent-projected analytical micro-normals for sunlit raking grass grain
     float detailFade = 1.0 / (1.0 + 0.0028 * dist * dist);
     vec3 grad = vec3(detail.y, 0.0, detail.z) * 2.15;
+    vec3 blades = hillFBM(p * 38.0);
+    grad += vec3(blades.y, 0., blades.z) * (1.0 - smoothstep(0.002, 0.026, length(fwidth(p))));
     grad -= N * dot(N, grad);
     vec3 microN = safeNormalize(N - grad * (0.095 * detailFade), N);
 
@@ -557,12 +574,17 @@ ${OAK_TREES_GLSL}
     float bedAo = smoothstep(0.14, 0.44, length((p - vec2(-0.62, 0.50)) * vec2(1.0, 1.1)));
     float pedAo = smoothstep(0.05, 0.20, length(p - vec2(0.30, -0.58)));
     float propAo = mix(0.22, 1.0, cottageAo) * mix(0.24, 1.0, bridgeAo) * mix(0.20, 1.0, gateAo) * mix(0.34, 1.0, bedAo) * mix(0.30, 1.0, pedAo);
-    diffuse *= treeShade * mix(0.68, 1.0, propAo);
+    vec2 fence = p - vec2(-0.59,0.79);
+    fence.x -= clamp(fence.x,-0.34,0.34);
+    propAo *= mix(0.38, 1.0, smoothstep(0.01,0.085,length(fence)));
+    diffuse *= treeShade * mix(0.35, 1.0, propAo);
     ao *= mix(0.76, 1.0, treeShade) * propAo;
 
     vec3 skyLight = vec3(0.24, 0.31, 0.42) * (0.55 + 0.45 * max(N.y, 0.0));
     vec3 sunLight = vec3(1.24, 0.98, 0.68);
     vec3 col = albedo * (skyLight * ao + sunLight * diffuse);
+    vec2 porch = (p - vec2(-0.56,-0.02)) * vec2(6.0,4.0);
+    col += vec3(0.46,0.16,0.022) * exp(-dot(porch,porch)) * (0.5+grain);
     float portalDist = length(p - vec2(0.0, -0.46));
     float portalSpill = exp(-(portalDist * portalDist) * 2.4) * smoothstep(-0.78, -0.35, p.y);
     col += albedo * vec3(1.15, 0.72, 0.32) * portalSpill * 0.48;
@@ -596,7 +618,7 @@ ${OAK_TREES_GLSL}
 
     float fd = dist * uFogDensity * (1.0 + 0.50 * horizon + 0.40 * radialNorm);
     float fogFactor = 1.0 - exp(-(fd * fd));
-    float edgeFade = smoothstep(4.6, 15.8, vRadial);
+    float edgeFade = smoothstep(6.0, 24.0, vRadial);
     vec3 valleyMist = mix(atmosphere, horizonSky, smoothstep(0.25, 0.92, radialNorm));
     col = mix(col, valleyMist, clamp(mix(fogFactor, 1.0, edgeFade), 0.0, 1.0));
     gl_FragColor = vec4(clamp(col, vec3(0.0), vec3(3.0)), 1.0);
@@ -612,7 +634,7 @@ const WIND_FLORA_VERTEX = /* glsl */ `
   varying vec3 vGustNorm;
 
   void main() {
-    vTip = clamp(position.y / 0.115, 0.0, 1.0);
+    vTip = clamp(position.y / 0.075, 0.0, 1.0);
     #ifdef USE_INSTANCING_COLOR
       vColor = instanceColor;
     #else
@@ -665,7 +687,7 @@ const WIND_FLORA_FRAGMENT = /* glsl */ `
     float backLit = safePow(max(0.0, dot(V, -L)), 3.0) * smoothstep(0.35, 1.0, vTip);
     vec3 col = vColor * rootAo * sunWrap;
     col += vec3(0.34, 0.23, 0.04) * smoothstep(0.52, 1.0, vTip) * (0.62 + 0.38 * vGust);
-    col += vec3(0.46, 0.33, 0.08) * backLit * 0.62;
+    col += vec3(0.46, 0.33, 0.08) * backLit * (0.85 + 0.45 * vGust);
     gl_FragColor = vec4(clamp(col, vec3(0.0), vec3(2.4)), 1.0);
   }
 `;
@@ -732,10 +754,13 @@ const OAK_FOLIAGE_FRAGMENT = /* glsl */ `
     vec3 L = safeNormalize(uSunDir, vec3(0.55, 0.65, 0.52));
     vec3 V = safeNormalize(cameraPosition - vWorldPos, vec3(0.0, 1.0, 0.0));
 
+    vec3 cluster = sin(vWorldPos.xyz * 95.0 + sin(vWorldPos.zxy * 38.0));
+    N = safeNormalize(N + 0.34 * cluster, N);
+    albedo *= 0.84 + 0.23 * cluster.y;
     // Smooth wrapped canopy lighting + interior self-shadow AO + sunlit subsurface translucency
     float ndl = dot(N, L);
     float wrapDiff = clamp((ndl + 0.36) / 1.36, 0.0, 1.0);
-    float ao = mix(0.24, 0.92, clamp(vCanopyAo, 0.0, 1.0));
+    float ao = mix(0.11, 0.92, vCanopyAo * vCanopyAo);
     float sss = safePow(max(0.0, dot(V, -L)), 2.6) * (0.32 + 0.68 * vCanopyAo) * (0.45 + 0.55 * wrapDiff);
     vec3 H = safeNormalize(V + L, vec3(0.0, 1.0, 0.0));
     float leafSheen = safePow(max(0.0, dot(N, H)), 24.0) * 0.075 * vCanopyAo;
@@ -744,13 +769,14 @@ const OAK_FOLIAGE_FRAGMENT = /* glsl */ `
     vec3 sunCol = vec3(1.20, 0.98, 0.70);
     vec3 col = albedo * (skyBounce * ao + sunCol * wrapDiff * (0.58 + 0.62 * ao));
     col += albedo * vec3(1.15, 0.95, 0.38) * sss * 0.85;
-    col += sunCol * leafSheen;
+    float rim = safePow(1.0 - abs(dot(N,V)), 2.0);
+    col += sunCol * leafSheen + vec3(0.65,0.37,0.048) * rim * sss * ao;
 
     float dist = length(cameraPosition - vWorldPos);
     float fd = dist * uFogDensity * 0.65;
     float fogFactor = 1.0 - exp(-(fd * fd));
     float distMist = smoothstep(2.4, 6.2, length(vWorldPos.xz)) * 0.56;
-    vec3 hazeCol = mix(uFogColor, vec3(0.46, 0.31, 0.25), 0.35);
+    vec3 hazeCol = mix(uFogColor, vec3(0.78, 0.38, 0.18), 0.64);
     col = mix(col, hazeCol, clamp(max(fogFactor * 0.45, distMist), 0.0, 0.68));
 
     gl_FragColor = vec4(clamp(col, vec3(0.0), vec3(2.8)), 1.0);
@@ -1550,7 +1576,7 @@ export class PocketUniverseScene implements ISceneController {
     if (this.wheatInstanced.instanceColor) this.wheatInstanced.instanceColor.needsUpdate = true;
     this.sanctuaryGroup.add(this.wheatInstanced);
 
-    const grassCount = ctx.isSoftwareRenderer ? 620 : 2100;
+    const grassCount = ctx.isSoftwareRenderer ? 1240 : 4200;
     const grassGeo = buildCrossBladeGeometry(0.054, 0.0075);
     this.grassInstanced = new THREE.InstancedMesh(grassGeo, this.floraMat, grassCount);
     let placedGrass = 0;
@@ -1571,7 +1597,7 @@ export class PocketUniverseScene implements ISceneController {
       const gy = pastoralTerrainY(gx, gz) - 0.012;
       dummy.position.set(gx, gy, gz);
       dummy.rotation.set((nextRand() - 0.5) * 0.24, nextRand() * Math.PI * 2, (nextRand() - 0.5) * 0.24);
-      const gs = 0.70 + nextRand() * 0.62;
+      const gs = 0.72 + nextRand() * 1.1;
       dummy.scale.set(gs, gs, gs);
       dummy.updateMatrix();
       this.grassInstanced.setMatrixAt(placedGrass, dummy.matrix);

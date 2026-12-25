@@ -10,7 +10,7 @@ import { useObservatoryStore, type ObservatoryState, type SolarEra } from "../st
 import { resolveEraFallbackBody } from "../ui/acts/RedCoastControls";
 import {
   computeHistoricalOrbitVisRadius,
-  getEarthCityLightsGainForYear, getHistoricalOrbitalEntries, getSolarTimelineMilestones,
+  getEpochEntry, getEarthCityLightsGainForYear, getHistoricalOrbitalEntries, getSolarTimelineMilestones,
   isEpochObjectActive, solarYearsToCalendarYear, solarYearsToJulianDate,
 } from "./epochLifecycle";
 import { SOLAR_ERA_RANGES } from "./constants";
@@ -265,4 +265,12 @@ it("updates targets and rings across paused scrubs and advances only during play
   frame("1957");
   expect(rings()).toEqual(["sputnik-1"]);
   expect(visible(controller.spacecraftMarkers)).toEqual([]);
+});
+
+it("preserves Molniya's apsides and visible perigee clearance", () => {
+  const { perigeeKm, apogeeKm, eccentricity, meanMotionRevPerDay } = getEpochEntry("molniya-1")!.historicalOrbital!;
+  const e = (apogeeKm - perigeeKm) / (apogeeKm + perigeeKm + 2 * 6371);
+  expect(Math.abs(eccentricity - e)).toBeLessThan(0.005);
+  expect(meanMotionRevPerDay).toBe(2.03);
+  expect(computeHistoricalOrbitVisRadius(perigeeKm, apogeeKm, eccentricity) * (1 - eccentricity)).toBeGreaterThanOrEqual(0.165);
 });

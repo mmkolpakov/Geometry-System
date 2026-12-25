@@ -781,19 +781,19 @@ function SolarYearSlider({
 }
 
 function ActiveEpochCraftSummary({ locale }: { locale: "ru" | "en" | "zh-CN" }) {
-  const solarYears = useObservatoryStore((s) => s.solarYears);
+  const year = useObservatoryStore((s) => Math.floor(solarYearsToCalendarYear(s.solarYears)));
   const solarEra = useObservatoryStore((s) => s.solarEra);
-  const calendarYear = solarYearsToCalendarYear(solarYears);
-  const craft = ORBITING_EPOCH_IDS
-    .map((id) => getEpochEntry(id))
-    .filter((entry): entry is NonNullable<typeof entry> =>
-      Boolean(entry && isEpochObjectActive(entry.id, calendarYear, solarEra)),
-    )
-    .map((entry) => entry.name[locale]);
-  const prefix = locale === "ru" ? "На орбите" : locale === "zh-CN" ? "当前轨道" : "In orbit";
+  const summary = useMemo(() => {
+    const names = ORBITING_EPOCH_IDS.flatMap((id) => {
+      const entry = getEpochEntry(id);
+      return entry && isEpochObjectActive(id, year, solarEra) ? [entry.name[locale]] : [];
+    });
+    const prefix = locale === "ru" ? "На орбите" : locale === "zh-CN" ? "当前轨道" : "In orbit";
+    return `${prefix} · ${names.join(" · ") || "—"}`;
+  }, [year, solarEra, locale]);
   return (
-    <div data-testid="active-epoch-craft-summary" className="px-2 py-1 text-[11px] leading-snug font-mono-tabular text-ink-muted" aria-live="polite">
-      {prefix} · {craft.length ? craft.join(" · ") : "—"}
+    <div data-testid="active-epoch-craft-summary" className="px-2 py-1 text-[11px] leading-snug font-mono-tabular text-[#c7b99e]" aria-live="polite">
+      {summary}
     </div>
   );
 }

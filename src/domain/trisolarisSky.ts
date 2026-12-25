@@ -158,20 +158,21 @@ export function getCuratedStarDirFromAlphaCen(id: string): [number, number, numb
  * to local Trisolaris horizon coordinates: X = East, Y = Up (Zenith), Z = South (-North).
  * Determinant = +1.0 exact.
  */
+type HorizonBasis = [number, number, number, number, number, number, number, number, number];
 export function icrsToHorizonBasis(
   latDeg: number,
   lstRad: number,
-): [number, number, number, number, number, number, number, number, number] {
+  out: HorizonBasis = [0,0,0,0,0,0,0,0,0],
+): HorizonBasis {
   const phi = latDeg * DEG2RAD;
   const sL = Math.sin(phi);
   const cL = Math.cos(phi);
   const sT = Math.sin(lstRad);
   const cT = Math.cos(lstRad);
-  return [
-    -sT, 0, -cT,
-    cL * cT, sL, -cL * sT,
-    sL * cT, -cL, -sL * sT,
-  ];
+  out[0] = -sT; out[1] = 0; out[2] = -cT;
+  out[3] = cL * cT; out[4] = sL; out[5] = -cL * sT;
+  out[6] = sL * cT; out[7] = -cL; out[8] = -sL * sT;
+  return out;
 }
 
 export function transformIcrsDirToHorizon(
@@ -179,8 +180,8 @@ export function transformIcrsDirToHorizon(
   latDeg: number,
   lstRad: number,
   out: [number, number, number] = [0, 0, 0],
+  m = icrsToHorizonBasis(latDeg, lstRad),
 ): [number, number, number] {
-  const m = icrsToHorizonBasis(latDeg, lstRad);
   const x = dir[0];
   const y = dir[1];
   const z = dir[2];

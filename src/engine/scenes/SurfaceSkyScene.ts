@@ -1,3 +1,4 @@
+import { GLSL_SAFE_MATH, GLSL_NOISE_3D } from "../shaders/common";
 /**
  * Act 03 — Trisolaris Planetary Surface Sky, Multi-Sun Lighting & Giant Pendulum Ziggurat.
  */
@@ -15,6 +16,7 @@ import {
   TRISOLARIS_INITIAL_LST_DEG,
   TRISOLARIS_OBSERVER_LAT_DEG,
 } from "../../domain/trisolarisSky";
+import { SceneLabels } from "../sceneLabels";
 import { UI_STRINGS } from "../../content/uiStrings";
 import { syncSurfaceSkyConsequence } from "../../state/liveConsequence";
 import { getLiveSimFrame } from "../../state/liveSimBridge";
@@ -119,12 +121,24 @@ function terrainHeightAt(x: number, z: number): number {
   return h - 0.14;
 }
 
+// Camera-space slopes keep each limb clear of the 12.2 m apex and portrait frame.
+// Establishing shot only. Blend back to the live observer without altering the integrator.
+export const SYZYGY = [
+  { direction: new THREE.Vector3(0.21, 0.40, -1).normalize(), radius: 0.054, temp: 5790, flux: 1.3 },
+  { direction: new THREE.Vector3(0, 0.33, -1).normalize(), radius: 0.038, temp: 5260, flux: 0.77 },
+  { direction: new THREE.Vector3(-0.21, 0.26, -1).normalize(), radius: 0.025, temp: 3050, flux: 0.38 },
+] as const;
+
+// Local z measured toward the viewer from the pyramid centre.
+export const PENDULUM_APPROACH = [[-15, 7, 1.45], [10, 17, 1.22], [-8, 24, 1.14]] as const;
+
 export class SurfaceSkyScene implements ISceneController {
   readonly actId = "surface-sky" as const;
   readonly group = new THREE.Group();
   readonly camera: CameraPreset = getActCameraPreset("surface-sky");
 
   private readonly fog = new THREE.FogExp2("#bda26c", 0.0092);
+  private landingSeconds = 0;
   private surfaceLocalTime = 0;
   private skyDomeMat: THREE.ShaderMaterial;
   private cloudDomeMat: THREE.ShaderMaterial;
@@ -139,11 +153,19 @@ export class SurfaceSkyScene implements ISceneController {
   private cassiopeiaSolMat: THREE.LineBasicMaterial;
   private solDirIcrs: [number, number, number] = [0, 1, 0];
   private unsubGaia: (() => void) | null = null;
+  private readonly labels = new SceneLabels();
+  private readonly basis = icrsToHorizonBasis(TRISOLARIS_OBSERVER_LAT_DEG, 0);
+  private readonly sunLabels = SYZYGY.map((_, i) => ({
+    id: `sky-sun-${i}`,
+    ru: `${UI_STRINGS.ru.sunWord} ${String.fromCharCode(65+i)}`,
+    en: `${UI_STRINGS.en.sunWord} ${String.fromCharCode(65+i)}`,
+    "zh-CN": `${UI_STRINGS["zh-CN"].sunWord} ${String.fromCharCode(65+i)}`,
+  }));
   private tmpHorizonBasis = new THREE.Matrix4();
   private tmpGalN: [number, number, number] = [0, 1, 0];
   private tmpGalC: [number, number, number] = [0, 0, -1];
   private tmpSolHoriz: [number, number, number] = [0, 1, 0];
-  private pendulumGates: { x: number; y: number; z: number }[] = [];
+  private pendulumGates: { x: number; y: number; z: number; scale: number }[] = [];
   private pendulumWiresInstanced!: THREE.InstancedMesh;
   private pendulumBobsInstanced!: THREE.InstancedMesh;
   private pendulumsInitialized = false;
@@ -154,12 +176,15 @@ export class SurfaceSkyScene implements ISceneController {
   private shadowKeyLight: THREE.DirectionalLight;
   private surfaceHemiLight: THREE.HemisphereLight;
   private surfaceTerrainMat: THREE.MeshPhysicalMaterial;
-  private cachedStarTemps = [0, 0, 0];
-  private cachedStarRgb: [number, number, number][] = [
+  private syzygyStarRgb: [number, number, number][] = SYZYGY.map(({ temp }) => kelvinToLinearRgb(temp));
+  private cachedLiveTemps = [Number.NaN, Number.NaN, Number.NaN];
+  private cachedLiveRgb: [number, number, number][] = [
     [1, 1, 1],
     [1, 1, 1],
     [1, 1, 1],
   ];
+  private cachedDisplayTemps = [Number.NaN, Number.NaN, Number.NaN];
+  private cachedTempSubtexts = ["", "", ""];
   private smoothSkyDirs: THREE.Vector3[] = [
     new THREE.Vector3(0.4, 0.3, -0.85),
     new THREE.Vector3(-0.35, 0.25, -0.9),
@@ -271,7 +296,7 @@ export class SurfaceSkyScene implements ISceneController {
         }
       `,
       uniforms: {
-        uPixelRatio: { value: Math.min(window.devicePixelRatio || 1, 2) },
+        uPixelRatio: { value: Math.min(globalThis.devicePixelRatio || 1, 2) },
         uDaylight: { value: 0.7 },
       },
       transparent: true,
@@ -581,25 +606,12 @@ export class SurfaceSkyScene implements ISceneController {
 
     // Monumental Unobstructed Central Sandstone Pyramid + Flanking Twin-Pillar Pendulum Colonnades
     const monumentGroup = new THREE.Group();
-    const monumentFallback = new THREE.Group();
+    const masonry = new THREE.Group();
     const pyrZ = -25.5;
     const baseGroundY = terrainHeightAt(0, pyrZ);
     monumentGroup.position.set(0, baseGroundY, pyrZ);
-    monumentGroup.add(monumentFallback);
-    void assets
-      .loadNormalizedGLB("./models/trisolaris_citadel.glb", 1, {
-        castShadow: true,
-        receiveShadow: true,
-        preserveScale: true,
-      })
-      .then((citadel) => {
-        if (citadel && !this.disposed) {
-          monumentFallback.visible = false;
-          monumentGroup.add(citadel);
-          ctx.renderer.shadowMap.needsUpdate = true;
-        }
-      });
-
+    monumentGroup.add(masonry);
+    // The legacy baked mesh includes ten fixed gates. Build masonry and rig together.
     const sandstoneMat = new THREE.MeshStandardMaterial({
       color: "#d9b98b",
       map: assets.terrainPBR.map,
@@ -610,7 +622,7 @@ export class SurfaceSkyScene implements ISceneController {
       envMapIntensity: 0.32,
     });
     const monolithMat = new THREE.MeshStandardMaterial({
-      color: "#c09e74",
+      color: "#685b50",
       map: assets.terrainPBR.map,
       normalMap: assets.terrainPBR.normalMap,
       normalScale: new THREE.Vector2(0.85, 0.85),
@@ -619,7 +631,7 @@ export class SurfaceSkyScene implements ISceneController {
       envMapIntensity: 0.35,
     });
     const ironBronzeMat = new THREE.MeshStandardMaterial({
-      color: "#3f3224",
+      color: "#97603b",
       metalness: 0.72,
       roughness: 0.32,
       emissive: "#1a1106",
@@ -627,11 +639,30 @@ export class SurfaceSkyScene implements ISceneController {
       envMapIntensity: 0.55,
     });
 
+    for (const mat of [sandstoneMat, monolithMat, ironBronzeMat]) {
+      mat.onBeforeCompile = (shader) => {
+        const varying = "varying vec3 vStone;\n";
+        shader.vertexShader = varying + shader.vertexShader.replace("#include <begin_vertex>",
+          "#include <begin_vertex>\nvStone = position;");
+        shader.fragmentShader = varying + GLSL_SAFE_MATH + GLSL_NOISE_3D + shader.fragmentShader.replace(
+          "#include <normal_fragment_maps>", `#include <normal_fragment_maps>
+          float pits = noise(vStone * 8.0);
+          float vein = noise(vStone * 1.8 + pits * 0.3);
+          vec2 block = vec2((vStone.x + vStone.z) / 1.7, vStone.y / 0.68);
+          block.x += 0.5 * mod(floor(block.y), 2.0);
+          vec2 edge = abs(fract(block) - 0.5);
+          float seam = smoothstep(0.43, 0.5, max(edge.x, edge.y) + 0.035 * (pits - 0.5));
+          float relief = vein + 0.45 * pits - 0.6 * seam;
+          roughnessFactor = clamp(roughnessFactor + 0.3 * (pits - 0.4), 0.2, 1.0);
+          diffuseColor.rgb *= 0.65 + 0.55 * relief;
+          diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.06,0.21,0.16), metalnessFactor * smoothstep(0.54,0.8,vein));
+          normal = safeNormalize(normal - vec3(dFdx(relief), dFdy(relief), 0.0), normal);`);
+      };
+    }
     const sandParts: THREE.BufferGeometry[] = [];
     const stoneParts: THREE.BufferGeometry[] = [];
     const ironParts: THREE.BufferGeometry[] = [];
     // Persistent terrain features (horizon crags, Rehydration Basin steps, Dehydration Vaults)
-    // remain mounted on monumentGroup even after trisolaris_citadel.glb replaces monumentFallback.
     const envStoneParts: THREE.BufferGeometry[] = [];
     const envIronParts: THREE.BufferGeometry[] = [];
     const tmpObj = new THREE.Object3D();
@@ -758,52 +789,45 @@ export class SurfaceSkyScene implements ISceneController {
       blending: THREE.NormalBlending,
     });
     const wingPosMatrix = new THREE.Matrix4();
-    const wingRotMatrix = new THREE.Matrix4();
 
-    for (const sideSign of [-1, 1] as const) {
-      wingRotMatrix.makeRotationY(0);
-      for (let gIdx = 0; gIdx < 5; gIdx++) {
-        const t = gIdx / 4;
-        const gx = sideSign * THREE.MathUtils.lerp(11.4, 26.2, t);
-        const gz = 5.5;
-        const gy = terrainHeightAt(gx, pyrZ + gz) - baseGroundY;
+    for (const [gx, gz, scale] of PENDULUM_APPROACH) {
+      const gy = terrainHeightAt(gx, pyrZ + gz) - baseGroundY;
 
-        const pushGatePart = (dst: THREE.BufferGeometry[], geo: THREE.BufferGeometry, lx: number, ly: number, lz: number) => {
-          const nonIdx = geo.index ? geo.toNonIndexed() : geo.clone();
-          tmpObj.position.set(lx, ly, lz);
-          tmpObj.rotation.set(0, 0, 0);
-          tmpObj.scale.set(1, 1, 1);
-          tmpObj.updateMatrix();
-          wingPosMatrix.makeTranslation(gx, gy, gz);
-          nonIdx.applyMatrix4(tmpObj.matrix).applyMatrix4(wingRotMatrix).applyMatrix4(wingPosMatrix);
-          dst.push(nonIdx);
-        };
+      const pushGatePart = (dst: THREE.BufferGeometry[], geo: THREE.BufferGeometry, lx: number, ly: number, lz: number) => {
+        const nonIdx = geo.index ? geo.toNonIndexed() : geo.clone();
+        tmpObj.position.set(lx * scale, ly * scale, lz * scale);
+        tmpObj.rotation.set(0, 0, 0);
+        tmpObj.scale.setScalar(scale);
+        tmpObj.updateMatrix();
+        wingPosMatrix.makeTranslation(gx, gy, gz);
+        nonIdx.applyMatrix4(tmpObj.matrix).applyMatrix4(wingPosMatrix);
+        dst.push(nonIdx);
+      };
 
-        pushGatePart(stoneParts, plinthPadGeo, 0, -0.10, 0);
-        for (const pxSign of [-1, 1] as const) {
-          const px = pxSign * 0.96;
-          pushGatePart(stoneParts, blk0Geo, px, 0.52, 0);
-          pushGatePart(sandParts, blk1Geo, px, 1.72, 0);
-          pushGatePart((gIdx + pxSign) % 2 === 0 ? stoneParts : sandParts, blk2Geo, px, 2.91, 0);
-          pushGatePart((gIdx + pxSign) % 2 === 0 ? sandParts : stoneParts, blk3Geo, px, 4.06, 0);
-          pushGatePart(ironParts, mountGeo, px - pxSign * 0.28, 4.15, 0);
-          pushGatePart(ironParts, pulleyGeo, px - pxSign * 0.30, 1.65, 0.16);
-          pushGatePart(ironParts, pulleyGeo, px - pxSign * 0.30, 1.65, -0.16);
-        }
-        pushGatePart(ironParts, crossbarGeo, 0, 4.15, 0);
-
-        this.pendulumGates.push({ x: gx, y: gy + 4.15, z: gz });
-
-        const dustPuff = new THREE.Sprite(dustPuffMat.clone());
-        dustPuff.position.set(gx, gy + 0.62, gz);
-        dustPuff.scale.set(1.85, 0.95, 1);
-        this.pendulumDustSprites.push(dustPuff);
-        monumentGroup.add(dustPuff);
+      pushGatePart(stoneParts, plinthPadGeo, 0, -0.10, 0);
+      for (const pxSign of [-1, 1] as const) {
+        const px = pxSign * 0.96;
+        pushGatePart(stoneParts, blk0Geo, px, 0.52, 0);
+        pushGatePart(stoneParts, blk1Geo, px, 1.72, 0);
+        pushGatePart(stoneParts, blk2Geo, px, 2.91, 0);
+        pushGatePart(stoneParts, blk3Geo, px, 4.06, 0);
+        pushGatePart(ironParts, mountGeo, px - pxSign * 0.28, 4.15, 0);
+        pushGatePart(ironParts, pulleyGeo, px - pxSign * 0.30, 1.65, 0.16);
+        pushGatePart(ironParts, pulleyGeo, px - pxSign * 0.30, 1.65, -0.16);
       }
+      pushGatePart(ironParts, crossbarGeo, 0, 4.15, 0);
+
+      this.pendulumGates.push({ x: gx, y: gy + 4.15 * scale, z: gz, scale });
+
+      const dustPuff = new THREE.Sprite(dustPuffMat.clone());
+      dustPuff.position.set(gx, gy + 0.62, gz);
+      dustPuff.scale.set(1.85, 0.95, 1);
+      this.pendulumDustSprites.push(dustPuff);
+      monumentGroup.add(dustPuff);
     }
     dustPuffMat.dispose();
 
-    // Batch all 20 pendulum wires + 10 bobs into 2 InstancedMeshes (30 -> 2 draw calls, -10 shadow draws)
+    // Batch the cables and bobs separately.
     this.pendulumWiresInstanced = new THREE.InstancedMesh(wireGeo, ironBronzeMat, this.pendulumGates.length * 2);
     this.pendulumWiresInstanced.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
     this.pendulumWiresInstanced.frustumCulled = false;
@@ -827,7 +851,7 @@ export class SurfaceSkyScene implements ISceneController {
       const m = new THREE.Mesh(mergedSand, sandstoneMat);
       m.castShadow = true;
       m.receiveShadow = true;
-      monumentFallback.add(m);
+      masonry.add(m);
     }
     const mergedStone = mergeGeometries(stoneParts, false);
     for (const g of stoneParts) g.dispose();
@@ -835,7 +859,7 @@ export class SurfaceSkyScene implements ISceneController {
       const m = new THREE.Mesh(mergedStone, monolithMat);
       m.castShadow = true;
       m.receiveShadow = true;
-      monumentFallback.add(m);
+      masonry.add(m);
     }
     const mergedIron = mergeGeometries(ironParts, false);
     for (const g of ironParts) g.dispose();
@@ -843,7 +867,7 @@ export class SurfaceSkyScene implements ISceneController {
       const m = new THREE.Mesh(mergedIron, ironBronzeMat);
       m.castShadow = true;
       m.receiveShadow = true;
-      monumentFallback.add(m);
+      masonry.add(m);
     }
 
     const mergedEnvStone = mergeGeometries(envStoneParts, false);
@@ -874,7 +898,7 @@ export class SurfaceSkyScene implements ISceneController {
     this.desertFillLight.target.position.set(0, 0, pyrZ - 4.0);
     this.group.add(this.desertFillLight, this.desertFillLight.target);
 
-    const temps = [5850, 4300, 7900];
+    const temps = SYZYGY.map((star) => star.temp);
     const shadowSize = ctx.isSoftwareRenderer ? 1024 : 2048;
 
     this.shadowKeyLight = new THREE.DirectionalLight("#ffffff", 0);
@@ -895,11 +919,17 @@ export class SurfaceSkyScene implements ISceneController {
     this.group.add(this.shadowKeyLight, this.shadowKeyLight.target);
 
     for (let i = 0; i < 3; i++) {
-      const [lr, lg, lb] = kelvinToLinearRgb(temps[i]);
-      this.cachedStarTemps[i] = temps[i];
-      this.cachedStarRgb[i] = [lr, lg, lb];
+      const [lr, lg, lb] = this.syzygyStarRgb[i];
+      this.cachedLiveTemps[i] = temps[i];
+      this.cachedLiveRgb[i][0] = lr;
+      this.cachedLiveRgb[i][1] = lg;
+      this.cachedLiveRgb[i][2] = lb;
       const dLight = new THREE.DirectionalLight(new THREE.Color(lr, lg, lb), 1.4);
-      dLight.castShadow = false;
+      dLight.castShadow = i > 0;
+      if (dLight.castShadow) {
+        dLight.shadow.copy(sk.shadow);
+        dLight.shadow.mapSize.set(512, 512);
+      }
       dLight.target.position.set(0, 0, pyrZ * 0.65);
       this.group.add(dLight, dLight.target);
       this.surfaceSunLights.push(dLight);
@@ -976,6 +1006,7 @@ export class SurfaceSkyScene implements ISceneController {
   }
 
     onEnter(ctx: EngineContext, _state: ObservatoryState): void {
+      this.landingSeconds = 0;
       this.surfaceYawInitialized = false;
       this.lastSkyRotations = Number.NaN;
       this.lastShadowI = -1;
@@ -985,6 +1016,10 @@ export class SurfaceSkyScene implements ISceneController {
 
     onExit(ctx: EngineContext): void {
       ctx.renderer.shadowMap.autoUpdate = true;
+      for (const light of this.surfaceSunLights) {
+        light.shadow.map?.dispose();
+        light.shadow.map = null;
+      }
       if (this.shadowKeyLight.shadow.map) {
         this.shadowKeyLight.shadow.map.dispose();
         this.shadowKeyLight.shadow.map = null;
@@ -1000,6 +1035,8 @@ export class SurfaceSkyScene implements ISceneController {
   ): void {
     const stepDt = state.triplePlaying ? dt * state.tripleSpeed : 0;
     this.surfaceLocalTime += stepDt;
+    const opening = 1 - THREE.MathUtils.smoothstep(this.landingSeconds, 6, 12);
+    if (state.triplePlaying) this.landingSeconds += dt;
     const sim = getLiveSimFrame(state.sim);
     const sky = sim.sky;
     const tempNorm = Math.max(0, Math.min(1, (sky.equilibriumTempK - 165) / 210));
@@ -1068,7 +1105,6 @@ export class SurfaceSkyScene implements ISceneController {
     let dominantSunIdx = 0;
     let dominantWeight = -1;
     const dirAlpha = 1 - Math.exp(-dt * 9.0);
-    const ui = UI_STRINGS[state.locale];
 
     for (let i = 0; i < 3; i++) {
       const s = sky.stars[i];
@@ -1085,16 +1121,22 @@ export class SurfaceSkyScene implements ISceneController {
         )
         .normalize();
       this.smoothSkyDirs[i].lerp(this.tmpDir, dirAlpha).normalize();
-      const dir = this.smoothSkyDirs[i];
-
-      dirs[i].copy(dir);
-      if (this.cachedStarTemps[i] !== s.tempK) {
-        this.cachedStarTemps[i] = s.tempK;
-        this.cachedStarRgb[i] = kelvinToLinearRgb(s.tempK);
+      const shot = SYZYGY[i];
+      const dir = dirs[i].copy(this.smoothSkyDirs[i]).lerp(shot.direction, opening).normalize();
+      if (this.cachedLiveTemps[i] !== s.tempK) {
+        this.cachedLiveTemps[i] = s.tempK;
+        const liveRgb = kelvinToLinearRgb(s.tempK);
+        this.cachedLiveRgb[i][0] = liveRgb[0];
+        this.cachedLiveRgb[i][1] = liveRgb[1];
+        this.cachedLiveRgb[i][2] = liveRgb[2];
       }
-      const [lr, lg, lb] = this.cachedStarRgb[i];
+      const liveRgb = this.cachedLiveRgb[i];
+      const syzRgb = this.syzygyStarRgb[i];
+      const lr = THREE.MathUtils.lerp(liveRgb[0], syzRgb[0], opening);
+      const lg = THREE.MathUtils.lerp(liveRgb[1], syzRgb[1], opening);
+      const lb = THREE.MathUtils.lerp(liveRgb[2], syzRgb[2], opening);
       cols[i].setRGB(lr, lg, lb);
-      fluxes[i] = s.flux;
+      fluxes[i] = THREE.MathUtils.lerp(s.flux, shot.flux, opening);
 
       // Logarithmic angular radius mapping across [0.06° .. 14°] so close suns tower realistically
       const clampedDeg = THREE.MathUtils.clamp(
@@ -1102,22 +1144,15 @@ export class SurfaceSkyScene implements ISceneController {
         0.06,
         14.0,
       );
-      angRads[i] = THREE.MathUtils.degToRad(clampedDeg);
+      angRads[i] = THREE.MathUtils.lerp(THREE.MathUtils.degToRad(clampedDeg), shot.radius, opening);
 
       const elev = Math.max(0, dir.y);
-      const w = elev * Math.min(2.2, s.flux + 0.15);
+      const w = elev * Math.min(2.2, fluxes[i] + 0.15);
       daylightAccum += w;
       if (w > dominantWeight) {
         dominantWeight = w;
         dominantSunIdx = i;
       }
-
-      // Beer-Lambert atmospheric extinction warms only low-horizon suns naturally
-      const airMass = 1 / (Math.max(0.018, dir.y) + 0.09);
-      const excessAir = Math.max(0, airMass - 1.0);
-      const extR = Math.exp(-(0.023 + 0.016) * excessAir);
-      const extG = Math.exp(-(0.053 + 0.018) * excessAir);
-      const extB = Math.exp(-(0.13 + 0.023) * excessAir);
 
       if (dLight) {
         const target = dLight.target.position;
@@ -1126,10 +1161,10 @@ export class SurfaceSkyScene implements ISceneController {
           Math.max(0.2, target.y + dir.y * 45),
           target.z + dir.z * 45,
         );
-        dLight.color.setRGB(lr * (0.35 + 0.65 * extR), lg * (0.35 + 0.65 * extG), lb * (0.35 + 0.65 * extB));
+        dLight.color.setRGB(lr, lg, lb);
         dLight.intensity =
           dir.y > 0.005
-            ? THREE.MathUtils.clamp(0.75 + Math.sqrt(s.flux) * 1.95, 0.55, 3.4) *
+            ? THREE.MathUtils.clamp(0.75 + Math.sqrt(fluxes[i]) * 1.95, 0.55, 3.4) *
               THREE.MathUtils.smoothstep(dir.y, 0.0, 0.22)
             : 0;
       }
@@ -1140,16 +1175,13 @@ export class SurfaceSkyScene implements ISceneController {
         this.tmpPos.set(dir.x * domeR, dir.y * domeR, dir.z * domeR);
         this.tmpPos.y += Math.max(discR * 2.35, 9.5);
         const scr = ctx.projectToScreen(this.tmpPos);
-        const sunLetter = String.fromCharCode(65 + i);
-        labelsOut.push({
-          id: `sky-sun-${i}`,
-          text: `${ui.sunWord} ${sunLetter}`,
-          subtext: `${s.tempK} K`,
-          x: scr.x,
-          y: scr.y,
-          visible: scr.visible,
-          accent: i === 0,
-        });
+        const label = this.sunLabels[i];
+        const displayTemp = Math.round(THREE.MathUtils.lerp(s.tempK, SYZYGY[i].temp, opening));
+        if (displayTemp !== this.cachedDisplayTemps[i]) {
+          this.cachedDisplayTemps[i] = displayTemp;
+          this.cachedTempSubtexts[i] = `${displayTemp} K`;
+        }
+        labelsOut.push(this.labels.project(label.id, label[state.locale], scr, i === 0, this.cachedTempSubtexts[i]));
       }
     }
 
@@ -1157,7 +1189,7 @@ export class SurfaceSkyScene implements ISceneController {
     // to eliminate shader-recompilation flicker and avoid double-lighting.
     const domLight = this.surfaceSunLights[dominantSunIdx];
     if (domLight) {
-      const domDir = this.smoothSkyDirs[dominantSunIdx];
+      const domDir = dirs[dominantSunIdx];
       const target = this.shadowKeyLight.target.position;
       this.shadowKeyLight.position.set(
         target.x + domDir.x * 45,
@@ -1197,7 +1229,7 @@ export class SurfaceSkyScene implements ISceneController {
     const lstRad =
       THREE.MathUtils.degToRad(TRISOLARIS_INITIAL_LST_DEG) +
       sky.elapsedRotations * Math.PI * 2;
-    const m = icrsToHorizonBasis(TRISOLARIS_OBSERVER_LAT_DEG, lstRad);
+    const m = icrsToHorizonBasis(TRISOLARIS_OBSERVER_LAT_DEG, lstRad, this.basis);
     this.tmpHorizonBasis.set(
       m[0], m[1], m[2], 0,
       m[3], m[4], m[5], 0,
@@ -1205,9 +1237,9 @@ export class SurfaceSkyScene implements ISceneController {
       0, 0, 0, 1,
     );
     this.celestialDomeGroup.quaternion.setFromRotationMatrix(this.tmpHorizonBasis);
-    transformIcrsDirToHorizon(GALACTIC_NORTH_POLE_ICRS, TRISOLARIS_OBSERVER_LAT_DEG, lstRad, this.tmpGalN);
-    transformIcrsDirToHorizon(GALACTIC_CENTER_ICRS, TRISOLARIS_OBSERVER_LAT_DEG, lstRad, this.tmpGalC);
-    transformIcrsDirToHorizon(this.solDirIcrs, TRISOLARIS_OBSERVER_LAT_DEG, lstRad, this.tmpSolHoriz);
+    transformIcrsDirToHorizon(GALACTIC_NORTH_POLE_ICRS, TRISOLARIS_OBSERVER_LAT_DEG, lstRad, this.tmpGalN, m);
+    transformIcrsDirToHorizon(GALACTIC_CENTER_ICRS, TRISOLARIS_OBSERVER_LAT_DEG, lstRad, this.tmpGalC, m);
+    transformIcrsDirToHorizon(this.solDirIcrs, TRISOLARIS_OBSERVER_LAT_DEG, lstRad, this.tmpSolHoriz, m);
     (this.skyDomeMat.uniforms.uGalacticNorth.value as THREE.Vector3).set(...this.tmpGalN);
     (this.skyDomeMat.uniforms.uGalacticCenter.value as THREE.Vector3).set(...this.tmpGalC);
     this.trisolarisStarsMat.uniforms.uDaylight.value = daylight;
@@ -1222,15 +1254,8 @@ export class SurfaceSkyScene implements ISceneController {
         this.tmpSolHoriz[2] * 134,
       );
       const solScr = ctx.projectToScreen(this.tmpPos);
-      labelsOut.push({
-        id: "sky-sol-cassiopeia",
-        text: UI_STRINGS[state.locale].sceneLabels.solInCassiopeia,
-        subtext: "m = +0.45",
-        x: solScr.x,
-        y: solScr.y,
-        visible: solScr.visible,
-        accent: true,
-      });
+      labelsOut.push(this.labels.project("sky-sol-cassiopeia",
+        UI_STRINGS[state.locale].sceneLabels.solInCassiopeia, solScr, true, "m = +0.45"));
     }
 
     this.skyDomeMat.uniforms.uTime.value = sTime;
@@ -1253,7 +1278,7 @@ export class SurfaceSkyScene implements ISceneController {
         ctx.aimCameraAtDirection(lookAtPyr, 44, alleyPos);
       } else {
         const sunIdx = state.surfaceAimTarget === "sun-0" ? 0 : state.surfaceAimTarget === "sun-1" ? 1 : 2;
-        const targetDir = this.smoothSkyDirs[sunIdx];
+        const targetDir = dirs[sunIdx];
         if (targetDir) {
           this.tmpPos.copy(targetDir);
           if (this.tmpPos.y < 0.04) {
@@ -1273,7 +1298,7 @@ export class SurfaceSkyScene implements ISceneController {
     } else {
       this.fog.color.copy(this.tmpColB).lerp(this.tmpColC, (tempNorm - 0.5) * 2);
     }
-    this.fog.color.multiplyScalar(0.18 + 0.82 * daylight);
+    this.fog.color.lerp(this.tmpColA.setHex(0xe88a54), opening).multiplyScalar(0.18 + 0.82 * daylight);
     // Warm desert sand light with cool slate shadow bounce for cinematic chiaroscuro on the Pyramid.
     const pyramidRimContrast = 0.86 + daylight * 0.44;
     this.surfaceHemiLight.intensity = 0.34 + 0.36 * daylight;
@@ -1283,9 +1308,9 @@ export class SurfaceSkyScene implements ISceneController {
     this.surfaceTerrainMat.specularIntensity = 0.24 + 0.12 * pyramidRimContrast;
     // Sun A crown and crisp Sun B disc are carried by the shader, while this warm key gives the stepped sandstone and pendulums a readable rim.
 
-    this.tmpColA.set("#d8b67a");
-    this.tmpColB.set("#eed096");
-    this.tmpColC.set("#e6bc78");
+    this.tmpColA.setHex(0xd8b67a);
+    this.tmpColB.setHex(0xeed096);
+    this.tmpColC.setHex(0xe6bc78);
     this.surfaceTerrainMat.color.copy(
       tempNorm < 0.5
         ? this.tmpColA.lerp(this.tmpColB, tempNorm * 2)
@@ -1307,7 +1332,7 @@ export class SurfaceSkyScene implements ISceneController {
     this.dustMoteMat.uniforms.uStrength.value = 0.10 + 0.18 * daylight;
     (this.dustMoteMat.uniforms.uColor.value as THREE.Color)
       .copy(domColor)
-      .lerp(this.tmpColC.set("#e2b878"), 0.62);
+      .lerp(this.tmpColC.setHex(0xe2b878), 0.62);
 
     // Dual-cable heavy iron pendulums swing cleanly perpendicular to the crossbar around local X,
     // batched into 2 InstancedMeshes (wires + bobs) with amplitude driven by multi-sun tidal flux.
@@ -1324,25 +1349,25 @@ export class SurfaceSkyScene implements ISceneController {
 
         // Two suspension cables (left/right at +/-0.11 X, center -1.575 along hanging vector)
         dummy.rotation.set(swing, 0, 0);
-        dummy.scale.set(1, 1, 1);
-        const wireY = g.y - 1.575 * cosS;
-        const wireZ = g.z - 1.575 * sinS;
-        dummy.position.set(g.x - 0.11, wireY, wireZ);
+        dummy.scale.setScalar(g.scale);
+        const wireY = g.y - 1.575 * g.scale * cosS;
+        const wireZ = g.z - 1.575 * g.scale * sinS;
+        dummy.position.set(g.x - 0.11 * g.scale, wireY, wireZ);
         dummy.updateMatrix();
         this.pendulumWiresInstanced.setMatrixAt(i * 2, dummy.matrix);
-        dummy.position.set(g.x + 0.11, wireY, wireZ);
+        dummy.position.set(g.x + 0.11 * g.scale, wireY, wireZ);
         dummy.updateMatrix();
         this.pendulumWiresInstanced.setMatrixAt(i * 2 + 1, dummy.matrix);
 
         // Heavy bronze bob at -3.15 along hanging vector
-        dummy.position.set(g.x, g.y - 3.15 * cosS, g.z - 3.15 * sinS);
+        dummy.position.set(g.x, g.y - 3.15 * g.scale * cosS, g.z - 3.15 * g.scale * sinS);
         dummy.updateMatrix();
         this.pendulumBobsInstanced.setMatrixAt(i, dummy.matrix);
 
         const dust = this.pendulumDustSprites[i];
         if (dust) {
           const centerLift = 1.0 - Math.min(1.0, Math.abs(swing) / Math.max(0.1, tidalAmp));
-          dust.position.set(g.x, g.y - 4.15 + 0.42 + centerLift * 0.18, g.z + sinS * 0.28);
+          dust.position.set(g.x + 0.6 * centerLift, g.y - 4.15 * g.scale + 0.42 + centerLift * 0.18, g.z + sinS * 0.28);
           dust.scale.set(1.15 + centerLift * 1.05, 0.50 + centerLift * 0.40, 1);
           (dust.material as THREE.SpriteMaterial).opacity = 0.20 * centerLift;
         }
@@ -1354,7 +1379,7 @@ export class SurfaceSkyScene implements ISceneController {
     let visibleSunCount = 0;
     for (let i = 0; i < sky.stars.length; i++) {
       const s = sky.stars[i];
-      if (s && s.altitudeDeg + this.surfaceAltOffsetDeg > 0) {
+      if (s && dirs[i].y > 0) {
         visibleSunCount++;
       }
     }
@@ -1431,6 +1456,7 @@ export class SurfaceSkyScene implements ISceneController {
       this.shadowKeyLight.shadow.map.dispose();
       this.shadowKeyLight.shadow.map = null;
     }
+    for (const light of this.surfaceSunLights) light.shadow.dispose();
     ctx.disposeTree(this.group);
   }
 }

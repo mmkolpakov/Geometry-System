@@ -151,6 +151,9 @@ export function triggerActPhenomenon(
       playPulse(options, "radio");
       break;
     case "photoid-time": {
+      // A passive timer must neither clobber a deep link nor rewind a running strike.
+      const passive = !options.allowCameraMove && !options.replay;
+      if (passive && hasExplicitDeepLinkOverride(actId)) return;
       const st = useObservatoryStore.getState();
       const impact = computePhotoidImpactFromExponent(
         st.photoidMassExp,
@@ -168,7 +171,7 @@ export function triggerActPhenomenon(
               }),
         });
       }
-      requestPhotoidReplay();
+      if (!passive) requestPhotoidReplay();
       playPulse(options, "chirp");
       break;
     }

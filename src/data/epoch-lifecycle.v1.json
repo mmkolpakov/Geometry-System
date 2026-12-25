@@ -91,8 +91,8 @@
       "historicalOrbital": {
         "inclinationDeg": 63.4,
         "raanDeg": 135,
-        "meanMotionRevPerDay": 2.0,
-        "eccentricity": 0.722,
+        "meanMotionRevPerDay": 2.03,
+        "eccentricity": 0.7393,
         "modelKind": "molniya",
         "perigeeKm": 497,
         "apogeeKm": 39380,

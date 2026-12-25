@@ -162,7 +162,7 @@ export const SURFACE_SKY_VERTEX = /* glsl */ `
   varying vec3 vDir;
   ${GLSL_SAFE_MATH}
   void main() {
-    vDir = safeNormalize(position, vec3(0.0, 1.0, 0.0));
+    vDir = safeNormalize((modelMatrix * vec4(position, 1.0)).xyz - cameraPosition, vec3(0.0, 1.0, 0.0));
     gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
   }
 `;
@@ -239,7 +239,7 @@ export const SURFACE_SKY_FRAGMENT = /* glsl */ `
 
     // Physical Rayleigh cobalt-cerulean zenith held across temperate eras; shifts to dusty terracotta-ochre only in scorching Chaotic heat
     vec3 temperateZenith = vec3(0.035, 0.105, 0.30) * mix(vec3(1.0), starTint, 0.36);
-    vec3 scorchingZenith = vec3(0.32, 0.24, 0.14);
+    vec3 scorchingZenith = vec3(0.105, 0.065, 0.23);
     vec3 dayZenith = mix(temperateZenith, scorchingZenith, smoothstep(0.55, 0.92, uTempNorm));
     vec3 dayHorizon = mix(
       vec3(0.72, 0.46, 0.30) * mix(vec3(1.0), starTint, 0.42),
@@ -253,7 +253,7 @@ export const SURFACE_SKY_FRAGMENT = /* glsl */ `
     vec3 zenith = mix(nightZenith, dayZenith, lightFloor);
     vec3 horizon = mix(nightHorizon, dayHorizon, lightFloor);
     float rScatter = clamp(1.0 - dot(viewTransR, vec3(0.2, 0.3, 0.5)), 0.0, 1.0);
-    vec3 sky = mix(zenith, horizon, safePow(rScatter, 0.80)) * mix(vec3(1.0), viewTransO, lightFloor * 0.58);
+    vec3 sky = mix(zenith, horizon, safePow(rScatter, 1.55)) * mix(vec3(1.0), viewTransO, lightFloor * 0.58);
     float chiaroscuro = smoothstep(0.18, 0.78, elev);
     sky *= mix(
       vec3(1.0),
@@ -291,9 +291,9 @@ export const SURFACE_SKY_FRAGMENT = /* glsl */ `
       float mieGlow = hgWide * (0.48 + 0.18 * dustLoad) + hgCore * (0.14 + 0.06 * dustLoad);
       vec3 dustGold = mix(horizon, transmittedSun * vec3(1.42, 1.12, 0.58), 0.74);
       float horizonPerspective = horizonBand * (0.58 + 0.42 * safePow(posCos, 1.55));
-      sky += dustGold * horizonPerspective * twilight * (0.42 + 0.58 * lowSun) * weight;
-      sky += multiScatter * (1.25 + 2.40 * horizonBand) * twilight * weight;
-      sky += transmittedSun * vec3(1.24, 1.08, 0.76) * (mieGlow + 0.068 * rayPhase * (1.0 - viewTransM.b)) * aboveHor * weight;
+      sky += vec3(1.0,0.54,0.29) * dustGold * 0.46 * horizonPerspective * twilight * (0.42 + 0.58 * lowSun) * weight;
+      sky += multiScatter * (0.35 + 0.95 * horizonBand) * twilight * weight;
+      sky += transmittedSun * vec3(1.24, 1.08, 0.76) * (0.29 * mieGlow + 0.068 * rayPhase * (1.0 - viewTransM.b)) * aboveHor * weight;
 
       // Exact analytical circular solar disc directly in sky dome (monumental golden-white core framing the Pyramid)
       float angR = clamp(uStarAngRad[i], 0.00105, 0.245);
@@ -304,9 +304,10 @@ export const SURFACE_SKY_FRAGMENT = /* glsl */ `
         float rNorm = clamp(theta / angR, 0.0, 1.0);
         float mu = sqrt(max(0.0, 1.0 - rNorm * rNorm));
         float limb = 1.0 - 0.36 * (1.0 - mu) - 0.18 * (1.0 - mu) * (1.0 - mu);
-        vec3 discTint = mix(transmittedSun * vec3(1.30, 1.12, 0.78), transmittedSun, 0.35);
-        float discClarity = i == 1 ? 1.18 : 1.0;
-        vec3 discCol = min(mix(discTint * 2.15, vec3(2.46, 2.30, 1.88), 0.48 * mu * mu) * limb * discClarity, vec3(2.90, 2.72, 2.22));
+        // Spectral extinction is strongest along the lowest, dustiest sightline.
+        vec3 dustFilter = exp(-vec3(0.0, 0.24, 0.57) * float(i) * dustLoad);
+        vec3 discTint = mix(uStarColors[i], transmittedSun, 0.42) * dustFilter;
+        vec3 discCol = discTint * (3.2 + 2.2 * mu * mu) * limb;
         sky = mix(sky, discCol, discMask * aboveHor);
       }
       // Two-lobe forward-scattering desert-dust Mie aureole: tight solar crown + broad backlit golden haze behind the Pyramid
@@ -316,7 +317,7 @@ export const SURFACE_SKY_FRAGMENT = /* glsl */ `
       vec3 aureole = mix(transmittedSun * vec3(1.36, 1.22, 0.88), vec3(1.94, 1.66, 1.12), 0.48 * lowSun);
       // Sun A crown breaks over the Great Pyramid apex with a tighter golden-white edge.
       float crownBoost = i == 0 ? 1.34 : 1.0;
-      sky += aureole * (kCorona * (1.28 + 0.38 * dustLoad) + kBroad * 0.54) * clamp(weight, 0.42, 1.50) * crownBoost;
+      sky += aureole * (1.0 - discMask) * 0.38 * (kCorona * (1.28 + 0.38 * dustLoad) + kBroad * 0.54) * clamp(weight, 0.42, 1.50) * crownBoost;
     }
 
     // Anti-solar Belt of Venus

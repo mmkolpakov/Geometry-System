@@ -980,7 +980,7 @@ export const useObservatoryStore = create<ObservatoryState>((set, get) => ({
   photoidSpeedNines: PHOTOID_CANONICAL_STRIKE.speedNines,
   dilationSpeedNines: 8,
   dilationRsRatio: 0.35,
-  photoidFocus: "system",
+  photoidFocus: urlInit.photoidMode === "dilation" ? "gargantua" : "system",
   photoidFocusCounter: 0,
   photoidReplayCounter: 0,
 

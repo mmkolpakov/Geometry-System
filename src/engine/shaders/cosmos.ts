@@ -257,7 +257,12 @@ export const WORMHOLE_PORTAL_FRAGMENT = /* glsl */ `
       vec3(1.38, 0.98, 0.42),
       uRecollapse
     );
-    col += ringTint * (einstein * 0.30 + arcMask * 0.18 + eCaustic * 0.34 * innerDoppler);
+    float filament = noise(lensedDir * 6.0 + uTime * 0.018);
+    vec3 caustic = mix(vec3(0.05,0.56,0.85),ringTint, smoothstep(-0.65,0.75,lensRadial.y));
+    float throat = 1.0 - smoothstep(0.80,1.0,doorR);
+    vec3 cmb = mix(vec3(0.08,0.018,0.009),vec3(0.012,0.046,0.14),filament);
+    col = (col * 2.4 + cmb * (0.34 + redshift)) * throat;
+    col += caustic * (arcMask * filament + eCaustic * innerDoppler * filament * filament);
 
     // Opaque deep-space portal opening inside the solid obsidian frame (no 2D sticker fade at oblique angles!)
     float edgeMask = 1.0 - smoothstep(0.96, 1.02, max(abs(vLocalXY.x / 0.182), abs(vLocalXY.y / 0.287)));
@@ -1346,7 +1351,9 @@ export const PHOTOID_DEBRIS_FRAGMENT = /* glsl */ `
     // Optically-thin limb-brightened supernova shell (ndv=1 at disc center, peaks near ndv≈0.17, ~6.2x center) with smooth outer silhouette feather
     float limbBright = safePow(clamp(1.0 - ndv * 0.72, 0.0, 1.0), 1.6);
     float outerFeather = smoothstep(0.0, 0.18, ndv);
-    float shell = limbBright * outerFeather;
+    // Projected chord through a finite shell of fractional thickness 8%.
+    float chord = ndv - sqrt(max(0.0, ndv*ndv - (1.0-0.92*0.92)));
+    float shell = (limbBright + 2.4 * chord) * outerFeather;
     float alpha = clamp((filament * filament * 0.62 + fineWisp * 0.30) * shell * uOpacity, 0.0, 0.85);
     vec3 hotCol = mix(vec3(0.85, 0.24, 0.05), vec3(1.85, 1.25, 0.52), filament)
       + vec3(0.45, 0.72, 1.20) * fineWisp * 0.32;
@@ -1397,5 +1404,75 @@ export const POLYTOPE_STRUT_4D_FRAGMENT = /* glsl */ `
     float pulse = 0.85 + 0.15 * sin(uTime * 1.4);
     vec3 col = vInstColor * (1.25 * core + 1.85 * fresnel) * pulse;
     gl_FragColor = vec4(col, clamp(0.45 + 0.48 * core + 0.35 * fresnel, 0.0, 0.96));
+  }
+`;
+
+export const SCORCHED_WORLD_VERTEX = /* glsl */ `
+  varying vec3 vRock, vNormalWorld, vEye, vLight;
+  void main() {
+    vec4 world = modelMatrix * vec4(position,1.0);
+    vRock = normal;
+    vNormalWorld = mat3(modelMatrix) * normal;
+    vEye = cameraPosition - world.xyz;
+    vLight = -world.xyz;
+    gl_Position = projectionMatrix * viewMatrix * world;
+  }
+`;
+
+export const SCORCHED_WORLD_FRAGMENT = /* glsl */ `
+  ${GLSL_SAFE_MATH}
+  ${GLSL_FBM_3D}
+  varying vec3 vRock, vNormalWorld, vEye, vLight;
+  uniform float uScorch;
+  void main() {
+    vec3 up = vec3(0.,1.,0.);
+    vec3 p = safeNormalize(vRock, up);
+    vec3 n = safeNormalize(vNormalWorld, up);
+    vec3 l = safeNormalize(vLight, up);
+    float day = max(dot(n,l),0.0);
+    float limb = safePow(1.0-abs(dot(n,safeNormalize(vEye,up))), 3.0);
+    float plate = fbm(p*3.8);
+    float basalt = noise(p*31.0);
+    float fault = abs(plate - 0.5 + 0.05*(basalt-0.5));
+    float lava = 1.0-smoothstep(0.003,0.026,fault);
+    float relief = 0.0;
+    for(int i=0; i<12; ++i){
+      float k = float(i);
+      float y = (k+0.5)/6.0-1.0;
+      float a = k*2.399963;
+      vec3 center = vec3(cos(a),0.,sin(a))*sqrt(max(0.,1.-y*y)) + up*y;
+      float r = length(p-center)/(0.09+0.14*hash(center));
+      relief += smoothstep(0.62,0.94,r) - smoothstep(1.,1.32,r) - 0.65*(1.-smoothstep(0.45,0.88,r));
+    }
+    vec3 crust = mix(vec3(0.048,0.022,0.018),vec3(0.97,0.51,0.22),smoothstep(0.28,0.74,plate));
+    vec3 c = crust*(0.065+day*2.6)*(0.64+0.58*basalt+0.56*relief);
+    c += vec3(1.,0.12,0.008)*(lava*(0.52+uScorch)+uScorch*plate);
+    c += vec3(3.,0.72,0.08)*limb*smoothstep(-0.4,0.22,dot(n,l));
+    gl_FragColor = vec4(c,1.);
+  }
+`;
+
+export const PHOTOID_LENS_VERTEX = /* glsl */ `
+  varying vec2 vOffset;
+  varying float vBeam;
+  ${GLSL_SAFE_MATH}
+  void main(){
+    vec4 eye = modelViewMatrix * vec4(0.,0.,0.,1.);
+    float mu = dot(safeNormalize(-eye.xyz,vec3(0.,0.,1.)),mat3(modelViewMatrix)[0]);
+    vBeam = 0.5 + safePow(0.48/max(0.48,1.-0.52*mu),3.);
+    vOffset = uv*2.-1.;
+    eye.xy += position.xy;
+    gl_Position = projectionMatrix * eye;
+  }
+`;
+export const PHOTOID_LENS_FRAGMENT = /* glsl */ `
+  varying vec2 vOffset;
+  varying float vBeam;
+  void main(){
+    float b = max(length(vOffset),0.001);
+    vec2 source = vOffset * (1. - 0.16/(b*b));
+    float arc = exp(-18.*length(source-vec2(-0.06,0.04)));
+    float glow = exp(-6.*b) + arc;
+    gl_FragColor = vec4(vec3(1.5,3.2,5.8)*vBeam,glow*(1.-smoothstep(0.65,1.,b)));
   }
 `;
