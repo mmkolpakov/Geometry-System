@@ -177,10 +177,15 @@ export class PocketUniverseScene implements ISceneController {
   private ecoFishTail: THREE.Mesh;
   private ecoBubbles: THREE.Points;
   private ecoWorldPos = new THREE.Vector3();
+  private ecoPedPos = new THREE.Vector3();
   private gateWorldPos = new THREE.Vector3();
   private camPosTmp = new THREE.Vector3();
   private safeTargetTmp = new THREE.Vector3();
   private safeDirTmp = new THREE.Vector3();
+  private readonly flammCamTarget = new THREE.Vector3(0, 0.25, 0);
+  private readonly flammCamDir = new THREE.Vector3(2.8, 2.2, 4.0);
+  private readonly portalCamTarget = new THREE.Vector3();
+  private readonly portalCamDir = new THREE.Vector3();
   private floorRecoveryCooldown = 0;
   private sunDirVec = POCKET647_SUN_DIRECTION.clone();
   private readonly pastoralFog = new THREE.FogExp2("#34282b", 0.011);
@@ -330,7 +335,8 @@ export class PocketUniverseScene implements ISceneController {
     const pedX = 0.44;
     const pedZ = -0.40;
     const pedTopY = islandGroundY(pedX, pedZ) - 0.01 + 0.118;
-    this.ecoGroup.position.set(pedX, pedTopY + 0.058, pedZ);
+    this.ecoPedPos.set(pedX, pedTopY + 0.058, pedZ);
+    this.ecoGroup.position.copy(this.ecoPedPos);
     this.ecoGroup.scale.setScalar(0.22);
 
     this.ecoShellMat = new THREE.MeshPhysicalMaterial({
@@ -419,7 +425,7 @@ export class PocketUniverseScene implements ISceneController {
       this.ecoBubbles,
       ecoShell,
     );
-    this.sanctuaryGroup.add(this.ecoGroup);
+    this.group.add(this.ecoGroup);
 
     this.updateSheetColors(true);
     this.updateThroatInPlace(0.55);
@@ -541,8 +547,9 @@ export class PocketUniverseScene implements ISceneController {
     const isPortal = state.wormholeView === "portal3d";
 
     this.flammGroup.visible = !isPortal;
+    this.sanctuaryGroup.visible = isPortal;
     this.pastoralWorldGroup.visible = isPortal;
-    this.oakFoliageInstanced.visible = true;
+    this.oakFoliageInstanced.visible = isPortal;
     this.oakFoliageInstanced.count = isPortal
       ? this.oakFoliageTotalCount
       : this.oakFoliageSanctuaryCount;
@@ -557,14 +564,12 @@ export class PocketUniverseScene implements ISceneController {
       this.lastThroat = -1;
       ctx.refreshEnvironment?.();
       ctx.renderer.shadowMap.needsUpdate = true;
-      if (wasInitialized) {
-        if (isPortal) {
-          const target = new THREE.Vector3(...this.camera.target);
-          const dir = new THREE.Vector3(...this.camera.pos).sub(target);
-          ctx.flyToPoint(target, dir.length(), dir);
-        } else {
-          ctx.flyToPoint(new THREE.Vector3(0, 0.25, 0), 5.2, new THREE.Vector3(2.8, 2.2, 4.0));
-        }
+      if (!isPortal) {
+        ctx.flyToPoint(this.flammCamTarget, 5.4, this.flammCamDir);
+      } else if (wasInitialized) {
+        this.portalCamTarget.set(...this.camera.target);
+        this.portalCamDir.set(...this.camera.pos).sub(this.portalCamTarget);
+        ctx.flyToPoint(this.portalCamTarget, this.portalCamDir.length(), this.portalCamDir);
       }
     }
 
@@ -677,12 +682,17 @@ export class PocketUniverseScene implements ISceneController {
       this.pollenPoints.position.y = Math.sin(elapsed * 0.45) * 0.025;
     }
 
-    // Grounded sanctuary in portal3d (ZERO toy turntable wobble or underground flip!), nested miniature in Flamm diagram
+    // Grounded sanctuary in portal3d (ZERO toy turntable wobble or underground flip!);
+    // in Flamm embedding mode hide sanctuaryGroup cleanly so the doorway never bleeds behind the sheet,
+    // and float only the sealed 5-kg crystal ecosphere beneath the lower throat mouth.
     if (isPortal) {
       this.sanctuaryGroup.position.set(0, 0, 0);
       this.sanctuaryGroup.scale.setScalar(1.0);
       this.sanctuaryGroup.rotation.set(0, 0, 0);
       this.pastoralWorldGroup.rotation.set(0, 0, 0);
+      this.ecoGroup.position.copy(this.ecoPedPos);
+      this.ecoGroup.scale.setScalar(0.22);
+      this.ecoGroup.rotation.set(0, 0, 0);
       this.floorRecoveryCooldown = Math.max(0, this.floorRecoveryCooldown - dt);
       ctx.getCameraPosition(this.camPosTmp);
       const minCamY = computePocketCameraFloorY(this.camPosTmp.x, this.camPosTmp.z);
@@ -708,11 +718,12 @@ export class PocketUniverseScene implements ISceneController {
       const lowerZ = morrisThorneEmbeddingZ(this.rMax, b0);
       const flammScale = this.flammGroup.scale.y;
       const flammY = this.flammGroup.position.y;
-      this.sanctuaryGroup.position.set(0, flammY - (lowerZ + 0.42) * flammScale, 0);
-      this.sanctuaryGroup.scale.setScalar(0.38);
-      this.sanctuaryGroup.rotation.set(0, elapsed * 0.16, 0);
+      this.ecoGroup.position.set(0, flammY - (lowerZ + 0.34) * flammScale, 0);
+      this.ecoGroup.scale.setScalar(0.56);
+      this.ecoGroup.rotation.set(0, elapsed * 0.24, 0);
     }
     this.sanctuaryGroup.updateMatrixWorld();
+    this.ecoGroup.updateMatrixWorld();
 
     // Update Morris–Thorne portal aperture shader & mirror portal position onto brook water
     this.portalApertureMesh.getWorldPosition(this.gateWorldPos);

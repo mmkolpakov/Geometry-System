@@ -327,9 +327,9 @@ export const CANON_MANIFEST: Record<ActId, ActCanonEntry> = {
       "zh-CN": "威慑纪元 — 第二部",
     },
     titleCardSub: {
-      ru: "18 657 реальных звёзд Gaia DR3 (≤ 130 св. лет) и радиосфера Земли с 1936 года",
-      en: "18,657 real Gaia DR3 stars (≤ 130 ly) & Earth's radiosphere since 1936",
-      "zh-CN": "18,657 颗真实 Gaia DR3 恒星（≤ 130 光年）与地球 1936 年以来的无线电球",
+      ru: "18 657 реальных звёзд Gaia DR3 (11 205 ≤ 130 св. лет) и радиосфера Земли с 1936 года",
+      en: "18,657 real Gaia DR3 stars (11,205 ≤ 130 ly) & Earth's radiosphere since 1936",
+      "zh-CN": "18,657 颗真实 Gaia DR3 恒星（11,205 颗 ≤ 130 光年）与地球 1936 年以来的无线电球",
     },
     chronometer: {
       ru: "Радиосфера 90,0 св. лет · 207 экзопланет (≤ 50 св. лет)",
@@ -362,9 +362,9 @@ export const CANON_MANIFEST: Record<ActId, ActCanonEntry> = {
       "zh-CN": "扩展无线电球",
     },
     postFormula: {
-      ru: "Gaia DR3 (≤ 130 св. лет) — 18 657 звёзд; 207 экзопланет (≤ 50 св. лет)",
-      en: "Gaia DR3 (≤ 130 ly) — 18,657 stars; 207 exoplanets (≤ 50 ly)",
-      "zh-CN": "Gaia DR3（≤ 130 光年）— 18,657 颗恒星；207 颗系外行星（≤ 50 光年）",
+      ru: "Gaia DR3 (J2016.0) — 18 657 звёзд (11 205 ≤ 130 св. лет); 207 экзопланет (≤ 50 св. лет)",
+      en: "Gaia DR3 (J2016.0) — 18,657 stars (11,205 ≤ 130 ly); 207 exoplanets (≤ 50 ly)",
+      "zh-CN": "Gaia DR3（J2016.0）— 18,657 颗恒星（11,205 颗 ≤ 130 光年）；207 颗系外行星（≤ 50 光年）",
     },
     postSub: {
       ru: "Радиосфера с 1936 года — 90,0 св. лет; 187J3X1 (~50 св. лет) — вымысел романа",
@@ -372,14 +372,14 @@ export const CANON_MANIFEST: Record<ActId, ActCanonEntry> = {
       "zh-CN": "1936 年起无线电球 — 90.0 光年；187J3X1（约 50 光年）— 小说设定",
     },
     entryMetaTop: {
-      ru: "Gaia DR3 + Hipparcos",
-      en: "Gaia DR3 + Hipparcos",
-      "zh-CN": "Gaia DR3 + 依巴谷星表",
+      ru: "Gaia DR3 (J2016.0) + Hipparcos",
+      en: "Gaia DR3 (J2016.0) + Hipparcos",
+      "zh-CN": "Gaia DR3（J2016.0）+ 依巴谷星表",
     },
     entryMetaBottom: {
-      ru: "18 657 звёзд (≤ 130 св. лет)",
-      en: "18,657 stars (≤ 130 ly)",
-      "zh-CN": "18,657 颗恒星（≤ 130 光年）",
+      ru: "18 657 звёзд · 11 205 ≤ 130 св. лет",
+      en: "18,657 stars · 11,205 ≤ 130 ly",
+      "zh-CN": "18,657 颗恒星 · 11,205 颗 ≤ 130 光年",
     },
     animationCanonNote: "Calm archival Gaia starfield with crisp 130 ly vs 50 ly exoplanet vs 90 ly radiosphere calibration.",
     cameraPresets: [
@@ -389,11 +389,11 @@ export const CANON_MANIFEST: Record<ActId, ActCanonEntry> = {
   },
   "photoid-time": {
     actId: "photoid-time",
-    book: 2,
+    book: 3,
     eraLabel: {
-      ru: "Эра Трансляции — Книга II",
-      en: "Broadcast Era — Book II",
-      "zh-CN": "广播纪元 — 第二部",
+      ru: "Эра Трансляции — Книга III",
+      en: "Broadcast Era — Book III",
+      "zh-CN": "广播纪元 — 第三部",
     },
     titleCardSub: {
       ru: "Релятивистский удар фотоида и замедление времени у горизонта чёрной дыры",

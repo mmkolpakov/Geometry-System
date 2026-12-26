@@ -5,6 +5,7 @@
  */
 
 import * as THREE from "three";
+import { GLSL_HASH21_VNOISE } from "../../shaders/common";
 import { createRadialPsfPointsMaterial } from "../../shaders/materialRegistry";
 import { ASTRO } from "../../../domain/constants";
 import { SOLAR_SYSTEM_PRESET } from "../../../data/starSystems";
@@ -361,22 +362,7 @@ export class DimensionsFoilBuilder {
         varying vec3 vWorldPos;
         varying vec3 vWorldNorm;
 
-        float h21(vec2 p) {
-          p = fract(p * vec2(123.34, 456.21));
-          p += dot(p, p + 45.32);
-          return fract(p.x * p.y);
-        }
-
-        float vnoise(vec2 p) {
-          vec2 i = floor(p);
-          vec2 f = fract(p);
-          f = f * f * (3.0 - 2.0 * f);
-          return mix(
-            mix(h21(i), h21(i + vec2(1.0, 0.0)), f.x),
-            mix(h21(i + vec2(0.0, 1.0)), h21(i + vec2(1.0, 1.0)), f.x),
-            f.y
-          );
-        }
+        ${GLSL_HASH21_VNOISE}
 
         float veilFbm(vec2 p) {
           float v = 0.0;

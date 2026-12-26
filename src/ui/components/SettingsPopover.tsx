@@ -1,7 +1,8 @@
 import { Check, CircleQuestionMark, EyeOff, FlaskConical, RotateCcw, Settings, Share2 } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { useShallow } from "zustand/react/shallow";
 import { UI_STRINGS } from "../../content/uiStrings";
+import { useDismissablePopover } from "../../hooks/useDismissablePopover";
 import {
   LOCALES,
   PERFORMANCE_MODES,
@@ -49,34 +50,11 @@ export function SettingsPopover() {
     })),
   );
 
-  const [open, setOpen] = useState(false);
+  const { open, setOpen, wrapRef, triggerRef } = useDismissablePopover();
   const [copied, setCopied] = useState(false);
-  const wrapRef = useRef<HTMLDivElement | null>(null);
-  const triggerRef = useRef<HTMLButtonElement | null>(null);
   const ui = UI_STRINGS[locale];
   const labLabel =
     ui.archAudit.lab;
-
-  useEffect(() => {
-    if (!open) return;
-    const onDown = (e: PointerEvent) => {
-      if (wrapRef.current && !wrapRef.current.contains(e.target as Node)) {
-        setOpen(false);
-      }
-    };
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") {
-        setOpen(false);
-        triggerRef.current?.focus();
-      }
-    };
-    window.addEventListener("pointerdown", onDown);
-    window.addEventListener("keydown", onKey);
-    return () => {
-      window.removeEventListener("pointerdown", onDown);
-      window.removeEventListener("keydown", onKey);
-    };
-  }, [open]);
 
   useEffect(() => {
     if (!copied) return;

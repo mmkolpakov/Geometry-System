@@ -3,9 +3,7 @@
   "entry": [
     "src/main.tsx",
     "src/engine/shaders/*.ts",
-    "scripts/build-reference-library.mjs",
     "scripts/build-music-reference-library.mjs",
-    "scripts/fetch-nasa-models.mjs",
     "scripts/capture-chapter-medallions.mjs"
   ],
   "project": [

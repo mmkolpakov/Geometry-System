@@ -13,8 +13,7 @@ import {
   PHOTOID_DEBRIS_VERTEX,
   SHOCK_RING_FRAGMENT,
   SHOCK_RING_VERTEX,
-  WAVE_SHELL_FRAGMENT,
-  WAVE_SHELL_VERTEX,
+  createWaveShellMaterial,
 } from "../shaders";
 import {
   getActCameraPreset,
@@ -91,19 +90,7 @@ export class DarkForestScene implements ISceneController {
     // 1936 Terrestrial TV/radio leakage outer shell (crisp FrontSide Fresnel silhouette, zero murky haze)
     this.radioSphereMesh = new THREE.Mesh(
       new THREE.SphereGeometry(1, 48, 32),
-      new THREE.ShaderMaterial({
-        vertexShader: WAVE_SHELL_VERTEX,
-        fragmentShader: WAVE_SHELL_FRAGMENT,
-        uniforms: {
-          uColor: { value: new THREE.Color("#70b8ff") },
-          uOpacity: { value: 0.14 },
-          uTime: ctx.uGlobalTime,
-        },
-        transparent: true,
-        depthWrite: false,
-        side: THREE.DoubleSide,
-        blending: THREE.AdditiveBlending,
-      }),
+      createWaveShellMaterial("#70b8ff", 0.14, ctx.uGlobalTime),
     );
     this.group.add(this.radioSphereMesh);
 
@@ -121,19 +108,7 @@ export class DarkForestScene implements ISceneController {
     // 1971 Red Coast Observatory solar-amplified transmission shell (inner warm amber FrontSide silhouette)
     this.redCoastSphereMesh = new THREE.Mesh(
       new THREE.SphereGeometry(1, 40, 28),
-      new THREE.ShaderMaterial({
-        vertexShader: WAVE_SHELL_VERTEX,
-        fragmentShader: WAVE_SHELL_FRAGMENT,
-        uniforms: {
-          uColor: { value: new THREE.Color("#ffae4a") },
-          uOpacity: { value: 0.14 },
-          uTime: ctx.uGlobalTime,
-        },
-        transparent: true,
-        depthWrite: false,
-        side: THREE.DoubleSide,
-        blending: THREE.AdditiveBlending,
-      }),
+      createWaveShellMaterial("#ffae4a", 0.14, ctx.uGlobalTime),
     );
     this.redCoastEquatorRing = new THREE.Mesh(
       new THREE.TorusGeometry(1, 0.004, 8, 128),

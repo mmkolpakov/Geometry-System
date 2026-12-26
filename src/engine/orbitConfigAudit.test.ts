@@ -30,6 +30,7 @@ import {
   getSolarTimelineMilestones,
   isEpochObjectActive,
 } from "../domain/epochLifecycle";
+import { MAJOR_KEPLER_MOONS, majorMoonUnitDirectionEcl } from "../domain/systems";
 import { useObservatoryStore, type ObservatoryState, type OrbitalCatalog } from "../state/observatoryStore";
 import { makeTestContext } from "./sceneTestContext";
 import { MAJOR_MOONS, solarScaleRadius } from "./scenes/solar/solarConfig";
@@ -124,6 +125,25 @@ describe("1. Solar System (solar-j2000.v1.json) vs JPL / IAU physical ground tru
       expect(p.eccentricity, `${p.id} e < 1`).toBeLessThan(1);
       expect(p.inclinationDeg, `${p.id} inc`).toBeGreaterThanOrEqual(0);
       expect(p.inclinationDeg, `${p.id} inc`).toBeLessThan(30);
+    }
+
+    // IAU 2015 Res. B3 nominal solar effective temperature & Pluto retrograde spin
+    expect(sun.tempK).toBe(5772);
+    const pluto = SOLAR_SYSTEM_PRESET.planets.find((p) => p.id === "pluto")!;
+    expect(pluto.spinRateEarth).toBeCloseTo(-0.1566, 4);
+
+    // Triton true retrograde orbit in ecliptic coordinates: Lz = (r x v)_z < 0 (not double-negated prograde)
+    const triton = MAJOR_KEPLER_MOONS.find((m) => m.id === "triton")!;
+    expect(triton.periodDays).toBeGreaterThan(0);
+    expect(triton.inclinationDeg).toBeGreaterThan(90);
+    const dtYr = 0.01 / 365.25;
+    for (const epochYr of [0, 10, 26.95]) {
+      const r0 = majorMoonUnitDirectionEcl(triton, epochYr);
+      const r1 = majorMoonUnitDirectionEcl(triton, epochYr + dtYr);
+      const vx = (r1.x - r0.x) / dtYr;
+      const vy = (r1.y - r0.y) / dtYr;
+      const lz = r0.x * vy - r0.y * vx;
+      expect(lz, `Triton ecliptic angular momentum Lz at yr=${epochYr}`).toBeLessThan(0);
     }
   });
 

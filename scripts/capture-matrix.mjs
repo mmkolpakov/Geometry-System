@@ -9,10 +9,10 @@
  *  - Optional `--profile=hardware|software`, `--only=...`, and `--orbit-sweep=droplet-qcd` (18-angle 360° sweep + MP4 via ffmpeg)
  */
 
-import { spawn, spawnSync } from "node:child_process";
+import { spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
-import { chromium } from "@playwright/test";
+import { withPreviewBrowser } from "./_lib/playwrightHarness.mjs";
 
 const OUT_DIR = path.resolve("qa-artifacts/matrix");
 const PORT = Number(process.env.MATRIX_PORT ?? 4183);
@@ -33,20 +33,6 @@ const MOTION_MODE = process.argv.includes("--motion");
 const CONCURRENCY = Number(process.env.MATRIX_CONCURRENCY ?? 4);
 
 mkdirSync(OUT_DIR, { recursive: true });
-
-async function waitForServer(url, timeoutMs = 20000) {
-  const start = Date.now();
-  while (Date.now() - start < timeoutMs) {
-    try {
-      const res = await fetch(url);
-      if (res.ok) return;
-    } catch {
-      // retry
-    }
-    await new Promise((r) => setTimeout(r, 250));
-  }
-  throw new Error("Preview server did not start in time");
-}
 
 async function computePngLuminance(page, pngBuffer) {
   const b64 = pngBuffer.toString("base64");
@@ -664,7 +650,10 @@ const CASES = [
   },
 ];
 
-async function runCase(browser, shot) {
+async function runCase(browser, shot, baseUrl = BASE_URL) {
+  const shotUrl = shot.url.startsWith(BASE_URL)
+    ? `${baseUrl}${shot.url.slice(BASE_URL.length)}`
+    : shot.url;
   const viewport = shot.viewport ?? { width: 1440, height: 900 };
   const context = await browser.newContext({ viewport });
   await context.addInitScript(() => {
@@ -680,7 +669,7 @@ async function runCase(browser, shot) {
 
   const started = Date.now();
   try {
-    await page.goto(shot.url, { waitUntil: "load", timeout: 90000 });
+    await page.goto(shotUrl, { waitUntil: "load", timeout: 90000 });
     await page.waitForSelector('[data-testid="observatory-canvas"]', { timeout: 60000 });
     await page.waitForTimeout(shot.wait);
     await page.evaluate(() => window.__EPHEMERIS_SETTLE_CAMERA__?.());
@@ -719,7 +708,7 @@ async function runCase(browser, shot) {
 
     return {
       name: shot.name,
-      url: shot.url,
+      url: shotUrl,
       viewport,
       ms,
       consoleErrors,
@@ -732,7 +721,7 @@ async function runCase(browser, shot) {
     console.error(`[FAIL] ${shot.name}:`, err.message);
     return {
       name: shot.name,
-      url: shot.url,
+      url: shotUrl,
       viewport,
       ms: Date.now() - started,
       consoleErrors,
@@ -746,7 +735,7 @@ async function runCase(browser, shot) {
   }
 }
 
-async function runOrbitSweep(browser, actId) {
+async function runOrbitSweep(browser, actId, baseUrl = BASE_URL) {
   const sweepDir = path.join(OUT_DIR, `sweep-${actId}`);
   mkdirSync(sweepDir, { recursive: true });
   const context = await browser.newContext({ viewport: { width: 1280, height: 720 } });
@@ -754,7 +743,7 @@ async function runOrbitSweep(browser, actId) {
     window.localStorage.setItem("ephemeris:tour:v1:done", "1");
   });
   const page = await context.newPage();
-  await page.goto(`${BASE_URL}/?lang=ru&act=${actId}&depth=L2`, { waitUntil: "load", timeout: 90000 });
+  await page.goto(`${baseUrl}/?lang=ru&act=${actId}&depth=L2`, { waitUntil: "load", timeout: 90000 });
   await page.waitForSelector('[data-testid="observatory-canvas"]', { timeout: 60000 });
   await page.waitForTimeout(2200);
   await page.keyboard.press("KeyH");
@@ -841,7 +830,7 @@ async function computeFrameDiff(page, prevB64, curB64) {
   );
 }
 
-async function runMotionAudit(browser) {
+async function runMotionAudit(browser, baseUrl = BASE_URL) {
   const motionDir = path.join(OUT_DIR, "motion");
   mkdirSync(motionDir, { recursive: true });
   const results = [];
@@ -860,7 +849,7 @@ async function runMotionAudit(browser) {
     page.on("pageerror", (e) => pageErrors.push(e.message));
 
     try {
-      await page.goto(`${BASE_URL}/?${spec.query}`, { waitUntil: "load", timeout: 90000 });
+      await page.goto(`${baseUrl}/?${spec.query}`, { waitUntil: "load", timeout: 90000 });
       await page.waitForSelector('[data-testid="observatory-canvas"]', { timeout: 60000 });
       await page.waitForTimeout(2000);
       await page.keyboard.press("KeyH");
@@ -929,30 +918,9 @@ async function runMotionAudit(browser) {
   return results;
 }
 
-const server = spawn(
-  process.execPath,
-  [path.resolve("node_modules/vite/bin/vite.js"), "preview", "--host", "127.0.0.1", "--port", String(PORT)],
-  {
-    stdio: "ignore",
-    env: { ...process.env, NO_PROXY: "127.0.0.1,localhost", no_proxy: "127.0.0.1,localhost" },
-  },
-);
-
-try {
-  await waitForServer(BASE_URL);
-  const execPath = process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH;
-  const gpuArgs =
-    PROFILE === "hardware"
-      ? ["--use-gl=angle", "--use-angle=vulkan", "--enable-features=Vulkan", "--enable-webgl", "--ignore-gpu-blocklist"]
-      : ["--use-gl=angle", "--use-angle=swiftshader", "--enable-webgl", "--ignore-gpu-blocklist"];
-  const browser = await chromium.launch({
-    ...(execPath && existsSync(execPath) ? { executablePath: execPath } : {}),
-    args: gpuArgs,
-  });
-
+await withPreviewBrowser({ port: PORT, profile: PROFILE }, async ({ browser, baseUrl }) => {
   if (MOTION_MODE) {
-    const motionResults = await runMotionAudit(browser);
-    await browser.close();
+    const motionResults = await runMotionAudit(browser, baseUrl);
     const motionReport = {
       version: JSON.parse(readFileSync("package.json", "utf8")).version,
       profile: PROFILE,
@@ -964,7 +932,8 @@ try {
     writeFileSync(path.join(OUT_DIR, "motion-report.json"), JSON.stringify(motionReport, null, 2));
     console.log(`\n[audit:motion] ${motionReport.passedActs}/${motionReport.totalActs} animated acts clean`);
     if (motionReport.passedActs !== motionReport.totalActs) process.exitCode = 1;
-  } else {
+    return;
+  }
 
   const selected = ONLY
     ? CASES.filter((c) => ONLY.includes(c.name))
@@ -977,7 +946,7 @@ try {
     while (queue.length > 0) {
       const next = queue.shift();
       if (!next) break;
-      results.push(await runCase(browser, next));
+      results.push(await runCase(browser, next, baseUrl));
     }
   });
   await Promise.all(workers);
@@ -985,9 +954,8 @@ try {
 
   let orbitSweep = null;
   if (ORBIT_SWEEP_ACT) {
-    orbitSweep = await runOrbitSweep(browser, ORBIT_SWEEP_ACT);
+    orbitSweep = await runOrbitSweep(browser, ORBIT_SWEEP_ACT, baseUrl);
   }
-  await browser.close();
 
   const report = {
     version: JSON.parse(readFileSync("package.json", "utf8")).version,
@@ -1009,7 +977,4 @@ try {
     console.error(`[FAIL] Droplet orbit maxAdjacentLumaDelta=${orbitSweep.maxAdjacentLumaDelta} exceeds 0.14`);
     process.exitCode = 1;
   }
-  }
-} finally {
-  server.kill();
-}
+});

@@ -358,11 +358,11 @@ describe("Real-Vertex 3D Box3 Collision Oracle (Zero Heuristics)", () => {
     const crisisState: ObservatoryState = {
       ...useObservatoryStore.getState(),
       solarEra: "crisis-deterrence",
-      solarYears: 208.5,
+      solarYears: 225.5,
       solarPlaying: false,
       solarPhysicalScale: false,
     };
-    eras.update(0, 0, 208.5, false, planetRoots, planetSurfaces, crisisState);
+    eras.update(0, 0, 225.5, false, planetRoots, planetSurfaces, crisisState);
 
     const elevatorsGroup = eras.getPickCandidates()[0];
     expect(elevatorsGroup).toBeDefined();
@@ -381,7 +381,7 @@ describe("Real-Vertex 3D Box3 Collision Oracle (Zero Heuristics)", () => {
     for (let deg = 0; deg < 360; deg += 10) {
       earthSurf.rotation.y = THREE.MathUtils.degToRad(deg);
       for (const phase of [0, 0.25, 0.5, 0.75]) {
-        eras.update(0, 0, 208.5, false, planetRoots, planetSurfaces, crisisState);
+        eras.update(0, 0, 225.5, false, planetRoots, planetSurfaces, crisisState);
         rigInternal.animate(phase, phase * 2.5);
         root.updateMatrixWorld(true);
         const bounds = measureMeshVertexRadialBounds(elevatorsGroup, earthOrigin);
@@ -410,11 +410,11 @@ describe("Real-Vertex 3D Box3 Collision Oracle (Zero Heuristics)", () => {
     const crisisState: ObservatoryState = {
       ...useObservatoryStore.getState(),
       solarEra: "crisis-deterrence",
-      solarYears: 208.5,
+      solarYears: 225.5,
       solarPlaying: false,
       solarPhysicalScale: false,
     };
-    eras.update(0, 0, 208.5, false, planetRoots, planetSurfaces, crisisState);
+    eras.update(0, 0, 225.5, false, planetRoots, planetSurfaces, crisisState);
 
     const elevatorsGroup = eras.getPickCandidates()[0];
     const gwObj = targets.get("gw-earth")!.object;
@@ -435,7 +435,7 @@ describe("Real-Vertex 3D Box3 Collision Oracle (Zero Heuristics)", () => {
       if (rotor) rotor.rotation.z = THREE.MathUtils.degToRad(deg * 2);
       // Evaluate peak waveRing expansion (1.35x max pulse scale in SolarEraStructures.update)
       if (waveRing) waveRing.scale.setScalar(1.35);
-      eras.update(0, 0, 208.5, false, planetRoots, planetSurfaces, crisisState);
+      eras.update(0, 0, 225.5, false, planetRoots, planetSurfaces, crisisState);
       root.updateMatrixWorld(true);
 
       const gwBounds = measureMeshVertexRadialBounds(gwObj, earthOrigin);
@@ -475,7 +475,7 @@ describe("Real-Vertex 3D Box3 Collision Oracle (Zero Heuristics)", () => {
     const bunkerState: ObservatoryState = {
       ...useObservatoryStore.getState(),
       solarEra: "bunker-era",
-      solarYears: 368.5,
+      solarYears: 343.5,
       solarPlaying: false,
       solarPhysicalScale: false,
     };
@@ -503,7 +503,7 @@ describe("Real-Vertex 3D Box3 Collision Oracle (Zero Heuristics)", () => {
         const r = orbitRadii.get(p.id)!;
         planetRoots.get(p.id)!.position.set(Math.cos(theta) * r, 0, Math.sin(theta) * r);
       }
-      eras.update(0, 0, 368.5, false, planetRoots, planetSurfaces, bunkerState);
+      eras.update(0, 0, 343.5, false, planetRoots, planetSurfaces, bunkerState);
       root.updateMatrixWorld(true);
 
       for (const city of cities) {
@@ -729,11 +729,11 @@ describe("Real-Vertex 3D Box3 Collision Oracle (Zero Heuristics)", () => {
     const crisisState: ObservatoryState = {
       ...useObservatoryStore.getState(),
       solarEra: "crisis-deterrence",
-      solarYears: 208.5,
+      solarYears: 225.5,
       solarPlaying: false,
       solarPhysicalScale: false,
     };
-    eras.update(0, 0, 208.5, false, planetRoots, planetSurfaces, crisisState);
+    eras.update(0, 0, 225.5, false, planetRoots, planetSurfaces, crisisState);
 
     const rigInternal = (eras as unknown as {
       crisisEarthElevators: { arms: { mount: THREE.Group; fallback: THREE.Mesh }[]; topRadius: number };
@@ -762,7 +762,7 @@ describe("Real-Vertex 3D Box3 Collision Oracle (Zero Heuristics)", () => {
 
     for (let deg = 0; deg < 360; deg += 15) {
       earthSurf.rotation.y = THREE.MathUtils.degToRad(deg);
-      eras.update(0, 0, 208.5, false, planetRoots, planetSurfaces, crisisState);
+      eras.update(0, 0, 225.5, false, planetRoots, planetSurfaces, crisisState);
       root.updateMatrixWorld(true);
 
       const gwBounds = measureMeshVertexRadialBounds(gwProxy, earthOrigin);

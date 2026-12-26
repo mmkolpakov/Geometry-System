@@ -19,12 +19,6 @@ import {
 } from "../state/observatoryStore";
 import { EngineAssetRegistry } from "./assetRegistry";
 import { ObservatoryCameraRig } from "./cameraRig";
-import {
-  createInitialWebGpuSnapshot,
-  probeWebGpuCapability,
-  type WebGpuDeviceLike,
-  type WebGpuGateSnapshot,
-} from "./gpu/webgpuGate";
 import { PALETTE } from "./palette";
 import { disposeObjectTree } from "./gpuDispose";
 import {
@@ -44,7 +38,7 @@ import {
   buildAmbientFallbackStars,
   loadRealGaiaStarfield,
 } from "./starfieldLoader";
-import { StereoXRManager } from "./xr/StereoXRManager";
+import type { StereoXRManager } from "./xr/StereoXRManager";
 import type {
   EngineContext,
   ISceneController,
@@ -75,7 +69,9 @@ export class ObservatoryEngine {
   private readonly scene: THREE.Scene;
   private readonly camera: THREE.PerspectiveCamera;
   private readonly cameraRig: ObservatoryCameraRig;
-  private readonly stereoXR: StereoXRManager;
+  private stereoXR: StereoXRManager | null = null;
+  private stereoXRPromise: Promise<StereoXRManager | null> | null = null;
+  private readonly tmpPointerNdc = new THREE.Vector2();
   private readonly assets: EngineAssetRegistry;
   private readonly ctx: EngineContext;
 
@@ -125,10 +121,6 @@ export class ObservatoryEngine {
   private activePointers = new Set<number>();
   private hadMultiTouch = false;
   private readonly projection = new LabelProjection();
-  private webgpuGateSnapshot: WebGpuGateSnapshot = createInitialWebGpuSnapshot(
-    useObservatoryStore.getState().gpuBackendPreference,
-  );
-  private webgpuDevice: WebGpuDeviceLike | null = null;
 
   constructor(
     container: HTMLElement,
@@ -178,25 +170,24 @@ export class ObservatoryEngine {
       /SwiftShader|llvmpipe|software/i.test(glRendererName) ||
       Boolean((globalThis as { navigator?: { webdriver?: boolean } }).navigator?.webdriver);
 
-    this.stereoXR = new StereoXRManager(this.renderer, this.scene, this.camera, {
-      getControlsTarget: (out) => out.copy(this.cameraRig.controls.target),
-      setControlsEnabled: (enabled) => {
-        this.cameraRig.controls.enabled = enabled;
+    const stereoBridge = {
+      disposeAnaglyphTargets: () => this.stereoXR?.disposeAnaglyphTargets(),
+      renderSBS: (...args: Parameters<StereoXRManager["renderSBS"]>) => {
+        if (this.stereoXR) this.stereoXR.renderSBS(...args);
+        else {
+          void this.ensureStereoXR();
+          this.renderer.render(args[0], args[1]);
+        }
       },
-      restoreAfterXR: (savedPos, savedTarget) => {
-        this.camera.position.copy(savedPos);
-        this.camera.fov = this.sceneLoader.controllers.get(this.lastAct)?.camera.fov ?? 44;
-        this.cameraRig.controls.target.copy(savedTarget);
-        this.cameraRig.controls.update();
-        this.post.invalidateSize();
-        this.post.applyPendingResize();
+      renderAnaglyph: (...args: Parameters<StereoXRManager["renderAnaglyph"]>) => {
+        if (this.stereoXR) this.stereoXR.renderAnaglyph(...args);
+        else {
+          void this.ensureStereoXR();
+          this.renderer.render(args[0], args[1]);
+        }
       },
-      getActCameraPreset: (act) => {
-        const ctrl = this.sceneLoader.controllers.get(act);
-        return ctrl ? { pos: ctrl.camera.pos, target: ctrl.camera.target } : null;
-      },
-      isSoftwareRenderer: isSw,
-    });
+    } as unknown as StereoXRManager;
+    this.probeXRSupport();
 
     this.assets = new EngineAssetRegistry(this.renderer, isSw);
     this.glRendererName = glRendererName || "unknown";
@@ -287,39 +278,6 @@ export class ObservatoryEngine {
       setPendingGaiaPoints: (points) => { this.pendingGaiaPoints = points; },
     });
 
-    const bootState = useObservatoryStore.getState();
-    this.webgpuGateSnapshot = {
-      ...createInitialWebGpuSnapshot(bootState.gpuBackendPreference),
-      status: bootState.gpuBackendPreference === "webgl2" ? "fallback" : "probing",
-    };
-    let probeDeviceLost = false;
-    void probeWebGpuCapability({
-      preference: bootState.gpuBackendPreference,
-      testMode: bootState.testMode,
-      isSoftwareRenderer: this.ctx.isSoftwareRenderer,
-      onDeviceLost: (reason) => {
-        probeDeviceLost = true;
-        if (this.disposed) return;
-        this.webgpuDevice = null;
-        this.webgpuGateSnapshot = {
-          ...this.webgpuGateSnapshot,
-          status: "fallback",
-          computeReady: false,
-          reason: `device-lost:${reason}`,
-          failedStep: 6,
-        };
-      },
-    })
-      .then((res) => {
-        if (this.disposed || probeDeviceLost) {
-          res.device?.destroy();
-          return;
-        }
-        this.webgpuGateSnapshot = res.snapshot;
-        this.webgpuDevice = res.device;
-      })
-      .catch(() => {});
-
     void loadRealGaiaStarfield(
       dpr,
       this.ambientStars,
@@ -335,7 +293,7 @@ export class ObservatoryEngine {
     );
 
     this.post = new EnginePost(
-      container, this.renderer, this.scene, this.camera, this.cameraRig, this.stereoXR, isSw,
+      container, this.renderer, this.scene, this.camera, this.cameraRig, stereoBridge, isSw,
       (ratio) => {
         if (this.ambientStars) {
           (this.ambientStars.material as THREE.ShaderMaterial).uniforms.uPixelRatio.value = ratio;
@@ -350,6 +308,9 @@ export class ObservatoryEngine {
     this.deterministicStepPending = initialState.testMode && initialState.testFreeze;
     this.lastAct = initialState.act;
     this.lastCamZoomCounter = initialState.cameraZoomCounter;
+    if (initialState.stereoMode !== "off") {
+      void this.ensureStereoXR();
+    }
     this.activateAct(initialState.act, true);
 
     this.post.updateViewportMetrics();
@@ -397,16 +358,74 @@ export class ObservatoryEngine {
     this.renderer.setAnimationLoop(this.tick);
   }
 
-  enterXR(): Promise<boolean> {
-    return this.stereoXR.enterXR();
+  private probeXRSupport(): void {
+    const xr = (navigator as Navigator & { xr?: XRSystem }).xr;
+    const set = (xrSupported: boolean) => {
+      if (!this.disposed) {
+        useObservatoryStore.getState().setXrRuntime({ xrSupported, xrStatus: "idle", xrError: null });
+      }
+    };
+    if (!xr || typeof xr.isSessionSupported !== "function") {
+      set(false);
+      return;
+    }
+    void xr.isSessionSupported("immersive-vr").then((ok) => set(Boolean(ok)), () => set(false));
+  }
+
+  private ensureStereoXR(): Promise<StereoXRManager | null> {
+    if (this.disposed) return Promise.resolve(null);
+    if (this.stereoXR) return Promise.resolve(this.stereoXR);
+    if (!this.stereoXRPromise) {
+      this.stereoXRPromise = import("./xr/StereoXRManager")
+        .then(({ StereoXRManager }) => {
+          if (this.disposed) return null;
+          const mgr = new StereoXRManager(this.renderer, this.scene, this.camera, {
+            getControlsTarget: (out) => out.copy(this.cameraRig.controls.target),
+            setControlsEnabled: (enabled) => {
+              this.cameraRig.controls.enabled = enabled;
+            },
+            restoreAfterXR: (savedPos, savedTarget) => {
+              this.camera.position.copy(savedPos);
+              this.camera.fov = this.sceneLoader.controllers.get(this.lastAct)?.camera.fov ?? 44;
+              this.cameraRig.controls.target.copy(savedTarget);
+              this.cameraRig.controls.update();
+              this.post.invalidateSize();
+              this.post.applyPendingResize();
+            },
+            getActCameraPreset: (act) => {
+              const ctrl = this.sceneLoader.controllers.get(act);
+              return ctrl ? { pos: ctrl.camera.pos, target: ctrl.camera.target } : null;
+            },
+            isSoftwareRenderer: this.ctx.isSoftwareRenderer,
+          });
+          this.stereoXR = mgr;
+          return mgr;
+        })
+        .catch((err) => {
+          this.stereoXRPromise = null;
+          console.warn("[Ephemeris] Failed to load StereoXRManager:", err);
+          return null;
+        });
+    }
+    return this.stereoXRPromise;
+  }
+
+  async enterXR(): Promise<boolean> {
+    const xr = await this.ensureStereoXR();
+    return xr ? xr.enterXR() : false;
   }
 
   exitXR(): Promise<void> {
-    return this.stereoXR.exitXR();
+    return this.stereoXR ? this.stereoXR.exitXR() : Promise.resolve();
   }
 
-  toggleGyro(enable: boolean): Promise<boolean> {
-    return this.stereoXR.requestGyro(enable);
+  async toggleGyro(enable: boolean): Promise<boolean> {
+    if (!enable && !this.stereoXR) {
+      useObservatoryStore.getState().setGyroEnabled(false);
+      return true;
+    }
+    const xr = await this.ensureStereoXR();
+    return xr ? xr.requestGyro(enable) : false;
   }
 
   private buildAuditSnapshot() {
@@ -471,7 +490,6 @@ export class ObservatoryEngine {
       xrPresenting: this.renderer.xr.isPresenting,
       render: {
         backend: "webgl2",
-        webgpuAvailable: typeof navigator !== "undefined" && "gpu" in navigator,
         glRenderer: this.glRendererName,
         isSoftwareRenderer: this.ctx.isSoftwareRenderer,
         width: this.post.viewportW,
@@ -487,7 +505,6 @@ export class ObservatoryEngine {
         fps: avg > 0 ? Math.round(1000 / avg) : 0,
         performanceMode: state.performanceMode,
         adaptiveDprScale: perf.adaptiveDprScale,
-        webgpuGate: this.webgpuGateSnapshot,
       },
       camera: {
         position: [
@@ -685,17 +702,27 @@ export class ObservatoryEngine {
     if (moved > 12 || performance.now() - this.pointerDownTime > 380) return;
 
     const state = useObservatoryStore.getState();
-    this.stereoXR.setRaycasterForPointer(
-      this.raycaster,
-      e.clientX,
-      e.clientY,
-      this.post.canvasLeft,
-      this.post.canvasTop,
-      this.post.viewportW,
-      this.post.viewportH,
-      this.camera,
-      state.stereoMode,
-    );
+    if (this.stereoXR) {
+      this.stereoXR.setRaycasterForPointer(
+        this.raycaster,
+        e.clientX,
+        e.clientY,
+        this.post.canvasLeft,
+        this.post.canvasTop,
+        this.post.viewportW,
+        this.post.viewportH,
+        this.camera,
+        state.stereoMode,
+      );
+    } else {
+      const localX = e.clientX - this.post.canvasLeft;
+      const localY = e.clientY - this.post.canvasTop;
+      this.tmpPointerNdc.set(
+        (localX / this.post.viewportW) * 2 - 1,
+        -(localY / this.post.viewportH) * 2 + 1,
+      );
+      this.raycaster.setFromCamera(this.tmpPointerNdc, this.camera);
+    }
     const active = this.sceneLoader.controllers.get(state.act);
     const hit3DTarget = active?.onPick?.(this.raycaster, state, this.ctx) ?? false;
 
@@ -944,10 +971,13 @@ export class ObservatoryEngine {
         }
       }
     }
+    if (state.stereoMode !== "off" && !this.stereoXR) {
+      void this.ensureStereoXR();
+    }
     if (xrPresenting) {
-      this.stereoXR.updateXR(dt, state);
+      this.stereoXR?.updateXR(dt, state);
     } else {
-      this.stereoXR.applyGyro(dt);
+      this.stereoXR?.applyGyro(dt);
       this.post.updateDynamicViewOffset(dt, state);
     }
     this.camera.getWorldPosition(this.tmpCamWorld);
@@ -1021,7 +1051,9 @@ export class ObservatoryEngine {
     this.renderer.domElement.removeEventListener("pointerup", this.onPointerUp, PASSIVE_REMOVE);
     this.renderer.domElement.removeEventListener("pointercancel", this.onPointerCancel, PASSIVE_REMOVE);
     this.cameraRig.dispose();
-    this.stereoXR.dispose();
+    this.stereoXR?.dispose();
+    this.stereoXR = null;
+    this.stereoXRPromise = null;
 
     for (const ctrl of this.sceneLoader.controllers.values()) {
       ctrl.dispose(this.ctx);
@@ -1044,10 +1076,6 @@ export class ObservatoryEngine {
 
     this.post.dispose();
     this.assets.dispose();
-    if (this.webgpuDevice) {
-      this.webgpuDevice.destroy();
-      this.webgpuDevice = null;
-    }
     this.renderer.dispose();
     if (this.renderer.domElement.parentElement === this.container) {
       this.container.removeChild(this.renderer.domElement);

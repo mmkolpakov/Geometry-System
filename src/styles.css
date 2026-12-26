@@ -243,8 +243,7 @@
     background: rgba(5, 4, 3, 0.96);
   }
 
-  .obs-label,
-  .obs-scene-label {
+  .obs-label {
     position: absolute;
     pointer-events: none;
     user-select: none;
@@ -417,14 +416,6 @@
 .obs-saga-atlas { container: saga-atlas / inline-size; }
 .obs-inspector-shell { container: hud-inspector / inline-size; }
 .obs-heading-balance { text-wrap: balance; }
-.obs-scroll-x-clean { scrollbar-width: none; }
-.obs-scroll-x-clean::-webkit-scrollbar { display: none; }
-@media (max-width: 767px) {
-  .obs-scroll-x-fade {
-    -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 22px), transparent);
-    mask-image: linear-gradient(to right, #000 calc(100% - 22px), transparent);
-  }
-}
 
 @media (pointer: coarse), (max-width: 767px) {
   .obs-kbd-hint { display: none !important; }

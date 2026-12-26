@@ -134,7 +134,6 @@ export const useObservatoryStore = create<ObservatoryState>((set, get) => ({
   stereoIpdMm: initialStorage.stereoIpdMm,
   stereoDepthScale: initialStorage.stereoDepthScale,
   performanceMode: urlInit.performanceMode ?? initialStorage.performanceMode,
-  gpuBackendPreference: urlInit.gpuBackendPreference ?? "auto",
   showFpsMeter: urlInit.showFpsMeter ?? false,
   gyroEnabled: false,
   xrSupported: false,

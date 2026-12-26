@@ -5,6 +5,8 @@
  * hue-preserving filmic contrast/vibrance/saturation grade, and triangular IGN dither.
  */
 
+import { GLSL_IGN } from "./common";
+
 export const DISPLAY_GRADE_SHADER = {
   uniforms: {
     tDiffuse: { value: null },
@@ -22,9 +24,7 @@ export const DISPLAY_GRADE_SHADER = {
     uniform float uVignette;
     varying vec2 vUv;
 
-    float ign(vec2 p) {
-      return fract(52.9829189 * fract(dot(p, vec2(0.06711056, 0.00583715))));
-    }
+    ${GLSL_IGN}
 
     void main() {
       vec2 d = vUv - 0.5;
@@ -51,9 +51,7 @@ export const DISPLAY_GRADE_SHADER = {
       col *= vignette;
 
       // Triangular Interleaved Gradient Noise (IGN) dither eliminates dark-space banding cleanly
-      float n1 = ign(gl_FragCoord.xy);
-      float n2 = ign(gl_FragCoord.xy + vec2(17.0, 31.0));
-      float dither = (n1 + n2 - 1.0) * (1.15 / 255.0);
+      float dither = ignTriangular(gl_FragCoord.xy) * (1.15 / 255.0);
       gl_FragColor = vec4(clamp(col + dither, vec3(0.0), vec3(1.0)), base.a);
     }
   `,

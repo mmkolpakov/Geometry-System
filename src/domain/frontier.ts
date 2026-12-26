@@ -76,11 +76,11 @@ export const COSMOLOGY_PRESETS: Record<
   },
   // DESI DR2 + CMB + DESY5 central values (arXiv:2503.14738); CPL w(a)=w0+wa(1-a) is a low-z fit, not an a>>1 law.
   "desi-2026": {
-    omegaM: 0.311,
-    omegaL: 1 - 0.311 - OMEGA_R_PRESENT,
+    omegaM: 0.3191,
+    omegaL: 1 - 0.3191 - OMEGA_R_PRESENT,
     w0: -0.752,
     wa: -0.86,
-    h0KmSMpc: 67.8,
+    h0KmSMpc: 66.74,
   },
   "closed-recollapse": {
     omegaM: 1.65,

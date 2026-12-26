@@ -299,8 +299,23 @@ describe("Death's End Crisis & Bunker Era 3D zero-collision & canon placement in
     eras.update(0, 0, 208.5, false, planetRoots, planetSurfaces, crisisState);
     root.updateMatrixWorld(true);
 
-    // GW Earth array strictly outside Earth atmosphere + equatorial elevators, and strictly inside Moon orbit (0.21)
+    // GW Earth array is not yet built in 2208 CE (starts 2213, Deterrence Era Year 5)
     const gwObj = targets.get("gw-earth")!.object;
+    expect(gwObj.visible).toBe(false);
+
+    // Doomsday Fleet clears Jupiter's outermost moon (Callisto) across 360 deg on the sunward side
+    const fleet = eras.crisisDoomsdayFleet!;
+    expect(fleet.visible).toBe(true);
+    const jupPosCrisis = planetRoots.get("jupiter")!.position;
+    const fleetFromJup = fleet.position.clone().sub(jupPosCrisis);
+    const fleetHalfDepth = 0.31 * fleet.scale.x;
+    expect(fleetFromJup.length() - fleetHalfDepth).toBeGreaterThan(outerMoonExtent("jupiter") + 0.08);
+    expect(fleetFromJup.clone().normalize().dot(jupPosCrisis.clone().normalize())).toBeLessThan(-0.95);
+
+    // --- 1b. Deterrence Era (2225 CE, Year 17): GW Earth Array active & clear of Earth atmo/elevators/Moon ---
+    const deterrenceState = { ...crisisState, solarYears: 225.5 };
+    eras.update(0, 0, 225.5, false, planetRoots, planetSurfaces, deterrenceState);
+    root.updateMatrixWorld(true);
     expect(gwObj.visible).toBe(true);
     const gwLocalDist = gwObj.position.length();
     const earthPreset = SOLAR_SYSTEM_PRESET.planets.find((p) => p.id === "earth")!;
@@ -313,20 +328,11 @@ describe("Death's End Crisis & Bunker Era 3D zero-collision & canon placement in
     const earthPole = getPlanetPoleDirectionScene("earth");
     expect(Math.abs(gwObj.position.dot(earthPole))).toBeGreaterThan(0.10);
 
-    // Doomsday Fleet clears Jupiter's outermost moon (Callisto) across 360 deg on the sunward side
-    const fleet = eras.crisisDoomsdayFleet!;
-    expect(fleet.visible).toBe(true);
-    const jupPosCrisis = planetRoots.get("jupiter")!.position;
-    const fleetFromJup = fleet.position.clone().sub(jupPosCrisis);
-    const fleetHalfDepth = 0.31 * fleet.scale.x;
-    expect(fleetFromJup.length() - fleetHalfDepth).toBeGreaterThan(outerMoonExtent("jupiter") + 0.08);
-    expect(fleetFromJup.clone().normalize().dot(jupPosCrisis.clone().normalize())).toBeLessThan(-0.95);
-
-    // --- 2. Bunker Era (2368 CE) across full 360 deg planetary orbital phases ---
+    // --- 2. Bunker Era Year 10 (2343 CE — all 4 gas-giant bunkers + Halo City active) across 360 deg ---
     const bunkerState = {
       ...useObservatoryStore.getState(),
       solarEra: "bunker-era" as const,
-      solarYears: 368.5,
+      solarYears: 343.5,
       solarPlaying: false,
       solarPhysicalScale: false,
     };
@@ -349,11 +355,11 @@ describe("Death's End Crisis & Bunker Era 3D zero-collision & canon placement in
         const pRoot = planetRoots.get(p.id)!;
         pRoot.position.set(Math.cos(theta) * r, 0, Math.sin(theta) * r);
       }
-      eras.update(0, 0, 368.5, false, planetRoots, planetSurfaces, bunkerState);
+      eras.update(0, 0, 343.5, false, planetRoots, planetSurfaces, bunkerState);
       root.updateMatrixWorld(true);
 
       for (const cfg of bunkerConfigs) {
-        expect(cfg.root.visible, `${cfg.id} visible at 2368`).toBe(true);
+        expect(cfg.root.visible, `${cfg.id} visible at 2343`).toBe(true);
         const pPos = planetRoots.get(cfg.planetId)!.position;
         const sunToPlanet = pPos.clone().normalize();
         const planetToCity = cfg.root.position.clone().sub(pPos);
@@ -421,9 +427,12 @@ describe("Death's End Crisis & Bunker Era 3D zero-collision & canon placement in
       expect(haloHelioDist + haloR).toBeLessThan(satOrb - satOuterMoon);
     }
 
-    // Pluto Heritage Vault recessed flush on Pluto's preset crust (0.032 * 0.965), clear of Charon (0.105)
+    // Bunker Era Year 35 (2368 CE): Pluto Heritage Vault active and recessed flush on Pluto's crust, Halo City already decommissioned (2344)
+    eras.update(0, 0, 368.5, false, planetRoots, planetSurfaces, { ...bunkerState, solarYears: 368.5 });
+    root.updateMatrixWorld(true);
     const plutoVault = targets.get("pluto-vault")!.object;
     expect(plutoVault.visible).toBe(true);
+    expect(eras.haloCityRoot.visible).toBe(false);
     const plutoWorld = plutoRoot.getWorldPosition(new THREE.Vector3());
     const vaultWorld = plutoVault.getWorldPosition(new THREE.Vector3());
     const vaultDistFromPluto = vaultWorld.distanceTo(plutoWorld);
@@ -438,7 +447,7 @@ describe("Death's End Crisis & Bunker Era 3D zero-collision & canon placement in
     expect(eras.haloCityRoot.visible).toBe(false);
     expect(plutoVault.visible).toBe(false);
 
-    // Post-Wade decommissioning (2385 CE): Halo City hidden, Jupiter Bunker & Pluto Vault still active
+    // Post-Wade decommissioning (2345 CE & 2385 CE): Halo City hidden, Jupiter Bunker still active
     eras.update(0, 0, 385.5, false, planetRoots, planetSurfaces, { ...bunkerState, solarYears: 385.5 });
     expect(eras.haloCityRoot.visible).toBe(false);
     expect(eras.bunkerJupiterRoot.visible).toBe(true);

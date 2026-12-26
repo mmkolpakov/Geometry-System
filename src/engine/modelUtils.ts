@@ -3,10 +3,66 @@
  */
 
 import * as THREE from "three";
+import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import type { EngineAssetRegistry } from "./assetRegistry";
 import { disposeObjectTree } from "./gpuDispose";
 
 export { disposeObjectTree } from "./gpuDispose";
+
+const _partMatrix = new THREE.Matrix4();
+const _partPos = new THREE.Vector3();
+const _partQuat = new THREE.Quaternion();
+const _partEuler = new THREE.Euler();
+const _partScale = new THREE.Vector3();
+
+/**
+ * Clones (or converts to non-indexed), applies an affine TRS transform, and appends
+ * the resulting BufferGeometry to `dst` for batch merging. Does not mutate or dispose
+ * `geo` so callers may reuse a single template geometry across loops.
+ */
+export function pushPart(
+  dst: THREE.BufferGeometry[],
+  geo: THREE.BufferGeometry,
+  px: number,
+  py: number,
+  pz: number,
+  rx = 0,
+  ry = 0,
+  rz = 0,
+  sx = 1,
+  sy = 1,
+  sz = 1,
+): void {
+  const g = geo.index ? geo.toNonIndexed() : geo.clone();
+  _partMatrix.compose(
+    _partPos.set(px, py, pz),
+    _partQuat.setFromEuler(_partEuler.set(rx, ry, rz)),
+    _partScale.set(sx, sy, sz),
+  );
+  g.applyMatrix4(_partMatrix);
+  dst.push(g);
+}
+
+/**
+ * Normalizes `parts` to non-indexed geometries with guaranteed `uv` attributes,
+ * merges them into a single BufferGeometry, and auto-disposes every input/intermediate geometry.
+ */
+export function mergeParts(parts: THREE.BufferGeometry[]): THREE.BufferGeometry {
+  const clean = parts.map((p) => {
+    const g = p.index ? p.toNonIndexed() : p;
+    if (!g.attributes.uv) {
+      const count = g.attributes.position.count;
+      g.setAttribute("uv", new THREE.BufferAttribute(new Float32Array(count * 2), 2));
+    }
+    return g;
+  });
+  const merged = mergeGeometries(clean, false);
+  for (let i = 0; i < parts.length; i++) {
+    parts[i].dispose();
+    if (clean[i] !== parts[i]) clean[i].dispose();
+  }
+  return merged ?? new THREE.BoxGeometry(0.01, 0.01, 0.01);
+}
 
 export function createMetalMaterial(
   color: string,

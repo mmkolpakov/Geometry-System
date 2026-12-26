@@ -7,52 +7,12 @@
 
 import * as THREE from "three";
 import { createRadialPsfPointsMaterial } from "./shaders/materialRegistry";
-import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { hashIndex, mulberry32 } from "../domain/random";
 import type { EngineContext } from "./types";
-import { createMetalMaterial, tagObjectTree } from "./modelUtils";
+import { createMetalMaterial, mergeParts, pushPart, tagObjectTree } from "./modelUtils";
 import { PALETTE } from "./palette";
 import type { HullTrimPBRTextures } from "./proceduralTextures";
 import { FUSION_PLUME_FRAGMENT, FUSION_PLUME_VERTEX } from "./shaders/sky";
-
-function mergeNonIndexedParts(parts: THREE.BufferGeometry[]): THREE.BufferGeometry {
-  const clean = parts.map((p) => {
-    const g = p.index ? p.toNonIndexed() : p;
-    if (!g.attributes.uv) {
-      const count = g.attributes.position.count;
-      g.setAttribute("uv", new THREE.BufferAttribute(new Float32Array(count * 2), 2));
-    }
-    return g;
-  });
-  const merged = mergeGeometries(clean, false);
-  for (const p of parts) p.dispose();
-  for (const g of clean) g.dispose();
-  return merged ?? new THREE.BoxGeometry(0.01, 0.01, 0.01);
-}
-
-function pushPart(
-  dst: THREE.BufferGeometry[],
-  geo: THREE.BufferGeometry,
-  px: number,
-  py: number,
-  pz: number,
-  rx = 0,
-  ry = 0,
-  rz = 0,
-  sx = 1,
-  sy = 1,
-  sz = 1,
-): void {
-  const g = geo.index ? geo.toNonIndexed() : geo.clone();
-  const m = new THREE.Matrix4().compose(
-    new THREE.Vector3(px, py, pz),
-    new THREE.Quaternion().setFromEuler(new THREE.Euler(rx, ry, rz)),
-    new THREE.Vector3(sx, sy, sz),
-  );
-  g.applyMatrix4(m);
-  dst.push(g);
-}
-
 
 function createFusionPlumeMaterial(
   coreRgb: [number, number, number] = [0.88, 1.72, 2.25],
@@ -258,16 +218,16 @@ function buildStellarDreadnought(
   throatGeo.dispose();
 
   ship.add(
-    new THREE.Mesh(mergeNonIndexedParts(hullParts), hullPbrMat),
-    new THREE.Mesh(mergeNonIndexedParts(alloyParts), cleanAlloyMat),
-    new THREE.Mesh(mergeNonIndexedParts(darkParts), darkArmorMat),
-    new THREE.Mesh(mergeNonIndexedParts(radParts), radiatorMat),
+    new THREE.Mesh(mergeParts(hullParts), hullPbrMat),
+    new THREE.Mesh(mergeParts(alloyParts), cleanAlloyMat),
+    new THREE.Mesh(mergeParts(darkParts), darkArmorMat),
+    new THREE.Mesh(mergeParts(radParts), radiatorMat),
     new THREE.Mesh(
-      mergeNonIndexedParts(hotPipeParts),
+      mergeParts(hotPipeParts),
       new THREE.MeshBasicMaterial({ color: new THREE.Color(1.75, 0.56, 0.16) }),
     ),
     new THREE.Mesh(
-      mergeNonIndexedParts(bridgeGlowParts),
+      mergeParts(bridgeGlowParts),
       new THREE.MeshBasicMaterial({ color: new THREE.Color(1.75, 1.48, 0.96) }),
     ),
   );
@@ -698,7 +658,7 @@ export function buildCurvatureStarship(
   pushPart(hullParts, collar, 0.02, 0, 0, 0, Math.PI / 2, 0);
   pushPart(hullParts, collar, 0.28, 0, 0, 0, Math.PI / 2, 0, 0.72, 0.72, 0.72);
   collar.dispose();
-  ship.add(new THREE.Mesh(mergeNonIndexedParts(hullParts), titanium));
+  ship.add(new THREE.Mesh(mergeParts(hullParts), titanium));
 
   const spineParts: THREE.BufferGeometry[] = [];
   const trussBar = new THREE.CylinderGeometry(0.007, 0.007, 0.68, 6);
@@ -718,7 +678,7 @@ export function buildCurvatureStarship(
   pushPart(radParts, vFin, -0.26, 0.08, 0);
   hWing.dispose();
   vFin.dispose();
-  ship.add(new THREE.Mesh(mergeNonIndexedParts(radParts), radiator));
+  ship.add(new THREE.Mesh(mergeParts(radParts), radiator));
 
   const coilMaterials: THREE.MeshBasicMaterial[] = [];
   const ringCase = new THREE.TorusGeometry(0.23, 0.016, 10, 40);
@@ -752,7 +712,7 @@ export function buildCurvatureStarship(
   const nozzleGeo = new THREE.CylinderGeometry(0.044, 0.072, 0.095, 16, 1, true);
   pushPart(spineParts, nozzleGeo, -0.49, 0, 0, 0, 0, -Math.PI / 2);
   nozzleGeo.dispose();
-  ship.add(new THREE.Mesh(mergeNonIndexedParts(spineParts), darkSpine));
+  ship.add(new THREE.Mesh(mergeParts(spineParts), darkSpine));
 
   const plumeMaterial = createFusionPlumeMaterial([0.62, 1.45, 2.05], [0.22, 0.65, 1.6], 0.86);
   const plume = new THREE.Mesh(

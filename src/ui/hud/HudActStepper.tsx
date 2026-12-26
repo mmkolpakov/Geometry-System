@@ -33,9 +33,12 @@ export function HudActStepper() {
   const currentIdx = ACT_ORDER.indexOf(act);
 
   useEffect(() => {
-    const activeBtn = navRef.current?.querySelector<HTMLElement>('[aria-current="step"]');
-    activeBtn?.scrollIntoView({ block: "nearest", inline: "center", behavior: "smooth" });
-  }, [act]);
+    const rafId = window.requestAnimationFrame(() => {
+      const activeBtn = navRef.current?.querySelector<HTMLElement>('[aria-current="step"]');
+      activeBtn?.scrollIntoView({ block: "nearest", inline: "center", behavior: "instant" });
+    });
+    return () => window.cancelAnimationFrame(rafId);
+  }, [act, locale]);
 
   return (
     <footer
@@ -57,7 +60,7 @@ export function HudActStepper() {
         <nav
           ref={navRef}
           aria-label={ui.sagaMapTitle}
-          className="obs-bar obs-scroll flex min-w-0 flex-1 items-center justify-center gap-0.5 overflow-x-auto overscroll-contain rounded-xl p-1 px-3 scroll-px-3 touch-pan-x sm:justify-start sm:gap-1 sm:px-4 sm:[mask-image:linear-gradient(to_right,transparent,black_16px,black_calc(100%_-_16px),transparent)]"
+          className="obs-bar obs-scroll flex min-w-0 flex-1 items-center justify-center gap-0.5 overflow-x-auto overscroll-contain rounded-xl p-1 px-3 scroll-px-3 touch-pan-x sm:justify-start sm:gap-1 sm:pl-4 sm:pr-6 sm:scroll-px-6 sm:[mask-image:linear-gradient(to_right,transparent,black_16px,black_calc(100%_-_16px),transparent)]"
         >
           {OBSERVATORY_ACT_META.map((item, itemIdx) => {
             const active = item.id === act;
@@ -74,7 +77,7 @@ export function HudActStepper() {
                 data-testid={`act-${item.id}`}
                 aria-current={active ? "step" : undefined}
                 onClick={() => setAct(item.id)}
-                className={`${hiddenOnMobile ? "max-sm:hidden " : ""}flex shrink-0 items-center gap-1.5 rounded-lg px-1.5 py-1 text-[0.6875rem] transition sm:px-2.5 sm:py-1.5 sm:text-xs ${
+                className={`${hiddenOnMobile ? "max-sm:hidden " : ""}flex shrink-0 scroll-mr-4 items-center gap-1.5 rounded-lg px-1.5 py-1 text-[0.6875rem] transition sm:px-2.5 sm:py-1.5 sm:text-xs ${
                   active
                     ? "bg-amber font-semibold text-canvas"
                     : "text-ink-secondary hover:bg-white/8 hover:text-white"

@@ -108,9 +108,9 @@ export const ACT_META_BY_ID: Readonly<Record<ActId, ObservatoryActMeta>> = {
       "zh-CN": "太阳邻域：盖亚真实星图与黑暗森林",
     },
     cosmosMotif: {
-      ru: "18 657 реальных 3D-звёзд из каталога Gaia + 207 подтверждённых экзопланет в радиусе 50 св. лет (NASA Exoplanet Archive).",
-      en: "18,657 real 3D stars from Gaia + 207 confirmed exoplanets within 50 ly (NASA Exoplanet Archive).",
-      "zh-CN": "来自盖亚星表的 18,657 颗真实三维恒星 + 50光年内 207 颗已确认系外行星（NASA 系外行星档案馆）。",
+      ru: "18 657 реальных 3D-звёзд каталога Gaia DR3 (J2016.0; 11 205 ≤ 130 св. лет) + 207 подтверждённых экзопланет в радиусе 50 св. лет (NASA Exoplanet Archive).",
+      en: "18,657 real 3D stars from Gaia DR3 (J2016.0; 11,205 ≤ 130 ly) + 207 confirmed exoplanets within 50 ly (NASA Exoplanet Archive).",
+      "zh-CN": "来自 Gaia DR3（J2016.0）星表的 18,657 颗真实三维恒星（其中 11,205 颗 ≤ 130 光年）+ 50光年内 207 颗已确认系外行星（NASA 系外行星档案馆）。",
     },
   },
   "photoid-time": {

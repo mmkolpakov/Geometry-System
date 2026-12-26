@@ -1,6 +1,6 @@
 /** Pocket Universe shader sources. Kept separate from scene orchestration for auditability. */
 
-import { GLSL_SAFE_MATH } from "./common";
+import { GLSL_HASH21_VNOISE, GLSL_NOISE_2D_DERIV, GLSL_SAFE_MATH } from "./common";
 import { GLSL_HILLAIRE_ATMO_LUT } from "./planetAtmoRings";
 import rawPocket647Layout from "../../data/layouts/pocket-647.v1.json";
 import { WORMHOLE_PORTAL_FRAGMENT, WORMHOLE_PORTAL_VERTEX } from "./cosmosRelativity";
@@ -31,23 +31,7 @@ export const PASTORAL_SKY_FRAGMENT = /* glsl */ `
 
   ${GLSL_SAFE_MATH}
   ${GLSL_HILLAIRE_ATMO_LUT}
-
-  float hash21(vec2 p) {
-    p = fract(p * vec2(123.34, 456.21));
-    p += dot(p, p + 45.32);
-    return fract(p.x * p.y);
-  }
-
-  float vnoise(vec2 p) {
-    vec2 i = floor(p);
-    vec2 f = fract(p);
-    f = f * f * (3.0 - 2.0 * f);
-    float a = hash21(i);
-    float b = hash21(i + vec2(1.0, 0.0));
-    float c = hash21(i + vec2(0.0, 1.0));
-    float d = hash21(i + vec2(1.0, 1.0));
-    return mix(mix(a, b, f.x), mix(c, d, f.x), f.y);
-  }
+  ${GLSL_HASH21_VNOISE}
 
   float fbmClouds(vec2 p) {
     float v = 0.0;
@@ -178,31 +162,13 @@ export const BROOK_WATER_FRAGMENT = /* glsl */ `
 
   ${GLSL_SAFE_MATH}
   ${GLSL_HILLAIRE_ATMO_LUT}
-
-  float bHash(vec2 p) {
-    vec3 q = fract(vec3(p.xyx) * vec3(0.1031, 0.1030, 0.0973));
-    q += dot(q, q.yzx + 33.33);
-    return fract((q.x + q.y) * q.z);
-  }
-
-  vec3 bNoiseD(vec2 p) {
-    vec2 i = floor(p);
-    vec2 f = fract(p);
-    vec2 u = f * f * (3.0 - 2.0 * f);
-    vec2 du = 6.0 * f * (1.0 - f);
-    float a = bHash(i);
-    float b = bHash(i + vec2(1.0, 0.0));
-    float c = bHash(i + vec2(0.0, 1.0));
-    float d = bHash(i + vec2(1.0, 1.0));
-    float k = a - b - c + d;
-    return vec3(a + (b - a) * u.x + (c - a) * u.y + k * u.x * u.y, du.x * (b - a + k * u.y), du.y * (c - a + k * u.x));
-  }
+  ${GLSL_NOISE_2D_DERIV}
 
   void main() {
     // 2-octave scrolled analytical-derivative capillary water flow along brook length (vUv.y)
     float flow = uTime * 0.72;
-    vec3 n1 = bNoiseD(vec2(vUv.x * 11.0, vUv.y * 28.0 - flow * 2.1));
-    vec3 n2 = bNoiseD(vec2(vUv.x * 23.0 + 4.1, vUv.y * 54.0 - flow * 3.4));
+    vec3 n1 = n2d(vec2(vUv.x * 11.0, vUv.y * 28.0 - flow * 2.1));
+    vec3 n2 = n2d(vec2(vUv.x * 23.0 + 4.1, vUv.y * 54.0 - flow * 3.4));
     vec2 slope = n1.yz * 0.065 + n2.yz * 0.038;
     vec3 n = safeNormalize(vec3(-slope.x, 1.0, -slope.y), vec3(0.0, 1.0, 0.0));
 
@@ -277,30 +243,7 @@ export const HILLS_SKIRT_FRAGMENT = /* glsl */ `
 
   ${GLSL_SAFE_MATH}
   ${GLSL_HILLAIRE_ATMO_LUT}
-
-  float h21(vec2 p) {
-    vec3 q = fract(vec3(p.xyx) * vec3(0.1031, 0.1030, 0.0973));
-    q += dot(q, q.yzx + 33.33);
-    return fract((q.x + q.y) * q.z);
-  }
-
-  // Value noise with analytical derivatives (val, d/dx, d/dz)
-  vec3 n2d(vec2 p) {
-    vec2 i = floor(p);
-    vec2 f = fract(p);
-    vec2 u = f * f * (3.0 - 2.0 * f);
-    vec2 du = 6.0 * f * (1.0 - f);
-    float a = h21(i);
-    float b = h21(i + vec2(1.0, 0.0));
-    float c = h21(i + vec2(0.0, 1.0));
-    float d = h21(i + vec2(1.0, 1.0));
-    float k = a - b - c + d;
-    return vec3(
-      a + (b - a) * u.x + (c - a) * u.y + k * u.x * u.y,
-      du.x * (b - a + k * u.y),
-      du.y * (c - a + k * u.x)
-    );
-  }
+  ${GLSL_NOISE_2D_DERIV}
 
   vec3 hillFBM(vec2 p) {
     const mat2 R = mat2(0.80, 0.60, -0.60, 0.80);

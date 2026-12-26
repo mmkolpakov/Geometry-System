@@ -16,6 +16,7 @@ import { OBSERVATORY_ACT_META } from "../../content/actMeta";
 import { UI_STRINGS } from "../../content/uiStrings";
 import type { ActId, ObservatoryState, StereoMode } from "../../state/observatoryStore";
 import { useObservatoryStore } from "../../state/observatoryStore";
+import { GLSL_IGN } from "../shaders/common";
 
 const STEREO_IPD_MIN_MM = 56;
 const STEREO_IPD_MAX_MM = 74;
@@ -81,9 +82,7 @@ const DUBOIS_ANAGLYPH_SHADER = {
       return mix(lo, hi, step(vec3(0.0031308), c));
     }
 
-    float ign(vec2 p) {
-      return fract(52.9829189 * fract(dot(p, vec2(0.06711056, 0.00583715))));
-    }
+    ${GLSL_IGN}
 
     void main() {
       vec3 linL = max(texture2D(tLeft, vUv).rgb * uExposure, vec3(0.0));
@@ -98,9 +97,7 @@ const DUBOIS_ANAGLYPH_SHADER = {
       float b = dot(vec3(-0.0152161, -0.0205971, -0.00546856), sL)
               + dot(vec3(-0.0721527, -0.112961, 1.226400), sR);
 
-      float n1 = ign(gl_FragCoord.xy);
-      float n2 = ign(gl_FragCoord.xy + vec2(17.0, 31.0));
-      float dither = (n1 + n2 - 1.0) * (1.0 / 255.0);
+      float dither = ignTriangular(gl_FragCoord.xy) * (1.0 / 255.0);
 
       gl_FragColor = vec4(clamp(vec3(r, g, b) + dither, vec3(0.0), vec3(1.0)), 1.0);
     }

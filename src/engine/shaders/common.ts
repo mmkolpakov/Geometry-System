@@ -98,3 +98,60 @@ export const GLSL_ECLIPSE_MATH = /* glsl */ `
     return 1.0 - smoothstep(max(0.0, alpha - sigma), alpha + sigma, theta);
   }
 `;
+
+/** Sin-free 2D hash & Hermite bilinear value noise (shared by Act 08 infall veil & Act 09 sky dome). */
+export const GLSL_HASH21_VNOISE = /* glsl */ `
+  float hash21(vec2 p) {
+    p = fract(p * vec2(123.34, 456.21));
+    p += dot(p, p + 45.32);
+    return fract(p.x * p.y);
+  }
+
+  float vnoise(vec2 p) {
+    vec2 i = floor(p);
+    vec2 f = fract(p);
+    f = f * f * (3.0 - 2.0 * f);
+    return mix(
+      mix(hash21(i), hash21(i + vec2(1.0, 0.0)), f.x),
+      mix(hash21(i + vec2(0.0, 1.0)), hash21(i + vec2(1.0, 1.0)), f.x),
+      f.y
+    );
+  }
+`;
+
+/** 2D value noise with analytical partial derivatives (val, d/dx, d/dy). */
+export const GLSL_NOISE_2D_DERIV = /* glsl */ `
+  float hash12(vec2 p) {
+    vec3 q = fract(vec3(p.xyx) * vec3(0.1031, 0.1030, 0.0973));
+    q += dot(q, q.yzx + 33.33);
+    return fract((q.x + q.y) * q.z);
+  }
+
+  vec3 n2d(vec2 p) {
+    vec2 i = floor(p);
+    vec2 f = fract(p);
+    vec2 u = f * f * (3.0 - 2.0 * f);
+    vec2 du = 6.0 * f * (1.0 - f);
+    float a = hash12(i);
+    float b = hash12(i + vec2(1.0, 0.0));
+    float c = hash12(i + vec2(0.0, 1.0));
+    float d = hash12(i + vec2(1.0, 1.0));
+    float k = a - b - c + d;
+    return vec3(
+      a + (b - a) * u.x + (c - a) * u.y + k * u.x * u.y,
+      du.x * (b - a + k * u.y),
+      du.y * (c - a + k * u.x)
+    );
+  }
+`;
+
+/** Jiménez (2014) Interleaved Gradient Noise & triangular dither helper (eliminates 8-bit banding). */
+export const GLSL_IGN = /* glsl */ `
+  float ign(vec2 p) {
+    return fract(52.9829189 * fract(dot(p, vec2(0.06711056, 0.00583715))));
+  }
+
+  float ignTriangular(vec2 p) {
+    return ign(p) + ign(p + vec2(17.0, 31.0)) - 1.0;
+  }
+`;

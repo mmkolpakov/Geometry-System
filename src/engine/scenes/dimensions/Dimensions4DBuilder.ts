@@ -36,7 +36,18 @@ const MAX_SLICE_VERTS = 1200;
 const MAX_SLICE_EDGE_VERTS = 512;
 const HOPF_LAT = 4;
 const HOPF_PER = 8;
-const HOPF_STEPS = 96;
+const HOPF_STEPS = 64;
+const HOPF_RADIAL_SEGS = 5;
+const HOPF_TUBE_RADIUS = 0.0115;
+const HOPF_FIBER_COUNT = HOPF_LAT * HOPF_PER;
+const HOPF_VERTS_PER_FIBER = HOPF_STEPS * HOPF_RADIAL_SEGS;
+const HOPF_TOTAL_VERTS = HOPF_FIBER_COUNT * HOPF_VERTS_PER_FIBER;
+const HOPF_COS = Float32Array.from({ length: HOPF_RADIAL_SEGS }, (_, k) =>
+  Math.cos((k / HOPF_RADIAL_SEGS) * Math.PI * 2),
+);
+const HOPF_SIN = Float32Array.from({ length: HOPF_RADIAL_SEGS }, (_, k) =>
+  Math.sin((k / HOPF_RADIAL_SEGS) * Math.PI * 2),
+);
 
 interface RotationAngles4D {
   xw: number;
@@ -87,6 +98,9 @@ export class Dimensions4DBuilder {
   private readonly tmpColA = new THREE.Color("#4ebde0");
   private readonly tmpColB = new THREE.Color("#f2be6b");
   private readonly tmpColC = new THREE.Color();
+  private readonly hopfSegBuf = new Float32Array(HOPF_FIBER_COUNT * HOPF_STEPS * 2 * 3);
+  private hopfTubeGeo!: THREE.BufferGeometry;
+  private hopfTubeMesh!: THREE.Mesh;
   private lastHopfAngles = { xw: NaN, yw: NaN, zw: NaN, xy: NaN, yz: NaN };
   private lastSliceCacheKey = "";
 
@@ -171,32 +185,79 @@ export class Dimensions4DBuilder {
     host.sliceRefRing.rotation.x = Math.PI / 2;
     host.slice4DGroup.add(host.sliceRefRing);
 
-    // 2) Pre-allocated Linked Hopf Fibration Fibers S^1 -> S^3 -> S^2 (1 batched draw call)
-    const hopfSegCount = HOPF_LAT * HOPF_PER * HOPF_STEPS;
-    const hopfPos = new Float32Array(hopfSegCount * 2 * 3);
-    const hopfCol = new Float32Array(hopfSegCount * 2 * 3);
+    // 2) Pre-allocated Volumetric Linked Hopf Fibration Tube Ribbons S^1 -> S^3 -> S^2 (1 batched draw call, ~20.5K tris, zero per-frame allocs)
+    const hopfTubePos = new Float32Array(HOPF_TOTAL_VERTS * 3);
+    const hopfTubeNorm = new Float32Array(HOPF_TOTAL_VERTS * 3);
+    const hopfTubeCol = new Float32Array(HOPF_TOTAL_VERTS * 3);
+    const hopfIndices = new Uint16Array(HOPF_FIBER_COUNT * HOPF_STEPS * HOPF_RADIAL_SEGS * 6);
     const hopfColor = new THREE.Color();
     let cPtr = 0;
+    let iPtr = 0;
     for (let li = 0; li < HOPF_LAT; li++) {
-      hopfColor.lerpColors(this.tmpColA, this.tmpColB, (li + 0.5) / HOPF_LAT);
-      const vertsInLat = HOPF_PER * HOPF_STEPS * 2;
-      for (let v = 0; v < vertsInLat; v++) {
-        hopfCol[cPtr++] = hopfColor.r;
-        hopfCol[cPtr++] = hopfColor.g;
-        hopfCol[cPtr++] = hopfColor.b;
+      const latT = (li + 0.5) / HOPF_LAT;
+      for (let fi = 0; fi < HOPF_PER; fi++) {
+        const fiberIdx = li * HOPF_PER + fi;
+        const vBase = fiberIdx * HOPF_VERTS_PER_FIBER;
+        // Subtle per-fiber luminance variation helps adjacent linked Villarceau circles separate cleanly
+        const fiberBoost = 0.88 + 0.24 * (0.5 + 0.5 * Math.sin((fi / HOPF_PER) * Math.PI * 2));
+        hopfColor.lerpColors(this.tmpColA, this.tmpColB, latT).multiplyScalar(fiberBoost);
+        for (let v = 0; v < HOPF_VERTS_PER_FIBER; v++) {
+          hopfTubeCol[cPtr++] = hopfColor.r;
+          hopfTubeCol[cPtr++] = hopfColor.g;
+          hopfTubeCol[cPtr++] = hopfColor.b;
+        }
+        for (let s = 0; s < HOPF_STEPS; s++) {
+          const sNext = (s + 1) % HOPF_STEPS;
+          const ringA = vBase + s * HOPF_RADIAL_SEGS;
+          const ringB = vBase + sNext * HOPF_RADIAL_SEGS;
+          for (let k = 0; k < HOPF_RADIAL_SEGS; k++) {
+            const kNext = (k + 1) % HOPF_RADIAL_SEGS;
+            const a = ringA + k;
+            const b = ringB + k;
+            const c = ringB + kNext;
+            const d = ringA + kNext;
+            hopfIndices[iPtr++] = a;
+            hopfIndices[iPtr++] = d;
+            hopfIndices[iPtr++] = b;
+            hopfIndices[iPtr++] = d;
+            hopfIndices[iPtr++] = c;
+            hopfIndices[iPtr++] = b;
+          }
+        }
       }
     }
-    const hopfGeo = new THREE.BufferGeometry();
-    const hopfPosAttr = new THREE.BufferAttribute(hopfPos, 3);
+    this.hopfTubeGeo = new THREE.BufferGeometry();
+    const hopfPosAttr = new THREE.BufferAttribute(hopfTubePos, 3);
     hopfPosAttr.setUsage(THREE.DynamicDrawUsage);
-    hopfGeo.setAttribute("position", hopfPosAttr);
-    hopfGeo.setAttribute("color", new THREE.BufferAttribute(hopfCol, 3));
-    host.hopfSegments = new THREE.LineSegments(
-      hopfGeo,
-      new THREE.LineBasicMaterial({ vertexColors: true, transparent: true, opacity: 0.85 }),
+    const hopfNormAttr = new THREE.BufferAttribute(hopfTubeNorm, 3);
+    hopfNormAttr.setUsage(THREE.DynamicDrawUsage);
+    this.hopfTubeGeo.setAttribute("position", hopfPosAttr);
+    this.hopfTubeGeo.setAttribute("normal", hopfNormAttr);
+    this.hopfTubeGeo.setAttribute("color", new THREE.BufferAttribute(hopfTubeCol, 3));
+    this.hopfTubeGeo.setIndex(new THREE.BufferAttribute(hopfIndices, 1));
+    this.hopfTubeMesh = new THREE.Mesh(
+      this.hopfTubeGeo,
+      new THREE.MeshStandardMaterial({
+        vertexColors: true,
+        roughness: 0.26,
+        metalness: 0.24,
+        emissive: new THREE.Color("#2a3d52"),
+        emissiveIntensity: 0.34,
+        envMap: assets.envMap,
+        envMapIntensity: 1.35,
+      }),
     );
-    host.hopfSegments.frustumCulled = false;
-    host.hopfGroup.add(host.hopfSegments);
+    this.hopfTubeMesh.frustumCulled = false;
+    const hopfKeyLight = new THREE.PointLight("#f5f9ff", 4.4, 16, 0.85);
+    hopfKeyLight.position.set(2.8, 3.2, 3.6);
+    const hopfRimLight = new THREE.PointLight("#ffdfa8", 2.2, 16, 0.85);
+    hopfRimLight.position.set(-2.8, -1.6, -2.6);
+    host.hopfSegments = new THREE.LineSegments(
+      new THREE.BufferGeometry(),
+      new THREE.LineBasicMaterial({ visible: false }),
+    );
+    host.hopfSegments.visible = false;
+    host.hopfGroup.add(this.hopfTubeMesh, hopfKeyLight, hopfRimLight, host.hopfSegments);
     host.slice4DGroup.add(host.hopfGroup);
 
     // 3) Blue Space 4D Droplet Ambush Vault (S^3 w-sliced sphere + cutaway strong-force core)
@@ -506,18 +567,109 @@ export class Dimensions4DBuilder {
       xy: angles.xy,
       yz: angles.yz,
     };
-    const posAttr = this.host.hopfSegments.geometry.getAttribute(
-      "position",
-    ) as THREE.BufferAttribute;
     writeHopfFibrationSegments(
       angles,
-      posAttr.array as Float32Array,
+      this.hopfSegBuf,
       HOPF_LAT,
       HOPF_PER,
       HOPF_STEPS,
       0.92,
       1.45,
     );
+    const segBuf = this.hopfSegBuf;
+    const posAttr = this.hopfTubeGeo.getAttribute("position") as THREE.BufferAttribute;
+    const normAttr = this.hopfTubeGeo.getAttribute("normal") as THREE.BufferAttribute;
+    const posArr = posAttr.array as Float32Array;
+    const normArr = normAttr.array as Float32Array;
+    const invSteps = 1 / HOPF_STEPS;
+
+    for (let f = 0; f < HOPF_FIBER_COUNT; f++) {
+      const fSegBase = f * HOPF_STEPS * 6;
+      // Fiber centroid inside the convex projected Villarceau ellipse guarantees a C^infty seam-free normal frame
+      let cx = 0;
+      let cy = 0;
+      let cz = 0;
+      for (let s = 0; s < HOPF_STEPS; s++) {
+        const pOff = fSegBase + s * 6;
+        cx += segBuf[pOff];
+        cy += segBuf[pOff + 1];
+        cz += segBuf[pOff + 2];
+      }
+      cx *= invSteps;
+      cy *= invSteps;
+      cz *= invSteps;
+
+      const fVertBase = f * HOPF_VERTS_PER_FIBER * 3;
+      for (let s = 0; s < HOPF_STEPS; s++) {
+        const sPrev = s === 0 ? HOPF_STEPS - 1 : s - 1;
+        const sNext = s === HOPF_STEPS - 1 ? 0 : s + 1;
+        const curOff = fSegBase + s * 6;
+        const prevOff = fSegBase + sPrev * 6;
+        const nextOff = fSegBase + sNext * 6;
+
+        const px = segBuf[curOff];
+        const py = segBuf[curOff + 1];
+        const pz = segBuf[curOff + 2];
+
+        let tx = segBuf[nextOff] - segBuf[prevOff];
+        let ty = segBuf[nextOff + 1] - segBuf[prevOff + 1];
+        let tz = segBuf[nextOff + 2] - segBuf[prevOff + 2];
+        const tLen = Math.hypot(tx, ty, tz);
+        if (tLen > 1e-6) {
+          tx /= tLen;
+          ty /= tLen;
+          tz /= tLen;
+        } else {
+          tx = 1;
+          ty = 0;
+          tz = 0;
+        }
+
+        // Project centroid-outward vector orthogonal to tangent T
+        const rx = px - cx;
+        const ry = py - cy;
+        const rz = pz - cz;
+        const rDotT = rx * tx + ry * ty + rz * tz;
+        let nx = rx - tx * rDotT;
+        let ny = ry - ty * rDotT;
+        let nz = rz - tz * rDotT;
+        let nLen = Math.hypot(nx, ny, nz);
+        if (nLen <= 1e-5) {
+          // Fallback orthogonal basis if fiber momentarily passes through centroid
+          const ax = Math.abs(ty) > 0.9 ? 1 : 0;
+          const ay = Math.abs(ty) > 0.9 ? 0 : 1;
+          nx = ty * 0 - tz * ay;
+          ny = tz * ax - tx * 0;
+          nz = tx * ay - ty * ax;
+          nLen = Math.max(1e-6, Math.hypot(nx, ny, nz));
+        }
+        nx /= nLen;
+        ny /= nLen;
+        nz /= nLen;
+
+        // Right-handed binormal B = T x N
+        const bx = ty * nz - tz * ny;
+        const by = tz * nx - tx * nz;
+        const bz = tx * ny - ty * nx;
+
+        const ringOff = fVertBase + s * HOPF_RADIAL_SEGS * 3;
+        for (let k = 0; k < HOPF_RADIAL_SEGS; k++) {
+          const ca = HOPF_COS[k];
+          const sa = HOPF_SIN[k];
+          const vnx = ca * nx + sa * bx;
+          const vny = ca * ny + sa * by;
+          const vnz = ca * nz + sa * bz;
+          const dst = ringOff + k * 3;
+          normArr[dst] = vnx;
+          normArr[dst + 1] = vny;
+          normArr[dst + 2] = vnz;
+          posArr[dst] = px + vnx * HOPF_TUBE_RADIUS;
+          posArr[dst + 1] = py + vny * HOPF_TUBE_RADIUS;
+          posArr[dst + 2] = pz + vnz * HOPF_TUBE_RADIUS;
+        }
+      }
+    }
     posAttr.needsUpdate = true;
+    normAttr.needsUpdate = true;
   }
 }

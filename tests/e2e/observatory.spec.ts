@@ -79,7 +79,8 @@ test.describe("Ephemeris Observatory E2E (Trilogy + Sequel)", () => {
     await page.getByTestId("orbital-btn-iss").click();
     await page.getByTestId("era-crisis-deterrence").click();
     await expect(inspector).toContainText("Космолифты");
-    await expect(page.locator('option[value="gw-earth"]')).toBeAttached();
+    await expect(page.locator('option[value="space-elevator"]')).toBeAttached();
+    await expect(page.locator('option[value="staircase-probe"]')).toBeAttached();
     await expect(page.locator('option[value="doomsday-fleet"]')).toBeAttached();
     await page.getByTestId("jump-to-doomsday-btn").click();
     await expect(inspector.locator("h1")).toContainText("Капля");

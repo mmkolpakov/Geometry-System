@@ -19,7 +19,7 @@ const M_SUN_KG = ASTRO.M_SUN_KG;
 const R_SUN_M = ASTRO.R_SUN_M;
 
 // Sun's uniform-sphere gravitational binding energy lower bound: U_sun = 3 G M^2 / (5 R) ≈ 2.276e41 J
-// (A centrally condensed n=3 solar polytrope is ~3x higher, ~6.87e41 J.)
+// (An n=3 solar polytrope is 2.5x higher, ~5.69e41 J; a centrally condensed standard solar model reaches ~6.8e41 J.)
 export const SUN_BINDING_ENERGY_J =
   (3 * G_SI * M_SUN_KG * M_SUN_KG) / (5 * R_SUN_M);
 

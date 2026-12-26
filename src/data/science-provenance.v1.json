@@ -2,13 +2,20 @@
   "schemaVersion": "ephemeris.science-provenance.v1",
   "calibratedDate": "2026-12-22",
   "datasets": {
+    "gaia-dr3-bundled": {
+      "catalog": "ESA Gaia Data Release 3 (bundled offline starfield)",
+      "releaseDate": "2022-06-13",
+      "epoch": "J2016.0",
+      "subsampleCount": 18657,
+      "within130LyCount": 11205,
+      "qualityFilter": "RUWE <= 1.4, parallax_over_error >= 5",
+      "brightStarNote": "Alpha Centauri A/B (V ~ 0.0) exceed Gaia nominal bright saturation; positions use Hipparcos/Tycho + VLTI/GRAVITY astrometry while the bundled 18,657-star catalog (11,205 within 130 ly) uses Gaia DR3 (J2016.0) astrometry."
+    },
     "gaia-dr4": {
       "catalog": "ESA Gaia Data Release 4",
       "releaseDate": "2026-12-02",
-      "epoch": "J2016.0",
-      "subsampleCount": 18657,
-      "qualityFilter": "RUWE <= 1.4, parallax_over_error >= 5",
-      "brightStarNote": "Alpha Centauri A/B (V ~ 0.0) exceed Gaia nominal bright saturation; positions use Hipparcos/Tycho + VLTI/GRAVITY astrometry while the 18,657-star neighborhood uses Gaia astrometry."
+      "epoch": "J2017.5",
+      "note": "December 2, 2026 ESA Gaia DR4 release (reference epoch J2017.5, 66-month baseline); cited for 2026 astrophysics context separately from the bundled Gaia DR3 (J2016.0) 3D starfield."
     },
     "jwst-alpha-cen-a": {
       "instrument": "JWST/MIRI coronagraphy",

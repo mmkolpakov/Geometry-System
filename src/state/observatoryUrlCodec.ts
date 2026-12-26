@@ -5,7 +5,6 @@ import {
   DEFAULT_STAR_SYSTEM_ID,
   hasBuiltinStarSystemPreset,
 } from "../data/starSystems";
-import { GPU_BACKEND_PREFS } from "../engine/gpu/webgpuGate";
 import {
   ACT_ORDER,
   COSMOLOGY_PRESET_IDS,
@@ -76,6 +75,9 @@ export function parseObservatoryQuery(search: string): Partial<ObservatoryState>
         : era === "crisis-deterrence"
           ? "space-elevator"
           : "earth";
+    if (era !== "real-2026") {
+      out.flyToCounter = 1;
+    }
   }
   const starSystem = q.get("starSystem");
   if (starSystem && hasBuiltinStarSystemPreset(starSystem)) {
@@ -190,11 +192,9 @@ export function parseObservatoryQuery(search: string): Partial<ObservatoryState>
   const stereo = q.get("stereo");
   if (stereo === "sbs" || stereo === "anaglyph") out.stereoMode = stereo;
 
-  // Render governor override: `?perf=auto|quality|eco`, `?gpu=webgl2|auto|webgpu`, and `?fps=1`
+  // Render governor override: `?perf=auto|quality|eco` and `?fps=1`
   const perf = q.get("perf");
   if (isOneOf(perf, PERFORMANCE_MODES)) out.performanceMode = perf;
-  const gpu = q.get("gpu");
-  if (isOneOf(gpu, GPU_BACKEND_PREFS)) out.gpuBackendPreference = gpu;
   if (q.get("fps") === "1") out.showFpsMeter = true;
 
   if (q.get("truth") === "1") out.truthOverlay = true;

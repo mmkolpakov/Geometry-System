@@ -4,19 +4,12 @@
  * Precedence: bundled `scene-profiles.v1.json` -> validated `ephemeris.config.v1` `sceneProfiles` override.
  */
 
+import * as v from "valibot";
+import { ACT_IDS } from "../content/acts.manifest";
+import type { ActId } from "../content/actTypes";
 import rawProfiles from "./scene-profiles.v1.json";
 
-export type ProfileActId =
-  | "red-coast"
-  | "three-suns"
-  | "surface-sky"
-  | "droplet-qcd"
-  | "dark-forest"
-  | "photoid-time"
-  | "geometry-cosmos"
-  | "dimensions"
-  | "pocket-universe"
-  | "redemption-time";
+export type ProfileActId = ActId;
 
 export interface SceneCameraPresetData {
   pos: [number, number, number];
@@ -81,19 +74,6 @@ export interface ProfileIssue {
   message: string;
 }
 
-const VALID_ACT_IDS = new Set<string>([
-  "red-coast",
-  "three-suns",
-  "surface-sky",
-  "droplet-qcd",
-  "dark-forest",
-  "photoid-time",
-  "geometry-cosmos",
-  "dimensions",
-  "pocket-universe",
-  "redemption-time",
-]);
-
 interface RawSceneProfilesDoc {
   readonly schemaVersion: string;
   readonly acts: Readonly<Record<ProfileActId, SceneProfileEntry>>;
@@ -103,6 +83,36 @@ export const SCENE_PROFILES_V1: RawSceneProfilesDoc = Object.freeze(
   rawProfiles as unknown as RawSceneProfilesDoc,
 );
 
+const VALID_ACT_IDS = new Set<string>(ACT_IDS);
+const RecordSchema = v.record(v.string(), v.unknown());
+const CoercedFiniteSchema = v.pipe(
+  v.union([
+    v.pipe(v.number(), v.finite()),
+    v.pipe(v.string(), v.trim(), v.nonEmpty(), v.transform(Number), v.finite()),
+  ]),
+  v.minValue(-1e9),
+  v.maxValue(1e9),
+);
+const Vec3ComponentSchema = v.pipe(CoercedFiniteSchema, v.minValue(-5000), v.maxValue(5000));
+const Vec3Schema = v.strictTuple([Vec3ComponentSchema, Vec3ComponentSchema, Vec3ComponentSchema]);
+const EnvPresetSchema = v.picklist(["cosmic", "pastoral"]);
+
+const ENV_SCALAR_RANGES = [
+  ["bloomStrength", 0, 1.5],
+  ["bloomThreshold", 0.2, 4.0],
+  ["toneMappingExposure", 0.25, 2.5],
+  ["ambientIntensity", 0, 3.0],
+  ["keyIntensity", 0, 5.0],
+  ["environmentIntensity", 0, 3.0],
+] as const;
+
+const ENV_BOOL_KEYS = [
+  "selfLit",
+  "showAmbientStars",
+  "showMilkyWay",
+  "shadowMapEnabled",
+] as const;
+
 /** Returns a fresh CameraPreset copy for the given act, optionally layered with imported overrides. */
 export function getActCameraPreset(
   actId: ProfileActId,
@@ -110,22 +120,12 @@ export function getActCameraPreset(
 ): SceneCameraPresetData {
   const base = SCENE_PROFILES_V1.acts[actId].camera;
   const ov = overrides?.[actId]?.camera;
-  if (!ov) {
-    return {
-      ...base,
-      pos: [base.pos[0], base.pos[1], base.pos[2]],
-      target: [base.target[0], base.target[1], base.target[2]],
-    };
-  }
-  const next: SceneCameraPresetData = {
+  return {
     ...base,
-    pos: ov.pos ? [ov.pos[0], ov.pos[1], ov.pos[2]] : [base.pos[0], base.pos[1], base.pos[2]],
-    target: ov.target
-      ? [ov.target[0], ov.target[1], ov.target[2]]
-      : [base.target[0], base.target[1], base.target[2]],
+    pos: [...(ov?.pos ?? base.pos)] as [number, number, number],
+    target: [...(ov?.target ?? base.target)] as [number, number, number],
+    ...(ov?.fov !== undefined ? { fov: ov.fov } : {}),
   };
-  if (ov.fov !== undefined) next.fov = ov.fov;
-  return next;
 }
 
 /** Returns baseline environment scalars for the given act (and optional named variant). */
@@ -136,10 +136,7 @@ export function getActEnvironmentBase(
   const entry = SCENE_PROFILES_V1.acts[actId];
   const src =
     variant && entry.variants?.[variant] ? entry.variants[variant] : entry.environment;
-  return {
-    ...src,
-    fog: null,
-  };
+  return { ...src, fog: null };
 }
 
 /** Applies validated runtime overrides on top of a scene's resolved environment config. */
@@ -149,30 +146,14 @@ export function applyEnvironmentOverride<T extends SceneEnvironmentScalars>(
   overrides?: CustomSceneProfileMap | null,
 ): { env: T; source: "bundled" | "imported" } {
   const ov = overrides?.[actId]?.environment;
-  if (!ov) return { env: base, source: "bundled" };
-  return {
-    env: {
-      ...base,
-      ...ov,
-    },
-    source: "imported",
-  };
+  return ov
+    ? { env: { ...base, ...ov }, source: "imported" }
+    : { env: base, source: "bundled" };
 }
 
 /** Returns conservative per-act render & frame-time budgets for audit/observability gates. */
 export function getActBudget(actId: ProfileActId): SceneBudget {
   return SCENE_PROFILES_V1.acts[actId].budgets;
-}
-
-function parseFinite(value: unknown, min: number, max: number): number | null {
-  const n =
-    typeof value === "number"
-      ? value
-      : typeof value === "string" && value.trim() !== ""
-        ? Number(value)
-        : Number.NaN;
-  if (!Number.isFinite(n) || n < min || n > max) return null;
-  return n;
 }
 
 function clampOrWarn(
@@ -183,11 +164,12 @@ function clampOrWarn(
   warnings: ProfileIssue[],
 ): number | undefined {
   if (raw === undefined) return undefined;
-  const n = parseFinite(raw, -1e9, 1e9);
-  if (n === null) {
+  const parsed = v.safeParse(CoercedFiniteSchema, raw);
+  if (!parsed.success) {
     warnings.push({ path, message: `Ignored non-finite value at ${path}.` });
     return undefined;
   }
+  const n = parsed.output;
   if (n < min || n > max) {
     const clamped = Math.max(min, Math.min(max, n));
     warnings.push({
@@ -205,18 +187,12 @@ function parseVec3(
   errors: ProfileIssue[],
 ): [number, number, number] | undefined {
   if (raw === undefined) return undefined;
-  if (!Array.isArray(raw) || raw.length !== 3) {
-    errors.push({ path, message: `${path} must be a 3-number [x, y, z] vector.` });
+  const parsed = v.safeParse(Vec3Schema, raw);
+  if (!parsed.success) {
+    errors.push({ path, message: `${path} must be a 3-number [x, y, z] vector in [-5000, 5000].` });
     return undefined;
   }
-  const x = parseFinite(raw[0], -5000, 5000);
-  const y = parseFinite(raw[1], -5000, 5000);
-  const z = parseFinite(raw[2], -5000, 5000);
-  if (x === null || y === null || z === null) {
-    errors.push({ path, message: `${path} components must be finite numbers in [-5000, 5000].` });
-    return undefined;
-  }
-  return [x, y, z];
+  return parsed.output;
 }
 
 /**
@@ -228,57 +204,50 @@ export function sanitizeSceneProfileOverrides(
   errors: ProfileIssue[],
   warnings: ProfileIssue[],
 ): CustomSceneProfileMap | undefined {
-  if (!raw || typeof raw !== "object" || Array.isArray(raw)) {
+  const root = v.safeParse(RecordSchema, raw);
+  if (!root.success) {
     errors.push({ path: "sceneProfiles", message: "sceneProfiles must be a JSON object keyed by act ID." });
     return undefined;
   }
   const out: CustomSceneProfileMap = {};
   let accepted = 0;
-  for (const [actKey, val] of Object.entries(raw as Record<string, unknown>)) {
+
+  for (const [actKey, val] of Object.entries(root.output)) {
     if (!VALID_ACT_IDS.has(actKey)) {
       warnings.push({ path: `sceneProfiles.${actKey}`, message: `Unknown act "${actKey}" ignored.` });
       continue;
     }
-    if (!val || typeof val !== "object" || Array.isArray(val)) {
+    const rec = v.safeParse(RecordSchema, val);
+    if (!rec.success) {
       errors.push({ path: `sceneProfiles.${actKey}`, message: "Act profile override must be an object." });
       continue;
     }
-    const rec = val as Record<string, unknown>;
     const entry: SceneProfileOverride = {};
 
-    if (rec.camera && typeof rec.camera === "object" && !Array.isArray(rec.camera)) {
-      const cRaw = rec.camera as Record<string, unknown>;
+    const camRaw = v.safeParse(RecordSchema, rec.output.camera);
+    if (camRaw.success) {
       const cam: SceneCameraOverride = {};
-      const pos = parseVec3(cRaw.pos, `sceneProfiles.${actKey}.camera.pos`, errors);
-      const target = parseVec3(cRaw.target, `sceneProfiles.${actKey}.camera.target`, errors);
-      const fov = clampOrWarn(cRaw.fov, 12, 110, `sceneProfiles.${actKey}.camera.fov`, warnings);
+      const pos = parseVec3(camRaw.output.pos, `sceneProfiles.${actKey}.camera.pos`, errors);
+      const target = parseVec3(camRaw.output.target, `sceneProfiles.${actKey}.camera.target`, errors);
+      const fov = clampOrWarn(camRaw.output.fov, 12, 110, `sceneProfiles.${actKey}.camera.fov`, warnings);
       if (pos) cam.pos = pos;
       if (target) cam.target = target;
       if (fov !== undefined) cam.fov = fov;
       if (Object.keys(cam).length > 0) entry.camera = cam;
     }
 
-    if (rec.environment && typeof rec.environment === "object" && !Array.isArray(rec.environment)) {
-      const eRaw = rec.environment as Record<string, unknown>;
+    const envRaw = v.safeParse(RecordSchema, rec.output.environment);
+    if (envRaw.success) {
       const env: Partial<SceneEnvironmentScalars> = {};
-      const bloomStrength = clampOrWarn(eRaw.bloomStrength, 0, 1.5, `sceneProfiles.${actKey}.environment.bloomStrength`, warnings);
-      const bloomThreshold = clampOrWarn(eRaw.bloomThreshold, 0.2, 4.0, `sceneProfiles.${actKey}.environment.bloomThreshold`, warnings);
-      const toneMappingExposure = clampOrWarn(eRaw.toneMappingExposure, 0.25, 2.5, `sceneProfiles.${actKey}.environment.toneMappingExposure`, warnings);
-      const ambientIntensity = clampOrWarn(eRaw.ambientIntensity, 0, 3.0, `sceneProfiles.${actKey}.environment.ambientIntensity`, warnings);
-      const keyIntensity = clampOrWarn(eRaw.keyIntensity, 0, 5.0, `sceneProfiles.${actKey}.environment.keyIntensity`, warnings);
-      const environmentIntensity = clampOrWarn(eRaw.environmentIntensity, 0, 3.0, `sceneProfiles.${actKey}.environment.environmentIntensity`, warnings);
-      if (bloomStrength !== undefined) env.bloomStrength = bloomStrength;
-      if (bloomThreshold !== undefined) env.bloomThreshold = bloomThreshold;
-      if (toneMappingExposure !== undefined) env.toneMappingExposure = toneMappingExposure;
-      if (ambientIntensity !== undefined) env.ambientIntensity = ambientIntensity;
-      if (keyIntensity !== undefined) env.keyIntensity = keyIntensity;
-      if (environmentIntensity !== undefined) env.environmentIntensity = environmentIntensity;
-      if (typeof eRaw.selfLit === "boolean") env.selfLit = eRaw.selfLit;
-      if (typeof eRaw.showAmbientStars === "boolean") env.showAmbientStars = eRaw.showAmbientStars;
-      if (typeof eRaw.showMilkyWay === "boolean") env.showMilkyWay = eRaw.showMilkyWay;
-      if (typeof eRaw.shadowMapEnabled === "boolean") env.shadowMapEnabled = eRaw.shadowMapEnabled;
-      if (eRaw.environmentPreset === "cosmic" || eRaw.environmentPreset === "pastoral") {
-        env.environmentPreset = eRaw.environmentPreset;
+      for (const [key, min, max] of ENV_SCALAR_RANGES) {
+        const clamped = clampOrWarn(envRaw.output[key], min, max, `sceneProfiles.${actKey}.environment.${key}`, warnings);
+        if (clamped !== undefined) env[key] = clamped;
+      }
+      for (const key of ENV_BOOL_KEYS) {
+        if (v.is(v.boolean(), envRaw.output[key])) env[key] = envRaw.output[key];
+      }
+      if (v.is(EnvPresetSchema, envRaw.output.environmentPreset)) {
+        env.environmentPreset = envRaw.output.environmentPreset;
       }
       if (Object.keys(env).length > 0) entry.environment = env;
     }

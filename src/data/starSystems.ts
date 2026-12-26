@@ -6,27 +6,141 @@
  * eliminating scattered hardcoded planetary/moon/comet/spin constants across domain & engine.
  */
 
+import * as v from "valibot";
 import solarJ2000Raw from "./star-systems/solar-j2000.v1.json" with { type: "json" };
 import trappist1Raw from "./star-systems/trappist-1.v1.json" with { type: "json" };
 import alphaCenAbRaw from "./star-systems/alpha-cen-ab.v1.json" with { type: "json" };
 
-type StarSystemPropagator = "vsop87-hybrid" | "kepler";
-type PlanetEphemerisSource = "vsop87" | "kepler";
-type MoonEphemerisSource = "elp2000" | "galilean" | "kepler";
+// ── Valibot primitives & composable schemas ──
 
-interface LocalizedStarSystemName {
-  ru: string;
-  en: string;
-  "zh-CN": string;
-}
+type Issue = { path: string; message: string };
+type Vec3 = [number, number, number];
 
-interface ScaleLawPreset {
-  physicalAuScale: number;
-  overviewBase: number;
-  overviewLogCoeff: number;
-  overviewLogScale: number;
-  starPhysicalRadius: number;
-}
+const RecordSchema = v.record(v.string(), v.unknown());
+const FiniteNum = v.pipe(v.number(), v.finite());
+const SafeIdSchema = v.pipe(v.string(), v.trim(), v.regex(/^[a-z0-9][a-z0-9_-]{0,47}$/i));
+const SafeTexSchema = v.pipe(
+  v.string(),
+  v.regex(/^[a-z0-9][a-z0-9_.-]{0,63}\.(?:webp|jpg|jpeg|png)$/i),
+  v.check((s) => !s.includes("..")),
+);
+const HexColorSchema = v.pipe(v.string(), v.regex(/^#[0-9a-fA-F]{6}$/));
+const Vec3Elem = v.union([
+  FiniteNum,
+  v.pipe(v.string(), v.trim(), v.nonEmpty(), v.transform(Number), v.finite()),
+]);
+const Vec3Schema = v.strictTuple([Vec3Elem, Vec3Elem, Vec3Elem]);
+
+const bounded = (min: number, max: number) => v.pipe(FiniteNum, v.minValue(min), v.maxValue(max));
+const clamped = (fb: number, min: number, max: number) =>
+  v.optional(v.fallback(v.pipe(FiniteNum, v.transform((n) => Math.max(min, Math.min(max, n)))), fb), fb);
+const trimLabel = (fb: string, maxLen: number) =>
+  v.optional(v.fallback(v.pipe(v.string(), v.trim(), v.nonEmpty(), v.transform((s) => s.slice(0, maxLen))), fb), fb);
+const pickFallback = <const T extends readonly [string, ...string[]]>(opts: T, fb: T[number]) =>
+  v.optional(v.fallback(v.picklist(opts), fb), fb);
+
+const AtmoSchema = v.object({
+  radiusMult: clamped(1.05, 1.005, 1.35),
+  rgb: v.pipe(Vec3Schema, v.transform(([r, g, b]): Vec3 => [Math.max(0, Math.min(2, r)), Math.max(0, Math.min(2, g)), Math.max(0, Math.min(2, b))])),
+  intensity: clamped(0.85, 0, 3),
+});
+
+const ScaleLawSchema = v.object({
+  physicalAuScale: clamped(0.42, 0.01, 500),
+  overviewBase: clamped(1.55, 0.2, 10),
+  overviewLogCoeff: clamped(3.15, 0.2, 20),
+  overviewLogScale: clamped(1.35, 0.01, 500),
+  starPhysicalRadius: clamped(0.068, 0.005, 0.5),
+});
+
+const PlanetKeplerSchema = v.object({
+  omDeg: clamped(0, 0, 360),
+  wDeg: clamped(0, 0, 360),
+  m0Deg: clamped(0, 0, 360),
+});
+
+const MoonKeplerCoreSchema = v.object({
+  periodDays: v.pipe(bounded(-10000, 10000), v.check((p) => Math.abs(p) >= 0.05)),
+  inclinationDeg: clamped(0, 0, 180),
+  raanDeg: clamped(0, 0, 360),
+  meanAnomalyJ2000Deg: clamped(0, 0, 360),
+});
+
+const MoonVisualScalarsSchema = v.object({
+  radius: clamped(0.02, 0.002, 0.2),
+  physicalRadius: clamped(0.0015, 0.0001, 0.05),
+  orbitRadius: clamped(0.4, 0.05, 4.0),
+  physicalOrbitRadius: clamped(0.04, 0.002, 1.0),
+  physicalAu: clamped(0.002, 0.00001, 0.5),
+});
+
+const MinorBodyCoreSchema = v.object({
+  id: SafeIdSchema,
+  aAu: bounded(0.002, 5000),
+  e: bounded(0, 0.995),
+  iDeg: clamped(0, 0, 180),
+  omDeg: clamped(0, 0, 360),
+  wDeg: clamped(0, 0, 360),
+  m0Deg: clamped(0, 0, 360),
+  periodDays: bounded(0.1, 1e8),
+});
+
+const KirkwoodSchema = v.object({
+  ratio: v.pipe(v.string(), v.transform((s) => s.slice(0, 16))),
+  p: v.pipe(bounded(1, 20), v.transform(Math.round)),
+  q: v.pipe(bounded(1, 20), v.transform(Math.round)),
+  halfWidthAu: bounded(0.001, 2.0),
+});
+
+const StarCoreSchema = v.object({
+  id: SafeIdSchema,
+  tempK: bounded(1200, 60000),
+  massSolar: clamped(1.0, 0.05, 100),
+  luminositySolar: clamped(1.0, 1e-5, 1e6),
+  radiusKm: bounded(5000, 1e9),
+});
+
+const PlanetCoreSchema = v.object({
+  id: SafeIdSchema,
+  category: pickFallback(["major", "dwarf"], "major"),
+  ephemerisSource: pickFallback(["vsop87", "kepler"], "kepler"),
+  semimajorAu: bounded(0.002, 5000),
+  eccentricity: clamped(0.01, 0, 0.95),
+  inclinationDeg: clamped(0, 0, 180),
+  periodYears: bounded(0.0005, 500000),
+  radiusKm: bounded(100, 300000),
+  spinRateEarth: clamped(1.0, -50, 50),
+  confirmedMoonCount: v.pipe(clamped(0, 0, 500), v.transform(Math.round)),
+});
+
+const bodyVisualSchema = (
+  ovDef: number, ovMin: number, ovMax: number,
+  phDef: number, phMin: number, phMax: number,
+  roughDef: number,
+) =>
+  v.object({
+    overviewRadius: clamped(ovDef, ovMin, ovMax),
+    physicalRadius: clamped(phDef, phMin, phMax),
+    obliquityDeg: clamped(0, 0, 180),
+    poleRaanDeg: clamped(180, 0, 360),
+    roughness: clamped(roughDef, 0.1, 1),
+  });
+
+const STAR_VISUAL_SCHEMA = bodyVisualSchema(0.72, 0.1, 2.5, 0.068, 0.005, 0.5, 1);
+const PLANET_VISUAL_SCHEMA = bodyVisualSchema(0.14, 0.03, 0.9, 0.0085, 0.001, 0.15, 0.84);
+const PoleInclSchema = bounded(0, 180);
+const RaanRateSchema = bounded(-5000, 5000);
+const MinorRoleSchema = v.picklist(["dwarf", "asteroid"]);
+const MoonSourceSchema = pickFallback(["elp2000", "galilean", "kepler"], "kepler");
+const FrameTypeSchema = pickFallback(["ECLIPTIC_J2000", "ICRS", "BARYCENTRIC"], "ECLIPTIC_J2000");
+const PropagatorSchema = pickFallback(["vsop87-hybrid", "kepler"], "kepler");
+
+// ── Public & derived types ──
+
+type ScaleLawPreset = v.InferOutput<typeof ScaleLawSchema>;
+type MinorBodyPreset = v.InferOutput<typeof MinorBodyCoreSchema> & { role?: "dwarf" | "asteroid" };
+type KirkwoodResonancePreset = v.InferOutput<typeof KirkwoodSchema>;
+type SystemFramePresetId = "inner" | "earth" | "outer" | "full";
 
 export interface BodyVisualPreset {
   overviewRadius: number;
@@ -34,98 +148,38 @@ export interface BodyVisualPreset {
   obliquityDeg: number;
   poleInclinationDeg?: number;
   poleRaanDeg: number;
-  poleDirectionOverride?: [number, number, number];
+  poleDirectionOverride?: Vec3;
   texFile?: string;
   normalFile?: string;
   isGas?: boolean;
   roughness: number;
-  atmo?: {
-    radiusMult: number;
-    rgb: [number, number, number];
-    intensity: number;
-  };
+  atmo?: v.InferOutput<typeof AtmoSchema>;
 }
 
-interface StarBodyPreset {
-  id: string;
+type StarBodyPreset = v.InferOutput<typeof StarCoreSchema> & {
   name: string;
   color: string;
-  tempK: number;
-  massSolar: number;
-  luminositySolar: number;
-  radiusKm: number;
   visual: BodyVisualPreset;
-}
+};
 
-interface PlanetKeplerAngles {
-  omDeg: number;
-  wDeg: number;
-  m0Deg: number;
-}
-
-export interface PlanetBodyPreset {
-  id: string;
+export interface PlanetBodyPreset extends v.InferOutput<typeof PlanetCoreSchema> {
   name: string;
-  category: "major" | "dwarf";
-  ephemerisSource: PlanetEphemerisSource;
   color: string;
-  semimajorAu: number;
-  eccentricity: number;
-  inclinationDeg: number;
-  periodYears: number;
-  radiusKm: number;
-  /** Signed rotation rate relative to Earth (+1.0 prograde, negative = retrograde). */
-  spinRateEarth: number;
-  confirmedMoonCount: number;
   canonicalPhaseRad: number;
-  kepler?: PlanetKeplerAngles;
+  kepler?: v.InferOutput<typeof PlanetKeplerSchema>;
   visual: BodyVisualPreset;
-}
-
-interface MoonKeplerParamsPreset {
-  periodDays: number;
-  inclinationDeg: number;
-  raanDeg: number;
-  raanRateDegPerYr?: number;
-  meanAnomalyJ2000Deg: number;
-}
-
-interface MoonVisualPreset {
-  texFile: string;
-  normalFile?: string;
-  radius: number;
-  physicalRadius: number;
-  orbitRadius: number;
-  physicalOrbitRadius: number;
-  physicalAu: number;
-  hazeColor?: [number, number, number];
 }
 
 export interface MoonBodyPreset {
   id: string;
   parentId: string;
-  ephemerisSource: MoonEphemerisSource;
-  kepler?: MoonKeplerParamsPreset;
-  visual: MoonVisualPreset;
-}
-
-interface MinorBodyPreset {
-  id: string;
-  role?: "dwarf" | "asteroid";
-  aAu: number;
-  e: number;
-  iDeg: number;
-  omDeg: number;
-  wDeg: number;
-  m0Deg: number;
-  periodDays: number;
-}
-
-interface KirkwoodResonancePreset {
-  ratio: string;
-  p: number;
-  q: number;
-  halfWidthAu: number;
+  ephemerisSource: v.InferOutput<typeof MoonSourceSchema>;
+  kepler?: v.InferOutput<typeof MoonKeplerCoreSchema> & { raanRateDegPerYr?: number };
+  visual: v.InferOutput<typeof MoonVisualScalarsSchema> & {
+    texFile: string;
+    normalFile?: string;
+    hazeColor?: Vec3;
+  };
 }
 
 interface BeltsPreset {
@@ -136,22 +190,20 @@ interface BeltsPreset {
 
 interface SystemFramePresetEntry {
   bodyId?: string;
-  pos: [number, number, number];
-  target: [number, number, number];
+  pos: Vec3;
+  target: Vec3;
   physicalOffset: number;
   overviewOffset: number;
 }
 
-type SystemFramePresetId = "inner" | "earth" | "outer" | "full";
-
 export interface StarSystemPresetV1 {
   schemaVersion: "ephemeris.star-system.v1";
   id: string;
-  name: LocalizedStarSystemName;
+  name: { ru: string; en: string; "zh-CN": string };
   epoch: string;
-  frame: "ECLIPTIC_J2000" | "ICRS" | "BARYCENTRIC";
+  frame: v.InferOutput<typeof FrameTypeSchema>;
   durationYears: number;
-  propagator: StarSystemPropagator;
+  propagator: v.InferOutput<typeof PropagatorSchema>;
   scaleLaw: ScaleLawPreset;
   stars: StarBodyPreset[];
   planets: PlanetBodyPreset[];
@@ -166,7 +218,6 @@ export interface StarSystemPresetV1 {
 export const SOLAR_SYSTEM_PRESET: StarSystemPresetV1 = solarJ2000Raw as unknown as StarSystemPresetV1;
 export const TRAPPIST_1_PRESET: StarSystemPresetV1 = trappist1Raw as unknown as StarSystemPresetV1;
 export const ALPHA_CEN_AB_PRESET: StarSystemPresetV1 = alphaCenAbRaw as unknown as StarSystemPresetV1;
-
 export const DEFAULT_STAR_SYSTEM_ID = SOLAR_SYSTEM_PRESET.id;
 
 export const BUILTIN_STAR_SYSTEM_PRESETS: Readonly<Record<string, StarSystemPresetV1>> = {
@@ -188,16 +239,12 @@ export function getStarSystemPreset(
   custom?: StarSystemPresetV1 | null,
 ): StarSystemPresetV1 {
   if (custom && (!id || id === custom.id)) return custom;
-  if (id && hasBuiltinStarSystemPreset(id)) {
-    return BUILTIN_STAR_SYSTEM_PRESETS[id];
-  }
-  return SOLAR_SYSTEM_PRESET;
+  return id && hasBuiltinStarSystemPreset(id) ? BUILTIN_STAR_SYSTEM_PRESETS[id] : SOLAR_SYSTEM_PRESET;
 }
 
 /** Returns the orbital cadence multiplier used for non-canonical star-system animation. */
 export function computePresetOrbitalSpeedScale(preset: StarSystemPresetV1): number {
   if (preset.id === SOLAR_SYSTEM_PRESET.id) return 1;
-
   let minPeriodDays = Number.POSITIVE_INFINITY;
   for (const planet of preset.planets) {
     const periodDays = planet.periodYears * 365.256;
@@ -210,6 +257,7 @@ export function computePresetOrbitalSpeedScale(preset: StarSystemPresetV1): numb
 
 /** Deterministic 32-bit FNV-1a provenance hash covering full preset dynamics, visuals, belts, and camera frames. */
 export function computeStarSystemHash(preset: StarSystemPresetV1): string {
+  const minorTuple = (b: MinorBodyPreset) => [b.id, b.aAu, b.e, b.iDeg, b.omDeg, b.wDeg, b.m0Deg, b.periodDays];
   const payload = JSON.stringify({
     id: preset.id,
     name: preset.name,
@@ -220,22 +268,13 @@ export function computeStarSystemHash(preset: StarSystemPresetV1): string {
     scaleLaw: preset.scaleLaw,
     stars: preset.stars.map((s) => [s.id, s.radiusKm, s.tempK, s.massSolar, s.visual]),
     planets: preset.planets.map((p) => [
-      p.id,
-      p.category,
-      p.ephemerisSource,
-      p.semimajorAu,
-      p.eccentricity,
-      p.inclinationDeg,
-      p.periodYears,
-      p.radiusKm,
-      p.spinRateEarth,
-      p.kepler ?? null,
-      p.visual,
+      p.id, p.category, p.ephemerisSource, p.semimajorAu, p.eccentricity, p.inclinationDeg,
+      p.periodYears, p.radiusKm, p.spinRateEarth, p.kepler ?? null, p.visual,
     ]),
     moons: preset.moons.map((m) => [m.id, m.parentId, m.ephemerisSource, m.kepler ?? null, m.visual]),
-    minorBodies: preset.minorBodies.map((b) => [b.id, b.aAu, b.e, b.iDeg, b.omDeg, b.wDeg, b.m0Deg, b.periodDays]),
-    comets: preset.comets.map((c) => [c.id, c.aAu, c.e, c.iDeg, c.omDeg, c.wDeg, c.m0Deg, c.periodDays]),
-    probes: preset.probes.map((p) => [p.id, p.aAu, p.e, p.iDeg, p.omDeg, p.wDeg, p.m0Deg, p.periodDays]),
+    minorBodies: preset.minorBodies.map(minorTuple),
+    comets: preset.comets.map(minorTuple),
+    probes: preset.probes.map(minorTuple),
     belts: preset.belts ?? null,
     framePresets: preset.framePresets,
   });
@@ -249,98 +288,64 @@ export function computeStarSystemHash(preset: StarSystemPresetV1): string {
 
 export const SOLAR_SYSTEM_PRESET_HASH = computeStarSystemHash(SOLAR_SYSTEM_PRESET);
 
+function mapPlanets(preset: StarSystemPresetV1, fn: (p: PlanetBodyPreset) => number): Record<string, number> {
+  const out: Record<string, number> = {};
+  for (const p of preset.planets) out[p.id] = fn(p);
+  return out;
+}
+
 /** Derived spin-rate table from any star-system preset (unsigned for 3D axial tilt, signed for 2D flat projection). */
-export function getPlanetSpinRates(
-  preset: StarSystemPresetV1 = SOLAR_SYSTEM_PRESET,
-  signed = false,
-): Record<string, number> {
-  const out: Record<string, number> = {};
-  for (const p of preset.planets) {
-    out[p.id] = signed ? p.spinRateEarth : Math.abs(p.spinRateEarth);
-  }
-  return out;
-}
+export const getPlanetSpinRates = (preset: StarSystemPresetV1 = SOLAR_SYSTEM_PRESET, signed = false) =>
+  mapPlanets(preset, (p) => (signed ? p.spinRateEarth : Math.abs(p.spinRateEarth)));
+export const getPlanetInclinationsDeg = (preset: StarSystemPresetV1 = SOLAR_SYSTEM_PRESET) =>
+  mapPlanets(preset, (p) => p.inclinationDeg);
+export const getPlanetCanonicalPhases = (preset: StarSystemPresetV1 = SOLAR_SYSTEM_PRESET) =>
+  mapPlanets(preset, (p) => p.canonicalPhaseRad);
+export const getPlanetMoonCounts = (preset: StarSystemPresetV1 = SOLAR_SYSTEM_PRESET) =>
+  mapPlanets(preset, (p) => p.confirmedMoonCount);
 
-export function getPlanetInclinationsDeg(
-  preset: StarSystemPresetV1 = SOLAR_SYSTEM_PRESET,
-): Record<string, number> {
-  const out: Record<string, number> = {};
-  for (const p of preset.planets) {
-    out[p.id] = p.inclinationDeg;
-  }
-  return out;
-}
+// ── Sanitizers for imported `ephemeris.star-system.v1` bundles ──
 
-export function getPlanetCanonicalPhases(
-  preset: StarSystemPresetV1 = SOLAR_SYSTEM_PRESET,
-): Record<string, number> {
-  const out: Record<string, number> = {};
-  for (const p of preset.planets) {
-    out[p.id] = p.canonicalPhaseRad;
-  }
-  return out;
-}
+const asRecord = (val: unknown): Record<string, unknown> | null => {
+  const res = v.safeParse(RecordSchema, val);
+  return res.success ? res.output : null;
+};
 
-export function getPlanetMoonCounts(
-  preset: StarSystemPresetV1 = SOLAR_SYSTEM_PRESET,
-): Record<string, number> {
-  const out: Record<string, number> = {};
-  for (const p of preset.planets) {
-    out[p.id] = p.confirmedMoonCount;
-  }
-  return out;
-}
-
-const SAFE_ID_RE = /^[a-z0-9][a-z0-9_-]{0,47}$/i;
-const SAFE_TEX_RE = /^[a-z0-9][a-z0-9_.-]{0,63}\.(?:webp|jpg|jpeg|png)$/i;
-const HEX_COLOR_RE = /^#[0-9a-fA-F]{6}$/;
-
-function finiteInRange(val: unknown, min: number, max: number): number | null {
-  if (typeof val !== "number" || !Number.isFinite(val)) return null;
-  if (val < min || val > max) return null;
-  return val;
-}
-
-function clampFinite(val: unknown, fallback: number, min: number, max: number): number {
-  if (typeof val !== "number" || !Number.isFinite(val)) return fallback;
-  return Math.max(min, Math.min(max, val));
-}
-
-function sanitizeTexFile(
-  val: unknown,
-  path: string,
-  warnings: { path: string; message: string }[],
-): string | undefined {
+function sanitizeTexFile(val: unknown, path: string, warnings: Issue[]): string | undefined {
   if (val === undefined || val === null || val === "") return undefined;
-  if (typeof val !== "string" || !SAFE_TEX_RE.test(val) || val.includes("..")) {
+  const res = v.safeParse(SafeTexSchema, val);
+  if (!res.success) {
     warnings.push({ path, message: `Ignored unsafe texture filename "${String(val)}".` });
     return undefined;
   }
-  return val;
+  return res.output;
 }
 
-function sanitizeVec3Tuple(val: unknown): [number, number, number] | undefined {
-  if (!Array.isArray(val) || val.length !== 3) return undefined;
-  const x = Number(val[0]);
-  const y = Number(val[1]);
-  const z = Number(val[2]);
-  if (!Number.isFinite(x) || !Number.isFinite(y) || !Number.isFinite(z)) return undefined;
-  return [x, y, z];
-}
-
-function sanitizeAtmo(val: unknown): BodyVisualPreset["atmo"] | undefined {
-  if (!val || typeof val !== "object" || Array.isArray(val)) return undefined;
-  const a = val as Record<string, unknown>;
-  const rgb = sanitizeVec3Tuple(a.rgb);
-  if (!rgb) return undefined;
+function sanitizeBodyVisual(
+  raw: unknown,
+  pathPrefix: string,
+  scalarSchema: typeof STAR_VISUAL_SCHEMA,
+  warnings: Issue[],
+): BodyVisualPreset {
+  const vis = asRecord(raw) ?? {};
+  const scalars = v.parse(scalarSchema, vis);
+  const poleIncl = v.safeParse(PoleInclSchema, vis.poleInclinationDeg);
+  const poleDir = v.safeParse(Vec3Schema, vis.poleDirectionOverride);
+  const texFile = sanitizeTexFile(vis.texFile, `${pathPrefix}.texFile`, warnings);
+  const normalFile = sanitizeTexFile(vis.normalFile, `${pathPrefix}.normalFile`, warnings);
+  const atmo = v.safeParse(AtmoSchema, vis.atmo);
   return {
-    radiusMult: clampFinite(a.radiusMult, 1.05, 1.005, 1.35),
-    rgb: [
-      clampFinite(rgb[0], 0.5, 0, 2),
-      clampFinite(rgb[1], 0.7, 0, 2),
-      clampFinite(rgb[2], 1.0, 0, 2),
-    ],
-    intensity: clampFinite(a.intensity, 0.85, 0, 3),
+    overviewRadius: scalars.overviewRadius,
+    physicalRadius: scalars.physicalRadius,
+    obliquityDeg: scalars.obliquityDeg,
+    ...(poleIncl.success ? { poleInclinationDeg: poleIncl.output } : {}),
+    poleRaanDeg: scalars.poleRaanDeg,
+    ...(poleDir.success ? { poleDirectionOverride: poleDir.output } : {}),
+    ...(texFile ? { texFile } : {}),
+    ...(normalFile ? { normalFile } : {}),
+    ...(vis.isGas === true ? { isGas: true } : {}),
+    roughness: scalars.roughness,
+    ...(atmo.success ? { atmo: atmo.output } : {}),
   };
 }
 
@@ -348,7 +353,7 @@ function sanitizeMinorBodyList(
   raw: unknown,
   label: string,
   seenIds: Set<string>,
-  warnings: { path: string; message: string }[],
+  warnings: Issue[],
 ): MinorBodyPreset[] {
   if (!Array.isArray(raw)) return [];
   if (raw.length > 24) {
@@ -356,60 +361,34 @@ function sanitizeMinorBodyList(
   }
   const out: MinorBodyPreset[] = [];
   for (let i = 0; i < Math.min(raw.length, 24); i++) {
-    const b = raw[i] as Record<string, unknown>;
-    const bid = typeof b?.id === "string" ? b.id.trim() : "";
-    const aAu = finiteInRange(b?.aAu, 0.002, 5000);
-    const e = finiteInRange(b?.e, 0, 0.995);
-    const periodDays = finiteInRange(b?.periodDays, 0.1, 1e8);
-    if (!SAFE_ID_RE.test(bid) || aAu === null || e === null || periodDays === null) {
+    const parsed = v.safeParse(MinorBodyCoreSchema, raw[i]);
+    if (!parsed.success) {
       warnings.push({ path: `starSystem.${label}[${i}]`, message: `Skipped invalid ${label} entry.` });
       continue;
     }
-    if (seenIds.has(bid)) {
-      warnings.push({ path: `starSystem.${label}[${i}].id`, message: `Skipped duplicate body id "${bid}".` });
+    const { id, ...rest } = parsed.output;
+    if (seenIds.has(id)) {
+      warnings.push({ path: `starSystem.${label}[${i}].id`, message: `Skipped duplicate body id "${id}".` });
       continue;
     }
-    seenIds.add(bid);
-    out.push({
-      id: bid,
-      ...(b.role === "dwarf" || b.role === "asteroid" ? { role: b.role } : {}),
-      aAu,
-      e,
-      iDeg: clampFinite(b.iDeg, 0, 0, 180),
-      omDeg: clampFinite(b.omDeg, 0, 0, 360),
-      wDeg: clampFinite(b.wDeg, 0, 0, 360),
-      m0Deg: clampFinite(b.m0Deg, 0, 0, 360),
-      periodDays,
-    });
+    seenIds.add(id);
+    const rawRole = (raw[i] as Record<string, unknown>).role;
+    out.push({ id, ...(v.is(MinorRoleSchema, rawRole) ? { role: rawRole } : {}), ...rest });
   }
   return out;
 }
 
-function sanitizeFrameEntry(
-  raw: unknown,
-  fallback: SystemFramePresetEntry,
-): SystemFramePresetEntry {
-  if (!raw || typeof raw !== "object" || Array.isArray(raw)) {
-    return {
-      ...(fallback.bodyId ? { bodyId: fallback.bodyId } : {}),
-      pos: [...fallback.pos] as [number, number, number],
-      target: [...fallback.target] as [number, number, number],
-      physicalOffset: fallback.physicalOffset,
-      overviewOffset: fallback.overviewOffset,
-    };
-  }
-  const f = raw as Record<string, unknown>;
-  const pos = sanitizeVec3Tuple(f.pos) ?? ([...fallback.pos] as [number, number, number]);
-  const target = sanitizeVec3Tuple(f.target) ?? ([...fallback.target] as [number, number, number]);
-  const bodyId = typeof f.bodyId === "string" && SAFE_ID_RE.test(f.bodyId.trim())
-    ? f.bodyId.trim()
-    : undefined;
+function sanitizeFrameEntry(raw: unknown, fb: SystemFramePresetEntry): SystemFramePresetEntry {
+  const f = asRecord(raw);
+  const bodyId = f ? v.safeParse(SafeIdSchema, f.bodyId) : null;
+  const pos = f ? v.safeParse(Vec3Schema, f.pos) : null;
+  const target = f ? v.safeParse(Vec3Schema, f.target) : null;
   return {
-    ...(bodyId ? { bodyId } : {}),
-    pos,
-    target,
-    physicalOffset: clampFinite(f.physicalOffset, fallback.physicalOffset, 0.005, 500),
-    overviewOffset: clampFinite(f.overviewOffset, fallback.overviewOffset, 0.1, 500),
+    ...(f ? (bodyId?.success ? { bodyId: bodyId.output } : {}) : fb.bodyId ? { bodyId: fb.bodyId } : {}),
+    pos: pos?.success ? pos.output : ([...fb.pos] as Vec3),
+    target: target?.success ? target.output : ([...fb.target] as Vec3),
+    physicalOffset: f ? v.parse(clamped(fb.physicalOffset, 0.005, 500), f.physicalOffset) : fb.physicalOffset,
+    overviewOffset: f ? v.parse(clamped(fb.overviewOffset, 0.1, 500), f.overviewOffset) : fb.overviewOffset,
   };
 }
 
@@ -417,18 +396,18 @@ function synthesizeFramePresets(
   planets: PlanetBodyPreset[],
   scaleLaw: ScaleLawPreset,
 ): Record<SystemFramePresetId, SystemFramePresetEntry> {
-  const focusPlanet = planets[Math.min(2, planets.length - 1)] ?? planets[0];
+  const focus = planets[Math.min(2, planets.length - 1)] ?? planets[0];
   const maxAu = planets.reduce((m, p) => Math.max(m, p.semimajorAu), 0.1);
   const outerR = Math.max(4, scaleLaw.overviewBase + scaleLaw.overviewLogCoeff * Math.log1p(maxAu * scaleLaw.overviewLogScale));
   const physOuter = Math.max(0.5, maxAu * scaleLaw.physicalAuScale * 1.4);
   return {
     inner: { pos: [0, outerR * 0.25, outerR * 0.48], target: [0, 0, 0], physicalOffset: physOuter * 0.25, overviewOffset: outerR * 0.52 },
     earth: {
-      ...(focusPlanet ? { bodyId: focusPlanet.id } : {}),
+      ...(focus ? { bodyId: focus.id } : {}),
       pos: [0, 1.4, 2.2],
       target: [0, 0, 0],
-      physicalOffset: Math.max(0.02, (focusPlanet?.visual.physicalRadius ?? 0.008) * 5.5),
-      overviewOffset: Math.max(0.5, (focusPlanet?.visual.overviewRadius ?? 0.12) * 5.0),
+      physicalOffset: Math.max(0.02, (focus?.visual.physicalRadius ?? 0.008) * 5.5),
+      overviewOffset: Math.max(0.5, (focus?.visual.overviewRadius ?? 0.12) * 5.0),
     },
     outer: { pos: [0, outerR * 0.55, outerR * 1.05], target: [0, 0, 0], physicalOffset: physOuter * 0.7, overviewOffset: outerR * 1.15 },
     full: { pos: [0, outerR * 0.85, outerR * 1.65], target: [0, 0, 0], physicalOffset: physOuter * 1.2, overviewOffset: outerR * 1.75 },
@@ -442,23 +421,24 @@ function synthesizeFramePresets(
  */
 export function sanitizeStarSystemPreset(
   raw: unknown,
-  errors: { path: string; message: string }[],
-  warnings: { path: string; message: string }[],
+  errors: Issue[],
+  warnings: Issue[],
 ): StarSystemPresetV1 | null {
-  if (!raw || typeof raw !== "object" || Array.isArray(raw)) {
+  const obj = asRecord(raw);
+  if (!obj) {
     errors.push({ path: "starSystem", message: "starSystem must be a JSON object." });
     return null;
   }
-  const obj = raw as Record<string, unknown>;
   if (obj.schemaVersion !== undefined && obj.schemaVersion !== "ephemeris.star-system.v1") {
     errors.push({ path: "starSystem.schemaVersion", message: 'Expected schemaVersion "ephemeris.star-system.v1".' });
     return null;
   }
-  const rawId = typeof obj.id === "string" ? obj.id.trim() : "";
-  if (!SAFE_ID_RE.test(rawId)) {
+  const idRes = v.safeParse(SafeIdSchema, obj.id);
+  if (!idRes.success) {
     errors.push({ path: "starSystem.id", message: "Star system id must match /^[a-z0-9][a-z0-9_-]{0,47}$/i." });
     return null;
   }
+  const rawId = idRes.output;
   const rawStars = Array.isArray(obj.stars) ? obj.stars : [];
   if (rawStars.length < 1 || rawStars.length > 4) {
     errors.push({ path: "starSystem.stars", message: "Star system must declare between 1 and 4 stars." });
@@ -475,118 +455,52 @@ export function sanitizeStarSystemPreset(
 
   const stars: StarBodyPreset[] = [];
   for (let i = 0; i < rawStars.length; i++) {
-    const s = rawStars[i] as Record<string, unknown>;
-    const sid = typeof s?.id === "string" ? s.id.trim() : "";
-    if (!SAFE_ID_RE.test(sid)) {
-      errors.push({ path: `starSystem.stars[${i}].id`, message: "Invalid star id." });
+    const s = asRecord(rawStars[i]) ?? {};
+    const parsed = v.safeParse(StarCoreSchema, s);
+    if (!parsed.success) {
+      const badId = !v.is(SafeIdSchema, s.id);
+      errors.push({ path: badId ? `starSystem.stars[${i}].id` : `starSystem.stars[${i}]`, message: badId ? "Invalid star id." : "Star requires finite radiusKm and tempK." });
       return null;
     }
-    if (seenIds.has(sid)) {
-      errors.push({ path: `starSystem.stars[${i}].id`, message: `Duplicate body id "${sid}".` });
+    const core = parsed.output;
+    if (seenIds.has(core.id)) {
+      errors.push({ path: `starSystem.stars[${i}].id`, message: `Duplicate body id "${core.id}".` });
       return null;
     }
-    seenIds.add(sid);
-    parentIds.add(sid);
-    const radiusKm = finiteInRange(s.radiusKm, 5000, 1e9);
-    const tempK = finiteInRange(s.tempK, 1200, 60000);
-    if (radiusKm === null || tempK === null) {
-      errors.push({ path: `starSystem.stars[${i}]`, message: "Star requires finite radiusKm and tempK." });
-      return null;
-    }
-    const vis = (s.visual && typeof s.visual === "object" ? s.visual : {}) as Record<string, unknown>;
-    const texFile = sanitizeTexFile(vis.texFile, `starSystem.stars[${i}].visual.texFile`, warnings);
-    const normalFile = sanitizeTexFile(vis.normalFile, `starSystem.stars[${i}].visual.normalFile`, warnings);
-    const poleDir = sanitizeVec3Tuple(vis.poleDirectionOverride);
-    const poleIncl = finiteInRange(vis.poleInclinationDeg, 0, 180);
-    const atmo = sanitizeAtmo(vis.atmo);
+    seenIds.add(core.id);
+    parentIds.add(core.id);
     stars.push({
-      id: sid,
-      name: typeof s.name === "string" && s.name.trim() ? s.name.trim().slice(0, 64) : sid,
-      color: typeof s.color === "string" && HEX_COLOR_RE.test(s.color) ? s.color : "#ffd36d",
-      tempK,
-      massSolar: clampFinite(s.massSolar, 1.0, 0.05, 100),
-      luminositySolar: clampFinite(s.luminositySolar, 1.0, 1e-5, 1e6),
-      radiusKm,
-      visual: {
-        overviewRadius: clampFinite(vis.overviewRadius, 0.72, 0.1, 2.5),
-        physicalRadius: clampFinite(vis.physicalRadius, 0.068, 0.005, 0.5),
-        obliquityDeg: clampFinite(vis.obliquityDeg, 0, 0, 180),
-        ...(poleIncl !== null ? { poleInclinationDeg: poleIncl } : {}),
-        poleRaanDeg: clampFinite(vis.poleRaanDeg, 180, 0, 360),
-        ...(poleDir ? { poleDirectionOverride: poleDir } : {}),
-        ...(texFile ? { texFile } : {}),
-        ...(normalFile ? { normalFile } : {}),
-        ...(vis.isGas === true ? { isGas: true } : {}),
-        roughness: clampFinite(vis.roughness, 1, 0.1, 1),
-        ...(atmo ? { atmo } : {}),
-      },
+      ...core,
+      name: v.parse(trimLabel(core.id, 64), s.name),
+      color: v.is(HexColorSchema, s.color) ? s.color : "#ffd36d",
+      visual: sanitizeBodyVisual(s.visual, `starSystem.stars[${i}].visual`, STAR_VISUAL_SCHEMA, warnings),
     });
   }
 
   const planets: PlanetBodyPreset[] = [];
   for (let i = 0; i < rawPlanets.length; i++) {
-    const p = rawPlanets[i] as Record<string, unknown>;
-    const pid = typeof p?.id === "string" ? p.id.trim() : "";
-    if (!SAFE_ID_RE.test(pid)) {
-      errors.push({ path: `starSystem.planets[${i}].id`, message: "Invalid planet id." });
+    const p = asRecord(rawPlanets[i]) ?? {};
+    const parsed = v.safeParse(PlanetCoreSchema, p);
+    if (!parsed.success) {
+      const badId = !v.is(SafeIdSchema, p.id);
+      errors.push({ path: badId ? `starSystem.planets[${i}].id` : `starSystem.planets[${i}]`, message: badId ? "Invalid planet id." : "Planet requires finite positive semimajorAu, periodYears, and radiusKm." });
       return null;
     }
-    if (seenIds.has(pid)) {
-      errors.push({ path: `starSystem.planets[${i}].id`, message: `Duplicate body id "${pid}".` });
+    const core = parsed.output;
+    if (seenIds.has(core.id)) {
+      errors.push({ path: `starSystem.planets[${i}].id`, message: `Duplicate body id "${core.id}".` });
       return null;
     }
-    seenIds.add(pid);
-    parentIds.add(pid);
-    const a = finiteInRange(p.semimajorAu, 0.002, 5000);
-    const per = finiteInRange(p.periodYears, 0.0005, 500000);
-    const rad = finiteInRange(p.radiusKm, 100, 300000);
-    if (a === null || per === null || rad === null) {
-      errors.push({ path: `starSystem.planets[${i}]`, message: "Planet requires finite positive semimajorAu, periodYears, and radiusKm." });
-      return null;
-    }
-    const vis = (p.visual && typeof p.visual === "object" ? p.visual : {}) as Record<string, unknown>;
-    const kep = p.kepler && typeof p.kepler === "object" ? (p.kepler as Record<string, unknown>) : undefined;
-    const texFile = sanitizeTexFile(vis.texFile, `starSystem.planets[${i}].visual.texFile`, warnings);
-    const normalFile = sanitizeTexFile(vis.normalFile, `starSystem.planets[${i}].visual.normalFile`, warnings);
-    const poleDir = sanitizeVec3Tuple(vis.poleDirectionOverride);
-    const poleIncl = finiteInRange(vis.poleInclinationDeg, 0, 180);
-    const atmo = sanitizeAtmo(vis.atmo);
+    seenIds.add(core.id);
+    parentIds.add(core.id);
+    const kepRec = asRecord(p.kepler);
     planets.push({
-      id: pid,
-      name: typeof p.name === "string" && p.name.trim() ? p.name.trim().slice(0, 64) : pid,
-      category: p.category === "dwarf" ? "dwarf" : "major",
-      ephemerisSource: p.ephemerisSource === "vsop87" ? "vsop87" : "kepler",
-      color: typeof p.color === "string" && HEX_COLOR_RE.test(p.color) ? p.color : "#8eb6dc",
-      semimajorAu: a,
-      eccentricity: clampFinite(p.eccentricity, 0.01, 0, 0.95),
-      inclinationDeg: clampFinite(p.inclinationDeg, 0, 0, 180),
-      periodYears: per,
-      radiusKm: rad,
-      spinRateEarth: clampFinite(p.spinRateEarth, 1.0, -50, 50),
-      confirmedMoonCount: Math.round(clampFinite(p.confirmedMoonCount, 0, 0, 500)),
-      canonicalPhaseRad: clampFinite(p.canonicalPhaseRad, i * 1.1, 0, Math.PI * 2),
-      ...(kep
-        ? {
-            kepler: {
-              omDeg: clampFinite(kep.omDeg, 0, 0, 360),
-              wDeg: clampFinite(kep.wDeg, 0, 0, 360),
-              m0Deg: clampFinite(kep.m0Deg, 0, 0, 360),
-            },
-          }
-        : {}),
-      visual: {
-        overviewRadius: clampFinite(vis.overviewRadius, 0.14, 0.03, 0.9),
-        physicalRadius: clampFinite(vis.physicalRadius, 0.0085, 0.001, 0.15),
-        obliquityDeg: clampFinite(vis.obliquityDeg, 0, 0, 180),
-        ...(poleIncl !== null ? { poleInclinationDeg: poleIncl } : {}),
-        poleRaanDeg: clampFinite(vis.poleRaanDeg, 180, 0, 360),
-        ...(poleDir ? { poleDirectionOverride: poleDir } : {}),
-        ...(texFile ? { texFile } : {}),
-        ...(normalFile ? { normalFile } : {}),
-        ...(vis.isGas === true ? { isGas: true } : {}),
-        roughness: clampFinite(vis.roughness, 0.84, 0.1, 1),
-        ...(atmo ? { atmo } : {}),
-      },
+      ...core,
+      name: v.parse(trimLabel(core.id, 64), p.name),
+      color: v.is(HexColorSchema, p.color) ? p.color : "#8eb6dc",
+      canonicalPhaseRad: v.parse(clamped(i * 1.1, 0, Math.PI * 2), p.canonicalPhaseRad),
+      ...(kepRec ? { kepler: v.parse(PlanetKeplerSchema, kepRec) } : {}),
+      visual: sanitizeBodyVisual(p.visual, `starSystem.planets[${i}].visual`, PLANET_VISUAL_SCHEMA, warnings),
     });
   }
 
@@ -596,57 +510,48 @@ export function sanitizeStarSystemPreset(
       warnings.push({ path: "starSystem.moons", message: `Capped moons at 32 entries (received ${obj.moons.length}).` });
     }
     for (let i = 0; i < Math.min(obj.moons.length, 32); i++) {
-      const m = obj.moons[i] as Record<string, unknown>;
-      const mid = typeof m?.id === "string" ? m.id.trim() : "";
-      const parentId = typeof m?.parentId === "string" ? m.parentId.trim() : "";
-      const mVis = (m?.visual && typeof m.visual === "object" ? m.visual : null) as Record<string, unknown> | null;
+      const m = asRecord(obj.moons[i]);
+      const mid = v.safeParse(SafeIdSchema, m?.id);
+      const pid = v.safeParse(SafeIdSchema, m?.parentId);
+      const mVis = asRecord(m?.visual);
       const mTex = mVis ? sanitizeTexFile(mVis.texFile, `starSystem.moons[${i}].visual.texFile`, warnings) : undefined;
-      if (!SAFE_ID_RE.test(mid) || !SAFE_ID_RE.test(parentId) || !mVis || !mTex) {
+      if (!m || !mid.success || !pid.success || !mVis || !mTex) {
         warnings.push({ path: `starSystem.moons[${i}]`, message: "Skipped invalid moon entry." });
         continue;
       }
-      if (!parentIds.has(parentId)) {
-        errors.push({ path: `starSystem.moons[${i}].parentId`, message: `Unknown moon parentId "${parentId}".` });
+      if (!parentIds.has(pid.output)) {
+        errors.push({ path: `starSystem.moons[${i}].parentId`, message: `Unknown moon parentId "${pid.output}".` });
         return null;
       }
-      if (seenIds.has(mid)) {
-        errors.push({ path: `starSystem.moons[${i}].id`, message: `Duplicate body id "${mid}".` });
+      if (seenIds.has(mid.output)) {
+        errors.push({ path: `starSystem.moons[${i}].id`, message: `Duplicate body id "${mid.output}".` });
         return null;
       }
-      seenIds.add(mid);
+      seenIds.add(mid.output);
       const mNorm = sanitizeTexFile(mVis.normalFile, `starSystem.moons[${i}].visual.normalFile`, warnings);
-      const haze = sanitizeVec3Tuple(mVis.hazeColor);
-      const mKepRaw = m.kepler && typeof m.kepler === "object" ? (m.kepler as Record<string, unknown>) : undefined;
-      const mPeriod = mKepRaw ? finiteInRange(mKepRaw.periodDays, -10000, 10000) : null;
-      const mKep: MoonKeplerParamsPreset | undefined =
-        mKepRaw && mPeriod !== null && Math.abs(mPeriod) >= 0.05
-          ? {
-              periodDays: mPeriod,
-              inclinationDeg: clampFinite(mKepRaw.inclinationDeg, 0, 0, 180),
-              raanDeg: clampFinite(mKepRaw.raanDeg, 0, 0, 360),
-              ...(finiteInRange(mKepRaw.raanRateDegPerYr, -5000, 5000) !== null
-                ? { raanRateDegPerYr: Number(mKepRaw.raanRateDegPerYr) }
-                : {}),
-              meanAnomalyJ2000Deg: clampFinite(mKepRaw.meanAnomalyJ2000Deg, 0, 0, 360),
-            }
-          : undefined;
+      const haze = v.safeParse(Vec3Schema, mVis.hazeColor);
+      const mKepRec = asRecord(m.kepler);
+      const mKepCore = mKepRec ? v.safeParse(MoonKeplerCoreSchema, mKepRec) : null;
+      const raanRate = mKepRec ? v.safeParse(RaanRateSchema, mKepRec.raanRateDegPerYr) : null;
+      const mKep = mKepCore?.success
+        ? {
+            periodDays: mKepCore.output.periodDays,
+            inclinationDeg: mKepCore.output.inclinationDeg,
+            raanDeg: mKepCore.output.raanDeg,
+            ...(raanRate?.success ? { raanRateDegPerYr: raanRate.output } : {}),
+            meanAnomalyJ2000Deg: mKepCore.output.meanAnomalyJ2000Deg,
+          }
+        : undefined;
       moons.push({
-        id: mid,
-        parentId,
-        ephemerisSource:
-          m.ephemerisSource === "elp2000" || m.ephemerisSource === "galilean"
-            ? m.ephemerisSource
-            : "kepler",
+        id: mid.output,
+        parentId: pid.output,
+        ephemerisSource: v.parse(MoonSourceSchema, m.ephemerisSource),
         ...(mKep ? { kepler: mKep } : {}),
         visual: {
           texFile: mTex,
           ...(mNorm ? { normalFile: mNorm } : {}),
-          radius: clampFinite(mVis.radius, 0.02, 0.002, 0.2),
-          physicalRadius: clampFinite(mVis.physicalRadius, 0.0015, 0.0001, 0.05),
-          orbitRadius: clampFinite(mVis.orbitRadius, 0.4, 0.05, 4.0),
-          physicalOrbitRadius: clampFinite(mVis.physicalOrbitRadius, 0.04, 0.002, 1.0),
-          physicalAu: clampFinite(mVis.physicalAu, 0.002, 0.00001, 0.5),
-          ...(haze ? { hazeColor: haze } : {}),
+          ...v.parse(MoonVisualScalarsSchema, mVis),
+          ...(haze.success ? { hazeColor: haze.output } : {}),
         },
       });
     }
@@ -657,76 +562,39 @@ export function sanitizeStarSystemPreset(
   const probes = sanitizeMinorBodyList(obj.probes, "probes", seenIds, warnings);
 
   let belts: BeltsPreset | undefined;
-  if (obj.belts && typeof obj.belts === "object" && !Array.isArray(obj.belts)) {
-    const bObj = obj.belts as Record<string, unknown>;
-    const mainA = finiteInRange(bObj.mainBeltHostSemiMajorAu, 0.05, 500);
-    const outerA = finiteInRange(bObj.outerHostSemiMajorAu, 0.05, 5000);
-    const rawRes = Array.isArray(bObj.kirkwoodResonances) ? bObj.kirkwoodResonances : [];
-    const kirkwoodResonances: KirkwoodResonancePreset[] = [];
-    for (const r of rawRes.slice(0, 12)) {
-      const rec = r as Record<string, unknown>;
-      const pVal = finiteInRange(rec?.p, 1, 20);
-      const qVal = finiteInRange(rec?.q, 1, 20);
-      const hw = finiteInRange(rec?.halfWidthAu, 0.001, 2.0);
-      if (typeof rec?.ratio === "string" && pVal !== null && qVal !== null && hw !== null) {
-        kirkwoodResonances.push({ ratio: rec.ratio.slice(0, 16), p: Math.round(pVal), q: Math.round(qVal), halfWidthAu: hw });
-      }
-    }
-    if (mainA !== null && outerA !== null) {
-      belts = {
-        mainBeltHostSemiMajorAu: mainA,
-        outerHostSemiMajorAu: outerA,
-        kirkwoodResonances,
-      };
+  const bObj = asRecord(obj.belts);
+  if (bObj) {
+    const mainA = v.safeParse(bounded(0.05, 500), bObj.mainBeltHostSemiMajorAu);
+    const outerA = v.safeParse(bounded(0.05, 5000), bObj.outerHostSemiMajorAu);
+    if (mainA.success && outerA.success) {
+      const rawRes = Array.isArray(bObj.kirkwoodResonances) ? bObj.kirkwoodResonances : [];
+      const kirkwoodResonances = rawRes
+        .slice(0, 12)
+        .map((r) => v.safeParse(KirkwoodSchema, r))
+        .filter((r): r is { success: true; output: KirkwoodResonancePreset; typed: true; issues: undefined } => r.success)
+        .map((r) => r.output);
+      belts = { mainBeltHostSemiMajorAu: mainA.output, outerHostSemiMajorAu: outerA.output, kirkwoodResonances };
     }
   }
 
-  const rawName = obj.name;
-  const fallbackName = typeof rawName === "string" && rawName.trim() ? rawName.trim().slice(0, 80) : rawId;
-  const nameObj =
-    rawName && typeof rawName === "object" && !Array.isArray(rawName)
-      ? (rawName as Record<string, unknown>)
-      : {};
-  const name: LocalizedStarSystemName = {
-    ru: typeof nameObj.ru === "string" && nameObj.ru.trim() ? nameObj.ru.trim().slice(0, 80) : fallbackName,
-    en: typeof nameObj.en === "string" && nameObj.en.trim() ? nameObj.en.trim().slice(0, 80) : fallbackName,
-    "zh-CN":
-      typeof nameObj["zh-CN"] === "string" && nameObj["zh-CN"].trim()
-        ? nameObj["zh-CN"].trim().slice(0, 80)
-        : fallbackName,
-  };
-
-  const rawScale = (obj.scaleLaw && typeof obj.scaleLaw === "object" ? obj.scaleLaw : {}) as Record<string, unknown>;
-  const scaleLaw: ScaleLawPreset = {
-    physicalAuScale: clampFinite(rawScale.physicalAuScale, 0.42, 0.01, 500),
-    overviewBase: clampFinite(rawScale.overviewBase, 1.55, 0.2, 10),
-    overviewLogCoeff: clampFinite(rawScale.overviewLogCoeff, 3.15, 0.2, 20),
-    overviewLogScale: clampFinite(rawScale.overviewLogScale, 1.35, 0.01, 500),
-    starPhysicalRadius: clampFinite(rawScale.starPhysicalRadius, 0.068, 0.005, 0.5),
-  };
-
-  const synthFrames = synthesizeFramePresets(planets, scaleLaw);
-  const rawFrames = (obj.framePresets && typeof obj.framePresets === "object" && !Array.isArray(obj.framePresets)
-    ? obj.framePresets
-    : {}) as Record<string, unknown>;
-  const framePresets: Record<SystemFramePresetId, SystemFramePresetEntry> = {
-    inner: sanitizeFrameEntry(rawFrames.inner, synthFrames.inner),
-    earth: sanitizeFrameEntry(rawFrames.earth, synthFrames.earth),
-    outer: sanitizeFrameEntry(rawFrames.outer, synthFrames.outer),
-    full: sanitizeFrameEntry(rawFrames.full, synthFrames.full),
-  };
+  const fbName = v.parse(trimLabel(rawId, 80), obj.name);
+  const nameObj = asRecord(obj.name) ?? {};
+  const scaleLaw = v.parse(ScaleLawSchema, asRecord(obj.scaleLaw) ?? {});
+  const synth = synthesizeFramePresets(planets, scaleLaw);
+  const rawFrames = asRecord(obj.framePresets) ?? {};
 
   return {
     schemaVersion: "ephemeris.star-system.v1",
     id: rawId,
-    name,
-    epoch: typeof obj.epoch === "string" && obj.epoch.trim() ? obj.epoch.trim().slice(0, 64) : "J2000.0",
-    frame:
-      obj.frame === "ICRS" || obj.frame === "BARYCENTRIC"
-        ? obj.frame
-        : "ECLIPTIC_J2000",
-    durationYears: clampFinite(obj.durationYears, 250, 1, 10000),
-    propagator: obj.propagator === "vsop87-hybrid" ? "vsop87-hybrid" : "kepler",
+    name: {
+      ru: v.parse(trimLabel(fbName, 80), nameObj.ru),
+      en: v.parse(trimLabel(fbName, 80), nameObj.en),
+      "zh-CN": v.parse(trimLabel(fbName, 80), nameObj["zh-CN"]),
+    },
+    epoch: v.parse(trimLabel("J2000.0", 64), obj.epoch),
+    frame: v.parse(FrameTypeSchema, obj.frame),
+    durationYears: v.parse(clamped(250, 1, 10000), obj.durationYears),
+    propagator: v.parse(PropagatorSchema, obj.propagator),
     scaleLaw,
     stars,
     planets,
@@ -735,6 +603,11 @@ export function sanitizeStarSystemPreset(
     comets,
     probes,
     ...(belts ? { belts } : {}),
-    framePresets,
+    framePresets: {
+      inner: sanitizeFrameEntry(rawFrames.inner, synth.inner),
+      earth: sanitizeFrameEntry(rawFrames.earth, synth.earth),
+      outer: sanitizeFrameEntry(rawFrames.outer, synth.outer),
+      full: sanitizeFrameEntry(rawFrames.full, synth.full),
+    },
   };
 }

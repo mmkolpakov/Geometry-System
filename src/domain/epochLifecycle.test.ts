@@ -17,7 +17,7 @@ import {
   getEpochEntry, getEarthCityLightsGainForYear, getHistoricalOrbitalEntries, getSolarTimelineMilestones,
   isEpochObjectActive, solarYearsToCalendarYear, solarYearsToJulianDate,
 } from "./epochLifecycle";
-import { SOLAR_ERA_RANGES } from "./constants";
+import { ASTRO, SOLAR_ERA_RANGES } from "./constants";
 import { solarDate, systemSnapshot } from "./systems";
 
 const voyagers = ["voyager-1", "voyager-2"];
@@ -30,12 +30,16 @@ const epochs: [number, SolarEra, string[]][] = [
   [1971.5, "real-2026", ["vanguard-1", "salyut-1", "molniya-1"]],
   [1988.87, "real-2026", [...voyagers, "vanguard-1", "glonass", "mir", "buran", "space-shuttle", "salyut-6-7"]],
   [2001.2, "real-2026", [...voyagers, "vanguard-1", "glonass", "mir", "iss", "space-shuttle", "hubble"]],
-  [2026.95, "real-2026", [...modern, "vanguard-1", "iss", "artemis-lunar"]],
+  [2026.95, "real-2026", [...modern, "vanguard-1", "iss"]],
   [2035, "real-2026", [...modern, "vanguard-1", "artemis-lunar"]],
-  [2208.5, "crisis-deterrence", [...probes, "doomsday-fleet", "space-elevator", "gw-earth",
+  [2208.5, "crisis-deterrence", [...probes, "doomsday-fleet", "space-elevator",
+    "staircase-probe", "lunar-city", "earth-space-cities"]],
+  [2225, "crisis-deterrence", [...probes, "space-elevator", "gw-earth",
     "staircase-probe", "gravity-bluespace", "lunar-city", "earth-space-cities"]],
+  [2343.5, "bunker-era", [...probes, "bunker-jupiter", "bunker-saturn", "bunker-uranus",
+    "bunker-neptune", "halo-city"]],
   [2368.5, "bunker-era", [...probes, "bunker-jupiter", "bunker-saturn", "bunker-uranus",
-    "bunker-neptune", "halo-city", "pluto-vault"]],
+    "bunker-neptune", "pluto-vault"]],
 ];
 
 const dates = [
@@ -70,10 +74,10 @@ describe("epoch lifecycle", () => {
 
   it("falls back to Earth when scrubbing past launch or retirement", () => {
     expect(resolveEraFallbackBody("iss", -29, "real-2026")).toBe("earth");
-    expect(resolveEraFallbackBody("iss", 26.952, "real-2026")).toBeUndefined();
+    expect(resolveEraFallbackBody("iss", ASTRO.SOLAR_DEFAULT_YEARS, "real-2026")).toBeUndefined();
     expect(resolveEraFallbackBody("iss", 35, "real-2026")).toBe("earth");
     expect(resolveEraFallbackBody("mir", -11.13, "real-2026")).toBeUndefined();
-    expect(resolveEraFallbackBody("mir", 26.952, "real-2026")).toBe("earth");
+    expect(resolveEraFallbackBody("mir", ASTRO.SOLAR_DEFAULT_YEARS, "real-2026")).toBe("earth");
     expect(resolveEraFallbackBody("mars", -29, "real-2026")).toBeUndefined();
   });
 
@@ -108,12 +112,21 @@ describe("epoch lifecycle", () => {
     expect(isEpochObjectActive("bunker-neptune", 2341, "bunker-era")).toBe(false);
     expect(isEpochObjectActive("pluto-vault", 2350, "bunker-era")).toBe(false);
 
-    // Canonical default Bunker Era year 2368: all 4 gas-giant bunkers, Halo City, and Pluto Vault active
-    for (const id of ["bunker-jupiter", "halo-city", "bunker-saturn", "bunker-uranus", "bunker-neptune", "pluto-vault"]) {
-      expect(isEpochObjectActive(id, 2368.5, "bunker-era"), `${id} active in 2368`).toBe(true);
+    // Bunker Era Year 10 (2343): all 4 gas-giant bunkers and Halo City (2338–2344) active
+    for (const id of ["bunker-jupiter", "halo-city", "bunker-saturn", "bunker-uranus", "bunker-neptune"]) {
+      expect(isEpochObjectActive(id, 2343.5, "bunker-era"), `${id} active in 2343`).toBe(true);
     }
 
-    // After Wade's surrender/decommissioning (2372): Halo City inactive while other Bunker cities remain until 2400
+    // After Wade's surrender/decommissioning in Bunker Era Year 11 (2344): Halo City inactive
+    expect(isEpochObjectActive("halo-city", 2345, "bunker-era")).toBe(false);
+
+    // Canonical default Bunker Era Year 35 (2368): all 4 gas-giant bunkers and Pluto Vault active; Halo City already decommissioned
+    for (const id of ["bunker-jupiter", "bunker-saturn", "bunker-uranus", "bunker-neptune", "pluto-vault"]) {
+      expect(isEpochObjectActive(id, 2368.5, "bunker-era"), `${id} active in 2368`).toBe(true);
+    }
+    expect(isEpochObjectActive("halo-city", 2368.5, "bunker-era")).toBe(false);
+
+    // Late Bunker Era (2385): Halo City inactive while other Bunker cities remain until 2400
     expect(isEpochObjectActive("halo-city", 2385, "bunker-era")).toBe(false);
     expect(isEpochObjectActive("bunker-jupiter", 2385, "bunker-era")).toBe(true);
     expect(isEpochObjectActive("pluto-vault", 2385, "bunker-era")).toBe(true);
@@ -129,7 +142,10 @@ describe("epoch lifecycle", () => {
     const milestone = getSolarTimelineMilestones().find(m => m.id === id)!;
     expect(milestone).toMatchObject({ year, era, focusBody });
     const { solarYears } = milestone;
-    if (year === 2026) expect(solarYears).toBe(26.952);
+    if (year === 2026) {
+      expect(solarYears).toBe(ASTRO.SOLAR_DEFAULT_YEARS);
+      expect(solarYears).toBeCloseTo(26.950034, 6);
+    }
     const date = solarDate(solarYears);
     expect(date.toISOString().slice(0, 10)).toBe(iso);
     expect(solarYearsToJulianDate(solarYears)).toBe(jd);
@@ -281,7 +297,7 @@ it("updates targets and rings across paused scrubs and advances only during play
   const visible = (map: Map<string, THREE.Group>) => [...map].filter(([, o]) => o.visible).map(([id]) => id).sort();
   frame("2026");
   expect(rings()).toEqual(["arktika-m1", "hubble", "iss", "tiangong", "vanguard-1"]);
-  expect(controller.historicalMeshes.get("artemis-lunar")?.visible).toBe(true);
+  expect(controller.historicalMeshes.get("artemis-lunar")?.visible).toBe(false);
   expect(controller.historicalMeshes.get("artemis-lunar")?.parent).not.toBe(controller.earthRealOrbitGroup);
   expect(controller.historicalMeshes.get("apollo-11")?.visible).toBe(false);
   expect(visible(controller.deepSpaceMarkers)).toEqual(["europa-clipper", "jwst", "tesla-roadster"]);
@@ -319,6 +335,7 @@ it("updates targets and rings across paused scrubs and advances only during play
   expect(rings()).toEqual(["hubble", "iss", "mir", "space-shuttle", "vanguard-1"]);
   frame("2035");
   expect(rings()).toEqual(["arktika-m1", "tiangong", "vanguard-1"]);
+  expect(controller.historicalMeshes.get("artemis-lunar")?.visible).toBe(true);
   frame("2208");
   expect(rings()).toEqual([]);
   expect(controller.historicalMeshes.get("lunar-city")?.visible).toBe(true);
@@ -380,8 +397,10 @@ it("updates targets and rings across paused scrubs and advances only during play
       const belka = getEpochEntry("korabl-sputnik-2")!;
       expect(belka.provenance!.cosparId).toBe("1960 LAM 1");
       expect(belka.provenance!.noradId).toBe(55);
-      expect(belka.provenance!.durationLabel.ru).toContain("23 ч 18 мин");
-      expect(belka.historicalOrbital).toMatchObject({ perigeeKm: 307, apogeeKm: 307, inclinationDeg: 64.9 });
+      expect(belka.provenance!.endIso).toBe("1960-08-20T09:44Z");
+      expect(belka.provenance!.durationLabel.ru).toContain("~25 ч");
+      expect(belka.historicalOrbital).toMatchObject({ perigeeKm: 306, apogeeKm: 339, inclinationDeg: 64.9 });
+      expect(belka.historicalOrbital!.eccentricity).toBeGreaterThan(0);
       expect(isEpochObjectActive("korabl-sputnik-2", 1960.633, "real-2026")).toBe(true);
       expect(isEpochObjectActive("korabl-sputnik-2", 1960.2, "real-2026")).toBe(false);
       expect(isEpochObjectActive("korabl-sputnik-2", 1960.9, "real-2026")).toBe(false);
@@ -480,14 +499,15 @@ it("updates targets and rings across paused scrubs and advances only during play
       solarPlaying: false,
       solarSpeed: 2,
     };
-    const m2026 = getSolarTimelineMilestones().find((m) => m.id === "2026")!;
-    state.solarYears = m2026.solarYears;
-    state.solarEra = m2026.era;
+    const m2035 = getSolarTimelineMilestones().find((m) => m.id === "2035")!;
+    state.solarYears = m2035.solarYears;
+    state.solarEra = m2035.era;
     controller.update(1 / 60, state.solarYears, false, false, true, earth, 0.125, state);
     root.updateMatrixWorld(true);
     const moonWorld = moon.getWorldPosition(new THREE.Vector3());
     const earthWorld = earth.getWorldPosition(new THREE.Vector3());
     const artemisWorld = controller.historicalMeshes.get("artemis-lunar")!.getWorldPosition(new THREE.Vector3());
+    expect(controller.historicalMeshes.get("artemis-lunar")?.visible).toBe(true);
     expect(artemisWorld.distanceTo(moonWorld)).toBeLessThan(0.2);
 
     const m2208 = getSolarTimelineMilestones().find((m) => m.id === "2208")!;

@@ -1,4 +1,4 @@
-import { memo, useMemo } from "react";
+import { memo, useMemo, type ReactNode } from "react";
 import { UI_STRINGS } from "../content/uiStrings";
 import { ASTRO } from "../domain/constants";
 import { kelvinToHex } from "../domain/blackbody";
@@ -21,6 +21,139 @@ import type { HRStarSample, LandmarkStar, Locale } from "../state/observatorySto
 import { PlotCard } from "./components/PlotCard";
 import { SliderControl } from "./components/SliderControl";
 
+function svgPolyline<T>(
+  points: readonly T[],
+  project: (pt: T, index: number) => readonly [number, number],
+): string {
+  if (points.length < 2) return "";
+  let d = "";
+  for (let i = 0; i < points.length; i++) {
+    const [x, y] = project(points[i], i);
+    d += `${i === 0 ? "M" : " L"}${x.toFixed(1)},${y.toFixed(1)}`;
+  }
+  return d;
+}
+
+function cosmologyTrackPath(
+  pts: readonly { tGyr: number; a: number }[],
+  yBottom: number,
+  maxA: number,
+  ySpan: number,
+): string {
+  return svgPolyline(pts, (p) => [
+    12 + ((p.tGyr + 14) / 69) * 240,
+    yBottom - (Math.min(maxA, p.a) / maxA) * ySpan,
+  ]);
+}
+
+function PlotFrame({
+  width = 260,
+  height,
+  className,
+  children,
+}: {
+  width?: number;
+  height: number;
+  className?: string;
+  children: ReactNode;
+}) {
+  return (
+    <svg
+      viewBox={`0 0 ${width} ${height}`}
+      className={className ?? "w-full"}
+      style={className ? undefined : { height }}
+    >
+      {children}
+    </svg>
+  );
+}
+
+function AxisLabel({
+  x,
+  y,
+  fill = "var(--color-ink-muted)",
+  size = 8.5,
+  anchor,
+  children,
+}: {
+  x: number;
+  y: number;
+  fill?: string;
+  size?: number;
+  anchor?: "start" | "middle" | "end" | undefined;
+  children: ReactNode;
+}) {
+  return (
+    <text x={x} y={y} textAnchor={anchor} fill={fill} fontSize={size} className="font-mono-tabular">
+      {children}
+    </text>
+  );
+}
+
+interface AxisGridTick {
+  key: string | number;
+  pos: number;
+  label?: ReactNode;
+  labelX?: number;
+  labelY?: number;
+  anchor?: "start" | "middle" | "end";
+  size?: number;
+}
+
+function AxisGrid({
+  orientation,
+  span,
+  ticks,
+  stroke = "#ffffff",
+  strokeOpacity = 0.1,
+  dash = "2 3",
+}: {
+  orientation: "h" | "v";
+  span: readonly [number, number];
+  ticks: readonly AxisGridTick[];
+  stroke?: string;
+  strokeOpacity?: number;
+  dash?: string | undefined;
+}) {
+  return (
+    <>
+      {ticks.map((t) => (
+        <g key={t.key}>
+          <line
+            x1={orientation === "h" ? span[0] : t.pos}
+            y1={orientation === "h" ? t.pos : span[0]}
+            x2={orientation === "h" ? span[1] : t.pos}
+            y2={orientation === "h" ? t.pos : span[1]}
+            stroke={stroke}
+            strokeOpacity={strokeOpacity}
+            strokeDasharray={dash}
+          />
+          {t.label !== undefined && (
+            <AxisLabel
+              x={t.labelX ?? (orientation === "h" ? 3 : t.pos)}
+              y={t.labelY ?? (orientation === "h" ? t.pos - 2 : span[1] + 9)}
+              anchor={t.anchor}
+              size={t.size ?? 8.5}
+            >
+              {t.label}
+            </AxisLabel>
+          )}
+        </g>
+      ))}
+    </>
+  );
+}
+
+const DRIFT_GRID_TICKS: readonly AxisGridTick[] = [-10, -6, -2].map((lvl) => ({
+  key: lvl,
+  pos: 68 - ((lvl + 12) / 12) * 60 - 4,
+  label: (
+    <>
+      10<tspan dy="-3" fontSize="6">{lvl}</tspan>
+    </>
+  ),
+}));
+
 export const EnergyDriftPlot = memo(function EnergyDriftPlot({
   history,
   label,
@@ -30,58 +163,22 @@ export const EnergyDriftPlot = memo(function EnergyDriftPlot({
 }) {
   const path = useMemo(() => {
     if (history.length < 2) return "";
-    const w = 260;
-    const h = 68;
     const minT = history[0].t;
-    const maxT = Math.max(minT + 1, history[history.length - 1].t);
-    return history
-      .map((pt, i) => {
-        const x = ((pt.t - minT) / (maxT - minT)) * w;
-        const clamped = Math.max(-12, Math.min(0, pt.logDrift));
-        const y = h - ((clamped + 12) / 12) * (h - 8) - 4;
-        return `${i === 0 ? "M" : "L"}${x.toFixed(1)},${y.toFixed(1)}`;
-      })
-      .join(" ");
+    const spanT = Math.max(1, history[history.length - 1].t - minT);
+    return svgPolyline(history, (pt) => {
+      const clamped = Math.max(-12, Math.min(0, pt.logDrift));
+      return [((pt.t - minT) / spanT) * 260, 64 - ((clamped + 12) / 12) * 60];
+    });
   }, [history]);
 
   return (
     <PlotCard title={label} meta="log₁₀|ΔE/E₀|" metaTone="cyan">
-      <svg viewBox="0 0 260 68" className="h-[68px] w-full">
-        {[-10, -6, -2].map((lvl) => {
-          const y = 68 - ((lvl + 12) / 12) * 60 - 4;
-          return (
-            <g key={lvl}>
-              <line
-                x1="0"
-                y1={y}
-                x2="260"
-                y2={y}
-                stroke="currentColor"
-                className="text-white/10"
-                strokeDasharray="2 3"
-              />
-              <text
-                x="3"
-                y={y - 2}
-                fill="var(--color-ink-muted)"
-                fontSize="8.5"
-                className="font-mono-tabular"
-              >
-                10<tspan dy="-3" fontSize="6">{lvl}</tspan>
-              </text>
-            </g>
-          );
-        })}
+      <PlotFrame height={68}>
+        <AxisGrid orientation="h" span={[0, 260]} ticks={DRIFT_GRID_TICKS} />
         {path && (
-          <path
-            d={path}
-            fill="none"
-            stroke="var(--color-cyan)"
-            strokeWidth="1.6"
-            strokeLinejoin="round"
-          />
+          <path d={path} fill="none" stroke="var(--color-cyan)" strokeWidth="1.6" strokeLinejoin="round" />
         )}
-      </svg>
+      </PlotFrame>
     </PlotCard>
   );
 });
@@ -95,15 +192,11 @@ export const PoincarePlot = memo(function PoincarePlot({
 }) {
   return (
     <PlotCard title={title} meta={`n = ${points.length}`} metaTone="amber">
-      <svg viewBox="0 0 260 110" className="h-[110px] w-full">
-        <line x1="130" y1="4" x2="130" y2="106" stroke="#fff" strokeOpacity="0.1" />
-        <line x1="6" y1="55" x2="254" y2="55" stroke="#fff" strokeOpacity="0.1" />
-        <text x="240" y="51" fill="var(--color-ink-muted)" fontSize="8.5" className="font-mono-tabular">
-          x₁
-        </text>
-        <text x="134" y="12" fill="var(--color-ink-muted)" fontSize="8.5" className="font-mono-tabular">
-          vₓ₁
-        </text>
+      <PlotFrame height={110}>
+        <AxisGrid orientation="v" span={[4, 106]} ticks={[{ key: "y", pos: 130 }]} dash={undefined} />
+        <AxisGrid orientation="h" span={[6, 254]} ticks={[{ key: "x", pos: 55 }]} dash={undefined} />
+        <AxisLabel x={240} y={51}>x₁</AxisLabel>
+        <AxisLabel x={134} y={12}>vₓ₁</AxisLabel>
         {points.map((p, i) => {
           const cx = Math.max(8, Math.min(252, 130 + p.x * 38));
           const cy = Math.max(8, Math.min(102, 55 - p.vx * 36));
@@ -120,7 +213,7 @@ export const PoincarePlot = memo(function PoincarePlot({
             />
           );
         })}
-      </svg>
+      </PlotFrame>
     </PlotCard>
   );
 });
@@ -145,17 +238,15 @@ export const StoneLeighChart = memo(function StoneLeighChart({
       meta={`⟨e⟩=${result.meanEccentricity.toFixed(2)} (2/3≈0.67)`}
       metaTone="amber"
     >
-      <svg viewBox="0 0 260 96" className="h-[96px] w-full">
+      <PlotFrame height={96}>
         {result.bins.map((b, i) => {
-          const bw = 22;
-          const x = 16 + i * 23.5;
           const bh = (b.empiricalDensity / maxY) * 72;
           return (
             <rect
               key={i}
-              x={x}
+              x={16 + i * 23.5}
               y={80 - bh}
-              width={bw - 3}
+              width={19}
               height={bh}
               rx="1.5"
               fill="var(--color-cyan)"
@@ -175,23 +266,13 @@ export const StoneLeighChart = memo(function StoneLeighChart({
           strokeWidth="1.8"
           strokeDasharray="4 3"
         />
-        <text x="16" y="92" fill="var(--color-ink-muted)" fontSize="8.5" className="font-mono-tabular">
-          e=0
-        </text>
-        <text x="122" y="92" fill="var(--color-ink-muted)" fontSize="8.5" className="font-mono-tabular">
-          0.5
-        </text>
-        <text x="234" y="92" fill="var(--color-ink-muted)" fontSize="8.5" className="font-mono-tabular">
-          1.0
-        </text>
-      </svg>
+        <AxisLabel x={16} y={92}>e=0</AxisLabel>
+        <AxisLabel x={122} y={92}>0.5</AxisLabel>
+        <AxisLabel x={234} y={92}>1.0</AxisLabel>
+      </PlotFrame>
       <div className="mt-1 flex justify-between font-mono-tabular text-xs text-ink-secondary">
-        <span>
-          {ui.escapedLabel} {result.escapedRuns}/{result.totalRuns}
-        </span>
-        <span>
-          {ui.medianTescLabel} {result.medianEscapeTime.toFixed(1)}
-        </span>
+        <span>{ui.escapedLabel} {result.escapedRuns}/{result.totalRuns}</span>
+        <span>{ui.medianTescLabel} {result.medianEscapeTime.toFixed(1)}</span>
       </div>
     </PlotCard>
   );
@@ -199,10 +280,7 @@ export const StoneLeighChart = memo(function StoneLeighChart({
 
 let cachedLcdmReference: ReturnType<typeof integrateCosmology> | null = null;
 function getLcdmReference() {
-  if (!cachedLcdmReference) {
-    cachedLcdmReference = integrateCosmology(COSMOLOGY_PRESETS.lcdm);
-  }
-  return cachedLcdmReference;
+  return (cachedLcdmReference ??= integrateCosmology(COSMOLOGY_PRESETS.lcdm));
 }
 
 export const CosmologyPlot = memo(function CosmologyPlot({
@@ -219,44 +297,20 @@ export const CosmologyPlot = memo(function CosmologyPlot({
   const ui = UI_STRINGS[locale];
   const active = useMemo(() => integrateCosmology(params), [params]);
   const lcdm = getLcdmReference();
-
-  const toPath = (pts: { tGyr: number; a: number }[]) =>
-    pts
-      .map((p, i) => {
-        const x = 12 + ((p.tGyr + 14) / 69) * 240;
-        const y = 88 - (Math.min(5, p.a) / 5) * 78;
-        return `${i === 0 ? "M" : "L"}${x.toFixed(1)},${y.toFixed(1)}`;
-      })
-      .join(" ");
-
   const todayX = 12 + (14 / 69) * 240;
   const todayY = 88 - (1 / 5) * 78;
-
   const okDisp = Math.abs(active.omegaK) < 0.005 ? 0 : active.omegaK;
 
   return (
     <PlotCard
       title={title}
-      meta={
-        <>
-          Ω<sub>k</sub> = {okDisp > 0 ? "+" : ""}
-          {okDisp.toFixed(2)}
-        </>
-      }
+      meta={<>Ω<sub>k</sub> = {okDisp > 0 ? "+" : ""}{okDisp.toFixed(2)}</>}
       metaTone="amber"
     >
-      <svg viewBox="0 0 260 100" className="h-[100px] w-full">
-        <line
-          x1={todayX}
-          y1="8"
-          x2={todayX}
-          y2="88"
-          stroke="#ffffff"
-          strokeOpacity="0.16"
-          strokeDasharray="2 3"
-        />
+      <PlotFrame height={100}>
+        <AxisGrid orientation="v" span={[8, 88]} ticks={[{ key: "today", pos: todayX }]} strokeOpacity={0.16} />
         <path
-          d={toPath(lcdm.points)}
+          d={cosmologyTrackPath(lcdm.points, 88, 5, 78)}
           fill="none"
           stroke="var(--color-ink-muted)"
           strokeOpacity="0.5"
@@ -264,32 +318,18 @@ export const CosmologyPlot = memo(function CosmologyPlot({
           strokeDasharray="3 3"
         />
         <path
-          d={toPath(active.points)}
+          d={cosmologyTrackPath(active.points, 88, 5, 78)}
           fill="none"
           stroke="var(--color-amber)"
           strokeWidth="2"
         />
         <circle cx={todayX} cy={todayY} r="3" fill="var(--color-cyan)" />
-        <text
-          x={todayX + 6}
-          y={todayY + 13}
-          fill="var(--color-cyan)"
-          fontSize="8.5"
-          className="font-mono-tabular"
-        >
-          {ui.cosmoTodayLabel}
-        </text>
-        <text x="12" y="98" fill="var(--color-ink-muted)" fontSize="8" className="font-mono-tabular">
-          −14 {ui.cosmoGyrUnit}
-        </text>
-        <text x="200" y="98" fill="var(--color-ink-muted)" fontSize="8" className="font-mono-tabular">
-          +55 {ui.cosmoGyrUnit}
-        </text>
-      </svg>
+        <AxisLabel x={todayX + 6} y={todayY + 13} fill="var(--color-cyan)">{ui.cosmoTodayLabel}</AxisLabel>
+        <AxisLabel x={12} y={98} size={8}>−14 {ui.cosmoGyrUnit}</AxisLabel>
+        <AxisLabel x={200} y={98} size={8}>+55 {ui.cosmoGyrUnit}</AxisLabel>
+      </PlotFrame>
       <div className="mt-1 flex justify-between font-mono-tabular text-xs text-ink-secondary">
-        <span>
-          w₀={params.w0.toFixed(2)} · wₐ={params.wa.toFixed(2)}
-        </span>
+        <span>w₀={params.w0.toFixed(2)} · wₐ={params.wa.toFixed(2)}</span>
         <span className="text-amber">{fateLabel}</span>
       </div>
     </PlotCard>
@@ -370,17 +410,34 @@ export function NoCommPanel({
           </div>
         </div>
         <div className="rounded-lg bg-white/5 p-2">
-          <div className="text-xs text-ink-muted">
-            D(ρ<sub>B</sub>, ½I)
-          </div>
-          <div className="text-amber">
-            {check.traceDistanceFromMaximallyMixed.toExponential(1)}
-          </div>
+          <div className="text-xs text-ink-muted">D(ρ<sub>B</sub>, ½I)</div>
+          <div className="text-amber">{check.traceDistanceFromMaximallyMixed.toExponential(1)}</div>
         </div>
       </div>
     </PlotCard>
   );
 }
+
+const HR_MIN_LOG_T = Math.log10(2400);
+const HR_MAX_LOG_T = Math.log10(14000);
+const hrToXY = (tempK: number, lumScale: number) => ({
+  x: 14 + ((HR_MAX_LOG_T - Math.log10(Math.max(2400, Math.min(14000, tempK)))) / (HR_MAX_LOG_T - HR_MIN_LOG_T)) * 234,
+  y: 96 - (Math.max(0.2, Math.min(3.0, lumScale)) / 3.0) * 82,
+});
+const HR_SPECTRAL_TICKS: readonly AxisGridTick[] = [
+  { t: 10000, lbl: "A" },
+  { t: 6800, lbl: "F" },
+  { t: ASTRO.SOLAR_TEFF_K, lbl: "G" },
+  { t: 4500, lbl: "K" },
+  { t: 3100, lbl: "M" },
+].map((sp) => ({
+  key: sp.lbl,
+  pos: hrToXY(sp.t, 1).x,
+  label: sp.lbl,
+  labelY: 105,
+  anchor: "middle",
+  size: 8,
+}));
 
 export const GaiaHRDiagram = memo(function GaiaHRDiagram({
   stars,
@@ -394,128 +451,38 @@ export const GaiaHRDiagram = memo(function GaiaHRDiagram({
   locale: Locale;
 }) {
   const ui = UI_STRINGS[locale];
-  const toXY = (tempK: number, lumScale: number) => {
-    const logT = Math.log10(Math.max(2400, Math.min(14000, tempK)));
-    const minL = Math.log10(2400);
-    const maxL = Math.log10(14000);
-    const x = 14 + ((maxL - logT) / (maxL - minL)) * 234;
-    const y = 96 - (Math.max(0.2, Math.min(3.0, lumScale)) / 3.0) * 82;
-    return { x, y };
-  };
-
   const starCircles = useMemo(
     () =>
       stars.map((st, i) => {
-        const { x, y } = toXY(st.tempK, st.lumScale);
-        return (
-          <circle
-            key={i}
-            cx={x}
-            cy={y}
-            r="1.15"
-            fill={kelvinToHex(st.tempK)}
-            fillOpacity="0.6"
-          />
-        );
+        const { x, y } = hrToXY(st.tempK, st.lumScale);
+        return <circle key={i} cx={x} cy={y} r="1.15" fill={kelvinToHex(st.tempK)} fillOpacity="0.6" />;
       }),
     [stars],
   );
 
-  const lmLum = selectedLandmark
-    ? Math.max(0.28, Math.min(2.9, (13.0 - selectedLandmark.absMag) / 4.2))
-    : 1.5;
-  const lmPt = selectedLandmark ? toXY(selectedLandmark.tempK, lmLum) : null;
-  const sunPt = toXY(ASTRO.SOLAR_TEFF_K, (13.0 - 4.83) / 4.2);
+  const lmPt = selectedLandmark
+    ? hrToXY(selectedLandmark.tempK, Math.max(0.28, Math.min(2.9, (13.0 - selectedLandmark.absMag) / 4.2)))
+    : null;
+  const sunPt = hrToXY(ASTRO.SOLAR_TEFF_K, (13.0 - 4.83) / 4.2);
 
   return (
-    <PlotCard
-      title={title}
-      meta={`${stars.length} ${ui.hrSampleLabel}`}
-      metaTone="cyan"
-    >
-      <svg viewBox="0 0 260 108" className="h-[108px] w-full">
-        {[
-          { t: 10000, lbl: "A" },
-          { t: 6800, lbl: "F" },
-          { t: ASTRO.SOLAR_TEFF_K, lbl: "G" },
-          { t: 4500, lbl: "K" },
-          { t: 3100, lbl: "M" },
-        ].map((sp) => {
-          const { x } = toXY(sp.t, 1);
-          return (
-            <g key={sp.lbl}>
-              <line
-                x1={x}
-                y1="8"
-                x2={x}
-                y2="96"
-                stroke="#ffffff"
-                strokeOpacity="0.07"
-                strokeDasharray="2 3"
-              />
-              <text
-                x={x}
-                y="105"
-                textAnchor="middle"
-                fill="var(--color-ink-muted)"
-                fontSize="8"
-                className="font-mono-tabular"
-              >
-                {sp.lbl}
-              </text>
-            </g>
-          );
-        })}
-        <text
-          x="3"
-          y="16"
-          fill="var(--color-ink-muted)"
-          fontSize="7"
-          className="font-mono-tabular"
-        >
+    <PlotCard title={title} meta={`${stars.length} ${ui.hrSampleLabel}`} metaTone="cyan">
+      <PlotFrame height={108}>
+        <AxisGrid orientation="v" span={[8, 96]} ticks={HR_SPECTRAL_TICKS} strokeOpacity={0.07} />
+        <AxisLabel x={3} y={16} size={7}>
           M<tspan dy="1.5" fontSize="5.5">G</tspan><tspan dy="-1.5">↑</tspan>
-        </text>
-        <text
-          x="3"
-          y="92"
-          fill="var(--color-ink-muted)"
-          fontSize="7"
-          className="font-mono-tabular"
-        >
-          {UI_STRINGS[locale].archAudit.scientificFaint}
-        </text>
+        </AxisLabel>
+        <AxisLabel x={3} y={92} size={7}>{ui.archAudit.scientificFaint}</AxisLabel>
         {starCircles}
-        <circle
-          cx={sunPt.x}
-          cy={sunPt.y}
-          r="3.2"
-          fill="none"
-          stroke="var(--color-amber)"
-          strokeWidth="1.2"
-        />
-        <text
-          x={sunPt.x + 5}
-          y={sunPt.y + 3}
-          fill="var(--color-amber)"
-          fontSize="8"
-          className="font-mono-tabular"
-        >
-          ☉
-        </text>
+        <circle cx={sunPt.x} cy={sunPt.y} r="3.2" fill="none" stroke="var(--color-amber)" strokeWidth="1.2" />
+        <AxisLabel x={sunPt.x + 5} y={sunPt.y + 3} fill="var(--color-amber)" size={8}>☉</AxisLabel>
         {lmPt && selectedLandmark && !selectedLandmark.fictionalMarker && (
           <g>
-            <circle
-              cx={lmPt.x}
-              cy={lmPt.y}
-              r="5"
-              fill="none"
-              stroke="var(--color-cyan)"
-              strokeWidth="1.4"
-            />
+            <circle cx={lmPt.x} cy={lmPt.y} r="5" fill="none" stroke="var(--color-cyan)" strokeWidth="1.4" />
             <circle cx={lmPt.x} cy={lmPt.y} r="2" fill="#ffffff" />
           </g>
         )}
-      </svg>
+      </PlotFrame>
     </PlotCard>
   );
 });
@@ -537,28 +504,15 @@ export function PocketMassChart({
     [massWithdrawnPct],
   );
 
-  const toPath = (pts: { tGyr: number; a: number }[]) =>
-    pts
-      .map((p, i) => {
-        const x = 12 + ((p.tGyr + 14) / 69) * 240;
-        const y = 84 - (Math.min(4.2, p.a) / 4.2) * 74;
-        return `${i === 0 ? "M" : "L"}${x.toFixed(1)},${y.toFixed(1)}`;
-      })
-      .join(" ");
-
   return (
     <PlotCard
       title={title}
-      meta={
-        <>
-          Ω<sub>m</sub> = {current.effectiveOmegaM.toFixed(2)}
-        </>
-      }
+      meta={<>Ω<sub>m</sub> = {current.effectiveOmegaM.toFixed(2)}</>}
       metaTone="amber"
     >
-      <svg viewBox="0 0 260 92" className="h-[92px] w-full">
+      <PlotFrame height={92}>
         <path
-          d={toPath(intact.track.points)}
+          d={cosmologyTrackPath(intact.track.points, 84, 4.2, 74)}
           fill="none"
           stroke="var(--color-ink-muted)"
           strokeOpacity="0.45"
@@ -566,12 +520,12 @@ export function PocketMassChart({
           strokeDasharray="3 3"
         />
         <path
-          d={toPath(current.track.points)}
+          d={cosmologyTrackPath(current.track.points, 84, 4.2, 74)}
           fill="none"
           stroke={current.recollapsePreserved ? "var(--color-cyan)" : "var(--color-danger)"}
           strokeWidth="2"
         />
-      </svg>
+      </PlotFrame>
       <div
         className={`mt-1 text-xs font-medium ${
           current.recollapsePreserved ? "text-cyan-bright" : "text-danger"
@@ -583,6 +537,8 @@ export function PocketMassChart({
   );
 }
 
+const CCC_SAMPLES = Array.from({ length: 51 }, (_, i) => i / 50);
+
 export function CCCEntropyPlot({
   progress,
   title,
@@ -593,18 +549,14 @@ export function CCCEntropyPlot({
   locale: Locale;
 }) {
   const ui = UI_STRINGS[locale];
-  const path = useMemo(() => {
-    const pts: string[] = [];
-    for (let i = 0; i <= 50; i++) {
-      const p = i / 50;
-      const st = evaluateCCCStage(p);
-      const x = 12 + p * 238;
-      const y = 80 - ((st.logEntropyS - 84) / 42) * 70;
-      pts.push(`${i === 0 ? "M" : "L"}${x.toFixed(1)},${y.toFixed(1)}`);
-    }
-    return pts.join(" ");
-  }, []);
-
+  const path = useMemo(
+    () =>
+      svgPolyline(CCC_SAMPLES, (p) => [
+        12 + p * 238,
+        80 - ((evaluateCCCStage(p).logEntropyS - 84) / 42) * 70,
+      ]),
+    [],
+  );
   const cur = evaluateCCCStage(progress);
   const cx = 12 + progress * 238;
   const cy = 80 - ((cur.logEntropyS - 84) / 42) * 70;
@@ -612,26 +564,25 @@ export function CCCEntropyPlot({
   return (
     <PlotCard
       title={title}
-      meta={
-        <>
-          S ≈ 10<sup>{cur.logEntropyS.toFixed(0)}</sup> k<sub>B</sub>
-        </>
-      }
+      meta={<>S ≈ 10<sup>{cur.logEntropyS.toFixed(0)}</sup> k<sub>B</sub></>}
       metaTone="amber"
     >
-      <svg viewBox="0 0 260 92" className="h-[92px] w-full">
+      <PlotFrame height={92}>
         <path d={path} fill="none" stroke="var(--color-cyan)" strokeWidth="1.8" />
         <circle cx={cx} cy={cy} r="3.6" fill="var(--color-amber)" />
-        <text x="12" y="90" fill="var(--color-ink-muted)" fontSize="8" className="font-mono-tabular">
-          {ui.cccBigBangLabel}
-        </text>
-        <text x="166" y="90" fill="var(--color-ink-muted)" fontSize="8" className="font-mono-tabular">
-          {ui.cccCrossoverLabel}
-        </text>
-      </svg>
+        <AxisLabel x={12} y={90} size={8}>{ui.cccBigBangLabel}</AxisLabel>
+        <AxisLabel x={166} y={90} size={8}>{ui.cccCrossoverLabel}</AxisLabel>
+      </PlotFrame>
     </PlotCard>
   );
 }
+
+const SHAPE_TILT_COS = Math.cos(0.36);
+const SHAPE_TILT_SIN = Math.sin(0.36);
+const projectShapePoint = ([sx, sy, sz]: readonly [number, number, number]): readonly [number, number] => [
+  64 + sx * 38,
+  48 - (sz * SHAPE_TILT_COS + sy * SHAPE_TILT_SIN) * 38,
+];
 
 /** Orthographic projection of Montgomery's Shape Sphere S^2 for 3-body configuration ratios. */
 export const ShapeSpherePlot = memo(function ShapeSpherePlot({
@@ -643,34 +594,13 @@ export const ShapeSpherePlot = memo(function ShapeSpherePlot({
   title: string;
   hint?: string;
 }) {
-  const path = useMemo(() => {
-    if (trace.length < 2) return "";
-    const cx = 64;
-    const cy = 48;
-    const r = 38;
-    const tilt = 0.36;
-    const ct = Math.cos(tilt);
-    const st = Math.sin(tilt);
-    return trace
-      .map(([sx, sy, sz], i) => {
-        // u3 (sz) is the polar axis (Lagrange equilateral = +1); (sx, sy) spans the collinear equator
-        const py = sz * ct + sy * st;
-        const x = cx + sx * r;
-        const y = cy - py * r;
-        return `${i === 0 ? "M" : "L"}${x.toFixed(1)},${y.toFixed(1)}`;
-      })
-      .join(" ");
-  }, [trace]);
-
-  const head = trace.length > 0 ? trace[trace.length - 1] : [0, 0, 1];
-  const tilt = 0.36;
-  const hx = 64 + head[0] * 38;
-  const hy = 48 - (head[2] * Math.cos(tilt) + head[1] * Math.sin(tilt)) * 38;
+  const path = useMemo(() => svgPolyline(trace, projectShapePoint), [trace]);
+  const [hx, hy] = projectShapePoint(trace.length > 0 ? trace[trace.length - 1] : [0, 0, 1]);
 
   return (
     <PlotCard title={title} meta="S²" metaTone="cyan">
       <div data-testid="shape-sphere-plot" className="flex items-center gap-3">
-        <svg viewBox="0 0 128 96" className="h-[92px] w-32 shrink-0">
+        <PlotFrame width={128} height={96} className="h-[92px] w-32 shrink-0">
           <circle
             cx="64"
             cy="48"
@@ -705,16 +635,10 @@ export const ShapeSpherePlot = memo(function ShapeSpherePlot({
             );
           })}
           {path && (
-            <path
-              d={path}
-              fill="none"
-              stroke="var(--color-cyan)"
-              strokeWidth="1.5"
-              strokeLinecap="round"
-            />
+            <path d={path} fill="none" stroke="var(--color-cyan)" strokeWidth="1.5" strokeLinecap="round" />
           )}
           <circle cx={hx} cy={hy} r="3" fill="var(--color-amber-bright)" />
-        </svg>
+        </PlotFrame>
         {hint && <p className="text-[11px] leading-snug text-ink-secondary">{hint}</p>}
       </div>
     </PlotCard>

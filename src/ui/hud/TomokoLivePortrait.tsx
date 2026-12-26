@@ -1,5 +1,6 @@
 import { useEffect, useRef } from "react";
 import type { TomokoMood } from "../../content/tomokoGuide";
+import { smoothstep } from "../../domain/blackbody";
 
 export interface TomokoLivePortraitProps {
   speaking?: boolean;
@@ -447,11 +448,6 @@ function createCanvasRenderer(
       }
     },
   };
-}
-
-function smoothstep(a: number, b: number, x: number): number {
-  const f = Math.max(0, Math.min(1, (x - a) / (b - a)));
-  return f * f * (3 - 2 * f);
 }
 
 function damp(value: number, target: number, rate: number, dt: number): number {

@@ -40,6 +40,13 @@ describe("v35.0 CanonManifest & Animation-Canon Director Contracts", () => {
     const df = CANON_MANIFEST["dark-forest"];
     expect(df.postFormula.ru).toContain("130");
     expect(df.postFormula.ru).toContain("50");
+    expect(df.postFormula.ru).toContain("11 205");
+
+    const ph = CANON_MANIFEST["photoid-time"];
+    expect(ph.book).toBe(3);
+    expect(ph.eraLabel.en).toContain("Book III");
+    expect(ph.eraLabel.ru).toContain("Книга III");
+    expect(ph.eraLabel["zh-CN"]).toContain("第三部");
 
     const serialized = JSON.stringify(CANON_MANIFEST).toLowerCase();
     expect(serialized).not.toContain("даже если не читали");

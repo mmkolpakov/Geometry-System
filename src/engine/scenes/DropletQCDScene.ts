@@ -793,9 +793,11 @@ export class DropletQCDScene implements ISceneController {
       u.uBreachIntensity2.value = THREE.MathUtils.clamp(this.effects.breachLight2.intensity * 0.45, 0, 1);
 
       if (isBattle) {
+        const camDist = this.tmpCamPos.distanceTo(this.impact.tmpDropletPos);
+        const distScale = THREE.MathUtils.clamp(camDist / 12.0, 0.24, 1.15);
         this.tmpLeadPos.copy(this.impact.tmpDropletPos);
-        this.tmpLeadPos.x -= 0.34;
-        this.tmpLeadPos.y += 0.48;
+        this.tmpLeadPos.x -= 0.34 * distScale;
+        this.tmpLeadPos.y += 0.48 * distScale;
         if (!this.isJupiterOccluded(this.tmpLeadPos)) {
           const probeScr = ctx.projectToScreen(this.tmpLeadPos);
           labelsOut.push(this.labels.project("droplet-probe", ui.sceneLabels.dropletProbe, probeScr, true, undefined, 100));

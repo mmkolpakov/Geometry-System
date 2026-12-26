@@ -22,7 +22,7 @@
       "id": "sun",
       "name": "Sun",
       "color": "#ffd36d",
-      "tempK": 5778,
+      "tempK": 5772,
       "massSolar": 1.0,
       "luminositySolar": 1.0,
       "radiusKm": 695700,
@@ -240,7 +240,7 @@
       "inclinationDeg": 17.16,
       "periodYears": 247.94,
       "radiusKm": 1188.3,
-      "spinRateEarth": 0.156,
+      "spinRateEarth": -0.1566,
       "confirmedMoonCount": 5,
       "canonicalPhaseRad": 5.65,
       "visual": {
@@ -344,7 +344,7 @@
       "id": "triton",
       "parentId": "neptune",
       "ephemerisSource": "kepler",
-      "kepler": { "periodDays": -5.87685, "inclinationDeg": 156.87, "raanDeg": 220.0, "raanRateDegPerYr": -0.53, "meanAnomalyJ2000Deg": 135 },
+      "kepler": { "periodDays": 5.87685, "inclinationDeg": 129.6, "raanDeg": 220.0, "raanRateDegPerYr": -0.53, "meanAnomalyJ2000Deg": 135 },
       "visual": { "texFile": "enceladus.jpg", "radius": 0.017, "physicalRadius": 0.0018, "orbitRadius": 0.23, "physicalOrbitRadius": 0.036, "physicalAu": 0.00237 }
     },
     {

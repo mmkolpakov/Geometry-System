@@ -25,7 +25,12 @@ describe("Industry-standard configuration importers & extension registry", () =>
     expect(parsedKepler.data?.starSystem?.id).toBe("kepler-186");
     expect(parsedKepler.data?.starSystem?.planets).toHaveLength(5);
     expect(parsedKepler.data?.starSystem?.planets[4].id).toBe("kepler-186f");
-    expect(parsedKepler.data?.starSystem?.planets[4].semimajorAu).toBeCloseTo(0.432, 3);
+    expect(parsedKepler.data?.starSystem?.planets[4].semimajorAu).toBeCloseTo(0.410, 3);
+    const kStarMass = parsedKepler.data!.starSystem!.stars[0].massSolar;
+    for (const p of parsedKepler.data!.starSystem!.planets) {
+      const ratio = (p.periodYears ** 2 * kStarMass) / (p.semimajorAu ** 3);
+      expect(Math.abs(ratio - 1), `${p.id} Kepler ratio=${ratio}`).toBeLessThan(0.01);
+    }
   });
 
   it("validates NORAD TLE checksum, satnum matching, epoch pivot, and semi-major axis", () => {

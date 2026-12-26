@@ -257,7 +257,7 @@ MISSION_SPECS: list[dict[str, Any]] = [
         "eras": ["real-2026"],
         "launchSiteCode": "NIIP-5",
         "launchIsoOverride": "1960-08-19T08:44Z",
-        "endIsoOverride": "1960-08-20T08:02Z",
+        "endIsoOverride": "1960-08-20T09:44Z",
         "shortFlight": True,
         "endSiteFallback": {
             "name": {"ru": "Казахстан (район Орска)", "en": "Kazakhstan recovery zone", "zh-CN": "哈萨克斯坦回收区"},
@@ -270,12 +270,12 @@ MISSION_SPECS: list[dict[str, Any]] = [
             "zh-CN": "卫星式飞船二号 · 贝尔卡与斯特列尔卡",
         },
         "lifecycleNote": {
-            "ru": "19–20.08.1960 · Белка и Стрелка, первое успешное возвращение с орбиты (23 ч 18 мин)",
-            "en": "1960-08-19–20 · Belka & Strelka, first safe orbital return of living animals (23 h 18 min)",
-            "zh-CN": "1960-08-19–20 · 贝尔卡与斯特列尔卡，首次载生物安全返回（23 小时 18 分）",
+            "ru": "19–20.08.1960 · Белка и Стрелка, первое успешное возвращение с орбиты (~25 ч)",
+            "en": "1960-08-19–20 · Belka & Strelka, first safe orbital return of living animals (~25 h)",
+            "zh-CN": "1960-08-19–20 · 贝尔卡与斯特列尔卡，首次载生物安全返回（约 25 小时）",
         },
-        "durationLabel": {"ru": "23 ч 18 мин · 18 витков", "en": "23 h 18 min · 18 orbits", "zh-CN": "23 小时 18 分 · 18 圈"},
-        "orbital": {"modelKind": "vostok", "raanDeg": 56, "argPericenterDeg": 95},
+        "durationLabel": {"ru": "~25 ч · 17–18 витков", "en": "~25 h · 17–18 orbits", "zh-CN": "约 25 小时 · 17–18 圈"},
+        "orbital": {"modelKind": "vostok", "perigeeKm": 306, "apogeeKm": 339, "raanDeg": 56, "argPericenterDeg": 95},
     },
     {
         "id": "vostok-1",
@@ -471,7 +471,11 @@ MISSION_SPECS: list[dict[str, Any]] = [
         "accuracy": "real",
         "eras": ["real-2026"],
         "launchSiteCode": "GIK-5",
-        "endSiteName": {"ru": "Южная часть Тихого океана", "en": "South Pacific Ocean", "zh-CN": "南太平洋"},
+        "endSiteName": {
+            "ru": "Южная часть Тихого океана (вход в атмосферу близ Фиджи)",
+            "en": "South Pacific (atmospheric entry near Fiji)",
+            "zh-CN": "南太平洋（斐济附近再入大气层）",
+        },
         "name": {"ru": "Мир", "en": "Mir", "zh-CN": "和平号空间站"},
         "lifecycleNote": {
             "ru": "19.02.1986 – 23.03.2001 · модульная орбитальная станция (15,1 года)",
@@ -672,9 +676,9 @@ def build_mission_entry(
         apogee_km = float(orb_spec["apogeeKm"])
         inc_deg = float(orb_spec["inclinationDeg"])
     else:
-        perigee_km = float(g_row["Perigee"])
-        apogee_km = float(g_row["Apogee"])
-        inc_deg = float(g_row["Inc"])
+        perigee_km = float(orb_spec.get("perigeeKm", g_row["Perigee"]))
+        apogee_km = float(orb_spec.get("apogeeKm", g_row["Apogee"]))
+        inc_deg = float(orb_spec.get("inclinationDeg", g_row["Inc"]))
 
     if apogee_km < perigee_km:
         raise ValueError(f"Invalid apsides for {spec['id']}: perigee={perigee_km} > apogee={apogee_km}")

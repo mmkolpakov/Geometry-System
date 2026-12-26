@@ -7,7 +7,7 @@ import { OutputPass } from "three/addons/postprocessing/OutputPass.js";
 import { FXAAShader } from "three/addons/shaders/FXAAShader.js";
 import { DISPLAY_GRADE_SHADER } from "./shaders/post";
 import { syncRadialPsfViewport } from "./shaders/materialRegistry";
-import { StereoXRManager } from "./xr/StereoXRManager";
+import type { StereoXRManager } from "./xr/StereoXRManager";
 import { useObservatoryStore, type ObservatoryState, type PerformanceMode } from "../state/observatoryStore";
 import type { ActEnvironmentConfig } from "./types";
 import type { ObservatoryCameraRig } from "./cameraRig";

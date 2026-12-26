@@ -255,7 +255,11 @@ describe("Q1 Peer-Review Scientific Conservation & Accuracy Benchmarks (v29.0.0)
 
   it("tracks December 2026 Q1 provenance (Gaia DR4, JWST alpha Cen A candidate, DESI+DES Y6, 16.7 km/s third cosmic velocity)", () => {
     expect(scienceProvenance.schemaVersion).toBe("ephemeris.science-provenance.v1");
+    expect(scienceProvenance.datasets["gaia-dr3-bundled"].epoch).toBe("J2016.0");
+    expect(scienceProvenance.datasets["gaia-dr3-bundled"].subsampleCount).toBe(18657);
+    expect(scienceProvenance.datasets["gaia-dr3-bundled"].within130LyCount).toBe(11205);
     expect(scienceProvenance.datasets["gaia-dr4"].releaseDate).toBe("2026-12-02");
+    expect(scienceProvenance.datasets["gaia-dr4"].epoch).toBe("J2017.5");
     expect(scienceProvenance.datasets["jwst-alpha-cen-a"].status).toBe("candidate");
     const bd = scienceProvenance.datasets["black-domain-escape"];
     expect(bd.thirdCosmicSpeedKmS).toBe(16.7);

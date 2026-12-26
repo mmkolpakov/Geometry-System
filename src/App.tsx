@@ -232,6 +232,47 @@ export default function App() {
         .querySelectorAll<HTMLElement>("[data-hud-role]")
         .forEach((n) => hudResizeObserver?.observe(n));
     };
+    let pendingReattachRaf: number | null = null;
+    const scheduleReattachAndRefresh = () => {
+      if (pendingReattachRaf !== null) return;
+      pendingReattachRaf = window.requestAnimationFrame(() => {
+        pendingReattachRaf = null;
+        attachObservers();
+        refreshBounds();
+      });
+    };
+    const matchesHudRoleNode = (node: Node): boolean => {
+      if (node.nodeType !== 1) return false;
+      const el = node as HTMLElement;
+      const role = el.dataset?.hudRole;
+      if (role === "inspector" || role === "tomoko" || role) return true;
+      return (
+        el.childElementCount > 0 &&
+        el.querySelector('[data-hud-role="inspector"], [data-hud-role="tomoko"]') !== null
+      );
+    };
+    const hudMutationObserver =
+      typeof MutationObserver !== "undefined" && document.body
+        ? new MutationObserver((mutations) => {
+            for (let i = 0; i < mutations.length; i++) {
+              const m = mutations[i];
+              if (m.target === labelLayerRef.current) continue;
+              for (let j = 0; j < m.addedNodes.length; j++) {
+                if (matchesHudRoleNode(m.addedNodes[j])) {
+                  scheduleReattachAndRefresh();
+                  return;
+                }
+              }
+              for (let j = 0; j < m.removedNodes.length; j++) {
+                if (matchesHudRoleNode(m.removedNodes[j])) {
+                  scheduleReattachAndRefresh();
+                  return;
+                }
+              }
+            }
+          })
+        : null;
+    hudMutationObserver?.observe(document.body, { childList: true, subtree: true });
     attachObservers();
     window.addEventListener("resize", refreshBounds);
     const unsubLayout = useObservatoryStore.subscribe((next, prev) => {
@@ -246,10 +287,7 @@ export default function App() {
         next.locale !== prev.locale ||
         next.stereoMode !== prev.stereoMode
       ) {
-        requestAnimationFrame(() => {
-          attachObservers();
-          refreshBounds();
-        });
+        scheduleReattachAndRefresh();
       }
     });
 
@@ -279,6 +317,11 @@ export default function App() {
         window.cancelAnimationFrame(pendingBoundsRaf);
         pendingBoundsRaf = null;
       }
+      if (pendingReattachRaf !== null) {
+        window.cancelAnimationFrame(pendingReattachRaf);
+        pendingReattachRaf = null;
+      }
+      hudMutationObserver?.disconnect();
       hudResizeObserver?.disconnect();
       engineRef.current = null;
       engine?.dispose();

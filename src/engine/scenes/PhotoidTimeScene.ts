@@ -619,17 +619,43 @@ export class PhotoidTimeScene implements ISceneController {
       ),
     );
 
-    const outerHand = new THREE.Mesh(
-      new THREE.SphereGeometry(0.09, 16, 12),
+    const outerHand = new THREE.Group();
+    outerHand.position.set(2.46, 0, 0);
+    const outerBeaconCore = new THREE.Mesh(
+      new THREE.SphereGeometry(0.036, 20, 14),
       new THREE.MeshBasicMaterial({
-        color: new THREE.Color(1.45, 1.12, 0.56),
-        transparent: true,
-        opacity: 1,
+        color: new THREE.Color(2.4, 1.92, 1.15),
         depthTest: true,
         depthWrite: true,
       }),
     );
-    outerHand.position.set(2.46, 0, 0);
+    const outerBeaconRing = new THREE.Mesh(
+      new THREE.TorusGeometry(0.082, 0.0085, 12, 36),
+      new THREE.MeshStandardMaterial({
+        color: "#e8c074",
+        emissive: "#b87a24",
+        emissiveIntensity: 0.58,
+        metalness: 0.85,
+        roughness: 0.24,
+        envMap: ctx.assets.envMap,
+      }),
+    );
+    outerBeaconRing.rotation.set(Math.PI * 0.36, 0.32, 0);
+    const outerBeaconBezel = new THREE.Mesh(
+      new THREE.TorusGeometry(0.056, 0.0055, 10, 32),
+      new THREE.MeshStandardMaterial({
+        color: "#fff0cc",
+        emissive: "#f5b858",
+        emissiveIntensity: 0.72,
+        metalness: 0.78,
+        roughness: 0.22,
+        envMap: ctx.assets.envMap,
+      }),
+    );
+    outerBeaconBezel.rotation.x = Math.PI / 2;
+    const outerBeaconHalo = ctx.createCoronaSprite(4200, 0.42, 0.72);
+    outerBeaconHalo.renderOrder = 4;
+    outerHand.add(outerBeaconCore, outerBeaconRing, outerBeaconBezel, outerBeaconHalo);
     const outerBar = new THREE.Mesh(
       new THREE.CylinderGeometry(0.005, 0.005, 0.88, 8),
       new THREE.MeshBasicMaterial({

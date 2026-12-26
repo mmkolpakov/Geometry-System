@@ -1,7 +1,7 @@
 import { build } from "vite";
 import { readdirSync, unlinkSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
-import { chromium } from "@playwright/test";
+import { withHeadlessBrowser } from "./_lib/playwrightHarness.mjs";
 
 const root = resolve(new URL("..", import.meta.url).pathname);
 const shaderDir = join(root, "src/engine/shaders");
@@ -28,8 +28,7 @@ try {
   unlinkSync(entryPath);
 }
 
-const browser = await chromium.launch({ headless: true });
-try {
+await withHeadlessBrowser(async (browser) => {
   const page = await browser.newPage({ viewport: { width: 1, height: 1 } });
   await page.setContent(`<!doctype html><canvas id="c"></canvas><script>${bundle}</script>`);
   const result = await page.evaluate(async () => {
@@ -145,6 +144,4 @@ try {
     for (const failure of result.failures) console.error(`${failure.id}: ${failure.error}`);
     process.exitCode = 1;
   }
-} finally {
-  await browser.close();
-}
+});

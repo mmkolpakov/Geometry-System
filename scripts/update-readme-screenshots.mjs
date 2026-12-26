@@ -12,8 +12,7 @@
 
 import { existsSync, mkdirSync, statSync } from "node:fs";
 import path from "node:path";
-import { chromium } from "@playwright/test";
-import { preview } from "vite";
+import { withPreviewBrowser } from "./_lib/playwrightHarness.mjs";
 
 const ROOT = process.cwd();
 const DIST_INDEX = path.join(ROOT, "dist", "index.html");
@@ -178,28 +177,10 @@ async function waitForSceneReady(page, act, requireGlb) {
 }
 
 async function main() {
-  const server = await preview({
-    configFile: false,
-    root: ROOT,
-    preview: { host: "127.0.0.1", port: 0, strictPort: false },
-  });
-  const addr = server.httpServer.address();
-  const baseUrl = `http://127.0.0.1:${addr.port}`;
-  let browser;
   const failures = [];
   const targetShots = ONLY ? SHOTS.filter((s) => ONLY.includes(s.file)) : SHOTS;
 
-  try {
-    browser = await chromium.launch({
-      executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH,
-      args: [
-        "--use-gl=angle",
-        "--use-angle=swiftshader",
-        "--enable-webgl",
-        "--ignore-gpu-blocklist",
-      ],
-    });
-
+  await withPreviewBrowser({ root: ROOT }, async ({ browser, baseUrl }) => {
     for (const shot of targetShots) {
       const context = await browser.newContext({
         viewport: { width: shot.width, height: shot.height },
@@ -247,10 +228,7 @@ async function main() {
         await context.close();
       }
     }
-  } finally {
-    if (browser) await browser.close();
-    await new Promise((resolve) => server.httpServer.close(resolve));
-  }
+  });
 
   if (failures.length > 0) {
     console.error("[update-readme-shots] FAIL:\n - " + failures.join("\n - "));

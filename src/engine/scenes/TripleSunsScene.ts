@@ -15,10 +15,10 @@ import {
 import { PALETTE } from "../palette";
 import { createBatchedProminenceLoops } from "../prominenceBatch";
 import {
-  ATMOSPHERE_RIM_VERTEX,
   POTENTIAL_WELL_FRAGMENT,
   POTENTIAL_WELL_VERTEX,
   TRISOLARIS_ATMO_FRAGMENT,
+  createAtmosphereRimMaterial,
 } from "../shaders";
 import { GLSL_SAFE_MATH } from "../shaders/common";
 
@@ -184,8 +184,7 @@ export class TripleSunsScene implements ISceneController {
           mat.uniforms.uTime = { value: i * 1.9 };
         }
       } else {
-        this.planetAtmoMat = new THREE.ShaderMaterial({
-          vertexShader: ATMOSPHERE_RIM_VERTEX,
+        this.planetAtmoMat = createAtmosphereRimMaterial({
           fragmentShader: TRISOLARIS_ATMO_FRAGMENT,
           uniforms: {
             uSunPos: {
@@ -197,10 +196,6 @@ export class TripleSunsScene implements ISceneController {
             uSunPower: { value: [1.0, 1.0, 1.0] },
             uIntensity: { value: 1.85 },
           },
-          transparent: true,
-          depthWrite: false,
-          side: THREE.FrontSide,
-          blending: THREE.AdditiveBlending,
         });
         mesh.add(new THREE.Mesh(new THREE.SphereGeometry(1.18, 24, 16), this.planetAtmoMat));
       }
@@ -213,16 +208,12 @@ export class TripleSunsScene implements ISceneController {
 
       const ghost = new THREE.Mesh(
         ghostSphere,
-        new THREE.ShaderMaterial({
-          vertexShader: ATMOSPHERE_RIM_VERTEX,
+        createAtmosphereRimMaterial({
           fragmentShader: GHOST_ECHO_FRAGMENT,
           uniforms: {
             uColor: { value: new THREE.Color(PALETTE.cyan) },
             uOpacity: { value: 0 },
           },
-          transparent: true,
-          depthWrite: false,
-          blending: THREE.AdditiveBlending,
         }),
       );
       ghost.scale.setScalar(tripleBodyScale(b.kind, b.visualRadius) * 1.06);

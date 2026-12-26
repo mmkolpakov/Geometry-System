@@ -15,6 +15,7 @@ import {
   type SolarFramePreset,
 } from "../../state/observatoryStore";
 import { createWaveShellMaterial } from "../shaders/factories";
+import { computeSolarFlyDirection } from "../cameraRig";
 import {
   getActCameraPreset,
   getActEnvironmentBase,
@@ -630,6 +631,18 @@ export class SolarSystemScene implements ISceneController {
     return true;
   }
 
+  private flyToSolarEntry(bodyId: string, entry: TargetEntry, physical: boolean, ctx: EngineContext): void {
+    const baseDist = entry.flyDist(physical);
+    if (bodyId === "space-elevator" && ctx.trackSubject) {
+      // Pull back ~20% with a subtle upward frame shift so all 3 equatorial counterweights clear the bottom HUD badge
+      computeSolarFlyDirection(this.tmpPos, entry.bias, this.tmpHeroCamOffset, this.tmpHeroSunDir, this.tmpHeroOrbitalRight, this.tmpHeroUp).multiplyScalar(baseDist * 1.2);
+      this.tmpHeroLookOffset.set(0, physical ? -0.0008 : -0.012, 0);
+      ctx.trackSubject(bodyId, this.tmpPos, this.tmpHeroCamOffset, this.camera.fov, false, this.tmpHeroLookOffset);
+      return;
+    }
+    ctx.flyToSolarTarget?.(this.tmpPos, bodyId, baseDist, entry.bias);
+  }
+
   onFlyToSelected(state: ObservatoryState, ctx: EngineContext): void {
     this.syncActiveStarSystem(state);
     // Fly requests arrive before update. A milestone also moves Earth and all its orbitals.
@@ -640,76 +653,41 @@ export class SolarSystemScene implements ISceneController {
     if (!this.isCanonicalSolar && this.exoRenderer) {
       const activeTargets = this.getActiveTargets();
       const primaryStarId = this.renderedPreset.stars[0]?.id ?? "";
-      const fallbackId =
-        this.renderedPreset.framePresets.earth.bodyId ??
-        this.renderedPreset.planets[0]?.id ??
-        primaryStarId;
-      const targetId = activeTargets.has(state.selectedSolarBody)
-        ? state.selectedSolarBody
-        : fallbackId;
+      const fallbackId = this.renderedPreset.framePresets.earth.bodyId ?? this.renderedPreset.planets[0]?.id ?? primaryStarId;
+      const targetId = activeTargets.has(state.selectedSolarBody) ? state.selectedSolarBody : fallbackId;
       const entry = activeTargets.get(targetId);
       if (!entry) return;
       const trackObj = this.getTrackObject(entry);
       trackObj.updateWorldMatrix(true, false);
       trackObj.getWorldPosition(this.tmpPos);
-      ctx.flyToSolarTarget?.(
-        this.tmpPos,
-        targetId,
-        entry.flyDist(state.solarPhysicalScale),
-        entry.bias,
-      );
+      ctx.flyToSolarTarget?.(this.tmpPos, targetId, entry.flyDist(state.solarPhysicalScale), entry.bias);
       return;
     }
 
-    if (state.solarEra !== "real-2026") {
-      this.ensureErasLoaded();
-    }
-    if (
-      !this.eras &&
-      state.solarEra !== "real-2026" &&
-      !this.targets.has(state.selectedSolarBody)
-    ) {
+    if (state.solarEra !== "real-2026") this.ensureErasLoaded();
+    if (!this.eras && state.solarEra !== "real-2026" && !this.targets.has(state.selectedSolarBody)) {
       this.pendingFlyToBody = state.selectedSolarBody;
       return;
     }
-    this.eras?.update(
-      0,
-      0,
-      state.solarYears,
-      state.solarPhysicalScale,
-      this.planets.planetRoots,
-      this.planets.planetSurfaces,
-      state,
-    );
+    this.eras?.update(0, 0, state.solarYears, state.solarPhysicalScale, this.planets.planetRoots, this.planets.planetSurfaces, state);
     const entry = this.targets.get(state.selectedSolarBody);
     if (!entry) return;
     const trackObj = this.getTrackObject(entry);
     trackObj.updateWorldMatrix(true, false);
     trackObj.getWorldPosition(this.tmpPos);
-    const sunR = state.solarPhysicalScale
-      ? SOLAR_SYSTEM_PRESET.scaleLaw.starPhysicalRadius
-      : PLANET_VISUALS.sun.radius;
+    const sunR = state.solarPhysicalScale ? SOLAR_SYSTEM_PRESET.scaleLaw.starPhysicalRadius : PLANET_VISUALS.sun.radius;
     // Guard: never fly camera inside the opaque Sun sphere if an async era target hasn't hydrated yet
     if (state.selectedSolarBody !== "sun" && this.tmpPos.length() < sunR * 1.15) {
-      const fallback = this.targets.get(state.solarEra === "bunker-era" ? "jupiter" : "earth");
+      const fallbackId = state.solarEra === "bunker-era" ? "jupiter" : "earth";
+      const fallback = this.targets.get(fallbackId);
       if (!fallback) return;
       const fallbackTrackObj = this.getTrackObject(fallback);
       fallbackTrackObj.updateWorldMatrix(true, false);
       fallbackTrackObj.getWorldPosition(this.tmpPos);
-      ctx.flyToSolarTarget?.(
-        this.tmpPos,
-        state.solarEra === "bunker-era" ? "jupiter" : "earth",
-        fallback.flyDist(state.solarPhysicalScale),
-        fallback.bias,
-      );
+      ctx.flyToSolarTarget?.(this.tmpPos, fallbackId, fallback.flyDist(state.solarPhysicalScale), fallback.bias);
       return;
     }
-    ctx.flyToSolarTarget?.(
-      this.tmpPos,
-      state.selectedSolarBody,
-      entry.flyDist(state.solarPhysicalScale),
-      entry.bias,
-    );
+    this.flyToSolarEntry(state.selectedSolarBody, entry, state.solarPhysicalScale, ctx);
   }
 
   onPick(
@@ -743,12 +721,7 @@ export class SolarSystemScene implements ISceneController {
     const trackObj = this.getTrackObject(entry);
     trackObj.updateWorldMatrix(true, false);
     trackObj.getWorldPosition(this.tmpPos);
-    ctx.flyToSolarTarget?.(
-      this.tmpPos,
-      bodyId,
-      entry.flyDist(state.solarPhysicalScale),
-      entry.bias,
-    );
+    this.flyToSolarEntry(bodyId, entry, state.solarPhysicalScale, ctx);
     return true;
   }
 
@@ -998,12 +971,7 @@ export class SolarSystemScene implements ISceneController {
           const trackObj = this.getTrackObject(entry);
           trackObj.updateWorldMatrix(true, false);
           trackObj.getWorldPosition(this.tmpPos);
-          ctx.flyToSolarTarget?.(
-            this.tmpPos,
-            state.selectedSolarBody,
-            entry.flyDist(physical),
-            entry.bias,
-          );
+          this.flyToSolarEntry(state.selectedSolarBody, entry, physical, ctx);
         }
       }
     }

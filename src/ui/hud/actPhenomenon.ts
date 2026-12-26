@@ -120,7 +120,7 @@ export function triggerActPhenomenon(
   actId: ActId,
   options: ActPhenomenonOptions,
 ): void {
-  const { patch, requestDirectorPreset, requestPhotoidReplay } =
+  const { patch, requestDirectorPreset, requestPhotoidReplay, requestSolarFrame } =
     useObservatoryStore.getState();
 
   switch (actId) {
@@ -130,6 +130,7 @@ export function triggerActPhenomenon(
         lightPulseHours: 0,
         showSolarOrbits: true,
       });
+      if (options.allowCameraMove) requestSolarFrame("outer");
       playPulse(options, "radio");
       break;
     case "three-suns":

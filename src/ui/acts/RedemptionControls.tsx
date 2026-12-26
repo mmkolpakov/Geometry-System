@@ -75,7 +75,7 @@ export function RedemptionControls({ depth }: { depth: DepthLevel }) {
   const ccc = evaluateCCCStage(cccProgress);
 
   return (
-    <div className="space-y-3">
+    <div className="space-y-2 md:space-y-3">
       <SegmentedControl
         colsClass="grid-cols-3"
         value={act10View}
@@ -104,7 +104,7 @@ export function RedemptionControls({ depth }: { depth: DepthLevel }) {
       {/* Stable secondary parameter slot prevents vertical jumps when switching Act 10 views */}
       <div
         data-testid="act10-secondary-slot"
-        className={`flex flex-col justify-center ${depth === "L1" ? "min-h-[68px]" : "min-h-[96px]"}`}
+        className={`flex flex-col justify-center ${depth === "L1" ? "min-h-0 md:min-h-[68px]" : "min-h-0 md:min-h-[96px]"}`}
       >
         {act10View === "calabi-yau" ? (
           <SliderControl
@@ -119,7 +119,7 @@ export function RedemptionControls({ depth }: { depth: DepthLevel }) {
             onChange={(v) => patch({ calabiYauAlpha: v })}
           />
         ) : (
-          <div className="obs-card flex min-h-[68px] flex-col justify-center gap-1 rounded-xl px-3 py-2 text-xs">
+          <div className="obs-card flex min-h-0 flex-col justify-center gap-1 rounded-xl px-3 py-2 text-xs md:min-h-[68px]">
             <div className="flex items-baseline justify-between gap-2">
               <span className="truncate font-medium text-ink-primary">
                 {ui.act10ViewLabels[act10View]}
@@ -139,7 +139,7 @@ export function RedemptionControls({ depth }: { depth: DepthLevel }) {
 
       <ul
         data-testid="act10-legend-list"
-        className="obs-card min-h-[104px] space-y-1.5 rounded-xl px-3 py-2.5 text-xs text-ink-secondary"
+        className="obs-card min-h-0 space-y-1.5 rounded-xl px-3 py-2.5 text-xs text-ink-secondary md:min-h-[104px]"
       >
         {getAct10LegendItems(act10View, locale, ui.act10Legend).map((item, i) => (
           <li key={i} className="flex gap-1.5">

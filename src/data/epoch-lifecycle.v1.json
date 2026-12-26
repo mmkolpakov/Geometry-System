@@ -210,7 +210,7 @@
       "kind": "probe",
       "accuracy": "real",
       "startYear": 1960.632142,
-      "endYear": 1960.634794,
+      "endYear": 1960.634988,
       "eras": [
         "real-2026"
       ],
@@ -220,20 +220,20 @@
         "zh-CN": "卫星式飞船二号 · 贝尔卡与斯特列尔卡"
       },
       "lifecycleNote": {
-        "ru": "19–20.08.1960 · Белка и Стрелка, первое успешное возвращение с орбиты (23 ч 18 мин)",
-        "en": "1960-08-19–20 · Belka & Strelka, first safe orbital return of living animals (23 h 18 min)",
-        "zh-CN": "1960-08-19–20 · 贝尔卡与斯特列尔卡，首次载生物安全返回（23 小时 18 分）"
+        "ru": "19–20.08.1960 · Белка и Стрелка, первое успешное возвращение с орбиты (~25 ч)",
+        "en": "1960-08-19–20 · Belka & Strelka, first safe orbital return of living animals (~25 h)",
+        "zh-CN": "1960-08-19–20 · 贝尔卡与斯特列尔卡，首次载生物安全返回（约 25 小时）"
       },
       "provenance": {
         "catalog": "CfA GCAT / CelesTrak SATCAT",
         "cosparId": "1960 LAM 1",
         "noradId": 55,
         "launchIso": "1960-08-19T08:44Z",
-        "endIso": "1960-08-20T08:02Z",
+        "endIso": "1960-08-20T09:44Z",
         "durationLabel": {
-          "ru": "23 ч 18 мин · 18 витков",
-          "en": "23 h 18 min · 18 orbits",
-          "zh-CN": "23 小时 18 分 · 18 圈"
+          "ru": "~25 ч · 17–18 витков",
+          "en": "~25 h · 17–18 orbits",
+          "zh-CN": "约 25 小时 · 17–18 圈"
         },
         "launchSite": {
           "name": {
@@ -256,12 +256,12 @@
       },
       "historicalOrbital": {
         "modelKind": "vostok",
-        "perigeeKm": 307,
-        "apogeeKm": 307,
+        "perigeeKm": 306,
+        "apogeeKm": 339,
         "inclinationDeg": 64.9,
         "raanDeg": 56,
-        "meanMotionRevPerDay": 15.9086,
-        "eccentricity": 0.0,
+        "meanMotionRevPerDay": 15.8534,
+        "eccentricity": 0.002465,
         "argPericenterDeg": 95
       },
       "displayWindowYears": [
@@ -832,9 +832,9 @@
         },
         "endSite": {
           "name": {
-            "ru": "Южная часть Тихого океана",
-            "en": "South Pacific Ocean",
-            "zh-CN": "南太平洋"
+            "ru": "Южная часть Тихого океана (вход в атмосферу близ Фиджи)",
+            "en": "South Pacific (atmospheric entry near Fiji)",
+            "zh-CN": "南太平洋（斐济附近再入大气层）"
           },
           "latDeg": -26.22,
           "lonDeg": -175.88
@@ -1052,7 +1052,7 @@
       "id": "artemis-lunar",
       "kind": "station",
       "accuracy": "projected",
-      "startYear": 2025,
+      "startYear": 2028,
       "endYear": 2050,
       "eras": [
         "real-2026"
@@ -1063,9 +1063,9 @@
         "zh-CN": "阿耳忒弥斯 · 月球门户"
       },
       "lifecycleNote": {
-        "ru": "Проект окололунной станции; условная орбита.",
-        "en": "Projected lunar station; schematic orbit.",
-        "zh-CN": "规划中的月球空间站，示意轨道。"
+        "ru": "Проект окололунной станции (не ранее 2028); условная орбита.",
+        "en": "Projected lunar station (NET 2028+); schematic orbit.",
+        "zh-CN": "规划中的月球空间站（不早于 2028 年），示意轨道。"
       },
       "historicalOrbital": {
         "center": "moon",
@@ -1581,7 +1581,7 @@
       "id": "gw-earth",
       "kind": "megastructure",
       "accuracy": "novel-canon",
-      "startYear": 2115,
+      "startYear": 2213,
       "endYear": 2270,
       "eras": [
         "crisis-deterrence"
@@ -1592,16 +1592,16 @@
         "zh-CN": "地球引力波阵列"
       },
       "lifecycleNote": {
-        "ru": "2115–2270 · канонический объект",
-        "en": "2115–2270 · canonical object",
-        "zh-CN": "2115–2270 · 正典对象"
+        "ru": "2213–2270 · канонический объект (Эра сдерживания, год 5)",
+        "en": "2213–2270 · canonical object (Deterrence Era Yr 5)",
+        "zh-CN": "2213–2270 · 正典对象（威慑纪元 5 年）"
       }
     },
     {
       "id": "staircase-probe",
       "kind": "probe",
       "accuracy": "novel-canon",
-      "startYear": 2118,
+      "startYear": 2015,
       "endYear": 2270,
       "eras": [
         "crisis-deterrence"
@@ -1612,16 +1612,16 @@
         "zh-CN": "阶梯探测器"
       },
       "lifecycleNote": {
-        "ru": "2118–2270 · канонический объект",
-        "en": "2118–2270 · canonical object",
-        "zh-CN": "2118–2270 · 正典对象"
+        "ru": "2015–2270 · канонический объект (Эра кризиса, год 5–7)",
+        "en": "2015–2270 · canonical object (Crisis Era Yr 5–7)",
+        "zh-CN": "2015–2270 · 正典对象（危机纪元 5–7 年）"
       }
     },
     {
       "id": "gravity-bluespace",
       "kind": "fleet",
       "accuracy": "novel-canon",
-      "startYear": 2180,
+      "startYear": 2221,
       "endYear": 2270,
       "eras": [
         "crisis-deterrence"
@@ -1632,9 +1632,9 @@
         "zh-CN": "引力号／蓝色空间号"
       },
       "lifecycleNote": {
-        "ru": "2180–2270 · канонический объект",
-        "en": "2180–2270 · canonical object",
-        "zh-CN": "2180–2270 · 正典对象"
+        "ru": "2221–2270 · канонический объект (Эра сдерживания, год 13)",
+        "en": "2221–2270 · canonical object (Deterrence Era Yr 13)",
+        "zh-CN": "2221–2270 · 正典对象（威慑纪元 13 年）"
       }
     },
     {
@@ -1682,7 +1682,7 @@
       "kind": "megastructure",
       "accuracy": "novel-canon",
       "startYear": 2338,
-      "endYear": 2372,
+      "endYear": 2344,
       "eras": [
         "bunker-era"
       ],
@@ -1692,9 +1692,9 @@
         "zh-CN": "星环城"
       },
       "lifecycleNote": {
-        "ru": "2338–2372 · кольцо Уэйда · тень Юпитера, кривизна пространства",
-        "en": "2338–2372 · Wade's ring city · Jupiter shadow L2, curvature drive",
-        "zh-CN": "2338–2372 · 维德星环城 · 木星背阳面本影、曲率驱动研究"
+        "ru": "2338–2344 · кольцо Уэйда (Эра бункеров, год 11) · тень Юпитера, кривизна пространства",
+        "en": "2338–2344 · Wade's ring city (Bunker Era Yr 11) · Jupiter shadow L2, curvature drive",
+        "zh-CN": "2338–2344 · 维德星环城（掩体纪元 11 年）· 木星背阳面本影、曲率驱动研究"
       }
     },
     {

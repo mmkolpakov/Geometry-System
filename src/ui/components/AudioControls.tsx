@@ -1,7 +1,7 @@
 import { AudioLines, ChevronDown, Volume2, VolumeX } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
 import { UI_STRINGS } from "../../content/uiStrings";
 import { cosmicAudio } from "../../engine/cosmicAudio";
+import { useDismissablePopover } from "../../hooks/useDismissablePopover";
 import {
   AUDIO_THEME_IDS,
   useObservatoryStore,
@@ -22,31 +22,9 @@ export function AudioControls({ compact = false }: { compact?: boolean }) {
   const setAudioVolume = useObservatoryStore((s) => s.setAudioVolume);
   const setAudioTheme = useObservatoryStore((s) => s.setAudioTheme);
 
-  const [deckOpen, setDeckOpen] = useState(false);
-  const wrapRef = useRef<HTMLDivElement | null>(null);
-  const deckBtnRef = useRef<HTMLButtonElement | null>(null);
+  const { open: deckOpen, setOpen: setDeckOpen, wrapRef, triggerRef: deckBtnRef } =
+    useDismissablePopover();
   const ui = UI_STRINGS[locale];
-
-  useEffect(() => {
-    if (!deckOpen) return;
-    const onDown = (e: PointerEvent) => {
-      if (wrapRef.current && !wrapRef.current.contains(e.target as Node)) {
-        setDeckOpen(false);
-      }
-    };
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") {
-        setDeckOpen(false);
-        deckBtnRef.current?.focus();
-      }
-    };
-    window.addEventListener("pointerdown", onDown);
-    window.addEventListener("keydown", onKey);
-    return () => {
-      window.removeEventListener("pointerdown", onDown);
-      window.removeEventListener("keydown", onKey);
-    };
-  }, [deckOpen]);
 
   const handleToggle = () => {
     const next = !audioEnabled;

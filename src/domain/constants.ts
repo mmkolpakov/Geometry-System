@@ -18,7 +18,8 @@ export const ASTRO = {
   M_SUN_KG: 1.98847e30,
   R_SUN_M: 6.957e8,
   M_JUP_KG: 1.89813e27,
-  SOLAR_TEFF_K: 5778,
+  /** IAU 2015 Resolution B3 nominal solar effective temperature */
+  SOLAR_TEFF_K: 5772,
   JULIAN_YEAR_DAYS: 365.25,
   MS_PER_DAY: 86_400_000,
   /** c * 3600 s / AU_m = 299792458 * 3600 / 149597870700 */
@@ -28,11 +29,11 @@ export const ASTRO = {
   GAIA_CATALOG_COUNT: 18_657,
   J2000_ISO: "2000-01-01T12:00:00Z",
   J2000_MS: Date.parse("2000-01-01T12:00:00Z"),
-  /** Julian years from J2000.0 to Dec 14, 2026 epoch */
-  SOLAR_DEFAULT_YEARS: 26.952,
+  /** Exact Julian years from J2000.0 to 2026-12-14T00:00Z (JD 2461388.5): 9843.5 / 365.25 ≈ 26.950034 */
+  SOLAR_DEFAULT_YEARS: 9843.5 / 365.25,
   /** Canonical Crisis Era Year 205 (2208 CE — Doomsday Battle near Jupiter) */
   SOLAR_CRISIS_YEARS: 208.5,
-  /** Canonical Bunker Era Year 67 (2368 CE — gas-giant shadow space cities before 2D Foil) */
+  /** Canonical Bunker Era Year 35 (2368 CE — gas-giant shadow space cities before 2D Foil) */
   SOLAR_BUNKER_YEARS: 368.5,
 } as const;
 

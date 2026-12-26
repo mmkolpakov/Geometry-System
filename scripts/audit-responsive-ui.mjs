@@ -1,8 +1,7 @@
 import { mkdirSync } from "node:fs";
 import { join } from "node:path";
 import { parseArgs } from "node:util";
-import { chromium } from "@playwright/test";
-import { preview } from "vite";
+import { withPreviewBrowser } from "./_lib/playwrightHarness.mjs";
 
 const { values } = parseArgs({ options: {
   "out-dir": { type: "string", default: ".tmp-responsive-audit" },
@@ -105,14 +104,8 @@ async function inspect(state) {
   return errors;
 }
 
-const server = await preview({ configFile: false, preview: { host: "127.0.0.1", port: 0 } });
-let browser;
-try {
-  const url = `http://127.0.0.1:${server.httpServer.address().port}/?testMode=1&lang=ru&act=red-coast`;
-  browser = await chromium.launch({
-    executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH,
-    args: ["--use-gl=angle", "--use-angle=swiftshader", "--enable-webgl", "--ignore-gpu-blocklist"],
-  });
+await withPreviewBrowser(async ({ browser, baseUrl }) => {
+  const url = `${baseUrl}/?testMode=1&lang=ru&act=red-coast`;
   for (const [name, width, height, hasTouch = false, isMobile = false] of devices) {
     const page = await browser.newPage({ viewport: { width, height }, hasTouch, isMobile });
     page.on("pageerror", error => failures.push(`${name}: ${error.message}`));
@@ -150,10 +143,7 @@ try {
       await page.close();
     }
   }
-} finally {
-  await browser?.close();
-  await server.close();
-}
+});
 if (failures.length) {
   console.error(failures.join("\n"));
   process.exitCode = 1;

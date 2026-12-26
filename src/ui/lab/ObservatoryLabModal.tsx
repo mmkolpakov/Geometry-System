@@ -28,7 +28,6 @@ import {
   DEFAULT_STAR_SYSTEM_ID,
   getStarSystemPreset,
 } from "../../data/starSystems";
-import type { EphemerisObsSnapshot } from "../../engine/observability";
 import { defaultImporterRegistry, IMPORT_TEMPLATES } from "../../domain/importers/registry";
 import type { ImportResult } from "../../domain/importers/types";
 import {
@@ -207,17 +206,6 @@ export function ObservatoryLabModal({
       hash: computeStarSystemHash(preset).slice(0, 8),
     };
   }, [state.activeStarSystemId, state.customStarSystem]);
-  const runtimeSnap = useMemo<EphemerisObsSnapshot | null>(() => {
-    if (!open || typeof window === "undefined") return null;
-    const obsFn = (window as unknown as { __EPHEMERIS_OBS__?: () => EphemerisObsSnapshot })
-      .__EPHEMERIS_OBS__;
-    if (typeof obsFn !== "function") return null;
-    try {
-      return obsFn();
-    } catch {
-      return null;
-    }
-  }, [open, state.labTab]);
 
   const allMissions = useMemo(() => {
     const builtins = BUILTIN_CLASSROOM_MISSIONS.map((m) =>
@@ -628,15 +616,7 @@ export function ObservatoryLabModal({
           data-testid="lab-runtime-telemetry"
           className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-white/10 bg-inset/70 px-3 py-1.5 font-mono-tabular text-[11px] text-ink-secondary"
         >
-          <span>
-            WebGL2 · AgX ·{" "}
-            <span className="text-amber-bright/90">
-              WebGPU:{" "}
-              {runtimeSnap?.render.webgpuGate?.computeReady
-                ? `ready (${runtimeSnap.render.webgpuGate.adapterInfo ?? "hardware"})`
-                : `fallback (${runtimeSnap?.render.webgpuGate?.reason ?? "idle"})`}
-            </span>
-          </span>
+          <span>WebGL2 · AgX</span>
           <span className="text-ink-muted">
             {activePresetMeta.id} · #{activePresetMeta.hash}
           </span>

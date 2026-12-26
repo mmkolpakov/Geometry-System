@@ -163,8 +163,7 @@ async function compose(frames) {
 
 async function visualAudit() {
   if (!existsSync("dist/index.html")) throw new Error("Run npm run build first");
-  const { chromium } = await import("@playwright/test");
-  const { preview } = await import("vite");
+  const { withPreviewBrowser } = await import("./_lib/playwrightHarness.mjs");
   const acts = ["red-coast", "three-suns", "surface-sky", "droplet-qcd", "dark-forest",
     "photoid-time", "geometry-cosmos", "dimensions", "pocket-universe", "redemption-time"];
   const sceneProfiles = JSON.parse(read("src/data/scene-profiles.v1.json"));
@@ -176,12 +175,7 @@ async function visualAudit() {
     { act: "pocket-universe", label: "Mobile", width: 360, height: 740, extraQuery: "", fileBase: "mobile" },
     { act: "pocket-universe", label: "Desktop", width: 1440, height: 810, extraQuery: "", fileBase: "desktop" },
   );
-  const server = await preview({ configFile: false, preview: { host: "127.0.0.1", port: 0 } });
-  const base = `http://127.0.0.1:${server.httpServer.address().port}`;
-  let browser;
-  try {
-    browser = await chromium.launch({ executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH,
-      args: ["--use-gl=angle", "--use-angle=swiftshader", "--enable-webgl", "--ignore-gpu-blocklist"] });
+  await withPreviewBrowser(async ({ browser, baseUrl: base }) => {
     async function capture({ act, label, width, height, extraQuery = "", fileBase, sheetExclude = false }) {
       const page = await browser.newPage({ viewport: { width, height } });
       const errors = [];
@@ -361,10 +355,7 @@ async function visualAudit() {
     } finally {
       await switchPage.close();
     }
-  } finally {
-    await browser?.close();
-    await server.close();
-  }
+  });
 }
 
 try {

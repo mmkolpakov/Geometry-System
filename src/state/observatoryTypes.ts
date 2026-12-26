@@ -16,7 +16,6 @@ import type {
 } from "../domain/importers/types";
 import type { CustomSceneProfileMap } from "../data/sceneProfiles";
 import type { StarSystemPresetV1 } from "../data/starSystems";
-import type { GpuBackendPreference } from "../engine/gpu/webgpuGate";
 import { ACT_IDS } from "../content/acts.manifest";
 import type { ActId } from "../content/actTypes";
 
@@ -262,8 +261,6 @@ export interface ObservatoryState {
   stereoDepthScale: number;
   /** Adaptive render governor mode: `auto` (DRS), `quality` (full DPR), `eco` (DPR <= 1). */
   performanceMode: PerformanceMode;
-  /** Progressive WebGPU compute backend preference (`auto` | `webgl2` | `webgpu`). */
-  gpuBackendPreference: GpuBackendPreference;
   /** Optional live FPS / render telemetry badge (off by default). */
   showFpsMeter: boolean;
   gyroEnabled: boolean;

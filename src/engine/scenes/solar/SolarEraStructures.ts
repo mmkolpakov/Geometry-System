@@ -150,6 +150,9 @@ export class SolarEraStructures {
   readonly bunkerSaturnRoot = new THREE.Group();
   readonly bunkerUranusRoot = new THREE.Group();
   readonly bunkerNeptuneRoot = new THREE.Group();
+  private bunkerJupiterLight: THREE.PointLight | null = null;
+  private haloCityLight: THREE.PointLight | null = null;
+  private bunkerSaturnLight: THREE.PointLight | null = null;
   private plutoVaultGroup: THREE.Group | null = null;
   private readonly plutoVaultPivot = new THREE.Group();
 
@@ -564,21 +567,25 @@ export class SolarEraStructures {
 
     void assets.loadNormalizedGLB("./models/bunker_oneill.glb", extent).then((hero) => {
       if (!hero || !hasRenderableMesh(hero)) return;
-      // Local architectural IBL & habitat-window readability inside gas-giant umbra (zero global PointLights)
+      // Warm Jupiter-albedo bounce readability & habitat-window glow inside gas-giant umbra
       const tint = new THREE.Color(accentHex);
+      const hullLift = new THREE.Color("#9ab0c8");
+      const hullEmissiveTint = tint.clone().lerp(hullLift, 0.45);
       hero.traverse((obj) => {
         const mesh = obj as THREE.Mesh;
         if (!mesh.isMesh) return;
         const tune = (m: THREE.Material): THREE.Material => {
           const c = m.clone();
           if (c instanceof THREE.MeshStandardMaterial) {
-            c.envMapIntensity = Math.max(c.envMapIntensity, 1.35);
-            c.roughness = Math.max(c.roughness, 0.34);
+            c.color.lerp(hullLift, 0.30);
+            c.metalness = Math.min(c.metalness, 0.72);
+            c.envMapIntensity = Math.max(c.envMapIntensity, 1.85);
+            c.roughness = THREE.MathUtils.clamp(c.roughness, 0.34, 0.58);
             if (c.emissiveIntensity <= 0.02) {
-              c.emissive.copy(tint);
-              c.emissiveIntensity = 0.055;
+              c.emissive.copy(hullEmissiveTint);
+              c.emissiveIntensity = 0.20;
             } else {
-              c.emissiveIntensity = Math.min(Math.max(c.emissiveIntensity, 0.95), 1.15);
+              c.emissiveIntensity = Math.min(Math.max(c.emissiveIntensity, 1.40), 1.80);
             }
           }
           return c;
@@ -612,19 +619,23 @@ export class SolarEraStructures {
     void assets.loadNormalizedGLB("./models/curvature_halo.glb", extent).then((hero) => {
       if (!hero || !hasRenderableMesh(hero)) return;
       const tint = new THREE.Color(accentHex);
+      const hullLift = new THREE.Color("#a8c2dc");
+      const hullEmissiveTint = tint.clone().lerp(hullLift, 0.42);
       hero.traverse((obj) => {
         const mesh = obj as THREE.Mesh;
         if (!mesh.isMesh) return;
         const tune = (m: THREE.Material): THREE.Material => {
           const c = m.clone();
           if (c instanceof THREE.MeshStandardMaterial) {
-            c.envMapIntensity = Math.max(c.envMapIntensity, 1.45);
-            c.roughness = Math.max(c.roughness, 0.34);
+            c.color.lerp(hullLift, 0.34);
+            c.metalness = Math.min(c.metalness, 0.74);
+            c.envMapIntensity = Math.max(c.envMapIntensity, 1.95);
+            c.roughness = THREE.MathUtils.clamp(c.roughness, 0.32, 0.56);
             if (c.emissiveIntensity <= 0.02) {
-              c.emissive.copy(tint);
-              c.emissiveIntensity = 0.08;
+              c.emissive.copy(hullEmissiveTint);
+              c.emissiveIntensity = 0.24;
             } else {
-              c.emissiveIntensity = Math.min(Math.max(c.emissiveIntensity, 0.95), 1.25);
+              c.emissiveIntensity = Math.min(Math.max(c.emissiveIntensity, 1.48), 1.88);
             }
           }
           return c;
@@ -741,12 +752,19 @@ export class SolarEraStructures {
       for (const ch of vaultGroup.children) ch.visible = false;
       vaultGroup.add(hero);
     });
+    // Local planetary-albedo bounce fill lights mounted on bunkerGroup (siblings of bunker roots so city child counts stay exact)
+    this.bunkerJupiterLight = new THREE.PointLight("#f0c890", 2.8, 0.95, 1.3);
+    this.haloCityLight = new THREE.PointLight("#cde2f8", 2.8, 0.85, 1.3);
+    this.bunkerSaturnLight = new THREE.PointLight("#ebd2a4", 2.1, 0.75, 1.35);
     this.bunkerGroup.add(
       this.bunkerJupiterRoot,
       this.haloCityRoot,
       this.bunkerSaturnRoot,
       this.bunkerUranusRoot,
       this.bunkerNeptuneRoot,
+      this.bunkerJupiterLight,
+      this.haloCityLight,
+      this.bunkerSaturnLight,
     );
 
     this.targets.set("bunker-jupiter", {
@@ -866,6 +884,9 @@ export class SolarEraStructures {
     this.bunkerSaturnRoot.visible = bunkerSaturnActive;
     this.bunkerUranusRoot.visible = bunkerUranusActive;
     this.bunkerNeptuneRoot.visible = bunkerNeptuneActive;
+    if (this.bunkerJupiterLight) this.bunkerJupiterLight.visible = bunkerJupiterActive;
+    if (this.haloCityLight) this.haloCityLight.visible = haloCityActive;
+    if (this.bunkerSaturnLight) this.bunkerSaturnLight.visible = bunkerSaturnActive;
     if (this.plutoVaultGroup) this.plutoVaultGroup.visible = plutoVaultActive;
 
     if (isCrisis && this.staircaseProbe && this.gravityBlueSpace) {
@@ -964,6 +985,38 @@ export class SolarEraStructures {
             const sp = city.userData.spinner as THREE.Object3D | undefined;
             if (state.solarPlaying && city.visible && sp) sp.rotation.z += dt * 0.35;
           }
+          // Position warm Jupiter-albedo bounce lights on the camera-facing 3/4 terminator side of the bunker cluster & Halo City
+          const lightScale = physical ? relScale : 1.0;
+          const sideLen = Math.hypot(this.tmpDir.z, -this.tmpDir.x);
+          const sx = sideLen > 1e-4 ? this.tmpDir.z / sideLen : 1;
+          const sz = sideLen > 1e-4 ? -this.tmpDir.x / sideLen : 0;
+          if (this.bunkerJupiterLight) {
+            this.bunkerJupiterLight.position.set(
+              root.position.x + (-this.tmpDir.x * 0.14 - sx * 0.16) * lightScale,
+              root.position.y + 0.12 * lightScale,
+              root.position.z + (-this.tmpDir.z * 0.14 - sz * 0.16) * lightScale,
+            );
+            this.bunkerJupiterLight.distance = 0.95 * lightScale;
+          }
+          if (this.haloCityLight) {
+            this.haloCityLight.position.set(
+              this.haloCityRoot.position.x + (-this.tmpDir.x * 0.12 - sx * 0.14) * lightScale,
+              this.haloCityRoot.position.y + 0.10 * lightScale,
+              this.haloCityRoot.position.z + (-this.tmpDir.z * 0.12 - sz * 0.14) * lightScale,
+            );
+            this.haloCityLight.distance = 0.85 * lightScale;
+          }
+        } else if (id === "saturn" && this.bunkerSaturnLight) {
+          const lightScale = physical ? relScale : 1.0;
+          const sideLen = Math.hypot(this.tmpDir.z, -this.tmpDir.x);
+          const sx = sideLen > 1e-4 ? this.tmpDir.z / sideLen : 1;
+          const sz = sideLen > 1e-4 ? -this.tmpDir.x / sideLen : 0;
+          this.bunkerSaturnLight.position.set(
+            root.position.x + (-this.tmpDir.x * 0.12 - sx * 0.13) * lightScale,
+            root.position.y + 0.09 * lightScale,
+            root.position.z + (-this.tmpDir.z * 0.12 - sz * 0.13) * lightScale,
+          );
+          this.bunkerSaturnLight.distance = 0.75 * lightScale;
         }
         for (const ch of root.children) {
           const sp = ch.userData.spinner as THREE.Object3D | undefined;

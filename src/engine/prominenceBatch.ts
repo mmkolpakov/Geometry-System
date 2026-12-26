@@ -4,7 +4,7 @@
  * `aSeed` attribute. Falls back cleanly to the upstream group if shader tokens change.
  */
 import * as THREE from "three";
-import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
+import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { createSolarProminenceLoops } from "./shaders";
 
 export function createBatchedProminenceLoops(
