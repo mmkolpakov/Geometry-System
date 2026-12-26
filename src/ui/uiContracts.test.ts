@@ -12,6 +12,8 @@ import { defaultImporterRegistry } from "../domain/importers/registry";
 import { computeSolarFlyDirection } from "../engine/cameraRig";
 import { evaluateCCCStage, evaluatePocketMassLedger } from "../domain/sagaPhysics";
 import { formatStarSystemSpanAu } from "./hud/CompactScaleReadout";
+import hudInspectorSource from "./hud/HudInspector.tsx?raw";
+import sagaMapSource from "./SagaMapOverlay.tsx?raw";
 import { parseObservatoryQuery } from "../state/observatoryStore";
 
 const BASE_TRUTH_INPUT: PhysicsTruthTelemetryInput = {
@@ -105,5 +107,25 @@ describe("UI contracts", () => {
     expect(bad.errors[0]?.message).toContain("StarSystemV1 JSON");
     expect(parseObservatoryQuery("?act=red-coast&era=bunker-era").selectedSolarBody).toBe("bunker-jupiter");
     expect(parseObservatoryQuery("?act=red-coast&era=crisis-deterrence").selectedSolarBody).toBe("space-elevator");
+  });
+
+  it("enforces mobile ergonomics in HudInspector and SagaMapOverlay", () => {
+    expect(hudInspectorSource).toContain("max-h-[min(62dvh,460px)]");
+    expect(hudInspectorSource).toContain("flex min-w-0 flex-nowrap items-center gap-1.5");
+    expect(hudInspectorSource).toContain("grid w-full shrink-0 gap-1.5 pb-0.5 md:flex md:flex-wrap");
+    expect(hudInspectorSource).toContain("grid-cols-3");
+    expect(hudInspectorSource).toContain("min-h-[34px] min-w-0 items-center justify-center");
+    for (const testId of [
+      "observatory-inspector",
+      "hud-collapse-button",
+      "quick-story-beats",
+      "inspector-replay-button",
+      "hud-expand-button",
+    ]) {
+      expect(hudInspectorSource).toContain(`data-testid="${testId}"`);
+    }
+    expect(sagaMapSource).toMatch(/<kbd[\s\S]*?hidden[\s\S]*?md:inline-flex/);
+    expect(sagaMapSource).toContain("line-clamp-2 text-[0.8125rem] leading-relaxed text-[#d7cfc0] md:line-clamp-none");
+    expect(sagaMapSource).toContain("obs-scroll min-h-0 flex-1 space-y-1.5 overflow-y-auto");
   });
 });

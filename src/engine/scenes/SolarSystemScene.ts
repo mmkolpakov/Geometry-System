@@ -44,6 +44,7 @@ import { SolarSatellitesController } from "./solar/SolarSatellitesController";
 import {
   buildPresetFrameConfig,
   isObjectTreeVisible,
+  PLANET_VISUALS,
   SOLAR_FRAME_CONFIG,
   solarScaleRadius,
   type TargetEntry,
@@ -419,6 +420,8 @@ export class SolarSystemScene implements ISceneController {
     earthRoot.getWorldPosition(this.tmpPos);
     const sunDist = this.tmpPos.length();
     if (!Number.isFinite(sunDist) || sunDist <= 1e-4) return false;
+    const earthR = PLANET_VISUALS.earth.radius;
+    const earthScale = earthR / 0.125;
     this.tmpHeroSunDir.copy(this.tmpPos).negate().normalize();
     this.tmpHeroOrbitalRight.set(
       -this.tmpHeroSunDir.z,
@@ -427,9 +430,9 @@ export class SolarSystemScene implements ISceneController {
     ).normalize();
     this.tmpHeroCamOffset
       .copy(this.tmpHeroSunDir)
-      .multiplyScalar(0.34)
-      .addScaledVector(this.tmpHeroOrbitalRight, -0.78)
-      .addScaledVector(this.tmpHeroUp, 0.36);
+      .multiplyScalar(0.38 * earthScale)
+      .addScaledVector(this.tmpHeroOrbitalRight, -0.82 * earthScale)
+      .addScaledVector(this.tmpHeroUp, 0.30 * earthScale);
     const baseCamDist = this.tmpHeroCamOffset.length();
     const viewFwdX = -this.tmpHeroCamOffset.x / baseCamDist;
     const viewFwdZ = -this.tmpHeroCamOffset.z / baseCamDist;
@@ -443,10 +446,16 @@ export class SolarSystemScene implements ISceneController {
     );
     if (portrait) {
       const offsetFactor = Math.min(1, baseCamDist / 8.0) * 1.15;
-      this.tmpHeroLookOffset.set(camRightX * 0.085, -0.05 + portrait.targetOffsetY * offsetFactor, camRightZ * 0.085);
+      const portraitShift = 0.085 * earthScale;
+      this.tmpHeroLookOffset.set(
+        camRightX * portraitShift,
+        -0.05 * earthScale + portrait.targetOffsetY * offsetFactor,
+        camRightZ * portraitShift,
+      );
       this.tmpHeroCamOffset.multiplyScalar(1.82);
     } else {
-      this.tmpHeroLookOffset.set(-camRightX * 0.08, -0.05, -camRightZ * 0.08);
+      const desktopShift = 0.08 * earthScale;
+      this.tmpHeroLookOffset.set(-camRightX * desktopShift, -0.05 * earthScale, -camRightZ * desktopShift);
     }
 
     if (ctx.trackSubject) {
@@ -542,7 +551,7 @@ export class SolarSystemScene implements ISceneController {
 
   private applyCameraScaleLimits(ctx: EngineContext, physical: boolean): void {
     ctx.setCameraLimits(
-      physical ? 0.004 : 0.05,
+      physical ? 0.004 : 0.035,
       physical ? 750 : 260,
       physical ? 0.0025 : 0.015,
     );
@@ -664,7 +673,9 @@ export class SolarSystemScene implements ISceneController {
     if (!entry) return;
     entry.object.updateWorldMatrix(true, false);
     entry.object.getWorldPosition(this.tmpPos);
-    const sunR = state.solarPhysicalScale ? 0.068 : 0.78;
+    const sunR = state.solarPhysicalScale
+      ? SOLAR_SYSTEM_PRESET.scaleLaw.starPhysicalRadius
+      : PLANET_VISUALS.sun.radius;
     // Guard: never fly camera inside the opaque Sun sphere if an async era target hasn't hydrated yet
     if (state.selectedSolarBody !== "sun" && this.tmpPos.length() < sunR * 1.15) {
       const fallback = this.targets.get(state.solarEra === "bunker-era" ? "jupiter" : "earth");

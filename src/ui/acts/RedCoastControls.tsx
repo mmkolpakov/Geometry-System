@@ -649,10 +649,10 @@ export function RedCoastControls({
                   const entry = getEpochEntry(id);
                   const name = id === "iss" || id === "tiangong"
                     ? ui.orbitalStripLabels[id]
-                    : ui.solarBodyNames[id as keyof typeof ui.solarBodyNames] ?? id;
+                    : ui.solarBodyNames[id as keyof typeof ui.solarBodyNames] ?? entry?.name[locale] ?? id;
                   return (
                     <option key={id} value={id} className="bg-surface">
-                      {entry ? `${name} (${formatEpochYears(entry)})` : name}
+                      {entry ? `${name} (${formatEpochYears(entry, locale)})` : name}
                     </option>
                   );
                 })}
@@ -763,20 +763,69 @@ function SolarYearSlider({
   );
 }
 
+function formatGeoCoord(latDeg: number, lonDeg: number): string {
+  const ns = latDeg >= 0 ? "N" : "S";
+  const ew = lonDeg >= 0 ? "E" : "W";
+  return `${Math.abs(latDeg).toFixed(1)}°${ns}, ${Math.abs(lonDeg).toFixed(1)}°${ew}`;
+}
+
+function formatProvenanceDate(iso: string, locale: "ru" | "en" | "zh-CN"): string {
+  const datePart = iso.slice(0, 10);
+  if (locale === "en" || locale === "zh-CN") return datePart;
+  const [y, m, d] = datePart.split("-");
+  return d && m && y ? `${d}.${m}.${y}` : datePart;
+}
+
 function ActiveEpochCraftSummary({ locale }: { locale: "ru" | "en" | "zh-CN" }) {
-  const year = useObservatoryStore((s) => Math.floor(solarYearsToCalendarYear(s.solarYears)));
+  const dayQuantizedYear = useObservatoryStore(
+    (s) => Math.round(solarYearsToCalendarYear(s.solarYears) * 365.25) / 365.25,
+  );
   const solarEra = useObservatoryStore((s) => s.solarEra);
-  const summary = useMemo(() => {
-    const names = ORBITING_EPOCH_IDS.flatMap((id) => {
+  const selectedSolarBody = useObservatoryStore((s) => s.selectedSolarBody);
+  const { summary, focusedEntry } = useMemo(() => {
+    const activeEntries = ORBITING_EPOCH_IDS.flatMap((id) => {
       const entry = getEpochEntry(id);
-      return entry && isEpochObjectActive(id, year, solarEra) ? [entry.name[locale]] : [];
+      return entry && isEpochObjectActive(id, dayQuantizedYear, solarEra) ? [entry] : [];
     });
     const prefix = UI_STRINGS[locale].archAudit.solarOrbitPrefix;
-    return `${prefix} · ${names.join(" · ") || "—"}`;
-  }, [year, solarEra, locale]);
+    const selected = getEpochEntry(selectedSolarBody);
+    const activeSelected =
+      selected && selected.provenance && isEpochObjectActive(selected.id, dayQuantizedYear, solarEra)
+        ? selected
+        : undefined;
+    const featured =
+      activeSelected ??
+      activeEntries.find((e) => e.provenance && e.displayWindowYears) ??
+      activeEntries.find((e) => e.provenance);
+    return {
+      summary: `${prefix} · ${activeEntries.map((e) => e.name[locale]).join(" · ") || "—"}`,
+      focusedEntry: featured,
+    };
+  }, [dayQuantizedYear, solarEra, selectedSolarBody, locale]);
+  const prov = focusedEntry?.provenance;
   return (
-    <div data-testid="active-epoch-craft-summary" className="px-2 py-1 text-[11px] leading-snug font-mono-tabular text-[#c7b99e]" aria-live="polite">
-      {summary}
+    <div data-testid="active-epoch-craft-summary" className="space-y-1 px-2 py-1 text-[11px] leading-snug font-mono-tabular text-[#c7b99e]" aria-live="polite">
+      <div>{summary}</div>
+      {focusedEntry && prov && (
+        <div
+          data-testid="epoch-craft-provenance"
+          className="space-y-0.5 border-t border-[#e8cfa0]/10 pt-1 text-[10.5px] text-[#b9ab90]"
+        >
+          <div className="truncate text-[#e5d5b5]">
+            {focusedEntry.name[locale]} · {formatProvenanceDate(prov.launchIso, locale)} · {prov.durationLabel[locale]}
+          </div>
+          <div className="truncate">
+            {prov.launchSite.name[locale]} {formatGeoCoord(prov.launchSite.latDeg, prov.launchSite.lonDeg)}
+            {prov.endSite
+              ? ` → ${prov.endSite.name[locale]} ${formatGeoCoord(prov.endSite.latDeg, prov.endSite.lonDeg)}`
+              : ""}
+          </div>
+          <div className="truncate text-[#9e917a]">
+            COSPAR {prov.cosparId}
+            {prov.noradId ? ` · NORAD ${prov.noradId}` : ""}
+          </div>
+        </div>
+      )}
     </div>
   );
 }

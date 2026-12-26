@@ -12,9 +12,9 @@
   "propagator": "vsop87-hybrid",
   "scaleLaw": {
     "physicalAuScale": 0.42,
-    "overviewBase": 1.55,
-    "overviewLogCoeff": 3.15,
-    "overviewLogScale": 1.35,
+    "overviewBase": 2.1,
+    "overviewLogCoeff": 4.75,
+    "overviewLogScale": 1.25,
     "starPhysicalRadius": 0.068
   },
   "stars": [
@@ -27,7 +27,7 @@
       "luminositySolar": 1.0,
       "radiusKm": 695700,
       "visual": {
-        "overviewRadius": 0.92,
+        "overviewRadius": 0.86,
         "physicalRadius": 0.068,
         "obliquityDeg": 7.25,
         "poleRaanDeg": 180,
@@ -51,7 +51,7 @@
       "confirmedMoonCount": 0,
       "canonicalPhaseRad": 0.35,
       "visual": {
-        "overviewRadius": 0.068,
+        "overviewRadius": 0.036,
         "physicalRadius": 0.0036,
         "obliquityDeg": 0.03,
         "poleRaanDeg": 180,
@@ -73,7 +73,7 @@
       "confirmedMoonCount": 0,
       "canonicalPhaseRad": 2.95,
       "visual": {
-        "overviewRadius": 0.115,
+        "overviewRadius": 0.064,
         "physicalRadius": 0.0081,
         "obliquityDeg": 177.4,
         "poleRaanDeg": 180,
@@ -97,7 +97,7 @@
       "confirmedMoonCount": 1,
       "canonicalPhaseRad": 1.32,
       "visual": {
-        "overviewRadius": 0.125,
+        "overviewRadius": 0.068,
         "physicalRadius": 0.0085,
         "obliquityDeg": 23.44,
         "poleRaanDeg": 180,
@@ -122,7 +122,7 @@
       "confirmedMoonCount": 2,
       "canonicalPhaseRad": 4.18,
       "visual": {
-        "overviewRadius": 0.084,
+        "overviewRadius": 0.046,
         "physicalRadius": 0.0048,
         "obliquityDeg": 25.19,
         "poleInclinationDeg": 26.0,
@@ -148,7 +148,7 @@
       "confirmedMoonCount": 101,
       "canonicalPhaseRad": 5.15,
       "visual": {
-        "overviewRadius": 0.42,
+        "overviewRadius": 0.245,
         "physicalRadius": 0.024,
         "obliquityDeg": 3.13,
         "poleRaanDeg": 180,
@@ -172,7 +172,7 @@
       "confirmedMoonCount": 285,
       "canonicalPhaseRad": 0.82,
       "visual": {
-        "overviewRadius": 0.35,
+        "overviewRadius": 0.205,
         "physicalRadius": 0.02,
         "obliquityDeg": 26.73,
         "poleRaanDeg": 169.5,
@@ -196,7 +196,7 @@
       "confirmedMoonCount": 29,
       "canonicalPhaseRad": 2.38,
       "visual": {
-        "overviewRadius": 0.23,
+        "overviewRadius": 0.118,
         "physicalRadius": 0.0125,
         "obliquityDeg": 97.77,
         "poleInclinationDeg": 97.8,
@@ -220,7 +220,7 @@
       "confirmedMoonCount": 16,
       "canonicalPhaseRad": 3.74,
       "visual": {
-        "overviewRadius": 0.22,
+        "overviewRadius": 0.114,
         "physicalRadius": 0.0122,
         "obliquityDeg": 28.32,
         "poleRaanDeg": 180,
@@ -244,7 +244,7 @@
       "confirmedMoonCount": 5,
       "canonicalPhaseRad": 5.65,
       "visual": {
-        "overviewRadius": 0.08,
+        "overviewRadius": 0.032,
         "physicalRadius": 0.0028,
         "obliquityDeg": 119.6,
         "poleRaanDeg": 223.0,
@@ -258,101 +258,101 @@
       "id": "moon",
       "parentId": "earth",
       "ephemerisSource": "elp2000",
-      "visual": { "texFile": "moon.webp", "normalFile": "moon-normal.webp", "radius": 0.032, "physicalRadius": 0.0023, "orbitRadius": 0.36, "physicalOrbitRadius": 0.042, "physicalAu": 0.00257 }
+      "visual": { "texFile": "moon.webp", "normalFile": "moon-normal.webp", "radius": 0.0185, "physicalRadius": 0.0023, "orbitRadius": 0.21, "physicalOrbitRadius": 0.042, "physicalAu": 0.00257 }
     },
     {
       "id": "phobos",
       "parentId": "mars",
       "ephemerisSource": "kepler",
       "kepler": { "periodDays": 0.31891, "inclinationDeg": 26.0, "raanDeg": 47.0, "raanRateDegPerYr": -158.8, "meanAnomalyJ2000Deg": 90 },
-      "visual": { "texFile": "phobos.webp", "radius": 0.0075, "physicalRadius": 0.00055, "orbitRadius": 0.175, "physicalOrbitRadius": 0.011, "physicalAu": 0.000063 }
+      "visual": { "texFile": "phobos.webp", "radius": 0.0045, "physicalRadius": 0.00055, "orbitRadius": 0.098, "physicalOrbitRadius": 0.011, "physicalAu": 0.000063 }
     },
     {
       "id": "deimos",
       "parentId": "mars",
       "ephemerisSource": "kepler",
       "kepler": { "periodDays": 1.26244, "inclinationDeg": 27.6, "raanDeg": 47.0, "raanRateDegPerYr": -6.58, "meanAnomalyJ2000Deg": 210 },
-      "visual": { "texFile": "deimos.webp", "radius": 0.0055, "physicalRadius": 0.00042, "orbitRadius": 0.255, "physicalOrbitRadius": 0.017, "physicalAu": 0.000157 }
+      "visual": { "texFile": "deimos.webp", "radius": 0.0033, "physicalRadius": 0.00042, "orbitRadius": 0.145, "physicalOrbitRadius": 0.017, "physicalAu": 0.000157 }
     },
     {
       "id": "io",
       "parentId": "jupiter",
       "ephemerisSource": "galilean",
-      "visual": { "texFile": "io.jpg", "radius": 0.032, "physicalRadius": 0.0019, "orbitRadius": 0.56, "physicalOrbitRadius": 0.042, "physicalAu": 0.00282 }
+      "visual": { "texFile": "io.jpg", "radius": 0.019, "physicalRadius": 0.0019, "orbitRadius": 0.34, "physicalOrbitRadius": 0.042, "physicalAu": 0.00282 }
     },
     {
       "id": "europa",
       "parentId": "jupiter",
       "ephemerisSource": "galilean",
-      "visual": { "texFile": "europa.jpg", "radius": 0.028, "physicalRadius": 0.0017, "orbitRadius": 0.68, "physicalOrbitRadius": 0.054, "physicalAu": 0.00449 }
+      "visual": { "texFile": "europa.jpg", "radius": 0.017, "physicalRadius": 0.0017, "orbitRadius": 0.42, "physicalOrbitRadius": 0.054, "physicalAu": 0.00449 }
     },
     {
       "id": "ganymede",
       "parentId": "jupiter",
       "ephemerisSource": "galilean",
-      "visual": { "texFile": "ganymede.jpg", "radius": 0.046, "physicalRadius": 0.0029, "orbitRadius": 0.84, "physicalOrbitRadius": 0.068, "physicalAu": 0.00716 }
+      "visual": { "texFile": "ganymede.jpg", "radius": 0.027, "physicalRadius": 0.0029, "orbitRadius": 0.52, "physicalOrbitRadius": 0.068, "physicalAu": 0.00716 }
     },
     {
       "id": "callisto",
       "parentId": "jupiter",
       "ephemerisSource": "galilean",
-      "visual": { "texFile": "callisto.jpg", "radius": 0.041, "physicalRadius": 0.0026, "orbitRadius": 1.02, "physicalOrbitRadius": 0.088, "physicalAu": 0.01259 }
+      "visual": { "texFile": "callisto.jpg", "radius": 0.024, "physicalRadius": 0.0026, "orbitRadius": 0.64, "physicalOrbitRadius": 0.088, "physicalAu": 0.01259 }
     },
     {
       "id": "enceladus",
       "parentId": "saturn",
       "ephemerisSource": "kepler",
       "kepler": { "periodDays": 1.37022, "inclinationDeg": 26.73, "raanDeg": 169.5, "meanAnomalyJ2000Deg": 65 },
-      "visual": { "texFile": "enceladus.jpg", "radius": 0.014, "physicalRadius": 0.0008, "orbitRadius": 0.8, "physicalOrbitRadius": 0.058, "physicalAu": 0.00159 }
+      "visual": { "texFile": "enceladus.jpg", "radius": 0.009, "physicalRadius": 0.0008, "orbitRadius": 0.545, "physicalOrbitRadius": 0.058, "physicalAu": 0.00159 }
     },
     {
       "id": "rhea",
       "parentId": "saturn",
       "ephemerisSource": "kepler",
       "kepler": { "periodDays": 4.51821, "inclinationDeg": 26.9, "raanDeg": 169.5, "meanAnomalyJ2000Deg": 175 },
-      "visual": { "texFile": "rhea.webp", "radius": 0.022, "physicalRadius": 0.0011, "orbitRadius": 0.92, "physicalOrbitRadius": 0.07, "physicalAu": 0.00352 }
+      "visual": { "texFile": "rhea.webp", "radius": 0.013, "physicalRadius": 0.0011, "orbitRadius": 0.62, "physicalOrbitRadius": 0.07, "physicalAu": 0.00352 }
     },
     {
       "id": "titan",
       "parentId": "saturn",
       "ephemerisSource": "kepler",
       "kepler": { "periodDays": 15.94542, "inclinationDeg": 26.7, "raanDeg": 169.5, "meanAnomalyJ2000Deg": 300 },
-      "visual": { "texFile": "titan.jpg", "radius": 0.046, "physicalRadius": 0.0028, "orbitRadius": 1.08, "physicalOrbitRadius": 0.088, "physicalAu": 0.00817, "hazeColor": [0.95, 0.68, 0.28] }
+      "visual": { "texFile": "titan.jpg", "radius": 0.027, "physicalRadius": 0.0028, "orbitRadius": 0.72, "physicalOrbitRadius": 0.088, "physicalAu": 0.00817, "hazeColor": [0.95, 0.68, 0.28] }
     },
     {
       "id": "iapetus",
       "parentId": "saturn",
       "ephemerisSource": "kepler",
       "kepler": { "periodDays": 79.3215, "inclinationDeg": 17.28, "raanDeg": 140.0, "raanRateDegPerYr": -0.11, "meanAnomalyJ2000Deg": 22 },
-      "visual": { "texFile": "iapetus.webp", "radius": 0.02, "physicalRadius": 0.0011, "orbitRadius": 1.28, "physicalOrbitRadius": 0.125, "physicalAu": 0.0238 }
+      "visual": { "texFile": "iapetus.webp", "radius": 0.012, "physicalRadius": 0.0011, "orbitRadius": 0.85, "physicalOrbitRadius": 0.125, "physicalAu": 0.0238 }
     },
     {
       "id": "titania",
       "parentId": "uranus",
       "ephemerisSource": "kepler",
       "kepler": { "periodDays": 8.70623, "inclinationDeg": 97.8, "raanDeg": 167.0, "meanAnomalyJ2000Deg": 50 },
-      "visual": { "texFile": "titania.webp", "radius": 0.022, "physicalRadius": 0.0012, "orbitRadius": 0.44, "physicalOrbitRadius": 0.036, "physicalAu": 0.00291 }
+      "visual": { "texFile": "titania.webp", "radius": 0.013, "physicalRadius": 0.0012, "orbitRadius": 0.23, "physicalOrbitRadius": 0.036, "physicalAu": 0.00291 }
     },
     {
       "id": "oberon",
       "parentId": "uranus",
       "ephemerisSource": "kepler",
       "kepler": { "periodDays": 13.46324, "inclinationDeg": 97.8, "raanDeg": 167.0, "meanAnomalyJ2000Deg": 220 },
-      "visual": { "texFile": "oberon.webp", "radius": 0.02, "physicalRadius": 0.0011, "orbitRadius": 0.56, "physicalOrbitRadius": 0.048, "physicalAu": 0.0039 }
+      "visual": { "texFile": "oberon.webp", "radius": 0.012, "physicalRadius": 0.0011, "orbitRadius": 0.30, "physicalOrbitRadius": 0.048, "physicalAu": 0.0039 }
     },
     {
       "id": "triton",
       "parentId": "neptune",
       "ephemerisSource": "kepler",
       "kepler": { "periodDays": -5.87685, "inclinationDeg": 156.87, "raanDeg": 220.0, "raanRateDegPerYr": -0.53, "meanAnomalyJ2000Deg": 135 },
-      "visual": { "texFile": "enceladus.jpg", "radius": 0.033, "physicalRadius": 0.0018, "orbitRadius": 0.44, "physicalOrbitRadius": 0.036, "physicalAu": 0.00237 }
+      "visual": { "texFile": "enceladus.jpg", "radius": 0.017, "physicalRadius": 0.0018, "orbitRadius": 0.23, "physicalOrbitRadius": 0.036, "physicalAu": 0.00237 }
     },
     {
       "id": "charon",
       "parentId": "pluto",
       "ephemerisSource": "kepler",
       "kepler": { "periodDays": 6.38723, "inclinationDeg": 119.6, "raanDeg": 223.0, "meanAnomalyJ2000Deg": 45 },
-      "visual": { "texFile": "moon.webp", "radius": 0.03, "physicalRadius": 0.0013, "orbitRadius": 0.22, "physicalOrbitRadius": 0.014, "physicalAu": 0.00013 }
+      "visual": { "texFile": "moon.webp", "radius": 0.014, "physicalRadius": 0.0013, "orbitRadius": 0.105, "physicalOrbitRadius": 0.014, "physicalAu": 0.00013 }
     }
   ],
   "minorBodies": [
@@ -381,9 +381,9 @@
     ]
   },
   "framePresets": {
-    "inner": { "pos": [0, 3.8, 7.2], "target": [0, 0, 0], "physicalOffset": 1.4, "overviewOffset": 8.2 },
-    "earth": { "bodyId": "earth", "pos": [0, 1.4, 2.2], "target": [0, 0, 0], "physicalOffset": 0.048, "overviewOffset": 0.72 },
-    "outer": { "pos": [0, 11.5, 22.5], "target": [0, 0, 0], "physicalOffset": 12, "overviewOffset": 25 },
-    "full": { "pos": [0, 19, 38], "target": [0, 0, 0], "physicalOffset": 24, "overviewOffset": 42 }
+    "inner": { "pos": [0, 5.4, 10.6], "target": [0, 0, 0], "physicalOffset": 1.4, "overviewOffset": 11.4 },
+    "earth": { "bodyId": "earth", "pos": [0, 1.4, 2.2], "target": [0, 0, 0], "physicalOffset": 0.048, "overviewOffset": 0.42 },
+    "outer": { "pos": [0, 15.8, 31.5], "target": [0, 0, 0], "physicalOffset": 12, "overviewOffset": 34 },
+    "full": { "pos": [0, 24.5, 49.0], "target": [0, 0, 0], "physicalOffset": 24, "overviewOffset": 54 }
   }
 }

@@ -5,76 +5,404 @@
       "id": "sputnik-1",
       "kind": "satellite",
       "accuracy": "real",
-      "startYear": 1957.76,
-      "endYear": 1958.02,
+      "startYear": 1957.756164,
+      "endYear": 1958.008219,
       "eras": [
         "real-2026"
       ],
       "name": {
         "ru": "Спутник-1",
         "en": "Sputnik-1",
-        "zh-CN": "Sputnik-1"
+        "zh-CN": "斯普特尼克一号"
       },
       "lifecycleNote": {
-        "ru": "1957-10-04 · первый искусственный спутник",
-        "en": "1957-10-04 · first artificial satellite",
-        "zh-CN": "1957-10-04 · 第一颗人造卫星"
+        "ru": "04.10.1957 – 04.01.1958 · первый искусственный спутник Земли (92 сут)",
+        "en": "1957-10-04 – 1958-01-04 · first artificial Earth satellite (92 d)",
+        "zh-CN": "1957-10-04 – 1958-01-04 · 人类首颗人造地球卫星（92 天）"
       },
-      "displayWindowYears": [
-        1957,
-        1958.9
-      ],
+      "provenance": {
+        "catalog": "CfA GCAT / CelesTrak SATCAT",
+        "cosparId": "1957 ALP 2",
+        "noradId": 2,
+        "launchIso": "1957-10-04",
+        "endIso": "1958-01-04",
+        "durationLabel": {
+          "ru": "92 сут · ~1440 витков",
+          "en": "92 d · ~1440 orbits",
+          "zh-CN": "92 天 · 约 1440 圈"
+        },
+        "launchSite": {
+          "name": {
+            "ru": "Байконур",
+            "en": "Baikonur",
+            "zh-CN": "拜科努尔"
+          },
+          "latDeg": 46.0,
+          "lonDeg": 63.0
+        }
+      },
       "historicalOrbital": {
+        "modelKind": "sputnik",
+        "perigeeKm": 214,
+        "apogeeKm": 938,
         "inclinationDeg": 65.1,
         "raanDeg": 18,
-        "meanMotionRevPerDay": 14.97,
-        "eccentricity": 0.0521,
-        "modelKind": "sputnik",
-        "perigeeKm": 215,
-        "apogeeKm": 939,
+        "meanMotionRevPerDay": 14.9936,
+        "eccentricity": 0.052109,
         "argPericenterDeg": 58
       }
+    },
+    {
+      "id": "sputnik-2",
+      "kind": "satellite",
+      "accuracy": "real",
+      "startYear": 1957.838356,
+      "endYear": 1958.282192,
+      "eras": [
+        "real-2026"
+      ],
+      "name": {
+        "ru": "Спутник-2 · Лайка",
+        "en": "Sputnik-2 · Laika",
+        "zh-CN": "斯普特尼克二号 · 莱卡"
+      },
+      "lifecycleNote": {
+        "ru": "03.11.1957 – 14.04.1958 · первое живое существо на орбите (Лайка, 162 сут)",
+        "en": "1957-11-03 – 1958-04-14 · first living creature in orbit (Laika, 162 d)",
+        "zh-CN": "1957-11-03 – 1958-04-14 · 首个入轨生物（莱卡，162 天）"
+      },
+      "provenance": {
+        "catalog": "CfA GCAT / CelesTrak SATCAT",
+        "cosparId": "1957 BET 1",
+        "noradId": 3,
+        "launchIso": "1957-11-03",
+        "endIso": "1958-04-14",
+        "durationLabel": {
+          "ru": "162 сут · ~2570 витков",
+          "en": "162 d · ~2570 orbits",
+          "zh-CN": "162 天 · 约 2570 圈"
+        },
+        "launchSite": {
+          "name": {
+            "ru": "Байконур",
+            "en": "Baikonur",
+            "zh-CN": "拜科努尔"
+          },
+          "latDeg": 46.0,
+          "lonDeg": 63.0
+        }
+      },
+      "historicalOrbital": {
+        "modelKind": "sputnik-2",
+        "perigeeKm": 211,
+        "apogeeKm": 1659,
+        "inclinationDeg": 65.33,
+        "raanDeg": 44,
+        "meanMotionRevPerDay": 13.9022,
+        "eccentricity": 0.099097,
+        "argPericenterDeg": 62
+      }
+    },
+    {
+      "id": "explorer-1",
+      "kind": "satellite",
+      "accuracy": "real",
+      "startYear": 1958.084932,
+      "endYear": 1970.243836,
+      "eras": [
+        "real-2026"
+      ],
+      "name": {
+        "ru": "Explorer 1",
+        "en": "Explorer 1",
+        "zh-CN": "探险者一号"
+      },
+      "lifecycleNote": {
+        "ru": "01.02.1958 – 31.03.1970 · первый спутник США, открытие поясов Ван Аллена",
+        "en": "1958-02-01 – 1970-03-31 · first US satellite, Van Allen radiation belts discovery",
+        "zh-CN": "1958-02-01 – 1970-03-31 · 美国首颗卫星，发现范艾伦辐射带"
+      },
+      "provenance": {
+        "catalog": "CfA GCAT / CelesTrak SATCAT",
+        "cosparId": "1958 ALP",
+        "noradId": 4,
+        "launchIso": "1958-02-01",
+        "endIso": "1970-03-31",
+        "durationLabel": {
+          "ru": "12,2 года · пояса Ван Аллена",
+          "en": "12.2 yr · Van Allen belts",
+          "zh-CN": "12.2 年 · 范艾伦辐射带"
+        },
+        "launchSite": {
+          "name": {
+            "ru": "Мыс Канаверал",
+            "en": "Cape Canaveral",
+            "zh-CN": "卡纳维拉尔角"
+          },
+          "latDeg": 28.46,
+          "lonDeg": -80.54
+        }
+      },
+      "historicalOrbital": {
+        "modelKind": "explorer",
+        "perigeeKm": 359,
+        "apogeeKm": 2542,
+        "inclinationDeg": 33.18,
+        "raanDeg": 118,
+        "meanMotionRevPerDay": 12.5507,
+        "eccentricity": 0.139551,
+        "argPericenterDeg": 25
+      }
+    },
+    {
+      "id": "vanguard-1",
+      "kind": "satellite",
+      "accuracy": "real",
+      "startYear": 1958.205479,
+      "endYear": null,
+      "eras": [
+        "real-2026"
+      ],
+      "name": {
+        "ru": "Vanguard 1",
+        "en": "Vanguard 1",
+        "zh-CN": "先锋一号"
+      },
+      "lifecycleNote": {
+        "ru": "с 17.03.1958 · старейший искусственный объект, остающийся на орбите Земли",
+        "en": "since 1958-03-17 · oldest artificial object still in Earth orbit",
+        "zh-CN": "自 1958-03-17 · 仍在地球轨道上的最古老的人造物体"
+      },
+      "provenance": {
+        "catalog": "CfA GCAT / CelesTrak SATCAT",
+        "cosparId": "1958 BET 2",
+        "noradId": 5,
+        "launchIso": "1958-03-17",
+        "endIso": null,
+        "durationLabel": {
+          "ru": "на орбите с 1958 · старейший ИСЗ",
+          "en": "in orbit since 1958 · oldest satellite",
+          "zh-CN": "自 1958 年在轨 · 最古老卫星"
+        },
+        "launchSite": {
+          "name": {
+            "ru": "Мыс Канаверал",
+            "en": "Cape Canaveral",
+            "zh-CN": "卡纳维拉尔角"
+          },
+          "latDeg": 28.46,
+          "lonDeg": -80.54
+        }
+      },
+      "historicalOrbital": {
+        "modelKind": "vanguard",
+        "perigeeKm": 657,
+        "apogeeKm": 3935,
+        "inclinationDeg": 34.25,
+        "raanDeg": 174,
+        "meanMotionRevPerDay": 10.7597,
+        "eccentricity": 0.189108,
+        "argPericenterDeg": 132
+      }
+    },
+    {
+      "id": "korabl-sputnik-2",
+      "kind": "probe",
+      "accuracy": "real",
+      "startYear": 1960.632142,
+      "endYear": 1960.634794,
+      "eras": [
+        "real-2026"
+      ],
+      "name": {
+        "ru": "Корабль-спутник-2 · Белка и Стрелка",
+        "en": "Korabl-Sputnik 2 · Belka & Strelka",
+        "zh-CN": "卫星式飞船二号 · 贝尔卡与斯特列尔卡"
+      },
+      "lifecycleNote": {
+        "ru": "19–20.08.1960 · Белка и Стрелка, первое успешное возвращение с орбиты (23 ч 18 мин)",
+        "en": "1960-08-19–20 · Belka & Strelka, first safe orbital return of living animals (23 h 18 min)",
+        "zh-CN": "1960-08-19–20 · 贝尔卡与斯特列尔卡，首次载生物安全返回（23 小时 18 分）"
+      },
+      "provenance": {
+        "catalog": "CfA GCAT / CelesTrak SATCAT",
+        "cosparId": "1960 LAM 1",
+        "noradId": 55,
+        "launchIso": "1960-08-19T08:44Z",
+        "endIso": "1960-08-20T08:02Z",
+        "durationLabel": {
+          "ru": "23 ч 18 мин · 18 витков",
+          "en": "23 h 18 min · 18 orbits",
+          "zh-CN": "23 小时 18 分 · 18 圈"
+        },
+        "launchSite": {
+          "name": {
+            "ru": "Байконур",
+            "en": "Baikonur",
+            "zh-CN": "拜科努尔"
+          },
+          "latDeg": 46.0,
+          "lonDeg": 63.0
+        },
+        "endSite": {
+          "name": {
+            "ru": "Казахстан (район Орска)",
+            "en": "Kazakhstan recovery zone",
+            "zh-CN": "哈萨克斯坦回收区"
+          },
+          "latDeg": 51.0,
+          "lonDeg": 59.0
+        }
+      },
+      "historicalOrbital": {
+        "modelKind": "vostok",
+        "perigeeKm": 307,
+        "apogeeKm": 307,
+        "inclinationDeg": 64.9,
+        "raanDeg": 56,
+        "meanMotionRevPerDay": 15.9086,
+        "eccentricity": 0.0,
+        "argPericenterDeg": 95
+      },
+      "displayWindowYears": [
+        1960.5721,
+        1960.6921
+      ]
     },
     {
       "id": "vostok-1",
       "kind": "probe",
       "accuracy": "real",
-      "startYear": 1961.28,
-      "endYear": 1961.29,
+      "startYear": 1961.277411,
+      "endYear": 1961.277616,
       "eras": [
         "real-2026"
       ],
       "name": {
-        "ru": "Восток-1",
-        "en": "Vostok 1",
-        "zh-CN": "东方一号"
+        "ru": "Восток-1 · Ю. Гагарин",
+        "en": "Vostok 1 · Y. Gagarin",
+        "zh-CN": "东方一号 · 加加林"
       },
       "lifecycleNote": {
-        "ru": "12.04.1961 · первый орбитальный полёт человека",
-        "en": "12.04.1961 · first human orbital flight",
-        "zh-CN": "12.04.1961 · 人类首次载人轨道飞行"
+        "ru": "12.04.1961 · первый орбитальный полёт человека (Ю. Гагарин, 108 мин · 1 виток)",
+        "en": "1961-04-12 · first human orbital spaceflight (Y. Gagarin, 108 min · 1 orbit)",
+        "zh-CN": "1961-04-12 · 人类首次载人轨道飞行（加加林，108 分钟 · 1 圈）"
       },
-      "displayWindowYears": [
-        1961,
-        1962.0
-      ],
+      "provenance": {
+        "catalog": "CfA GCAT / CelesTrak SATCAT",
+        "cosparId": "1961 MU 1",
+        "noradId": 103,
+        "launchIso": "1961-04-12T06:07Z",
+        "endIso": "1961-04-12T07:55Z",
+        "durationLabel": {
+          "ru": "108 мин · 1 виток",
+          "en": "108 min · 1 orbit",
+          "zh-CN": "108 分钟 · 1 圈"
+        },
+        "launchSite": {
+          "name": {
+            "ru": "Байконур",
+            "en": "Baikonur",
+            "zh-CN": "拜科努尔"
+          },
+          "latDeg": 46.0,
+          "lonDeg": 63.0
+        },
+        "endSite": {
+          "name": {
+            "ru": "Энгельс (Саратовская обл.)",
+            "en": "Engels (Saratov region)",
+            "zh-CN": "恩格斯（萨拉托夫州）"
+          },
+          "latDeg": 51.0,
+          "lonDeg": 44.75
+        }
+      },
       "historicalOrbital": {
+        "modelKind": "vostok",
+        "perigeeKm": 168,
+        "apogeeKm": 314,
         "inclinationDeg": 64.95,
         "raanDeg": 72,
-        "meanMotionRevPerDay": 16.16,
-        "eccentricity": 0.0119,
-        "modelKind": "vostok",
-        "perigeeKm": 169,
-        "apogeeKm": 327,
+        "meanMotionRevPerDay": 16.1474,
+        "eccentricity": 0.011041,
         "argPericenterDeg": 110
-      }
+      },
+      "displayWindowYears": [
+        1961.2174,
+        1961.3374
+      ]
+    },
+    {
+      "id": "mercury-ma6",
+      "kind": "probe",
+      "accuracy": "real",
+      "startYear": 1962.138674,
+      "endYear": 1962.139237,
+      "eras": [
+        "real-2026"
+      ],
+      "name": {
+        "ru": "Friendship 7 · Дж. Гленн",
+        "en": "Friendship 7 · J. Glenn",
+        "zh-CN": "友谊七号 · 约翰·格伦"
+      },
+      "lifecycleNote": {
+        "ru": "20.02.1962 · первый орбитальный полёт астронавта США (Дж. Гленн, 4 ч 55 мин · 3 витка)",
+        "en": "1962-02-20 · first US orbital human flight (J. Glenn, 4 h 55 min · 3 orbits)",
+        "zh-CN": "1962-02-20 · 美国首次载人轨道飞行（约翰·格伦，4 小时 55 分 · 3 圈）"
+      },
+      "provenance": {
+        "catalog": "CfA GCAT / CelesTrak SATCAT",
+        "cosparId": "1962 GAM 1",
+        "noradId": 240,
+        "launchIso": "1962-02-20T14:47Z",
+        "endIso": "1962-02-20T19:43Z",
+        "durationLabel": {
+          "ru": "4 ч 55 мин · 3 витка",
+          "en": "4 h 55 min · 3 orbits",
+          "zh-CN": "4 小时 55 分 · 3 圈"
+        },
+        "launchSite": {
+          "name": {
+            "ru": "Мыс Канаверал",
+            "en": "Cape Canaveral",
+            "zh-CN": "卡纳维拉尔角"
+          },
+          "latDeg": 28.46,
+          "lonDeg": -80.54
+        },
+        "endSite": {
+          "name": {
+            "ru": "Атлантический океан",
+            "en": "Atlantic Ocean",
+            "zh-CN": "大西洋溅落区"
+          },
+          "latDeg": 21.43,
+          "lonDeg": -68.61
+        }
+      },
+      "historicalOrbital": {
+        "modelKind": "mercury",
+        "perigeeKm": 149,
+        "apogeeKm": 249,
+        "inclinationDeg": 32.54,
+        "raanDeg": 188,
+        "meanMotionRevPerDay": 16.3025,
+        "eccentricity": 0.00761,
+        "argPericenterDeg": 48
+      },
+      "displayWindowYears": [
+        1962.0787,
+        1962.1987
+      ]
     },
     {
       "id": "molniya-1",
       "kind": "satellite",
       "accuracy": "real",
-      "startYear": 1965.31,
-      "endYear": 1975.0,
+      "startYear": 1965.306849,
+      "endYear": 1979.621918,
       "eras": [
         "real-2026"
       ],
@@ -84,27 +412,178 @@
         "zh-CN": "闪电一号"
       },
       "lifecycleNote": {
-        "ru": "1965–1975 · высокоэллиптическая связь",
-        "en": "1965–1975 · highly elliptical communications orbit",
-        "zh-CN": "1965–1975 · 高椭圆通信轨道"
+        "ru": "23.04.1965 – 16.08.1979 · первый советский спутник связи на высокоэллиптической орбите",
+        "en": "1965-04-23 – 1979-08-16 · first Soviet highly elliptical communications satellite",
+        "zh-CN": "1965-04-23 – 1979-08-16 · 苏联首颗高椭圆轨道通信卫星"
+      },
+      "provenance": {
+        "catalog": "CfA GCAT / CelesTrak SATCAT",
+        "cosparId": "1965-030A",
+        "noradId": 1324,
+        "launchIso": "1965-04-23",
+        "endIso": "1979-08-16",
+        "durationLabel": {
+          "ru": "14,3 года · орбита «Молния»",
+          "en": "14.3 yr · Molniya HEO",
+          "zh-CN": "14.3 年 · 闪电大椭圆轨道"
+        },
+        "launchSite": {
+          "name": {
+            "ru": "Байконур",
+            "en": "Baikonur",
+            "zh-CN": "拜科努尔"
+          },
+          "latDeg": 46.0,
+          "lonDeg": 63.0
+        }
       },
       "historicalOrbital": {
-        "inclinationDeg": 63.4,
-        "raanDeg": 135,
-        "meanMotionRevPerDay": 2.03,
-        "eccentricity": 0.7393,
         "modelKind": "molniya",
-        "perigeeKm": 497,
-        "apogeeKm": 39380,
+        "perigeeKm": 533,
+        "apogeeKm": 39956,
+        "inclinationDeg": 65.25,
+        "raanDeg": 135,
+        "meanMotionRevPerDay": 1.9994,
+        "eccentricity": 0.740602,
         "argPericenterDeg": 270
       }
+    },
+    {
+      "id": "apollo-8",
+      "kind": "probe",
+      "accuracy": "real",
+      "startYear": 1968.971408,
+      "endYear": 1968.988143,
+      "eras": [
+        "real-2026"
+      ],
+      "name": {
+        "ru": "Аполлон-8",
+        "en": "Apollo 8",
+        "zh-CN": "阿波罗八号"
+      },
+      "lifecycleNote": {
+        "ru": "21–27.12.1968 · первый пилотируемый выход на орбиту Луны (6 сут 3 ч · 10 витков)",
+        "en": "1968-12-21–27 · first crewed lunar orbit mission (6 d 3 h · 10 lunar orbits)",
+        "zh-CN": "1968-12-21–27 · 人类首次载人绕月飞行（6 天 3 小时 · 10 圈）"
+      },
+      "provenance": {
+        "catalog": "CfA GCAT / CelesTrak SATCAT",
+        "cosparId": "1968-118A",
+        "noradId": 3626,
+        "launchIso": "1968-12-21T12:51Z",
+        "endIso": "1968-12-27T15:51Z",
+        "durationLabel": {
+          "ru": "6 сут 3 ч · 10 витков у Луны",
+          "en": "6 d 3 h · 10 lunar orbits",
+          "zh-CN": "6 天 3 小时 · 绕月 10 圈"
+        },
+        "launchSite": {
+          "name": {
+            "ru": "КЦ Кеннеди",
+            "en": "Kennedy Space Center",
+            "zh-CN": "肯尼迪航天中心"
+          },
+          "latDeg": 28.6083,
+          "lonDeg": -80.6041
+        },
+        "endSite": {
+          "name": {
+            "ru": "Тихий океан (приводнение)",
+            "en": "Pacific Ocean splashdown",
+            "zh-CN": "太平洋溅落区"
+          },
+          "latDeg": 8.1,
+          "lonDeg": -165.0
+        }
+      },
+      "historicalOrbital": {
+        "center": "moon",
+        "modelKind": "apollo",
+        "perigeeKm": 111,
+        "apogeeKm": 113,
+        "inclinationDeg": 12.0,
+        "raanDeg": 63,
+        "meanMotionRevPerDay": 12.1063,
+        "eccentricity": 0.000541,
+        "argPericenterDeg": 85
+      },
+      "displayWindowYears": [
+        1968.9114,
+        1969.0314
+      ]
+    },
+    {
+      "id": "apollo-11",
+      "kind": "probe",
+      "accuracy": "real",
+      "startYear": 1969.538531,
+      "endYear": 1969.560826,
+      "eras": [
+        "real-2026"
+      ],
+      "name": {
+        "ru": "Аполлон-11",
+        "en": "Apollo 11",
+        "zh-CN": "阿波罗11号"
+      },
+      "lifecycleNote": {
+        "ru": "16–24.07.1969 · первая высадка людей на Луну (8 сут 3 ч)",
+        "en": "1969-07-16–24 · first human lunar landing (8 d 3 h)",
+        "zh-CN": "1969-07-16–24 · 人类首次载人登月任务（8 天 3 小时）"
+      },
+      "provenance": {
+        "catalog": "CfA GCAT / CelesTrak SATCAT",
+        "cosparId": "1969-059A",
+        "noradId": 4039,
+        "launchIso": "1969-07-16T13:32Z",
+        "endIso": "1969-07-24T16:50Z",
+        "durationLabel": {
+          "ru": "8 сут 3 ч · высадка на Луну",
+          "en": "8 d 3 h · lunar landing",
+          "zh-CN": "8 天 3 小时 · 载人登月"
+        },
+        "launchSite": {
+          "name": {
+            "ru": "КЦ Кеннеди",
+            "en": "Kennedy Space Center",
+            "zh-CN": "肯尼迪航天中心"
+          },
+          "latDeg": 28.6083,
+          "lonDeg": -80.6041
+        },
+        "endSite": {
+          "name": {
+            "ru": "Тихий океан (приводнение)",
+            "en": "Pacific Ocean splashdown",
+            "zh-CN": "太平洋溅落区"
+          },
+          "latDeg": 13.3,
+          "lonDeg": -169.15
+        }
+      },
+      "historicalOrbital": {
+        "center": "moon",
+        "modelKind": "apollo",
+        "perigeeKm": 99,
+        "apogeeKm": 122,
+        "inclinationDeg": 1.25,
+        "raanDeg": 71,
+        "meanMotionRevPerDay": 12.121,
+        "eccentricity": 0.006223,
+        "argPericenterDeg": 90
+      },
+      "displayWindowYears": [
+        1969.4785,
+        1969.5985
+      ]
     },
     {
       "id": "salyut-1",
       "kind": "station",
       "accuracy": "real",
-      "startYear": 1971.3,
-      "endYear": 1971.78,
+      "startYear": 1971.29589,
+      "endYear": 1971.775342,
       "eras": [
         "real-2026"
       ],
@@ -114,31 +593,108 @@
         "zh-CN": "礼炮一号"
       },
       "lifecycleNote": {
-        "ru": "1971 · первая орбитальная станция, год «Красного берега»",
-        "en": "1971 · first orbital station, the year of Red Coast",
-        "zh-CN": "1971 · 第一座轨道空间站，《红岸》之年"
+        "ru": "19.04 – 11.10.1971 · первая орбитальная станция (175 сут), год «Красного берега»",
+        "en": "1971-04-19 – 1971-10-11 · first orbital space station (175 d), the year of Red Coast",
+        "zh-CN": "1971-04-19 – 1971-10-11 · 第一座轨道空间站（175 天），《红岸》之年"
       },
-      "displayWindowYears": [
-        1971,
-        1972.2
-      ],
+      "provenance": {
+        "catalog": "CfA GCAT / CelesTrak SATCAT",
+        "cosparId": "1971-032A",
+        "noradId": 5160,
+        "launchIso": "1971-04-19",
+        "endIso": "1971-10-11",
+        "durationLabel": {
+          "ru": "175 сут · первая станция",
+          "en": "175 d · first space station",
+          "zh-CN": "175 天 · 首座空间站"
+        },
+        "launchSite": {
+          "name": {
+            "ru": "Байконур",
+            "en": "Baikonur",
+            "zh-CN": "拜科努尔"
+          },
+          "latDeg": 46.0,
+          "lonDeg": 63.0
+        }
+      },
       "historicalOrbital": {
-        "inclinationDeg": 51.6,
-        "raanDeg": 28,
-        "meanMotionRevPerDay": 16.27,
-        "eccentricity": 0.0017,
         "modelKind": "salyut",
-        "perigeeKm": 200,
-        "apogeeKm": 222,
+        "perigeeKm": 223,
+        "apogeeKm": 234,
+        "inclinationDeg": 51.57,
+        "raanDeg": 28,
+        "meanMotionRevPerDay": 16.1933,
+        "eccentricity": 0.000833,
         "argPericenterDeg": 40
+      }
+    },
+    {
+      "id": "skylab",
+      "kind": "station",
+      "accuracy": "real",
+      "startYear": 1973.364384,
+      "endYear": 1979.523288,
+      "eras": [
+        "real-2026"
+      ],
+      "name": {
+        "ru": "Skylab",
+        "en": "Skylab",
+        "zh-CN": "天空实验室"
+      },
+      "lifecycleNote": {
+        "ru": "14.05.1973 – 11.07.1979 · первая орбитальная станция США (6,2 года)",
+        "en": "1973-05-14 – 1979-07-11 · first US orbital space station (6.2 yr)",
+        "zh-CN": "1973-05-14 – 1979-07-11 · 美国首座轨道空间站（6.2 年）"
+      },
+      "provenance": {
+        "catalog": "CfA GCAT / CelesTrak SATCAT",
+        "cosparId": "1973-027A",
+        "noradId": 6633,
+        "launchIso": "1973-05-14",
+        "endIso": "1979-07-11",
+        "durationLabel": {
+          "ru": "6,2 года · первая станция США",
+          "en": "6.2 yr · first US station",
+          "zh-CN": "6.2 年 · 美国首座空间站"
+        },
+        "launchSite": {
+          "name": {
+            "ru": "КЦ Кеннеди",
+            "en": "Kennedy Space Center",
+            "zh-CN": "肯尼迪航天中心"
+          },
+          "latDeg": 28.6083,
+          "lonDeg": -80.6041
+        },
+        "endSite": {
+          "name": {
+            "ru": "Западная Австралия",
+            "en": "Western Australia",
+            "zh-CN": "西澳大利亚"
+          },
+          "latDeg": -31.0,
+          "lonDeg": 124.0
+        }
+      },
+      "historicalOrbital": {
+        "modelKind": "skylab",
+        "perigeeKm": 421,
+        "apogeeKm": 444,
+        "inclinationDeg": 50.04,
+        "raanDeg": 230,
+        "meanMotionRevPerDay": 15.4705,
+        "eccentricity": 0.00169,
+        "argPericenterDeg": 165
       }
     },
     {
       "id": "salyut-6-7",
       "kind": "station",
       "accuracy": "real",
-      "startYear": 1977.74,
-      "endYear": 1991.1,
+      "startYear": 1977.742466,
+      "endYear": 1991.10137,
       "eras": [
         "real-2026"
       ],
@@ -148,18 +704,39 @@
         "zh-CN": "礼炮六号至七号"
       },
       "lifecycleNote": {
-        "ru": "1977–1991 · советские орбитальные станции",
-        "en": "1977–1991 · Soviet orbital stations",
-        "zh-CN": "1977–1991 · 苏联轨道空间站"
+        "ru": "29.09.1977 – 07.02.1991 · советские орбитальные станции ДОС-5 / ДОС-6",
+        "en": "1977-09-29 – 1991-02-07 · Soviet DOS-5 / DOS-6 orbital stations",
+        "zh-CN": "1977-09-29 – 1991-02-07 · 苏联 DOS-5 / DOS-6 轨道空间站"
+      },
+      "provenance": {
+        "catalog": "CfA GCAT / CelesTrak SATCAT",
+        "cosparId": "1977-097A",
+        "noradId": 10382,
+        "launchIso": "1977-09-29",
+        "endIso": "1991-02-07",
+        "durationLabel": {
+          "ru": "13,4 года · ДОС-5 / ДОС-6",
+          "en": "13.4 yr · DOS-5 / DOS-6",
+          "zh-CN": "13.4 年 · DOS-5 / DOS-6"
+        },
+        "launchSite": {
+          "name": {
+            "ru": "Байконур",
+            "en": "Baikonur",
+            "zh-CN": "拜科努尔"
+          },
+          "latDeg": 46.0,
+          "lonDeg": 63.0
+        }
       },
       "historicalOrbital": {
-        "inclinationDeg": 51.6,
-        "raanDeg": 96,
-        "meanMotionRevPerDay": 15.72,
-        "eccentricity": 0.0015,
         "modelKind": "salyut",
-        "perigeeKm": 335,
-        "apogeeKm": 355,
+        "perigeeKm": 336,
+        "apogeeKm": 345,
+        "inclinationDeg": 51.59,
+        "raanDeg": 96,
+        "meanMotionRevPerDay": 15.7897,
+        "eccentricity": 0.00067,
         "argPericenterDeg": 145
       }
     },
@@ -167,8 +744,8 @@
       "id": "space-shuttle",
       "kind": "shuttle",
       "accuracy": "real",
-      "startYear": 1981.28,
-      "endYear": 2011.55,
+      "startYear": 1981.276712,
+      "endYear": 2011.550685,
       "eras": [
         "real-2026"
       ],
@@ -178,18 +755,39 @@
         "zh-CN": "航天飞机"
       },
       "lifecycleNote": {
-        "ru": "1981–2011 · 135 миссий STS",
-        "en": "1981–2011 · 135 STS missions",
-        "zh-CN": "1981–2011 · 135 次航天飞机任务"
+        "ru": "12.04.1981 – 21.07.2011 · программа STS (135 полётов)",
+        "en": "1981-04-12 – 2011-07-21 · STS program (135 missions)",
+        "zh-CN": "1981-04-12 – 2011-07-21 · 航天飞机计划（135 次任务）"
+      },
+      "provenance": {
+        "catalog": "CfA GCAT / CelesTrak SATCAT",
+        "cosparId": "1981-034A",
+        "noradId": 12399,
+        "launchIso": "1981-04-12",
+        "endIso": "2011-07-21",
+        "durationLabel": {
+          "ru": "30,3 года · 135 миссий STS",
+          "en": "30.3 yr · 135 STS missions",
+          "zh-CN": "30.3 年 · 135 次任务"
+        },
+        "launchSite": {
+          "name": {
+            "ru": "КЦ Кеннеди",
+            "en": "Kennedy Space Center",
+            "zh-CN": "肯尼迪航天中心"
+          },
+          "latDeg": 28.6083,
+          "lonDeg": -80.6041
+        }
       },
       "historicalOrbital": {
-        "inclinationDeg": 28.47,
-        "raanDeg": 210,
-        "meanMotionRevPerDay": 15.78,
-        "eccentricity": 0.0019,
         "modelKind": "shuttle",
-        "perigeeKm": 320,
-        "apogeeKm": 345,
+        "perigeeKm": 266,
+        "apogeeKm": 271,
+        "inclinationDeg": 40.34,
+        "raanDeg": 210,
+        "meanMotionRevPerDay": 16.0472,
+        "eccentricity": 0.000377,
         "argPericenterDeg": 80
       }
     },
@@ -197,29 +795,59 @@
       "id": "mir",
       "kind": "station",
       "accuracy": "real",
-      "startYear": 1986.14,
-      "endYear": 2001.23,
+      "startYear": 1986.134247,
+      "endYear": 2001.221918,
       "eras": [
         "real-2026"
       ],
       "name": {
         "ru": "Мир",
         "en": "Mir",
-        "zh-CN": "Mir"
+        "zh-CN": "和平号空间站"
       },
       "lifecycleNote": {
-        "ru": "1986–2001 · сход 23.03.2001",
-        "en": "1986–2001 · deorbited on 23 March 2001",
-        "zh-CN": "1986–2001 · 2001 年 3 月 23 日坠毁"
+        "ru": "19.02.1986 – 23.03.2001 · модульная орбитальная станция (15,1 года)",
+        "en": "1986-02-19 – 2001-03-23 · modular orbital station (15.1 yr)",
+        "zh-CN": "1986-02-19 – 2001-03-23 · 模块化轨道空间站（15.1 年）"
+      },
+      "provenance": {
+        "catalog": "CfA GCAT / CelesTrak SATCAT",
+        "cosparId": "1986-017A",
+        "noradId": 16609,
+        "launchIso": "1986-02-19",
+        "endIso": "2001-03-23",
+        "durationLabel": {
+          "ru": "15,1 года · 86 331 виток",
+          "en": "15.1 yr · 86,331 orbits",
+          "zh-CN": "15.1 年 · 86,331 圈"
+        },
+        "launchSite": {
+          "name": {
+            "ru": "Байконур",
+            "en": "Baikonur",
+            "zh-CN": "拜科努尔"
+          },
+          "latDeg": 46.0,
+          "lonDeg": 63.0
+        },
+        "endSite": {
+          "name": {
+            "ru": "Южная часть Тихого океана",
+            "en": "South Pacific Ocean",
+            "zh-CN": "南太平洋"
+          },
+          "latDeg": -26.22,
+          "lonDeg": -175.88
+        }
       },
       "historicalOrbital": {
-        "inclinationDeg": 51.6,
-        "raanDeg": 152,
-        "meanMotionRevPerDay": 15.67,
-        "eccentricity": 0.0015,
         "modelKind": "mir",
-        "perigeeKm": 354,
-        "apogeeKm": 374,
+        "perigeeKm": 332,
+        "apogeeKm": 338,
+        "inclinationDeg": 51.62,
+        "raanDeg": 152,
+        "meanMotionRevPerDay": 15.8091,
+        "eccentricity": 0.000447,
         "argPericenterDeg": 195
       }
     },
@@ -227,41 +855,71 @@
       "id": "buran",
       "kind": "shuttle",
       "accuracy": "real",
-      "startYear": 1988.87,
-      "endYear": 1988.88,
+      "startYear": 1988.871926,
+      "endYear": 1988.872315,
       "eras": [
         "real-2026"
       ],
       "name": {
         "ru": "Буран",
         "en": "Buran",
-        "zh-CN": "Buran"
+        "zh-CN": "暴风雪号"
       },
       "lifecycleNote": {
-        "ru": "15.11.1988 · беспилотный полёт",
-        "en": "15.11.1988 · uncrewed flight",
-        "zh-CN": "15.11.1988 · 无人飞行"
+        "ru": "15.11.1988 · беспилотный орбитальный полёт и автопосадка (205 мин · 2 витка)",
+        "en": "1988-11-15 · uncrewed orbital flight and automated landing (205 min · 2 orbits)",
+        "zh-CN": "1988-11-15 · 无人轨道飞行与自动着陆（205 分钟 · 2 圈）"
+      },
+      "provenance": {
+        "catalog": "CfA GCAT / CelesTrak SATCAT",
+        "cosparId": "1988-100A",
+        "noradId": 19637,
+        "launchIso": "1988-11-15T03:00Z",
+        "endIso": "1988-11-15T06:25Z",
+        "durationLabel": {
+          "ru": "205 мин · 2 витка",
+          "en": "205 min · 2 orbits",
+          "zh-CN": "205 分钟 · 2 圈"
+        },
+        "launchSite": {
+          "name": {
+            "ru": "Байконур",
+            "en": "Baikonur",
+            "zh-CN": "拜科努尔"
+          },
+          "latDeg": 46.0,
+          "lonDeg": 63.0
+        },
+        "endSite": {
+          "name": {
+            "ru": "Юбилейный (Байконур)",
+            "en": "Yubileiny runway (Baikonur)",
+            "zh-CN": "拜科努尔尤比列伊内跑道"
+          },
+          "latDeg": 46.0,
+          "lonDeg": 63.0
+        }
+      },
+      "historicalOrbital": {
+        "modelKind": "buran",
+        "perigeeKm": 247,
+        "apogeeKm": 255,
+        "inclinationDeg": 51.62,
+        "raanDeg": 248,
+        "meanMotionRevPerDay": 16.1108,
+        "eccentricity": 0.000604,
+        "argPericenterDeg": 220
       },
       "displayWindowYears": [
-        1988,
-        1989.5
-      ],
-      "historicalOrbital": {
-        "inclinationDeg": 51.6,
-        "raanDeg": 248,
-        "meanMotionRevPerDay": 16.0,
-        "eccentricity": 0.0009,
-        "modelKind": "buran",
-        "perigeeKm": 251,
-        "apogeeKm": 263,
-        "argPericenterDeg": 220
-      }
+        1988.8119,
+        1988.9319
+      ]
     },
     {
       "id": "hubble",
       "kind": "satellite",
       "accuracy": "real",
-      "startYear": 1990.31,
+      "startYear": 1990.309589,
       "endYear": 2035.0,
       "eras": [
         "real-2026"
@@ -272,18 +930,39 @@
         "zh-CN": "哈勃空间望远镜"
       },
       "lifecycleNote": {
-        "ru": "1990–2035 · орбитальная обсерватория",
-        "en": "1990–2035 · orbital observatory",
-        "zh-CN": "1990–2035 · 轨道天文台"
+        "ru": "с 24.04.1990 · орбитальная обсерватория (прогноз до ~2035)",
+        "en": "since 1990-04-24 · orbital observatory (projected to ~2035)",
+        "zh-CN": "自 1990-04-24 · 轨道天文台（预计至 2035 年）"
+      },
+      "provenance": {
+        "catalog": "CfA GCAT / CelesTrak SATCAT",
+        "cosparId": "1990-037B",
+        "noradId": 20580,
+        "launchIso": "1990-04-24",
+        "endIso": null,
+        "durationLabel": {
+          "ru": "с 1990 · орбитальная обсерватория",
+          "en": "since 1990 · orbital observatory",
+          "zh-CN": "自 1990 年 · 轨道天文台"
+        },
+        "launchSite": {
+          "name": {
+            "ru": "КЦ Кеннеди",
+            "en": "Kennedy Space Center",
+            "zh-CN": "肯尼迪航天中心"
+          },
+          "latDeg": 28.6083,
+          "lonDeg": -80.6041
+        }
       },
       "historicalOrbital": {
+        "modelKind": "hubble",
+        "perigeeKm": 611,
+        "apogeeKm": 620,
         "inclinationDeg": 28.47,
         "raanDeg": 305,
-        "meanMotionRevPerDay": 15.32,
-        "eccentricity": 0.0004,
-        "modelKind": "hubble",
-        "perigeeKm": 470,
-        "apogeeKm": 475,
+        "meanMotionRevPerDay": 14.8666,
+        "eccentricity": 0.000644,
         "argPericenterDeg": 310
       }
     },
@@ -305,6 +984,27 @@
         "ru": "1982–2060 · навигационная группировка",
         "en": "1982–2060 · navigation constellation",
         "zh-CN": "1982–2060 · 导航星座"
+      },
+      "provenance": {
+        "catalog": "CfA GCAT / CelesTrak SATCAT",
+        "cosparId": "1982-100A",
+        "noradId": 13603,
+        "launchIso": "1982-10-12",
+        "endIso": null,
+        "durationLabel": {
+          "ru": "с 1982 · навигационная группировка",
+          "en": "since 1982 · navigation constellation",
+          "zh-CN": "自 1982 年 · 导航星座"
+        },
+        "launchSite": {
+          "name": {
+            "ru": "Байконур",
+            "en": "Baikonur",
+            "zh-CN": "拜科努尔"
+          },
+          "latDeg": 46.0,
+          "lonDeg": 63.0
+        }
       }
     },
     {
@@ -325,42 +1025,28 @@
         "ru": "1998–~2031 · план сведения USDV",
         "en": "1998–~2031 · planned USDV deorbit",
         "zh-CN": "1998–~2031 · 计划由 USDV 降轨"
+      },
+      "provenance": {
+        "catalog": "CfA GCAT / CelesTrak SATCAT",
+        "cosparId": "1998-067A",
+        "noradId": 25544,
+        "launchIso": "1998-11-20",
+        "endIso": null,
+        "durationLabel": {
+          "ru": "с 1998 · план сведения USDV ~2031",
+          "en": "since 1998 · planned USDV deorbit ~2031",
+          "zh-CN": "自 1998 年 · 预计约 2031 年离轨"
+        },
+        "launchSite": {
+          "name": {
+            "ru": "Байконур",
+            "en": "Baikonur",
+            "zh-CN": "拜科努尔"
+          },
+          "latDeg": 46.0,
+          "lonDeg": 63.0
+        }
       }
-    },
-    {
-      "id": "apollo-11",
-      "kind": "probe",
-      "accuracy": "real",
-      "startYear": 1969.54,
-      "endYear": 1969.56,
-      "eras": [
-        "real-2026"
-      ],
-      "name": {
-        "ru": "Аполлон-11",
-        "en": "Apollo 11",
-        "zh-CN": "阿波罗11号"
-      },
-      "lifecycleNote": {
-        "ru": "Лунная экспедиция 1969 года; маркер эпохи «Аполлона» до 1972 года.",
-        "en": "1969 lunar mission; Apollo era marker through 1972.",
-        "zh-CN": "1969年登月任务，标记阿波罗时代至1972年。"
-      },
-      "historicalOrbital": {
-        "center": "moon",
-        "modelKind": "apollo",
-        "perigeeKm": 99,
-        "apogeeKm": 122,
-        "inclinationDeg": 1.25,
-        "raanDeg": 71,
-        "meanMotionRevPerDay": 12.1,
-        "eccentricity": 0.006223280480545484,
-        "argPericenterDeg": 90
-      },
-      "displayWindowYears": [
-        1969,
-        1972.95
-      ]
     },
     {
       "id": "artemis-lunar",
@@ -473,6 +1159,27 @@
         "ru": "2019–2065 · низкоорбитальная группировка",
         "en": "2019–2065 · low-Earth-orbit constellation",
         "zh-CN": "2019–2065 · 近地轨道星座"
+      },
+      "provenance": {
+        "catalog": "CfA GCAT / CelesTrak SATCAT",
+        "cosparId": "2019-029A",
+        "noradId": 44235,
+        "launchIso": "2019-05-24",
+        "endIso": null,
+        "durationLabel": {
+          "ru": "с 2019 · низкоорбитальная группировка",
+          "en": "since 2019 · LEO constellation",
+          "zh-CN": "自 2019 年 · 近地轨道星座"
+        },
+        "launchSite": {
+          "name": {
+            "ru": "Мыс Канаверал",
+            "en": "Cape Canaveral",
+            "zh-CN": "卡纳维拉尔角"
+          },
+          "latDeg": 28.46,
+          "lonDeg": -80.54
+        }
       }
     },
     {
@@ -493,6 +1200,27 @@
         "ru": "2021–2036 · метеорологический спутник",
         "en": "2021–2036 · meteorological satellite",
         "zh-CN": "2021–2036 · 气象卫星"
+      },
+      "provenance": {
+        "catalog": "CfA GCAT / CelesTrak SATCAT",
+        "cosparId": "2021-016A",
+        "noradId": 47719,
+        "launchIso": "2021-02-28",
+        "endIso": null,
+        "durationLabel": {
+          "ru": "с 2021 · ВЭО «Молния» · метео",
+          "en": "since 2021 · Molniya HEO weather",
+          "zh-CN": "自 2021 年 · 闪电轨道气象卫星"
+        },
+        "launchSite": {
+          "name": {
+            "ru": "Байконур",
+            "en": "Baikonur",
+            "zh-CN": "拜科努尔"
+          },
+          "latDeg": 46.0,
+          "lonDeg": 63.0
+        }
       }
     },
     {
@@ -513,6 +1241,27 @@
         "ru": "2021–2040 · китайская орбитальная станция",
         "en": "2021–2040 · Chinese orbital station",
         "zh-CN": "2021–2040 · 中国空间站"
+      },
+      "provenance": {
+        "catalog": "CfA GCAT / CelesTrak SATCAT",
+        "cosparId": "2021-035A",
+        "noradId": 48274,
+        "launchIso": "2021-04-29",
+        "endIso": null,
+        "durationLabel": {
+          "ru": "с 2021 · китайская станция",
+          "en": "since 2021 · Chinese space station",
+          "zh-CN": "自 2021 年 · 中国空间站"
+        },
+        "launchSite": {
+          "name": {
+            "ru": "Вэньчан",
+            "en": "Wenchang",
+            "zh-CN": "文昌航天发射场"
+          },
+          "latDeg": 19.6142,
+          "lonDeg": 110.9511
+        }
       }
     },
     {
@@ -533,6 +1282,27 @@
         "ru": "2021–2046 · телескоп в L2",
         "en": "2021–2046 · telescope at L2",
         "zh-CN": "2021–2046 · 位于 L2 的望远镜"
+      },
+      "provenance": {
+        "catalog": "CfA GCAT / CelesTrak SATCAT",
+        "cosparId": "2021-130A",
+        "noradId": 50463,
+        "launchIso": "2021-12-25",
+        "endIso": null,
+        "durationLabel": {
+          "ru": "с 2021 · точка Лагранжа L2",
+          "en": "since 2021 · Sun-Earth L2",
+          "zh-CN": "自 2021 年 · 日地 L2 点"
+        },
+        "launchSite": {
+          "name": {
+            "ru": "Куру (ГКЦ)",
+            "en": "Kourou (CSG)",
+            "zh-CN": "库鲁（圭亚那航天中心）"
+          },
+          "latDeg": 5.2333,
+          "lonDeg": -52.7517
+        }
       }
     },
     {
@@ -553,6 +1323,27 @@
         "ru": "2018–2036 · солнечная миссия",
         "en": "2018–2036 · solar mission",
         "zh-CN": "2018–2036 · 太阳探测任务"
+      },
+      "provenance": {
+        "catalog": "CfA GCAT / CelesTrak SATCAT",
+        "cosparId": "2018-065A",
+        "noradId": 43592,
+        "launchIso": "2018-08-12",
+        "endIso": null,
+        "durationLabel": {
+          "ru": "с 2018 · солнечный зонд",
+          "en": "since 2018 · solar probe",
+          "zh-CN": "自 2018 年 · 太阳探测器"
+        },
+        "launchSite": {
+          "name": {
+            "ru": "Мыс Канаверал",
+            "en": "Cape Canaveral",
+            "zh-CN": "卡纳维拉尔角"
+          },
+          "latDeg": 28.46,
+          "lonDeg": -80.54
+        }
       }
     },
     {
@@ -573,6 +1364,27 @@
         "ru": "2018– · гелиоцентрическая траектория",
         "en": "2018– · heliocentric trajectory",
         "zh-CN": "2018– · 日心轨道"
+      },
+      "provenance": {
+        "catalog": "CfA GCAT / CelesTrak SATCAT",
+        "cosparId": "2018-017A",
+        "noradId": 43205,
+        "launchIso": "2018-02-06",
+        "endIso": null,
+        "durationLabel": {
+          "ru": "с 2018 · гелиоцентрическая орбита",
+          "en": "since 2018 · heliocentric orbit",
+          "zh-CN": "自 2018 年 · 日心轨道"
+        },
+        "launchSite": {
+          "name": {
+            "ru": "КЦ Кеннеди",
+            "en": "Kennedy Space Center",
+            "zh-CN": "肯尼迪航天中心"
+          },
+          "latDeg": 28.6083,
+          "lonDeg": -80.6041
+        }
       }
     },
     {
@@ -593,6 +1405,27 @@
         "ru": "2024–2036 · миссия к Европе",
         "en": "2024–2036 · mission to Europa",
         "zh-CN": "2024–2036 · 前往木卫二的任务"
+      },
+      "provenance": {
+        "catalog": "CfA GCAT / CelesTrak SATCAT",
+        "cosparId": "2024-182A",
+        "noradId": 61507,
+        "launchIso": "2024-10-14",
+        "endIso": null,
+        "durationLabel": {
+          "ru": "с 2024 · перелёт к Европе",
+          "en": "since 2024 · Europa transfer",
+          "zh-CN": "自 2024 年 · 飞往木卫二"
+        },
+        "launchSite": {
+          "name": {
+            "ru": "КЦ Кеннеди",
+            "en": "Kennedy Space Center",
+            "zh-CN": "肯尼迪航天中心"
+          },
+          "latDeg": 28.6083,
+          "lonDeg": -80.6041
+        }
       }
     },
     {
@@ -615,6 +1448,27 @@
         "ru": "1977– · межзвёздная миссия",
         "en": "1977– · interstellar mission",
         "zh-CN": "1977– · 星际任务"
+      },
+      "provenance": {
+        "catalog": "CfA GCAT / CelesTrak SATCAT",
+        "cosparId": "1977-084A",
+        "noradId": 10321,
+        "launchIso": "1977-09-05",
+        "endIso": null,
+        "durationLabel": {
+          "ru": "с 1977 · межзвёздная среда",
+          "en": "since 1977 · interstellar space",
+          "zh-CN": "自 1977 年 · 星际空间"
+        },
+        "launchSite": {
+          "name": {
+            "ru": "Мыс Канаверал",
+            "en": "Cape Canaveral",
+            "zh-CN": "卡纳维拉尔角"
+          },
+          "latDeg": 28.46,
+          "lonDeg": -80.54
+        }
       }
     },
     {
@@ -637,6 +1491,27 @@
         "ru": "1977– · межзвёздная миссия",
         "en": "1977– · interstellar mission",
         "zh-CN": "1977– · 星际任务"
+      },
+      "provenance": {
+        "catalog": "CfA GCAT / CelesTrak SATCAT",
+        "cosparId": "1977-076A",
+        "noradId": 10271,
+        "launchIso": "1977-08-20",
+        "endIso": null,
+        "durationLabel": {
+          "ru": "с 1977 · межзвёздная среда",
+          "en": "since 1977 · interstellar space",
+          "zh-CN": "自 1977 年 · 星际空间"
+        },
+        "launchSite": {
+          "name": {
+            "ru": "Мыс Канаверал",
+            "en": "Cape Canaveral",
+            "zh-CN": "卡纳维拉尔角"
+          },
+          "latDeg": 28.46,
+          "lonDeg": -80.54
+        }
       }
     },
     {
@@ -659,6 +1534,27 @@
         "ru": "2006– · миссия к Плутону и далее",
         "en": "2006– · mission to Pluto and beyond",
         "zh-CN": "2006– · 前往冥王星及更远处的任务"
+      },
+      "provenance": {
+        "catalog": "CfA GCAT / CelesTrak SATCAT",
+        "cosparId": "2006-001A",
+        "noradId": 28928,
+        "launchIso": "2006-01-19",
+        "endIso": null,
+        "durationLabel": {
+          "ru": "с 2006 · пояс Койпера",
+          "en": "since 2006 · Kuiper belt",
+          "zh-CN": "自 2006 年 · 柯伊伯带"
+        },
+        "launchSite": {
+          "name": {
+            "ru": "Мыс Канаверал",
+            "en": "Cape Canaveral",
+            "zh-CN": "卡纳维拉尔角"
+          },
+          "latDeg": 28.46,
+          "lonDeg": -80.54
+        }
       }
     },
     {

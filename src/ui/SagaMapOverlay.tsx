@@ -349,7 +349,7 @@ export function SagaMapOverlay() {
         </div>
         {/* Pane 1: Full-Height Warm Obsidian Editorial Chapter Rail */}
         <aside className={`${mobileTab === "list" ? "flex" : "hidden"} min-h-0 w-full flex-1 md:flex md:flex-none flex-col border-b border-[#e8cfa0]/14 bg-[#0c0a08] px-4 py-4 md:h-full md:w-[clamp(19rem,22cqi,31rem)] md:border-r md:border-b-0 md:px-5 md:py-6`}>
-          <div className="flex items-start justify-between gap-2">
+          <div className="flex shrink-0 items-start justify-between gap-2">
             <div className="min-w-0">
               <div className="font-mono-tabular text-[0.6875rem] tracking-[0.16em] uppercase text-[#d7b579]">
                 {ui.brand} · {OBSERVATORY_ACTS.length}{" "}
@@ -379,7 +379,7 @@ export function SagaMapOverlay() {
             </div>
           </div>
 
-          <div className="relative mt-3.5 mb-3">
+          <div className="relative mt-3.5 mb-3 shrink-0">
             <Search
               size={14}
               aria-hidden="true"
@@ -397,13 +397,13 @@ export function SagaMapOverlay() {
             />
             <kbd
               aria-hidden="true"
-              className="obs-kbd-hint pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 rounded border border-[#e8cfa0]/20 bg-[#e8cfa0]/8 px-1.5 py-0.5 font-mono-tabular text-[0.6875rem] leading-none text-[#d7cbb8]"
+              className="obs-kbd-hint pointer-events-none absolute right-2.5 top-1/2 hidden -translate-y-1/2 items-center justify-center rounded border border-[#e8cfa0]/20 bg-[#e8cfa0]/8 px-1.5 py-0.5 font-mono-tabular text-[0.6875rem] leading-none text-[#d7cbb8] md:inline-flex"
             >
               /
             </kbd>
           </div>
 
-          <div className="mb-2 font-mono-tabular text-[0.65625rem] tracking-[0.14em] uppercase text-[#a89e8c]">
+          <div className="mb-2 shrink-0 font-mono-tabular text-[0.65625rem] tracking-[0.14em] uppercase text-[#a89e8c]">
             {allChaptersLabel}
           </div>
 
@@ -760,7 +760,7 @@ export function SagaMapOverlay() {
                     {focusedAct.index} — <span className="md:hidden">{focusedAct.shortNav[locale]}</span>
                     <span className="hidden md:inline">{focusedAct.title[locale]}</span>
                   </div>
-                  <p className="truncate md:whitespace-normal text-[0.8125rem] leading-relaxed text-[#d7cfc0]">
+                  <p className="line-clamp-2 text-[0.8125rem] leading-relaxed text-[#d7cfc0] md:line-clamp-none">
                     {focusedAct.l1.hook[locale]}
                   </p>
                   {SCENE_CONTRACTS[focusedAct.id]?.storyBeats.length ? (

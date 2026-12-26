@@ -1,7 +1,7 @@
 {
   "name": "ephemeris-observatory",
   "private": true,
-  "version": "36.77.0",
+  "version": "36.78.0",
   "license": "AGPL-3.0-or-later",
   "author": "Maksim Maksimovich Kolpakov <mkolpakov2002@yandex.ru>",
   "contributors": [
@@ -51,6 +51,7 @@
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "three": "0.188.0",
+    "valibot": "^1.6.0",
     "zustand": "^5.1.1"
   },
   "devDependencies": {

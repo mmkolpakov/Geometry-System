@@ -68,6 +68,49 @@ export function buildHistoricalOrbitalMesh(
         part("graphite", new THREE.SphereGeometry(0.055, 10, 8).translate(0.35, -0.33, 0).rotateY(angle));
       }
       break;
+    case "sputnik-2":
+      // Conical PS-2 nosecone, pressurized Laika cabin, and attached Blok-A upper stage.
+      drum("silver", 1.05, 0.95, 0.08, 0.36);
+      oval("white", 0, 0.38, 0, 0.34, 0.34, 0.34);
+      drum("silver", -0.22, 0.62, 0.36, 0.44);
+      drum("graphite", -0.78, 0.52, 0.44, 0.48);
+      drum("silver", -1.18, 0.28, 0.46, 0.34);
+      for (let i = 0; i < 4; i++) {
+        const angle = i * quarter;
+        part("graphite", new THREE.CylinderGeometry(0.06, 0.11, 0.26, 12).translate(0.24, -1.42, 0).rotateY(angle));
+        part("silver", new THREE.CylinderGeometry(0.014, 0.008, 1.4, 8).translate(0, -0.7, 0).rotateZ(0.45).translate(0.32, 0.62, 0).rotateY(angle));
+      }
+      break;
+    case "explorer":
+      // Slender pencil-shaped Explorer 1 / Sergeant upper stage with 4 turnstile whips.
+      drum("silver", 1.32, 0.54, 0.04, 0.18);
+      drum("white", 0.72, 0.66, 0.18);
+      drum("graphite", 0.18, 0.42, 0.182);
+      drum("white", -0.28, 0.5, 0.18);
+      drum("silver", -0.92, 0.78, 0.17, 0.15);
+      drum("graphite", -1.4, 0.18, 0.09, 0.14);
+      for (let i = 0; i < 4; i++) {
+        const angle = i * quarter;
+        part("silver", new THREE.CylinderGeometry(0.012, 0.008, 0.95, 8).rotateZ(quarter).translate(0.55, 0.25, 0).rotateY(angle));
+      }
+      break;
+    case "vanguard":
+      // Vanguard 1 polished sphere with 6 orthogonal dipole antennas and 6 solar-cell windows.
+      oval("silver", 0, 0, 0, 0.44, 0.44, 0.44);
+      drum("graphite", 0, 0.02, 0.444);
+      for (const axis of [0, 1, 2]) {
+        const rod = new THREE.CylinderGeometry(0.016, 0.016, 2.6, 8);
+        if (axis === 0) rod.rotateZ(quarter);
+        else if (axis === 2) rod.rotateX(quarter);
+        part("silver", rod);
+      }
+      for (let i = 0; i < 4; i++) {
+        const angle = i * quarter + Math.PI / 4;
+        part("cells", new THREE.BoxGeometry(0.14, 0.14, 0.04).translate(0, 0, 0.43).rotateY(angle));
+      }
+      part("cells", new THREE.BoxGeometry(0.14, 0.04, 0.14), 0, 0.43, 0);
+      part("cells", new THREE.BoxGeometry(0.14, 0.04, 0.14), 0, -0.43, 0);
+      break;
     case "vostok":
       oval("green", 0, 0.68, 0, 0.78, 0.78, 0.78);
       oval("silver", 0, 0.77, 0.75, 0.24, 0.24, 0.055);
@@ -78,6 +121,34 @@ export function buildHistoricalOrbitalMesh(
       drum("graphite", -1.55, 0.36, 0.15, 0.33);
       for (let i = 0; i < 8; i++) {
         part("white", new THREE.SphereGeometry(0.15, 12, 8).translate(0.57, -0.04, 0).rotateY(i * Math.PI / 4));
+      }
+      break;
+    case "mercury":
+      // Mercury Friendship 7 corrugated titanium cone, recovery tower neck, and retro-pack.
+      drum("graphite", 0.05, 1.12, 0.28, 0.74);
+      drum("silver", 0.78, 0.36, 0.24, 0.28);
+      drum("white", 1.06, 0.22, 0.16, 0.22);
+      oval("graphite", 0, -0.54, 0, 0.74, 0.16, 0.74);
+      drum("foil", -0.72, 0.22, 0.34, 0.38);
+      part("silver", new THREE.BoxGeometry(0.18, 0.22, 0.08), 0, 0.22, 0.53);
+      for (let i = 0; i < 3; i++) {
+        const angle = (i * 2 * Math.PI) / 3;
+        part("silver", new THREE.CylinderGeometry(0.05, 0.08, 0.24, 10).translate(0.18, -0.84, 0).rotateY(angle));
+      }
+      break;
+    case "skylab":
+      // Skylab S-IVB workshop with gold thermal parasol, surviving single workshop wing, and 4-wing ATM windmill.
+      drum("white", -0.55, 1.85, 0.56);
+      drum("foil", -0.45, 0.95, 0.58);
+      drum("silver", 0.58, 0.45, 0.32, 0.52);
+      drum("white", 1.08, 0.62, 0.28);
+      drum("graphite", 1.48, 0.18, 0.2);
+      // Single surviving starboard workshop solar wing
+      wing(-0.52, 1.95, 0.68, 0);
+      // Apollo Telescope Mount canister + 4-wing cruciform solar windmill
+      drum("graphite", 0.95, 0.44, 0.34);
+      for (let i = 0; i < 4; i++) {
+        wing(0.98, 1.55, 0.4, i * quarter + Math.PI / 4, 0.46);
       }
       break;
     case "salyut":

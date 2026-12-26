@@ -1,6 +1,9 @@
 import * as THREE from "three";
 import { describe, expect, it, vi } from "vitest";
 import { getActCameraPreset, SCENE_PROFILES_V1 } from "../data/sceneProfiles";
+import { SOLAR_SYSTEM_PRESET } from "../data/starSystems";
+import { systemSnapshot } from "../domain/systems";
+import { solarScalePoint } from "./scenes/solar/solarConfig";
 import { getSolarPortraitFraming } from "./scenes/SolarSystemScene";
 import { applyDrawerViewOffset, computeDrawerViewOffsetX } from "./ObservatoryEngine";
 import { computeDrawerLabelExclusion } from "../ui/labelOverlay";
@@ -18,15 +21,26 @@ import type { EngineContext } from "./types";
 describe("cinematography and framing", () => {
   it("keeps the Act 01 camera in the low-oblique orbital hero range", () => {
     const cam = getActCameraPreset("red-coast"); const env = SCENE_PROFILES_V1.acts["red-coast"].environment;
+    const earthR = SOLAR_SYSTEM_PRESET.planets.find((p) => p.id === "earth")!.visual.overviewRadius;
     const dx = cam.pos[0] - cam.target[0], dy = cam.pos[1] - cam.target[1], dz = cam.pos[2] - cam.target[2];
     const elev = Math.atan2(dy, Math.hypot(dx, dz)) * 180 / Math.PI;
     expect(elev).toBeGreaterThanOrEqual(6); expect(elev).toBeLessThanOrEqual(24); expect(Math.abs(cam.pos[0])).toBeGreaterThanOrEqual(1.2); expect(cam.target[1]).toBeLessThan(0); expect(env.bloomStrength ?? 0).toBeGreaterThanOrEqual(0.2); expect(env.showMilkyWay).toBe(true);
-    expect(cam.pos[1]).toBeGreaterThanOrEqual(0.30); expect(cam.fov).toBeLessThanOrEqual(40); expect(elev).toBeGreaterThanOrEqual(16); expect(elev).toBeLessThanOrEqual(24);
+    expect(cam.pos[1]).toBeGreaterThanOrEqual(earthR * 2.0); expect(cam.fov).toBeLessThanOrEqual(40); expect(elev).toBeGreaterThanOrEqual(16); expect(elev).toBeLessThanOrEqual(24);
   });
   it("keeps Earth at the intended close quarter-phase hero distance", () => {
-    const cam = getActCameraPreset("red-coast"); const ex = 0.614, ey = 0, ez = -4.168; const sunLen = Math.hypot(ex, ey, ez); const sx = -ex / sunLen, sy = -ey / sunLen, sz = -ez / sunLen; const cx = cam.pos[0] - ex, cy = cam.pos[1] - ey, cz = cam.pos[2] - ez; const camLen = Math.hypot(cx, cy, cz); const dot = (sx * cx + sy * cy + sz * cz) / camLen; const sunlit = (1 + dot) * 50;
-    expect(sunlit).toBeGreaterThanOrEqual(55); expect(sunlit).toBeLessThanOrEqual(75); expect(camLen).toBeGreaterThan(0.65); expect(camLen).toBeLessThan(1.25);
-    const dEarth = Math.hypot(cam.pos[0] - ex, cam.pos[1], cam.pos[2] - ez); expect(dEarth).toBeGreaterThan(0.5); expect(dEarth).toBeLessThan(1.4);
+    const cam = getActCameraPreset("red-coast");
+    const earthR = SOLAR_SYSTEM_PRESET.planets.find((p) => p.id === "earth")!.visual.overviewRadius;
+    const snap = systemSnapshot("solar", SOLAR_ERA_DEFAULT_YEARS["real-2026"]);
+    const earthBody = snap.bodies.find((b) => b.id === "earth")!;
+    const earthPos = solarScalePoint(earthBody.position.x, earthBody.position.y, earthBody.position.z, false, new THREE.Vector3());
+    const ex = earthPos.x, ey = earthPos.y, ez = earthPos.z;
+    const sunLen = Math.hypot(ex, ey, ez); const sx = -ex / sunLen, sy = -ey / sunLen, sz = -ez / sunLen;
+    const cx = cam.pos[0] - ex, cy = cam.pos[1] - ey, cz = cam.pos[2] - ez; const camLen = Math.hypot(cx, cy, cz);
+    const dot = (sx * cx + sy * cy + sz * cz) / camLen; const sunlit = (1 + dot) * 50;
+    expect(sunlit).toBeGreaterThanOrEqual(55); expect(sunlit).toBeLessThanOrEqual(75);
+    expect(camLen).toBeGreaterThan(earthR * 5.2); expect(camLen).toBeLessThan(earthR * 10.0);
+    const dEarth = Math.hypot(cam.pos[0] - ex, cam.pos[1] - ey, cam.pos[2] - ez);
+    expect(dEarth).toBeGreaterThan(earthR * 4.5); expect(dEarth).toBeLessThan(earthR * 11.0);
   });
   it("keeps atlas stars and scale rings bounded and ordered", () => { expect(SAGA_ATLAS_STARS.length).toBeGreaterThanOrEqual(20); for (const s of SAGA_ATLAS_STARS) { expect(s.x).toBeGreaterThan(0); expect(s.x).toBeLessThan(560); expect(s.y).toBeGreaterThan(0); expect(s.y).toBeLessThan(340); expect(s.o).toBeGreaterThan(0); expect(s.o).toBeLessThanOrEqual(1); } for (let i = 1; i < SAGA_SCALE_RINGS.length; i++) { expect(SAGA_SCALE_RINGS[i].r).toBeGreaterThan(SAGA_SCALE_RINGS[i - 1].r); expect(SAGA_SCALE_RINGS[i].label.trim().length).toBeGreaterThan(1); } });
   it("re-centers the optical origin for open drawers and preserves portrait bounds", () => {
@@ -171,13 +185,15 @@ describe("v36.28 Mobile Dual-Body Earth-Moon Framing & Deep-Space Gaia Cinema Sk
     const dist = captured!.distance;
     expect(dist).toBeGreaterThanOrEqual(baseDist * 1.45);
     expect(dist).toBeLessThan(baseDist * 2.0);
-    // Verify pinhole horizontal projection of Earth (visual radius ~0.125) at 360x780 fits with margin (< 155px half-width)
+    // Verify pinhole horizontal projection of Earth (derived from SOLAR_SYSTEM_PRESET) at 360x780 fits with margin (< 155px half-width)
+    const earthR = SOLAR_SYSTEM_PRESET.planets.find((p) => p.id === "earth")!.visual.overviewRadius;
     const halfFovRad = ((scene.camera.fov ?? 38) * 0.5 * Math.PI) / 180;
     const halfWorldWidth = dist * Math.tan(halfFovRad) * (360 / 780);
-    const earthHalfWidthPx = (0.125 / halfWorldWidth) * 180;
+    const earthHalfWidthPx = (earthR / halfWorldWidth) * 180;
     expect(earthHalfWidthPx).toBeLessThan(155);
+    expect(earthHalfWidthPx).toBeGreaterThan(45);
     expect(captured!.target.y).toBeLessThan(scene.camera.target[1]);
-    // Verify camera-right dual-body lateral shift (+0.085 along forward x up) so Moon also stays inside 360px
+    // Verify camera-right dual-body lateral shift (scaled with Earth radius) so Moon also stays inside 360px
     const earthPos = captured!.earthPos;
     const viewFwdX = -captured!.offset.x / captured!.distance;
     const viewFwdZ = -captured!.offset.z / captured!.distance;
@@ -186,7 +202,7 @@ describe("v36.28 Mobile Dual-Body Earth-Moon Framing & Deep-Space Gaia Cinema Sk
     const rightZ = horizLen > 1e-4 ? viewFwdX / horizLen : 0;
     const dx = captured!.target.x - earthPos.x;
     const dz = captured!.target.z - earthPos.z;
-    expect(dx * rightX + dz * rightZ).toBeCloseTo(0.085, 4);
+    expect(dx * rightX + dz * rightZ).toBeCloseTo(0.085 * (earthR / 0.125), 4);
     expect(captured!.target.y).toBeLessThan(-0.05);
     expect(earthHalfWidthPx).toBeLessThan(155);
   });

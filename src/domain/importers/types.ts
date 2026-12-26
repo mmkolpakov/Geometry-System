@@ -211,13 +211,3 @@ export function cleanText(value: unknown, maxLen: number, fallback = ""): string
   if (typeof value !== "string") return fallback;
   return value.replace(/[\u0000-\u001f\u007f]/g, " ").trim().slice(0, maxLen);
 }
-
-export function finiteInRange(
-  value: unknown,
-  min: number,
-  max: number,
-): number | null {
-  const n = typeof value === "number" ? value : typeof value === "string" && value.trim() !== "" ? Number(value) : Number.NaN;
-  if (!Number.isFinite(n) || n < min || n > max) return null;
-  return n;
-}

@@ -3,12 +3,12 @@
   "acts": {
     "red-coast": {
       "camera": {
-        "pos": [1.22, 0.31, -3.72],
-        "target": [0.48, -0.05, -4.16],
+        "pos": [1.201, 0.163, -5.594],
+        "target": [0.763, -0.028, -5.821],
         "fov": 38,
         "near": 0.02,
         "far": 1800,
-        "minDistance": 0.05,
+        "minDistance": 0.035,
         "maxDistance": 260
       },
       "environment": {

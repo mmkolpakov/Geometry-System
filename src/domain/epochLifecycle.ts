@@ -1,10 +1,44 @@
 import registry from "../data/epoch-lifecycle.v1.json";
+import { SOLAR_SYSTEM_PRESET } from "../data/starSystems";
 import { ASTRO } from "./constants";
 import type { SolarEra } from "../state/observatoryStore";
 
 type EpochKind = "station" | "shuttle" | "satellite" | "constellation" | "probe" | "megastructure" | "fleet";
 type EpochAccuracy = "real" | "projected" | "novel-canon";
-export type HistoricalModelKind = "sputnik" | "vostok" | "salyut" | "mir" | "buran" | "shuttle" | "hubble" | "molniya" | "apollo" | "gateway" | "lunar-city" | "space-city";
+type LocalizedText = { ru: string; en: string; "zh-CN": string };
+interface EpochSiteMetadata {
+  name: LocalizedText;
+  latDeg: number;
+  lonDeg: number;
+}
+interface EpochProvenance {
+  catalog: string;
+  cosparId: string;
+  noradId?: number;
+  launchIso: string;
+  endIso?: string | null;
+  durationLabel: LocalizedText;
+  launchSite: EpochSiteMetadata;
+  endSite?: EpochSiteMetadata;
+}
+export type HistoricalModelKind =
+  | "sputnik"
+  | "sputnik-2"
+  | "explorer"
+  | "vanguard"
+  | "vostok"
+  | "mercury"
+  | "salyut"
+  | "skylab"
+  | "mir"
+  | "buran"
+  | "shuttle"
+  | "hubble"
+  | "molniya"
+  | "apollo"
+  | "gateway"
+  | "lunar-city"
+  | "space-city";
 export interface EpochLifecycleEntry {
   id: string; kind: EpochKind; accuracy: EpochAccuracy; startYear: number; endYear: number | null;
   displayWindowYears?: [number, number]; eras: SolarEra[];
@@ -13,19 +47,24 @@ export interface EpochLifecycleEntry {
     meanMotionRevPerDay: number; eccentricity: number; argPericenterDeg: number;
     modelKind: HistoricalModelKind; center?: "moon" | "earth-moon";
   };
-  name: { ru: string; en: string; "zh-CN": string };
-  lifecycleNote: { ru: string; en: string; "zh-CN": string };
+  provenance?: EpochProvenance;
+  name: LocalizedText;
+  lifecycleNote: LocalizedText;
 }
+const EARTH_OVERVIEW_RADIUS =
+  SOLAR_SYSTEM_PRESET.planets.find((p) => p.id === "earth")?.visual.overviewRadius ?? 0.068;
+
 /** Compress real Earth-orbit altitudes while preserving ordering and perigee clearance. */
 export function computeHistoricalOrbitVisRadius(
   perigeeKm: number,
   apogeeKm: number,
   eccentricity: number,
 ): number {
+  const earthR = EARTH_OVERVIEW_RADIUS;
   const meanAltitudeKm = Math.max(0, (perigeeKm + apogeeKm) * 0.5);
-  const compressedAltitude = 0.08 * Math.log1p(meanAltitudeKm / 200);
-  const semiMajorClearance = 0.165 / Math.max(0.02, 1 - eccentricity);
-  return Math.max(0.125 + compressedAltitude, semiMajorClearance);
+  const compressedAltitude = 0.044 * Math.log1p(meanAltitudeKm / 200);
+  const semiMajorClearance = (earthR * 1.32) / Math.max(0.02, 1 - eccentricity);
+  return Math.max(earthR + compressedAltitude, semiMajorClearance);
 }
 const entries = registry.entries as EpochLifecycleEntry[];
 const byId = new Map(entries.map((entry) => [entry.id, entry]));
@@ -51,9 +90,22 @@ export function isEpochObjectActive(id: string, calendarYear: number, era: Solar
   return calendarYear >= start && calendarYear <= end;
 }
 export function getHistoricalOrbitalEntries(): readonly EpochLifecycleEntry[] { return historical; }
-export function formatEpochYears(entry: EpochLifecycleEntry): string {
+function formatLaunchDate(iso: string, locale?: "ru" | "en" | "zh-CN"): string {
+  const datePart = iso.slice(0, 10);
+  if (!locale || locale === "en" || locale === "zh-CN") return datePart;
+  const [y, m, d] = datePart.split("-");
+  return d && m && y ? `${d}.${m}.${y}` : datePart;
+}
+export function formatEpochYears(
+  entry: EpochLifecycleEntry,
+  locale?: "ru" | "en" | "zh-CN",
+): string {
   const start = Math.floor(entry.startYear);
   if (entry.endYear === null) return `${start}–`;
+  if (entry.provenance && entry.endYear - entry.startYear < 0.05) {
+    const dateStr = formatLaunchDate(entry.provenance.launchIso, locale);
+    return locale ? `${dateStr} · ${entry.provenance.durationLabel[locale]}` : dateStr;
+  }
   const end = Math.floor(entry.endYear);
   return start === end ? `${start}` : `${start}–${entry.id === "iss" ? "~" : ""}${end}`;
 }

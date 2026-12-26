@@ -2,7 +2,9 @@ import * as THREE from "three";
 import { describe, expect, it } from "vitest";
 import orbitalCatalog from "../../public/data/orbitals.json?raw";
 import spacecraftCatalog from "../../public/data/spacecraft.json?raw";
+import { UI_STRINGS } from "../content/uiStrings";
 import registry from "../data/epoch-lifecycle.v1.json";
+import { SOLAR_SYSTEM_PRESET } from "../data/starSystems";
 import { buildHistoricalOrbitalMesh } from "../engine/historicalOrbitals";
 import { makeTestContext } from "../engine/sceneTestContext";
 import { SolarSatellitesController, starlinkSampleCount } from "../engine/scenes/solar/SolarSatellitesController";
@@ -10,6 +12,7 @@ import { useObservatoryStore, type ObservatoryState, type SolarEra } from "../st
 import { resolveEraFallbackBody } from "../ui/acts/RedCoastControls";
 import {
   computeHistoricalOrbitVisRadius,
+  formatEpochYears,
   getEpochEntry, getEarthCityLightsGainForYear, getHistoricalOrbitalEntries, getSolarTimelineMilestones,
   isEpochObjectActive, solarYearsToCalendarYear, solarYearsToJulianDate,
 } from "./epochLifecycle";
@@ -22,12 +25,12 @@ const modern = [...probes, "hubble", "glonass", "starlink", "tiangong", "arktika
   "parker", "jwst", "tesla-roadster", "europa-clipper"];
 const epochs: [number, SolarEra, string[]][] = [
   [1957.8, "real-2026", ["sputnik-1"]],
-  [1961.3, "real-2026", ["vostok-1"]],
-  [1971.5, "real-2026", ["apollo-11", "salyut-1", "molniya-1"]],
-  [1988.87, "real-2026", [...voyagers, "glonass", "mir", "buran", "space-shuttle", "salyut-6-7"]],
-  [2001.2, "real-2026", [...voyagers, "glonass", "mir", "iss", "space-shuttle", "hubble"]],
-  [2026.95, "real-2026", [...modern, "iss", "artemis-lunar"]],
-  [2035, "real-2026", [...modern, "artemis-lunar"]],
+  [1961.3, "real-2026", ["vostok-1", "explorer-1", "vanguard-1"]],
+  [1971.5, "real-2026", ["vanguard-1", "salyut-1", "molniya-1"]],
+  [1988.87, "real-2026", [...voyagers, "vanguard-1", "glonass", "mir", "buran", "space-shuttle", "salyut-6-7"]],
+  [2001.2, "real-2026", [...voyagers, "vanguard-1", "glonass", "mir", "iss", "space-shuttle", "hubble"]],
+  [2026.95, "real-2026", [...modern, "vanguard-1", "iss", "artemis-lunar"]],
+  [2035, "real-2026", [...modern, "vanguard-1", "artemis-lunar"]],
   [2208.5, "crisis-deterrence", [...probes, "doomsday-fleet", "space-elevator", "gw-earth",
     "staircase-probe", "gravity-bluespace", "lunar-city", "earth-space-cities"]],
   [2368.5, "bunker-era", [...probes, "bunker-jupiter", "bunker-saturn", "bunker-uranus",
@@ -147,11 +150,12 @@ describe("epoch lifecycle", () => {
 describe("historical spacecraft geometry", () => {
   const entries = getHistoricalOrbitalEntries();
   it("uses grounded orbital elements, separated planes, safe compressed radii, and localized notes", () => {
+    const earthR = SOLAR_SYSTEM_PRESET.planets.find((p) => p.id === "earth")?.visual.overviewRadius ?? 0.068;
     const raans = new Set<number>();
     for (const entry of entries) {
       const orbit = entry.historicalOrbital!;
       expect(orbit.perigeeKm).toBeGreaterThan(0);
-      expect(orbit.apogeeKm).toBeGreaterThan(orbit.perigeeKm);
+      expect(orbit.apogeeKm).toBeGreaterThanOrEqual(orbit.perigeeKm);
       expect(orbit.argPericenterDeg).toBeGreaterThanOrEqual(0);
       expect(orbit.raanDeg).toBeGreaterThanOrEqual(0);
       raans.add(orbit.raanDeg);
@@ -160,7 +164,7 @@ describe("historical spacecraft geometry", () => {
         orbit.apogeeKm,
         orbit.eccentricity,
       );
-      expect(radius * (1 - orbit.eccentricity)).toBeGreaterThanOrEqual(0.16);
+      expect(radius * (1 - orbit.eccentricity)).toBeGreaterThanOrEqual(earthR * 1.32 - 1e-9);
       expect(entry.lifecycleNote.en).not.toMatch(/[\u0400-\u04ff]/);
       expect(entry.lifecycleNote["zh-CN"]).not.toMatch(/[\u0400-\u04ff]/);
     }
@@ -180,9 +184,11 @@ describe("historical spacecraft geometry", () => {
     expect(geometrySignature(buran)).not.toEqual(geometrySignature(shuttle));
   });
 
-  it("covers all registered model kinds including both Salyut entries", () => {
+  it("covers all registered model kinds including Soviet, US, and lunar milestones", () => {
     expect(entries.map(e => e.historicalOrbital!.modelKind).sort()).toEqual([
-      "apollo", "buran", "gateway", "hubble", "lunar-city", "mir", "molniya", "salyut", "salyut", "shuttle", "space-city", "sputnik", "vostok",
+      "apollo", "apollo", "buran", "explorer", "gateway", "hubble", "lunar-city", "mercury",
+      "mir", "molniya", "salyut", "salyut", "shuttle", "skylab", "space-city", "sputnik",
+      "sputnik-2", "vanguard", "vostok", "vostok",
     ]);
   });
 
@@ -245,7 +251,7 @@ it("updates targets and rings across paused scrubs and advances only during play
   const rings = () => earthGroup.children.filter(o => o instanceof THREE.Line && o.visible).map(o => o.name).sort();
   const visible = (map: Map<string, THREE.Group>) => [...map].filter(([, o]) => o.visible).map(([id]) => id).sort();
   frame("2026");
-  expect(rings()).toEqual(["arktika-m1", "hubble", "iss", "tiangong"]);
+  expect(rings()).toEqual(["arktika-m1", "hubble", "iss", "tiangong", "vanguard-1"]);
   expect(controller.historicalMeshes.get("artemis-lunar")?.visible).toBe(true);
   expect(controller.historicalMeshes.get("artemis-lunar")?.parent).not.toBe(controller.earthRealOrbitGroup);
   expect(controller.historicalMeshes.get("apollo-11")?.visible).toBe(false);
@@ -258,15 +264,15 @@ it("updates targets and rings across paused scrubs and advances only during play
     expect(candidates.includes(mesh)).toBe(true);
   }
   frame("1971");
-  expect(rings()).toEqual(["molniya-1", "salyut-1"]);
-  expect(visible(controller.historicalMeshes)).toEqual(["apollo-11", ...rings()]);
+  expect(rings()).toEqual(["molniya-1", "salyut-1", "vanguard-1"]);
+  expect(visible(controller.historicalMeshes)).toEqual(rings());
   expect(visible(controller.stationMeshes)).toEqual([]);
   expect(visible(controller.spacecraftMarkers)).toEqual([]);
   expect(visible(controller.deepSpaceMarkers)).toEqual([]);
   expect(controller.getParkerGroup()?.visible).toBe(false);
   expect(earthGroup.children.some(o => o instanceof THREE.InstancedMesh && o.visible)).toBe(false);
   frame("1988");
-  expect(rings()).toEqual(["buran", "mir", "salyut-6-7", "space-shuttle"]);
+  expect(rings()).toEqual(["buran", "mir", "salyut-6-7", "space-shuttle", "vanguard-1"]);
   expect(visible(controller.spacecraftMarkers)).toEqual(voyagers);
   const mir = controller.historicalMeshes.get("mir")!;
   expect(mir.position.distanceTo(controller.historicalMeshes.get("buran")!.position)).toBeGreaterThan(0.038);
@@ -281,9 +287,9 @@ it("updates targets and rings across paused scrubs and advances only during play
   expect(mir.position.distanceTo(paused)).toBeGreaterThan(0);
   expect(rings()).toContain("mir");
   frame("2001");
-  expect(rings()).toEqual(["hubble", "iss", "mir", "space-shuttle"]);
+  expect(rings()).toEqual(["hubble", "iss", "mir", "space-shuttle", "vanguard-1"]);
   frame("2035");
-  expect(rings()).toEqual(["arktika-m1", "tiangong"]);
+  expect(rings()).toEqual(["arktika-m1", "tiangong", "vanguard-1"]);
   frame("2208");
   expect(rings()).toEqual([]);
   expect(controller.historicalMeshes.get("lunar-city")?.visible).toBe(true);
@@ -296,12 +302,127 @@ it("updates targets and rings across paused scrubs and advances only during play
   expect(visible(controller.spacecraftMarkers)).toEqual([]);
 });
 
-  it("preserves Molniya's apsides and visible perigee clearance", () => {
+  it("preserves Molniya's GCAT apsides, Kepler mean motion, and visible perigee clearance", () => {
+    const earthR = SOLAR_SYSTEM_PRESET.planets.find((p) => p.id === "earth")?.visual.overviewRadius ?? 0.068;
     const { perigeeKm, apogeeKm, eccentricity, meanMotionRevPerDay } = getEpochEntry("molniya-1")!.historicalOrbital!;
-    const e = (apogeeKm - perigeeKm) / (apogeeKm + perigeeKm + 2 * 6371);
-    expect(Math.abs(eccentricity - e)).toBeLessThan(0.005);
-    expect(meanMotionRevPerDay).toBe(2.03);
-    expect(computeHistoricalOrbitVisRadius(perigeeKm, apogeeKm, eccentricity) * (1 - eccentricity)).toBeGreaterThanOrEqual(0.165);
+    const a = 6371.0084 + (perigeeKm + apogeeKm) * 0.5;
+    const e = (apogeeKm - perigeeKm) / (2 * a);
+    const n = 86400 / (2 * Math.PI * Math.sqrt((a ** 3) / 398600.4418));
+    expect(Math.abs(eccentricity - e)).toBeLessThan(1e-4);
+    expect(Math.abs(meanMotionRevPerDay - n)).toBeLessThan(1e-3);
+    expect(computeHistoricalOrbitVisRadius(perigeeKm, apogeeKm, eccentricity) * (1 - eccentricity)).toBeGreaterThanOrEqual(earthR * 1.32 - 1e-9);
+  });
+
+  describe("GCAT + CelesTrak historical spaceflight provenance and honest windows", () => {
+    it("grounds Gagarin's Vostok 1 to 108 min on 1961-04-12 with no fake 1-year window", () => {
+      const vostok = getEpochEntry("vostok-1")!;
+      expect(vostok.provenance).toBeDefined();
+      expect(vostok.provenance!.cosparId).toBe("1961 MU 1");
+      expect(vostok.provenance!.noradId).toBe(103);
+      expect(vostok.provenance!.durationLabel.ru).toContain("108 мин");
+      expect(vostok.provenance!.launchSite.latDeg).toBeCloseTo(46.0, 1);
+      expect(vostok.provenance!.endSite?.latDeg).toBeCloseTo(51.0, 1);
+      expect(vostok.provenance!.endSite?.lonDeg).toBeCloseTo(44.75, 2);
+      expect(vostok.historicalOrbital!.perigeeKm).toBe(168);
+      expect(vostok.historicalOrbital!.apogeeKm).toBe(314);
+      expect(vostok.historicalOrbital!.inclinationDeg).toBeCloseTo(64.95, 2);
+      expect(vostok.endYear! - vostok.startYear).toBeLessThan(0.001);
+      expect(isEpochObjectActive("vostok-1", 1961.28, "real-2026")).toBe(true);
+      expect(isEpochObjectActive("vostok-1", 1961.0, "real-2026")).toBe(false);
+      expect(isEpochObjectActive("vostok-1", 1961.6, "real-2026")).toBe(false);
+      expect(isEpochObjectActive("vostok-1", 1962.0, "real-2026")).toBe(false);
+      expect(formatEpochYears(vostok, "ru")).toContain("12.04.1961");
+      expect(formatEpochYears(vostok, "ru")).toContain("108 мин");
+    });
+
+    it("grounds Laika, Belka & Strelka, Explorer 1, Vanguard 1, Friendship 7, Apollo 8, Skylab, and Buran", () => {
+      const sputnik2 = getEpochEntry("sputnik-2")!;
+      expect(sputnik2.provenance!.cosparId).toBe("1957 BET 1");
+      expect(sputnik2.provenance!.noradId).toBe(3);
+      expect(sputnik2.displayWindowYears).toBeUndefined();
+      expect(sputnik2.historicalOrbital).toMatchObject({ perigeeKm: 211, apogeeKm: 1659, inclinationDeg: 65.33 });
+      expect(isEpochObjectActive("sputnik-2", 1957.95, "real-2026")).toBe(true);
+      expect(isEpochObjectActive("sputnik-2", 1958.4, "real-2026")).toBe(false);
+
+      const belka = getEpochEntry("korabl-sputnik-2")!;
+      expect(belka.provenance!.cosparId).toBe("1960 LAM 1");
+      expect(belka.provenance!.noradId).toBe(55);
+      expect(belka.provenance!.durationLabel.ru).toContain("23 ч 18 мин");
+      expect(belka.historicalOrbital).toMatchObject({ perigeeKm: 307, apogeeKm: 307, inclinationDeg: 64.9 });
+      expect(isEpochObjectActive("korabl-sputnik-2", 1960.633, "real-2026")).toBe(true);
+      expect(isEpochObjectActive("korabl-sputnik-2", 1960.2, "real-2026")).toBe(false);
+      expect(isEpochObjectActive("korabl-sputnik-2", 1960.9, "real-2026")).toBe(false);
+
+      const explorer1 = getEpochEntry("explorer-1")!;
+      expect(explorer1.provenance!.cosparId).toBe("1958 ALP");
+      expect(explorer1.provenance!.noradId).toBe(4);
+      expect(explorer1.displayWindowYears).toBeUndefined();
+      expect(explorer1.historicalOrbital).toMatchObject({ perigeeKm: 359, apogeeKm: 2542, inclinationDeg: 33.18 });
+      expect(isEpochObjectActive("explorer-1", 1965.0, "real-2026")).toBe(true);
+      expect(isEpochObjectActive("explorer-1", 1970.5, "real-2026")).toBe(false);
+
+      const vanguard1 = getEpochEntry("vanguard-1")!;
+      expect(vanguard1.provenance!.cosparId).toBe("1958 BET 2");
+      expect(vanguard1.provenance!.noradId).toBe(5);
+      expect(vanguard1.endYear).toBeNull();
+      expect(vanguard1.displayWindowYears).toBeUndefined();
+      expect(vanguard1.historicalOrbital).toMatchObject({ perigeeKm: 657, apogeeKm: 3935, inclinationDeg: 34.25 });
+      expect(isEpochObjectActive("vanguard-1", 1958.3, "real-2026")).toBe(true);
+      expect(isEpochObjectActive("vanguard-1", 2026.95, "real-2026")).toBe(true);
+
+      const glenn = getEpochEntry("mercury-ma6")!;
+      expect(glenn.provenance!.cosparId).toBe("1962 GAM 1");
+      expect(glenn.provenance!.noradId).toBe(240);
+      expect(glenn.provenance!.durationLabel.ru).toContain("4 ч 55 мин");
+      expect(glenn.historicalOrbital).toMatchObject({ perigeeKm: 149, apogeeKm: 249, inclinationDeg: 32.54 });
+      expect(isEpochObjectActive("mercury-ma6", 1962.139, "real-2026")).toBe(true);
+      expect(isEpochObjectActive("mercury-ma6", 1962.5, "real-2026")).toBe(false);
+
+      const apollo8 = getEpochEntry("apollo-8")!;
+      expect(apollo8.provenance!.cosparId).toBe("1968-118A");
+      expect(apollo8.provenance!.noradId).toBe(3626);
+      expect(apollo8.provenance!.durationLabel.ru).toContain("6 сут 3 ч");
+      expect(apollo8.historicalOrbital!.center).toBe("moon");
+      expect(isEpochObjectActive("apollo-8", 1968.98, "real-2026")).toBe(true);
+      expect(isEpochObjectActive("apollo-8", 1968.5, "real-2026")).toBe(false);
+
+      const skylab = getEpochEntry("skylab")!;
+      expect(skylab.provenance!.cosparId).toBe("1973-027A");
+      expect(skylab.provenance!.noradId).toBe(6633);
+      expect(skylab.displayWindowYears).toBeUndefined();
+      expect(skylab.historicalOrbital).toMatchObject({ perigeeKm: 421, apogeeKm: 444, inclinationDeg: 50.04 });
+      expect(isEpochObjectActive("skylab", 1975.0, "real-2026")).toBe(true);
+      expect(isEpochObjectActive("skylab", 1980.0, "real-2026")).toBe(false);
+
+      const buran = getEpochEntry("buran")!;
+      expect(buran.provenance!.cosparId).toBe("1988-100A");
+      expect(buran.provenance!.noradId).toBe(19637);
+      expect(buran.provenance!.durationLabel.ru).toContain("205 мин");
+      expect(buran.historicalOrbital).toMatchObject({ perigeeKm: 247, apogeeKm: 255, inclinationDeg: 51.62 });
+      expect(isEpochObjectActive("buran", 1988.872, "real-2026")).toBe(true);
+      expect(isEpochObjectActive("buran", 1988.5, "real-2026")).toBe(false);
+      expect(isEpochObjectActive("buran", 1989.2, "real-2026")).toBe(false);
+    });
+
+    it("forbids fake multi-month displayWindowYears and enforces monotonic orbit compression", () => {
+      const earthR = SOLAR_SYSTEM_PRESET.planets.find((p) => p.id === "earth")?.visual.overviewRadius ?? 0.068;
+      for (const entry of registry.entries) {
+        const dw = (entry as { displayWindowYears?: [number, number] }).displayWindowYears;
+        if (dw) {
+          expect(dw[1] - dw[0]).toBeLessThanOrEqual(0.15);
+        }
+      }
+      const altitudes = [200, 350, 600, 1500, 5000, 20000];
+      const radii = altitudes.map((h) => computeHistoricalOrbitVisRadius(h, h, 0));
+      for (let i = 1; i < radii.length; i++) {
+        expect(radii[i]).toBeGreaterThanOrEqual(radii[i - 1]);
+      }
+      expect(radii[radii.length - 1]).toBeGreaterThan(radii[0]);
+      for (const e of [0, 0.05, 0.2, 0.74]) {
+        const r = computeHistoricalOrbitVisRadius(300, 300 / Math.max(0.05, 1 - e), e);
+        expect(r * (1 - e)).toBeGreaterThanOrEqual(earthR * 1.32 - 1e-9);
+      }
+    });
   });
 
   it("keeps lunar and cislunar craft centered on their parent bodies without double translation and guards Starlink NaN", () => {
@@ -345,4 +466,15 @@ it("updates targets and rings across paused scrubs and advances only during play
     const spaceCitiesWorld = controller.historicalMeshes.get("earth-space-cities")!.getWorldPosition(new THREE.Vector3());
     expect(lunarCityWorld.distanceTo(moonWorld)).toBeLessThan(0.2);
     expect(spaceCitiesWorld.distanceTo(earthWorld)).toBeLessThan(0.5);
+  });
+
+  it("provides non-empty localized solarBodyNames for every historical orbital entry in ru, en, and zh-CN", () => {
+    for (const locale of ["ru", "en", "zh-CN"] as const) {
+      const names = UI_STRINGS[locale].solarBodyNames as Record<string, string | undefined>;
+      for (const entry of getHistoricalOrbitalEntries()) {
+        const label = names[entry.id];
+        expect(label, `${locale} solarBodyNames[${entry.id}]`).toBeTruthy();
+        expect(label).not.toContain("undefined");
+      }
+    }
   });

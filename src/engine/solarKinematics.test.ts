@@ -4,8 +4,10 @@ import { buildHopfFibrationFibers, writeHopfFibrationSegments } from "../domain/
 import { getLiveSimFrame, setLiveSimFrame } from "../state/liveSimBridge";
 import { useObservatoryStore } from "../state/observatoryStore";
 import { ACT_MOTIFS } from "./audio/motifs";
+import { SOLAR_SYSTEM_PRESET } from "../data/starSystems";
+import { computeHistoricalOrbitVisRadius, getHistoricalOrbitalEntries } from "../domain/epochLifecycle";
 import { createBatchedProminenceLoops } from "./prominenceBatch";
-import { getPlanetPoleDirectionScene } from "./scenes/solar/solarConfig";
+import { getPlanetPoleDirectionScene, MAJOR_MOONS, solarScaleRadius } from "./scenes/solar/solarConfig";
 import { isDiscreteSkyRotationJump } from "./scenes/SurfaceSkyScene";
 import type { EngineAssetRegistry } from "./assetRegistry";
 import { PhotoidTimeScene } from "./scenes/PhotoidTimeScene";
@@ -107,6 +109,66 @@ describe("v33.23.0–v33.24.0 behavioral & kinematic invariants", () => {
   it("maps bundled red-coast-elegy and bunker-requiem concert tracks into Acts 03 & 05", () => {
     expect(ACT_MOTIFS["surface-sky"].flavor).toBe("red-coast-elegy");
     expect(ACT_MOTIFS["dark-forest"].flavor).toBe("bunker-requiem");
+  });
+  it("enforces scientific logarithmic Solar System proportions, adjacent Gap/Diam >= 5.0, and Saturn ring / moon clearances", () => {
+    const sun = SOLAR_SYSTEM_PRESET.stars.find((s) => s.id === "sun")!;
+    const majors = SOLAR_SYSTEM_PRESET.planets.filter((p) => p.category === "major");
+    const jupiter = majors.find((p) => p.id === "jupiter")!;
+    const saturn = majors.find((p) => p.id === "saturn")!;
+
+    // Sun clearly dominates; Jupiter <= 30% of Sun radius
+    expect(jupiter.visual.overviewRadius / sun.visual.overviewRadius).toBeLessThanOrEqual(0.30);
+
+    // Adjacent major planet orbital spacing: Gap/Diam >= 5.0 (orbit separation / max planet diameter)
+    for (let i = 0; i < majors.length - 1; i++) {
+      const inner = majors[i];
+      const outer = majors[i + 1];
+      const rInner = solarScaleRadius(inner.semimajorAu, false);
+      const rOuter = solarScaleRadius(outer.semimajorAu, false);
+      const maxDiam = 2 * Math.max(inner.visual.overviewRadius, outer.visual.overviewRadius);
+      const meanDiam = inner.visual.overviewRadius + outer.visual.overviewRadius;
+      const orbitGap = rOuter - rInner;
+      expect(orbitGap / maxDiam, `${inner.id}-${outer.id} Gap/MaxDiam`).toBeGreaterThanOrEqual(5.0);
+      expect(orbitGap / meanDiam, `${inner.id}-${outer.id} Gap/MeanDiam`).toBeGreaterThanOrEqual(5.5);
+    }
+
+    // Saturn outer ring (2.55R mesh outer edge, 2.34R A-ring edge) clears Jupiter's surface by > 1.8 scene units
+    const rJup = solarScaleRadius(jupiter.semimajorAu, false);
+    const rSat = solarScaleRadius(saturn.semimajorAu, false);
+    const saturnRingOuterR = saturn.visual.overviewRadius * 2.55;
+    expect(rSat - saturnRingOuterR - (rJup + jupiter.visual.overviewRadius)).toBeGreaterThan(1.8);
+
+    // Every major moon stays strictly outside its parent's atmosphere/ring envelope and inside neighboring planet orbits
+    const planetById = new Map(SOLAR_SYSTEM_PRESET.planets.map((p) => [p.id, p]));
+    const orbitById = new Map(SOLAR_SYSTEM_PRESET.planets.map((p) => [p.id, solarScaleRadius(p.semimajorAu, false)]));
+    for (const moon of MAJOR_MOONS) {
+      const parent = planetById.get(moon.parentId)!;
+      const parentR = parent.visual.overviewRadius;
+      const minClear =
+        moon.parentId === "saturn"
+          ? parentR * 2.55
+          : moon.parentId === "uranus"
+            ? parentR * 1.64
+            : parentR * (parent.visual.atmo?.radiusMult ?? 1.0);
+      expect(moon.orbitRadius - moon.radius, `${moon.id} inner clearance`).toBeGreaterThan(minClear);
+      const parentOrbit = orbitById.get(moon.parentId)!;
+      for (const other of majors) {
+        if (other.id === moon.parentId) continue;
+        const distToNeighbor = Math.abs(orbitById.get(other.id)! - parentOrbit);
+        expect(moon.orbitRadius + moon.radius, `${moon.id} vs ${other.id}`).toBeLessThan(distToNeighbor * 0.45);
+      }
+    }
+
+    // Every Earth-centered historical orbital track sits strictly outside Earth's atmosphere envelope (guards against double-scaling)
+    const earth = planetById.get("earth")!;
+    const earthAtmoR = earth.visual.overviewRadius * (earth.visual.atmo?.radiusMult ?? 1.06);
+    for (const entry of getHistoricalOrbitalEntries()) {
+      const orb = entry.historicalOrbital!;
+      if (orb.center) continue;
+      const aVis = computeHistoricalOrbitVisRadius(orb.perigeeKm, orb.apogeeKm, orb.eccentricity);
+      const perigeeVis = aVis * (1 - orb.eccentricity);
+      expect(perigeeVis, `${entry.id} perigee outside Earth atmosphere`).toBeGreaterThan(earthAtmoR * 1.1);
+    }
   });
 });
 function makeStubContext(): EngineContext {

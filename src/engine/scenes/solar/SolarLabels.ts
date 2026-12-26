@@ -15,7 +15,7 @@ import type { SolarSatellitesController } from "./SolarSatellitesController";
 
 const tmpPos = new THREE.Vector3();
 const tmpCamPos = new THREE.Vector3();
-const historicalLabels = getHistoricalOrbitalEntries().map(entry => ({ id: entry.id, years: formatEpochYears(entry) }));
+const historicalEntries = getHistoricalOrbitalEntries();
 
 export function shouldEmitSecondarySolarLabel(
   state: Pick<ObservatoryState, "hudCollapsed" | "depth" | "selectedSolarBody">,
@@ -137,8 +137,9 @@ export function emitSolarLabels(
     });
   }
 
-  for (let i = 0; i < historicalLabels.length; i++) {
-    const { id, years } = historicalLabels[i];
+  for (let i = 0; i < historicalEntries.length; i++) {
+    const entry = historicalEntries[i];
+    const { id } = entry;
     const selected = selectedId === id;
     if (!shouldEmitHistoricalLabel(state, id, earthDistance) || (!selected && isPlanetCloseup)) continue;
     if (!isEpochObjectActive(id, calYear, state.solarEra)) continue;
@@ -148,7 +149,9 @@ export function emitSolarLabels(
     tmpPos.y += state.solarPhysicalScale ? 0.0009 : 0.0085;
     const scr = ctx.projectToScreen(tmpPos);
     labelsOut.push({
-      id: `orb-${id}`, text: ui.solarBodyNames[id as keyof typeof ui.solarBodyNames], subtext: years,
+      id: `orb-${id}`,
+      text: ui.solarBodyNames[id as keyof typeof ui.solarBodyNames] ?? entry.name[state.locale] ?? id,
+      subtext: formatEpochYears(entry, state.locale),
       x: scr.x, y: avoidLabelCollision(scr.x, scr.y, scr.visible), visible: scr.visible,
       accent: selected, priority: selected ? 86 : 66,
     });
