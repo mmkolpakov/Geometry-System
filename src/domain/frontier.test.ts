@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { ASTRO } from "./constants";
 import {
   COSMOLOGY_PRESETS,
   GW_BENCHMARKS,
@@ -84,9 +85,9 @@ describe("Frontier 2026 domain models (v3.1 RK4 & exact QIT/GW)", () => {
   });
 
   it("computes relativistic round-trip latency and cooperation collapse index", () => {
-    const alphaCen = darkForestLatency(4.37, 25);
+    const alphaCen = darkForestLatency(ASTRO.ALPHA_CEN_DISTANCE_LY, 25);
     const farStar = darkForestLatency(50, 25);
-    expect(alphaCen.roundTripYears).toBeCloseTo(8.74, 2);
+    expect(alphaCen.roundTripYears).toBeCloseTo(2 * ASTRO.ALPHA_CEN_DISTANCE_LY, 3);
     expect(farStar.roundTripYears).toBeCloseTo(100, 2);
     expect(farStar.cooperationCollapseIndex).toBeGreaterThan(
       alphaCen.cooperationCollapseIndex,

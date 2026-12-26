@@ -3,8 +3,10 @@
  * Uses Kang et al. (2002) CIE 1931 2-deg Planckian locus chromaticity coordinates (x, y)
  * with smooth cubic Hermite blending across the 2222 K and 4000 K branch junctions for genuine
  * C^1 continuity across [1800, 35000] K, transformed via the IEC 61966-2-1 D65 matrix.
- * Solar photosphere (5778 K) yields true space-viewed solar white-cream rather than false orange.
+ * Solar photosphere (5772 K, IAU 2015 Res. B3) yields true space-viewed solar white-cream rather than false orange.
  */
+
+import { ASTRO } from "./constants";
 
 export function smoothstep(edge0: number, edge1: number, x: number): number {
   if (edge0 === edge1) return x < edge0 ? 0 : 1;
@@ -24,7 +26,7 @@ function linearChannelToSrgb(c: number): number {
  * under SRGBColorSpace output and NeutralToneMapping.
  */
 export function kelvinToLinearRgb(tempK: number): [number, number, number] {
-  const safeK = Number.isFinite(tempK) ? tempK : 5778;
+  const safeK = Number.isFinite(tempK) ? tempK : ASTRO.SOLAR_TEFF_K;
   const T = Math.max(1800, Math.min(35000, safeK));
 
   // Kang et al. (2002) Planckian locus in CIE 1931 (x_c, y_c) with C^1 Hermite blending

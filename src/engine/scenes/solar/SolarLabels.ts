@@ -106,7 +106,7 @@ export function emitSolarLabels(
     const surf = planets.planetSurfaces.get(id);
     if (!root || !surf) continue;
     tmpPos.copy(root.position);
-    tmpPos.y += surf.scale.y * 1.45;
+    tmpPos.y += surf.scale.y * root.scale.y * 1.45;
     const scr = ctx.projectToScreen(tmpPos);
     labelsOut.push({
       id: `solar-${id}`,
@@ -121,7 +121,7 @@ export function emitSolarLabels(
 
   if (planets.plutoSurface && (!isPlanetCloseup || selectedId === "pluto" || selectedId === "pluto-vault")) {
     tmpPos.copy(planets.plutoRoot.position);
-    tmpPos.y += planets.plutoSurface.scale.y * 1.8 + (state.solarPhysicalScale ? 0.008 : 0.04);
+    tmpPos.y += planets.plutoSurface.scale.y * planets.plutoRoot.scale.y * 1.8 + (state.solarPhysicalScale ? 0.008 : 0.04);
     const scr = ctx.projectToScreen(tmpPos);
     const hasPlutoVault = state.solarEra === "bunker-era" && isEpochObjectActive("pluto-vault", calYear, state.solarEra);
     labelsOut.push({

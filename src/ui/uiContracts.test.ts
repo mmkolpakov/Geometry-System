@@ -21,6 +21,7 @@ import { computeSolarFlyDirection } from "../engine/cameraRig";
 import { evaluateCCCStage, evaluatePocketMassLedger } from "../domain/sagaPhysics";
 import { formatStarSystemSpanAu } from "./hud/CompactScaleReadout";
 import hudInspectorSource from "./hud/HudInspector.tsx?raw";
+import quietPostActionTraySource from "./hud/QuietPostActionTray.tsx?raw";
 import redemptionControlsSource from "./acts/RedemptionControls.tsx?raw";
 import sagaMapSource from "./SagaMapOverlay.tsx?raw";
 import { ACT10_VIEW_IDS, parseObservatoryQuery } from "../state/observatoryStore";
@@ -225,5 +226,13 @@ describe("UI contracts", () => {
     expect(hudInspectorSource).toContain('data-testid="hud-controls-fallback"');
     expect(hudInspectorSource).toContain("min-h-[240px]");
     expect(hudInspectorSource).not.toContain("<Suspense fallback={null}>");
+  });
+
+  it("reserves stable height and line-clamp discipline in QuietPostActionTray live readout", () => {
+    expect(quietPostActionTraySource).toContain('data-testid="quiet-consequence-readout"');
+    expect(quietPostActionTraySource).toContain("min-h-[4.5rem]");
+    expect(quietPostActionTraySource).toContain("sm:min-h-[4.75rem]");
+    expect(quietPostActionTraySource).toContain("transition-opacity duration-200");
+    expect(quietPostActionTraySource).toContain("line-clamp-2");
   });
 });

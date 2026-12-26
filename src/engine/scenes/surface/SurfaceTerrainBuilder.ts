@@ -399,11 +399,15 @@ export class SurfaceTerrainBuilder {
           float vein = noise(vStone * 1.8 + pits * 0.3);
           vec2 block = vec2((vStone.x + vStone.z) / 1.7, vStone.y / 0.68);
           block.x += 0.5 * mod(floor(block.y), 2.0);
+          vec2 blockId = floor(block);
+          float blockTone = fract(sin(dot(blockId, vec2(127.1, 311.7))) * 43758.5453);
           vec2 edge = abs(fract(block) - 0.5);
           float seam = smoothstep(0.43, 0.5, max(edge.x, edge.y) + 0.035 * (pits - 0.5));
           float relief = vein + 0.45 * pits - 0.6 * seam;
+          float sandDrift = (1.0 - smoothstep(-0.1, 2.1, vStone.y)) * (1.0 - metalnessFactor);
           roughnessFactor = clamp(roughnessFactor + 0.3 * (pits - 0.4), 0.2, 1.0);
-          diffuseColor.rgb *= 0.65 + 0.55 * relief;
+          diffuseColor.rgb *= (0.72 + 0.46 * relief) * mix(0.88, 1.10, blockTone);
+          diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.76, 0.58, 0.36), sandDrift * 0.32);
           diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.06,0.21,0.16), metalnessFactor * smoothstep(0.54,0.8,vein));
           normal = safeNormalize(normal - vec3(dFdx(relief), dFdy(relief), 0.0), normal);`);
       };
@@ -470,24 +474,25 @@ export class SurfaceTerrainBuilder {
       spireGeo.dispose();
     }
 
-    // 1. Monumental Smooth-Sloped Great Pyramid of Khufu (36 fine weathered ashlar courses)
-    const pyrPlinth = new THREE.BoxGeometry(19.6, 0.28, 19.6);
+    // 1. Monumental Smooth-Sloped Great Pyramid (36 continuous weathered sandstone ashlar courses + ceremonial portal)
+    const pyrPlinth = new THREE.BoxGeometry(20.2, 0.34, 20.2);
     pushPart(stoneParts, pyrPlinth, 0, -0.22, 0);
     pyrPlinth.dispose();
 
     const pyrTiers = 36;
     const pyrTotalH = 12.2;
     const tierH = pyrTotalH / pyrTiers;
-    const pyrCore = new THREE.CylinderGeometry(0.15, 13.7, pyrTotalH - 0.04, 4, 1);
-    pushPart(stoneParts, pyrCore, 0, pyrTotalH * 0.5 - 0.10, 0, 0, Math.PI / 4, 0);
+    const pyrCore = new THREE.CylinderGeometry(0.14, 13.72, pyrTotalH - 0.02, 4, 1);
+    pushPart(sandParts, pyrCore, 0, pyrTotalH * 0.5 - 0.10, 0, 0, Math.PI / 4, 0);
     pyrCore.dispose();
     for (let k = 0; k < pyrTiers; k++) {
-      const r0 = THREE.MathUtils.lerp(13.8, 0.16, k / pyrTiers);
-      const r1 = THREE.MathUtils.lerp(13.8, 0.16, (k + 1) / pyrTiers);
-      const micro = 0.015 + 0.012 * (0.5 + 0.5 * Math.sin(k * 2.31));
-      const tierGeo = new THREE.CylinderGeometry(r1 + micro * 0.65, r0 + micro, tierH * 0.88, 4, 1);
+      const r0 = THREE.MathUtils.lerp(13.84, 0.15, k / pyrTiers);
+      const r1 = THREE.MathUtils.lerp(13.84, 0.15, (k + 1) / pyrTiers);
+      const micro = 0.014 + 0.010 * (0.5 + 0.5 * Math.sin(k * 2.31));
+      const tierGeo = new THREE.CylinderGeometry(r1 + micro * 0.55, r0 + micro, tierH * 0.94, 4, 1);
+      // Continuous weathered sandstone ashlar (zero zebra barcode stripes), with dark weathered basalt plinth course at k===0
       pushPart(
-        k % 4 === 2 ? stoneParts : sandParts,
+        k === 0 ? stoneParts : sandParts,
         tierGeo,
         0,
         k * tierH + tierH * 0.5 - 0.10,
@@ -498,6 +503,34 @@ export class SurfaceTerrainBuilder {
       );
       tierGeo.dispose();
     }
+    // Weathered limestone/bronze pyramidion cap at apex
+    const capGeo = new THREE.CylinderGeometry(0.03, 0.52, 0.44, 4, 1);
+    pushPart(ironParts, capGeo, 0, pyrTotalH - 0.06, 0, 0, Math.PI / 4, 0);
+    capGeo.dispose();
+
+    // Indented ceremonial sanctuary portal & stepped desert causeway facing the observer plaza (+Z)
+    const portalPylonGeo = new THREE.CylinderGeometry(0.56, 0.82, 3.15, 4, 1);
+    for (const side of [-1, 1] as const) {
+      pushPart(sandParts, portalPylonGeo, side * 1.48, 1.42, 9.85, 0, Math.PI / 4, 0);
+    }
+    portalPylonGeo.dispose();
+    const portalLintelGeo = new THREE.BoxGeometry(4.15, 0.62, 1.35);
+    pushPart(sandParts, portalLintelGeo, 0, 3.12, 9.75);
+    portalLintelGeo.dispose();
+    const portalRecessGeo = new THREE.BoxGeometry(1.75, 2.65, 1.05);
+    pushPart(stoneParts, portalRecessGeo, 0, 1.32, 9.48);
+    portalRecessGeo.dispose();
+    const portalBronzeTrim = new THREE.BoxGeometry(1.92, 0.16, 0.24);
+    pushPart(ironParts, portalBronzeTrim, 0, 2.74, 10.18);
+    portalBronzeTrim.dispose();
+    const causewayPad = new THREE.BoxGeometry(4.2, 0.26, 3.6);
+    pushPart(sandParts, causewayPad, 0, -0.02, 11.4);
+    causewayPad.dispose();
+    const causewayWall = new THREE.BoxGeometry(0.42, 0.58, 3.4);
+    for (const side of [-1, 1] as const) {
+      pushPart(stoneParts, causewayWall, side * 2.12, 0.16, 11.45);
+    }
+    causewayWall.dispose();
 
     // Terraced stone steps framing Rehydration Basin rim (sunk cleanly behind observer plaza, outside frontal dune vista)
     const lakeStep = new THREE.RingGeometry(6.3, 7.6, 36, 1, Math.PI * 0.75, Math.PI * 1.5);
@@ -516,19 +549,26 @@ export class SurfaceTerrainBuilder {
     vaultBody.dispose();
     vaultSlit.dispose();
 
-    // 2. Straight Ceremonial Flanking Colonnades (5 Left + 5 Right = 10 tall rough-hewn stone monolith portals)
-    const blk0Geo = new THREE.BoxGeometry(0.58, 1.18, 0.64);
-    const blk1Geo = new THREE.BoxGeometry(0.56, 1.24, 0.62);
-    const blk2Geo = new THREE.BoxGeometry(0.55, 1.16, 0.60);
-    const blk3Geo = new THREE.BoxGeometry(0.54, 1.14, 0.59);
-    const mountGeo = new THREE.BoxGeometry(0.12, 0.24, 0.20);
-    const pulleyGeo = new THREE.CylinderGeometry(0.14, 0.14, 0.06, 12);
+    // 2. Ceremonial Flanking Colonnades (10 tapered beveled megalithic pylons with sand collars, capitals & bronze gimbal yokes)
+    const sandCollarGeo = new THREE.CylinderGeometry(0.48, 0.72, 0.42, 4, 1);
+    sandCollarGeo.rotateY(Math.PI / 4);
+    const basePlinthGeo = new THREE.CylinderGeometry(0.44, 0.50, 0.32, 4, 1);
+    basePlinthGeo.rotateY(Math.PI / 4);
+    const shaftGeo = new THREE.CylinderGeometry(0.32, 0.44, 3.56, 4, 1);
+    shaftGeo.rotateY(Math.PI / 4);
+    const fluteSpineGeo = new THREE.BoxGeometry(0.14, 3.35, 0.56);
+    const capitalFlareGeo = new THREE.CylinderGeometry(0.50, 0.34, 0.34, 4, 1);
+    capitalFlareGeo.rotateY(Math.PI / 4);
+    const capitalAbacusGeo = new THREE.BoxGeometry(0.76, 0.16, 0.82);
+    const corbelGeo = new THREE.BoxGeometry(0.24, 0.28, 0.26);
+    const pulleyGeo = new THREE.CylinderGeometry(0.15, 0.15, 0.08, 16);
     pulleyGeo.rotateZ(Math.PI / 2);
-    const plinthPadGeo = new THREE.BoxGeometry(2.68, 0.22, 0.92);
-    const crossbarGeo = new THREE.CylinderGeometry(0.042, 0.042, 2.65, 10);
-    crossbarGeo.rotateZ(Math.PI / 2);
+    const plinthPadGeo = new THREE.BoxGeometry(2.92, 0.24, 1.06);
+    const gimbalBeamGeo = new THREE.BoxGeometry(2.14, 0.13, 0.15);
+    const gimbalSaddleGeo = new THREE.CylinderGeometry(0.14, 0.16, 0.34, 12);
+    gimbalSaddleGeo.rotateZ(Math.PI / 2);
     const wireGeo = new THREE.CylinderGeometry(0.015, 0.015, 3.15, 6);
-    const bobGeo = new THREE.SphereGeometry(0.42, 18, 14);
+    const bobGeo = new THREE.SphereGeometry(0.42, 20, 14);
     const dustPuffMat = new THREE.SpriteMaterial({
       map: assets.coronaTex,
       color: "#c9a368",
@@ -556,16 +596,21 @@ export class SurfaceTerrainBuilder {
 
       pushGatePart(stoneParts, plinthPadGeo, 0, -0.10, 0);
       for (const pxSign of [-1, 1] as const) {
-        const px = pxSign * 0.96;
-        pushGatePart(stoneParts, blk0Geo, px, 0.52, 0);
-        pushGatePart(sandParts, blk1Geo, px, 1.72, 0);
-        pushGatePart((gIdx + pxSign) % 2 === 0 ? stoneParts : sandParts, blk2Geo, px, 2.91, 0);
-        pushGatePart((gIdx + pxSign) % 2 === 0 ? sandParts : stoneParts, blk3Geo, px, 4.06, 0);
-        pushGatePart(ironParts, mountGeo, px - pxSign * 0.28, 4.15, 0);
-        pushGatePart(ironParts, pulleyGeo, px - pxSign * 0.30, 1.65, 0.16);
-        pushGatePart(ironParts, pulleyGeo, px - pxSign * 0.30, 1.65, -0.16);
+        const px = pxSign * 0.98;
+        // Wind-drifted sand base collar + dark basalt step plinth + continuous tapered sandstone pylon + stone capital
+        pushGatePart(sandParts, sandCollarGeo, px, 0.10, 0);
+        pushGatePart(stoneParts, basePlinthGeo, px, 0.38, 0);
+        pushGatePart(sandParts, shaftGeo, px, 2.26, 0);
+        pushGatePart(stoneParts, fluteSpineGeo, px, 2.24, 0);
+        pushGatePart(stoneParts, capitalFlareGeo, px, 4.18, 0);
+        pushGatePart(sandParts, capitalAbacusGeo, px, 4.42, 0);
+        // Heavy cast-bronze gimbal bracket corbel & mechanical anchor sheaves
+        pushGatePart(ironParts, corbelGeo, px - pxSign * 0.26, 4.15, 0);
+        pushGatePart(ironParts, pulleyGeo, px - pxSign * 0.28, 1.65, 0.15);
+        pushGatePart(ironParts, pulleyGeo, px - pxSign * 0.28, 1.65, -0.15);
       }
-      pushGatePart(ironParts, crossbarGeo, 0, 4.15, 0);
+      pushGatePart(ironParts, gimbalBeamGeo, 0, 4.15, 0);
+      pushGatePart(ironParts, gimbalSaddleGeo, 0, 4.15, 0);
 
       host.pendulumGates.push({ x: gx, y: gy + 4.15 * scale, z: gz, scale });
 
@@ -586,14 +631,17 @@ export class SurfaceTerrainBuilder {
     host.pendulumBobsInstanced.castShadow = true;
     host.pendulumBobsInstanced.frustumCulled = false;
     monumentGroup.add(host.pendulumWiresInstanced, host.pendulumBobsInstanced);
-    blk0Geo.dispose();
-    blk1Geo.dispose();
-    blk2Geo.dispose();
-    blk3Geo.dispose();
-    mountGeo.dispose();
+    sandCollarGeo.dispose();
+    basePlinthGeo.dispose();
+    shaftGeo.dispose();
+    fluteSpineGeo.dispose();
+    capitalFlareGeo.dispose();
+    capitalAbacusGeo.dispose();
+    corbelGeo.dispose();
     pulleyGeo.dispose();
     plinthPadGeo.dispose();
-    crossbarGeo.dispose();
+    gimbalBeamGeo.dispose();
+    gimbalSaddleGeo.dispose();
 
     const mergedSand = mergeGeometries(sandParts, false);
     for (const g of sandParts) g.dispose();

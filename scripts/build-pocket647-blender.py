@@ -70,7 +70,7 @@ os.makedirs(ATLAS_DIR, exist_ok=True)
 os.makedirs(MODELS_DIR, exist_ok=True)
 
 ATLAS_SIZE = 1280
-AO_BAKE_SIZE = 192
+AO_BAKE_SIZE = 512
 CC0_PBR_CACHE_DIR = os.path.join(REPO_ROOT, ".cache/cc0-pbr")
 CC0_PBR_TILES = ("slate", "stucco", "stone", "timber", "bark", "meadow", "soil", "brook")
 
@@ -637,7 +637,7 @@ def bake_cycles_ao_on_uv1(obj, mat, res=AO_BAKE_SIZE):
     obj.data.uv_layers.active = uv_ao
     bpy.ops.object.mode_set(mode="EDIT")
     bpy.ops.mesh.select_all(action="SELECT")
-    bpy.ops.uv.smart_project(angle_limit=math.radians(66.0), island_margin=0.008)
+    bpy.ops.uv.smart_project(angle_limit=math.radians(66.0), island_margin=0.015)
     bpy.ops.object.mode_set(mode="OBJECT")
 
     nt = mat.node_tree
@@ -655,11 +655,17 @@ def bake_cycles_ao_on_uv1(obj, mat, res=AO_BAKE_SIZE):
     nt.nodes.active = ao_tex
 
     scene = bpy.context.scene
-    scene.render.bake.margin = 4
+    scene.render.bake.margin = 5
     scene.render.bake.use_clear = True
     scene.render.bake.target = "IMAGE_TEXTURES"
     bpy.ops.object.bake(type="AO")
     ao_tex.select = False
+
+    # Gently lift AO floor so sunlit timber joints & fence rails never crush to jet-black
+    ao_px = np.array(ao_img.pixels[:], dtype=np.float32).reshape(res, res, 4)
+    ao_px[:, :, :3] = 0.18 + 0.82 * ao_px[:, :, :3]
+    ao_img.pixels.foreach_set(ao_px.ravel())
+    ao_img.pack()
 
     obj.data.uv_layers.active = obj.data.uv_layers["UVMap"]
 
@@ -1162,14 +1168,15 @@ def build_architectural_sanctuary(mat):
         add_bm_box(bm, (fx, fy, fz + 0.048), (0.018, 0.018, 0.098), "timber")
     add_bm_box(bm, (-0.59, -0.20, island_height(-0.59, -0.20) + 0.075), (0.68, 0.014, 0.014), "timber")
     add_bm_box(bm, (-0.59, -0.20, island_height(-0.59, -0.20) + 0.038), (0.68, 0.014, 0.014), "timber")
-    # Raised timber-bordered kitchen garden bed with neat tilled soil rows (SSOT coordinates)
+    # Raised timber-bordered kitchen garden bed with deep stone/timber foundation skirt so downslope edge stays grounded
     gard_spec = POCKET647_LAYOUT["garden"]
     gx_bed, gy_bed = gard_spec["x"], gard_spec["y"]
     gbz = island_height(gx_bed, gy_bed) + 0.012
+    add_bm_box(bm, (gx_bed, gy_bed, gbz - 0.036), (0.436, 0.416, 0.088), "stone", bevel=0.003)
     add_bm_box(bm, (gx_bed, gy_bed, gbz + 0.008), (0.44, 0.42, 0.022), "soil", bevel=0.004, fit_tile=True)
     for bside in (-0.218, 0.218):
-        add_bm_box(bm, (gx_bed + bside, gy_bed, gbz + 0.018), (0.018, 0.44, 0.032), "timber", bevel=0.002)
-        add_bm_box(bm, (gx_bed, gy_bed + bside * 0.95, gbz + 0.018), (0.45, 0.018, 0.032), "timber", bevel=0.002)
+        add_bm_box(bm, (gx_bed + bside, gy_bed, gbz - 0.008), (0.020, 0.444, 0.084), "timber", bevel=0.002)
+        add_bm_box(bm, (gx_bed, gy_bed + bside * 0.95, gbz - 0.008), (0.452, 0.020, 0.084), "timber", bevel=0.002)
     for row_i in range(4):
         ry = gy_bed - 0.135 + row_i * 0.090
         add_bm_box(bm, (gx_bed, ry, gbz + 0.020), (0.38, 0.042, 0.014), "soil", bevel=0.005)
@@ -1242,7 +1249,7 @@ def main():
         export_normals=True,
         export_materials="EXPORT",
         export_image_format="WEBP",
-        export_image_quality=48,
+        export_image_quality=42,
         export_draco_mesh_compression_enable=True,
         export_draco_mesh_compression_level=10,
         export_draco_position_quantization=12,

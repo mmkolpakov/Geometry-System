@@ -96,7 +96,7 @@ export function syncSurfaceSkyConsequence(
         "zh-CN": `温和辐射带 · T_eq ≈ ${tK} K`,
       },
       subline: {
-        ru: "Сопоставимо с земным равновесием 255 K (Эра Порядка — мотив романа)",
+        ru: "Сопоставимо с земным равновесием 255 K (Эра Стабильности — мотив романа)",
         en: "Comparable to Earth's 255 K radiative equilibrium (Stable Era motif)",
         "zh-CN": "接近地球 255 K 辐射平衡（恒纪元意象）",
       },

@@ -32,10 +32,11 @@ export function syncRedemptionConsequence(
       act: "redemption-time",
       phaseKey,
       severity: "calm",
+      immediate: true,
       headline: {
-        ru: "Компактификация M₄ × CY₃ · 6 скрытых измерений",
-        en: "Compactification M₄ × CY₃ · 6 internal dimensions",
-        "zh-CN": "紧化框架 M₄ × CY₃ · 六个内部维度",
+        ru: "Компактификация M₄ × CY₃ (6 вещ. изм., CY₆) · скрытые измерения",
+        en: "Compactification M₄ × CY₃ (6 real dims, CY₆) · internal space",
+        "zh-CN": "紧化框架 M₄ × CY₃（6 实维，CY₆）· 隐藏维度",
       },
       subline: {
         ru: "Теоретическая рамка теории струн (не подтверждена экспериментально)",
@@ -48,6 +49,7 @@ export function syncRedemptionConsequence(
       act: "redemption-time",
       phaseKey,
       severity: "calm",
+      immediate: true,
       headline: {
         ru: "Поздний эон · разрежение к конформной границе Ω → 0",
         en: "Late aeon · thinning toward conformal boundary Ω → 0",
@@ -84,6 +86,7 @@ export function syncRedemptionConsequence(
       act: "redemption-time",
       phaseKey,
       severity: pocketMassFate === "open-heatdeath" ? "memorial" : "escalating",
+      immediate: true,
       ...(shouldFireCue ? { audioCue: "chime" as const } : {}),
       headline: {
         ru: "Рубеж эонов · конформное преобразование ĝ = Ω²g",
@@ -97,6 +100,7 @@ export function syncRedemptionConsequence(
       act: "redemption-time",
       phaseKey,
       severity: pocketMassFate === "open-heatdeath" ? "memorial" : "calm",
+      immediate: true,
       headline: {
         ru:
           pocketMassFate === "open-heatdeath"

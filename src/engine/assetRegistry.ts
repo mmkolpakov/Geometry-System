@@ -11,8 +11,6 @@ import { mulberry32 } from "../domain/random";
 import { disposeObjectTree } from "./gpuDispose";
 import { runtimeTrace } from "./tracing/traceRing";
 import {
-  createEarthCityLightsTexture,
-  createEarthCloudsTexture,
   createMercuryTexture,
   createMetalNormalTexture,
   createPlanetBumpTexture,
@@ -258,8 +256,8 @@ export class EngineAssetRegistry {
   readonly metalNormalTex: THREE.DataTexture;
   readonly rockyBumpTex: THREE.DataTexture;
   readonly gasBandBumpTex: THREE.DataTexture;
-  readonly earthCloudsTex: THREE.DataTexture;
-  readonly earthCityLightsTex: THREE.DataTexture;
+  readonly earthCloudsTex: THREE.Texture;
+  readonly earthCityLightsTex: THREE.Texture;
   readonly milkyWayTex: THREE.Texture;
   readonly sunHmiTex: THREE.Texture;
   envMap: THREE.Texture | null;
@@ -308,8 +306,32 @@ export class EngineAssetRegistry {
     this.metalNormalTex = createMetalNormalTexture(this.maxAnisotropy);
     this.rockyBumpTex = createPlanetBumpTexture(137, false, this.maxAnisotropy);
     this.gasBandBumpTex = createPlanetBumpTexture(251, true, this.maxAnisotropy);
-    this.earthCloudsTex = createEarthCloudsTexture(this.maxAnisotropy, isSoftware);
-    this.earthCityLightsTex = createEarthCityLightsTexture(this.maxAnisotropy);
+    this.earthCloudsTex = this.loadImageTexture("./textures/earth-clouds.webp", false, (loaded) => {
+      if (typeof document === "undefined") return;
+      const img = loaded.image as HTMLImageElement | undefined;
+      const w = img?.naturalWidth || img?.width || 0;
+      const h = img?.naturalHeight || img?.height || 0;
+      if (!w || !h) return;
+      const canvas = document.createElement("canvas");
+      canvas.width = w;
+      canvas.height = h;
+      const ctx = canvas.getContext("2d");
+      if (!ctx) return;
+      ctx.drawImage(img as CanvasImageSource, 0, 0, w, h);
+      const id = ctx.getImageData(0, 0, w, h);
+      const px = id.data;
+      for (let i = 0; i < px.length; i += 4) {
+        const a = px[i];
+        px[i] = 255;
+        px[i + 1] = 255;
+        px[i + 2] = 255;
+        px[i + 3] = a;
+      }
+      ctx.putImageData(id, 0, 0);
+      loaded.image = canvas;
+      loaded.needsUpdate = true;
+    });
+    this.earthCityLightsTex = this.loadImageTexture("./textures/earth-city-lights.webp", false);
     this.milkyWayTex = this.loadImageTexture("./textures/milkyway-2020.webp", true, () => {
       for (const cb of this.milkyWayReadyQueue.splice(0)) cb();
     });

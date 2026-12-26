@@ -7,8 +7,10 @@ import {
 } from "../../data/starSystems";
 import { ASTRO, SOLAR_ERA_DEFAULT_YEARS, solarEraForYears } from "../../domain/constants";
 import {
+  COMMEMORATIVE_WINDOW_BADGE,
   formatLaunchDate,
   getEpochEntry,
+  getEpochObjectStatus,
   getHistoricalOrbitalEntries,
   getSolarTimelineMilestones,
   isEpochObjectActive,
@@ -271,32 +273,45 @@ function formatGeoCoord(latDeg: number, lonDeg: number): string {
 }
 
 function ActiveEpochCraftSummary({ locale }: { locale: SolarLocale }) {
-  const dayQuantizedYear = useObservatoryStore(
-    (s) => Math.round(solarYearsToCalendarYear(s.solarYears) * 365.25) / 365.25,
+  const calendarYear = useObservatoryStore((s) =>
+    solarYearsToCalendarYear(
+      s.solarPlaying ? Math.round(s.solarYears * 1461) / 1461 : s.solarYears,
+    ),
   );
   const solarEra = useObservatoryStore((s) => s.solarEra);
   const selectedSolarBody = useObservatoryStore((s) => s.selectedSolarBody);
-  const { summary, focusedEntry } = useMemo(() => {
+  const { summary, focusedEntry, focusedStatus } = useMemo(() => {
     const activeEntries = ORBITING_EPOCH_IDS.flatMap((id) => {
       const entry = getEpochEntry(id);
-      return entry && isEpochObjectActive(id, dayQuantizedYear, solarEra) ? [entry] : [];
+      return entry && isEpochObjectActive(id, calendarYear, solarEra) ? [entry] : [];
     });
     const prefix = UI_STRINGS[locale].archAudit.solarOrbitPrefix;
     const selected = getEpochEntry(selectedSolarBody);
     const activeSelected =
-      selected && selected.provenance && isEpochObjectActive(selected.id, dayQuantizedYear, solarEra)
+      selected && isEpochObjectActive(selected.id, calendarYear, solarEra)
         ? selected
         : undefined;
     const featured =
       activeSelected ??
       activeEntries.find((e) => e.provenance && e.displayWindowYears) ??
-      activeEntries.find((e) => e.provenance);
+      activeEntries.find((e) => e.provenance) ??
+      activeEntries[0];
+    const status = featured
+      ? getEpochObjectStatus(featured.id, calendarYear, solarEra)
+      : "inactive";
     return {
       summary: `${prefix} · ${activeEntries.map((e) => e.name[locale]).join(" · ") || "—"}`,
       focusedEntry: featured,
+      focusedStatus: status,
     };
-  }, [dayQuantizedYear, solarEra, selectedSolarBody, locale]);
+  }, [calendarYear, solarEra, selectedSolarBody, locale]);
   const prov = focusedEntry?.provenance;
+  const launchDateStr = prov ? formatLaunchDate(prov.launchIso, locale) : "";
+  const endDateStr = prov?.endIso ? formatLaunchDate(prov.endIso, locale) : "";
+  const dateRangeStr =
+    endDateStr && endDateStr !== launchDateStr
+      ? `${launchDateStr} – ${endDateStr}`
+      : launchDateStr;
   return (
     <div
       data-testid="active-epoch-craft-summary"
@@ -304,23 +319,39 @@ function ActiveEpochCraftSummary({ locale }: { locale: SolarLocale }) {
       aria-live="polite"
     >
       <div>{summary}</div>
-      {focusedEntry && prov && (
+      {focusedEntry && (
         <div
           data-testid="epoch-craft-provenance"
           className="space-y-0.5 border-t border-[#e8cfa0]/10 pt-1 text-[10.5px] text-[#b9ab90]"
         >
-          <div className="truncate text-[#e5d5b5]">
-            {focusedEntry.name[locale]} · {formatLaunchDate(prov.launchIso, locale)} · {prov.durationLabel[locale]}
-          </div>
-          <div className="truncate">
-            {prov.launchSite.name[locale]} {formatGeoCoord(prov.launchSite.latDeg, prov.launchSite.lonDeg)}
-            {prov.endSite
-              ? ` → ${prov.endSite.name[locale]} ${formatGeoCoord(prov.endSite.latDeg, prov.endSite.lonDeg)}`
-              : ""}
-          </div>
-          <div className="truncate text-[#9e917a]">
-            COSPAR {prov.cosparId}
-            {prov.noradId ? ` · NORAD ${prov.noradId}` : ""}
+          {prov && (
+            <>
+              <div className="truncate text-[#e5d5b5]">
+                {focusedEntry.name[locale]} · {dateRangeStr} · {prov.durationLabel[locale]}
+              </div>
+              {focusedStatus === "commemorative-window" && (
+                <div
+                  data-testid="commemorative-window-badge"
+                  className="inline-flex items-center rounded border border-[#e8cfa0]/35 bg-[#e8cfa0]/10 px-1.5 py-0.5 text-[10px] text-[#f2ddb2]"
+                >
+                  {COMMEMORATIVE_WINDOW_BADGE[locale]}: {dateRangeStr}
+                </div>
+              )}
+              <div className="truncate">
+                {prov.launchSite.name[locale]}{" "}
+                {formatGeoCoord(prov.launchSite.latDeg, prov.launchSite.lonDeg)}
+                {prov.endSite
+                  ? ` → ${prov.endSite.name[locale]} ${formatGeoCoord(prov.endSite.latDeg, prov.endSite.lonDeg)}`
+                  : ""}
+              </div>
+              <div className="truncate text-[#9e917a]">
+                COSPAR {prov.cosparId}
+                {prov.noradId ? ` · NORAD ${prov.noradId}` : ""}
+              </div>
+            </>
+          )}
+          <div data-testid="epoch-craft-lifecycle-note" className="text-[#c7b99e]/90">
+            {focusedEntry.lifecycleNote[locale]}
           </div>
         </div>
       )}

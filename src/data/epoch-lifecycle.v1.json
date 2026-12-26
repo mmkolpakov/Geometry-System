@@ -5,8 +5,8 @@
       "id": "sputnik-1",
       "kind": "satellite",
       "accuracy": "real",
-      "startYear": 1957.756164,
-      "endYear": 1958.008219,
+      "startYear": 1957.75838768,
+      "endYear": 1958.00821918,
       "eras": [
         "real-2026"
       ],
@@ -16,20 +16,20 @@
         "zh-CN": "斯普特尼克一号"
       },
       "lifecycleNote": {
-        "ru": "04.10.1957 – 04.01.1958 · первый искусственный спутник Земли (92 сут)",
-        "en": "1957-10-04 – 1958-01-04 · first artificial Earth satellite (92 d)",
-        "zh-CN": "1957-10-04 – 1958-01-04 · 人类首颗人造地球卫星（92 天）"
+        "ru": "04.10.1957 – 04.01.1958 · первый ИСЗ · радиопередатчик 21 сут (до 26.10); сход с орбиты через 92 сут (~1440 витков)",
+        "en": "1957-10-04 – 1958-01-04 · first artificial satellite · radio active 21 d (to Oct 26); orbital decay 92 d (~1,440 orbits)",
+        "zh-CN": "1957-10-04 – 1958-01-04 · 人类首颗人造卫星 · 无线电工作 21 天（至 10 月 26 日）；在轨 92 天（约 1440 圈）"
       },
       "provenance": {
         "catalog": "CfA GCAT / CelesTrak SATCAT",
         "cosparId": "1957 ALP 2",
         "noradId": 2,
-        "launchIso": "1957-10-04",
+        "launchIso": "1957-10-04T19:28:34Z",
         "endIso": "1958-01-04",
         "durationLabel": {
-          "ru": "92 сут · ~1440 витков",
-          "en": "92 d · ~1440 orbits",
-          "zh-CN": "92 天 · 约 1440 圈"
+          "ru": "радио 21 сут · орбита 92 сут (~1440 витков)",
+          "en": "21 d radio · 92 d orbit (~1,440 orbits)",
+          "zh-CN": "无线电 21 天 · 在轨 92 天（约 1440 圈）"
         },
         "launchSite": {
           "name": {
@@ -56,8 +56,8 @@
       "id": "sputnik-2",
       "kind": "satellite",
       "accuracy": "real",
-      "startYear": 1957.838356,
-      "endYear": 1958.282192,
+      "startYear": 1957.83864288,
+      "endYear": 1958.2824201,
       "eras": [
         "real-2026"
       ],
@@ -67,20 +67,20 @@
         "zh-CN": "斯普特尼克二号 · 莱卡"
       },
       "lifecycleNote": {
-        "ru": "03.11.1957 – 14.04.1958 · первое живое существо на орбите (Лайка, 162 сут)",
-        "en": "1957-11-03 – 1958-04-14 · first living creature in orbit (Laika, 162 d)",
-        "zh-CN": "1957-11-03 – 1958-04-14 · 首个入轨生物（莱卡，162 天）"
+        "ru": "03.11.1957 – 14.04.1958 · Лайка: ~5–7 ч (4-й виток, перегрев); корпус на орбите 162 сут (~2570 витков)",
+        "en": "1957-11-03 – 1958-04-14 · Laika survived ~5–7 h (4th orbit); spacecraft hull decayed after 162 d (~2,570 orbits)",
+        "zh-CN": "1957-11-03 – 1958-04-14 · 莱卡存活约 5–7 小时（第 4 圈）；航天器壳体在轨 162 天后陨落（约 2570 圈）"
       },
       "provenance": {
         "catalog": "CfA GCAT / CelesTrak SATCAT",
         "cosparId": "1957 BET 1",
         "noradId": 3,
-        "launchIso": "1957-11-03",
-        "endIso": "1958-04-14",
+        "launchIso": "1957-11-03T02:30:42Z",
+        "endIso": "1958-04-14T02:00:00Z",
         "durationLabel": {
-          "ru": "162 сут · ~2570 витков",
-          "en": "162 d · ~2570 orbits",
-          "zh-CN": "162 天 · 约 2570 圈"
+          "ru": "Лайка ~5–7 ч · корпус 162 сут (~2570 витков)",
+          "en": "Laika ~5–7 h · hull 162 d (~2,570 orbits)",
+          "zh-CN": "莱卡约 5–7 小时 · 壳体 162 天（约 2570 圈）"
         },
         "launchSite": {
           "name": {
@@ -107,8 +107,8 @@
       "id": "explorer-1",
       "kind": "satellite",
       "accuracy": "real",
-      "startYear": 1958.084932,
-      "endYear": 1970.243836,
+      "startYear": 1958.08536516,
+      "endYear": 1970.24506279,
       "eras": [
         "real-2026"
       ],
@@ -118,16 +118,16 @@
         "zh-CN": "探险者一号"
       },
       "lifecycleNote": {
-        "ru": "01.02.1958 – 31.03.1970 · первый спутник США, открытие поясов Ван Аллена",
-        "en": "1958-02-01 – 1970-03-31 · first US satellite, Van Allen radiation belts discovery",
-        "zh-CN": "1958-02-01 – 1970-03-31 · 美国首颗卫星，发现范艾伦辐射带"
+        "ru": "01.02.1958 – 31.03.1970 · первый спутник США, открытие поясов Ван Аллена (радио 111 сут; орбита 4441 сут)",
+        "en": "1958-02-01 – 1970-03-31 · first US satellite, Van Allen belts discovery (radio 111 d; orbital decay 4,441 d)",
+        "zh-CN": "1958-02-01 – 1970-03-31 · 美国首颗卫星，发现范艾伦辐射带（无线电 111 天；在轨 4441 天）"
       },
       "provenance": {
         "catalog": "CfA GCAT / CelesTrak SATCAT",
         "cosparId": "1958 ALP",
         "noradId": 4,
-        "launchIso": "1958-02-01",
-        "endIso": "1970-03-31",
+        "launchIso": "1958-02-01T03:47:56Z",
+        "endIso": "1970-03-31T10:45:00Z",
         "durationLabel": {
           "ru": "12,2 года · пояса Ван Аллена",
           "en": "12.2 yr · Van Allen belts",
@@ -158,7 +158,7 @@
       "id": "vanguard-1",
       "kind": "satellite",
       "accuracy": "real",
-      "startYear": 1958.205479,
+      "startYear": 1958.20687915,
       "endYear": null,
       "eras": [
         "real-2026"
@@ -169,15 +169,15 @@
         "zh-CN": "先锋一号"
       },
       "lifecycleNote": {
-        "ru": "с 17.03.1958 · старейший искусственный объект, остающийся на орбите Земли",
-        "en": "since 1958-03-17 · oldest artificial object still in Earth orbit",
-        "zh-CN": "自 1958-03-17 · 仍在地球轨道上的最古老的人造物体"
+        "ru": "с 17.03.1958 · старейший искусственный объект на орбите Земли (радио до мая 1964)",
+        "en": "since 1958-03-17 · oldest artificial object still in Earth orbit (radio active until May 1964)",
+        "zh-CN": "自 1958-03-17 · 仍在地球轨道上的最古老的人造物体（无线电工作至 1964 年 5 月）"
       },
       "provenance": {
         "catalog": "CfA GCAT / CelesTrak SATCAT",
         "cosparId": "1958 BET 2",
         "noradId": 5,
-        "launchIso": "1958-03-17",
+        "launchIso": "1958-03-17T12:15:41Z",
         "endIso": null,
         "durationLabel": {
           "ru": "на орбите с 1958 · старейший ИСЗ",
@@ -209,8 +209,8 @@
       "id": "korabl-sputnik-2",
       "kind": "probe",
       "accuracy": "real",
-      "startYear": 1960.632142,
-      "endYear": 1960.634988,
+      "startYear": 1960.63214196,
+      "endYear": 1960.63479433,
       "eras": [
         "real-2026"
       ],
@@ -220,20 +220,20 @@
         "zh-CN": "卫星式飞船二号 · 贝尔卡与斯特列尔卡"
       },
       "lifecycleNote": {
-        "ru": "19–20.08.1960 · Белка и Стрелка, первое успешное возвращение с орбиты (~25 ч)",
-        "en": "1960-08-19–20 · Belka & Strelka, first safe orbital return of living animals (~25 h)",
-        "zh-CN": "1960-08-19–20 · 贝尔卡与斯特列尔卡，首次载生物安全返回（约 25 小时）"
+        "ru": "19–20.08.1960 · Белка и Стрелка, первое безопасное возвращение с орбиты (GCAT 08:02 UTC; архив: торможение на 18-м витке, ~25 ч)",
+        "en": "1960-08-19–20 · Belka & Strelka, first safe orbital return (GCAT 08:02 UTC; archive: 18th-orbit retrofire, ~25 h)",
+        "zh-CN": "1960-08-19–20 · 贝尔卡与斯特列尔卡，首次载生物安全返回（GCAT 08:02 UTC；档案：第 18 圈制动，约 25 小时）"
       },
       "provenance": {
         "catalog": "CfA GCAT / CelesTrak SATCAT",
         "cosparId": "1960 LAM 1",
         "noradId": 55,
-        "launchIso": "1960-08-19T08:44Z",
-        "endIso": "1960-08-20T09:44Z",
+        "launchIso": "1960-08-19T08:44:06Z",
+        "endIso": "1960-08-20T08:02:00Z",
         "durationLabel": {
-          "ru": "~25 ч · 17–18 витков",
-          "en": "~25 h · 17–18 orbits",
-          "zh-CN": "约 25 小时 · 17–18 圈"
+          "ru": "~25 ч · 17–18 витков (GCAT 23 ч 18 мин)",
+          "en": "~25 h · 17–18 orbits (GCAT 23 h 18 m)",
+          "zh-CN": "约 25 小时 · 17–18 圈（GCAT 23 小时 18 分）"
         },
         "launchSite": {
           "name": {
@@ -266,15 +266,15 @@
       },
       "displayWindowYears": [
         1960.5721,
-        1960.6921
+        1960.6948
       ]
     },
     {
       "id": "vostok-1",
       "kind": "probe",
       "accuracy": "real",
-      "startYear": 1961.277411,
-      "endYear": 1961.277616,
+      "startYear": 1961.27741057,
+      "endYear": 1961.27761606,
       "eras": [
         "real-2026"
       ],
@@ -284,16 +284,16 @@
         "zh-CN": "东方一号 · 加加林"
       },
       "lifecycleNote": {
-        "ru": "12.04.1961 · первый орбитальный полёт человека (Ю. Гагарин, 108 мин · 1 виток)",
-        "en": "1961-04-12 · first human orbital spaceflight (Y. Gagarin, 108 min · 1 orbit)",
-        "zh-CN": "1961-04-12 · 人类首次载人轨道飞行（加加林，108 分钟 · 1 圈）"
+        "ru": "12.04.1961 · первый орбитальный полёт человека (Ю. Гагарин, 108 мин · 1 виток; посадка у Смеловки/Энгельса)",
+        "en": "1961-04-12 · first human orbital spaceflight (Y. Gagarin, 108 min · 1 orbit; landing near Smelovka/Engels)",
+        "zh-CN": "1961-04-12 · 人类首次载人轨道飞行（加加林，108 分钟 · 1 圈；着陆于斯梅洛夫卡／恩格斯附近）"
       },
       "provenance": {
         "catalog": "CfA GCAT / CelesTrak SATCAT",
         "cosparId": "1961 MU 1",
         "noradId": 103,
-        "launchIso": "1961-04-12T06:07Z",
-        "endIso": "1961-04-12T07:55Z",
+        "launchIso": "1961-04-12T06:07:00Z",
+        "endIso": "1961-04-12T07:55:00Z",
         "durationLabel": {
           "ru": "108 мин · 1 виток",
           "en": "108 min · 1 orbit",
@@ -310,12 +310,12 @@
         },
         "endSite": {
           "name": {
-            "ru": "Энгельс (Саратовская обл.)",
-            "en": "Engels (Saratov region)",
-            "zh-CN": "恩格斯（萨拉托夫州）"
+            "ru": "Смеловка / Энгельс (Саратовская обл.)",
+            "en": "Smelovka / Engels (Saratov region)",
+            "zh-CN": "斯梅洛夫卡／恩格斯（萨拉托夫州）"
           },
-          "latDeg": 51.0,
-          "lonDeg": 44.75
+          "latDeg": 51.27,
+          "lonDeg": 45.99
         }
       },
       "historicalOrbital": {
@@ -330,15 +330,15 @@
       },
       "displayWindowYears": [
         1961.2174,
-        1961.3374
+        1961.3376
       ]
     },
     {
       "id": "mercury-ma6",
       "kind": "probe",
       "accuracy": "real",
-      "startYear": 1962.138674,
-      "endYear": 1962.139237,
+      "startYear": 1962.13867513,
+      "endYear": 1962.13923713,
       "eras": [
         "real-2026"
       ],
@@ -348,20 +348,20 @@
         "zh-CN": "友谊七号 · 约翰·格伦"
       },
       "lifecycleNote": {
-        "ru": "20.02.1962 · первый орбитальный полёт астронавта США (Дж. Гленн, 4 ч 55 мин · 3 витка)",
-        "en": "1962-02-20 · first US orbital human flight (J. Glenn, 4 h 55 min · 3 orbits)",
-        "zh-CN": "1962-02-20 · 美国首次载人轨道飞行（约翰·格伦，4 小时 55 分 · 3 圈）"
+        "ru": "20.02.1962 · первый орбитальный полёт астронавта США (Дж. Гленн, 4 ч 55 мин 23 с · 3 витка)",
+        "en": "1962-02-20 · first US orbital human flight (J. Glenn, 4 h 55 m 23 s · 3 orbits)",
+        "zh-CN": "1962-02-20 · 美国首次载人轨道飞行（约翰·格伦，4 小时 55 分 23 秒 · 3 圈）"
       },
       "provenance": {
         "catalog": "CfA GCAT / CelesTrak SATCAT",
         "cosparId": "1962 GAM 1",
         "noradId": 240,
-        "launchIso": "1962-02-20T14:47Z",
-        "endIso": "1962-02-20T19:43Z",
+        "launchIso": "1962-02-20T14:47:39Z",
+        "endIso": "1962-02-20T19:43:02Z",
         "durationLabel": {
-          "ru": "4 ч 55 мин · 3 витка",
-          "en": "4 h 55 min · 3 orbits",
-          "zh-CN": "4 小时 55 分 · 3 圈"
+          "ru": "4 ч 55 мин 23 с · 3 витка",
+          "en": "4 h 55 m 23 s · 3 orbits",
+          "zh-CN": "4 小时 55 分 23 秒 · 3 圈"
         },
         "launchSite": {
           "name": {
@@ -394,15 +394,15 @@
       },
       "displayWindowYears": [
         1962.0787,
-        1962.1987
+        1962.1992
       ]
     },
     {
       "id": "molniya-1",
       "kind": "satellite",
       "accuracy": "real",
-      "startYear": 1965.306849,
-      "endYear": 1979.621918,
+      "startYear": 1965.30706811,
+      "endYear": 1979.62191781,
       "eras": [
         "real-2026"
       ],
@@ -412,15 +412,15 @@
         "zh-CN": "闪电一号"
       },
       "lifecycleNote": {
-        "ru": "23.04.1965 – 16.08.1979 · первый советский спутник связи на высокоэллиптической орбите",
-        "en": "1965-04-23 – 1979-08-16 · first Soviet highly elliptical communications satellite",
-        "zh-CN": "1965-04-23 – 1979-08-16 · 苏联首颗高椭圆轨道通信卫星"
+        "ru": "23.04.1965 – 16.08.1979 (GCAT; CelesTrak: 27.05.1979) · первый советский спутник связи на ВЭО",
+        "en": "1965-04-23 – 1979-08-16 (GCAT; CelesTrak: 1979-05-27) · first Soviet highly elliptical communications satellite",
+        "zh-CN": "1965-04-23 – 1979-08-16（GCAT；CelesTrak：1979-05-27）· 苏联首颗高椭圆轨道通信卫星"
       },
       "provenance": {
         "catalog": "CfA GCAT / CelesTrak SATCAT",
         "cosparId": "1965-030A",
         "noradId": 1324,
-        "launchIso": "1965-04-23",
+        "launchIso": "1965-04-23T01:55:00Z",
         "endIso": "1979-08-16",
         "durationLabel": {
           "ru": "14,3 года · орбита «Молния»",
@@ -452,8 +452,8 @@
       "id": "apollo-8",
       "kind": "probe",
       "accuracy": "real",
-      "startYear": 1968.971408,
-      "endYear": 1968.988143,
+      "startYear": 1968.97140824,
+      "endYear": 1968.98814455,
       "eras": [
         "real-2026"
       ],
@@ -463,16 +463,16 @@
         "zh-CN": "阿波罗八号"
       },
       "lifecycleNote": {
-        "ru": "21–27.12.1968 · первый пилотируемый выход на орбиту Луны (6 сут 3 ч · 10 витков)",
-        "en": "1968-12-21–27 · first crewed lunar orbit mission (6 d 3 h · 10 lunar orbits)",
-        "zh-CN": "1968-12-21–27 · 人类首次载人绕月飞行（6 天 3 小时 · 10 圈）"
+        "ru": "21–27.12.1968 · первый пилотируемый выход на орбиту Луны (6 сут 3 ч 00 мин 42 с · ретроградная орбита 168°, 10 витков)",
+        "en": "1968-12-21–27 · first crewed lunar orbit mission (6 d 3 h 00 m 42 s · retrograde 168° lunar orbit, 10 orbits)",
+        "zh-CN": "1968-12-21–27 · 人类首次载人绕月飞行（6 天 3 小时 00 分 42 秒 · 168° 逆行环月轨道，10 圈）"
       },
       "provenance": {
         "catalog": "CfA GCAT / CelesTrak SATCAT",
         "cosparId": "1968-118A",
         "noradId": 3626,
-        "launchIso": "1968-12-21T12:51Z",
-        "endIso": "1968-12-27T15:51Z",
+        "launchIso": "1968-12-21T12:51:00Z",
+        "endIso": "1968-12-27T15:51:42Z",
         "durationLabel": {
           "ru": "6 сут 3 ч · 10 витков у Луны",
           "en": "6 d 3 h · 10 lunar orbits",
@@ -502,7 +502,7 @@
         "modelKind": "apollo",
         "perigeeKm": 111,
         "apogeeKm": 113,
-        "inclinationDeg": 12.0,
+        "inclinationDeg": 168.0,
         "raanDeg": 63,
         "meanMotionRevPerDay": 12.1063,
         "eccentricity": 0.000541,
@@ -510,15 +510,15 @@
       },
       "displayWindowYears": [
         1968.9114,
-        1969.0314
+        1968.9999
       ]
     },
     {
       "id": "apollo-11",
       "kind": "probe",
       "accuracy": "real",
-      "startYear": 1969.538531,
-      "endYear": 1969.560826,
+      "startYear": 1969.5385312,
+      "endYear": 1969.56082684,
       "eras": [
         "real-2026"
       ],
@@ -528,20 +528,20 @@
         "zh-CN": "阿波罗11号"
       },
       "lifecycleNote": {
-        "ru": "16–24.07.1969 · первая высадка людей на Луну (8 сут 3 ч)",
-        "en": "1969-07-16–24 · first human lunar landing (8 d 3 h)",
-        "zh-CN": "1969-07-16–24 · 人类首次载人登月任务（8 天 3 小时）"
+        "ru": "16–24.07.1969 · первая высадка людей на Луну (8 сут 3 ч 18 мин 35 с · ретроградная орбита 178,75°)",
+        "en": "1969-07-16–24 · first human lunar landing (8 d 3 h 18 m 35 s · retrograde 178.75° lunar orbit)",
+        "zh-CN": "1969-07-16–24 · 人类首次载人登月任务（8 天 3 小时 18 分 35 秒 · 178.75° 逆行环月轨道）"
       },
       "provenance": {
         "catalog": "CfA GCAT / CelesTrak SATCAT",
         "cosparId": "1969-059A",
         "noradId": 4039,
-        "launchIso": "1969-07-16T13:32Z",
-        "endIso": "1969-07-24T16:50Z",
+        "launchIso": "1969-07-16T13:32:00Z",
+        "endIso": "1969-07-24T16:50:35Z",
         "durationLabel": {
-          "ru": "8 сут 3 ч · высадка на Луну",
-          "en": "8 d 3 h · lunar landing",
-          "zh-CN": "8 天 3 小时 · 载人登月"
+          "ru": "8 сут 3 ч 18 мин 35 с · высадка на Луну",
+          "en": "8 d 3 h 18 m 35 s · lunar landing",
+          "zh-CN": "8 天 3 小时 18 分 35 秒 · 载人登月"
         },
         "launchSite": {
           "name": {
@@ -567,7 +567,7 @@
         "modelKind": "apollo",
         "perigeeKm": 99,
         "apogeeKm": 122,
-        "inclinationDeg": 1.25,
+        "inclinationDeg": 178.75,
         "raanDeg": 71,
         "meanMotionRevPerDay": 12.121,
         "eccentricity": 0.006223,
@@ -575,15 +575,15 @@
       },
       "displayWindowYears": [
         1969.4785,
-        1969.5985
+        1969.6208
       ]
     },
     {
       "id": "salyut-1",
       "kind": "station",
       "accuracy": "real",
-      "startYear": 1971.29589,
-      "endYear": 1971.775342,
+      "startYear": 1971.29608066,
+      "endYear": 1971.77578007,
       "eras": [
         "real-2026"
       ],
@@ -595,14 +595,14 @@
       "lifecycleNote": {
         "ru": "19.04 – 11.10.1971 · первая орбитальная станция (175 сут), год «Красного берега»",
         "en": "1971-04-19 – 1971-10-11 · first orbital space station (175 d), the year of Red Coast",
-        "zh-CN": "1971-04-19 – 1971-10-11 · 第一座轨道空间站（175 天），《红岸》之年"
+        "zh-CN": "1971-04-19 – 1971-10-11 · 第一座轨道空间站（175 天），红岸之年"
       },
       "provenance": {
         "catalog": "CfA GCAT / CelesTrak SATCAT",
         "cosparId": "1971-032A",
         "noradId": 5160,
-        "launchIso": "1971-04-19",
-        "endIso": "1971-10-11",
+        "launchIso": "1971-04-19T01:40:00Z",
+        "endIso": "1971-10-11T03:50:00Z",
         "durationLabel": {
           "ru": "175 сут · первая станция",
           "en": "175 d · first space station",
@@ -633,8 +633,8 @@
       "id": "skylab",
       "kind": "station",
       "accuracy": "real",
-      "startYear": 1973.364384,
-      "endYear": 1979.523288,
+      "startYear": 1973.36638127,
+      "endYear": 1979.52518456,
       "eras": [
         "real-2026"
       ],
@@ -644,16 +644,16 @@
         "zh-CN": "天空实验室"
       },
       "lifecycleNote": {
-        "ru": "14.05.1973 – 11.07.1979 · первая орбитальная станция США (6,2 года)",
-        "en": "1973-05-14 – 1979-07-11 · first US orbital space station (6.2 yr)",
-        "zh-CN": "1973-05-14 – 1979-07-11 · 美国首座轨道空间站（6.2 年）"
+        "ru": "14.05.1973 – 11.07.1979 · первая орбитальная станция США (2249 сут · 6,2 года)",
+        "en": "1973-05-14 – 1979-07-11 · first US orbital space station (2,249 d · 6.2 yr)",
+        "zh-CN": "1973-05-14 – 1979-07-11 · 美国首座轨道空间站（2249 天 · 6.2 年）"
       },
       "provenance": {
         "catalog": "CfA GCAT / CelesTrak SATCAT",
         "cosparId": "1973-027A",
         "noradId": 6633,
-        "launchIso": "1973-05-14",
-        "endIso": "1979-07-11",
+        "launchIso": "1973-05-14T17:30:00Z",
+        "endIso": "1979-07-11T16:37:00Z",
         "durationLabel": {
           "ru": "6,2 года · первая станция США",
           "en": "6.2 yr · first US station",
@@ -693,8 +693,8 @@
       "id": "salyut-6-7",
       "kind": "station",
       "accuracy": "real",
-      "startYear": 1977.742466,
-      "endYear": 1991.10137,
+      "startYear": 1977.74324581,
+      "endYear": 1991.10179605,
       "eras": [
         "real-2026"
       ],
@@ -704,16 +704,16 @@
         "zh-CN": "礼炮六号至七号"
       },
       "lifecycleNote": {
-        "ru": "29.09.1977 – 07.02.1991 · советские орбитальные станции ДОС-5 / ДОС-6",
-        "en": "1977-09-29 – 1991-02-07 · Soviet DOS-5 / DOS-6 orbital stations",
-        "zh-CN": "1977-09-29 – 1991-02-07 · 苏联 DOS-5 / DOS-6 轨道空间站"
+        "ru": "29.09.1977 – 07.02.1991 · станции ДОС-5 («Салют-6», 1977–1982) и ДОС-6 («Салют-7», 1982–1991; 101 сут перекрытия)",
+        "en": "1977-09-29 – 1991-02-07 · DOS-5 (Salyut 6, 1977–1982) & DOS-6 (Salyut 7, 1982–1991; 101-day overlap)",
+        "zh-CN": "1977-09-29 – 1991-02-07 · DOS-5（礼炮六号，1977–1982）与 DOS-6（礼炮七号，1982–1991；重叠 101 天）"
       },
       "provenance": {
         "catalog": "CfA GCAT / CelesTrak SATCAT",
         "cosparId": "1977-097A",
         "noradId": 10382,
-        "launchIso": "1977-09-29",
-        "endIso": "1991-02-07",
+        "launchIso": "1977-09-29T06:50:00Z",
+        "endIso": "1991-02-07T03:44:00Z",
         "durationLabel": {
           "ru": "13,4 года · ДОС-5 / ДОС-6",
           "en": "13.4 yr · DOS-5 / DOS-6",
@@ -744,8 +744,8 @@
       "id": "space-shuttle",
       "kind": "shuttle",
       "accuracy": "real",
-      "startYear": 1981.276712,
-      "endYear": 2011.550685,
+      "startYear": 1981.27808231,
+      "endYear": 2011.55182253,
       "eras": [
         "real-2026"
       ],
@@ -755,20 +755,20 @@
         "zh-CN": "航天飞机"
       },
       "lifecycleNote": {
-        "ru": "12.04.1981 – 21.07.2011 · программа STS (135 полётов)",
-        "en": "1981-04-12 – 2011-07-21 · STS program (135 missions)",
-        "zh-CN": "1981-04-12 – 2011-07-21 · 航天飞机计划（135 次任务）"
+        "ru": "12.04.1981 – 21.07.2011 · эпоха программы STS (135 отдельных полётов, ~1323 суммарных суток на орбите; STS-1..STS-135)",
+        "en": "1981-04-12 – 2011-07-21 · STS program era (135 discrete flights, ~1,323 cumulative orbital days; STS-1..STS-135)",
+        "zh-CN": "1981-04-12 – 2011-07-21 · 航天飞机计划时期（135 次独立飞行，累计在轨约 1323 天；STS-1 至 STS-135）"
       },
       "provenance": {
         "catalog": "CfA GCAT / CelesTrak SATCAT",
         "cosparId": "1981-034A",
         "noradId": 12399,
-        "launchIso": "1981-04-12",
-        "endIso": "2011-07-21",
+        "launchIso": "1981-04-12T12:00:04Z",
+        "endIso": "2011-07-21T09:57:55Z",
         "durationLabel": {
-          "ru": "30,3 года · 135 миссий STS",
-          "en": "30.3 yr · 135 STS missions",
-          "zh-CN": "30.3 年 · 135 次任务"
+          "ru": "эпоха STS · 135 полётов (~1323 сут в космосе)",
+          "en": "STS program era · 135 flights (~1,323 orbital d)",
+          "zh-CN": "STS 计划时期 · 135 次飞行（累计在轨约 1323 天）"
         },
         "launchSite": {
           "name": {
@@ -795,8 +795,8 @@
       "id": "mir",
       "kind": "station",
       "accuracy": "real",
-      "startYear": 1986.134247,
-      "endYear": 2001.221918,
+      "startYear": 1986.13669783,
+      "endYear": 2001.2226016,
       "eras": [
         "real-2026"
       ],
@@ -806,16 +806,16 @@
         "zh-CN": "和平号空间站"
       },
       "lifecycleNote": {
-        "ru": "19.02.1986 – 23.03.2001 · модульная орбитальная станция (15,1 года)",
-        "en": "1986-02-19 – 2001-03-23 · modular orbital station (15.1 yr)",
-        "zh-CN": "1986-02-19 – 2001-03-23 · 模块化轨道空间站（15.1 年）"
+        "ru": "19.02.1986 – 23.03.2001 · модульная орбитальная станция (5510 сут · 15,1 года · 86 331 виток)",
+        "en": "1986-02-19 – 2001-03-23 · modular orbital station (5,510 d · 15.1 yr · 86,331 orbits)",
+        "zh-CN": "1986-02-19 – 2001-03-23 · 模块化轨道空间站（5510 天 · 15.1 年 · 86,331 圈）"
       },
       "provenance": {
         "catalog": "CfA GCAT / CelesTrak SATCAT",
         "cosparId": "1986-017A",
         "noradId": 16609,
-        "launchIso": "1986-02-19",
-        "endIso": "2001-03-23",
+        "launchIso": "1986-02-19T21:28:23Z",
+        "endIso": "2001-03-23T05:59:24Z",
         "durationLabel": {
           "ru": "15,1 года · 86 331 виток",
           "en": "15.1 yr · 86,331 orbits",
@@ -855,8 +855,8 @@
       "id": "buran",
       "kind": "shuttle",
       "accuracy": "real",
-      "startYear": 1988.871926,
-      "endYear": 1988.872315,
+      "startYear": 1988.87192629,
+      "endYear": 1988.87231469,
       "eras": [
         "real-2026"
       ],
@@ -866,20 +866,20 @@
         "zh-CN": "暴风雪号"
       },
       "lifecycleNote": {
-        "ru": "15.11.1988 · беспилотный орбитальный полёт и автопосадка (205 мин · 2 витка)",
-        "en": "1988-11-15 · uncrewed orbital flight and automated landing (205 min · 2 orbits)",
-        "zh-CN": "1988-11-15 · 无人轨道飞行与自动着陆（205 分钟 · 2 圈）"
+        "ru": "15.11.1988 · беспилотный орбитальный полёт и автопосадка (3 ч 25 мин / 205 мин · 2 витка)",
+        "en": "1988-11-15 · uncrewed orbital flight and automated landing (3 h 25 m / 205 min · 2 orbits)",
+        "zh-CN": "1988-11-15 · 无人轨道飞行与自动着陆（3 小时 25 分 / 205 分钟 · 2 圈）"
       },
       "provenance": {
         "catalog": "CfA GCAT / CelesTrak SATCAT",
         "cosparId": "1988-100A",
         "noradId": 19637,
-        "launchIso": "1988-11-15T03:00Z",
-        "endIso": "1988-11-15T06:25Z",
+        "launchIso": "1988-11-15T03:00:02Z",
+        "endIso": "1988-11-15T06:24:44Z",
         "durationLabel": {
-          "ru": "205 мин · 2 витка",
-          "en": "205 min · 2 orbits",
-          "zh-CN": "205 分钟 · 2 圈"
+          "ru": "3 ч 25 мин (205 мин) · 2 витка",
+          "en": "3 h 25 m (205 min) · 2 orbits",
+          "zh-CN": "3 小时 25 分（205 分钟）· 2 圈"
         },
         "launchSite": {
           "name": {
@@ -912,14 +912,14 @@
       },
       "displayWindowYears": [
         1988.8119,
-        1988.9319
+        1988.9323
       ]
     },
     {
       "id": "hubble",
       "kind": "satellite",
       "accuracy": "real",
-      "startYear": 1990.309589,
+      "startYear": 1990.3110233,
       "endYear": 2035.0,
       "eras": [
         "real-2026"
@@ -930,15 +930,15 @@
         "zh-CN": "哈勃空间望远镜"
       },
       "lifecycleNote": {
-        "ru": "с 24.04.1990 · орбитальная обсерватория (прогноз до ~2035)",
-        "en": "since 1990-04-24 · orbital observatory (projected to ~2035)",
-        "zh-CN": "自 1990-04-24 · 轨道天文台（预计至 2035 年）"
+        "ru": "с 24.04.1990 · орбитальная обсерватория (1990: 611×620 км → 2026: 466×469 км / 93,95 мин; прогноз ~2035)",
+        "en": "since 1990-04-24 · orbital observatory (1990 initial 611×620 km → 2026 decayed 466×469 km / 93.95 min; projected ~2035)",
+        "zh-CN": "自 1990-04-24 · 轨道天文台（1990 年初始 611×620 km → 2026 年衰减至 466×469 km / 93.95 分钟；预计至 ~2035 年）"
       },
       "provenance": {
         "catalog": "CfA GCAT / CelesTrak SATCAT",
         "cosparId": "1990-037B",
         "noradId": 20580,
-        "launchIso": "1990-04-24",
+        "launchIso": "1990-04-24T12:33:51Z",
         "endIso": null,
         "durationLabel": {
           "ru": "с 1990 · орбитальная обсерватория",
@@ -970,7 +970,7 @@
       "id": "glonass",
       "kind": "constellation",
       "accuracy": "real",
-      "startYear": 1982.78,
+      "startYear": 1982.77978878,
       "endYear": 2060.0,
       "eras": [
         "real-2026"
@@ -989,7 +989,7 @@
         "catalog": "CfA GCAT / CelesTrak SATCAT",
         "cosparId": "1982-100A",
         "noradId": 13603,
-        "launchIso": "1982-10-12",
+        "launchIso": "1982-10-12T14:56:59Z",
         "endIso": null,
         "durationLabel": {
           "ru": "с 1982 · навигационная группировка",
@@ -1011,7 +1011,7 @@
       "id": "iss",
       "kind": "station",
       "accuracy": "projected",
-      "startYear": 1998.89,
+      "startYear": 1998.88569254,
       "endYear": 2031.0,
       "eras": [
         "real-2026"
@@ -1030,7 +1030,7 @@
         "catalog": "CfA GCAT / CelesTrak SATCAT",
         "cosparId": "1998-067A",
         "noradId": 25544,
-        "launchIso": "1998-11-20",
+        "launchIso": "1998-11-20T06:40:00Z",
         "endIso": null,
         "durationLabel": {
           "ru": "с 1998 · план сведения USDV ~2031",
@@ -1063,9 +1063,9 @@
         "zh-CN": "阿耳忒弥斯 · 月球门户"
       },
       "lifecycleNote": {
-        "ru": "Проект окололунной станции (не ранее 2028); условная орбита.",
-        "en": "Projected lunar station (NET 2028+); schematic orbit.",
-        "zh-CN": "规划中的月球空间站（不早于 2028 年），示意轨道。"
+        "ru": "~2028–~2050 · реструктуризация Artemis (март 2026): NASA приостановило орбитальную станцию Gateway в пользу стыковки Artemis III на НОО (2027) и прямой высадки Artemis IV (2028+); показана 3-тельная NRHO (синодический период 6,49 сут)",
+        "en": "~2028–~2050 · NASA March 2026 Artemis restructuring paused orbital Lunar Gateway in favor of 2027 Artemis III LEO docking test & surface-first Artemis IV direct landing (2028+); reference 3-body NRHO (6.49 d synodic period)",
+        "zh-CN": "~2028–~2050 · NASA 2026 年 3 月重构阿耳忒弥斯计划：暂停环月门户站，转向 2027 年阿耳忒弥斯三号近地对接测试与 2028+ 年四号直接登月；图示为参考三体 NRHO 轨道（会合周期 6.49 天）"
       },
       "historicalOrbital": {
         "center": "moon",
@@ -1145,7 +1145,7 @@
       "id": "starlink",
       "kind": "constellation",
       "accuracy": "projected",
-      "startYear": 2019.39,
+      "startYear": 2019.39206621,
       "endYear": 2065.0,
       "eras": [
         "real-2026"
@@ -1164,7 +1164,7 @@
         "catalog": "CfA GCAT / CelesTrak SATCAT",
         "cosparId": "2019-029A",
         "noradId": 44235,
-        "launchIso": "2019-05-24",
+        "launchIso": "2019-05-24T02:30:00Z",
         "endIso": null,
         "durationLabel": {
           "ru": "с 2019 · низкоорбитальная группировка",
@@ -1186,7 +1186,7 @@
       "id": "arktika-m1",
       "kind": "satellite",
       "accuracy": "projected",
-      "startYear": 2021.16,
+      "startYear": 2021.15969371,
       "endYear": 2036.0,
       "eras": [
         "real-2026"
@@ -1205,7 +1205,7 @@
         "catalog": "CfA GCAT / CelesTrak SATCAT",
         "cosparId": "2021-016A",
         "noradId": 47719,
-        "launchIso": "2021-02-28",
+        "launchIso": "2021-02-28T06:55:01Z",
         "endIso": null,
         "durationLabel": {
           "ru": "с 2021 · ВЭО «Молния» · метео",
@@ -1227,7 +1227,7 @@
       "id": "tiangong",
       "kind": "station",
       "accuracy": "projected",
-      "startYear": 2021.32,
+      "startYear": 2021.32367437,
       "endYear": 2040.0,
       "eras": [
         "real-2026"
@@ -1246,7 +1246,7 @@
         "catalog": "CfA GCAT / CelesTrak SATCAT",
         "cosparId": "2021-035A",
         "noradId": 48274,
-        "launchIso": "2021-04-29",
+        "launchIso": "2021-04-29T03:23:15Z",
         "endIso": null,
         "durationLabel": {
           "ru": "с 2021 · китайская станция",
@@ -1268,7 +1268,7 @@
       "id": "jwst",
       "kind": "satellite",
       "accuracy": "projected",
-      "startYear": 2021.98,
+      "startYear": 2021.98223005,
       "endYear": 2046.0,
       "eras": [
         "real-2026"
@@ -1287,7 +1287,7 @@
         "catalog": "CfA GCAT / CelesTrak SATCAT",
         "cosparId": "2021-130A",
         "noradId": 50463,
-        "launchIso": "2021-12-25",
+        "launchIso": "2021-12-25T12:20:07Z",
         "endIso": null,
         "durationLabel": {
           "ru": "с 2021 · точка Лагранжа L2",
@@ -1309,7 +1309,7 @@
       "id": "parker",
       "kind": "probe",
       "accuracy": "real",
-      "startYear": 2018.61,
+      "startYear": 2018.61181697,
       "endYear": 2036.0,
       "eras": [
         "real-2026"
@@ -1328,7 +1328,7 @@
         "catalog": "CfA GCAT / CelesTrak SATCAT",
         "cosparId": "2018-065A",
         "noradId": 43592,
-        "launchIso": "2018-08-12",
+        "launchIso": "2018-08-12T07:31:00Z",
         "endIso": null,
         "durationLabel": {
           "ru": "с 2018 · солнечный зонд",
@@ -1350,7 +1350,7 @@
       "id": "tesla-roadster",
       "kind": "satellite",
       "accuracy": "real",
-      "startYear": 2018.1,
+      "startYear": 2018.10099885,
       "endYear": null,
       "eras": [
         "real-2026"
@@ -1369,7 +1369,7 @@
         "catalog": "CfA GCAT / CelesTrak SATCAT",
         "cosparId": "2018-017A",
         "noradId": 43205,
-        "launchIso": "2018-02-06",
+        "launchIso": "2018-02-06T20:45:00Z",
         "endIso": null,
         "durationLabel": {
           "ru": "с 2018 · гелиоцентрическая орбита",
@@ -1391,7 +1391,7 @@
       "id": "europa-clipper",
       "kind": "probe",
       "accuracy": "real",
-      "startYear": 2024.78,
+      "startYear": 2024.78598588,
       "endYear": 2036.0,
       "eras": [
         "real-2026"
@@ -1410,7 +1410,7 @@
         "catalog": "CfA GCAT / CelesTrak SATCAT",
         "cosparId": "2024-182A",
         "noradId": 61507,
-        "launchIso": "2024-10-14",
+        "launchIso": "2024-10-14T16:06:00Z",
         "endIso": null,
         "durationLabel": {
           "ru": "с 2024 · перелёт к Европе",
@@ -1432,7 +1432,7 @@
       "id": "voyager-1",
       "kind": "probe",
       "accuracy": "real",
-      "startYear": 1977.68,
+      "startYear": 1977.67818876,
       "endYear": null,
       "eras": [
         "real-2026",
@@ -1453,7 +1453,7 @@
         "catalog": "CfA GCAT / CelesTrak SATCAT",
         "cosparId": "1977-084A",
         "noradId": 10321,
-        "launchIso": "1977-09-05",
+        "launchIso": "1977-09-05T12:56:01Z",
         "endIso": null,
         "durationLabel": {
           "ru": "с 1977 · межзвёздная среда",
@@ -1475,7 +1475,7 @@
       "id": "voyager-2",
       "kind": "probe",
       "accuracy": "real",
-      "startYear": 1977.63,
+      "startYear": 1977.63453006,
       "endYear": null,
       "eras": [
         "real-2026",
@@ -1496,7 +1496,7 @@
         "catalog": "CfA GCAT / CelesTrak SATCAT",
         "cosparId": "1977-076A",
         "noradId": 10271,
-        "launchIso": "1977-08-20",
+        "launchIso": "1977-08-20T14:29:00Z",
         "endIso": null,
         "durationLabel": {
           "ru": "с 1977 · межзвёздная среда",
@@ -1518,7 +1518,7 @@
       "id": "new-horizons",
       "kind": "probe",
       "accuracy": "real",
-      "startYear": 2006.05,
+      "startYear": 2006.05148401,
       "endYear": null,
       "eras": [
         "real-2026",
@@ -1539,7 +1539,7 @@
         "catalog": "CfA GCAT / CelesTrak SATCAT",
         "cosparId": "2006-001A",
         "noradId": 28928,
-        "launchIso": "2006-01-19",
+        "launchIso": "2006-01-19T19:00:00Z",
         "endIso": null,
         "durationLabel": {
           "ru": "с 2006 · пояс Койпера",
@@ -1612,9 +1612,9 @@
         "zh-CN": "阶梯探测器"
       },
       "lifecycleNote": {
-        "ru": "2015–2270 · канонический объект (Эра кризиса, год 5–7)",
-        "en": "2015–2270 · canonical object (Crisis Era Yr 5–7)",
-        "zh-CN": "2015–2270 · 正典对象（危机纪元 5–7 年）"
+        "ru": "2015–2270 · канонический объект (Эра кризиса, год 5–7; в романе — 2010-е, ограничен веткой «Эра кризиса»)",
+        "en": "2015–2270 · canonical object (Crisis Era Yr 5–7; 2010s in novel, era-gated to Crisis/Deterrence branch)",
+        "zh-CN": "2015–2270 · 正典对象（危机纪元 5–7 年；原著对应 2010 年代，仅在危机／威慑纪元分支显示）"
       }
     },
     {
@@ -1629,7 +1629,7 @@
       "name": {
         "ru": "«Гравитация» и «Голубое пространство»",
         "en": "Gravity / Blue Space",
-        "zh-CN": "引力号／蓝色空间号"
+        "zh-CN": "万有引力号／蓝色空间号"
       },
       "lifecycleNote": {
         "ru": "2221–2270 · канонический объект (Эра сдерживания, год 13)",
@@ -1692,9 +1692,9 @@
         "zh-CN": "星环城"
       },
       "lifecycleNote": {
-        "ru": "2338–2344 · кольцо Уэйда (Эра бункеров, год 11) · тень Юпитера, кривизна пространства",
+        "ru": "2338–2344 · кольцо Уэйда (Эра бункеров, год 11) · тень Юпитера L2, кривизна пространства",
         "en": "2338–2344 · Wade's ring city (Bunker Era Yr 11) · Jupiter shadow L2, curvature drive",
-        "zh-CN": "2338–2344 · 维德星环城（掩体纪元 11 年）· 木星背阳面本影、曲率驱动研究"
+        "zh-CN": "2338–2344 · 维德星环城（掩体纪元 11 年）· 木星背阳面 L2 本影、曲率驱动研究"
       }
     },
     {

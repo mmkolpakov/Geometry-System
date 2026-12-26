@@ -21,7 +21,13 @@ import { syncDropletConsequence } from "../state/consequences/droplet";
 import { syncPhotoidConsequence } from "../state/consequences/photoid";
 import { syncPocketConsequence } from "../state/consequences/pocket";
 import { syncRedCoastConsequence } from "../state/consequences/redCoast";
-import { clearLiveConsequence, getLiveConsequence, resetLiveConsequenceForTests, subscribeLiveConsequence } from "../state/liveConsequence";
+import {
+  clearLiveConsequence,
+  DEFAULT_CONSEQUENCE_MIN_DWELL_MS,
+  getLiveConsequence,
+  resetLiveConsequenceForTests,
+  subscribeLiveConsequence,
+} from "../state/liveConsequence";
 import { handleLiveConsequenceAudio, resetAudioSyncCache } from "./audioSync";
 import { cosmicAudio } from "./cosmicAudio";
 import { DEFAULT_COSMIC_MEMORY, type LandmarkStar } from "../state/observatoryStore";
@@ -182,7 +188,7 @@ describe("v36.34 Cinema Cross-Act Cuts & 10-Act Deterministic onEnter Resets (Ga
       distLy: 49.5,
       absMag: 4.8,
       spectral: "G2V",
-      tempK: 5778,
+      tempK: 5772,
       highlight: true,
       fictionalMarker: true,
       note: { ru: "", en: "", "zh-CN": "" },
@@ -281,6 +287,8 @@ describe("v36.34 Cinema Cross-Act Cuts & 10-Act Deterministic onEnter Resets (Ga
 });
 describe("v36.38.0 Dune-Imperium Live Consequence Staging & Audio Climax Sync", () => {
   beforeEach(() => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2026-12-26T00:00:00Z"));
     resetLiveConsequenceForTests();
     resetAudioSyncCache();
     useObservatoryStore.setState({ act: "red-coast", testMode: false });
@@ -289,6 +297,7 @@ describe("v36.38.0 Dune-Imperium Live Consequence Staging & Audio Climax Sync", 
     vi.restoreAllMocks();
     resetLiveConsequenceForTests();
     resetAudioSyncCache();
+    vi.useRealTimers();
   });
   it("emits discrete Red Coast light-time milestones with zero duplicate notifications on steady frames", () => {
     const notify = vi.fn();
@@ -301,9 +310,11 @@ describe("v36.38.0 Dune-Imperium Live Consequence Staging & Audio Climax Sync", 
     syncRedCoastConsequence(0.05, true, true, false);
     syncRedCoastConsequence(0.11, true, true, false);
     expect(notify).toHaveBeenCalledTimes(1);
-    // Advance through milestones to canonical Proxima reply beat
+    // Advance through milestones (respecting minimum dwell) to canonical Proxima reply beat
+    vi.advanceTimersByTime(DEFAULT_CONSEQUENCE_MIN_DWELL_MS);
     syncRedCoastConsequence(1.2, true, true, false);
     expect(getLiveConsequence()?.phaseKey).toBe("red-coast:jupiter");
+    vi.advanceTimersByTime(DEFAULT_CONSEQUENCE_MIN_DWELL_MS);
     syncRedCoastConsequence(20.0, true, true, false);
     const reply = getLiveConsequence();
     expect(reply?.phaseKey).toBe("red-coast:proxima-reply");
@@ -324,7 +335,8 @@ describe("v36.38.0 Dune-Imperium Live Consequence Staging & Audio Climax Sync", 
     syncPhotoidConsequence(0.10, "strike", true, 2.79, false);
     expect(getLiveConsequence()?.phaseKey).toBe("photoid:unbind:approach:2.79× U☉");
     expect(pulseSpy).not.toHaveBeenCalled();
-    // Crossing rupture threshold fires braaam EXACTLY once
+    // Crossing rupture threshold after minimum dwell fires braaam EXACTLY once
+    vi.advanceTimersByTime(DEFAULT_CONSEQUENCE_MIN_DWELL_MS);
     syncPhotoidConsequence(0.30, "strike", true, 2.79, false);
     const ruptureSnap = getLiveConsequence();
     expect(ruptureSnap?.phaseKey).toBe("photoid:unbind:rupture:2.79× U☉");
@@ -399,7 +411,7 @@ const TEST_LANDMARKS: LandmarkStar[] = [
     ra: 120.0,
     dec: 15.0,
     distLy: 49.5,
-    tempK: 5778,
+    tempK: 5772,
     spectral: "G2V",
     absMag: 4.8,
     position: [32, 4, -24],

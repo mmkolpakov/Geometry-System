@@ -4,6 +4,7 @@
  */
 
 import { UI_STRINGS } from "../content/uiStrings";
+import { ASTRO } from "./constants";
 import type { Body3D } from "./nbody3dPresets";
 
 interface SkyStarView {
@@ -117,9 +118,11 @@ export function computeSurfaceSky(
     const azimuthDeg = (((Math.atan2(east, north) * 180) / Math.PI) + 360) % 360;
 
     const distAu = Math.max(0.12, rawDist * auPerUnit);
-    // Physical stellar radius from Stefan-Boltzmann L = R^2 (T/5778)^4 in solar radii (1 R_sun = 0.00465047 AU)
+    // Physical stellar radius from Stefan-Boltzmann L = R^2 (T/5772)^4 in solar radii (IAU 2015 Res. B3; 1 R_sun = 0.00465047 AU)
     const starRadiusAu =
-      0.00465047 * Math.sqrt(Math.max(1e-5, s.luminosity)) * Math.pow(5778 / Math.max(2200, s.tempK), 2);
+      0.00465047 *
+      Math.sqrt(Math.max(1e-5, s.luminosity)) *
+      Math.pow(ASTRO.SOLAR_TEFF_K / Math.max(2200, s.tempK), 2);
     const angularRadiusDeg = (Math.asin(Math.min(1, starRadiusAu / distAu)) * 180) / Math.PI;
     const flux = s.luminosity / (distAu * distAu);
     totalFlux += flux;

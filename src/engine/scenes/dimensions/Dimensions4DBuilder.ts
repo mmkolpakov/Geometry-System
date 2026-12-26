@@ -4,7 +4,10 @@
  */
 
 import * as THREE from "three";
-import { createRadialPsfPointsMaterial } from "../../shaders/materialRegistry";
+import {
+  createRadialPsfPointsMaterial,
+  createRegisteredShaderMaterial,
+} from "../../shaders/materialRegistry";
 import { project4Dto3D, type Vec4 } from "../../../domain/frontier";
 import {
   POLYTOPES_4D,
@@ -318,16 +321,34 @@ export class Dimensions4DBuilder {
     dropCutGeo.rotateZ(-Math.PI / 2);
     host.droplet4DHull = new THREE.Mesh(
       dropCutGeo,
-      new THREE.MeshPhysicalMaterial({
-        color: "#e6f2ff",
-        metalness: 1.0,
-        roughness: 0.04,
-        clearcoat: 1.0,
-        envMap: assets.envMap,
-        envMapIntensity: 1.45,
-        side: THREE.DoubleSide,
-      }),
+      createRegisteredShaderMaterial(
+        "droplet.mirror4d",
+        {
+          uMilkyWayMap: { value: assets.milkyWayTex },
+          uHasMilkyWayMap: { value: assets.milkyWayTex.image ? 1 : 0 },
+          uTime: ctx.uGlobalTime,
+        },
+        { side: THREE.DoubleSide },
+      ),
     );
+    // Glowing beveled strong-interaction cross-section cutaway rims along both cut meridians
+    const cutRimMat = new THREE.MeshStandardMaterial({
+      color: "#a8ecff",
+      emissive: "#38c4ff",
+      emissiveIntensity: 1.55,
+      metalness: 0.82,
+      roughness: 0.16,
+      envMap: assets.envMap,
+    });
+    for (const phi of [0, Math.PI * 1.42]) {
+      const curvePts = dropPts.map((pt) => {
+        // Match LatheGeometry (r*sin(phi), y, r*cos(phi)) followed by rotateZ(-PI/2) => (y, -r*sin(phi), r*cos(phi))
+        return new THREE.Vector3(pt.y, -pt.x * Math.sin(phi), pt.x * Math.cos(phi));
+      });
+      const rimCurve = new THREE.CatmullRomCurve3(curvePts);
+      const rimTube = new THREE.Mesh(new THREE.TubeGeometry(rimCurve, 36, 0.015, 8, false), cutRimMat);
+      host.droplet4DHull.add(rimTube);
+    }
     host.vaultGroup.add(host.droplet4DHull);
 
     host.vaultSliceRing = new THREE.Mesh(
@@ -337,30 +358,81 @@ export class Dimensions4DBuilder {
     host.vaultSliceRing.rotation.x = Math.PI / 2;
     host.vaultGroup.add(host.vaultSliceRing);
 
-    const ringMat = new THREE.MeshStandardMaterial({
-      color: "#d9a650",
+    // Multi-layered concentric 4D strong-force field generator & quark-gluon core inside cutaway Droplet
+    const coilGoldMat = new THREE.MeshStandardMaterial({
+      color: "#e2b25c",
+      emissive: "#6b4310",
+      emissiveIntensity: 0.42,
       normalMap: assets.metalNormalTex,
-      roughness: 0.26,
-      metalness: 0.85,
+      roughness: 0.22,
+      metalness: 0.90,
       envMap: assets.envMap,
+      envMapIntensity: 1.5,
     });
-    for (let i = 0; i < 3; i++) {
+    const coilChromeMat = new THREE.MeshStandardMaterial({
+      color: "#9fd6f4",
+      emissive: "#2674a6",
+      emissiveIntensity: 0.62,
+      roughness: 0.18,
+      metalness: 0.88,
+      envMap: assets.envMap,
+      envMapIntensity: 1.4,
+    });
+    const fluxNodeMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(1.4, 2.2, 2.8) });
+    // Concentric accelerator coils + orthogonal strong-interaction containment rings
+    const coilSpecs: readonly [number, number, number, number, number, boolean][] = [
+      [0.32, 0.014, 0.28, 0.15, 0.0, true],
+      [0.26, 0.011, 1.32, 0.55, 0.4, false],
+      [0.21, 0.010, -0.78, 1.12, 0.8, true],
+      [0.16, 0.008, 0.52, -0.95, 1.2, false],
+    ];
+    for (const [rad, tube, rx, ry, rz, isGold] of coilSpecs) {
       const mRing = new THREE.Mesh(
-        new THREE.TorusGeometry(0.24 - i * 0.045, 0.012, 12, 48),
-        ringMat,
+        new THREE.TorusGeometry(rad, tube, 12, 56),
+        isGold ? coilGoldMat : coilChromeMat,
       );
-      mRing.rotation.set(i * 0.85, i * 0.65, 0);
+      mRing.rotation.set(rx, ry, rz);
       host.vaultCore.add(mRing);
     }
+    // Faceted geodesic strong-force cage + radial magnetic-flux pylons + 12 gluon-flux nodes
+    const cageMesh = new THREE.Mesh(
+      new THREE.IcosahedronGeometry(0.185, 0),
+      new THREE.MeshBasicMaterial({
+        color: "#7ae2ff",
+        wireframe: true,
+        transparent: true,
+        opacity: 0.58,
+      }),
+    );
+    host.vaultCore.add(cageMesh);
+    const pylonGeo = new THREE.CylinderGeometry(0.006, 0.011, 0.34, 8);
+    for (let p = 0; p < 3; p++) {
+      const pylon = new THREE.Mesh(pylonGeo, coilChromeMat);
+      if (p === 0) pylon.rotation.z = Math.PI / 2;
+      else if (p === 2) pylon.rotation.x = Math.PI / 2;
+      host.vaultCore.add(pylon);
+    }
+    const nodeGeo = new THREE.SphereGeometry(0.016, 10, 8);
+    for (let n = 0; n < 12; n++) {
+      const ang = (n / 12) * Math.PI * 2;
+      const node = new THREE.Mesh(nodeGeo, fluxNodeMat);
+      node.position.set(Math.cos(ang) * 0.32, Math.sin(ang * 2) * 0.05, Math.sin(ang) * 0.32);
+      host.vaultCore.add(node);
+    }
+    // Pulsating inner quark-gluon singularity core
     host.vaultCore.add(
       new THREE.Mesh(
         new THREE.SphereGeometry(0.115, 24, 18),
-        createWaveShellMaterial(new THREE.Color(0.55, 1.25, 1.65), 0.85),
+        createWaveShellMaterial(new THREE.Color(0.58, 1.38, 1.85), 0.92),
+      ),
+      new THREE.Mesh(
+        new THREE.SphereGeometry(0.062, 18, 14),
+        new THREE.MeshBasicMaterial({ color: new THREE.Color(2.2, 1.85, 1.15) }),
       ),
     );
     host.vaultGroup.add(host.vaultCore);
 
-    // Book III 4D Tomb megastructure: 3 nested, fractured ancient bronze/obsidian ring arcs + Blue Space cruiser
+    // Book III 4D Tomb megastructure: 3 nested ancient bronze/obsidian ring arcs with fractured monolith end-caps & drifting shards
     const tombMat = new THREE.MeshStandardMaterial({
       color: "#c8a464",
       metalness: 0.88,
@@ -377,21 +449,57 @@ export class Dimensions4DBuilder {
       emissiveIntensity: 0.32,
       envMap: assets.envMap,
     });
+    const shardGeo = new THREE.DodecahedronGeometry(0.055, 0);
+    const addFracturedEndShards = (
+      parent: THREE.Object3D,
+      radius: number,
+      arcAngle: number,
+      matA: THREE.Material,
+      matB: THREE.Material,
+      seedBase: number,
+    ) => {
+      for (const endAng of [0, arcAngle]) {
+        const dirSign = endAng === 0 ? -1 : 1;
+        // Jagged fractured end-cap slab sealing the open torus break
+        const cap = new THREE.Mesh(shardGeo, matA);
+        cap.position.set(Math.cos(endAng) * radius, Math.sin(endAng) * radius, 0);
+        cap.scale.set(1.25, 0.78, 0.95);
+        cap.rotation.set(seedBase * 0.7, endAng, seedBase * 1.1);
+        parent.add(cap);
+        // 3 drifting broken monolith shards trailing off each fractured arc tip
+        for (let s = 1; s <= 3; s++) {
+          const sa = endAng + dirSign * (0.045 * s + 0.015 * ((seedBase + s) % 3));
+          const sr = radius + ((s % 2 === 0 ? 1 : -1) * 0.045 * s);
+          const sh = new THREE.Mesh(shardGeo, s % 2 === 0 ? matB : matA);
+          sh.position.set(Math.cos(sa) * sr, Math.sin(sa) * sr, (s - 2) * 0.065);
+          const sc = (0.78 - s * 0.16) * (radius / 1.8);
+          sh.scale.set(sc * 1.4, sc * 0.62, sc * 0.85);
+          sh.rotation.set(s * 1.2 + seedBase, sa * 2.1, s * 0.8);
+          parent.add(sh);
+        }
+      }
+    };
+
     host.tombRing = new THREE.Mesh(
       new THREE.TorusGeometry(2.15, 0.032, 12, 72, Math.PI * 1.62),
       tombMat,
     );
     host.tombRing.rotation.set(0.38, -0.45, 0.18);
+    addFracturedEndShards(host.tombRing, 2.15, Math.PI * 1.62, tombMat, tombObsidianMat, 1);
+
     const tombMidArc = new THREE.Mesh(
       new THREE.TorusGeometry(1.78, 0.024, 10, 64, Math.PI * 1.38),
       tombObsidianMat,
     );
     tombMidArc.rotation.set(-0.62, 0.54, 1.15);
+    addFracturedEndShards(tombMidArc, 1.78, Math.PI * 1.38, tombObsidianMat, tombMat, 4);
+
     const tombInnerArc = new THREE.Mesh(
       new THREE.TorusGeometry(1.42, 0.018, 10, 56, Math.PI * 1.18),
       tombMat,
     );
     tombInnerArc.rotation.set(0.84, 0.78, -0.48);
+    addFracturedEndShards(tombInnerArc, 1.42, Math.PI * 1.18, tombMat, tombObsidianMat, 7);
     host.tombRing.add(tombMidArc, tombInnerArc);
     host.vaultGroup.add(host.tombRing);
 

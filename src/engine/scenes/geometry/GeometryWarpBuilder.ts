@@ -128,11 +128,11 @@ export class WarpMetricOverlay {
     this.necTorus.rotation.y = Math.PI / 2;
     this.shipGroup.add(this.necTorus);
 
-    // Book III optical reduced-c Black Domain / Death Line TIR light-trap wake (n = c / 16.7 km/s)
+    // Book III optical reduced-c Black Domain / Death Line TIR light-trap wake anchored flush into Halo's aft curvature ring
     this.deathLineGroup = new THREE.Group();
-    const voidGeo = new THREE.CylinderGeometry(0.012, 0.088, 1.0, 28, 1, true);
+    const voidGeo = new THREE.CylinderGeometry(0.022, 0.115, 1.28, 32, 1, true);
     voidGeo.rotateZ(Math.PI / 2);
-    voidGeo.translate(-0.5, 0, 0);
+    voidGeo.translate(-0.64, 0, 0);
     this.deathLineMat = new THREE.ShaderMaterial({
       vertexShader: /* glsl */ `
         varying vec2 vUv;
@@ -154,22 +154,23 @@ export class WarpMetricOverlay {
         varying vec3 vViewDir;
         void main() {
           float ndv = clamp(abs(dot(normalize(vNormal), normalize(vViewDir))), 0.0, 1.0);
-          // Reduced-c Black Domain refractive shell: pitch-black light-trapping core + grazing TIR chromatic caustic
-          float tirEdge = pow(1.0 - ndv, 3.2);
-          float fresnelSkin = smoothstep(0.08, 0.42, 1.0 - ndv);
-          float axial = smoothstep(0.0, 0.14, vUv.y) * (1.0 - smoothstep(0.22, 1.0, vUv.y));
-          float ripple = 0.76 + 0.24 * sin(vUv.y * 30.0 - uTime * (4.4 + uBeta * 2.4) + vUv.x * 12.566);
-          // Pitch-black reduced-c interior (escape cone ~ 1.55e-9 at c_local = 16.7 km/s)
-          vec3 coreVoid = vec3(0.002, 0.003, 0.008);
-          // Chromatic dispersion at critical TIR angle: violet -> cyan -> subtle amber fringe
-          vec3 dispViolet = vec3(0.32, 0.18, 0.88);
-          vec3 dispCyan = vec3(0.18, 0.86, 1.18);
-          vec3 dispGold = vec3(1.12, 0.72, 0.28);
-          vec3 causticEdge = mix(dispViolet, dispCyan, clamp(vUv.y * 1.15, 0.0, 1.0));
-          causticEdge = mix(causticEdge, dispGold, smoothstep(0.68, 0.98, 1.0 - ndv) * 0.42);
-          vec3 col = mix(coreVoid, causticEdge * ripple * (1.10 + 0.35 * clamp(uBeta, 0.0, 1.5)), tirEdge);
-          float alpha = axial * (0.48 * (1.0 - fresnelSkin * 0.25) + 0.52 * tirEdge);
-          gl_FragColor = vec4(col, clamp(alpha, 0.0, 0.92));
+          // Feathered reduced-c Black Domain envelope: eliminates hard violet cone silhouette rim
+          float edgeFeather = smoothstep(0.02, 0.36, ndv);
+          float tirEdge = pow(1.0 - ndv, 2.8) * edgeFeather;
+          float axialIn = smoothstep(0.0, 0.18, vUv.y);
+          float axialOut = 1.0 - smoothstep(0.32, 1.0, vUv.y);
+          float axial = axialIn * axialOut;
+          float ripple = 0.78 + 0.22 * sin(vUv.y * 28.0 - uTime * (4.4 + uBeta * 2.4) + vUv.x * 12.566);
+          // Pitch-black reduced-c interior (light-trapping black-domain trail)
+          vec3 coreVoid = vec3(0.002, 0.004, 0.010);
+          // Delicate chromatic TIR grazing dispersion: cyan-indigo -> deep violet
+          vec3 dispCyan = vec3(0.20, 0.82, 1.18);
+          vec3 dispViolet = vec3(0.34, 0.22, 0.86);
+          vec3 causticEdge = mix(dispCyan, dispViolet, smoothstep(0.10, 0.85, vUv.y));
+          vec3 col = mix(coreVoid, causticEdge * ripple * (0.95 + 0.30 * clamp(uBeta, 0.0, 1.5)), tirEdge * 1.15);
+          float alpha = axial * edgeFeather * (0.54 * (1.0 - tirEdge * 0.45) + 0.46 * tirEdge);
+          if (alpha < 0.006) discard;
+          gl_FragColor = vec4(col, clamp(alpha, 0.0, 0.88));
         }
       `,
       uniforms: { uTime: { value: 0 }, uBeta: { value: 0.65 } },
@@ -178,15 +179,16 @@ export class WarpMetricOverlay {
       side: THREE.DoubleSide,
     });
     const voidWake = new THREE.Mesh(voidGeo, this.deathLineMat);
-    const rimGeo = new THREE.CylinderGeometry(0.019, 0.105, 1.0, 24, 1, true);
+    const rimGeo = new THREE.CylinderGeometry(0.028, 0.145, 1.24, 28, 1, true);
     rimGeo.rotateZ(Math.PI / 2);
-    rimGeo.translate(-0.5, 0, 0);
+    rimGeo.translate(-0.62, 0, 0);
     const voidRim = new THREE.Mesh(
       rimGeo,
-      createWaveShellMaterial(new THREE.Color(0.28, 0.58, 1.05), 0.18),
+      createWaveShellMaterial(new THREE.Color(0.24, 0.64, 1.08), 0.10),
     );
     this.deathLineGroup.add(voidWake, voidRim);
-    this.deathLineGroup.position.set(-1.16, 0, 0);
+    // Seated flush into Halo's aft curvature-ring wake (zero gap behind fusion plume)
+    this.deathLineGroup.position.set(-0.78, 0, 0);
     this.shipGroup.add(this.deathLineGroup);
 
     const rimKey = new THREE.PointLight("#8ad8ff", 1.85, 5.5);

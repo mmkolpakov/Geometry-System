@@ -12,7 +12,7 @@ export interface DirectorCameraPreset {
 
 export interface ActCanonEntry {
   actId: ActId;
-  book: 1 | 2 | 3;
+  book: 1 | 2 | 3 | 4;
   eraLabel: Record<Locale, string>;
   titleCardSub: Record<Locale, string>;
   chronometer: Record<Locale, string>;
@@ -288,9 +288,9 @@ export const CANON_MANIFEST: Record<ActId, ActCanonEntry> = {
       "zh-CN": "Eₖ = (γ − 1) mc² = 4.53 × 10¹⁷ J ≈ 108.2 兆吨 TNT",
     },
     postSub: {
-      ru: "γ = 1,00504; 1 т на 0,1 c (2,16 Царь-бомбы) — тишина вакуума",
-      en: "γ = 1.00504; 1 t at 0.1 c (2.16 Tsar Bombas) — vacuum silence",
-      "zh-CN": "γ = 1.00504；1 吨 0.1 c（2.16 枚沙皇炸弹）— 真空静默",
+      ru: "Релятивистский эталон: 1 т на 0,1 c (γ = 1,00504; 2,16 Царь-бомбы; в бою Книги II ~30 км/с, крейсерская 0,15 c)",
+      en: "Relativistic benchmark: 1 t at 0.1 c (γ = 1.00504; 2.16 Tsar Bombas; Book II battle ~30 km/s, cruise 0.15 c)",
+      "zh-CN": "相对论能量基准：1 吨 0.1 c（γ = 1.00504；2.16 枚沙皇炸弹；原著末日战约 30 km/s，巡航 0.15 c）",
     },
     entryMetaTop: {
       ru: "Модель СТО · 2 000 кораблей",
@@ -480,9 +480,9 @@ export const CANON_MANIFEST: Record<ActId, ActCanonEntry> = {
       "zh-CN": "曲率与光速飞船",
     },
     heroPrefix: {
-      ru: "На искривлённой метрике сумма углов ",
-      en: "On curved space, triangle angles exceed ",
-      "zh-CN": "在弯曲度规中，三角形内角和超过 ",
+      ru: "На сфере (K > 0) сумма углов треугольника ",
+      en: "On positively curved space (K > 0), triangle angles exceed ",
+      "zh-CN": "在正曲率空间（K > 0）中，三角形内角和超过 ",
     },
     heroHighlight: {
       ru: ">\u00A0180°",
@@ -490,9 +490,9 @@ export const CANON_MANIFEST: Record<ActId, ActCanonEntry> = {
       "zh-CN": "180°",
     },
     heroSuffix: {
-      ru: ".",
-      en: ".",
-      "zh-CN": "。",
+      ru: " (при K < 0 — меньше 180°).",
+      en: " (and fall below 180° for K < 0).",
+      "zh-CN": "（负曲率 K < 0 时小于 180°）。",
     },
     ctaLabel: {
       ru: "Включить варп-пузырь",
@@ -666,11 +666,11 @@ export const CANON_MANIFEST: Record<ActId, ActCanonEntry> = {
   },
   "redemption-time": {
     actId: "redemption-time",
-    book: 3,
+    book: 4,
     eraLabel: {
-      ru: "Рубеж эонов — Эпилог",
-      en: "Boundary of Aeons — Epilogue",
-      "zh-CN": "纪元之界 — 终章",
+      ru: "Рубеж эонов — Книга IV (Баошу)",
+      en: "Boundary of Aeons — Book IV (Baoshu)",
+      "zh-CN": "纪元之界 — 续作《观想之宙》（宝树）",
     },
     titleCardSub: {
       ru: "6D многообразие Калаби — Яу в 10D и конформная циклическая космология Пенроуза",
@@ -708,9 +708,9 @@ export const CANON_MANIFEST: Record<ActId, ActCanonEntry> = {
       "zh-CN": "跨越纪元边界",
     },
     postFormula: {
-      ru: "M₁₀ = M₄ × CY₆ · Ω(t) → 0 (CCC Пенроуза)",
-      en: "M₁₀ = M₄ × CY₆ · Ω(t) → 0 (Penrose CCC)",
-      "zh-CN": "M₁₀ = M₄ × CY₆ · Ω(t) → 0（彭罗斯 CCC）",
+      ru: "M₁₀ = M₄ × CY₃ (6 вещ. изм.) · Ω(t) → 0 (CCC Пенроуза)",
+      en: "M₁₀ = M₄ × CY₃ (6 real dims) · Ω(t) → 0 (Penrose CCC)",
+      "zh-CN": "M₁₀ = M₄ × CY₃（6 实维）· Ω(t) → 0（彭罗斯 CCC）",
     },
     postSub: {
       ru: "Гипотезы струнной компактификации и циклической космологии",

@@ -6,7 +6,10 @@
 
 import * as THREE from "three";
 import { GLSL_HASH21_VNOISE } from "../../shaders/common";
-import { createRadialPsfPointsMaterial } from "../../shaders/materialRegistry";
+import {
+  createRadialPsfPointsMaterial,
+  createRegisteredShaderMaterial,
+} from "../../shaders/materialRegistry";
 import { ASTRO } from "../../../domain/constants";
 import { SOLAR_SYSTEM_PRESET } from "../../../data/starSystems";
 import { SYSTEM_BODIES } from "../../../domain/systems";
@@ -43,6 +46,9 @@ export interface FlattenPlanetEntry {
   id: string;
   mesh: THREE.Mesh;
   mat: THREE.ShaderMaterial;
+  fresco: THREE.Mesh | null;
+  frescoMat: THREE.ShaderMaterial | null;
+  frescoBaseRadius: number;
   clouds: THREE.Mesh | null;
   atmoShell: THREE.Mesh | null;
   atmoMat: THREE.ShaderMaterial | null;
@@ -297,11 +303,41 @@ export class DimensionsFoilBuilder {
         new THREE.BufferGeometry().setFromPoints(pts),
         new THREE.LineBasicMaterial({ color: s.color, transparent: true, opacity: 0.36 }),
       );
+      let fresco: THREE.Mesh | null = null;
+      let frescoMat: THREE.ShaderMaterial | null = null;
+      let frescoBaseRadius = 0;
+      if (s.id === "jupiter" || s.id === "saturn" || s.id === "earth" || s.id === "uranus" || s.id === "neptune") {
+        frescoBaseRadius = s.id === "jupiter" ? 0.62 : s.id === "saturn" ? 0.56 : s.id === "earth" ? 0.24 : 0.34;
+        frescoMat = createRegisteredShaderMaterial(
+          "foil.planetFresco",
+          {
+            uMap: { value: map },
+            uTime: ctx.uGlobalTime,
+            uCollapse: { value: 0 },
+            uHasRings: { value: s.id === "saturn" ? 1 : 0 },
+          },
+          {
+            transparent: true,
+            depthWrite: false,
+            side: THREE.DoubleSide,
+          },
+        );
+        const frescoGeo = new THREE.PlaneGeometry(2, 2);
+        frescoGeo.rotateX(-Math.PI / 2);
+        fresco = new THREE.Mesh(frescoGeo, frescoMat);
+        fresco.position.y = 0.012;
+        fresco.renderOrder = 3;
+        fresco.visible = false;
+        host.flatten2DGroup.add(fresco);
+      }
       host.flatten2DGroup.add(mesh, orbit);
       host.flattenPlanets.push({
         id: s.id,
         mesh,
         mat,
+        fresco,
+        frescoMat,
+        frescoBaseRadius,
         clouds,
         atmoShell,
         atmoMat,
@@ -415,25 +451,33 @@ export class DimensionsFoilBuilder {
     host.infallCurtain.position.set(FOIL_ORIGIN_X, 0.0, 0);
     host.flatten2DGroup.add(host.infallCurtain);
 
-    // Canonical credit-card-sized milky-white Dual-Vector Foil slip (no oversized billboard)
+    // Iridescent zero-thickness crystalline Dual-Vector Foil slip + swirling infall vortex halo
     host.foilCard = new THREE.Mesh(
-      new THREE.PlaneGeometry(0.28, 0.17),
+      new THREE.PlaneGeometry(0.46, 0.28),
       new THREE.ShaderMaterial({
         vertexShader: DUAL_VECTOR_FOIL_VERTEX,
         fragmentShader: /* glsl */ `
         varying vec2 vUv;
         uniform float uTime;
         void main() {
-          vec2 d = (abs(vUv - 0.5) - 0.36) * vec2(1.62, 1.0);
+          vec2 p = vUv - 0.5;
+          vec2 d = (abs(p) - 0.28) * vec2(1.62, 1.0);
           float edge = max(d.x, d.y);
-          float aa = max(fwidth(edge), 0.002);
+          float aa = max(fwidth(edge), 0.003);
           float face = 1.0 - smoothstep(-aa, aa, edge);
-          float rim = 1.0 - smoothstep(0.0, 1.5 * aa, abs(edge));
-          float glow = exp(-abs(edge) * 30.0);
-          float sheen = 0.5 + 0.5 * sin(9.0 * vUv.x + 4.0 * vUv.y - uTime * 1.7);
-          vec3 tint = mix(vec3(0.86, 0.92, 0.98), vec3(1.0, 0.96, 0.88), sheen);
-          vec3 color = mix(vec3(0.75, 0.90, 1.05), tint, face) + rim * vec3(0.75, 0.92, 1.05);
-          gl_FragColor = vec4(color, min(0.88, 0.72 * face + 0.32 * glow + 0.28 * rim));
+          float rim = 1.0 - smoothstep(0.0, 2.2 * aa, abs(edge));
+          float aura = exp(-max(0.0, edge) * 14.0) * (1.0 - face);
+          // Thin-film prismatic crystal iridescence + delicate zero-thickness lattice refraction
+          float phase = 11.0 * p.x + 7.5 * p.y - uTime * 2.1 + 1.8 * sin(length(p) * 22.0 - uTime * 2.6);
+          vec3 prism = 0.55 + 0.45 * cos(phase + vec3(0.0, 2.094, 4.188));
+          float lattice = 0.5 + 0.5 * sin(p.x * 58.0 + uTime * 1.2) * cos(p.y * 58.0 - uTime * 0.9);
+          vec3 crystalFace = mix(vec3(0.84, 0.94, 1.04), prism * vec3(1.18, 1.06, 1.25), 0.54)
+            + vec3(0.42, 0.88, 1.32) * lattice * 0.22;
+          vec3 edgeFlare = mix(vec3(0.55, 0.95, 1.45), vec3(1.45, 0.92, 0.52), prism.r);
+          vec3 color = crystalFace * face + edgeFlare * (rim * 1.45 + aura * 0.85);
+          float alpha = clamp(0.84 * face + 0.92 * rim + 0.56 * aura, 0.0, 0.96);
+          if (alpha < 0.01) discard;
+          gl_FragColor = vec4(color, alpha);
         }`,
         uniforms: { uTime: ctx.uGlobalTime },
         side: THREE.DoubleSide,
@@ -441,8 +485,20 @@ export class DimensionsFoilBuilder {
         depthWrite: false,
       }),
     );
+    const foilVortexHalo = new THREE.Mesh(
+      new THREE.RingGeometry(0.18, 0.34, 48),
+      new THREE.MeshBasicMaterial({
+        color: "#7ad6ff",
+        transparent: true,
+        opacity: 0.34,
+        side: THREE.DoubleSide,
+        depthWrite: false,
+        blending: THREE.AdditiveBlending,
+      }),
+    );
+    host.foilCard.add(foilVortexHalo);
     host.foilCard.rotation.set(-0.52, 0.24, -0.24);
-    host.foilCard.renderOrder = 2;
+    host.foilCard.renderOrder = 4;
     host.flatten2DGroup.add(host.foilCard);
 
     // Singer's incoming ballistic trajectory arc arriving from outer deep space toward the Dual-Vector Foil

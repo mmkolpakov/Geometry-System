@@ -495,19 +495,22 @@ export class PhotoidTimeScene implements ISceneController {
     );
     // Invisible depth-only event-horizon occluder so orbiting clock hands never render in front of the shadow when behind z < 0
     this.horizonOccluder = new THREE.Mesh(
-      new THREE.SphereGeometry(1.04, 24, 16),
+      new THREE.SphereGeometry(0.86, 24, 16),
       new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: true }),
     );
+    this.horizonOccluder.position.x = 0.06;
     this.horizonOccluder.renderOrder = 0;
     this.gargantuaGroup.add(this.horizonOccluder, this.gargantuaHandle.mesh);
     this.gargantuaGroup.position.set(0, 0, 0);
     this.gargantuaGroup.rotation.z = -0.14;
     this.gargantuaGroup.scale.setScalar(0.72);
     this.dilationRoot.add(this.gargantuaGroup);
-    // Warm accretion-disk bounce light so the Halo probe on the horizon clock gleams against the black hole
-    const diskGlowLight = new THREE.PointLight("#ffd6a0", 4.2, 10, 1.1);
-    diskGlowLight.position.set(0, 0.45, 0.35);
-    this.dilationRoot.add(diskGlowLight);
+    // Warm accretion-disk bounce light + blueshifted approaching rim fill so orbiting Halo gleams cleanly
+    const diskGlowLight = new THREE.PointLight("#ffc478", 8.5, 14, 1.0);
+    diskGlowLight.position.set(0, 0.35, 0.25);
+    const blueRimLight = new THREE.PointLight("#a6d4ff", 4.2, 12, 1.15);
+    blueRimLight.position.set(-1.55, 0.72, 1.35);
+    this.dilationRoot.add(diskGlowLight, blueRimLight);
 
     const clockRoot = new THREE.Group();
     this.clockRoot = clockRoot;
@@ -519,73 +522,71 @@ export class PhotoidTimeScene implements ISceneController {
       new THREE.MeshBasicMaterial({
         color: PALETTE.amber,
         transparent: true,
-        opacity: 0.18,
+        opacity: 0.24,
         depthWrite: false,
         blending: THREE.AdditiveBlending,
       }),
     );
     outerRing.rotation.x = Math.PI / 2;
     clockRoot.add(outerRing);
+    // Open hollow bezel ring — never composites a charcoal veil across the pitch-black Kerr shadow
     const outerDial = new THREE.Mesh(
-      new THREE.CircleGeometry(2.43, 96),
+      new THREE.RingGeometry(2.39, 2.47, 96),
       new THREE.MeshBasicMaterial({
-        color: "#11131a",
+        color: "#d8a454",
         transparent: true,
-        opacity: 0.94,
+        opacity: 0.14,
+        side: THREE.DoubleSide,
         depthWrite: false,
+        blending: THREE.AdditiveBlending,
       }),
     );
     outerDial.rotation.x = Math.PI / 2;
     outerDial.position.y = -0.002;
-    outerDial.renderOrder = 1;
+    outerDial.renderOrder = 2;
     clockRoot.add(outerDial);
 
     this.innerRing = new THREE.Mesh(
-      new THREE.TorusGeometry(1.0, 0.0035, 10, 96),
+      new THREE.TorusGeometry(1.0, 0.0038, 10, 96),
       new THREE.MeshBasicMaterial({
         color: PALETTE.cyan,
         transparent: true,
-        opacity: 0.24,
+        opacity: 0.32,
         depthWrite: false,
         blending: THREE.AdditiveBlending,
       }),
     );
     this.innerRing.rotation.x = Math.PI / 2;
     this.innerRing.scale.set(2.05, 2.05, 1);
-    clockRoot.add(this.innerRing);
     const innerDial = new THREE.Mesh(
-      new THREE.CircleGeometry(1.0, 72),
+      new THREE.RingGeometry(0.968, 1.0, 96),
       new THREE.MeshBasicMaterial({
-        color: "#11131a",
+        color: "#6cd8f4",
         transparent: true,
-        opacity: 0.98,
+        opacity: 0.16,
+        side: THREE.DoubleSide,
         depthWrite: false,
+        blending: THREE.AdditiveBlending,
       }),
     );
-    innerDial.rotation.x = Math.PI / 2;
-    innerDial.position.y = -0.002;
-    innerDial.scale.set(2.05, 2.05, 1);
-    innerDial.renderOrder = 1;
-    clockRoot.add(innerDial);
+    innerDial.position.z = 0.002;
+    this.innerRing.add(innerDial);
+    clockRoot.add(this.innerRing);
 
     const tickPts: number[] = [];
-    for (let i = 0; i < 12; i++) {
-      const a = (i / 12) * Math.PI * 2;
-      tickPts.push(
-        Math.cos(a) * 2.36,
-        0,
-        Math.sin(a) * 2.36,
-        Math.cos(a) * 2.56,
-        0,
-        Math.sin(a) * 2.56,
-      );
+    for (let i = 0; i < 24; i++) {
+      const a = (i / 24) * Math.PI * 2;
+      const major = i % 2 === 0;
+      const r0 = major ? 2.34 : 2.40;
+      const r1 = major ? 2.57 : 2.51;
+      tickPts.push(Math.cos(a) * r0, 0, Math.sin(a) * r0, Math.cos(a) * r1, 0, Math.sin(a) * r1);
     }
     const tickGeo = new THREE.BufferGeometry();
     tickGeo.setAttribute("position", new THREE.Float32BufferAttribute(tickPts, 3));
     clockRoot.add(
       new THREE.LineSegments(
         tickGeo,
-        new THREE.LineBasicMaterial({ color: "#f4cb7e", transparent: true, opacity: 0.82 }),
+        new THREE.LineBasicMaterial({ color: "#f4cb7e", transparent: true, opacity: 0.84 }),
       ),
     );
 
@@ -650,7 +651,10 @@ export class PhotoidTimeScene implements ISceneController {
       }),
     );
     this.innerHand.position.set(2.05, 0, 0);
-    // Upgrade horizon clock marker with miniature Halo curvature starship GLB
+    // Upgrade horizon clock marker with miniature Halo curvature starship GLB + local accretion-disk rim light
+    const haloDiskRim = new THREE.PointLight("#ffb864", 4.6, 2.4, 1.1);
+    haloDiskRim.position.set(-0.34, 0.14, 0.22);
+    this.haloGroup.add(haloDiskRim);
     void ctx.assets.loadNormalizedGLB("./models/curvature_halo.glb", 0.52).then((haloGlb) => {
       if (!haloGlb || this.disposed) return;
       haloGlb.rotation.y = -Math.PI / 2;
@@ -659,9 +663,14 @@ export class PhotoidTimeScene implements ISceneController {
         const mesh = obj as THREE.Mesh;
         const cloneMaterial = (material: THREE.Material): THREE.Material => {
           const cloned = material.clone();
-          cloned.transparent = true;
           cloned.depthTest = true;
           cloned.depthWrite = true;
+          if (cloned instanceof THREE.MeshStandardMaterial) {
+            cloned.envMap = ctx.assets.envMap;
+            cloned.envMapIntensity = 1.85;
+            cloned.emissive.lerp(new THREE.Color("#5a3b1a"), 0.22);
+            cloned.emissiveIntensity = Math.max(cloned.emissiveIntensity, 0.36);
+          }
           return cloned;
         };
         mesh.material = Array.isArray(mesh.material)

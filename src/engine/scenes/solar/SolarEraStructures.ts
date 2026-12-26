@@ -101,26 +101,46 @@ function buildHaloRingFallback(
 ): THREE.Group {
   const g = new THREE.Group();
   const spinner = new THREE.Group();
+  spinner.name = "halo_ring_spinner";
   g.add(spinner);
   g.userData.spinner = spinner;
 
-  const hullMat = createMetalMaterial("#b9cde2", 0.84, 0.28, metalNormalTex, envMap);
-  const coreMat = new THREE.MeshBasicMaterial({
-    color: new THREE.Color(accentHex).multiplyScalar(1.65),
+  const hullMat = createMetalMaterial("#b9cde2", 0.78, 0.30, metalNormalTex, envMap);
+  const darkMat = createMetalMaterial("#56697d", 0.76, 0.36, metalNormalTex, envMap);
+  const cityMat = new THREE.MeshStandardMaterial({
+    color: "#ffd990",
+    emissive: new THREE.Color("#ffb852"),
+    emissiveIntensity: 1.2,
+    roughness: 0.3,
+    metalness: 0.2,
   });
-  const ringR = extent * 0.42;
-  const tubeR = extent * 0.068;
-  spinner.add(
-    new THREE.Mesh(new THREE.TorusGeometry(ringR, tubeR, 12, 32), hullMat),
-    new THREE.Mesh(new THREE.TorusGeometry(ringR * 0.78, tubeR * 0.36, 10, 28), coreMat),
-    new THREE.Mesh(new THREE.CylinderGeometry(tubeR * 0.9, tubeR * 0.9, extent * 0.18, 12), hullMat),
-  );
-  const spokeGeo = new THREE.CylinderGeometry(tubeR * 0.24, tubeR * 0.24, ringR * 2, 6);
+  const coreMat = new THREE.MeshBasicMaterial({
+    color: new THREE.Color(accentHex).multiplyScalar(1.35),
+  });
+  const ringR = extent * 0.43;
+  const tubeR = extent * 0.048;
+  const upperRing = new THREE.Mesh(new THREE.TorusGeometry(ringR, tubeR, 14, 48), hullMat);
+  upperRing.position.z = tubeR * 0.75;
+  const lowerRing = new THREE.Mesh(new THREE.TorusGeometry(ringR, tubeR, 14, 48), hullMat);
+  lowerRing.position.z = -tubeR * 0.75;
+  const cityStrip = new THREE.Mesh(new THREE.TorusGeometry(ringR * 0.94, tubeR * 0.48, 12, 48), cityMat);
+  spinner.add(upperRing, lowerRing, cityStrip);
+
+  const spokeGeo = new THREE.CylinderGeometry(tubeR * 0.28, tubeR * 0.28, ringR * 1.92, 8);
   for (let i = 0; i < 2; i++) {
     const spoke = new THREE.Mesh(spokeGeo, hullMat);
-    spoke.rotation.z = (i * Math.PI) / 2;
+    spoke.rotation.z = (i * Math.PI) / 2 + Math.PI / 4;
     spinner.add(spoke);
   }
+
+  // Stationary central zero-G shipyard hub & curvature containment rings
+  const hub = new THREE.Mesh(new THREE.CylinderGeometry(tubeR * 1.45, tubeR * 1.45, extent * 0.26, 20), darkMat);
+  hub.rotation.x = Math.PI / 2;
+  const accelRingA = new THREE.Mesh(new THREE.TorusGeometry(ringR * 0.30, tubeR * 0.14, 10, 32), coreMat);
+  accelRingA.position.z = extent * 0.075;
+  const accelRingB = accelRingA.clone();
+  accelRingB.position.z = -extent * 0.075;
+  g.add(hub, accelRingA, accelRingB);
   tagObjectTree(g, tagId);
   return g;
 }
@@ -616,7 +636,7 @@ export class SolarEraStructures {
     fallback.userData.bunkerExtent = extent;
     parentRoot.add(fallback);
 
-    void assets.loadNormalizedGLB("./models/curvature_halo.glb", extent).then((hero) => {
+    void assets.loadNormalizedGLB("./models/halo_city_ring.glb", extent).then((hero) => {
       if (!hero || !hasRenderableMesh(hero)) return;
       const tint = new THREE.Color(accentHex);
       const hullLift = new THREE.Color("#a8c2dc");
@@ -627,15 +647,15 @@ export class SolarEraStructures {
         const tune = (m: THREE.Material): THREE.Material => {
           const c = m.clone();
           if (c instanceof THREE.MeshStandardMaterial) {
-            c.color.lerp(hullLift, 0.34);
+            c.color.lerp(hullLift, 0.18);
             c.metalness = Math.min(c.metalness, 0.74);
-            c.envMapIntensity = Math.max(c.envMapIntensity, 1.95);
-            c.roughness = THREE.MathUtils.clamp(c.roughness, 0.32, 0.56);
+            c.envMapIntensity = Math.max(c.envMapIntensity, 1.85);
+            c.roughness = THREE.MathUtils.clamp(c.roughness, 0.26, 0.56);
             if (c.emissiveIntensity <= 0.02) {
               c.emissive.copy(hullEmissiveTint);
-              c.emissiveIntensity = 0.24;
+              c.emissiveIntensity = 0.12;
             } else {
-              c.emissiveIntensity = Math.min(Math.max(c.emissiveIntensity, 1.48), 1.88);
+              c.emissiveIntensity = Math.min(Math.max(c.emissiveIntensity, 1.15), 1.55);
             }
           }
           return c;
@@ -645,7 +665,7 @@ export class SolarEraStructures {
           : tune(mesh.material);
       });
       hero.rotation.set(...rotEuler);
-      hero.userData.spinner = hero;
+      hero.userData.spinner = hero.getObjectByName("halo_ring_spinner") ?? hero;
       hero.userData.bunkerExtent = extent;
       tagObjectTree(hero, "halo-city");
       fallback.visible = false;
@@ -678,7 +698,7 @@ export class SolarEraStructures {
     }
 
     // Book III Canon: Thomas Wade's Halo City (toroidal ring city / curvature accelerator in Jupiter's outer shadow L2 zone)
-    this.mountHaloCityHero(this.haloCityRoot, [0.16, Math.PI / 2, 0.12], BUNKER_EXTENTS["halo-city"], "#9ce4ff");
+    this.mountHaloCityHero(this.haloCityRoot, [0.36, 0.52, 0.14], BUNKER_EXTENTS["halo-city"], "#9ce4ff");
 
     // Saturn, Uranus & Neptune Shadow Bunker Cities (proportional to host gas giants, strictly inside umbra cones)
     this.mountBunkerHero(
@@ -1036,13 +1056,17 @@ export class SolarEraStructures {
         }
       }
 
+      const plutoSurface = planetSurfaces.get("pluto");
       if (this.plutoVaultGroup) {
-        const plutoVisualRadius = physical ? PLUTO_PHYSICAL_RADIUS : PLUTO_OVERVIEW_RADIUS;
+        const basePlutoR = physical ? PLUTO_PHYSICAL_RADIUS : PLUTO_OVERVIEW_RADIUS;
+        const livePlutoR =
+          plutoSurface && plutoSurface.scale.x > 0 ? plutoSurface.scale.x : basePlutoR;
+        const scaleRatio = livePlutoR / PLUTO_OVERVIEW_RADIUS;
         this.plutoVaultGroup.position
           .copy(this.plutoVaultNormal)
-          .multiplyScalar(plutoVisualRadius * 0.965);
+          .multiplyScalar(livePlutoR * 0.965);
         this.plutoVaultGroup.quaternion.setFromUnitVectors(this.upAxis, this.plutoVaultNormal);
-        this.plutoVaultGroup.scale.setScalar(physical ? 0.0042 : 0.042);
+        this.plutoVaultGroup.scale.setScalar(0.042 * scaleRatio);
       }
     }
     const plutoSurface = planetSurfaces.get("pluto");

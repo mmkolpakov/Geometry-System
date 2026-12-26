@@ -1,7 +1,9 @@
 import {
   clearLiveConsequence,
+  getConsequenceState,
   isCurrentConsequencePhase,
   publishLiveConsequence,
+  setConsequenceState,
 } from "../liveConsequence";
 import { useObservatoryStore } from "../observatoryStore";
 
@@ -43,11 +45,13 @@ export function syncDropletConsequence(
       },
     });
   } else if (phaseKey === "droplet:breach") {
+    const shouldFireCue = getConsequenceState("droplet-qcd", "cueBreach") !== "1";
+    setConsequenceState("droplet-qcd", "cueBreach", "1");
     publishLiveConsequence({
       act: "droplet-qcd",
       phaseKey,
       severity: "critical",
-      audioCue: "chirp",
+      ...(shouldFireCue ? { audioCue: "chirp" as const } : {}),
       headline: {
         ru: "Пробой авангарда · таран без торможения",
         en: "Vanguard breached · zero-deceleration ramming",
@@ -76,18 +80,20 @@ export function syncDropletConsequence(
       },
     });
   } else {
+    const shouldFireCue = getConsequenceState("droplet-qcd", "cueSilence") !== "1";
+    setConsequenceState("droplet-qcd", "cueSilence", "1");
     publishLiveConsequence({
       act: "droplet-qcd",
       phaseKey,
       severity: "memorial",
-      audioCue: "vacuum-silence",
+      ...(shouldFireCue ? { audioCue: "vacuum-silence" as const } : {}),
       headline: {
         ru: "Радиотишина у Юпитера · флот замолк",
         en: "Radio silence over Jupiter · the fleet is gone",
         "zh-CN": "木星上空陷入静默 · 舰队全军覆没",
       },
       subline: {
-        ru: "«Естественный отбор» и «Синий космос» уходят в глубокий космос",
+        ru: "«Естественный отбор» и «Голубое пространство» уходят в глубокий космос",
         en: "Natural Selection and Blue Space escape into deep space",
         "zh-CN": "「自然选择」号与「蓝色空间」号逃向深空",
       },

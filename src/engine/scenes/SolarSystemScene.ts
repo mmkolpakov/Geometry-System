@@ -8,7 +8,10 @@ import * as THREE from "three";
 import { ASTRO, SOLAR_ERA_RANGES, solarEraForYears } from "../../domain/constants";
 import { kelvinToLinearRgb } from "../../domain/blackbody";
 import { SYSTEM_DURATION, systemSnapshot } from "../../domain/systems";
-import { syncRedCoastConsequence } from "../../state/consequences/redCoast";
+import {
+  advanceRedCoastLightPulseHours,
+  syncRedCoastConsequence,
+} from "../../state/consequences/redCoast";
 import {
   useObservatoryStore,
   type ObservatoryState,
@@ -767,7 +770,7 @@ export class SolarSystemScene implements ISceneController {
       this.localSolarYears = state.solarYears;
       this.lastSolarYearsRev = state.solarYearsRev;
     }
-    if (Math.abs(state.lightPulseHours - this.lastSolarStorePulse) > 0.05) {
+    if (Math.abs(state.lightPulseHours - this.lastSolarStorePulse) > 1e-4) {
       this.localLightPulseHours = state.lightPulseHours;
       this.lastSolarStorePulse = state.lightPulseHours;
     }
@@ -794,7 +797,10 @@ export class SolarSystemScene implements ISceneController {
       }
     }
     if (this.isCanonicalSolar && state.lightPulseActive) {
-      this.localLightPulseHours = (this.localLightPulseHours + dt * 2.2) % 26;
+      this.localLightPulseHours = advanceRedCoastLightPulseHours(
+        this.localLightPulseHours,
+        dt,
+      );
     }
     syncRedCoastConsequence(
       this.localLightPulseHours,
@@ -802,7 +808,12 @@ export class SolarSystemScene implements ISceneController {
       this.isCanonicalSolar,
       state.testMode,
     );
-    if (this.isCanonicalSolar && (state.solarPlaying || state.lightPulseActive)) {
+    const pulseChanged =
+      Math.abs(this.localLightPulseHours - this.lastSolarStorePulse) > 1e-6;
+    if (
+      this.isCanonicalSolar &&
+      (state.solarPlaying || (state.lightPulseActive && pulseChanged))
+    ) {
       const nowMs = performance.now();
       if (nowMs - this.lastSolarStoreSyncMs > 90) {
         this.lastSolarStoreSyncMs = nowMs;
@@ -909,6 +920,14 @@ export class SolarSystemScene implements ISceneController {
         this.frameExoplanetPreset(state.solarFramePreset ?? "full", physical, ctx);
       }
 
+      this.exoRenderer.updateOpticalScaling(
+        ctx.getCameraPosition(this.tmpCam),
+        state.selectedSolarBody,
+        state.solarFramePreset,
+        physical,
+        this.camera.fov,
+        ctx.viewportH,
+      );
       this.exoRenderer.emitLabels(state, ctx, labelsOut);
       return;
     }
@@ -1003,7 +1022,7 @@ export class SolarSystemScene implements ISceneController {
     if (state.lightPulseActive) {
       const cAu = this.localLightPulseHours * ASTRO.AU_PER_LIGHT_HOUR;
       rVis = Math.max(physical ? 0.05 : 0.85, solarScaleRadius(cAu, physical));
-      const fadeIn = THREE.MathUtils.smoothstep(this.localLightPulseHours, 0, 1.4);
+      const fadeIn = THREE.MathUtils.smoothstep(this.localLightPulseHours, 0, 0.06);
       const fadeOut = 1 - THREE.MathUtils.smoothstep(this.localLightPulseHours, 22.5, 26.0);
       this.lightPulseShell.visible = fadeOut > 0.01;
       this.lightPulseShell.scale.setScalar(rVis);
@@ -1012,6 +1031,15 @@ export class SolarSystemScene implements ISceneController {
     } else {
       this.lightPulseShell.visible = false;
     }
+
+    this.planets.updateOpticalScaling(
+      ctx.getCameraPosition(this.tmpCam),
+      state.selectedSolarBody,
+      state.solarFramePreset,
+      physical,
+      this.camera.fov,
+      ctx.viewportH,
+    );
 
     emitSolarLabels(
       state,

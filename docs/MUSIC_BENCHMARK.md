@@ -1,4 +1,4 @@
-# Concert benchmark · v36.67.0
+# Concert benchmark · v36.85.0
 
 Compare **how long an idea has to change**, not how closely a cue resembles a recording. Linked timings are album listings. Times marked ≈ are the brief’s listening windows, not verified runtimes for a particular edition or entire score. No reference recording is used in the build.
 
@@ -96,3 +96,8 @@ Re-composed both user-flagged tracks with positive-only prompts + bracket-only `
 
 - **`glass-minimal.ogg` v2 (`seed=88`):** Ear-auditioned Philip Glass (*Glassworks* / *Metamorphosis* / *Koyaanisqatsi*) minimalist chamber score — austere C-minor concert grand piano ostinato + driving low bowed cellos/violas with dramatic harmonic shifts and a quiet solo piano breathing passage (zero jazz/sax/marimba drift). Scored **`CE 7.787 (+0.921)`**, **`CU 8.212`**, **`PQ 8.047 (+1.379)`**, **`PC 5.220`** on Meta `audiobox-aesthetics 0.0.4`, mastered with transparent linear concert fader arc (`P11–P14 = 4/4 PASS`).
 - **9-track Catalog Mean:** **`CE 7.526`** (`+1.072` vs `v36.76.0` baseline!), **`PQ 7.912`** (`+1.044` vs baseline!).
+
+## v36.85.0 — Wave 6 Cathedral Pipe Organ Chorale (`solaris-80s.ogg`)
+
+- **`solaris-80s.ogg` (Wave 6, `ACE-Music-V1-Flash`):** Replaced with an ear-verified Artemyev/Bach cathedral pipe organ chorale (`888.7 KB`, `121.0 s`, `-14.60 LUFS`, `LRA 8.20`, **`9/9 audit:concert --strict PASS`**; total production bundle `dist = 20.64 MB <= 22.00 MB`).
+- **Queued for `v36.86.0`:** Wave 6 remasters for `vangelis-cosmos.ogg` and `arrival-eternity.ogg`.

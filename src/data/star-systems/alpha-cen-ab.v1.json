@@ -2,11 +2,11 @@
   "schemaVersion": "ephemeris.star-system.v1",
   "id": "alpha-cen-ab",
   "name": {
-    "ru": "Альфа Центавра A (JWST C1/S1, 2026)",
-    "en": "Alpha Centauri A (JWST C1/S1, 2026)",
-    "zh-CN": "半人马座α星A（JWST C1/S1 候选体）"
+    "ru": "Альфа Центавра A (кандидат JWST C1/S1, 2026)",
+    "en": "Alpha Centauri A (JWST C1/S1 Candidate, 2026)",
+    "zh-CN": "半人马座α星A（JWST C1/S1 候选体，2026）"
   },
-  "epoch": "J2026.0 (Beichman & Sanghi 2025 / Gaia DR4)",
+  "epoch": "J2026.0 (Kervella 2016 / Akeson 2021; Beichman & Sanghi 2025)",
   "frame": "ECLIPTIC_J2000",
   "durationYears": 120,
   "propagator": "kepler",

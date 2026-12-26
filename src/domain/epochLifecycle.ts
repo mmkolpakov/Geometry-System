@@ -97,30 +97,63 @@ export function getEpochEntry(id: string): EpochLifecycleEntry | undefined {
   return byId.get(id);
 }
 
+export type EpochLocale = "ru" | "en" | "zh-CN";
+export type EpochVisibilityState = "exact-flight" | "commemorative-window" | "inactive";
+
+export const COMMEMORATIVE_WINDOW_BADGE: Readonly<Record<EpochLocale, string>> = {
+  ru: "Памятное окно · реальный полёт",
+  en: "Commemorative window · actual flight",
+  "zh-CN": "纪念窗口 · 实际飞行",
+};
+
+const DAY_UNIT: Readonly<Record<EpochLocale, string>> = {
+  ru: "сут",
+  en: "d",
+  "zh-CN": "天",
+};
+
+export function getEpochObjectStatus(
+  id: string,
+  calendarYear: number,
+  era: SolarEra,
+): EpochVisibilityState {
+  const entry = byId.get(id);
+  if (!entry || !entry.eras.includes(era)) return "inactive";
+  const exactEnd = entry.endYear ?? Infinity;
+  if (calendarYear >= entry.startYear && calendarYear <= exactEnd) {
+    return "exact-flight";
+  }
+  if (entry.displayWindowYears) {
+    const [winStart, winEnd] = entry.displayWindowYears;
+    if (calendarYear >= winStart && calendarYear <= winEnd) {
+      return "commemorative-window";
+    }
+  }
+  return "inactive";
+}
+
 export function isEpochObjectActive(
   id: string,
   calendarYear: number,
   era: SolarEra,
 ): boolean {
-  const entry = byId.get(id);
-  if (!entry || !entry.eras.includes(era)) return false;
-  const start = entry.displayWindowYears?.[0] ?? entry.startYear;
-  const end = entry.displayWindowYears?.[1] ?? entry.endYear ?? Infinity;
-  return calendarYear >= start && calendarYear <= end;
+  return getEpochObjectStatus(id, calendarYear, era) !== "inactive";
 }
 
 export function getHistoricalOrbitalEntries(): readonly EpochLifecycleEntry[] {
   return historical;
 }
-export function formatLaunchDate(iso: string, locale?: "ru" | "en" | "zh-CN"): string {
+
+export function formatLaunchDate(iso: string, locale?: EpochLocale): string {
   const datePart = iso.slice(0, 10);
   if (!locale || locale === "en" || locale === "zh-CN") return datePart;
   const [y, m, d] = datePart.split("-");
   return d && m && y ? `${d}.${m}.${y}` : datePart;
 }
+
 export function formatEpochYears(
   entry: EpochLifecycleEntry,
-  locale?: "ru" | "en" | "zh-CN",
+  locale?: EpochLocale,
 ): string {
   const start = Math.floor(entry.startYear);
   if (entry.endYear === null) return `${start}–`;
@@ -129,26 +162,183 @@ export function formatEpochYears(
     return locale ? `${dateStr} · ${entry.provenance.durationLabel[locale]}` : dateStr;
   }
   const end = Math.floor(entry.endYear);
-  return start === end ? `${start}` : `${start}–${entry.id === "iss" ? "~" : ""}${end}`;
+  if (entry.endYear - entry.startYear < 1.0 && entry.provenance?.endIso) {
+    const launchMidnightMs = Date.parse(`${entry.provenance.launchIso.slice(0, 10)}T00:00:00Z`);
+    const endMidnightMs = Date.parse(`${entry.provenance.endIso.slice(0, 10)}T00:00:00Z`);
+    const days = Math.max(1, Math.round((endMidnightMs - launchMidnightMs) / ASTRO.MS_PER_DAY));
+    const span = start === end ? `${start}` : `${start}–${end}`;
+    const unit = locale ? DAY_UNIT[locale] : "d";
+    return `${span} (${days} ${unit})`;
+  }
+  const isProjectedStart = entry.accuracy === "projected" && entry.startYear > 2026;
+  const isProjectedEnd =
+    entry.accuracy === "projected" ||
+    (entry.accuracy === "real" && entry.provenance?.endIso == null);
+  const startText = `${isProjectedStart ? "~" : ""}${start}`;
+  const endText = `${isProjectedEnd ? "~" : ""}${end}`;
+  return start === end ? startText : `${startText}–${endText}`;
 }
-const milestoneData = [
-  ["1957",1957,"1957-10-04","Sputnik-1","Спутник-1","Sputnik-1","Sputnik-1"],
-  ["1971",1971,"1971-05-01","Red Coast & Salyut-1","Красный берег и «Салют-1»","Red Coast & Salyut-1","红岸与礼炮一号"],
-  ["1988",1988,"1988-11-15","Mir & Buran","«Мир» и «Буран»","Mir & Buran","和平号与暴风雪"],
-  ["2001",2001,"2001-03-01","Mir Deorbit & ISS","Сход «Мира» и МКС","Mir Deorbit & ISS","和平号坠落与国际空间站"],
-  ["2026",2026,"2026-12-14","Present DE440","Наше время (DE440)","Present DE440","当前 DE440"],
-  ["2035",2035,"2035-06-01","Post-ISS","После схода МКС","Post-ISS","国际空间站之后"],
-  ["2208",2208,"2208-07-02","Crisis Era","Эра кризиса","Crisis Era","危机纪元"],
-  ["2368",2368,"2368-07-02","Bunker Era","Эра бункеров","Bunker Era","掩体纪元"],
-] as const;
-const milestones = milestoneData.map(([id, year, date, en, ru, , zh]) => ({
-  id, year,
-  solarYears: year === 2026 ? ASTRO.SOLAR_DEFAULT_YEARS : (Date.parse(`${date}T12:00:00Z`) - ASTRO.J2000_MS) / yearMs,
-  era: (year < 2070 ? "real-2026" : year < 2270 ? "crisis-deterrence" : "bunker-era") as SolarEra,
-  label: { ru, en, "zh-CN": zh },
-  focusBody: id === "1957" ? "sputnik-1" : id === "1971" ? "salyut-1" : id === "1988" ? "buran" : id === "2001" ? "mir" : id === "2208" ? "doomsday-fleet" : id === "2368" ? "bunker-jupiter" : "earth",
+
+interface MilestoneSpec {
+  id: string;
+  year: number;
+  iso: string;
+  ru: string;
+  en: string;
+  zh: string;
+  focusBody: string;
+}
+
+const MILESTONE_SPECS: readonly MilestoneSpec[] = [
+  {
+    id: "1957",
+    year: 1957,
+    iso: "1957-10-04T20:00:00Z",
+    ru: "Спутник-1",
+    en: "Sputnik-1",
+    zh: "斯普特尼克一号",
+    focusBody: "sputnik-1",
+  },
+  {
+    id: "1958",
+    year: 1958,
+    iso: "1958-02-02T12:00:00Z",
+    ru: "Explorer 1 и «Спутник-2»",
+    en: "Explorer 1 & Sputnik-2",
+    zh: "探险者一号与斯普特尼克二号",
+    focusBody: "explorer-1",
+  },
+  {
+    id: "1960",
+    year: 1960,
+    iso: "1960-08-19T12:00:00Z",
+    ru: "Белка и Стрелка",
+    en: "Belka & Strelka",
+    zh: "贝尔卡与斯特列尔卡",
+    focusBody: "korabl-sputnik-2",
+  },
+  {
+    id: "1961",
+    year: 1961,
+    iso: "1961-04-12T07:00:00Z",
+    ru: "Восток-1 · Ю. Гагарин",
+    en: "Vostok 1 · Y. Gagarin",
+    zh: "东方一号 · 加加林",
+    focusBody: "vostok-1",
+  },
+  {
+    id: "1962",
+    year: 1962,
+    iso: "1962-02-20T17:00:00Z",
+    ru: "Friendship 7 · Дж. Гленн",
+    en: "Friendship 7 · J. Glenn",
+    zh: "友谊七号 · 约翰·格伦",
+    focusBody: "mercury-ma6",
+  },
+  {
+    id: "1968",
+    year: 1968,
+    iso: "1968-12-24T12:00:00Z",
+    ru: "Аполлон-8 у Луны",
+    en: "Apollo 8 Lunar Orbit",
+    zh: "阿波罗八号环月",
+    focusBody: "apollo-8",
+  },
+  {
+    id: "1969",
+    year: 1969,
+    iso: "1969-07-20T20:17:00Z",
+    ru: "Аполлон-11 · Высадка",
+    en: "Apollo 11 Landing",
+    zh: "阿波罗11号登月",
+    focusBody: "apollo-11",
+  },
+  {
+    id: "1971",
+    year: 1971,
+    iso: "1971-05-01T12:00:00Z",
+    ru: "Красный берег и «Салют-1»",
+    en: "Red Coast & Salyut-1",
+    zh: "红岸与礼炮一号",
+    focusBody: "salyut-1",
+  },
+  {
+    id: "1988",
+    year: 1988,
+    iso: "1988-11-15T04:30:00Z",
+    ru: "«Мир» и «Буран»",
+    en: "Mir & Buran",
+    zh: "和平号与暴风雪",
+    focusBody: "buran",
+  },
+  {
+    id: "2001",
+    year: 2001,
+    iso: "2001-03-01T12:00:00Z",
+    ru: "Сход «Мира» и МКС",
+    en: "Mir Deorbit & ISS",
+    zh: "和平号坠落与国际空间站",
+    focusBody: "mir",
+  },
+  {
+    id: "2026",
+    year: 2026,
+    iso: "2026-12-14T12:00:00Z",
+    ru: "Наше время (DE440)",
+    en: "Present DE440",
+    zh: "当前 DE440",
+    focusBody: "earth",
+  },
+  {
+    id: "2035",
+    year: 2035,
+    iso: "2035-06-01T12:00:00Z",
+    ru: "После схода МКС",
+    en: "Post-ISS",
+    zh: "国际空间站之后",
+    focusBody: "earth",
+  },
+  {
+    id: "2208",
+    year: 2208,
+    iso: "2208-07-02T12:00:00Z",
+    ru: "Эра кризиса",
+    en: "Crisis Era",
+    zh: "危机纪元",
+    focusBody: "doomsday-fleet",
+  },
+  {
+    id: "2368",
+    year: 2368,
+    iso: "2368-07-02T12:00:00Z",
+    ru: "Эра бункеров",
+    en: "Bunker Era",
+    zh: "掩体纪元",
+    focusBody: "bunker-jupiter",
+  },
+];
+
+const milestones = MILESTONE_SPECS.map((m) => ({
+  id: m.id,
+  year: m.year,
+  solarYears:
+    m.year === 2026
+      ? ASTRO.SOLAR_DEFAULT_YEARS
+      : (Date.parse(m.iso) - ASTRO.J2000_MS) / yearMs,
+  era: (
+    m.year < 2070
+      ? "real-2026"
+      : m.year < 2270
+        ? "crisis-deterrence"
+        : "bunker-era"
+  ) as SolarEra,
+  label: { ru: m.ru, en: m.en, "zh-CN": m.zh },
+  focusBody: m.focusBody,
 }));
-export function getSolarTimelineMilestones() { return milestones; }
+
+export function getSolarTimelineMilestones() {
+  return milestones;
+}
 function lerp(a: number, b: number, t: number) { return a + (b - a) * Math.max(0, Math.min(1, t)); }
 export function getEarthCityLightsGainForYear(calendarYear: number): number {
   if (calendarYear >= 2208) return lerp(1.22, 0.18, (calendarYear - 2208) / 92);

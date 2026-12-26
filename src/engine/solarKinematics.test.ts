@@ -85,7 +85,7 @@ describe("v33.23.0–v33.24.0 behavioral & kinematic invariants", () => {
     expect(isDiscreteSkyRotationJump(lastSkyRotations, 0.754)).toBe(false);
   });
   it("batches multi-loop solar prominences into a single merged Mesh with per-vertex aSeed attribute", () => {
-    const obj = createBatchedProminenceLoops(5778, { value: 0 }, 6);
+    const obj = createBatchedProminenceLoops(5772, { value: 0 }, 6);
     expect(obj).toBeInstanceOf(THREE.Mesh);
     const mesh = obj as THREE.Mesh;
     const aSeed = mesh.geometry.getAttribute("aSeed");

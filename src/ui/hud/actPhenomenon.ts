@@ -4,6 +4,7 @@ import {
 } from "../../domain/sagaPhysics";
 import type { PulseSoundKind } from "../../engine/cosmicAudio";
 import type { PhysicsController } from "../../hooks/usePhysicsWorker";
+import { clearLiveConsequence } from "../../state/liveConsequence";
 import {
   parseObservatoryQuery,
   useObservatoryStore,
@@ -143,6 +144,9 @@ export function triggerActPhenomenon(
 ): void {
   const { patch, requestDirectorPreset, requestPhotoidReplay, requestSolarFrame } =
     useObservatoryStore.getState();
+  if (options.replay) {
+    clearLiveConsequence(actId);
+  }
 
   switch (actId) {
     case "red-coast":

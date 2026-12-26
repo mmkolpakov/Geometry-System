@@ -50,16 +50,21 @@ export const DESI_1917_MILESTONE: FrontierMilestone = {
   id: "desi-1917",
   title: "DESI 1917",
   dateIso: "2026-12-18",
-  reference: "Aguado, Allende Prieto, Koposov, Rebolo et al. (ApJL, Dec 18, 2026; DESI / ESO VLT UVES / GTC)",
-  url: "https://www.eso.org/public/news/",
+  reference: "Aguado, Allende Prieto, Koposov, Rebolo et al. (ApJL, Dec 18, 2026; arXiv:2612.29532; ESO eso2616; DESI / VLT UVES / GTC)",
+  url: "https://arxiv.org/abs/2612.29532",
   raDeg: 29.01375, // 01h 56m 03.3s
   decDeg: 7.28056, // +07° 16' 50''
   distanceLy: 14_000,
   constellation: "Pisces",
-  feH: -5.63,
-  feHUpperLimit: -6.0,
-  cOverFe: 4.9,
-  highlights: ["Fe/H < 10^-6 solar", "C/N/O enhanced ([C/Fe] ≈ +4.9)", "anomalous Sr & Ba enrichment", "age > 13 Gyr"],
+  feH: -5.6,
+  feHUpperLimit: -5.6,
+  cOverFe: 5.0,
+  highlights: [
+    "[Fe/H] < -5.6 (iron upper limit)",
+    "C/N/O enhanced ([C/Fe] > +5.00 lower limit)",
+    "anomalous Sr & Ba enrichment ([Sr/Fe] > +2.56, [Ba/Fe] > +3.21)",
+    "age > 13 Gyr",
+  ],
 };
 
 export const COSMOLOGY_PRESETS: Record<
@@ -74,7 +79,8 @@ export const COSMOLOGY_PRESETS: Record<
     wa: 0.0,
     h0KmSMpc: 67.4,
   },
-  // DESI DR2 + CMB + DESY5 central values (arXiv:2503.14738); CPL w(a)=w0+wa(1-a) is a low-z fit, not an a>>1 law.
+  // DESI DR2 + CMB + DESY5 central values (arXiv:2503.14738, 2.8–4.2 sigma); independent DES-Y6 (Jan 2026) + DESI (+ CMB)
+  // reports 2.3–3.2 sigma in the same (w0 > -1, wa < 0) quadrant. CPL w(a)=w0+wa(1-a) is a low-z fit, not an a>>1 law.
   "desi-2026": {
     omegaM: 0.3191,
     omegaL: 1 - 0.3191 - OMEGA_R_PRESENT,

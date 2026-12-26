@@ -254,16 +254,29 @@ function buildRollingHillsSkirtGeometry(): THREE.BufferGeometry {
 function buildCrossBladeGeometry(height: number, width: number): THREE.BufferGeometry {
   const positions: number[] = [];
   const indices: number[] = [];
-  // Both ribbons follow one bending midrib, tapering to a shared drooping tip.
-  for (const axis of [0, 1]) {
+  // Soft 3-blade arching organic meadow tuft (replaces wide boxy paper crosses with fine tapered blades)
+  for (let b = 0; b < 3; b++) {
     const base = positions.length / 3;
-    for (const [rise, bend, taper] of [[0, 0, 1], [0.52, 0.035, 0.76], [0.96, 0.16, 0.39]]) {
-      for (const side of [-1, 1]) {
-        const offset = side * width * taper * 0.5;
-        positions.push(height * bend + axis * offset, height * rise, height * bend + (1 - axis) * offset);
-      }
+    const ang = (b / 3) * Math.PI * 2 + 0.35;
+    const ca = Math.cos(ang);
+    const sa = Math.sin(ang);
+    const tx = -sa;
+    const tz = ca;
+    const hScale = 0.86 + (b % 2) * 0.22;
+    const bh = height * hScale;
+    const steps: readonly [number, number, number][] = [
+      [0.0, 0.0, 1.0],
+      [0.36, 0.045, 0.72],
+      [0.72, 0.155, 0.36],
+    ];
+    for (const [rise, arch, taper] of steps) {
+      const cx = ca * bh * arch;
+      const cz = sa * bh * arch;
+      const hw = width * taper * 0.5;
+      positions.push(cx - tx * hw, bh * rise, cz - tz * hw);
+      positions.push(cx + tx * hw, bh * rise, cz + tz * hw);
     }
-    positions.push(height * 0.32, height * 0.92, height * 0.32);
+    positions.push(ca * bh * 0.30, bh * 0.98, sa * bh * 0.30);
     for (const i of [base, base + 2]) indices.push(i, i + 1, i + 3, i, i + 3, i + 2);
     indices.push(base + 4, base + 5, base + 6);
   }
@@ -435,16 +448,16 @@ export function buildPocketTerrain(
   if (wheatInstanced.instanceColor) wheatInstanced.instanceColor.needsUpdate = true;
   sanctuaryGroup.add(wheatInstanced);
 
-  const grassCount = ctx.isSoftwareRenderer ? 1240 : 4200;
-  const grassGeo = buildCrossBladeGeometry(0.054, 0.0075);
+  const grassCount = ctx.isSoftwareRenderer ? 1480 : 4800;
+  const grassGeo = buildCrossBladeGeometry(0.044, 0.0042);
   const grassInstanced = new THREE.InstancedMesh(grassGeo, floraMat, grassCount);
   let placedGrass = 0;
   let attempts = 0;
   while (placedGrass < grassCount && attempts < grassCount * 6) {
     attempts++;
-    // Keep every tuft inside the sanctuary meadow envelope so distant pastoral hills stay smooth.
-    const gx = (nextRand() * 2 - 1) * 1.08;
-    const gz = (nextRand() * 2 - 1) * 1.08;
+    // Feather meadow tufts cleanly right up to the 1.24 sanctuary perimeter envelope.
+    const gx = (nextRand() * 2 - 1) * 1.20;
+    const gz = (nextRand() * 2 - 1) * 1.20;
     if (Math.hypot(gx, gz) > 1.24) continue;
     // Avoid cottage footprint, tilled soil, wheat patch, brook bed & Gate terrace
     const brookCx = 0.18 * Math.sin(-gz * 2.1 + 0.4) - 0.06;
@@ -453,23 +466,24 @@ export function buildPocketTerrain(
     if (gx > -0.96 && gx < -0.24 && gz > 0.18 && gz < 0.86) continue;
     if (gx > -0.82 && gx < -0.22 && gz > -0.45 && gz < 0.06) continue;
     if (Math.abs(gx) < 0.42 && gz < -0.40 && gz > -0.88) continue;
-    const gy = pastoralTerrainY(gx, gz) - 0.012;
+    const gy = pastoralTerrainY(gx, gz) - 0.010;
     dummy.position.set(gx, gy, gz);
-    dummy.rotation.set((nextRand() - 0.5) * 0.24, nextRand() * Math.PI * 2, (nextRand() - 0.5) * 0.24);
-    const gs = 0.72 + nextRand() * 1.1;
-    dummy.scale.set(gs, gs, gs);
+    dummy.rotation.set((nextRand() - 0.5) * 0.20, nextRand() * Math.PI * 2, (nextRand() - 0.5) * 0.20);
+    const edgeFade = Math.max(0.45, 1.0 - Math.max(0, Math.max(Math.abs(gx), Math.abs(gz)) - 1.02) * 1.8);
+    const gs = (0.68 + nextRand() * 0.78) * edgeFade;
+    dummy.scale.set(gs, gs * (0.82 + nextRand() * 0.34), gs);
     dummy.updateMatrix();
     grassInstanced.setMatrixAt(placedGrass, dummy.matrix);
-    // 7% subtle chamomile/buttercup meadow wildflowers woven organically through olive-emerald turf
+    // Subtle warm buttercup/cream wildflowers woven naturally through deep olive-emerald turf (zero silvery glare)
     const flowerRoll = nextRand();
-    if (flowerRoll > 0.965) {
-      tmpCol.setHSL(0.13 + nextRand() * 0.02, 0.75, 0.68); // warm buttercup
-    } else if (flowerRoll > 0.93) {
-      tmpCol.setHSL(0.16, 0.22, 0.78); // soft white chamomile
-    } else if (flowerRoll < 0.18) {
-      tmpCol.setHSL(0.10 + nextRand() * 0.032, 0.64, 0.28 + nextRand() * 0.12);
+    if (flowerRoll > 0.972) {
+      tmpCol.setHSL(0.125 + nextRand() * 0.02, 0.68, 0.54); // warm buttercup
+    } else if (flowerRoll > 0.952) {
+      tmpCol.setHSL(0.14, 0.28, 0.54); // warm cream chamomile
+    } else if (flowerRoll < 0.20) {
+      tmpCol.setHSL(0.11 + nextRand() * 0.032, 0.56, 0.24 + nextRand() * 0.10);
     } else {
-      tmpCol.setHSL(0.22 + nextRand() * 0.075, 0.44 + nextRand() * 0.16, 0.16 + nextRand() * 0.12);
+      tmpCol.setHSL(0.22 + nextRand() * 0.070, 0.42 + nextRand() * 0.14, 0.15 + nextRand() * 0.11);
     }
     grassInstanced.setColorAt(placedGrass, tmpCol);
     placedGrass++;
@@ -495,9 +509,15 @@ export function buildPocketTerrain(
   const oakTrees = OAK_TREES;
   const perLobe = ctx.isSoftwareRenderer ? 22 : 38;
   const gardenHerbCount = 64;
-  const hedgeBushCount = 96;
+  const hedgeBushCount = 144;
   const valleyGroves = 14;
-  const totalCanopyClusters = valleyGroves * 4 + oakTrees.length * 5 * perLobe + gardenHerbCount + hedgeBushCount;
+  const valleyTreesPerGrove = 4;
+  const valleyCrownTiers = 3;
+  const totalCanopyClusters =
+    valleyGroves * valleyTreesPerGrove * valleyCrownTiers +
+    oakTrees.length * 5 * perLobe +
+    gardenHerbCount +
+    hedgeBushCount;
   const leafClusterGeo = buildLeafClusterGeometry(0.068);
   const crownNormArr = new Float32Array(totalCanopyClusters * 3);
   const canopyAoArr = new Float32Array(totalCanopyClusters);
@@ -600,7 +620,7 @@ export function buildPocketTerrain(
     }
   }
 
-  // Soft pastoral shrubs & ferns tucking the cottage plinth, bridge abutments & pasture fence into the meadow
+  // Soft pastoral shrubs & ferns tucking the cottage plinth, bridge abutments & square island perimeter into the hills
   const bushCenters: [number, number, number][] = [
     [-1.08, -0.48, 0.10],
     [-1.08, 0.68, 0.10],
@@ -608,10 +628,13 @@ export function buildPocketTerrain(
     [1.08, -0.18, 0.09],
     [1.02, -0.76, 0.10],
     [0.72, -0.78, 0.09],
+    [-0.98, 1.04, 0.11],
+    [0.12, 1.08, 0.11],
+    [0.98, 0.98, 0.11],
   ];
   const perBush = Math.floor(hedgeBushCount / bushCenters.length);
   for (const [bx, bz, brad] of bushCenters) {
-    const by = islandGroundY(bx, bz) + 0.036;
+    const by = pastoralTerrainY(bx, bz) + 0.028;
     for (let k = 0; k < perBush && fIdx < totalCanopyClusters; k++) {
       const ang = nextRand() * Math.PI * 2;
       const rr = Math.sqrt(nextRand()) * brad;
@@ -637,27 +660,85 @@ export function buildPocketTerrain(
 
   const oakFoliageSanctuaryCount = fIdx;
 
-  // Two distant rolling-hill woodland arcs leave the foreground meadow and Gate sightline open and cohesive.
+  // Grounded distant woodland copses: short tapered trunks anchored into terrain + dark ground shadows + lush broad 3-tier crowns
+  const totalValleyTrees = valleyGroves * valleyTreesPerGrove;
+  const trunkGeo = new THREE.CylinderGeometry(0.008, 0.020, 0.16, 7);
+  trunkGeo.translate(0, 0.055, 0);
+  const trunkMat = new THREE.MeshStandardMaterial({
+    color: "#2b1f14",
+    roughness: 0.96,
+    metalness: 0.0,
+  });
+  const valleyTrunks = new THREE.InstancedMesh(trunkGeo, trunkMat, totalValleyTrees);
+  const shadowGeo = new THREE.CircleGeometry(0.24, 14);
+  shadowGeo.rotateX(-Math.PI / 2);
+  const shadowMat = new THREE.MeshBasicMaterial({
+    color: "#111a0a",
+    transparent: true,
+    opacity: 0.44,
+    depthWrite: false,
+  });
+  const valleyShadows = new THREE.InstancedMesh(shadowGeo, shadowMat, totalValleyTrees);
+  let tIdx = 0;
+
   for (let grove = 0; grove < valleyGroves; grove++) {
     const bearing = -1.14 + (grove % 7) * 0.30;
     const radius = 4.8 + nextRand() * 1.0;
-    for (let tree = 0; tree < 4; tree++) {
-      const angle = bearing + (tree - 1.5) * 0.017;
-      const r = Math.min(6.05, radius + (tree % 2 === 0 ? -0.14 : 0.14) + (nextRand() - 0.5) * 0.18);
+    for (let tree = 0; tree < valleyTreesPerGrove; tree++) {
+      const angle = bearing + (tree - 1.5) * 0.020;
+      const r = Math.min(6.05, radius + (tree % 2 === 0 ? -0.15 : 0.15) + (nextRand() - 0.5) * 0.18);
       const x = (grove < 7 ? -1 : 1) * Math.cos(angle) * r;
       const z = Math.sin(angle) * r;
-      const scale = 1.25 + nextRand() * 0.68;
-      dummy.position.set(x, pastoralTerrainY(x, z) + 0.02 * scale, z);
-      dummy.rotation.set(0, angle + tree * 0.9, 0);
-      dummy.scale.set(scale * 1.22, scale * 0.96, scale * 1.22);
+      const groundY = pastoralTerrainY(x, z);
+      const scale = 1.05 + nextRand() * 0.55;
+
+      // Short tapered trunk anchored -0.04 below pastoralTerrainY beneath the broad overhanging oak canopy
+      dummy.position.set(x, groundY - 0.04, z);
+      dummy.rotation.set((nextRand() - 0.5) * 0.08, angle + tree * 1.1, (nextRand() - 0.5) * 0.08);
+      dummy.scale.set(scale, scale * (0.90 + nextRand() * 0.28), scale);
       dummy.updateMatrix();
-      oakFoliageInstanced.setMatrixAt(fIdx, dummy.matrix);
-      tmpCol.setHSL(0.24 + (nextRand() - 0.5) * 0.04, 0.24, 0.36 + nextRand() * 0.10);
-      oakFoliageInstanced.setColorAt(fIdx, tmpCol);
-      crownNormArr[fIdx * 3 + 1] = 1;
-      canopyAoArr[fIdx++] = 0.50 + nextRand() * 0.24;
+      valleyTrunks.setMatrixAt(tIdx, dummy.matrix);
+
+      // Grounded dark contact shadow disc hugging terrain slope under each woodland tree
+      const gxPlus = pastoralTerrainY(x + 0.15, z) - groundY;
+      const gzPlus = pastoralTerrainY(x, z + 0.15) - groundY;
+      dummy.position.set(x - 0.05 * scale, groundY + 0.008, z + 0.04 * scale);
+      dummy.rotation.set(Math.atan2(gzPlus, 0.15), angle, -Math.atan2(gxPlus, 0.15));
+      dummy.scale.set(scale * 1.28, 1.0, scale * 1.28);
+      dummy.updateMatrix();
+      valleyShadows.setMatrixAt(tIdx, dummy.matrix);
+      tIdx++;
+
+      // Broad overlapping 3-tier deciduous oak copse silhouette (dense shaded base -> wide mid canopy -> sunlit dome)
+      const tierSpecs: readonly [number, number, number, number, number][] = [
+        [0.095, 2.20, 1.48, 0.26, 0.22],
+        [0.155, 1.88, 1.38, 0.56, 0.29],
+        [0.210, 1.32, 1.12, 0.86, 0.37],
+      ];
+      for (const [yOff, wMul, hMul, aoVal, lumBase] of tierSpecs) {
+        dummy.position.set(
+          x + (nextRand() - 0.5) * 0.09 * scale,
+          groundY + yOff * scale,
+          z + (nextRand() - 0.5) * 0.09 * scale,
+        );
+        dummy.rotation.set((nextRand() - 0.5) * 0.24, angle + tree * 0.9 + yOff * 9.0, (nextRand() - 0.5) * 0.24);
+        dummy.scale.set(scale * wMul, scale * hMul, scale * wMul);
+        dummy.updateMatrix();
+        oakFoliageInstanced.setMatrixAt(fIdx, dummy.matrix);
+        tmpCol.setHSL(0.245 + (nextRand() - 0.5) * 0.038, 0.32, lumBase + nextRand() * 0.07);
+        oakFoliageInstanced.setColorAt(fIdx, tmpCol);
+        crownNormArr[fIdx * 3] = (nextRand() - 0.5) * 0.30;
+        crownNormArr[fIdx * 3 + 1] = 0.82 + yOff * 0.45;
+        crownNormArr[fIdx * 3 + 2] = (nextRand() - 0.5) * 0.30;
+        canopyAoArr[fIdx++] = aoVal;
+      }
     }
   }
+  valleyTrunks.instanceMatrix.needsUpdate = true;
+  valleyShadows.instanceMatrix.needsUpdate = true;
+  valleyTrunks.frustumCulled = false;
+  valleyShadows.frustumCulled = false;
+  sanctuaryGroup.add(valleyShadows, valleyTrunks);
 
   leafClusterGeo.setAttribute("aCrownNorm", new THREE.InstancedBufferAttribute(crownNormArr, 3));
   leafClusterGeo.setAttribute("aCanopyAo", new THREE.InstancedBufferAttribute(canopyAoArr, 1));

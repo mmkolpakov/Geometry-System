@@ -9,6 +9,7 @@
  */
 
 import { kelvinToLinearRgb } from "./blackbody";
+import { ASTRO } from "./constants";
 
 const PC_TO_LY = 3.261563777;
 const DEG2RAD = Math.PI / 180;
@@ -77,7 +78,7 @@ interface CuratedCatalogStar {
  */
 const CURATED_TRISOLARIS_SKY_STARS: readonly CuratedCatalogStar[] = [
   // Our Sun (viewed from Alpha Centauri: antipode RA 39.90°, Dec +60.83°, m_V ≈ +0.45 in Cassiopeia!)
-  { id: "sol", label: "Sol", raDeg: 0, decDeg: 0, distLy: 0, absMag: 4.83, tempK: 5778 },
+  { id: "sol", label: "Sol", raDeg: 0, decDeg: 0, distLy: 0, absMag: 4.83, tempK: ASTRO.SOLAR_TEFF_K },
 
   // Cassiopeia "W" asterism (extended into a 6-star zigzag by Sol!)
   { id: "caph", label: "Caph", raDeg: 2.2945, decDeg: 59.1498, distLy: 54.7, absMag: 1.15, tempK: 7079 },

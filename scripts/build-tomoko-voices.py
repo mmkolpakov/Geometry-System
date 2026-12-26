@@ -54,18 +54,18 @@ ACTS: tuple[str, ...] = (
 ANCHOR_SPECS: dict[str, tuple[str, str, str]] = {
     "ru": (
         "Russian",
-        "tomoko_anchor_a_ru_clean.wav",
-        "Свет от ближайшей звезды идёт до Земли больше четырёх лет, но в тишине обсерватории время течёт иначе.",
+        "tomoko_contralto_ru.wav",
+        "Три сопоставимые звезды не держат периодических орбит. Крошечное возмущение полностью меняет исход.",
     ),
     "en": (
         "English",
-        "tomoko_anchor_b_en.wav",
-        "I am Sophon. Light from the nearest star takes more than four years to reach Earth, yet in the quiet of this observatory, distances unfold before your eyes.",
+        "tomoko_contralto_en.wav",
+        "I am Sophon. Light from the nearest star takes more than four years to reach Earth.",
     ),
     "zh-CN": (
         "Chinese",
-        "tomoko_anchor_c_zh.wav",
-        "我是智子。最近恒星的光抵达地球需要四年多，但在这座静谧的天文台里，光阴与星海皆在眼前展开。",
+        "tomoko_contralto_zh.wav",
+        "我是智子。最近恒星的光抵达地球，需要四年多。",
     ),
 }
 
@@ -78,7 +78,7 @@ SPOKEN_OVERRIDES: dict[tuple[str, str], tuple[str, str]] = {
         "ru",
     ): (
         "Сигнал «Красного берега» ушёл через Солнце со скоростью света. До Проксимы Центавра (α Центавра) ему идти больше четырёх лет.",
-        "Сигнал Красного берега ушёл через Солнце со скоростью света. До Проксимы Центавра ему идти больше четырёх лет.",
+        "Сигнал Красного берега ушёл через Солнце со скоростью света. До ближайшей звезды, Проксима Центавра, ему идти больше четырёх лет.",
     ),
     (
         "red-coast",
@@ -245,35 +245,49 @@ def synthesize_qwen3_tts(
     ref_text: str,
     seed: int,
     out_wav: pathlib.Path,
+    max_attempts: int = 3,
 ) -> None:
-    payload = {
-        "model": "qwen3_tts",
-        "request": {
-            "text": text,
-            "language": language,
-            "voice_ref": str(ref_wav),
-            "reference_text": ref_text,
-            "seed": seed,
-        },
-    }
-    req = urllib.request.Request(
-        server_url,
-        data=json.dumps(payload).encode("utf-8"),
-        headers={"Content-Type": "application/json"},
-        method="POST",
-    )
-    try:
-        with opener.open(req, timeout=420) as resp:
-            res = json.loads(resp.read().decode("utf-8"))
-    except (urllib.error.URLError, TimeoutError, OSError) as exc:
-        raise RuntimeError(f"audio.cpp server request failed at {server_url}: {exc}") from exc
+    last_exc: Exception | None = None
+    for attempt in range(max_attempts):
+        cur_seed = seed + attempt * 7
+        payload = {
+            "model": "qwen3_tts",
+            "request": {
+                "text": text,
+                "language": language,
+                "voice_ref": str(ref_wav),
+                "reference_text": ref_text,
+                "seed": cur_seed,
+            },
+        }
+        req = urllib.request.Request(
+            server_url,
+            data=json.dumps(payload).encode("utf-8"),
+            headers={"Content-Type": "application/json"},
+            method="POST",
+        )
+        try:
+            with opener.open(req, timeout=220) as resp:
+                res = json.loads(resp.read().decode("utf-8"))
+        except (urllib.error.URLError, TimeoutError, OSError) as exc:
+            last_exc = exc
+            print(
+                f"  [retry {attempt + 1}/{max_attempts}] seed={cur_seed} failed ({exc}); retrying...",
+                flush=True,
+            )
+            continue
 
-    audio_field = res.get("audio", "")
-    audio_b64 = audio_field.split(",", 1)[1] if audio_field.startswith("data:") else audio_field
-    if not audio_b64:
-        raise RuntimeError(f"audio.cpp returned empty audio payload for {language}: {res}")
-    out_wav.parent.mkdir(parents=True, exist_ok=True)
-    out_wav.write_bytes(base64.b64decode(audio_b64))
+        audio_field = res.get("audio", "")
+        audio_b64 = audio_field.split(",", 1)[1] if audio_field.startswith("data:") else audio_field
+        if not audio_b64:
+            last_exc = RuntimeError(f"audio.cpp returned empty audio payload for {language}: {res}")
+            continue
+        out_wav.parent.mkdir(parents=True, exist_ok=True)
+        out_wav.write_bytes(base64.b64decode(audio_b64))
+        return
+    raise RuntimeError(
+        f"audio.cpp server request failed after {max_attempts} attempts at {server_url}: {last_exc}"
+    ) from last_exc
 
 
 def master_clip(ffmpeg: str, in_wav: pathlib.Path, out_ogg: pathlib.Path) -> dict[str, float]:

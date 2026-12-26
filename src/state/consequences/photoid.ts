@@ -33,12 +33,22 @@ export function syncPhotoidConsequence(
   const phaseKey = `photoid:${tier}:${stage}:${ratioLabel}`;
   if (isCurrentConsequencePhase("photoid-time", phaseKey)) return;
 
+  const prevTier = getConsequenceState("photoid-time", "lastTier");
+  const prevStage = getConsequenceState("photoid-time", "lastStage");
+  const prevRatio = getConsequenceState("photoid-time", "lastRatio");
+  const userParamChanged =
+    (prevTier !== "" && prevTier !== tier) ||
+    (prevStage === stage && prevRatio !== "" && prevRatio !== ratioLabel);
+  setConsequenceState("photoid-time", "lastTier", tier);
+  setConsequenceState("photoid-time", "lastStage", stage);
+  setConsequenceState("photoid-time", "lastRatio", ratioLabel);
+
   if (stage === "approach") {
-    setConsequenceState("photoid-time", "cueStage", `${tier}:${stage}`);
     publishLiveConsequence({
       act: "photoid-time",
       phaseKey,
       severity: "escalating",
+      ...(userParamChanged ? { immediate: true } : {}),
       headline: {
         ru: `Сближение фотоида · Eₖ = ${ratioLabel}`,
         en: `Photoid inbound · Eₖ = ${ratioLabel}`,
@@ -61,6 +71,7 @@ export function syncPhotoidConsequence(
       act: "photoid-time",
       phaseKey,
       severity: "critical",
+      ...(userParamChanged ? { immediate: true } : {}),
       headline: {
         ru: "Пробой фотосферы · удар в конвективную зону",
         en: "Photosphere breached · core shockwave initiated",
@@ -73,14 +84,16 @@ export function syncPhotoidConsequence(
       },
     });
   } else if (stage === "rupture") {
-    const cueStageKey = `${tier}:${stage}`;
-    const shouldFireCue = getConsequenceState("photoid-time", "cueStage") !== cueStageKey;
-    setConsequenceState("photoid-time", "cueStage", cueStageKey);
+    const cueTierKey = `fired:${tier}`;
+    const shouldFireCue =
+      getConsequenceState("photoid-time", "firedRuptureTier") !== cueTierKey;
+    setConsequenceState("photoid-time", "firedRuptureTier", cueTierKey);
     publishLiveConsequence({
       act: "photoid-time",
       phaseKey,
       severity: canUnbindSun ? "critical" : "calm",
       ...(shouldFireCue ? { audioCue: canUnbindSun ? "braaam" : "chirp" } : {}),
+      ...(userParamChanged ? { immediate: true } : {}),
       headline: {
         ru: canUnbindSun
           ? `Разрыв ядра · ${ratioLabel} > U☉`
@@ -108,11 +121,11 @@ export function syncPhotoidConsequence(
       useObservatoryStore.getState().recordCosmicMemory({ photoidStarShattered: true });
     }
   } else {
-    setConsequenceState("photoid-time", "cueStage", `${tier}:${stage}`);
     publishLiveConsequence({
       act: "photoid-time",
       phaseKey,
       severity: canUnbindSun ? "memorial" : "calm",
+      ...(userParamChanged ? { immediate: true } : {}),
       headline: {
         ru: canUnbindSun
           ? "Звезда разрушена · расширяющаяся туманность"

@@ -55,6 +55,7 @@ export class DropletQCDScene implements ISceneController {
   private dropletMesh: THREE.Mesh;
   private dropletMat: THREE.ShaderMaterial;
   private dropletTail: THREE.Mesh;
+  private mantisShuttle = new THREE.Group();
   private jupTex: THREE.Texture;
   private earthTex: THREE.Texture;
   private earthLimb: THREE.Mesh;
@@ -170,6 +171,56 @@ export class DropletQCDScene implements ISceneController {
       this.dropletGroup.add(hero);
     });
     this.exteriorGroup.add(this.dropletGroup);
+
+    // Ding Yi's Mantis capture shuttle (human-scale reference craft hovering beside Waterdrop in inspect mode)
+    const mantisHullMat = new THREE.MeshStandardMaterial({
+      color: "#b4c0cf",
+      roughness: 0.34,
+      metalness: 0.78,
+      envMap: assets.envMap,
+      envMapIntensity: 1.45,
+    });
+    const mantisDarkMat = new THREE.MeshStandardMaterial({
+      color: "#2c3440",
+      roughness: 0.56,
+      metalness: 0.62,
+      envMap: assets.envMap,
+    });
+    const mantisCockpitMat = new THREE.MeshStandardMaterial({
+      color: "#ffd99a",
+      emissive: "#ffaa44",
+      emissiveIntensity: 1.45,
+      roughness: 0.16,
+      metalness: 0.2,
+    });
+    const mantisThrusterMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(0.55, 1.35, 2.05) });
+    const mantisBody = new THREE.Mesh(new THREE.CylinderGeometry(0.024, 0.036, 0.14, 12), mantisHullMat);
+    mantisBody.rotation.z = Math.PI / 2;
+    const mantisPod = new THREE.Mesh(new THREE.BoxGeometry(0.075, 0.036, 0.056), mantisHullMat);
+    mantisPod.position.set(0.01, 0.012, 0);
+    const mantisCanopy = new THREE.Mesh(new THREE.SphereGeometry(0.018, 12, 8), mantisCockpitMat);
+    mantisCanopy.scale.set(1.3, 0.65, 0.95);
+    mantisCanopy.position.set(-0.042, 0.022, 0);
+    const mantisNozzle = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.019, 0.028, 10), mantisDarkMat);
+    mantisNozzle.rotation.z = Math.PI / 2;
+    mantisNozzle.position.set(0.082, 0, 0);
+    const mantisGlow = new THREE.Mesh(new THREE.SphereGeometry(0.012, 10, 8), mantisThrusterMat);
+    mantisGlow.position.set(0.095, 0, 0);
+    this.mantisShuttle.add(mantisBody, mantisPod, mantisCanopy, mantisNozzle, mantisGlow);
+    // Iconic twin articulated Mantis grappling arms reaching toward the Waterdrop
+    for (const side of [-1, 1] as const) {
+      const upperArm = new THREE.Mesh(new THREE.BoxGeometry(0.072, 0.009, 0.010), mantisDarkMat);
+      upperArm.position.set(-0.075, -0.004, side * 0.036);
+      upperArm.rotation.y = side * 0.24;
+      const foreArm = new THREE.Mesh(new THREE.BoxGeometry(0.064, 0.008, 0.009), mantisHullMat);
+      foreArm.position.set(-0.128, -0.010, side * 0.028);
+      foreArm.rotation.y = -side * 0.34;
+      this.mantisShuttle.add(upperArm, foreArm);
+    }
+    this.mantisShuttle.position.set(0.76, 0.28, 0.62);
+    this.mantisShuttle.rotation.set(0.12, -0.58, -0.16);
+    this.mantisShuttle.visible = false;
+    this.exteriorGroup.add(this.mantisShuttle);
 
     const wake = buildBattleWake(this.exteriorGroup);
     this.fleet = new DropletFleetBuilder(ctx, this.exteriorGroup, this.jupTex, () => this.disposed, this.tmpDummy);
@@ -442,6 +493,16 @@ export class DropletQCDScene implements ISceneController {
       this.fleet.jupiterLimb.visible = !isSword;
       for (const gm of this.fleet.jupiterMoonEntries) gm.mesh.visible = isBattle;
       this.swordholderGroup.visible = isSword;
+      this.mantisShuttle.visible = !isBattle && !isSword;
+      if (this.mantisShuttle.visible) {
+        this.mantisShuttle.position.set(
+          0.74 + Math.cos(elapsed * 0.24) * 0.05,
+          0.27 + Math.sin(elapsed * 0.72) * 0.025,
+          0.62 + Math.sin(elapsed * 0.24) * 0.04,
+        );
+        this.mantisShuttle.lookAt(0.15, 0.0, 0.0);
+        this.mantisShuttle.rotateY(-Math.PI / 2);
+      }
 
       if (!isSword) {
         this.fleet.jupiterLimb.rotation.y = -0.92 + 0.10 * Math.sin(elapsed * 0.08);

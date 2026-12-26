@@ -183,15 +183,16 @@ export function QuietPostActionTray({
             : manifest.postSub[locale];
           return (
             <div
-              className="min-w-0 font-mono-tabular"
+              data-testid="quiet-consequence-readout"
+              className="flex min-h-[4.5rem] min-w-0 flex-col justify-center font-mono-tabular transition-opacity duration-200 sm:min-h-[4.75rem]"
               data-consequence-phase={activeLive?.phaseKey ?? "static"}
             >
               <div
-                className={`whitespace-normal break-words text-[13.5px] font-medium leading-snug sm:text-[14.5px] ${headlineTone}`}
+                className={`line-clamp-2 whitespace-normal break-words text-[13.5px] font-medium leading-[1.3] transition-colors duration-200 sm:text-[14px] ${headlineTone}`}
               >
                 {activeLive ? activeLive.headline[locale] : fallbackHeadline}
               </div>
-              <div className="mt-1 whitespace-normal break-words text-[12.5px] leading-snug text-[#d2d8e0]">
+              <div className="mt-1 line-clamp-2 whitespace-normal break-words text-[12px] leading-[1.3] text-[#d2d8e0] sm:text-[12.5px]">
                 {activeLive ? activeLive.subline[locale] : fallbackSubline}
               </div>
             </div>

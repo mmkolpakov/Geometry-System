@@ -1,4 +1,4 @@
-# Tomoko Studio Voice Benchmark & 1,106-Repo MIT/Apache Funnel · v36.82.0
+# Tomoko Studio Voice Benchmark & 1,106-Repo MIT/Apache Funnel · v36.85.0
 
 ## 1. Literary & Screen Voice Canon (Tomoko / Sophon / 智子)
 
@@ -92,3 +92,9 @@ Measured across all 30 production clips in `public/audio/voice/{ru,en,zh-CN}/*.o
 | `zh-CN/dimensions.ogg` | 29.30 | 7.49 | -16.30 | 1.60 | -1.60 | -240.0 | -99.9 | 7.789 | 6.273 | 6.794 | PASS |
 | `zh-CN/pocket-universe.ogg` | 48.43 | 12.28 | -16.20 | 2.30 | -1.70 | -240.0 | -99.8 | 7.832 | 6.044 | 6.693 | PASS |
 | `zh-CN/redemption-time.ogg` | 26.51 | 6.76 | -16.20 | 1.70 | -1.60 | -240.0 | -99.8 | 7.777 | 6.039 | 6.621 | PASS |
+
+## 6. v36.85.0 — Velvety Low-Contralto Tea-Ceremony Voice Acting Breakthrough
+
+- **New Contralto Anchors & Cloned Delivery:** Upgraded Tomoko's voice acting using `Qwen3-TTS-12Hz-1.7B-Base` cloned from ear-verified velvety low-contralto tea-ceremony anchors (`tomoko_contralto_{ru,en,zh}.wav`).
+- **Landed in `v36.85.0` (2/30):** Regenerated `ru/red-coast.ogg` and `ru/three-suns.ogg` with the new low-contralto anchor and Russian nominative stress fix (`Про́ксима`), preserving full `30/30` CI Voice Gate compliance (`npm run audit:voices`).
+- **Queued for `v36.86.0` (28/30):** Remaining 28/30 clips across `ru`, `en`, and `zh-CN` are queued sequentially under 40 GB WSL2 RAM discipline.

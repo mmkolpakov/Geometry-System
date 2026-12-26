@@ -198,9 +198,9 @@ export const SCENE_CONTRACTS: Record<ActId, SceneContract> = {
       },
       {
         id: "spell-187j3x1",
-        label: { ru: "Заклятие 187J3X1", en: "Spell 187J3X1 (2075)", "zh-CN": "咒语 187J3X1（2075）" },
-        query: "?lang=ru&act=dark-forest&depth=L2&radio=2075",
-        focus: "Luo Ji's directed Dark Forest broadcast beam to 187J3X1 and post-strike remnant",
+        label: { ru: "Заклятие 187J3X1 (2115)", en: "Spell 187J3X1 (2115)", "zh-CN": "咒语 187J3X1（2115）" },
+        query: "?lang=ru&act=dark-forest&depth=L2&radio=2115",
+        focus: "Luo Ji's directed Dark Forest broadcast beam to 187J3X1 and post-strike remnant (radioYear >= 2114)",
       },
       {
         id: "gaia-frontier",

@@ -11,11 +11,18 @@ import { SolarSatellitesController, starlinkSampleCount } from "../engine/scenes
 import { useObservatoryStore, type ObservatoryState, type SolarEra } from "../state/observatoryStore";
 import { resolveEraFallbackBody } from "../ui/acts/SolarTimelinePanel";
 import {
+  COMMEMORATIVE_WINDOW_BADGE,
   computeHistoricalOrbitVisRadius,
   formatEpochYears,
   formatLaunchDate,
-  getEpochEntry, getEarthCityLightsGainForYear, getHistoricalOrbitalEntries, getSolarTimelineMilestones,
-  isEpochObjectActive, solarYearsToCalendarYear, solarYearsToJulianDate,
+  getEarthCityLightsGainForYear,
+  getEpochEntry,
+  getEpochObjectStatus,
+  getHistoricalOrbitalEntries,
+  getSolarTimelineMilestones,
+  isEpochObjectActive,
+  solarYearsToCalendarYear,
+  solarYearsToJulianDate,
 } from "./epochLifecycle";
 import { ASTRO, SOLAR_ERA_RANGES } from "./constants";
 import { solarDate, systemSnapshot } from "./systems";
@@ -367,8 +374,8 @@ it("updates targets and rings across paused scrubs and advances only during play
       expect(vostok.provenance!.noradId).toBe(103);
       expect(vostok.provenance!.durationLabel.ru).toContain("108 мин");
       expect(vostok.provenance!.launchSite.latDeg).toBeCloseTo(46.0, 1);
-      expect(vostok.provenance!.endSite?.latDeg).toBeCloseTo(51.0, 1);
-      expect(vostok.provenance!.endSite?.lonDeg).toBeCloseTo(44.75, 2);
+      expect(vostok.provenance!.endSite?.latDeg).toBeCloseTo(51.27, 2);
+      expect(vostok.provenance!.endSite?.lonDeg).toBeCloseTo(45.99, 2);
       expect(vostok.historicalOrbital!.perigeeKm).toBe(168);
       expect(vostok.historicalOrbital!.apogeeKm).toBe(314);
       expect(vostok.historicalOrbital!.inclinationDeg).toBeCloseTo(64.95, 2);
@@ -397,7 +404,8 @@ it("updates targets and rings across paused scrubs and advances only during play
       const belka = getEpochEntry("korabl-sputnik-2")!;
       expect(belka.provenance!.cosparId).toBe("1960 LAM 1");
       expect(belka.provenance!.noradId).toBe(55);
-      expect(belka.provenance!.endIso).toBe("1960-08-20T09:44Z");
+      expect(belka.provenance!.launchIso).toBe("1960-08-19T08:44:06Z");
+      expect(belka.provenance!.endIso).toBe("1960-08-20T08:02:00Z");
       expect(belka.provenance!.durationLabel.ru).toContain("~25 ч");
       expect(belka.historicalOrbital).toMatchObject({ perigeeKm: 306, apogeeKm: 339, inclinationDeg: 64.9 });
       expect(belka.historicalOrbital!.eccentricity).toBeGreaterThan(0);
@@ -473,6 +481,114 @@ it("updates targets and rings across paused scrubs and advances only during play
       for (const e of [0, 0.05, 0.2, 0.74]) {
         const r = computeHistoricalOrbitVisRadius(300, 300 / Math.max(0.05, 1 - e), e);
         expect(r * (1 - e)).toBeGreaterThanOrEqual(earthR * 1.32 - 1e-9);
+      }
+    });
+
+    it("enforces < 1 minute launchIso-to-startYear precision and launch-instant activity across all 29 cataloged entries", () => {
+      const yearMs = ASTRO.MS_PER_DAY * ASTRO.JULIAN_YEAR_DAYS;
+      const cataloged = registry.entries.filter(
+        (e): e is typeof e & { provenance: { launchIso: string } } =>
+          "provenance" in e && Boolean(e.provenance?.launchIso),
+      );
+      expect(cataloged.length).toBe(29);
+      for (const entry of cataloged) {
+        const launchMs = Date.parse(entry.provenance.launchIso);
+        expect(Number.isFinite(launchMs), `${entry.id} parseable launchIso`).toBe(true);
+        const launchSolarYears = (launchMs - ASTRO.J2000_MS) / yearMs;
+        const launchCalYear = solarYearsToCalendarYear(launchSolarYears);
+        expect(
+          Math.abs(entry.startYear - launchCalYear),
+          `${entry.id} startYear drift < 1 min`,
+        ).toBeLessThan(0.000002);
+        const primaryEra = entry.eras[0] as SolarEra;
+        expect(
+          isEpochObjectActive(entry.id, launchCalYear, primaryEra),
+          `${entry.id} active at exact launchIso`,
+        ).toBe(true);
+        expect(
+          getEpochObjectStatus(entry.id, launchCalYear, primaryEra),
+          `${entry.id} exact-flight at launchIso`,
+        ).toBe("exact-flight");
+      }
+      // Starlink obeys manifest startYear (May 24, 2019), not legacy 2019.39 (May 23)
+      expect(starlinkSampleCount(2019.39, 100)).toBe(0);
+      expect(starlinkSampleCount(getEpochEntry("starlink")!.startYear, 100)).toBe(8);
+    });
+
+    it("prevents Apollo 8 bleed into 1969, reaches every iconic flight in exact-flight, and exposes commemorative windows", () => {
+      expect(isEpochObjectActive("apollo-8", 1969.0, "real-2026")).toBe(false);
+      expect(getEpochObjectStatus("apollo-8", 1969.0, "real-2026")).toBe("inactive");
+      expect(getEpochEntry("apollo-8")!.historicalOrbital!.inclinationDeg).toBe(168);
+      expect(getEpochEntry("apollo-11")!.historicalOrbital!.inclinationDeg).toBe(178.75);
+
+      const milestoneChecks: [string, string][] = [
+        ["1957", "sputnik-1"],
+        ["1958", "explorer-1"],
+        ["1958", "sputnik-2"],
+        ["1960", "korabl-sputnik-2"],
+        ["1961", "vostok-1"],
+        ["1962", "mercury-ma6"],
+        ["1968", "apollo-8"],
+        ["1969", "apollo-11"],
+        ["1988", "buran"],
+      ];
+      for (const [milestoneId, craftId] of milestoneChecks) {
+        const milestone = getSolarTimelineMilestones().find((m) => m.id === milestoneId)!;
+        expect(milestone, `milestone ${milestoneId} exists`).toBeDefined();
+        const calYear = solarYearsToCalendarYear(milestone.solarYears);
+        expect(
+          getEpochObjectStatus(craftId, calYear, milestone.era),
+          `${craftId} exact-flight at milestone ${milestoneId}`,
+        ).toBe("exact-flight");
+      }
+
+      const m1969 = getSolarTimelineMilestones().find((m) => m.id === "1969")!;
+      expect(solarDate(m1969.solarYears).toISOString().slice(0, 16)).toBe("1969-07-20T20:17");
+      expect(isEpochObjectActive("apollo-11", solarYearsToCalendarYear(m1969.solarYears), "real-2026")).toBe(true);
+      expect(isEpochObjectActive("apollo-8", solarYearsToCalendarYear(m1969.solarYears), "real-2026")).toBe(false);
+
+      // Commemorative window vs exact flight distinction
+      const vostokAfterLanding = solarYearsToCalendarYear(
+        (Date.parse("1961-04-20T12:00:00Z") - ASTRO.J2000_MS) / (ASTRO.MS_PER_DAY * ASTRO.JULIAN_YEAR_DAYS),
+      );
+      expect(getEpochObjectStatus("vostok-1", vostokAfterLanding, "real-2026")).toBe("commemorative-window");
+      expect(isEpochObjectActive("vostok-1", vostokAfterLanding, "real-2026")).toBe(true);
+      expect(COMMEMORATIVE_WINDOW_BADGE.ru).toBeTruthy();
+      expect(COMMEMORATIVE_WINDOW_BADGE.en).toBeTruthy();
+      expect(COMMEMORATIVE_WINDOW_BADGE["zh-CN"]).toBeTruthy();
+    });
+
+    it("enforces honest biological/radio vs decay copy, Artemis 2026 notes, canon fixes, and sub-year/projected formatting", () => {
+      const sputnik2 = getEpochEntry("sputnik-2")!;
+      for (const locale of ["ru", "en", "zh-CN"] as const) {
+        expect(sputnik2.lifecycleNote[locale]).toContain("5–7");
+        expect(sputnik2.lifecycleNote[locale]).toContain("162");
+        expect(sputnik2.provenance!.durationLabel[locale]).toContain("5–7");
+        expect(sputnik2.provenance!.durationLabel[locale]).toContain("162");
+      }
+
+      const sputnik1 = getEpochEntry("sputnik-1")!;
+      for (const locale of ["ru", "en", "zh-CN"] as const) {
+        expect(sputnik1.lifecycleNote[locale]).toContain("21");
+        expect(sputnik1.lifecycleNote[locale]).toContain("92");
+      }
+
+      expect(formatEpochYears(sputnik1, "ru")).toBe("1957–1958 (92 сут)");
+      expect(formatEpochYears(sputnik2, "en")).toBe("1957–1958 (162 d)");
+      expect(formatEpochYears(getEpochEntry("salyut-1")!, "zh-CN")).toBe("1971 (175 天)");
+
+      for (const id of ["iss", "hubble", "tiangong", "parker", "europa-clipper", "artemis-lunar"]) {
+        expect(formatEpochYears(getEpochEntry(id)!, "en"), `${id} projected end ~`).toContain("~");
+      }
+
+      const artemis = getEpochEntry("artemis-lunar")!;
+      expect(artemis.lifecycleNote.en).toContain("6.49");
+      expect(artemis.lifecycleNote.en).toContain("2026");
+      expect(getEpochEntry("gravity-bluespace")!.name["zh-CN"]).toContain("万有引力号");
+      expect(getEpochEntry("salyut-1")!.lifecycleNote["zh-CN"]).toContain("红岸之年");
+      expect(getEpochEntry("salyut-1")!.lifecycleNote["zh-CN"]).not.toContain("《红岸》之年");
+      for (const locale of ["ru", "en", "zh-CN"] as const) {
+        expect(getEpochEntry("halo-city")!.lifecycleNote[locale]).toContain("L2");
       }
     });
   });

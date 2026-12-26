@@ -32,6 +32,14 @@ Original true-color 2048 x 1024 PNG mosaic (bluemarble-2048.png).
 https://svs.gsfc.nasa.gov/2915/
 https://svs.gsfc.nasa.gov/vis/a000000/a002900/a002915/bluemarble-2048.png
 
+Earth Clouds (`earth-clouds.webp`): NASA Visible Earth / Blue Marble MODIS Global Cloud Cover.
+2048 x 1024 equirectangular RGBA WebP derived from NASA Terra/Aqua MODIS cloud composite (Public Domain).
+Credit: NASA Earth Observatory / Visible Earth.
+
+Earth Night City Lights (`earth-city-lights.webp`): NASA Earth Observatory / Suomi-NPP VIIRS & DMSP City Lights.
+2048 x 1024 equirectangular WebP derived from NASA global night lights mosaic (Public Domain).
+Credit: NASA Earth Observatory / NOAA NGDC.
+
 Star background & IBL sky: Deep Star Maps (2020, Gaia DR2 + Tycho-2),
 NASA/Goddard Space Flight Center Scientific Visualization Studio; visualization by Ernie Wright.
 Celestial-coordinate WebP 4096 x 2048 map derived from starmap_2020_4k.exr.

@@ -1,0 +1,128 @@
+import * as THREE from "three";
+import { describe, expect, it } from "vitest";
+import { ALPHA_CEN_AB_PRESET, TRAPPIST_1_PRESET } from "../data/starSystems";
+import { ASTRO } from "../domain/constants";
+import { RAD_TO_DEG } from "../domain/opticalScale";
+import { systemSnapshot } from "../domain/systems";
+import { makeTestContext } from "./sceneTestContext";
+import { PresetStarSystemRenderer } from "./scenes/solar/PresetStarSystemRenderer";
+import { SolarPlanetBuilder } from "./scenes/solar/SolarPlanetBuilder";
+import { PLANET_VISUALS, type TargetEntry } from "./scenes/solar/solarConfig";
+
+function makeOpticalTestContext() {
+  const ctx = makeTestContext();
+  const tex = new THREE.Texture();
+  Object.assign(ctx.assets, {
+    earthCloudsTex: tex,
+    earthCityLightsTex: tex,
+    saturnRingTex: tex,
+    mercuryTex: tex,
+    uranusTex: tex,
+    gasBandBumpTex: tex,
+  });
+  return ctx;
+}
+
+describe("3D optical scaling integration across Solar System, TRAPPIST-1, and Alpha Centauri AB", () => {
+  it("collapses Jupiter and Sun to true angular sizes near Earth, hides Europa, activates star-beacons, and restores on overview", () => {
+    const ctx = makeOpticalTestContext();
+    const root = new THREE.Group();
+    const targets = new Map<string, TargetEntry>();
+    const builder = new SolarPlanetBuilder(root, ctx, targets);
+
+    const snap = systemSnapshot("solar", ASTRO.SOLAR_DEFAULT_YEARS);
+    builder.updatePositions(snap.bodies, ASTRO.SOLAR_DEFAULT_YEARS, false, 12);
+    root.updateMatrixWorld(true);
+
+    const earthRoot = builder.planetRoots.get("earth")!;
+    const jupRoot = builder.planetRoots.get("jupiter")!;
+    const sunRoot = builder.planetRoots.get("sun")!;
+    const moonEntry = builder.moonMeshes.get("moon")!;
+    const europaEntry = builder.moonMeshes.get("europa")!;
+
+    // Place camera at default Earth hero offset (~0.52 scene units from Earth)
+    const camPos = earthRoot.position.clone().add(new THREE.Vector3(0.3, 0.18, 0.39));
+    builder.updateOpticalScaling(camPos, "earth", null, false, 44, 1080);
+
+    // Earth stays unscaled 1.0 hero
+    expect(earthRoot.scale.x).toBe(1);
+
+    // Jupiter collapses from ~4.5 deg giant marble to true ~0.011 deg star-point on Dec 14, 2026 (~4.84 AU)
+    const jupDist = camPos.distanceTo(jupRoot.position);
+    const jupEffR = PLANET_VISUALS.jupiter.radius * jupRoot.scale.x;
+    const jupAngDeg = 2 * Math.atan(jupEffR / jupDist) * RAD_TO_DEG;
+    expect(jupAngDeg).toBeLessThan(0.02);
+    expect(jupAngDeg).toBeGreaterThan(0.008);
+
+    // Sun collapses from 16.5 deg beachball to exact ~0.54 deg (Earth near Dec perihelion ~0.984 AU)
+    const sunDist = camPos.distanceTo(sunRoot.position);
+    const sunEffR = PLANET_VISUALS.sun.radius * sunRoot.scale.x;
+    const sunAngDeg = 2 * Math.atan(sunEffR / sunDist) * RAD_TO_DEG;
+    expect(sunAngDeg).toBeGreaterThan(0.50);
+    expect(sunAngDeg).toBeLessThan(0.57);
+
+    // Distant planet star-beacons light up
+    expect(builder.planetBeacons.points.visible).toBe(true);
+
+    // Jupiter's Europa is hidden; Earth's Moon stays visible & capped against photobombing
+    expect(europaEntry.mesh.visible).toBe(false);
+    expect(moonEntry.mesh.visible).toBe(true);
+    expect(moonEntry.mesh.scale.x).toBeLessThan(moonEntry.spec.radius);
+
+    // Switching to System Overview restores Jupiter, Sun, and Europa smoothly
+    const overviewCam = new THREE.Vector3(0, 24.5, 49.0);
+    builder.updateOpticalScaling(overviewCam, "earth", "full", false, 44, 1080);
+    expect(jupRoot.scale.x).toBeGreaterThan(0.95);
+    expect(sunRoot.scale.x).toBeGreaterThan(0.95);
+    expect(europaEntry.mesh.visible).toBe(true);
+  });
+
+  it("preserves TRAPPIST-1f as a resolved crescent world from TRAPPIST-1e and shrinks Alpha Cen B to a dazzling star-point", () => {
+    const ctx = makeOpticalTestContext();
+
+    // 1. TRAPPIST-1
+    const tRoot = new THREE.Group();
+    const trappist = new PresetStarSystemRenderer(tRoot, ctx, TRAPPIST_1_PRESET);
+    trappist.updatePositions(0, false);
+    tRoot.updateMatrixWorld(true);
+
+    const t1e = trappist.targets.get("trappist-1e")!.object;
+    const t1f = trappist.targets.get("trappist-1f")!.object;
+    const tStar = trappist.targets.get("trappist-1a")!.object;
+    const camT1e = t1e.position.clone().add(new THREE.Vector3(0.45, 0.2, 0.45));
+    trappist.updateOpticalScaling(camT1e, "trappist-1e", null, false, 44, 1080);
+
+    expect(t1e.scale.x).toBe(1);
+    // Host star TRAPPIST-1 renders at ~2.20 deg from TRAPPIST-1e (4x wider than our Sun!)
+    const tStarPreset = TRAPPIST_1_PRESET.stars[0];
+    const tStarAngDeg =
+      2 * Math.atan((tStarPreset.visual.overviewRadius * tStar.scale.x) / camT1e.distanceTo(tStar.position)) * RAD_TO_DEG;
+    expect(tStarAngDeg).toBeGreaterThan(1.9);
+    expect(tStarAngDeg).toBeLessThan(2.5);
+    // Neighbor TRAPPIST-1f stays genuinely resolved (> 0.08 deg even far across orbit, > 0.4 deg near conjunction)
+    const t1fPreset = TRAPPIST_1_PRESET.planets.find((p) => p.id === "trappist-1f")!;
+    const t1fAngDeg =
+      2 * Math.atan((t1fPreset.visual.overviewRadius * t1f.scale.x) / camT1e.distanceTo(t1f.position)) * RAD_TO_DEG;
+    expect(t1fAngDeg).toBeGreaterThan(0.08);
+    expect(t1fAngDeg).toBeLessThan(0.8);
+    trappist.dispose(ctx);
+
+    // 2. Alpha Centauri AB
+    const aRoot = new THREE.Group();
+    const alphaCen = new PresetStarSystemRenderer(aRoot, ctx, ALPHA_CEN_AB_PRESET);
+    alphaCen.updatePositions(0, false);
+    aRoot.updateMatrixWorld(true);
+
+    const c1 = alphaCen.targets.get("alpha-cen-a-c1")!.object;
+    const cenB = alphaCen.targets.get("alpha-cen-b-companion")!.object;
+    const camC1 = c1.position.clone().add(new THREE.Vector3(0.6, 0.3, 0.6));
+    alphaCen.updateOpticalScaling(camC1, "alpha-cen-a-c1", null, false, 44, 1080);
+
+    expect(c1.scale.x).toBe(1);
+    const cenBPreset = ALPHA_CEN_AB_PRESET.planets.find((p) => p.id === "alpha-cen-b-companion")!;
+    const cenBAngDeg =
+      2 * Math.atan((cenBPreset.visual.overviewRadius * cenB.scale.x) / camC1.distanceTo(cenB.position)) * RAD_TO_DEG;
+    expect(cenBAngDeg).toBeLessThan(0.05);
+    alphaCen.dispose(ctx);
+  });
+});

@@ -433,9 +433,13 @@ export const DROPLET_MIRROR_FRAGMENT = /* glsl */ `
       lowerMirror = uIsEarth > 0.5 ? wrapPlanetTex
         : mix(jupiterBand, wrapPlanetTex * vec3(1.22, 0.84, 0.52), 0.56);
     }
-    float horizon = smoothstep(-0.03, 0.04, R.y);
+    // Curved Jovian limb horizon with soft atmospheric haze veil (eliminates stark flat horizontal cutoff seam)
+    float limbArc = R.y + 0.14 * (R.x * R.x + R.z * R.z) * 0.5 - 0.03;
+    float horizon = smoothstep(-0.14, 0.11, limbArc);
+    float limbHaze = exp(-pow((limbArc + 0.015) * 7.2, 2.0));
+    vec3 atmoRimCol = uIsEarth > 0.5 ? vec3(0.28, 0.62, 1.12) : vec3(0.95, 0.68, 0.42);
     vec3 mercuryBase = vec3(0.015, 0.015, 0.016);
-    mercuryBase += mix(lowerMirror, upperObsidian, horizon);
+    mercuryBase += mix(lowerMirror, upperObsidian, horizon) + atmoRimCol * limbHaze * 0.24;
     vec3 refl = mercuryBase;
 
     // 3. Glossy Curved-Mirror Reflection of Jupiter / Earth (vivid chrome-mirrored planet, never matte brown or bluish)
@@ -447,9 +451,30 @@ export const DROPLET_MIRROR_FRAGMENT = /* glsl */ `
       float limb = safePow(clamp(1.0 - abs(dot(pN, -R)), 0.0, 1.0), 2.4);
       vec3 atmoTint = uIsEarth > 0.5 ? vec3(0.35, 0.72, 1.25) : vec3(1.06, 0.67, 0.34);
       vec3 planetRefl = chromePlanet * (0.16 + 0.92 * pLit) + atmoTint * limb * 0.30 * (0.30 + 0.70 * pLit);
-      float covCap = (1.0 - horizon) * (uIsBattle > 0.5 ? 0.52 : 0.84);
-      planetCoverage = smoothstep(0.01, 0.20, abs(dot(pN, -R))) * covCap;
-      refl = mix(refl, planetRefl + mercuryBase * 0.25, planetCoverage);
+      float covCap = (1.0 - horizon * 0.85) * (uIsBattle > 0.5 ? 0.56 : 0.86);
+      planetCoverage = smoothstep(0.01, 0.24, abs(dot(pN, -R))) * covCap;
+      refl = mix(refl, planetRefl + mercuryBase * 0.22, planetCoverage);
+    }
+
+    // 3b. Reflected silhouette & warm capture-arm floodlights of Ding Yi's Mantis shuttle in inspect mode
+    if (uIsBattle < 0.5 && uIsEarth < 0.5) {
+      vec3 mDir = safeNormalize(vec3(0.56, 0.26, 0.78), vec3(0.0, 0.0, 1.0));
+      float mAlign = dot(R, mDir);
+      if (mAlign > 0.88) {
+        vec3 mRight = normalize(cross(vec3(0.0, 1.0, 0.0), mDir));
+        vec3 mUp = cross(mDir, mRight);
+        vec2 mp = vec2(dot(R - mDir * mAlign, mRight), dot(R - mDir * mAlign, mUp)) / max(mAlign, 0.25);
+        // Distinct twin-mandible Mantis capture shuttle silhouette + amber cockpit + cyan thruster pinpoints
+        float hull = smoothstep(0.068, 0.044, length(mp * vec2(1.0, 1.95)));
+        float armU = smoothstep(0.014, 0.005, abs(mp.y - 0.022)) * step(-0.088, mp.x) * step(mp.x, -0.012);
+        float armL = smoothstep(0.014, 0.005, abs(mp.y + 0.022)) * step(-0.088, mp.x) * step(mp.x, -0.012);
+        float shuttleMask = clamp(hull + armU + armL, 0.0, 1.0);
+        float lamp = exp(-dot((mp - vec2(-0.045, 0.0)) * 28.0, (mp - vec2(-0.045, 0.0)) * 28.0));
+        float nav = exp(-dot((mp - vec2(0.052, 0.0)) * 32.0, (mp - vec2(0.052, 0.0)) * 32.0));
+        vec3 shuttleCol = vec3(0.58, 0.66, 0.76) * (0.45 + 0.55 * smoothstep(-0.03, 0.03, mp.y));
+        refl = mix(refl, shuttleCol, shuttleMask * 0.82);
+        refl += vec3(1.45, 1.18, 0.72) * lamp * 1.15 + vec3(0.45, 0.95, 1.45) * nav * 0.85;
+      }
     }
 
     // 4. Battle fleet fusion-drive constellation & local 3D spherical fireball reflections (masked by planet)
@@ -479,12 +504,15 @@ export const DROPLET_MIRROR_FRAGMENT = /* glsl */ `
       }
     }
 
-    // 5. Crisp Solar Specular Glint + Razor-Sharp Liquid-Chrome Fresnel Rim
+    // 5. Crisp Solar Specular Caustic Glint + Razor-Sharp Liquid-Chrome Fresnel Rim
+    vec3 glintDir = safeNormalize(mix(sunD, safeNormalize(vec3(0.42, 0.58, 0.70), sunD), 0.35), sunD);
+    vec3 hGlint = safeNormalize(V + glintDir, N);
+    float pinpointGlint = safePow(max(0.0, dot(N, hGlint)), 680.0) * 2.8 + safePow(max(0.0, dot(R, sunD)), 900.0) * 2.2;
     float fresnel5 = safePow(1.0 - ndv, 5.0);
     vec3 schlickChrome = mix(vec3(0.90, 0.90, 0.90), vec3(1.0), fresnel5);
     float fresnelRim = safePow(1.0 - ndv, 3.6) * 0.55;
     vec3 finalCol = refl * schlickChrome + vec3(0.94, 0.98, 1.0) * fresnelRim
-      + vec3(1.0, 0.98, 0.94) * chromeHighlight;
+      + vec3(1.0, 0.98, 0.94) * (chromeHighlight + pinpointGlint);
     float peak = max(finalCol.r, max(finalCol.g, finalCol.b));
     finalCol *= min(1.0, 2.8 / max(peak, 0.00001));
     gl_FragColor = vec4(min(finalCol, vec3(3.2)), 1.0);

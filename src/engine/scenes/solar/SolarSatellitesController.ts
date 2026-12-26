@@ -8,6 +8,7 @@ import * as THREE from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { ASTRO } from "../../../domain/constants";
 import {
+  getEpochEntry,
   getHistoricalOrbitalEntries,
   isEpochObjectActive,
   solarYearsToCalendarYear,
@@ -138,10 +139,22 @@ export function evaluateEarthOrbitPoint(
   return out;
 }
 
+const STARLINK_END_YEAR = getEpochEntry("starlink")?.endYear ?? 2065;
+
 export function starlinkSampleCount(year: number, capacity: number): number {
-  if (!Number.isFinite(year) || capacity <= 0 || year < 2019.39 || year > 2065) return 0;
-  const fraction = year < 2021 ? 0.08 : year < 2023 ? 0.28 : year < 2025 ? 0.62 :
-    year < 2046 ? 1 : (2065 - year) / 19;
+  if (!Number.isFinite(year) || capacity <= 0 || !isEpochObjectActive("starlink", year, "real-2026")) {
+    return 0;
+  }
+  const fraction =
+    year < 2021
+      ? 0.08
+      : year < 2023
+        ? 0.28
+        : year < 2025
+          ? 0.62
+          : year < 2046
+            ? 1
+            : (STARLINK_END_YEAR - year) / (STARLINK_END_YEAR - 2046);
   return Math.min(capacity, Math.max(0, Math.round(capacity * fraction)));
 }
 

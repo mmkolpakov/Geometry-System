@@ -4,12 +4,12 @@ import type { HistoricalModelKind } from "../domain/epochLifecycle";
 import { createMetalMaterial, tagObjectTree } from "./modelUtils";
 
 const finishes = {
-  silver: ["#dce4ef", 0.91, 0.19],
+  silver: ["#dce4ef", 0.88, 0.22],
   white: ["#f3f1e9", 0.15, 0.58],
   graphite: ["#222832", 0.23, 0.66],
   foil: ["#d69a42", 0.78, 0.32],
   cells: ["#244c93", 0.55, 0.27],
-  green: ["#66877c", 0.4, 0.46],
+  green: ["#597165", 0.24, 0.56],
 } as const;
 type Finish = keyof typeof finishes;
 
@@ -41,6 +41,25 @@ export function buildHistoricalOrbitalMesh(
   function sheet(points: number[][], thickness: number) {
     const shape = new THREE.Shape(points.map(([x, y]) => new THREE.Vector2(x, y)));
     return new THREE.ExtrudeGeometry(shape, { depth: thickness, bevelEnabled: false });
+  }
+  function limb(
+    finish: Finish,
+    p0: [number, number, number],
+    p1: [number, number, number],
+    r0: number,
+    r1 = r0,
+    segs = 10,
+  ) {
+    const a = new THREE.Vector3(...p0);
+    const b = new THREE.Vector3(...p1);
+    const dir = b.clone().sub(a);
+    const len = dir.length();
+    if (len < 1e-5) return;
+    const mid = a.clone().add(b).multiplyScalar(0.5);
+    const q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir.normalize());
+    const geo = new THREE.CylinderGeometry(r1, r0, len, segs);
+    geo.applyQuaternion(q);
+    part(finish, geo, mid.x, mid.y, mid.z);
   }
 
   // Local +X runs along the boom. Rotate the complete frame and its cell strips together.
@@ -113,8 +132,28 @@ export function buildHistoricalOrbitalMesh(
       break;
     case "vostok":
       oval("green", 0, 0.68, 0, 0.78, 0.78, 0.78);
-      oval("silver", 0, 0.77, 0.75, 0.24, 0.24, 0.055);
-      oval("graphite", 0, 0.77, 0.79, 0.17, 0.17, 0.035);
+      // Vzor optical orientation viewport bezel + recessed glass aperture
+      oval("silver", 0, 0.77, 0.74, 0.22, 0.22, 0.055);
+      oval("graphite", 0, 0.77, 0.78, 0.15, 0.15, 0.032);
+      part("silver", new THREE.TorusGeometry(0.185, 0.022, 10, 24), 0, 0.77, 0.76);
+      // Four metallic descent-module retention straps cinching the sphere to the equipment cone
+      for (let i = 0; i < 4; i++) {
+        const ang = i * quarter + Math.PI / 4;
+        const strap = new THREE.TorusGeometry(0.79, 0.018, 8, 28, Math.PI * 0.78)
+          .rotateZ(-Math.PI * 0.39)
+          .rotateY(ang);
+        part("silver", strap, 0, 0.68, 0);
+        // Collar latch buckle at the base of each strap
+        part("foil", new THREE.BoxGeometry(0.08, 0.12, 0.08).translate(0.68, 0.14, 0).rotateY(ang));
+      }
+      // Four iconic angled VHF telemetry whip antennas radiating from the equipment collar
+      for (let i = 0; i < 4; i++) {
+        const ang = i * quarter + Math.PI / 8;
+        const ca = Math.cos(ang);
+        const sa = Math.sin(ang);
+        limb("silver", [0.64 * ca, 0.04, 0.64 * sa], [1.48 * ca, 0.96, 1.48 * sa], 0.016, 0.007, 8);
+        part("graphite", new THREE.CylinderGeometry(0.034, 0.042, 0.07, 10).translate(0.64, 0.04, 0).rotateY(-ang));
+      }
       drum("silver", -0.39, 0.8, 0.46, 0.88);
       drum("green", -0.84, 0.14, 0.9);
       drum("silver", -1.14, 0.48, 0.88, 0.44);
@@ -166,19 +205,54 @@ export function buildHistoricalOrbitalMesh(
         wing(mir ? 0.38 : 1.42, mir ? 1.85 : 1.1, mir ? 0.58 : 0.38, angle);
       }
       if (mir) {
-        // Axial Kvant-1 and the four radial ports on the forward docking node.
+        // Axial Kvant-1 + aft APAS docking collar, gold MLI thermal bands & Kurs rendezvous dish
         drum("white", -2.23, 1.1, 0.36);
-        drum("foil", -2.86, 0.18, 0.2);
+        drum("foil", -1.78, 0.12, 0.38);
+        drum("foil", -2.74, 0.14, 0.37);
+        drum("silver", -2.88, 0.22, 0.22, 0.30);
+        drum("graphite", -3.02, 0.08, 0.15, 0.21);
+        // Forward docking sphere collar & axial Kurs radar dish on slender mast
+        part("silver", new THREE.TorusGeometry(0.24, 0.032, 10, 24).rotateX(quarter), 0, 1.66, 0);
+        limb("silver", [0, 1.56, 0.24], [0, 1.88, 0.56], 0.018, 0.014, 8);
+        const kursProfile = Array.from({ length: 7 }, (_, k) => {
+          const r = 0.005 + k * 0.032;
+          return new THREE.Vector2(r, 0.7 * r * r);
+        });
+        part("white", new THREE.LatheGeometry(kursProfile, 20).rotateX(0.65), 0, 1.90, 0.58);
+        // Aft Kvant-1 Kurs dish & telemetry boom
+        limb("silver", [0.34, -2.55, 0.12], [0.68, -2.78, 0.24], 0.016, 0.012, 8);
+        part("white", new THREE.LatheGeometry(kursProfile, 20).rotateZ(-1.1), 0.70, -2.80, 0.25);
+        // Four radial research modules (Kvant-2, Kristall, Spektr, Priroda) with collars, MLI bands & Kurs dishes
         for (let i = 0; i < 4; i++) {
           const angle = i * quarter;
           const length = [1.65, 1.9, 1.48, 1.72][i];
-          function moduleSection(finish: Finish, offset: number, height: number, radius: number) {
-            const tube = new THREE.CylinderGeometry(radius, radius, height, 16);
+          function moduleSection(finish: Finish, offset: number, height: number, radius: number, topR = radius) {
+            const tube = new THREE.CylinderGeometry(topR, radius, height, 18);
             part(finish, tube.translate(0, offset, 0).rotateX(quarter).rotateY(angle), 0, 1.42);
           }
-          moduleSection("silver", 0.3, 0.45, 0.14);
-          moduleSection(i === 2 ? "green" : "white", 0.48 + length / 2, length, 0.25);
-          moduleSection("foil", 0.53 + length, 0.12, 0.2);
+          // Tapered docking collar adapter + locking ring
+          moduleSection("silver", 0.30, 0.42, 0.18, 0.13);
+          moduleSection("graphite", 0.50, 0.06, 0.21, 0.21);
+          // Main pressurized hull + gold MLI thermal collar bands
+          moduleSection(i === 2 ? "green" : "white", 0.52 + length / 2, length, 0.26, 0.24);
+          moduleSection("foil", 0.72, 0.12, 0.275, 0.275);
+          moduleSection("foil", 0.38 + length, 0.12, 0.265, 0.265);
+          // Distal APAS docking cone & endcap telemetry dish
+          moduleSection("silver", 0.58 + length, 0.18, 0.14, 0.22);
+          moduleSection("graphite", 0.70 + length, 0.08, 0.10, 0.14);
+          // Compact side radiator fin + Kurs antenna dish on alternate radial modules
+          const ca = Math.cos(angle);
+          const sa = Math.sin(angle);
+          const radDist = 0.52 + length * 0.72;
+          part("silver", new THREE.BoxGeometry(0.03, 0.38, 0.24).rotateY(angle), sa * radDist, 1.66, ca * radDist);
+          if (i % 2 === 1) {
+            const dishDist = 0.52 + length * 0.88;
+            const dishGeo = new THREE.LatheGeometry(kursProfile, 16)
+              .scale(0.75, 0.75, 0.75)
+              .rotateX(quarter)
+              .rotateY(angle);
+            part("white", dishGeo, sa * dishDist, 1.74, ca * dishDist);
+          }
           if (i % 2 === 0) {
             for (const direction of [0, Math.PI]) wing(1.42, 1.42, 0.46, direction, Math.cos(angle) * 1.6);
           }
@@ -196,8 +270,43 @@ export function buildHistoricalOrbitalMesh(
       oval("graphite", 0, 0, -0.27, 0.49, 2.54, 0.17);
       oval("white", 0, 1.48, 0, 0.49, 1.08, 0.39);
       oval("graphite", 0, 2.38, -0.09, 0.28, 0.25, 0.23);
-      if (!nasaShuttle) oval("graphite", 0, 2.5, -0.08, 0.22, 0.16, 0.2);
-      oval("graphite", 0, 1.79, 0.29, 0.4, 0.25, 0.12);
+      if (!nasaShuttle) {
+        // Buran reinforced carbon-carbon nosecap & forward RCS thruster cluster
+        oval("graphite", 0, 2.5, -0.08, 0.22, 0.16, 0.2);
+        part("graphite", new THREE.BoxGeometry(0.18, 0.14, 0.04), 0, 2.18, 0.19);
+        for (const side of sides) {
+          part("graphite", new THREE.BoxGeometry(0.05, 0.18, 0.10), side * 0.28, 2.08, 0.04);
+        }
+      }
+      // Crisp recessed 6-pane faceted flight-deck windshields flush with the forward fuselage (replaces bulging ovoid pill!)
+      for (const side of sides) {
+        // Inner forward windshield panes
+        part(
+          "graphite",
+          new THREE.BoxGeometry(0.15, 0.15, 0.025).rotateX(-0.52).rotateZ(-side * 0.18),
+          side * 0.095,
+          1.84,
+          0.325,
+        );
+        // Mid curved cockpit panes
+        part(
+          "graphite",
+          new THREE.BoxGeometry(0.14, 0.15, 0.025).rotateX(-0.42).rotateY(side * 0.48).rotateZ(-side * 0.26),
+          side * 0.235,
+          1.76,
+          0.275,
+        );
+        // Side flight-deck quarter panes
+        part(
+          "graphite",
+          new THREE.BoxGeometry(0.13, 0.14, 0.025).rotateX(-0.22).rotateY(side * 0.92),
+          side * 0.345,
+          1.64,
+          0.205,
+        );
+        // Overhead docking observation windows
+        part("graphite", new THREE.BoxGeometry(0.11, 0.07, 0.018), side * 0.085, 1.48, 0.382);
+      }
       part("white", new THREE.BoxGeometry(0.98, 3.08, 0.32), 0, -0.49, -0.1);
       part("white", new THREE.BoxGeometry(0.96, 0.62, 0.6), 0, -1.8);
       const fin = sheet([[0.22, -1.32], [1.38, -2.1], [1.38, -2.42], [0.22, -2.05]], 0.08);
@@ -220,11 +329,32 @@ export function buildHistoricalOrbitalMesh(
         }
       }
       if (nasaShuttle) {
-        // Hinged payload doors, silver radiator panels, and a segmented RMS arm.
+        // Hinged payload doors with structural frames, silver radiator panels, and Canadarm/RMS anchored solidly to port sill.
         part("graphite", new THREE.BoxGeometry(0.85, 2.5, 0.03), 0, -0.22, 0.07);
-        for (const [x, y, z, length] of [[0.48, 0.7, 0.58, 0.62], [0.87, 1.13, 0.58, 0.58], [1.2, 1.54, 0.58, 0.52]]) {
-          part("silver", new THREE.CylinderGeometry(0.035, 0.035, length, 8).rotateZ(0.66), x, y, z);
-          oval("white", x + 0.19, y + 0.14, z, 0.09, 0.09, 0.09);
+        for (const side of sides) {
+          for (let h = 0; h < 5; h++) {
+            part("silver", new THREE.BoxGeometry(0.08, 0.04, 0.08), side * 0.47, -1.35 + h * 0.56, 0.29);
+          }
+          // Framed forward & aft structural ribs capping the open payload doors
+          for (const endY of [-1.47, 1.03]) {
+            part("silver", new THREE.BoxGeometry(0.68, 0.04, 0.08).rotateY(-side * 0.38), side * 0.77, endY, 0.39);
+          }
+        }
+        // Canadarm / SRMS anchored solidly to the port forward payload-bay sill (`x = -0.44, y = 0.74, z = 0.29`)
+        const pShoulder: [number, number, number] = [-0.44, 0.74, 0.31];
+        const pElbow: [number, number, number] = [-0.46, 0.08, 0.62];
+        const pWrist: [number, number, number] = [-0.14, -0.44, 0.78];
+        const pTip: [number, number, number] = [-0.04, -0.58, 0.80];
+        part("graphite", new THREE.CylinderGeometry(0.055, 0.068, 0.12, 12).rotateX(quarter), -0.44, 0.74, 0.26);
+        limb("white", pShoulder, pElbow, 0.034, 0.032, 10);
+        limb("white", pElbow, pWrist, 0.030, 0.028, 10);
+        limb("silver", pWrist, pTip, 0.034, 0.042, 10);
+        for (const [jx, jy, jz, r] of [
+          [...pShoulder, 0.052],
+          [...pElbow, 0.050],
+          [...pWrist, 0.044],
+        ]) {
+          oval("graphite", jx, jy, jz, r, r, r);
         }
         // Twin OMS pods flank the three main engine bells.
         for (const side of sides) part("graphite", new THREE.CylinderGeometry(0.07, 0.11, 0.34, 12), side * 0.4, -1.92, 0.23);

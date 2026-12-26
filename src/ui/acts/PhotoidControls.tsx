@@ -150,7 +150,7 @@ export function PhotoidControls({
             }
             tone="cyan"
             min={1}
-            max={14}
+            max={16}
             step={1}
             value={photoidSpeedNines}
             onChange={(v) => patch({ photoidSpeedNines: Math.round(v) })}

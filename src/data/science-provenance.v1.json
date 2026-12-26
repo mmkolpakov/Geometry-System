@@ -24,10 +24,22 @@
       "redetectionWindow": "2026-08",
       "scientificCaveat": "Unconfirmed contrast-limited candidate with reported non-detections at intermediate epochs; a habitable-zone gas giant is not a rocky habitable world and does not replace canonical Trisolaris."
     },
+    "desi-1917": {
+      "catalog": "DESI / ESO VLT UVES / GTC",
+      "releaseDate": "2026-12-18",
+      "reference": "Aguado, Allende Prieto, Koposov, Rebolo et al. (2026, ApJL, arXiv:2612.29532; ESO eso2616)",
+      "url": "https://arxiv.org/abs/2612.29532",
+      "feHUpperLimit": -5.6,
+      "cOverFeLowerLimit": 5.0,
+      "note": "Galactic halo fossil star (~14,000 ly in Pisces, outside the <130 ly local Gaia DR3 3D volume): iron upper limit [Fe/H] < -5.6, carbon lower limit [C/Fe] > +5.00, with anomalous Sr & Ba enrichment."
+    },
     "desi-des-y6-cmb": {
-      "probes": ["DESI BAO", "DES Year-6", "CMB", "Type Ia SNe (Pantheon+/Union3/DES-Y6)"],
+      "probes": ["DESI DR2 BAO", "CMB", "DESY5 (live preset)", "DES Year-6 (independent cross-check)"],
+      "livePresetSource": "DESI DR2 + CMB + DESY5 (arXiv:2503.14738): w0 = -0.752, wa = -0.86, Omega_m = 0.3191, H0 = 66.74",
+      "desiDr2Desy5SigmaRange": [2.8, 4.2],
       "cplDirection": { "w0GreaterThan": -1.0, "waLessThan": 0.0 },
       "tensionSigmaRange": [2.3, 3.2],
+      "desY6Note": "Independent DES Year-6 (Jan 2026) + DESI DR2 (+ CMB) reports 2.3-3.2 sigma in the same (w0 > -1, wa < 0) quadrant, distinct from the DESI DR2 + CMB + DESY5 live preset values.",
       "scientificCaveat": "Significance depends on SN sample; CPL (w0, wa) direction is a dynamical-dark-energy hint, not proof of phantom-divide crossing or conformal cyclic cosmology."
     },
     "black-domain-escape": {

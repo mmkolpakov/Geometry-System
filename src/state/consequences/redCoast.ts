@@ -1,9 +1,33 @@
 import {
   clearLiveConsequence,
+  getConsequenceState,
   isCurrentConsequencePhase,
   publishLiveConsequence,
+  setConsequenceState,
 } from "../liveConsequence";
 import { useObservatoryStore } from "../observatoryStore";
+
+export const RED_COAST_MAX_PULSE_HOURS = 26;
+
+/**
+ * Logarithmic wavefront pacing matching the log-scaled Solar System map:
+ * integrates dh/dt = r0 + k * h analytically and clamps at 26 h (terminal memorial state)
+ * so every inner/outer milestone remains readable for >= 3.9 s and never loops back to 0.
+ */
+export function advanceRedCoastLightPulseHours(hours: number, dt: number): number {
+  if (!Number.isFinite(hours) || !Number.isFinite(dt)) {
+    return 0;
+  }
+  const h = Math.max(0, Math.min(RED_COAST_MAX_PULSE_HOURS, hours));
+  if (h >= RED_COAST_MAX_PULSE_HOURS || dt <= 0) {
+    return h;
+  }
+  const safeDt = Math.min(dt, 0.25);
+  const r0 = 0.018;
+  const k = 0.28;
+  const next = (h + r0 / k) * Math.exp(k * safeDt) - r0 / k;
+  return Math.min(RED_COAST_MAX_PULSE_HOURS, next);
+}
 
 /** Act 01 (Red Coast): light-time milestones along the expanding radio wavefront. */
 export function syncRedCoastConsequence(
@@ -29,6 +53,7 @@ export function syncRedCoastConsequence(
   useObservatoryStore.getState().recordCosmicMemory({ redCoastTransmitted: true });
 
   if (phaseKey === "red-coast:moon") {
+    setConsequenceState("red-coast", "cueStage", "moon");
     publishLiveConsequence({
       act: "red-coast",
       phaseKey,
@@ -93,11 +118,14 @@ export function syncRedCoastConsequence(
       },
     });
   } else {
+    const shouldFireCue =
+      getConsequenceState("red-coast", "cueStage") !== "proxima-reply";
+    setConsequenceState("red-coast", "cueStage", "proxima-reply");
     publishLiveConsequence({
       act: "red-coast",
       phaseKey,
       severity: "memorial",
-      audioCue: "radio",
+      ...(shouldFireCue ? { audioCue: "radio" as const } : {}),
       headline: {
         ru: "«Не отвечать. Не отвечать. Не отвечать.»",
         en: "“Do not answer. Do not answer. Do not answer.”",

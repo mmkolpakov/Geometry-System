@@ -62,19 +62,24 @@ export const CALABI_YAU_FRAGMENT = /* glsl */ `
     float backLit = safePow(max(0.0, dot(-v, normalize(vec3(0.45, 0.85, 0.4)))), 2.8) * (0.28 + 0.72 * fresnel);
     vec3 iridescence = 0.5 + 0.5 * cos(6.28318 * (w01 * 0.65 + (1.0 - ndv) * 1.15 + vec3(0.0, 0.33, 0.67)));
 
+    // Subtle fold AO across Fermat quintic patch seams & deep internal creases (eliminates harsh white ridge seams)
+    float patchEdge = min(min(vPatchUv.x, 1.0 - vPatchUv.x), min(vPatchUv.y, 1.0 - vPatchUv.y));
+    float seamSoft = smoothstep(0.0, 0.14, patchEdge);
+    float foldAo = mix(0.60, 1.0, seamSoft) * mix(0.68, 1.0, ndv);
+
     // Analytical screen-space holomorphic coordinate grid lines across all 25 Fermat patches
     vec2 gCoord = vPatchUv * 4.0;
     vec2 gridFw = clamp(fwidth(gCoord), vec2(0.004), vec2(0.25));
     vec2 gridDist = abs(fract(gCoord - 0.5) - 0.5) / gridFw;
-    float gridLine = 1.0 - min(min(gridDist.x, gridDist.y), 1.0);
+    float gridLine = (1.0 - min(min(gridDist.x, gridDist.y), 1.0)) * seamSoft;
 
-    vec3 rimCol = mix(vec3(0.26, 0.78, 1.32), vec3(1.42, 0.92, 0.32), w01);
-    vec3 col = baseCol * (0.48 * key + 0.35 * backFill)
-      + rimCol * (fresnel * 1.04 + gridLine * 0.24)
-      + iridescence * (fresnel * 0.68 + backLit * 0.42)
-      + vec3(1.25, 1.18, 1.05) * spec * 0.22;
+    vec3 rimCol = mix(vec3(0.24, 0.74, 1.26), vec3(1.36, 0.88, 0.30), w01);
+    vec3 col = baseCol * (0.52 * key + 0.34 * backFill) * foldAo
+      + rimCol * (fresnel * 0.68 * seamSoft + gridLine * 0.15)
+      + iridescence * (fresnel * 0.40 * seamSoft + backLit * 0.32) * foldAo
+      + vec3(1.20, 1.14, 1.02) * spec * 0.18 * seamSoft;
     // Soft highlight rolloff prevents blown white specular clipping at Fermat patch seams
-    col = col / (vec3(1.0) + col * 0.22);
+    col = col / (vec3(1.0) + col * 0.28);
     gl_FragColor = vec4(col, 1.0);
   }
 `;
@@ -427,8 +432,8 @@ export const WARP_METRIC_FRAGMENT = /* glsl */ `
     float eqBelt = exp(-dir.x * dir.x * 9.0) * uFtlViolation;
     thetaCol = mix(thetaCol, vec3(1.45, 0.22, 0.38), eqBelt * 0.88);
 
-    // Seamless gravitational lensing warp volume + subtle relativistic Cherenkov bow-edge lensing
-    float outerSoft = safePow(ndv, 1.35) * smoothstep(0.0, 0.45, ndv);
+    // Seamless feathered gravitational lensing warp volume (zero hard circular bubble rim edge)
+    float outerSoft = safePow(ndv, 1.65) * smoothstep(0.04, 0.52, ndv);
     // Cartesian harmonics stay continuous across the poles and the X-axis.
     float cartRipple = 0.5 + 0.5 * sin(
       dot(vLocalPos, vec3(3.7, 5.1, 4.3)) + uWarpPhase * 2.4
@@ -436,11 +441,11 @@ export const WARP_METRIC_FRAGMENT = /* glsl */ `
     float metricBands = (0.62 + 0.38 * sin(vLocalPos.x * 14.0 - uWarpPhase * 4.6))
       * (0.84 + 0.16 * cartRipple);
     float volumeTerm = outerSoft * metricBands;
-    float bowLens = rim * smoothstep(0.05, 0.85, bow) * 0.35;
+    float bowLens = rim * smoothstep(0.05, 0.42, ndv) * smoothstep(0.08, 0.85, bow) * 0.42;
 
-    float alpha = (volumeTerm * 0.34 + eqBelt * outerSoft * 0.38 + bowLens * 0.24) * wave;
+    float alpha = (volumeTerm * 0.34 + eqBelt * outerSoft * 0.38 + bowLens * 0.22) * wave;
     if (alpha < 0.004) discard;
-    gl_FragColor = vec4(min(thetaCol * (0.62 + volumeTerm * 0.42) + contractBow * bowLens * 0.62, vec3(1.28)), clamp(alpha, 0.0, 0.34));
+    gl_FragColor = vec4(min(thetaCol * (0.62 + volumeTerm * 0.42) + contractBow * bowLens * 0.58, vec3(1.28)), clamp(alpha, 0.0, 0.32));
   }
 `;
 

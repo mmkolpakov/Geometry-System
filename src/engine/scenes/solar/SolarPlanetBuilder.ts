@@ -54,6 +54,13 @@ import {
   layoutTrojans as layoutTrojansInModule,
   rebuildSolarOrbitBatch as rebuildSolarOrbitBatchInModule,
 } from "./SolarBeltBuilder";
+import {
+  applySolarOpticalScaling,
+  PlanetBeaconLayer,
+  recordBodyAu,
+  type AuVec3,
+} from "./SolarOpticalScaling";
+import type { SolarFramePreset } from "../../../state/observatoryStore";
 import type { EngineContext } from "../../types";
 import {
   getPlanetVisualRadius,
@@ -94,8 +101,10 @@ export class SolarPlanetBuilder {
   >();
 
   private readonly group: THREE.Group;
-  private readonly ctx: EngineContext;
+  readonly ctx: EngineContext;
   private readonly targets: Map<string, TargetEntry>;
+  readonly bodyPositionsAu = new Map<string, AuVec3>();
+  readonly planetBeacons: PlanetBeaconLayer;
 
   private earthSurfaceMat: THREE.ShaderMaterial | null = null;
   private earthCloudsMat: THREE.ShaderMaterial | null = null;
@@ -193,6 +202,8 @@ export class SolarPlanetBuilder {
     this.buildBodies();
     this.buildMoons();
     this.buildCeresAndBelts();
+    this.planetBeacons = new PlanetBeaconLayer(this.group, SYSTEM_BODIES.solar.length + 1);
+    recordBodyAu(this.bodyPositionsAu, "sun", 0, 0, 0);
     this.applyScaleAndRebuildOrbits(false);
   }
 
@@ -573,12 +584,14 @@ export class SolarPlanetBuilder {
     }
 
     if (this.plutoSurface) {
+      this.plutoRoot.scale.setScalar(1);
       this.plutoSurface.scale.setScalar(physical ? 0.0028 : 0.08);
     }
     if (this.ceresMesh) {
       this.ceresMesh.scale.setScalar(physical ? 0.0028 : 0.052);
     }
     for (const { mesh, spec } of this.moonMeshes.values()) {
+      mesh.visible = true;
       mesh.scale.setScalar(physical ? spec.physicalRadius : spec.radius);
       const orbitR = physical ? spec.physicalOrbitRadius : spec.orbitRadius;
       const mEpoch =
@@ -676,6 +689,7 @@ export class SolarPlanetBuilder {
     solarSpeed = 12,
   ): void {
     for (const b of snapBodies) {
+      recordBodyAu(this.bodyPositionsAu, b.id, b.position.x, b.position.y, b.position.z);
       const root = this.planetRoots.get(b.id);
       if (!root) continue;
       solarScalePoint(b.position.x, b.position.y, b.position.z, physical, root.position);
@@ -684,6 +698,7 @@ export class SolarPlanetBuilder {
     }
 
     const pp = plutoPositionAu(solarYears);
+    recordBodyAu(this.bodyPositionsAu, "pluto", pp.x, pp.y, pp.z);
     solarScalePoint(pp.x, pp.y, pp.z, physical, this.plutoRoot.position);
     const plutoHeadIdx = this.solarOrbitHeadIndex.get("pluto");
     if (plutoHeadIdx !== undefined) this.solarOrbitHeads[plutoHeadIdx]?.copy(this.plutoRoot.position);
@@ -693,12 +708,14 @@ export class SolarPlanetBuilder {
 
     if (this.ceresMesh) {
       const cp = ceresPositionAu(solarYears);
+      recordBodyAu(this.bodyPositionsAu, "ceres", cp.x, cp.y, cp.z);
       solarScalePoint(cp.x, cp.y, cp.z, physical, this.ceresMesh.position);
     }
     for (const spec of MINOR_BODY_SPECS) {
       const m = this.minorBodyMeshes.get(spec.id);
       if (m) {
         const p = heliocentricKeplerPositionAu(spec, solarYears);
+        recordBodyAu(this.bodyPositionsAu, spec.id, p.x, p.y, p.z);
         solarScalePoint(p.x, p.y, p.z, physical, m.position);
       }
     }
@@ -986,6 +1003,26 @@ export class SolarPlanetBuilder {
     const deltaYr = solarYears - ASTRO.SOLAR_DEFAULT_YEARS;
     this.beltUniforms.uDeltaYr.value = deltaYr;
     this.beltUniforms.uPhysical.value = physNow ? 1 : 0;
+  }
+
+  syncSaturnRingOpticalUniforms(scaleFactor: number, propR: number): void {
+    const effR = propR * scaleFactor;
+    if (this.saturnSurfaceMat) {
+      this.saturnSurfaceMat.uniforms.uRingInnerR.value = effR * 1.38;
+      this.saturnSurfaceMat.uniforms.uRingOuterR.value = effR * 2.34;
+    }
+    if (this.saturnRingMat) this.saturnRingMat.uniforms.uPlanetRadius.value = effR;
+  }
+  syncMoonOrbitBatchPublic(): void { this.syncMoonOrbitBatch(); }
+  updateOpticalScaling(
+    cameraPos: THREE.Vector3,
+    selectedBodyId: string,
+    solarFramePreset: SolarFramePreset | null,
+    physical: boolean,
+    fovDeg = 44,
+    viewportHeightPx = 1080,
+  ): void {
+    applySolarOpticalScaling(this, cameraPos, selectedBodyId, solarFramePreset, physical, fovDeg, viewportHeightPx);
   }
 
   getPickCandidates(): THREE.Object3D[] {

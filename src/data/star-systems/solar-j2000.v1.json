@@ -364,7 +364,7 @@
     { "id": "halley", "aAu": 17.834, "e": 0.9671, "iDeg": 162.26, "omDeg": 58.42, "wDeg": 111.33, "m0Deg": 66.4, "periodDays": 27510 },
     { "id": "churyumov", "aAu": 3.463, "e": 0.641, "iDeg": 7.04, "omDeg": 50.15, "wDeg": 12.78, "m0Deg": 219.5, "periodDays": 2353 },
     { "id": "encke", "aAu": 2.215, "e": 0.8483, "iDeg": 11.78, "omDeg": 334.57, "wDeg": 186.54, "m0Deg": 281.6, "periodDays": 1204.5 },
-    { "id": "tsuchinshan", "aAu": 14.5, "e": 0.973, "iDeg": 139.1, "omDeg": 21.56, "wDeg": 308.49, "m0Deg": 198.8, "periodDays": 20180 }
+    { "id": "tsuchinshan", "aAu": 14.5, "e": 0.973, "iDeg": 139.1, "omDeg": 21.56, "wDeg": 308.49, "m0Deg": 198.8, "periodDays": 20180, "orbitNote": "Kepler-bounded visualization preserving real q = 0.3915 AU Sept 2024 perihelion (true Oort-cloud orbit is near-parabolic e ~ 1.0001)" }
   ],
   "probes": [
     { "id": "parker", "aAu": 0.388, "e": 0.881, "iDeg": 3.39, "omDeg": 118.2, "wDeg": 165.0, "m0Deg": 54.0, "periodDays": 88.2 }

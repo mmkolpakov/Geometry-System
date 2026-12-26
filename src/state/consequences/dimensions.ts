@@ -1,7 +1,9 @@
 import {
   clearLiveConsequence,
+  getConsequenceState,
   isCurrentConsequencePhase,
   publishLiveConsequence,
+  setConsequenceState,
 } from "../liveConsequence";
 import { useObservatoryStore } from "../observatoryStore";
 
@@ -56,11 +58,14 @@ export function syncDimensionsConsequence(
       },
     });
   } else {
+    const shouldFireCue =
+      getConsequenceState("dimensions", "cueStage") !== "flattened";
+    setConsequenceState("dimensions", "cueStage", "flattened");
     publishLiveConsequence({
       act: "dimensions",
       phaseKey,
       severity: "memorial",
-      audioCue: "glass-crunch",
+      ...(shouldFireCue ? { audioCue: "glass-crunch" as const } : {}),
       headline: {
         ru: "Объём утрачен · Солнечная система стала картиной",
         en: "Volume lost · the Solar System is a flat canvas",

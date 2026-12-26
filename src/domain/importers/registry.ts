@@ -179,7 +179,7 @@ export const IMPORT_TEMPLATES: readonly ImportTemplate[] = [
     content: [
       "# source: ESA Gaia DR3 public parallax catalog",
       "source_id,name,ra,dec,parallax_mas,teff_gspphot,spectral,absMag,note",
-      "trappist-1,TRAPPIST-1,346.622,-5.041,80.451,2566,M8V,18.4,Seven temperate Earth-sized planets (40.5 ly)",
+      "trappist-1,TRAPPIST-1,346.622,-5.041,80.212,2566,M8V,18.4,Seven temperate Earth-sized planets (40.66 ly)",
       "tau-ceti,Tau Ceti,26.017,-15.937,273.81,5344,G8V,5.69,Nearest single Sun-like G-dwarf (11.9 ly)",
       "epsilon-eri,Epsilon Eridani,53.233,-9.458,310.58,5084,K2V,6.19,Young K-dwarf with debris disks (10.5 ly)",
       "kepler-186,Kepler-186,298.653,43.955,5.602,3755,M1V,9.8,First Earth-size habitable-zone exoplanet (~582 ly)",

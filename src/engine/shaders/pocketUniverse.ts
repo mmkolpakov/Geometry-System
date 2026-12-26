@@ -297,36 +297,40 @@ export const HILLS_SKIRT_FRAGMENT = /* glsl */ `
     float slope = 1.0 - clamp(N.y, 0.0, 1.0);
     float hollow = (1.0 - smoothstep(0.25, 0.68, broad)) * (1.0 - smoothstep(0.12, 0.55, slope));
 
-    // Seamless transition from the post-grade leafy_grass atlas tile into rolling meadows.
-    float seamRadius = length(p);
-    float nearSeam = 1.0 - smoothstep(1.15, 4.6, seamRadius + (grain - 0.5) * 0.46);
-    vec3 sanctuaryTurf = mix(vec3(0.022,0.105,0.035), vec3(0.36,0.43,0.085), smoothstep(0.24,0.76,grain));
-    vec3 moss = vec3(0.060, 0.115, 0.045);
-    vec3 clover = vec3(0.115, 0.205, 0.072);
-    vec3 pasture = vec3(0.235, 0.285, 0.115);
-    vec3 wheat = vec3(0.60, 0.345, 0.092);
-    vec3 cypress = vec3(0.022, 0.046, 0.025);
+    // Seamless rounded-square transition from the GLB meadow border into rolling hills with macro variation.
+    float seamRadius = mix(max(abs(p.x), abs(p.y)), length(p), 0.34);
+    float nearSeam = 1.0 - smoothstep(0.98, 3.6, seamRadius + (grain - 0.5) * 0.52);
+    vec3 sanctuaryTurf = mix(vec3(0.085, 0.145, 0.048), vec3(0.32, 0.35, 0.125), smoothstep(0.22, 0.78, grain));
+    vec3 moss = vec3(0.052, 0.105, 0.038);
+    vec3 clover = vec3(0.108, 0.192, 0.064);
+    vec3 pasture = vec3(0.225, 0.270, 0.105);
+    vec3 dryMeadow = vec3(0.38, 0.31, 0.13);
+    vec3 wheat = vec3(0.58, 0.34, 0.095);
+    vec3 cypress = vec3(0.020, 0.042, 0.022);
 
     vec3 farCol = mix(clover, pasture, smoothstep(0.18, 0.82, meadow));
-    farCol = mix(farCol, moss, hollow * 0.65);
+    farCol = mix(farCol, moss, hollow * 0.68);
+    // Macro dry-grass ridge patches & dark woodland swales break up distant hill smoothness
+    float ridgeDry = smoothstep(0.56, 0.84, broad) * smoothstep(2.2, 6.8, vRadial);
+    farCol = mix(farCol, dryMeadow, ridgeDry * 0.36);
     float wheatMask = smoothstep(0.54, 0.78, grainField) * smoothstep(2.4, 7.5, vRadial) * (1.0 - smoothstep(0.10, 0.40, slope));
     farCol = mix(farCol, wheat, wheatMask * (0.46 + 0.54 * smoothstep(-0.05, 0.5, dot(N, L))));
     float hedgerow = (1.0 - smoothstep(0.012, 0.070, hedgerowCurve))
       * smoothstep(0.22, 0.62, broad)
       * smoothstep(2.5, 6.0, vRadial);
-    farCol = mix(farCol, cypress, hedgerow * 0.86);
+    farCol = mix(farCol, cypress, hedgerow * 0.88);
     float pastureRidges = smoothstep(0.46, 0.78,
       sin(p.x * 1.7 + p.y * 0.34 + detail.x * 2.2) * 0.5 + 0.5);
     pastureRidges *= smoothstep(2.8, 8.8, vRadial) * (1.0 - smoothstep(10.5, 16.0, vRadial));
     farCol = mix(farCol, vec3(0.42, 0.30, 0.12), pastureRidges * 0.24);
-    float woodedHollow = smoothstep(0.54, 0.82, meadowFBM(p * 0.22 + vec2(5.0, -9.0)));
-    woodedHollow *= smoothstep(5.0, 11.0, vRadial);
-    farCol = mix(farCol, vec3(0.018, 0.030, 0.030), woodedHollow * 0.48);
+    float woodedHollow = smoothstep(0.52, 0.80, meadowFBM(p * 0.24 + vec2(5.0, -9.0)));
+    woodedHollow *= smoothstep(4.2, 10.5, vRadial);
+    farCol = mix(farCol, vec3(0.018, 0.032, 0.024), woodedHollow * 0.54);
     float horizonRelief = smoothstep(8.0, 17.0, vRadial);
     farCol = mix(farCol, vec3(0.105, 0.12, 0.24), horizonRelief * 0.28);
-    farCol *= 0.86 + 0.28 * grain;
+    farCol *= 0.84 + 0.32 * grain;
 
-    vec3 albedo = mix(farCol, sanctuaryTurf, nearSeam * 0.86);
+    vec3 albedo = mix(farCol, sanctuaryTurf, nearSeam * 0.88);
 
     // Tangent-projected analytical micro-normals for sunlit raking grass grain
     float detailFade = 1.0 / (1.0 + 0.0028 * dist * dist);
@@ -473,14 +477,14 @@ export const WIND_FLORA_FRAGMENT = /* glsl */ `
     vec3 L = safeNormalize(uSunDir, vec3(0.55, 0.65, 0.52));
     vec3 V = safeNormalize(cameraPosition - vWorldPos, vec3(0.0, 1.0, 0.0));
     vec3 N = safeNormalize(vGustNorm, vec3(0.0, 1.0, 0.0));
-    // Deep root ambient occlusion -> sunlit directional gust sheen & warm golden translucent tip
-    float rootAo = mix(0.16, 1.04, safePow(max(0.0, vTip), 0.85));
-    float sunWrap = 0.70 + 0.38 * clamp(dot(N, L), -0.2, 1.0);
-    float backLit = safePow(max(0.0, dot(V, -L)), 3.0) * smoothstep(0.35, 1.0, vTip);
+    // Deep root ambient occlusion -> warm organic meadow sheen (eliminates harsh silvery-strip glare)
+    float rootAo = mix(0.18, 0.96, safePow(max(0.0, vTip), 0.88));
+    float sunWrap = 0.68 + 0.34 * clamp(dot(N, L), -0.2, 1.0);
+    float backLit = safePow(max(0.0, dot(V, -L)), 3.4) * smoothstep(0.45, 1.0, vTip);
     vec3 col = vColor * rootAo * sunWrap;
-    col += vec3(0.34, 0.23, 0.04) * smoothstep(0.52, 1.0, vTip) * (0.62 + 0.38 * vGust);
-    col += vec3(0.46, 0.33, 0.08) * backLit * (0.85 + 0.45 * vGust);
-    gl_FragColor = vec4(clamp(col, vec3(0.0), vec3(2.4)), 1.0);
+    col += vec3(0.16, 0.13, 0.025) * smoothstep(0.58, 1.0, vTip) * (0.55 + 0.35 * vGust);
+    col += vec3(0.24, 0.18, 0.045) * backLit * (0.75 + 0.35 * vGust);
+    gl_FragColor = vec4(clamp(col, vec3(0.0), vec3(2.0)), 1.0);
   }
 `;
 
@@ -565,11 +569,11 @@ export const OAK_FOLIAGE_FRAGMENT = /* glsl */ `
     col += sunCol * leafSheen + vec3(0.65,0.37,0.048) * rim * sss * ao;
 
     float dist = length(cameraPosition - vWorldPos);
-    float fd = dist * uFogDensity * 0.65;
+    float fd = dist * uFogDensity * 0.62;
     float fogFactor = 1.0 - exp(-(fd * fd));
-    float distMist = smoothstep(2.4, 6.2, length(vWorldPos.xz)) * 0.56;
-    vec3 horizonMist = mix(uFogColor, vec3(0.58, 0.48, 0.20), 0.42);
-    float distFade = clamp(max(fogFactor * 0.45, distMist), 0.0, 0.68);
+    float distMist = smoothstep(3.4, 8.8, length(vWorldPos.xz)) * 0.28;
+    vec3 horizonMist = mix(uFogColor, vec3(0.42, 0.36, 0.18), 0.38);
+    float distFade = clamp(max(fogFactor * 0.42, distMist), 0.0, 0.44);
     vec3 shrubCol = col;
     col = mix(shrubCol, horizonMist, distFade);
 

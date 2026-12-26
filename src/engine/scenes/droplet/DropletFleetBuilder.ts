@@ -187,6 +187,21 @@ export class DropletFleetBuilder {
     addPool(builtFleet.frigateHulls, builtFleet.frigateBasePositions, builtFleet.frigateBaseQuats,
       builtFleet.farHulls.count + builtFleet.carrierHulls.count);
     this.applyFleetDepthStagger(tmpDummy);
+    // Crisp cyan-white fusion drive pinpoints across the Doomsday armada
+    const farDriveMat = builtFleet.farDrives.material as THREE.ShaderMaterial & {
+      size?: number;
+      opacity?: number;
+      uniforms?: { size?: { value: number }; opacity?: { value: number } };
+    };
+    if (farDriveMat.uniforms?.size) farDriveMat.uniforms.size.value = 0.092;
+    else if (typeof farDriveMat.size === "number") farDriveMat.size = 0.092;
+    if (farDriveMat.uniforms?.opacity) farDriveMat.uniforms.opacity.value = 0.88;
+    else if (typeof farDriveMat.opacity === "number") farDriveMat.opacity = 0.88;
+    for (let i = 0; i < builtFleet.farDriveColors.length; i += 3) {
+      builtFleet.farDriveColors[i] = Math.min(1.0, builtFleet.farDriveColors[i] * 1.15 + 0.14);
+      builtFleet.farDriveColors[i + 1] = Math.min(1.0, builtFleet.farDriveColors[i + 1] * 1.24 + 0.16);
+      builtFleet.farDriveColors[i + 2] = Math.min(1.0, builtFleet.farDriveColors[i + 2] * 1.32 + 0.18);
+    }
     const emberGeo = new THREE.BufferGeometry();
     emberGeo.setAttribute("position", new THREE.Float32BufferAttribute(new Float32Array(builtFleet.sweepTargets.length * 3), 3));
     emberGeo.setDrawRange(0, 0);
@@ -231,15 +246,22 @@ export class DropletFleetBuilder {
         const pool = this.battlePools[(h + 1) % 4];
         if (h === 3) builtFleet.fleetHulls.geometry = instGeo;
         else pool.hulls.geometry = instGeo;
-        // The atlas has emissive windows independent of instanceColor. Use the
-        // separate drive layer for LOD lighting so a dead hull stays dark.
+        // Lift instanced armada hulls from muddy olive-brown to crisp titanium speculars
+        // while keeping emissiveIntensity=0 so destroyed/charred ships stay dark.
         const lodMaterial = (source: THREE.Material) => {
           const material = source.clone();
           if (material instanceof THREE.MeshStandardMaterial) {
             material.emissiveIntensity = 0;
+            material.envMap = assets.envMap;
+            material.envMapIntensity = 1.65;
+            material.metalness = Math.max(0.70, material.metalness);
+            material.roughness = Math.min(0.36, material.roughness);
             if (pool.driveOffset >= 0) {
-              material.roughness = Math.max(0.48, material.roughness);
-              material.color.multiplyScalar(0.76);
+              material.color.setRGB(
+                Math.min(1.0, material.color.r * 0.94 + 0.16),
+                Math.min(1.0, material.color.g * 1.00 + 0.19),
+                Math.min(1.0, material.color.b * 1.12 + 0.24),
+              );
             }
           }
           return material;
@@ -249,6 +271,28 @@ export class DropletFleetBuilder {
         pool.hulls.computeBoundingSphere();
         pool.hulls.visible = true;
         if (this.battlePools.every(({ hulls }) => hulls.geometry !== frameZeroGeo)) frameZeroGeo.dispose();
+
+        // Elevate hero warship PBR reflection & subtle bridge/deck emissive readability against Jupiter planetshine
+        shipClone.traverse((child) => {
+          if (!(child instanceof THREE.Mesh)) return;
+          const mats = Array.isArray(child.material) ? child.material : [child.material];
+          const upgraded = mats.map((srcMat) => {
+            const mat = srcMat.clone();
+            if (mat instanceof THREE.MeshStandardMaterial) {
+              mat.envMap = assets.envMap;
+              mat.envMapIntensity = 1.85;
+              mat.roughness = Math.min(0.50, mat.roughness);
+              if (mat.emissiveMap) {
+                mat.emissiveIntensity = Math.max(mat.emissiveIntensity, 1.35);
+              } else {
+                mat.emissive.lerp(new THREE.Color("#56483a"), 0.16);
+                mat.emissiveIntensity = Math.max(mat.emissiveIntensity, 0.18);
+              }
+            }
+            return mat;
+          });
+          child.material = Array.isArray(child.material) ? upgraded : upgraded[0];
+        });
 
         const hg = builtFleet.heroGroups[h];
         for (const plume of builtFleet.heroPlumes[h]) {
@@ -458,14 +502,17 @@ export class DropletFleetBuilder {
 
     const sunRim = new THREE.DirectionalLight("#ffdcaa", 2.95);
     sunRim.position.copy(BATTLE_SUN_POS.clone().normalize().multiplyScalar(60));
-    const orbitStarFill = new THREE.DirectionalLight("#b9d4ff", 0.78);
-    orbitStarFill.position.set(45, -18, -35);
-    const jupiterBounceRim = new THREE.DirectionalLight("#efae68", 1.32);
-    jupiterBounceRim.position.copy(this.jupiterLimb.position);
-    jupiterBounceRim.target.position.copy(this.fleetHandle.sweepWaypoints[3]);
-    const jupiterBounce = new THREE.PointLight("#e4a672", 2.85, 48);
-    jupiterBounce.position.set(5.5, -6.2, -11.0);
-    exteriorGroup.add(sunRim, orbitStarFill, jupiterBounceRim, jupiterBounceRim.target, jupiterBounce);
+    const orbitStarFill = new THREE.DirectionalLight("#c8dfff", 1.48);
+    orbitStarFill.position.set(16, 12, 28);
+    // Strong warm ochre Jupiter-albedo upward planetshine from Jupiter (6.4, -9.8, -19.5) onto hero warship hulls
+    const jupiterBounceRim = new THREE.DirectionalLight("#f5bd7e", 3.45);
+    jupiterBounceRim.position.set(6.4, -9.8, -19.5);
+    jupiterBounceRim.target.position.set(0.5, 0.8, -3.5);
+    const jupiterBounce = new THREE.PointLight("#f0b574", 6.2, 62, 1.05);
+    jupiterBounce.position.set(3.2, -5.8, -7.2);
+    const heroDeckFill = new THREE.DirectionalLight("#ffd9a8", 1.35);
+    heroDeckFill.position.set(6.4, -9.8, 12.0);
+    exteriorGroup.add(sunRim, orbitStarFill, jupiterBounceRim, jupiterBounceRim.target, jupiterBounce, heroDeckFill);
 
     return { interceptorMesh, battleBeams, battleBeamMat, breachLight, breachLight2 };
   }
@@ -505,8 +552,13 @@ export class DropletFleetBuilder {
         );
         pool.quats[i].multiply(new THREE.Quaternion().setFromEuler(jitterRotation));
 
-        const depthFade = THREE.MathUtils.clamp(1.0 - rankBend * 0.017, 0.50, 1.0);
-        const color = this.tmpHullColor.fromArray(pool.colors, i * 3).multiplyScalar(depthFade);
+        const depthFade = THREE.MathUtils.clamp(1.0 - rankBend * 0.015, 0.56, 1.0);
+        const color = this.tmpHullColor.fromArray(pool.colors, i * 3);
+        color.setRGB(
+          Math.min(1.0, color.r * 0.92 + 0.08) * depthFade,
+          Math.min(1.0, color.g * 0.98 + 0.11) * depthFade,
+          Math.min(1.0, color.b * 1.08 + 0.16) * depthFade,
+        );
         pool.colors[i * 3] = color.r;
         pool.colors[i * 3 + 1] = color.g;
         pool.colors[i * 3 + 2] = color.b;

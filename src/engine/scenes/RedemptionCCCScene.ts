@@ -93,16 +93,17 @@ const PLANET_BLUE_FRAGMENT = /* glsl */ `
     float continent = fbm(p * 3.1 + vec3(1.7, -0.9, 2.3));
     float detail = fbm(p * 8.4 + vec3(-2.1, 1.4, 0.8));
     float elev = continent * 0.72 + detail * 0.28;
-    float land = smoothstep(0.555, 0.61, elev);
-    float shelf = smoothstep(0.46, 0.56, elev) * (1.0 - land);
-    float poleIce = smoothstep(0.82, 0.94, abs(p.y) + detail * 0.08);
+    float land = smoothstep(0.565, 0.625, elev);
+    float shelf = smoothstep(0.49, 0.57, elev) * (1.0 - land);
+    // Realistic restrained high-latitude polar ice caps (never oversized white helmet)
+    float poleIce = smoothstep(0.90, 0.985, abs(p.y) + (detail - 0.5) * 0.06);
 
-    vec3 deepOcean = vec3(0.018, 0.095, 0.28);
-    vec3 shallowSea = vec3(0.05, 0.34, 0.52);
-    vec3 archipCol = mix(vec3(0.14, 0.36, 0.22), vec3(0.48, 0.42, 0.26), smoothstep(0.60, 0.76, elev));
+    vec3 deepOcean = vec3(0.012, 0.062, 0.21);
+    vec3 shallowSea = vec3(0.032, 0.22, 0.42);
+    vec3 archipCol = mix(vec3(0.09, 0.23, 0.14), vec3(0.32, 0.28, 0.18), smoothstep(0.61, 0.78, elev));
     vec3 baseCol = mix(deepOcean, shallowSea, shelf);
     baseCol = mix(baseCol, archipCol, land);
-    baseCol = mix(baseCol, vec3(0.84, 0.91, 0.97), poleIce * 0.85);
+    baseCol = mix(baseCol, vec3(0.82, 0.89, 0.96), poleIce * 0.72);
 
     vec3 N = safeNormalize(vWorldNormal, vec3(0.0, 1.0, 0.0));
     vec3 L = normalize(vec3(0.55, 0.46, 0.70));
@@ -225,35 +226,50 @@ export class RedemptionCCCScene implements ISceneController {
     this.cyGroup.add(this.cyMesh);
     this.group.add(this.cyGroup);
 
-    // Subtle 3D laboratory reference frame (X/Y/Z axes + equatorial projection stage) around cyMesh
-    const axisExtent = 2.02;
-    const tick = 0.08;
-    const stageY = -1.38;
-    const stageR = 1.68;
-    const frameLines: number[] = [
-      -axisExtent, 0, 0, axisExtent, 0, 0,
-      0, stageY, 0, 0, axisExtent * 0.92, 0,
-      0, 0, -axisExtent, 0, 0, axisExtent,
-    ];
-    for (const s of [-1.0, 1.0, -1.7, 1.7]) frameLines.push(s, -tick, 0, s, tick, 0, 0, -tick, s, 0, tick, s);
-    for (const [gx, gz] of [[stageR, 0], [-stageR, 0], [0, stageR], [0, -stageR]]) frameLines.push(gx, stageY, gz, gx, 0, gz);
-    const frameGeo = new THREE.BufferGeometry();
-    frameGeo.setAttribute("position", new THREE.Float32BufferAttribute(frameLines, 3));
-    const stageRingOuter = new THREE.Mesh(
-      new THREE.TorusGeometry(stageR, 0.009, 8, 96),
-      new THREE.MeshBasicMaterial({ color: "#6ec8e6", transparent: true, opacity: 0.34, depthWrite: false }),
+    // Delicate graduated antique-brass astrolabe arcs framing the Calabi-Yau quintic (zero harsh bisecting 1px CAD axes)
+    const astroR = 1.78;
+    const astroBrassMat = new THREE.MeshBasicMaterial({
+      color: "#d4a85e",
+      transparent: true,
+      opacity: 0.34,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+    });
+    const astroSubMat = new THREE.MeshBasicMaterial({
+      color: "#76b8d8",
+      transparent: true,
+      opacity: 0.22,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+    });
+    const astroEqRing = new THREE.Mesh(new THREE.TorusGeometry(astroR, 0.008, 10, 96), astroBrassMat);
+    astroEqRing.rotation.x = Math.PI / 2;
+    const astroMeridianA = new THREE.Mesh(
+      new THREE.TorusGeometry(astroR * 0.96, 0.0065, 8, 84, Math.PI * 1.35),
+      astroBrassMat,
     );
-    const stageRingInner = new THREE.Mesh(
-      new THREE.TorusGeometry(0.92, 0.006, 8, 72),
-      new THREE.MeshBasicMaterial({ color: PALETTE.amber, transparent: true, opacity: 0.24, depthWrite: false }),
+    astroMeridianA.rotation.set(0.24, 0.42, -0.32);
+    const astroMeridianB = new THREE.Mesh(
+      new THREE.TorusGeometry(astroR * 0.92, 0.0055, 8, 72, Math.PI * 1.15),
+      astroSubMat,
     );
-    stageRingOuter.rotation.x = stageRingInner.rotation.x = Math.PI / 2;
-    stageRingOuter.position.y = stageRingInner.position.y = stageY;
-    this.cyFrameGroup.add(
-      new THREE.LineSegments(frameGeo, new THREE.LineBasicMaterial({ color: "#7ec8e2", transparent: true, opacity: 0.26, depthWrite: false })),
-      stageRingOuter,
-      stageRingInner,
+    astroMeridianB.rotation.set(-0.52, -0.78, 0.46);
+    // Fine radial astrolabe graduation ticks strictly outside the manifold perimeter
+    const tickPts: number[] = [];
+    for (let i = 0; i < 36; i++) {
+      const a = (i / 36) * Math.PI * 2;
+      const major = i % 3 === 0;
+      const r0 = astroR - (major ? 0.065 : 0.032);
+      const r1 = astroR + (major ? 0.065 : 0.032);
+      tickPts.push(Math.cos(a) * r0, 0, Math.sin(a) * r0, Math.cos(a) * r1, 0, Math.sin(a) * r1);
+    }
+    const tickGeo = new THREE.BufferGeometry();
+    tickGeo.setAttribute("position", new THREE.Float32BufferAttribute(tickPts, 3));
+    const astroTicks = new THREE.LineSegments(
+      tickGeo,
+      new THREE.LineBasicMaterial({ color: "#e8c074", transparent: true, opacity: 0.42, depthWrite: false }),
     );
+    this.cyFrameGroup.add(astroEqRing, astroMeridianA, astroMeridianB, astroTicks);
     this.group.add(this.cyFrameGroup);
 
     // M^4 x CY_6 Compactification lattice: 27 genuine instanced Fermat quintic Calabi-Yau manifolds (1 draw call)
@@ -354,7 +370,7 @@ export class RedemptionCCCScene implements ISceneController {
     this.group.add(this.compactGroup);
 
     // Penrose Conformal Cyclic Cosmology (CCC) Light-Cone Hourglass & Hawking Rings
-    const makeLightConeMaterial = (colRgb: [number, number, number]) =>
+    const makeLightConeMaterial = (colRgb: [number, number, number], featherTopLip: boolean) =>
       new THREE.ShaderMaterial({
         vertexShader: /* glsl */ `
           varying vec2 vUv;
@@ -371,21 +387,27 @@ export class RedemptionCCCScene implements ISceneController {
         fragmentShader: /* glsl */ `
           uniform float uTime;
           uniform vec3 uColor;
+          uniform float uFeatherTop;
           varying vec2 vUv;
           varying vec3 vNormal;
           varying vec3 vViewDir;
           void main() {
             float ndv = clamp(abs(dot(normalize(vNormal), normalize(vViewDir))), 0.0, 1.0);
-            float fresnel = pow(1.0 - ndv, 1.85);
+            float fresnel = pow(1.0 - ndv, 2.0);
             float az = vUv.x * 16.0;
             float ax = vUv.y * 10.0 - uTime * 0.45;
             float fwAz = max(fwidth(az), 0.02);
             float fwAx = max(fwidth(ax), 0.02);
             float meridian = 1.0 - smoothstep(0.0, fwAz * 1.45, abs(fract(az - 0.5) - 0.5));
             float slice = 1.0 - smoothstep(0.0, fwAx * 1.45, abs(fract(ax - 0.5) - 0.5));
-            float axialFade = smoothstep(0.0, 0.12, vUv.y) * (1.0 - smoothstep(0.84, 1.0, vUv.y));
-            float lum = 0.20 + fresnel * 0.52 + meridian * 0.62 + slice * 0.52;
-            float alpha = clamp(axialFade * (0.14 + fresnel * 0.38 + meridian * 0.32 + slice * 0.26), 0.0, 0.62);
+            // Feather the upper cyan aeon cone lip atmospherically into deep-space filaments (no stark circular cut)
+            float filamentWisp = 0.72 + 0.28 * sin(vUv.x * 18.8495 + vUv.y * 5.0 - uTime * 0.35);
+            float topFade = uFeatherTop > 0.5
+              ? (1.0 - smoothstep(0.42, 0.96, vUv.y)) * filamentWisp
+              : (1.0 - smoothstep(0.84, 1.0, vUv.y));
+            float axialFade = smoothstep(0.0, 0.12, vUv.y) * topFade;
+            float lum = 0.18 + fresnel * 0.46 + meridian * 0.58 + slice * 0.46;
+            float alpha = clamp(axialFade * (0.11 + fresnel * 0.34 + meridian * 0.30 + slice * 0.24), 0.0, 0.56);
             if (alpha < 0.008) discard;
             gl_FragColor = vec4(uColor * lum, alpha);
           }
@@ -393,6 +415,7 @@ export class RedemptionCCCScene implements ISceneController {
         uniforms: {
           uTime: this.cccUniformTime,
           uColor: { value: new THREE.Color(...colRgb) },
+          uFeatherTop: { value: featherTopLip ? 1 : 0 },
         },
         transparent: true,
         depthWrite: false,
@@ -414,12 +437,13 @@ export class RedemptionCCCScene implements ISceneController {
 
     const pastAeonCone = new THREE.Mesh(
       buildAeonTrumpetGeo(-2.45, -0.05, 0.24, 2.25),
-      makeLightConeMaterial([1.15, 0.74, 0.32]),
+      makeLightConeMaterial([1.15, 0.74, 0.32], false),
     );
     const nextAeonCone = new THREE.Mesh(
       buildAeonTrumpetGeo(0.05, 2.45, 0.34, 2.25),
-      makeLightConeMaterial([0.32, 0.82, 1.15]),
+      makeLightConeMaterial([0.32, 0.82, 1.15], true),
     );
+    // Clear glass-like conformal crossover plane (eliminates milky white fog so Hawking-point CMB rings shine crisply)
     const crossoverDisk = new THREE.Mesh(
       new THREE.CircleGeometry(2.38, 64),
       new THREE.ShaderMaterial({
@@ -436,13 +460,16 @@ export class RedemptionCCCScene implements ISceneController {
           void main() {
             float r = length(vUv - 0.5) * 2.0;
             float ripple = 0.5 + 0.5 * sin(r * 26.0 - uTime * 2.2);
-            float rimRing = exp(-pow((r - 0.92) * 14.0, 2.0)) * 0.72;
-            float neckCore = exp(-r * r * 14.0) * 0.65;
-            float env = exp(-r * r * 2.2) * (1.0 - smoothstep(0.84, 1.0, r));
-            float alpha = clamp(env * (0.28 + 0.42 * ripple) + rimRing * 0.45 + neckCore * 0.45, 0.0, 0.76);
+            float dRim = (r - 0.93) * 20.0;
+            float dMid = (r - 0.56) * 26.0;
+            float rimRing = exp(-(dRim * dRim)) * 0.65;
+            float midRing = exp(-(dMid * dMid)) * 0.22;
+            float neckCore = exp(-r * r * 18.0) * 0.34;
+            float env = exp(-r * r * 3.0) * (1.0 - smoothstep(0.84, 1.0, r));
+            float alpha = clamp(env * (0.05 + 0.08 * ripple) + rimRing * 0.42 + midRing * 0.26 + neckCore * 0.28, 0.0, 0.44);
             if (alpha < 0.008) discard;
-            vec3 col = mix(vec3(0.42, 0.86, 1.18), vec3(1.18, 0.84, 0.42), exp(-r * 2.4) + rimRing * 0.4);
-            gl_FragColor = vec4(col * (0.72 + 0.50 * ripple), alpha);
+            vec3 col = mix(vec3(0.36, 0.82, 1.18), vec3(1.22, 0.86, 0.40), exp(-r * 2.8) + rimRing * 0.52);
+            gl_FragColor = vec4(col * (0.78 + 0.36 * ripple), alpha);
           }
         `,
         uniforms: { uTime: this.cccUniformTime },
@@ -505,19 +532,33 @@ export class RedemptionCCCScene implements ISceneController {
     this.cccHourglassGroup.add(aeonPartPoints);
     // Localized concentric Hawking-point CMB rings cleanly inside nextAeonCone (y = 0.62, wall radius ~0.73)
     const hawkingCenters: [number, number][] = [
-      [0.20, 0.16],
-      [-0.24, -0.12],
-      [0.05, -0.25],
+      [0.24, 0.18],
+      [-0.28, -0.14],
+      [0.06, -0.28],
     ];
     for (let h = 0; h < hawkingCenters.length; h++) {
+      const ringCol = h === 1 ? PALETTE.cyan : PALETTE.amberBright;
       const hRing = new THREE.Mesh(
-        new THREE.TorusGeometry(0.11 + h * 0.025, 0.009, 10, 48),
+        new THREE.TorusGeometry(0.14 + h * 0.025, 0.011, 10, 48),
         new THREE.MeshBasicMaterial({
-          color: h === 1 ? PALETTE.cyan : PALETTE.amberBright,
+          color: ringCol,
           transparent: true,
-          opacity: 0.72,
+          opacity: 0.90,
+          blending: THREE.AdditiveBlending,
+          depthWrite: false,
         }),
       );
+      const innerRipple = new THREE.Mesh(
+        new THREE.TorusGeometry(0.075 + h * 0.014, 0.007, 8, 36),
+        new THREE.MeshBasicMaterial({
+          color: ringCol,
+          transparent: true,
+          opacity: 0.68,
+          blending: THREE.AdditiveBlending,
+          depthWrite: false,
+        }),
+      );
+      hRing.add(innerRipple);
       hRing.rotation.x = Math.PI / 2;
       hRing.position.set(hawkingCenters[h][0], 0.62, hawkingCenters[h][1]);
       this.cccHourglassGroup.add(hRing);
@@ -685,10 +726,10 @@ export class RedemptionCCCScene implements ISceneController {
       }),
     );
     const blueAtmo = new THREE.Mesh(
-      new THREE.SphereGeometry(0.285, 24, 18),
+      new THREE.SphereGeometry(0.256, 24, 18),
       createAtmosphereRimMaterial(
-        new THREE.Color(0.32, 0.76, 1.35),
-        1.15,
+        new THREE.Color(0.28, 0.68, 1.25),
+        0.78,
         new THREE.Vector3(6, 5, 8),
       ),
     );

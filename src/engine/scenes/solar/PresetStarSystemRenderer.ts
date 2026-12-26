@@ -21,10 +21,19 @@ import {
   type PlanetBodyPreset,
   type StarSystemPresetV1,
 } from "../../../data/starSystems";
-import type { ObservatoryState } from "../../../state/observatoryStore";
+import type { ObservatoryState, SolarFramePreset } from "../../../state/observatoryStore";
 import { createBatchedProminenceLoops } from "../../prominenceBatch";
 import { createAtmosphereRimMaterial } from "../../shaders/factories";
 import type { EngineContext, ScreenLabel } from "../../types";
+import {
+  applyPresetOpticalScaling,
+  PlanetBeaconLayer,
+  recordBodyAu,
+  type AuVec3,
+  type PresetOpticalMoon,
+  type PresetOpticalPlanet,
+  type PresetOpticalStar,
+} from "./SolarOpticalScaling";
 import {
   buildPresetVisualMap,
   solarScalePoint,
@@ -39,6 +48,7 @@ interface BuiltStarEntry {
   id: string;
   name: string;
   tempK: number;
+  radiusKm: number;
   root: THREE.Group;
   surface: THREE.Mesh;
   coronaShell: THREE.Object3D;
@@ -74,6 +84,11 @@ export class PresetStarSystemRenderer {
   private readonly stars = new Map<string, BuiltStarEntry>();
   private readonly planets = new Map<string, BuiltPlanetEntry>();
   private readonly moons: BuiltMoonEntry[] = [];
+  readonly bodyPositionsAu = new Map<string, AuVec3>();
+  private readonly planetBeacons: PlanetBeaconLayer;
+  private readonly opticalStars = new Map<string, PresetOpticalStar>();
+  private readonly opticalPlanets = new Map<string, PresetOpticalPlanet>();
+  private readonly opticalMoons: PresetOpticalMoon[] = [];
   private orbitBatch: THREE.LineSegments | null = null;
   private orbitsVisible = true;
   private lastPhysical = false;
@@ -100,6 +115,7 @@ export class PresetStarSystemRenderer {
     this.buildStars(visualMap);
     this.buildPlanets(visualMap, spinRates);
     this.buildMoons();
+    this.planetBeacons = new PlanetBeaconLayer(this.root, Math.max(1, this.planets.size));
     this.rebuildOrbits(false);
   }
 
@@ -153,17 +169,20 @@ export class PresetStarSystemRenderer {
 
       surface.add(createBatchedProminenceLoops(s.tempK, this.ctx.uGlobalTime, 5));
 
-      this.stars.set(s.id, {
+      const starEntry: BuiltStarEntry = {
         id: s.id,
         name: s.name,
         tempK: s.tempK,
+        radiusKm: s.radiusKm,
         root,
         surface,
         coronaShell,
         coronaSprite,
         overviewRadius: ovR,
         physicalRadius: phR,
-      });
+      };
+      this.stars.set(s.id, starEntry);
+      this.opticalStars.set(s.id, starEntry);
 
       this.targets.set(s.id, {
         object: root,
@@ -266,6 +285,17 @@ export class PresetStarSystemRenderer {
         physicalRadius: phR,
         spinRate: spinRates[p.id] ?? 1.0,
       });
+      this.opticalPlanets.set(p.id, {
+        id: p.id,
+        color: p.color,
+        root,
+        companionCoronaSprite,
+        isStellarCompanion,
+        overviewRadius: ovR,
+        physicalRadius: phR,
+        radiusKm: p.radiusKm,
+        semimajorAu: p.semimajorAu,
+      });
 
       this.targets.set(p.id, {
         object: root,
@@ -309,6 +339,14 @@ export class PresetStarSystemRenderer {
         : null;
 
       this.moons.push({ preset: m, keplerSpec, mesh });
+      this.opticalMoons.push({
+        id: m.id,
+        parentId: m.parentId,
+        mesh,
+        overviewRadius: m.visual.radius,
+        physicalRadius: m.visual.physicalRadius,
+        physicalAu: m.visual.physicalAu,
+      });
       this.targets.set(m.id, {
         object: mesh,
         flyDist: (physical) => (physical ? 0.022 : 0.34),
@@ -387,12 +425,14 @@ export class PresetStarSystemRenderer {
     this.lastPhysical = physical;
     for (const st of this.stars.values()) {
       const r = physical ? st.physicalRadius : st.overviewRadius;
+      st.root.scale.setScalar(1);
       st.surface.scale.setScalar(r);
       st.coronaShell.scale.setScalar(r * 1.34);
       st.coronaSprite.scale.setScalar(r * 2.65);
     }
     for (const pl of this.planets.values()) {
       const r = physical ? pl.physicalRadius : pl.overviewRadius;
+      pl.root.scale.setScalar(1);
       pl.surface.scale.setScalar(r);
       if (pl.atmoMesh && pl.preset.visual.atmo) {
         pl.atmoMesh.scale.setScalar(r * pl.preset.visual.atmo.radiusMult);
@@ -401,6 +441,7 @@ export class PresetStarSystemRenderer {
       if (pl.companionCoronaSprite) pl.companionCoronaSprite.scale.setScalar(r * 2.35);
     }
     for (const m of this.moons) {
+      m.mesh.visible = true;
       m.mesh.scale.setScalar(physical ? m.preset.visual.physicalRadius : m.preset.visual.radius);
     }
     this.rebuildOrbits(physical);
@@ -412,6 +453,7 @@ export class PresetStarSystemRenderer {
     const snap = evaluateStarSystemSnapshot(this.preset, wrappedYears);
 
     for (const b of snap.bodies) {
+      recordBodyAu(this.bodyPositionsAu, b.id, b.position.x, b.position.y, b.position.z);
       const st = this.stars.get(b.id);
       if (st) {
         solarScalePoint(b.position.x, b.position.y, b.position.z, physical, st.root.position, this.preset);
@@ -455,6 +497,32 @@ export class PresetStarSystemRenderer {
     }
   }
 
+  updateOpticalScaling(
+    cameraPos: THREE.Vector3,
+    selectedBodyId: string,
+    solarFramePreset: SolarFramePreset | null,
+    physical: boolean,
+    fovDeg = 44,
+    viewportHeightPx = 1080,
+  ): void {
+    applyPresetOpticalScaling(
+      {
+        stars: this.opticalStars,
+        planets: this.opticalPlanets,
+        moons: this.opticalMoons,
+        bodyPositionsAu: this.bodyPositionsAu,
+        planetBeacons: this.planetBeacons,
+        ctx: this.ctx,
+      },
+      cameraPos,
+      selectedBodyId,
+      solarFramePreset,
+      physical,
+      fovDeg,
+      viewportHeightPx,
+    );
+  }
+
   getPickCandidates(): THREE.Object3D[] {
     const out: THREE.Object3D[] = [];
     for (const st of this.stars.values()) out.push(st.surface);
@@ -484,7 +552,7 @@ export class PresetStarSystemRenderer {
     for (const st of this.stars.values()) {
       if (isCloseup && selectedId !== st.id) continue;
       st.root.getWorldPosition(this.tmpPos);
-      this.tmpPos.y += (this.lastPhysical ? st.physicalRadius : st.overviewRadius) * 1.45;
+      this.tmpPos.y += (this.lastPhysical ? st.physicalRadius : st.overviewRadius) * st.root.scale.y * 1.45;
       const scr = ctx.projectToScreen(this.tmpPos);
       labelsOut.push({
         id: `exo-${st.id}`,
@@ -500,7 +568,7 @@ export class PresetStarSystemRenderer {
     for (const pl of this.planets.values()) {
       if (isCloseup && selectedId !== pl.preset.id) continue;
       pl.root.getWorldPosition(this.tmpPos);
-      this.tmpPos.y += (this.lastPhysical ? pl.physicalRadius : pl.overviewRadius) * 1.55;
+      this.tmpPos.y += (this.lastPhysical ? pl.physicalRadius : pl.overviewRadius) * pl.root.scale.y * 1.55;
       const scr = ctx.projectToScreen(this.tmpPos);
       const a = pl.preset.semimajorAu;
       labelsOut.push({
@@ -523,6 +591,10 @@ export class PresetStarSystemRenderer {
     this.stars.clear();
     this.planets.clear();
     this.moons.length = 0;
+    this.opticalStars.clear();
+    this.opticalPlanets.clear();
+    this.opticalMoons.length = 0;
+    this.bodyPositionsAu.clear();
     this.targets.clear();
     this.orbitBatch = null;
   }

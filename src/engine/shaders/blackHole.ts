@@ -47,8 +47,7 @@ export const GARGANTUA_RAYMARCH_FRAGMENT = /* glsl */ `
   ${GLSL_SAFE_MATH}
   ${GLSL_NOISE_2D}
 
-  vec4 sampleAccretionDisk(vec3 hitPos, vec3 rayDir, float r) {
-    float rIn = 1.26;
+  vec4 sampleAccretionDisk(vec3 hitPos, vec3 rayDir, float r, float rIn) {
     float rOut = 2.85;
     float t = clamp((r - rIn) / (rOut - rIn), 0.0, 1.0);
     float ang = atan(hitPos.z, hitPos.x);
@@ -63,40 +62,40 @@ export const GARGANTUA_RAYMARCH_FRAGMENT = /* glsl */ `
     float f4 = noise2(vec2(r * 58.0, 15.7) + vec2(cos(shear * 3.0), sin(shear * 3.0)) * 2.8);
     float filament = f1 * 0.34 + f2 * 0.28 + f3 * 0.22 + f4 * 0.16;
     float spiral = 0.5 + 0.5 * sin(shear * 3.0 + r * 7.2 + filament * 2.8);
-    float streak = 0.24 + 0.76 * (filament * 0.62 + spiral * 0.38);
+    float streak = 0.28 + 0.72 * (filament * 0.62 + spiral * 0.38);
 
-    float radialMask = smoothstep(0.0, 0.08, t) * (1.0 - smoothstep(0.36, 1.0, t));
-    // Hot inner ISCO (3 rs = 1.26) plunge-region brightening
-    float dIsco = (r - (rIn + 0.06)) * 9.5;
-    float iscoPeak = exp(-(dIsco * dIsco)) * 0.95;
+    // Smooth prograde Kerr ISCO plunge ramp — eliminates razor-edge detached lower-arch crescent
+    float radialMask = smoothstep(0.0, 0.16, t) * (1.0 - smoothstep(0.38, 1.0, t));
+    float dIsco = (r - (rIn + 0.20)) * 3.6;
+    float iscoPeak = exp(-(dIsco * dIsco)) * 0.44 * smoothstep(0.0, 0.10, t);
 
     // Keplerian tangent velocity in XZ disk plane: matches clockwise visual shear (+omega * uTime)
-    // At hitPos = (-r, 0, 0) (left side), tanDir = (0, 0, +1) -> approaching camera (+Z) -> blueshifted & boosted!
+    // At hitPos = (-r, 0, 0) (left side), tanDir = (0, 0, +1) -> approaching camera (+Z) -> blueshifted & boosted
     vec3 tanDir = safeNormalize(vec3(hitPos.z, 0.0, -hitPos.x), vec3(0.0, 0.0, 1.0));
     float radialBeta = uBetaMax * sqrt(rIn / max(rIn, r));
-    // Exact SR Lorentz + Doppler factor D and Schwarzschild gravitational redshift sqrt(1 - rs/r)
+    // Exact SR Lorentz + Doppler factor D and Kerr-modified gravitational redshift
     float gammaD = inversesqrt(max(0.05, 1.0 - radialBeta * radialBeta));
     float cosTheta = clamp(dot(tanDir, -rayDir), -1.0, 1.0);
     float dopplerD = 1.0 / (gammaD * max(0.20, 1.0 - cosTheta * radialBeta));
     float gravRedshift = sqrt(max(0.08, 1.0 - 0.42 / max(r, 0.48)));
     float gFactor = clamp(dopplerD * gravRedshift, 0.24, 2.48);
     // Exact Liouville phase-space invariant I_nu / nu^3 => specific intensity scales as g^3
-    float beam = clamp(safePow(gFactor, 3.0), 0.14, 2.55);
+    float beam = clamp(safePow(gFactor, 3.0), 0.14, 2.45);
 
     // Planck blackbody thermal emission: 9200 K ISCO inner plasma -> 4600 K golden mid-disk -> 1800 K ember edge
-    vec3 cIsco = vec3(1.88, 1.94, 2.18);
-    vec3 cMid = vec3(1.52, 0.78, 0.22);
+    vec3 cIsco = vec3(1.82, 1.88, 2.12);
+    vec3 cMid = vec3(1.48, 0.76, 0.22);
     vec3 cEdge = vec3(0.46, 0.11, 0.024);
-    vec3 col = t < 0.26
-      ? mix(cIsco, cMid, t / 0.26)
-      : mix(cMid, cEdge, (t - 0.26) / 0.74);
+    vec3 col = t < 0.28
+      ? mix(cIsco, cMid, t / 0.28)
+      : mix(cMid, cEdge, (t - 0.28) / 0.72);
     // Approaching blueshift vs receding gravitational+Doppler redshift
     col = gFactor >= 1.0
-      ? mix(col, col * vec3(0.76, 0.98, 1.42), clamp((gFactor - 1.0) * 1.28, 0.0, 1.0))
+      ? mix(col, col * vec3(0.76, 0.98, 1.40), clamp((gFactor - 1.0) * 1.24, 0.0, 1.0))
       : mix(col, col * vec3(1.24, 0.56, 0.34), clamp((1.0 - gFactor) * 1.22, 0.0, 1.0));
 
-    float alpha = clamp((radialMask * streak + iscoPeak * 0.52) * 0.94, 0.0, 0.97);
-    vec3 diskCol = min(col * (streak + iscoPeak * 0.85) * beam, vec3(2.65));
+    float alpha = clamp((radialMask * streak + iscoPeak * 0.45) * 0.92, 0.0, 0.96);
+    vec3 diskCol = min(col * (streak + iscoPeak * 0.72) * beam, vec3(2.45));
     return vec4(diskCol, alpha);
   }
 
@@ -159,13 +158,21 @@ export const GARGANTUA_RAYMARCH_FRAGMENT = /* glsl */ `
     vec3 dir = safeNormalize(diskRot * rd, vec3(0.0, 0.0, -1.0));
 
     float rs = 0.42;
-    float h = length(cross(pos, dir));
+    float spin = 0.86;
+    float rIn = 0.90;
+    vec3 angMom = cross(pos, dir);
+    float h = length(angMom);
     float h2 = h * h;
+    // Physical photon axial angular momentum along +Y spin axis (+prograde on left, -retrograde on right)
+    float cosPro = clamp(-angMom.y / max(h, 0.001), -1.0, 1.0);
+    // Kerr spin asymmetry: prograde rays graze closer (D-shaped left flattening), retrograde rays capture wider
+    float kerrBend = clamp(1.0 - 0.18 * spin * cosPro, 0.78, 1.22);
 
     vec3 accumCol = vec3(0.0);
     float trans = 1.0;
     bool captured = false;
     bool escaped = false;
+    int diskHits = 0;
     float minR = 10.0;
 
     for (int i = 0; i < MAX_STEPS; i++) {
@@ -181,32 +188,35 @@ export const GARGANTUA_RAYMARCH_FRAGMENT = /* glsl */ `
         break;
       }
 
-      // Adaptive null-geodesic integration step
+      // Adaptive null-geodesic integration step with Kerr frame-dragging deflection modulation
       float stepSize = clamp((r - rs * 0.88) * 0.125, MIN_STEP, MAX_STEP);
       float denomR = max(r, 0.24);
-      vec3 accel = -1.5 * rs * h2 * pos / (denomR * denomR * denomR * denomR * denomR);
+      vec3 accel = -1.5 * rs * kerrBend * h2 * pos / (denomR * denomR * denomR * denomR * denomR);
       vec3 nextDir = safeNormalize(dir + accel * stepSize, dir);
       vec3 nextPos = pos + (dir + nextDir) * (0.5 * stepSize);
 
       // Detect equatorial disk crossing cleanly on BOTH direct and gravitationally bent passes
-      if (pos.y * nextPos.y <= 0.0) {
+      if (pos.y * nextPos.y <= 0.0 && diskHits < 2) {
         float denom = abs(nextPos.y - pos.y);
         float frac = denom > 1e-5 ? abs(pos.y) / denom : 0.5;
         vec3 hit = mix(pos, nextPos, frac);
         float hr = length(hit);
-        if (hr >= 1.26 && hr <= 2.85) {
-          vec4 dSample = sampleAccretionDisk(hit, nextDir, hr);
-          accumCol += trans * dSample.rgb * dSample.a;
-          trans *= (1.0 - dSample.a * 0.88);
+        if (hr >= rIn && hr <= 2.85) {
+          vec4 dSample = sampleAccretionDisk(hit, nextDir, hr, rIn);
+          // Blend secondary lensed underside smoothly behind foreground disk without harsh double-arc step
+          float passWeight = diskHits == 0 ? 1.0 : mix(0.62, 1.0, smoothstep(0.35, 0.88, trans));
+          accumCol += trans * dSample.rgb * dSample.a * passWeight;
+          trans *= (1.0 - dSample.a * 0.88 * passWeight);
+          diskHits++;
           if (trans < 0.025) break;
         }
       }
 
       // Subtle volumetric coronal haze above/below thin accretion plane (skipped in eco mode)
-      if (uMaxSteps > 42 && abs(pos.y) < 0.14 && r > 1.18 && r < 2.75) {
-        float hzMask = exp(-pos.y * pos.y * 95.0) * smoothstep(1.18, 1.45, r) * (1.0 - smoothstep(2.15, 2.75, r));
-        vec3 hzCol = mix(vec3(1.15, 0.62, 0.22), vec3(1.45, 1.25, 0.95), 1.0 - smoothstep(1.35, 2.2, r));
-        accumCol += trans * hzCol * hzMask * stepSize * 0.42;
+      if (uMaxSteps > 42 && abs(pos.y) < 0.14 && r > rIn * 0.96 && r < 2.75) {
+        float hzMask = exp(-pos.y * pos.y * 95.0) * smoothstep(rIn * 0.96, rIn + 0.28, r) * (1.0 - smoothstep(2.15, 2.75, r));
+        vec3 hzCol = mix(vec3(1.15, 0.62, 0.22), vec3(1.45, 1.25, 0.95), 1.0 - smoothstep(1.25, 2.2, r));
+        accumCol += trans * hzCol * hzMask * stepSize * 0.36;
       }
 
       pos = nextPos;
@@ -215,18 +225,22 @@ export const GARGANTUA_RAYMARCH_FRAGMENT = /* glsl */ `
 
     float lastAz = atan(pos.z, pos.x);
     float bCrit = 2.598 * rs;
-    // Exact Schwarzschild capture condition: every null geodesic with impact parameter h < b_crit = (3*sqrt(3)/2)*rs plunges into the horizon
-    bool isShadow = captured || h < bCrit * 0.992;
-    // Single razor-sharp Schwarzschild photon ring strictly at the shadow rim h = b_crit (distinct from the outer lensed ISCO accretion edge at b_ISCO = sqrt(2)*b_crit)
-    float dCrit = (h - bCrit) * 30.0;
-    float grazing = smoothstep(bCrit * 0.975, bCrit * 1.008, h);
-    float kerrAsym = 0.74 + 0.44 * clamp(-cos(lastAz), -0.6, 1.0);
-    float photonRing = exp(-(dCrit * dCrit)) * grazing * (isShadow ? 0.16 : 1.22);
-    float caustic = 0.88 + 0.22 * sin(lastAz * 6.0 - uTime * 2.2) * cos(uTime * 1.3 + minR * 8.0);
-    vec3 ringCol = vec3(1.58, 1.24, 0.76) * photonRing * caustic * kerrAsym * 0.86;
+    // Bardeen Kerr D-shaped critical impact parameter: flattened prograde left edge, shifted retrograde right limb
+    float bCritKerr = bCrit * (1.0 - 0.14 * spin * cosPro - 0.04 * spin * spin * cosPro * cosPro);
+    bool isShadow = captured || h < bCritKerr * 0.996;
+    // Single razor-sharp photon ring hugging the exact exterior boundary of the pitch-black Kerr shadow (zero detached inner ring)
+    float dCrit = (h - bCritKerr * 1.012) * 34.0;
+    float outerEdge = smoothstep(bCritKerr * 0.996, bCritKerr * 1.018, h);
+    float kerrAsym = 0.54 + 0.78 * smoothstep(-0.35, 1.0, cosPro);
+    float photonRing = isShadow ? 0.0 : exp(-(dCrit * dCrit)) * outerEdge * 1.18;
+    float caustic = 0.90 + 0.18 * sin(lastAz * 6.0 - uTime * 2.2) * cos(uTime * 1.3 + minR * 8.0);
+    vec3 ringCol = vec3(1.62, 1.26, 0.80) * photonRing * caustic * kerrAsym * 0.78;
 
-    if (isShadow || (!escaped && trans < 0.05)) {
-      // Event horizon shadow is 100% opaque pitch-black behind foreground accretion emission
+    if (isShadow) {
+      // Event horizon shadow is 100% opaque pitch-black (#000000) behind foreground accretion emission only
+      vec3 finalCol = accumCol * uOpacity;
+      gl_FragColor = vec4(finalCol, uOpacity);
+    } else if (!escaped && trans < 0.05) {
       vec3 finalCol = (accumCol + ringCol) * uOpacity;
       gl_FragColor = vec4(finalCol, uOpacity);
     } else {

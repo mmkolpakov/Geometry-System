@@ -53,6 +53,7 @@ function buildCurvedArchBeamGeometry(
 export class PocketStructuresBuilder {
   readonly sanctuaryFallback = new THREE.Group();
   readonly bridgeSupports = new THREE.Group();
+  readonly sanctuaryDetails = new THREE.Group();
   private sanctuaryGlbLoading = false;
   sanctuaryGlbLoaded = false;
 
@@ -60,10 +61,197 @@ export class PocketStructuresBuilder {
 
   build(ctx: EngineContext): void {
     this.bridgeSupports.name = "pocket-bridge-supports";
+    this.sanctuaryDetails.name = "pocket-sanctuary-details";
     this.buildGroundedBridgeSupports();
-    this.sanctuaryGroup.add(this.bridgeSupports, this.sanctuaryFallback);
+    this.buildPersistentSanctuaryDetails();
+    this.sanctuaryGroup.add(this.bridgeSupports, this.sanctuaryDetails, this.sanctuaryFallback);
     this.buildSanctuaryFallback();
     this.ensureSanctuaryGlbLoaded(ctx);
+  }
+
+  /**
+   * Persistent architectural grounding & Returners relief details that remain active with the GLB:
+   *  - Deep stone/timber kitchen garden foundation skirt extending -0.08 below the lowest downslope corner
+   *  - Chamfered obsidian pilasters & engraved antique-brass Returners relief frames on the Gate jambs & lintel
+   *  - Polished obsidian & antique-brass collar seat around the 5-kg ecosphere pedestal
+   */
+  private buildPersistentSanctuaryDetails(): void {
+    const details = this.sanctuaryDetails;
+    details.clear();
+
+    const gardenStoneMat = new THREE.MeshStandardMaterial({
+      color: "#6b665b",
+      roughness: 0.92,
+      metalness: 0.02,
+    });
+    const gardenTimberMat = new THREE.MeshStandardMaterial({
+      color: "#5f3e26",
+      roughness: 0.84,
+      metalness: 0.0,
+    });
+    const obsidianMat = new THREE.MeshStandardMaterial({
+      color: "#15181e",
+      roughness: 0.24,
+      metalness: 0.68,
+    });
+    const brassMat = new THREE.MeshStandardMaterial({
+      color: "#c89748",
+      emissive: "#4a300c",
+      emissiveIntensity: 0.16,
+      roughness: 0.28,
+      metalness: 0.84,
+    });
+
+    const addDetail = (
+      name: string,
+      geo: THREE.BufferGeometry,
+      material: THREE.Material,
+      pos: [number, number, number],
+      rot?: [number, number, number],
+    ): THREE.Mesh => {
+      const mesh = new THREE.Mesh(geo, material);
+      mesh.name = name;
+      mesh.position.set(...pos);
+      if (rot) mesh.rotation.set(...rot);
+      mesh.castShadow = true;
+      mesh.receiveShadow = true;
+      details.add(mesh);
+      return mesh;
+    };
+
+    // 1. Kitchen garden bed foundation plinth extending -0.08 below lowest corner islandGroundY
+    const gardenX = POCKET647_LAYOUT.garden.x;
+    const gardenZ = -POCKET647_LAYOUT.garden.y;
+    const centerGroundY = islandGroundY(gardenX, gardenZ);
+    let minCornerY = centerGroundY;
+    for (const sx of [-0.22, 0.22]) {
+      for (const sz of [-0.21, 0.21]) {
+        minCornerY = Math.min(minCornerY, islandGroundY(gardenX + sx, gardenZ + sz));
+      }
+    }
+    const foundationBottomY = minCornerY - 0.08;
+    const foundationTopY = centerGroundY + 0.014;
+    const foundationH = Math.max(0.08, foundationTopY - foundationBottomY);
+    addDetail(
+      "garden-foundation-stone-plinth",
+      new THREE.BoxGeometry(0.438, foundationH, 0.422),
+      gardenStoneMat,
+      [gardenX, foundationBottomY + foundationH * 0.5, gardenZ],
+    );
+    // Lower weathered timber skirt collar flush beneath the GLB garden walls tying seamlessly into the stone plinth
+    const skirtTopY = centerGroundY + 0.020;
+    const skirtBotY = minCornerY - 0.012;
+    const skirtH = Math.max(0.030, skirtTopY - skirtBotY);
+    for (const side of [-1, 1] as const) {
+      addDetail(
+        `garden-skirt-x-${side < 0 ? "w" : "e"}`,
+        new THREE.BoxGeometry(0.018, skirtH, 0.436),
+        gardenTimberMat,
+        [gardenX + side * 0.216, skirtBotY + skirtH * 0.5, gardenZ],
+      );
+      addDetail(
+        `garden-skirt-z-${side < 0 ? "n" : "s"}`,
+        new THREE.BoxGeometry(0.448, skirtH, 0.018),
+        gardenTimberMat,
+        [gardenX, skirtBotY + skirtH * 0.5, gardenZ + side * 0.207],
+      );
+    }
+    // Corner anchor posts driven -0.08 below islandGroundY
+    const postTopY = centerGroundY + 0.044;
+    const postH = postTopY - foundationBottomY;
+    for (const sx of [-0.216, 0.216]) {
+      for (const sz of [-0.207, 0.207]) {
+        addDetail(
+          "garden-corner-post",
+          new THREE.BoxGeometry(0.022, postH, 0.022),
+          gardenTimberMat,
+          [gardenX + sx, foundationBottomY + postH * 0.5, gardenZ + sz],
+        );
+      }
+    }
+
+    // 2. Beveled Returners relief frames & antique-brass cosmological inlays on the Obsidian Gate jambs & lintel
+    const gateX = POCKET647_LAYOUT.gate.x;
+    const gateZ = -POCKET647_LAYOUT.gate.y;
+    const gateY = islandGroundY(gateX, gateZ) - POCKET647_LAYOUT.gate.groundInset;
+    const jambFrontZ = gateZ + 0.081;
+    for (const side of [-1, 1] as const) {
+      const jx = gateX + side * 0.235;
+      // Stepped beveled outer pilaster edge + recessed vertical panel frame
+      addDetail(
+        `gate-relief-bevel-${side < 0 ? "l" : "r"}`,
+        new THREE.BoxGeometry(0.016, 0.615, 0.016),
+        obsidianMat,
+        [jx + side * 0.036, gateY + 0.372, jambFrontZ],
+        [0, Math.PI * 0.25, 0],
+      );
+      addDetail(
+        `gate-relief-pilaster-${side < 0 ? "l" : "r"}`,
+        new THREE.BoxGeometry(0.056, 0.585, 0.010),
+        obsidianMat,
+        [jx, gateY + 0.372, jambFrontZ - 0.002],
+      );
+      // Twin slender vertical antique-brass Returners channels flanking the carved face
+      for (const ox of [-0.019, 0.019]) {
+        addDetail(
+          "gate-returners-brass-rail",
+          new THREE.BoxGeometry(0.0045, 0.545, 0.006),
+          brassMat,
+          [jx + ox, gateY + 0.372, jambFrontZ + 0.004],
+        );
+      }
+      // Engraved geometric Returners epoch glyph bars across each jamb
+      for (let g = 0; g < 6; g++) {
+        const gy = gateY + 0.145 + g * 0.092;
+        const barW = g % 2 === 0 ? 0.042 : 0.026;
+        addDetail(
+          "gate-returners-glyph",
+          new THREE.BoxGeometry(barW, 0.0055, 0.006),
+          brassMat,
+          [jx, gy, jambFrontZ + 0.0045],
+        );
+      }
+    }
+    // Stepped obsidian frieze & Returners brass cornice bar across the lintel face
+    const lintelFrontZ = gateZ + 0.092;
+    addDetail(
+      "gate-lintel-frieze-frame",
+      new THREE.BoxGeometry(0.56, 0.052, 0.012),
+      obsidianMat,
+      [gateX, gateY + 0.708, lintelFrontZ - 0.002],
+    );
+    addDetail(
+      "gate-lintel-frieze-brass",
+      new THREE.BoxGeometry(0.52, 0.0055, 0.006),
+      brassMat,
+      [gateX, gateY + 0.708, lintelFrontZ + 0.005],
+    );
+    for (const mx of [-0.14, 0, 0.14]) {
+      addDetail(
+        "gate-lintel-emblem",
+        new THREE.BoxGeometry(mx === 0 ? 0.042 : 0.016, 0.020, 0.006),
+        brassMat,
+        [gateX + mx, gateY + 0.708, lintelFrontZ + 0.006],
+      );
+    }
+
+    // 3. Polished obsidian & antique-brass collar trim elevating the ecosphere plinth
+    const pedX = POCKET647_LAYOUT.pedestal.x;
+    const pedZ = -POCKET647_LAYOUT.pedestal.y;
+    const pedY = islandGroundY(pedX, pedZ) - POCKET647_LAYOUT.pedestal.groundInset;
+    addDetail(
+      "pedestal-obsidian-collar",
+      new THREE.CylinderGeometry(0.090, 0.104, 0.024, 24),
+      obsidianMat,
+      [pedX, pedY + 0.010, pedZ],
+    );
+    addDetail(
+      "pedestal-brass-ring",
+      new THREE.TorusGeometry(0.056, 0.0055, 10, 28),
+      brassMat,
+      [pedX, pedY + 0.114, pedZ],
+      [Math.PI / 2, 0, 0],
+    );
   }
 
   /**
@@ -317,11 +505,20 @@ export class PocketStructuresBuilder {
       }
     }
 
-    // Low pasture fence and the raised kitchen garden bed from pocket-647.v1.json.
+    // Low pasture fence and the raised kitchen garden bed from pocket-647.v1.json (skirt rooted -0.08 below terrain).
     const gardenX = POCKET647_LAYOUT.garden.x;
     const gardenZ = -POCKET647_LAYOUT.garden.y;
     const gardenGroundY = islandGroundY(gardenX, gardenZ);
-    addBox([0.44, 0.045, 0.34], [gardenX, gardenGroundY + 0.035, gardenZ], soilMat);
+    const minGardenY = Math.min(
+      islandGroundY(gardenX - 0.23, gardenZ - 0.21),
+      islandGroundY(gardenX + 0.23, gardenZ - 0.21),
+      islandGroundY(gardenX - 0.23, gardenZ + 0.21),
+      islandGroundY(gardenX + 0.23, gardenZ + 0.21),
+    );
+    const bedBotY = minGardenY - 0.08;
+    const bedTopY = gardenGroundY + 0.06;
+    const bedH = bedTopY - bedBotY;
+    addBox([0.45, bedH, 0.42], [gardenX, bedBotY + bedH * 0.5, gardenZ], soilMat);
     for (const side of [-1, 1]) {
       addBox([0.018, 0.07, 0.38], [gardenX + side * 0.23, gardenGroundY + 0.075, gardenZ], timberMat);
       addBox([0.48, 0.07, 0.018], [gardenX, gardenGroundY + 0.075, gardenZ + side * 0.19], timberMat);

@@ -42,6 +42,7 @@ export function syncGeometryCosmosConsequence(
       act: "geometry-cosmos",
       phaseKey,
       severity: "critical",
+      immediate: true,
       ...(shouldFireCue ? { audioCue: "chirp" as const } : {}),
       headline: {
         ru: `Варп-метрика (v_s < c) · след «линии смерти»`,
@@ -59,6 +60,7 @@ export function syncGeometryCosmosConsequence(
       act: "geometry-cosmos",
       phaseKey,
       severity: "escalating",
+      immediate: true,
       headline: {
         ru: "Сублюминальная варп-оболочка · Fuchs et al. (2024)",
         en: "Subluminal warp shell · Fuchs et al. (2024)",
@@ -77,6 +79,7 @@ export function syncGeometryCosmosConsequence(
       act: "geometry-cosmos",
       phaseKey,
       severity: "escalating",
+      immediate: true,
       ...(shouldFireCue ? { audioCue: "chirp" as const } : {}),
       headline: {
         ru: "Гравитационные волны · квадрупольная деформация h₊/hₓ",
@@ -94,6 +97,7 @@ export function syncGeometryCosmosConsequence(
       act: "geometry-cosmos",
       phaseKey,
       severity: "calm",
+      immediate: true,
       headline: {
         ru: "Евклидова метрика K ≈ 0 · сумма углов 180°",
         en: "Euclidean metric K ≈ 0 · triangle sum = 180°",
@@ -110,6 +114,7 @@ export function syncGeometryCosmosConsequence(
       act: "geometry-cosmos",
       phaseKey,
       severity: "calm",
+      immediate: true,
       headline: {
         ru: "Седловая кривизна K < 0 · сумма углов < 180°",
         en: "Hyperbolic toy metric K < 0 · triangle sum < 180°",
@@ -126,6 +131,7 @@ export function syncGeometryCosmosConsequence(
       act: "geometry-cosmos",
       phaseKey,
       severity: "calm",
+      immediate: true,
       headline: {
         ru: "Сферическая кривизна K > 0 · сумма углов > 180°",
         en: "Spherical toy metric K > 0 · triangle sum > 180°",

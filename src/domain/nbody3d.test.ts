@@ -121,7 +121,7 @@ describe("3D N-body symplectic physics & Stone-Leigh statistics (v7.0)", () => {
         kind: "star" as const,
         mass: 1,
         luminosity: 1,
-        tempK: 5778,
+        tempK: 5772,
         visualRadius: 0.1,
         pos: [1, 0, 0] as [number, number, number],
         vel: [0, 0, 0] as [number, number, number],

@@ -4,14 +4,25 @@ import { resetAudioSyncCache, syncAudioFromState } from "../engine/audioSync";
 import { cosmicAudio } from "../engine/cosmicAudio";
 import { triggerActPhenomenon } from "../ui/hud/actPhenomenon";
 import { syncDarkForestConsequence } from "./consequences/darkForest";
+import { syncDropletConsequence } from "./consequences/droplet";
 import { syncGeometryCosmosConsequence } from "./consequences/geometryCosmos";
+import { syncPhotoidConsequence } from "./consequences/photoid";
+import {
+  advanceRedCoastLightPulseHours,
+  RED_COAST_MAX_PULSE_HOURS,
+  syncRedCoastConsequence,
+} from "./consequences/redCoast";
 import { syncRedemptionConsequence } from "./consequences/redemption";
 import { syncSurfaceSkyConsequence } from "./consequences/surfaceSky";
 import { syncThreeSunsConsequence } from "./consequences/threeSuns";
 import {
   clearLiveConsequence,
+  DEFAULT_CONSEQUENCE_MIN_DWELL_MS,
   getLiveConsequence,
+  isCurrentConsequencePhase,
+  publishLiveConsequence,
   resetLiveConsequenceForTests,
+  subscribeLiveConsequence,
 } from "./liveConsequence";
 import { useObservatoryStore } from "./observatoryStore";
 import { hasActCosmicScar } from "../ui/SagaMapOverlay";
@@ -25,29 +36,42 @@ import {
 
 describe("store consequence staging", () => {
   beforeEach(() => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2026-12-26T00:00:00Z"));
     resetLiveConsequenceForTests();
+  });
+
+  afterEach(() => {
+    resetLiveConsequenceForTests();
+    vi.useRealTimers();
   });
 
   it("Act 02 (three-suns) applies Schmitt-trigger hysteresis and fires chirp once on chaotic bifurcation", () => {
     syncThreeSunsConsequence(0.01, 0.001, true, false);
     expect(getLiveConsequence()?.phaseKey).toBe("three-suns:coherent");
 
+    vi.advanceTimersByTime(DEFAULT_CONSEQUENCE_MIN_DWELL_MS);
     syncThreeSunsConsequence(0.12, 0.001, true, false);
     expect(getLiveConsequence()?.phaseKey).toBe("three-suns:diverging");
     // Hysteresis holds diverging until dropping below 0.04
+    vi.advanceTimersByTime(DEFAULT_CONSEQUENCE_MIN_DWELL_MS);
     syncThreeSunsConsequence(0.05, 0.001, true, false);
     expect(getLiveConsequence()?.phaseKey).toBe("three-suns:diverging");
 
+    vi.advanceTimersByTime(DEFAULT_CONSEQUENCE_MIN_DWELL_MS);
     syncThreeSunsConsequence(0.52, 0.001, true, false);
     const chaotic = getLiveConsequence();
     expect(chaotic?.phaseKey).toBe("three-suns:chaotic");
     expect(chaotic?.audioCue).toBe("chirp");
 
     // Hysteresis holds chaotic down to 0.30; dipping below 0.30 and returning does NOT refire chirp
+    vi.advanceTimersByTime(DEFAULT_CONSEQUENCE_MIN_DWELL_MS);
     syncThreeSunsConsequence(0.34, 0.001, true, false);
     expect(getLiveConsequence()?.phaseKey).toBe("three-suns:chaotic");
+    vi.advanceTimersByTime(DEFAULT_CONSEQUENCE_MIN_DWELL_MS);
     syncThreeSunsConsequence(0.20, 0.001, true, false);
     expect(getLiveConsequence()?.phaseKey).toBe("three-suns:diverging");
+    vi.advanceTimersByTime(DEFAULT_CONSEQUENCE_MIN_DWELL_MS);
     syncThreeSunsConsequence(0.60, 0.001, true, false);
     expect(getLiveConsequence()?.phaseKey).toBe("three-suns:chaotic");
     expect(getLiveConsequence()?.audioCue).toBeUndefined();
@@ -61,18 +85,23 @@ describe("store consequence staging", () => {
     syncSurfaceSkyConsequence(260, 1, true, false);
     expect(getLiveConsequence()?.phaseKey).toBe("surface:temperate");
 
+    vi.advanceTimersByTime(DEFAULT_CONSEQUENCE_MIN_DWELL_MS);
     syncSurfaceSkyConsequence(340, 2, true, false);
     expect(getLiveConsequence()?.phaseKey).toBe("surface:hot");
     // Hysteresis holds hot down to 300 K
+    vi.advanceTimersByTime(DEFAULT_CONSEQUENCE_MIN_DWELL_MS);
     syncSurfaceSkyConsequence(308, 2, true, false);
     expect(getLiveConsequence()?.phaseKey).toBe("surface:hot");
 
+    vi.advanceTimersByTime(DEFAULT_CONSEQUENCE_MIN_DWELL_MS);
     syncSurfaceSkyConsequence(360, 3, true, false);
     expect(getLiveConsequence()?.phaseKey).toBe("surface:syzygy");
     expect(getLiveConsequence()?.audioCue).toBe("braaam");
 
     // Leaving and re-entering syzygy does not spam braaam
+    vi.advanceTimersByTime(DEFAULT_CONSEQUENCE_MIN_DWELL_MS);
     syncSurfaceSkyConsequence(260, 1, true, false);
+    vi.advanceTimersByTime(DEFAULT_CONSEQUENCE_MIN_DWELL_MS);
     syncSurfaceSkyConsequence(355, 3, true, false);
     expect(getLiveConsequence()?.phaseKey).toBe("surface:syzygy");
     expect(getLiveConsequence()?.audioCue).toBeUndefined();
@@ -81,6 +110,7 @@ describe("store consequence staging", () => {
     clearLiveConsequence("surface-sky");
     syncSurfaceSkyConsequence(215, 0, true, false);
     expect(getLiveConsequence()?.phaseKey).toBe("surface:cold");
+    vi.advanceTimersByTime(DEFAULT_CONSEQUENCE_MIN_DWELL_MS);
     syncSurfaceSkyConsequence(242, 0, true, false);
     expect(getLiveConsequence()?.phaseKey).toBe("surface:cold");
     syncSurfaceSkyConsequence(0, 0, true, false);
@@ -186,6 +216,222 @@ describe("store consequence staging", () => {
     });
     expect(useObservatoryStore.getState().act10View).toBe("ccc-aeons");
     expect(useObservatoryStore.getState().directorPresetId).toBe("aeon-horizon");
+  });
+
+  it("enforces minimum dwell on rapid phase sequences (latest-wins queue) with zero sub-second flash", () => {
+    const notify = vi.fn();
+    const unsub = subscribeLiveConsequence(notify);
+    try {
+      syncRedCoastConsequence(0.02, true, true, false);
+      expect(getLiveConsequence()?.phaseKey).toBe("red-coast:moon");
+      expect(notify).toHaveBeenCalledTimes(1);
+
+      // Rapid transitions inside dwell window stay held on moon without flashing sun-mars
+      vi.advanceTimersByTime(63);
+      syncRedCoastConsequence(0.25, true, true, false);
+      expect(getLiveConsequence()?.phaseKey).toBe("red-coast:moon");
+      expect(isCurrentConsequencePhase("red-coast", "red-coast:sun-mars")).toBe(true);
+      expect(notify).toHaveBeenCalledTimes(1);
+
+      vi.advanceTimersByTime(186);
+      syncRedCoastConsequence(1.2, true, true, false);
+      expect(getLiveConsequence()?.phaseKey).toBe("red-coast:moon");
+      expect(isCurrentConsequencePhase("red-coast", "red-coast:jupiter")).toBe(true);
+      expect(notify).toHaveBeenCalledTimes(1);
+
+      // Just before dwell completes, moon is still shown
+      vi.advanceTimersByTime(DEFAULT_CONSEQUENCE_MIN_DWELL_MS - 63 - 186 - 1);
+      expect(getLiveConsequence()?.phaseKey).toBe("red-coast:moon");
+      expect(notify).toHaveBeenCalledTimes(1);
+
+      // Exactly at dwell boundary, latest queued phase (jupiter) promotes cleanly
+      vi.advanceTimersByTime(1);
+      expect(getLiveConsequence()?.phaseKey).toBe("red-coast:jupiter");
+      expect(notify).toHaveBeenCalledTimes(2);
+      expect(vi.getTimerCount()).toBe(0);
+    } finally {
+      unsub();
+    }
+  });
+
+  it("suppresses threshold chatter (A -> B -> A within dwell cancels pending B cleanly)", () => {
+    const notify = vi.fn();
+    const unsub = subscribeLiveConsequence(notify);
+    try {
+      syncSurfaceSkyConsequence(340, 2, true, false);
+      expect(getLiveConsequence()?.phaseKey).toBe("surface:hot");
+      expect(notify).toHaveBeenCalledTimes(1);
+
+      // Brief grazing 3rd sun triggers syzygy for 300 ms, then drops back to 2 suns
+      vi.advanceTimersByTime(400);
+      syncSurfaceSkyConsequence(345, 3, true, false);
+      expect(getLiveConsequence()?.phaseKey).toBe("surface:hot");
+      expect(vi.getTimerCount()).toBe(1);
+
+      vi.advanceTimersByTime(300);
+      syncSurfaceSkyConsequence(342, 2, true, false);
+      expect(vi.getTimerCount()).toBe(0);
+      expect(getLiveConsequence()?.phaseKey).toBe("surface:hot");
+
+      // Advancing past dwell must never promote the cancelled syzygy phase
+      vi.advanceTimersByTime(10_000);
+      expect(getLiveConsequence()?.phaseKey).toBe("surface:hot");
+      expect(notify).toHaveBeenCalledTimes(1);
+    } finally {
+      unsub();
+    }
+  });
+
+  it("switches immediately on act change, clearLiveConsequence, or immediate:true and leaves zero leaked timers", () => {
+    const copy = { ru: "r", en: "e", "zh-CN": "z" };
+    publishLiveConsequence({
+      act: "red-coast",
+      phaseKey: "red-coast:moon",
+      severity: "calm",
+      headline: copy,
+      subline: copy,
+    });
+    vi.advanceTimersByTime(100);
+    publishLiveConsequence({
+      act: "red-coast",
+      phaseKey: "red-coast:jupiter",
+      severity: "escalating",
+      headline: copy,
+      subline: copy,
+    });
+    expect(vi.getTimerCount()).toBe(1);
+
+    // Explicit immediate override publishes immediately and cancels pending timer
+    publishLiveConsequence({
+      act: "red-coast",
+      phaseKey: "red-coast:proxima-reply",
+      severity: "memorial",
+      immediate: true,
+      headline: copy,
+      subline: copy,
+    });
+    expect(getLiveConsequence()?.phaseKey).toBe("red-coast:proxima-reply");
+    expect(vi.getTimerCount()).toBe(0);
+
+    // Queue another same-act transition, then switch act -> immediate publish, zero leaked timer
+    publishLiveConsequence({
+      act: "red-coast",
+      phaseKey: "red-coast:pluto",
+      severity: "escalating",
+      headline: copy,
+      subline: copy,
+    });
+    expect(vi.getTimerCount()).toBe(1);
+    publishLiveConsequence({
+      act: "three-suns",
+      phaseKey: "three-suns:coherent",
+      severity: "calm",
+      headline: copy,
+      subline: copy,
+    });
+    expect(getLiveConsequence()?.act).toBe("three-suns");
+    expect(vi.getTimerCount()).toBe(0);
+
+    // Queue transition and verify clearLiveConsequence + resetLiveConsequenceForTests leak 0 timers
+    publishLiveConsequence({
+      act: "three-suns",
+      phaseKey: "three-suns:diverging",
+      severity: "escalating",
+      headline: copy,
+      subline: copy,
+    });
+    expect(vi.getTimerCount()).toBe(1);
+    clearLiveConsequence("three-suns");
+    expect(getLiveConsequence()).toBeNull();
+    expect(vi.getTimerCount()).toBe(0);
+
+    publishLiveConsequence({
+      act: "droplet-qcd",
+      phaseKey: "droplet:formation",
+      severity: "calm",
+      headline: copy,
+      subline: copy,
+    });
+    publishLiveConsequence({
+      act: "droplet-qcd",
+      phaseKey: "droplet:breach",
+      severity: "critical",
+      headline: copy,
+      subline: copy,
+    });
+    expect(vi.getTimerCount()).toBe(1);
+    resetLiveConsequenceForTests();
+    expect(getLiveConsequence()).toBeNull();
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
+  it("paces Act 01 Red Coast wavefront smoothly (>=3.8s per milestone) and holds terminal Proxima reply without looping", () => {
+    let h = 0;
+    const dt = 1 / 60;
+    const phaseDurations = new Map<string, number>();
+
+    for (let step = 0; step < 60 * 40; step++) {
+      syncRedCoastConsequence(h, true, true, false);
+      const currentKey = getLiveConsequence()?.phaseKey ?? "none";
+      phaseDurations.set(currentKey, (phaseDurations.get(currentKey) ?? 0) + dt);
+      h = advanceRedCoastLightPulseHours(h, dt);
+      vi.advanceTimersByTime(1000 / 60);
+    }
+
+    // Reaches and clamps at terminal 26 h (never wraps back to 0)
+    expect(h).toBe(RED_COAST_MAX_PULSE_HOURS);
+    expect(advanceRedCoastLightPulseHours(h, 5)).toBe(RED_COAST_MAX_PULSE_HOURS);
+    expect(getLiveConsequence()?.phaseKey).toBe("red-coast:proxima-reply");
+
+    // Every single milestone remained readable for >= 3.8 s (no 63 ms or 186 ms flashes)
+    expect(phaseDurations.get("red-coast:moon") ?? 0).toBeGreaterThanOrEqual(3.8);
+    expect(phaseDurations.get("red-coast:sun-mars") ?? 0).toBeGreaterThanOrEqual(3.8);
+    expect(phaseDurations.get("red-coast:jupiter") ?? 0).toBeGreaterThanOrEqual(3.8);
+    expect(phaseDurations.get("red-coast:pluto") ?? 0).toBeGreaterThanOrEqual(3.8);
+    expect(phaseDurations.get("red-coast:proxima-reply") ?? 0).toBeGreaterThanOrEqual(10);
+  });
+
+  it("suppresses Act 06 Photoid 367ms penetration flash and prevents loop-wrap audio spam in Acts 04 & 06", () => {
+    // Act 06: 10.5 s strike cycle — penetration (0.205..0.240) lasts only 367 ms and must not flash
+    const seenPhotoidPhases: string[] = [];
+    const photoidCues: string[] = [];
+    const unsub = subscribeLiveConsequence(() => {
+      const snap = getLiveConsequence();
+      if (!snap) return;
+      seenPhotoidPhases.push(snap.phaseKey);
+      if (snap.audioCue) photoidCues.push(snap.audioCue);
+    });
+    try {
+      const dt = 0.05;
+      for (let t = 0; t < 24; t += dt) {
+        const cycle = (t / 10.5) % 1;
+        syncPhotoidConsequence(cycle, "strike", true, 2.79, false);
+        vi.advanceTimersByTime(dt * 1000);
+      }
+      expect(seenPhotoidPhases.some((k) => k.includes(":penetration:"))).toBe(false);
+      // Across >2 full 10.5 s loops, braaam fires once instead of repeating every 10.5 s
+      expect(photoidCues).toEqual(["braaam"]);
+    } finally {
+      unsub();
+    }
+
+    // Act 04: across >2 full 22 s Droplet battle loops, chirp & vacuum-silence each fire once
+    clearLiveConsequence();
+    const dropletCues: string[] = [];
+    const unsubDroplet = subscribeLiveConsequence(() => {
+      const snap = getLiveConsequence();
+      if (snap?.audioCue) dropletCues.push(snap.audioCue);
+    });
+    try {
+      const dt = 0.25;
+      for (let t = 0; t < 50; t += dt) {
+        syncDropletConsequence(t % 22, 22, "battle", "exterior", false);
+        vi.advanceTimersByTime(dt * 1000);
+      }
+      expect(dropletCues).toEqual(["chirp", "vacuum-silence"]);
+    } finally {
+      unsubDroplet();
+    }
   });
 });
 

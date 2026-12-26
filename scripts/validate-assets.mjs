@@ -35,6 +35,7 @@ const REQUIRED_GLBS = [
   "space_elevator_terminal.glb",
   "tiangong_css.glb",
   "curvature_halo.glb",
+  "halo_city_ring.glb",
   "gw_relay_antenna.glb",
   "pluto_vault_memorial.glb",
   "pocket_universe_647.glb",
@@ -56,6 +57,7 @@ const REQUIRED_REMASTERED_GLBS = new Set([
   "space_elevator_terminal.glb",
   "tiangong_css.glb",
   "curvature_halo.glb",
+  "halo_city_ring.glb",
   "gw_relay_antenna.glb",
   "pluto_vault_memorial.glb",
   "pocket_universe_647.glb",
@@ -70,6 +72,7 @@ const CAD_LIMITS = new Map([
   ["bunker_oneill.glb", 280_000],
   ["tiangong_css.glb", 260_000],
   ["curvature_halo.glb", 450_000],
+  ["halo_city_ring.glb", 220_000],
   ["gw_relay_antenna.glb", 260_000],
   ["pluto_vault_memorial.glb", 260_000],
   ["pocket_universe_647.glb", 420_000],
@@ -250,6 +253,12 @@ if (!existsSync(join(TEXTURES_DIR, "milkyway-2020.webp"))) {
 if (!existsSync(join(TEXTURES_DIR, "sun-hmi.webp"))) {
   throw new Error(`Missing NASA SDO/HMI solar texture: ${TEXTURES_DIR}/sun-hmi.webp`);
 }
+if (!existsSync(join(TEXTURES_DIR, "earth-clouds.webp"))) {
+  throw new Error(`Missing NASA MODIS Earth clouds texture: ${TEXTURES_DIR}/earth-clouds.webp`);
+}
+if (!existsSync(join(TEXTURES_DIR, "earth-city-lights.webp"))) {
+  throw new Error(`Missing NASA Earth night lights texture: ${TEXTURES_DIR}/earth-city-lights.webp`);
+}
 for (const img of ["public/images/tomoko-atlas.webp", "public/images/tomoko-avatar.webp"]) {
   if (!existsSync(img) || statSync(img).size < 1000) {
     throw new Error(`Missing Tomoko narrator image asset: ${img}`);
@@ -333,7 +342,7 @@ const manifest = {
   meshoptSupported: true,
   meshoptUsedInAssets: needsMeshopt,
   models: modelManifest,
-  texturesCount: referencedTextures.size + 2,
+  texturesCount: referencedTextures.size + 4,
   audioCount: REQUIRED_TRACKS.length,
   voiceCount,
 };
@@ -341,5 +350,5 @@ writeFileSync("dist/build-manifest.json", JSON.stringify(manifest, null, 2));
 
 console.log(
   `[validate-assets] OK: ${modelFiles.length} GLBs (${totalPrimitives} primitives, draco=${needsDraco}, meshopt=${needsMeshopt}, duplicateDecoderBytes=${duplicateDecoderBytes}), ` +
-    `${referencedTextures.size + 2} textures + ${REQUIRED_CONTRACTS.length} medallions + ${REQUIRED_TRACKS.length} tracks + ${voiceCount} Tomoko voices verified, dist=${(distBytes / 1_000_000).toFixed(2)} MB <= ${(MAX_DIST_BYTES / 1_000_000).toFixed(2)} MB`,
+    `${referencedTextures.size + 4} textures + ${REQUIRED_CONTRACTS.length} medallions + ${REQUIRED_TRACKS.length} tracks + ${voiceCount} Tomoko voices verified, dist=${(distBytes / 1_000_000).toFixed(2)} MB <= ${(MAX_DIST_BYTES / 1_000_000).toFixed(2)} MB`,
 );

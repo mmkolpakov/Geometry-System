@@ -50,9 +50,9 @@ export const CANON_VS_REALITY: readonly CanonRealityEntry[] = [
       "zh-CN": "红岸基地向太阳对流层发射电波，借太阳放大效应向半人马座阿尔法星广播。",
     },
     reality2026: {
-      ru: "Солнце не усиливает радиоволны отражением, зато его гравитационный фокус (550+ а.е.) реально даёт усиление >10¹⁰. Орбиты МКС, JWST, «Вояджеров» и планет рассчитаны по эфемеридам JPL Horizons и NORAD.",
-      en: "The Sun does not amplify radio by reflection, though its 550+ AU solar gravitational lens can amplify signals by >10¹⁰. Planet, ISS, JWST, and Voyager tracks follow live JPL Horizons and NORAD ephemerides.",
-      "zh-CN": "太阳不会通过反射放大电波，但550天文单位外的太阳引力透镜可实现超10¹⁰倍增益。行星与航天器轨迹均基于 JPL Horizons 与 NORAD 实测星历。",
+      ru: "Солнце не усиливает радиоволны отражением, зато его гравитационный фокус (~548 а.е.) реально даёт усиление до 10¹¹. Орбиты МКС, JWST, «Вояджеров» и планет рассчитаны по эфемеридам JPL Horizons и NORAD.",
+      en: "The Sun does not amplify radio by reflection, though its ~548 AU solar gravitational lens can amplify signals up to 10¹¹. Planet, ISS, JWST, and Voyager tracks follow live JPL Horizons and NORAD ephemerides.",
+      "zh-CN": "太阳不会通过反射放大电波，但约 548 天文单位外的太阳引力透镜可实现高达 10¹¹ 倍增益。行星与航天器轨迹均基于 JPL Horizons 与 NORAD 实测星历。",
     },
     demoQuery: "act=red-coast&era=real-2026",
   },
@@ -72,7 +72,7 @@ export const CANON_VS_REALITY: readonly CanonRealityEntry[] = [
     reality2026: {
       ru: "Полностью подтверждено: симплектические интеграторы показывают экспоненциальную расходимость по Ляпунову, а статистику распада описывает теория Стоуна — Ли (2019) и Джината — Переца (2024). Реальная Альфа Центавра иерархична и устойчива; в 2025–2026 гг. JWST/MIRI выявил неподтверждённого кандидата на газовый гигант порядка Сатурна в зоне обитаемости α Cen A (не твёрдая обитаемая планета).",
       en: "Fully verified: symplectic integration reproduces Lyapunov divergence and Stone-Leigh (2019) / Ginat-Perets (2024) decay statistics. Real Alpha Centauri is hierarchical and stable; in 2025–2026 JWST/MIRI reported an unconfirmed Saturn-order gas-giant candidate in the habitable zone of α Cen A (not a rocky habitable world).",
-      "zh-CN": "完全符合实证物理：辛积分重现李雅普诺夫指数发散及 Stone-Leigh (2019) 统计分布；真实半人马座阿尔法星系呈稳定层级结构，2025–2026 年 JWST/MIRI 在 α Cen A 宜居带报告了一颗尚未确认的土星级气态巨行星候选体（非岩质宜居世界）。",
+      "zh-CN": "完全符合实证物理：辛积分重现李雅普诺夫指数发散及 Stone-Leigh (2019) / Ginat-Perets (2024) 统计分布；真实半人马座阿尔法星系呈稳定层级结构，2025–2026 年 JWST/MIRI 在 α Cen A 宜居带报告了一颗尚未确认的土星级气态巨行星候选体（非岩质宜居世界）。",
     },
     demoQuery: "act=three-suns&preset=chaotic",
   },
@@ -110,7 +110,7 @@ export const CANON_VS_REALITY: readonly CanonRealityEntry[] = [
       "zh-CN": "3.5米长的强互作用力镜面水滴毫发无损地贯穿两千艘人类战舰。",
     },
     reality2026: {
-      ru: "Сильное взаимодействие действует на радиусе ~1–2 фм; без гравитации нейтронной звезды сплошная ядерная материя мгновенно распадается. Реальные фазы «ядерной пасты» (гноччи, спагетти, лазанья) и данные NICER (PSR J0437) показаны во вкладке КХД.",
+      ru: "Сильное взаимодействие действует на радиусе ~1–2 фм; без гравитации нейтронной звезды сплошная ядерная материя мгновенно распадается. Реальные фазы «ядерной пасты» (ньокки, спагетти, лазанья) и данные NICER (PSR J0437) показаны во вкладке КХД.",
       en: "The strong force saturates at ~1–2 fm; macroscopic nuclear matter needs neutron-star gravity to avoid instant β-decay and explosion. Real nuclear pasta phases and NICER PSR J0437 bounds are modeled in the QCD view.",
       "zh-CN": "强核力力程仅约1–2飞米，脱离中子星引力束缚无法稳定存在；中子星壳层内真实的核面食相与 NICER (PSR J0437) 观测约束展示于量子色动力学视图。",
     },
@@ -170,9 +170,9 @@ export const CANON_VS_REALITY: readonly CanonRealityEntry[] = [
       "zh-CN": "曲率引擎将星环号加速至光速，并在舰尾留下局部光速永久降低的死线。",
     },
     reality2026: {
-      ru: "Метрики пузыря (Алькубьерре 1994; Бобрик — Мартире 2021; Фукс и др. 2024) допускают досветовые решения без отрицательной энергии, но не меняют константу c (16,7 км/с — третья космическая скорость старта с поверхности Земли √(11,2² + 12,3²), а не скорость убегания от Солнца на 1 а.е. 42,1 км/с). Космологический пресет отражает направление CPL (w0 > −1, wa < 0) по DESI + DES Y6 + CMB — это указание, а не окончательное опровержение ΛCDM.",
-      en: "Subluminal warp metrics (Bobrick-Martire 2021; Fuchs et al. 2024) remove negative-energy needs yet cannot alter c (16.7 km/s is the geocentric third cosmic velocity from Earth's surface, √(11.2² + 12.3²), distinct from the 42.1 km/s solar escape speed at 1 AU). The cosmology preset reflects DESI + DES Y6 + CMB CPL tension (w0 > −1, wa < 0; SN-sample dependent hint, not proof against ΛCDM).",
-      "zh-CN": "亚光速曲速解（Bobrick-Martire 2021；Fuchs 等 2024）可避免负能量，但无法改变光速 c（16.7 km/s 是从地球表面发射的第三宇宙速度 √(11.2² + 12.3²)，区别于 1 AU 处的太阳逃逸速度 42.1 km/s）。宇宙学预设反映 DESI + DES Y6 + CMB 的 CPL 参数张力（w0 > −1, wa < 0），属于动力学暗能量线索而非对 ΛCDM 的最终否决。",
+      ru: "Метрики пузыря (Алькубьерре 1994; Бобрик — Мартире 2021; Фукс и др. 2024) допускают досветовые решения без отрицательной энергии, но не меняют константу c (16,7 км/с — третья космическая скорость старта с поверхности Земли √(11,2² + 12,3²), а не скорость убегания от Солнца на 1 а.е. 42,1 км/с). Космологический пресет использует DESI DR2 + CMB + DESY5 (arXiv:2503.14738; w₀ = −0,752, wₐ = −0,86; 2,8–4,2σ), а независимая связка DES-Y6 (янв. 2026) + DESI (+ CMB) даёт 2,3–3,2σ в том же квадранте (w₀ > −1, wₐ < 0) — это указание, а не окончательное опровержение ΛCDM.",
+      en: "Subluminal warp metrics (Alcubierre 1994; Bobrick-Martire 2021; Fuchs et al. 2024) remove negative-energy needs yet cannot alter c (16.7 km/s is the geocentric third cosmic velocity from Earth's surface, √(11.2² + 12.3²), distinct from the 42.1 km/s solar escape speed at 1 AU). The live cosmology preset uses DESI DR2 + CMB + DESY5 (arXiv:2503.14738; w₀ = −0.752, wₐ = −0.86; 2.8–4.2σ), while independent DES-Y6 (Jan 2026) + DESI (+ CMB) reports 2.3–3.2σ in the same (w₀ > −1, wₐ < 0) quadrant — a SN-sample dependent hint, not proof against ΛCDM.",
+      "zh-CN": "亚光速曲速解（Alcubierre 1994；Bobrick-Martire 2021；Fuchs 等 2024）可避免负能量，但无法改变光速 c（16.7 km/s 是从地球表面发射的第三宇宙速度 √(11.2² + 12.3²)，区别于 1 AU 处的太阳逃逸速度 42.1 km/s）。实时宇宙学预设采用 DESI DR2 + CMB + DESY5（arXiv:2503.14738；w₀ = −0.752, wₐ = −0.86；2.8–4.2σ），而独立的 DES-Y6（2026 年 1 月）+ DESI（+ CMB）在同一象限（w₀ > −1, wₐ < 0）给出 2.3–3.2σ 线索，属于动力学暗能量提示而非对 ΛCDM 的最终否决。",
     },
     demoQuery: "act=geometry-cosmos&warp=1",
   },

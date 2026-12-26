@@ -273,6 +273,10 @@ export class DimensionsScene implements ISceneController {
       this.droplet4DHull.scale.setScalar(Math.min(0.75 + sliceR * 0.28, sliceR * 0.62));
       this.droplet4DHull.rotation.y = this.vaultPhase * 0.35;
       this.droplet4DHull.rotation.x = 0.25 + state.sliceW * 0.6;
+      const dropMat = this.droplet4DHull.material as THREE.ShaderMaterial;
+      if (dropMat.uniforms?.uHasMilkyWayMap) {
+        dropMat.uniforms.uHasMilkyWayMap.value = ctx.assets.milkyWayTex.image ? 1 : 0;
+      }
     }
     this.vaultCore.rotation.y = this.vaultPhase * 0.7;
     this.vaultCore.rotation.x = this.vaultPhase * 0.45;
@@ -371,6 +375,15 @@ export class DimensionsScene implements ISceneController {
       p.mesh.rotation.y += orbitDt * p.spinRate * (1 - collapse);
       p.mat.uniforms.uCollapse.value = collapse;
       p.mat.uniforms.uSunWorldPos.value.copy(this.tmpB);
+      if (p.fresco && p.frescoMat) {
+        p.fresco.visible = collapse > 0.06;
+        if (p.fresco.visible) {
+          p.fresco.position.set(x, 0.012, z);
+          const bloomR = p.frescoBaseRadius * (0.35 + collapse * 0.95);
+          p.fresco.scale.setScalar(bloomR);
+          p.frescoMat.uniforms.uCollapse.value = collapse;
+        }
+      }
       if (p.atmoShell && p.atmoMat) {
         const atmoSpread = 1 + collapse * 0.72;
         p.atmoShell.scale.set(

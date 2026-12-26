@@ -1,6 +1,9 @@
 import * as THREE from "three";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { CANON_MANIFEST } from "./canonManifest";
+import { BUILTIN_CLASSROOM_MISSIONS, evaluateMissionStep } from "./classroomMissions";
+import { UI_STRINGS } from "./uiStrings";
+import { parseObservatoryQuery } from "../state/observatoryStore";
 import {
   ALPHA_CEN_AB_PRESET,
   SOLAR_SYSTEM_PRESET,
@@ -147,9 +150,53 @@ describe("hero copy contracts", () => {
     }
     expect(
       `${CANON_MANIFEST["geometry-cosmos"].heroPrefix.en}${CANON_MANIFEST["geometry-cosmos"].heroHighlight.en}${CANON_MANIFEST["geometry-cosmos"].heroSuffix.en}`,
-    ).toBe("On curved space, triangle angles exceed 180°.");
+    ).toBe(
+      "On positively curved space (K > 0), triangle angles exceed 180° (and fall below 180° for K < 0).",
+    );
     expect(
       `${CANON_MANIFEST["geometry-cosmos"].heroPrefix["zh-CN"]}${CANON_MANIFEST["geometry-cosmos"].heroHighlight["zh-CN"]}${CANON_MANIFEST["geometry-cosmos"].heroSuffix["zh-CN"]}`,
-    ).toBe("在弯曲度规中，三角形内角和超过 180°。");
+    ).toBe("在正曲率空间（K > 0）中，三角形内角和超过 180°（负曲率 K < 0 时小于 180°）。");
+    expect(CANON_MANIFEST["redemption-time"].book).toBe(4);
+    expect(UI_STRINGS.ru.epistemic["book4-bridge"]).not.toMatch(/канон/i);
+    expect(UI_STRINGS.en.pastaDensityL1Label.toLowerCase()).toContain("density");
+    expect(UI_STRINGS["zh-CN"].pastaDensityL1Label).toContain("密度");
+  });
+
+  it("ensures zero classroom mission steps are auto-satisfied by default state or launch query", () => {
+    const defaultState = useObservatoryStore.getState();
+    for (const mission of BUILTIN_CLASSROOM_MISSIONS) {
+      for (const step of mission.steps) {
+        expect(
+          evaluateMissionStep(step, defaultState),
+          `${mission.id}/${step.id} must not be pre-satisfied by default store state`,
+        ).toBe(false);
+
+        const launchedState = {
+          ...defaultState,
+          ...parseObservatoryQuery(`?${step.query}`),
+        };
+        expect(
+          evaluateMissionStep(step, launchedState),
+          `${mission.id}/${step.id} must not be auto-satisfied by its launch query "${step.query}"`,
+        ).toBe(false);
+
+        // Verify the step predicate is genuinely satisfiable with a valid target value.
+        const key = step.checkKey!;
+        const solvedValue =
+          step.checkEquals !== undefined
+            ? step.checkEquals
+            : step.checkMin !== undefined
+              ? step.checkMin
+              : step.checkMax!;
+        const solvedState = {
+          ...launchedState,
+          [key]: solvedValue,
+        };
+        expect(
+          evaluateMissionStep(step, solvedState),
+          `${mission.id}/${step.id} must become satisfied when ${key} reaches ${String(solvedValue)}`,
+        ).toBe(true);
+      }
+    }
   });
 });

@@ -36,13 +36,14 @@ export function syncDarkForestConsequence(
       act: "dark-forest",
       phaseKey,
       severity: "calm",
+      immediate: true,
       headline: {
         ru: `Дистанция света с 1936 г. · ${rLy.toFixed(1)} св. лет`,
         en: `Light-travel distance since 1936 · ${rLy.toFixed(1)} ly`,
         "zh-CN": `1936 年起光行距离 · ${rLy.toFixed(1)} 光年`,
       },
       subline: {
-        ru: "Фронт ещё внутри ближайших 4,25 св. лет до Проксимы Центавра",
+        ru: "Фронт ещё внутри ближайших 4,2465 св. лет до Проксимы Центавра",
         en: "Wavefront has not yet reached Proxima Centauri (4.2465 ly)",
         "zh-CN": "波前尚未抵达 4.2465 光年外的比邻星",
       },
@@ -52,6 +53,7 @@ export function syncDarkForestConsequence(
       act: "dark-forest",
       phaseKey,
       severity: "calm",
+      immediate: true,
       headline: {
         ru: `Пройден рубеж Проксимы · ${Math.round(rLy)} св. лет`,
         en: `Past Proxima light-travel shell · ${Math.round(rLy)} ly`,
@@ -68,6 +70,7 @@ export function syncDarkForestConsequence(
       act: "dark-forest",
       phaseKey,
       severity: "escalating",
+      immediate: true,
       headline: {
         ru: `Рубеж 50 св. лет · ${exoTxt} экзопланет в каталоге`,
         en: `50 ly benchmark · ${exoTxt} cataloged exoplanets`,
@@ -84,6 +87,7 @@ export function syncDarkForestConsequence(
       act: "dark-forest",
       phaseKey,
       severity: "escalating",
+      immediate: true,
       headline: {
         ru: `Радиосфера ~${Math.round(rLy)} св. лет · ${starsTxt} звёзд`,
         en: `Light-travel shell ~${Math.round(rLy)} ly · ${starsTxt} stars`,
@@ -102,6 +106,7 @@ export function syncDarkForestConsequence(
       act: "dark-forest",
       phaseKey,
       severity: "memorial",
+      immediate: true,
       ...(shouldFireCue ? { audioCue: "radio" as const } : {}),
       headline: {
         ru: "Окно обратного света 187J3X1 · год ≥ 2114",

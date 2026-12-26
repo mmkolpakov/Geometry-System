@@ -49,10 +49,13 @@ export const MILKY_WAY_FRAGMENT = /* glsl */ `
         texture2D(uMilkyWayMap, vec2(uB, v)).rgb,
         wB
       );
-      // Soft smoothstep noise-floor roll-off prevents WebP dark-block artifacts while revealing Gaia Milky Way dust clouds
+      // Smooth astronomical noise-floor roll-off with neutral black subtraction (prevents WebP dark-block clumps & brownish cast)
       float skyLum = dot(skyTex, vec3(0.2126, 0.7152, 0.0722));
-      float dustGate = smoothstep(0.005, 0.068, skyLum);
-      vec3 skyClean = max(skyTex - vec3(0.004, 0.005, 0.009), vec3(0.0)) * dustGate;
+      float dustGate = smoothstep(0.004, 0.12, skyLum);
+      vec3 skyClean = max(skyTex - vec3(0.005), vec3(0.0)) * dustGate;
+      float cleanLum = dot(skyClean, vec3(0.2126, 0.7152, 0.0722));
+      // Keep faint outer Milky Way dust silvery-subtle while preserving true warm Galactic Center starlight
+      skyClean = mix(vec3(cleanLum), skyClean, mix(0.42, 0.82, smoothstep(0.015, 0.18, cleanLum)));
       if (beta > 0.001) {
         vec3 dTint = doppler >= 1.0
           ? mix(vec3(1.0), vec3(0.72, 0.88, 1.38), clamp((doppler - 1.0) * 0.55, 0.0, 0.78))
@@ -60,7 +63,7 @@ export const MILKY_WAY_FRAGMENT = /* glsl */ `
         skyClean *= dTint * clamp(pow(doppler, 0.75), 0.35, 1.85);
       }
       vec3 deepBase = vec3(0.0014, 0.0024, 0.0052);
-      vec3 col = deepBase + skyClean * 1.62 * vec3(0.88, 0.96, 1.28);
+      vec3 col = deepBase + skyClean * 1.08 * vec3(0.86, 0.94, 1.18);
       gl_FragColor = vec4(col, 1.0);
       return;
     }
@@ -74,18 +77,18 @@ export const MILKY_WAY_FRAGMENT = /* glsl */ `
     if (band > 0.004) {
       float core = pow(max(0.0, dot(d, normalize(vec3(-0.62, -0.22, -0.75)))), 4.0) * band;
       float warp = fbm(d * 4.5);
-      float dustRift = smoothstep(0.42, 0.72, fbm(d * 11.0 + warp * 0.65)) * exp(-lat * lat * 82.0);
+      float dustRift = smoothstep(0.46, 0.76, fbm(d * 11.0 + warp * 0.65)) * exp(-lat * lat * 82.0);
       float starCloud = fbm(d * 24.0) * band;
       float cloud = fbm(d * 3.2 + 4.1);
       float bulgeScatter = exp(-lat * lat * 48.0) * core;
 
-      vec3 sapphireArm = vec3(0.052, 0.064, 0.092);
-      vec3 bulgeGold = vec3(0.18, 0.115, 0.056);
-      vec3 bulgeRose = vec3(0.11, 0.055, 0.072);
+      vec3 sapphireArm = vec3(0.044, 0.056, 0.084);
+      vec3 bulgeGold = vec3(0.085, 0.068, 0.048);
+      vec3 bulgeRose = vec3(0.062, 0.048, 0.064);
 
-      col += sapphireArm * band * (0.42 + 0.68 * cloud + 0.35 * starCloud);
-      col += mix(bulgeGold, bulgeRose, 0.32) * (core * 0.75 + bulgeScatter * 0.55);
-      col *= 1.0 - dustRift * 0.68;
+      col += sapphireArm * band * (0.42 + 0.50 * cloud + 0.28 * starCloud);
+      col += mix(bulgeGold, bulgeRose, 0.35) * (core * 0.52 + bulgeScatter * 0.38);
+      col *= 1.0 - dustRift * 0.38;
       if (beta > 0.001) {
         vec3 dTint = doppler >= 1.0
           ? mix(vec3(1.0), vec3(0.72, 0.88, 1.38), clamp((doppler - 1.0) * 0.55, 0.0, 0.78))
@@ -95,6 +98,55 @@ export const MILKY_WAY_FRAGMENT = /* glsl */ `
     }
 
     gl_FragColor = vec4(col, 1.0);
+  }
+`;
+
+/** Magnitude-tinted planetary / companion star-beacon PSF points when distant bodies shrink sub-pixel. */
+export const PLANET_BEACON_VERTEX = /* glsl */ `
+  attribute vec3 aColor;
+  attribute float aSize;
+  attribute float aAlpha;
+  attribute float aDepthBias;
+  uniform float uPixelRatio;
+  varying vec3 vColor;
+  varying float vAlpha;
+  varying float vSpike;
+
+  void main() {
+    vColor = aColor;
+    vAlpha = aAlpha;
+    vec4 mvPos = modelViewMatrix * vec4(position, 1.0);
+    // Shift slightly toward camera to clear the body's own sub-pixel sphere while staying occluded by foreground planets
+    mvPos.z += aDepthBias;
+    float px = max(1.0, uPixelRatio);
+    float ptSize = clamp(aSize * px, 1.5 * px, 18.0 * px);
+    vSpike = smoothstep(5.5 * px, 11.5 * px, ptSize);
+    gl_PointSize = aAlpha > 0.005 ? ptSize : 0.0;
+    gl_Position = projectionMatrix * mvPos;
+  }
+`;
+
+export const PLANET_BEACON_FRAGMENT = /* glsl */ `
+  varying vec3 vColor;
+  varying float vAlpha;
+  varying float vSpike;
+
+  void main() {
+    if (vAlpha < 0.005) discard;
+    vec2 p = gl_PointCoord * 2.0 - 1.0;
+    float r2 = dot(p, p);
+    if (r2 > 1.0) discard;
+    float r = sqrt(r2);
+    float core = exp(-26.0 * r2);
+    float moffat = pow(1.0 + 7.5 * r2, -2.35);
+    float edgeTaper = 1.0 - smoothstep(0.58, 1.0, r);
+    // Subtle 4-point cross diffraction glint for very bright worlds (Venus, Jupiter, Alpha Cen B)
+    float glint = (exp(-abs(p.y) * 16.0) * exp(-abs(p.x) * 3.4) + exp(-abs(p.x) * 16.0) * exp(-abs(p.y) * 3.4)) * 0.22 * vSpike;
+    float intensity = (0.72 * moffat + 0.34 * core + glint) * edgeTaper;
+    vec3 col = mix(vColor, vec3(1.0), core * 0.56) * intensity * 1.32;
+    float alpha = clamp(intensity * vAlpha, 0.0, 1.0);
+    if (alpha < 0.004) discard;
+    gl_FragColor = vec4(col, alpha);
   }
 `;
 

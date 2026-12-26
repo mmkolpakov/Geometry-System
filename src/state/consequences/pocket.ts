@@ -28,6 +28,7 @@ export function syncPocketConsequence(
       act: "pocket-universe",
       phaseKey,
       severity: "calm",
+      immediate: true,
       headline: {
         ru: `Ωeff = ${om} ≥ 1 · замкнутое возрождение сохранено`,
         en: `Ωeff = ${om} ≥ 1 · closed cosmic rebirth preserved`,
@@ -44,6 +45,7 @@ export function syncPocketConsequence(
       act: "pocket-universe",
       phaseKey,
       severity: "memorial",
+      immediate: true,
       headline: {
         ru: `Ωeff = ${om} < 1 · порог сжатия утрачен`,
         en: `Ωeff = ${om} < 1 · closure threshold crossed`,

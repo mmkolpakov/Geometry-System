@@ -155,7 +155,7 @@ describe("Q1 Peer-Review Scientific Conservation & Accuracy Benchmarks (v29.0.0)
         kind: "star",
         mass: 1,
         luminosity: 1000,
-        tempK: 5778,
+        tempK: ASTRO.SOLAR_TEFF_K,
         visualRadius: 0.2,
         pos: [0.35, 0, 0],
         vel: [0, 0, 0],
@@ -248,7 +248,10 @@ describe("Q1 Peer-Review Scientific Conservation & Accuracy Benchmarks (v29.0.0)
     const u = icrsRaDecToUnitDir(DESI_1917_MILESTONE.raDeg, DESI_1917_MILESTONE.decDeg);
     expect(Math.hypot(u[0], u[1], u[2])).toBeCloseTo(1.0, 12);
     expect(DESI_1917_MILESTONE.distanceLy).toBe(14_000);
-    expect(DESI_1917_MILESTONE.feH).toBeLessThan(-5.5);
+    expect(DESI_1917_MILESTONE.feH).toBe(-5.6);
+    expect(DESI_1917_MILESTONE.feHUpperLimit).toBe(-5.6);
+    expect(DESI_1917_MILESTONE.cOverFe).toBeGreaterThanOrEqual(5.0);
+    expect(DESI_1917_MILESTONE.url).toContain("2612.29532");
     expect(DESI_1917_MILESTONE.dateIso).toBe("2026-12-18");
     expect(DESI_1917_MILESTONE.reference).toContain("Aguado");
   });

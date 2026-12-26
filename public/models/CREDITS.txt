@@ -20,5 +20,6 @@ Ephemeris Original CAD / Procedural Hard-Surface Assets (Blender 4.5 + Cycles AO
 - space_elevator_terminal.glb: Orbital counterweight anchor station
 - tiangong_css.glb: Tiangong (CSS) T-configuration modular orbital station
 - curvature_halo.glb: Halo curvature-drive warp vessel
+- halo_city_ring.glb: Book III Halo City rotating toroidal space metropolis & zero-G shipyard (Jupiter L2)
 - gw_relay_antenna.glb: Act 04 Swordholder superconducting quadrupole GW-antenna array
 - pluto_vault_memorial.glb: Act 01 Pluto Earth Civilization Museum / Memorial Vault

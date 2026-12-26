@@ -90,6 +90,7 @@ export function parseObservatoryQuery(search: string): Partial<ObservatoryState>
       "earth";
   }
   if (q.get("phys") === "1") out.solarPhysicalScale = true;
+  else if (q.get("phys") === "0") out.solarPhysicalScale = false;
 
   const preset = q.get("preset");
   if (isOneOf(preset, TRIPLE_PRESET_IDS)) out.triplePreset = preset;
@@ -207,6 +208,10 @@ export function parseObservatoryQuery(search: string): Partial<ObservatoryState>
   if (year !== null) out.radioYear = Math.round(year);
   const mode = q.get("mode");
   if (mode === "strike" || mode === "dilation") out.photoidMode = mode;
+  const nines = parseFiniteParam(q, "nines", 1, 16);
+  if (nines !== null) out.photoidSpeedNines = Math.round(nines);
+  const rs = parseFiniteParam(q, "rs", 0, 0.98);
+  if (rs !== null) out.dilationRsRatio = rs;
   const droplet = q.get("droplet");
   if (droplet === "exterior" || droplet === "pasta") out.dropletView = droplet;
   const flatten = parseFiniteParam(q, "flatten", 0, 1);

@@ -124,11 +124,13 @@ export const SURFACE_SKY_FRAGMENT = /* glsl */ `
       if (discMask > 0.001) {
         float rNorm = clamp(theta / angR, 0.0, 1.0);
         float mu = sqrt(max(0.0, 1.0 - rNorm * rNorm));
-        float limb = 1.0 - 0.36 * (1.0 - mu) - 0.18 * (1.0 - mu) * (1.0 - mu);
+        // Physical Eddington solar limb-darkening + warm amber chromospheric edge blending seamlessly into Mie corona
+        float limb = 0.56 + 0.44 * safePow(mu, 0.58);
         // Spectral extinction is strongest along the lowest, dustiest sightline.
         vec3 dustFilter = exp(-vec3(0.0, 0.24, 0.57) * float(i) * dustLoad);
-        vec3 discTint = mix(uStarColors[i], transmittedSun, 0.42) * dustFilter;
-        vec3 discCol = discTint * (3.2 + 2.2 * mu * mu) * limb;
+        vec3 discTint = mix(uStarColors[i], transmittedSun, 0.44) * dustFilter;
+        vec3 limbGrad = mix(discTint * vec3(1.22, 0.62, 0.24), discTint * vec3(1.05, 1.01, 0.96), smoothstep(0.0, 0.82, mu));
+        vec3 discCol = max(sky * 0.96, limbGrad * (1.42 + 2.35 * mu * mu) * limb);
         sky = mix(sky, discCol, discMask * aboveHor);
       }
       // Two-lobe forward-scattering desert-dust Mie aureole: tight solar crown + broad backlit golden haze behind the Pyramid
