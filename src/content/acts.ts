@@ -22,9 +22,9 @@ const CORE_ACTS: Record<
     storyMotif: {
       cosmos: ACT_META_BY_ID["red-coast"].cosmosMotif,
       book1: {
-        ru: "База «Красный берег» (1971): Е Вэньцзе усиливает сигнал через Солнце — и через 8 лет (1979) приходит предупреждение от Альфы Центавра.",
-        en: "Red Coast Base (1971): Ye Wenjie amplifies a message through the Sun — and 8 years later (1979) the warning returns from Alpha Centauri.",
-        "zh-CN": "红岸基地（1971年）：叶文洁利用太阳放大信号——8年后（1979年）来自半人马座α的警告抵达地球。",
+        ru: "База «Красный берег» (1971): Е Вэньцзе усиливает сигнал через Солнце — и через 8 лет (1979; 8,49 года до реальной Проксимы) приходит предупреждение от Альфы Центавра.",
+        en: "Red Coast Base (1971): Ye Wenjie amplifies a message through the Sun — and 8 years later (1979; 8.49 yr round-trip to real Proxima) the warning returns from Alpha Centauri.",
+        "zh-CN": "红岸基地（1971年）：叶文洁利用太阳放大信号——8年后（1979年；按真实比邻星距离往返为8.49年）来自半人马座α的警告抵达地球。",
       },
       trilogy: {
         ru: "Первый сигнал с Земли запускает события на четыре столетия вперёд, хотя даже свету нужны часы, чтобы выйти за пределы Солнечной системы.",
@@ -49,16 +49,16 @@ const CORE_ACTS: Record<
         "zh-CN": "光是宇宙中最快的信使（每秒30万公里）。但宇宙空旷得惊人：光从地球到太阳需8分20秒，到海王星需4小时，而到太阳之外最近的恒星则超过4年。",
       },
       tryAction: {
-        ru: "Нажмите «Импульс света (v = c)» или переключите «Масштаб 1:1», чтобы проследить, как свет догоняет планеты и «Вояджер-1».",
-        en: "Click 'Light Pulse (v = c)' or toggle 1:1 scale to watch an expanding light wave cross the planets and Voyager 1.",
-        "zh-CN": "点击“光速脉冲 (v = c)”或切换“1:1 真实尺度”，观察光球如何依次掠过行星与旅行者1号。",
+        ru: "Нажмите «Импульс света (v = c)» и выберите ракурс «Вся система», чтобы проследить, как свет догоняет планеты и «Вояджер-1».",
+        en: "Click 'Light Pulse (v = c)' and choose the 'Full' frame to watch an expanding light wave cross the planets and Voyager 1.",
+        "zh-CN": "点击“光速脉冲 (v = c)”并切换“全太阳系”视角，观察光球如何依次掠过行星与旅行者1号。",
       },
     },
     l2: {
       copy: {
-        ru: "Гелиоцентрические орбиты планет, карликовой планеты Церера, Плутона и главных спутников (МАС дек. 2026: Сатурн — 285, Юпитер — 101, Уран — 29, Нептун — 16) соответствуют эфемеридам (VSOP87 / DE440). «Вояджер-1» (18 ноября 2026 преодолел **1 световой день от Земли** — порог 173,14 а.е. по геоцентрической дистанции при гелиоцентрической ~172,5 а.е.), «Вояджер-2», New Horizons и Europa Clipper (пролёт Земли 3 декабря 2026) отслеживаются по векторам JPL Horizons от 14 декабря 2026 г. Поток падает как $1/(4\\pi r^2)$.",
-        en: "Heliocentric orbits for planets, dwarf planet Ceres, Pluto, and major moons (IAU Dec 2026 confirmed totals: Saturn 285, Jupiter 101, Uranus 29, Neptune 16) follow modern ephemerides. Voyager 1 (passed **1 light-day from Earth** — 173.14 AU geocentric threshold — on Nov 18, 2026, while ~172.5 AU heliocentric), Voyager 2, New Horizons, and Europa Clipper (Dec 3, 2026 Earth gravity-assist flyby) propagate live from Dec 14, 2026 JPL Horizons vectors; free-space flux decays as $1/(4\\pi r^2)$.",
-        "zh-CN": "行星、矮行星谷神星、冥王星与主卫星群（IAU 2026年12月确认卫星总数：土星285、木星101、天王星29、海王星16）遵循精密历表；旅行者1号（2026年11月18日地心距突破**1光日**阈值 173.14 AU，日心距仍约 172.5 AU）、旅行者2号、新视野号与木卫二快船号（12月3日掠地引力弹弓）均从2026年12月14日 JPL Horizons 历元矢量实时外推。自由空间通量按 $1/(4\\pi r^2)$ 衰减。",
+        ru: "Гелиоцентрические орбиты планет, карликовой планеты Церера, Плутона и главных спутников (МАС дек. 2026: Сатурн — 285, Юпитер — 101, Уран — 29, Нептун — 16) соответствуют эфемеридам (VSOP87 / DE440). «Вояджер-1» (18 ноября 2026 преодолел **1 световой день от Земли** — порог 173,14 а.е. по геоцентрической дистанции; 172,64 а.е. гелиоцентрически на 14 дек. 2026), «Вояджер-2», New Horizons и Europa Clipper (пролёт Земли 3 декабря 2026) отслеживаются по векторам JPL Horizons от 14 декабря 2026 г. Поток падает как $1/(4\\pi r^2)$.",
+        en: "Heliocentric orbits for planets, dwarf planet Ceres, Pluto, and major moons (IAU Dec 2026 confirmed totals: Saturn 285, Jupiter 101, Uranus 29, Neptune 16) follow modern ephemerides. Voyager 1 (passed **1 light-day from Earth** — 173.14 AU geocentric threshold — on Nov 18, 2026; 172.64 AU heliocentric on Dec 14, 2026), Voyager 2, New Horizons, and Europa Clipper (Dec 3, 2026 Earth gravity-assist flyby) propagate live from Dec 14, 2026 JPL Horizons vectors; free-space flux decays as $1/(4\\pi r^2)$.",
+        "zh-CN": "行星、矮行星谷神星、冥王星与主卫星群（IAU 2026年12月确认卫星总数：土星285、木星101、天王星29、海王星16）遵循精密历表；旅行者1号（2026年11月18日地心距突破**1光日**阈值 173.14 AU，2026年12月14日日心距 172.64 AU）、旅行者2号、新视野号与木卫二快船号（12月3日掠地引力弹弓）均从2026年12月14日 JPL Horizons 历元矢量实时外推。自由空间通量按 $1/(4\\pi r^2)$ 衰减。",
       },
       equations: [
         String.raw`t_{\text{light}} = \frac{r}{c}, \qquad 1\,\text{AU}/c \approx 499.0\,\text{s} \approx 8.32\,\text{min}`,
@@ -141,7 +141,7 @@ const CORE_ACTS: Record<
       copy: {
         ru: "Даже Солнечная система обладает конечным временем Ляпунова $\\tau_L \\approx 5\\text{ млн лет}$ (Laskar & Gastineau 2009), однако резкая иерархия масс надёжно удерживает планеты на миллиарды лет.\n\nВ неиерархической задаче трёх тел **Li & Liao (2025–2026, arXiv:2508.08568)** открыли **10 059 новых 3D периодических орбит**, включая 21 хореографию и 273 пространственные орбиты «пиано-трио» (пресет в пульте). Наблюдения **JWST/MIRI** (`arXiv:2508.03814`) у **Alpha Cen A** выявили кандидата в планеты **C1/S1**, а **Stone & Leigh (2019)** и **Ginat & Perets (2024)** описали хаотический распад статистически ($f(e) = 2e$).",
         en: "**2025–2026 Frontier:** (1) Even our Solar System has Lyapunov time $\\tau_L \\approx 5\\text{ Myr}$ (Laskar & Gastineau 2009), stabilized by mass hierarchy. (2) **Li & Liao (2025/2026, arXiv:2508.08568)** uncovered **10,059 new 3D periodic orbits**, including 21 choreographies and 273 spatial 'piano-trio' orbits (live preset included). (3) JWST/MIRI (`arXiv:2508.03814`) imaged temperate giant candidate **C1/S1** at **Alpha Cen A**, while **Stone & Leigh (2019)** and **Ginat & Perets (2024)** formulated ergodic decay statistics $f(e)=2e$.",
-        "zh-CN": "**2025–2026前沿：** ① 太阳系李雅普诺夫时标约 $\\tau_L \\approx 500\\text{万年}$，依靠质量层级稳住数十亿年；② **Li & Liao（2025/2026，arXiv:2508.08568）** 发现 **10,059 条全新三维周期轨道**（含21条编舞轨与273条“钢琴三重奏”轨道，已在左侧预设中实装）；③ JWST/MIRI（`arXiv:2508.03814`）在半人马座α星A宜居带发现巨行星候选体 **C1/S1**，而 **Stone & Leigh（2019）** 与 **Ginat & Perets（2024）** 给出了混沌三体衰变的遍历统计分布 $f(e) = 2e$。",
+        "zh-CN": "**2025–2026前沿：** ① 太阳系李雅普诺夫时标约 $\\tau_L \\approx 500\\text{万年}$，依靠质量层级稳住数十亿年；② **Li & Liao（2025/2026，arXiv:2508.08568）** 发现 **10,059 条全新三维周期轨道**（含21条编舞轨与273条“钢琴三重奏”轨道，已在控制台预设中实装）；③ JWST/MIRI（`arXiv:2508.03814`）在半人马座α星A宜居带发现巨行星候选体 **C1/S1**，而 **Stone & Leigh（2019）** 与 **Ginat & Perets（2024）** 给出了混沌三体衰变的遍历统计分布 $f(e) = 2e$。",
       },
       equations: [
         String.raw`H(\mathbf{q},\mathbf{p}) = \sum_i \frac{|\mathbf{p}_i|^2}{2m_i} - \sum_{i<j} \frac{G m_i m_j}{|\mathbf{q}_i - \mathbf{q}_j|}`,

@@ -5,7 +5,13 @@ import { getActCameraPreset, SCENE_PROFILES_V1 } from "../data/sceneProfiles";
 import { SOLAR_SYSTEM_PRESET } from "../data/starSystems";
 import { systemSnapshot } from "../domain/systems";
 import { solarScalePoint } from "./scenes/solar/solarConfig";
-import { getSolarPortraitFraming } from "./scenes/SolarSystemScene";
+import {
+  computePortraitCompensatedDistance,
+  getSolarPortraitFraming,
+  getSolarTargetHalfSpan,
+  SolarSystemScene,
+} from "./scenes/SolarSystemScene";
+import { computeCloseupBlend } from "../domain/opticalScale";
 import { applyDrawerViewOffset, computeDrawerViewOffsetX } from "./ObservatoryEngine";
 import { computeDrawerLabelExclusion } from "../ui/labelOverlay";
 import { formatSolarEraHeader } from "../ui/acts/RedCoastControls";
@@ -19,7 +25,6 @@ import type { EngineAssetRegistry } from "./assetRegistry";
 import { ObservatoryCameraRig } from "./cameraRig";
 import { SolarSatellitesController } from "./scenes/solar/SolarSatellitesController";
 import type { TargetEntry } from "./scenes/solar/solarConfig";
-import { SolarSystemScene } from "./scenes/SolarSystemScene";
 import type { EngineContext, ISceneController } from "./types";
 
 describe("cinematography and framing", () => {
@@ -322,6 +327,38 @@ describe("v36.28 Mobile Dual-Body Earth-Moon Framing & Deep-Space Gaia Cinema Sk
     expect(dx * rightX + dz * rightZ).toBeCloseTo(0.085 * (earthR / 0.125), 4);
     expect(captured!.target.y).toBeLessThan(-0.05);
     expect(earthHalfWidthPx).toBeLessThan(155);
+    // P2 #13: keep mobile hero pullback comfortably inside computeCloseupBlend's 14R edge
+    const camWorld = captured!.target.clone().add(captured!.offset);
+    const camToEarth = camWorld.distanceTo(earthPos);
+    expect(camToEarth / earthR).toBeLessThan(13.5);
+    expect(computeCloseupBlend(camToEarth, earthR, false, false)).toBe(1);
+  });
+
+  it("compensates horizontal FOV across all Act 01 fly-tos & presets at 390x844 while keeping 1440x900 unchanged", () => {
+    const fovDeg = 38;
+    const tanHalfVFov = Math.tan(THREE.MathUtils.degToRad(fovDeg * 0.5));
+    const portraitTanHalfHFov = tanHalfVFov * (390 / 844);
+    const cases = [
+      { id: "earth", baseDist: 0.2856, minHalfSpan: 0.068 },
+      { id: "jupiter", baseDist: 0.77175, minHalfSpan: 0.245 },
+      { id: "saturn", baseDist: 0.9225, minHalfSpan: 0.205 * 2.55 },
+      { id: "space-elevator", baseDist: 0.34 * 1.2, minHalfSpan: 0.145 },
+      { id: "bunker-jupiter", baseDist: 0.44, minHalfSpan: 0.134 },
+      { id: "earth", baseDist: 0.42, minHalfSpan: 0.068 }, // earth frame preset
+    ];
+
+    for (const c of cases) {
+      const span = getSolarTargetHalfSpan(c.id, false);
+      expect(span, `${c.id} half-span`).toBeGreaterThanOrEqual(c.minHalfSpan);
+
+      const desktopDist = computePortraitCompensatedDistance(c.baseDist, span, 1440, 900, fovDeg);
+      expect(desktopDist, `${c.id} desktop unchanged`).toBeCloseTo(c.baseDist, 6);
+
+      const portraitDist = computePortraitCompensatedDistance(c.baseDist, span, 390, 844, fovDeg);
+      const visibleHalfWidth = portraitDist * portraitTanHalfHFov;
+      // Target fits strictly inside 80% of horizontal viewport width (zero clipping on either side)
+      expect(visibleHalfWidth, `${c.id} portrait visible half-width`).toBeGreaterThan(span * 1.25);
+    }
   });
 });
 

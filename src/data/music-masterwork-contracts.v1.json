@@ -22,9 +22,90 @@
     "minContraryObliqueRatio": 0.35,
     "minGuideChromaCorr": 0.65
   },
+  "antiBeeperGate": {
+    "version": "music-gate-1",
+    "audiobox": {
+      "minPC": 4.95,
+      "minCE_acoustic": 7.1,
+      "minCE_other": 6.95,
+      "minPQ_sanity": 7.3
+    },
+    "audioset": {
+      "windowStartS": 30,
+      "windowDurationS": 60,
+      "topK": 30,
+      "vetoLabels": [
+        "Electronic organ",
+        "Hammond organ",
+        "Chiptune",
+        "Music box",
+        "Video game music"
+      ],
+      "maxVetoSum": 0.06,
+      "maxSingleVeto": 0.04,
+      "minClassEvidence": 0.04,
+      "positiveLabelsByClass": {
+        "acoustic": [
+          "Cello",
+          "Bowed string instrument",
+          "Violin, fiddle",
+          "Double bass",
+          "Orchestra",
+          "Piano",
+          "Organ",
+          "Pipe organ",
+          "Harp",
+          "Brass instrument",
+          "French horn",
+          "Acoustic guitar",
+          "Erhu"
+        ],
+        "band": [
+          "Guitar",
+          "Electric guitar",
+          "Steel guitar, slide guitar",
+          "Acoustic guitar",
+          "Plucked string instrument",
+          "Bass guitar",
+          "Drum kit",
+          "Drum",
+          "Rock music"
+        ],
+        "synth-cinema": [
+          "Synthesizer",
+          "Organ",
+          "Piano",
+          "Orchestra",
+          "Cello",
+          "Bowed string instrument",
+          "Ambient music",
+          "Soundtrack music",
+          "New-age music",
+          "Brass instrument"
+        ]
+      }
+    },
+    "physical": {
+      "bandHz": [1000.0, 6000.0],
+      "frameSeconds": 1.0,
+      "activeFrameMinDbfs": -42.0,
+      "isoPeakDb": 20.0,
+      "isoSfmMax": 0.035,
+      "isoSustainCvMax": 0.24,
+      "pureTonePeakDb": 28.0,
+      "pureToneSfmMax": 0.012,
+      "maxBeeperFramePct": 18.0,
+      "minSfm1to6k": 0.008,
+      "maxSharpnessP90Acoustic": 1.45,
+      "maxSharpnessP90Other": 1.65,
+      "minLrCorr": 0.25,
+      "maxSideMidDb": -2.0
+    }
+  },
   "tracks": {
     "interstellar": {
       "id": "interstellar",
+      "trackClass": "acoustic",
       "filename": "interstellar.ogg",
       "family": "Zimmer Pipe Organ & Cosmic Time-Dilation",
       "primarySources": [
@@ -90,6 +171,7 @@
     },
     "solaris-80s": {
       "id": "solaris-80s",
+      "trackClass": "synth-cinema",
       "filename": "solaris-80s.ogg",
       "family": "Artemyev + Bach BWV 639 + Rybnikov Soviet Cosmic Baroque",
       "primarySources": [
@@ -156,6 +238,7 @@
     },
     "kino-pulse": {
       "id": "kino-pulse",
+      "trackClass": "band",
       "filename": "kino-pulse.ogg",
       "family": "Viktor Tsoi / Kino 1988-1989 Leningrad Post-Punk",
       "primarySources": [
@@ -221,6 +304,7 @@
     },
     "arrival-eternity": {
       "id": "arrival-eternity",
+      "trackClass": "acoustic",
       "filename": "arrival-eternity.ogg",
       "family": "Johannsson + Richter Zero-Percussion Circular Lament Chaconne",
       "primarySources": [
@@ -286,6 +370,7 @@
     },
     "vangelis-cosmos": {
       "id": "vangelis-cosmos",
+      "trackClass": "synth-cinema",
       "filename": "vangelis-cosmos.ogg",
       "family": "Vangelis CS-80 Cosmic Rubato Elegy",
       "primarySources": [
@@ -351,6 +436,7 @@
     },
     "glass-minimal": {
       "id": "glass-minimal",
+      "trackClass": "acoustic",
       "filename": "glass-minimal.ogg",
       "family": "Philip Glass Additive-Cell Minimalism",
       "primarySources": [
@@ -416,6 +502,7 @@
     },
     "droplet-menace": {
       "id": "droplet-menace",
+      "trackClass": "synth-cinema",
       "filename": "droplet-menace.ogg",
       "family": "Ligeti Micropolyphony + Johannsson Sicario + Zimmer Dune",
       "primarySources": [
@@ -482,6 +569,7 @@
     },
     "red-coast-elegy": {
       "id": "red-coast-elegy",
+      "trackClass": "acoustic",
       "filename": "red-coast-elegy.ogg",
       "family": "Chen Xueran Three-Body OST (Erhu & Solo Cello Elegy)",
       "primarySources": [
@@ -547,6 +635,7 @@
     },
     "bunker-requiem": {
       "id": "bunker-requiem",
+      "trackClass": "acoustic",
       "filename": "bunker-requiem.ogg",
       "family": "Bunker Requiem Internal Gold Anchor (Monumental Cosmic Requiem)",
       "primarySources": [

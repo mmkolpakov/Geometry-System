@@ -1,3 +1,5 @@
+// @ts-expect-error Vitest's Node runtime provides node:fs while the app tsconfig omits Node types.
+import { readFileSync } from "node:fs";
 import * as THREE from "three";
 import { describe, expect, it } from "vitest";
 import { BUILTIN_CLASSROOM_MISSIONS } from "../content/classroomMissions";
@@ -7,8 +9,11 @@ import { UI_STRINGS } from "../content/uiStrings";
 import {
   restoreSagaRailScroll,
   SAGA_RING_LABEL_DY,
+  scrollChapterIntoRail,
   type SagaRailScrollState,
 } from "./SagaMapOverlay";
+import { formatEraCardChapterHeading } from "./hud/EraTitleCard";
+import { estimateSilentCaptionDurationMs } from "./hud/TomokoNarratorPanel";
 import { getGeometryProbeScaleLabel } from "./acts/GeometryControls";
 import {
   ACT10_COMPACT_VIEW_LABELS,
@@ -24,6 +29,8 @@ import hudInspectorSource from "./hud/HudInspector.tsx?raw";
 import quietPostActionTraySource from "./hud/QuietPostActionTray.tsx?raw";
 import redemptionControlsSource from "./acts/RedemptionControls.tsx?raw";
 import sagaMapSource from "./SagaMapOverlay.tsx?raw";
+import tomokoNarratorSource from "./hud/TomokoNarratorPanel.tsx?raw";
+const stylesSource = readFileSync(new URL("../styles.css", import.meta.url), "utf8");
 import { ACT10_VIEW_IDS, parseObservatoryQuery } from "../state/observatoryStore";
 
 const BASE_TRUTH_INPUT: PhysicsTruthTelemetryInput = {
@@ -139,29 +146,57 @@ describe("UI contracts", () => {
     expect(sagaMapSource).toContain("obs-scroll min-h-0 flex-1 space-y-1.5 overflow-y-auto");
   });
 
-  it("restores SagaMap scroll position on same act and scrolls late active chapters into view", () => {
+  it("restores SagaMap scroll position on desktop without clipping row 01 or calling scrollIntoView", () => {
     const scrollCalls: ScrollIntoViewOptions[] = [];
-    const activeChapterEl = {
+    const makeChapter = (offsetTop: number, offsetHeight = 58) => ({
+      offsetTop,
+      offsetHeight,
       scrollIntoView(options?: ScrollIntoViewOptions) {
         scrollCalls.push(options ?? {});
       },
-    };
-    const rail = { scrollTop: 0 };
+    });
+    const rail = { scrollTop: 48, clientHeight: 240, scrollHeight: 640 };
 
-    // Opening fresh on a late chapter (Act 10: redemption-time) scrolls it cleanly into view.
+    // Row 01 ("red-coast") always resets to scrollTop = 0 even if stale scrollTop was set.
     expect(
       restoreSagaRailScroll({
         rail,
-        activeChapterEl,
+        activeChapterEl: makeChapter(8),
+        activeActId: "red-coast",
+        savedState: { actId: "red-coast", scrollTop: 48 },
+        compact: true,
+      }),
+    ).toBe("scrolled");
+    expect(rail.scrollTop).toBe(0);
+    expect(scrollCalls).toHaveLength(0);
+
+    // Early chapters that fit from the top (e.g. Act 02 / Act 03) also keep scrollTop = 0 so Row 01 is never clipped.
+    rail.scrollTop = 36;
+    expect(
+      restoreSagaRailScroll({
+        rail,
+        activeChapterEl: makeChapter(72),
+        activeActId: "three-suns",
+        savedState: null,
+        compact: true,
+      }),
+    ).toBe("scrolled");
+    expect(rail.scrollTop).toBe(0);
+    expect(scrollCalls).toHaveLength(0);
+
+    // Late chapter (Act 10: redemption-time) computes bounded rail.scrollTop without invoking scrollIntoView.
+    expect(
+      restoreSagaRailScroll({
+        rail,
+        activeChapterEl: makeChapter(540),
         activeActId: "redemption-time",
         savedState: null,
       }),
     ).toBe("scrolled");
-    expect(scrollCalls).toEqual([
-      { block: "center", inline: "nearest", behavior: "instant" },
-    ]);
+    expect(rail.scrollTop).toBe(400);
+    expect(scrollCalls).toHaveLength(0);
 
-    // Reopening on the same act preserves the user's saved scroll offset without resetting.
+    // Reopening on the same late act on desktop preserves the user's saved scroll offset.
     const savedOnAct10: SagaRailScrollState = {
       actId: "redemption-time",
       scrollTop: 312,
@@ -169,36 +204,78 @@ describe("UI contracts", () => {
     expect(
       restoreSagaRailScroll({
         rail,
-        activeChapterEl,
+        activeChapterEl: makeChapter(540),
         activeActId: "redemption-time",
         savedState: savedOnAct10,
+        compact: false,
       }),
     ).toBe("restored");
     expect(rail.scrollTop).toBe(312);
-    expect(scrollCalls).toHaveLength(1);
 
-    // Switching to another chapter while closed (Act 08: dimensions) jumps to the new active chapter.
+    // On mobile (compact), stale savedState is NOT replayed; rail computes bounded scroll for the target.
     expect(
       restoreSagaRailScroll({
         rail,
-        activeChapterEl,
+        activeChapterEl: makeChapter(420),
         activeActId: "dimensions",
-        savedState: savedOnAct10,
+        savedState: { actId: "dimensions", scrollTop: 32 },
+        compact: true,
       }),
     ).toBe("scrolled");
-    expect(scrollCalls).toHaveLength(2);
-    expect(scrollCalls[1]).toEqual({
-      block: "center",
-      inline: "nearest",
-      behavior: "instant",
-    });
+    expect(rail.scrollTop).toBe(329);
 
-    // Source contracts: focusedAct syncs to currentAct, refs and mobile-tab restore are wired.
+    // Nearest scroll brings out-of-view rows cleanly inside rail with top breathing pad.
+    rail.scrollTop = 260;
+    expect(scrollChapterIntoRail(rail, makeChapter(180), "nearest", false)).toBe(true);
+    expect(rail.scrollTop).toBe(172);
+    expect(scrollCalls).toHaveLength(0);
+
+    // Source contracts: focusedAct syncs to currentAct, refs and mobile-tab restore are wired, zero scrollIntoView.
     expect(sagaMapSource).toContain("setFocusedActId(currentAct)");
     expect(sagaMapSource).toContain("savedScrollTopRef");
     expect(sagaMapSource).toContain("chapterButtonRefs.current[item.id] = el");
     expect(sagaMapSource).toContain("restoreSagaRailScroll");
     expect(sagaMapSource).toContain("}, [isOpen, currentAct, mobileTab]);");
+    expect(sagaMapSource).toContain("overflow-hidden");
+    expect(sagaMapSource).toContain("scroll-mt-2");
+    expect(sagaMapSource).not.toContain("scrollIntoView({");
+  });
+
+  it("formats EraTitleCard chapter headings without duplicate suffixes across ru, en, and zh-CN", () => {
+    expect(formatEraCardChapterHeading("ru", "01", "Красный берег")).toBe(
+      "Глава 01 — Красный берег",
+    );
+    expect(formatEraCardChapterHeading("en", "01", "Red Coast")).toBe(
+      "Chapter 01 — Red Coast",
+    );
+    expect(formatEraCardChapterHeading("zh-CN", "01", "红岸基地")).toBe(
+      "第 01章 — 红岸基地",
+    );
+    expect(formatEraCardChapterHeading("ru", "04", "Капля")).not.toMatch(/04глава/i);
+    expect(formatEraCardChapterHeading("en", "04", "Droplet")).not.toMatch(/04chapter/i);
+  });
+
+  it("derives Tomoko silent-mode lip-sync duration from caption length and skips depth re-triggers", () => {
+    const shortRu = estimateSilentCaptionDurationMs("Привет.", "ru");
+    const longRu = estimateSilentCaptionDurationMs(
+      "До Проксимы Центавра, ближайшей звезды, ему идти больше четырёх лет. Это послание изменит историю обеих цивилизаций навсегда.",
+      "ru",
+    );
+    const zh = estimateSilentCaptionDurationMs("这是三体文明与地球文明的第一次接触。", "zh-CN");
+    expect(estimateSilentCaptionDurationMs("   ", "en")).toBe(0);
+    expect(shortRu).toBe(2400);
+    expect(longRu).toBeGreaterThan(shortRu);
+    expect(longRu).toBeLessThanOrEqual(20_000);
+    expect(zh).toBeGreaterThan(4000);
+    expect(tomokoNarratorSource).toContain("estimateSilentCaptionDurationMs(spokenText, locale)");
+    expect(tomokoNarratorSource).not.toContain("[act, depth, activeHintIdx, tomokoOpen, locale]");
+  });
+
+  it("prevents Chromium/Android scrollbar collision and fullbleed dialog scroll clipping in styles.css", () => {
+    expect(stylesSource).toContain("@supports not selector(::-webkit-scrollbar)");
+    expect(stylesSource).toContain(".obs-scroll { scrollbar-width: none; }");
+    expect(stylesSource).toContain("overflow: clip;");
+    expect(stylesSource).not.toContain("scrollbar-color: rgba(215, 173, 112, 0.34) transparent;");
   });
 
   it("keeps Act 10 RedemptionControls layout stable across all 3 views", () => {

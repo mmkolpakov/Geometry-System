@@ -56,8 +56,12 @@ import {
 } from "./SolarBeltBuilder";
 import {
   applySolarOpticalScaling,
+  findSunlitGalileanTransitShadow,
   PlanetBeaconLayer,
+  PLUTO_OVERVIEW_RADIUS,
+  PLUTO_PHYSICAL_RADIUS,
   recordBodyAu,
+  syncSolarMoonEclipseUniforms,
   type AuVec3,
 } from "./SolarOpticalScaling";
 import type { SolarFramePreset } from "../../../state/observatoryStore";
@@ -117,7 +121,6 @@ export class SolarPlanetBuilder {
   private saturnRingMat: THREE.ShaderMaterial | null = null;
   private saturnRingMesh: THREE.Mesh | null = null;
   private uranusRingMesh: THREE.Mesh | null = null;
-  private tmpMoonWorld = new THREE.Vector3();
   private tmpParentWorld = new THREE.Vector3();
   private tmpBestShadowPos = new THREE.Vector3();
 
@@ -173,6 +176,7 @@ export class SolarPlanetBuilder {
   };
   private lastEclipseSolarYears = Number.NaN;
   private lastEclipsePhys: boolean | null = null;
+  private opticalScalesDirty = true;
   private lastJupAngle = 0;
   private prevSolarYears: number = ASTRO.SOLAR_DEFAULT_YEARS;
   private moonAccumYears: number = ASTRO.SOLAR_DEFAULT_YEARS;
@@ -474,7 +478,7 @@ export class SolarPlanetBuilder {
 
     // Pluto (Hapke regolith + Tombaugh Regio N2 frost sheen + New Horizons blue haze)
     this.group.add(this.plutoRoot);
-    this.plutoRoot.userData = { bodyId: "pluto", baseRadius: 0.08 };
+    this.plutoRoot.userData = { bodyId: "pluto", baseRadius: PLUTO_OVERVIEW_RADIUS };
     const plutoTex = assets.loadImageTexture("./textures/pluto.jpg");
     this.plutoSurface = new THREE.Mesh(
       assets.sphereMed,
@@ -494,13 +498,13 @@ export class SolarPlanetBuilder {
         },
       }),
     );
-    this.plutoSurface.scale.setScalar(0.08);
-    this.plutoSurface.userData = { bodyId: "pluto", baseRadius: 0.08 };
+    this.plutoSurface.scale.setScalar(PLUTO_OVERVIEW_RADIUS);
+    this.plutoSurface.userData = { bodyId: "pluto", baseRadius: PLUTO_OVERVIEW_RADIUS };
     this.plutoRoot.add(this.plutoSurface);
     this.planetSurfaces.set("pluto", this.plutoSurface);
     this.targets.set("pluto", {
       object: this.plutoRoot,
-      flyDist: (physical) => (physical ? 0.032 : 0.48),
+      flyDist: (physical) => (physical ? 0.022 : 0.28),
       bias: "pluto",
     });
 
@@ -585,7 +589,7 @@ export class SolarPlanetBuilder {
 
     if (this.plutoSurface) {
       this.plutoRoot.scale.setScalar(1);
-      this.plutoSurface.scale.setScalar(physical ? 0.0028 : 0.08);
+      this.plutoSurface.scale.setScalar(physical ? PLUTO_PHYSICAL_RADIUS : PLUTO_OVERVIEW_RADIUS);
     }
     if (this.ceresMesh) {
       this.ceresMesh.scale.setScalar(physical ? 0.0028 : 0.052);
@@ -903,13 +907,16 @@ export class SolarPlanetBuilder {
 
     const physNow = this.physicalScale;
     const eclipseDirty =
+      this.opticalScalesDirty ||
       this.lastEclipsePhys !== physNow ||
       Math.abs(solarYears - this.lastEclipseSolarYears) > 1e-7;
     if (eclipseDirty) {
+      this.opticalScalesDirty = false;
       this.lastEclipseSolarYears = solarYears;
       this.lastEclipsePhys = physNow;
       const saturnRoot = this.planetRoots.get("saturn");
       if (saturnRoot && this.saturnSurfaceMat && this.saturnRingMat && this.saturnRingMesh) {
+        saturnRoot.updateWorldMatrix(true, false);
         saturnRoot.getWorldPosition(this.tmpPos);
         this.saturnSurfaceMat.uniforms.uPlanetCenter.value.copy(this.tmpPos);
         this.saturnRingMat.uniforms.uPlanetCenter.value.copy(this.tmpPos);
@@ -918,11 +925,16 @@ export class SolarPlanetBuilder {
         this.saturnSurfaceMat.uniforms.uRingNormal.value.copy(this.tmpRingNorm);
       }
 
-      // Update analytical eclipse shadows & Lambert-phase planetshine for Earth, Moon, and Galilean system
-      const sunR = physNow ? 0.068 : PLANET_VISUALS.sun.radius;
+      // Update analytical eclipse shadows & Lambert-phase planetshine using live optically-scaled radii
       const sunRoot = this.planetRoots.get("sun");
-      if (sunRoot) sunRoot.getWorldPosition(this.tmpNext);
-      else this.tmpNext.set(0, 0, 0);
+      const baseSunR = physNow ? 0.068 : PLANET_VISUALS.sun.radius;
+      const sunR = baseSunR * (sunRoot ? sunRoot.scale.x : 1);
+      if (sunRoot) {
+        sunRoot.updateWorldMatrix(true, false);
+        sunRoot.getWorldPosition(this.tmpNext);
+      } else {
+        this.tmpNext.set(0, 0, 0);
+      }
 
       // Keep every custom planetary shader synced with world-space Sun position (floating-origin & barycenter safe, zero GC)
       for (let i = 0; i < this.sunSyncedMats.length; i++) {
@@ -934,65 +946,38 @@ export class SolarPlanetBuilder {
       }
 
       // Moon eclipses & planetshine
-      for (const [mId, { mesh, spec }] of this.moonMeshes.entries()) {
-      const mMat = this.moonMats.get(mId);
-      if (!mMat) continue;
-      const parentObj = spec.parentId === "pluto" ? this.plutoRoot : this.planetRoots.get(spec.parentId);
-      if (!parentObj) continue;
-      parentObj.getWorldPosition(this.tmpParentWorld);
-      const pSurf =
-        spec.parentId === "pluto" ? this.plutoSurface : this.planetSurfaces.get(spec.parentId);
-      const pRadius = pSurf ? pSurf.scale.x : 0.14;
-      mMat.uniforms.uSunWorldPos.value.copy(this.tmpNext);
-      mMat.uniforms.uSunRadius.value = sunR;
-      mMat.uniforms.uOccluderPos.value.copy(this.tmpParentWorld);
-      mMat.uniforms.uOccluderRadius.value = mId === "moon" && !physNow
-        ? Math.min(pRadius, spec.orbitRadius * 0.032)
-        : pRadius;
-      if (mId === "moon" && this.earthSurfaceMat) {
-        mesh.getWorldPosition(this.tmpMoonWorld);
-        this.earthSurfaceMat.uniforms.uSunWorldPos.value.copy(this.tmpNext);
-        this.earthSurfaceMat.uniforms.uSunRadius.value = sunR;
-        this.earthSurfaceMat.uniforms.uMoonWorldPos.value.copy(this.tmpMoonWorld);
-        this.earthSurfaceMat.uniforms.uMoonRadius.value = mesh.scale.x;
-        if (this.earthCloudsMat) {
-          this.earthCloudsMat.uniforms.uSunWorldPos.value.copy(this.tmpNext);
-          this.earthCloudsMat.uniforms.uSunRadius.value = sunR;
-          this.earthCloudsMat.uniforms.uMoonWorldPos.value.copy(this.tmpMoonWorld);
-          this.earthCloudsMat.uniforms.uMoonRadius.value = mesh.scale.x;
-        }
-      }
-    }
+      syncSolarMoonEclipseUniforms(
+        this.moonMeshes,
+        this.moonMats,
+        this.planetRoots,
+        this.planetSurfaces,
+        this.plutoRoot,
+        this.plutoSurface,
+        this.earthSurfaceMat,
+        this.earthCloudsMat,
+        this.tmpNext,
+        sunR,
+        physNow,
+      );
 
-    // Jupiter transit shadow from closest sunlit Galilean moon
-    const jupRoot = this.planetRoots.get("jupiter");
-    if (jupRoot && this.jupiterSurfaceMat) {
-      jupRoot.getWorldPosition(this.tmpParentWorld);
-      let bestCos = -1;
-      let bestR = 0;
-      this.tmpDir.copy(this.tmpNext).sub(this.tmpParentWorld).normalize();
-      for (const gId of ["io", "europa", "ganymede", "callisto"] as const) {
-        const entry = this.moonMeshes.get(gId);
-        if (!entry) continue;
-        entry.mesh.getWorldPosition(this.tmpMoonWorld);
-        this.tmpPos.copy(this.tmpMoonWorld).sub(this.tmpParentWorld);
-        const d = this.tmpPos.length();
-        if (d < 1e-5) continue;
-        const c = this.tmpPos.dot(this.tmpDir) / d;
-        if (c > bestCos) {
-          bestCos = c;
-          bestR = entry.mesh.scale.x;
-          this.tmpBestShadowPos.copy(this.tmpMoonWorld);
-        }
-      }
-      this.jupiterSurfaceMat.uniforms.uSunWorldPos.value.copy(this.tmpNext);
-      this.jupiterSurfaceMat.uniforms.uSunRadius.value = sunR;
-        if (bestCos > 0.5) {
+      // Jupiter transit shadow from closest sunlit Galilean moon
+      const jupRoot = this.planetRoots.get("jupiter");
+      if (jupRoot && this.jupiterSurfaceMat) {
+        jupRoot.updateWorldMatrix(true, false);
+        jupRoot.getWorldPosition(this.tmpParentWorld);
+        const shadowR = findSunlitGalileanTransitShadow(
+          this.moonMeshes,
+          this.tmpParentWorld,
+          jupRoot.scale.x,
+          this.tmpNext,
+          this.tmpBestShadowPos,
+        );
+        this.jupiterSurfaceMat.uniforms.uSunWorldPos.value.copy(this.tmpNext);
+        this.jupiterSurfaceMat.uniforms.uSunRadius.value = sunR;
+        if (shadowR > 0) {
           this.jupiterSurfaceMat.uniforms.uShadowMoonPos.value.copy(this.tmpBestShadowPos);
-          this.jupiterSurfaceMat.uniforms.uShadowMoonRadius.value = bestR;
-        } else {
-          this.jupiterSurfaceMat.uniforms.uShadowMoonRadius.value = 0;
         }
+        this.jupiterSurfaceMat.uniforms.uShadowMoonRadius.value = shadowR;
       }
     }
 
@@ -1014,6 +999,7 @@ export class SolarPlanetBuilder {
     if (this.saturnRingMat) this.saturnRingMat.uniforms.uPlanetRadius.value = effR;
   }
   syncMoonOrbitBatchPublic(): void { this.syncMoonOrbitBatch(); }
+  markOpticalScalesDirty(): void { this.opticalScalesDirty = true; }
   updateOpticalScaling(
     cameraPos: THREE.Vector3,
     selectedBodyId: string,

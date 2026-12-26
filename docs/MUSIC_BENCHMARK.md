@@ -1,4 +1,4 @@
-# Concert benchmark · v36.86.0
+# Concert benchmark · v36.87.0
 
 Compare **how long an idea has to change**, not how closely a cue resembles a recording. Linked timings are album listings. Times marked ≈ are the brief’s listening windows, not verified runtimes for a particular edition or entire score. No reference recording is used in the build.
 
@@ -18,7 +18,7 @@ Compare **how long an idea has to change**, not how closely a cue resembles a re
 
 At 60 BPM in 4/4, a 60–75 s loop holds only 15–18¾ bars. Reserve six for the opening and five for decay and just 4–7¾ remain: not even one eight-bar harmonic cycle. Short cues work for punctuation, but not for this brief. **120–136 s (2:00–2:16)** gives 30–34 bars at that tempo. Five broad sections group six functions: intro → A → development (A′ → B/modulation) → climax → coda. Faster subdivisions carry the lyrical phrases; they are not extra 4/4 bars. Kino uses two choruses; Droplet compresses the form into four acts with a separate riser.
 
-The nominal target grids in the table above sum to `1,126.1 s`; the nine delivered `v36.86.0` cues sum to **1,068.7 s** (`116.4–120.8 s` per cue). Stereo Opus at **52 kbps VBR** (`-b:a 52k -vbr on -application audio -frame_duration 60 -compression_level 10`) yields **7,417,099 bytes (`7.07 MiB` / `7.42 MB`)** across the nine Ogg files, leaving **14,582,901 bytes** for the rest of `dist/` under the `npm run validate:assets` ceiling (`22,000,000` bytes; `v36.86.0` total `dist = 20,400,664 B`). Check transparency by level-matching the masters and encodes, especially piano attacks, high strings and fading reverb.
+The nominal target grids in the table above sum to `1,126.1 s`; the nine delivered `v36.86.0`–`v36.87.0` cues sum to **1,068.7 s** (`116.4–120.8 s` per cue). Stereo Opus at **52 kbps VBR** (`-b:a 52k -vbr on -application audio -frame_duration 60 -compression_level 10`) yields **7,417,099 bytes (`7.07 MiB` / `7.42 MB`)** across the nine Ogg files, leaving **14,582,901 bytes** for the rest of `dist/` under the `npm run validate:assets` ceiling (`22,000,000` bytes; `v36.87.0` total `dist = 20,804,575 B` / `20.80 MB`). Check transparency by level-matching the masters and encodes, especially piano attacks, high strings and fading reverb.
 
 `npm run audit:concert` checks decoded dynamics (P11), transport (P12) and **P13**: ≥115 s and ≥0.08 mean L1 distance over all six quarter pairs. Each quarter uses 64 Hann-windowed spectra at 16 kHz, pooled into 16 half-octaves from 31.25 Hz to 8 kHz. Normalize energy, apply `log(1 + 1000 × share)`, then normalize to unit sum. Gain alone cannot develop a repeated phrase. Timbre changes can pass without a new melody, so audition the returns above as well as the loop seam.
 
@@ -116,3 +116,14 @@ Replaced 8/9 concert cues (`interstellar`, `arrival-eternity`, `kino-pulse`, `so
 | Diagnostic `A3` (Primary-Source Key Lock & Strain) | `4/9 PASS` (`1.52` mean strain) | **`7/9 PASS` (`1.85` mean strain)** | `bunker-requiem` in `Eb maj` + 8 remasters in contract minor keys; 2 misses on `minKeyCorr`: `kino-pulse` (`E min`, `0.717 < 0.720`) and chromatic Ligeti `droplet-menace` (`Db min`, `0.558 < 0.650`) |
 | Diagnostic `A1`/`A2` (Macro-Form & Timbre Drift) | `3/9` `A1` · `5/9` `A2` | **`4/9` `A1` · `4/9` `A2`** | `bunker-requiem` `5/5 PASS`; remaining `cover-nofsq` `A1`/`A2` misses tracked honestly without relaxing contract thresholds |
 | Symbolic Score Gates (`S1–S3`) | — | **`8/8 PASS`** | `assets/scores/*.abc` (3-voice counterpoint, `co >= 0.45`) |
+
+## v36.87.0 — Anti-Beeper Multi-Oracle Gate (`music-gate-1`) & Permanent Ban of `cover-nofsq` / Sine Guides
+
+Following a 358-case industry research funnel (2024–Dec 2026) and unanimous 3-family Council ruling (`q_0f544d77c24d`), `v36.87.0` permanently bans `--task-route cover-nofsq` and NumPy additive sine-wave guides (which bypassed ACE-Step 1.5's 5 Hz FSQ bottleneck and locked 5–6 of 8 Turbo DiT steps onto pure-tone spectra) and adds the deterministic **`music-gate-1`** anti-beeper verification gate to `scripts/audit_music_masterwork.py` + `src/data/music-masterwork-contracts.v1.json` (no music assets re-rendered in `v36.87.0`; full 7-track studio remaster proceeds in `v36.88.0` after an empirical bake-off):
+
+- **Gate `A6` (Physical Anti-Beeper DSP, pure NumPy `<4 s` CPU):** Measures `1–6 kHz` isolated narrowband peak-to-local-floor ratio, spectral flatness (`>= 0.008`), sustain modulation CV, DIN 45692 Bark-weighted sharpness (`p90 <= 1.45` acoustic / `1.65` other), `beeper_frames <= 18.0%`, and stereo coherence (`lr_corr >= 0.25`, `S/M <= -2.0 dB`).
+- **Gate `O1` (`--with-neural`, offline Meta `audiobox-aesthetics`):** Hard floors `PC >= 4.95`, `CE >= 7.10` (`acoustic`) / `6.95` (`band`/`synth-cinema`), `PQ >= 7.30` (sanity only — never sufficient to pass). Fail-closed `UNVERIFIED` if offline model is unavailable.
+- **Gate `O2` (`--with-audioset`, local `CED-Small` AudioSet 527-class GGUF on `30–90 s`):** Vetoes `Electronic organ`, `Hammond organ`, `Chiptune`, `Music box`, and `Video game music` (`veto_sum <= 0.06`, `max_veto <= 0.04`) while permitting real analog `Synthesizer` on `synth-cinema` cues.
+- **Falsifiability Proof on Existing `v36.86.0` Tracks (`2/2` non-beeper PASS, `7/7` `cover-nofsq` beepers FAIL):**
+  - **PASS (`A6 + O1 + O2`):** `bunker-requiem.ogg` (`Beep 11.8%`, `Shp90 1.28`, `PC 5.29`, `CE 7.47`, `O2 veto 0.000`), `kino-pulse.ogg` (`Beep 7.9%`, `PC 5.44`, `CE 7.61`, `O2 veto 0.000`).
+  - **FAIL (`7/7` `cover-nofsq` beepers caught by BOTH `A6` & `O1`, 4/7 also by `O2`):** `arrival-eternity` (`Beep 49.2%`, `PC 4.14`, `O2 0.292`), `droplet-menace` (`Beep 24.1%`, `PC 4.46`, `O2 0.145`), `glass-minimal` (`Shp90 1.51`, `PC 3.92`), `interstellar` (`Beep 26.7%`, `PC 4.16`), `red-coast-elegy` (`Beep 50.9%`, `PC 4.49`, `O2 0.081`), `solaris-80s` (`Beep 48.3%`, `PC 4.33`, `O2 0.223`), `vangelis-cosmos` (`Beep 32.5%`, `PC 4.45`).

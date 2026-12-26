@@ -209,11 +209,11 @@ export const RU_STRINGS: UIStringsSchema = {
       badge: "Опорная эпоха JPL / NORAD · 2026-12-14",
     },
     "crisis-deterrence": {
-      short: "Эра Кризиса",
+      short: "Эра кризиса",
       badge: "Книги I–II · Космолифты, «Лестница» и флот у Юпитера",
     },
     "bunker-era": {
-      short: "Эра Бункеров",
+      short: "Эра бункеров",
       badge: "Книга III · Города в тени гигантов и музей на Плутоне",
     },
   },
@@ -380,7 +380,7 @@ export const RU_STRINGS: UIStringsSchema = {
       "Эфемериды Солнечной системы: аналитическая модель VSOP87 (библиотека astronomy-engine), сверенная с NASA JPL DE440.",
       "Космические аппараты и орбиты (дек. 2026): NASA JPL Horizons («Вояджер-1/2», New Horizons, Плутон, JWST L2, Europa Clipper, Roadster/Starman) + NORAD GP / CelesTrak (МКС, Тяньгун, Арктика-М, 28 ГЛОНАСС, 12 354 Starlink).",
       "Звёздное небо (Акт 05): предрассчитанный бинарный каталог stars.bin на 18 657 звёзд Gaia DR3 + Hipparcos (Caltech IRSA) и 207 экзопланет NASA Exoplanet Archive.",
-      "Движок, 3D/VR и звук: симплектический интегратор Yoshida-4 и RK4 (сфера форм Монтгомери S²) в отдельном Web Worker; 3D-графика — Three.js WebGL2 HDR, живой 2.5D-портрет Томоко на WebGL2, стерео — WebXR immersive-vr, Side-by-Side (SBS) и анаглиф Дюбуа; формулы — KaTeX, музыка — 9 концертных MP3-треков (сведение −17 LUFS: Salamander Grand Piano, VSCO 2 CE, Sonatina Symphonic Orchestra, гучжэн, эрху, дицзы и бяньчжун) и процедурные эффекты Web Audio API.",
+      "Движок, 3D/VR и звук: симплектический интегратор Yoshida-4 и RK4 (сфера форм Монтгомери S²) в отдельном Web Worker; 3D-графика — Three.js WebGL2 HDR, живой 2.5D-портрет Томоко на WebGL2, стерео — WebXR immersive-vr, Side-by-Side (SBS) и анаглиф Дюбуа; формулы — KaTeX, музыка — 9 концертных Ogg Opus-треков (ACE Music V1 Flash, двухпроходный мастеринг EBU R128 ≈ −14,6 LUFS) и процедурные эффекты Web Audio API.",
     ],
   },
   units: {

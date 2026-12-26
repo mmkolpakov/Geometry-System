@@ -43,41 +43,120 @@ export interface SagaRailScrollState {
 
 export interface SagaRailScrollTarget {
   scrollTop: number;
+  clientHeight?: number;
+  scrollHeight?: number;
+  getBoundingClientRect?: () => { top: number; bottom: number; height: number };
 }
 
 export interface SagaRailChapterTarget {
+  offsetTop?: number;
+  offsetHeight?: number;
+  getBoundingClientRect?: () => { top: number; bottom: number; height: number };
   scrollIntoView?: (options?: ScrollIntoViewOptions) => void;
 }
+
+const SAGA_RAIL_PAD_PX = 8;
 
 let lastSagaRailScrollState: SagaRailScrollState | null = null;
 
 /**
- * Restores a persisted chapter-rail scroll position when reopening on the same act,
- * or centers the active chapter row into view whenever the active act changed.
+ * Scrolls `chapterEl` cleanly inside `rail` by updating ONLY `rail.scrollTop` (never invoking
+ * `scrollIntoView`, which can scroll `overflow: hidden` ancestors and clip row 01 on mobile).
+ * Always pins `rail.scrollTop = 0` when the target is row 0 or already fits from the top.
+ */
+export function scrollChapterIntoRail(
+  rail: SagaRailScrollTarget | null,
+  chapterEl: SagaRailChapterTarget | null,
+  align: "center" | "nearest" = "center",
+  isFirstItem = false,
+): boolean {
+  if (!rail) return false;
+  if (isFirstItem) {
+    rail.scrollTop = 0;
+    return true;
+  }
+  if (!chapterEl) return false;
+
+  let itemTop: number | null = null;
+  let itemHeight: number | null = null;
+  let viewportH = typeof rail.clientHeight === "number" ? rail.clientHeight : 0;
+
+  if (rail.getBoundingClientRect && chapterEl.getBoundingClientRect) {
+    const railRect = rail.getBoundingClientRect();
+    const itemRect = chapterEl.getBoundingClientRect();
+    if (railRect.height > 0 && itemRect.height > 0) {
+      itemTop = itemRect.top - railRect.top + rail.scrollTop;
+      itemHeight = itemRect.height;
+      if (viewportH <= 0) viewportH = railRect.height;
+    }
+  }
+  if (
+    itemTop === null &&
+    typeof chapterEl.offsetTop === "number" &&
+    typeof chapterEl.offsetHeight === "number"
+  ) {
+    itemTop = chapterEl.offsetTop;
+    itemHeight = chapterEl.offsetHeight;
+  }
+
+  if (itemTop === null || itemHeight === null || viewportH <= 0) {
+    return false;
+  }
+
+  const itemBottom = itemTop + itemHeight;
+  const maxScroll =
+    typeof rail.scrollHeight === "number"
+      ? Math.max(0, rail.scrollHeight - viewportH)
+      : Number.POSITIVE_INFINITY;
+
+  if (itemBottom + SAGA_RAIL_PAD_PX <= viewportH) {
+    rail.scrollTop = 0;
+    return true;
+  }
+
+  let nextScrollTop = rail.scrollTop;
+  if (align === "nearest") {
+    if (itemTop - SAGA_RAIL_PAD_PX < rail.scrollTop) {
+      nextScrollTop = itemTop - SAGA_RAIL_PAD_PX;
+    } else if (itemBottom + SAGA_RAIL_PAD_PX > rail.scrollTop + viewportH) {
+      nextScrollTop = itemBottom + SAGA_RAIL_PAD_PX - viewportH;
+    }
+  } else {
+    nextScrollTop = itemTop - (viewportH - itemHeight) * 0.5;
+  }
+
+  rail.scrollTop = Math.max(0, Math.min(maxScroll, Math.round(nextScrollTop)));
+  return true;
+}
+
+/**
+ * Restores a persisted chapter-rail scroll position when reopening on the same act (desktop),
+ * or scrolls the active chapter cleanly inside `rail` without touching ancestor containers.
  */
 export function restoreSagaRailScroll({
   rail,
   activeChapterEl,
   activeActId,
   savedState,
-  block = "center",
+  compact = false,
 }: {
   rail: SagaRailScrollTarget | null;
   activeChapterEl: SagaRailChapterTarget | null;
   activeActId: ActId;
   savedState: SagaRailScrollState | null;
-  block?: ScrollLogicalPosition;
+  compact?: boolean;
 }): "restored" | "scrolled" | "noop" {
-  if (rail && savedState && savedState.actId === activeActId) {
-    rail.scrollTop = savedState.scrollTop;
+  const isFirstAct = activeActId === OBSERVATORY_ACTS[0]?.id;
+  if (rail && !compact && !isFirstAct && savedState && savedState.actId === activeActId) {
+    const viewportH = typeof rail.clientHeight === "number" ? rail.clientHeight : 0;
+    const maxScroll =
+      typeof rail.scrollHeight === "number" && viewportH > 0
+        ? Math.max(0, rail.scrollHeight - viewportH)
+        : Number.POSITIVE_INFINITY;
+    rail.scrollTop = Math.max(0, Math.min(maxScroll, savedState.scrollTop));
     return "restored";
   }
-  if (activeChapterEl?.scrollIntoView) {
-    activeChapterEl.scrollIntoView({
-      block,
-      inline: "nearest",
-      behavior: "instant",
-    });
+  if (scrollChapterIntoRail(rail, activeChapterEl, "center", isFirstAct)) {
     return "scrolled";
   }
   return "noop";
@@ -313,21 +392,22 @@ export function SagaMapOverlay() {
     const rafId = requestAnimationFrame(() => {
       const rail = chapterRailRef.current;
       const latestFocusedActId = focusedActIdRef.current;
-      if (returningFromMapTab && latestFocusedActId !== currentAct) {
-        chapterButtonRefs.current[latestFocusedActId]?.scrollIntoView?.({
-          block: "nearest",
-          inline: "nearest",
-          behavior: "instant",
-        });
+      if (returningFromMapTab) {
+        scrollChapterIntoRail(
+          rail,
+          chapterButtonRefs.current[latestFocusedActId] ?? null,
+          "nearest",
+          latestFocusedActId === OBSERVATORY_ACTS[0]?.id,
+        );
       } else {
         const result = restoreSagaRailScroll({
           rail,
           activeChapterEl: chapterButtonRefs.current[currentAct] ?? null,
           activeActId: currentAct,
-          savedState: savedScrollTopRef.current,
-          block: "center",
+          savedState: compact ? null : savedScrollTopRef.current,
+          compact,
         });
-        if (result === "scrolled" && rail && rail.scrollTop > 0) {
+        if (!compact && result === "scrolled" && rail && rail.scrollTop > 0) {
           const nextState: SagaRailScrollState = {
             actId: currentAct,
             scrollTop: rail.scrollTop,
@@ -343,11 +423,12 @@ export function SagaMapOverlay() {
 
   useEffect(() => {
     if (!isOpen || !railReadyForScrollSaveRef.current || mobileTab !== "list") return;
-    chapterButtonRefs.current[focusedActId]?.scrollIntoView?.({
-      block: "nearest",
-      inline: "nearest",
-      behavior: "instant",
-    });
+    scrollChapterIntoRail(
+      chapterRailRef.current,
+      chapterButtonRefs.current[focusedActId] ?? null,
+      "nearest",
+      focusedActId === OBSERVATORY_ACTS[0]?.id,
+    );
   }, [isOpen, focusedActId, mobileTab]);
 
   useEffect(() => {
@@ -436,7 +517,7 @@ export function SagaMapOverlay() {
           <CloseButton onClick={closeModal} label={ui.close} />
         </div>
         {/* Pane 1: Full-Height Warm Obsidian Editorial Chapter Rail */}
-        <aside className={`${mobileTab === "list" ? "flex" : "hidden"} min-h-0 w-full flex-1 md:flex md:flex-none flex-col border-b border-[#e8cfa0]/14 bg-[#0c0a08] px-4 py-4 md:h-full md:w-[clamp(19rem,22cqi,31rem)] md:border-r md:border-b-0 md:px-5 md:py-6`}>
+        <aside className={`${mobileTab === "list" ? "flex" : "hidden"} min-h-0 w-full flex-1 overflow-hidden md:flex md:flex-none flex-col border-b border-[#e8cfa0]/14 bg-[#0c0a08] px-4 py-4 md:h-full md:w-[clamp(19rem,22cqi,31rem)] md:border-r md:border-b-0 md:px-5 md:py-6`}>
           <div className="flex shrink-0 items-start justify-between gap-2">
             <div className="min-w-0">
               <div className="font-mono-tabular text-[0.6875rem] tracking-[0.16em] uppercase text-[#d7b579]">
@@ -500,7 +581,7 @@ export function SagaMapOverlay() {
             role="listbox"
             aria-label={ui.sagaMapTitle}
             onScroll={(e) => {
-              if (!railReadyForScrollSaveRef.current) return;
+              if (!railReadyForScrollSaveRef.current || compact) return;
               const nextState: SagaRailScrollState = {
                 actId: currentAct,
                 scrollTop: e.currentTarget.scrollTop,
@@ -538,7 +619,7 @@ export function SagaMapOverlay() {
                     data-testid={`saga-row-${item.id}`}
                     onClick={() => setFocusedActId(item.id)}
                     onDoubleClick={() => navigateToAct(item.id)}
-                    className={`flex w-full items-center gap-3 rounded-xl border px-2.5 py-2 text-left transition ${
+                    className={`flex w-full scroll-mt-2 items-center gap-3 rounded-xl border px-2.5 py-2 text-left transition ${
                       isFocused
                         ? "border-[#e8cfa0]/55 bg-[#e8cfa0]/12 text-[#fffaf0]"
                         : "border-transparent bg-transparent text-[#e2dad0] hover:border-[#e8cfa0]/18 hover:bg-[#f5efe2]/[0.04]"
@@ -624,11 +705,12 @@ export function SagaMapOverlay() {
               onClick={() => {
                 setFocusedActId(currentAct);
                 setZoom(1);
-                chapterButtonRefs.current[currentAct]?.scrollIntoView?.({
-                  block: "center",
-                  inline: "nearest",
-                  behavior: "instant",
-                });
+                scrollChapterIntoRail(
+                  chapterRailRef.current,
+                  chapterButtonRefs.current[currentAct] ?? null,
+                  "center",
+                  currentAct === OBSERVATORY_ACTS[0]?.id,
+                );
               }}
               className="flex h-11 w-11 items-center justify-center text-[#f2ddb2] transition hover:bg-[#e8cfa0]/14"
             >

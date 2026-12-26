@@ -19,11 +19,13 @@ import array
 from concurrent.futures import ProcessPoolExecutor
 import json
 import math
+import os
 import pathlib
 import re
 import shutil
 import subprocess
 import sys
+import tempfile
 import time
 from typing import Any
 
@@ -854,6 +856,163 @@ def _guide_chroma_correlation(target_blocks: list[list[float]], guide_path: path
     return _pearson(flat_t, flat_g)
 
 
+def _pct(vals: list[float], p: float) -> float:
+    if not vals:
+        return 0.0
+    s = sorted(vals); pos = (len(s) - 1) * (p / 100.0); lo = int(pos)
+    return s[lo] + (s[min(len(s) - 1, lo + 1)] - s[lo]) * (pos - lo)
+
+
+def _compute_anti_beeper_physical(mono_bytes: bytes, sr: int, cfg: dict[str, Any]) -> dict[str, float]:
+    """Gate A6 (O3): 1-second frame pure-oscillator / electronic-beeper physical detector."""
+    n_fft, df = 1024, sr / 1024.0
+    lo_hz, hi_hz = map(float, cfg.get("bandHz", (1000.0, 6000.0)))
+    act_db = float(cfg.get("activeFrameMinDbfs", -42.0))
+    iso_th, sfm_th, cv_th = float(cfg.get("isoPeakDb", 20.0)), float(cfg.get("isoSfmMax", 0.035)), float(cfg.get("isoSustainCvMax", 0.24))
+    pt_db, pt_sfm = float(cfg.get("pureTonePeakDb", 28.0)), float(cfg.get("pureToneSfmMax", 0.012))
+    n_bins = n_fft // 2 + 1
+    k16 = [k for k in range(1, n_bins) if lo_hz <= k * df <= hi_hz]
+    k_all = [k for k in range(1, n_bins) if 80.0 <= k * df <= 6000.0]
+    z_all = [13.0 * math.atan(0.00076 * k * df) + 3.5 * math.atan((k * df / 7500.0) ** 2) for k in k_all]
+    gz_all = [1.0 if z <= 15.8 else 0.15 * math.exp(0.42 * (z - 15.8)) + 0.85 for z in z_all]
+    iso_vals: list[float] = []; sfm_vals: list[float] = []; cv_vals: list[float] = []; sharp_vals: list[float] = []; hits = 0
+
+    def _record(psd: Any, sub_e: Any) -> None:
+        nonlocal hits
+        if np is not None and isinstance(psd, np.ndarray):
+            p16 = psd[k16]; pk = int(np.argmax(p16))
+            nbr = np.concatenate([p16[max(0, pk - 16) : max(0, pk - 2)], p16[min(len(p16), pk + 3) : min(len(p16), pk + 17)]])
+            iso_db = 10.0 * math.log10(float(p16[pk]) / (float(np.median(nbr)) + 1e-24))
+            sfm = float(np.exp(np.mean(np.log(p16))) / np.mean(p16))
+            cv = float(np.std(sub_e) / (np.mean(sub_e) + 1e-12))
+            ns = psd[k_all] ** 0.23
+            sh = 0.11 * float(np.sum(ns * np.asarray(gz_all) * np.asarray(z_all))) / (float(np.sum(ns)) + 1e-12)
+        else:
+            p16 = [psd[b] for b in k16]; pk = max(range(len(p16)), key=p16.__getitem__)
+            nbr = sorted(p16[max(0, pk - 16) : max(0, pk - 2)] + p16[min(len(p16), pk + 3) : min(len(p16), pk + 17)])
+            iso_db = 10.0 * math.log10(p16[pk] / ((nbr[len(nbr) // 2] if nbr else 1e-24) + 1e-24))
+            sfm = math.exp(sum(math.log(v) for v in p16) / len(p16)) / (sum(p16) / len(p16))
+            me = sum(sub_e) / len(sub_e)
+            cv = math.sqrt(sum((v - me) ** 2 for v in sub_e) / len(sub_e)) / (me + 1e-12)
+            ns = [psd[b] ** 0.23 for b in k_all]
+            sh = 0.11 * sum(n * g * z for n, g, z in zip(ns, gz_all, z_all)) / (sum(ns) + 1e-12)
+        iso_vals.append(iso_db); sfm_vals.append(sfm); cv_vals.append(cv); sharp_vals.append(sh)
+        if (iso_db >= iso_th and sfm <= sfm_th and cv <= cv_th) or (iso_db >= pt_db and sfm <= pt_sfm):
+            hits += 1
+
+    if np is not None:
+        x = np.frombuffer(mono_bytes, dtype="<f4").astype(np.float64); n_sec = int(x.shape[0]) // sr
+        if n_sec >= 1:
+            frames = x[: n_sec * sr].reshape(n_sec, sr)
+            act = (20.0 * np.log10(np.sqrt(np.mean(frames * frames, axis=1) + 1e-18))) > act_db
+            win, sub_idx = np.hanning(n_fft), np.arange(n_fft)[None, :] + (np.arange(16) * ((sr - n_fft) // 15))[:, None]
+            for i in range(n_sec):
+                if act[i]:
+                    pw = np.abs(np.fft.rfft(frames[i][sub_idx] * win[None, :], axis=1)) ** 2 + 1e-24
+                    _record(np.mean(pw, axis=0), np.sqrt(np.sum(pw[:, k16], axis=1)))
+    else:
+        arr = array.array("f"); arr.frombytes(mono_bytes)
+        if sys.byteorder == "big":
+            arr.byteswap()
+        act_secs = [s for s in range(len(arr) // sr) if 20.0 * math.log10(math.sqrt(sum(v * v for v in arr[s * sr : (s + 1) * sr : 4]) / (sr // 4) + 1e-18)) > act_db]
+        if len(act_secs) > 36:
+            act_secs = [act_secs[int(round(i * (len(act_secs) - 1) / 35.0))] for i in range(36)]
+        win_l = [0.5 * (1.0 - math.cos(math.tau * i / (n_fft - 1))) for i in range(n_fft)]
+        rev = [int(f"{i:010b}"[::-1], 2) for i in range(n_fft)]
+        roots = [complex(math.cos(math.tau * i / n_fft), -math.sin(math.tau * i / n_fft)) for i in range(n_fft // 2)]
+        hop = (sr - n_fft) // 7
+        for s in act_secs:
+            psd, sub_e = [0.0] * n_bins, []
+            for ks in range(8):
+                o = s * sr + ks * hop
+                mag = _pure_fft_mag([arr[o + j] * win_l[j] for j in range(n_fft)], rev, roots)
+                for b in range(n_bins):
+                    psd[b] += mag[b] * mag[b] + 1e-24
+                sub_e.append(math.sqrt(sum(mag[b] * mag[b] for b in k16) + 1e-24))
+            _record([v / 8.0 for v in psd], sub_e)
+
+    return {
+        "beeper_frame_pct": 100.0 * hits / max(1, len(iso_vals)),
+        "iso_peak_p90_db": _pct(iso_vals, 90.0),
+        "sfm_1_6k_med": _pct(sfm_vals, 50.0),
+        "sustain_cv_med": _pct(cv_vals, 50.0),
+        "sharpness_p90": _pct(sharp_vals, 90.0),
+    }
+
+
+def _find_audiobox_python() -> str | None:
+    env_py = os.environ.get("AUDIOBOX_PYTHON")
+    if env_py and pathlib.Path(env_py).is_file():
+        return env_py
+    uv_root = pathlib.Path.home() / ".cache" / "uv" / "environments-v2"
+    if uv_root.is_dir():
+        for cand in sorted(uv_root.glob("*/*/bin/python"), key=lambda p: p.stat().st_mtime, reverse=True):
+            sp = cand.parent.parent
+            if any(sp.glob("lib/python*/site-packages/audiobox_aesthetics")) and any(sp.glob("lib/python*/site-packages/requests")):
+                return str(cand)
+    return None
+
+
+def _run_audiobox_offline(paths: list[pathlib.Path]) -> tuple[dict[str, dict[str, float]] | None, str | None]:
+    """Run offline Meta Audiobox Aesthetics (HF_HUB_OFFLINE=1); fail-closed if unavailable."""
+    try:
+        os.environ["HF_HUB_OFFLINE"] = "1"
+        import torch, audiobox_aesthetics.infer as inf  # type: ignore[import-not-found]
+        pred, out = inf.initialize_predictor(), {}
+        for p in paths:
+            raw = _decode_pcm_f32(p, sr=16000, channels=1)
+            arr = np.frombuffer(raw, dtype="<f4").copy() if np is not None else array.array("f", raw)
+            r = pred.forward([{"path": torch.tensor(arr, dtype=torch.float32).unsqueeze(0), "sample_rate": 16000}])[0]
+            out[str(p)] = {k: round(float(r[k]), 3) for k in ("CE", "CU", "PC", "PQ")}
+        return out, None
+    except Exception:
+        pass
+    py_bin = _find_audiobox_python()
+    if not py_bin:
+        return None, "offline Meta Audiobox Aesthetics runtime not found (set AUDIOBOX_PYTHON)"
+    helper = (
+        "import json,os,subprocess,sys,numpy as np,torch;os.environ['HF_HUB_OFFLINE']='1';"
+        "from audiobox_aesthetics.infer import initialize_predictor;ff=sys.argv[1];pr=initialize_predictor();o={}\n"
+        "for p in sys.argv[2:]:\n"
+        " raw=subprocess.check_output([ff,'-nostdin','-v','error','-i',p,'-ac','1','-ar','16000','-f','f32le','pipe:1'])\n"
+        " r=pr.forward([{'path':torch.from_numpy(np.frombuffer(raw,dtype='<f4').copy()).unsqueeze(0),'sample_rate':16000}])[0]\n"
+        " o[p]={k:round(float(r[k]),3) for k in ('CE','CU','PC','PQ')}\nprint(json.dumps(o))"
+    )
+    res = subprocess.run([py_bin, "-c", helper, FFMPEG_BIN, *[str(p) for p in paths]], capture_output=True, text=True, env={**os.environ, "HF_HUB_OFFLINE": "1", "TRANSFORMERS_OFFLINE": "1"})
+    if res.returncode != 0:
+        return None, f"offline Audiobox Aesthetics failed (rc={res.returncode})"
+    try:
+        return json.loads(res.stdout.strip().splitlines()[-1]), None
+    except Exception as exc:
+        return None, f"offline Audiobox Aesthetics parse error: {exc}"
+
+
+def _find_ced_model() -> pathlib.Path | None:
+    ced_env = os.environ.get("CED_MODEL")
+    if ced_env and pathlib.Path(ced_env).is_file():
+        return pathlib.Path(ced_env)
+    return next(iter(sorted((pathlib.Path.home() / ".cache/audiocpp").glob("*ced*.gguf"))), None)
+
+
+def _run_ced_audioset(paths: list[pathlib.Path], cfg: dict[str, Any]) -> tuple[dict[str, dict[str, float]] | None, str | None]:
+    """Run local CED-Small AudioSet GGUF tagging on the middle/climax window (30..90s)."""
+    ced_model, cli_bin = _find_ced_model(), pathlib.Path.home() / ".cache/audiocpp/audiocpp_cli"
+    if not ced_model or not cli_bin.is_file():
+        return None, "CED AudioSet GGUF model or audiocpp_cli not present on disk"
+    start_s, dur_s, top_k = str(cfg.get("windowStartS", 30)), str(cfg.get("windowDurationS", 60)), str(cfg.get("topK", 30))
+    out: dict[str, dict[str, float]] = {}
+    with tempfile.TemporaryDirectory(prefix="ced-audit-") as td:
+        for p in paths:
+            wav = pathlib.Path(td) / f"{p.stem}.wav"
+            subprocess.run([FFMPEG_BIN, "-y", "-nostdin", "-v", "error", "-ss", start_s, "-t", dur_s, "-i", str(p), "-ac", "1", "-ar", "16000", "-c:a", "pcm_s16le", str(wav)], check=True)
+            r = subprocess.run([str(cli_bin), "--task", "cls", "--family", "ced", "--model", str(ced_model), "--threads", "8", "--audio", str(wav), "--request-option", f"top_k={top_k}"], capture_output=True, text=True)
+            line = next((ln for ln in r.stdout.splitlines() if ln.startswith("custom_schema_output=")), "") if r.returncode == 0 else ""
+            if not line:
+                return None, f"CED AudioSet failed on {p.name} (rc={r.returncode})"
+            out[str(p)] = {x["label"]: round(float(x["score"]), 4) for x in json.loads(line.split("=", 1)[1])["data"]["scores"]}
+    return out, None
+
+
 def audit_track_masterwork(
     path: pathlib.Path,
     track_contract: dict[str, Any],
@@ -861,6 +1020,7 @@ def audit_track_masterwork(
     sym_defaults: dict[str, Any],
     score_path: pathlib.Path | None = None,
     guide_path: pathlib.Path | None = None,
+    anti_beeper_cfg: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     track_id = track_contract["id"]
     gates = track_contract["gates"]
@@ -959,6 +1119,22 @@ def audit_track_masterwork(
         a5_reasons.append(f"A5 side_mid={side_mid:.2f} dB < {a5_cfg['minSideMidDb']:.1f} dB")
     a5_ok = len(a5_reasons) == 0
 
+    # A6: Anti-Beeper Physical Gate (O3: 1-6 kHz pure-oscillator, sharpness & stereo coherence)
+    phys_cfg = (anti_beeper_cfg or {}).get("physical", {})
+    track_class = str(track_contract.get("trackClass", "acoustic"))
+    a6_feat = _compute_anti_beeper_physical(mono_bytes, sr=mono_sr, cfg=phys_cfg)
+    max_sharp = float(phys_cfg.get("maxSharpnessP90Acoustic", 1.45) if track_class == "acoustic" else phys_cfg.get("maxSharpnessP90Other", 1.65))
+    a6_reasons: list[str] = []
+    if a6_feat["beeper_frame_pct"] > float(phys_cfg.get("maxBeeperFramePct", 18.0)):
+        a6_reasons.append(f"A6 beeper_frames={a6_feat['beeper_frame_pct']:.1f}% > {phys_cfg.get('maxBeeperFramePct', 18.0):.1f}%")
+    if a6_feat["sfm_1_6k_med"] < float(phys_cfg.get("minSfm1to6k", 0.008)):
+        a6_reasons.append(f"A6 sfm_1_6k={a6_feat['sfm_1_6k_med']:.4f} < {phys_cfg.get('minSfm1to6k', 0.008):.4f}")
+    if a6_feat["sharpness_p90"] > max_sharp:
+        a6_reasons.append(f"A6 sharpness_p90={a6_feat['sharpness_p90']:.3f} > {max_sharp:.2f} ({track_class})")
+    if stereo["lr_corr"] < float(phys_cfg.get("minLrCorr", 0.25)) or side_mid > float(phys_cfg.get("maxSideMidDb", -2.0)):
+        a6_reasons.append(f"A6 stereo_coherence lr_corr={stereo['lr_corr']:+.3f} S/M={side_mid:+.2f} dB")
+    a6_ok = len(a6_reasons) == 0
+
     sym_report = None
     sym_ok = True
     if score_path is not None:
@@ -975,13 +1151,14 @@ def audit_track_masterwork(
             guide_ok = False
             guide_reasons.append(f"guide_chroma_corr={guide_corr:.3f} < {min_g:.2f}")
 
-    all_ok = a1_ok and a2_ok and a3_ok and a4_ok and a5_ok and sym_ok and guide_ok
-    reasons = a1_reasons + a2_reasons + a3_reasons + a4_reasons + a5_reasons + guide_reasons
+    all_ok = a1_ok and a2_ok and a3_ok and a4_ok and a5_ok and a6_ok and sym_ok and guide_ok
+    reasons = a1_reasons + a2_reasons + a3_reasons + a4_reasons + a5_reasons + a6_reasons + guide_reasons
     if sym_report:
         reasons.extend(sym_report["reasons"])
 
     return {
         "id": track_id,
+        "trackClass": track_class,
         "track": path.name,
         "dur_s": _clean_num(dur_s, 1),
         "lufs": _clean_num(lufs, 2),
@@ -1007,11 +1184,13 @@ def audit_track_masterwork(
         "arc_span_db": _clean_num(arc_span, 2),
         "side_mid_db": _clean_num(side_mid, 2),
         "lr_corr": _clean_num(stereo["lr_corr"], 3),
+        "anti_beeper": {k: _clean_num(v, 4) for k, v in a6_feat.items()},
         "a1_ok": a1_ok,
         "a2_ok": a2_ok,
         "a3_ok": a3_ok,
         "a4_ok": a4_ok,
         "a5_ok": a5_ok,
+        "a6_ok": a6_ok,
         "symbolic": sym_report,
         "guide_chroma_corr": _clean_num(guide_corr, 3) if guide_corr is not None else None,
         "guide_ok": guide_ok,
@@ -1033,7 +1212,9 @@ def main() -> int:
     ap.add_argument("--contract", default=str(DEFAULT_CONTRACT), help="Path to music-masterwork-contracts.v1.json")
     ap.add_argument("--score", default="", help="Optional ABC score file to audit (S1-S3; requires single --track)")
     ap.add_argument("--guide", default="", help="Optional guide WAV/OGG file for chroma conformance (requires --track)")
-    ap.add_argument("--strict", action="store_true", help="Exit non-zero if any audited track fails A1-A5/S1-S3")
+    ap.add_argument("--strict", action="store_true", help="Exit non-zero if any audited track fails A1-A6/O1/S1-S3")
+    ap.add_argument("--with-neural", action="store_true", help="Run offline Meta Audiobox Aesthetics gate O1 (fail-closed UNVERIFIED if unavailable)")
+    ap.add_argument("--with-audioset", action="store_true", help="Run local CED AudioSet GGUF tagging if present on disk (fail-closed UNVERIFIED if missing)")
     ap.add_argument("--json", action="store_true", help="Emit strict RFC 8259 JSON report")
     args = ap.parse_args()
 
@@ -1041,6 +1222,7 @@ def main() -> int:
     contract_data = json.loads(pathlib.Path(args.contract).read_text(encoding="utf-8"))
     sig_params = contract_data["signalParams"]
     sym_defaults = contract_data["symbolicDefaults"]
+    ab_cfg = contract_data.get("antiBeeperGate", {})
     tracks_map: dict[str, dict[str, Any]] = contract_data["tracks"]
 
     tracks_dir = pathlib.Path(args.dir)
@@ -1061,7 +1243,7 @@ def main() -> int:
         if not p.is_file():
             print(f"[audit-music-masterwork] Track file not found: {p}", file=sys.stderr)
             return 2
-        jobs.append((p, tracks_map[tid], sig_params, sym_defaults, score_path, guide_path))
+        jobs.append((p, tracks_map[tid], sig_params, sym_defaults, score_path, guide_path, ab_cfg))
     else:
         for tid in sorted(tracks_map.keys()):
             tc = tracks_map[tid]
@@ -1069,7 +1251,7 @@ def main() -> int:
             if not p.is_file():
                 print(f"[audit-music-masterwork] Missing track file: {p}", file=sys.stderr)
                 return 2
-            jobs.append((p, tc, sig_params, sym_defaults, None, None))
+            jobs.append((p, tc, sig_params, sym_defaults, None, None, ab_cfg))
 
     if len(jobs) > 1:
         max_workers = min(len(jobs), 9)
@@ -1078,13 +1260,51 @@ def main() -> int:
     else:
         rows = [_worker_audit(jobs[0])]
 
+    if args.with_neural:
+        ab_scores, ab_err = _run_audiobox_offline([j[0] for j in jobs])
+        o1_cfg = ab_cfg.get("audiobox", {})
+        min_pc, min_pq = float(o1_cfg.get("minPC", 4.95)), float(o1_cfg.get("minPQ_sanity", 7.3))
+        for j, r in zip(jobs, rows):
+            if ab_scores is None:
+                r.update({"neural_status": "UNVERIFIED", "audiobox": None, "o1_ok": False, "ok": False})
+                r["reasons"].append(f"O1 UNVERIFIED: {ab_err}")
+                continue
+            sc = ab_scores[str(j[0])]
+            min_ce = float(o1_cfg.get("minCE_acoustic", 7.1) if r["trackClass"] == "acoustic" else o1_cfg.get("minCE_other", 6.95))
+            o1_r = ([f"O1 PC={sc['PC']:.3f} < {min_pc:.2f}"] if sc["PC"] < min_pc else []) + ([f"O1 CE={sc['CE']:.3f} < {min_ce:.2f}"] if sc["CE"] < min_ce else [])
+            r.update({"neural_status": "VERIFIED", "audiobox": {**sc, "pq_sanity_ok": sc["PQ"] >= min_pq}, "o1_ok": not o1_r, "ok": r["ok"] and not o1_r})
+            r["reasons"].extend(o1_r)
+
+    run_ced = bool(args.with_audioset) or (bool(args.with_neural) and _find_ced_model() is not None)
+    if run_ced:
+        as_cfg = ab_cfg.get("audioset", {})
+        ced_out, ced_err = _run_ced_audioset([j[0] for j in jobs], as_cfg)
+        veto_set = set(as_cfg.get("vetoLabels", ("Electronic organ", "Hammond organ", "Chiptune", "Music box", "Video game music")))
+        pos_map = as_cfg.get("positiveLabelsByClass", {})
+        max_vsum, max_v1, min_ev = float(as_cfg.get("maxVetoSum", 0.06)), float(as_cfg.get("maxSingleVeto", 0.04)), float(as_cfg.get("minClassEvidence", 0.04))
+        for j, r in zip(jobs, rows):
+            if ced_out is None:
+                r.update({"audioset_status": "UNVERIFIED", "audioset": None, "o2_ok": False, "ok": False})
+                r["reasons"].append(f"O2 UNVERIFIED: {ced_err}")
+                continue
+            sc = ced_out[str(j[0])]
+            vhits = {k: sc[k] for k in veto_set if k in sc}
+            vsum, vmax = round(sum(vhits.values()), 4), round(max(vhits.values(), default=0.0), 4)
+            pos_sum = round(sum(v for k, v in sc.items() if k in set(pos_map.get(r["trackClass"], ()))), 4)
+            o2_r = ([f"O2 veto_sum={vsum:.3f} > {max_vsum:.2f}"] if vsum > max_vsum else []) + ([f"O2 max_veto={vmax:.3f} > {max_v1:.2f}"] if vmax > max_v1 else []) + ([f"O2 class_ev={pos_sum - vsum:+.3f} < {min_ev:.2f}"] if pos_sum - vsum < min_ev else [])
+            r.update({"audioset_status": "VERIFIED", "audioset": {"veto_sum": vsum, "veto_hits": vhits, "class_evidence": pos_sum, "top5": list(sc.items())[:5]}, "o2_ok": not o2_r, "ok": r["ok"] and not o2_r})
+            r["reasons"].extend(o2_r)
+
     elapsed = round(time.monotonic() - t0, 2)
     passed = sum(1 for r in rows if r["ok"])
     all_ok = passed == len(rows)
 
     report = {
         "schemaVersion": contract_data.get("schemaVersion", "1.0.0"),
+        "antiBeeperGateVersion": ab_cfg.get("version", "music-gate-1"),
         "backend": "numpy" if np is not None else "pure-python",
+        "with_neural": bool(args.with_neural),
+        "with_audioset": run_ced,
         "elapsed_s": elapsed,
         "passed": passed,
         "total": len(rows),
@@ -1095,29 +1315,40 @@ def main() -> int:
     if args.json:
         print(json.dumps(report, indent=2, allow_nan=False))
     else:
+        n_hdr = ("  PC    CE    PQ  O1" if args.with_neural else "") + ("  Veto  O2" if run_ced else "")
         hdr = (
             f"{'Track':20s} {'Key':7s} {'rKS':>5s} {'NovC':>6s} {'Bnd':>3s} "
-            f"{'Drift':>6s} {'LngS':>5s} {'Strn':>5s} {'Sub%':>5s} {'HPR':>6s} "
-            f"{'Arc':>5s} {'LRA':>5s} {'S/M':>6s} {'A1':>2s} {'A2':>2s} {'A3':>2s} {'A4':>2s} {'A5':>2s} {'ALL':>4s}"
+            f"{'Drift':>6s} {'LngS':>5s} {'Sub%':>5s} {'HPR':>6s} "
+            f"{'Arc':>5s} {'S/M':>6s} {'Beep%':>5s} {'Shp90':>5s} "
+            f"{'A1':>2s} {'A2':>2s} {'A3':>2s} {'A4':>2s} {'A5':>2s} {'A6':>2s}{n_hdr} {'ALL':>4s}"
         )
         print(hdr)
         print("-" * len(hdr))
         for r in rows:
             pf = lambda ok: "OK" if ok else "NO"
             verdict = "PASS" if r["ok"] else "FAIL"
+            ab = r["anti_beeper"]
+            n_col = ""
+            if args.with_neural:
+                sc = r.get("audiobox")
+                n_col += f" {sc['PC']:4.2f} {sc['CE']:5.2f} {sc['PQ']:5.2f} {pf(r['o1_ok']):>2s}" if sc else "  n/a   n/a   n/a UN"
+            if run_ced:
+                ac = r.get("audioset")
+                n_col += f" {ac['veto_sum']:5.3f}  {pf(r['o2_ok']):>2s}" if ac else "   n/a  UN"
             print(
                 f"{r['track']:20s} {r['detected_key']:7s} {r['detected_key_corr']:5.3f} "
                 f"{r['chroma_novelty']:6.4f} {r['chroma_bounds']:3d} "
-                f"{r['timbre_drift']:+6.3f} {r['timbre_long_ssm']:5.3f} {r['strain_max']:5.2f} "
+                f"{r['timbre_drift']:+6.3f} {r['timbre_long_ssm']:5.3f} "
                 f"{r['sub_bass_pct']:5.1f} {r['hpr_db']:+6.2f} "
-                f"{r['arc_span_db']:5.2f} {r['lra_lu']:5.2f} {r['side_mid_db']:6.2f} "
+                f"{r['arc_span_db']:5.2f} {r['side_mid_db']:6.2f} "
+                f"{ab['beeper_frame_pct']:5.1f} {ab['sharpness_p90']:5.2f} "
                 f"{pf(r['a1_ok']):>2s} {pf(r['a2_ok']):>2s} {pf(r['a3_ok']):>2s} "
-                f"{pf(r['a4_ok']):>2s} {pf(r['a5_ok']):>2s} {verdict:>4s}"
+                f"{pf(r['a4_ok']):>2s} {pf(r['a5_ok']):>2s} {pf(r['a6_ok']):>2s}{n_col} {verdict:>4s}"
             )
         print("-" * len(hdr))
         print(
             f"[audit-music-masterwork] {passed}/{len(rows)} PASS | "
-            f"backend={report['backend']} | elapsed={elapsed:.2f}s"
+            f"gate={report['antiBeeperGateVersion']} | backend={report['backend']} | elapsed={elapsed:.2f}s"
         )
         for r in rows:
             if not r["ok"]:

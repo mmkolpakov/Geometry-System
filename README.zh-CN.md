@@ -1,6 +1,6 @@
 # 星历 · EPHEMERIS · ЭФЕМЕРИДЫ
 
-[English](README.md) · [Русский](README.ru.md) · **简体中文** · **版本 `v36.86.0`**
+[English](README.md) · [Русский](README.ru.md) · **简体中文** · **版本 `v36.87.0`**
 
 围绕刘慈欣《三体》三部曲（《三体》《黑暗森林》《死神永生》）与宝树授权续作《三体X·观想之宙》（英译 *The Redemption of Time*）打造的纯前端三维天体物理与宇宙学观测站。在同一个实时三维场景中呈现真实太阳系星历、三体混沌力学、相对论天体物理与现代宇宙学演化（中文 / EN / RU）。
 
@@ -9,7 +9,7 @@
 ![第 01 幕 — 太阳系与光速尺度](docs/images/red-coast-l1.png)
 
 <details>
-<summary>十大场景、智子导览与移动端界面截图（v36.86.0）</summary>
+<summary>十大场景、智子导览与移动端界面截图（v36.87.0）</summary>
 
 - **第 02 幕 — 三体混沌：** ![三体混沌](docs/images/three-suns-l3.png)
 - **第 03 幕 — 三体地平线：** ![行星地表视角](docs/images/surface-sky.png)
@@ -66,6 +66,6 @@ npm run update:readme-shots
 
 - **质量与界面矩阵：** [测试与验证矩阵](docs/TEST_MATRIX.md) · [UX/UI 矩阵](docs/UX_UI_MATRIX.md)（通过 `npm run audit:matrix`、Vitest 与 Playwright 视觉测试自动校验）。
 
-基于 React、TypeScript、Three.js WebGL2（`AgXToneMapping`、**72/72** 组编译 GLSL 着色器、**20/20** 项 Draco+WebP GLB 模型均分 `100/100`、`68/95` 图元、`0` 孤立资产、**26** 张离线打包纹理含 2K NASA MODIS `earth-clouds.webp` 与 Black Marble `earth-city-lights.webp`、`?gpu=` 六步渐进式 WebGPU 计算门控、`dist = 20.40 MB <= 22.00 MB`、`44/44` Vitest 文件 / `359/359` 测试通过、`265` 模块 `0` 条依赖违规、`0/0` 水平堆叠代码行）、KaTeX、动态 **智子（Tomoko）** 导览肖像（WebGL2 2.5D，含中/英/俄全部 30/30 段 48 kHz Ogg Opus 棚录语音配音，由本地 Apache-2.0 `Qwen3-TTS-12Hz-1.7B-Base` 融合俄语 `U+0301` 重音 LoRA 与沉静低女中音参考锚点重新合成，`1,080,445 B <= 1,100,000 B`，通过 `npm run audit:voices` 校验）、7 项工业标准配置导入接口（`CCSDS OMM`、`NORAD 3LE/TLE`、`REBOUND`、`Gaia/IVOA`、`CPL`、`MissionPackV1`、`StarSystemV1`）以及 9 首 `-14 LUFS` Ogg Opus 音乐厅母带配乐（`7,417,099 B`、`9/9 audit:concert --strict PASS`：其中 8/9 曲目采用 Path A 四幕复调 ABC 乐谱驱动与本地 MIT `ACE-Step 1.5 Turbo Cover` 重制，保留金标准 `bunker-requiem.ogg`）构建。天文数据源自 NASA SDO/HMI、NASA MODIS 与 Black Marble、NASA/JPL Horizons、ESA Gaia、NASA 系外行星档案馆、GCAT 与 CelesTrak。
+基于 React、TypeScript、Three.js WebGL2（`AgXToneMapping`、**72/72** 组编译 GLSL 着色器、**20/20** 项 Draco+WebP GLB 模型均分 `100/100`、`68/95` 图元、`0` 孤立资产、**26** 张离线打包纹理含 2K NASA MODIS `earth-clouds.webp` 与 Black Marble `earth-city-lights.webp`、`?gpu=` 六步渐进式 WebGPU 计算门控、`dist = 20.80 MB <= 22.00 MB`、`44/44` Vitest 文件 / `367/367` 测试通过、`266` 模块 `0` 条依赖违规、`0/0` 水平堆叠代码行）、KaTeX、动态 **智子（Tomoko）** 导览肖像（WebGL2 2.5D，含中/英/俄全部 30/30 段 48 kHz Ogg Opus 棚录语音配音，由本地 Apache-2.0 `Qwen3-TTS-12Hz-1.7B-Base` 融合俄语 `U+0301` 重音 LoRA 与沉静低女中音参考锚点重新合成，`1,085,229 B <= 1,100,000 B`，`npm run audit:voices` 与 `audit:voices-prosody` 全部 `30/30` V1/V2/V3 通过）、7 项工业标准配置导入接口（`CCSDS OMM`、`NORAD 3LE/TLE`、`REBOUND`、`Gaia/IVOA`、`CPL`、`MissionPackV1`、`StarSystemV1`）以及 9 首 `-14 LUFS` Ogg Opus 音乐厅母带配乐（`7,417,099 B`、`9/9 audit:concert --strict PASS`，已接入 `music-gate-1` 物理 `A6` + Meta Audiobox `O1` + CED AudioSet `O2` 反电子蜂鸣门控，为 `v36.88.0` 棚录重制奠基）构建。天文数据源自 NASA SDO/HMI、NASA MODIS 与 Black Marble、NASA/JPL Horizons、ESA Gaia、NASA 系外行星档案馆、GCAT 与 CelesTrak。
 
 **许可协议与强制共同作者署名：** 源代码采用 [**GNU AGPL-3.0-or-later**（含第7条强制共同作者署名条款）](LICENSE)；原创三维模型、交响配乐与文献库采用 [**CC BY-SA 4.0**](LICENSE-ASSETS.md)。任何衍生项目、修改版本或网络部署均须完整保留 [NOTICE](NOTICE) 并明确署名共同作者：**Maksim Maksimovich Kolpakov**（莫斯科物理技术学院科学编程中心，多尔戈普鲁德内）与 **Fedor Maksimovich Kolpakov**（多尔戈普鲁德内第五物理数学中学）。

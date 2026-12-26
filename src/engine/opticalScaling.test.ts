@@ -1,11 +1,13 @@
 import * as THREE from "three";
 import { describe, expect, it } from "vitest";
-import { ALPHA_CEN_AB_PRESET, TRAPPIST_1_PRESET } from "../data/starSystems";
-import { ASTRO } from "../domain/constants";
+import { ALPHA_CEN_AB_PRESET, SOLAR_SYSTEM_PRESET, TRAPPIST_1_PRESET } from "../data/starSystems";
+import { ASTRO, SOLAR_ERA_DEFAULT_YEARS } from "../domain/constants";
 import { RAD_TO_DEG } from "../domain/opticalScale";
 import { systemSnapshot } from "../domain/systems";
+import { useObservatoryStore, type ObservatoryState } from "../state/observatoryStore";
 import { makeTestContext } from "./sceneTestContext";
 import { PresetStarSystemRenderer } from "./scenes/solar/PresetStarSystemRenderer";
+import { SolarEraStructures } from "./scenes/solar/SolarEraStructures";
 import { SolarPlanetBuilder } from "./scenes/solar/SolarPlanetBuilder";
 import { PLANET_VISUALS, type TargetEntry } from "./scenes/solar/solarConfig";
 
@@ -124,5 +126,86 @@ describe("3D optical scaling integration across Solar System, TRAPPIST-1, and Al
       2 * Math.atan((cenBPreset.visual.overviewRadius * cenB.scale.x) / camC1.distanceTo(cenB.position)) * RAD_TO_DEG;
     expect(cenBAngDeg).toBeLessThan(0.05);
     alphaCen.dispose(ctx);
+  });
+
+  it("scales Bunker Era megastructures, umbra cones, and Doomsday Fleet with Jupiter optical scale, syncs Pluto 0.032 radius, and updates eclipse uniforms after optical scaling", () => {
+    const ctx = makeOpticalTestContext();
+    const root = new THREE.Group();
+    const earthInertialGroup = new THREE.Group();
+    root.add(earthInertialGroup);
+    const targets = new Map<string, TargetEntry>();
+    const builder = new SolarPlanetBuilder(root, ctx, targets);
+    const eras = new SolarEraStructures(root, earthInertialGroup, builder.plutoRoot, ctx, targets);
+
+    // P2 #15: Pluto overview radius matches solar-j2000.v1.json (0.032)
+    const plutoExpectedR = SOLAR_SYSTEM_PRESET.planets.find((p) => p.id === "pluto")!.visual.overviewRadius;
+    expect(plutoExpectedR).toBeCloseTo(0.032, 6);
+    expect(builder.plutoSurface!.scale.x).toBeCloseTo(plutoExpectedR, 6);
+
+    const bunkerYears = SOLAR_ERA_DEFAULT_YEARS["bunker-era"];
+    const snap = systemSnapshot("solar", bunkerYears);
+    builder.updatePositions(snap.bodies, bunkerYears, false, 12);
+    root.updateMatrixWorld(true);
+
+    // P2 #14: Run initial uniform pass in overview, then zoom to Earth while paused (solarYears unchanged)
+    const overviewCam = new THREE.Vector3(0, 24.5, 49.0);
+    builder.updateOpticalScaling(overviewCam, "earth", "full", false, 38, 1080);
+    builder.updateSpinAndUniforms(0, bunkerYears, false, 12);
+    const earthMat = builder.planetSurfaces.get("earth")!.material as THREE.ShaderMaterial;
+    const overviewSunR = earthMat.uniforms.uSunRadius.value as number;
+    const overviewMoonR = earthMat.uniforms.uMoonRadius.value as number;
+
+    const earthRoot = builder.planetRoots.get("earth")!;
+    const jupRoot = builder.planetRoots.get("jupiter")!;
+    const sunRoot = builder.planetRoots.get("sun")!;
+    const earthCloseupCam = earthRoot.position.clone().add(new THREE.Vector3(0.3, 0.18, 0.39));
+
+    builder.updateOpticalScaling(earthCloseupCam, "earth", null, false, 38, 1080);
+    builder.updateSpinAndUniforms(0, bunkerYears, false, 12);
+
+    // Eclipse uniforms immediately reflect optically-scaled Sun & Moon even when solarYears did not change
+    expect(earthMat.uniforms.uSunRadius.value as number).toBeCloseTo(
+      PLANET_VISUALS.sun.radius * sunRoot.scale.x,
+      6,
+    );
+    expect(earthMat.uniforms.uSunRadius.value as number).toBeLessThan(overviewSunR * 0.2);
+    expect(earthMat.uniforms.uMoonRadius.value as number).toBeLessThan(overviewMoonR);
+
+    // P1 #7: Bunker megastructures & umbra cones shrink with Jupiter in Earth close-ups
+    const bunkerState = {
+      ...useObservatoryStore.getState(),
+      solarEra: "bunker-era" as const,
+      solarYears: bunkerYears,
+      solarPlaying: false,
+      solarPhysicalScale: false,
+      selectedSolarBody: "earth",
+    } as ObservatoryState;
+    eras.update(0, 0, bunkerYears, false, builder.planetRoots, builder.planetSurfaces, bunkerState);
+    const jupScale = jupRoot.scale.x;
+    expect(jupScale).toBeLessThan(0.02);
+    expect(eras.bunkerJupiterRoot.scale.x).toBeCloseTo(jupScale, 6);
+    expect(eras.bunkerJupiterRoot.position.distanceTo(jupRoot.position)).toBeLessThan(0.05);
+    const umbraMap = (eras as unknown as { umbraCones: Map<string, { mesh: THREE.Mesh }> }).umbraCones;
+    const jupUmbra = umbraMap.get("jupiter")!.mesh;
+    expect(jupUmbra.scale.z).toBeCloseTo(jupScale, 6);
+    expect(jupUmbra.visible).toBe(false);
+
+    // P1 #7: Crisis Era Doomsday Fleet also shrinks and stays tightly bound to optically-scaled Jupiter
+    const crisisYears = SOLAR_ERA_DEFAULT_YEARS["crisis-deterrence"];
+    const crisisState = {
+      ...bunkerState,
+      solarEra: "crisis-deterrence" as const,
+      solarYears: crisisYears,
+    } as ObservatoryState;
+    eras.update(0, 0, crisisYears, false, builder.planetRoots, builder.planetSurfaces, crisisState);
+    expect(eras.crisisDoomsdayFleet!.scale.x).toBeCloseTo(0.28 * jupScale, 6);
+    expect(eras.crisisDoomsdayFleet!.position.distanceTo(jupRoot.position)).toBeLessThan(0.05);
+
+    // Restoring system overview brings Jupiter's umbra cone & megastructures back to full scale
+    builder.updateOpticalScaling(overviewCam, "earth", "full", false, 38, 1080);
+    eras.update(0, 0, bunkerYears, false, builder.planetRoots, builder.planetSurfaces, bunkerState);
+    expect(eras.bunkerJupiterRoot.scale.x).toBeGreaterThan(0.95);
+    expect(jupUmbra.visible).toBe(true);
+    expect(jupUmbra.scale.z).toBeGreaterThan(0.95);
   });
 });

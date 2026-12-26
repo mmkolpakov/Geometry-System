@@ -1,4 +1,4 @@
-# Tomoko Studio Voice Benchmark & 1,106-Repo MIT/Apache Funnel · v36.86.0
+# Tomoko Studio Voice Benchmark & 1,106-Repo MIT/Apache Funnel · v36.87.0
 
 ## 1. Literary & Screen Voice Canon (Tomoko / Sophon / 智子)
 
@@ -37,7 +37,7 @@ Strict Adoptability Gate: **`MIT` / `Apache-2.0` / `BSD-2-Clause` / `BSD-3-Claus
 
 ## 4. Target Studio Delivery & Objective Voice Gates (`V1` Blocking · `V2–V3` Diagnostic · `V5` Off-Repo)
 
-- **Current `v36.86.0` Codec & Bandwidth:** `libopus -ar 48000 -ac 1 -b:a 24k -application audio -vbr on -compression_level 10` (`.ogg`) → **`48 kHz` fullband mono Opus** at **`1,055.12 KiB` (`1,080,445 B <= 1,100,000 B`)** across `364.8 s` (`12.16 s` mean/clip; slower contemplative contralto pacing than the `v36.83.0–v36.84.0` `32 kbps` / `1,008,708 B` baseline — `1,006,443 B` in `v36.85.0` after two pilot RU clips — while staying within the `1,100,000 B` voice ceiling and `22,000,000 B` `dist/` ceiling).
+- **Current `v36.87.0` Codec & Bandwidth:** `libopus -ar 48000 -ac 1 -b:a 24k` (with `21k` VBR on the 3 expanded `photoid-time` clips) `-vbr on -compression_level 10` (`.ogg`) → **`48 kHz` fullband mono Opus** at **`1,059.79 KiB` (`1,085,229 B <= 1,100,000 B`)** across `360.6 s` (`12.02 s` mean/clip; slower contemplative contralto pacing than the `v36.83.0–v36.84.0` `32 kbps` / `1,008,708 B` baseline — `1,006,443 B` in `v36.85.0` after two pilot RU clips — while staying within the `1,100,000 B` voice ceiling and `22,000,000 B` `dist/` ceiling).
 - **Blocking CI Mastering Gate (`V1`, `npm run audit:voices` in `npm run check`):** All 30 canonical `.ogg` clips exist (0 leftover `.mp3`), valid `OggS` magic header, `opus` codec, `48000 Hz` mono, duration `4.0–20.0 s`, `I ∈ [-18.0, -14.5] LUFS`, `TP <= -1.0 dBFS`, first 25 ms RMS `<= -40 dBFS`, last 50 ms RMS `<= -40 dBFS`, total footprint `<= 1,100,000 B`.
 - **Diagnostic Prosody & Timbre Gates (`V2` / `V3`, `npm run audit:voices-prosody`, standalone diagnostic excluded from `npm run check`):** Enforces per-locale articulation rate, pause ratio, and `F0` register bounds (`V2`) plus same-locale `MFCC` speaker-consistency cosine similarity and `F0_std` (`V3`) against `src/data/tomoko-stress-lexicon.v1.json` (see §6).
 - **Historical Perceptual & Round-Trip ASR Baseline (`v36.83.0–v36.84.0`):** Meta `audiobox-aesthetics` (`PQ >= 7.20`, `CU >= 6.00`, `CE >= 5.50`) and `Qwen3-ASR-0.6B-GGUF` 30-clip intelligibility audit (preserved in §5 as the pre-overhaul 32 kbps baseline).
@@ -104,3 +104,9 @@ Historical measurements for the `v36.83.0–v36.84.0` `32 kbps` clips (`public/a
 | **`en`** | `10/10 · 0/10 · 0/10` (`198.2 ± 4.05 Hz`) | **`10/10 · 10/10 · 10/10` (`150.9 ± 2.50 Hz`)** | Full `10/10` `V1+V2+V3 PASS`, calm `2.22–2.86 syl/s`, zero inverted pauses. |
 | **`zh-CN`** | `10/10 · 0/10 · 9/10` (`173.6 ± 8.59 Hz`) | **`10/10 · 10/10 · 9/10` (`173.7 ± 4.46 Hz`)** | Full `10/10` `V1+V2 PASS` (`3.34–4.16 char/s`); residual miss: `zh-CN/droplet-qcd.ogg` (`cos=0.948/0.965`). |
 | **Total (30)** | **`V1=30/30 · V2=0/30 · V3=9/30`** | **`V1=30/30 · V2=29/30 · V3=28/30`** | `F0_std` cut by `75%` on RU (`17.1 → 4.2 Hz`); blocking CI `audit:voices` (`V1`) **`30/30 PASS`**. |
+
+## 7. v36.87.0 — 30/30 Complete `V1+V2+V3` Prosody Closure & 100% Caption-to-Audio Parity
+
+- **Closed both residual `v36.86.0` hairline misses:** Re-rendered `ru/three-suns.ogg` (`artic=4.95 <= 5.10`, `mfcc_cos=0.9746 >= 0.965`, `F0=174.0 Hz`) and `zh-CN/droplet-qcd.ogg` (`mfcc_cos=0.9871 >= 0.965`, `F0=164.7 Hz`), both ear-verified via `read_file`.
+- **100% Caption-to-Audio Parity:** Synced Act 01 (`red-coast`) captions across RU/EN/ZH-CN with spoken audio (removing dead drifted RU `SPOKEN_OVERRIDES` in `scripts/build-tomoko-voices.py`), aligned Act 06 (`photoid-time`) greetings & re-rendered `ru/en/zh-CN/photoid-time.ogg` to match L2 asteroid-mass (`~10¹⁸ kg`) physics cleanly (ear-verified across all 3 locales).
+- **Verified `v36.87.0` Totals (`npm run audit:voices && npm run audit:voices-prosody`):** **`V1=30/30 | V2=30/30 | V3=30/30`** (**100.0% PASS** across `ru` `160.2 ± 5.62 Hz`, `en` `150.3 ± 2.28 Hz`, `zh-CN` `171.9 ± 5.32 Hz`; `360.6 s` total, **`1,085,229 B` / `1,059.79 KiB <= 1,100,000 B`**, `0` leftover `.mp3`).

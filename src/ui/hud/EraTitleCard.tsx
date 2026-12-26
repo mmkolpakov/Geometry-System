@@ -3,7 +3,17 @@ import { useShallow } from "zustand/react/shallow";
 import { OBSERVATORY_ACT_META } from "../../content/actMeta";
 import { CANON_MANIFEST } from "../../content/canonManifest";
 import { UI_STRINGS } from "../../content/uiStrings";
-import { useObservatoryStore } from "../../state/observatoryStore";
+import { useObservatoryStore, type Locale } from "../../state/observatoryStore";
+
+export function formatEraCardChapterHeading(
+  locale: Locale,
+  index: string,
+  title: string,
+): string {
+  const { chapter, chapterSuffix } = UI_STRINGS[locale].archAudit;
+  const suffix = locale === "zh-CN" ? chapterSuffix : "";
+  return `${chapter} ${index}${suffix} — ${title}`;
+}
 
 /**
  * Non-interactive transient chapter & era title card (My Three-Body / Tencent canon).
@@ -99,7 +109,7 @@ export function EraTitleCard() {
           className="text-3xl tracking-[-0.025em] text-ink-primary sm:text-5xl"
           style={{ fontVariationSettings: '"wght" 565' }}
         >
-          {`${UI_STRINGS[locale].archAudit.chapter} ${currentAct.index}${UI_STRINGS[locale].archAudit.chapterSuffix} — ${currentAct.title[locale]}`}
+          {formatEraCardChapterHeading(locale, currentAct.index, currentAct.title[locale])}
         </h2>
         <p className="mt-3 max-w-[54ch] text-sm leading-relaxed text-[#dde2e7] sm:text-base">
           {manifest.titleCardSub[locale]}

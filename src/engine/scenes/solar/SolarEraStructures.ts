@@ -928,17 +928,18 @@ export class SolarEraStructures {
         const jupRoot = planetRoots.get("jupiter");
         const jupSurf = planetSurfaces.get("jupiter");
         if (jupRoot && jupSurf) {
+          const jupOptScale = Math.max(1e-5, jupRoot.scale.x);
           const jupKm = SOLAR_BODY_RADIUS_KM.get("jupiter");
           const jupR = getPlanetVisualRadius("jupiter", jupKm, PLANET_VISUALS.jupiter.radius, physical);
           this.tmpDir.copy(jupRoot.position).normalize();
           // Keep fleet strictly sunward of Jupiter and clear of Callisto's orbit across 360 deg
           const outerMoon = getPlanetOuterClearance("jupiter", physical);
-          const standoff = physical ? outerMoon + jupR * 1.4 : outerMoon + 0.216;
+          const standoff = (physical ? outerMoon + jupR * 1.4 : outerMoon + 0.216) * jupOptScale;
           this.crisisDoomsdayFleet.position
             .copy(jupRoot.position)
             .addScaledVector(this.tmpDir, -standoff);
-          this.crisisDoomsdayFleet.position.y += physical ? 0.014 : 0.10;
-          this.crisisDoomsdayFleet.scale.setScalar(physical ? 0.042 : 0.28);
+          this.crisisDoomsdayFleet.position.y += (physical ? 0.014 : 0.10) * jupOptScale;
+          this.crisisDoomsdayFleet.scale.setScalar((physical ? 0.042 : 0.28) * jupOptScale);
           this.crisisDoomsdayFleet.lookAt(0, 0, 0);
 
           if (this.crisisDropletHolder) {
@@ -959,7 +960,7 @@ export class SolarEraStructures {
             this.crisisDoomsdayFleet.updateWorldMatrix(true, false);
             jupRoot.updateWorldMatrix(true, false);
             jupRoot.getWorldPosition(u.uPlanetPos.value as THREE.Vector3);
-            u.uPlanetRadius.value = Math.max(0.05, jupSurf.scale.x);
+            u.uPlanetRadius.value = Math.max(1e-4, jupSurf.scale.x * jupOptScale);
             this.crisisDoomsdayFleet.getWorldPosition(this.tmpPos);
             (u.uSunDir.value as THREE.Vector3).copy(this.tmpPos).negate();
             if (u.uSunDir.value.lengthSq() > 1e-6) {
@@ -976,6 +977,7 @@ export class SolarEraStructures {
       for (const [id, root] of this.bunkerPlacements) {
         const planet = planetRoots.get(id);
         if (!planet) continue;
+        const optScale = Math.max(1e-5, planet.scale.x);
         const radiusKm = SOLAR_BODY_RADIUS_KM.get(id);
         const baseR = PLANET_VISUALS[id]?.radius ?? 0.12;
         const propR = getPlanetVisualRadius(id, radiusKm, baseR, physical);
@@ -989,28 +991,30 @@ export class SolarEraStructures {
               ? outerClearance + propR * 2.6
               : outerClearance + HALO_JUPITER_OVERVIEW_MARGIN
             : offset;
+        const effScale = (physical ? relScale : 1.0) * optScale;
 
         this.tmpDir.copy(planet.position).normalize();
-        root.position.copy(planet.position).addScaledVector(this.tmpDir, offset);
-        root.scale.setScalar(physical ? relScale : 1.0);
+        root.position.copy(planet.position).addScaledVector(this.tmpDir, offset * optScale);
+        root.scale.setScalar(effScale);
         root.lookAt(planet.position);
         if (id === "jupiter") {
           this.haloCityRoot.position
             .copy(planet.position)
-            .addScaledVector(this.tmpDir, haloOffset);
-          this.haloCityRoot.position.y += physical ? propR * 0.18 : HALO_OVERVIEW_Y_OFFSET;
-          this.haloCityRoot.scale.setScalar(physical ? relScale : 1.0);
+            .addScaledVector(this.tmpDir, haloOffset * optScale);
+          this.haloCityRoot.position.y += (physical ? propR * 0.18 : HALO_OVERVIEW_Y_OFFSET) * optScale;
+          this.haloCityRoot.scale.setScalar(effScale);
           this.haloCityRoot.lookAt(planet.position);
           for (const city of this.haloCityRoot.children) {
             const sp = city.userData.spinner as THREE.Object3D | undefined;
             if (state.solarPlaying && city.visible && sp) sp.rotation.z += dt * 0.35;
           }
           // Position warm Jupiter-albedo bounce lights on the camera-facing 3/4 terminator side of the bunker cluster & Halo City
-          const lightScale = physical ? relScale : 1.0;
+          const lightScale = effScale;
           const sideLen = Math.hypot(this.tmpDir.z, -this.tmpDir.x);
           const sx = sideLen > 1e-4 ? this.tmpDir.z / sideLen : 1;
           const sz = sideLen > 1e-4 ? -this.tmpDir.x / sideLen : 0;
           if (this.bunkerJupiterLight) {
+            this.bunkerJupiterLight.visible = bunkerJupiterActive && optScale > 0.05;
             this.bunkerJupiterLight.position.set(
               root.position.x + (-this.tmpDir.x * 0.14 - sx * 0.16) * lightScale,
               root.position.y + 0.12 * lightScale,
@@ -1019,6 +1023,7 @@ export class SolarEraStructures {
             this.bunkerJupiterLight.distance = 0.95 * lightScale;
           }
           if (this.haloCityLight) {
+            this.haloCityLight.visible = haloCityActive && optScale > 0.05;
             this.haloCityLight.position.set(
               this.haloCityRoot.position.x + (-this.tmpDir.x * 0.12 - sx * 0.14) * lightScale,
               this.haloCityRoot.position.y + 0.10 * lightScale,
@@ -1027,7 +1032,8 @@ export class SolarEraStructures {
             this.haloCityLight.distance = 0.85 * lightScale;
           }
         } else if (id === "saturn" && this.bunkerSaturnLight) {
-          const lightScale = physical ? relScale : 1.0;
+          this.bunkerSaturnLight.visible = bunkerSaturnActive && optScale > 0.05;
+          const lightScale = effScale;
           const sideLen = Math.hypot(this.tmpDir.z, -this.tmpDir.x);
           const sx = sideLen > 1e-4 ? this.tmpDir.z / sideLen : 1;
           const sz = sideLen > 1e-4 ? -this.tmpDir.x / sideLen : 0;
@@ -1046,12 +1052,13 @@ export class SolarEraStructures {
         const coneEntry = this.umbraCones.get(id);
         if (coneEntry) {
           const physLen = (id === "jupiter" ? haloOffset : offset) + propR * 1.4;
+          coneEntry.mesh.visible = optScale > 0.02;
           coneEntry.mesh.position.copy(planet.position);
           coneEntry.mesh.lookAt(this.tmpPos.copy(planet.position).add(this.tmpDir));
           coneEntry.mesh.scale.set(
-            relScale,
-            relScale,
-            physical ? physLen / coneEntry.length : 1.0,
+            relScale * optScale,
+            relScale * optScale,
+            (physical ? physLen / coneEntry.length : 1.0) * optScale,
           );
         }
       }

@@ -7,6 +7,7 @@
  */
 
 import * as THREE from "three";
+import { SOLAR_SYSTEM_PRESET } from "../../../data/starSystems";
 import { ASTRO } from "../../../domain/constants";
 import { getHistoricalOrbitalEntries } from "../../../domain/epochLifecycle";
 import {
@@ -96,6 +97,10 @@ const MINOR_BODY_RADIUS_KM: Readonly<Record<string, number>> = {
   pallas: 256.0,
 };
 
+const PLUTO_PRESET_VISUAL = SOLAR_SYSTEM_PRESET.planets.find((p) => p.id === "pluto")?.visual;
+export const PLUTO_OVERVIEW_RADIUS = PLUTO_PRESET_VISUAL?.overviewRadius ?? 0.032;
+export const PLUTO_PHYSICAL_RADIUS = PLUTO_PRESET_VISUAL?.physicalRadius ?? 0.0028;
+
 const SOLAR_ALL_HOST_ALIASES: Readonly<Record<string, string>> = (() => {
   const out: Record<string, string> = { ...SOLAR_HOST_ALIASES };
   for (const entry of getHistoricalOrbitalEntries()) {
@@ -106,6 +111,95 @@ const SOLAR_ALL_HOST_ALIASES: Readonly<Record<string, string>> = (() => {
 
 const tmpWorldPos = new THREE.Vector3();
 const tmpColor = new THREE.Color();
+const tmpSunDir = new THREE.Vector3();
+const tmpMoonPos = new THREE.Vector3();
+const tmpMoonRel = new THREE.Vector3();
+const tmpParentPos = new THREE.Vector3();
+
+function applyEarthEclipseUniforms(
+  mat: THREE.ShaderMaterial,
+  sunPos: THREE.Vector3,
+  sunR: number,
+  moonPos: THREE.Vector3,
+  effMoonR: number,
+): void {
+  mat.uniforms.uSunWorldPos.value.copy(sunPos);
+  mat.uniforms.uSunRadius.value = sunR;
+  mat.uniforms.uMoonWorldPos.value.copy(moonPos);
+  mat.uniforms.uMoonRadius.value = effMoonR;
+}
+
+/** Syncs optically-scaled lunar eclipse & Earth-Moon shadow uniforms across all 15 major moons. */
+export function syncSolarMoonEclipseUniforms(
+  moonMeshes: ReadonlyMap<string, { mesh: THREE.Mesh; spec: MoonVisualSpec }>,
+  moonMats: ReadonlyMap<string, THREE.ShaderMaterial>,
+  planetRoots: ReadonlyMap<string, THREE.Group>,
+  planetSurfaces: ReadonlyMap<string, THREE.Mesh>,
+  plutoRoot: THREE.Group,
+  plutoSurface: THREE.Mesh | null,
+  earthSurfaceMat: THREE.ShaderMaterial | null,
+  earthCloudsMat: THREE.ShaderMaterial | null,
+  sunPos: THREE.Vector3,
+  sunR: number,
+  physNow: boolean,
+): void {
+  for (const [mId, { mesh, spec }] of moonMeshes.entries()) {
+    const mMat = moonMats.get(mId);
+    if (!mMat) continue;
+    const parentObj = spec.parentId === "pluto" ? plutoRoot : planetRoots.get(spec.parentId);
+    if (!parentObj) continue;
+    parentObj.updateWorldMatrix(true, false);
+    mesh.updateWorldMatrix(true, false);
+    parentObj.getWorldPosition(tmpParentPos);
+    const parentOptScale = parentObj.scale.x;
+    const pSurf = spec.parentId === "pluto" ? plutoSurface : planetSurfaces.get(spec.parentId);
+    const pRadius = (pSurf ? pSurf.scale.x : 0.14) * parentOptScale;
+    mMat.uniforms.uSunWorldPos.value.copy(sunPos);
+    mMat.uniforms.uSunRadius.value = sunR;
+    mMat.uniforms.uOccluderPos.value.copy(tmpParentPos);
+    mMat.uniforms.uOccluderRadius.value =
+      mId === "moon" && !physNow
+        ? Math.min(pRadius, spec.orbitRadius * 0.032 * parentOptScale)
+        : pRadius;
+    if (mId === "moon" && earthSurfaceMat) {
+      mesh.getWorldPosition(tmpMoonPos);
+      const effMoonR = mesh.visible ? mesh.scale.x * parentOptScale : 0;
+      applyEarthEclipseUniforms(earthSurfaceMat, sunPos, sunR, tmpMoonPos, effMoonR);
+      if (earthCloudsMat) {
+        applyEarthEclipseUniforms(earthCloudsMat, sunPos, sunR, tmpMoonPos, effMoonR);
+      }
+    }
+  }
+}
+
+/** Finds the closest sunlit Galilean moon casting a transit shadow on Jupiter (returns optically-scaled radius or 0). */
+export function findSunlitGalileanTransitShadow(
+  moonMeshes: ReadonlyMap<string, { mesh: THREE.Mesh; spec: MoonVisualSpec }>,
+  jupPos: THREE.Vector3,
+  jupOptScale: number,
+  sunPos: THREE.Vector3,
+  outShadowPos: THREE.Vector3,
+): number {
+  let bestCos = -1;
+  let bestR = 0;
+  tmpSunDir.copy(sunPos).sub(jupPos).normalize();
+  for (const gId of ["io", "europa", "ganymede", "callisto"] as const) {
+    const entry = moonMeshes.get(gId);
+    if (!entry || !entry.mesh.visible) continue;
+    entry.mesh.updateWorldMatrix(true, false);
+    entry.mesh.getWorldPosition(tmpMoonPos);
+    tmpMoonRel.copy(tmpMoonPos).sub(jupPos);
+    const d = tmpMoonRel.length();
+    if (d < 1e-5) continue;
+    const c = tmpMoonRel.dot(tmpSunDir) / d;
+    if (c > bestCos) {
+      bestCos = c;
+      bestR = entry.mesh.scale.x * jupOptScale;
+      outShadowPos.copy(tmpMoonPos);
+    }
+  }
+  return bestCos > 0.5 ? bestR : 0;
+}
 
 function distanceAu(a: AuVec3 | undefined, b: AuVec3 | undefined, fallbackAu: number): number {
   if (!a || !b) return Math.max(1e-4, fallbackAu);
@@ -229,6 +323,7 @@ export interface SolarOpticalTarget {
   readonly ctx: EngineContext;
   syncSaturnRingOpticalUniforms(scaleFactor: number, propR: number): void;
   syncMoonOrbitBatchPublic(): void;
+  markOpticalScalesDirty?(): void;
 }
 
 const SOLAR_HOST_IDS = new Set<string>([
@@ -269,7 +364,7 @@ export function applySolarOpticalScaling(
   );
 
   const getBaseRadius = (bodyId: string): number => {
-    if (bodyId === "pluto") return physical ? 0.0028 : 0.08;
+    if (bodyId === "pluto") return physical ? PLUTO_PHYSICAL_RADIUS : PLUTO_OVERVIEW_RADIUS;
     const surf = builder.planetSurfaces.get(bodyId);
     const baseR = (surf?.userData.baseRadius as number) || PLANET_VISUALS[bodyId]?.radius || 0.14;
     const body = SYSTEM_BODIES.solar.find((b) => b.id === bodyId);
@@ -454,6 +549,7 @@ export function applySolarOpticalScaling(
   }
 
   // Moons: hide other planets' moons in close-up; keep focused planet's own moons readable without photobombing
+  let moonScaleDirty = false;
   for (const [mId, { mesh, spec }] of builder.moonMeshes.entries()) {
     const baseMoonR = physical ? spec.physicalRadius : spec.radius;
     mesh.getWorldPosition(tmpWorldPos);
@@ -468,14 +564,24 @@ export function applySolarOpticalScaling(
       moonRadiusKm: SOLAR_MOON_RADIUS_KM[mId] ?? 1000,
       moonOrbitKm: Math.max(1000, spec.physicalAu * ASTRO.AU_KM),
     });
-    mesh.visible = moonRes.visible;
+    if (mesh.visible !== moonRes.visible) {
+      mesh.visible = moonRes.visible;
+      moonScaleDirty = true;
+    }
     if (moonRes.visible) {
-      mesh.scale.setScalar(baseMoonR * moonRes.scaleFactor);
+      const nextMoonScale = baseMoonR * moonRes.scaleFactor;
+      if (Math.abs(mesh.scale.x - nextMoonScale) > 1e-5) {
+        mesh.scale.setScalar(nextMoonScale);
+        moonScaleDirty = true;
+      }
     }
   }
 
   if (parentScaleDirty) {
     builder.syncMoonOrbitBatchPublic();
+  }
+  if (parentScaleDirty || moonScaleDirty) {
+    builder.markOpticalScalesDirty?.();
   }
 
   const dpr =

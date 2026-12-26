@@ -1,6 +1,6 @@
 # EPHEMERIS · ЭФЕМЕРИДЫ · 星历
 
-**English** · [Русский](README.ru.md) · [简体中文](README.zh-CN.md) · **Release `v36.86.0`**
+**English** · [Русский](README.ru.md) · [简体中文](README.zh-CN.md) · **Release `v36.87.0`**
 
 Interactive 3D astrophysics observatory built around Liu Cixin's *Remembrance of Earth's Past* trilogy (*The Three-Body Problem*, *The Dark Forest*, *Death's End*) and Baoshu's authorized sequel *The Redemption of Time*. Explore real planetary ephemerides, gravitational chaos, relativistic astrophysics, and cosmology in one browser scene (EN / RU / 中文).
 
@@ -9,7 +9,7 @@ Interactive 3D astrophysics observatory built around Liu Cixin's *Remembrance of
 ![Act 01 — Solar System & Light Speed](docs/images/red-coast-l1.png)
 
 <details>
-<summary>Showcase gallery — all 10 scenes, Tomoko narrator &amp; mobile layout (v36.86.0)</summary>
+<summary>Showcase gallery — all 10 scenes, Tomoko narrator &amp; mobile layout (v36.87.0)</summary>
 
 - **Act 02 — Three-Body Chaos:** ![Three Suns Chaos](docs/images/three-suns-l3.png)
 - **Act 03 — Trisolaris Horizon:** ![Trisolaris Surface Sky](docs/images/surface-sky.png)
@@ -66,6 +66,6 @@ npm run update:readme-shots
 
 - **Quality Matrices:** [Test & Verification Matrix](docs/TEST_MATRIX.md) · [UX/UI Matrix](docs/UX_UI_MATRIX.md) (validated via `npm run audit:matrix`, Vitest, and Playwright E2E/visual suites).
 
-Built with React, TypeScript, Three.js WebGL2 (`AgXToneMapping`, **72/72** compiled GLSL shader pairs, **20/20** Draco+WebP GLBs scoring `100/100` avg across `68/95` primitives with `0` orphans, **26** offline bundled textures including 2K NASA MODIS `earth-clouds.webp` & Black Marble `earth-city-lights.webp`, progressive 6-step WebGPU compute capability gate via `?gpu=`, `dist = 20.40 MB <= 22.00 MB`, `44/44` Vitest files / `359/359` tests, `0` depcruise violations across `265` modules, `0/0` horizontally packed lines), KaTeX, the interactive **Tomoko** narrator (real-time WebGL2 2.5D living portrait with all 30/30 studio-mastered 48 kHz Ogg Opus voice lines across RU / EN / 中文 via local Apache-2.0 `Qwen3-TTS-12Hz-1.7B-Base` + merged Russian `U+0301` stress LoRA and calm contralto anchors, `1,080,445 B <= 1,100,000 B`, verified by `npm run audit:voices`), 7 industry-standard configuration importers (`CCSDS OMM`, `NORAD 3LE/TLE`, `REBOUND`, `Gaia/IVOA`, `CPL`, `MissionPackV1`, `StarSystemV1`), and 9 studio-mastered `-14 LUFS` Ogg Opus concert tracks (`7,417,099 B`, `9/9 audit:concert --strict PASS`: 8/9 Path A 4-act polyphonic ABC score-conditioned remasters via local MIT `ACE-Step 1.5 Turbo Cover` + Gold Anchor `bunker-requiem.ogg`). Astronomical data via NASA SDO/HMI, NASA MODIS & Black Marble, NASA/JPL Horizons, ESA Gaia, NASA Exoplanet Archive, GCAT, and CelesTrak.
+Built with React, TypeScript, Three.js WebGL2 (`AgXToneMapping`, **72/72** compiled GLSL shader pairs, **20/20** Draco+WebP GLBs scoring `100/100` avg across `68/95` primitives with `0` orphans, **26** offline bundled textures including 2K NASA MODIS `earth-clouds.webp` & Black Marble `earth-city-lights.webp`, progressive 6-step WebGPU compute capability gate via `?gpu=`, `dist = 20.80 MB <= 22.00 MB`, `44/44` Vitest files / `367/367` tests, `0` depcruise violations across `266` modules, `0/0` horizontally packed lines), KaTeX, the interactive **Tomoko** narrator (real-time WebGL2 2.5D living portrait with all 30/30 studio-mastered 48 kHz Ogg Opus voice lines across RU / EN / 中文 via local Apache-2.0 `Qwen3-TTS-12Hz-1.7B-Base` + merged Russian `U+0301` stress LoRA and calm contralto anchors, `1,085,229 B <= 1,100,000 B`, `30/30` V1/V2/V3 PASS via `npm run audit:voices` & `audit:voices-prosody`), 7 industry-standard configuration importers (`CCSDS OMM`, `NORAD 3LE/TLE`, `REBOUND`, `Gaia/IVOA`, `CPL`, `MissionPackV1`, `StarSystemV1`), and 9 studio-mastered `-14 LUFS` Ogg Opus concert tracks (`7,417,099 B`, `9/9 audit:concert --strict PASS`, gated by `music-gate-1` physical `A6` + Meta Audiobox `O1` + CED AudioSet `O2` anti-beeper verification ahead of the `v36.88.0` studio remaster). Astronomical data via NASA SDO/HMI, NASA MODIS & Black Marble, NASA/JPL Horizons, ESA Gaia, NASA Exoplanet Archive, GCAT, and CelesTrak.
 
 **License & Co-Authorship:** Code is licensed under [**GNU AGPL-3.0-or-later** with Section 7 Mandatory Co-Author Attribution](LICENSE); original 3D models, soundtrack, and curated libraries are licensed under [**CC BY-SA 4.0**](LICENSE-ASSETS.md). All forks, derivative works, and deployments must retain [NOTICE](NOTICE) and credit Co-Authors **Maksim Maksimovich Kolpakov** (Scientific Programming Centre, MIPT, Dolgoprudny) and **Fedor Maksimovich Kolpakov** (Physics and Mathematics Lyceum No. 5, Dolgoprudny).

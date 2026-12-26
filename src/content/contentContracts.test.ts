@@ -1,9 +1,22 @@
 import * as THREE from "three";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { OBSERVATORY_ACTS } from "./acts";
 import { CANON_MANIFEST } from "./canonManifest";
 import { BUILTIN_CLASSROOM_MISSIONS, evaluateMissionStep } from "./classroomMissions";
+import { runTomokoHintAction, TOMOKO_ACT_GUIDES } from "./tomokoGuide";
 import { UI_STRINGS } from "./uiStrings";
-import { parseObservatoryQuery } from "../state/observatoryStore";
+import { parseObservatoryQuery, type ActId } from "../state/observatoryStore";
+import redCoastControlsSource from "../ui/acts/RedCoastControls.tsx?raw";
+import solarTimelinePanelSource from "../ui/acts/SolarTimelinePanel.tsx?raw";
+import threeSunsControlsSource from "../ui/acts/ThreeSunsControls.tsx?raw";
+import surfaceSkyControlsSource from "../ui/acts/SurfaceSkyControls.tsx?raw";
+import dropletControlsSource from "../ui/acts/DropletControls.tsx?raw";
+import darkForestControlsSource from "../ui/acts/DarkForestControls.tsx?raw";
+import photoidControlsSource from "../ui/acts/PhotoidControls.tsx?raw";
+import geometryControlsSource from "../ui/acts/GeometryControls.tsx?raw";
+import dimensionsControlsSource from "../ui/acts/DimensionsControls.tsx?raw";
+import pocketControlsSource from "../ui/acts/PocketControls.tsx?raw";
+import redemptionControlsSource from "../ui/acts/RedemptionControls.tsx?raw";
 import {
   ALPHA_CEN_AB_PRESET,
   SOLAR_SYSTEM_PRESET,
@@ -198,5 +211,105 @@ describe("hero copy contracts", () => {
         ).toBe(true);
       }
     }
+  });
+
+  it("wires every classroom mission checkKey and Tomoko hint patch to live reachable Console controls", () => {
+    const liveControlSources: Record<ActId, string> = {
+      "red-coast": `${redCoastControlsSource}\n${solarTimelinePanelSource}`,
+      "three-suns": threeSunsControlsSource,
+      "surface-sky": surfaceSkyControlsSource,
+      "droplet-qcd": dropletControlsSource,
+      "dark-forest": darkForestControlsSource,
+      "photoid-time": photoidControlsSource,
+      "geometry-cosmos": geometryControlsSource,
+      dimensions: dimensionsControlsSource,
+      "pocket-universe": pocketControlsSource,
+      "redemption-time": redemptionControlsSource,
+    };
+    const removedControlRe = /Масштаб 1:1|Физический 1:1|Scale 1:1|1:1 scale|1:1 真实|1:1 比例/i;
+
+    for (const mission of BUILTIN_CLASSROOM_MISSIONS) {
+      expect(JSON.stringify(mission), mission.id).not.toMatch(removedControlRe);
+      for (const step of mission.steps) {
+        const targetAct = (parseObservatoryQuery(`?${step.query}`).act ?? mission.act) as ActId;
+        const key = step.checkKey!;
+        expect(key, `${mission.id}/${step.id} must not require removed solarPhysicalScale`).not.toBe(
+          "solarPhysicalScale",
+        );
+        expect(
+          liveControlSources[targetAct],
+          `${mission.id}/${step.id} checkKey "${key}" must be wired in ${targetAct} Console UI`,
+        ).toContain(key);
+      }
+    }
+
+    for (const [actId, guide] of Object.entries(TOMOKO_ACT_GUIDES) as [ActId, (typeof TOMOKO_ACT_GUIDES)[ActId]][]) {
+      expect(JSON.stringify(guide), actId).not.toMatch(removedControlRe);
+      for (const hint of guide.hints) {
+        if (!hint.action) continue;
+        if (hint.action.kind === "patch") {
+          for (const patchedKey of Object.keys(hint.action.values)) {
+            expect(patchedKey, `${actId}/${hint.id} must not patch removed solarPhysicalScale`).not.toBe(
+              "solarPhysicalScale",
+            );
+            expect(
+              liveControlSources[actId],
+              `${actId}/${hint.id} patch key "${patchedKey}" must be wired in ${actId} Console UI`,
+            ).toContain(patchedKey);
+          }
+        }
+        useObservatoryStore.getState().resetCanonicalConfig();
+        runTomokoHintAction(hint.action);
+        expect(useObservatoryStore.getState().solarPhysicalScale, `${actId}/${hint.id}`).toBe(false);
+      }
+    }
+
+    useObservatoryStore.getState().resetCanonicalConfig();
+    const beforeCounter = useObservatoryStore.getState().solarFrameCounter;
+    runTomokoHintAction(TOMOKO_ACT_GUIDES["red-coast"].hints[1].action!);
+    expect(useObservatoryStore.getState().solarFramePreset).toBe("full");
+    expect(useObservatoryStore.getState().solarFrameCounter).toBe(beforeCounter + 1);
+  });
+
+  it("keeps Act 01 captions, Act 06 photoid physics, Help Guide audio stack, and trilingual corpus consistent", () => {
+    const locales = ["ru", "en", "zh-CN"] as const;
+
+    // Act 01 Tomoko greeting matches bundled spoken audio without parenthetical α Centauri drift
+    expect(TOMOKO_ACT_GUIDES["red-coast"].greeting.ru).not.toContain("(α Центавра)");
+    expect(TOMOKO_ACT_GUIDES["red-coast"].greeting.ru).toContain("Проксимы Центавра, ближайшей звезды");
+    expect(TOMOKO_ACT_GUIDES["red-coast"].greeting.en).not.toContain("(α Centauri)");
+    expect(TOMOKO_ACT_GUIDES["red-coast"].greeting["zh-CN"]).not.toContain("（半人马座α）");
+
+    // Act 06 photoid hero & Tomoko greeting align with asteroid-mass (10¹⁸ kg) L2 physics
+    for (const locale of locales) {
+      const hero = `${CANON_MANIFEST["photoid-time"].heroPrefix[locale]}${CANON_MANIFEST["photoid-time"].heroHighlight[locale]}${CANON_MANIFEST["photoid-time"].heroSuffix[locale]}`;
+      const greeting = TOMOKO_ACT_GUIDES["photoid-time"].greeting[locale];
+      expect(hero, `photoid hero/${locale}`).toContain("10¹⁸");
+      expect(greeting, `photoid greeting/${locale}`).toMatch(/астероид|asteroid|小行星/i);
+      expect(hero, `photoid hero/${locale}`).not.toMatch(/крупиц|sliver|tiny mass|一粒质量|微小质量/i);
+      expect(greeting, `photoid greeting/${locale}`).not.toMatch(/крупиц|sliver|tiny mass|一粒质量|微小质量/i);
+    }
+
+    // Help Guide describes 9 Ogg Opus tracks mastered to EBU R128 (~-14.6 LUFS), not stale MP3/-17 LUFS
+    for (const locale of locales) {
+      const audioLine = UI_STRINGS[locale].helpGuide.techItems[3];
+      expect(audioLine, `helpGuide/${locale}`).toContain("Ogg Opus");
+      expect(audioLine, `helpGuide/${locale}`).toMatch(/14[.,]6\s*LUFS/);
+      expect(audioLine, `helpGuide/${locale}`).not.toMatch(/MP3|17\s*LUFS|Salamander|VSCO|Sonatina/i);
+    }
+
+    // No stale left-panel wording or removed 1:1 scale instructions in OBSERVATORY_ACTS
+    const actsSerialized = JSON.stringify(OBSERVATORY_ACTS);
+    expect(actsSerialized).not.toMatch(/左侧预设|左侧栏|левом пульте|left panel/i);
+    expect(actsSerialized).not.toMatch(/Масштаб 1:1|1:1 scale|1:1 真实尺度/i);
+    const act01 = OBSERVATORY_ACTS[0];
+    expect(act01.l2.copy.ru).toContain("172,64");
+    expect(act01.l2.copy.en).toContain("172.64");
+    expect(act01.l2.copy["zh-CN"]).toContain("172.64");
+
+    // Russian era capitalization consistency (Эра кризиса / Эра сдерживания / Эра бункеров)
+    expect(UI_STRINGS.ru.solarEras["crisis-deterrence"].short).toBe("Эра кризиса");
+    expect(UI_STRINGS.ru.solarEras["bunker-era"].short).toBe("Эра бункеров");
+    expect(JSON.stringify(CANON_MANIFEST)).not.toMatch(/Эра (Кризиса|Сдерживания|Бункеров|Трансляции|Галактики)/);
   });
 });

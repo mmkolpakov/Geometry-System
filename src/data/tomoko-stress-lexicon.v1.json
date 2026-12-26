@@ -95,7 +95,7 @@
   "acts": {
     "red-coast": {
       "act": "red-coast",
-      "canonicalGuideText": "Сигнал «Красного берега» ушёл через Солнце со скоростью света. До Проксимы Центавра (α Центавра) ему идти больше четырёх лет.",
+      "canonicalGuideText": "Сигнал «Красного берега» ушёл через Солнце со скоростью света. До Проксимы Центавра, ближайшей звезды, ему идти больше четырёх лет.",
       "stressedSpokenScript": "Сигна́л Кра́сного бе́рега ушёл че́рез Со́лнце со ско́ростью све́та. До Про́ксимы Цента́вра, ближа́йшей звезды́, ему́ идти́ бо́льше четырёх лет.",
       "syllableCount": 42,
       "sentenceCount": 2,
@@ -271,15 +271,21 @@
     },
     "photoid-time": {
       "act": "photoid-time",
-      "canonicalGuideText": "Крупица массы на релятивистской скорости несёт энергию взрыва звезды. Рядом с горизонтом чёрной дыры время почти замирает.",
-      "stressedSpokenScript": "Крупи́ца ма́ссы на релятиви́стской ско́рости несёт эне́ргию взры́ва звезды́. Ря́дом с горизо́нтом чёрной дыры́ вре́мя почти́ замира́ет.",
-      "syllableCount": 42,
+      "canonicalGuideText": "Компактный фотоид астероидной массы на релятивистской скорости несёт энергию взрыва звезды. Рядом с горизонтом чёрной дыры время почти замирает.",
+      "stressedSpokenScript": "Компа́ктный фото́ид астеро́идной ма́ссы на релятиви́стской ско́рости несёт эне́ргию взры́ва звезды́. Ря́дом с горизо́нтом чёрной дыры́ вре́мя почти́ замира́ет.",
+      "syllableCount": 51,
       "sentenceCount": 2,
-      "sentenceSyllables": [24, 18],
+      "sentenceSyllables": [33, 18],
       "clauses": [
         {
-          "text": "Крупи́ца ма́ссы на релятиви́стской ско́рости несёт эне́ргию взры́ва звезды́.",
-          "syllables": 24,
+          "text": "Компа́ктный фото́ид астеро́идной ма́ссы",
+          "syllables": 13,
+          "trailingPunctuation": "",
+          "targetPauseMs": 220
+        },
+        {
+          "text": "на релятиви́стской ско́рости несёт эне́ргию взры́ва звезды́.",
+          "syllables": 20,
           "trailingPunctuation": ".",
           "targetPauseMs": 760
         },
@@ -290,11 +296,11 @@
           "targetPauseMs": 0
         }
       ],
-      "tier1TrapWords": ["Крупи́ца", "релятиви́стской", "звезды́", "дыры́"],
-      "notes": "Locks Крупи́ца, релятиви́стской, gen. sg. дыры́ and звезды́; eliminates mid-sentence stall and rising F0 declination.",
+      "tier1TrapWords": ["фото́ид", "астеро́идной", "релятиви́стской", "звезды́", "дыры́"],
+      "notes": "Aligns spoken narration with L2 asteroid-mass (~10^18 kg) physics; locks фото́ид, астеро́идной, релятиви́стской, gen. sg. дыры́ and звезды́.",
       "otherLocales": {
-        "en": { "units": 29, "sentenceCount": 2, "sentenceUnits": [19, 10] },
-        "zh-CN": { "units": 27, "sentenceCount": 2, "sentenceUnits": [14, 13] }
+        "en": { "units": 33, "sentenceCount": 2, "sentenceUnits": [23, 10] },
+        "zh-CN": { "units": 31, "sentenceCount": 2, "sentenceUnits": [18, 13] }
       }
     },
     "geometry-cosmos": {

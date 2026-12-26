@@ -380,7 +380,7 @@ export const EN_STRINGS: UIStringsSchema = {
       "Solar System Ephemerides: VSOP87 orbital model (astronomy-engine) verified against NASA JPL DE440.",
       "Spacecraft & Orbits (Dec 2026): NASA JPL Horizons (Voyager 1/2, New Horizons, Pluto, JWST L2, Europa Clipper, Tesla Roadster/Starman) + CelesTrak NORAD GP (ISS, Tiangong, Arktika-M, 28 GLONASS, 12,354 Starlink satellites).",
       "Stellar Catalog (Scene 05): pre-compiled catalog containing 18,657 Gaia DR3 + Hipparcos bright stars (Caltech IRSA) and 207 exoplanets from the NASA Exoplanet Archive.",
-      "Engine, 3D/VR & Audio Stack: Off-thread Web Worker N-body integrator (Yoshida-4 vs RK4, Montgomery Shape Sphere), Three.js WebGL2 HDR rendering, WebGL2 2.5D living Tomoko narrator portrait, WebXR immersive-vr + SBS + Dubois anaglyph stereo, KaTeX typesetting, 9 concert-hall MP3 tracks mastered at −17 LUFS (Salamander Grand Piano, VSCO 2 CE, Sonatina Symphonic Orchestra, Guzheng, Erhu, Dizi & Bianzhong), and procedural Web Audio API SFX.",
+      "Engine, 3D/VR & Audio Stack: Off-thread Web Worker N-body integrator (Yoshida-4 vs RK4, Montgomery Shape Sphere), Three.js WebGL2 HDR rendering, WebGL2 2.5D living Tomoko narrator portrait, WebXR immersive-vr + SBS + Dubois anaglyph stereo, KaTeX typesetting, 9 Ogg Opus concert tracks (ACE Music V1 Flash, two-pass EBU R128 mastering at ~−14.6 LUFS), and procedural Web Audio API SFX.",
     ],
   },
   units: {

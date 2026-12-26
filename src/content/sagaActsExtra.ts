@@ -94,9 +94,9 @@ export const PHOTOID_TIME_ACT: ObservatoryActSpec = {
   storyMotif: {
     cosmos: ACT_META_BY_ID["photoid-time"].cosmosMotif,
     book1: {
-      ru: "Как крошечная частица, разогнанная почти до скорости света, несёт энергию целого астероида — и почему время на летящем корабле течёт медленнее.",
-      en: "How a tiny object accelerated near light speed carries colossal energy — and why time slows dramatically aboard fast starships.",
-      "zh-CN": "极小质量接近光速时如何携带着毁天灭地的动能，以及高速飞船上的时间为何骤然变慢。",
+      ru: "Как компактный снаряд (~10¹⁸ кг), разогнанный до (1 − 10⁻¹⁴) c, несёт релятивистскую энергию взрыва звезды — и почему время на летящем корабле течёт медленнее.",
+      en: "How a compact asteroid-mass projectile (~10¹⁸ kg) accelerated to (1 − 10⁻¹⁴) c carries enough relativistic energy to unbind a star — and why time slows aboard fast starships.",
+      "zh-CN": "约 10¹⁸ 千克的小行星级致密弹丸加速至 (1 − 10⁻¹⁴) c 时如何携带足以瓦解恒星的相对论动能，以及高速飞船上的时间为何骤然变慢。",
     },
     trilogy: {
       ru: "Световой снаряд уничтожает одно из трёх солнц Трисоляриса; позже Чэн Синь и Гуань Ифань у Планеты Голубой переживают 12 дней, пока снаружи проходят 18,9 миллиона лет.",

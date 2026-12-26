@@ -243,7 +243,7 @@ export const CANON_MANIFEST: Record<ActId, ActCanonEntry> = {
     actId: "droplet-qcd",
     book: 2,
     eraLabel: {
-      ru: "Эра Кризиса — год 205, Книга II",
+      ru: "Эра кризиса — год 205, Книга II",
       en: "Crisis Era — Year 205, Book II",
       "zh-CN": "危机纪元 205 年 — 第二部",
     },
@@ -322,7 +322,7 @@ export const CANON_MANIFEST: Record<ActId, ActCanonEntry> = {
     actId: "dark-forest",
     book: 2,
     eraLabel: {
-      ru: "Эра Сдерживания — Книга II",
+      ru: "Эра сдерживания — Книга II",
       en: "Deterrence Era — Book II",
       "zh-CN": "威慑纪元 — 第二部",
     },
@@ -391,7 +391,7 @@ export const CANON_MANIFEST: Record<ActId, ActCanonEntry> = {
     actId: "photoid-time",
     book: 3,
     eraLabel: {
-      ru: "Эра Трансляции — Книга III",
+      ru: "Эра трансляции — Книга III",
       en: "Broadcast Era — Book III",
       "zh-CN": "广播纪元 — 第三部",
     },
@@ -421,9 +421,9 @@ export const CANON_MANIFEST: Record<ActId, ActCanonEntry> = {
       "zh-CN": "(1\u00A0−\u00A010⁻¹⁴)\u00A0c",
     },
     heroSuffix: {
-      ru: " крупица массы взрывает звезду.",
-      en: " a sliver of mass shatters a star.",
-      "zh-CN": " 下，一粒质量便足以引爆恒星。",
+      ru: " фотоид массы 10¹⁸ кг взрывает звезду.",
+      en: " a 10¹⁸ kg photoid unbinds a star.",
+      "zh-CN": " 下，10¹⁸ 千克的光粒即可瓦解恒星。",
     },
     ctaLabel: {
       ru: "Запустить фотоид",
@@ -460,7 +460,7 @@ export const CANON_MANIFEST: Record<ActId, ActCanonEntry> = {
     actId: "geometry-cosmos",
     book: 3,
     eraLabel: {
-      ru: "Эра Бункеров — Книга III",
+      ru: "Эра бункеров — Книга III",
       en: "Bunker Era — Book III",
       "zh-CN": "掩体纪元 — 第三部",
     },
@@ -529,7 +529,7 @@ export const CANON_MANIFEST: Record<ActId, ActCanonEntry> = {
     actId: "dimensions",
     book: 3,
     eraLabel: {
-      ru: "Эра Бункеров — год 67, Книга III",
+      ru: "Эра бункеров — год 67, Книга III",
       en: "Bunker Era — Year 67, Book III",
       "zh-CN": "掩体纪元 67 年 — 第三部",
     },
@@ -599,7 +599,7 @@ export const CANON_MANIFEST: Record<ActId, ActCanonEntry> = {
     actId: "pocket-universe",
     book: 3,
     eraLabel: {
-      ru: "Эра Галактики — Книга III",
+      ru: "Эра галактики — Книга III",
       en: "Galaxy Era — Book III",
       "zh-CN": "银河纪元 — 第三部",
     },

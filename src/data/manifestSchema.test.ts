@@ -10,6 +10,7 @@ import {
   listStarSystemPresets,
 } from "./starSystems";
 import { ACT_MANIFEST } from "../content/acts.manifest";
+import { SOLAR_ERA_RANGES } from "../domain/constants";
 import { AUDIO_THEME_IDS, SOLAR_ERA_IDS } from "../state/observatoryTypes";
 
 const SAFE_ID_RE = /^[a-z0-9][a-z0-9_-]{0,47}$/i;
@@ -476,6 +477,44 @@ describe("valibot declarative manifest schema validation", () => {
     expect(parsed.success, parsed.success ? "" : JSON.stringify(parsed.issues, null, 2)).toBe(true);
     if (parsed.success) {
       expect(parsed.output.entries.length).toBeGreaterThanOrEqual(25);
+    }
+  });
+
+  it("keeps novel-canon epoch windows reachable inside SOLAR_ERA_RANGES and Bunker Era chronology aligned to Yr 0 = 2333 CE", () => {
+    const entries = epochLifecycleRaw.entries;
+    for (const entry of entries) {
+      const minEraYear = Math.min(
+        ...entry.eras.map((era) => 2000 + SOLAR_ERA_RANGES[era as keyof typeof SOLAR_ERA_RANGES][0]),
+      );
+      const maxEraYear = Math.max(
+        ...entry.eras.map((era) => 2000 + SOLAR_ERA_RANGES[era as keyof typeof SOLAR_ERA_RANGES][1]),
+      );
+      const entryEnd = entry.endYear ?? maxEraYear;
+      expect(
+        entryEnd >= minEraYear && entry.startYear <= maxEraYear,
+        `${entry.id} [${entry.startYear}, ${entryEnd}] must overlap its eras [${minEraYear}, ${maxEraYear}]`,
+      ).toBe(true);
+      if (entry.accuracy === "novel-canon") {
+        expect(
+          entry.startYear,
+          `novel-canon ${entry.id} startYear must be reachable inside ${entry.eras.join(",")}`,
+        ).toBeGreaterThanOrEqual(minEraYear);
+      }
+    }
+
+    const bunkerJupiter = entries.find((e) => e.id === "bunker-jupiter")!;
+    const haloCity = entries.find((e) => e.id === "halo-city")!;
+    const BUNKER_EPOCH_CE = 2333;
+    expect(bunkerJupiter.startYear).toBe(BUNKER_EPOCH_CE);
+    expect(haloCity.startYear - BUNKER_EPOCH_CE).toBe(5);
+    expect(haloCity.endYear! - BUNKER_EPOCH_CE).toBe(11);
+    for (const locale of ["ru", "en", "zh-CN"] as const) {
+      expect(haloCity.lifecycleNote[locale]).toContain("5–11");
+    }
+
+    const sputnik1 = entries.find((e) => e.id === "sputnik-1")!;
+    for (const locale of ["ru", "en", "zh-CN"] as const) {
+      expect(sputnik1.lifecycleNote[locale]).toContain("91–92");
     }
   });
 

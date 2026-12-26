@@ -42,9 +42,9 @@ export const BUILTIN_CLASSROOM_MISSIONS: readonly LocalizedClassroomMission[] = 
       "zh-CN": "太阳系尺度与光速延迟",
     },
     summary: {
-      ru: "Замерьте задержку радиосигнала до планет, переключитесь на реальный масштаб 1:1 и осмотрите Солнце и Юпитер вблизи.",
-      en: "Measure light-time lag across the planets, toggle true 1:1 scale, and inspect live solar prominences and Jupiter.",
-      "zh-CN": "测量无线电波抵达各行星的光时延迟，切换1:1真实尺度并近距离观测太阳与木星。",
+      ru: "Замерьте задержку радиосигнала до планет, охватите ракурсом «Вся система» и осмотрите Юпитер вблизи.",
+      en: "Measure light-time lag across the planets, frame the Full Solar System, and inspect Jupiter up close.",
+      "zh-CN": "测量无线电波抵达各行星的光时延迟，切换「全太阳系」全景并近距离观测木星。",
     },
     steps: [
       {
@@ -66,18 +66,18 @@ export const BUILTIN_CLASSROOM_MISSIONS: readonly LocalizedClassroomMission[] = 
       {
         id: "m1-scale",
         prompt: {
-          ru: "Включите честный физический масштаб 1:1 (и при желании режим «Наука» в доке).",
-          en: "Switch to true 1:1 physical scale to see how sparse interplanetary space really is.",
-          "zh-CN": "切换至1:1真实物理尺度，体会行星际空间的空旷。",
+          ru: "Переключите обзор на «Вся система», чтобы увидеть все орбиты до Нептуна и рубежа «Вояджера-1».",
+          en: "Switch framing to 'Full' to see every planetary orbit out to Neptune and Voyager 1.",
+          "zh-CN": "切换至「全太阳系」视角，纵览直抵海王星与旅行者1号边界的行星轨道。",
         },
         hint: {
-          ru: "Нажмите «Обзорный масштаб» → «Физический 1:1».",
-          en: "Toggle 'True Scale 1:1' in Act 01.",
-          "zh-CN": "切换第01幕中的尺度按钮。",
+          ru: "Откройте доп. настройки в пульте Акта 01 и нажмите «Вся система».",
+          en: "Open advanced controls in Act 01 Console and click 'Full'.",
+          "zh-CN": "展开第01幕控制台高级选项并点击「全太阳系」。",
         },
-        query: "act=red-coast&era=real-2026&phys=0&depth=L1",
-        checkKey: "solarPhysicalScale",
-        checkEquals: true,
+        query: "act=red-coast&era=real-2026&depth=L1",
+        checkKey: "solarFramePreset",
+        checkEquals: "full",
       },
       {
         id: "m1-jupiter",

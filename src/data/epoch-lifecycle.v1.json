@@ -16,9 +16,9 @@
         "zh-CN": "斯普特尼克一号"
       },
       "lifecycleNote": {
-        "ru": "04.10.1957 – 04.01.1958 · первый ИСЗ · радиопередатчик 21 сут (до 26.10); сход с орбиты через 92 сут (~1440 витков)",
-        "en": "1957-10-04 – 1958-01-04 · first artificial satellite · radio active 21 d (to Oct 26); orbital decay 92 d (~1,440 orbits)",
-        "zh-CN": "1957-10-04 – 1958-01-04 · 人类首颗人造卫星 · 无线电工作 21 天（至 10 月 26 日）；在轨 92 天（约 1440 圈）"
+        "ru": "04.10.1957 – 04.01.1958 · первый ИСЗ · радиопередатчик 21 сут (до 25.10 UTC / 26.10 МСК); сход с орбиты на 91–92-е сут (~1440 витков)",
+        "en": "1957-10-04 – 1958-01-04 · first artificial satellite · radio active 21 d (to Oct 25 UTC / Oct 26 MSK); orbital decay 91–92 d (~1,440 orbits)",
+        "zh-CN": "1957-10-04 – 1958-01-04 · 人类首颗人造卫星 · 无线电工作 21 天（至 10 月 25 日 UTC／26 日莫斯科时间）；在轨 91–92 天（约 1440 圈）"
       },
       "provenance": {
         "catalog": "CfA GCAT / CelesTrak SATCAT",
@@ -1083,7 +1083,7 @@
       "id": "lunar-city",
       "kind": "megastructure",
       "accuracy": "novel-canon",
-      "startYear": 2055,
+      "startYear": 2070,
       "endYear": 2270,
       "eras": [
         "crisis-deterrence"
@@ -1601,7 +1601,7 @@
       "id": "staircase-probe",
       "kind": "probe",
       "accuracy": "novel-canon",
-      "startYear": 2015,
+      "startYear": 2070,
       "endYear": 2270,
       "eras": [
         "crisis-deterrence"
@@ -1612,9 +1612,9 @@
         "zh-CN": "阶梯探测器"
       },
       "lifecycleNote": {
-        "ru": "2015–2270 · канонический объект (Эра кризиса, год 5–7; в романе — 2010-е, ограничен веткой «Эра кризиса»)",
-        "en": "2015–2270 · canonical object (Crisis Era Yr 5–7; 2010s in novel, era-gated to Crisis/Deterrence branch)",
-        "zh-CN": "2015–2270 · 正典对象（危机纪元 5–7 年；原著对应 2010 年代，仅在危机／威慑纪元分支显示）"
+        "ru": "2070–2270 · канонический объект (запуск в романе — Эра кризиса, год 5–7 / 2010-е; на ветке «Эра кризиса» доступен с 2070)",
+        "en": "2070–2270 · canonical object (launched Crisis Era Yr 5–7 / 2010s in novel; visible throughout the 2070–2270 Crisis/Deterrence branch)",
+        "zh-CN": "2070–2270 · 正典对象（原著发射于危机纪元 5–7 年／2010 年代；在 2070–2270 危机／威慑纪元分支全程可见）"
       }
     },
     {
@@ -1692,9 +1692,9 @@
         "zh-CN": "星环城"
       },
       "lifecycleNote": {
-        "ru": "2338–2344 · кольцо Уэйда (Эра бункеров, год 11) · тень Юпитера L2, кривизна пространства",
-        "en": "2338–2344 · Wade's ring city (Bunker Era Yr 11) · Jupiter shadow L2, curvature drive",
-        "zh-CN": "2338–2344 · 维德星环城（掩体纪元 11 年）· 木星背阳面 L2 本影、曲率驱动研究"
+        "ru": "2338–2344 · кольцо Уэйда (Эра бункеров, годы 5–11; кризис в год 11) · тень Юпитера L2, кривизна пространства",
+        "en": "2338–2344 · Wade's ring city (Bunker Era Yr 5–11; standoff in Yr 11) · Jupiter shadow L2, curvature drive",
+        "zh-CN": "2338–2344 · 维德星环城（掩体纪元 5–11 年；11 年对峙停建）· 木星背阳面 L2 本影、曲率驱动研究"
       }
     },
     {

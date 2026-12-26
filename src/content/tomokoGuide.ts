@@ -4,6 +4,7 @@ import {
   type Locale,
   type ObservatoryState,
   type SolarEra,
+  type SolarFramePreset,
   type SurfaceAimTarget,
 } from "../state/observatoryStore";
 
@@ -11,6 +12,7 @@ export type TomokoMood = "tea-ceremony" | "warning" | "elegy" | "cosmos";
 
 export type TomokoHintAction =
   | { kind: "solarTimeline"; years: number; era: SolarEra; body: string }
+  | { kind: "solarFrame"; preset: SolarFramePreset }
   | { kind: "lightPulse" }
   | { kind: "patch"; values: Partial<ObservatoryState> }
   | { kind: "aimSurface"; target: SurfaceAimTarget }
@@ -36,6 +38,9 @@ export function runTomokoHintAction(action: TomokoHintAction): void {
     case "solarTimeline":
       store.setSolarTimeline(action.years, action.era, action.body);
       store.requestFlyToSelected();
+      break;
+    case "solarFrame":
+      store.requestSolarFrame(action.preset);
       break;
     case "lightPulse":
       store.patch({ lightPulseActive: true, lightPulseHours: 0.05 });
@@ -70,9 +75,9 @@ export const TOMOKO_ACT_GUIDES: Record<ActId, TomokoActGuide> = {
   "red-coast": {
     mood: "tea-ceremony",
     greeting: {
-      ru: "Сигнал «Красного берега» ушёл через Солнце со скоростью света. До Проксимы Центавра (α Центавра) ему идти больше четырёх лет.",
-      en: "The Red Coast signal left via the Sun at light speed. Reaching Proxima Centauri (α Centauri) still takes over four years.",
-      "zh-CN": "红岸信号借太阳放大后以光速离去，抵达比邻星（半人马座α）仍需四年多。",
+      ru: "Сигнал «Красного берега» ушёл через Солнце со скоростью света. До Проксимы Центавра, ближайшей звезды, ему идти больше четырёх лет.",
+      en: "The Red Coast signal left via the Sun at light speed. Reaching Proxima Centauri still takes over four years.",
+      "zh-CN": "红岸信号借太阳放大后以光速离去，抵达比邻星仍需四年多。",
     },
     hints: [
       {
@@ -92,16 +97,16 @@ export const TOMOKO_ACT_GUIDES: Record<ActId, TomokoActGuide> = {
       {
         id: "rc-sun",
         label: {
-          ru: "Пульт → Масштаб 1:1",
-          en: "Controls → Scale 1:1",
-          "zh-CN": "控制台 → 1:1 比例",
+          ru: "Пульт → Вся система",
+          en: "Controls → Full system",
+          "zh-CN": "控制台 → 全太阳系",
         },
         tip: {
-          ru: "Откройте «Пульт» и включите «Масштаб 1:1», чтобы увидеть реальные расстояния системы.",
-          en: "Open “Controls” and enable “Scale 1:1” to inspect the system at physical distances.",
-          "zh-CN": "打开“控制台”并启用“1:1 比例”，按真实距离观察系统。",
+          ru: "Откройте «Пульт» и выберите «Вся система», чтобы охватить все планеты до Нептуна и «Вояджера-1».",
+          en: "Open “Controls” and choose “Full” to frame every planet out to Neptune and Voyager 1.",
+          "zh-CN": "打开“控制台”并选择“全太阳系”，纵览从内行星到海王星与旅行者1号的完整尺度。",
         },
-        action: { kind: "patch", values: { solarPhysicalScale: true } },
+        action: { kind: "solarFrame", preset: "full" },
       },
     ],
   },
@@ -260,9 +265,9 @@ export const TOMOKO_ACT_GUIDES: Record<ActId, TomokoActGuide> = {
   "photoid-time": {
     mood: "elegy",
     greeting: {
-      ru: "Крупица массы на релятивистской скорости несёт энергию взрыва звезды. Рядом с горизонтом чёрной дыры время почти замирает.",
-      en: "A tiny mass near light speed carries enough energy to unbind a star. Near a black hole horizon, clocks crawl.",
-      "zh-CN": "近光速的微小质量足以击碎恒星；而在黑洞视界旁，时间近乎停滞。",
+      ru: "Компактный фотоид астероидной массы на релятивистской скорости несёт энергию взрыва звезды. Рядом с горизонтом чёрной дыры время почти замирает.",
+      en: "A compact asteroid-mass photoid near light speed carries enough energy to unbind a star. Near a black hole horizon, clocks crawl.",
+      "zh-CN": "小行星质量的致密光粒以近光速飞驰，足以击碎恒星；而在黑洞视界旁，时间近乎停滞。",
     },
     hints: [
       {

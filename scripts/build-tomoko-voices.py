@@ -80,37 +80,11 @@ ANCHOR_SPECS: dict[str, tuple[str, str, str]] = {
 }
 
 # Phonetic spoken overrides keyed by (act, locale) -> (expected_guide_text, spoken_text).
-# All other 20/30 entries are derived verbatim from src/content/tomokoGuide.ts.
+# Russian ("ru") is driven exclusively from src/data/tomoko-stress-lexicon.v1.json via
+# load_ru_phrase_plans() (never duplicated here, preventing orthoepic/grammatical drift).
+# All other EN / ZH-CN entries are derived verbatim from src/content/tomokoGuide.ts.
 # If an overridden greeting changes in tomokoGuide.ts, resolve_spoken_scripts() fails loudly.
 SPOKEN_OVERRIDES: dict[tuple[str, str], tuple[str, str]] = {
-    (
-        "red-coast",
-        "ru",
-    ): (
-        "Сигнал «Красного берега» ушёл через Солнце со скоростью света. До Проксимы Центавра (α Центавра) ему идти больше четырёх лет.",
-        "Сигнал Красного берега ушёл через Солнце со скоростью света. До ближайшей звезды, Проксима Центавра, ему идти больше четырёх лет.",
-    ),
-    (
-        "red-coast",
-        "en",
-    ): (
-        "The Red Coast signal left via the Sun at light speed. Reaching Proxima Centauri (α Centauri) still takes over four years.",
-        "The Red Coast signal left via the Sun at light speed. Reaching Proxima Centauri still takes over four years.",
-    ),
-    (
-        "red-coast",
-        "zh-CN",
-    ): (
-        "红岸信号借太阳放大后以光速离去，抵达比邻星（半人马座α）仍需四年多。",
-        "红岸信号借太阳放大后以光速离去，抵达比邻星仍需四年多。",
-    ),
-    (
-        "dark-forest",
-        "ru",
-    ): (
-        "Перед вами 18 657 реальных звёзд из каталога Gaia DR3. Синяя сфера показывает, куда уже долетели земные радиоволны.",
-        "Перед вами восемнадцать тысяч шестьсот пятьдесят семь реальных звёзд из каталога Гайя дэ эр три. Синяя сфера показывает, куда уже долетели земные радиоволны.",
-    ),
     (
         "dark-forest",
         "en",
@@ -127,13 +101,6 @@ SPOKEN_OVERRIDES: dict[tuple[str, str], tuple[str, str]] = {
     ),
     (
         "pocket-universe",
-        "ru",
-    ): (
-        "Вселенная № 647: около одного кубического километра — поля, ручей, скромный сельский дом, искусственное солнце и врата в большой космос. Возвращатели ждут возврата массы.",
-        "Вселенная номер шестьсот сорок семь: около одного кубического километра — поля, ручей, скромный сельский дом, искусственное солнце и врата в большой космос. Возвращатели ждут возврата массы.",
-    ),
-    (
-        "pocket-universe",
         "en",
     ): (
         "Universe 647: roughly one cubic kilometer — farmland, brook, modest rural farmhouse, miniature sun, and a door back to the Great Universe. The Returners await the mass.",
@@ -145,13 +112,6 @@ SPOKEN_OVERRIDES: dict[tuple[str, str], tuple[str, str]] = {
     ): (
         "647号小宇宙：约一立方公里——农田、小溪、乡间农舍、微型太阳与通往大宇宙的门。归零者正等待质量归还。",
         "六百四十七号小宇宙：约一立方公里，农田、小溪、乡间农舍、微型太阳与通往大宇宙的门。归零者正等待质量归还。",
-    ),
-    (
-        "redemption-time",
-        "ru",
-    ): (
-        "Шесть скрытых измерений свёрнуты в многообразие Калаби — Яу. На рубеже эонов время обнуляется и цикл начинается снова.",
-        "Шесть скрытых измерений свёрнуты в многообразие Калаби Яу. На рубеже эонов время обнуляется, и цикл начинается снова.",
     ),
     (
         "redemption-time",
@@ -297,7 +257,7 @@ def _ensure_terminal_punct(text: str) -> str:
     return s
 
 
-def load_ru_phrase_plans() -> dict[str, list[tuple[str, int]]]:
+def load_ru_phrase_plans(target_acts: tuple[str, ...] | list[str] = ACTS) -> dict[str, list[tuple[str, int]]]:
     """Load U+0301-stressed Russian sentence/caesura plans from tomoko-stress-lexicon.v1.json.
 
     Synthesizes complete sentences (always ending in '.') plus the 2 canonical caesura splits
@@ -307,11 +267,12 @@ def load_ru_phrase_plans() -> dict[str, list[tuple[str, int]]]:
     lex = json.loads(STRESS_LEXICON.read_text(encoding="utf-8"))
     guide_greetings = load_guide_greetings()
     plans: dict[str, list[tuple[str, int]]] = {}
-    for act in ACTS:
+    for act in target_acts:
         info = lex["acts"][act]
         expected = info["canonicalGuideText"]
         actual = guide_greetings[act]["ru"]
-        if actual != expected:
+        stressed_plain = info.get("stressedSpokenScript", "").replace("\u0301", "")
+        if actual != expected and actual.replace("«", "").replace("»", "") != stressed_plain:
             raise RuntimeError(
                 f"tomokoGuide.ts drifted from tomoko-stress-lexicon.v1.json for {act}/ru:\n"
                 f"  guide:    {actual!r}\n"
@@ -757,7 +718,7 @@ def main() -> None:
     locales = ("ru", "en", "zh-CN") if args.only_lang == "all" else (args.only_lang,)
     ffmpeg = resolve_ffmpeg()
     scripts = resolve_spoken_scripts()
-    ru_plans = load_ru_phrase_plans() if "ru" in locales else {}
+    ru_plans = load_ru_phrase_plans(target_acts) if "ru" in locales else {}
 
     anchors_dir = pathlib.Path(args.anchors_dir)
     resolved_anchors = {loc: resolve_anchor(anchors_dir, loc) for loc in locales}
@@ -790,6 +751,21 @@ def main() -> None:
                 best_metrics: dict[str, float] | None = None
                 th = prosody_thresholds[locale]
                 meta = lex_meta[(locale, act)]
+                # Precompute existing peer MFCC centroid for V3 timbre consistency during --best-of
+                peer_centroid: list[float] | None = None
+                if args.best_of > 1:
+                    peer_vecs: list[list[float]] = []
+                    for peer_act in ACTS:
+                        if peer_act == act or not (OUT_DIR / locale / f"{peer_act}.ogg").is_file():
+                            continue
+                        pr_row = atv.audit_clip(OUT_DIR, locale, peer_act, compute_prosody=True, script_meta=lex_meta[(locale, peer_act)])
+                        vec = (pr_row.get("prosody") or {}).get("mfcc_13")
+                        if vec:
+                            norm = sum(v * v for v in vec) ** 0.5
+                            if norm > 1e-12:
+                                peer_vecs.append([v / norm for v in vec])
+                    if peer_vecs:
+                        peer_centroid = [sum(v[d] for v in peer_vecs) / len(peer_vecs) for d in range(13)]
                 for take in range(max(1, args.best_of)):
                     take_seed = args.seed + take * 29
                     phrase_wavs: list[tuple[pathlib.Path, int]] = []
@@ -846,8 +822,8 @@ def main() -> None:
                         pen += (th["speechRateMin"] - sr) * 8.0
                     elif sr > th["speechRateMax"]:
                         pen += (sr - th["speechRateMax"]) * 8.0
-                    if ar > th["articRateMax"]:
-                        pen += (ar - th["articRateMax"]) * 6.0
+                    if ar > th["articRateMax"] - 0.12:
+                        pen += (ar - (th["articRateMax"] - 0.12)) * 8.0
                     if pr < th["minPauseRatio"]:
                         pen += (th["minPauseRatio"] - pr) * 25.0
                     if br > th["maxBurstS"]:
@@ -862,6 +838,12 @@ def main() -> None:
                         pen += abs(f0 - f0_mid) * 0.5
                     elif abs(f0 - f0_mid) > 10.0:
                         pen += (abs(f0 - f0_mid) - 10.0) * 0.2
+                    cos_val = 1.0
+                    if peer_centroid is not None and pros.get("mfcc_13"):
+                        cos_val = atv._cosine_sim(pros["mfcc_13"], peer_centroid)
+                        target_cos = float(th.get("minCentroidCosine", 0.965)) + 0.006
+                        if cos_val < target_cos:
+                            pen += (target_cos - cos_val) * 220.0
                     score = -pen
                     if score > best_score:
                         best_score = score
@@ -871,7 +853,7 @@ def main() -> None:
                         break
                     if args.best_of > 1:
                         print(
-                            f"  [take {take + 1}/{args.best_of} {locale}/{act}] dur={dur_s:.2f}s rate={sr:.2f} artic={ar:.2f} pau={pr*100:.1f}% f0={f0:.1f}Hz pen={pen:.2f}",
+                            f"  [take {take + 1}/{args.best_of} {locale}/{act}] dur={dur_s:.2f}s rate={sr:.2f} artic={ar:.2f} pau={pr*100:.1f}% f0={f0:.1f}Hz cos={cos_val:.4f} pen={pen:.2f}",
                             flush=True,
                         )
 

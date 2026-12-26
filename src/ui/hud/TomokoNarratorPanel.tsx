@@ -13,7 +13,17 @@ import { readStringStorage, writeStringStorage } from "../../state/storage";
 import {
   DEPTH_LEVELS,
   useObservatoryStore,
+  type Locale,
 } from "../../state/observatoryStore";
+
+/** Estimates a natural silent-mode lip-sync cadence duration from caption length & script. */
+export function estimateSilentCaptionDurationMs(text: string, locale: Locale): number {
+  const trimmed = text.trim();
+  if (!trimmed) return 0;
+  const msPerChar = locale === "zh-CN" ? 230 : 68;
+  const estimated = Math.round(600 + trimmed.length * msPerChar);
+  return Math.max(2400, Math.min(20_000, estimated));
+}
 import { MathFormula } from "../MathFormula";
 import { RichInline } from "../RichInline";
 import { TomokoLivePortrait } from "./TomokoLivePortrait";
@@ -47,7 +57,7 @@ export function TomokoNarratorPanel() {
   const activeHintIdx = hintState?.act === act ? hintState.idx : null;
   const setActiveHintIdx = (idx: number | null) =>
     setHintState(idx === null ? null : { act, idx });
-  const [speaking, setSpeaking] = useState(true);
+  const [speaking, setSpeaking] = useState(false);
   const [voiceEnabled, setVoiceEnabled] = useState(
     () => readStringStorage("ephemeris:tomoko:voice") === "1",
   );
@@ -72,13 +82,21 @@ export function TomokoNarratorPanel() {
     isGreeting: activeHintIdx === null,
   });
 
-  // Trigger organic speech cadence on act/depth change or opening
+  // Trigger organic silent-mode speech cadence when opening or changing spoken caption (never on depth toggle)
   useEffect(() => {
-    if (!tomokoOpen) return;
+    if (!tomokoOpen || voiceEnabled) {
+      setSpeaking(false);
+      return;
+    }
+    const durationMs = estimateSilentCaptionDurationMs(spokenText, locale);
+    if (durationMs <= 0) {
+      setSpeaking(false);
+      return;
+    }
     setSpeaking(true);
-    const t = window.setTimeout(() => setSpeaking(false), 3800);
+    const t = window.setTimeout(() => setSpeaking(false), durationMs);
     return () => window.clearTimeout(t);
-  }, [act, depth, activeHintIdx, tomokoOpen, locale]);
+  }, [act, activeHintIdx, tomokoOpen, locale, voiceEnabled, spokenText]);
 
   if (!tomokoOpen) return null;
 
