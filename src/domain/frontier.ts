@@ -62,10 +62,6 @@ export const DESI_1917_MILESTONE: FrontierMilestone = {
   highlights: ["Fe/H < 10^-6 solar", "C/N/O enhanced ([C/Fe] ≈ +4.9)", "anomalous Sr & Ba enrichment", "age > 13 Gyr"],
 };
 
-export const FRONTIER_MILESTONES_DEC_2026: readonly FrontierMilestone[] = [
-  DESI_1917_MILESTONE,
-];
-
 export const COSMOLOGY_PRESETS: Record<
   "lcdm" | "desi-2026" | "closed-recollapse",
   CosmologyParams

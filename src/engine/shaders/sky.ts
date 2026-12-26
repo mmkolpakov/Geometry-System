@@ -132,42 +132,6 @@ export const UMBRA_CONE_FRAGMENT = /* glsl */ `
   }
 `;
 
-/** Phase- and depth-faded orbital loop: brightest ahead of current body direction, gently receding at distance. */
-export const ORBIT_LINE_VERTEX = /* glsl */ `
-  varying vec3 vLocalPos;
-  varying float vViewDist;
-  void main() {
-    vLocalPos = position;
-    vec4 mvPos = modelViewMatrix * vec4(position, 1.0);
-    vViewDist = length(mvPos.xyz);
-    gl_Position = projectionMatrix * mvPos;
-  }
-`;
-
-export const ORBIT_LINE_FRAGMENT = /* glsl */ `
-  uniform vec3 uColor;
-  uniform float uOpacity;
-  uniform vec3 uHeadPos;
-  varying vec3 vLocalPos;
-  varying float vViewDist;
-
-  ${GLSL_SAFE_MATH}
-
-  void main() {
-    float phaseGain = 1.0;
-    if (dot(uHeadPos, uHeadPos) > 1e-6) {
-      vec3 h = safeNormalize(uHeadPos, vec3(1.0, 0.0, 0.0));
-      vec3 p = safeNormalize(vLocalPos, vec3(1.0, 0.0, 0.0));
-      float d = dot(p, h);
-      float side = h.x * p.z - h.z * p.x;
-      // Bright leading 3D orbital arc + soft trailing tail (works across inclined orbits)
-      phaseGain = 0.28 + 0.72 * smoothstep(-0.92, 0.96, d) + 0.16 * max(0.0, side);
-    }
-    float depthGain = mix(1.12, 0.56, smoothstep(8.0, 58.0, vViewDist));
-    gl_FragColor = vec4(uColor, clamp(uOpacity * phaseGain * depthGain, 0.04, 0.92));
-  }
-`;
-
 /** Hard-sci-fi D-3He magnetic fusion drive plume: standing Mach shock diamonds & soft dual-end fade. */
 export const FUSION_PLUME_VERTEX = /* glsl */ `
   varying vec2 vUv;

@@ -11,14 +11,7 @@ function smoothstep(edge0: number, edge1: number, x: number): number {
   return t * t * (3 - 2 * t);
 }
 
-export function srgbChannelToLinear(c: number): number {
-  const clamped = Math.max(0, Math.min(1, c));
-  return clamped <= 0.04045
-    ? clamped / 12.92
-    : Math.pow((clamped + 0.055) / 1.055, 2.4);
-}
-
-export function linearChannelToSrgb(c: number): number {
+function linearChannelToSrgb(c: number): number {
   const clamped = Math.max(0, Math.min(1, c));
   return clamped <= 0.0031308
     ? 12.92 * clamped

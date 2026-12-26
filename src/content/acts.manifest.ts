@@ -28,10 +28,6 @@ export const ACT_IDS = ACT_MANIFEST.map(({ id }) => id) as readonly ActId[];
 export const ACT_MANIFEST_BY_ID: Readonly<Record<ActId, ActManifestEntry>> =
   Object.fromEntries(ACT_MANIFEST.map((entry) => [entry.id, entry])) as Record<ActId, ActManifestEntry>;
 
-export function getActManifestEntry(id: ActId): ActManifestEntry {
-  return ACT_MANIFEST_BY_ID[id];
-}
-
 export const ACT_DEFAULT_TRACK: Readonly<Record<ActId, SoundtrackTrackId>> =
   Object.fromEntries(ACT_MANIFEST.map(({ id, defaultTrack }) => [id, defaultTrack])) as Record<ActId, SoundtrackTrackId>;
 

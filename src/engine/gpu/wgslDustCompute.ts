@@ -14,7 +14,7 @@
 import type { WebGpuBufferLike, WebGpuDeviceLike } from "./webgpuGate";
 
 export const DUST_COMPUTE_WORKGROUP_SIZE = 64;
-export const DUST_FLOATS_PER_VEC4 = 4;
+const DUST_FLOATS_PER_VEC4 = 4;
 export const DUST_BYTES_PER_VEC4 = 16;
 
 export const WGSL_DUST_ADVECTION_SHADER = /* wgsl */ `

@@ -1,9 +1,9 @@
 import type { ActId } from "./actTypes";
 import type { Locale } from "../state/observatoryStore";
 
-export type LText = Record<Locale, string>;
+type LText = Record<Locale, string>;
 
-export interface CitationRef {
+interface CitationRef {
   label: string;
   url: string;
   year: string;

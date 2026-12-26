@@ -55,8 +55,8 @@ import type {
 const PASSIVE_LISTENER: AddEventListenerOptions = { passive: true };
 /** removeEventListener only honours `capture`; this matches the passive registrations above. */
 const PASSIVE_REMOVE: EventListenerOptions = { capture: false };
-const APP_VERSION = "36.76.0";
-export { computeDrawerViewOffsetX, applyDrawerViewOffset, type DrawerViewOffsetState } from "./enginePost";
+const APP_VERSION = "36.77.0";
+export { computeDrawerViewOffsetX, applyDrawerViewOffset } from "./enginePost";
 
 export class ObservatoryEngine {
   private readonly container: HTMLElement;

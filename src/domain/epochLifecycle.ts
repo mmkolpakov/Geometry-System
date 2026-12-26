@@ -2,8 +2,8 @@ import registry from "../data/epoch-lifecycle.v1.json";
 import { ASTRO } from "./constants";
 import type { SolarEra } from "../state/observatoryStore";
 
-export type EpochKind = "station" | "shuttle" | "satellite" | "constellation" | "probe" | "megastructure" | "fleet";
-export type EpochAccuracy = "real" | "projected" | "novel-canon";
+type EpochKind = "station" | "shuttle" | "satellite" | "constellation" | "probe" | "megastructure" | "fleet";
+type EpochAccuracy = "real" | "projected" | "novel-canon";
 export type HistoricalModelKind = "sputnik" | "vostok" | "salyut" | "mir" | "buran" | "shuttle" | "hubble" | "molniya" | "apollo" | "gateway" | "lunar-city" | "space-city";
 export interface EpochLifecycleEntry {
   id: string; kind: EpochKind; accuracy: EpochAccuracy; startYear: number; endYear: number | null;

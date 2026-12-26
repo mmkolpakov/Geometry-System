@@ -97,7 +97,7 @@ export interface EngineContext {
   disposeTree(root: THREE.Group): void;
 }
 
-export interface SceneInvariant {
+interface SceneInvariant {
   id: string;
   ok: boolean;
   actual: number | string | boolean;

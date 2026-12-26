@@ -1,13 +1,13 @@
 import type { ActId, Locale } from "../state/observatoryStore";
 
-export interface StoryBeatSpec {
+interface StoryBeatSpec {
   id: string;
   label: Record<Locale, string>;
   query: string;
   focus: string;
 }
 
-export interface SceneQualityGates {
+interface SceneQualityGates {
   requireShadows: boolean;
   maxKatexClipped: number;
   maxLabelOverlaps: number;

@@ -17,16 +17,16 @@ import { UI_STRINGS } from "../../content/uiStrings";
 import type { ActId, ObservatoryState, StereoMode } from "../../state/observatoryStore";
 import { useObservatoryStore } from "../../state/observatoryStore";
 
-export const STEREO_IPD_MIN_MM = 56;
-export const STEREO_IPD_MAX_MM = 74;
-export const STEREO_DEPTH_MIN = 0.5;
-export const STEREO_DEPTH_MAX = 2.0;
+const STEREO_IPD_MIN_MM = 56;
+const STEREO_IPD_MAX_MM = 74;
+const STEREO_DEPTH_MIN = 0.5;
+const STEREO_DEPTH_MAX = 2.0;
 
 /**
  * Computes a comfortable stereo camera eye separation scaled to scene focus distance
  * so parallax stays within Panum's fusion zone from the 3.5 m Droplet to the 50-unit Solar System.
  */
-export function computeStereoEyeSep(
+function computeStereoEyeSep(
   ipdMm: number,
   focusDist: number,
   depthScale: number,
@@ -39,45 +39,7 @@ export function computeStereoEyeSep(
   return Math.max(0.004, Math.min(maxSep, raw));
 }
 
-/**
- * Eric Dubois (2001/2009) least-squares color-preserving Red-Cyan anaglyph projection.
- * Minimizes retinal rivalry compared to naive R / GB channel masking.
- */
-export function applyDuboisMatrix(
-  left: [number, number, number],
-  right: [number, number, number],
-): [number, number, number] {
-  const [lr, lg, lb] = left;
-  const [rr, rg, rb] = right;
-  const outR =
-    0.4561 * lr +
-    0.500484 * lg +
-    0.176381 * lb -
-    0.0434706 * rr -
-    0.0879388 * rg -
-    0.00155529 * rb;
-  const outG =
-    -0.0400822 * lr -
-    0.0378246 * lg -
-    0.0157589 * lb +
-    0.378476 * rr +
-    0.73364 * rg -
-    0.0184503 * rb;
-  const outB =
-    -0.0152161 * lr -
-    0.0205971 * lg -
-    0.00546856 * lb -
-    0.0721527 * rr -
-    0.112961 * rg +
-    1.2264 * rb;
-  return [
-    Math.max(0, Math.min(1, outR)),
-    Math.max(0, Math.min(1, outG)),
-    Math.max(0, Math.min(1, outB)),
-  ];
-}
-
-export const DUBOIS_ANAGLYPH_SHADER = {
+const DUBOIS_ANAGLYPH_SHADER = {
   uniforms: {
     tLeft: { value: null as THREE.Texture | null },
     tRight: { value: null as THREE.Texture | null },

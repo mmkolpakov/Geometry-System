@@ -18,10 +18,9 @@ import {
   SAGA_ATLAS_STARS,
   SAGA_SCALE_RINGS,
   SAGA_SPATIAL_NODES,
-  type SagaSpatialNode,
 } from "../content/sagaAtlasData";
 
-export { buildSmoothSpiralPath, SAGA_ATLAS_STARS, SAGA_SCALE_RINGS, SAGA_SPATIAL_NODES, type SagaSpatialNode };
+export { SAGA_ATLAS_STARS, SAGA_SCALE_RINGS, SAGA_SPATIAL_NODES };
 
 /** Compact sidebar epistemic labels that fit cleanly beside scale tags without mid-word truncation. */
 const SAGA_RAIL_EPISTEMIC: Readonly<Record<string, Record<Locale, string>>> = {

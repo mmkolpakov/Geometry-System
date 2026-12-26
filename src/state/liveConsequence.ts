@@ -1,7 +1,7 @@
 import type { PulseSoundKind } from "../engine/cosmicAudio";
 import { useObservatoryStore, type ActId, type Locale } from "./observatoryStore";
 
-export type ConsequenceSeverity = "calm" | "escalating" | "critical" | "memorial";
+type ConsequenceSeverity = "calm" | "escalating" | "critical" | "memorial";
 
 export interface LiveConsequenceSnapshot {
   act: ActId;
@@ -44,7 +44,7 @@ export function subscribeLiveConsequence(listener: Listener): () => void {
   };
 }
 
-export function isCurrentConsequencePhase(act: ActId, phaseKey: string): boolean {
+function isCurrentConsequencePhase(act: ActId, phaseKey: string): boolean {
   return (
     currentSnapshot !== null &&
     currentSnapshot.act === act &&
@@ -52,7 +52,7 @@ export function isCurrentConsequencePhase(act: ActId, phaseKey: string): boolean
   );
 }
 
-export function publishLiveConsequence(
+function publishLiveConsequence(
   input: Omit<LiveConsequenceSnapshot, "eventId">,
 ): LiveConsequenceSnapshot | null {
   if (

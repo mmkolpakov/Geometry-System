@@ -11,7 +11,7 @@ export type GpuBackendPreference = "webgl2" | "auto" | "webgpu";
 
 export const GPU_BACKEND_PREFS = ["webgl2", "auto", "webgpu"] as const;
 
-export type WebGpuGateStatus = "idle" | "probing" | "ready" | "fallback";
+type WebGpuGateStatus = "idle" | "probing" | "ready" | "fallback";
 
 export interface WebGpuGateSnapshot {
   status: WebGpuGateStatus;
@@ -25,26 +25,26 @@ export interface WebGpuGateSnapshot {
 }
 
 /** Minimal structural WebGPU types (avoids external @webgpu/types dependency). */
-export interface WebGpuAdapterInfoLike {
+interface WebGpuAdapterInfoLike {
   vendor?: string;
   architecture?: string;
   device?: string;
   description?: string;
 }
 
-export interface WebGpuLimitsLike {
+interface WebGpuLimitsLike {
   maxComputeWorkgroupStorageSize?: number;
   maxStorageBufferBindingSize?: number;
   maxComputeInvocationsPerWorkgroup?: number;
   maxComputeWorkgroupSizeX?: number;
 }
 
-export interface WebGpuCompilationMessageLike {
+interface WebGpuCompilationMessageLike {
   type?: "error" | "warning" | "info";
   message?: string;
 }
 
-export interface WebGpuShaderModuleLike {
+interface WebGpuShaderModuleLike {
   getCompilationInfo?: () => Promise<{ messages?: readonly WebGpuCompilationMessageLike[] }>;
 }
 

@@ -30,7 +30,7 @@ export interface SystemBody {
 
 export type SystemVector = { x: number; y: number; z: number };
 
-export interface PositionedBody extends SystemBody {
+interface PositionedBody extends SystemBody {
   position: SystemVector;
 }
 
@@ -261,8 +261,8 @@ export const PARKER_PROBE_SPEC: MinorBodyKeplerSpec = (() => {
   return found;
 })();
 
-export const JUPITER_SEMI_MAJOR_AU = SOLAR_SYSTEM_PRESET.belts?.mainBeltHostSemiMajorAu ?? 5.204;
-export const NEPTUNE_SEMI_MAJOR_AU = SOLAR_SYSTEM_PRESET.belts?.outerHostSemiMajorAu ?? 30.07;
+const JUPITER_SEMI_MAJOR_AU = SOLAR_SYSTEM_PRESET.belts?.mainBeltHostSemiMajorAu ?? 5.204;
+const NEPTUNE_SEMI_MAJOR_AU = SOLAR_SYSTEM_PRESET.belts?.outerHostSemiMajorAu ?? 30.07;
 
 export interface KirkwoodGapSpec {
   ratio: string;
@@ -328,7 +328,7 @@ export function ceresPositionAu(years: number): SystemVector {
 }
 
 /** Build the normalized star + major-planet body list from any StarSystemPresetV1. */
-export function buildPresetSystemBodies(preset: StarSystemPresetV1): SystemBody[] {
+function buildPresetSystemBodies(preset: StarSystemPresetV1): SystemBody[] {
   const starBodies: SystemBody[] = preset.stars.map((s) => ({
     id: s.id,
     name: s.name,

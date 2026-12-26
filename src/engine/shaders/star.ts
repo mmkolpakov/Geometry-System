@@ -7,8 +7,8 @@ import { kelvinToLinearRgb } from "../../domain/blackbody";
 import { GLSL_FBM_3D, GLSL_SAFE_MATH } from "./common";
 import { registerShaderSpec } from "./materialRegistry";
 
-export const WAVE_SHELL_NEAR_CAM_FADE = [2.4, 8.2] as const;
-export const WAVE_SHELL_ALPHA_CAP = 0.28;
+const WAVE_SHELL_NEAR_CAM_FADE = [2.4, 8.2] as const;
+const WAVE_SHELL_ALPHA_CAP = 0.28;
 
 export const GAIA_STAR_VERTEX = /* glsl */ `
   attribute vec3 aColor;

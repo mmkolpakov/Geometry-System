@@ -10,7 +10,7 @@
 
 import { kelvinToLinearRgb } from "./blackbody";
 
-export const PC_TO_LY = 3.261563777;
+const PC_TO_LY = 3.261563777;
 const DEG2RAD = Math.PI / 180;
 const RAD2DEG = 180 / Math.PI;
 
@@ -25,7 +25,7 @@ export const TRISOLARIS_OBSERVER_LAT_DEG = 32;
 /** Initial local sidereal time framing Sol + Cassiopeia "W" visibly above the Pyramid at nightfall. */
 export const TRISOLARIS_INITIAL_LST_DEG = 295;
 
-export function icrsRaDecDistToXyz(
+function icrsRaDecDistToXyz(
   raDeg: number,
   decDeg: number,
   distLy: number,
@@ -61,7 +61,7 @@ export const GALACTIC_NORTH_POLE_ICRS: readonly [number, number, number] =
 export const GALACTIC_CENTER_ICRS: readonly [number, number, number] =
   icrsRaDecToUnitDir(266.4051, -28.9362);
 
-export interface CuratedCatalogStar {
+interface CuratedCatalogStar {
   id: string;
   label: string;
   raDeg: number;
@@ -75,7 +75,7 @@ export interface CuratedCatalogStar {
  * Curated bright Hipparcos/SIMBAD stars + Sol + the 5 Cassiopeia "W" stars
  * (essential because Gaia saturates on G < 3 naked-eye stars).
  */
-export const CURATED_TRISOLARIS_SKY_STARS: readonly CuratedCatalogStar[] = [
+const CURATED_TRISOLARIS_SKY_STARS: readonly CuratedCatalogStar[] = [
   // Our Sun (viewed from Alpha Centauri: antipode RA 39.90°, Dec +60.83°, m_V ≈ +0.45 in Cassiopeia!)
   { id: "sol", label: "Sol", raDeg: 0, decDeg: 0, distLy: 0, absMag: 4.83, tempK: 5778 },
 
@@ -113,7 +113,7 @@ export const CURATED_TRISOLARIS_SKY_STARS: readonly CuratedCatalogStar[] = [
   { id: "castor", label: "Castor", raDeg: 113.6494, decDeg: 31.8883, distLy: 51.0, absMag: 0.59, tempK: 10286 },
 ];
 
-export const CASSIOPEIA_SOL_CHAIN_IDS: readonly string[] = [
+const CASSIOPEIA_SOL_CHAIN_IDS: readonly string[] = [
   "caph",
   "schedar",
   "gamma-cas",

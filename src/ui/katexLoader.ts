@@ -6,7 +6,7 @@ let cachedKatex: KatexModule | null = null;
 let loadPromise: Promise<KatexModule> | null = null;
 const listeners = new Set<() => void>();
 
-export function ensureKatexLoaded(): Promise<KatexModule> {
+function ensureKatexLoaded(): Promise<KatexModule> {
   if (cachedKatex) return Promise.resolve(cachedKatex);
   if (!loadPromise) {
     loadPromise = Promise.all([

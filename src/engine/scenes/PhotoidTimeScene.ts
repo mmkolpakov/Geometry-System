@@ -44,7 +44,7 @@ import type {
   ScreenLabel,
 } from "../types";
 
-export const PHOTOID_ATMOSPHERE_VERTEX = /* glsl */ `
+const PHOTOID_ATMOSPHERE_VERTEX = /* glsl */ `
   varying vec3 vNormal;
   varying vec3 vViewDirection;
 
@@ -56,7 +56,7 @@ export const PHOTOID_ATMOSPHERE_VERTEX = /* glsl */ `
   }
 `;
 
-export const PHOTOID_ATMOSPHERE_FRAGMENT = /* glsl */ `
+const PHOTOID_ATMOSPHERE_FRAGMENT = /* glsl */ `
   varying vec3 vNormal;
   varying vec3 vViewDirection;
 
@@ -74,9 +74,9 @@ export const PHOTOID_ATMOSPHERE_FRAGMENT = /* glsl */ `
   }
 `;
 
-export const PHOTOID_RESTING_EMISSIVE_INTENSITY = 0.015;
+const PHOTOID_RESTING_EMISSIVE_INTENSITY = 0.015;
 
-export function createPhotoidAtmosphereMaterial(): THREE.ShaderMaterial {
+function createPhotoidAtmosphereMaterial(): THREE.ShaderMaterial {
   return new THREE.ShaderMaterial({
     vertexShader: PHOTOID_ATMOSPHERE_VERTEX,
     fragmentShader: PHOTOID_ATMOSPHERE_FRAGMENT,

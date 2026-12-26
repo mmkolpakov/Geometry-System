@@ -1,4 +1,4 @@
-import type { LText, CitationRef, ObservatoryActSpec } from "./types";
+import type { ObservatoryActSpec } from "./types";
 import { ACT_MANIFEST } from "./acts.manifest";
 import {
   DROPLET_QCD_ACT,
@@ -7,7 +7,6 @@ import {
   REDEMPTION_TIME_ACT,
 } from "./sagaActsExtra";
 
-export type { LText, CitationRef, ObservatoryActSpec };
 
 const CORE_ACTS: Record<
   "red-coast" | "three-suns" | "surface-sky" | "dark-forest" | "geometry-cosmos" | "dimensions",

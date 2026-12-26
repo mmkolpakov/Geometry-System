@@ -13,7 +13,7 @@ export const GARGANTUA_DEFAULT_DEFINES = {
   MAX_STEP: "0.16",
 } as const;
 
-export const GARGANTUA_SOFTWARE_DEFINES = {
+const GARGANTUA_SOFTWARE_DEFINES = {
   MAX_STEPS: 46,
   MIN_STEP: "0.036",
   MAX_STEP: "0.18",

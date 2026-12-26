@@ -4,7 +4,7 @@
  * so identical JSON data produces an identical 8-char hex digest regardless of key order or whitespace.
  */
 
-export interface Pocket647OakSpec {
+interface Pocket647OakSpec {
   readonly id: string;
   readonly x: number;
   readonly y: number;
@@ -13,7 +13,7 @@ export interface Pocket647OakSpec {
   readonly variant: number;
 }
 
-export interface Pocket647ChimneyPotSpec {
+interface Pocket647ChimneyPotSpec {
   readonly id: string;
   readonly dx: number;
   readonly dy: number;

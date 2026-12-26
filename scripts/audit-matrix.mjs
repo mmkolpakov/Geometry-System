@@ -18,15 +18,10 @@ const read = (rel) => readFileSync(path.join(root, rel), "utf8");
 
 const pkg = JSON.parse(read("package.json"));
 const expectedTag = `v${pkg.version}`;
-const storeSrc = read("src/state/observatoryStore.ts");
-const actOrderMatch = storeSrc.match(/export const ACT_ORDER(?::\s*readonly ActId\[\])?\s*=\s*\[([\s\S]*?)\](?:\s*as const)?;/);
-if (!actOrderMatch) {
-  console.error("[audit-matrix] FAIL: Could not locate ACT_ORDER in src/state/observatoryStore.ts");
-  process.exit(1);
-}
-const actIds = Array.from(actOrderMatch[1].matchAll(/"([a-z0-9-]+)"/g), (m) => m[1]);
+const manifestSrc = read("src/content/acts.manifest.ts");
+const actIds = Array.from(manifestSrc.matchAll(/\bid:\s*"([a-z0-9-]+)"/g), (m) => m[1]);
 if (actIds.length !== 10) {
-  console.error(`[audit-matrix] FAIL: Expected 10 acts in ACT_ORDER, got ${actIds.length}`);
+  console.error(`[audit-matrix] FAIL: Expected 10 acts in src/content/acts.manifest.ts, got ${actIds.length}`);
   process.exit(1);
 }
 

@@ -29,7 +29,7 @@ export const THEME_MOTIFS: Record<MusicFlavor, MotifProfile> = {
   "arrival-eternity": motif("arrival-eternity", 74, 405, 8, 1460, 0.22),
 };
 
-export const SOUNDTRACK_PROFILES = THEME_MOTIFS;
+export const SOUNDTRACK_PROFILES = { ...THEME_MOTIFS };
 
 export const ACT_MOTIFS: Record<AudioTrackId, MotifProfile> = {
   ...Object.fromEntries(Object.entries(ACT_DEFAULT_TRACK).map(([id, track]) => [id, THEME_MOTIFS[track]])),

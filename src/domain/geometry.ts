@@ -401,13 +401,13 @@ export function computeGeodesicCircle(
   };
 }
 
-export type ParallelRayClass =
+type ParallelRayClass =
   | 'unique-parallel'
   | 'limiting-parallel'
   | 'ultraparallel'
   | 'intersecting';
 
-export interface ParallelPencilRay {
+interface ParallelPencilRay {
   angleFromBaseRad: number;
   angleFromBaseDeg: number;
   classification: ParallelRayClass;

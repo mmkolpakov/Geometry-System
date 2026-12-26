@@ -7,7 +7,7 @@ import type {
   SpoilerTier,
 } from "../../state/observatoryStore";
 
-export type SolarBodyId =
+type SolarBodyId =
   | "sun"
   | "mercury"
   | "venus"

@@ -10,7 +10,7 @@ interface FullscreenElement extends HTMLElement {
   webkitRequestFullscreen?: () => Promise<void> | void;
 }
 
-export function isFullscreenSupported(): boolean {
+function isFullscreenSupported(): boolean {
   if (typeof document === "undefined") return false;
   const doc = document as FullscreenDocument;
   const root = document.documentElement as FullscreenElement | null;
@@ -20,7 +20,7 @@ export function isFullscreenSupported(): boolean {
   );
 }
 
-export function getFullscreenActive(): boolean {
+function getFullscreenActive(): boolean {
   if (typeof document === "undefined") return false;
   const doc = document as FullscreenDocument;
   return Boolean(doc.fullscreenElement ?? doc.webkitFullscreenElement);

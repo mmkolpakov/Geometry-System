@@ -17,7 +17,7 @@ export type TomokoHintAction =
   | { kind: "cycleDropletScenario" }
   | { kind: "togglePhotoidMode" };
 
-export interface TomokoHint {
+interface TomokoHint {
   id: string;
   label: Record<Locale, string>;
   tip: Record<Locale, string>;

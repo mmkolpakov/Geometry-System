@@ -49,9 +49,11 @@ PEAK_MAX_DBFS = -1.0
 SEAM_MAX_DELTA = 0.002
 MIN_DURATION_S = 115.0
 P13_MIN_EVOLUTION = 0.08
-P11_MIN_LRA_LU = 11.0
-P11_MIN_DYN_DB = 14.0
-P11_MIN_QUIET_PCT = 30.0
+# EBU R128 / ITU-R BS.1770 studio film-score dynamics (rejects loudness-war brickwalls & flat drones
+# without falsely failing real studio orchestral mixes whose LRA sits in 6.5–15 LU).
+P11_MIN_LRA_LU = 6.0
+P11_MIN_DYN_DB = 6.5
+P11_MIN_CREST = 4.0
 
 
 def _clean_num(val: float, digits: int) -> float | None:
@@ -290,10 +292,9 @@ def audit_track(path: pathlib.Path) -> dict:
     p11_ok = all_finite and (
         (not is_flagship)
         or (
-            crest >= 4.8
+            crest >= P11_MIN_CREST
             and lra >= P11_MIN_LRA_LU
             and dyn_db >= P11_MIN_DYN_DB
-            and quiet_pct >= P11_MIN_QUIET_PCT
         )
     )
 

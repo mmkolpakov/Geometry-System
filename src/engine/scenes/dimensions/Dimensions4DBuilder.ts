@@ -1,0 +1,512 @@
+/**
+ * Act 08 — 4D Polytope Hyperplane Slicing (Tesseract, 16-Cell, 24-Cell),
+ * Linked Hopf Fibration Fibers (S^1 -> S^3 -> S^2), and Blue Space 4D Droplet Vault.
+ */
+
+import * as THREE from "three";
+import { createRadialPsfPointsMaterial } from "../../shaders/materialRegistry";
+import { project4Dto3D, type Vec4 } from "../../../domain/frontier";
+import {
+  POLYTOPES_4D,
+  rotate4DFull,
+  slicePolytope4D,
+  writeHopfFibrationSegments,
+  type PolytopeId,
+} from "../../../domain/geometry4d";
+import {
+  useObservatoryStore,
+  type ObservatoryState,
+} from "../../../state/observatoryStore";
+import { PALETTE } from "../../palette";
+import {
+  POLYTOPE_STRUT_4D_FRAGMENT,
+  POLYTOPE_STRUT_4D_VERTEX,
+  SLICE_4D_STRUT_FRAGMENT,
+  SLICE_4D_STRUT_VERTEX,
+  SPHERE_VAULT_4D_FRAGMENT,
+  SPHERE_VAULT_4D_VERTEX,
+  createWaveShellMaterial,
+} from "../../shaders";
+import type { EngineContext } from "../../types";
+import type { DimensionsScene } from "../DimensionsScene";
+
+const MAX_POLYTOPE_VERTS = 24;
+const MAX_POLYTOPE_EDGES = 96;
+const MAX_SLICE_VERTS = 1200;
+const MAX_SLICE_EDGE_VERTS = 512;
+const HOPF_LAT = 4;
+const HOPF_PER = 8;
+const HOPF_STEPS = 96;
+
+interface RotationAngles4D {
+  xw: number;
+  yw: number;
+  zw: number;
+  xy: number;
+  xz: number;
+  yz: number;
+}
+
+export function compute4DRotationAngles(
+  state: ObservatoryState,
+  autoRotPhase: number,
+): RotationAngles4D {
+  const baseXW = state.rotXW + autoRotPhase;
+  return state.dimIsoclinic
+    ? {
+        // Exact left-isoclinic Clifford rotation in SO(4): equal angles in orthogonal commuting planes
+        xw: baseXW,
+        yz: baseXW,
+        yw: 0,
+        zw: 0,
+        xy: 0,
+        xz: 0,
+      }
+    : {
+        xw: baseXW,
+        yw: state.rotYW + autoRotPhase * 0.6,
+        zw: state.rotZW,
+        xy: 0,
+        xz: 0,
+        yz: 0,
+      };
+}
+
+export class Dimensions4DBuilder {
+  private readonly tmpRot4: Vec4[] = Array.from(
+    { length: MAX_POLYTOPE_VERTS },
+    () => [0, 0, 0, 0],
+  );
+  private readonly tmpProj3: [number, number, number][] = Array.from(
+    { length: MAX_POLYTOPE_VERTS },
+    () => [0, 0, 0],
+  );
+  private readonly dummy = new THREE.Object3D();
+  private readonly tmpDir = new THREE.Vector3();
+  private readonly tmpUp = new THREE.Vector3(0, 1, 0);
+  private readonly tmpColA = new THREE.Color("#4ebde0");
+  private readonly tmpColB = new THREE.Color("#f2be6b");
+  private readonly tmpColC = new THREE.Color();
+  private lastHopfAngles = { xw: NaN, yw: NaN, zw: NaN, xy: NaN, yz: NaN };
+  private lastSliceCacheKey = "";
+
+  constructor(private readonly host: DimensionsScene) {}
+
+  resetSliceCache(): void {
+    this.lastSliceCacheKey = "";
+  }
+
+  build(ctx: EngineContext): void {
+    const { assets } = ctx;
+    const host = this.host;
+
+    // 1) Volumetric Instanced Luminous 4D Struts + Vertices for 4D Polytopes (HDR w-depth glow)
+    const strutGeo = new THREE.CylinderGeometry(0.017, 0.017, 1, 8);
+    host.polytopeStruts = new THREE.InstancedMesh(
+      strutGeo,
+      new THREE.ShaderMaterial({
+        vertexShader: POLYTOPE_STRUT_4D_VERTEX,
+        fragmentShader: POLYTOPE_STRUT_4D_FRAGMENT,
+        uniforms: { uTime: ctx.uGlobalTime },
+        transparent: true,
+        depthWrite: false,
+        blending: THREE.AdditiveBlending,
+      }),
+      MAX_POLYTOPE_EDGES,
+    );
+    host.polytopeStruts.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+    host.polytopeStruts.frustumCulled = false;
+    host.slice4DGroup.add(host.polytopeStruts);
+
+    host.polytopeBeads = new THREE.InstancedMesh(
+      new THREE.SphereGeometry(0.044, 12, 10),
+      new THREE.MeshBasicMaterial({ color: "#ffffff", transparent: true, opacity: 0.92 }),
+      MAX_POLYTOPE_VERTS,
+    );
+    host.polytopeBeads.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+    host.polytopeBeads.frustumCulled = false;
+    host.slice4DGroup.add(host.polytopeBeads);
+
+    // Exact solid hyperplane cross-section (Tessellated Polyhedron + Crisp Edges)
+    host.sliceSolidGeo = new THREE.BufferGeometry();
+    const posAttr = new THREE.BufferAttribute(new Float32Array(MAX_SLICE_VERTS * 3), 3);
+    posAttr.setUsage(THREE.DynamicDrawUsage);
+    const normAttr = new THREE.BufferAttribute(new Float32Array(MAX_SLICE_VERTS * 3), 3);
+    normAttr.setUsage(THREE.DynamicDrawUsage);
+    host.sliceSolidGeo.setAttribute("position", posAttr);
+    host.sliceSolidGeo.setAttribute("normal", normAttr);
+    host.sliceSolidGeo.setDrawRange(0, 0);
+
+    host.sliceSolidMat = new THREE.ShaderMaterial({
+      vertexShader: SLICE_4D_STRUT_VERTEX,
+      fragmentShader: SLICE_4D_STRUT_FRAGMENT,
+      uniforms: {
+        uSliceW: { value: 0 },
+        uOpacity: { value: 0.9 },
+      },
+      transparent: true,
+      side: THREE.DoubleSide,
+      depthWrite: false,
+    });
+    host.sliceSolidMesh = new THREE.Mesh(host.sliceSolidGeo, host.sliceSolidMat);
+    host.sliceSolidMesh.frustumCulled = false;
+    host.slice4DGroup.add(host.sliceSolidMesh);
+
+    host.sliceEdgeGeo = new THREE.BufferGeometry();
+    const edgeAttr = new THREE.BufferAttribute(new Float32Array(MAX_SLICE_EDGE_VERTS * 3), 3);
+    edgeAttr.setUsage(THREE.DynamicDrawUsage);
+    host.sliceEdgeGeo.setAttribute("position", edgeAttr);
+    host.sliceEdgeGeo.setDrawRange(0, 0);
+    host.sliceEdgeLines = new THREE.LineSegments(
+      host.sliceEdgeGeo,
+      new THREE.LineBasicMaterial({ color: "#dff7ff", transparent: true, opacity: 0.92 }),
+    );
+    host.sliceEdgeLines.frustumCulled = false;
+    host.slice4DGroup.add(host.sliceEdgeLines);
+
+    host.sliceRefRing = new THREE.Mesh(
+      new THREE.TorusGeometry(1.55, 0.008, 8, 72),
+      new THREE.MeshBasicMaterial({ color: "#4ebde0", transparent: true, opacity: 0.28 }),
+    );
+    host.sliceRefRing.rotation.x = Math.PI / 2;
+    host.slice4DGroup.add(host.sliceRefRing);
+
+    // 2) Pre-allocated Linked Hopf Fibration Fibers S^1 -> S^3 -> S^2 (1 batched draw call)
+    const hopfSegCount = HOPF_LAT * HOPF_PER * HOPF_STEPS;
+    const hopfPos = new Float32Array(hopfSegCount * 2 * 3);
+    const hopfCol = new Float32Array(hopfSegCount * 2 * 3);
+    const hopfColor = new THREE.Color();
+    let cPtr = 0;
+    for (let li = 0; li < HOPF_LAT; li++) {
+      hopfColor.lerpColors(this.tmpColA, this.tmpColB, (li + 0.5) / HOPF_LAT);
+      const vertsInLat = HOPF_PER * HOPF_STEPS * 2;
+      for (let v = 0; v < vertsInLat; v++) {
+        hopfCol[cPtr++] = hopfColor.r;
+        hopfCol[cPtr++] = hopfColor.g;
+        hopfCol[cPtr++] = hopfColor.b;
+      }
+    }
+    const hopfGeo = new THREE.BufferGeometry();
+    const hopfPosAttr = new THREE.BufferAttribute(hopfPos, 3);
+    hopfPosAttr.setUsage(THREE.DynamicDrawUsage);
+    hopfGeo.setAttribute("position", hopfPosAttr);
+    hopfGeo.setAttribute("color", new THREE.BufferAttribute(hopfCol, 3));
+    host.hopfSegments = new THREE.LineSegments(
+      hopfGeo,
+      new THREE.LineBasicMaterial({ vertexColors: true, transparent: true, opacity: 0.85 }),
+    );
+    host.hopfSegments.frustumCulled = false;
+    host.hopfGroup.add(host.hopfSegments);
+    host.slice4DGroup.add(host.hopfGroup);
+
+    // 3) Blue Space 4D Droplet Ambush Vault (S^3 w-sliced sphere + cutaway strong-force core)
+    host.vaultMat = new THREE.ShaderMaterial({
+      vertexShader: SPHERE_VAULT_4D_VERTEX,
+      fragmentShader: SPHERE_VAULT_4D_FRAGMENT,
+      uniforms: {
+        uTime: ctx.uGlobalTime,
+        uSliceW: { value: 0 },
+        uOpacity: { value: 0.88 },
+      },
+      transparent: true,
+      side: THREE.DoubleSide,
+      depthWrite: false,
+    });
+    host.vaultOuterShell = new THREE.Mesh(
+      new THREE.SphereGeometry(1, 40, 28),
+      host.vaultMat,
+    );
+    host.vaultGroup.add(host.vaultOuterShell);
+
+    const mCount = 96;
+    const mPos = new Float32Array(mCount * 3);
+    for (let i = 0; i < mCount; i++) {
+      const a = (i / mCount) * Math.PI * 2;
+      const r = 0.88 + (i % 5) * 0.06;
+      mPos[3 * i] = Math.cos(a) * r;
+      mPos[3 * i + 1] = ((i % 7) - 3) * 0.06;
+      mPos[3 * i + 2] = Math.sin(a) * r;
+    }
+    const mGeo = new THREE.BufferGeometry();
+    mGeo.setAttribute("position", new THREE.BufferAttribute(mPos, 3));
+    host.sliceMotes = new THREE.Points(
+      mGeo,
+      createRadialPsfPointsMaterial({
+        color: "#8ce2ff",
+        map: assets.coronaTex,
+        size: 0.09,
+        transparent: true,
+        opacity: 0.58,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+      }),
+    );
+    host.vaultGroup.add(host.sliceMotes);
+
+    const dropPts: THREE.Vector2[] = [];
+    for (let i = 0; i <= 40; i++) {
+      const t = (i / 40) * Math.PI;
+      const r =
+        i === 0 || i === 40
+          ? 0
+          : Math.sin(t) * Math.pow(Math.sin(t * 0.5), 0.72) * 0.56;
+      const y = -Math.cos(t) * 0.84 + 0.08;
+      dropPts.push(new THREE.Vector2(r, y));
+    }
+    const dropCutGeo = new THREE.LatheGeometry(dropPts, 48, 0, Math.PI * 1.42);
+    dropCutGeo.rotateZ(-Math.PI / 2);
+    host.droplet4DHull = new THREE.Mesh(
+      dropCutGeo,
+      new THREE.MeshPhysicalMaterial({
+        color: "#e6f2ff",
+        metalness: 1.0,
+        roughness: 0.04,
+        clearcoat: 1.0,
+        envMap: assets.envMap,
+        envMapIntensity: 1.45,
+        side: THREE.DoubleSide,
+      }),
+    );
+    host.vaultGroup.add(host.droplet4DHull);
+
+    host.vaultSliceRing = new THREE.Mesh(
+      new THREE.TorusGeometry(1, 0.015, 12, 72),
+      new THREE.MeshBasicMaterial({ color: PALETTE.amber }),
+    );
+    host.vaultSliceRing.rotation.x = Math.PI / 2;
+    host.vaultGroup.add(host.vaultSliceRing);
+
+    const ringMat = new THREE.MeshStandardMaterial({
+      color: "#d9a650",
+      normalMap: assets.metalNormalTex,
+      roughness: 0.26,
+      metalness: 0.85,
+      envMap: assets.envMap,
+    });
+    for (let i = 0; i < 3; i++) {
+      const mRing = new THREE.Mesh(
+        new THREE.TorusGeometry(0.24 - i * 0.045, 0.012, 12, 48),
+        ringMat,
+      );
+      mRing.rotation.set(i * 0.85, i * 0.65, 0);
+      host.vaultCore.add(mRing);
+    }
+    host.vaultCore.add(
+      new THREE.Mesh(
+        new THREE.SphereGeometry(0.115, 24, 18),
+        createWaveShellMaterial(new THREE.Color(0.55, 1.25, 1.65), 0.85),
+      ),
+    );
+    host.vaultGroup.add(host.vaultCore);
+
+    // Book III 4D Tomb megastructure: 3 nested, fractured ancient bronze/obsidian ring arcs + Blue Space cruiser
+    const tombMat = new THREE.MeshStandardMaterial({
+      color: "#c8a464",
+      metalness: 0.88,
+      roughness: 0.28,
+      emissive: "#523a12",
+      emissiveIntensity: 0.42,
+      envMap: assets.envMap,
+    });
+    const tombObsidianMat = new THREE.MeshStandardMaterial({
+      color: "#2b3240",
+      metalness: 0.78,
+      roughness: 0.34,
+      emissive: "#16243a",
+      emissiveIntensity: 0.32,
+      envMap: assets.envMap,
+    });
+    host.tombRing = new THREE.Mesh(
+      new THREE.TorusGeometry(2.15, 0.032, 12, 72, Math.PI * 1.62),
+      tombMat,
+    );
+    host.tombRing.rotation.set(0.38, -0.45, 0.18);
+    const tombMidArc = new THREE.Mesh(
+      new THREE.TorusGeometry(1.78, 0.024, 10, 64, Math.PI * 1.38),
+      tombObsidianMat,
+    );
+    tombMidArc.rotation.set(-0.62, 0.54, 1.15);
+    const tombInnerArc = new THREE.Mesh(
+      new THREE.TorusGeometry(1.42, 0.018, 10, 56, Math.PI * 1.18),
+      tombMat,
+    );
+    tombInnerArc.rotation.set(0.84, 0.78, -0.48);
+    host.tombRing.add(tombMidArc, tombInnerArc);
+    host.vaultGroup.add(host.tombRing);
+
+    // Book III 4D Tomb "drying puddle" evaporating 4D-bubble horizon ring
+    host.tombEvapMat = new THREE.MeshBasicMaterial({
+      color: "#d99b4e",
+      transparent: true,
+      opacity: 0.34,
+      side: THREE.DoubleSide,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+    });
+    host.tombEvapRing = new THREE.Mesh(
+      new THREE.RingGeometry(2.18, 2.34, 72),
+      host.tombEvapMat,
+    );
+    host.tombEvapRing.rotation.set(0.38, -0.45, 0.18);
+    host.vaultGroup.add(host.tombEvapRing);
+
+    host.blueSpaceMount.position.set(-1.72, 0.42, 0.78);
+    host.blueSpaceMount.rotation.set(0.08, -0.34, -0.06);
+    const vaultKeyLight = new THREE.PointLight("#d8eeff", 3.4, 12, 1.2);
+    vaultKeyLight.position.set(-1.2, 1.4, 2.2);
+    host.vaultGroup.add(host.blueSpaceMount, vaultKeyLight);
+    void assets
+      .loadNormalizedGLB("./models/natural_selection_cruiser.glb", 0.78)
+      .then((cruiser) => {
+        if (!cruiser || host.disposed) return;
+        host.blueSpaceMount.add(cruiser);
+      });
+
+    host.slice4DGroup.add(host.vaultGroup);
+  }
+
+  updatePolytopeSlice(state: ObservatoryState, angles: RotationAngles4D): void {
+    const host = this.host;
+    const poly = POLYTOPES_4D[state.dimObject as PolytopeId];
+    const sliceKey = `${state.dimObject}:${Math.round(angles.xw * 10000)}:${Math.round(angles.yw * 10000)}:${Math.round(angles.zw * 10000)}:${Math.round(angles.yz * 10000)}:${Math.round(state.sliceW * 10000)}`;
+    if (sliceKey === this.lastSliceCacheKey) return;
+    this.lastSliceCacheKey = sliceKey;
+
+    const vCount = poly.vertices.length;
+    const eCount = poly.edges.length;
+
+    for (let i = 0; i < vCount; i++) {
+      rotate4DFull(poly.vertices[i], angles, this.tmpRot4[i]);
+      project4Dto3D(this.tmpRot4[i], 3.3, this.tmpProj3[i]);
+    }
+
+    host.polytopeStruts.count = eCount;
+    for (let eIdx = 0; eIdx < eCount; eIdx++) {
+      const [i, j] = poly.edges[eIdx];
+      const wi = THREE.MathUtils.clamp((this.tmpRot4[i][3] + 1.5) / 3.0, 0, 1);
+      const wj = THREE.MathUtils.clamp((this.tmpRot4[j][3] + 1.5) / 3.0, 0, 1);
+      const wMid = (wi + wj) * 0.5;
+      host.tmpA.set(this.tmpProj3[i][0], this.tmpProj3[i][1], this.tmpProj3[i][2]);
+      host.tmpB.set(this.tmpProj3[j][0], this.tmpProj3[j][1], this.tmpProj3[j][2]);
+      this.tmpDir.copy(host.tmpB).sub(host.tmpA);
+      const len = Math.max(0.001, this.tmpDir.length());
+      this.dummy.position.copy(host.tmpA).addScaledVector(this.tmpDir, 0.5);
+      this.tmpDir.divideScalar(len);
+      if (this.tmpUp.dot(this.tmpDir) < -0.999) {
+        this.dummy.quaternion.set(1, 0, 0, 0);
+      } else {
+        this.dummy.quaternion.setFromUnitVectors(this.tmpUp, this.tmpDir);
+      }
+      this.dummy.scale.set(0.48 + wMid * 1.15, len, 0.48 + wMid * 1.15);
+      this.dummy.updateMatrix();
+      host.polytopeStruts.setMatrixAt(eIdx, this.dummy.matrix);
+      this.tmpColC
+        .copy(this.tmpColA)
+        .lerp(this.tmpColB, wMid)
+        .multiplyScalar(0.40 + wMid * 1.38);
+      host.polytopeStruts.setColorAt(eIdx, this.tmpColC);
+    }
+    host.polytopeStruts.instanceMatrix.needsUpdate = true;
+    if (host.polytopeStruts.instanceColor) {
+      host.polytopeStruts.instanceColor.needsUpdate = true;
+    }
+
+    host.polytopeBeads.count = vCount;
+    for (let i = 0; i < vCount; i++) {
+      const wi = THREE.MathUtils.clamp((this.tmpRot4[i][3] + 1.5) / 3.0, 0, 1);
+      this.tmpColC
+        .copy(this.tmpColA)
+        .lerp(this.tmpColB, wi)
+        .multiplyScalar(0.45 + wi * 1.42);
+      this.dummy.position.set(
+        this.tmpProj3[i][0],
+        this.tmpProj3[i][1],
+        this.tmpProj3[i][2],
+      );
+      this.dummy.rotation.set(0, 0, 0);
+      this.dummy.scale.setScalar(0.55 + wi * 1.05);
+      this.dummy.updateMatrix();
+      host.polytopeBeads.setMatrixAt(i, this.dummy.matrix);
+      host.polytopeBeads.setColorAt(i, this.tmpColC);
+    }
+    host.polytopeBeads.instanceMatrix.needsUpdate = true;
+    if (host.polytopeBeads.instanceColor) {
+      host.polytopeBeads.instanceColor.needsUpdate = true;
+    }
+
+    const slice = slicePolytope4D(poly, angles, state.sliceW, 0.72);
+    const prevStats = state.dimSliceStats;
+    if (
+      !prevStats ||
+      prevStats.vCount !== slice.vCount ||
+      prevStats.eCount !== slice.eCount ||
+      prevStats.fCount !== slice.fCount ||
+      prevStats.euler3D !== slice.euler3D
+    ) {
+      useObservatoryStore.getState().patch({
+        dimSliceStats: {
+          vCount: slice.vCount,
+          eCount: slice.eCount,
+          fCount: slice.fCount,
+          euler3D: slice.euler3D,
+        },
+      });
+    }
+    host.sliceSolidMat.uniforms.uSliceW.value = state.sliceW;
+    const triVerts = Math.min(MAX_SLICE_VERTS, Math.floor(slice.positions.length / 3));
+    if (triVerts >= 3) {
+      const posAttr = host.sliceSolidGeo.getAttribute("position") as THREE.BufferAttribute;
+      const normAttr = host.sliceSolidGeo.getAttribute("normal") as THREE.BufferAttribute;
+      (posAttr.array as Float32Array).set(slice.positions.subarray(0, triVerts * 3));
+      (normAttr.array as Float32Array).set(slice.normals.subarray(0, triVerts * 3));
+      posAttr.needsUpdate = true;
+      normAttr.needsUpdate = true;
+    }
+    host.sliceSolidGeo.setDrawRange(0, triVerts);
+
+    const edgeVerts = Math.min(
+      MAX_SLICE_EDGE_VERTS,
+      Math.floor(slice.edgePositions.length / 3),
+    );
+    if (edgeVerts >= 2) {
+      const eAttr = host.sliceEdgeGeo.getAttribute("position") as THREE.BufferAttribute;
+      (eAttr.array as Float32Array).set(slice.edgePositions.subarray(0, edgeVerts * 3));
+      eAttr.needsUpdate = true;
+    }
+    host.sliceEdgeGeo.setDrawRange(0, edgeVerts);
+  }
+
+  updateHopfFibration(angles: RotationAngles4D): void {
+    // Cache Hopf fibers when 4D rotation angles are unchanged (zero redundant CPU recomputation while paused)
+    if (
+      Number.isFinite(this.lastHopfAngles.xw) &&
+      Math.abs(angles.xw - this.lastHopfAngles.xw) <= 1e-4 &&
+      Math.abs(angles.yw - this.lastHopfAngles.yw) <= 1e-4 &&
+      Math.abs(angles.zw - this.lastHopfAngles.zw) <= 1e-4 &&
+      Math.abs(angles.xy - this.lastHopfAngles.xy) <= 1e-4 &&
+      Math.abs(angles.yz - this.lastHopfAngles.yz) <= 1e-4
+    ) {
+      return;
+    }
+    this.lastHopfAngles = {
+      xw: angles.xw,
+      yw: angles.yw,
+      zw: angles.zw,
+      xy: angles.xy,
+      yz: angles.yz,
+    };
+    const posAttr = this.host.hopfSegments.geometry.getAttribute(
+      "position",
+    ) as THREE.BufferAttribute;
+    writeHopfFibrationSegments(
+      angles,
+      posAttr.array as Float32Array,
+      HOPF_LAT,
+      HOPF_PER,
+      HOPF_STEPS,
+      0.92,
+      1.45,
+    );
+    posAttr.needsUpdate = true;
+  }
+}

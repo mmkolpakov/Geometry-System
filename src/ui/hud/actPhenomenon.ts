@@ -87,7 +87,7 @@ function hasExplicitDeepLinkOverride(actId: ActId): boolean {
   return hasAutoLiveDeepLinkConflict(actId, window.location.search);
 }
 
-export function isAutoLiveBlocked(state: ObservatoryState): boolean {
+function isAutoLiveBlocked(state: ObservatoryState): boolean {
   if (state.testMode) return true;
   if (
     typeof window !== "undefined" &&

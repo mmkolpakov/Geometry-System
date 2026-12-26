@@ -56,20 +56,20 @@ export interface SceneBudget {
   readonly frameTimeP95MsMax: number;
 }
 
-export interface SceneProfileEntry {
+interface SceneProfileEntry {
   readonly camera: SceneCameraPresetData;
   readonly environment: SceneEnvironmentScalars;
   readonly variants?: Readonly<Record<string, SceneEnvironmentScalars>> | undefined;
   readonly budgets: SceneBudget;
 }
 
-export interface SceneCameraOverride {
+interface SceneCameraOverride {
   pos?: [number, number, number] | undefined;
   target?: [number, number, number] | undefined;
   fov?: number | undefined;
 }
 
-export interface SceneProfileOverride {
+interface SceneProfileOverride {
   camera?: SceneCameraOverride | undefined;
   environment?: Partial<SceneEnvironmentScalars> | undefined;
 }

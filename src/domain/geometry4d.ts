@@ -5,7 +5,7 @@
  */
 
 export type Vec4 = [number, number, number, number];
-export type Vec3 = [number, number, number];
+type Vec3 = [number, number, number];
 export type PolytopeId = "tesseract" | "cell16" | "cell24";
 
 export interface SO4Angles {
@@ -17,7 +17,7 @@ export interface SO4Angles {
   zw: number;
 }
 
-export interface PolytopeCell4D {
+interface PolytopeCell4D {
   vertices: readonly number[];
   edges: readonly [number, number][];
   outwardNormal4: Vec4;

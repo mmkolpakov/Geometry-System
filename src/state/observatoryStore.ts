@@ -90,7 +90,7 @@ export const COSMOLOGY_PRESET_IDS = [
 ] as const;
 export type CosmologyPresetId = (typeof COSMOLOGY_PRESET_IDS)[number];
 
-export const DROPLET_SCENARIOS = ["battle", "swordholder", "inspect"] as const;
+const DROPLET_SCENARIOS = ["battle", "swordholder", "inspect"] as const;
 export type DropletScenario = (typeof DROPLET_SCENARIOS)[number];
 
 export const DIM_OBJECT_IDS = [
@@ -112,7 +112,7 @@ export const ACT10_VIEW_IDS = [
 ] as const;
 export type Act10ViewId = (typeof ACT10_VIEW_IDS)[number];
 
-export const STEREO_MODES = ["off", "sbs", "anaglyph", "xr"] as const;
+const STEREO_MODES = ["off", "sbs", "anaglyph", "xr"] as const;
 export type StereoMode = (typeof STEREO_MODES)[number];
 
 export const PERFORMANCE_MODES = ["auto", "quality", "eco"] as const;
@@ -120,7 +120,7 @@ export type PerformanceMode = (typeof PERFORMANCE_MODES)[number];
 
 export const GEOMETRY_PROBE_IDS = ["triangle", "circle", "parallels"] as const;
 export type GeometryProbeId = (typeof GEOMETRY_PROBE_IDS)[number];
-export type XrRuntimeStatus =
+type XrRuntimeStatus =
   | "idle"
   | "requesting"
   | "presenting"
@@ -128,7 +128,7 @@ export type XrRuntimeStatus =
   | "error";
 
 export type LabTabId = "import" | "missions" | "stars" | "compare" | "record";
-export type ActiveModal = "none" | "saga-map" | "help" | "lab";
+type ActiveModal = "none" | "saga-map" | "help" | "lab";
 
 const TOUR_STORAGE_KEY = "ephemeris:tour:v1:done";
 const AUDIO_VOL_KEY = "ephemeris:audio:vol";
@@ -283,7 +283,7 @@ export interface SpacecraftEntry {
 
 export type { OrbitalElement };
 
-export interface DeepSpaceProbe {
+interface DeepSpaceProbe {
   id: string;
   command: string;
   epoch: string;
@@ -305,7 +305,7 @@ export interface OrbitalCatalog {
   deepSpace: DeepSpaceProbe[];
 }
 
-export interface SimTelemetry {
+interface SimTelemetry {
   time: number;
   bodies: Body3D[];
   ghostBodies: Body3D[] | null;

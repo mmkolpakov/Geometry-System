@@ -151,7 +151,7 @@ export function AudioControls({ compact = false }: { compact?: boolean }) {
               })}
             </div>
 
-            <div className="border-t border-white/10 pt-2">
+            <div className="border-t border-white/10 pt-2 space-y-1.5">
               <label className="flex items-center justify-between gap-2 text-ink-secondary">
                 <span>{ui.audioVolumeLabel}</span>
                 <input
@@ -165,6 +165,17 @@ export function AudioControls({ compact = false }: { compact?: boolean }) {
                   className="obs-slider w-36"
                 />
               </label>
+              <div className="flex items-center justify-between text-[10px] text-ink-muted">
+                <span>ACE Music V1 Flash · Open Audio</span>
+                <a
+                  href="https://acemusic.ai"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="underline decoration-white/25 underline-offset-2 hover:text-amber-bright"
+                >
+                  ACE Music
+                </a>
+              </div>
             </div>
           </div>
         )}

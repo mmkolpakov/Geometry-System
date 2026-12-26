@@ -40,3 +40,14 @@ The nine grids sum to about **1,126 s**. Stereo Opus at **52 kbps VBR** (`-b:a 5
 | `solaris-80s.ogg` | 5.698 | 6.739 | 6.636 | 3.721 |
 | `droplet-menace.ogg` | 5.238 | 6.680 | 6.372 | 3.616 |
 | **Mean (9 tracks)** | **6.454** | **7.107** | **6.868** | **3.878** |
+
+## v36.77.0 — Zero-Key Local `ACE-Music-V1-Flash` Studio Upgrade (3 Pilot Tracks)
+
+Replaced the 3 lowest-scoring procedural cues (`droplet-menace`, `solaris-80s`, `bunker-requiem`) with strictly instrumental (`language="zxx"`, `seed=42`, `steps=10`) cues generated 100% locally on CPU via `audio.cpp` + `ACE-Music-V1-Flash-GGUF` (zero paid API keys; attribution linked to [ACE Music](https://acemusic.ai)), mastered with 3.5 s equal-power circular loop crossfades and two-pass linear EBU R128 `loudnorm` (`-14.2 LUFS`, `52 kbps` VBR Opus).
+
+| Track | Old CE → New CE (Δ) | New CU | Old PQ → New PQ (Δ) | New PC | Size |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| `solaris-80s.ogg` | 5.698 → **7.714 (+2.016)** | 8.033 | 6.636 → **7.942 (+1.306)** | 4.552 | 742.5 KB |
+| `bunker-requiem.ogg` | 5.948 → **7.530 (+1.582)** | 7.882 | 6.752 → **7.859 (+1.107)** | 5.306 | 755.9 KB |
+| `droplet-menace.ogg` | 5.238 → **7.457 (+2.219)** | 8.023 | 6.372 → **7.915 (+1.543)** | 5.882 | 729.7 KB |
+| **Mean (all 9 tracks)** | 6.454 → **7.022 (+0.568)** | **7.495** | 6.868 → **7.315 (+0.447)** | **4.366** | **7.63 MB (−370 KB)** |

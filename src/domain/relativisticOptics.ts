@@ -8,7 +8,7 @@
 
 export const SPEED_OF_LIGHT_KM_S = 299_792.458;
 export const EARTH_THIRD_COSMIC_VELOCITY_KM_S = 16.7;
-export const MAX_OPTICAL_BETA = 0.96;
+const MAX_OPTICAL_BETA = 0.96;
 
 export type Vec3Tuple = readonly [number, number, number];
 

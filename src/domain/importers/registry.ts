@@ -18,7 +18,7 @@ import type {
   ImportResult,
 } from "./types";
 
-export class ImporterRegistry {
+class ImporterRegistry {
   private readonly adapters = new Map<ImportFormatId, ConfigImporter>();
 
   register(importer: ConfigImporter): void {

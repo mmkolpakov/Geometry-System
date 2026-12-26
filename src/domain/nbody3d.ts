@@ -61,7 +61,7 @@ export interface PoincarePoint {
   time: number;
 }
 
-export interface SkyStarView {
+interface SkyStarView {
   id: string;
   tempK: number;
   altitudeDeg: number; // -90 .. +90
@@ -71,7 +71,7 @@ export interface SkyStarView {
   flux: number;
 }
 
-export type PlanetaryEra = "frozen" | "stable" | "scorching";
+type PlanetaryEra = "frozen" | "stable" | "scorching";
 
 export interface SurfaceSkyState {
   stars: SkyStarView[];
@@ -109,8 +109,8 @@ export function presetSofteningSq(preset: TriplePresetId): number {
 
 // Single-source-of-truth Trisolaris simulation pace (~2.44x calmer than original 0.022 / 0.38)
 import { UI_STRINGS } from "../content/uiStrings";
-export const TRISOLARIS_STEP_DT = 0.009;
-export const TRISOLARIS_STEP_INTERVAL_MS = 24;
+const TRISOLARIS_STEP_DT = 0.009;
+const TRISOLARIS_STEP_INTERVAL_MS = 24;
 export const TRISOLARIS_UNITS_PER_SEC =
   TRISOLARIS_STEP_DT / (TRISOLARIS_STEP_INTERVAL_MS / 1000);
 export const TRISOLARIS_SPIN_RAD_PER_UNIT = 0.22;

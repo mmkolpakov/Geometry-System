@@ -1,7 +1,7 @@
 import { build } from "vite";
 import { readdirSync, unlinkSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
-import { chromium } from "playwright";
+import { chromium } from "@playwright/test";
 
 const root = resolve(new URL("..", import.meta.url).pathname);
 const shaderDir = join(root, "src/engine/shaders");

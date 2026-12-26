@@ -13,7 +13,7 @@ import {
 import type { SolarFramePreset } from "../../../state/observatoryStore";
 
 export const DEG2RAD = Math.PI / 180;
-export const SUN_PHYS_RADIUS = SOLAR_SYSTEM_PRESET.scaleLaw.starPhysicalRadius;
+const SUN_PHYS_RADIUS = SOLAR_SYSTEM_PRESET.scaleLaw.starPhysicalRadius;
 
 export function solarScaleRadius(
   rAu: number,

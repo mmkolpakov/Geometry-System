@@ -60,14 +60,49 @@ for (const [path, ceiling] of [
   ["src/engine/ObservatoryEngine.ts", 1150],
   ["src/engine/scenes/PocketUniverseScene.ts", 1000],
   ["src/engine/scenes/DropletQCDScene.ts", 1050],
+  ["src/engine/scenes/GeometryCosmosScene.ts", 1000],
+  ["src/engine/scenes/SurfaceSkyScene.ts", 1000],
+  ["src/engine/scenes/DimensionsScene.ts", 1000],
 ]) {
   const source = read(path);
   limit(`${path} lines`, source.split("\n").length - Number(source.endsWith("\n")), ceiling);
 }
+const stripCodeNoise = src =>
+  src
+    .replace(/\/\*[\s\S]*?\*\//g, "")
+    .replace(/\/\/[^\n]*/g, "")
+    .replace(/`(?:\\.|[^\\`])*`/gs, '""')
+    .replace(/(["'])(?:\\.|(?!\1)[^\\\n])*\1/g, '""');
+const isCodeFile = p => /\.[cm]?[jt]sx?$/i.test(p);
 
+for (const [path, className, subDir] of [
+  ["src/engine/scenes/GeometryCosmosScene.ts", "GeometryCosmosScene", "src/engine/scenes/geometry/"],
+  ["src/engine/scenes/SurfaceSkyScene.ts", "SurfaceSkyScene", "src/engine/scenes/surface/"],
+  ["src/engine/scenes/DimensionsScene.ts", "DimensionsScene", "src/engine/scenes/dimensions/"],
+]) {
+  const cleaned = stripCodeNoise(read(path));
+  const hasDirectClass = new RegExp(`\\bexport\\s+class\\s+${className}\\s+implements\\s+ISceneController\\b`).test(cleaned);
+  limit(`${path} missing direct export class ${className}`, hasDirectClass ? 0 : 1, 0);
+  for (const subPath of files.filter(p => p.startsWith(subDir) && isCodeFile(p))) {
+    const src = read(subPath);
+    limit(`${subPath} lines`, src.split("\n").length - Number(src.endsWith("\n")), 950);
+  }
+}
+for (const sceneFile of files.filter(p => p.startsWith("src/engine/scenes/") && isCodeFile(p))) {
+  const lines = read(sceneFile).split("\n").length - Number(read(sceneFile).endsWith("\n"));
+  if (lines > 1150) limit(`Unexpectedly large scene module ${sceneFile}`, lines, 1150);
+}
+
+const countInlineGlsl = list =>
+  list.reduce((count, path) => {
+    const src = read(path);
+    return count + (src.match(/new\s+THREE\.ShaderMaterial\s*\(/g)?.length ?? 0) + (src.match(/void\s+main\s*\(/g)?.length ?? 0);
+  }, 0);
 const pocketFiles = files.filter(path => path === "src/engine/scenes/PocketUniverseScene.ts" || path.startsWith("src/engine/scenes/pocket/"));
-const pocketInlineGlsl = pocketFiles.reduce((count, path) => {
-  const src = read(path);
-  return count + (src.match(/new\s+THREE\.ShaderMaterial\s*\(/g)?.length ?? 0) + (src.match(/void\s+main\s*\(/g)?.length ?? 0);
-}, 0);
-limit("PocketUniverseScene+pocket/ inline GLSL blocks", pocketInlineGlsl, 0);
+limit("PocketUniverseScene+pocket/ inline GLSL blocks", countInlineGlsl(pocketFiles), 0);
+const geometryFiles = files.filter(path => path === "src/engine/scenes/GeometryCosmosScene.ts" || path.startsWith("src/engine/scenes/geometry/"));
+limit("GeometryCosmosScene+geometry/ inline GLSL ratchet", countInlineGlsl(geometryFiles), 14);
+const surfaceFiles = files.filter(path => path === "src/engine/scenes/SurfaceSkyScene.ts" || path.startsWith("src/engine/scenes/surface/"));
+limit("SurfaceSkyScene+surface/ inline GLSL ratchet", countInlineGlsl(surfaceFiles), 14);
+const dimensionsFiles = files.filter(path => path === "src/engine/scenes/DimensionsScene.ts" || path.startsWith("src/engine/scenes/dimensions/"));
+limit("DimensionsScene+dimensions/ inline GLSL ratchet", countInlineGlsl(dimensionsFiles), 13);

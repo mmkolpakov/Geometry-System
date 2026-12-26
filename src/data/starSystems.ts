@@ -10,17 +10,17 @@ import solarJ2000Raw from "./star-systems/solar-j2000.v1.json" with { type: "jso
 import trappist1Raw from "./star-systems/trappist-1.v1.json" with { type: "json" };
 import alphaCenAbRaw from "./star-systems/alpha-cen-ab.v1.json" with { type: "json" };
 
-export type StarSystemPropagator = "vsop87-hybrid" | "kepler";
-export type PlanetEphemerisSource = "vsop87" | "kepler";
-export type MoonEphemerisSource = "elp2000" | "galilean" | "kepler";
+type StarSystemPropagator = "vsop87-hybrid" | "kepler";
+type PlanetEphemerisSource = "vsop87" | "kepler";
+type MoonEphemerisSource = "elp2000" | "galilean" | "kepler";
 
-export interface LocalizedStarSystemName {
+interface LocalizedStarSystemName {
   ru: string;
   en: string;
   "zh-CN": string;
 }
 
-export interface ScaleLawPreset {
+interface ScaleLawPreset {
   physicalAuScale: number;
   overviewBase: number;
   overviewLogCoeff: number;
@@ -46,7 +46,7 @@ export interface BodyVisualPreset {
   };
 }
 
-export interface StarBodyPreset {
+interface StarBodyPreset {
   id: string;
   name: string;
   color: string;
@@ -57,7 +57,7 @@ export interface StarBodyPreset {
   visual: BodyVisualPreset;
 }
 
-export interface PlanetKeplerAngles {
+interface PlanetKeplerAngles {
   omDeg: number;
   wDeg: number;
   m0Deg: number;
@@ -82,7 +82,7 @@ export interface PlanetBodyPreset {
   visual: BodyVisualPreset;
 }
 
-export interface MoonKeplerParamsPreset {
+interface MoonKeplerParamsPreset {
   periodDays: number;
   inclinationDeg: number;
   raanDeg: number;
@@ -90,7 +90,7 @@ export interface MoonKeplerParamsPreset {
   meanAnomalyJ2000Deg: number;
 }
 
-export interface MoonVisualPreset {
+interface MoonVisualPreset {
   texFile: string;
   normalFile?: string;
   radius: number;
@@ -109,7 +109,7 @@ export interface MoonBodyPreset {
   visual: MoonVisualPreset;
 }
 
-export interface MinorBodyPreset {
+interface MinorBodyPreset {
   id: string;
   role?: "dwarf" | "asteroid";
   aAu: number;
@@ -121,20 +121,20 @@ export interface MinorBodyPreset {
   periodDays: number;
 }
 
-export interface KirkwoodResonancePreset {
+interface KirkwoodResonancePreset {
   ratio: string;
   p: number;
   q: number;
   halfWidthAu: number;
 }
 
-export interface BeltsPreset {
+interface BeltsPreset {
   mainBeltHostSemiMajorAu: number;
   outerHostSemiMajorAu: number;
   kirkwoodResonances: KirkwoodResonancePreset[];
 }
 
-export interface SystemFramePresetEntry {
+interface SystemFramePresetEntry {
   bodyId?: string;
   pos: [number, number, number];
   target: [number, number, number];
@@ -142,7 +142,7 @@ export interface SystemFramePresetEntry {
   overviewOffset: number;
 }
 
-export type SystemFramePresetId = "inner" | "earth" | "outer" | "full";
+type SystemFramePresetId = "inner" | "earth" | "outer" | "full";
 
 export interface StarSystemPresetV1 {
   schemaVersion: "ephemeris.star-system.v1";

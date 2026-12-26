@@ -53,7 +53,6 @@ function pushPart(
   dst.push(g);
 }
 
-export { buildNewHorizonsProbe, buildVoyagerProbe } from "./deepSpaceProbeModels";
 
 function createFusionPlumeMaterial(
   coreRgb: [number, number, number] = [0.88, 1.72, 2.25],
@@ -318,7 +317,7 @@ function orbitalPoint(file: number, rank: number): THREE.Vector3 {
 }
 
 /** Each target is an exact arc vertex, including collinear interior hulls. */
-export function buildDoomsdaySweep(
+function buildDoomsdaySweep(
   heroes: readonly THREE.Vector3[],
   pools: readonly THREE.Vector3[][],
   classes: readonly number[],
