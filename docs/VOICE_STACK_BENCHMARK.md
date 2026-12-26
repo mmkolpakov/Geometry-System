@@ -1,4 +1,4 @@
-# Tomoko Studio Voice Benchmark & 1,106-Repo MIT/Apache Funnel · v36.85.0
+# Tomoko Studio Voice Benchmark & 1,106-Repo MIT/Apache Funnel · v36.86.0
 
 ## 1. Literary & Screen Voice Canon (Tomoko / Sophon / 智子)
 
@@ -35,30 +35,29 @@ Strict Adoptability Gate: **`MIT` / `Apache-2.0` / `BSD-2-Clause` / `BSD-3-Claus
 - **Copyleft / Non-OSI:** `spotify/pedalboard`, `sergree/matchering`, `OHF-Voice/piper1-gpl`, `espeak-ng`, `bootphon/phonemizer` (all GPL-3.0); `TEN-framework/ten-vad` (Agora non-compete clause).
 - **Stale (`< 2026-06-26`):** `resemble-enhance`, `ClearerVoice-Studio`, `AudioSR`, `VoiceFixer`, `pyloudnorm`, `rnnoise`, `kokoro` (also no RU/cloning), `Spark-TTS`, `Orpheus-TTS`, `ZipVoice`.
 
-## 4. Target Studio Delivery & Objective Voice Gates (`V1–V4`)
+## 4. Target Studio Delivery & Objective Voice Gates (`V1` Blocking · `V2–V3` Diagnostic · `V5` Off-Repo)
 
-- **Codec & Bandwidth:** `libopus -ar 48000 -ac 1 -b:a 32k -application audio -vbr on -compression_level 10` (`.ogg`) → **`48 kHz` fullband Opus** (`~20 kHz` studio air) at **`985.07 KiB` (`1,008,708 B`)** total (`−22.02 KiB` smaller than the legacy 30 MP3s at `1,007.09 KiB` / `1,031,262 B`, keeping `dist <= 22.00 MB`).
-- **Deterministic CI Mastering Gate (`V1`, `npm run audit:voices` via `scripts/audit_tomoko_voices.py`):** All 30 canonical `.ogg` clips exist (0 leftover `.mp3`), valid `OggS` magic header, `opus` codec, `48000 Hz` mono, duration `4.0–20.0 s`, `I ∈ [-18.0, -14.5] LUFS`, `TP <= -1.0 dBFS`, first 25 ms RMS `<= -40 dBFS`, last 50 ms RMS `<= -40 dBFS`, total footprint `<= 1,100,000 B`.
-- **Perceptual Studio Quality (`V2`):** Meta `audiobox-aesthetics` `PQ >= 7.20`, `CU >= 6.00`, `CE >= 5.50` across all 30 clips.
-- **Round-Trip ASR Intelligibility (`V3`):** `Qwen3-ASR-0.6B-GGUF` full 30-clip transcription audit confirming 0 dropped or garbled words across all 30 clips.
-- **Unified Tomoko Timbre Lock (`V4`):** One frozen language-matched `VoiceDesign` anchor per locale cloned consistently across all 10 acts (zero mid-locale fallbacks).
+- **Current `v36.86.0` Codec & Bandwidth:** `libopus -ar 48000 -ac 1 -b:a 24k -application audio -vbr on -compression_level 10` (`.ogg`) → **`48 kHz` fullband mono Opus** at **`1,055.12 KiB` (`1,080,445 B <= 1,100,000 B`)** across `364.8 s` (`12.16 s` mean/clip; slower contemplative contralto pacing than the `v36.83.0–v36.84.0` `32 kbps` / `1,008,708 B` baseline — `1,006,443 B` in `v36.85.0` after two pilot RU clips — while staying within the `1,100,000 B` voice ceiling and `22,000,000 B` `dist/` ceiling).
+- **Blocking CI Mastering Gate (`V1`, `npm run audit:voices` in `npm run check`):** All 30 canonical `.ogg` clips exist (0 leftover `.mp3`), valid `OggS` magic header, `opus` codec, `48000 Hz` mono, duration `4.0–20.0 s`, `I ∈ [-18.0, -14.5] LUFS`, `TP <= -1.0 dBFS`, first 25 ms RMS `<= -40 dBFS`, last 50 ms RMS `<= -40 dBFS`, total footprint `<= 1,100,000 B`.
+- **Diagnostic Prosody & Timbre Gates (`V2` / `V3`, `npm run audit:voices-prosody`, standalone diagnostic excluded from `npm run check`):** Enforces per-locale articulation rate, pause ratio, and `F0` register bounds (`V2`) plus same-locale `MFCC` speaker-consistency cosine similarity and `F0_std` (`V3`) against `src/data/tomoko-stress-lexicon.v1.json` (see §6).
+- **Historical Perceptual & Round-Trip ASR Baseline (`v36.83.0–v36.84.0`):** Meta `audiobox-aesthetics` (`PQ >= 7.20`, `CU >= 6.00`, `CE >= 5.50`) and `Qwen3-ASR-0.6B-GGUF` 30-clip intelligibility audit (preserved in §5 as the pre-overhaul 32 kbps baseline).
 
-## 5. Final 30/30 Studio Verification Results (`Qwen3-TTS-12Hz-1.7B-Base` · `48 kHz` Fullband Opus)
+## 5. `v36.83.0–v36.84.0` 32 kbps Baseline Results (Superseded by `v36.86.0` in §6)
 
-Measured across all 30 production clips in `public/audio/voice/{ru,en,zh-CN}/*.ogg` using `scripts/audit_tomoko_voices.py --strict` (Gate `V1`), Meta `audiobox-aesthetics` (`V2`), and `Qwen3-ASR-0.6B-GGUF` round-trip transcription (`V3`):
+Historical measurements for the `v36.83.0–v36.84.0` `32 kbps` clips (`public/audio/voice/{ru,en,zh-CN}/*.ogg`, `1,008,708 B` total; `v36.85.0` replaced `ru/red-coast.ogg` and `ru/three-suns.ogg` bringing total to `1,006,443 B` / RU `372,637 B`, before all 30 clips were rebuilt in `v36.86.0`, §6):
 
-### Per-Locale Aggregate Summary
+### Per-Locale Aggregate Summary (`v36.83.0–v36.84.0` 32 kbps Baseline)
 
 | Locale | Clips | Footprint | Duration Range | LUFS Range | True Peak Range | `PQ` Mean `[Min–Max]` | `CE` Mean | `CU` Mean | ASR Audit (`Qwen3-ASR-0.6B`) |
 | --- | ---: | ---: | --- | --- | --- | --- | ---: | ---: | --- |
 | **`en`** | 10 / 10 | `330.00 KiB` (`337,918 B`) | `6.48–11.82 s` | `-16.70 to -16.30` | `-1.60 to -1.30 dBFS` | **`7.919`** `[7.722–8.074]` | `6.328` | `7.469` | 0 dropped/garbled words (`10/10` clean) |
 | **`ru`** | 10 / 10 | `366.12 KiB` (`374,902 B`) | `7.12–13.79 s` | `-16.30 to -16.10` | `-1.80 to -1.40 dBFS` | **`7.864`** `[7.766–7.959]` | `6.286` | `6.868` | 0 dropped/garbled words (`10/10` clean; `"До Проксимы Центавра"` verified) |
 | **`zh-CN`** | 10 / 10 | `288.95 KiB` (`295,888 B`) | `5.57–12.28 s` | `-16.30 to -16.10` | `-2.40 to -1.30 dBFS` | **`7.722`** `[7.468–7.832]` | `5.964` | `6.535` | 0 dropped/garbled words (`10/10` clean) |
-| **Total** | **30 / 30** | **`985.07 KiB` (`1,008,708 B`)** | **`5.57–13.79 s`** | **`-16.70 to -16.10`** | **`-2.40 to -1.30 dBFS`** | **`7.835`** `[7.468–8.074]` | **`6.193`** | **`6.957`** | **30/30 Gate `V1–V4` PASS** |
+| **Baseline Total** | **30 / 30** | **`985.07 KiB` (`1,008,708 B`)** | **`5.57–13.79 s`** | **`-16.70 to -16.10`** | **`-2.40 to -1.30 dBFS`** | **`7.835`** `[7.468–8.074]` | **`6.193`** | **`6.957`** | **30/30 baseline clean** |
 
 *Note on ASR raw string distance:* `Qwen3-ASR-0.6B` outputs standard digit formatting (`18,657`, `647`) against spelled-out TTS scripts (`eighteen thousand six hundred fifty seven`, `six forty seven`) and phonetic spellings for rare sci-fi proper nouns (`Трисоляриса`, `Калаби-Яу`, `Proxima Centauri`), with **zero dropped, hallucinated, or garbled words** across all 30 clips.
 
-### Full 30-Clip Measured Ledger
+### Full 30-Clip Measured Ledger (`v36.83.0–v36.84.0` 32 kbps Baseline)
 
 | Clip | Size (`KiB`) | Dur (`s`) | LUFS | LRA (`LU`) | Peak (`dBFS`) | Lead 25 ms (`dBFS`) | Tail 50 ms (`dBFS`) | `PQ` | `CE` | `CU` | Gate `V1` |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | :---: |
@@ -93,8 +92,15 @@ Measured across all 30 production clips in `public/audio/voice/{ru,en,zh-CN}/*.o
 | `zh-CN/pocket-universe.ogg` | 48.43 | 12.28 | -16.20 | 2.30 | -1.70 | -240.0 | -99.8 | 7.832 | 6.044 | 6.693 | PASS |
 | `zh-CN/redemption-time.ogg` | 26.51 | 6.76 | -16.20 | 1.70 | -1.60 | -240.0 | -99.8 | 7.777 | 6.039 | 6.621 | PASS |
 
-## 6. v36.85.0 — Velvety Low-Contralto Tea-Ceremony Voice Acting Breakthrough
+## 6. v36.86.0 — Merged Russian Stress LoRA (`ru-stress-cf`), 3-Locale Prosody Overhaul & Offline Aligner Verification
 
-- **New Contralto Anchors & Cloned Delivery:** Upgraded Tomoko's voice acting using `Qwen3-TTS-12Hz-1.7B-Base` cloned from ear-verified velvety low-contralto tea-ceremony anchors (`tomoko_contralto_{ru,en,zh}.wav`).
-- **Landed in `v36.85.0` (2/30):** Regenerated `ru/red-coast.ogg` and `ru/three-suns.ogg` with the new low-contralto anchor and Russian nominative stress fix (`Про́ксима`), preserving full `30/30` CI Voice Gate compliance (`npm run audit:voices`).
-- **Queued for `v36.86.0` (28/30):** Remaining 28/30 clips across `ru`, `en`, and `zh-CN` are queued sequentially under 40 GB WSL2 RAM discipline.
+- **Root-Cause Remediation (`v36.85.0` → `v36.86.0`):** Replaced split Russian speaker anchors (`F0_std = 17.11 Hz`) and hurried delivery (`4.48–6.35 syl/s` RU, `3.55–4.43 syl/s` EN, `3.76–5.20 char/s` ZH-CN) across **all 30 clips (`ru`, `en`, `zh-CN`)** using offline `audio.cpp` (`audiocpp_cli`), merged Apache-2.0 Russian `U+0301` stress weights (`siriusfreak/qwen3-tts-12hz-1.7b-ru-stress-cf` merged into `qwen3-tts-12hz-1.7b-base-ru-stress-q8_0.gguf`), calm slowed contralto reference anchors, and deterministic sentence/caesura pause assembly driven by `src/data/tomoko-stress-lexicon.v1.json`.
+- **Delivered Footprint & Bitrate (`v36.86.0`):** `30/30` clips at `24 kbps` VBR 48 kHz mono Opus, total duration **`364.8 s`** (`12.16 s` mean/clip), total size **`1,080,445 B` (`1,055.12 KiB <= 1,100,000 B`)** — **`30/30` blocking `V1` PASS** via `npm run audit:voices` (wired in `npm run check`).
+- **Diagnostic Prosody Gate (`npm run audit:voices-prosody`, `V2 + V3`, standalone diagnostic intentionally excluded from `npm run check` while final 2 hairline clips close) & Off-Repo Local Aligner Check (`V5`):**
+
+| Locale | `v36.85.0` (`V1 / V2 / V3`, `F0_med ± std`) | `v36.86.0` (`V1 / V2 / V3`, `F0_med ± std`) | Key Verified Fixes & Honest Residual Misses |
+| --- | --- | --- | --- |
+| **`ru`** | `10/10 · 0/10 · 0/10` (`201.2 ± 17.11 Hz`) | **`10/10 · 9/10 · 9/10` (`159.7 ± 4.20 Hz`)** | All **28/28** Tier-1 stress traps (`Про́ксимы Цента́вра`, `Трисоля́риса`, `катало́га Га́йя`, `кривизны́`, `фольга́`, `киломе́тра — поля́`, `Кала́би — Я́у`) ear-verified; off-repo local workstation check with `qwen3-forced-aligner-0.6b-q8_0.gguf` aligned **`173/173` words (`100.0%`)** across 10/10 acts (manual/off-repo evidence, not a CI step); residual hairline miss: `ru/three-suns.ogg` (`artic=5.15/5.10`, `cos=0.960/0.965`). |
+| **`en`** | `10/10 · 0/10 · 0/10` (`198.2 ± 4.05 Hz`) | **`10/10 · 10/10 · 10/10` (`150.9 ± 2.50 Hz`)** | Full `10/10` `V1+V2+V3 PASS`, calm `2.22–2.86 syl/s`, zero inverted pauses. |
+| **`zh-CN`** | `10/10 · 0/10 · 9/10` (`173.6 ± 8.59 Hz`) | **`10/10 · 10/10 · 9/10` (`173.7 ± 4.46 Hz`)** | Full `10/10` `V1+V2 PASS` (`3.34–4.16 char/s`); residual miss: `zh-CN/droplet-qcd.ogg` (`cos=0.948/0.965`). |
+| **Total (30)** | **`V1=30/30 · V2=0/30 · V3=9/30`** | **`V1=30/30 · V2=29/30 · V3=28/30`** | `F0_std` cut by `75%` on RU (`17.1 → 4.2 Hz`); blocking CI `audit:voices` (`V1`) **`30/30 PASS`**. |

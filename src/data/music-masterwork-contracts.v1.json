@@ -1,0 +1,614 @@
+{
+  "schemaVersion": "1.0.0",
+  "calibratedFromAnchor": "bunker-requiem",
+  "description": "Primary-source musicology and deterministic MIR masterwork contracts (Gates A1-A5 + Symbolic S1-S3) for all 9 Ephemeris Observatory concert tracks.",
+  "signalParams": {
+    "monoSampleRateHz": 16000,
+    "stereoSampleRateHz": 48000,
+    "stftWindowSize": 4096,
+    "stftHopSeconds": 0.5,
+    "blockSeconds": 2.0,
+    "footeHalfWidthBlocks": 8,
+    "shortLagSeconds": 4.0,
+    "longLagMinSeconds": 16.0,
+    "hpssMedianKernel": 9,
+    "subBassBandHz": [20.0, 65.0],
+    "upperAirMinHz": 4000.0
+  },
+  "symbolicDefaults": {
+    "requiredSections": ["Intro", "Build", "Climax", "Coda"],
+    "minMotifRecurrences": 3,
+    "maxVerbatimCopyRatio": 0.85,
+    "minContraryObliqueRatio": 0.35,
+    "minGuideChromaCorr": 0.65
+  },
+  "tracks": {
+    "interstellar": {
+      "id": "interstellar",
+      "filename": "interstellar.ogg",
+      "family": "Zimmer Pipe Organ & Cosmic Time-Dilation",
+      "primarySources": [
+        "Hans Zimmer - Interstellar (2014): Cornfield Chase, Mountains, S.T.A.Y., No Time For Caution",
+        "1926 Harrison & Harrison 32-ft pipe organ at Temple Church, London (Roger Sayer)"
+      ],
+      "allowedKeys": ["A min", "E min", "F maj"],
+      "bpmRange": [56, 104],
+      "timeSignature": "3/4 or 4/4",
+      "acts": [
+        {
+          "quarter": "Q1",
+          "section": "Intro",
+          "dynamics": "pp",
+          "orchestration": "Solitary felt/grand piano 60 BPM clock pulse with faint 32-ft organ pedal breath"
+        },
+        {
+          "quarter": "Q2",
+          "section": "Build",
+          "dynamics": "mp->mf",
+          "orchestration": "Cello/contrabass ostinato and additive string layering over Fmaj7-G6-Am cycle"
+        },
+        {
+          "quarter": "Q3",
+          "section": "Climax",
+          "dynamics": "ff",
+          "orchestration": "Full 16-ft/32-ft cathedral pipe organ plenum with chromatic mediant lift"
+        },
+        {
+          "quarter": "Q4",
+          "section": "Coda",
+          "dynamics": "ff->pp",
+          "orchestration": "Sudden vacuum drop resolving to stripped solitary piano and sustained sub-pedal"
+        }
+      ],
+      "gates": {
+        "A1": {
+          "minChromaNovelty": 0.14,
+          "minChromaBounds": 4
+        },
+        "A2": {
+          "minTimbreDrift": 0.045,
+          "maxLongLagSsm": 0.84
+        },
+        "A3": {
+          "minKeyCorr": 0.72,
+          "minStrainMax": 1.45,
+          "requireClimaxStrainAboveOpening": true
+        },
+        "A4": {
+          "minSubBassPct": 15.0,
+          "minHprDb": 2.0,
+          "upperAirDiagMinPct": 0.3
+        },
+        "A5": {
+          "minArcDb": 5.0,
+          "requireQuietOpening": true,
+          "quietOpeningMarginDb": 3.5,
+          "minLraLu": 8.5,
+          "minSideMidDb": -9.5
+        }
+      }
+    },
+    "solaris-80s": {
+      "id": "solaris-80s",
+      "filename": "solaris-80s.ogg",
+      "family": "Artemyev + Bach BWV 639 + Rybnikov Soviet Cosmic Baroque",
+      "primarySources": [
+        "Eduard Artemyev - Solaris (1972) / Stalker (1979) with Evgeny Murzin ANS optical synthesizer",
+        "J.S. Bach - Chorale Prelude in F minor, BWV 639 (Ich ruf' zu dir, Herr Jesu Christ)",
+        "Alexey Rybnikov - Through the Thorns to the Stars (1981)"
+      ],
+      "allowedKeys": ["F min", "Ab maj", "C min"],
+      "bpmRange": [56, 70],
+      "timeSignature": "4/4",
+      "acts": [
+        {
+          "quarter": "Q1",
+          "section": "Intro",
+          "dynamics": "pp",
+          "orchestration": "Microtonal ANS harmonic halo emerging over slow F-minor bass pedal"
+        },
+        {
+          "quarter": "Q2",
+          "section": "Build",
+          "dynamics": "mp->mf",
+          "orchestration": "3-voice Baroque chorale prelude counterpoint modulating toward Ab major"
+        },
+        {
+          "quarter": "Q3",
+          "section": "Climax",
+          "dynamics": "f->ff",
+          "orchestration": "Full cosmic organ-synth polyphony and Rybnikov lyrical cantus firmus swell"
+        },
+        {
+          "quarter": "Q4",
+          "section": "Coda",
+          "dynamics": "mf->pp",
+          "orchestration": "Return to F-minor chorale stillness dissolving into glass-mastic spectral shimmer"
+        }
+      ],
+      "gates": {
+        "A1": {
+          "minChromaNovelty": 0.13,
+          "minChromaBounds": 4
+        },
+        "A2": {
+          "minTimbreDrift": 0.04,
+          "maxLongLagSsm": 0.84
+        },
+        "A3": {
+          "minKeyCorr": 0.70,
+          "minStrainMax": 1.45,
+          "requireClimaxStrainAboveOpening": true
+        },
+        "A4": {
+          "minSubBassPct": 12.0,
+          "minHprDb": 2.0,
+          "upperAirDiagMinPct": 0.3
+        },
+        "A5": {
+          "minArcDb": 5.0,
+          "requireQuietOpening": true,
+          "quietOpeningMarginDb": 3.5,
+          "minLraLu": 8.5,
+          "minSideMidDb": -9.5
+        }
+      }
+    },
+    "kino-pulse": {
+      "id": "kino-pulse",
+      "filename": "kino-pulse.ogg",
+      "family": "Viktor Tsoi / Kino 1988-1989 Leningrad Post-Punk",
+      "primarySources": [
+        "Kino - Zvezda po imeni Solntse (1989), Spokoynaya noch (1988), Gruppa krovi (1988)",
+        "Yuri Kasparyan rig: Yamaha SG + Roland JC-120 + Boss CE-2/DD-2, picked 8th-note bass, Yamaha RX-5/RX-11"
+      ],
+      "allowedKeys": ["A min", "E min", "F# min"],
+      "bpmRange": [94, 112],
+      "timeSignature": "4/4",
+      "acts": [
+        {
+          "quarter": "Q1",
+          "section": "Intro",
+          "dynamics": "mp",
+          "orchestration": "Solitary stereo-chorused electric guitar arpeggio and picked 8th-note bass"
+        },
+        {
+          "quarter": "Q2",
+          "section": "Build",
+          "dynamics": "mf",
+          "orchestration": "Dry Yamaha RX-5 post-punk pulse entering with rhythm guitar strumming"
+        },
+        {
+          "quarter": "Q3",
+          "section": "Climax",
+          "dynamics": "f",
+          "orchestration": "Soaring Kasparyan high-fret single-note chorus hook over strict Am-C-Dm-E gravity"
+        },
+        {
+          "quarter": "Q4",
+          "section": "Coda",
+          "dynamics": "mp->f->p",
+          "orchestration": "Drumless nocturnal chorused bridge expanding into triumphant final refrain and dry tail"
+        }
+      ],
+      "gates": {
+        "A1": {
+          "minChromaNovelty": 0.12,
+          "minChromaBounds": 4
+        },
+        "A2": {
+          "minTimbreDrift": 0.035,
+          "maxLongLagSsm": 0.84
+        },
+        "A3": {
+          "minKeyCorr": 0.72,
+          "minStrainMax": 1.40,
+          "requireClimaxStrainAboveOpening": true
+        },
+        "A4": {
+          "minSubBassPct": 6.0,
+          "minHprDb": 0.5,
+          "upperAirDiagMinPct": 0.8
+        },
+        "A5": {
+          "minArcDb": 4.8,
+          "requireQuietOpening": false,
+          "quietOpeningMarginDb": 2.5,
+          "minLraLu": 6.5,
+          "minSideMidDb": -9.5
+        }
+      }
+    },
+    "arrival-eternity": {
+      "id": "arrival-eternity",
+      "filename": "arrival-eternity.ogg",
+      "family": "Johannsson + Richter Zero-Percussion Circular Lament Chaconne",
+      "primarySources": [
+        "Johann Johannsson - Arrival (2016): Heptapod B (with Theatre of Voices)",
+        "Max Richter - On the Nature of Daylight (2004, Bb minor string chaconne)"
+      ],
+      "allowedKeys": ["Bb min", "Ab min", "Db maj"],
+      "bpmRange": [56, 68],
+      "timeSignature": "3/2 or 4/4",
+      "acts": [
+        {
+          "quarter": "Q1",
+          "section": "Intro",
+          "dynamics": "pp",
+          "orchestration": "Solo dark cello stating descending lament chaconne bass over room air"
+        },
+        {
+          "quarter": "Q2",
+          "section": "Build",
+          "dynamics": "mp->mf",
+          "orchestration": "Staggered viola/violin counterpoint and attackless reversed piano harmonics"
+        },
+        {
+          "quarter": "Q3",
+          "section": "Climax",
+          "dynamics": "f->ff",
+          "orchestration": "High violin elegy and distant wordless choral breath with zero percussion"
+        },
+        {
+          "quarter": "Q4",
+          "section": "Coda",
+          "dynamics": "mf->pp",
+          "orchestration": "Circular non-linear stripping back to solitary cello tonic"
+        }
+      ],
+      "gates": {
+        "A1": {
+          "minChromaNovelty": 0.12,
+          "minChromaBounds": 4
+        },
+        "A2": {
+          "minTimbreDrift": 0.035,
+          "maxLongLagSsm": 0.84
+        },
+        "A3": {
+          "minKeyCorr": 0.72,
+          "minStrainMax": 1.45,
+          "requireClimaxStrainAboveOpening": true
+        },
+        "A4": {
+          "minSubBassPct": 12.0,
+          "minHprDb": 3.5,
+          "upperAirDiagMinPct": 0.2
+        },
+        "A5": {
+          "minArcDb": 5.0,
+          "requireQuietOpening": true,
+          "quietOpeningMarginDb": 3.5,
+          "minLraLu": 8.5,
+          "minSideMidDb": -9.5
+        }
+      }
+    },
+    "vangelis-cosmos": {
+      "id": "vangelis-cosmos",
+      "filename": "vangelis-cosmos.ogg",
+      "family": "Vangelis CS-80 Cosmic Rubato Elegy",
+      "primarySources": [
+        "Vangelis - Blade Runner (1982): Blade Runner Blues, Main Titles",
+        "Vangelis - Albedo 0.39 / Cosmos: Alpha (Yamaha CS-80, Roland VP-330, Lexicon 224)"
+      ],
+      "allowedKeys": ["F# min", "C min", "Eb maj", "C# min"],
+      "bpmRange": [58, 78],
+      "timeSignature": "4/4 (rubato)",
+      "acts": [
+        {
+          "quarter": "Q1",
+          "section": "Intro",
+          "dynamics": "pp",
+          "orchestration": "Cavernous Lexicon 224 VP-330 pad breath with subtle CP-80 chimes"
+        },
+        {
+          "quarter": "Q2",
+          "section": "Build",
+          "dynamics": "mp->mf",
+          "orchestration": "Expressive CS-80 ribbon pitch-bend reed/brass solo over F#m7-Dmaj7 swells"
+        },
+        {
+          "quarter": "Q3",
+          "section": "Climax",
+          "dynamics": "ff",
+          "orchestration": "Octave-transposed CS-80 cosmic brass fanfare with sweeping analog filter resonance"
+        },
+        {
+          "quarter": "Q4",
+          "section": "Coda",
+          "dynamics": "mf->pp",
+          "orchestration": "Rubato harmonic cadence dissolving into endless 5-second cosmic hall tail"
+        }
+      ],
+      "gates": {
+        "A1": {
+          "minChromaNovelty": 0.13,
+          "minChromaBounds": 4
+        },
+        "A2": {
+          "minTimbreDrift": 0.045,
+          "maxLongLagSsm": 0.84
+        },
+        "A3": {
+          "minKeyCorr": 0.72,
+          "minStrainMax": 1.45,
+          "requireClimaxStrainAboveOpening": true
+        },
+        "A4": {
+          "minSubBassPct": 12.0,
+          "minHprDb": 2.0,
+          "upperAirDiagMinPct": 0.3
+        },
+        "A5": {
+          "minArcDb": 5.0,
+          "requireQuietOpening": true,
+          "quietOpeningMarginDb": 3.5,
+          "minLraLu": 8.5,
+          "minSideMidDb": -9.5
+        }
+      }
+    },
+    "glass-minimal": {
+      "id": "glass-minimal",
+      "filename": "glass-minimal.ogg",
+      "family": "Philip Glass Additive-Cell Minimalism",
+      "primarySources": [
+        "Philip Glass - Koyaanisqatsi (1982): Pruit Igoe, Prophecies",
+        "Philip Glass - Metamorphosis (1988)"
+      ],
+      "allowedKeys": ["D min", "C min"],
+      "bpmRange": [60, 148],
+      "timeSignature": "3+3+2 / 5+4",
+      "acts": [
+        {
+          "quarter": "Q1",
+          "section": "Intro",
+          "dynamics": "p",
+          "orchestration": "Stark concert piano additive 3+3+2 rhythmic ostinato in minor key"
+        },
+        {
+          "quarter": "Q2",
+          "section": "Build",
+          "dynamics": "mf",
+          "orchestration": "Low pipe organ, bass brass, and bowed cellos locking onto cyclic triad shifts"
+        },
+        {
+          "quarter": "Q3",
+          "section": "Climax",
+          "dynamics": "ff",
+          "orchestration": "Full Koyaanisqatsi brass/organ/low-choir polymetric 5+4 apotheosis"
+        },
+        {
+          "quarter": "Q4",
+          "section": "Coda",
+          "dynamics": "mf->p",
+          "orchestration": "Sudden block orchestration drop returning to exposed solo piano pulse"
+        }
+      ],
+      "gates": {
+        "A1": {
+          "minChromaNovelty": 0.11,
+          "minChromaBounds": 4
+        },
+        "A2": {
+          "minTimbreDrift": 0.035,
+          "maxLongLagSsm": 0.84
+        },
+        "A3": {
+          "minKeyCorr": 0.70,
+          "minStrainMax": 1.40,
+          "requireClimaxStrainAboveOpening": true
+        },
+        "A4": {
+          "minSubBassPct": 6.0,
+          "minHprDb": 1.0,
+          "upperAirDiagMinPct": 0.4
+        },
+        "A5": {
+          "minArcDb": 5.0,
+          "requireQuietOpening": true,
+          "quietOpeningMarginDb": 3.5,
+          "minLraLu": 7.5,
+          "minSideMidDb": -9.5
+        }
+      }
+    },
+    "droplet-menace": {
+      "id": "droplet-menace",
+      "filename": "droplet-menace.ogg",
+      "family": "Ligeti Micropolyphony + Johannsson Sicario + Zimmer Dune",
+      "primarySources": [
+        "Gyorgy Ligeti - Atmospheres (1961, micropolyphonic string clusters)",
+        "Johann Johannsson - Sicario (2015): The Beast",
+        "Hans Zimmer - Dune (2021, tectonic sub-bass sound-mass)"
+      ],
+      "allowedKeys": ["C# min", "C min", "F# min", "D min", "G min"],
+      "bpmRange": [50, 72],
+      "timeSignature": "Free / 3/4",
+      "acts": [
+        {
+          "quarter": "Q1",
+          "section": "Intro",
+          "dynamics": "pp",
+          "orchestration": "Exposed glacial <45 Hz sub-drone and fragile metallic harmonic pressure"
+        },
+        {
+          "quarter": "Q2",
+          "section": "Build",
+          "dynamics": "mp->f",
+          "orchestration": "Creeping Ligeti semitone string swarm crescendo with stark metallic strikes"
+        },
+        {
+          "quarter": "Q3",
+          "section": "Climax",
+          "dynamics": "ff",
+          "orchestration": "Crushing Dune-scale tectonic sub-bass brass and chromatic cluster wall"
+        },
+        {
+          "quarter": "Q4",
+          "section": "Coda",
+          "dynamics": "ff->pp",
+          "orchestration": "Terrifying sudden vacuum silence cut leaving hollow upper harmonics"
+        }
+      ],
+      "gates": {
+        "A1": {
+          "minChromaNovelty": 0.14,
+          "minChromaBounds": 4
+        },
+        "A2": {
+          "minTimbreDrift": 0.045,
+          "maxLongLagSsm": 0.78
+        },
+        "A3": {
+          "minKeyCorr": 0.65,
+          "minStrainMax": 1.55,
+          "requireClimaxStrainAboveOpening": true
+        },
+        "A4": {
+          "minSubBassPct": 15.0,
+          "minHprDb": 2.0,
+          "upperAirDiagMinPct": 0.15
+        },
+        "A5": {
+          "minArcDb": 5.5,
+          "requireQuietOpening": true,
+          "quietOpeningMarginDb": 3.5,
+          "minLraLu": 8.5,
+          "minSideMidDb": -10.0
+        }
+      }
+    },
+    "red-coast-elegy": {
+      "id": "red-coast-elegy",
+      "filename": "red-coast-elegy.ogg",
+      "family": "Chen Xueran Three-Body OST (Erhu & Solo Cello Elegy)",
+      "primarySources": [
+        "Chen Xueran - Three-Body Tencent OST (2023): Red Coast Base, Ye Wenjie, Do Not Answer",
+        "D minor / D Yu pentatonic (D-F-G-A-C) Erhu and Western solo cello dialogue"
+      ],
+      "allowedKeys": ["D min", "A min", "G min"],
+      "bpmRange": [58, 72],
+      "timeSignature": "4/4",
+      "acts": [
+        {
+          "quarter": "Q1",
+          "section": "Intro",
+          "dynamics": "pp",
+          "orchestration": "1971 winter radar stillness over solitary low cello D-pedal"
+        },
+        {
+          "quarter": "Q2",
+          "section": "Build",
+          "dynamics": "mp->mf",
+          "orchestration": "Weeping solo Erhu entering in pentatonic canon answering the cello"
+        },
+        {
+          "quarter": "Q3",
+          "section": "Climax",
+          "dynamics": "f->ff",
+          "orchestration": "Tragic octave string expansion (Do Not Answer) over deep bass weight"
+        },
+        {
+          "quarter": "Q4",
+          "section": "Coda",
+          "dynamics": "mf->pp",
+          "orchestration": "Lonely solo Erhu lament fading into cold cosmic radio static"
+        }
+      ],
+      "gates": {
+        "A1": {
+          "minChromaNovelty": 0.13,
+          "minChromaBounds": 4
+        },
+        "A2": {
+          "minTimbreDrift": 0.035,
+          "maxLongLagSsm": 0.84
+        },
+        "A3": {
+          "minKeyCorr": 0.70,
+          "minStrainMax": 1.40,
+          "requireClimaxStrainAboveOpening": true
+        },
+        "A4": {
+          "minSubBassPct": 6.0,
+          "minHprDb": 2.0,
+          "upperAirDiagMinPct": 0.3
+        },
+        "A5": {
+          "minArcDb": 5.0,
+          "requireQuietOpening": true,
+          "quietOpeningMarginDb": 3.5,
+          "minLraLu": 8.0,
+          "minSideMidDb": -10.0
+        }
+      }
+    },
+    "bunker-requiem": {
+      "id": "bunker-requiem",
+      "filename": "bunker-requiem.ogg",
+      "family": "Bunker Requiem Internal Gold Anchor (Monumental Cosmic Requiem)",
+      "primarySources": [
+        "Ephemeris Observatory Internal Gold Anchor (bunker-requiem.ogg)",
+        "Empirical calibration baseline for Gates A1-A5 (30% sub-bass, 6.66 dB 4-act arc, +6.6 dB HPR)"
+      ],
+      "allowedKeys": ["Eb maj", "C min"],
+      "bpmRange": [56, 76],
+      "timeSignature": "4/4",
+      "acts": [
+        {
+          "quarter": "Q1",
+          "section": "Intro",
+          "dynamics": "pp",
+          "orchestration": "Hushed cathedral invocation with deep sustained bass pedal (-21.9 dBFS)"
+        },
+        {
+          "quarter": "Q2",
+          "section": "Build",
+          "dynamics": "mp->mf",
+          "orchestration": "Stately orchestral harmonic unfolding and expanding string register (-18.0 dBFS)"
+        },
+        {
+          "quarter": "Q3",
+          "section": "Climax",
+          "dynamics": "f",
+          "orchestration": "Soaring symphonic swell and high harmonic contrast (-16.2 dBFS)"
+        },
+        {
+          "quarter": "Q4",
+          "section": "Coda",
+          "dynamics": "ff",
+          "orchestration": "Monumental cosmic requiem apotheosis with full sub-bass gravity (-15.3 dBFS)"
+        }
+      ],
+      "gates": {
+        "A1": {
+          "minChromaNovelty": 0.14,
+          "minChromaBounds": 4
+        },
+        "A2": {
+          "minTimbreDrift": 0.045,
+          "maxLongLagSsm": 0.84
+        },
+        "A3": {
+          "minKeyCorr": 0.75,
+          "minStrainMax": 1.45,
+          "requireClimaxStrainAboveOpening": true
+        },
+        "A4": {
+          "minSubBassPct": 15.0,
+          "minHprDb": 2.0,
+          "upperAirDiagMinPct": 0.2
+        },
+        "A5": {
+          "minArcDb": 5.0,
+          "requireQuietOpening": true,
+          "quietOpeningMarginDb": 3.5,
+          "minLraLu": 9.0,
+          "minSideMidDb": -9.5
+        }
+      }
+    }
+  }
+}

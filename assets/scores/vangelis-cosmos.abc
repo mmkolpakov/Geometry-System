@@ -1,0 +1,38 @@
+X:5
+T:Vangelis Cosmos — CS-80 Cosmic Rubato Elegy (4-Act Score)
+C:Ephemeris Observatory Path A Symbolic Score (Blade Runner / Cosmos F# Minor Study)
+M:4/4
+L:1/4
+Q:1/4=64
+K:F#min
+% [Intro] Q1 (bars 1-8, 0-30s): pp cavernous VP-330 pad breath & crystalline piano chimes
+% [Build] Q2 (bars 9-16, 30-60s): mp->mf expressive CS-80 brass/reed solo over F#m7-Dmaj7 swells
+% [Climax] Q3 (bars 17-24, 60-90s): f->ff octave-transposed CS-80 brass fanfare & cosmic filter sweep
+% [Coda] Q4 (bars 25-32, 90-120s): mf->pp rubato cadence dissolving into endless cosmic hall tail
+V:1 name="Brass_CS80_Lead" pan=-0.26
+% [Intro]
+!pp! z4 | z4 | c2 B2 | A2 F2 | c2 d2 | c2 B2 | A2 G2 | F4 |
+% [Build]
+!mp! F A c B | A G F2 | d c B A | G2 E2 | !mf! F A c e | d c B A | B c d B | c4 |
+% [Climax]
+!f! f a c' b | a g f2 | !ff! d' c' b a | g f ^e c | a b c' e' | d' c' b a | g a b ^e | f2 z2 |
+% [Coda]
+!mp! c B A G | F2 A2 | !p! d c B A | G2 ^E2 | !pp! F A c A | B2 A2 | G4 | F4 |]
+V:2 name="Strings_VP330_Choir" pan=0.38
+% [Intro]
+!pp! z4 | F4 | A4 | F4 | B4 | A4 | G4 | F4 |
+% [Build]
+!mp! c B A G | F G A c | B A G F | E F G E | !mf! A G F E | D E F A | G F E D | ^E2 G2 |
+% [Climax]
+!f! c' b a g | f g a c' | !ff! b a g f | ^e d c B | c' b a g | f e d c | B A G ^E | F2 z2 |
+% [Coda]
+!mp! A G F E | D C B,2 | !p! B, C D B, | C2 ^E2 | !pp! F4 | D4 | C4 | F4 |]
+V:3 name="Organ_CS80_SubBass" pan=0.0
+% [Intro]
+!pp! F,,4 | F,,4 | D,,4 | E,,4 | B,,4 | C,,4 | E,,4 | F,,4 |
+% [Build]
+!mp! F,,4 | D,,4 | B,,4 | E,,4 | !mf! F,,4 | D,,4 | B,,4 | C,,4 |
+% [Climax]
+!f! F,,4 | D,,4 | !ff! B,,4 | C,,4 | A,,4 | D,,4 | C,,4 | F,,2 z2 |
+% [Coda]
+!mp! D,,4 | B,,4 | !p! E,,4 | C,,4 | !pp! D,,4 | E,,4 | C,,4 | F,,4 |]

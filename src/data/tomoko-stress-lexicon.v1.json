@@ -1,0 +1,585 @@
+{
+  "schemaVersion": "1.0.0",
+  "description": "Canonical Russian orthoepy, U+0301 stress lexicon, breath-sculpted clause splits, and cross-locale prosody unit counts for all 10 Tomoko acts.",
+  "authorities": [
+    "Avanesov - Orfoepichesky slovar russkogo yazyka",
+    "Zaliznyak - Grammatichesky slovar russkogo yazyka",
+    "Gramota.ru orthoepic norm",
+    "Liu Cixin Russian sci-fi canon (Zadacha tryokh tel / Tyomny les / Vechnaya zhizn Smerti)"
+  ],
+  "stressNotation": {
+    "combiningAcuteCodePoint": "U+0301",
+    "yoRule": "Preserve Cyrillic ё everywhere; never double-mark ё with U+0301 because ё is inherently stressed."
+  },
+  "pauseTargetsMs": {
+    "sentencePeriod": {
+      "punctuation": ".",
+      "minMs": 550,
+      "targetMs": 750,
+      "maxMs": 1200,
+      "description": "Inter-sentence period boundary; must be >= 0.85 * max non-period pause."
+    },
+    "emDash": {
+      "punctuation": "—",
+      "minMs": 240,
+      "targetMs": 360,
+      "maxMs": 500,
+      "description": "Theatrical em-dash caesura and homograph disambiguation pause (e.g. киломе́тра — поля́)."
+    },
+    "colon": {
+      "punctuation": ":",
+      "minMs": 260,
+      "targetMs": 380,
+      "maxMs": 520,
+      "description": "Explanatory colon framing pause."
+    },
+    "comma": {
+      "punctuation": ",",
+      "minMs": 180,
+      "targetMs": 300,
+      "maxMs": 450,
+      "description": "Clause-boundary comma breath."
+    },
+    "microBreath": {
+      "punctuation": "",
+      "minMs": 150,
+      "targetMs": 210,
+      "maxMs": 280,
+      "description": "Optional soft breath reset inside long noun phrases to keep active bursts <= 4.5 s."
+    }
+  },
+  "prosodyThresholds": {
+    "ru": {
+      "speechRateMin": 2.6,
+      "speechRateMax": 3.85,
+      "articRateMax": 5.1,
+      "maxBurstS": 4.5,
+      "minPauseRatio": 0.16,
+      "minPeriodPauseMs": 480,
+      "minPeriodToNonPeriodRatio": 0.85,
+      "f0MinHz": 140.0,
+      "f0MaxHz": 180.0,
+      "f0StdMaxHz": 10.0,
+      "f0MaxMedianDevHz": 14.0,
+      "minCentroidCosine": 0.965
+    },
+    "en": {
+      "speechRateMin": 2.2,
+      "speechRateMax": 3.6,
+      "articRateMax": 4.7,
+      "maxBurstS": 4.5,
+      "minPauseRatio": 0.16,
+      "minPeriodPauseMs": 480,
+      "minPeriodToNonPeriodRatio": 0.85,
+      "f0MinHz": 140.0,
+      "f0MaxHz": 188.0,
+      "f0StdMaxHz": 10.0,
+      "f0MaxMedianDevHz": 14.0,
+      "minCentroidCosine": 0.965
+    },
+    "zh-CN": {
+      "speechRateMin": 2.6,
+      "speechRateMax": 4.2,
+      "articRateMax": 5.2,
+      "maxBurstS": 4.5,
+      "minPauseRatio": 0.16,
+      "minPeriodPauseMs": 480,
+      "minPeriodToNonPeriodRatio": 0.85,
+      "f0MinHz": 150.0,
+      "f0MaxHz": 200.0,
+      "f0StdMaxHz": 10.0,
+      "f0MaxMedianDevHz": 14.0,
+      "minCentroidCosine": 0.965
+    }
+  },
+  "acts": {
+    "red-coast": {
+      "act": "red-coast",
+      "canonicalGuideText": "Сигнал «Красного берега» ушёл через Солнце со скоростью света. До Проксимы Центавра (α Центавра) ему идти больше четырёх лет.",
+      "stressedSpokenScript": "Сигна́л Кра́сного бе́рега ушёл че́рез Со́лнце со ско́ростью све́та. До Про́ксимы Цента́вра, ближа́йшей звезды́, ему́ идти́ бо́льше четырёх лет.",
+      "syllableCount": 42,
+      "sentenceCount": 2,
+      "sentenceSyllables": [20, 22],
+      "clauses": [
+        {
+          "text": "Сигна́л Кра́сного бе́рега ушёл че́рез Со́лнце со ско́ростью све́та.",
+          "syllables": 20,
+          "trailingPunctuation": ".",
+          "targetPauseMs": 750
+        },
+        {
+          "text": "До Про́ксимы Цента́вра,",
+          "syllables": 7,
+          "trailingPunctuation": ",",
+          "targetPauseMs": 280
+        },
+        {
+          "text": "ближа́йшей звезды́,",
+          "syllables": 5,
+          "trailingPunctuation": ",",
+          "targetPauseMs": 280
+        },
+        {
+          "text": "ему́ идти́ бо́льше четырёх лет.",
+          "syllables": 10,
+          "trailingPunctuation": ".",
+          "targetPauseMs": 0
+        }
+      ],
+      "tier1TrapWords": ["бе́рега", "Про́ксимы", "Цента́вра", "звезды́"],
+      "notes": "Fixes ungrammatical nominative 'Проксима Центавра' to canonical genitive 'Про́ксимы Цента́вра' and locks 1st-syllable stress on Про́-.",
+      "otherLocales": {
+        "en": { "units": 27, "sentenceCount": 2, "sentenceUnits": [12, 15] },
+        "zh-CN": { "units": 25, "sentenceCount": 1, "sentenceUnits": [25] }
+      }
+    },
+    "three-suns": {
+      "act": "three-suns",
+      "canonicalGuideText": "Три сопоставимые звезды не держат периодических орбит. Крошечное возмущение полностью меняет исход.",
+      "stressedSpokenScript": "Три сопостави́мые звезды́ не де́ржат периоди́ческих орби́т. Кро́шечное возмуще́ние по́лностью меня́ет исхо́д.",
+      "syllableCount": 37,
+      "sentenceCount": 2,
+      "sentenceSyllables": [20, 17],
+      "clauses": [
+        {
+          "text": "Три сопостави́мые звезды́ не де́ржат периоди́ческих орби́т.",
+          "syllables": 20,
+          "trailingPunctuation": ".",
+          "targetPauseMs": 780
+        },
+        {
+          "text": "Кро́шечное возмуще́ние по́лностью меня́ет исхо́д.",
+          "syllables": 17,
+          "trailingPunctuation": ".",
+          "targetPauseMs": 0
+        }
+      ],
+      "tier1TrapWords": ["звезды́"],
+      "notes": "Locks genitive singular звезды́ (not звёзды) and decouples act script from raw fast RU anchor.",
+      "otherLocales": {
+        "en": { "units": 27, "sentenceCount": 2, "sentenceUnits": [14, 13] },
+        "zh-CN": { "units": 29, "sentenceCount": 1, "sentenceUnits": [29] }
+      }
+    },
+    "surface-sky": {
+      "act": "surface-sky",
+      "canonicalGuideText": "Внизу пустыня Трисоляриса и колоннада маятников. Когда светила выстраиваются в ряд, начинается Эра Хаоса.",
+      "stressedSpokenScript": "Внизу́ — пусты́ня Трисоля́риса и колонна́да ма́ятников. Когда́ свети́ла выстра́иваются в ряд, начина́ется Э́ра Ха́оса.",
+      "syllableCount": 41,
+      "sentenceCount": 2,
+      "sentenceSyllables": [19, 22],
+      "clauses": [
+        {
+          "text": "Внизу́ —",
+          "syllables": 2,
+          "trailingPunctuation": "—",
+          "targetPauseMs": 320
+        },
+        {
+          "text": "пусты́ня Трисоля́риса и колонна́да ма́ятников.",
+          "syllables": 17,
+          "trailingPunctuation": ".",
+          "targetPauseMs": 760
+        },
+        {
+          "text": "Когда́ свети́ла выстра́иваются в ряд,",
+          "syllables": 13,
+          "trailingPunctuation": ",",
+          "targetPauseMs": 320
+        },
+        {
+          "text": "начина́ется Э́ра Ха́оса.",
+          "syllables": 9,
+          "trailingPunctuation": ".",
+          "targetPauseMs": 0
+        }
+      ],
+      "tier1TrapWords": ["Трисоля́риса", "колонна́да", "ма́ятников", "свети́ла", "выстра́иваются", "Ха́оса"],
+      "notes": "Adds em-dash theatrical framing after Внизу́ and eliminates unpunctuated stall before 'и колоннада'.",
+      "otherLocales": {
+        "en": { "units": 33, "sentenceCount": 2, "sentenceUnits": [17, 16] },
+        "zh-CN": { "units": 25, "sentenceCount": 2, "sentenceUnits": [12, 13] }
+      }
+    },
+    "droplet-qcd": {
+      "act": "droplet-qcd",
+      "canonicalGuideText": "Три с половиной метра зеркальной оболочки сильного взаимодействия против двух тысяч кораблей земного флота.",
+      "stressedSpokenScript": "Три с полови́ной ме́тра зерка́льной оболо́чки си́льного взаимоде́йствия — про́тив двух ты́сяч корабле́й земно́го фло́та.",
+      "syllableCount": 36,
+      "sentenceCount": 1,
+      "sentenceSyllables": [36],
+      "clauses": [
+        {
+          "text": "Три с полови́ной ме́тра зерка́льной оболо́чки си́льного взаимоде́йствия —",
+          "syllables": 22,
+          "trailingPunctuation": "—",
+          "targetPauseMs": 420
+        },
+        {
+          "text": "про́тив двух ты́сяч корабле́й земно́го фло́та.",
+          "syllables": 14,
+          "trailingPunctuation": ".",
+          "targetPauseMs": 0
+        }
+      ],
+      "tier1TrapWords": ["взаимоде́йствия"],
+      "notes": "Inserts em-dash caesura before про́тив to split 36-syllable single-sentence sprint into balanced 22+14 halves.",
+      "otherLocales": {
+        "en": { "units": 26, "sentenceCount": 1, "sentenceUnits": [26] },
+        "zh-CN": { "units": 25, "sentenceCount": 1, "sentenceUnits": [25] }
+      }
+    },
+    "dark-forest": {
+      "act": "dark-forest",
+      "canonicalGuideText": "Перед вами 18 657 реальных звёзд из каталога Gaia DR3. Синяя сфера показывает, куда уже долетели земные радиоволны.",
+      "stressedSpokenScript": "Пе́ред ва́ми — восемна́дцать ты́сяч шестьсо́т пятьдеся́т семь реа́льных звёзд из катало́га Га́йя дэ эр три. Си́няя сфе́ра пока́зывает, куда́ уже́ долете́ли земны́е радиово́лны.",
+      "syllableCount": 56,
+      "sentenceCount": 2,
+      "sentenceSyllables": [30, 26],
+      "clauses": [
+        {
+          "text": "Пе́ред ва́ми —",
+          "syllables": 4,
+          "trailingPunctuation": "—",
+          "targetPauseMs": 320
+        },
+        {
+          "text": "восемна́дцать ты́сяч шестьсо́т пятьдеся́т семь реа́льных звёзд из катало́га Га́йя дэ эр три.",
+          "syllables": 26,
+          "trailingPunctuation": ".",
+          "targetPauseMs": 780
+        },
+        {
+          "text": "Си́няя сфе́ра пока́зывает,",
+          "syllables": 10,
+          "trailingPunctuation": ",",
+          "targetPauseMs": 300
+        },
+        {
+          "text": "куда́ уже́ долете́ли земны́е радиово́лны.",
+          "syllables": 16,
+          "trailingPunctuation": ".",
+          "targetPauseMs": 0
+        }
+      ],
+      "tier1TrapWords": ["катало́га", "Га́йя", "радиово́лны"],
+      "notes": "Locks катало́га (never ката́лога), Га́йя (never Гайя́), and радиово́лны; restores full period pause after 'дэ эр три.'.",
+      "otherLocales": {
+        "en": { "units": 37, "sentenceCount": 2, "sentenceUnits": [22, 15] },
+        "zh-CN": { "units": 42, "sentenceCount": 1, "sentenceUnits": [42] }
+      }
+    },
+    "photoid-time": {
+      "act": "photoid-time",
+      "canonicalGuideText": "Крупица массы на релятивистской скорости несёт энергию взрыва звезды. Рядом с горизонтом чёрной дыры время почти замирает.",
+      "stressedSpokenScript": "Крупи́ца ма́ссы на релятиви́стской ско́рости несёт эне́ргию взры́ва звезды́. Ря́дом с горизо́нтом чёрной дыры́ вре́мя почти́ замира́ет.",
+      "syllableCount": 42,
+      "sentenceCount": 2,
+      "sentenceSyllables": [24, 18],
+      "clauses": [
+        {
+          "text": "Крупи́ца ма́ссы на релятиви́стской ско́рости несёт эне́ргию взры́ва звезды́.",
+          "syllables": 24,
+          "trailingPunctuation": ".",
+          "targetPauseMs": 760
+        },
+        {
+          "text": "Ря́дом с горизо́нтом чёрной дыры́ вре́мя почти́ замира́ет.",
+          "syllables": 18,
+          "trailingPunctuation": ".",
+          "targetPauseMs": 0
+        }
+      ],
+      "tier1TrapWords": ["Крупи́ца", "релятиви́стской", "звезды́", "дыры́"],
+      "notes": "Locks Крупи́ца, релятиви́стской, gen. sg. дыры́ and звезды́; eliminates mid-sentence stall and rising F0 declination.",
+      "otherLocales": {
+        "en": { "units": 29, "sentenceCount": 2, "sentenceUnits": [19, 10] },
+        "zh-CN": { "units": 27, "sentenceCount": 2, "sentenceUnits": [14, 13] }
+      }
+    },
+    "geometry-cosmos": {
+      "act": "geometry-cosmos",
+      "canonicalGuideText": "Геометрия пространства задаёт судьбу Вселенной и предел скорости света. След двигателя кривизны снижает этот предел навсегда.",
+      "stressedSpokenScript": "Геоме́трия простра́нства задаёт судьбу́ Вселе́нной и преде́л ско́рости све́та. След дви́гателя кривизны́ снижа́ет э́тот преде́л навсегда́.",
+      "syllableCount": 42,
+      "sentenceCount": 2,
+      "sentenceSyllables": [24, 18],
+      "clauses": [
+        {
+          "text": "Геоме́трия простра́нства задаёт судьбу́ Вселе́нной и преде́л ско́рости све́та.",
+          "syllables": 24,
+          "trailingPunctuation": ".",
+          "targetPauseMs": 760
+        },
+        {
+          "text": "След дви́гателя кривизны́ снижа́ет э́тот преде́л навсегда́.",
+          "syllables": 18,
+          "trailingPunctuation": ".",
+          "targetPauseMs": 0
+        }
+      ],
+      "tier1TrapWords": ["кривизны́"],
+      "notes": "Locks end-stressed кривизны́ (never криви́зны), дви́гателя, and навсегда́.",
+      "otherLocales": {
+        "en": { "units": 33, "sentenceCount": 2, "sentenceUnits": [18, 15] },
+        "zh-CN": { "units": 31, "sentenceCount": 1, "sentenceUnits": [31] }
+      }
+    },
+    "dimensions": {
+      "act": "dimensions",
+      "canonicalGuideText": "Для наблюдателя в четвёртом измерении закрытый сейф открыт насквозь. Двумерная фольга сворачивает объём в плоскую картину.",
+      "stressedSpokenScript": "Для наблюда́теля в четвёртом измере́нии закры́тый сейф откры́т наскво́зь. Двуме́рная фольга́ свора́чивает объём в пло́скую карти́ну.",
+      "syllableCount": 41,
+      "sentenceCount": 2,
+      "sentenceSyllables": [22, 19],
+      "clauses": [
+        {
+          "text": "Для наблюда́теля в четвёртом измере́нии закры́тый сейф откры́т наскво́зь.",
+          "syllables": 22,
+          "trailingPunctuation": ".",
+          "targetPauseMs": 760
+        },
+        {
+          "text": "Двуме́рная фольга́ свора́чивает объём в пло́скую карти́ну.",
+          "syllables": 19,
+          "trailingPunctuation": ".",
+          "targetPauseMs": 0
+        }
+      ],
+      "tier1TrapWords": ["наскво́зь", "фольга́"],
+      "notes": "Locks end-stressed фольга́ (never фо́льга) and наскво́зь (never на́сквозь).",
+      "otherLocales": {
+        "en": { "units": 30, "sentenceCount": 2, "sentenceUnits": [14, 16] },
+        "zh-CN": { "units": 32, "sentenceCount": 2, "sentenceUnits": [15, 17] }
+      }
+    },
+    "pocket-universe": {
+      "act": "pocket-universe",
+      "canonicalGuideText": "Вселенная № 647: около одного кубического километра — поля, ручей, скромный сельский дом, искусственное солнце и врата в большой космос. Возвращатели ждут возврата массы.",
+      "stressedSpokenScript": "Вселе́нная но́мер шестьсо́т со́рок семь: о́коло одного́ куби́ческого киломе́тра — поля́, руче́й, скро́мный се́льский дом, иску́сственное со́лнце и врата́ в большо́й ко́смос. Возвраща́тели ждут возвра́та ма́ссы.",
+      "syllableCount": 60,
+      "sentenceCount": 2,
+      "sentenceSyllables": [49, 11],
+      "clauses": [
+        {
+          "text": "Вселе́нная но́мер шестьсо́т со́рок семь:",
+          "syllables": 11,
+          "trailingPunctuation": ":",
+          "targetPauseMs": 380
+        },
+        {
+          "text": "о́коло одного́ куби́ческого киломе́тра —",
+          "syllables": 15,
+          "trailingPunctuation": "—",
+          "targetPauseMs": 380
+        },
+        {
+          "text": "поля́,",
+          "syllables": 2,
+          "trailingPunctuation": ",",
+          "targetPauseMs": 220
+        },
+        {
+          "text": "руче́й,",
+          "syllables": 2,
+          "trailingPunctuation": ",",
+          "targetPauseMs": 220
+        },
+        {
+          "text": "скро́мный се́льский дом,",
+          "syllables": 5,
+          "trailingPunctuation": ",",
+          "targetPauseMs": 260
+        },
+        {
+          "text": "иску́сственное со́лнце и врата́ в большо́й ко́смос.",
+          "syllables": 14,
+          "trailingPunctuation": ".",
+          "targetPauseMs": 780
+        },
+        {
+          "text": "Возвраща́тели ждут возвра́та ма́ссы.",
+          "syllables": 11,
+          "trailingPunctuation": ".",
+          "targetPauseMs": 0
+        }
+      ],
+      "tier1TrapWords": ["киломе́тра", "поля́", "врата́", "Возвраща́тели"],
+      "notes": "Fixes live homograph bug (по́ля -> поля́) via U+0301 and >= 240 ms em-dash separation after киломе́тра; locks врата́ and Возвраща́тели.",
+      "otherLocales": {
+        "en": { "units": 48, "sentenceCount": 2, "sentenceUnits": [40, 8] },
+        "zh-CN": { "units": 45, "sentenceCount": 2, "sentenceUnits": [35, 10] }
+      }
+    },
+    "redemption-time": {
+      "act": "redemption-time",
+      "canonicalGuideText": "Шесть скрытых измерений свёрнуты в многообразие Калаби — Яу. На рубеже эонов время обнуляется и цикл начинается снова.",
+      "stressedSpokenScript": "Шесть скры́тых измере́ний свёрнуты в многообра́зие Кала́би — Я́у. На рубеже́ эо́нов вре́мя обнуля́ется, и цикл начина́ется сно́ва.",
+      "syllableCount": 44,
+      "sentenceCount": 2,
+      "sentenceSyllables": [21, 23],
+      "clauses": [
+        {
+          "text": "Шесть скры́тых измере́ний свёрнуты в многообра́зие Кала́би —",
+          "syllables": 19,
+          "trailingPunctuation": "—",
+          "targetPauseMs": 220
+        },
+        {
+          "text": "Я́у.",
+          "syllables": 2,
+          "trailingPunctuation": ".",
+          "targetPauseMs": 780
+        },
+        {
+          "text": "На рубеже́ эо́нов вре́мя обнуля́ется,",
+          "syllables": 14,
+          "trailingPunctuation": ",",
+          "targetPauseMs": 300
+        },
+        {
+          "text": "и цикл начина́ется сно́ва.",
+          "syllables": 9,
+          "trailingPunctuation": ".",
+          "targetPauseMs": 0
+        }
+      ],
+      "tier1TrapWords": ["Кала́би", "Я́у", "рубеже́", "эо́нов"],
+      "notes": "Restores em-dash separation in Кала́би — Я́у and enforces >= 550 ms period pause after Я́у.",
+      "otherLocales": {
+        "en": { "units": 32, "sentenceCount": 2, "sentenceUnits": [17, 15] },
+        "zh-CN": { "units": 28, "sentenceCount": 2, "sentenceUnits": [16, 12] }
+      }
+    }
+  },
+  "lexicon": [
+    { "word": "Проксимы", "stressed": "Про́ксимы", "stressedVowelIndex": 0, "acts": ["red-coast"], "tier": "tier1", "note": "Latin proxima -> strictly 1st syllable Про́-; genitive after До." },
+    { "word": "Проксима", "stressed": "Про́ксима", "stressedVowelIndex": 0, "acts": ["red-coast"], "tier": "tier1", "note": "Nominative form; avoid Прокси́ма." },
+    { "word": "Центавра", "stressed": "Цента́вра", "stressedVowelIndex": 1, "acts": ["red-coast"], "tier": "tier1", "note": "2nd syllable; avoid Це́нтавра." },
+    { "word": "берега", "stressed": "бе́рега", "stressedVowelIndex": 0, "acts": ["red-coast"], "tier": "tier1", "note": "Gen. sg. homograph (бе́рега vs pl. берега́)." },
+    { "word": "звезды", "stressed": "звезды́", "stressedVowelIndex": 1, "acts": ["red-coast", "three-suns", "photoid-time"], "tier": "tier1", "note": "Gen. sg. звезды́, distinct from nom. pl. звёзды." },
+    { "word": "Трисоляриса", "stressed": "Трисоля́риса", "stressedVowelIndex": 2, "acts": ["surface-sky"], "tier": "tier1", "note": "Sci-fi proper noun (Три- + Соля́рис); avoid Трисоляри́са." },
+    { "word": "колоннада", "stressed": "колонна́да", "stressedVowelIndex": 2, "acts": ["surface-sky"], "tier": "tier1", "note": "3rd syllable -на́-; avoid коло́ннада." },
+    { "word": "маятников", "stressed": "ма́ятников", "stressedVowelIndex": 0, "acts": ["surface-sky"], "tier": "tier1", "note": "1st syllable ма́-; avoid мая́тников / маятнико́в." },
+    { "word": "светила", "stressed": "свети́ла", "stressedVowelIndex": 1, "acts": ["surface-sky"], "tier": "tier1", "note": "Neuter pl. of свети́ло (luminaries); avoid све́тила." },
+    { "word": "выстраиваются", "stressed": "выстра́иваются", "stressedVowelIndex": 1, "acts": ["surface-sky"], "tier": "tier1", "note": "2nd syllable -стра́-; avoid выстраи́ваются." },
+    { "word": "Хаоса", "stressed": "Ха́оса", "stressedVowelIndex": 0, "acts": ["surface-sky"], "tier": "tier1", "note": "Modern orthoepic & Liu Cixin RU canon: Э́ра Ха́оса." },
+    { "word": "взаимодействия", "stressed": "взаимоде́йствия", "stressedVowelIndex": 3, "acts": ["droplet-qcd"], "tier": "tier1", "note": "Primary -де́й-, secondary взаѝмо-; 6 syllables." },
+    { "word": "каталога", "stressed": "катало́га", "stressedVowelIndex": 2, "acts": ["dark-forest"], "tier": "tier1", "note": "Classic Russian orthoepy trap: strictly катало́га, never ката́лога." },
+    { "word": "Гайя", "stressed": "Га́йя", "stressedVowelIndex": 0, "acts": ["dark-forest"], "tier": "tier1", "note": "ESA Gaia spacecraft: 1st syllable Га́-, never Гайя́." },
+    { "word": "радиоволны", "stressed": "радиово́лны", "stressedVowelIndex": 3, "acts": ["dark-forest"], "tier": "tier1", "note": "Nom. pl. compound: primary -во́л-, avoid радиоволны́." },
+    { "word": "Крупица", "stressed": "Крупи́ца", "stressedVowelIndex": 1, "acts": ["photoid-time"], "tier": "tier1", "note": "2nd syllable -пи́-; avoid кру́пица." },
+    { "word": "релятивистской", "stressed": "релятиви́стской", "stressedVowelIndex": 3, "acts": ["photoid-time"], "tier": "tier1", "note": "4th syllable -ви́-; silent т (-ви́ской)." },
+    { "word": "дыры", "stressed": "дыры́", "stressedVowelIndex": 1, "acts": ["photoid-time"], "tier": "tier1", "note": "Gen. sg. чёрной дыры́ homograph vs nom. pl. ды́ры." },
+    { "word": "кривизны", "stressed": "кривизны́", "stressedVowelIndex": 2, "acts": ["geometry-cosmos"], "tier": "tier1", "note": "Gen. sg. end-stressed -зны́; avoid криви́зны." },
+    { "word": "насквозь", "stressed": "наскво́зь", "stressedVowelIndex": 1, "acts": ["dimensions"], "tier": "tier1", "note": "End-stressed -скво́зь; avoid на́сквозь." },
+    { "word": "фольга", "stressed": "фольга́", "stressedVowelIndex": 1, "acts": ["dimensions"], "tier": "tier1", "note": "Major orthoepy trap: strictly фольга́, never фо́льга." },
+    { "word": "километра", "stressed": "киломе́тра", "stressedVowelIndex": 2, "acts": ["pocket-universe"], "tier": "tier1", "note": "Major orthoepy trap: strictly киломе́тра, never кило́метра." },
+    { "word": "поля", "stressed": "поля́", "stressedVowelIndex": 1, "acts": ["pocket-universe"], "tier": "tier1", "note": "Confirmed live homograph bug: nom. pl. поля́ (fields) vs gen. sg. по́ля; requires em-dash separation." },
+    { "word": "врата", "stressed": "врата́", "stressedVowelIndex": 1, "acts": ["pocket-universe"], "tier": "tier1", "note": "End-stressed poetic plural врата́, never вра́та." },
+    { "word": "Возвращатели", "stressed": "Возвраща́тели", "stressedVowelIndex": 2, "acts": ["pocket-universe"], "tier": "tier1", "note": "3rd syllable -ща́-; avoid Возвращате́ли." },
+    { "word": "Калаби", "stressed": "Кала́би", "stressedVowelIndex": 1, "acts": ["redemption-time"], "tier": "tier1", "note": "Italian Calabi -> 2nd syllable Кала́би, never Калаби́." },
+    { "word": "Яу", "stressed": "Я́у", "stressedVowelIndex": 0, "acts": ["redemption-time"], "tier": "tier1", "note": "Yau -> 1st syllable Я́у, never Яу́." },
+    { "word": "рубеже", "stressed": "рубеже́", "stressedVowelIndex": 2, "acts": ["redemption-time"], "tier": "tier1", "note": "Prepositional end-stressed -же́, never рубе́же." },
+    { "word": "эонов", "stressed": "эо́нов", "stressedVowelIndex": 1, "acts": ["redemption-time"], "tier": "tier1", "note": "2nd syllable эо́нов, never э́онов or эоно́в." },
+    { "word": "оболочки", "stressed": "оболо́чки", "stressedVowelIndex": 2, "acts": ["droplet-qcd"], "tier": "tier2", "note": "3rd syllable -ло́-; avoid о́болочки." },
+    { "word": "кораблей", "stressed": "корабле́й", "stressedVowelIndex": 2, "acts": ["droplet-qcd"], "tier": "tier2", "note": "End-stressed -ле́й; avoid кора́блей." },
+    { "word": "восемнадцать", "stressed": "восемна́дцать", "stressedVowelIndex": 2, "acts": ["dark-forest"], "tier": "tier2", "note": "Expanded numeral; keep clear -на́- articulation." },
+    { "word": "пятьдесят", "stressed": "пятьдеся́т", "stressedVowelIndex": 2, "acts": ["dark-forest"], "tier": "tier2", "note": "Expanded numeral; keep clear -ся́т articulation." },
+    { "word": "двигателя", "stressed": "дви́гателя", "stressedVowelIndex": 0, "acts": ["geometry-cosmos"], "tier": "tier2", "note": "1st syllable дви́-; avoid двигате́ля." },
+    { "word": "навсегда", "stressed": "навсегда́", "stressedVowelIndex": 2, "acts": ["geometry-cosmos"], "tier": "tier2", "note": "End-stressed -да́; avoid на́всегда." },
+    { "word": "двумерная", "stressed": "двуме́рная", "stressedVowelIndex": 1, "acts": ["dimensions"], "tier": "tier2", "note": "2nd syllable -ме́р-." },
+    { "word": "сворачивает", "stressed": "свора́чивает", "stressedVowelIndex": 1, "acts": ["dimensions"], "tier": "tier2", "note": "2nd syllable -ра́-." },
+    { "word": "кубического", "stressed": "куби́ческого", "stressedVowelIndex": 1, "acts": ["pocket-universe"], "tier": "tier2", "note": "2nd syllable -би́-." },
+    { "word": "свёрнуты", "stressed": "свёрнуты", "stressedVowelIndex": 0, "acts": ["redemption-time"], "tier": "tier2", "note": "Inherent ё stress on 1st syllable." },
+    { "word": "многообразие", "stressed": "многообра́зие", "stressedVowelIndex": 3, "acts": ["redemption-time"], "tier": "tier2", "note": "Primary 4th syllable -бра́-, secondary мно̀го-." },
+    { "word": "обнуляется", "stressed": "обнуля́ется", "stressedVowelIndex": 2, "acts": ["redemption-time"], "tier": "tier2", "note": "3rd syllable -ля́-." },
+    { "word": "сигнал", "stressed": "сигна́л", "stressedVowelIndex": 1, "acts": ["red-coast"], "tier": "standard", "note": "Standard multisyllabic stress." },
+    { "word": "красного", "stressed": "кра́сного", "stressedVowelIndex": 0, "acts": ["red-coast"], "tier": "standard", "note": "Standard multisyllabic stress." },
+    { "word": "ушёл", "stressed": "ушёл", "stressedVowelIndex": 1, "acts": ["red-coast"], "tier": "standard", "note": "Inherent ё stress." },
+    { "word": "через", "stressed": "че́рез", "stressedVowelIndex": 0, "acts": ["red-coast"], "tier": "standard", "note": "Standard multisyllabic stress." },
+    { "word": "солнце", "stressed": "со́лнце", "stressedVowelIndex": 0, "acts": ["red-coast", "pocket-universe"], "tier": "standard", "note": "Standard multisyllabic stress." },
+    { "word": "скоростью", "stressed": "ско́ростью", "stressedVowelIndex": 0, "acts": ["red-coast"], "tier": "standard", "note": "Standard multisyllabic stress." },
+    { "word": "света", "stressed": "све́та", "stressedVowelIndex": 0, "acts": ["red-coast", "geometry-cosmos"], "tier": "standard", "note": "Standard multisyllabic stress." },
+    { "word": "ближайшей", "stressed": "ближа́йшей", "stressedVowelIndex": 1, "acts": ["red-coast"], "tier": "standard", "note": "Standard multisyllabic stress." },
+    { "word": "ему", "stressed": "ему́", "stressedVowelIndex": 1, "acts": ["red-coast"], "tier": "standard", "note": "Standard multisyllabic stress." },
+    { "word": "идти", "stressed": "идти́", "stressedVowelIndex": 1, "acts": ["red-coast"], "tier": "standard", "note": "Standard multisyllabic stress." },
+    { "word": "больше", "stressed": "бо́льше", "stressedVowelIndex": 0, "acts": ["red-coast"], "tier": "standard", "note": "Standard multisyllabic stress." },
+    { "word": "четырёх", "stressed": "четырёх", "stressedVowelIndex": 2, "acts": ["red-coast"], "tier": "standard", "note": "Inherent ё stress." },
+    { "word": "сопоставимые", "stressed": "сопостави́мые", "stressedVowelIndex": 3, "acts": ["three-suns"], "tier": "standard", "note": "Standard multisyllabic stress." },
+    { "word": "держат", "stressed": "де́ржат", "stressedVowelIndex": 0, "acts": ["three-suns"], "tier": "standard", "note": "Standard multisyllabic stress." },
+    { "word": "периодических", "stressed": "периоди́ческих", "stressedVowelIndex": 3, "acts": ["three-suns"], "tier": "standard", "note": "Standard multisyllabic stress." },
+    { "word": "орбит", "stressed": "орби́т", "stressedVowelIndex": 1, "acts": ["three-suns"], "tier": "standard", "note": "Standard multisyllabic stress." },
+    { "word": "крошечное", "stressed": "кро́шечное", "stressedVowelIndex": 0, "acts": ["three-suns"], "tier": "standard", "note": "Standard multisyllabic stress." },
+    { "word": "возмущение", "stressed": "возмуще́ние", "stressedVowelIndex": 2, "acts": ["three-suns"], "tier": "standard", "note": "Standard multisyllabic stress." },
+    { "word": "полностью", "stressed": "по́лностью", "stressedVowelIndex": 0, "acts": ["three-suns"], "tier": "standard", "note": "Standard multisyllabic stress." },
+    { "word": "меняет", "stressed": "меня́ет", "stressedVowelIndex": 1, "acts": ["three-suns"], "tier": "standard", "note": "Standard multisyllabic stress." },
+    { "word": "исход", "stressed": "исхо́д", "stressedVowelIndex": 1, "acts": ["three-suns"], "tier": "standard", "note": "Standard multisyllabic stress." },
+    { "word": "внизу", "stressed": "внизу́", "stressedVowelIndex": 1, "acts": ["surface-sky"], "tier": "standard", "note": "Standard multisyllabic stress." },
+    { "word": "пустыня", "stressed": "пусты́ня", "stressedVowelIndex": 1, "acts": ["surface-sky"], "tier": "standard", "note": "Standard multisyllabic stress." },
+    { "word": "когда", "stressed": "когда́", "stressedVowelIndex": 1, "acts": ["surface-sky"], "tier": "standard", "note": "Standard multisyllabic stress." },
+    { "word": "начинается", "stressed": "начина́ется", "stressedVowelIndex": 2, "acts": ["surface-sky", "redemption-time"], "tier": "standard", "note": "Standard multisyllabic stress." },
+    { "word": "эра", "stressed": "э́ра", "stressedVowelIndex": 0, "acts": ["surface-sky"], "tier": "standard", "note": "Standard multisyllabic stress." },
+    { "word": "половиной", "stressed": "полови́ной", "stressedVowelIndex": 2, "acts": ["droplet-qcd"], "tier": "standard", "note": "Standard multisyllabic stress." },
+    { "word": "метра", "stressed": "ме́тра", "stressedVowelIndex": 0, "acts": ["droplet-qcd"], "tier": "standard", "note": "Standard multisyllabic stress." },
+    { "word": "зеркальной", "stressed": "зерка́льной", "stressedVowelIndex": 1, "acts": ["droplet-qcd"], "tier": "standard", "note": "Standard multisyllabic stress." },
+    { "word": "сильного", "stressed": "си́льного", "stressedVowelIndex": 0, "acts": ["droplet-qcd"], "tier": "standard", "note": "Standard multisyllabic stress." },
+    { "word": "против", "stressed": "про́тив", "stressedVowelIndex": 0, "acts": ["droplet-qcd"], "tier": "standard", "note": "Standard multisyllabic stress." },
+    { "word": "тысяч", "stressed": "ты́сяч", "stressedVowelIndex": 0, "acts": ["droplet-qcd", "dark-forest"], "tier": "standard", "note": "Standard multisyllabic stress." },
+    { "word": "земного", "stressed": "земно́го", "stressedVowelIndex": 1, "acts": ["droplet-qcd"], "tier": "standard", "note": "Standard multisyllabic stress." },
+    { "word": "флота", "stressed": "фло́та", "stressedVowelIndex": 0, "acts": ["droplet-qcd"], "tier": "standard", "note": "Standard multisyllabic stress." },
+    { "word": "перед", "stressed": "пе́ред", "stressedVowelIndex": 0, "acts": ["dark-forest"], "tier": "standard", "note": "Standard multisyllabic stress." },
+    { "word": "вами", "stressed": "ва́ми", "stressedVowelIndex": 0, "acts": ["dark-forest"], "tier": "standard", "note": "Standard multisyllabic stress." },
+    { "word": "шестьсот", "stressed": "шестьсо́т", "stressedVowelIndex": 1, "acts": ["dark-forest", "pocket-universe"], "tier": "standard", "note": "Standard multisyllabic stress." },
+    { "word": "реальных", "stressed": "реа́льных", "stressedVowelIndex": 1, "acts": ["dark-forest"], "tier": "standard", "note": "Standard multisyllabic stress." },
+    { "word": "синяя", "stressed": "си́няя", "stressedVowelIndex": 0, "acts": ["dark-forest"], "tier": "standard", "note": "Standard multisyllabic stress." },
+    { "word": "сфера", "stressed": "сфе́ра", "stressedVowelIndex": 0, "acts": ["dark-forest"], "tier": "standard", "note": "Standard multisyllabic stress." },
+    { "word": "показывает", "stressed": "пока́зывает", "stressedVowelIndex": 1, "acts": ["dark-forest"], "tier": "standard", "note": "Standard multisyllabic stress." },
+    { "word": "куда", "stressed": "куда́", "stressedVowelIndex": 1, "acts": ["dark-forest"], "tier": "standard", "note": "Standard multisyllabic stress." },
+    { "word": "уже", "stressed": "уже́", "stressedVowelIndex": 1, "acts": ["dark-forest"], "tier": "standard", "note": "Standard multisyllabic stress." },
+    { "word": "долетели", "stressed": "долете́ли", "stressedVowelIndex": 2, "acts": ["dark-forest"], "tier": "standard", "note": "Standard multisyllabic stress." },
+    { "word": "земные", "stressed": "земны́е", "stressedVowelIndex": 1, "acts": ["dark-forest"], "tier": "standard", "note": "Standard multisyllabic stress." },
+    { "word": "массы", "stressed": "ма́ссы", "stressedVowelIndex": 0, "acts": ["photoid-time", "pocket-universe"], "tier": "standard", "note": "Standard multisyllabic stress." },
+    { "word": "скорости", "stressed": "ско́рости", "stressedVowelIndex": 0, "acts": ["photoid-time", "geometry-cosmos"], "tier": "standard", "note": "Standard multisyllabic stress." },
+    { "word": "несёт", "stressed": "несёт", "stressedVowelIndex": 1, "acts": ["photoid-time"], "tier": "standard", "note": "Inherent ё stress." },
+    { "word": "энергию", "stressed": "эне́ргию", "stressedVowelIndex": 1, "acts": ["photoid-time"], "tier": "standard", "note": "Standard multisyllabic stress." },
+    { "word": "взрыва", "stressed": "взры́ва", "stressedVowelIndex": 0, "acts": ["photoid-time"], "tier": "standard", "note": "Standard multisyllabic stress." },
+    { "word": "рядом", "stressed": "ря́дом", "stressedVowelIndex": 0, "acts": ["photoid-time"], "tier": "standard", "note": "Standard multisyllabic stress." },
+    { "word": "горизонтом", "stressed": "горизо́нтом", "stressedVowelIndex": 2, "acts": ["photoid-time"], "tier": "standard", "note": "Standard multisyllabic stress." },
+    { "word": "чёрной", "stressed": "чёрной", "stressedVowelIndex": 0, "acts": ["photoid-time"], "tier": "standard", "note": "Inherent ё stress." },
+    { "word": "время", "stressed": "вре́мя", "stressedVowelIndex": 0, "acts": ["photoid-time", "redemption-time"], "tier": "standard", "note": "Standard multisyllabic stress." },
+    { "word": "почти", "stressed": "почти́", "stressedVowelIndex": 1, "acts": ["photoid-time"], "tier": "standard", "note": "Standard multisyllabic stress." },
+    { "word": "замирает", "stressed": "замира́ет", "stressedVowelIndex": 2, "acts": ["photoid-time"], "tier": "standard", "note": "Standard multisyllabic stress." },
+    { "word": "геометрия", "stressed": "геоме́трия", "stressedVowelIndex": 2, "acts": ["geometry-cosmos"], "tier": "standard", "note": "Standard multisyllabic stress." },
+    { "word": "пространства", "stressed": "простра́нства", "stressedVowelIndex": 1, "acts": ["geometry-cosmos"], "tier": "standard", "note": "Standard multisyllabic stress." },
+    { "word": "задаёт", "stressed": "задаёт", "stressedVowelIndex": 2, "acts": ["geometry-cosmos"], "tier": "standard", "note": "Inherent ё stress." },
+    { "word": "судьбу", "stressed": "судьбу́", "stressedVowelIndex": 1, "acts": ["geometry-cosmos"], "tier": "standard", "note": "Standard multisyllabic stress." },
+    { "word": "вселенной", "stressed": "вселе́нной", "stressedVowelIndex": 1, "acts": ["geometry-cosmos"], "tier": "standard", "note": "Standard multisyllabic stress." },
+    { "word": "предел", "stressed": "преде́л", "stressedVowelIndex": 1, "acts": ["geometry-cosmos"], "tier": "standard", "note": "Standard multisyllabic stress." },
+    { "word": "снижает", "stressed": "снижа́ет", "stressedVowelIndex": 1, "acts": ["geometry-cosmos"], "tier": "standard", "note": "Standard multisyllabic stress." },
+    { "word": "этот", "stressed": "э́тот", "stressedVowelIndex": 0, "acts": ["geometry-cosmos"], "tier": "standard", "note": "Standard multisyllabic stress." },
+    { "word": "наблюдателя", "stressed": "наблюда́теля", "stressedVowelIndex": 2, "acts": ["dimensions"], "tier": "standard", "note": "Standard multisyllabic stress." },
+    { "word": "четвёртом", "stressed": "четвёртом", "stressedVowelIndex": 1, "acts": ["dimensions"], "tier": "standard", "note": "Inherent ё stress." },
+    { "word": "измерении", "stressed": "измере́нии", "stressedVowelIndex": 2, "acts": ["dimensions"], "tier": "standard", "note": "Standard multisyllabic stress." },
+    { "word": "закрытый", "stressed": "закры́тый", "stressedVowelIndex": 1, "acts": ["dimensions"], "tier": "standard", "note": "Standard multisyllabic stress." },
+    { "word": "открыт", "stressed": "откры́т", "stressedVowelIndex": 1, "acts": ["dimensions"], "tier": "standard", "note": "Standard multisyllabic stress." },
+    { "word": "объём", "stressed": "объём", "stressedVowelIndex": 1, "acts": ["dimensions"], "tier": "standard", "note": "Inherent ё stress." },
+    { "word": "плоскую", "stressed": "пло́скую", "stressedVowelIndex": 0, "acts": ["dimensions"], "tier": "standard", "note": "Standard multisyllabic stress." },
+    { "word": "картину", "stressed": "карти́ну", "stressedVowelIndex": 1, "acts": ["dimensions"], "tier": "standard", "note": "Standard multisyllabic stress." },
+    { "word": "вселенная", "stressed": "вселе́нная", "stressedVowelIndex": 1, "acts": ["pocket-universe"], "tier": "standard", "note": "Standard multisyllabic stress." },
+    { "word": "номер", "stressed": "но́мер", "stressedVowelIndex": 0, "acts": ["pocket-universe"], "tier": "standard", "note": "Standard multisyllabic stress." },
+    { "word": "сорок", "stressed": "со́рок", "stressedVowelIndex": 0, "acts": ["pocket-universe"], "tier": "standard", "note": "Standard multisyllabic stress." },
+    { "word": "около", "stressed": "о́коло", "stressedVowelIndex": 0, "acts": ["pocket-universe"], "tier": "standard", "note": "Standard multisyllabic stress." },
+    { "word": "одного", "stressed": "одного́", "stressedVowelIndex": 2, "acts": ["pocket-universe"], "tier": "standard", "note": "Standard multisyllabic stress." },
+    { "word": "ручей", "stressed": "руче́й", "stressedVowelIndex": 1, "acts": ["pocket-universe"], "tier": "standard", "note": "Standard multisyllabic stress." },
+    { "word": "скромный", "stressed": "скро́мный", "stressedVowelIndex": 0, "acts": ["pocket-universe"], "tier": "standard", "note": "Standard multisyllabic stress." },
+    { "word": "сельский", "stressed": "се́льский", "stressedVowelIndex": 0, "acts": ["pocket-universe"], "tier": "standard", "note": "Standard multisyllabic stress." },
+    { "word": "искусственное", "stressed": "иску́сственное", "stressedVowelIndex": 1, "acts": ["pocket-universe"], "tier": "standard", "note": "Standard multisyllabic stress." },
+    { "word": "большой", "stressed": "большо́й", "stressedVowelIndex": 1, "acts": ["pocket-universe"], "tier": "standard", "note": "Standard multisyllabic stress." },
+    { "word": "космос", "stressed": "ко́смос", "stressedVowelIndex": 0, "acts": ["pocket-universe"], "tier": "standard", "note": "Standard multisyllabic stress." },
+    { "word": "возврата", "stressed": "возвра́та", "stressedVowelIndex": 1, "acts": ["pocket-universe"], "tier": "standard", "note": "Standard multisyllabic stress." },
+    { "word": "скрытых", "stressed": "скры́тых", "stressedVowelIndex": 0, "acts": ["redemption-time"], "tier": "standard", "note": "Standard multisyllabic stress." },
+    { "word": "измерений", "stressed": "измере́ний", "stressedVowelIndex": 2, "acts": ["redemption-time"], "tier": "standard", "note": "Standard multisyllabic stress." },
+    { "word": "снова", "stressed": "сно́ва", "stressedVowelIndex": 0, "acts": ["redemption-time"], "tier": "standard", "note": "Standard multisyllabic stress." }
+  ]
+}

@@ -1,4 +1,4 @@
-# Concert benchmark · v36.85.0
+# Concert benchmark · v36.86.0
 
 Compare **how long an idea has to change**, not how closely a cue resembles a recording. Linked timings are album listings. Times marked ≈ are the brief’s listening windows, not verified runtimes for a particular edition or entire score. No reference recording is used in the build.
 
@@ -18,7 +18,7 @@ Compare **how long an idea has to change**, not how closely a cue resembles a re
 
 At 60 BPM in 4/4, a 60–75 s loop holds only 15–18¾ bars. Reserve six for the opening and five for decay and just 4–7¾ remain: not even one eight-bar harmonic cycle. Short cues work for punctuation, but not for this brief. **120–136 s (2:00–2:16)** gives 30–34 bars at that tempo. Five broad sections group six functions: intro → A → development (A′ → B/modulation) → climax → coda. Faster subdivisions carry the lyrical phrases; they are not extra 4/4 bars. Kino uses two choruses; Droplet compresses the form into four acts with a separate riser.
 
-The nine grids sum to about **1,126 s**. Stereo Opus at **52 kbps VBR** (`-b:a 52k -vbr on -application audio -frame_duration 60 -compression_level 10`) targets **1,126 × 52,000 / 8 ≈ 7.32 MB** before container overhead. The target is not a ceiling: the nine Ogg files total **7,928,840 bytes**, leaving 14,071,160 bytes for the rest of `dist/`. Measure the final build with `npm run validate:assets` (22,000,000 bytes). Check transparency by level-matching the masters and encodes, especially piano attacks, high strings and fading reverb.
+The nominal target grids in the table above sum to `1,126.1 s`; the nine delivered `v36.86.0` cues sum to **1,068.7 s** (`116.4–120.8 s` per cue). Stereo Opus at **52 kbps VBR** (`-b:a 52k -vbr on -application audio -frame_duration 60 -compression_level 10`) yields **7,417,099 bytes (`7.07 MiB` / `7.42 MB`)** across the nine Ogg files, leaving **14,582,901 bytes** for the rest of `dist/` under the `npm run validate:assets` ceiling (`22,000,000` bytes; `v36.86.0` total `dist = 20,400,664 B`). Check transparency by level-matching the masters and encodes, especially piano attacks, high strings and fading reverb.
 
 `npm run audit:concert` checks decoded dynamics (P11), transport (P12) and **P13**: ≥115 s and ≥0.08 mean L1 distance over all six quarter pairs. Each quarter uses 64 Hann-windowed spectra at 16 kHz, pooled into 16 half-octaves from 31.25 Hz to 8 kHz. Normalize energy, apply `log(1 + 1000 × share)`, then normalize to unit sum. Gain alone cannot develop a repeated phrase. Timbre changes can pass without a new melody, so audition the returns above as well as the loop seam.
 
@@ -100,4 +100,19 @@ Re-composed both user-flagged tracks with positive-only prompts + bracket-only `
 ## v36.85.0 — Wave 6 Cathedral Pipe Organ Chorale (`solaris-80s.ogg`)
 
 - **`solaris-80s.ogg` (Wave 6, `ACE-Music-V1-Flash`):** Replaced with an ear-verified Artemyev/Bach cathedral pipe organ chorale (`888.7 KB`, `121.0 s`, `-14.60 LUFS`, `LRA 8.20`, **`9/9 audit:concert --strict PASS`**; total production bundle `dist = 20.64 MB <= 22.00 MB`).
-- **Queued for `v36.86.0`:** Wave 6 remasters for `vangelis-cosmos.ogg` and `arrival-eternity.ogg`.
+
+## v36.86.0 — Path A 4-Act Polyphonic Score-Conditioned Remaster (`ACE-Step 1.5 Turbo Cover`) & Diagnostic MIR Oracle
+
+Replaced 8/9 concert cues (`interstellar`, `arrival-eternity`, `kino-pulse`, `solaris-80s`, `vangelis-cosmos`, `red-coast-elegy`, `glass-minimal`, `droplet-menace`, keeping `bunker-requiem.ogg` untouched as Gold Anchor) using **Path A**: hand-authored 3-voice 4-act polyphonic ABC scores (`assets/scores/*.abc`, all `8/8` passing symbolic gates `S1–S3`) rendered to stereo 48 kHz guides and neural-covered locally via `audio.cpp` + `ACE-Step 1.5 Turbo` (`MIT`, zero paid API keys, `cover-nofsq` / `cover` with 5-section structural cues and envelope-following 32-ft sub-pedal foundation), ear-auditioned start-to-finish.
+
+- **Blocking CI Gate (`npm run audit:concert`, wired in `npm run check`):** **`9/9 PASS`** across `P11–P14` (`116.4–120.8 s`, `755.9–828.5 KiB`, `7,417,099 B` total, `LUFS -14.80..-14.10`, `Peak -1.30..-3.50 dBFS`).
+- **Diagnostic MIR Benchmark (`npm run audit:music-masterwork`, `scripts/audit_music_masterwork.py`, standalone diagnostic intentionally excluded from `npm run check` while `A1`/`A2` `cover-nofsq` tuning continues):**
+
+| Metric (9-Track Mean / Pass Count) | `v36.85.0` Baseline | `v36.86.0` Path A | Honest Diagnostic Notes |
+| --- | ---: | ---: | --- |
+| Blocking `audit:concert` (`P11–P14`) | `9/9 PASS` | **`9/9 PASS`** | Enforced by `npm run check` (`TP <= -1.0 dBFS`, `TailS <= 3.5 s`) |
+| Diagnostic `A4` (Sub-Bass 20–65 Hz & HPSS HPR) | `5/9 PASS` (`13.4%` mean sub) | **`9/9 PASS` (`31.4%` mean sub)** | `+134%` physical sub-bass weight; all 9 pass `HPR` |
+| Diagnostic `A5` (4-Act Arc, Quiet Q1, LRA, Stereo) | `1/9 PASS` (`4.01 dB` arc / `7.79 LU`) | **`9/9 PASS` (`8.43 dB` arc / `10.17 LU`)** | `+110%` dynamic arc, `+6.0 dB` stereo width (`-1.92 dB` S/M) |
+| Diagnostic `A3` (Primary-Source Key Lock & Strain) | `4/9 PASS` (`1.52` mean strain) | **`7/9 PASS` (`1.85` mean strain)** | `bunker-requiem` in `Eb maj` + 8 remasters in contract minor keys; 2 misses on `minKeyCorr`: `kino-pulse` (`E min`, `0.717 < 0.720`) and chromatic Ligeti `droplet-menace` (`Db min`, `0.558 < 0.650`) |
+| Diagnostic `A1`/`A2` (Macro-Form & Timbre Drift) | `3/9` `A1` · `5/9` `A2` | **`4/9` `A1` · `4/9` `A2`** | `bunker-requiem` `5/5 PASS`; remaining `cover-nofsq` `A1`/`A2` misses tracked honestly without relaxing contract thresholds |
+| Symbolic Score Gates (`S1–S3`) | — | **`8/8 PASS`** | `assets/scores/*.abc` (3-voice counterpoint, `co >= 0.45`) |
