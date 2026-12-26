@@ -5,7 +5,20 @@ import { GLSL_SAFE_MATH, GLSL_NOISE_3D } from "../../shaders/common";
 import type { EngineContext } from "../../types";
 import type { SurfaceSkyScene } from "../SurfaceSkyScene";
 
-const PENDULUM_APPROACH = [[-15, 7, 1.45], [10, 17, 1.22], [-8, 24, 1.14]] as const;
+// Canonical Twin 5-Gate Ceremonial Colonnade (5 left x < 0 + 5 right x > 0 = 10 Foucault Pendulum Gates)
+// symmetrically lining the flattened sanctuary plaza (world z = -20.0, local gz = +5.5 from pyrZ = -25.5).
+const PENDULUM_APPROACH: readonly (readonly [number, number, number])[] = [
+  [-11.6, 5.5, 1.0],
+  [-15.0, 5.5, 1.0],
+  [-18.4, 5.5, 1.0],
+  [-21.8, 5.5, 1.0],
+  [-25.2, 5.5, 1.0],
+  [11.6, 5.5, 1.0],
+  [15.0, 5.5, 1.0],
+  [18.4, 5.5, 1.0],
+  [21.8, 5.5, 1.0],
+  [25.2, 5.5, 1.0],
+];
 
 function terrainHeightAt(x: number, z: number): number {
   const dist = Math.hypot(x, z);
@@ -318,8 +331,8 @@ export class SurfaceTerrainBuilder {
       const ang = v * Math.PI * 2;
       const rx = Math.cos(ang) * dist;
       const rz = Math.sin(ang) * dist;
-      // Keep ceremonial Pyramid vista, dunes & colonnade corridors clear of loose boulders
-      if (Math.abs(rx) < 22.0 && rz < 7.0 && rz > -34.0) continue;
+      // Keep ceremonial Pyramid vista, dunes & 10-gate colonnade corridors clear of loose boulders
+      if (Math.abs(rx) < 29.0 && rz < 7.0 && rz > -34.0) continue;
       const gy = terrainHeightAt(rx, rz);
       const s = 0.45 + ((i * 19) % 11) * 0.14;
       rockDummy.position.set(rx, gy + s * 0.16, rz);
@@ -526,7 +539,8 @@ export class SurfaceTerrainBuilder {
     });
     const wingPosMatrix = new THREE.Matrix4();
 
-    for (const [gx, gz, scale] of PENDULUM_APPROACH) {
+    for (let gIdx = 0; gIdx < PENDULUM_APPROACH.length; gIdx++) {
+      const [gx, gz, scale] = PENDULUM_APPROACH[gIdx];
       const gy = terrainHeightAt(gx, pyrZ + gz) - baseGroundY;
 
       const pushGatePart = (dst: THREE.BufferGeometry[], geo: THREE.BufferGeometry, lx: number, ly: number, lz: number) => {
@@ -544,9 +558,9 @@ export class SurfaceTerrainBuilder {
       for (const pxSign of [-1, 1] as const) {
         const px = pxSign * 0.96;
         pushGatePart(stoneParts, blk0Geo, px, 0.52, 0);
-        pushGatePart(stoneParts, blk1Geo, px, 1.72, 0);
-        pushGatePart(stoneParts, blk2Geo, px, 2.91, 0);
-        pushGatePart(stoneParts, blk3Geo, px, 4.06, 0);
+        pushGatePart(sandParts, blk1Geo, px, 1.72, 0);
+        pushGatePart((gIdx + pxSign) % 2 === 0 ? stoneParts : sandParts, blk2Geo, px, 2.91, 0);
+        pushGatePart((gIdx + pxSign) % 2 === 0 ? sandParts : stoneParts, blk3Geo, px, 4.06, 0);
         pushGatePart(ironParts, mountGeo, px - pxSign * 0.28, 4.15, 0);
         pushGatePart(ironParts, pulleyGeo, px - pxSign * 0.30, 1.65, 0.16);
         pushGatePart(ironParts, pulleyGeo, px - pxSign * 0.30, 1.65, -0.16);

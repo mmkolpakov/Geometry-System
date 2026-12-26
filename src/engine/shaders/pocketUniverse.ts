@@ -1,7 +1,7 @@
 /** Pocket Universe shader sources. Kept separate from scene orchestration for auditability. */
 
 import { GLSL_SAFE_MATH } from "./common";
-import { GLSL_HILLAIRE_ATMO_LUT } from "./planet";
+import { GLSL_HILLAIRE_ATMO_LUT } from "./planetAtmoRings";
 import rawPocket647Layout from "../../data/layouts/pocket-647.v1.json";
 import { WORMHOLE_PORTAL_FRAGMENT, WORMHOLE_PORTAL_VERTEX } from "./cosmosRelativity";
 import { registerShaderSpec } from "./materialRegistry";

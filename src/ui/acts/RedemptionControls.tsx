@@ -6,14 +6,51 @@ import {
   useObservatoryStore,
   type Act10ViewId,
   type DepthLevel,
+  type Locale,
 } from "../../state/observatoryStore";
 import { SegmentedControl } from "../components/SegmentedControl";
 import { SliderControl } from "../components/SliderControl";
 import { CCCEntropyPlot } from "../ScientificPlots";
 
+/** Concise plain-language 1-row labels so the 3-column Act 10 segmented control never wraps or jumps. */
+export const ACT10_COMPACT_VIEW_LABELS: Readonly<Record<Locale, Record<Act10ViewId, string>>> = {
+  ru: {
+    "calabi-yau": "Скрытые 6D",
+    compactification: "10D → 3D",
+    "ccc-aeons": "Циклы эонов",
+  },
+  en: {
+    "calabi-yau": "Hidden 6D",
+    compactification: "10D → 3D",
+    "ccc-aeons": "Aeon Cycles",
+  },
+  "zh-CN": {
+    "calabi-yau": "隐藏六维",
+    compactification: "10D → 3D",
+    "ccc-aeons": "世代循环",
+  },
+};
+
+const ACT10_SECONDARY_SUMMARIES: Readonly<
+  Record<Locale, Record<Exclude<Act10ViewId, "calabi-yau">, string>>
+> = {
+  ru: {
+    compactification: "В каждой точке 3D-пространства свёрнут микроскопический 6D-узел",
+    "ccc-aeons": "Светящийся срез движется от старого остывшего космоса к новому Большому взрыву",
+  },
+  en: {
+    compactification: "Every point of 3D space hides a microscopic curled 6D fiber",
+    "ccc-aeons": "The epoch slice glides from the cooling past universe to a new Big Bang",
+  },
+  "zh-CN": {
+    compactification: "三维空间的每个节点都藏着一个微小的卷缩六维纤维",
+    "ccc-aeons": "时间切片从冷却的旧宇宙滑向重启边界与新大爆炸",
+  },
+};
+
 export function getAct10LegendItems(
   view: Act10ViewId,
-  locale: "ru" | "en" | "zh-CN",
+  locale: Locale,
   defaultLegend: readonly string[],
 ): readonly string[] {
   const arch = UI_STRINGS[locale].archAudit;
@@ -40,12 +77,13 @@ export function RedemptionControls({ depth }: { depth: DepthLevel }) {
   return (
     <div className="space-y-3">
       <SegmentedControl
-        colsClass="grid-cols-1 xl:grid-cols-3"
+        colsClass="grid-cols-3"
         value={act10View}
         onChange={(id) => patch({ act10View: id as Act10ViewId })}
         options={ACT10_VIEW_IDS.map((id) => ({
           id,
-          label: ui.act10ViewLabels[id],
+          label: ACT10_COMPACT_VIEW_LABELS[locale][id],
+          testId: `act10-view-${id}`,
         }))}
       />
 
@@ -59,25 +97,50 @@ export function RedemptionControls({ depth }: { depth: DepthLevel }) {
         onChange={(v) => patch({ cccProgress: v })}
       />
 
-      <div className="obs-card rounded-xl px-3 py-2 text-xs font-medium text-amber">
+      <div className="obs-card flex min-h-[34px] items-center rounded-xl px-3 py-2 text-xs font-medium text-amber">
         {ui.cccEras[ccc.eraKey]}
       </div>
 
-      {act10View === "calabi-yau" && (
-        <SliderControl
-          label={ui.calabiYauAlphaLabel}
-          valueText={`α = ${calabiYauAlpha.toFixed(2)} ${ui.units.rad}`}
-          tone="cyan"
-          min={0}
-          max={3.14}
-          step={0.04}
-          value={calabiYauAlpha}
-          hint={depth === "L1" ? undefined : ui.controlHints.calabiYau}
-          onChange={(v) => patch({ calabiYauAlpha: v })}
-        />
-      )}
+      {/* Stable secondary parameter slot prevents vertical jumps when switching Act 10 views */}
+      <div
+        data-testid="act10-secondary-slot"
+        className={`flex flex-col justify-center ${depth === "L1" ? "min-h-[68px]" : "min-h-[96px]"}`}
+      >
+        {act10View === "calabi-yau" ? (
+          <SliderControl
+            label={ui.calabiYauAlphaLabel}
+            valueText={`α = ${calabiYauAlpha.toFixed(2)} ${ui.units.rad}`}
+            tone="cyan"
+            min={0}
+            max={3.14}
+            step={0.04}
+            value={calabiYauAlpha}
+            hint={depth === "L1" ? undefined : ui.controlHints.calabiYau}
+            onChange={(v) => patch({ calabiYauAlpha: v })}
+          />
+        ) : (
+          <div className="obs-card flex min-h-[68px] flex-col justify-center gap-1 rounded-xl px-3 py-2 text-xs">
+            <div className="flex items-baseline justify-between gap-2">
+              <span className="truncate font-medium text-ink-primary">
+                {ui.act10ViewLabels[act10View]}
+              </span>
+              <span className="shrink-0 font-mono-tabular text-cyan">
+                {act10View === "compactification"
+                  ? `${ccc.effectiveDimensions.toFixed(1)}D · CY₆`
+                  : `log₁₀S = ${ccc.logEntropyS.toFixed(1)}`}
+              </span>
+            </div>
+            <p className="line-clamp-2 text-[11px] leading-snug text-ink-muted">
+              {ACT10_SECONDARY_SUMMARIES[locale][act10View]}
+            </p>
+          </div>
+        )}
+      </div>
 
-      <ul className="obs-card space-y-1 rounded-xl px-3 py-2 text-xs text-ink-secondary">
+      <ul
+        data-testid="act10-legend-list"
+        className="obs-card min-h-[104px] space-y-1.5 rounded-xl px-3 py-2.5 text-xs text-ink-secondary"
+      >
         {getAct10LegendItems(act10View, locale, ui.act10Legend).map((item, i) => (
           <li key={i} className="flex gap-1.5">
             <span className="text-amber">•</span>

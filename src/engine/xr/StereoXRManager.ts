@@ -12,7 +12,7 @@
  */
 
 import * as THREE from "three";
-import { OBSERVATORY_ACTS } from "../../content/acts";
+import { OBSERVATORY_ACT_META } from "../../content/actMeta";
 import { UI_STRINGS } from "../../content/uiStrings";
 import type { ActId, ObservatoryState, StereoMode } from "../../state/observatoryStore";
 import { useObservatoryStore } from "../../state/observatoryStore";
@@ -300,12 +300,12 @@ export class StereoXRManager {
     ctx.fill();
     ctx.stroke();
 
-    const actMeta = OBSERVATORY_ACTS.find((a) => a.id === state.act) ?? OBSERVATORY_ACTS[0];
+    const actMeta = OBSERVATORY_ACT_META.find((a) => a.id === state.act) ?? OBSERVATORY_ACT_META[0];
     const ui = UI_STRINGS[state.locale];
     ctx.fillStyle = "#e3b469";
     ctx.font = "600 28px system-ui, sans-serif";
     ctx.fillText(
-      `${actMeta.index} / ${OBSERVATORY_ACTS.length}  ·  ${ui.depthLabels[state.depth].short}`,
+      `${actMeta.index} / ${OBSERVATORY_ACT_META.length}  ·  ${ui.depthLabels[state.depth].short}`,
       40,
       62,
     );

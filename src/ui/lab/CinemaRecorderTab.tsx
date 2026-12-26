@@ -1,7 +1,7 @@
 import { Download, Film, Square, Video } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { useShallow } from "zustand/react/shallow";
-import { OBSERVATORY_ACTS } from "../../content/acts";
+import { OBSERVATORY_ACT_META } from "../../content/actMeta";
 import { useObservatoryStore, type Locale } from "../../state/observatoryStore";
 
 type AspectPreset = "16:9" | "9:16";
@@ -128,7 +128,7 @@ export function CinemaRecorderTab() {
     const ctx = comp.getContext("2d");
     if (!ctx) return;
 
-    const actTitle = OBSERVATORY_ACTS.find((a) => a.id === act)?.title[locale] ?? act;
+    const actTitle = OBSERVATORY_ACT_META.find((a) => a.id === act)?.title[locale] ?? act;
 
     const drawFrame = () => {
       const sw = srcCanvas.width || 1280;

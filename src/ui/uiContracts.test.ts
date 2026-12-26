@@ -4,8 +4,16 @@ import { BUILTIN_CLASSROOM_MISSIONS } from "../content/classroomMissions";
 import { CANON_MANIFEST } from "../content/canonManifest";
 import { SAGA_SCALE_RINGS, SAGA_SPATIAL_NODES } from "../content/sagaAtlasData";
 import { UI_STRINGS } from "../content/uiStrings";
-import { SAGA_RING_LABEL_DY } from "./SagaMapOverlay";
+import {
+  restoreSagaRailScroll,
+  SAGA_RING_LABEL_DY,
+  type SagaRailScrollState,
+} from "./SagaMapOverlay";
 import { getGeometryProbeScaleLabel } from "./acts/GeometryControls";
+import {
+  ACT10_COMPACT_VIEW_LABELS,
+  getAct10LegendItems,
+} from "./acts/RedemptionControls";
 import { formatPhysicsTruthTelemetry, type PhysicsTruthTelemetryInput } from "./hud/PhysicsTruthBar";
 import { ALPHA_CEN_AB_PRESET, SOLAR_SYSTEM_PRESET, TRAPPIST_1_PRESET } from "../data/starSystems";
 import { defaultImporterRegistry } from "../domain/importers/registry";
@@ -13,8 +21,9 @@ import { computeSolarFlyDirection } from "../engine/cameraRig";
 import { evaluateCCCStage, evaluatePocketMassLedger } from "../domain/sagaPhysics";
 import { formatStarSystemSpanAu } from "./hud/CompactScaleReadout";
 import hudInspectorSource from "./hud/HudInspector.tsx?raw";
+import redemptionControlsSource from "./acts/RedemptionControls.tsx?raw";
 import sagaMapSource from "./SagaMapOverlay.tsx?raw";
-import { parseObservatoryQuery } from "../state/observatoryStore";
+import { ACT10_VIEW_IDS, parseObservatoryQuery } from "../state/observatoryStore";
 
 const BASE_TRUTH_INPUT: PhysicsTruthTelemetryInput = {
   locale: "en", act: "red-coast", solarPhysicalScale: false, solarYears: 26.96,
@@ -127,5 +136,94 @@ describe("UI contracts", () => {
     expect(sagaMapSource).toMatch(/<kbd[\s\S]*?hidden[\s\S]*?md:inline-flex/);
     expect(sagaMapSource).toContain("line-clamp-2 text-[0.8125rem] leading-relaxed text-[#d7cfc0] md:line-clamp-none");
     expect(sagaMapSource).toContain("obs-scroll min-h-0 flex-1 space-y-1.5 overflow-y-auto");
+  });
+
+  it("restores SagaMap scroll position on same act and scrolls late active chapters into view", () => {
+    const scrollCalls: ScrollIntoViewOptions[] = [];
+    const activeChapterEl = {
+      scrollIntoView(options?: ScrollIntoViewOptions) {
+        scrollCalls.push(options ?? {});
+      },
+    };
+    const rail = { scrollTop: 0 };
+
+    // Opening fresh on a late chapter (Act 10: redemption-time) scrolls it cleanly into view.
+    expect(
+      restoreSagaRailScroll({
+        rail,
+        activeChapterEl,
+        activeActId: "redemption-time",
+        savedState: null,
+      }),
+    ).toBe("scrolled");
+    expect(scrollCalls).toEqual([
+      { block: "center", inline: "nearest", behavior: "instant" },
+    ]);
+
+    // Reopening on the same act preserves the user's saved scroll offset without resetting.
+    const savedOnAct10: SagaRailScrollState = {
+      actId: "redemption-time",
+      scrollTop: 312,
+    };
+    expect(
+      restoreSagaRailScroll({
+        rail,
+        activeChapterEl,
+        activeActId: "redemption-time",
+        savedState: savedOnAct10,
+      }),
+    ).toBe("restored");
+    expect(rail.scrollTop).toBe(312);
+    expect(scrollCalls).toHaveLength(1);
+
+    // Switching to another chapter while closed (Act 08: dimensions) jumps to the new active chapter.
+    expect(
+      restoreSagaRailScroll({
+        rail,
+        activeChapterEl,
+        activeActId: "dimensions",
+        savedState: savedOnAct10,
+      }),
+    ).toBe("scrolled");
+    expect(scrollCalls).toHaveLength(2);
+    expect(scrollCalls[1]).toEqual({
+      block: "center",
+      inline: "nearest",
+      behavior: "instant",
+    });
+
+    // Source contracts: focusedAct syncs to currentAct, refs and mobile-tab restore are wired.
+    expect(sagaMapSource).toContain("setFocusedActId(currentAct)");
+    expect(sagaMapSource).toContain("savedScrollTopRef");
+    expect(sagaMapSource).toContain("chapterButtonRefs.current[item.id] = el");
+    expect(sagaMapSource).toContain("restoreSagaRailScroll");
+    expect(sagaMapSource).toContain("}, [isOpen, currentAct, mobileTab]);");
+  });
+
+  it("keeps Act 10 RedemptionControls layout stable across all 3 views", () => {
+    expect(redemptionControlsSource).toContain('colsClass="grid-cols-3"');
+    expect(redemptionControlsSource).not.toContain("grid-cols-1 xl:grid-cols-3");
+    expect(redemptionControlsSource).toContain('data-testid="act10-secondary-slot"');
+    expect(redemptionControlsSource).toContain("min-h-[68px]");
+    expect(redemptionControlsSource).toContain('data-testid="act10-legend-list"');
+    expect(redemptionControlsSource).toContain("min-h-[104px]");
+
+    for (const locale of ["ru", "en", "zh-CN"] as const) {
+      for (const view of ACT10_VIEW_IDS) {
+        const label = ACT10_COMPACT_VIEW_LABELS[locale][view];
+        expect(label.trim().length).toBeGreaterThan(0);
+        expect(label.length).toBeLessThanOrEqual(12);
+        const legend = getAct10LegendItems(view, locale, UI_STRINGS[locale].act10Legend);
+        expect(legend.length).toBeGreaterThanOrEqual(2);
+      }
+    }
+  });
+
+  it("reserves height during lazy ActControls transitions in HudInspector", () => {
+    expect(hudInspectorSource).toContain("useDeferredValue(currentAct.id)");
+    expect(hudInspectorSource).toContain("actId={deferredActId}");
+    expect(hudInspectorSource).toContain('data-testid="hud-controls-fallback"');
+    expect(hudInspectorSource).toContain("min-h-[240px]");
+    expect(hudInspectorSource).not.toContain("<Suspense fallback={null}>");
   });
 });

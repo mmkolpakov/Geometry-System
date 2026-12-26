@@ -75,3 +75,26 @@ export const GLSL_FBM_3D = /* glsl */ `
     return v;
   }
 `;
+
+/**
+ * Analytical ray-sphere angular coverage eclipse test:
+ * returns 0 (full sunlight) .. 1 (total umbra), smooth penumbra band of width 2*sigma.
+ */
+export const GLSL_ECLIPSE_MATH = /* glsl */ `
+  float computeSphereEclipse(vec3 P, vec3 sunPos, float sunR, vec3 occPos, float occR) {
+    if (occR <= 0.0 || sunR <= 0.0) return 0.0;
+    vec3 toS = sunPos - P;
+    vec3 toO = occPos - P;
+    float dS = length(toS);
+    float dO = length(toO);
+    if (dO >= dS || dO < 1e-5) return 0.0;
+    vec3 uS = toS / dS;
+    vec3 uO = toO / dO;
+    float cosT = dot(uS, uO);
+    if (cosT <= 0.0) return 0.0;
+    float theta = acos(clamp(cosT, -1.0, 1.0));
+    float sigma = asin(clamp(sunR / max(dS, sunR + 1e-4), 0.0, 1.0));
+    float alpha = asin(clamp(occR / max(dO, occR + 1e-4), 0.0, 1.0));
+    return 1.0 - smoothstep(max(0.0, alpha - sigma), alpha + sigma, theta);
+  }
+`;

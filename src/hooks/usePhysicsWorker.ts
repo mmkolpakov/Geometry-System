@@ -1,15 +1,15 @@
 import { useCallback, useEffect, useMemo, useRef } from "react";
+import { runStoneLeighEnsemble } from "../domain/nbody3d";
 import { setLiveSimFrame } from "../state/liveSimBridge";
 import { useObservatoryStore } from "../state/observatoryStore";
 import type { WorkerCommand, WorkerEvent } from "../workers/physics.worker";
 
-// Synchronized with single-source-of-truth constants in src/domain/nbody3d.ts (kept inline so nbody3d stays lazy-loaded)
+// Synchronized with single-source-of-truth constants in src/domain/nbody3dClimate.ts
 const TRISOLARIS_STEP_DT = 0.009;
 const TRISOLARIS_STEP_INTERVAL_MS = 24;
 const REACT_SIM_SYNC_INTERVAL_MS = 100;
 
 async function runFallbackEnsemble(): Promise<void> {
-  const { runStoneLeighEnsemble } = await import("../domain/nbody3d");
   const res = runStoneLeighEnsemble(160, 20261214);
   useObservatoryStore.setState({ ensembleResult: res, ensembleRunning: false });
 }

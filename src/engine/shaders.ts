@@ -3,7 +3,9 @@
  */
 
 export * from "./shaders/star";
-export * from "./shaders/planet";
+export * from "./shaders/planetSurface";
+export * from "./shaders/planetAtmoRings";
+export * from "./shaders/surfaceSky";
 export * from "./shaders/cosmos";
 export * from "./shaders/cosmosRelativity";
 export * from "./shaders/cosmosFoil";

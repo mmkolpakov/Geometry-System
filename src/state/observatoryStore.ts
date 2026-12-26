@@ -183,7 +183,7 @@ export const useObservatoryStore = create<ObservatoryState>((set, get) => ({
       ? 0.35
       : 1.0,
   perturbationVx: initDv,
-  showPotentialGrid: false,
+  showPotentialGrid: true,
   showVectors: false,
   surfaceFov: 58,
   surfaceSkyAltOffsetDeg: 0,

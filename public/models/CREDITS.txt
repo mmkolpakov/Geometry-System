@@ -10,7 +10,6 @@ License: Public Domain (U.S. Government / NASA Open Source & Media Guidelines)
 - parker.glb: Parker Solar Probe — Inner Heliosphere solar probe remastered PBR (15 -> 3 prims, 39k -> 18k tris)
 
 Ephemeris Original CAD / Procedural Hard-Surface Assets (Blender 4.5 + Cycles AO/Normal + Draco, CC0 / MIT):
-- trisolaris_citadel.glb: Act 03 smooth-sloped Khufu pyramid (36 fine courses) + 10 stone twin-pillar pendulum gates
 - dreadnought_hero.glb: Earth Combined Fleet heavy dreadnought flagship
 - natural_selection_cruiser.glb: Stellar-class fleet cruiser (Natural Selection / Blue Space)
 - gravity_gw_frigate.glb: Gravity gravitational-wave antenna frigate

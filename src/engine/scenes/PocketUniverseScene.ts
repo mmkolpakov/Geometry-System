@@ -19,7 +19,7 @@ import { SceneLabels } from "../sceneLabels";
 import { UI_STRINGS } from "../../content/uiStrings";
 import { syncPocketConsequence } from "../../state/consequences/pocket";
 import { computePocket647LayoutHash } from "../../data/layoutHash";
-import { buildPastoralValley, buildPocketTerrain, islandGroundY, POCKET647_LAYOUT } from "./pocket/PocketTerrainBuilder";
+import { buildPastoralValley, buildPocketTerrain, islandGroundY, pastoralTerrainY, POCKET647_LAYOUT } from "./pocket/PocketTerrainBuilder";
 import { buildPocketPortal, PocketStructuresBuilder } from "./pocket/PocketStructuresBuilder";
 export { evaluatePastoralRidgeHeights } from "./pocket/PocketTerrainBuilder";
 import {
@@ -52,6 +52,17 @@ export const POCKET647_SHADOW_FRUSTUM = 1.45;
 export const POCKET647_MINI_SUN_CAST_SHADOW = true;
 export const POCKET647_HORIZON_HAZE_WARM = [0.86, 0.46, 0.22] as const;
 export const POCKET647_HORIZON_HAZE_COOL = [0.32, 0.21, 0.24] as const;
+
+/** Minimum allowed camera Y in portal3d view so OrbitControls can never dip underground or flip the valley. */
+export function computePocketCameraFloorY(x: number, z: number): number {
+  const cx = Math.max(-1.24, Math.min(1.24, x));
+  const cz = Math.max(-1.24, Math.min(1.24, z));
+  const groundY =
+    Math.hypot(x, z) <= 1.24
+      ? islandGroundY(x, z)
+      : Math.max(islandGroundY(cx, cz), pastoralTerrainY(x, z));
+  return groundY + 0.16;
+}
 
 export function shouldRefreshPocketShadowMap(
   isPortal: boolean,
@@ -167,6 +178,10 @@ export class PocketUniverseScene implements ISceneController {
   private ecoBubbles: THREE.Points;
   private ecoWorldPos = new THREE.Vector3();
   private gateWorldPos = new THREE.Vector3();
+  private camPosTmp = new THREE.Vector3();
+  private safeTargetTmp = new THREE.Vector3();
+  private safeDirTmp = new THREE.Vector3();
+  private floorRecoveryCooldown = 0;
   private sunDirVec = POCKET647_SUN_DIRECTION.clone();
   private readonly pastoralFog = new THREE.FogExp2("#34282b", 0.011);
 
@@ -305,8 +320,8 @@ export class PocketUniverseScene implements ISceneController {
     porchLight.position.set(-0.56, islandGroundY(-0.56, -0.04) + 0.19, -0.02);
     this.sanctuaryGroup.add(porchLight);
 
-    // Warm Einstein-ring illumination spilling across the sanctuary gate and meadow
-    const portalLight = new THREE.PointLight("#ffc878", 0.72, 2.35, 2.0);
+    // Subtle cool-champagne Einstein-rim illumination near the sanctuary gate (zero reddish halo glare)
+    const portalLight = new THREE.PointLight("#e8e4d8", 0.42, 2.15, 2.0);
     portalLight.position.set(0.0, 0.36, -0.44);
     this.sanctuaryGroup.add(portalLight);
 
@@ -408,6 +423,24 @@ export class PocketUniverseScene implements ISceneController {
 
     this.updateSheetColors(true);
     this.updateThroatInPlace(0.55);
+  }
+
+  clampCameraPose(
+    camera: THREE.PerspectiveCamera,
+    target: THREE.Vector3,
+    state: ObservatoryState,
+  ): void {
+    if (state.wormholeView !== "portal3d") return;
+    const minTargetY = computePocketCameraFloorY(target.x, target.z) - 0.12;
+    if (target.y < minTargetY) {
+      target.y = minTargetY;
+    }
+    const minCamY = computePocketCameraFloorY(camera.position.x, camera.position.z);
+    if (camera.position.y < minCamY) {
+      camera.position.y = minCamY;
+    }
+    camera.up.set(0, 1, 0);
+    camera.lookAt(target);
   }
 
   getEnvironment(state: ObservatoryState): ActEnvironmentConfig {
@@ -644,18 +677,40 @@ export class PocketUniverseScene implements ISceneController {
       this.pollenPoints.position.y = Math.sin(elapsed * 0.45) * 0.025;
     }
 
-    // Grounded sanctuary in portal3d (ZERO toy turntable wobble!), nested miniature in Flamm diagram
+    // Grounded sanctuary in portal3d (ZERO toy turntable wobble or underground flip!), nested miniature in Flamm diagram
     if (isPortal) {
       this.sanctuaryGroup.position.set(0, 0, 0);
       this.sanctuaryGroup.scale.setScalar(1.0);
-      this.sanctuaryGroup.rotation.y = 0;
+      this.sanctuaryGroup.rotation.set(0, 0, 0);
+      this.pastoralWorldGroup.rotation.set(0, 0, 0);
+      this.floorRecoveryCooldown = Math.max(0, this.floorRecoveryCooldown - dt);
+      ctx.getCameraPosition(this.camPosTmp);
+      const minCamY = computePocketCameraFloorY(this.camPosTmp.x, this.camPosTmp.z);
+      if (
+        this.floorRecoveryCooldown <= 0 &&
+        Number.isFinite(this.camPosTmp.y) &&
+        this.camPosTmp.y < minCamY - 0.02
+      ) {
+        this.safeTargetTmp.set(...this.camera.target);
+        this.safeDirTmp.set(
+          this.camPosTmp.x - this.safeTargetTmp.x,
+          Math.max(minCamY - this.safeTargetTmp.y, 0.35),
+          this.camPosTmp.z - this.safeTargetTmp.z,
+        );
+        this.floorRecoveryCooldown = 0.85;
+        ctx.flyToPoint(
+          this.safeTargetTmp,
+          Math.max(0.65, this.safeDirTmp.length()),
+          this.safeDirTmp,
+        );
+      }
     } else {
       const lowerZ = morrisThorneEmbeddingZ(this.rMax, b0);
       const flammScale = this.flammGroup.scale.y;
       const flammY = this.flammGroup.position.y;
       this.sanctuaryGroup.position.set(0, flammY - (lowerZ + 0.42) * flammScale, 0);
       this.sanctuaryGroup.scale.setScalar(0.38);
-      this.sanctuaryGroup.rotation.y = elapsed * 0.16;
+      this.sanctuaryGroup.rotation.set(0, elapsed * 0.16, 0);
     }
     this.sanctuaryGroup.updateMatrixWorld();
 
@@ -720,6 +775,7 @@ export class PocketUniverseScene implements ISceneController {
   onEnter(ctx: EngineContext): void {
     this.lastShadowX = Number.NaN;
     this.lastViewIsPortal = null;
+    this.floorRecoveryCooldown = 0;
     ctx.renderer.shadowMap.autoUpdate = false;
     ctx.renderer.shadowMap.needsUpdate = true;
     this.structures.ensureSanctuaryGlbLoaded(ctx);

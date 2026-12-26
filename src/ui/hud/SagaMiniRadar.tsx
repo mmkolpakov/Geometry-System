@@ -1,4 +1,4 @@
-import { OBSERVATORY_ACTS } from "../../content/acts";
+import { OBSERVATORY_ACT_META } from "../../content/actMeta";
 import { UI_STRINGS } from "../../content/uiStrings";
 import { buildSmoothSpiralPath, SAGA_SPATIAL_NODES } from "../../content/sagaAtlasData";
 import { useObservatoryStore } from "../../state/observatoryStore";
@@ -16,7 +16,7 @@ export function SagaMiniRadar() {
   const currentNode =
     SAGA_SPATIAL_NODES.find((n) => n.actId === act) ?? SAGA_SPATIAL_NODES[0];
   const currentAct =
-    OBSERVATORY_ACTS.find((a) => a.id === act) ?? OBSERVATORY_ACTS[0];
+    OBSERVATORY_ACT_META.find((a) => a.id === act) ?? OBSERVATORY_ACT_META[0];
   const trajectoryPath = buildSmoothSpiralPath(SAGA_SPATIAL_NODES);
 
   const ui = UI_STRINGS[locale];

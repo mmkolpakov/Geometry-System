@@ -1,5 +1,6 @@
 import type { ObservatoryActSpec } from "./types";
 import { ACT_MANIFEST } from "./acts.manifest";
+import { ACT_META_BY_ID } from "./actMeta";
 import {
   DROPLET_QCD_ACT,
   PHOTOID_TIME_ACT,
@@ -7,32 +8,19 @@ import {
   REDEMPTION_TIME_ACT,
 } from "./sagaActsExtra";
 
+const m = <K extends keyof typeof ACT_META_BY_ID>(id: K) => {
+  const { cosmosMotif: _, ...meta } = ACT_META_BY_ID[id];
+  return meta;
+};
 
 const CORE_ACTS: Record<
   "red-coast" | "three-suns" | "surface-sky" | "dark-forest" | "geometry-cosmos" | "dimensions",
   ObservatoryActSpec
 > = {
   "red-coast": {
-    id: "red-coast",
-    index: "01",
-    book: 1,
-    epistemic: "verified",
-    shortNav: {
-      ru: "Красный берег",
-      en: "Red Coast",
-      "zh-CN": "红岸尺度",
-    },
-    title: {
-      ru: "Солнечная система и скорость света",
-      en: "The Solar System & Speed of Light",
-      "zh-CN": "太阳系与光速的尺度",
-    },
+    ...m("red-coast"),
     storyMotif: {
-      cosmos: {
-        ru: "Движение планет и далёких зондов «Вояджер-1/2» в масштабах Солнечной системы.",
-        en: "Live positions of planets and deep-space probes Voyager 1/2 across the Solar System.",
-        "zh-CN": "太阳系行星与旅行者1/2号深空探测器的真实位置与光速尺度。",
-      },
+      cosmos: ACT_META_BY_ID["red-coast"].cosmosMotif,
       book1: {
         ru: "База «Красный берег» (1971): Е Вэньцзе усиливает сигнал через Солнце — и через 8 лет (1979) приходит предупреждение от Альфы Центавра.",
         en: "Red Coast Base (1971): Ye Wenjie amplifies a message through the Sun — and 8 years later (1979) the warning returns from Alpha Centauri.",
@@ -102,26 +90,9 @@ const CORE_ACTS: Record<
     },
   },
   "three-suns": {
-    id: "three-suns",
-    index: "02",
-    book: 1,
-    epistemic: "frontier-2026",
-    shortNav: {
-      ru: "Три солнца",
-      en: "Three Suns",
-      "zh-CN": "三体混沌",
-    },
-    title: {
-      ru: "Задача трёх тел и рождение хаоса",
-      en: "The Three-Body Problem & Chaos",
-      "zh-CN": "三体问题与混沌的诞生",
-    },
+    ...m("three-suns"),
     storyMotif: {
-      cosmos: {
-        ru: "Движение трёх звёзд под взаимным притяжением: от иерархической Альфы Центавра до хаотического распада.",
-        en: "3D gravitational dynamics: from hierarchical Alpha Centauri to chaotic three-body decay.",
-        "zh-CN": "三维引力动力学：从稳定的半人马座α层级三星到非层级混沌衰变。",
-      },
+      cosmos: ACT_META_BY_ID["three-suns"].cosmosMotif,
       book1: {
         ru: "Цивилизация Трисоляриса раз за разом гибнет, пытаясь вычислить движение трёх солнц, но надёжного календаря не существует.",
         en: "Trisolaris rises and perishes trying to predict the dance of three suns — yet no universal closed-form calendar exists.",
@@ -202,26 +173,9 @@ const CORE_ACTS: Record<
     },
   },
   "surface-sky": {
-    id: "surface-sky",
-    index: "03",
-    book: 1,
-    epistemic: "verified",
-    shortNav: {
-      ru: "Небо планеты",
-      en: "Planet Sky",
-      "zh-CN": "行星天穹",
-    },
-    title: {
-      ru: "Вид с поверхности: Эры Стабильности и Хаоса",
-      en: "Surface Sky: Stable & Chaotic Eras",
-      "zh-CN": "行星表面视角：恒纪元与乱纪元",
-    },
+    ...m("surface-sky"),
     storyMotif: {
-      cosmos: {
-        ru: "Реальная геометрия неба с поверхности пробной планеты в живой 3D-системе + радиационный баланс Стефана–Больцмана.",
-        en: "Live sky geometry from the test planet's horizon coupled to Stefan–Boltzmann radiative equilibrium.",
-        "zh-CN": "基于实时三维轨道的行星地平线天穹，结合斯特藩-玻尔兹曼辐射平衡温度。",
-      },
+      cosmos: ACT_META_BY_ID["surface-sky"].cosmosMotif,
       book1: {
         ru: "«Три летящие звезды!» — наблюдатель на поверхности Трисоляриса видит, как звёзды сжимаются в точки и наступает великий холод, либо заполняют полнеба жаром.",
         en: "'Three Flying Stars!' — an observer on Trisolaris watches the suns shrink into distant points of deep freeze or swell into a scorching sky.",
@@ -290,26 +244,9 @@ const CORE_ACTS: Record<
     },
   },
   "dark-forest": {
-    id: "dark-forest",
-    index: "05",
-    book: 2,
-    epistemic: "frontier-2026",
-    shortNav: {
-      ru: "Тёмный лес",
-      en: "Dark Forest",
-      "zh-CN": "黑暗森林",
-    },
-    title: {
-      ru: "Окрестности Солнца: звёзды Gaia и Тёмный лес",
-      en: "The Solar Neighborhood: Gaia Stars & Dark Forest",
-      "zh-CN": "太阳邻域：盖亚真实星图与黑暗森林",
-    },
+    ...m("dark-forest"),
     storyMotif: {
-      cosmos: {
-        ru: "18 657 реальных 3D-звёзд из каталога Gaia + 207 подтверждённых экзопланет в радиусе 50 св. лет (NASA Exoplanet Archive).",
-        en: "18,657 real 3D stars from Gaia + 207 confirmed exoplanets within 50 ly (NASA Exoplanet Archive).",
-        "zh-CN": "来自盖亚星表的 18,657 颗真实三维恒星 + 50光年内 207 颗已确认系外行星（NASA 系外行星档案馆）。",
-      },
+      cosmos: ACT_META_BY_ID["dark-forest"].cosmosMotif,
       book1: {
         ru: "4,34 светового года до Альфы Центавра AB — и предупреждение «Не отвечайте!», летящее сквозь реальный звёздный лес вокруг Солнца.",
         en: "4.34 light-years to Alpha Centauri AB — and the 'Do not answer!' warning crossing the real stellar neighborhood around our Sun.",
@@ -388,26 +325,9 @@ const CORE_ACTS: Record<
     },
   },
   "geometry-cosmos": {
-    id: "geometry-cosmos",
-    index: "07",
-    book: 3,
-    epistemic: "frontier-2026",
-    shortNav: {
-      ru: "Кривизна и варп",
-      en: "Curvature & Warp",
-      "zh-CN": "曲率与曲速",
-    },
-    title: {
-      ru: "Кривизна пространства, варп-метрика (2024), волны и космология 2026",
-      en: "Curvature, Physical Warp (2024), GW & 2026 Cosmology",
-      "zh-CN": "空间曲率、物理曲速（2024）、引力波与2026宇宙学",
-    },
+    ...m("geometry-cosmos"),
     storyMotif: {
-      cosmos: {
-        ru: "От теоремы Гаусса–Бонне в 3D до квадрупольных волн LVK/LISA и загадки тёмной энергии DESI + Euclid (2026).",
-        en: "From 3D Gauss–Bonnet geometry to LVK/LISA quadrupole waves and DESI + Euclid (2026) evolving dark energy.",
-        "zh-CN": "从三维高斯-博内几何到 LVK/LISA 四极引力波，再到 DESI + Euclid（2026）演化暗能量之谜。",
-      },
+      cosmos: ACT_META_BY_ID["geometry-cosmos"].cosmosMotif,
       book1: {
         ru: "Геометрия пространства определяет саму «прямую» линию — и ключ к тому, как устроена Вселенная в большом масштабе.",
         en: "The geometry of space defines what a 'straight line' even means — and holds the key to the Universe's large-scale fate.",
@@ -487,26 +407,9 @@ const CORE_ACTS: Record<
     },
   },
   dimensions: {
-    id: "dimensions",
-    index: "08",
-    book: 3,
-    epistemic: "fiction-bridge",
-    shortNav: {
-      ru: "4D и 2D-фольга",
-      en: "4D & 2D Foil",
-      "zh-CN": "四维与二向箔",
-    },
-    title: {
-      ru: "Высшие измерения, 4D-срез и проекция в 2D",
-      en: "Higher Dimensions, 4D Slicing & 2D Projection",
-      "zh-CN": "高维切片、四维空间与二维投影",
-    },
+    ...m("dimensions"),
     storyMotif: {
-      cosmos: {
-        ru: "Точная геометрия ℝ⁴ → ℝ³ (тессеракт и сечение 4-сферы) + математическая проекция π: ℝ³ → ℝ² и реальные аналоги в КТП.",
-        en: "Exact ℝ⁴ → ℝ³ geometry (tesseract & 4-sphere slicing) + projection π: ℝ³ → ℝ² contrasted with real QFT parallels.",
-        "zh-CN": "精确的 ℝ⁴ → ℝ³ 几何（超立方体与四维球切片）+ 数学投影 π: ℝ³ → ℝ² 及真实量子场论对照。",
-      },
+      cosmos: ACT_META_BY_ID.dimensions.cosmosMotif,
       book1: {
         ru: "Как отличить изменение размерности от обычной плоской проекции — и почему двумерное существо не видит «верх»?",
         en: "How does true dimensionality differ from a flat projection — and why can't a 2D being see 'up'?",

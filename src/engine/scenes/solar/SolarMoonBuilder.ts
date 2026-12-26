@@ -1,7 +1,7 @@
 import * as THREE from "three";
 import { ASTRO } from "../../../domain/constants";
 import { MAJOR_MOONS, PLANET_VISUALS, type MoonVisualSpec } from "./solarConfig";
-import { MOON_SURFACE_FRAGMENT, MOON_SURFACE_VERTEX } from "../../shaders/planet";
+import { MOON_SURFACE_FRAGMENT, MOON_SURFACE_VERTEX } from "../../shaders/planetSurface";
 import { earthMoonPositionAu, galileanMoonsAu, majorMoonUnitDirectionEcl } from "../../../domain/systems";
 import { createAtmosphereRimMaterial } from "../../shaders/factories";
 

@@ -72,3 +72,9 @@ Replaced `vangelis-cosmos.ogg` with an auditioned local `ACE-Music-V1-Flash` 198
 | --- | ---: | ---: | ---: | ---: | ---: |
 | `vangelis-cosmos.ogg` | 7.031 → **7.587 (+0.556)** | **7.948** | 7.376 → **8.160 (+0.784)** | **6.017** | 805.0 KB (−163.6 KB) |
 | **Mean (all 9 tracks)** | 7.215 → **7.332 (+0.117)** | **7.743** | 7.540 → **7.628 (+0.088)** | **4.902** | **7.01 MB (−330 KB)** |
+
+## v36.81.0 — Ear-Auditioned `arrival-eternity.ogg` & Authentic Russian Kino `kino-pulse.ogg` v2 (7/9 Studio ACE-Music)
+
+- **`arrival-eternity.ogg`:** Ear-auditioned local `ACE-Music-V1-Flash` electroacoustic score (deep bowed solo cello in the timbre of Hildur Guðnadóttir / Jóhann Jóhannsson *Arrival*, crystalline polyrhythmic kalimba, attackless tape swells; `CE 6.592 → 7.322 (+0.730)`, `PQ 6.821 → 7.920 (+1.099)`, `LRA 9.7 LU`, `Dyn 15.47 dB`, `Peak -1.1 dBFS`, `691.8 KB`, `−205 KB`, `P11–P14 = 4/4 PASS`).
+- **`kino-pulse.ogg` v2 (`seed=88`):** Redesigned around Viktor Tsoi & Yuri Kasparyan's actual Russian minor post-punk melodic DNA (`Am–C–Dm–E`, dry 1988 Leningrad beat, picked root-fifth bass, and singing high-fret single-string chorused clean electric guitar lead — zero Western synthwave arpeggios). Ear-auditioned and scored highest in the entire catalog (**`CE 7.848`**, **`CU 8.260`**, **`PQ 8.354`**, **`PC 6.318`**, `LUFS -14.90`, `LRA 6.90 LU`, `Peak -1.70 dBFS`, `P11–P14 = 4/4 PASS`, `810.6 KB`).
+- **9-track Catalog Mean:** **`CE 7.424`** (`+0.970` vs `v36.76.0` baseline!), **`PQ 7.759`** (`+0.891`), total audio **`6.88 MB`** (`dist = 19.87 MB <= 22.00 MB`).

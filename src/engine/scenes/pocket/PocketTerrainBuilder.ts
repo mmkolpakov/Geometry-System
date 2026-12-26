@@ -35,7 +35,7 @@ export function islandGroundY(x: number, z: number): number {
   return h;
 }
 
-function pastoralTerrainY(x: number, z: number): number {
+export function pastoralTerrainY(x: number, z: number): number {
   const r = Math.hypot(x, z);
   const blend = Math.min(1, Math.max(0, (r - 1.18) / (3.8 - 1.18)));
   const smoothBlend = blend * blend * (3 - 2 * blend);
@@ -358,10 +358,13 @@ export function buildPocketTerrain(
       uAtmoMsLut: { value: ctx.assets.atmoLuts.multiScatterTex },
     },
     transparent: true,
+    depthTest: true,
     depthWrite: false,
     side: THREE.DoubleSide,
   });
   const brookMesh = new THREE.Mesh(brookGeo, brookMat);
+  brookMesh.name = "pocket-brook-water";
+  brookMesh.renderOrder = 1;
   sanctuaryGroup.add(brookMesh);
 
   // Sun-aligned crepuscular golden-hour shafts filtering past the oak canopy (gated off in eco & SwiftShader CI)

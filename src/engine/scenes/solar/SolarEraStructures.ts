@@ -137,6 +137,7 @@ export class SolarEraStructures {
   private crisisEarthElevators: ReturnType<typeof buildSpaceElevators> | null = null;
   private crisisGWArray: THREE.Group | null = null;
   crisisDoomsdayFleet: THREE.Group | null = null;
+  private crisisDropletHolder: THREE.Group | null = null;
   private crisisDropletMat: THREE.ShaderMaterial | null = null;
   private crisisDropletJupiterTex: THREE.Texture | null = null;
   private readonly crisisSpaceGroup = new THREE.Group();
@@ -208,7 +209,7 @@ export class SolarEraStructures {
     this.earthElevatorTiltPivot.add(this.crisisEarthElevators.group);
     for (const arm of this.crisisEarthElevators.arms) {
       void assets
-        .loadNormalizedGLB("./models/space_elevator_terminal.glb", 0.026)
+        .loadNormalizedGLB("./models/space_elevator_terminal.glb", 0.018)
         .then((term) => {
           if (!term || !hasRenderableMesh(term)) return;
           term.traverse((part) => {
@@ -259,14 +260,14 @@ export class SolarEraStructures {
       "gw-earth",
       [0, 0, 0],
     );
-    this.crisisGWArray.scale.setScalar(0.044);
-    // High-inclination polar standoff (r = 0.162): strictly outside equatorial elevators & strictly inside Moon orbit (0.21)
-    this.crisisGWArray.position.set(0.088, 0.115, -0.072);
+    this.crisisGWArray.scale.setScalar(0.024);
+    // High-inclination polar standoff (r = 0.1606): strictly outside equatorial elevators & strictly inside Moon inner edge (0.1915)
+    this.crisisGWArray.position.set(0.048, 0.148, -0.040);
     this.crisisGWArray.visible = false;
     this.earthInertialGroup.add(this.crisisGWArray);
     this.targets.set("gw-earth", {
       object: this.crisisGWArray,
-      flyDist: (physical) => (physical ? 0.022 : 0.28),
+      flyDist: (physical) => (physical ? 0.022 : 0.22),
       bias: "default",
     });
 
@@ -386,7 +387,7 @@ export class SolarEraStructures {
       const row = Math.floor(i / 9);
       const sx = (col - 4) * 0.145;
       const sy = (row - 1.5) * 0.095;
-      const sz = -0.22 - (col % 3) * 0.045;
+      const sz = -0.26 - (col % 3) * 0.05;
       dummy.position.set(sx, sy, sz);
       dummy.rotation.set(0, -Math.PI / 2, 0);
       const sc = 0.78 + ((i * 13) % 5) * 0.04;
@@ -398,7 +399,7 @@ export class SolarEraStructures {
       fleetInst.setColorAt(i, alloyColor);
       drivePos[3 * i] = sx;
       drivePos[3 * i + 1] = sy;
-      drivePos[3 * i + 2] = sz - 0.085 * sc;
+      drivePos[3 * i + 2] = sz - 0.068 * sc;
     }
     fleetInst.instanceMatrix.needsUpdate = true;
     if (fleetInst.instanceColor) fleetInst.instanceColor.needsUpdate = true;
@@ -418,16 +419,26 @@ export class SolarEraStructures {
     );
     drivesPts.visible = false;
 
-    void assets.loadNormalizedGLB("./models/natural_selection_cruiser.glb", 0.34).then((ship) => {
+    const naturalSelectionMount = new THREE.Group();
+    naturalSelectionMount.name = "hero-natural-selection";
+    naturalSelectionMount.position.set(-0.26, 0.05, 0.08);
+    naturalSelectionMount.rotation.y = -Math.PI / 2;
+    naturalSelectionMount.userData.extent = 0.28;
+    const dreadnoughtMount = new THREE.Group();
+    dreadnoughtMount.name = "hero-dreadnought";
+    dreadnoughtMount.position.set(0.26, -0.04, 0.04);
+    dreadnoughtMount.rotation.y = -Math.PI / 2;
+    dreadnoughtMount.userData.extent = 0.26;
+    dfGroup.add(naturalSelectionMount, dreadnoughtMount);
+
+    void assets.loadNormalizedGLB("./models/natural_selection_cruiser.glb", 0.28).then((ship) => {
       if (!ship) return;
       const hero = ship.clone();
       clampHeroMaterial(hero);
-      hero.position.set(-0.14, 0.04, 0.08);
-      hero.rotation.y = -Math.PI / 2;
       tagObjectTree(hero, "doomsday-fleet");
-      dfGroup.add(hero);
+      naturalSelectionMount.add(hero);
     });
-    void assets.loadNormalizedGLB("./models/dreadnought_hero.glb", 0.32).then((ship) => {
+    void assets.loadNormalizedGLB("./models/dreadnought_hero.glb", 0.26).then((ship) => {
       if (!ship) return;
       const lodMeshes: THREE.Mesh[] = [];
       ship.traverse((child) => {
@@ -465,10 +476,8 @@ export class SolarEraStructures {
       }
       const hero = ship.clone();
       clampHeroMaterial(hero);
-      hero.position.set(0.15, -0.03, 0.04);
-      hero.rotation.y = -Math.PI / 2;
       tagObjectTree(hero, "doomsday-fleet");
-      dfGroup.add(hero);
+      dreadnoughtMount.add(hero);
     });
 
     this.crisisDropletJupiterTex = assets.loadImageTexture("./textures/jupiter.webp");
@@ -494,7 +503,9 @@ export class SolarEraStructures {
     });
     this.crisisDropletMat = dropletMat;
     const dropletHolder = new THREE.Group();
+    dropletHolder.name = "crisis-droplet-holder";
     dropletHolder.position.set(0, 0.02, 0.44);
+    this.crisisDropletHolder = dropletHolder;
     const aftGlint = new THREE.Sprite(new THREE.SpriteMaterial({
       map: assets.coronaTex,
       color: "#d9f3ff",
@@ -503,12 +514,12 @@ export class SolarEraStructures {
       blending: THREE.AdditiveBlending,
       depthWrite: false,
     }));
-    aftGlint.scale.setScalar(0.042);
-    aftGlint.position.set(0, 0, -0.055);
+    aftGlint.scale.setScalar(0.017);
+    aftGlint.position.set(0, 0, -0.024);
     aftGlint.visible = false;
     dropletHolder.add(aftGlint);
 
-    void assets.loadNormalizedGLB("./models/droplet_strongforce.glb", 0.12).then((dropGlb) => {
+    void assets.loadNormalizedGLB("./models/droplet_strongforce.glb", 0.048).then((dropGlb) => {
       if (!dropGlb) return;
       const heroDrop = dropGlb.clone();
       heroDrop.traverse((obj) => {
@@ -793,6 +804,10 @@ export class SolarEraStructures {
     if (isCrisis) this.ensureCrisisBuilt();
     else if (isBunker) this.ensureBunkerBuilt();
 
+    if (state.solarPlaying) {
+      this.playElapsed += dt;
+    }
+
     if (this.crisisEarthElevators) {
       this.crisisEarthElevators.group.visible = hasElevators;
       if (hasElevators) {
@@ -804,9 +819,6 @@ export class SolarEraStructures {
         if (state.solarPlaying) {
           this.climberPhase =
             (this.climberPhase + dt * Math.min(2.4, Math.max(0.12, state.solarSpeed * 0.08)) * 0.22) % 1;
-        }
-        if (state.solarPlaying) {
-          this.playElapsed += dt;
         }
         this.crisisEarthElevators.animate(this.climberPhase, this.playElapsed);
       }
@@ -888,13 +900,27 @@ export class SolarEraStructures {
           this.crisisDoomsdayFleet.scale.setScalar(physical ? 0.042 : 0.28);
           this.crisisDoomsdayFleet.lookAt(0, 0, 0);
 
+          if (this.crisisDropletHolder) {
+            const t = this.playElapsed;
+            const sweepX = Math.sin(t * 0.55) * 0.12;
+            const sweepY = 0.02 + Math.sin(t * 0.85) * 0.018;
+            const sweepZ = 0.44 - (0.5 - 0.5 * Math.cos(t * 0.38)) * 0.09;
+            this.crisisDropletHolder.position.set(sweepX, sweepY, sweepZ);
+            const vx = Math.cos(t * 0.55) * 0.12 * 0.55;
+            const vz = -0.5 * Math.sin(t * 0.38) * 0.38 * 0.09;
+            this.crisisDropletHolder.rotation.y = Math.atan2(vx, 0.35 - vz) * 0.28;
+          }
+
           if (this.crisisDropletMat) {
             const u = this.crisisDropletMat.uniforms;
             u.uHasPlanetMap.value = this.crisisDropletJupiterTex?.image ? 1 : 0;
             u.uHasMilkyWayMap.value = this.ctx.assets.milkyWayTex.image ? 1 : 0;
-            (u.uPlanetPos.value as THREE.Vector3).copy(jupRoot.position);
+            this.crisisDoomsdayFleet.updateWorldMatrix(true, false);
+            jupRoot.updateWorldMatrix(true, false);
+            jupRoot.getWorldPosition(u.uPlanetPos.value as THREE.Vector3);
             u.uPlanetRadius.value = Math.max(0.05, jupSurf.scale.x);
-            (u.uSunDir.value as THREE.Vector3).copy(this.crisisDoomsdayFleet.position).negate();
+            this.crisisDoomsdayFleet.getWorldPosition(this.tmpPos);
+            (u.uSunDir.value as THREE.Vector3).copy(this.tmpPos).negate();
             if (u.uSunDir.value.lengthSq() > 1e-6) {
               u.uSunDir.value.normalize();
             } else {

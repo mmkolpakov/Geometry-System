@@ -35,6 +35,8 @@ import {
 } from "./dimensions/Dimensions4DBuilder";
 import {
   DimensionsFoilBuilder,
+  FLATTEN_PLANET_SPREAD_MAX,
+  FLATTEN_SUN_RADIUS,
   FLATTEN_SUN_SPREAD_MAX,
   FOIL_ORIGIN_X,
   computeFoilWaveRadius,
@@ -130,6 +132,30 @@ export class DimensionsScene implements ISceneController {
     );
 
     this.group.add(this.slice4DGroup, this.flatten2DGroup);
+    this.syncVisibility(useObservatoryStore.getState());
+  }
+
+  private syncVisibility(state: ObservatoryState): void {
+    const isSlice4D = state.dimMode === "slice4d";
+    const isPolytope =
+      isSlice4D &&
+      (state.dimObject === "tesseract" ||
+        state.dimObject === "cell16" ||
+        state.dimObject === "cell24");
+    const isVault = isSlice4D && state.dimObject === "vault4d";
+    const sliceR = isVault ? hypersphereSliceRadius(1.05, state.sliceW) : 0;
+
+    this.slice4DGroup.visible = isSlice4D;
+    this.flatten2DGroup.visible = state.dimMode === "flatten2d";
+    this.polytopeStruts.visible = isPolytope;
+    this.polytopeBeads.visible = isPolytope;
+    this.sliceSolidMesh.visible = isPolytope;
+    this.sliceEdgeLines.visible = isPolytope;
+    this.sliceRefRing.visible = isSlice4D && (isPolytope || state.dimObject === "hopf");
+    this.hopfGroup.visible = isSlice4D && state.dimObject === "hopf";
+    this.vaultGroup.visible = isVault;
+    this.droplet4DHull.visible = isVault && sliceR > 0.12;
+    this.vaultCore.visible = isVault && sliceR > 0.12;
   }
 
   getEnvironment(): ActEnvironmentConfig {
@@ -137,8 +163,7 @@ export class DimensionsScene implements ISceneController {
   }
 
   onEnter(_ctx: EngineContext, state: ObservatoryState): void {
-    this.slice4DGroup.visible = state.dimMode === "slice4d";
-    this.flatten2DGroup.visible = state.dimMode === "flatten2d";
+    this.syncVisibility(state);
     this.autoRotPhase = 0;
     this.localFlatten = state.flattenProgress;
     this.lastStoreFlatten = state.flattenProgress;
@@ -153,8 +178,7 @@ export class DimensionsScene implements ISceneController {
     labelsOut: ScreenLabel[],
   ): void {
     const ui = UI_STRINGS[state.locale];
-    this.slice4DGroup.visible = state.dimMode === "slice4d";
-    this.flatten2DGroup.visible = state.dimMode === "flatten2d";
+    this.syncVisibility(state);
 
     this.syncFlattenProgress(dt, state);
     syncDimensionsConsequence(this.localFlatten, state.dimMode, state.testMode);
@@ -395,7 +419,11 @@ export class DimensionsScene implements ISceneController {
       }
       p.orbit.scale.set(1, Math.max(0.0005, 1 - collapse), 1);
     }
-    const beltCollapse = THREE.MathUtils.smoothstep(waveWorldR - 2.8, -0.35, 0.45);
+    const beltCollapse = THREE.MathUtils.smoothstep(
+      waveWorldR - (FOIL_ORIGIN_X - 2.6),
+      -0.35,
+      0.45,
+    );
     this.beltPts.rotation.y += orbitDt * 0.055 * (1 - beltCollapse);
     this.beltPts.scale.y = Math.max(0.0005, 1 - beltCollapse);
 
@@ -464,14 +492,23 @@ export class DimensionsScene implements ISceneController {
     const modeValid = state.dimMode === "slice4d" || state.dimMode === "flatten2d";
     const exclusiveMode = this.slice4DGroup.visible !== this.flatten2DGroup.visible;
     const flattenPlanetCount = this.flattenPlanets.length;
-    let minOrbitGap = Number.POSITIVE_INFINITY;
+    const sunEffR = FLATTEN_SUN_RADIUS * Math.max(1, Math.abs(this.flatSunMesh.scale.x));
+    const effectiveRadius = (p: FlattenPlanetEntry): number => {
+      const c = Number(p.mat.uniforms.uCollapse.value ?? 0);
+      const bodySpread = 1 + c * (FLATTEN_PLANET_SPREAD_MAX - 1);
+      const atmoR = p.atmoRadiusMult * bodySpread;
+      const ringR = p.ringOuterMult;
+      const haloR = p.museumHalo ? 1.72 * bodySpread : 0;
+      return Math.abs(p.mesh.scale.x) * Math.max(bodySpread, atmoR, ringR, haloR);
+    };
+    let minOrbitGap =
+      flattenPlanetCount > 0
+        ? this.flattenPlanets[0].radius - sunEffR - effectiveRadius(this.flattenPlanets[0])
+        : Number.POSITIVE_INFINITY;
     for (let i = 1; i < this.flattenPlanets.length; i++) {
       const prev = this.flattenPlanets[i - 1];
       const cur = this.flattenPlanets[i];
-      const gap =
-        cur.radius -
-        prev.radius -
-        (Math.abs(cur.mesh.scale.x) + Math.abs(prev.mesh.scale.x));
+      const gap = cur.radius - prev.radius - (effectiveRadius(cur) + effectiveRadius(prev));
       if (gap < minOrbitGap) minOrbitGap = gap;
     }
     const safeGap = Number.isFinite(minOrbitGap) ? Number(minOrbitGap.toFixed(4)) : 0;

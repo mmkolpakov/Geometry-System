@@ -9,6 +9,16 @@ interface CitationRef {
   year: string;
 }
 
+export interface ObservatoryActMeta {
+  id: ActId;
+  index: string;
+  book: 1 | 2 | 3 | 4;
+  epistemic: "verified" | "frontier-2026" | "fiction-bridge" | "book4-bridge";
+  shortNav: LText;
+  title: LText;
+  cosmosMotif: LText;
+}
+
 export interface ObservatoryActSpec {
   id: ActId;
   index: string;

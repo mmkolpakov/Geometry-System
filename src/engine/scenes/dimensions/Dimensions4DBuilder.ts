@@ -363,6 +363,17 @@ export class Dimensions4DBuilder {
       });
 
     host.slice4DGroup.add(host.vaultGroup);
+
+    // Start all 4D sub-assemblies hidden until DimensionsScene syncs exact visibility for the active mode/object.
+    host.polytopeStruts.visible = false;
+    host.polytopeBeads.visible = false;
+    host.sliceSolidMesh.visible = false;
+    host.sliceEdgeLines.visible = false;
+    host.sliceRefRing.visible = false;
+    host.hopfGroup.visible = false;
+    host.vaultGroup.visible = false;
+    host.droplet4DHull.visible = false;
+    host.vaultCore.visible = false;
   }
 
   updatePolytopeSlice(state: ObservatoryState, angles: RotationAngles4D): void {

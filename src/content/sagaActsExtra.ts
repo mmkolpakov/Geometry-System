@@ -1,26 +1,15 @@
 import type { ObservatoryActSpec } from "./types";
+import { ACT_META_BY_ID } from "./actMeta";
+
+const m = <K extends keyof typeof ACT_META_BY_ID>(id: K) => {
+  const { cosmosMotif: _, ...meta } = ACT_META_BY_ID[id];
+  return meta;
+};
 
 export const DROPLET_QCD_ACT: ObservatoryActSpec = {
-  id: "droplet-qcd",
-  index: "04",
-  book: 2,
-  epistemic: "frontier-2026",
-  shortNav: {
-    ru: "Капля и КХД",
-    en: "Droplet & QCD",
-    "zh-CN": "水滴与强核力",
-  },
-  title: {
-    ru: "Сильное взаимодействие: Капля и ядерная паста",
-    en: "Strong Force: The Droplet & Nuclear Pasta",
-    "zh-CN": "强相互作用：水滴与中子星核面食",
-  },
+  ...m("droplet-qcd"),
   storyMotif: {
-    cosmos: {
-      ru: "Реальная макроскопическая материя сильного взаимодействия в коре нейтронных звёзд (10¹¹–10¹⁴ г/см³).",
-      en: "Real macroscopic strong-interaction matter inside neutron star crusts (10¹¹–10¹⁴ g/cm³).",
-      "zh-CN": "中子星内壳中真实存在的强相互作用宏观物质（10¹¹–10¹⁴ g/cm³）。",
-    },
+    cosmos: ACT_META_BY_ID["droplet-qcd"].cosmosMotif,
     book1: {
       ru: "Почему атомное ядро в миллионы раз прочнее химических связей — и можно ли сделать из него броню?",
       en: "Why are atomic nuclei millions of times tougher than chemical bonds — and could you build armor from them?",
@@ -96,26 +85,9 @@ export const DROPLET_QCD_ACT: ObservatoryActSpec = {
 };
 
 export const PHOTOID_TIME_ACT: ObservatoryActSpec = {
-  id: "photoid-time",
-  index: "06",
-  book: 3,
-  epistemic: "verified",
-  shortNav: {
-    ru: "Фотоид и время",
-    en: "Photoid & Time",
-    "zh-CN": "光粒与时间膨胀",
-  },
-  title: {
-    ru: "Релятивистский удар (Фотоид) и замедление времени",
-    en: "Relativistic Photoid Strike & Time Dilation",
-    "zh-CN": "相对论光粒打击与时间膨胀",
-  },
+  ...m("photoid-time"),
   storyMotif: {
-    cosmos: {
-      ru: "Точная кинематика СТО/ОТО: лоренц-фактор γ, разрушение звезды при Eₖ ≥ U☉ и замедление часов на миллионы лет.",
-      en: "Exact SR/GR kinematics: Lorentz factor γ, stellar unbinding Eₖ ≥ U☉, and multi-million-year relativistic clock dilation.",
-      "zh-CN": "精确狭义/广义相对论动力学：洛伦兹因子 γ、瓦解恒星的动能阈值 Eₖ ≥ U☉ 与跨越千万年的时间膨胀。",
-    },
+    cosmos: ACT_META_BY_ID["photoid-time"].cosmosMotif,
     book1: {
       ru: "Как крошечная частица, разогнанная почти до скорости света, несёт энергию целого астероида — и почему время на летящем корабле течёт медленнее.",
       en: "How a tiny object accelerated near light speed carries colossal energy — and why time slows dramatically aboard fast starships.",
@@ -186,26 +158,9 @@ export const PHOTOID_TIME_ACT: ObservatoryActSpec = {
 };
 
 export const POCKET_UNIVERSE_ACT: ObservatoryActSpec = {
-  id: "pocket-universe",
-  index: "09",
-  book: 3,
-  epistemic: "fiction-bridge",
-  shortNav: {
-    ru: "Мини-вселенная 647",
-    en: "Pocket 647",
-    "zh-CN": "647号小宇宙",
-  },
-  title: {
-    ru: "Мини-вселенные, кротовые норы и баланс массы космоса",
-    en: "Pocket Universes, Wormholes & Cosmic Mass Ledger",
-    "zh-CN": "小宇宙、虫洞与宇宙质量账本",
-  },
+  ...m("pocket-universe"),
   storyMotif: {
-    cosmos: {
-      ru: "Геометрия горловины Морриса–Торна и критическая плотность Вселенной ρc: сколько вещества решает судьбу расширения.",
-      en: "Morris–Thorne wormhole throat geometry & critical cosmic density ρc: how total mass decides expansion vs recollapse.",
-      "zh-CN": "莫里斯-索恩虫洞喉部几何与宇宙临界密度 ρc：总质量如何决定宇宙膨胀或坍缩。",
-    },
+    cosmos: ACT_META_BY_ID["pocket-universe"].cosmosMotif,
     book1: {
       ru: "Может ли Вселенная сжаться обратно, если в ней окажется слишком мало вещества?",
       en: "Could a Universe fail to recollapse if too little matter remains inside it?",
@@ -276,26 +231,9 @@ export const POCKET_UNIVERSE_ACT: ObservatoryActSpec = {
 };
 
 export const REDEMPTION_TIME_ACT: ObservatoryActSpec = {
-  id: "redemption-time",
-  index: "10",
-  book: 4,
-  epistemic: "book4-bridge",
-  shortNav: {
-    ru: "Возрождение времени",
-    en: "Redemption of Time",
-    "zh-CN": "观想之宙",
-  },
-  title: {
-    ru: "10D Калаби–Яу, стрела времени и циклическая космология (CCC)",
-    en: "10D Calabi–Yau, Arrow of Time & Cyclic Cosmology (CCC)",
-    "zh-CN": "十维卡拉比-丘、时间之箭与共形循环宇宙（CCC）",
-  },
+  ...m("redemption-time"),
   storyMotif: {
-    cosmos: {
-      ru: "Компактификация 10D → 4D (квинтика Калаби–Яу) и конформная циклическая космология Meissner & Penrose (2025).",
-      en: "10D → 4D string compactification (Calabi–Yau quintic) & Meissner–Penrose (2025) Conformal Cyclic Cosmology.",
-      "zh-CN": "十维至四维紧致化（卡拉比-丘五次流形）与 Meissner–Penrose（2025）共形循环宇宙学。",
-    },
+    cosmos: ACT_META_BY_ID["redemption-time"].cosmosMotif,
     book1: {
       ru: "Почему время течёт только вперёд и может ли остывшая Вселенная породить новый Большой взрыв?",
       en: "Why does time flow only forward — and could a cold far-future Universe ever spark a new Big Bang?",

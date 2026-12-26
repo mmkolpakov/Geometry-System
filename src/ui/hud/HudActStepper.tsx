@@ -1,7 +1,7 @@
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { useEffect, useRef } from "react";
 import { useShallow } from "zustand/react/shallow";
-import { OBSERVATORY_ACTS } from "../../content/acts";
+import { OBSERVATORY_ACT_META } from "../../content/actMeta";
 import { UI_STRINGS } from "../../content/uiStrings";
 import { getStarSystemPreset } from "../../data/starSystems";
 import { ACT_ORDER, useObservatoryStore } from "../../state/observatoryStore";
@@ -59,11 +59,11 @@ export function HudActStepper() {
           aria-label={ui.sagaMapTitle}
           className="obs-bar obs-scroll flex min-w-0 flex-1 items-center justify-center gap-0.5 overflow-x-auto overscroll-contain rounded-xl p-1 px-3 scroll-px-3 touch-pan-x sm:justify-start sm:gap-1 sm:px-4 sm:[mask-image:linear-gradient(to_right,transparent,black_16px,black_calc(100%_-_16px),transparent)]"
         >
-          {OBSERVATORY_ACTS.map((item, itemIdx) => {
+          {OBSERVATORY_ACT_META.map((item, itemIdx) => {
             const active = item.id === act;
             const mobileStart = Math.min(
               Math.max(currentIdx - 2, 0),
-              Math.max(OBSERVATORY_ACTS.length - 5, 0),
+              Math.max(OBSERVATORY_ACT_META.length - 5, 0),
             );
             const hiddenOnMobile =
               itemIdx < mobileStart || itemIdx >= mobileStart + 5;

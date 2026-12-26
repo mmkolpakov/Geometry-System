@@ -4,19 +4,154 @@ import { computeChimneyRimAnchor } from "../../../data/layoutHash";
 import { createPocketShaderMaterial, islandGroundY, POCKET647_LAYOUT } from "./PocketTerrainBuilder";
 
 const POCKET647_CHIMNEY_ANCHOR = computeChimneyRimAnchor(POCKET647_LAYOUT);
+const BRIDGE_STEP_X = 0.056;
+const BRIDGE_HALF_SPAN = 4.2 * BRIDGE_STEP_X;
+const BRIDGE_ARCH_RISE = 0.064;
+const BRIDGE_DECK_BASE_Y = 0.018;
+const BRIDGE_PLANK_THICKNESS = 0.016;
+
+function bridgeArchRise(dx: number): number {
+  const u = dx / BRIDGE_HALF_SPAN;
+  return BRIDGE_ARCH_RISE * (1 - u * u);
+}
+
+function buildCurvedArchBeamGeometry(
+  halfSpanX: number,
+  depthZ: number,
+  topOffsetY: number,
+  crownThickness: number,
+  haunchExtraThickness: number,
+  segments = 24,
+): THREE.BufferGeometry {
+  const shape = new THREE.Shape();
+  for (let i = 0; i <= segments; i++) {
+    const t = i / segments;
+    const dx = -halfSpanX + 2 * halfSpanX * t;
+    const yTop = topOffsetY + bridgeArchRise(dx);
+    if (i === 0) shape.moveTo(dx, yTop);
+    else shape.lineTo(dx, yTop);
+  }
+  for (let i = segments; i >= 0; i--) {
+    const t = i / segments;
+    const dx = -halfSpanX + 2 * halfSpanX * t;
+    const u = dx / BRIDGE_HALF_SPAN;
+    const thick = crownThickness + haunchExtraThickness * Math.min(1.2, u * u);
+    const yBot = topOffsetY + bridgeArchRise(dx) - thick;
+    shape.lineTo(dx, yBot);
+  }
+  shape.closePath();
+  const geo = new THREE.ExtrudeGeometry(shape, {
+    depth: depthZ,
+    bevelEnabled: false,
+    curveSegments: 1,
+  });
+  geo.translate(0, 0, -depthZ * 0.5);
+  geo.computeVertexNormals();
+  return geo;
+}
 
 export class PocketStructuresBuilder {
   readonly sanctuaryFallback = new THREE.Group();
+  readonly bridgeSupports = new THREE.Group();
   private sanctuaryGlbLoading = false;
   sanctuaryGlbLoaded = false;
 
   constructor(private readonly sanctuaryGroup: THREE.Group, private readonly isDisposed: () => boolean) {}
 
   build(ctx: EngineContext): void {
-    this.sanctuaryGroup.add(this.sanctuaryFallback);
+    this.bridgeSupports.name = "pocket-bridge-supports";
+    this.buildGroundedBridgeSupports();
+    this.sanctuaryGroup.add(this.bridgeSupports, this.sanctuaryFallback);
     this.buildSanctuaryFallback();
     this.ensureSanctuaryGlbLoaded(ctx);
+  }
 
+  /**
+   * Persistent stone bank abutments and continuous curved timber arch stringers aligned to
+   * POCKET647_LAYOUT.bridge so zero bridge planks ever float in mid-air (both with GLB and fallback).
+   */
+  private buildGroundedBridgeSupports(): void {
+    const supports = this.bridgeSupports;
+    supports.clear();
+
+    const bridgeX = POCKET647_LAYOUT.bridge.x;
+    const bridgeZ = -POCKET647_LAYOUT.bridge.y;
+
+    const stoneMat = new THREE.MeshStandardMaterial({
+      color: "#7c776b",
+      roughness: 0.90,
+      metalness: 0,
+    });
+    const stringerTimberMat = new THREE.MeshStandardMaterial({
+      color: "#573924",
+      roughness: 0.84,
+      metalness: 0,
+    });
+
+    const addSupportMesh = (
+      name: string,
+      geo: THREE.BufferGeometry,
+      material: THREE.Material,
+      position: [number, number, number],
+    ): THREE.Mesh => {
+      const mesh = new THREE.Mesh(geo, material);
+      mesh.name = name;
+      mesh.position.set(...position);
+      mesh.castShadow = true;
+      mesh.receiveShadow = true;
+      supports.add(mesh);
+      return mesh;
+    };
+
+    // Solid fieldstone bank abutments deeply rooted below islandGroundY on both riverbanks
+    // plus flanking masonry cheek piers rising cleanly above the meadow turf beside the bridge approach.
+    for (const side of [-1, 1] as const) {
+      const label = side < 0 ? "west" : "east";
+      const ax = bridgeX + side * 0.252;
+      const bankGroundY = islandGroundY(ax, bridgeZ);
+      const baseBottomY = Math.min(-0.084, bankGroundY - 0.085);
+      const baseTopY = 0.020;
+      const baseH = baseTopY - baseBottomY;
+      addSupportMesh(
+        `bridge-abutment-${label}`,
+        new THREE.BoxGeometry(0.112, baseH, 0.236),
+        stoneMat,
+        [ax, baseBottomY + baseH * 0.5, bridgeZ],
+      );
+      for (const zSide of [-1, 1] as const) {
+        const pierBottomY = Math.min(-0.080, bankGroundY - 0.08);
+        const pierTopY = Math.max(0.056, bankGroundY + 0.020);
+        const pierH = pierTopY - pierBottomY;
+        addSupportMesh(
+          `bridge-cheek-pier-${label}-${zSide < 0 ? "n" : "s"}`,
+          new THREE.BoxGeometry(0.096, pierH, 0.034),
+          stoneMat,
+          [ax, pierBottomY + pierH * 0.5, bridgeZ + zSide * 0.118],
+        );
+      }
+    }
+
+    // Twin continuous curved oak arch stringers hugging the underside of all 9 bridge planks
+    // and socketing seamlessly into both stone bank abutments.
+    const plankUndersideBaseY = BRIDGE_DECK_BASE_Y - BRIDGE_PLANK_THICKNESS * 0.5 - 0.0005;
+    const stringerGeo = buildCurvedArchBeamGeometry(0.252, 0.024, plankUndersideBaseY, 0.024, 0.018, 24);
+    for (const zSide of [-1, 1] as const) {
+      addSupportMesh(
+        `bridge-arch-stringer-${zSide < 0 ? "n" : "s"}`,
+        stringerGeo,
+        stringerTimberMat,
+        [bridgeX, 0, bridgeZ + zSide * 0.074],
+      );
+    }
+
+    // Continuous dark-oak under-deck soffit spine beneath the plank seams so no air gap slices between planks.
+    const soffitGeo = buildCurvedArchBeamGeometry(0.232, 0.128, plankUndersideBaseY - 0.0005, 0.011, 0.004, 24);
+    addSupportMesh(
+      "bridge-deck-soffit",
+      soffitGeo,
+      stringerTimberMat,
+      [bridgeX, 0, bridgeZ],
+    );
   }
 
   private buildSanctuaryFallback(): void {
@@ -139,22 +274,47 @@ export class PocketStructuresBuilder {
     addCylinder(0.018, 0.014, 0.045, [chimneyX - 0.016, chimneyGroundY + 0.635, chimneyZ], timberMat, 10);
     addCylinder(0.018, 0.014, 0.045, [chimneyX + 0.016, chimneyGroundY + 0.635, chimneyZ], timberMat, 10);
 
-    // Arched timber footbridge over the brook from pocket-647.v1.json (exact Blender -> Three.js Y-up coords).
+    // Arched timber footbridge deck & railings seated directly on bridgeSupports (exact Blender -> Three.js Y-up coords).
     const bridgeX = POCKET647_LAYOUT.bridge.x;
     const bridgeZ = -POCKET647_LAYOUT.bridge.y;
-    const bridgeGroundY = islandGroundY(bridgeX, bridgeZ);
     for (let step = -4; step <= 4; step++) {
-      const sx = bridgeX + step * 0.056;
-      const arch = 0.052 * (1 - (step / 4.3) ** 2);
-      addBox([0.052, 0.022, 0.22], [sx, bridgeGroundY + 0.10 + arch, bridgeZ], timberMat, [0, -0.14 * (step / 4.3), 0]);
+      const dx = step * BRIDGE_STEP_X;
+      const sx = bridgeX + dx;
+      const arch = bridgeArchRise(dx);
+      const slope = (-2 * BRIDGE_ARCH_RISE * (dx / BRIDGE_HALF_SPAN)) / BRIDGE_HALF_SPAN;
+      const pitchZ = Math.atan(slope);
+      const plank = addBox(
+        [0.052, BRIDGE_PLANK_THICKNESS, 0.195],
+        [sx, BRIDGE_DECK_BASE_Y + arch, bridgeZ],
+        timberMat,
+        [0, 0, pitchZ],
+      );
+      plank.name = `fallback-bridge-plank-${step + 4}`;
     }
-    for (const rz of [bridgeZ - 0.10, bridgeZ + 0.10]) {
+    for (const rz of [bridgeZ - 0.090, bridgeZ + 0.090]) {
       for (const step of [-4, -2, 0, 2, 4]) {
-        const sx = bridgeX + step * 0.056;
-        const arch = 0.052 * (1 - (step / 4.3) ** 2);
-        addBox([0.018, 0.14, 0.018], [sx, bridgeGroundY + 0.18 + arch, rz], timberMat);
+        const dx = step * BRIDGE_STEP_X;
+        const sx = bridgeX + dx;
+        const arch = bridgeArchRise(dx);
+        const post = addBox([0.016, 0.120, 0.016], [sx, 0.068 + arch, rz], timberMat);
+        post.name = "fallback-bridge-post";
       }
-      addBox([0.44, 0.018, 0.018], [bridgeX, bridgeGroundY + 0.27, rz], timberMat);
+      for (let seg = -4; seg < 4; seg++) {
+        const dx0 = seg * BRIDGE_STEP_X;
+        const dx1 = (seg + 1) * BRIDGE_STEP_X;
+        const sx0 = bridgeX + dx0;
+        const sx1 = bridgeX + dx1;
+        const ry0 = 0.124 + bridgeArchRise(dx0);
+        const ry1 = 0.124 + bridgeArchRise(dx1);
+        const segLen = Math.hypot(sx1 - sx0, ry1 - ry0) + 0.008;
+        const railPitchZ = Math.atan2(ry1 - ry0, sx1 - sx0);
+        addBox(
+          [segLen, 0.016, 0.018],
+          [0.5 * (sx0 + sx1), 0.5 * (ry0 + ry1), rz],
+          timberMat,
+          [0, 0, railPitchZ],
+        );
+      }
     }
 
     // Low pasture fence and the raised kitchen garden bed from pocket-647.v1.json.
@@ -287,6 +447,7 @@ export function buildPocketPortal(
   sanctuaryGroup.add(smokePoints);
 
   // 5. Morris–Thorne 3D portal aperture nestled inside the matte-black monolithic Gate/Door
+  // Opaque depth-writing aperture ensures transparent brook water behind the gate can never sort or bleed over it.
   const portalMat = createPocketShaderMaterial("pocket.portal", {
     uniforms: {
       uTime: { value: 0 },
@@ -297,8 +458,9 @@ export function buildPocketPortal(
       uStarEnvMap: { value: ctx.assets.milkyWayTex },
       uHasStarEnv: { value: ctx.assets.milkyWayTex.image ? 1 : 0 },
     },
-    transparent: true,
-    depthWrite: false,
+    transparent: false,
+    depthTest: true,
+    depthWrite: true,
     side: THREE.DoubleSide,
   });
   const gateY = islandGroundY(0, -0.64) - 0.01;
@@ -306,6 +468,8 @@ export function buildPocketPortal(
     new THREE.PlaneGeometry(0.365, 0.575),
     portalMat,
   );
+  portalApertureMesh.name = "pocket-portal-aperture";
+  portalApertureMesh.renderOrder = 3;
   portalApertureMesh.position.set(0, gateY + 0.368, -0.64);
   sanctuaryGroup.add(portalApertureMesh);
   return {

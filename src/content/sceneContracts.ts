@@ -113,7 +113,7 @@ export const SCENE_CONTRACTS: Record<ActId, SceneContract> = {
       screenAndConceptArt: ["Tencent Three-Body dusty golden Pyramid + twin stone colonnades", "Netflix 3 Body Problem Syzygy atmospheric dusk"],
       scientificViz: ["Stefan-Boltzmann triple-star irradiance", "Planckian blackbody sky & Rayleigh-Mie aerosol optics"],
     },
-    requiredModels: [{ id: "trisolaris_citadel.glb", requireRemastered: true }],
+    requiredModels: [],
     storyBeats: [
       {
         id: "default-ziggurat",

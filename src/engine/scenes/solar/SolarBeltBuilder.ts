@@ -1,7 +1,7 @@
 import * as THREE from "three";
 import { COMET_SPECS, HILDA_SEMI_MAJOR_AU, MINOR_BODY_SPECS, PLUTINO_SEMI_MAJOR_AU, sampleMainBeltSemiMajorAu } from "../../../domain/systems";
 import { hashIndex } from "../../../domain/random";
-import { COMET_TAIL_FRAGMENT, COMET_TAIL_VERTEX } from "../../shaders/planet";
+import { COMET_TAIL_FRAGMENT, COMET_TAIL_VERTEX } from "../../shaders/planetAtmoRings";
 import { solarScalePoint, solarScaleRadius } from "./solarConfig";
 import { GLSL_SAFE_MATH } from "../../shaders/common";
 import { SYSTEM_BODIES, systemTrails, plutoTrailAu } from "../../../domain/systems";

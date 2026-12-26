@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useShallow } from "zustand/react/shallow";
-import { OBSERVATORY_ACTS } from "../../content/acts";
+import { OBSERVATORY_ACT_META } from "../../content/actMeta";
 import { CANON_MANIFEST } from "../../content/canonManifest";
 import { UI_STRINGS } from "../../content/uiStrings";
 import { useObservatoryStore } from "../../state/observatoryStore";
@@ -75,7 +75,7 @@ export function EraTitleCard() {
   if (!mounted) return null;
 
   const currentAct =
-    OBSERVATORY_ACTS.find((a) => a.id === act) ?? OBSERVATORY_ACTS[0];
+    OBSERVATORY_ACT_META.find((a) => a.id === act) ?? OBSERVATORY_ACT_META[0];
   const manifest = CANON_MANIFEST[currentAct.id];
 
   return (

@@ -39,6 +39,53 @@ const MOBILE_TABS: Record<Locale, { list: string; map: string }> = {
   "zh-CN": { list: "篇章", map: "星图" },
 };
 
+export interface SagaRailScrollState {
+  actId: ActId;
+  scrollTop: number;
+}
+
+export interface SagaRailScrollTarget {
+  scrollTop: number;
+}
+
+export interface SagaRailChapterTarget {
+  scrollIntoView?: (options?: ScrollIntoViewOptions) => void;
+}
+
+let lastSagaRailScrollState: SagaRailScrollState | null = null;
+
+/**
+ * Restores a persisted chapter-rail scroll position when reopening on the same act,
+ * or centers the active chapter row into view whenever the active act changed.
+ */
+export function restoreSagaRailScroll({
+  rail,
+  activeChapterEl,
+  activeActId,
+  savedState,
+  block = "center",
+}: {
+  rail: SagaRailScrollTarget | null;
+  activeChapterEl: SagaRailChapterTarget | null;
+  activeActId: ActId;
+  savedState: SagaRailScrollState | null;
+  block?: ScrollLogicalPosition;
+}): "restored" | "scrolled" | "noop" {
+  if (rail && savedState && savedState.actId === activeActId) {
+    rail.scrollTop = savedState.scrollTop;
+    return "restored";
+  }
+  if (activeChapterEl?.scrollIntoView) {
+    activeChapterEl.scrollIntoView({
+      block,
+      inline: "nearest",
+      behavior: "instant",
+    });
+    return "scrolled";
+  }
+  return "noop";
+}
+
 function Medallion({ item, destination = false }: { item: { id: ActId }; destination?: boolean }) {
   // Asset shape retained for the existing visual regression contract.
   // ./images/chapters/${item.id}.webp is the manifest-backed public path.
@@ -250,17 +297,72 @@ export function SagaMapOverlay() {
   const [zoom, setZoom] = useState(1);
   const searchRef = useRef<HTMLInputElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const chapterRailRef = useRef<HTMLDivElement | null>(null);
+  const chapterButtonRefs = useRef<Partial<Record<ActId, HTMLButtonElement | null>>>({});
+  const savedScrollTopRef = useRef<SagaRailScrollState | null>(lastSagaRailScrollState);
+  const railReadyForScrollSaveRef = useRef(false);
+  const focusedActIdRef = useRef<ActId>(focusedActId);
+  focusedActIdRef.current = focusedActId;
+  const prevMobileTabRef = useRef<"list" | "map">(mobileTab);
   const ui = UI_STRINGS[locale];
   const isOpen = activeModal === "saga-map";
 
   useEffect(() => {
     if (isOpen) {
       setFocusedActId(currentAct);
+      focusedActIdRef.current = currentAct;
       setQuery("");
       setMobileTab("list");
       setZoom(1);
+    } else {
+      railReadyForScrollSaveRef.current = false;
     }
   }, [isOpen, currentAct]);
+
+  useEffect(() => {
+    const returningFromMapTab = prevMobileTabRef.current === "map" && mobileTab === "list";
+    prevMobileTabRef.current = mobileTab;
+    if (!isOpen || mobileTab !== "list") return;
+    railReadyForScrollSaveRef.current = false;
+    const rafId = requestAnimationFrame(() => {
+      const rail = chapterRailRef.current;
+      const latestFocusedActId = focusedActIdRef.current;
+      if (returningFromMapTab && latestFocusedActId !== currentAct) {
+        chapterButtonRefs.current[latestFocusedActId]?.scrollIntoView?.({
+          block: "nearest",
+          inline: "nearest",
+          behavior: "instant",
+        });
+      } else {
+        const result = restoreSagaRailScroll({
+          rail,
+          activeChapterEl: chapterButtonRefs.current[currentAct] ?? null,
+          activeActId: currentAct,
+          savedState: savedScrollTopRef.current,
+          block: "center",
+        });
+        if (result === "scrolled" && rail && rail.scrollTop > 0) {
+          const nextState: SagaRailScrollState = {
+            actId: currentAct,
+            scrollTop: rail.scrollTop,
+          };
+          savedScrollTopRef.current = nextState;
+          lastSagaRailScrollState = nextState;
+        }
+      }
+      railReadyForScrollSaveRef.current = true;
+    });
+    return () => cancelAnimationFrame(rafId);
+  }, [isOpen, currentAct, mobileTab]);
+
+  useEffect(() => {
+    if (!isOpen || !railReadyForScrollSaveRef.current || mobileTab !== "list") return;
+    chapterButtonRefs.current[focusedActId]?.scrollIntoView?.({
+      block: "nearest",
+      inline: "nearest",
+      behavior: "instant",
+    });
+  }, [isOpen, focusedActId, mobileTab]);
 
   useEffect(() => {
     if (!isOpen || !canvasRef.current) return;
@@ -408,8 +510,18 @@ export function SagaMapOverlay() {
           </div>
 
           <div
+            ref={chapterRailRef}
             role="listbox"
             aria-label={ui.sagaMapTitle}
+            onScroll={(e) => {
+              if (!railReadyForScrollSaveRef.current) return;
+              const nextState: SagaRailScrollState = {
+                actId: currentAct,
+                scrollTop: e.currentTarget.scrollTop,
+              };
+              savedScrollTopRef.current = nextState;
+              lastSagaRailScrollState = nextState;
+            }}
             className="obs-scroll min-h-0 flex-1 space-y-1.5 overflow-y-auto scroll-pt-2 py-2 pr-1"
           >
             {filteredActs.map((item) => {
@@ -422,6 +534,9 @@ export function SagaMapOverlay() {
               return (
                 <button
                   key={item.id}
+                  ref={(el) => {
+                    chapterButtonRefs.current[item.id] = el;
+                  }}
                   type="button"
                   role="option"
                   aria-selected={isFocused}
@@ -514,6 +629,11 @@ export function SagaMapOverlay() {
               onClick={() => {
                 setFocusedActId(currentAct);
                 setZoom(1);
+                chapterButtonRefs.current[currentAct]?.scrollIntoView?.({
+                  block: "center",
+                  inline: "nearest",
+                  behavior: "instant",
+                });
               }}
               className="flex h-11 w-11 items-center justify-center text-[#f2ddb2] transition hover:bg-[#e8cfa0]/14"
             >

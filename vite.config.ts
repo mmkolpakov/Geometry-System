@@ -84,7 +84,7 @@ export default defineConfig({
             },
             {
               name: "content-i18n",
-              test: /src\/content\/(?!canonVsReality\.ts$|classroomMissions\.ts$|sagaAtlasData\.ts$)/,
+              test: /src\/content\/(?!canonVsReality\.ts$|classroomMissions\.ts$|sagaAtlasData\.ts$|acts\.ts$|sagaActsExtra\.ts$|sceneContracts\.ts$|tomokoGuide\.ts$)/,
               priority: 12,
             },
             {

@@ -141,10 +141,10 @@ export const WORMHOLE_PORTAL_FRAGMENT = /* glsl */ `
       float neb = noise(nd * 4.8 + vec3(0.2, 0.1, -0.1));
       bg += vec3(0.05, 0.055, 0.075) * band * (0.45 + 0.65 * neb);
     }
-    // Crisp band-limited deep-space star pinpoints & dying-universe redshifted embers
-    float starCell = smoothstep(0.84, 0.96, noise(nd * 22.0));
-    float warmStar = smoothstep(0.86, 0.97, noise(nd * 15.0 + vec3(4.1, -2.7, 1.3)));
-    vec3 stars = (vec3(0.88, 0.93, 1.0) * starCell * 1.35 + vec3(1.0, 0.68, 0.42) * warmStar * 1.05) * starAa;
+    // Crisp band-limited deep-space star pinpoints (cool-neutral & pale ivory, zero reddish blotches)
+    float starCell = smoothstep(0.85, 0.97, noise(nd * 22.0));
+    float paleStar = smoothstep(0.87, 0.98, noise(nd * 15.0 + vec3(4.1, -2.7, 1.3)));
+    vec3 stars = (vec3(0.84, 0.91, 1.0) * starCell * 0.95 + vec3(0.92, 0.90, 0.84) * paleStar * 0.72) * starAa;
     return bg + stars;
   }
 
@@ -218,21 +218,19 @@ export const WORMHOLE_PORTAL_FRAGMENT = /* glsl */ `
     deflectedDir = safeNormalize(deflectedDir, rayDir);
 
     // Radial Einstein lens mapping bends the sampled Great Universe tangentially
-    // into curved arcs instead of leaving the doorway as a flat starfield card.
-    float einsteinR = clamp(0.76 + (b0 - 0.20) * 0.42, 0.70, 0.82);
+    // into curved arcs strictly inside the rectangular doorway opening.
+    float einsteinR = clamp(0.72 + (b0 - 0.20) * 0.36, 0.66, 0.78);
     vec2 lensRadial = doorR > 1e-4 ? doorIso / doorR : vec2(1.0, 0.0);
-    float r_lensed = doorR - einsteinR * einsteinR / max(doorR, 0.14);
-    vec2 lensOffset = lensRadial * clamp(r_lensed - doorR, -0.62, 0.42);
+    float r_lensed = doorR - einsteinR * einsteinR / max(doorR, 0.16);
+    vec2 lensOffset = lensRadial * clamp(r_lensed - doorR, -0.52, 0.36);
     vec3 lensedDir = safeNormalize(
-      deflectedDir + vec3(lensOffset.x * 0.72, lensOffset.y * 0.72, 0.0),
+      deflectedDir + vec3(lensOffset.x * 0.65, lensOffset.y * 0.65, 0.0),
       deflectedDir
     );
 
-    // Evaluate derivatives and implicit mip levels before the front/back split.
-    vec3 cosmosTint = mix(vec3(0.72, 0.88, 1.28), vec3(1.06, 0.98, 0.90), uRecollapse);
-    float redshift = 1.0 - smoothstep(0.18, 0.92, doorR);
-    vec3 cosmosView = sampleCosmos(lensedDir) * cosmosTint
-      * mix(vec3(1.0), vec3(1.42, 0.89, 0.70), redshift);
+    // Clean deep-space Great Universe view across the full rectangular aperture (zero muddy red CMB haze!)
+    vec3 cosmosTint = mix(vec3(0.76, 0.88, 1.14), vec3(0.95, 0.96, 1.0), uRecollapse);
+    vec3 cosmosView = sampleCosmos(lensedDir) * cosmosTint;
     vec3 col;
     if (gl_FrontFacing) {
       col = cosmosView;
@@ -240,33 +238,35 @@ export const WORMHOLE_PORTAL_FRAGMENT = /* glsl */ `
       col = crossedThroat ? samplePocket647(lensedDir) : cosmosView;
     }
 
-    // Single razor-sharp relativistic Einstein photon-ring caustic hugging the obsidian doorway throat rim
-    float throatScale = einsteinR;
-    float ringDist = (doorR - throatScale) / 0.073;
+    // Subtle cool-champagne / silver-blue Einstein lensing rim strictly INSIDE the rectangular doorway opening
+    // (capped well below bloomThreshold 1.28 so zero reddish/orange bloom halo ever bleeds onto black).
+    vec2 rectNorm = vec2(abs(vLocalXY.x / 0.180), abs(vLocalXY.y / 0.284));
+    float rectEdge = max(rectNorm.x, rectNorm.y);
+    float innerAperture = 1.0 - smoothstep(0.84, 0.97, rectEdge);
+    float ringDist = (doorR - einsteinR) / 0.048;
     float einstein = exp(-(ringDist * ringDist));
-    float eCaustic = exp(-(ringDist * ringDist) * 6.5);
-    float arcPhase = atan(lensRadial.y, lensRadial.x) * 3.0 - uTime * 0.18;
-    float arcMask = einstein * (0.56 + 0.44 * (0.5 + 0.5 * sin(arcPhase)));
-    float innerDoppler = 0.76 + 0.42 * clamp(
+    float eCaustic = exp(-(ringDist * ringDist) * 7.5);
+    float arcPhase = atan(lensRadial.y, lensRadial.x) * 3.0 - uTime * 0.16;
+    float arcMask = einstein * (0.48 + 0.52 * (0.5 + 0.5 * sin(arcPhase)));
+    float innerDoppler = 0.72 + 0.34 * clamp(
       0.5 + 0.5 * dot(lensRadial, vec2(-0.72, 0.38)),
       0.0,
       1.0
     );
     vec3 ringTint = mix(
-      vec3(0.36, 0.72, 1.24),
-      vec3(1.38, 0.98, 0.42),
+      vec3(0.42, 0.74, 1.04),
+      vec3(0.86, 0.84, 0.76),
       uRecollapse
     );
-    float filament = noise(lensedDir * 6.0 + uTime * 0.018);
-    vec3 caustic = mix(vec3(0.05,0.56,0.85),ringTint, smoothstep(-0.65,0.75,lensRadial.y));
-    float throat = 1.0 - smoothstep(0.80,1.0,doorR);
-    vec3 cmb = mix(vec3(0.08,0.018,0.009),vec3(0.012,0.046,0.14),filament);
-    col = (col * 2.4 + cmb * (0.34 + redshift)) * throat;
-    col += caustic * (arcMask * filament + eCaustic * innerDoppler * filament * filament);
+    float filament = 0.55 + 0.45 * noise(lensedDir * 5.5 + uTime * 0.015);
+    vec3 caustic = mix(vec3(0.32, 0.64, 0.92), ringTint, smoothstep(-0.6, 0.7, lensRadial.y));
+    vec3 deepVoid = vec3(0.002, 0.004, 0.008);
+    col = deepVoid + col * 0.95;
+    col += caustic * (arcMask * 0.36 + eCaustic * innerDoppler * 0.48) * filament * innerAperture;
 
-    // Opaque deep-space portal opening inside the solid obsidian frame (no 2D sticker fade at oblique angles!)
-    float edgeMask = 1.0 - smoothstep(0.96, 1.02, max(abs(vLocalXY.x / 0.182), abs(vLocalXY.y / 0.287)));
-    gl_FragColor = vec4(col * edgeMask, 1.0);
+    // Crisp opaque rectangular cutoff right inside the brass/obsidian jambs (alpha = 1.0, depthWrite = true)
+    float edgeMask = 1.0 - smoothstep(0.95, 1.0, rectEdge);
+    gl_FragColor = vec4(min(col, vec3(1.12)) * edgeMask, 1.0);
   }
 `;
 

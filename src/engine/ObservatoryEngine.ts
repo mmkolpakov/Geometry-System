@@ -58,6 +58,16 @@ const PASSIVE_REMOVE: EventListenerOptions = { capture: false };
 const APP_VERSION = "36.77.0";
 export { computeDrawerViewOffsetX, applyDrawerViewOffset } from "./enginePost";
 
+/** Immediately isolates scene visibility on act switch so stale scenes never flash during async chunk loads. */
+export function hideNonActiveScenes(
+  controllers: ReadonlyMap<ActId, Pick<ISceneController, "group">>,
+  activeAct: ActId,
+): void {
+  for (const [id, ctrl] of controllers.entries()) {
+    ctrl.group.visible = id === activeAct;
+  }
+}
+
 export class ObservatoryEngine {
   private readonly container: HTMLElement;
   private readonly onLabels: (labels: ScreenLabel[]) => void;
@@ -543,9 +553,7 @@ export class ObservatoryEngine {
     isInitial: boolean,
   ): void {
     this.sceneLoader.markUsed(act);
-    for (const [id, ctrl] of this.sceneLoader.controllers.entries()) {
-      ctrl.group.visible = id === act;
-    }
+    hideNonActiveScenes(this.sceneLoader.controllers, act);
 
     const state = useObservatoryStore.getState();
     this.applyEnvironmentOnly(act, active, state);
@@ -579,7 +587,8 @@ export class ObservatoryEngine {
       return;
     }
 
-    // Keep currently visible act rendered until incoming lazy scene resolves (prevents black-screen flashes on switch)
+    // Hide all non-matching resident scenes immediately so stale acts never flash while an async chunk loads.
+    hideNonActiveScenes(this.sceneLoader.controllers, act);
     void this.sceneLoader.preloadAct(act)
       .then((loaded) => {
         if (loaded && !this.disposed && this.lastAct === act && this.actActivationSeq === seq) {
@@ -916,6 +925,15 @@ export class ObservatoryEngine {
       }
       if (!xrPresenting) {
         this.cameraRig.update(camDt, active, state);
+        (
+          active as {
+            clampCameraPose?: (
+              camera: THREE.PerspectiveCamera,
+              target: THREE.Vector3,
+              st: ObservatoryState,
+            ) => void;
+          }
+        ).clampCameraPose?.(this.camera, this.cameraRig.controls.target, state);
         if (
           !Number.isFinite(this.camera.position.x) ||
           !Number.isFinite(this.camera.position.y) ||

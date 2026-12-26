@@ -21,15 +21,17 @@ import { createAtmosphereRimMaterial } from "../../shaders/factories";
 import {
   EARTH_CLOUDS_FRAGMENT,
   EARTH_CLOUDS_VERTEX,
+  SATURN_RING_FRAGMENT,
+  SATURN_RING_VERTEX,
+} from "../../shaders/planetAtmoRings";
+import {
   EARTH_SURFACE_FRAGMENT,
   EARTH_SURFACE_VERTEX,
   PLANET_BESPOKE_FRAGMENT,
   PLANET_BESPOKE_VERTEX,
-  SATURN_RING_FRAGMENT,
-  SATURN_RING_VERTEX,
   SATURN_SURFACE_FRAGMENT,
   SATURN_SURFACE_VERTEX,
-} from "../../shaders/planet";
+} from "../../shaders/planetSurface";
 import { createBatchedProminenceLoops } from "../../prominenceBatch";
 import { getPlanetSpinRates, SOLAR_SYSTEM_PRESET } from "../../../data/starSystems";
 

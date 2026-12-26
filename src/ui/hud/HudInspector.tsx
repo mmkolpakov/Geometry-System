@@ -1,9 +1,9 @@
 import { X } from "lucide-react";
-import { useEffect, useMemo, useRef } from "react";
+import { Suspense, useDeferredValue, useEffect, useMemo, useRef } from "react";
 import { useShallow } from "zustand/react/shallow";
-import { OBSERVATORY_ACTS } from "../../content/acts";
+import { OBSERVATORY_ACT_META } from "../../content/actMeta";
 import { SCENE_CONTRACTS } from "../../content/sceneContracts";
-import { TOMOKO_UI } from "../../content/tomokoGuide";
+import { TOMOKO_UI } from "../../content/tomokoUiStrings";
 import { UI_STRINGS } from "../../content/uiStrings";
 import {
   computeStarSystemHash,
@@ -72,7 +72,7 @@ export function HudInspector({
   const collapseLabel = arch.collapse;
   const replayLabel = arch.replay;
   const currentAct =
-    OBSERVATORY_ACTS.find((a) => a.id === act) ?? OBSERVATORY_ACTS[0];
+    OBSERVATORY_ACT_META.find((a) => a.id === act) ?? OBSERVATORY_ACT_META[0];
   const activePreset = useMemo(
     () => getStarSystemPreset(activeStarSystemId, customStarSystem),
     [activeStarSystemId, customStarSystem],
@@ -112,9 +112,19 @@ export function HudInspector({
   }, [activePreset]);
 
   const asideRef = useRef<HTMLElement | null>(null);
+  const controlsScrollRef = useRef<HTMLDivElement | null>(null);
+  const deferredActId = useDeferredValue(currentAct.id);
+  const isActControlsPending = deferredActId !== currentAct.id;
+
   useEffect(() => {
     focusInspectorIfExpanded(hudCollapsed, asideRef.current);
   }, [hudCollapsed]);
+
+  useEffect(() => {
+    if (controlsScrollRef.current) {
+      controlsScrollRef.current.scrollTop = 0;
+    }
+  }, [deferredActId]);
 
   if (hudCollapsed) {
     return null;
@@ -135,7 +145,7 @@ export function HudInspector({
         <div className="min-w-0 flex-1">
           <div className="flex min-w-0 flex-nowrap items-center gap-1.5 font-mono-tabular text-[0.71875rem] tracking-[0.06em]">
             <span className="shrink-0 font-semibold text-[#f2ddb2]">
-              {currentAct.index} / {OBSERVATORY_ACTS.length}
+              {currentAct.index} / {OBSERVATORY_ACT_META.length}
             </span>
             {!!ui.epistemic[currentAct.epistemic]?.trim() && (
               <span className="shrink-0 text-[#8e8474]">·</span>
@@ -223,6 +233,7 @@ export function HudInspector({
 
       {/* Pure Simulation Controls Area */}
       <div
+        ref={controlsScrollRef}
         id="hud-panel-controls"
         data-hud-section="controls"
         className="obs-controls obs-scroll mt-2 min-h-[132px] flex-1 overflow-y-auto pb-3 overscroll-contain border-t border-[#e8cfa0]/12 pt-2 pr-2 md:mt-3 md:pt-3 md:pr-1"
@@ -231,12 +242,32 @@ export function HudInspector({
           <span>{ui.controlsSectionTitle}</span>
           <CompactScaleReadout className="font-mono-tabular text-[0.71875rem] font-normal normal-case tracking-normal text-[#f2ddb2] lg:hidden" />
         </div>
-        <ActControls
-          actId={currentAct.id}
-          depth={depth}
-          physics={physics}
-          onPulseSound={onPulseSound}
-        />
+        <div
+          className={`min-h-[240px] transition-opacity duration-150 ${
+            isActControlsPending ? "opacity-75" : "opacity-100"
+          }`}
+        >
+          <Suspense
+            fallback={
+              <div
+                data-testid="hud-controls-fallback"
+                aria-busy="true"
+                className="min-h-[240px] space-y-3 animate-pulse"
+              >
+                <div className="h-9 rounded-lg bg-white/6" />
+                <div className="h-12 rounded-xl bg-white/5" />
+                <div className="h-24 rounded-xl bg-white/4" />
+              </div>
+            }
+          >
+            <ActControls
+              actId={deferredActId}
+              depth={depth}
+              physics={physics}
+              onPulseSound={onPulseSound}
+            />
+          </Suspense>
+        </div>
       </div>
 
       <div className="mt-1.5 pt-2 flex shrink-0 justify-end gap-2 border-t border-[#e8cfa0]/12 md:mt-2 md:pt-2.5">

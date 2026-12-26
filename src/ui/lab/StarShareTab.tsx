@@ -1,7 +1,7 @@
 import { Check, Compass, Copy, Download, Search, Sparkles } from "lucide-react";
 import { useMemo, useState } from "react";
 import { useShallow } from "zustand/react/shallow";
-import { OBSERVATORY_ACTS } from "../../content/acts";
+import { OBSERVATORY_ACT_META } from "../../content/actMeta";
 import {
   serializeObservatoryQuery,
   useObservatoryStore,
@@ -160,7 +160,7 @@ export function StarShareTab({
       ctx.fillStyle = grad;
       ctx.fillRect(0, 440, 1200, 190);
 
-      const actMeta = OBSERVATORY_ACTS.find((a) => a.id === act);
+      const actMeta = OBSERVATORY_ACT_META.find((a) => a.id === act);
       const selStar = landmarks.find((l) => l.id === selectedLandmarkId);
       ctx.fillStyle = "#f2c66d";
       ctx.font = "600 18px system-ui, sans-serif";

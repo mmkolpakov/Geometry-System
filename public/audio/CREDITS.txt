@@ -30,7 +30,7 @@ Ephemeris Observatory — Audio & Neural Voice Provenance (v36.67.0)
 
    Co-authors: Колпаков М.М. and Колпаков Ф.М.
 
-3. Studio Orchestral & Primary-Source Cinema Cues (v36.77.0+ — droplet-menace.ogg, solaris-80s.ogg, bunker-requiem.ogg, kino-pulse.ogg, red-coast-elegy.ogg, vangelis-cosmos.ogg):
+3. Studio Orchestral & Primary-Source Cinema Cues (v36.77.0+ — droplet-menace.ogg, solaris-80s.ogg, bunker-requiem.ogg, kino-pulse.ogg, red-coast-elegy.ogg, vangelis-cosmos.ogg, arrival-eternity.ogg):
    Generated 100% locally offline (zero paid API keys) using ACE Music V1 Flash
    (https://acemusic.ai — ACE Music, https://github.com/ACE-Music/ACE-Music-V1-Flash,
    GGUF runtime via audio.cpp, strictly instrumental language="zxx", seeds 42/77, steps 8–10),

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
-import { OBSERVATORY_ACTS } from "./content/acts";
+import { OBSERVATORY_ACT_META } from "./content/actMeta";
 import { UI_STRINGS } from "./content/uiStrings";
 import { cosmicAudio, type PulseSoundKind } from "./engine/cosmicAudio";
 import { resetAudioSyncCache, syncAudioFromState } from "./engine/audioSync";
@@ -368,8 +368,8 @@ export default function App() {
   );
 
   const ui = UI_STRINGS[locale];
-  const activeActSpec = OBSERVATORY_ACTS.find((a) => a.id === act) ?? OBSERVATORY_ACTS[0];
-  const canvasAriaLabel = `${activeActSpec.title[locale]} — ${activeActSpec.storyMotif.cosmos[locale]}`;
+  const activeActSpec = OBSERVATORY_ACT_META.find((a) => a.id === act) ?? OBSERVATORY_ACT_META[0];
+  const canvasAriaLabel = `${activeActSpec.title[locale]} — ${activeActSpec.cosmosMotif[locale]}`;
 
   return (
     <main className="relative h-dvh w-full overflow-hidden bg-canvas">

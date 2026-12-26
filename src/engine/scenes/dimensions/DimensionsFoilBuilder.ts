@@ -7,6 +7,7 @@
 import * as THREE from "three";
 import { createRadialPsfPointsMaterial } from "../../shaders/materialRegistry";
 import { ASTRO } from "../../../domain/constants";
+import { SOLAR_SYSTEM_PRESET } from "../../../data/starSystems";
 import { SYSTEM_BODIES } from "../../../domain/systems";
 import { PALETTE } from "../../palette";
 import {
@@ -38,6 +39,7 @@ interface CanonicalFlattenPlanetSpec {
 }
 
 export interface FlattenPlanetEntry {
+  id: string;
   mesh: THREE.Mesh;
   mat: THREE.ShaderMaterial;
   clouds: THREE.Mesh | null;
@@ -49,6 +51,7 @@ export interface FlattenPlanetEntry {
   vault: THREE.Group | null;
   ring: THREE.Mesh | null;
   ringTilt: number;
+  ringOuterMult: number;
   orbit: THREE.Line;
   radius: number;
   speed: number;
@@ -57,11 +60,12 @@ export interface FlattenPlanetEntry {
   phase: number;
 }
 
-/** Shared Act-01 Solar System SSOT projected for Act 08 3D->2D collapse with guaranteed zero-overlap clearances at 1.72x 2D spread. */
-const FLATTEN_SUN_RADIUS = PLANET_VISUALS.sun.radius * 0.42;
-export const FLATTEN_SUN_SPREAD_MAX = 1.48;
-const FLATTEN_ORBIT_SCALE = 0.42;
-const FLATTEN_BODY_SCALE = 0.35;
+/** Shared Act-01 Solar System SSOT projected for Act 08 3D->2D collapse with honest proportions & guaranteed zero-overlap clearances at 1.72x 2D spread. */
+export const FLATTEN_SUN_RADIUS = PLANET_VISUALS.sun.radius * 0.36;
+export const FLATTEN_SUN_SPREAD_MAX = 1.4;
+export const FLATTEN_PLANET_SPREAD_MAX = 1.72;
+const FLATTEN_ORBIT_SCALE = 0.285;
+const FLATTEN_BODY_SCALE = 0.32;
 export const FOIL_ORIGIN_X = 6.2;
 const FOIL_WAVE_MAX_RADIUS = 12.6;
 
@@ -106,13 +110,15 @@ function buildCanonicalFlattenSolarSpec(
       phase: canonicalPhases[body.id] ?? 0,
     };
   });
-  // Pluto & Museum of Earth (39.48 AU canonical semi-major axis, scaled via shared solarScaleRadius)
+  // Pluto & Museum of Earth (39.48 AU canonical semi-major axis & overviewRadius from solar-j2000 SSOT)
+  const plutoPreset = SOLAR_SYSTEM_PRESET.planets.find((p) => p.id === "pluto");
+  const plutoOverviewR = plutoPreset?.visual.overviewRadius ?? 0.032;
   out.push({
     id: "pluto",
-    r: solarScaleRadius(39.48, false) * FLATTEN_ORBIT_SCALE,
-    size: 0.075 * FLATTEN_BODY_SCALE,
-    color: "#c9b5a0",
-    texFile: "pluto.jpg",
+    r: solarScaleRadius(plutoPreset?.semimajorAu ?? 39.48, false) * FLATTEN_ORBIT_SCALE,
+    size: plutoOverviewR * FLATTEN_BODY_SCALE,
+    color: plutoPreset?.color ?? "#c9b5a0",
+    texFile: plutoPreset?.visual.texFile ?? "pluto.jpg",
     isPluto: true,
     speed: 0.09,
     incl: inclinationsDeg.pluto * DEG2RAD,
@@ -292,6 +298,7 @@ export class DimensionsFoilBuilder {
       );
       host.flatten2DGroup.add(mesh, orbit);
       host.flattenPlanets.push({
+        id: s.id,
         mesh,
         mat,
         clouds,
@@ -303,6 +310,7 @@ export class DimensionsFoilBuilder {
         vault,
         ring,
         ringTilt: s.ringTilt ?? 0.32,
+        ringOuterMult: s.ringOuterMult ?? 0,
         orbit,
         radius: s.r,
         speed: s.speed,

@@ -144,11 +144,11 @@ export class PresetStarSystemRenderer {
       surface.userData = { bodyId: s.id, baseRadius: ovR, radiusKm: s.radiusKm };
       root.add(surface);
 
-      const coronaShell = this.ctx.createCoronaShell(s.tempK, ovR * 1.55);
-      coronaShell.userData.coronaMult = 1.55;
+      const coronaShell = this.ctx.createCoronaShell(s.tempK, ovR * 1.34);
+      coronaShell.userData.coronaMult = 1.34;
       root.add(coronaShell);
 
-      const coronaSprite = this.ctx.createCoronaSprite(s.tempK, ovR * 4.2, 0.56);
+      const coronaSprite = this.ctx.createCoronaSprite(s.tempK, ovR * 2.65, 0.48);
       root.add(coronaSprite);
 
       surface.add(createBatchedProminenceLoops(s.tempK, this.ctx.uGlobalTime, 5));
@@ -211,9 +211,9 @@ export class PresetStarSystemRenderer {
         if (mat instanceof THREE.ShaderMaterial) {
           mat.uniforms.uTime = { value: 0 };
         }
-        companionCoronaShell = this.ctx.createCoronaShell(companionTempK, ovR * 1.48);
+        companionCoronaShell = this.ctx.createCoronaShell(companionTempK, ovR * 1.32);
         root.add(companionCoronaShell);
-        companionCoronaSprite = this.ctx.createCoronaSprite(companionTempK, ovR * 3.6, 0.46);
+        companionCoronaSprite = this.ctx.createCoronaSprite(companionTempK, ovR * 2.35, 0.42);
         root.add(companionCoronaSprite);
         const compLight = new THREE.PointLight("#ffd096", 1.15, 0, 0.45);
         root.add(compLight);
@@ -388,8 +388,8 @@ export class PresetStarSystemRenderer {
     for (const st of this.stars.values()) {
       const r = physical ? st.physicalRadius : st.overviewRadius;
       st.surface.scale.setScalar(r);
-      st.coronaShell.scale.setScalar(r * 1.55);
-      st.coronaSprite.scale.setScalar(r * 4.2);
+      st.coronaShell.scale.setScalar(r * 1.34);
+      st.coronaSprite.scale.setScalar(r * 2.65);
     }
     for (const pl of this.planets.values()) {
       const r = physical ? pl.physicalRadius : pl.overviewRadius;
@@ -397,8 +397,8 @@ export class PresetStarSystemRenderer {
       if (pl.atmoMesh && pl.preset.visual.atmo) {
         pl.atmoMesh.scale.setScalar(r * pl.preset.visual.atmo.radiusMult);
       }
-      if (pl.companionCoronaShell) pl.companionCoronaShell.scale.setScalar(r * 1.48);
-      if (pl.companionCoronaSprite) pl.companionCoronaSprite.scale.setScalar(r * 3.6);
+      if (pl.companionCoronaShell) pl.companionCoronaShell.scale.setScalar(r * 1.32);
+      if (pl.companionCoronaSprite) pl.companionCoronaSprite.scale.setScalar(r * 2.35);
     }
     for (const m of this.moons) {
       m.mesh.scale.setScalar(physical ? m.preset.visual.physicalRadius : m.preset.visual.radius);

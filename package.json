@@ -1,7 +1,7 @@
 {
   "name": "ephemeris-observatory",
   "private": true,
-  "version": "36.80.0",
+  "version": "36.81.0",
   "license": "AGPL-3.0-or-later",
   "author": "Maksim Maksimovich Kolpakov <mkolpakov2002@yandex.ru>",
   "contributors": [
@@ -38,7 +38,7 @@
     "audit:motion": "node scripts/capture-matrix.mjs --motion",
     "capture:matrix": "node scripts/capture-matrix.mjs",
     "test:e2e": "playwright test",
-    "check": "npm run typecheck && npm test && npm run build && npm run validate:assets && npm run audit:concert && npm run test:e2e && npm run audit:arch && npm run audit:shaders",
+    "check": "npm run typecheck && npm test && npm run build && npm run validate:assets && npm run audit:models && npm run audit:concert && npm run test:e2e && npm run audit:arch && npm run audit:shaders",
     "audit:render": "node scripts/render-audit.mjs",
     "audit:audio": "node scripts/render-audit.mjs --audio-only",
     "update:readme-shots": "node scripts/update-readme-screenshots.mjs",

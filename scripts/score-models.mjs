@@ -9,7 +9,12 @@
  *   4. Pipeline hygiene      (15 pts): remastered +8 | valid glTF2+Draco +4 | bounded mats (<=8) +3
  *   5. Active mount coverage (10 pts): referenced in `src/engine/` +10 | orphan 0
  *
- * Exits 1 if any model is an orphan, avgScore < 90, or any single model scores < 80.
+ * Plus non-heuristic binary glTF 2.0 geometric gates on every primitive:
+ *   - POSITION accessor finite min/max with 3D non-degenerate extents (> 1e-4 on all 3 axes)
+ *   - NORMAL accessor present with count > 0 on every primitive
+ *   - Teardrop proportion realism on `droplet_strongforce.glb` (L/D in [1.8, 3.2], axisymmetric < 0.08, tris >= 4000)
+ *
+ * Exits 1 if any model is an orphan, fails geometric checks, avgScore < 95, or any single model scores < 80.
  */
 
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
@@ -60,14 +65,75 @@ for (const file of files) {
   const { bytes, validHeader, gltf } = parseGlb(full);
   const kb = bytes / 1024;
   const meshes = gltf.meshes ?? [];
+  const accessors = gltf.accessors ?? [];
   let prims = 0;
   let tris = 0;
-  for (const m of meshes) {
-    for (const p of m.primitives ?? []) {
+  let geomOk = true;
+  const aggMin = [Infinity, Infinity, Infinity];
+  const aggMax = [-Infinity, -Infinity, -Infinity];
+  for (let mi = 0; mi < meshes.length; mi++) {
+    const m = meshes[mi];
+    const primList = m.primitives ?? [];
+    for (let pi = 0; pi < primList.length; pi++) {
+      const p = primList[pi];
       prims++;
       if (p.indices !== undefined) {
-        tris += Math.floor((gltf.accessors?.[p.indices]?.count ?? 0) / 3);
+        tris += Math.floor((accessors[p.indices]?.count ?? 0) / 3);
       }
+      const posIdx = p.attributes?.POSITION;
+      const posAcc = posIdx !== undefined ? accessors[posIdx] : undefined;
+      const hasValidMinMax =
+        Array.isArray(posAcc?.min) &&
+        Array.isArray(posAcc?.max) &&
+        posAcc.min.length === 3 &&
+        posAcc.max.length === 3 &&
+        posAcc.min.every((v) => Number.isFinite(v)) &&
+        posAcc.max.every((v) => Number.isFinite(v));
+      if (!hasValidMinMax) {
+        geomOk = false;
+        failures.push(`GEOM_POS: ${file} mesh[${mi}].prim[${pi}] missing finite POSITION min/max`);
+      } else {
+        const dx = posAcc.max[0] - posAcc.min[0];
+        const dy = posAcc.max[1] - posAcc.min[1];
+        const dz = posAcc.max[2] - posAcc.min[2];
+        if (!(dx > 1e-4 && dy > 1e-4 && dz > 1e-4)) {
+          geomOk = false;
+          failures.push(
+            `GEOM_DEGENERATE: ${file} mesh[${mi}].prim[${pi}] degenerate 3D extents [${dx.toExponential(2)}, ${dy.toExponential(2)}, ${dz.toExponential(2)}]`,
+          );
+        }
+        for (let a = 0; a < 3; a++) {
+          if (posAcc.min[a] < aggMin[a]) aggMin[a] = posAcc.min[a];
+          if (posAcc.max[a] > aggMax[a]) aggMax[a] = posAcc.max[a];
+        }
+      }
+      const normIdx = p.attributes?.NORMAL;
+      const normAcc = normIdx !== undefined ? accessors[normIdx] : undefined;
+      if (normIdx === undefined || !normAcc || !(normAcc.count > 0)) {
+        geomOk = false;
+        failures.push(`GEOM_NORMAL: ${file} mesh[${mi}].prim[${pi}] missing NORMAL accessor`);
+      }
+    }
+  }
+  if (prims === 0) {
+    geomOk = false;
+    failures.push(`GEOM_EMPTY: ${file} has 0 primitives`);
+  }
+  if (file === "droplet_strongforce.glb") {
+    const ext = [aggMax[0] - aggMin[0], aggMax[1] - aggMin[1], aggMax[2] - aggMin[2]].sort((a, b) => b - a);
+    const aspect = ext[1] > 0 ? ext[0] / ext[1] : 0;
+    const axisymErr = ext[1] > 0 ? Math.abs(ext[1] - ext[2]) / Math.max(ext[1], ext[2]) : Infinity;
+    if (!(aspect >= 1.8 && aspect <= 3.2)) {
+      geomOk = false;
+      failures.push(`GEOM_DROPLET_ASPECT: ${file} L/D=${aspect.toFixed(3)} outside [1.8, 3.2]`);
+    }
+    if (!(axisymErr < 0.08)) {
+      geomOk = false;
+      failures.push(`GEOM_DROPLET_AXISYM: ${file} cross-section asymmetry=${axisymErr.toFixed(4)} >= 0.08`);
+    }
+    if (tris < 4000) {
+      geomOk = false;
+      failures.push(`GEOM_DROPLET_TRIS: ${file} tris=${tris} < 4000`);
     }
   }
   const mats = gltf.materials ?? [];
@@ -114,6 +180,7 @@ for (const file of files) {
     mats: mats.length,
     draco: hasDraco,
     pbr: isAnalytical ? "mirror-glsl" : `${hasNormal ? "N" : "-"}${hasAO ? "A" : "-"}${webpOnly ? "W" : "-"}`,
+    geom: geomOk ? "OK" : "FAIL",
     remastered,
     mounted,
     score,
@@ -121,7 +188,7 @@ for (const file of files) {
 }
 
 const avgScore = rows.length ? +(scoreSum / rows.length).toFixed(1) : 0;
-if (avgScore < 90) failures.push(`AVG_SCORE: ${avgScore} < 90.0`);
+if (avgScore < 95) failures.push(`AVG_SCORE: ${avgScore} < 95.0`);
 
 if (process.argv.includes("--json")) {
   console.log(

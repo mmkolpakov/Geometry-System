@@ -27,7 +27,7 @@
       "luminositySolar": 1.5059,
       "radiusKm": 851100,
       "visual": {
-        "overviewRadius": 0.84,
+        "overviewRadius": 0.56,
         "physicalRadius": 0.075,
         "obliquityDeg": 6.0,
         "poleRaanDeg": 180,
@@ -52,7 +52,7 @@
       "canonicalPhaseRad": 1.15,
       "kepler": { "omDeg": 32, "wDeg": 110, "m0Deg": 66 },
       "visual": {
-        "overviewRadius": 0.27,
+        "overviewRadius": 0.16,
         "physicalRadius": 0.02,
         "obliquityDeg": 14.0,
         "poleRaanDeg": 180,
@@ -77,7 +77,7 @@
       "canonicalPhaseRad": 3.8,
       "kepler": { "omDeg": 204.85, "wDeg": 231.65, "m0Deg": 217 },
       "visual": {
-        "overviewRadius": 0.42,
+        "overviewRadius": 0.38,
         "physicalRadius": 0.056,
         "obliquityDeg": 8.0,
         "poleRaanDeg": 180,
@@ -90,9 +90,9 @@
   "comets": [],
   "probes": [],
   "framePresets": {
-    "inner": { "pos": [0, 3.8, 7.2], "target": [0, 0, 0], "physicalOffset": 1.8, "overviewOffset": 8.2 },
+    "inner": { "pos": [6.5, 5.2, 10.5], "target": [0, 0, 0], "physicalOffset": 2.2, "overviewOffset": 13.4 },
     "earth": { "bodyId": "alpha-cen-a-c1", "pos": [0, 1.5, 2.4], "target": [0, 0, 0], "physicalOffset": 0.06, "overviewOffset": 0.9 },
-    "outer": { "pos": [0, 11.5, 22.5], "target": [0, 0, 0], "physicalOffset": 11, "overviewOffset": 24 },
-    "full": { "pos": [0, 18, 36], "target": [0, 0, 0], "physicalOffset": 20, "overviewOffset": 38 }
+    "outer": { "pos": [12.5, 10.5, 22.0], "target": [0, 0.8, 0], "physicalOffset": 12.5, "overviewOffset": 27.3 },
+    "full": { "pos": [18, 15, 32], "target": [0, 1.0, 0], "physicalOffset": 22, "overviewOffset": 39.3 }
   }
 }

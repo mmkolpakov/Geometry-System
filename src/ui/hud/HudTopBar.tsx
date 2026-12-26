@@ -1,7 +1,7 @@
 import { CircleQuestionMark } from "lucide-react";
 import { useShallow } from "zustand/react/shallow";
-import { OBSERVATORY_ACTS } from "../../content/acts";
-import { TOMOKO_UI } from "../../content/tomokoGuide";
+import { OBSERVATORY_ACT_META } from "../../content/actMeta";
+import { TOMOKO_UI } from "../../content/tomokoUiStrings";
 import { UI_STRINGS } from "../../content/uiStrings";
 import { useObservatoryStore } from "../../state/observatoryStore";
 import { AudioControls } from "../components/AudioControls";
@@ -34,7 +34,7 @@ export function HudTopBar({ onEnterXR, onExitXR, onToggleGyro }: StereoXRPopover
   const ui = UI_STRINGS[locale];
   const tomokoUi = TOMOKO_UI[locale];
   const currentAct =
-    OBSERVATORY_ACTS.find((a) => a.id === act) ?? OBSERVATORY_ACTS[0];
+    OBSERVATORY_ACT_META.find((a) => a.id === act) ?? OBSERVATORY_ACT_META[0];
 
   const tocLabel =
     ui.archAudit.toc;
@@ -63,7 +63,7 @@ export function HudTopBar({ onEnterXR, onExitXR, onToggleGyro }: StereoXRPopover
         <span className="hidden h-3.5 w-px bg-[#e8cfa0]/18 lg:inline-block" />
         <div className="hidden min-w-0 items-baseline gap-2.5 lg:flex">
           <span className="shrink-0 font-mono-tabular text-[0.8125rem] font-medium text-amber-bright">
-            {`${currentAct.index} / ${OBSERVATORY_ACTS.length}`}
+            {`${currentAct.index} / ${OBSERVATORY_ACT_META.length}`}
           </span>
           <span
             title={currentAct.title[locale]}
@@ -128,7 +128,7 @@ export function HudTopBar({ onEnterXR, onExitXR, onToggleGyro }: StereoXRPopover
         >
           <span className="hidden sm:inline">{tocLabel}</span>
           <span className="inline-flex items-center sm:hidden font-mono-tabular text-[0.75rem] font-medium text-amber-bright">
-            {String(currentAct.index).padStart(2, "0")}/{String(OBSERVATORY_ACTS.length).padStart(2, "0")}
+            {String(currentAct.index).padStart(2, "0")}/{String(OBSERVATORY_ACT_META.length).padStart(2, "0")}
             <span aria-hidden="true" className="ml-0.5 text-[0.6875rem] text-[#cbd7e6]">▾</span>
           </span>
         </button>

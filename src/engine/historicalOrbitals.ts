@@ -91,7 +91,7 @@ export function buildHistoricalOrbitalMesh(
       drum("graphite", -1.4, 0.18, 0.09, 0.14);
       for (let i = 0; i < 4; i++) {
         const angle = i * quarter;
-        part("silver", new THREE.CylinderGeometry(0.012, 0.008, 0.95, 8).rotateZ(quarter).translate(0.55, 0.25, 0).rotateY(angle));
+        part("silver", new THREE.CylinderGeometry(0.012, 0.008, 0.66, 8).rotateZ(quarter).translate(0.49, 0.25, 0).rotateY(angle));
       }
       break;
     case "vanguard":

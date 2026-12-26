@@ -4,7 +4,7 @@
 
 import * as THREE from "three";
 import { WAVE_SHELL_FRAGMENT, WAVE_SHELL_VERTEX } from "./star";
-import { ATMOSPHERE_RIM_FRAGMENT, ATMOSPHERE_RIM_VERTEX } from "./planet";
+import { ATMOSPHERE_RIM_FRAGMENT, ATMOSPHERE_RIM_VERTEX } from "./planetAtmoRings";
 
 export function createWaveShellMaterial(
   color: THREE.ColorRepresentation,

@@ -40,6 +40,19 @@ const GHOST_ECHO_FRAGMENT = /* glsl */ `
     gl_FragColor = vec4(uColor * (0.85 + 0.65 * rim), alpha);
   }
 `;
+
+const POTENTIAL_WIRE_FRAGMENT = /* glsl */ `
+  varying vec2 vXZ;
+  uniform float uMaxRadius;
+
+  void main() {
+    float r = length(vXZ);
+    float radialFade = 1.0 - smoothstep(uMaxRadius * 0.42, uMaxRadius * 0.90, r);
+    if (radialFade <= 0.01) discard;
+    vec3 cerulean = vec3(0.24, 0.72, 1.08);
+    gl_FragColor = vec4(cerulean, 0.24 * radialFade);
+  }
+`;
 import {
   getActCameraPreset,
   getActEnvironmentBase,
@@ -301,6 +314,11 @@ export class TripleSunsScene implements ISceneController {
 
     const potGeo = new THREE.PlaneGeometry(40, 40, 96, 96);
     potGeo.rotateX(-Math.PI / 2);
+    const sharedWellStars = [
+      new THREE.Vector4(-1.75, 0.28, -0.35, 1.08),
+      new THREE.Vector4(1.65, -0.24, 0.42, 0.94),
+      new THREE.Vector4(0.15, -0.1, 2.25, 0.98),
+    ];
     this.potentialMesh = new THREE.Mesh(
       potGeo,
       new THREE.ShaderMaterial({
@@ -308,21 +326,35 @@ export class TripleSunsScene implements ISceneController {
         fragmentShader: POTENTIAL_WELL_FRAGMENT,
         uniforms: {
           uMaxRadius: { value: 19.5 },
-          uWellStars: {
-            value: [
-              new THREE.Vector4(-1.75, 0.28, -0.35, 1.08),
-              new THREE.Vector4(1.65, -0.24, 0.42, 0.94),
-              new THREE.Vector4(0.15, -0.1, 2.25, 0.98),
-            ],
-          },
+          uWellStars: { value: sharedWellStars },
         },
         transparent: true,
         depthWrite: false,
         side: THREE.DoubleSide,
       }),
     );
+    const potWireGeo = new THREE.PlaneGeometry(40, 40, 36, 36);
+    potWireGeo.rotateX(-Math.PI / 2);
+    const potWireMesh = new THREE.Mesh(
+      potWireGeo,
+      new THREE.ShaderMaterial({
+        vertexShader: POTENTIAL_WELL_VERTEX,
+        fragmentShader: POTENTIAL_WIRE_FRAGMENT,
+        uniforms: {
+          uMaxRadius: { value: 19.5 },
+          uWellStars: { value: sharedWellStars },
+        },
+        transparent: true,
+        depthWrite: false,
+        wireframe: true,
+      }),
+    );
+    potWireMesh.position.y = 0.012;
+    potWireMesh.frustumCulled = false;
+    this.potentialMesh.add(potWireMesh);
     this.potentialMesh.position.y = -1.25;
     this.potentialMesh.frustumCulled = false;
+    this.potentialMesh.visible = useObservatoryStore.getState().showPotentialGrid;
     this.group.add(this.potentialMesh);
 
     const stemPos = new Float32Array(bodies.length * 2 * 3);
@@ -335,10 +367,11 @@ export class TripleSunsScene implements ISceneController {
       new THREE.LineBasicMaterial({
         vertexColors: true,
         transparent: true,
-        opacity: 0.24,
+        opacity: 0.48,
       }),
     );
     this.potentialDropStems.frustumCulled = false;
+    this.potentialDropStems.visible = useObservatoryStore.getState().showPotentialGrid;
     this.group.add(this.potentialDropStems);
   }
 
