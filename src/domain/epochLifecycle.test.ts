@@ -9,10 +9,11 @@ import { buildHistoricalOrbitalMesh } from "../engine/historicalOrbitals";
 import { makeTestContext } from "../engine/sceneTestContext";
 import { SolarSatellitesController, starlinkSampleCount } from "../engine/scenes/solar/SolarSatellitesController";
 import { useObservatoryStore, type ObservatoryState, type SolarEra } from "../state/observatoryStore";
-import { resolveEraFallbackBody } from "../ui/acts/RedCoastControls";
+import { resolveEraFallbackBody } from "../ui/acts/SolarTimelinePanel";
 import {
   computeHistoricalOrbitVisRadius,
   formatEpochYears,
+  formatLaunchDate,
   getEpochEntry, getEarthCityLightsGainForYear, getHistoricalOrbitalEntries, getSolarTimelineMilestones,
   isEpochObjectActive, solarYearsToCalendarYear, solarYearsToJulianDate,
 } from "./epochLifecycle";
@@ -333,6 +334,10 @@ it("updates targets and rings across paused scrubs and advances only during play
       expect(isEpochObjectActive("vostok-1", 1962.0, "real-2026")).toBe(false);
       expect(formatEpochYears(vostok, "ru")).toContain("12.04.1961");
       expect(formatEpochYears(vostok, "ru")).toContain("108 мин");
+      expect(formatLaunchDate("1961-04-12T06:07:00Z", "ru")).toBe("12.04.1961");
+      expect(formatLaunchDate("1961-04-12T06:07:00Z", "en")).toBe("1961-04-12");
+      expect(formatLaunchDate("1961-04-12T06:07:00Z", "zh-CN")).toBe("1961-04-12");
+      expect(formatLaunchDate("1961-04-12T06:07:00Z")).toBe("1961-04-12");
     });
 
     it("grounds Laika, Belka & Strelka, Explorer 1, Vanguard 1, Friendship 7, Apollo 8, Skylab, and Buran", () => {

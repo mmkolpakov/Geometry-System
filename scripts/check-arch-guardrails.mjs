@@ -65,6 +65,9 @@ for (const [path, ceiling] of [
   ["src/engine/scenes/DimensionsScene.ts", 1000],
   ["src/engine/shaders/cosmos.ts", 850],
   ["src/state/observatoryStore.ts", 850],
+  ["src/state/liveConsequence.ts", 160],
+  ["src/ui/acts/RedCoastControls.tsx", 620],
+  ["src/ui/acts/SolarTimelinePanel.tsx", 480],
 ]) {
   const source = read(path);
   limit(`${path} lines`, source.split("\n").length - Number(source.endsWith("\n")), ceiling);
@@ -100,8 +103,7 @@ for (const shaderFile of files.filter(p => p.startsWith("src/engine/shaders/") &
 }
 for (const stateFile of files.filter(p => p.startsWith("src/state/") && isCodeFile(p))) {
   const lines = read(stateFile).split("\n").length - Number(read(stateFile).endsWith("\n"));
-  const ceiling = stateFile === "src/state/liveConsequence.ts" ? 1150 : 850;
-  if (lines > ceiling) limit(`Unexpectedly large state module ${stateFile}`, lines, ceiling);
+  if (lines > 850) limit(`Unexpectedly large state module ${stateFile}`, lines, 850);
 }
 
 const countInlineGlsl = list =>

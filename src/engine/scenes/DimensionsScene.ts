@@ -5,7 +5,7 @@
 
 import * as THREE from "three";
 import { UI_STRINGS } from "../../content/uiStrings";
-import { syncDimensionsConsequence } from "../../state/liveConsequence";
+import { syncDimensionsConsequence } from "../../state/consequences/dimensions";
 import { hypersphereSliceRadius } from "../../domain/frontier";
 import {
   useObservatoryStore,

@@ -6,7 +6,7 @@
 import * as THREE from "three";
 import { SceneLabels } from "../sceneLabels";
 import { UI_STRINGS } from "../../content/uiStrings";
-import { syncDropletConsequence } from "../../state/liveConsequence";
+import { syncDropletConsequence } from "../../state/consequences/droplet";
 import type { ObservatoryState } from "../../state/observatoryStore";
 import {
   DROPLET_MIRROR_FRAGMENT,

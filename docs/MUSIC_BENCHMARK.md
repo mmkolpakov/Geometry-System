@@ -51,3 +51,15 @@ Replaced the 3 lowest-scoring procedural cues (`droplet-menace`, `solaris-80s`, 
 | `bunker-requiem.ogg` | 5.948 → **7.530 (+1.582)** | 7.882 | 6.752 → **7.859 (+1.107)** | 5.306 | 755.9 KB |
 | `droplet-menace.ogg` | 5.238 → **7.457 (+2.219)** | 8.023 | 6.372 → **7.915 (+1.543)** | 5.882 | 729.7 KB |
 | **Mean (all 9 tracks)** | 6.454 → **7.022 (+0.568)** | **7.495** | 6.868 → **7.315 (+0.447)** | **4.366** | **7.63 MB (−370 KB)** |
+
+## v36.79.0 — Primary-Source Contrasting Musical Worlds (Wave 1: 5/9 Tracks Studio ACE-Music)
+
+Replaced `kino-pulse.ogg` and `red-coast-elegy.ogg` with radically distinct, primary-source-grounded local `ACE-Music-V1-Flash` compositions (`language="zxx"`, `seed=77`, `steps=8`, zero felt-piano/orchestra homogenization):
+- **`kino-pulse.ogg`:** 1980s Leningrad cold-wave post-punk band only (bright chorused clean electric guitar riffs, picked bass, TR-707/LinnDrum mechanical drums, Juno-60/DX7 lead; zero orchestra/piano/vocals) + transparent studio console dynamic fader ride & `-1.5 dBFS` true-peak limiter (`LRA 7.7 LU`, `Dyn 8.32 dB`, `Peak -1.1 dBFS`, `Seam 0.00004`).
+- **`red-coast-elegy.ogg`:** Chinese classical acoustic chamber elegy for Red Coast Base 1971 (weeping solo Erhu with microtonal portamento, plucked Guzheng pentatonic cascades, bamboo Dizi flute climax over quiet radio stillness; zero Western piano/vocals; `LRA 8.3 LU`, `Dyn 10.92 dB`, `Seam 0.00002`, `P11–P14 = 4/4 PASS` on first pass).
+
+| Track | Old CE → New CE (Δ) | New CU | Old PQ → New PQ (Δ) | New PC | Size |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| `kino-pulse.ogg` | 6.962 → **7.755 (+0.793)** | **8.223** | 7.569 → **8.285 (+0.716)** | **6.154** | 740.2 KB (−176 KB) |
+| `red-coast-elegy.ogg` | 6.780 → **7.727 (+0.947)** | **8.088** | 6.844 → **8.151 (+1.307)** | **4.864** | 748.3 KB (−119 KB) |
+| **Mean (all 9 tracks)** | 7.022 → **7.215 (+0.193)** | **7.668** | 7.315 → **7.540 (+0.225)** | **4.678** | **7.34 MB (−295 KB)** |

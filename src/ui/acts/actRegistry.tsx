@@ -1,17 +1,38 @@
-import type { ComponentType } from "react";
+import { Suspense, lazy, type ComponentType } from "react";
 import type { PulseSoundKind } from "../../engine/cosmicAudio";
 import type { PhysicsController } from "../../hooks/usePhysicsWorker";
 import type { ActId, DepthLevel } from "../../state/observatoryStore";
-import { DarkForestControls } from "./DarkForestControls";
-import { DimensionsControls } from "./DimensionsControls";
-import { DropletControls } from "./DropletControls";
-import { GeometryControls } from "./GeometryControls";
-import { PhotoidControls } from "./PhotoidControls";
-import { PocketControls } from "./PocketControls";
-import { RedCoastControls } from "./RedCoastControls";
-import { RedemptionControls } from "./RedemptionControls";
-import { SurfaceSkyControls } from "./SurfaceSkyControls";
-import { ThreeSunsControls } from "./ThreeSunsControls";
+
+const RedCoastControls = lazy(() =>
+  import("./RedCoastControls").then((m) => ({ default: m.RedCoastControls })),
+);
+const ThreeSunsControls = lazy(() =>
+  import("./ThreeSunsControls").then((m) => ({ default: m.ThreeSunsControls })),
+);
+const SurfaceSkyControls = lazy(() =>
+  import("./SurfaceSkyControls").then((m) => ({ default: m.SurfaceSkyControls })),
+);
+const DropletControls = lazy(() =>
+  import("./DropletControls").then((m) => ({ default: m.DropletControls })),
+);
+const DarkForestControls = lazy(() =>
+  import("./DarkForestControls").then((m) => ({ default: m.DarkForestControls })),
+);
+const PhotoidControls = lazy(() =>
+  import("./PhotoidControls").then((m) => ({ default: m.PhotoidControls })),
+);
+const GeometryControls = lazy(() =>
+  import("./GeometryControls").then((m) => ({ default: m.GeometryControls })),
+);
+const DimensionsControls = lazy(() =>
+  import("./DimensionsControls").then((m) => ({ default: m.DimensionsControls })),
+);
+const PocketControls = lazy(() =>
+  import("./PocketControls").then((m) => ({ default: m.PocketControls })),
+);
+const RedemptionControls = lazy(() =>
+  import("./RedemptionControls").then((m) => ({ default: m.RedemptionControls })),
+);
 
 export interface ActControlProps {
   depth: DepthLevel;
@@ -47,5 +68,18 @@ export function ActControls({
   onPulseSound,
 }: ActControlProps & { actId: ActId }) {
   const Component = ACT_CONTROL_REGISTRY[actId];
-  return <Component depth={depth} physics={physics} onPulseSound={onPulseSound} />;
+  return (
+    <Suspense
+      fallback={
+        <div
+          aria-busy="true"
+          className="py-6 text-center font-mono-tabular text-xs text-ink-muted"
+        >
+          …
+        </div>
+      }
+    >
+      <Component depth={depth} physics={physics} onPulseSound={onPulseSound} />
+    </Suspense>
+  );
 }

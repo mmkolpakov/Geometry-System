@@ -17,7 +17,7 @@
 import * as THREE from "three";
 import { SceneLabels } from "../sceneLabels";
 import { UI_STRINGS } from "../../content/uiStrings";
-import { syncPocketConsequence } from "../../state/liveConsequence";
+import { syncPocketConsequence } from "../../state/consequences/pocket";
 import { computePocket647LayoutHash } from "../../data/layoutHash";
 import { buildPastoralValley, buildPocketTerrain, islandGroundY, POCKET647_LAYOUT } from "./pocket/PocketTerrainBuilder";
 import { buildPocketPortal, PocketStructuresBuilder } from "./pocket/PocketStructuresBuilder";

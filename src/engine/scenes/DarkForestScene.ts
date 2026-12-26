@@ -5,7 +5,7 @@
 import * as THREE from "three";
 import { ASTRO } from "../../domain/constants";
 import { UI_STRINGS } from "../../content/uiStrings";
-import { syncDarkForestConsequence } from "../../state/liveConsequence";
+import { syncDarkForestConsequence } from "../../state/consequences/darkForest";
 import type { LandmarkStar, ObservatoryState } from "../../state/observatoryStore";
 import { PALETTE } from "../palette";
 import {

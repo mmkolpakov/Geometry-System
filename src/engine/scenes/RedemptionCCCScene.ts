@@ -8,7 +8,7 @@ import * as THREE from "three";
 import { hashIndex } from "../../domain/random";
 import { calabiYauQuinticPoint4D } from "../../domain/sagaPhysics";
 import { UI_STRINGS } from "../../content/uiStrings";
-import { syncRedemptionConsequence } from "../../state/liveConsequence";
+import { syncRedemptionConsequence } from "../../state/consequences/redemption";
 import type { ObservatoryState } from "../../state/observatoryStore";
 import { PALETTE } from "../palette";
 import {

@@ -8,7 +8,7 @@ import * as THREE from "three";
 import { ASTRO, SOLAR_ERA_RANGES, solarEraForYears } from "../../domain/constants";
 import { kelvinToLinearRgb } from "../../domain/blackbody";
 import { SYSTEM_DURATION, systemSnapshot } from "../../domain/systems";
-import { syncRedCoastConsequence } from "../../state/liveConsequence";
+import { syncRedCoastConsequence } from "../../state/consequences/redCoast";
 import {
   useObservatoryStore,
   type ObservatoryState,
@@ -119,6 +119,8 @@ export class SolarSystemScene implements ISceneController {
   private readonly zodiacalRing: THREE.Mesh;
 
   private lastPhysical = false;
+  private lastCameraLimitBody = "";
+  private lastCameraLimitCanonical = true;
   private lastSolarYears = Number.NaN;
   private lastFrameCounter = 0;
 
@@ -473,8 +475,8 @@ export class SolarSystemScene implements ISceneController {
   }
 
   onEnter(ctx: EngineContext, state: ObservatoryState): void {
-    this.applyCameraScaleLimits(ctx, state.solarPhysicalScale);
     this.syncActiveStarSystem(state);
+    this.applyCameraScaleLimits(ctx, state.solarPhysicalScale, state.selectedSolarBody);
     if (!this.isCanonicalSolar) {
       this.frameExoplanetPreset(
         state.solarFramePreset ?? "full",
@@ -549,12 +551,13 @@ export class SolarSystemScene implements ISceneController {
     }
   }
 
-  private applyCameraScaleLimits(ctx: EngineContext, physical: boolean): void {
-    ctx.setCameraLimits(
-      physical ? 0.004 : 0.035,
-      physical ? 750 : 260,
-      physical ? 0.0025 : 0.015,
-    );
+  private applyCameraScaleLimits(ctx: EngineContext, physical: boolean, selectedSolarBody: string): void {
+    this.lastCameraLimitBody = selectedSolarBody;
+    this.lastCameraLimitCanonical = this.isCanonicalSolar;
+    // Keep overview minDistance=0.035 for LEO craft (flyDist 0.058–0.062), while raising it above the selected planet's crust.
+    const planetRadius = this.isCanonicalSolar ? PLANET_VISUALS[selectedSolarBody]?.radius : undefined;
+    const overviewMinDist = planetRadius ? Math.max(0.035, planetRadius * 1.25) : 0.035;
+    ctx.setCameraLimits(physical ? 0.004 : overviewMinDist, physical ? 750 : 260, physical ? 0.0025 : 0.015);
   }
 
   getTrackedTargetPosition(
@@ -872,10 +875,10 @@ export class SolarSystemScene implements ISceneController {
       this.lastPhysical = physical;
       this.planets.applyScaleAndRebuildOrbits(physical);
       this.exoRenderer?.applyScale(physical);
-      this.zodiacalRing.scale.setScalar(
-        physical ? solarScaleRadius(4.2, true) / 19.5 : 1.0,
-      );
-      this.applyCameraScaleLimits(ctx, physical);
+      this.zodiacalRing.scale.setScalar(physical ? solarScaleRadius(4.2, true) / 19.5 : 1.0);
+      this.applyCameraScaleLimits(ctx, physical, state.selectedSolarBody);
+    } else if (state.selectedSolarBody !== this.lastCameraLimitBody || this.isCanonicalSolar !== this.lastCameraLimitCanonical) {
+      this.applyCameraScaleLimits(ctx, physical, state.selectedSolarBody);
     }
 
     const needSolarPosUpdate =

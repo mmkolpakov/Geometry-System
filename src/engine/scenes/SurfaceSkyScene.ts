@@ -16,7 +16,7 @@ import {
 } from "../../domain/trisolarisSky";
 import { SceneLabels } from "../sceneLabels";
 import { UI_STRINGS } from "../../content/uiStrings";
-import { syncSurfaceSkyConsequence } from "../../state/liveConsequence";
+import { syncSurfaceSkyConsequence } from "../../state/consequences/surfaceSky";
 import { getLiveSimFrame } from "../../state/liveSimBridge";
 import { useObservatoryStore, type ObservatoryState } from "../../state/observatoryStore";
 import {

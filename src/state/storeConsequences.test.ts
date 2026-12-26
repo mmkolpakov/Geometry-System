@@ -3,15 +3,15 @@ import { CANON_MANIFEST } from "../content/canonManifest";
 import { resetAudioSyncCache, syncAudioFromState } from "../engine/audioSync";
 import { cosmicAudio } from "../engine/cosmicAudio";
 import { triggerActPhenomenon } from "../ui/hud/actPhenomenon";
+import { syncDarkForestConsequence } from "./consequences/darkForest";
+import { syncGeometryCosmosConsequence } from "./consequences/geometryCosmos";
+import { syncRedemptionConsequence } from "./consequences/redemption";
+import { syncSurfaceSkyConsequence } from "./consequences/surfaceSky";
+import { syncThreeSunsConsequence } from "./consequences/threeSuns";
 import {
   clearLiveConsequence,
   getLiveConsequence,
   resetLiveConsequenceForTests,
-  syncDarkForestConsequence,
-  syncGeometryCosmosConsequence,
-  syncRedemptionConsequence,
-  syncSurfaceSkyConsequence,
-  syncThreeSunsConsequence,
 } from "./liveConsequence";
 import { useObservatoryStore } from "./observatoryStore";
 import { hasActCosmicScar } from "../ui/SagaMapOverlay";

@@ -8,7 +8,7 @@ import { propagateDeepSpaceProbe } from "../../../domain/systems";
 import { formatEpochYears, getHistoricalOrbitalEntries, isEpochObjectActive, solarYearsToCalendarYear } from "../../../domain/epochLifecycle";
 import type { ObservatoryState } from "../../../state/observatoryStore";
 import type { EngineContext, ScreenLabel } from "../../types";
-import { isObjectTreeVisible } from "./solarConfig";
+import { isObjectTreeVisible, PLANET_VISUALS } from "./solarConfig";
 import type { SolarEraStructures } from "./SolarEraStructures";
 import type { SolarPlanetBuilder } from "./SolarPlanetBuilder";
 import type { SolarSatellitesController } from "./SolarSatellitesController";
@@ -146,7 +146,7 @@ export function emitSolarLabels(
     const mesh = satellites.historicalMeshes.get(id);
     if (!mesh || !isObjectTreeVisible(mesh)) continue;
     mesh.getWorldPosition(tmpPos);
-    tmpPos.y += state.solarPhysicalScale ? 0.0009 : 0.0085;
+    tmpPos.y += state.solarPhysicalScale ? 0.0009 : PLANET_VISUALS.earth.radius * 0.068;
     const scr = ctx.projectToScreen(tmpPos);
     labelsOut.push({
       id: `orb-${id}`,

@@ -13,7 +13,7 @@ import {
   computeTimeDilation,
   PHOTOID_CANONICAL_STRIKE,
 } from "../../domain/sagaPhysics";
-import { syncPhotoidConsequence } from "../../state/liveConsequence";
+import { syncPhotoidConsequence } from "../../state/consequences/photoid";
 import type { ObservatoryState } from "../../state/observatoryStore";
 import { createGargantuaBlackHole, type GargantuaHandle } from "../shaders/blackHole";
 import { PALETTE } from "../palette";

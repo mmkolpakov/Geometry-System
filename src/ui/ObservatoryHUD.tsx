@@ -6,24 +6,44 @@ import type { PulseSoundKind } from "../engine/cosmicAudio";
 import { useBrowserFullscreen } from "../hooks/useBrowserFullscreen";
 import type { PhysicsController } from "../hooks/usePhysicsWorker";
 import { useObservatoryStore } from "../state/observatoryStore";
-import { CompactScaleReadout } from "./hud/CompactScaleReadout";
 import { EraTitleCard } from "./hud/EraTitleCard";
-import { HudActStepper } from "./hud/HudActStepper";
-import { HudCanvasDock } from "./hud/HudCanvasDock";
-import { HudInspector } from "./hud/HudInspector";
 import { HudTopBar } from "./hud/HudTopBar";
-import { SagaMiniRadar } from "./hud/SagaMiniRadar";
-import { PhysicsTruthBar } from "./hud/PhysicsTruthBar";
 import { QuietStoryOverlay } from "./hud/QuietStoryOverlay";
-import { TomokoNarratorPanel } from "./hud/TomokoNarratorPanel";
 import {
   ACT_AUTO_LIVE_MODE,
   getActControlSignature,
   shouldRunAutoLive,
   triggerActPhenomenon,
 } from "./hud/actPhenomenon";
-import { OnboardingTour } from "./OnboardingTour";
 
+const CompactScaleReadout = lazy(() =>
+  import("./hud/CompactScaleReadout").then((m) => ({
+    default: m.CompactScaleReadout,
+  })),
+);
+const HudActStepper = lazy(() =>
+  import("./hud/HudActStepper").then((m) => ({ default: m.HudActStepper })),
+);
+const HudCanvasDock = lazy(() =>
+  import("./hud/HudCanvasDock").then((m) => ({ default: m.HudCanvasDock })),
+);
+const HudInspector = lazy(() =>
+  import("./hud/HudInspector").then((m) => ({ default: m.HudInspector })),
+);
+const PhysicsTruthBar = lazy(() =>
+  import("./hud/PhysicsTruthBar").then((m) => ({ default: m.PhysicsTruthBar })),
+);
+const SagaMiniRadar = lazy(() =>
+  import("./hud/SagaMiniRadar").then((m) => ({ default: m.SagaMiniRadar })),
+);
+const TomokoNarratorPanel = lazy(() =>
+  import("./hud/TomokoNarratorPanel").then((m) => ({
+    default: m.TomokoNarratorPanel,
+  })),
+);
+const OnboardingTour = lazy(() =>
+  import("./OnboardingTour").then((m) => ({ default: m.OnboardingTour })),
+);
 const HelpPopover = lazy(() =>
   import("./HelpPopover").then((m) => ({ default: m.HelpPopover })),
 );
@@ -106,6 +126,7 @@ export function ObservatoryHUD({
     truthOverlay,
     hudCollapsed,
     tomokoOpen,
+    tourOpen,
     togglePresentationMode,
     togglePresentationCaptions,
     setStereoMode,
@@ -122,6 +143,7 @@ export function ObservatoryHUD({
       truthOverlay: s.truthOverlay,
       hudCollapsed: s.hudCollapsed,
       tomokoOpen: s.tomokoOpen,
+      tourOpen: s.tourOpen,
       togglePresentationMode: s.togglePresentationMode,
       togglePresentationCaptions: s.togglePresentationCaptions,
       setStereoMode: s.setStereoMode,
@@ -286,7 +308,9 @@ export function ObservatoryHUD({
           </div>
 
           <span className="obs-bar rounded-xl px-2.5 py-1.5 font-mono-tabular text-xs text-ink-secondary">
-            <CompactScaleReadout />
+            <Suspense fallback={null}>
+              <CompactScaleReadout />
+            </Suspense>
           </span>
         </div>
       </div>
@@ -305,20 +329,38 @@ export function ObservatoryHUD({
           onToggleGyro={onToggleGyro}
         />
       </div>
-      {truthOverlay && <PhysicsTruthBar />}
+      {truthOverlay && (
+        <Suspense fallback={null}>
+          <PhysicsTruthBar />
+        </Suspense>
+      )}
 
       {showFpsMeter && <FpsMeterBadge />}
 
       {/* Mutually exclusive right drawer zone (<= 356px on desktop -> >= 75% free 3D viewport) */}
       <div className="relative z-20 my-1.5 flex min-h-0 min-w-0 flex-1 flex-col items-end justify-end gap-2 md:my-2 md:justify-between">
-        {!hudCollapsed && <HudInspector physics={physics} onPulseSound={onPulseSound} />}
-        {tomokoOpen && <TomokoNarratorPanel />}
+        {!hudCollapsed && (
+          <Suspense fallback={null}>
+            <HudInspector physics={physics} onPulseSound={onPulseSound} />
+          </Suspense>
+        )}
+        {tomokoOpen && (
+          <Suspense fallback={null}>
+            <TomokoNarratorPanel />
+          </Suspense>
+        )}
         {(!hudCollapsed || tomokoOpen) && (
           <div className="flex w-full items-end justify-between gap-2">
             <div className="shrink-0">
-              {!hudCollapsed && <SagaMiniRadar />}
+              {!hudCollapsed && (
+                <Suspense fallback={null}>
+                  <SagaMiniRadar />
+                </Suspense>
+              )}
             </div>
-            <HudCanvasDock />
+            <Suspense fallback={null}>
+              <HudCanvasDock />
+            </Suspense>
           </div>
         )}
       </div>
@@ -332,11 +374,17 @@ export function ObservatoryHUD({
       {/* Act stepper shown when Console drawer is expanded */}
       {!hudCollapsed && (
         <div className="relative z-20 hidden md:block">
-          <HudActStepper />
+          <Suspense fallback={null}>
+            <HudActStepper />
+          </Suspense>
         </div>
       )}
 
-      <OnboardingTour />
+      {tourOpen && activeModal === "none" && (
+        <Suspense fallback={null}>
+          <OnboardingTour />
+        </Suspense>
+      )}
       {activeModal === "saga-map" && (
         <Suspense fallback={null}>
           <SagaMapOverlay />

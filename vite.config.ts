@@ -84,12 +84,12 @@ export default defineConfig({
             },
             {
               name: "content-i18n",
-              test: /src\/content\//,
+              test: /src\/content\/(?!canonVsReality\.ts$|classroomMissions\.ts$|sagaAtlasData\.ts$)/,
               priority: 12,
             },
             {
-              name: "plots-audio",
-              test: /src\/(ui\/ScientificPlots|engine\/cosmicAudio|engine\/audio\/)/,
+              name: "cosmic-audio",
+              test: /src\/engine\/(cosmicAudio|audio\/)/,
               priority: 11,
             },
             {

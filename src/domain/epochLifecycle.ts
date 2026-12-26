@@ -90,7 +90,7 @@ export function isEpochObjectActive(id: string, calendarYear: number, era: Solar
   return calendarYear >= start && calendarYear <= end;
 }
 export function getHistoricalOrbitalEntries(): readonly EpochLifecycleEntry[] { return historical; }
-function formatLaunchDate(iso: string, locale?: "ru" | "en" | "zh-CN"): string {
+export function formatLaunchDate(iso: string, locale?: "ru" | "en" | "zh-CN"): string {
   const datePart = iso.slice(0, 10);
   if (!locale || locale === "en" || locale === "zh-CN") return datePart;
   const [y, m, d] = datePart.split("-");

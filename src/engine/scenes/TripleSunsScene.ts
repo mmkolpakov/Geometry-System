@@ -6,7 +6,7 @@ import * as THREE from "three";
 import { UI_STRINGS } from "../../content/uiStrings";
 import { kelvinToLinearRgb } from "../../domain/blackbody";
 import { TRISOLARIS_SPIN_RAD_PER_UNIT } from "../../domain/nbody3d";
-import { syncThreeSunsConsequence } from "../../state/liveConsequence";
+import { syncThreeSunsConsequence } from "../../state/consequences/threeSuns";
 import { getLiveSimFrame } from "../../state/liveSimBridge";
 import {
   useObservatoryStore,

@@ -13,7 +13,7 @@ import {
   computeGeodesicCircle,
   computeParallelPencil,
 } from "../../domain/geometry";
-import { syncGeometryCosmosConsequence } from "../../state/liveConsequence";
+import { syncGeometryCosmosConsequence } from "../../state/consequences/geometryCosmos";
 import {
   useObservatoryStore,
   type GeometryProbeId,
