@@ -8,6 +8,7 @@ import type { ObservatoryActMeta } from "../../content/types";
 import { UI_STRINGS } from "../../content/uiStrings";
 import type { StarSystemPresetV1 } from "../../data/starSystems";
 import type { PulseSoundKind } from "../../engine/cosmicAudio";
+import { useConsoleNudge } from "../../hooks/useConsoleNudge";
 import type { PhysicsController } from "../../hooks/usePhysicsWorker";
 import { useTomokoSpeech } from "../../hooks/useTomokoSpeech";
 import {
@@ -76,6 +77,7 @@ export function QuietPostActionTray({
 
   const replayLabel = ui.archAudit.replay;
   const consoleLabel = ui.archAudit.console;
+  const consoleNudge = useConsoleNudge();
   const nextActIdx = (ACT_ORDER.indexOf(currentAct.id) + 1) % ACT_ORDER.length;
   const nextActNum = String(nextActIdx + 1).padStart(2, "0");
 
@@ -224,16 +226,24 @@ export function QuietPostActionTray({
           <button
             type="button"
             data-testid="hud-expand-button"
+            data-console-nudge={consoleNudge.active ? "hop" : undefined}
+            data-console-nudge-static={consoleNudge.staticHint ? "true" : undefined}
             onClick={() => useObservatoryStore.getState().toggleHudCollapsed()}
             aria-expanded={!hudCollapsed}
             aria-controls="observatory-inspector"
             aria-label={consoleLabel}
             title={`${consoleLabel} (C)`}
-            className="obs-btn-ghost min-h-[44px] sm:min-h-[36px] min-w-0 shrink-0 px-2 py-1.5 text-left text-[11.5px] leading-snug sm:px-2.5 sm:py-2 sm:text-[12px]"
+            className="obs-console-nudge inline-flex min-h-[44px] sm:min-h-[36px] min-w-0 shrink-0 items-center justify-center gap-1.5 rounded-[2px] border border-[#e8cfa0]/34 bg-[#e8cfa0]/10 px-2 py-1.5 text-left font-mono-tabular text-[11.5px] font-medium leading-snug text-[#f2ddb2] transition hover:border-[#f2ddb2]/75 hover:bg-[#e8cfa0]/18 hover:text-[#fffaf0] sm:px-2.5 sm:py-2 sm:text-[12px]"
           >
             <SlidersHorizontal size={12} aria-hidden="true" className="hidden shrink-0 sm:inline" />
             <span aria-hidden="true" className="sm:hidden">⌃</span>
+            {consoleNudge.hasPip && (
+              <span aria-hidden="true" className="obs-console-nudge-pip" />
+            )}
             <span>{consoleLabel}</span>
+            <kbd className="obs-kbd-hint hidden rounded border border-[#e8cfa0]/30 bg-[#e8cfa0]/12 px-1 font-mono-tabular text-[11px] leading-tight text-[#f2ddb2] xl:inline">
+              C
+            </kbd>
           </button>
           {(() => {
             const nextChapterLabel =

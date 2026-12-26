@@ -1,332 +1,433 @@
 #!/usr/bin/env python3
-"""
-Build Tomoko's 30 bundled neural voice clips with license-clean offline studio TTS:
-  - RU:    Silero TTS v5_6_ru (MIT, 48 kHz, speaker 'baya') with frozen explicit '+' stress markup
-           (stress marker placed BEFORE the stressed vowel) and spelled-out numerals/acronyms.
-  - EN:    Quanteex qwen3-tts ('harriet') when QUANTEEX_API_KEY is set, otherwise Kokoro-82M.
-  - ZH-CN: Quanteex qwen3-tts ('fiona') when QUANTEEX_API_KEY is set, otherwise Kokoro-82M.
+"""Build Tomoko's 30 bundled studio neural voice clips (RU / EN / ZH-CN) offline.
+
+100% local, zero paid API keys, Apache-2.0 / MIT end-to-end pipeline:
+  - Model:   Qwen3-TTS-12Hz-1.7B-Base (Alibaba Qwen, Apache-2.0, GGUF q8_0)
+             cloned from 3 native language-matched Qwen3-TTS-12Hz-1.7B-VoiceDesign
+             anchors (RU / EN / ZH-CN) served locally by `audio.cpp` (MIT).
+  - Master:  2-pass ffmpeg linear EBU R128 loudness (-16.0 LUFS, TP <= -1.0 dBFS,
+             75 Hz highpass, 55 ms lead + 220 ms tail silence padding) encoded to
+             48 kHz mono fullband libopus 32 kbps VBR Ogg Opus (.ogg).
 
 Usage:
-  uv run --with "torch" --with "soundfile" --with "omegaconf" \
-         --with "kokoro-onnx" --with "misaki[zh]" \
-         python3 scripts/build-tomoko-voices.py --force
+  1. Start local audio.cpp server on http://127.0.0.1:8202 with Qwen3-TTS-12Hz-1.7B-Base.
+  2. Place the 3 VoiceDesign anchor WAVs in `.cache/qwen3-tts/anchors/` (or pass --anchors-dir).
+  3. Run:
+       python3 scripts/build-tomoko-voices.py --force
+       npm run audit:voices
 """
 
 from __future__ import annotations
 
 import argparse
-import hashlib
+import base64
 import json
 import os
+import pathlib
 import re
 import shutil
 import subprocess
 import tempfile
+import time
 import urllib.error
 import urllib.request
-from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = pathlib.Path(__file__).resolve().parents[1]
 GUIDE = ROOT / "src/content/tomokoGuide.ts"
-OUT = ROOT / "public/audio/voice"
-SILERO_CACHE = ROOT / ".cache/silero-voices"
-KOKORO_CACHE = ROOT / ".cache/kokoro-voices"
+OUT_DIR = ROOT / "public/audio/voice"
+DEFAULT_ANCHORS_DIR = ROOT / ".cache/qwen3-tts/anchors"
+DEFAULT_SERVER_URL = os.environ.get("AUDIO_CPP_URL", "http://127.0.0.1:8202/v1/tasks/run")
 
-ACTS = [
-    "red-coast", "three-suns", "surface-sky", "droplet-qcd", "dark-forest",
-    "photoid-time", "geometry-cosmos", "dimensions", "pocket-universe", "redemption-time",
-]
+ACTS: tuple[str, ...] = (
+    "red-coast",
+    "three-suns",
+    "surface-sky",
+    "droplet-qcd",
+    "dark-forest",
+    "photoid-time",
+    "geometry-cosmos",
+    "dimensions",
+    "pocket-universe",
+    "redemption-time",
+)
 
-SILERO_URL = "https://models.silero.ai/models/tts/ru/v5_6_ru.pt"
-KOKORO_BASE = "https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.0"
-UA = {"User-Agent": "EphemerisObservatory/33.22 (Studio-Offline-TTS)"}
-QUANTEEX_SPEECH_URL = "https://api.quanteex.com/v1/audio/speech"
-
-# Frozen Russian voice scripts for Silero v5_6_ru (native neural stress + explicit '+' ONLY on rare/sci-fi/book terms).
-# All numerals and Latin acronyms are spelled out phonetically so Silero v5_6_ru speaks naturally without stumbles.
-RU_STRESSED_GREETINGS: dict[str, str] = {
-    "red-coast": (
-        "Сигнал Красного берега ушёл через Солнце со скоростью света. "
-        "До Альфы Центавра ему идти больше четырёх лет."
+ANCHOR_SPECS: dict[str, tuple[str, str, str]] = {
+    "ru": (
+        "Russian",
+        "tomoko_anchor_a_ru_clean.wav",
+        "Свет от ближайшей звезды идёт до Земли больше четырёх лет, но в тишине обсерватории время течёт иначе.",
     ),
-    "three-suns": (
-        "Три сопоставимые звезды не держат периодических орбит. "
-        "Крошечное возмущение полностью меняет исход."
+    "en": (
+        "English",
+        "tomoko_anchor_b_en.wav",
+        "I am Sophon. Light from the nearest star takes more than four years to reach Earth, yet in the quiet of this observatory, distances unfold before your eyes.",
     ),
-    "surface-sky": (
-        "Внизу — пустыня Трисол+яриса и колоннада м+аятников. "
-        "Когда светила выстраиваются в ряд, начинается Эра Хаоса."
-    ),
-    "droplet-qcd": (
-        "Три с половиной метра зеркальной оболочки сильного взаимодействия "
-        "против двух тысяч кораблей земного флота."
-    ),
-    "dark-forest": (
-        "Перед вами восемнадцать тысяч шестьсот пятьдесят семь реальных звёзд "
-        "из каталога Г+айя, дэ, эр, три. "
-        "Синяя сфера показывает, куда уже долетели земные радиоволны."
-    ),
-    "photoid-time": (
-        "Крупица массы на релятив+истской скорости несёт энергию взрыва звезд+ы. "
-        "Рядом с горизонтом чёрной дыры время почти замирает."
-    ),
-    "geometry-cosmos": (
-        "Геометрия пространства задаёт судьбу Вселенной и предел скорости света. "
-        "След двигателя кривизн+ы снижает этот предел навсегда."
-    ),
-    "dimensions": (
-        "Для наблюдателя в четвёртом измерении закрытый сейф открыт насквозь. "
-        "Двумерная фольга сворачивает объём в плоскую картину."
-    ),
-    "pocket-universe": (
-        "Вселенная номер шестьсот сорок семь: около одного кубического километра — "
-        "поля, ручей, скромный сельский дом, искусственное солнце и врата в большой космос. "
-        "Возвращ+атели ждут возврата массы."
-    ),
-    "redemption-time": (
-        "Шесть скрытых измерений свёрнуты в многообразие Кал+аби Яу. "
-        "На рубеже э-о+нов время обнуляется, и цикл начинается снова."
+    "zh-CN": (
+        "Chinese",
+        "tomoko_anchor_c_zh.wav",
+        "我是智子。最近恒星的光抵达地球需要四年多，但在这座静谧的天文台里，光阴与星海皆在眼前展开。",
     ),
 }
 
-EN_SPOKEN_OVERRIDES: dict[str, str] = {
-    "dark-forest": (
-        "Around you are eighteen thousand six hundred fifty seven real stars from Gaia D R 3. "
-        "The blue shell marks how far Earth's radio broadcasts have reached."
+# Phonetic spoken overrides keyed by (act, locale) -> (expected_guide_text, spoken_text).
+# All other 20/30 entries are derived verbatim from src/content/tomokoGuide.ts.
+# If an overridden greeting changes in tomokoGuide.ts, resolve_spoken_scripts() fails loudly.
+SPOKEN_OVERRIDES: dict[tuple[str, str], tuple[str, str]] = {
+    (
+        "red-coast",
+        "ru",
+    ): (
+        "Сигнал «Красного берега» ушёл через Солнце со скоростью света. До Проксимы Центавра (α Центавра) ему идти больше четырёх лет.",
+        "Сигнал Красного берега ушёл через Солнце со скоростью света. До Проксимы Центавра ему идти больше четырёх лет.",
     ),
-    "pocket-universe": (
-        "Universe six forty seven: roughly one cubic kilometer, farmland, brook, modest rural farmhouse, "
-        "miniature sun, and a door back to the Great Universe. The Returners await the mass."
+    (
+        "red-coast",
+        "en",
+    ): (
+        "The Red Coast signal left via the Sun at light speed. Reaching Proxima Centauri (α Centauri) still takes over four years.",
+        "The Red Coast signal left via the Sun at light speed. Reaching Proxima Centauri still takes over four years.",
     ),
-    "redemption-time": (
-        "Six hidden dimensions fold into a Calabi Yau manifold. "
-        "At the aeon boundary, conformal time resets the cycle."
+    (
+        "red-coast",
+        "zh-CN",
+    ): (
+        "红岸信号借太阳放大后以光速离去，抵达比邻星（半人马座α）仍需四年多。",
+        "红岸信号借太阳放大后以光速离去，抵达比邻星仍需四年多。",
+    ),
+    (
+        "dark-forest",
+        "ru",
+    ): (
+        "Перед вами 18 657 реальных звёзд из каталога Gaia DR3. Синяя сфера показывает, куда уже долетели земные радиоволны.",
+        "Перед вами восемнадцать тысяч шестьсот пятьдесят семь реальных звёзд из каталога Гайя дэ эр три. Синяя сфера показывает, куда уже долетели земные радиоволны.",
+    ),
+    (
+        "dark-forest",
+        "en",
+    ): (
+        "Around you are 18,657 real stars from Gaia DR3. The blue shell marks how far Earth's radio broadcasts have reached.",
+        "Around you are eighteen thousand six hundred fifty seven real stars from Gaia D R 3. The blue shell marks how far Earth's radio broadcasts have reached.",
+    ),
+    (
+        "dark-forest",
+        "zh-CN",
+    ): (
+        "眼前是盖亚 DR3 的 18,657 颗真实恒星，蓝色球壳标出地球无线电波的传播边界。",
+        "眼前是盖亚第三版星表的一万八千六百五十七颗真实恒星，蓝色球壳标出地球无线电波的传播边界。",
+    ),
+    (
+        "pocket-universe",
+        "ru",
+    ): (
+        "Вселенная № 647: около одного кубического километра — поля, ручей, скромный сельский дом, искусственное солнце и врата в большой космос. Возвращатели ждут возврата массы.",
+        "Вселенная номер шестьсот сорок семь: около одного кубического километра — поля, ручей, скромный сельский дом, искусственное солнце и врата в большой космос. Возвращатели ждут возврата массы.",
+    ),
+    (
+        "pocket-universe",
+        "en",
+    ): (
+        "Universe 647: roughly one cubic kilometer — farmland, brook, modest rural farmhouse, miniature sun, and a door back to the Great Universe. The Returners await the mass.",
+        "Universe six forty seven: roughly one cubic kilometer — farmland, brook, modest rural farmhouse, miniature sun, and a door back to the Great Universe. The Returners await the mass.",
+    ),
+    (
+        "pocket-universe",
+        "zh-CN",
+    ): (
+        "647号小宇宙：约一立方公里——农田、小溪、乡间农舍、微型太阳与通往大宇宙的门。归零者正等待质量归还。",
+        "六百四十七号小宇宙：约一立方公里，农田、小溪、乡间农舍、微型太阳与通往大宇宙的门。归零者正等待质量归还。",
+    ),
+    (
+        "redemption-time",
+        "ru",
+    ): (
+        "Шесть скрытых измерений свёрнуты в многообразие Калаби — Яу. На рубеже эонов время обнуляется и цикл начинается снова.",
+        "Шесть скрытых измерений свёрнуты в многообразие Калаби Яу. На рубеже эонов время обнуляется, и цикл начинается снова.",
+    ),
+    (
+        "redemption-time",
+        "zh-CN",
+    ): (
+        "六个额外维卷曲于卡拉比—丘流形之中；纪元尽头，共形时间重启轮回。",
+        "六个额外维卷曲于卡拉比丘流形之中；纪元尽头，共形时间重启轮回。",
     ),
 }
 
-ZH_SPOKEN_OVERRIDES: dict[str, str] = {
-    "dark-forest": "眼前是盖亚第三版星表的一万八千六百五十七颗真实恒星，蓝色球壳标出地球无线电波的传播边界。",
-    "pocket-universe": "六百四十七号小宇宙：约一立方公里，农田、小溪、乡间农舍、微型太阳与通往大宇宙的门。归零者正等待质量归还。",
-}
+
+def resolve_ffmpeg() -> str:
+    sys_bin = shutil.which("ffmpeg")
+    if sys_bin:
+        return sys_bin
+    local_static = ROOT / "node_modules" / "ffmpeg-static" / "ffmpeg"
+    if local_static.exists():
+        return str(local_static)
+    raise SystemExit("ffmpeg is required (install system ffmpeg or npm install ffmpeg-static)")
 
 
-def read_guide_greetings() -> dict[str, dict[str, str]]:
+def load_guide_greetings() -> dict[str, dict[str, str]]:
+    """Parse canonical per-act greetings directly from src/content/tomokoGuide.ts."""
     source = GUIDE.read_text(encoding="utf-8")
-    result: dict[str, dict[str, str]] = {}
+    table_match = re.search(r"export const TOMOKO_ACT_GUIDES\b.*?=\s*\{(.*?)\n\};", source, re.S)
+    if not table_match:
+        raise RuntimeError(f"Could not locate TOMOKO_ACT_GUIDES in {GUIDE}")
+    body = table_match.group(1)
+    greetings: dict[str, dict[str, str]] = {}
     for act in ACTS:
-        block_match = re.search(
-            rf'^  "?{re.escape(act)}"?: \{{(.*?)(?=^  "?[a-z0-9-]+"?: \{{|^\}};)',
-            source,
-            re.M | re.S,
+        act_match = re.search(
+            rf'(?m)^  (?:"{re.escape(act)}"|{re.escape(act)}):\s*\{{(.*?)(?=^  (?:"[a-z0-9-]+"|[a-z0-9-]+):\s*\{{|\Z)',
+            body,
+            re.S,
         )
-        if not block_match:
-            raise RuntimeError(f"missing guide block for {act}")
-        greeting = re.search(r"greeting:\s*\{(.*?)(?=\n\s*\},\n\s*hints:)", block_match.group(1), re.S)
-        if not greeting:
-            raise RuntimeError(f"missing greeting for {act}")
-        result[act] = {}
-        for locale in ("ru", "en", "zh-CN"):
-            match = re.search(rf'^\s*"?{re.escape(locale)}"?:\s*"((?:\\.|[^"\\])*)"', greeting.group(1), re.M)
-            if not match:
-                raise RuntimeError(f"missing {locale} greeting for {act}")
-            result[act][locale] = match.group(1).replace(r'\"', '"').replace(r"\\", "\\")
-    return result
+        if not act_match:
+            raise RuntimeError(f"Canonical act {act!r} missing from {GUIDE}")
+        greet_match = re.search(r"greeting:\s*\{(.*?)\}", act_match.group(1), re.S)
+        if not greet_match:
+            raise RuntimeError(f"Missing greeting block for act {act!r} in {GUIDE}")
+        g_body = greet_match.group(1)
+        loc_map: dict[str, str] = {}
+        for loc in ("ru", "en", "zh-CN"):
+            lm = re.search(rf'(?:"{re.escape(loc)}"|{re.escape(loc)}):\s*("(?:\\.|[^"\\])*")', g_body)
+            if not lm:
+                raise RuntimeError(f"Missing {loc!r} greeting for act {act!r} in {GUIDE}")
+            loc_map[loc] = json.loads(lm.group(1))
+        greetings[act] = loc_map
+    return greetings
 
 
-def download_if_missing(url: str, dst: Path) -> Path:
-    dst.parent.mkdir(parents=True, exist_ok=True)
-    if not dst.exists() or dst.stat().st_size < 1024:
-        print(f"[download] {url} -> {dst.name}")
-        req = urllib.request.Request(url, headers=UA)
-        with urllib.request.urlopen(req, timeout=180) as resp:
-            dst.write_bytes(resp.read())
-    return dst
+def resolve_spoken_scripts() -> dict[str, dict[str, str]]:
+    """Derive spoken scripts from tomokoGuide.ts and fail loudly if any override drifted."""
+    guide_greetings = load_guide_greetings()
+    spoken: dict[str, dict[str, str]] = {}
+    for act in ACTS:
+        spoken[act] = {}
+        for loc in ("ru", "en", "zh-CN"):
+            canonical = guide_greetings[act][loc]
+            if (act, loc) in SPOKEN_OVERRIDES:
+                expected_guide, spoken_text = SPOKEN_OVERRIDES[(act, loc)]
+                if canonical != expected_guide:
+                    raise RuntimeError(
+                        f"tomokoGuide.ts drifted from SPOKEN_OVERRIDES for {act}/{loc}:\n"
+                        f"  guide:    {canonical!r}\n"
+                        f"  expected: {expected_guide!r}"
+                    )
+                spoken[act][loc] = spoken_text
+            else:
+                spoken[act][loc] = canonical
+    return spoken
 
 
-def split_ru_sentences(text: str) -> list[str]:
-    parts = [p.strip() for p in re.split(r"(?<=[.!?])\s+", text.strip()) if p.strip()]
-    return parts or [text.strip()]
+def resolve_anchor(anchors_dir: pathlib.Path, locale: str) -> tuple[str, pathlib.Path, str]:
+    lang_name, filename, ref_text = ANCHOR_SPECS[locale]
+    anchor_path = anchors_dir / filename
+    if locale == "ru" and not anchor_path.exists():
+        raw_ru = anchors_dir / "tomoko_anchor_a_ru.wav"
+        if raw_ru.exists():
+            ffmpeg = resolve_ffmpeg()
+            subprocess.run(
+                [ffmpeg, "-y", "-ss", "1.45", "-i", str(raw_ru), "-c:a", "pcm_s16le", str(anchor_path)],
+                check=True,
+                stdout=subprocess.DEVNULL,
+                stderr=subprocess.DEVNULL,
+            )
+    if not anchor_path.is_file():
+        raise FileNotFoundError(
+            f"Missing VoiceDesign anchor for {locale}: {anchor_path} "
+            f"(pass --anchors-dir or set TOMOKO_ANCHORS_DIR)"
+        )
+    return lang_name, anchor_path.resolve(), ref_text
 
 
-def encode_mp3(raw_wav: Path, target_mp3: Path, audio_eq: str = "") -> None:
-    target_mp3.parent.mkdir(parents=True, exist_ok=True)
-    warm_eq = f"{audio_eq}," if audio_eq else ""
-    subprocess.run(
-        [
-            "ffmpeg", "-y", "-hide_banner", "-loglevel", "error",
-            "-i", str(raw_wav),
-            "-af",
-            warm_eq + "highpass=f=75,acompressor=threshold=-20dB:ratio=2.4:attack=12:release=160,"
-            "loudnorm=I=-16:TP=-2.0:LRA=7,alimiter=limit=0.78:level=disabled:attack=3:release=40,"
-            "silenceremove=start_periods=1:start_duration=0.03:start_threshold=-52dB,"
-            "areverse,silenceremove=start_periods=1:start_duration=0.08:start_threshold=-58dB,areverse,"
-            "apad=pad_dur=0.22",
-            "-ar", "24000", "-ac", "1", "-c:a", "libmp3lame", "-b:a", "24k",
-            str(target_mp3),
-        ],
-        check=True,
-        cwd=ROOT,
-    )
-
-
-def synthesize_quanteex(text: str, voice: str, target_wav: Path, api_key: str) -> bool:
-    if not api_key:
-        return False
-    payload = json.dumps(
-        {
-            "model": "qwen3-tts",
-            "voice": voice,
-            "input": text,
-            "response_format": "wav",
-        }
-    ).encode("utf-8")
-    req = urllib.request.Request(
-        QUANTEEX_SPEECH_URL,
-        data=payload,
-        headers={
-            "Authorization": f"Bearer {api_key}",
-            "Content-Type": "application/json",
-            **UA,
+def synthesize_qwen3_tts(
+    opener: urllib.request.OpenerDirector,
+    server_url: str,
+    text: str,
+    language: str,
+    ref_wav: pathlib.Path,
+    ref_text: str,
+    seed: int,
+    out_wav: pathlib.Path,
+) -> None:
+    payload = {
+        "model": "qwen3_tts",
+        "request": {
+            "text": text,
+            "language": language,
+            "voice_ref": str(ref_wav),
+            "reference_text": ref_text,
+            "seed": seed,
         },
+    }
+    req = urllib.request.Request(
+        server_url,
+        data=json.dumps(payload).encode("utf-8"),
+        headers={"Content-Type": "application/json"},
         method="POST",
     )
     try:
-        with urllib.request.urlopen(req, timeout=180) as resp:
-            target_wav.write_bytes(resp.read())
-        return target_wav.stat().st_size > 44
-    except (urllib.error.HTTPError, urllib.error.URLError, TimeoutError, OSError) as exc:
-        print(f"[quanteex:fallback] {voice} unavailable ({type(exc).__name__}), using Kokoro")
-        return False
+        with opener.open(req, timeout=420) as resp:
+            res = json.loads(resp.read().decode("utf-8"))
+    except (urllib.error.URLError, TimeoutError, OSError) as exc:
+        raise RuntimeError(f"audio.cpp server request failed at {server_url}: {exc}") from exc
+
+    audio_field = res.get("audio", "")
+    audio_b64 = audio_field.split(",", 1)[1] if audio_field.startswith("data:") else audio_field
+    if not audio_b64:
+        raise RuntimeError(f"audio.cpp returned empty audio payload for {language}: {res}")
+    out_wav.parent.mkdir(parents=True, exist_ok=True)
+    out_wav.write_bytes(base64.b64decode(audio_b64))
+
+
+def master_clip(ffmpeg: str, in_wav: pathlib.Path, out_ogg: pathlib.Path) -> dict[str, float]:
+    """Trim dead edge silence, pad 55 ms lead + 220 ms tail, 2-pass linear -16 LUFS, 48 kHz libopus 32k."""
+    trimmed = in_wav.with_suffix(".trim.wav")
+    subprocess.run(
+        [
+            ffmpeg,
+            "-y",
+            "-hide_banner",
+            "-loglevel",
+            "error",
+            "-i",
+            str(in_wav),
+            "-af",
+            (
+                "highpass=f=75,"
+                "silenceremove=start_periods=1:start_duration=0.02:start_threshold=-52dB:detection=peak,"
+                "areverse,"
+                "silenceremove=start_periods=1:start_duration=0.02:start_threshold=-52dB:detection=peak,"
+                "areverse,"
+                "adelay=55|55,apad=pad_dur=0.22"
+            ),
+            "-ar",
+            "48000",
+            "-ac",
+            "1",
+            "-c:a",
+            "pcm_s24le",
+            str(trimmed),
+        ],
+        check=True,
+    )
+
+    try:
+        r0 = subprocess.run(
+            [ffmpeg, "-hide_banner", "-i", str(trimmed), "-af", "ebur128=peak=true", "-f", "null", "-"],
+            capture_output=True,
+            text=True,
+            check=True,
+        )
+        cur_i = float(re.findall(r"I:\s*([-\d.]+)\s*LUFS", r0.stderr)[-1])
+        gain_db = -16.0 - cur_i
+
+        out_ogg.parent.mkdir(parents=True, exist_ok=True)
+        subprocess.run(
+            [
+                ffmpeg,
+                "-y",
+                "-hide_banner",
+                "-loglevel",
+                "error",
+                "-i",
+                str(trimmed),
+                "-af",
+                f"volume={gain_db:+.2f}dB,alimiter=limit=0.82:attack=0.5:release=60:level=disabled",
+                "-ar",
+                "48000",
+                "-ac",
+                "1",
+                "-c:a",
+                "libopus",
+                "-b:a",
+                "32k",
+                "-application",
+                "audio",
+                "-vbr",
+                "on",
+                "-compression_level",
+                "10",
+                str(out_ogg),
+            ],
+            check=True,
+        )
+    finally:
+        trimmed.unlink(missing_ok=True)
+
+    r1 = subprocess.run(
+        [ffmpeg, "-hide_banner", "-i", str(out_ogg), "-af", "ebur128=peak=true", "-f", "null", "-"],
+        capture_output=True,
+        text=True,
+        check=True,
+    )
+    summary = r1.stderr.split("Summary:")[-1]
+    lufs = float(re.findall(r"I:\s*([-\d.]+)\s*LUFS", summary)[-1])
+    lra = float(re.findall(r"LRA:\s*([-\d.]+)\s*LU", summary)[-1])
+    tp = float(re.findall(r"Peak:\s*([-\d.]+)\s*dBFS", summary)[-1])
+    return {"kb": round(out_ogg.stat().st_size / 1024.0, 2), "lufs": lufs, "lra": lra, "tp": tp}
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser()
-    parser.add_argument("--engine", choices=("studio",), default="studio")
-    parser.add_argument("--force", action="store_true", help="Overwrite existing clips")
+    parser = argparse.ArgumentParser(description="Build Tomoko's 30 Ogg Opus studio voice clips via local audio.cpp Qwen3-TTS.")
+    parser.add_argument("--force", action="store_true", help="Overwrite existing .ogg clips")
     parser.add_argument("--only-acts", default="", help="Comma-separated act IDs to render")
     parser.add_argument("--only-lang", choices=("all", "ru", "en", "zh-CN"), default="all")
+    parser.add_argument("--server-url", default=DEFAULT_SERVER_URL, help="Local audio.cpp /v1/tasks/run endpoint")
+    parser.add_argument(
+        "--anchors-dir",
+        default=os.environ.get("TOMOKO_ANCHORS_DIR", str(DEFAULT_ANCHORS_DIR)),
+        help="Directory containing the 3 Qwen3-TTS VoiceDesign anchor WAV files",
+    )
+    parser.add_argument("--seed", type=int, default=42, help="Deterministic synthesis seed (default: 42)")
     args = parser.parse_args()
 
     target_acts = [a.strip() for a in args.only_acts.split(",") if a.strip()] or list(ACTS)
-    want_ru = args.only_lang in ("all", "ru")
-    want_en = args.only_lang in ("all", "en")
-    want_zh = args.only_lang in ("all", "zh-CN")
+    unknown = [a for a in target_acts if a not in ACTS]
+    if unknown:
+        raise SystemExit(f"Unknown act IDs: {', '.join(unknown)}")
 
-    if not shutil.which("ffmpeg"):
-        raise SystemExit("ffmpeg is required")
+    locales = ("ru", "en", "zh-CN") if args.only_lang == "all" else (args.only_lang,)
+    ffmpeg = resolve_ffmpeg()
+    scripts = resolve_spoken_scripts()
 
-    import numpy as np
-    import soundfile as sf
-    torch = None
-    kokoro = None
-    g2p_zh = None
-    if want_ru:
-        import torch as _torch
-        torch = _torch
-        torch.set_num_threads(2)
-        torch.manual_seed(1337)
-    if want_en or want_zh:
-        from kokoro_onnx import Kokoro
-    if want_zh:
-        from misaki import zh as misaki_zh
+    anchors_dir = pathlib.Path(args.anchors_dir)
+    resolved_anchors = {loc: resolve_anchor(anchors_dir, loc) for loc in locales}
 
-    silero_pt = download_if_missing(SILERO_URL, SILERO_CACHE / "v5_6_ru.pt") if want_ru else (SILERO_CACHE / "v5_6_ru.pt")
-    kokoro_onnx = download_if_missing(f"{KOKORO_BASE}/kokoro-v1.0.onnx", KOKORO_CACHE / "kokoro-v1.0.onnx") if (want_en or want_zh) else None
-    kokoro_voices = download_if_missing(f"{KOKORO_BASE}/voices-v1.0.bin", KOKORO_CACHE / "voices-v1.0.bin") if (want_en or want_zh) else None
+    # Always bypass system proxy for local loopback audio.cpp server
+    opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+    rendered = 0
 
-    if want_ru and (want_en or want_zh):
-        manifest = {
-            "engine": "silero-v5_6_ru + optional quanteex-qwen3-tts + kokoro-82m-onnx fallback",
-            "voices": {
-                "ru": {
-                    "engine": "Silero TTS v5_6_ru",
-                    "speaker": "baya",
-                    "license": "MIT (snakers4/silero-models)",
-                    "sha256": hashlib.sha256(silero_pt.read_bytes()).hexdigest()[:16],
-                },
-                "en": {
-                    "engine": "Quanteex qwen3-tts or Kokoro-82M v1.0 ONNX fallback",
-                    "speaker": "harriet / bf_emma",
-                    "license": "Apache-2.0 (hexgrad/Kokoro-82M) + MIT (kokoro-onnx)",
-                    "sha256": hashlib.sha256(kokoro_onnx.read_bytes()).hexdigest()[:16],
-                },
-                "zh-CN": {
-                    "engine": "Quanteex qwen3-tts or Kokoro-82M v1.0 ONNX + misaki ZHG2P fallback",
-                    "speaker": "fiona / zf_xiaoxiao",
-                    "license": "Apache-2.0 (hexgrad/Kokoro-82M) + Apache-2.0 (misaki)",
-                    "sha256": hashlib.sha256(kokoro_voices.read_bytes()).hexdigest()[:16],
-                },
-            },
-        }
-        (SILERO_CACHE / "MANIFEST.json").write_text(json.dumps(manifest, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    with tempfile.TemporaryDirectory(prefix="tomoko-qwen3-tts-") as tmp:
+        tmp_path = pathlib.Path(tmp)
+        for locale in locales:
+            lang_name, ref_wav, ref_text = resolved_anchors[locale]
+            for act in target_acts:
+                ogg_path = OUT_DIR / locale / f"{act}.ogg"
+                if ogg_path.parent.is_dir():
+                    for stale in ogg_path.parent.iterdir():
+                        if stale.is_file() and stale.stem == act and stale.suffix.lower() == ".mp3":
+                            stale.unlink()
+                if ogg_path.exists() and not args.force:
+                    continue
+                t0 = time.monotonic()
+                raw_wav = tmp_path / locale / f"{act}.wav"
+                synthesize_qwen3_tts(
+                    opener=opener,
+                    server_url=args.server_url,
+                    text=scripts[act][locale],
+                    language=lang_name,
+                    ref_wav=ref_wav,
+                    ref_text=ref_text,
+                    seed=args.seed,
+                    out_wav=raw_wav,
+                )
+                metrics = master_clip(ffmpeg, raw_wav, ogg_path)
+                rendered += 1
+                wall = time.monotonic() - t0
+                print(
+                    f"[{rendered:2d}] {locale}/{act}.ogg: {wall:.1f}s | {metrics['kb']:.2f} KiB | "
+                    f"LUFS={metrics['lufs']:.1f} LRA={metrics['lra']:.1f} TP={metrics['tp']:.1f}",
+                    flush=True,
+                )
 
-    silero_model = torch.package.PackageImporter(str(silero_pt)).load_pickle("tts_models", "model") if want_ru and torch is not None else None
-    if silero_model is not None and torch is not None:
-        silero_model.to(torch.device("cpu"))
-
-    if want_en or want_zh:
-        kokoro = Kokoro(str(kokoro_onnx), str(kokoro_voices))
-    if want_zh:
-        g2p_zh = misaki_zh.ZHG2P()
-
-    guide_texts = read_guide_greetings()
-    pause_ru = np.zeros(int(48000 * 0.42), dtype=np.float32)
-    ru_warm_eq = "bass=g=2.5:f=190,treble=g=-2.5:f=5800"
-    quanteex_api_key = os.environ.get("QUANTEEX_API_KEY", "").strip()
-
-    with tempfile.TemporaryDirectory(prefix="tomoko-studio-") as tmp:
-        tmp_path = Path(tmp)
-        for act in target_acts:
-            # 1. Russian (Silero v5_6_ru, baya, 48 kHz, SSML prosody and 420 ms sentence breaks)
-            ru_mp3 = OUT / "ru" / f"{act}.mp3"
-            if want_ru and (args.force or not ru_mp3.exists()):
-                ru_text = RU_STRESSED_GREETINGS[act]
-                chunks = split_ru_sentences(ru_text)
-                waves = []
-                for idx, chunk in enumerate(chunks):
-                    wav_t = silero_model.apply_tts(
-                        ssml_text=f'<speak><prosody rate="86%" pitch="low">{chunk}</prosody></speak>',
-                        speaker="baya",
-                        sample_rate=48000,
-                        put_accent=True,
-                        put_yo=True,
-                        put_stress_homo=True,
-                        put_yo_homo=True,
-                    )
-                    waves.append(wav_t.numpy().astype(np.float32))
-                    if idx + 1 < len(chunks):
-                        waves.append(pause_ru)
-                raw = tmp_path / f"ru-{act}.wav"
-                sf.write(str(raw), np.concatenate(waves), 48000)
-                encode_mp3(raw, ru_mp3, ru_warm_eq)
-                print(f"[ru:silero-v5_6] {ru_mp3.relative_to(ROOT)} {ru_mp3.stat().st_size} B")
-
-            # 2. English (optional Quanteex qwen3-tts harriet, Kokoro-82M fallback)
-            en_mp3 = OUT / "en" / f"{act}.mp3"
-            if want_en and (args.force or not en_mp3.exists()):
-                en_text = EN_SPOKEN_OVERRIDES.get(act, guide_texts[act]["en"]).replace(" — ", ", ").replace("—", ", ")
-                raw = tmp_path / f"en-{act}.wav"
-                used_quanteex = synthesize_quanteex(en_text, "harriet", raw, quanteex_api_key)
-                if not used_quanteex:
-                    samples, sr = kokoro.create(en_text, voice="bf_emma", speed=0.95, lang="en-gb")
-                    sf.write(str(raw), samples, sr)
-                encode_mp3(raw, en_mp3)
-                engine = "quanteex-qwen3-tts" if used_quanteex else "kokoro-82m"
-                print(f"[en:{engine}] {en_mp3.relative_to(ROOT)} {en_mp3.stat().st_size} B")
-
-            # 3. Chinese (optional Quanteex qwen3-tts fiona, Kokoro-82M + misaki fallback)
-            zh_mp3 = OUT / "zh-CN" / f"{act}.mp3"
-            if want_zh and (args.force or not zh_mp3.exists()):
-                zh_text = ZH_SPOKEN_OVERRIDES.get(act, guide_texts[act]["zh-CN"]).replace("——", "，")
-                raw = tmp_path / f"zh-{act}.wav"
-                used_quanteex = synthesize_quanteex(zh_text, "fiona", raw, quanteex_api_key)
-                if not used_quanteex:
-                    ph_zh, _ = g2p_zh(zh_text)
-                    samples, sr = kokoro.create(ph_zh, voice="zf_xiaoxiao", speed=0.94, is_phonemes=True)
-                    sf.write(str(raw), samples, sr)
-                encode_mp3(raw, zh_mp3)
-                engine = "quanteex-qwen3-tts" if used_quanteex else "kokoro-82m"
-                print(f"[zh:{engine}] {zh_mp3.relative_to(ROOT)} {zh_mp3.stat().st_size} B")
+    print(f"[build-tomoko-voices] Done: {rendered} clip(s) rendered into {OUT_DIR.relative_to(ROOT)}", flush=True)
 
 
 if __name__ == "__main__":

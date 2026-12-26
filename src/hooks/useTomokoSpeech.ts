@@ -82,7 +82,7 @@ export function useTomokoSpeech({ locale, text, enabled, actId, isGreeting }: To
   const tokenRef = useRef(0);
   const lastSpokenKeyRef = useRef<string | null>(null);
   const mountedRef = useRef(false);
-  const bundledUrl = `./audio/voice/${locale}/${actId}.mp3`;
+  const bundledUrl = `./audio/voice/${locale}/${actId}.ogg`;
 
   const stop = useCallback(() => {
     tokenRef.current += 1;

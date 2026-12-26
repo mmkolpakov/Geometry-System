@@ -28,3 +28,12 @@ Do **not** re-open any entry above on a schedule. Re-evaluate only if a concrete
 - **UI Primitives (`vaul`, `@radix-ui/react-dialog`, `@floating-ui/react-dom`, `cmdk`):** only if native `<dialog>` / CSS popover positioning fails an automated WCAG 2.2 AA or mobile viewport contract that cannot be fixed in `<50 LOC`.
 - **Rendering (`pmndrs/postprocessing`, `camera-controls`, `three-mesh-bvh`, `@takram/three-atmosphere`, `troika-three-text`):** only if a profiled GPU bottleneck (>4 ms post/raycast on mid-tier hardware) or multi-star physically-based sky requirement cannot be solved in native Three.js `r188`.
 - **Physics / State (`satellite-js`, `uPlot`, `react-three-fiber`, `xstate`):** only if the product pivots to real-time live NORAD TLE tracking within a 14-day Earth window or interactive 100k-point time-series telemetry.
+
+## Console Attention Nudge Audit (`2026-12-26`, [CONSOLE_NUDGE_UX_RESEARCH.md](./CONSOLE_NUDGE_UX_RESEARCH.md))
+
+50 animation, spring-physics, and guided-tour repositories were audited before implementing Variant F in pure GPU-composited CSS (`src/styles.css`) + `src/hooks/useConsoleNudge.ts` (`+0 KB` npm deps). Do not re-audit these rejected candidates:
+
+| Category | Packages / Repos | Decision | Rejection Reason |
+| --- | --- | --- | --- |
+| **License-rejected (Non-MIT / Copyleft / Proprietary)** | `greensock/GSAP` (GSAP Standard "No Charge"), `animate-css/animate.css` (Hippocratic-2.1, stale `>2 yr`), `usablica/intro.js` (AGPL-3.0 / Commercial), `shipshapecode/shepherd` (AGPL-3.0 / Commercial), `DavidHDev/react-bits` (MIT + Commons Clause v1.0), `IanLunn/Hover` (Dual Personal / Commercial, stale `>3 yr`) | **Rejected (License Gate)** | Non-OSI, Commons Clause, or dual-commercial licensing conflicts with Ephemeris notice hygiene; several are also abandoned or aesthetically loud (`-30px` cartoon hops / full-screen modal spotlights). |
+| **Overkill Motion & Tour Engines (Permissive MIT)** | `motiondivision/motion`, `pmndrs/react-spring`, `juliangarnier/anime`, `nilbuild/driver.js`, `gilbarbara/react-joyride`, `elrumordelaluz/reactour`, `enszrlu/NextStep` | **Rejected (Overkill / G2 & G9)** | `+5–34 KB` gz JS runtime or `rAF` overhead unnecessary for a single-shot button nudge; modal spotlight overlays and looping beacons violate `G2` (chrome discipline), `G9` (`<= 25%` canvas occlusion), and duplicate `OnboardingTour.tsx`. |

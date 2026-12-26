@@ -1,41 +1,32 @@
-Ephemeris Observatory — Audio & Neural Voice Provenance (v36.67.0)
+Ephemeris Observatory — Audio & Neural Voice Provenance (v36.83.0)
 
-1. Tomoko Narrator Voice Clips (public/audio/voice/{ru,en,zh-CN}/*.mp3 — 30 files):
-   Synthesized 100% offline using license-clean open-source studio neural TTS:
-   - RU: Silero TTS v5_6_ru (MIT License, https://github.com/snakers4/silero-models),
-     speaker `xenia` @ 48 kHz with frozen explicit '+' stress markup & spelled-out numerals.
-   - EN: Kokoro-82M v1.0 ONNX (Apache-2.0 License, https://huggingface.co/hexgrad/Kokoro-82M;
-     runtime wrapper kokoro-onnx under MIT License), speaker `bf_emma` @ 24 kHz.
-   - ZH-CN: Kokoro-82M v1.0 ONNX + misaki ZHG2P (Apache-2.0 License), speaker `zf_xiaoxiao` @ 24 kHz.
-   Mastered via ffmpeg (highpass 75 Hz, gentle compressor, loudnorm -16 LUFS integrated,
-   <= -1.5 dBTP true peak, edge silence trim) to 24 kbps mono 24 kHz MP3 and verified via Whisper ASR.
-   Rebuild reproducibly offline: `npm run build:voices` (`python3 scripts/build-tomoko-voices.py --engine studio --force`).
+1. Tomoko Narrator Voice Clips (public/audio/voice/{ru,en,zh-CN}/*.ogg — 30 files):
+   Synthesized 100% offline (zero paid API keys) using license-clean open-source neural TTS:
+   - Model: Qwen3-TTS-12Hz-1.7B (Alibaba Qwen, Apache-2.0 License,
+     https://huggingface.co/Qwen/Qwen3-TTS-12Hz-1.7B-Base & Qwen3-TTS-12Hz-1.7B-VoiceDesign),
+     cloned from 3 native language-matched VoiceDesign anchors (RU / EN / ZH-CN).
+   - Runtime: audio.cpp (MIT License, local GGUF q8_0 inference).
+   - Mastering: 2-pass ffmpeg EBU R128 linear loudness normalization (-16.0 LUFS target,
+     TP <= -1.0 dBFS, 75 Hz highpass, 55 ms lead + 220 ms tail silence padding) encoded to
+     48 kHz mono fullband libopus 32 kbps VBR Ogg Opus (.ogg).
+   - Verification: deterministic CI Gate V1 (`npm run audit:voices` via scripts/audit_tomoko_voices.py),
+     round-trip speech intelligibility verified with Qwen3-ASR-0.6B (Apache-2.0 License), and
+     perceptual audio quality verified with Meta audiobox-aesthetics (Apache-2.0 License).
+   Rebuild reproducibly offline: `npm run build:voices` (`python3 scripts/build-tomoko-voices.py --force`).
 
-2. Concert Soundtrack Tracks (public/audio/tracks/*.ogg — 9 files):
-   Original orchestral & electronic film cues composed by Ephemeris authors
-   (CC BY-SA 4.0 for original compositions; upstream sample-source licences listed below also apply),
-   rendered offline via scripts/render_concert_tracks.py using open-licensed acoustic samples:
-   - Salamander Grand Piano V3 (Alexander Holm, CC BY 3.0): https://github.com/sfzinstruments/SalamanderGrandPiano
-   - VSCO 2 Community Edition (Versilian Studios, CC0 1.0): https://github.com/sgossner/VSCO-2-CE
-   - Sonatina Symphonic Orchestra (Mattias Westlund, CC Sampling Plus 1.0): https://github.com/peastman/sso
-   - Acoustic Impulse Responses (GoogleChromeLabs web-audio-samples, Apache-2.0): https://github.com/GoogleChromeLabs/web-audio-samples
-   v36.67.0 score: nine full-length two-minute compositions in five-section form
-   (four dramatic acts for Droplet Menace). Two-pass ffmpeg loudnorm target: -14.2 LUFS,
-   stereo Opus at 52 kbps VBR, 48 kHz, 60 ms frames. Decoded acceptance: -15.5 to -13.2 LUFS,
-   true peak below -1.0 dBTP. The score combines Salamander Grand Piano V3 (CC BY 3.0), VSCO 2 CE Cathedral
-   Pipe Organ (CC0 1.0), SSO ensemble strings (CC Sampling Plus 1.0), and GoogleChromeLabs web-audio-samples
-   impulse responses (Apache-2.0, src/sounds/impulse-responses/*.wav) with original vectorized analog pad,
-   spectral-ocean, bowed-metal, braaam, chorused guitar, synthesized percussion, felt-piano bloom, dark
-   shimmer-hall, and analog tape-transport DSP.
-
-   Co-authors: Колпаков М.М. and Колпаков Ф.М.
-
-3. Studio Orchestral & Primary-Source Cinema Cues (v36.77.0+ — droplet-menace.ogg, solaris-80s.ogg, bunker-requiem.ogg, kino-pulse.ogg, red-coast-elegy.ogg, vangelis-cosmos.ogg, arrival-eternity.ogg, glass-minimal.ogg — 8/9 Studio ACE-Music):
-   Generated 100% locally offline (zero paid API keys) using ACE Music V1 Flash
+2. Concert Soundtrack Tracks (public/audio/tracks/*.ogg — 9/9 Studio ACE-Music):
+   All nine full-length ~2-minute soundtrack cues (`interstellar.ogg`, `kino-pulse.ogg`,
+   `solaris-80s.ogg`, `vangelis-cosmos.ogg`, `glass-minimal.ogg`, `red-coast-elegy.ogg`,
+   `droplet-menace.ogg`, `bunker-requiem.ogg`, `arrival-eternity.ogg`) are generated
+   100% locally offline (zero paid API keys) using ACE Music V1 Flash
    (https://acemusic.ai — ACE Music, https://github.com/ACE-Music/ACE-Music-V1-Flash,
-   GGUF runtime via audio.cpp, strictly instrumental language="zxx", seeds 42/77/88, steps 8–10),
-   with seamless equal-power circular loop crossfade, transparent studio dynamic shaping & true-peak limiting,
-   and two-pass EBU R128 loudnorm (-14.2 LUFS, 48–52 kbps VBR stereo Opus, 48 kHz).
-   Evaluated objectively using Meta audiobox-aesthetics 0.0.4 (4x30s full-track inference).
+   GGUF runtime via audio.cpp, strictly instrumental `language="zxx"`, steps 8–15),
+   with 3.5 s equal-power circular loop crossfades, transparent studio concert-arc dynamic
+   shaping, true-peak limiting (`<= -1.0 dBFS`), and two-pass linear EBU R128 loudness
+   normalization (`-14.1` to `-14.9 LUFS`, 48–52 kbps VBR stereo Opus, 48 kHz).
+   Verified deterministically by `npm run audit:concert` (`P11–P14 = 9/9 PASS`) and
+   objectively scored with Meta `audiobox-aesthetics 0.0.4` (Apache-2.0, full-track inference).
+
+   Co-authors & prompt/direction/mastering: Колпаков М.М. and Колпаков Ф.М. (CC BY-SA 4.0).
    Attribution provided pursuant to Section 3 of the ACE Music v1 Flash Community License Agreement:
    Powered by ACE Music (https://acemusic.ai).

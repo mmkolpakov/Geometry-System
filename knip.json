@@ -3,7 +3,6 @@
   "entry": [
     "src/main.tsx",
     "src/engine/shaders/*.ts",
-    "scripts/build-music-reference-library.mjs",
     "scripts/capture-chapter-medallions.mjs"
   ],
   "project": [

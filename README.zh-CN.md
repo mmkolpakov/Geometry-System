@@ -1,6 +1,6 @@
 # 星历 · EPHEMERIS · ЭФЕМЕРИДЫ
 
-[English](README.md) · [Русский](README.ru.md) · **简体中文** · **版本 `v36.82.0`**
+[English](README.md) · [Русский](README.ru.md) · **简体中文** · **版本 `v36.83.0`**
 
 围绕刘慈欣《三体》三部曲（《三体》《黑暗森林》《死神永生》）与宝树授权续作《三体X·观想之宙》（英译 *The Redemption of Time*）打造的纯前端三维天体物理与宇宙学观测站。在同一个实时三维场景中呈现真实太阳系星历、三体混沌力学、相对论天体物理与现代宇宙学演化（中文 / EN / RU）。
 
@@ -9,7 +9,7 @@
 ![第 01 幕 — 太阳系与光速尺度](docs/images/red-coast-l1.png)
 
 <details>
-<summary>十大场景、智子导览与移动端界面截图（v36.82.0）</summary>
+<summary>十大场景、智子导览与移动端界面截图（v36.83.0）</summary>
 
 - **第 02 幕 — 三体混沌：** ![三体混沌](docs/images/three-suns-l3.png)
 - **第 03 幕 — 三体地平线：** ![行星地表视角](docs/images/surface-sky.png)
@@ -44,7 +44,7 @@
 
 ## 静谧界面与三种阅读深度（同一套实时三维场景）
 
-- **静谧观测台界面：** 桌面与移动端（`360×780`）默认全屏呈现纯净三维星空；展开右侧 **控制台（`C`）** 或 **智子（`T`）** 抽屉时，相机通过视锥 `viewOffset` 自动光学居中场景，并支持 3D 立体（`SBS` / 杜波依斯红青立体）与 WebXR。
+- **静谧观测台界面：** 桌面与移动端（`360×780`）默认全屏呈现纯净三维星空；展开右侧 **控制台（`C`）**（折叠态配备零依赖 GPU 合成单次轻提示，并在 `prefers-reduced-motion` 下静默退化为淡金描边）或 **智子（`T`）**（移动端为 `44px` 圆形满幅肖像按钮，桌面端保留 `4:5` 画框比例）抽屉时，相机通过视锥 `viewOffset` 自动光学居中场景，并支持 3D 立体（`SBS` / 杜波依斯红青立体）与 WebXR。
 - **基础（`1`）：** 零公式直觉物理与交互体验，适合初学者与中学阶段。
 - **模型（`2`）：** KaTeX 核心物理方程与实时形状球、赫罗图、宇宙膨胀曲线。
 - **前沿（`3`）：** 数值守恒误差诊断、2024–2026 前沿论文索引（`arXiv`）及 CSV 数据导出。
@@ -60,11 +60,12 @@ npm run dev
 npm run build
 npm test
 npm run audit:matrix
+npm run audit:voices
 npm run update:readme-shots
 ```
 
 - **质量与界面矩阵：** [测试与验证矩阵](docs/TEST_MATRIX.md) · [UX/UI 矩阵](docs/UX_UI_MATRIX.md)（通过 `npm run audit:matrix`、Vitest 与 Playwright 视觉测试自动校验）。
 
-基于 React、TypeScript、Three.js WebGL2（`AgXToneMapping`、Hapke 月壤 BRDF、Hillaire 2020 大气 LUT 与 `?gpu=` 六步渐进式 WebGPU 计算门控）、KaTeX、动态 **智子（Tomoko）** 导览肖像（WebGL2 2.5D，含中/英/俄 30 段本地化 MP3 语音配音）、7 项工业标准配置导入接口（`CCSDS OMM`、`NORAD 3LE/TLE`、`REBOUND`、`Gaia/IVOA`、`CPL`、`MissionPackV1`、`StarSystemV1`）以及 9 首 `-14 LUFS` Ogg Opus 音乐厅交响母带配乐（融合 Salamander Grand Piano、VSCO 2 CE、Sonatina Symphonic Orchestra 与古筝、二胡、笛子、编钟）构建。天文数据源自 NASA SDO/HMI、NASA/JPL Horizons、ESA Gaia、NASA 系外行星档案馆与 CelesTrak。
+基于 React、TypeScript、Three.js WebGL2（`AgXToneMapping`、Hapke 月壤 BRDF、Hillaire 2020 大气 LUT 与 `?gpu=` 六步渐进式 WebGPU 计算门控）、KaTeX、动态 **智子（Tomoko）** 导览肖像（WebGL2 2.5D，含中/英/俄 30 段 48 kHz Ogg Opus 棚录语音配音，由本地 Apache-2.0 `Qwen3-TTS-12Hz-1.7B-Base` 合成，总计 `985.07 KiB`，通过 `npm run audit:voices` 校验）、7 项工业标准配置导入接口（`CCSDS OMM`、`NORAD 3LE/TLE`、`REBOUND`、`Gaia/IVOA`、`CPL`、`MissionPackV1`、`StarSystemV1`）以及 9 首 `-14 LUFS` Ogg Opus 音乐厅交响母带配乐（融合 Salamander Grand Piano、VSCO 2 CE、Sonatina Symphonic Orchestra 与古筝、二胡、笛子、编钟）构建。天文数据源自 NASA SDO/HMI、NASA/JPL Horizons、ESA Gaia、NASA 系外行星档案馆与 CelesTrak。
 
 **许可协议与强制共同作者署名：** 源代码采用 [**GNU AGPL-3.0-or-later**（含第7条强制共同作者署名条款）](LICENSE)；原创三维模型、交响配乐与文献库采用 [**CC BY-SA 4.0**](LICENSE-ASSETS.md)。任何衍生项目、修改版本或网络部署均须完整保留 [NOTICE](NOTICE) 并明确署名共同作者：**Maksim Maksimovich Kolpakov**（莫斯科物理技术学院科学编程中心，多尔戈普鲁德内）与 **Fedor Maksimovich Kolpakov**（多尔戈普鲁德内第五物理数学中学）。

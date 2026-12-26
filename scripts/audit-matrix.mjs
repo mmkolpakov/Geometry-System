@@ -93,7 +93,7 @@ for (const rel of readmeFiles) {
   if (!text.includes(expectedTag)) {
     errors.push(`${rel} missing current release version ${expectedTag}`);
   }
-  for (const requiredToken of ["`C`", "`T`", "`M`", "Ogg Opus", "MP3", "update:readme-shots"]) {
+  for (const requiredToken of ["`C`", "`T`", "`M`", "Ogg Opus", "48 kHz", "audit:voices", "update:readme-shots"]) {
     if (!text.includes(requiredToken)) {
       errors.push(`${rel} missing expected live feature/shortcut token ${requiredToken}`);
     }

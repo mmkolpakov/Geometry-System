@@ -1,7 +1,7 @@
 {
   "name": "ephemeris-observatory",
   "private": true,
-  "version": "36.82.0",
+  "version": "36.83.0",
   "license": "AGPL-3.0-or-later",
   "author": "Maksim Maksimovich Kolpakov <mkolpakov2002@yandex.ru>",
   "contributors": [
@@ -35,14 +35,15 @@
     "audit:shaders": "node scripts/audit-shaders.mjs",
     "audit:responsive": "node scripts/audit-responsive-ui.mjs",
     "audit:concert": "python3 scripts/audit_concert_tracks.py --strict",
+    "audit:voices": "python3 scripts/audit_tomoko_voices.py --strict",
     "audit:motion": "node scripts/capture-matrix.mjs --motion",
     "capture:matrix": "node scripts/capture-matrix.mjs",
     "test:e2e": "playwright test",
-    "check": "npm run typecheck && npm test && npm run build && npm run validate:assets && npm run audit:models && npm run audit:concert && npm run test:e2e && npm run audit:arch && npm run audit:shaders",
+    "check": "npm run typecheck && npm test && npm run build && npm run validate:assets && npm run audit:models && npm run audit:concert && npm run audit:voices && npm run test:e2e && npm run audit:arch && npm run audit:shaders",
     "audit:render": "node scripts/render-audit.mjs",
     "audit:audio": "node scripts/render-audit.mjs --audio-only",
     "update:readme-shots": "node scripts/update-readme-screenshots.mjs",
-    "build:voices": "python3 scripts/build-tomoko-voices.py --engine studio --force"
+    "build:voices": "python3 scripts/build-tomoko-voices.py --force"
   },
   "dependencies": {
     "astronomy-engine": "2.1.19",

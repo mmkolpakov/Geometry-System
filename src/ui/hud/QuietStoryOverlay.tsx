@@ -10,6 +10,7 @@ import { ASTRO } from "../../domain/constants";
 import { solarYearsToJulianDate } from "../../domain/epochLifecycle";
 import { solarDate } from "../../domain/systems";
 import type { PulseSoundKind } from "../../engine/cosmicAudio";
+import { useConsoleNudge } from "../../hooks/useConsoleNudge";
 import type { PhysicsController } from "../../hooks/usePhysicsWorker";
 import { useObservatoryStore } from "../../state/observatoryStore";
 import { triggerActPhenomenon } from "./actPhenomenon";
@@ -119,6 +120,7 @@ export function QuietStoryOverlay({
   }
   const entryMetaParts = entryMetaBottom.split(/(\d{4}-\d{2}-\d{2}|\(JD\s*\/?\s*[^)]+\))/g);
   const isDone = Boolean(actActionDone[currentAct.id]);
+  const consoleNudge = useConsoleNudge();
 
   // Hide lower story overlay while a side drawer or onboarding tour is open
   if (!hudCollapsed || tomokoOpen || tourOpen) return null;
@@ -204,15 +206,20 @@ export function QuietStoryOverlay({
             <button
               type="button"
               data-testid="hud-expand-button"
+              data-console-nudge={consoleNudge.active ? "hop" : undefined}
+              data-console-nudge-static={consoleNudge.staticHint ? "true" : undefined}
               onClick={() => useObservatoryStore.getState().toggleHudCollapsed()}
               aria-expanded={!hudCollapsed}
               aria-controls="observatory-inspector"
               aria-label={consoleLabel}
               title={`${consoleLabel} (C)`}
-              className="obs-touch-target inline-flex min-h-[44px] sm:min-h-[34px] shrink-0 items-center gap-1.5 rounded-lg border border-[#e8cfa0]/34 bg-[#e8cfa0]/10 px-2.5 py-1 text-[12px] font-medium text-[#f2ddb2] transition hover:border-[#f2ddb2]/75 hover:bg-[#e8cfa0]/18 hover:text-[#fffaf0]"
+              className="obs-touch-target obs-console-nudge inline-flex min-h-[44px] sm:min-h-[34px] shrink-0 items-center gap-1.5 rounded-lg border border-[#e8cfa0]/34 bg-[#e8cfa0]/10 px-2.5 py-1 text-[12px] font-medium text-[#f2ddb2] transition hover:border-[#f2ddb2]/75 hover:bg-[#e8cfa0]/18 hover:text-[#fffaf0]"
             >
               <SlidersHorizontal size={12} aria-hidden="true" className="hidden shrink-0 sm:inline" />
               <span aria-hidden="true" className="sm:hidden">⌃</span>
+              {consoleNudge.hasPip && (
+                <span aria-hidden="true" className="obs-console-nudge-pip" />
+              )}
               <span>{consoleLabel}</span>
               <kbd className="hidden rounded border border-[#e8cfa0]/30 bg-[#e8cfa0]/12 px-1 font-mono-tabular text-[11px] leading-tight text-[#f2ddb2] sm:inline">
                 C

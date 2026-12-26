@@ -14,7 +14,7 @@ async function audioAudit() {
   const log = `${out}/ffmpeg-${process.pid}.log`;
   for (const [dir, min, max] of [["tracks", -16, -12.5], ["voice", -18.5, -13.5]]) {
     const base = `public/audio/${dir}`;
-    const extRe = dir === "tracks" ? /\.ogg$/i : /\.mp3$/i;
+    const extRe = /\.ogg$/i;
     const files = readdirSync(base, { recursive: dir === "voice" }).filter(f => extRe.test(f)).sort();
     if (!files.length) throw new Error(`No audio files found in ${base}`);
     for (const name of files) {

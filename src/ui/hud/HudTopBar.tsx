@@ -97,7 +97,7 @@ export function HudTopBar({ onEnterXR, onExitXR, onToggleGyro }: StereoXRPopover
               : "border-white/14 bg-white/4 text-ink-secondary hover:text-ink-primary sm:border-transparent sm:bg-transparent"
           }`}
         >
-          <span className="obs-tomoko-frame block h-[26px] w-[21px] shrink-0">
+          <span className="obs-tomoko-frame block h-8 w-8 shrink-0 overflow-hidden rounded-full sm:h-[26px] sm:w-[21px] sm:rounded-[2px]">
             <img
               src="./images/tomoko-avatar.webp"
               alt=""

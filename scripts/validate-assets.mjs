@@ -267,20 +267,35 @@ for (const tr of REQUIRED_TRACKS) {
     }
   }
 }
+const leftoverMp3s = [];
+if (existsSync(AUDIO_VOICE_DIR)) {
+  for (const entry of readdirSync(AUDIO_VOICE_DIR, { recursive: true })) {
+    if (/\.mp3$/i.test(String(entry))) leftoverMp3s.push(String(entry));
+  }
+}
+if (leftoverMp3s.length > 0) {
+  throw new Error(`Leftover legacy .mp3 files found under ${AUDIO_VOICE_DIR}: ${leftoverMp3s.join(", ")}`);
+}
 let voiceCount = 0;
 for (const locale of VOICE_LOCALES) {
   for (const act of VOICE_ACTS) {
-    const file = `${act}.mp3`;
+    const file = `${act}.ogg`;
     const p = join(AUDIO_VOICE_DIR, locale, file);
     const distPath = join("dist/audio/voice", locale, file);
-    if (existsSync(p)) {
-      if (statSync(p).size < 1_000) throw new Error(`Tomoko voice clip is truncated: ${p}`);
-      voiceCount++;
-      if (!existsSync(distPath) || statSync(distPath).size < 1_000) {
-        throw new Error(`Missing copied Tomoko voice clip: ${distPath}`);
+    for (const [label, target] of [["public", p], ["dist", distPath]]) {
+      if (!existsSync(target) || statSync(target).size < 1_000) {
+        throw new Error(`Missing or truncated ${label} Tomoko voice clip: ${target}`);
+      }
+      const buf = readFileSync(target);
+      if (buf.length < 4 || buf.toString("ascii", 0, 4) !== "OggS") {
+        throw new Error(`Invalid OggS magic header in ${label} Tomoko voice clip: ${target}`);
       }
     }
+    voiceCount++;
   }
+}
+if (voiceCount !== 30) {
+  throw new Error(`Expected exactly 30 Tomoko voice .ogg clips, verified ${voiceCount}`);
 }
 
 // Fail if Vite accidentally bundled duplicate Three.js Draco JS/WASM chunks into dist/assets/
