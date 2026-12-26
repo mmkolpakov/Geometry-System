@@ -499,14 +499,23 @@ export class ObservatoryCameraRig {
     if (this.transitioningCamera) {
       if (
         this.flyToTrackedId &&
-        active.getTrackedTargetPosition?.(this.flyToTrackedId, state, this.tmpVec2)
+        active.getTrackedTargetPosition?.(this.flyToTrackedId, state, this.tmpVec2) &&
+        Number.isFinite(this.tmpVec2.x) &&
+        Number.isFinite(this.tmpVec2.y) &&
+        Number.isFinite(this.tmpVec2.z)
       ) {
         // Co-moving feed-forward: shift current camera & target by subject displacement
         // so exponential convergence reaches zero steady-state lag even on fast targets.
+        // Guard against discontinuous teleport jumps (e.g. multi-AU epoch scrubs) so the
+        // in-flight camera is never flung off-course; resync lastTrackedPos and converge cleanly.
         if (this.hasLastTrackedPos) {
           this.tmpDelta.copy(this.tmpVec2).sub(this.lastTrackedPos);
-          this.camera.position.add(this.tmpDelta);
-          this.controls.target.add(this.tmpDelta);
+          const camDist = this.camera.position.distanceTo(this.controls.target);
+          const deltaLen = this.tmpDelta.length();
+          if (Number.isFinite(deltaLen) && deltaLen <= Math.max(8, camDist * 6)) {
+            this.camera.position.add(this.tmpDelta);
+            this.controls.target.add(this.tmpDelta);
+          }
         }
         this.lastTrackedPos.copy(this.tmpVec2);
         this.hasLastTrackedPos = true;
@@ -562,12 +571,28 @@ export class ObservatoryCameraRig {
     } else {
       if (
         this.flyToTrackedId &&
-        active.getTrackedTargetPosition?.(this.flyToTrackedId, state, this.tmpVec2)
+        active.getTrackedTargetPosition?.(this.flyToTrackedId, state, this.tmpVec2) &&
+        Number.isFinite(this.tmpVec2.x) &&
+        Number.isFinite(this.tmpVec2.y) &&
+        Number.isFinite(this.tmpVec2.z)
       ) {
         if (this.hasLastTrackedPos) {
           this.tmpDelta.copy(this.tmpVec2).sub(this.lastTrackedPos);
-          this.camera.position.add(this.tmpDelta);
-          this.controls.target.add(this.tmpDelta);
+          const camDist = this.camera.position.distanceTo(this.controls.target);
+          const deltaLen = this.tmpDelta.length();
+          if (Number.isFinite(deltaLen) && deltaLen <= Math.max(8, camDist * 6)) {
+            this.camera.position.add(this.tmpDelta);
+            this.controls.target.add(this.tmpDelta);
+          } else {
+            // Discontinuous teleport (e.g. battle loop wraparound or multi-AU epoch wrap):
+            // cleanly re-anchor target + camera preserving exact viewing offset and zeroing
+            // OrbitControls damping inertia so the subject stays framed with zero fling/void.
+            this.tmpVec.copy(this.camera.position).sub(this.controls.target);
+            this.controls.target.copy(this.tmpVec2).add(this.trackedLookOffset);
+            this.camera.position.copy(this.controls.target).add(this.tmpVec);
+            this.camera.lookAt(this.controls.target);
+            this.clearDampingInertia();
+          }
         }
         this.lastTrackedPos.copy(this.tmpVec2);
         this.hasLastTrackedPos = true;

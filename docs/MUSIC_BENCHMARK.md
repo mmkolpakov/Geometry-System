@@ -63,3 +63,12 @@ Replaced `kino-pulse.ogg` and `red-coast-elegy.ogg` with radically distinct, pri
 | `kino-pulse.ogg` | 6.962 → **7.755 (+0.793)** | **8.223** | 7.569 → **8.285 (+0.716)** | **6.154** | 740.2 KB (−176 KB) |
 | `red-coast-elegy.ogg` | 6.780 → **7.727 (+0.947)** | **8.088** | 6.844 → **8.151 (+1.307)** | **4.864** | 748.3 KB (−119 KB) |
 | **Mean (all 9 tracks)** | 7.022 → **7.215 (+0.193)** | **7.668** | 7.315 → **7.540 (+0.225)** | **4.678** | **7.34 MB (−295 KB)** |
+
+## v36.80.0 — Wave 2 Verified Master (`vangelis-cosmos.ogg`, 6/9 Studio ACE-Music)
+
+Replaced `vangelis-cosmos.ogg` with an auditioned local `ACE-Music-V1-Flash` 1982 analog synthesizer cue (Yamaha CS-80 ribbon pitch-bend brass swells, Roland VP-330 pads, Fender Rhodes chime echoes; zero acoustic piano/vocals) + transparent studio console fader arc & `-1.5 dBFS` true-peak limiter (`LUFS -14.40`, `LRA 9.00 LU`, `Peak -1.50 dBFS`, `Dyn 9.26 dB`, `Seam 0.00003`, `P11–P14 = 4/4 PASS`). Candidate `interstellar_s77` was rejected on direct ear audition despite high Audiobox scores (prompt drift into flute/pizzicato) and queued for Wave 3 alongside the melodic Viktor Tsoi / Kino rework of `kino-pulse`.
+
+| Track | Old CE → New CE (Δ) | New CU | Old PQ → New PQ (Δ) | New PC | Size |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| `vangelis-cosmos.ogg` | 7.031 → **7.587 (+0.556)** | **7.948** | 7.376 → **8.160 (+0.784)** | **6.017** | 805.0 KB (−163.6 KB) |
+| **Mean (all 9 tracks)** | 7.215 → **7.332 (+0.117)** | **7.743** | 7.540 → **7.628 (+0.088)** | **4.902** | **7.01 MB (−330 KB)** |

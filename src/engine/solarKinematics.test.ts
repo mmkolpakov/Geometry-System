@@ -7,7 +7,8 @@ import { ACT_MOTIFS } from "./audio/motifs";
 import { SOLAR_SYSTEM_PRESET } from "../data/starSystems";
 import { computeHistoricalOrbitVisRadius, getHistoricalOrbitalEntries } from "../domain/epochLifecycle";
 import { createBatchedProminenceLoops } from "./prominenceBatch";
-import { getPlanetPoleDirectionScene, MAJOR_MOONS, solarScaleRadius } from "./scenes/solar/solarConfig";
+import { getPlanetPoleDirectionScene, MAJOR_MOONS, PLANET_VISUALS, solarScaleRadius, type TargetEntry } from "./scenes/solar/solarConfig";
+import { SolarEraStructures } from "./scenes/solar/SolarEraStructures";
 import { isDiscreteSkyRotationJump } from "./scenes/SurfaceSkyScene";
 import type { EngineAssetRegistry } from "./assetRegistry";
 import { PhotoidTimeScene } from "./scenes/PhotoidTimeScene";
@@ -181,7 +182,9 @@ function makeStubContext(): EngineContext {
     sphereMed: new THREE.SphereGeometry(1, 8, 6),
     sphereLow: new THREE.SphereGeometry(1, 8, 6),
     rockyBumpTex: texture,
+    metalNormalTex: texture,
     terrainPBR: { map: texture, normalMap: texture, roughnessMap: texture },
+    hullPBR: { map: texture, normalMap: texture, roughnessMap: texture },
     atmoLuts: { transmittanceTex: texture, multiScatterTex: texture },
     loadImageTexture: () => texture,
     loadNormalizedGLB: async () => new THREE.Group(),
@@ -242,5 +245,203 @@ describe("v36.29 Multi-Act Cinema Overhaul (Acts 02 & 06)", () => {
     expect(envelope).toBeInstanceOf(THREE.Mesh);
     expect(envelope.material).toBeInstanceOf(THREE.ShaderMaterial);
     scene.dispose(ctx);
+  });
+});
+
+describe("Death's End Crisis & Bunker Era 3D zero-collision & canon placement invariants", () => {
+  it("enforces anti-solar umbra alignment, 360-deg moon clearance, zero city-to-city overlap, flush Pluto vault, and canon lifecycles", () => {
+    const ctx = makeStubContext();
+    const root = new THREE.Group();
+    const earthInertialGroup = new THREE.Group();
+    const plutoRoot = new THREE.Group();
+    root.add(earthInertialGroup, plutoRoot);
+    const targets = new Map<string, TargetEntry>();
+    const eras = new SolarEraStructures(root, earthInertialGroup, plutoRoot, ctx, targets);
+
+    const planetRoots = new Map<string, THREE.Group>();
+    const planetSurfaces = new Map<string, THREE.Mesh>();
+    const orbitRadii = new Map<string, number>();
+    for (const p of SOLAR_SYSTEM_PRESET.planets) {
+      const pRoot = new THREE.Group();
+      const surf = new THREE.Mesh(new THREE.SphereGeometry(1, 6, 4));
+      surf.scale.setScalar(p.visual.overviewRadius);
+      pRoot.add(surf);
+      root.add(pRoot);
+      planetRoots.set(p.id, pRoot);
+      planetSurfaces.set(p.id, surf);
+      orbitRadii.set(p.id, solarScaleRadius(p.semimajorAu, false));
+    }
+    planetRoots.set("pluto", plutoRoot);
+    const plutoPreset = SOLAR_SYSTEM_PRESET.planets.find((p) => p.id === "pluto")!;
+    const plutoSurf = planetSurfaces.get("pluto")!;
+    plutoSurf.scale.setScalar(plutoPreset.visual.overviewRadius);
+
+    const outerMoonExtent = (planetId: string) =>
+      Math.max(
+        0,
+        ...MAJOR_MOONS.filter((m) => m.parentId === planetId).map((m) => m.orbitRadius + m.radius),
+      );
+
+    // --- 1. Crisis / Deterrence Era (2208 CE) ---
+    const crisisState = {
+      ...useObservatoryStore.getState(),
+      solarEra: "crisis-deterrence" as const,
+      solarYears: 208.5,
+      solarPlaying: false,
+      solarPhysicalScale: false,
+    };
+    const earthOrb = orbitRadii.get("earth")!;
+    const jupOrb = orbitRadii.get("jupiter")!;
+    planetRoots.get("earth")!.position.set(earthOrb, 0, 0);
+    earthInertialGroup.position.copy(planetRoots.get("earth")!.position);
+    planetRoots.get("jupiter")!.position.set(jupOrb, 0, 0);
+
+    eras.update(0, 0, 208.5, false, planetRoots, planetSurfaces, crisisState);
+    root.updateMatrixWorld(true);
+
+    // GW Earth array strictly outside Earth atmosphere + equatorial elevators, and strictly inside Moon orbit (0.21)
+    const gwObj = targets.get("gw-earth")!.object;
+    expect(gwObj.visible).toBe(true);
+    const gwLocalDist = gwObj.position.length();
+    const earthPreset = SOLAR_SYSTEM_PRESET.planets.find((p) => p.id === "earth")!;
+    const earthAtmoR = earthPreset.visual.overviewRadius * (earthPreset.visual.atmo?.radiusMult ?? 1.06);
+    const moonSpec = MAJOR_MOONS.find((m) => m.id === "moon")!;
+    const gwApproxRadius = 0.85 * 0.044 * 0.5;
+    expect(gwLocalDist - gwApproxRadius).toBeGreaterThan(earthAtmoR * 1.5);
+    expect(gwLocalDist + gwApproxRadius).toBeLessThan(moonSpec.orbitRadius - moonSpec.radius);
+    // Out-of-plane clearance from Earth's equatorial space elevator plane
+    const earthPole = getPlanetPoleDirectionScene("earth");
+    expect(Math.abs(gwObj.position.dot(earthPole))).toBeGreaterThan(0.10);
+
+    // Doomsday Fleet clears Jupiter's outermost moon (Callisto) across 360 deg on the sunward side
+    const fleet = eras.crisisDoomsdayFleet!;
+    expect(fleet.visible).toBe(true);
+    const jupPosCrisis = planetRoots.get("jupiter")!.position;
+    const fleetFromJup = fleet.position.clone().sub(jupPosCrisis);
+    const fleetHalfDepth = 0.31 * fleet.scale.x;
+    expect(fleetFromJup.length() - fleetHalfDepth).toBeGreaterThan(outerMoonExtent("jupiter") + 0.08);
+    expect(fleetFromJup.clone().normalize().dot(jupPosCrisis.clone().normalize())).toBeLessThan(-0.95);
+
+    // --- 2. Bunker Era (2368 CE) across full 360 deg planetary orbital phases ---
+    const bunkerState = {
+      ...useObservatoryStore.getState(),
+      solarEra: "bunker-era" as const,
+      solarYears: 368.5,
+      solarPlaying: false,
+      solarPhysicalScale: false,
+    };
+
+    const bunkerConfigs = [
+      { id: "bunker-jupiter", planetId: "jupiter", root: eras.bunkerJupiterRoot, radius: 0.072 * 0.5 },
+      { id: "halo-city", planetId: "jupiter", root: eras.haloCityRoot, radius: 0.084 * 0.5 },
+      { id: "bunker-saturn", planetId: "saturn", root: eras.bunkerSaturnRoot, radius: 0.068 * 0.5 },
+      { id: "bunker-uranus", planetId: "uranus", root: eras.bunkerUranusRoot, radius: 0.050 * 0.5 },
+      { id: "bunker-neptune", planetId: "neptune", root: eras.bunkerNeptuneRoot, radius: 0.050 * 0.5 },
+    ] as const;
+
+    const satOrb = orbitRadii.get("saturn")!;
+    const satOuterMoon = outerMoonExtent("saturn");
+
+    for (let deg = 0; deg < 360; deg += 45) {
+      const theta = THREE.MathUtils.degToRad(deg);
+      for (const p of SOLAR_SYSTEM_PRESET.planets) {
+        const r = orbitRadii.get(p.id)!;
+        const pRoot = planetRoots.get(p.id)!;
+        pRoot.position.set(Math.cos(theta) * r, 0, Math.sin(theta) * r);
+      }
+      eras.update(0, 0, 368.5, false, planetRoots, planetSurfaces, bunkerState);
+      root.updateMatrixWorld(true);
+
+      for (const cfg of bunkerConfigs) {
+        expect(cfg.root.visible, `${cfg.id} visible at 2368`).toBe(true);
+        const pPos = planetRoots.get(cfg.planetId)!.position;
+        const sunToPlanet = pPos.clone().normalize();
+        const planetToCity = cfg.root.position.clone().sub(pPos);
+        const distFromPlanet = planetToCity.length();
+
+        // Anti-solar leeward ray alignment
+        expect(
+          planetToCity.clone().normalize().dot(sunToPlanet),
+          `${cfg.id} anti-solar alignment at ${deg} deg`,
+        ).toBeGreaterThan(0.95);
+
+        // Outermost moon clearance across 360 deg (accounting for sub-city axial spread on Jupiter)
+        const axialSpread = cfg.id === "bunker-jupiter" ? 0.04 : 0;
+        const maxMoon = outerMoonExtent(cfg.planetId);
+        expect(
+          distFromPlanet - axialSpread - cfg.radius,
+          `${cfg.id} outer moon clearance at ${deg} deg`,
+        ).toBeGreaterThan(maxMoon + 0.08);
+
+        // Strictly inside host gas giant's tapered umbra shadow radius (0.72 * planetRadius)
+        const axial = planetToCity.dot(sunToPlanet);
+        const perp = planetToCity.clone().addScaledVector(sunToPlanet, -axial).length();
+        const planetR = PLANET_VISUALS[cfg.planetId].radius;
+        expect(
+          perp + cfg.radius,
+          `${cfg.id} inside umbra cone at ${deg} deg`,
+        ).toBeLessThan(planetR * 0.72);
+      }
+
+      // Pairwise 3D zero-collision among all 3 Jupiter sub-cities AND Halo City
+      const jupWorldCenters = eras.bunkerJupiterRoot.children
+        .filter((c) => c.visible)
+        .map((c) => c.getWorldPosition(new THREE.Vector3()));
+      expect(jupWorldCenters.length).toBe(3);
+      const jupSubR = 0.072 * 0.5;
+      for (let i = 0; i < jupWorldCenters.length; i++) {
+        for (let j = i + 1; j < jupWorldCenters.length; j++) {
+          const d = jupWorldCenters[i].distanceTo(jupWorldCenters[j]);
+          expect(d, `bunker-jupiter sub-city (${i},${j}) clearance at ${deg} deg`).toBeGreaterThan(
+            jupSubR * 2 + 0.05,
+          );
+        }
+        // Every Jupiter sub-city strictly inside Jupiter's umbra cylinder AND clear of Callisto
+        const jPos = planetRoots.get("jupiter")!.position;
+        const sunToJup = jPos.clone().normalize();
+        const rel = jupWorldCenters[i].clone().sub(jPos);
+        expect(rel.length() - jupSubR).toBeGreaterThan(outerMoonExtent("jupiter") + 0.12);
+        const ax = rel.dot(sunToJup);
+        const perp = rel.clone().addScaledVector(sunToJup, -ax).length();
+        expect(perp + jupSubR).toBeLessThan(PLANET_VISUALS.jupiter.radius * 0.72);
+      }
+
+      // Halo City vs every Jupiter sub-city
+      const haloWorld = eras.haloCityRoot.getWorldPosition(new THREE.Vector3());
+      const haloR = 0.084 * 0.5;
+      for (let i = 0; i < jupWorldCenters.length; i++) {
+        const d = haloWorld.distanceTo(jupWorldCenters[i]);
+        expect(d, `halo-city vs bunker-jupiter[${i}] at ${deg} deg`).toBeGreaterThan(
+          jupSubR + haloR + 0.05,
+        );
+      }
+
+      // Halo City stays strictly inside Jupiter's Hill/neighbor boundary (never encroaches on Saturn's moon system)
+      const haloHelioDist = haloWorld.length();
+      expect(haloHelioDist + haloR).toBeLessThan(satOrb - satOuterMoon);
+    }
+
+    // Pluto Heritage Vault recessed flush on Pluto's preset crust (0.032 * 0.965), clear of Charon (0.105)
+    const plutoVault = targets.get("pluto-vault")!.object;
+    expect(plutoVault.visible).toBe(true);
+    const plutoWorld = plutoRoot.getWorldPosition(new THREE.Vector3());
+    const vaultWorld = plutoVault.getWorldPosition(new THREE.Vector3());
+    const vaultDistFromPluto = vaultWorld.distanceTo(plutoWorld);
+    expect(vaultDistFromPluto).toBeCloseTo(plutoPreset.visual.overviewRadius * 0.965, 4);
+    const charonSpec = MAJOR_MOONS.find((m) => m.id === "charon")!;
+    expect(vaultDistFromPluto + 0.012).toBeLessThan(charonSpec.orbitRadius - charonSpec.radius);
+
+    // --- 3. Canon Lifecycle Visibility Gates ---
+    // Pre-construction (2330 CE): Bunker cities and Halo City hidden
+    eras.update(0, 0, 330.5, false, planetRoots, planetSurfaces, { ...bunkerState, solarYears: 330.5 });
+    expect(eras.bunkerJupiterRoot.visible).toBe(false);
+    expect(eras.haloCityRoot.visible).toBe(false);
+    expect(plutoVault.visible).toBe(false);
+
+    // Post-Wade decommissioning (2385 CE): Halo City hidden, Jupiter Bunker & Pluto Vault still active
+    eras.update(0, 0, 385.5, false, planetRoots, planetSurfaces, { ...bunkerState, solarYears: 385.5 });
+    expect(eras.haloCityRoot.visible).toBe(false);
+    expect(eras.bunkerJupiterRoot.visible).toBe(true);
+    expect(plutoVault.visible).toBe(true);
   });
 });

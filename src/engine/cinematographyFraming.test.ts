@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import { describe, expect, it, vi } from "vitest";
+import orbitalCatalogRaw from "../../public/data/orbitals.json?raw";
 import { getActCameraPreset, SCENE_PROFILES_V1 } from "../data/sceneProfiles";
 import { SOLAR_SYSTEM_PRESET } from "../data/starSystems";
 import { systemSnapshot } from "../domain/systems";
@@ -13,10 +14,13 @@ import { SAGA_ATLAS_STARS, SAGA_SCALE_RINGS } from "../ui/SagaMapOverlay";
 import { configurePocket647SunShadow, POCKET647_MINI_SUN_CAST_SHADOW, POCKET647_SHADOW_FRUSTUM, POCKET647_SUN_DIRECTION, shouldRefreshPocketShadowMap } from "./scenes/PocketUniverseScene";
 import { SOLAR_REFERENCE_ANCHOR } from "../ui/acts/RedCoastControls";
 import { focusInspectorIfExpanded } from "../ui/hud/HudInspector";
-import { useObservatoryStore, type ObservatoryState } from "../state/observatoryStore";
+import { useObservatoryStore, type ObservatoryState, type OrbitalCatalog } from "../state/observatoryStore";
 import type { EngineAssetRegistry } from "./assetRegistry";
+import { ObservatoryCameraRig } from "./cameraRig";
+import { SolarSatellitesController } from "./scenes/solar/SolarSatellitesController";
+import type { TargetEntry } from "./scenes/solar/solarConfig";
 import { SolarSystemScene } from "./scenes/SolarSystemScene";
-import type { EngineContext } from "./types";
+import type { EngineContext, ISceneController } from "./types";
 
 describe("cinematography and framing", () => {
   it("keeps the Act 01 camera in the low-oblique orbital hero range", () => {
@@ -120,9 +124,11 @@ function makeStubContext(width: number, height: number): EngineContext {
     sphereLow: new THREE.SphereGeometry(1, 8, 6),
     mercuryTex: texture,
     uranusTex: texture,
+    rockyBumpTex: texture,
     metalNormalTex: texture,
     saturnRingTex: texture,
     earthCloudsTex: texture,
+    hullPBR: { map: texture, normalMap: texture, roughnessMap: texture },
     atmoLuts: { transmittanceTex: texture, multiScatterTex: texture },
     loadImageTexture: () => texture,
     loadNormalizedGLB: async () => new THREE.Group(),
@@ -205,5 +211,334 @@ describe("v36.28 Mobile Dual-Body Earth-Moon Framing & Deep-Space Gaia Cinema Sk
     expect(dx * rightX + dz * rightZ).toBeCloseTo(0.085 * (earthR / 0.125), 4);
     expect(captured!.target.y).toBeLessThan(-0.05);
     expect(earthHalfWidthPx).toBeLessThan(155);
+  });
+});
+
+function makeStubDomElement(): HTMLElement {
+  return {
+    clientWidth: 1280,
+    clientHeight: 720,
+    style: {},
+    ownerDocument: {
+      addEventListener: () => undefined,
+      removeEventListener: () => undefined,
+      pointerLockElement: null,
+    },
+    getRootNode: () => ({
+      addEventListener: () => undefined,
+      removeEventListener: () => undefined,
+    }),
+    setPointerCapture: () => undefined,
+    releasePointerCapture: () => undefined,
+    addEventListener: () => undefined,
+    removeEventListener: () => undefined,
+    getBoundingClientRect: () => ({
+      left: 0,
+      top: 0,
+      width: 1280,
+      height: 720,
+      right: 1280,
+      bottom: 720,
+    }),
+  } as unknown as HTMLElement;
+}
+
+describe("rock-steady adaptive camera tracking (zero centrifuge spin)", () => {
+  it("anchors space-elevator tracking to Earth's inertial center while the elevator mesh visibly rotates", async () => {
+    const prevStore = useObservatoryStore.getState();
+    const ctx = makeStubContext(1280, 720);
+    const flyCalls: { pos: THREE.Vector3; id: string; dist: number }[] = [];
+    ctx.flyToSolarTarget = (worldPos, bodyId, offsetDist) => {
+      flyCalls.push({ pos: worldPos.clone(), id: bodyId, dist: offsetDist });
+    };
+    const scene = new SolarSystemScene(ctx);
+    const crisisYear = SOLAR_ERA_DEFAULT_YEARS["crisis-deterrence"];
+    try {
+      useObservatoryStore.setState({
+        act: "red-coast",
+        solarEra: "crisis-deterrence",
+        solarYears: crisisYear,
+        solarYearsRev: prevStore.solarYearsRev + 1,
+        solarPlaying: true,
+        solarSpeed: 12,
+        selectedSolarBody: "space-elevator",
+        solarPhysicalScale: false,
+        solarFramePreset: null,
+        testMode: true,
+      });
+      const state = useObservatoryStore.getState();
+      scene.onEnter(ctx, state);
+      const loading = (scene as unknown as { erasLoading: Promise<void> | null }).erasLoading;
+      if (loading) await loading;
+
+      const targets = (scene as unknown as { targets: Map<string, TargetEntry> }).targets;
+      const elevatorEntry = targets.get("space-elevator");
+      expect(elevatorEntry).toBeDefined();
+      expect(elevatorEntry!.trackAnchor).toBeDefined();
+      expect(elevatorEntry!.trackAnchor).not.toBe(elevatorEntry!.object);
+      expect(elevatorEntry!.flyDist(false)).toBeCloseTo(0.34, 4);
+      expect(elevatorEntry!.flyDist(true)).toBeCloseTo(0.022, 4);
+
+      const trackedPos = new THREE.Vector3();
+      const earthPos = new THREE.Vector3();
+      const armWorld = new THREE.Vector3();
+      const prevRel = new THREE.Vector3();
+      const curRel = new THREE.Vector3();
+      let maxTrackErr = 0;
+      let totalArmSweepRad = 0;
+
+      for (let f = 0; f < 60; f++) {
+        scene.update(1 / 60, f / 60, state, ctx, []);
+        expect(scene.getTrackedTargetPosition("space-elevator", state, trackedPos)).toBe(true);
+        expect(scene.getTrackedTargetPosition("earth", state, earthPos)).toBe(true);
+        maxTrackErr = Math.max(maxTrackErr, trackedPos.distanceTo(earthPos));
+
+        elevatorEntry!.object.updateWorldMatrix(true, false);
+        elevatorEntry!.object.getWorldPosition(armWorld);
+        curRel.subVectors(armWorld, earthPos).normalize();
+        if (f > 0) {
+          totalArmSweepRad += Math.acos(THREE.MathUtils.clamp(prevRel.dot(curRel), -1, 1));
+        }
+        prevRel.copy(curRel);
+      }
+
+      // Camera target stays rock-steady on Earth's inertial center (< 1e-4) with zero spin oscillation
+      expect(maxTrackErr).toBeLessThan(1e-4);
+      // Meanwhile the elevator arm itself rotates vigorously around Earth
+      expect(totalArmSweepRad).toBeGreaterThan(1.5);
+      // Fly-to resolved to inertial center with clean overview framing
+      const lastFly = flyCalls[flyCalls.length - 1];
+      expect(lastFly?.id).toBe("space-elevator");
+      expect(lastFly?.dist).toBeCloseTo(0.34, 4);
+    } finally {
+      scene.dispose(ctx);
+      useObservatoryStore.setState({
+        act: prevStore.act,
+        solarEra: prevStore.solarEra,
+        solarYears: prevStore.solarYears,
+        solarYearsRev: prevStore.solarYearsRev,
+        solarPlaying: prevStore.solarPlaying,
+        solarSpeed: prevStore.solarSpeed,
+        selectedSolarBody: prevStore.selectedSolarBody,
+        solarPhysicalScale: prevStore.solarPhysicalScale,
+        solarFramePreset: prevStore.solarFramePreset,
+        testMode: prevStore.testMode,
+      });
+    }
+  });
+
+  it("anchors pluto-vault tracking to Pluto's inertial root with zero spin whip", async () => {
+    const prevStore = useObservatoryStore.getState();
+    const ctx = makeStubContext(1280, 720);
+    const scene = new SolarSystemScene(ctx);
+    const bunkerYear = SOLAR_ERA_DEFAULT_YEARS["bunker-era"];
+    try {
+      useObservatoryStore.setState({
+        act: "red-coast",
+        solarEra: "bunker-era",
+        solarYears: bunkerYear,
+        solarYearsRev: prevStore.solarYearsRev + 1,
+        solarPlaying: true,
+        solarSpeed: 12,
+        selectedSolarBody: "pluto-vault",
+        solarPhysicalScale: false,
+        solarFramePreset: null,
+        testMode: true,
+      });
+      const state = useObservatoryStore.getState();
+      scene.onEnter(ctx, state);
+      const loading = (scene as unknown as { erasLoading: Promise<void> | null }).erasLoading;
+      if (loading) await loading;
+
+      const targets = (scene as unknown as { targets: Map<string, TargetEntry> }).targets;
+      const vaultEntry = targets.get("pluto-vault");
+      expect(vaultEntry).toBeDefined();
+      expect(vaultEntry!.trackAnchor).toBeDefined();
+      expect(vaultEntry!.trackAnchor).not.toBe(vaultEntry!.object);
+      expect(vaultEntry!.flyDist(false)).toBeCloseTo(0.18, 4);
+      expect(vaultEntry!.flyDist(true)).toBeCloseTo(0.024, 4);
+
+      const trackedPos = new THREE.Vector3();
+      const plutoPos = new THREE.Vector3();
+      const vaultWorld = new THREE.Vector3();
+      const prevRel = new THREE.Vector3();
+      const curRel = new THREE.Vector3();
+      let maxTrackErr = 0;
+      let totalVaultSweepRad = 0;
+
+      for (let f = 0; f < 60; f++) {
+        scene.update(1 / 60, f / 60, state, ctx, []);
+        expect(scene.getTrackedTargetPosition("pluto-vault", state, trackedPos)).toBe(true);
+        expect(scene.getTrackedTargetPosition("pluto", state, plutoPos)).toBe(true);
+        maxTrackErr = Math.max(maxTrackErr, trackedPos.distanceTo(plutoPos));
+
+        vaultEntry!.object.updateWorldMatrix(true, false);
+        vaultEntry!.object.getWorldPosition(vaultWorld);
+        curRel.subVectors(vaultWorld, plutoPos).normalize();
+        if (f > 0) {
+          totalVaultSweepRad += Math.acos(THREE.MathUtils.clamp(prevRel.dot(curRel), -1, 1));
+        }
+        prevRel.copy(curRel);
+      }
+
+      expect(maxTrackErr).toBeLessThan(1e-4);
+      expect(totalVaultSweepRad).toBeGreaterThan(0.15);
+    } finally {
+      scene.dispose(ctx);
+      useObservatoryStore.setState({
+        act: prevStore.act,
+        solarEra: prevStore.solarEra,
+        solarYears: prevStore.solarYears,
+        solarYearsRev: prevStore.solarYearsRev,
+        solarPlaying: prevStore.solarPlaying,
+        solarSpeed: prevStore.solarSpeed,
+        selectedSolarBody: prevStore.selectedSolarBody,
+        solarPhysicalScale: prevStore.solarPhysicalScale,
+        solarFramePreset: prevStore.solarFramePreset,
+        testMode: prevStore.testMode,
+      });
+    }
+  });
+
+  it("adaptively moderates ISS angular rate when inspected while preserving full orbital speed otherwise", () => {
+    const realOrbitals = JSON.parse(orbitalCatalogRaw) as OrbitalCatalog;
+    const issOnlyOrbitals: OrbitalCatalog = {
+      ...realOrbitals,
+      stations: realOrbitals.stations.filter((st) => st.id === "iss"),
+      glonass: [],
+      starlinkSample: [],
+      deepSpace: [],
+    };
+    expect(issOnlyOrbitals.stations).toHaveLength(1);
+
+    const measureIssSweep = (selectedSolarBody: string): number => {
+      const ctx = makeStubContext(1280, 720);
+      const root = new THREE.Group();
+      const earthInertial = new THREE.Group();
+      const earthRoot = new THREE.Group();
+      earthRoot.position.set(1.5, 0, 0);
+      earthInertial.position.copy(earthRoot.position);
+      root.add(earthInertial, earthRoot);
+      const targets = new Map<string, TargetEntry>();
+      const ctrl = new SolarSatellitesController(root, earthInertial, ctx, targets);
+      const baseYears = SOLAR_ERA_DEFAULT_YEARS["real-2026"];
+      const state = {
+        ...useObservatoryStore.getState(),
+        solarEra: "real-2026" as const,
+        solarYears: baseYears,
+        solarPlaying: true,
+        solarSpeed: 30,
+        solarPhysicalScale: false,
+        selectedSolarBody,
+        orbitals: issOnlyOrbitals,
+        customOrbitals: [],
+        spacecraft: [],
+      } as ObservatoryState;
+
+      // Initial placement frame (dt = 0)
+      ctrl.update(0, baseYears, false, false, true, earthRoot, 0.068, state);
+      const issMesh = ctrl.stationMeshes.get("iss")!;
+      expect(issMesh).toBeDefined();
+
+      const prevDir = issMesh.position.clone().normalize();
+      const curDir = new THREE.Vector3();
+      let totalRad = 0;
+      for (let f = 0; f < 60; f++) {
+        ctrl.update(1 / 60, baseYears, false, false, false, earthRoot, 0.068, state);
+        curDir.copy(issMesh.position).normalize();
+        totalRad += Math.acos(THREE.MathUtils.clamp(prevDir.dot(curDir), -1, 1));
+        prevDir.copy(curDir);
+      }
+      return totalRad;
+    };
+
+    const inspectedSweepRadPerSec = measureIssSweep("iss");
+    const uninspectedSweepRadPerSec = measureIssSweep("earth");
+
+    // Serene inspection glide (<= 0.12 rad/s theoretical, bounded strictly < 0.18 rad/s)
+    expect(inspectedSweepRadPerSec).toBeGreaterThan(0.05);
+    expect(inspectedSweepRadPerSec).toBeLessThan(0.18);
+    // Uninspected Earth overview keeps normal fast orbital flow (~5.95 rad/s at solarSpeed=30)
+    expect(uninspectedSweepRadPerSec).toBeGreaterThan(2.5);
+  });
+
+  it("keeps ObservatoryCameraRig finite and rock-steady across continuous follow and discontinuous jumps", () => {
+    const camera = new THREE.PerspectiveCamera(44, 1280 / 720, 0.01, 1400);
+    const rig = new ObservatoryCameraRig(camera, makeStubDomElement());
+    const state = { ...useObservatoryStore.getState(), testMode: true } as ObservatoryState;
+    const trackedPos = new THREE.Vector3(2.0, 0, 0);
+    const mockScene = {
+      actId: "red-coast",
+      group: new THREE.Group(),
+      camera: getActCameraPreset("red-coast"),
+      getEnvironment: () => SCENE_PROFILES_V1.acts["red-coast"].environment,
+      update: () => undefined,
+      dispose: () => undefined,
+      getTrackedTargetPosition: (_id: string, _st: ObservatoryState, out: THREE.Vector3) => {
+        out.copy(trackedPos);
+        return true;
+      },
+    } as unknown as ISceneController;
+
+    try {
+      rig.setLimits(0.035, 260, 0.015);
+      rig.flyToSolarTarget(trackedPos, "earth", 0.5, "default");
+      rig.snapPendingTransition(mockScene, state);
+
+      const initialOffset = camera.position.clone().sub(rig.controls.target);
+      expect(initialOffset.length()).toBeCloseTo(0.5, 4);
+
+      // 1. Normal continuous orbital follow (0.05 units/frame for 12 frames)
+      for (let i = 0; i < 12; i++) {
+        trackedPos.x += 0.05;
+        trackedPos.z += 0.02;
+        rig.update(1 / 60, mockScene, state);
+      }
+      expect(rig.controls.target.distanceTo(trackedPos)).toBeLessThan(1e-3);
+      expect(camera.position.clone().sub(rig.controls.target).distanceTo(initialOffset)).toBeLessThan(1e-3);
+
+      // 2. Discontinuous multi-AU teleport jump (+50 units in a single frame) in steady follow:
+      // cleanly re-anchors with exact viewing offset preserved (zero empty-void & zero damping fling)
+      trackedPos.x += 50;
+      rig.update(1 / 60, mockScene, state);
+      expect(Number.isFinite(camera.position.x)).toBe(true);
+      expect(Number.isFinite(camera.position.y)).toBe(true);
+      expect(Number.isFinite(camera.position.z)).toBe(true);
+      expect(rig.controls.target.distanceTo(trackedPos)).toBeLessThan(1e-3);
+      expect(camera.position.clone().sub(rig.controls.target).distanceTo(initialOffset)).toBeLessThan(1e-3);
+
+      // Subsequent normal continuous motion resumes smoothly after resyncing lastTrackedPos
+      const postResyncCam = camera.position.clone();
+      trackedPos.x += 0.04;
+      rig.update(1 / 60, mockScene, state);
+      expect(camera.position.x - postResyncCam.x).toBeCloseTo(0.04, 3);
+
+      // 3. Discontinuous jump during an active fly-to transition does NOT apply raw teleport delta
+      // to camera.position — it resyncs lastTrackedPos and converges smoothly toward the new target
+      rig.flyToSolarTarget(trackedPos, "earth", 0.5, "default");
+      const preTransitionJumpCam = camera.position.clone();
+      trackedPos.set(-40, 0, 25);
+      rig.update(1 / 60, mockScene, state);
+      expect(Number.isFinite(camera.position.x)).toBe(true);
+      expect(Number.isFinite(camera.position.y)).toBe(true);
+      expect(Number.isFinite(camera.position.z)).toBe(true);
+      // Must NOT have been teleport-flung by the raw ~90-unit delta in 1 frame
+      expect(camera.position.distanceTo(preTransitionJumpCam)).toBeLessThan(20);
+      // Converges cleanly to new trackedPos over transition frames
+      for (let i = 0; i < 90; i++) {
+        rig.update(1 / 30, mockScene, state);
+      }
+      expect(rig.controls.target.distanceTo(trackedPos)).toBeLessThan(0.05);
+      expect(camera.position.distanceTo(rig.controls.target)).toBeCloseTo(0.5, 2);
+
+      // 4. Non-finite tracked coordinates are safely ignored without corrupting camera state
+      const lastFiniteCam = camera.position.clone();
+      trackedPos.set(Number.NaN, Number.POSITIVE_INFINITY, 0);
+      rig.update(1 / 60, mockScene, state);
+      expect(Number.isFinite(camera.position.x)).toBe(true);
+      expect(camera.position.distanceTo(lastFiniteCam)).toBeLessThan(1e-3);
+    } finally {
+      rig.dispose();
+    }
   });
 });

@@ -1661,8 +1661,8 @@
       "id": "bunker-jupiter",
       "kind": "megastructure",
       "accuracy": "novel-canon",
-      "startYear": 2270,
-      "endYear": 2420,
+      "startYear": 2333,
+      "endYear": 2400,
       "eras": [
         "bunker-era"
       ],
@@ -1672,37 +1672,37 @@
         "zh-CN": "木星掩体城市"
       },
       "lifecycleNote": {
-        "ru": "2270–2420 · канонический объект",
-        "en": "2270–2420 · canonical object",
-        "zh-CN": "2270–2420 · 正典对象"
+        "ru": "2333–2400 · тень Юпитера · Азия-I, Сев. Америка-I, Европа-I",
+        "en": "2333–2400 · Jupiter anti-solar umbra · Asia I, North America I, Europe I",
+        "zh-CN": "2333–2400 · 木星背阳面本影 · 亚洲一号、北美一号、欧洲一号"
       }
     },
     {
       "id": "halo-city",
       "kind": "megastructure",
       "accuracy": "novel-canon",
-      "startYear": 2270,
-      "endYear": 2420,
+      "startYear": 2338,
+      "endYear": 2372,
       "eras": [
         "bunker-era"
       ],
       "name": {
         "ru": "Звёздное кольцо",
         "en": "Halo City",
-        "zh-CN": "光环城"
+        "zh-CN": "星环城"
       },
       "lifecycleNote": {
-        "ru": "2270–2420 · канонический объект",
-        "en": "2270–2420 · canonical object",
-        "zh-CN": "2270–2420 · 正典对象"
+        "ru": "2338–2372 · кольцо Уэйда · тень Юпитера, кривизна пространства",
+        "en": "2338–2372 · Wade's ring city · Jupiter shadow L2, curvature drive",
+        "zh-CN": "2338–2372 · 维德星环城 · 木星背阳面本影、曲率驱动研究"
       }
     },
     {
       "id": "bunker-saturn",
       "kind": "megastructure",
       "accuracy": "novel-canon",
-      "startYear": 2270,
-      "endYear": 2420,
+      "startYear": 2335,
+      "endYear": 2400,
       "eras": [
         "bunker-era"
       ],
@@ -1712,17 +1712,17 @@
         "zh-CN": "土星掩体城市"
       },
       "lifecycleNote": {
-        "ru": "2270–2420 · канонический объект",
-        "en": "2270–2420 · canonical object",
-        "zh-CN": "2270–2420 · 正典对象"
+        "ru": "2335–2400 · тень Сатурна · города за кольцами и Япетом",
+        "en": "2335–2400 · Saturn anti-solar umbra · shielded cities beyond rings & Iapetus",
+        "zh-CN": "2335–2400 · 土星背阳面本影 · 位于土星环与土卫八外侧"
       }
     },
     {
       "id": "bunker-uranus",
       "kind": "megastructure",
       "accuracy": "novel-canon",
-      "startYear": 2270,
-      "endYear": 2420,
+      "startYear": 2340,
+      "endYear": 2400,
       "eras": [
         "bunker-era"
       ],
@@ -1732,17 +1732,17 @@
         "zh-CN": "天王星掩体城市"
       },
       "lifecycleNote": {
-        "ru": "2270–2420 · канонический объект",
-        "en": "2270–2420 · canonical object",
-        "zh-CN": "2270–2420 · 正典对象"
+        "ru": "2340–2400 · тень Урана · дальние бункер-города за Обероном",
+        "en": "2340–2400 · Uranus anti-solar umbra · outer shadow cities beyond Oberon",
+        "zh-CN": "2340–2400 · 天王星背阳面本影 · 位于天卫四外侧"
       }
     },
     {
       "id": "bunker-neptune",
       "kind": "megastructure",
       "accuracy": "novel-canon",
-      "startYear": 2270,
-      "endYear": 2420,
+      "startYear": 2342,
+      "endYear": 2400,
       "eras": [
         "bunker-era"
       ],
@@ -1752,17 +1752,17 @@
         "zh-CN": "海王星掩体城市"
       },
       "lifecycleNote": {
-        "ru": "2270–2420 · канонический объект",
-        "en": "2270–2420 · canonical object",
-        "zh-CN": "2270–2420 · 正典对象"
+        "ru": "2342–2400 · тень Нептуна · дальние бункер-города за Тритоном",
+        "en": "2342–2400 · Neptune anti-solar umbra · outer shadow cities beyond Triton",
+        "zh-CN": "2342–2400 · 海王星背阳面本影 · 位于海卫一外侧"
       }
     },
     {
       "id": "pluto-vault",
       "kind": "megastructure",
       "accuracy": "novel-canon",
-      "startYear": 2270,
-      "endYear": 2420,
+      "startYear": 2360,
+      "endYear": 2400,
       "eras": [
         "bunker-era"
       ],
@@ -1772,9 +1772,9 @@
         "zh-CN": "冥王星档案库"
       },
       "lifecycleNote": {
-        "ru": "2270–2420 · канонический объект",
-        "en": "2270–2420 · canonical object",
-        "zh-CN": "2270–2420 · 正典对象"
+        "ru": "2360–2400 · музей земной цивилизации Ло Цзи в коре Плутона",
+        "en": "2360–2400 · Luo Ji's Earth Civilization Museum carved into Pluto's crust",
+        "zh-CN": "2360–2400 · 罗辑主持修建的冥王星地球文明博物馆"
       }
     }
   ]

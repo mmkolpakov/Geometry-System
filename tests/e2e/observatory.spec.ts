@@ -135,11 +135,9 @@ test.describe("Ephemeris Observatory E2E (Trilogy + Sequel)", () => {
       "aria-pressed",
       "true",
     );
-    await page.getByTestId("solar-scale-toggle").click();
-    await expect(page.getByTestId("solar-scale-toggle")).toHaveAttribute(
-      "aria-pressed",
-      "true",
-    );
+    // Honest always-logarithmic overview scale: no misleading 1:1 toggle in Console
+    await expect(page.getByTestId("solar-scale-toggle")).toHaveCount(0);
+    await expect(page.locator("footer")).toContainText("0,4–170 а.е.");
     await openConsoleAdvanced(page);
     await page.getByTestId("solar-frame-earth").click();
 
@@ -652,8 +650,9 @@ test.describe("Ephemeris Observatory E2E (Trilogy + Sequel)", () => {
         planets: 7,
       });
 
-    // Toggle physical scale & framing on TRAPPIST-1
-    await page.getByTestId("solar-scale-toggle").click();
+    // Verify honest logarithmic overview scale & framing on TRAPPIST-1
+    await expect(page.getByTestId("solar-scale-toggle")).toHaveCount(0);
+    await expect(page.locator("footer")).toContainText("0,01–0,06 а.е.");
     await openConsoleAdvanced(page);
     await page.getByTestId("solar-frame-earth").click();
 

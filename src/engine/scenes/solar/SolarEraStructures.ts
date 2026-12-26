@@ -5,11 +5,12 @@
  */
 
 import * as THREE from "three";
+import { SOLAR_SYSTEM_PRESET } from "../../../data/starSystems";
 import { createRadialPsfPointsMaterial } from "../../shaders/materialRegistry";
 import { isEpochObjectActive, solarYearsToCalendarYear } from "../../../domain/epochLifecycle";
 import { SYSTEM_BODIES } from "../../../domain/systems";
 import type { ObservatoryState } from "../../../state/observatoryStore";
-import { tagObjectTree, upgradeGroupWithNASA_GLB } from "../../modelUtils";
+import { createMetalMaterial, tagObjectTree, upgradeGroupWithNASA_GLB } from "../../modelUtils";
 import {
   buildBunkerCity,
   buildGWTransmitter,
@@ -24,6 +25,7 @@ import type { EngineContext } from "../../types";
 import {
   getPlanetVisualRadius,
   getPlanetPoleDirectionScene,
+  MAJOR_MOONS,
   PLANET_VISUALS,
   solarScalePoint,
   type TargetEntry,
@@ -32,6 +34,96 @@ import {
 const SOLAR_BODY_RADIUS_KM = new Map(
   SYSTEM_BODIES.solar.map((b) => [b.id, b.radiusKm] as const),
 );
+
+const PLUTO_PRESET_VISUAL = SOLAR_SYSTEM_PRESET.planets.find((p) => p.id === "pluto")?.visual;
+const PLUTO_OVERVIEW_RADIUS = PLUTO_PRESET_VISUAL?.overviewRadius ?? 0.032;
+const PLUTO_PHYSICAL_RADIUS = PLUTO_PRESET_VISUAL?.physicalRadius ?? 0.0028;
+
+const BUNKER_EXTENTS = {
+  "bunker-jupiter": 0.072,
+  "halo-city": 0.084,
+  "bunker-saturn": 0.068,
+  "bunker-uranus": 0.050,
+  "bunker-neptune": 0.050,
+} as const;
+
+const BUNKER_OVERVIEW_MARGIN: Record<string, number> = {
+  jupiter: 0.256, // Callisto 0.664 + 0.256 = 0.920
+  saturn: 0.178, // Iapetus 0.862 + 0.178 = 1.040
+  uranus: 0.178, // Oberon 0.312 + 0.178 = 0.490
+  neptune: 0.183, // Triton 0.247 + 0.183 = 0.430
+};
+const HALO_JUPITER_OVERVIEW_MARGIN = 0.616; // Callisto 0.664 + 0.616 = 1.280
+const HALO_OVERVIEW_Y_OFFSET = 0.045;
+
+const UMBRA_OVERVIEW_LENGTHS: Record<string, number> = {
+  jupiter: 1.52,
+  saturn: 1.28,
+  uranus: 0.66,
+  neptune: 0.60,
+};
+const UMBRA_FAR_TAPER = 0.72;
+
+function getPlanetOuterClearance(planetId: string, physical: boolean): number {
+  let maxOuter = 0;
+  for (const moon of MAJOR_MOONS) {
+    if (moon.parentId !== planetId) continue;
+    const outer = physical
+      ? moon.physicalOrbitRadius + moon.physicalRadius
+      : moon.orbitRadius + moon.radius;
+    if (outer > maxOuter) maxOuter = outer;
+  }
+  const baseR = PLANET_VISUALS[planetId]?.radius ?? 0.1;
+  const bodyR = getPlanetVisualRadius(
+    planetId,
+    SOLAR_BODY_RADIUS_KM.get(planetId),
+    baseR,
+    physical,
+  );
+  const ringMult = planetId === "saturn" ? 2.55 : planetId === "uranus" ? 1.64 : 1.0;
+  return Math.max(maxOuter, bodyR * ringMult);
+}
+
+function hasRenderableMesh(root: THREE.Object3D): boolean {
+  let found = false;
+  root.traverse((obj) => {
+    if ((obj as THREE.Mesh).isMesh) found = true;
+  });
+  return found;
+}
+
+function buildHaloRingFallback(
+  extent: number,
+  metalNormalTex: THREE.Texture | null,
+  envMap: THREE.Texture | null,
+  tagId: string,
+  accentHex: string,
+): THREE.Group {
+  const g = new THREE.Group();
+  const spinner = new THREE.Group();
+  g.add(spinner);
+  g.userData.spinner = spinner;
+
+  const hullMat = createMetalMaterial("#b9cde2", 0.84, 0.28, metalNormalTex, envMap);
+  const coreMat = new THREE.MeshBasicMaterial({
+    color: new THREE.Color(accentHex).multiplyScalar(1.65),
+  });
+  const ringR = extent * 0.42;
+  const tubeR = extent * 0.068;
+  spinner.add(
+    new THREE.Mesh(new THREE.TorusGeometry(ringR, tubeR, 12, 32), hullMat),
+    new THREE.Mesh(new THREE.TorusGeometry(ringR * 0.78, tubeR * 0.36, 10, 28), coreMat),
+    new THREE.Mesh(new THREE.CylinderGeometry(tubeR * 0.9, tubeR * 0.9, extent * 0.18, 12), hullMat),
+  );
+  const spokeGeo = new THREE.CylinderGeometry(tubeR * 0.24, tubeR * 0.24, ringR * 2, 6);
+  for (let i = 0; i < 2; i++) {
+    const spoke = new THREE.Mesh(spokeGeo, hullMat);
+    spoke.rotation.z = (i * Math.PI) / 2;
+    spinner.add(spoke);
+  }
+  tagObjectTree(g, tagId);
+  return g;
+}
 
 export class SolarEraStructures {
   private readonly group: THREE.Group;
@@ -70,7 +162,7 @@ export class SolarEraStructures {
     Math.cos(THREE.MathUtils.degToRad(28)) * Math.sin(THREE.MathUtils.degToRad(35)),
   ).normalize();
   private readonly upAxis = new THREE.Vector3(0, 1, 0);
-  private readonly umbraCones = new Map<string, { mesh: THREE.Mesh; baseRadius: number }>();
+  private readonly umbraCones = new Map<string, { mesh: THREE.Mesh; baseRadius: number; length: number }>();
   private readonly tmpDir = new THREE.Vector3();
   private readonly tmpPos = new THREE.Vector3();
   private readonly bunkerPlacements: readonly [string, THREE.Group][];
@@ -116,9 +208,9 @@ export class SolarEraStructures {
     this.earthElevatorTiltPivot.add(this.crisisEarthElevators.group);
     for (const arm of this.crisisEarthElevators.arms) {
       void assets
-        .loadNormalizedGLB("./models/space_elevator_terminal.glb", 0.072)
+        .loadNormalizedGLB("./models/space_elevator_terminal.glb", 0.026)
         .then((term) => {
-          if (!term) return;
+          if (!term || !hasRenderableMesh(term)) return;
           term.traverse((part) => {
             if (/_(centrifuge|rotor_ports)$/.test(part.name)) arm.rotors.push(part);
             const mesh = part as THREE.Mesh;
@@ -142,7 +234,8 @@ export class SolarEraStructures {
     }
     this.targets.set("space-elevator", {
       object: this.crisisEarthElevators.arms[0]?.mount ?? this.earthInertialGroup,
-      flyDist: (physical) => (physical ? 0.015 : 0.25),
+      trackAnchor: this.earthInertialGroup,
+      flyDist: (physical) => (physical ? 0.022 : 0.34),
       bias: "default",
     });
   }
@@ -166,14 +259,14 @@ export class SolarEraStructures {
       "gw-earth",
       [0, 0, 0],
     );
-    this.crisisGWArray.scale.setScalar(0.10);
-    // Inclined polar/high offset outside equatorial space-elevator sweep (topRadius = 0.249)
-    this.crisisGWArray.position.set(0.17, 0.24, -0.15);
+    this.crisisGWArray.scale.setScalar(0.044);
+    // High-inclination polar standoff (r = 0.162): strictly outside equatorial elevators & strictly inside Moon orbit (0.21)
+    this.crisisGWArray.position.set(0.088, 0.115, -0.072);
     this.crisisGWArray.visible = false;
     this.earthInertialGroup.add(this.crisisGWArray);
     this.targets.set("gw-earth", {
       object: this.crisisGWArray,
-      flyDist: (physical) => (physical ? 0.032 : 0.58),
+      flyDist: (physical) => (physical ? 0.022 : 0.28),
       bias: "default",
     });
 
@@ -437,7 +530,7 @@ export class SolarEraStructures {
     this.crisisSpaceGroup.add(dfGroup);
     this.targets.set("doomsday-fleet", {
       object: dfGroup,
-      flyDist: (physical) => (physical ? 0.045 : 0.72),
+      flyDist: (physical) => (physical ? 0.036 : 0.46),
       bias: "default",
     });
   }
@@ -455,10 +548,11 @@ export class SolarEraStructures {
     fallback.scale.setScalar(extent * 1.45);
     fallback.position.set(...pos);
     fallback.rotation.set(...rotEuler);
+    fallback.userData.bunkerExtent = extent;
     parentRoot.add(fallback);
 
     void assets.loadNormalizedGLB("./models/bunker_oneill.glb", extent).then((hero) => {
-      if (!hero) return;
+      if (!hero || !hasRenderableMesh(hero)) return;
       // Local architectural IBL & habitat-window readability inside gas-giant umbra (zero global PointLights)
       const tint = new THREE.Color(accentHex);
       hero.traverse((obj) => {
@@ -485,7 +579,53 @@ export class SolarEraStructures {
       hero.position.set(...pos);
       hero.rotation.set(...rotEuler);
       hero.userData.spinner = hero.getObjectByName("bunker_oneill_root");
+      hero.userData.bunkerExtent = extent;
       tagObjectTree(hero, tagId);
+      fallback.visible = false;
+      parentRoot.add(hero);
+    });
+  }
+
+  private mountHaloCityHero(
+    parentRoot: THREE.Group,
+    rotEuler: [number, number, number],
+    extent: number,
+    accentHex: string,
+  ): void {
+    const { assets } = this.ctx;
+    const fallback = buildHaloRingFallback(extent, assets.metalNormalTex, assets.envMap, "halo-city", accentHex);
+    fallback.rotation.set(...rotEuler);
+    fallback.userData.bunkerExtent = extent;
+    parentRoot.add(fallback);
+
+    void assets.loadNormalizedGLB("./models/curvature_halo.glb", extent).then((hero) => {
+      if (!hero || !hasRenderableMesh(hero)) return;
+      const tint = new THREE.Color(accentHex);
+      hero.traverse((obj) => {
+        const mesh = obj as THREE.Mesh;
+        if (!mesh.isMesh) return;
+        const tune = (m: THREE.Material): THREE.Material => {
+          const c = m.clone();
+          if (c instanceof THREE.MeshStandardMaterial) {
+            c.envMapIntensity = Math.max(c.envMapIntensity, 1.45);
+            c.roughness = Math.max(c.roughness, 0.34);
+            if (c.emissiveIntensity <= 0.02) {
+              c.emissive.copy(tint);
+              c.emissiveIntensity = 0.08;
+            } else {
+              c.emissiveIntensity = Math.min(Math.max(c.emissiveIntensity, 0.95), 1.25);
+            }
+          }
+          return c;
+        };
+        mesh.material = Array.isArray(mesh.material)
+          ? mesh.material.map(tune)
+          : tune(mesh.material);
+      });
+      hero.rotation.set(...rotEuler);
+      hero.userData.spinner = hero;
+      hero.userData.bunkerExtent = extent;
+      tagObjectTree(hero, "halo-city");
       fallback.visible = false;
       parentRoot.add(hero);
     });
@@ -497,32 +637,60 @@ export class SolarEraStructures {
     this.bunkerBuilt = true;
     const { assets } = this.ctx;
 
+    // Book III Canon: Asia I, North America I, Europe I in Jupiter's anti-solar umbra cone (R = 0.245, tapered far R = 0.176).
+    // Radial distance <= 0.114 (+0.036 = 0.150 < 0.176) and pairwise center separation >= 0.175 (> 2.4x extent = 0.072).
     const jupSpecs: { pos: [number, number, number]; rot: [number, number, number]; accent: string }[] = [
-      { pos: [0, 0.165, 0], rot: [0.16, 0.38, 0.08], accent: "#ffd98c" },
-      { pos: [-0.31, -0.105, 0.23], rot: [-0.22, 1.18, 0.34], accent: "#8ce2ff" },
-      { pos: [0.31, -0.095, -0.21], rot: [0.28, -0.72, -0.22], accent: "#ffd98c" },
+      { pos: [0, 0.082, 0], rot: [0.06, 0.14, 0.04], accent: "#ffd98c" },
+      { pos: [-0.098, -0.058, 0.04], rot: [-0.08, 0.22, 0.12], accent: "#8ce2ff" },
+      { pos: [0.098, -0.058, -0.04], rot: [0.08, -0.18, -0.10], accent: "#ffd98c" },
     ];
     for (const spec of jupSpecs) {
-      this.mountBunkerHero(this.bunkerJupiterRoot, spec.pos, spec.rot, 0.25, "bunker-jupiter", spec.accent);
+      this.mountBunkerHero(
+        this.bunkerJupiterRoot,
+        spec.pos,
+        spec.rot,
+        BUNKER_EXTENTS["bunker-jupiter"],
+        "bunker-jupiter",
+        spec.accent,
+      );
     }
 
-    // Book III Canon: Halo City sits in Jupiter's shadow/L2 cluster
-    this.mountBunkerHero(this.haloCityRoot, [0, 0, 0], [0.2, 0.6, 0], 0.27, "halo-city", "#9ce4ff");
+    // Book III Canon: Thomas Wade's Halo City (toroidal ring city / curvature accelerator in Jupiter's outer shadow L2 zone)
+    this.mountHaloCityHero(this.haloCityRoot, [0.16, Math.PI / 2, 0.12], BUNKER_EXTENTS["halo-city"], "#9ce4ff");
 
-    // Saturn, Uranus & Neptune Shadow Bunker Ring Cities (zero extra PointLights -> zero shader-recompile hitch)
-    this.mountBunkerHero(this.bunkerSaturnRoot, [0, 0, 0], [-0.15, 0.5, 0.2], 0.24, "bunker-saturn", "#ffd480");
-    this.mountBunkerHero(this.bunkerUranusRoot, [0, 0, 0], [0.22, -0.3, 0.15], 0.21, "bunker-uranus", "#8ce8d8");
-    this.mountBunkerHero(this.bunkerNeptuneRoot, [0, 0, 0], [-0.2, 0.35, -0.15], 0.21, "bunker-neptune", "#8eb8ff");
+    // Saturn, Uranus & Neptune Shadow Bunker Cities (proportional to host gas giants, strictly inside umbra cones)
+    this.mountBunkerHero(
+      this.bunkerSaturnRoot,
+      [0, 0, 0],
+      [-0.08, 0.18, 0.08],
+      BUNKER_EXTENTS["bunker-saturn"],
+      "bunker-saturn",
+      "#ffd480",
+    );
+    this.mountBunkerHero(
+      this.bunkerUranusRoot,
+      [0, 0, 0],
+      [0.10, -0.14, 0.08],
+      BUNKER_EXTENTS["bunker-uranus"],
+      "bunker-uranus",
+      "#8ce8d8",
+    );
+    this.mountBunkerHero(
+      this.bunkerNeptuneRoot,
+      [0, 0, 0],
+      [-0.10, 0.16, -0.08],
+      BUNKER_EXTENTS["bunker-neptune"],
+      "bunker-neptune",
+      "#8eb8ff",
+    );
 
-    for (const [id, rad] of [
-      ["jupiter", 0.34],
-      ["saturn", 0.28],
-      ["uranus", 0.20],
-      ["neptune", 0.20],
-    ] as const) {
-      const coneGeo = new THREE.CylinderGeometry(0.14 * rad, rad * 1.0, 2.2, 24, 1, true);
-      // Anchor cone base cleanly at planet terminator (z = 0) instead of detaching beyond far pole
-      coneGeo.translate(0, 1.1, 0);
+    for (const id of ["jupiter", "saturn", "uranus", "neptune"] as const) {
+      const baseRadius = PLANET_VISUALS[id]?.radius ?? 0.12;
+      const farRadius = baseRadius * UMBRA_FAR_TAPER;
+      const length = UMBRA_OVERVIEW_LENGTHS[id];
+      const coneGeo = new THREE.CylinderGeometry(farRadius, baseRadius, length, 28, 1, true);
+      // Anchor cone base cleanly at planet terminator (z = 0) extending leeward to z = +length
+      coneGeo.translate(0, length * 0.5, 0);
       coneGeo.rotateX(Math.PI / 2);
       const umbra = new THREE.Mesh(
         coneGeo,
@@ -538,7 +706,7 @@ export class SolarEraStructures {
           side: THREE.DoubleSide,
         }),
       );
-      this.umbraCones.set(id, { mesh: umbra, baseRadius: rad });
+      this.umbraCones.set(id, { mesh: umbra, baseRadius, length });
       this.bunkerGroup.add(umbra);
     }
 
@@ -547,16 +715,16 @@ export class SolarEraStructures {
       assets.envMap,
       "pluto-vault",
     );
-    // Anchor recessed into Tombaugh Regio mid-latitude crust (no North-Pole cap silhouette)
-    this.plutoVaultGroup.position.copy(this.plutoVaultNormal).multiplyScalar(0.08 * 0.965);
+    // Anchor recessed flush into Tombaugh Regio mid-latitude crust using authoritative preset overview radius (0.032)
+    this.plutoVaultGroup.position.copy(this.plutoVaultNormal).multiplyScalar(PLUTO_OVERVIEW_RADIUS * 0.965);
     this.plutoVaultGroup.quaternion.setFromUnitVectors(this.upAxis, this.plutoVaultNormal);
-    this.plutoVaultGroup.scale.setScalar(0.11);
+    this.plutoVaultGroup.scale.setScalar(0.042);
     this.plutoVaultGroup.visible = false;
     this.plutoVaultPivot.add(this.plutoVaultGroup);
     this.plutoRoot.add(this.plutoVaultPivot);
     const vaultGroup = this.plutoVaultGroup;
-    void assets.loadNormalizedGLB("./models/pluto_vault_memorial.glb", 0.095 / 0.11).then((vault) => {
-      if (!vault) return;
+    void assets.loadNormalizedGLB("./models/pluto_vault_memorial.glb", 0.48).then((vault) => {
+      if (!vault || !hasRenderableMesh(vault)) return;
       const hero = vault.clone();
       tagObjectTree(hero, "pluto-vault");
       for (const ch of vaultGroup.children) ch.visible = false;
@@ -572,32 +740,33 @@ export class SolarEraStructures {
 
     this.targets.set("bunker-jupiter", {
       object: this.bunkerJupiterRoot,
-      flyDist: (physical) => (physical ? 0.085 : 0.95),
+      flyDist: (physical) => (physical ? 0.055 : 0.44),
       bias: "bunker",
     });
     this.targets.set("halo-city", {
       object: this.haloCityRoot,
-      flyDist: (physical) => (physical ? 0.042 : 0.44),
+      flyDist: (physical) => (physical ? 0.032 : 0.28),
       bias: "bunker",
     });
     this.targets.set("bunker-saturn", {
       object: this.bunkerSaturnRoot,
-      flyDist: (physical) => (physical ? 0.058 : 0.88),
+      flyDist: (physical) => (physical ? 0.042 : 0.34),
       bias: "bunker",
     });
     this.targets.set("bunker-uranus", {
       object: this.bunkerUranusRoot,
-      flyDist: (physical) => (physical ? 0.055 : 0.85),
+      flyDist: (physical) => (physical ? 0.032 : 0.26),
       bias: "bunker",
     });
     this.targets.set("bunker-neptune", {
       object: this.bunkerNeptuneRoot,
-      flyDist: (physical) => (physical ? 0.055 : 0.85),
+      flyDist: (physical) => (physical ? 0.032 : 0.26),
       bias: "bunker",
     });
     this.targets.set("pluto-vault", {
       object: this.plutoVaultGroup,
-      flyDist: (physical) => (physical ? 0.032 : 0.5),
+      trackAnchor: this.plutoRoot,
+      flyDist: (physical) => (physical ? 0.024 : 0.18),
       bias: "pluto",
     });
   }
@@ -671,8 +840,21 @@ export class SolarEraStructures {
     if (this.staircaseProbe) this.staircaseProbe.visible = isEpochObjectActive("staircase-probe", calYear, state.solarEra);
     if (this.gravityBlueSpace) this.gravityBlueSpace.visible = isEpochObjectActive("gravity-bluespace", calYear, state.solarEra);
     if (this.crisisDoomsdayFleet) this.crisisDoomsdayFleet.visible = isEpochObjectActive("doomsday-fleet", calYear, state.solarEra);
+
     this.bunkerGroup.visible = isBunker;
-    if (this.plutoVaultGroup) this.plutoVaultGroup.visible = isBunker;
+    const bunkerJupiterActive = isEpochObjectActive("bunker-jupiter", calYear, state.solarEra);
+    const haloCityActive = isEpochObjectActive("halo-city", calYear, state.solarEra);
+    const bunkerSaturnActive = isEpochObjectActive("bunker-saturn", calYear, state.solarEra);
+    const bunkerUranusActive = isEpochObjectActive("bunker-uranus", calYear, state.solarEra);
+    const bunkerNeptuneActive = isEpochObjectActive("bunker-neptune", calYear, state.solarEra);
+    const plutoVaultActive = isEpochObjectActive("pluto-vault", calYear, state.solarEra);
+
+    this.bunkerJupiterRoot.visible = bunkerJupiterActive;
+    this.haloCityRoot.visible = haloCityActive;
+    this.bunkerSaturnRoot.visible = bunkerSaturnActive;
+    this.bunkerUranusRoot.visible = bunkerUranusActive;
+    this.bunkerNeptuneRoot.visible = bunkerNeptuneActive;
+    if (this.plutoVaultGroup) this.plutoVaultGroup.visible = plutoVaultActive;
 
     if (isCrisis && this.staircaseProbe && this.gravityBlueSpace) {
       const crisisDtYr = Math.max(-40, Math.min(180, solarYears - 208.5));
@@ -696,13 +878,14 @@ export class SolarEraStructures {
           const jupKm = SOLAR_BODY_RADIUS_KM.get("jupiter");
           const jupR = getPlanetVisualRadius("jupiter", jupKm, PLANET_VISUALS.jupiter.radius, physical);
           this.tmpDir.copy(jupRoot.position).normalize();
-          // Keep fleet cleanly outside Callisto's orbit (physical 0.088, overview 1.02)
-          const standoff = physical ? jupR * 4.6 : 1.14;
+          // Keep fleet strictly sunward of Jupiter and clear of Callisto's orbit across 360 deg
+          const outerMoon = getPlanetOuterClearance("jupiter", physical);
+          const standoff = physical ? outerMoon + jupR * 1.4 : outerMoon + 0.216;
           this.crisisDoomsdayFleet.position
             .copy(jupRoot.position)
             .addScaledVector(this.tmpDir, -standoff);
-          this.crisisDoomsdayFleet.position.y += physical ? 0.014 : 0.16;
-          this.crisisDoomsdayFleet.scale.setScalar(physical ? 0.055 : 0.48);
+          this.crisisDoomsdayFleet.position.y += physical ? 0.014 : 0.10;
+          this.crisisDoomsdayFleet.scale.setScalar(physical ? 0.042 : 0.28);
           this.crisisDoomsdayFleet.lookAt(0, 0, 0);
 
           if (this.crisisDropletMat) {
@@ -727,17 +910,18 @@ export class SolarEraStructures {
         const planet = planetRoots.get(id);
         if (!planet) continue;
         const radiusKm = SOLAR_BODY_RADIUS_KM.get(id);
-        const baseR = PLANET_VISUALS[id]?.radius ?? 0.25;
+        const baseR = PLANET_VISUALS[id]?.radius ?? 0.12;
         const propR = getPlanetVisualRadius(id, radiusKm, baseR, physical);
         const relScale = propR / baseR;
-        // Keep Saturn bunker cities cleanly outside Iapetus's orbit (physical 0.125, overview 1.28)
-        const overviewOffset =
-          id === "saturn" ? 1.44 : id === "jupiter" ? 1.22 : id === "uranus" ? 0.84 : 0.78;
-        const offset = physical
-          ? id === "saturn"
-            ? propR * 6.8
-            : propR * 4.4
-          : overviewOffset;
+        const outerClearance = getPlanetOuterClearance(id, physical);
+        const overviewMargin = BUNKER_OVERVIEW_MARGIN[id] ?? 0.18;
+        const offset = physical ? outerClearance + propR * 1.1 : outerClearance + overviewMargin;
+        const haloOffset =
+          id === "jupiter"
+            ? physical
+              ? outerClearance + propR * 2.6
+              : outerClearance + HALO_JUPITER_OVERVIEW_MARGIN
+            : offset;
 
         this.tmpDir.copy(planet.position).normalize();
         root.position.copy(planet.position).addScaledVector(this.tmpDir, offset);
@@ -746,39 +930,40 @@ export class SolarEraStructures {
         if (id === "jupiter") {
           this.haloCityRoot.position
             .copy(planet.position)
-            .addScaledVector(this.tmpDir, offset * 1.16);
-          this.haloCityRoot.position.y += physical ? propR * 0.85 : 0.24;
+            .addScaledVector(this.tmpDir, haloOffset);
+          this.haloCityRoot.position.y += physical ? propR * 0.18 : HALO_OVERVIEW_Y_OFFSET;
           this.haloCityRoot.scale.setScalar(physical ? relScale : 1.0);
           this.haloCityRoot.lookAt(planet.position);
           for (const city of this.haloCityRoot.children) {
-            const sp = city.userData.spinner as THREE.Group | undefined;
-            if (state.solarPlaying && city.visible && sp) sp.rotation.z += dt * 0.45;
+            const sp = city.userData.spinner as THREE.Object3D | undefined;
+            if (state.solarPlaying && city.visible && sp) sp.rotation.z += dt * 0.35;
           }
         }
         for (const ch of root.children) {
-          const sp = ch.userData.spinner as THREE.Group | undefined;
+          const sp = ch.userData.spinner as THREE.Object3D | undefined;
           if (state.solarPlaying && ch.visible && sp) sp.rotation.z += dt * 0.45;
         }
 
         const coneEntry = this.umbraCones.get(id);
         if (coneEntry) {
+          const physLen = (id === "jupiter" ? haloOffset : offset) + propR * 1.4;
           coneEntry.mesh.position.copy(planet.position);
           coneEntry.mesh.lookAt(this.tmpPos.copy(planet.position).add(this.tmpDir));
           coneEntry.mesh.scale.set(
             relScale,
             relScale,
-            physical ? relScale * 2.2 : 1.0,
+            physical ? physLen / coneEntry.length : 1.0,
           );
         }
       }
 
       if (this.plutoVaultGroup) {
-        const plutoVisualRadius = physical ? 0.0028 : 0.08;
+        const plutoVisualRadius = physical ? PLUTO_PHYSICAL_RADIUS : PLUTO_OVERVIEW_RADIUS;
         this.plutoVaultGroup.position
           .copy(this.plutoVaultNormal)
           .multiplyScalar(plutoVisualRadius * 0.965);
         this.plutoVaultGroup.quaternion.setFromUnitVectors(this.upAxis, this.plutoVaultNormal);
-        this.plutoVaultGroup.scale.setScalar(physical ? 0.0045 : 0.11);
+        this.plutoVaultGroup.scale.setScalar(physical ? 0.0042 : 0.042);
       }
     }
     const plutoSurface = planetSurfaces.get("pluto");

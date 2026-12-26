@@ -8,7 +8,6 @@ import * as THREE from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { ASTRO } from "../../../domain/constants";
 import {
-  computeHistoricalOrbitVisRadius,
   getHistoricalOrbitalEntries,
   isEpochObjectActive,
   solarYearsToCalendarYear,
@@ -49,16 +48,95 @@ import { solarScalePoint, type TargetEntry } from "./solarConfig";
 
 const EARTH_OVERVIEW_RADIUS =
   SOLAR_SYSTEM_PRESET.planets.find((p) => p.id === "earth")?.visual.overviewRadius ?? 0.068;
-const EARTH_SCALE_RATIO = EARTH_OVERVIEW_RADIUS / 0.125;
-const ISS_GLB_SIZE = 0.015;
-const ISS_ORBIT_RADIUS = Number((0.192 * EARTH_SCALE_RATIO).toFixed(3)); // 0.104 outside Earth R=0.068
-const TIANGONG_ORBIT_RADIUS = Number((0.175 * EARTH_SCALE_RATIO).toFixed(3)); // 0.095
-const ARKTIKA_ORBIT_RADIUS = Number((0.551 * EARTH_SCALE_RATIO).toFixed(2)); // 0.30 Molniya semi-major
-const GLONASS_ORBIT_RADIUS = Number((0.258 * EARTH_SCALE_RATIO).toFixed(3)); // 0.140 MEO inside Moon 0.21
-const STARLINK_ORBIT_BASE = Number((0.203 * EARTH_SCALE_RATIO).toFixed(3)); // 0.110 LEO shell
-const HISTORICAL_ORBITAL_SCALE = 0.0088;
+const EARTH_MEAN_RADIUS_KM = 6371.0084;
+const EARTH_MU_KM3_S2 = 398600.4418;
+const SECONDS_PER_DAY = 86400;
+const EARTH_LEO_MIN_ALT_KM = 120;
+const EARTH_LOG_SCALE_KM = 180;
+const EARTH_HEO_REF_ALT_KM = 42000;
+const EARTH_LOG_DENOM = Math.log1p(EARTH_HEO_REF_ALT_KM / EARTH_LOG_SCALE_KM);
+
+const ISS_GLB_SIZE = 0.011;
+const TIANGONG_GLB_SIZE = 0.0070;
+const ARKTIKA_SCALE = 0.06;
+const HISTORICAL_ORBITAL_SCALE = 0.0070;
 const HISTORICAL_ORBITAL_OVERVIEW_FLY_DIST = 0.058;
 const HISTORICAL_ORBITAL_PHYSICAL_FLY_DIST = 0.009;
+
+/**
+ * Deterministic altitude-shell deconfliction offsets (scene units) applied ONLY to
+ * co-orbiting circular LEO shells whose logarithmic radii sit within 0.006 of an active peer.
+ * Preserves true physical altitude order within every era while guaranteeing disjoint 3D envelopes.
+ */
+export const LEO_SHELL_OFFSETS: Readonly<Record<string, number>> = {
+  buran: -0.011,
+  "space-shuttle": -0.004,
+  mir: 0.001,
+  "salyut-6-7": 0.0085,
+  skylab: 0.0135,
+  tiangong: -0.006,
+  iss: 0.008,
+  hubble: 0.0195,
+};
+const STARLINK_SHELL_OFFSET = 0.0132;
+const STARLINK_MIN_SHELL_ALT_KM = 520;
+
+/**
+ * Monotonic logarithmic Earth-orbit radial compression mapping physical altitude (km)
+ * strictly inside (earthAtmo, moonInnerEdge) so Earth < LEO < MEO < HEO < Moon holds everywhere.
+ */
+export function earthAltitudeKmToVisRadius(
+  altitudeKm: number,
+  earthRadius = EARTH_OVERVIEW_RADIUS,
+  moonOrbitRadius = MAJOR_MOONS[0].orbitRadius,
+): number {
+  const leoFloor = earthRadius * 1.24;
+  const heoCeiling = Math.max(leoFloor + 0.02, moonOrbitRadius - MAJOR_MOONS[0].radius - 0.014);
+  const t = Math.min(
+    1,
+    Math.max(0, Math.log1p(Math.max(0, altitudeKm) / EARTH_LOG_SCALE_KM) / EARTH_LOG_DENOM),
+  );
+  return leoFloor + (heoCeiling - leoFloor) * t;
+}
+
+/** True Keplerian semi-major axis (km) from NORAD mean motion (rev/day), μ = 398600.4418 km³/s². */
+export function meanMotionToSemiMajorKm(meanMotionRevPerDay: number): number {
+  const periodSec = SECONDS_PER_DAY / Math.max(0.05, meanMotionRevPerDay);
+  const invOmega = periodSec / (2 * Math.PI);
+  return Math.cbrt(EARTH_MU_KM3_S2 * invOmega * invOmega);
+}
+
+/**
+ * Evaluates an Earth-centered Keplerian orbit point in km and applies per-point monotonic
+ * logarithmic radial compression so every vertex lies strictly between Earth's atmosphere and the Moon.
+ */
+export function evaluateEarthOrbitPoint(
+  el: Parameters<typeof evaluateKeplerPoint>[0],
+  semiMajorKm: number,
+  phaseShiftRad: number,
+  out: { x: number; y: number; z: number } = { x: 0, y: 0, z: 0 },
+  shellOffsetVis = 0,
+): { x: number; y: number; z: number } {
+  evaluateKeplerPoint(el, semiMajorKm, phaseShiftRad, out);
+  const rKm = Math.hypot(out.x, out.y, out.z);
+  if (rKm <= 1e-6) {
+    out.x = 0;
+    out.y = 0;
+    out.z = 0;
+    return out;
+  }
+  const altKm = Math.max(EARTH_LEO_MIN_ALT_KM, rKm - EARTH_MEAN_RADIUS_KM);
+  const earthAtmo = EARTH_OVERVIEW_RADIUS * 1.07;
+  const moonInner = MAJOR_MOONS[0].orbitRadius - MAJOR_MOONS[0].radius;
+  const minVis = earthAtmo + 0.009;
+  const maxVis = moonInner - 0.010;
+  const rVis = Math.min(maxVis, Math.max(minVis, earthAltitudeKmToVisRadius(altKm) + shellOffsetVis));
+  const scale = rVis / rKm;
+  out.x *= scale;
+  out.y *= scale;
+  out.z *= scale;
+  return out;
+}
 
 export function starlinkSampleCount(year: number, capacity: number): number {
   if (!Number.isFinite(year) || capacity <= 0 || year < 2019.39 || year > 2065) return 0;
@@ -93,7 +171,7 @@ export class SolarSatellitesController {
   private parkerOrbitLine: THREE.Line | null = null;
   private readonly earthTracks: {
     id: string; mesh: THREE.Group; line: THREE.Line; el: Parameters<typeof evaluateKeplerPoint>[0];
-    radius: number; motion: number; initialPhase: number; custom: boolean;
+    radius: number; earthLog: boolean; shellOffsetVis: number; motion: number; initialPhase: number; custom: boolean;
   }[] = [];
   private orbitsVisible = true;
   private constellationsVisible = false;
@@ -144,26 +222,34 @@ export class SolarSatellitesController {
       // Schematic tracks share the same local frame as their rings. Compress the
       // Gateway ellipse to fit between the lunar surface and the Earth neighborhood.
       const lunar = MAJOR_MOONS[0];
+      const earthLog = !orbit.center;
       const radius = orbit.center === "moon" ? lunar.radius * (1.5 + orbit.perigeeKm / 1737.4) :
-        orbit.center === "earth-moon" ? lunar.orbitRadius * (6371 + (orbit.perigeeKm + orbit.apogeeKm) / 2) / 384400 :
-        computeHistoricalOrbitVisRadius(orbit.perigeeKm, orbit.apogeeKm, orbit.eccentricity);
+        orbit.center === "earth-moon" ? lunar.orbitRadius * (EARTH_MEAN_RADIUS_KM + (orbit.perigeeKm + orbit.apogeeKm) / 2) / 384400 :
+        EARTH_MEAN_RADIUS_KM + (orbit.perigeeKm + orbit.apogeeKm) * 0.5;
       if (orbit.center === "moon") {
         el.eccentricity = Math.min(el.eccentricity, 1 - (lunar.radius + HISTORICAL_ORBITAL_SCALE / 2) / radius);
       }
-      this.addTrack(id, mesh, el, radius, orbit.meanMotionRevPerDay, PALETTE.amber, 0.24);
+      const shellOffsetVis = earthLog ? (LEO_SHELL_OFFSETS[id] ?? 0) : 0;
+      this.addTrack(id, mesh, el, radius, orbit.meanMotionRevPerDay, PALETTE.amber, 0.24, false, earthLog, shellOffsetVis);
     }
   }
 
   private addTrack(id: string, mesh: THREE.Group, el: Parameters<typeof evaluateKeplerPoint>[0],
-    radius: number, motion: number, color: string, opacity: number, custom = false): void {
+    radius: number, motion: number, color: string, opacity: number, custom = false,
+    earthLog = false, shellOffsetVis = 0): void {
     const e = el.eccentricity;
     const pts: THREE.Vector3[] = [];
-    // Uniform eccentric-anomaly sampling (192 steps) eliminates polygonal corners at perigee on high-e Molniya orbits (e=0.72)
+    // Uniform eccentric-anomaly sampling (192 steps) eliminates polygonal corners at perigee on high-e Molniya orbits (e=0.72+)
     const segs = e > 0.25 ? 192 : 128;
+    const m0Rad = (el.meanAnomalyDeg * Math.PI) / 180;
     for (let k = 0; k < segs; k++) {
       const eccAnom = (k / segs) * Math.PI * 2;
       const meanAnom = eccAnom - e * Math.sin(eccAnom);
-      evaluateKeplerPoint(el, radius, meanAnom, this.tmpKepler);
+      if (earthLog) {
+        evaluateEarthOrbitPoint(el, radius, meanAnom - m0Rad, this.tmpKepler, shellOffsetVis);
+      } else {
+        evaluateKeplerPoint(el, radius, meanAnom - m0Rad, this.tmpKepler);
+      }
       pts.push(new THREE.Vector3(this.tmpKepler.x, this.tmpKepler.y, this.tmpKepler.z));
     }
     if (pts.length > 0) pts.push(pts[0].clone());
@@ -175,7 +261,7 @@ export class SolarSatellitesController {
     l.name = id;
     (mesh.parent ?? this.earthRealOrbitGroup).add(l);
     const initialPhase = (this.stationEpochOffsetDays.get(id) ?? 0) * motion * Math.PI * 2;
-    this.earthTracks.push({ id, mesh, line: l, el, radius, motion, initialPhase, custom });
+    this.earthTracks.push({ id, mesh, line: l, el, radius, earthLog, shellOffsetVis, motion, initialPhase, custom });
   }
 
   ensureOrbitalsBuilt(orbitals: OrbitalCatalog | null, physical: boolean): void {
@@ -193,6 +279,7 @@ export class SolarSatellitesController {
       this.stationEpochOffsetDays.set(st.id, deltaDays);
 
       let mesh: THREE.Group;
+      const semiMajorKm = meanMotionToSemiMajorKm(st.meanMotion);
       if (st.id === "iss") {
         mesh = buildISSStation(assets.metalNormalTex, assets.envMap, st.id);
         for (const ch of mesh.children) {
@@ -201,19 +288,22 @@ export class SolarSatellitesController {
         }
         upgradeGroupWithNASA_GLB(mesh, "./models/iss.glb", ISS_GLB_SIZE, assets, st.id);
         const clampedIss = { ...st, eccentricity: Math.min(0.02, st.eccentricity) };
-        this.addTrack(st.id, mesh, clampedIss, ISS_ORBIT_RADIUS, st.meanMotion, PALETTE.cyan, 0.56);
+        this.addTrack(st.id, mesh, clampedIss, semiMajorKm, st.meanMotion, PALETTE.cyan, 0.56, false, true, LEO_SHELL_OFFSETS.iss);
       } else if (st.id === "tiangong") {
         mesh = buildTiangongStation(assets.metalNormalTex, assets.envMap, st.id);
-        mesh.scale.setScalar(0.10);
-        upgradeGroupWithNASA_GLB(mesh, "./models/tiangong_css.glb", 0.078, assets, st.id, [0.55, 0, 0]);
+        for (const ch of mesh.children) {
+          ch.scale.multiplyScalar(TIANGONG_GLB_SIZE / 0.116);
+          ch.position.multiplyScalar(TIANGONG_GLB_SIZE / 0.116);
+        }
+        upgradeGroupWithNASA_GLB(mesh, "./models/tiangong_css.glb", TIANGONG_GLB_SIZE, assets, st.id, [0.55, 0, 0]);
         const clampedTg = { ...st, eccentricity: Math.min(0.02, st.eccentricity) };
-        this.addTrack(st.id, mesh, clampedTg, TIANGONG_ORBIT_RADIUS, st.meanMotion, PALETTE.amber, 0.52);
+        this.addTrack(st.id, mesh, clampedTg, semiMajorKm, st.meanMotion, PALETTE.amber, 0.52, false, true, LEO_SHELL_OFFSETS.tiangong);
       } else {
         mesh = buildArktikaSatellite(assets.metalNormalTex, assets.envMap, st.id);
-        mesh.scale.setScalar(0.11);
-        // Authentic high-eccentricity Molniya orbit (~0.68..0.74) sized cleanly outside Earth
-        const arktikaEl = { ...st, eccentricity: Math.min(0.72, st.eccentricity) };
-        this.addTrack(st.id, mesh, arktikaEl, ARKTIKA_ORBIT_RADIUS, st.meanMotion, "#988ef2", 0.45);
+        mesh.scale.setScalar(ARKTIKA_SCALE);
+        // Authentic high-eccentricity Molniya orbit (~0.735) compressed per-point strictly inside Moon
+        const arktikaEl = { ...st, eccentricity: Math.min(0.95, st.eccentricity) };
+        this.addTrack(st.id, mesh, arktikaEl, semiMajorKm, st.meanMotion, "#988ef2", 0.45, false, true, 0);
       }
       this.stationMeshes.set(st.id, mesh);
       this.earthRealOrbitGroup.add(mesh);
@@ -444,10 +534,6 @@ export class SolarSatellitesController {
     earthPhysRadius: number,
     state: ObservatoryState,
   ): void {
-    if (state.solarPlaying) {
-      this.simElapsedSec += dt * Math.min(2.4, Math.max(0.12, state.solarSpeed * 0.08));
-    }
-    const satSimSec = this.simElapsedSec;
     const calYear = solarYearsToCalendarYear(solarYears);
     const era = state.solarEra;
     this.ensureOrbitalsBuilt(state.orbitals, physical);
@@ -455,6 +541,17 @@ export class SolarSatellitesController {
       state.customOrbitals,
       state.orbitals?.epoch ?? "",
     );
+    if (state.solarPlaying) {
+      const baseSimRate = Math.min(2.4, Math.max(0.12, state.solarSpeed * 0.08));
+      const inspectedTrack = this.earthTracks.find(
+        (track) => track.id === state.selectedSolarBody,
+      );
+      const simRate = inspectedTrack
+        ? Math.min(baseSimRate, 0.12 / Math.max(0.5, inspectedTrack.motion * 0.16))
+        : baseSimRate;
+      this.simElapsedSec += dt * simRate;
+    }
+    const satSimSec = this.simElapsedSec;
     if (scaleChanged && this.orbitalsBuilt) {
       this.rebuildEuropaTransferArc(physical);
     }
@@ -498,7 +595,11 @@ export class SolarSatellitesController {
       track.line.visible = track.mesh.visible && this.orbitsVisible;
       if (!track.mesh.visible || !earthRoot) continue;
       const phase = track.initialPhase + satSimSec * track.motion * 0.16;
-      evaluateKeplerPoint(track.el, track.radius, phase, this.tmpKepler);
+      if (track.earthLog) {
+        evaluateEarthOrbitPoint(track.el, track.radius, phase, this.tmpKepler, track.shellOffsetVis);
+      } else {
+        evaluateKeplerPoint(track.el, track.radius, phase, this.tmpKepler);
+      }
       // lunarFrame / cislunarFrame / earthRealOrbitGroup already carry the parent body's position;
       // child meshes stay strictly in parent-frame local Kepler coordinates matching their orbit ring.
       track.mesh.position.copy(this.tmpKepler);
@@ -526,7 +627,13 @@ export class SolarSatellitesController {
         const d = this.dummy;
         for (let i = 0; i < this.glonassData.length; i++) {
           const el = this.glonassData[i];
-          evaluateKeplerPoint(el, GLONASS_ORBIT_RADIUS, satSimSec * el.meanMotion * 0.16, this.tmpKepler);
+          evaluateEarthOrbitPoint(
+            el,
+            meanMotionToSemiMajorKm(el.meanMotion),
+            satSimSec * el.meanMotion * 0.16,
+            this.tmpKepler,
+            0,
+          );
           d.position.set(this.tmpKepler.x, this.tmpKepler.y, this.tmpKepler.z);
           d.lookAt(0, 0, 0);
           d.scale.setScalar(0.55);
@@ -540,15 +647,20 @@ export class SolarSatellitesController {
         const d = this.dummy;
         for (let i = 0; i < this.starlinkMesh.count; i++) {
           const el = this.starlinkData[i];
-          evaluateKeplerPoint(
+          const semiMajorKm = Math.max(
+            EARTH_MEAN_RADIUS_KM + STARLINK_MIN_SHELL_ALT_KM,
+            meanMotionToSemiMajorKm(el.meanMotion),
+          );
+          evaluateEarthOrbitPoint(
             el,
-            STARLINK_ORBIT_BASE + (i % 7) * 0.0008 + ((i * 3) % 11) * 0.00014,
+            semiMajorKm,
             satSimSec * el.meanMotion * 0.16,
             this.tmpKepler,
+            STARLINK_SHELL_OFFSET + (i % 7) * 0.0003,
           );
           d.position.set(this.tmpKepler.x, this.tmpKepler.y, this.tmpKepler.z);
           d.lookAt(0, 0, 0);
-          d.scale.setScalar(0.50);
+          d.scale.setScalar(0.42);
           d.updateMatrix();
           this.starlinkMesh.setMatrixAt(i, d.matrix);
         }
@@ -698,9 +810,9 @@ export class SolarSatellitesController {
     for (const st of customOrbitals) {
       if (this.stationMeshes.has(st.id)) continue;
       added = true;
-      const e = Math.min(0.75, st.eccentricity);
+      const e = Math.min(0.95, st.eccentricity);
       const clampedEl = { ...st, eccentricity: e };
-      const a = Math.min(0.34, Math.max(0.098, 0.098 + (16 - Math.min(16, st.meanMotion)) * 0.016));
+      const semiMajorKm = meanMotionToSemiMajorKm(st.meanMotion);
       const stEpochMs = Date.parse(st.epoch);
       this.stationEpochOffsetDays.set(
         st.id,
@@ -709,8 +821,8 @@ export class SolarSatellitesController {
           : 0,
       );
       const mesh = buildArktikaSatellite(assets.metalNormalTex, assets.envMap, st.id);
-      this.addTrack(st.id, mesh, clampedEl, a, st.meanMotion, "#4de2c5", 0.62, true);
-      mesh.scale.setScalar(0.10);
+      this.addTrack(st.id, mesh, clampedEl, semiMajorKm, st.meanMotion, "#4de2c5", 0.62, true, true, 0);
+      mesh.scale.setScalar(ARKTIKA_SCALE);
       this.stationMeshes.set(st.id, mesh);
       this.earthRealOrbitGroup.add(mesh);
       this.targets.set(st.id, {

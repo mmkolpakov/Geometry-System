@@ -95,6 +95,34 @@ describe("epoch lifecycle", () => {
     expect(isEpochObjectActive("unknown", 2026, "real-2026")).toBe(false);
   });
 
+  it("enforces Death's End Bunker Era canon construction and Halo City decommissioning lifecycles", () => {
+    // Before Bunker Era city construction (2330): no shadow bunker cities active yet
+    expect(isEpochObjectActive("bunker-jupiter", 2330, "bunker-era")).toBe(false);
+    expect(isEpochObjectActive("halo-city", 2330, "bunker-era")).toBe(false);
+    expect(isEpochObjectActive("pluto-vault", 2330, "bunker-era")).toBe(false);
+
+    // Jupiter & Saturn bunkers built first (2333–2335), Halo City (2338), Uranus/Neptune (2340–2342)
+    expect(isEpochObjectActive("bunker-jupiter", 2334, "bunker-era")).toBe(true);
+    expect(isEpochObjectActive("halo-city", 2334, "bunker-era")).toBe(false);
+    expect(isEpochObjectActive("bunker-uranus", 2339, "bunker-era")).toBe(false);
+    expect(isEpochObjectActive("bunker-neptune", 2341, "bunker-era")).toBe(false);
+    expect(isEpochObjectActive("pluto-vault", 2350, "bunker-era")).toBe(false);
+
+    // Canonical default Bunker Era year 2368: all 4 gas-giant bunkers, Halo City, and Pluto Vault active
+    for (const id of ["bunker-jupiter", "halo-city", "bunker-saturn", "bunker-uranus", "bunker-neptune", "pluto-vault"]) {
+      expect(isEpochObjectActive(id, 2368.5, "bunker-era"), `${id} active in 2368`).toBe(true);
+    }
+
+    // After Wade's surrender/decommissioning (2372): Halo City inactive while other Bunker cities remain until 2400
+    expect(isEpochObjectActive("halo-city", 2385, "bunker-era")).toBe(false);
+    expect(isEpochObjectActive("bunker-jupiter", 2385, "bunker-era")).toBe(true);
+    expect(isEpochObjectActive("pluto-vault", 2385, "bunker-era")).toBe(true);
+
+    // Post-2D-Foil (> 2400): Solar System bunkers destroyed
+    expect(isEpochObjectActive("bunker-jupiter", 2405, "bunker-era")).toBe(false);
+    expect(isEpochObjectActive("pluto-vault", 2405, "bunker-era")).toBe(false);
+  });
+
   it.each(dates)("lands on %s with the correct midnight JD and active focus", (iso, jd, era, focusBody) => {
     const id = iso.slice(0, 4);
     const year = Number(id);

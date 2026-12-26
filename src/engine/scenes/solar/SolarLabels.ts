@@ -121,14 +121,12 @@ export function emitSolarLabels(
 
   if (planets.plutoSurface && (!isPlanetCloseup || selectedId === "pluto" || selectedId === "pluto-vault")) {
     tmpPos.copy(planets.plutoRoot.position);
-    tmpPos.y += planets.plutoSurface.scale.y * 1.8 + (state.solarPhysicalScale ? 0.014 : 0.08);
+    tmpPos.y += planets.plutoSurface.scale.y * 1.8 + (state.solarPhysicalScale ? 0.008 : 0.04);
     const scr = ctx.projectToScreen(tmpPos);
+    const hasPlutoVault = state.solarEra === "bunker-era" && isEpochObjectActive("pluto-vault", calYear, state.solarEra);
     labelsOut.push({
       id: "solar-pluto",
-      text:
-        state.solarEra === "bunker-era"
-          ? ui.sceneLabels.plutoHeritage
-          : ui.solarBodyNames.pluto,
+      text: hasPlutoVault ? ui.sceneLabels.plutoHeritage : ui.solarBodyNames.pluto,
       x: scr.x,
       y: scr.y,
       visible: scr.visible,
@@ -290,7 +288,7 @@ export function emitSolarLabels(
 
     if (eras.crisisDoomsdayFleet?.visible && (!quietLanding || selectedId === "doomsday-fleet")) {
       tmpPos.copy(eras.crisisDoomsdayFleet.position);
-      tmpPos.y += state.solarPhysicalScale ? 0.025 : 0.28;
+      tmpPos.y += state.solarPhysicalScale ? 0.02 : 0.16;
       const scrDf = ctx.projectToScreen(tmpPos);
       const labelY = avoidLabelCollision(scrDf.x, scrDf.y, scrDf.visible);
       labelsOut.push({
@@ -311,9 +309,10 @@ export function emitSolarLabels(
       ["bunker-uranus", eras.bunkerUranusRoot, ui.sceneLabels.bunkerUranus],
       ["bunker-neptune", eras.bunkerNeptuneRoot, ui.sceneLabels.bunkerNeptune],
     ] as const) {
+      if (!root.visible || !isEpochObjectActive(id, calYear, state.solarEra)) continue;
       if (quietLanding && selectedId !== id) continue;
       tmpPos.copy(root.position);
-      tmpPos.y += state.solarPhysicalScale ? 0.032 : 0.32;
+      tmpPos.y += state.solarPhysicalScale ? 0.018 : id === "bunker-jupiter" ? 0.14 : 0.10;
       const scrB = ctx.projectToScreen(tmpPos);
       const labelY = avoidLabelCollision(scrB.x, scrB.y, scrB.visible);
       labelsOut.push({

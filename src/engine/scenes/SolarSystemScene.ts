@@ -238,6 +238,10 @@ export class SolarSystemScene implements ISceneController {
       : this.exoRenderer.targets;
   }
 
+  private getTrackObject(entry: TargetEntry): THREE.Object3D {
+    return entry.trackAnchor ?? entry.object;
+  }
+
   private isPureCinemaEntry(state: ObservatoryState): boolean {
     return (
       state.hudCollapsed &&
@@ -567,7 +571,9 @@ export class SolarSystemScene implements ISceneController {
   ): boolean {
     const entry = this.getActiveTargets().get(targetId);
     if (!entry) return false;
-    entry.object.getWorldPosition(out);
+    const trackObj = this.getTrackObject(entry);
+    trackObj.updateWorldMatrix(true, false);
+    trackObj.getWorldPosition(out);
     return true;
   }
 
@@ -587,7 +593,9 @@ export class SolarSystemScene implements ISceneController {
     const dist = fallbackOffset.length();
     if (!Number.isFinite(dist) || dist <= 1e-4) return false;
 
-    entry.object.getWorldPosition(this.tmpTrackPlanet);
+    const trackObj = this.getTrackObject(entry);
+    trackObj.updateWorldMatrix(true, false);
+    trackObj.getWorldPosition(this.tmpTrackPlanet);
     if (this.isCanonicalSolar || !this.exoRenderer) {
       this.tmpTrackStar.set(0, 0, 0);
     } else if (!this.exoRenderer.getPrimaryStarPosition(this.tmpTrackStar)) {
@@ -641,8 +649,9 @@ export class SolarSystemScene implements ISceneController {
         : fallbackId;
       const entry = activeTargets.get(targetId);
       if (!entry) return;
-      entry.object.updateWorldMatrix(true, false);
-      entry.object.getWorldPosition(this.tmpPos);
+      const trackObj = this.getTrackObject(entry);
+      trackObj.updateWorldMatrix(true, false);
+      trackObj.getWorldPosition(this.tmpPos);
       ctx.flyToSolarTarget?.(
         this.tmpPos,
         targetId,
@@ -674,8 +683,9 @@ export class SolarSystemScene implements ISceneController {
     );
     const entry = this.targets.get(state.selectedSolarBody);
     if (!entry) return;
-    entry.object.updateWorldMatrix(true, false);
-    entry.object.getWorldPosition(this.tmpPos);
+    const trackObj = this.getTrackObject(entry);
+    trackObj.updateWorldMatrix(true, false);
+    trackObj.getWorldPosition(this.tmpPos);
     const sunR = state.solarPhysicalScale
       ? SOLAR_SYSTEM_PRESET.scaleLaw.starPhysicalRadius
       : PLANET_VISUALS.sun.radius;
@@ -683,8 +693,9 @@ export class SolarSystemScene implements ISceneController {
     if (state.selectedSolarBody !== "sun" && this.tmpPos.length() < sunR * 1.15) {
       const fallback = this.targets.get(state.solarEra === "bunker-era" ? "jupiter" : "earth");
       if (!fallback) return;
-      fallback.object.updateWorldMatrix(true, false);
-      fallback.object.getWorldPosition(this.tmpPos);
+      const fallbackTrackObj = this.getTrackObject(fallback);
+      fallbackTrackObj.updateWorldMatrix(true, false);
+      fallbackTrackObj.getWorldPosition(this.tmpPos);
       ctx.flyToSolarTarget?.(
         this.tmpPos,
         state.solarEra === "bunker-era" ? "jupiter" : "earth",
@@ -729,7 +740,9 @@ export class SolarSystemScene implements ISceneController {
     const entry = this.getActiveTargets().get(bodyId);
     if (!entry) return false;
     state.patch({ selectedSolarBody: bodyId, solarFramePreset: null });
-    entry.object.getWorldPosition(this.tmpPos);
+    const trackObj = this.getTrackObject(entry);
+    trackObj.updateWorldMatrix(true, false);
+    trackObj.getWorldPosition(this.tmpPos);
     ctx.flyToSolarTarget?.(
       this.tmpPos,
       bodyId,
@@ -748,7 +761,9 @@ export class SolarSystemScene implements ISceneController {
     if (cfg.bodyId) {
       const targetEntry = activeTargets.get(cfg.bodyId);
       if (targetEntry) {
-        targetEntry.object.getWorldPosition(this.tmpPos);
+        const trackObj = this.getTrackObject(targetEntry);
+        trackObj.updateWorldMatrix(true, false);
+        trackObj.getWorldPosition(this.tmpPos);
         state.patch({ selectedSolarBody: cfg.bodyId });
         ctx.flyToSolarTarget?.(
           this.tmpPos,
@@ -868,8 +883,8 @@ export class SolarSystemScene implements ISceneController {
       this.exoRenderer?.setOrbitsVisible(effectiveOrbits);
     }
     const scaleChanged = physical !== this.lastPhysical;
-    if (scaleChanged) {
-      selectedEntry?.object.updateWorldMatrix(true, false);
+    if (scaleChanged && selectedEntry) {
+      this.getTrackObject(selectedEntry).updateWorldMatrix(true, false);
     }
     if (scaleChanged) {
       this.lastPhysical = physical;
@@ -901,8 +916,9 @@ export class SolarSystemScene implements ISceneController {
         } else {
           const entry = activeTargets.get(state.selectedSolarBody);
           if (entry) {
-            entry.object.updateWorldMatrix(true, false);
-            entry.object.getWorldPosition(this.tmpPos);
+            const trackObj = this.getTrackObject(entry);
+            trackObj.updateWorldMatrix(true, false);
+            trackObj.getWorldPosition(this.tmpPos);
             ctx.flyToSolarTarget?.(
               this.tmpPos,
               state.selectedSolarBody,
@@ -979,8 +995,9 @@ export class SolarSystemScene implements ISceneController {
       } else {
         const entry = this.targets.get(state.selectedSolarBody);
         if (entry) {
-          entry.object.updateWorldMatrix(true, false);
-          entry.object.getWorldPosition(this.tmpPos);
+          const trackObj = this.getTrackObject(entry);
+          trackObj.updateWorldMatrix(true, false);
+          trackObj.getWorldPosition(this.tmpPos);
           ctx.flyToSolarTarget?.(
             this.tmpPos,
             state.selectedSolarBody,
@@ -1000,7 +1017,9 @@ export class SolarSystemScene implements ISceneController {
     const selEntry = this.targets.get(state.selectedSolarBody);
     let camDistToSel = 99;
     if (selEntry) {
-      selEntry.object.getWorldPosition(this.tmpPos);
+      const trackObj = this.getTrackObject(selEntry);
+      trackObj.updateWorldMatrix(true, false);
+      trackObj.getWorldPosition(this.tmpPos);
       camDistToSel = ctx.getCameraPosition(this.tmpCam).distanceTo(this.tmpPos);
     }
     const zFade = state.presentationMode

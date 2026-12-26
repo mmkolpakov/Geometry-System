@@ -163,6 +163,8 @@ export const MAJOR_MOONS: MoonVisualSpec[] = SOLAR_SYSTEM_PRESET.moons.map((m) =
 
 export interface TargetEntry {
   object: THREE.Object3D;
+  /** Optional non-rotating inertial anchor for rock-steady camera tracking when `object` spins rapidly on a planet surface. */
+  trackAnchor?: THREE.Object3D;
   flyDist: (physical: boolean) => number;
   bias: "bunker" | "pluto" | "default";
 }

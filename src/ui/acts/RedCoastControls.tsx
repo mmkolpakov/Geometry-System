@@ -86,7 +86,6 @@ export function RedCoastControls({
   const {
     locale,
     solarEra,
-    solarPhysicalScale,
     showSolarOrbits,
     solarSpeed,
     solarFramePreset,
@@ -103,7 +102,6 @@ export function RedCoastControls({
     useShallow((s) => ({
       locale: s.locale,
       solarEra: s.solarEra,
-      solarPhysicalScale: s.solarPhysicalScale,
       showSolarOrbits: s.showSolarOrbits,
       solarSpeed: s.solarSpeed,
       solarFramePreset: s.solarFramePreset,
@@ -248,8 +246,8 @@ export function RedCoastControls({
         activePreset={activePreset}
       />
 
-      <div className="flex flex-wrap items-center gap-2 border-t border-[#e8cfa0]/12 pt-3.5">
-        {isCanonicalSolar && (
+      {isCanonicalSolar && (
+        <div className="flex flex-wrap items-center gap-2 border-t border-[#e8cfa0]/12 pt-3.5">
           <button
             type="button"
             aria-pressed={lightPulseActive}
@@ -270,22 +268,8 @@ export function RedCoastControls({
             <Radio size={13} />
             <span>{ui.lightPulse}</span>
           </button>
-        )}
-
-        <button
-          type="button"
-          data-testid="solar-scale-toggle"
-          aria-pressed={solarPhysicalScale}
-          onClick={() => patch({ solarPhysicalScale: !solarPhysicalScale })}
-          className={`rounded-lg border px-2.5 py-1.5 text-xs transition ${
-            solarPhysicalScale
-              ? "border-amber/60 bg-amber/16 text-amber-bright"
-              : "border-white/12 bg-white/4 text-ink-secondary hover:bg-white/10"
-          }`}
-        >
-          {solarPhysicalScale ? ui.scalePhysical : ui.scaleOverview}
-        </button>
-      </div>
+        </div>
+      )}
 
       {isCanonicalSolar && solarEra === "crisis-deterrence" && (
         <button
