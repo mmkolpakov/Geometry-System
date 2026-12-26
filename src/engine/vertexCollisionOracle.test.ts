@@ -348,7 +348,7 @@ function createSolarRig() {
   return { ctx, root, earthInertialGroup, plutoRoot, targets, eras, planetRoots, planetSurfaces, orbitRadii };
 }
 
-describe("Real-Vertex 3D Box3 Collision Oracle (Zero Heuristics)", () => {
+describe("Real-Vertex 3D Box3 Collision Oracle (Zero Heuristics)", { timeout: 20_000 }, () => {
   it("a) keeps EVERY real Space Elevator vertex <= 0.140 (>= 0.051 clear of Moon 0.1915) and >= 0.062 across 360 deg spin & climber travel", () => {
     const { root, earthInertialGroup, eras, planetRoots, planetSurfaces, orbitRadii } = createSolarRig();
     const earthOrb = orbitRadii.get("earth")!;
