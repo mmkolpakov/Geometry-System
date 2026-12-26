@@ -3,9 +3,20 @@
  * Full L1/L2/L3 theory, equations, citations, and book motifs live in lazy-loaded `acts.ts` & `sagaActsExtra.ts`.
  */
 
+import type { Locale } from "../state/observatoryStore";
 import type { ActId } from "./actTypes";
 import { ACT_MANIFEST } from "./acts.manifest";
 import type { ObservatoryActMeta } from "./types";
+
+/** Compact epistemic tier labels that fit cleanly inside narrow rails and inspector headers without mid-word truncation. */
+export const COMPACT_EPISTEMIC_LABELS: Readonly<
+  Record<ObservatoryActMeta["epistemic"], Record<Locale, string>>
+> = {
+  verified: { ru: "Физика", en: "Verified", "zh-CN": "实证" },
+  "frontier-2026": { ru: "Наука 2026", en: "2026", "zh-CN": "前沿 2026" },
+  "fiction-bridge": { ru: "Канон", en: "Canon", "zh-CN": "对照" },
+  "book4-bridge": { ru: "Книга IV", en: "Book IV", "zh-CN": "观想之宙" },
+};
 
 export const ACT_META_BY_ID: Readonly<Record<ActId, ObservatoryActMeta>> = {
   "red-coast": {

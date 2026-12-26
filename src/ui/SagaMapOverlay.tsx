@@ -1,12 +1,12 @@
 import { ArrowRight, LocateFixed, Maximize2, Minus, Plus, Search } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
+import { COMPACT_EPISTEMIC_LABELS } from "../content/actMeta";
 import { OBSERVATORY_ACTS } from "../content/acts";
 import { ACT_MEDALLION_MAP } from "../content/acts.manifest";
 import { SCENE_CONTRACTS } from "../content/sceneContracts";
 import { UI_STRINGS } from "../content/uiStrings";
 import { mulberry32 } from "../domain/random";
 import {
-  parseObservatoryQuery,
   useObservatoryStore,
   type ActId,
   type CosmicMemory,
@@ -14,6 +14,7 @@ import {
 } from "../state/observatoryStore";
 import { CloseButton } from "./components/CloseButton";
 import { ModalDialog } from "./components/ModalDialog";
+import { applyStoryBeatQuery } from "./hud/actPhenomenon";
 import {
   buildSmoothSpiralPath,
   SAGA_ATLAS_STARS,
@@ -24,12 +25,7 @@ import {
 export { SAGA_ATLAS_STARS, SAGA_SCALE_RINGS, SAGA_SPATIAL_NODES };
 
 /** Compact sidebar epistemic labels that fit cleanly beside scale tags without mid-word truncation. */
-const SAGA_RAIL_EPISTEMIC: Readonly<Record<string, Record<Locale, string>>> = {
-  verified: { ru: "Физика", en: "Verified", "zh-CN": "实证" },
-  "frontier-2026": { ru: "Наука 2026", en: "2026", "zh-CN": "前沿 2026" },
-  "fiction-bridge": { ru: "Канон", en: "Canon", "zh-CN": "对照" },
-  "book4-bridge": { ru: "Книга IV", en: "Book IV", "zh-CN": "观想之宙" },
-};
+const SAGA_RAIL_EPISTEMIC: Readonly<Record<string, Record<Locale, string>>> = COMPACT_EPISTEMIC_LABELS;
 
 /** Horizontal offset corridor (y = 176 + 46 = 222) between 06 Photoid (y=184) and 05 Dark Forest (y=252). */
 export const SAGA_RING_LABEL_DY = 46;
@@ -514,62 +510,71 @@ export function SagaMapOverlay() {
             }}
             className="obs-scroll min-h-0 flex-1 space-y-1.5 overflow-y-auto scroll-pt-2 py-2 pr-1"
           >
-            {filteredActs.map((item) => {
-              const isCurrent = item.id === currentAct;
-              const isFocused = item.id === focusedAct.id;
-              const hasScar = hasActCosmicScar(item.id, cosmicMemory, testMode);
-              const scarLabel =
-                arch.sagaScar;
-              const node = SAGA_SPATIAL_NODES.find((n) => n.actId === item.id);
-              return (
-                <button
-                  key={item.id}
-                  ref={(el) => {
-                    chapterButtonRefs.current[item.id] = el;
-                  }}
-                  type="button"
-                  role="option"
-                  aria-selected={isFocused}
-                  aria-current={isCurrent ? "page" : undefined}
-                  data-testid={`saga-row-${item.id}`}
-                  onClick={() => setFocusedActId(item.id)}
-                  onDoubleClick={() => navigateToAct(item.id)}
-                  className={`flex w-full items-center gap-3 rounded-xl border px-2.5 py-2 text-left transition ${
-                    isFocused
-                      ? "border-[#e8cfa0]/55 bg-[#e8cfa0]/12 text-[#fffaf0]"
-                      : "border-transparent bg-transparent text-[#e2dad0] hover:border-[#e8cfa0]/18 hover:bg-[#f5efe2]/[0.04]"
-                  }`}
-                >
-                  <Medallion item={item} />
-                  <div className="min-w-0 flex-1">
-                    <div className="flex items-center gap-1.5">
-                      <span className="truncate text-[0.84375rem] font-medium text-[#f5f0e6]">
-                        {item.shortNav[locale]}
-                      </span>
-                      {hasScar ? (
-                        <span
-                          data-testid={`saga-scar-pip-${item.id}`}
-                          role="img"
-                          aria-label={scarLabel}
-                          title={scarLabel}
-                          className="pointer-events-none h-1.5 w-1.5 shrink-0 rounded-full bg-[#f2c678] shadow-[0_0_6px_rgba(242,198,120,0.65)]"
-                        />
-                      ) : null}
-                    </div>
-                    <div className="mt-0.5 truncate text-[0.71875rem] leading-snug text-[#b7ad9c]">
-                      {node?.scaleTag[locale]} · {SAGA_RAIL_EPISTEMIC[item.epistemic]?.[locale] ?? ui.epistemic[item.epistemic]}
-                    </div>
-                  </div>
-                  <span
-                    className={`shrink-0 font-mono-tabular text-[0.6875rem] uppercase tracking-wider ${
-                      isFocused || isCurrent ? "text-[#f2ddb2]" : "text-[#9f9584]"
+            {filteredActs.length === 0 ? (
+              <div
+                role="status"
+                data-testid="saga-map-empty"
+                className="rounded-xl border border-[#e8cfa0]/12 bg-[#15120e]/70 px-3.5 py-6 text-center text-[0.8125rem] text-[#b7ad9c]"
+              >
+                {arch.sagaEmpty}
+              </div>
+            ) : (
+              filteredActs.map((item) => {
+                const isCurrent = item.id === currentAct;
+                const isFocused = item.id === focusedAct.id;
+                const hasScar = hasActCosmicScar(item.id, cosmicMemory, testMode);
+                const scarLabel = arch.sagaScar;
+                const node = SAGA_SPATIAL_NODES.find((n) => n.actId === item.id);
+                return (
+                  <button
+                    key={item.id}
+                    ref={(el) => {
+                      chapterButtonRefs.current[item.id] = el;
+                    }}
+                    type="button"
+                    role="option"
+                    aria-selected={isFocused}
+                    aria-current={isCurrent ? "page" : undefined}
+                    data-testid={`saga-row-${item.id}`}
+                    onClick={() => setFocusedActId(item.id)}
+                    onDoubleClick={() => navigateToAct(item.id)}
+                    className={`flex w-full items-center gap-3 rounded-xl border px-2.5 py-2 text-left transition ${
+                      isFocused
+                        ? "border-[#e8cfa0]/55 bg-[#e8cfa0]/12 text-[#fffaf0]"
+                        : "border-transparent bg-transparent text-[#e2dad0] hover:border-[#e8cfa0]/18 hover:bg-[#f5efe2]/[0.04]"
                     }`}
                   >
-                    {isCurrent ? currentBadge : node?.code}
-                  </span>
-                </button>
-              );
-            })}
+                    <Medallion item={item} />
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-center gap-1.5">
+                        <span className="truncate text-[0.84375rem] font-medium text-[#f5f0e6]">
+                          {item.shortNav[locale]}
+                        </span>
+                        {hasScar ? (
+                          <span
+                            data-testid={`saga-scar-pip-${item.id}`}
+                            role="img"
+                            aria-label={scarLabel}
+                            title={scarLabel}
+                            className="pointer-events-none h-1.5 w-1.5 shrink-0 rounded-full bg-[#f2c678] shadow-[0_0_6px_rgba(242,198,120,0.65)]"
+                          />
+                        ) : null}
+                      </div>
+                      <div className="mt-0.5 truncate text-[0.71875rem] leading-snug text-[#b7ad9c]">
+                        {node?.scaleTag[locale]} · {SAGA_RAIL_EPISTEMIC[item.epistemic]?.[locale] ?? ui.epistemic[item.epistemic]}
+                      </div>
+                    </div>
+                    <span
+                      className={`shrink-0 font-mono-tabular text-[0.6875rem] uppercase tracking-wider ${
+                        isFocused || isCurrent ? "text-[#f2ddb2]" : "text-[#9f9584]"
+                      }`}
+                    >
+                      {isCurrent ? currentBadge : node?.code}
+                    </span>
+                  </button>
+                );
+              })
+            )}
           </div>
         </aside>
 
@@ -780,7 +785,11 @@ export function SagaMapOverlay() {
                     onKeyDown={(e) => {
                       if (e.key === "Enter" || e.key === " ") {
                         e.preventDefault();
-                        setFocusedActId(node.actId);
+                        if (focusedAct.id === node.actId) {
+                          navigateToAct(node.actId);
+                        } else {
+                          setFocusedActId(node.actId);
+                        }
                       }
                     }}
                     className="cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-amber-bright"
@@ -882,19 +891,7 @@ export function SagaMapOverlay() {
                           type="button"
                           title={beat.label[locale]}
                           onClick={() => {
-                            const parsed = parseObservatoryQuery(beat.query);
-                            delete parsed.locale;
-                            const aimTarget = parsed.surfaceAimTarget;
-                            const targetEra = parsed.solarEra;
-                            delete parsed.surfaceAimTarget;
-                            setAct(focusedAct.id);
-                            useObservatoryStore.getState().patch(parsed);
-                            if (targetEra) {
-                              const st = useObservatoryStore.getState();
-                              st.patch({ solarYearsRev: st.solarYearsRev + 1 });
-                              st.requestFlyToSelected();
-                            }
-                            if (aimTarget) useObservatoryStore.getState().requestSurfaceAim(aimTarget);
+                            applyStoryBeatQuery(beat.query, focusedAct.id);
                             closeModal();
                           }}
                           className="rounded-lg border border-[#e8cfa0]/22 bg-[#e8cfa0]/8 px-2.5 py-1 text-[0.75rem] font-medium text-[#ede2cc] transition hover:border-[#f2ddb2]/65 hover:bg-[#e8cfa0]/18 hover:text-[#fffaf0]"

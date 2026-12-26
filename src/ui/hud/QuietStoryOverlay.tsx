@@ -118,7 +118,14 @@ export function QuietStoryOverlay({
     kicker = solarKicker(date.getUTCFullYear(), locale);
     entryMetaBottom = `${epoch} ${date.toISOString().slice(0, 10)} (JD ${solarYearsToJulianDate(epochYears).toFixed(1)})`;
   }
-  const entryMetaParts = entryMetaBottom.split(/(\d{4}-\d{2}-\d{2}|\(JD\s*\/?\s*[^)]+\))/g);
+  const topSegments = entryMetaTop
+    .split(/\s+·\s+/)
+    .map((s) => s.trim())
+    .filter(Boolean);
+  const bottomSegments = entryMetaBottom
+    .split(/\s+·\s+/)
+    .map((s) => s.trim())
+    .filter(Boolean);
   const isDone = Boolean(actActionDone[currentAct.id]);
   const consoleNudge = useConsoleNudge();
 
@@ -181,24 +188,54 @@ export function QuietStoryOverlay({
           </div>
 
           <div className="pointer-events-auto self-end flex w-full items-center justify-between gap-2.5 text-left sm:w-auto min-w-0 max-w-full break-words rounded-xl border border-[#e8cfa0]/20 bg-[#0b0a08]/82 px-3.5 py-2 font-mono-tabular text-[12px] leading-snug text-[#f2ece0] drop-shadow-[0_1px_6px_rgba(4,6,10,0.98)] backdrop-blur-md sm:text-[12.5px]">
-            <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5">
-              <span className="font-medium text-[#f2ddb2]">
-                {entryMetaTop}
-              </span>
-              <span aria-hidden="true" className="text-[#8e8474]">·</span>
-              <span className="text-[#dfd7c8]">
-                {entryMetaParts.map((part, index) =>
-                  part.startsWith("(JD") ? (
-                    <span key={index} className="hidden lg:inline text-[#b8ae9c]">{part}</span>
-                  ) : /^\d{4}-\d{2}-\d{2}$/.test(part) ? (
-                    <span key={`${part}-${index}`} className="whitespace-nowrap">
-                      {part}
+            <div className="min-w-0 overflow-hidden">
+              <div className="-ml-4 flex flex-wrap items-baseline gap-y-0.5">
+                {topSegments.map((seg, segIdx) => (
+                  <span
+                    key={`top-${segIdx}`}
+                    className={`relative max-w-full pl-4 font-medium text-[#f2ddb2] ${
+                      seg.length <= 28 ? "whitespace-nowrap" : ""
+                    }`}
+                  >
+                    <span
+                      aria-hidden="true"
+                      className="pointer-events-none absolute left-0 top-0 w-4 select-none text-center text-[#8e8474]"
+                    >
+                      ·
                     </span>
-                  ) : (
-                    part
-                  ),
-                )}
-              </span>
+                    {seg}
+                  </span>
+                ))}
+                {bottomSegments.map((seg, segIdx) => {
+                  const subParts = seg.split(/(\d{4}-\d{2}-\d{2}|\(JD\s*\/?\s*[^)]+\))/g);
+                  return (
+                    <span
+                      key={`bot-${segIdx}`}
+                      className="relative max-w-full pl-4 text-[#dfd7c8]"
+                    >
+                      <span
+                        aria-hidden="true"
+                        className="pointer-events-none absolute left-0 top-0 w-4 select-none text-center text-[#8e8474]"
+                      >
+                        ·
+                      </span>
+                      {subParts.map((part, index) =>
+                        part.startsWith("(JD") ? (
+                          <span key={index} className="hidden lg:inline text-[#b8ae9c]">
+                            {part}
+                          </span>
+                        ) : /^\d{4}-\d{2}-\d{2}$/.test(part) ? (
+                          <span key={`${part}-${index}`} className="whitespace-nowrap">
+                            {part}
+                          </span>
+                        ) : (
+                          part
+                        ),
+                      )}
+                    </span>
+                  );
+                })}
+              </div>
             </div>
             <span aria-hidden="true" className="hidden text-[#8e8474] sm:inline">
               │
@@ -238,6 +275,7 @@ export function QuietStoryOverlay({
         locale={locale}
         testMode={testMode}
         hudCollapsed={hudCollapsed}
+        consoleNudge={consoleNudge}
         directorPresetId={directorPresetId}
         activeStarSystemId={activeStarSystemId}
         customStarSystem={customStarSystem}

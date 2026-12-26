@@ -167,7 +167,8 @@
         "keyIntensity": 0,
         "showAmbientStars": true,
         "showMilkyWay": true,
-        "bloomStrength": 0.24,
+        "bloomStrength": 0.20,
+        "bloomThreshold": 1.42,
         "toneMappingExposure": 1.02,
         "shadowMapEnabled": false
       },

@@ -8,7 +8,7 @@ import type { ObservatoryActMeta } from "../../content/types";
 import { UI_STRINGS } from "../../content/uiStrings";
 import type { StarSystemPresetV1 } from "../../data/starSystems";
 import type { PulseSoundKind } from "../../engine/cosmicAudio";
-import { useConsoleNudge } from "../../hooks/useConsoleNudge";
+import type { ConsoleNudgeState } from "../../hooks/useConsoleNudge";
 import type { PhysicsController } from "../../hooks/usePhysicsWorker";
 import { useTomokoSpeech } from "../../hooks/useTomokoSpeech";
 import {
@@ -23,6 +23,7 @@ export function QuietPostActionTray({
   locale,
   testMode,
   hudCollapsed,
+  consoleNudge,
   directorPresetId,
   activeStarSystemId,
   customStarSystem,
@@ -38,6 +39,7 @@ export function QuietPostActionTray({
   locale: Locale;
   testMode: boolean;
   hudCollapsed: boolean;
+  consoleNudge: ConsoleNudgeState;
   directorPresetId: string | null;
   activeStarSystemId: string;
   customStarSystem: StarSystemPresetV1 | null;
@@ -77,7 +79,7 @@ export function QuietPostActionTray({
 
   const replayLabel = ui.archAudit.replay;
   const consoleLabel = ui.archAudit.console;
-  const consoleNudge = useConsoleNudge();
+  const voiceButtonLabel = `${tomokoUi.name} — ${speech.active ? tomokoUi.voiceOn : tomokoUi.voiceOff}`;
   const nextActIdx = (ACT_ORDER.indexOf(currentAct.id) + 1) % ACT_ORDER.length;
   const nextActNum = String(nextActIdx + 1).padStart(2, "0");
 
@@ -142,6 +144,8 @@ export function QuietPostActionTray({
                 type="button"
                 data-testid="quiet-tomoko-play"
                 aria-pressed={speech.active}
+                aria-label={voiceButtonLabel}
+                title={voiceButtonLabel}
                 onClick={handleToggleVoice}
                 className="shrink-0 rounded-[2px] border border-amber/45 px-2 py-0.5 font-mono-tabular text-[11px] text-amber-bright transition hover:border-amber-bright sm:text-[11.5px]"
               >

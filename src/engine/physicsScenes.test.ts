@@ -24,14 +24,134 @@ import { solarDate, solarYearsForCalendarYear } from "../domain/systems";
 import { evaluatePastoralRidgeHeights } from "./scenes/PocketUniverseScene";
 
 describe("physics scenes and kinematics", () => {
-  it("maps canonical solar eras across the full timeline", () => { expect(solarEraForYears(26.952)).toBe("real-2026"); expect(solarEraForYears(69.9)).toBe("real-2026"); expect(solarEraForYears(70)).toBe("crisis-deterrence"); expect(solarEraForYears(208.5)).toBe("crisis-deterrence"); expect(solarEraForYears(270)).toBe("bunker-era"); expect(solarEraForYears(368.5)).toBe("bunker-era"); });
-  it("writes finite non-zero Hopf fibers and preserves Photoid clock precision", () => {
-    const out = new Float32Array(6 * 5 * 40 * 2 * 3); writeHopfFibrationSegments({ xw: 0.4, yz: 0.4, yw: 0, zw: 0, xy: 0, xz: 0 }, out, 6, 5, 40, 0.92); let max = 0; for (const value of out) { expect(Number.isFinite(value)).toBe(true); max = Math.max(max, Math.abs(value)); } expect(max).toBeGreaterThan(0.5);
-    const ctx = makeTestContext(); const scene = new PhotoidTimeScene(ctx); const state = { ...useObservatoryStore.getState(), photoidMode: "dilation" as const, testMode: true, dilationRsRatio: 0.75 }; scene.onEnter(ctx, state); const labels: ScreenLabel[] = []; scene.update(0, 0, state, ctx, labels); expect(labels.map((label) => label.subtext)).toEqual(["1.000×", "0.500×"]); const horizon = labels[1]; labels.length = 0; state.dilationRsRatio = 0.35; scene.update(0.016, 0.016, state, ctx, labels); expect(labels[1]).toBe(horizon); expect(horizon.subtext).toBe("0.806×"); scene.dispose(ctx);
+  it("maps canonical solar eras across the full timeline", () => {
+    expect(solarEraForYears(26.952)).toBe("real-2026");
+    expect(solarEraForYears(69.9)).toBe("real-2026");
+    expect(solarEraForYears(70)).toBe("crisis-deterrence");
+    expect(solarEraForYears(208.5)).toBe("crisis-deterrence");
+    expect(solarEraForYears(270)).toBe("bunker-era");
+    expect(solarEraForYears(368.5)).toBe("bunker-era");
   });
-  it("keeps canonical matter ledger and trilingual saga continuity", () => { const eco = evaluateFiveKgDeficit(POCKET_ECOSPHERE_MASS_KG); expect(eco.ecosphereMassKg).toBe(5); expect(eco.observableUniverseMassKg).toBe(OBSERVABLE_UNIVERSE_MATTER_MASS_KG); expect(eco.deltaOmegaFraction).toBeCloseTo(5 / 1.5e53, 60); const ledger = evaluatePocketMassLedger(0); expect(ledger.ecosphereDeltaOmega).toBe(eco.deltaOmegaFraction); expect(formatDeltaOmegaScientific(ledger.ecosphereDeltaOmega, 2)).toBe("3.33×10⁻⁵³"); expect(ledger.effectiveOmegaM).toBeCloseTo(1.28, 6); expect(ledger.recollapsePreserved).toBe(true); for (const loc of ["ru", "en", "zh-CN"] as const) { const labels = UI_STRINGS[loc].sceneLabels; expect(labels.naturalSelectionEscape.trim().length).toBeGreaterThan(6); expect(labels.blueSpaceTomb.trim().length).toBeGreaterThan(6); expect(labels.singerFoilVector.trim().length).toBeGreaterThan(6); } });
-  it("threads canon hints across all supported locales", () => { expect(TOMOKO_ACT_GUIDES["surface-sky"].hints[1].tip.en).toContain("11D to 2D"); expect(TOMOKO_ACT_GUIDES["droplet-qcd"].hints[0].tip.en).toContain("Battle of Darkness"); expect(TOMOKO_ACT_GUIDES["geometry-cosmos"].hints[0].tip.en).toContain("16.7 km/s"); expect(TOMOKO_ACT_GUIDES.dimensions.hints[0].tip.en).toContain("evaporating puddle"); expect(TOMOKO_ACT_GUIDES.dimensions.hints[1].tip.en).toContain("Singer"); expect(TOMOKO_ACT_GUIDES["surface-sky"].hints[1].tip.ru).toContain("11D"); expect(TOMOKO_ACT_GUIDES["droplet-qcd"].hints[0].tip.ru).toContain("Битву во Тьме"); expect(TOMOKO_ACT_GUIDES.dimensions.hints[1].tip["zh-CN"]).toContain("歌者"); });
-  it("formats relativistic Photoid telemetry and view legends without clamping", () => { expect(formatPhotoidSpeedBeta(4)).toBe("0.9999c"); expect(formatPhotoidSpeedBeta(14)).toBe("(1−10⁻¹⁴)c"); const input = { locale: "en", act: "photoid-time", solarPhysicalScale: false, solarYears: 26.96, presetName: "Solar System", starTempK: 5772, majorPlanetCount: 8, isCanonicalSolar: true, integrator: "yoshida4", energyDrift: 0, lyapunovEst: 0, equilibriumTempK: 255, omegaM: 0.311, omegaL: 0.689, w0: -0.75, wa: -0.86, gwRipples: false, warpMode: false, warpBeta: 0.65, dropletView: "exterior", dropletScenario: "battle", photoidMode: "strike", dilationRsRatio: 0.35, photoidSpeedNines: 14, radioYear: 2026, selectedLandmark: null, dimMode: "slice4d", dimObject: "tesseract", sliceW: 0, flattenProgress: 0, pocketMassWithdrawnPct: 14, act10View: "calabi-yau", cccProgress: 0.68, calabiYauAlpha: 0.52 } satisfies PhysicsTruthTelemetryInput; expect(formatPhysicsTruthTelemetry(input)).toContain("v=(1−10⁻¹⁴)c"); for (const locale of ["ru", "en", "zh-CN"] as const) { expect(getAct10LegendItems("calabi-yau", locale, UI_STRINGS[locale].act10Legend)).toEqual(UI_STRINGS[locale].act10Legend); expect(getAct10LegendItems("compactification", locale, UI_STRINGS[locale].act10Legend).join(" ")).toContain("CY₆"); expect(getAct10LegendItems("ccc-aeons", locale, UI_STRINGS[locale].act10Legend).join(" ")).toContain("I⁺"); } });
+
+  it("writes finite non-zero Hopf fibers and preserves Photoid clock precision", () => {
+    const out = new Float32Array(6 * 5 * 40 * 2 * 3);
+    writeHopfFibrationSegments(
+      { xw: 0.4, yz: 0.4, yw: 0, zw: 0, xy: 0, xz: 0 },
+      out,
+      6,
+      5,
+      40,
+      0.92,
+    );
+    let max = 0;
+    for (const value of out) {
+      expect(Number.isFinite(value)).toBe(true);
+      max = Math.max(max, Math.abs(value));
+    }
+    expect(max).toBeGreaterThan(0.5);
+
+    const ctx = makeTestContext();
+    const scene = new PhotoidTimeScene(ctx);
+    const state = {
+      ...useObservatoryStore.getState(),
+      photoidMode: "dilation" as const,
+      testMode: true,
+      dilationRsRatio: 0.75,
+    };
+    scene.onEnter(ctx, state);
+    const labels: ScreenLabel[] = [];
+    scene.update(0, 0, state, ctx, labels);
+    expect(labels.map((label) => label.subtext)).toEqual(["1.000×", "0.500×"]);
+    const horizon = labels[1];
+    labels.length = 0;
+    state.dilationRsRatio = 0.35;
+    scene.update(0.016, 0.016, state, ctx, labels);
+    expect(labels[1]).toBe(horizon);
+    expect(horizon.subtext).toBe("0.806×");
+    scene.dispose(ctx);
+  });
+
+  it("keeps canonical matter ledger and trilingual saga continuity", () => {
+    const eco = evaluateFiveKgDeficit(POCKET_ECOSPHERE_MASS_KG);
+    expect(eco.ecosphereMassKg).toBe(5);
+    expect(eco.observableUniverseMassKg).toBe(OBSERVABLE_UNIVERSE_MATTER_MASS_KG);
+    expect(eco.deltaOmegaFraction).toBeCloseTo(5 / 1.5e53, 60);
+    const ledger = evaluatePocketMassLedger(0);
+    expect(ledger.ecosphereDeltaOmega).toBe(eco.deltaOmegaFraction);
+    expect(formatDeltaOmegaScientific(ledger.ecosphereDeltaOmega, 2)).toBe("3.33×10⁻⁵³");
+    expect(ledger.effectiveOmegaM).toBeCloseTo(1.28, 6);
+    expect(ledger.recollapsePreserved).toBe(true);
+    for (const loc of ["ru", "en", "zh-CN"] as const) {
+      const labels = UI_STRINGS[loc].sceneLabels;
+      expect(labels.naturalSelectionEscape.trim().length).toBeGreaterThan(6);
+      expect(labels.blueSpaceTomb.trim().length).toBeGreaterThan(6);
+      expect(labels.singerFoilVector.trim().length).toBeGreaterThan(6);
+    }
+  });
+
+  it("threads canon hints across all supported locales", () => {
+    expect(TOMOKO_ACT_GUIDES["surface-sky"].hints[1].tip.en).toContain("11D to 2D");
+    expect(TOMOKO_ACT_GUIDES["droplet-qcd"].hints[0].tip.en).toContain("Battle of Darkness");
+    expect(TOMOKO_ACT_GUIDES["geometry-cosmos"].hints[0].tip.en).toContain("16.7 km/s");
+    expect(TOMOKO_ACT_GUIDES.dimensions.hints[0].tip.en).toContain("evaporating puddle");
+    expect(TOMOKO_ACT_GUIDES.dimensions.hints[1].tip.en).toContain("Singer");
+    expect(TOMOKO_ACT_GUIDES["surface-sky"].hints[1].tip.ru).toContain("11D");
+    expect(TOMOKO_ACT_GUIDES["droplet-qcd"].hints[0].tip.ru).toContain("Битву во Тьме");
+    expect(TOMOKO_ACT_GUIDES.dimensions.hints[1].tip["zh-CN"]).toContain("歌者");
+  });
+
+  it("formats relativistic Photoid telemetry and view legends without clamping", () => {
+    expect(formatPhotoidSpeedBeta(4)).toBe("0.9999c");
+    expect(formatPhotoidSpeedBeta(14)).toBe("(1−10⁻¹⁴)c");
+    const input = {
+      locale: "en",
+      act: "photoid-time",
+      solarPhysicalScale: false,
+      solarYears: 26.96,
+      presetName: "Solar System",
+      starTempK: 5772,
+      majorPlanetCount: 8,
+      isCanonicalSolar: true,
+      integrator: "yoshida4",
+      energyDrift: 0,
+      lyapunovEst: 0,
+      equilibriumTempK: 255,
+      omegaM: 0.311,
+      omegaL: 0.689,
+      w0: -0.75,
+      wa: -0.86,
+      gwRipples: false,
+      warpMode: false,
+      warpBeta: 0.65,
+      dropletView: "exterior",
+      dropletScenario: "battle",
+      photoidMode: "strike",
+      dilationRsRatio: 0.35,
+      photoidSpeedNines: 14,
+      radioYear: 2026,
+      selectedLandmark: null,
+      dimMode: "slice4d",
+      dimObject: "tesseract",
+      sliceW: 0,
+      flattenProgress: 0,
+      pocketMassWithdrawnPct: 14,
+      act10View: "calabi-yau",
+      cccProgress: 0.68,
+      calabiYauAlpha: 0.52,
+    } satisfies PhysicsTruthTelemetryInput;
+    expect(formatPhysicsTruthTelemetry(input)).toContain("v=(1−10⁻¹⁴)c");
+    for (const locale of ["ru", "en", "zh-CN"] as const) {
+      expect(getAct10LegendItems("calabi-yau", locale, UI_STRINGS[locale].act10Legend)).toEqual(
+        UI_STRINGS[locale].act10Legend,
+      );
+      expect(
+        getAct10LegendItems("compactification", locale, UI_STRINGS[locale].act10Legend).join(" "),
+      ).toContain("CY₆");
+      expect(
+        getAct10LegendItems("ccc-aeons", locale, UI_STRINGS[locale].act10Legend).join(" "),
+      ).toContain("I⁺");
+    }
+  });
 });
 describe("v33.33.0 AgX Filmic, Hapke Regolith BRDF, JWST PSF & Relativistic Optics", () => {
 it("satisfies exact forward/inverse relativistic Doppler invariance", () => {

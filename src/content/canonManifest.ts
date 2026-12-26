@@ -214,9 +214,9 @@ export const CANON_MANIFEST: Record<ActId, ActCanonEntry> = {
       "zh-CN": "加速天体运行",
     },
     postFormula: {
-      ru: "T_eq = [(1 − A) ΣLᵢ / (16πσrᵢ²)]^(1/4)",
-      en: "T_eq = [(1 − A) ΣLᵢ / (16πσrᵢ²)]^(1/4)",
-      "zh-CN": "T_eq = [(1 − A) ΣLᵢ / (16πσrᵢ²)]^(1/4)",
+      ru: "Tₑq = [(1 − A) ΣLᵢ / (16πσrᵢ²)]¹/⁴",
+      en: "Tₑq = [(1 − A) ΣLᵢ / (16πσrᵢ²)]¹/⁴",
+      "zh-CN": "Tₑq = [(1 − A) ΣLᵢ / (16πσrᵢ²)]¹/⁴",
     },
     postSub: {
       ru: "Тройные тени маятников и тепловой срыв климата",
@@ -283,9 +283,9 @@ export const CANON_MANIFEST: Record<ActId, ActCanonEntry> = {
       "zh-CN": "模拟撞击",
     },
     postFormula: {
-      ru: "E_k = (γ − 1) mc² = 4,53 × 10¹⁷ Дж ≈ 108,2 Мт ТНТ",
-      en: "E_k = (γ − 1) mc² = 4.53 × 10¹⁷ J ≈ 108.2 Mt TNT",
-      "zh-CN": "E_k = (γ − 1) mc² = 4.53 × 10¹⁷ J ≈ 108.2 兆吨 TNT",
+      ru: "Eₖ = (γ − 1) mc² = 4,53 × 10¹⁷ Дж ≈ 108,2 Мт ТНТ",
+      en: "Eₖ = (γ − 1) mc² = 4.53 × 10¹⁷ J ≈ 108.2 Mt TNT",
+      "zh-CN": "Eₖ = (γ − 1) mc² = 4.53 × 10¹⁷ J ≈ 108.2 兆吨 TNT",
     },
     postSub: {
       ru: "γ = 1,00504; 1 т на 0,1 c (2,16 Царь-бомбы) — тишина вакуума",
@@ -431,9 +431,9 @@ export const CANON_MANIFEST: Record<ActId, ActCanonEntry> = {
       "zh-CN": "发射光粒",
     },
     postFormula: {
-      ru: "E = (γ − 1) mc² · dτ/dt = √(1 − r_s / r)",
-      en: "E = (γ − 1) mc² · dτ/dt = √(1 − r_s / r)",
-      "zh-CN": "E = (γ − 1) mc² · dτ/dt = √(1 − r_s / r)",
+      ru: "E = (γ − 1) mc² · dτ/dt = √(1 − rₛ / r)",
+      en: "E = (γ − 1) mc² · dτ/dt = √(1 − rₛ / r)",
+      "zh-CN": "E = (γ − 1) mc² · dτ/dt = √(1 − rₛ / r)",
     },
     postSub: {
       ru: "Корональный выброс и гравитационное замедление часов",
@@ -500,9 +500,9 @@ export const CANON_MANIFEST: Record<ActId, ActCanonEntry> = {
       "zh-CN": "启动曲率泡",
     },
     postFormula: {
-      ru: "Σα = π + K · Area · v_s < c (Fuchs et al., 2024)",
-      en: "Σα = π + K · Area · v_s < c (Fuchs et al., 2024)",
-      "zh-CN": "Σα = π + K · Area · v_s < c（Fuchs 等，2024）",
+      ru: "Σα = π + K · Area · vₛ < c (Fuchs et al., 2024)",
+      en: "Σα = π + K · Area · vₛ < c (Fuchs et al., 2024)",
+      "zh-CN": "Σα = π + K · Area · vₛ < c（Fuchs 等，2024）",
     },
     postSub: {
       ru: "След кривизны снижает локальную скорость света (допущение романа)",
@@ -609,9 +609,9 @@ export const CANON_MANIFEST: Record<ActId, ActCanonEntry> = {
       "zh-CN": "647 号小宇宙（1 立方公里）与大宇宙临界密度",
     },
     chronometer: {
-      ru: "Planck + BAO: Ω_total = 1,000 ± 0,002",
-      en: "Planck + BAO: Ω_total = 1.000 ± 0.002",
-      "zh-CN": "Planck + BAO：Ω_total = 1.000 ± 0.002",
+      ru: "Planck + BAO: Ωₜₒₜ = 1,000 ± 0,002",
+      en: "Planck + BAO: Ωₜₒₜ = 1.000 ± 0.002",
+      "zh-CN": "Planck + BAO：Ωₜₒₜ = 1.000 ± 0.002",
     },
     kicker: {
       ru: "Вселенная № 647",
@@ -639,9 +639,9 @@ export const CANON_MANIFEST: Record<ActId, ActCanonEntry> = {
       "zh-CN": "调节临界密度 Ω",
     },
     postFormula: {
-      ru: "Ω_total = 1,000 ± 0,002 (Ω_m ≈ 0,31; Ω_Λ ≈ 0,69)",
-      en: "Ω_total = 1.000 ± 0.002 (Ω_m ≈ 0.31; Ω_Λ ≈ 0.69)",
-      "zh-CN": "Ω_total = 1.000 ± 0.002（Ω_m ≈ 0.31；Ω_Λ ≈ 0.69）",
+      ru: "Ωₜₒₜ = 1,000 ± 0,002 (Ωₘ ≈ 0,31; ΩΛ ≈ 0,69)",
+      en: "Ωₜₒₜ = 1.000 ± 0.002 (Ωₘ ≈ 0.31; ΩΛ ≈ 0.69)",
+      "zh-CN": "Ωₜₒₜ = 1.000 ± 0.002（Ωₘ ≈ 0.31；ΩΛ ≈ 0.69）",
     },
     postSub: {
       ru: "Золотой час пасторали 647 и монолитный проём в чёрный вакуум",

@@ -24,7 +24,7 @@ export const TOMOKO_UI: Record<
     hintsHeading: "Сюжетные акценты",
     depthPrompt: "Глубина",
     voiceOn: "Выключить озвучку",
-    voiceOff: "Озвучить голосом (TTS)",
+    voiceOff: "Озвучить голосом",
     showAction: "Показать",
   },
   en: {
@@ -36,7 +36,7 @@ export const TOMOKO_UI: Record<
     hintsHeading: "Scene notes",
     depthPrompt: "Depth",
     voiceOn: "Mute voice",
-    voiceOff: "Read aloud (TTS)",
+    voiceOff: "Voice narration",
     showAction: "Show",
   },
   "zh-CN": {
@@ -48,7 +48,7 @@ export const TOMOKO_UI: Record<
     hintsHeading: "场景提示",
     depthPrompt: "深度",
     voiceOn: "关闭朗读",
-    voiceOff: "语音朗读 (TTS)",
+    voiceOff: "语音播报",
     showAction: "演示",
   },
 };

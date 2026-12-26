@@ -340,6 +340,13 @@ export function ObservatoryHUD({
       {/* Mutually exclusive right drawer zone (<= 356px on desktop -> >= 75% free 3D viewport) */}
       <div className="relative z-20 my-1.5 flex min-h-0 min-w-0 flex-1 flex-col items-end justify-end gap-2 md:my-2 md:justify-between">
         {!hudCollapsed && (
+          <div className="pointer-events-none hidden lg:block lg:absolute lg:bottom-0 lg:left-0">
+            <Suspense fallback={null}>
+              <SagaMiniRadar />
+            </Suspense>
+          </div>
+        )}
+        {!hudCollapsed && (
           <Suspense fallback={null}>
             <HudInspector physics={physics} onPulseSound={onPulseSound} />
           </Suspense>
@@ -350,14 +357,7 @@ export function ObservatoryHUD({
           </Suspense>
         )}
         {(!hudCollapsed || tomokoOpen) && (
-          <div className="flex w-full items-end justify-between gap-2">
-            <div className="shrink-0">
-              {!hudCollapsed && (
-                <Suspense fallback={null}>
-                  <SagaMiniRadar />
-                </Suspense>
-              )}
-            </div>
+          <div className="flex shrink-0 items-end justify-end">
             <Suspense fallback={null}>
               <HudCanvasDock />
             </Suspense>

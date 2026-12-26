@@ -1,7 +1,7 @@
 import { X } from "lucide-react";
 import { Suspense, useDeferredValue, useEffect, useMemo, useRef } from "react";
 import { useShallow } from "zustand/react/shallow";
-import { OBSERVATORY_ACT_META } from "../../content/actMeta";
+import { COMPACT_EPISTEMIC_LABELS, OBSERVATORY_ACT_META } from "../../content/actMeta";
 import { SCENE_CONTRACTS } from "../../content/sceneContracts";
 import { TOMOKO_UI } from "../../content/tomokoUiStrings";
 import { UI_STRINGS } from "../../content/uiStrings";
@@ -13,13 +13,10 @@ import {
 } from "../../data/starSystems";
 import type { PulseSoundKind } from "../../engine/cosmicAudio";
 import type { PhysicsController } from "../../hooks/usePhysicsWorker";
-import {
-  parseObservatoryQuery,
-  useObservatoryStore,
-} from "../../state/observatoryStore";
+import { useObservatoryStore } from "../../state/observatoryStore";
 import { ActControls } from "../acts/actRegistry";
 import { CompactScaleReadout } from "./CompactScaleReadout";
-import { triggerActPhenomenon } from "./actPhenomenon";
+import { applyStoryBeatQuery, triggerActPhenomenon } from "./actPhenomenon";
 
 export function focusInspectorIfExpanded(
   hudCollapsed: boolean,
@@ -138,7 +135,7 @@ export function HudInspector({
       data-hud-role="inspector"
       data-testid="observatory-inspector"
       aria-label={tomokoUi.controlsHeading}
-      className="obs-panel obs-inspector-shell pointer-events-auto flex max-h-[min(62dvh,460px)] w-full min-w-0 max-w-full flex-col overflow-hidden rounded-2xl border-[#e8cfa0]/18 p-3 text-ink-primary focus:outline-none focus-visible:ring-1 focus-visible:ring-amber/60 md:h-full md:max-h-full md:w-[clamp(21rem,23.5vw,32rem)] md:p-4"
+      className="obs-panel obs-inspector-shell pointer-events-auto flex max-h-[min(62dvh,460px)] w-full min-h-0 min-w-0 max-w-full flex-col overflow-hidden rounded-2xl border-[#e8cfa0]/18 p-3 text-ink-primary focus:outline-none focus-visible:ring-1 focus-visible:ring-amber/60 md:min-h-0 md:flex-1 md:max-h-full md:w-[clamp(21rem,23.5vw,32rem)] md:p-3.5 xl:p-4"
     >
       {/* Control Deck Header */}
       <div className="flex shrink-0 items-start justify-between gap-2.5">
@@ -150,7 +147,14 @@ export function HudInspector({
             {!!ui.epistemic[currentAct.epistemic]?.trim() && (
               <span className="shrink-0 text-[#8e8474]">·</span>
             )}
-            <span className="min-w-0 truncate text-[#cfc5b4]">
+            <span
+              title={ui.epistemic[currentAct.epistemic]}
+              className="min-w-0 truncate text-[#cfc5b4] 2xl:hidden"
+            >
+              {COMPACT_EPISTEMIC_LABELS[currentAct.epistemic]?.[locale] ??
+                ui.epistemic[currentAct.epistemic]}
+            </span>
+            <span className="hidden min-w-0 truncate text-[#cfc5b4] 2xl:inline">
               {ui.epistemic[currentAct.epistemic]}
             </span>
           </div>
@@ -207,20 +211,7 @@ export function HudInspector({
               type="button"
               title={beat.label[locale]}
               onClick={() => {
-                const parsed = parseObservatoryQuery(beat.query);
-                delete parsed.locale;
-                const aimTarget = parsed.surfaceAimTarget;
-                const targetEra = parsed.solarEra;
-                delete parsed.surfaceAimTarget;
-                patch(parsed);
-                if (targetEra) {
-                  const st = useObservatoryStore.getState();
-                  patch({ solarYearsRev: st.solarYearsRev + 1 });
-                  st.requestFlyToSelected();
-                }
-                if (aimTarget) {
-                  useObservatoryStore.getState().requestSurfaceAim(aimTarget);
-                }
+                applyStoryBeatQuery(beat.query);
                 onPulseSound("chime");
               }}
               className="flex min-h-[34px] min-w-0 items-center justify-center rounded-xl border border-[#e8cfa0]/16 bg-[#f5efe2]/[0.04] px-2 py-1 text-center text-[0.65625rem] leading-[1.15] font-medium whitespace-normal text-[#e4dccb] transition hover:border-[#f2ddb2]/55 hover:bg-[#e8cfa0]/14 hover:text-[#fffaf0] md:rounded-full md:px-2.5 md:text-[0.6875rem] [@media(pointer:fine)]:md:min-h-[26px]"

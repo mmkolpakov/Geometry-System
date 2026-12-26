@@ -157,10 +157,13 @@ describe("scene contracts and lifecycle", () => {
     expect(new Set(SAGA_SPATIAL_NODES.map((n) => n.actId))).toEqual(actIds);
     const codes = new Set<string>();
     for (const node of SAGA_SPATIAL_NODES) {
-      expect(node.x).toBeGreaterThanOrEqual(40); expect(node.x).toBeLessThanOrEqual(520);
-      expect(node.y).toBeGreaterThanOrEqual(30); expect(node.y).toBeLessThanOrEqual(310);
+      expect(node.x).toBeGreaterThanOrEqual(40);
+      expect(node.x).toBeLessThanOrEqual(520);
+      expect(node.y).toBeGreaterThanOrEqual(30);
+      expect(node.y).toBeLessThanOrEqual(310);
       expect(["start", "end"]).toContain(node.labelAlign);
-      expect(codes.has(node.code)).toBe(false); codes.add(node.code);
+      expect(codes.has(node.code)).toBe(false);
+      codes.add(node.code);
       expect(node.scaleTag.ru.length).toBeGreaterThan(2);
       expect(node.scaleTag.en.length).toBeGreaterThan(2);
       expect(node.scaleTag["zh-CN"].length).toBeGreaterThan(2);
@@ -173,18 +176,31 @@ describe("scene contracts and lifecycle", () => {
   });
   it("isolates explicit deep-link modes and localized lab toggles", () => {
     const hyp = parseObservatoryQuery("?act=geometry-cosmos&k=-1");
-    expect(hyp.curvatureK).toBe(-1); expect(hyp.warpMode).toBe(false); expect(hyp.gwRipples).toBe(false);
+    expect(hyp.curvatureK).toBe(-1);
+    expect(hyp.warpMode).toBe(false);
+    expect(hyp.gwRipples).toBe(false);
     const probe = parseObservatoryQuery("?act=geometry-cosmos&probe=parallels");
-    expect(probe.geometryProbe).toBe("parallels"); expect(probe.warpMode).toBe(false); expect(probe.gwRipples).toBe(false);
+    expect(probe.geometryProbe).toBe("parallels");
+    expect(probe.warpMode).toBe(false);
+    expect(probe.gwRipples).toBe(false);
     expect(parseObservatoryQuery("?act=geometry-cosmos&k=0.5&warp=1").warpMode).toBe(true);
     expect(parseObservatoryQuery("?act=geometry-cosmos&k=0&gw=1").gwRipples).toBe(true);
-    for (const [act, query] of [["geometry-cosmos", "?act=geometry-cosmos&k=-1"], ["geometry-cosmos", "?act=geometry-cosmos&gw=1"], ["photoid-time", "?act=photoid-time&photoid=dilation"], ["dimensions", "?act=dimensions&dimObj=hopf"]] as const) {
+    const conflictCases = [
+      ["geometry-cosmos", "?act=geometry-cosmos&k=-1"],
+      ["geometry-cosmos", "?act=geometry-cosmos&gw=1"],
+      ["photoid-time", "?act=photoid-time&photoid=dilation"],
+      ["dimensions", "?act=dimensions&dimObj=hopf"],
+    ] as const;
+    for (const [act, query] of conflictCases) {
       expect(hasAutoLiveDeepLinkConflict(act, query)).toBe(true);
     }
     expect(hasAutoLiveDeepLinkConflict("geometry-cosmos", "?act=geometry-cosmos")).toBe(false);
-    expect(formatLabToggleLabel(true, "ru")).toBe("ВКЛ"); expect(formatLabToggleLabel(false, "ru")).toBe("ВЫКЛ");
-    expect(formatLabToggleLabel(true, "zh-CN")).toBe("开启"); expect(formatLabToggleLabel(false, "zh-CN")).toBe("关闭");
-    expect(formatLabToggleLabel(true, "en")).toBe("ON"); expect(formatLabToggleLabel(false, "en")).toBe("OFF");
+    expect(formatLabToggleLabel(true, "ru")).toBe("ВКЛ");
+    expect(formatLabToggleLabel(false, "ru")).toBe("ВЫКЛ");
+    expect(formatLabToggleLabel(true, "zh-CN")).toBe("开启");
+    expect(formatLabToggleLabel(false, "zh-CN")).toBe("关闭");
+    expect(formatLabToggleLabel(true, "en")).toBe("ON");
+    expect(formatLabToggleLabel(false, "en")).toBe("OFF");
     expect(parseObservatoryQuery("?act=dark-forest&radio=2210").radioYear).toBe(2210);
   });
   it("keeps mission audience labels free of duplicated duration text", () => {
@@ -202,57 +218,179 @@ describe("scene contracts and lifecycle", () => {
     const fullTicks = new Map<ActId, number>(full.map((id, idx) => [id, idx + 1]));
     expect(selectEvictableSceneAct(full, fullTicks, "photoid-time", 5)).toBe("three-suns");
     expect(selectEvictableSceneAct(full, fullTicks, "red-coast", 5)).toBe("surface-sky");
-    const live = new Set<ActId>(["red-coast"]); const liveTicks = new Map<ActId, number>([["red-coast", 1]]); let clock = 1; let evicted = 0;
-    const evict = (active: ActId) => { while (live.size > MAX_RESIDENT_SCENES) { const victim = selectEvictableSceneAct([...live], liveTicks, active, MAX_RESIDENT_SCENES); if (!victim) break; live.delete(victim); liveTicks.delete(victim); evicted++; } };
-    for (const act of ACT_ORDER) { live.add(act); liveTicks.set(act, ++clock); evict(act); const next = ACT_ORDER[(ACT_ORDER.indexOf(act) + 1) % ACT_ORDER.length]; live.add(next); liveTicks.set(next, ++clock); evict(act); expect(live.size).toBeLessThanOrEqual(MAX_RESIDENT_SCENES); expect(live.has(act)).toBe(true); expect(live.has(next)).toBe(true); }
-    expect(evicted).toBeGreaterThanOrEqual(5); expect(live.has("red-coast")).toBe(true); expect(live.has("dark-forest")).toBe(true);
+    const live = new Set<ActId>(["red-coast"]);
+    const liveTicks = new Map<ActId, number>([["red-coast", 1]]);
+    let clock = 1;
+    let evicted = 0;
+    const evict = (active: ActId) => {
+      while (live.size > MAX_RESIDENT_SCENES) {
+        const victim = selectEvictableSceneAct([...live], liveTicks, active, MAX_RESIDENT_SCENES);
+        if (!victim) break;
+        live.delete(victim);
+        liveTicks.delete(victim);
+        evicted++;
+      }
+    };
+    for (const act of ACT_ORDER) {
+      live.add(act);
+      liveTicks.set(act, ++clock);
+      evict(act);
+      const next = ACT_ORDER[(ACT_ORDER.indexOf(act) + 1) % ACT_ORDER.length];
+      live.add(next);
+      liveTicks.set(next, ++clock);
+      evict(act);
+      expect(live.size).toBeLessThanOrEqual(MAX_RESIDENT_SCENES);
+      expect(live.has(act)).toBe(true);
+      expect(live.has(next)).toBe(true);
+    }
+    expect(evicted).toBeGreaterThanOrEqual(5);
+    expect(live.has("red-coast")).toBe(true);
+    expect(live.has("dark-forest")).toBe(true);
   });
   it("hides coincident spectral ghosts and restores separated echoes", () => {
     const ctx = makeTestContext();
-    (ctx.assets as unknown as { terrainPBR: { map: THREE.Texture } }).terrainPBR = { map: new THREE.Texture() };
-    ctx.createStarMaterial = () => new THREE.ShaderMaterial({ uniforms: { uColor: { value: new THREE.Color() }, uTime: { value: 0 } } });
-    const scene = new TripleSunsScene(ctx); const base = useObservatoryStore.getState(); const bodies = base.sim.bodies;
-    const coincident = bodies.map((b) => ({ ...b, pos: [...b.pos] as [number, number, number], vel: [...b.vel] as [number, number, number] }));
-    scene.update(0.016, 0.1, { ...base, perturbationVx: 0.001, sim: { ...base.sim, bodies, ghostBodies: coincident } }, ctx, []);
+    (ctx.assets as unknown as { terrainPBR: { map: THREE.Texture } }).terrainPBR = {
+      map: new THREE.Texture(),
+    };
+    ctx.createStarMaterial = () =>
+      new THREE.ShaderMaterial({
+        uniforms: { uColor: { value: new THREE.Color() }, uTime: { value: 0 } },
+      });
+    const scene = new TripleSunsScene(ctx);
+    const base = useObservatoryStore.getState();
+    const bodies = base.sim.bodies;
+    const coincident = bodies.map((b) => ({
+      ...b,
+      pos: [...b.pos] as [number, number, number],
+      vel: [...b.vel] as [number, number, number],
+    }));
+    scene.update(
+      0.016,
+      0.1,
+      { ...base, perturbationVx: 0.001, sim: { ...base.sim, bodies, ghostBodies: coincident } },
+      ctx,
+      [],
+    );
     const meshes = (scene as unknown as { tripleGhostMeshes: THREE.Mesh[] }).tripleGhostMeshes;
-    expect(meshes.length).toBeGreaterThanOrEqual(3); for (const mesh of meshes) expect(mesh.visible).toBe(false);
-    const separated = bodies.map((b) => ({ ...b, pos: [b.pos[0] + 0.5, b.pos[1], b.pos[2]] as [number, number, number], vel: [...b.vel] as [number, number, number] }));
-    scene.update(0.016, 0.2, { ...base, perturbationVx: 0.001, sim: { ...base.sim, bodies, ghostBodies: separated } }, ctx, []);
-    for (const mesh of meshes) expect(mesh.visible).toBe(true);
+    expect(meshes.length).toBeGreaterThanOrEqual(3);
+    for (const mesh of meshes) {
+      expect(mesh.visible).toBe(false);
+    }
+    const separated = bodies.map((b) => ({
+      ...b,
+      pos: [b.pos[0] + 0.5, b.pos[1], b.pos[2]] as [number, number, number],
+      vel: [...b.vel] as [number, number, number],
+    }));
+    scene.update(
+      0.016,
+      0.2,
+      { ...base, perturbationVx: 0.001, sim: { ...base.sim, bodies, ghostBodies: separated } },
+      ctx,
+      [],
+    );
+    for (const mesh of meshes) {
+      expect(mesh.visible).toBe(true);
+    }
     scene.dispose(ctx);
   });
   it("lands Act 10 CCC while preserving an explicit Calabi-Yau deep link", () => {
     const parsed = parseObservatoryQuery("?act=redemption-time&redemption=calabi-yau");
-    expect(parsed.act10View).toBe("calabi-yau"); expect(hasAutoLiveDeepLinkConflict("redemption-time", "?redemption=calabi-yau")).toBe(true);
-    const ctx = makeTestContext(); const before = useObservatoryStore.getState(); const scene = new RedemptionCCCScene(ctx);
+    expect(parsed.act10View).toBe("calabi-yau");
+    expect(hasAutoLiveDeepLinkConflict("redemption-time", "?redemption=calabi-yau")).toBe(true);
+    const ctx = makeTestContext();
+    const before = useObservatoryStore.getState();
+    const scene = new RedemptionCCCScene(ctx);
     try {
-      const state = { ...before, testMode: true, act: "redemption-time" as const, act10View: "ccc-aeons" as const };
+      const state = {
+        ...before,
+        testMode: true,
+        act: "redemption-time" as const,
+        act10View: "ccc-aeons" as const,
+      };
       scene.onEnter(ctx, state);
       const group = (scene as unknown as { cyGroup: { visible: boolean; children: unknown[] } }).cyGroup;
-      expect(group.visible).toBe(true); expect(group.children.length).toBeGreaterThan(0); expect(scene.getDiagnostics(state).metrics.cyPatchCount).toBe(25);
+      expect(group.visible).toBe(true);
+      expect(group.children.length).toBeGreaterThan(0);
+      expect(scene.getDiagnostics(state).metrics.cyPatchCount).toBe(25);
       useObservatoryStore.setState({ ...before, act: "redemption-time", act10View: "calabi-yau" });
-      Object.defineProperty(globalThis, "window", { configurable: true, value: { location: { search: "" }, matchMedia: () => ({ matches: false }) } });
-      triggerActPhenomenon("redemption-time", { physics: { reset: () => undefined } as never, allowCameraMove: false });
+      Object.defineProperty(globalThis, "window", {
+        configurable: true,
+        value: { location: { search: "" }, matchMedia: () => ({ matches: false }) },
+      });
+      triggerActPhenomenon("redemption-time", {
+        physics: { reset: () => undefined } as never,
+        allowCameraMove: false,
+      });
       expect(useObservatoryStore.getState().act10View).toBe("ccc-aeons");
       expect(useObservatoryStore.getState().cccProgress).toBe(0.68);
       useObservatoryStore.setState({ ...before, act: "redemption-time", act10View: "calabi-yau" });
-      Object.defineProperty(globalThis, "window", { configurable: true, value: { location: { search: "?redemption=calabi-yau" }, matchMedia: () => ({ matches: false }) } });
-      triggerActPhenomenon("redemption-time", { physics: { reset: () => undefined } as never, allowCameraMove: false });
+      Object.defineProperty(globalThis, "window", {
+        configurable: true,
+        value: { location: { search: "?redemption=calabi-yau" }, matchMedia: () => ({ matches: false }) },
+      });
+      triggerActPhenomenon("redemption-time", {
+        physics: { reset: () => undefined } as never,
+        allowCameraMove: false,
+      });
       expect(useObservatoryStore.getState().act10View).toBe("calabi-yau");
-    } finally { scene.dispose(ctx); useObservatoryStore.setState(before, true); delete (globalThis as { window?: unknown }).window; }
+    } finally {
+      scene.dispose(ctx);
+      useObservatoryStore.setState(before, true);
+      delete (globalThis as { window?: unknown }).window;
+    }
   });
   it("preserves horizon, label, and fleet material contracts", () => {
-    expect(POCKET647_HORIZON_HAZE_WARM).toHaveLength(3); expect(POCKET647_HORIZON_HAZE_COOL).toHaveLength(3);
-    for (const c of [...POCKET647_HORIZON_HAZE_WARM, ...POCKET647_HORIZON_HAZE_COOL]) { expect(Number.isFinite(c)).toBe(true); expect(c).toBeGreaterThanOrEqual(0); expect(c).toBeLessThanOrEqual(1); }
+    expect(POCKET647_HORIZON_HAZE_WARM).toHaveLength(3);
+    expect(POCKET647_HORIZON_HAZE_COOL).toHaveLength(3);
+    for (const c of [...POCKET647_HORIZON_HAZE_WARM, ...POCKET647_HORIZON_HAZE_COOL]) {
+      expect(Number.isFinite(c)).toBe(true);
+      expect(c).toBeGreaterThanOrEqual(0);
+      expect(c).toBeLessThanOrEqual(1);
+    }
     expect(POCKET647_HORIZON_HAZE_WARM[0]).toBeGreaterThan(POCKET647_HORIZON_HAZE_WARM[2]);
-    expect(shouldEmitSecondarySolarLabel({ hudCollapsed: false, depth: "L1", selectedSolarBody: "earth" }, "jwst", false)).toBe(false);
-    expect(shouldEmitSecondarySolarLabel({ hudCollapsed: false, depth: "L1", selectedSolarBody: "jwst" }, "jwst", false)).toBe(true);
-    expect(shouldEmitSecondarySolarLabel({ hudCollapsed: false, depth: "L3", selectedSolarBody: "earth" }, "jwst", true)).toBe(false);
-    const overview = { solarFramePreset: "full" as const, solarPhysicalScale: false, selectedSolarBody: "earth", hudCollapsed: false };
+    expect(
+      shouldEmitSecondarySolarLabel(
+        { hudCollapsed: false, depth: "L1", selectedSolarBody: "earth" },
+        "jwst",
+        false,
+      ),
+    ).toBe(false);
+    expect(
+      shouldEmitSecondarySolarLabel(
+        { hudCollapsed: false, depth: "L1", selectedSolarBody: "jwst" },
+        "jwst",
+        false,
+      ),
+    ).toBe(true);
+    expect(
+      shouldEmitSecondarySolarLabel(
+        { hudCollapsed: false, depth: "L3", selectedSolarBody: "earth" },
+        "jwst",
+        true,
+      ),
+    ).toBe(false);
+    const overview = {
+      solarFramePreset: "full" as const,
+      solarPhysicalScale: false,
+      selectedSolarBody: "earth",
+      hudCollapsed: false,
+    };
     expect(shouldEmitHistoricalLabel(overview, "sputnik-1", 170)).toBe(false);
     expect(shouldEmitHistoricalLabel({ ...overview, solarFramePreset: null }, "sputnik-1", 2.39)).toBe(true);
-    expect(shouldEmitHistoricalLabel({ ...overview, solarPhysicalScale: true, solarFramePreset: null }, "sputnik-1", 0.139)).toBe(true);
-    expect(shouldEmitHistoricalLabel({ ...overview, selectedSolarBody: "sputnik-1" }, "sputnik-1", 170)).toBe(true);
-    const fleet = buildDoomsdayFleet(null, null); const mat = fleet.fleetHulls.material as THREE.MeshStandardMaterial; expect(mat.metalness).toBeGreaterThanOrEqual(0.7); expect(mat.roughness).toBeLessThanOrEqual(0.26); expect(mat.emissiveIntensity).toBeGreaterThan(0.2);
+    expect(
+      shouldEmitHistoricalLabel(
+        { ...overview, solarPhysicalScale: true, solarFramePreset: null },
+        "sputnik-1",
+        0.139,
+      ),
+    ).toBe(true);
+    expect(
+      shouldEmitHistoricalLabel({ ...overview, selectedSolarBody: "sputnik-1" }, "sputnik-1", 170),
+    ).toBe(true);
+    const fleet = buildDoomsdayFleet(null, null);
+    const mat = fleet.fleetHulls.material as THREE.MeshStandardMaterial;
+    expect(mat.metalness).toBeGreaterThanOrEqual(0.7);
+    expect(mat.roughness).toBeLessThanOrEqual(0.26);
+    expect(mat.emissiveIntensity).toBeGreaterThan(0.2);
   });
 });

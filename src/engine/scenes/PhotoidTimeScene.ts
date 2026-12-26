@@ -22,14 +22,16 @@ import {
   SCORCHED_WORLD_VERTEX, SCORCHED_WORLD_FRAGMENT, PHOTOID_LENS_VERTEX, PHOTOID_LENS_FRAGMENT,
   MACH_WAKE_FRAGMENT,
   MACH_WAKE_VERTEX,
+  PHOTOID_ATMOSPHERE_FRAGMENT,
+  PHOTOID_ATMOSPHERE_VERTEX,
+  PHOTOID_BREAKOUT_JET_FRAGMENT,
+  PHOTOID_BREAKOUT_JET_VERTEX,
   PHOTOID_DEBRIS_FRAGMENT,
   PHOTOID_DEBRIS_VERTEX,
   PLASMA_DETONATION_FRAGMENT,
   PLASMA_DETONATION_VERTEX,
   SHOCK_RING_FRAGMENT,
   SHOCK_RING_VERTEX,
-  VACUUM_JET_FRAGMENT,
-  VACUUM_JET_VERTEX,
 } from "../shaders";
 import {
   getActCameraPreset,
@@ -43,36 +45,6 @@ import type {
   SceneDiagnostics,
   ScreenLabel,
 } from "../types";
-
-const PHOTOID_ATMOSPHERE_VERTEX = /* glsl */ `
-  varying vec3 vNormal;
-  varying vec3 vViewDirection;
-
-  void main() {
-    vec4 mvPosition = modelViewMatrix * vec4(position, 1.0);
-    vNormal = normalize(normalMatrix * normal);
-    vViewDirection = normalize(-mvPosition.xyz);
-    gl_Position = projectionMatrix * mvPosition;
-  }
-`;
-
-const PHOTOID_ATMOSPHERE_FRAGMENT = /* glsl */ `
-  varying vec3 vNormal;
-  varying vec3 vViewDirection;
-
-  float safePow(float base, float exponent) {
-    return pow(max(base, 0.0), exponent);
-  }
-
-  void main() {
-    float rim = safePow(
-      1.0 - clamp(abs(dot(normalize(vNormal), normalize(vViewDirection))), 0.0, 1.0),
-      3.4
-    );
-    if (rim < 0.002) discard;
-    gl_FragColor = vec4(vec3(0.949, 0.714, 0.427), rim * 0.82);
-  }
-`;
 
 const PHOTOID_RESTING_EMISSIVE_INTENSITY = 0.015;
 
@@ -255,18 +227,16 @@ export class PhotoidTimeScene implements ISceneController {
     this.remnantNebula.visible = false;
     this.starRoot.add(this.remnantNebula);
 
-    // Antipodal relativistic exit jet breaking out the +X stellar hemisphere
-    const jetGeo = new THREE.CylinderGeometry(0.38, 0.045, 2.2, 20, 1, true);
-    jetGeo.translate(0, 1.1, 0);
+    // Antipodal relativistic exit jet breaking out the +X stellar hemisphere (open-ended feathered plasma plume)
+    const jetGeo = new THREE.CylinderGeometry(0.46, 0.055, 2.35, 36, 18, true);
+    jetGeo.translate(0, 1.175, 0);
     jetGeo.rotateZ(-Math.PI / 2);
     this.exitJetMat = new THREE.ShaderMaterial({
-      vertexShader: VACUUM_JET_VERTEX,
-      fragmentShader: VACUUM_JET_FRAGMENT,
+      vertexShader: PHOTOID_BREAKOUT_JET_VERTEX,
+      fragmentShader: PHOTOID_BREAKOUT_JET_FRAGMENT,
       uniforms: {
         uTime: ctx.uGlobalTime,
         uProgress: { value: 0 },
-        uCoreColor: { value: new THREE.Color(2.2, 2.8, 4.2) },
-        uOuterColor: { value: new THREE.Color(1.4, 1.1, 2.2) },
         uOpacity: { value: 0 },
       },
       transparent: true,
@@ -275,7 +245,7 @@ export class PhotoidTimeScene implements ISceneController {
       blending: THREE.AdditiveBlending,
     });
     this.exitJetMesh = new THREE.Mesh(jetGeo, this.exitJetMat);
-    this.exitJetMesh.position.set(0.55, 0, 0);
+    this.exitJetMesh.position.set(0.42, 0, 0);
     this.exitJetMesh.visible = false;
     this.starRoot.add(this.exitJetMesh);
 
@@ -373,8 +343,8 @@ export class PhotoidTimeScene implements ISceneController {
       uniforms: {
         uTime: ctx.uGlobalTime,
         uProgress: { value: 0 },
-        uCoreColor: { value: new THREE.Color(2.4, 2.9, 3.8) },
-        uOuterColor: { value: new THREE.Color(1.75, 0.68, 0.22) },
+        uCoreColor: { value: new THREE.Color(1.65, 1.55, 1.45) },
+        uOuterColor: { value: new THREE.Color(1.25, 0.48, 0.16) },
         uOpacity: { value: 0 },
       },
       transparent: true,
@@ -729,7 +699,7 @@ export class PhotoidTimeScene implements ISceneController {
     return getActEnvironmentBase("photoid-time");
   }
 
-  onEnter(_ctx: EngineContext, state: ObservatoryState): void {
+  onEnter(ctx: EngineContext, state: ObservatoryState): void {
     this.pendingEntryReset = true;
     this.lastMode = state.photoidMode;
     if (state.photoidMode === "dilation") this.lastFocusCounter = -1;
@@ -738,6 +708,13 @@ export class PhotoidTimeScene implements ISceneController {
     const isStrike = state.photoidMode === "strike";
     this.starRoot.visible = isStrike;
     this.dilationRoot.visible = !isStrike;
+    const aspect = ctx.viewportW / Math.max(1, ctx.viewportH);
+    if (isStrike && aspect < 0.85) {
+      this.strikeTarget.set(0.45, -0.32, 0);
+      ctx.flyToPoint(this.strikeTarget, 13.8, this.strikeBroadsideDir);
+    } else if (isStrike) {
+      this.strikeTarget.set(0, 0, 0);
+    }
     this.starMesh.visible = true;
     this.starMesh.scale.setScalar(1);
     this.starMat.uniforms.uRupture.value = 0;
@@ -787,9 +764,11 @@ export class PhotoidTimeScene implements ISceneController {
       this.lastMode = state.photoidMode;
       this.lastFocusCounter = state.photoidFocusCounter;
       if (isStrike) {
+        const isPortrait = aspect < 0.85;
+        this.strikeTarget.set(isPortrait ? 0.45 : 0, isPortrait ? -0.32 : 0, 0);
         ctx.flyToPoint(
           this.strikeTarget,
-          aspect < 0.85 ? 9.6 : 8.4,
+          isPortrait ? 13.8 : 8.4,
           this.strikeBroadsideDir,
         );
       } else {
@@ -858,8 +837,8 @@ export class PhotoidTimeScene implements ISceneController {
       if (this.exitJetMesh.visible) {
         const jp = (cycle - 0.21) / 0.27;
         this.exitJetMat.uniforms.uProgress.value = jp;
-        this.exitJetMat.uniforms.uOpacity.value = Math.sin(jp * Math.PI) * 0.95;
-        this.exitJetMesh.scale.set(0.6 + jp * 1.45, 0.55 + jp * 0.65, 0.55 + jp * 0.65);
+        this.exitJetMat.uniforms.uOpacity.value = Math.sin(jp * Math.PI) * 0.92;
+        this.exitJetMesh.scale.set(0.68 + jp * 1.32, 0.58 + jp * 0.58, 0.58 + jp * 0.58);
       }
 
       // Stage 3 & 4: Core-outward swelling & >50,000 K UV cracks proportional to impact energy
@@ -931,7 +910,7 @@ export class PhotoidTimeScene implements ISceneController {
         const pp = breakoutPhase / 0.94;
         this.plasmaShell.scale.setScalar(0.68 + pp * 2.85);
         this.plasmaMat.uniforms.uProgress.value = pp;
-        this.plasmaMat.uniforms.uOpacity.value = Math.sin(pp * Math.PI) * 0.92;
+        this.plasmaMat.uniforms.uOpacity.value = Math.sin(pp * Math.PI) * 0.62;
       }
 
       this.shockShell.visible = metrics.canUnbindSun && cycle > 0.42 && breakoutPhase < 0.98 && strength > 0.1;
@@ -941,7 +920,7 @@ export class PhotoidTimeScene implements ISceneController {
       if (this.shockShell.visible) {
         this.shockShell.scale.setScalar(shockRadius);
         (this.shockShell.material as THREE.ShaderMaterial).uniforms.uOpacity.value =
-          Math.sin(breakoutPhase * Math.PI) * 0.64;
+          Math.sin(breakoutPhase * Math.PI) * 0.46;
       }
 
       this.equatorialShockRing.visible = metrics.canUnbindSun && cycle >= 0.24 && cycle < 0.88;

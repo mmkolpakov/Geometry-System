@@ -417,7 +417,10 @@ function normalizeNBodyPayload(raw: Record<string, unknown>, errors: ImportIssue
   for (const b of bodies) {
     if (b.mass <= 0) continue;
     totalM += b.mass;
-    for (let k = 0; k < 3; k++) { cm[k] += b.mass * b.pos[k]; vm[k] += b.mass * b.vel[k]; }
+    for (let k = 0; k < 3; k++) {
+      cm[k] += b.mass * b.pos[k];
+      vm[k] += b.mass * b.vel[k];
+    }
   }
   const invM = totalM > 0 ? 1 / totalM : 0;
   const meta = safeParse(NBodyMetaSchema, raw);

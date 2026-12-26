@@ -84,7 +84,13 @@ Replaced `vangelis-cosmos.ogg` with an auditioned local `ACE-Music-V1-Flash` 198
 Completed the full 9/9 transition to ear-auditioned local `ACE-Music-V1-Flash` cues and retired the obsolete procedural audio pipeline (`scripts/render_concert_tracks.py` −1,940 LOC, `scripts/build-music-reference-library.mjs` −646 LOC):
 - **`glass-minimal.ogg` v2 (`v36.82.0`, `seed=88`):** Ear-auditioned serious Philip Glass grand piano + low bowed strings (`CE 6.866 → 7.787 (+0.921)`, `CU 8.212`, `PQ 6.668 → 8.047 (+1.379)`, `LUFS -14.70`, `LRA 7.90 LU`, `Peak -2.10 dBFS`, `Dyn 9.13 dB`, `Quiet% 19.0%`, `841.4 KB`, `P11–P14 = 4/4 PASS`).
 - **`interstellar.ogg` (`v36.83.0`, Wave 4 `seed=101`, `steps=15`, positive-only + `[Intro]..[Outro]` choreography):** Ear-auditioned dark gothic cathedral pipe organ + solitary A-minor grand piano + low cellos (zero flutes/woodwinds), jumping across every Audiobox dimension (`CE 6.733 → 7.555 (+0.822)`, `CU 7.258 → 7.919 (+0.661)`, `PQ 6.728 → 7.750 (+1.022)`, `PC 3.867 → 5.061 (+1.194)`; `LUFS -14.80`, `LRA 8.00 LU`, `Peak -2.40 dBFS`, `Dyn 9.36 dB`, `Quiet% 20.9%`, `End5dB -31.3 dBFS`, `858.3 KB`, `P11–P14 = 4/4 PASS`).
-- **9/9 Studio Catalog Summary (`v36.83.0`):** `9/9 P11–P14 PASS`, total concert tracks `6.82 MB`, `dist <= 19.90 MB <= 22.00 MB`. Wave 5 refinement for colder deep-space `droplet-menace` and contemplative 96 BPM *«Звезда по имени Солнце»* `kino-pulse` is queued for `v36.84.0`.
+- **9/9 Studio Catalog Summary (`v36.83.0`):** `9/9 P11–P14 PASS`, total concert tracks `6.82 MB`, `dist <= 19.90 MB <= 22.00 MB`.
+
+## v36.84.0 — Wave 5 Cosmic-Observatory Musical Alignment (`droplet-menace.ogg` & `kino-pulse.ogg`)
+
+Re-composed both user-flagged tracks with positive-only prompts + bracket-only `[Intro]..[Outro]` choreography (`ACE-Music-V1-Flash`, `steps=15`, `ab3`) to unify all 9 cues under a cohesive cosmic-observatory aesthetic without stylistic extremes:
+- **`droplet-menace.ogg` (`seed=201`, ear-auditioned `00:00–01:59`):** Replaced Middle-Eastern/Phrygian drift with icy deep-space cosmic orchestration in C minor — luminous crystalline harmonics over dark cellos/contrabasses and majestic restrained low brass (`CE 7.056`, `CU 7.780`, `PQ 7.555`, `PC 5.482`; `LUFS -14.60`, `LRA 7.30 LU`, `Peak -1.80 dBFS`, `Dyn 11.06 dB`, `Quiet% 21.1%`, `777.1 KB`, `P11–P14 = 4/4 PASS`).
+- **`kino-pulse.ogg` (`seed=202`, ear-auditioned `00:00–01:58`):** Replaced upbeat synth-disco pulse with a contemplative 96 BPM late-1980s cosmic Leningrad post-punk guitar ballad (`Am–C–Dm–G` → `Am–F–C–G`, solitary chorus clean electric guitar arpeggios, melodic picked bass, wistful Kasparyan-style single-note lead over a wide starry nocturnal pad; `CE 7.613`, `CU 8.042`, `PQ 8.113`, `PC 5.925`; `LUFS -14.70`, `LRA 7.20 LU`, `Peak -2.20 dBFS`, `Dyn 7.27 dB`, `Quiet% 10.6%`, `797.1 KB`, `P11–P14 = 4/4 PASS`).
 
 ## v36.82.0 — Ear-Auditioned `glass-minimal.ogg` v2 (`seed=88`, 8/9 Studio ACE-Music)
 

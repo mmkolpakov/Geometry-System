@@ -1,5 +1,5 @@
 import { ChevronLeft, ChevronRight } from "lucide-react";
-import { useEffect, useRef } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useShallow } from "zustand/react/shallow";
 import { OBSERVATORY_ACT_META } from "../../content/actMeta";
 import { UI_STRINGS } from "../../content/uiStrings";
@@ -29,16 +29,53 @@ export function HudActStepper() {
   );
 
   const navRef = useRef<HTMLElement | null>(null);
+  const [fadeEdges, setFadeEdges] = useState<{ left: boolean; right: boolean }>({
+    left: false,
+    right: false,
+  });
   const ui = UI_STRINGS[locale];
   const currentIdx = ACT_ORDER.indexOf(act);
+
+  const syncFadeEdges = useCallback(() => {
+    const el = navRef.current;
+    if (!el) return;
+    const left = el.scrollLeft > 2;
+    const right = el.scrollLeft + el.clientWidth < el.scrollWidth - 2;
+    setFadeEdges((prev) =>
+      prev.left === left && prev.right === right ? prev : { left, right },
+    );
+  }, []);
 
   useEffect(() => {
     const rafId = window.requestAnimationFrame(() => {
       const activeBtn = navRef.current?.querySelector<HTMLElement>('[aria-current="step"]');
       activeBtn?.scrollIntoView({ block: "nearest", inline: "center", behavior: "instant" });
+      syncFadeEdges();
     });
     return () => window.cancelAnimationFrame(rafId);
-  }, [act, locale]);
+  }, [act, locale, syncFadeEdges]);
+
+  useEffect(() => {
+    const el = navRef.current;
+    if (!el) return;
+    syncFadeEdges();
+    el.addEventListener("scroll", syncFadeEdges, { passive: true });
+    const ro = new ResizeObserver(syncFadeEdges);
+    ro.observe(el);
+    return () => {
+      el.removeEventListener("scroll", syncFadeEdges);
+      ro.disconnect();
+    };
+  }, [syncFadeEdges]);
+
+  const navMaskImage =
+    fadeEdges.left && fadeEdges.right
+      ? "linear-gradient(to right, transparent 0%, black 34px, black calc(100% - 44px), transparent 100%)"
+      : fadeEdges.left
+        ? "linear-gradient(to right, transparent 0%, black 34px, black 100%)"
+        : fadeEdges.right
+          ? "linear-gradient(to right, black 0%, black calc(100% - 44px), transparent 100%)"
+          : undefined;
 
   return (
     <footer
@@ -57,46 +94,56 @@ export function HudActStepper() {
           <ChevronLeft size={15} />
         </button>
 
-        <nav
-          ref={navRef}
-          aria-label={ui.sagaMapTitle}
-          className="obs-bar obs-scroll flex min-w-0 flex-1 items-center justify-center gap-0.5 overflow-x-auto overscroll-contain rounded-xl p-1 px-3 scroll-px-3 touch-pan-x sm:justify-start sm:gap-1 sm:pl-4 sm:pr-6 sm:scroll-px-6 sm:[mask-image:linear-gradient(to_right,transparent,black_16px,black_calc(100%_-_16px),transparent)]"
-        >
-          {OBSERVATORY_ACT_META.map((item, itemIdx) => {
-            const active = item.id === act;
-            const mobileStart = Math.min(
-              Math.max(currentIdx - 2, 0),
-              Math.max(OBSERVATORY_ACT_META.length - 5, 0),
-            );
-            const hiddenOnMobile =
-              itemIdx < mobileStart || itemIdx >= mobileStart + 5;
-            return (
-              <button
-                key={item.id}
-                type="button"
-                data-testid={`act-${item.id}`}
-                aria-current={active ? "step" : undefined}
-                onClick={() => setAct(item.id)}
-                className={`${hiddenOnMobile ? "max-sm:hidden " : ""}flex shrink-0 scroll-mr-4 items-center gap-1.5 rounded-lg px-1.5 py-1 text-[0.6875rem] transition sm:px-2.5 sm:py-1.5 sm:text-xs ${
-                  active
-                    ? "bg-amber font-semibold text-canvas"
-                    : "text-ink-secondary hover:bg-white/8 hover:text-white"
-                }`}
-              >
-                <span
-                  className={`font-mono-tabular ${
-                    active ? "text-canvas" : "text-amber"
+        <div className="obs-bar relative flex min-w-0 flex-1 overflow-hidden rounded-xl">
+          <nav
+            ref={navRef}
+            aria-label={ui.sagaMapTitle}
+            style={
+              navMaskImage
+                ? {
+                    maskImage: navMaskImage,
+                    WebkitMaskImage: navMaskImage,
+                  }
+                : undefined
+            }
+            className="obs-scroll flex min-w-0 flex-1 items-center justify-center gap-0.5 overflow-x-auto overscroll-contain p-1 px-3 scroll-px-4 touch-pan-x sm:justify-start sm:gap-1 sm:pl-3 sm:pr-7 sm:scroll-px-6"
+          >
+            {OBSERVATORY_ACT_META.map((item, itemIdx) => {
+              const active = item.id === act;
+              const mobileStart = Math.min(
+                Math.max(currentIdx - 2, 0),
+                Math.max(OBSERVATORY_ACT_META.length - 5, 0),
+              );
+              const hiddenOnMobile =
+                itemIdx < mobileStart || itemIdx >= mobileStart + 5;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  data-testid={`act-${item.id}`}
+                  aria-current={active ? "step" : undefined}
+                  onClick={() => setAct(item.id)}
+                  className={`${hiddenOnMobile ? "max-sm:hidden " : ""}flex shrink-0 scroll-mr-4 items-center gap-1.5 rounded-lg px-1.5 py-1 text-[0.6875rem] transition sm:px-2.5 sm:py-1.5 sm:text-xs ${
+                    active
+                      ? "bg-amber font-semibold text-canvas"
+                      : "text-ink-secondary hover:bg-white/8 hover:text-white"
                   }`}
                 >
-                  {item.index}
-                </span>
-                <span className={active ? "max-w-[116px] truncate whitespace-nowrap sm:max-w-none" : "hidden whitespace-nowrap sm:inline"}>
-                  {item.shortNav[locale]}
-                </span>
-              </button>
-            );
-          })}
-        </nav>
+                  <span
+                    className={`font-mono-tabular ${
+                      active ? "text-canvas" : "text-amber"
+                    }`}
+                  >
+                    {item.index}
+                  </span>
+                  <span className={active ? "max-w-[116px] truncate whitespace-nowrap sm:max-w-none" : "hidden whitespace-nowrap sm:inline"}>
+                    {item.shortNav[locale]}
+                  </span>
+                </button>
+              );
+            })}
+          </nav>
+        </div>
 
         <button
           type="button"

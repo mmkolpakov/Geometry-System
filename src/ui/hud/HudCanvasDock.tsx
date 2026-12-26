@@ -6,7 +6,14 @@ import { useObservatoryStore } from "../../state/observatoryStore";
 
 export function getCanvasDockLabels(locale: "ru" | "en" | "zh-CN") {
   const strings = UI_STRINGS[locale].archAudit;
-  return { pause: strings.canvasPause, play: strings.canvasPlay, reset: strings.canvasReset, truth: strings.canvasTruth, clean: strings.canvasClean, fullscreen: strings.canvasFullscreen };
+  return {
+    pause: strings.canvasPause,
+    play: strings.canvasPlay,
+    reset: strings.canvasReset,
+    truth: strings.canvasTruth,
+    clean: strings.canvasClean,
+    fullscreen: strings.canvasFullscreen,
+  };
 }
 
 export function HudCanvasDock() {

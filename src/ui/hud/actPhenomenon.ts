@@ -5,6 +5,7 @@ import {
 import type { PulseSoundKind } from "../../engine/cosmicAudio";
 import type { PhysicsController } from "../../hooks/usePhysicsWorker";
 import {
+  parseObservatoryQuery,
   useObservatoryStore,
   type ActId,
   type ObservatoryState,
@@ -113,6 +114,26 @@ function playPulse(
   // though they intentionally keep the camera where the visitor left it.
   if (options.onPulseSound && (options.allowCameraMove || options.replay)) {
     options.onPulseSound(kind);
+  }
+}
+
+export function applyStoryBeatQuery(query: string, actId?: ActId): void {
+  const parsed = parseObservatoryQuery(query);
+  delete parsed.locale;
+  const aimTarget = parsed.surfaceAimTarget;
+  const targetEra = parsed.solarEra;
+  delete parsed.surfaceAimTarget;
+  if (actId) {
+    useObservatoryStore.getState().setAct(actId);
+  }
+  useObservatoryStore.getState().patch(parsed);
+  if (targetEra) {
+    const st = useObservatoryStore.getState();
+    st.patch({ solarYearsRev: st.solarYearsRev + 1 });
+    st.requestFlyToSelected();
+  }
+  if (aimTarget) {
+    useObservatoryStore.getState().requestSurfaceAim(aimTarget);
   }
 }
 

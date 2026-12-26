@@ -10,22 +10,70 @@ const SPHERICAL_OCTANT_R_NORM = Math.acos(1 / Math.sqrt(3)) / Math.PI;
 const TMP_BASIS_RIGHT = new THREE.Vector3();
 const TMP_BASIS_MAT = new THREE.Matrix4();
 
-export interface TangentArrowHandle { group: THREE.Group; material: THREE.MeshStandardMaterial; puckMaterial?: THREE.MeshBasicMaterial; }
+export interface TangentArrowHandle {
+  group: THREE.Group;
+  material: THREE.MeshStandardMaterial;
+  puckMaterial?: THREE.MeshBasicMaterial;
+}
 
-export function createTangentArrow(colorHex: number, shaftLen: number, headLen: number, shaftRadius: number, headRadius: number, withPuck = false): TangentArrowHandle {
+export function createTangentArrow(
+  colorHex: number,
+  shaftLen: number,
+  headLen: number,
+  shaftRadius: number,
+  headRadius: number,
+  withPuck = false,
+): TangentArrowHandle {
   const group = new THREE.Group();
-  const material = new THREE.MeshStandardMaterial({ color: colorHex, emissive: colorHex, emissiveIntensity: 0.95, roughness: 0.25, metalness: 0.3, transparent: withPuck, opacity: 1 });
-  const base = new THREE.Mesh(new THREE.SphereGeometry(shaftRadius * 1.35, 10, 8), material);
-  const shaftGeo = new THREE.CylinderGeometry(shaftRadius, shaftRadius, shaftLen, 12); shaftGeo.translate(0, shaftLen * 0.5, 0);
-  const headGeo = new THREE.ConeGeometry(headRadius, headLen, 14); headGeo.translate(0, shaftLen + headLen * 0.5, 0);
-  group.add(base, new THREE.Mesh(shaftGeo, material), new THREE.Mesh(headGeo, material));
-  if (withPuck) { const puckMaterial = new THREE.MeshBasicMaterial({ color: colorHex, transparent: true, opacity: 0.22, side: THREE.DoubleSide, depthWrite: false }); const puck = new THREE.Mesh(new THREE.CircleGeometry(0.085, 24), puckMaterial); puck.position.z = -0.008; group.add(puck); return { group, material, puckMaterial }; }
+  const material = new THREE.MeshStandardMaterial({
+    color: colorHex,
+    emissive: colorHex,
+    emissiveIntensity: 0.95,
+    roughness: 0.25,
+    metalness: 0.3,
+    transparent: withPuck,
+    opacity: 1,
+  });
+  const base = new THREE.Mesh(
+    new THREE.SphereGeometry(shaftRadius * 1.35, 10, 8),
+    material,
+  );
+  const shaftGeo = new THREE.CylinderGeometry(shaftRadius, shaftRadius, shaftLen, 12);
+  shaftGeo.translate(0, shaftLen * 0.5, 0);
+  const headGeo = new THREE.ConeGeometry(headRadius, headLen, 14);
+  headGeo.translate(0, shaftLen + headLen * 0.5, 0);
+  group.add(
+    base,
+    new THREE.Mesh(shaftGeo, material),
+    new THREE.Mesh(headGeo, material),
+  );
+  if (withPuck) {
+    const puckMaterial = new THREE.MeshBasicMaterial({
+      color: colorHex,
+      transparent: true,
+      opacity: 0.22,
+      side: THREE.DoubleSide,
+      depthWrite: false,
+    });
+    const puck = new THREE.Mesh(new THREE.CircleGeometry(0.085, 24), puckMaterial);
+    puck.position.z = -0.008;
+    group.add(puck);
+    return { group, material, puckMaterial };
+  }
   return { group, material };
 }
 
-function orientArrowInTangentFrame(arrow: THREE.Group, dir: THREE.Vector3, normal: THREE.Vector3): void {
+function orientArrowInTangentFrame(
+  arrow: THREE.Group,
+  dir: THREE.Vector3,
+  normal: THREE.Vector3,
+): void {
   TMP_BASIS_RIGHT.crossVectors(dir, normal);
-  if (TMP_BASIS_RIGHT.lengthSq() < 1e-8) TMP_BASIS_RIGHT.set(1, 0, 0); else TMP_BASIS_RIGHT.normalize();
+  if (TMP_BASIS_RIGHT.lengthSq() < 1e-8) {
+    TMP_BASIS_RIGHT.set(1, 0, 0);
+  } else {
+    TMP_BASIS_RIGHT.normalize();
+  }
   TMP_BASIS_MAT.makeBasis(TMP_BASIS_RIGHT, dir, normal);
   arrow.quaternion.setFromRotationMatrix(TMP_BASIS_MAT);
 }

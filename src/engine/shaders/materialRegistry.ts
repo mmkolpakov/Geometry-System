@@ -108,10 +108,38 @@ export class RadialPsfPointsMaterial extends THREE.ShaderMaterial {
       defines: options.map ? { USE_MAP: "" } : {},
     });
     Object.defineProperties(this, {
-      size: { configurable: true, enumerable: true, get: () => this.uniforms.uSize.value, set: (value: number) => { this.uniforms.uSize.value = value; } },
-      opacity: { configurable: true, enumerable: true, get: () => this.uniforms.uOpacity.value, set: (value: number) => { this.uniforms.uOpacity.value = value; } },
-      color: { configurable: true, enumerable: true, get: () => this.uniforms.uColor.value, set: (value: THREE.ColorRepresentation) => { this.uniforms.uColor.value = new THREE.Color(value); } },
-      sizeAttenuation: { configurable: true, enumerable: true, get: () => this.uniforms.uSizeAttenuation.value, set: (value: boolean) => { this.uniforms.uSizeAttenuation.value = value; } },
+      size: {
+        configurable: true,
+        enumerable: true,
+        get: () => this.uniforms.uSize.value,
+        set: (value: number) => {
+          this.uniforms.uSize.value = value;
+        },
+      },
+      opacity: {
+        configurable: true,
+        enumerable: true,
+        get: () => this.uniforms.uOpacity.value,
+        set: (value: number) => {
+          this.uniforms.uOpacity.value = value;
+        },
+      },
+      color: {
+        configurable: true,
+        enumerable: true,
+        get: () => this.uniforms.uColor.value,
+        set: (value: THREE.ColorRepresentation) => {
+          this.uniforms.uColor.value = new THREE.Color(value);
+        },
+      },
+      sizeAttenuation: {
+        configurable: true,
+        enumerable: true,
+        get: () => this.uniforms.uSizeAttenuation.value,
+        set: (value: boolean) => {
+          this.uniforms.uSizeAttenuation.value = value;
+        },
+      },
     });
     this.name = "RadialPsfPointsMaterial";
   }

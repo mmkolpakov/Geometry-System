@@ -541,58 +541,105 @@ export const PLASMA_TRACER_FRAGMENT = /* glsl */ `
   }
 `;
 
-/** Directional hard-vacuum magnetic-confinement breach plasma vent jet (Act 04 Doomsday Battle). */
-export const VACUUM_JET_VERTEX = /* glsl */ `
+/** Volumetric additive relativistic antipodal breakout plasma plume (Act 06 Photoid Strike). */
+export const PHOTOID_BREAKOUT_JET_VERTEX = /* glsl */ `
   varying vec2 vUv;
-  varying vec3 vLocalPos;
-  varying vec3 vNormal;
+  varying vec3 vNormalView;
   varying vec3 vViewDir;
-  varying float vViewDist;
 
   ${GLSL_SAFE_MATH}
 
   void main() {
     vUv = uv;
-    vLocalPos = position;
     vec4 mvPos = modelViewMatrix * vec4(position, 1.0);
-    vNormal = safeNormalize(normalMatrix * normal, vec3(0.0, 0.0, 1.0));
+    vNormalView = safeNormalize(normalMatrix * normal, vec3(0.0, 0.0, 1.0));
     vViewDir = safeNormalize(-mvPos.xyz, vec3(0.0, 0.0, 1.0));
-    vViewDist = length(mvPos.xyz);
     gl_Position = projectionMatrix * mvPos;
   }
 `;
 
-export const VACUUM_JET_FRAGMENT = /* glsl */ `
+export const PHOTOID_BREAKOUT_JET_FRAGMENT = /* glsl */ `
   uniform float uTime;
   uniform float uProgress;
-  uniform vec3 uCoreColor;
-  uniform vec3 uOuterColor;
   uniform float uOpacity;
   varying vec2 vUv;
-  varying vec3 vLocalPos;
-  varying vec3 vNormal;
+  varying vec3 vNormalView;
   varying vec3 vViewDir;
-  varying float vViewDist;
 
   ${GLSL_SAFE_MATH}
   ${GLSL_FBM_3D}
 
   void main() {
-    float ndv = clamp(abs(dot(safeNormalize(vNormal, vec3(0.0, 0.0, 1.0)), safeNormalize(vViewDir, vec3(0.0, 0.0, 1.0)))), 0.0, 1.0);
-    // vUv.y = 0 at hull breach throat -> 1 at dispersing vacuum plume tip
-    float throat = exp(-vUv.y * 2.2);
-    float axial = smoothstep(0.0, 0.07, vUv.y) * (1.0 - smoothstep(0.52, 1.0, vUv.y));
-    float twist = fbm(vec3(vUv.x * 6.0, vUv.y * 7.5 - uTime * 3.8, uProgress * 2.5));
-    float filament = smoothstep(0.24, 0.86, twist);
-    float heat = clamp(throat * 0.88 + filament * 0.42 - uProgress * 0.45, 0.0, 1.25);
-    vec3 col = mix(uOuterColor, uCoreColor, smoothstep(0.18, 0.88, heat));
-    col += vec3(0.75, 0.68, 0.55) * throat * (1.0 - uProgress);
-    col = min(col, vec3(1.45));
-    float edgeFade = smoothstep(0.06, 0.55, ndv);
-    float nearFade = smoothstep(0.85, 2.35, vViewDist);
-    float alpha = clamp(axial * (0.28 + 0.72 * filament + throat * 0.45) * edgeFade * nearFade * uOpacity, 0.0, 0.62);
-    if (alpha < 0.01) discard;
+    float ndv = clamp(
+      abs(dot(safeNormalize(vNormalView, vec3(0.0, 0.0, 1.0)), safeNormalize(vViewDir, vec3(0.0, 0.0, 1.0)))),
+      0.0,
+      1.0
+    );
+    // Soft radial edge feathering so cone silhouette dissolves organically into space
+    float radial = safePow(ndv, 2.15) * smoothstep(0.06, 0.48, ndv);
+    float coreSpine = safePow(ndv, 3.4);
+
+    // Axial falloff: seamless emergence at antipode (vUv.y = 0) and full fade to 0.0 before open tip (vUv.y = 1)
+    float axial = smoothstep(0.0, 0.14, vUv.y) * safePow(max(0.0, 1.0 - vUv.y), 1.95);
+
+    // Seamless cylindrical plasma streaks streaming outward along +X
+    float theta = vUv.x * 6.2831853;
+    vec2 ring = vec2(cos(theta), sin(theta));
+    float streakLow = fbm(vec3(ring * 2.1, vUv.y * 5.2 - uTime * 4.4 + uProgress * 1.4));
+    float streakHi = fbm(vec3(ring * 4.4 + vec2(1.7, -2.3), vUv.y * 10.5 - uTime * 7.2));
+    float filament = smoothstep(0.24, 0.88, streakLow * 0.60 + streakHi * 0.40);
+
+    // White-hot blue-gold antipodal core tapering to incandescent amber-violet plasma haze
+    float coreMix = clamp((1.0 - smoothstep(0.06, 0.56, vUv.y)) * (0.42 + 0.58 * coreSpine), 0.0, 1.0);
+    vec3 coreCol = mix(
+      vec3(2.2, 2.0, 1.75),
+      vec3(1.85, 2.15, 2.45),
+      smoothstep(0.0, 0.28, 1.0 - vUv.y) * 0.38
+    );
+    vec3 midAmber = vec3(1.15, 0.52, 0.22);
+    vec3 tipViolet = vec3(0.72, 0.32, 0.82);
+    vec3 outerCol = mix(
+      midAmber,
+      tipViolet,
+      smoothstep(0.36, 0.90, vUv.y) * (0.46 + 0.38 * (1.0 - radial))
+    );
+    vec3 col = mix(outerCol, coreCol, coreMix) * (0.72 + 0.52 * filament);
+
+    float density = (0.28 + 0.72 * filament) * radial + coreSpine * 0.32 * (1.0 - vUv.y);
+    float alpha = clamp(axial * density * uOpacity, 0.0, 0.84);
+    if (alpha < 0.004) discard;
     gl_FragColor = vec4(col, alpha);
+  }
+`;
+
+/** Warm limb-scattering atmospheric rim for the orbiting Trisolaran planet in Act 06. */
+export const PHOTOID_ATMOSPHERE_VERTEX = /* glsl */ `
+  varying vec3 vNormal;
+  varying vec3 vViewDirection;
+
+  void main() {
+    vec4 mvPosition = modelViewMatrix * vec4(position, 1.0);
+    vNormal = normalize(normalMatrix * normal);
+    vViewDirection = normalize(-mvPosition.xyz);
+    gl_Position = projectionMatrix * mvPosition;
+  }
+`;
+
+export const PHOTOID_ATMOSPHERE_FRAGMENT = /* glsl */ `
+  varying vec3 vNormal;
+  varying vec3 vViewDirection;
+
+  float safePow(float base, float exponent) {
+    return pow(max(base, 0.0), exponent);
+  }
+
+  void main() {
+    float rim = safePow(
+      1.0 - clamp(abs(dot(normalize(vNormal), normalize(vViewDirection))), 0.0, 1.0),
+      3.4
+    );
+    if (rim < 0.002) discard;
+    gl_FragColor = vec4(vec3(0.949, 0.714, 0.427), rim * 0.82);
   }
 `;
 

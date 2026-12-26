@@ -15,7 +15,21 @@ export interface MotifProfile {
   organLevel: number;
 }
 
-const motif = (flavor: MusicFlavor, bpm: number, stepMs: number, meterSteps: number, cutoffBase: number, organLevel: number): MotifProfile => ({ flavor, bpm, stepMs, meterSteps, cutoffBase, organLevel });
+const motif = (
+  flavor: MusicFlavor,
+  bpm: number,
+  stepMs: number,
+  meterSteps: number,
+  cutoffBase: number,
+  organLevel: number,
+): MotifProfile => ({
+  flavor,
+  bpm,
+  stepMs,
+  meterSteps,
+  cutoffBase,
+  organLevel,
+});
 
 export const THEME_MOTIFS: Record<MusicFlavor, MotifProfile> = {
   interstellar: motif("interstellar", 92, 325, 6, 1420, 0.72),

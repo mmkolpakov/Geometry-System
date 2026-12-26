@@ -14,6 +14,8 @@ describe("v35.0 CanonManifest & Animation-Canon Director Contracts", () => {
         expect(entry.eraLabel[loc].length).toBeGreaterThan(3);
         expect(entry.ctaLabel[loc].length).toBeGreaterThan(2);
         expect(entry.postFormula[loc].length).toBeGreaterThan(4);
+        expect(entry.postFormula[loc]).not.toMatch(/T_eq|\^\(1\/4\)|E_k|r_s|v_s|Ω_total|Ω_m|Ω_Λ/);
+        expect(entry.postSub[loc]).not.toMatch(/T_eq|\^\(1\/4\)|E_k|r_s|v_s|Ω_total|Ω_m|Ω_Λ/);
       }
     }
   });

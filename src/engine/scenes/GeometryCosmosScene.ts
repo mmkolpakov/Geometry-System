@@ -369,13 +369,47 @@ export class GeometryCosmosScene implements ISceneController {
 
   manifoldBuilder!: GeometryManifoldBuilder;
 
-  mapPolarCurvature(...args: Parameters<GeometryManifoldBuilder["mapPolarCurvature"]>): ReturnType<GeometryManifoldBuilder["mapPolarCurvature"]> { return this.manifoldBuilder.mapPolarCurvature(...args); }
-  surfaceNormalAtPoint(...args: Parameters<GeometryManifoldBuilder["surfaceNormalAtPoint"]>): ReturnType<GeometryManifoldBuilder["surfaceNormalAtPoint"]> { return this.manifoldBuilder.surfaceNormalAtPoint(...args); }
-  projectToCurvedSurface(...args: Parameters<GeometryManifoldBuilder["projectToCurvedSurface"]>): ReturnType<GeometryManifoldBuilder["projectToCurvedSurface"]> { return this.manifoldBuilder.projectToCurvedSurface(...args); }
-  buildContinuousEdgePoints(...args: Parameters<GeometryManifoldBuilder["buildContinuousEdgePoints"]>): ReturnType<GeometryManifoldBuilder["buildContinuousEdgePoints"]> { return this.manifoldBuilder.buildContinuousEdgePoints(...args); }
-  rebuildCircleProbe(...args: Parameters<GeometryManifoldBuilder["rebuildCircleProbe"]>): ReturnType<GeometryManifoldBuilder["rebuildCircleProbe"]> { return this.manifoldBuilder.rebuildCircleProbe(...args); }
-  rebuildParallelsProbe(...args: Parameters<GeometryManifoldBuilder["rebuildParallelsProbe"]>): ReturnType<GeometryManifoldBuilder["rebuildParallelsProbe"]> { return this.manifoldBuilder.rebuildParallelsProbe(...args); }
-  updateCurvatureGeometry(...args: Parameters<GeometryManifoldBuilder["updateCurvatureGeometry"]>): ReturnType<GeometryManifoldBuilder["updateCurvatureGeometry"]> { return this.manifoldBuilder.updateCurvatureGeometry(...args); }
+  mapPolarCurvature(
+    ...args: Parameters<GeometryManifoldBuilder["mapPolarCurvature"]>
+  ): ReturnType<GeometryManifoldBuilder["mapPolarCurvature"]> {
+    return this.manifoldBuilder.mapPolarCurvature(...args);
+  }
+
+  surfaceNormalAtPoint(
+    ...args: Parameters<GeometryManifoldBuilder["surfaceNormalAtPoint"]>
+  ): ReturnType<GeometryManifoldBuilder["surfaceNormalAtPoint"]> {
+    return this.manifoldBuilder.surfaceNormalAtPoint(...args);
+  }
+
+  projectToCurvedSurface(
+    ...args: Parameters<GeometryManifoldBuilder["projectToCurvedSurface"]>
+  ): ReturnType<GeometryManifoldBuilder["projectToCurvedSurface"]> {
+    return this.manifoldBuilder.projectToCurvedSurface(...args);
+  }
+
+  buildContinuousEdgePoints(
+    ...args: Parameters<GeometryManifoldBuilder["buildContinuousEdgePoints"]>
+  ): ReturnType<GeometryManifoldBuilder["buildContinuousEdgePoints"]> {
+    return this.manifoldBuilder.buildContinuousEdgePoints(...args);
+  }
+
+  rebuildCircleProbe(
+    ...args: Parameters<GeometryManifoldBuilder["rebuildCircleProbe"]>
+  ): ReturnType<GeometryManifoldBuilder["rebuildCircleProbe"]> {
+    return this.manifoldBuilder.rebuildCircleProbe(...args);
+  }
+
+  rebuildParallelsProbe(
+    ...args: Parameters<GeometryManifoldBuilder["rebuildParallelsProbe"]>
+  ): ReturnType<GeometryManifoldBuilder["rebuildParallelsProbe"]> {
+    return this.manifoldBuilder.rebuildParallelsProbe(...args);
+  }
+
+  updateCurvatureGeometry(
+    ...args: Parameters<GeometryManifoldBuilder["updateCurvatureGeometry"]>
+  ): ReturnType<GeometryManifoldBuilder["updateCurvatureGeometry"]> {
+    return this.manifoldBuilder.updateCurvatureGeometry(...args);
+  }
 
   onEnter(_ctx: EngineContext, state: ObservatoryState): void {
     this.displayK = state.curvatureK;

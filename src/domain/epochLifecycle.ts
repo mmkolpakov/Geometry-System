@@ -40,12 +40,23 @@ export type HistoricalModelKind =
   | "lunar-city"
   | "space-city";
 export interface EpochLifecycleEntry {
-  id: string; kind: EpochKind; accuracy: EpochAccuracy; startYear: number; endYear: number | null;
-  displayWindowYears?: [number, number]; eras: SolarEra[];
+  id: string;
+  kind: EpochKind;
+  accuracy: EpochAccuracy;
+  startYear: number;
+  endYear: number | null;
+  displayWindowYears?: [number, number];
+  eras: SolarEra[];
   historicalOrbital?: {
-    perigeeKm: number; apogeeKm: number; inclinationDeg: number; raanDeg: number;
-    meanMotionRevPerDay: number; eccentricity: number; argPericenterDeg: number;
-    modelKind: HistoricalModelKind; center?: "moon" | "earth-moon";
+    perigeeKm: number;
+    apogeeKm: number;
+    inclinationDeg: number;
+    raanDeg: number;
+    meanMotionRevPerDay: number;
+    eccentricity: number;
+    argPericenterDeg: number;
+    modelKind: HistoricalModelKind;
+    center?: "moon" | "earth-moon";
   };
   provenance?: EpochProvenance;
   name: LocalizedText;
@@ -82,14 +93,25 @@ export function solarYearsToCalendarYear(solarYears: number): number {
 export function solarYearsToJulianDate(solarYears: number): number {
   return 2440587.5 + Math.floor((ASTRO.J2000_MS + solarYears * yearMs) / ASTRO.MS_PER_DAY);
 }
-export function getEpochEntry(id: string): EpochLifecycleEntry | undefined { return byId.get(id); }
-export function isEpochObjectActive(id: string, calendarYear: number, era: SolarEra): boolean {
-  const entry = byId.get(id); if (!entry || !entry.eras.includes(era)) return false;
+export function getEpochEntry(id: string): EpochLifecycleEntry | undefined {
+  return byId.get(id);
+}
+
+export function isEpochObjectActive(
+  id: string,
+  calendarYear: number,
+  era: SolarEra,
+): boolean {
+  const entry = byId.get(id);
+  if (!entry || !entry.eras.includes(era)) return false;
   const start = entry.displayWindowYears?.[0] ?? entry.startYear;
   const end = entry.displayWindowYears?.[1] ?? entry.endYear ?? Infinity;
   return calendarYear >= start && calendarYear <= end;
 }
-export function getHistoricalOrbitalEntries(): readonly EpochLifecycleEntry[] { return historical; }
+
+export function getHistoricalOrbitalEntries(): readonly EpochLifecycleEntry[] {
+  return historical;
+}
 export function formatLaunchDate(iso: string, locale?: "ru" | "en" | "zh-CN"): string {
   const datePart = iso.slice(0, 10);
   if (!locale || locale === "en" || locale === "zh-CN") return datePart;

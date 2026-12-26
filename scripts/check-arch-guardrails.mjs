@@ -110,3 +110,64 @@ const surfaceFiles = files.filter(path => path === "src/engine/scenes/SurfaceSky
 limit("SurfaceSkyScene+surface/ inline GLSL ratchet", countInlineGlsl(surfaceFiles), 14);
 const dimensionsFiles = files.filter(path => path === "src/engine/scenes/DimensionsScene.ts" || path.startsWith("src/engine/scenes/dimensions/"));
 limit("DimensionsScene+dimensions/ inline GLSL ratchet", countInlineGlsl(dimensionsFiles), 13);
+
+const stripLineNoise = src =>
+  src
+    .replace(/\/\*[\s\S]*?\*\//g, m => m.replace(/[^\n]+/g, ""))
+    .replace(/\/\/[^\n]*/g, "")
+    .replace(/`(?:\\.|[^\\`])*`/gs, m => m.replace(/[^\n]+/g, '""'))
+    .replace(/(["'])(?:\\.|(?!\1)[^\\\n])*\1/g, '""');
+
+const isTypeOnlyLine = trimmed =>
+  /^(?:export\s+)?(?:interface|type)\b/.test(trimmed)
+  || /:\s*(?:readonly\s+)?(?:Array<|ReadonlyArray<|Record<|Map<|Set<|Partial<)?\{[^}]*;[^}]*\}/.test(trimmed)
+  || /\bnew\s+(?:Map|Set)<[^>]*\{[^}]*;[^}]*\}[^>]*>/.test(trimmed)
+  || /^\|\s*\{[^}]*;/.test(trimmed)
+  || /^(?:export\s+)?function\s+\w+\([^)]*\{[^}]*;[^}]*\}[^)]*\)/.test(trimmed);
+
+const stripForHeaders = line => {
+  let out = "";
+  let i = 0;
+  while (i < line.length) {
+    const rest = line.slice(i);
+    const m = /^for\s*\(/.exec(rest);
+    if (m && (i === 0 || !/[\w$]/.test(line[i - 1]))) {
+      let j = i + m[0].length;
+      let depth = 1;
+      while (j < line.length && depth > 0) {
+        if (line[j] === "(") depth++;
+        else if (line[j] === ")") depth--;
+        j++;
+      }
+      out += "for()";
+      i = j;
+    } else {
+      out += line[i++];
+    }
+  }
+  return out;
+};
+
+const packedViolations = [];
+for (const path of files.filter(p => /\.(?:ts|tsx)$/i.test(p))) {
+  const lines = stripLineNoise(read(path)).split("\n");
+  for (let i = 0; i < lines.length; i++) {
+    const trimmed = lines[i].trim();
+    if (!trimmed) continue;
+    if (trimmed.length > 400) {
+      packedViolations.push(`${path}:${i + 1} (${trimmed.length} code chars)`);
+      continue;
+    }
+    if (!isTypeOnlyLine(trimmed)) {
+      const withoutForHeader = stripForHeaders(trimmed);
+      const semiCount = withoutForHeader.match(/;/g)?.length ?? 0;
+      if (semiCount > 3) {
+        packedViolations.push(`${path}:${i + 1} (${semiCount} statements on 1 line)`);
+      }
+    }
+  }
+}
+if (packedViolations.length > 0) {
+  for (const v of packedViolations.slice(0, 10)) console.error(`  packed: ${v}`);
+}
+limit("Horizontally packed code lines", packedViolations.length, 0);

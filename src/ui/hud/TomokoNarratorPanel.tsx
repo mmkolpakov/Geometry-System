@@ -103,7 +103,7 @@ export function TomokoNarratorPanel() {
       data-hud-role="tomoko"
       data-testid="tomoko-narrator-panel"
       aria-label={tomokoUi.name}
-      className="obs-panel bg-[#070b12]/95 pointer-events-auto flex h-auto max-h-[50dvh] w-full min-w-0 max-w-full flex-col overflow-hidden rounded-[2px] border-amber/30 p-3 text-ink-primary md:h-auto md:max-h-[calc(100dvh-8.25rem)] md:w-[356px]"
+      className="obs-panel bg-[#070b12]/95 pointer-events-auto flex h-auto max-h-[50dvh] w-full min-h-0 min-w-0 max-w-full flex-col overflow-hidden rounded-[2px] border-amber/30 p-3 text-ink-primary md:h-auto md:max-h-[calc(100dvh-8.25rem)] md:w-[356px]"
     >
       {/* Living Museum 4:5 Portrait + Persona Header (zero AI circle, zero animate-pulse) */}
       <div className="flex shrink-0 items-center gap-3.5">
@@ -194,7 +194,7 @@ export function TomokoNarratorPanel() {
       {/* Scrollable Narration Body: Flat Editorial Column (Zero Nested Box Soup) */}
       <div
         tabIndex={0}
-        className="obs-scroll mt-2 min-h-0 max-h-[calc(50dvh-8rem)] flex-none space-y-2.5 overflow-y-auto overscroll-contain pb-2 pr-1 text-[13.5px] leading-relaxed text-[#edf2f7] focus-visible:outline-2 focus-visible:outline-amber md:max-h-[calc(100dvh-18rem)]"
+        className="obs-scroll mt-2 min-h-0 flex-1 space-y-2.5 overflow-y-auto overscroll-contain pb-2 pr-1 text-[13.5px] leading-relaxed text-[#edf2f7] focus-visible:outline-2 focus-visible:outline-amber"
       >
         {/* Tomoko Spoken Line — single warm accent bar, no nested border card */}
         <blockquote

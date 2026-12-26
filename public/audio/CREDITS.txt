@@ -1,4 +1,4 @@
-Ephemeris Observatory — Audio & Neural Voice Provenance (v36.83.0)
+Ephemeris Observatory — Audio & Neural Voice Provenance (v36.84.0)
 
 1. Tomoko Narrator Voice Clips (public/audio/voice/{ru,en,zh-CN}/*.ogg — 30 files):
    Synthesized 100% offline (zero paid API keys) using license-clean open-source neural TTS:

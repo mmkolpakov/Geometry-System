@@ -104,7 +104,11 @@ export function useTomokoSpeech({ locale, text, enabled, actId, isGreeting }: To
       utterance.onend = null;
       utterance.onerror = null;
     }
-    try { synthesisRef.current?.cancel(); } catch { /* incomplete browser implementation */ }
+    try {
+      synthesisRef.current?.cancel();
+    } catch {
+      /* incomplete browser implementation */
+    }
     setGlobalVoiceDucking(false);
     if (mountedRef.current) setActive(false);
   }, []);
@@ -112,7 +116,11 @@ export function useTomokoSpeech({ locale, text, enabled, actId, isGreeting }: To
   const refreshVoices = useCallback(() => {
     const synthesis = synthesisRef.current;
     let voices: SpeechSynthesisVoice[] = [];
-    try { voices = synthesis?.getVoices() ?? []; } catch { voices = []; }
+    try {
+      voices = synthesis?.getVoices() ?? [];
+    } catch {
+      voices = [];
+    }
     voicesRef.current = voices;
     if (mountedRef.current) {
       setHasVoices(voices.length > 0);
@@ -143,7 +151,13 @@ export function useTomokoSpeech({ locale, text, enabled, actId, isGreeting }: To
       if (voice) utterance.voice = voice;
       utterance.rate = 0.94;
       utterance.pitch = 1.02;
-      utterance.onstart = () => { if (current()) { started = true; setActive(true); setGlobalVoiceDucking(true); } };
+      utterance.onstart = () => {
+        if (current()) {
+          started = true;
+          setActive(true);
+          setGlobalVoiceDucking(true);
+        }
+      };
       utterance.onend = finish;
       utterance.onerror = finish;
       utteranceRef.current = utterance;
@@ -211,18 +225,29 @@ export function useTomokoSpeech({ locale, text, enabled, actId, isGreeting }: To
     setSupported(synthesis !== null || typeof window.Audio === "function");
     refreshVoices();
     const timer = window.setTimeout(refreshVoices, VOICE_LOAD_TIMEOUT_MS);
-    try { synthesis?.addEventListener("voiceschanged", refreshVoices); } catch { /* safe fallback */ }
+    try {
+      synthesis?.addEventListener("voiceschanged", refreshVoices);
+    } catch {
+      /* safe fallback */
+    }
     return () => {
       mountedRef.current = false;
       window.clearTimeout(timer);
-      try { synthesis?.removeEventListener("voiceschanged", refreshVoices); } catch { /* safe fallback */ }
+      try {
+        synthesis?.removeEventListener("voiceschanged", refreshVoices);
+      } catch {
+        /* safe fallback */
+      }
       stop();
       synthesisRef.current = null;
     };
   }, [refreshVoices, stop]);
 
   useEffect(() => {
-    if (!enabled) { stop(); return; }
+    if (!enabled) {
+      stop();
+      return;
+    }
     const key = `${locale}:${actId}:${isGreeting}:${text.trim()}`;
     if (lastSpokenKeyRef.current === key) return;
     speakNow(text);

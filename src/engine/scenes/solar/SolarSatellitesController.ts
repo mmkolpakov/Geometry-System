@@ -170,8 +170,16 @@ export class SolarSatellitesController {
   private parkerGroup: THREE.Group | null = null;
   private parkerOrbitLine: THREE.Line | null = null;
   private readonly earthTracks: {
-    id: string; mesh: THREE.Group; line: THREE.Line; el: Parameters<typeof evaluateKeplerPoint>[0];
-    radius: number; earthLog: boolean; shellOffsetVis: number; motion: number; initialPhase: number; custom: boolean;
+    id: string;
+    mesh: THREE.Group;
+    line: THREE.Line;
+    el: Parameters<typeof evaluateKeplerPoint>[0];
+    radius: number;
+    earthLog: boolean;
+    shellOffsetVis: number;
+    motion: number;
+    initialPhase: number;
+    custom: boolean;
   }[] = [];
   private orbitsVisible = true;
   private constellationsVisible = false;
