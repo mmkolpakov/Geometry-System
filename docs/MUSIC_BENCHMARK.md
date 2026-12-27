@@ -1,4 +1,4 @@
-# Concert benchmark · v36.87.0
+# Concert benchmark · v36.88.0
 
 Compare **how long an idea has to change**, not how closely a cue resembles a recording. Linked timings are album listings. Times marked ≈ are the brief’s listening windows, not verified runtimes for a particular edition or entire score. No reference recording is used in the build.
 
@@ -18,7 +18,7 @@ Compare **how long an idea has to change**, not how closely a cue resembles a re
 
 At 60 BPM in 4/4, a 60–75 s loop holds only 15–18¾ bars. Reserve six for the opening and five for decay and just 4–7¾ remain: not even one eight-bar harmonic cycle. Short cues work for punctuation, but not for this brief. **120–136 s (2:00–2:16)** gives 30–34 bars at that tempo. Five broad sections group six functions: intro → A → development (A′ → B/modulation) → climax → coda. Faster subdivisions carry the lyrical phrases; they are not extra 4/4 bars. Kino uses two choruses; Droplet compresses the form into four acts with a separate riser.
 
-The nominal target grids in the table above sum to `1,126.1 s`; the nine delivered `v36.86.0`–`v36.87.0` cues sum to **1,068.7 s** (`116.4–120.8 s` per cue). Stereo Opus at **52 kbps VBR** (`-b:a 52k -vbr on -application audio -frame_duration 60 -compression_level 10`) yields **7,417,099 bytes (`7.07 MiB` / `7.42 MB`)** across the nine Ogg files, leaving **14,582,901 bytes** for the rest of `dist/` under the `npm run validate:assets` ceiling (`22,000,000` bytes; `v36.87.0` total `dist = 20,804,575 B` / `20.80 MB`). Check transparency by level-matching the masters and encodes, especially piano attacks, high strings and fading reverb.
+The nominal target grids in the table above sum to `1,126.1 s`; the nine delivered `v36.88.0` studio cues sum to **1,065.7 s** (`116.7–119.7 s` per cue). Stereo Opus at **45–52 kbps nominal VBR target** (~53.0 kbps mean delivered; `-vbr on -application audio -compression_level 10`) yields **7,054,508 bytes (`6.73 MiB` / `7.05 MB`)** across the nine Ogg files, leaving **14,945,492 bytes** for the rest of `dist/` under the `npm run validate:assets` ceiling (`22,000,000` bytes; `v36.88.0` total `dist = 20,442,268 B` / `20.44 MB`). Check transparency by level-matching the masters and encodes, especially piano attacks, high strings and fading reverb.
 
 `npm run audit:concert` checks decoded dynamics (P11), transport (P12) and **P13**: ≥115 s and ≥0.08 mean L1 distance over all six quarter pairs. Each quarter uses 64 Hann-windowed spectra at 16 kHz, pooled into 16 half-octaves from 31.25 Hz to 8 kHz. Normalize energy, apply `log(1 + 1000 × share)`, then normalize to unit sum. Gain alone cannot develop a repeated phrase. Timbre changes can pass without a new melody, so audition the returns above as well as the loop seam.
 
@@ -127,3 +127,22 @@ Following a 358-case industry research funnel (2024–Dec 2026) and unanimous 3-
 - **Falsifiability Proof on Existing `v36.86.0` Tracks (`2/2` non-beeper PASS, `7/7` `cover-nofsq` beepers FAIL):**
   - **PASS (`A6 + O1 + O2`):** `bunker-requiem.ogg` (`Beep 11.8%`, `Shp90 1.28`, `PC 5.29`, `CE 7.47`, `O2 veto 0.000`), `kino-pulse.ogg` (`Beep 7.9%`, `PC 5.44`, `CE 7.61`, `O2 veto 0.000`).
   - **FAIL (`7/7` `cover-nofsq` beepers caught by BOTH `A6` & `O1`, 4/7 also by `O2`):** `arrival-eternity` (`Beep 49.2%`, `PC 4.14`, `O2 0.292`), `droplet-menace` (`Beep 24.1%`, `PC 4.46`, `O2 0.145`), `glass-minimal` (`Shp90 1.51`, `PC 3.92`), `interstellar` (`Beep 26.7%`, `PC 4.16`), `red-coast-elegy` (`Beep 50.9%`, `PC 4.49`, `O2 0.081`), `solaris-80s` (`Beep 48.3%`, `PC 4.33`, `O2 0.223`), `vangelis-cosmos` (`Beep 32.5%`, `PC 4.45`).
+
+## v36.88.0 — 7/9 Empirical Studio Remaster (9/9 Verified Studio Catalog, `ACE-Music-V1-Flash Q8_0`) & 100% `A6 + O1 + O2` Anti-Beeper Closure
+
+Replaced all 7 `v36.86.0` `cover-nofsq` beeper cues (`interstellar`, `arrival-eternity`, `solaris-80s`, `vangelis-cosmos`, `red-coast-elegy`, `glass-minimal`, `droplet-menace`, keeping Gold Anchor `bunker-requiem.ogg` and passing `kino-pulse.ogg` untouched) following an empirical 3-way 120 s CPU bake-off (`ACE-Step 1.5 Turbo text2music` rejected on `A6+O1` & vocal bleed; `ACE-Step 1.5 XL SFT 4B` rejected on `A6+O1+O2` & 15 s tinnitus sine whistle; **`ACE-Music-V1-Flash Q8_0`** sole `3/3` `A6+O1+O2` winner). Every remastered cue was auditioned start-to-finish directly via audio inspection (catching and replacing an upbeat trance/choir drift in `vangelis-cosmos s703` and thin solo flute-pipe narrowband harmonics in `solaris-80s s602/s702`), mastered with 4-act dynamic shaping + `-14.6 LUFS` target + pre-Opus `alimiter=limit=0.58–0.60` (`-4.73..-4.44 dBFS` linear ceiling, yielding post-Opus decoded peaks `-3.10..-2.30 dBFS` on the 7 remastered cues; full 9-track catalog span `-3.50..-1.50 dBFS`), and reduced total audio payload by **−354.1 KiB (`−362,591 B`)** (`7,417,099 B → 7,054,508 B`, `dist = 20.44 MB <= 22.00 MB`):
+
+| Track (`v36.88.0`) | Size | Dur | LUFS / LRA / Peak | `P11–P14` | `A6` (Beep% / Shp90) | `O1` (PC / CE / PQ) | `O2` Veto | `A5` Arc |
+| --- | ---: | ---: | --- | :---: | --- | --- | ---: | ---: |
+| `interstellar.ogg` (`c3`) | 848.9 KiB | 118.6 s | `-15.0 / 11.4 / -2.3` | **PASS** | **OK** (`4.2%` / `1.40`) | **OK** (`5.04 / 7.44 / 7.97`) | **OK** `0.000` | **OK** `7.27 dB` |
+| `arrival-eternity.ogg` | 741.4 KiB | 117.7 s | `-15.0 / 9.9 / -2.6` | **PASS** | **OK** (`2.6%` / `1.32`) | **OK** (`5.05 / 7.20 / 7.82`) | **OK** `0.000` | **OK** `5.17 dB` |
+| `solaris-80s.ogg` (`s802`) | 820.4 KiB | 118.7 s | `-14.9 / 13.0 / -2.6` | **PASS** | **OK** (`8.5%` / `1.36`) | **OK** (`5.05 / 7.40 / 7.88`) | **OK** `0.001` | **OK** `8.47 dB` |
+| `vangelis-cosmos.ogg` (`s803`) | 733.3 KiB | 119.6 s | `-15.3 / 13.3 / -2.4` | **PASS** | **OK** (`0.8%` / `1.62`) | **OK** (`5.38 / 7.72 / 8.09`) | **OK** `0.000` | **OK** `9.34 dB` |
+| `red-coast-elegy.ogg` (`s604`) | 764.1 KiB | 119.3 s | `-14.9 / 8.0 / -3.1` | **PASS** | **OK** (`3.4%` / `1.42`) | **OK** (`5.34 / 7.48 / 7.77`) | **OK** `0.000` | **OK** `6.46 dB` |
+| `glass-minimal.ogg` (`s605`) | 743.2 KiB | 118.1 s | `-15.1 / 9.9 / -2.7` | **PASS** | **OK** (`0.0%` / `1.44`) | **OK** (`5.32 / 7.62 / 8.09`) | **OK** `0.000` | **OK** `6.68 dB` |
+| `droplet-menace.ogg` (`s706`) | 670.7 KiB | 117.3 s | `-15.4 / 12.4 / -3.0` | **PASS** | **OK** (`0.9%` / `1.49`) | **OK** (`5.61 / 7.39 / 8.09`) | **OK** `0.034` | **OK** `10.86 dB` |
+| `bunker-requiem.ogg` (anchor) | 755.9 KiB | 119.7 s | `-14.1 / 12.2 / -3.5` | **PASS** | **OK** (`11.8%` / `1.28`) | **OK** (`5.29 / 7.47 / 7.80`) | **OK** `0.000` | **OK** `6.62 dB` |
+| `kino-pulse.ogg` (anchor) | 811.2 KiB | 116.7 s | `-14.6 / 8.6 / -1.5` | **PASS** | **OK** (`7.9%` / `1.49`) | **OK** (`5.44 / 7.61 / 8.18`) | **OK** `0.000` | **OK** `7.27 dB` |
+| **9-Track Summary** | **6.73 MiB** | **1,065.7 s** | **9/9 PASS** | **9/9** | **9/9 (`4.5%` mean)** | **9/9 (`5.28 / 7.48 / 7.97`)** | **9/9 (`7/9 = 0.000`)** | **9/9 (`7.57 dB`)** |
+
+- **Honest Diagnostic Status (no contract thresholds relaxed):** `A6 = 9/9`, `O1 = 9/9`, `O2 = 9/9`, `A5 = 9/9`, `P11–P14 = 9/9`, `A4 = 6/9` (`arrival-eternity` HPR `+1.61 < +3.5 dB`, `droplet-menace` HPR `+1.21 < +2.0 dB`, `glass-minimal` sub `3.90% < 6.0%`), `A1 = 5/9`, `A2 = 5/9`, `A3 = 4/9` (remaining standalone diagnostic `A1–A4` structural nuances remain tracked transparently without weakening contract thresholds).

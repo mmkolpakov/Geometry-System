@@ -1,4 +1,4 @@
-Ephemeris Observatory — Audio & Neural Voice Provenance (v36.84.0)
+Ephemeris Observatory — Audio & Neural Voice Provenance (v36.88.0)
 
 1. Tomoko Narrator Voice Clips (public/audio/voice/{ru,en,zh-CN}/*.ogg — 30 files):
    Synthesized 100% offline (zero paid API keys) using license-clean open-source neural TTS:
@@ -14,18 +14,22 @@ Ephemeris Observatory — Audio & Neural Voice Provenance (v36.84.0)
      perceptual audio quality verified with Meta audiobox-aesthetics (Apache-2.0 License).
    Rebuild reproducibly offline: `npm run build:voices` (`python3 scripts/build-tomoko-voices.py --force`).
 
-2. Concert Soundtrack Tracks (public/audio/tracks/*.ogg — 9/9 Studio ACE-Music):
+2. Concert Soundtrack Tracks (public/audio/tracks/*.ogg — 9/9 Studio ACE-Music V1 Flash Q8_0):
    All nine full-length ~2-minute soundtrack cues (`interstellar.ogg`, `kino-pulse.ogg`,
    `solaris-80s.ogg`, `vangelis-cosmos.ogg`, `glass-minimal.ogg`, `red-coast-elegy.ogg`,
    `droplet-menace.ogg`, `bunker-requiem.ogg`, `arrival-eternity.ogg`) are generated
-   100% locally offline (zero paid API keys) using ACE Music V1 Flash
-   (https://acemusic.ai — ACE Music, https://github.com/ACE-Music/ACE-Music-V1-Flash,
-   GGUF runtime via audio.cpp, strictly instrumental `language="zxx"`, steps 8–15),
-   with 3.5 s equal-power circular loop crossfades, transparent studio concert-arc dynamic
-   shaping, true-peak limiting (`<= -1.0 dBFS`), and two-pass linear EBU R128 loudness
-   normalization (`-14.1` to `-14.9 LUFS`, 48–52 kbps VBR stereo Opus, 48 kHz).
+   100% locally offline (zero paid API keys; zero `cover-nofsq` / sine-wave guides) using
+   ACE Music V1 Flash (https://acemusic.ai — ACE Music,
+   https://github.com/ACE-Music/ACE-Music-V1-Flash, local `q8_0` GGUF via audio.cpp,
+   strictly instrumental `language="zxx"`, `ab3`, `steps=10`), mastered with transparent
+   4-act studio concert-arc dynamic shaping, true-peak limiting (`<= -1.5 dBFS`), and
+   two-pass linear EBU R128 loudness normalization (`-15.4` to `-14.1 LUFS`, 45–52 kbps
+   nominal VBR stereo Opus target, ~53.0 kbps mean delivered, 48 kHz; `7,054,508 B` /
+   `6.73 MiB`, `1,065.7 s`).
    Verified deterministically by `npm run audit:concert` (`P11–P14 = 9/9 PASS`) and
-   objectively scored with Meta `audiobox-aesthetics 0.0.4` (Apache-2.0, full-track inference).
+   multi-oracle `music-gate-1` (`A6` physical anti-beeper `9/9 PASS`, Meta
+   `audiobox-aesthetics 0.0.4` Apache-2.0 `O1 = 9/9 PASS` [mean PC `5.28`, CE `7.48`,
+   PQ `7.97`], and local `CED-Small` AudioSet 527-class `O2 = 9/9 PASS`, veto `0.000–0.034`).
 
    Co-authors & prompt/direction/mastering: Колпаков М.М. and Колпаков Ф.М. (CC BY-SA 4.0).
    Attribution provided pursuant to Section 3 of the ACE Music v1 Flash Community License Agreement:
