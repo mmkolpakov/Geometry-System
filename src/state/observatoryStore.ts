@@ -149,6 +149,7 @@ export const useObservatoryStore = create<ObservatoryState>((set, get) => ({
   directorPresetId: null,
   directorPresetCounter: 0,
   eraCardCounter: 0,
+  sceneLoading: false,
   cameraResetCounter: 0,
   cameraZoomDelta: 0,
   cameraZoomCounter: 0,

@@ -40,9 +40,9 @@ export const CANON_MANIFEST: Record<ActId, ActCanonEntry> = {
       "zh-CN": "1971年 — 第一部",
     },
     titleCardSub: {
-      ru: "Солнечная система (JPL DE440) — радиоимпульс с базы «Красный берег»",
-      en: "Solar System (JPL DE440) — radio pulse from Red Coast Base",
-      "zh-CN": "太阳系（JPL DE440）— 红岸基地无线电脉冲",
+      ru: "Солнечная система (VSOP87 · сверено с DE440) — радиоимпульс с базы «Красный берег»",
+      en: "Solar System (VSOP87 · verified vs DE440) — radio pulse from Red Coast Base",
+      "zh-CN": "太阳系（VSOP87 · 核对 DE440）— 红岸基地无线电脉冲",
     },
     chronometer: {
       ru: "Эпоха 2026-12-14 (JD 2461388.5)",
@@ -85,9 +85,9 @@ export const CANON_MANIFEST: Record<ActId, ActCanonEntry> = {
       "zh-CN": "r = ct / 2 = 40.2 万亿公里，往返 8.493 年",
     },
     entryMetaTop: {
-      ru: "JPL DE440",
-      en: "JPL DE440",
-      "zh-CN": "JPL DE440",
+      ru: "VSOP87 · сверено с DE440",
+      en: "VSOP87 · verified vs DE440",
+      "zh-CN": "VSOP87 · 核对 DE440",
     },
     entryMetaBottom: {
       ru: "эпоха 2026-12-14 (JD 2461388.5)",
@@ -500,9 +500,9 @@ export const CANON_MANIFEST: Record<ActId, ActCanonEntry> = {
       "zh-CN": "启动曲率泡",
     },
     postFormula: {
-      ru: "Σα = π + K · Area · vₛ < c (Fuchs et al., 2024)",
-      en: "Σα = π + K · Area · vₛ < c (Fuchs et al., 2024)",
-      "zh-CN": "Σα = π + K · Area · vₛ < c（Fuchs 等，2024）",
+      ru: "Σα = π + K · Area; vₛ < c (Fuchs et al., 2024)",
+      en: "Σα = π + K · Area; vₛ < c (Fuchs et al., 2024)",
+      "zh-CN": "Σα = π + K · Area；vₛ < c（Fuchs 等，2024）",
     },
     postSub: {
       ru: "След кривизны снижает локальную скорость света (допущение романа)",

@@ -1,10 +1,13 @@
 import * as THREE from "three";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { OBSERVATORY_ACTS } from "./acts";
+import { ACT_MANIFEST } from "./acts.manifest";
 import { CANON_MANIFEST } from "./canonManifest";
+import { CANON_VS_REALITY } from "./canonVsReality";
 import { BUILTIN_CLASSROOM_MISSIONS, evaluateMissionStep } from "./classroomMissions";
 import { runTomokoHintAction, TOMOKO_ACT_GUIDES } from "./tomokoGuide";
 import { UI_STRINGS } from "./uiStrings";
+import { calendarYearToSliderPos, sliderPosToCalendarYear } from "../ui/acts/SolarTimelinePanel";
 import { parseObservatoryQuery, type ActId } from "../state/observatoryStore";
 import redCoastControlsSource from "../ui/acts/RedCoastControls.tsx?raw";
 import solarTimelinePanelSource from "../ui/acts/SolarTimelinePanel.tsx?raw";
@@ -311,5 +314,30 @@ describe("hero copy contracts", () => {
     expect(UI_STRINGS.ru.solarEras["crisis-deterrence"].short).toBe("Эра кризиса");
     expect(UI_STRINGS.ru.solarEras["bunker-era"].short).toBe("Эра бункеров");
     expect(JSON.stringify(CANON_MANIFEST)).not.toMatch(/Эра (Кризиса|Сдерживания|Бункеров|Трансляции|Галактики)/);
+
+    // Wave 1 epistemic provenance & canon truth contract
+    for (const locale of locales) {
+      expect(CANON_MANIFEST["red-coast"].entryMetaTop[locale]).toContain("VSOP87");
+      expect(CANON_MANIFEST["red-coast"].entryMetaTop[locale]).not.toBe("JPL DE440");
+      expect(UI_STRINGS[locale].audioThemes["bunker-requiem"]).not.toContain("7/8");
+      expect(UI_STRINGS[locale].audioThemes["droplet-menace"]).not.toMatch(/Морзе|Morse|莫尔斯/i);
+    }
+    expect(ACT_MANIFEST.find((a) => a.id === "droplet-qcd")?.book).toBe(2);
+    expect(ACT_MANIFEST.find((a) => a.id === "red-coast")?.defaultTrack).toBe("red-coast-elegy");
+    const photoidCard = CANON_VS_REALITY.find((c) => c.act === "photoid-time")!;
+    for (const locale of locales) {
+      expect(photoidCard.canon[locale]).toContain("10¹⁸");
+      expect(photoidCard.canon[locale]).not.toMatch(/Малое тело|tiny projectile|微小质量/i);
+    }
+
+    // Piecewise Year slider keeps 5 milestone ticks at exact 0/250/500/750/1000 positions
+    expect(calendarYearToSliderPos(1957)).toBe(0);
+    expect(calendarYearToSliderPos(1988)).toBe(250);
+    expect(calendarYearToSliderPos(2026)).toBe(500);
+    expect(calendarYearToSliderPos(2208)).toBe(750);
+    expect(calendarYearToSliderPos(2420)).toBe(1000);
+    for (const yr of [1957, 1971, 1988, 2000, 2026, 2100, 2208, 2333, 2400, 2420]) {
+      expect(sliderPosToCalendarYear(calendarYearToSliderPos(yr))).toBe(yr);
+    }
   });
 });

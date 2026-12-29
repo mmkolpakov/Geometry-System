@@ -113,6 +113,10 @@ export class ObservatoryCameraRig {
       this.userInteracting = true;
       this.transitioningCamera = false;
       this.applyActiveConstraints();
+      const st = useObservatoryStore.getState();
+      if (st.act === "red-coast" && st.solarFramePreset !== null) {
+        st.patch({ solarFramePreset: null });
+      }
     });
     this.controls.addEventListener("end", () => {
       this.userInteracting = false;
@@ -365,6 +369,10 @@ export class ObservatoryCameraRig {
 
   /** Zooms in (delta > 0) or out (delta < 0) via optical FOV or camera distance. */
   zoomBy(delta: number): void {
+    const st = useObservatoryStore.getState();
+    if (st.act === "red-coast" && st.solarFramePreset !== null) {
+      st.patch({ solarFramePreset: null });
+    }
     if (this.zoomMode === "fov") {
       const step = delta > 0 ? -9 : 9;
       this.setOpticalFov(this.targetFov + step, true);
@@ -576,9 +584,14 @@ export class ObservatoryCameraRig {
         Number.isFinite(this.tmpVec2.y) &&
         Number.isFinite(this.tmpVec2.z)
       ) {
-        if (this.hasLastTrackedPos) {
+        const currentCamDist = this.camera.position.distanceTo(this.controls.target);
+        // Release planet co-moving orbit tracking once the user zooms out into system overview
+        if (state.act === "red-coast" && !state.solarPhysicalScale && currentCamDist > 7.5) {
+          this.flyToTrackedId = null;
+          this.hasLastTrackedPos = false;
+        } else if (this.hasLastTrackedPos) {
           this.tmpDelta.copy(this.tmpVec2).sub(this.lastTrackedPos);
-          const camDist = this.camera.position.distanceTo(this.controls.target);
+          const camDist = currentCamDist;
           const deltaLen = this.tmpDelta.length();
           if (Number.isFinite(deltaLen) && deltaLen <= Math.max(8, camDist * 6)) {
             this.camera.position.add(this.tmpDelta);
@@ -594,8 +607,10 @@ export class ObservatoryCameraRig {
             this.clearDampingInertia();
           }
         }
-        this.lastTrackedPos.copy(this.tmpVec2);
-        this.hasLastTrackedPos = true;
+        if (this.flyToTrackedId) {
+          this.lastTrackedPos.copy(this.tmpVec2);
+          this.hasLastTrackedPos = true;
+        }
       }
       this.controls.update();
     }

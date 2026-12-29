@@ -80,7 +80,7 @@ export function HudTopBar({ onEnterXR, onExitXR, onToggleGyro }: StereoXRPopover
       {/* Right: Quiet 2026->2030 hairline navigation with single mobile baseline */}
       <nav
         aria-label="Observatory navigation"
-        className="pointer-events-auto flex min-w-0 shrink-0 items-center justify-end gap-0.5 sm:w-auto sm:gap-1.5 lg:gap-3"
+        className="pointer-events-auto flex min-w-0 shrink-0 items-center justify-end gap-1.5 sm:w-auto sm:gap-1.5 lg:gap-3"
       >
         {/* C1: Tomoko museum 4:5 portrait trigger (uniform 44px mobile touch target) */}
         <button
@@ -120,7 +120,7 @@ export function HudTopBar({ onEnterXR, onExitXR, onToggleGyro }: StereoXRPopover
           aria-label={ui.sagaMap}
           aria-expanded={activeModal === "saga-map"}
           aria-haspopup="dialog"
-          className={`obs-touch-target inline-flex min-h-[44px] min-w-[44px] justify-center rounded-full border sm:min-h-0 sm:min-w-0 sm:rounded-none sm:border-0 sm:border-b-[1.5px] shrink-0 items-center gap-1 px-0.5 py-1 text-[0.75rem] transition sm:px-1 sm:text-[0.875rem] ${
+          className={`obs-touch-target inline-flex min-h-[44px] min-w-[44px] justify-center rounded-full border sm:min-h-0 sm:min-w-0 sm:rounded-none sm:border-0 sm:border-b-[1.5px] shrink-0 items-center gap-1 px-2 py-1 text-[0.75rem] transition sm:px-1 sm:text-[0.875rem] ${
             activeModal === "saga-map"
               ? "border-amber text-ink-primary"
               : "border-white/14 bg-white/4 text-ink-secondary hover:text-ink-primary sm:border-transparent sm:bg-transparent"

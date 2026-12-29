@@ -11,10 +11,10 @@ export interface ActManifestEntry {
 }
 
 export const ACT_MANIFEST = [
-  { id: "red-coast", index: "01", code: "S01", book: 1, defaultTrack: "kino-pulse", medallionSrc: "images/chapters/red-coast.webp" },
+  { id: "red-coast", index: "01", code: "S01", book: 1, defaultTrack: "red-coast-elegy", medallionSrc: "images/chapters/red-coast.webp" },
   { id: "three-suns", index: "02", code: "S02", book: 1, defaultTrack: "glass-minimal", medallionSrc: "images/chapters/three-suns.webp" },
-  { id: "surface-sky", index: "03", code: "S03", book: 1, defaultTrack: "red-coast-elegy", medallionSrc: "images/chapters/surface-sky.webp" },
-  { id: "droplet-qcd", index: "04", code: "S04", book: 1, defaultTrack: "droplet-menace", medallionSrc: "images/chapters/droplet-qcd.webp" },
+  { id: "surface-sky", index: "03", code: "S03", book: 1, defaultTrack: "solaris-80s", medallionSrc: "images/chapters/surface-sky.webp" },
+  { id: "droplet-qcd", index: "04", code: "S04", book: 2, defaultTrack: "droplet-menace", medallionSrc: "images/chapters/droplet-qcd.webp" },
   { id: "dark-forest", index: "05", code: "S05", book: 2, defaultTrack: "bunker-requiem", medallionSrc: "images/chapters/dark-forest.webp" },
   { id: "photoid-time", index: "06", code: "S06", book: 3, defaultTrack: "interstellar", medallionSrc: "images/chapters/photoid-time.webp" },
   { id: "geometry-cosmos", index: "07", code: "S07", book: 3, defaultTrack: "vangelis-cosmos", medallionSrc: "images/chapters/geometry-cosmos.webp" },

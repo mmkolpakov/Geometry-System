@@ -284,9 +284,9 @@ const MILESTONE_SPECS: readonly MilestoneSpec[] = [
     id: "2026",
     year: 2026,
     iso: "2026-12-14T12:00:00Z",
-    ru: "Наше время (DE440)",
-    en: "Present DE440",
-    zh: "当前 DE440",
+    ru: "Наше время (VSOP87)",
+    en: "Present (VSOP87)",
+    zh: "当前 (VSOP87)",
     focusBody: "earth",
   },
   {

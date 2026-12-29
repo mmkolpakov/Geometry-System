@@ -145,9 +145,9 @@ export const CANON_VS_REALITY: readonly CanonRealityEntry[] = [
       "zh-CN": "06 · 相对论光粒与引力时间膨胀",
     },
     canon: {
-      ru: "Малое тело, разогнанное почти до скорости света, разрушает звезду; рядом с чёрной дырой часы почти останавливаются.",
-      en: "A tiny projectile near light speed unbinds a star; near a black hole horizon, clocks nearly freeze.",
-      "zh-CN": "接近光速的微小质量可击碎恒星；黑洞视界附近的时间流逝近乎停滞。",
+      ru: "Астероидной массы снаряд (~10¹⁸ кг), разогнанный почти до скорости света, разрушает звезду; рядом с чёрной дырой часы почти останавливаются.",
+      en: "An asteroid-scale projectile (~10¹⁸ kg) near light speed unbinds a star; near a black hole horizon, clocks nearly freeze.",
+      "zh-CN": "接近光速的小行星级质量光粒（~10¹⁸ kg）可击碎恒星；黑洞视界附近的时间流逝近乎停滞。",
     },
     reality2026: {
       ru: "Энергия (γ − 1)mc² и гравитационное замедление времени √(1 − rₛ/r) строго точны в СТО и ОТО; релятивистское доплеровское усиление Iₒ = g³ Iₑ и тень чёрной дыры подтверждены наблюдениями EHT (M87*, Sgr A*).",

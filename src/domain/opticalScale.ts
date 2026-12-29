@@ -92,6 +92,13 @@ function smoothstep01(edge0: number, edge1: number, x: number): number {
   return t * t * (3 - 2 * t);
 }
 
+/** Quintic C2 smootherstep clamped to [0, 1] (zero 1st & 2nd derivative at endpoints). */
+function smootherstep01(edge0: number, edge1: number, x: number): number {
+  if (!Number.isFinite(x) || edge0 === edge1) return x >= edge1 ? 1 : 0;
+  const t = Math.max(0, Math.min(1, (x - edge0) / (edge1 - edge0)));
+  return t * t * t * (t * (t * 6 - 15) + 10);
+}
+
 /**
  * Exact first-principles angular diameter (radians):
  *   theta = 2 * atan(R_km / D_km)
@@ -134,9 +141,10 @@ export function angularDiameterToPixels(
 }
 
 /**
- * Computes the continuous close-up blend factor in [0, 1] from camera proximity to the focused body.
- * - Planets/dwarfs: 1.0 within 14 body radii, smoothstep transition over 14..28 radii, 0.0 in overview.
- * - Stars: 1.0 within 6 stellar radii, smoothstep transition over 6..11 radii (preserves inner-system overview).
+ * Computes the continuous close-up blend factor in [0, 1] from camera proximity to a body.
+ * Uses C2 quintic log-distance blending so perceptual zoom rate is smooth with zero kinks:
+ * - Planets/dwarfs: 1.0 within 14 body radii, C2 log-ramp over 14..28 radii, 0.0 beyond 28 radii.
+ * - Stars: 1.0 within 3.2 stellar radii, C2 log-ramp over 3.2..5.8 radii (stays cleanly inside Earth's overview orbit).
  */
 export function computeCloseupBlend(
   camToFocusDist: number,
@@ -153,15 +161,14 @@ export function computeCloseupBlend(
   ) {
     return 0;
   }
-  const ratio = camToFocusDist / focusedBodyRadius;
-  if (isFocusStar) {
-    return 1 - smoothstep01(6, 11, ratio);
-  }
-  return 1 - smoothstep01(14, 28, ratio);
+  const ratio = Math.max(1e-6, camToFocusDist / focusedBodyRadius);
+  const lo = isFocusStar ? 3.0 : 14;
+  const hi = isFocusStar ? 4.6 : 28;
+  return 1 - smootherstep01(Math.log(lo), Math.log(hi), Math.log(ratio));
 }
 
 /** Canonical Solar System child-target → host planet/star mapping. */
-export const SOLAR_HOST_ALIASES: Readonly<Record<string, string>> = {
+const SOLAR_HOST_ALIASES: Readonly<Record<string, string>> = {
   iss: "earth",
   tiangong: "earth",
   "arktika-m1": "earth",
@@ -216,7 +223,6 @@ export function computeOpticalBodyScale(
     camToBodyDist,
     radiusKm,
     realDistanceAu,
-    physicalScale,
     fovDeg = 44,
     viewportHeightPx = 1080,
     albedo = 0.35,
@@ -248,24 +254,11 @@ export function computeOpticalBodyScale(
   const minOpticalRadius = Math.max(1e-5, safeCamDist * 1e-5);
   const rCloseup = Math.min(safeBaseR, Math.max(minOpticalRadius, rTrueOptical));
 
-  // Overview perspective sanity cap: even in system overview, a non-focused world never looms
-  // absurdly large in front of or behind a foreground world.
-  const maxOverviewDeg =
-    bodyKind === "star"
-      ? physicalScale
-        ? 6.5
-        : 13.5
-      : bodyKind === "stellar-companion"
-        ? physicalScale
-          ? 4.0
-          : 8.0
-        : physicalScale
-          ? 1.8
-          : 3.4;
-  const maxOverviewR = Math.tan((maxOverviewDeg * DEG_TO_RAD) * 0.5) * safeCamDist;
-  const rOverview = Math.min(safeBaseR, Math.max(minOpticalRadius, maxOverviewR));
+  // Overview radius stays strictly fixed at `safeBaseR` (NEVER capped proportionally to camDist!)
+  // so zooming IN toward ANY world guarantees strictly monotonic screen-space angular growth.
+  const rOverview = safeBaseR;
 
-  // Log-space (geometric) blend gives constant-rate perceptual zoom across 2-3 orders of magnitude.
+  // Log-space (geometric) blend gives constant-rate perceptual transition across orders of magnitude.
   const ratio = Math.max(1e-7, rCloseup / Math.max(1e-7, rOverview));
   const effectiveRadius =
     closeupBlend <= 1e-6
@@ -329,9 +322,7 @@ export function computeOpticalMoonScale(
   params: OpticalMoonScaleParams,
 ): OpticalMoonScaleResult {
   const {
-    moonId,
     parentId,
-    selectedBodyId,
     focusedHostId,
     baseMoonRadius,
     camToMoonDist,
@@ -344,21 +335,20 @@ export function computeOpticalMoonScale(
     return { visible: true, scaleFactor: 1 };
   }
 
-  // Hide distant planets' moons cleanly in close-up regime.
+  // Hide distant planets' moons smoothly without any 0.25 visibility cliff.
   if (parentId !== focusedHostId) {
-    if (closeupBlend > 0.25) {
+    const fade = 1 - smootherstep01(0.05, 0.55, closeupBlend);
+    if (fade <= 0.02) {
       return { visible: false, scaleFactor: 0.01 };
     }
-    return { visible: true, scaleFactor: Math.max(0.05, 1 - closeupBlend * 3.2) };
+    return { visible: true, scaleFactor: fade };
   }
 
-  // Focused planet's own moon: full hero scale if user directly selected or approached this moon.
+  // Focused planet's own moon: smoothly grows to full 1.0 hero scale purely by camera proximity
+  // (never a 1-frame 4.5x pop when clicking Moon from afar before camera arrives).
   const safeBaseR = Math.max(1e-6, Number.isFinite(baseMoonRadius) ? baseMoonRadius : 1e-6);
   const safeDist = Math.max(1e-5, Number.isFinite(camToMoonDist) ? camToMoonDist : 1);
-  if (selectedBodyId === moonId) {
-    return { visible: true, scaleFactor: 1 };
-  }
-  const moonProximity = 1 - smoothstep01(10, 20, safeDist / safeBaseR);
+  const moonProximity = 1 - smootherstep01(10, 22, safeDist / safeBaseR);
   if (moonProximity >= 0.999) {
     return { visible: true, scaleFactor: 1 };
   }

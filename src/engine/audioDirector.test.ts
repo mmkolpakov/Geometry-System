@@ -17,7 +17,7 @@ describe("Audio director", () => {
     }
     engine.setTheme("auto");
     engine.update("red-coast");
-    expect(engine.getDiagnostics()).toMatchObject({ activeTrack: "red-coast", bpm: 124 });
+    expect(engine.getDiagnostics()).toMatchObject({ activeTrack: "red-coast", bpm: 66 });
     engine.update("photoid-time");
     expect(engine.getDiagnostics()).toMatchObject({ activeTrack: "photoid-time", bpm: 92 });
     engine.update("photoid-time", 0, 1, { act: "photoid-time", era: "black-domain" });

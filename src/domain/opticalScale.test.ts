@@ -193,22 +193,27 @@ describe("opticalScale first-principles planetary optics", () => {
     expect(computeCloseupBlend(11.9, 0.86, true, false)).toBe(0);
     expect(computeCloseupBlend(2.5, 0.86, true, false)).toBe(1);
 
-    // Overview perspective sanity cap: even in overview, non-focused Jupiter right behind camera cannot exceed 3.4 deg
-    const overviewJup = computeOpticalBodyScale({
-      bodyId: "jupiter",
-      bodyKind: "planet",
-      focusedHostId: null,
-      closeupBlend: 0,
-      baseRadius: 0.245,
-      camToBodyDist: 2.2,
-      radiusKm: 69_911,
-      realDistanceAu: 4.203,
-      physicalScale: false,
-    });
-    expect(overviewJup.renderedAngularDiameterRad * RAD_TO_DEG).toBeLessThanOrEqual(3.41);
+    // Overview guarantees strictly monotonic zoom-in angular growth (NEVER shrinks planet on approach!)
+    let prevAng = 0;
+    for (const d of [25, 20, 16, 12, 8, 5, 2.2]) {
+      const step = computeOpticalBodyScale({
+        bodyId: "jupiter",
+        bodyKind: "planet",
+        focusedHostId: null,
+        closeupBlend: 0,
+        baseRadius: 0.245,
+        camToBodyDist: d,
+        radiusKm: 69_911,
+        realDistanceAu: 4.203,
+        physicalScale: false,
+      });
+      expect(step.scaleFactor).toBe(1);
+      expect(step.renderedAngularDiameterRad).toBeGreaterThan(prevAng);
+      prevAng = step.renderedAngularDiameterRad;
+    }
   });
 
-  it("hides other planets' moons in close-up, prevents Earth Moon photobombing, and restores full scale when Moon is selected", () => {
+  it("hides other planets' moons smoothly in close-up, prevents Earth Moon photobombing, and grows Moon smoothly on proximity (no click snap)", () => {
     // Europa invisible during Earth close-up
     const europaFromEarth = computeOpticalMoonScale({
       moonId: "europa",
@@ -240,20 +245,33 @@ describe("opticalScale first-principles planetary optics", () => {
     expect(renderedMoonDeg).toBeLessThanOrEqual(1.15);
     expect(renderedMoonDeg).toBeGreaterThan(0.85);
 
-    // Selecting Moon directly restores full hero scale 1.0
-    const moonSelected = computeOpticalMoonScale({
+    // Clicking Moon from afar (ratio ~18.4) does NOT cause a 1-frame 4.5x snap; approaching Moon (<10R) smoothly brings it to 1.0
+    const moonSelectedFar = computeOpticalMoonScale({
       moonId: "moon",
       parentId: "earth",
       selectedBodyId: "moon",
       focusedHostId: "earth",
       closeupBlend: 1,
       baseMoonRadius: 0.0185,
-      camToMoonDist: 0.34,
+      camToMoonDist: 0.52,
       moonRadiusKm: 1737.4,
       moonOrbitKm: 384_400,
     });
-    expect(moonSelected.visible).toBe(true);
-    expect(moonSelected.scaleFactor).toBe(1);
+    expect(moonSelectedFar.scaleFactor).toBeCloseTo(moonFromEarth.scaleFactor, 6);
+
+    const moonClose = computeOpticalMoonScale({
+      moonId: "moon",
+      parentId: "earth",
+      selectedBodyId: "moon",
+      focusedHostId: "earth",
+      closeupBlend: 1,
+      baseMoonRadius: 0.0185,
+      camToMoonDist: 0.14,
+      moonRadiusKm: 1737.4,
+      moonOrbitKm: 384_400,
+    });
+    expect(moonClose.visible).toBe(true);
+    expect(moonClose.scaleFactor).toBe(1);
   });
 
   it("resolves moons, LEO stations, and era structures to their optical host planet", () => {

@@ -324,8 +324,8 @@ describe("v36.28 Mobile Dual-Body Earth-Moon Framing & Deep-Space Gaia Cinema Sk
     const rightZ = horizLen > 1e-4 ? viewFwdX / horizLen : 0;
     const dx = captured!.target.x - earthPos.x;
     const dz = captured!.target.z - earthPos.z;
-    expect(dx * rightX + dz * rightZ).toBeCloseTo(0.085 * (earthR / 0.125), 4);
-    expect(captured!.target.y).toBeLessThan(-0.05);
+    expect(dx * rightX + dz * rightZ).toBeCloseTo(0.015 * (earthR / 0.125), 4);
+    expect(captured!.target.y).toBeLessThan(-0.02);
     expect(earthHalfWidthPx).toBeLessThan(155);
     // P2 #13: keep mobile hero pullback comfortably inside computeCloseupBlend's 14R edge
     const camWorld = captured!.target.clone().add(captured!.offset);

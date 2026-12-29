@@ -327,7 +327,7 @@ export function RedCoastControls({
                   aria-pressed={selected}
                   onClick={() => {
                     setActiveStripId(item.id);
-                    patch({ selectedSolarBody: item.target });
+                    patch({ selectedSolarBody: item.target, solarFramePreset: null });
                     requestFlyToSelected();
                   }}
                   className={`flex min-h-[40px] flex-initial items-center whitespace-nowrap rounded-lg border px-2.5 py-1.5 text-center text-xs leading-snug font-medium text-ink-primary transition [@media(pointer:fine)]:md:min-h-[32px] ${
@@ -465,7 +465,10 @@ export function RedCoastControls({
             </select>
             <button
               type="button"
-              onClick={() => requestFlyToSelected()}
+              onClick={() => {
+                patch({ solarFramePreset: null });
+                requestFlyToSelected();
+              }}
               className="min-h-[40px] shrink-0 rounded-lg border border-amber/40 bg-amber/12 px-2.5 py-1.5 text-xs font-medium text-amber-bright transition hover:bg-amber/22 [@media(pointer:fine)]:md:min-h-[32px]"
             >
               {ui.flyTo}

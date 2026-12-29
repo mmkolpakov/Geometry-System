@@ -28,17 +28,19 @@ function solarKicker(year: number, locale: "ru" | "en" | "zh-CN") {
       ? { ru: "База «Красный берег»", en: "Red Coast Base", "zh-CN": "红岸基地" }
       : year >= 1980 && year <= 2001
         ? { ru: "Эпоха «Мира» и шаттлов", en: "Mir & Shuttle Era", "zh-CN": "和平号与航天飞机时代" }
-        : year >= 2271
+        : year >= 2333
           ? { ru: "Эра бункеров", en: "Bunker Era", "zh-CN": "掩体纪元" }
-          : year >= 2071
-            ? { ru: "Эра кризиса и сдерживания", en: "Crisis & Deterrence Era", "zh-CN": "危机与威慑纪元" }
-            : { ru: "Солнечная система", en: "Solar System", "zh-CN": "太阳系" };
+          : year >= 2271
+            ? { ru: "Эра вещания", en: "Broadcast Era", "zh-CN": "广播纪元" }
+            : year >= 2070
+              ? { ru: "Эра кризиса и сдерживания", en: "Crisis & Deterrence Era", "zh-CN": "危机与威慑纪元" }
+              : { ru: "Солнечная система", en: "Solar System", "zh-CN": "太阳系" };
   return `${name[locale]} · ${year}`;
 }
 
 export const QUIET_STORY_SCRIM_STYLE = {
   background:
-    "radial-gradient(ellipse 84% 88% at 10% 100%, rgba(4,6,10,0.92) 0%, rgba(4,6,10,0.60) 44%, rgba(4,6,10,0.18) 70%, rgba(4,6,10,0) 94%)",
+    "radial-gradient(ellipse 92% 92% at 18% 100%, rgba(4,6,10,0.96) 0%, rgba(4,6,10,0.78) 46%, rgba(4,6,10,0.34) 72%, rgba(4,6,10,0) 94%)",
 } as const;
 
 /**
@@ -161,7 +163,7 @@ export function QuietStoryOverlay({
               <span className="min-w-0 break-words">{kicker}</span>
             </div>
             <h1
-              className="mb-4 min-h-[84px] max-w-[21ch] break-words text-[24px] leading-[1.09] tracking-[-0.024em] text-ink-primary sm:mb-6 sm:min-h-0 sm:text-[42px] lg:text-[46px]"
+              className="mb-4 min-h-[84px] max-w-[21ch] break-words text-[24px] leading-[1.09] tracking-[-0.024em] text-ink-primary [text-shadow:0_2px_14px_rgba(4,6,10,0.96),0_1px_3px_rgba(4,6,10,0.98)] sm:mb-6 sm:min-h-0 sm:text-[42px] lg:text-[46px]"
               style={{
                 fontVariationSettings: '"wght" 565',
                 textWrap: "balance",

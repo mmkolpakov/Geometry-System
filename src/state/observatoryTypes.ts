@@ -277,6 +277,7 @@ export interface ObservatoryState {
   directorPresetId: string | null;
   directorPresetCounter: number;
   eraCardCounter: number;
+  sceneLoading: boolean;
   cameraResetCounter: number;
   cameraZoomDelta: number;
   cameraZoomCounter: number;

@@ -208,4 +208,64 @@ describe("3D optical scaling integration across Solar System, TRAPPIST-1, and Al
     expect(jupUmbra.visible).toBe(true);
     expect(jupUmbra.scale.z).toBeGreaterThan(0.95);
   });
+
+  it("enforces Wave 1 zero-jump invariants: exact 0.0 selection/preset delta & strictly monotonic zoom-in", () => {
+    const ctx = makeOpticalTestContext();
+    const root = new THREE.Group();
+    const targets = new Map<string, TargetEntry>();
+    const builder = new SolarPlanetBuilder(root, ctx, targets);
+    const snap = systemSnapshot("solar", ASTRO.SOLAR_DEFAULT_YEARS);
+    builder.updatePositions(snap.bodies, ASTRO.SOLAR_DEFAULT_YEARS, false, 2);
+    root.updateMatrixWorld(true);
+
+    const earthRoot = builder.planetRoots.get("earth")!;
+    const marsRoot = builder.planetRoots.get("mars")!;
+    const jupRoot = builder.planetRoots.get("jupiter")!;
+    const sunRoot = builder.planetRoots.get("sun")!;
+
+    // 1. Selection & preset invariance: clicking Mars or Full while camera sits at Earth causes ZERO 1-frame jump
+    const earthCam = earthRoot.position.clone().add(new THREE.Vector3(0.3, 0.18, 0.39));
+    builder.updateOpticalScaling(earthCam, "earth", null, false, 38, 1080);
+    const before = {
+      earth: earthRoot.scale.x,
+      mars: marsRoot.scale.x,
+      jupiter: jupRoot.scale.x,
+      sun: sunRoot.scale.x,
+    };
+    for (const sel of ["mars", "jupiter", "sun", "moon"] as const) {
+      for (const preset of [null, "full", "inner", "outer"] as const) {
+        builder.updateOpticalScaling(earthCam, sel, preset, false, 38, 1080);
+        expect(earthRoot.scale.x).toBe(before.earth);
+        expect(marsRoot.scale.x).toBe(before.mars);
+        expect(jupRoot.scale.x).toBe(before.jupiter);
+        expect(sunRoot.scale.x).toBe(before.sun);
+      }
+    }
+
+    // 2. Strictly monotonic zoom-in toward Jupiter (NEVER shrinks Jupiter even if Full preset or Earth selected)
+    let prevAng = 0;
+    for (const d of [25, 18, 14, 10, 6, 3, 1.2]) {
+      const cam = jupRoot.position.clone().add(new THREE.Vector3(0, d * 0.25, d * 0.968));
+      builder.updateOpticalScaling(cam, "earth", "full", false, 38, 1080);
+      const dist = cam.distanceTo(jupRoot.position);
+      const ang = 2 * Math.atan((PLANET_VISUALS.jupiter.radius * jupRoot.scale.x) / dist);
+      expect(jupRoot.scale.x).toBeGreaterThan(0.99);
+      expect(ang).toBeGreaterThan(prevAng);
+      prevAng = ang;
+    }
+
+    // 3. Earth -> Sun midpoint continuity: sweeping camera along Earth-Sun line produces ZERO crossover step
+    let prevMarsScale: number | null = null;
+    for (let i = 0; i <= 120; i++) {
+      const t = i / 120;
+      const cam = earthRoot.position.clone().lerp(sunRoot.position, t);
+      cam.y += 0.35;
+      builder.updateOpticalScaling(cam, "earth", null, false, 38, 1080);
+      if (prevMarsScale !== null) {
+        const logDelta = Math.abs(Math.log(Math.max(1e-6, marsRoot.scale.x) / Math.max(1e-6, prevMarsScale)));
+        expect(logDelta).toBeLessThan(0.65);
+      }
+      prevMarsScale = marsRoot.scale.x;
+    }
+  });
 });

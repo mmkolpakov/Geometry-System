@@ -237,25 +237,48 @@ function SolarTimelineHeader({
   );
 }
 
+const YEAR_SLIDER_KNOTS = [1957, 1988, 2026, 2208, 2420] as const;
+const YEAR_SLIDER_SEGMENTS = YEAR_SLIDER_KNOTS.length - 1;
+const YEAR_SLIDER_MAX = 1000;
+
+/** Piecewise-linear year <-> slider position so milestone ticks sit at exact 0/25/50/75/100%. */
+export function calendarYearToSliderPos(year: number): number {
+  const clamped = Math.max(YEAR_SLIDER_KNOTS[0], Math.min(YEAR_SLIDER_KNOTS[YEAR_SLIDER_SEGMENTS], year));
+  for (let i = 0; i < YEAR_SLIDER_SEGMENTS; i++) {
+    const a = YEAR_SLIDER_KNOTS[i];
+    const b = YEAR_SLIDER_KNOTS[i + 1];
+    if (clamped <= b || i === YEAR_SLIDER_SEGMENTS - 1) {
+      return Math.round(((i + (clamped - a) / Math.max(1, b - a)) / YEAR_SLIDER_SEGMENTS) * YEAR_SLIDER_MAX);
+    }
+  }
+  return YEAR_SLIDER_MAX;
+}
+
+export function sliderPosToCalendarYear(pos: number): number {
+  const scaled = (Math.max(0, Math.min(YEAR_SLIDER_MAX, pos)) / YEAR_SLIDER_MAX) * YEAR_SLIDER_SEGMENTS;
+  const idx = Math.min(YEAR_SLIDER_SEGMENTS - 1, Math.floor(scaled));
+  return Math.round(YEAR_SLIDER_KNOTS[idx] + (scaled - idx) * (YEAR_SLIDER_KNOTS[idx + 1] - YEAR_SLIDER_KNOTS[idx]));
+}
+
 function SolarYearSlider({ locale }: { locale: SolarLocale }) {
   const calendarYear = useObservatoryStore((s) => solarDate(s.solarYears).getUTCFullYear());
   const setSolarTimeline = useObservatoryStore((s) => s.setSolarTimeline);
+  const sliderPos = calendarYearToSliderPos(calendarYear);
   return (
     <SliderControl
       label={locale === "zh-CN" ? "年份" : locale === "en" ? "Year" : "Год"}
       valueText={formatSolarYear(calendarYear, locale)}
-      min={1957}
-      max={2420}
+      ariaValueText={formatSolarYear(calendarYear, locale)}
+      min={0}
+      max={YEAR_SLIDER_MAX}
       step={1}
-      value={Math.max(1957, Math.min(2420, calendarYear))}
-      marks={[
-        { value: 1957, label: "1957" },
-        { value: 1988, label: "1988" },
-        { value: 2026, label: "2026" },
-        { value: 2208, label: "2208" },
-        { value: 2420, label: "2420" },
-      ]}
-      onChange={(ceYear) => {
+      value={sliderPos}
+      marks={YEAR_SLIDER_KNOTS.map((yr, idx) => ({
+        value: Math.round((idx / YEAR_SLIDER_SEGMENTS) * YEAR_SLIDER_MAX),
+        label: String(yr),
+      }))}
+      onChange={(pos) => {
+        const ceYear = sliderPosToCalendarYear(pos);
         const milestone = getSolarTimelineMilestones().find((m) => m.year === ceYear);
         const nextYears = milestone?.solarYears ?? solarYearsForCalendarYear(ceYear);
         const nextEra = milestone?.era ?? solarEraForYears(nextYears);

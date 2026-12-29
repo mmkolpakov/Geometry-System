@@ -1,4 +1,5 @@
 import { AudioLines, ChevronDown, Volume2, VolumeX } from "lucide-react";
+import { ACT_DEFAULT_TRACK } from "../../content/acts.manifest";
 import { UI_STRINGS } from "../../content/uiStrings";
 import { cosmicAudio } from "../../engine/cosmicAudio";
 import { useDismissablePopover } from "../../hooks/useDismissablePopover";
@@ -95,41 +96,49 @@ export function AudioControls({ compact = false }: { compact?: boolean }) {
             aria-modal="false"
             data-testid="music-deck-popover"
             aria-label={ui.audioDeckTitle}
-            className="obs-panel obs-scroll overscroll-contain absolute inset-x-0 top-full z-40 mt-2 max-h-[min(68dvh,calc(100dvh-5rem))] w-auto space-y-2.5 overflow-y-auto rounded-2xl p-3.5 text-xs text-ink-primary shadow-2xl sm:left-auto sm:right-0 sm:w-72 sm:max-h-[min(420px,calc(100dvh-5rem))]"
+            className="obs-panel overscroll-contain absolute inset-x-0 top-full z-40 mt-2 flex max-h-[min(76dvh,calc(100dvh-5rem))] w-auto flex-col overflow-hidden rounded-2xl p-3 text-xs text-ink-primary shadow-2xl sm:left-auto sm:right-0 sm:w-76 sm:max-h-[min(560px,calc(100dvh-5rem))]"
           >
-            <div className="flex items-center justify-between">
+            <div className="mb-2 flex shrink-0 items-center justify-between gap-2">
               <span className="font-semibold tracking-wider uppercase text-amber">
                 {ui.audioDeckTitle}
               </span>
-              <span className="font-mono-tabular text-[11px] text-cyan">
-                {ui.audioThemes[audioTheme]}
+              <span className="truncate font-mono-tabular text-[11px] text-cyan">
+                {audioTheme === "auto"
+                  ? ui.audioThemes[ACT_DEFAULT_TRACK[act]]
+                  : ui.audioThemes[audioTheme]}
               </span>
             </div>
 
-            <div className="grid grid-cols-1 gap-1">
-              {AUDIO_THEME_IDS.map((id) => {
-                const active = audioTheme === id;
-                return (
-                  <button
-                    key={id}
-                    type="button"
-                    data-testid={`audio-track-${id}`}
-                    aria-pressed={active}
-                    onClick={() => handleThemeSelect(id)}
-                    className={`flex min-h-[38px] items-center justify-between rounded-xl border px-3 py-2 text-left transition ${
-                      active
-                        ? "border-amber/70 bg-amber/16 font-semibold text-amber-bright"
-                        : "border-white/10 bg-white/4 text-ink-secondary hover:bg-white/10 hover:text-white"
-                    }`}
-                  >
-                    <span>{ui.audioThemes[id]}</span>
-                    {active && <span className="h-1.5 w-1.5 rounded-full bg-amber" />}
-                  </button>
-                );
-              })}
+            <div className="obs-scroll min-h-0 flex-1 overflow-y-auto pr-1">
+              <div className="grid grid-cols-1 gap-1 pb-1">
+                {AUDIO_THEME_IDS.map((id) => {
+                  const active = audioTheme === id;
+                  const resolvedLabel =
+                    id === "auto"
+                      ? `${ui.audioThemes.auto} (${ui.audioThemes[ACT_DEFAULT_TRACK[act]]})`
+                      : ui.audioThemes[id];
+                  return (
+                    <button
+                      key={id}
+                      type="button"
+                      data-testid={`audio-track-${id}`}
+                      aria-pressed={active}
+                      onClick={() => handleThemeSelect(id)}
+                      className={`flex min-h-[40px] sm:min-h-[34px] items-center justify-between gap-2 rounded-xl border px-2.5 py-1.5 text-left transition ${
+                        active
+                          ? "border-amber/70 bg-amber/16 font-semibold text-amber-bright"
+                          : "border-white/10 bg-white/4 text-ink-secondary hover:bg-white/10 hover:text-white"
+                      }`}
+                    >
+                      <span className="truncate">{resolvedLabel}</span>
+                      {active && <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-amber" />}
+                    </button>
+                  );
+                })}
+              </div>
             </div>
 
-            <div className="border-t border-white/10 pt-2 space-y-1.5">
+            <div className="mt-2 shrink-0 space-y-1.5 border-t border-white/10 pt-2">
               <label className="flex items-center justify-between gap-2 text-ink-secondary">
                 <span>{ui.audioVolumeLabel}</span>
                 <input
@@ -140,6 +149,7 @@ export function AudioControls({ compact = false }: { compact?: boolean }) {
                   value={audioVolume}
                   onChange={(e) => handleVolume(parseFloat(e.target.value))}
                   aria-label={ui.audioVolumeLabel}
+                  data-testid="audio-volume-slider"
                   className="obs-slider w-36"
                 />
               </label>

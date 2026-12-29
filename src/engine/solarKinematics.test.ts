@@ -107,8 +107,9 @@ describe("v33.23.0–v33.24.0 behavioral & kinematic invariants", () => {
     setLiveSimFrame(null);
     expect(getLiveSimFrame(fallback)).toBe(fallback);
   });
-  it("maps bundled red-coast-elegy and bunker-requiem concert tracks into Acts 03 & 05", () => {
-    expect(ACT_MOTIFS["surface-sky"].flavor).toBe("red-coast-elegy");
+  it("maps bundled red-coast-elegy, solaris-80s, and bunker-requiem concert tracks into Acts 01, 03 & 05", () => {
+    expect(ACT_MOTIFS["red-coast"].flavor).toBe("red-coast-elegy");
+    expect(ACT_MOTIFS["surface-sky"].flavor).toBe("solaris-80s");
     expect(ACT_MOTIFS["dark-forest"].flavor).toBe("bunker-requiem");
   });
   it("enforces scientific logarithmic Solar System proportions, adjacent Gap/Diam >= 5.0, and Saturn ring / moon clearances", () => {

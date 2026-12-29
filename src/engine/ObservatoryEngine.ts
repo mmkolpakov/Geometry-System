@@ -49,7 +49,7 @@ import type {
 const PASSIVE_LISTENER: AddEventListenerOptions = { passive: true };
 /** removeEventListener only honours `capture`; this matches the passive registrations above. */
 const PASSIVE_REMOVE: EventListenerOptions = { capture: false };
-const APP_VERSION = "36.77.0";
+const APP_VERSION = "36.89.0";
 export { computeDrawerViewOffsetX, applyDrawerViewOffset } from "./enginePost";
 
 /** Immediately isolates scene visibility on act switch so stale scenes never flash during async chunk loads. */
@@ -559,9 +559,31 @@ export class ObservatoryEngine {
     active: ISceneController,
     state: ObservatoryState,
   ) {
-    return state.customSceneProfiles?.[act]?.camera
+    const base = state.customSceneProfiles?.[act]?.camera
       ? getActCameraPreset(act, state.customSceneProfiles)
       : active.camera;
+    // Universal portrait FOV distance compensation for Acts 02–10 (Act 01 uses solarPortraitFraming).
+    // Prevents horizontal clipping of wide 3D geometry (e.g. Act 08 4D golden rings) on 390x844 mobile.
+    if (act === "red-coast" || base.zoomMode === "fov") return base;
+    const w = this.renderer.domElement.clientWidth || this.ctx.viewportW;
+    const h = this.renderer.domElement.clientHeight || this.ctx.viewportH;
+    const aspect = w / Math.max(1, h);
+    if (!Number.isFinite(aspect) || aspect >= 0.85) return base;
+    const scale = Math.min(1.82, 0.88 / Math.max(0.42, aspect));
+    const dx = base.pos[0] - base.target[0];
+    const dy = base.pos[1] - base.target[1];
+    const dz = base.pos[2] - base.target[2];
+    const maxDist = base.maxDistance ?? 85;
+    const baseDist = Math.hypot(dx, dy, dz);
+    const clampedScale = baseDist > 1e-4 ? Math.max(1, Math.min(scale, (maxDist * 0.96) / baseDist)) : 1;
+    return {
+      ...base,
+      pos: [
+        base.target[0] + dx * clampedScale,
+        base.target[1] + dy * clampedScale,
+        base.target[2] + dz * clampedScale,
+      ] as [number, number, number],
+    };
   }
 
   private applyActiveEnvironment(
@@ -582,6 +604,9 @@ export class ObservatoryEngine {
     this.cameraRig.applyPreset(this.resolveActiveCameraPreset(act, active, state), true);
     active.onEnter?.(this.ctx, state);
     this.cameraRig.snapPendingTransition(active, state);
+    if (state.sceneLoading) {
+      useObservatoryStore.setState({ sceneLoading: false });
+    }
     this.sceneLoader.evictStaleScenes(act);
     const mem = this.renderer.info.memory;
     this.actEnterGeometries = mem.geometries;
@@ -606,10 +631,13 @@ export class ObservatoryEngine {
 
     // Hide all non-matching resident scenes immediately so stale acts never flash while an async chunk loads.
     hideNonActiveScenes(this.sceneLoader.controllers, act);
+    useObservatoryStore.setState({ sceneLoading: true });
     void this.sceneLoader.preloadAct(act)
       .then((loaded) => {
         if (loaded && !this.disposed && this.lastAct === act && this.actActivationSeq === seq) {
           this.applyActiveEnvironment(act, loaded, isInitial);
+        } else if (!this.disposed && this.actActivationSeq === seq) {
+          useObservatoryStore.setState({ sceneLoading: false });
         }
       })
       .catch((err) => {
@@ -641,6 +669,7 @@ export class ObservatoryEngine {
         if (fallback && !this.disposed) {
           fallback.group.visible = true;
         }
+        useObservatoryStore.setState({ sceneLoading: false });
       });
   }
 

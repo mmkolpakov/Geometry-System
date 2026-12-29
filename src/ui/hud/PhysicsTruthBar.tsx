@@ -156,14 +156,14 @@ export function formatPhysicsTruthTelemetry(input: PhysicsTruthTelemetryInput): 
     const r1936 = Math.max(0, radioYear - 1936);
     const rRedCoast = Math.max(0, radioYear - 1971);
     return selectedLandmark
-      ? `Gaia DR3 + Hipparcos (≤130 ly) · ${selectedLandmark.name} RA ${selectedLandmark.ra.toFixed(2)}° Dec ${selectedLandmark.dec.toFixed(2)}° · ${selectedLandmark.distLy.toFixed(2)} ly · R₁₉₃₆=${r1936} ly · R₁₉₇₁=${rRedCoast} ly`
-      : `Gaia DR3 + Hipparcos · 18,657 stars (≤130 ly) · R₁₉₃₆=${r1936} ly · R₁₉₇₁=${rRedCoast} ly`;
+      ? `Gaia DR3 + Hipparcos · ${selectedLandmark.name} RA ${selectedLandmark.ra.toFixed(2)}° Dec ${selectedLandmark.dec.toFixed(2)}° · ${selectedLandmark.distLy.toFixed(2)} ly · R₁₉₃₆=${r1936} ly · R₁₉₇₁=${rRedCoast} ly`
+      : `Gaia DR3 + Hipparcos · 11,205 stars ≤130 ly (18,657 total) · R₁₉₃₆=${r1936} ly · R₁₉₇₁=${rRedCoast} ly`;
   } else if (act === "geometry-cosmos") {
     if (warpMode) {
       return `Warp Metric (Fuchs et al. 2024) · vₛ=${warpBeta.toFixed(2)}c · ${warpBeta < 1 ? "WEC/NEC satisfied" : "exotic matter (vₛ ≥ c)"}`;
     }
     if (gwRipples) {
-      return `GW Quadrupole · h₊ / hₓ · LIGO O4 / LISA 2035`;
+      return `GW Quadrupole · h₊ / hₓ · LVK GWTC-5.0 / LISA 2035`;
     }
     const ok = 1 - omegaM - omegaL;
     return `FLRW+CPL · Ωₘ=${omegaM.toFixed(3)} ΩΛ=${omegaL.toFixed(3)} Ωₖ=${ok.toFixed(3)} · w₀=${w0.toFixed(2)} wₐ=${wa.toFixed(2)}`;

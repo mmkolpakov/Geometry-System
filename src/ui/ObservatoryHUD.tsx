@@ -127,6 +127,7 @@ export function ObservatoryHUD({
     hudCollapsed,
     tomokoOpen,
     tourOpen,
+    sceneLoading,
     togglePresentationMode,
     togglePresentationCaptions,
     setStereoMode,
@@ -144,6 +145,7 @@ export function ObservatoryHUD({
       hudCollapsed: s.hudCollapsed,
       tomokoOpen: s.tomokoOpen,
       tourOpen: s.tourOpen,
+      sceneLoading: s.sceneLoading,
       togglePresentationMode: s.togglePresentationMode,
       togglePresentationCaptions: s.togglePresentationCaptions,
       setStereoMode: s.setStereoMode,
@@ -336,6 +338,26 @@ export function ObservatoryHUD({
       )}
 
       {showFpsMeter && <FpsMeterBadge />}
+
+      {sceneLoading && (
+        <div
+          role="status"
+          aria-live="polite"
+          data-testid="scene-loading-indicator"
+          className="pointer-events-none fixed inset-0 z-10 flex items-center justify-center"
+        >
+          <div className="obs-bar flex items-center gap-2.5 rounded-full border border-[#e8cfa0]/25 bg-[#0c0a08]/88 px-4 py-2 font-mono-tabular text-xs text-[#e8cfa0] shadow-xl">
+            <span className="h-2 w-2 rounded-full bg-amber motion-safe:animate-pulse" />
+            <span>
+              {locale === "zh-CN"
+                ? "正在加载三维场景…"
+                : locale === "en"
+                  ? "Loading 3D scene…"
+                  : "Загрузка 3D-сцены…"}
+            </span>
+          </div>
+        </div>
+      )}
 
       {/* Mutually exclusive right drawer zone (<= 356px on desktop -> >= 75% free 3D viewport) */}
       <div className="relative z-20 my-1.5 flex min-h-0 min-w-0 flex-1 flex-col items-end justify-end gap-2 md:my-2 md:justify-between">
