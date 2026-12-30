@@ -179,8 +179,27 @@ test.describe("Ephemeris Observatory E2E (Trilogy + Sequel)", () => {
     expect(distanceAfterZoomOut).not.toBeNull();
     expect(distanceAfterZoomOut).toBeGreaterThan(0);
     expect(Number.isFinite(distanceAfterZoomOut)).toBe(true);
+    await page.getByTestId("zoom-in-button").click();
+    await page.getByTestId("zoom-in-button").click();
+    await expect
+      .poll(readCameraDistance)
+      .toBeLessThan((distanceAfterZoomOut ?? Number.POSITIVE_INFINITY) * 0.95);
+    const distanceBeforeReset = await readCameraDistance();
+    expect(distanceBeforeReset).not.toBeNull();
+    expect(distanceBeforeReset).toBeGreaterThan(0);
     await page.getByTestId("reset-camera-button").click();
-    await expect.poll(readCameraDistance).toBeGreaterThan(0);
+    await expect
+      .poll(async () => {
+        const distance = await readCameraDistance();
+        return distance === null || distanceBeforeReset === null
+          ? 0
+          : Math.abs(distance - distanceBeforeReset) / distanceBeforeReset;
+      })
+      .toBeGreaterThan(0.1);
+    const distanceAfterReset = await readCameraDistance();
+    expect(distanceAfterReset).not.toBeNull();
+    expect(distanceAfterReset).toBeGreaterThan(0);
+    expect(Number.isFinite(distanceAfterReset)).toBe(true);
     await page.getByTestId("tomoko-toggle-button").click();
     await expect(page.getByTestId("tomoko-narrator-panel")).toBeVisible();
     await page.getByTestId("tomoko-hint-0").click();

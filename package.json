@@ -24,7 +24,7 @@
     "fetch:pbr": "python3 scripts/fetch-cc0-pbr.py",
     "preview": "vite preview --host 0.0.0.0",
     "test": "vitest run",
-    "test:mutate:diff": "files=$(git diff --name-only origin/main -- src | grep -E '\\.(js|jsx|mjs|ts|tsx)$' | grep -vE '\\.(test|spec)\\.' | paste -sd, -); test -n \"$files\" || { echo 'No changed production files'; exit 0; }; npx stryker run --incremental --mutate \"$files\"",
+    "test:mutate:diff": "files=$(git diff --name-only --diff-filter=ACMR origin/main -- src | grep -E '\\.(js|jsx|mjs|ts|tsx)$' | grep -vE '\\.(test|spec)\\.' | paste -sd, -); test -n \"$files\" || { echo 'No changed production files'; exit 0; }; npx stryker run --incremental --mutate \"$files\"",
     "test:watch": "vitest",
     "typecheck": "tsc --noEmit -p tsconfig.app.json && tsc --noEmit -p tsconfig.node.json",
     "validate:assets": "node scripts/validate-assets.mjs",

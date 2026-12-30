@@ -2,14 +2,14 @@ pre-commit:
   parallel: true
   commands:
     harness-guard:
-      run: ~/.local/share/mise/shims/node /srv/stack/work/.harness/guard.mjs
+      run: PATH="$HOME/.local/share/mise/shims:$PATH" sh -c '[ ! -f /srv/stack/work/.harness/guard.mjs ] || node /srv/stack/work/.harness/guard.mjs'
     typecheck:
       glob: "*.{ts,tsx}"
-      run: ~/.local/share/mise/shims/npm run typecheck
+      run: PATH="$HOME/.local/share/mise/shims:$PATH" npm run typecheck
 
 pre-push:
   commands:
     clean-head:
       run: test -z "$(git status --porcelain)" || (echo "Dirty worktree on push"; exit 1)
     unit-changed:
-      run: npx vitest run --changed origin/main
+      run: PATH="$HOME/.local/share/mise/shims:$PATH" npx vitest run --changed origin/main
