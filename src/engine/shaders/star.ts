@@ -452,9 +452,9 @@ export const POTENTIAL_WELL_FRAGMENT = /* glsl */ `
 
     vec3 contourCol = mix(vec3(0.35, 0.96, 1.32), vec3(1.95, 1.25, 0.42), pow(depth, 0.68));
     col += contourCol * contourLine * (0.26 + 0.42 * depth);
-    col += vec3(0.16, 0.48, 0.74) * gridLine * 0.05;
+    col += vec3(0.22, 0.60, 0.92) * gridLine * 0.16;
 
-    float alpha = (0.055 + 0.18 * depth + 0.26 * contourLine + 0.07 * gridLine) * radialFade;
+    float alpha = (0.055 + 0.18 * depth + 0.26 * contourLine + 0.13 * gridLine) * radialFade;
     gl_FragColor = vec4(col, clamp(alpha, 0.0, 0.92));
   }
 `;

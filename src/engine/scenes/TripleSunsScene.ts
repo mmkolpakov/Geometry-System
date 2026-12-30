@@ -5,7 +5,15 @@
 import * as THREE from "three";
 import { UI_STRINGS } from "../../content/uiStrings";
 import { kelvinToLinearRgb } from "../../domain/blackbody";
-import { TRISOLARIS_SPIN_RAD_PER_UNIT } from "../../domain/nbody3d";
+import {
+  TRISOLARIS_SPIN_RAD_PER_UNIT,
+  cloneBodies,
+  presetSofteningSq,
+  stepBodies3D,
+  type Body3D,
+  type IntegratorId,
+  type TriplePresetId,
+} from "../../domain/nbody3d";
 import { syncThreeSunsConsequence } from "../../state/consequences/threeSuns";
 import { getLiveSimFrame } from "../../state/liveSimBridge";
 import {
@@ -38,19 +46,6 @@ const GHOST_ECHO_FRAGMENT = /* glsl */ `
     float alpha = (0.12 + 0.88 * rim) * uOpacity;
     if (alpha < 0.004) discard;
     gl_FragColor = vec4(uColor * (0.85 + 0.65 * rim), alpha);
-  }
-`;
-
-const POTENTIAL_WIRE_FRAGMENT = /* glsl */ `
-  varying vec2 vXZ;
-  uniform float uMaxRadius;
-
-  void main() {
-    float r = length(vXZ);
-    float radialFade = 1.0 - smoothstep(uMaxRadius * 0.26, uMaxRadius * 0.62, r);
-    if (radialFade <= 0.01) discard;
-    vec3 cerulean = vec3(0.24, 0.72, 1.08);
-    gl_FragColor = vec4(cerulean, 0.11 * radialFade);
   }
 `;
 import {
@@ -240,7 +235,7 @@ export class TripleSunsScene implements ISceneController {
           color: 0xffffff,
           vertexColors: true,
           transparent: true,
-          opacity: isStar ? 0.72 : 0.78,
+          opacity: isStar ? 0.86 : 0.92,
         }),
       );
       this.group.add(line);
@@ -326,28 +321,29 @@ export class TripleSunsScene implements ISceneController {
         side: THREE.DoubleSide,
       }),
     );
+    this.potentialMesh.position.y = -1.25;
+    this.potentialMesh.frustumCulled = false;
+    this.potentialMesh.visible = useObservatoryStore.getState().showPotentialGrid;
     const potWireGeo = new THREE.PlaneGeometry(40, 40, 36, 36);
     potWireGeo.rotateX(-Math.PI / 2);
     const potWireMesh = new THREE.Mesh(
       potWireGeo,
       new THREE.ShaderMaterial({
         vertexShader: POTENTIAL_WELL_VERTEX,
-        fragmentShader: POTENTIAL_WIRE_FRAGMENT,
+        fragmentShader: POTENTIAL_WELL_FRAGMENT,
         uniforms: {
           uMaxRadius: { value: 19.5 },
           uWellStars: { value: sharedWellStars },
         },
         transparent: true,
         depthWrite: false,
+        side: THREE.DoubleSide,
         wireframe: true,
       }),
     );
     potWireMesh.position.y = 0.012;
     potWireMesh.frustumCulled = false;
     this.potentialMesh.add(potWireMesh);
-    this.potentialMesh.position.y = -1.25;
-    this.potentialMesh.frustumCulled = false;
-    this.potentialMesh.visible = useObservatoryStore.getState().showPotentialGrid;
     this.group.add(this.potentialMesh);
 
     const stemPos = new Float32Array(bodies.length * 2 * 3);
@@ -373,10 +369,74 @@ export class TripleSunsScene implements ISceneController {
   }
 
   onEnter(_ctx: EngineContext, state: ObservatoryState): void {
+    const sim = getLiveSimFrame(state.sim);
     this.resetTrails();
+    this.seedTrails(sim.bodies, state.triplePreset, state.integrator);
     this.lastTriplePreset = state.triplePreset;
     this.lastTriplePerturbation = state.perturbationVx;
-    this.lastTripleSimTime = getLiveSimFrame(state.sim).time;
+    this.lastTripleSimTime = sim.time;
+  }
+
+  private seedTrails(
+    bodies: readonly Body3D[],
+    preset: TriplePresetId,
+    integrator: IntegratorId,
+  ): void {
+    const n = Math.min(bodies.length, this.tripleTrails.length);
+    if (n === 0) return;
+    const steps = 84;
+    const backDt = -0.026;
+    const softSq = presetSofteningSq(preset);
+    const work = cloneBodies(bodies);
+    const history: Float32Array[] = Array.from({ length: n }, () => new Float32Array((steps + 1) * 3));
+    const colors: [number, number, number][] = [];
+    for (let i = 0; i < n; i++) {
+      colors.push(bodies[i].kind === "star" ? kelvinToLinearRgb(bodies[i].tempK) : [0.3, 0.72, 0.9]);
+    }
+    const writeSample = (slot: number) => {
+      let mSum = 0;
+      let cx = 0;
+      let cy = 0;
+      let cz = 0;
+      for (const b of work) {
+        if (b.mass <= 0) continue;
+        mSum += b.mass;
+        cx += b.mass * b.pos[0];
+        cy += b.mass * b.pos[1];
+        cz += b.mass * b.pos[2];
+      }
+      if (mSum > 0) {
+        cx /= mSum;
+        cy /= mSum;
+        cz /= mSum;
+      }
+      const off = slot * 3;
+      for (let i = 0; i < n; i++) {
+        history[i][off] = work[i].pos[0] - cx;
+        history[i][off + 1] = work[i].pos[1] - cy;
+        history[i][off + 2] = work[i].pos[2] - cz;
+      }
+    };
+    writeSample(steps);
+    for (let s = steps - 1; s >= 0; s--) {
+      stepBodies3D(work, backDt, integrator, 2, softSq);
+      writeSample(s);
+    }
+    for (let s = 0; s <= steps; s++) {
+      const off = s * 3;
+      for (let i = 0; i < n; i++) {
+        const [r, g, b] = colors[i];
+        this.appendTrailPoint(
+          this.tripleTrails[i],
+          history[i][off],
+          history[i][off + 1],
+          history[i][off + 2],
+          r,
+          g,
+          b,
+        );
+      }
+    }
   }
 
   private resetTrails(): void {
@@ -456,6 +516,7 @@ export class TripleSunsScene implements ISceneController {
       this.lastTriplePreset = state.triplePreset;
       this.lastTriplePerturbation = state.perturbationVx;
       this.resetTrails();
+      this.seedTrails(sim.bodies, state.triplePreset, state.integrator);
     }
     const advanced = sim.time > this.lastTripleSimTime + 1e-6;
     this.lastTripleSimTime = sim.time;

@@ -217,7 +217,9 @@ function buildLeafClusterGeometry(radius: number): THREE.BufferGeometry {
 function buildRollingHillsSkirtGeometry(): THREE.BufferGeometry {
   const radSegs = 40;
   const angSegs = 96;
-  const rInner = 0.78;
+  // Start the outer skirt at the exact sanctuary envelope so the shared
+  // pastoralTerrainY transition has one visible ground surface at the seam.
+  const rInner = 1.24;
   const rOuter = 38.0;
   const positions: number[] = [];
   const indices: number[] = [];

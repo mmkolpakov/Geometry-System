@@ -109,11 +109,11 @@ export class DarkForestScene implements ISceneController {
     this.group.add(this.radioEquatorRing);
     for (let i = 0; i < 3; i++) {
       const pulse = new THREE.Mesh(
-        new THREE.TorusGeometry(1, 0.012, 8, 128),
+        new THREE.TorusGeometry(1, 0.0028, 8, 128),
         new THREE.MeshBasicMaterial({
           color: 0xffd27a,
           transparent: true,
-          opacity: 0.82,
+          opacity: 0.36,
           blending: THREE.AdditiveBlending,
           depthWrite: false,
         }),
@@ -595,7 +595,7 @@ export class DarkForestScene implements ISceneController {
         const phase = (pulseTime + i / this.radioPulseRings.length) % 1;
         ring.visible = phase < 0.98;
         ring.scale.setScalar(Math.max(0.5, radioRadius * (0.08 + phase * 0.92)));
-        (ring.material as THREE.MeshBasicMaterial).opacity = 0.72 * (1 - phase) * (1 - phase) + 0.08;
+        (ring.material as THREE.MeshBasicMaterial).opacity = 0.34 * (1 - phase) * (1 - phase) + 0.04;
       });
     } else {
       this.radioPulseRings.forEach((ring) => { ring.visible = false; });

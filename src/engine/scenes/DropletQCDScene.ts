@@ -386,10 +386,10 @@ export class DropletQCDScene implements ISceneController {
       state.dropletScenario === "battle" &&
       this.impact.attackWaypoints.length > 0
     ) {
-      this.dropletGroup.scale.setScalar(0.42);
+      this.dropletGroup.scale.setScalar(0.88);
       this.dropletGroup.position.copy(this.impact.attackWaypoints[0]);
     } else if (state.dropletView === "exterior" && state.dropletScenario === "swordholder") {
-      this.dropletGroup.scale.setScalar(0.42);
+      this.dropletGroup.scale.setScalar(0.72);
       this.dropletGroup.position.set(0, 0, 0);
     } else if (state.dropletView === "exterior" && state.dropletScenario === "inspect") {
       this.dropletGroup.scale.setScalar(1.0);
@@ -525,12 +525,12 @@ export class DropletQCDScene implements ISceneController {
         const seconds = THREE.MathUtils.euclideanModulo(elapsed - this.battleStart, BATTLE_PERIOD);
         this.impact.advanceBattle(seconds);
         syncDropletConsequence(seconds, BATTLE_PERIOD, scenario, view, state.testMode);
-        this.dropletGroup.scale.setScalar(0.42);
+        this.dropletGroup.scale.setScalar(0.88);
         this.dropletGroup.position.copy(this.impact.tmpDropletPos);
         this.impact.orientForwardX(this.impact.tmpDir, this.tmpQuat);
         this.dropletGroup.quaternion.copy(this.tmpQuat);
         this.dropletTail.visible = true;
-        (this.dropletTail.material as THREE.ShaderMaterial).uniforms.uOpacity.value = 0.03;
+        (this.dropletTail.material as THREE.ShaderMaterial).uniforms.uOpacity.value = 0.22;
         this.impact.wakePoints.visible = false;
         const fh = this.fleet.fleetHandle;
 
@@ -593,14 +593,14 @@ export class DropletQCDScene implements ISceneController {
             det.flashCore.scale.setScalar((0.24 + p * 0.36) * burstScale);
             det.flashMat.opacity = 0.92 * pinch;
 
-            const fireRadius = (0.20 + p * 0.56) * burstScale;
+            const fireRadius = (0.17 + p * 0.44) * burstScale;
             det.fireball.scale.set(
               fireRadius * det.fireballScale.x,
               fireRadius * det.fireballScale.y,
               fireRadius * det.fireballScale.z,
             );
             det.fireballMat.uniforms.uProgress.value = p;
-            det.fireballMat.uniforms.uOpacity.value = 0.94 * Math.sin(Math.pow(p, 0.52) * Math.PI) * (1 - p * 0.42);
+            det.fireballMat.uniforms.uOpacity.value = 0.96 * Math.sin(Math.pow(p, 0.48) * Math.PI) * (1 - p * 0.46);
             // Brief sub-second ionization ring only at hull-breach onset (eliminates floating blue sticker discs).
             det.shockRing.visible = p < 0.34;
             if (det.shockRing.visible) {
@@ -641,7 +641,7 @@ export class DropletQCDScene implements ISceneController {
         this.effects.breachLight2.intensity = Math.min(1.5, peakLightIntensity2 * 0.75);
         this.lastPeakBreachLight = peakLightIntensity;
         (this.dropletTail.material as THREE.ShaderMaterial).uniforms.uOpacity.value =
-          this.lastPeakBreachLight > 0.25 ? 0.24 : 0.03;
+          this.lastPeakBreachLight > 0.25 ? 0.36 : 0.22;
 
         // Short pulsed close-range dreadnought laser lances (only within 8.5 units, zero per-frame array allocation)
         const beamPulse = Math.max(0, Math.sin(elapsed * 4.4));
