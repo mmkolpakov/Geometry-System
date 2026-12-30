@@ -18,7 +18,7 @@ import {
   type ObservatoryState,
 } from "../state/observatoryStore";
 import { EngineAssetRegistry } from "./assetRegistry";
-import { ObservatoryCameraRig } from "./cameraRig";
+import { keyboardCameraDelta, ObservatoryCameraRig } from "./cameraRig";
 import { PALETTE } from "./palette";
 import { disposeObjectTree } from "./gpuDispose";
 import {
@@ -787,13 +787,27 @@ export class ObservatoryEngine {
       state.patch({ hudCollapsed: true, tomokoOpen: false });
     }
   };
-
   private onVisibilityChange = (): void => {
     if (!document.hidden) {
       this.prevFrameMs = performance.now();
     }
   };
-
+  handleKeyboardKey(code: string): boolean {
+    const delta = keyboardCameraDelta(code);
+    if (!delta) return false;
+    delta.zoom ? this.cameraRig.zoomBy(delta.zoom) : this.cameraRig.nudgeOrbit(delta.theta, delta.phi);
+    return true;
+  }
+  activateLabel(id: string): boolean {
+    const label = this.frameLabels.find((item) => item.id === id);
+    if (!label || !label.visible) return false;
+    const state = useObservatoryStore.getState();
+    const active = this.sceneLoader.controllers.get(state.act);
+    if (!active) return false;
+    this.tmpPointerNdc.set((label.x / this.post.viewportW) * 2 - 1, -(label.y / this.post.viewportH) * 2 + 1);
+    this.raycaster.setFromCamera(this.tmpPointerNdc, this.camera);
+    return active.onPick?.(this.raycaster, state, this.ctx) ?? false;
+  }
   private onContextLost = (e: Event): void => {
     e.preventDefault();
     this.contextLost = true;

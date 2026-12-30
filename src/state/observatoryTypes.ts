@@ -241,6 +241,7 @@ export interface ObservatoryState {
   testTime: number | null;
   testFreeze: boolean;
   presentationCaptions: boolean;
+  characterShortcutsEnabled: boolean;
   truthOverlay: boolean;
   labTab: LabTabId;
   activeModal: ActiveModal;
@@ -385,6 +386,7 @@ export interface ObservatoryState {
   stepAct: (delta: -1 | 1) => void;
   togglePresentationMode: () => void;
   togglePresentationCaptions: () => void;
+  toggleCharacterShortcuts: () => void;
   toggleTruthOverlay: () => void;
   openLab: (tab?: LabTabId) => void;
   applyImportedConfig: (imp: NormalizedObservatoryImport) => void;

@@ -9,6 +9,20 @@ import { computeSafeNearFar } from "../domain/floatingOrigin";
 import { useObservatoryStore, type ObservatoryState } from "../state/observatoryStore";
 import type { CameraPreset, ISceneController } from "./types";
 
+export function keyboardCameraDelta(code: string): { theta: number; phi: number; zoom: number } | null {
+  switch (code) {
+    case "ArrowLeft": return { theta: -0.12, phi: 0, zoom: 0 };
+    case "ArrowRight": return { theta: 0.12, phi: 0, zoom: 0 };
+    case "ArrowUp": return { theta: 0, phi: -0.09, zoom: 0 };
+    case "ArrowDown": return { theta: 0, phi: 0.09, zoom: 0 };
+    case "Equal":
+    case "NumpadAdd": return { theta: 0, phi: 0, zoom: 1 };
+    case "Minus":
+    case "NumpadSubtract": return { theta: 0, phi: 0, zoom: -1 };
+    default: return null;
+  }
+}
+
 /**
  * Computes the normalized camera offset direction for a Solar System target.
  * - `"bunker"`: positions the camera outward & to the side of anti-solar shadow cities looking
