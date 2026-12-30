@@ -521,7 +521,12 @@ export class TripleSunsScene implements ISceneController {
       this.lastTriplePreset = state.triplePreset;
       this.lastTriplePerturbation = state.perturbationVx;
       this.resetTrails();
-      this.seedTrails(sim.bodies, state.triplePreset, state.integrator);
+      this.seedTrails(
+        sim.bodies,
+        state.triplePreset,
+        state.integrator,
+        state.customTripleSystem?.softeningSq ?? presetSofteningSq(state.triplePreset),
+      );
     }
     const advanced = sim.time > this.lastTripleSimTime + 1e-6;
     this.lastTripleSimTime = sim.time;
