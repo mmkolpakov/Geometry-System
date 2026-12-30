@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Deterministic CC0 multi-sample & polyphonic CS-80 composer renderer for Ephemeris Observatory.
 
-Renders three instrumental concert tracks into `public/audio/tracks/` (48 kHz stereo Ogg Opus,
+Renders instrumental concert tracks into `public/audio/tracks/` (48 kHz stereo Ogg Opus,
 equal-power circular loop crossfade, EBU R128 -14.5 LUFS, true peak <= -1.5 dBFS):
   - `vangelis-cosmos.ogg`: Polyphonic dual-channel CS-80 analog brass/pad synthesizer score
     in C minor (62 BPM) with resonant lowpass brass swells, sub-octave foundation, and
@@ -12,6 +12,9 @@ equal-power circular loop crossfade, EBU R128 -14.5 LUFS, true peak <= -1.5 dBFS
   - `kino-pulse.ogg`: 1980s Leningrad post-punk ballad in E minor (100 BPM) using CC0 Karoryfer
     clean electric guitar DI (with stereo BBD chorus and tape echo), picked electric bass DI,
     and CC0 VCSL kick/snare shaped as a dry 1980s drum machine.
+  - `bunker-requiem.ogg`: Chamber string & 32-ft cathedral organ cosmic requiem in D minor
+    (72 BPM, 3/4) using CC0 VSCO-2-CE solo cello, contrabass, viola, and violin ensembles with
+    CC0 VCSL 32-foot quiet/loud cathedral pipe organ pedals and soft flute manuals (0% brass/drums).
 """
 from __future__ import annotations
 
@@ -817,6 +820,179 @@ def render_kino_pulse() -> np.ndarray:
 
 
 # =============================================================================
+# 4. BUNKER REQUIEM (Chamber Strings & 32-ft Cathedral Organ Cosmic Requiem)
+# =============================================================================
+
+def render_bunker_requiem() -> np.ndarray:
+    """D-minor chamber string & 32-ft cathedral pipe organ requiem (72 BPM, 3/4, 0% brass/drums)."""
+    vsco = LAB_DIR / "vsco_cc0"
+    vcsl = LAB_DIR / "vcsl_cc0"
+
+    contrabass = load_vcsl_bank(vsco / "contrabass_sus", octave_shift=12)
+    cello = load_vcsl_bank(vsco / "cello_sus", octave_shift=12)
+    viola = load_vcsl_bank(vsco / "viola_sus", octave_shift=12)
+    violin = load_vcsl_bank(vsco / "violin_sus", octave_shift=12)
+    org_qp = load_vcsl_bank(vcsl / "organ_quiet_pedal", octave_shift=12)
+    org_qm = load_vcsl_bank(vcsl / "organ_quiet", octave_shift=12)
+    org_lp = load_vcsl_bank(vcsl / "organ_loud_pedal", octave_shift=0)
+    cache: dict[tuple[int, int], np.ndarray] = {}
+
+    bpm = 72.0
+    beat_s = 60.0 / bpm      # 0.83333 s (outside 112-136 BPM club band)
+    bar_s = 3.0 * beat_s     # 2.500 s (3/4 solemn sarabande)
+    n_bars = 49              # 122.5 s -> trims to 118.0 s seamless loop
+    n_samp = int((n_bars * bar_s + 2.8) * SR)
+
+    sub_bus = np.zeros((n_samp, 2), dtype=np.float32)       # 32-ft organ pedal + deep sub-fundamental
+    organ_bus = np.zeros((n_samp, 2), dtype=np.float32)     # quiet cathedral flute manuals
+    cb_bus = np.zeros((n_samp, 2), dtype=np.float32)        # bowed contrabass foundation
+    solo_cello = np.zeros((n_samp, 2), dtype=np.float32)    # expressive solo cello lament
+    viola_bus = np.zeros((n_samp, 2), dtype=np.float32)     # Arvo Part tintinnabuli violas & inner cello
+    violin_bus = np.zeros((n_samp, 2), dtype=np.float32)    # soaring upper strings in climax
+
+    # 4-Act D-minor Requiem progression (100% diatonic / harmonic minor & tragic Phrygian-mediant turn):
+    # Each entry: (pedal_32ft, cb_bass, inner_triad, solo_cello_phrase, high_violin_phrase)
+    ACT1_PROG = [
+        ("D1",  "D2", ["D3", "A3", "D4"],  [("A3", 0.0, 2.0), ("G3", 2.0, 1.0)], [("D4", 0.0, 3.0)]),
+        ("Bb0", "Bb1", ["Bb2", "F3", "D4"], [("F3", 0.0, 2.0), ("G3", 2.0, 1.0)], [("D4", 0.0, 3.0)]),
+        ("G1",  "G1", ["G2", "D3", "Bb3"], [("A3", 0.0, 1.5), ("Bb3", 1.5, 1.5)], [("D4", 0.0, 3.0)]),
+        ("A1",  "A1", ["A2", "E3", "C#4"], [("A3", 0.0, 2.0), ("E3", 2.0, 1.0)], [("E4", 0.0, 3.0)]),
+        ("D1",  "D2", ["D3", "F3", "A3"],  [("F3", 0.0, 1.5), ("G3", 1.5, 1.5)], [("F4", 0.0, 3.0)]),
+        ("C1",  "C2", ["C3", "G3", "E4"],  [("A3", 0.0, 2.0), ("G3", 2.0, 1.0)], [("E4", 0.0, 3.0)]),
+        ("Bb0", "Bb1", ["Bb2", "F3", "D4"], [("F3", 0.0, 2.0), ("E3", 2.0, 1.0)], [("D4", 0.0, 3.0)]),
+        ("A1",  "A1", ["A2", "E3", "A3"],  [("D3", 0.0, 3.0)], [("A3", 0.0, 3.0)]),
+    ]
+    ACT2_PROG = [
+        ("F1",  "F1", ["F3", "C4", "A4"],  [("A3", 0.0, 2.0), ("Bb3", 2.0, 1.0)], [("F4", 0.0, 3.0)]),
+        ("C1",  "C2", ["E3", "G3", "C4"],  [("C4", 0.0, 2.0), ("Bb3", 2.0, 1.0)], [("G4", 0.0, 3.0)]),
+        ("D1",  "D2", ["D3", "F3", "A3"],  [("A3", 0.0, 1.5), ("G3", 1.5, 1.5)], [("A4", 0.0, 3.0)]),
+        ("Bb0", "Bb1", ["Bb2", "D3", "F3"], [("F3", 0.0, 2.0), ("D3", 2.0, 1.0)], [("Bb4", 0.0, 3.0)]),
+        ("G1",  "G1", ["G3", "Bb3", "D4"], [("G3", 0.0, 1.5), ("A3", 1.5, 1.5)], [("Bb4", 0.0, 3.0)]),
+        ("F1",  "F1", ["F3", "A3", "D4"],  [("Bb3", 0.0, 2.0), ("A3", 2.0, 1.0)], [("A4", 0.0, 3.0)]),
+        ("Eb1", "Eb2", ["Eb3", "G3", "Bb3"], [("G3", 0.0, 2.0), ("F3", 2.0, 1.0)], [("G4", 0.0, 3.0)]),
+        ("A1",  "A1", ["A2", "E3", "C#4"], [("E3", 0.0, 2.0), ("A3", 2.0, 1.0)], [("A4", 0.0, 3.0)]),
+    ]
+    # Climax chapter (G minor -> Eb -> Cm -> D -> Bb -> Gm -> A7 -> Dm): monumental Johannsson gravity
+    ACT3_PROG = [
+        ("G1",  "G1", ["G3", "Bb3", "D4"], [("D4", 0.0, 2.0), ("C4", 2.0, 1.0)], [("G4", 0.0, 2.0), ("Bb4", 2.0, 1.0)]),
+        ("Eb1", "Eb2", ["Eb3", "G3", "Bb3"], [("Bb3", 0.0, 2.0), ("G3", 2.0, 1.0)], [("Eb5", 0.0, 2.0), ("D5", 2.0, 1.0)]),
+        ("C1",  "C2", ["C3", "Eb3", "G3"], [("G3", 0.0, 1.5), ("Ab3", 1.5, 1.5)], [("C5", 0.0, 2.0), ("Bb4", 2.0, 1.0)]),
+        ("D1",  "D2", ["D3", "F#3", "A3"], [("A3", 0.0, 2.0), ("D4", 2.0, 1.0)], [("A4", 0.0, 3.0)]),
+        ("Bb0", "Bb1", ["Bb2", "D3", "F3"], [("F4", 0.0, 2.0), ("Eb4", 2.0, 1.0)], [("D5", 0.0, 2.0), ("F5", 2.0, 1.0)]),
+        ("G1",  "G1", ["G3", "Bb3", "D4"], [("D4", 0.0, 2.0), ("Bb3", 2.0, 1.0)], [("E5", 0.0, 1.5), ("D5", 1.5, 1.5)]),
+        ("A1",  "A1", ["A2", "E3", "C#4"], [("A3", 0.0, 2.0), ("G3", 2.0, 1.0)], [("C#5", 0.0, 2.0), ("A4", 2.0, 1.0)]),
+        ("D1",  "D2", ["D3", "F3", "A3"],  [("F3", 0.0, 2.0), ("E3", 2.0, 1.0)], [("D5", 0.0, 3.0)]),
+    ]
+    ACT4_PROG = [
+        ("D1",  "D2", ["D3", "A3", "D4"],  [("A3", 0.0, 2.0), ("G3", 2.0, 1.0)], [("A4", 0.0, 3.0)]),
+        ("Bb0", "Bb1", ["Bb2", "F3", "D4"], [("F3", 0.0, 2.0), ("E3", 2.0, 1.0)], [("F4", 0.0, 3.0)]),
+        ("G1",  "G1", ["G2", "D3", "Bb3"], [("D3", 0.0, 2.0), ("E3", 2.0, 1.0)], [("D4", 0.0, 3.0)]),
+        ("D1",  "D2", ["D3", "F3", "A3"],  [("F3", 0.0, 1.5), ("E3", 1.5, 1.5)], [("D4", 0.0, 3.0)]),
+    ]
+
+    for bar in range(n_bars):
+        t0 = bar * bar_s
+        if bar < 12:
+            ped_n, cb_n, triad, cello_mel, vln_mel = ACT1_PROG[bar % len(ACT1_PROG)]
+            act = 1
+        elif bar < 22:
+            ped_n, cb_n, triad, cello_mel, vln_mel = ACT2_PROG[(bar - 12) % len(ACT2_PROG)]
+            act = 2
+        elif bar < 36:
+            ped_n, cb_n, triad, cello_mel, vln_mel = ACT3_PROG[(bar - 22) % len(ACT3_PROG)]
+            act = 3
+        else:
+            ped_n, cb_n, triad, cello_mel, vln_mel = ACT4_PROG[(bar - 36) % len(ACT4_PROG)]
+            act = 4
+
+        pm32 = note_to_midi(ped_n)
+        cbm = note_to_midi(cb_n)
+
+        # 1. Noble 32-ft Cathedral Pipe Organ Pedals (quiet 16-ft + 32-ft sub-bass foundation)
+        place_note(sub_bus, get_sample(org_lp, pm32, cache, 30), t0, bar_s * 0.98, 0.56, attack_s=0.16, release_s=0.65, pan=0.0)
+        place_note(sub_bus, get_sample(org_qp, pm32 + 12, cache, 31), t0, bar_s * 0.98, 0.38, attack_s=0.18, release_s=0.65, pan=0.0)
+        _add_stereo(sub_bus, _make_sub_drone_note(pm32, bar_s * 0.96, attack_s=0.22, release_s=0.75, gain=0.24 if act == 3 else 0.14), t0, pan=0.0)
+
+        # Quiet Cathedral Organ Flute Manuals (adds warm liturgical sustain from Act II onward)
+        if bar >= 6:
+            for ci, cn in enumerate(triad):
+                cm = note_to_midi(cn)
+                pan_o = -0.32 + 0.64 * (ci / max(1, len(triad) - 1))
+                place_note(organ_bus, get_sample(org_qm, cm, cache, 32), t0, bar_s * 0.98, 0.24, attack_s=0.28, release_s=0.75, pan=pan_o)
+            if act == 3:
+                place_note(organ_bus, get_sample(org_qm, note_to_midi(triad[0]) + 12, cache, 32), t0, bar_s * 0.98, 0.18, attack_s=0.30, release_s=0.80, pan=0.0)
+
+        # 2. Bowed Contrabass Foundation (solemn 3/4 heartbeat pulse on beats 1, 2, 3 -> clean 72 BPM periodicity)
+        for beat in range(3):
+            acc = 1.32 if beat == 0 else (0.76 if beat == 1 else 0.88)
+            place_note(cb_bus, get_sample(contrabass, cbm, cache, 33), t0 + beat * beat_s, beat_s * 1.15, 0.42 * acc, attack_s=0.075, release_s=0.34, pan=-0.12)
+
+        # 3. Expressive Solo Cello Lament (long singing Arvo Part / Johannsson cantabile melody)
+        for mn, off_b, dur_b in cello_mel:
+            cm = note_to_midi(mn)
+            place_note(solo_cello, get_sample(cello, cm, cache, 34), t0 + off_b * beat_s, dur_b * beat_s * 0.96, 0.44, attack_s=0.11, release_s=0.55, pan=-0.05)
+            if act == 3:
+                # Reinforce cello section octave below for symphonic weight in climax
+                place_note(solo_cello, get_sample(cello, cm - 12, cache, 34), t0 + off_b * beat_s, dur_b * beat_s * 0.94, 0.26, attack_s=0.16, release_s=0.55, pan=0.08)
+
+        # 4. Arvo Part Tintinnabuli Viola Ensemble (gentle 3/4 triad oscillation)
+        if bar >= 4:
+            for beat in range(3):
+                vn = triad[beat % len(triad)]
+                vm = note_to_midi(vn)
+                acc = 1.24 if beat == 0 else 0.78
+                pan_v = -0.34 + 0.34 * beat
+                place_note(viola_bus, get_sample(viola, vm, cache, 35), t0 + beat * beat_s, beat_s * 1.45, 0.24 * acc, attack_s=0.11, release_s=0.50, pan=pan_v)
+            # Warm sustained fifth pad in viola/cello inner voices during build & climax
+            if act in (2, 3):
+                for ci, cn in enumerate((triad[0], triad[-1])):
+                    place_note(viola_bus, get_sample(viola, note_to_midi(cn), cache, 35), t0, bar_s * 0.96, 0.18, attack_s=0.32, release_s=0.75, pan=-0.28 + 0.56 * ci)
+
+        # 5. Soaring Violin Ensemble (enters softly in Act II bar 16, peaks in Act III, fades in Act IV bar 42)
+        if 16 <= bar < 43:
+            for mn, off_b, dur_b in vln_mel:
+                vm = note_to_midi(mn)
+                place_note(violin_bus, get_sample(violin, vm, cache, 36), t0 + off_b * beat_s, dur_b * beat_s * 0.98, 0.32, attack_s=0.20, release_s=0.72, pan=0.16)
+                if act == 3:
+                    place_note(violin_bus, get_sample(violin, vm - 12, cache, 36), t0 + off_b * beat_s, dur_b * beat_s * 0.96, 0.18, attack_s=0.24, release_s=0.72, pan=-0.18)
+
+    # Clean frequency separation: keep 32-ft sub-pedal warm & deep (< 240 Hz), organ manuals soft (< 1150 Hz)
+    sos_sub = signal.butter(2, 240.0, btype="lowpass", fs=SR, output="sos")
+    sub_clean = signal.sosfilt(sos_sub, sub_bus, axis=0).astype(np.float32)
+    sos_org = signal.butter(2, 1150.0, btype="lowpass", fs=SR, output="sos")
+    org_clean = signal.sosfilt(sos_org, organ_bus, axis=0).astype(np.float32)
+
+    sub_n = normalize_stem(sub_clean, -14.5)
+    org_n = normalize_stem(org_clean, -16.5)
+    cb_n = normalize_stem(cb_bus, -15.5)
+    cel_n = normalize_stem(solo_cello, -14.0)
+    vla_n = normalize_stem(viola_bus, -15.5)
+    vln_n = normalize_stem(violin_bus, -15.5)
+
+    # Pronounced 4-act concert dynamic arc (solitary pp vigil -> gathering strings -> monumental requiem -> stillness)
+    t_ax = np.arange(n_samp, dtype=np.float32) / SR
+    sub_db = np.interp(t_ax, [0, 18, 34, 56, 74, 92, 108, 124], [-8.5, -5.0, -1.5, +3.6, +4.2, -1.5, -6.5, -8.5])
+    org_db = np.interp(t_ax, [0, 16, 32, 56, 74, 92, 108, 124], [-18.0, -9.0, -2.5, +2.4, +3.2, -3.0, -10.0, -16.0])
+    cb_db = np.interp(t_ax, [0, 18, 36, 58, 76, 94, 110, 124], [-6.0, -3.5, -0.5, +3.0, +3.4, -1.5, -5.0, -6.0])
+    cel_db = np.interp(t_ax, [0, 14, 34, 56, 74, 94, 110, 124], [-3.0, -1.0, +0.8, +3.2, +3.4, +0.0, -2.5, -3.0])
+    vla_db = np.interp(t_ax, [0, 12, 30, 56, 74, 92, 108, 124], [-22.0, -7.5, -1.0, +3.0, +3.5, -2.5, -9.0, -18.0])
+    vln_db = np.interp(t_ax, [0, 38, 48, 62, 78, 94, 106, 124], [-42.0, -22.0, -4.5, +3.2, +3.8, -6.0, -24.0, -42.0])
+
+    dry = (
+        sub_n * (10.0 ** (sub_db / 20.0))[:, None] * 0.72
+        + org_n * (10.0 ** (org_db / 20.0))[:, None] * 0.56
+        + cb_n * (10.0 ** (cb_db / 20.0))[:, None] * 0.66
+        + cel_n * (10.0 ** (cel_db / 20.0))[:, None] * 0.80
+        + vla_n * (10.0 ** (vla_db / 20.0))[:, None] * 0.64
+        + vln_n * (10.0 ** (vln_db / 20.0))[:, None] * 0.62
+    )
+    ir = make_hall_ir(rt60_s=3.8, seed=1977, low_fc=1750.0, high_fc=3900.0)
+    wet = convolve_stereo(dry, ir)
+    mix = dry * 0.66 + wet * 0.48
+    return mix.astype(np.float32)
+
+
+# =============================================================================
 # MASTERING PIPELINE (Seamless Equal-Power Loop + EBU R128 + Ogg Opus)
 # =============================================================================
 
@@ -921,13 +1097,14 @@ RENDERERS: dict[str, tuple[Callable[[], np.ndarray], str]] = {
     "vangelis-cosmos": (render_vangelis_cosmos, "50k"),
     "droplet-menace": (render_droplet_menace, "50k"),
     "kino-pulse": (render_kino_pulse, "50k"),
+    "bunker-requiem": (render_bunker_requiem, "50k"),
 }
 
 
 def main() -> int:
     ap = argparse.ArgumentParser(description="Render CC0 multi-sampled & CS-80 composer tracks.")
     ap.add_argument("--track", choices=sorted(RENDERERS.keys()), action="append", help="Specific track(s) to render.")
-    ap.add_argument("--all", action="store_true", help="Render all three composer tracks.")
+    ap.add_argument("--all", action="store_true", help="Render all composer tracks.")
     ap.add_argument("--out-dir", type=Path, default=TRACKS_DIR, help="Output directory for .ogg masters.")
     args = ap.parse_args()
 
