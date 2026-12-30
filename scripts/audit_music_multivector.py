@@ -476,19 +476,40 @@ def _master_decoy(mix: np.ndarray, out_ogg: Path) -> None:
     lim_wav.unlink(missing_ok=True)
 
 
+def _expected_decoy_sources(vcsl_root: Path, src_track: Path) -> dict[str, str]:
+    sources: dict[str, str] = {}
+    for bank_name in ("piano_sus", "harp", "organ_quiet", "kick", "snare"):
+        folder = vcsl_root / bank_name
+        wavs = sorted(folder.glob("*.wav")) if folder.is_dir() else []
+        if wavs:
+            h = hashlib.sha256()
+            for p in wavs:
+                h.update(p.name.encode("utf-8"))
+                with open(p, "rb") as f:
+                    for chunk in iter(lambda: f.read(65536), b""):
+                        h.update(chunk)
+            sources[bank_name] = f"vcsl_cc0:{h.hexdigest()[:16]}"
+        else:
+            sources[bank_name] = "fallback"
+    sources["interstellar_track"] = f"sha256:{_sha256_file(src_track)}"
+    return sources
+
+
 def build_or_load_decoys(cache_dir: Path, rebuild: bool = False) -> tuple[dict[str, Path], dict[str, Any]]:
     cache_dir.mkdir(parents=True, exist_ok=True)
     manifest_path = cache_dir / "manifest.json"
     expected_paths = {d["id"]: cache_dir / f"{d['id']}.ogg" for d in DECOY_SPECS}
+    vcsl_root = Path(os.environ.get("VCSL_CC0_DIR", "/tmp/opencode/music-lab/vcsl_cc0"))
+    src_track = TRACKS_DIR / "interstellar.ogg"
+    expected_sources = _expected_decoy_sources(vcsl_root, src_track)
+
     if not rebuild and manifest_path.is_file():
         try:
             meta = json.loads(manifest_path.read_text())
             hashes = meta.get("sha256") or {}
-            sources = meta.get("sources") or {}
             if (
                 meta.get("version") == DECOY_MANIFEST_VERSION
-                and isinstance(sources, dict)
-                and len(sources) >= 5
+                and meta.get("sources") == expected_sources
                 and set(hashes.keys()) == set(expected_paths.keys())
                 and all(p.is_file() and _sha256_file(p) == hashes[did] for did, p in expected_paths.items())
             ):
@@ -496,12 +517,11 @@ def build_or_load_decoys(cache_dir: Path, rebuild: bool = False) -> tuple[dict[s
         except Exception:
             pass
 
-    vcsl_root = Path(os.environ.get("VCSL_CC0_DIR", "/tmp/opencode/music-lab/vcsl_cc0"))
-    piano, src_piano = _load_vcsl_bank(vcsl_root / "piano_sus", _synth_piano_bank)
-    harp, src_harp = _load_vcsl_bank(vcsl_root / "harp", _synth_piano_bank)
-    org_q, src_organ = _load_vcsl_bank(vcsl_root / "organ_quiet", _synth_organ_bank)
-    kicks, src_kick = _load_vcsl_drums(vcsl_root / "kick", "kick")
-    snares, src_snare = _load_vcsl_drums(vcsl_root / "snare", "snare")
+    piano, _ = _load_vcsl_bank(vcsl_root / "piano_sus", _synth_piano_bank)
+    harp, _ = _load_vcsl_bank(vcsl_root / "harp", _synth_piano_bank)
+    org_q, _ = _load_vcsl_bank(vcsl_root / "organ_quiet", _synth_organ_bank)
+    kicks, _ = _load_vcsl_drums(vcsl_root / "kick", "kick")
+    snares, _ = _load_vcsl_drums(vcsl_root / "snare", "snare")
 
     cache: dict[tuple[int, int], np.ndarray] = {}
     rng = np.random.default_rng(2026)
@@ -647,7 +667,6 @@ def build_or_load_decoys(cache_dir: Path, rebuild: bool = False) -> tuple[dict[s
     _master_decoy(buf, expected_paths["DEC_C1_SHUFFLED_NOTES_VCSL"])
 
     # DEC_C2: Scrambled Real Track Slices + Random Semitone Pitch Shifts
-    src_track = TRACKS_DIR / "interstellar.ogg"
     raw_inter = subprocess.check_output(
         [FFMPEG_BIN, "-nostdin", "-v", "error", "-i", str(src_track), "-f", "f32le", "-ac", "2", "-ar", str(SR_GEN), "pipe:1"]
     )
@@ -699,14 +718,7 @@ def build_or_load_decoys(cache_dir: Path, rebuild: bool = False) -> tuple[dict[s
 
     meta = {
         "version": DECOY_MANIFEST_VERSION,
-        "sources": {
-            "piano": src_piano,
-            "harp": src_harp,
-            "organ": src_organ,
-            "kick": src_kick,
-            "snare": src_snare,
-            "track_slices": "public/audio/tracks/interstellar.ogg",
-        },
+        "sources": expected_sources,
         "decoys": [d["id"] for d in DECOY_SPECS],
         "sha256": {did: _sha256_file(p) for did, p in expected_paths.items()},
     }
