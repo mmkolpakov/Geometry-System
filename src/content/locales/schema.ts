@@ -302,6 +302,8 @@ export interface UIStringsSchema {
   pocketHeatDeath: string;
   pocketCriticalityAlmost: string;
   pocketCriticalityBelow: string;
+  pocketCriticalityClosed: string;
+  pocketBillionPockets: string;
   cccProgressLabel: string;
   calabiYauAlphaLabel: string;
   cccEras: Record<

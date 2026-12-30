@@ -296,6 +296,8 @@ export const RU_STRINGS: UIStringsSchema = {
   pocketHeatDeath: "Ωₘ ниже порога · вечное расширение",
   pocketCriticalityAlmost: "почти точно критическая",
   pocketCriticalityBelow: "ниже критической",
+  pocketCriticalityClosed: "замкнутая модель · сжатие",
+  pocketBillionPockets: "10⁹ карманов",
   cccProgressLabel: "Эволюция эона (10D → 3D → новый цикл)",
   calabiYauAlphaLabel: "Поворот проекции кривой Ферма (угол α)",
   cccEras: {

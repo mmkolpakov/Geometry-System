@@ -376,8 +376,7 @@ export function evaluatePocketMassLedger(
 }
 
 /**
- * Parametric 3D projection of a Fermat Quintic Calabi-Yau 2D patch (z1^n + z2^n = 1, n=5)
- * used in string theory compactification of 10D -> 4D spacetime.
+ * Parametric 3D projection of the Fermat quintic curve (genus 6, z1^5 + z2^5 = 1).
  * Returns [x, y, z] for parameters u in [-1, 1], v in [0, pi/2], branch pair (k1, k2) in 0..n-1.
  */
 export function calabiYauQuinticPoint(
@@ -393,7 +392,7 @@ export function calabiYauQuinticPoint(
 }
 
 /**
- * 4D holomorphic embedding of a Fermat Quintic Calabi-Yau 2D patch (z1^n + z2^n = 1, n=5)
+ * 4D holomorphic embedding of the Fermat quintic curve (genus 6, z1^5 + z2^5 = 1)
  * across all n^2 = 25 branches (k1, k2 in 0..n-1), returning [x, y, z, wHidden] so the
  * hidden 4th coordinate drives analytical surface coloring without losing topological continuity.
  */

@@ -433,6 +433,21 @@ describe("store consequence staging", () => {
       unsubDroplet();
     }
   });
+
+  it("describes Photoid energy as a binding lower-bound exceedance", () => {
+    for (const cycle of [0.30, 0.70]) {
+      clearLiveConsequence();
+      syncPhotoidConsequence(cycle, "strike", true, 2.79, false);
+      const headline = getLiveConsequence()?.headline;
+      expect(headline?.en).toMatch(/binding-energy lower bound/i);
+      expect(headline?.ru).toContain("нижняя оценка энергии связи");
+      expect(headline?.["zh-CN"]).toContain("引力结合能下界");
+      for (const text of Object.values(headline ?? {})) {
+        expect(text).toContain("Eₖ ≥ U☉");
+        expect(text).not.toMatch(/Core unbound|Star destroyed|Разрыв ядра|Звезда разрушена|核心瓦解|恒星已毁灭/);
+      }
+    }
+  });
 });
 
 class MemoryStorage implements Storage {

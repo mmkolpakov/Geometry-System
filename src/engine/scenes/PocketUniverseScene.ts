@@ -27,6 +27,7 @@ import {
   getActEnvironmentBase,
 } from "../../data/sceneProfiles";
 import {
+  BILLION_POCKET_ECOSPHERE_DELTA_OMEGA,
   evaluatePocketMassLedger,
   formatDeltaOmegaScientific,
   morrisThorneEmbeddingZ,
@@ -778,7 +779,8 @@ export class PocketUniverseScene implements ISceneController {
       const ptEco = ctx.projectToScreen(this.ecoWorldPos);
       if (this.lastMassLocale !== state.locale) {
         const delta = formatDeltaOmegaScientific(this.cachedLedger.ecosphereDeltaOmega, 2);
-        this.ecoSubtext = `ΔΩ ≈ ${delta} / 10⁹ pockets: 3.33×10⁻⁴⁴`;
+        const billion = formatDeltaOmegaScientific(BILLION_POCKET_ECOSPHERE_DELTA_OMEGA);
+        this.ecoSubtext = `ΔΩ ≈ ${delta} / ${UI_STRINGS[state.locale].pocketBillionPockets}: ${billion}`;
         this.throatSubtext = `Ωₘ = ${this.cachedLedger.effectiveOmegaM.toFixed(2)}`;
         this.lastMassLocale = state.locale;
       }

@@ -34,9 +34,9 @@ export function syncRedemptionConsequence(
       severity: "calm",
       immediate: true,
       headline: {
-        ru: "Компактификация M₄ × CY₃ (6 вещ. изм., CY₆) · скрытые измерения",
-        en: "Compactification M₄ × CY₃ (6 real dims, CY₆) · internal space",
-        "zh-CN": "紧化框架 M₄ × CY₃（6 实维，CY₆）· 隐藏维度",
+        ru: "Срез комплексной кривой Ферма рода 6 · z₁⁵ + z₂⁵ = 1",
+        en: "Fermat quintic curve slice, genus 6 · z₁⁵ + z₂⁵ = 1",
+        "zh-CN": "亏格6费马五次复曲线截面 · z₁⁵ + z₂⁵ = 1",
       },
       subline: {
         ru: "Теоретическая рамка теории струн (не подтверждена экспериментально)",

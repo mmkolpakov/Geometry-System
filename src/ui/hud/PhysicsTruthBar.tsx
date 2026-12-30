@@ -189,10 +189,10 @@ export function formatPhysicsTruthTelemetry(input: PhysicsTruthTelemetryInput): 
     let viewLabel: string;
     switch (act10View) {
       case "calabi-yau":
-        viewLabel = `Calabi–Yau α=${calabiYauAlpha.toFixed(2)} rad`;
+        viewLabel = `Fermat g=6 α=${calabiYauAlpha.toFixed(2)} rad`;
         break;
       case "compactification":
-        viewLabel = "M⁴×CY₆ Lattice";
+        viewLabel = "Fermat g=6 slice";
         break;
       case "ccc-aeons":
         viewLabel = "CCC Aeons";

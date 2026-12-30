@@ -296,6 +296,8 @@ export const EN_STRINGS: UIStringsSchema = {
   pocketHeatDeath: "Ωₘ below threshold · Eternal expansion",
   pocketCriticalityAlmost: "almost exactly critical",
   pocketCriticalityBelow: "below critical",
+  pocketCriticalityClosed: "closed model · recollapse",
+  pocketBillionPockets: "10⁹ pockets",
   cccProgressLabel: "Aeon evolution (10D → 3D → rebirth)",
   calabiYauAlphaLabel: "Rotate Fermat curve projection (angle α)",
   cccEras: {

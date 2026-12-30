@@ -35,15 +35,15 @@ const ACT10_SECONDARY_SUMMARIES: Readonly<
   Record<Locale, Record<Exclude<Act10ViewId, "calabi-yau">, string>>
 > = {
   ru: {
-    compactification: "В каждой точке 3D-пространства свёрнут микроскопический 6D-узел",
+    compactification: "Срез показан проекцией комплексной кривой Ферма рода 6",
     "ccc-aeons": "Светящийся срез движется от старого остывшего космоса к новому Большому взрыву",
   },
   en: {
-    compactification: "Every point of 3D space hides a microscopic curled 6D fiber",
+    compactification: "The slice shows a projection of the genus-6 complex Fermat curve",
     "ccc-aeons": "The epoch slice glides from the cooling past universe to a new Big Bang",
   },
   "zh-CN": {
-    compactification: "三维空间的每个节点都藏着一个微小的卷缩六维纤维",
+    compactification: "截面显示亏格为6的费马复曲线的投影",
     "ccc-aeons": "时间切片从冷却的旧宇宙滑向重启边界与新大爆炸",
   },
 };
@@ -126,7 +126,7 @@ export function RedemptionControls({ depth }: { depth: DepthLevel }) {
               </span>
               <span className="shrink-0 font-mono-tabular text-cyan">
                 {act10View === "compactification"
-                  ? `${ccc.effectiveDimensions.toFixed(1)}D · CY₆`
+                  ? `${ccc.effectiveDimensions.toFixed(1)}D · ${ACT10_COMPACT_VIEW_LABELS[locale]["calabi-yau"]}`
                   : `log₁₀S = ${ccc.logEntropyS.toFixed(1)}`}
               </span>
             </div>

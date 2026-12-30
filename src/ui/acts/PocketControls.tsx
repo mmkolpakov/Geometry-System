@@ -11,6 +11,11 @@ import { SegmentedControl } from "../components/SegmentedControl";
 import { SliderControl } from "../components/SliderControl";
 import { PocketMassChart } from "../ScientificPlots";
 
+export function getPocketCriticalityKey(omegaTot: number): "almost" | "closed" | "open" {
+  if (omegaTot >= 0.98 && omegaTot <= 1.02) return "almost";
+  return omegaTot > 1.02 ? "closed" : "open";
+}
+
 export function PocketControls({ depth }: { depth: DepthLevel }) {
   const {
     locale,
@@ -30,6 +35,7 @@ export function PocketControls({ depth }: { depth: DepthLevel }) {
 
   const ui = UI_STRINGS[locale];
   const ledger = evaluatePocketMassLedger(pocketMassWithdrawnPct);
+  const criticalityKey = getPocketCriticalityKey(1 - ledger.effectiveOmegaK);
   const statusText = ledger.recollapsePreserved
     ? depth === "L1"
       ? ui.pocketRecollapseOkL1
@@ -37,9 +43,11 @@ export function PocketControls({ depth }: { depth: DepthLevel }) {
     : depth === "L1"
       ? ui.pocketHeatDeathL1
       : ui.pocketHeatDeath;
-  const criticalityText = ledger.recollapsePreserved
+  const criticalityText = criticalityKey === "almost"
     ? ui.pocketCriticalityAlmost
-    : ui.pocketCriticalityBelow;
+    : criticalityKey === "closed"
+      ? ui.pocketCriticalityClosed
+      : ui.pocketCriticalityBelow;
 
   return (
     <div className="space-y-3">

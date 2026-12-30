@@ -15,6 +15,7 @@ import {
 import { formatEraCardChapterHeading } from "./hud/EraTitleCard";
 import { estimateSilentCaptionDurationMs } from "./hud/TomokoNarratorPanel";
 import { getGeometryProbeScaleLabel } from "./acts/GeometryControls";
+import { getPocketCriticalityKey } from "./acts/PocketControls";
 import {
   ACT10_COMPACT_VIEW_LABELS,
   getAct10LegendItems,
@@ -295,6 +296,21 @@ describe("UI contracts", () => {
         expect(legend.length).toBeGreaterThanOrEqual(2);
       }
     }
+  });
+
+  it("only calls Ωtot near one almost critical", () => {
+    expect(getPocketCriticalityKey(1.28)).toBe("closed");
+    expect(getPocketCriticalityKey(0.98)).toBe("almost");
+    expect(getPocketCriticalityKey(1.02)).toBe("almost");
+    expect(getPocketCriticalityKey(1.01)).toBe("almost");
+    expect(getPocketCriticalityKey(0.97)).toBe("open");
+  });
+
+  it("identifies the Fermat slice and localizes the billion-pocket comparison", () => {
+    expect(formatPhysicsTruthTelemetry({ ...BASE_TRUTH_INPUT, act: "redemption-time", act10View: "compactification" })).toContain("Fermat g=6 slice");
+    expect(redemptionControlsSource).not.toContain("CY₆");
+    expect([UI_STRINGS.ru, UI_STRINGS.en, UI_STRINGS["zh-CN"]].map(ui => ui.pocketBillionPockets))
+      .toEqual(["10⁹ карманов", "10⁹ pockets", "10⁹ 个小宇宙"]);
   });
 
   it("reserves height during lazy ActControls transitions in HudInspector", () => {

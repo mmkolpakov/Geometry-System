@@ -96,25 +96,25 @@ export function syncPhotoidConsequence(
       ...(userParamChanged ? { immediate: true } : {}),
       headline: {
         ru: energyExceedsBindingLowerBound
-          ? `Разрыв ядра · ${ratioLabel} > U☉`
+          ? `Достигнута нижняя оценка энергии связи · Eₖ ≥ U☉ (${ratioLabel})`
           : `Вспышка короны · звезда устояла (${ratioLabel})`,
         en: energyExceedsBindingLowerBound
-          ? `Core unbound · ${ratioLabel} > U☉`
+          ? `Binding-energy lower bound reached · Eₖ ≥ U☉ (${ratioLabel})`
           : `Coronal flare · star survives (${ratioLabel})`,
         "zh-CN": energyExceedsBindingLowerBound
-          ? `核心瓦解 · ${ratioLabel} > U☉`
+          ? `动能达到引力结合能下界 · Eₖ ≥ U☉（${ratioLabel}）`
           : `日冕耀斑 · 恒星幸存（${ratioLabel}）`,
       },
       subline: {
         ru: energyExceedsBindingLowerBound
-          ? "Антиподальный джет и сброс плазменной оболочки"
-          : "Поднимите массу или число девяток до 14 для разрушения звезды",
+          ? "Это необходимое условие. Разрушение звезды показано по сюжету романа."
+          : "Увеличьте массу или скорость, чтобы достичь нижней оценки энергии связи",
         en: energyExceedsBindingLowerBound
-          ? "Antipodal breakout jet and expanding plasma shell"
-          : "Raise speed to 14 nines to cross the unbinding threshold",
+          ? "This condition is necessary but insufficient. The disruption follows the novel."
+          : "Increase mass or speed to reach the binding-energy lower bound",
         "zh-CN": energyExceedsBindingLowerBound
-          ? "对跖喷流爆发，等离子体壳层向外膨胀"
-          : "将速度提升至 14 个 9 以越过恒星瓦解阈值",
+          ? "这只是必要条件。恒星瓦解是小说情节。"
+          : "增加质量或速度以达到引力结合能下界",
       },
     });
     if (energyExceedsBindingLowerBound) {
@@ -128,24 +128,24 @@ export function syncPhotoidConsequence(
       ...(userParamChanged ? { immediate: true } : {}),
       headline: {
         ru: energyExceedsBindingLowerBound
-          ? "Звезда разрушена · расширяющаяся туманность"
+          ? "Достигнута нижняя оценка энергии связи · Eₖ ≥ U☉"
           : `Звезда сохранила равновесие (${ratioLabel})`,
         en: energyExceedsBindingLowerBound
-          ? "Star destroyed · expanding debris nebula"
+          ? "Binding-energy lower bound reached · Eₖ ≥ U☉"
           : `Star remains bound (${ratioLabel})`,
         "zh-CN": energyExceedsBindingLowerBound
-          ? "恒星已毁灭 · 残骸星云向外扩散"
+          ? "动能达到引力结合能下界 · Eₖ ≥ U☉"
           : `恒星保持引力束缚（${ratioLabel}）`,
       },
       subline: {
         ru: energyExceedsBindingLowerBound
-          ? "Ударная волна испепеляет орбиту планеты за минуты"
+          ? "Разрушение звезды — сюжет романа. Исход зависит от доли переданной энергии."
           : "Гравитационная связь удержала ядро от разлёта",
         en: energyExceedsBindingLowerBound
-          ? "Blast front scorches the planetary orbit within minutes"
+          ? "The novel depicts disruption. The outcome depends on how much energy transfers to the star."
           : "Self-gravity kept the stellar core bound",
         "zh-CN": energyExceedsBindingLowerBound
-          ? "激波前沿在数分钟内吞没行星轨道"
+          ? "恒星瓦解是小说情节。实际结果取决于传给恒星的能量比例。"
           : "自引力维持了恒星核心稳定",
       },
     });

@@ -296,6 +296,8 @@ export const ZH_CN_STRINGS: UIStringsSchema = {
   pocketHeatDeath: "Ωₘ 低于临界值 · 走向永恒热寂",
   pocketCriticalityAlmost: "几乎正好临界",
   pocketCriticalityBelow: "低于临界",
+  pocketCriticalityClosed: "闭合模型 · 坍缩",
+  pocketBillionPockets: "10⁹ 个小宇宙",
   cccProgressLabel: "世代演化（10D → 3D → 重启）",
   calabiYauAlphaLabel: "旋转费马曲线投影（角度 α）",
   cccEras: {
