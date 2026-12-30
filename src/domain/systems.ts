@@ -435,16 +435,14 @@ export function propagateOsculatingHeliocentric(
     return propagateDeepSpaceProbe(probe, solarYears, out);
   }
 
-  // Perifocal basis P (toward perihelion), W (angular momentum), Q = W x P
-  const px = e > 1e-6 ? ex / e : r0.x / rMag;
-  const py = e > 1e-6 ? ey / e : r0.y / rMag;
-  const pz = e > 1e-6 ? ez / e : r0.z / rMag;
-
-  // Initial eccentric anomaly E0 & mean anomaly M0 at probe.epoch
-  const cosE0 = (1 - rMag / a) / Math.max(1e-6, e);
-  const sinE0 = rdota / Math.max(1e-6, e * Math.sqrt(MU_SUN_AU3_DAY2 * a));
-  const E0 = Math.atan2(sinE0, cosE0);
-  const M0 = E0 - e * Math.sin(E0);
+  // Perifocal basis P (toward perihelion, or r0 for near-circular orbits), W (angular momentum), Q = W x P
+  const isCircular = e <= 1e-11;
+  const px = isCircular ? r0.x / rMag : ex / e;
+  const py = isCircular ? r0.y / rMag : ey / e;
+  const pz = isCircular ? r0.z / rMag : ez / e;
+  const qx = (hy * pz - hz * py) / hMag;
+  const qy = (hz * px - hx * pz) / hMag;
+  const qz = (hx * py - hy * px) / hMag;
 
   const n = Math.sqrt(MU_SUN_AU3_DAY2 / (a * a * a));
   const epochMs = Date.parse(probe.epoch);
@@ -454,13 +452,27 @@ export function propagateOsculatingHeliocentric(
     (currentMs - (Number.isFinite(epochMs) ? epochMs : ASTRO.J2000_MS)) /
     ASTRO.MS_PER_DAY;
 
-  const E = solveEccentricAnomaly(M0 + n * dtDays, e);
-  const xp = a * (Math.cos(E) - e);
-  const yp = a * Math.sqrt(1 - e * e) * Math.sin(E);
+  let xp: number;
+  let yp: number;
+  if (isCircular) {
+    const M = n * dtDays;
+    xp = rMag * Math.cos(M);
+    yp = rMag * Math.sin(M);
+  } else {
+    // Project r0 directly into the (P, Q) perifocal frame so E0 cancels any O(1e-16/e) P-basis noise
+    const sqrt1mE2 = Math.sqrt(1 - e * e);
+    const xp0 = r0.x * px + r0.y * py + r0.z * pz;
+    const yp0 = r0.x * qx + r0.y * qy + r0.z * qz;
+    const E0 = Math.atan2(yp0 / (a * sqrt1mE2), xp0 / a + e);
+    const M0 = E0 - e * Math.sin(E0);
+    const E = solveEccentricAnomaly(M0 + n * dtDays, e);
+    xp = a * (Math.cos(E) - e);
+    yp = a * sqrt1mE2 * Math.sin(E);
+  }
 
-  const x = xp * px + yp * (hy * pz - hz * py) / hMag;
-  const y = xp * py + yp * (hz * px - hx * pz) / hMag;
-  const z = xp * pz + yp * (hx * py - hy * px) / hMag;
+  const x = xp * px + yp * qx;
+  const y = xp * py + yp * qy;
+  const z = xp * pz + yp * qz;
   return writeProbe(x, y, z, out);
 }
 

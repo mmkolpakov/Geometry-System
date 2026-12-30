@@ -688,7 +688,7 @@ def _guitar_amp_tone(buf: np.ndarray) -> np.ndarray:
 
 
 def _bass_amp_tone(buf: np.ndarray) -> np.ndarray:
-    sos_hp = signal.butter(2, 42.0, btype="highpass", fs=SR, output="sos")
+    sos_hp = signal.butter(2, 34.0, btype="highpass", fs=SR, output="sos")
     sos_lp = signal.butter(2, 1500.0, btype="lowpass", fs=SR, output="sos")
     shaped = signal.sosfilt(sos_lp, signal.sosfilt(sos_hp, buf, axis=0), axis=0)
     # Gentle warm analog tube-style saturation
@@ -701,9 +701,9 @@ def render_kino_pulse() -> np.ndarray:
     bs_dir = LAB_DIR / "bass_di"
     vcsl = LAB_DIR / "vcsl_cc0"
 
-    # Karoryfer guitar filenames are written octave (twang_e3 = MIDI 40 = E2 -> -12 shift)
+    # Karoryfer guitar and bass filenames use written octave (e3 -> E2=40, e2 -> E1=28), so -12 aligns to sounding MIDI
     guitar = load_karoryfer_bank(gt_dir, octave_shift=-12, prefer_dyn="_mf_")
-    bass = load_karoryfer_bank(bs_dir, octave_shift=0, prefer_dyn="_f_")
+    bass = load_karoryfer_bank(bs_dir, octave_shift=-12, prefer_dyn="_f_")
     kicks = load_hits(vcsl / "kick")
     snares = load_hits(vcsl / "snare")
     cache: dict[tuple[int, int], np.ndarray] = {}
@@ -725,18 +725,18 @@ def render_kino_pulse() -> np.ndarray:
     drum_bus = np.zeros((n_samp, 2), dtype=np.float32)
 
     # Pure E-minor Leningrad post-punk ballad chords (Em -> C -> G -> D | Em -> Am -> C -> Bm)
-    # Every triad is 100% diatonic in E natural minor for clean harmonic lock!
+    # Bass sits in authentic 4-string electric bass register (E1=41.2Hz .. A2=110Hz).
     VERSE_PROG = [
-        ("E2", "B2", ["E3", "B3", "E4", "G4"], [("B4", 0.0, 1.5), ("G4", 1.5, 1.0), ("F#4", 2.5, 1.5)]),
+        ("E1", "B1", ["E3", "B3", "E4", "G4"], [("B4", 0.0, 1.5), ("G4", 1.5, 1.0), ("F#4", 2.5, 1.5)]),
         ("C2", "G2", ["C3", "G3", "C4", "E4"], [("G4", 0.0, 1.5), ("E4", 1.5, 1.0), ("D4", 2.5, 1.5)]),
-        ("G2", "D3", ["G3", "D4", "G4", "B4"], [("B4", 0.0, 1.5), ("A4", 1.5, 1.0), ("G4", 2.5, 1.5)]),
+        ("G1", "D2", ["G3", "D4", "G4", "B4"], [("B4", 0.0, 1.5), ("A4", 1.5, 1.0), ("G4", 2.5, 1.5)]),
         ("D2", "A2", ["D3", "A3", "D4", "F#4"], [("F#4", 0.0, 2.0), ("E4", 2.0, 1.0), ("D4", 3.0, 1.0)]),
     ]
     CHORUS_PROG = [
-        ("E2", "B2", ["E3", "B3", "E4", "G4"], [("E5", 0.0, 1.5), ("D5", 1.5, 1.0), ("B4", 2.5, 1.5)]),
-        ("A2", "E3", ["A3", "E4", "A4", "C5"], [("C5", 0.0, 1.5), ("B4", 1.5, 1.0), ("A4", 2.5, 1.5)]),
+        ("E1", "B1", ["E3", "B3", "E4", "G4"], [("E5", 0.0, 1.5), ("D5", 1.5, 1.0), ("B4", 2.5, 1.5)]),
+        ("A1", "E2", ["A3", "E4", "A4", "C5"], [("C5", 0.0, 1.5), ("B4", 1.5, 1.0), ("A4", 2.5, 1.5)]),
         ("C2", "G2", ["C3", "G3", "C4", "E4"], [("G4", 0.0, 1.5), ("A4", 1.5, 1.0), ("B4", 2.5, 1.5)]),
-        ("B2", "F#3", ["B3", "F#4", "B4", "D5"], [("B4", 0.0, 2.0), ("A4", 2.0, 1.0), ("F#4", 3.0, 1.0)]),
+        ("B1", "F#2", ["B3", "F#4", "B4", "D5"], [("B4", 0.0, 2.0), ("A4", 2.0, 1.0), ("F#4", 3.0, 1.0)]),
     ]
 
     eighth = beat_s * 0.5
@@ -755,8 +755,8 @@ def render_kino_pulse() -> np.ndarray:
             acc = 1.18 if st % 2 == 0 else 0.88
             place_note(bass_bus, get_sample(bass, bm, cache, 20), st_t, eighth * 0.95, 0.45 * acc, attack_s=0.004, release_s=0.06, pan=0.0, loop_extend=False)
 
-        # 2. Clean chorused rhythm guitar arpeggio / strummed minor ballad chords
-        if bar >= 4:
+        # 2. Clean chorused rhythm guitar arpeggio / strummed minor ballad chords (enters bar 6)
+        if bar >= 6:
             # Beat 1 & Beat 3 clean downstroke chord arpeggiation + 8th-note post-punk shimmer
             for b_hit in (0.0, 2.0) if not is_chorus else (0.0, 1.5, 2.5):
                 for si, sn in enumerate(strum_notes):
@@ -769,8 +769,8 @@ def render_kino_pulse() -> np.ndarray:
                 gm = note_to_midi(sn)
                 place_note(rhy_gtr, get_sample(guitar, gm, cache, 21), t0 + st * eighth, eighth * 1.4, 0.16, attack_s=0.004, release_s=0.18, pan=0.24, loop_extend=False)
 
-        # 3. Iconic Yuri Kasparyan-style clean chorused lead guitar melody (enters bar 8, drops out in bridge 24-27)
-        if (8 <= bar < 24) or (28 <= bar < 46):
+        # 3. Iconic Yuri Kasparyan-style clean chorused lead guitar melody (enters bar 12, drops out in bridge 24-27)
+        if (12 <= bar < 24) or (28 <= bar < 44):
             for mn_name, off_b, dur_b in mel_phrases:
                 lm = note_to_midi(mn_name)
                 place_note(lead_gtr, get_sample(guitar, lm, cache, 21), t0 + off_b * beat_s, dur_b * beat_s, 0.34, attack_s=0.006, release_s=0.35, pan=0.08, loop_extend=False)
@@ -789,29 +789,30 @@ def render_kino_pulse() -> np.ndarray:
             for st in range(8):
                 place_note(drum_bus, hat_hit, t0 + st * eighth, 0.05, 0.24 if st % 2 == 0 else 0.14, attack_s=0.001, release_s=0.02, pan=0.14, loop_extend=False)
 
-    bass_proc = normalize_stem(_bass_amp_tone(bass_bus), -15.5)
-    rhy_proc = normalize_stem(_guitar_amp_tone(rhy_gtr), -16.0)
-    lead_proc = normalize_stem(_guitar_amp_tone(lead_gtr), -15.5)
-    drum_proc = normalize_stem(drum_bus, -21.5)
+    bass_proc = normalize_stem(_bass_amp_tone(bass_bus), -17.5)
+    rhy_proc = normalize_stem(_guitar_amp_tone(rhy_gtr), -15.5)
+    lead_proc = normalize_stem(_guitar_amp_tone(lead_gtr), -15.0)
+    drum_proc = normalize_stem(drum_bus, -21.0)
 
     t_ax = np.arange(n_samp, dtype=np.float32) / SR
     # 4-act ballad dynamic arc (Intro bass+hat -> Verse guitar -> Chorus soaring lead -> Bridge drop -> Final Chorus -> Outro)
-    gtr_db = np.interp(t_ax, [0, 8, 16, 38, 56, 66, 78, 102, 114, 126], [-18.0, -4.0, -0.5, +2.8, -6.0, -3.0, +3.4, +1.5, -5.0, -14.0])
-    lead_db = np.interp(t_ax, [0, 16, 22, 38, 56, 66, 78, 104, 114, 126], [-40.0, -16.0, +0.0, +3.2, -32.0, -12.0, +3.6, +1.0, -24.0, -40.0])
-    drum_db = np.interp(t_ax, [0, 6, 14, 38, 56, 66, 78, 106, 118, 126], [-24.0, -6.0, -1.5, +2.0, -5.0, -1.5, +2.4, -1.0, -10.0, -22.0])
+    bass_db = np.interp(t_ax, [0, 14, 34, 60, 86, 108, 126], [+0.5, +0.5, +0.0, -0.5, +0.5, -1.0, -2.5])
+    gtr_db = np.interp(t_ax, [0, 14, 26, 40, 56, 66, 80, 102, 114, 126], [-24.0, -6.0, +0.0, +3.6, -5.5, -2.5, +4.2, +1.0, -7.5, -16.0])
+    lead_db = np.interp(t_ax, [0, 26, 32, 42, 56, 66, 80, 102, 114, 126], [-40.0, -18.0, +0.5, +3.8, -32.0, -12.0, +4.4, +0.5, -26.0, -40.0])
+    drum_db = np.interp(t_ax, [0, 6, 16, 40, 56, 66, 80, 106, 118, 126], [-20.0, -5.0, -1.0, +2.4, -4.5, -1.0, +2.8, -1.5, -10.0, -20.0])
 
     gtr_mix = (
-        rhy_proc * (10.0 ** (gtr_db / 20.0))[:, None] * 0.72
-        + lead_proc * (10.0 ** (lead_db / 20.0))[:, None] * 0.78
+        rhy_proc * (10.0 ** (gtr_db / 20.0))[:, None] * 0.76
+        + lead_proc * (10.0 ** (lead_db / 20.0))[:, None] * 0.84
     )
     ir = make_hall_ir(rt60_s=1.85, seed=1989, low_fc=2400.0, high_fc=5400.0)
     gtr_wet = convolve_stereo(gtr_mix, ir)
     drum_wet = convolve_stereo(drum_proc * (10.0 ** (drum_db / 20.0))[:, None], ir)
 
     mix = (
-        bass_proc * (10.0 ** ((gtr_db * 0.4) / 20.0))[:, None] * 0.76
-        + gtr_mix * 0.80
-        + gtr_wet * 0.34
+        bass_proc * (10.0 ** (bass_db / 20.0))[:, None] * 0.56
+        + gtr_mix * 0.84
+        + gtr_wet * 0.36
         + drum_proc * (10.0 ** (drum_db / 20.0))[:, None] * 0.56
         + drum_wet * 0.16
     )
@@ -1089,7 +1090,7 @@ def master_to_ogg(arr: np.ndarray, dst_ogg: Path, bitrate: str = "50k", target_l
         last_row = row
         if row["p11_ok"] and row["p12_ok"] and row["p13_ok"] and row["p14_ok"]:
             return
-    raise RuntimeError(f"Mastering failed strict P11-P14 gates for {dst_ogg} after 3 attempts: {last_row}")
+    raise RuntimeError(f"Mastering P11-P14 failed for {dst_ogg.name}: {last_row}")
 
 
 RENDERERS: dict[str, tuple[Callable[[], np.ndarray], str]] = {
