@@ -80,6 +80,12 @@ async function assertTransportWorks(page: Page) {
   expect(layout.overlaps).toEqual([]);
   expect(layout.overflow).toBeLessThanOrEqual(1);
 
+  await page.evaluate(() => {
+    (window as unknown as { __EPHEMERIS_SETTLE_CAMERA__?: () => void })
+      .__EPHEMERIS_SETTLE_CAMERA__?.();
+  });
+  await page.waitForTimeout(350);
+
   const readCameraDistance = () => page.evaluate(() => {
     const snapshot = (window as unknown as {
       __EPHEMERIS_OBS__?: () => { camera?: { position: [number, number, number]; target: [number, number, number] } };

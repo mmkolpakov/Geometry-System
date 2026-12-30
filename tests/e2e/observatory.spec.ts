@@ -445,7 +445,7 @@ test.describe("Ephemeris Observatory E2E (Trilogy + Sequel)", () => {
     await expect(inspector).toBeVisible();
     await page.getByTestId("photoid-mode-strike").click();
     await page.getByTestId("photoid-unbind-btn").click();
-    await expect(inspector).toContainText("Star unbound");
+    await expect(inspector).toContainText("Eₖ ≥ U☉ · Binding lower bound exceeded");
 
     // Presentation Mode (H) hides both right drawers and exposes the 4K capture toolbar
     await page.keyboard.press("h");
