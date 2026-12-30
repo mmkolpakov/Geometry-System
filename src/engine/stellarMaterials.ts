@@ -25,6 +25,8 @@ export function createStellarMaterials(
         uHasSunMap: { value: assets.sunHmiTex.image ? 1 : 0 },
         uRupture: { value: 0 },
         uCoreHeat: { value: 0 },
+        uLimbLinear: { value: 0 },
+        uGranSharp: { value: 0 },
       },
     });
     // Share live global clock by default; scenes with pauseable time override uniforms.uTime cleanly
@@ -50,6 +52,7 @@ export function createStellarMaterials(
           uColor: { value: new THREE.Color(r, g, b) },
           uTime: clock,
           uOpacity: { value: 1.0 },
+          uCoronaEdgeExp: { value: 0 },
         },
         transparent: true,
         depthWrite: false,

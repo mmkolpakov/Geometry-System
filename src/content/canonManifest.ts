@@ -40,9 +40,9 @@ export const CANON_MANIFEST: Record<ActId, ActCanonEntry> = {
       "zh-CN": "1971年 — 第一部",
     },
     titleCardSub: {
-      ru: "Солнечная система (VSOP87 · сверено с DE440) — радиоимпульс с базы «Красный берег»",
-      en: "Solar System (VSOP87 · verified vs DE440) — radio pulse from Red Coast Base",
-      "zh-CN": "太阳系（VSOP87 · 核对 DE440）— 红岸基地无线电脉冲",
+      ru: "База «Красный берег» на Радарном пике в Большом Хингане: антенна 25 МВт, солнечный энергозеркальный усилитель Е Вэньцзе — радиоимпульс 1971 года и ответ «Не отвечай!» 1979-го",
+      en: "Red Coast Base on Radar Peak, Greater Khingan: 25 MW antenna, Ye Wenjie's solar energy-mirror amplifier — the 1971 radio pulse and the 1979 “Do not answer!” reply",
+      "zh-CN": "大兴安岭雷达峰红岸基地：25 兆瓦天线与叶文洁的太阳能量镜面放大猜想——1971 年发射，1979 年收到“不要回答！”",
     },
     chronometer: {
       ru: "Эпоха 2026-12-14 (JD 2461388.5)",
@@ -80,9 +80,9 @@ export const CANON_MANIFEST: Record<ActId, ActCanonEntry> = {
       "zh-CN": "比邻星 4.2465 ± 0.0003 光年",
     },
     postSub: {
-      ru: "r = ct / 2 = 40,2 трлн км, туда и обратно 8,493 года",
-      en: "r = ct / 2 = 40.2 trillion km, round trip 8.493 years",
-      "zh-CN": "r = ct / 2 = 40.2 万亿公里，往返 8.493 年",
+      ru: "r = ct / 2 = 40,2 трлн км, туда и обратно 8,493 года; в каноне — тройная α Центавра (~4,37 св. года)",
+      en: "r = ct / 2 = 40.2 trillion km, round trip 8.493 years; canon targets the Alpha Centauri triple (~4.37 ly)",
+      "zh-CN": "r = ct / 2 = 40.2 万亿公里，往返 8.493 年；原著指向半人马座α三星系统（约 4.37 光年）",
     },
     entryMetaTop: {
       ru: "VSOP87 · сверено с DE440",
@@ -219,9 +219,9 @@ export const CANON_MANIFEST: Record<ActId, ActCanonEntry> = {
       "zh-CN": "Tₑq = [(1 − A) ΣLᵢ / (16πσrᵢ²)]¹/⁴",
     },
     postSub: {
-      ru: "Тройные тени маятников и тепловой срыв климата",
-      en: "Triple pendulum shadows & thermal climate collapse",
-      "zh-CN": "巨摆三重影与气候热失控",
+      ru: "Экономика дегидратации: сушёные тела в складах, оживление водой в Стабильную эру; сизигия трёх солнц рвёт планету приливной тягой",
+      en: "Dehydration economy: dried bodies warehoused, rehydrated in Stable Eras; Triple-Sun Syzygy tears at the planet with combined tidal pull",
+      "zh-CN": "脱水经济：干皮仓储、恒纪元浸水复活；三日连珠的叠加潮汐力撕扯行星",
     },
     entryMetaTop: {
       ru: "Закон Стефана — Больцмана",
@@ -248,9 +248,9 @@ export const CANON_MANIFEST: Record<ActId, ActCanonEntry> = {
       "zh-CN": "危机纪元 205 年 — 第二部",
     },
     titleCardSub: {
-      ru: "Орбита Юпитера, объединённый флот из 2 000 кораблей — тишина перед касанием",
-      en: "Jupiter orbit, 2,000-ship combined fleet — silence before contact",
-      "zh-CN": "木星轨道，两千艘联合舰队 — 接触前的死寂",
+      ru: "Орбита Юпитера: прямоугольный парадный строй 2 000 кораблей Азиатского, Европейского и Североамериканского флотов — тишина перед касанием",
+      en: "Jupiter orbit: rectangular parade matrix of 2,000 ships of the Asian, European & North American Fleets — silence before contact",
+      "zh-CN": "木星轨道：亚洲、欧洲、北美三大舰队两千艘战舰的矩形检阅阵列 — 接触前的死寂",
     },
     chronometer: {
       ru: "T − 00:00:04.20 (режим тишины вакуума)",
@@ -465,9 +465,9 @@ export const CANON_MANIFEST: Record<ActId, ActCanonEntry> = {
       "zh-CN": "掩体纪元 — 第三部",
     },
     titleCardSub: {
-      ru: "Кривизна пространства-времени, варп-метрика и след «линии смерти»",
-      en: "Spacetime curvature, warp metric & low-lightspeed trail",
-      "zh-CN": "时空曲率、曲率引擎与死线航迹",
+      ru: "64 космических города в тенях газовых гигантов, кривизна пространства-времени и след «линии смерти» (c′ = 0) — не Чёрный домен (c′ = 16,7 км/с)",
+      en: "64 space cities in gas-giant shadows, spacetime curvature & the death-line wake (c′ = 0) — distinct from the Black Domain (c′ = 16.7 km/s)",
+      "zh-CN": "气态巨行星阴影中的 64 座太空城、时空曲率与死线航迹（c′ = 0）——区别于黑域（c′ = 16.7 km/s）",
     },
     chronometer: {
       ru: "Геометрия Римана и метрика Fuchs et al. (2024)",
@@ -534,9 +534,9 @@ export const CANON_MANIFEST: Record<ActId, ActCanonEntry> = {
       "zh-CN": "掩体纪元 67 年 — 第三部",
     },
     titleCardSub: {
-      ru: "4D-фрагмент пространства, двумерный фольговый удар и музей на Плутоне",
-      en: "4D space fragment, dual-vector foil 2D collapse & Pluto museum",
-      "zh-CN": "四维碎片、二向箔降维打击与冥王星文明博物馆",
+      ru: "Пересыхающий 4D-океан «Гробницы» и её Кольцо, двумерный фольговый удар Певца и музей на Плутоне, где хранитель — Ло Цзи",
+      en: "Drying 4D ocean of the Tomb & its Ring, Singer's dual-vector foil strike & the Pluto museum curated by Luo Ji",
+      "zh-CN": "干涸中的四维“墓地”海洋与魔戒、歌者的二向箔打击与罗辑守护的冥王星博物馆",
     },
     chronometer: {
       ru: "Коллапс размерности 3D → 2D (эффект хрустящего стекла)",
@@ -644,9 +644,9 @@ export const CANON_MANIFEST: Record<ActId, ActCanonEntry> = {
       "zh-CN": "Ωₜₒₜ = 1.000 ± 0.002（Ωₘ ≈ 0.31；ΩΛ ≈ 0.69）",
     },
     postSub: {
-      ru: "Золотой час пасторали 647 и монолитный проём в чёрный вакуум",
-      en: "Golden-hour pastoral 647 & monolithic doorway into black vacuum",
-      "zh-CN": "金色夕光下的 647 田园与通向漆黑真空的独石门",
+      ru: "Чэн Синь вернула массу мира 647, оставив лишь ~5 кг экосферы с рыбкой; 5 кг × миллиарды карманных вселенных грозят закрыть Ω ≥ 1",
+      en: "Cheng Xin returned Universe 647's mass except the ~5 kg ecosphere fishbowl; 5 kg × billions of pocket universes threatens Ω ≥ 1 closure",
+      "zh-CN": "程心归还了 647 号的质量，只留下约 5 公斤生态球鱼缸；5 公斤 × 数十亿小宇宙足以逼近 Ω ≥ 1 的闭合并危及大宇宙重生",
     },
     entryMetaTop: {
       ru: "Planck + DESI DR2 · FLRW",

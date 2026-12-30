@@ -190,6 +190,14 @@ export class SurfaceAtmosphereBuilder {
     host.shadowKeyLight.target.position.set(0, 0, pyrZ);
     host.group.add(host.shadowKeyLight, host.shadowKeyLight.target);
 
+    // Secondary actinic rim light: driven each frame by the strongest non-dominant sun
+    // so the pyramid keeps a warm/cool backlit edge even when one sun owns the shadows.
+    host.secondarySunLight = new THREE.DirectionalLight("#ffffff", 0);
+    host.secondarySunLight.castShadow = false;
+    host.secondarySunLight.position.set(18, 26, pyrZ + 30);
+    host.secondarySunLight.target.position.set(0, 3.5, pyrZ);
+    host.group.add(host.secondarySunLight, host.secondarySunLight.target);
+
     for (let i = 0; i < 3; i++) {
       const [lr, lg, lb] = host.syzygyStarRgb[i];
       host.cachedLiveTemps[i] = temps[i];

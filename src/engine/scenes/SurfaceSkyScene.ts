@@ -6,6 +6,7 @@ import * as THREE from "three";
 import { SurfaceTerrainBuilder } from "./surface/SurfaceTerrainBuilder";
 import { SurfaceAtmosphereBuilder, SYZYGY } from "./surface/SurfaceAtmosphereBuilder";
 import { kelvinToLinearRgb } from "../../domain/blackbody";
+import { hashIndex } from "../../domain/random";
 import {
   GALACTIC_CENTER_ICRS,
   GALACTIC_NORTH_POLE_ICRS,
@@ -78,6 +79,7 @@ export class SurfaceSkyScene implements ISceneController {
   surfaceSunLights: THREE.DirectionalLight[] = [];
   desertFillLight!: THREE.DirectionalLight;
   shadowKeyLight!: THREE.DirectionalLight;
+  secondarySunLight!: THREE.DirectionalLight;
   surfaceHemiLight!: THREE.HemisphereLight;
   surfaceTerrainMat!: THREE.MeshPhysicalMaterial;
   syzygyStarRgb: [number, number, number][] = SYZYGY.map(({ temp }) => kelvinToLinearRgb(temp));
@@ -235,6 +237,7 @@ export class SurfaceSkyScene implements ISceneController {
     let daylightAccum = 0;
     let dominantSunIdx = 0;
     let dominantWeight = -1;
+    const sunWeights = [0, 0, 0];
     const dirAlpha = 1 - Math.exp(-dt * 9.0);
 
     for (let i = 0; i < 3; i++) {
@@ -279,6 +282,7 @@ export class SurfaceSkyScene implements ISceneController {
 
       const elev = Math.max(0, dir.y);
       const w = elev * Math.min(2.2, fluxes[i] + 0.15);
+      sunWeights[i] = w;
       daylightAccum += w;
       if (w > dominantWeight) {
         dominantWeight = w;
@@ -356,6 +360,32 @@ export class SurfaceSkyScene implements ISceneController {
     }
 
     const daylight = THREE.MathUtils.clamp(daylightAccum * 1.1, 0.015, 1.0);
+
+    // Secondary actinic rim: strongest non-dominant sun backlights the pyramid faces
+    // the key light leaves in shadow, keeping the multi-sun terminator readable.
+    let secIdx = -1;
+    let secW = -1;
+    for (let i = 0; i < 3; i++) {
+      if (i !== dominantSunIdx && sunWeights[i] > secW) {
+        secW = sunWeights[i];
+        secIdx = i;
+      }
+    }
+    if (secIdx >= 0 && secW > 0.001) {
+      const sDir = dirs[secIdx];
+      const sCol = cols[secIdx];
+      const tgt = this.secondarySunLight.target.position;
+      this.secondarySunLight.position.set(
+        tgt.x + sDir.x * 42,
+        Math.max(1.5, tgt.y + sDir.y * 42),
+        tgt.z + sDir.z * 42,
+      );
+      this.secondarySunLight.color.copy(sCol);
+      this.secondarySunLight.intensity =
+        THREE.MathUtils.clamp(0.22 + secW * 2.1, 0, 1.45) * (0.3 + 0.7 * daylight);
+    } else {
+      this.secondarySunLight.intensity = 0;
+    }
     const sTime = this.surfaceLocalTime;
     const lstRad =
       THREE.MathUtils.degToRad(TRISOLARIS_INITIAL_LST_DEG) +
@@ -430,6 +460,7 @@ export class SurfaceSkyScene implements ISceneController {
       this.fog.color.copy(this.tmpColB).lerp(this.tmpColC, (tempNorm - 0.5) * 2);
     }
     this.fog.color.lerp(this.tmpColA.setHex(0xe88a54), opening).multiplyScalar(0.18 + 0.82 * daylight);
+    this.fog.density = 0.0078 + 0.0034 * daylight + 0.0016 * tempNorm;
     // Warm desert sand light with cool slate shadow bounce for cinematic chiaroscuro on the Pyramid.
     SurfaceAtmosphereBuilder.updateSkyLighting(this, state, daylight, tempNorm, sTime, dirs, cols, dominantSunIdx);
 
@@ -442,7 +473,10 @@ export class SurfaceSkyScene implements ISceneController {
       const dummy = this.tmpPendulumDummy;
       for (let i = 0; i < this.pendulumGates.length; i++) {
         const g = this.pendulumGates[i];
-        const swing = Math.sin(sTime * tidalFreq + i * 0.62) * tidalAmp;
+        const gatePhase = hashIndex(i, 41) * Math.PI * 2;
+        const gateFreq = tidalFreq * (0.86 + hashIndex(i, 42) * 0.30);
+        const gateAmp = tidalAmp * (0.80 + hashIndex(i, 43) * 0.40);
+        const swing = Math.sin(sTime * gateFreq + gatePhase) * gateAmp;
         const sinS = Math.sin(swing);
         const cosS = Math.cos(swing);
 
@@ -465,7 +499,7 @@ export class SurfaceSkyScene implements ISceneController {
 
         const dust = this.pendulumDustSprites[i];
         if (dust) {
-          const centerLift = 1.0 - Math.min(1.0, Math.abs(swing) / Math.max(0.1, tidalAmp));
+          const centerLift = 1.0 - Math.min(1.0, Math.abs(swing) / Math.max(0.1, gateAmp));
           dust.position.set(g.x + 0.6 * centerLift, g.y - 4.15 * g.scale + 0.42 + centerLift * 0.18, g.z + sinS * 0.28);
           dust.scale.set(1.15 + centerLift * 1.05, 0.50 + centerLift * 0.40, 1);
           (dust.material as THREE.SpriteMaterial).opacity = 0.20 * centerLift;

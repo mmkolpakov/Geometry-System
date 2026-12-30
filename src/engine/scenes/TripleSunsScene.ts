@@ -47,10 +47,10 @@ const POTENTIAL_WIRE_FRAGMENT = /* glsl */ `
 
   void main() {
     float r = length(vXZ);
-    float radialFade = 1.0 - smoothstep(uMaxRadius * 0.42, uMaxRadius * 0.90, r);
+    float radialFade = 1.0 - smoothstep(uMaxRadius * 0.26, uMaxRadius * 0.62, r);
     if (radialFade <= 0.01) discard;
     vec3 cerulean = vec3(0.24, 0.72, 1.08);
-    gl_FragColor = vec4(cerulean, 0.24 * radialFade);
+    gl_FragColor = vec4(cerulean, 0.11 * radialFade);
   }
 `;
 import {
@@ -182,6 +182,8 @@ export class TripleSunsScene implements ISceneController {
         mesh.add(ptLight);
         if (mat instanceof THREE.ShaderMaterial) {
           mat.uniforms.uTime = { value: i * 1.9 };
+          if (mat.uniforms.uLimbLinear) mat.uniforms.uLimbLinear.value = 1;
+          if (mat.uniforms.uGranSharp) mat.uniforms.uGranSharp.value = 1;
         }
       } else {
         this.planetAtmoMat = createAtmosphereRimMaterial({
@@ -298,7 +300,7 @@ export class TripleSunsScene implements ISceneController {
         new THREE.LineBasicMaterial({
           color: PALETTE.cyan,
           transparent: true,
-          opacity: 0.14,
+          opacity: 0.06,
         }),
       ),
     );

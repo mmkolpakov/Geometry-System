@@ -850,8 +850,193 @@ def build_droplet_strongforce():
     export_glb([obj], os.path.join(MODELS_DIR, "droplet_strongforce.glb"), img_quality=60, pos_q=14, nrm_q=10, uv_q=10)
 
 
+def make_redesign_pbr(name, rgb, roughness=0.35, metallic=0.75, double_sided=False, em_rgb=None, em_strength=0.0):
+    size = 32
+    alb = np.empty((size, size, 3), dtype=np.float32)
+    alb[:, :, :] = np.array(rgb, dtype=np.float32)
+    rm = np.empty((size, size, 3), dtype=np.float32)
+    rm[:, :, 0] = 1.0
+    rm[:, :, 1] = roughness
+    rm[:, :, 2] = metallic
+    nrm = np.zeros((size, size, 3), dtype=np.float32)
+    nrm[:, :, :] = np.array([0.5, 0.5, 1.0], dtype=np.float32)
+    base = os.path.join(TEX_DIR, name)
+    em_path = None
+    if em_rgb is not None and em_strength > 0.0:
+        em = np.empty((size, size, 3), dtype=np.float32)
+        em[:, :, :] = np.array(em_rgb, dtype=np.float32)
+        em_path = save_png(em, base + "_em.png")
+    return make_pbr_mat(
+        name,
+        save_png(alb, base + "_alb.png"),
+        save_png(rm, base + "_rm.png"),
+        save_png(nrm, base + "_nrm.png"),
+        em_path=em_path,
+        em_strength=em_strength,
+        double_sided=double_sided,
+    )
+
+
+def build_gw_relay_antenna_redesign():
+    clear_scene(samples=8)
+    # Readable graphite-obsidian degenerate-matter bar (not crushed #000000)
+    dark = make_redesign_pbr("gw_degenerate_matter", (0.24, 0.28, 0.34), 0.34, 0.56)
+    # Brushed silver-copper superconducting excitation rings & collars
+    ring_mat = make_redesign_pbr("gw_copper_excitation_rings", (0.78, 0.58, 0.40), 0.26, 0.68)
+    # Brushed titanium open lattice truss
+    truss_mat = make_redesign_pbr("gw_superconducting_truss", (0.50, 0.56, 0.64), 0.32, 0.58)
+    # Incandescent cherry-orange-red aft thermal radiator wings (matte blackbody, zero specular washout)
+    glow = make_redesign_pbr("gw_crimson_radiator", (0.18, 0.015, 0.004), 0.94, 0.0, em_rgb=(0.96, 0.11, 0.012), em_strength=1.22)
+    bm_bar, bm_rings, bm_truss, bm_glow = bmesh.new(), bmesh.new(), bmesh.new(), bmesh.new()
+    # Sleek ~12:1 axial degenerate-matter quadrupole bar
+    add_cyl(bm_bar, (0.0, 0.0, 0.0), 0.082, 0.082, 1.46, 20, rot=(0, math.pi / 2, 0))
+    # Brushed silver-copper superconducting excitation coils along bar + end-cap collars
+    for x in (-0.54, -0.27, 0.0, 0.27, 0.54):
+        add_torus(bm_rings, 0.105, 0.016, 28, 10, center=(x, 0.0, 0.0), rot=(0, math.pi / 2, 0))
+    for x in (-0.66, 0.66):
+        add_torus(bm_rings, 0.20, 0.016, 28, 10, center=(x, 0.0, 0.0), rot=(0, math.pi / 2, 0))
+    for y, z in ((-0.20, -0.17), (0.20, -0.17), (0.20, 0.17), (-0.20, 0.17)):
+        add_strut(bm_truss, (-0.76, y, z), (0.76, y, z), 0.011, 0.011, 6)
+    for x in (-0.42, 0.0, 0.42):
+        for y, z in ((-0.20, -0.17), (0.20, -0.17), (0.20, 0.17), (-0.20, 0.17)):
+            add_strut(bm_truss, (x, y, z), (x, y * 0.45, z * 0.45), 0.008, 0.008, 5)
+    # 4-way symmetrical glowing aft radiator fins
+    for sy in (-1, 1):
+        add_box(bm_glow, (-0.56, sy * 0.31, 0.0), (0.48, 0.22, 0.014), bevel=0.003)
+    for sz in (-1, 1):
+        add_box(bm_glow, (-0.56, 0.0, sz * 0.27), (0.42, 0.014, 0.18), bevel=0.003)
+    o_bar = finalize_obj("gw_degenerate_quadrupole_bar", bm_bar, dark, smooth_angle_deg=25.0, uv_scale=5.0)
+    o_rings = finalize_obj("gw_copper_excitation_coils", bm_rings, ring_mat, smooth_angle_deg=28.0, uv_scale=5.0)
+    o_truss = finalize_obj("gw_linear_excitation_truss", bm_truss, truss_mat, smooth_angle_deg=30.0, uv_scale=5.0)
+    o_glow = finalize_obj("gw_crimson_radiators", bm_glow, glow, smooth_angle_deg=35.0, uv_scale=4.0)
+    bake_ao_uv1(o_bar, dark, res=64)
+    bake_ao_uv1(o_rings, ring_mat, res=64)
+    bake_ao_uv1(o_truss, truss_mat, res=64)
+    bake_ao_uv1(o_glow, glow, res=64)
+    export_glb([o_bar, o_rings, o_truss, o_glow], os.path.join(MODELS_DIR, "gw_relay_antenna.glb"), img_quality=50)
+
+
+def build_pluto_vault_memorial_redesign():
+    clear_scene(samples=8)
+    # Carved dark basalt-granite monolith (lit slate-grey, never crushed black)
+    granite = make_redesign_pbr("pv_dark_granite", (0.20, 0.23, 0.28), 0.62, 0.12)
+    # Brushed titanium-steel recessed blast vault door + warm-amber seal beacon
+    steel = make_redesign_pbr("pv_recessed_steel", (0.56, 0.61, 0.68), 0.32, 0.58, em_rgb=(0.38, 0.24, 0.09), em_strength=0.22)
+    # Jagged nitrogen-ice & slate-rock Pluto cliff massif (thick closed mountain block)
+    ice = make_redesign_pbr("pv_nitrogen_ice", (0.32, 0.42, 0.56), 0.54, 0.04)
+    bm_mono, bm_vault, bm_cliff = bmesh.new(), bmesh.new(), bmesh.new()
+    # Brutalist dark-granite monolith deeply embedded into the sheer rock cliff wall (only front face & crown emerge)
+    add_box(bm_mono, (0.0, 0.06, 0.06), (0.34, 0.28, 0.50), bevel=0.014)
+    add_box(bm_mono, (0.0, 0.08, 0.33), (0.26, 0.22, 0.08), bevel=0.012)
+    # Heavy granite alcove collar framing the RECESSED circular blast door (so door sits recessed inward!)
+    add_torus(bm_mono, 0.142, 0.028, 32, 10, center=(0.0, -0.092, 0.02), rot=(math.pi * 0.5, 0.0, 0.0))
+    # Recessed circular titanium-steel blast door seated INSIDE the dark-granite alcove collar
+    add_cyl(bm_vault, (0.0, -0.072, 0.02), 0.122, 0.122, 0.036, 32, rot=(math.pi * 0.5, 0.0, 0.0))
+    add_torus(bm_vault, 0.118, 0.012, 32, 8, center=(0.0, -0.088, 0.02), rot=(math.pi * 0.5, 0.0, 0.0))
+    add_box(bm_vault, (0.0, -0.090, 0.02), (0.18, 0.014, 0.020), bevel=0.003)
+    add_box(bm_vault, (0.0, -0.090, 0.02), (0.020, 0.014, 0.18), bevel=0.003)
+    # Thick closed sculpted Pluto mountain/cliff massif enclosing the monolith from behind, sides, and below
+    res = bmesh.ops.create_icosphere(bm_cliff, subdivisions=4, radius=0.66)
+    for v in res["verts"]:
+        x, y, z = v.co.x, v.co.y, v.co.z
+        # Sculpt into a massive sheer cliff face on the front (-Y) and rising jagged peak behind (+Y, +Z)
+        sx = x * 1.18
+        sy = y * 0.85 + 0.22
+        sz = z * 0.92 + 0.08
+        # Flatten the front cliff face near y ~ -0.10..+0.02 while keeping craggy rocky facets
+        if sy < -0.04:
+            sy = -0.04 + (sy + 0.04) * 0.35
+        # Carve an architectural alcove pocket right in front of the granite monolith & vault door
+        if abs(sx) < 0.22 and sy < 0.08 and -0.18 < sz < 0.30:
+            sy = max(sy, 0.04)
+        # Rising jagged summit crags behind and flanking the vault
+        ridge = 0.26 * max(0.0, sy + 0.08) + 0.14 * max(0.0, abs(sx) - 0.20)
+        crags = (
+            0.072 * math.sin(sx * 7.8 + sz * 6.4)
+            + 0.048 * math.cos(sx * 13.5 - sy * 11.0 + sz * 9.0)
+            + 0.030 * math.sin(sx * 21.0 + sy * 17.0 - sz * 15.0)
+        )
+        sz = sz + ridge + crags
+        # Flat natural rocky cliff talus floor at bottom so massif sits grounded cleanly
+        if sz < -0.28:
+            sz = -0.28 + (sz + 0.28) * 0.22
+        v.co.x, v.co.y, v.co.z = sx, sy, sz
+    o_mono = finalize_obj("pv_brutalist_granite_monolith", bm_mono, granite, smooth_angle_deg=24.0, uv_scale=4.0)
+    o_vault = finalize_obj("pv_recessed_circular_blast_vault", bm_vault, steel, smooth_angle_deg=35.0, uv_scale=4.0)
+    o_cliff = finalize_obj("pv_jagged_nitrogen_ice_cliff", bm_cliff, ice, smooth_angle_deg=14.0, uv_scale=3.0)
+    bake_ao_uv1(o_mono, granite, res=160)
+    bake_ao_uv1(o_vault, steel, res=128)
+    bake_ao_uv1(o_cliff, ice, res=128)
+    export_glb([o_mono, o_vault, o_cliff], os.path.join(MODELS_DIR, "pluto_vault_memorial.glb"), img_quality=50)
+
+
+def build_staircase_sail_probe_redesign():
+    clear_scene(samples=8)
+    sail_mat = make_redesign_pbr("st_specular_silver_sail", (0.88, 0.91, 0.96), 0.16, 0.72, double_sided=True)
+    spar_mat = make_redesign_pbr("st_tension_shrouds", (0.34, 0.38, 0.44), 0.28, 0.62)
+    capsule_mat = make_redesign_pbr("st_brain_capsule", (0.64, 0.56, 0.44), 0.26, 0.66)
+    bm_sail, bm_shroud, bm_capsule = bmesh.new(), bmesh.new(), bmesh.new()
+    center = bm_sail.verts.new((-0.42, 0.0, 0.0))
+    rings = []
+    for ir in range(1, 15):
+        r = 0.52 * ir / 14.0
+        ring = []
+        for ia in range(64):
+            a = math.tau * ia / 64.0
+            ring.append(bm_sail.verts.new((-0.42 + 0.05 * (r / 0.52) ** 2, r * math.cos(a), r * math.sin(a))))
+        rings.append(ring)
+    for ia in range(64):
+        na = (ia + 1) % 64
+        bm_sail.faces.new((center, rings[0][ia], rings[0][na]))
+    for ir in range(len(rings) - 1):
+        for ia in range(64):
+            na = (ia + 1) % 64
+            bm_sail.faces.new((rings[ir][ia], rings[ir][na], rings[ir + 1][na], rings[ir + 1][ia]))
+    for i in range(12):
+        a = math.tau * i / 12.0
+        add_strut(bm_shroud, (-0.37, 0.52 * math.cos(a), 0.52 * math.sin(a)), (0.34, 0.08 * math.cos(a), 0.08 * math.sin(a)), 0.0025, 0.0025, 5)
+    add_torus(bm_shroud, 0.52, 0.004, 64, 8, center=(-0.42, 0.0, 0.0), rot=(0, math.pi / 2, 0))
+    add_cyl(bm_capsule, (0.40, 0.0, 0.0), 0.042, 0.034, 0.10, 20, rot=(0, math.pi / 2, 0))
+    add_cyl(bm_capsule, (0.47, 0.0, 0.0), 0.034, 0.012, 0.045, 16, rot=(0, math.pi / 2, 0))
+    o_sail = finalize_obj("st_specular_gossamer_sail", bm_sail, sail_mat, smooth_angle_deg=None, uv_scale=2.0)
+    o_shroud = finalize_obj("st_perimeter_tension_shrouds", bm_shroud, spar_mat, smooth_angle_deg=35.0, uv_scale=4.0)
+    o_capsule = finalize_obj("st_shielded_brain_capsule", bm_capsule, capsule_mat, smooth_angle_deg=30.0, uv_scale=4.0)
+    bake_ao_uv1(o_sail, sail_mat, res=64)
+    bake_ao_uv1(o_shroud, spar_mat, res=64)
+    bake_ao_uv1(o_capsule, capsule_mat, res=64)
+    export_glb([o_sail, o_shroud, o_capsule], os.path.join(MODELS_DIR, "staircase_sail_probe.glb"), img_quality=48)
+
+
+def build_droplet_strongforce_redesign():
+    clear_scene(samples=8)
+    bm = bmesh.new()
+    n_u, n_v = 80, 48
+    tail = bm.verts.new((-0.5, 0.0, 0.0))
+    rings = []
+    for iu in range(1, n_u):
+        s = iu / n_u
+        x = s - 0.5
+        r = 0.46 * (s ** 0.92) * ((1.0 - s) ** 0.52)
+        rings.append([bm.verts.new((x, r * math.cos(math.tau * iv / n_v), r * math.sin(math.tau * iv / n_v))) for iv in range(n_v)])
+    nose = bm.verts.new((0.5, 0.0, 0.0))
+    for iv in range(n_v):
+        nv = (iv + 1) % n_v
+        bm.faces.new((tail, rings[0][nv], rings[0][iv]))
+    for iu in range(len(rings) - 1):
+        for iv in range(n_v):
+            nv = (iv + 1) % n_v
+            bm.faces.new((rings[iu][iv], rings[iu][nv], rings[iu + 1][nv], rings[iu + 1][iv]))
+    for iv in range(n_v):
+        nv = (iv + 1) % n_v
+        bm.faces.new((nose, rings[-1][iv], rings[-1][nv]))
+    mat = make_emissive_mat("droplet_mirror", (0.96, 0.98, 1.0), (0.0, 0.0, 0.0), em_strength=0.0, metallic=1.0, roughness=0.0)
+    obj = finalize_obj("droplet_strongforce", bm, mat, smooth_angle_deg=18.0, skip_triplanar=True)
+    export_glb([obj], os.path.join(MODELS_DIR, "droplet_strongforce.glb"), img_quality=60, pos_q=14, nrm_q=10, uv_q=10)
+
+
 if __name__ == "__main__":
     build_halo_city_ring()
-    build_pluto_vault_memorial()
-    build_staircase_sail_probe()
-    build_droplet_strongforce()
+    build_gw_relay_antenna_redesign()
+    build_pluto_vault_memorial_redesign()
+    build_staircase_sail_probe_redesign()
+    build_droplet_strongforce_redesign()

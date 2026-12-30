@@ -643,6 +643,9 @@ export class GeometryManifoldBuilder {
           this.host.holonomyGroup.position.copy(first.pos);
           this.host.holonomyRefArrow.group.quaternion.copy(first.quat);
           this.host.holonomyRotArrow.group.quaternion.copy(last.quat);
+          // Separate the transported cone from the reference cone at the shared vertex:
+          // local -Y is -dir (back along the shaft) and local +Z is +normal (surface lift).
+          this.host.holonomyRotArrow.group.position.set(0, -0.055, 0.028);
 
           const deltaRad = signedAngleInTangentPlane(
             { x: first.dir.x, y: first.dir.y, z: first.dir.z },

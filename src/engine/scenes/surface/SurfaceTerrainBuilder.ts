@@ -630,6 +630,20 @@ export class SurfaceTerrainBuilder {
     host.pendulumBobsInstanced.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
     host.pendulumBobsInstanced.castShadow = true;
     host.pendulumBobsInstanced.frustumCulled = false;
+    // Subtle cast-bronze wear patina per bob so the colonnade gates do not read as clones
+    const bobWear = new THREE.Color();
+    for (let i = 0; i < host.pendulumGates.length; i++) {
+      const w = 0.86 + hashIndex(i, 71) * 0.26;
+      bobWear.setRGB(
+        w,
+        w * (0.95 + hashIndex(i, 72) * 0.08),
+        w * (0.88 + hashIndex(i, 73) * 0.14),
+      );
+      host.pendulumBobsInstanced.setColorAt(i, bobWear);
+    }
+    if (host.pendulumBobsInstanced.instanceColor) {
+      host.pendulumBobsInstanced.instanceColor.needsUpdate = true;
+    }
     monumentGroup.add(host.pendulumWiresInstanced, host.pendulumBobsInstanced);
     sandCollarGeo.dispose();
     basePlinthGeo.dispose();

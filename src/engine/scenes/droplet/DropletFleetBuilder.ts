@@ -93,7 +93,7 @@ export class DropletFleetBuilder {
         new THREE.SphereGeometry(10.8, 48, 32),
         createAtmosphereRimMaterial(
           new THREE.Color(0.86, 0.78, 0.66),
-          0.36,
+          0.20,
           BATTLE_SUN_POS.clone(),
         ),
       ),
@@ -101,7 +101,7 @@ export class DropletFleetBuilder {
         new THREE.SphereGeometry(10.92, 48, 32),
         createAtmosphereRimMaterial(
           new THREE.Color(0.58, 0.72, 0.86),
-          0.12,
+          0.06,
           BATTLE_SUN_POS.clone(),
         ),
       ),
@@ -543,6 +543,13 @@ export class DropletFleetBuilder {
         position.x += (seed - 0.5) * 0.085 + rankBend * (rollSeed - 0.5) * 0.006;
         position.y += (rollSeed - 0.5) * 0.075 + rankBend * (pitchSeed - 0.5) * 0.012;
         position.z += (pitchSeed - 0.5) * 0.12;
+        // Coherent diagonal echelon bands: lateral position maps to a depth/height stagger
+        // so the 2,000-ship fleet reads as layered 3D squadrons instead of one flat sheet.
+        const echelon = Math.sin(position.x * 0.55 + position.y * 0.31 + poolIndex * 0.9) * 0.5 + 0.5;
+        const echelonShift = (echelon - 0.5) * 0.52;
+        position.x += echelonShift * 0.06;
+        position.y += echelonShift * 0.10;
+        position.z += echelonShift;
 
         const jitterRotation = new THREE.Euler(
           (pitchSeed - 0.5) * 0.045,

@@ -137,6 +137,11 @@ export class PhotoidTimeScene implements ISceneController {
     this.starCorona = ctx.createCoronaSprite(ASTRO.SOLAR_TEFF_K, 2.55, 0.44);
     this.starCoronaShell = ctx.createCoronaShell(ASTRO.SOLAR_TEFF_K, 0.62 * 1.62);
     this.starMat = ctx.createStarMaterial(ASTRO.SOLAR_TEFF_K);
+    if (this.starMat.uniforms.uLimbLinear) this.starMat.uniforms.uLimbLinear.value = 1;
+    if (this.starMat.uniforms.uGranSharp) this.starMat.uniforms.uGranSharp.value = 1;
+    const coronaMat = this.starCoronaShell.material as THREE.ShaderMaterial | undefined;
+    const coronaUniforms = coronaMat && "uniforms" in coronaMat ? coronaMat.uniforms : undefined;
+    if (coronaUniforms?.uCoronaEdgeExp) coronaUniforms.uCoronaEdgeExp.value = 1;
     this.starMesh = new THREE.Mesh(
       new THREE.SphereGeometry(0.62, 48, 30),
       this.starMat,

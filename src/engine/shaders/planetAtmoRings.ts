@@ -70,13 +70,13 @@ export const ATMOSPHERE_RIM_FRAGMENT = /* glsl */ `
     float ndl = dot(N, L);
     // Peaks smoothly near the planetary limb and decays softly to 0 at the outer atmosphere edge
     float limbCurve = smoothstep(0.02, 0.34, ndv) * safePow(clamp(1.0 - ndv, 0.0, 1.0), 2.4);
-    float sunGate = smoothstep(-0.28, 0.32, ndl);
-    float dTw = (ndl - 0.02) * 5.8;
+    float sunGate = smoothstep(-0.22, 0.30, ndl);
+    float dTw = (ndl - 0.01) * 7.2;
     float twilight = exp(-(dTw * dTw));
-    float mieForward = safePow(max(0.0, dot(-V, L)), 7.0) * 0.35;
+    float mieForward = safePow(max(0.0, dot(-V, L)), 6.5) * 0.42;
 
-    vec3 limbCol = mix(uColor, vec3(1.22, 0.44, 0.14), twilight * 0.65);
-    float alpha = limbCurve * (0.14 + 0.86 * sunGate + mieForward * 0.45);
+    vec3 limbCol = mix(uColor, vec3(1.18, 0.48, 0.18), twilight * 0.42);
+    float alpha = limbCurve * (0.14 + 0.86 * sunGate + mieForward * 0.48);
     if (alpha < 0.005) discard;
     gl_FragColor = vec4(limbCol * uIntensity * (0.28 + 0.92 * sunGate + mieForward) * limbCurve, clamp(alpha, 0.0, 0.82));
   }

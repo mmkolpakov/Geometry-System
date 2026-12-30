@@ -132,6 +132,8 @@ export const STAR_SURFACE_FRAGMENT = /* glsl */ `
   uniform float uHasSunMap;
   uniform float uRupture;
   uniform float uCoreHeat;
+  uniform float uLimbLinear;
+  uniform float uGranSharp;
   varying vec3 vNormal;
   varying vec3 vViewDir;
   varying vec3 vLocalPos;
@@ -162,9 +164,9 @@ export const STAR_SURFACE_FRAGMENT = /* glsl */ `
     );
     float cellRaw = fbm(pRot * 14.0 + warp * 0.65 + boil * 0.6);
     float ridge = 1.0 - abs(cellRaw * 2.0 - 1.0);
-    float granuleDome = smoothstep(0.18, 0.86, ridge);
+    float granuleDome = mix(smoothstep(0.18, 0.86, ridge), smoothstep(0.30, 0.74, ridge), uGranSharp);
     float fineRaw = fbm(pRot * 28.0 - warp * 0.45 - boil * 1.1);
-    float intergranular = smoothstep(0.22, 0.78, fineRaw);
+    float intergranular = mix(smoothstep(0.22, 0.78, fineRaw), smoothstep(0.34, 0.70, fineRaw), uGranSharp);
     float superGran = warp.x;
     float conv = mix(0.56, 1.22, granuleDome * 0.62 + superGran * 0.30);
     conv *= 0.84 + 0.26 * intergranular;
@@ -194,7 +196,9 @@ export const STAR_SURFACE_FRAGMENT = /* glsl */ `
     // Separate physical T_eff from display chromaticity: G/K stars render rich golden-orange without white washout
     float oneMinusMu = 1.0 - mu;
     // Eddington-style photospheric limb darkening with a smooth warm amber falloff at the edge.
-    float limb = pow(0.06 + 0.94 * mu, 1.18);
+    float limbPow = pow(0.06 + 0.94 * mu, 1.18);
+    float limbLinear = 1.0 - 0.62 * oneMinusMu;
+    float limb = mix(limbPow, limbLinear, uLimbLinear);
     float granule = mix(0.56, 1.24, granuleDome) * (0.86 + 0.24 * intergranular);
 
     vec3 spec = clamp(uColor, vec3(0.04), vec3(1.0));
@@ -271,6 +275,7 @@ export const STAR_CORONA_SHELL_FRAGMENT = /* glsl */ `
   uniform vec3 uColor;
   uniform float uTime;
   uniform float uOpacity;
+  uniform float uCoronaEdgeExp;
   varying vec3 vNormal;
   varying vec3 vViewDir;
   varying vec3 vLocalPos;
@@ -281,8 +286,10 @@ export const STAR_CORONA_SHELL_FRAGMENT = /* glsl */ `
   void main() {
     float ndv = clamp(abs(dot(safeNormalize(vNormal, vec3(0.0, 0.0, 1.0)), safeNormalize(vViewDir, vec3(0.0, 0.0, 1.0)))), 0.0, 1.0);
     // ndv vanishes at the shell silhouette and increases toward the photosphere.
-    float edgeFade = safePow(smoothstep(0.0, 0.72, ndv), 1.85);
-    float band = edgeFade * smoothstep(0.06, 0.58, ndv);
+    float edgePow = safePow(smoothstep(0.0, 0.72, ndv), 1.85);
+    float edgeCore = exp(-max(0.0, 0.78 - ndv) * 4.4);
+    float edgeFade = mix(edgePow, edgeCore, uCoronaEdgeExp);
+    float band = edgeFade * mix(smoothstep(0.06, 0.58, ndv), 1.0, uCoronaEdgeExp);
     // Radial dipole helmet streamers near solar equator & polar plumes (SOHO/LASCO white-light K-corona)
     float phi = atan(vLocalPos.z, vLocalPos.x);
     float lat = abs(vLocalPos.y);
@@ -429,6 +436,8 @@ export const POTENTIAL_WELL_FRAGMENT = /* glsl */ `
     vec2 gCoord = vXZ + pull;
     vec2 gDist = abs(fract(gCoord - 0.5) - 0.5) / max(vec2(0.0005), fwidth(gCoord));
     float gridLine = 1.0 - min(smoothstep(0.0, 1.25, gDist.x), smoothstep(0.0, 1.25, gDist.y));
+    float gridFade = 1.0 - smoothstep(uMaxRadius * 0.24, uMaxRadius * 0.58, r);
+    gridLine *= gridFade;
 
     vec3 cOuter = vec3(0.010, 0.018, 0.038);
     vec3 cMid = vec3(0.032, 0.115, 0.210);
@@ -442,10 +451,10 @@ export const POTENTIAL_WELL_FRAGMENT = /* glsl */ `
     vec3 col = baseCol * slopeLight;
 
     vec3 contourCol = mix(vec3(0.35, 0.96, 1.32), vec3(1.95, 1.25, 0.42), pow(depth, 0.68));
-    col += contourCol * contourLine * (0.58 + 0.92 * depth);
-    col += vec3(0.16, 0.48, 0.74) * gridLine * 0.12;
+    col += contourCol * contourLine * (0.26 + 0.42 * depth);
+    col += vec3(0.16, 0.48, 0.74) * gridLine * 0.05;
 
-    float alpha = (0.11 + 0.36 * depth + 0.58 * contourLine + 0.15 * gridLine) * radialFade;
+    float alpha = (0.055 + 0.18 * depth + 0.26 * contourLine + 0.07 * gridLine) * radialFade;
     gl_FragColor = vec4(col, clamp(alpha, 0.0, 0.92));
   }
 `;

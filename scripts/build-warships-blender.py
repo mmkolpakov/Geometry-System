@@ -95,7 +95,7 @@ def generate_hull_atlas(size=ATLAS_SIZE):
             return None
 
     photo_tiles = {}
-    for tile_name in ("armor_plate", "armor_plate_dark", "armor_plate_blue"):
+    for tile_name in ():
         diffuse = load_resized_tile(tile_name, "diffuse")
         roughness = load_resized_tile(tile_name, "rough")
         normal = load_resized_tile(tile_name, "normal")
@@ -297,7 +297,7 @@ def generate_hull_atlas(size=ATLAS_SIZE):
     }
 
 
-def make_hull_material(name, atlas_paths):
+def make_hull_material(name, atlas_paths, tint=(1.0, 1.0, 1.0)):
     mat = bpy.data.materials.new(name=name)
     mat.use_nodes = True
     nt = mat.node_tree
@@ -331,7 +331,14 @@ def make_hull_material(name, atlas_paths):
     nrm_node.inputs["Strength"].default_value = 1.0
     nt.links.new(t_nrm.outputs["Color"], nrm_node.inputs["Color"])
 
-    nt.links.new(t_alb.outputs["Color"], bsdf.inputs["Base Color"])
+    tint_node = nt.nodes.new("ShaderNodeRGB")
+    tint_node.outputs["Color"].default_value = (*tint, 1.0)
+    mix = nt.nodes.new("ShaderNodeMixRGB")
+    mix.blend_type = "MULTIPLY"
+    mix.inputs["Fac"].default_value = 1.0
+    nt.links.new(t_alb.outputs["Color"], mix.inputs[1])
+    nt.links.new(tint_node.outputs["Color"], mix.inputs[2])
+    nt.links.new(mix.outputs["Color"], bsdf.inputs["Base Color"])
     nt.links.new(sep.outputs["Green"], bsdf.inputs["Roughness"])
     nt.links.new(sep.outputs["Blue"], bsdf.inputs["Metallic"])
     nt.links.new(nrm_node.outputs["Normal"], bsdf.inputs["Normal"])
@@ -340,14 +347,14 @@ def make_hull_material(name, atlas_paths):
     return mat
 
 
-def make_engine_material(name, hex_rgb=(0.42, 0.84, 1.0), strength=2.2):
+def make_engine_material(name, hex_rgb=(0.95, 0.28, 0.06), strength=1.5, base_rgb=(0.16, 0.035, 0.012), metallic=0.72, roughness=0.24):
     mat = bpy.data.materials.new(name=name)
     mat.use_nodes = True
     nt = mat.node_tree
     bsdf = nt.nodes.get("Principled BSDF")
-    bsdf.inputs["Base Color"].default_value = (0.08, 0.14, 0.22, 1.0)
-    bsdf.inputs["Metallic"].default_value = 0.65
-    bsdf.inputs["Roughness"].default_value = 0.28
+    bsdf.inputs["Base Color"].default_value = (base_rgb[0], base_rgb[1], base_rgb[2], 1.0)
+    bsdf.inputs["Metallic"].default_value = metallic
+    bsdf.inputs["Roughness"].default_value = roughness
     bsdf.inputs["Emission Color"].default_value = (hex_rgb[0], hex_rgb[1], hex_rgb[2], 1.0)
     bsdf.inputs["Emission Strength"].default_value = strength
     return mat
@@ -468,8 +475,10 @@ def add_fusion_bell(bm, eng_bm, x_base, y, z, r_outer, depth=0.22):
         p0 = (x_base + depth * 0.40, y + math.cos(a) * r_outer * 0.62, z + math.sin(a) * r_outer * 0.62)
         p1 = (x_base - depth * 0.42, y + math.cos(a) * r_outer * 0.98, z + math.sin(a) * r_outer * 0.98)
         add_strut(bm, p0, p1, r_outer * 0.06, 5)
-    # Inner glowing magnetic plasma throat
-    add_cyl(eng_bm, (x_base - depth * 0.45, y, z), r_outer * 0.76, r_outer * 0.56, 0.042, 16)
+    # Inner glowing magnetic plasma throat + cyan plasma exit lip & exhaust pinch cone (visible from 3/4 bow/stern)
+    add_cyl(eng_bm, (x_base - depth * 0.48, y, z), r_outer * 0.80, r_outer * 0.56, 0.065, 16)
+    add_torus(eng_bm, (x_base - depth * 0.50, y, z), r_outer * 0.84, r_outer * 0.16, 18, 6)
+    add_cyl(eng_bm, (x_base - depth * 0.62, y, z), r_outer * 0.24, r_outer * 0.56, 0.075, 16)
 
 
 def add_turret(bm, loc, scale=1.0, flip_z=1.0):
@@ -564,225 +573,152 @@ def finalize_mesh(name, bm, mat, smooth_angle_deg=32.0, bake_ao=False):
     return obj
 
 
-def build_dreadnought(hull_mat, eng_mat):
-    """Constantinople / Ultimate Law Stellar-Class Dreadnought (nose +X)."""
+def build_dreadnought(hull_mat, eng_mat, rad_mat):
+    """Axial octagonal dreadnought with forward Whipple armor, glowing X-radiators, and aft fusion bells."""
     bm = bmesh.new()
     eng_bm = bmesh.new()
-
-    # Sloped composite-armor core hull & forward tapered armored prow
-    add_box(bm, (0.08, 0.0, 0.0), (1.32, 0.34, 0.24), bevel=0.024)
-    add_box(bm, (0.64, 0.0, -0.01), (0.66, 0.23, 0.165), rot=(0.0, 0.07, 0.0), bevel=0.018)
-    add_box(bm, (0.98, 0.0, -0.025), (0.36, 0.115, 0.095), bevel=0.012)
-    # Recessed twin spinal electromagnetic railgun barrels + armored cheek shields
-    for sy in (-0.115, 0.115):
-        add_box(bm, (0.76, sy, 0.042), (0.76, 0.068, 0.062), bevel=0.008)
-        add_box(bm, (0.82, sy * 0.92, -0.045), (0.66, 0.058, 0.042), bevel=0.006)
-    for sy in (-0.032, 0.032):
-        add_cyl(bm, (1.16, sy, 0.012), 0.014, 0.012, 0.42, 10)
-        add_cyl(bm, (1.02, sy, 0.012), 0.022, 0.020, 0.14, 10)
-    # Stepped dorsal CIC citadel + bridge brow + twin sensor masts & parabolic dish
-    add_box(bm, (-0.14, 0.0, 0.185), (0.50, 0.22, 0.13), bevel=0.016)
-    add_box(bm, (-0.18, 0.0, 0.275), (0.28, 0.145, 0.085), bevel=0.010)
-    add_box(bm, (-0.07, 0.0, 0.285), (0.07, 0.16, 0.045), bevel=0.006)
-    add_cyl(bm, (-0.12, 0.0, 0.40), 0.013, 0.005, 0.24, 10, (0, 0, 0))
-    add_cyl(bm, (-0.12, 0.0, 0.45), 0.068, 0.018, 0.030, 14, (0, 0, 0))
-    add_cyl(bm, (-0.26, 0.045, 0.36), 0.008, 0.004, 0.14, 8, (0, 0, 0))
-    # Dorsal & ventral twin-barrel railgun turrets + broadside Whipple armor sponsons
-    add_turret(bm, (0.38, 0.0, 0.135), 1.0, 1.0)
-    add_turret(bm, (0.14, 0.0, 0.135), 1.0, 1.0)
-    add_turret(bm, (0.28, 0.0, -0.135), 0.9, -1.0)
+    rad_bm = bmesh.new()
+    add_cyl(bm, (0.05, 0.0, 0.0), 0.23, 0.19, 1.42, 8)
+    add_cyl(bm, (0.82, 0.0, 0.0), 0.19, 0.12, 0.28, 8)
+    for x, r in ((0.76, 0.26), (0.88, 0.31), (1.00, 0.36)):
+        add_torus(bm, (x, 0.0, 0.0), r, 0.012, 20, 6)
+    add_truss_bay(bm, -0.76, -0.40, 0.19, 0.15, bays=4, r=0.010)
+    for dy in (-0.12, 0.12):
+        for dz in (-0.09, 0.09):
+            add_sphere(bm, (-0.54, dy, dz), 0.065, 12, 8)
     for sy in (-1, 1):
-        for sx in (0.24, -0.18):
-            add_box(bm, (sx, sy * 0.235, 0.0), (0.34, 0.14, 0.185), bevel=0.014)
-        # Spaced Whipple micrometeoroid bumper rails + VLS missile pods
-        add_box(bm, (0.04, sy * 0.285, 0.0), (0.86, 0.045, 0.098), bevel=0.006)
-        for vx in (-0.30, -0.10, 0.10, 0.30):
-            add_cyl(bm, (vx, sy * 0.23, 0.105), 0.024, 0.024, 0.03, 8, (0, 0, 0))
-        add_rcs_quad(bm, (0.78, sy * 0.14, 0.0), 0.85)
-    # Exposed aft truss bay + 4 spherical He3/LH2 cryo-fuel dewars
-    add_truss_bay(bm, -0.62, -0.28, 0.16, 0.12, bays=3, r=0.0085)
-    for dy in (-0.095, 0.095):
-        for dz in (-0.068, 0.068):
-            add_sphere(bm, (-0.45, dy, dz), 0.072, 14, 10)
-    # 4 heavy louvered X-wing thermal radiator panels
-    for sy in (-1, 1):
-        for sz in (-1, 1):
-            ang = sy * sz * 0.62
-            add_radiator_panel(bm, (-0.64, sy * 0.36, sz * 0.25), 0.54, 0.34, 0.016, rot=(ang, 0.0, 0.0), louvers=7)
-    # Armored hull structural ribs + aft reactor block + 4 magnetic fusion bells
-    for gx in (-0.36, -0.14, 0.08, 0.34, 0.58):
-        add_box(bm, (gx, 0.0, 0.0), (0.042, 0.375, 0.265), bevel=0.004)
-    add_box(bm, (-0.80, 0.0, 0.0), (0.44, 0.40, 0.30), bevel=0.020)
+        add_radiator_panel(rad_bm, (-0.48, sy * 0.42, 0.0), 0.64, 0.34, 0.013, louvers=7)
+    for sz in (-1, 1):
+        add_radiator_panel(rad_bm, (-0.48, 0.0, sz * 0.38), 0.58, 0.30, 0.013, rot=(math.pi / 2, 0.0, 0.0), louvers=6)
+    for x, r in ((0.76, 0.27), (0.88, 0.33), (1.00, 0.39)):
+        add_cyl(bm, (x, 0.0, 0.0), r, r * 0.94, 0.018, 16)
+    add_box(bm, (-0.83, 0.0, 0.0), (0.22, 0.38, 0.29), bevel=0.018)
     for ey in (-0.115, 0.115):
         for ez in (-0.082, 0.082):
             add_fusion_bell(bm, eng_bm, -1.06, ey, ez, 0.078, 0.22)
 
     hull = finalize_mesh("dreadnought_hull", bm, hull_mat, bake_ao=True)
     engines = finalize_mesh("dreadnought_throats", eng_bm, eng_mat, bake_ao=False)
-    return [hull, engines]
+    radiators = finalize_mesh("dreadnought_radiators", rad_bm, rad_mat, bake_ao=False)
+    return [hull, engines, radiators]
 
 
-def build_natural_selection(hull_mat, eng_mat):
-    """Natural Selection Fast Destroyer (sloped knife-wedge, truss nacelles & cryo tanks, nose +X)."""
+def build_natural_selection(hull_mat, eng_mat, rad_mat):
+    """Pearl-silver monolithic Asian Fleet cruiser with Whipple shield, symmetrical radiators and fusion cluster."""
     bm = bmesh.new()
     eng_bm = bmesh.new()
-
-    # Continuous fast-destroyer tapered wedge spine
-    add_box(bm, (0.14, 0.0, 0.0), (1.72, 0.23, 0.18), bevel=0.020)
-    add_box(bm, (0.82, 0.0, -0.01), (0.72, 0.14, 0.115), bevel=0.014)
-    add_box(bm, (1.18, 0.0, -0.018), (0.38, 0.072, 0.065), bevel=0.008)
-    add_cyl(bm, (1.38, 0.0, -0.018), 0.011, 0.005, 0.24, 10)
-    # Heavy ventral keel & dorsal armored spine
-    add_box(bm, (-0.16, 0.0, -0.105), (1.44, 0.145, 0.088), bevel=0.012)
-    add_box(bm, (-0.26, 0.0, 0.102), (1.20, 0.125, 0.076), bevel=0.010)
-    for gx in (-0.52, -0.22, 0.08, 0.42, 0.72):
-        add_box(bm, (gx, 0.0, 0.0), (0.036, 0.265, 0.205), bevel=0.004)
-    # Forward electromagnetic sensor ring + bridge tower + dorsal turret
-    add_torus(bm, (0.38, 0.0, 0.0), 0.185, 0.022, 24, 8)
-    for a in (0.0, math.pi * 0.5, math.pi, math.pi * 1.5):
-        add_strut(bm, (0.38, math.cos(a) * 0.11, math.sin(a) * 0.11), (0.38, math.cos(a) * 0.18, math.sin(a) * 0.18), 0.011, 6)
-    add_box(bm, (0.04, 0.0, 0.175), (0.38, 0.135, 0.105), bevel=0.012)
-    add_box(bm, (0.10, 0.0, 0.238), (0.18, 0.095, 0.055), bevel=0.008)
-    add_cyl(bm, (0.11, 0.0, 0.33), 0.009, 0.004, 0.22, 8, (0, 0, 0))
-    add_turret(bm, (0.58, 0.0, 0.102), 0.82, 1.0)
-    add_turret(bm, (0.48, 0.0, -0.115), 0.78, -1.0)
-    # Twin flanking armored drive nacelles on trussed pylons + cryo dewars + louvered radiators
+    rad_bm = bmesh.new()
+    add_cyl(bm, (0.12, 0.0, 0.0), 0.19, 0.15, 1.72, 12)
+    add_cyl(bm, (0.96, 0.0, 0.0), 0.15, 0.07, 0.34, 12)
+    add_torus(bm, (1.10, 0.0, 0.0), 0.16, 0.018, 24, 8)
     for sy in (-1, 1):
-        add_box(bm, (-0.42, sy * 0.135, 0.0), (0.58, 0.14, 0.078), bevel=0.008)
-        add_box(bm, (-0.56, sy * 0.25, 0.0), (0.76, 0.145, 0.165), bevel=0.015)
-        add_sphere(bm, (-0.16, sy * 0.19, 0.0), 0.068, 14, 10)
-        add_radiator_panel(bm, (-0.36, sy * 0.44, 0.0), 0.50, 0.24, 0.014, rot=(0.0, 0.0, 0.0), louvers=6)
-        add_rcs_quad(bm, (0.86, sy * 0.09, 0.0), 0.75)
-    # Aft reactor block + 3 magnetic-pinch fusion bells
-    add_box(bm, (-0.82, 0.0, 0.0), (0.38, 0.32, 0.24), bevel=0.018)
+        add_radiator_panel(rad_bm, (-0.42, sy * 0.36, 0.0), 0.72, 0.26, 0.012, louvers=6)
+        add_sphere(bm, (-0.44, sy * 0.20, 0.0), 0.055, 12, 8)
+    for sz in (-1, 1):
+        add_radiator_panel(rad_bm, (-0.46, 0.0, sz * 0.30), 0.56, 0.20, 0.011, rot=(math.pi / 2, 0.0, 0.0), louvers=5)
+    for x, r in ((0.94, 0.22), (1.04, 0.27), (1.14, 0.31)):
+        add_cyl(bm, (x, 0.0, 0.0), r, r * 0.92, 0.016, 16)
+    add_box(bm, (-0.76, 0.0, 0.0), (0.24, 0.28, 0.22), bevel=0.016)
     add_fusion_bell(bm, eng_bm, -1.04, 0.0, 0.0, 0.082, 0.21)
     add_fusion_bell(bm, eng_bm, -1.02, -0.25, 0.0, 0.062, 0.19)
     add_fusion_bell(bm, eng_bm, -1.02, 0.25, 0.0, 0.062, 0.19)
 
     hull = finalize_mesh("natural_selection_hull", bm, hull_mat, bake_ao=True)
     engines = finalize_mesh("natural_selection_throats", eng_bm, eng_mat, bake_ao=False)
-    return [hull, engines]
+    radiators = finalize_mesh("natural_selection_radiators", rad_bm, rad_mat, bake_ao=False)
+    return [hull, engines, radiators]
 
 
-def build_ring_carrier(hull_mat, eng_mat):
-    """Asian Fleet Centrifuge Carrier (axial hangar spine + twin ribbed habitat rings, nose +X)."""
+def build_ring_carrier(hull_mat, eng_mat, rad_mat):
+    """Sleek Asian Fleet carrier with one continuous clean spin-gravity ring and symmetrical radiators."""
     bm = bmesh.new()
     eng_bm = bmesh.new()
+    rad_bm = bmesh.new()
 
-    # Heavy axial hangar/command spine + forward landing bay brow
-    add_box(bm, (0.04, 0.0, 0.0), (1.92, 0.28, 0.24), bevel=0.022)
-    add_box(bm, (0.88, 0.0, 0.0), (0.46, 0.21, 0.175), bevel=0.016)
-    add_box(bm, (0.42, 0.0, 0.175), (0.44, 0.17, 0.105), bevel=0.012)
-    add_turret(bm, (0.76, 0.0, 0.108), 0.85, 1.0)
-    add_truss_bay(bm, -0.70, -0.34, 0.13, 0.11, bays=3, r=0.008)
-    for dy in (-0.095, 0.095):
-        add_sphere(bm, (-0.52, dy, 0.0), 0.078, 14, 10)
-    # Twin armored centrifuge rings with circumferential armor ribs, 6 trussed spokes & 6 docked shuttle pods
-    for rx in (-0.18, 0.24):
-        add_torus(bm, (rx, 0.0, 0.0), 0.54, 0.058, 36, 12)
-        add_torus(bm, (rx, 0.0, 0.0), 0.60, 0.014, 36, 6)
-        for s in range(6):
-            ang = (s / 6.0) * math.tau
-            cy, cz = math.cos(ang), math.sin(ang)
-            add_box(bm, (rx, cy * 0.27, cz * 0.27), (0.068, 0.48, 0.048), rot=(ang, 0.0, 0.0), bevel=0.005)
-            # Diagonal structural brace struts per spoke
-            add_strut(bm, (rx - 0.06, cy * 0.14, cz * 0.14), (rx, cy * 0.48, cz * 0.48), 0.008, 5)
-            add_strut(bm, (rx + 0.06, cy * 0.14, cz * 0.14), (rx, cy * 0.48, cz * 0.48), 0.008, 5)
-            # External docked shuttle bay pods
-            ang_p = ang + 0.52
-            add_box(bm, (rx, math.cos(ang_p) * 0.585, math.sin(ang_p) * 0.585), (0.18, 0.095, 0.095), rot=(ang_p, 0.0, 0.0), bevel=0.008)
-    # Dorsal & ventral louvered radiator wings aft
+    add_box(bm, (0.02, 0.0, 0.0), (1.92, 0.24, 0.20), bevel=0.018)
+    add_cyl(bm, (0.95, 0.0, 0.0), 0.15, 0.07, 0.30, 8)
+    for x, r in ((0.96, 0.22), (1.06, 0.26)):
+        add_cyl(bm, (x, 0.0, 0.0), r, r * 0.92, 0.016, 16)
+    add_torus(bm, (-0.18, 0.0, 0.0), 0.52, 0.052, 40, 10)
+    for s in range(8):
+        ang = s * math.tau / 8.0
+        add_strut(bm, (-0.18, math.cos(ang) * 0.12, math.sin(ang) * 0.12), (-0.18, math.cos(ang) * 0.48, math.sin(ang) * 0.48), 0.009, 6)
+    for dy in (-0.10, 0.10):
+        add_sphere(bm, (-0.58, dy, 0.0), 0.065, 12, 8)
     for sz in (-1, 1):
-        add_radiator_panel(bm, (-0.70, 0.0, sz * 0.30), 0.56, 0.28, 0.015, rot=(math.pi / 2, 0.0, 0.0), louvers=7)
-    # Aft reactor block + 4 magnetic fusion bells
-    add_box(bm, (-0.88, 0.0, 0.0), (0.36, 0.36, 0.32), bevel=0.020)
+        add_radiator_panel(rad_bm, (-0.64, 0.0, sz * 0.34), 0.58, 0.26, 0.012, rot=(math.pi / 2, 0.0, 0.0), louvers=6)
+    for sy in (-1, 1):
+        add_radiator_panel(rad_bm, (-0.64, sy * 0.34, 0.0), 0.54, 0.24, 0.012, louvers=6)
+    add_box(bm, (-0.90, 0.0, 0.0), (0.28, 0.30, 0.24), bevel=0.018)
     for ey in (-0.105, 0.105):
         for ez in (-0.092, 0.092):
             add_fusion_bell(bm, eng_bm, -1.10, ey, ez, 0.072, 0.19)
 
     hull = finalize_mesh("ring_carrier_hull", bm, hull_mat, bake_ao=True)
     engines = finalize_mesh("ring_carrier_throats", eng_bm, eng_mat, bake_ao=False)
-    return [hull, engines]
+    radiators = finalize_mesh("ring_carrier_radiators", rad_bm, rad_mat, bake_ao=False)
+    return [hull, engines, radiators]
 
 
-def build_gravity_frigate(hull_mat, eng_mat):
-    """Gravity GW-Antenna Frigate (slender truss hull + 4 helical GW emitter rings, nose +X)."""
+def build_gravity_frigate(hull_mat, eng_mat, rad_mat):
+    """Capital truss frigate with a suspended axial GW resonator, Whipple bow, and symmetrical radiators."""
     bm = bmesh.new()
     eng_bm = bmesh.new()
+    rad_bm = bmesh.new()
 
-    add_box(bm, (-0.02, 0.0, 0.0), (1.76, 0.205, 0.165), bevel=0.018)
-    add_box(bm, (0.76, 0.0, 0.0), (0.42, 0.125, 0.115), bevel=0.012)
-    add_box(bm, (-0.06, 0.0, 0.13), (0.36, 0.125, 0.085), bevel=0.010)
-    # 4 concentric helical GW resonance emitter rings on 4 trussed longitudinal emitter rails
-    for rx in (0.34, 0.50, 0.66, 0.82):
-        add_torus(bm, (rx, 0.0, 0.0), 0.245, 0.024, 28, 8)
-        for k in range(4):
-            a = k * math.pi * 0.5
-            add_strut(bm, (rx, math.cos(a) * 0.09, math.sin(a) * 0.09), (rx, math.cos(a) * 0.23, math.sin(a) * 0.23), 0.0085, 6)
-            add_box(bm, (rx, math.cos(a) * 0.268, math.sin(a) * 0.268), (0.045, 0.032, 0.032), bevel=0.004)
-    for ang in (0.0, math.pi / 2, math.pi, 1.5 * math.pi):
-        cy, cz = math.cos(ang) * 0.225, math.sin(ang) * 0.225
-        add_box(bm, (0.58, cy, cz), (0.64, 0.028, 0.028), bevel=0.004)
-    # Shielded reactor drum with circumferential cooling ribs + comms dish + cryo tanks
-    add_cyl(bm, (-0.22, 0.0, 0.0), 0.165, 0.165, 0.36, 20)
-    for rx in (-0.34, -0.26, -0.18, -0.10):
-        add_torus(bm, (rx, 0.0, 0.0), 0.172, 0.012, 20, 6)
-    add_cyl(bm, (-0.18, 0.0, 0.27), 0.105, 0.016, 0.055, 16, (0, 0, 0))
-    add_cyl(bm, (-0.18, 0.0, 0.20), 0.016, 0.022, 0.10, 8, (0, 0, 0))
-    add_truss_bay(bm, -0.68, -0.40, 0.11, 0.09, bays=3, r=0.0075)
+    add_truss_bay(bm, -0.84, 0.82, 0.26, 0.20, bays=5, r=0.010)
+    add_cyl(bm, (0.0, 0.0, 0.0), 0.115, 0.115, 1.42, 16)
+    for x in (-0.52, -0.18, 0.18, 0.52):
+        add_torus(bm, (x, 0.0, 0.0), 0.135, 0.014, 24, 8)
+    for x, r in ((0.84, 0.24), (0.92, 0.29)):
+        add_cyl(bm, (x, 0.0, 0.0), r, r * 0.94, 0.016, 16)
     for sy in (-1, 1):
-        add_sphere(bm, (-0.54, sy * 0.075, 0.0), 0.062, 14, 10)
-        add_radiator_panel(bm, (-0.54, sy * 0.32, 0.0), 0.46, 0.34, 0.014, rot=(0.0, 0.0, 0.0), louvers=6)
-        add_rcs_quad(bm, (0.94, sy * 0.07, 0.0), 0.70)
-    # Aft housing + twin magnetic fusion bells
-    add_box(bm, (-0.84, 0.0, 0.0), (0.34, 0.26, 0.20), bevel=0.018)
+        for sz in (-1, 1):
+            add_strut(bm, (-0.70, sy * 0.22, sz * 0.16), (0.70, sy * 0.22, sz * 0.16), 0.008, 6)
+    for sy in (-1, 1):
+        add_radiator_panel(rad_bm, (-0.50, sy * 0.38, 0.0), 0.54, 0.26, 0.012, louvers=6)
+    for sz in (-1, 1):
+        add_radiator_panel(rad_bm, (-0.50, 0.0, sz * 0.32), 0.48, 0.22, 0.012, rot=(math.pi / 2, 0.0, 0.0), louvers=5)
+    add_box(bm, (-0.84, 0.0, 0.0), (0.24, 0.34, 0.26), bevel=0.018)
     add_fusion_bell(bm, eng_bm, -1.04, -0.078, 0.0, 0.064, 0.18)
     add_fusion_bell(bm, eng_bm, -1.04, 0.078, 0.0, 0.064, 0.18)
 
     hull = finalize_mesh("gravity_frigate_hull", bm, hull_mat, bake_ao=True)
     engines = finalize_mesh("gravity_frigate_throats", eng_bm, eng_mat, bake_ao=False)
-    return [hull, engines]
+    radiators = finalize_mesh("gravity_frigate_radiators", rad_bm, rad_mat, bake_ao=False)
+    return [hull, engines, radiators]
 
 
-def build_curvature_halo(hull_mat, eng_mat):
-    """Halo Relativistic Curvature-Drive Starship — cylindrical needle fuselage + radial radiators + 3 metric coils (+X)."""
+def build_curvature_halo(hull_mat, eng_mat, rad_mat):
+    """Relativistic spindle inside a layered forward Whipple shield, annular curvature ring, radiators, and aft fusion nozzles."""
     bm = bmesh.new()
     eng_bm = bmesh.new()
+    rad_bm = bmesh.new()
 
-    # Canon Death's End cylindrical relativistic needle fuselage + Whipple dust-shield cone
-    add_cyl(bm, (0.04, 0.0, 0.0), 0.145, 0.135, 1.48, 24)
-    add_cyl(bm, (0.90, 0.0, 0.0), 0.135, 0.042, 0.36, 24)
-    add_cyl(bm, (1.16, 0.0, 0.0), 0.042, 0.008, 0.24, 16)
-    add_cyl(bm, (1.34, 0.0, 0.0), 0.009, 0.004, 0.24, 10)
-    # Recessed structural pressure collars + slender radial thermal radiator fins (replacing fighter-jet delta wings)
+    add_cyl(bm, (-0.08, 0.0, 0.0), 0.17, 0.13, 1.58, 24)
+    add_cyl(bm, (0.78, 0.0, 0.0), 0.13, 0.06, 0.30, 24)
+    for x, r in ((0.96, 0.24), (1.06, 0.30), (1.16, 0.36)):
+        add_cyl(bm, (x, 0.0, 0.0), r, r * 0.93, 0.018, 24)
+        add_torus(bm, (x, 0.0, 0.0), r, 0.010, 24, 6)
     for cx in (-0.48, -0.18, 0.14, 0.46, 0.72):
         add_cyl(bm, (cx, 0.0, 0.0), 0.158, 0.158, 0.045, 24)
     for sy in (-1, 1):
-        add_radiator_panel(bm, (-0.54, sy * 0.31, 0.0), 0.42, 0.28, 0.012, rot=(0.0, 0.0, 0.0), louvers=6)
-        add_rcs_quad(bm, (0.58, sy * 0.15, 0.0), 0.70)
+        add_radiator_panel(rad_bm, (-0.54, sy * 0.32, 0.0), 0.56, 0.24, 0.012, louvers=6)
     for sz in (-1, 1):
-        add_radiator_panel(bm, (-0.54, 0.0, sz * 0.28), 0.38, 0.22, 0.012, rot=(math.pi * 0.5, 0.0, 0.0), louvers=5)
-    # Compact dorsal/ventral star-tracker & optical comm domes
-    add_box(bm, (0.34, 0.0, 0.145), (0.32, 0.10, 0.048), bevel=0.010)
-    add_box(bm, (0.34, 0.0, -0.145), (0.28, 0.09, 0.042), bevel=0.008)
-    # 3 heavy segmented Alcubierre/Fuchs curvature-drive coils with recessed inner cyan flux tracks
-    for rx, rr in ((0.22, 0.295), (-0.08, 0.36), (-0.38, 0.325)):
-        add_torus(bm, (rx, 0.0, 0.0), rr, 0.038, 36, 12)
-        add_torus(eng_bm, (rx, 0.0, 0.0), rr - 0.030, 0.011, 36, 8)
-        # 8 armored coil capacitor collars around ring circumference
-        for k in range(8):
-            a = (k / 8.0) * math.tau + 0.2
-            add_box(bm, (rx, math.cos(a) * (rr + 0.016), math.sin(a) * (rr + 0.016)), (0.062, 0.048, 0.052), rot=(a, 0.0, 0.0), bevel=0.005)
-        for ang in (0.35, -0.35, math.pi - 0.35, math.pi + 0.35):
-            add_strut(bm, (rx, math.cos(ang) * 0.14, math.sin(ang) * 0.14), (rx, math.cos(ang) * (rr - 0.02), math.sin(ang) * (rr - 0.02)), 0.014, 6)
-    # Aft vector-thrust housing + twin magnetic fusion bells
-    add_box(bm, (-0.72, 0.0, 0.0), (0.42, 0.36, 0.20), bevel=0.018)
-    add_fusion_bell(bm, eng_bm, -0.98, -0.098, 0.0, 0.072, 0.19)
-    add_fusion_bell(bm, eng_bm, -0.98, 0.098, 0.0, 0.072, 0.19)
+        add_radiator_panel(rad_bm, (-0.54, 0.0, sz * 0.28), 0.48, 0.20, 0.011, rot=(math.pi / 2, 0.0, 0.0), louvers=5)
+    for ang in (0.0, math.tau / 3.0, 2.0 * math.tau / 3.0):
+        add_strut(bm, (0.58, 0.0, 0.0), (0.58, math.cos(ang) * 0.30, math.sin(ang) * 0.30), 0.014, 6)
+    add_torus(bm, (0.58, 0.0, 0.0), 0.30, 0.032, 36, 10)
+    add_torus(eng_bm, (0.58, 0.0, 0.0), 0.27, 0.010, 36, 8)
+    add_box(bm, (-0.76, 0.0, 0.0), (0.24, 0.28, 0.22), bevel=0.018)
+    for ey in (-0.088, 0.088):
+        for ez in (-0.070, 0.070):
+            add_fusion_bell(bm, eng_bm, -0.98, ey, ez, 0.056, 0.19)
 
     hull = finalize_mesh("curvature_halo_hull", bm, hull_mat, bake_ao=True)
     engines = finalize_mesh("curvature_halo_coils", eng_bm, eng_mat, bake_ao=False)
-    return [hull, engines]
+    radiators = finalize_mesh("curvature_halo_radiators", rad_bm, rad_mat, bake_ao=False)
+    return [hull, engines, radiators]
 
 
 def prune_lod_fittings(mesh):
@@ -814,9 +750,11 @@ def prune_lod_fittings(mesh):
 def export_glb(filename, builder_fn, atlas_paths):
     clear_scene()
     bpy.context.scene["remastered"] = True
-    hull_mat = make_hull_material("HullPBR_Atlas", atlas_paths)
-    eng_mat = make_engine_material("FusionThroat", (0.42, 0.84, 1.0), 2.2)
-    objs = builder_fn(hull_mat, eng_mat)
+    tint = (0.62, 0.66, 0.72) if filename in {"dreadnought_hero.glb", "gravity_gw_frigate.glb"} else (0.92, 0.96, 1.0)
+    hull_mat = make_hull_material("HullPBR_Atlas", atlas_paths, tint=tint)
+    eng_mat = make_engine_material("FusionThroat", (0.04, 0.52, 1.0), strength=1.12, base_rgb=(0.02, 0.16, 0.34), metallic=0.10, roughness=0.65)
+    rad_mat = make_engine_material("WasteHeatRadiator", (0.86, 0.045, 0.006), strength=0.95, base_rgb=(0.16, 0.01, 0.003), metallic=0.0, roughness=0.96)
+    objs = builder_fn(hull_mat, eng_mat, rad_mat)
     for o in objs:
         o["remastered"] = True
     if filename in {

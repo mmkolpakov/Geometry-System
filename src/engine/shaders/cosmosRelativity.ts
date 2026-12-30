@@ -352,8 +352,8 @@ export const CURVATURE_SURFACE_FRAGMENT = /* glsl */ `
     float poleFade = smoothstep(0.03, 0.14, vUv.y) * (1.0 - smoothstep(0.86, 0.99, vUv.y) * smoothstep(0.55, 0.98, uCurvatureK));
     float azLine = (1.0 - smoothstep(0.0, azWidth * 1.4, azSin)) * poleFade;
 
-    float line = max(rLine, azLine);
-    float majorR = 1.0 - min(abs(fract(vUv.y * 4.0 - 0.5) - 0.5) / max(fwidth(vUv.y * 4.0), 1e-4), 1.0);
+    float line = max(rLine, azLine) * poleFade;
+    float majorR = (1.0 - min(abs(fract(vUv.y * 4.0 - 0.5) - 0.5) / max(fwidth(vUv.y * 4.0), 1e-4), 1.0)) * poleFade;
 
     // Smoked-glass obsidian-indigo manifold palette with restrained coordinate hairlines & champagne-sapphire rim
     vec3 surfCol = vec3(0.012, 0.022, 0.048);
@@ -489,7 +489,7 @@ export const SCORCHED_WORLD_FRAGMENT = /* glsl */ `
     vec3 crust = mix(vec3(0.048,0.022,0.018),vec3(0.97,0.51,0.22),smoothstep(0.28,0.74,plate));
     vec3 c = crust*(0.065+day*2.6)*(0.64+0.58*basalt+0.56*relief);
     c += vec3(1.,0.12,0.008)*(lava*(0.52+uScorch)+uScorch*plate);
-    c += vec3(3.,0.72,0.08)*limb*smoothstep(-0.4,0.22,dot(n,l));
+    c += vec3(3.,0.72,0.08)*limb*smoothstep(0.02,0.32,dot(n,l));
     gl_FragColor = vec4(c,1.);
   }
 `;

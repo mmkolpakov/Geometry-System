@@ -202,7 +202,7 @@ export const EARTH_SURFACE_FRAGMENT = /* glsl */ `
     float moonEclipse = computeSphereEclipse(vWorldPos, uSunWorldPos, uSunRadius, uMoonWorldPos, uMoonRadius);
     float sunVis = 1.0 - moonEclipse * 0.92;
     float fresnel = 0.02 + 0.98 * safePow(1.0 - ndv, 5.0);
-    float roughness = mix(0.06, 0.14, 0.5 + 0.5 * noise2(vUv * 560.0 + uTime * 0.14));
+    float roughness = mix(0.032, 0.085, 0.5 + 0.5 * noise2(vUv * 560.0 + uTime * 0.14));
     float dGgx = D_GGX(ndh, roughness);
     float visibility = 0.25 / max(0.08, ndl + ndv - ndl * ndv);
     float spec = dGgx * visibility * (0.02 + 0.98 * fresnel) * ocean
@@ -224,9 +224,10 @@ export const EARTH_SURFACE_FRAGMENT = /* glsl */ `
     float direct = max(0.0, ndl) * topoBump * (1.0 - cloudShadow * 0.62) * sunVis;
     vec3 sunTrans = sampleHillaireTrans(uAtmoTransLut, ndl, 0.03);
     vec3 atmoMsBounce = sampleHillaireMs(uAtmoMsLut, ndl, 0.04);
-    float dTw = (ndl - 0.01) * 5.2;
+    float dTw = (ndl - 0.01) * 7.8;
     float twilight = exp(-(dTw * dTw));
-    vec3 sunsetTint = mix(vec3(1.24, 0.42, 0.14), sunTrans * vec3(1.62, 0.86, 0.42), 0.58) * twilight * 0.44 * sunVis;
+    vec3 sunsetTint = mix(vec3(1.16, 0.48, 0.18), sunTrans * vec3(1.35, 0.78, 0.42), 0.62) * twilight * 0.24 * sunVis;
+    vec3 mieTerminator = vec3(1.12, 0.42, 0.14) * twilight * (1.0 - smoothstep(-0.02, 0.18, ndl)) * 0.06 * sunVis;
     sunGlint *= sunVis * mix(vec3(1.0), sunTrans, 0.45);
     // Faint warm corona-like amber tint along eclipse penumbra rim
     float eclipseRim = smoothstep(0.05, 0.45, moonEclipse) * (1.0 - smoothstep(0.65, 1.0, moonEclipse));
@@ -239,7 +240,8 @@ export const EARTH_SURFACE_FRAGMENT = /* glsl */ `
     vec3 dayLit =
       sharpenedAlbedo * (direct * mix(vec3(1.0), sunTrans, 0.26) * 1.40 + (0.065 * dayMask + atmoMsBounce * 1.55) * sunVis) +
       sunsetTint * dayAlbedo +
-      sunGlint * 1.30 +
+      mieTerminator * (0.35 + 0.65 * dayAlbedo) +
+      sunGlint * 1.42 +
       eclipseAmber * dayAlbedo;
     vec3 nightAmbient = dayAlbedo * vec3(0.014, 0.024, 0.052);
     float nightMask = 1.0 - smoothstep(-0.14, 0.05, ndl);
@@ -256,8 +258,8 @@ export const EARTH_SURFACE_FRAGMENT = /* glsl */ `
 
     vec3 col = mix(nightAmbient, dayLit, dayMask) + cityGlow * uCityLightsGain + auroraCol;
     // Dual-band NASA ISS Rayleigh cobalt veil + crisp cyan-white Mie horizon crown
-    float rim = safePow(1.0 - ndv, 3.6) * smoothstep(-0.26, 0.34, ndl);
-    float rimCrown = safePow(1.0 - ndv, 7.5) * smoothstep(-0.20, 0.38, ndl);
+    float rim = safePow(1.0 - ndv, 3.6) * smoothstep(-0.15, 0.25, ndl);
+    float rimCrown = safePow(1.0 - ndv, 7.5) * smoothstep(-0.10, 0.30, ndl);
     float warmTerminator = smoothstep(-0.12, 0.16, ndl) * (1.0 - smoothstep(0.16, 0.42, ndl));
     col += mix(vec3(0.22, 0.64, 1.52), vec3(1.08, 0.38, 0.12), warmTerminator * 0.42) * rim
       + vec3(0.72, 0.92, 1.32) * rimCrown * 0.72;
@@ -445,9 +447,9 @@ export const PLANET_BESPOKE_FRAGMENT = /* glsl */ `
       float polarOval = exp(-(polarLat * polarLat));
       float aurWave = 0.55 + 0.45 * sin(vUv.x * 37.699 + uTime * 1.4 + fbm2(vec2(vUv.x * 8.0, uTime * 0.25)) * 4.5);
       albedo += vec3(0.22, 0.58, 1.05) * polarOval * aurWave * 0.36;
-      rimCol = vec3(0.92, 0.78, 0.60);
-      rimPow = 4.0;
-      rimStrength = 0.24;
+      rimCol = vec3(0.88, 0.60, 0.36);
+      rimPow = 4.4;
+      rimStrength = 0.17;
       scatterMix = 0.24;
     } else if (uPlanetKind < 3.5) {
       // Uranus: hazy cryogenic cyan-aquamarine methane stratosphere

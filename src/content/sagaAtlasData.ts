@@ -16,8 +16,8 @@ export interface SagaSpatialNode {
  * Verified: 0 segment crossings, >= 61px pairwise separation, 0 pill/node collisions.
  */
 export const SAGA_SPATIAL_NODES: readonly SagaSpatialNode[] = [
-  { actId: "red-coast", code: "S01", x: 280, y: 176, ring: 1, labelAlign: "start", scaleTag: { ru: "1–170 а.е.", en: "1–170 AU", "zh-CN": "1–170 AU" } },
-  { actId: "three-suns", code: "T02", x: 326, y: 136, ring: 1, labelAlign: "start", scaleTag: { ru: "4,34 св. года", en: "4.34 ly", "zh-CN": "4.34 光年" } },
+  { actId: "red-coast", code: "S01", x: 280, y: 176, ring: 1, labelAlign: "start", scaleTag: { ru: "0,4–170 а.е.", en: "0.4–170 AU", "zh-CN": "0.4–170 AU" } },
+  { actId: "three-suns", code: "T02", x: 326, y: 136, ring: 1, labelAlign: "start", scaleTag: { ru: "α Cen · 4,37 св. года", en: "α Cen · 4.37 ly", "zh-CN": "半人马α · 4.37 光年" } },
   { actId: "surface-sky", code: "T03", x: 374, y: 204, ring: 2, labelAlign: "start", scaleTag: { ru: "Горизонт", en: "Horizon", "zh-CN": "行星地表" } },
   { actId: "droplet-qcd", code: "J04", x: 298, y: 256, ring: 2, labelAlign: "start", scaleTag: { ru: "Юпитер · 3,5 м", en: "Jupiter · 3.5 m", "zh-CN": "木星 · 3.5 米" } },
   { actId: "dark-forest", code: "G05", x: 196, y: 252, ring: 3, labelAlign: "end", scaleTag: { ru: "130 св. лет", en: "130 ly (Gaia)", "zh-CN": "130 光年" } },
@@ -28,7 +28,12 @@ export const SAGA_SPATIAL_NODES: readonly SagaSpatialNode[] = [
   { actId: "redemption-time", code: "C10", x: 478, y: 296, ring: 5, labelAlign: "end", scaleTag: { ru: "10D · Эоны", en: "10D · CCC", "zh-CN": "十维与共形循环" } },
 ];
 
-/** Builds a smooth C1-continuous quadratic midpoint SVG path passing through every spatial node. */
+/**
+ * Builds a G1-continuous midpoint quadratic spline: each interior node is a Bézier
+ * control point and the curve joins at segment midpoints with matching tangents.
+ * The path passes exactly through the first and last nodes only — it does NOT
+ * interpolate the interior nodes (not a C1 interpolating spline).
+ */
 export function buildSmoothSpiralPath(nodes: readonly { x: number; y: number }[]): string {
   if (nodes.length === 0) return "";
   if (nodes.length === 1) return `M ${nodes[0].x} ${nodes[0].y}`;

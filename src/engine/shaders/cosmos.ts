@@ -366,7 +366,7 @@ export const DROPLET_MIRROR_FRAGMENT = /* glsl */ `
     float ndv = clamp(dot(N, V), 0.0, 1.0);
     vec3 sunD = safeNormalize(uSunDir, vec3(-0.7, 0.5, 0.4));
     vec3 H = safeNormalize(V + sunD, N);
-    float chromeHighlight = safePow(max(0.0, dot(N, H)), 420.0) * 2.4;
+    float chromeHighlight = safePow(max(0.0, dot(N, H)), 540.0) * 2.6;
     float px = max(length(fwidth(R)) * 0.7071, 0.00001);
 
     // 1. Uniform-control-flow Milky Way & Planet texture fetches (eliminates 2x2 quad GPU mipmap seam shimmer!)
@@ -436,7 +436,7 @@ export const DROPLET_MIRROR_FRAGMENT = /* glsl */ `
     }
     // Curved Jovian limb horizon with soft atmospheric haze veil (eliminates stark flat horizontal cutoff seam)
     float limbArc = R.y + 0.14 * (R.x * R.x + R.z * R.z) * 0.5 - 0.03;
-    float horizon = smoothstep(-0.14, 0.11, limbArc);
+    float horizon = smoothstep(-0.10, 0.08, limbArc);
     float limbHaze = exp(-pow((limbArc + 0.015) * 7.2, 2.0));
     vec3 atmoRimCol = uIsEarth > 0.5 ? vec3(0.28, 0.62, 1.12) : vec3(0.95, 0.68, 0.42);
     vec3 mercuryBase = vec3(0.015, 0.015, 0.016);
@@ -449,7 +449,7 @@ export const DROPLET_MIRROR_FRAGMENT = /* glsl */ `
       float pLit = max(0.05, dot(pN, sunD));
       float pLuma = dot(rawPlanetTex, vec3(0.299, 0.587, 0.114));
       vec3 chromePlanet = mix(rawPlanetTex, vec3(pLuma), 0.12);
-      float limb = safePow(clamp(1.0 - abs(dot(pN, -R)), 0.0, 1.0), 2.4);
+      float limb = safePow(clamp(1.0 - abs(dot(pN, -R)), 0.0, 1.0), 3.1);
       vec3 atmoTint = uIsEarth > 0.5 ? vec3(0.35, 0.72, 1.25) : vec3(1.06, 0.67, 0.34);
       vec3 planetRefl = chromePlanet * (0.16 + 0.92 * pLit) + atmoTint * limb * 0.30 * (0.30 + 0.70 * pLit);
       float covCap = (1.0 - horizon * 0.85) * (uIsBattle > 0.5 ? 0.56 : 0.86);
@@ -508,18 +508,18 @@ export const DROPLET_MIRROR_FRAGMENT = /* glsl */ `
     // 5. Crisp Solar Specular Caustic Glint + Razor-Sharp Liquid-Chrome Fresnel Rim
     vec3 glintDir = safeNormalize(mix(sunD, safeNormalize(vec3(0.42, 0.58, 0.70), sunD), 0.35), sunD);
     vec3 hGlint = safeNormalize(V + glintDir, N);
-    float pinpointGlint = safePow(max(0.0, dot(N, hGlint)), 680.0) * 2.8 + safePow(max(0.0, dot(R, sunD)), 900.0) * 2.2;
+    float pinpointGlint = safePow(max(0.0, dot(N, hGlint)), 860.0) * 3.0 + safePow(max(0.0, dot(R, sunD)), 1150.0) * 2.4;
     float fresnel5 = safePow(1.0 - ndv, 5.0);
     vec3 schlickChrome = mix(vec3(0.90, 0.90, 0.90), vec3(1.0), fresnel5);
-    float fresnelRim = safePow(1.0 - ndv, 3.6) * 0.55;
-    // Crisp grazing cool-silver silhouette rim so the teardrop outline reads against black space and Jupiter
-    float silhouetteRim = smoothstep(0.0, 0.35, 1.0 - ndv);
-    vec3 finalCol = refl * schlickChrome + vec3(0.94, 0.98, 1.0) * fresnelRim
-      + vec3(0.78, 0.88, 1.0) * silhouetteRim * 1.15
-      + vec3(1.0, 0.98, 0.94) * (chromeHighlight + pinpointGlint);
+    float fresnelRim = safePow(1.0 - ndv, 5.2) * 0.18;
+    // Razor-thin grazing silver edge ONLY at extreme limb (never washing the dark liquid-chrome body white!)
+    float silhouetteRim = smoothstep(0.76, 0.97, 1.0 - ndv);
+    vec3 finalCol = refl * schlickChrome + vec3(0.86, 0.92, 1.0) * fresnelRim
+      + vec3(0.72, 0.84, 0.98) * silhouetteRim * 0.28
+      + vec3(1.0, 0.98, 0.94) * (chromeHighlight * 0.72 + pinpointGlint * 0.65);
     float peak = max(finalCol.r, max(finalCol.g, finalCol.b));
-    finalCol *= min(1.0, 2.8 / max(peak, 0.00001));
-    gl_FragColor = vec4(min(finalCol, vec3(3.2)), 1.0);
+    finalCol *= min(1.0, 1.85 / max(peak, 0.00001));
+    gl_FragColor = vec4(min(finalCol, vec3(2.2)), 1.0);
   }
 `;
 
