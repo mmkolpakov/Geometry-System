@@ -30,7 +30,7 @@ Ephemeris Observatory — Audio & Neural Voice Provenance (v36.98.0)
       - `arrival-eternity.ogg`: Gustav Holst — The Planets, Op. 32: II. Venus, the Bringer of Peace,
         USAF Band / Omega13a symphonic recording (CC BY 4.0, Wikimedia Commons).
 
-   B. Real Multi-Sampled Acoustic & Analog Synthesizer Studio Compositions (5 tracks):
+   B. Real Multi-Sampled Acoustic & PolyBLEP Analog Compositions (5 tracks):
       - `interstellar.ogg`: Original 3/4 A-minor cycling grand-piano & cathedral pipe-organ score
         rendered from real recorded CC0 multi-samples of the Versilian Community Sample Library
         (VCSL, Versilian Studios LLC, CC0 1.0, https://github.com/sgossner/VCSL — Steinway B
