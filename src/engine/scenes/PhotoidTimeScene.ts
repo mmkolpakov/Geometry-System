@@ -2,10 +2,7 @@
  * Act 06 — Decoupled Mode A (Relativistic Photoid Core-Outward Stellar Disruption)
  * and Mode B (Schwarzschild Geodesic Black Hole + Special Relativity Proper-Time Dilation).
  */
-
 import * as THREE from "three";
-import { SceneLabels } from "../sceneLabels";
-import { UI_STRINGS } from "../../content/uiStrings";
 import { ASTRO } from "../../domain/constants";
 import { hashIndex } from "../../domain/random";
 import {
@@ -15,8 +12,6 @@ import {
 } from "../../domain/sagaPhysics";
 import { syncPhotoidConsequence } from "../../state/consequences/photoid";
 import type { ObservatoryState } from "../../state/observatoryStore";
-import { createGargantuaBlackHole, type GargantuaHandle } from "../shaders/blackHole";
-import { PALETTE } from "../palette";
 import { createBatchedProminenceLoops } from "../prominenceBatch";
 import {
   SCORCHED_WORLD_VERTEX, SCORCHED_WORLD_FRAGMENT, PHOTOID_LENS_VERTEX, PHOTOID_LENS_FRAGMENT,
@@ -45,7 +40,8 @@ import type {
   SceneDiagnostics,
   ScreenLabel,
 } from "../types";
-
+import { PhotoidClocksBuilder } from "./photoid/PhotoidClocksBuilder";
+export { hoveringClockRate } from "./photoid/PhotoidClocksBuilder";
 const PHOTOID_RESTING_EMISSIVE_INTENSITY = 0.015;
 
 function createPhotoidAtmosphereMaterial(): THREE.ShaderMaterial {
@@ -57,16 +53,10 @@ function createPhotoidAtmosphereMaterial(): THREE.ShaderMaterial {
     depthWrite: false,
   });
 }
-
-export function hoveringClockRate(rs: number): number {
-  return Math.sqrt(Math.max(1e-6, 1 - THREE.MathUtils.clamp(rs, 0, 0.9999)));
-}
-
 export class PhotoidTimeScene implements ISceneController {
   readonly actId = "photoid-time" as const;
   readonly group = new THREE.Group();
   readonly camera: CameraPreset = getActCameraPreset("photoid-time");
-
   private starRoot = new THREE.Group();
   private starMesh: THREE.Mesh;
   private starMat: THREE.ShaderMaterial;
@@ -93,30 +83,13 @@ export class PhotoidTimeScene implements ISceneController {
   private doomedPlanetMat: THREE.ShaderMaterial;
   private doomedOrbitRing: THREE.Line;
   private disposed = false;
-
   private dilationRoot = new THREE.Group();
-  private clockRoot!: THREE.Group;
-  private innerRing!: THREE.Mesh;
-  private innerHand!: THREE.Mesh;
-  private innerBar!: THREE.Mesh;
-  private clockOuterPivot = new THREE.Group();
-  private clockInnerPivot = new THREE.Group();
-  private innerClockAngle = 0;
-  private gargantuaHandle: GargantuaHandle;
-  private horizonOccluder!: THREE.Mesh;
-  private gargantuaGroup = new THREE.Group();
-  private haloGroup = new THREE.Group();
-  private tmpClockPosA = new THREE.Vector3();
-  private tmpClockPosB = new THREE.Vector3();
+  private readonly clockBuilder: PhotoidClocksBuilder;
   private readonly strikeBroadsideDir = new THREE.Vector3(0, 0.31, 0.95).normalize();
   private readonly dilationFrameDir = new THREE.Vector3(0.24, 0.34, 0.91).normalize();
-
   private lastMode: "strike" | "dilation" = "strike";
-  private readonly labels = new SceneLabels();
   private readonly strikeTarget = new THREE.Vector3();
   private readonly dilationTarget = new THREE.Vector3(0, 0.1, 0);
-  private lastRate = Number.NaN;
-  private rateSub = "";
   private lastFocusCounter = 0;
   private lastReplayCounter = 0;
   private replayOffset = 0;
@@ -129,11 +102,9 @@ export class PhotoidTimeScene implements ISceneController {
     PHOTOID_CANONICAL_STRIKE.massExp,
     PHOTOID_CANONICAL_STRIKE.speedNines,
   );
-
   constructor(ctx: EngineContext) {
     this.starRoot.position.set(0, 0, 0);
     this.group.add(this.starRoot);
-
     this.starCorona = ctx.createCoronaSprite(ASTRO.SOLAR_TEFF_K, 2.55, 0.44);
     this.starCoronaShell = ctx.createCoronaShell(ASTRO.SOLAR_TEFF_K, 0.62 * 1.62);
     this.starMat = ctx.createStarMaterial(ASTRO.SOLAR_TEFF_K);
@@ -154,7 +125,6 @@ export class PhotoidTimeScene implements ISceneController {
       this.starProminences,
     );
     this.starRoot.add(this.starMesh);
-
     this.remnantCore = new THREE.Mesh(
       new THREE.SphereGeometry(0.22, 32, 24),
       new THREE.ShaderMaterial({
@@ -193,7 +163,6 @@ export class PhotoidTimeScene implements ISceneController {
     );
     this.remnantCore.visible = false;
     this.starRoot.add(this.remnantCore);
-
     this.remnantNebulaMat = new THREE.ShaderMaterial({
       vertexShader: PHOTOID_DEBRIS_VERTEX,
       fragmentShader: /* glsl */ `
@@ -229,7 +198,6 @@ export class PhotoidTimeScene implements ISceneController {
     );
     this.remnantNebula.visible = false;
     this.starRoot.add(this.remnantNebula);
-
     const jetGeo = new THREE.CylinderGeometry(0.46, 0.055, 2.35, 36, 18, true);
     jetGeo.translate(0, 1.175, 0);
     jetGeo.rotateZ(-Math.PI / 2);
@@ -250,9 +218,7 @@ export class PhotoidTimeScene implements ISceneController {
     this.exitJetMesh.position.set(0.42, 0, 0);
     this.exitJetMesh.visible = false;
     this.starRoot.add(this.exitJetMesh);
-
     this.starRoot.add(new THREE.PointLight("#fff8ee", 2.8, 24, 0.35));
-
     const companions = [
       { pos: [-7.2, 2.0, -9.8] as const, radius: 0.24, tempK: 4300, spriteSize: 1.9 },
       { pos: [7.8, -1.6, -11.4] as const, radius: 0.28, tempK: 7600, spriteSize: 2.2 },
@@ -268,7 +234,6 @@ export class PhotoidTimeScene implements ISceneController {
       this.companionStars.push(cMesh);
       this.companionBaseY.push(c.pos[1]);
     }
-
     this.doomedPlanetMat = new THREE.ShaderMaterial({
       vertexShader: SCORCHED_WORLD_VERTEX,
       fragmentShader: SCORCHED_WORLD_FRAGMENT,
@@ -297,7 +262,6 @@ export class PhotoidTimeScene implements ISceneController {
       }),
     );
     this.starRoot.add(this.doomedPlanetMesh, this.doomedOrbitRing);
-
     this.shockShell = new THREE.Mesh(
       new THREE.SphereGeometry(1, 36, 24),
       new THREE.ShaderMaterial({
@@ -316,7 +280,6 @@ export class PhotoidTimeScene implements ISceneController {
     this.shockShell.position.set(-0.56, 0, 0);
     this.shockShell.visible = false;
     this.starRoot.add(this.shockShell);
-
     this.equatorialShockMat = new THREE.ShaderMaterial({
       vertexShader: SHOCK_RING_VERTEX,
       fragmentShader: SHOCK_RING_FRAGMENT,
@@ -336,7 +299,6 @@ export class PhotoidTimeScene implements ISceneController {
     this.equatorialShockRing.rotation.x = Math.PI / 2;
     this.equatorialShockRing.visible = false;
     this.starRoot.add(this.equatorialShockRing);
-
     this.plasmaMat = new THREE.ShaderMaterial({
       vertexShader: PLASMA_DETONATION_VERTEX,
       fragmentShader: PLASMA_DETONATION_FRAGMENT,
@@ -354,7 +316,6 @@ export class PhotoidTimeScene implements ISceneController {
     this.plasmaShell = new THREE.Mesh(new THREE.SphereGeometry(0.95, 36, 24), this.plasmaMat);
     this.plasmaShell.visible = false;
     this.starRoot.add(this.plasmaShell);
-
     const core = new THREE.Mesh(
       new THREE.SphereGeometry(0.052, 24, 16),
       new THREE.MeshBasicMaterial({ color: new THREE.Color(4.5, 6.2, 9.0) }),
@@ -411,7 +372,6 @@ export class PhotoidTimeScene implements ISceneController {
     beamLance.position.set(0.68, 0, 0);
     this.photoidGroup.add(beamLance);
     this.starRoot.add(this.photoidGroup);
-
     const debCount = 520;
     const debSeeds = new Float32Array(debCount * 4);
     for (let i = 0; i < debCount; i++) {
@@ -490,229 +450,13 @@ export class PhotoidTimeScene implements ISceneController {
     this.debrisStream = new THREE.Points(debGeo, this.debrisMat);
     this.debrisStream.frustumCulled = false;
     this.starRoot.add(this.debrisStream);
-
-    // Mode B: Centered Schwarzschild Black Hole & Always-Visible Proper-Time Clocks
     this.group.add(this.dilationRoot);
-    this.gargantuaHandle = createGargantuaBlackHole(
-      3.15,
-      ctx.isSoftwareRenderer,
-      ctx.assets.milkyWayTex,
-    );
-    // Invisible depth-only event-horizon occluder so orbiting clock hands never render in front of the shadow when behind z < 0
-    this.horizonOccluder = new THREE.Mesh(
-      new THREE.SphereGeometry(0.86, 24, 16),
-      new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: true }),
-    );
-    this.horizonOccluder.position.x = 0.06;
-    this.horizonOccluder.renderOrder = 0;
-    this.gargantuaGroup.add(this.horizonOccluder, this.gargantuaHandle.mesh);
-    this.gargantuaGroup.position.set(0, 0, 0);
-    this.gargantuaGroup.rotation.z = -0.14;
-    this.gargantuaGroup.scale.setScalar(0.72);
-    this.dilationRoot.add(this.gargantuaGroup);
-    // Warm accretion-disk bounce light + blueshifted approaching rim fill so orbiting Halo gleams cleanly
-    const diskGlowLight = new THREE.PointLight("#ffc478", 8.5, 14, 1.0);
-    diskGlowLight.position.set(0, 0.35, 0.25);
-    const blueRimLight = new THREE.PointLight("#a6d4ff", 4.2, 12, 1.15);
-    blueRimLight.position.set(-1.55, 0.72, 1.35);
-    this.dilationRoot.add(diskGlowLight, blueRimLight);
-
-    const clockRoot = new THREE.Group();
-    this.clockRoot = clockRoot;
-    clockRoot.position.set(0, 0.12, 0);
-    this.dilationRoot.add(clockRoot);
-
-    const outerRing = new THREE.Mesh(
-      new THREE.TorusGeometry(2.46, 0.0045, 10, 96),
-      new THREE.MeshBasicMaterial({
-        color: PALETTE.amber,
-        transparent: true,
-        opacity: 0.24,
-        depthWrite: false,
-        blending: THREE.AdditiveBlending,
-      }),
-    );
-    outerRing.rotation.x = Math.PI / 2;
-    clockRoot.add(outerRing);
-    // Open hollow bezel ring — never composites a charcoal veil across the pitch-black Kerr shadow
-    const outerDial = new THREE.Mesh(
-      new THREE.RingGeometry(2.39, 2.47, 96),
-      new THREE.MeshBasicMaterial({
-        color: "#d8a454",
-        transparent: true,
-        opacity: 0.14,
-        side: THREE.DoubleSide,
-        depthWrite: false,
-        blending: THREE.AdditiveBlending,
-      }),
-    );
-    outerDial.rotation.x = Math.PI / 2;
-    outerDial.position.y = -0.002;
-    outerDial.renderOrder = 2;
-    clockRoot.add(outerDial);
-
-    this.innerRing = new THREE.Mesh(
-      new THREE.TorusGeometry(1.0, 0.0038, 10, 96),
-      new THREE.MeshBasicMaterial({
-        color: PALETTE.cyan,
-        transparent: true,
-        opacity: 0.32,
-        depthWrite: false,
-        blending: THREE.AdditiveBlending,
-      }),
-    );
-    this.innerRing.rotation.x = Math.PI / 2;
-    this.innerRing.scale.set(2.05, 2.05, 1);
-    const innerDial = new THREE.Mesh(
-      new THREE.RingGeometry(0.968, 1.0, 96),
-      new THREE.MeshBasicMaterial({
-        color: "#6cd8f4",
-        transparent: true,
-        opacity: 0.16,
-        side: THREE.DoubleSide,
-        depthWrite: false,
-        blending: THREE.AdditiveBlending,
-      }),
-    );
-    innerDial.position.z = 0.002;
-    this.innerRing.add(innerDial);
-    clockRoot.add(this.innerRing);
-
-    const tickPts: number[] = [];
-    for (let i = 0; i < 24; i++) {
-      const a = (i / 24) * Math.PI * 2;
-      const major = i % 2 === 0;
-      const r0 = major ? 2.34 : 2.40;
-      const r1 = major ? 2.57 : 2.51;
-      tickPts.push(Math.cos(a) * r0, 0, Math.sin(a) * r0, Math.cos(a) * r1, 0, Math.sin(a) * r1);
-    }
-    const tickGeo = new THREE.BufferGeometry();
-    tickGeo.setAttribute("position", new THREE.Float32BufferAttribute(tickPts, 3));
-    clockRoot.add(
-      new THREE.LineSegments(
-        tickGeo,
-        new THREE.LineBasicMaterial({ color: "#f4cb7e", transparent: true, opacity: 0.84 }),
-      ),
-    );
-
-    const outerHand = new THREE.Group();
-    outerHand.position.set(2.46, 0, 0);
-    const outerBeaconCore = new THREE.Mesh(
-      new THREE.SphereGeometry(0.036, 20, 14),
-      new THREE.MeshBasicMaterial({
-        color: new THREE.Color(2.4, 1.92, 1.15),
-        depthTest: true,
-        depthWrite: true,
-      }),
-    );
-    const outerBeaconRing = new THREE.Mesh(
-      new THREE.TorusGeometry(0.082, 0.0085, 12, 36),
-      new THREE.MeshStandardMaterial({
-        color: "#e8c074",
-        emissive: "#b87a24",
-        emissiveIntensity: 0.58,
-        metalness: 0.85,
-        roughness: 0.24,
-        envMap: ctx.assets.envMap,
-      }),
-    );
-    outerBeaconRing.rotation.set(Math.PI * 0.36, 0.32, 0);
-    const outerBeaconBezel = new THREE.Mesh(
-      new THREE.TorusGeometry(0.056, 0.0055, 10, 32),
-      new THREE.MeshStandardMaterial({
-        color: "#fff0cc",
-        emissive: "#f5b858",
-        emissiveIntensity: 0.72,
-        metalness: 0.78,
-        roughness: 0.22,
-        envMap: ctx.assets.envMap,
-      }),
-    );
-    outerBeaconBezel.rotation.x = Math.PI / 2;
-    const outerBeaconHalo = ctx.createCoronaSprite(4200, 0.42, 0.72);
-    outerBeaconHalo.renderOrder = 4;
-    outerHand.add(outerBeaconCore, outerBeaconRing, outerBeaconBezel, outerBeaconHalo);
-    const outerBar = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.005, 0.005, 0.88, 8),
-      new THREE.MeshBasicMaterial({
-        color: PALETTE.amber,
-        transparent: true,
-        opacity: 0.32,
-        depthWrite: false,
-      }),
-    );
-    outerBar.rotation.z = -Math.PI / 2;
-    outerBar.position.set(2.02, 0, 0);
-    this.clockOuterPivot.add(outerHand, outerBar);
-
-    this.innerHand = new THREE.Mesh(
-      new THREE.SphereGeometry(0.082, 16, 12),
-      new THREE.MeshBasicMaterial({
-        color: new THREE.Color(0.65, 1.32, 1.62),
-        transparent: true,
-        opacity: 1,
-        depthTest: true,
-        depthWrite: true,
-      }),
-    );
-    this.innerHand.position.set(2.05, 0, 0);
-    // Upgrade horizon clock marker with miniature Halo curvature starship GLB + local accretion-disk rim light
-    const haloDiskRim = new THREE.PointLight("#ffb864", 4.6, 2.4, 1.1);
-    haloDiskRim.position.set(-0.34, 0.14, 0.22);
-    this.haloGroup.add(haloDiskRim);
-    void ctx.assets.loadNormalizedGLB("./models/curvature_halo.glb", 0.52).then((haloGlb) => {
-      if (!haloGlb || this.disposed) return;
-      haloGlb.rotation.y = -Math.PI / 2;
-      haloGlb.traverse((obj) => {
-        if (!(obj as THREE.Mesh).isMesh) return;
-        const mesh = obj as THREE.Mesh;
-        const cloneMaterial = (material: THREE.Material): THREE.Material => {
-          const cloned = material.clone();
-          cloned.depthTest = true;
-          cloned.depthWrite = true;
-          if (cloned instanceof THREE.MeshStandardMaterial) {
-            cloned.envMap = ctx.assets.envMap;
-            cloned.envMapIntensity = 1.85;
-            cloned.emissive.lerp(new THREE.Color("#5a3b1a"), 0.22);
-            cloned.emissiveIntensity = Math.max(cloned.emissiveIntensity, 0.36);
-          }
-          return cloned;
-        };
-        mesh.material = Array.isArray(mesh.material)
-          ? mesh.material.map(cloneMaterial)
-          : cloneMaterial(mesh.material);
-        mesh.renderOrder = 3;
-      });
-      this.innerHand.visible = false;
-      this.haloGroup.add(haloGlb);
-    });
-    this.innerBar = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.005, 0.005, 1.0, 8),
-      new THREE.MeshBasicMaterial({
-        color: PALETTE.cyan,
-        transparent: true,
-        opacity: 0.32,
-        depthWrite: false,
-      }),
-    );
-    this.innerBar.rotation.z = -Math.PI / 2;
-    this.innerBar.scale.set(1, 0.72, 1);
-    this.innerBar.position.set(1.69, 0, 0);
-    this.clockInnerPivot.add(this.innerHand, this.innerBar, this.haloGroup);
-
-    clockRoot.add(this.clockOuterPivot, this.clockInnerPivot);
-    clockRoot.traverse((obj) => {
-      if ((obj as THREE.Mesh).isMesh || (obj as THREE.Line).isLine) {
-        obj.renderOrder = 3;
-      }
-    });
-    this.dilationRoot.visible = false;
+    this.clockBuilder = new PhotoidClocksBuilder(ctx);
+    this.dilationRoot.add(this.clockBuilder.group);
   }
-
   getEnvironment(): ActEnvironmentConfig {
     return getActEnvironmentBase("photoid-time");
   }
-
   onEnter(ctx: EngineContext, state: ObservatoryState): void {
     this.pendingEntryReset = true;
     this.lastMode = state.photoidMode;
@@ -746,9 +490,8 @@ export class PhotoidTimeScene implements ISceneController {
     (this.doomedOrbitRing.material as THREE.LineBasicMaterial).opacity = 0.22;
     this.doomedPlanetMesh.rotation.set(0, 0, 0);
     this.doomedPlanetMat.uniforms.uScorch.value = PHOTOID_RESTING_EMISSIVE_INTENSITY;
-    this.innerClockAngle = 0;
+    this.clockBuilder.reset();
   }
-
   update(
     dt: number,
     elapsed: number,
@@ -769,11 +512,8 @@ export class PhotoidTimeScene implements ISceneController {
     const isStrike = state.photoidMode === "strike";
     this.starRoot.visible = isStrike;
     this.dilationRoot.visible = !isStrike;
-
     const aspect = ctx.viewportW / Math.max(1, ctx.viewportH);
     const portraitClockScale = aspect < 0.85 ? THREE.MathUtils.clamp(aspect * 1.36, 0.62, 1.0) : 1.0;
-    this.clockRoot.scale.setScalar(portraitClockScale);
-
     if (state.photoidMode !== this.lastMode || state.photoidFocusCounter !== this.lastFocusCounter) {
       this.lastMode = state.photoidMode;
       this.lastFocusCounter = state.photoidFocusCounter;
@@ -793,7 +533,6 @@ export class PhotoidTimeScene implements ISceneController {
         );
       }
     }
-
     const simElapsed = Math.max(0, elapsed - this.replayOffset);
     const effMassExp = Number.isFinite(state.photoidMassExp)
       ? state.photoidMassExp
@@ -813,7 +552,6 @@ export class PhotoidTimeScene implements ISceneController {
       );
     }
     const metrics = this.cachedMetrics;
-
     if (isStrike) {
       const period = 10.5;
       const cycle = (simElapsed / period) % 1;
@@ -828,13 +566,11 @@ export class PhotoidTimeScene implements ISceneController {
       const approachFrac = Math.min(1, cycle / 0.205);
       this.photoidGroup.visible = cycle < 0.205;
       this.photoidGroup.position.set(-1.92 + approachFrac * 1.94, 0, 0);
-
       const beamWidth = Math.max(
         0.12,
         0.58 / Math.pow(Math.log10(metrics.gamma + 1) + 1, 0.85),
       );
       this.wakeCone.scale.set(beamWidth, 1, beamWidth);
-
       const energyStrength = Math.min(1, Math.log10(metrics.ratioToSunBinding * 100 + 1) / 3);
       const penetration = cycle >= 0.17 && cycle < 0.27 ? (cycle - 0.17) / 0.10 : 0;
       const rupturePhase = metrics.canUnbindSun
@@ -843,7 +579,6 @@ export class PhotoidTimeScene implements ISceneController {
           ? THREE.MathUtils.clamp((cycle - 0.22) / 0.16, 0, 0.12 * energyStrength)
           : 0;
       const breakoutPhase = THREE.MathUtils.clamp((cycle - 0.45) / 0.50, 0, 1);
-
       this.exitJetMesh.visible = metrics.canUnbindSun && cycle >= 0.21 && cycle < 0.48;
       if (this.exitJetMesh.visible) {
         const jp = (cycle - 0.21) / 0.27;
@@ -851,7 +586,6 @@ export class PhotoidTimeScene implements ISceneController {
         this.exitJetMat.uniforms.uOpacity.value = Math.sin(jp * Math.PI) * 0.92;
         this.exitJetMesh.scale.set(0.68 + jp * 1.32, 0.58 + jp * 0.58, 0.58 + jp * 0.58);
       }
-
       const entryFlash = cycle < 0.12 ? 0.18 * (1 - cycle / 0.12) : 0;
       this.starMat.uniforms.uRupture.value = Math.max(rupturePhase, entryFlash);
       this.starMat.uniforms.uCoreHeat.value =
@@ -893,7 +627,6 @@ export class PhotoidTimeScene implements ISceneController {
           0.62 * (1 - 0.42 * breakoutPhase),
         );
       }
-
       (this.starCorona.material as THREE.SpriteMaterial).opacity =
         0.42 * (1 - 0.88 * starDissolveT);
       if (this.starCoronaShell.material instanceof THREE.ShaderMaterial && this.starCoronaShell.material.uniforms.uOpacity) {
@@ -913,7 +646,6 @@ export class PhotoidTimeScene implements ISceneController {
           }
         }
       }
-
       // Volumetric exploding solar fireball + expanding blast shock ring
       const strength = energyStrength;
       this.plasmaShell.visible = metrics.canUnbindSun && breakoutPhase > 0.01 && breakoutPhase < 0.94;
@@ -923,7 +655,6 @@ export class PhotoidTimeScene implements ISceneController {
         this.plasmaMat.uniforms.uProgress.value = pp;
         this.plasmaMat.uniforms.uOpacity.value = Math.sin(pp * Math.PI) * 0.62;
       }
-
       this.shockShell.visible = metrics.canUnbindSun && cycle < 0.98 && strength > 0.1;
       const shockMaxSpan = 2.65 + strength * 1.1;
       // Sedov–Taylor similarity in a uniform medium, starting at the photosphere.
@@ -934,7 +665,6 @@ export class PhotoidTimeScene implements ISceneController {
         (this.shockShell.material as THREE.ShaderMaterial).uniforms.uOpacity.value =
           Math.max(flash * 0.95, Math.sin(breakoutPhase * Math.PI) * 0.46);
       }
-
       this.equatorialShockRing.visible = metrics.canUnbindSun && cycle >= 0.24 && cycle < 0.88;
       if (this.equatorialShockRing.visible) {
         const ringT = (cycle - 0.24) / 0.64;
@@ -946,13 +676,11 @@ export class PhotoidTimeScene implements ISceneController {
 
       this.debrisStream.visible = metrics.canUnbindSun && breakoutPhase > 0.02;
       this.debrisMat.uniforms.uPostCycle.value = breakoutPhase;
-
       // Subtle bounded parallax bob on distant companion stars (zero cumulative drift)
       for (let i = 0; i < this.companionStars.length; i++) {
         const cs = this.companionStars[i];
         cs.position.y = (this.companionBaseY[i] ?? 0) + Math.sin(elapsed * 0.25 + i * 2.1) * 0.05;
       }
-
       // Blaauw (1961) slingshot on ΔM > M/2: break circular orbit at breakoutPhase = 0.14 (cycle = 0.52)
       const orbitOmega = 0.42;
       const orbitR = 1.72;
@@ -1019,62 +747,12 @@ export class PhotoidTimeScene implements ISceneController {
     } else {
       // Mode B: Relativistic Time Dilation (SR velocity + Schwarzschild gravity well, clocks always visible)
       syncPhotoidConsequence(0, "dilation", false, 0, state.testMode);
-      const rs = state.dilationRsRatio;
-      this.gargantuaGroup.visible = rs > 0.02;
-      this.horizonOccluder.visible = rs > 0.08;
-      this.clockRoot.visible = true;
-      if (this.gargantuaGroup.visible) {
-        this.gargantuaHandle.material.uniforms.uTime.value = elapsed;
-        this.gargantuaHandle.material.uniforms.uMaxSteps.value =
-          state.performanceMode === "eco" ? 42 : ctx.isSoftwareRenderer ? 46 : 60;
-        // Decouple physical Schwarzschild ISCO disk velocity (~0.56c) from test-clock orbital radius slider
-        this.gargantuaHandle.material.uniforms.uBetaMax.value = 0.56;
-        this.gargantuaHandle.material.uniforms.uOpacity.value =
-          rs > 0.08 ? 1.0 : THREE.MathUtils.clamp((rs - 0.02) / 0.06, 0, 1);
-        this.gargantuaHandle.material.uniforms.uHasStarEnv.value = ctx.assets.milkyWayTex.image ? 1 : 0;
-        this.gargantuaGroup.scale.setScalar((0.56 + rs * 0.32) * portraitClockScale);
-      }
-
-      // Dynamic Schwarzschild test clock orbit shrinks as r_s / r approaches the horizon
-      const innerR = THREE.MathUtils.lerp(2.14, 1.18, THREE.MathUtils.clamp(rs / 0.98, 0, 1));
-      this.innerRing.scale.set(innerR, innerR, 1);
-      this.innerHand.position.set(innerR, 0, 0);
-      this.haloGroup.position.set(innerR, 0, 0);
-      const barStart = innerR * 0.58;
-      const barLen = Math.max(0.18, innerR - barStart);
-      this.innerBar.scale.set(1, barLen, 1);
-      this.innerBar.position.set(barStart + barLen * 0.5, 0, 0);
-
-      // Exact Schwarzschild gravitational dilation for the static hovering clock at r_s / r
-      const grRate = hoveringClockRate(rs);
-      this.clockOuterPivot.rotation.y = -elapsed * 0.92;
-      this.innerClockAngle -= dt * (0.92 * grRate);
-      this.clockInnerPivot.rotation.y = this.innerClockAngle;
-
-      const ui = UI_STRINGS[state.locale];
-      const cs = portraitClockScale;
-      const farCos = Math.cos(this.clockOuterPivot.rotation.y);
-      const farSin = Math.sin(this.clockOuterPivot.rotation.y);
-      this.tmpClockPosA.set(2.56 * cs * farCos, 0.32, -2.56 * cs * farSin);
-      const farScr = ctx.projectToScreen(this.tmpClockPosA);
-      labelsOut.push(this.labels.project("photoid-clock-far", ui.sceneLabels.clockFar, farScr, false, "1.000×"));
-
-      const horCos = Math.cos(this.clockInnerPivot.rotation.y);
-      const horSin = Math.sin(this.clockInnerPivot.rotation.y);
-      this.tmpClockPosB.set(innerR * 1.06 * cs * horCos, -0.18, -innerR * 1.06 * cs * horSin);
-      const horScr = ctx.projectToScreen(this.tmpClockPosB);
-      if (this.lastRate !== grRate) {
-        this.lastRate = grRate;
-        this.rateSub = `${grRate.toFixed(3)}×`;
-      }
-      labelsOut.push(this.labels.project("photoid-clock-horizon", ui.sceneLabels.clockHorizon, horScr, true, this.rateSub));
+      this.clockBuilder.update(dt, elapsed, state, ctx, labelsOut, portraitClockScale);
     }
   }
-
   onResize(dpr: number): void {
     this.debrisMat.uniforms.uPixelRatio.value = Math.min(dpr, 2);
   }
-
   getDiagnostics(state: ObservatoryState): SceneDiagnostics {
     const modeValid = state.photoidMode === "strike" || state.photoidMode === "dilation";
     const impact = computePhotoidImpactFromExponent(
@@ -1131,9 +809,9 @@ export class PhotoidTimeScene implements ISceneController {
       ],
     };
   }
-
   dispose(ctx: EngineContext): void {
     this.disposed = true;
+    this.clockBuilder.dispose();
     ctx.disposeTree(this.group);
   }
 }

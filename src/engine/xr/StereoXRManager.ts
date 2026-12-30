@@ -1,5 +1,5 @@
 /**
- * Unified 3D Glasses & WebXR Manager for Ephemeris (v33.0.0).
+ * Unified 3D Glasses & WebXR Manager for Ephemeris.
  *
  * Supports:
  *  - WebXR `immersive-vr` (Meta Quest 3/3S, Apple Vision Pro, Pico 4, SteamVR)

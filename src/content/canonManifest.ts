@@ -519,7 +519,7 @@ export const CANON_MANIFEST: Record<ActId, ActCanonEntry> = {
       en: "subluminal warp metric",
       "zh-CN": "亚光速曲率度规",
     },
-    animationCanonNote: "Preserve strong 3D warp wake & hull geometry on quiet Cycle 8 HUD.",
+    animationCanonNote: "Preserve strong 3D warp wake & hull geometry on quiet entry HUD.",
     cameraPresets: [
       { id: "warp-wake", label: { ru: "След кривизны", en: "Warp wake", "zh-CN": "曲率航迹" }, position: [6, 5, 13], target: [0, 0, 0] },
       { id: "manifold", label: { ru: "Метрика K", en: "Curvature K", "zh-CN": "曲率面 K" }, position: [0, 10, 14], target: [0, 0, 0] },

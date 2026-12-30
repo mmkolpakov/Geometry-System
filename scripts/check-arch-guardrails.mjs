@@ -54,6 +54,10 @@ for (const [path, ceiling] of [
   ["src/engine/scenes/GeometryCosmosScene.ts", 1000],
   ["src/engine/scenes/SurfaceSkyScene.ts", 1000],
   ["src/engine/scenes/DimensionsScene.ts", 1000],
+  ["src/engine/scenes/RedemptionCCCScene.ts", 800],
+  ["src/engine/scenes/PhotoidTimeScene.ts", 850],
+  ["src/engine/scenes/redemption/CalabiYauBuilder.ts", 550],
+  ["src/engine/scenes/photoid/PhotoidClocksBuilder.ts", 550],
   ["src/engine/shaders/cosmos.ts", 850],
   ["src/state/observatoryStore.ts", 850],
   ["src/state/liveConsequence.ts", 160],
@@ -171,3 +175,39 @@ if (packedViolations.length > 0) {
   for (const v of packedViolations.slice(0, 10)) console.error(`  packed: ${v}`);
 }
 limit("Horizontally packed code lines", packedViolations.length, 0);
+
+// Permanent hygiene guardrails: zero personal host paths, zero AI-tool markers, zero sprint/cycle comments in public code
+const hygieneFiles = [
+  "package.json",
+  "README.md",
+  "README.ru.md",
+  "README.zh-CN.md",
+  "public/audio/CREDITS.txt",
+  ...files.filter(p => isCodeFile(p) && !/\.test\.[jt]sx?$/.test(p)),
+  ...readdirSync("scripts", { withFileTypes: true })
+    .filter(e => e.isFile() && /\.(?:mjs|py)$/.test(e.name))
+    .map(e => `scripts/${e.name}`),
+];
+const hostPathLeaks = [];
+const aiMarkerLeaks = [];
+const sprintCommentLeaks = [];
+const aiPattern = /\b(?:claude|gpt-[0-9]|openai|anthropic|gemini-[0-9]|bifrost|opencode|chatgpt|copilot|subagent|ai-generated)\b/i;
+for (const p of hygieneFiles) {
+  if (!existsSync(p)) continue;
+  const text = read(p);
+  if (/\/(?:home|srv)\/[A-Za-z0-9._-]+/.test(text) && p !== "scripts/check-arch-guardrails.mjs") {
+    hostPathLeaks.push(p);
+  }
+  if (!p.startsWith("scripts/") && aiPattern.test(text)) {
+    aiMarkerLeaks.push(p);
+  }
+  if (p.startsWith("src/") && /\b(?:Cycle|Wave)\s+[0-9]+\b/.test(text)) {
+    sprintCommentLeaks.push(p);
+  }
+}
+if (hostPathLeaks.length) console.error("  host-path leaks:", hostPathLeaks);
+if (aiMarkerLeaks.length) console.error("  ai-marker leaks:", aiMarkerLeaks);
+if (sprintCommentLeaks.length) console.error("  sprint-comment leaks:", sprintCommentLeaks);
+limit("Personal host path leaks", hostPathLeaks.length, 0);
+limit("AI-marker leaks in public/src/README", aiMarkerLeaks.length, 0);
+limit("Sprint Cycle/Wave comments in src/", sprintCommentLeaks.length, 0);

@@ -44,7 +44,7 @@ export const QUIET_STORY_SCRIM_STYLE = {
 } as const;
 
 /**
- * Quiet 2026->2030 spatial storytelling layer (Cycle 8 + Cycle 9):
+ * Quiet spatial storytelling layer:
  * - Before action (0s): 1 crisp fact line + 1 tactile keycap CTA (zero patronizing AI subcaptions).
  * - After action: lazy-loads the compact 1-row instrument tray containing Tomoko's 4:5 museum card
  *   (canonical line + audio playback), verified physics readout, signature camera preset switcher, and Next Chapter.

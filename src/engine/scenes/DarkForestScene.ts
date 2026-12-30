@@ -203,7 +203,7 @@ export class DarkForestScene implements ISceneController {
     this.bh21BeaconGroup.visible = false;
     this.group.add(this.bh21BeaconGroup);
 
-    // Persistent Cosmic Memory (v36.39.0): subtle warm-amber Return Echo around Proxima Centauri once Red Coast transmits
+    // Persistent Cosmic Memory: subtle warm-amber Return Echo around Proxima Centauri once Red Coast transmits
     this.proximaEchoMat = new THREE.MeshBasicMaterial({
       color: "#f2c672",
       transparent: true,

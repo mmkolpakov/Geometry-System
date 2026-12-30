@@ -773,9 +773,7 @@ async function runOrbitSweep(browser, actId, baseUrl = BASE_URL) {
 
   // Compile deterministic MP4 via ffmpeg when available on host
   const mp4Path = path.join(OUT_DIR, `sweep-${actId}.mp4`);
-  const ffmpegBin = existsSync("/home/desktop/.local/bin/ffmpeg")
-    ? "/home/desktop/.local/bin/ffmpeg"
-    : "ffmpeg";
+  const ffmpegBin = process.env.FFMPEG_BIN || "ffmpeg";
   const ff = spawnSync(
     ffmpegBin,
     ["-y", "-framerate", "6", "-i", path.join(sweepDir, "frame_%03d.png"), "-pix_fmt", "yuv420p", mp4Path],

@@ -1,6 +1,6 @@
 # ЭФЕМЕРИДЫ · EPHEMERIS · 星历
 
-[English](README.md) · **Русский** · [简体中文](README.zh-CN.md) · **Релиз `v36.99.0`**
+[English](README.md) · **Русский** · [简体中文](README.zh-CN.md) · **Релиз `v37.0.0`**
 
 Интерактивная 3D-обсерватория астрофизики и космологии по трилогии Лю Цысиня *«В память о прошлом Земли»* (*«Задача трёх тел»*, *«Тёмный лес»*, *«Вечная жизнь Смерти»*) и продолжению Баошу *«Возрождение времени»*. Реальные эфемериды Солнечной системы, хаос трёх тел, релятивистская астрофизика и современная космология (RU / EN / 中文) в одном браузере.
 
@@ -9,7 +9,7 @@
 ![Сцена 01 — Солнечная система и скорость света](docs/images/red-coast-l1.png)
 
 <details>
-<summary>Галерея всех 10 сцен, рассказчицы Томоко и мобильной версии (v36.99.0)</summary>
+<summary>Галерея всех 10 сцен, рассказчицы Томоко и мобильной версии (v37.0.0)</summary>
 
 - **Сцена 02 — Задача трёх тел:** ![Три солнца и хаос](docs/images/three-suns-l3.png)
 - **Сцена 03 — Небо Трисоляриса:** ![Поверхность и маятники](docs/images/surface-sky.png)
@@ -66,6 +66,6 @@ npm run update:readme-shots
 
 - **Матрицы проверки качества:** [Матрица тестов и верификации](docs/TEST_MATRIX.md) · [Матрица UX/UI](docs/UX_UI_MATRIX.md) (проверяются командами `npm run audit:matrix`, Vitest и визуальными прогонами Playwright).
 
-Построено на React, TypeScript, Three.js WebGL2 (`AgXToneMapping`, **72/72** скомпилированные GLSL-шейдерные пары, **20/20** моделей Draco+WebP GLB со средним баллом `100/100`, `68/95` примитивов, `0` сирот, **26** офлайн-текстур включая 2K NASA MODIS `earth-clouds.webp` и Black Marble `earth-city-lights.webp`, 6-шаговый WebGPU-шлюз через `?gpu=`, `dist = 20.44 MB <= 22.00 MB`, `44/44` файла Vitest / `367/367` тестов, `0` нарушений `depcruise` в `266` модулях, `0/0` горизонтально упакованных строк), KaTeX, интерактивном рассказчике **Томоко** (живой 2.5D-портрет на WebGL2 и все 30/30 студийных реплик в формате 48 kHz Ogg Opus на RU / EN / 中文 на базе локальной Apache-2.0 `Qwen3-TTS-12Hz-1.7B-Base` с влитой LoRA русских ударений `U+0301` и единым спокойным контральто, `1,085,229 B <= 1,100,000 B`, `30/30` V1/V2/V3 PASS через `npm run audit:voices` и `audit:voices-prosody`), 7 стандартных импортёрах конфигураций (`CCSDS OMM`, `NORAD 3LE/TLE`, `REBOUND`, `Gaia/IVOA`, `CPL`, `MissionPackV1`, `StarSystemV1`) и 9 студийных концертных треках (`-15.4..-14.1 LUFS`) в Ogg Opus (`7,054,508 B` / `6.73 MiB`, `1,065.7 с`, локальный `ACE-Music-V1-Flash Q8_0`, `9/9 audit:concert --strict PASS`, `9/9` анти-пищалковый `A6` + `9/9` Meta Audiobox `O1` [средние `PC 5.28`, `CE 7.48`, `PQ 7.97`] + `9/9` локальный CED AudioSet `O2` + `9/9` дуга `A5` PASS; строгая полная диагностика `A1–A6` — `1/9` с открытым учётом структурных нюансов `A1–A4` в [docs/MUSIC_BENCHMARK.md](docs/MUSIC_BENCHMARK.md)). Источники данных: NASA SDO/HMI, NASA MODIS и Black Marble, NASA/JPL Horizons, ESA Gaia, NASA Exoplanet Archive, GCAT и CelesTrak.
+Построено на React, TypeScript, Three.js (WebGL2), KaTeX, Zustand, `astronomy-engine` и `valibot`: 7 стандартных импортёров конфигураций (`CCSDS OMM`, `NORAD 3LE/TLE`, `REBOUND`, `Gaia/IVOA`, `CPL`, `MissionPackV1`, `StarSystemV1`), 20 3D-моделей со сжатием Draco, офлайн-аудиогид **Томоко** (RU / EN / 中文) и 9 инструментальных концертных треков в 48 kHz Ogg Opus (источники и открытые лицензии — в `public/audio/CREDITS.txt`). Астрономические данные: NASA SDO/HMI, NASA MODIS и Black Marble, NASA/JPL Horizons, ESA Gaia, NASA Exoplanet Archive, GCAT и CelesTrak.
 
 **Лицензия и обязательное соавторство:** исходный код распространяется под [**GNU AGPL-3.0-or-later** с дополнительными условиями раздела 7 об обязательном указании соавторов](LICENSE); оригинальные 3D-модели, музыка и научные библиотеки — под [**CC BY-SA 4.0**](LICENSE-ASSETS.md). Любые форки, производные проекты и публикации обязаны сохранять файл [NOTICE](NOTICE) и указывать соавторов: **Колпаков Максим Максимович** (Центр научного программирования МФТИ, г. Долгопрудный) и **Колпаков Фёдор Максимович** (Физмат лицей № 5, г. Долгопрудный).
