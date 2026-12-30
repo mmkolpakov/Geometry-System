@@ -23,10 +23,13 @@ export function computeSafeNearFar(
   presetBaseNear: number,
   far: number,
 ): { near: number; far: number } {
-  const safeDist = Math.max(0.001, camDist);
-  const safeFar = Math.max(safeDist * 4, far);
+  const finiteDist = Number.isFinite(camDist) ? camDist : 0.001;
+  const finiteBaseNear = Number.isFinite(presetBaseNear) ? presetBaseNear : 0.02;
+  const safeDist = Math.max(0.001, finiteDist);
+  const finiteFar = Number.isFinite(far) ? far : safeDist * 4;
+  const safeFar = Math.max(safeDist * 4, finiteFar);
   const maxNear = Math.min(safeFar * 0.0025, 0.8);
-  const minNear = Math.min(Math.max(1e-4, presetBaseNear), 0.02, safeFar * 0.0015);
+  const minNear = Math.min(Math.max(1e-4, finiteBaseNear), 0.02, safeFar * 0.0015);
   const near = Math.max(minNear, Math.min(safeDist * 0.006, maxNear));
   return { near, far: safeFar };
 }

@@ -663,12 +663,7 @@ export function applyPresetOpticalScaling(
     const suppressBlend = Math.max(0, bestBlend - ownBlend);
     const otherHostId = isPrimary ? (secondBlend > 1e-5 ? secondId : null) : focusedHostId;
     const otherAu = isPrimary ? secondHostAu : hostAu;
-    const realDistAu =
-      suppressBlend <= 1e-5
-        ? 1.0
-        : otherAu
-          ? distanceAu(stAu, otherAu, 1.0)
-          : 1.0;
+    const realDistAu = otherAu ? distanceAu(stAu, otherAu, 1.0) : 1.0;
 
     const res = computeOpticalBodyScale({
       bodyId: st.id,
