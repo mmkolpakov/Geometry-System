@@ -1,24 +1,14 @@
 import { OBSERVATORY_ACTS } from "../../content/acts";
 import { SAGA_SPATIAL_NODES } from "../../content/sagaAtlasData";
 import type { ActId, CosmicMemory, Locale } from "../../state/observatoryStore";
+import type {
+  SagaRailChapterTarget,
+  SagaRailScrollTarget,
+} from "../SagaMapOverlay";
 
 export interface SagaRailScrollState {
   actId: ActId;
   scrollTop: number;
-}
-
-interface SagaRailScrollTarget {
-  scrollTop: number;
-  clientHeight?: number;
-  scrollHeight?: number;
-  getBoundingClientRect?: () => { top: number; bottom: number; height: number };
-}
-
-interface SagaRailChapterTarget {
-  offsetTop?: number;
-  offsetHeight?: number;
-  getBoundingClientRect?: () => { top: number; bottom: number; height: number };
-  scrollIntoView?: (options?: ScrollIntoViewOptions) => void;
 }
 
 const SAGA_RAIL_PAD_PX = 8;

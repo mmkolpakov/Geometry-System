@@ -29,6 +29,20 @@ import {
 } from "./saga/sagaRailScroll";
 import { SagaSkyCanvas } from "./saga/SagaSkyCanvas";
 
+export interface SagaRailScrollTarget {
+  scrollTop: number;
+  clientHeight?: number;
+  scrollHeight?: number;
+  getBoundingClientRect?: () => { top: number; bottom: number; height: number };
+}
+
+export interface SagaRailChapterTarget {
+  offsetTop?: number;
+  offsetHeight?: number;
+  getBoundingClientRect?: () => { top: number; bottom: number; height: number };
+  scrollIntoView?: (options?: ScrollIntoViewOptions) => void;
+}
+
 export {
   filterSagaActs,
   hasActCosmicScar,
@@ -114,19 +128,23 @@ export function SagaMapOverlay() {
     if (!isOpen || mobileTab !== "list") return;
     railReadyForScrollSaveRef.current = false;
     const rafId = requestAnimationFrame(() => {
-      const rail = chapterRailRef.current;
+      const rail: SagaRailScrollTarget | null = chapterRailRef.current;
       const latestFocusedActId = focusedActIdRef.current;
       if (returningFromMapTab) {
+        const focusedChapterEl: SagaRailChapterTarget | null =
+          chapterButtonRefs.current[latestFocusedActId] ?? null;
         scrollChapterIntoRail(
           rail,
-          chapterButtonRefs.current[latestFocusedActId] ?? null,
+          focusedChapterEl,
           "nearest",
           latestFocusedActId === OBSERVATORY_ACTS[0]?.id,
         );
       } else {
+        const activeChapterEl: SagaRailChapterTarget | null =
+          chapterButtonRefs.current[currentAct] ?? null;
         const result = restoreSagaRailScroll({
           rail,
-          activeChapterEl: chapterButtonRefs.current[currentAct] ?? null,
+          activeChapterEl,
           activeActId: currentAct,
           savedState: compact ? null : savedScrollTopRef.current,
           compact,
