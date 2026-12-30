@@ -209,7 +209,13 @@ describe("v36.32 Photoid Scientific Truth & Default Stellar Destruction (Gates P
       expect(shockMat.uniforms.uOpacity.value, `pre-impact uOpacity at cycle=${cycle}`).toBe(0);
     }
 
-    // Impact & breakout phases (cycle >= 0.19 && cycle < 0.98)
+    // Exact lower boundary (cycle === 0.19) enters shock phase smoothly without pop
+    scene.update(0.016, 0.19 * 10.5, strikeState, ctx, []);
+    expect(shockShell!.visible).toBe(true);
+    expect(shockShell!.scale.length()).toBeGreaterThan(0);
+    expect(shockMat.uniforms.uOpacity.value).toBeCloseTo(0, 6);
+
+    // Impact & breakout phases (cycle > 0.19 && cycle < 0.98)
     for (const cycle of [0.24, 0.55, 0.72]) {
       scene.update(0.016, cycle * 10.5, strikeState, ctx, []);
       expect(shockShell!.visible, `post-impact visible at cycle=${cycle}`).toBe(true);
@@ -217,11 +223,23 @@ describe("v36.32 Photoid Scientific Truth & Default Stellar Destruction (Gates P
       expect(shockMat.uniforms.uOpacity.value, `post-impact uOpacity at cycle=${cycle}`).toBeGreaterThan(0);
     }
 
-    // End-of-cycle tail (cycle >= 0.98) hides shockShell cleanly again
-    scene.update(0.016, 0.99 * 10.5, strikeState, ctx, []);
+    // Reverse scrub / rewind from active shock (>= 0.19) back to pre-impact (< 0.19) hides cleanly
+    scene.update(0.016, 0.10 * 10.5, strikeState, ctx, []);
     expect(shockShell!.visible).toBe(false);
     expect(shockShell!.scale.length()).toBe(0);
     expect(shockMat.uniforms.uOpacity.value).toBe(0);
+
+    // Exact upper boundary (cycle === 0.98, avoiding 1-ULP 10.29/10.5 underflow) and tail (0.99) hide shockShell cleanly
+    scene.update(0.016, 0.979 * 10.5, strikeState, ctx, []);
+    expect(shockShell!.visible, "just below upper boundary cycle=0.979").toBe(true);
+    for (const elapsed of [10.290000000000001, 0.99 * 10.5]) {
+      const cycle = (elapsed / 10.5) % 1;
+      expect(cycle).toBeGreaterThanOrEqual(0.98);
+      scene.update(0.016, elapsed, strikeState, ctx, []);
+      expect(shockShell!.visible, `tail visible at cycle=${cycle}`).toBe(false);
+      expect(shockShell!.scale.length(), `tail scale at cycle=${cycle}`).toBe(0);
+      expect(shockMat.uniforms.uOpacity.value, `tail uOpacity at cycle=${cycle}`).toBe(0);
+    }
 
     // Sub-critical strike never activates shockShell even during breakout window
     const subState: ObservatoryState = {
@@ -231,6 +249,7 @@ describe("v36.32 Photoid Scientific Truth & Default Stellar Destruction (Gates P
     };
     scene.update(0.016, 0.65 * 10.5, subState, ctx, []);
     expect(shockShell!.visible).toBe(false);
+    expect(shockShell!.scale.length()).toBe(0);
     expect(shockMat.uniforms.uOpacity.value).toBe(0);
 
     scene.dispose(ctx);

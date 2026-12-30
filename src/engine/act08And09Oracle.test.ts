@@ -327,9 +327,16 @@ describe("Act 08 & Act 09 non-heuristic geometric, visibility, scale, and render
       }
     });
 
-    it("renders PASTORAL_SKY_FRAGMENT outer stars via fract(pSky) radial Gaussian PSF without unmasked cell blocks", () => {
+    it("renders PASTORAL_SKY_FRAGMENT outer stars via 2pi-periodic fract(pSky) resolution-scaled Gaussian PSF without reversed smoothstep, polar NaN atan, or cell blocks", () => {
+      expect(PASTORAL_SKY_FRAGMENT).toContain("dot(pDir.xz, pDir.xz) > 1e-10 ? atan(pDir.z, pDir.x) : 0.0");
       expect(PASTORAL_SKY_FRAGMENT).toContain("fract(pSky)");
-      expect(PASTORAL_SKY_FRAGMENT).toMatch(/float\s+pStar\s*=.*exp\s*\(\s*-pR2\s*\*/);
+      expect(PASTORAL_SKY_FRAGMENT).toContain("const float pStarAzCells = 688.0;");
+      expect(PASTORAL_SKY_FRAGMENT).toContain("mod(floor(pSky.x), pStarAzCells)");
+      expect(PASTORAL_SKY_FRAGMENT).toContain("fwidth(pEl)");
+      expect(PASTORAL_SKY_FRAGMENT).toContain("max(cos(pEl), 0.18)");
+      expect(PASTORAL_SKY_FRAGMENT).toMatch(/float\s+pStar\s*=.*exp\s*\(\s*-pR2\s*\//);
+      expect(PASTORAL_SKY_FRAGMENT).toContain("1.0 - smoothstep(1.05, 1.35, abs(pEl))");
+      expect(PASTORAL_SKY_FRAGMENT).not.toContain("smoothstep(1.38, 1.08");
       expect(PASTORAL_SKY_FRAGMENT).not.toMatch(/float\s+pStar\s*=\s*step\s*\([^)]+\)\s*;/);
     });
   });

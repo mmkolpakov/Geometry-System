@@ -193,10 +193,12 @@ export const PASTORAL_SKY_FRAGMENT = /* glsl */ `
     // below the rim an infinite farm horizon would lie, but here the dome
     // gives way to deep void, dim stars and fading red-amber galaxies.
     vec3 pDir = safeNormalize(vWorldDir, vec3(0.0, 1.0, 0.0));
-    float pAz = atan(pDir.z, pDir.x);
+    float pAz = dot(pDir.xz, pDir.xz) > 1e-10 ? atan(pDir.z, pDir.x) : 0.0;
     float pEl = asin(clamp(pDir.y, -1.0, 1.0));
-    vec2 pSky = vec2(pAz, pEl) * 110.0;
-    vec2 pCell = floor(pSky);
+    const float pStarAzCells = 688.0;
+    const float pStarFreq = pStarAzCells / 6.2831853;
+    vec2 pSky = vec2((pAz + 3.14159265) * pStarFreq, pEl * pStarFreq);
+    vec2 pCell = vec2(mod(floor(pSky.x), pStarAzCells), floor(pSky.y));
     vec2 pFrac = fract(pSky);
     float pHash = hash21(pCell);
     vec2 pStarCenter = vec2(
@@ -205,10 +207,11 @@ export const PASTORAL_SKY_FRAGMENT = /* glsl */ `
     );
     vec2 pDelta = vec2(
       pFrac.x - pStarCenter.x,
-      (pFrac.y - pStarCenter.y) / max(cos(pEl), 0.45)
+      (pFrac.y - pStarCenter.y) / max(cos(pEl), 0.18)
     );
     float pR2 = dot(pDelta, pDelta);
-    float pStar = step(0.996, pHash) * exp(-pR2 * 180.0) * smoothstep(0.01, 0.08, pEl) * smoothstep(1.38, 1.08, abs(pEl));
+    float pSigma = clamp(fwidth(pEl) * pStarFreq * 0.62, 0.008, 0.072);
+    float pStar = step(0.996, pHash) * exp(-pR2 / (2.0 * pSigma * pSigma)) * smoothstep(0.01, 0.08, pEl) * (1.0 - smoothstep(1.05, 1.35, abs(pEl)));
     float pTw = 0.5 + 0.5 * sin(uTime * 1.9 + pHash * 44.0);
     vec3 outerCol = vec3(0.0015, 0.0020, 0.0042);
     outerCol += vec3(0.60, 0.68, 0.85) * pStar * pTw * 0.55;
