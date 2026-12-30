@@ -671,6 +671,9 @@ const CASES = [
   { name: "release-act09-flamm-mode.png", url: `${BASE_URL}/?lang=en&act=pocket-universe&mode=flamm&t=1.25`, viewport: { width: 1440, height: 900 }, wait: 900 },
   { name: "release-act10-overview-mode.png", url: `${BASE_URL}/?lang=en&act=redemption-time&mode=overview&t=1.25`, viewport: { width: 1440, height: 900 }, wait: 900 },
   { name: "release-act10-ccc-aeons-mode.png", url: `${BASE_URL}/?lang=en&act=redemption-time&mode=ccc-aeons&t=1.25`, viewport: { width: 1440, height: 900 }, wait: 900 },
+  { name: "release-act04-overview-mode.png", url: `${BASE_URL}/?lang=en&act=droplet-qcd&mode=overview&t=1.25`, viewport: { width: 1440, height: 900 }, wait: 900 },
+  { name: "release-act07-warp-mode.png", url: `${BASE_URL}/?lang=en&act=geometry-cosmos&mode=warp&t=1.25`, viewport: { width: 1440, height: 900 }, wait: 900 },
+  { name: "release-act09-overview-mode.png", url: `${BASE_URL}/?lang=en&act=pocket-universe&mode=overview&t=1.25`, viewport: { width: 1440, height: 900 }, wait: 900 },
 ];
 
 async function runCase(browser, shot, baseUrl = BASE_URL) {

@@ -12,7 +12,7 @@
 
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import path from "node:path";
-import { ACTS, REQUIRED_MODES, VISUAL_MATRIX, validateVisualMatrix } from "./visual-matrix.manifest.mjs";
+import { ACTS, VISUAL_MATRIX, validateVisualMatrix } from "./visual-matrix.manifest.mjs";
 
 const root = process.cwd();
 const read = (rel) => readFileSync(path.join(root, rel), "utf8");
@@ -40,11 +40,11 @@ for (const error of validateVisualMatrix(VISUAL_MATRIX)) {
 if ((captureSrc.match(/name:\s*["'][^"']+\.png["']/g) ?? []).length < 88) {
   errors.push("scripts/capture-matrix.mjs must retain all 88 audit cases");
 }
-for (const act of ACTS) {
-  for (const mode of REQUIRED_MODES[act]) {
-    if (!captureSrc.includes(`act=${act}&mode=${mode}`)) {
-      errors.push(`scripts/capture-matrix.mjs missing manifest mode ${act}/${mode}`);
-    }
+const releasePairs = new Set(VISUAL_MATRIX.release.map((frame) => `${frame.act}/${frame.mode}`));
+for (const pair of releasePairs) {
+  const [act, mode] = pair.split("/");
+  if (!captureSrc.includes(`act=${act}&mode=${mode}`)) {
+    errors.push(`scripts/capture-matrix.mjs missing manifest mode ${act}/${mode}`);
   }
 }
 

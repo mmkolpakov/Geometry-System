@@ -28,6 +28,18 @@ describe("visual matrix SSOT", () => {
     expect(errors.some((error) => error.includes("pr tier missing act pocket-universe"))).toBe(true);
   });
 
+  it("rejects a PR tier over the 20-frame limit", () => {
+    const pr = [...VISUAL_MATRIX.pr, { ...VISUAL_MATRIX.pr[0], id: "extra-pr-frame" }];
+    const errors = validateCoverageManifest({ ...VISUAL_MATRIX, pr });
+    expect(errors.some((error) => error.includes("1-20 frames"))).toBe(true);
+  });
+
+  it("rejects duplicate frame ids", () => {
+    const pr = [...VISUAL_MATRIX.pr.slice(0, 2), { ...VISUAL_MATRIX.pr[2], id: VISUAL_MATRIX.pr[0].id }, ...VISUAL_MATRIX.pr.slice(3)];
+    const errors = validateCoverageManifest({ ...VISUAL_MATRIX, pr });
+    expect(errors.some((error) => error.includes("duplicate frame ids"))).toBe(true);
+  });
+
   it("requires every Act 09 readiness and asset invariant", () => {
     const valid = {
       act: "pocket-universe",
