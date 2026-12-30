@@ -5,7 +5,13 @@
  */
 
 import * as THREE from "three";
-import { GeometryManifoldBuilder, createTangentArrow, type TangentArrowHandle } from "./geometry/GeometryManifoldBuilder";
+import {
+  GeometryManifoldBuilder,
+  computeManifoldTiltRad,
+  computeManifoldYOffset,
+  createTangentArrow,
+  type TangentArrowHandle,
+} from "./geometry/GeometryManifoldBuilder";
 import { blackDomainOptics, warpOpticalBeta } from "../../domain/relativisticOptics";
 import { createRadialPsfPointsMaterial } from "../shaders/materialRegistry";
 import { UI_STRINGS } from "../../content/uiStrings";
@@ -40,9 +46,19 @@ import type {
 import { WarpMetricOverlay } from "./geometry/GeometryWarpBuilder";
 const CURVATURE_RAD_SEGS = 40;
 const CURVATURE_ANG_SEGS = 64;
-// Whole curvature dome + triangle assembly tips ~17° forward so the upper geodesic arc
-// curves visibly INSIDE the sphere silhouette at the default entry framing.
-const CURVATURE_FORWARD_TILT = THREE.MathUtils.degToRad(30);
+const GW_TIDAL_MASS_COUNT = 32;
+const GW_TIDAL_LINE_SEGS = 64;
+const GW_TIDAL_RADIUS = 1.50;
+const GW_TIDAL_HEIGHT = 0.22;
+const GW_TIDAL_STRAIN_AMP = 0.19;
+const BREADCRUMB_PALETTE = [
+  0x2ee4ff,
+  0x54dcff,
+  0x86ccff,
+  0xb2b8ff,
+  0xe88cb2,
+  0xff6f8f,
+] as const;
 
 export class GeometryCosmosScene implements ISceneController {
   readonly actId = "geometry-cosmos" as const;
@@ -53,23 +69,32 @@ export class GeometryCosmosScene implements ISceneController {
   curvatureMat: THREE.ShaderMaterial;
   geodesicGroup = new THREE.Group();
   geodesicEdges: THREE.Mesh[] = [];
+  interiorAngleMeshes: THREE.Mesh[] = [];
+  interiorAngleFillMat: THREE.MeshBasicMaterial;
+  interiorAngleRimMat: THREE.MeshBasicMaterial;
   geodesicFillMesh: THREE.Mesh | null = null;
   geodesicFillMat: THREE.MeshBasicMaterial;
   geodesicTubeMat: THREE.MeshStandardMaterial;
   curvaturePins: THREE.Mesh[] = [];
+  curvatureCompassRings: THREE.Mesh[] = [];
+  vertexCompassMat: THREE.MeshBasicMaterial;
   holonomyGroup = new THREE.Group();
   holonomyRefArrow: TangentArrowHandle;
   holonomyRotArrow: TangentArrowHandle;
   holonomySweepArrow: TangentArrowHandle;
+  holonomyPivotPin: THREE.Mesh;
   holonomyBreadcrumbs: {
     handle: TangentArrowHandle;
     sampleIdx: number;
     uThreshold: number;
   }[] = [];
-  holonomyCycleTime = 0;
+  holonomyCycleTime = 1.4;
   holonomyArcMesh: THREE.Mesh | null = null;
+  holonomyArcRimMesh: THREE.Mesh | null = null;
   holonomyArcMat: THREE.MeshBasicMaterial;
+  holonomyArcRimMat: THREE.MeshBasicMaterial;
   measuredHolonomyDeg = 0;
+  measuredVertexAnglesDeg: number[] = [];
   holonomySamples: {
     pos: THREE.Vector3;
     normal: THREE.Vector3;
@@ -77,6 +102,15 @@ export class GeometryCosmosScene implements ISceneController {
     quat: THREE.Quaternion;
   }[] = [];
   gwRingPoints: THREE.Points;
+  gwTidalGroup = new THREE.Group();
+  gwTidalMasses: THREE.InstancedMesh;
+  gwTidalRingLine: THREE.LineLoop;
+  gwTidalRefRing: THREE.Mesh;
+  gwTidalAxisLines: THREE.LineSegments;
+  gwTidalMat: THREE.MeshStandardMaterial;
+  gwTidalLineMat: THREE.LineBasicMaterial;
+  gwTidalRefMat: THREE.MeshBasicMaterial;
+  gwTidalAxisMat: THREE.LineBasicMaterial;
   gwBinaryGroup = new THREE.Group();
   warpOverlay: WarpMetricOverlay;
   circleProbeGroup = new THREE.Group();
@@ -103,8 +137,10 @@ export class GeometryCosmosScene implements ISceneController {
     this.prefersReducedMotion = e.matches;
   };
   tmpVec = new THREE.Vector3();
+  tmpNormal = new THREE.Vector3();
   tmpLabelPos = new THREE.Vector3();
   tmpQuat = new THREE.Quaternion();
+  tmpMatrix = new THREE.Matrix4();
 
   constructor(ctx: EngineContext) {
     const radSegs = CURVATURE_RAD_SEGS;
@@ -156,81 +192,124 @@ export class GeometryCosmosScene implements ISceneController {
     this.group.add(this.curvatureMesh);
 
     this.geodesicTubeMat = new THREE.MeshStandardMaterial({
-      color: new THREE.Color(1.25, 0.95, 0.38),
+      color: new THREE.Color(1.22, 0.94, 0.42),
       emissive: PALETTE.amber,
-      emissiveIntensity: 1.05,
+      emissiveIntensity: 0.95,
       roughness: 0.28,
-      metalness: 0.35,
+      metalness: 0.42,
     });
     this.geodesicFillMat = new THREE.MeshBasicMaterial({
       color: new THREE.Color(0.24, 0.78, 0.92),
       transparent: true,
-      opacity: 0.16,
+      opacity: 0.14,
       side: THREE.DoubleSide,
       depthWrite: false,
       blending: THREE.NormalBlending,
+    });
+    this.interiorAngleFillMat = new THREE.MeshBasicMaterial({
+      color: 0xfbbf24,
+      transparent: true,
+      opacity: 0.24,
+      side: THREE.DoubleSide,
+      depthWrite: false,
+    });
+    this.interiorAngleRimMat = new THREE.MeshBasicMaterial({
+      color: 0xfde68a,
+      transparent: true,
+      opacity: 0.88,
+      side: THREE.DoubleSide,
+      depthWrite: false,
+    });
+    this.vertexCompassMat = new THREE.MeshBasicMaterial({
+      color: 0xfcd34d,
+      transparent: true,
+      opacity: 0.84,
+      side: THREE.DoubleSide,
+      depthWrite: false,
     });
     this.group.add(this.geodesicGroup);
 
     const pinMat = new THREE.MeshStandardMaterial({
       color: PALETTE.amberBright,
       emissive: PALETTE.amber,
-      emissiveIntensity: 1.15,
+      emissiveIntensity: 1.05,
       roughness: 0.25,
       metalness: 0.65,
     });
-    const pinGeo = new THREE.SphereGeometry(0.04, 14, 10);
+    const pinGeo = new THREE.SphereGeometry(0.036, 14, 10);
+    const compassGeo = new THREE.RingGeometry(0.056, 0.072, 28);
+    const originCompassGeo = new THREE.RingGeometry(0.072, 0.092, 32);
     for (let p = 0; p < 3; p++) {
       const pin = new THREE.Mesh(pinGeo, pinMat);
       pin.renderOrder = 2;
       this.curvaturePins.push(pin);
       this.geodesicGroup.add(pin);
+
+      const compass = new THREE.Mesh(p === 0 ? originCompassGeo : compassGeo, this.vertexCompassMat);
+      compass.renderOrder = 2;
+      this.curvatureCompassRings.push(compass);
+      this.geodesicGroup.add(compass);
     }
 
-    // Compact solid 3D tangent arrows raised cleanly above tubes & pins (zero burial, zero sort flip):
-    // cyan reference V_0, coral-rose final V_N, opaque ice-white animated sweep + compass puck
-    this.holonomyRefArrow = createTangentArrow(0x22d3ee, 0.39, 0.19, 0.018, 0.052, false);
-    this.holonomyRotArrow = createTangentArrow(0xf0526f, 0.39, 0.19, 0.018, 0.052, false);
-    this.holonomySweepArrow = createTangentArrow(0xf0fdff, 0.43, 0.21, 0.019, 0.056, true);
+    // Solid 3D tangent arrows raised cleanly above tubes & pins (zero burial, zero lateral detachment):
+    // cyan reference V_0, coral-rose returned V_end, luminous pearl-white sweep + brass compass ring
+    this.holonomyRefArrow = createTangentArrow(0x22e2ff, 0.36, 0.16, 0.015, 0.042, false);
+    this.holonomyRotArrow = createTangentArrow(0xff5777, 0.36, 0.16, 0.015, 0.042, false);
+    this.holonomySweepArrow = createTangentArrow(0xf5fdff, 0.38, 0.175, 0.016, 0.046, true);
     this.holonomySweepArrow.material.transparent = false;
     this.holonomySweepArrow.material.depthWrite = true;
+    this.holonomyPivotPin = new THREE.Mesh(
+      new THREE.SphereGeometry(0.028, 14, 10),
+      new THREE.MeshBasicMaterial({ color: 0xfff7d6 }),
+    );
+    this.holonomyPivotPin.renderOrder = 5;
     this.holonomyGroup.renderOrder = 3;
-    this.holonomySweepArrow.group.renderOrder = 4;
+    this.holonomySweepArrow.group.renderOrder = 5;
     this.holonomyArcMat = new THREE.MeshBasicMaterial({
       color: 0xfb7185,
       transparent: true,
-      opacity: 0.38,
+      opacity: 0.34,
       side: THREE.DoubleSide,
       depthWrite: false,
     });
-    this.holonomyGroup.add(this.holonomyRefArrow.group, this.holonomyRotArrow.group);
+    this.holonomyArcRimMat = new THREE.MeshBasicMaterial({
+      color: 0xff92a8,
+      transparent: true,
+      opacity: 0.92,
+      side: THREE.DoubleSide,
+      depthWrite: false,
+    });
+    this.holonomyGroup.add(
+      this.holonomyRefArrow.group,
+      this.holonomyRotArrow.group,
+      this.holonomyPivotPin,
+    );
     this.geodesicGroup.add(this.holonomyGroup, this.holonomySweepArrow.group);
 
-    // 6 bright stepped parallel-transport ghost arrows: two per geodesic edge at 1/3 & 2/3,
-    // permanently visible along all 3 arcs (never stacked on the shared bottom vertex).
+    // 6 stepped parallel-transport tangent arrows (2 per geodesic edge at 1/3 & 2/3),
+    // color-graded from cyan V_0 to rose V_end so transport direction reads instantly on still frames.
     for (let b = 0; b < 6; b++) {
-      const handle = createTangentArrow(0x8ff2ff, 0.35, 0.165, 0.014, 0.044, false);
+      const handle = createTangentArrow(BREADCRUMB_PALETTE[b], 0.30, 0.135, 0.012, 0.034, false);
       handle.material.transparent = true;
-      handle.material.opacity = 0.6;
-      handle.material.emissiveIntensity = 0.85;
+      handle.material.opacity = 0.86;
+      handle.material.emissiveIntensity = 0.72;
       handle.material.depthWrite = false;
       handle.group.visible = false;
       handle.group.renderOrder = 4;
       this.geodesicGroup.add(handle.group);
       this.holonomyBreadcrumbs.push({ handle, sampleIdx: 0, uThreshold: [1, 2, 4, 5, 7, 8][b] / 9 });
     }
-    this.geodesicGroup.rotation.x = THREE.MathUtils.degToRad(-18) + CURVATURE_FORWARD_TILT;
 
     const ringGeo = new THREE.BufferGeometry();
-    ringGeo.setAttribute("position", new THREE.BufferAttribute(new Float32Array(48 * 3), 3));
+    ringGeo.setAttribute("position", new THREE.BufferAttribute(new Float32Array(GW_TIDAL_MASS_COUNT * 3), 3));
     this.gwRingPoints = new THREE.Points(
       ringGeo,
       createRadialPsfPointsMaterial({
-        color: PALETTE.cyan,
+        color: 0x67e8f9,
         map: ctx.assets.coronaTex,
-        size: 0.16,
+        size: 0.18,
         transparent: true,
-        opacity: 0.92,
+        opacity: 0.78,
         blending: THREE.AdditiveBlending,
         depthWrite: false,
       }),
@@ -238,6 +317,71 @@ export class GeometryCosmosScene implements ISceneController {
     this.gwRingPoints.visible = false;
     this.gwRingPoints.frustumCulled = false;
     this.group.add(this.gwRingPoints);
+
+    // Free-falling LIGO tidal test-particle ring (GW150914 h_+ quadrupole stretch/squeeze)
+    this.gwTidalRefMat = new THREE.MeshBasicMaterial({
+      color: 0xcbd5e1,
+      transparent: true,
+      opacity: 0.46,
+      side: THREE.DoubleSide,
+      depthWrite: false,
+    });
+    this.gwTidalRefRing = new THREE.Mesh(
+      new THREE.RingGeometry(GW_TIDAL_RADIUS - 0.012, GW_TIDAL_RADIUS + 0.012, 96),
+      this.gwTidalRefMat,
+    );
+    this.gwTidalRefRing.rotation.x = -Math.PI / 2;
+    this.gwTidalRefRing.position.y = GW_TIDAL_HEIGHT - 0.01;
+    this.gwTidalRefRing.renderOrder = 2;
+
+    this.gwTidalLineMat = new THREE.LineBasicMaterial({
+      color: 0x5eead4,
+      transparent: true,
+      opacity: 0.88,
+    });
+    const tidalLineGeo = new THREE.BufferGeometry();
+    tidalLineGeo.setAttribute(
+      "position",
+      new THREE.BufferAttribute(new Float32Array(GW_TIDAL_LINE_SEGS * 3), 3),
+    );
+    this.gwTidalRingLine = new THREE.LineLoop(tidalLineGeo, this.gwTidalLineMat);
+    this.gwTidalRingLine.frustumCulled = false;
+    this.gwTidalRingLine.renderOrder = 3;
+
+    this.gwTidalAxisMat = new THREE.LineBasicMaterial({
+      color: 0xfcd34d,
+      transparent: true,
+      opacity: 0.82,
+    });
+    const axisGeo = new THREE.BufferGeometry();
+    axisGeo.setAttribute("position", new THREE.BufferAttribute(new Float32Array(4 * 2 * 3), 3));
+    this.gwTidalAxisLines = new THREE.LineSegments(axisGeo, this.gwTidalAxisMat);
+    this.gwTidalAxisLines.frustumCulled = false;
+    this.gwTidalAxisLines.renderOrder = 3;
+
+    this.gwTidalMat = new THREE.MeshStandardMaterial({
+      color: 0xe0faff,
+      emissive: 0x22d3ee,
+      emissiveIntensity: 0.88,
+      roughness: 0.25,
+      metalness: 0.2,
+    });
+    this.gwTidalMasses = new THREE.InstancedMesh(
+      new THREE.SphereGeometry(0.044, 14, 10),
+      this.gwTidalMat,
+      GW_TIDAL_MASS_COUNT,
+    );
+    this.gwTidalMasses.frustumCulled = false;
+    this.gwTidalMasses.renderOrder = 4;
+
+    this.gwTidalGroup.add(
+      this.gwTidalRefRing,
+      this.gwTidalRingLine,
+      this.gwTidalAxisLines,
+      this.gwTidalMasses,
+    );
+    this.gwTidalGroup.visible = false;
+    this.group.add(this.gwTidalGroup);
 
     // Relativistic inspiraling black-hole binary with Doppler-beamed accretion discs & Fresnel photon rings
     const bhMat = new THREE.MeshBasicMaterial({ color: "#000000" });
@@ -298,16 +442,28 @@ export class GeometryCosmosScene implements ISceneController {
     const bhGeo = new THREE.SphereGeometry(0.135, 24, 16);
     const haloGeo = new THREE.SphereGeometry(0.162, 24, 16);
     const diskGeo = new THREE.RingGeometry(0.15, 0.34, 48);
+    const orbitTrack = new THREE.Mesh(
+      new THREE.RingGeometry(0.412, 0.432, 64),
+      new THREE.MeshBasicMaterial({
+        color: 0xfbbf24,
+        transparent: true,
+        opacity: 0.44,
+        side: THREE.DoubleSide,
+        depthWrite: false,
+      }),
+    );
+    orbitTrack.rotation.x = -Math.PI / 2;
+    this.gwBinaryGroup.add(orbitTrack);
     for (const side of [-1, 1]) {
       const bh = new THREE.Mesh(bhGeo, bhMat);
       const halo = new THREE.Mesh(haloGeo, photonRimMat);
       const disk = new THREE.Mesh(diskGeo, binaryDiskMat);
       disk.rotation.x = Math.PI / 2;
       bh.add(halo, disk);
-      bh.position.x = side * 0.44;
+      bh.position.x = side * 0.42;
       this.gwBinaryGroup.add(bh);
     }
-    this.gwBinaryGroup.position.y = 0.45;
+    this.gwBinaryGroup.position.y = 0.08;
     this.gwBinaryGroup.visible = false;
     this.group.add(this.gwBinaryGroup);
 
@@ -489,18 +645,30 @@ export class GeometryCosmosScene implements ISceneController {
         state.gwRipples,
         probe,
       );
-      // Keep curvature dome & geodesics stationary facing the viewer (no involuntary spin confusion)
-      this.curvatureMesh.rotation.y = 0;
-      this.curvatureMesh.rotation.x = CURVATURE_FORWARD_TILT;
-      this.geodesicGroup.rotation.y = 0;
+      // Shared tilt & vertical offset across manifold surface & all probes (strictly horizontal 0 rad in GW mode)
+      const manifoldTilt = computeManifoldTiltRad(this.displayK, state.gwRipples);
+      const manifoldY = computeManifoldYOffset(this.displayK, state.gwRipples);
+      this.curvatureMesh.rotation.set(manifoldTilt, 0, 0);
+      this.geodesicGroup.rotation.set(manifoldTilt, 0, 0);
+      this.circleProbeGroup.rotation.set(manifoldTilt, 0, 0);
+      this.parallelsProbeGroup.rotation.set(manifoldTilt, 0, 0);
+      this.curvatureMesh.position.y = manifoldY;
+      this.geodesicGroup.position.y = manifoldY;
+      this.circleProbeGroup.position.y = manifoldY;
+      this.parallelsProbeGroup.position.y = manifoldY;
       if (!state.gwRipples && probe === "triangle") {
         const samples = this.holonomySamples;
         if (samples.length >= 2) {
           // 11.1 s eased cycle with 0.55 s corner dwells at V1 & V2 and 1.8 s hold at V0
           // Edge0 [0.4..2.8] | Dwell1 [2.8..3.35] | Edge1 [3.35..5.75] | Dwell2 [5.75..6.3] | Edge2 [6.3..8.7] | Hold [8.7..10.5] | FadeOut [10.5..11.1]
           const CYCLE_LEN = 11.1;
-          this.holonomyCycleTime = (this.holonomyCycleTime + dt) % CYCLE_LEN;
-          const tC = this.holonomyCycleTime;
+          if (!state.testMode) {
+            this.holonomyCycleTime = (this.holonomyCycleTime + dt) % CYCLE_LEN;
+          }
+          // In deterministic testMode, anchor phase directly to elapsed so t=2.5 pauses cleanly at V1 (u=1/3)
+          const tC = state.testMode
+            ? ((elapsed + 0.57) % CYCLE_LEN + CYCLE_LEN) % CYCLE_LEN
+            : this.holonomyCycleTime;
           const easeIO = (x: number) => x * x * (3 - 2 * x);
           let u = 0;
           let opacity = 1.0;
@@ -526,7 +694,7 @@ export class GeometryCosmosScene implements ISceneController {
 
           this.holonomySweepArrow.group.visible = opacity > 0.02;
           if (this.holonomySweepArrow.puckMaterial) {
-            this.holonomySweepArrow.puckMaterial.opacity = 0.28 * opacity;
+            this.holonomySweepArrow.puckMaterial.opacity = 0.34 * opacity;
           }
 
           const segF = u * (samples.length - 1);
@@ -534,16 +702,18 @@ export class GeometryCosmosScene implements ISceneController {
           const alpha = segF - idx0;
           const s0 = samples[idx0];
           const s1 = samples[idx0 + 1];
-          this.holonomySweepArrow.group.position.copy(s0.pos).lerp(s1.pos, alpha);
+          this.tmpNormal.copy(s0.normal).lerp(s1.normal, alpha).normalize();
+          this.holonomySweepArrow.group.position
+            .copy(s0.pos)
+            .lerp(s1.pos, alpha)
+            .addScaledVector(this.tmpNormal, 0.016);
           this.tmpQuat.copy(s0.quat).slerp(s1.quat, alpha);
           this.holonomySweepArrow.group.quaternion.copy(this.tmpQuat);
 
-          // Stepped ghost arrows stay visible along all 3 geodesic arcs for the whole cycle
+          // All 6 intermediate tangent breadcrumbs remain cleanly visible throughout the cycle & stop-frames
           for (const bc of this.holonomyBreadcrumbs) {
-            bc.handle.group.visible = opacity > 0.08;
-            if (bc.handle.group.visible) {
-              bc.handle.material.opacity = 0.6 * opacity;
-            }
+            bc.handle.group.visible = true;
+            bc.handle.material.opacity = 0.86;
           }
         }
         this.geodesicGroup.updateMatrixWorld();
@@ -601,24 +771,47 @@ export class GeometryCosmosScene implements ISceneController {
       }
     }
 
-    this.gwRingPoints.visible = state.gwRipples && !state.warpMode;
-    this.gwBinaryGroup.visible = state.gwRipples && !state.warpMode;
-    if (state.gwRipples && !state.warpMode) {
-      // Binary orbit frequency = omega_gw / 2 = 2.4 rad/s (synced with 4.8 rad/s GW phase)
+    const gwVisible = state.gwRipples && !state.warpMode;
+    this.gwRingPoints.visible = gwVisible;
+    this.gwTidalGroup.visible = gwVisible;
+    this.gwBinaryGroup.visible = gwVisible;
+    if (gwVisible) {
+      // Binary orbit frequency = omega_gw / 2 = 2.4 rad/s (strictly in phase with 4.8 rad/s quadrupole wave)
       this.gwBinaryGroup.rotation.y = elapsed * 2.4;
+      const strain = GW_TIDAL_STRAIN_AMP * Math.sin(elapsed * 4.8);
+      const rx = GW_TIDAL_RADIUS * (1 + strain);
+      const rz = GW_TIDAL_RADIUS * (1 - strain);
+
       const pts = this.gwRingPoints.geometry.attributes.position as THREE.BufferAttribute;
-      const strain = 0.09 * Math.sin(elapsed * 4.8);
-      for (let i = 0; i < pts.count; i++) {
-        const a = (i / pts.count) * Math.PI * 2;
-        const r0 = 2.35;
-        pts.setXYZ(
-          i,
-          Math.cos(a) * r0 * (1 + strain),
-          0.35,
-          Math.sin(a) * r0 * (1 - strain),
-        );
+      for (let i = 0; i < GW_TIDAL_MASS_COUNT; i++) {
+        const a = (i / GW_TIDAL_MASS_COUNT) * Math.PI * 2;
+        const px = Math.cos(a) * rx;
+        const pz = Math.sin(a) * rz;
+        pts.setXYZ(i, px, GW_TIDAL_HEIGHT, pz);
+        this.tmpMatrix.makeTranslation(px, GW_TIDAL_HEIGHT, pz);
+        this.gwTidalMasses.setMatrixAt(i, this.tmpMatrix);
       }
       pts.needsUpdate = true;
+      this.gwTidalMasses.instanceMatrix.needsUpdate = true;
+
+      const linePos = this.gwTidalRingLine.geometry.attributes.position as THREE.BufferAttribute;
+      for (let i = 0; i < GW_TIDAL_LINE_SEGS; i++) {
+        const a = (i / GW_TIDAL_LINE_SEGS) * Math.PI * 2;
+        linePos.setXYZ(i, Math.cos(a) * rx, GW_TIDAL_HEIGHT, Math.sin(a) * rz);
+      }
+      linePos.needsUpdate = true;
+
+      // 4 cardinal h_+ strain ticks connecting unperturbed reference circle r0 to deformed tidal ring
+      const axisPos = this.gwTidalAxisLines.geometry.attributes.position as THREE.BufferAttribute;
+      axisPos.setXYZ(0, GW_TIDAL_RADIUS, GW_TIDAL_HEIGHT, 0);
+      axisPos.setXYZ(1, rx, GW_TIDAL_HEIGHT, 0);
+      axisPos.setXYZ(2, -GW_TIDAL_RADIUS, GW_TIDAL_HEIGHT, 0);
+      axisPos.setXYZ(3, -rx, GW_TIDAL_HEIGHT, 0);
+      axisPos.setXYZ(4, 0, GW_TIDAL_HEIGHT, GW_TIDAL_RADIUS);
+      axisPos.setXYZ(5, 0, GW_TIDAL_HEIGHT, rz);
+      axisPos.setXYZ(6, 0, GW_TIDAL_HEIGHT, -GW_TIDAL_RADIUS);
+      axisPos.setXYZ(7, 0, GW_TIDAL_HEIGHT, -rz);
+      axisPos.needsUpdate = true;
     }
 
     syncGeometryCosmosConsequence(
@@ -682,7 +875,15 @@ export class GeometryCosmosScene implements ISceneController {
     this.reducedMotionMql?.removeEventListener?.("change", this.onReducedMotionChange);
     this.geodesicTubeMat.dispose();
     this.geodesicFillMat.dispose();
+    this.interiorAngleFillMat.dispose();
+    this.interiorAngleRimMat.dispose();
+    this.vertexCompassMat.dispose();
     this.holonomyArcMat.dispose();
+    this.holonomyArcRimMat.dispose();
+    this.gwTidalMat.dispose();
+    this.gwTidalLineMat.dispose();
+    this.gwTidalRefMat.dispose();
+    this.gwTidalAxisMat.dispose();
     this.circleTubeMat.dispose();
     this.parallelBaseMat.dispose();
     this.parallelBrightMat.dispose();

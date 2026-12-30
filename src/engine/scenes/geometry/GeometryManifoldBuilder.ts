@@ -6,7 +6,14 @@ import type { GeometryCosmosScene } from "../GeometryCosmosScene";
 const CURVATURE_RAD_SEGS = 40;
 const CURVATURE_ANG_SEGS = 64;
 const SPHERICAL_OCTANT_R_NORM = Math.acos(1 / Math.sqrt(3)) / Math.PI;
+const SADDLE_CURVATURE_COEFF = 0.34;
+const SADDLE_GEODESIC_ITERS = 140;
+const SADDLE_GEODESIC_OMEGA = 1.65;
+const ARROW_SURFACE_LIFT = 0.068; // tube at 0.022 + 0.068 = 0.090 above surface
+const BREADCRUMB_NORMAL_OFFSET = -0.014; // 0.076 above surface (> 0.036 tube top + 0.034 headRadius clearance)
 const TMP_BASIS_RIGHT = new THREE.Vector3();
+const TMP_BASIS_DIR = new THREE.Vector3();
+const TMP_BASIS_NORMAL = new THREE.Vector3();
 const TMP_BASIS_MAT = new THREE.Matrix4();
 
 export interface TangentArrowHandle {
@@ -27,14 +34,14 @@ export function createTangentArrow(
   const material = new THREE.MeshStandardMaterial({
     color: colorHex,
     emissive: colorHex,
-    emissiveIntensity: 0.48,
-    roughness: 0.9,
-    metalness: 0.0,
+    emissiveIntensity: 0.52,
+    roughness: 0.55,
+    metalness: 0.12,
     transparent: withPuck,
     opacity: 1,
   });
   const base = new THREE.Mesh(
-    new THREE.SphereGeometry(shaftRadius * 1.35, 10, 8),
+    new THREE.SphereGeometry(shaftRadius * 1.3, 12, 8),
     material,
   );
   const shaftGeo = new THREE.CylinderGeometry(shaftRadius, shaftRadius, shaftLen, 24);
@@ -48,13 +55,13 @@ export function createTangentArrow(
   );
   if (withPuck) {
     const puckMaterial = new THREE.MeshBasicMaterial({
-      color: colorHex,
+      color: 0xfcd34d,
       transparent: true,
-      opacity: 0.22,
+      opacity: 0.34,
       side: THREE.DoubleSide,
       depthWrite: false,
     });
-    const puck = new THREE.Mesh(new THREE.CircleGeometry(0.085, 24), puckMaterial);
+    const puck = new THREE.Mesh(new THREE.RingGeometry(0.055, 0.095, 28), puckMaterial);
     puck.position.z = -0.008;
     group.add(puck);
     return { group, material, puckMaterial };
@@ -62,19 +69,56 @@ export function createTangentArrow(
   return { group, material };
 }
 
-function orientArrowInTangentFrame(
-  arrow: THREE.Group,
+/**
+ * Computes an exact right-handed orthonormal basis (det = +1) in the surface tangent plane:
+ * +X = right (dir × normal), +Y = tangent direction (strictly orthogonal to normal), +Z = outward normal.
+ */
+export function computeTangentFrameMatrix(
+  dir: THREE.Vector3,
+  normal: THREE.Vector3,
+  out: THREE.Matrix4 = new THREE.Matrix4(),
+): THREE.Matrix4 {
+  const n = TMP_BASIS_NORMAL.copy(normal);
+  if (n.lengthSq() < 1e-12) {
+    n.set(0, 1, 0);
+  } else {
+    n.normalize();
+  }
+  const d = TMP_BASIS_DIR.copy(dir).addScaledVector(n, -dir.dot(n));
+  if (d.lengthSq() < 1e-12) {
+    if (Math.abs(n.y) < 0.9) d.set(0, 1, 0);
+    else d.set(1, 0, 0);
+    d.addScaledVector(n, -d.dot(n));
+  }
+  d.normalize();
+  TMP_BASIS_RIGHT.crossVectors(d, n).normalize();
+  return out.makeBasis(TMP_BASIS_RIGHT, d, n);
+}
+
+export function orientArrowInTangentFrame(
+  arrow: THREE.Object3D,
   dir: THREE.Vector3,
   normal: THREE.Vector3,
 ): void {
-  TMP_BASIS_RIGHT.crossVectors(dir, normal);
-  if (TMP_BASIS_RIGHT.lengthSq() < 1e-8) {
-    TMP_BASIS_RIGHT.set(1, 0, 0);
-  } else {
-    TMP_BASIS_RIGHT.normalize();
-  }
-  TMP_BASIS_MAT.makeBasis(TMP_BASIS_RIGHT, dir, normal);
+  computeTangentFrameMatrix(dir, normal, TMP_BASIS_MAT);
   arrow.quaternion.setFromRotationMatrix(TMP_BASIS_MAT);
+}
+
+/**
+ * Shared X-tilt for curvature surface and all probes so geometry never detaches or clips.
+ * Strictly horizontal (0 rad) in gravitational-wave mode; blends smoothly from 12° (saddle)
+ * to 37° (sphere) so both saddle relief and upper spherical geodesic arcs + arrows stay cleanly inside frame.
+ */
+export function computeManifoldTiltRad(K: number, gwActive: boolean): number {
+  if (gwActive) return 0;
+  const t = THREE.MathUtils.clamp((K + 1) * 0.5, 0, 1);
+  return THREE.MathUtils.degToRad(THREE.MathUtils.lerp(12, 37, t));
+}
+
+/** Shared Y-lift so the downward front lobe of the hyperbolic saddle clears the bottom HUD bar. */
+export function computeManifoldYOffset(K: number, gwActive: boolean): number {
+  if (gwActive || K >= 0) return 0;
+  return 0.24 * THREE.MathUtils.clamp(-K, 0, 1);
 }
 
 export class GeometryManifoldBuilder {
@@ -107,11 +151,12 @@ export class GeometryManifoldBuilder {
     }
     const px = flatRadius * rNorm * Math.cos(az);
     const pz = flatRadius * rNorm * Math.sin(az);
-    const py = -K * 0.32 * (px * px - pz * pz);
+    const coeff = -K * SADDLE_CURVATURE_COEFF;
+    const py = coeff * (px * px - pz * pz);
     out.set(px, py, pz);
     if (surfaceLift !== 0) {
-      const dHx = -K * 0.64 * px;
-      const dHz = K * 0.64 * pz;
+      const dHx = 2 * coeff * px;
+      const dHz = -2 * coeff * pz;
       const nLen = Math.max(1e-6, Math.hypot(-dHx, 1, -dHz));
       out.x += (-dHx / nLen) * surfaceLift;
       out.y += (1 / nLen) * surfaceLift;
@@ -132,8 +177,9 @@ export class GeometryManifoldBuilder {
       const centerY = kEff * rClosed - rCap;
       return out.set(pt.x, pt.y - centerY, pt.z).normalize();
     }
-    const dHx = -K * 0.64 * pt.x;
-    const dHz = K * 0.64 * pt.z;
+    const coeff = -K * SADDLE_CURVATURE_COEFF;
+    const dHx = 2 * coeff * pt.x;
+    const dHz = -2 * coeff * pt.z;
     return out.set(-dHx, 1, -dHz).normalize();
   }
 
@@ -151,11 +197,12 @@ export class GeometryManifoldBuilder {
       out.set(pt.x, pt.y - centerY, pt.z).normalize();
       return out.multiplyScalar(rCap + surfaceLift).setY(centerY + out.y);
     }
-    const py = -K * 0.32 * (pt.x * pt.x - pt.z * pt.z);
+    const coeff = -K * SADDLE_CURVATURE_COEFF;
+    const py = coeff * (pt.x * pt.x - pt.z * pt.z);
     out.set(pt.x, py, pt.z);
     if (surfaceLift !== 0) {
-      const dHx = -K * 0.64 * pt.x;
-      const dHz = K * 0.64 * pt.z;
+      const dHx = 2 * coeff * pt.x;
+      const dHz = -2 * coeff * pt.z;
       const nLen = Math.max(1e-6, Math.hypot(-dHx, 1, -dHz));
       out.x += (-dHx / nLen) * surfaceLift;
       out.y += (1 / nLen) * surfaceLift;
@@ -210,22 +257,60 @@ export class GeometryManifoldBuilder {
       return pts;
     }
 
-    // K <= 0: smooth flat-to-hyperbolic inward Poincare geodesic bowing + saddle lift
-    const negAbs = Math.max(0, -K);
+    // K <= 0: true intrinsic geodesic on hyperbolic paraboloid y = a(x^2 - z^2) via SOR relaxation
+    const flatRadius = 2.05;
+    const coeff = Math.max(0, -K) * SADDLE_CURVATURE_COEFF;
+    const ax = pA.x * flatRadius;
+    const az = pA.y * flatRadius;
+    const bx = pB.x * flatRadius;
+    const bz = pB.y * flatRadius;
+    const raw: { x: number; y: number; z: number }[] = [];
     for (let s = 0; s <= steps; s++) {
       const t = s / steps;
-      const px = THREE.MathUtils.lerp(pA.x, pB.x, t);
-      const py = THREE.MathUtils.lerp(pA.y, pB.y, t);
-      const bow = 1 - negAbs * 0.42 * 4 * t * (1 - t);
-      const bx = px * bow;
-      const by = py * bow;
+      const x = THREE.MathUtils.lerp(ax, bx, t);
+      const z = THREE.MathUtils.lerp(az, bz, t);
+      raw.push({ x, y: coeff * (x * x - z * z), z });
+    }
+    if (coeff > 1e-4 && steps >= 2) {
+      const maxR = flatRadius * 0.96;
+      for (let it = 0; it < SADDLE_GEODESIC_ITERS; it++) {
+        for (let i = 1; i < steps; i++) {
+          const prev = raw[i - 1];
+          const cur = raw[i];
+          const nxt = raw[i + 1];
+          const lx = 0.5 * (prev.x + nxt.x) - cur.x;
+          const ly = 0.5 * (prev.y + nxt.y) - cur.y;
+          const lz = 0.5 * (prev.z + nxt.z) - cur.z;
+          const dHx = 2 * coeff * cur.x;
+          const dHz = -2 * coeff * cur.z;
+          const invN = 1 / Math.max(1e-6, Math.hypot(-dHx, 1, -dHz));
+          const nxN = -dHx * invN;
+          const nyN = invN;
+          const nzN = -dHz * invN;
+          const dotN = lx * nxN + ly * nyN + lz * nzN;
+          let ux = cur.x + SADDLE_GEODESIC_OMEGA * (lx - dotN * nxN);
+          let uz = cur.z + SADDLE_GEODESIC_OMEGA * (lz - dotN * nzN);
+          const rCur = Math.hypot(ux, uz);
+          if (rCur > maxR) {
+            ux *= maxR / rCur;
+            uz *= maxR / rCur;
+          }
+          cur.x = ux;
+          cur.z = uz;
+          cur.y = coeff * (ux * ux - uz * uz);
+        }
+      }
+    }
+    for (let s = 0; s <= steps; s++) {
+      const p = raw[s];
+      const dHx = 2 * coeff * p.x;
+      const dHz = -2 * coeff * p.z;
+      const invN = 1 / Math.max(1e-6, Math.hypot(-dHx, 1, -dHz));
       pts.push(
-        this.host.mapPolarCurvature(
-          Math.min(0.95, Math.hypot(bx, by)),
-          Math.atan2(by, bx),
-          K,
-          new THREE.Vector3(),
-          0.022,
+        new THREE.Vector3(
+          p.x + -dHx * invN * 0.022,
+          p.y + invN * 0.022,
+          p.z + -dHz * invN * 0.022,
         ),
       );
     }
@@ -502,16 +587,23 @@ export class GeometryManifoldBuilder {
           this.host.geodesicGroup.remove(m);
         }
         this.host.geodesicEdges = [];
+        for (const m of this.host.interiorAngleMeshes) {
+          m.geometry.dispose();
+          this.host.geodesicGroup.remove(m);
+        }
+        this.host.interiorAngleMeshes = [];
         if (this.host.geodesicFillMesh) {
           this.host.geodesicFillMesh.geometry.dispose();
           this.host.geodesicGroup.remove(this.host.geodesicFillMesh);
           this.host.geodesicFillMesh = null;
         }
 
-        // Smoothly match the exact spherical octant circumradius (acos(1/sqrt(3))/pi) at K=1
-        // so the triangle sits cleanly on the upper-front dome with vertex 0 facing +Z.
-        const kBlend = THREE.MathUtils.clamp(K, 0, 1);
-        const rVert = THREE.MathUtils.lerp(0.60, SPHERICAL_OCTANT_R_NORM, kBlend) * scale;
+        // Smoothly match exact spherical octant circumradius (acos(1/sqrt(3))/pi) at K=+1,
+        // classic Euclidean triangle at K=0, and generous true geodesic triangle on the saddle at K=-1.
+        const rVert =
+          (K >= 0
+            ? THREE.MathUtils.lerp(0.60, SPHERICAL_OCTANT_R_NORM, THREE.MathUtils.clamp(K, 0, 1))
+            : THREE.MathUtils.lerp(0.60, 0.72, THREE.MathUtils.clamp(-K, 0, 1))) * scale;
         const verts2D = [0, 1, 2].map((j) => {
           const ang = Math.PI / 2 - (j * Math.PI * 2) / 3;
           return new THREE.Vector2(Math.cos(ang) * rVert, Math.sin(ang) * rVert);
@@ -520,6 +612,7 @@ export class GeometryManifoldBuilder {
         const perimeterPts: THREE.Vector3[] = [];
         const loopPts3D: Point3[] = [];
         const loopNormals3D: Point3[] = [];
+        const allEdgePts: THREE.Vector3[][] = [];
         const nTmp = new THREE.Vector3();
 
         // Exact piecewise-linear path matches tube mesh 1:1 with parallel transport samples
@@ -530,6 +623,7 @@ export class GeometryManifoldBuilder {
             K,
             40,
           );
+          allEdgePts.push(edgePts);
           const edgeCurvePath = new THREE.CurvePath<THREE.Vector3>();
           for (let k = 0; k < edgePts.length - 1; k++) {
             const p = edgePts[k];
@@ -539,21 +633,103 @@ export class GeometryManifoldBuilder {
             loopNormals3D.push({ x: nTmp.x, y: nTmp.y, z: nTmp.z });
             edgeCurvePath.add(new THREE.LineCurve3(edgePts[k], edgePts[k + 1]));
           }
-          const tubeGeo = new THREE.TubeGeometry(edgeCurvePath, 44, 0.014, 8, false);
+          const tubeGeo = new THREE.TubeGeometry(edgeCurvePath, 44, 0.015, 8, false);
           const tube = new THREE.Mesh(tubeGeo, this.host.geodesicTubeMat);
           tube.renderOrder = 2;
           this.host.geodesicGroup.add(tube);
           this.host.geodesicEdges.push(tube);
 
-          const v = verts2D[e];
-          this.host.mapPolarCurvature(
-            Math.min(0.95, v.length()),
-            Math.atan2(v.y, v.x),
-            K,
-            this.host.tmpVec,
-            0.022,
+          const vPos = edgePts[0];
+          this.host.curvaturePins[e].position.copy(vPos);
+          this.host.surfaceNormalAtPoint(vPos, K, nTmp);
+          const edgeTangent = edgePts[1].clone().sub(vPos);
+          const compassRing = this.host.curvatureCompassRings[e];
+          if (compassRing) {
+            compassRing.position.copy(vPos).addScaledVector(nTmp, 0.004);
+            orientArrowInTangentFrame(compassRing, edgeTangent, nTmp);
+          }
+        }
+
+        // Surface-conforming golden interior angle arcs at all 3 vertices (visualizes Σ vs 180°)
+        this.host.measuredVertexAnglesDeg = [];
+        const arcSegs = 20;
+        const rIn = 0.145;
+        const rOut = 0.215;
+        const rRimIn = 0.207;
+        const rRimOut = 0.224;
+        const dirA = new THREE.Vector3();
+        const dirB = new THREE.Vector3();
+        const pSurf = new THREE.Vector3();
+        const q0 = new THREE.Vector3();
+        const q1 = new THREE.Vector3();
+        const q2 = new THREE.Vector3();
+        const q3 = new THREE.Vector3();
+
+        for (let e = 0; e < 3; e++) {
+          const outEdge = allEdgePts[e];
+          const inEdge = allEdgePts[(e + 2) % 3];
+          const vPos = outEdge[0];
+          this.host.surfaceNormalAtPoint(vPos, K, nTmp);
+          const tOut = outEdge[1].clone().sub(vPos);
+          tOut.addScaledVector(nTmp, -tOut.dot(nTmp)).normalize();
+          const tBack = inEdge[inEdge.length - 2].clone().sub(inEdge[inEdge.length - 1]);
+          tBack.addScaledVector(nTmp, -tBack.dot(nTmp)).normalize();
+          let interiorRad = signedAngleInTangentPlane(
+            { x: tOut.x, y: tOut.y, z: tOut.z },
+            { x: tBack.x, y: tBack.y, z: tBack.z },
+            { x: nTmp.x, y: nTmp.y, z: nTmp.z },
           );
-          this.host.curvaturePins[e].position.copy(this.host.tmpVec);
+          if (interiorRad < 0) interiorRad += Math.PI * 2;
+          interiorRad = THREE.MathUtils.clamp(interiorRad, 0.05, Math.PI - 0.02);
+          this.host.measuredVertexAnglesDeg.push(THREE.MathUtils.radToDeg(interiorRad));
+
+          const bandPos: number[] = [];
+          const rimPos: number[] = [];
+          for (let s = 0; s < arcSegs; s++) {
+            const a0 = (s / arcSegs) * interiorRad;
+            const a1 = ((s + 1) / arcSegs) * interiorRad;
+            dirA.copy(tOut).applyAxisAngle(nTmp, a0);
+            dirB.copy(tOut).applyAxisAngle(nTmp, a1);
+
+            pSurf.copy(vPos).addScaledVector(dirA, rIn);
+            this.host.projectToCurvedSurface(pSurf, K, 0.025, q0);
+            pSurf.copy(vPos).addScaledVector(dirB, rIn);
+            this.host.projectToCurvedSurface(pSurf, K, 0.025, q1);
+            pSurf.copy(vPos).addScaledVector(dirA, rOut);
+            this.host.projectToCurvedSurface(pSurf, K, 0.025, q2);
+            pSurf.copy(vPos).addScaledVector(dirB, rOut);
+            this.host.projectToCurvedSurface(pSurf, K, 0.025, q3);
+            bandPos.push(
+              q0.x, q0.y, q0.z, q2.x, q2.y, q2.z, q3.x, q3.y, q3.z,
+              q0.x, q0.y, q0.z, q3.x, q3.y, q3.z, q1.x, q1.y, q1.z,
+            );
+
+            pSurf.copy(vPos).addScaledVector(dirA, rRimIn);
+            this.host.projectToCurvedSurface(pSurf, K, 0.027, q0);
+            pSurf.copy(vPos).addScaledVector(dirB, rRimIn);
+            this.host.projectToCurvedSurface(pSurf, K, 0.027, q1);
+            pSurf.copy(vPos).addScaledVector(dirA, rRimOut);
+            this.host.projectToCurvedSurface(pSurf, K, 0.027, q2);
+            pSurf.copy(vPos).addScaledVector(dirB, rRimOut);
+            this.host.projectToCurvedSurface(pSurf, K, 0.027, q3);
+            rimPos.push(
+              q0.x, q0.y, q0.z, q2.x, q2.y, q2.z, q3.x, q3.y, q3.z,
+              q0.x, q0.y, q0.z, q3.x, q3.y, q3.z, q1.x, q1.y, q1.z,
+            );
+          }
+
+          const bandGeo = new THREE.BufferGeometry();
+          bandGeo.setAttribute("position", new THREE.Float32BufferAttribute(bandPos, 3));
+          const bandMesh = new THREE.Mesh(bandGeo, this.host.interiorAngleFillMat);
+          bandMesh.renderOrder = 2;
+
+          const rimGeo = new THREE.BufferGeometry();
+          rimGeo.setAttribute("position", new THREE.Float32BufferAttribute(rimPos, 3));
+          const rimMesh = new THREE.Mesh(rimGeo, this.host.interiorAngleRimMat);
+          rimMesh.renderOrder = 2;
+
+          this.host.geodesicGroup.add(bandMesh, rimMesh);
+          this.host.interiorAngleMeshes.push(bandMesh, rimMesh);
         }
 
         // Exact closing sample at vertex 0
@@ -565,19 +741,15 @@ export class GeometryManifoldBuilder {
         // Curved surface-conforming translucent fill mesh (6 radial rings, reusable material)
         if (perimeterPts.length >= 3) {
           this.host.geodesicFillMat.color.setRGB(
-            K >= 0 ? 0.28 : 0.18,
-            K >= 0 ? 0.72 : 0.78,
-            K >= 0 ? 0.86 : 0.94,
+            K >= 0 ? 0.24 : 0.14,
+            K >= 0 ? 0.70 : 0.76,
+            K >= 0 ? 0.88 : 0.92,
           );
           const apex = this.host.mapPolarCurvature(0, 0, K, new THREE.Vector3(), 0.016);
           const rings = 6;
           const nPerim = perimeterPts.length;
           const fillPos: number[] = [];
           const pLerp = new THREE.Vector3();
-          const q0 = new THREE.Vector3();
-          const q1 = new THREE.Vector3();
-          const q2 = new THREE.Vector3();
-          const q3 = new THREE.Vector3();
 
           for (let r = 0; r < rings; r++) {
             const t0 = r / rings;
@@ -612,11 +784,16 @@ export class GeometryManifoldBuilder {
         }
 
         // Exact discrete Levi-Civita parallel transport around the closed geodesic loop
-        this.host.holonomyCycleTime = 0;
+        this.host.holonomyCycleTime = 1.4;
         if (this.host.holonomyArcMesh) {
           this.host.holonomyArcMesh.geometry.dispose();
           this.host.holonomyGroup.remove(this.host.holonomyArcMesh);
           this.host.holonomyArcMesh = null;
+        }
+        if (this.host.holonomyArcRimMesh) {
+          this.host.holonomyArcRimMesh.geometry.dispose();
+          this.host.holonomyGroup.remove(this.host.holonomyArcRimMesh);
+          this.host.holonomyArcRimMesh = null;
         }
         if (loopPts3D.length >= 4) {
           const initialDir: Point3 = {
@@ -626,11 +803,12 @@ export class GeometryManifoldBuilder {
           };
           const samples = computeParallelTransportLoop(loopPts3D, loopNormals3D, initialDir);
           const tmpObj = new THREE.Group();
-          const liftExtra = 0.073; // tube at 0.022 + 0.073 = 0.095 above surface (clears 0.036 tube & 0.062 pin)
           this.host.holonomySamples = samples.map((s) => {
             const normal = new THREE.Vector3(s.normal.x, s.normal.y, s.normal.z).normalize();
             const dir = new THREE.Vector3(s.dir.x, s.dir.y, s.dir.z).normalize();
-            const pos = new THREE.Vector3(s.pos.x, s.pos.y, s.pos.z).addScaledVector(normal, liftExtra);
+            // Project dir strictly onto tangent plane to eliminate numerical normal drift
+            dir.addScaledVector(normal, -dir.dot(normal)).normalize();
+            const pos = new THREE.Vector3(s.pos.x, s.pos.y, s.pos.z).addScaledVector(normal, ARROW_SURFACE_LIFT);
             orientArrowInTangentFrame(tmpObj, dir, normal);
             return { pos, normal, dir, quat: tmpObj.quaternion.clone() };
           });
@@ -644,11 +822,12 @@ export class GeometryManifoldBuilder {
           const first = this.host.holonomySamples[0];
           const last = this.host.holonomySamples[this.host.holonomySamples.length - 1];
           this.host.holonomyGroup.position.copy(first.pos);
+          this.host.holonomyRefArrow.group.position.set(0, 0, 0);
           this.host.holonomyRefArrow.group.quaternion.copy(first.quat);
+          // Co-locate returned vector strictly at Vertex 0 with pure outward normal lift (zero lateral detachment)
+          this.host.holonomyRotArrow.group.position.copy(first.normal).multiplyScalar(0.008);
           this.host.holonomyRotArrow.group.quaternion.copy(last.quat);
-          // Separate the transported cone from the reference cone at the shared vertex:
-          // local -Y is -dir (back along the shaft) and local +Z is +normal (surface lift).
-          this.host.holonomyRotArrow.group.position.set(0, -0.17, 0.045);
+          this.host.holonomyPivotPin.position.copy(first.normal).multiplyScalar(0.014);
 
           const deltaRad = signedAngleInTangentPlane(
             { x: first.dir.x, y: first.dir.y, z: first.dir.z },
@@ -662,10 +841,9 @@ export class GeometryManifoldBuilder {
             useObservatoryStore.setState({ measuredHolonomyDeg: this.host.measuredHolonomyDeg });
           }
           // Avoid K = 0 coincident cyan/coral Z-fighting when angle defect vanishes
-          this.host.holonomyRotArrow.group.visible = Math.abs(this.host.measuredHolonomyDeg) >= 1.0;
+          this.host.holonomyRotArrow.group.visible = Math.abs(this.host.measuredHolonomyDeg) >= 0.8;
 
-          // Map 6 stepped ghost arrows at 1/3 & 2/3 of each geodesic edge (two per arc,
-          // none stacked on the shared vertices)
+          // Map 6 stepped tangent arrows at 1/3 & 2/3 of each geodesic edge cleanly above tubes & surface
           const nTotal = this.host.holonomySamples.length - 1;
           for (let b = 0; b < this.host.holonomyBreadcrumbs.length; b++) {
             const bc = this.host.holonomyBreadcrumbs[b];
@@ -674,30 +852,52 @@ export class GeometryManifoldBuilder {
             const sample = this.host.holonomySamples[sIdx];
             bc.sampleIdx = sIdx;
             bc.uThreshold = uPos;
-            bc.handle.group.position.copy(sample.pos).addScaledVector(sample.normal, -0.058);
+            bc.handle.group.position.copy(sample.pos).addScaledVector(sample.normal, BREADCRUMB_NORMAL_OFFSET);
             bc.handle.group.quaternion.copy(sample.quat);
-            bc.handle.group.visible = false;
+            bc.handle.group.visible = true;
           }
 
-          if (Math.abs(this.host.measuredHolonomyDeg) > 1.0) {
-            const segs = 24;
-            const arcR = 0.27;
+          if (Math.abs(this.host.measuredHolonomyDeg) >= 0.8) {
+            const segs = 28;
+            const arcR = 0.34;
+            const rimRIn = 0.326;
+            const rimROut = 0.348;
             const arcPos: number[] = [];
+            const rimPos: number[] = [];
             const p0 = new THREE.Vector3();
             const p1 = new THREE.Vector3();
-            const lift = first.normal.clone().multiplyScalar(-0.008);
+            const lift = first.normal.clone().multiplyScalar(-0.005);
+            const rimLift = first.normal.clone().multiplyScalar(-0.002);
             for (let s = 0; s < segs; s++) {
               const a0 = (s / segs) * deltaRad;
               const a1 = ((s + 1) / segs) * deltaRad;
-              p0.copy(first.dir).applyAxisAngle(first.normal, a0).multiplyScalar(arcR).add(lift);
-              p1.copy(first.dir).applyAxisAngle(first.normal, a1).multiplyScalar(arcR).add(lift);
+              dirA.copy(first.dir).applyAxisAngle(first.normal, a0);
+              dirB.copy(first.dir).applyAxisAngle(first.normal, a1);
+
+              p0.copy(dirA).multiplyScalar(arcR).add(lift);
+              p1.copy(dirB).multiplyScalar(arcR).add(lift);
               arcPos.push(lift.x, lift.y, lift.z, p0.x, p0.y, p0.z, p1.x, p1.y, p1.z);
+
+              q0.copy(dirA).multiplyScalar(rimRIn).add(rimLift);
+              q1.copy(dirB).multiplyScalar(rimRIn).add(rimLift);
+              q2.copy(dirA).multiplyScalar(rimROut).add(rimLift);
+              q3.copy(dirB).multiplyScalar(rimROut).add(rimLift);
+              rimPos.push(
+                q0.x, q0.y, q0.z, q2.x, q2.y, q2.z, q3.x, q3.y, q3.z,
+                q0.x, q0.y, q0.z, q3.x, q3.y, q3.z, q1.x, q1.y, q1.z,
+              );
             }
             const arcGeo = new THREE.BufferGeometry();
             arcGeo.setAttribute("position", new THREE.Float32BufferAttribute(arcPos, 3));
             this.host.holonomyArcMesh = new THREE.Mesh(arcGeo, this.host.holonomyArcMat);
-            this.host.holonomyArcMesh.renderOrder = 2;
-            this.host.holonomyGroup.add(this.host.holonomyArcMesh);
+            this.host.holonomyArcMesh.renderOrder = 3;
+
+            const arcRimGeo = new THREE.BufferGeometry();
+            arcRimGeo.setAttribute("position", new THREE.Float32BufferAttribute(rimPos, 3));
+            this.host.holonomyArcRimMesh = new THREE.Mesh(arcRimGeo, this.host.holonomyArcRimMat);
+            this.host.holonomyArcRimMesh.renderOrder = 3;
+
+            this.host.holonomyGroup.add(this.host.holonomyArcMesh, this.host.holonomyArcRimMesh);
           }
         } else {
           this.host.holonomySamples = [];

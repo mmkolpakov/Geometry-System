@@ -281,6 +281,7 @@ export const CURVATURE_SURFACE_VERTEX = /* glsl */ `
   varying vec2 vUv;
   varying vec3 vNormal;
   varying vec3 vViewDir;
+  varying vec3 vLocalPos;
   varying float vHeight;
 
   ${GLSL_SAFE_MATH}
@@ -289,18 +290,22 @@ export const CURVATURE_SURFACE_VERTEX = /* glsl */ `
     vUv = uv;
     vec3 pos = position;
     vec3 nrm = normal;
+    vLocalPos = pos;
     if (uGwActive > 0.5) {
       float r = length(pos.xz);
       float az = atan(pos.z, pos.x);
       // 2-arm inspiral gravitational quadrupole wave co-rotating & trailing behind orbiting binary (+Y rotation -> az decreases)
-      float phase = -2.0 * az + r * 3.8 - uTime * 4.8;
-      float ramp = smoothstep(0.0, 0.45, r);
-      float denom = 1.0 + r * 0.42;
-      float env = (0.22 * ramp) / denom;
+      float phase = -2.0 * az + r * 4.0 - uTime * 4.8;
+      float ramp = smoothstep(0.42, 0.84, r);
+      float outerTaper = 1.0 - smoothstep(0.74, 1.0, uv.y);
+      float denom = 1.0 + r * 0.32;
+      float env = (0.21 * ramp * outerTaper) / denom;
       float ripple = sin(phase) * env;
-      pos.y = ripple;
+      float well = -0.14 * exp(-(r * r) / 0.32);
+      pos.y = ripple + well;
       if (r > 0.04) {
-        float dR = (3.8 * cos(phase) * env) - sin(phase) * (0.22 * 0.42 * ramp) / (denom * denom);
+        float dR = (4.0 * cos(phase) * env) - sin(phase) * (0.21 * 0.32 * ramp * outerTaper) / (denom * denom)
+          + (0.28 * r / 0.32) * exp(-(r * r) / 0.32);
         float dAz = (-2.0 * cos(phase) * env) / r;
         float ca = pos.x / r;
         float sa = pos.z / r;
@@ -325,6 +330,7 @@ export const CURVATURE_SURFACE_FRAGMENT = /* glsl */ `
   varying vec2 vUv;
   varying vec3 vNormal;
   varying vec3 vViewDir;
+  varying vec3 vLocalPos;
   varying float vHeight;
 
   ${GLSL_SAFE_MATH}
@@ -333,54 +339,105 @@ export const CURVATURE_SURFACE_FRAGMENT = /* glsl */ `
     vec3 n = safeNormalize(vNormal, vec3(0.0, 1.0, 0.0));
     if (!gl_FrontFacing) n = -n;
     vec3 v = safeNormalize(vViewDir, vec3(0.0, 0.0, 1.0));
-    vec3 lightDir = normalize(vec3(0.4, 0.85, 0.5));
-    float key = 0.28 + 0.72 * max(0.0, dot(n, lightDir));
+    vec3 lightDir = normalize(vec3(0.35, 0.88, 0.45));
+    vec3 fillDir = normalize(vec3(-0.6, 0.35, 0.65));
+    float key = 0.24 + 0.64 * max(0.0, dot(n, lightDir)) + 0.14 * max(0.0, dot(n, fillDir));
     float ndv = clamp(dot(n, v), 0.0, 1.0);
-    float fresnel = safePow(1.0 - ndv, 2.6);
+    float fresnel = safePow(1.0 - ndv, 2.8);
     vec3 halfVec = safeNormalize(lightDir + v, n);
-    float glassSpec = safePow(max(0.0, dot(n, halfVec)), 36.0) * 0.22;
+    float glassSpec = safePow(max(0.0, dot(n, halfVec)), 54.0) * 0.13;
 
-    // Polar UV grid: fade azimuth lines smoothly at north AND spherical south pole (when K -> +1)
+    if (uGwActive > 0.5) {
+      // Crisp horizontal quadrupole spacetime lattice (GW150914) calibrated for AgXToneMapping
+      float r = length(vLocalPos.xz);
+      float amp = smoothstep(0.012, 0.15, abs(vHeight));
+      float polarity = smoothstep(-0.13, 0.13, vHeight);
+
+      // Anti-aliased Cartesian spacetime mesh + subtle concentric wavefront guide rings
+      vec2 gridCoord = vLocalPos.xz * 3.6;
+      vec2 gridDist = abs(fract(gridCoord - 0.5) - 0.5) / max(fwidth(gridCoord), vec2(1e-4));
+      float cartMinor = 1.0 - min(min(gridDist.x, gridDist.y), 1.0);
+
+      vec2 majorCoord = vLocalPos.xz * 0.9;
+      vec2 majorDist = abs(fract(majorCoord - 0.5) - 0.5) / max(fwidth(majorCoord), vec2(1e-4));
+      float cartMajor = 1.0 - min(min(majorDist.x, majorDist.y), 1.0);
+
+      float ringCoord = r * 2.4;
+      float ringDist = abs(fract(ringCoord - 0.5) - 0.5) / max(fwidth(ringCoord), 1e-4);
+      float ringLine = (1.0 - min(ringDist, 1.0)) * smoothstep(0.32, 0.55, r);
+
+      vec3 gwBase = vec3(0.004, 0.009, 0.022);
+      vec3 gwNeg = vec3(0.46, 0.19, 0.032);
+      vec3 gwPos = vec3(0.035, 0.32, 0.70);
+      vec3 waveTint = mix(gwNeg, gwPos, polarity);
+
+      // Luminous central orbital well halo around the coalescing binary (r ~ 0.42)
+      float orbitGlow = exp(-pow((r - 0.42) / 0.18, 2.0)) * 0.24;
+      float edgeFade = 1.0 - smoothstep(0.72, 0.99, vUv.y);
+      vec3 gridCol = mix(vec3(0.32, 0.72, 1.0), vec3(0.96, 0.76, 0.38), 1.0 - polarity);
+
+      vec3 gwCol = mix(gwBase, waveTint, 0.80 * amp) * (0.42 + 0.58 * key)
+        + vec3(0.58, 0.82, 1.0) * glassSpec * 0.20
+        + gridCol * (cartMinor * 0.28 + cartMajor * 0.48 + ringLine * 0.14) * (0.45 + 0.55 * amp)
+        + vec3(0.95, 0.68, 0.32) * orbitGlow
+        + vec3(0.34, 0.74, 1.0) * (fresnel * 0.06);
+      gl_FragColor = vec4(gwCol * edgeFade, 0.95);
+      return;
+    }
+
+    // Dual-scale engraved optical astrolabe graticule (parallels + meridians + calibrated brass vernier)
     float radLines = 12.0;
     float azLines = 24.0;
     float radialCoord = vUv.y * radLines;
     float rDist = abs(fract(radialCoord - 0.5) - 0.5) / max(fwidth(radialCoord), 1e-4);
     float rLine = 1.0 - min(rDist, 1.0);
 
-    float azSin = abs(sin(vUv.x * 3.14159265359 * azLines));
-    float azWidth = max(fwidth(vUv.x * 3.14159265359 * azLines), 1e-4);
-    float poleFade = smoothstep(0.03, 0.14, vUv.y) * (1.0 - smoothstep(0.86, 0.99, vUv.y) * smoothstep(0.55, 0.98, uCurvatureK));
-    float azLine = (1.0 - smoothstep(0.0, azWidth * 1.4, azSin)) * poleFade;
+    float azPhase = vUv.x * 3.14159265359 * azLines;
+    float azSin = abs(sin(azPhase));
+    float azWidth = max(fwidth(azPhase), 1e-4);
+    float southPoleFade = 1.0 - smoothstep(0.86, 0.99, vUv.y) * smoothstep(0.55, 0.98, uCurvatureK);
+    float poleFade = smoothstep(0.035, 0.13, vUv.y) * southPoleFade;
+    float azLine = (1.0 - smoothstep(0.0, azWidth * 1.35, azSin)) * poleFade;
 
-    float line = max(rLine, azLine) * poleFade;
+    float majorAzPhase = vUv.x * 3.14159265359 * 8.0;
+    float majorAz = (1.0 - smoothstep(0.0, max(fwidth(majorAzPhase), 1e-4) * 1.5, abs(sin(majorAzPhase)))) * poleFade;
     float majorR = (1.0 - min(abs(fract(vUv.y * 4.0 - 0.5) - 0.5) / max(fwidth(vUv.y * 4.0), 1e-4), 1.0)) * poleFade;
+    float minorLine = max(rLine, azLine) * poleFade;
+    float majorLine = max(majorR, majorAz);
 
-    // Smoked-glass obsidian-indigo manifold palette with restrained coordinate hairlines & champagne-sapphire rim
-    vec3 surfCol = vec3(0.012, 0.022, 0.048);
-    vec3 lineCol = vec3(0.42, 0.76, 0.98);
-    vec3 rimCol = mix(vec3(0.32, 0.68, 1.05), vec3(0.92, 0.74, 0.44), 0.38);
+    // Delicate zenith reticle ring & ticks strictly outside the degenerate pole cap (vUv.y > 0.028)
+    float zenithRing = 1.0 - smoothstep(0.0, max(fwidth(vUv.y), 1e-4) * 1.8, abs(vUv.y - 0.048));
+    float zenithCross = (1.0 - smoothstep(0.0, max(fwidth(vUv.x * 3.14159265359 * 4.0), 1e-4) * 1.35, abs(sin(vUv.x * 3.14159265359 * 4.0))))
+      * smoothstep(0.029, 0.036, vUv.y) * (1.0 - smoothstep(0.062, 0.076, vUv.y));
 
-    if (uGwActive > 0.5) {
-      // Deep obsidian-indigo quadrupole spacetime membrane (linear HDR calibrated for AgXToneMapping)
-      float amp = smoothstep(0.015, 0.16, abs(vHeight));
-      vec3 gwBase = vec3(0.004, 0.008, 0.022);
-      vec3 gwTrough = vec3(0.008, 0.065, 0.20);
-      vec3 gwCrest = vec3(0.24, 0.10, 0.015);
-      vec3 waveTint = mix(gwTrough, gwCrest, smoothstep(-0.14, 0.14, vHeight));
-      float edgeFade = 1.0 - smoothstep(0.78, 1.0, vUv.y);
-      vec3 gwCol = mix(gwBase, waveTint, 0.88 * amp) * (0.38 + 0.62 * key)
-        + vec3(0.45, 0.72, 1.0) * glassSpec * 0.18
-        + lineCol * (line * 0.28 + majorR * 0.48) * (0.35 + 0.65 * amp)
-        + rimCol * (fresnel * 0.06);
-      gl_FragColor = vec4(gwCol * edgeFade, 0.94);
-      return;
-    }
+    // Calibrated 72-tick vernier degree scale along sphere equator (K > 0) or outer astrolabe bezel (K <= 0)
+    float sphWeight = smoothstep(0.20, 0.85, uCurvatureK);
+    float tickPhase = vUv.x * 3.14159265359 * 72.0;
+    float tickMask = 1.0 - smoothstep(0.0, max(fwidth(tickPhase), 1e-4) * 1.25, abs(sin(tickPhase)));
+    float eqBand = smoothstep(0.475, 0.492, vUv.y) * (1.0 - smoothstep(0.508, 0.525, vUv.y));
+    float eqRing = 1.0 - smoothstep(0.0, max(fwidth(vUv.y), 1e-4) * 2.0, abs(vUv.y - 0.5));
+    float rimBand = smoothstep(0.945, 0.962, vUv.y) * (1.0 - smoothstep(0.985, 0.996, vUv.y));
+    float rimRing = smoothstep(0.978, 0.995, vUv.y);
+    float vernierScale = mix(rimRing * 0.72 + rimBand * tickMask * 0.46, eqRing * 0.65 + eqBand * tickMask * 0.40, sphWeight);
+
+    // Subtle curvature-keyed smoked-sapphire observatory glass palette
+    vec3 sphSurf = vec3(0.015, 0.030, 0.068);
+    vec3 flatSurf = vec3(0.014, 0.028, 0.052);
+    vec3 hypSurf = vec3(0.010, 0.038, 0.058);
+    vec3 surfCol = uCurvatureK >= 0.0
+      ? mix(flatSurf, sphSurf, clamp(uCurvatureK, 0.0, 1.0))
+      : mix(flatSurf, hypSurf, clamp(-uCurvatureK, 0.0, 1.0));
+
+    vec3 lineCol = mix(vec3(0.32, 0.78, 0.92), vec3(0.44, 0.76, 1.02), smoothstep(-1.0, 1.0, uCurvatureK));
+    vec3 brassCol = vec3(0.92, 0.74, 0.40);
+    vec3 rimCol = mix(vec3(0.34, 0.74, 1.04), brassCol, 0.42);
 
     vec3 col = surfCol * key
-      + vec3(0.76, 0.86, 1.0) * glassSpec
-      + lineCol * (line * 0.34 + majorR * 0.56)
-      + rimCol * (fresnel * 0.22);
-    gl_FragColor = vec4(col, 0.94);
+      + vec3(0.76, 0.88, 1.0) * glassSpec
+      + lineCol * (minorLine * 0.24 + majorLine * 0.44)
+      + brassCol * (vernierScale * 0.56 + (zenithRing * 0.42 + zenithCross * 0.36))
+      + rimCol * (fresnel * 0.26);
+    gl_FragColor = vec4(col, 0.95);
   }
 `;
 
