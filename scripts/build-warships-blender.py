@@ -297,6 +297,195 @@ def generate_hull_atlas(size=ATLAS_SIZE):
     }
 
 
+def generate_radiator_atlas(width=512, height=256):
+    """Synthesize hard-sci-fi thermal radiator PBR maps with 3 explicit UV zones:
+      - Zone A (u in [0.00, 0.25]): Cold dark titanium-carbon structural frame & stiffening ribs (0 emission).
+      - Zone B (u in [0.27, 0.63]): 3D relief coolant tubes with Stefan-Boltzmann cherry->charcoal gradient along v.
+      - Zone C (u in [0.66, 1.00]): Recessed matte carbon-ceramic fin louver substrate (cooler than tubes).
+    """
+    rng = np.random.default_rng(20261230)
+    yy, xx = np.mgrid[0:height, 0:width].astype(np.float32)
+    u = xx / max(1.0, float(width - 1))
+    v = yy / max(1.0, float(height - 1))
+
+    # Spanwise coordinate s in [0, 1]: s=0 at hot root collector manifold, s=1 at cooled outer tip
+    s = np.clip((v - 0.03) / 0.94, 0.0, 1.0)
+
+    albedo = np.zeros((height, width, 3), dtype=np.float32)
+    rough = np.full((height, width), 0.78, dtype=np.float32)
+    metal = np.full((height, width), 0.16, dtype=np.float32)
+    h_idx = np.zeros((height, width), dtype=np.float32)
+    emissive_lin = np.zeros((height, width, 3), dtype=np.float32)
+
+    micro_grain = rng.normal(0.0, 0.008, (height, width)).astype(np.float32)
+    brush_v = rng.normal(0.0, 0.012, (1, width)).astype(np.float32)
+
+    # --- Zone A: Cold dark titanium-carbon structural perimeter frame, collector & stiffening ribs ---
+    mask_a = u <= 0.26
+    frame_base = np.array([0.125, 0.145, 0.178], dtype=np.float32)
+    for c in range(3):
+        albedo[:, :, c] = np.where(
+            mask_a,
+            np.clip(frame_base[c] + brush_v * 0.7 + micro_grain, 0.06, 0.28),
+            albedo[:, :, c],
+        )
+    rough = np.where(mask_a, np.clip(0.34 + micro_grain * 3.0, 0.24, 0.46), rough)
+    metal = np.where(mask_a, 0.85, metal)
+    # Subtle machined structural seam grooves across the dark frame
+    frame_seam = (np.abs(np.sin(v * math.pi * 10.0)) < 0.06).astype(np.float32)
+    h_idx = np.where(mask_a, -0.35 * frame_seam + brush_v * 1.4, h_idx)
+    albedo = np.where(mask_a[:, :, None] & (frame_seam[:, :, None] > 0.5), albedo * 0.65, albedo)
+
+    # --- Stefan-Boltzmann radiative cooling curve T(s) = T0 * (1 + k*s)^(-1/3) ---
+    # Heat rejection along liquid-metal/heat-pipe span: incandescent cherry-amber near root manifold,
+    # dropping steeply via Wien's law through deep crimson to pitch-dark graphite-charcoal at tips.
+    t_root = 1230.0
+    t_tube = t_root * np.power(1.0 + 1.95 * s, -1.0 / 3.0)
+    # Wien visible blackbody attenuation normalized at root
+    wien_r = np.exp(22480.0 * (1.0 / t_root - 1.0 / t_tube))
+    wien_g = np.exp(26640.0 * (1.0 / t_root - 1.0 / t_tube))
+    wien_b = np.exp(31400.0 * (1.0 / t_root - 1.0 / t_tube))
+    # Smooth thermal cutoff before outer tip so outer ~25% is completely cooled dark graphite
+    tip_fade = np.clip((0.78 - s) / 0.26, 0.0, 1.0)
+    tip_fade = tip_fade * tip_fade * (3.0 - 2.0 * tip_fade)
+    # Slight thermal boundary layer right at root collar clamp (s < 0.03)
+    root_ramp = np.clip(s / 0.035, 0.35, 1.0)
+
+    # --- Zone B: 3D Relief Heat-Rejection Coolant Tubes (u in [0.26, 0.64]) ---
+    mask_b = (u > 0.26) & (u <= 0.65)
+    u_b = np.clip((u - 0.27) / 0.36, 0.0, 1.0)
+    # Fine longitudinal capillary sub-flutes along each 3D tube
+    flute_wave = 0.5 + 0.5 * np.cos(u_b * math.tau * 4.0)
+    tube_ridge = 0.64 + 0.36 * np.power(flute_wave, 0.75)
+    # Albedo: dark silicon-carbide / pyrolytic graphite, subtly warm-oxidized near hot root
+    hot_ox = np.clip(1.0 - s * 2.2, 0.0, 1.0)
+    tube_alb_r = 0.068 + 0.045 * hot_ox + micro_grain * 0.6
+    tube_alb_g = 0.072 + 0.008 * hot_ox + micro_grain * 0.6
+    tube_alb_b = 0.082 - 0.012 * hot_ox + micro_grain * 0.6
+    albedo[:, :, 0] = np.where(mask_b, np.clip(tube_alb_r, 0.04, 0.16), albedo[:, :, 0])
+    albedo[:, :, 1] = np.where(mask_b, np.clip(tube_alb_g, 0.04, 0.16), albedo[:, :, 1])
+    albedo[:, :, 2] = np.where(mask_b, np.clip(tube_alb_b, 0.04, 0.16), albedo[:, :, 2])
+    rough = np.where(mask_b, np.clip(0.68 - 0.08 * flute_wave + micro_grain * 2.0, 0.52, 0.84), rough)
+    metal = np.where(mask_b, 0.28, metal)
+    h_idx = np.where(mask_b, 0.55 * flute_wave, h_idx)
+
+    # Tube linear emission: deep incandescent cherry-amber at root -> crimson -> dark ember -> 0 graphite
+    tube_env = tip_fade * root_ramp * tube_ridge
+    emissive_lin[:, :, 0] = np.where(mask_b, 1.12 * np.power(wien_r, 0.72) * tube_env, emissive_lin[:, :, 0])
+    emissive_lin[:, :, 1] = np.where(mask_b, 0.105 * np.power(wien_g, 0.92) * tube_env, emissive_lin[:, :, 1])
+    emissive_lin[:, :, 2] = np.where(mask_b, 0.009 * np.power(wien_b, 1.10) * tube_env, emissive_lin[:, :, 2])
+
+    # --- Zone C: Recessed Matte Carbon-Ceramic Louver Substrate (u > 0.65) ---
+    mask_c = u > 0.65
+    u_c = np.clip((u - 0.66) / 0.34, 0.0, 1.0)
+    # Fine horizontal heat-sink micro-louvers + vertical micro-capillary fins
+    louver_h = 0.5 + 0.5 * np.sin(v * math.tau * 28.0)
+    cap_u = 0.5 + 0.5 * np.sin(u_c * math.tau * 18.0)
+    sub_pattern = 0.65 * louver_h + 0.35 * cap_u
+    sub_shade = 0.80 + 0.20 * sub_pattern
+    albedo[:, :, 0] = np.where(mask_c, np.clip(0.054 * sub_shade + micro_grain * 0.5, 0.03, 0.10), albedo[:, :, 0])
+    albedo[:, :, 1] = np.where(mask_c, np.clip(0.058 * sub_shade + micro_grain * 0.5, 0.03, 0.10), albedo[:, :, 1])
+    albedo[:, :, 2] = np.where(mask_c, np.clip(0.068 * sub_shade + micro_grain * 0.5, 0.03, 0.11), albedo[:, :, 2])
+    rough = np.where(mask_c, np.clip(0.86 + micro_grain * 2.0, 0.76, 0.95), rough)
+    metal = np.where(mask_c, 0.10, metal)
+    h_idx = np.where(mask_c, 0.72 * louver_h + 0.32 * cap_u, h_idx)
+
+    # Substrate is visibly cooler than the direct coolant tubes (soft warm thermal glow only near root)
+    sub_tip_fade = np.clip((0.58 - s) / 0.28, 0.0, 1.0)
+    sub_tip_fade = sub_tip_fade * sub_tip_fade * (3.0 - 2.0 * sub_tip_fade)
+    sub_env = sub_tip_fade * root_ramp * (0.45 + 0.55 * cap_u)
+    emissive_lin[:, :, 0] = np.where(mask_c, 0.36 * np.power(wien_r, 0.92) * sub_env, emissive_lin[:, :, 0])
+    emissive_lin[:, :, 1] = np.where(mask_c, 0.032 * np.power(wien_g, 1.15) * sub_env, emissive_lin[:, :, 1])
+    emissive_lin[:, :, 2] = np.where(mask_c, 0.002 * np.power(wien_b, 1.30) * sub_env, emissive_lin[:, :, 2])
+
+    # Encode linear emission into sRGB for PNG/WebP storage (glTF decodes sRGB -> linear)
+    emissive_srgb = np.power(np.clip(emissive_lin, 0.0, 1.0), 1.0 / 2.2)
+
+    dx = (np.roll(h_idx, -1, axis=1) - np.roll(h_idx, 1, axis=1)) * 2.2
+    dy = (np.roll(h_idx, -1, axis=0) - np.roll(h_idx, 1, axis=0)) * 2.2
+    # Suppress cross-zone normal seam spikes along zone gutters
+    for gx in (int(0.26 * width), int(0.65 * width)):
+        dx[:, max(0, gx - 2):min(width, gx + 3)] = 0.0
+    nx_n, ny_n, nz_n = -dx, dy, np.ones_like(h_idx)
+    norm_len = np.sqrt(nx_n * nx_n + ny_n * ny_n + nz_n * nz_n) + 1e-6
+    normal_rgb = np.stack([
+        (nx_n / norm_len) * 0.5 + 0.5,
+        (ny_n / norm_len) * 0.5 + 0.5,
+        (nz_n / norm_len) * 0.5 + 0.5,
+    ], axis=-1)
+
+    rm_rgb = np.stack([
+        np.ones_like(rough),
+        np.clip(rough, 0.20, 0.96),
+        np.clip(metal, 0.06, 0.94),
+    ], axis=-1)
+
+    def save_rad_png(arr_rgb, filename, colorspace="sRGB"):
+        path = os.path.join(ATLAS_DIR, filename)
+        rgba = np.ones((height, width, 4), dtype=np.float32)
+        rgba[:, :, :3] = np.clip(arr_rgb, 0.0, 1.0)
+        img = bpy.data.images.new(filename, width=width, height=height, alpha=False)
+        img.colorspace_settings.name = colorspace
+        img.pixels.foreach_set(rgba.ravel())
+        img.filepath_raw = path
+        img.file_format = "PNG"
+        img.save()
+        bpy.data.images.remove(img)
+        return path
+
+    return {
+        "albedo": save_rad_png(albedo, "rad_albedo.png", "sRGB"),
+        "rm": save_rad_png(rm_rgb, "rad_rm.png", "Non-Color"),
+        "normal": save_rad_png(normal_rgb, "rad_normal.png", "Non-Color"),
+        "emissive": save_rad_png(emissive_srgb, "rad_emissive.png", "sRGB"),
+    }
+
+
+def make_radiator_material(name, rad_atlas_paths, emission_strength=1.45):
+    """PBR material for hard-sci-fi thermal radiators: cold dark titanium-carbon frame + glowing inner heat-pipes."""
+    mat = bpy.data.materials.new(name=name)
+    mat.use_nodes = True
+    nt = mat.node_tree
+    nt.nodes.clear()
+
+    out = nt.nodes.new("ShaderNodeOutputMaterial")
+    bsdf = nt.nodes.new("ShaderNodeBsdfPrincipled")
+    nt.links.new(bsdf.outputs["BSDF"], out.inputs["Surface"])
+
+    uv0 = nt.nodes.new("ShaderNodeUVMap")
+    uv0.uv_map = "UVMap"
+
+    def load_tex(path, non_color=False):
+        tex = nt.nodes.new("ShaderNodeTexImage")
+        tex.extension = "EXTEND"
+        img = bpy.data.images.load(path, check_existing=True)
+        if non_color:
+            img.colorspace_settings.name = "Non-Color"
+        tex.image = img
+        nt.links.new(uv0.outputs["UV"], tex.inputs["Vector"])
+        return tex
+
+    t_alb = load_tex(rad_atlas_paths["albedo"], False)
+    t_rm = load_tex(rad_atlas_paths["rm"], True)
+    t_nrm = load_tex(rad_atlas_paths["normal"], True)
+    t_emi = load_tex(rad_atlas_paths["emissive"], False)
+
+    sep = nt.nodes.new("ShaderNodeSeparateColor")
+    nt.links.new(t_rm.outputs["Color"], sep.inputs["Color"])
+
+    nrm_node = nt.nodes.new("ShaderNodeNormalMap")
+    nrm_node.inputs["Strength"].default_value = 0.85
+    nt.links.new(t_nrm.outputs["Color"], nrm_node.inputs["Color"])
+
+    nt.links.new(t_alb.outputs["Color"], bsdf.inputs["Base Color"])
+    nt.links.new(sep.outputs["Green"], bsdf.inputs["Roughness"])
+    nt.links.new(sep.outputs["Blue"], bsdf.inputs["Metallic"])
+    nt.links.new(nrm_node.outputs["Normal"], bsdf.inputs["Normal"])
+    nt.links.new(t_emi.outputs["Color"], bsdf.inputs["Emission Color"])
+    bsdf.inputs["Emission Strength"].default_value = emission_strength
+    return mat
+
+
 def make_hull_material(name, atlas_paths, tint=(1.0, 1.0, 1.0)):
     mat = bpy.data.materials.new(name=name)
     mat.use_nodes = True
@@ -435,30 +624,216 @@ def add_truss_bay(bm, x0, x1, half_y, half_z, bays=4, r=0.008):
                     add_strut(bm, (bx, y1, z1), (bx_n, y0, z0), r * 0.72, 5)
 
 
-def add_radiator_panel(bm, center, length, span, thickness, rot=(0.0, 0.0, 0.0), louvers=7):
-    """Louvered droplet/droplet-style thermal radiator fin with coolant headers & ribs."""
-    cx, cy, cz = center
-    m_rot = Matrix.Rotation(rot[2], 4, "Z") @ Matrix.Rotation(rot[1], 4, "Y") @ Matrix.Rotation(rot[0], 4, "X")
-    m_base = Matrix.Translation(center) @ m_rot
+def _beveled_rect_profile(hw, ht, ch=0.003):
+    """8-vertex chamfered rectangle profile in local (width, thickness) cross-section."""
+    c = min(ch, hw * 0.38, ht * 0.38)
+    return [
+        (-hw + c, -ht),
+        (hw - c, -ht),
+        (hw, -ht + c),
+        (hw, ht - c),
+        (hw - c, ht),
+        (-hw + c, ht),
+        (-hw, ht - c),
+        (-hw, -ht + c),
+    ]
 
-    def local_box(lx, ly, lz, sx, sy, sz, bev=0.002):
-        m = m_base @ Matrix.Translation((lx, ly, lz)) @ Matrix.Diagonal((sx, sy, sz, 1.0))
-        res = bmesh.ops.create_cube(bm, size=1.0, matrix=m)
-        if bev > 0.0:
-            edges = list({e for v in res["verts"] if v.is_valid for e in v.link_edges})
-            bmesh.ops.bevel(bm, geom=edges, offset=bev, segments=1, affect="EDGES", clamp_overlap=True)
 
-    local_box(0.0, 0.0, 0.0, length, span, thickness, 0.002)
-    # Leading & trailing structural header pipes
-    for ex in (-length * 0.48, length * 0.48):
-        local_box(ex, 0.0, 0.0, length * 0.055, span * 1.03, thickness * 1.9, 0.003)
-    # Inner & outer longitudinal coolant manifolds
-    for ey in (-span * 0.47, span * 0.47):
-        local_box(0.0, ey, 0.0, length * 1.02, span * 0.06, thickness * 1.8, 0.003)
-    # Louvered heat-sink transverse ribs
-    for k in range(1, louvers):
-        rx = -length * 0.44 + (length * 0.88) * (k / louvers)
-        local_box(rx, 0.0, 0.0, length * 0.022, span * 0.94, thickness * 1.45, 0.001)
+def _hex_pipe_profile(hw, ht):
+    """6-vertex flattened heat-pipe cross-section."""
+    return [
+        (-hw * 0.65, -ht),
+        (hw * 0.65, -ht),
+        (hw, 0.0),
+        (hw * 0.65, ht),
+        (-hw * 0.65, ht),
+        (-hw, 0.0),
+    ]
+
+
+def _add_uv_swept_prism(bm, uv_layer, rings, u_min, u_max, v_values, cap_ends=True):
+    """Create a swept multi-segment prism with explicit per-loop UV coordinates."""
+    bm_rings = [[bm.verts.new(p) for p in ring] for ring in rings]
+    n_sides = len(rings[0])
+    half_n = max(1, n_sides / 2.0)
+
+    def u_for_side(j):
+        frac = (j / half_n) if j <= half_n else ((n_sides - j) / half_n)
+        return u_min + (u_max - u_min) * max(0.0, min(1.0, frac))
+
+    for i in range(len(bm_rings) - 1):
+        r0 = bm_rings[i]
+        r1 = bm_rings[i + 1]
+        v0 = v_values[i]
+        v1 = v_values[i + 1]
+        for j in range(n_sides):
+            nj = (j + 1) % n_sides
+            u0 = u_for_side(j)
+            u1 = u_for_side(nj)
+            try:
+                f = bm.faces.new((r0[j], r0[nj], r1[nj], r1[j]))
+            except ValueError:
+                continue
+            uvs = ((u0, v0), (u1, v0), (u1, v1), (u0, v1))
+            for loop, uv in zip(f.loops, uvs):
+                loop[uv_layer].uv = uv
+
+    if cap_ends and len(bm_rings) >= 2:
+        u_mid = 0.5 * (u_min + u_max)
+        for ring_verts, v_cap, rev in ((bm_rings[0], v_values[0], True), (bm_rings[-1], v_values[-1], False)):
+            seq = tuple(reversed(ring_verts)) if rev else tuple(ring_verts)
+            try:
+                f = bm.faces.new(seq)
+            except ValueError:
+                continue
+            for loop in f.loops:
+                loop[uv_layer].uv = (u_mid, v_cap)
+
+
+def add_radiator_panel(
+    bm,
+    x_center,
+    root_len,
+    r_root,
+    span,
+    thickness,
+    axis="Y",
+    sign=1,
+    tubes=7,
+    bays=3,
+    sweep_fwd_ratio=0.38,
+    sweep_aft_ratio=0.04,
+):
+    """Hard-sci-fi swept trapezoidal thermal radiator with cold dark titanium-carbon perimeter frame,
+    longitudinal root coolant collector, transverse stiffening ribs, and 3D relief Stefan-Boltzmann heat-pipes."""
+    uv_layer = bm.loops.layers.uv.get("UVMap") or bm.loops.layers.uv.new("UVMap")
+
+    if axis == "Y":
+        rot_x = 0.0 if sign > 0 else math.pi
+    else:
+        rot_x = (math.pi * 0.5) if sign > 0 else (-math.pi * 0.5)
+    m_panel = Matrix.Rotation(rot_x, 4, "X") @ Matrix.Translation((x_center, r_root, 0.0))
+
+    def to_w(lx, lr, lt):
+        return m_panel @ Vector((lx, lr, lt))
+
+    x_fwd0 = 0.50 * root_len
+    x_aft0 = -0.50 * root_len
+    x_fwd1 = 0.50 * root_len - sweep_fwd_ratio * root_len
+    x_aft1 = -0.50 * root_len + sweep_aft_ratio * root_len
+    tip_len = max(0.08, x_fwd1 - x_aft1)
+
+    def chord_bounds(s):
+        return (
+            x_aft0 + (x_aft1 - x_aft0) * s,
+            x_fwd0 + (x_fwd1 - x_fwd0) * s,
+        )
+
+    def v_from_s(s):
+        return 0.03 + 0.94 * max(0.0, min(1.0, s))
+
+    # 1. Recessed swept carbon-ceramic louver substrate (Zone C: u in [0.68, 0.97])
+    core_s_steps = (0.005, 0.25, 0.50, 0.75, 0.995)
+    ht_core = thickness * 0.35
+    core_rings = []
+    core_vs = []
+    for s in core_s_steps:
+        xa, xf = chord_bounds(s)
+        lr = s * span
+        # Clean 6-vertex slab cross-section spanning chord from xa+inset to xf-inset
+        x0 = xa + 0.008
+        x1 = xf - 0.008
+        core_rings.append([
+            to_w(x0, lr, -ht_core),
+            to_w(x1, lr, -ht_core),
+            to_w(x1, lr, 0.0),
+            to_w(x1, lr, ht_core),
+            to_w(x0, lr, ht_core),
+            to_w(x0, lr, 0.0),
+        ])
+        core_vs.append(v_from_s(s))
+    _add_uv_swept_prism(bm, uv_layer, core_rings, 0.68, 0.97, core_vs, cap_ends=True)
+
+    # 2. 3D Relief Heat-Rejection Coolant Tubes (Zone B: u in [0.29, 0.61])
+    tube_s_steps = (0.0, 0.18, 0.38, 0.60, 0.80, 0.99)
+    hw_tube = min(0.011, max(0.0062, 0.27 * (tip_len / max(1, tubes))))
+    ht_tube = thickness * 0.66
+    pipe_prof = _hex_pipe_profile(hw_tube, ht_tube)
+    for k in range(tubes):
+        c_frac = 0.09 + 0.82 * (k / max(1, tubes - 1)) if tubes > 1 else 0.5
+        rings = []
+        vs = []
+        for s in tube_s_steps:
+            xa, xf = chord_bounds(s)
+            xc = xa + c_frac * (xf - xa)
+            lr = s * span
+            rings.append([to_w(xc + dx, lr, dz) for dx, dz in pipe_prof])
+            vs.append(v_from_s(s))
+        _add_uv_swept_prism(bm, uv_layer, rings, 0.29, 0.61, vs, cap_ends=True)
+
+    # 3. Cold Dark Titanium-Carbon Perimeter Structural Frame (Zone A: u in [0.02, 0.22])
+    def add_chord_beam(lr_center, x_start, x_end, hr, ht, ch=0.0025):
+        prof = _beveled_rect_profile(hr, ht, ch)
+        rings = [
+            [to_w(x_start, lr_center + dr, dz) for dr, dz in prof],
+            [to_w(x_end, lr_center + dr, dz) for dr, dz in prof],
+        ]
+        _add_uv_swept_prism(bm, uv_layer, rings, 0.02, 0.22, (0.08, 0.92), cap_ends=True)
+
+    # Swept Leading Edge Heavy Armor Spar
+    lead_prof = _beveled_rect_profile(0.0165, thickness * 1.18, 0.0035)
+    lead_rings = []
+    lead_vs = []
+    for s in (-0.02, 0.50, 1.015):
+        _, xf = chord_bounds(s)
+        lead_rings.append([to_w(xf + dx, s * span, dz) for dx, dz in lead_prof])
+        lead_vs.append(v_from_s(s))
+    _add_uv_swept_prism(bm, uv_layer, lead_rings, 0.02, 0.22, lead_vs, cap_ends=True)
+
+    # Swept Trailing Edge Structural Spar
+    trail_prof = _beveled_rect_profile(0.0135, thickness * 1.06, 0.0030)
+    trail_rings = []
+    trail_vs = []
+    for s in (-0.02, 0.50, 1.015):
+        xa, _ = chord_bounds(s)
+        trail_rings.append([to_w(xa + dx, s * span, dz) for dx, dz in trail_prof])
+        trail_vs.append(v_from_s(s))
+    _add_uv_swept_prism(bm, uv_layer, trail_rings, 0.02, 0.22, trail_vs, cap_ends=True)
+
+    # Longitudinal Root Heat-Exchanger Collector Manifold (housing rail + cylindrical coolant pipe)
+    add_chord_beam(0.002, x_aft0 - 0.018, x_fwd0 + 0.018, 0.014, thickness * 1.25, 0.0035)
+    pipe_r = thickness * 1.32
+    cyl_prof = [
+        (pipe_r * math.cos(a), pipe_r * math.sin(a))
+        for a in (k * math.tau / 8.0 for k in range(8))
+    ]
+    coll_rings = [
+        [to_w(x_aft0 - 0.024, -0.008 + dr, dz) for dr, dz in cyl_prof],
+        [to_w(x_fwd0 + 0.024, -0.008 + dr, dz) for dr, dz in cyl_prof],
+    ]
+    _add_uv_swept_prism(bm, uv_layer, coll_rings, 0.02, 0.22, (0.06, 0.94), cap_ends=True)
+
+    # Outer Tip Closure Cap / Bumper Rail
+    add_chord_beam(span, x_aft1 - 0.014, x_fwd1 + 0.017, 0.0105, thickness * 1.02, 0.0025)
+
+    # Transverse Structural Stiffening Ribs dividing the tube array into modular thermal bays
+    for b in range(1, max(2, bays)):
+        s_rib = b / float(bays)
+        xa, xf = chord_bounds(s_rib)
+        add_chord_beam(s_rib * span, xa - 0.006, xf + 0.006, 0.0082, thickness * 0.92, 0.002)
+
+    # Leading & trailing root corner reinforcement gussets
+    gusset_prof = _beveled_rect_profile(0.007, thickness * 0.98, 0.002)
+    xa_g, xf_g = chord_bounds(0.16)
+    for (x0, r0, x1, r1) in (
+        (x_fwd0 - 0.08, 0.0, xf_g, 0.16 * span),
+        (x_aft0 + 0.06, 0.0, xa_g, 0.16 * span),
+    ):
+        g_rings = [
+            [to_w(x0 + dx, r0, dz) for dx, dz in gusset_prof],
+            [to_w(x1 + dx, r1, dz) for dx, dz in gusset_prof],
+        ]
+        _add_uv_swept_prism(bm, uv_layer, g_rings, 0.02, 0.22, (0.10, 0.40), cap_ends=True)
 
 
 def add_fusion_bell(bm, eng_bm, x_base, y, z, r_outer, depth=0.22):
@@ -502,7 +877,7 @@ def add_rcs_quad(bm, loc, scale=1.0):
         add_cyl(bm, (rx + dx * scale, ry + dy * scale, rz + dz * scale), 0.008 * scale, 0.004 * scale, 0.018 * scale, 6, rot)
 
 
-def finalize_mesh(name, bm, mat, smooth_angle_deg=32.0, bake_ao=False):
+def finalize_mesh(name, bm, mat, smooth_angle_deg=32.0, bake_ao=False, preserve_uv=False):
     mesh = bpy.data.meshes.new(name)
     bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
     bm.to_mesh(mesh)
@@ -514,12 +889,14 @@ def finalize_mesh(name, bm, mat, smooth_angle_deg=32.0, bake_ao=False):
     bpy.ops.object.select_all(action="DESELECT")
     obj.select_set(True)
     bpy.context.view_layer.objects.active = obj
-    bpy.ops.object.mode_set(mode="EDIT")
-    bpy.ops.mesh.select_all(action="SELECT")
-    bpy.ops.uv.smart_project(angle_limit=math.radians(58.0), island_margin=0.007, scale_to_bounds=False)
-    bpy.ops.object.mode_set(mode="OBJECT")
+    if not preserve_uv:
+        bpy.ops.object.mode_set(mode="EDIT")
+        bpy.ops.mesh.select_all(action="SELECT")
+        bpy.ops.uv.smart_project(angle_limit=math.radians(58.0), island_margin=0.007, scale_to_bounds=False)
+        bpy.ops.object.mode_set(mode="OBJECT")
     if mesh.uv_layers:
         mesh.uv_layers[0].name = "UVMap"
+        mesh.uv_layers.active = mesh.uv_layers[0]
 
     # Angle-based smooth shading + weighted normals for crisp studio specular flow on curved armor/nozzles
     for poly in obj.data.polygons:
@@ -573,24 +950,26 @@ def finalize_mesh(name, bm, mat, smooth_angle_deg=32.0, bake_ao=False):
     return obj
 
 
-def add_radiator_mount(bm, x_center, length, r_hull, r_panel_inner, axis="Y", sign=1):
-    """Rigid structural pylons, heat-exchanger root fairing, and coolant manifold clamping a radiator to the hull."""
-    r_inner = r_hull - 0.025
-    r_outer = r_panel_inner + 0.016
+def add_radiator_mount(bm, x_center, length, r_hull, r_panel_root, axis="Y", sign=1):
+    """Rigid structural pylons, heat-exchanger root fairing, and coolant feed pipes clamping a radiator to the hull."""
+    r_inner = r_hull - 0.032
+    # Terminate cleanly inside the dark root collector manifold (lr in [-0.023, +0.016]) so struts never poke into Bay 1
+    r_outer = r_panel_root + 0.005
     half_len = length * 0.5
 
     def pt(x, r):
         return (x, sign * r, 0.0) if axis == "Y" else (x, 0.0, sign * r)
 
-    fair_scale = (length * 0.84, 0.036, 0.044) if axis == "Y" else (length * 0.84, 0.044, 0.036)
+    fair_scale = (length * 0.88, 0.034, 0.042) if axis == "Y" else (length * 0.88, 0.042, 0.034)
     add_box(bm, pt(x_center, r_hull + 0.004), fair_scale, bevel=0.005)
-    rail_scale = (length * 0.96, 0.026, 0.028) if axis == "Y" else (length * 0.96, 0.028, 0.026)
-    add_box(bm, pt(x_center, r_panel_inner + 0.006), rail_scale, bevel=0.004)
+    collar_rot = (math.pi * 0.5, 0.0, 0.0) if axis == "Y" else (0.0, 0.0, 0.0)
     for frac in (-0.36, 0.0, 0.36):
         rx = x_center + frac * length
-        add_strut(bm, pt(rx, r_inner), pt(rx, r_outer), 0.012, 6)
-    add_strut(bm, pt(x_center + half_len * 0.95, r_inner), pt(x_center + half_len * 0.55, r_outer), 0.009, 6)
-    add_strut(bm, pt(x_center - half_len * 0.95, r_inner), pt(x_center - half_len * 0.55, r_outer), 0.009, 6)
+        add_strut(bm, pt(rx, r_inner), pt(rx, r_outer), 0.0125, 8)
+        # Flanged coolant transfer collar at hull fairing exit
+        add_cyl(bm, pt(rx, r_hull + 0.018), 0.019, 0.017, 0.014, 8, rot=collar_rot)
+    add_strut(bm, pt(x_center + half_len * 0.92, r_inner), pt(x_center + half_len * 0.52, r_outer), 0.0095, 6)
+    add_strut(bm, pt(x_center - half_len * 0.92, r_inner), pt(x_center - half_len * 0.52, r_outer), 0.0095, 6)
 
 
 def add_whipple_truss_bow(bm, x_bulkhead, r_bulkhead, layers, segs=12, brace_count=6):
@@ -658,11 +1037,11 @@ def build_dreadnought(hull_mat, eng_mat, rad_mat):
         for dz in (-0.09, 0.09):
             add_sphere(bm, (-0.54, dy, dz), 0.065, 12, 8)
     for sy in (-1, 1):
-        add_radiator_panel(rad_bm, (-0.48, sy * 0.42, 0.0), 0.64, 0.34, 0.013, louvers=7)
-        add_radiator_mount(bm, -0.48, 0.64, 0.21, 0.25, axis="Y", sign=sy)
+        add_radiator_panel(rad_bm, -0.46, 0.58, 0.240, 0.245, 0.013, axis="Y", sign=sy, tubes=7, bays=3)
+        add_radiator_mount(bm, -0.46, 0.58, 0.20, 0.240, axis="Y", sign=sy)
     for sz in (-1, 1):
-        add_radiator_panel(rad_bm, (-0.48, 0.0, sz * 0.38), 0.58, 0.30, 0.013, rot=(math.pi / 2, 0.0, 0.0), louvers=6)
-        add_radiator_mount(bm, -0.48, 0.58, 0.20, 0.23, axis="Z", sign=sz)
+        add_radiator_panel(rad_bm, -0.46, 0.50, 0.215, 0.205, 0.012, axis="Z", sign=sz, tubes=6, bays=3)
+        add_radiator_mount(bm, -0.46, 0.50, 0.175, 0.215, axis="Z", sign=sz)
     add_box(bm, (-0.85, 0.0, 0.0), (0.28, 0.38, 0.29), bevel=0.018)
     for ey in (-0.115, 0.115):
         for ez in (-0.082, 0.082):
@@ -670,7 +1049,7 @@ def build_dreadnought(hull_mat, eng_mat, rad_mat):
 
     hull = finalize_mesh("dreadnought_hull", bm, hull_mat, bake_ao=True)
     engines = finalize_mesh("dreadnought_throats", eng_bm, eng_mat, bake_ao=False)
-    radiators = finalize_mesh("dreadnought_radiators", rad_bm, rad_mat, bake_ao=False)
+    radiators = finalize_mesh("dreadnought_radiators", rad_bm, rad_mat, bake_ao=False, preserve_uv=True)
     return [hull, engines, radiators]
 
 
@@ -693,12 +1072,12 @@ def build_natural_selection(hull_mat, eng_mat, rad_mat):
         brace_count=6,
     )
     for sy in (-1, 1):
-        add_radiator_panel(rad_bm, (-0.42, sy * 0.36, 0.0), 0.72, 0.26, 0.012, louvers=6)
-        add_radiator_mount(bm, -0.42, 0.72, 0.175, 0.23, axis="Y", sign=sy)
+        add_radiator_panel(rad_bm, -0.38, 0.62, 0.220, 0.205, 0.012, axis="Y", sign=sy, tubes=7, bays=3)
+        add_radiator_mount(bm, -0.38, 0.62, 0.175, 0.220, axis="Y", sign=sy)
         add_sphere(bm, (-0.44, sy * 0.19, 0.0), 0.055, 12, 8)
     for sz in (-1, 1):
-        add_radiator_panel(rad_bm, (-0.46, 0.0, sz * 0.30), 0.56, 0.20, 0.011, rot=(math.pi / 2, 0.0, 0.0), louvers=5)
-        add_radiator_mount(bm, -0.46, 0.56, 0.175, 0.20, axis="Z", sign=sz)
+        add_radiator_panel(rad_bm, -0.42, 0.50, 0.210, 0.170, 0.011, axis="Z", sign=sz, tubes=6, bays=3)
+        add_radiator_mount(bm, -0.42, 0.50, 0.175, 0.210, axis="Z", sign=sz)
     add_box(bm, (-0.80, 0.0, 0.0), (0.34, 0.28, 0.22), bevel=0.016)
     add_fusion_bell(bm, eng_bm, -1.04, 0.0, 0.0, 0.082, 0.21)
     # Outrigger engine pods & swept structural pylons for port/starboard fusion bells
@@ -710,7 +1089,7 @@ def build_natural_selection(hull_mat, eng_mat, rad_mat):
 
     hull = finalize_mesh("natural_selection_hull", bm, hull_mat, bake_ao=True)
     engines = finalize_mesh("natural_selection_throats", eng_bm, eng_mat, bake_ao=False)
-    radiators = finalize_mesh("natural_selection_radiators", rad_bm, rad_mat, bake_ao=False)
+    radiators = finalize_mesh("natural_selection_radiators", rad_bm, rad_mat, bake_ao=False, preserve_uv=True)
     return [hull, engines, radiators]
 
 
@@ -739,11 +1118,11 @@ def build_ring_carrier(hull_mat, eng_mat, rad_mat):
     for dy in (-0.10, 0.10):
         add_sphere(bm, (-0.58, dy, 0.0), 0.065, 12, 8)
     for sz in (-1, 1):
-        add_radiator_panel(rad_bm, (-0.64, 0.0, sz * 0.34), 0.58, 0.26, 0.012, rot=(math.pi / 2, 0.0, 0.0), louvers=6)
-        add_radiator_mount(bm, -0.64, 0.58, 0.10, 0.21, axis="Z", sign=sz)
+        add_radiator_panel(rad_bm, -0.62, 0.50, 0.165, 0.200, 0.012, axis="Z", sign=sz, tubes=6, bays=3)
+        add_radiator_mount(bm, -0.62, 0.50, 0.10, 0.165, axis="Z", sign=sz)
     for sy in (-1, 1):
-        add_radiator_panel(rad_bm, (-0.64, sy * 0.34, 0.0), 0.54, 0.24, 0.012, louvers=6)
-        add_radiator_mount(bm, -0.64, 0.54, 0.12, 0.22, axis="Y", sign=sy)
+        add_radiator_panel(rad_bm, -0.62, 0.48, 0.180, 0.190, 0.012, axis="Y", sign=sy, tubes=6, bays=3)
+        add_radiator_mount(bm, -0.62, 0.48, 0.12, 0.180, axis="Y", sign=sy)
     add_box(bm, (-0.90, 0.0, 0.0), (0.30, 0.30, 0.24), bevel=0.018)
     for ey in (-0.105, 0.105):
         for ez in (-0.092, 0.092):
@@ -751,7 +1130,7 @@ def build_ring_carrier(hull_mat, eng_mat, rad_mat):
 
     hull = finalize_mesh("ring_carrier_hull", bm, hull_mat, bake_ao=True)
     engines = finalize_mesh("ring_carrier_throats", eng_bm, eng_mat, bake_ao=False)
-    radiators = finalize_mesh("ring_carrier_radiators", rad_bm, rad_mat, bake_ao=False)
+    radiators = finalize_mesh("ring_carrier_radiators", rad_bm, rad_mat, bake_ao=False, preserve_uv=True)
     return [hull, engines, radiators]
 
 
@@ -787,24 +1166,24 @@ def build_gravity_frigate(hull_mat, eng_mat, rad_mat):
             for bx in (-0.52, 0.0, 0.52):
                 add_strut(bm, (bx, sy * 0.22, sz * 0.16), (bx, sy * 0.26, sz * 0.20), 0.008, 5)
     for sy in (-1, 1):
-        add_radiator_panel(rad_bm, (-0.50, sy * 0.38, 0.0), 0.54, 0.26, 0.012, louvers=6)
-        add_radiator_mount(bm, -0.50, 0.54, 0.25, 0.25, axis="Y", sign=sy)
+        add_radiator_panel(rad_bm, -0.48, 0.50, 0.268, 0.200, 0.012, axis="Y", sign=sy, tubes=6, bays=3)
+        add_radiator_mount(bm, -0.48, 0.50, 0.25, 0.268, axis="Y", sign=sy)
     for sz in (-1, 1):
-        add_radiator_panel(rad_bm, (-0.50, 0.0, sz * 0.32), 0.48, 0.22, 0.012, rot=(math.pi / 2, 0.0, 0.0), louvers=5)
-        add_radiator_mount(bm, -0.50, 0.48, 0.195, 0.21, axis="Z", sign=sz)
+        add_radiator_panel(rad_bm, -0.48, 0.44, 0.215, 0.170, 0.011, axis="Z", sign=sz, tubes=5, bays=3)
+        add_radiator_mount(bm, -0.48, 0.44, 0.195, 0.215, axis="Z", sign=sz)
     add_box(bm, (-0.84, 0.0, 0.0), (0.28, 0.52, 0.40), bevel=0.018)
     add_fusion_bell(bm, eng_bm, -1.04, -0.078, 0.0, 0.064, 0.18)
     add_fusion_bell(bm, eng_bm, -1.04, 0.078, 0.0, 0.064, 0.18)
 
     hull = finalize_mesh("gravity_frigate_hull", bm, hull_mat, bake_ao=True)
     engines = finalize_mesh("gravity_frigate_throats", eng_bm, eng_mat, bake_ao=False)
-    radiators = finalize_mesh("gravity_frigate_radiators", rad_bm, rad_mat, bake_ao=False)
+    radiators = finalize_mesh("gravity_frigate_radiators", rad_bm, rad_mat, bake_ao=False, preserve_uv=True)
     return [hull, engines, radiators]
 
 
 def build_curvature_halo(hull_mat, eng_mat, rad_mat):
     """Relativistic Halo starship: tapered titanium spindle, braced two-stage conical Whipple dust shield,
-    swept-pylon annular curvature ring, pylon-mounted droplet radiators, and quad magnetic-pinch fusion bells."""
+    swept-pylon annular curvature ring, swept trapezoidal thermal radiators, and quad magnetic-pinch fusion bells."""
     bm = bmesh.new()
     eng_bm = bmesh.new()
     rad_bm = bmesh.new()
@@ -870,13 +1249,19 @@ def build_curvature_halo(hull_mat, eng_mat, rad_mat):
         add_strut(bm, (ring_x + 0.072, ca * 0.135, sa * 0.135), (ring_x, ca * 0.296, sa * 0.296), 0.010, 6)
         add_box(bm, (ring_x, ca * 0.315, sa * 0.315), (0.088, 0.056, 0.052), rot=(ang, 0.0, 0.0), bevel=0.007)
 
-    # 4. Louvered Waste-Heat Radiators clamped to hull via coolant manifolds & structural pylons
+    # 4. Swept Relativistic Thermal Radiators clamped to hull via coolant manifolds & structural pylons
     for sy in (-1, 1):
-        add_radiator_panel(rad_bm, (-0.54, sy * 0.32, 0.0), 0.56, 0.24, 0.012, louvers=6)
-        add_radiator_mount(bm, -0.54, 0.56, 0.152, 0.200, axis="Y", sign=sy)
+        add_radiator_panel(
+            rad_bm, -0.46, 0.52, 0.190, 0.182, 0.0115,
+            axis="Y", sign=sy, tubes=7, bays=3, sweep_fwd_ratio=0.40, sweep_aft_ratio=0.05,
+        )
+        add_radiator_mount(bm, -0.46, 0.52, 0.158, 0.190, axis="Y", sign=sy)
     for sz in (-1, 1):
-        add_radiator_panel(rad_bm, (-0.54, 0.0, sz * 0.28), 0.48, 0.20, 0.011, rot=(math.pi / 2, 0.0, 0.0), louvers=5)
-        add_radiator_mount(bm, -0.54, 0.48, 0.152, 0.180, axis="Z", sign=sz)
+        add_radiator_panel(
+            rad_bm, -0.48, 0.44, 0.182, 0.145, 0.0105,
+            axis="Z", sign=sz, tubes=6, bays=3, sweep_fwd_ratio=0.40, sweep_aft_ratio=0.05,
+        )
+        add_radiator_mount(bm, -0.48, 0.44, 0.155, 0.182, axis="Z", sign=sz)
 
     # 5. Aft Thrust Bulkhead & Quad Magnetic-Pinch D-He3 Fusion Engine Bells
     add_box(bm, (-0.78, 0.0, 0.0), (0.28, 0.28, 0.22), bevel=0.018)
@@ -886,7 +1271,7 @@ def build_curvature_halo(hull_mat, eng_mat, rad_mat):
 
     hull = finalize_mesh("curvature_halo_hull", bm, hull_mat, bake_ao=True)
     engines = finalize_mesh("curvature_halo_coils", eng_bm, eng_mat, bake_ao=False)
-    radiators = finalize_mesh("curvature_halo_radiators", rad_bm, rad_mat, bake_ao=False)
+    radiators = finalize_mesh("curvature_halo_radiators", rad_bm, rad_mat, bake_ao=False, preserve_uv=True)
     return [hull, engines, radiators]
 
 
@@ -916,13 +1301,13 @@ def prune_lod_fittings(mesh):
     bm.free()
 
 
-def export_glb(filename, builder_fn, atlas_paths):
+def export_glb(filename, builder_fn, atlas_paths, rad_atlas_paths):
     clear_scene()
     bpy.context.scene["remastered"] = True
     tint = (0.62, 0.66, 0.72) if filename in {"dreadnought_hero.glb", "gravity_gw_frigate.glb"} else (0.92, 0.96, 1.0)
     hull_mat = make_hull_material("HullPBR_Atlas", atlas_paths, tint=tint)
     eng_mat = make_engine_material("FusionThroat", (0.04, 0.52, 1.0), strength=1.12, base_rgb=(0.02, 0.16, 0.34), metallic=0.10, roughness=0.65)
-    rad_mat = make_engine_material("WasteHeatRadiator", (0.86, 0.045, 0.006), strength=0.95, base_rgb=(0.16, 0.01, 0.003), metallic=0.0, roughness=0.96)
+    rad_mat = make_radiator_material("WasteHeatRadiator", rad_atlas_paths, emission_strength=1.45)
     objs = builder_fn(hull_mat, eng_mat, rad_mat)
     for o in objs:
         o["remastered"] = True
@@ -977,6 +1362,7 @@ def export_glb(filename, builder_fn, atlas_paths):
 def main():
     clear_scene()
     atlas_paths = generate_hull_atlas(ATLAS_SIZE)
+    rad_atlas_paths = generate_radiator_atlas(512, 256)
     specs = [
         ("dreadnought_hero.glb", build_dreadnought),
         ("natural_selection_cruiser.glb", build_natural_selection),
@@ -985,7 +1371,7 @@ def main():
         ("curvature_halo.glb", build_curvature_halo),
     ]
     for filename, fn in specs:
-        export_glb(filename, fn, atlas_paths)
+        export_glb(filename, fn, atlas_paths, rad_atlas_paths)
 
 
 if __name__ == "__main__":
