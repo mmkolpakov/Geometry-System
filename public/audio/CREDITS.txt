@@ -30,19 +30,30 @@ Ephemeris Observatory — Audio & Neural Voice Provenance (v36.98.0)
       - `arrival-eternity.ogg`: Gustav Holst — The Planets, Op. 32: II. Venus, the Bringer of Peace,
         USAF Band / Omega13a symphonic recording (CC BY 4.0, Wikimedia Commons).
 
-   B. Real Multi-Sampled Acoustic Studio Compositions (2 tracks):
+   B. Real Multi-Sampled Acoustic & Analog Synthesizer Studio Compositions (5 tracks):
       - `interstellar.ogg`: Original 3/4 A-minor cycling grand-piano & cathedral pipe-organ score
         rendered from real recorded CC0 multi-samples of the Versilian Community Sample Library
         (VCSL, Versilian Studios LLC, CC0 1.0, https://github.com/sgossner/VCSL — Steinway B
         Concert Grand Piano + Cathedral Pipe Organ Quiet/Loud Manuals & 32-foot Pedals) convolved
         through a procedural stone-cathedral impulse response via SciPy (BSD-3-Clause).
       - `glass-minimal.ogg`: Original polyrhythmic 3:2 chromatic-mediant minimalist score
-        (Dm → Fm → Cm → Dm) rendered from real recorded CC0 Versilian VCSL multi-samples
+        (Dm -> Fm -> Cm -> Dm) rendered from real recorded CC0 Versilian VCSL multi-samples
         (Steinway B Concert Grand Piano, Concert Harp, and Quiet Pipe Organ Pedal).
+      - `vangelis-cosmos.ogg`: Original C-minor polyphonic dual-channel CS-80 analog brass/pad
+        synthesizer score (62 BPM, PolyBLEP sawtooth + sub-oscillator, resonant lowpass brass swells,
+        ribbon-glide lead, concert-hall convolution IR).
+      - `droplet-menace.ogg`: Original C-minor glacial deep-space orchestral & 32-foot organ score
+        (64 BPM) rendered from CC0 Versilian VSCO-2-CE multi-samples (Solo Contrabass, Cello Section,
+        Viola Section, French Horns, Tenor Trombones, Tuba, Timpani, Bass Drum; CC0 1.0,
+        https://github.com/sgossner/VSCO-2-CE) and CC0 VCSL 32-foot Loud Pipe Organ Pedals.
+      - `kino-pulse.ogg`: Original E-minor 1980s post-punk ballad (100 BPM) rendered from CC0
+        Karoryfer Black & Green Guitars (CC0 1.0,
+        https://github.com/sfzinstruments/karoryfer.black-and-green-guitars) with stereo BBD chorus
+        and tape echo, CC0 Karoryfer Black & Blue Basses (CC0 1.0,
+        https://github.com/sfzinstruments/karoryfer.black-and-blue-basses), and CC0 VCSL Kick/Snare.
 
-   C. Offline Symbolic/Neural Instrumental Tracks (4 tracks):
+   C. Offline Symbolic/Neural Instrumental Track (1 track):
       - `red-coast-elegy.ogg` (3/4 chamber violin & piano waltz, ABC-score conditioned),
-        `droplet-menace.ogg`, `kino-pulse.ogg`, `vangelis-cosmos.ogg`:
         generated offline using ACE Music V1 Flash (https://acemusic.ai, local q8_0 GGUF via
         audio.cpp, strictly instrumental `language="zxx"`), verified by BS-RoFormer, CED-Small,
         CLAP, and Meta audiobox-aesthetics 0.0.4.
