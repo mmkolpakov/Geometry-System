@@ -49,7 +49,7 @@ import type {
 const PASSIVE_LISTENER: AddEventListenerOptions = { passive: true };
 /** removeEventListener only honours `capture`; this matches the passive registrations above. */
 const PASSIVE_REMOVE: EventListenerOptions = { capture: false };
-const APP_VERSION = "36.90.0";
+const APP_VERSION = typeof __APP_VERSION__ !== "undefined" ? __APP_VERSION__ : "0.0.0-dev";
 export { computeDrawerViewOffsetX, applyDrawerViewOffset } from "./enginePost";
 
 /** Immediately isolates scene visibility on act switch so stale scenes never flash during async chunk loads. */

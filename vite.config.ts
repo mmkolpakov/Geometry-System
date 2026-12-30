@@ -1,6 +1,9 @@
+import { readFileSync } from "node:fs";
 import { defineConfig, type Plugin } from "vite";
 import react from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
+
+const pkg = JSON.parse(readFileSync(new URL("./package.json", import.meta.url), "utf8")) as { version: string };
 
 function katexWoff2OnlyPlugin(): Plugin {
   return {
@@ -48,6 +51,9 @@ function stripThreeBundledDracoPlugin(): Plugin {
 
 export default defineConfig({
   base: "./",
+  define: {
+    __APP_VERSION__: JSON.stringify(pkg.version),
+  },
   plugins: [stripThreeBundledDracoPlugin(), katexWoff2OnlyPlugin(), react(), tailwindcss()],
   server: { host: "0.0.0.0", port: 3000 },
   build: {
