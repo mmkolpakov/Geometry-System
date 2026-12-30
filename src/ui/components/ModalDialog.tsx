@@ -53,8 +53,13 @@ export function ModalDialog({
         e.preventDefault();
         onClose();
       }}
+      onPointerDown={(e) => {
+        // The safe-area padding belongs to the dialog hit area. Stopping
+        // propagation from the content below keeps content clicks inert.
+        if (e.target === e.currentTarget) onClose();
+      }}
       onClick={(e) => {
-        if (e.target === dialogRef.current) onClose();
+        if (e.target === e.currentTarget) onClose();
       }}
       className={
         fullBleed

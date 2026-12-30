@@ -12,6 +12,7 @@
 
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import path from "node:path";
+import { ACTS, VISUAL_MATRIX, validateVisualMatrix } from "./visual-matrix.manifest.mjs";
 
 const root = process.cwd();
 const read = (rel) => readFileSync(path.join(root, rel), "utf8");
@@ -32,6 +33,13 @@ const uxMatrixDoc = read("docs/UX_UI_MATRIX.md");
 
 const errors = [];
 const summary = [];
+
+for (const error of validateVisualMatrix(VISUAL_MATRIX)) {
+  errors.push(error);
+}
+if ((captureSrc.match(/name:\s*["'][^"']+\.png["']/g) ?? []).length < 88) {
+  errors.push("scripts/capture-matrix.mjs must retain all 88 audit cases");
+}
 
 if (!testMatrixDoc.split("\n")[0].includes(expectedTag)) {
   errors.push(`docs/TEST_MATRIX.md header missing current version ${expectedTag}`);
@@ -67,6 +75,10 @@ for (const actId of actIds) {
     errors.push(`Act ${actId} has only ${caseMatches.length} capture-matrix cases (require >= 3)`);
   }
   summary.push(`${actId}:${caseMatches.length}cases`);
+}
+
+for (const actId of ACTS) {
+  if (!actIds.includes(actId)) errors.push(`Visual matrix act ${actId} is absent from acts.manifest.ts`);
 }
 
 // Verify localized storyBeats label objects exist with ru, en, zh-CN keys

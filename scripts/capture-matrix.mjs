@@ -648,6 +648,14 @@ const CASES = [
       await page.waitForTimeout(450);
     },
   },
+  { name: "release-act01-overview-1440.png", url: `${BASE_URL}/?lang=en&act=red-coast&mode=overview&t=1.25`, viewport: { width: 1440, height: 900 }, wait: 1200 },
+  { name: "release-act01-trappist-zoom.png", url: `${BASE_URL}/?lang=en&act=red-coast&mode=TRAPPIST-1&t=1.7`, viewport: { width: 1440, height: 900 }, wait: 1200 },
+  { name: "release-act02-syzygy-chaos.png", url: `${BASE_URL}/?lang=en&act=three-suns&mode=syzygy-chaos&t=4.2`, viewport: { width: 1440, height: 900 }, wait: 1200 },
+  { name: "release-act06-photoid-impact.png", url: `${BASE_URL}/?lang=en&act=photoid-time&mode=photoid-strike&t=1.7`, viewport: { width: 1440, height: 900 }, wait: 1200 },
+  { name: "release-act07-saddle.png", url: `${BASE_URL}/?lang=en&act=geometry-cosmos&mode=saddle&t=1.25`, viewport: { width: 1440, height: 900 }, wait: 1200 },
+  { name: "release-act07-gwRipples.png", url: `${BASE_URL}/?lang=en&act=geometry-cosmos&mode=gwRipples&t=3.8`, viewport: { width: 1440, height: 900 }, wait: 1200 },
+  { name: "release-act08-2d-collapse.png", url: `${BASE_URL}/?lang=en&act=dimensions&mode=flatten2d&t=6.4`, viewport: { width: 1440, height: 900 }, wait: 1200 },
+  { name: "release-act09-desktop-hud.png", url: `${BASE_URL}/?lang=en&act=pocket-universe&overlay=hud&labels=1&t=1.25`, viewport: { width: 1440, height: 900 }, wait: 1200 },
 ];
 
 async function runCase(browser, shot, baseUrl = BASE_URL) {
