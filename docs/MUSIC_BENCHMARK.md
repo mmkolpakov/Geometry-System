@@ -146,3 +146,22 @@ Replaced all 7 `v36.86.0` `cover-nofsq` beeper cues (`interstellar`, `arrival-et
 | **9-Track Summary** | **6.73 MiB** | **1,065.7 s** | **9/9 PASS** | **9/9** | **9/9 (`4.5%` mean)** | **9/9 (`5.28 / 7.48 / 7.97`)** | **9/9 (`7/9 = 0.000`)** | **9/9 (`7.57 dB`)** |
 
 - **Honest Diagnostic Status (no contract thresholds relaxed):** `A6 = 9/9`, `O1 = 9/9`, `O2 = 9/9`, `A5 = 9/9`, `P11–P14 = 9/9`, `A4 = 6/9` (`arrival-eternity` HPR `+1.61 < +3.5 dB`, `droplet-menace` HPR `+1.21 < +2.0 dB`, `glass-minimal` sub `3.90% < 6.0%`), `A1 = 5/9`, `A2 = 5/9`, `A3 = 4/9` (remaining standalone diagnostic `A1–A4` structural nuances remain tracked transparently without weakening contract thresholds).
+
+## v36.91.0 — Contrastive CLAP Semantic Oracle & RTX 5070 Ti Best-of-N Cosmic Soundtrack Remaster (5/9 Tracks)
+
+Auditing the `v36.88.0` catalog with the standalone neural diagnostic oracle `scripts/audit_music_semantic.py` (`npm run audit:music-semantic`, advisory/GPU diagnostic excluded from CPU `npm run check`; `laion/larger_clap_music_and_speech`, Apache-2.0, 10 s windows across the tracks vs hard-negative off-theme decoys + Meta `audiobox-aesthetics 0.0.4`) revealed that five cues drifted severely off their cosmic inspiration (`vangelis-cosmos` `-0.4354` toward smooth-jazz saxophone lounge, `interstellar` `-0.3276` and `solaris-80s` `-0.2502` toward generic chamber piano/cello without pipe organ, `droplet-menace` `-0.1846` in bright `C maj`, `bunker-requiem` `-0.1152`; catalog mean **`-0.0999`**).
+
+Running a 39-candidate RTX 5070 Ti Best-of-N studio remaster (`audio.cpp v0.9.10-preview` CUDA 13 + `ACE-Music-V1-Flash Q8_0`, strictly instrumental `language="zxx"`, `steps=15`, `ab3`) gated on contrastive CLAP margin + Audiobox Aesthetics + `A6` anti-beeper + canonical minor keys + seamless circular loop mastering (`P11–P14`), flipped the 9-track catalog mean from **`-0.0999` → `+0.0392` (`+0.1391`)**, achieved **`9/9` canonical minor keys**, **`9/9` `A6` anti-beeper PASS**, **`9/9` `audit:concert --strict` (`P11–P14`) PASS**, and reduced total concert soundtrack footprint by **`−78 KiB`** (`6.65 MiB` / `6.97 MB`):
+
+| Track (`v36.91.0`) | Old → New CLAP Margin (Δ) | Old → New PosSim | Key | `P11–P14` | `A6` (Beep%) | Audiobox (`CE / PQ / PC`) | Size |
+| --- | ---: | ---: | --- | :---: | :---: | --- | ---: |
+| `vangelis-cosmos.ogg` (`s903`) | `-0.4354` → **`-0.0787` (`+0.3567`)** | `0.081 → 0.233` | **`C min`** | **4/4 PASS** | **OK** (`8.3%`) | `6.55 / 7.68 / 4.99` | `778.3 KiB` |
+| `interstellar.ogg` (`s962`) | `-0.3276` → **`-0.0647` (`+0.2629`)** | `0.294 → 0.420` | **`A min`** | **4/4 PASS** | **OK** (`0.0%`) | `6.74 / 7.60 / 5.19` | `770.4 KiB` |
+| `solaris-80s.ogg` (`s921`) | `-0.2502` → **`-0.0368` (`+0.2134`)** | `0.240 → 0.415` | **`F min`** | **4/4 PASS** | **OK** (`16.7%`) | `7.33 / 7.57 / 5.12` | `782.8 KiB` |
+| `droplet-menace.ogg` (`s935`) | `-0.1846` → **`+0.0134` (`+0.1980`)** | `0.336 → 0.408` | **`C min`** *(was `C maj`)* | **4/4 PASS** | **OK** (`0.0%`) | `6.98 / 7.67 / 5.50` | `674.4 KiB` |
+| `bunker-requiem.ogg` (`s941`) | `-0.1152` → **`+0.1053` (`+0.2205`)** | `0.436 → 0.582` | **`C min`** | **4/4 PASS** | **OK** (`8.3%`) | `7.20 / 7.85 / 5.66` | `761.3 KiB` |
+| `red-coast-elegy.ogg` *(kept)* | `+0.1091` | `0.517` | `D min` | **4/4 PASS** | **OK** (`2.8%`) | `7.49 / 7.82 / 5.36` | `764.1 KiB` |
+| `glass-minimal.ogg` *(kept)* | `+0.1343` | `0.524` | `D min` | **4/4 PASS** | **OK** (`0.0%`) | `7.63 / 8.14 / 5.34` | `743.2 KiB` |
+| `arrival-eternity.ogg` *(kept)* | `+0.2383` | `0.544` | `Bb min` | **4/4 PASS** | **OK** (`8.3%`) | `7.25 / 7.89 / 5.02` | `741.4 KiB` |
+| `kino-pulse.ogg` *(kept)* | `-0.0675` | `0.353` | `E min` | **4/4 PASS** | **OK** (`8.3%`) | `7.65 / 8.21 / 5.43` | `811.2 KiB` |
+| **9-Track Catalog Mean** | **`-0.0999` → `+0.0392` (`+0.1391`)** | **`0.358 → 0.444`** | **9/9 minor** | **9/9 PASS** | **9/9 OK (`5.9%`)** | **`7.20 / 7.83 / 5.29`** | **6.65 MiB** |
