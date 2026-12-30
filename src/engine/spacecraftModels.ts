@@ -234,7 +234,7 @@ function buildStellarDreadnought(
     new THREE.Mesh(mergeParts(radParts), radiatorMat),
     new THREE.Mesh(
       mergeParts(hotPipeParts),
-      new THREE.MeshBasicMaterial({ color: new THREE.Color(1.75, 0.56, 0.16) }),
+      new THREE.MeshBasicMaterial({ color: new THREE.Color(1.18, 0.19, 0.025) }),
     ),
     new THREE.Mesh(
       mergeParts(bridgeGlowParts),
@@ -621,9 +621,11 @@ export function buildGravityBlueSpacePair(
   );
   const alloyMat = createMetalMaterial("#9aa9bc", 0.86, 0.28, metalNormalTex, envMap);
   const darkArmor = createMetalMaterial("#1b2432", 0.72, 0.42, metalNormalTex, envMap);
-  const radiatorMat = createMetalMaterial("#281a1c", 0.45, 0.56, metalNormalTex, envMap, {
+  const radiatorMat = createMetalMaterial("#1c212a", 0.36, 0.74, metalNormalTex, envMap, {
     doubleSide: true,
   });
+  radiatorMat.emissive.set("#260502");
+  radiatorMat.emissiveIntensity = 0.45;
   const plumeMat = createFusionPlumeMaterial([0.85, 1.65, 2.2], [0.22, 0.58, 1.5], 0.82);
 
   // Gravity: dorsal superconducting GW array resonator boom with quadrupole rings
@@ -691,10 +693,12 @@ export function buildCurvatureStarship(
   const darkSpine = createMetalMaterial("#1d2635", 0.74, 0.38, metalNormalTex, envMap, {
     envMapIntensity: 0.75,
   });
-  const radiator = createMetalMaterial("#2c3442", 0.56, 0.48, metalNormalTex, envMap, {
+  const radiator = createMetalMaterial("#1c212a", 0.36, 0.74, metalNormalTex, envMap, {
     doubleSide: true,
     envMapIntensity: 0.65,
   });
+  radiator.emissive.set("#260502");
+  radiator.emissiveIntensity = 0.45;
 
   const hullParts: THREE.BufferGeometry[] = [];
   const pts = [
