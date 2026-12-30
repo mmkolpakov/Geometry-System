@@ -22,15 +22,13 @@ Ephemeris Observatory — Audio & Neural Voice Provenance (v36.98.0)
    seamless equal-power circular loop crossfades, true-peak limiting (<= -1.5 dBFS), and two-pass
    linear EBU R128 loudness normalization (-15.1 to -14.3 LUFS, 48 kHz stereo VBR Opus; P11–P14 9/9 PASS):
 
-   A. Real Human Concert-Hall Public Domain / CC0 / CC-BY Recordings (3 tracks):
+   A. Real Human Concert-Hall Public Domain / CC-BY Recordings (2 tracks):
       - `solaris-80s.ogg`: J.S. Bach — Chorale Prelude "Ich ruf zu dir, Herr Jesu Christ", BWV 639,
         performed on the Heilig-Geist-Orgel by Yeonju Sarah Kim (CC0 1.0 Public Domain via Wikimedia Commons).
-      - `bunker-requiem.ogg`: Gustav Holst — The Planets, Op. 32: V. Saturn, the Bringer of Old Age,
-        performed by "The President's Own" United States Marine Band (Public Domain, Wikimedia Commons).
       - `arrival-eternity.ogg`: Gustav Holst — The Planets, Op. 32: II. Venus, the Bringer of Peace,
         USAF Band / Omega13a symphonic recording (CC BY 4.0, Wikimedia Commons).
 
-   B. Real Multi-Sampled Acoustic & Analog Synthesizer Studio Compositions (5 tracks):
+   B. Real Multi-Sampled Acoustic & Analog Synthesizer Studio Compositions (6 tracks):
       - `interstellar.ogg`: Original 3/4 A-minor cycling grand-piano & cathedral pipe-organ score
         rendered from real recorded CC0 multi-samples of the Versilian Community Sample Library
         (VCSL, Versilian Studios LLC, CC0 1.0, https://github.com/sgossner/VCSL — Steinway B
@@ -46,6 +44,11 @@ Ephemeris Observatory — Audio & Neural Voice Provenance (v36.98.0)
         (64 BPM) rendered from CC0 Versilian VSCO-2-CE multi-samples (Solo Contrabass, Cello Section,
         Viola Section, French Horns, Tenor Trombones, Tuba, Timpani, Bass Drum; CC0 1.0,
         https://github.com/sgossner/VSCO-2-CE) and CC0 VCSL 32-foot Loud Pipe Organ Pedals.
+      - `bunker-requiem.ogg`: Original D-minor chamber string & 32-foot cathedral pipe-organ cosmic
+        requiem (72 BPM, 3/4; 0% brass/drums) rendered from CC0 Versilian VSCO-2-CE multi-samples
+        (Solo Cello, Contrabass, Viola Ensemble, Violin Ensemble; CC0 1.0,
+        https://github.com/sgossner/VSCO-2-CE) and CC0 VCSL 32-foot Loud/Quiet Cathedral Pipe Organ
+        Pedals & Quiet Flute Manuals through a concert-hall convolution IR.
       - `kino-pulse.ogg`: Original E-minor 1980s post-punk ballad (100 BPM) rendered from CC0
         Karoryfer Black & Green Guitars (CC0 1.0,
         https://github.com/sfzinstruments/karoryfer.black-and-green-guitars) with stereo BBD chorus
