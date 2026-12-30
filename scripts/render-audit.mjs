@@ -1,9 +1,12 @@
 #!/usr/bin/env node
 import { spawnSync } from "node:child_process";
 import { closeSync, openSync, unlinkSync, existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
+import { act09AuditPasses } from "./render-audit-helpers.mjs";
+import { ACTS, framesForTier } from "./visual-matrix.manifest.mjs";
 
 const out = "artifacts/render-audit";
 const audioOnly = process.argv.includes("--audio-only");
+const tier = process.argv.find((arg) => arg.startsWith("--tier="))?.slice("--tier=".length) ?? "pr";
 const read = file => readFileSync(file, "utf8");
 const report = { version: JSON.parse(read("package.json")).version, failures: [], warnings: [] };
 mkdirSync(out, { recursive: true });
@@ -167,17 +170,13 @@ async function compose(frames) {
 async function visualAudit() {
   if (!existsSync("dist/index.html")) throw new Error("Run npm run build first");
   const { withPreviewBrowser } = await import("./_lib/playwrightHarness.mjs");
-  const acts = ["red-coast", "three-suns", "surface-sky", "droplet-qcd", "dark-forest",
-    "photoid-time", "geometry-cosmos", "dimensions", "pocket-universe", "redemption-time"];
   const sceneProfiles = JSON.parse(read("src/data/scene-profiles.v1.json"));
   report.geometry = chimneyAudit();
   if (!report.geometry.ok) report.failures.push("Act 09 pocket-647.v1.json layout SSOT mismatch");
-  const jobs = acts.map((act, i) => ({ act, label: `${String(i + 1).padStart(2, "0")} ${act}`, width: 1280, height: 720, extraQuery: "", fileBase: act }));
-  jobs.push(
-    { act: "dimensions", label: "08b flatten2d", width: 1280, height: 720, extraQuery: "&dim=flatten2d&flatten=0.48", fileBase: "dimensions-flatten2d", sheetExclude: true },
-    { act: "pocket-universe", label: "Mobile", width: 360, height: 740, extraQuery: "", fileBase: "mobile" },
-    { act: "pocket-universe", label: "Desktop", width: 1440, height: 810, extraQuery: "", fileBase: "desktop" },
-  );
+  const jobs = framesForTier(tier).map((frame) => ({
+    ...frame,
+    label: frame.id,
+  }));
   await withPreviewBrowser(async ({ browser, baseUrl: base }) => {
     async function capture({ act, label, width, height, extraQuery = "", fileBase, sheetExclude = false }) {
       const page = await browser.newPage({ viewport: { width, height } });
@@ -185,9 +184,9 @@ async function visualAudit() {
       page.on("pageerror", e => errors.push(e.message));
       page.on("console", m => { if (m.type() === "error") errors.push(m.text()); });
       try {
-        const clean = width === 1280;
-        const url = `/?testMode=1&${clean ? "clean=1&t=2.5&" : ""}act=${act}${extraQuery}`;
-        await page.goto(base + url, { waitUntil: "networkidle", timeout: 90000 });
+        const clean = true;
+        const url = `/?clean=1${extraQuery}`;
+        await page.goto(base + url, { waitUntil: "domcontentloaded", timeout: 30000 });
         const audit = await page.evaluate(() => window.__EPHEMERIS_AUDIT__ ?? null);
         if (audit?.act !== act) report.warnings.push(`${label}: missing or unexpected snapshot`);
         const row = { label, url, width, height, errors, audit, sheetExclude };
@@ -198,9 +197,9 @@ async function visualAudit() {
             (width === 360 && duplicate ? report.failures : report.warnings).push(`${label}: DOM ${JSON.stringify(dom)}`);
           }
         }
-        if (width !== 1440) {
+        {
           // Let async Draco GLB decoding and scene diagnostics settle so no cell captures a fallback primitive.
-          const settled = await page.evaluate(async (actName) => {
+          const settled = await page.evaluate(async ({ actName, settleBudget }) => {
             const geometries = () => window.__EPHEMERIS_AUDIT__?.geometries ?? 0;
             const hasGlb = (sub) =>
               window.__EPHEMERIS_OBS__?.().assets?.loadedModels?.some((m) => m.url.includes(sub)) ?? false;
@@ -211,16 +210,35 @@ async function visualAudit() {
                 await new Promise(resolve => setTimeout(resolve, 50));
               }
             };
-            await until(() => geometries() >= 14 && isReady(), 8000);
-            if (actName === "pocket-universe") await until(() => hasGlb("pocket_universe_647") && isReady(), 8000);
+            await until(() => geometries() >= 14 && isReady(), settleBudget);
+            if (actName === "pocket-universe") {
+              await until(() => hasGlb("pocket_universe_647") && isReady(), settleBudget);
+            }
             await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
+            const auditSnapshot = window.__EPHEMERIS_AUDIT__ ?? null;
+            const obs = window.__EPHEMERIS_OBS__?.() ?? null;
+            const glbLoaded = actName === "pocket-universe"
+              ? Boolean(obs?.assets?.loadedModels?.some((model) => model.url.includes("pocket_universe_647")))
+              : true;
             return {
-              audit: window.__EPHEMERIS_AUDIT__ ?? null,
+              audit: auditSnapshot ? {
+                ...auditSnapshot,
+                glbLoaded,
+                fallback: Boolean(auditSnapshot.diagnostics?.assets?.fallbackActive),
+              } : null,
               trace: window.__EPHEMERIS_TRACE__?.() ?? null,
             };
-          }, act);
+          }, { actName: act, settleBudget: tier === "release" ? 3000 : 8000 });
           if (settled?.audit) row.audit = settled.audit;
           if (settled?.trace) row.traceCounters = settled.trace.counters;
+          if (act === "pocket-universe" && !act09AuditPasses(row.audit)) {
+            report.failures.push(`${label}: Act 09 requires ready=true, glbLoaded=true, fallback=false, invariantsFailed=0 (got ${JSON.stringify({
+              ready: row.audit?.ready,
+              glbLoaded: row.audit?.glbLoaded,
+              fallback: row.audit?.fallback,
+              invariantsFailed: row.audit?.invariantsFailed,
+            })})`);
+          }
           // Deep per-scene diagnostic & trace invariants (zero silent fallbacks / zero dropped spans)
           if (clean) {
             const diag = row.audit?.diagnostics;
@@ -299,17 +317,27 @@ async function visualAudit() {
         });
       }
       for (let step = 0; step < 9; step++) {
-        const expectedAct = acts[step + 1];
+        const expectedAct = ACTS[step + 1];
         const minEnters = step + 2;
         await switchPage.keyboard.press("ArrowRight");
         await switchPage.waitForFunction(
           ({ target, enters }) => {
             const a = window.__EPHEMERIS_AUDIT__;
             const tr = window.__EPHEMERIS_TRACE__?.();
+            const glbLoaded = target !== "pocket-universe" || Boolean(
+              window.__EPHEMERIS_OBS__?.().assets?.loadedModels?.some((model) =>
+                model.url.includes("pocket_universe_647"),
+              ),
+            );
             return Boolean(
               a &&
                 a.act === target &&
                 a.ready === true &&
+                (target !== "pocket-universe" || (
+                  glbLoaded &&
+                  a.invariantsFailed === 0 &&
+                  !a.diagnostics?.assets?.fallbackActive
+                )) &&
                 (tr?.counters?.byKind?.["act:enter"] ?? 0) >= enters,
             );
           },

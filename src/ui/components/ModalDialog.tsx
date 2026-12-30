@@ -18,6 +18,7 @@ export function ModalDialog({
   children: ReactNode;
 }) {
   const dialogRef = useRef<HTMLDialogElement>(null);
+  const backdropDownRef = useRef(false);
 
   useEffect(() => {
     const dialog = dialogRef.current;
@@ -53,8 +54,13 @@ export function ModalDialog({
         e.preventDefault();
         onClose();
       }}
+      onPointerDown={(e) => {
+        backdropDownRef.current = e.target === e.currentTarget;
+      }}
       onClick={(e) => {
-        if (e.target === dialogRef.current) onClose();
+        const closeBackdrop = backdropDownRef.current && e.target === e.currentTarget;
+        backdropDownRef.current = false;
+        if (closeBackdrop) onClose();
       }}
       className={
         fullBleed
