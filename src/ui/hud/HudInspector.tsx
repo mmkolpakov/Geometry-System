@@ -192,7 +192,7 @@ export function HudInspector({
                 requestFlyToSelected();
                 onPulseSound("chime");
               }}
-              className="flex min-h-[34px] min-w-0 items-center justify-center rounded-xl border border-[#e8cfa0]/16 bg-[#f5efe2]/[0.04] px-2 py-1 text-center text-[0.65625rem] leading-[1.15] font-medium whitespace-normal text-[#e4dccb] transition hover:border-[#f2ddb2]/55 hover:bg-[#e8cfa0]/14 hover:text-[#fffaf0] md:rounded-full md:px-2.5 md:text-[0.6875rem] [@media(pointer:fine)]:md:min-h-[26px]"
+              className="obs-touch-target flex min-h-[34px] min-w-0 items-center justify-center rounded-xl border border-[#e8cfa0]/16 bg-[#f5efe2]/[0.04] px-2 py-1 text-center text-[0.65625rem] leading-[1.15] font-medium whitespace-normal text-[#e4dccb] transition hover:border-[#f2ddb2]/55 hover:bg-[#e8cfa0]/14 hover:text-[#fffaf0] md:rounded-full md:px-2.5 md:text-[0.6875rem] [@media(pointer:fine)]:md:min-h-[26px] min-h-[44px]"
             >
               {jump.label}
             </button>
@@ -214,7 +214,7 @@ export function HudInspector({
                 applyStoryBeatQuery(beat.query);
                 onPulseSound("chime");
               }}
-              className="flex min-h-[34px] min-w-0 items-center justify-center rounded-xl border border-[#e8cfa0]/16 bg-[#f5efe2]/[0.04] px-2 py-1 text-center text-[0.65625rem] leading-[1.15] font-medium whitespace-normal text-[#e4dccb] transition hover:border-[#f2ddb2]/55 hover:bg-[#e8cfa0]/14 hover:text-[#fffaf0] md:rounded-full md:px-2.5 md:text-[0.6875rem] [@media(pointer:fine)]:md:min-h-[26px]"
+              className="obs-touch-target flex min-h-[34px] min-w-0 items-center justify-center rounded-xl border border-[#e8cfa0]/16 bg-[#f5efe2]/[0.04] px-2 py-1 text-center text-[0.65625rem] leading-[1.15] font-medium whitespace-normal text-[#e4dccb] transition hover:border-[#f2ddb2]/55 hover:bg-[#e8cfa0]/14 hover:text-[#fffaf0] md:rounded-full md:px-2.5 md:text-[0.6875rem] [@media(pointer:fine)]:md:min-h-[26px] min-h-[44px]"
             >
               {beat.label[locale]}
             </button>
