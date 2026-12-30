@@ -363,7 +363,7 @@ export default function App() {
       const st = useObservatoryStore.getState();
       if (st.activeModal !== "none") {
         if (e.key === "Escape") st.closeModal();
-        else if (e.code === "KeyM" && st.activeModal === "saga-map") st.closeModal();
+        else if (st.characterShortcutsEnabled && e.code === "KeyM" && st.activeModal === "saga-map") st.closeModal();
         return;
       }
       if (
@@ -384,16 +384,11 @@ export default function App() {
         }
       }
 
-      const canvasFocused = el?.closest?.('[data-testid="observatory-canvas"], [data-testid="accessible-scene-tree"]') !== null;
-      if (canvasFocused && (e.key.startsWith("Arrow") || e.code === "Equal" || e.code === "Minus" || e.code === "NumpadAdd" || e.code === "NumpadSubtract")) {
-        if (engineRef.current?.handleKeyboardKey(e.code)) e.preventDefault();
-        return;
-      }
       if (e.key === "ArrowRight") st.stepAct(1);
       else if (e.key === "ArrowLeft") st.stepAct(-1);
-      else if (e.key === "1") st.setDepth("L1");
-      else if (e.key === "2") st.setDepth("L2");
-      else if (e.key === "3") st.setDepth("L3");
+      else if (st.characterShortcutsEnabled && e.key === "1") st.setDepth("L1");
+      else if (st.characterShortcutsEnabled && e.key === "2") st.setDepth("L2");
+      else if (st.characterShortcutsEnabled && e.key === "3") st.setDepth("L3");
       else if (st.characterShortcutsEnabled && (e.code === "KeyH" || e.code === "KeyP")) st.togglePresentationMode();
       else if (st.characterShortcutsEnabled && e.code === "KeyF") void toggleBrowserFullscreen();
       else if (st.characterShortcutsEnabled && e.code === "KeyT" && !st.presentationMode && !e.repeat) st.toggleTomoko();
@@ -432,6 +427,7 @@ export default function App() {
   const handleCanvasKeyDown = (event: ReactKeyboardEvent<HTMLDivElement>) => {
     if (event.key === "Escape" || event.key === "Tab") return;
     if (event.key.startsWith("Arrow") || event.code === "Equal" || event.code === "Minus" || event.code === "NumpadAdd" || event.code === "NumpadSubtract") {
+      event.stopPropagation();
       if (engineRef.current?.handleKeyboardKey(event.code)) event.preventDefault();
     }
   };
@@ -451,7 +447,6 @@ export default function App() {
       <AccessibleSceneTree
         labels={sceneLabels}
         onActivate={(id) => engineRef.current?.activateLabel(id) ?? false}
-        onCameraKey={(code) => engineRef.current?.handleKeyboardKey(code) ?? false}
       />
 
       <div

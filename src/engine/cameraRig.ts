@@ -75,6 +75,7 @@ export class ObservatoryCameraRig {
   private readonly tmpDelta = new THREE.Vector3();
   private readonly tmpVec = new THREE.Vector3();
   private readonly tmpVec2 = new THREE.Vector3();
+  private readonly tmpNdc = new THREE.Vector2();
   private readonly tmpSide = new THREE.Vector3();
   private readonly tmpUp = new THREE.Vector3(0, 1, 0);
   private readonly tmpFlyDir = new THREE.Vector3();
@@ -665,6 +666,26 @@ export class ObservatoryCameraRig {
     this.camera.position.copy(this.controls.target).add(this.tmpVec);
     this.camera.lookAt(this.controls.target);
     this.clearDampingInertia();
+  }
+
+  handleKeyboardKey(code: string): boolean {
+    const delta = keyboardCameraDelta(code);
+    if (!delta) return false;
+    delta.zoom ? this.zoomBy(delta.zoom) : this.nudgeOrbit(delta.theta, delta.phi);
+    return true;
+  }
+
+  setRayFromScreenPoint(x: number, y: number, width: number, height: number, raycaster: THREE.Raycaster): void {
+    this.tmpNdc.set((x / width) * 2 - 1, -(y / height) * 2 + 1);
+    raycaster.setFromCamera(this.tmpNdc, this.camera);
+  }
+
+  tryScreenPick(x: number, y: number, width: number, height: number, raycaster: THREE.Raycaster, pick: () => boolean): boolean {
+    for (const [dx, dy] of [[0, 0], [12, 0], [-12, 0], [0, 12], [0, -12]] as const) {
+      this.setRayFromScreenPoint(x + dx, y + dy, width, height, raycaster);
+      if (pick()) return true;
+    }
+    return false;
   }
 
   /** Immediately completes any pending camera fly-to / FOV transition (used by deterministic QA). */
