@@ -327,25 +327,33 @@ if (duplicateDecoderBytes > 0) {
 }
 
 const pkg = JSON.parse(readFileSync("package.json", "utf8"));
-const distBytes = walkBytes("dist");
+const manifestPath = join("dist", "build-manifest.json");
+const previousManifestBytes = existsSync(manifestPath) ? statSync(manifestPath).size : 0;
+const distBytesWithoutManifest = walkBytes("dist") - previousManifestBytes;
+let distBytes = distBytesWithoutManifest;
+let manifest;
+for (let attempt = 0; attempt < 10; attempt++) {
+  manifest = {
+    version: pkg.version,
+    distBytes,
+    maxDistBytes: MAX_DIST_BYTES,
+    duplicateDecoderBytes,
+    dracoRequired: needsDraco,
+    meshoptSupported: true,
+    meshoptUsedInAssets: needsMeshopt,
+    models: modelManifest,
+    texturesCount: referencedTextures.size + 4,
+    audioCount: REQUIRED_TRACKS.length,
+    voiceCount,
+  };
+  const nextDistBytes = distBytesWithoutManifest + Buffer.byteLength(JSON.stringify(manifest, null, 2));
+  if (nextDistBytes === distBytes) break;
+  distBytes = nextDistBytes;
+}
 if (distBytes > MAX_DIST_BYTES) {
   throw new Error(`dist/ size ${distBytes} bytes exceeds ${MAX_DIST_BYTES}-byte GitHub Pages cap`);
 }
 
-const manifest = {
-  version: pkg.version,
-  generatedAt: new Date().toISOString(),
-  distBytes,
-  maxDistBytes: MAX_DIST_BYTES,
-  duplicateDecoderBytes,
-  dracoRequired: needsDraco,
-  meshoptSupported: true,
-  meshoptUsedInAssets: needsMeshopt,
-  models: modelManifest,
-  texturesCount: referencedTextures.size + 4,
-  audioCount: REQUIRED_TRACKS.length,
-  voiceCount,
-};
 writeFileSync("dist/build-manifest.json", JSON.stringify(manifest, null, 2));
 
 console.log(
