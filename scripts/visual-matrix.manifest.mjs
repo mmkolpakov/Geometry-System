@@ -127,7 +127,19 @@ export function framesForTier(tier = "pr") {
 
 export function validateVisualMatrix(matrix = VISUAL_MATRIX) {
   const errors = [];
+  const prFrames = Array.isArray(matrix?.pr) ? matrix.pr : [];
   const frames = Array.isArray(matrix?.release) ? matrix.release : [];
+  if (!Array.isArray(matrix?.pr) || prFrames.length === 0 || prFrames.length > 20) {
+    errors.push(`visual matrix pr tier must contain 1-20 frames (got ${prFrames.length})`);
+  }
+  const prActs = new Set(prFrames.map((item) => item.act));
+  for (const act of ACTS) {
+    if (!prActs.has(act)) errors.push(`visual matrix pr tier missing act ${act}`);
+  }
+  for (const [tier, tierFrames] of [["pr", prFrames], ["release", frames]]) {
+    const ids = tierFrames.map((item) => item.id);
+    if (new Set(ids).size !== ids.length) errors.push(`visual matrix ${tier} tier contains duplicate frame ids`);
+  }
   const acts = new Set(frames.map((item) => item.act));
   for (const act of ACTS) {
     if (!acts.has(act)) errors.push(`visual matrix release tier missing act ${act}`);
@@ -149,7 +161,6 @@ export function validateVisualMatrix(matrix = VISUAL_MATRIX) {
   }
   if (frames.some((item) => item.t === 2.5)) errors.push("visual matrix contains forbidden t=2.5 frame");
   if (frames.length < 88) errors.push(`visual matrix release tier has ${frames.length} frames, require >= 88`);
-  if (pr.length > 20) errors.push(`visual matrix pr tier has ${pr.length} frames, require <= 20`);
   return errors;
 }
 

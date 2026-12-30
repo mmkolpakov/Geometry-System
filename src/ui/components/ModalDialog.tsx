@@ -18,6 +18,7 @@ export function ModalDialog({
   children: ReactNode;
 }) {
   const dialogRef = useRef<HTMLDialogElement>(null);
+  const backdropDownRef = useRef(false);
 
   useEffect(() => {
     const dialog = dialogRef.current;
@@ -54,12 +55,12 @@ export function ModalDialog({
         onClose();
       }}
       onPointerDown={(e) => {
-        // The safe-area padding belongs to the dialog hit area. Stopping
-        // propagation from the content below keeps content clicks inert.
-        if (e.target === e.currentTarget) onClose();
+        backdropDownRef.current = e.target === e.currentTarget;
       }}
       onClick={(e) => {
-        if (e.target === e.currentTarget) onClose();
+        const closeBackdrop = backdropDownRef.current && e.target === e.currentTarget;
+        backdropDownRef.current = false;
+        if (closeBackdrop) onClose();
       }}
       className={
         fullBleed

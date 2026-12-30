@@ -121,12 +121,35 @@ test.describe("Ephemeris v35.0.0 Quiet 0s load contracts", () => {
     expect(dialogBox).toBeTruthy();
     expect(panelBox).toBeTruthy();
 
+    // A drag that starts in the content and ends in safe-area padding must not
+    // be reinterpreted as a backdrop click.
+    await page.mouse.move(
+      (panelBox?.x ?? 0) + (panelBox?.width ?? 0) / 2,
+      (panelBox?.y ?? 0) + (panelBox?.height ?? 0) / 2,
+    );
+    await page.mouse.down();
+    await page.mouse.move(
+      (dialogBox?.x ?? 0) + (dialogBox?.width ?? 0) - 1,
+      (dialogBox?.y ?? 0) + (dialogBox?.height ?? 0) / 2,
+    );
+    await page.mouse.up();
+    await expect(dialog).toBeVisible();
+
+    await dialog.evaluate((element) => {
+      (window as Window & { __modalClickCount?: number }).__modalClickCount = 0;
+      element.addEventListener("click", () => {
+        const state = window as Window & { __modalClickCount?: number };
+        state.__modalClickCount = (state.__modalClickCount ?? 0) + 1;
+      });
+    });
+
     // The right safe-area field is part of the dialog hit area.
     await page.mouse.click(
       (dialogBox?.x ?? 0) + (dialogBox?.width ?? 0) - 1,
       (dialogBox?.y ?? 0) + (dialogBox?.height ?? 0) / 2,
     );
     await expect(dialog).toBeHidden();
+    expect(await page.evaluate(() => (window as Window & { __modalClickCount?: number }).__modalClickCount)).toBe(1);
 
     await page.getByTestId("help-button").click();
     await expect(dialog).toBeVisible();

@@ -17,6 +17,17 @@ describe("visual matrix SSOT", () => {
     expect(errors.some((error) => error.includes("geometry-cosmos/gwRipples"))).toBe(true);
   });
 
+  it("rejects an empty PR tier", () => {
+    const errors = validateCoverageManifest({ ...VISUAL_MATRIX, pr: [] });
+    expect(errors.some((error) => error.includes("pr tier"))).toBe(true);
+  });
+
+  it("rejects a PR tier with an act removed", () => {
+    const pr = VISUAL_MATRIX.pr.filter((frame) => frame.act !== "pocket-universe");
+    const errors = validateCoverageManifest({ ...VISUAL_MATRIX, pr });
+    expect(errors.some((error) => error.includes("pr tier missing act pocket-universe"))).toBe(true);
+  });
+
   it("requires every Act 09 readiness and asset invariant", () => {
     const valid = {
       act: "pocket-universe",
