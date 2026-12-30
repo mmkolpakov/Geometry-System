@@ -205,7 +205,11 @@ export class CosmicAudioEngine {
     if (enabled) this.initialize();
     this.setVolume(volume);
     if (enabled) void this.selectTrack();
-    else this.request++;
+    else {
+      this.request++;
+      this.stopPlaybacks();
+      this.stopEffects();
+    }
   }
 
   setVolume(volume: number): void {
@@ -401,6 +405,17 @@ export class CosmicAudioEngine {
     this.effects.clear();
   }
 
+  private stopPlaybacks(): void {
+    for (const playback of this.playbacks) {
+      for (const source of playback.sources) {
+        source.onended = null;
+        source.stop();
+      }
+      this.release(playback);
+    }
+    this.active = null;
+  }
+
   dispose(): void {
     this.enabled = false;
     this.request++;
@@ -414,13 +429,7 @@ export class CosmicAudioEngine {
     window.removeEventListener("keydown", this.recover);
     ctx.removeEventListener("statechange", this.onStateChange);
     this.stopEffects();
-    for (const playback of this.playbacks) {
-      for (const source of playback.sources) {
-        source.onended = null;
-        source.stop();
-      }
-      this.release(playback);
-    }
+    this.stopPlaybacks();
     this.cache.clear();
     this.loading.clear();
     this.lastHz = -1;
