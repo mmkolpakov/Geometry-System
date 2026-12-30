@@ -20,8 +20,6 @@ export function HudCanvasDock() {
   const {
     locale,
     act,
-    hudCollapsed,
-    tomokoOpen,
     solarPlaying,
     triplePlaying,
     dimMode,
@@ -37,8 +35,6 @@ export function HudCanvasDock() {
     useShallow((s) => ({
       locale: s.locale,
       act: s.act,
-      hudCollapsed: s.hudCollapsed,
-      tomokoOpen: s.tomokoOpen,
       solarPlaying: s.solarPlaying,
       triplePlaying: s.triplePlaying,
       dimMode: s.dimMode,
@@ -85,9 +81,7 @@ export function HudCanvasDock() {
     <div
       data-testid="global-transport-dock"
       data-hud-role="transport-dock"
-      className={`obs-bar pointer-events-auto max-w-full flex-wrap justify-end items-center gap-1 self-end rounded-xl px-1.5 py-1 text-xs shadow-lg ${
-        !hudCollapsed || tomokoOpen ? "hidden md:flex" : "flex"
-      }`}
+      className="obs-bar pointer-events-auto flex max-w-full flex-wrap justify-end items-center gap-1 self-end rounded-xl px-1.5 py-1 text-xs shadow-lg max-md:order-first"
     >
       {hasPlayToggle && (
         <button
