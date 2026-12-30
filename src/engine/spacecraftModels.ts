@@ -74,6 +74,10 @@ function buildStellarDreadnought(
   pushPart(darkParts, whippleCone, 0.94, 0, 0, 0, 0, -Math.PI / 2, 1, 0.56, 1.28);
   whippleCone.dispose();
 
+  const prowStem = new THREE.CylinderGeometry(0.024, 0.034, 0.36, 8);
+  pushPart(darkParts, prowStem, 0.78, 0, 0, 0, 0, Math.PI / 2);
+  prowStem.dispose();
+
   const shieldBaffle = new THREE.CylinderGeometry(0.18, 0.18, 0.024, 8);
   for (const bx of [0.80, 0.72]) {
     pushPart(darkParts, shieldBaffle, bx, 0, 0, 0, 0, Math.PI / 2, 1, 0.58, 1.34);
@@ -131,15 +135,21 @@ function buildStellarDreadnought(
   ringStrutGeo.dispose();
   tankGeo.dispose();
 
-  // Twin broad centrifugal habitation rings + lit deck window bands
+  // Twin broad centrifugal habitation rings + radial spokes + lit deck window bands
   const centrifugeRing = new THREE.TorusGeometry(0.225, 0.028, 10, 28);
   const habLightBand = new THREE.TorusGeometry(0.244, 0.007, 6, 28);
+  const spokeGeo = new THREE.CylinderGeometry(0.006, 0.006, 0.165, 6);
   for (const [hx, sc] of [[0.06, 1.0], [-0.14, 0.88]] as const) {
     pushPart(hullParts, centrifugeRing, hx, 0, 0, 0, Math.PI / 2, 0, sc, sc, sc);
     pushPart(bridgeGlowParts, habLightBand, hx, 0, 0, 0, Math.PI / 2, 0, sc, sc, sc);
+    for (let k = 0; k < 4; k++) {
+      const a = (k / 4) * Math.PI * 2;
+      pushPart(darkParts, spokeGeo, hx, Math.cos(a) * 0.14 * sc, Math.sin(a) * 0.14 * sc, a, 0, 0, 1, sc, 1);
+    }
   }
   centrifugeRing.dispose();
   habLightBand.dispose();
+  spokeGeo.dispose();
 
   // 3. Dorsal & Ventral electromagnetic railgun turrets (dedicated gunmetal alloyParts)
   const tBaseGeo = new THREE.CylinderGeometry(0.032, 0.042, 0.034, 10);
@@ -713,10 +723,28 @@ export function buildCurvatureStarship(
   for (const dz of [-0.022, 0.022]) {
     pushPart(spineParts, trussBar, -0.02, 0.098, dz, 0, 0, Math.PI / 2);
   }
-  const ablativeNose = new THREE.ConeGeometry(0.048, 0.14, 12);
+  const ablativeNose = new THREE.ConeGeometry(0.056, 0.14, 12);
   pushPart(spineParts, ablativeNose, 0.54, 0, 0, 0, 0, -Math.PI / 2);
+  const primaryWhipple = new THREE.CylinderGeometry(0.062, 0.088, 0.032, 12);
+  pushPart(spineParts, primaryWhipple, 0.41, 0, 0, 0, 0, -Math.PI / 2);
+  const bowBrace = new THREE.CylinderGeometry(0.005, 0.006, 0.15, 6);
+  for (let k = 0; k < 4; k++) {
+    const a = (k / 4) * Math.PI * 2 + Math.PI / 4;
+    pushPart(
+      spineParts,
+      bowBrace,
+      0.34,
+      Math.cos(a) * 0.068,
+      Math.sin(a) * 0.068,
+      a,
+      0,
+      Math.PI / 2 - 0.18,
+    );
+  }
   trussBar.dispose();
   ablativeNose.dispose();
+  primaryWhipple.dispose();
+  bowBrace.dispose();
 
   const radParts: THREE.BufferGeometry[] = [];
   const hWing = new THREE.BoxGeometry(0.24, 0.008, 0.48);
