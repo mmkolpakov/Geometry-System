@@ -296,16 +296,24 @@ export const CURVATURE_SURFACE_VERTEX = /* glsl */ `
       float az = atan(pos.z, pos.x);
       // 2-arm inspiral gravitational quadrupole wave co-rotating & trailing behind orbiting binary (+Y rotation -> az decreases)
       float phase = -2.0 * az + r * 4.0 - uTime * 4.8;
-      float ramp = smoothstep(0.42, 0.84, r);
-      float outerTaper = 1.0 - smoothstep(0.74, 1.0, uv.y);
+      float tRamp = clamp((r - 0.42) / 0.42, 0.0, 1.0);
+      float ramp = tRamp * tRamp * (3.0 - 2.0 * tRamp);
+      float dRamp = (6.0 * tRamp * (1.0 - tRamp)) / 0.42;
+
+      float tOuter = clamp((r - 1.517) / 0.533, 0.0, 1.0);
+      float outerTaper = 1.0 - tOuter * tOuter * (3.0 - 2.0 * tOuter);
+      float dOuterTaper = -(6.0 * tOuter * (1.0 - tOuter)) / 0.533;
+
       float denom = 1.0 + r * 0.32;
       float env = (0.21 * ramp * outerTaper) / denom;
+      float dEnv = (0.21 * (dRamp * outerTaper + ramp * dOuterTaper) - env * 0.32) / denom;
       float ripple = sin(phase) * env;
-      float well = -0.14 * exp(-(r * r) / 0.32);
+      float wellExp = exp(-(r * r) / 0.32);
+      float well = -0.14 * wellExp;
       pos.y = ripple + well;
       if (r > 0.04) {
-        float dR = (4.0 * cos(phase) * env) - sin(phase) * (0.21 * 0.32 * ramp * outerTaper) / (denom * denom)
-          + (0.28 * r / 0.32) * exp(-(r * r) / 0.32);
+        float dWell = (0.28 * r / 0.32) * wellExp;
+        float dR = 4.0 * cos(phase) * env + sin(phase) * dEnv + dWell;
         float dAz = (-2.0 * cos(phase) * env) / r;
         float ca = pos.x / r;
         float sa = pos.z / r;

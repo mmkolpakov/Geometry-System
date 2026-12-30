@@ -107,18 +107,32 @@ export function orientArrowInTangentFrame(
 /**
  * Shared X-tilt for curvature surface and all probes so geometry never detaches or clips.
  * Strictly horizontal (0 rad) in gravitational-wave mode; blends smoothly from 12° (saddle)
- * to 37° (sphere) so both saddle relief and upper spherical geodesic arcs + arrows stay cleanly inside frame.
+ * to 39° (sphere) so both saddle relief and upper spherical geodesic arcs + arrows stay cleanly inside frame.
  */
 export function computeManifoldTiltRad(K: number, gwActive: boolean): number {
   if (gwActive) return 0;
   const t = THREE.MathUtils.clamp((K + 1) * 0.5, 0, 1);
-  return THREE.MathUtils.degToRad(THREE.MathUtils.lerp(12, 37, t));
+  return THREE.MathUtils.degToRad(THREE.MathUtils.lerp(12, 39, t));
 }
 
-/** Shared Y-lift so the downward front lobe of the hyperbolic saddle clears the bottom HUD bar. */
+/** Shared Y-lift so the downward front lobe of the hyperbolic saddle floats cleanly above the bottom HUD bar. */
 export function computeManifoldYOffset(K: number, gwActive: boolean): number {
   if (gwActive || K >= 0) return 0;
-  return 0.24 * THREE.MathUtils.clamp(-K, 0, 1);
+  return 0.68 * THREE.MathUtils.clamp(-K, 0, 1);
+}
+
+/** Uniform similarity scale shared by manifold & all probes so the saddle rim clears bottom HUD with margin. */
+export function computeManifoldScale(K: number, gwActive: boolean): number {
+  if (gwActive || K >= 0) return 1;
+  return THREE.MathUtils.lerp(1.0, 0.83, THREE.MathUtils.clamp(-K, 0, 1));
+}
+
+/**
+ * Exact azimuth θ = atan2(z, x) of the maximum gravitational-wave crest (sin(-2θ + 4r - 4.8t) = +1)
+ * at radius `r` and time `elapsed`, so the LIGO tidal ring stretches strictly in phase with the spiral crest.
+ */
+export function computeGwWaveCrestAngleRad(radius: number, elapsed: number): number {
+  return (4.0 * radius - 4.8 * elapsed - Math.PI * 0.5) * 0.5;
 }
 
 export class GeometryManifoldBuilder {
@@ -859,9 +873,9 @@ export class GeometryManifoldBuilder {
 
           if (Math.abs(this.host.measuredHolonomyDeg) >= 0.8) {
             const segs = 28;
-            const arcR = 0.34;
-            const rimRIn = 0.326;
-            const rimROut = 0.348;
+            const arcR = 0.275;
+            const rimRIn = 0.263;
+            const rimROut = 0.283;
             const arcPos: number[] = [];
             const rimPos: number[] = [];
             const p0 = new THREE.Vector3();

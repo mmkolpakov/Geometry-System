@@ -5,7 +5,10 @@ import { useObservatoryStore, type ObservatoryState } from "../state/observatory
 import { makeTestContext } from "./sceneTestContext";
 import { GeometryCosmosScene } from "./scenes/GeometryCosmosScene";
 import {
+  computeGwWaveCrestAngleRad,
+  computeManifoldScale,
   computeManifoldTiltRad,
+  computeManifoldYOffset,
   computeTangentFrameMatrix,
   orientArrowInTangentFrame,
 } from "./scenes/geometry/GeometryManifoldBuilder";
@@ -72,12 +75,20 @@ describe("Act 07 parallel-transport holonomy & GW geometry invariants", () => {
       scene.onEnter(ctx, state);
       scene.update(0.016, 2.5, state, ctx, []);
 
-      // Surface mesh and all curvature probes share the exact same tilt (zero detachment/clipping)
+      // Surface mesh and all curvature probes share the exact same tilt, vertical lift, and scale
       const expectedTilt = computeManifoldTiltRad(K, false);
-      expect(scene.curvatureMesh.rotation.x).toBeCloseTo(expectedTilt, 8);
-      expect(scene.geodesicGroup.rotation.x).toBeCloseTo(expectedTilt, 8);
-      expect(scene.circleProbeGroup.rotation.x).toBeCloseTo(expectedTilt, 8);
-      expect(scene.parallelsProbeGroup.rotation.x).toBeCloseTo(expectedTilt, 8);
+      const expectedY = computeManifoldYOffset(K, false);
+      const expectedScale = computeManifoldScale(K, false);
+      for (const obj of [
+        scene.curvatureMesh,
+        scene.geodesicGroup,
+        scene.circleProbeGroup,
+        scene.parallelsProbeGroup,
+      ]) {
+        expect(obj.rotation.x).toBeCloseTo(expectedTilt, 8);
+        expect(obj.position.y).toBeCloseTo(expectedY, 8);
+        expect(obj.scale.x).toBeCloseTo(expectedScale, 8);
+      }
 
       // Every parallel-transport sample along the closed loop is unit-length and strictly tangent
       expect(scene.holonomySamples.length).toBeGreaterThanOrEqual(120);
@@ -160,37 +171,59 @@ describe("Act 07 parallel-transport holonomy & GW geometry invariants", () => {
     }
   });
 
-  it("keeps the GW ripples spacetime plane strictly horizontal with in-phase binary and quadrupole tidal ring", () => {
+  it("keeps the GW ripples spacetime plane strictly horizontal with in-phase binary and crest-locked ±22% tidal ring", () => {
     const ctx = makeTestContext();
     const scene = new GeometryCosmosScene(ctx);
     try {
       const state = baseGeometryState({ gwRipples: true, warpMode: false });
       scene.onEnter(ctx, state);
-      const elapsed = 2.5;
-      scene.update(0.016, elapsed, state, ctx, []);
+      const r0 = 1.50;
+      const amp = 0.22;
+      const m = new THREE.Matrix4();
+      const pos = new THREE.Vector3();
 
-      expect(scene.curvatureMesh.rotation.x).toBe(0);
-      expect(scene.curvatureMesh.rotation.y).toBe(0);
-      expect(scene.gwBinaryGroup.visible).toBe(true);
-      expect(scene.gwTidalGroup.visible).toBe(true);
-      expect(Math.abs(scene.gwBinaryGroup.position.y)).toBeLessThan(0.15);
-      expect(scene.gwBinaryGroup.rotation.y).toBeCloseTo(elapsed * 2.4, 6);
+      for (const elapsed of [0, 1.0, 2.5, 4.2]) {
+        scene.update(0.016, elapsed, state, ctx, []);
 
-      // Verify exact anti-correlated h_+ quadrupole tidal deformation on the test-mass ring
-      const m0 = new THREE.Matrix4();
-      const mQuarter = new THREE.Matrix4();
-      const p0 = new THREE.Vector3();
-      const pQuarter = new THREE.Vector3();
-      scene.gwTidalMasses.getMatrixAt(0, m0); // angle 0 (+X)
-      scene.gwTidalMasses.getMatrixAt(8, mQuarter); // angle pi/2 (+Z)
-      p0.setFromMatrixPosition(m0);
-      pQuarter.setFromMatrixPosition(mQuarter);
+        expect(scene.curvatureMesh.rotation.x).toBe(0);
+        expect(scene.curvatureMesh.rotation.y).toBe(0);
+        expect(scene.gwBinaryGroup.visible).toBe(true);
+        expect(scene.gwTidalGroup.visible).toBe(true);
+        expect(Math.abs(scene.gwBinaryGroup.position.y)).toBeLessThan(0.15);
+        expect(scene.gwBinaryGroup.rotation.y).toBeCloseTo(elapsed * 2.4, 6);
 
-      const expectedStrain = 0.19 * Math.sin(elapsed * 4.8);
-      expect(p0.x).toBeCloseTo(1.50 * (1 + expectedStrain), 5);
-      expect(pQuarter.z).toBeCloseTo(1.50 * (1 - expectedStrain), 5);
-      expect(p0.y).toBeGreaterThanOrEqual(0.2);
-      expect(Math.abs(p0.x - pQuarter.z)).toBeGreaterThan(0.25);
+        // Verify the maximum-radius axis of the tidal ring coincides strictly with the spiral wave crest at r0
+        const thetaCrest = computeGwWaveCrestAngleRad(r0, elapsed);
+        expect(Math.sin(-2 * thetaCrest + 4.0 * r0 - 4.8 * elapsed)).toBeCloseTo(1, 10);
+
+        let maxR = -Infinity;
+        let minR = Infinity;
+        let maxTheta = 0;
+        let minTheta = 0;
+        for (let i = 0; i < scene.gwTidalMasses.count; i++) {
+          scene.gwTidalMasses.getMatrixAt(i, m);
+          pos.setFromMatrixPosition(m);
+          expect(pos.y).toBeGreaterThanOrEqual(0.2);
+          const r = Math.hypot(pos.x, pos.z);
+          const th = Math.atan2(pos.z, pos.x);
+          const expectedR = r0 * (1 + amp * Math.cos(2 * (th - thetaCrest)));
+          expect(r).toBeCloseTo(expectedR, 5);
+          if (r > maxR) {
+            maxR = r;
+            maxTheta = th;
+          }
+          if (r < minR) {
+            minR = r;
+            minTheta = th;
+          }
+        }
+
+        // Exact ±22% tidal stretch/squeeze and exact phase lock (within half-sample step π/32)
+        expect(maxR / r0).toBeGreaterThan(1 + amp - 0.01);
+        expect(minR / r0).toBeLessThan(1 - amp + 0.01);
+        expect(Math.sin(-2 * maxTheta + 4.0 * r0 - 4.8 * elapsed)).toBeGreaterThan(0.96);
+        expect(Math.sin(-2 * minTheta + 4.0 * r0 - 4.8 * elapsed)).toBeLessThan(-0.96);
+      }
     } finally {
       scene.dispose(ctx);
     }

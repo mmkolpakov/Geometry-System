@@ -7,6 +7,8 @@
 import * as THREE from "three";
 import {
   GeometryManifoldBuilder,
+  computeGwWaveCrestAngleRad,
+  computeManifoldScale,
   computeManifoldTiltRad,
   computeManifoldYOffset,
   createTangentArrow,
@@ -50,7 +52,7 @@ const GW_TIDAL_MASS_COUNT = 32;
 const GW_TIDAL_LINE_SEGS = 64;
 const GW_TIDAL_RADIUS = 1.50;
 const GW_TIDAL_HEIGHT = 0.22;
-const GW_TIDAL_STRAIN_AMP = 0.19;
+const GW_TIDAL_STRAIN_AMP = 0.22;
 const BREADCRUMB_PALETTE = [
   0x2ee4ff,
   0x54dcff,
@@ -253,13 +255,13 @@ export class GeometryCosmosScene implements ISceneController {
 
     // Solid 3D tangent arrows raised cleanly above tubes & pins (zero burial, zero lateral detachment):
     // cyan reference V_0, coral-rose returned V_end, luminous pearl-white sweep + brass compass ring
-    this.holonomyRefArrow = createTangentArrow(0x22e2ff, 0.36, 0.16, 0.015, 0.042, false);
-    this.holonomyRotArrow = createTangentArrow(0xff5777, 0.36, 0.16, 0.015, 0.042, false);
-    this.holonomySweepArrow = createTangentArrow(0xf5fdff, 0.38, 0.175, 0.016, 0.046, true);
+    this.holonomyRefArrow = createTangentArrow(0x22e2ff, 0.29, 0.13, 0.014, 0.038, false);
+    this.holonomyRotArrow = createTangentArrow(0xff5777, 0.29, 0.13, 0.014, 0.038, false);
+    this.holonomySweepArrow = createTangentArrow(0xf5fdff, 0.31, 0.14, 0.015, 0.042, true);
     this.holonomySweepArrow.material.transparent = false;
     this.holonomySweepArrow.material.depthWrite = true;
     this.holonomyPivotPin = new THREE.Mesh(
-      new THREE.SphereGeometry(0.028, 14, 10),
+      new THREE.SphereGeometry(0.025, 14, 10),
       new THREE.MeshBasicMaterial({ color: 0xfff7d6 }),
     );
     this.holonomyPivotPin.renderOrder = 5;
@@ -289,7 +291,7 @@ export class GeometryCosmosScene implements ISceneController {
     // 6 stepped parallel-transport tangent arrows (2 per geodesic edge at 1/3 & 2/3),
     // color-graded from cyan V_0 to rose V_end so transport direction reads instantly on still frames.
     for (let b = 0; b < 6; b++) {
-      const handle = createTangentArrow(BREADCRUMB_PALETTE[b], 0.30, 0.135, 0.012, 0.034, false);
+      const handle = createTangentArrow(BREADCRUMB_PALETTE[b], 0.24, 0.11, 0.011, 0.030, false);
       handle.material.transparent = true;
       handle.material.opacity = 0.86;
       handle.material.emissiveIntensity = 0.72;
@@ -645,17 +647,20 @@ export class GeometryCosmosScene implements ISceneController {
         state.gwRipples,
         probe,
       );
-      // Shared tilt & vertical offset across manifold surface & all probes (strictly horizontal 0 rad in GW mode)
+      // Shared tilt, vertical offset & similarity scale across manifold surface & all probes (strictly horizontal 0 rad in GW mode)
       const manifoldTilt = computeManifoldTiltRad(this.displayK, state.gwRipples);
       const manifoldY = computeManifoldYOffset(this.displayK, state.gwRipples);
-      this.curvatureMesh.rotation.set(manifoldTilt, 0, 0);
-      this.geodesicGroup.rotation.set(manifoldTilt, 0, 0);
-      this.circleProbeGroup.rotation.set(manifoldTilt, 0, 0);
-      this.parallelsProbeGroup.rotation.set(manifoldTilt, 0, 0);
-      this.curvatureMesh.position.y = manifoldY;
-      this.geodesicGroup.position.y = manifoldY;
-      this.circleProbeGroup.position.y = manifoldY;
-      this.parallelsProbeGroup.position.y = manifoldY;
+      const manifoldScale = computeManifoldScale(this.displayK, state.gwRipples);
+      for (const obj of [
+        this.curvatureMesh,
+        this.geodesicGroup,
+        this.circleProbeGroup,
+        this.parallelsProbeGroup,
+      ]) {
+        obj.rotation.set(manifoldTilt, 0, 0);
+        obj.position.y = manifoldY;
+        obj.scale.setScalar(manifoldScale);
+      }
       if (!state.gwRipples && probe === "triangle") {
         const samples = this.holonomySamples;
         if (samples.length >= 2) {
@@ -665,10 +670,9 @@ export class GeometryCosmosScene implements ISceneController {
           if (!state.testMode) {
             this.holonomyCycleTime = (this.holonomyCycleTime + dt) % CYCLE_LEN;
           }
-          // In deterministic testMode, anchor phase directly to elapsed so t=2.5 pauses cleanly at V1 (u=1/3)
-          const tC = state.testMode
-            ? ((elapsed + 0.57) % CYCLE_LEN + CYCLE_LEN) % CYCLE_LEN
-            : this.holonomyCycleTime;
+          // In deterministic testMode, park cleanly at tC = 4.55 (u = 0.50, exact midpoint of Edge 1
+          // centered between breadcrumbs 4/9 & 5/9, strictly inside both sphere & saddle silhouettes).
+          const tC = state.testMode ? 4.55 : this.holonomyCycleTime;
           const easeIO = (x: number) => x * x * (3 - 2 * x);
           let u = 0;
           let opacity = 1.0;
@@ -778,15 +782,17 @@ export class GeometryCosmosScene implements ISceneController {
     if (gwVisible) {
       // Binary orbit frequency = omega_gw / 2 = 2.4 rad/s (strictly in phase with 4.8 rad/s quadrupole wave)
       this.gwBinaryGroup.rotation.y = elapsed * 2.4;
-      const strain = GW_TIDAL_STRAIN_AMP * Math.sin(elapsed * 4.8);
-      const rx = GW_TIDAL_RADIUS * (1 + strain);
-      const rz = GW_TIDAL_RADIUS * (1 - strain);
+      // Circularly polarized face-on quadrupole tidal deformation locked to passing spiral wave crest at r_ring:
+      // r(θ) = r0 * (1 + amp * cos(2 * (θ - θ_crest))), where sin(-2θ_crest + 4*r0 - 4.8*t) = +1.
+      const thetaCrest = computeGwWaveCrestAngleRad(GW_TIDAL_RADIUS, elapsed);
+      const wavePhaseAtRing = 2 * thetaCrest;
 
       const pts = this.gwRingPoints.geometry.attributes.position as THREE.BufferAttribute;
       for (let i = 0; i < GW_TIDAL_MASS_COUNT; i++) {
-        const a = (i / GW_TIDAL_MASS_COUNT) * Math.PI * 2;
-        const px = Math.cos(a) * rx;
-        const pz = Math.sin(a) * rz;
+        const theta = (i / GW_TIDAL_MASS_COUNT) * Math.PI * 2;
+        const rMod = GW_TIDAL_RADIUS * (1 + GW_TIDAL_STRAIN_AMP * Math.cos(2 * theta - wavePhaseAtRing));
+        const px = Math.cos(theta) * rMod;
+        const pz = Math.sin(theta) * rMod;
         pts.setXYZ(i, px, GW_TIDAL_HEIGHT, pz);
         this.tmpMatrix.makeTranslation(px, GW_TIDAL_HEIGHT, pz);
         this.gwTidalMasses.setMatrixAt(i, this.tmpMatrix);
@@ -796,21 +802,24 @@ export class GeometryCosmosScene implements ISceneController {
 
       const linePos = this.gwTidalRingLine.geometry.attributes.position as THREE.BufferAttribute;
       for (let i = 0; i < GW_TIDAL_LINE_SEGS; i++) {
-        const a = (i / GW_TIDAL_LINE_SEGS) * Math.PI * 2;
-        linePos.setXYZ(i, Math.cos(a) * rx, GW_TIDAL_HEIGHT, Math.sin(a) * rz);
+        const theta = (i / GW_TIDAL_LINE_SEGS) * Math.PI * 2;
+        const rMod = GW_TIDAL_RADIUS * (1 + GW_TIDAL_STRAIN_AMP * Math.cos(2 * theta - wavePhaseAtRing));
+        linePos.setXYZ(i, Math.cos(theta) * rMod, GW_TIDAL_HEIGHT, Math.sin(theta) * rMod);
       }
       linePos.needsUpdate = true;
 
-      // 4 cardinal h_+ strain ticks connecting unperturbed reference circle r0 to deformed tidal ring
+      // 4 rotating quadrupole principal-axis strain ticks: outward on wave crests, inward on troughs
       const axisPos = this.gwTidalAxisLines.geometry.attributes.position as THREE.BufferAttribute;
-      axisPos.setXYZ(0, GW_TIDAL_RADIUS, GW_TIDAL_HEIGHT, 0);
-      axisPos.setXYZ(1, rx, GW_TIDAL_HEIGHT, 0);
-      axisPos.setXYZ(2, -GW_TIDAL_RADIUS, GW_TIDAL_HEIGHT, 0);
-      axisPos.setXYZ(3, -rx, GW_TIDAL_HEIGHT, 0);
-      axisPos.setXYZ(4, 0, GW_TIDAL_HEIGHT, GW_TIDAL_RADIUS);
-      axisPos.setXYZ(5, 0, GW_TIDAL_HEIGHT, rz);
-      axisPos.setXYZ(6, 0, GW_TIDAL_HEIGHT, -GW_TIDAL_RADIUS);
-      axisPos.setXYZ(7, 0, GW_TIDAL_HEIGHT, -rz);
+      const rStretch = GW_TIDAL_RADIUS * (1 + GW_TIDAL_STRAIN_AMP);
+      const rSqueeze = GW_TIDAL_RADIUS * (1 - GW_TIDAL_STRAIN_AMP);
+      for (let k = 0; k < 4; k++) {
+        const a = thetaCrest + k * (Math.PI * 0.5);
+        const ca = Math.cos(a);
+        const sa = Math.sin(a);
+        const rEnd = k % 2 === 0 ? rStretch : rSqueeze;
+        axisPos.setXYZ(k * 2, ca * GW_TIDAL_RADIUS, GW_TIDAL_HEIGHT, sa * GW_TIDAL_RADIUS);
+        axisPos.setXYZ(k * 2 + 1, ca * rEnd, GW_TIDAL_HEIGHT, sa * rEnd);
+      }
       axisPos.needsUpdate = true;
     }
 
