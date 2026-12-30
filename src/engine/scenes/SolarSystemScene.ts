@@ -115,7 +115,6 @@ export class SolarSystemScene implements ISceneController {
   private lastShowCometOrbits = true;
   private lastShowConstellations = false;
   private lastShowDeepSpace = false;
-  private zoomedOutFromHero = false;
 
   private readonly tmpPos = new THREE.Vector3();
   private readonly tmpCam = new THREE.Vector3();
@@ -238,16 +237,14 @@ export class SolarSystemScene implements ISceneController {
   }
 
   private syncLayerVisibility(state: ObservatoryState, force = false): void {
-    const effectiveOrbits =
-      state.showSolarOrbits && !state.presentationMode &&
-      (!this.isPureCinemaEntry(state) || this.zoomedOutFromHero || !this.isCanonicalSolar);
+    const effectiveOrbits = state.showSolarOrbits && !state.presentationMode;
     const showSecondary =
       effectiveOrbits &&
       !state.hudCollapsed &&
       this.shouldShowSecondaryOrbits(state);
     const showComets = effectiveOrbits && state.selectedSolarBody.startsWith("comet-");
     const showConstellations = !state.hudCollapsed && !state.presentationMode;
-    const showDeepSpace = !this.isPureCinemaEntry(state) || this.zoomedOutFromHero;
+    const showDeepSpace = !this.isPureCinemaEntry(state);
     if (
       !force &&
       effectiveOrbits === this.lastShowOrbits &&
@@ -493,7 +490,6 @@ export class SolarSystemScene implements ISceneController {
   }
 
   onEnter(ctx: EngineContext, state: ObservatoryState): void {
-    this.zoomedOutFromHero = false;
     this.syncActiveStarSystem(state);
     this.applyCameraScaleLimits(ctx, state.solarPhysicalScale, state.selectedSolarBody);
     if (!this.isCanonicalSolar) {
@@ -557,7 +553,7 @@ export class SolarSystemScene implements ISceneController {
     // Keep overview minDistance=0.035 for LEO craft (flyDist 0.058–0.062), while raising it above the selected planet's crust.
     const planetRadius = this.isCanonicalSolar ? PLANET_VISUALS[selectedSolarBody]?.radius : undefined;
     const overviewMinDist = planetRadius ? Math.max(0.035, planetRadius * 1.25) : 0.035;
-    ctx.setCameraLimits(physical ? 0.004 : overviewMinDist, physical ? 750 : 95, physical ? 0.0025 : 0.015);
+    ctx.setCameraLimits(physical ? 0.004 : overviewMinDist, physical ? 750 : 95, physical ? 0.002 : 0.003);
   }
 
   /** Universal multi-body collision floor + smooth zoom-out barycenter handoff (zero empty void). */
@@ -574,10 +570,6 @@ export class SolarSystemScene implements ISceneController {
       }
     }
     if (!state.solarPhysicalScale) {
-      const earthRoot = this.planets.planetRoots.get("earth");
-      if (!earthRoot) return;
-      earthRoot.getWorldPosition(this.tmpCollision);
-      this.zoomedOutFromHero = camera.position.distanceTo(this.tmpCollision) > 1.35;
       const camToTarget = camera.position.distanceTo(target);
       if (camToTarget > 2.8 && target.lengthSq() > 0.04) {
         const pull = THREE.MathUtils.smoothstep(camToTarget, 2.8, 9.5) * 0.14;
@@ -943,6 +935,13 @@ export class SolarSystemScene implements ISceneController {
     if (earthRoot) {
       this.earthInertialGroup.position.copy(earthRoot.position);
       this.earthInertialGroup.scale.setScalar(earthRelScale);
+      const earthDist = ctx.getCameraPosition(this.tmpCam).distanceTo(earthRoot.position);
+      const orbitFade = this.isPureCinemaEntry(state)
+        ? THREE.MathUtils.smoothstep(earthDist, 0.85, 2.5)
+        : 1.0;
+      this.planets.setOrbitOpacityFactor(orbitFade);
+    } else {
+      this.planets.setOrbitOpacityFactor(1.0);
     }
 
     this.satellites.update(

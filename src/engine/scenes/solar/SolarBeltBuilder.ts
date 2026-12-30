@@ -668,6 +668,7 @@ export function rebuildSolarOrbitBatch(builder: SolarBuilderInternals, physical:
         }
       `,
       fragmentShader: /* glsl */ `
+        uniform float uGlobalFade;
         varying vec3 vLocalPos;
         varying vec3 vColor;
         varying float vOpacity;
@@ -687,11 +688,14 @@ export function rebuildSolarOrbitBatch(builder: SolarBuilderInternals, physical:
             phaseGain = 0.28 + 0.72 * smoothstep(-0.92, 0.96, d) + 0.16 * max(0.0, side);
           }
           float depthGain = mix(1.12, 0.56, smoothstep(8.0, 58.0, vViewDist));
-          gl_FragColor = vec4(vColor, clamp(vOpacity * phaseGain * depthGain, 0.04, 0.92));
+          float alpha = clamp(vOpacity * phaseGain * depthGain, 0.04, 0.92) * uGlobalFade;
+          if (alpha < 0.002) discard;
+          gl_FragColor = vec4(vColor, alpha);
         }
       `,
       uniforms: {
         uHeads: { value: builder.solarOrbitHeads },
+        uGlobalFade: { value: builder.orbitOpacityFactor ?? 1.0 },
       },
       transparent: true,
       depthWrite: false,

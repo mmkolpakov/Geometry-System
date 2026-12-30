@@ -9,6 +9,7 @@ import { makeTestContext } from "./sceneTestContext";
 import { PresetStarSystemRenderer } from "./scenes/solar/PresetStarSystemRenderer";
 import { SolarEraStructures } from "./scenes/solar/SolarEraStructures";
 import { SolarPlanetBuilder } from "./scenes/solar/SolarPlanetBuilder";
+import { SolarSystemScene } from "./scenes/SolarSystemScene";
 import { PLANET_VISUALS, type TargetEntry } from "./scenes/solar/solarConfig";
 
 function makeOpticalTestContext() {
@@ -266,6 +267,73 @@ describe("3D optical scaling integration across Solar System, TRAPPIST-1, and Al
         expect(logDelta).toBeLessThan(0.65);
       }
       prevMarsScale = marsRoot.scale.x;
+    }
+  });
+
+  it("keeps Earth satellites and orbit lines flicker-free across continuous zoom sweeps (zero 1.35 pop-in)", () => {
+    const camPos = new THREE.Vector3();
+    let capturedNear = 999;
+    const ctx = makeOpticalTestContext();
+    ctx.getCameraPosition = (out: THREE.Vector3) => out.copy(camPos);
+    ctx.setCameraLimits = (_min: number, _max: number, near?: number) => {
+      if (near !== undefined) capturedNear = near;
+    };
+
+    const scene = new SolarSystemScene(ctx);
+    const baseState = useObservatoryStore.getState();
+    const quietState: ObservatoryState = {
+      ...baseState,
+      act: "red-coast",
+      hudCollapsed: true,
+      tomokoOpen: false,
+      presentationMode: false,
+      showSolarOrbits: true,
+      solarEra: "real-2026",
+      solarPhysicalScale: false,
+      selectedSolarBody: "earth",
+      solarFramePreset: null,
+      actActionDone: { ...baseState.actActionDone, "red-coast": false },
+    };
+    scene.onEnter(ctx, quietState);
+    expect(capturedNear).toBeLessThanOrEqual(0.004);
+
+    const internal = scene as unknown as {
+      planets: { planetRoots: Map<string, THREE.Group>; solarOrbitBatch: THREE.LineSegments | null };
+      satellites: { deepSpaceGroup: THREE.Group; earthTracks: { line: THREE.Line }[] };
+    };
+    const earthPos = internal.planets.planetRoots.get("earth")!.position;
+
+    // Every Earth satellite track must disable frustum culling so close zooms never cull whole orbit rings
+    for (const track of internal.satellites.earthTracks) {
+      expect(track.line.frustumCulled).toBe(false);
+    }
+
+    // 1) Quiet 0s zoom sweep across d = 0.25..4.5: deepSpaceGroup NEVER pops in/out; orbit uGlobalFade is C1-continuous
+    let prevFade: number | null = null;
+    for (let i = 0; i <= 85; i++) {
+      const d = 0.25 + i * 0.05;
+      camPos.copy(earthPos).add(new THREE.Vector3(0, d * 0.2, d));
+      scene.update(0.016, i * 0.016, quietState, ctx, []);
+      expect(internal.satellites.deepSpaceGroup.visible).toBe(false);
+      const mat = internal.planets.solarOrbitBatch!.material as THREE.ShaderMaterial;
+      const fade = mat.uniforms.uGlobalFade.value as number;
+      if (prevFade !== null) {
+        expect(Math.abs(fade - prevFade)).toBeLessThan(0.08);
+      }
+      prevFade = fade;
+    }
+    expect(prevFade).toBe(1);
+
+    // 2) Console-open zoom sweep across d = 0.20..4.5: orbits and deep-space craft stay stably visible with zero pop-out
+    const consoleState: ObservatoryState = { ...quietState, hudCollapsed: false };
+    for (let i = 0; i <= 40; i++) {
+      const d = 0.20 + i * 0.10;
+      camPos.copy(earthPos).add(new THREE.Vector3(0, d * 0.2, d));
+      scene.update(0.016, i * 0.016, consoleState, ctx, []);
+      expect(internal.satellites.deepSpaceGroup.visible).toBe(true);
+      const mat = internal.planets.solarOrbitBatch!.material as THREE.ShaderMaterial;
+      expect(mat.uniforms.uGlobalFade.value).toBe(1);
+      expect(internal.planets.solarOrbitBatch!.visible).toBe(true);
     }
   });
 });

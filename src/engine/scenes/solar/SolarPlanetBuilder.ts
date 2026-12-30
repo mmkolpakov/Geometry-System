@@ -162,6 +162,7 @@ export class SolarPlanetBuilder {
   readonly tmpTailVec = new THREE.Vector3();
   readonly tmpTailOrigin = new THREE.Vector3(0, 0, 0);
   private orbitsVisible = true;
+  private orbitOpacityFactor = 1.0;
   private secondaryOrbitsVisible = true;
   private physicalScale = false;
   private readonly beltUniforms = {
@@ -681,9 +682,18 @@ export class SolarPlanetBuilder {
     this.orbitsVisible = visible;
     this.secondaryOrbitsVisible = visible && showSecondary;
     this.cometOrbitsVisible = visible && showCometOrbits;
-    if (this.solarOrbitBatch) this.solarOrbitBatch.visible = visible;
+    if (this.solarOrbitBatch) this.solarOrbitBatch.visible = visible && this.orbitOpacityFactor > 0.002;
     if (this.moonOrbitBatch) this.moonOrbitBatch.visible = this.secondaryOrbitsVisible;
     if (this.cometOrbitBatch) this.cometOrbitBatch.visible = this.cometOrbitsVisible;
+  }
+
+  setOrbitOpacityFactor(alpha: number): void {
+    const clamped = Math.max(0, Math.min(1, alpha));
+    this.orbitOpacityFactor = clamped;
+    if (!this.solarOrbitBatch) return;
+    const mat = this.solarOrbitBatch.material as THREE.ShaderMaterial;
+    if (mat.uniforms?.uGlobalFade) mat.uniforms.uGlobalFade.value = clamped;
+    this.solarOrbitBatch.visible = this.orbitsVisible && clamped > 0.002;
   }
 
   updatePositions(

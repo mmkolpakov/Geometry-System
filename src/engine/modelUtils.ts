@@ -145,6 +145,9 @@ export function upgradeGroupWithNASA_GLB(
       );
     }
     tagObjectTree(glbGroup, tagId);
+    glbGroup.traverse((obj) => {
+      if ((obj as THREE.Mesh).isMesh) obj.frustumCulled = false;
+    });
     root.add(glbGroup);
   });
 }

@@ -227,6 +227,9 @@ export class SolarSatellitesController {
       const { id } = entry;
       const orbit = entry.historicalOrbital!;
       const mesh = buildHistoricalOrbitalMesh(orbit.modelKind, ctx.assets.metalNormalTex, ctx.assets.envMap, id);
+      mesh.traverse((obj) => {
+        if ((obj as THREE.Mesh).isMesh) obj.frustumCulled = false;
+      });
       mesh.scale.multiplyScalar(HISTORICAL_ORBITAL_SCALE);
       mesh.visible = false;
       this.historicalMeshes.set(id, mesh);
@@ -278,6 +281,7 @@ export class SolarSatellitesController {
       new THREE.BufferGeometry().setFromPoints(pts),
       new THREE.LineBasicMaterial({ color, transparent: true, opacity }),
     );
+    l.frustumCulled = false;
     l.visible = false;
     l.name = id;
     (mesh.parent ?? this.earthRealOrbitGroup).add(l);
@@ -326,6 +330,9 @@ export class SolarSatellitesController {
         const arktikaEl = { ...st, eccentricity: Math.min(0.95, st.eccentricity) };
         this.addTrack(st.id, mesh, arktikaEl, semiMajorKm, st.meanMotion, "#988ef2", 0.45, false, true, 0);
       }
+      mesh.traverse((obj) => {
+        if ((obj as THREE.Mesh).isMesh) obj.frustumCulled = false;
+      });
       this.stationMeshes.set(st.id, mesh);
       this.earthRealOrbitGroup.add(mesh);
       this.targets.set(st.id, {
@@ -415,6 +422,7 @@ export class SolarSatellitesController {
               }
               return mat;
             };
+            mesh.frustumCulled = false;
             mesh.material = Array.isArray(mesh.material)
               ? mesh.material.map(fixMat)
               : fixMat(mesh.material);
@@ -432,6 +440,9 @@ export class SolarSatellitesController {
         }
         upgradeGroupWithNASA_GLB(m, "./models/juno.glb", 0.085, assets, p.id);
       }
+      m.traverse((obj) => {
+        if ((obj as THREE.Mesh).isMesh) obj.frustumCulled = false;
+      });
       this.deepSpaceMarkers.set(p.id, m);
       this.deepSpaceGroup.add(m);
       this.targets.set(p.id, {
@@ -451,6 +462,9 @@ export class SolarSatellitesController {
       "parker",
       [0, Math.PI, 0],
     );
+    this.parkerGroup.traverse((obj) => {
+      if ((obj as THREE.Mesh).isMesh) obj.frustumCulled = false;
+    });
     this.deepSpaceGroup.add(this.parkerGroup);
     this.targets.set("parker", {
       object: this.parkerGroup,
@@ -461,6 +475,7 @@ export class SolarSatellitesController {
       new THREE.BufferGeometry(),
       new THREE.LineBasicMaterial({ color: "#ffb86c", transparent: true, opacity: 0.30 }),
     );
+    this.parkerOrbitLine.frustumCulled = false;
     this.deepSpaceGroup.add(this.parkerOrbitLine);
 
     this.rebuildEuropaTransferArc(physical);
@@ -541,6 +556,7 @@ export class SolarSatellitesController {
         depthWrite: false,
       }),
     );
+    this.europaTransferArc.frustumCulled = false;
     this.europaTransferArc.visible = this.orbitsVisible;
     this.deepSpaceGroup.add(this.europaTransferArc);
   }
@@ -709,7 +725,7 @@ export class SolarSatellitesController {
         marker.visible = isEpochObjectActive(p.id, calYear, era);
         if (!marker.visible || !(needSolarPosUpdate || scaleChanged || deepSpaceScaleChanged)) continue;
         if (p.id === "jwst" && earthRoot) {
-          marker.scale.setScalar(physical ? 0.05 : 0.95);
+          marker.scale.setScalar(physical ? 0.05 : 0.56);
           const earthDir = this.tmpDir.copy(earthRoot.position).normalize();
           // True Sun-Earth L2 lies strictly BEYOND the Moon's orbit (~1.42 x lunar distance in observatory scaling)
           const l2Offset = moonOrbitR * 1.42;
@@ -854,6 +870,9 @@ export class SolarSatellitesController {
       const mesh = buildArktikaSatellite(assets.metalNormalTex, assets.envMap, st.id);
       this.addTrack(st.id, mesh, clampedEl, semiMajorKm, st.meanMotion, "#4de2c5", 0.62, true, true, 0);
       mesh.scale.setScalar(ARKTIKA_SCALE);
+      mesh.traverse((obj) => {
+        if ((obj as THREE.Mesh).isMesh) obj.frustumCulled = false;
+      });
       this.stationMeshes.set(st.id, mesh);
       this.earthRealOrbitGroup.add(mesh);
       this.targets.set(st.id, {
