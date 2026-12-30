@@ -36,6 +36,7 @@ except ModuleNotFoundError:
 
 import argparse
 from concurrent.futures import ProcessPoolExecutor
+import hashlib
 import json
 import math
 import re
@@ -53,7 +54,7 @@ TRACKS_DIR = ROOT / "public/audio/tracks"
 SR = 22050
 SR_GEN = 48000
 CLAP_MODEL_ID = "laion/larger_clap_music_and_speech"
-DECOY_MANIFEST_VERSION = "real_decoys_v4"
+DECOY_MANIFEST_VERSION = "real_decoys_v6"
 
 sys.path.insert(0, str(ROOT / "scripts"))
 import audit_concert_tracks as act  # noqa: E402
@@ -401,8 +402,27 @@ def _pop_stab(midi: int, dur_s: float, bright: float = 1.0) -> np.ndarray:
     return np.stack([w * env, w * env], axis=1).astype(np.float32)
 
 
+def _sha256_file(path: Path) -> str:
+    h = hashlib.sha256()
+    with open(path, "rb") as f:
+        for chunk in iter(lambda: f.read(65536), b""):
+            h.update(chunk)
+    return h.hexdigest()
+
+
+def _probe_ebur128(path: Path) -> tuple[float, float, float]:
+    probe = subprocess.run(
+        [FFMPEG_BIN, "-nostdin", "-hide_banner", "-i", str(path), "-filter_complex", "ebur128=peak=true", "-f", "null", "-"],
+        capture_output=True, text=True, check=True,
+    )
+    lufs = float(re.findall(r"I:\s+(-?\d+\.\d+)\s+LUFS", probe.stderr)[-1])
+    lra = float(re.findall(r"LRA:\s+(\d+\.\d+)\s+LU", probe.stderr)[-1])
+    peak = float(re.findall(r"Peak:\s+(-?\d+\.\d+)\s+dBFS", probe.stderr)[-1])
+    return lufs, lra, peak
+
+
 def _master_decoy(mix: np.ndarray, out_ogg: Path) -> None:
-    """Master to 120.0 s seamless loop @ -14.7 LUFS and <= -2.0 dBFS so decoys PASS P11-P14."""
+    """Master to 120.0 s seamless loop passing strict P11-P14 (LRA>=6.0, dyn>=6.5, LUFS in [-15.5,-13.2], peak<=-1.2dBFS)."""
     n_target = 120 * SR_GEN
     xf = int(1.5 * SR_GEN)
     if len(mix) < n_target + xf:
@@ -412,9 +432,9 @@ def _master_decoy(mix: np.ndarray, out_ogg: Path) -> None:
     w = np.linspace(0.0, 1.0, xf, dtype=np.float32)[:, None]
     body[:xf] = body[:xf] * np.sin(w * np.pi * 0.5) + tail * np.cos(w * np.pi * 0.5)
 
-    # 4-act concert dynamic arc (intro -> build -> climax -> breath)
+    # Pronounced 4-act concert dynamic arc (intro -> build -> climax -> breath)
     t_ax = np.arange(n_target, dtype=np.float32) / SR_GEN
-    arc_db = np.interp(t_ax, [0, 15, 35, 65, 92, 110, 120], [-7.5, -4.0, 0.0, +4.5, +2.5, -4.0, -7.5])
+    arc_db = np.interp(t_ax, [0, 15, 35, 65, 92, 110, 120], [-12.5, -7.5, -1.5, +4.5, +2.0, -6.5, -11.5])
     body *= (10.0 ** (arc_db / 20.0))[:, None]
 
     pk = float(np.max(np.abs(body)) + 1e-9)
@@ -423,24 +443,35 @@ def _master_decoy(mix: np.ndarray, out_ogg: Path) -> None:
     lim_wav = out_ogg.with_suffix(".lim.wav")
     sf.write(tmp_wav, body, SR_GEN, subtype="FLOAT")
 
-    probe = subprocess.run(
-        [FFMPEG_BIN, "-nostdin", "-hide_banner", "-i", str(tmp_wav), "-filter_complex", "ebur128=peak=true", "-f", "null", "-"],
-        capture_output=True, text=True, check=True,
-    )
-    lufs = float(re.findall(r"I:\s+(-?\d+\.\d+)\s+LUFS", probe.stderr)[-1])
-    gain_db = -13.0 - lufs
-    subprocess.run(
-        [
-            FFMPEG_BIN, "-nostdin", "-v", "error", "-y", "-i", str(tmp_wav),
-            "-af", f"volume={gain_db:.2f}dB,alimiter=limit=0.65:attack=3:release=50:level=disabled,afade=t=in:ss=0:d=0.08,afade=t=out:st=119.92:d=0.08",
-            "-c:a", "pcm_f32le", str(lim_wav),
-        ],
-        check=True,
-    )
-    subprocess.run(
-        [FFMPEG_BIN, "-nostdin", "-v", "error", "-y", "-i", str(lim_wav), "-c:a", "libopus", "-b:a", "56k", str(out_ogg)],
-        check=True,
-    )
+    lufs_in, _, _ = _probe_ebur128(tmp_wav)
+    target_lufs = -14.1
+    lim_amp = 0.56  # -5.0 dBFS ceiling prior to libopus MDCT overshoot
+    for _ in range(3):
+        gain_db = target_lufs - lufs_in
+        subprocess.run(
+            [
+                FFMPEG_BIN, "-nostdin", "-v", "error", "-y", "-i", str(tmp_wav),
+                "-af", f"volume={gain_db:.2f}dB,alimiter=limit={lim_amp:.3f}:attack=3:release=50:level=disabled,afade=t=in:ss=0:d=0.08,afade=t=out:st=119.92:d=0.08",
+                "-c:a", "pcm_f32le", str(lim_wav),
+            ],
+            check=True,
+        )
+        subprocess.run(
+            [FFMPEG_BIN, "-nostdin", "-v", "error", "-y", "-i", str(lim_wav), "-c:a", "libopus", "-b:a", "56k", str(out_ogg)],
+            check=True,
+        )
+        ogg_lufs, _, ogg_peak = _probe_ebur128(out_ogg)
+        if (-15.3 <= ogg_lufs <= -13.4) and (ogg_peak <= -1.4):
+            break
+        if ogg_peak > -1.4:
+            # Pull limiter ceiling down proportionally for libopus transient overshoot
+            excess_db = ogg_peak - (-1.7)
+            lim_amp = max(0.32, lim_amp * (10.0 ** (-excess_db / 20.0)))
+        if ogg_lufs < -15.3:
+            target_lufs += (-14.3 - ogg_lufs)
+        elif ogg_lufs > -13.4:
+            target_lufs -= (ogg_lufs - (-14.3))
+
     tmp_wav.unlink(missing_ok=True)
     lim_wav.unlink(missing_ok=True)
 
@@ -452,7 +483,15 @@ def build_or_load_decoys(cache_dir: Path, rebuild: bool = False) -> tuple[dict[s
     if not rebuild and manifest_path.is_file():
         try:
             meta = json.loads(manifest_path.read_text())
-            if meta.get("version") == DECOY_MANIFEST_VERSION and all(p.is_file() for p in expected_paths.values()):
+            hashes = meta.get("sha256") or {}
+            sources = meta.get("sources") or {}
+            if (
+                meta.get("version") == DECOY_MANIFEST_VERSION
+                and isinstance(sources, dict)
+                and len(sources) >= 5
+                and set(hashes.keys()) == set(expected_paths.keys())
+                and all(p.is_file() and _sha256_file(p) == hashes[did] for did, p in expected_paths.items())
+            ):
                 return expected_paths, meta
         except Exception:
             pass
@@ -495,7 +534,7 @@ def build_or_load_decoys(cache_dir: Path, rebuild: bool = False) -> tuple[dict[s
                 _place(buf, _get_pitched(piano, _note_to_midi(nn) + shift, cache), t, beat * 0.85, 0.24)
     _master_decoy(buf, expected_paths["DEC_A1_DISCO_CLUB"])
 
-    # DEC_A2: 128 BPM EDM Pop Club Beat with bridge modulation
+    # DEC_A2: 128 BPM EDM Pop Club Beat with intro/breakdown/drop dynamics
     buf = np.zeros((n_samp, 2), dtype=np.float32)
     beat = 60.0 / 128.0
     chords_a2 = [("F1", ["F4", "A4", "C5"]), ("C2", ["E4", "G4", "C5"]), ("D2", ["F4", "A4", "D5"]), ("Bb1", ["F4", "Bb4", "D5"])]
@@ -503,14 +542,15 @@ def build_or_load_decoys(cache_dir: Path, rebuild: bool = False) -> tuple[dict[s
         t = b * beat
         q = int(t // 30.0)
         mod = 5 if q == 2 else (2 if q == 1 else 0)
-        _place(buf, kicks[-1], t, 0.32, 1.0 if q != 2 else 0.55)
+        drop_g = 1.0 if q in (1, 3) else 0.55
+        _place(buf, kicks[-1], t, 0.32, drop_g)
         if b % 2 == 1:
-            _place(buf, clp, t, 0.20, 0.85)
+            _place(buf, clp, t, 0.20, 0.85 * drop_g)
         if q >= 1:
             for sub in range(4):
-                _place(buf, ch_hat, t + sub * beat * 0.25, 0.05, 0.40 if sub == 2 else 0.18, pan=0.15)
+                _place(buf, ch_hat, t + sub * beat * 0.25, 0.05, (0.40 if sub == 2 else 0.18) * drop_g, pan=0.15)
         root, ch = chords_a2[(b // 4) % 4]
-        _place(buf, _pop_stab(_note_to_midi(root) + mod, beat * 0.35), t + beat * 0.5, beat * 0.35, 0.48)
+        _place(buf, _pop_stab(_note_to_midi(root) + mod, beat * 0.35), t + beat * 0.5, beat * 0.35, 0.48 * drop_g)
         shift = mod + (12 if q in (1, 3) else (-12 if q == 0 else 0))
         for nn in ch:
             _place(buf, _pop_stab(_note_to_midi(nn) + shift, beat * 0.4, 1.4 if q >= 1 else 0.6), t + (beat * 0.5 if b % 2 else 0.0), beat * 0.4, 0.26)
@@ -668,6 +708,7 @@ def build_or_load_decoys(cache_dir: Path, rebuild: bool = False) -> tuple[dict[s
             "track_slices": "public/audio/tracks/interstellar.ogg",
         },
         "decoys": [d["id"] for d in DECOY_SPECS],
+        "sha256": {did: _sha256_file(p) for did, p in expected_paths.items()},
     }
     manifest_path.write_text(json.dumps(meta, indent=2))
     return expected_paths, meta
@@ -707,6 +748,31 @@ def _stratified_hpss_stats(y: np.ndarray, sr: int = SR) -> tuple[float, float, f
         float(np.mean(club_acs)),
         float(np.mean(beat_acs)),
     )
+
+
+def strict_p11_p14_check(concert_row: dict[str, Any]) -> tuple[bool, list[str]]:
+    """Enforce flagship P11 (LRA>=6.0, dyn>=6.5, crest>=4.0) + P12-P14 (LUFS, peak<=-1.2dBFS) even on non-shipped decoys."""
+    errs: list[str] = []
+    lufs = concert_row.get("lufs")
+    lra = concert_row.get("lra_lu")
+    dyn = concert_row.get("dyn_span_db")
+    crest = concert_row.get("crest")
+    peak = concert_row.get("peak_dbfs")
+    if not concert_row.get("p12_ok"):
+        errs.append(f"P12(lufs={lufs},peak={peak})")
+    if peak is None or peak > -1.2:
+        errs.append(f"peak={peak}>-1.2")
+    if lra is None or lra < act.P11_MIN_LRA_LU:
+        errs.append(f"lra={lra}<{act.P11_MIN_LRA_LU}")
+    if dyn is None or dyn < act.P11_MIN_DYN_DB:
+        errs.append(f"dyn={dyn}<{act.P11_MIN_DYN_DB}")
+    if crest is None or crest < act.P11_MIN_CREST:
+        errs.append(f"crest={crest}<{act.P11_MIN_CREST}")
+    if not concert_row.get("p13_ok"):
+        errs.append(f"P13(dur={concert_row.get('dur_s')},evol={concert_row.get('spec_evol')})")
+    if not concert_row.get("p14_ok"):
+        errs.append(f"P14(seam={concert_row.get('seam_delta')})")
+    return len(errs) == 0, errs
 
 
 def evaluate_dsp_vectors(
@@ -848,9 +914,22 @@ def evaluate_dsp_vectors(
             reasons.append(f"meter_not_3_4 R3={r3:.3f}<=R4={r4:.3f}")
 
     p_ok = True
+    concert_strict_ok = True
+    concert_strict_errs: list[str] = []
+    concert_meta: dict[str, Any] = {}
     m_concert = 1.0
     if concert_row is not None:
         p_ok = bool(concert_row["p11_ok"] and concert_row["p12_ok"] and concert_row["p13_ok"] and concert_row["p14_ok"])
+        concert_strict_ok, concert_strict_errs = strict_p11_p14_check(concert_row)
+        concert_meta = {
+            "lufs": concert_row.get("lufs"),
+            "lra_lu": concert_row.get("lra_lu"),
+            "dyn_span_db": concert_row.get("dyn_span_db"),
+            "peak_dbfs": concert_row.get("peak_dbfs"),
+            "crest": concert_row.get("crest"),
+            "spec_evol": concert_row.get("spec_evol"),
+            "seam_delta": concert_row.get("seam_delta"),
+        }
         if not p_ok:
             reasons.append("concert_P11_P14_fail")
             m_concert = -1.0
@@ -882,10 +961,28 @@ def evaluate_dsp_vectors(
         "beat_ac": round(beat_ac, 3),
         "r3_r4": r3_r4,
         "p11_p14": p_ok,
+        "concert_strict_ok": concert_strict_ok,
+        "concert_strict_errs": concert_strict_errs,
+        **concert_meta,
         "m_harm": round(float(m_harm), 3),
         "m_spec": round(float(m_spec), 3),
         "m_rhythm": round(float(m_rhythm), 3),
     }
+
+
+def run_corrupted_sanity() -> tuple[bool, list[dict[str, Any]]]:
+    """Quick fail-closed self-test on silence & hard clipping (isolated from real-decoy ROC/FPR)."""
+    rng = np.random.default_rng(42)
+    n = SR * 8
+    cases = [
+        ("CORRUPT_1_SILENCE", np.zeros(n, dtype=np.float32)),
+        ("CORRUPT_2_HARD_CLIPPING", np.clip(rng.standard_normal(n) * 3.0, -1.0, 1.0).astype(np.float32)),
+    ]
+    rows: list[dict[str, Any]] = []
+    for name, wav in cases:
+        res = evaluate_dsp_vectors(wav, sr=SR)
+        rows.append({"id": name, "rejected": not res["dsp_pass"], "reasons": res["reasons"]})
+    return all(r["rejected"] for r in rows), rows
 
 
 # --- Vector 4: Contrastive CLAP Semantic Alignment ----------------------------
@@ -997,6 +1094,13 @@ def main() -> int:
     args = ap.parse_args()
 
     t0 = time.time()
+    sanity_ok, sanity_rows = run_corrupted_sanity()
+    sanity_summary = ", ".join(f"{r['id']}:{'REJECTED' if r['rejected'] else 'BREACH'}" for r in sanity_rows)
+    print(f"=== Vector 0: Corrupted-Signal Sanity Self-Test ===\n  sanity_corrupted={'PASS' if sanity_ok else 'FAIL'} ({sanity_summary})\n", flush=True)
+    if not sanity_ok:
+        print("FATAL: Corrupted-signal sanity self-test breached!", file=sys.stderr)
+        return 1
+
     decoy_paths, decoy_meta = build_or_load_decoys(args.decoy_dir, rebuild=args.rebuild_decoys)
 
     tracks = sorted(TRACKS_DIR.glob("*.ogg"))
@@ -1067,8 +1171,8 @@ def main() -> int:
 
     # --- Evaluate 9 Real Hard-Negative Decoys ---
     print("=== Vector 4A: Real Musical Hard-Negative Decoys (3 Classes x 3 Variants, 120s P11-P14 Mastered) ===", flush=True)
-    print(f"{'DECOY_ID':28s} {'CLASS':22s} {'P11-14':>6s} {'KEY':>5s} {'TRIAD':>5s} {'BEAT':>5s} {'CLUB':>5s} {'SUB%':>5s} {'SUST':>5s} {'CLAP_M':>7s} {'SCORE':>6s}  RESULT")
-    print("-" * 124)
+    print(f"{'DECOY_ID':28s} {'CLASS':21s} {'P11-14':>6s} {'LRA':>4s} {'DYN':>4s} {'PEAK':>5s} {'KEY':>5s} {'TRIAD':>5s} {'BEAT':>5s} {'CLUB':>5s} {'SUB%':>5s} {'SUST':>5s} {'CLAP_M':>7s} {'SCORE':>6s}  RESULT")
+    print("-" * 142)
     neg_rows: list[dict[str, Any]] = []
     for d in DECOY_SPECS:
         did = d["id"]
@@ -1079,13 +1183,21 @@ def main() -> int:
         row["target_contract"] = tgt
         neg_rows.append(row)
         st = "REJECTED_OK" if not row["pass"] else "BREACH_PASS"
+        p_lbl = "PASS" if row["concert_strict_ok"] else "FAIL"
+        lra_v = row.get("lra_lu") or 0.0
+        dyn_v = row.get("dyn_span_db") or 0.0
+        pk_v = row.get("peak_dbfs") or 0.0
         print(
-            f"{did:28s} {d['class']:22s} {'PASS' if row['p11_p14'] else 'FAIL':>6s} "
+            f"{did:28s} {d['class']:21s} {p_lbl:>6s} {lra_v:4.1f} {dyn_v:4.1f} {pk_v:+5.1f} "
             f"{row['key_fit']:5.3f} {row['triad_cons']:5.3f} {row['beat_ac']:5.3f} {row['club_index']:5.2f} "
             f"{row['subbass']*100:4.1f}% {row['sustain']:5.3f} {row['clap_margin']:+7.4f} {row['score']:+6.3f}  "
             f"{st} ({','.join(row['reasons'][:3])})",
             flush=True,
         )
+    decoy_hygiene_ok = all(r["concert_strict_ok"] for r in neg_rows)
+    if not decoy_hygiene_ok:
+        bad = [(r["id"], r["concert_strict_errs"]) for r in neg_rows if not r["concert_strict_ok"]]
+        print(f"FATAL: Decoy technical P11-P14 hygiene failed (decoys must not fail on clipping/dynamics): {bad}", file=sys.stderr)
 
     # --- Evaluate 9 Shipped Positives ---
     print("\n=== Vectors 1-4: 9 Shipped Tracks (Harmonic + Spectral/Sub-Bass + Rhythm/P11-14 + CLAP Semantic) ===", flush=True)
@@ -1123,7 +1235,10 @@ def main() -> int:
         args.json.write_text(
             json.dumps(
                 {
+                    "sanity_corrupted": {"ok": sanity_ok, "cases": sanity_rows},
+                    "decoy_hygiene_p11_p14_ok": decoy_hygiene_ok,
                     "decoy_sources": decoy_meta.get("sources"),
+                    "decoy_sha256": decoy_meta.get("sha256"),
                     "separation": sep,
                     "positives": pos_rows,
                     "hard_negatives": neg_rows,
@@ -1135,11 +1250,12 @@ def main() -> int:
 
     neg_rejected = sum(1 for r in neg_rows if not r["pass"])
     pos_passed = sum(1 for r in pos_rows if r["pass"])
-    gate_ok = (neg_rejected == len(neg_rows)) and (pos_passed == len(pos_rows)) and (not sep["overlap_detected"])
+    gate_ok = sanity_ok and decoy_hygiene_ok and (neg_rejected == len(neg_rows)) and (pos_passed == len(pos_rows)) and (not sep["overlap_detected"])
     print(
-        f"\n[audit-music-multivector] pos={pos_passed}/{len(pos_rows)} | decoys_rejected={neg_rejected}/{len(neg_rows)} | "
-        f"FPR@TPR=0.95={sep['fpr_at_tpr95']:.4f} | AUC={sep['roc_auc']:.4f} | elapsed={time.time() - t0:.1f}s -> "
-        f"{'PASS' if gate_ok else 'FAIL'}",
+        f"\n[audit-music-multivector] sanity_corrupted={'PASS' if sanity_ok else 'FAIL'} | "
+        f"decoy_p11_p14={'9/9' if decoy_hygiene_ok else 'FAIL'} | pos={pos_passed}/{len(pos_rows)} | "
+        f"decoys_rejected={neg_rejected}/{len(neg_rows)} | FPR@TPR=0.95={sep['fpr_at_tpr95']:.4f} | "
+        f"AUC={sep['roc_auc']:.4f} | elapsed={time.time() - t0:.1f}s -> {'PASS' if gate_ok else 'FAIL'}",
         flush=True,
     )
     return 0 if gate_ok else 1
