@@ -195,10 +195,20 @@ export const PASTORAL_SKY_FRAGMENT = /* glsl */ `
     vec3 pDir = safeNormalize(vWorldDir, vec3(0.0, 1.0, 0.0));
     float pAz = atan(pDir.z, pDir.x);
     float pEl = asin(clamp(pDir.y, -1.0, 1.0));
-    vec2 pSky = vec2(pAz * 5.613, pEl * 9.549) * 14.0;
+    vec2 pSky = vec2(pAz, pEl) * 110.0;
     vec2 pCell = floor(pSky);
+    vec2 pFrac = fract(pSky);
     float pHash = hash21(pCell);
-    float pStar = step(0.9968, pHash);
+    vec2 pStarCenter = vec2(
+      0.26 + 0.48 * hash21(pCell + vec2(19.3, 47.1)),
+      0.26 + 0.48 * hash21(pCell + vec2(73.7, 13.9))
+    );
+    vec2 pDelta = vec2(
+      pFrac.x - pStarCenter.x,
+      (pFrac.y - pStarCenter.y) / max(cos(pEl), 0.45)
+    );
+    float pR2 = dot(pDelta, pDelta);
+    float pStar = step(0.996, pHash) * exp(-pR2 * 180.0) * smoothstep(0.01, 0.08, pEl) * smoothstep(1.38, 1.08, abs(pEl));
     float pTw = 0.5 + 0.5 * sin(uTime * 1.9 + pHash * 44.0);
     vec3 outerCol = vec3(0.0015, 0.0020, 0.0042);
     outerCol += vec3(0.60, 0.68, 0.85) * pStar * pTw * 0.55;

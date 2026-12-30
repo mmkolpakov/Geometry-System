@@ -22,6 +22,7 @@ import {
   POCKET647_LAYOUT,
 } from "./scenes/pocket/PocketTerrainBuilder";
 import { WORMHOLE_PORTAL_FRAGMENT } from "./shaders/cosmosRelativity";
+import { PASTORAL_SKY_FRAGMENT } from "./shaders/pocketUniverse";
 
 describe("Act 08 & Act 09 non-heuristic geometric, visibility, scale, and render-order oracle", () => {
   describe("Act 08 — Zero stale-scene / Droplet flash & honest 2D Foil Solar System scale", () => {
@@ -324,6 +325,12 @@ describe("Act 08 & Act 09 non-heuristic geometric, visibility, scale, and render
       } finally {
         scene.dispose(ctx);
       }
+    });
+
+    it("renders PASTORAL_SKY_FRAGMENT outer stars via fract(pSky) radial Gaussian PSF without unmasked cell blocks", () => {
+      expect(PASTORAL_SKY_FRAGMENT).toContain("fract(pSky)");
+      expect(PASTORAL_SKY_FRAGMENT).toMatch(/float\s+pStar\s*=.*exp\s*\(\s*-pR2\s*\*/);
+      expect(PASTORAL_SKY_FRAGMENT).not.toMatch(/float\s+pStar\s*=\s*step\s*\([^)]+\)\s*;/);
     });
   });
 });

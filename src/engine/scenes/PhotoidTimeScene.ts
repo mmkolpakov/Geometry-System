@@ -269,7 +269,7 @@ export class PhotoidTimeScene implements ISceneController {
         fragmentShader: PHOTOID_DEBRIS_FRAGMENT,
         uniforms: {
           uTime: ctx.uGlobalTime,
-          uOpacity: { value: 0.62 },
+          uOpacity: { value: 0 },
         },
         transparent: true,
         depthWrite: false,
@@ -277,7 +277,9 @@ export class PhotoidTimeScene implements ISceneController {
         blending: THREE.AdditiveBlending,
       }),
     );
+    this.shockShell.name = "photoid-shock-shell";
     this.shockShell.position.set(-0.56, 0, 0);
+    this.shockShell.scale.setScalar(0);
     this.shockShell.visible = false;
     this.starRoot.add(this.shockShell);
     this.equatorialShockMat = new THREE.ShaderMaterial({
@@ -655,15 +657,28 @@ export class PhotoidTimeScene implements ISceneController {
         this.plasmaMat.uniforms.uProgress.value = pp;
         this.plasmaMat.uniforms.uOpacity.value = Math.sin(pp * Math.PI) * 0.62;
       }
-      this.shockShell.visible = metrics.canUnbindSun && cycle < 0.98 && strength > 0.1;
+      const shockActive =
+        metrics.canUnbindSun && cycle >= 0.19 && cycle < 0.98 && strength > 0.1;
+      this.shockShell.visible = shockActive;
       const shockMaxSpan = 2.65 + strength * 1.1;
       // Sedov–Taylor similarity in a uniform medium, starting at the photosphere.
       const shockRadius = 0.65 + Math.pow(breakoutPhase, 2 / 5) * shockMaxSpan;
-      if (this.shockShell.visible) {
-        const flash = cycle < 0.12 ? 1 - cycle / 0.12 : 0;
-        this.shockShell.scale.set(0.36 + shockRadius * 0.32 + flash * 0.28, 0.58 + shockRadius * 0.44, 0.28 + shockRadius * 0.22);
-        (this.shockShell.material as THREE.ShaderMaterial).uniforms.uOpacity.value =
-          Math.max(flash * 0.95, Math.sin(breakoutPhase * Math.PI) * 0.46);
+      const shockMat = this.shockShell.material as THREE.ShaderMaterial;
+      if (shockActive) {
+        const impactFlash =
+          cycle < 0.34 ? Math.sin(((cycle - 0.19) / 0.15) * Math.PI) : 0;
+        this.shockShell.scale.set(
+          0.36 + shockRadius * 0.32 + impactFlash * 0.28,
+          0.58 + shockRadius * 0.44,
+          0.28 + shockRadius * 0.22,
+        );
+        shockMat.uniforms.uOpacity.value = Math.max(
+          impactFlash * 0.85,
+          Math.sin(breakoutPhase * Math.PI) * 0.46,
+        );
+      } else {
+        this.shockShell.scale.setScalar(0);
+        shockMat.uniforms.uOpacity.value = 0;
       }
       this.equatorialShockRing.visible = metrics.canUnbindSun && cycle >= 0.24 && cycle < 0.88;
       if (this.equatorialShockRing.visible) {

@@ -179,6 +179,62 @@ describe("v36.32 Photoid Scientific Truth & Default Stellar Destruction (Gates P
       useObservatoryStore.getState().patch(prev);
     }
   });
+  it("hides shockShell (visible=false, scale=0, uOpacity=0) before photoid impact (strikeCycle < 0.19) and activates it post-impact", () => {
+    const ctx = makeStubContext();
+    const scene = new PhotoidTimeScene(ctx);
+    const shockShell = scene.group.getObjectByName("photoid-shock-shell") as THREE.Mesh | undefined;
+    expect(shockShell).toBeInstanceOf(THREE.Mesh);
+    const shockMat = shockShell!.material as THREE.ShaderMaterial;
+
+    const strikeState: ObservatoryState = {
+      ...useObservatoryStore.getState(),
+      act: "photoid-time",
+      photoidMode: "strike",
+      photoidMassExp: PHOTOID_CANONICAL_STRIKE.massExp,
+      photoidSpeedNines: PHOTOID_CANONICAL_STRIKE.speedNines,
+      testMode: true,
+    };
+
+    // Anchor replayOffset = 0 via onEnter + elapsed = 0
+    scene.onEnter(ctx, strikeState);
+    expect(shockShell!.visible).toBe(false);
+    expect(shockShell!.scale.length()).toBe(0);
+    expect(shockMat.uniforms.uOpacity.value).toBe(0);
+
+    // Pre-impact approach phase (cycle = 0, ~0.011 default audit frame, 0.08, 0.185)
+    for (const cycle of [0, 0.011, 0.08, 0.185]) {
+      scene.update(0.016, cycle * 10.5, strikeState, ctx, []);
+      expect(shockShell!.visible, `pre-impact visible at cycle=${cycle}`).toBe(false);
+      expect(shockShell!.scale.length(), `pre-impact scale at cycle=${cycle}`).toBe(0);
+      expect(shockMat.uniforms.uOpacity.value, `pre-impact uOpacity at cycle=${cycle}`).toBe(0);
+    }
+
+    // Impact & breakout phases (cycle >= 0.19 && cycle < 0.98)
+    for (const cycle of [0.24, 0.55, 0.72]) {
+      scene.update(0.016, cycle * 10.5, strikeState, ctx, []);
+      expect(shockShell!.visible, `post-impact visible at cycle=${cycle}`).toBe(true);
+      expect(shockShell!.scale.length(), `post-impact scale at cycle=${cycle}`).toBeGreaterThan(0);
+      expect(shockMat.uniforms.uOpacity.value, `post-impact uOpacity at cycle=${cycle}`).toBeGreaterThan(0);
+    }
+
+    // End-of-cycle tail (cycle >= 0.98) hides shockShell cleanly again
+    scene.update(0.016, 0.99 * 10.5, strikeState, ctx, []);
+    expect(shockShell!.visible).toBe(false);
+    expect(shockShell!.scale.length()).toBe(0);
+    expect(shockMat.uniforms.uOpacity.value).toBe(0);
+
+    // Sub-critical strike never activates shockShell even during breakout window
+    const subState: ObservatoryState = {
+      ...strikeState,
+      photoidMassExp: PHOTOID_SUBCRITICAL_PRESET.massExp,
+      photoidSpeedNines: PHOTOID_SUBCRITICAL_PRESET.speedNines,
+    };
+    scene.update(0.016, 0.65 * 10.5, subState, ctx, []);
+    expect(shockShell!.visible).toBe(false);
+    expect(shockMat.uniforms.uOpacity.value).toBe(0);
+
+    scene.dispose(ctx);
+  });
 });
 function makeStubDomElement(): HTMLElement {
   const listeners = new Map<string, Set<EventListener>>();
