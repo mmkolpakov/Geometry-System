@@ -173,8 +173,8 @@ describe("PBT: first-principles planetary optics domain laws (opticalScale.ts)",
           expect(Math.abs(bScaled - bLo)).toBeLessThanOrEqual(1e-12);
 
           // Plateau boundary exactness
-          const loEdge = isStar ? 3.0 : 14.0;
-          const hiEdge = isStar ? 4.6 : 28.0;
+          const loEdge = isStar ? 3.0 : 8.0;
+          const hiEdge = isStar ? 4.6 : 12.0;
           if (loDist / bodyR <= loEdge) expect(bLo).toBe(1);
           if (hiDist / bodyR >= hiEdge) expect(bHi).toBe(0);
 

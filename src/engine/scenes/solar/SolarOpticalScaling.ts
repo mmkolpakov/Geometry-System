@@ -319,6 +319,12 @@ const SOLAR_HOST_IDS = new Set<string>([
   ...SYSTEM_BODIES.solar.map((b) => b.id),
   "pluto",
 ]);
+const SOLAR_MOON_PARENT_BY_ID: ReadonlyMap<string, string> = new Map([
+  ["moon", "earth"], ["phobos", "mars"], ["deimos", "mars"],
+  ["io", "jupiter"], ["europa", "jupiter"], ["ganymede", "jupiter"], ["callisto", "jupiter"],
+  ["enceladus", "saturn"], ["rhea", "saturn"], ["titan", "saturn"], ["iapetus", "saturn"],
+  ["titania", "uranus"], ["oberon", "uranus"], ["triton", "neptune"], ["charon", "pluto"],
+]);
 
 /**
  * Applies first-principles camera-optics scaling across the canonical Solar System:
@@ -336,6 +342,8 @@ export function applySolarOpticalScaling(
   viewportHeightPx = 1080,
   cameraViewDir?: THREE.Vector3 | null,
   viewportWidthPx?: number,
+  isTransitioning = false,
+  transitionTargetId: string | null = null,
 ): void {
   void cameraViewDir;
   void viewportWidthPx;
@@ -350,24 +358,48 @@ export function applySolarOpticalScaling(
 
   const getBodyRoot = (bodyId: string): THREE.Group | undefined =>
     bodyId === "pluto" ? builder.plutoRoot : builder.planetRoots.get(bodyId);
+  const getHostDetectionRadius = (bodyId: string): number => {
+    const radius = getBaseRadius(bodyId);
+    return !physical && bodyId === "earth" ? Math.max(radius, 0.125) : radius;
+  };
 
-  const moonParentById = new Map<string, string>();
-  for (const [moonId, { spec }] of builder.moonMeshes) moonParentById.set(moonId, spec.parentId);
-  const selectedHostId = resolveOpticalFocusHostId(selectedBodyId, SOLAR_HOST_IDS, moonParentById);
-  const explicitFocusId = selectedHostId ?? (getBodyRoot(selectedBodyId) ? selectedBodyId : null);
-  const focusRoot = explicitFocusId ? getBodyRoot(explicitFocusId) : undefined;
-  const closeupBlend = focusRoot
-    ? (() => {
-        focusRoot.getWorldPosition(tmpWorldPos);
-        return computeCloseupBlend(
-          cameraPos.distanceTo(tmpWorldPos),
-          getBaseRadius(explicitFocusId!),
-          explicitFocusId === "sun",
-          false,
-        );
-      })()
-    : 0;
-  const focusedHostId = closeupBlend > 1e-5 ? explicitFocusId : null;
+  void selectedBodyId;
+  let focusedHostId: string | null = null;
+  let closeupBlend = 0;
+  let closestHostDistance = Number.POSITIVE_INFINITY;
+  const transitionHostId = isTransitioning
+    ? resolveOpticalFocusHostId(transitionTargetId ?? "", SOLAR_HOST_IDS, SOLAR_MOON_PARENT_BY_ID)
+    : null;
+  for (const id of SOLAR_HOST_IDS) {
+    const root = getBodyRoot(id);
+    if (!root) continue;
+    tmpWorldPos.copy(root.position);
+    const blend = computeCloseupBlend(
+      cameraPos.distanceTo(tmpWorldPos),
+      getHostDetectionRadius(id),
+      id === "sun",
+      false,
+    );
+    const distance = cameraPos.distanceTo(tmpWorldPos);
+    if (blend > 0 && distance < closestHostDistance) {
+      closestHostDistance = distance;
+      closeupBlend = blend;
+      focusedHostId = id;
+    }
+  }
+  if (transitionHostId) {
+    const root = getBodyRoot(transitionHostId);
+    if (root) {
+      tmpWorldPos.copy(root.position);
+      focusedHostId = transitionHostId;
+      closeupBlend = computeCloseupBlend(
+        cameraPos.distanceTo(tmpWorldPos),
+        getHostDetectionRadius(transitionHostId),
+        transitionHostId === "sun",
+        false,
+      );
+    }
+  }
   const hostAu = focusedHostId ? builder.bodyPositionsAu.get(focusedHostId) : undefined;
   const beacons = builder.planetBeacons;
   beacons?.beginFrame();
@@ -382,7 +414,7 @@ export function applySolarOpticalScaling(
     fallbackAu: number,
   ): void => {
     const baseR = getBaseRadius(id);
-    root.getWorldPosition(tmpWorldPos);
+    tmpWorldPos.copy(root.position);
     const camDist = Math.max(1e-5, cameraPos.distanceTo(tmpWorldPos));
     const bodyAu = builder.bodyPositionsAu.get(id);
     const suppressBlend = focusedHostId && id !== focusedHostId ? closeupBlend : 0;
@@ -602,6 +634,8 @@ export function applyPresetOpticalScaling(
   viewportHeightPx = 1080,
   cameraViewDir?: THREE.Vector3 | null,
   viewportWidthPx?: number,
+  isTransitioning = false,
+  transitionTargetId: string | null = null,
 ): void {
   void cameraViewDir;
   void viewportWidthPx;
@@ -615,25 +649,52 @@ export function applyPresetOpticalScaling(
   };
   const getHostRoot = (id: string): THREE.Group | undefined =>
     target.stars.get(id)?.root ?? target.planets.get(id)?.root;
+  const getHostDetectionRadius = (id: string): number => {
+    const radius = getHostBaseRadius(id);
+    return !physical && id === "earth" ? Math.max(radius, 0.125) : radius;
+  };
 
-  const knownHostIds = new Set<string>([...target.stars.keys(), ...target.planets.keys()]);
-  const moonParentById = new Map<string, string>();
-  for (const moon of target.moons) moonParentById.set(moon.id, moon.parentId);
-  const selectedHostId = resolveOpticalFocusHostId(selectedBodyId, knownHostIds, moonParentById);
-  const explicitFocusId = selectedHostId ?? (getHostRoot(selectedBodyId) ? selectedBodyId : null);
-  const focusRoot = explicitFocusId ? getHostRoot(explicitFocusId) : undefined;
-  const closeupBlend = focusRoot
-    ? (() => {
-        focusRoot.getWorldPosition(tmpWorldPos);
-        return computeCloseupBlend(
-          cameraPos.distanceTo(tmpWorldPos),
-          getHostBaseRadius(explicitFocusId!),
-          target.stars.has(explicitFocusId!),
-          false,
-        );
-      })()
-    : 0;
-  const focusedHostId = closeupBlend > 1e-5 ? explicitFocusId : null;
+  void selectedBodyId;
+  let focusedHostId: string | null = null;
+  let closeupBlend = 0;
+  let closestHostDistance = Number.POSITIVE_INFINITY;
+  for (const id of target.stars.keys()) {
+    const root = getHostRoot(id);
+    if (!root) continue;
+    tmpWorldPos.copy(root.position);
+    const blend = computeCloseupBlend(cameraPos.distanceTo(tmpWorldPos), getHostDetectionRadius(id), true, false);
+    const distance = cameraPos.distanceTo(tmpWorldPos);
+    if (blend > 0 && distance < closestHostDistance) {
+      closestHostDistance = distance;
+      closeupBlend = blend;
+      focusedHostId = id;
+    }
+  }
+  for (const id of target.planets.keys()) {
+    const root = getHostRoot(id);
+    if (!root) continue;
+    root.getWorldPosition(tmpWorldPos);
+    const blend = computeCloseupBlend(cameraPos.distanceTo(tmpWorldPos), getHostDetectionRadius(id), false, false);
+    const distance = cameraPos.distanceTo(tmpWorldPos);
+    if (blend > 0 && distance < closestHostDistance) {
+      closestHostDistance = distance;
+      closeupBlend = blend;
+      focusedHostId = id;
+    }
+  }
+  if (isTransitioning && transitionTargetId) {
+    const root = getHostRoot(transitionTargetId);
+    if (root) {
+      tmpWorldPos.copy(root.position);
+      focusedHostId = transitionTargetId;
+      closeupBlend = computeCloseupBlend(
+        cameraPos.distanceTo(tmpWorldPos),
+        getHostDetectionRadius(transitionTargetId),
+        target.stars.has(transitionTargetId),
+        false,
+      );
+    }
+  }
   const hostAu = focusedHostId ? target.bodyPositionsAu.get(focusedHostId) : undefined;
   const beacons = target.planetBeacons;
   beacons?.beginFrame();

@@ -34,12 +34,16 @@ import {
 
 const EARTH_LOCAL_FLY_TARGETS = new Set(["iss", "tiangong", "arktika-m1", "glonass", "starlink"]);
 
-export function shouldSkipPlanetCollisionFloor(
+export function planetCollisionFloorMultiplier(
   physical: boolean,
   selectedBodyId: string,
   planetId: string,
-): boolean {
-  return physical && planetId === "earth" && EARTH_LOCAL_FLY_TARGETS.has(selectedBodyId);
+): number {
+  return physical && planetId === "earth" && EARTH_LOCAL_FLY_TARGETS.has(selectedBodyId) ? 1.04 : 1.24;
+}
+
+export function clampPlanetCollisionDistance(distance: number, surfaceRadius: number, multiplier: number): number {
+  return Math.max(distance, surfaceRadius * multiplier);
 }
 
 export interface SolarCameraHost {
@@ -271,19 +275,24 @@ export class SolarCameraAndFocusController {
   ): void {
     if (!this.host.isCanonicalSolar()) return;
     for (const [id, root] of this.host.planets.planetRoots.entries()) {
-      if (shouldSkipPlanetCollisionFloor(state.solarPhysicalScale, state.selectedSolarBody, id)) {
-        continue;
-      }
       const surf = this.host.planets.planetSurfaces.get(id);
       if (!surf || !root.visible) continue;
       root.getWorldPosition(this.tmpCollision);
-      const minR = surf.scale.x * root.scale.x * 1.24;
+        const minR = surf.scale.x * root.scale.x * planetCollisionFloorMultiplier(
+          state.solarPhysicalScale,
+          state.selectedSolarBody,
+          id,
+        );
       const distSq = camera.position.distanceToSquared(this.tmpCollision);
-      if (distSq > 1e-10 && distSq < minR * minR) {
-        camera.position
-          .sub(this.tmpCollision)
-          .multiplyScalar(minR / Math.sqrt(distSq))
-          .add(this.tmpCollision);
+        if (distSq > 1e-10 && distSq < minR * minR) {
+          camera.position
+            .sub(this.tmpCollision)
+            .multiplyScalar(clampPlanetCollisionDistance(Math.sqrt(distSq), surf.scale.x * root.scale.x, planetCollisionFloorMultiplier(
+              state.solarPhysicalScale,
+              state.selectedSolarBody,
+              id,
+            )) / Math.sqrt(distSq))
+            .add(this.tmpCollision);
       }
     }
     if (!state.solarPhysicalScale) {
@@ -355,7 +364,12 @@ export class SolarCameraAndFocusController {
     physical: boolean,
     ctx: EngineContext,
   ): void {
-    const baseDist = entry.flyDist(physical);
+    let baseDist = entry.flyDist(physical);
+    if (physical && EARTH_LOCAL_FLY_TARGETS.has(bodyId)) {
+      const earthSurface = this.host.planets.planetSurfaces.get("earth");
+      const earthRoot = this.host.planets.planetRoots.get("earth");
+      if (earthSurface && earthRoot) baseDist = Math.max(baseDist, earthSurface.scale.x * earthRoot.scale.x * 1.04);
+    }
     const { width, height } = this.getViewportSize(ctx);
     const halfSpan = this.host.isCanonicalSolar()
       ? getSolarTargetHalfSpan(bodyId, physical)

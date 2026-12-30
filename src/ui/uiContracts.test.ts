@@ -97,6 +97,11 @@ describe("UI contracts", () => {
     const physical = formatPhysicsTruthTelemetry({ ...BASE_TRUTH_INPUT, solarPhysicalScale: true });
     expect(physical).toContain("Physical 1:1 orbits");
     expect(physical).not.toContain("Log distance compression");
+    expect(physical).not.toMatch(/radii to scale|radii real/i);
+    const physicalRu = formatPhysicsTruthTelemetry({ ...BASE_TRUTH_INPUT, locale: "ru", solarPhysicalScale: true });
+    expect(physicalRu).not.toContain("радиусы реальны");
+    const physicalZh = formatPhysicsTruthTelemetry({ ...BASE_TRUTH_INPUT, locale: "zh-CN", solarPhysicalScale: true });
+    expect(physicalZh).not.toContain("半径按比例");
   });
 
   it("maps geometry probe labels and keeps Saga ring clearances safe", () => {

@@ -144,7 +144,7 @@ export function angularDiameterToPixels(
 /**
  * Computes the continuous close-up blend factor in [0, 1] from camera proximity to a body.
  * Uses C2 quintic log-distance blending so perceptual zoom rate is smooth with zero kinks:
- * - Planets/dwarfs: 1.0 within 14 body radii, C2 log-ramp over 14..28 radii, 0.0 beyond 28 radii.
+ * - Planets/dwarfs: 1.0 within 8 body radii, C2 log-ramp over 8..12 radii, 0.0 beyond 12 radii.
  * - Stars: 1.0 within 3.0 stellar radii, C2 log-ramp over 3.0..4.6 radii (stays cleanly inside Earth's overview orbit).
  */
 export function computeCloseupBlend(
@@ -163,8 +163,10 @@ export function computeCloseupBlend(
     return 0;
   }
   const ratio = Math.max(1e-6, camToFocusDist / focusedBodyRadius);
-  const lo = isFocusStar ? 3.0 : 14;
-  const hi = isFocusStar ? 4.6 : 28;
+  const lo = isFocusStar ? 3.0 : 8;
+  const hi = isFocusStar ? 4.6 : 12;
+  if (ratio <= lo + 1e-12) return 1;
+  if (ratio >= hi - 1e-12) return 0;
   return 1 - smootherstep01(Math.log(lo), Math.log(hi), Math.log(ratio));
 }
 

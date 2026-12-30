@@ -1019,6 +1019,8 @@ export class SolarPlanetBuilder {
     viewportHeightPx = 1080,
     cameraViewDir?: THREE.Vector3 | null,
     viewportWidthPx?: number,
+    isTransitioning = false,
+    transitionTargetId: string | null = null,
   ): void {
     applySolarOpticalScaling(
       this,
@@ -1030,9 +1032,10 @@ export class SolarPlanetBuilder {
       viewportHeightPx,
       cameraViewDir,
       viewportWidthPx,
+      isTransitioning,
+      transitionTargetId,
     );
   }
-
   getPickCandidates(): THREE.Object3D[] {
     return [
       ...Array.from(this.planetSurfaces.values()),

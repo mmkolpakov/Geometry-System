@@ -506,6 +506,8 @@ export class PresetStarSystemRenderer {
     viewportHeightPx = 1080,
     cameraViewDir?: THREE.Vector3 | null,
     viewportWidthPx?: number,
+    isTransitioning = false,
+    transitionTargetId: string | null = null,
   ): void {
     applyPresetOpticalScaling(
       {
@@ -524,6 +526,8 @@ export class PresetStarSystemRenderer {
       viewportHeightPx,
       cameraViewDir,
       viewportWidthPx,
+      isTransitioning,
+      transitionTargetId,
     );
   }
 

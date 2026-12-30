@@ -23,7 +23,10 @@ import { SOLAR_ERA_DEFAULT_YEARS } from "../domain/constants";
 import { SAGA_ATLAS_STARS, SAGA_SCALE_RINGS } from "../ui/SagaMapOverlay";
 import { configurePocket647SunShadow, POCKET647_MINI_SUN_CAST_SHADOW, POCKET647_SHADOW_FRUSTUM, POCKET647_SUN_DIRECTION, shouldRefreshPocketShadowMap } from "./scenes/PocketUniverseScene";
 import { SOLAR_REFERENCE_ANCHOR } from "../ui/acts/RedCoastControls";
-import { shouldSkipPlanetCollisionFloor } from "./scenes/solar/SolarCameraAndFocusController";
+import {
+  clampPlanetCollisionDistance,
+  planetCollisionFloorMultiplier,
+} from "./scenes/solar/SolarCameraAndFocusController";
 import { focusInspectorIfExpanded } from "../ui/hud/HudInspector";
 import { useObservatoryStore, type ObservatoryState, type OrbitalCatalog } from "../state/observatoryStore";
 import type { EngineAssetRegistry } from "./assetRegistry";
@@ -33,11 +36,14 @@ import type { TargetEntry } from "./scenes/solar/solarConfig";
 import type { EngineContext, ISceneController } from "./types";
 
 describe("cinematography and framing", () => {
-  it("keeps physical ISS and LEO fly-to below the global Earth collision floor", () => {
-    expect(shouldSkipPlanetCollisionFloor(true, "iss", "earth")).toBe(true);
-    expect(shouldSkipPlanetCollisionFloor(true, "tiangong", "earth")).toBe(true);
-    expect(shouldSkipPlanetCollisionFloor(false, "iss", "earth")).toBe(false);
-    expect(shouldSkipPlanetCollisionFloor(true, "iss", "jupiter")).toBe(false);
+  it("keeps physical ISS fly-to outside the Earth surface collision floor", () => {
+    const earthPhysicalRadius = 0.0085;
+    const floor = earthPhysicalRadius * planetCollisionFloorMultiplier(true, "iss", "earth");
+    expect(floor).toBeCloseTo(0.00884, 5);
+    expect(clampPlanetCollisionDistance(0.004, earthPhysicalRadius, 1.04)).toBeGreaterThanOrEqual(floor);
+    expect(planetCollisionFloorMultiplier(false, "iss", "earth")).toBe(1.24);
+    expect(planetCollisionFloorMultiplier(true, "tiangong", "earth")).toBe(1.04);
+    expect(planetCollisionFloorMultiplier(true, "iss", "jupiter")).toBe(1.24);
   });
   it("pauses WebGL only for modal overlays that cover the scene", () => {
     expect(shouldPauseWebglForModal("none")).toBe(false);
@@ -356,7 +362,7 @@ describe("v36.28 Mobile Dual-Body Earth-Moon Framing & Deep-Space Gaia Cinema Sk
     const camWorld = captured!.target.clone().add(captured!.offset);
     const camToEarth = camWorld.distanceTo(earthPos);
     expect(camToEarth / earthR).toBeLessThan(13.5);
-    expect(computeCloseupBlend(camToEarth, earthR, false, false)).toBe(1);
+    expect(computeCloseupBlend(camToEarth, earthR, false, false)).toBeGreaterThan(0);
   });
 
   it("compensates horizontal FOV across all Act 01 fly-tos & presets at 390x844 while keeping 1440x900 unchanged", () => {

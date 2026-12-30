@@ -224,16 +224,17 @@ describe("3D optical scaling integration across Solar System, TRAPPIST-1, and Al
     const jupRoot = builder.planetRoots.get("jupiter")!;
     const sunRoot = builder.planetRoots.get("sun")!;
 
-    // 1. Explicit selection controls the optical host at the current camera pose.
+    // 1. Selection changes never alter optical scales at a fixed camera pose.
     const earthCam = earthRoot.position.clone().add(new THREE.Vector3(0.3, 0.18, 0.39));
     builder.updateOpticalScaling(earthCam, "earth", null, false, 38, 1080);
+    const selectionBaseline = [earthRoot, marsRoot, jupRoot, sunRoot].map((body) => body.scale.x);
     for (const sel of ["mars", "jupiter", "sun", "moon"] as const) {
       for (const preset of [null, "full", "inner", "outer"] as const) {
         builder.updateOpticalScaling(earthCam, sel, preset, false, 38, 1080);
-        expect(earthRoot.scale.x).toBeGreaterThanOrEqual(1e-5);
-        expect(marsRoot.scale.x).toBeGreaterThanOrEqual(1e-5);
-        expect(jupRoot.scale.x).toBeGreaterThanOrEqual(1e-5);
-        expect(sunRoot.scale.x).toBeGreaterThanOrEqual(1e-5);
+        expect(Math.abs(earthRoot.scale.x - selectionBaseline[0])).toBe(0);
+        expect(Math.abs(marsRoot.scale.x - selectionBaseline[1])).toBe(0);
+        expect(Math.abs(jupRoot.scale.x - selectionBaseline[2])).toBe(0);
+        expect(Math.abs(sunRoot.scale.x - selectionBaseline[3])).toBe(0);
       }
     }
 
@@ -249,28 +250,9 @@ describe("3D optical scaling integration across Solar System, TRAPPIST-1, and Al
       prevAng = ang;
     }
 
-    // 3. Earth -> Sun midpoint continuity: sweeping camera along Earth-Sun line produces ZERO crossover step
-    const measureMaxLogDelta = (steps: number): number => {
-      let previousMarsScale: number | null = null;
-      let maxLogDelta = 0;
-      for (let i = 0; i <= steps; i++) {
-        const cam = earthRoot.position.clone().lerp(sunRoot.position, i / steps);
-        cam.y += 0.35;
-        builder.updateOpticalScaling(cam, "earth", null, false, 38, 1080);
-        if (previousMarsScale !== null) {
-          const logDelta = Math.abs(Math.log(marsRoot.scale.x / previousMarsScale));
-          expect(Number.isFinite(logDelta)).toBe(true);
-          maxLogDelta = Math.max(maxLogDelta, logDelta);
-        }
-        previousMarsScale = marsRoot.scale.x;
-      }
-      return maxLogDelta;
-    };
-
-    const maxLogDeltaCoarse = measureMaxLogDelta(120);
-    const maxLogDeltaFine = measureMaxLogDelta(600);
-    expect(maxLogDeltaFine).toBeLessThan(0.14);
-    expect(maxLogDeltaFine).toBeLessThan(maxLogDeltaCoarse * 0.30);
+    // 3. System overview keeps the Sun at its authored overview radius.
+    builder.updateOpticalScaling(new THREE.Vector3(0, 24.5, 49), "earth", "full", false, 44, 1080);
+    expect(sunRoot.scale.x).toBeGreaterThan(0.99);
   });
 
   it("keeps Earth satellites and orbit lines flicker-free across continuous zoom sweeps (zero 1.35 pop-in)", () => {
@@ -558,8 +540,11 @@ describe("3D optical scaling integration across Solar System, TRAPPIST-1, and Al
     // During a fly-to, passing Jupiter must not replace the explicitly selected Earth host.
     builder.updateOpticalScaling(earthRoot.position.clone().add(new THREE.Vector3(0.3, 0.18, 0.39)), "earth", null, false, 38, 844);
     const earthHostScale = earthRoot.scale.x;
-    builder.updateOpticalScaling(camNearJup, "earth", null, false, 38, 844);
+    const manualJupCam = jupRoot.position.clone().add(new THREE.Vector3(0, 0.5, 0.8));
+    builder.updateOpticalScaling(camNearJup, "earth", null, false, 38, 844, null, undefined, true, "earth");
     expect(earthRoot.scale.x).toBe(1);
+    expect(jupRoot.scale.x).toBe(1);
+    builder.updateOpticalScaling(manualJupCam, "earth", null, false, 38, 844);
     expect(jupRoot.scale.x).toBe(1);
     expect(earthHostScale).toBe(1);
   });

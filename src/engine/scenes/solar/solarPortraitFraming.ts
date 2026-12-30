@@ -140,7 +140,7 @@ export function computePortraitCompensatedDistance(
 
 /**
  * Computes the portrait pullback distance for the default Earth hero view so Earth + atmosphere
- * clear the left viewport edge while staying comfortably below `computeCloseupBlend`'s 14R threshold.
+ * clear the left viewport edge while staying within the compact `computeCloseupBlend` ramp.
  */
 export function computeEarthHeroPortraitDistance(
   baseCamDist: number,

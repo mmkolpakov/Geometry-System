@@ -136,7 +136,7 @@ test.describe("Ephemeris Observatory E2E (Trilogy + Sequel)", () => {
       "aria-pressed",
       "true",
     );
-    // Honest always-logarithmic overview scale: no misleading 1:1 toggle in Console
+    // Honest overview readout and explicit Orrery / Physical 1:1 toggle in Console
     await expect(page.getByTestId("solar-scale-toggle")).toHaveCount(1);
     await expect(page.locator("footer")).toContainText("0,4–170 а.е.");
     await openConsoleAdvanced(page);

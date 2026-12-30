@@ -177,11 +177,11 @@ describe("opticalScale first-principles planetary optics", () => {
   });
 
   it("blends monotonically from close-up (<=14R) to overview (>=28R) and enforces overview sanity cap", () => {
-    const ratios = [6, 14, 18, 22, 26, 28, 40];
+    const ratios = [6, 8, 10, 11, 12, 14, 40];
     const blends = ratios.map((r) => computeCloseupBlend(r * 0.068, 0.068, false, false));
     expect(blends[0]).toBe(1);
     expect(blends[1]).toBe(1);
-    expect(blends[5]).toBe(0);
+    expect(blends[4]).toBe(0);
     expect(blends[6]).toBe(0);
     for (let i = 1; i < blends.length; i++) {
       expect(blends[i]).toBeLessThanOrEqual(blends[i - 1]);

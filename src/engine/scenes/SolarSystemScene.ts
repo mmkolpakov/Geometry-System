@@ -538,9 +538,10 @@ export class SolarSystemScene implements ISceneController {
         }
       }
     }
-
     const solarYears = this.isCanonicalSolar ? this.localSolarYears : this.localExoYears;
     const physical = state.solarPhysicalScale;
+    const cameraTransitioning = ctx.isCameraTransitioning?.() ?? false;
+    const transitionTargetId = ctx.getCameraTransitionTargetId?.() ?? null;
     const selectedEntry = this.cameraFocus.getActiveTargets().get(state.selectedSolarBody);
     this.syncLayerVisibility(state);
     const scaleChanged = physical !== this.lastPhysical;
@@ -562,7 +563,6 @@ export class SolarSystemScene implements ISceneController {
       !Number.isFinite(this.lastSolarYears) ||
       Math.abs(solarYears - this.lastSolarYears) > 1e-9 ||
       scaleChanged;
-
     if (!this.isCanonicalSolar && this.exoRenderer) {
       if (needSolarPosUpdate) {
         this.lastSolarYears = solarYears;
@@ -575,7 +575,6 @@ export class SolarSystemScene implements ISceneController {
         this.cameraFocus.reframeOnScaleChange(state, ctx);
       }
       this.cameraFocus.syncFramePresetCounter(state, ctx, presetSwapped);
-
       const exoCamDir = ctx.getCameraDirection ? ctx.getCameraDirection(this.tmpCamDir) : null;
       this.exoRenderer.updateOpticalScaling(
         ctx.getCameraPosition(this.tmpCam),
@@ -586,11 +585,12 @@ export class SolarSystemScene implements ISceneController {
         ctx.viewportH,
         exoCamDir,
         ctx.viewportW,
+        cameraTransitioning,
+        transitionTargetId,
       );
       this.exoRenderer.emitLabels(state, ctx, labelsOut);
       return;
     }
-
     if (needSolarPosUpdate) {
       this.lastSolarYears = solarYears;
       const snap = systemSnapshot("solar", solarYears);
@@ -610,6 +610,8 @@ export class SolarSystemScene implements ISceneController {
       ctx.viewportH,
       solarCamDir,
       ctx.viewportW,
+      cameraTransitioning,
+      transitionTargetId,
     );
 
     this.planets.updateSpinAndUniforms(
