@@ -264,6 +264,25 @@ describe("PBT: camera direction, terminator offset & floating origin invariants"
       { numRuns: PBT_RUNS, seed: PBT_SEED },
     );
   });
+
+  it("computeSafeNearFar never returns NaN/Infinity and preserves 0 < near < far even on non-finite inputs", () => {
+    const maybeNonFinite = fc.oneof(
+      fc.constant(Number.NaN),
+      fc.constant(Number.POSITIVE_INFINITY),
+      fc.constant(Number.NEGATIVE_INFINITY),
+      positiveDouble(0.01, 2000),
+    );
+    fc.assert(
+      fc.property(maybeNonFinite, maybeNonFinite, maybeNonFinite, (camDist, baseNear, far) => {
+        const res = computeSafeNearFar(camDist, baseNear, far);
+        expect(Number.isFinite(res.near)).toBe(true);
+        expect(Number.isFinite(res.far)).toBe(true);
+        expect(res.near).toBeGreaterThan(0);
+        expect(res.near).toBeLessThan(res.far);
+      }),
+      { numRuns: PBT_RUNS, seed: PBT_SEED },
+    );
+  });
 });
 
 describe("PBT: ObservatoryCameraRig zoom, transitions, clamping, tracking & micro-pose reversibility", () => {
