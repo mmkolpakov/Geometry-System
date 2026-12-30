@@ -1,7 +1,7 @@
 /**
  * Act 01 — Solar System, Real 2026 Spacecraft GLBs, Major Moons, Ephemerides & Book Epochs.
  * Clean facade orchestrating SolarPlanetBuilder, SolarSatellitesController, SolarEraStructures,
- * and SolarLabels, with dynamic physical/overview camera limits & seamless scale transitions.
+ * SolarCameraAndFocusController, and SolarLabels, with dynamic physical/overview camera limits.
  */
 
 import * as THREE from "three";
@@ -15,10 +15,8 @@ import {
 import {
   useObservatoryStore,
   type ObservatoryState,
-  type SolarFramePreset,
 } from "../../state/observatoryStore";
 import { createWaveShellMaterial } from "../shaders/factories";
-import { computeSolarFlyDirection } from "../cameraRig";
 import {
   getActCameraPreset,
   getActEnvironmentBase,
@@ -41,22 +39,19 @@ import type {
   ScreenLabel,
 } from "../types";
 import { PresetStarSystemRenderer } from "./solar/PresetStarSystemRenderer";
+import { SolarCameraAndFocusController } from "./solar/SolarCameraAndFocusController";
 import type { SolarEraStructures } from "./solar/SolarEraStructures";
 import { emitSolarLabels } from "./solar/SolarLabels";
 import { SolarPlanetBuilder } from "./solar/SolarPlanetBuilder";
 import { SolarSatellitesController } from "./solar/SolarSatellitesController";
 import {
   buildPresetFrameConfig,
-  isObjectTreeVisible,
-  PLANET_VISUALS,
   SOLAR_FRAME_CONFIG,
   solarScaleRadius,
   type TargetEntry,
 } from "./solar/solarConfig";
 import {
-  computeEarthHeroPortraitDistance,
   computePortraitCompensatedDistance,
-  computeTrackedTerminatorOffset,
   getSolarPortraitFraming,
   getSolarTargetHalfSpan,
   SECONDARY_ORBIT_TARGET_IDS,
@@ -79,6 +74,7 @@ export class SolarSystemScene implements ISceneController {
   private readonly primaryLight: THREE.PointLight;
   private readonly planets: SolarPlanetBuilder;
   private readonly satellites: SolarSatellitesController;
+  private readonly cameraFocus: SolarCameraAndFocusController;
   private readonly ctx: EngineContext;
   private eras: SolarEraStructures | null = null;
   private erasLoading: Promise<void> | null = null;
@@ -97,10 +93,7 @@ export class SolarSystemScene implements ISceneController {
   private readonly zodiacalRing: THREE.Mesh;
 
   private lastPhysical = false;
-  private lastCameraLimitBody = "";
-  private lastCameraLimitCanonical = true;
   private lastSolarYears = Number.NaN;
-  private lastFrameCounter = 0;
 
   private localSolarYears = useObservatoryStore.getState().solarYears;
   private localExoYears = 0;
@@ -116,17 +109,7 @@ export class SolarSystemScene implements ISceneController {
   private lastShowConstellations = false;
   private lastShowDeepSpace = false;
 
-  private readonly tmpPos = new THREE.Vector3();
   private readonly tmpCam = new THREE.Vector3();
-  private readonly tmpOrigin = new THREE.Vector3(0, 0, 0);
-  private readonly tmpCollision = new THREE.Vector3();
-  private readonly tmpTrackStar = new THREE.Vector3();
-  private readonly tmpTrackPlanet = new THREE.Vector3();
-  private readonly tmpHeroCamOffset = new THREE.Vector3();
-  private readonly tmpHeroLookOffset = new THREE.Vector3();
-  private readonly tmpHeroSunDir = new THREE.Vector3();
-  private readonly tmpHeroOrbitalRight = new THREE.Vector3();
-  private readonly tmpHeroUp = new THREE.Vector3(0, 1, 0);
 
   constructor(ctx: EngineContext) {
     const { assets } = ctx;
@@ -158,6 +141,26 @@ export class SolarSystemScene implements ISceneController {
       ctx,
       this.targets,
     );
+    this.cameraFocus = new SolarCameraAndFocusController({
+      camera: this.camera,
+      targets: this.targets,
+      planets: this.planets,
+      satellites: this.satellites,
+      getEras: () => this.eras,
+      getExoRenderer: () => this.exoRenderer,
+      isCanonicalSolar: () => this.isCanonicalSolar,
+      getRenderedPreset: () => this.renderedPreset,
+      getActiveFrameConfig: () => this.activeFrameConfig,
+      syncActiveStarSystem: (state) => this.syncActiveStarSystem(state),
+      ensureErasLoaded: () => this.ensureErasLoaded(),
+      getLastSolarYearsRev: () => this.lastSolarYearsRev,
+      setFlyAfterScrub: (value) => {
+        this.flyAfterScrub = value;
+      },
+      setPendingFlyToBody: (bodyId) => {
+        this.pendingFlyToBody = bodyId;
+      },
+    });
 
     this.lightPulseShell = new THREE.Mesh(
       assets.sphereMed,
@@ -208,16 +211,6 @@ export class SolarSystemScene implements ISceneController {
     this.zodiacalRing.position.y = -0.025;
     this.zodiacalRing.renderOrder = -1;
     this.solarRoot.add(this.zodiacalRing);
-  }
-
-  private getActiveTargets(): Map<string, TargetEntry> {
-    return this.isCanonicalSolar || !this.exoRenderer
-      ? this.targets
-      : this.exoRenderer.targets;
-  }
-
-  private getTrackObject(entry: TargetEntry): THREE.Object3D {
-    return entry.trackAnchor ?? entry.object;
   }
 
   private isPureCinemaEntry(state: ObservatoryState): boolean {
@@ -372,139 +365,23 @@ export class SolarSystemScene implements ISceneController {
       });
   }
 
-  private getViewportSize(ctx: EngineContext): { width: number; height: number } {
-    const width = ctx.renderer.domElement.clientWidth || ctx.viewportW;
-    const height = ctx.renderer.domElement.clientHeight || ctx.viewportH;
-    return { width, height };
-  }
-
-  private frameExoplanetPreset(
-    presetKey: SolarFramePreset,
-    physical: boolean,
-    ctx: EngineContext,
-  ): void {
-    const cfg = this.activeFrameConfig[presetKey] ?? this.activeFrameConfig.full;
-    this.tmpPos.set(cfg.target[0], cfg.target[1], cfg.target[2]);
-    this.tmpCam.set(
-      cfg.pos[0] - cfg.target[0],
-      cfg.pos[1] - cfg.target[1],
-      cfg.pos[2] - cfg.target[2],
-    );
-    const len = this.tmpCam.length();
-    if (len > 1e-4) {
-      this.tmpCam.divideScalar(len);
-    } else {
-      this.tmpCam.set(0, 0.45, 0.89).normalize();
-    }
-    const { width, height } = this.getViewportSize(ctx);
-    const dist = computePortraitCompensatedDistance(
-      cfg.offset(physical),
-      0,
-      width,
-      height,
-      this.camera.fov ?? 38,
-    );
-    ctx.flyToPoint(this.tmpPos, dist, this.tmpCam);
-  }
-
-  private isDefaultEarthHero(state: ObservatoryState): boolean {
-    return (
-      this.isCanonicalSolar &&
-      state.solarEra === "real-2026" &&
-      !state.solarPhysicalScale &&
-      state.selectedSolarBody === "earth" &&
-      !state.solarFramePreset
-    );
-  }
-
-  private frameDefaultEarthHero(
-    ctx: EngineContext,
-    state: ObservatoryState,
-    instant: boolean,
-  ): boolean {
-    if (!this.isCanonicalSolar || state.solarPhysicalScale || state.solarEra !== "real-2026") return false;
-    const earthRoot = this.planets.planetRoots.get("earth");
-    if (!earthRoot) return false;
-
-    earthRoot.updateWorldMatrix(true, false);
-    earthRoot.getWorldPosition(this.tmpPos);
-    const sunDist = this.tmpPos.length();
-    if (!Number.isFinite(sunDist) || sunDist <= 1e-4) return false;
-    const earthR = PLANET_VISUALS.earth.radius;
-    const earthScale = earthR / 0.125;
-    this.tmpHeroSunDir.copy(this.tmpPos).negate().normalize();
-    this.tmpHeroOrbitalRight.set(
-      -this.tmpHeroSunDir.z,
-      0,
-      this.tmpHeroSunDir.x,
-    ).normalize();
-    this.tmpHeroCamOffset
-      .copy(this.tmpHeroSunDir)
-      .multiplyScalar(0.38 * earthScale)
-      .addScaledVector(this.tmpHeroOrbitalRight, -0.82 * earthScale)
-      .addScaledVector(this.tmpHeroUp, 0.30 * earthScale);
-    const baseCamDist = this.tmpHeroCamOffset.length();
-    const viewFwdX = -this.tmpHeroCamOffset.x / baseCamDist;
-    const viewFwdZ = -this.tmpHeroCamOffset.z / baseCamDist;
-    const horizLen = Math.hypot(viewFwdX, viewFwdZ);
-    const camRightX = horizLen > 1e-4 ? -viewFwdZ / horizLen : 1;
-    const camRightZ = horizLen > 1e-4 ? viewFwdX / horizLen : 0;
-
-    const { width, height } = this.getViewportSize(ctx);
-    const portrait = getSolarPortraitFraming(width, height);
-    if (portrait) {
-      const offsetFactor = Math.min(1, baseCamDist / 8.0) * 1.15;
-      const portraitShift = 0.015 * earthScale;
-      this.tmpHeroLookOffset.set(
-        camRightX * portraitShift,
-        -0.02 * earthScale + portrait.targetOffsetY * offsetFactor,
-        camRightZ * portraitShift,
-      );
-      const heroDist = computeEarthHeroPortraitDistance(
-        baseCamDist,
-        portrait.distanceScale,
-        portraitShift,
-        earthR,
-        width,
-        height,
-        this.camera.fov ?? 38,
-      );
-      this.tmpHeroCamOffset.multiplyScalar(heroDist / baseCamDist);
-    } else {
-      const desktopShift = 0.08 * earthScale;
-      this.tmpHeroLookOffset.set(-camRightX * desktopShift, -0.05 * earthScale, -camRightZ * desktopShift);
-    }
-
-    if (ctx.trackSubject) {
-      ctx.trackSubject("earth", this.tmpPos, this.tmpHeroCamOffset, this.camera.fov, instant, this.tmpHeroLookOffset);
-    } else {
-      ctx.flyToPoint(this.tmpPos.clone().add(this.tmpHeroLookOffset), this.tmpHeroCamOffset.length(), this.tmpHeroCamOffset.clone().normalize());
-    }
-    return true;
-  }
-
   onCameraReset(ctx: EngineContext, state: ObservatoryState): boolean {
-    if (!this.isDefaultEarthHero(state)) return false;
-    this.frameDefaultEarthHero(ctx, state, false);
-    return true;
+    return this.cameraFocus.onCameraReset(ctx, state);
   }
 
   onEnter(ctx: EngineContext, state: ObservatoryState): void {
     this.syncActiveStarSystem(state);
-    this.applyCameraScaleLimits(ctx, state.solarPhysicalScale, state.selectedSolarBody);
+    this.cameraFocus.applyCameraScaleLimits(ctx, state.solarPhysicalScale, state.selectedSolarBody);
     if (!this.isCanonicalSolar) {
-      this.frameExoplanetPreset(
+      this.cameraFocus.frameExoplanetPreset(
         state.solarFramePreset ?? "full",
         state.solarPhysicalScale,
         ctx,
       );
-      this.lastFrameCounter = state.solarFrameCounter;
-    } else {
-      const isDefaultOverview = this.isDefaultEarthHero(state);
-      if (isDefaultOverview) {
-        this.localSolarYears = state.solarYears;
-        this.lastSolarYears = state.solarYears;
-      }
+      this.cameraFocus.setLastFrameCounter(state.solarFrameCounter);
+    } else if (this.cameraFocus.isDefaultEarthHero(state)) {
+      this.localSolarYears = state.solarYears;
+      this.lastSolarYears = state.solarYears;
     }
     this.syncLayerVisibility(state, true);
     if (this.isCanonicalSolar) {
@@ -535,7 +412,7 @@ export class SolarSystemScene implements ISceneController {
         state,
       );
       if (state.selectedSolarBody === "earth" && !state.solarFramePreset) {
-        this.frameDefaultEarthHero(ctx, state, true);
+        this.cameraFocus.frameDefaultEarthHero(ctx, state, true);
       }
       if (state.solarEra !== "real-2026" || state.solarPhysicalScale) {
         this.onFlyToSelected(state, ctx);
@@ -547,148 +424,33 @@ export class SolarSystemScene implements ISceneController {
     }
   }
 
-  private applyCameraScaleLimits(ctx: EngineContext, physical: boolean, selectedSolarBody: string): void {
-    this.lastCameraLimitBody = selectedSolarBody;
-    this.lastCameraLimitCanonical = this.isCanonicalSolar;
-    // Keep overview minDistance=0.035 for LEO craft (flyDist 0.058–0.062), while raising it above the selected planet's crust.
-    const planetRadius = this.isCanonicalSolar ? PLANET_VISUALS[selectedSolarBody]?.radius : undefined;
-    const overviewMinDist = planetRadius ? Math.max(0.035, planetRadius * 1.25) : 0.035;
-    ctx.setCameraLimits(physical ? 0.004 : overviewMinDist, physical ? 750 : 95, physical ? 0.002 : 0.003);
-  }
-
-  /** Universal multi-body collision floor + smooth zoom-out barycenter handoff (zero empty void). */
-  clampCameraPose(camera: THREE.PerspectiveCamera, target: THREE.Vector3, state: ObservatoryState): void {
-    if (!this.isCanonicalSolar) return;
-    for (const [id, root] of this.planets.planetRoots.entries()) {
-      const surf = this.planets.planetSurfaces.get(id);
-      if (!surf || !root.visible) continue;
-      root.getWorldPosition(this.tmpCollision);
-      const minR = surf.scale.x * root.scale.x * 1.24;
-      const distSq = camera.position.distanceToSquared(this.tmpCollision);
-      if (distSq > 1e-10 && distSq < minR * minR) {
-        camera.position.sub(this.tmpCollision).multiplyScalar(minR / Math.sqrt(distSq)).add(this.tmpCollision);
-      }
-    }
-    if (!state.solarPhysicalScale) {
-      const camToTarget = camera.position.distanceTo(target);
-      if (camToTarget > 2.8 && target.lengthSq() > 0.04) {
-        const pull = THREE.MathUtils.smoothstep(camToTarget, 2.8, 9.5) * 0.14;
-        target.lerp(this.tmpOrigin, pull);
-        if (camToTarget > 4.2 && camera.position.y < camToTarget * 0.28) {
-          camera.position.y = THREE.MathUtils.lerp(camera.position.y, camToTarget * 0.34, pull);
-        }
-        camera.lookAt(target);
-      }
-    }
+  clampCameraPose(
+    camera: THREE.PerspectiveCamera,
+    target: THREE.Vector3,
+    state: ObservatoryState,
+  ): void {
+    this.cameraFocus.clampCameraPose(camera, target, state);
   }
 
   getTrackedTargetPosition(
     targetId: string,
-    _state: ObservatoryState,
+    state: ObservatoryState,
     out: THREE.Vector3,
   ): boolean {
-    const entry = this.getActiveTargets().get(targetId);
-    if (!entry) return false;
-    const trackObj = this.getTrackObject(entry);
-    trackObj.updateWorldMatrix(true, false);
-    trackObj.getWorldPosition(out);
-    return true;
+    return this.cameraFocus.getTrackedTargetPosition(targetId, state, out);
   }
 
-  /**
-   * Orients tracked planetary close-ups (e.g. exoplanet habitable-zone presets) onto the
-   * sunlit 3/4 terminator side relative to the host star so tracked worlds never present
-   * as pitch-black silhouettes. Zero per-frame heap allocations.
-   */
   getTrackedTargetOffset(
     targetId: string,
-    _state: ObservatoryState,
+    state: ObservatoryState,
     fallbackOffset: THREE.Vector3,
     out: THREE.Vector3,
   ): boolean {
-    const entry = this.getActiveTargets().get(targetId);
-    if (!entry || entry.bias === "bunker") return false;
-    const dist = fallbackOffset.length();
-    if (!Number.isFinite(dist) || dist <= 1e-4) return false;
-
-    const trackObj = this.getTrackObject(entry);
-    trackObj.updateWorldMatrix(true, false);
-    trackObj.getWorldPosition(this.tmpTrackPlanet);
-    if (this.isCanonicalSolar || !this.exoRenderer) {
-      this.tmpTrackStar.set(0, 0, 0);
-    } else if (!this.exoRenderer.getPrimaryStarPosition(this.tmpTrackStar)) {
-      this.tmpTrackStar.set(0, 0, 0);
-    }
-    return computeTrackedTerminatorOffset(
-      this.tmpTrackStar,
-      this.tmpTrackPlanet,
-      dist,
-      out,
-    );
-  }
-
-  private flyToSolarEntry(bodyId: string, entry: TargetEntry, physical: boolean, ctx: EngineContext): void {
-    const baseDist = entry.flyDist(physical);
-    const { width, height } = this.getViewportSize(ctx);
-    const halfSpan = this.isCanonicalSolar ? getSolarTargetHalfSpan(bodyId, physical) : 0;
-    const fov = this.camera.fov ?? 38;
-    if (bodyId === "space-elevator" && ctx.trackSubject) {
-      // Pull back ~20% on desktop (and compensate horizontal FOV on portrait) so all 3 equatorial counterweights fit cleanly
-      const dist = computePortraitCompensatedDistance(baseDist * 1.2, halfSpan, width, height, fov);
-      computeSolarFlyDirection(this.tmpPos, entry.bias, this.tmpHeroCamOffset, this.tmpHeroSunDir, this.tmpHeroOrbitalRight, this.tmpHeroUp).multiplyScalar(dist);
-      this.tmpHeroLookOffset.set(0, physical ? -0.0008 : -0.012, 0);
-      ctx.trackSubject(bodyId, this.tmpPos, this.tmpHeroCamOffset, this.camera.fov, false, this.tmpHeroLookOffset);
-      return;
-    }
-    const dist = computePortraitCompensatedDistance(baseDist, halfSpan, width, height, fov);
-    ctx.flyToSolarTarget?.(this.tmpPos, bodyId, dist, entry.bias);
+    return this.cameraFocus.getTrackedTargetOffset(targetId, state, fallbackOffset, out);
   }
 
   onFlyToSelected(state: ObservatoryState, ctx: EngineContext): void {
-    this.syncActiveStarSystem(state);
-    // Fly requests arrive before update. A milestone also moves Earth and all its orbitals.
-    if (this.isCanonicalSolar && state.solarYearsRev !== this.lastSolarYearsRev) {
-      this.flyAfterScrub = true;
-      return;
-    }
-    if (!this.isCanonicalSolar && this.exoRenderer) {
-      const activeTargets = this.getActiveTargets();
-      const primaryStarId = this.renderedPreset.stars[0]?.id ?? "";
-      const fallbackId = this.renderedPreset.framePresets.earth.bodyId ?? this.renderedPreset.planets[0]?.id ?? primaryStarId;
-      const targetId = activeTargets.has(state.selectedSolarBody) ? state.selectedSolarBody : fallbackId;
-      const entry = activeTargets.get(targetId);
-      if (!entry) return;
-      const trackObj = this.getTrackObject(entry);
-      trackObj.updateWorldMatrix(true, false);
-      trackObj.getWorldPosition(this.tmpPos);
-      this.flyToSolarEntry(targetId, entry, state.solarPhysicalScale, ctx);
-      return;
-    }
-
-    if (state.solarEra !== "real-2026") this.ensureErasLoaded();
-    if (!this.eras && state.solarEra !== "real-2026" && !this.targets.has(state.selectedSolarBody)) {
-      this.pendingFlyToBody = state.selectedSolarBody;
-      return;
-    }
-    this.eras?.update(0, 0, state.solarYears, state.solarPhysicalScale, this.planets.planetRoots, this.planets.planetSurfaces, state);
-    const entry = this.targets.get(state.selectedSolarBody);
-    if (!entry) return;
-    const trackObj = this.getTrackObject(entry);
-    trackObj.updateWorldMatrix(true, false);
-    trackObj.getWorldPosition(this.tmpPos);
-    const sunR = state.solarPhysicalScale ? SOLAR_SYSTEM_PRESET.scaleLaw.starPhysicalRadius : PLANET_VISUALS.sun.radius;
-    // Guard: never fly camera inside the opaque Sun sphere if an async era target hasn't hydrated yet
-    if (state.selectedSolarBody !== "sun" && this.tmpPos.length() < sunR * 1.15) {
-      const fallbackId = state.solarEra === "bunker-era" ? "jupiter" : "earth";
-      const fallback = this.targets.get(fallbackId);
-      if (!fallback) return;
-      const fallbackTrackObj = this.getTrackObject(fallback);
-      fallbackTrackObj.updateWorldMatrix(true, false);
-      fallbackTrackObj.getWorldPosition(this.tmpPos);
-      this.flyToSolarEntry(fallbackId, fallback, state.solarPhysicalScale, ctx);
-      return;
-    }
-    this.flyToSolarEntry(state.selectedSolarBody, entry, state.solarPhysicalScale, ctx);
+    this.cameraFocus.onFlyToSelected(state, ctx);
   }
 
   onPick(
@@ -696,68 +458,7 @@ export class SolarSystemScene implements ISceneController {
     state: ObservatoryState,
     ctx: EngineContext,
   ): boolean {
-    this.syncActiveStarSystem(state);
-    const rawCandidates = this.isCanonicalSolar
-      ? [
-          ...this.planets.getPickCandidates(),
-          ...this.satellites.getPickCandidates(),
-          ...(this.eras ? this.eras.getPickCandidates() : []),
-        ]
-      : (this.exoRenderer?.getPickCandidates() ?? []);
-    const candidates = rawCandidates.filter(
-      (obj): obj is THREE.Object3D => obj != null && isObjectTreeVisible(obj),
-    );
-
-    const hits = raycaster.intersectObjects(candidates, true);
-    const firstHit = hits[0];
-    const instancedIds = firstHit?.object.userData?.instancedBodyIds as string[] | undefined;
-    const bodyId =
-      instancedIds && firstHit.instanceId !== undefined
-        ? instancedIds[firstHit.instanceId]
-        : (firstHit?.object.userData?.bodyId as string | undefined);
-    if (!bodyId) return false;
-    const entry = this.getActiveTargets().get(bodyId);
-    if (!entry) return false;
-    state.patch({ selectedSolarBody: bodyId, solarFramePreset: null });
-    const trackObj = this.getTrackObject(entry);
-    trackObj.updateWorldMatrix(true, false);
-    trackObj.getWorldPosition(this.tmpPos);
-    this.flyToSolarEntry(bodyId, entry, state.solarPhysicalScale, ctx);
-    return true;
-  }
-
-  private handleSolarFramePreset(state: ObservatoryState, ctx: EngineContext): void {
-    if (!state.solarFramePreset) return;
-    const cfg = this.activeFrameConfig[state.solarFramePreset];
-    if (!cfg) return;
-    const physical = state.solarPhysicalScale;
-    const activeTargets = this.getActiveTargets();
-    const { width, height } = this.getViewportSize(ctx);
-    const fov = this.camera.fov ?? 38;
-    if (cfg.bodyId) {
-      const targetEntry = activeTargets.get(cfg.bodyId);
-      if (targetEntry) {
-        const trackObj = this.getTrackObject(targetEntry);
-        trackObj.updateWorldMatrix(true, false);
-        trackObj.getWorldPosition(this.tmpPos);
-        state.patch({ selectedSolarBody: cfg.bodyId });
-        const halfSpan = this.isCanonicalSolar ? getSolarTargetHalfSpan(cfg.bodyId, physical) : 0;
-        const dist = computePortraitCompensatedDistance(cfg.offset(physical), halfSpan, width, height, fov);
-        ctx.flyToSolarTarget?.(
-          this.tmpPos,
-          cfg.bodyId,
-          dist,
-          targetEntry.bias,
-        );
-        return;
-      }
-    }
-    if (!this.isCanonicalSolar) {
-      this.frameExoplanetPreset(state.solarFramePreset, physical, ctx);
-      return;
-    }
-    const overviewDist = computePortraitCompensatedDistance(cfg.offset(physical), 0, width, height, fov);
-    ctx.flyToPoint(this.tmpOrigin.set(0, 0, 0), overviewDist);
+    return this.cameraFocus.onPick(raycaster, state, ctx);
   }
 
   update(
@@ -839,21 +540,20 @@ export class SolarSystemScene implements ISceneController {
 
     const solarYears = this.isCanonicalSolar ? this.localSolarYears : this.localExoYears;
     const physical = state.solarPhysicalScale;
-    const activeTargets = this.getActiveTargets();
-    const selectedEntry = activeTargets.get(state.selectedSolarBody);
+    const selectedEntry = this.cameraFocus.getActiveTargets().get(state.selectedSolarBody);
     this.syncLayerVisibility(state);
     const scaleChanged = physical !== this.lastPhysical;
     if (scaleChanged && selectedEntry) {
-      this.getTrackObject(selectedEntry).updateWorldMatrix(true, false);
+      this.cameraFocus.getTrackObject(selectedEntry).updateWorldMatrix(true, false);
     }
     if (scaleChanged) {
       this.lastPhysical = physical;
       this.planets.applyScaleAndRebuildOrbits(physical);
       this.exoRenderer?.applyScale(physical);
       this.zodiacalRing.scale.setScalar(physical ? solarScaleRadius(4.2, true) / 19.5 : 1.0);
-      this.applyCameraScaleLimits(ctx, physical, state.selectedSolarBody);
-    } else if (state.selectedSolarBody !== this.lastCameraLimitBody || this.isCanonicalSolar !== this.lastCameraLimitCanonical) {
-      this.applyCameraScaleLimits(ctx, physical, state.selectedSolarBody);
+      this.cameraFocus.applyCameraScaleLimits(ctx, physical, state.selectedSolarBody);
+    } else {
+      this.cameraFocus.syncCameraScaleLimitsIfNeeded(ctx, physical, state.selectedSolarBody);
     }
 
     const needSolarPosUpdate =
@@ -871,25 +571,9 @@ export class SolarSystemScene implements ISceneController {
       this.exoRenderer.updateSpin(dt, solarYears, state.solarPlaying, state.solarSpeed);
 
       if (scaleChanged) {
-        if (state.solarFramePreset) {
-          this.handleSolarFramePreset(state, ctx);
-        } else {
-          const entry = activeTargets.get(state.selectedSolarBody);
-          if (entry) {
-            const trackObj = this.getTrackObject(entry);
-            trackObj.updateWorldMatrix(true, false);
-            trackObj.getWorldPosition(this.tmpPos);
-            this.flyToSolarEntry(state.selectedSolarBody, entry, physical, ctx);
-          }
-        }
+        this.cameraFocus.reframeOnScaleChange(state, ctx);
       }
-
-      if (state.solarFrameCounter !== this.lastFrameCounter) {
-        this.lastFrameCounter = state.solarFrameCounter;
-        this.handleSolarFramePreset(state, ctx);
-      } else if (presetSwapped) {
-        this.frameExoplanetPreset(state.solarFramePreset ?? "full", physical, ctx);
-      }
+      this.cameraFocus.syncFramePresetCounter(state, ctx, presetSwapped);
 
       this.exoRenderer.updateOpticalScaling(
         ctx.getCameraPosition(this.tmpCam),
@@ -973,33 +657,12 @@ export class SolarSystemScene implements ISceneController {
     }
     // Always reframe active target or preset when toggling 1:1 physical vs logarithmic scale so camera never drops into empty space
     if (scaleChanged) {
-      if (state.solarFramePreset) {
-        this.handleSolarFramePreset(state, ctx);
-      } else {
-        const entry = this.targets.get(state.selectedSolarBody);
-        if (entry) {
-          const trackObj = this.getTrackObject(entry);
-          trackObj.updateWorldMatrix(true, false);
-          trackObj.getWorldPosition(this.tmpPos);
-          this.flyToSolarEntry(state.selectedSolarBody, entry, physical, ctx);
-        }
-      }
+      this.cameraFocus.reframeOnScaleChange(state, ctx);
     }
-
-    if (state.solarFrameCounter !== this.lastFrameCounter) {
-      this.lastFrameCounter = state.solarFrameCounter;
-      this.handleSolarFramePreset(state, ctx);
-    }
+    this.cameraFocus.syncFramePresetCounter(state, ctx, false);
 
     // Hide zodiacal dust plane during presentationMode or close satellite/planet fly-tos
-    const selEntry = this.targets.get(state.selectedSolarBody);
-    let camDistToSel = 99;
-    if (selEntry) {
-      const trackObj = this.getTrackObject(selEntry);
-      trackObj.updateWorldMatrix(true, false);
-      trackObj.getWorldPosition(this.tmpPos);
-      camDistToSel = ctx.getCameraPosition(this.tmpCam).distanceTo(this.tmpPos);
-    }
+    const camDistToSel = this.cameraFocus.getDistanceToSelectedCanonicalTarget(state, ctx);
     const zFade = state.presentationMode
       ? 0
       : THREE.MathUtils.smoothstep(camDistToSel, 2.2, 6.5);
@@ -1049,7 +712,7 @@ export class SolarSystemScene implements ISceneController {
     const expectedMinPlanets = this.isCanonicalSolar
       ? 8
       : Math.max(1, this.renderedPreset.planets.filter((p) => p.category === "major").length);
-    const targetCount = this.getActiveTargets().size;
+    const targetCount = this.cameraFocus.getActiveTargets().size;
     const expectedMinTargets = this.isCanonicalSolar
       ? 10
       : this.renderedPreset.stars.length + expectedMinPlanets;
