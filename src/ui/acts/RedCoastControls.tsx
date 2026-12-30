@@ -86,6 +86,7 @@ export function RedCoastControls({
   const {
     locale,
     solarEra,
+    solarPhysicalScale,
     showSolarOrbits,
     solarSpeed,
     solarFramePreset,
@@ -102,6 +103,7 @@ export function RedCoastControls({
     useShallow((s) => ({
       locale: s.locale,
       solarEra: s.solarEra,
+      solarPhysicalScale: s.solarPhysicalScale,
       showSolarOrbits: s.showSolarOrbits,
       solarSpeed: s.solarSpeed,
       solarFramePreset: s.solarFramePreset,
@@ -355,6 +357,22 @@ export function RedCoastControls({
           }`}
         >
           {UI_STRINGS[locale].archAudit.solarOrbits}
+        </button>
+        <button
+          type="button"
+          data-testid="solar-scale-toggle"
+          aria-pressed={solarPhysicalScale}
+          onClick={() => {
+            patch({ solarPhysicalScale: !solarPhysicalScale, solarFramePreset: null });
+            requestFlyToSelected();
+          }}
+          className={`rounded-lg border px-2.5 py-1.5 text-xs transition ${
+            solarPhysicalScale
+              ? "border-cyan/50 bg-cyan/14 text-cyan-bright"
+              : "border-white/12 bg-white/4 text-ink-secondary hover:bg-white/10"
+          }`}
+        >
+          {solarPhysicalScale ? ui.scalePhysical : ui.scaleOrrery}
         </button>
 
         {/* Live Surface / Atmosphere Close-Ups & System Framing */}

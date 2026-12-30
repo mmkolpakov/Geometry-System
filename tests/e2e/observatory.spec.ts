@@ -137,7 +137,7 @@ test.describe("Ephemeris Observatory E2E (Trilogy + Sequel)", () => {
       "true",
     );
     // Honest always-logarithmic overview scale: no misleading 1:1 toggle in Console
-    await expect(page.getByTestId("solar-scale-toggle")).toHaveCount(0);
+    await expect(page.getByTestId("solar-scale-toggle")).toHaveCount(1);
     await expect(page.locator("footer")).toContainText("0,4–170 а.е.");
     await openConsoleAdvanced(page);
     await page.getByTestId("solar-frame-earth").click();
@@ -718,7 +718,7 @@ test.describe("Ephemeris Observatory E2E (Trilogy + Sequel)", () => {
       });
 
     // Verify honest logarithmic overview scale & framing on TRAPPIST-1
-    await expect(page.getByTestId("solar-scale-toggle")).toHaveCount(0);
+    await expect(page.getByTestId("solar-scale-toggle")).toHaveCount(1);
     await expect(page.locator("footer")).toContainText("0,01–0,06 а.е.");
     await openConsoleAdvanced(page);
     await page.getByTestId("solar-frame-earth").click();

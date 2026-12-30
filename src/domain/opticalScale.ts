@@ -100,8 +100,8 @@ function smootherstep01(edge0: number, edge1: number, x: number): number {
 }
 
 /**
- * Exact first-principles angular diameter (radians):
- *   theta = 2 * atan(R_km / D_km)
+ * Exact angular diameter of a sphere (radians):
+ *   theta = 2 * asin(R_km / D_km)
  */
 export function computeTrueAngularDiameterRad(
   radiusKm: number,
@@ -115,7 +115,8 @@ export function computeTrueAngularDiameterRad(
   ) {
     return 0;
   }
-  return 2 * Math.atan(radiusKm / distanceKm);
+  const ratio = Math.min(1, radiusKm / distanceKm);
+  return 2 * Math.asin(ratio);
 }
 
 /** Projects an angular diameter (radians) to screen pixels for a given vertical FOV and viewport height. */

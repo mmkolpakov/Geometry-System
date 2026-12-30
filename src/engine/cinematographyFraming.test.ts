@@ -23,6 +23,7 @@ import { SOLAR_ERA_DEFAULT_YEARS } from "../domain/constants";
 import { SAGA_ATLAS_STARS, SAGA_SCALE_RINGS } from "../ui/SagaMapOverlay";
 import { configurePocket647SunShadow, POCKET647_MINI_SUN_CAST_SHADOW, POCKET647_SHADOW_FRUSTUM, POCKET647_SUN_DIRECTION, shouldRefreshPocketShadowMap } from "./scenes/PocketUniverseScene";
 import { SOLAR_REFERENCE_ANCHOR } from "../ui/acts/RedCoastControls";
+import { shouldSkipPlanetCollisionFloor } from "./scenes/solar/SolarCameraAndFocusController";
 import { focusInspectorIfExpanded } from "../ui/hud/HudInspector";
 import { useObservatoryStore, type ObservatoryState, type OrbitalCatalog } from "../state/observatoryStore";
 import type { EngineAssetRegistry } from "./assetRegistry";
@@ -32,6 +33,12 @@ import type { TargetEntry } from "./scenes/solar/solarConfig";
 import type { EngineContext, ISceneController } from "./types";
 
 describe("cinematography and framing", () => {
+  it("keeps physical ISS and LEO fly-to below the global Earth collision floor", () => {
+    expect(shouldSkipPlanetCollisionFloor(true, "iss", "earth")).toBe(true);
+    expect(shouldSkipPlanetCollisionFloor(true, "tiangong", "earth")).toBe(true);
+    expect(shouldSkipPlanetCollisionFloor(false, "iss", "earth")).toBe(false);
+    expect(shouldSkipPlanetCollisionFloor(true, "iss", "jupiter")).toBe(false);
+  });
   it("pauses WebGL only for modal overlays that cover the scene", () => {
     expect(shouldPauseWebglForModal("none")).toBe(false);
     expect(shouldPauseWebglForModal("lab")).toBe(false);

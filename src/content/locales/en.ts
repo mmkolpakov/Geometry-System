@@ -198,6 +198,8 @@ export const EN_STRINGS: UIStringsSchema = {
   flattenSnapFull: "Collapse to 2D (100%)",
   pocketChartTitle: "Cosmic Fate vs. Withdrawn Mass",
   scaleOverview: "Logarithmic overview",
+  scaleOrrery: "Schematic (Orrery)",
+  scalePhysical: "Physical orbits (1:1)",
   lightPulse: "Light Pulse (v = c)",
   starSystemPresetLabel: "Star System",
   starSystemCustomTag: "custom",

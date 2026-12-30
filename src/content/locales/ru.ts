@@ -198,6 +198,8 @@ export const RU_STRINGS: UIStringsSchema = {
   flattenSnapFull: "Схлопнуть в 2D (100%)",
   pocketChartTitle: "Судьба Вселенной при изъятии массы",
   scaleOverview: "Обзорный масштаб (логарифмический)",
+  scaleOrrery: "Схема (Orrery)",
+  scalePhysical: "Орбиты 1:1",
   lightPulse: "Импульс света (v = c)",
   starSystemPresetLabel: "Звёздная система",
   starSystemCustomTag: "польз.",

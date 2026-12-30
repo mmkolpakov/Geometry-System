@@ -13,9 +13,9 @@ import {
 
 describe("opticalScale first-principles planetary optics", () => {
   it("computes exact physical angular diameters across Solar System and TRAPPIST-1", () => {
-    // Earth at 30,000 km -> 24.0 deg
+    // Earth at 30,000 km -> exact sphere diameter 24.52 deg
     const earth30kDeg = computeTrueAngularDiameterRad(6371.0084, 30_000) * RAD_TO_DEG;
-    expect(earth30kDeg).toBeCloseTo(24.0, 1);
+    expect(earth30kDeg).toBeCloseTo(24.5222, 3);
 
     // Moon from Earth (384,400 km, R = 1,737.4 km) -> 0.518 deg
     const moonDeg = computeTrueAngularDiameterRad(1737.4, 384_400) * RAD_TO_DEG;

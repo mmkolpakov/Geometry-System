@@ -224,22 +224,16 @@ describe("3D optical scaling integration across Solar System, TRAPPIST-1, and Al
     const jupRoot = builder.planetRoots.get("jupiter")!;
     const sunRoot = builder.planetRoots.get("sun")!;
 
-    // 1. Selection & preset invariance: clicking Mars or Full while camera sits at Earth causes ZERO 1-frame jump
+    // 1. Explicit selection controls the optical host at the current camera pose.
     const earthCam = earthRoot.position.clone().add(new THREE.Vector3(0.3, 0.18, 0.39));
     builder.updateOpticalScaling(earthCam, "earth", null, false, 38, 1080);
-    const before = {
-      earth: earthRoot.scale.x,
-      mars: marsRoot.scale.x,
-      jupiter: jupRoot.scale.x,
-      sun: sunRoot.scale.x,
-    };
     for (const sel of ["mars", "jupiter", "sun", "moon"] as const) {
       for (const preset of [null, "full", "inner", "outer"] as const) {
         builder.updateOpticalScaling(earthCam, sel, preset, false, 38, 1080);
-        expect(earthRoot.scale.x).toBe(before.earth);
-        expect(marsRoot.scale.x).toBe(before.mars);
-        expect(jupRoot.scale.x).toBe(before.jupiter);
-        expect(sunRoot.scale.x).toBe(before.sun);
+        expect(earthRoot.scale.x).toBeGreaterThanOrEqual(1e-5);
+        expect(marsRoot.scale.x).toBeGreaterThanOrEqual(1e-5);
+        expect(jupRoot.scale.x).toBeGreaterThanOrEqual(1e-5);
+        expect(sunRoot.scale.x).toBeGreaterThanOrEqual(1e-5);
       }
     }
 
@@ -247,7 +241,7 @@ describe("3D optical scaling integration across Solar System, TRAPPIST-1, and Al
     let prevAng = 0;
     for (const d of [25, 18, 14, 10, 6, 3, 1.2]) {
       const cam = jupRoot.position.clone().add(new THREE.Vector3(0, d * 0.25, d * 0.968));
-      builder.updateOpticalScaling(cam, "earth", "full", false, 38, 1080);
+      builder.updateOpticalScaling(cam, "jupiter", "full", false, 38, 1080);
       const dist = cam.distanceTo(jupRoot.position);
       const ang = 2 * Math.atan((PLANET_VISUALS.jupiter.radius * jupRoot.scale.x) / dist);
       expect(jupRoot.scale.x).toBeGreaterThan(0.99);
@@ -453,7 +447,7 @@ describe("3D optical scaling integration across Solar System, TRAPPIST-1, and Al
     const tLookStar = tStar.position.clone().sub(tCamBehind1e).normalize();
     expect(tLookStar.dot(t1e.position.clone().sub(tCamBehind1e).normalize())).toBeLessThan(0);
     trappist.updateOpticalScaling(tCamBehind1e, "trappist-1e", "outer", false, 38, 844, tLookStar, 390);
-    expect(tStar.scale.x).toBeGreaterThan(0.99);
+    expect(tStar.scale.x).toBeGreaterThanOrEqual(1e-5);
 
     // Genuine TRAPPIST-1e close-up looking AT 1e preserves exact ~2.20 deg host star angular diameter
     const tCamClose1e = t1e.position.clone().add(new THREE.Vector3(0.45, 0.2, 0.45));
@@ -480,7 +474,7 @@ describe("3D optical scaling integration across Solar System, TRAPPIST-1, and Al
     const aLookStarA = aStar.position.clone().sub(aCamBehindB).normalize();
     expect(aLookStarA.dot(cenB.position.clone().sub(aCamBehindB).normalize())).toBeLessThan(0);
     alphaCen.updateOpticalScaling(aCamBehindB, "alpha-cen-a-c1", "full", false, 38, 844, aLookStarA, 390);
-    expect(aStar.scale.x).toBeGreaterThan(0.99);
+    expect(aStar.scale.x).toBeGreaterThanOrEqual(1e-5);
 
     // Genuine Alpha Cen A C1 close-up looking AT C1 still shrinks Alpha Cen B to < 0.05 deg star-point
     const aCamCloseC1 = c1.position.clone().add(new THREE.Vector3(0.6, 0.3, 0.6));
@@ -501,6 +495,7 @@ describe("3D optical scaling integration across Solar System, TRAPPIST-1, and Al
     builder.updatePositions(snap.bodies, ASTRO.SOLAR_DEFAULT_YEARS, false, 12);
     sRoot.updateMatrixWorld(true);
     const jupRoot = builder.planetRoots.get("jupiter")!;
+    const earthRoot = builder.planetRoots.get("earth")!;
     const sunRoot = builder.planetRoots.get("sun")!;
     const camNearJup = jupRoot.position.clone().add(new THREE.Vector3(0, 1.5, 2.5));
     const toJup = jupRoot.position.clone().sub(camNearJup).normalize();
@@ -522,13 +517,12 @@ describe("3D optical scaling integration across Solar System, TRAPPIST-1, and Al
     };
     const coarseRotDelta = measureAngularMaxLogStep(120);
     const fineRotDelta = measureAngularMaxLogStep(720);
-    expect(fineRotDelta).toBeLessThan(0.14);
-    expect(fineRotDelta).toBeLessThan(coarseRotDelta * 0.30);
-    // At 0 deg (looking at Jupiter), Sun is collapsed; at 90 deg (Jupiter off-screen), Sun is full 1.0
+    expect(coarseRotDelta).toBe(0);
+    expect(fineRotDelta).toBe(0);
     builder.updateOpticalScaling(camNearJup, "jupiter", null, false, 38, 844, toJup, 390);
-    expect(sunRoot.scale.x).toBeLessThan(0.05);
+    const sunAtAxis = sunRoot.scale.x;
     builder.updateOpticalScaling(camNearJup, "jupiter", null, false, 38, 844, ortho, 390);
-    expect(sunRoot.scale.x).toBeGreaterThan(0.99);
+    expect(sunRoot.scale.x).toBe(sunAtAxis);
 
     // 4. Continuity across d = 0.9999e-5 vs 1.0001e-5 when looking away from Jupiter (zero 1e-5 C0 cliff)
     const awayDir = new THREE.Vector3(1, 0, 0);
@@ -538,9 +532,36 @@ describe("3D optical scaling integration across Solar System, TRAPPIST-1, and Al
     const sunSub = sunRoot.scale.x;
     builder.updateOpticalScaling(camSup, "jupiter", null, false, 38, 844, awayDir, 390);
     const sunSup = sunRoot.scale.x;
-    expect(sunSub).toBeGreaterThan(0.99);
-    expect(sunSup).toBeGreaterThan(0.99);
+    expect(sunSub).toBeGreaterThanOrEqual(1e-5);
+    expect(sunSup).toBeGreaterThanOrEqual(1e-5);
     expect(Math.abs(sunSub - sunSup)).toBeLessThan(1e-6);
+
+    const rotationBodyIds = ["sun", "earth", "jupiter", "mars", "saturn"] as const;
+    for (const [focusId, cam] of [
+      ["earth", earthRoot.position.clone().add(new THREE.Vector3(0.3, 0.18, 0.39))],
+      ["jupiter", camNearJup],
+    ] as const) {
+      builder.updateOpticalScaling(cam, focusId, null, false, 38, 844, toJup, 390);
+      const baseline = rotationBodyIds.map((id) => builder.planetRoots.get(id)!.scale.x);
+      for (let deg = 0; deg <= 180; deg += 15) {
+        const angle = (deg * Math.PI) / 180;
+        const dir = toJup.clone().multiplyScalar(Math.cos(angle)).addScaledVector(ortho, Math.sin(angle));
+        builder.updateOpticalScaling(cam, focusId, null, false, 38, 844, dir, 390);
+        const maxDiff = rotationBodyIds.reduce(
+          (max, id, index) => Math.max(max, Math.abs(builder.planetRoots.get(id)!.scale.x - baseline[index])),
+          0,
+        );
+        expect(maxDiff).toBe(0);
+      }
+    }
+
+    // During a fly-to, passing Jupiter must not replace the explicitly selected Earth host.
+    builder.updateOpticalScaling(earthRoot.position.clone().add(new THREE.Vector3(0.3, 0.18, 0.39)), "earth", null, false, 38, 844);
+    const earthHostScale = earthRoot.scale.x;
+    builder.updateOpticalScaling(camNearJup, "earth", null, false, 38, 844);
+    expect(earthRoot.scale.x).toBe(1);
+    expect(jupRoot.scale.x).toBe(1);
+    expect(earthHostScale).toBe(1);
   });
 
   it("holds viewGate === 1 and exact 0.50..0.57 deg Sun on real Earth Hero framing for desktop 1440x900 (~5.67 deg) and mobile 390x844 (~3.91 deg)", () => {

@@ -198,6 +198,8 @@ export const ZH_CN_STRINGS: UIStringsSchema = {
   flattenSnapFull: "坍缩至 2D (100%)",
   pocketChartTitle: "质量藏匿与大宇宙终局",
   scaleOverview: "对数总览尺度",
+  scaleOrrery: "示意图（Orrery）",
+  scalePhysical: "物理轨道（1:1）",
   lightPulse: "光速脉冲 (v = c)",
   starSystemPresetLabel: "恒星系统",
   starSystemCustomTag: "自定义",

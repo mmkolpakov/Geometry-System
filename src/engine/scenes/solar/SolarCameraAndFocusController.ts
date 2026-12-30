@@ -32,6 +32,16 @@ import {
   getSolarTargetHalfSpan,
 } from "./solarPortraitFraming";
 
+const EARTH_LOCAL_FLY_TARGETS = new Set(["iss", "tiangong", "arktika-m1", "glonass", "starlink"]);
+
+export function shouldSkipPlanetCollisionFloor(
+  physical: boolean,
+  selectedBodyId: string,
+  planetId: string,
+): boolean {
+  return physical && planetId === "earth" && EARTH_LOCAL_FLY_TARGETS.has(selectedBodyId);
+}
+
 export interface SolarCameraHost {
   readonly camera: CameraPreset;
   readonly targets: Map<string, TargetEntry>;
@@ -261,6 +271,9 @@ export class SolarCameraAndFocusController {
   ): void {
     if (!this.host.isCanonicalSolar()) return;
     for (const [id, root] of this.host.planets.planetRoots.entries()) {
+      if (shouldSkipPlanetCollisionFloor(state.solarPhysicalScale, state.selectedSolarBody, id)) {
+        continue;
+      }
       const surf = this.host.planets.planetSurfaces.get(id);
       if (!surf || !root.visible) continue;
       root.getWorldPosition(this.tmpCollision);
