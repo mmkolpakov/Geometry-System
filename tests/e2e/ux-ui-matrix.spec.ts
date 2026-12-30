@@ -105,6 +105,63 @@ async function auditTopbar(page: Page): Promise<TopbarAudit> {
 }
 
 test.describe("Ephemeris v35.0.0 Quiet 0s load contracts", () => {
+  test("closes ModalDialog from safe-area padding while content clicks stay open", async ({ page }) => {
+    test.setTimeout(90_000);
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto("/?lang=ru");
+    await page.addStyleTag({
+      content: "dialog.obs-modal { padding: 4px 24px 4px 0 !important; }",
+    });
+    await page.getByTestId("help-button").click();
+
+    const dialog = page.getByTestId("help-dialog");
+    await expect(dialog).toBeVisible();
+    const dialogBox = await dialog.boundingBox();
+    const panelBox = await dialog.locator(":scope > div").boundingBox();
+    expect(dialogBox).toBeTruthy();
+    expect(panelBox).toBeTruthy();
+
+    // A drag that starts in the content and ends in safe-area padding must not
+    // be reinterpreted as a backdrop click.
+    await page.mouse.move(
+      (panelBox?.x ?? 0) + (panelBox?.width ?? 0) / 2,
+      (panelBox?.y ?? 0) + (panelBox?.height ?? 0) / 2,
+    );
+    await page.mouse.down();
+    await page.mouse.move(
+      (dialogBox?.x ?? 0) + (dialogBox?.width ?? 0) - 1,
+      (dialogBox?.y ?? 0) + (dialogBox?.height ?? 0) / 2,
+    );
+    await page.mouse.up();
+    await expect(dialog).toBeVisible();
+
+    await dialog.evaluate((element) => {
+      (window as Window & { __modalClickCount?: number }).__modalClickCount = 0;
+      element.addEventListener("click", () => {
+        const state = window as Window & { __modalClickCount?: number };
+        state.__modalClickCount = (state.__modalClickCount ?? 0) + 1;
+      });
+    });
+
+    // The right safe-area field is part of the dialog hit area.
+    await page.mouse.click(
+      (dialogBox?.x ?? 0) + (dialogBox?.width ?? 0) - 1,
+      (dialogBox?.y ?? 0) + (dialogBox?.height ?? 0) / 2,
+    );
+    await expect(dialog).toBeHidden();
+    expect(await page.evaluate(() => (window as Window & { __modalClickCount?: number }).__modalClickCount)).toBe(1);
+
+    await page.getByTestId("help-button").click();
+    await expect(dialog).toBeVisible();
+    const reopenedPanel = await dialog.locator(":scope > div").boundingBox();
+    expect(reopenedPanel).toBeTruthy();
+    await page.mouse.click(
+      (reopenedPanel?.x ?? 0) + (reopenedPanel?.width ?? 0) / 2,
+      (reopenedPanel?.y ?? 0) + (reopenedPanel?.height ?? 0) / 2,
+    );
+    await expect(dialog).toBeVisible();
+  });
+
   for (const vp of QUIET_VIEWPORTS) {
     test(`loads Quiet 0s with zero auto-opened tour, zero overflow and zero topbar overlap at ${vp.width}x${vp.height}`, async ({
       page,
