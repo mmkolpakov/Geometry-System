@@ -8,8 +8,8 @@ import {
   PLANET_BESPOKE_VERTEX,
   PLASMA_TRACER_FRAGMENT,
   PLASMA_TRACER_VERTEX,
-  PLASMA_DETONATION_FRAGMENT,
-  PLASMA_DETONATION_VERTEX,
+  DROPLET_BREACH_FRAGMENT,
+  DROPLET_BREACH_VERTEX,
   SHOCK_RING_FRAGMENT,
   SHOCK_RING_VERTEX,
   createAtmosphereRimMaterial,
@@ -339,6 +339,8 @@ export class DropletFleetBuilder {
 
     const flashGeo = new THREE.SphereGeometry(0.16, 14, 10);
     const fireballGeo = new THREE.SphereGeometry(1.0, 22, 16);
+    fireballGeo.computeBoundingSphere();
+    fireballGeo.boundingSphere!.radius = 2.5;
     const shockRingGeo = new THREE.RingGeometry(0.68, 1.0, 32);
     const sparkCount = 64;
 
@@ -364,13 +366,14 @@ export class DropletFleetBuilder {
       const flashCore = new THREE.Mesh(flashGeo, flashMat);
 
       const fireballMat = new THREE.ShaderMaterial({
-        vertexShader: PLASMA_DETONATION_VERTEX,
-        fragmentShader: PLASMA_DETONATION_FRAGMENT,
+        vertexShader: DROPLET_BREACH_VERTEX,
+        fragmentShader: DROPLET_BREACH_FRAGMENT,
         uniforms: {
           uTime: ctx.uGlobalTime,
           uProgress: { value: 0 },
-          uCoreColor: { value: new THREE.Color(1.48, 1.08, 0.56) },
-          uOuterColor: { value: new THREE.Color(1.12, 0.34, 0.08) },
+          uSeed: { value: 1.7 + k * 2.37 },
+          uCoreColor: { value: new THREE.Color(1.58, 1.18, 0.62) },
+          uOuterColor: { value: new THREE.Color(1.22, 0.38, 0.08) },
           uOpacity: { value: 0 },
         },
         transparent: true,
@@ -379,9 +382,9 @@ export class DropletFleetBuilder {
       });
       const fireball = new THREE.Mesh(fireballGeo, fireballMat);
       const fireballScale = new THREE.Vector3(
-        0.86 + hashIndex(k, 11) * 0.32,
-        0.86 + hashIndex(k, 17) * 0.32,
-        0.86 + hashIndex(k, 23) * 0.32,
+        1.15 + hashIndex(k, 11) * 0.55,
+        0.58 + hashIndex(k, 17) * 0.36,
+        0.72 + hashIndex(k, 23) * 0.44,
       );
       fireball.rotation.set(
         hashIndex(k, 11) * Math.PI * 2,

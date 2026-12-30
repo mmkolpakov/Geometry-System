@@ -578,18 +578,32 @@ export class ObservatoryEngine {
     if (!Number.isFinite(aspect) || aspect >= 0.85) return base;
     const maxPortraitScale = act === "droplet-qcd" ? 1.24 : 1.82;
     const scale = Math.min(maxPortraitScale, 0.88 / Math.max(0.42, aspect));
-    const dx = base.pos[0] - base.target[0];
-    const dy = base.pos[1] - base.target[1];
-    const dz = base.pos[2] - base.target[2];
+    // Move the optical origin down in portrait mode so the subject occupies the
+    // upper frame band while the mobile bottom sheet remains clear.
+    const baseDist = Math.hypot(
+      base.pos[0] - base.target[0],
+      base.pos[1] - base.target[1],
+      base.pos[2] - base.target[2],
+    );
+    const targetShiftY = -Math.min(baseDist * 0.085, 1.65);
+    const portraitTarget: [number, number, number] = [
+      base.target[0],
+      base.target[1] + targetShiftY,
+      base.target[2],
+    ];
+    const dx = base.pos[0] - portraitTarget[0];
+    const dy = base.pos[1] - portraitTarget[1];
+    const dz = base.pos[2] - portraitTarget[2];
     const maxDist = base.maxDistance ?? 85;
-    const baseDist = Math.hypot(dx, dy, dz);
-    const clampedScale = baseDist > 1e-4 ? Math.max(1, Math.min(scale, (maxDist * 0.96) / baseDist)) : 1;
+    const shiftedDist = Math.hypot(dx, dy, dz);
+    const clampedScale = shiftedDist > 1e-4 ? Math.max(1, Math.min(scale, (maxDist * 0.96) / shiftedDist)) : 1;
     return {
       ...base,
+      target: portraitTarget,
       pos: [
-        base.target[0] + dx * clampedScale,
-        base.target[1] + dy * clampedScale,
-        base.target[2] + dz * clampedScale,
+        portraitTarget[0] + dx * clampedScale,
+        portraitTarget[1] + dy * clampedScale,
+        portraitTarget[2] + dz * clampedScale,
       ] as [number, number, number],
     };
   }

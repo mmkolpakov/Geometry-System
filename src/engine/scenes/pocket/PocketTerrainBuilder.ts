@@ -217,7 +217,9 @@ function buildLeafClusterGeometry(radius: number): THREE.BufferGeometry {
 function buildRollingHillsSkirtGeometry(): THREE.BufferGeometry {
   const radSegs = 40;
   const angSegs = 96;
-  const rInner = 0.78;
+  // Overlap the central 1.22 half-width mesh under its edge, then lift the
+  // skirt smoothly to the shared height so axes have no hole or z-fighting seam.
+  const rInner = 1.16;
   const rOuter = 38.0;
   const positions: number[] = [];
   const indices: number[] = [];
@@ -229,8 +231,9 @@ function buildRollingHillsSkirtGeometry(): THREE.BufferGeometry {
       const a = (ia / angSegs) * Math.PI * 2;
       const x = Math.cos(a) * r;
       const z = Math.sin(a) * r;
-      // Seamlessly hug the sanctuary perimeter, then roll gently into distant 1 km² pastoral hills
-      const y = pastoralTerrainY(x, z);
+      // Keep the overlap below the central mesh and reach the hill height at its edge.
+      const overlap = THREE.MathUtils.clamp((1.22 - r) / (1.22 - rInner), 0, 1);
+      const y = pastoralTerrainY(x, z) - overlap * 0.025;
       positions.push(x, y, z);
     }
   }

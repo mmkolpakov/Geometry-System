@@ -120,6 +120,76 @@ export const PLASMA_DETONATION_FRAGMENT = /* glsl */ `
   }
 `;
 
+/** Non-spherical jagged hull-breach plasma burst shader for Act 04 Droplet strikes. */
+export const DROPLET_BREACH_VERTEX = /* glsl */ `
+  uniform float uTime;
+  uniform float uProgress;
+  uniform float uSeed;
+  varying vec3 vLocalDir;
+  varying vec3 vNormal;
+  varying vec3 vViewDir;
+  varying float vDisplacement;
+
+  ${GLSL_SAFE_MATH}
+  ${GLSL_NOISE_3D}
+
+  void main() {
+    vec3 dir = safeNormalize(position, vec3(0.0, 1.0, 0.0));
+    // Anisotropic directional plasma jets + jagged asymmetric burst lobes (eliminates spherical bubble silhouette)
+    vec3 p = dir * 2.6 + vec3(uSeed * 3.1, -uSeed * 2.3, uSeed * 1.7);
+    float lobe = noise(p + vec3(uTime * 0.45, -uTime * 0.32, uProgress * 1.2));
+    float spikes = noise(dir * 5.8 - vec3(uSeed * 5.3, uTime * 0.65, uProgress * 1.8));
+    float jetAxis = abs(dot(dir, safeNormalize(vec3(0.85, 0.36 * sin(uSeed), 0.38 * cos(uSeed)), vec3(1.0, 0.0, 0.0))));
+    float jetStretch = safePow(jetAxis, 2.4) * (0.48 + 0.35 * uProgress);
+    float disp = 0.52 + 0.58 * lobe + 0.42 * spikes * spikes + jetStretch;
+    vec3 displaced = position * disp;
+
+    vLocalDir = dir;
+    vDisplacement = disp;
+    vec4 mvPos = modelViewMatrix * vec4(displaced, 1.0);
+    vNormal = safeNormalize(normalMatrix * normal, vec3(0.0, 0.0, 1.0));
+    vViewDir = safeNormalize(-mvPos.xyz, vec3(0.0, 0.0, 1.0));
+    gl_Position = projectionMatrix * mvPos;
+  }
+`;
+
+export const DROPLET_BREACH_FRAGMENT = /* glsl */ `
+  uniform float uTime;
+  uniform float uProgress;
+  uniform float uSeed;
+  uniform vec3 uCoreColor;
+  uniform vec3 uOuterColor;
+  uniform float uOpacity;
+  varying vec3 vLocalDir;
+  varying vec3 vNormal;
+  varying vec3 vViewDir;
+  varying float vDisplacement;
+
+  ${GLSL_SAFE_MATH}
+  ${GLSL_FBM_3D}
+
+  void main() {
+    float ndv = clamp(abs(dot(safeNormalize(vNormal, vec3(0.0, 0.0, 1.0)), safeNormalize(vViewDir, vec3(0.0, 0.0, 1.0)))), 0.0, 1.0);
+    vec3 seedOff = vec3(uSeed * 4.3, -uSeed * 2.9, uSeed * 1.9);
+    float n1 = fbm(vLocalDir * 4.2 + seedOff + vec3(uTime * 0.65, -uTime * 0.48, uProgress * 1.5));
+    float n2 = fbm(vLocalDir * 9.8 - seedOff * 0.6 + vec3(-uTime * 0.9, uTime * 0.7, 0.0));
+    float tendril = smoothstep(0.36 + uProgress * 0.14, 0.84, n1 * 0.60 + n2 * 0.40);
+    float plumeMask = smoothstep(0.84, 1.38, vDisplacement + (n1 - 0.45) * 0.52);
+
+    // Sharp non-spherical core + shredded plasma filaments with clean transparent gaps (zero round orb edge)
+    float core = safePow(ndv, 3.2) * (0.45 + 0.55 * n1);
+    float shred = smoothstep(0.16, 0.78, ndv + (n2 - 0.5) * 0.78) * tendril * (0.35 + 0.65 * plumeMask);
+    float density = core * 0.95 + shred * 0.85;
+    float alpha = clamp(density * uOpacity, 0.0, 0.92);
+    if (alpha < 0.015) discard;
+
+    float heat = clamp(core * 1.15 + tendril * 0.68 - uProgress * 0.34, 0.0, 1.35);
+    vec3 col = mix(uOuterColor, uCoreColor, smoothstep(0.18, 0.88, heat));
+    col += vec3(1.75, 1.55, 1.20) * safePow(max(0.0, heat - 0.52), 2.0) * 1.65;
+    gl_FragColor = vec4(col * (0.78 + 0.65 * tendril), alpha);
+  }
+`;
+
 /** Expanding relativistic shockwave ring (polar radial distance from RingGeometry planar UVs). */
 export const SHOCK_RING_VERTEX = /* glsl */ `
   varying vec2 vUv;

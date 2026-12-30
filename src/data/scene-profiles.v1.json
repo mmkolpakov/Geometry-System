@@ -32,8 +32,8 @@
     },
     "three-suns": {
       "camera": {
-        "pos": [0, 6.2, 11.4],
-        "target": [0, -0.35, 0],
+        "pos": [0, 7.1, 13.0],
+        "target": [0, -1.25, 0.15],
         "fov": 44,
         "near": 0.1,
         "far": 1400,
@@ -61,9 +61,9 @@
     },
     "surface-sky": {
       "camera": {
-        "pos": [0, 2.75, 14.2],
-        "target": [0, 2.76, 13.95],
-        "fov": 54,
+        "pos": [-10.8, 3.05, 12.5],
+        "target": [-10.732, 3.078, 12.261],
+        "fov": 58,
         "near": 0.1,
         "far": 420,
         "minDistance": 0.25,
@@ -126,13 +126,13 @@
     },
     "dark-forest": {
       "camera": {
-        "pos": [44, 52, 138],
-        "target": [0, 0, 0],
+        "pos": [86, 118, 264],
+        "target": [0, -4, 0],
         "fov": 44,
         "near": 0.5,
         "far": 3000,
         "minDistance": 0.25,
-        "maxDistance": 360
+        "maxDistance": 580
       },
       "environment": {
         "selfLit": false,
@@ -181,8 +181,8 @@
     },
     "geometry-cosmos": {
       "camera": {
-        "pos": [0, 4.45, 3.65],
-        "target": [0, 0.42, 0],
+        "pos": [0.35, 2.85, 3.15],
+        "target": [0, 0.14, 0],
         "fov": 44,
         "near": 0.1,
         "far": 1400,
@@ -191,14 +191,14 @@
       },
       "environment": {
         "selfLit": false,
-        "ambientIntensity": 0.12,
+        "ambientIntensity": 0.15,
         "keyIntensity": 0.95,
         "environmentIntensity": 0.28,
         "showAmbientStars": true,
         "showMilkyWay": true,
         "bloomStrength": 0.32,
         "bloomThreshold": 1.22,
-        "toneMappingExposure": 0.96,
+        "toneMappingExposure": 1.04,
         "shadowMapEnabled": false
       },
       "budgets": {
@@ -210,8 +210,8 @@
     },
     "dimensions": {
       "camera": {
-        "pos": [6.9, 1.9, 9.8],
-        "target": [1.2, 0.0, 0.0],
+        "pos": [4.1, 4.0, 6.1],
+        "target": [1.2, -0.1, 0.0],
         "fov": 44,
         "near": 0.1,
         "far": 1400,

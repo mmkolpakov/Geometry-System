@@ -150,20 +150,20 @@ export function QuietStoryOverlay({
     return (
       <section
         data-testid="quiet-entry-overlay"
-        className="pointer-events-none fixed inset-x-0 bottom-0 z-20"
+        className="pointer-events-none fixed inset-x-0 bottom-0 z-20 max-h-[100dvh] overflow-y-auto overscroll-contain"
       >
-        <div className="obs-scrim-bottom pointer-events-none absolute inset-x-0 bottom-0 h-[280px] sm:h-[340px]" />
+        <div className="obs-scrim-bottom pointer-events-none absolute inset-x-0 bottom-0 h-[32vh] sm:h-[340px]" />
         <div
-          className="pointer-events-none absolute inset-x-0 bottom-0 h-[360px] sm:h-[440px]"
+          className="pointer-events-none absolute inset-x-0 bottom-0 h-[32vh] sm:h-[440px]"
           style={QUIET_STORY_SCRIM_STYLE}
         />
-        <div className="relative flex flex-col justify-end gap-4 px-4 pb-4 sm:flex-row sm:items-end sm:justify-between sm:px-10 sm:pb-10">
+        <div className="relative flex flex-col justify-end gap-2 px-4 pb-3 sm:flex-row sm:items-end sm:justify-between sm:gap-4 sm:px-10 sm:pb-10">
           <div className="pointer-events-auto min-w-0 max-w-[40rem]">
             <div className="mb-2 flex items-center gap-2.5 text-[13px] text-[#e5ebf2] drop-shadow-[0_1px_4px_rgba(4,6,10,0.95)] sm:mb-3 sm:text-[14.5px]">
               <span className="min-w-0 break-words">{kicker}</span>
             </div>
             <h1
-              className="mb-4 min-h-[84px] max-w-[21ch] break-words text-[24px] leading-[1.09] tracking-[-0.024em] text-ink-primary [text-shadow:0_2px_14px_rgba(4,6,10,0.96),0_1px_3px_rgba(4,6,10,0.98)] sm:mb-6 sm:min-h-0 sm:text-[42px] lg:text-[46px]"
+              className="mb-2 min-h-0 max-w-[21ch] break-words text-[22px] leading-[1.06] tracking-[-0.024em] text-ink-primary [text-shadow:0_2px_14px_rgba(4,6,10,0.96),0_1px_3px_rgba(4,6,10,0.98)] sm:mb-6 sm:min-h-0 sm:text-[42px] lg:text-[46px]"
               style={{
                 fontVariationSettings: '"wght" 565',
                 textWrap: "balance",
