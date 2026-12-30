@@ -143,8 +143,44 @@ test.describe("Ephemeris Observatory E2E (Trilogy + Sequel)", () => {
     await page.getByTestId("solar-frame-earth").click();
 
     // Verify bottom-right Canvas Micro-Dock & Tomoko interactive hints + close/reopen toggle
+    const readCameraDistance = () =>
+      page.evaluate(() => {
+        const snapshot = (
+          window as unknown as {
+            __EPHEMERIS_OBS__?: () => {
+              camera?: { position: [number, number, number]; target: [number, number, number] };
+            };
+          }
+        ).__EPHEMERIS_OBS__?.();
+        const position = snapshot?.camera?.position;
+        const target = snapshot?.camera?.target;
+        if (!position || !target) return null;
+        return Math.hypot(
+          position[0] - target[0],
+          position[1] - target[1],
+          position[2] - target[2],
+        );
+      });
+    const distanceBeforeZoom = await readCameraDistance();
+    expect(distanceBeforeZoom).not.toBeNull();
+    expect(distanceBeforeZoom).toBeGreaterThan(0);
     await page.getByTestId("zoom-in-button").click();
+    await expect
+      .poll(readCameraDistance)
+      .toBeLessThan((distanceBeforeZoom ?? Number.POSITIVE_INFINITY) * 0.95);
+    const distanceAfterZoomIn = await readCameraDistance();
+    expect(distanceAfterZoomIn).not.toBeNull();
+    expect(distanceAfterZoomIn).toBeGreaterThan(0);
     await page.getByTestId("zoom-out-button").click();
+    await expect
+      .poll(readCameraDistance)
+      .toBeGreaterThan((distanceAfterZoomIn ?? 0) * 1.05);
+    const distanceAfterZoomOut = await readCameraDistance();
+    expect(distanceAfterZoomOut).not.toBeNull();
+    expect(distanceAfterZoomOut).toBeGreaterThan(0);
+    expect(Number.isFinite(distanceAfterZoomOut)).toBe(true);
+    await page.getByTestId("reset-camera-button").click();
+    await expect.poll(readCameraDistance).toBeGreaterThan(0);
     await page.getByTestId("tomoko-toggle-button").click();
     await expect(page.getByTestId("tomoko-narrator-panel")).toBeVisible();
     await page.getByTestId("tomoko-hint-0").click();

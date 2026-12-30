@@ -257,6 +257,10 @@ describe("3D optical scaling integration across Solar System, TRAPPIST-1, and Al
 
     // 3. Earth -> Sun midpoint continuity: sweeping camera along Earth-Sun line produces ZERO crossover step
     let prevMarsScale: number | null = null;
+    let prevLogDelta: number | null = null;
+    let maxLogDelta = 0;
+    let maxLogDeltaIndex = -1;
+    let maxLogDeltaChange = 0;
     for (let i = 0; i <= 120; i++) {
       const t = i / 120;
       const cam = earthRoot.position.clone().lerp(sunRoot.position, t);
@@ -264,10 +268,26 @@ describe("3D optical scaling integration across Solar System, TRAPPIST-1, and Al
       builder.updateOpticalScaling(cam, "earth", null, false, 38, 1080);
       if (prevMarsScale !== null) {
         const logDelta = Math.abs(Math.log(Math.max(1e-6, marsRoot.scale.x) / Math.max(1e-6, prevMarsScale)));
-        expect(logDelta).toBeLessThan(0.65);
+        if (logDelta > maxLogDelta) {
+          maxLogDelta = logDelta;
+          maxLogDeltaIndex = i;
+        }
+        expect(Number.isFinite(logDelta)).toBe(true);
+        // The coarse 120-sample sweep crosses Earth's C2 suppression ramp. Its
+        // largest expected log step is 0.592384 at i=26, so continuity is
+        // checked by the change in step size, not by rejecting the intended ramp.
+        if (prevLogDelta !== null) {
+          const stepChange = Math.abs(logDelta - prevLogDelta);
+          maxLogDeltaChange = Math.max(maxLogDeltaChange, stepChange);
+          expect(stepChange).toBeLessThan(0.15);
+        }
+        prevLogDelta = logDelta;
       }
       prevMarsScale = marsRoot.scale.x;
     }
+    expect(maxLogDelta).toBeCloseTo(0.5923840250371413, 6);
+    expect(maxLogDeltaIndex).toBe(26);
+    expect(maxLogDeltaChange).toBeLessThan(0.15);
   });
 
   it("keeps Earth satellites and orbit lines flicker-free across continuous zoom sweeps (zero 1.35 pop-in)", () => {
