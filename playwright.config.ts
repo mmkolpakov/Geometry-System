@@ -8,6 +8,8 @@ export default defineConfig({
   timeout: 90_000,
   expect: { timeout: 12_000 },
   fullyParallel: true,
+  // Keep the CI budget while the long WebGL journey is split into fresh page contexts.
+  // Two workers match the two-vCPU runner without retaining ten acts in one page.
   workers: process.env.CI ? 2 : 4,
   forbidOnly: Boolean(process.env.CI),
   retries: process.env.CI ? 1 : 0,
