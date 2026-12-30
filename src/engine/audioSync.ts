@@ -130,7 +130,7 @@ export function syncAudioFromState(state: ObservatoryState): void {
       dilationFactor = 1 / Math.max(1e-6, dil.properTimeRate);
       tension = isDilation
         ? clamp(dil.beta * 0.85, 0.22, 0.92)
-        : impact.canUnbindSun
+        : impact.energyExceedsBindingLowerBound
           ? 0.94
           : 0.42;
       if (isDilation && state.solarEra === "bunker-era" && state.dilationRsRatio >= 0.78) {

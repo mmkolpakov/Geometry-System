@@ -5,7 +5,7 @@ import { PhotoidTimeScene } from "./scenes/PhotoidTimeScene";
 import { makeTestContext } from "./sceneTestContext";
 import { useObservatoryStore } from "../state/observatoryStore";
 import type { ScreenLabel } from "./types";
-import { evaluateFiveKgDeficit, evaluatePocketMassLedger, formatDeltaOmegaScientific, OBSERVABLE_UNIVERSE_MATTER_MASS_KG, POCKET_ECOSPHERE_MASS_KG } from "../domain/sagaPhysics";
+import { BILLION_POCKET_ECOSPHERE_DELTA_OMEGA, evaluateFiveKgDeficit, evaluatePocketMassLedger, formatDeltaOmegaScientific, OBSERVABLE_UNIVERSE_MATTER_MASS_KG, POCKET_ECOSPHERE_MASS_KG } from "../domain/sagaPhysics";
 import { UI_STRINGS } from "../content/uiStrings";
 import { TOMOKO_ACT_GUIDES } from "../content/tomokoGuide";
 import { formatPhotoidSpeedBeta, formatPhysicsTruthTelemetry, type PhysicsTruthTelemetryInput } from "../ui/hud/PhysicsTruthBar";
@@ -79,6 +79,7 @@ describe("physics scenes and kinematics", () => {
     const ledger = evaluatePocketMassLedger(0);
     expect(ledger.ecosphereDeltaOmega).toBe(eco.deltaOmegaFraction);
     expect(formatDeltaOmegaScientific(ledger.ecosphereDeltaOmega, 2)).toBe("3.33×10⁻⁵³");
+    expect(formatDeltaOmegaScientific(BILLION_POCKET_ECOSPHERE_DELTA_OMEGA, 2)).toBe("3.33×10⁻⁴⁴");
     expect(ledger.effectiveOmegaM).toBeCloseTo(1.28, 6);
     expect(ledger.recollapsePreserved).toBe(true);
     for (const loc of ["ru", "en", "zh-CN"] as const) {
@@ -146,7 +147,7 @@ describe("physics scenes and kinematics", () => {
       );
       expect(
         getAct10LegendItems("compactification", locale, UI_STRINGS[locale].act10Legend).join(" "),
-      ).toContain("CY₆");
+      ).toMatch(/genus-6|рода 6|亏格6/);
       expect(
         getAct10LegendItems("ccc-aeons", locale, UI_STRINGS[locale].act10Legend).join(" "),
       ).toContain("I⁺");

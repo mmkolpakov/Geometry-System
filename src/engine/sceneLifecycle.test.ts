@@ -484,7 +484,7 @@ describe("v36.39.0 Persistent Cosmic Memory (Nightfall Sky Record)", () => {
     const diagPristine = scene.getDiagnostics(useObservatoryStore.getState());
     expect(diagPristine.metrics.memoryRedCoastEcho).toBe(false);
     expect(diagPristine.metrics.memoryPhotoidScar).toBe(false);
-    // After Red Coast transmit + Photoid strike: both appear silently in the 2026 Gaia sky
+    // A stored strike does not make the 187J3X1 remnant visible before the causal return year.
     useObservatoryStore.getState().recordCosmicMemory({
       redCoastTransmitted: true,
       photoidStarShattered: true,
@@ -493,6 +493,10 @@ describe("v36.39.0 Persistent Cosmic Memory (Nightfall Sky Record)", () => {
     const diagScarred = scene.getDiagnostics(useObservatoryStore.getState());
     expect(diagScarred.metrics.memoryRedCoastEcho).toBe(true);
     expect(diagScarred.metrics.memoryPhotoidScar).toBe(true);
+    expect((scene as unknown as { spellRemnantGroup: THREE.Group }).spellRemnantGroup.visible).toBe(false);
+    useObservatoryStore.setState({ radioYear: 2114, testMode: false });
+    scene.update(0.016, 2.5, useObservatoryStore.getState(), ctx, labels);
+    expect((scene as unknown as { spellRemnantGroup: THREE.Group }).spellRemnantGroup.visible).toBe(true);
     // testMode isolates visual determinism cleanly
     useObservatoryStore.setState({ testMode: true });
     scene.update(0.016, 3.0, useObservatoryStore.getState(), ctx, labels);

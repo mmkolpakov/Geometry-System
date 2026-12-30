@@ -15,17 +15,17 @@ import { CCCEntropyPlot } from "../ScientificPlots";
 /** Concise plain-language 1-row labels so the 3-column Act 10 segmented control never wraps or jumps. */
 export const ACT10_COMPACT_VIEW_LABELS: Readonly<Record<Locale, Record<Act10ViewId, string>>> = {
   ru: {
-    "calabi-yau": "Скрытые 6D",
+    "calabi-yau": "Ферма g=6",
     compactification: "10D → 3D",
     "ccc-aeons": "Циклы эонов",
   },
   en: {
-    "calabi-yau": "Hidden 6D",
+    "calabi-yau": "Fermat g=6",
     compactification: "10D → 3D",
     "ccc-aeons": "Aeon Cycles",
   },
   "zh-CN": {
-    "calabi-yau": "隐藏六维",
+    "calabi-yau": "费马 g=6",
     compactification: "10D → 3D",
     "ccc-aeons": "世代循环",
   },

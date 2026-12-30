@@ -36,11 +36,11 @@ describe("Complete 4-Book Saga Physics Models (v3.1)", () => {
 
     const low = computePhotoidImpact(1000, 3);
     expect(low.gamma).toBeCloseTo(22.366, 2);
-    expect(low.canUnbindSun).toBe(false);
+    expect(low.energyExceedsBindingLowerBound).toBe(false);
 
     const strike = computePhotoidImpact(1e19, 12);
     expect(strike.gamma).toBeGreaterThan(5e5);
-    expect(strike.canUnbindSun).toBe(true);
+    expect(strike.energyExceedsBindingLowerBound).toBe(true);
   });
 
   it("computes combined SR + Schwarzschild GR time dilation without premature speed clamping", () => {

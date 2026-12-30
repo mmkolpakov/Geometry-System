@@ -74,13 +74,13 @@ describe("v36.32 Photoid Scientific Truth & Default Stellar Destruction (Gates P
       PHOTOID_CANONICAL_STRIKE.speedNines,
     );
     expect(canonical.kineticEnergyJ).toBeCloseTo(directKg.kineticEnergyJ, 5);
-    expect(canonical.canUnbindSun).toBe(true);
+    expect(canonical.energyExceedsBindingLowerBound).toBe(true);
     expect(canonical.ratioToSunBinding).toBeGreaterThan(2.5);
     const subcritical = computePhotoidImpactFromExponent(
       PHOTOID_SUBCRITICAL_PRESET.massExp,
       PHOTOID_SUBCRITICAL_PRESET.speedNines,
     );
-    expect(subcritical.canUnbindSun).toBe(false);
+    expect(subcritical.energyExceedsBindingLowerBound).toBe(false);
     expect(subcritical.ratioToSunBinding).toBeLessThan(0.1);
     const initial = useObservatoryStore.getState();
     expect(initial.photoidMassExp).toBe(PHOTOID_CANONICAL_STRIKE.massExp);
@@ -102,13 +102,13 @@ describe("v36.32 Photoid Scientific Truth & Default Stellar Destruction (Gates P
     // Mid-approach (t = 1.0s => cycle ~= 0.095)
     scene.update(0.016, 1.0, strikeState, ctx, []);
     const diagApproach = scene.getDiagnostics(strikeState);
-    expect(diagApproach.metrics.canUnbindSun).toBe(true);
+    expect(diagApproach.metrics.energyExceedsBindingLowerBound).toBe(true);
     expect(Number(diagApproach.metrics.kineticRatio)).toBeGreaterThan(2.0);
     expect(diagApproach.metrics.starDestroyedVisible).toBe(false);
     // Post-impact breakout (t = 6.2s => simElapsed = 5.2s, cycle ~= 0.495)
     scene.update(0.016, 6.2, strikeState, ctx, []);
     const diagBreakout = scene.getDiagnostics(strikeState);
-    expect(diagBreakout.metrics.canUnbindSun).toBe(true);
+    expect(diagBreakout.metrics.energyExceedsBindingLowerBound).toBe(true);
     expect(diagBreakout.metrics.starDestroyedVisible).toBe(true);
     // Sub-critical preset: star MUST NOT be destroyed visually
     const safeState: ObservatoryState = {
@@ -118,7 +118,7 @@ describe("v36.32 Photoid Scientific Truth & Default Stellar Destruction (Gates P
     };
     scene.update(0.016, 6.2, safeState, ctx, []);
     const diagSafe = scene.getDiagnostics(safeState);
-    expect(diagSafe.metrics.canUnbindSun).toBe(false);
+    expect(diagSafe.metrics.energyExceedsBindingLowerBound).toBe(false);
     expect(Number(diagSafe.metrics.kineticRatio)).toBeLessThan(0.1);
     expect(diagSafe.metrics.starDestroyedVisible).toBe(false);
     scene.dispose(ctx);
@@ -173,7 +173,7 @@ describe("v36.32 Photoid Scientific Truth & Default Stellar Destruction (Gates P
       expect(after.photoidMode).toBe("strike");
       expect(
         computePhotoidImpactFromExponent(after.photoidMassExp, after.photoidSpeedNines)
-          .canUnbindSun,
+          .energyExceedsBindingLowerBound,
       ).toBe(true);
     } finally {
       useObservatoryStore.getState().patch(prev);

@@ -109,7 +109,7 @@ export interface PhotoidMetrics {
   massKg: number;
   kineticEnergyJ: number;
   ratioToSunBinding: number;
-  canUnbindSun: boolean;
+  energyExceedsBindingLowerBound: boolean;
 }
 
 export interface PhotoidPresetSpec {
@@ -167,7 +167,7 @@ export function computePhotoidImpact(
     massKg: safeMass,
     kineticEnergyJ,
     ratioToSunBinding,
-    canUnbindSun: ratioToSunBinding >= 1.0,
+    energyExceedsBindingLowerBound: ratioToSunBinding >= 1.0,
   };
 }
 
@@ -288,6 +288,9 @@ export function morrisThorneEmbeddingZ(r: number, throatRadius = 0.55): number {
 
 export const OBSERVABLE_UNIVERSE_MATTER_MASS_KG = 1.5e53;
 export const POCKET_ECOSPHERE_MASS_KG = 5.0;
+export const BILLION_POCKET_ECOSPHERE_MASS_KG = POCKET_ECOSPHERE_MASS_KG * 1e9;
+export const BILLION_POCKET_ECOSPHERE_DELTA_OMEGA =
+  BILLION_POCKET_ECOSPHERE_MASS_KG / OBSERVABLE_UNIVERSE_MATTER_MASS_KG;
 
 export interface FiveKgDeficitMetrics {
   ecosphereMassKg: number;

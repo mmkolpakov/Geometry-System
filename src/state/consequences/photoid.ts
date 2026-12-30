@@ -11,7 +11,7 @@ import { useObservatoryStore } from "../observatoryStore";
 export function syncPhotoidConsequence(
   cycle: number,
   mode: "strike" | "dilation",
-  canUnbindSun: boolean,
+  energyExceedsBindingLowerBound: boolean,
   ratioToSunBinding: number,
   testMode: boolean,
 ): void {
@@ -20,7 +20,7 @@ export function syncPhotoidConsequence(
     return;
   }
   const c = Math.max(0, Math.min(1, cycle));
-  const tier = canUnbindSun ? "unbind" : "sub";
+  const tier = energyExceedsBindingLowerBound ? "unbind" : "sub";
   let stage: string;
   if (c < 0.205) stage = "approach";
   else if (c < 0.24) stage = "penetration";
@@ -55,15 +55,15 @@ export function syncPhotoidConsequence(
         "zh-CN": `光粒逼近 · Eₖ = ${ratioLabel}`,
       },
       subline: {
-        ru: canUnbindSun
-          ? "Кинетическая энергия превышает гравитационную связь звезды"
-          : "Докритический режим: энергии недостаточно для разрыва звезды",
-        en: canUnbindSun
-          ? "Kinetic energy exceeds stellar gravitational binding U☉"
-          : "Sub-critical regime: below stellar unbinding threshold U☉",
-        "zh-CN": canUnbindSun
-          ? "动能已超过恒星引力结合能 U☉"
-          : "亚临界预设：动能低于恒星瓦解阈值 U☉",
+        ru: energyExceedsBindingLowerBound
+          ? "Кинетическая энергия превышает нижнюю оценку энергии связи звезды"
+          : "Докритический режим: энергия ниже нижней оценки связи",
+        en: energyExceedsBindingLowerBound
+          ? "Kinetic energy exceeds the stellar binding-energy lower bound U☉"
+          : "Sub-critical regime: below the binding-energy lower bound U☉",
+        "zh-CN": energyExceedsBindingLowerBound
+          ? "动能已超过恒星引力结合能下界 U☉"
+          : "亚临界预设：动能低于引力结合能下界 U☉",
       },
     });
   } else if (stage === "penetration") {
@@ -91,60 +91,60 @@ export function syncPhotoidConsequence(
     publishLiveConsequence({
       act: "photoid-time",
       phaseKey,
-      severity: canUnbindSun ? "critical" : "calm",
-      ...(shouldFireCue ? { audioCue: canUnbindSun ? "braaam" : "chirp" } : {}),
+      severity: energyExceedsBindingLowerBound ? "critical" : "calm",
+      ...(shouldFireCue ? { audioCue: energyExceedsBindingLowerBound ? "braaam" : "chirp" } : {}),
       ...(userParamChanged ? { immediate: true } : {}),
       headline: {
-        ru: canUnbindSun
+        ru: energyExceedsBindingLowerBound
           ? `Разрыв ядра · ${ratioLabel} > U☉`
           : `Вспышка короны · звезда устояла (${ratioLabel})`,
-        en: canUnbindSun
+        en: energyExceedsBindingLowerBound
           ? `Core unbound · ${ratioLabel} > U☉`
           : `Coronal flare · star survives (${ratioLabel})`,
-        "zh-CN": canUnbindSun
+        "zh-CN": energyExceedsBindingLowerBound
           ? `核心瓦解 · ${ratioLabel} > U☉`
           : `日冕耀斑 · 恒星幸存（${ratioLabel}）`,
       },
       subline: {
-        ru: canUnbindSun
+        ru: energyExceedsBindingLowerBound
           ? "Антиподальный джет и сброс плазменной оболочки"
           : "Поднимите массу или число девяток до 14 для разрушения звезды",
-        en: canUnbindSun
+        en: energyExceedsBindingLowerBound
           ? "Antipodal breakout jet and expanding plasma shell"
           : "Raise speed to 14 nines to cross the unbinding threshold",
-        "zh-CN": canUnbindSun
+        "zh-CN": energyExceedsBindingLowerBound
           ? "对跖喷流爆发，等离子体壳层向外膨胀"
           : "将速度提升至 14 个 9 以越过恒星瓦解阈值",
       },
     });
-    if (canUnbindSun) {
+    if (energyExceedsBindingLowerBound) {
       useObservatoryStore.getState().recordCosmicMemory({ photoidStarShattered: true });
     }
   } else {
     publishLiveConsequence({
       act: "photoid-time",
       phaseKey,
-      severity: canUnbindSun ? "memorial" : "calm",
+      severity: energyExceedsBindingLowerBound ? "memorial" : "calm",
       ...(userParamChanged ? { immediate: true } : {}),
       headline: {
-        ru: canUnbindSun
+        ru: energyExceedsBindingLowerBound
           ? "Звезда разрушена · расширяющаяся туманность"
           : `Звезда сохранила равновесие (${ratioLabel})`,
-        en: canUnbindSun
+        en: energyExceedsBindingLowerBound
           ? "Star destroyed · expanding debris nebula"
           : `Star remains bound (${ratioLabel})`,
-        "zh-CN": canUnbindSun
+        "zh-CN": energyExceedsBindingLowerBound
           ? "恒星已毁灭 · 残骸星云向外扩散"
           : `恒星保持引力束缚（${ratioLabel}）`,
       },
       subline: {
-        ru: canUnbindSun
+        ru: energyExceedsBindingLowerBound
           ? "Ударная волна испепеляет орбиту планеты за минуты"
           : "Гравитационная связь удержала ядро от разлёта",
-        en: canUnbindSun
+        en: energyExceedsBindingLowerBound
           ? "Blast front scorches the planetary orbit within minutes"
           : "Self-gravity kept the stellar core bound",
-        "zh-CN": canUnbindSun
+        "zh-CN": energyExceedsBindingLowerBound
           ? "激波前沿在数分钟内吞没行星轨道"
           : "自引力维持了恒星核心稳定",
       },

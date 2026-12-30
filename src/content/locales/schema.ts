@@ -300,6 +300,8 @@ export interface UIStringsSchema {
   wormholeThroatLabel: string;
   pocketRecollapseOk: string;
   pocketHeatDeath: string;
+  pocketCriticalityAlmost: string;
+  pocketCriticalityBelow: string;
   cccProgressLabel: string;
   calabiYauAlphaLabel: string;
   cccEras: Record<

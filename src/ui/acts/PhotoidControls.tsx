@@ -85,7 +85,7 @@ export function PhotoidControls({
             <button
               type="button"
               data-testid="photoid-safe-btn"
-              aria-pressed={!impact.canUnbindSun}
+              aria-pressed={!impact.energyExceedsBindingLowerBound}
               onClick={() => {
                 patch({
                   photoidMassExp: PHOTOID_SUBCRITICAL_PRESET.massExp,
@@ -95,7 +95,7 @@ export function PhotoidControls({
                 onPulseSound("chime");
               }}
               className={`rounded-lg border px-2 py-1.5 text-xs transition ${
-                !impact.canUnbindSun
+                !impact.energyExceedsBindingLowerBound
                   ? "border-cyan/60 bg-cyan/15 font-semibold text-cyan-bright"
                   : "border-white/12 bg-white/4 text-ink-secondary hover:bg-white/10"
               }`}
@@ -106,7 +106,7 @@ export function PhotoidControls({
             <button
               type="button"
               data-testid="photoid-unbind-btn"
-              aria-pressed={impact.canUnbindSun}
+              aria-pressed={impact.energyExceedsBindingLowerBound}
               onClick={() => {
                 patch({
                   photoidMassExp: PHOTOID_CANONICAL_STRIKE.massExp,
@@ -116,7 +116,7 @@ export function PhotoidControls({
                 onPulseSound("chirp");
               }}
               className={`rounded-lg border px-2 py-1.5 text-xs transition ${
-                impact.canUnbindSun
+                impact.energyExceedsBindingLowerBound
                   ? "border-danger/60 bg-danger/15 font-semibold text-danger"
                   : "border-white/12 bg-white/4 text-ink-secondary hover:bg-white/10"
               }`}
@@ -159,13 +159,13 @@ export function PhotoidControls({
           <div
             data-testid="photoid-outcome-badge"
             className={`flex items-center justify-between gap-2 rounded-xl border px-3 py-1.5 text-xs font-medium ${
-              impact.canUnbindSun
+              impact.energyExceedsBindingLowerBound
                 ? "border-danger/50 bg-danger/12 text-danger"
                 : "border-amber/40 bg-amber/10 text-amber-bright"
             }`}
           >
             <span>
-              {impact.canUnbindSun
+              {impact.energyExceedsBindingLowerBound
                 ? depth === "L1"
                   ? ui.photoidUnboundL1
                   : ui.photoidUnbound
@@ -205,7 +205,7 @@ export function PhotoidControls({
                   <div className="text-[11px] text-ink-muted">
                     E<sub>k</sub> / U<sub>☉</sub>
                   </div>
-                  <div className={impact.canUnbindSun ? "text-danger" : "text-amber"}>
+                  <div className={impact.energyExceedsBindingLowerBound ? "text-danger" : "text-amber"}>
                     {(impact.kineticEnergyJ / SUN_BINDING_ENERGY_J).toExponential(2)}
                   </div>
                 </div>

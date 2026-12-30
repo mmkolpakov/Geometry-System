@@ -189,7 +189,7 @@ export function triggerActPhenomenon(
         patch({
           photoidMode: "strike",
           photoidFocus: "system",
-          ...(impact.canUnbindSun
+          ...(impact.energyExceedsBindingLowerBound
             ? {}
             : {
                 photoidMassExp: PHOTOID_CANONICAL_STRIKE.massExp,

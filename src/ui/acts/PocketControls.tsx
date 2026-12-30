@@ -37,6 +37,9 @@ export function PocketControls({ depth }: { depth: DepthLevel }) {
     : depth === "L1"
       ? ui.pocketHeatDeathL1
       : ui.pocketHeatDeath;
+  const criticalityText = ledger.recollapsePreserved
+    ? ui.pocketCriticalityAlmost
+    : ui.pocketCriticalityBelow;
 
   return (
     <div className="space-y-3">
@@ -78,7 +81,7 @@ export function PocketControls({ depth }: { depth: DepthLevel }) {
           Ω<sub>m</sub> = {ledger.effectiveOmegaM.toFixed(2)}
         </span>
         <span className={ledger.recollapsePreserved ? "text-amber" : "text-cyan"}>
-          Ω<sub>tot</sub> = {(1 - ledger.effectiveOmegaK).toFixed(2)}
+          Ω<sub>tot</sub> ≈ {(1 - ledger.effectiveOmegaK).toFixed(2)} · {criticalityText}
         </span>
       </div>
 

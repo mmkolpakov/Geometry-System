@@ -1,6 +1,7 @@
 /**
  * Curated 3D gravitational three-body preset catalog (Li & Liao 2025/2026, Chenciner-Montgomery,
- * Suvakov-Dmitrasinovic, Broucke, Kozai-Lidov, Alpha Centauri, and Chaotic Trisolaris).
+ * Suvakov-Dmitrasinovic, Broucke, Kozai-Lidov, a scaled Alpha Centauri analogue,
+ * and Chaotic Trisolaris).
  */
 
 export const TRIPLE_PRESET_IDS = [
@@ -356,7 +357,9 @@ export function createTriplePreset(
       createCircularPlanet(6.5, 2 + m3, 0.25, 0.2),
     ];
   } else if (preset === "alpha-centauri") {
-    // Real mass ratios: Alpha Cen A (1.10 Msun), B (0.907 Msun), Proxima (0.122 Msun).
+    // Scaled analogue: A/B separation is 10.78 AU and Proxima-like orbit is 32.34 AU.
+    // Real Alpha Centauri is ~23.4 AU for A/B and ~13,000 AU for Proxima's orbit.
+    // Mass ratios use Alpha Cen A (1.10 Msun), B (0.907 Msun), Proxima (0.122 Msun).
     // Inner binary A-B (e = 0.52, a = 2.8 -> r_peri = 1.344 >> R_A + R_B = 0.27).
     // Proxima at rP = 8.4 (Mardling-Aarseth stable hierarchy) with exact orthogonal circular velocity.
     // Circumprimary planet around Star A at a_p = 0.32 (< Holman-Wiegert a_c ≈ 0.336).

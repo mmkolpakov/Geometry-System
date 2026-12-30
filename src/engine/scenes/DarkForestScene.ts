@@ -635,8 +635,9 @@ export class DarkForestScene implements ISceneController {
       this.spellPulseSprite.visible = false;
     }
 
-    const photoidScarActive = !state.testMode && state.cosmicMemory.photoidStarShattered;
-    if (spellTarget && (state.radioYear >= 2114 || photoidScarActive)) {
+    // The returned remnant is causally observable only from the 2114 radio year onward.
+    // Stored Photoid memory alone must not make it appear in the 2026 scene.
+    if (spellTarget && state.radioYear >= 2114) {
       spellTarget.visible = false;
       this.spellRemnantGroup.visible = true;
       this.spellRemnantGroup.position.copy(spellTarget.position);

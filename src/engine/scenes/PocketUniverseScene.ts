@@ -778,7 +778,7 @@ export class PocketUniverseScene implements ISceneController {
       const ptEco = ctx.projectToScreen(this.ecoWorldPos);
       if (this.lastMassLocale !== state.locale) {
         const delta = formatDeltaOmegaScientific(this.cachedLedger.ecosphereDeltaOmega, 2);
-        this.ecoSubtext = `ΔΩ ≈ ${delta}`;
+        this.ecoSubtext = `ΔΩ ≈ ${delta} / 10⁹ pockets: 3.33×10⁻⁴⁴`;
         this.throatSubtext = `Ωₘ = ${this.cachedLedger.effectiveOmegaM.toFixed(2)}`;
         this.lastMassLocale = state.locale;
       }
