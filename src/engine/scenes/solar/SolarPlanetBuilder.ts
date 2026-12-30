@@ -1017,8 +1017,20 @@ export class SolarPlanetBuilder {
     physical: boolean,
     fovDeg = 44,
     viewportHeightPx = 1080,
+    cameraViewDir?: THREE.Vector3 | null,
+    viewportWidthPx?: number,
   ): void {
-    applySolarOpticalScaling(this, cameraPos, selectedBodyId, solarFramePreset, physical, fovDeg, viewportHeightPx);
+    applySolarOpticalScaling(
+      this,
+      cameraPos,
+      selectedBodyId,
+      solarFramePreset,
+      physical,
+      fovDeg,
+      viewportHeightPx,
+      cameraViewDir,
+      viewportWidthPx,
+    );
   }
 
   getPickCandidates(): THREE.Object3D[] {

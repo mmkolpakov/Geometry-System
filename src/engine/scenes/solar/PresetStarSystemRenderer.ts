@@ -504,6 +504,8 @@ export class PresetStarSystemRenderer {
     physical: boolean,
     fovDeg = 44,
     viewportHeightPx = 1080,
+    cameraViewDir?: THREE.Vector3 | null,
+    viewportWidthPx?: number,
   ): void {
     applyPresetOpticalScaling(
       {
@@ -520,6 +522,8 @@ export class PresetStarSystemRenderer {
       physical,
       fovDeg,
       viewportHeightPx,
+      cameraViewDir,
+      viewportWidthPx,
     );
   }
 

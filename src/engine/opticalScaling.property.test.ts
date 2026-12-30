@@ -10,6 +10,8 @@ import {
   computeOpticalBodyScale,
   computeOpticalMoonScale,
   computeTrueAngularDiameterRad,
+  computeViewDirectionGate,
+  computeViewGatedCloseupBlend,
   resolveOpticalFocusHostId,
   type OpticalBodyKind,
 } from "../domain/opticalScale";
@@ -797,5 +799,135 @@ describe("PBT: 3D multi-body optical scaling integration (Solar System & Exoplan
     );
 
     alphaCen.dispose(ctx);
+  });
+
+  it("computeViewDirectionGate & computeViewGatedCloseupBlend are bounded, monotonic in cosAngle, 0 behind camera, 1 on axis, and C2-Lipschitz continuous", () => {
+    fc.assert(
+      fc.property(
+        fc.double({ min: -1, max: 1, noNaN: true }),
+        fc.double({ min: -1, max: 1, noNaN: true }),
+        posDouble(15, 90),
+        posDouble(0.38, 2.5),
+        posDouble(0.05, 40),
+        posDouble(0.02, 1.0),
+        fc.boolean(),
+        (c1, c2, fovDeg, aspect, dist, bodyR, isStar) => {
+          const cLo = Math.min(c1, c2);
+          const cHi = Math.max(c1, c2);
+          const gLo = computeViewDirectionGate(cLo, fovDeg, aspect);
+          const gHi = computeViewDirectionGate(cHi, fovDeg, aspect);
+
+          expect(Number.isFinite(gLo) && Number.isFinite(gHi)).toBe(true);
+          expect(gLo).toBeGreaterThanOrEqual(0);
+          expect(gLo).toBeLessThanOrEqual(1);
+          expect(gHi).toBeGreaterThanOrEqual(0);
+          expect(gHi).toBeLessThanOrEqual(1);
+
+          // Monotonicity: closer to optical axis (higher cosAngle) => higher or equal gate
+          expect(gHi).toBeGreaterThanOrEqual(gLo - 1e-12);
+
+          // Exact plateaus: dead-center (cos=1) => 1.0; behind camera (cos<=0) => 0.0
+          expect(computeViewDirectionGate(1, fovDeg, aspect)).toBe(1);
+          if (cLo <= 0) expect(gLo).toBe(0);
+
+          // C2 smootherstep Lipschitz bound in angle: max |S'(t)| = 15/8 = 1.875, min span >= 8.5 deg
+          const angLo = Math.acos(Math.max(-1, Math.min(1, cHi)));
+          const angHi = Math.acos(Math.max(-1, Math.min(1, cLo)));
+          const minSpanRad = (8.5 * Math.PI) / 180;
+          expect(gHi - gLo).toBeLessThanOrEqual((1.875 / minSpanRad) * (angHi - angLo) + 1e-9);
+
+          // Composition consistency: gated blend == distBlend * gate and <= distBlend
+          const raw = computeCloseupBlend(dist, bodyR, isStar, false);
+          const gated = computeViewGatedCloseupBlend(dist, bodyR, isStar, false, cHi, fovDeg, aspect);
+          expect(Math.abs(gated - raw * gHi)).toBeLessThanOrEqual(1e-12);
+          expect(gated).toBeLessThanOrEqual(raw + 1e-12);
+          // Omitting cosAngle falls back identically to un-gated proximity
+          expect(computeViewGatedCloseupBlend(dist, bodyR, isStar, false, undefined, fovDeg, aspect)).toBe(raw);
+        },
+      ),
+      { numRuns: PBT_RUNS, seed: PBT_SEED },
+    );
+
+    // Non-finite cosAngle safely returns 0 (never randomly collapses Sun on corrupted camera vector)
+    for (const bad of [Number.NaN, Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY]) {
+      expect(computeViewDirectionGate(bad, 38, 390 / 844)).toBe(0);
+    }
+  });
+
+  it("Solar System overview spheres (mobile 390x844 & desktop 1440x900) never collapse the Sun, and arbitrary 3D view-direction rotations stay continuous & selection-invariant", () => {
+    const ctx = makeOpticalTestContext();
+    const root = new THREE.Group();
+    const targets = new Map<string, TargetEntry>();
+    const builder = new SolarPlanetBuilder(root, ctx, targets);
+    const snap = systemSnapshot("solar", ASTRO.SOLAR_DEFAULT_YEARS);
+    builder.updatePositions(snap.bodies, ASTRO.SOLAR_DEFAULT_YEARS, false, 12);
+    root.updateMatrixWorld(true);
+
+    const sunRoot = builder.planetRoots.get("sun")!;
+    const bodyIds = ["sun", "mercury", "venus", "earth", "mars", "jupiter", "saturn", "uranus", "neptune"];
+    const bodyRoots = bodyIds.map((id) => ({ id, root: builder.planetRoots.get(id)! }));
+
+    // 1. Overview sphere invariant: looking at the Sun from ANY normal overview elevation (12..65 deg)
+    //    and ANY azimuth at R in [8, 26] on mobile 390x844 or desktop 1440x900 keeps Sun scale > 0.99
+    fc.assert(
+      fc.property(
+        posDouble(8, 26),
+        posDouble(12, 65),
+        fc.double({ min: 0, max: 360, noNaN: true }),
+        fc.constantFrom<[number, number]>([390, 844], [360, 780], [1440, 900]),
+        (camR, elevDeg, azDeg, [vw, vh]) => {
+          const elev = (elevDeg * Math.PI) / 180;
+          const az = (azDeg * Math.PI) / 180;
+          const cam = new THREE.Vector3(
+            camR * Math.cos(elev) * Math.cos(az),
+            camR * Math.sin(elev),
+            camR * Math.cos(elev) * Math.sin(az),
+          );
+          const lookSun = cam.clone().negate().normalize();
+          builder.updateOpticalScaling(cam, "earth", "outer", false, 38, vh, lookSun, vw);
+          expect(sunRoot.scale.x).toBeGreaterThan(0.99);
+        },
+      ),
+      { numRuns: PBT_SCENE_RUNS, seed: PBT_SEED },
+    );
+
+    // 2. Arbitrary 3D pose + tiny view-direction rotation continuity + exact selection/preset invariance
+    fc.assert(
+      fc.property(
+        fc.double({ min: -20, max: 20, noNaN: true }),
+        fc.double({ min: -6, max: 6, noNaN: true }),
+        fc.double({ min: -20, max: 20, noNaN: true }),
+        fc.double({ min: -Math.PI, max: Math.PI, noNaN: true }),
+        fc.double({ min: 0.2, max: Math.PI - 0.2, noNaN: true }),
+        fc.double({ min: -0.004, max: 0.004, noNaN: true }),
+        fc.double({ min: -0.004, max: 0.004, noNaN: true }),
+        fc.constantFrom("earth", "mars", "jupiter", "sun", "saturn"),
+        fc.constantFrom<SolarFramePreset | null>(null, "full", "inner", "outer"),
+        (cx, cy, cz, theta, phi, dTheta, dPhi, altSel, altPreset) => {
+          const cam = new THREE.Vector3(cx, cy, cz);
+          const dirA = new THREE.Vector3().setFromSphericalCoords(1, phi, theta);
+          const dirB = new THREE.Vector3().setFromSphericalCoords(1, phi + dPhi, theta + dTheta);
+
+          builder.updateOpticalScaling(cam, "earth", null, false, 38, 844, dirA, 390);
+          const scalesA = bodyRoots.map((b) => b.root.scale.x);
+
+          // Exact selection/preset invariance with view-direction gating enabled
+          builder.updateOpticalScaling(cam, altSel, altPreset, false, 38, 844, dirA, 390);
+          for (let i = 0; i < bodyRoots.length; i++) {
+            expect(bodyRoots[i].root.scale.x).toBe(scalesA[i]);
+          }
+
+          // Smooth C2 rotational continuity: tiny <= 0.0056 rad look-direction change never cliffs
+          builder.updateOpticalScaling(cam, "earth", null, false, 38, 844, dirB, 390);
+          for (let i = 0; i < bodyRoots.length; i++) {
+            const sB = bodyRoots[i].root.scale.x;
+            expect(Number.isFinite(sB)).toBe(true);
+            const logJump = Math.abs(Math.log(Math.max(1e-6, sB) / Math.max(1e-6, scalesA[i])));
+            expect(logJump).toBeLessThan(0.35);
+          }
+        },
+      ),
+      { numRuns: PBT_SCENE_RUNS, seed: PBT_SEED },
+    );
   });
 });

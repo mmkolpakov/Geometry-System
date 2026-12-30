@@ -345,4 +345,189 @@ describe("3D optical scaling integration across Solar System, TRAPPIST-1, and Al
       expect(internal.planets.solarOrbitBatch!.visible).toBe(true);
     }
   });
+
+  it("never collapses the Sun during Act 01 mobile portrait (390x844) overview zoom/orbit when Jupiter or Saturn is off-screen or behind the camera", () => {
+    const camPos = new THREE.Vector3();
+    const camDir = new THREE.Vector3();
+    const ctx = makeOpticalTestContext();
+    Object.assign(ctx, {
+      viewportW: 390,
+      viewportH: 844,
+      getCameraPosition: (out: THREE.Vector3) => out.copy(camPos),
+      getCameraDirection: (out: THREE.Vector3) => out.copy(camDir),
+    });
+
+    const scene = new SolarSystemScene(ctx);
+    const baseState = useObservatoryStore.getState();
+    const overviewState: ObservatoryState = {
+      ...baseState,
+      act: "red-coast",
+      hudCollapsed: true,
+      tomokoOpen: false,
+      presentationMode: false,
+      showSolarOrbits: true,
+      lightPulseActive: true,
+      lightPulseHours: 6.0,
+      solarPlaying: false,
+      solarEra: "real-2026",
+      solarYears: ASTRO.SOLAR_DEFAULT_YEARS,
+      solarPhysicalScale: false,
+      selectedSolarBody: "earth",
+      solarFramePreset: "outer",
+      actActionDone: { ...baseState.actActionDone, "red-coast": true },
+    };
+    scene.onEnter(ctx, overviewState);
+
+    const internal = scene as unknown as {
+      planets: {
+        planetRoots: Map<string, THREE.Group>;
+        plutoRoot: THREE.Group;
+      };
+    };
+    const sunRoot = internal.planets.planetRoots.get("sun")!;
+    const jupRoot = internal.planets.planetRoots.get("jupiter")!;
+    const satRoot = internal.planets.planetRoots.get("saturn")!;
+    const earthRoot = internal.planets.planetRoots.get("earth")!;
+    const plutoRoot = internal.planets.plutoRoot;
+
+    // 1. Mobile 390x844 overview looking straight at the Sun with Pluto in view on the far side:
+    //    zooming in from R=22 -> R=10 passes straight through Jupiter's 28R sphere (6.86 u) while
+    //    Jupiter is 41..101 deg off-axis / behind the camera. Sun MUST stay full 1.0 overview scale
+    //    and grow monotonically in angular size (never collapsing ~15-20x into a dot).
+    const oppPlutoHoriz = new THREE.Vector3(-plutoRoot.position.x, 0, -plutoRoot.position.z).normalize();
+    const elevRad = (20 * Math.PI) / 180;
+    const rayDir = new THREE.Vector3(
+      oppPlutoHoriz.x * Math.cos(elevRad),
+      Math.sin(elevRad),
+      oppPlutoHoriz.z * Math.cos(elevRad),
+    );
+    let prevSunAng = 0;
+    for (const dist of [22, 18, 16, 15, 14, 13, 12, 11, 10]) {
+      camPos.copy(rayDir).multiplyScalar(dist);
+      camDir.copy(camPos).negate().normalize();
+      scene.update(0.016, 0.016, overviewState, ctx, []);
+      expect(sunRoot.scale.x, `Sun scale at overview R=${dist}`).toBeGreaterThan(0.99);
+      const sunAng = 2 * Math.atan((PLANET_VISUALS.sun.radius * sunRoot.scale.x) / dist);
+      expect(sunAng, `Sun angular growth at overview R=${dist}`).toBeGreaterThan(prevSunAng);
+      prevSunAng = sunAng;
+    }
+
+    // 2. Overview camera passing directly beside/behind Saturn (d < 14R_saturn, Saturn behind camera)
+    camPos.copy(satRoot.position).multiplyScalar(0.82).add(new THREE.Vector3(0, 1.2, 0));
+    camDir.copy(camPos).negate().normalize();
+    expect(camDir.dot(satRoot.position.clone().sub(camPos).normalize())).toBeLessThan(0);
+    scene.update(0.016, 0.032, overviewState, ctx, []);
+    expect(sunRoot.scale.x).toBeGreaterThan(0.99);
+
+    // 3. Overview camera passing directly beside/behind Jupiter (d < 14R_jupiter, Jupiter off-screen below)
+    camPos.copy(jupRoot.position).add(new THREE.Vector3(0, 3.2, 0));
+    camDir.copy(camPos).negate().normalize();
+    scene.update(0.016, 0.048, overviewState, ctx, []);
+    expect(sunRoot.scale.x).toBeGreaterThan(0.99);
+
+    // 4. Genuine Earth close-up looking AT Earth STILL collapses Sun to exact ~0.54 deg (no regression!)
+    const earthCloseState: ObservatoryState = { ...overviewState, solarFramePreset: null };
+    camPos.copy(earthRoot.position).add(new THREE.Vector3(0.3, 0.18, 0.39));
+    camDir.copy(earthRoot.position).sub(camPos).normalize();
+    scene.update(0.016, 0.064, earthCloseState, ctx, []);
+    expect(earthRoot.scale.x).toBe(1);
+    const sunAngCloseDeg =
+      2 * Math.atan((PLANET_VISUALS.sun.radius * sunRoot.scale.x) / camPos.distanceTo(sunRoot.position)) * RAD_TO_DEG;
+    expect(sunAngCloseDeg).toBeGreaterThan(0.50);
+    expect(sunAngCloseDeg).toBeLessThan(0.57);
+  });
+
+  it("keeps TRAPPIST-1 and Alpha Centauri AB stars full scale in overview when planets/companions are behind or off-screen, and rotates smoothly without steps", () => {
+    const ctx = makeOpticalTestContext();
+    Object.assign(ctx, { viewportW: 390, viewportH: 844 });
+
+    // 1. TRAPPIST-1: camera close to TRAPPIST-1e (< 14R) but looking at star trappist-1a with 1e behind camera
+    const tRoot = new THREE.Group();
+    const trappist = new PresetStarSystemRenderer(tRoot, ctx, TRAPPIST_1_PRESET);
+    trappist.updatePositions(0, false);
+    tRoot.updateMatrixWorld(true);
+    const tStar = trappist.targets.get("trappist-1a")!.object;
+    const t1e = trappist.targets.get("trappist-1e")!.object;
+
+    const tCamBehind1e = t1e.position.clone().multiplyScalar(0.84).add(new THREE.Vector3(0, 0.3, 0));
+    const tLookStar = tStar.position.clone().sub(tCamBehind1e).normalize();
+    expect(tLookStar.dot(t1e.position.clone().sub(tCamBehind1e).normalize())).toBeLessThan(0);
+    trappist.updateOpticalScaling(tCamBehind1e, "trappist-1e", "outer", false, 38, 844, tLookStar, 390);
+    expect(tStar.scale.x).toBeGreaterThan(0.99);
+
+    // Genuine TRAPPIST-1e close-up looking AT 1e preserves exact ~2.20 deg host star angular diameter
+    const tCamClose1e = t1e.position.clone().add(new THREE.Vector3(0.45, 0.2, 0.45));
+    const tLook1e = t1e.position.clone().sub(tCamClose1e).normalize();
+    trappist.updateOpticalScaling(tCamClose1e, "trappist-1e", null, false, 38, 844, tLook1e, 390);
+    expect(t1e.scale.x).toBe(1);
+    const tStarPreset = TRAPPIST_1_PRESET.stars[0];
+    const tStarAngDeg =
+      2 * Math.atan((tStarPreset.visual.overviewRadius * tStar.scale.x) / tCamClose1e.distanceTo(tStar.position)) * RAD_TO_DEG;
+    expect(tStarAngDeg).toBeGreaterThan(1.9);
+    expect(tStarAngDeg).toBeLessThan(2.5);
+    trappist.dispose(ctx);
+
+    // 2. Alpha Centauri AB: camera inside Alpha Cen B's massive 28R sphere (10.64 u) looking at Alpha Cen A
+    const aRoot = new THREE.Group();
+    const alphaCen = new PresetStarSystemRenderer(aRoot, ctx, ALPHA_CEN_AB_PRESET);
+    alphaCen.updatePositions(0, false);
+    aRoot.updateMatrixWorld(true);
+    const aStar = alphaCen.targets.get("alpha-cen-a")!.object;
+    const cenB = alphaCen.targets.get("alpha-cen-b-companion")!.object;
+    const c1 = alphaCen.targets.get("alpha-cen-a-c1")!.object;
+
+    const aCamBehindB = cenB.position.clone().multiplyScalar(0.75);
+    const aLookStarA = aStar.position.clone().sub(aCamBehindB).normalize();
+    expect(aLookStarA.dot(cenB.position.clone().sub(aCamBehindB).normalize())).toBeLessThan(0);
+    alphaCen.updateOpticalScaling(aCamBehindB, "alpha-cen-a-c1", "full", false, 38, 844, aLookStarA, 390);
+    expect(aStar.scale.x).toBeGreaterThan(0.99);
+
+    // Genuine Alpha Cen A C1 close-up looking AT C1 still shrinks Alpha Cen B to < 0.05 deg star-point
+    const aCamCloseC1 = c1.position.clone().add(new THREE.Vector3(0.6, 0.3, 0.6));
+    const aLookC1 = c1.position.clone().sub(aCamCloseC1).normalize();
+    alphaCen.updateOpticalScaling(aCamCloseC1, "alpha-cen-a-c1", null, false, 38, 844, aLookC1, 390);
+    expect(c1.scale.x).toBe(1);
+    const cenBPreset = ALPHA_CEN_AB_PRESET.planets.find((p) => p.id === "alpha-cen-b-companion")!;
+    const cenBAngDeg =
+      2 * Math.atan((cenBPreset.visual.overviewRadius * cenB.scale.x) / aCamCloseC1.distanceTo(cenB.position)) * RAD_TO_DEG;
+    expect(cenBAngDeg).toBeLessThan(0.05);
+    alphaCen.dispose(ctx);
+
+    // 3. C1/C2 rotational smoothness in Solar System when panning Jupiter smoothly out of view
+    const sRoot = new THREE.Group();
+    const sTargets = new Map<string, TargetEntry>();
+    const builder = new SolarPlanetBuilder(sRoot, ctx, sTargets);
+    const snap = systemSnapshot("solar", ASTRO.SOLAR_DEFAULT_YEARS);
+    builder.updatePositions(snap.bodies, ASTRO.SOLAR_DEFAULT_YEARS, false, 12);
+    sRoot.updateMatrixWorld(true);
+    const jupRoot = builder.planetRoots.get("jupiter")!;
+    const sunRoot = builder.planetRoots.get("sun")!;
+    const camNearJup = jupRoot.position.clone().add(new THREE.Vector3(0, 1.5, 2.5));
+    const toJup = jupRoot.position.clone().sub(camNearJup).normalize();
+    const ortho = new THREE.Vector3(-toJup.z, 0, toJup.x).normalize();
+
+    const measureAngularMaxLogStep = (steps: number): number => {
+      let prevScale: number | null = null;
+      let maxDelta = 0;
+      for (let i = 0; i <= steps; i++) {
+        const angle = (i / steps) * Math.PI * 0.5;
+        const dir = toJup.clone().multiplyScalar(Math.cos(angle)).addScaledVector(ortho, Math.sin(angle)).normalize();
+        builder.updateOpticalScaling(camNearJup, "jupiter", null, false, 38, 844, dir, 390);
+        if (prevScale !== null) {
+          maxDelta = Math.max(maxDelta, Math.abs(Math.log(sunRoot.scale.x / prevScale)));
+        }
+        prevScale = sunRoot.scale.x;
+      }
+      return maxDelta;
+    };
+    const coarseRotDelta = measureAngularMaxLogStep(120);
+    const fineRotDelta = measureAngularMaxLogStep(720);
+    expect(fineRotDelta).toBeLessThan(0.14);
+    expect(fineRotDelta).toBeLessThan(coarseRotDelta * 0.30);
+    // At 0 deg (looking at Jupiter), Sun is collapsed; at 90 deg (Jupiter off-screen), Sun is full 1.0
+    builder.updateOpticalScaling(camNearJup, "jupiter", null, false, 38, 844, toJup, 390);
+    expect(sunRoot.scale.x).toBeLessThan(0.05);
+    builder.updateOpticalScaling(camNearJup, "jupiter", null, false, 38, 844, ortho, 390);
+    expect(sunRoot.scale.x).toBeGreaterThan(0.99);
+  });
 });

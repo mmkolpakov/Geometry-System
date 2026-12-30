@@ -10,9 +10,9 @@ import * as THREE from "three";
 import { SOLAR_SYSTEM_PRESET } from "../../../data/starSystems";
 import { ASTRO } from "../../../domain/constants";
 import {
-  computeCloseupBlend,
   computeOpticalBodyScale,
   computeOpticalMoonScale,
+  computeViewGatedCloseupBlend,
   type OpticalBodyKind,
 } from "../../../domain/opticalScale";
 import { SYSTEM_BODIES } from "../../../domain/systems";
@@ -104,6 +104,51 @@ const tmpSunDir = new THREE.Vector3();
 const tmpMoonPos = new THREE.Vector3();
 const tmpMoonRel = new THREE.Vector3();
 const tmpParentPos = new THREE.Vector3();
+const tmpViewDir = new THREE.Vector3();
+const tmpToBody = new THREE.Vector3();
+
+function prepareViewDir(cameraViewDir?: THREE.Vector3 | null): boolean {
+  if (
+    !cameraViewDir ||
+    !Number.isFinite(cameraViewDir.x) ||
+    !Number.isFinite(cameraViewDir.y) ||
+    !Number.isFinite(cameraViewDir.z)
+  ) {
+    return false;
+  }
+  const lenSq = cameraViewDir.lengthSq();
+  if (!Number.isFinite(lenSq) || lenSq <= 1e-10) return false;
+  tmpViewDir.copy(cameraViewDir).divideScalar(Math.sqrt(lenSq));
+  return true;
+}
+
+function resolveViewportAspect(
+  ctx: EngineContext,
+  viewportHeightPx: number,
+  viewportWidthPx?: number,
+): number {
+  const w =
+    viewportWidthPx !== undefined && Number.isFinite(viewportWidthPx) && viewportWidthPx > 0
+      ? viewportWidthPx
+      : ctx.viewportW;
+  const h =
+    Number.isFinite(viewportHeightPx) && viewportHeightPx > 0
+      ? viewportHeightPx
+      : ctx.viewportH;
+  return Number.isFinite(w) && w > 0 && Number.isFinite(h) && h > 0 ? w / h : 16 / 9;
+}
+
+function computeCosAngleToBody(
+  hasViewDir: boolean,
+  cameraPos: THREE.Vector3,
+  bodyWorldPos: THREE.Vector3,
+  dist: number,
+): number | undefined {
+  if (!hasViewDir) return undefined;
+  if (dist <= 1e-5) return 1;
+  tmpToBody.subVectors(bodyWorldPos, cameraPos);
+  return tmpViewDir.dot(tmpToBody) / dist;
+}
 
 function applyEarthEclipseUniforms(
   mat: THREE.ShaderMaterial,
@@ -334,7 +379,12 @@ export function applySolarOpticalScaling(
   physical: boolean,
   fovDeg = 44,
   viewportHeightPx = 1080,
+  cameraViewDir?: THREE.Vector3 | null,
+  viewportWidthPx?: number,
 ): void {
+  const hasViewDir = prepareViewDir(cameraViewDir);
+  const aspect = resolveViewportAspect(builder.ctx, viewportHeightPx, viewportWidthPx);
+
   const getBaseRadius = (bodyId: string): number => {
     if (bodyId === "pluto") return physical ? PLUTO_PHYSICAL_RADIUS : PLUTO_OVERVIEW_RADIUS;
     const surf = builder.planetSurfaces.get(bodyId);
@@ -346,9 +396,10 @@ export function applySolarOpticalScaling(
   const getBodyRoot = (bodyId: string): THREE.Group | undefined =>
     bodyId === "pluto" ? builder.plutoRoot : builder.planetRoots.get(bodyId);
 
-  // Pure camera-geometry proximity with continuous max-blend suppression:
+  // Pure camera-geometry proximity + C2 view-cone gating with continuous max-blend suppression:
   // maxBlend = max_j(p_j) is C0-continuous across every host crossover (zero step when argmax switches),
   // suppressBlend_i = max(0, maxBlend - p_i) guarantees the dominant host stays at exact 1.0,
+  // off-screen / behind-camera worlds never suppress the Sun during overview,
   // clicking another body causes exact 0.000000 1-frame delta, and zoom-in is strictly monotonic.
   let bestId: string | null = null;
   let bestBlend = 0;
@@ -359,7 +410,16 @@ export function applySolarOpticalScaling(
     if (!root) continue;
     root.getWorldPosition(tmpWorldPos);
     const d = Math.max(1e-5, cameraPos.distanceTo(tmpWorldPos));
-    const b = computeCloseupBlend(d, getBaseRadius(id), id === "sun", false);
+    const cosAngle = computeCosAngleToBody(hasViewDir, cameraPos, tmpWorldPos, d);
+    const b = computeViewGatedCloseupBlend(
+      d,
+      getBaseRadius(id),
+      id === "sun",
+      false,
+      cosAngle,
+      fovDeg,
+      aspect,
+    );
     if (b > bestBlend) {
       secondBlend = bestBlend;
       secondId = bestId;
@@ -391,7 +451,16 @@ export function applySolarOpticalScaling(
     root.getWorldPosition(tmpWorldPos);
     const camDist = Math.max(1e-5, cameraPos.distanceTo(tmpWorldPos));
     const bodyAu = builder.bodyPositionsAu.get(id);
-    const ownBlend = computeCloseupBlend(camDist, baseR, kind === "star", false);
+    const cosAngle = computeCosAngleToBody(hasViewDir, cameraPos, tmpWorldPos, camDist);
+    const ownBlend = computeViewGatedCloseupBlend(
+      camDist,
+      baseR,
+      kind === "star",
+      false,
+      cosAngle,
+      fovDeg,
+      aspect,
+    );
     const isPrimaryHost = id === bestId;
     const suppressBlend = Math.max(0, bestBlend - ownBlend);
     const otherHostId = isPrimaryHost ? (secondBlend > 1e-5 ? secondId : null) : focusedHostId;
@@ -608,7 +677,12 @@ export function applyPresetOpticalScaling(
   physical: boolean,
   fovDeg = 44,
   viewportHeightPx = 1080,
+  cameraViewDir?: THREE.Vector3 | null,
+  viewportWidthPx?: number,
 ): void {
+  const hasViewDir = prepareViewDir(cameraViewDir);
+  const aspect = resolveViewportAspect(target.ctx, viewportHeightPx, viewportWidthPx);
+
   const getHostBaseRadius = (id: string): number => {
     const st = target.stars.get(id);
     if (st) return physical ? st.physicalRadius : st.overviewRadius;
@@ -619,9 +693,10 @@ export function applyPresetOpticalScaling(
   const getHostRoot = (id: string): THREE.Group | undefined =>
     target.stars.get(id)?.root ?? target.planets.get(id)?.root;
 
-  // Pure camera-geometry proximity with continuous max-blend suppression (identical to canonical Solar System):
+  // Pure camera-geometry proximity + C2 view-cone gating with continuous max-blend suppression:
   // maxBlend = max_j(p_j) is C0-continuous across every host crossover (zero step when argmax switches),
-  // suppressBlend_i = max(0, maxBlend - p_i) guarantees the dominant host stays at exact 1.0.
+  // suppressBlend_i = max(0, maxBlend - p_i) guarantees the dominant host stays at exact 1.0,
+  // and off-screen / behind-camera worlds never suppress the primary star during system overview.
   let bestId: string | null = null;
   let bestBlend = 0;
   let secondId: string | null = null;
@@ -631,7 +706,16 @@ export function applyPresetOpticalScaling(
     if (!root) return;
     root.getWorldPosition(tmpWorldPos);
     const d = Math.max(1e-5, cameraPos.distanceTo(tmpWorldPos));
-    const b = computeCloseupBlend(d, getHostBaseRadius(id), isStar, false);
+    const cosAngle = computeCosAngleToBody(hasViewDir, cameraPos, tmpWorldPos, d);
+    const b = computeViewGatedCloseupBlend(
+      d,
+      getHostBaseRadius(id),
+      isStar,
+      false,
+      cosAngle,
+      fovDeg,
+      aspect,
+    );
     if (b > bestBlend) {
       secondBlend = bestBlend;
       secondId = bestId;
@@ -658,7 +742,16 @@ export function applyPresetOpticalScaling(
     st.root.getWorldPosition(tmpWorldPos);
     const camDist = Math.max(1e-5, cameraPos.distanceTo(tmpWorldPos));
     const stAu = target.bodyPositionsAu.get(st.id);
-    const ownBlend = computeCloseupBlend(camDist, baseR, true, false);
+    const cosAngle = computeCosAngleToBody(hasViewDir, cameraPos, tmpWorldPos, camDist);
+    const ownBlend = computeViewGatedCloseupBlend(
+      camDist,
+      baseR,
+      true,
+      false,
+      cosAngle,
+      fovDeg,
+      aspect,
+    );
     const isPrimary = st.id === bestId;
     const suppressBlend = Math.max(0, bestBlend - ownBlend);
     const otherHostId = isPrimary ? (secondBlend > 1e-5 ? secondId : null) : focusedHostId;
@@ -687,7 +780,16 @@ export function applyPresetOpticalScaling(
     pl.root.getWorldPosition(tmpWorldPos);
     const camDist = Math.max(1e-5, cameraPos.distanceTo(tmpWorldPos));
     const plAu = target.bodyPositionsAu.get(pl.id);
-    const ownBlend = computeCloseupBlend(camDist, baseR, false, false);
+    const cosAngle = computeCosAngleToBody(hasViewDir, cameraPos, tmpWorldPos, camDist);
+    const ownBlend = computeViewGatedCloseupBlend(
+      camDist,
+      baseR,
+      false,
+      false,
+      cosAngle,
+      fovDeg,
+      aspect,
+    );
     const isPrimary = pl.id === bestId;
     const suppressBlend = Math.max(0, bestBlend - ownBlend);
     const otherHostId = isPrimary ? (secondBlend > 1e-5 ? secondId : null) : focusedHostId;

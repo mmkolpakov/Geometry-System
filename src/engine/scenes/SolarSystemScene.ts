@@ -110,6 +110,7 @@ export class SolarSystemScene implements ISceneController {
   private lastShowDeepSpace = false;
 
   private readonly tmpCam = new THREE.Vector3();
+  private readonly tmpCamDir = new THREE.Vector3();
 
   constructor(ctx: EngineContext) {
     const { assets } = ctx;
@@ -575,6 +576,7 @@ export class SolarSystemScene implements ISceneController {
       }
       this.cameraFocus.syncFramePresetCounter(state, ctx, presetSwapped);
 
+      const exoCamDir = ctx.getCameraDirection ? ctx.getCameraDirection(this.tmpCamDir) : null;
       this.exoRenderer.updateOpticalScaling(
         ctx.getCameraPosition(this.tmpCam),
         state.selectedSolarBody,
@@ -582,6 +584,8 @@ export class SolarSystemScene implements ISceneController {
         physical,
         this.camera.fov,
         ctx.viewportH,
+        exoCamDir,
+        ctx.viewportW,
       );
       this.exoRenderer.emitLabels(state, ctx, labelsOut);
       return;
@@ -596,6 +600,7 @@ export class SolarSystemScene implements ISceneController {
 
     // Apply optical scaling BEFORE eclipse uniforms & era megastructures so shadow shaders,
     // bunker clusters, umbra cones, and Doomsday Fleet use this frame's live optical scale factors.
+    const solarCamDir = ctx.getCameraDirection ? ctx.getCameraDirection(this.tmpCamDir) : null;
     this.planets.updateOpticalScaling(
       ctx.getCameraPosition(this.tmpCam),
       state.selectedSolarBody,
@@ -603,6 +608,8 @@ export class SolarSystemScene implements ISceneController {
       physical,
       this.camera.fov,
       ctx.viewportH,
+      solarCamDir,
+      ctx.viewportW,
     );
 
     this.planets.updateSpinAndUniforms(

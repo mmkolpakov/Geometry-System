@@ -144,7 +144,7 @@ export function angularDiameterToPixels(
  * Computes the continuous close-up blend factor in [0, 1] from camera proximity to a body.
  * Uses C2 quintic log-distance blending so perceptual zoom rate is smooth with zero kinks:
  * - Planets/dwarfs: 1.0 within 14 body radii, C2 log-ramp over 14..28 radii, 0.0 beyond 28 radii.
- * - Stars: 1.0 within 3.2 stellar radii, C2 log-ramp over 3.2..5.8 radii (stays cleanly inside Earth's overview orbit).
+ * - Stars: 1.0 within 3.0 stellar radii, C2 log-ramp over 3.0..4.6 radii (stays cleanly inside Earth's overview orbit).
  */
 export function computeCloseupBlend(
   camToFocusDist: number,
@@ -165,6 +165,62 @@ export function computeCloseupBlend(
   const lo = isFocusStar ? 3.0 : 14;
   const hi = isFocusStar ? 4.6 : 28;
   return 1 - smootherstep01(Math.log(lo), Math.log(hi), Math.log(ratio));
+}
+
+/**
+ * Smooth C2 angular view-cone gate in [0, 1] ensuring off-screen or behind-camera bodies
+ * never trigger close-up optical suppression of the Sun or other worlds during system overview.
+ *
+ * Uses the tighter of vertical and horizontal half-FOV so narrow mobile portrait viewports
+ * (`390x844`, half-HFOV ~9 deg) never let a horizontally off-screen gas giant collapse the Sun,
+ * while genuine centered/hero close-ups (Earth hero at 3.35 deg mobile / 5.6 deg desktop,
+ * direct planet fly-tos at 0 deg) stay strictly on the 1.0 plateau.
+ */
+export function computeViewDirectionGate(
+  cosAngle: number,
+  fovDeg = 44,
+  aspect = 16 / 9,
+): number {
+  if (!Number.isFinite(cosAngle)) return 0;
+  const safeFov = Number.isFinite(fovDeg) ? Math.max(10, Math.min(120, fovDeg)) : 44;
+  const halfVFov = (safeFov * 0.5) * DEG_TO_RAD;
+  const safeAspect =
+    Number.isFinite(aspect) && aspect > 0
+      ? Math.max(0.35, Math.min(3.0, aspect))
+      : 16 / 9;
+  const halfHFov = Math.atan(Math.tan(halfVFov) * safeAspect);
+  const minHalfFov = Math.min(halfVFov, halfHFov);
+  const innerAngle = Math.max(4.5 * DEG_TO_RAD, Math.min(9.5 * DEG_TO_RAD, minHalfFov * 0.45));
+  const outerAngle = Math.max(
+    innerAngle + 8.5 * DEG_TO_RAD,
+    Math.min(20.0 * DEG_TO_RAD, minHalfFov * 1.15),
+  );
+  const clampedCos = Math.max(-1, Math.min(1, cosAngle));
+  const angle = Math.acos(clampedCos);
+  return 1 - smootherstep01(innerAngle, outerAngle, angle);
+}
+
+/**
+ * View-gated close-up blend in [0, 1]: multiplies the C2 log-distance proximity blend by
+ * the C2 angular view-cone gate when `cosAngle` is supplied (`undefined` preserves un-gated proximity).
+ */
+export function computeViewGatedCloseupBlend(
+  camToFocusDist: number,
+  focusedBodyRadius: number,
+  isFocusStar: boolean,
+  forceOverview: boolean,
+  cosAngle?: number,
+  fovDeg = 44,
+  aspect = 16 / 9,
+): number {
+  const distBlend = computeCloseupBlend(
+    camToFocusDist,
+    focusedBodyRadius,
+    isFocusStar,
+    forceOverview,
+  );
+  if (distBlend <= 0 || cosAngle === undefined) return distBlend;
+  return distBlend * computeViewDirectionGate(cosAngle, fovDeg, aspect);
 }
 
 /** Canonical Solar System child-target → host planet/star mapping. */
