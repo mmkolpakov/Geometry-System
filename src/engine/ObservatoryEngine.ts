@@ -62,6 +62,12 @@ export function hideNonActiveScenes(
   }
 }
 
+export function shouldPauseWebglForModal(
+  activeModal: ObservatoryState["activeModal"],
+): boolean {
+  return activeModal === "saga-map" || activeModal === "help";
+}
+
 export class ObservatoryEngine {
   private readonly container: HTMLElement;
   private readonly onLabels: (labels: ScreenLabel[]) => void;
@@ -803,7 +809,7 @@ export class ObservatoryEngine {
       (!xrPresenting && document.hidden) ||
       this.contextLost ||
       this.post.capturingWallpaper ||
-      state.activeModal !== "none"
+      shouldPauseWebglForModal(state.activeModal)
     ) {
       this.prevFrameMs = nowMs;
       return;

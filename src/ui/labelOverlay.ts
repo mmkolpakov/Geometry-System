@@ -126,6 +126,10 @@ const placedBoxes: PlacedBox[] = [];
 const sortedLabels: ScreenLabel[] = [];
 const candidates: PendingLabel[] = [];
 
+export function shouldHideScreenLabels(activeModal: ObservatoryState["activeModal"]): boolean {
+  return activeModal === "saga-map" || activeModal === "help";
+}
+
 export function resetScreenLabelOverlay(): void {
   for (const entry of domCache.values()) {
     entry.el.remove();
@@ -156,7 +160,7 @@ export function renderScreenLabels(
     hideInPres ||
     hideInStereo ||
     hideInQuietEntry ||
-    state.activeModal !== "none" ||
+    shouldHideScreenLabels(state.activeModal) ||
     labels.length === 0
   ) {
     if (container.childElementCount > 0) {

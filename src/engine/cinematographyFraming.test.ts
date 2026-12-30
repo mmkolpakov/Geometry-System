@@ -12,8 +12,12 @@ import {
   SolarSystemScene,
 } from "./scenes/SolarSystemScene";
 import { computeCloseupBlend } from "../domain/opticalScale";
-import { applyDrawerViewOffset, computeDrawerViewOffsetX } from "./ObservatoryEngine";
-import { computeDrawerLabelExclusion } from "../ui/labelOverlay";
+import {
+  applyDrawerViewOffset,
+  computeDrawerViewOffsetX,
+  shouldPauseWebglForModal,
+} from "./ObservatoryEngine";
+import { computeDrawerLabelExclusion, shouldHideScreenLabels } from "../ui/labelOverlay";
 import { formatSolarEraHeader } from "../ui/acts/RedCoastControls";
 import { SOLAR_ERA_DEFAULT_YEARS } from "../domain/constants";
 import { SAGA_ATLAS_STARS, SAGA_SCALE_RINGS } from "../ui/SagaMapOverlay";
@@ -28,6 +32,20 @@ import type { TargetEntry } from "./scenes/solar/solarConfig";
 import type { EngineContext, ISceneController } from "./types";
 
 describe("cinematography and framing", () => {
+  it("pauses WebGL only for modal overlays that cover the scene", () => {
+    expect(shouldPauseWebglForModal("none")).toBe(false);
+    expect(shouldPauseWebglForModal("lab")).toBe(false);
+    expect(shouldPauseWebglForModal("saga-map")).toBe(true);
+    expect(shouldPauseWebglForModal("help")).toBe(true);
+  });
+
+  it("hides projected labels for scene-covering modal overlays", () => {
+    expect(shouldHideScreenLabels("none")).toBe(false);
+    expect(shouldHideScreenLabels("lab")).toBe(false);
+    expect(shouldHideScreenLabels("saga-map")).toBe(true);
+    expect(shouldHideScreenLabels("help")).toBe(true);
+  });
+
   it("keeps the Act 01 camera in the low-oblique orbital hero range", () => {
     const cam = getActCameraPreset("red-coast");
     const env = SCENE_PROFILES_V1.acts["red-coast"].environment;

@@ -20,6 +20,7 @@ import {
   measureHudBounds,
   renderScreenLabels,
   resetScreenLabelOverlay,
+  shouldHideScreenLabels,
 } from "./ui/labelOverlay";
 import { ObservatoryHUD } from "./ui/ObservatoryHUD";
 
@@ -275,7 +276,21 @@ export default function App() {
     hudMutationObserver?.observe(document.body, { childList: true, subtree: true });
     attachObservers();
     window.addEventListener("resize", refreshBounds);
+
+    const renderLabels = (labels: ScreenLabel[]) => {
+      renderScreenLabels(
+        labelLayerRef.current,
+        labels,
+        useObservatoryStore.getState(),
+        cachedBounds,
+        window.innerWidth,
+      );
+    };
+
     const unsubLayout = useObservatoryStore.subscribe((next, prev) => {
+      if (next.activeModal !== prev.activeModal && shouldHideScreenLabels(next.activeModal)) {
+        renderLabels([]);
+      }
       if (
         next.hudCollapsed !== prev.hudCollapsed ||
         next.tomokoOpen !== prev.tomokoOpen ||
@@ -290,16 +305,6 @@ export default function App() {
         scheduleReattachAndRefresh();
       }
     });
-
-    const renderLabels = (labels: ScreenLabel[]) => {
-      renderScreenLabels(
-        labelLayerRef.current,
-        labels,
-        useObservatoryStore.getState(),
-        cachedBounds,
-        window.innerWidth,
-      );
-    };
 
     try {
       engine = new ObservatoryEngine(host, renderLabels, () =>

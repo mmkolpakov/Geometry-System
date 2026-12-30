@@ -11,7 +11,7 @@ let result =
   "\n\n# Third-party notices\n\n";
 
 for (const [path, pkg] of Object.entries(lock.packages)) {
-  if (!path || pkg.dev || pkg.link) continue;
+  if (!path || pkg.dev || pkg.devOptional || pkg.link) continue;
   const name = path.replace(/^node_modules\//, "");
   if (name.startsWith("@types/")) continue;
   const candidate = [
